@@ -363,6 +363,23 @@ describe("Messgrößen — rot dann Ziel", () => {
     expect(cyclic.N17.value.noCircular).toBe(1);
   });
 
+  it("N20: hubctl importiert Features nur über index.ts und composition/ nur in cli.ts", () => {
+    const hubctl = (files) => measure(treeOf({ ...CLEAN, ...files })).N20;
+    expect(hubctl({}).value).toBe(0);
+    expect(
+      hubctl({
+        "apps/hubctl/src/cli.ts":
+          'import { a } from "../../hub/src/features/demo/index.ts";\nconst { w } = await import("../../hub/src/composition/demo.ts");\n',
+      }).value,
+    ).toBe(0);
+    const deep = hubctl({
+      "apps/hubctl/src/a.ts": 'import { r } from "../../hub/src/features/demo/domain/rule.ts";\n',
+      "apps/hubctl/src/b.ts": 'import { w } from "../../hub/src/composition/demo.ts";\n',
+    });
+    expect(deep.value).toBe(2);
+    expect(deep.entries).toEqual(["apps/hubctl/src/a.ts", "apps/hubctl/src/b.ts"]);
+  });
+
   it("N18 zählt Tests und expects", () => {
     const m = measure(treeOf(CLEAN));
     expect(m.N18.value.tests).toBeGreaterThanOrEqual(1);

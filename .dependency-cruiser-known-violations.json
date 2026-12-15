@@ -1,35 +1,5 @@
 [
   {
-    "type": "cycle",
-    "from": "apps/pwa/src/app/workspace/content.ts",
-    "to": "apps/pwa/src/app/workspace/tiles.ts",
-    "unresolvedTo": "./tiles.ts",
-    "dependencyTypes": [
-      "local",
-      "type-import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "no-circular"
-    },
-    "cycle": [
-      {
-        "name": "apps/pwa/src/app/workspace/tiles.ts",
-        "dependencyTypes": [
-          "local",
-          "type-import"
-        ]
-      },
-      {
-        "name": "apps/pwa/src/app/workspace/content.ts",
-        "dependencyTypes": [
-          "local",
-          "import"
-        ]
-      }
-    ]
-  },
-  {
     "type": "dependency",
     "from": "apps/pwa/src/app/App.tsx",
     "to": "apps/pwa/src/shared/api.ts",

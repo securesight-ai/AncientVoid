@@ -25,3 +25,6 @@ export function createMockupsFeature(deps: MockupsDeps): MockupsFeature {
     },
   };
 }
+
+/** EPIC-P112 T112.115: hubctl mockups prüft Inventarverlust über die Feature-Tür. */
+export { inventoryLoss, inventoryOf } from "./domain/polish.ts";

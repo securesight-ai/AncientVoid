@@ -17,7 +17,7 @@ import {
   hubctlSessionEvents,
   hubctlSessionTailOnce,
   hubctlShowSession,
-} from "../../hub/src/features/sessions/presentation/hubctl.ts";
+} from "../../hub/src/features/sessions/index.ts";
 
 /** Exported so additive /api/health fields stay printed (ADR-0010) instead
  * of being silently ignored by the reference client. */
@@ -228,7 +228,8 @@ async function main(): Promise<void> {
         const keyFile = option("--key-file");
         const { loadConfig } = await import("../../hub/src/composition/config-load.ts");
         const { config } = await loadConfig(configFile);
-        await createBackup({ dataDir: config.dataDir, configFile, outputFile, keyFile });
+        const { acquireBackupLock } = await import("../../hub/src/composition/datadir-lock.ts");
+        await createBackup({ dataDir: config.dataDir, configFile, outputFile, keyFile, acquireLock: acquireBackupLock });
         console.log(t("backup_created", { file: outputFile }));
       } else if (sub === "restore") {
         const archiveFile = option("--archive");
