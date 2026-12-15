@@ -19,8 +19,8 @@
  * stored stream after the run. Before, t0 was Date.now() in an in-process
  * subscriber, which fired after the journal write — the old lag excluded that
  * write. The new lag is longer by exactly the write (append + persist); it
- * does not shrink under load. Wall clock on both sides, as before. Nothing
- * else in the evaluation changed.
+ * does not shrink under load. Wall clock on both sides, as before. Only events emitted in the measurement
+ * window count. Every one needs a valid first DOM observation.
  *
  * Prerequisite (not a repo dependency, not CI-run - see ADR-0002 for the
  * precedent of a local-only tool): Playwright + a system Chromium. Override
@@ -30,6 +30,7 @@
  */
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { evaluateFrames } from "./k2-result.mjs";
 import { startMesslaufHub } from "./messlauf-hub.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -90,7 +91,7 @@ try {
       for (const m of mutations) {
         for (const node of m.addedNodes) {
           if (node.nodeType === 1 && node.dataset && node.dataset.seq) {
-            window.__renderedAt[node.dataset.seq] = now;
+            window.__renderedAt[node.dataset.seq] ??= now;
           }
         }
       }
@@ -113,6 +114,7 @@ try {
     console.log(`[k2] elapsed ${Math.round((Date.now() - t0) / 1000)}s / ${DURATION_S}s`);
   }
 
+  const measurementEnd = Date.now();
   await hub.api(`/api/sessions/${record.id}/stop`, { body: {} });
   await page.waitForTimeout(500);
   const renderedAt = await page.evaluate(() => window.__renderedAt);
@@ -120,37 +122,19 @@ try {
   // every stored event. Wall clock, comparable with the browser's Date.now().
   const emittedAt = new Map((await hub.allEvents(record.id)).map((e) => [e.seq, Date.parse(e.ts)]));
 
-  const lags = [];
-  let excludedWarmup = 0;
-  for (const [seqStr, renderTime] of Object.entries(renderedAt)) {
-    const seq = Number(seqStr);
-    const emitTime = emittedAt.get(seq);
-    if (emitTime === undefined) continue;
-    if (emitTime < measurementStart) {
-      excludedWarmup++;
-      continue;
-    }
-    lags.push(renderTime - emitTime);
-  }
-  console.log(`[k2] excluded as pre-connect warmup: ${excludedWarmup}`);
-  lags.sort((a, b) => a - b);
-  const n = lags.length;
-  const median = n ? lags[Math.floor(n / 2)] : NaN;
-  const p95 = n ? lags[Math.min(n - 1, Math.floor(n * 0.95))] : NaN;
-  const max = n ? lags[n - 1] : NaN;
-  const min = n ? lags[0] : NaN;
-  const over = lags.filter((l) => l > LAG_BUDGET_MS);
-
+  const { n, min, median, p95, max, over, warmup, missing, invalid, pass } =
+    evaluateFrames(emittedAt, renderedAt, measurementStart, measurementEnd, LAG_BUDGET_MS);
+  console.log(`[k2] warmup: ${warmup}, missing: ${missing}, invalid: ${invalid}`);
   console.log(`\n[k2] emitted seqs: ${emittedAt.size}, rendered+matched: ${n}`);
   console.log(`[k2] lag ms: min=${min} median=${median} p95=${p95} max=${max}`);
   console.log(`[k2] over ${LAG_BUDGET_MS}ms budget: ${over.length} of ${n}`);
 
   console.log(
-    over.length === 0
+    pass
       ? `\n[k2] PASS (AC-P1-3): all ${n} matched events rendered within ${LAG_BUDGET_MS}ms`
-      : `\n[k2] FAIL (AC-P1-3): ${over.length} events exceeded ${LAG_BUDGET_MS}ms (worst: ${max}ms)`,
+      : `\n[k2] FAIL (AC-P1-3): matched=${n} missing=${missing} invalid=${invalid}; ${over.length} events exceeded ${LAG_BUDGET_MS}ms (worst: ${max}ms)`,
   );
-  exitCode = over.length === 0 ? 0 : 1;
+  exitCode = pass ? 0 : 1;
 } finally {
   await hub.stop();
 }
