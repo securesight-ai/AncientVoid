@@ -5,6 +5,7 @@ import type {
   OverviewClient,
   OverviewFirstRun,
   OverviewHashes,
+  OverviewPrefs,
   OverviewSession,
   OverviewShell,
 } from "./ports.ts";
@@ -27,6 +28,7 @@ export type OverviewFrame = {
   hashes: OverviewHashes;
   firstRun: OverviewFirstRun;
   shell: OverviewShell;
+  prefs: OverviewPrefs;
 };
 
 let wired: OverviewFrame | null = null;
@@ -90,6 +92,10 @@ export function overviewFirstRun(): OverviewFirstRun {
 
 export function overviewShell(): OverviewShell {
   return requireFrame().shell;
+}
+
+export function overviewPrefs(): OverviewPrefs {
+  return requireFrame().prefs;
 }
 
 export function overviewSeen() {

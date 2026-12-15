@@ -49,7 +49,6 @@ export function DashboardView(m: Model) {
     allRecent,
     setAllRecent,
     setQuietChoice,
-    QUIET_KEY,
     RECENT_LIMIT,
     SECTION_ORDER,
     SECTION_TITLE,
@@ -186,7 +185,6 @@ export function DashboardView(m: Model) {
                           type="button"
                           aria-expanded={!folded}
                           onClick={() => {
-                            localStorage.setItem(QUIET_KEY, folded ? "1" : "0");
                             setQuietChoice(folded);
                           }}
                         >

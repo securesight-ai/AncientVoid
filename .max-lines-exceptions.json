@@ -56,20 +56,8 @@
     "lines": 680
   },
   {
-    "path": "apps/pwa/src/app/windows/PhoneWindows.tsx",
-    "lines": 357
-  },
-  {
     "path": "apps/pwa/src/features/session/domain/turns.ts",
     "lines": 506
-  },
-  {
-    "path": "apps/pwa/src/features/settings/presentation/ConnectionsSettings.tsx",
-    "lines": 328
-  },
-  {
-    "path": "apps/pwa/src/features/vault/presentation/VaultPane.tsx",
-    "lines": 400
   },
   {
     "path": "apps/pwa/src/shared/api.ts",

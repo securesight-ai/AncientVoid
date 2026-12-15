@@ -12,56 +12,13 @@ import {
   vaultHashes,
 } from "../application/frame.ts";
 import { tv } from "../i18n.ts";
+import { VaultNoteList } from "./VaultNoteList.tsx";
 import { VaultPicker } from "./VaultPicker.tsx";
+import { VaultToolbar } from "./VaultToolbar.tsx";
+import { useOnline } from "./use-online.ts";
+import { useVaultCopy } from "./use-vault-copy.ts";
 
 const AUTOSAVE_MS = 600;
-/** Wie lange die Kopier-Taste ihre Rückmeldung zeigt (wie die Chat-Kopiertaste). */
-const COPY_FEEDBACK_MS = 1500;
-
-type CopyState = "" | "ok" | "fail" | "large" | "binary";
-
-/** Nutzerwunsch 29.11.2026: den Inhalt einer Datei kopieren — auf dem Handy gibt es kein
- * „alles markieren“ über den Dateiinhalt. Im Editor ist der Text im Fenster der Stand (auch
- * was noch nicht gespeichert ist); in der Ansicht liest der Hub die Datei. Binärdateien und
- * alles über 1 MiB (`VaultRead.text === null`) sagen das ehrlich, statt Müll zu kopieren. */
-function useVaultCopy(editMode: boolean, textRef: { current: string }, onError: (message: string) => void) {
-  const [state, setState] = useState<CopyState>("");
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current);
-  }, []);
-  const flash = (next: CopyState) => {
-    setState(next);
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => setState(""), COPY_FEEDBACK_MS);
-  };
-  const copy = async (path: string) => {
-    let body: string;
-    if (editMode) body = textRef.current;
-    else {
-      try {
-        const api = vaultApi();
-        const meta = await api.fileMeta(path);
-        if (meta.family !== "text") return flash("binary");
-        const read = await api.read(path);
-        if (read.text === null) return flash("large");
-        body = read.text;
-      } catch (err) {
-        onError(err instanceof Error ? err.message : "Datei nicht lesbar.");
-        return;
-      }
-    }
-    flash((await vaultCopyText(body)) ? "ok" : "fail");
-  };
-  const label =
-    state === "ok" ? tv("vault.copied")
-    : state === "fail" ? tv("vault.not_allowed")
-    : state === "large" ? tv("vault.copy_too_large")
-    : state === "binary" ? tv("vault.copy_binary")
-    : tv("vault.copy");
-  return { label, copy };
-}
-
 /**
  * EPIC-P49 (ADR-0063): Knowledge Vault — Notizen des Menschen in einem gewählten Ordner.
  * Suche nach Dateiname; Markdown mit debounced Auto-Save (kein manueller Speichern-Button).
@@ -86,7 +43,7 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
   const [newName, setNewName] = useState("");
   const [creating, setCreating] = useState(false);
   const [picker, setPicker] = useState(false);
-  const [online, setOnline] = useState(typeof navigator === "undefined" ? true : navigator.onLine);
+  const online = useOnline();
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const inFlight = useRef<Promise<boolean> | null>(null);
   const savedText = useRef("");
@@ -95,17 +52,6 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
   const selectedRef = useRef(selected);
   selectedRef.current = selected;
   const kopie = useVaultCopy(editMode, textRef, setEditorError);
-
-  useEffect(() => {
-    const on = () => setOnline(true);
-    const off = () => setOnline(false);
-    window.addEventListener("online", on);
-    window.addEventListener("offline", off);
-    return () => {
-      window.removeEventListener("online", on);
-      window.removeEventListener("offline", off);
-    };
-  }, []);
 
   const reloadState = () => {
     api
@@ -294,65 +240,11 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
   const current = files?.find((f) => f.path === selected) ?? null;
   return (
     <div class="vault-pane" data-testid="vault-pane">
-      <div class="vault-toolbar">
-        <div class="vault-head">
-          <span class="vault-title" title={state.root ?? undefined}>📂 {state.label}</span>
-          <Button size="sm" variant="subtle" onClick={() => void leaveEditor(() => setPicker(true))}>{tv("vault.change_folder")}</Button>
-        </div>
-        <div class="vault-new">
-          <input
-            type="text"
-            placeholder={tv("vault.new_note_md")}
-            aria-label={tv("vault.new_note")}
-            value={newName}
-            onInput={(e) => setNewName((e.target as HTMLInputElement).value)}
-            onKeyDown={(e) => e.key === "Enter" && create()}
-          />
-          <Button onClick={create} disabled={creating || newName.trim() === ""}>{tv("vault.create")}</Button>
-        </div>
-        <div class="vault-search">
-          <input
-            type="search"
-            placeholder={tv("vault.search_note2")}
-            aria-label={tv("vault.search_note")}
-            data-testid="vault-search"
-            value={filter}
-            onInput={(e) => setFilter((e.target as HTMLInputElement).value)}
-          />
-        </div>
-      </div>
+      <VaultToolbar state={state} newName={newName} creating={creating} filter={filter} onNewName={setNewName} onFilter={setFilter} onCreate={create} onChangeFolder={() => void leaveEditor(() => setPicker(true))} />
       {editorError && <div class="files-error" role="alert">{editorError}</div>}
       {truncated && <div class="graph-banner">{tv("vault.list_capped")}</div>}
       <div class="vault-body">
-        <ul
-          class="vault-list"
-          role="list"
-          onKeyDown={(e) => {
-            // EPIC-P51 T51.6: Roving — ↑/↓ bewegen den Fokus zwischen den Notizen.
-            if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-            const rows = [...(e.currentTarget as HTMLElement).querySelectorAll<HTMLButtonElement>("button.vault-row")];
-            const idx = rows.findIndex((r) => r === document.activeElement);
-            if (idx === -1) return;
-            const next = rows[idx + (e.key === "ArrowDown" ? 1 : -1)];
-            if (!next) return;
-            e.preventDefault();
-            next.focus();
-          }}
-        >
-          {(filtered ?? []).map((f) => (
-            <li key={f.path}>
-              <button
-                type="button"
-                class={`vault-row${selected === f.path ? " active" : ""}`}
-                onClick={() => openFile(f.path)}
-              >
-                <span class="vault-name">{f.path.includes("/") ? <span class="dim">{f.path.slice(0, f.path.lastIndexOf("/") + 1)}</span> : null}{f.path.split("/").pop()}</span>
-                <span class="dim vault-meta">{f.editable ? "" : "Ansehen · "}{formatBytes(f.bytes)}</span>
-              </button>
-            </li>
-          ))}
-          {filtered !== null && filtered.length === 0 && <EmptyState text={filter.trim() ? "keine Treffer" : "noch keine Dateien — lege eine Notiz an"} />}
-        </ul>
+        <VaultNoteList files={filtered} selected={selected} filter={filter} onOpen={openFile} />
         {selected && (
           <div class="vault-file">
             <div class="vault-file-head">
