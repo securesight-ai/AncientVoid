@@ -88,6 +88,11 @@
     [
       "npm",
       "run",
+      "check:architektur-note1"
+    ],
+    [
+      "npm",
+      "run",
       "check:workspace-links"
     ],
     [
