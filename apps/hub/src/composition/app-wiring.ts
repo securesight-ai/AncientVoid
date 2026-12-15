@@ -1,7 +1,7 @@
 /**
  * Composition: abgeleitete Werte der App-Fabrik — geteilte Instanzen, die mehrere Routen brauchen (aus app.ts gelöst, EPIC-P106 T106.67).
  */
-import type { HubAppDeps } from "./app-deps.ts";
+import type { LiveDeps } from "./app-deps.ts";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { wireCommands } from "./commands.ts";
 import { wireHarness } from "./harness.ts";
@@ -21,7 +21,7 @@ import { wireKnowledge } from "./knowledge.ts";
 import { wireFleet } from "./fleet.ts";
 import { wireVoiceCapture } from "./voice-capture.ts";
 
-export async function deriveWiring(app: FastifyInstance, deps: HubAppDeps) {
+export async function deriveWiring(app: FastifyInstance, deps: LiveDeps) {
   const projectRoots = deps.projectRoots ?? [];
   const { mainSync: mainSyncDep, ...depsWithoutMainSync } = deps;
   const workspace = wireWorkspace({ mainSync: mainSyncDep ?? null });

@@ -1,7 +1,7 @@
 /**
  * Composition: Kern-Routen (System, Prompts, Identität, Freigaben, Suche, Code, Loops, Kommandos …) (aus app.ts gelöst, EPIC-P106 T106.67).
  */
-import type { HubAppDeps } from "./app-deps.ts";
+import type { LiveDeps } from "./app-deps.ts";
 import type { FastifyInstance } from "fastify";
 import { registerSystemRoutes, type SystemRouteDeps } from "../features/system/index.ts";
 import { registerPromptsRoutes } from "../features/prompts/index.ts";
@@ -30,7 +30,7 @@ import { registerStatisticsRoutes } from "../features/statistics/presentation/st
 import type { AppWiring } from "./app-wiring.ts";
 import { gitSessionDiff } from "../features/sessions/infrastructure/session-diff.ts";
 
-export function registerCoreRoutes(app: FastifyInstance, deps: HubAppDeps, w: AppWiring): void {
+export function registerCoreRoutes(app: FastifyInstance, deps: LiveDeps, w: AppWiring): void {
   const { routeDeps, workspace, hostId, projectRoots, sessions, callerLabel, sessionCtx, startedAt, loops, webauthnRoutes, isProjectPathAllowed, projectTarget, indexingInFlight, knowledge, skills } = w;
   // T112.36: SystemIo-Defaults bevor Deployment/Health die Ports nutzen.
   wireSystem();

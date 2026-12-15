@@ -30,7 +30,7 @@ it("nennt Pfad und Namen, nie Werte, und nur mit Token (EPIC-P97 AC-P97-1)", asy
   const tokens = new TokenService(db);
   const base = { db,  session: sessions, tokens, registry, store, auth: { tokens, enforceTailnetIdentity: false } };
   const app = await createHubApp(hubAppDeps({ ...base, access }));
-  const bare = await createHubApp(base);
+  const bare = await createHubApp(hubAppDeps(base));
   try {
     const headers = { authorization: `Bearer ${tokens.issue("p97").token}` };
     expect((await app.inject({ method: "GET", url: accessPath })).statusCode).toBe(401);
@@ -61,7 +61,7 @@ it("führt die Überwachung auf Zuruf aus und meldet ohne Session (EPIC-P97 AC-P
   const accessWatch = new AccessWatch({ db, scan: () => scanAccess({ home: join(dir, "home"), roots: [join(dir, "projects")] }), notify: (draft) => void sessions.pushHubNotification(draft) });
   const base = { db,  session: sessions, tokens, registry, store, auth: { tokens, enforceTailnetIdentity: false } };
   const app = await createHubApp(hubAppDeps({ ...base, accessWatch }));
-  const bare = await createHubApp(base);
+  const bare = await createHubApp(hubAppDeps(base));
   try {
     const headers = { authorization: `Bearer ${tokens.issue("p97").token}` };
     expect((await app.inject({ method: "GET", url: accessInventoryPath })).statusCode).toBe(401);

@@ -33,26 +33,26 @@ export interface AppDepsFeatures {
   loops?: LoopRegistry;
   /** EPIC-P36: Review-Notizen (Journal+Snapshot, ADR-0055). Ohne Angabe
    * bleiben die Review-Routen aus (501-Muster wie Approvals/WebAuthn). */
-  reviews?: ReviewStore;
+  reviews: ReviewStore;
   /** EPIC-P46 (ADR-0058 §9): Projekt-Freigaben für Diagnose-Prüfer. */
-  trust?: ProjectTrustPort;
+  trust: ProjectTrustPort;
   /** EPIC-P106 T106.43: die Diagnoseverfahren, an die Häfen der Composition gebunden. */
   diagnostics?: DiagnosticsApi;
   /** EPIC-P39 (ADR-0059): Browser-Arbeitsplatz. */
-  browser?: BrowserService;
+  browser: BrowserService;
   /** EPIC-P42 (ADR-0067): Android-Testgeräte — ohne Angabe ehrliche Abschaltung (501). */
-  devices?: DeviceService;
+  devices: DeviceService;
   /** EPIC-P37 (ADR-0056): Forge-Dienst — ohne Angabe ehrliche Abschaltung. */
-  forge?: ForgeServiceApi;
+  forge: ForgeServiceApi;
   /** T2.4: optional, mirrors SessionManager's own optional approvals —
    * omitting it disables the /api/approvals routes (501), not a crash. */
-  approvals?: ApprovalsApi;
+  approvals: ApprovalsApi;
   /** T74.6/EPIC-P106 T106.4 (B1): OperationStore der Hub-Laufzeit — sessions hält
    * ihn nicht mehr; knowledge und scan bekommen genau diese Instanz. */
-  operations?: OperationsApi;
+  operations: OperationsApi;
   /** T2.5: optional — omitting it disables the /api/webauthn/* and
    * /api/approvals/:id/webauthn/* routes (501, not a crash). */
-  webauthn?: { store: WebAuthnStoreApi; config: RelyingPartiesConfig };
+  webauthn: { store: WebAuthnStoreApi; config: RelyingPartiesConfig };
   /** T3.9: local-only storage root for the prompt-optimizer learning-loop
    * feedback file. Omitting it disables POST /api/prompt-optimizer/
    * feedback (501) — same optional pattern as approvals/webauthn above. */
@@ -66,12 +66,12 @@ export interface AppDepsFeatures {
    * fabricated command for a runner that has no attachable pane. */
   workerRunnerKind?: string;
   /** ADR-0010: EventStore probe for /api/health and /api/ready. */
-  store?: { probe(): Promise<void> };
+  store: { probe(): Promise<void> };
   metrics?: HubMetrics;
   startedAt?: number;
   discoverySources?: DiscoverySource[];
   /** EPIC-P15 T15.4: which Claude sessions are open at the PC. */
-  claudeLive?: ClaudeLiveApi;
+  claudeLive: ClaudeLiveApi;
   probeRunner?: ProbeRunner;
   /** EPIC-P6: this hub's host id in the fleet (default "local"). */
   hostId?: string;
@@ -81,16 +81,16 @@ export interface AppDepsFeatures {
    * Features fleet; fehlt sie, baut createHubApp den Store über wireFleet. */
   fleet?: FleetApi;
   /** EPIC-P56 T56.3: Statistik-Rollup der Statistik-Seite (ohne Angabe 501). */
-  statistics?: StatisticsService;
+  statistics: StatisticsService;
   /** Suche (Nachschärfe 2026-11-22): Volltextindex über die Sessiontexte.
    * Ohne Angabe antwortet die Session-Suche 501 statt so zu tun, als gäbe es
    * nichts zu finden. */
-  search?: { transcript: SessionTextIndex };
+  search: { transcript: SessionTextIndex };
   /** EPIC-P81 (ADR-0117): Host-Metriken; ohne Angabe leere Host-Liste. */
-  hostMetrics?: HostMetricsService;
+  hostMetrics: HostMetricsService;
   hostMetricsMergePeers?: boolean;
   /** EPIC-P59 (ADR-0078): Sampler für die Metrik-Seite; ohne Angabe leere Quelle-Liste. */
-  aimetrics?: AiMetricsSampler;
+  aimetrics: AiMetricsSampler;
   /** Peer-Reports mergen (Default true, wenn aiMetrics gesetzt). */
   aimetricsMergePeers?: boolean;
   /** Tests only: where the request log goes (default stdout). */

@@ -1,13 +1,13 @@
 /**
  * Composition: PWA-Auslieferung (aus app.ts gelöst, EPIC-P106 T106.67).
  */
-import type { HubAppDeps } from "./app-deps.ts";
+import type { LiveDeps } from "./app-deps.ts";
 import type { FastifyInstance } from "fastify";
 import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
-export async function registerStatic(app: FastifyInstance, deps: HubAppDeps): Promise<void> {
+export async function registerStatic(app: FastifyInstance, deps: LiveDeps): Promise<void> {
   if (deps.pwaDir) {
     const resolvedPwaDir = resolve(deps.pwaDir);
     if (existsSync(resolvedPwaDir)) {

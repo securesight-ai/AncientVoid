@@ -1,7 +1,8 @@
 /**
  * Composition: Feature-Routen (Workspace, Sessions, VCS, Forge, Mockups, Browser, Geräte, Medien, Terminal, Fleet …) (aus app.ts gelöst, EPIC-P106 T106.67).
  */
-import type { HubAppDeps } from "./app-deps.ts";
+import type { LiveDeps } from "./app-deps.ts";
+import { registerUnavailableRoutes, UNAVAILABLE_ROUTES } from "./disabled/unavailable-routes.ts";
 import { wireInference } from "./inference.ts";
 import type { FastifyInstance } from "fastify";
 import { extractToken } from "../shared/session/auth.ts";
@@ -35,7 +36,7 @@ import { registerFleetProxy } from "../features/fleet/infrastructure/fleet-proxy
 import { createTailHandler } from "../features/sessions/presentation/ws.ts";
 import type { AppWiring } from "./app-wiring.ts";
 
-export function registerFeatureRoutes(app: FastifyInstance, deps: HubAppDeps, w: AppWiring): void {
+export function registerFeatureRoutes(app: FastifyInstance, deps: LiveDeps, w: AppWiring): void {
   const { routeDeps, workspace, fleet, hostId, projectRoots, sessions, sessionsFeature, callerLabel, loops, withAttachCmd, skills, projectTarget } = w;
   workspace.registerProjectRoutes(app, { projectRoots, sessions, callerLabel });
   workspace.registerMainSyncRoutes(app, { projectRoots, sessions, callerLabel });
@@ -78,15 +79,22 @@ export function registerFeatureRoutes(app: FastifyInstance, deps: HubAppDeps, w:
     }
   }
   if (deps.attachments && deps.settings) registerAttachmentRoutes(app, { attachments: deps.attachments, settings: deps.settings, mimeOf: guessMime });
+  else registerUnavailableRoutes(app, "Anhänge", UNAVAILABLE_ROUTES.attachments);
   // Bild-Einfügen unter Linux: Bytes einer lokalen Bilddatei für den Composer.
   if (deps.attachments) registerLocalFileRoutes(app, { projectRoots });
+  else registerUnavailableRoutes(app, "Anhänge", UNAVAILABLE_ROUTES.localFiles);
   if (deps.push) registerPushRoutes(app, { push: deps.push, tokens: deps.tokens });
+  else registerUnavailableRoutes(app, "Web Push", UNAVAILABLE_ROUTES.push);
   if (deps.desktop) registerDesktopRoutes(app, { desktop: deps.desktop, tokens: deps.tokens });
+  else registerUnavailableRoutes(app, "Desktop-Begleiter", UNAVAILABLE_ROUTES.desktop);
   if (deps.media) registerMediaRoutes(app, { ...deps.media, settings: deps.settings });
+  else registerUnavailableRoutes(app, "Medien-Analyse", UNAVAILABLE_ROUTES.media);
   if (deps.player) registerPlayerRoutes(app, deps.player);
+  else registerUnavailableRoutes(app, "Medien-Hub", UNAVAILABLE_ROUTES.player);
   wireVoice();
   registerSttRoutes(app, deps.stt, async () => (await workspace.api.discoverProjects(projectRoots)).projects.map((p) => p.path));
   if (deps.settings) registerTtsRoutes(app, { settings: deps.settings, ...(deps.ttsFetch ? { fetch: deps.ttsFetch } : {}) });
+  else registerUnavailableRoutes(app, "Einstellungen", UNAVAILABLE_ROUTES.tts);
   wireInference({ tracker: deps.inference, settings: deps.settings, pforte: deps.inferenzPforte, fetch: deps.inferenceFetch }).registerRoutes(app);
   registerTerminalRoutes(app, deps.terminals ?? []);
   fleet.registerRoutes(app, { tokens: deps.tokens, hostId, ...(deps.hostLabel ? { hostLabel: deps.hostLabel } : {}) });
