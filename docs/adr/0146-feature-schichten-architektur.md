@@ -159,8 +159,8 @@ ADR und nur in `composition/`.
 Vier Stationen: Editor (`eslint-plugin-boundaries` bzw. Fallback
 `no-restricted-imports`), pre-push (`check:arch`), CI `verify`
 (Schicht-, Feature-, Shared-, DI-, Zyklusregeln, Sperrklinken), Branch-Schutz
-auf `main`. Bestehende Verstöße stehen in einer Baseline; die Zahl darf nicht
-wachsen. `eslint-disable` für Grenzregeln ist verboten.
+auf `main`. Es gibt keine Baseline: bestehende Verstöße wurden aufgelöst (Nachtrag
+unten). `eslint-disable` für Grenzregeln ist verboten.
 
 ## Konsequenzen
 
@@ -174,3 +174,24 @@ wachsen. `eslint-disable` für Grenzregeln ist verboten.
   sind das Regressionsnetz.
 - P30/P31 (On hold) und Adapter/Workers/Loops bleiben unberührt.
 `)
+
+## Nachtrag 15.12.2026 (EPIC-P112 „Architektur Note 1“)
+
+Die Regeln aus EPIC-P112 §3.3 gelten zusätzlich und sind erzwungen:
+
+- `application-ohne-io`: kein I/O (Dateisystem, Netz, Prozess, Storage, `fetch`) in
+  `application/` und `domain/`; I/O liegt in `infrastructure/` und kommt per Port/Injektion herein.
+- `presentation-ohne-infra`: `presentation/` importiert nichts aus `infrastructure/`, auch keine Typen;
+  Messgröße N19 zählt I/O in `presentation/`.
+- `keine-vererbung`, `zielstruktur`, `import-nur-literal`, D4b (`check:di`): keine Klassenvererbung
+  in `domain/`/`application/`, nur die Zielstruktur oben in `src`, nur literale `import()`-Pfade,
+  keine ungelesenen Felder in `create<F>Feature`-Deps.
+- `apps/hubctl` ist `presentation` des Backends: Features nur über `index.ts`, `composition/` nur in
+  `cli.ts` (N20).
+- `apps/pwa/src/shared/` hält nur Allowlist-Dateien mit Eigentümer; Feature-Texte liegen im Feature (N13, N14).
+
+Endstand: Es gibt keine Baselines mehr. `.dependency-cruiser-known-violations.json`,
+`eslint-suppressions.json` und `.max-lines-exceptions.json` sind gelöscht; `check:arch-ratchet`
+meldet jede wieder auftauchende Datei. `check:architektur -- --note-1` (npm-Skript
+`check:architektur-note1`) läuft in `verify` und `gate`: alle Messgrößen N1–N20 müssen am Ziel stehen.
+N18 (Tests und `expect` sinken nie) prüft weiter das Standardskript `check:architektur` gegen `origin/main`.
