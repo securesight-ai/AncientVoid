@@ -1,8 +1,12 @@
 /**
- * Feature-Texte Status — generiert (EPIC-P112 T112.60 / R6).
+ * Feature-Texte Status — generiert (EPIC-P112 T112.60 / R6, T112.104).
  * Quelle: scripts/i18n-catalog/features.json — nicht von Hand pflegen.
+ * tStatus(key): Schlüssel geprüft vom Compiler. tStatusDynamic(key): zur Laufzeit gebildete
+ * Schlüssel, nur im Namensraum des Eigentümers. Gemeinsame Texte (common) bleiben bei shared `t`.
  */
-import { resolveLanguage, type LanguageCode } from "../../shared/i18n/index.ts";
+// shared `t` gereicht: eine Importzeile für eigene und gemeinsame Texte.
+import { translate, t, type I18nParams } from "../../shared/i18n/index.ts";
+export { t };
 
 const de = {
   "status.blocked": "blockiert",
@@ -88,16 +92,15 @@ const en: Record<keyof typeof de, string> = {
   "status.version": "Version",
 };
 
-const catalogs: Record<LanguageCode, Record<keyof typeof de, string>> = { de, en };
+const catalogs = { de, en };
 
 export type StatusI18nKey = keyof typeof de;
+export type StatusI18nPattern = `status.${string}`;
 
-export function tStatus(key: StatusI18nKey): string {
-  const code = resolveLanguage();
-  const chain: LanguageCode[] = code === "en" ? ["en", "de"] : [code, "en", "de"];
-  for (const c of chain) {
-    const v = catalogs[c][key];
-    if (v !== undefined) return v;
-  }
-  return key;
+export function tStatus(key: StatusI18nKey, params?: I18nParams): string {
+  return translate(catalogs, key, params);
+}
+
+export function tStatusDynamic(key: StatusI18nPattern, params?: I18nParams): string {
+  return translate(catalogs, key, params);
 }

@@ -1,8 +1,12 @@
 /**
- * Feature-Texte Team — generiert (EPIC-P112 T112.60 / R6).
+ * Feature-Texte Team — generiert (EPIC-P112 T112.60 / R6, T112.104).
  * Quelle: scripts/i18n-catalog/features.json — nicht von Hand pflegen.
+ * tTeam(key): Schlüssel geprüft vom Compiler. tTeamDynamic(key): zur Laufzeit gebildete
+ * Schlüssel, nur im Namensraum des Eigentümers. Gemeinsame Texte (common) bleiben bei shared `t`.
  */
-import { resolveLanguage, type LanguageCode } from "../../shared/i18n/index.ts";
+// shared `t` gereicht: eine Importzeile für eigene und gemeinsame Texte.
+import { translate, t, type I18nParams } from "../../shared/i18n/index.ts";
+export { t };
 
 const de = {
   "team.adapter_frag": "· Adapter:",
@@ -107,7 +111,8 @@ const en: Record<keyof typeof de, string> = {
   "team.stop_team": "Stop team",
   "team.stop_team_q": "Really stop this team?",
   "team.tasks_done": "Tasks done · ",
-  "team.team_explain": "A team is a large assignment that the hub spreads across several agent sessions.",
+  "team.team_explain":
+    "A team is a large assignment that the hub spreads across several agent sessions.",
   "team.teams": "Teams",
   "team.title": "Title ",
   "team.type_code": "Type code",
@@ -115,16 +120,15 @@ const en: Record<keyof typeof de, string> = {
   "team.worker_adapter": "Worker adapter",
 };
 
-const catalogs: Record<LanguageCode, Record<keyof typeof de, string>> = { de, en };
+const catalogs = { de, en };
 
 export type TeamI18nKey = keyof typeof de;
+export type TeamI18nPattern = `team.${string}`;
 
-export function tTeam(key: TeamI18nKey): string {
-  const code = resolveLanguage();
-  const chain: LanguageCode[] = code === "en" ? ["en", "de"] : [code, "en", "de"];
-  for (const c of chain) {
-    const v = catalogs[c][key];
-    if (v !== undefined) return v;
-  }
-  return key;
+export function tTeam(key: TeamI18nKey, params?: I18nParams): string {
+  return translate(catalogs, key, params);
+}
+
+export function tTeamDynamic(key: TeamI18nPattern, params?: I18nParams): string {
+  return translate(catalogs, key, params);
 }

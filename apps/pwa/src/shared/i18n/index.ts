@@ -2,6 +2,9 @@
 // Daten, `t()` als Map-Lookup (K2: kein Frame-Lag), Plural über
 // Intl.PluralRules, fehlender Schlüssel: sichtbarer Fallback auf de +
 // console.warn im Dev-Build, nie leerer Text.
+// EPIC-P112 T112.104: hier liegen nur noch die gemeinsamen Texte (common); die
+// Texte je Feature erzeugt der Generator nach features/<f>/i18n.ts bzw. app/i18n.ts,
+// ihre Funktionen rufen dieselbe `translate()`.
 import { de } from "./de.ts";
 import { en } from "./en.ts";
 
@@ -84,15 +87,22 @@ function rules(code: LanguageCode): Intl.PluralRules {
   return r;
 }
 
-function lookup(code: LanguageCode, key: string): string | undefined {
+function lookupIn(catalogs: Record<LanguageCode, Record<string, string>>, code: LanguageCode, key: string): string | undefined {
   // Fallback-Kette (ADR-0101): gewählte Sprache → en → de. de ist die
   // Quelle; ein fehlender Schlüssel ist trotzdem ein Fail-loud-Fall.
   const chain: LanguageCode[] = code === "en" ? ["en", "de"] : [code, "en", "de"];
   for (const c of chain) {
-    const v = languageEntry(c).catalog[key];
+    const v = catalogs[c][key];
     if (v !== undefined) return v;
   }
   return undefined;
+}
+
+/** Die gemeinsamen Texte (common) — dieselben Objekte wie in `availableLanguages`. */
+const sharedCatalogs: Record<LanguageCode, Record<string, string>> = { de, en };
+
+function lookup(code: LanguageCode, key: string): string | undefined {
+  return lookupIn(sharedCatalogs, code, key);
 }
 
 function warnMissing(key: string): void {
@@ -104,25 +114,35 @@ function interpolate(template: string, params: Record<string, string | number | 
   return template.replace(/\{(\w+)\}/g, (whole, name: string) => (params[name] !== undefined ? String(params[name]) : whole));
 }
 
+export type I18nParams = Record<string, string | number | undefined>;
+
 /**
- * Übersetzung für `key`. Plural: Schlüssel-Suffixe `.one`/`.other` (usw.) —
- * vorhanden wenn `params.count` eine Zahl ist und ein Suffix-Schlüssel
- * existiert; Auswahl über Intl.PluralRules der Zielsprache.
+ * Übersetzung eines Katalogs (EPIC-P112 T112.104): die eine Semantik hinter shared
+ * `t` und jeder erzeugten Feature-Funktion `t<F>` — Plural (Schlüssel-Suffixe
+ * `.one`/`.other`, Auswahl über Intl.PluralRules der Zielsprache, vorhanden wenn
+ * `params.count` eine Zahl ist und ein Suffix-Schlüssel existiert), `{name}`-
+ * Interpolation, Fallback-Kette, fehlender Schlüssel: Dev-Warnung und Rückgabe des
+ * Schlüssels (fail loud, nie leer). Ein Aufruf ist ein Map-Lookup (K2).
  */
-export function t(key: I18nKey | string, params?: Record<string, string | number | undefined>): string {
+export function translate(catalogs: Record<LanguageCode, Record<string, string>>, key: string, params?: I18nParams): string {
   const code = resolveLanguage();
-  let found = key as string;
+  let found = key;
   if (typeof params?.count === "number") {
     const pluralKey = `${key}.${rules(code).select(params.count)}`;
-    if (lookup(code, pluralKey) !== undefined) found = pluralKey;
-    else if (lookup(code, `${key}.other`) !== undefined) found = `${key}.other`;
+    if (lookupIn(catalogs, code, pluralKey) !== undefined) found = pluralKey;
+    else if (lookupIn(catalogs, code, `${key}.other`) !== undefined) found = `${key}.other`;
   }
-  const value = lookup(code, found);
+  const value = lookupIn(catalogs, code, found);
   if (value === undefined) {
-    warnMissing(String(key));
-    return String(key); // fail loud, nie leer
+    warnMissing(key);
+    return key; // fail loud, nie leer
   }
   return interpolate(value, params);
+}
+
+/** Übersetzung der gemeinsamen Texte (common). */
+export function t(key: I18nKey | string, params?: I18nParams): string {
+  return translate(sharedCatalogs, key, params);
 }
 
 /** Für Tests und Settings: vollständige Schlüsselmenge der Quelle. */
