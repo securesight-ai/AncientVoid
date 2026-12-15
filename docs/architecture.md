@@ -2,15 +2,15 @@
 
 **Art:** erklaerung
 
-Stand: 2026-12-14. Zielbild und Durchsetzung:
+Stand: 2026-12-15. Zielbild und Durchsetzung:
 [ADR-0146](adr/0146-feature-schichten-architektur.md) (Feature-Schichten,
 akzeptiert; ersetzt [ADR-0020](adr/0020-modular-monolith-structure.md)).
 Umbau: [EPIC-P101](../epics/EPIC-P101-architektur-feature-schichten.md), Backend aus
 `packages/core` (seit T106.67 gelöscht): [EPIC-P106](../epics/EPIC-P106-backend-umzug-aus-core.md).
-Rest zur Note 1 (Zielstruktur §3.4, Messlatte N1–N19, `check:architektur`):
+Weg zur Note 1 (Zielstruktur §3.4, Messlatte N1–N20, `check:architektur`; Endstand: [Bewertung 15.12.](2026-12-15_architektur-bewertung.md)):
 [EPIC-P112](../epics/EPIC-P112-architektur-note-1.md).
 Feature anlegen: [`howto-feature-anlegen.md`](howto-feature-anlegen.md).
-Abweichungen = ADR-Pflicht. Messlatten K1–K10: PRD §9; Architektur-Note: N1–N19.
+Abweichungen = ADR-Pflicht. Messlatten K1–K10: PRD §9; Architektur-Note: N1–N20.
 
 ## Topologie
 
@@ -59,21 +59,11 @@ Deps. Der Hub-Boot läuft in Stufen (`composition/hub.ts`). `hubctl` ist present
 öffentliche application-API. Vorlagen: `features/vault` auf beiden Seiten, im Backend
 die bereits umgezogenen Module (u. a. access, devices, inference, workspace).
 
-### Offen in der PWA (Stand 2026-12-14, gemessen mit `check:architektur`)
+### Stand der Umstellung (2026-12-15)
 
-Das Bild oben ist im Backend bis auf einzelne `presentation/`-Dateien erreicht,
-in der PWA noch nicht ganz:
-
-- Wenige `presentation/`-Dateien machen noch selbst I/O, im Hub und in der PWA
-  (N19, T112.119).
-- `pwa/shared/` enthält noch lose Dateien außerhalb der Ausnahmeliste, darunter
-  `api.ts` (N13, T112.104).
-- Die Texte der meisten Features liegen noch in `shared/i18n/`; nur wenige
-  Features haben eine eigene `i18n.ts` (N14).
-- `app/` und `features/session` haben noch Baseline-Einträge (N15, T112.102/.103).
-
-Den aktuellen Stand liefert `node scripts/check-architektur.mjs --status`; die
-Zahlen stehen bewusst nicht hier, weil sie mit jedem PR sinken.
+Alle Messgrößen N1–N20 stehen auf main am Ziel, es gibt keine Baselines mehr (siehe
+[Bewertung 15.12.](2026-12-15_architektur-bewertung.md)). Den aktuellen Stand liefert
+`node scripts/check-architektur.mjs --status`; `npm run check:architektur-note1` bricht, sobald eine Größe das Ziel verfehlt.
 
 ### Schichtregeln
 
@@ -147,7 +137,7 @@ Datenverlust (Snapshot `apps/hub/test/fixtures/db-schema.sql`).
 |---|---|
 | Editor | Grenzregeln (`eslint-plugin-boundaries` / `no-restricted-imports`); kein `eslint-disable` dafür |
 | pre-push | lint, typecheck, `check:arch`, `check:di` |
-| Gate / CI | dazu `check:feature-cycles`, `check:shared-allowlist`, `check:max-lines`, `check:core-migration` (Inventar, Regeln je Modul, Sperrklinke gegen main), `check:architektur` (N1–N19, nie schlechter als main), Sperrklinken |
+| Gate / CI | dazu `check:feature-cycles`, `check:shared-allowlist`, `check:max-lines`, `check:core-migration` (Inventar, Regeln je Modul, Sperrklinke gegen main), `check:architektur` (N1–N20, nie schlechter als main), Sperrklinken |
 | Review | Selbst-Merge nach grünem `verify`; ein Reviewer ist der eigene Agent (Ruleset `main-gate`, kein CODEOWNERS mehr) |
 
 Es gibt keine Baselines mehr (T112.110): `.dependency-cruiser-known-violations.json`,
