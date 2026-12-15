@@ -53,7 +53,7 @@ export interface DarkCursor {
   outcome?: LoopDarkOutcome;
 }
 
-export interface ReviewVerdict {
+interface ReviewVerdict {
   status: string;
   notes?: string;
   /** Die Review kam nicht zu einem Urteil (Turn-Limit). */
