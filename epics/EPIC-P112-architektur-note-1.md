@@ -705,7 +705,7 @@ ihr N14-Anteil wird mit T112.104 nachgeholt.
 - [ ] **T112.84** `commands` · Metrik=N12:pwa/commands · Metrik=N14:pwa/commands · Metrik=N15:pwa/commands · Metrik=N16:pwa/commands → AC-P112-6
 - [x] **T112.85** `swarm` · Metrik=N12:pwa/swarm · Metrik=N14:pwa/swarm · Metrik=N15:pwa/swarm · Metrik=N16:pwa/swarm → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1190 @3e0037f73cb68e826544bd951266e55f099ad7a9
 - [ ] **T112.86** `devices` · Metrik=N12:pwa/devices · Metrik=N14:pwa/devices · Metrik=N15:pwa/devices · Metrik=N16:pwa/devices → AC-P112-6
-- [ ] **T112.87** `notifications` · Metrik=N12:pwa/notifications · Metrik=N14:pwa/notifications · Metrik=N15:pwa/notifications · Metrik=N16:pwa/notifications → AC-P112-6
+- [x] **T112.87** `notifications` · Metrik=N12:pwa/notifications · Metrik=N14:pwa/notifications · Metrik=N15:pwa/notifications · Metrik=N16:pwa/notifications → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1194 @7141dab0aadc6cc138e7983bbecc93a2da38e4b9
 - [ ] **T112.88** `knowledge` · Metrik=N12:pwa/knowledge · Metrik=N14:pwa/knowledge · Metrik=N15:pwa/knowledge · Metrik=N16:pwa/knowledge → AC-P112-6
 - [ ] **T112.89** `search` · Metrik=N12:pwa/search · Metrik=N14:pwa/search · Metrik=N15:pwa/search · Metrik=N16:pwa/search → AC-P112-6
 - [ ] **T112.90** `automations` · Metrik=N12:pwa/automations · Metrik=N14:pwa/automations · Metrik=N15:pwa/automations · Metrik=N16:pwa/automations → AC-P112-6
