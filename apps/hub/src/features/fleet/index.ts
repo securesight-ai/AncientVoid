@@ -1,3 +1,4 @@
+import { hostname } from "node:os";
 import type { FastifyInstance } from "fastify";
 import type { FleetApi, FleetHttpJson, FleetTokens } from "./application/ports.ts";
 import { registerFleetRoutes } from "./presentation/fleet.routes.ts";
@@ -23,7 +24,7 @@ export function createFleetFeature(deps: FleetDeps): FleetFeature {
   return {
     api: deps.api,
     registerRoutes(app, opts) {
-      registerFleetRoutes(app, { fleet: deps.api, httpJson: deps.httpJson, ...opts });
+      registerFleetRoutes(app, { fleet: deps.api, httpJson: deps.httpJson, ...opts, hostLabel: opts.hostLabel ?? hostname() });
     },
   };
 }

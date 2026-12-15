@@ -249,6 +249,7 @@ export function registerSearchRoutes(app: FastifyInstance, ctx: SearchRouteDeps)
     let hubStatuses: HubSearchStatus[] | undefined;
     if (p.hubs === "1" && fleetPeers.length) {
       const fan = await searchPeers(fleetPeers, {
+        getJson: ctx.peerGetJson,
         q,
         scope,
         limit,

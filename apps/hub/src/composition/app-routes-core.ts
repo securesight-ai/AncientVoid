@@ -12,6 +12,7 @@ import { registerRunsRoutes } from "../features/runs/index.ts";
 import { registerNotificationsRoutes } from "../features/notifications/presentation/notifications.routes.ts";
 import { registerIdentityRoutes } from "../features/identity/presentation/identity.routes.ts";
 import { registerApprovalsRoutes } from "../features/approvals/presentation/approvals.routes.ts";
+import { peerGetJson } from "../features/search/infrastructure/peer-get-json.ts";
 import { registerSearchRoutes } from "../features/search/presentation/search.routes.ts";
 import { registerCodeRoutes } from "../features/code/presentation/code.routes.ts";
 import { registerEntireRoutes } from "../features/entire/presentation/entire.routes.ts";
@@ -79,6 +80,7 @@ export function registerCoreRoutes(app: FastifyInstance, deps: HubAppDeps, w: Ap
   });
   registerSearchRoutes(app, {
     deps: routeDeps,
+    peerGetJson,
     projectRoots: projectRoots,
     indexingInFlight: indexingInFlight,
   });
