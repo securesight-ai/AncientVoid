@@ -2,6 +2,10 @@
 
 **Art:** referenz
 
+**Prüfung 2026-12-15:** Drift-Review (102 von 100 Commits in `apps/pwa/src/`). Die Commits seit der letzten
+Berührung sind der Strukturumbau aus EPIC-P112 (Feature-Schichten, Texte je Eigentümer, `app/main.tsx` in Hooks);
+Tokens, Bausteine und Verbote sind unverändert, die Ratchet-Tests laufen grün in `verify`.
+
 Lebender Vertrag für jede UI-Aufgabe. Herkunft (P1.6/P43/P34/P52):
 [`2026-11-16_design-system-herkunft.md`](2026-11-16_design-system-herkunft.md).
 Tokens stehen in `apps/pwa/src/app/styles/00-tokens.css`; Bausteine in
