@@ -1,6 +1,6 @@
 # EPIC-P113 — Zuverlässigkeit, mobile Bedienung und Sicherheit
 
-**Status:** Planungsentwurf vom 16.12.2026 · **Phase:** P113 · **Dauer:** geschätzt 4–7 Agententage · **Abhängigkeit:** [P112](../epics/EPIC-P112-architektur-note-1.md) offen. Vor Aktivierung Startcheck erneuern, Tracker anlegen und Entwurf nach epics/ übernehmen.
+**Status:** in Umsetzung, freigegeben am 16.12.2026 · **Phase:** P113 · **Dauer:** geschätzt 4–7 Agententage · **Abhängigkeit:** [P112](../epics/EPIC-P112-architektur-note-1.md) offen. Parallelstart ausdrücklich freigegeben. Tracker [#1265](https://github.com/securesight-ai/AncientVoid/issues/1265).
 
 ## 1. Ziel
 
@@ -11,7 +11,8 @@ reproduzieren lassen. Ein leeres Messfenster darf keine Abnahme bestehen.
 
 ## 2. Umfang und Startcheck
 
-Basis d12ab4d75, PR #1163 betraf die P111-Planung. Worktrees für P112
+Startcheck erneuert auf 2fd66d660. PR #1262 und #1264 gemergt, #1263 wartet auf Kreuzprüfung.
+Basis des Erstaudits d12ab4d75, PR #1163 betraf die P111-Planung. Worktrees für P112
 vorhanden, keine laufende Sitzung aus einem Branch abgeleitet. Die
 Session-Liste antwortete mit HTTP 401. Vor parallelen Änderungen abgleichen.
 P30/P31 ruhen. Keine Änderung an öffentlichen Contracts, Freigaben oder
@@ -22,7 +23,7 @@ Kein vollständiger Sicherheitsnachweis für alle Adapter und Installationen.
 
 | Priorität | Befund | Konsequenz |
 |---|---|---|
-| Hoch | [K7](messlauf/2026-12-16-p112-k2-k7.md) mit 2300, 2471 und 2310 ms ready p95 im Worktree | P112 verfehlt 2000 ms trotz grünem P5-Test. Instrumentierter tmpfs-Lauf 1452 ms. Start und Imports dominieren dort. |
+| Hoch | [K7](../docs/messlauf/2026-12-16-p112-k2-k7.md) mit 2300, 2471 und 2310 ms ready p95 im Worktree | P112 verfehlt 2000 ms trotz grünem P5-Test. Instrumentierter tmpfs-Lauf 1452 ms. Start und Imports dominieren dort. |
 | Hoch | [BUG-0381](https://github.com/securesight-ai/AncientVoid/issues/1261) akzeptierte leere K2-Stichproben | Vier Regressionstests rot → grün, #1262 in main bei 3bf25a546. Ruhevergleich ausstehend. |
 | Mittel | [GHSA-4x64-245j-54h4](https://github.com/advisories/GHSA-4x64-245j-54h4) im Entwicklungszweig des PWA-Builds | npm ls css-what zeigt 6.2.2 über preset-vite, vite-prerender-plugin, node-html-parser und css-select. Kein Nachweis einer betroffenen Hub-Route. |
 | Mittel | PWA-Einstieg enthält xterm-screen | Vite-Build auf d12ab4d75, Node 26.12.0, index-DRaUl6Dz.js laut wc -c 1.896.636 Byte, gzip -c 558.791 Byte. Anteil des Terminals noch zu messen. |
@@ -34,7 +35,7 @@ Kein vollständiger Sicherheitsnachweis für alle Adapter und Installationen.
 
 Bereits geleistete Vorarbeiten zählen getrennt von Merge und Abnahme.
 
-- [x] **T113.1** K2/K7 und Architektur prüfen. check:arch meldet 1993 Module und 6663 Kanten ohne Verstoß, check:di, check:core-migration -- --final und check:architektur -- --note-1 grün. [Messprotokoll](messlauf/2026-12-16-p112-k2-k7.md).
+- [x] **T113.1** K2/K7 und Architektur prüfen. check:arch meldet 1993 Module und 6663 Kanten ohne Verstoß, check:di, check:core-migration -- --final und check:architektur -- --note-1 grün. [Messprotokoll](../docs/messlauf/2026-12-16-p112-k2-k7.md).
 - [x] **T113.2** K2-Messfenster korrigieren, [PR #1262](https://github.com/securesight-ai/AncientVoid/pull/1262). scripts/k2-result.test.mjs vier rot, vier grün. Zwei Chromium-Proben mit je 301 Zuordnungen. → AC-P113-1
 - [x] **T113.3** Defensive Tests auf d12ab4d75. Vitest mit apps/hub/test/{composition/log-redaction,shared/logging-redact}.test.ts und apps/pwa/test/{app/token-gate,features/session/turns-kontext}.test.ts, 18 Tests grün. PRD §8.5, K2.
 - [x] **T113.4** Build-Abhängigkeit korrigieren, [PR #1263](https://github.com/securesight-ai/AncientVoid/pull/1263). Frische Offline-Installation, Selektoren an apps/pwa/index.html und Build bestanden. → AC-P113-2
@@ -47,6 +48,14 @@ Bereits geleistete Vorarbeiten zählen getrennt von Merge und Abnahme.
 - [ ] **T113.11** **Kleines Modell** · K7. Im Messbericht die drei P5-Fehlerzähler und beide strengeren P112-Schwellen als separate Checkliste ergänzen. Mit den vier Messzeilen vom 16.12. gegenlesen. Kein PASS für ready. → AC-P113-1
 - [ ] **T113.12** Großes Modell · Nach Repro #788 kompakte Bedienelemente im schmalen Kopf vorsehen. Abspielen und Lautstärke müssen erreichbar bleiben, keine Überdeckung der Glocke. Beide Ansichten prüfen. → AC-P113-5
 
+### Erweiterung vom 16.12.2026
+
+- [x] **T113.13** Dateibaum zur aktiven oder zuletzt geschlossenen Datei zurückführen. Nur den Zielpfad öffnen, Fokus und sichtbaren Ausschnitt setzen, bei Host- oder Projektwechsel getrennt halten. → AC-P113-6. file-viewers.spec.ts „Baum fokussiert“ auf Handy und PC rot → grün.
+- [ ] **T113.14** Chat und Verlauf zusammenführen. Auge links unten für den vollständigen Stream, kompakter Chat als Standard, aufklappbare letzte Nachricht, nur eine offene Ausführung mit Live-Wechsel. K2, K5. → AC-P113-7
+- [ ] **T113.15** Übergabekontext prüfen. Quell-Session, Arbeitsort und belegte Basis im Entwurf zeigen, keine automatische Übernahme ungesicherter Arbeit behaupten. K5, K7. → AC-P113-8
+- [ ] **T113.16** Abschlussnachweise von P23, P41, P46, P74, P88, P91, P94, P95 und P96 prüfen. Offene Arbeit von veralteten Checklisten trennen. Release-Vorschlag für AncientVoid, Echoes und VoidWarden festhalten.
+- [ ] **T113.17** Umsetzungsreihenfolge aus dem Nutzerauftrag nachhalten. P103 vor P102 und P105, danach P110 und P111. Die Detailabnahme bleibt in den jeweiligen Epics.
+
 ## 5. Abnahmekriterien
 
 - **AC-P113-1** Wenn eine DOM-Zuordnung fehlt oder ready p95 über 2000 ms liegt, bleibt die jeweilige P112-Abnahme offen (← PM113-1). Beweis durch K2-Test und K7-Rohwerte.
@@ -54,6 +63,10 @@ Bereits geleistete Vorarbeiten zählen getrennt von Merge und Abnahme.
 - **AC-P113-3** Wenn ein Zug nach Tool-Arbeit verdichtet wird, bleibt seine Antwort nach Kachelwechsel sichtbar (← PM113-3). Beweis durch turns-kontext und Browserfall.
 - **AC-P113-4** Wenn der Terminal-Download scheitert, bleibt der Chat bedienbar und der Download wiederholbar (← PM113-4). Browsertrace ohne Terminalcode beim reinen Chatstart, danach beide Terminalwege testen.
 - **AC-P113-5** Wenn die Kopfzeile schmal wird, treffen die Tasten weiterhin ihr eigenes Ziel (← PM113-5). Beweis mit den zwei Viewports aus T113.9.
+
+- **AC-P113-6** Wenn eine Datei geschlossen wird, bleibt ihr Eintrag im Baum erreichbar und fokussiert. Test in file-viewers.spec.ts auf Handy und PC.
+- **AC-P113-7** Wenn bei geöffneter Ausführung eine weitere beginnt, schließt die vorherige. Browserprobe mit zwei Werkzeugaufrufen und einem Live-Text.
+- **AC-P113-8** Wenn der Empfänger einen neuen Checkout bekommt, weist der Entwurf auf die Quelle und die nötige Überprüfung hin. Handover-Test mit Git und direktem Modus.
 
 ## 6. Premortem
 
@@ -65,7 +78,7 @@ Bereits geleistete Vorarbeiten zählen getrennt von Merge und Abnahme.
 
 ## 7. Definition of Done
 
-Vorgänger abgenommen, alle Aufgaben mit Belegen, betroffene Funktionen in beiden
+Parallelstart mit P112, alle Aufgaben mit Belegen, betroffene Funktionen in beiden
 Zugängen erreichbar. Lint, Typecheck, gezielte Tests, check:context und
 check:epics grün. Jede UI-Änderung mit Spec in e2e/specs/. Zum Abschluss
 npm run gate nach ausdrücklichem Auftrag, verify und zutreffendes e2e-pr
