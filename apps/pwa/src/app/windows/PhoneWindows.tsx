@@ -1,7 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { t } from "../../shared/i18n/index.ts";
-import { TabIcon, type TabIconName } from "../TabIcon.tsx";
+import { TabIcon } from "../TabIcon.tsx";
 import { parseAppHash, type ListPage } from "../route.ts";
 import { useHubStatus, type HubStatus } from "../shell/hub-status.ts";
 import { TITLES } from "../shell/ToolPane.tsx";
@@ -9,7 +9,8 @@ import { projectName } from "../project-name.ts";
 import { statusLabel } from "../status.ts";
 import { isPopoutWindow } from "./windows.ts";
 import { closeAllWindows, closeWindow, cycle, followAddress, pinCurrent, setSwitcherOpen, snapshotOf, switchTo, useWindows, type SwitchDir } from "./phone-windows-store.ts";
-import { subjectOf } from "./phone-windows.ts";
+import { describe } from "./phone-card.ts";
+import { useDockGestures } from "./phone-dock-gestures.ts";
 import { tApp } from "../i18n.ts";
 
 /**
@@ -30,62 +31,6 @@ function usePhone(): boolean {
     return () => mq.removeEventListener("change", sync);
   }, []);
   return phone;
-}
-
-const PAGE_ICON: Partial<Record<ListPage, TabIconName>> = {
-  dashboard: "uebersicht",
-  new: "neu",
-  settings: "einstellungen",
-  approvals: "bericht",
-  status: "bericht",
-  media: "medien",
-  vault: "notizen",
-  swarms: "teams",
-  fabric: "teams",
-  automationen: "automationen",
-  statistics: "bericht",
-  terminal: "terminal",
-  releasenotes: "verlauf",
-  pentest: "scan",
-  mockups: "entwuerfe",
-};
-
-interface Card {
-  icon: TabIconName;
-  kind: string;
-  title: string;
-  state: string | null;
-  /** „Du bist dran“: Rückfrage oder Freigabe offen. */
-  call: boolean;
-  line: string | null;
-}
-
-function describe(hash: string, hub: Pick<HubStatus, "sessions" | "questionSessions">): Card {
-  const route = parseAppHash(hash || "#/");
-  if (route.view === "tail") {
-    const s = hub.sessions.find((x) => x.id === route.sessionId);
-    const call = s ? s.status === "waiting_approval" || hub.questionSessions.includes(s.id) : false;
-    return {
-      icon: route.tab === "graph" ? "graph" : route.tab === "datei" ? "datei" : "chat",
-      kind: tApp("windows.kind_session"),
-      title: s ? s.title ?? projectName(s.project) : route.sessionId.slice(0, 8),
-      state: call ? tApp("windows.your_turn") : s ? statusLabel(s.status) : null,
-      call,
-      line: s?.lastActivity?.text ?? null,
-    };
-  }
-  if (route.view === "list") {
-    const swarm = subjectOf(hash).startsWith("swarm:");
-    return {
-      icon: PAGE_ICON[route.page] ?? "uebersicht",
-      kind: swarm ? tApp("windows.kind_swarm") : tApp("windows.kind_page"),
-      title: route.page === "dashboard" ? tApp("dock.start") : TITLES[route.page] ?? route.page,
-      state: null,
-      call: false,
-      line: null,
-    };
-  }
-  return { icon: "datei", kind: tApp("windows.kind_page"), title: hash.slice(2) || tApp("dock.start"), state: null, call: false, line: null };
 }
 
 /** ⧉ und Fensterzahl im Kopf jeder Seite (App-Kopf und Session-Kopf). */
@@ -149,53 +94,6 @@ export function PhoneWindowMenuItem({ run }: { run: (fn: () => void) => void }) 
       {tApp("windows.open_switcher", { count: windows.windows.length })}
     </button>
   );
-}
-
-const SWIPE_PX = 48;
-
-/** Wischen auf der unteren Leiste (Dock bzw. Session-Leiste); Texteingaben bleiben unberührt. */
-function useDockGestures(enabled: boolean): void {
-  useEffect(() => {
-    if (!enabled) return;
-    let start: { x: number; y: number; at: number } | null = null;
-    const ignore = (el: EventTarget | null) => {
-      if (!(el instanceof Element)) return true;
-      if (!el.closest(".dock-stack, nav.dock")) return true;
-      return !!el.closest("textarea, input, select, [contenteditable], .sheet, .more-sheet, .pw-switcher");
-    };
-    const down = (e: TouchEvent) => {
-      if (e.touches.length !== 1 || ignore(e.target)) {
-        start = null;
-        return;
-      }
-      const p = e.touches[0]!;
-      start = { x: p.clientX, y: p.clientY, at: Date.now() };
-    };
-    const up = (e: TouchEvent) => {
-      if (!start) return;
-      const p = e.changedTouches[0]!;
-      const dx = p.clientX - start.x;
-      const dy = p.clientY - start.y;
-      const quick = Date.now() - start.at < 900;
-      start = null;
-      if (!quick) return;
-      if (Math.abs(dx) > SWIPE_PX && Math.abs(dx) > Math.abs(dy) * 1.5) {
-        // Ein Wisch über SWIPE_PX löst im Browser keinen Klick aus — keine Klicksperre nötig.
-        cycle(dx < 0 ? 1 : -1);
-        return;
-      }
-      if (dy < -SWIPE_PX && Math.abs(dy) > Math.abs(dx) * 1.5) {
-        setSwitcherOpen(true);
-      }
-    };
-    document.addEventListener("touchstart", down, { passive: true });
-    document.addEventListener("touchend", up, { passive: true });
-    document.addEventListener("touchcancel", () => (start = null), { passive: true });
-    return () => {
-      document.removeEventListener("touchstart", down);
-      document.removeEventListener("touchend", up);
-    };
-  }, [enabled]);
 }
 
 /** Verkleinerte Momentaufnahme des Fensters; die Skalierung folgt der Kartenbreite. */

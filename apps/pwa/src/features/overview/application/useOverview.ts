@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { t } from "../../../shared/i18n/index.ts";
 import type { LastSession } from "../../../shared/session/current.ts";
-import { overviewApi, overviewRemoteHost, overviewSeen, overviewShell, useOpenWindows, targetKey } from "./frame.ts";
+import { overviewApi, overviewPrefs, overviewRemoteHost, overviewSeen, overviewShell, useOpenWindows, targetKey } from "./frame.ts";
 import { subscribeOverviewFilter } from "./filter.ts";
 import { compareByActivity, sessionsForOverview } from "./session-list.ts";
 import { compareQueue, pendingFor, quietOpen, SECTION_ORDER, SECTION_TITLE, sectionOf, type Section } from "./queue.ts";
@@ -16,9 +16,7 @@ import type { OverviewApproval, OverviewHost, OverviewProject, OverviewSession }
 const FOUND_HASH_ALIAS = "#/gefunden";
 
 const RECENT_LIMIT = 15;
-const QUIET_KEY = "ancientvoid.overview.quietOpen";
 type OverviewView = "sessions" | "projects" | "hosts" | "discovery";
-const VIEW_KEY = "ancientvoid.overviewView";
 export const OVERVIEW_VIEWS = ["sessions", "projects", "hosts"] as const;
 export const OVERVIEW_VIEW_TITLE: Record<(typeof OVERVIEW_VIEWS)[number], string> = {
   sessions: t("common.sessions_cap"),
@@ -77,14 +75,14 @@ export function useOverview(props: OverviewProps) {
   const [contentTotal, setContentTotal] = useState<number | null>(null);
   const contentSeq = useRef(0);
   const [allRecent, setAllRecent] = useState(false);
-  const [statusFilter, setStatusFilter] = useState(() => sessionStorage.getItem("ancientvoid.overviewFilter") ?? "all");
+  const [statusFilter, setStatusFilter] = useState(() => overviewPrefs().statusFilter());
   useEffect(() => subscribeOverviewFilter((filter) => setStatusFilter(String(filter ?? "all"))), []);
   const [view, setView] = useState<OverviewView>(() => {
-    const v = sessionStorage.getItem(VIEW_KEY);
+    const v = overviewPrefs().view();
     return v === "projects" || v === "hosts" || v === "discovery" ? v : "sessions";
   });
   const setOverviewView = (v: OverviewView) => {
-    sessionStorage.setItem(VIEW_KEY, v);
+    overviewPrefs().setView(v);
     setView(v);
   };
   useEffect(() => {
@@ -186,10 +184,11 @@ export function useOverview(props: OverviewProps) {
     out.braucht.sort(compareQueue((s) => (overviewRemoteHost(s.hostId) ? null : (pendingFor(open, s.id)?.timeoutAt ?? null))));
     return out;
   }, [sorted, showArchived, open]);
-  const [quietChoice, setQuietChoice] = useState<boolean | null>(() => {
-    const v = localStorage.getItem(QUIET_KEY);
-    return v === null ? null : v === "1";
-  });
+  const [quietChoice, setQuietChoiceState] = useState<boolean | null>(() => overviewPrefs().quietChoice());
+  const setQuietChoice = (open: boolean) => {
+    overviewPrefs().setQuietChoice(open);
+    setQuietChoiceState(open);
+  };
   const counts = { braucht: sections.braucht.length, aktiv: sections.aktiv.length, pins: sections.pins.length, zuletzt: sections.zuletzt.length };
   const quietShown = quietOpen(quietChoice, counts, showArchived || query.trim() !== "" || hostFilter !== null || statusFilter === "recent");
   const lastSection = useRef(new Map<string, Section>());
@@ -308,7 +307,6 @@ export function useOverview(props: OverviewProps) {
     setDeleteAsk,
     removeConfirmed,
     RECENT_LIMIT,
-    QUIET_KEY,
     sessionKey,
     SECTION_ORDER,
     SECTION_TITLE,

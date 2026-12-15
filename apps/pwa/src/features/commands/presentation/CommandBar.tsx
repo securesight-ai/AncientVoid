@@ -23,7 +23,6 @@ const TRANSFORM_TEXT: Record<string, string> = {
 export function openCommandBar(): void {
   for (const fn of commandBarListeners) fn();
 }
-
 /**
  * T9.4 (ADR-0027): one text entry for the whole hub — Ctrl/Cmd+K or ✦.
  * Reading and navigating run at once; anything that changes something

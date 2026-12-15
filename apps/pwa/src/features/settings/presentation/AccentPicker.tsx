@@ -24,11 +24,9 @@ import { SettingRow } from "./parts.tsx";
 import { Button } from "../../../shared/ui/index.ts";
 import { deviceLocal } from "../../../shared/session/device.ts";
 import { tSettings } from "../i18n.ts";
-
 /** EPIC-P34 T34.5: Akzent wie in GIMP; live-Vorschau, Speichern erst mit „Übernehmen“. */
 const RECENT_KEY = "ancientvoid.accentRecent";
 const RECENT_MAX = 6;
-
 const PRESETS: Record<Theme, string[]> = {
   dark: ["#4da3ff", "#a78bfa", "#f472b6", "#e879f9", "#2dd4bf", "#a3e635", "#94a3b8"],
   light: ["#1d6fd6", "#6d4fd6", "#c2306f", "#b02fc4", "#0f8f82", "#5f8a0c", "#5b6b82"],

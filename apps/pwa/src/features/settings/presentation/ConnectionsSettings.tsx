@@ -5,6 +5,7 @@ import { ago } from "../domain/ago.ts";
 import { settingsApi, settingsCopy } from "../application/frame.ts";
 import { endpointStatusText, vwStatusText } from "../domain/connection-status.ts";
 import { KIND_LABEL } from "../application/endpoint-labels.ts";
+import { ForgeGithubGroup } from "./ForgeGithubGroup.tsx";
 import { SettingsSection } from "./parts.tsx";
 import { Button } from "../../../shared/ui/index.ts";
 import { tSettings } from "../i18n.ts";
@@ -18,21 +19,12 @@ import { tSettings } from "../i18n.ts";
  * ab (jede HTTP-Antwort zählt, auch 401/403).
  */
 
-function vwStatus(c: VoidWardenConnectionView): { text: string; ok: boolean } {
-  return vwStatusText(c.lastSeenAt, ago);
-}
-
-function endpointStatus(e: EndpointEntryView): { text: string; ok: boolean | null } {
-  return endpointStatusText(e.probe, ago);
-}
-
 export function ConnectionsSettings() {
   const hubApi = settingsApi();
   const [voidwarden, setVoidwarden] = useState<VoidWardenConnectionView[] | null>(null);
   const [endpoints, setEndpoints] = useState<EndpointEntryView[] | null>(null);
   /** EPIC-P73 (ADR-0094): GitHub-Token-Status (write-only) + Eingabe. */
   const [forgeGithub, setForgeGithub] = useState<{ tokenFile: string | null; present: boolean } | null>(null);
-  const [ghToken, setGhToken] = useState("");
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   /** Einmalig sichtbares Token nach Anlegen/Erneuern — nach dem Verlassen weg. */
@@ -70,13 +62,15 @@ export function ConnectionsSettings() {
     void reload();
   }, []);
 
-  const run = async (work: () => Promise<void>) => {
+  const run = async (work: () => Promise<void>): Promise<boolean> => {
     setBusy(true);
     setMessage(null);
     try {
       await work();
+      return true;
     } catch (err) {
       setMessage({ ok: false, text: err instanceof Error ? err.message : "fehlgeschlagen" });
+      return false;
     } finally {
       setBusy(false);
     }
@@ -145,10 +139,9 @@ export function ConnectionsSettings() {
       setMessage(res.endpoint.probe?.ok ? { ok: true, text: `„${e.name}“ antwortet (HTTP ${res.endpoint.probe.httpStatus}).` } : { ok: false, text: `„${e.name}“ nicht erreichbar.` });
     });
 
-  const saveGitHubToken = () =>
+  const saveGitHubToken = (token: string) =>
     run(async () => {
-      const res = await hubApi.connectionSetGitHubToken(ghToken);
-      setGhToken("");
+      const res = await hubApi.connectionSetGitHubToken(token);
       setMessage({ ok: true, text: `GitHub-Token gespeichert (${res.tokenFile}) — die Issue-Bridge übernimmt ihn mit dem nächsten Poll.` });
       await reload();
     });
@@ -160,7 +153,7 @@ export function ConnectionsSettings() {
       <div class="connection-group" role="group" aria-label={tSettings("settings.voidwarden")}>
         <strong class="connection-group-title">{tSettings("settings.voidwarden")}</strong>
         {(voidwarden ?? []).map((c) => {
-          const st = vwStatus(c);
+          const st = vwStatusText(c.lastSeenAt, ago);
           return (
             <div key={c.id} class="connection-entry">
               <div class="connection-entry-head">
@@ -221,7 +214,7 @@ export function ConnectionsSettings() {
       <div class="connection-group" role="group" aria-label={tSettings("settings.model_tool_endpoints")}>
         <strong class="connection-group-title">{tSettings("settings.model_tool")}</strong>
         {(endpoints ?? []).map((e) => {
-          const st = endpointStatus(e);
+          const st = endpointStatusText(e.probe, ago);
           return (
             <div key={e.id} class="connection-entry">
               <div class="connection-entry-head">
@@ -295,33 +288,7 @@ export function ConnectionsSettings() {
         <div class="dim settings-intro">{tSettings("settings.key_hash")}</div>
       </div>
 
-      <div class="connection-group" role="group" aria-label={tSettings("settings.forge_github_token")}>
-        <strong class="connection-group-title">{tSettings("settings.forge_github")}</strong>
-        <div class="connection-entry">
-          <div class="connection-entry-head">
-            <span class="connection-name">{tSettings("settings.issue_bridge")}</span>
-            <span class={forgeGithub?.present ? "connection-status ok" : "connection-status dim"} data-testid="forge-github-status">
-              {forgeGithub === null ? "nicht konfiguriert" : forgeGithub.present ? "Token hinterlegt ✓" : "kein Token"}
-            </span>
-          </div>
-          {forgeGithub?.tokenFile && <div class="mono dim connection-url">{forgeGithub.tokenFile}</div>}
-          {forgeGithub === null && <div class="dim">{tSettings("settings.tokenfile_missing")}</div>}
-        </div>
-        {forgeGithub !== null && (
-          <>
-            <label>
-              {tSettings("settings.token_github")}
-              <input type="password" value={ghToken} onInput={(e) => setGhToken((e.target as HTMLInputElement).value)} placeholder={tSettings("settings.github_pat")} autocapitalize="off" spellcheck={false} autocomplete="off" data-testid="forge-github-token-input" />
-            </label>
-            <div class="row" style="gap: 8px">
-              <Button disabled={busy || ghToken.trim().length < 10} onClick={() => void saveGitHubToken()} variant="primary" data-testid="forge-github-save">
-                {tSettings("settings.save_token")}
-              </Button>
-            </div>
-            <div class="dim settings-intro">{tSettings("settings.write_only")}</div>
-          </>
-        )}
-      </div>
+      <ForgeGithubGroup forgeGithub={forgeGithub} busy={busy} onSave={saveGitHubToken} />
 
       {message && <div class={message.ok ? "fleet-message ok" : "fleet-message reply-error"}>{message.text}</div>}
     </SettingsSection>
