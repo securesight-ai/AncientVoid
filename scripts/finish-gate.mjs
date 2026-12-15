@@ -16,14 +16,27 @@
 //
 // Exit 0 = fertig; 1 = missing-Liste (abarbeiten, dann wieder aufrufen); 2 = Aufruf falsch.
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** gh-Programm — zur Aufrufzeit gelesen, Tests zeigen es auf eine Attrappe (FINISH_GATE_GH). */
 const GH = () => process.env.FINISH_GATE_GH ?? "gh";
+/** npm für den `npm ci` im Wegwerf-Worktree — Tests zeigen es auf eine Attrappe (FINISH_GATE_NPM). */
+const NPM = () => process.env.FINISH_GATE_NPM ?? "npm";
 export const REQUIRED_CHECK = "verify";
+
+/**
+ * Ausgabe eines fehlgeschlagenen Kommandos: je Kanal die letzten 20 Zeilen. Ein roter pre-push-Hook
+ * schreibt seine Ursache (tsc, depcruise) nach stdout und ans Ende — git meldet danach nur
+ * „failed to push some refs“. Kommt gar keine Ausgabe, steht der Spawn-Fehler da. Nichts als die
+ * Ausgabe des Kommandos selbst.
+ */
+function lastLines(res) {
+  const out = [res.stdout, res.stderr].map((s) => (s ?? "").trim().split("\n").slice(-20).join("\n")).filter(Boolean).join("\n");
+  return out || res.error?.message || "";
+}
 
 /** `gh … --json` als Objekt; wirft mit der Fehlerzeile von gh. */
 function ghJson(args) {
@@ -34,13 +47,13 @@ function ghJson(args) {
 
 function gh(args) {
   const res = spawnSync(GH(), args, { encoding: "utf8" });
-  if (res.status !== 0) throw new Error(`gh ${args.slice(0, 2).join(" ")}: ${(res.stderr || res.stdout).trim().split("\n")[0]}`);
+  if (res.status !== 0) throw new Error(`gh ${args.slice(0, 2).join(" ")}: ${lastLines(res)}`);
   return res.stdout.trim();
 }
 
 function git(cwd, args) {
   const res = spawnSync("git", args, { cwd, encoding: "utf8" });
-  if (res.status !== 0) throw new Error(`git ${args[0]}: ${(res.stderr || res.stdout).trim().split("\n")[0]}`);
+  if (res.status !== 0) throw new Error(`git ${args[0]}: ${lastLines(res)}`);
   return res.stdout.trim();
 }
 
@@ -118,30 +131,39 @@ function epicFile(root, id) {
 
 /**
  * Nach dem Merge: Beleg-Zeilen im Epic, als eigener Docs-PR von origin/main — in einem
- * Wegwerf-Worktree, damit das Checkout des Aufrufers unberührt bleibt.
+ * Wegwerf-Worktree, damit das Checkout des Aufrufers unberührt bleibt. Stand und Epic-Datei
+ * kommen beide aus diesem Worktree.
  */
 export function tick({ pr: prNumber, epic, tasks, cwd = process.cwd() }) {
   const pr = ghJson(["pr", "view", String(prNumber), "--json", "number,url,title,state,mergeCommit"]);
   if (pr.state !== "MERGED") throw new Error(`PR #${prNumber} ist ${pr.state} — Beleg erst nach Merge`);
   const evidence = { url: pr.url, sha: pr.mergeCommit.oid };
   const root = git(cwd, ["rev-parse", "--show-toplevel"]);
-  const file = epicFile(root, epic);
-  const { text, done } = tickLines(readFileSync(join(root, file), "utf8"), tasks, evidence);
 
   const branch = `docs/beleg-${epic.toLowerCase()}-pr-${prNumber}`;
   const dir = mkdtempSync(join(tmpdir(), "finish-gate-"));
   try {
     git(root, ["fetch", "--quiet", "origin", "main"]);
-    git(root, ["worktree", "add", "--quiet", "-b", branch, dir, "origin/main"]);
+    git(root, ["worktree", "add", "--quiet", "--detach", dir, "origin/main"]);
+    // Die Epic-Datei kommt aus dem Wegwerf-Worktree, also von origin/main — nie aus dem Checkout des
+    // Aufrufers. Das kann hinter main liegen, und der Beleg-PR nähme dann anderen Aufgaben ihren
+    // schon gesetzten Beleg. Erst lesen, dann den Ast anlegen: eine unbekannte Aufgabe hinterlässt nichts.
+    const file = epicFile(dir, epic);
+    const { text, done } = tickLines(readFileSync(join(dir, file), "utf8"), tasks, evidence);
+    git(dir, ["switch", "--quiet", "-c", branch]);
     writeFileSync(join(dir, file), text);
     git(dir, ["add", file]);
     // Bis drei Aufgaben stehen namentlich im Titel, sonst die Anzahl — die Zusammenfassung
     // bleibt unter 100 Zeichen (commit-msg-Hook), die Liste steht im Body.
     const titel = done.length > 3 ? `${done.length} Aufgaben` : done.join(", ");
     git(dir, ["commit", "--quiet", "-m", `. d epic-${epic.toLowerCase()}: Beleg für ${titel} nach Merge von PR #${prNumber}\n\nAufgaben: ${done.join(", ")}\n\nCo-Authored-By: finish-gate <noreply@ancientvoid.local>`]);
-    // Der pre-push-Hook fährt lint und typecheck — ohne node_modules im Wegwerf-Worktree findet er
-    // eslint nicht (gesehen am Beleg für EPIC-P96). Abhängigkeiten des Aufrufers leihen, nie --no-verify.
-    if (!existsSync(join(dir, "node_modules")) && existsSync(join(root, "node_modules"))) symlinkSync(join(root, "node_modules"), join(dir, "node_modules"), "dir");
+    // Der pre-push-Hook fährt lint, typecheck, check:arch und check:di — dafür braucht der Wegwerf-Worktree
+    // eigene Abhängigkeiten. Ein geliehener Symlink zeigt mit seinen Workspace-Links in den Arbeitsbaum
+    // des Aufrufers, und Typecheck und check:arch sehen dort jede Klasse doppelt (BUG-0364). Nie --no-verify.
+    if (!existsSync(join(dir, "node_modules"))) {
+      const res = spawnSync(NPM(), ["ci", "--no-audit", "--no-fund"], { cwd: dir, encoding: "utf8" });
+      if (res.status !== 0) throw new Error(`npm ci: ${lastLines(res)}`);
+    }
     git(dir, ["push", "--quiet", "-u", "origin", branch]);
     const url = gh(["pr", "create", "--base", "main", "--head", branch, "--title", `. d epic-${epic.toLowerCase()}: Beleg für ${titel} nach Merge von PR #${prNumber}`, "--body", `Setzt den Beleg für ${done.map((t) => `**${t}**`).join(", ")} aus PR #${prNumber} (Merge ${evidence.sha}). Erstellt von \`scripts/finish-gate.mjs tick\` — die Checkbox ist Ausgabe des Gates, nicht des Agenten.`]);
     gh(["pr", "merge", String(url.split("/").pop()), "--auto", "--merge", "--delete-branch"]);
