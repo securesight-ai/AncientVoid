@@ -1,7 +1,6 @@
 /** Die Zeilen zu Laufzeit, Schätzung und Kontingent; Messung in `domain/run-progress.ts`. */
 import { providerQuotaResetTime, type RunEstimate, type UsageQuota } from "@ancientvoid/contracts";
 import { fmtTime, fmtDateTime } from "../../../shared/i18n/format.ts";
-import { t } from "../../../shared/i18n/index.ts";
 import { contextLevel } from "../domain/run-stats.ts";
 import type { RunProgress } from "../domain/run-progress.ts";
 import type { SessionEvent } from "../domain/session-event.ts";
