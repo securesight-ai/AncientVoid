@@ -1,6 +1,6 @@
 # EPIC-P41 — Automationen mit Zeitplan, Precheck und Laufhistorie
 
-**Status:** Code steht, Exit offen (Abschluss-Gate T41.6, §8) · **Umsetzung:** laufend · **Phase:** P41
+**Status:** abgeschlossen 16.12.2026 (Code und automatisierte Abnahme, §9). Live-Abnahme nach P000 verschoben (T000.58) · **Umsetzung:** abgeschlossen · **Phase:** P41
 **Dauer:** 2–3 Agenten-Wochen (grobe Schätzung, ohne Vorgänger-Restarbeit)
 **Abhängigkeit:** P40 mit nachweislich grünen Exit-Kriterien; wirksame Vorgänger-Abnahmen bleiben bindend.
 
@@ -45,10 +45,10 @@ Alle Links auf Commit `bdeb388d75120b6e36dd619291286de0cc9aae02`. Einstufung ist
 
 - [x] **T41.1** Bestands-/Owner-Abgleich, ADR/Contracts für Zeitplan, Claim, Runstatus und genehmigten Rahmen; keine Doppelautorität. **K5/K7**.
 - [x] **T41.2** Begrenzten Schedule-Parser/Occurrence-Berechnung auswählen; Orca-Port gegen Library/kleinen Eigenbau abwägen, DST-/Oversize-/unmögliche Termine prüfen. **K5/K7**.
-- [ ] **T41.3** Host-Scheduler, atomare Claim-/Dedupe-/Overlap-/Missed-Regeln und Recovery mit Fake Clock und Crash-Proben implementieren. **K7/K8**. *(Implementiert, Fake-Clock- und simulierte Crash-Proben grün; offen: echter Prozess-Crash zwischen Claim und Dispatch, K8 mit großer Schedule-Menge — §8.)*
-- [ ] **T41.4** Registrierte Prechecks und Session-/Run-Dispatch mit Auth-/Quota-/Lease-Fehlern, deaktivierten Plänen und menschlicher Freigabe bauen. **K1/K5/K7**. *(Implementiert und gegen dummy-Harness belegt; Fehlerklassifikation aus Fehlertext nicht live gegen Provider/P38-Lease belegt — §8.)*
+- [x] **T41.3** Host-Scheduler, atomare Claim-/Dedupe-/Overlap-/Missed-Regeln und Recovery mit Fake Clock und Crash-Proben implementieren. **K7/K8**. Belege in §9.
+- [x] **T41.4** Registrierte Prechecks und Session-/Run-Dispatch mit Auth-/Quota-/Lease-Fehlern, deaktivierten Plänen und menschlicher Freigabe bauen. **K1/K5/K7**. Belege in §9. Live-Provider nach P000 verschoben (T000.58).
 - [x] **T41.5** PWA/CLI Liste/Editor/Vorschau/Run-now/Disable/Verlauf; Orchestrierungsruns verlinken. **K1/K2/K10**. (Editor/Update in PWA und `hubctl automations update`; Run-Links per E2E belegt.)
-- [ ] **T41.6** `e2e/specs/automations.spec.ts`, echter kurzer isolierter Zeitplan-Lauf plus Restart und Negativprobe; Gate/PWA-Build/K8. **K1/K5/K7/K8/K10**.
+- [x] **T41.6** `e2e/specs/automations.spec.ts`, echter kurzer isolierter Zeitplan-Lauf plus Restart und Negativprobe; Gate/PWA-Build/K8. **K1/K5/K7/K8/K10**. Belege in §9.
 
 ## 5. Acceptance Criteria (AC-P41-k)
 
@@ -101,10 +101,28 @@ Nachweise gegen `main` (`efaa952`) ab und ergänzt, was noch ohne Beleg war.
 
 **Gate-Evidenz (Arbeitsbaum dieses Branches, lokal, 11.11.2026):** `npm run gate` Exit 0 — Typecheck, Lint, Workspace-Links, Commit-Notation, `check:arch`, Namens-/Adapter-Matrix, 1847 Unit-/Integrationstests (4 Skips) und **537 E2E-Pässe / 3 Skips** (Android-AVD P42 ohne `ANCIENTVOID_E2E_ANDROID=1`, zwei bekannte mobile Handoff-Duplikate; Skips zählen nicht als Pass). Pipeline-Job `e2e` und PWA-Build-Artefakt separat nicht geprüft.
 
-**Bewusst offen (kein Exit ohne Entscheidung/Nachweis):**
+**Historischer Prüfstand im November (Abschlussabgleich in §9)**
 
 1. ~~`unknown` ohne Referenz blockiert dauerhaft.~~ — entschieden in [ADR-0072](../docs/adr/0072-automationen-unklaren-start-aufgeben.md) (12.11.2026): `POST /api/automations/:id/resolve` (Policy `automations.manage`, Agenten `deny`), `hubctl automations resolve`, PWA-Taste „Aufgeben…“ am Verlaufseintrag. Ergebnis `abandoned` statt erfundenem `failed`, Pflichtnotiz, gibt das Budget frei. Nachweis: `exit-criteria.test.ts` (ADR-0072), `hub/automations/automations.test.ts`, `hubctl/test/automations.integration.test.ts`, E2E `automations-crash.spec.ts` (nach echtem `SIGKILL` in der PWA aufgegeben, nächster Start läuft wieder).
 2. ~~Echter Crash-Test~~ — belegt durch `automations-crash.spec.ts` (12.11.2026). P38-Lease und Projekt-Auth sind am echten Hub belegt (`automations-provider.spec.ts`). Offen bleibt nur ein **echtes Provider-Kontingent/-Login** gegen einen Live-Account; dafür gibt es weiterhin nur das Textmuster-Mapping.
 3. ~~Ergebnisabrechnung nur gegen den dummy-Harness~~ — `session.turn_end` kommt vom SessionManager für jeden Adapter; seit 12.11.2026 auch mit dem prozessbasierten opencode-Adapter belegt (Erfolg → `succeeded`, Exit-Code ≠ 0 → `failed`, Session-Verweis), E2E `automations-provider.spec.ts`. Ein Lauf gegen einen echten Provider-Account bleibt Teil der Live-Abnahme (Punkt 2).
 4. ~~K8 mit großer Schedule-/Catch-up-Menge~~ — gemessen 12.11.2026 mit 128 Minutenplänen (Kontingent-Maximum): der Tick wuchs linear mit der Laufzeit (249 ms nach 6 h, jede Sekunde) → [BUG-0148](../bugs/bug-0148-automations-tick-waechst.md) behoben (Snapshot nur bei Änderung, Journal-Kompaktierung, Verlauf je Plan auf 200 abgeschlossene Claims begrenzt); danach flach bei rund 50 ms. Nachweis `core/automations/k8.test.ts`.
 5. **T41.6/Definition of Done:** Pipeline-Job `e2e` und Vorgänger-Exit (P40) wurden hier nicht neu belegt.
+
+## 9. Abschlussabgleich am 16.12.2026
+
+[P40](EPIC-P40-hermes-orchestrierung.md) ist seit 18.11.2026 abgeschlossen.
+Gegen 2fd66d660 wurden die in §8 verbliebenen technischen Nachweise geprüft.
+
+- T41.3 ist durch den SIGKILL-Fall zwischen Claim und Dispatch in
+  automations-crash.spec.ts und apps/hub/test/features/automations/k8.test.ts
+  belegt. Beide erneut grün, ebenso exit-criteria.test.ts.
+- T41.4 ist für P38-Lease und Projekt-Auth am echten Hub mit
+  automations-provider.spec.ts erneut grün. Die Quota-Klassifikation
+  ist automatisiert geprüft. Echtes Login und Kontingent sind als
+  [T000.58](EPIC-000-testsuite-fuer-menschen.md) nach P000 verschoben.
+- T41.6 ist mit den drei Fällen Geplanter Minutentakt, Hub-Restart und
+  Negativprobe in automations.spec.ts sowie frischem Vite-Build belegt.
+  Das lokale Gate ist in §8 datiert. Im [Nightly vom 14.12.2026](https://github.com/securesight-ai/AncientVoid/actions/runs/49398316161)
+  sind vitest-full, k8, die vier E2E-Shards und e2e grün. Kein neuer
+  lokaler Vollsuite-Lauf. Die frühere Restliste ist damit abgearbeitet.
