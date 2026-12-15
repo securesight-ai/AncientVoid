@@ -6,4 +6,4 @@ import { isQmdAvailable } from "../src/features/search/index.ts";
 // comment for why (an unusual, not-guaranteed-installed dependency).
 export const hasQmd = await isQmdAvailable();
 
-export const itQmd = hasQmd ? it : it.skip;
+export const itQmd = (hasQmd ? it : it.skip) as typeof it;
