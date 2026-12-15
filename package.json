@@ -113,5 +113,10 @@
   "allowScripts": {
     "esbuild@0.21.5": true,
     "esbuild@0.25.12": true
+  },
+  "overrides": {
+    "css-select@5": {
+      "css-what": "8.1.0"
+    }
   }
 }
