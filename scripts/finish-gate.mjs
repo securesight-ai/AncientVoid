@@ -30,10 +30,12 @@ export const REQUIRED_CHECK = "verify";
 /**
  * Ausgabe eines fehlgeschlagenen Kommandos: je Kanal die letzten 20 Zeilen. Ein roter pre-push-Hook
  * schreibt seine Ursache (tsc, depcruise) nach stdout und ans Ende — git meldet danach nur
- * „failed to push some refs“. Nichts als die Ausgabe des Kommandos selbst.
+ * „failed to push some refs“. Kommt gar keine Ausgabe, steht der Spawn-Fehler da. Nichts als die
+ * Ausgabe des Kommandos selbst.
  */
 function lastLines(res) {
-  return [res.stdout, res.stderr].map((out) => (out ?? "").trim().split("\n").slice(-20).join("\n")).filter(Boolean).join("\n");
+  const out = [res.stdout, res.stderr].map((s) => (s ?? "").trim().split("\n").slice(-20).join("\n")).filter(Boolean).join("\n");
+  return out || res.error?.message || "";
 }
 
 /** `gh … --json` als Objekt; wirft mit der Fehlerzeile von gh. */
@@ -45,13 +47,13 @@ function ghJson(args) {
 
 function gh(args) {
   const res = spawnSync(GH(), args, { encoding: "utf8" });
-  if (res.status !== 0) throw new Error(`gh ${args.slice(0, 2).join(" ")}: ${(res.stderr || res.stdout).trim().split("\n")[0]}`);
+  if (res.status !== 0) throw new Error(`gh ${args.slice(0, 2).join(" ")}: ${lastLines(res)}`);
   return res.stdout.trim();
 }
 
 function git(cwd, args) {
   const res = spawnSync("git", args, { cwd, encoding: "utf8" });
-  if (res.status !== 0) throw new Error(`git ${args[0]}: ${(res.stderr || res.stdout).trim().split("\n")[0]}`);
+  if (res.status !== 0) throw new Error(`git ${args[0]}: ${lastLines(res)}`);
   return res.stdout.trim();
 }
 

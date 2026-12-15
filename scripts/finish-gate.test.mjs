@@ -191,6 +191,7 @@ import { appendFileSync } from "node:fs";
 const args = process.argv.slice(2);
 appendFileSync("${ghBin}.calls", JSON.stringify(args) + "\\n");
 if (args[0] === "pr" && args[1] === "view") console.log(process.env.FAKE_PR_JSON ?? JSON.stringify({ number: 7, url: "https://github.test/o/r/pull/7", title: "! F ralph: Dark-Lauf", state: process.env.FAKE_PR_STATE ?? "MERGED", mergeCommit: { oid: "${SHA}" }, baseRefName: "main", headRefOid: "b".repeat(40), mergeable: "MERGEABLE", statusCheckRollup: [] }));
+else if (args[0] === "pr" && args[1] === "create" && process.env.FAKE_GH_ROT) { console.error("gh: Zeile 1"); console.error("gh: Ursache: Token darf den Ast nicht anlegen"); process.exit(1); }
 else if (args[0] === "pr" && args[1] === "create") console.log("https://github.test/o/r/pull/8");
 else if (args[0] === "pr" && args[1] === "merge") console.log("");
 else { console.error("fake: " + args.join(" ")); process.exit(1); }
@@ -240,6 +241,43 @@ mkdirSync("node_modules", { recursive: true });
     // Der Hook dort bestand nur mit einem echten node_modules — der Beleg liegt auf origin.
     expect(git(root, "show", "origin/docs/beleg-p9-pr-7:epics/EPIC-P9-test.md")).toContain(`- [x] **T9.1** Erste Beleg: https://github.test/o/r/pull/7 @${SHA}`);
     expect(calls().at(-1)).toBe("pr merge 8 --auto --merge --delete-branch");
+  });
+
+  it("ein roter pre-push-Hook zeigt seine Ursache: die letzten Ausgabezeilen, nicht die erste", () => {
+    process.env.FAKE_HOOK_ROT = "1";
+    let err;
+    try {
+      tick({ pr: 7, epic: "P9", tasks: ["T9.1"], cwd: root });
+    } catch (e) {
+      err = e;
+    } finally {
+      delete process.env.FAKE_HOOK_ROT;
+    }
+    expect(err?.message).toMatch(/^git push: /);
+    expect(err.message).toContain("hook: Ursache TS2322 — HubDatabase doppelt");
+    expect(err.message).toContain("failed to push some refs");
+    // je Kanal die letzten 20 Zeilen: Zeile 11 bis 30 des Hooks, nicht mehr
+    expect(err.message).toContain("hook-zeile-11\n");
+    expect(err.message).not.toContain("hook-zeile-10\n");
+  });
+
+  it("scheitert gh mehrzeilig, meldet tick die letzten Zeilen — nicht nur die erste", () => {
+    process.env.FAKE_GH_ROT = "1";
+    let err;
+    try {
+      tick({ pr: 7, epic: "P9", tasks: ["T9.1"], cwd: root });
+    } catch (e) {
+      err = e;
+    } finally {
+      delete process.env.FAKE_GH_ROT;
+    }
+    expect(err?.message).toBe("gh pr create: gh: Zeile 1\ngh: Ursache: Token darf den Ast nicht anlegen");
+  });
+
+  it("npm nicht gefunden: tick meldet den Spawn-Fehler statt einer leeren Ursache", () => {
+    process.env.FINISH_GATE_NPM = join(root, "npm-fehlt");
+    expect(() => tick({ pr: 7, epic: "P9", tasks: ["T9.1"], cwd: root })).toThrow(/^npm ci: spawnSync .* ENOENT$/);
+    expect(git(root, "ls-remote", "--heads", "origin").includes("docs/beleg-")).toBe(false);
   });
 
   it("die Epic-Datei kommt aus dem Wegwerf-Worktree: steht der Aufrufer hinter main, bleiben gesetzte Belege", () => {

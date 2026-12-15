@@ -46,7 +46,9 @@ im Wegwerf-Worktree echt (`npm ci --no-audit --no-fund`). Ein geliehener
 Arbeitsbaum — der Typecheck sieht dort jede Klasse doppelt, der Push scheitert.
 Rechne mit einigen Minuten und mit Platz für eine volle Installation im
 Temp-Verzeichnis (am 14.12.2026 gemessen: `npm ci` 6 s bei warmem Cache, der
-Hook rund 75 s, rund 0,5 GB).
+Hook rund 75 s, rund 0,5 GB). Scheitert ein `git`- oder `gh`-Aufruf, zeigt das
+Skript die letzten 20 Zeilen seiner Ausgabe je Kanal — bei einem roten Hook
+steht die Ursache dort, nicht in der ersten Zeile.
 
 ## Im Pipeline-Betrieb: Label `automerge`
 
