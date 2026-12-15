@@ -1,5 +1,4 @@
 import type { FastifyInstance } from "fastify";
-import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { EndpointEntryInput, VoidWardenConnectionInput, CONNECTIONS_MAX_ENDPOINTS, CONNECTIONS_MAX_VOIDWARDEN } from "@ancientvoid/contracts";
 import type { ConnectionsApi, StoredEndpoint, StoredVoidWarden } from "../application/api.ts";
@@ -65,7 +64,7 @@ export function registerConnectionRoutes(app: FastifyInstance, ctx: ConnectionsR
   const lastSeenOf = (label: string): string | null => deps.tokens.list().find((t) => t.label === label)?.lastUsedAt ?? null;
   /** Eigenes read-only-Token pro Verbindung (actorKind „agent“: lesen ja, lenken nein). */
   const issueVoidWardenToken = (): { label: string; token: string } => {
-    const label = `agent:vw-${randomUUID().slice(0, 8)}`;
+    const label = `agent:vw-${conn.newShortId()}`;
     return { label, token: deps.tokens.issue(label).token };
   };
 

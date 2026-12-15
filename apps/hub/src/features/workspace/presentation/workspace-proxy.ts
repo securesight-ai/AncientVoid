@@ -1,4 +1,3 @@
-import { createHash, randomBytes } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import {
   WORKSPACE_PREVIEW_MAX_BYTES,
@@ -6,7 +5,7 @@ import {
   WORKSPACE_PREVIEW_PROXY_TIMEOUT_MS,
   WORKSPACE_PREVIEW_TICKET_TTL_MS,
 } from "@ancientvoid/contracts";
-import type { WorkspaceRouteDeps } from "./route-deps.ts";
+import type { PreviewTicketCodec, WorkspaceRouteDeps } from "./route-deps.ts";
 
 /**
  * EPIC-P29 T29.6 / ADR-0051 §6: Mobiler Preview-Zugang auf GENAU den
@@ -26,8 +25,6 @@ import type { WorkspaceRouteDeps } from "./route-deps.ts";
  * - Auth: Geräte-Token (authHook) ODER ein kurzlebiges, an genau
  *   (Session, Service) gebundenes Ticket (iframe ohne Bearer, STT-Muster).
  */
-
-const hashTicket = (ticket: string): string => createHash("sha256").update(ticket).digest("hex");
 
 const MAX_SUBPATH_CHARS = 512;
 
@@ -100,8 +97,9 @@ interface PendingTicket {
   expiresAt: number;
 }
 
-export function registerWorkspaceProxyRoutes(app: FastifyInstance, ctx: WorkspaceRouteDeps): void {
+export function registerWorkspaceProxyRoutes(app: FastifyInstance, ctx: WorkspaceRouteDeps, codec: PreviewTicketCodec): void {
   const { sessions } = ctx;
+  const hashTicket = codec.hash;
   const tickets = new Map<string, PendingTicket>();
 
   const pruneTickets = (now: number): void => {
@@ -121,7 +119,7 @@ export function registerWorkspaceProxyRoutes(app: FastifyInstance, ctx: Workspac
     const service = sessions.workspaceService(id, serviceId);
     if (!service) return reply.code(404).send({ error: "unbekannter Service" });
     if (service.state !== "ready") return reply.code(503).send({ error: `Service nicht bereit (${service.state})` });
-    const ticket = randomBytes(32).toString("base64url");
+    const ticket = codec.issue();
     const expiresAt = now + WORKSPACE_PREVIEW_TICKET_TTL_MS;
     tickets.set(hashTicket(ticket), { sessionId: id, serviceId, expiresAt });
     return reply.header("cache-control", "no-store").code(201).send({ ticket, expiresAt });

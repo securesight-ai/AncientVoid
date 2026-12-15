@@ -5,6 +5,7 @@ import { TERMINAL_CLOSE_END } from "@ancientvoid/contracts";
 import { terminalFrame } from "../application/frame.ts";
 import { encodeSpecialKey, NO_MODS, transformInput, type KeyModifiers, type SpecialKey } from "../domain/terminal-keys.ts";
 import type { TerminalStream } from "../application/ports.ts";
+import { isSocketOpen } from "../domain/terminal-socket.ts";
 
 type Ref<T> = { current: T };
 
@@ -44,7 +45,7 @@ export function useTerminalConnection({ termRef, fitRef, wsRef, setError, setSel
   /** Eingabe ans Terminal-Ziel — Tastenleiste und Sticky-Pfad teilen diesen Weg. */
   const sendInput = (data: string) => {
     const ws = wsRef.current;
-    if (data && ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: "i", d: data }));
+    if (data && ws && isSocketOpen(ws)) ws.send(JSON.stringify({ t: "i", d: data }));
   };
 
   const clearSticky = () => {
@@ -122,7 +123,7 @@ export function useTerminalConnection({ termRef, fitRef, wsRef, setError, setSel
         // Ctrl+C), alles andere geht unverändert durch — danach entwaffnen.
         const out = transformInput(data, stickyRef.current);
         clearSticky();
-        if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: "i", d: out.data }));
+        if (isSocketOpen(ws)) ws.send(JSON.stringify({ t: "i", d: out.data }));
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Verbindung fehlgeschlagen");

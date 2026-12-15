@@ -1,5 +1,4 @@
 import type { DocSearchHit, HubSearchStatus, SessionTextHit } from "@ancientvoid/contracts";
-import { peerGetJson } from "./peer-get-json.ts";
 
 /**
  * Cross-Hub-Suche (2026-11-23): ein Begriff, der auf einem anderen Rechner des
@@ -16,6 +15,9 @@ import { peerGetJson } from "./peer-get-json.ts";
  * pro Peer, parallel, danach ist die Runde fertig. */
 const PEER_SEARCH_TIMEOUT_MS = 8_000;
 
+/** Ein GET gegen einen Peer-Hub (HTTP liegt in infrastructure, wird injiziert). */
+export type PeerGetJson = (peer: { url: string; token: string }, pathWithQuery: string, timeoutMs?: number) => Promise<{ status: number; json: unknown } | { status: number; json: null; note: string }>;
+
 export interface PeerLike {
   hostId: string;
   url: string;
@@ -23,6 +25,7 @@ export interface PeerLike {
 }
 
 export interface FanOutOptions {
+  getJson: PeerGetJson;
   q: string;
   scope: "all" | "docs" | "sessions";
   limit: number;
@@ -70,9 +73,9 @@ export async function searchPeers(peers: readonly PeerLike[], opts: FanOutOption
       const label = peerLabel(peer.url);
       const query = new URLSearchParams({ q: opts.q, scope: opts.scope, limit: String(opts.limit), allProjects: "1" });
       if (opts.roles) query.set("roles", opts.roles);
-      let res: Awaited<ReturnType<typeof peerGetJson>>;
+      let res: Awaited<ReturnType<PeerGetJson>>;
       try {
-        res = await peerGetJson(peer, `/api/search/all?${query.toString()}`, PEER_SEARCH_TIMEOUT_MS);
+        res = await opts.getJson(peer, `/api/search/all?${query.toString()}`, PEER_SEARCH_TIMEOUT_MS);
       } catch {
         return { status: { hostId: peer.hostId, label, state: "offline", sessions: 0, docs: 0 }, sessions: [], docs: [] };
       }

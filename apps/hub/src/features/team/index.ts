@@ -2,6 +2,7 @@
  * EPIC-P112 T112.26 — öffentliche Tür von team (D4).
  * TeamIo-Defaults (node:* hinter Ports).
  */
+import { pairingTransport } from "./infrastructure/pairing-server.ts";
 import { loadOrCreateTeamIdentity } from "./application/identity.ts";
 import { setTeamIoDefaults } from "./application/io-defaults.ts";
 import { teamListenBindAddress } from "./application/net.ts";
@@ -64,6 +65,7 @@ export async function createTeamFeature(deps: TeamFeatureDeps): Promise<TeamFeat
     material,
     pairPort,
     inviteAddress: bindAddress,
+    transport: pairingTransport,
   });
   return { listener, pairingService };
 }

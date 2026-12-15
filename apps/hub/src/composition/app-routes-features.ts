@@ -31,7 +31,7 @@ import { wireHostMetrics } from "./hostmetrics.ts";
 import { wireAiMetrics } from "./aimetrics.ts";
 import { wireReleaseNotes } from "./release-notes.ts";
 import { wireAccess } from "./access.ts";
-import { registerFleetProxy } from "../features/fleet/presentation/fleet-proxy.ts";
+import { registerFleetProxy } from "../features/fleet/infrastructure/fleet-proxy.ts";
 import { createTailHandler } from "../features/sessions/presentation/ws.ts";
 import type { AppWiring } from "./app-wiring.ts";
 

@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { loadOrCreateTeamIdentity, spkiSha256Hex } from "../../../src/features/team/application/identity.ts";
 import { newPairingWindow, createTeamInvite, checkCode, pairingComplete } from "../../../src/features/team/application/pairing.ts";
 import type { TeamTlsMaterial } from "../../../src/features/team/application/link.ts";
-import { startPairingServer, joinOverPairing } from "../../../src/features/team/presentation/pairing-server.ts";
+import { startPairingServer, joinOverPairing } from "../../../src/features/team/infrastructure/pairing-server.ts";
 
 /**
  * EPIC-P83 T83.3 (ADR-0118 §7): Kopplungszweck gegen echte Sockets —

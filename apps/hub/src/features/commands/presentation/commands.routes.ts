@@ -1,5 +1,4 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
-import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { CommandContext, parseKioskCommand, TRANSFORMS, type CommandPlan, type PlanStep, type StepResult } from "@ancientvoid/contracts";
 import { parseCommand, type Intent } from "../domain/parse.ts";
@@ -126,7 +125,7 @@ export function registerCommandRoutes(app: FastifyInstance, deps: CommandsRouteD
       intent = parsed.intent;
     }
     const planned = await commands.planCommand(body.data.text, body.data.context, data, { model, ...(body.data.answers ? { answers: body.data.answers } : {}), ...(intent ? { intent } : {}) });
-    const plan: CommandPlan = { ...planned, id: randomUUID(), createdAt: new Date().toISOString() };
+    const plan: CommandPlan = { ...planned, id: deps.commands.newPlanId(), createdAt: new Date().toISOString() };
     plans.set(plan.id, { plan, device: callerLabel(req), results: null });
     for (const [id, p] of plans) if (Date.now() - Date.parse(p.plan.createdAt) > PLAN_TTL_MS) plans.delete(id);
     return plan;

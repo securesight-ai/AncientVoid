@@ -1,5 +1,5 @@
 import type { SessionTextIndex } from "../application/session-text-index.ts";
-import type { PeerLike } from "./hub-fanout.ts";
+import type { PeerGetJson, PeerLike } from "./hub-fanout.ts";
 
 /**
  * T106.67: schmales Deps-Interface statt RouteContext (P112 N5).
@@ -11,6 +11,7 @@ export interface SearchRouteDeps {
     search?: { transcript: SessionTextIndex };
     fleet?: { peers(): PeerLike[] };
   };
+  peerGetJson: PeerGetJson;
   projectRoots: readonly string[];
   indexingInFlight: Map<string, Promise<void>>;
 }
