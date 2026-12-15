@@ -717,7 +717,7 @@ ihr N14-Anteil wird mit T112.104 nachgeholt.
 - [ ] **T112.96** `terminal` · Metrik=N12:pwa/terminal · Metrik=N14:pwa/terminal · Metrik=N15:pwa/terminal · Metrik=N16:pwa/terminal → AC-P112-6
 - [x] **T112.97** `loops` · Metrik=N12:pwa/loops · Metrik=N14:pwa/loops · Metrik=N15:pwa/loops · Metrik=N16:pwa/loops → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1205 @72af50bb45262dc90fee3a330fab6d3e88f1e7ab
 - [ ] **T112.98** `graph` (`GraphPane.tsx` 1.011 Z.) · Metrik=N12:pwa/graph · Metrik=N14:pwa/graph · Metrik=N15:pwa/graph · Metrik=N16:pwa/graph · Metrik=N11:pwa/graph → AC-P112-6
-- [ ] **T112.99** `statistics` (`StatisticsPage.tsx` 672, `InferencePage.tsx` 637 Z.) · Metrik=N12:pwa/statistics · Metrik=N14:pwa/statistics · Metrik=N15:pwa/statistics · Metrik=N16:pwa/statistics · Metrik=N11:pwa/statistics → AC-P112-6
+- [x] **T112.99** `statistics` (`StatisticsPage.tsx` 672, `InferencePage.tsx` 637 Z.) · Metrik=N12:pwa/statistics · Metrik=N14:pwa/statistics · Metrik=N15:pwa/statistics · Metrik=N16:pwa/statistics · Metrik=N11:pwa/statistics → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1207 @36728aee4f156d52c32c37640de15d6f3d22628b
 - [ ] **T112.100** `files` · Metrik=N12:pwa/files · Metrik=N14:pwa/files · Metrik=N15:pwa/files · Metrik=N16:pwa/files → AC-P112-6
 
 **`session`, `app/` und `shared/`:**
