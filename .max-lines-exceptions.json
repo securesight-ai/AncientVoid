@@ -52,10 +52,6 @@
     "lines": 1444
   },
   {
-    "path": "apps/pwa/src/app/main.tsx",
-    "lines": 680
-  },
-  {
     "path": "packages/adapters/acp/src/index.ts",
     "lines": 929
   },
