@@ -18,7 +18,6 @@ export function SessionTabButtons(props: { pc: { open: boolean } }) {
     moreOpen,
     setMoreOpen,
     showChatTab,
-    showVerlaufTab,
     showBerichtTab,
     showDiffTab,
     showSucheTab,
@@ -36,7 +35,7 @@ export function SessionTabButtons(props: { pc: { open: boolean } }) {
     show: () => void;
     count?: number;
   }[] = [
-    { label: tSession("session.chat_tab"), icon: "chat", tabs: ["chat"], show: showChatTab },
+    { label: tSession("session.chat_tab"), icon: "chat", tabs: ["chat", "verlauf"], show: showChatTab },
     ...(noChanges
       ? []
       : [
@@ -59,7 +58,6 @@ export function SessionTabButtons(props: { pc: { open: boolean } }) {
     ...(noChanges
       ? [{ id: "diff" as Tab, label: tSession("session.changes"), icon: "diff" as TabIconName, show: showDiffTab }]
       : []),
-    { id: "verlauf", label: t("session.history"), icon: "verlauf", show: showVerlaufTab },
     { id: "bericht", label: tSession("session.report"), icon: "bericht", show: showBerichtTab },
     {
       id: "datei",

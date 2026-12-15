@@ -6,7 +6,7 @@ import type { FilterPreset } from "../domain/event-filter.ts";
  * construction (each browser has its own storage). */
 export function loadFilter(): FilterPreset {
   const stored = localStorage.getItem("ancientvoid.filter");
-  return stored === "lesen" || stored === "ueberwachen" || stored === "debuggen" ? stored : "ueberwachen";
+  return stored === "lesen" || stored === "ueberwachen" || stored === "debuggen" ? stored : "lesen";
 }
 
 export function saveFilter(filter: FilterPreset): void {

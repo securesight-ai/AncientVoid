@@ -24,21 +24,39 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
     showReply, reply, setReply, replyBusy, replyError, replyAttachments, setReplyAttachments,
     midTurnInput, delivery, chooseDelivery, leaseHeld, online, adapterEnhance,
     adapterCommands, draft, sendText, sendReply, stop, promptVerlaufTick, queueTick,
-    turnRunning, running, agentQuestion, filter, setFilter,
+    turnRunning, running, agentQuestion, filter, setFilter, activeTab, setActiveTab,
   } = v;
 
   return !tile?.only ? (
     <div class="dock-stack" ref={dockRef}>
-      <button
-        class="dock-toggle"
-        type="button"
-        aria-label={controlsFolded ? tSession("session.show_controls") : tSession("session.hide_controls")}
-        title={controlsFolded ? tSession("session.show_controls") : tSession("session.hide_controls")}
-        aria-expanded={!controlsFolded}
-        onClick={toggleControls}
-      >
-        {controlsFolded ? "▴" : "▾"}
-      </button>
+      <div class="chat-dock-head">
+        {(activeTab === "chat" || activeTab === "verlauf") && (
+          <button type="button" class="chat-stream-toggle" data-testid="chat-stream-toggle"
+            aria-label={tSession("session.show_stream")} title={tSession("session.show_stream")}
+            aria-pressed={activeTab === "verlauf"}
+            onClick={() => {
+              const stream = activeTab === "chat";
+              setFilter(stream ? "debuggen" : "lesen");
+              setActiveTab(stream ? "verlauf" : "chat");
+            }}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="M2 12Q12 -3 22 12Q12 27 2 12Z" />
+              <circle cx="12" cy="12" r="3" />
+              {activeTab === "chat" && <path d="M4 3L20 21" />}
+            </svg>
+          </button>
+        )}
+        <button
+          class="dock-toggle"
+          type="button"
+          aria-label={controlsFolded ? tSession("session.show_controls") : tSession("session.hide_controls")}
+          title={controlsFolded ? tSession("session.show_controls") : tSession("session.hide_controls")}
+          aria-expanded={!controlsFolded}
+          onClick={toggleControls}
+        >
+          {controlsFolded ? "▴" : "▾"}
+        </button>
+      </div>
       {controlsFolded && observerOnly && status !== "stopped" && (
         <div class="composer-actions">
           <span class="observer-note">{tSession("session.observe_only")}</span>

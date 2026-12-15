@@ -6,6 +6,36 @@ import { test, expect, sessionTab } from "../support/fixtures.ts";
  * die vier Reiter und das einzeilige Antwortfeld. Die Zug-Regeln je Adapter prüft turns.test.ts.
  */
 test.describe("Chat in Zügen (EPIC-P43 T43.4)", () => {
+  test("Auge wechselt im Chat zum vollständigen Stream und zurück @desktop", async ({ app, hub }) => {
+    const id = await hub.createSession({ adapter: "opencode", prompt: "Lies alles GROSS" });
+    await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant"), "Antwort");
+    await app.goto(`${hub.origin}/#/sessions/${id}`);
+    const eye = app.getByTestId("chat-stream-toggle").first();
+    await expect(eye).toHaveAttribute("aria-pressed", "false");
+    await eye.click();
+    await expect(eye).toHaveAttribute("aria-pressed", "true");
+    await expect(app.locator(".event.tool_result")).toHaveCount(1);
+    await eye.click();
+    await expect(app.locator(".event.tool_result")).toHaveCount(0);
+    await app.locator(".event.assistant .summary").last().click();
+    await expect(app.locator(".turn-work .turn-step")).toHaveCount(1);
+    await expect(eye).toHaveAttribute("aria-pressed", "false");
+  });
+
+  test("beim nächsten Befehl folgt nur die neueste Ausführung live", async ({ app, hub }) => {
+    const id = await hub.createSession({ adapter: "opencode", prompt: "ZWEI_LIVE_BEFEHLE" });
+    await app.goto(`${hub.origin}/#/sessions/${id}`);
+    const heads = app.locator(".turn-step-head").filter({ hasText: "Führt aus" });
+    await expect(heads.first()).toHaveAttribute("aria-expanded", "true");
+    await expect(heads).toHaveCount(2);
+    await expect(heads.first()).toHaveAttribute("aria-expanded", "false");
+    await expect(heads.last()).toHaveAttribute("aria-expanded", "true");
+    await expect(app.locator(".turn-step-io")).toHaveCount(1);
+    await heads.first().click();
+    await expect(heads.last()).toHaveAttribute("aria-expanded", "false");
+    await expect(heads.first()).toHaveAttribute("aria-expanded", "true");
+  });
+
   test("die Arbeit eines fertigen Zugs ist gefaltet, Schritte klappen auf und zeigen die Ausgabe @tablet @desktop", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "opencode", prompt: "Lies die README" });
     await hub.until(async () => (await hub.sessions()).every((s) => s.status === "idle"), "Zug fertig");
@@ -74,7 +104,7 @@ test.describe("Chat in Zügen (EPIC-P43 T43.4)", () => {
 
     await bar.locator('[aria-haspopup="menu"]').click();
     const menu = bar.getByRole("menu", { name: "Weitere Ansichten" });
-    await expect(menu.getByRole("menuitem")).toHaveText(["Verlauf", "Bericht", "Datei", "Graph", "Git", "GitLab", "Suche", "Browser", "Geräte"]);
+    await expect(menu.getByRole("menuitem")).toHaveText(["Bericht", "Datei", "Graph", "Git", "GitLab", "Suche", "Browser", "Geräte"]);
     await menu.getByRole("menuitem", { name: "Graph" }).click();
     await expect(menu).toHaveCount(0);
     await expect(bar.locator('[aria-haspopup="menu"]')).toHaveText("Graph");

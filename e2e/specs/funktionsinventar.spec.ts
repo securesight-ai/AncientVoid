@@ -163,7 +163,7 @@ const GLOBAL: Entry[] = [
 
 const SESSION: Entry[] = [
   { id: "S01", name: "Reiter Chat", from: "session", reach: async (c) => { await c.tap(tab(c, "Chat")); await expect(c.s.locator(".tail-scroll").getByText(/Antwort auf: Inventar-Aufgabe/)).toBeVisible(); } },
-  { id: "S02", name: "Mehr: Verlauf mit Überwachen/Debuggen", from: "session", reach: async (c) => { await more(c, "Verlauf"); await controls(c); await c.tap(c.s.locator(".dock-filter-bar").getByRole("button", { name: "Debuggen" })); await expect(c.s.locator(".dock-filter-bar .chip.active")).toHaveText("Debuggen"); }, max: 5 },
+  { id: "S02", name: "Chat: Stream mit Überwachen/Debuggen", from: "session", reach: async (c) => { await c.tap(c.s.getByTestId("chat-stream-toggle")); await controls(c); await c.tap(c.s.locator(".dock-filter-bar").getByRole("button", { name: "Debuggen" })); await expect(c.s.locator(".dock-filter-bar .chip.active")).toHaveText("Debuggen"); }, max: 5 },
   { id: "S03", name: "Mehr: Bericht", from: "session", reach: async (c) => { await more(c, "Bericht"); await expect(card(c).locator(".kv-list").first()).toContainText("Dauer"); } },
   {
     id: "S04",

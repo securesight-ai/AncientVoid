@@ -2,8 +2,7 @@ import { remoteHost } from "../shared/session/host.ts";
 import { loadFilter } from "../features/session/infrastructure/event-filter.ts";
 import type { TileRef } from "./workspace/tiles.ts";
 
-/** Eine Sitzungs-Kachel ohne Inhalt beginnt im Verlauf — oder im Chat, wenn der
- * Sitzungsfilter auf „lesen“ steht (geräte-lokal). */
+/** Neue Kacheln öffnen den Chat mit dem zuletzt gewählten gerätelokalen Filter. */
 export function defaultSessionRef(ref: TileRef): TileRef {
   return ref.content ? ref : { ...ref, content: { kind: "session", tab: loadFilter() === "lesen" ? "chat" : "verlauf" } };
 }

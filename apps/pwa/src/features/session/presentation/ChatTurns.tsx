@@ -80,6 +80,36 @@ export function ChatTurns({
       return next;
     });
   };
+  const [detail, setDetail] = useState<{ selected: number | null; latest: number | null } | null>(null);
+  const [inspected, setInspected] = useState<number | null>(null);
+  let latestRun: number | null = null;
+  let latestMessage: number | null = null;
+  let prompt: number | null = null;
+  let latestWork: Work | null = null;
+  for (const item of items) {
+    if (item.kind === "event" && item.event.type === "user") {
+      prompt = item.event.seq;
+      latestWork = null;
+      latestRun = null;
+    }
+    if (item.kind === "event" && (item.event.type === "user" || item.event.type === "assistant")) latestMessage = item.event.seq;
+    if (item.kind === "work") {
+      latestWork = item;
+      for (const entry of item.entries) {
+        if (entry.kind === "step" && entry.step.kind === "run") latestRun = entry.step.key;
+      }
+    }
+  }
+  const inspecting = inspected !== null && inspected === prompt;
+  const selected = detail?.latest === latestRun ? detail.selected : latestWork?.running ? latestRun : null;
+  const toggleStep = (seq: number) => setDetail({ selected: selected === seq ? null : seq, latest: latestRun });
+  const inspectTurn = () => {
+    setInspected(inspecting ? null : prompt);
+    if (latestWork) {
+      toggle(latestWork.key, !inspecting);
+      setDetail({ selected: inspecting ? null : stepsOf(latestWork).at(-1)?.key ?? null, latest: latestRun });
+    }
+  };
   const dividerAt = firstNewSeq === null ? -1 : items.findIndex((item) => itemLastSeq(item) >= firstNewSeq);
   // EPIC-P92: relative Datei-Links in Antworten führen in den Datei-Tab der eigenen Session.
   const fileLinks: FileLinkContext | undefined = onOpenFile
@@ -112,7 +142,9 @@ export function ChatTurns({
             </div>
           )}
           {item.kind === "event" ? (
-            <EventRow event={item.event} expanded={expanded.has(item.event.seq)} onToggleExpand={() => onToggleExpand(item.event.seq)} toolResult={undefined} onJump={onJump} sessionRef={sessionRef} showActor={multiActor} fileLinks={fileLinks} hostId={hostId ?? null} />
+            <EventRow inspectTurn={item.event.seq === latestMessage && prompt !== null ? inspectTurn : undefined}
+              inspecting={inspecting && item.event.seq === latestMessage}
+              event={item.event} expanded={expanded.has(item.event.seq) || (inspecting && item.event.seq >= inspected && item.event.type === "thinking")} onToggleExpand={() => onToggleExpand(item.event.seq)} toolResult={undefined} onJump={onJump} sessionRef={sessionRef} showActor={multiActor} fileLinks={fileLinks} hostId={hostId ?? null} />
           ) : item.kind === "artifacts" ? (
             <ArtifactCards item={item} sessionId={sessionId} hostId={hostId} onOpenFile={onOpenFile} />
           ) : item.kind === "kontext" ? (
@@ -129,7 +161,10 @@ export function ChatTurns({
               </button>
             </div>
           ) : (
-            <WorkBlock work={item} open={choices[item.key] ?? item.running} onToggle={(open) => toggle(item.key, open)} sessionRef={sessionRef} />
+            <WorkBlock selected={selected} toggleStep={toggleStep} inspect={inspecting && item === latestWork} work={item} open={(inspecting && item === latestWork) || (choices[item.key] ?? item.running)} onToggle={(open) => {
+              if (!open && item === latestWork) setInspected(null);
+              toggle(item.key, open);
+            }} sessionRef={sessionRef} />
           )}
           {after(item, items[i + 1])}
         </Fragment>
@@ -138,7 +173,7 @@ export function ChatTurns({
   );
 }
 
-function WorkBlock({ work, open, onToggle, sessionRef }: { work: Work; open: boolean; onToggle: (open: boolean) => void; sessionRef: SessionRef | undefined }) {
+function WorkBlock({ work, open, onToggle, sessionRef, selected, toggleStep, inspect }: { selected: number | null; toggleStep: (key: number) => void; inspect: boolean; work: Work; open: boolean; onToggle: (open: boolean) => void; sessionRef: SessionRef | undefined }) {
   const steps = stepsOf(work);
   const running = currentStep(work);
   const failed = steps.some((s) => s.state === "error");
@@ -155,10 +190,10 @@ function WorkBlock({ work, open, onToggle, sessionRef }: { work: Work; open: boo
           {work.entries.map((entry) =>
             entry.kind === "note" ? (
               <li key={`n${entry.event.seq}`} class={`turn-note ${entry.event.type}`}>
-                <WorkNote event={entry.event} />
+                <WorkNote key={String(inspect)} event={entry.event} initiallyOpen={inspect} />
               </li>
             ) : (
-              <StepRow key={entry.step.key} step={entry.step} current={entry.step === running} sessionRef={sessionRef} />
+              <StepRow detail={selected === entry.step.key} toggle={() => toggleStep(entry.step.key)} key={entry.step.key} step={entry.step} current={entry.step === running} sessionRef={sessionRef} />
             ),
           )}
         </ol>
@@ -167,8 +202,8 @@ function WorkBlock({ work, open, onToggle, sessionRef }: { work: Work; open: boo
   );
 }
 
-function WorkNote({ event }: { event: NormalizedEvent }) {
-  const [open, setOpen] = useState(false);
+function WorkNote({ event, initiallyOpen }: { event: NormalizedEvent; initiallyOpen: boolean }) {
+  const [open, setOpen] = useState(initiallyOpen);
   return <>
     <button type="button" class="turn-note-toggle" aria-expanded={open} onClick={() => setOpen((value) => !value)}><span aria-hidden="true">{open ? "▾" : "▸"}</span> {event.summary}</button>
     {open && <EventDetail event={event} />}
@@ -177,8 +212,7 @@ function WorkNote({ event }: { event: NormalizedEvent }) {
 
 const STATE_LABEL: Record<Step["state"], string> = { running: t("session.running"), ok: "fertig", error: t("notifications.section_errors"), open: tSession("session.no_result") };
 
-function StepRow({ step, current, sessionRef }: { step: Step; current: boolean; sessionRef: SessionRef | undefined }) {
-  const [detail, setDetail] = useState(false);
+function StepRow({ step, current, sessionRef, detail, toggle }: { detail: boolean; toggle: () => void; step: Step; current: boolean; sessionRef: SessionRef | undefined }) {
   // Nutzerfund 23.11.2026: in der Zug-Ansicht (der üblichen Chat-Ansicht) war ein
   // gelesenes Bild gar nicht zu sehen — die Vorschau hing nur an der flachen
   // Ereignisliste. Also hier dasselbe Bild zeigen, am selben Schritt.
@@ -187,7 +221,7 @@ function StepRow({ step, current, sessionRef }: { step: Step; current: boolean; 
     : { direkt: [], vorschlaege: [], nichtGezeigt: 0 };
   return (
     <li class={`turn-step ${step.state}`} data-seq={step.key}>
-      <button type="button" class={`turn-step-head${current ? " mv-shimmer" : ""}`} aria-expanded={detail} onClick={() => setDetail((on) => !on)}>
+      <button type="button" class={`turn-step-head${current ? " mv-shimmer" : ""}`} aria-expanded={detail} onClick={toggle}>
         <span class={`turn-step-mark ${step.state}`} title={STATE_LABEL[step.state]} aria-label={STATE_LABEL[step.state]} />
         <span class="turn-step-verb">{step.verb}</span>
         <span class="turn-step-target mono">{step.target}</span>

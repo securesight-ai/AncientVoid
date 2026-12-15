@@ -24,8 +24,8 @@ describe("defaultSessionRef (Kachel-Referenz einer Sitzung)", () => {
     expect(defaultSessionRef(ref)).toBe(ref);
   });
 
-  it("ohne Inhalt beginnt der Verlauf", () => {
-    expect(defaultSessionRef({ sessionId: "s1" })).toEqual({ sessionId: "s1", content: { kind: "session", tab: "verlauf" } });
+  it("ohne gespeicherten Filter beginnt der kompakte Chat", () => {
+    expect(defaultSessionRef({ sessionId: "s1" })).toEqual({ sessionId: "s1", content: { kind: "session", tab: "chat" } });
   });
 
   it("Sitzungsfilter „lesen“ öffnet den Chat statt des Verlaufs", () => {
@@ -39,23 +39,23 @@ describe("defaultSessionRef (Kachel-Referenz einer Sitzung)", () => {
   });
 
   it("Session-Id und Host überleben das Ergänzen", () => {
-    expect(defaultSessionRef({ sessionId: "s1", hostId: "h2" })).toEqual({ sessionId: "s1", hostId: "h2", content: { kind: "session", tab: "verlauf" } });
+    expect(defaultSessionRef({ sessionId: "s1", hostId: "h2" })).toEqual({ sessionId: "s1", hostId: "h2", content: { kind: "session", tab: "chat" } });
   });
 });
 
 describe("tileRefOf (EPIC-P6: Host-Id dieses Hubs)", () => {
   it("Sitzung eines anderen Hubs der Flotte trägt den Host", () => {
     setSelfHostId("h1");
-    expect(tileRefOf({ id: "s1", hostId: "h2" })).toEqual({ sessionId: "s1", hostId: "h2", content: { kind: "session", tab: "verlauf" } });
+    expect(tileRefOf({ id: "s1", hostId: "h2" })).toEqual({ sessionId: "s1", hostId: "h2", content: { kind: "session", tab: "chat" } });
   });
 
   it("Sitzung dieses Hubs bleibt die kurze Adresse ohne Host", () => {
     setSelfHostId("h1");
-    expect(tileRefOf({ id: "s1", hostId: "h1" })).toEqual({ sessionId: "s1", content: { kind: "session", tab: "verlauf" } });
-    expect(tileRefOf({ id: "s1" })).toEqual({ sessionId: "s1", content: { kind: "session", tab: "verlauf" } });
+    expect(tileRefOf({ id: "s1", hostId: "h1" })).toEqual({ sessionId: "s1", content: { kind: "session", tab: "chat" } });
+    expect(tileRefOf({ id: "s1" })).toEqual({ sessionId: "s1", content: { kind: "session", tab: "chat" } });
   });
 
   it("solange die Host-Id noch nicht bekannt ist, gilt jeder Host als entfernt", () => {
-    expect(tileRefOf({ id: "s1", hostId: "h1" })).toEqual({ sessionId: "s1", hostId: "h1", content: { kind: "session", tab: "verlauf" } });
+    expect(tileRefOf({ id: "s1", hostId: "h1" })).toEqual({ sessionId: "s1", hostId: "h1", content: { kind: "session", tab: "chat" } });
   });
 });
