@@ -1,0 +1,73 @@
+# EPIC-P113 — Zuverlässigkeit, mobile Bedienung und Sicherheit
+
+**Status:** Planungsentwurf vom 16.12.2026 · **Phase:** P113 · **Dauer:** geschätzt 4–7 Agententage · **Abhängigkeit:** [P112](../epics/EPIC-P112-architektur-note-1.md) offen. Vor Aktivierung Startcheck erneuern, Tracker anlegen und Entwurf nach epics/ übernehmen.
+
+## 1. Ziel
+
+Nach einem Neustart sollen Sitzungen vollständig steuerbar sein. Der Chat
+soll bei hoher Ereignisrate lesbar bleiben und auf dem Handy ohne unnötige
+Downloads starten. Sicherheitskorrekturen müssen sich aus dem Lockfile
+reproduzieren lassen. Ein leeres Messfenster darf keine Abnahme bestehen.
+
+## 2. Umfang und Startcheck
+
+Basis d12ab4d75, PR #1163 betraf die P111-Planung. Worktrees für P112
+vorhanden, keine laufende Sitzung aus einem Branch abgeleitet. Die
+Session-Liste antwortete mit HTTP 401. Vor parallelen Änderungen abgleichen.
+P30/P31 ruhen. Keine Änderung an öffentlichen Contracts, Freigaben oder
+Betriebssystemkonten. Stichprobe über Hub, PWA, Build, CI und Messskripte.
+Kein vollständiger Sicherheitsnachweis für alle Adapter und Installationen.
+
+## 3. Befunde und Priorität
+
+| Priorität | Befund | Konsequenz |
+|---|---|---|
+| Hoch | [K7](messlauf/2026-12-16-p112-k2-k7.md) mit 2300, 2471 und 2310 ms ready p95 im Worktree | P112 verfehlt 2000 ms trotz grünem P5-Test. Instrumentierter tmpfs-Lauf 1452 ms. Start und Imports dominieren dort. |
+| Hoch | [BUG-0381](https://github.com/securesight-ai/AncientVoid/issues/1261) akzeptierte leere K2-Stichproben | Vier Regressionstests rot → grün, #1262 in main bei 3bf25a546. Ruhevergleich ausstehend. |
+| Mittel | [GHSA-4x64-245j-54h4](https://github.com/advisories/GHSA-4x64-245j-54h4) im Entwicklungszweig des PWA-Builds | npm ls css-what zeigt 6.2.2 über preset-vite, vite-prerender-plugin, node-html-parser und css-select. Kein Nachweis einer betroffenen Hub-Route. |
+| Mittel | PWA-Einstieg enthält xterm-screen | Vite-Build auf d12ab4d75, Node 26.12.0, index-DRaUl6Dz.js laut wc -c 1.896.636 Byte, gzip -c 558.791 Byte. Anteil des Terminals noch zu messen. |
+| Mittel | useTailEvents.ts verarbeitet auch für Hintergrundkacheln zuerst alle Chat-Ereignisse mit turnsOf und kürzt danach | Arbeit wächst mit Historie. Kein Beleg für die Ursache von [#645](https://github.com/securesight-ai/AncientVoid/issues/645). |
+| Mittel | [BUG-0354](../bugs/bug-0354-mini-player-schmal-ueber-kopf-hinaus.md) dokumentiert verdeckte Lautstärke bei 660 × 900 | App.tsx rendert MiniPlayer weiterhin bei !wide. Neuvermessung vor CSS-Änderung. |
+| Niedrig | [#799](https://github.com/securesight-ai/AncientVoid/issues/799) offen, Fix und Test vorhanden | Status und Nachweise synchronisieren. |
+
+## 4. Aufgaben
+
+Bereits geleistete Vorarbeiten zählen getrennt von Merge und Abnahme.
+
+- [x] **T113.1** K2/K7 und Architektur prüfen. check:arch meldet 1993 Module und 6663 Kanten ohne Verstoß, check:di, check:core-migration -- --final und check:architektur -- --note-1 grün. [Messprotokoll](messlauf/2026-12-16-p112-k2-k7.md).
+- [x] **T113.2** K2-Messfenster korrigieren, [PR #1262](https://github.com/securesight-ai/AncientVoid/pull/1262). scripts/k2-result.test.mjs vier rot, vier grün. Zwei Chromium-Proben mit je 301 Zuordnungen. → AC-P113-1
+- [x] **T113.3** Defensive Tests auf d12ab4d75. Vitest mit apps/hub/test/{composition/log-redaction,shared/logging-redact}.test.ts und apps/pwa/test/{app/token-gate,features/session/turns-kontext}.test.ts, 18 Tests grün. PRD §8.5, K2.
+- [x] **T113.4** Build-Abhängigkeit korrigieren, [PR #1263](https://github.com/securesight-ai/AncientVoid/pull/1263). Frische Offline-Installation, Selektoren an apps/pwa/index.html und Build bestanden. → AC-P113-2
+- [ ] **T113.5** Verantwortlicher Maintainer · Pin kreuzprüfen. Override ist auf css-select 5 begrenzt, weicht von dessen 6.x-Anforderung ab. Nach kompatiblem Upstream-Update entfernen. Merge von #1263 und geschlossene Warnung auf main prüfen. → AC-P113-2
+- [ ] **T113.6** Großes Modell · K7-Importprofil auf btrfs und tmpfs bei gleicher Last vergleichen, K2-Ruhevergleich und K7 nach dem Messprotokoll unter vergleichbarer Last wiederholen. Vor Änderung den dominierenden Anteil belegen. Keine Lockerung der Schwellen. → AC-P113-1
+- [ ] **T113.7** Großes Modell · K2, K8. Hintergrundkachel mit langem Zug, Tool-Paar und spätem Prompt profilieren. Nur bei messbarem Gewinn die Ableitung in features/session/application/useTailEvents.ts begrenzen. Niemals Rohereignisse vor der Zugbildung blind abschneiden. Session-Spec und turns-kontext wiederholen. → AC-P113-3
+- [ ] **T113.8** Großes Modell · Mobiler Start. TerminalPage über einen gemeinsamen verzögerten Einstieg in App.tsx und app/shell/ToolPane.tsx laden. Auch features/terminal/index.ts bindet die Seite statisch ein. Fehler und Wiederholen auf beiden Wegen vorsehen. Buildbytes vorher/nachher und e2e/specs/terminal.spec.ts belegen. → AC-P113-4
+- [ ] **T113.9** **Kleines Modell** · Nur Repro für #788 in e2e/specs/media-hub.spec.ts. Mit cliamp-Attrappe bei 660 × 900 und 700 × 521 die Mitte beider Lautstärketasten per elementFromPoint prüfen. Screenshot und Koordinaten bei Überdeckung. Kein Layoutentscheid. → AC-P113-5
+- [ ] **T113.10** **Kleines Modell** · K2. In bugs/bug-0346-*.md und bugs/README.md Status mit #799 abgleichen. turns-kontext.test.ts und Verdichtungsfall aus e2e/specs/harness.spec.ts ausführen. Nur bei Grün den ursprünglichen Fix-PR und beide Nachweise eintragen. Kein Produktcode. → AC-P113-3
+- [ ] **T113.11** **Kleines Modell** · K7. Im Messbericht die drei P5-Fehlerzähler und beide strengeren P112-Schwellen als separate Checkliste ergänzen. Mit den vier Messzeilen vom 16.12. gegenlesen. Kein PASS für ready. → AC-P113-1
+- [ ] **T113.12** Großes Modell · Nach Repro #788 kompakte Bedienelemente im schmalen Kopf vorsehen. Abspielen und Lautstärke müssen erreichbar bleiben, keine Überdeckung der Glocke. Beide Ansichten prüfen. → AC-P113-5
+
+## 5. Abnahmekriterien
+
+- **AC-P113-1** Wenn eine DOM-Zuordnung fehlt oder ready p95 über 2000 ms liegt, bleibt die jeweilige P112-Abnahme offen (← PM113-1). Beweis durch K2-Test und K7-Rohwerte.
+- **AC-P113-2** Falls npm ci wieder eine betroffene Version installiert, blockiert die Abnahme (← PM113-2). Lockfile, npm ls css-what und Dependabot auf main prüfen.
+- **AC-P113-3** Wenn ein Zug nach Tool-Arbeit verdichtet wird, bleibt seine Antwort nach Kachelwechsel sichtbar (← PM113-3). Beweis durch turns-kontext und Browserfall.
+- **AC-P113-4** Wenn der Terminal-Download scheitert, bleibt der Chat bedienbar und der Download wiederholbar (← PM113-4). Browsertrace ohne Terminalcode beim reinen Chatstart, danach beide Terminalwege testen.
+- **AC-P113-5** Wenn die Kopfzeile schmal wird, treffen die Tasten weiterhin ihr eigenes Ziel (← PM113-5). Beweis mit den zwei Viewports aus T113.9.
+
+## 6. Premortem
+
+1. **PM113-1** Der alte P5-Ausgang verdeckt verschärfte Grenzen. Messlatten getrennt ausweisen.
+2. **PM113-2** Ein Lockfile-Update zieht erneut die alte Version. Frisch installieren und Elternpaket prüfen.
+3. **PM113-3** Vorzeitiges Kürzen trennt Antwort und Tool-Aufruf. Vollständigen Zug als Vergleich verwenden.
+4. **PM113-4** Ein fehlendes Chunk blockiert die gesamte Oberfläche. Ladefehler auf die Terminalansicht begrenzen.
+5. **PM113-5** Ein sichtbarer Button liegt unter der Glocke. Trefferfläche im Browser prüfen.
+
+## 7. Definition of Done
+
+Vorgänger abgenommen, alle Aufgaben mit Belegen, betroffene Funktionen in beiden
+Zugängen erreichbar. Lint, Typecheck, gezielte Tests, check:context und
+check:epics grün. Jede UI-Änderung mit Spec in e2e/specs/. Zum Abschluss
+npm run gate nach ausdrücklichem Auftrag, verify und zutreffendes e2e-pr
+sowie die vollständigen E2E- und K8-Läufe auf dem integrierten Stand grün.
+Tracker und Restpunkte abgleichen. Menschenabnahmen nach P000 verschieben.
