@@ -1,31 +1,15 @@
 import assert from "node:assert/strict";
 import { it } from "vitest";
-
-import { InferenceSnapshot as SnapshotSchema, InferenceSourceList as SourceListSchema } from "@ancientvoid/contracts";
-
-import { createInferenceTracker } from "../../../src/features/inference/application/tracker.ts";
 import { anteilNormalisieren, num } from "../../../src/features/inference/domain/engine.ts";
 import { perfOf, percentile, summarize } from "../../../src/features/inference/domain/perf.ts";
 import { promReading } from "../../../src/features/inference/domain/prom-engines.ts";
 import { createRequestStore } from "../../../src/features/inference/application/store.ts";
 import { assertStrataShape, strataReading } from "../../../src/features/inference/domain/strata.ts";
 import { assertPromShape } from "../../../src/features/inference/domain/prom-engines.ts";
+import { strataBody, llm1, llm2, storeDeps, rekord } from "./inference.support.ts";
 
 // --- Strata: JSON-Snapshot der gesprächigsten Quelle -----------------------
 
-const strataBody = {
-  engine: { model: "Qwen3.8-Flash", version: "0.9", max_context: 262144, kv_resident: true, expert_cache_mib: 1200, kv: "int8", expert_slots: 10116, experts: 24576, arena_mib: 47962, batch_slots: 2, drafting: "mtp", spec: 6, pcie_frac: "0.15", pool_workers: 15, prefill_cap: 32768, conversation_cache_mib: 8192 }, // pcie_frac real als Text gemeldet
-  live: { state: "generating", phase: "writing", tok_s: 49.6, prefill_tok_s_mean: 78.7, queued: 1, generated: 414, prompt_total: 71000, prompt_read: 102, reused: 70898, elapsed_s: 8.3, parallel: 2, waiting: 1, admitting: 0, slots: [{ slot: 0, held_tokens: 171339 }, { slot: 1, held_tokens: 175806 }] },
-  totals: { requests: 120, prompt_tokens: 900000, reused: 810000, output_tokens: 150000, prompt_ms: 500000, decode_ms: 3000000, drafts_offered: 90000, drafts_accepted: 54000 },
-  hardware: { gpu_util: 0.87, gpu_temp: 68, gpu_mem_used: 30_000_000_000, gpu_mem_total: 34_000_000_000, gpu_power: 250, gpu_power_limit: 300, gpu_pcie_gen: 4, gpu_pcie_width: 16, gpu_pcie_gen_max: 5, gpu_pcie_width_max: 16, gpu_pcie_own_gen: 4, gpu_pcie_path: "4/5", cpu: 55.7, disk_read_mb: 0, disk_write_mb: 0.99 },
-  hardware_static: { gpu_name: "RX 7900 XTX", cpu_name: "Threadripper PRO 5955WX", cores: 16 },
-  conversation_cache: { bytes: 1000, evictions: 3, budget_mib: 8000, parked: 4, restores: 2, refused_total: 1 },
-  history: { tok_s: [40, 42, 44], prefill_tok_s_mean: [70, 74], ram_used: [60_000_000_000, 61_000_000_000] },
-  requests: [
-    { id: "r1", prompt_tokens: 71000, reused: 70898, prompt_read: 102, output_tokens: 414, prompt_ms: 1296, decode_ms: 8346, first_engine_token_s: 1.4, finish: "stop", hit_rate: 0.98, duration_s: 9.7 },
-    { id: "r2", prompt_tokens: 5000, reused: 4000, output_tokens: 200, prompt_ms: 1000, decode_ms: 4000, first_engine_token_s: 1.1, finish: "stop", hit_rate: 0.8 },
-  ],
-};
 
 it("Strata: Vorbehandlungs-Tempo bezieht sich auf gelesene Token, nicht auf Prompt-Token", () => {
   const r = strataReading(strataBody, "2026-11-21T12:00:00.000Z");
@@ -118,27 +102,6 @@ it("Strata: unpassendes Antwort-Schema wirft, statt halbe Zahlen zu zeigen", () 
 
 // --- llama.cpp / Halogen: Prometheus-Gegenwerte ----------------------------
 
-const llm1 = `# TYPE llamacpp:prompt_tokens_total counter
-llamacpp:prompt_tokens_total 1000
-# TYPE llamacpp:prompt_tokens_cached_total counter
-llamacpp:prompt_tokens_cached_total 400
-# TYPE llamacpp:prompt_seconds_total counter
-llamacpp:prompt_seconds_total 2
-# TYPE llamacpp:tokens_predicted_total counter
-llamacpp:tokens_predicted_total 500
-# TYPE llamacpp:tokens_predicted_seconds_total counter
-llamacpp:tokens_predicted_seconds_total 10
-# TYPE llamacpp:predicted_tokens_seconds gauge
-llamacpp:predicted_tokens_seconds 55.5
-# TYPE llamacpp:requests_deferred gauge
-llamacpp:requests_deferred 3
-`;
-const llm2 = llm1
-  .replace("llamacpp:prompt_tokens_total 1000", "llamacpp:prompt_tokens_total 1600")
-  .replace("llamacpp:prompt_tokens_cached_total 400", "llamacpp:prompt_tokens_cached_total 420")
-  .replace("llamacpp:prompt_seconds_total 2", "llamacpp:prompt_seconds_total 2.5")
-  .replace("llamacpp:tokens_predicted_total 500", "llamacpp:tokens_predicted_total 700")
-  .replace("llamacpp:tokens_predicted_seconds_total 10", "llamacpp:tokens_predicted_seconds_total 12.5");
 
 it("llama.cpp: erster Abruf ohne Rate, zweiter mit Rate aus Deltas", () => {
   const erste = promReading("llamacpp", llm1, { prev: null, nowMs: 0 });
@@ -217,35 +180,7 @@ it("Halogen: wiederverwendete Token kommen zum frisch gelesenen Prompt hinzu (Li
 
 // --- Store: K7-Rekonstruktion ---------------------------------------------
 
-function storeDeps() {
-  const dateien = new Map<string, string>();
-  return {
-    dateien,
-    deps: {
-      readFile: async (p: string) => dateien.get(p) ?? null,
-      appendFile: async (p: string, d: string) => {
-        dateien.set(p, (dateien.get(p) ?? "") + d);
-      },
-      now: () => new Date("2026-11-21T12:00:00.000Z"),
-    },
-  };
-}
 
-const rekord = (id: string, at: string, read: number, prefillTokS: number, quelle = "strata") => ({
-  id,
-  source: quelle,
-  at,
-  prompt: read + 10,
-  reused: 10,
-  read,
-  output: 100,
-  prefillTokS,
-  decodeTokS: 50,
-  ttftS: 1,
-  prefillS: read / prefillTokS,
-  decodeS: 2,
-  finish: "stop",
-});
 
 it("Store: dedupliziert, überlebt Neustart und hält sich ans Fenster (K7)", async () => {
   const { deps } = storeDeps();
@@ -292,146 +227,3 @@ it("perfOf: Vorbehandlung nach Größe der gelesenen Token geschichtet", () => {
 });
 
 // --- Tracker: End-to-End gegen Attrappen ----------------------------------
-
-function attrappen() {
-  const quelle = storeDeps();
-  const texte: Record<string, string> = {
-    "http://strata/metrics": JSON.stringify(strataBody),
-    "http://halo/metrics": `${llm1}# TYPE halogen:requests_total counter\nhalogen:requests_total 40\n`,
-    "http://halo/health": JSON.stringify({ model: "Qwen3.8", queued: 1 }),
-    "http://halo/cache": JSON.stringify({ hit_rate: 0.8 }),
-    "http://tot/elsewhere": "",
-  };
-  quelle.dateien.set("/tmp/key", "geheim\n");
-  return {
-    dateien: quelle.dateien,
-    deps: {
-      readFile: quelle.deps.readFile,
-      appendFile: quelle.deps.appendFile,
-      now: quelle.deps.now,
-      logger: { info() {}, warn() {}, error() {} },
-      httpGet: async (url: string) => ({
-        status: texte[url] == null ? 404 : 200,
-        ok: texte[url] != null,
-        text: async () => texte[url] ?? "",
-      }),
-    },
-  };
-}
-
-it("Tracker: Accept-Kopf passt zur Quelle (Strata liefert sonst Prometheus-Text)", async () => {
-  const gesehene: Record<string, string> = {};
-  const tracker = createInferenceTracker(
-    {
-      httpGet: async (url, init) => {
-        gesehene[url] = String((init?.headers as Record<string, string> | undefined)?.accept ?? "");
-        return { status: 200, ok: true, text: async () => (url.includes("strata") ? JSON.stringify(strataBody) : llm1) };
-      },
-      readFile: async () => null,
-      appendFile: async () => {},
-      now: () => new Date("2026-11-21T12:00:00.000Z"),
-      logger: { info() {}, warn() {}, error() {} },
-    },
-    [
-      { id: "strata", kind: "strata", url: "http://strata/metrics" },
-      { id: "halo", kind: "halogen", url: "http://halo/metrics" },
-    ],
-  );
-  await tracker.tickNow();
-  assert.equal(gesehene["http://strata/metrics"], "application/json");
-  assert.match(gesehene["http://halo/metrics"] ?? "", /^text\/plain/);
-});
-
-it("Tracker: Halogen holt /health und /cache vom Host, nicht unter /metrics", async () => {
-  const a = attrappen();
-  const abgefragt: string[] = [];
-  const tracker = createInferenceTracker(
-    { ...a.deps, httpGet: async (url: string) => { abgefragt.push(url); return a.deps.httpGet(url); } },
-    [{ id: "halo", kind: "halogen", url: "http://halo/metrics" }],
-  );
-  await tracker.tickNow();
-  assert.ok(abgefragt.includes("http://halo/health"), `abgefragt: ${abgefragt.join(", ")}`);
-  assert.ok(abgefragt.includes("http://halo/cache"), `abgefragt: ${abgefragt.join(", ")}`);
-});
-
-it("Tracker: Snapshot gültig, Grenzen eingehalten, kaputte Quelle bleibt sichtbar", async () => {
-  const a = attrappen();
-  const tracker = createInferenceTracker(a.deps, [
-      { id: "strata", kind: "strata", url: "http://strata/metrics", apiKeyFile: "/tmp/key" },
-      { id: "halo", kind: "halogen", url: "http://halo/metrics" },
-      { id: "weg", kind: "llamacpp", url: "http://tot/elsewhere" },
-    ],
-    { storeFile: "r.jsonl", windowHours: 24 },
-  );
-  await tracker.tickNow();
-  const liste = SourceListSchema.parse(tracker.sources());
-  assert.deepEqual(liste.quellen.map((q) => q.id), ["strata", "halo", "weg"]);
-  assert.equal(liste.quellen[2]?.status.ok, false, "Ausfall bleibt in der Liste (K9)");
-
-  const snap = SnapshotSchema.parse(tracker.snapshot("strata"));
-  assert.equal(snap.requests.length, 2);
-  assert.ok(snap.perf, "Strata liefert Einzel-Requests -> Verteilung vorhanden");
-  assert.ok(snap.hardware?.gpuName);
-  assert.ok(JSON.stringify(snap).length < 8_192, `Antwortgröße gemessen: ${JSON.stringify(snap).length} Byte`);
-
-  const halo = SnapshotSchema.parse(tracker.snapshot("halo"));
-  assert.equal(halo.perf, null, "Gegenwert-Engine: keine erfundene Verteilung");
-  assert.equal(halo.requests.length, 0);
-  assert.ok(halo.hinweise.some((h) => h.includes("Verteilungen brauchen Einzel-Requests")));
-  assert.equal(tracker.snapshot("unbekannt"), null);
-});
-
-it("Tracker: volle Antwort bleibt gekappt und messbar klein (K5)", async () => {
-  const voll = structuredClone(strataBody) as Record<string, unknown>;
-  voll.history = { tok_s: Array.from({ length: 120 }, (_, i) => 40 + i), prefill_tok_s_mean: Array.from({ length: 120 }, (_, i) => 300 + i), ram_used: Array.from({ length: 120 }, (_, i) => 60_000_000_000 + i) };
-  voll.requests = Array.from({ length: 40 }, (_, i) => ({
-    id: `voll-${i}`, prompt_tokens: 90_000, reused: 88_000, prompt_read: 2_000 + i * 100, output_tokens: 400,
-    prompt_ms: 1_200, decode_ms: 6_000, first_engine_token_s: 1.1, finish: "stop", hit_rate: 0.9,
-  }));
-  const tracker = createInferenceTracker(
-    {
-      httpGet: async () => ({ status: 200, ok: true, text: async () => JSON.stringify(voll) }),
-      readFile: async () => null,
-      appendFile: async () => {},
-      now: () => new Date("2026-11-21T12:00:00.000Z"),
-      logger: { info() {}, warn() {}, error() {} },
-    },
-    [{ id: "strata", kind: "strata", url: "http://strata/metrics" }],
-  );
-  await tracker.tickNow();
-  const snap = SnapshotSchema.parse(tracker.snapshot("strata"));
-  assert.equal(snap.history.decodeTokS.length, 120);
-  assert.equal(snap.requests.length, 12, "Requests sind gekappt");
-  const groesse = JSON.stringify(snap).length;
-  assert.ok(groesse < 12_000, `volle Antwort gemessen: ${groesse} Byte`);
-});
-
-it("Tracker: Raten entstehen erst über den zweiten Poll derselben Quelle", async () => {
-  let abrufe = 0;
-  const uhr = { ms: Date.parse("2026-11-21T12:00:00.000Z") };
-  const tracker = createInferenceTracker(
-    {
-      httpGet: async (url: string) => ({
-        status: 200,
-        ok: true,
-        text: async () => (url === "http://halo/metrics" ? (abrufe++ === 0 ? llm1 : llm2) : "{}"),
-      }),
-      readFile: async () => null,
-      appendFile: async () => {},
-      now: () => {
-        uhr.ms += 5_000;
-        return new Date(uhr.ms);
-      },
-      logger: { info() {}, warn() {}, error() {} },
-    },
-    [{ id: "halo", kind: "halogen", url: "http://halo/metrics" }],
-  );
-  await tracker.tickNow();
-  assert.equal(tracker.snapshot("halo")?.totals?.window, null, "erster Poll: noch keine Rate");
-  await tracker.tickNow();
-  const snap = tracker.snapshot("halo");
-  assert.ok(snap);
-  assert.equal(snap.totals?.window?.read, 580);
-  assert.ok((snap.totals?.window?.prefillTokS ?? 0) > 0, "zweiter Poll: Rate aus Zähler-Delta");
-  assert.ok((snap.live?.decodeTokS ?? 0) > 0, "Gemeldete Gegenwerte bleiben sichtbar");
-});

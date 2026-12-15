@@ -4,8 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { assertContractGreen, makeRecordingContext, runLoopContractTests, waitFor, type RecordingContext } from "@ancientvoid/adapter-testkit";
 import { createLoopConnector } from "../src/index.ts";
-import type { WorkerProcess } from "@ancientvoid/contracts";
-
+import { advance, fakeAgent, fakeWorker } from "./ralph-hub.fakes.ts";
 /**
  * ADR-0110: Ralph im Hub — die Schleife treibt JEDE promptbare CLI. Statt eines
  * echten Agenten steht hier eine Attrappe: pro Spawn bearbeitet sie genau eine
@@ -15,66 +14,9 @@ let dir: string;
 const stateFile = (target = "EPIC-X") => join(dir, ".ralph", `${target}-state.json`);
 const of = (ctx: RecordingContext, k: string) => ctx.events.filter((e) => (e.payload as { kind?: string }).kind === k).map((e) => e.payload as Record<string, unknown>);
 
-/** Der Prompt nennt die State-Datei — die Attrappe schneidet sie heraus. */
-const statePathIn = (argv: string[]): string => {
-  const joined = argv.join(" ");
-  const hit = /State-Datei \(Wahrheit über Fortschritt\): (\S+)/.exec(joined);
-  return hit?.[1] ?? "";
-};
 
-/** Ein Agenten-Durchlauf: erste offene Aufgabe → done; keine mehr → status wartend. */
-function advance(argv: string[]): string {
-  const file = statePathIn(argv);
-  const doc = JSON.parse(readFileSync(file, "utf8")) as { status: string; tasks_done: string[]; tasks_total: string[]; current_task: string | null };
-  const next = (doc.tasks_total ?? []).find((t) => !(doc.tasks_done ?? []).includes(t));
-  if (next) {
-    doc.tasks_done = [...(doc.tasks_done ?? []), next];
-    doc.current_task = (doc.tasks_total ?? []).find((t) => !doc.tasks_done.includes(t)) ?? null;
-  } else if (doc.status === "running") {
-    doc.status = "wartend";
-  }
-  writeFileSync(file, `${JSON.stringify(doc, null, 2)}\n`);
-  return `Aufgabe erledigt (${doc.tasks_done.length}/${doc.tasks_total.length})`;
-}
 
-/** Ein Agent pro Aufruf: erste offene Aufgabe → done; Optionen steuern Sonderfälle. */
-function fakeAgent(opts: { failOnce?: boolean; never?: boolean } = {}): RecordingContext["spawnWorker"] {
-  let calls = 0;
-  return async (argv) => {
-    calls += 1;
-    if (opts.never) return fakeWorker(0, `nix getan ${calls}`);
-    if (opts.failOnce && calls === 1) return fakeWorker(1, "erster Versuch schlägt fehl");
-    return fakeWorker(0, advance(argv));
-  };
-}
 
-function fakeWorker(code: number, out: string): WorkerProcess {
-  const listeners = { out: [] as Array<(c: string) => void>, err: [] as Array<(c: string) => void>, exit: [] as Array<(c: number | null) => void> };
-  const proc: WorkerProcess = {
-    pid: 42_000 + Math.floor(Math.random() * 999),
-    onStdout: (cb) => {
-      listeners.out.push(cb);
-    },
-    onStderr: (cb) => {
-      listeners.err.push(cb);
-    },
-    onExit: (cb) => {
-      listeners.exit.push(cb);
-    },
-    write: () => undefined,
-    kill: async () => {
-      for (const cb of listeners.exit) cb(null);
-    },
-    exited: () =>
-      new Promise((resolve) => {
-        setTimeout(() => {
-          for (const cb of listeners.out) cb(out);
-          resolve({ code });
-        }, 5);
-      }),
-  };
-  return proc;
-}
 
 async function connect(opts: { target?: string; command?: string; maxTurns?: string; agent?: RecordingContext["spawnWorker"]; resume?: unknown; prepare?: () => void; role?: string; startSession?: (spec: { project: string; goal?: string; options: Record<string, string> }) => Promise<{ sessionId: string } | { error: string }>; config?: Record<string, unknown> } = {}) {
   const connector = createLoopConnector({ stateDir: ".ralph", turnTimeoutMs: 10_000, ...(opts.config ?? {}) });

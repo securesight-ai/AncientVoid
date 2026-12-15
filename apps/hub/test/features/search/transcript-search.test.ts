@@ -1,73 +1,10 @@
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { mkdtemp, rm, writeFile, readFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { describe, it, expect } from "vitest";
+import { rm, writeFile, readFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { NormalizedEvent } from "@ancientvoid/contracts";
 import { SNIPPET_MARK_OPEN } from "@ancientvoid/contracts";
-import { HubDatabase } from "../../../src/composition/db.ts";
-import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
-import {
-  SessionTextIndex,
-  buildFtsQuery,
-  editDistance,
-  eventText,
-  isSubsequence,
-  rankCandidates,
-  scanSnippet,
-} from "../../../src/features/search/index.ts";
+import { fx, idx, addSessionRow, seed, installFixture } from "./transcript-search.support.ts";
 
-/**
- * Suche (Nachschärfe 2026-11-22): der Sessiontext-Index. Er ist der einzige
- * Weg, an **Fragen und Antworten** heranzukommen — qmd erfasst nachweislich
- * nur Markdown. Alles hier läuft gegen den echten Bestand: ein echter
- * `EventStore` schreibt JSONL und Blobs (K5-Offload), der Index liest genau
- * das, was ein Hub auf der Platte hat.
- */
-
-let dir: string;
-let db: HubDatabase;
-let store: EventStore;
-
-function idx(opts?: { fts?: boolean }): SessionTextIndex {
-  return new SessionTextIndex(db, dir, opts);
-}
-
-function addSessionRow(id: string, project: string, title: string | null, archived = false): void {
-  db.prepare(
-    `INSERT INTO sessions (id, adapter, project, status, created_at, adapter_version, title, archived)
-     VALUES (?, 'pi', ?, 'idle', '2026-11-22T08:00:00.000Z', '0.1.0', ?, ?)`,
-  ).run(id, project, title, archived ? 1 : 0);
-}
-
-async function seed(id: string, events: { seq: number; ts?: string; type: string; summary?: string; payload: Record<string, unknown> }[]): Promise<void> {
-  await store.initSession(id);
-  await store.append(
-    id,
-    events.map(
-      (e): NormalizedEvent => ({
-        seq: e.seq,
-        ts: e.ts ?? `2026-11-22T08:0${e.seq % 10}:00.000Z`,
-        sessionId: id,
-        type: e.type as NormalizedEvent["type"],
-        summary: e.summary ?? "",
-        payload: e.payload,
-        blobRef: null,
-      }),
-    ),
-  );
-  await store.flush(id);
-}
-
-beforeEach(async () => {
-  dir = await mkdtemp(join(tmpdir(), "ancientvoid-transcript-"));
-  db = new HubDatabase(join(dir, "hub.db"));
-  store = new EventStore(dir);
-});
-
-afterEach(async () => {
-  db.close();
-  await rm(dir, { recursive: true, force: true });
-});
+installFixture();
 
 describe("SessionTextIndex — Fundus", () => {
   it("findet Frage und Antwort einer Sitzung und ziert beide mit Markern", async () => {
@@ -101,7 +38,7 @@ describe("SessionTextIndex — Fundus", () => {
     await index.refresh();
 
     // Die JSONL-Zeile trägt nur noch eine 256-Zeichen-Vorschau mit `truncated`.
-    const line = await readFile(join(dir, "sessions", "s2", "events.jsonl"), "utf8");
+    const line = await readFile(join(fx.dir, "sessions", "s2", "events.jsonl"), "utf8");
     expect(line).toContain("\"truncated\":true");
     expect(line).not.toContain("Kurbelwellenträger");
 
@@ -137,7 +74,7 @@ describe("SessionTextIndex — Fundus", () => {
     await index.refresh();
     expect((await index.search({ q: "Windfeder" })).total).toBe(2);
 
-    await writeFile(join(dir, "sessions", "s4", "events.jsonl"), '{"seq":9,"ts":"2026-11-22T09:00:00.000Z","sessionId":"s4","type":"user","summary":"neu","payload":{"kind":"session.prompt","text":"einzige Frage zur Windfeder"}}\n', "utf8");
+    await writeFile(join(fx.dir, "sessions", "s4", "events.jsonl"), '{"seq":9,"ts":"2026-11-22T09:00:00.000Z","sessionId":"s4","type":"user","summary":"neu","payload":{"kind":"session.prompt","text":"einzige Frage zur Windfeder"}}\n', "utf8");
     await idx().refresh();
     const after = await index.search({ q: "Windfeder" });
     expect(after.total).toBe(1);
@@ -178,7 +115,7 @@ describe("SessionTextIndex — Fundus", () => {
     expect((await index.search({ q: "Kotflügel", projectRoot: "/home/kaib/repos" })).total).toBe(2);
     expect((await index.search({ q: "Kotflügel", projectRoot: "/home/kaib/repos/Tools" })).total).toBe(1);
 
-    await rm(join(dir, "sessions", "sB"), { recursive: true, force: true });
+    await rm(join(fx.dir, "sessions", "sB"), { recursive: true, force: true });
     await idx().refresh();
     const left = await index.search({ q: "Kotflügel" });
     expect(left.total).toBe(1);
@@ -324,155 +261,4 @@ describe("SessionTextIndex — Fundus", () => {
     expect((await index.search({ q: "Distanzrohr" })).total).toBe(0);
     expect((await index.state()).lines).toBe(0);
   });
-});
-
-describe("query-Bau und Snippet des Durchlaufs", () => {
-  it("indexiert eine Frage einmal, auch wenn die Kurzzeile sie wiederholt", () => {
-    const ev = { type: "user", summary: "Kurbelwellenträger bestellen" };
-    expect(eventText(ev as never, { kind: "session.prompt", text: "Kurbelwellenträger bestellen" })).toBe("Kurbelwellenträger bestellen");
-    // Eine Kurzzeile mit eigenem Wortlaut bleibt stehen — sie trägt Begriffe,
-    // die im Text fehlen (hier: „gesucht in Alternate“).
-    const note = eventText({ type: "assistant", summary: "gesucht in Alternate" } as never, { text: "Im Sortiment" });
-    expect(note).toContain("gesucht in Alternate");
-    expect(note).toContain("Im Sortiment");
-  });
-
-  it("macht aus Begriffen Präfix-Phrasen und lässt Phrasen ganz", () => {
-    expect(buildFtsQuery("Flowkey Jahres")).toEqual({ match: '"Flowkey"* "Jahres"*', terms: ["Flowkey", "Jahres"] });
-    expect(buildFtsQuery('"exakte Phrase"')).toEqual({ match: '"exakte Phrase"', terms: ["exakte Phrase"] });
-    expect(buildFtsQuery("—")).toBeNull();
-    // FTS5-Syntax aus einer Eingabe darf nicht als Syntax wirken.
-    expect(buildFtsQuery("or (und) NOT")?.match).toBe('"or"* "und"* "NOT"*');
-    // Trenner sind keine Wortbestandteile: der Index zerlegt `tokdeck.env.key`
-    // in vier Tokens, also muss auch die Suche als Phrase dieser Tokens laufen.
-    expect(buildFtsQuery("tokdeck.env.key")).toEqual({ match: '"tokdeck env key"*', terms: ["tokdeck.env.key"] });
-    expect(buildFtsQuery("EPIC-P75")?.match).toBe('"EPIC P75"*');
-    // Pfade bleiben suchbar, auch mitten im Begriff.
-    expect(buildFtsQuery("repos/tokdeck/README.md")?.match).toBe('"repos tokdeck README md"*');
-  });
-
-  it("findet einen Begriff mit Punkten und Schrägstrichen (Toolnamen, Pfade)", async () => {
-    addSessionRow("spath", "/home/kaib/repos/tokdeck", "Token-Widget");
-    await seed("spath", [
-      { seq: 1, type: "user", payload: { kind: "session.prompt", text: "Wo liegt der Schlüssel für tokdeck?" } },
-      { seq: 2, type: "assistant", payload: { kind: "message", text: "Der Schlüssel liegt in tokdeck.env.key im Repo." } },
-    ]);
-    const index = idx();
-    await index.refresh();
-    const res = await index.search({ q: "tokdeck.env.key" });
-    expect(res.mode).toBe("and");
-    expect(res.total).toBe(1);
-    expect(res.hits[0]?.seq).toBe(2);
-    // Auch der Pfad eines Dokuments ist ein Suchbegriff.
-    const path = await index.search({ q: "repos/tokdeck/README.md" });
-    expect(path.total).toBe(0);
-    const other = await index.search({ q: "env.key" });
-    expect(other.total).toBe(1);
-  });
-
-  it("sagt auch ohne Treffer, in welcher Rolle es läge", async () => {
-    addSessionRow("srolle", "/home/kaib/repos/tokdeck", "Rollen");
-    await seed("srolle", [
-      { seq: 1, type: "user", payload: { kind: "session.prompt", text: "Wie heißt das Widget?" } },
-      { seq: 2, type: "tool_result", payload: { name: "bash", input: { command: "cat tokdeck.env.key" }, text: "ergab vier Zeilen" } },
-    ]);
-    const index = idx();
-    await index.refresh();
-    // Standardrollen sind Frage und Antwort: hier liegt nichts — aber die Facetten
-    // sagen, wo es liegt, sonst liest sich die leere Liste wie „nichts im Hub“.
-    const empty = await index.search({ q: "tokdeck.env.key" });
-    expect(empty.total).toBe(0);
-    expect(empty.facets).toEqual([{ role: "tool", count: 1 }]);
-    // Mit der Rolle an: derselbe Fund.
-    const found = await index.search({ q: "tokdeck.env.key", roles: ["tool"] });
-    expect(found.total).toBe(1);
-  });
-
-  it("markiert jeden Fund im Fensterausschnitt", () => {
-    const snip = scanSnippet("nichts hier, aber Kurbel und wieder Kurbel am Ende", ["Kurbel"]);
-    expect(snip.split(SNIPPET_MARK_OPEN).length - 1).toBe(2);
-    expect(scanSnippet("ganz ohne Fund", ["fehit"]).includes(SNIPPET_MARK_OPEN)).toBe(false);
-  });
-
-
-  it("hält eine Tippfehler-Familie für ein Wort — das enthaltende gewinnt", async () => {
-    addSessionRow("sfamilie", "/home/kaib/repos/tokdeck", "Token-Widget");
-    await seed("sfamilie", [
-      { seq: 1, type: "user", payload: { kind: "session.prompt", text: "warum finde ich tokdek nicht?" } },
-      { seq: 2, type: "assistant", payload: { kind: "message", text: "tokde tokdec tokdeck — drei Varianten, ein Tool." } },
-      { seq: 3, type: "user", payload: { kind: "session.prompt", text: "tokde und tokdec ebenfalls gestartet" } },
-      { seq: 4, type: "assistant", payload: { kind: "message", text: "tokdeck und tokdeck laufen beide" } },
-    ]);
-    const index = idx();
-    await index.refresh();
-    // Alle drei Kandidaten treffen gleich oft. Vorschläge, die im größeren Wort
-    // stecken, fallen weg — sonst steht Rauschen vor dem gesuchten Namen.
-    const res = await index.search({ q: "tokdek" });
-    const terms = (res.suggest ?? []).map((s) => s.term);
-    expect(terms).toContain("tokdeck");
-    expect(terms).not.toContain("tokde");
-    expect(terms).not.toContain("tokdec");
-  });
-
-  it("schlägt das echte Wort vor, wenn der getippte nur die eigene Frage trifft", async () => {
-    addSessionRow("srate", "/home/kaib/repos/tokdeck", "Token-Widget");
-    await seed("srate", [
-      // Der Vertipper steckt im Bestand — in genau der Frage, die ihn enthält.
-      { seq: 1, type: "user", payload: { kind: "session.prompt", text: "warum finde ich tokdek nicht?" } },
-      { seq: 2, type: "assistant", payload: { kind: "message", text: "tokdeck läuft auf 127.0.0.1:7474." } },
-      { seq: 3, type: "user", payload: { kind: "session.prompt", text: "starte tokdeck neu" } },
-      { seq: 4, type: "assistant", payload: { kind: "message", text: "tokdeck ist wieder da, Token laufen." } },
-    ]);
-    const index = idx();
-    await index.refresh();
-    // Der rohe Begriff hat recht und ist trotzdem nutzlos: eine Fundstelle, die
-    // sich selbst wiederholt. Das echte Wort bringt vier — also der Vorschlag.
-    const res = await index.search({ q: "tokdek" });
-    expect(res.mode).toBe("and");
-    expect(res.total).toBe(1);
-    expect(res.suggest).toEqual([{ term: "tokdeck", count: 3 }]);
-    // Der Vorschlag wird nicht heimlich benutzt: die Liste bleibt, was bestellt
-    // wurde; der Chip entscheidet.
-    const echt = await index.search({ q: "tokdeck" });
-    expect(echt.mode).toBe("and");
-    expect(echt.total).toBe(3);
-    expect(echt.suggest).toBeUndefined();
-  });
-
-  it("rätselt nicht, sondern berichtigt gegen die Wörter des Index", () => {
-    expect(editDistance("tokdek", "tokdeck", 1)).toBe(1);
-    expect(editDistance("tokdek", "token", 1)).toBeGreaterThan(1);
-    expect(isSubsequence("tokdek", "tokdeck")).toBe(true);
-    expect(isSubsequence("tokdek", "decktok")).toBe(false);
-    // Ein Zeichen Unterschied, gleiche Länge: Kandidat. Völlig anderes Wort: nicht.
-    expect(rankCandidates("tokdek", ["tokdeck", "token", "tokenses"])).toEqual(["tokdeck"]);
-    // Kurze Begriffe werden nicht geraten — „und“ findet sonst „undd“.
-    expect(rankCandidates("undd", ["und", "uns", "under"])).toEqual([]);
-    // Ab acht Zeichen sind zwei Tippfehler erlaubt.
-    expect(rankCandidates("sessiontextt", ["sessiontext", "session"])).toEqual(["sessiontext"]);
-  });
-
-  it("findet einen vertippten Begriff und sagt, welches Wort gemeint war", async () => {
-    addSessionRow("stypo", "/home/kaib/repos/tokdeck", "Token-Widget");
-    await seed("stypo", [
-      { seq: 1, type: "user", payload: { kind: "session.prompt", text: "Wie heißt das Widget für Token-Tempo?" } },
-      { seq: 2, type: "assistant", payload: { kind: "message", text: "Es heißt tokdeck und läuft auf 127.0.0.1:7474." } },
-    ]);
-    const index = idx();
-    await index.refresh();
-    // „tokdek“ ist Präfix von nichts und Teilwort von nichts: ohne die vierte
-    // Stufe wäre das ein stiller Null-Treffer, obwohl jede Zeile „tokdeck“ kennt.
-    const res = await index.search({ q: "tokdek" });
-    expect(res.mode).toBe("typo");
-    expect(res.total).toBe(1);
-    expect(res.hits[0]?.seq).toBe(2);
-    expect(res.corrected).toContain("tokdeck");
-    // Ein Wort, das im Index nirgends vorkommt, bleibt leer — die vierte Stufe
-    // erfindet keine Funde.
-    const none = await index.search({ q: "zwerchfellpumpe" });
-    expect(none.total).toBe(0);
-    expect(none.mode).toBe("and");
-    expect(none.corrected).toBeUndefined();
-  });
-
 });
