@@ -1,3 +1,4 @@
+import { deviceLocal } from "../../../shared/session/device-store.ts";
 /** Persistierte FAB-Position je Breakpoint (Handy / Tablet / PC). */
 
 export type FabBreakpoint = "phone" | "tablet" | "pc";
@@ -41,7 +42,7 @@ export function defaultFabPos(bp: FabBreakpoint, vw: number, vh: number, dockTop
 
 function storedFabPos(bp: FabBreakpoint): FabPos | null {
   try {
-    const stored = (JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Record<FabBreakpoint, FabPos>>)[bp];
+    const stored = (JSON.parse(deviceLocal.get(KEY) ?? "{}") as Partial<Record<FabBreakpoint, FabPos>>)[bp];
     if (stored && Number.isFinite(stored.x) && Number.isFinite(stored.y)) return stored;
   } catch {
     // ignore
@@ -61,9 +62,9 @@ export function loadFabPos(bp: FabBreakpoint, vw: number, vh: number, dockTop?: 
 
 export function saveFabPos(bp: FabBreakpoint, pos: FabPos): void {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Partial<Record<FabBreakpoint, FabPos>>;
+    const raw = JSON.parse(deviceLocal.get(KEY) ?? "{}") as Partial<Record<FabBreakpoint, FabPos>>;
     raw[bp] = pos;
-    localStorage.setItem(KEY, JSON.stringify(raw));
+    deviceLocal.set(KEY, JSON.stringify(raw));
   } catch {
     // ignore
   }

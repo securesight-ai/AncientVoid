@@ -7,6 +7,7 @@ import { mediaFrame } from "../application/frame.ts";
 import type { HandOverTarget } from "../domain/hand-over-target.ts";
 import { ResultView } from "./MediaResultView.tsx";
 import { Button } from "../../../shared/ui/index.ts";
+import { deviceSession } from "../../../shared/session/device-store.ts";
 
 /**
  * EPIC-P10.5 (ADR-0030): a video becomes material for a session. Link or
@@ -44,7 +45,7 @@ export function MediaAnalysePage({ sessions }: { sessions: HandOverTarget[] }) {
   const [language, setLanguage] = useState("auto");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [selected, setSelected] = useState<string | null>(() => sessionStorage.getItem(SELECTED));
+  const [selected, setSelected] = useState<string | null>(() => deviceSession.get(SELECTED));
   const [result, setResult] = useState<MediaResult | null>(null);
   const [resultError, setResultError] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
@@ -70,7 +71,7 @@ export function MediaAnalysePage({ sessions }: { sessions: HandOverTarget[] }) {
 
   const current = jobs.find((j) => j.id === selected) ?? null;
   useEffect(() => {
-    if (selected) sessionStorage.setItem(SELECTED, selected);
+    if (selected) deviceSession.set(SELECTED, selected);
     setResult(null);
     setResultError("");
   }, [selected]);
