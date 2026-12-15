@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import type { AdapterInfo, AdapterUsage, FleetHost, SessionRecord } from "../../shared/api.ts";
+import type { AdapterInfo, AdapterUsage, FleetHost, SessionRecord } from "../api.ts";
 
 /**
  * EPIC-P23 T23.2: what the status bar shows about the hub. `App` already polls sessions, fleet and

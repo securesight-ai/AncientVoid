@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { newEvents, resyncDelayMs, shouldResync } from "../../src/shared/ws-protocol.ts";
+import { newEvents, resyncDelayMs, shouldResync } from "../../src/shared/session/ws-protocol.ts";
 
 describe("shouldResync (T4.5-5)", () => {
   it("wiederholt einen nicht schließenden resync mit Backoff und gibt nach 5 Versuchen auf", () => {

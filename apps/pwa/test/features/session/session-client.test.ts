@@ -1,0 +1,193 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { createSessionHttpClient } from "../../../src/features/session/infrastructure/api.ts";
+import { sessionAwareApi } from "../../../src/features/session/infrastructure/session-api.ts";
+
+/**
+ * T112.104 — die Aufrufe, die die Session-Fläche bisher aus HubApi (shared/api.ts) bezog,
+ * leben im Session-Client: Pfade, Bodies und Fehlbehandlung unverändert, je Host.
+ */
+
+function fakeStorage(initial: Record<string, string> = {}) {
+  const store = new Map<string, string>(Object.entries(initial));
+  vi.stubGlobal("localStorage", {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => void store.set(k, v),
+    removeItem: (k: string) => void store.delete(k),
+  });
+  return store;
+}
+
+const json = (body: unknown = {}, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+
+function calls(fetchMock: ReturnType<typeof vi.fn>) {
+  return fetchMock.mock.calls.map((c) => [String(c[0]), c[1]?.method, c[1]?.body, (c[1]?.headers as Record<string, string> | undefined)?.authorization] as const);
+}
+
+describe("Session-HTTP eines Hosts (T112.104)", () => {
+  beforeEach(() => {
+    fakeStorage({ "ancientvoid.token": "test-token" });
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:test-1");
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("sessionAwareApi ist der Session-Client: genau die Aufrufe der Session-Fläche, kein ausgebreitetes HubApi", () => {
+    // Ein neuer Endpunkt ist eine bewusste Entscheidung — die Liste hier nachziehen.
+    expect(Object.keys(sessionAwareApi("peer")).sort()).toEqual([
+      "adapterModels",
+      "adapterUsage",
+      "adapters",
+      "applyToProject",
+      "approvals",
+      "attachment",
+      "attachmentUrl",
+      "codeMeta",
+      "codeRawUrl",
+      "createReviewNote",
+      "createSession",
+      "decideApproval",
+      "decideApprovalBiometric",
+      "deleteReviewNote",
+      "deleteSession",
+      "draft",
+      "editQueued",
+      "enhancePrompt",
+      "eventBlob",
+      "events",
+      "fleet",
+      "handover",
+      "handoverDraft",
+      "mainSyncApply",
+      "mainSyncCheck",
+      "previewReviewFeedback",
+      "removeQueued",
+      "repairSession",
+      "requestBudgetTopUp",
+      "resumeSession",
+      "runEstimate",
+      "saveDraft",
+      "saveSessionArtifact",
+      "sendQueuedNow",
+      "sendReviewFeedback",
+      "session",
+      "sessionDiff",
+      "sessionDiffHunk",
+      "sessionPc",
+      "sessionQueue",
+      "sessionReviews",
+      "sessionTokens",
+      "sessions",
+      "setArchived",
+      "setReviewNoteStatus",
+      "setSessionMeta",
+      "steer",
+      "stopSession",
+      "suggestFocus",
+      "toolImageBlobUrl",
+      "updateReviewNote",
+      "webauthnAssertOptions",
+      "workplace",
+      "workspacePreviewTicket",
+      "workspaceProxyBase",
+      "workspaceRetry",
+      "workspaceServiceLogs",
+      "workspaceStatus",
+    ]);
+  });
+
+  it("Flotte, Adapter, Anhänge und Code-Metadaten: GET mit Token im Header, auf dem Host", async () => {
+    const fetchMock = vi.fn(async () => json({}));
+    vi.stubGlobal("fetch", fetchMock);
+    const api = createSessionHttpClient("peer 1");
+    await Promise.all([api.fleet(), api.adapters(), api.adapterModels("a/b"), api.adapterUsage("codex"), api.attachment("x 1"), api.codeMeta("session=s1", "pfad/a.ts")]);
+    expect(calls(fetchMock)).toEqual([
+      ["/api/hosts/peer%201/fleet", undefined, undefined, "Bearer test-token"],
+      ["/api/hosts/peer%201/adapters", undefined, undefined, "Bearer test-token"],
+      ["/api/hosts/peer%201/adapters/a%2Fb/models", undefined, undefined, "Bearer test-token"],
+      ["/api/hosts/peer%201/adapters/codex/usage", undefined, undefined, "Bearer test-token"],
+      ["/api/hosts/peer%201/attachments/x 1", undefined, undefined, "Bearer test-token"],
+      ["/api/hosts/peer%201/code/meta?session=s1&path=pfad%2Fa.ts", undefined, undefined, "Bearer test-token"],
+    ]);
+  });
+
+  it("enhancePrompt: POST mit Adapter, Projekt und Text", async () => {
+    const fetchMock = vi.fn(async () => json({ enhanced: "besser" }));
+    vi.stubGlobal("fetch", fetchMock);
+    const api = createSessionHttpClient();
+    expect(await api.enhancePrompt("claude", "/p", "text")).toEqual({ enhanced: "besser" });
+    expect(calls(fetchMock)).toEqual([["/api/prompt-enhance", "POST", JSON.stringify({ adapter: "claude", project: "/p", text: "text" }), "Bearer test-token"]]);
+  });
+
+  it("Objekt-URLs (Anhang, Code-Original, gelesenes Bild): roher fetch mit Token, Fehler mit Statuszahl", async () => {
+    const fetchMock = vi.fn(async () => new Response(new Blob(["x"], { type: "image/png" })));
+    vi.stubGlobal("fetch", fetchMock);
+    const api = createSessionHttpClient("peer");
+    expect(await api.attachmentUrl("a1")).toBe("blob:test-1");
+    expect(await api.codeRawUrl("session=s1", "b.png", "abc")).toBe("blob:test-1");
+    expect(await api.toolImageBlobUrl("session=s1", "b.png")).toBe("blob:test-1");
+    expect(fetchMock.mock.calls.map((c) => String(c[0]))).toEqual([
+      "/api/hosts/peer/attachments/a1/content",
+      "/api/hosts/peer/code/raw?session=s1&path=b.png&rev=abc",
+      "/api/hosts/peer/code/raw?session=s1&path=b.png",
+    ]);
+    for (const c of fetchMock.mock.calls) expect((c[1]?.headers as Record<string, string>).authorization).toBe("Bearer test-token");
+
+    vi.stubGlobal("fetch", async () => new Response(null, { status: 404 }));
+    await expect(api.attachmentUrl("a1")).rejects.toThrow("404");
+    vi.stubGlobal("fetch", async () => new Response(null, { status: 409 }));
+    // BUG-0204-Nachbar: die Datei hat sich zwischen Lesen und Holen geändert — ein Satz statt einer Zahl.
+    await expect(api.codeRawUrl("session=s1", "b.png", "alt")).rejects.toThrow("Die Datei hat sich geändert — neu laden.");
+  });
+
+  it("Freigaben dieser Session: Lesen mit Filter, Entscheiden per POST", async () => {
+    const fetchMock = vi.fn(async () => json([{ id: "r1" }]));
+    vi.stubGlobal("fetch", fetchMock);
+    const api = createSessionHttpClient("peer");
+    expect(await api.approvals("pending")).toEqual([{ id: "r1" }]);
+    expect(await api.approvals()).toEqual([{ id: "r1" }]);
+    expect(await api.decideApproval("r1", "reject", "zu riskant", { q: "nein" })).toEqual([{ id: "r1" }]);
+    await api.webauthnAssertOptions("r1");
+    await api.decideApprovalBiometric("r1", "approve", { id: "x" });
+    expect(calls(fetchMock).map((c) => [c[0], c[1], c[2]])).toEqual([
+      ["/api/hosts/peer/approvals?status=pending", undefined, undefined],
+      ["/api/hosts/peer/approvals", undefined, undefined],
+      ["/api/hosts/peer/approvals/r1/decide", "POST", JSON.stringify({ decision: "reject", reason: "zu riskant", answers: { q: "nein" } })],
+      ["/api/hosts/peer/approvals/r1/webauthn/assert-options", "POST", "{}"],
+      ["/api/hosts/peer/approvals/r1/webauthn/decide", "POST", JSON.stringify({ decision: "approve", response: { id: "x" } })],
+    ]);
+  });
+
+  it("eine hier entschiedene Freigabe zählt für das Erfolgssignal des Erststarts (EPIC-P57 T57.9)", async () => {
+    const store = fakeStorage({ "ancientvoid.token": "test-token", "ancientvoid.firstRun": "armed" });
+    vi.stubGlobal("fetch", async () => json({ id: "r1" }));
+    const api = createSessionHttpClient();
+    await api.decideApproval("r1", "approve");
+    expect(store.get("ancientvoid.firstRun")).toBe("signal");
+    store.set("ancientvoid.firstRun", "armed");
+    await api.decideApprovalBiometric("r1", "approve", {});
+    expect(store.get("ancientvoid.firstRun")).toBe("signal");
+    // Nur das Entscheiden, nicht das Lesen.
+    store.set("ancientvoid.firstRun", "armed");
+    await api.approvals("pending");
+    expect(store.get("ancientvoid.firstRun")).toBe("armed");
+  });
+
+  it("Umgebung einer Session: Status, Logs, Retry und Preview-Ticket auf dem Host", async () => {
+    const fetchMock = vi.fn(async () => json({ ok: true }));
+    vi.stubGlobal("fetch", fetchMock);
+    const api = createSessionHttpClient("peer");
+    // Unverändert zur alten Routung: die Session-Id steht roh im Pfad, der Dienst kodiert.
+    expect(api.workspaceProxyBase("s 1", "svc/x")).toBe("/api/hosts/peer/sessions/s 1/workspace/services/svc%2Fx/proxy");
+    await Promise.all([api.workspaceStatus("s1"), api.workspaceServiceLogs("s1", "svc/x"), api.workspaceRetry("s1"), api.workspacePreviewTicket("s1", "svc/x")]);
+    expect(calls(fetchMock).map((c) => [c[0], c[1], c[2]])).toEqual([
+      ["/api/hosts/peer/sessions/s1/workspace", undefined, undefined],
+      ["/api/hosts/peer/sessions/s1/workspace/services/svc%2Fx/logs", undefined, undefined],
+      ["/api/hosts/peer/sessions/s1/workspace/retry", "POST", "{}"],
+      ["/api/hosts/peer/sessions/s1/workspace/services/svc%2Fx/preview-ticket", "POST", "{}"],
+    ]);
+  });
+});

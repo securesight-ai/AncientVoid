@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { NormalizedEvent } from "../../../src/shared/ws.ts";
+import type { NormalizedEvent } from "../../../src/shared/session/ws.ts";
 import { deriveLoopView, loopBadge, loopLiveText, loopPaused } from "../../../src/features/loops/domain/loop-view.ts";
 
 let seq = 0;

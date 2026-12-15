@@ -1,6 +1,6 @@
 import { fmtTime } from "../../shared/i18n/format.ts";
 import { t } from "../../shared/i18n/index.ts";
-import type { FleetHost, SessionRecord } from "../../shared/api.ts";
+import type { FleetHost, SessionRecord } from "../api.ts";
 
 /** Session counts for the status bar. Archived sessions are not "in the system" any more. */
 export interface SessionCounts {

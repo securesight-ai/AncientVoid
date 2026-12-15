@@ -6,8 +6,9 @@ import type { NormalizedEvent } from "@ancientvoid/contracts";
 import type { ComponentChildren, FunctionComponent } from "preact";
 import { createContext } from "preact";
 import { useContext, useEffect, useState } from "preact/hooks";
-import type { AdapterInfo, AdapterUsage, ApprovalRequest, FleetHost, HubApi, SessionRecord } from "../session-deps.ts";
 import type { SessionTab } from "../domain/session-tab.ts";
+import type { SessionRecord } from "../domain/session-dto.ts";
+import type { AdapterInfo, AdapterUsage, ApprovalRequest, FleetHost } from "../domain/hub-dto.ts";
 import type { SessionAwareApi, SessionDeviceStore, SessionShellKit } from "./ports.ts";
 
 export type OpenContentRef = {
@@ -151,7 +152,7 @@ export type SessionApprovalsKit = {
   ApprovalCard: (props: {
     req: ApprovalRequest;
     onDecided: () => void;
-    api?: HubApi;
+    api?: SessionAwareApi;
   }) => ComponentChildren;
 };
 

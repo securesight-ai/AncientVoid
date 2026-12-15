@@ -18,17 +18,17 @@ import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
 import { useState } from "preact/hooks";
 import { App } from "./App.tsx";
 import { SessionTail } from "../features/session/presentation/SessionTail.tsx";
-import { getToken, isAuthError, setToken } from "../shared/api.ts";
-import { hubApi, hostApi, remoteHost } from "../shared/api.ts";
-import { setSelfHostId, type SessionRecord } from "../shared/api.ts";
+import { getToken, setToken } from "../shared/session/token.ts";
+import { isAuthError } from "../shared/session/http.ts";
+import { remoteHost, setSelfHostId } from "../shared/session/host.ts";
+import { hubApi, hostApi, type SessionRecord } from "./api.ts";
 import {
-  pushSupport,
-  readPrefs,
+  pushSupport, readPrefs,
   resyncPush,
   subscribeThisDevice,
   unsubscribeThisDevice,
   writePrefs,
-} from "../shared/push.ts";
+} from "./push.ts";
 import { CommandBar } from "../features/commands/index.ts";
 import { pageHash, parseAppHash, redirectLegacyRunHash } from "./route.ts";
 import { redirectLegacyStatHash, sessionHash, type CodeTarget } from "./route.ts";

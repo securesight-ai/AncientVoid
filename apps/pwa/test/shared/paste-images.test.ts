@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { imageFilesFrom } from "../../src/shared/paste-images.ts";
+import { imageFilesFrom } from "../../src/features/composer/domain/paste-images.ts";
 
 const datei = (name: string, typ: string, größe = 8): File => new File([new Uint8Array(größe)], name, { type: typ });
 

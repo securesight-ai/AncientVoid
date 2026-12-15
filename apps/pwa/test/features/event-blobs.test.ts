@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fetchEventBlob } from "../../src/features/session/application/event-blobs.ts";
-import type { HubApi } from "../../src/shared/api.ts";
-import type { NormalizedEvent } from "../../src/shared/ws.ts";
+import type { SessionClient as HubApi } from "../../src/features/session/application/ports.ts";
+import type { NormalizedEvent } from "../../src/shared/session/ws.ts";
 import { createSessionHttpClient } from "../../src/features/session/infrastructure/api.ts";
 
 afterEach(() => vi.unstubAllGlobals());
