@@ -14,6 +14,7 @@ import { createPermissionBridge } from "../../../src/features/approvals/presenta
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { createApprovalService, defaultPermissionBridgeFiles } from "../../../src/features/approvals/index.ts";
+import { hubAppDeps } from "../../support/hub-app-deps.ts";
 
 /** toolApprovals: "auto" — „Alles freigeben“, aber sichtbar und ohne Rückfragen zu überspringen. */
 describe("toolApprovals: auto", () => {
@@ -49,7 +50,7 @@ describe("toolApprovals: auto", () => {
       workers: new ProcessRunner(),
       toolPermissions: { approvals, timeoutMs: 60_000, bridge, autoApprove: true },
     });
-    app = await createHubApp({ db,  session: sessions, tokens, registry, approvals, auth: { tokens, enforceTailnetIdentity: false } });
+    app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry, approvals, auth: { tokens, enforceTailnetIdentity: false } }));
     device = tokens.issue("pixel").token;
     sessionId = (await sessions.create({ adapter: "dummy", project: dir })).id;
     const { mcpConfigPath } = await bridge(sessionId);

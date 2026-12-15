@@ -11,6 +11,7 @@ import { createHubApp } from "../../src/composition/app.ts";
 import { operationOf } from "../../src/composition/policy-operations.ts";
 import { createSessionManager } from "../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../src/features/identity/infrastructure/tokens.ts";
+import { hubAppDeps } from "../support/hub-app-deps.ts";
 
 
 /**
@@ -45,7 +46,7 @@ describe("policy: prompt cost loop (BUG-0110)", () => {
     const tokens = new TokenService(db);
     agentToken = tokens.issue("agent:audit").token;
     humanToken = tokens.issue("test-device").token;
-    app = await createHubApp({ db,  session: sessions, tokens, registry: new AdapterRegistry(), auth: { tokens, enforceTailnetIdentity: false }, store, dataDir: dir });
+    app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry: new AdapterRegistry(), auth: { tokens, enforceTailnetIdentity: false }, store, dataDir: dir }));
     await app.listen({ port: 0, host: "127.0.0.1" });
   });
 

@@ -16,6 +16,7 @@ import { createHubApp } from "../src/composition/app.ts";
 import { wireSessions } from "../src/composition/sessions.ts";
 import { createOperationStore } from "../src/features/approvals/index.ts";
 import { TokenService } from "../src/features/identity/infrastructure/tokens.ts";
+import { hubAppDeps } from "./support/hub-app-deps.ts";
 
 const dirs: string[] = [];
 afterEach(async () => {
@@ -80,7 +81,7 @@ describe("wireSessions + createHubApp (T101.19/T101.22)", () => {
     });
     const tokens = new TokenService(db);
     const apply = vi.spyOn(sessions, "applyApprovedSteer").mockResolvedValue({ ok: true });
-    const app = await createHubApp({
+    const app = await createHubApp(hubAppDeps({
       session: sessions,
       db, tokens,
       registry,
@@ -88,7 +89,7 @@ describe("wireSessions + createHubApp (T101.19/T101.22)", () => {
       // wie in der Production: dieselbe OperationStore für Hub-Routen und sessions (B1).
       operations,
       auth: { tokens, enforceTailnetIdentity: false },
-    });
+    }));
     try {
       const req = approvals.create("sess-1", "write", "steer.prompt", "prompt freigeben");
       expect(approvals.decide(req.id, "approve", "tok", "pixel").ok).toBe(true);

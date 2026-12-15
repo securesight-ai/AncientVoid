@@ -15,6 +15,7 @@ import { createDesktopFeature, defaultDesktopIo } from "../../hub/src/features/d
 import { createSessionManager } from "../../../apps/hub/test/support/session-manager.ts";
 import { wireIdentity } from "../../hub/src/composition/identity.ts";
 import type { TokenServiceApi } from "../../hub/src/features/identity/application/api.ts";
+import { hubAppDeps } from "../../hub/test/support/hub-app-deps.ts";
 
 
 /** A desktop whose focus the test moves, and a keyboard that records. */
@@ -94,7 +95,7 @@ describe("desktop companion against a real hub (T11.2/T11.3/T11.5)", () => {
                                     adapters: registry,
                                     workers: new ProcessRunner(),
                                   });
-    app = await createHubApp({ db, session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, desktop: createDesktopFeature({ db, options: {}, io: defaultDesktopIo() }) });
+    app = await createHubApp(hubAppDeps({ db, session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, desktop: createDesktopFeature({ db, options: {}, io: defaultDesktopIo() }) }));
     await app.listen({ port: 0, host: "127.0.0.1" });
     const addr = app.server.address() as { port: number };
     hub = `http://127.0.0.1:${addr.port}`;

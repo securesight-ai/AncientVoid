@@ -10,6 +10,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/composition/app.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
+import { hubAppDeps } from "../../support/hub-app-deps.ts";
 
 
 describe("GET /api/inventory and discovery sources", () => {
@@ -25,7 +26,7 @@ describe("GET /api/inventory and discovery sources", () => {
     const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = new TokenService(db);
     const token = tokens.issue("phone").token;
-    const app = await createHubApp({ session: sessions,
+    const app = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
@@ -35,7 +36,7 @@ describe("GET /api/inventory and discovery sources", () => {
           return { code: 0, output: "9.9.9\n" };
         },
       },
-    });
+    }));
     const headers = { authorization: `Bearer ${token}` };
     const inventory = await app.inject({ method: "GET", url: "/api/inventory", headers });
     const discovery = await app.inject({ method: "GET", url: "/api/discovery", headers });

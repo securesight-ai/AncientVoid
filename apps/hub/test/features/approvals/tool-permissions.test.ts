@@ -15,6 +15,7 @@ import { createPermissionBridge } from "../../../src/features/approvals/presenta
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { createApprovalService, defaultPermissionBridgeFiles } from "../../../src/features/approvals/index.ts";
+import { hubAppDeps } from "../../support/hub-app-deps.ts";
 
 /**
  * T7.2 / ADR-0018 §3: a provider asks through the bridge, the phone decides.
@@ -55,7 +56,7 @@ describe("native tool permissions (T7.2)", () => {
       workers: new ProcessRunner(),
       toolPermissions: { approvals, timeoutMs: 60_000, bridge },
     });
-    app = await createHubApp({ db,  session: sessions, tokens, registry, approvals, auth: { tokens, enforceTailnetIdentity: false } });
+    app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry, approvals, auth: { tokens, enforceTailnetIdentity: false } }));
     device = tokens.issue("pixel").token;
     sessionId = (await sessions.create({ adapter: "dummy", project: dir })).id;
     // What the hub writes for claude: an MCP config (0600) with a session-bound token.

@@ -33,6 +33,7 @@ import { createSessionCollaborators } from "../apps/hub/src/composition/session-
 import { sessionIoPorts } from "../apps/hub/src/composition/session-io-ports.ts";
 import { SqliteSessionRepository } from "../apps/hub/src/features/sessions/infrastructure/sqlite-session-repository.ts";
 import { createSessionQueue } from "../apps/hub/src/features/sessions/infrastructure/sqlite-session-queue.ts";
+import { hubAppDeps } from "../apps/hub/test/support/hub-app-deps.ts";
 
 /** BUG-0183: `apps/pwa/dist` ist das Bündel, das ein laufender Hub am Handy servt.
  * Der Guide baut sein eigenes (`dist-guide`) — wer trotzdem den Guide-Datenraum startet,
@@ -159,7 +160,7 @@ async function main() {
   const fleet = new FleetStore(db, tokens);
   const attachments = wireAttachments({ db, dataDir: join(root, "attachments"), extractOptions: () => ({}) });
   const media = new MediaJobs(db, { dir: join(root, "media"), attachments, log: () => undefined });
-  const app = await createHubApp({ db, session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId: "demo-hub", fleet, media: { media, capabilities: { stt: false, summary: false, vision: false } }, pwaDir: pwaDistDir() });
+  const app = await createHubApp(hubAppDeps({ db, session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId: "demo-hub", fleet, media: { media, capabilities: { stt: false, summary: false, vision: false } }, pwaDir: pwaDistDir() }));
 
 
   await seedDemoHub(app, token, fleet, sessions, workspace);

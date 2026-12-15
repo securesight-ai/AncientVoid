@@ -13,6 +13,7 @@ import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../../../src/composition/app.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
+import { hubAppDeps } from "../../support/hub-app-deps.ts";
 
 
 describe("fleet identity (T6.1, ADR-0017)", () => {
@@ -34,7 +35,7 @@ describe("fleet identity (T6.1, ADR-0017)", () => {
                                   });
     const tokens = new TokenService(db);
     token = tokens.issue("t").token;
-    app = await createHubApp({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId: "workstation" });
+    app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId: "workstation" }));
   });
 
   afterAll(async () => {

@@ -12,6 +12,7 @@ import { removeIndex } from "../src/features/search/index.ts";
 import { createSessionManager } from "./support/session-manager.ts";
 import { wireIdentity } from "../src/composition/identity.ts";
 import { itQmd } from "./server.support.ts";
+import { hubAppDeps } from "./support/hub-app-deps.ts";
 
 describe("hub server — /api/search* routes (T3.8)", () => {
   let dir: string;
@@ -26,7 +27,7 @@ describe("hub server — /api/search* routes (T3.8)", () => {
     const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = wireIdentity(db).tokens;
     token = tokens.issue("test-device").token;
-    app = await createHubApp({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false } });
+    app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false } }));
   });
 
   afterAll(async () => {

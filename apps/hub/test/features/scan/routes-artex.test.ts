@@ -16,6 +16,7 @@ import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/composition/app.ts";
 import { createSessionManager, testSessionCollaborators } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
+import { hubAppDeps } from "../../support/hub-app-deps.ts";
 
 
 /**
@@ -121,7 +122,7 @@ async function build(db: HubDatabase): Promise<{ app: FastifyInstance; sessions:
     join(dir, "scan"),
   );
   await scan.load();
-  const app = await createHubApp({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], approvals, ...(scan ? { scan } : {}) });
+  const app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], approvals, ...(scan ? { scan } : {}) }));
   return { app, sessions, tokens, dir };
 }
 

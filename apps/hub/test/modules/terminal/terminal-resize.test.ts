@@ -15,6 +15,7 @@ import * as pty from "../../../src/features/terminal/application/pty-resize.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { startTerminalApp, until, type TerminalHarness } from "./terminal.support.ts";
+import { hubAppDeps } from "../../support/hub-app-deps.ts";
 
 describe("terminal routes (ADR-0087) — Größe, Neuzeichnen, UTF-8", () => {
   let dir: string;
@@ -166,11 +167,11 @@ describe("terminal routes (ADR-0087) — Größe, Neuzeichnen, UTF-8", () => {
                                     adapters: registry,
                                     workers: new ProcessRunner(),
                                   });
-    app = await createHubApp({ session: sessions,
+    app = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
-    });
+    }));
     const t = tokens.issue("pixel2").token;
     const res = await app.inject({ method: "GET", url: "/api/terminals", headers: { authorization: `Bearer ${t}` } });
     expect(res.statusCode).toBe(200);
@@ -193,12 +194,12 @@ describe("terminal routes (ADR-0087) — Größe, Neuzeichnen, UTF-8", () => {
                                     adapters: registry,
                                     workers: new ProcessRunner(),
                                   });
-    app = await createHubApp({ session: sessions,
+    app = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       terminals: [{ id: "split", label: "Split", local: true, shell: split }],
-    });
+    }));
     const t = tokens.issue("pixel3").token;
     await app.listen({ host: "127.0.0.1", port: 0 });
     const address = app.addresses()[0] as { address: string; port: number };

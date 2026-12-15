@@ -10,6 +10,7 @@ import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../src/composition/app.ts";
 import { createSessionManager } from "./support/session-manager.ts";
 import { wireIdentity } from "../src/composition/identity.ts";
+import { hubAppDeps } from "./support/hub-app-deps.ts";
 
 describe("hub server — pwaDir resolution (BUG-0009)", () => {
   async function buildApp(pwaDir?: string) {
@@ -20,12 +21,12 @@ describe("hub server — pwaDir resolution (BUG-0009)", () => {
     registry.register("dummy", createDummy, {});
     const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = wireIdentity(db).tokens;
-    const app = await createHubApp({ session: sessions,
+    const app = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       ...(pwaDir ? { pwaDir } : {}),
-    });
+    }));
     return { app, cleanup: () => rm(dir, { recursive: true, force: true }) };
   }
 
@@ -78,12 +79,12 @@ describe("hub server — project auto-discovery (T1.5-4, AC-P1.5-4/5)", () => {
     const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = wireIdentity(db).tokens;
     const token = tokens.issue("test-device").token;
-    const app = await createHubApp({ session: sessions,
+    const app = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       projectRoots,
-    });
+    }));
     return { app, token, cleanup: () => rm(dir, { recursive: true, force: true }) };
   }
 
@@ -164,12 +165,12 @@ describe("hub server — POST /api/prompt-enhance (T1.5-8)", () => {
     const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = wireIdentity(db).tokens;
     const token = tokens.issue("test-device").token;
-    const app = await createHubApp({ session: sessions,
+    const app = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       projectRoots,
-    });
+    }));
     return { app, token, cleanup: () => rm(dir, { recursive: true, force: true }) };
   }
 
@@ -258,12 +259,12 @@ describe("hub server — GET /api/skills (T1.5-10)", () => {
     const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = wireIdentity(db).tokens;
     const token = tokens.issue("test-device").token;
-    const app = await createHubApp({ session: sessions,
+    const app = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       projectRoots,
-    });
+    }));
     return { app, token, cleanup: () => rm(dir, { recursive: true, force: true }) };
   }
 

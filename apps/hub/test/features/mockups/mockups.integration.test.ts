@@ -11,6 +11,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/composition/app.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
+import { hubAppDeps } from "../../support/hub-app-deps.ts";
 
 
 /** EPIC-P99 (ADR-0144): Mockup-Routen — Liste, Plan, selbstenthaltende Ansicht, Entscheidung, Grenzen. */
@@ -69,7 +70,7 @@ beforeAll(async () => {
   await sessions.recoverAll();
   const tokens = new TokenService(db);
   token = tokens.issue("test-device").token;
-  app = await createHubApp({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, store, projectRoots: [base] });
+  app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, store, projectRoots: [base] }));
   await app.listen({ port: 0, host: "127.0.0.1" });
 });
 

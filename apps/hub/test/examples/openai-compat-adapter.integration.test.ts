@@ -11,6 +11,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../src/composition/app.ts";
 import { createSessionManager } from "../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../src/features/identity/infrastructure/tokens.ts";
+import { hubAppDeps } from "../support/hub-app-deps.ts";
 
 
 /**
@@ -37,7 +38,7 @@ describe("examples/openai-compat im Hub (BUG-0131, BUG-0144)", () => {
     sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = new TokenService(db);
     auth = { authorization: `Bearer ${tokens.issue("test-device").token}` };
-    app = await createHubApp({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, store });
+    app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, store }));
   });
 
   afterAll(async () => {

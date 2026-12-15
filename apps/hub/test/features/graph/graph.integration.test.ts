@@ -13,6 +13,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/composition/app.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
+import { hubAppDeps } from "../../support/hub-app-deps.ts";
 
 
 const execAsync = promisify(execFile);
@@ -50,13 +51,13 @@ describe("graph routes (integration, EPIC-P48)", () => {
     await sessions.recoverAll();
     const tokens = new TokenService(db);
     token = tokens.issue("test-device").token;
-    const built = await createHubApp({ session: sessions,
+    const built = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       store,
       projectRoots: [base],
-    });
+    }));
     await built.listen({ port: 0, host: "127.0.0.1" });
     return built;
   }

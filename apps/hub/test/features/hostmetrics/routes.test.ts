@@ -15,6 +15,7 @@ import { HostMetricsDetail, HostMetricsHistory, HostMetricsReport, isFleetRoutab
 import { createHubApp } from "../../../src/composition/app.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
+import { hubAppDeps } from "../../support/hub-app-deps.ts";
 
 
 /** EPIC-P81 T81.7 (ADR-0117 §6): lesen, zusammenführen, alte und tote Peers. */
@@ -56,7 +57,7 @@ async function hub(opts: { hostMetrics?: HostMetricsService; peers?: { hostId: s
                                       });
   const fleet = new FleetStore(db, tokens);
   fleet.peers = () => (opts.peers ?? []).map((p) => ({ ...p, protocolVersion: 1, pairedAt: "" }));
-  const app = await createHubApp({ db,  session: sessions, tokens, registry, fleet, ...(opts.hostMetrics ? { hostMetrics: opts.hostMetrics } : {}), auth: { tokens, enforceTailnetIdentity: false } });
+  const app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry, fleet, ...(opts.hostMetrics ? { hostMetrics: opts.hostMetrics } : {}), auth: { tokens, enforceTailnetIdentity: false } }));
   cleanup.push(async () => {
     await sessions.shutdown();
     await app.close();

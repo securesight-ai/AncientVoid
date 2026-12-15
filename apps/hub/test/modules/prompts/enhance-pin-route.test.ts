@@ -11,6 +11,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/composition/app.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
+import { hubAppDeps } from "../../support/hub-app-deps.ts";
 
 
 /** EPIC-P90 T90.5/AC-P90-4: gepinnte Engine über die echte Route — die pi-Stufe
@@ -67,7 +68,7 @@ async function setup(piCommand: string): Promise<Setup> {
     return Response.json({ choices: [{ message: { content: "Ziel: Login über lokal" } }] });
   }) as typeof fetch;
   const knowledge = { sources: [{ id: "11111111-2222-4333-8444-555555555555", label: "Brain" }], hits: [{ title: "Login-Regel", snippet: "Login geht über src/login.ts" }] };
-  const app = await createHubApp({ session: sessions,
+  const app = await createHubApp(hubAppDeps({ session: sessions,
     settings: new SettingsStore(db),
     db, tokens,
     registry,
@@ -78,7 +79,7 @@ async function setup(piCommand: string): Promise<Setup> {
       list: () => knowledge.sources.map((source) => ({ id: source.id, label: source.label, url: "http://m", auth: "none", hasSecret: false, tools: { search: true }, createdAt: new Date().toISOString(), status: "ok" })),
       search: async () => ({ ok: true, result: { hits: knowledge.hits.map((hit) => ({ ref: "r", ...hit })), truncated: false } }),
     } as unknown as KnowledgeService,
-  });
+  }));
   cleanups.push(async () => {
     await app.close().catch(() => undefined);
     await rm(root, { recursive: true, force: true });

@@ -11,6 +11,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/composition/app.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
+import { hubAppDeps } from "../../support/hub-app-deps.ts";
 
 
 /** BUG-0126: repair a session whose native binding went stale (agent lost
@@ -62,7 +63,7 @@ describe("hub route — Session reparieren", () => {
     const tokens = new TokenService(db);
     token = tokens.issue("test-device").token;
     agentToken = tokens.issue("agent:mcp").token;
-    app = await createHubApp({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false } });
+    app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false } }));
   });
 
   afterAll(async () => {

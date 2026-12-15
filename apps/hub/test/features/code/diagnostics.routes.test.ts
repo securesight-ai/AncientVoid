@@ -15,6 +15,7 @@ import { createHubApp } from "../../../src/composition/app.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { wireDiagnostics } from "../../../src/composition/diagnostics.ts";
+import { hubAppDeps } from "../../support/hub-app-deps.ts";
 
 
 /** EPIC-P46 T46.6–T46.8 (ADR-0058): Zeile/Suche/Archiv/Office, Diagnose + Freigabe, Datei-Feedback. */
@@ -47,7 +48,7 @@ describe("file viewer + diagnostics routes (EPIC-P46)", () => {
                                     adapters: registry,
                                     workers: new ProcessRunner(),
                                   });
-    app = await createHubApp({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], dataDir: join(dir, "data"), trust: wireDiagnostics(db).trust });
+    app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], dataDir: join(dir, "data"), trust: wireDiagnostics(db).trust }));
     token = tokens.issue("pixel").token;
   });
 

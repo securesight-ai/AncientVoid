@@ -14,6 +14,7 @@ import { createHubApp } from "../../../src/composition/app.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { MainSyncSettingsService } from "../../../src/features/workspace/index.ts";
+import { hubAppDeps } from "../../support/hub-app-deps.ts";
 
 
 /** EPIC-P67 T67.3: GET/PUT /api/settings/main-sync — Speicher, Validierung, Policy (ADR-0088 §5). */
@@ -43,12 +44,12 @@ describe("main-sync settings routes", () => {
                                     workers: new ProcessRunner(),
                                   });
     mainSync = new MainSyncSettingsService(new SettingsStore(db));
-    app = await createHubApp({ session: sessions,
+    app = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       mainSync,
-    });
+    }));
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:mcp").token;
   });
@@ -104,7 +105,7 @@ describe("main-sync settings routes", () => {
     const localTokens = new TokenService(new HubDatabase(":memory:"));
     const db2 = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
-    const bare = await createHubApp({
+    const bare = await createHubApp(hubAppDeps({
       db: db2,
       session: createSessionManager({
                                      db: db2,
@@ -115,7 +116,7 @@ describe("main-sync settings routes", () => {
       tokens: localTokens,
       registry,
       auth: { tokens: localTokens, enforceTailnetIdentity: false },
-    });
+    }));
     const res = await bare.inject({ method: "GET", url: "/api/settings/main-sync", headers: { authorization: `Bearer ${localTokens.issue("pixel").token}` } });
     expect(res.statusCode).toBe(501);
     await bare.close();
