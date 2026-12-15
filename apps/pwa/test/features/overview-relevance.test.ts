@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ApprovalRequest, SessionRecord } from "../../src/shared/api.ts";
+import type { OverviewApproval as ApprovalRequest, OverviewSession as SessionRecord } from "../../src/features/overview/application/ports.ts";
 import { compareByActivity, lastActivityAt } from "../../src/features/overview/application/session-list.ts";
 import { compareQueue, decidableOnCard, pendingFor, quietOpen, sectionOf } from "../../src/features/overview/application/queue.ts";
 

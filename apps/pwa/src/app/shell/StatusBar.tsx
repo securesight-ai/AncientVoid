@@ -1,7 +1,7 @@
 import { fmtTime } from "../../shared/i18n/format.ts";
 import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import { remoteHost } from "../../shared/api.ts";
+import { remoteHost } from "../../shared/session/host.ts";
 import { StatusDot } from "../StatusDot.tsx";
 import { displayLabel } from "../display-state.ts";
 import type { TileRef } from "../workspace/tiles.ts";

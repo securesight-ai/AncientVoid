@@ -4,8 +4,8 @@
 import { createMockupsFeature } from "../features/mockups/index.ts";
 import { createMockupsHttpClient } from "../features/mockups/infrastructure/api.ts";
 import { createMockupsDevice } from "../features/mockups/infrastructure/device.ts";
-// Der Steuerweg (Geheimnis-Halt, Client-Kennung) bleibt der der App — über session-deps (bestehende Baseline-Kante).
-import { hostApi } from "../features/session/session-deps.ts";
+// Der Steuerweg (Geheimnis-Halt, Client-Kennung) bleibt der der App — app/api.ts (T112.104, vormals session-deps).
+import { hostApi } from "./api.ts";
 
 /** Einmal aus wirePwaFrame. */
 export function wireMockupsFeature(): ReturnType<typeof createMockupsFeature> {

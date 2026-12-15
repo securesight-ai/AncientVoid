@@ -1,7 +1,7 @@
 import { t } from "../shared/i18n/index.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { hubApi, type AdapterInfo, type AdapterUsage } from "../shared/api.ts";
-import { type ApprovalRequest, type FleetHost, type SessionRecord } from "../shared/api.ts";
+import { hubApi, type AdapterInfo, type AdapterUsage } from "./api.ts";
+import { type ApprovalRequest, type FleetHost, type SessionRecord } from "./api.ts";
 import { Dashboard } from "../features/overview/presentation/Dashboard.tsx";
 import { NotificationCenter } from "../features/notifications/presentation/NotificationCenter.tsx";
 import { GlobalDock, type Page } from "./Dock.tsx";

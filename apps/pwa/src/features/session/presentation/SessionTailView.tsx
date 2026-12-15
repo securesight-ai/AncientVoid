@@ -3,8 +3,8 @@
 import {
   ApiContext,
   remoteHost,
+  type HubApi,
 } from "../session-deps.ts";
-import type { HubApi } from "../../../shared/api.ts";
 import {
   useOpenWindows,
   viewKindOfTab,

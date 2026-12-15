@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.stubGlobal("localStorage", { getItem: (k: string) => (k === "ancientvoid.language" ? "de" : null), setItem: () => {}, removeItem: () => {} });
 import { contextLevel, sessionContext, turnTokenStats } from "../../../src/features/session/domain/run-stats.ts";
 import { tokenParts, compactTokens, turnStatsText } from "../../../src/features/session/presentation/run-stats-text.ts";
-import type { NormalizedEvent } from "../../../src/shared/ws.ts";
+import type { NormalizedEvent } from "../../../src/shared/session/ws.ts";
 
 function ev(type: string, payload: Record<string, unknown>, extra: Partial<NormalizedEvent> = {}): NormalizedEvent {
   return { seq: 1, ts: "2026-10-28T00:00:00Z", sessionId: "s", type, summary: "", payload, blobRef: null, ...extra };

@@ -4,6 +4,10 @@
  *
  * Ablauf: der Einstieg im Leerzustand „schärft“ (`armed`), die erste entschiedene Freigabe setzt `signal`,
  * Schließen setzt `done`. Wer den Einstieg nie sah (bestehendes Gerät mit Sessions), bekommt kein Signal.
+ *
+ * T112.104: aus shared/first-run.ts hierher. Die Session ist die Schreibseite (`noteApprovalDecided`,
+ * aufgerufen von decideApproval/decideApprovalBiometric); die Leseseite (Einstieg, Signal) hat ihre
+ * eigene Kopie in features/overview/infrastructure/first-run.ts — derselbe KEY.
  */
 const KEY = "ancientvoid.firstRun";
 

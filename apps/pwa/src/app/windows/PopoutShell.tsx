@@ -1,6 +1,9 @@
 import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { getToken, hostApi, hubApi, remoteHost, type AdapterUsage, type FleetHost, type SessionRecord } from "../../shared/api.ts";
+import { getToken } from "../../shared/session/token.ts";
+import { remoteHost } from "../../shared/session/host.ts";
+import { hostApi, hubApi, type SessionRecord } from "../api.ts";
+import type { AdapterUsage, FleetHost } from "../api.ts";
 import { parseAppHash, type ToolPageId, TOOL_PAGE_IDS } from "../route.ts";
 import { NyxWindow } from "../../features/nyx/presentation/Nyx.tsx";
 import { SessionTail } from "../../features/session/presentation/SessionTail.tsx";

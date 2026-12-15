@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { NormalizedEvent } from "../../../src/shared/ws.ts";
+import type { NormalizedEvent } from "../../../src/shared/session/ws.ts";
 import { currentProviderFailure, HANDOVER_CATEGORIES } from "../../../src/features/session/domain/handover.ts";
 
 let seq = 0;

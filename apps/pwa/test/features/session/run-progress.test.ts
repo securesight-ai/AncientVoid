@@ -4,7 +4,7 @@ vi.stubGlobal("localStorage", { getItem: (k: string) => (k === "ancientvoid.lang
 import { estimateText, quotaSummary, runSummary } from "../../../src/features/session/presentation/run-progress-text.ts";
 import { runProgress } from "../../../src/features/session/domain/run-progress.ts";
 import { fmtDateTime } from "../../../src/shared/i18n/format.ts";
-import type { NormalizedEvent } from "../../../src/shared/ws.ts";
+import type { NormalizedEvent } from "../../../src/shared/session/ws.ts";
 
 const at = (s: number) => new Date(Date.UTC(2026, 8, 23, 12, 0, s)).toISOString();
 const ev = (seq: number, sec: number, type: string, payload: Record<string, unknown>, summary = ""): NormalizedEvent => ({

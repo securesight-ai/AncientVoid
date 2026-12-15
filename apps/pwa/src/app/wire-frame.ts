@@ -56,7 +56,7 @@ import {
   subscribeFirstApproval,
 } from "../features/overview/infrastructure/first-run.ts";
 import { createComposerFeature } from "../features/composer/index.ts";
-import { HandoverModal } from "../features/session/presentation/Handover.tsx";
+import { HandoverModal, type HandoverApi } from "../features/session/presentation/Handover.tsx";
 import { loadTail } from "../features/session/infrastructure/tail-cache.ts";
 import { runProgress } from "../features/session/domain/run-progress.ts";
 import { wireAttachmentsFeature } from "./wire-attachments.ts";
@@ -126,7 +126,8 @@ export type WirePwaFrameOptions = {
   discoveryCopyId: (text: string) => Promise<boolean>;
   /** Overview/Composer-Shell: aus main (api/shortcuts/clipboard schon dort verdrahtet). */
   registerShortcut: (id: string, handler: (e: KeyboardEvent) => void) => () => void;
-  hostApi: (hostId: string | null | undefined) => unknown;
+  /** Übergabe-Modal aus der Übersicht: die Session-HTTP des Hosts (app/api.ts). */
+  hostApi: (hostId: string | null | undefined) => HandoverApi;
   openClipboardShelf: () => void;
   /** Clipboard-Ports: shelf/copy aus main (shared-Kante); paste/recognize hier aus stt. */
   clipboard: {
@@ -365,7 +366,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
       renderHandover: (props) =>
         h(HandoverModal, {
           session: props.session as never,
-          api: opts.hostApi(props.session.hostId) as never,
+          api: opts.hostApi(props.session.hostId),
           onClose: props.onClose,
           onHandedOver: props.onHandedOver as never,
         }),
