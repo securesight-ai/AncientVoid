@@ -378,6 +378,11 @@ describe("closeResolved (EPIC-P71 auto-close)", () => {
 
 describe("workflow routing and permissions", () => {
   const workflow = (name) => load(readFileSync(new URL(`../.github/workflows/${name}.yml`, import.meta.url), "utf8"));
+  it("e2e-pr entscheidet ohne continue-on-error — Required seit 14.12.2026; die Shards behalten es (EPIC-P94 T94.8, ADR-0134)", () => {
+    const ci = workflow("ci");
+    expect(ci.jobs["e2e-pr"]["continue-on-error"]).toBeUndefined();
+    expect(ci.jobs["e2e-pr-shards"]["continue-on-error"]).toBe(true);
+  });
   it("routes main pushes to an independent short sync, never behind the full suite", () => {
     const sync = workflow("pipeline-sync");
     const full = workflow("nightly");
