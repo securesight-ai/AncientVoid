@@ -64,6 +64,7 @@ export class SessionHandover {
     const reason = currentProviderFailureFromEvents(events);
     return {
       prompt: buildHandoverPrompt(events, {
+        source: record,
         adapter: record.adapter,
         model: record.model,
         ...(reason ? { reason } : {}),
