@@ -1,11 +1,11 @@
 import { useLayoutEffect, useRef } from "preact/hooks";
 import type { ComponentChildren } from "preact";
-import { useOverlayFocus } from "../overlay-focus.ts";
+import { useOverlayFocus } from "./overlay-focus.ts";
 
 /**
  * EPIC-P63 T63.8: Blatt-Baustein — Overlays mit Hinterlegung, Fokusfalle
  * (Tab bleibt im Blatt, Fokus kehrt zum Auslöser zurück) und Esc. Baut auf
- * shared/overlay-focus.ts (T51.6) auf; Stile: styles/ui/sheet.css.
+ * shared/ui/overlay-focus.ts (T51.6; seit T112.104 im ui-Ordner) auf; Stile: styles/ui/sheet.css.
  *
  * `variant="sheet"` (Standard): unten am Rand (Skill/Nyx/Mehr).
  * `variant="modal"`: zentrierte Karte (Sammelversand, Modell-Dialog, Trace).

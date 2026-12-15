@@ -1,26 +1,37 @@
 import type { FilterPreset } from "../domain/event-filter.ts";
+import type { FileMeta, LoopSpec, WorkspacePreviewTicket, WorkspaceServiceLogs, WorkspaceStatus } from "@ancientvoid/contracts";
 import type {
   Ack,
-  CreateReviewNoteBody,
-  DiffHunk,
-  HubApi,
+  AttachmentRecord,
   MainSyncApplyDto,
   MainSyncCheckDto,
   PcState,
   QueuePatch,
   QueuedPrompt,
-  ReviewNoteStatus,
-  ReviewNoteView,
   RunEstimate,
-  SessionDiffResult,
   SessionDraft,
   SessionRecord,
   SessionTokenTotals,
   SteerInput,
   WorkplaceStatus,
-} from "../../../shared/api.ts";
-import type { LoopSpec } from "@ancientvoid/contracts";
-import type { NormalizedEvent } from "../../../shared/ws.ts";
+} from "../domain/session-dto.ts";
+import type {
+  CreateReviewNoteBody,
+  DiffHunk,
+  ReviewNoteStatus,
+  ReviewNoteView,
+  SessionDiffResult,
+} from "../domain/diff-dto.ts";
+import type {
+  AdapterInfo,
+  AdapterUsage,
+  ApprovalRequest,
+  ApprovalStatus,
+  EnhanceResult,
+  FleetHost,
+  ModelOption,
+} from "../domain/hub-dto.ts";
+import type { NormalizedEvent } from "../../../shared/session/ws.ts";
 
 /** Port: Session-HTTP (presentation/application nutzen ihn, nicht infrastructure/). */
 export interface SessionClient {
@@ -129,6 +140,53 @@ export interface SessionClient {
   removeQueued(id: string, queueId: string): Promise<{ ok: boolean }>;
   sendQueuedNow(id: string, queueId: string): Promise<Ack>;
   editQueued(id: string, queueId: string, patch: QueuePatch): Promise<Ack>;
+  /** Flotten-Sicht (ADR-0017) — die Wiederherstellung liest sie, wenn ein Anbieter ausfällt. */
+  fleet(): Promise<{ self: string; hosts: FleetHost[]; sessions: SessionRecord[] }>;
+  adapters(): Promise<AdapterInfo[]>;
+  /** ADR-0018: null when the adapter has no catalog (free text then);
+   * defaultModel is the registration's configured model. */
+  adapterModels(id: string): Promise<{
+    models: ModelOption[] | null;
+    defaultModel: string | null;
+    customIds?: string[];
+    catalogError?: string;
+  }>;
+  /** ADR-0004: one usage snapshot per adapter. */
+  adapterUsage(id: string): Promise<AdapterUsage>;
+  /** T1.5-8: one prompt-enhance call; costUsd only where the adapter reports a real one. */
+  enhancePrompt(adapter: string, project: string, text: string): Promise<EnhanceResult>;
+  attachment(id: string): Promise<AttachmentRecord>;
+  /** The file itself as an object URL — the token stays in a header, never in a URL. */
+  attachmentUrl(id: string): Promise<string>;
+  codeMeta(target: string, path: string): Promise<FileMeta>;
+  /** Originalbytes als Object-URL — der Token bleibt im Header, nie in einer URL. */
+  codeRawUrl(target: string, path: string, rev: string): Promise<string>;
+  /** Bytes eines Bildes, das ein Werkzeug gelesen hat — ohne Revisionsprüfung; der Token bleibt im Header. */
+  toolImageBlobUrl(target: string, path: string): Promise<string>;
+  /** T2.4/T2.6: the approval queue. 501 (approvals not configured on this
+   * hub) is "no queue" for callers, not a hard error. */
+  approvals(status?: ApprovalStatus): Promise<ApprovalRequest[]>;
+  /** T2.5: die Entscheidung einer Freigabe — zählt für das Erststart-Signal (EPIC-P57 T57.9). */
+  decideApproval(
+    id: string,
+    decision: "approve" | "reject",
+    reason?: string,
+    answers?: Record<string, string>,
+  ): Promise<ApprovalRequest>;
+  webauthnAssertOptions(approvalId: string): Promise<unknown>;
+  decideApprovalBiometric(
+    approvalId: string,
+    decision: "approve" | "reject",
+    response: unknown,
+    reason?: string,
+  ): Promise<ApprovalRequest>;
+  /** EPIC-P29 T29.6: Workspace-Status (K7-Projektion), Logs, menschlicher Retry, Preview-Ticket. */
+  workspaceStatus(id: string): Promise<WorkspaceStatus>;
+  workspaceServiceLogs(id: string, serviceId: string): Promise<WorkspaceServiceLogs>;
+  workspaceRetry(id: string): Promise<{ ok: boolean; detail?: string }>;
+  workspacePreviewTicket(id: string, serviceId: string): Promise<WorkspacePreviewTicket>;
+  /** Die Proxy-Basis für iframes: Ticket statt Bearer (ADR-0051 §6). */
+  workspaceProxyBase(id: string, serviceId: string): string;
 }
 
 /** Port: Offline-Tail-Cache (localStorage) — Implementierung in infrastructure/. */
@@ -142,10 +200,9 @@ interface CachedTail {
   events: NormalizedEvent[];
 }
 
-/** HubApi plus session-exklusive HTTP (T101.25). */
-export type SessionAwareApi = HubApi & SessionClient;
-
-;
+/** Die Session-HTTP eines Hosts (T101.25/T112.104): genau die Aufrufe, die die Session-Fläche tätigt.
+ *  Früher HubApi & SessionClient; seit shared/api.ts weg ist, lebt alles in SessionClient. */
+export type SessionAwareApi = SessionClient;
 
 /** Lokale Kopie eines Entwurfs (dieses Gerät, auch offline). */
 export interface LocalDraft {

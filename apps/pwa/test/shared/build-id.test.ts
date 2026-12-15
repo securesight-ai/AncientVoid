@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BUILD_SHA, BUILD_SHA_SHORT } from "../../src/shared/build-id.ts";
+import { BUILD_SHA, BUILD_SHA_SHORT } from "../../src/features/settings/infrastructure/build-id.ts";
 
 /** Der Build-Stempel ist die einzige Antwort auf „welches Bündel läuft auf diesem Gerät?“ —
  * der Server kann nur sagen, was er ausliefert. Ohne Bauzeit-Ersetzung muss der Stand

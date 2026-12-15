@@ -1,4 +1,4 @@
-import type { NormalizedEvent } from "../../../shared/ws.ts";
+import type { NormalizedEvent } from "../../../shared/session/ws.ts";
 import { tailWindow } from "../application/last-prompt.ts";
 
 /**

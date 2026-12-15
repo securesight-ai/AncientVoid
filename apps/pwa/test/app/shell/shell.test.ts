@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { FleetHost, SessionRecord } from "../../../src/shared/api.ts";
+import type { FleetHost, SessionRecord } from "../../../src/app/api.ts";
 import { getLastSession, isLastSession, rememberSession } from "../../../src/app/shell/last-session.ts";
 import { clockText, countSessions, fleetSummary } from "../../../src/app/shell/status-summary.ts";
 
