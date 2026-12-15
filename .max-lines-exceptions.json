@@ -1,9 +1,5 @@
 [
   {
-    "path": "packages/adapters/pi/src/index.ts",
-    "lines": 622
-  },
-  {
     "path": "packages/loops/securesight-factory/src/index.ts",
     "lines": 673
   }
