@@ -1,5 +1,4 @@
 import { join } from "node:path";
-import type { TLSSocket } from "node:tls";
 import {
   checkCode, newPairingWindow, pairingComplete, parseTeamInviteText, teamInviteHash,
   type PairingWindow,
@@ -8,7 +7,7 @@ import { teamIo } from "../application/io-defaults.ts";
 import { spkiSha256Hex } from "../application/identity.ts";
 import type { TeamTlsMaterial } from "../application/link.ts";
 import type { TeamInviteData, TeamPeerPin } from "@ancientvoid/contracts";
-import { sendPairingConfirm, startPairingServer, joinOverPairing, type PairingServer } from "./pairing-server.ts";
+import type { PairingServerHandle, PairingSocket, PairingTransport } from "../application/pairing-transport.ts";
 
 /**
  * EPIC-P83 T83.3 (ADR-0118 §7): Kopplungs-Dienst des Hubs — Fenster,
@@ -49,7 +48,7 @@ export class TeamPairingService {
   private readonly ownSpki: string;
   private readonly pairPort: number;
   private window: PairingWindow | null = null;
-  private server: PairingServer | null = null;
+  private server: PairingServerHandle | null = null;
   private codes: { codeA: string; codeB: string } | null = null;
   private inviteText: string | null = null;
   private lastError: string | null = null;
@@ -61,11 +60,14 @@ export class TeamPairingService {
   /** Signal: B-Confirm-Frame eingetroffen (A-Seite). */
   private bConfirmedSignal: { promise: Promise<void>; resolve: () => void } | null = null;
   /** Offene Pairing-Verbindung auf B (für Confirm-Frame nach Code-Eingabe). */
-  private peerSocket: TLSSocket | null = null;
+  private peerSocket: PairingSocket | null = null;
   /** complete() darf mehrfach aufgerufen werden (Auto + explizit), ohne Fehler. */
   private completedOk = false;
 
-  constructor(opts: { dataDir: string; material: TeamTlsMaterial; pairPort: number; inviteAddress?: string }) {
+  private readonly transport: PairingTransport;
+
+  constructor(opts: { dataDir: string; material: TeamTlsMaterial; pairPort: number; inviteAddress?: string; transport: PairingTransport }) {
+    this.transport = opts.transport;
     this.dataDir = opts.dataDir;
     this.material = opts.material;
     this.ownSpki = spkiSha256Hex(opts.material.publicKey);
@@ -96,7 +98,7 @@ export class TeamPairingService {
     this.bConfirmedSignal = makeSignal();
     // Kopplungsserver nur im offenen Fenster (ADR-0118 §7.2) — Port zuerst
     // binden, damit die Einladung den echten Port trägt.
-    this.server = await startPairingServer({
+    this.server = await this.transport.startPairingServer({
       port: this.pairPort,
       material: this.material,
       window: this.window,
@@ -215,7 +217,7 @@ export class TeamPairingService {
     const invite = parseTeamInviteText(inviteText);
     if (invite === null) return { ok: false, error: "Einladung unlesbar (Präfix avteam1. fehlt oder Form kaputt)" };
     if (new Date(invite.expiresAt).getTime() <= Date.now()) return { ok: false, error: "Einladung abgelaufen" };
-    const result = await joinOverPairing({
+    const result = await this.transport.joinOverPairing({
       invite,
       material: this.material,
       label,
@@ -248,7 +250,7 @@ export class TeamPairingService {
     const error = checkCode(this.window, "b", typed, this.codes.codeA);
     if (error !== null) return { ok: false, error };
     try {
-      await sendPairingConfirm(this.peerSocket);
+      await this.transport.sendPairingConfirm(this.peerSocket);
     } catch {
       return { ok: false, error: "Confirm-Frame nicht gesendet" };
     }

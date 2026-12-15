@@ -3,6 +3,7 @@ import { connect as tlsConnect, createServer, type Server as TlsServer, type TLS
 import { TeamJoinMessage, type TeamJoinProfile, type TeamPairingError, type TeamInviteData } from "@ancientvoid/contracts";
 import { acceptJoin, pairingExporterContext, type PairingWindow } from "../application/pairing.ts";
 import type { TeamTlsMaterial } from "../application/link.ts";
+import type { PairingTransport } from "../application/pairing-transport.ts";
 
 /**
  * EPIC-P83 T83.3 (ADR-0118 §7.2): Der Kopplungsserver — lauscht nur im
@@ -257,3 +258,10 @@ export async function joinOverPairing(opts: {
   const codes = derivePairingCodes(connected, opts.invite.teamId, opts.invite.spkiSha256, opts.ownSpkiSha256);
   return { ok: true, codes, socket: connected };
 }
+
+/** Transport-Bündel für den Kopplungsdienst (presentation bekommt es injiziert). */
+export const pairingTransport: PairingTransport = {
+  startPairingServer: (opts) => startPairingServer(opts as Parameters<typeof startPairingServer>[0]),
+  joinOverPairing: (opts) => joinOverPairing(opts),
+  sendPairingConfirm: (socket) => sendPairingConfirm(socket as TLSSocket),
+};

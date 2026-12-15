@@ -3,7 +3,7 @@ import WebSocket from "ws";
 import { checkTeamAddressLiteral, resolveTeamAddress } from "../application/net.ts";
 import { TEAM_PATH, teamClientTlsOptions, type TeamLink, type TeamTlsMaterial } from "../application/link.ts";
 import type { TeamPeerPin } from "@ancientvoid/contracts";
-import { wsTeamLink } from "./team-listener.ts";
+import { wsTeamLink } from "../presentation/team-listener.ts";
 
 /**
  * EPIC-P83 T83.2 (ADR-0118 §3/§4): Der Team-Dialer — wählt einen gepinnten
