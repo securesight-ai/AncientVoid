@@ -2,6 +2,8 @@
  * T8.6: "new since your last visit" — a read cursor per device and
  * session (last event seq seen here). Per device on purpose: the phone
  * has not read what the PC showed.
+ * T112.104: aus shared/seen.ts hierher; die Übersicht hat ihre eigene Kopie
+ * (features/overview/infrastructure/seen.ts) mit demselben KEY.
  */
 const KEY = "ancientvoid.seen";
 

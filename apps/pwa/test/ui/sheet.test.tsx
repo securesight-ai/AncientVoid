@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
  * wir sie, damit die VDOM-Props prüfbar bleiben. Fokusfalle/Esc decken
  * fokus.spec.ts und shortcuts.spec.ts ab. */
 
-vi.mock("../../src/shared/overlay-focus.ts", () => ({
+vi.mock("../../src/shared/ui/overlay-focus.ts", () => ({
   useOverlayFocus: () => ({ ref: { current: null } }),
 }));
 

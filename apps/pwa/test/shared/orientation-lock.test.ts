@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { lockOrientation } from "../../src/shared/orientation-lock.ts";
+import { lockOrientation } from "../../src/features/settings/infrastructure/orientation-lock.ts";
 
 /** `screen.orientation` für einen Test austauschen und danach zurücksetzen. */
 function withOrientation(orientation: unknown, run: () => Promise<void>) {

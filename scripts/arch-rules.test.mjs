@@ -87,7 +87,10 @@ describe("P101 arch rules (T101.3)", () => {
       readFileSync(join(root, ".dependency-cruiser-known-violations.json"), "utf8"),
     );
     expect(Array.isArray(baseline)).toBe(true);
-    expect(baseline.length).toBeGreaterThan(0);
+    // T101.4 fror 528 bekannte Verstöße ein (daher damals > 0). T112.104 löst den Rest auf
+    // (alle waren shared/ der PWA): Die Liste ist leer und bleibt es — wie `scopes.hub`
+    // unten ist die Zielzahl festgenagelt; die Sperrklinke meldet jeden neuen Eintrag.
+    expect(baseline.length).toBe(0);
   });
 
   it("check:feature-cycles is wired and freezes PWA max SCC at most 26 (T101.5)", () => {

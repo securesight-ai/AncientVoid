@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createProjectOnHost } from "../../../src/features/new-session/application/start.ts";
-import type { DiscoveredProject, HubApi } from "../../../src/shared/api.ts";
+import type { NewSessionClient as HubApi, NewSessionProject as DiscoveredProject } from "../../../src/features/new-session/application/ports.ts";
 
 const fern: DiscoveredProject = { path: "/srv/git/fern", name: "fern", branch: "main", isGit: true };
 

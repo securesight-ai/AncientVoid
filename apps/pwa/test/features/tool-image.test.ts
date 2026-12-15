@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 import { toolImageRef, toolImageHits, sessionRefFor } from "../../src/features/session/domain/tool-image.ts";
-import type { NormalizedEvent } from "../../src/shared/ws.ts";
+import type { NormalizedEvent } from "../../src/shared/session/ws.ts";
 
 const sitzung = { id: "s1", project: "/home/kaib/repos/AncientVoid" };
 

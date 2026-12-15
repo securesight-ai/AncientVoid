@@ -4,8 +4,8 @@ import {
   tailWindow,
   recoverUserPrompt,
 } from "../../src/features/session/application/last-prompt.ts";
-import type { NormalizedEvent } from "../../src/shared/ws.ts";
-import type { HubApi } from "../../src/shared/api.ts";
+import type { NormalizedEvent } from "../../src/shared/session/ws.ts";
+import type { SessionClient as HubApi } from "../../src/features/session/application/ports.ts";
 
 const event = (seq: number, type = "assistant"): NormalizedEvent => ({
   seq,
