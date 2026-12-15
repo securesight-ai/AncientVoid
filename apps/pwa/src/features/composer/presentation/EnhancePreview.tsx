@@ -1,9 +1,9 @@
 import type { PromptRecommendation } from "@ancientvoid/contracts";
-import { t } from "../../../shared/i18n/index.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { engineLabel, skippedNote } from "../domain/engine-label.ts";
 import type { ComposerClient, EnhancePreview as Preview } from "../application/ports.ts";
 import { SkillRecommendCard } from "./SkillRecommendCard.tsx";
+import { tComposer } from "../i18n.ts";
 
 export function EnhancePreviewBlock(props: {
   preview: Preview;
@@ -41,13 +41,13 @@ export function EnhancePreviewBlock(props: {
       <div class="enhance-preview">
         <div>
           <div class="dim" style="font-size: calc(11px * var(--font-scale, 1))">
-            {t("composer.original")}
+            {tComposer("composer.original")}
           </div>
           <div class="enhance-preview-text">{preview.original}</div>
         </div>
         <div>
           <div class="dim" style="font-size: calc(11px * var(--font-scale, 1))">
-            {t("composer.improved")}
+            {tComposer("composer.improved")}
             {preview.engine ? ` · ${engineLabel(preview.engine)}` : ""}
             {preview.costUsd !== undefined ? ` · $${preview.costUsd.toFixed(4)}` : ""} ·{" "}
             {(preview.latencyMs / 1000).toFixed(1)}s
@@ -56,9 +56,9 @@ export function EnhancePreviewBlock(props: {
           <div class="enhance-preview-text">{preview.enhanced}</div>
         </div>
         <div class="row" style="gap: 8px">
-          <Button onClick={keepOriginal}>{t("composer.send_original")}</Button>
+          <Button onClick={keepOriginal}>{tComposer("composer.send_original")}</Button>
           <Button onClick={acceptEnhanced} variant="primary">
-            {t("composer.apply_improved")}
+            {tComposer("composer.apply_improved")}
           </Button>
         </div>
       </div>

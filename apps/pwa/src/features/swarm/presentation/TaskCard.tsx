@@ -1,8 +1,8 @@
-import { t } from "../../../shared/i18n/index.ts";
 import type { Swarm } from "@ancientvoid/contracts";
 import { swarmShell } from "../application/frame.ts";
 import { label, swarmDisplay, taskTone } from "../domain/status.ts";
 import { StatusDot } from "./StatusDot.tsx";
+import { tSwarm } from "../i18n.ts";
 
 export function TaskCard({ task, swarmTitle }: { task: Swarm["tasks"][number]; swarmTitle: string }) {
   const current = task.dispatches[task.dispatches.length - 1];
@@ -16,19 +16,19 @@ export function TaskCard({ task, swarmTitle }: { task: Swarm["tasks"][number]; s
       </div>
       <p class="session-where dim">
         <span class="swarm-chip">{task.id}</span> {task.adapter}{task.model ? ` · ${task.model}` : " · Standardmodell"}
-        {current && <> {t("swarm.attempt_frag")} {current.generation} ({label(current.status)})</>}
+        {current && <> {tSwarm("swarm.attempt_frag")} {current.generation} ({label(current.status)})</>}
       </p>
-      {task.dependsOn.length > 0 && <p class="session-where dim">{t("swarm.depends_on")} {task.dependsOn.join(" → ")}</p>}
+      {task.dependsOn.length > 0 && <p class="session-where dim">{tSwarm("swarm.depends_on")} {task.dependsOn.join(" → ")}</p>}
       <p class="session-where dim">{label(task.status)}{task.result ? ` · ${task.result.bytes} Bytes` : ""}</p>
       {task.result && (
         <div class="swarm-result">
           <pre>{task.result.text.slice(0, 400)}{task.result.text.length > 400 ? "…" : ""}</pre>
-          {task.result.blobRef && <p class="swarm-blob dim">{t("swarm.result_blob")} {task.result.blobRef}</p>}
+          {task.result.blobRef && <p class="swarm-blob dim">{tSwarm("swarm.result_blob")} {task.result.blobRef}</p>}
         </div>
       )}
       {current && (
         <div class="swarm-task-card-actions">
-          <a class="link-btn row-action" href={shell.sessionHash(current.sessionId)} title={current.sessionId}>{t("swarm.session_arrow")}</a>
+          <a class="link-btn row-action" href={shell.sessionHash(current.sessionId)} title={current.sessionId}>{tSwarm("swarm.session_arrow")}</a>
         </div>
       )}
       <span class="sr-only">{swarmTitle}</span>

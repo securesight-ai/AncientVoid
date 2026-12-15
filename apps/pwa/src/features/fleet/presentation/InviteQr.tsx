@@ -1,6 +1,6 @@
-import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { Button } from "../../../shared/ui/index.ts";
+import { tFleet } from "../i18n.ts";
 
 /** AI-P6-2: the invite as a QR code (black on white — scanners need contrast). */
 export function InviteQr({ text }: { text: string }) {
@@ -25,8 +25,8 @@ export function InviteQr({ text }: { text: string }) {
       live = false;
     };
   }, [text]);
-  if (failed) return <div class="reply-error">{t("fleet.qr_failed")}</div>;
-  return src ? <img class="fleet-qr" src={src} alt={t("fleet.qr_invitation")} /> : null;
+  if (failed) return <div class="reply-error">{tFleet("fleet.qr_failed")}</div>;
+  return src ? <img class="fleet-qr" src={src} alt={tFleet("fleet.qr_invitation")} /> : null;
 }
 
 /**
@@ -89,7 +89,7 @@ export function QrScanner({ onResult, onClose }: { onResult: (text: string) => v
     <div class="fleet-scanner">
       {error ? <div class="reply-error">{error}</div> : <video ref={video} class="fleet-scanner-video" muted playsInline />}
       <Button onClick={onClose}>
-        {t("fleet.cancel_scan")}
+        {tFleet("fleet.cancel_scan")}
       </Button>
     </div>
   );

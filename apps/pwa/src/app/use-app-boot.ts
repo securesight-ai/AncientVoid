@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
-import { t } from "../shared/i18n/index.ts";
 import { classifyGateError, gateMessage, lastHubContact } from "./token-gate.ts";
+import { tApp } from "./i18n.ts";
 
 /** Was der Start von außerhalb liest. main.tsx reicht alles herein, was an `shared/api.ts`
  * und `shared/push.ts` hängt: diese Module sind nur dort baseline, neue Dateien unter app/
@@ -60,7 +60,7 @@ export function useAppBoot({ hubApi, resyncPush, getToken, isAuthError, setSelfH
         else {
           setReady(false);
           // BUG-0054: a rejected stored token used to leave the gate silent.
-          if (getToken()) setGateError(gateMessage(classifyGateError(err), err instanceof Error ? err.message : t("app.login_rejected"), lastHubContact()));
+          if (getToken()) setGateError(gateMessage(classifyGateError(err), err instanceof Error ? err.message : tApp("app.login_rejected"), lastHubContact()));
         }
       });
   }, []);

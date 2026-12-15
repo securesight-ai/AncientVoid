@@ -1,5 +1,6 @@
-import { t, sttLocale } from "../../../shared/i18n/index.ts";
+import { sttLocale } from "../../../shared/i18n/index.ts";
 import type { ContinuousSttCallbacks, ContinuousSttHandle } from "../application/ports.ts";
+import { tStt } from "../i18n.ts";
 export function speechRecognitionSupported(): boolean {
   const w = window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
   return typeof w.SpeechRecognition === "function" || typeof w.webkitSpeechRecognition === "function";
@@ -46,7 +47,7 @@ function recognitionCtor(): (new () => SpeechRecognitionLike) | null {
 export function startContinuousStt(lang = sttLocale(), cb: ContinuousSttCallbacks = {}): ContinuousSttHandle {
   const Ctor = recognitionCtor();
   if (!Ctor) {
-    cb.onEnd?.({ reason: "fatal", message: t("stt.browser_no_speech"), heard: false, text: "" });
+    cb.onEnd?.({ reason: "fatal", message: tStt("stt.browser_no_speech"), heard: false, text: "" });
     return { stop: () => undefined, abort: () => undefined };
   }
   const finals: string[] = [];
@@ -112,8 +113,8 @@ export function startContinuousStt(lang = sttLocale(), cb: ContinuousSttCallback
     };
     rec.onerror = (event) => {
       const code = (event?.error ?? "").toLowerCase();
-      if (code === "not-allowed" || code === "service-not-allowed") finish("fatal", t("stt.mic_denied"));
-      else if (code === "audio-capture") finish("fatal", t("stt.mic_not_found"));
+      if (code === "not-allowed" || code === "service-not-allowed") finish("fatal", tStt("stt.mic_denied"));
+      else if (code === "audio-capture") finish("fatal", tStt("stt.mic_not_found"));
       // no-speech / network / aborted: Chrome macht daraus ein onend, und das
       // startet hier neu — kein Grund, die Diktat-Sitzung zu beenden.
     };
@@ -122,7 +123,7 @@ export function startContinuousStt(lang = sttLocale(), cb: ContinuousSttCallback
       interim = "";
       if (stopped) { finish("stopped"); return; }
       if (restarts >= MAX_RESTARTS) {
-        finish("restarted-out", t("stt.restarted_out", { n: restarts }));
+        finish("restarted-out", tStt("stt.restarted_out", { n: restarts }));
         return;
       }
       restarts++;

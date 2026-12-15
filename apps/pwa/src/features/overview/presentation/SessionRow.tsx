@@ -18,6 +18,7 @@ import { formatUsd, hostLabel } from "../domain/format.ts";
 import type { ContentHit } from "../domain/content-hits.ts";
 import { StatusDot } from "./StatusDot.tsx";
 import { TabIcon } from "./TabIcon.tsx";
+import { tOverview } from "../i18n.ts";
 
 export function SessionRow({
   session,
@@ -149,7 +150,7 @@ export function SessionRow({
         </div>
         {hit ? (
           <div class="session-hit">
-            <span class="session-hit-chip">{t(hit.count === 1 ? "search.content_chip_one" : "search.content_chip", { n: hit.count })}</span>
+            <span class="session-hit-chip">{tOverview(hit.count === 1 ? "overview.content_chip_one" : "overview.content_chip", { n: hit.count })}</span>
           </div>
         ) : null}
         <div class="session-activity">

@@ -8,6 +8,7 @@ import type { KnowledgeSnapshot } from "../application/ports.ts";
 import { ago } from "../domain/ago.ts";
 import { statusText } from "../domain/status-text.ts";
 import { KnowledgeAdd, KnowledgeDocView, KnowledgeGraphView, type KnowledgeDocument, type KnowledgeNeighbors, type PendingAdd } from "./KnowledgeViews.tsx";
+import { tKnowledge } from "../i18n.ts";
 
 /**
  * EPIC-P74 T74.6 (ADR-0096 + Nachtrag): die Arbeitsfläche für angebundene
@@ -172,7 +173,7 @@ export function KnowledgePanel() {
         <select
           class="knowledge-source"
           data-testid="knowledge-panel-source"
-          aria-label={t("knowledge.knowledge_source")}
+          aria-label={tKnowledge("knowledge.knowledge_source")}
           value={activeId ?? ""}
           onChange={(e) => {
             const id = (e.currentTarget as HTMLSelectElement).value;
@@ -180,7 +181,7 @@ export function KnowledgePanel() {
           }}
         >
           <option value="" disabled>
-            {t("knowledge.choose_source")}
+            {tKnowledge("knowledge.choose_source")}
           </option>
           {(sources ?? []).map((s) => (
             <option key={s.id} value={s.id}>
@@ -193,14 +194,14 @@ export function KnowledgePanel() {
             {statusText(active.status).text}
           </span>
         )}
-        <Button aria-label={t("knowledge.reload_sources")} onClick={() => void reload()} disabled={busy}>
-          {t("knowledge.reload")}
+        <Button aria-label={tKnowledge("knowledge.reload_sources")} onClick={() => void reload()} disabled={busy}>
+          {tKnowledge("knowledge.reload")}
         </Button>
       </div>
 
       {offlineNote && (
         <div class="knowledge-offline" data-testid="knowledge-offline" role="status">
-          {t("knowledge.offline_saved")}{cachedAt ? ` vom ${ago(cachedAt)}` : ""}{t("knowledge.connect_needed")}
+          {tKnowledge("knowledge.offline_saved")}{cachedAt ? ` vom ${ago(cachedAt)}` : ""}{tKnowledge("knowledge.connect_needed")}
         </div>
       )}
       {message && (
@@ -224,21 +225,21 @@ export function KnowledgePanel() {
             if (!offlineNote) void search();
           }}
         >
-          <input class="knowledge-query" data-testid="knowledge-panel-query" type="search" placeholder={t("knowledge.search_brain")} value={query} onInput={(e) => setQuery((e.currentTarget as HTMLInputElement).value)} />
+          <input class="knowledge-query" data-testid="knowledge-panel-query" type="search" placeholder={tKnowledge("knowledge.search_brain")} value={query} onInput={(e) => setQuery((e.currentTarget as HTMLInputElement).value)} />
           <label class="knowledge-field">
-            {t("knowledge.topK")}
+            {tKnowledge("knowledge.topK")}
             <input data-testid="knowledge-panel-topk" type="number" min={1} max={20} value={topK} onInput={(e) => setTopK((e.currentTarget as HTMLInputElement).value)} />
           </label>
           <label class="knowledge-field">
-            {t("knowledge.fusion")}
+            {tKnowledge("knowledge.fusion")}
             <select data-testid="knowledge-panel-fusion" value={fusion} onChange={(e) => setFusion((e.currentTarget as HTMLSelectElement).value as "" | "sequential" | "rrf" /* i18n-ignore: Daten-Key */)}>
               <option value="">{t("common.standard")}</option>
-              <option value="sequential">{t("knowledge.sequential")}</option>
-              <option value="rrf">{t("knowledge.rrf")}</option>
+              <option value="sequential">{tKnowledge("knowledge.sequential")}</option>
+              <option value="rrf">{tKnowledge("knowledge.rrf")}</option>
             </select>
           </label>
           <label class="knowledge-field">
-            {t("knowledge.minScore")}
+            {tKnowledge("knowledge.minScore")}
             <input data-testid="knowledge-panel-minscore" type="number" min={0} max={1} step={0.05} value={minScore} onInput={(e) => setMinScore((e.currentTarget as HTMLInputElement).value)} />
           </label>
           <Button type="submit" aria-busy={busy} disabled={busy || !query.trim()} data-testid="knowledge-panel-search">
@@ -249,9 +250,9 @@ export function KnowledgePanel() {
 
       {hits && (
         <div class="knowledge-hits">
-          {hits.truncated && <div class="knowledge-truncated">{t("knowledge.result_capped")}</div>}
+          {hits.truncated && <div class="knowledge-truncated">{tKnowledge("knowledge.result_capped")}</div>}
           {hits.items.length === 0 ? (
-            <EmptyState text={t("knowledge.no_match")} />
+            <EmptyState text={tKnowledge("knowledge.no_match")} />
           ) : (
             <ul role="list">
               {hits.items.map((h) => (
@@ -289,7 +290,7 @@ export function KnowledgePanel() {
       )}
 
       {sources !== null && sources.length === 0 && (
-        <EmptyState text={t("knowledge.no_source_yet")} />
+        <EmptyState text={tKnowledge("knowledge.no_source_yet")} />
       )}
     </div>
   );

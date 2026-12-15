@@ -9,6 +9,7 @@ import { CSV_MAX_BYTES, guessDelimiter, jsonNodes, parseDelimited, parseMarkdown
 import { ArchiveView, OfficeView, SvgView } from "./binary-views.tsx";
 import { MdBlockView, MermaidBlock } from "./markdown-view.tsx";
 import { JsonTree, YamlTree } from "./tree-views.tsx";
+import { tFiles } from "../i18n.ts";
 
 /**
  * EPIC-P46 T46.6 (ADR-0058 §8): strukturierte Ansichten. Dateiinhalt wird nie als HTML interpretiert — Preact
@@ -75,7 +76,7 @@ function TextRendered({ api, target, meta, kind, onStale }: { api: FilesApi; tar
     try {
       return <div class="json-view" data-testid="json-view"><JsonTree node={jsonNodes(JSON.parse(text), "$")} open /></div>;
     } catch (err) {
-      return <div class="files-error" role="status">{t("files.no_valid_json")} {err instanceof Error ? err.message : "Syntaxfehler"}{t("files.text_unchanged")}</div>;
+      return <div class="files-error" role="status">{tFiles("files.no_valid_json")} {err instanceof Error ? err.message : "Syntaxfehler"}{tFiles("files.text_unchanged")}</div>;
     }
   }
   if (kind === "yaml") return <YamlTree text={text} />;
@@ -86,7 +87,7 @@ function TextRendered({ api, target, meta, kind, onStale }: { api: FilesApi; tar
     return (
       <div class="file-table-wrap" data-testid="csv-view">
         <table class="file-table"><tbody>{shown.map((r, k) => <tr key={k}>{r.map((c, j) => (k === 0 ? <th key={j}>{c}</th> : <td key={j}>{c}</td>))}</tr>)}</tbody></table>
-        {rows.length > shown.length && <div class="dim">{rows.length - shown.length} {t("files.more_lines")}</div>}
+        {rows.length > shown.length && <div class="dim">{rows.length - shown.length} {tFiles("files.more_lines")}</div>}
       </div>
     );
   }
@@ -94,7 +95,7 @@ function TextRendered({ api, target, meta, kind, onStale }: { api: FilesApi; tar
     const csp = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'">`;
     return (
       <>
-        <div class="dim file-note">{t("files.secured_preview")}</div>
+        <div class="dim file-note">{tFiles("files.secured_preview")}</div>
         <iframe class="file-html" title={meta.path} sandbox="" referrerPolicy="no-referrer" srcDoc={`${csp}${text}`} />
       </>
     );
@@ -103,7 +104,7 @@ function TextRendered({ api, target, meta, kind, onStale }: { api: FilesApi; tar
   if (!nb.ok) return <div class="files-error" role="status">{nb.reason}</div>;
   return (
     <div class="nb-view" data-testid="notebook-view">
-      <div class="dim file-note">{t("files.read_only")}</div>
+      <div class="dim file-note">{tFiles("files.read_only")}</div>
       {nb.cells.map((c, k) => (
         <section key={k} class={`nb-cell nb-${c.kind}`}>
           {c.kind === "markdown" ? <div class="md-view">{parseMarkdown(c.source).map((b, j) => <MdBlockView key={j} block={b} />)}</div> : <pre class="nb-src">{c.source}</pre>}

@@ -1,4 +1,3 @@
-import { t } from "../../../shared/i18n/index.ts";
 import { stampLabel } from "../../../shared/i18n/day-label.ts";
 import { memo } from "preact/compat";
 import { useSessionApi } from "../application/use-session-api.ts";
@@ -14,6 +13,7 @@ import { AccessNotice, accessNoticeOf } from "./AccessNotice.tsx";
 import { CopyButton } from "./CopyButton.tsx";
 import { ToolImageScan, ToolImageView } from "./ToolImages.tsx";
 import { SpeakButton } from "../application/frame.ts";
+import { tSession } from "../i18n.ts";
 
 function toolAnchor(toolId: string, side: "use" | "result"): string {
   return `tool-${side}-${toolId}`;
@@ -63,10 +63,10 @@ function EventRowView({
     return (
       <div class="event thinking" data-testid="withheld" data-seq={event.seq}>
         <div class="meta">
-          <span>#{event.seq} {t("session.dot_thinking")}</span>
+          <span>#{event.seq} {tSession("session.dot_thinking")}</span>
           <span>{time}</span>
         </div>
-        <div class="summary">{t("session.provider_no_thinking_text")}</div>
+        <div class="summary">{tSession("session.provider_no_thinking_text")}</div>
       </div>
     );
   }
@@ -79,7 +79,7 @@ function EventRowView({
       <div class={`event thinking${expanded ? " expanded" : ""}`} data-seq={event.seq} onClick={(ev) => onCardClick(ev, onToggleExpand)}>
         <div class="meta">
           <span>
-            {expanded ? "▾" : "▸"} #{event.seq} {t("session.dot_thinking")}
+            {expanded ? "▾" : "▸"} #{event.seq} {tSession("session.dot_thinking")}
             {blobNote}
           </span>
           <span>{time}</span>
@@ -97,7 +97,7 @@ function EventRowView({
       <div id={toolAnchor(toolId, "use")} class={`event tool_use${expanded ? " expanded" : ""}`} data-seq={event.seq} onClick={(ev) => onCardClick(ev, onToggleExpand)}>
         <div class="meta">
           <span>
-            #{event.seq} {t("session.dot_tool_use")}
+            #{event.seq} {tSession("session.dot_tool_use")}
             {blobNote}
           </span>
           <span>{time}</span>
@@ -106,7 +106,7 @@ function EventRowView({
           <span class={`tool-status ${state}`}>{state}</span>
           {toolResult && (
             <button class="link-btn" onClick={() => onJump(toolAnchor(toolId, "result"))}>
-              {t("session.to_result_down")}
+              {tSession("session.to_result_down")}
             </button>
           )}
         </div>
@@ -139,14 +139,14 @@ function EventRowView({
       >
         <div class="meta">
           <span>
-            #{event.seq} {t("session.dot_tool_result")}
+            #{event.seq} {tSession("session.dot_tool_result")}
             {blobNote}
           </span>
           <span>{time}</span>
         </div>
         <div class="row">
           <button class="link-btn" onClick={() => onJump(toolAnchor(toolId, "use"))}>
-            {t("session.up_to_call")}
+            {tSession("session.up_to_call")}
           </button>
         </div>
         <div class="summary">{event.summary}</div>
@@ -173,7 +173,7 @@ function EventRowView({
         </div>
         <div class="summary">
           {event.summary}
-          {skillNote && <span class="badge waiting"> {t("session.started_with")} {skillNote}</span>}
+          {skillNote && <span class="badge waiting"> {tSession("session.started_with")} {skillNote}</span>}
         </div>
         {expanded && <EventDetail event={rowEvent} />}
       </div>
@@ -200,7 +200,7 @@ function EventRowView({
     <div class={`event ${event.type}${prompt ? " own" : ""}${providerError ? " provider-error" : ""}${klapp}`} data-seq={event.seq} onClick={klappbar ? (ev) => onCardClick(ev, onToggleExpand) : undefined}>
       <div class="meta">
         <span title={prompt && typeof device === "string" && device ? device : undefined}>
-          {prompt ? t("session.you_suffix", { "suffix": showActor && typeof device === "string" && device ? ` · ${device}` : "" }) : `#${event.seq} · ${event.type}`}
+          {prompt ? tSession("session.you_suffix", { "suffix": showActor && typeof device === "string" && device ? ` · ${device}` : "" }) : `#${event.seq} · ${event.type}`}
           {blobNote}
         </span>
         <span>{time}</span>
@@ -212,7 +212,7 @@ function EventRowView({
       )}
       {fullText !== "ok" && (
         <div class={`dim full-text-note${fullText === "failed" ? " failed" : ""}`}>
-          {fullText === "loading" ? t("session.long_text_loading") : t("session.text_truncated")}
+          {fullText === "loading" ? tSession("session.long_text_loading") : tSession("session.text_truncated")}
         </div>
       )}
       {prompt && Array.isArray((event.payload as { attachments?: unknown }).attachments) &&

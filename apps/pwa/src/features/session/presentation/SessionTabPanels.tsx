@@ -25,6 +25,7 @@ import { PcOpenNotice } from "./PcOpenNotice.tsx";
 import { WorkspaceRuntimePane } from "./WorkspaceRuntimePane.tsx";
 import { useViewModel } from "./use-view-model.ts";
 import { SessionChatList } from "./SessionChatList.tsx";
+import { tSession } from "../i18n.ts";
 
 export function SessionTabPanels(props: {
   pc: { open: boolean };
@@ -52,10 +53,10 @@ export function SessionTabPanels(props: {
   if (viewWindow && viewKind) {
     return (
       <div class="ui-empty detached-placeholder">
-        <p>{viewLabelOf(viewKind as never)} {t("session.runs_in_own_window")}</p>
+        <p>{viewLabelOf(viewKind as never)} {tSession("session.runs_in_own_window")}</p>
         <div class="row">
           <Button onClick={() => postWindowMessage({ type: "focus", id: viewWindow.id })}>
-            {t("session.show_window")}
+            {tSession("session.show_window")}
           </Button>
           <Button onClick={() => postWindowMessage({ type: "recall", id: viewWindow.id })}>
             {t("common.unarchive")}
@@ -79,14 +80,14 @@ export function SessionTabPanels(props: {
         {diffWarning}
         {noChanges ? (
           <div class="ui-empty">
-            <p>{t("session.nothing_changed_yet")}</p>
-            <Button onClick={showChatTab}>{t("session.to_chat")}</Button>
+            <p>{tSession("session.nothing_changed_yet")}</p>
+            <Button onClick={showChatTab}>{tSession("session.to_chat")}</Button>
           </div>
         ) : (
           <DiffReview diff={diff} session={session} />
         )}
-        <section class="changes-report" aria-label={t("session.report")}>
-          <h3 class="section-title">{t("session.report")}</h3>
+        <section class="changes-report" aria-label={tSession("session.report")}>
+          <h3 class="section-title">{tSession("session.report")}</h3>
           <ReportPane record={record} createdAt={session.createdAt} status={status} numbersReal={reportNumbersReal} diff={diff} usage={usage} context={{ fill: liveContextFill, window: windowTokens }} applyInHead />
         </section>
       </>
@@ -104,8 +105,8 @@ export function SessionTabPanels(props: {
     return (
       <>
         <div class="graph-pane-tools">
-          <Button aria-label={t("session.graph_in_own_window")} title={t("session.in_own_window")} onClick={() => void openPopout({ kind: "graph", sessionId: session.id, ...(remoteHost(session.hostId) ? { hostId: remoteHost(session.hostId)! } : {}) })}>
-            {t("session.own_window")}
+          <Button aria-label={tSession("session.graph_in_own_window")} title={t("session.in_own_window")} onClick={() => void openPopout({ kind: "graph", sessionId: session.id, ...(remoteHost(session.hostId) ? { hostId: remoteHost(session.hostId)! } : {}) })}>
+            {tSession("session.own_window")}
           </Button>
         </div>
         <GraphPane
@@ -138,8 +139,8 @@ export function SessionTabPanels(props: {
       <>
         {openFile && (
           <div class="graph-pane-tools">
-            <Button aria-label={t("session.file_in_own_window")} title={t("session.in_own_window")} onClick={() => void openPopout({ kind: "file", sessionId: session.id, path: openFile, ...(remoteHost(session.hostId) ? { hostId: remoteHost(session.hostId)! } : {}) })}>
-              {t("session.own_window")}
+            <Button aria-label={tSession("session.file_in_own_window")} title={t("session.in_own_window")} onClick={() => void openPopout({ kind: "file", sessionId: session.id, path: openFile, ...(remoteHost(session.hostId) ? { hostId: remoteHost(session.hostId)! } : {}) })}>
+              {tSession("session.own_window")}
             </Button>
           </div>
         )}
@@ -163,7 +164,7 @@ export function SessionTabPanels(props: {
     return (
       <>
         <div class="view-head">
-          <Button aria-label={t("common.open_file_tree")} title={t("session.file_tree_shortcut")} onClick={() => openLayer("files")}>{t("session.file_tree")}</Button>
+          <Button aria-label={t("common.open_file_tree")} title={tSession("session.file_tree_shortcut")} onClick={() => openLayer("files")}>{t("session.file_tree")}</Button>
           {detach}
         </div>
         <CodePane active={tile?.active ?? true} sessionId={session.id} hostId={remoteHost(session.hostId) ?? null} {...(initialCode ? { initial: initialCode } : {})} onOpenDiff={showDiffTab} />

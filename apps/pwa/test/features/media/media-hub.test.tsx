@@ -23,7 +23,7 @@ const { GamesTab } = await import("../../../src/features/media/presentation/Game
 const { PlayerPanel } = await import("../../../src/features/media/presentation/PlayerTab.tsx");
 const { PasteHistory } = await import("../../../src/features/media/presentation/YoutubeTab.tsx");
 const { MiniPlayerBar } = await import("../../../src/features/media/presentation/MiniPlayer.tsx");
-const { t } = await import("../../../src/shared/i18n/index.ts");
+const { tMedia } = await import("../../../src/features/media/i18n.ts");
 
 type Node = { type?: unknown; props?: Record<string, unknown> } | null | undefined;
 
@@ -70,12 +70,12 @@ describe("Mini-Player im Kopf (P104, Nutzerauftrag 04.12.)", () => {
     setLanguageSetting("de");
     const calls: string[] = [];
     const bar = MiniPlayerBar({ visible: true, playing: true, title: "x", ...handlers(calls) });
-    const pause = byProp(bar, "aria-label", t("media.transport_pause"))[0];
+    const pause = byProp(bar, "aria-label", tMedia("media.transport_pause"))[0];
     (pause.props.onClick as (e?: unknown) => void)();
     expect(calls).toContain("toggle");
-    const up = byProp(bar, "aria-label", t("media.volume_up"))[0];
+    const up = byProp(bar, "aria-label", tMedia("media.volume_up"))[0];
     (up.props.onClick as (e?: unknown) => void)();
-    const down = byProp(bar, "aria-label", t("media.volume_down"))[0];
+    const down = byProp(bar, "aria-label", tMedia("media.volume_down"))[0];
     (down.props.onClick as (e?: unknown) => void)();
     expect(calls).toContain("vol5");
     expect(calls).toContain("vol-5");
@@ -85,9 +85,9 @@ describe("Mini-Player im Kopf (P104, Nutzerauftrag 04.12.)", () => {
     setLanguageSetting("de");
     const calls: string[] = [];
     const bar = MiniPlayerBar({ visible: true, playing: false, title: "x", allowed: () => false, onToggle: () => calls.push("toggle"), onVolume: () => calls.push("vol"), onOpen: () => calls.push("open") });
-    const play = byProp(bar, "aria-label", t("media.transport_play"))[0];
+    const play = byProp(bar, "aria-label", tMedia("media.transport_play"))[0];
     expect(play.props.disabled).toBe(true);
-    expect(byProp(bar, "aria-label", t("media.volume_up"))[0].props.disabled).toBe(true);
+    expect(byProp(bar, "aria-label", tMedia("media.volume_up"))[0].props.disabled).toBe(true);
     (play.props.onClick as (e?: unknown) => void)();
     expect(calls.length).toBe(0);
   });
@@ -100,8 +100,8 @@ describe("Medien-Hub: Reiter und Karten (P104)", () => {
     const tabs = byProp(bar, "role", "tab");
     expect(tabs.length).toBe(MEDIA_TAB_REGISTRY.length);
     expect(tabs.filter((n) => n.props["aria-selected"] === true).length).toBe(1);
-    expect(texts(bar).join(" ")).toContain(t("media.tab_player"));
-    expect(texts(bar).join(" ")).toContain(t("media.tab_games"));
+    expect(texts(bar).join(" ")).toContain(tMedia("media.tab_player"));
+    expect(texts(bar).join(" ")).toContain(tMedia("media.tab_games"));
   });
 
   it("mediaEmbedUrl (Mirror des Vertrags): Album/Track/Playlist werden Embed-Pfade, die Startseite nicht", () => {
@@ -116,7 +116,7 @@ describe("Medien-Hub: Reiter und Karten (P104)", () => {
     setLanguageSetting("de");
     const deezer = MEDIA_TAB_REGISTRY.find((x) => x.id === "streaming")!.embedProviders!.find((p) => p.id === "deezer")!;
     const card = EmbedCard({ provider: deezer, loaded: false });
-    expect(texts(card).join(" ")).toContain(t("media.embed_no_embed"));
+    expect(texts(card).join(" ")).toContain(tMedia("media.embed_no_embed"));
     expect(byProp(card, "href", deezer.externalUrl).length).toBe(1);
   });
 
@@ -130,16 +130,16 @@ describe("Medien-Hub: Reiter und Karten (P104)", () => {
 
   it("Games-Tab: Platzhalterkarte, kein leerer Zweig", () => {
     setLanguageSetting("de");
-    expect(texts(GamesTab({})).join(" ")).toContain(t("media.games_placeholder"));
+    expect(texts(GamesTab({})).join(" ")).toContain(tMedia("media.games_placeholder"));
   });
 
   it("PlayerPanel: was cliamp nicht meldet, wird abgeblendet und nie blind gesendet (PM104-4)", () => {
     setLanguageSetting("de");
     const panel = PlayerPanel({ status: { status: "running", capabilities: ["play", "volume"], device: "none" }, queue: [], onCall: () => undefined });
-    const gated = walk(panel).filter((n) => (n as Node).props?.title === t("media.not_supported")) as { props: Record<string, unknown> }[];
+    const gated = walk(panel).filter((n) => (n as Node).props?.title === tMedia("media.not_supported")) as { props: Record<string, unknown> }[];
     expect(gated.length).toBeGreaterThan(0);
     expect(gated.every((b) => b.props["disabled"] === true)).toBe(true);
-    expect(texts(panel).join(" ")).toContain(t("media.no_audio_out"));
+    expect(texts(panel).join(" ")).toContain(tMedia("media.no_audio_out"));
   });
 
   it("Paste-Historie: Einträge bleiben sichtbar (K7), Fehler mit Grund", () => {

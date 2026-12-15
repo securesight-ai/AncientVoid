@@ -1,8 +1,8 @@
-import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { PlayerStateResponse } from "@ancientvoid/contracts";
 import { mediaFrame } from "../application/frame.ts";
 import { Button, Card } from "../../../shared/ui/index.ts";
+import { tMedia, type MediaI18nKey } from "../i18n.ts";
 
 /**
  * EPIC-P104 (ADR-0147): Tab Player — Now-Playing, Transport, Queue, Volume.
@@ -10,7 +10,7 @@ import { Button, Card } from "../../../shared/ui/index.ts";
  * blind gesendet. Kein Audioausgang bleibt sichtbar (PM104-3). Live-Update über
  * den SSE-Kanal des Hubs, pollender Fallback; Visualizer opt-in (Standard: aus).
  */
-const TRANSPORT: { op: string; key: string }[] = [
+const TRANSPORT: { op: string; key: MediaI18nKey }[] = [
   { op: "prev", key: "media.transport_prev" },
   { op: "play", key: "media.transport_play" },
   { op: "pause", key: "media.transport_pause" },
@@ -24,29 +24,29 @@ export function PlayerPanel({ status, queue, onCall }: { status: PlayerStateResp
   return (
     <div class="media-player">
       <div class={`media-player-status status-${status.status}`}>
-        {status.status === "running" ? t("media.player_running") : status.status === "starting" ? t("media.player_starting") : t("media.player_unavailable")}
-        {status.device === "none" && <span class="reply-error"> · {t("media.no_audio_out")}</span>}
+        {status.status === "running" ? tMedia("media.player_running") : status.status === "starting" ? tMedia("media.player_starting") : tMedia("media.player_unavailable")}
+        {status.device === "none" && <span class="reply-error"> · {tMedia("media.no_audio_out")}</span>}
       </div>
       {status.detail && <div class="dim">{status.detail}</div>}
       <div class="row media-transport" style="gap: 8px; flex-wrap: wrap">
         {TRANSPORT.map((b) => (
-          <Button key={b.op} disabled={!allowed(b.op)} title={allowed(b.op) ? undefined : t("media.not_supported")} class={allowed(b.op) ? undefined : "dim"} onClick={() => onCall(b.op)}>
-            {t(b.key)}
+          <Button key={b.op} disabled={!allowed(b.op)} title={allowed(b.op) ? undefined : tMedia("media.not_supported")} class={allowed(b.op) ? undefined : "dim"} onClick={() => onCall(b.op)}>
+            {tMedia(b.key)}
           </Button>
         ))}
         <label class="media-volume">
-          {t("media.volume")}{" "}
+          {tMedia("media.volume")}{" "}
           <input type="range" min="0" max="100" disabled={!allowed("volume")} onChange={(e) => onCall("volume", { value: Number((e.target as HTMLInputElement).value) })} />
         </label>
       </div>
       <Card>
-        <h3>{t("media.now_playing")}</h3>
-        <div class="dim">{t("media.nothing_playing")}</div>
+        <h3>{tMedia("media.now_playing")}</h3>
+        <div class="dim">{tMedia("media.nothing_playing")}</div>
       </Card>
       <Visualizer />
       <Card>
-        <h3>{t("media.queue")}</h3>
-        {queue.length === 0 && <div class="dim">{t("media.queue_empty")}</div>}
+        <h3>{tMedia("media.queue")}</h3>
+        {queue.length === 0 && <div class="dim">{tMedia("media.queue_empty")}</div>}
         <ol class="media-queue">
           {queue.map((q, i) => (
             <li key={i}>{q.title}</li>
@@ -84,7 +84,7 @@ function Visualizer() {
   return (
     <Card>
       <label class="media-visualizer-toggle">
-        <input type="checkbox" checked={on} onChange={(e) => setOn((e.target as HTMLInputElement).checked)} /> {t("media.visualizer")}
+        <input type="checkbox" checked={on} onChange={(e) => setOn((e.target as HTMLInputElement).checked)} /> {tMedia("media.visualizer")}
       </label>
       {on && <canvas class="media-visualizer" ref={canvas} width={480} height={80} />}
     </Card>

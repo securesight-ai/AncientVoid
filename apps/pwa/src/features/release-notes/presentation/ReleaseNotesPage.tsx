@@ -4,6 +4,7 @@ import type { ReleaseNotesDetail, ReleaseNotesEntry, ReleaseNotesListReport } fr
 import { EmptyState } from "../../../shared/ui/index.ts";
 import { releaseNotesApi, releaseNotesMarkdown } from "../application/frame.ts";
 import { notationLine, statsLine } from "../domain/release-notes-model.ts";
+import { tReleaseNotes } from "../i18n.ts";
 
 function formatDate(iso: string): string {
   if (!iso) return "";
@@ -80,7 +81,7 @@ export function ReleaseNotesPage() {
             onChange={(e) => setProject((e.currentTarget as HTMLSelectElement).value || null)}
           >
             <option value="" disabled>
-              {t("release-notes.choose_project2")}
+              {tReleaseNotes("release-notes.choose_project2")}
             </option>
             {projects.map((p) => (
               <option key={p.path} value={p.path}>
@@ -92,13 +93,13 @@ export function ReleaseNotesPage() {
       </header>
 
       {!project && (
-        <EmptyState icon="▤" text={t("release-notes.choose_project")} />
+        <EmptyState icon="▤" text={tReleaseNotes("release-notes.choose_project")} />
       )}
       {project && error && <EmptyState icon="⚠" text={`Release-Notes nicht lesbar: ${error}`} />}
-      {project && !error && !report && <EmptyState icon="▤" text={t("release-notes.loading")} />}
+      {project && !error && !report && <EmptyState icon="▤" text={tReleaseNotes("release-notes.loading")} />}
       {project && report?.error && <EmptyState icon="▤" text={report.error} />}
       {project && report && !report.error && report.entries.length === 0 && (
-        <EmptyState icon="▤" text={t("release-notes.no_merged")} />
+        <EmptyState icon="▤" text={tReleaseNotes("release-notes.no_merged")} />
       )}
       {project && report && !report.error && report.entries.length > 0 && (
         <div class="rn-list">
@@ -110,7 +111,7 @@ export function ReleaseNotesPage() {
                   <span class="rn-summary">{entry.notation.summary}</span>
                 </span>
                 <span class="rn-meta">
-                  {entry.notation.unparsed && <span class="rn-badge rn-unparsed">{t("release-notes.no_notation")}</span>}
+                  {entry.notation.unparsed && <span class="rn-badge rn-unparsed">{tReleaseNotes("release-notes.no_notation")}</span>}
                   {!entry.notation.unparsed && <span class="rn-badge">{notationLine(entry.notation)}</span>}
                   <span class="rn-date">{formatDate(entry.mergedAt)}</span>
                   {statsLine(entry.stats) && <span class="rn-stats">{statsLine(entry.stats)}</span>}
@@ -119,7 +120,7 @@ export function ReleaseNotesPage() {
               {expanded === entry.mergeSha && <PrDetail detail={details.get(entry.mergeSha)} />}
             </article>
           ))}
-          {report.truncated && <p class="rn-truncated">{t("release-notes.older_not_loaded")} {report.maxEntries})</p>}
+          {report.truncated && <p class="rn-truncated">{tReleaseNotes("release-notes.older_not_loaded")} {report.maxEntries})</p>}
         </div>
       )}
     </section>
@@ -131,11 +132,11 @@ function PrDetail({ detail }: { detail: ReleaseNotesDetail | string | undefined 
   if (typeof detail === "string") return <div class="rn-detail"><p class="rn-wait">{detail}</p></div>;
   return (
     <div class="rn-detail" data-testid="rn-detail">
-      <h3>{t("release-notes.why")}</h3>
-      {detail.body ? releaseNotesMarkdown({ text: detail.body }) : <p class="rn-nobody">{t("release-notes.no_pr_desc")}</p>}
-      {detail.bodyTruncated && <p class="rn-truncated">{t("release-notes.desc_truncated")}</p>}
+      <h3>{tReleaseNotes("release-notes.why")}</h3>
+      {detail.body ? releaseNotesMarkdown({ text: detail.body }) : <p class="rn-nobody">{tReleaseNotes("release-notes.no_pr_desc")}</p>}
+      {detail.bodyTruncated && <p class="rn-truncated">{tReleaseNotes("release-notes.desc_truncated")}</p>}
       <h3>
-        {t("release-notes.what")} {detail.commits.length}
+        {tReleaseNotes("release-notes.what")} {detail.commits.length}
         {detail.commitsTruncated ? "+" : ""} {detail.commits.length === 1 ? "Commit" : "Commits"}
       </h3>
       <ul class="rn-commits">
@@ -148,19 +149,19 @@ function PrDetail({ detail }: { detail: ReleaseNotesDetail | string | undefined 
             </span>
             <span class="rn-summary">{c.notation.summary}</span>
             {c.body && releaseNotesMarkdown({ class: "rn-commit-body", text: c.body })}
-            {c.bodyTruncated && <p class="rn-truncated">{t("release-notes.commit_desc_truncated")}</p>}
+            {c.bodyTruncated && <p class="rn-truncated">{tReleaseNotes("release-notes.commit_desc_truncated")}</p>}
           </li>
         ))}
       </ul>
       {detail.stats && (
         <p class="rn-stats">
           {statsLine(detail.stats)} · {detail.files.length}
-          {detail.filesTruncated ? "+" : ""} {detail.files.length === 1 ? "Datei" : t("release-notes.files")} {t("release-notes.listed")}
+          {detail.filesTruncated ? "+" : ""} {detail.files.length === 1 ? "Datei" : tReleaseNotes("release-notes.files")} {tReleaseNotes("release-notes.listed")}
         </p>
       )}
       {detail.files.length > 0 && (
         <details class="rn-files">
-          <summary>{t("release-notes.files")}</summary>
+          <summary>{tReleaseNotes("release-notes.files")}</summary>
           <ul>
             {detail.files.map((f) => (
               <li key={`${f.status}-${f.path}`}>
@@ -171,7 +172,7 @@ function PrDetail({ detail }: { detail: ReleaseNotesDetail | string | undefined 
               </li>
             ))}
           </ul>
-          {detail.filesTruncated && <p class="rn-truncated">{t("release-notes.filelist_truncated")}</p>}
+          {detail.filesTruncated && <p class="rn-truncated">{tReleaseNotes("release-notes.filelist_truncated")}</p>}
         </details>
       )}
     </div>

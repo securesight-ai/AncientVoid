@@ -3,7 +3,7 @@ import type { EntireTimeline, EntireTrails } from "@ancientvoid/contracts";
 import { loadCheckpoint } from "../../../src/features/git-graph/application/entire.ts";
 import { ENTIRE_PARALLEL, loadEntire, type EntireView } from "../../../src/features/git-graph/application/entire.ts";
 import { gitGraphApi as hubApi } from "../../../src/features/git-graph/infrastructure/api.ts";
-import { t } from "../../../src/shared/i18n/index.ts";
+import { tGitGraph } from "../../../src/features/git-graph/i18n.ts";
 
 /** EPIC-P91 T91.11 / AC-P91-8: Laden neben dem Graphen — nie werfen, immer einen Stand nennen. */
 const report = (trails: number): EntireTrails => ({
@@ -31,7 +31,7 @@ describe("loadEntire", () => {
   it("AC-P91-8: ein Netz- oder Hubfehler wird ein benannter Zustand", async () => {
     const out = collect();
     await expect(loadEntire({ entireTrails: async () => Promise.reject(new Error("offline")), entireTimeline: vi.fn() }, "session=1", out.emit, () => true)).resolves.toBeUndefined();
-    expect(out.last()).toEqual({ status: "unavailable", message: `${t("git-graph.entire_not_connected")}: offline` });
+    expect(out.last()).toEqual({ status: "unavailable", message: `${tGitGraph("git-graph.entire_not_connected")}: offline` });
   });
 
   it("lädt je Branch die Timeline, höchstens drei gleichzeitig; ein Fehlschlag bleibt am Band", async () => {
@@ -81,14 +81,14 @@ describe("loadCheckpoint", () => {
   const entireCheckpoint = vi.fn(async () => ({ ok: false as const, reason: "not_found" as const, message: "Bei Entire nicht gefunden." }));
 
   it("fragt eine ID in falscher Form und ein fremdes Flotten-Ziel gar nicht ab", async () => {
-    expect(await loadCheckpoint({ entireCheckpoint }, "session=1", "--help", false)).toEqual({ status: "unavailable", message: t("git-graph.checkpoint_unqueryable") });
-    expect(await loadCheckpoint({ entireCheckpoint }, "session=1", "a3b2c4d5e6f7", true)).toEqual({ status: "unavailable", message: t("git-graph.entire_remote") });
+    expect(await loadCheckpoint({ entireCheckpoint }, "session=1", "--help", false)).toEqual({ status: "unavailable", message: tGitGraph("git-graph.checkpoint_unqueryable") });
+    expect(await loadCheckpoint({ entireCheckpoint }, "session=1", "a3b2c4d5e6f7", true)).toEqual({ status: "unavailable", message: tGitGraph("git-graph.entire_remote") });
     expect(entireCheckpoint).not.toHaveBeenCalled();
   });
 
   it("zeigt die Meldung von Entire, auch wenn die Abfrage wirft", async () => {
     expect(await loadCheckpoint({ entireCheckpoint }, "session=1", "a3b2c4d5e6f7", false)).toEqual({ status: "unavailable", message: "Bei Entire nicht gefunden." });
-    expect(await loadCheckpoint({ entireCheckpoint: async () => Promise.reject(new Error("501")) }, "session=1", "a3b2c4d5e6f7", false)).toEqual({ status: "unavailable", message: `${t("git-graph.entire_not_connected")}: 501` });
+    expect(await loadCheckpoint({ entireCheckpoint: async () => Promise.reject(new Error("501")) }, "session=1", "a3b2c4d5e6f7", false)).toEqual({ status: "unavailable", message: `${tGitGraph("git-graph.entire_not_connected")}: 501` });
   });
 });
 

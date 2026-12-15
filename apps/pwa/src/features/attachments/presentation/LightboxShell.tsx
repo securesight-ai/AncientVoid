@@ -4,6 +4,7 @@ import type { ComponentChildren } from "preact";
 import { useLayoutEffect } from "preact/hooks";
 import { Button } from "../../../shared/ui/index.ts";
 import { useOverlayFocus } from "./use-overlay-focus.ts";
+import { tAttachments } from "../i18n.ts";
 
 /**
  * Das Vollbild-geruest. Es liegt — wie der Datei-Betrachter und die Medien-Lupe — im `body`:
@@ -53,7 +54,7 @@ export function LightboxShell({
         <span class="attachment-lightbox-actions">
           {download && (
             <a class="attachment-lightbox-dl" href={download.href} download={download.name}>
-              {t("attachments.download")}
+              {tAttachments("attachments.download")}
             </a>
           )}
           <Button onClick={onClose} aria-label={t("common.close")}>

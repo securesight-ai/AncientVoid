@@ -1,6 +1,7 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { composerShell } from "../application/frame.ts";
 import type { ComposerSourceRef } from "../application/ports.ts";
+import { tComposer } from "../i18n.ts";
 
 /**
  * EPIC-P43.5 T43.5-1: sichtbare Quellenchips über dem Eingabefeld.
@@ -25,11 +26,11 @@ function Chip({ source, index, target }: { source: ComposerSourceRef; index: num
         {index}. {source.label}
       </span>
       {source.hash && (
-        <button type="button" class="source-jump link-btn" aria-label={t("session.view_source", { label: source.label })} onClick={() => shell.jumpToSource(source)}>
+        <button type="button" class="source-jump link-btn" aria-label={tComposer("composer.view_source", { label: source.label })} onClick={() => shell.jumpToSource(source)}>
           ↗
         </button>
       )}
-      <button type="button" class="source-remove" aria-label={t("session.remove_source", { label: source.label })} onClick={() => shell.removeSource(target, source.id)}>
+      <button type="button" class="source-remove" aria-label={tComposer("composer.remove_source", { label: source.label })} onClick={() => shell.removeSource(target, source.id)}>
         ×
       </button>
     </span>
@@ -44,7 +45,7 @@ export function SourcePreviewNote({ target }: { target: string }) {
   return (
     <div class="source-preview" data-testid="source-preview">
       <div class="dim source-preview-head">
-        {t("composer.sent_with_next")}
+        {tComposer("composer.sent_with_next")}
         {sources.length} {t("composer.source")}
         {sources.length > 1 ? "n" : ""}):
       </div>

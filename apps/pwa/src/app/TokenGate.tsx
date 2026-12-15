@@ -2,6 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import { Button } from "../shared/ui/index.ts";
 import { t } from "../shared/i18n/index.ts";
 import { classifyGateError, gateMessage, lastHubContact } from "./token-gate.ts";
+import { tApp } from "./i18n.ts";
 
 export type TokenGateDeps = {
   getToken: () => string;
@@ -56,9 +57,9 @@ export function TokenGate({
   return (
     <div class="card form-grid" style="margin-top: 20vh">
       <img class="login-artwork" src={`${import.meta.env.BASE_URL}assets/artwork-tempel.webp`} alt="" width="1280" height="720" />
-      <h2 style="margin: 0">{t("app.sign_in")}</h2>
+      <h2 style="margin: 0">{tApp("app.sign_in")}</h2>
       <p class="dim" style="margin: 0">
-        {t("app.token_intro_1")} <code>{t("app.token_issue")}</code> {t("app.token_intro_2")}
+        {tApp("app.token_intro_1")} <code>{tApp("app.token_issue")}</code> {tApp("app.token_intro_2")}
       </p>
       <label>
         {t("common.device_token")}
@@ -68,7 +69,7 @@ export function TokenGate({
             {...(reveal ? { type: "text" as const } : { type: "password" as const })}
             value={token}
             onInput={(e) => setVal((e.target as HTMLInputElement).value)}
-            placeholder={t("app.token_placeholder")}
+            placeholder={tApp("app.token_placeholder")}
             autocapitalize="off"
             autocorrect="off"
             autocomplete="off"

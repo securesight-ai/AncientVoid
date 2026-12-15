@@ -12,6 +12,7 @@ import {
 import { observedAgo } from "../domain/observed.ts";
 import { Button, Chip, EmptyState } from "../../../shared/ui/index.ts";
 import { DiscoveredRow } from "./DiscoveredRow.tsx";
+import { tDiscovery } from "../i18n.ts";
 
 const KPI: { state: DiscoveryState; label: string }[] = [
   { state: "live", label: "Läuft gerade" },
@@ -136,12 +137,12 @@ export function DiscoveryPane({ onOpen }: { onOpen: (session: DiscoveryOpenedSes
       <input
         class="discovery-search"
         type="search"
-        placeholder={t("discovery.search_sessions_hint")}
-        aria-label={t("discovery.search_sessions")}
+        placeholder={tDiscovery("discovery.search_sessions_hint")}
+        aria-label={tDiscovery("discovery.search_sessions")}
         value={query}
         onInput={(e) => setQuery((e.currentTarget as HTMLInputElement).value)}
       />
-      <div class="discovery-kpis" role="group" aria-label={t("discovery.filter_state")}>
+      <div class="discovery-kpis" role="group" aria-label={tDiscovery("discovery.filter_state")}>
         {KPI.map(({ state, label }) => (
           <button
             key={state}
@@ -155,7 +156,7 @@ export function DiscoveryPane({ onOpen }: { onOpen: (session: DiscoveryOpenedSes
           </button>
         ))}
       </div>
-      <div class="discovery-providers" role="group" aria-label={t("discovery.filter_provider")}>
+      <div class="discovery-providers" role="group" aria-label={tDiscovery("discovery.filter_provider")}>
         {adapterCounts(items).map(({ adapter, count }) => (
           <Chip key={adapter} aria-pressed={adapterFilter.has(adapter)} onClick={() => toggleAdapter(adapter)} active={adapterFilter.has(adapter)}>
             {adapter} <span class="dim">{count}</span>
@@ -166,20 +167,20 @@ export function DiscoveryPane({ onOpen }: { onOpen: (session: DiscoveryOpenedSes
         <span>{stateFilter || adapterFilter.size > 0 ? `${shown.length} von ${items.length} gefunden` : `${items.length} gefunden`}</span>
         {unsupported > 0 && (
           <span class="badge risk-destructive">
-            {unsupported} {t("discovery.unknown_format")}
+            {unsupported} {tDiscovery("discovery.unknown_format")}
           </span>
         )}
       </div>
       {error && <div class="reply-error">{error}</div>}
       {items.length === 0 && <div class="ui-empty">{searching ? "keine Session passt zur Suche" : "keine Sessions gefunden"}</div>}
-      {items.length > 0 && shown.length === 0 && <div class="ui-empty">{t("discovery.no_match")}</div>}
+      {items.length > 0 && shown.length === 0 && <div class="ui-empty">{tDiscovery("discovery.no_match")}</div>}
       {groups.map((group, i) => (
         <details key={`${group.project}|${searching}`} class="project-tile" open={(i === 0 && !group.temporary) || searching}>
           <summary class="project-tile-header">
             <span class="project-tile-name">{group.project}</span>
             <span class="dim">
               {group.total} {t("common.session_cap")}
-              {group.total === 1 ? "" : "en"} {t("discovery.last_frag")} {observedAgo(group.newestAt)}
+              {group.total === 1 ? "" : "en"} {tDiscovery("discovery.last_frag")} {observedAgo(group.newestAt)}
             </span>
           </summary>
           <div class="discovery-grid">
@@ -200,7 +201,7 @@ export function DiscoveryPane({ onOpen }: { onOpen: (session: DiscoveryOpenedSes
                   {subs.length > 0 && (
                     <details class="discovery-subagents">
                       <summary class="dim">
-                        {subs.length} {t("discovery.subagent")}
+                        {subs.length} {tDiscovery("discovery.subagent")}
                         {subs.length === 1 ? "" : "en"}
                       </summary>
                       {subs.map(row)}

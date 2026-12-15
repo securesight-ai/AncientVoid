@@ -1,5 +1,5 @@
-import { t } from "../../../shared/i18n/index.ts";
 import type { KeyModifiers, SpecialKey } from "../domain/terminal-keys.ts";
+import { tTerminal, type TerminalI18nKey } from "../i18n.ts";
 
 /**
  * ADR-0087 Nachtrag 2026-11-28: Terminal-Tastenleiste im Termux-Muster —
@@ -16,7 +16,7 @@ interface KeyDef {
   mod: "ctrl" | "alt" | null;
   label: string;
   /** i18n-Key für den aria-label (Pfeile/Enter); lateinische Kürzel tragen sich selbst. */
-  ariaKey?: string;
+  ariaKey?: TerminalI18nKey;
 }
 
 const ROWS: KeyDef[][] = [
@@ -52,7 +52,7 @@ interface TerminalKeysProps {
 export function TerminalKeys({ disabled, sticky, onToggleSticky, onKey }: TerminalKeysProps) {
   const hold = (e: { preventDefault(): void }) => e.preventDefault();
   return (
-    <div class="terminal-keys" data-testid="terminal-keys" role="group" aria-label={t("terminal.keys_row")}>
+    <div class="terminal-keys" data-testid="terminal-keys" role="group" aria-label={tTerminal("terminal.keys_row")}>
       {ROWS.map((row, i) => (
         <div class="terminal-keys-row" key={i}>
           {row.map((def) =>
@@ -64,7 +64,7 @@ export function TerminalKeys({ disabled, sticky, onToggleSticky, onKey }: Termin
                 data-testid={`terminal-key-${def.mod}`}
                 disabled={disabled}
                 aria-pressed={sticky[def.mod!]}
-                aria-label={def.mod === "ctrl" ? t("terminal.key_ctrl") : t("terminal.key_alt")}
+                aria-label={def.mod === "ctrl" ? tTerminal("terminal.key_ctrl") : tTerminal("terminal.key_alt")}
                 onPointerDown={hold}
                 onContextMenu={hold}
                 onClick={() => onToggleSticky(def.mod!)}
@@ -78,7 +78,7 @@ export function TerminalKeys({ disabled, sticky, onToggleSticky, onKey }: Termin
                 class="terminal-key"
                 data-testid={`terminal-key-${def.key}`}
                 disabled={disabled}
-                aria-label={def.ariaKey ? t(def.ariaKey) : def.label}
+                aria-label={def.ariaKey ? tTerminal(def.ariaKey) : def.label}
                 onPointerDown={hold}
                 onContextMenu={hold}
                 onClick={() => onKey(def.key!)}

@@ -1,7 +1,7 @@
-import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import type { PcState } from "../session-deps.ts";
 import type { SessionAwareApi } from "../application/ports.ts";
+import { tSession } from "../i18n.ts";
 
 const CLOSED: PcState = { open: false };
 
@@ -51,14 +51,14 @@ export function PcOpenNotice({ pc, resume }: { pc: PcState; resume?: { argv: str
     : `claude --resume ${pc.nativeSessionId}`;
   return (
     <div class="pc-open-notice dim" role="note">
-      <strong>{t("session.open_on_pc")}{pc.name ? ` (${pc.name})` : ""}.</strong>{" "}
+      <strong>{tSession("session.open_on_pc")}{pc.name ? ` (${pc.name})` : ""}.</strong>{" "}
       {pc.kind === "background" ? (
         <>
-          {t("session.background_session_live_with")} <code>{t("session.claude_attach")} {short}</code>.
+          {tSession("session.background_session_live_with")} <code>{tSession("session.claude_attach")} {short}</code>.
         </>
       ) : (
         <>
-          {t("session.what_you_send_shows_later")} <code>{resumeCmd}</code>.
+          {tSession("session.what_you_send_shows_later")} <code>{resumeCmd}</code>.
         </>
       )}
     </div>

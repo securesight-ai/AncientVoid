@@ -1,8 +1,9 @@
-import { t, sttLocale } from "../../../shared/i18n/index.ts";
+import { sttLocale } from "../../../shared/i18n/index.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { sttFrame } from "../application/frame.ts";
 import { grund as ablehnungsGrund, titelDesKnopfs, waehlePfad, type SttFaehigkeiten, type SttModus } from "../application/mode.ts";
 import type { ContinuousSttHandle, SttRecorder } from "../application/ports.ts";
+import { tStt } from "../i18n.ts";
 
 /** BUG-0157: Wie lange das Feedback nach dem Aufnahmeende sichtbar bleibt, bevor die Blende ausblendet. */
 const FEEDBACK_HIDE_MS = 10_000;
@@ -113,7 +114,7 @@ export function usePushToTalk() {
   useEffect(() => {
     if (!active) return;
     capTimer.current = setTimeout(() => {
-      setInfo(t("stt.limit_15min"));
+      setInfo(tStt("stt.limit_15min"));
       if (handle.current) handle.current.stop();
       else if (recorder.current) void stopLocal();
     }, MAX_DICTATION_MS);
@@ -130,7 +131,7 @@ export function usePushToTalk() {
   useEffect(() => {
     if (!recording) return;
     const notice = () => {
-      if (document.visibilityState === "hidden") setInfo(t("stt.locked_reco"));
+      if (document.visibilityState === "hidden") setInfo(tStt("stt.locked_reco"));
       else setInfo("");
     };
     const lost = () => {
@@ -140,7 +141,7 @@ export function usePushToTalk() {
       rec.cancel();
       setRecording(false);
       setPartial("");
-      setError(t("stt.mic_lost"));
+      setError(tStt("stt.mic_lost"));
     };
     document.addEventListener("visibilitychange", notice);
     const track = recorder.current?.track();
@@ -153,9 +154,9 @@ export function usePushToTalk() {
 
   const applyText = async (text: string, meta?: string) => {
     const where = await paste.pasteTranscript(text);
-    if (where === "nowhere") setError(t("stt.no_field_focus"));
-    else if (where === "clipboard-only") setInfo(`${meta ? `${meta} · ` : ""}${t("stt.clipboard_only_nofield")}`);
-    else setInfo(meta ?? t("stt.inserted"));
+    if (where === "nowhere") setError(tStt("stt.no_field_focus"));
+    else if (where === "clipboard-only") setInfo(`${meta ? `${meta} · ` : ""}${tStt("stt.clipboard_only_nofield")}`);
+    else setInfo(meta ?? tStt("stt.inserted"));
   };
 
   const stopLocal = async () => {
@@ -170,19 +171,19 @@ export function usePushToTalk() {
       blob = await rec.stop();
       const res = await rec.transcribe(blob);
       if (res.text) {
-        await applyText(res.text, `${t("stt.meta_local", { engine: res.engine, s: (res.k6Ms / 1000).toFixed(1) })}${streamNotice ? ` · ${t("stt.no_live_preview")}` : ""}`);
+        await applyText(res.text, `${tStt("stt.meta_local", { engine: res.engine, s: (res.k6Ms / 1000).toFixed(1) })}${streamNotice ? ` · ${tStt("stt.no_live_preview")}` : ""}`);
         // ADR-0092: die Aufnahme bleibt — fuer eine spaetere Neu-Erkennung aus der Ablage.
         await gemerkt({ blob, seconds: dauer, engine: res.engine, text: res.text });
       } else {
-        setError(t("stt.nothing_retry"));
-        await gemerkt({ blob, seconds: dauer, failed: true, reason: t("stt.nothing_recognized") });
+        setError(tStt("stt.nothing_retry"));
+        await gemerkt({ blob, seconds: dauer, failed: true, reason: tStt("stt.nothing_recognized") });
       }
     } catch (err) {
       // BUG-0214: nach einem Ausfall der eigenen Erkennung die Auskunft neu holen — sonst
       // hält die App für den Rest der Sitzung an einem toten Weg fest.
       const fresh = await engine.refreshSttStatus().catch(() => ({ available: false as const }));
       setLocalStt(fresh);
-      const grund = err instanceof Error ? err.message : t("stt.recognition_failed");
+      const grund = err instanceof Error ? err.message : tStt("stt.recognition_failed");
       const faehigkeiten = ableitbar(localStt);
       setError(
         fresh.available
@@ -191,8 +192,8 @@ export function usePushToTalk() {
             // Wer "lokal" gewaehlt hat, kriegt NICHT heimlich die Cloud untergeschoben.
             ? `${grund} — ${ablehnungsGrund("lokal", { ...faehigkeiten, lokalVerfuegbar: false })}`
             : engine.speechRecognitionSupported()
-              ? t("stt.fallback_browser", { reason: grund })
-              : t("stt.unreachable_now", { reason: grund }),
+              ? tStt("stt.fallback_browser", { reason: grund })
+              : tStt("stt.unreachable_now", { reason: grund }),
       );
       // ADR-0092: der Fehlversuch bleibt als Sprachnachricht liegen und darf neu
       // erkannt werden, sobald die Erkennung wieder laeuft.
@@ -223,16 +224,16 @@ export function usePushToTalk() {
         const took = secondsRef.current;
         if (info.reason === "fatal") {
           setPartial("");
-          setError(info.message ?? t("stt.recognition_failed"));
+          setError(info.message ?? tStt("stt.recognition_failed"));
           return;
         }
         if (!info.text) {
           setPartial("");
-          setError(info.message ?? t("stt.nothing_heard"));
+          setError(info.message ?? tStt("stt.nothing_heard"));
           return;
         }
         setPartial("");
-        void applyText(info.text, `${t("stt.dictation_meta", { s: took })}${restarts ? ` · ${t("stt.restarted_n", { n: restarts })}` : ""}`);
+        void applyText(info.text, `${tStt("stt.dictation_meta", { s: took })}${restarts ? ` · ${tStt("stt.restarted_n", { n: restarts })}` : ""}`);
       },
     });
     setListening(true);
@@ -266,14 +267,14 @@ export function usePushToTalk() {
       setStreamNotice("");
       // BUG-0177: ohne streamendes ASR am Hub kann es keine Live-Wörter geben —
       // das muss sichtbar gesagt werden, sonst hält die Person die App für kaputt.
-      if (!localStt.streaming) setStreamNotice(t("stt.needs_streaming_asr"));
+      if (!localStt.streaming) setStreamNotice(tStt("stt.needs_streaming_asr"));
       try {
         const rec = engine.createRecorder();
         await rec.start(() => void stopLocal(), { onPartial: setPartial, onStreamError: setStreamNotice });
         recorder.current = rec;
         setRecording(true);
       } catch {
-        setError(t("stt.mic_denied"));
+        setError(tStt("stt.mic_denied"));
       }
       return;
     }

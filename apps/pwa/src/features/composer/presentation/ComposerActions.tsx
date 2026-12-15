@@ -1,10 +1,10 @@
 import type { ComponentChildren } from "preact";
-import { t } from "../../../shared/i18n/index.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import type { ComposerAttachment } from "../application/ports.ts";
 import { renderAttachmentPicker, renderShelfButton } from "../application/frame.ts";
 import { SourceChips, SourcePreviewNote } from "./SourceChips.tsx";
 import { WandGlyph } from "./WandGlyph.tsx";
+import { tComposer } from "../i18n.ts";
 
 export function ComposerActions(props: {
   value: string;
@@ -57,8 +57,8 @@ export function ComposerActions(props: {
           <Button
             icon
             class="composer-clear"
-            aria-label={t("composer.clear_input")}
-            title={t("composer.clear_input")}
+            aria-label={tComposer("composer.clear_input")}
+            title={tComposer("composer.clear_input")}
             disabled={disabled}
             onClick={() => onChange("")}
           >
@@ -67,8 +67,8 @@ export function ComposerActions(props: {
         )}
         <Button
           aria-pressed={expanded}
-          aria-label={expanded ? t("composer.shrink_input") : t("composer.maximize_input")}
-          title={expanded ? t("composer.unmaximize_input") : t("composer.enlarge_input")}
+          aria-label={expanded ? tComposer("composer.shrink_input") : tComposer("composer.maximize_input")}
+          title={expanded ? tComposer("composer.unmaximize_input") : tComposer("composer.enlarge_input")}
           disabled={disabled}
           onClick={() => setExpanded((v) => !v)}
           icon
@@ -77,13 +77,13 @@ export function ComposerActions(props: {
           {expanded ? "⤡" : "⤢"}
         </Button>
         {enhancing ? (
-          <span class="enhance-spinner" role="status" aria-label={t("composer.prompt_being_improved")} data-testid="enhance-spinner" />
+          <span class="enhance-spinner" role="status" aria-label={tComposer("composer.prompt_being_improved")} data-testid="enhance-spinner" />
         ) : (
           <Button
-            aria-label={t("composer.improve")}
+            aria-label={tComposer("composer.improve")}
             onClick={enhance}
             disabled={disabled || !enhanceSupported || !value.trim()}
-            title={enhanceSupported ? t("composer.improve_title") : t("composer.not_available")}
+            title={enhanceSupported ? tComposer("composer.improve_title") : tComposer("composer.not_available")}
             icon
             class="icon-btn composer-more"
           >

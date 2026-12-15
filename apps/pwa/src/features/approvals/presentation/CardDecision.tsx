@@ -5,6 +5,7 @@ import { approvalsApi } from "../application/frame.ts";
 import type { ApprovalRequest, ApprovalsClient } from "../application/ports.ts";
 import { toolInputText } from "../domain/tool-input.ts";
 import { AssessmentBadge } from "./AssessmentBadge.tsx";
+import { tApprovals } from "../i18n.ts";
 
 function secondsLeft(timeoutAt: string): number {
   return Math.max(0, Math.round((new Date(timeoutAt).getTime() - Date.now()) / 1000));
@@ -33,7 +34,7 @@ export function CardDecision({
       await client.decideApproval(req.id, decision);
       onDecided();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("approvals.decision_failed"));
+      setError(err instanceof Error ? err.message : tApprovals("approvals.decision_failed"));
       setBusy(false);
     }
   };
@@ -59,13 +60,13 @@ export function CardDecision({
           variant="primary"
           class={busy ? "busy" : undefined}
         >
-          {req.tool ? t("approvals.allow") : t("approvals.approve")}
+          {req.tool ? tApprovals("approvals.allow") : t("approvals.approve")}
         </Button>
         <Button disabled={busy} onClick={() => void decide("reject")} variant="danger">
           {t("approvals.decline")}
         </Button>
         <span class="card-decision-left num dim">
-          {t("approvals.still")} {secondsLeft(req.timeoutAt)} s
+          {tApprovals("approvals.still")} {secondsLeft(req.timeoutAt)} s
         </span>
       </div>
     </div>

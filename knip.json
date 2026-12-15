@@ -44,7 +44,9 @@
     },
     "apps/pwa": {
       "entry": [
-        "src/app/demo-main.ts"
+        "src/app/demo-main.ts",
+        "src/features/*/i18n.ts",
+        "src/app/i18n.ts"
       ],
       "ignoreDependencies": [
         "@fontsource/*"

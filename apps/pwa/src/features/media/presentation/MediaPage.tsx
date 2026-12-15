@@ -1,4 +1,3 @@
-import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import type { MediaTab } from "@ancientvoid/contracts";
 import { mediaFrame } from "../application/frame.ts";
@@ -8,6 +7,7 @@ import { PlayerTab } from "./PlayerTab.tsx";
 import { YoutubeTab } from "./YoutubeTab.tsx";
 import { StreamingTab } from "./StreamingTab.tsx";
 import { GamesTab } from "./GamesTab.tsx";
+import { tMedia } from "../i18n.ts";
 
 /**
  * EPIC-P104 (ADR-0147): der Medien-Hub — ein Tab-Container, der aus der
@@ -29,7 +29,7 @@ export function MediaPage() {
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
   const sorted = [...tabs].sort((a, b) => a.order - b.order);
-  if (!sorted.length) return <EmptyState text={t("media.not_available")} />;
+  if (!sorted.length) return <EmptyState text={tMedia("media.not_available")} />;
   const defaultId = sorted[0]!.id;
   const active = sorted.some((x) => x.id === tab) ? tab : defaultId;
   const select = (id: string) => {

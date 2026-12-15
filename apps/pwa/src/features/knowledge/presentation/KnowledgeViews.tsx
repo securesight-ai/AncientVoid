@@ -1,5 +1,6 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { Button } from "../../../shared/ui/index.ts";
+import { tKnowledge } from "../i18n.ts";
 
 export interface KnowledgeDocument {
   ref: string;
@@ -29,12 +30,12 @@ export function KnowledgeDocView({ doc, canGraph, busy, onNeighbors, onOpen }: {
         <h3>{doc.title ?? doc.ref}</h3>
         <code>{doc.ref}</code>
         {canGraph && (
-          <Button aria-label={t("knowledge.show_neighbors")} onClick={() => onNeighbors(doc.ref)} disabled={busy}>
-            {t("knowledge.neighbors")}
+          <Button aria-label={tKnowledge("knowledge.show_neighbors")} onClick={() => onNeighbors(doc.ref)} disabled={busy}>
+            {tKnowledge("knowledge.neighbors")}
           </Button>
         )}
       </header>
-      {doc.truncated && <div class="knowledge-truncated">{t("knowledge.doc_capped")}</div>}
+      {doc.truncated && <div class="knowledge-truncated">{tKnowledge("knowledge.doc_capped")}</div>}
       <pre>{doc.content}</pre>
       {(doc.outlinks?.length ?? 0) + (doc.backlinks?.length ?? 0) > 0 && (
         <div class="knowledge-links">
@@ -57,8 +58,8 @@ export function KnowledgeDocView({ doc, canGraph, busy, onNeighbors, onOpen }: {
 export function KnowledgeGraphView({ graph, onOpen }: { graph: KnowledgeNeighbors; onOpen: (ref: string) => void }) {
   return (
     <section class="knowledge-graph" data-testid="knowledge-panel-graph">
-      <h3>{t("knowledge.neighbors_of")} {graph.nodes[0]?.ref}</h3>
-      {graph.truncated && <div class="knowledge-truncated">{t("knowledge.graph_capped")}</div>}
+      <h3>{tKnowledge("knowledge.neighbors_of")} {graph.nodes[0]?.ref}</h3>
+      {graph.truncated && <div class="knowledge-truncated">{tKnowledge("knowledge.graph_capped")}</div>}
       <ul class="knowledge-graph-nodes" role="list">
         {graph.nodes.map((n) => (
           <li key={n.ref}>
@@ -68,7 +69,7 @@ export function KnowledgeGraphView({ graph, onOpen }: { graph: KnowledgeNeighbor
           </li>
         ))}
       </ul>
-      <p class="knowledge-graph-edges dim">{graph.edges.length} {t("knowledge.edges")}</p>
+      <p class="knowledge-graph-edges dim">{graph.edges.length} {tKnowledge("knowledge.edges")}</p>
     </section>
   );
 }
@@ -90,7 +91,7 @@ interface AddProps {
 export function KnowledgeAdd({ label, canAdd, offline, busy, text, onText, target, onTarget, pending, onSubmit, onDecide }: AddProps) {
   return (
     <section class="knowledge-add">
-      <h3>{t("knowledge.note_to")}{label}{t("knowledge.quote_approval")}</h3>
+      <h3>{tKnowledge("knowledge.note_to")}{label}{tKnowledge("knowledge.quote_approval")}</h3>
       {canAdd ? (
         <form
           onSubmit={(e) => {
@@ -101,18 +102,18 @@ export function KnowledgeAdd({ label, canAdd, offline, busy, text, onText, targe
           <textarea
             data-testid="knowledge-add-text"
             rows={3}
-            placeholder={t("knowledge.note_text")}
+            placeholder={tKnowledge("knowledge.note_text")}
             value={text}
             onInput={(e) => onText((e.currentTarget as HTMLTextAreaElement).value)}
             disabled={offline}
           />
-          <input data-testid="knowledge-add-ref" type="text" placeholder={t("knowledge.own_ref")} value={target} onInput={(e) => onTarget((e.currentTarget as HTMLInputElement).value)} disabled={offline} />
+          <input data-testid="knowledge-add-ref" type="text" placeholder={tKnowledge("knowledge.own_ref")} value={target} onInput={(e) => onTarget((e.currentTarget as HTMLInputElement).value)} disabled={offline} />
           <Button type="submit" disabled={busy || offline || !text.trim()} data-testid="knowledge-add-submit">
-            {t("knowledge.queue_approval")}
+            {tKnowledge("knowledge.queue_approval")}
           </Button>
         </form>
       ) : (
-        <p class="dim">{t("knowledge.no_write_tool")}</p>
+        <p class="dim">{tKnowledge("knowledge.no_write_tool")}</p>
       )}
       {pending.length > 0 && (
         <ul class="knowledge-pending" role="list" data-testid="knowledge-pending">

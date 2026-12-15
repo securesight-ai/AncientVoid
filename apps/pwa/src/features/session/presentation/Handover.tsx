@@ -11,6 +11,7 @@ export type HandoverApi = Pick<
 >;
 import { HANDOVER_CATEGORIES, type ProviderFailure } from "../domain/handover.ts";
 import { Button, Sheet } from "../../../shared/ui/index.ts";
+import { tSession } from "../i18n.ts";
 
 /**
  * EPIC-P21 T21.2: a provider failure (login expired, rate limit, quota) is shown in words, and the work can
@@ -27,7 +28,7 @@ export function HandoverBar({ failure, session, api, onHandedOver, onRepaired }:
     setError(null);
     try {
       const ack = await api.repairSession(session.id);
-      if (!ack.ok) throw new Error(ack.detail ?? t("session.repair_failed"));
+      if (!ack.ok) throw new Error(ack.detail ?? tSession("session.repair_failed"));
       await onRepaired();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -43,12 +44,12 @@ export function HandoverBar({ failure, session, api, onHandedOver, onRepaired }:
       </div>
       {failure.category === "session" && (
         <Button  disabled={repairing} onClick={() => void repair()} variant="primary" class={repairing ? "busy" : undefined}>
-          {repairing ? t("session.repaired") : t("session.continue_here")}
+          {repairing ? tSession("session.repaired") : tSession("session.continue_here")}
         </Button>
       )}
       {!open && (
         <Button onClick={() => setOpen(true)}>
-          {t("session.hand_over_to_other")}
+          {tSession("session.hand_over_to_other")}
         </Button>
       )}
       {open && <HandoverForm session={session} api={api} onCancel={() => setOpen(false)} onHandedOver={onHandedOver} />}
@@ -128,7 +129,7 @@ export function HandoverForm({ session, api, onCancel, onHandedOver }: { session
       setBeforeTighten(prompt);
       setPrompt(result.enhanced.slice(0, 3500));
     } catch (e) {
-      setError(e instanceof Error ? e.message : t("session.tighten_failed"));
+      setError(e instanceof Error ? e.message : tSession("session.tighten_failed"));
     } finally {
       setTightening(false);
     }
@@ -149,8 +150,8 @@ export function HandoverForm({ session, api, onCancel, onHandedOver }: { session
     <div class="handover-form">
       <label>
         {t("newsession.target")}
-        <select value={target} onChange={(e) => setTarget((e.target as HTMLSelectElement).value)} aria-label={t("newsession.target_provider")}>
-          <option value="">{t("newsession.choose_dash")}</option>
+        <select value={target} onChange={(e) => setTarget((e.target as HTMLSelectElement).value)} aria-label={tSession("session.target_provider")}>
+          <option value="">{tSession("session.choose_dash")}</option>
           {adapters.map((a) => (
             <option key={a.id} value={a.id}>
               {a.id}
@@ -161,7 +162,7 @@ export function HandoverForm({ session, api, onCancel, onHandedOver }: { session
       {canPickModel && (
         <label>
           {t("common.model")}
-          <select value={model} onChange={(e) => setModel((e.target as HTMLSelectElement).value)} aria-label={t("newsession.target_model")}>
+          <select value={model} onChange={(e) => setModel((e.target as HTMLSelectElement).value)} aria-label={tSession("session.target_model")}>
             <option value="">{t("session.harness_default")}</option>
             {models.map((m) => (
               <option key={m.id} value={m.id}>
@@ -172,13 +173,13 @@ export function HandoverForm({ session, api, onCancel, onHandedOver }: { session
         </label>
       )}
       <label>
-        {t("session.handover_text_first_input")}
-        <textarea rows={8} value={prompt} onInput={(e) => setPrompt((e.target as HTMLTextAreaElement).value)} aria-label={t("session.handover_text")} maxLength={3500} />
+        {tSession("session.handover_text_first_input")}
+        <textarea rows={8} value={prompt} onInput={(e) => setPrompt((e.target as HTMLTextAreaElement).value)} aria-label={tSession("session.handover_text")} maxLength={3500} />
       </label>
       {error && <div class="error">{error}</div>}
       <div class="approval-actions">
-        <Button  disabled={busy || tightening || !target || !prompt.trim()} onClick={() => void tighten()} title={target ? t("session.text_goes_to", { "target": target }) : t("session.choose_target_first")} class={tightening ? "busy" : undefined}>
-          {tightening ? t("session.formulating") : t("session.tighten_with_model")}
+        <Button  disabled={busy || tightening || !target || !prompt.trim()} onClick={() => void tighten()} title={target ? tSession("session.text_goes_to", { "target": target }) : tSession("session.choose_target_first")} class={tightening ? "busy" : undefined}>
+          {tightening ? tSession("session.formulating") : tSession("session.tighten_with_model")}
         </Button>
         {beforeTighten !== null && (
           <Button onClick={() => { setPrompt(beforeTighten); setBeforeTighten(null); }}>
@@ -186,7 +187,7 @@ export function HandoverForm({ session, api, onCancel, onHandedOver }: { session
           </Button>
         )}
         <Button  disabled={busy || !target || !prompt.trim()} onClick={() => void go()} variant="primary" class={busy ? "busy" : undefined}>
-          {busy ? t("session.starting") : t("session.hand_over")}
+          {busy ? tSession("session.starting") : tSession("session.hand_over")}
         </Button>
         <Button disabled={busy} onClick={onCancel}>
           {t("common.cancel")}

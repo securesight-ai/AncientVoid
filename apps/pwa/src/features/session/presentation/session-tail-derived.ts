@@ -14,6 +14,7 @@ import { sessionLoops } from "../application/frame.ts";
 import { lastAssistantQuestion } from "./QuickConfirm.tsx";
 import { workspaceKindOf } from "../application/workspace-kind.ts";
 import type { SessionTailModel } from "../application/session-tail-model.ts";
+import { tSession } from "../i18n.ts";
 
 /** Pure derived view fields from the SessionTail model (no new state). */
 function deriveSessionTailView(m: SessionTailModel) {
@@ -112,7 +113,7 @@ function deriveSessionTailView(m: SessionTailModel) {
     record.harness === "ide"
       ? "IDE"
       : record.harness === "desktop-app"
-        ? t("session.details_desktop_app")
+        ? tSession("session.details_desktop_app")
         : "CLI";
   const agentQuestion = lastAssistantQuestion(shownEvents);
   const changed = changeSummary(diff);

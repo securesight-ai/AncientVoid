@@ -1,8 +1,9 @@
 /** Kopie aus shared/SpeakButton.tsx (EPIC-P112 T112.83) — TTS über application/frame. */
-import { t } from "../../../shared/i18n/index.ts";
+import { t, type I18nKey } from "../../../shared/i18n/index.ts";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { approvalsTts } from "../application/frame.ts";
 import type { ApprovalsTtsStatus } from "../application/ports.ts";
+import { tApprovals } from "../i18n.ts";
 
 /** UI-Entscheidung aus dem Hub-Status: nennt der Knopf einen Grund, ist er aus. */
 export function ttsBlockReason(status: ApprovalsTtsStatus): "tts.reason_unconfigured" | "tts.reason_unreachable" | null {
@@ -18,7 +19,7 @@ type Phase = "idle" | "loading" | "playing" | "error";
  */
 export function SpeakButton({ text, class: cls }: { text: string; class?: string }) {
   const [phase, setPhase] = useState<Phase>("idle");
-  const [blocked, setBlocked] = useState<string | null>(null);
+  const [blocked, setBlocked] = useState<I18nKey | null>(null);
   const [error, setError] = useState<string | null>(null);
   const run = useRef(0);
   const tts = approvalsTts();
@@ -62,13 +63,13 @@ export function SpeakButton({ text, class: cls }: { text: string; class?: string
     phase === "loading"
       ? t("common.loading_dots")
       : phase === "playing"
-        ? t("tts.stop")
+        ? tApprovals("approvals.stop")
         : phase === "error"
           ? t("tts.error")
           : blocked
-            ? t(blocked === "tts.reason_unconfigured" ? "tts.play_setup" : "tts.play_offline")
-            : t("tts.play");
-  const hint = phase === "error" && error ? error : blocked ? t(blocked) : truncated ? t("tts.truncated_title") : undefined;
+            ? tApprovals(blocked === "tts.reason_unconfigured" ? "approvals.play_setup" : "approvals.play_offline")
+            : tApprovals("approvals.play");
+  const hint = phase === "error" && error ? error : blocked ? t(blocked) : truncated ? tApprovals("approvals.truncated_title") : undefined;
 
   return (
     <>
@@ -79,7 +80,7 @@ export function SpeakButton({ text, class: cls }: { text: string; class?: string
         data-phase={phase}
         disabled={blocked !== null || phase === "loading"}
         title={hint ?? undefined}
-        aria-label={`${t("tts.play")}${truncated ? ` — ${t("tts.truncated")}` : ""}${hint ? ` — ${hint}` : ""}`}
+        aria-label={`${tApprovals("approvals.play")}${truncated ? ` — ${tApprovals("approvals.truncated")}` : ""}${hint ? ` — ${hint}` : ""}`}
         onClick={(ev) => {
           ev.stopPropagation();
           void toggle();
@@ -87,7 +88,7 @@ export function SpeakButton({ text, class: cls }: { text: string; class?: string
       >
         {phase === "playing" ? "⏸" : "▶"} {label}
       </button>
-      {truncated && phase !== "idle" && <span class="dim tts-cut">{t("tts.truncated")}</span>}
+      {truncated && phase !== "idle" && <span class="dim tts-cut">{tApprovals("approvals.truncated")}</span>}
       {phase === "error" && error && <span class="dim tts-err">{error}</span>}
     </>
   );

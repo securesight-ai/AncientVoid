@@ -4,6 +4,7 @@ import { SettingRow, SettingsSection } from "./parts.tsx";
 import { settingsApi } from "../application/frame.ts";
 import { CompactionSetting } from "./CompactionSetting.tsx";
 import { Button } from "../../../shared/ui/index.ts";
+import { tSettings } from "../i18n.ts";
 
 /**
  * T7.10: the Gemini key for reading images and scans the local OCR can't.
@@ -43,16 +44,16 @@ export function GeminiSettings() {
   };
 
   return (
-    <SettingsSection title={t("settings.services")} testid="gemini-settings">
+    <SettingsSection title={tSettings("settings.services")} testid="gemini-settings">
       <CompactionSetting />
-      <SettingRow label={t("settings.gemini_reads")}>
+      <SettingRow label={tSettings("settings.gemini_reads")}>
         <span class={state?.configured ? "gemini-state ok" : "gemini-state dim"}>{state === null ? "…" : state.configured ? "Schlüssel hinterlegt ✓" : "kein Schlüssel"}</span>
       </SettingRow>
       <div class="dim settings-intro">
-        {t("settings.google_fallback")}
+        {tSettings("settings.google_fallback")}
       </div>
       <label>
-        {t("settings.api_key_full")}
+        {tSettings("settings.api_key_full")}
         <input type="password" value={key} onInput={(e) => setKey((e.target as HTMLInputElement).value)} placeholder={state?.configured ? "neuen Schlüssel eingeben, um ihn zu ersetzen" : "AIza…"} autocomplete="off" />
       </label>
       <label>
@@ -65,7 +66,7 @@ export function GeminiSettings() {
         </Button>
         {state?.configured && (
           <Button disabled={busy} onClick={() => void save({ apiKey: null })} variant="danger">
-            {t("settings.remove_key")}
+            {tSettings("settings.remove_key")}
           </Button>
         )}
       </div>

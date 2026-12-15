@@ -1,9 +1,9 @@
-import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { CodeFile } from "../application/ports.ts";
 import { WINDOW } from "../domain/labels.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { IdentityLine } from "./IdentityLine.tsx";
+import { tCode } from "../i18n.ts";
 
 export function FileView({
   file,
@@ -32,11 +32,11 @@ export function FileView({
   return (
     <div class="code-file">
       <div class="code-file-head">
-        <Button onClick={onBack}>{t("code.back_search")}</Button>
+        <Button onClick={onBack}>{tCode("code.back_search")}</Button>
         <div class="code-file-title">
           <strong>{file.path}</strong>
           <span class="dim">
-            {file.language} · {total} {t("code.lines")}
+            {file.language} · {total} {tCode("code.lines")}
             {file.blobSha ? ` · ${file.blobSha.slice(0, 8)}` : ""}
           </span>
         </div>
@@ -44,17 +44,17 @@ export function FileView({
       <IdentityLine identity={file.identity} />
       {file.changed && (
         <button type="button" class="code-changed" onClick={onOpenDiff}>
-          {t("code.changed_session")}
-          {file.changed.additions} −{file.changed.deletions} {t("code.forward_diff")}
+          {tCode("code.changed_session")}
+          {file.changed.additions} −{file.changed.deletions} {tCode("code.forward_diff")}
         </button>
       )}
       {file.binary ? (
-        <div class="ui-empty">{t("code.binary_file")}</div>
+        <div class="ui-empty">{tCode("code.binary_file")}</div>
       ) : (
         <>
           {start > 1 && (
             <Button onClick={() => setStart(Math.max(1, start - WINDOW))} class="code-more">
-              {t("code.lines_before")}
+              {tCode("code.lines_before")}
             </Button>
           )}
           <ol class="code-lines" start={start}>
@@ -72,10 +72,10 @@ export function FileView({
           </ol>
           {end < total && (
             <Button onClick={() => setStart(start + WINDOW)} class="code-more">
-              {t("code.lines_after")}
+              {tCode("code.lines_after")}
             </Button>
           )}
-          {file.truncated && <div class="dim">{t("code.file_too_big")}</div>}
+          {file.truncated && <div class="dim">{tCode("code.file_too_big")}</div>}
         </>
       )}
     </div>

@@ -3,6 +3,7 @@ import type { SecretHold } from "@ancientvoid/contracts";
 import { t } from "../../../shared/i18n/index.ts";
 import { Button, Modal } from "../../../shared/ui/index.ts";
 import { accessCopyPath, accessOnSecretHold } from "../application/frame.ts";
+import { tAccess } from "../i18n.ts";
 
 /**
  * EPIC-P97 T97.3: the hub held a message with a secret. Nothing was stored; the
@@ -36,16 +37,16 @@ export function SecretHoldDialog() {
 
   if (!held) return null;
   return (
-    <Modal open onClose={() => settle(false)} label={t("access.held_title")} title={t("access.held_title")} testid="secret-hold">
-      <p class="ui-modal-text">{t("access.held_body", { names: held.names.join(", ") })}</p>
+    <Modal open onClose={() => settle(false)} label={tAccess("access.held_title")} title={tAccess("access.held_title")} testid="secret-hold">
+      <p class="ui-modal-text">{tAccess("access.held_body", { names: held.names.join(", ") })}</p>
       <code class="access-path">{held.path}</code>
       <div class="ui-modal-actions">
         <Button class="ui-modal-cancel" onClick={() => settle(false)}>
-          {t("access.held_back")}
+          {tAccess("access.held_back")}
         </Button>
-        <Button onClick={() => void accessCopyPath(held.path).then(setCopied)}>{copied ? t("session.copied") : t("access.copy_path")}</Button>
+        <Button onClick={() => void accessCopyPath(held.path).then(setCopied)}>{copied ? t("session.copied") : tAccess("access.copy_path")}</Button>
         <Button variant="danger" onClick={() => settle(true)}>
-          {t("access.held_send")}
+          {tAccess("access.held_send")}
         </Button>
       </div>
     </Modal>

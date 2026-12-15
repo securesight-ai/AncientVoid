@@ -1,9 +1,9 @@
 import { useState } from "preact/hooks";
 import type { PromptRecommendation } from "@ancientvoid/contracts";
-import { t } from "../../../shared/i18n/index.ts";
 import { isEnhanceSupported, recommendationPrefix } from "../domain/enhance-support.ts";
 import { saveSelectedSkill, saveSelectedWorkflow } from "./frame.ts";
 import type { ComposerClient, EnhancePreview } from "./ports.ts";
+import { tComposer } from "../i18n.ts";
 
 /** Verbessern + Empfehlung + Feedback (T1.5-8 / EPIC-P68). */
 export function useEnhance(opts: {
@@ -43,10 +43,10 @@ export function useEnhance(opts: {
       try {
         setRecommendation(await api.recommendPrompt(project, result.enhanced));
       } catch (err) {
-        setRecommendError(err instanceof Error ? err.message : t("composer.recommend_failed"));
+        setRecommendError(err instanceof Error ? err.message : tComposer("composer.recommend_failed"));
       }
     } catch (err) {
-      setEnhanceError(err instanceof Error ? err.message : t("composer.improve_failed"));
+      setEnhanceError(err instanceof Error ? err.message : tComposer("composer.improve_failed"));
     } finally {
       setEnhancing(false);
     }
@@ -87,7 +87,7 @@ export function useEnhance(opts: {
     setRecommendBusy(true);
     try {
       if (recommendation.mode === "create") {
-        if (!recommendation.draft) throw new Error(t("composer.suggestion_no_draft"));
+        if (!recommendation.draft) throw new Error(tComposer("composer.suggestion_no_draft"));
         await api.saveArtifact({
           project,
           kind: recommendation.kind,
@@ -117,7 +117,7 @@ export function useEnhance(opts: {
       setPreview(null);
       setRecommendation(null);
     } catch (err) {
-      setRecommendError(err instanceof Error ? err.message : t("composer.recommend_failed"));
+      setRecommendError(err instanceof Error ? err.message : tComposer("composer.recommend_failed"));
     } finally {
       setRecommendBusy(false);
     }
@@ -125,12 +125,12 @@ export function useEnhance(opts: {
 
   const recommendNote = (item: PromptRecommendation) =>
     item.kind === "workflow"
-      ? t("composer.workflow_no_call")
+      ? tComposer("composer.workflow_no_call")
       : adapter !== "claude"
-        ? t("composer.adapter_no_direct")
+        ? tComposer("composer.adapter_no_direct")
         : item.mode === "create"
-          ? t("composer.use_creates_file")
-          : t("composer.use_applies");
+          ? tComposer("composer.use_creates_file")
+          : tComposer("composer.use_applies");
 
   return {
     enhanceSupported,

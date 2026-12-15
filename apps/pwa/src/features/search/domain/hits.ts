@@ -2,13 +2,13 @@ import { SNIPPET_MARK_CLOSE, SNIPPET_MARK_OPEN, type HubSearchStatus, type Sessi
 
 /** Rollen → Katalogschlüssel. Eigene Worte für die Unterhaltung: „Frage“ und
  * „Antwort“, nicht das technische `user`/`assistant` des Eventvertrags. */
-export const ROLE_KEYS: Record<TranscriptRole, string> = {
+export const ROLE_KEYS = {
   user: "search.role_question",
   assistant: "search.role_answer",
   thinking: "search.role_thinking",
   tool: "search.role_tool",
   system: "search.role_system",
-};
+} as const satisfies Record<TranscriptRole, string>;
 
 /** Reihenfolge der Chips ist fest — eine Leiste, die je nach Suche umspringt,
  * lässt sich nicht bedienen. */
@@ -40,7 +40,7 @@ export function hiddenFacetRoles(
 
 /** Zeile für einen Hub-Rechner in der Ergebnisliste: der Staat heißt immer
  * „dieser Rechner hat mitgemacht / nicht mitgemacht“, nie eine leere Liste. */
-export function hubStatusLine(status: HubSearchStatus): { key: string; params: Record<string, string | number> } {
+export function hubStatusLine(status: HubSearchStatus): { key: `search.${string}`; params: Record<string, string | number> } {
   const label = status.label || status.hostId;
   switch (status.state) {
     case "ok":

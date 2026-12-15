@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { HostMetricsHost } from "@ancientvoid/contracts";
 import { formatHostValue, formatWh, groupPoints, sumSeries, totalPower } from "../src/features/statistics/presentation/hosts-format.ts";
-import { t } from "../src/shared/i18n/index.ts";
 import { formatMetricValue } from "../src/features/statistics/presentation/metric-format.ts";
 import { nearestIndex, niceMax, segments, thin, trend } from "../src/shared/ui/charts/geometry.ts";
+import { tStatistics } from "../src/features/statistics/i18n.ts";
 
 const host = (id: string, watts: number | null, ok = true, wattMissing: string[] = []): HostMetricsHost => ({
   id, label: id, kind: "peer", status: ok ? { ok: true } : { ok: false, error: "weg" }, ts: null, intervalSec: 5, spark: [], today: null,
@@ -17,7 +17,7 @@ describe("Hosts-Reiter: Zahlen (EPIC-P81 T81.10)", () => {
   });
 
   it("null heißt nicht gemeldet, Null bleibt Null", () => {
-    expect(formatHostValue(null, "W")).toBe(t("hosts.none"));
+    expect(formatHostValue(null, "W")).toBe(tStatistics("statistics.none"));
     expect(formatHostValue(0, "W")).toBe("0 W");
     expect(formatHostValue(1536 * 1024 ** 2, "bytes")).toMatch(/^1[.,]5 GB$/);
     expect(formatWh(950)).toBe("950 Wh");

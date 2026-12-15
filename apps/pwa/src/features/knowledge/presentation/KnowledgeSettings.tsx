@@ -5,6 +5,7 @@ import { Button } from "../../../shared/ui/index.ts";
 import { knowledgeFrame } from "../application/frame.ts";
 import { statusText } from "../domain/status-text.ts";
 import { SettingsSection } from "./settings-ui.tsx";
+import { tKnowledge } from "../i18n.ts";
 
 /**
  * EPIC-P74 T74.6a (ADR-0096): Wissensquellen anbinden — z. B. die
@@ -88,10 +89,10 @@ export function KnowledgeSettings() {
 
 
   return (
-    <SettingsSection title={t("knowledge.knowledge_sources")} testid="knowledge-settings">
-      <div class="dim settings-intro">{t("knowledge.mcp_attach")}</div>
+    <SettingsSection title={tKnowledge("knowledge.knowledge_sources")} testid="knowledge-settings">
+      <div class="dim settings-intro">{tKnowledge("knowledge.mcp_attach")}</div>
 
-      <div class="connection-group" role="group" aria-label={t("knowledge.attached_sources")}>
+      <div class="connection-group" role="group" aria-label={tKnowledge("knowledge.attached_sources")}>
         {(sources ?? []).map((s) => {
           const st = statusText(s.status);
           return (
@@ -104,15 +105,15 @@ export function KnowledgeSettings() {
               </div>
               <div class="mono dim connection-url">{s.url}</div>
               <div class="dim connection-models">
-                {t("knowledge.auth")} {s.auth.kind === "header" ? `Header ${s.auth.header}` : s.auth.kind === "bearer" ? "Bearer" : "keine"}
+                {tKnowledge("knowledge.auth")} {s.auth.kind === "header" ? `Header ${s.auth.header}` : s.auth.kind === "bearer" ? "Bearer" : "keine"}
                 {s.hasSecret ? " · Geheimnis hinterlegt ✓" : ""}
               </div>
               <div class="row connection-actions">
                 <Button disabled={busy} onClick={() => void probe(s)}>
-                  {t("knowledge.check")}
+                  {tKnowledge("knowledge.check")}
                 </Button>
                 <Button disabled={busy} onClick={() => startEdit(s)}>
-                  {t("knowledge.edit")}
+                  {tKnowledge("knowledge.edit")}
                 </Button>
                 <Button disabled={busy} aria-label={`${s.label} löschen`} variant="danger" onClick={() => void run(async () => (await knowledgeFrame().api.removeKnowledgeSource(s.id), setMessage({ ok: true, text: "Quelle gelöscht." })))}>
                   {t("common.delete")}
@@ -121,40 +122,40 @@ export function KnowledgeSettings() {
             </div>
           );
         })}
-        {sources !== null && sources.length === 0 && <div class="dim">{t("knowledge.no_source")}</div>}
+        {sources !== null && sources.length === 0 && <div class="dim">{tKnowledge("knowledge.no_source")}</div>}
 
         <label>
           {t("composer.name")}
-          <input value={label} onInput={(e) => setLabel((e.target as HTMLInputElement).value)} placeholder={t("knowledge.librarian")} data-testid="knowledge-label" />
+          <input value={label} onInput={(e) => setLabel((e.target as HTMLInputElement).value)} placeholder={tKnowledge("knowledge.librarian")} data-testid="knowledge-label" />
         </label>
         <label>
-          {t("knowledge.mcp_address")}
-          <input value={url} onInput={(e) => setUrl((e.target as HTMLInputElement).value)} placeholder={t("knowledge.mcp_placeholder")} inputMode="url" autocapitalize="off" spellcheck={false} data-testid="knowledge-url" />
+          {tKnowledge("knowledge.mcp_address")}
+          <input value={url} onInput={(e) => setUrl((e.target as HTMLInputElement).value)} placeholder={tKnowledge("knowledge.mcp_placeholder")} inputMode="url" autocapitalize="off" spellcheck={false} data-testid="knowledge-url" />
         </label>
         <label>
-          {t("knowledge.signin")}
+          {tKnowledge("knowledge.signin")}
           <select value={authKind} onChange={(e) => setAuthKind((e.target as HTMLSelectElement).value as KnowledgeAuthKind)} data-testid="knowledge-auth">
-            <option value="bearer">{t("knowledge.bearer_token")}</option>
-            <option value="header">{t("knowledge.own_header")}</option>
-            <option value="none">{t("knowledge.none")}</option>
+            <option value="bearer">{tKnowledge("knowledge.bearer_token")}</option>
+            <option value="header">{tKnowledge("knowledge.own_header")}</option>
+            <option value="none">{tKnowledge("knowledge.none")}</option>
           </select>
         </label>
         {authKind === "header" && (
           <label>
-            {t("knowledge.header_name")}
-            <input value={header} onInput={(e) => setHeader((e.target as HTMLInputElement).value)} placeholder={t("knowledge.x_api_key")} autocapitalize="off" spellcheck={false} />
+            {tKnowledge("knowledge.header_name")}
+            <input value={header} onInput={(e) => setHeader((e.target as HTMLInputElement).value)} placeholder={tKnowledge("knowledge.x_api_key")} autocapitalize="off" spellcheck={false} />
           </label>
         )}
         {authKind !== "none" && (
           <label>
-            {t("knowledge.token")} {edit ? "(leer lassen = unverändert)" : ""}
+            {tKnowledge("knowledge.token")} {edit ? "(leer lassen = unverändert)" : ""}
             <input type="password" value={secret} onInput={(e) => setSecret((e.target as HTMLInputElement).value)} placeholder={edit?.hasSecret ? "neues Token eingeben, um es zu ersetzen" : ""} autocomplete="off" data-testid="knowledge-secret" />
           </label>
         )}
         {edit?.hasSecret && authKind !== "none" && (
           <label class="row" style="gap: 8px">
             <input type="checkbox" checked={dropSecret} onChange={(e) => setDropSecret((e.target as HTMLInputElement).checked)} />
-            {t("knowledge.remove_token")}
+            {tKnowledge("knowledge.remove_token")}
           </label>
         )}
         <div class="row" style="gap: 8px">
@@ -163,13 +164,13 @@ export function KnowledgeSettings() {
           </Button>
           {edit && <Button onClick={resetForm}>{t("common.cancel")}</Button>}
         </div>
-        <div class="dim settings-intro">{t("knowledge.token_stays")}</div>
+        <div class="dim settings-intro">{tKnowledge("knowledge.token_stays")}</div>
       </div>
 
       {(sources ?? []).length > 0 && (
         <div class="row" style="gap: 8px">
           <Button onClick={() => (location.hash = knowledgeFrame().shell.vaultKnowledgeHash())} variant="primary">
-            {t("knowledge.use_in_notes")}
+            {tKnowledge("knowledge.use_in_notes")}
           </Button>
         </div>
       )}

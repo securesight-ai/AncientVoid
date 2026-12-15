@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { LoopInfo, LoopSpec } from "@ancientvoid/contracts";
-import { t } from "../../../shared/i18n/index.ts";
 import { Button, Card } from "../../../shared/ui/index.ts";
 import { newSessionFrame } from "../application/frame.ts";
 import { initialAdapter } from "../application/start.ts";
@@ -11,6 +10,7 @@ import { ProjectColumn } from "./ProjectColumn.tsx";
 import { useModelCatalog } from "./use-model-catalog.ts";
 import { useProjects } from "./use-projects.ts";
 import { WorkplaceChoice, type WorkplaceMode } from "./WorkplaceChoice.tsx";
+import { tNewSession } from "../i18n.ts";
 
 const EMPTY_ONBOARD: OnboardDraft = { values: {}, secret: "" };
 
@@ -171,12 +171,12 @@ export function CreateSession<S extends CreatedSession>({
       </div>
       <div class="new-session-span">
       <label>
-        {t("newsession.prompt_optional")}
+        {tNewSession("newsession.prompt_optional")}
         <Composer
           value={prompt}
           onChange={setPrompt}
           fieldId="new_prompt"
-          placeholder={t("newsession.example_prompt")}
+          placeholder={tNewSession("newsession.example_prompt")}
           adapter={adapter}
           project={project}
           adapterEnhance={adapters.find((a) => a.id === adapter)?.enhance}
@@ -197,7 +197,7 @@ export function CreateSession<S extends CreatedSession>({
       {loopBlock && loop && <div class="loop-block warn" role="alert">{loopBlock}</div>}
       {onboardNote && <div class="dim" role="status">{onboardNote}</div>}
       <Button  aria-busy={busy} onClick={submit} disabled={busy || !project || !!loopBlock || (!loop && workplaceBlocked)} variant="primary" class={busy ? "busy" : undefined}>
-        {busy ? "lädt…" : t("newsession.start")}
+        {busy ? "lädt…" : tNewSession("newsession.start")}
       </Button>
       </div>
     </Card>

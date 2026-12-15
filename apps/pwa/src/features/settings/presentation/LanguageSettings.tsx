@@ -4,8 +4,9 @@
 // Kataloge sind wählbar, solange die Ratchet-Baseline nicht leer ist
 // (Premortem 1) — sichtbar über das Dev-Flag `ancientvoid.i18n-dev`.
 import { SettingRow, Segmented } from "./parts.tsx";
-import { availableLanguages, getLanguageSetting, setLanguageSetting, t, type LanguageSetting } from "../../../shared/i18n/index.ts";
+import { availableLanguages, getLanguageSetting, setLanguageSetting, type LanguageSetting } from "../../../shared/i18n/index.ts";
 import { deviceLocal } from "../../../shared/session/device.ts";
+import { tSettings } from "../i18n.ts";
 
 function i18nDevFlagOn(): boolean {
   try {
@@ -16,7 +17,7 @@ function i18nDevFlagOn(): boolean {
 }
 
 function selectableLanguages(): { value: LanguageSetting; label: string }[] {
-  const opts: { value: LanguageSetting; label: string }[] = [{ value: "auto", label: t("settings.language.auto") }];
+  const opts: { value: LanguageSetting; label: string }[] = [{ value: "auto", label: tSettings("settings.language.auto") }];
   for (const lang of availableLanguages) if (lang.complete || i18nDevFlagOn()) opts.push({ value: lang.code, label: lang.label });
   return opts;
 }
@@ -33,8 +34,8 @@ export function LanguageSettingRow() {
   };
 
   return (
-    <SettingRow label={t("settings.language.title")} hint={t("settings.language.hint")}>
-      <Segmented label={t("settings.language.title")} value={setting} options={options} onChange={choose} />
+    <SettingRow label={tSettings("settings.language.title")} hint={tSettings("settings.language.hint")}>
+      <Segmented label={tSettings("settings.language.title")} value={setting} options={options} onChange={choose} />
     </SettingRow>
   );
 }

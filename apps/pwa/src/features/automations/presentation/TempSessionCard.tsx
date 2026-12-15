@@ -2,6 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import { t } from "../../../shared/i18n/index.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { automationsFrame, useClient } from "../application/frame.ts";
+import { tAutomations } from "../i18n.ts";
 
 export function TempSessionCard({ adapters, projects, disabled }: { adapters: { id: string }[]; projects: { path: string }[]; disabled: boolean }) {
   const api = useClient();
@@ -29,23 +30,23 @@ export function TempSessionCard({ adapters, projects, disabled }: { adapters: { 
     }
   };
   return <form class="automation-form automation-tempsession" data-testid="automation-tempsession" onSubmit={(e) => { e.preventDefault(); void start(); }}>
-    <h4>{t("automations.start_temp_session")}</h4>
+    <h4>{tAutomations("automations.start_temp_session")}</h4>
     {error && <div class="files-error" role="alert">{error}</div>}
     <div class="form-grid">
       <label>{t("status.harness")}
-        <input list="tempsession-adapters" value={harness} onInput={(e) => setHarness(e.currentTarget.value)} placeholder={t("automations.dummy")} required />
+        <input list="tempsession-adapters" value={harness} onInput={(e) => setHarness(e.currentTarget.value)} placeholder={tAutomations("automations.dummy")} required />
       </label>
       <datalist id="tempsession-adapters">{adapters.map((a) => <option key={a.id} value={a.id} />)}</datalist>
     </div>
     <label>{t("newsession.project")}
-      <input list="tempsession-projects" value={project} onInput={(e) => setProject(e.currentTarget.value)} placeholder={t("automations.path_to_repo")} required />
+      <input list="tempsession-projects" value={project} onInput={(e) => setProject(e.currentTarget.value)} placeholder={tAutomations("automations.path_to_repo")} required />
     </label>
     <datalist id="tempsession-projects">{projects.map((p) => <option key={p.path} value={p.path} />)}</datalist>
-    <label>{t("automations.prompt")}
-      <textarea rows={3} value={prompt} onInput={(e) => setPrompt(e.currentTarget.value)} placeholder={t("automations.what_session_should")} required />
+    <label>{tAutomations("automations.prompt")}
+      <textarea rows={3} value={prompt} onInput={(e) => setPrompt(e.currentTarget.value)} placeholder={tAutomations("automations.what_session_should")} required />
     </label>
     <div class="automation-form-actions">
-      <Button type="submit" disabled={busy || disabled}>{t("automations.start_session")}</Button>
+      <Button type="submit" disabled={busy || disabled}>{tAutomations("automations.start_session")}</Button>
     </div>
   </form>;
 }

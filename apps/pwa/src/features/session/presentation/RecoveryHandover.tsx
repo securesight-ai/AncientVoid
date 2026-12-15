@@ -1,8 +1,8 @@
-import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useRef } from "preact/hooks";
 import type { SessionRecord } from "../session-deps.ts";
 import type { SessionAwareApi } from "../application/ports.ts";
 import { HandoverForm } from "./Handover.tsx";
+import { tSession } from "../i18n.ts";
 
 /** Native modal: focus trap, Escape, and controls above the fixed composer. */
 export function RecoveryHandover({ session, api, onClose, onHandedOver }: {
@@ -17,8 +17,8 @@ export function RecoveryHandover({ session, api, onClose, onHandedOver }: {
     dialog?.showModal();
     return () => dialog?.close();
   }, []);
-  return <dialog ref={ref} class="recovery-handover" aria-label={t("session.hand_over_task")} onCancel={onClose}>
-    <h2>{t("session.hand_over_task")}</h2>
+  return <dialog ref={ref} class="recovery-handover" aria-label={tSession("session.hand_over_task")} onCancel={onClose}>
+    <h2>{tSession("session.hand_over_task")}</h2>
     <HandoverForm session={session} api={api} onCancel={onClose} onHandedOver={onHandedOver} />
   </dialog>;
 }

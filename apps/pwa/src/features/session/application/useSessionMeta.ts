@@ -1,7 +1,8 @@
-import { t, type SessionRecord } from "../session-deps.ts";
+import { type SessionRecord } from "../session-deps.ts";
 import { getHere, registerField, setHere } from "./shell-kit.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { SessionAwareApi } from "./ports.ts";
+import { tSession } from "../i18n.ts";
 
 
 type Api = SessionAwareApi;
@@ -137,7 +138,7 @@ export function useSessionMeta(opts: {
       setRenaming(false);
     } catch (err) {
       setReplyError(
-        err instanceof Error ? err.message : t("session.rename_failed"),
+        err instanceof Error ? err.message : tSession("session.rename_failed"),
       );
     }
   };
@@ -148,7 +149,7 @@ export function useSessionMeta(opts: {
       setPinned(updated.pinned === true);
     } catch (err) {
       setReplyError(
-        err instanceof Error ? err.message : t("session.pin_failed"),
+        err instanceof Error ? err.message : tSession("session.pin_failed"),
       );
     }
   };
@@ -161,7 +162,7 @@ export function useSessionMeta(opts: {
       if (updated.archived === true) leaveArchived();
     } catch (err) {
       setReplyError(
-        err instanceof Error ? err.message : t("session.archive_failed"),
+        err instanceof Error ? err.message : tSession("session.archive_failed"),
       );
     }
   };

@@ -16,6 +16,7 @@ import { FILTERS } from "../domain/event-filter.ts";
 import { BoltGlyph, WaitGlyph } from "./DeliveryGlyphs.tsx";
 import { SessionTabButtons } from "./SessionTabButtons.tsx";
 import { useViewModel } from "./use-view-model.ts";
+import { tSession } from "../i18n.ts";
 
 export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { open: boolean } }) {
   const v = useViewModel();
@@ -33,8 +34,8 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
       <button
         class="dock-toggle"
         type="button"
-        aria-label={controlsFolded ? t("session.show_controls") : t("session.hide_controls")}
-        title={controlsFolded ? t("session.show_controls") : t("session.hide_controls")}
+        aria-label={controlsFolded ? tSession("session.show_controls") : tSession("session.hide_controls")}
+        title={controlsFolded ? tSession("session.show_controls") : tSession("session.hide_controls")}
         aria-expanded={!controlsFolded}
         onClick={toggleControls}
       >
@@ -42,8 +43,8 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
       </button>
       {controlsFolded && observerOnly && status !== "stopped" && (
         <div class="composer-actions">
-          <span class="observer-note">{t("session.observe_only")}</span>
-          <Button onClick={() => void stop()}>{t("session.end_observation")}</Button>
+          <span class="observer-note">{tSession("session.observe_only")}</span>
+          <Button onClick={() => void stop()}>{tSession("session.end_observation")}</Button>
         </div>
       )}
       {providerFailure && (
@@ -86,12 +87,12 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
           {showReply && draft.conflict && (
             <div class="draft-conflict" role="alert">
               <div>
-                {draft.conflict.device ?? t("session.other_device")} {t("session.has_changed_draft")}{" "}
+                {draft.conflict.device ?? tSession("session.other_device")} {tSession("session.has_changed_draft")}{" "}
                 <em>„{draft.conflict.text.slice(0, 160) || "(leer)"}"</em>
               </div>
               <div class="row">
-                <Button onClick={draft.takeTheirs}>{t("session.accept_theirs")}</Button>
-                <Button onClick={draft.keepMine} variant="primary">{t("session.keep_mine")}</Button>
+                <Button onClick={draft.takeTheirs}>{tSession("session.accept_theirs")}</Button>
+                <Button onClick={draft.keepMine} variant="primary">{tSession("session.keep_mine")}</Button>
               </div>
             </div>
           )}
@@ -108,7 +109,7 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
               fieldId="reply"
               historyScope={session.id}
               historyTick={promptVerlaufTick}
-              placeholder={t("session.answer_ph")}
+              placeholder={tSession("session.answer_ph")}
               disabled={replyBusy}
               adapter={session.adapter}
               project={session.project}
@@ -136,19 +137,19 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
                         variant="primary"
                         class={replyBusy ? "busy" : undefined}
                       >
-                        {replyBusy ? t("common.loading_dots") : delivery === "now" ? t("session.steer_now") : t("session.queue_up")}
+                        {replyBusy ? t("common.loading_dots") : delivery === "now" ? tSession("session.steer_now") : tSession("session.queue_up")}
                       </Button>
                       {midTurnInput && (
                         <Chip
                           class="delivery-choice"
                           data-testid="delivery-toggle"
                           active={delivery === "now"}
-                          aria-label={delivery === "now" ? t("session.delivery_steer_now") : t("session.delivery_wait")}
-                          title={delivery === "now" ? t("session.steer_now_hint") : t("session.wait_hint")}
+                          aria-label={delivery === "now" ? tSession("session.delivery_steer_now") : tSession("session.delivery_wait")}
+                          title={delivery === "now" ? tSession("session.steer_now_hint") : tSession("session.wait_hint")}
                           onClick={() => chooseDelivery(delivery === "now" ? "queue" : "now")}
                         >
                           {delivery === "now" ? <BoltGlyph /> : <WaitGlyph />}
-                          {delivery === "now" ? "lenken" : t("session.at_turn_end")}
+                          {delivery === "now" ? "lenken" : tSession("session.at_turn_end")}
                         </Chip>
                       )}
                     </div>
@@ -163,7 +164,7 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
                       {replyBusy
                         ? t("common.loading_dots")
                         : status === "stopped" || status === "parked"
-                          ? t("session.next")
+                          ? tSession("session.next")
                           : t("session.send")}
                     </Button>
                   )}
@@ -175,8 +176,8 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
             <div class="composer-actions">
               {observerOnly ? (
                 <>
-                  <span class="observer-note">{t("session.observe_only_multiline")}</span>
-                  <Button onClick={stop}>{t("session.end_observation")}</Button>
+                  <span class="observer-note">{tSession("session.observe_only_multiline")}</span>
+                  <Button onClick={stop}>{tSession("session.end_observation")}</Button>
                 </>
               ) : null}
             </div>
@@ -193,7 +194,7 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
         </div>
       )}
       {!tile && (
-        <nav class="subtabs-wrap" aria-label={t("session.views")}>
+        <nav class="subtabs-wrap" aria-label={tSession("session.views")}>
           <SessionTabButtons pc={props.pc} />
         </nav>
       )}

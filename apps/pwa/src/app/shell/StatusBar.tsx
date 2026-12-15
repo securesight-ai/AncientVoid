@@ -9,6 +9,7 @@ import { useHubStatus } from "./hub-status.ts";
 import { useOpenWindows } from "../windows/windows.ts";
 import { clockText, countSessions, fleetSummary } from "./status-summary.ts";
 import { projectName } from "../project-name.ts";
+import { tApp } from "../i18n.ts";
 
 /**
  * EPIC-P23 T23.2 (desktop only): the one bar for what holds for the whole hub — connection, fleet,
@@ -32,15 +33,15 @@ export function StatusBar({ focused, onOpenApprovals }: { focused: TileRef | nul
     ? `${focusName ?? ""} · ${session.adapter}${session.model ? ` · ${session.model}` : ""} · ${displayLabel({ status: session.status, question: hub.questionSessions.includes(session.id) })}`
     : "";
   return (
-    <div class="status-bar" role="status" aria-live="off" aria-label={t("shell.status_bar")}>
-      <span class={`status-item ${hub.connected ? "" : "bad"}`} title={hub.connected ? t("shell.hub_connected") : hub.error}>
+    <div class="status-bar" role="status" aria-live="off" aria-label={tApp("shell.status_bar")}>
+      <span class={`status-item ${hub.connected ? "" : "bad"}`} title={hub.connected ? tApp("shell.hub_connected") : hub.error}>
         <span class={`conn-dot ${hub.connected ? "live" : "closed"}`} />
-        {hub.connected ? t("common.connected") : t("shell.no_connection", { "time": clockText(hub.lastOkAt) })}
+        {hub.connected ? t("common.connected") : tApp("shell.no_connection", { "time": clockText(hub.lastOkAt) })}
       </span>
       <span class={`status-item ${fleet.problem ? "bad" : ""}`} title={t("shell.fleet")}>
         {fleet.text}
       </span>
-      <span class="status-item" title={t("shell.sessions_by_state")}>
+      <span class="status-item" title={tApp("shell.sessions_by_state")}>
         {counts.working} {t("common.running_dot")} {counts.waiting} {t("common.waiting_dot")} {counts.error} {t("common.errors_dot")} {counts.idle} {t("common.ready")}
       </span>
       {hub.pendingApprovals > 0 && (
@@ -49,7 +50,7 @@ export function StatusBar({ focused, onOpenApprovals }: { focused: TileRef | nul
         </button>
       )}
       {windows > 0 && (
-        <span class="status-item status-windows" title={t("shell.own_windows")}>
+        <span class="status-item status-windows" title={tApp("shell.own_windows")}>
           ⧉ {windows} {t("common.windows")}
         </span>
       )}

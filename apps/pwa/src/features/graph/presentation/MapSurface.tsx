@@ -1,10 +1,10 @@
-import { t } from "../../../shared/i18n/index.ts";
 import type { GraphGroup, GraphReport } from "@ancientvoid/contracts";
 import { Button } from "../../../shared/ui/index.ts";
 import { systemLabel, type GalaxyLayout } from "../domain/galaxy-layout.ts";
 import type { Camera } from "../domain/galaxy-view.ts";
 import type { hitBoxes } from "../domain/geometry.ts";
 import { GROUP_LABEL } from "./group-label.ts";
+import { tGraph } from "../i18n.ts";
 
 /** Canvas mit Klick-Flächen und Tooltip. */
 export function MapSurface({ report, loadErr, layout, systemId, camera, hitNodes, hover, full, dragging, canvasRef, suppressClickRef, onExitFull, onEnterSystem, onOpenPath }: {
@@ -26,12 +26,12 @@ export function MapSurface({ report, loadErr, layout, systemId, camera, hitNodes
   return (
     <>
       {full && (
-        <Button aria-label={t("graph.exit_fullscreen")} title={t("graph.exit_fullscreen_esc")} onClick={onExitFull} class="graph-fullclose">
-          {t("graph.exit_fullscreen_x")}
+        <Button aria-label={tGraph("graph.exit_fullscreen")} title={tGraph("graph.exit_fullscreen_esc")} onClick={onExitFull} class="graph-fullclose">
+          {tGraph("graph.exit_fullscreen_x")}
         </Button>
       )}
-      {!report && !loadErr && <div class="graph-state">{t("graph.loading_graph")}</div>}
-      {report && report.nodes.length === 0 && <div class="graph-state">{t("graph.no_files_target")}</div>}
+      {!report && !loadErr && <div class="graph-state">{tGraph("graph.loading_graph")}</div>}
+      {report && report.nodes.length === 0 && <div class="graph-state">{tGraph("graph.no_files_target")}</div>}
       <canvas ref={canvasRef} class="graph-canvas" />
       <div class={`graph-node-hits${dragging ? " graph-node-hits-dragging" : ""}`}>
         {!systemId && layout && layout.systems.map((s) => {
@@ -69,7 +69,7 @@ export function MapSurface({ report, loadErr, layout, systemId, camera, hitNodes
         <div class="graph-tooltip" style={{ left: `${hover.x + 12}px`, top: `${hover.y + 12}px` }}>
           <div class="graph-tooltip-path">{hover.path}</div>
           <div>
-            {GROUP_LABEL[hover.group]} {t("graph.inflow_frag")} {hover.in} {t("graph.outgoing_frag")} {hover.out}
+            {GROUP_LABEL[hover.group]} {tGraph("graph.inflow_frag")} {hover.in} {tGraph("graph.outgoing_frag")} {hover.out}
           </div>
         </div>
       )}
