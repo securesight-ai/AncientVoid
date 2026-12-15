@@ -9,7 +9,6 @@ import { CommandForm } from "./CommandForm.tsx";
 import { CommandOutcome } from "./CommandOutcome.tsx";
 import { QuickJumps } from "./QuickJumps.tsx";
 import { tCommands } from "../i18n.ts";
-
 const commandBarListeners = new Set<() => void>();
 const TRANSFORM_TEXT: Record<string, string> = {
   correct: tCommands("commands.tr_correct"),
