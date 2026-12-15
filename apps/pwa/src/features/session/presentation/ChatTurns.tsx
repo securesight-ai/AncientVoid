@@ -1,7 +1,7 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { Fragment, type ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
-import type { NormalizedEvent } from "../session-deps.ts";
+import { type NormalizedEvent } from "../../../shared/session/ws.ts";
 import { EventRow } from "./EventRow.tsx";
 import { EventDetail } from "./EventDetail.tsx";
 import { ToolImageView, ToolImageScan } from "./ToolImages.tsx";

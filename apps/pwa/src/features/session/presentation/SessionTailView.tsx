@@ -1,10 +1,8 @@
 
 
-import {
-  ApiContext,
-  remoteHost,
-  type HubApi,
-} from "../session-deps.ts";
+import { ApiContext } from "../application/api-context.ts";
+import { remoteHost } from "../../../shared/session/host.ts";
+import { type SessionAwareApi } from "../application/ports.ts";
 import {
   useOpenWindows,
   viewKindOfTab,
@@ -51,7 +49,7 @@ export function SessionTailView() {
     ) : null;
 
   return (
-    <ApiContext.Provider value={api as HubApi}>
+    <ApiContext.Provider value={api as SessionAwareApi}>
       <SessionTailChrome
         pc={pc}
         viewWindow={viewWindow}

@@ -217,6 +217,11 @@ export interface LocalDraft {
 /** Port: Gerätezustand der Session-Fläche (K7: nie Session-Wahrheit) — Implementierung in infrastructure/. */
 export interface SessionDeviceStore {
   tailCache: TailCache;
+  /** Ergebnis einer Übergabe genau einmal abholen (sessionStorage). */
+  takeHandOver: (target: string) => AttachmentRecord[];
+  /** Lesezeiger „neu seit dem letzten Besuch“ je Gerät. */
+  getSeen: (key: string) => number | null;
+  markSeen: (key: string, seq: number) => void;
   readDraft: (key: string) => LocalDraft | null;
   writeDraft: (key: string, draft: LocalDraft) => void;
   removeDraft: (key: string) => void;

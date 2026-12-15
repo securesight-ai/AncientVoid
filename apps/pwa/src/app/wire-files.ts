@@ -3,8 +3,7 @@
  */
 import { createFilesFeature, type FilesFeatureDeps } from "../features/files/index.ts";
 import { codeHash } from "./route.ts";
-// Ebenen, Kürzel, Projektnamen und Quellen über session-deps (bestehende Baseline-Kante).
-import {  } from "../features/session/session-deps.ts";
+// Ebenen, Kürzel, Projektnamen und Quellen (bestehende Baseline-Kante).
 import { projectName, projectTail } from "./project-name.ts";
 import { addSource } from "./sources.ts";
 import { onLayerOpen } from "./layers.ts";

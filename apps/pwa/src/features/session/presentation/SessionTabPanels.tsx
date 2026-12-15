@@ -1,5 +1,6 @@
 import { sessionFiles, sessionGitGraph, sessionGraph } from "../application/frame.ts";
-import { t, remoteHost } from "../session-deps.ts";
+import { t } from "../../../shared/i18n/index.ts";
+import { remoteHost } from "../../../shared/session/host.ts";
 import { openLayer } from "../application/shell-kit.ts";
 import type { ComponentChildren } from "preact";
 

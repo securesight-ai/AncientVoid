@@ -1,10 +1,11 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import { createPortal } from "preact/compat";
-import type { AdapterInfo, SessionRecord } from "../session-deps.ts";
+import { type AdapterInfo } from "../domain/hub-dto.ts";
+import { type SessionRecord } from "../domain/session-dto.ts";
 import type { SessionAwareApi } from "../application/ports.ts";
 
-/** Schmale Naht für Overview o. ä. (kein sessionAwareApi-Import nötig, wenn HubApi die Methoden hat). */
+/** Schmale Naht für Overview o. ä. (kein sessionAwareApi-Import nötig, wenn SessionAwareApi die Methoden hat). */
 export type HandoverApi = Pick<
   SessionAwareApi,
   "repairSession" | "handoverDraft" | "handover" | "adapters" | "adapterModels" | "enhancePrompt"

@@ -1,11 +1,7 @@
-import {
-  remoteHost,
-  getSeen,
-  markSeen,
-  seenKey,
-  type SessionRecord,
-  type NormalizedEvent,
-} from "../session-deps.ts";
+import { remoteHost } from "../../../shared/session/host.ts";
+import { getSeen, markSeen, seenKey } from "./frame.ts";
+import { type SessionRecord } from "../domain/session-dto.ts";
+import { type NormalizedEvent } from "../../../shared/session/ws.ts";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { RefObject } from "preact";
 
@@ -90,7 +86,7 @@ export function useTailEvents(opts: {
   const jumpIsHitRef = useRef(false);
   const openTurnsRef = useRef(new Set<string>());
   const liveLensRef = useRef({ assistant: 0, thinking: 0 });
-  const connRef = useRef(null as import("../session-deps.ts").TailConnection | null);
+  const connRef = useRef(null as import("../../../shared/session/ws.ts").TailConnection | null);
   const pendingRef = useRef<NormalizedEvent[]>([]);
   const flushRef = useRef<number | null>(null);
   const activeRef = useRef(tile?.active ?? true);

@@ -1,7 +1,7 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useMemo, useState } from "preact/hooks";
 import { useSessionApi } from "../application/use-session-api.ts";
-import type { DiffHunk } from "../session-deps.ts";
+import { type DiffHunk } from "../domain/diff-dto.ts";
 import { isOneSided, mapHunkLines, pairHunkLines, type MappedDiffLine } from "../domain/diff-lines.ts";
 import { wordDiff, wordMarksFor, type WordSeg } from "../domain/word-diff.ts";
 import { Button } from "../../../shared/ui/index.ts";

@@ -1,7 +1,7 @@
-import { useApi } from "../session-deps.ts";
+import { useApi } from "./api-context.ts";
 import type { SessionAwareApi } from "./ports.ts";
 
-/** ApiContext unter SessionTail liefert HubApi & SessionClient (T101.25). */
+/** ApiContext unter SessionTail liefert SessionAwareApi & SessionClient (T101.25). */
 export function useSessionApi(): SessionAwareApi {
   return useApi() as SessionAwareApi;
 }

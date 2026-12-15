@@ -1,7 +1,5 @@
-import {
-  remoteHost,
-  type NormalizedEvent,
-} from "../session-deps.ts";
+import { remoteHost } from "../../../shared/session/host.ts";
+import { type NormalizedEvent } from "../../../shared/session/ws.ts";
 import type { RefObject } from "preact";
 import { useEffect, useLayoutEffect } from "preact/hooks";
 import { sessionHash, sessionDevice } from "./frame.ts";

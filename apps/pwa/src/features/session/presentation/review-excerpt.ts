@@ -1,4 +1,4 @@
-import type { SessionDiffResult } from "../session-deps.ts";
+import { type SessionDiffResult } from "../domain/diff-dto.ts";
 import { mapHunkLines } from "../domain/diff-lines.ts";
 import type { ReviewHooks } from "./diff-review-types.ts";
 

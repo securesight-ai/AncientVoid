@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import type { PcState } from "../session-deps.ts";
+import { type PcState } from "../domain/session-dto.ts";
 import type { SessionAwareApi } from "../application/ports.ts";
 import { tSession } from "../i18n.ts";
 

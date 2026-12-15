@@ -1,4 +1,8 @@
-import { newInputId, steerRejectText, takeHandOver, remoteHost, type AttachmentRecord, type HarnessFeatures, type SessionRecord } from "../session-deps.ts";
+import { newInputId, steerRejectText } from "../../../shared/session/device.ts";
+import { takeHandOver } from "./frame.ts";
+import { remoteHost } from "../../../shared/session/host.ts";
+import { type AttachmentRecord, type SessionRecord } from "../domain/session-dto.ts";
+import { type HarnessFeatures } from "../domain/hub-dto.ts";
 import { sourcesBlock, sourcesOf, consumeSources, type SourceRef } from "./shell-kit.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 

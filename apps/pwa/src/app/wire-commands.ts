@@ -1,6 +1,6 @@
 /**
  * P112 T112.84 — Commands-Verdrahtung aus wire-frame ausgegliedert (max-lines).
- * Nicht-allowlisted shared über session-deps / StatusNote (bestehende Baseline-Kanten).
+ * Nicht-allowlisted shared / StatusNote (bestehende Baseline-Kanten).
  */
 import { createCommandsFeature } from "../features/commands/index.ts";
 import { createCommandsHttpClient } from "../features/commands/infrastructure/api.ts";

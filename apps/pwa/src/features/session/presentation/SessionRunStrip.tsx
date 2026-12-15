@@ -1,6 +1,4 @@
-import {
-  fmtDateTime,
-} from "../session-deps.ts";
+import { fmtDateTime } from "../../../shared/i18n/format.ts";
 import { Fragment } from "preact";
 
 import { Chip } from "../../../shared/ui/index.ts";

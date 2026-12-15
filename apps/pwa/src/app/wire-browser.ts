@@ -1,6 +1,6 @@
 /**
  * P112 T112.81 — Browser-Verdrahtung aus wire-frame ausgegliedert (max-lines).
- * Layer/Quellen über session-deps (shared/layers|sources nicht allowlisted).
+ * Layer/Quellen (shared/layers|sources nicht allowlisted).
  */
 import { createBrowserFeature } from "../features/browser/index.ts";
 import { createBrowserHttpClient } from "../features/browser/infrastructure/api.ts";

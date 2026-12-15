@@ -1,5 +1,5 @@
 
-import { t } from "../session-deps.ts";
+import { t } from "../../../shared/i18n/index.ts";
 import { TabIcon } from "./TabIcon.tsx";
 import { projectName } from "../domain/project-name.ts";
 import { PhoneWindowMenuItem } from "../application/frame.ts";
