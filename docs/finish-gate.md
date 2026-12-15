@@ -50,6 +50,11 @@ Hook rund 75 s, rund 0,5 GB). Scheitert ein `git`- oder `gh`-Aufruf, zeigt das
 Skript die letzten 20 Zeilen seiner Ausgabe je Kanal — bei einem roten Hook
 steht die Ursache dort, nicht in der ersten Zeile.
 
+**Bekannte Einschränkung** (BUG-0364, offen): Schlägt der Push trotzdem fehl,
+bleibt der Ast `docs/beleg-<epic>-pr-<n>` im Repo des Aufrufers zurück, und ein
+Wiederholungsaufruf für dieselbe PR scheitert an „a branch named … already
+exists“. Dann den Ast von Hand löschen (`git branch -D`) und erneut aufrufen.
+
 ## Im Pipeline-Betrieb: Label `automerge`
 
 Ein PR mit dem Label **`automerge`** braucht keinen Menschen und keinen Agenten

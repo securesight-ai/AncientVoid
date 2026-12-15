@@ -1,11 +1,11 @@
 ---
 id: BUG-0380
 slug: finish-gate-tick-epic-aufrufer-checkout
-status: open
+status: done
 severity: S3
 area: scripts
 instance: dev
-commit: ""
+commit: "b4ad6bac1"
 forge: "https://github.com/securesight-ai/AncientVoid/issues/1225"
 epic: "EPIC-P112"
 created: 2026-12-14
@@ -73,22 +73,31 @@ AssertionError: expected '…' to be '…'
 
 ## Tests
 
-| Ring | Befehl / Datei | Stand vor dem Fix |
-|---|---|---|
-| End-to-end (Bare-Repo, gh-Attrappe) | `npx vitest run scripts/finish-gate.test.mjs` | grün — `root` war in jedem Fall frisch von `origin/main` geklont, Aufrufer und `origin/main` lagen nie auseinander |
+| Ring | Befehl / Datei | Stand vor dem Fix | Stand nach dem Fix |
+|---|---|---|---|
+| End-to-end (Bare-Repo, gh-Attrappe) | `npx vitest run scripts/finish-gate.test.mjs` | grün — `root` war in jedem Fall frisch von `origin/main` geklont, Aufrufer und `origin/main` lagen nie auseinander | „die Epic-Datei kommt aus dem Wegwerf-Worktree …“ war vor dem Fix rot (siehe Logs), mit `b4ad6bac1` grün |
 
 Welcher Test **müsste** ohne Fix rot sein: `scripts/finish-gate.test.mjs`, Fall „die
 Epic-Datei kommt aus dem Wegwerf-Worktree“ — `origin/main` bekommt nach dem Klon des Aufrufers
-einen Beleg dazu; der Docs-PR muss ihn enthalten. Ist er, siehe Logs.
+einen Beleg dazu; der Docs-PR muss ihn enthalten. Ist er.
 
 ## Eingrenzung
 
 `scripts/finish-gate.mjs`, `tick()`: `epicFile(root, epic)` und `readFileSync(join(root, file))`
-lesen aus dem Toplevel des Aufrufers. Der Commit entsteht aber im Wegwerf-Worktree, den
+lasen aus dem Toplevel des Aufrufers. Der Commit entsteht aber im Wegwerf-Worktree, den
 `git worktree add … origin/main` kurz danach anlegt — zwei Stände, ein Text.
+
+## Fix
+
+`tick` legt den Wegwerf-Worktree zunächst ohne Ast an (`--detach`), liest die Epic-Datei daraus —
+also von `origin/main` — und benennt erst danach den Ast. Der erzeugte Text ist damit
+`origin/main` plus genau der neue Beleg; eine unbekannte Aufgabe hinterlässt weder Worktree noch
+Ast, wie zuvor. `check`, `merge` und `tickLines` sind unverändert.
+
+Der Push-Defekt derselben Issue hat eine eigene, ältere Akte: BUG-0364.
 
 ## Handoff
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue vorhanden: [#1225](https://github.com/securesight-ai/AncientVoid/issues/1225)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix` — Fix in PR, der Issue #1225 schließt
