@@ -72,7 +72,6 @@ import { wireSttFeature } from "./wire-stt.ts";
 import { jumpToSource, removeSource, sourcesBlock, useSources, type SourceRef } from "./sources.ts";
 import { registerField, touchField } from "./command-context.ts";
 import { Button } from "../shared/ui/index.ts";
-import { t } from "../shared/i18n/index.ts";
 import { remoteHost } from "../shared/session/host.ts";
 import { getHubStatus, publishHubStatus, subscribeHubStatus } from "./shell/hub-status.ts";
 import { fileHash, forgeHash, gitHash, graphHash, pageHash, sessionHash, vaultFileHash, vaultKnowledgeHash } from "./route.ts";
@@ -100,6 +99,7 @@ import {
 import { openWorkspaceContent } from "./workspace/open-content.ts";
 import type { TileRef } from "./workspace/tiles.ts";
 import { wireAccessFeature } from "./wire-access.ts";
+import { tApp } from "./i18n.ts";
 
 const hub = {
   getHubStatus,
@@ -183,8 +183,8 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
         class: shelfCount > 0 ? "composer-shelf has-items" : "composer-shelf",
         "data-testid": "clipboard-open",
         onClick: props.open,
-        "aria-label": shelfCount > 0 ? t("composer.shelf_open_n", { n: shelfCount }) : t("composer.shelf_empty"),
-        title: shelfCount > 0 ? t("composer.shelf_tooltip", { n: shelfCount }) : t("composer.shelf_none"),
+        "aria-label": shelfCount > 0 ? tApp("app.shelf_open_n", { n: shelfCount }) : tApp("app.shelf_empty"),
+        title: shelfCount > 0 ? tApp("app.shelf_tooltip", { n: shelfCount }) : tApp("app.shelf_none"),
       },
       h(clipboard.ShelfGlyph, {}),
       shelfCount > 0

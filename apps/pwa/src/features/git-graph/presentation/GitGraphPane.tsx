@@ -10,6 +10,7 @@ import { TrailBand, TrailStatus } from "./TrailBand.tsx";
 import { GraphRow } from "./GraphRow.tsx";
 import { placeTimelines, trailBands, type TrailBandModel } from "../domain/trail-model.ts";
 import { useEntireTrails } from "./use-entire-trails.ts";
+import { tGitGraph } from "../i18n.ts";
 
 const LANE_W = 14;
 /** Ab dieser Flächenbreite steht die Trail-Spalte neben dem Graphen, darunter im Blatt. */
@@ -133,18 +134,18 @@ export function GitGraphPane({
     <div ref={paneRef} class="git-graph-pane" data-testid="git-graph-pane">
       {report?.truncated && (
         <div class="graph-banner">
-          {t("git-graph.history_capped")} {report.maxCommits} {t("git-graph.commits_missing")}
+          {tGitGraph("git-graph.history_capped")} {report.maxCommits} {tGitGraph("git-graph.commits_missing")}
         </div>
       )}
       <div class="trail-top">
         {report && !report.error && (
           <p class="git-graph-legend dim" data-testid="git-graph-legend">
-            {t("git-graph.lanes_note")}
+            {tGitGraph("git-graph.lanes_note")}
           </p>
         )}
         {graphSettled && column && (
           // Kopf der Spalte, neben der Legende: Stand und die Bänder ohne Zeile — der Graph rutscht nicht weg.
-          <aside class="trail-overview" data-testid="trail-overview" aria-label={t("git-graph.trails")}>
+          <aside class="trail-overview" data-testid="trail-overview" aria-label={tGitGraph("git-graph.trails")}>
             <TrailStatus view={entire} />
             {bands.filter((band) => band.tipSha === null).map((band) => renderBand(band, false))}
           </aside>
@@ -153,21 +154,21 @@ export function GitGraphPane({
           <div class="trail-bar" data-testid="trail-bar">
             {bands.length > 0 && (
               <Button size="sm" data-testid="trail-open" aria-haspopup="dialog" onClick={() => setTrailSheet(true)}>
-                {t("git-graph.trails")} ({bands.length})
+                {tGitGraph("git-graph.trails")} ({bands.length})
               </Button>
             )}
             <TrailStatus view={entire} />
           </div>
         )}
       </div>
-      {error && <div class="files-error">{t("git-graph.gitgraph_not_loadable")} {error}</div>}
+      {error && <div class="files-error">{tGitGraph("git-graph.gitgraph_not_loadable")} {error}</div>}
       {report?.error && (
         <div class="ui-empty git-graph-norepo" data-testid="git-graph-error">
           <strong>{report.error}</strong>
-          {report.error.startsWith("Kein Git") && <p class="dim">{t("git-graph.no_repo_hint")}</p>}
+          {report.error.startsWith("Kein Git") && <p class="dim">{tGitGraph("git-graph.no_repo_hint")}</p>}
         </div>
       )}
-      {!report && !error && <div class="ui-empty">{t("git-graph.gitgraph_loading")}</div>}
+      {!report && !error && <div class="ui-empty">{tGitGraph("git-graph.gitgraph_loading")}</div>}
       {report && !report.error && (
         <ul class="git-graph-list" role="list">
           {rows.map((row, rowIndex) => (
@@ -192,9 +193,9 @@ export function GitGraphPane({
       {trailSheet &&
         !column &&
         createPortal(
-          <Sheet open onClose={() => setTrailSheet(false)} label={t("git-graph.trails")} testid="trail-sheet" class="trail-sheet">
+          <Sheet open onClose={() => setTrailSheet(false)} label={tGitGraph("git-graph.trails")} testid="trail-sheet" class="trail-sheet">
             <div class="trail-sheet-head">
-              <h3>{t("git-graph.trails")}</h3>
+              <h3>{tGitGraph("git-graph.trails")}</h3>
               <button type="button" class="tool-pane-close" aria-label={t("common.close")} title={t("common.close")} onClick={() => setTrailSheet(false)}>
                 ×
               </button>
@@ -207,7 +208,7 @@ export function GitGraphPane({
       {checkpoint &&
         checkpointCommit &&
         createPortal(
-          <Sheet open onClose={() => setCheckpoint(null)} label={t("git-graph.checkpoint")} variant={column ? "modal" : "sheet"} testid="checkpoint-details" class="trail-sheet">
+          <Sheet open onClose={() => setCheckpoint(null)} label={tGitGraph("git-graph.checkpoint")} variant={column ? "modal" : "sheet"} testid="checkpoint-details" class="trail-sheet">
             <CheckpointDetails
               api={api}
               target={target}

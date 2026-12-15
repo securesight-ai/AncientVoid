@@ -4,6 +4,7 @@ import { EmptyState } from "../../../shared/ui/index.ts";
 import { approvalsApi } from "../application/frame.ts";
 import type { ApprovalRequest } from "../application/ports.ts";
 import { ApprovalCard } from "./ApprovalCard.tsx";
+import { tApprovals } from "../i18n.ts";
 
 /**
  * T2.6: globale Inbox für pending write/destructive (ADR-0007).
@@ -30,7 +31,7 @@ export function ApprovalQueuePane() {
   }, []);
 
   if (unsupported) {
-    return <EmptyState text={t("session.approval_queue_unconfigured")} />;
+    return <EmptyState text={tApprovals("approvals.approval_queue_unconfigured")} />;
   }
   if (items === null) return <EmptyState text={t("common.loading")} />;
 
@@ -44,18 +45,18 @@ export function ApprovalQueuePane() {
   return (
     <div>
       <h2 class="approval-group-heading">
-        {t("approvals.waiting_for_you")}
+        {tApprovals("approvals.waiting_for_you")}
         {pending.length})
       </h2>
       {pending.length === 0 ? (
-        <div class="ui-empty">{t("approvals.no_open")}</div>
+        <div class="ui-empty">{tApprovals("approvals.no_open")}</div>
       ) : (
         pending.map((r) => <ApprovalCard key={r.id} req={r} onDecided={reload} />)
       )}
 
       {recent.length > 0 && (
         <>
-          <h2 class="approval-group-heading">{t("approvals.recently_decided")}</h2>
+          <h2 class="approval-group-heading">{tApprovals("approvals.recently_decided")}</h2>
           {recent.map((r) => (
             <ApprovalCard key={r.id} req={r} onDecided={reload} />
           ))}
@@ -64,7 +65,7 @@ export function ApprovalQueuePane() {
 
       {older.length > 0 && (
         <>
-          <h2 class="approval-group-heading">{t("approvals.older")}</h2>
+          <h2 class="approval-group-heading">{tApprovals("approvals.older")}</h2>
           {older.map((r) => (
             <ApprovalCard key={r.id} req={r} onDecided={reload} />
           ))}

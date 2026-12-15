@@ -1,8 +1,8 @@
-import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import type { PlayerStateResponse } from "@ancientvoid/contracts";
 import { mediaFrame } from "../application/frame.ts";
 import { Button } from "../../../shared/ui/index.ts";
+import { tMedia } from "../i18n.ts";
 
 /**
  * EPIC-P104 (ADR-0147, Nutzerauftrag 04.12.): Mini-Player — Titel, play/pause, lauter/leiser,
@@ -25,18 +25,18 @@ export interface MiniPlayerBarProps {
 /** Reiner Baum (ohne Hooks) — im Komponententest ausgeführt wie modal.test.tsx. */
 export function MiniPlayerBar({ visible, playing, title, allowed, onToggle, onVolume, onOpen }: MiniPlayerBarProps) {
   if (!visible) return null;
-  const gate = (op: string) => (allowed(op) ? undefined : t("media.not_supported"));
+  const gate = (op: string) => (allowed(op) ? undefined : tMedia("media.not_supported"));
   return (
     <div class="media-mini" data-testid="media-mini">
-      <button class="media-mini-open" type="button" onClick={onOpen} title={t("media.mini_open")}>
+      <button class="media-mini-open" type="button" onClick={onOpen} title={tMedia("media.mini_open")}>
         <span class="media-mini-glyph" aria-hidden="true">{playing ? "⏸" : "⏵"}</span>
         <span class="media-mini-title">{title}</span>
       </button>
       <Button
         icon
         size="sm"
-        aria-label={playing ? t("media.transport_pause") : t("media.transport_play")}
-        title={gate("toggle") ?? (playing ? t("media.transport_pause") : t("media.transport_play"))}
+        aria-label={playing ? tMedia("media.transport_pause") : tMedia("media.transport_play")}
+        title={gate("toggle") ?? (playing ? tMedia("media.transport_pause") : tMedia("media.transport_play"))}
         disabled={!allowed("toggle")}
         onClick={() => {
           if (allowed("toggle")) onToggle();
@@ -47,8 +47,8 @@ export function MiniPlayerBar({ visible, playing, title, allowed, onToggle, onVo
       <Button
         icon
         size="sm"
-        aria-label={t("media.volume_down")}
-        title={gate("volume.adjust") ?? t("media.volume_down")}
+        aria-label={tMedia("media.volume_down")}
+        title={gate("volume.adjust") ?? tMedia("media.volume_down")}
         disabled={!allowed("volume.adjust")}
         onClick={() => {
           if (allowed("volume.adjust")) onVolume(-5);
@@ -59,8 +59,8 @@ export function MiniPlayerBar({ visible, playing, title, allowed, onToggle, onVo
       <Button
         icon
         size="sm"
-        aria-label={t("media.volume_up")}
-        title={gate("volume.adjust") ?? t("media.volume_up")}
+        aria-label={tMedia("media.volume_up")}
+        title={gate("volume.adjust") ?? tMedia("media.volume_up")}
         disabled={!allowed("volume.adjust")}
         onClick={() => {
           if (allowed("volume.adjust")) onVolume(5);

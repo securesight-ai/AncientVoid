@@ -1,6 +1,5 @@
 import { useMemo, useState } from "preact/hooks";
 import { Chip } from "../../../shared/ui/index.ts";
-import { t } from "../../../shared/i18n/index.ts";
 import { sourceLabel } from "./source-labels.ts";
 import {
   collectSourceRoots,
@@ -11,6 +10,7 @@ import {
   type SourceKindFilter,
   type SourceRoot,
 } from "../domain/source-filter.ts";
+import { tFiles } from "../i18n.ts";
 
 export function useFileSources(
   sessions: SessionSource[],
@@ -54,14 +54,14 @@ export function FilesSourceSelect({
 }) {
   return (
     <select
-      aria-label={t("files.file_source")}
+      aria-label={tFiles("files.file_source")}
       value={selectedKey}
       onChange={(e) => {
         const value = (e.target as HTMLSelectElement).value;
         onSelect(allRoots.find((r) => sourceRootKey(r) === value) ?? roots.find((r) => sourceRootKey(r) === value) ?? null);
       }}
     >
-      {!selected && <option value="">{t("files.choose_source")}</option>}
+      {!selected && <option value="">{tFiles("files.choose_source")}</option>}
       {selected && !roots.some((r) => sourceRootKey(r) === selectedKey) && (
         <option value={selectedKey}>{selected.label}</option>
       )}

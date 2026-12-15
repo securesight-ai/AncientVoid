@@ -1,12 +1,13 @@
-import { t } from "../../../shared/i18n/index.ts";
+import { t, type I18nKey } from "../../../shared/i18n/index.ts";
 import { Button, Chip } from "../../../shared/ui/index.ts";
 import type { CommandPlan, CommandsFieldId, StepResult } from "../application/ports.ts";
 import { commandsShell } from "../application/frame.ts";
+import { tCommands } from "../i18n.ts";
 
 const RISK_TEXT = {
-  read: t("commands.read"),
-  write: t("commands.change"),
-  destructive: t("commands.destructive"),
+  read: tCommands("commands.read"),
+  write: tCommands("commands.change"),
+  destructive: tCommands("commands.destructive"),
 } as const;
 
 export function CommandOutcome(props: {
@@ -36,7 +37,7 @@ export function CommandOutcome(props: {
     } | null,
   ) => void;
   onExample: (ex: string) => void;
-  examples: readonly string[];
+  examples: readonly I18nKey[];
 }) {
   const {
     plan,
@@ -65,7 +66,7 @@ export function CommandOutcome(props: {
             </Chip>
           ))}
           <div class="command-field">
-            {t("commands.text_field")} {shell.currentField() ?? t("commands.none_open")}
+            {tCommands("commands.text_field")} {shell.currentField() ?? tCommands("commands.none_open")}
           </div>
         </div>
       )}
@@ -99,8 +100,8 @@ export function CommandOutcome(props: {
             </div>
           ))}
           <div class="dim command-planner">
-            {plan.planner === "model" ? t("commands.understood_model") : t("commands.understood_rule")}{" "}
-            {t("commands.target_verified")}
+            {plan.planner === "model" ? tCommands("commands.understood_model") : tCommands("commands.understood_rule")}{" "}
+            {tCommands("commands.target_verified")}
           </div>
           {writes || plan.steps[0]?.op.startsWith("field.") ? (
             <Button disabled={busy} onClick={() => void onExecute(plan)} variant="primary">
@@ -123,11 +124,11 @@ export function CommandOutcome(props: {
           <div class="dim">{edit.label}</div>
           <div class="command-diff">
             <div>
-              <div class="dim">{t("commands.before")}</div>
-              <div class="command-before">{edit.before || t("session.empty_paren")}</div>
+              <div class="dim">{tCommands("commands.before")}</div>
+              <div class="command-before">{edit.before || tCommands("commands.empty_paren")}</div>
             </div>
             <div>
-              <div class="dim">{t("commands.after")}</div>
+              <div class="dim">{tCommands("commands.after")}</div>
               <div class="command-after">{edit.after}</div>
             </div>
           </div>

@@ -9,12 +9,13 @@ import { toolInputText } from "../domain/tool-input.ts";
 import { AssessmentBadge } from "./AssessmentBadge.tsx";
 import { QuestionForm } from "./QuestionForm.tsx";
 import { SpeakButton } from "./SpeakButton.tsx";
+import { tApprovals } from "../i18n.ts";
 
 const OPERATION_LABEL: Partial<Record<NonNullable<ApprovalRequest["operation"]>["state"], string>> = {
-  dispatching: t("approvals.will_execute"),
-  done: t("approvals.executed"),
-  failed: t("approvals.not_executed"),
-  uncertain: t("approvals.execution_uncertain"),
+  dispatching: tApprovals("approvals.will_execute"),
+  done: tApprovals("approvals.executed"),
+  failed: tApprovals("approvals.not_executed"),
+  uncertain: tApprovals("approvals.execution_uncertain"),
 };
 
 function secondsLeft(timeoutAt: string): number {
@@ -22,8 +23,8 @@ function secondsLeft(timeoutAt: string): number {
 }
 
 function riskBadge(cls: ApprovalRequest["class"]) {
-  if (cls === "destructive") return <span class="badge risk-destructive">{t("approvals.destructive_biometric")}</span>;
-  return <span class="badge risk-write">{t("approvals.confirmation")}</span>;
+  if (cls === "destructive") return <span class="badge risk-destructive">{tApprovals("approvals.destructive_biometric")}</span>;
+  return <span class="badge risk-write">{tApprovals("approvals.confirmation")}</span>;
 }
 
 export function ApprovalCard({
@@ -51,7 +52,7 @@ export function ApprovalCard({
       await client.decideApproval(req.id, decision, reason || undefined, answers);
       onDecided();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("approvals.decision_failed"));
+      setError(err instanceof Error ? err.message : tApprovals("approvals.decision_failed"));
     } finally {
       setBusy(false);
     }
@@ -66,7 +67,7 @@ export function ApprovalCard({
       await client.decideApprovalBiometric(req.id, decision, assertion, reason || undefined);
       onDecided();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("approvals.biometric_failed"));
+      setError(err instanceof Error ? err.message : tApprovals("approvals.biometric_failed"));
     } finally {
       setBusy(false);
     }
@@ -78,7 +79,7 @@ export function ApprovalCard({
         {isQuestion ? <span class="badge question">{t("notifications.section_question")}</span> : riskBadge(req.class)}
         {pending && (
           <span class="approval-countdown mono">
-            {t("approvals.expires_in")} {secondsLeft(req.timeoutAt)}s
+            {tApprovals("approvals.expires_in")} {secondsLeft(req.timeoutAt)}s
           </span>
         )}
         {!pending && <span class={`badge status-${req.status}`}>{req.status}</span>}
@@ -87,7 +88,7 @@ export function ApprovalCard({
       {req.tool && !req.tool.questions ? (
         <>
           <div class="approval-summary">
-            <span class="badge tool-badge">{req.tool.name}</span> {t("approvals.wants_to_run")}
+            <span class="badge tool-badge">{req.tool.name}</span> {tApprovals("approvals.wants_to_run")}
           </div>
           <pre class="tool-input mono">{toolInputText(req.tool.input)}</pre>
         </>
@@ -116,7 +117,7 @@ export function ApprovalCard({
       )}
       {pending && isQuestion && !questions?.length && (
         <>
-          <p role="alert">{t("approvals.no_question")}</p>
+          <p role="alert">{tApprovals("approvals.no_question")}</p>
           {error && <p role="alert">{error}</p>}
           <Button disabled={busy} onClick={() => void decide("reject")} variant="danger">
             {t("approvals.decline")}
@@ -128,7 +129,7 @@ export function ApprovalCard({
           {req.reasonRequired && (
             <textarea
               class="approval-reason"
-              placeholder={t("approvals.reason_required_ph")}
+              placeholder={tApprovals("approvals.reason_required_ph")}
               value={reason}
               onInput={(e) => setReason((e.target as HTMLTextAreaElement).value)}
             />
@@ -144,7 +145,7 @@ export function ApprovalCard({
                   variant="primary"
                   class={busy ? "busy" : undefined}
                 >
-                  {busy ? t("common.loading_dots") : t("approvals.passkey_approve")}
+                  {busy ? t("common.loading_dots") : tApprovals("approvals.passkey_approve")}
                 </Button>
                 <Button
                   aria-busy={busy}
@@ -165,7 +166,7 @@ export function ApprovalCard({
                   variant="primary"
                   class={busy ? "busy" : undefined}
                 >
-                  {busy ? t("common.loading_dots") : req.tool ? t("approvals.allow") : t("approvals.approve")}
+                  {busy ? t("common.loading_dots") : req.tool ? tApprovals("approvals.allow") : t("approvals.approve")}
                 </Button>
                 <Button
                   aria-busy={busy}
@@ -184,12 +185,12 @@ export function ApprovalCard({
 
       {!pending && req.reason && (
         <div class="dim" style="font-size: calc(11px * var(--font-scale, 1)); margin-top: 4px">
-          {t("approvals.reason_colon")} {req.reason}
+          {tApprovals("approvals.reason_colon")} {req.reason}
         </div>
       )}
       {!pending && req.decidedByLabel && (
         <div class="dim" style="font-size: calc(11px * var(--font-scale, 1))">
-          {t("approvals.decided_by")} {req.decidedByLabel} {t("approvals.signed")} {req.signature ? "✓" : "—"}
+          {tApprovals("approvals.decided_by")} {req.decidedByLabel} {tApprovals("approvals.signed")} {req.signature ? "✓" : "—"}
         </div>
       )}
       {!pending && req.operation && OPERATION_LABEL[req.operation.state] && (

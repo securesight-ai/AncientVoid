@@ -1,9 +1,9 @@
-import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import { Chip } from "../../../shared/ui/index.ts";
 import type { FilesApi } from "../application/ports.ts";
 import { resolveImageSrc } from "../domain/image-src.ts";
 import type { MdBlock, MdInline } from "../domain/render-model.ts";
+import { tFiles } from "../i18n.ts";
 
 const Inline = ({ items }: { items: MdInline[] }) => (
   <>
@@ -105,9 +105,9 @@ export function MermaidBlock({ source }: { source: string }) {
   }, [source]);
   return (
     <figure class="md-code" data-testid="mermaid-block">
-      {state && "error" in state && <div class="dim" role="status">{t("files.mermaid_not_rendered")} {state.error} {t("files.source_code")}</div>}
-      {!state && <figcaption class="dim">{t("files.mermaid_rendering")}</figcaption>}
-      {state && "url" in state && !showSource && <img class="file-media" data-testid="mermaid-img" src={state.url} alt={t("files.mermaid_diagram")} />}
+      {state && "error" in state && <div class="dim" role="status">{tFiles("files.mermaid_not_rendered")} {state.error} {tFiles("files.source_code")}</div>}
+      {!state && <figcaption class="dim">{tFiles("files.mermaid_rendering")}</figcaption>}
+      {state && "url" in state && !showSource && <img class="file-media" data-testid="mermaid-img" src={state.url} alt={tFiles("files.mermaid_diagram")} />}
       {(showSource || !state || "error" in state) && <pre><code>{source}</code></pre>}
       {state && "url" in state && <Chip onClick={() => setShowSource(!showSource)}>{showSource ? "Diagramm" : "Quelltext"}</Chip>}
     </figure>

@@ -9,6 +9,7 @@ import { LoopBadge } from "./LoopBadge.tsx";
 import { LoopLive } from "./LoopLive.tsx";
 import { GATE_STATE, LoopSteps } from "./LoopSteps.tsx";
 import { LoopTasks } from "./LoopTasks.tsx";
+import { tLoops } from "../i18n.ts";
 
 /** Die Uhr des Panels: tickt nur, solange eine Zeit angezeigt wird. */
 function useNow(everyMs: number): number {
@@ -80,7 +81,7 @@ export function LoopPanel({
   };
   const changeMode = (mode: string) => {
     if (caps?.riskyModes.includes(mode)) {
-      setAsk({ body: t("loops.risky_mode_q", { "mode": mode }), title: t("common.confirm_title"), run: () => void send({ kind: "configure", permissionMode: mode }) });
+      setAsk({ body: tLoops("loops.risky_mode_q", { "mode": mode }), title: t("common.confirm_title"), run: () => void send({ kind: "configure", permissionMode: mode }) });
       return;
     }
     void send({ kind: "configure", permissionMode: mode });
@@ -99,17 +100,17 @@ export function LoopPanel({
     <section class="loop-panel" aria-label={t("loops.loop")}>
       <div class="loop-head">
         <LoopBadge adapter={adapter} view={view} parked={paused} />
-        {view.line && <span class="dim">{t("loops.lane")} {view.line}</span>}
+        {view.line && <span class="dim">{tLoops("loops.lane")} {view.line}</span>}
         {view.activity && view.live?.state !== "starting" && <span class="dim">{view.activity}</span>}
       </div>
       {view.broken.length > 0 && (
         <div class="loop-alert bad" role="alert">
-          {t("loops.loop_disturbed")} {view.broken.join(" · ")}
+          {tLoops("loops.loop_disturbed")} {view.broken.join(" · ")}
         </div>
       )}
       {view.hold && (
         <div class="loop-alert warn" role="status">
-          {t("loops.waits_for_person")} {view.hold}
+          {tLoops("loops.waits_for_person")} {view.hold}
         </div>
       )}
       <LoopLive view={view} paused={paused} now={now} />
@@ -127,11 +128,11 @@ export function LoopPanel({
       )}
       {p && p.total > 0 && (
         <div class="loop-progress">
-          <div class="loop-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={t("loops.loop_progress")}>
+          <div class="loop-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-label={tLoops("loops.loop_progress")}>
             <div style={`width: ${pct}%`} />
           </div>
           <span>
-            {p.done} {t("common.word_of")} {p.total} {t("loops.tasks")}
+            {p.done} {t("common.word_of")} {p.total} {tLoops("loops.tasks")}
             {p.phase ? ` · ${p.phase}` : ""}
             {p.step && !stepShown ? ` · ${p.step}` : ""}
             {p.source === "hermes" ? " (Hermes)" : ""}
@@ -142,19 +143,19 @@ export function LoopPanel({
       <LoopSteps names={steps} view={view} />
       {view.gate && (
         <div class="loop-gate-line" data-testid="loop-gate">
-          {t("loops.gate")} <strong>{view.gate.name}</strong>: <span class={`gate-${view.gate.state === "pass" ? "passed" : view.gate.state === "fail" ? "failed" : view.gate.state}`}>{GATE_STATE[view.gate.state] ?? view.gate.state}</span>
+          {tLoops("loops.gate")} <strong>{view.gate.name}</strong>: <span class={`gate-${view.gate.state === "pass" ? "passed" : view.gate.state === "fail" ? "failed" : view.gate.state}`}>{GATE_STATE[view.gate.state] ?? view.gate.state}</span>
         </div>
       )}
       {view.orchestrator && Object.keys(view.orchestrator.userGates).length > 0 && (
         <div data-testid="loop-gate">
-          {t("loops.orchestrator_approvals")}{" "}
+          {tLoops("loops.orchestrator_approvals")}{" "}
           {Object.entries(view.orchestrator.userGates).map(([k, ok]) => `${k} ${ok ? "ja" : "nein"}`).join(" · ")}
           {view.orchestrator.note && <div class="dim">{view.orchestrator.note}</div>}
         </div>
       )}
       {view.stats && (
         <div class="dim">
-          {view.stats.completed} {t("loops.features_done")} {view.stats.inProgress} {t("loops.in_progress")}
+          {view.stats.completed} {tLoops("loops.features_done")} {view.stats.inProgress} {tLoops("loops.in_progress")}
         </div>
       )}
       {view.notices.some((n) => n.level !== "1") && (
@@ -163,7 +164,7 @@ export function LoopPanel({
             .filter((n) => n.level !== "1")
             .map((n, i) => (
               <li key={i}>
-                {t("loops.escalation")} {n.level}: {n.reason}
+                {tLoops("loops.escalation")} {n.level}: {n.reason}
                 {n.fundstelle ? ` (${n.fundstelle})` : ""}
               </li>
             ))}
@@ -172,23 +173,23 @@ export function LoopPanel({
       {view.report && (
         <details class="loop-report">
           <summary>
-            {t("loops.daily_report")}
+            {tLoops("loops.daily_report")}
             {Object.keys(view.report.counts).length > 0 ? ` (${Object.entries(view.report.counts).map(([k, n]) => `${k} ${n}`).join(", ")})` : ""}
           </summary>
-          {view.report.text ? <pre>{view.report.text}</pre> : <p class="dim">{t("loops.full_text_blob")}</p>}
+          {view.report.text ? <pre>{view.report.text}</pre> : <p class="dim">{tLoops("loops.full_text_blob")}</p>}
         </details>
       )}
       {caps && caps.controls.length > 0 && (
         <div class="loop-controls">
           {caps.controls.includes("pause") && caps.controls.includes("resume") && (
             <Button disabled={disabled} onClick={() => void send({ kind: paused ? "resume" : "park" })}>
-              {t(paused ? "loops.continue" : "loops.pause")}
+              {tLoops(paused ? "loops.continue" : "loops.pause")}
             </Button>
           )}
           {caps.controls.includes("setMode") && caps.modes.length > 0 && (
             <label>
               {t("loops.mode")}
-              <select aria-label={t("loops.loop_mode")} disabled={disabled} value={view.mode ?? ""} onChange={(e) => changeMode((e.target as HTMLSelectElement).value)}>
+              <select aria-label={tLoops("loops.loop_mode")} disabled={disabled} value={view.mode ?? ""} onChange={(e) => changeMode((e.target as HTMLSelectElement).value)}>
                 {view.mode === null && <option value="">{t("status.unknown")}</option>}
                 {caps.modes.map((m) => (
                   <option key={m} value={m}>

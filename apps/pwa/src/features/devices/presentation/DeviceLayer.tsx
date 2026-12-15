@@ -10,6 +10,7 @@ import { DeviceSetup } from "./DeviceSetup.tsx";
 import { DeviceView } from "./DeviceView.tsx";
 import { Logs, Tree } from "./DeviceInspect.tsx";
 import { Tests } from "./DeviceTests.tsx";
+import { tDevices } from "../i18n.ts";
 
 type Tab = "view" | "tests" | "logs" | "tree";
 
@@ -95,15 +96,15 @@ export function DevicePanel({ sessionId, label, hostId, onClose }: { sessionId: 
 
   const head = (
     <div class="browser-head">
-      <strong>{t("devices.android_devices")}</strong>
+      <strong>{tDevices("devices.android_devices")}</strong>
       <span class="dim" data-testid="device-context">
         {remote ? "andere Maschine" : "dieser Host"}{sessionId ? ` · Lease an „${label ?? sessionId.slice(0, 8)}“` : " · ohne Session (Lease/Tests brauchen eine fokussierte Session)"}
       </span>
-      <Chip aria-label={t("devices.devices_own_window")} title={t("session.in_own_window")} onClick={() => void devicesShell().openPopout({ kind: "device" })}>⧉</Chip>
-      <Chip onClick={onClose} aria-label={t("devices.devices_close")}>×</Chip>
+      <Chip aria-label={tDevices("devices.devices_own_window")} title={t("session.in_own_window")} onClick={() => void devicesShell().openPopout({ kind: "device" })}>⧉</Chip>
+      <Chip onClick={onClose} aria-label={tDevices("devices.devices_close")}>×</Chip>
     </div>
   );
-  if (remote) return <aside class="browser-panel device-panel" data-testid="device-panel">{head}<div class="files-error" role="status">{t("devices.devices_host")}</div></aside>;
+  if (remote) return <aside class="browser-panel device-panel" data-testid="device-panel">{head}<div class="files-error" role="status">{tDevices("devices.devices_host")}</div></aside>;
 
   const owned = (status?.devices ?? []).filter((d) => d.owned && d.instance);
   const lease = status?.leases.find((l) => l.serial === selected) ?? null;
@@ -114,15 +115,15 @@ export function DevicePanel({ sessionId, label, hostId, onClose }: { sessionId: 
   };
 
   return (
-    <aside class="browser-panel device-panel" data-testid="device-panel" aria-label={t("devices.android_test_devices")}>
+    <aside class="browser-panel device-panel" data-testid="device-panel" aria-label={tDevices("devices.android_test_devices")}>
       {head}
       {status && !status.capabilities.ready && (
         <div class="files-error" role="alert" data-testid="device-unavailable">
-          {t("devices.not_ready")} {status.capabilities.reasons.join(" ") || "unbekannter Grund"}
+          {tDevices("devices.not_ready")} {status.capabilities.reasons.join(" ") || "unbekannter Grund"}
         </div>
       )}
       {error && <div class="files-error" role="alert">{error}</div>}
-      {!online && <div class="files-stale" role="status">{t("devices.offline")}</div>}
+      {!online && <div class="files-stale" role="status">{tDevices("devices.offline")}</div>}
       {setup && status && !status.capabilities.ready && (
         <DeviceSetup
           setup={setup}
@@ -134,14 +135,14 @@ export function DevicePanel({ sessionId, label, hostId, onClose }: { sessionId: 
       )}
       {status?.capabilities.ready && (
         <details class="device-install">
-          <summary class="dim">{t("devices.avd_create")}</summary>
+          <summary class="dim">{tDevices("devices.avd_create")}</summary>
           <CreateAvd busy={busy} online={online} created={avdCreated} onCreated={(name) => { setAvdCreated(name); void refresh(); }} onError={setError} />
         </details>
       )}
       <div class="device-bar">
-        <label class="dim" title={t("devices.avd_home")}>
-          {t("devices.avd")}{" "}
-          <select aria-label={t("devices.avd_choose")} disabled={busy || !online} data-testid="device-avd">
+        <label class="dim" title={tDevices("devices.avd_home")}>
+          {tDevices("devices.avd")}{" "}
+          <select aria-label={tDevices("devices.avd_choose")} disabled={busy || !online} data-testid="device-avd">
             {(status?.avds ?? []).map((a) => <option key={a.name} value={a.name} disabled={!a.allowed}>{a.name}{a.lcdWidth ? ` (${a.lcdWidth}×${a.lcdHeight})` : ""}{a.allowed ? "" : " — gesperrt"}</option>)}
           </select>
         </label>
@@ -153,7 +154,7 @@ export function DevicePanel({ sessionId, label, hostId, onClose }: { sessionId: 
             if (avd) void startOrStop(() => devicesApi().deviceStart(avd, sessionId));
           }}
         >
-          {t("devices.start_emulator")}
+          {tDevices("devices.start_emulator")}
         </Button>
       </div>
       <ul class="device-list" data-testid="device-list">
@@ -166,17 +167,17 @@ export function DevicePanel({ sessionId, label, hostId, onClose }: { sessionId: 
               {d.instance ? EMU_STATE_LABEL[d.instance.state] ?? d.instance.state : ADB_STATE_LABEL[d.state] ?? d.rawState}
             </span>
             {d.instance && <span class="dim">{d.instance.avdName}</span>}
-            {d.physical && <span class="dim">{t("devices.physical_view")}</span>}
-            {d.foreignEmulator && <span class="dim">{t("devices.foreign_emulator")}</span>}
-            {d.state === "unauthorized" && <span class="dim">{t("devices.confirm_usb")}</span>}
+            {d.physical && <span class="dim">{tDevices("devices.physical_view")}</span>}
+            {d.foreignEmulator && <span class="dim">{tDevices("devices.foreign_emulator")}</span>}
+            {d.state === "unauthorized" && <span class="dim">{tDevices("devices.confirm_usb")}</span>}
             {d.owned && (
               <Chip data-testid="device-stop" disabled={busy || !online} onClick={() => void startOrStop(() => devicesApi().deviceStop(d.serial))}>
-                {t("devices.quit")}
+                {tDevices("devices.quit")}
               </Chip>
             )}
           </li>
         ))}
-        {(status?.devices.length ?? 0) === 0 && <li class="dim">{t("devices.no_devices")}</li>}
+        {(status?.devices.length ?? 0) === 0 && <li class="dim">{tDevices("devices.no_devices")}</li>}
       </ul>
       {selected && (
         <>
@@ -189,15 +190,15 @@ export function DevicePanel({ sessionId, label, hostId, onClose }: { sessionId: 
                 title={sessionId ? "Steuerungslease für dieses Gerät holen" : "Zuerst eine Session fokussieren"}
                 onClick={() => void run(async () => { const r = await devicesApi().deviceLease(selected, sessionId); setGeneration(r.generation); void refresh(); })}
               >
-                {t("devices.get_control")}
+                {tDevices("devices.get_control")}
               </Button>
             ) : (
               <>
-                <span class="dim" data-testid="device-generation">{t("devices.generation")} {generation}</span>
+                <span class="dim" data-testid="device-generation">{tDevices("devices.generation")} {generation}</span>
                 <Chip disabled={busy || !online} onClick={() => void run(async () => { await devicesApi().deviceRelease(selected, generation); setGeneration(null); void refresh(); })}>{t("approvals.approve")}</Chip>
               </>
             )}
-            {lease && generation === null && <span class="files-stale" role="status">{t("devices.held_by")}{lease.owner}“</span>}
+            {lease && generation === null && <span class="files-stale" role="status">{tDevices("devices.held_by")}{lease.owner}“</span>}
           </div>
           <div class="browser-tabs" role="tablist">
             {(["view", "tests", "logs", "tree"] as const).map((t) => (

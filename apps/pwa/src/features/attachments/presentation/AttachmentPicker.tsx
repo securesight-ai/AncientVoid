@@ -1,4 +1,3 @@
-import { t } from "../../../shared/i18n/index.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { onExternalAttach } from "../../../shared/session/attach-external.ts";
@@ -8,6 +7,7 @@ import { extractionGrund, extractionKurz } from "../domain/extraction.ts";
 import { size } from "../domain/size.ts";
 import { AttachmentThumb } from "./AttachmentThumb.tsx";
 import { ImageLightbox } from "./ImageLightbox.tsx";
+import { tAttachments } from "../i18n.ts";
 
 type Item = AttachmentRecord | { id: string; name: string; uploading: true; error?: string };
 
@@ -75,15 +75,15 @@ export function AttachmentPicker({
         type="file"
         multiple
         hidden
-        aria-label={t("attachments.attach_files")}
+        aria-label={tAttachments("attachments.attach_files")}
         data-testid="attachment-input"
         onChange={(e) => void pick(Array.from((e.target as HTMLInputElement).files ?? []))}
       />
       <Button
         disabled={disabled}
         onClick={() => input.current?.click()}
-        title={t("attachments.attach_files_images")}
-        aria-label={t("attachments.add_attachment")}
+        title={tAttachments("attachments.attach_files_images")}
+        aria-label={tAttachments("attachments.add_attachment")}
         class="attach-btn"
       >
         📎

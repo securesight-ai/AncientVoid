@@ -1,6 +1,7 @@
 import { useState } from "preact/hooks";
 import { t } from "../../../shared/i18n/index.ts";
 import { copyIntoShelf } from "../application/shell-kit.ts";
+import { tSession } from "../i18n.ts";
 
 /** T8.4: take an answer along — one tap, no selecting on a phone. */
 export function CopyButton({ text }: { text: string }) {
@@ -15,7 +16,7 @@ export function CopyButton({ text }: { text: string }) {
         setTimeout(() => setDone(""), 1500);
       }}
     >
-      {done === "ok" ? t("session.copied") : done === "fail" ? t("session.not_allowed") : t("session.copy")}
+      {done === "ok" ? t("session.copied") : done === "fail" ? tSession("session.not_allowed") : t("session.copy")}
     </button>
   );
 }

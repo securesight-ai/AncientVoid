@@ -2,6 +2,7 @@ import { t } from "../../../shared/i18n/index.ts";
 import type { NormalizedEvent } from "../session-deps.ts";
 import { visibleEventText } from "../domain/event-text.ts";
 import { Chip } from "../../../shared/ui/index.ts";
+import { tSession } from "../i18n.ts";
 
 /**
  * Ja/Nein-Rückfragen ohne Tippen: endet die letzte Assistant-Nachricht auf
@@ -23,8 +24,8 @@ export function lastAssistantQuestion(events: readonly NormalizedEvent[]): strin
 
 export function QuickConfirm({ disabled, onAnswer }: { disabled: boolean; onAnswer: (text: string) => void }) {
   return (
-    <div class="quick-confirm" role="group" aria-label={t("session.answer_yes_no")}>
-      <span class="dim">{t("session.agent_asks")}</span>
+    <div class="quick-confirm" role="group" aria-label={tSession("session.answer_yes_no")}>
+      <span class="dim">{tSession("session.agent_asks")}</span>
       <Chip disabled={disabled} onClick={() => onAnswer(t("common.yes"))}>
         {t("common.yes")}
       </Chip>

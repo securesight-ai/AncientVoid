@@ -1,6 +1,7 @@
 import { t } from "../../../shared/i18n/index.ts";
 import type { NewSessionHost } from "../application/ports.ts";
 import type { useProjects } from "./use-projects.ts";
+import { tNewSession } from "../i18n.ts";
 
 interface Props {
   hosts: NewSessionHost[];
@@ -24,7 +25,7 @@ export function ProjectColumn({ hosts, host, setHost, projects: state }: Props) 
             {hosts.map((h) => (
               <option key={h.hostId} value={h.hostId} disabled={h.state !== "reachable"}>
                 {h.hostId}
-                {h.self ? t("newsession.this_suffix") : h.state !== "reachable" ? ` (${h.state})` : ""}
+                {h.self ? tNewSession("newsession.this_suffix") : h.state !== "reachable" ? ` (${h.state})` : ""}
               </option>
             ))}
           </select>
@@ -39,7 +40,7 @@ export function ProjectColumn({ hosts, host, setHost, projects: state }: Props) 
             value={projects.some((p) => p.path === project) ? project : ""}
             onChange={(e) => setProject((e.target as HTMLSelectElement).value)}
           >
-            {projects.every((p) => p.path !== project) && <option value="">{t("newsession.own_path_below")}</option>}
+            {projects.every((p) => p.path !== project) && <option value="">{tNewSession("newsession.own_path_below")}</option>}
             {projects.map((p) => (
               <option key={p.path} value={p.path}>
                 {p.name}
@@ -49,11 +50,11 @@ export function ProjectColumn({ hosts, host, setHost, projects: state }: Props) 
           </select>
         ) : rootsInfo?.configured ? (
           <span class="dim" style="font-size: calc(11px * var(--font-scale, 1))">
-            {t("newsession.no_git_repo_in_roots")}{rootsInfo.roots.join(", ")}{t("newsession.type_path_note")}
+            {tNewSession("newsession.no_git_repo_in_roots")}{rootsInfo.roots.join(", ")}{tNewSession("newsession.type_path_note")}
           </span>
         ) : (
           <span class="dim" style="font-size: calc(11px * var(--font-scale, 1))">
-            {t("newsession.no_project_roots")}
+            {tNewSession("newsession.no_project_roots")}
           </span>
         )}
       </label>
@@ -68,19 +69,19 @@ export function ProjectColumn({ hosts, host, setHost, projects: state }: Props) 
             class="form-inline-grow"
             value={newProject}
             onInput={(e) => setNewProject((e.target as HTMLInputElement).value)}
-            placeholder={t("newsession.new_project_name")}
+            placeholder={tNewSession("newsession.new_project_name")}
           />
           <button type="button" disabled={!newProject.trim() || creating} onClick={createNewProject}>
-            {creating ? "…" : t("newsession.add_create")}
+            {creating ? "…" : tNewSession("newsession.add_create")}
           </button>
         </div>
       )}
       <label>
-        {t("newsession.path")}
+        {tNewSession("newsession.path")}
         <input
           value={project}
           onInput={(e) => setProject((e.target as HTMLInputElement).value)}
-          placeholder={t("new-session.user_repo")}
+          placeholder={tNewSession("new-session.user_repo")}
           autocapitalize="off"
           autocorrect="off"
           spellcheck={false}

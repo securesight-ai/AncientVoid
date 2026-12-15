@@ -23,10 +23,8 @@ const de = {
   "status.chip_model": "Modellwahl",
   "status.chip_questions": "Rückfragen",
   "status.chip_skills": "Skills",
-  "status.costs": "Kosten",
   "status.deployed_build": "Ausgelieferter Stand",
   "status.discovery": "Discovery",
-  "status.harness": "Harness",
   "status.harness_inventory": "Harness-Inventar",
   "status.hub_colon": "Hub:",
   "status.inventory_unreachable": "Inventar nicht erreichbar",
@@ -46,7 +44,6 @@ const de = {
   "status.tool_gate_native": "fragt pro Tool",
   "status.tool_gate_none": "keine Tools",
   "status.tool_gate_sandbox": "Tools in Sandbox, ohne Nachfrage",
-  "status.unknown": "unbekannt",
   "status.version": "Version",
 } as const;
 
@@ -65,10 +62,8 @@ const en: Record<keyof typeof de, string> = {
   "status.chip_model": "Model choice",
   "status.chip_questions": "Questions",
   "status.chip_skills": "Skills",
-  "status.costs": "Costs",
   "status.deployed_build": "Deployed build",
   "status.discovery": "Discovery",
-  "status.harness": "harness",
   "status.harness_inventory": "Harness inventory",
   "status.hub_colon": "Hub:",
   "status.inventory_unreachable": "Inventory unreachable",
@@ -88,7 +83,6 @@ const en: Record<keyof typeof de, string> = {
   "status.tool_gate_native": "asks per tool",
   "status.tool_gate_none": "no tools",
   "status.tool_gate_sandbox": "Tools in sandbox, no prompt",
-  "status.unknown": "unknown",
   "status.version": "Version",
 };
 

@@ -141,7 +141,7 @@ export function translate(catalogs: Record<LanguageCode, Record<string, string>>
 }
 
 /** Übersetzung der gemeinsamen Texte (common). */
-export function t(key: I18nKey | string, params?: I18nParams): string {
+export function t(key: I18nKey, params?: I18nParams): string {
   return translate(sharedCatalogs, key, params);
 }
 

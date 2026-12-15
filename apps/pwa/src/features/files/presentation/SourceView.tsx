@@ -7,6 +7,7 @@ import { basket } from "../application/basket.ts";
 import { FEEDBACK_MAX_LINES, HIGHLIGHT_MAX_CHARS, HLJS_LANGUAGES } from "../domain/render-model.ts";
 import { TEXT_PAGE_BYTES } from "../domain/files-model.ts";
 import { Button, EmptyState } from "../../../shared/ui/index.ts";
+import { tFiles } from "../i18n.ts";
 
 export interface Jump {
   line: number;
@@ -214,28 +215,28 @@ export function SourceView({ api, target, meta, onStale, diagnostics, jump, onFe
     <>
       {(!compact || toolsOpen) && (
         <div class="file-tools">
-          <input class="file-pager-jump" inputMode="numeric" placeholder={t("files.line")} aria-label={t("files.jump_line")} value={goto} onInput={(e) => setGoto((e.target as HTMLInputElement).value)} onKeyDown={(e) => { if (e.key === "Enter" && /^\d+$/.test(goto) && Number(goto) > 0) void jumpTo(Number(goto)); }} />
-          <input class="file-find" placeholder={t("files.search_whole")} aria-label={t("files.search_in_file")} value={query} onInput={(e) => { setQuery((e.target as HTMLInputElement).value); lastFind.current = null; }} onKeyDown={(e) => { if (e.key === "Enter") void find(lastFind.current ? "next" : "start"); }} />
+          <input class="file-pager-jump" inputMode="numeric" placeholder={tFiles("files.line")} aria-label={tFiles("files.jump_line")} value={goto} onInput={(e) => setGoto((e.target as HTMLInputElement).value)} onKeyDown={(e) => { if (e.key === "Enter" && /^\d+$/.test(goto) && Number(goto) > 0) void jumpTo(Number(goto)); }} />
+          <input class="file-find" placeholder={tFiles("files.search_whole")} aria-label={tFiles("files.search_in_file")} value={query} onInput={(e) => { setQuery((e.target as HTMLInputElement).value); lastFind.current = null; }} onKeyDown={(e) => { if (e.key === "Enter") void find(lastFind.current ? "next" : "start"); }} />
           <Button onClick={() => void find(lastFind.current ? "next" : "start")} disabled={!query}>{lastFind.current ? "Weiter" : "Suchen"}</Button>
-          <label class="dim"><input type="checkbox" checked={cs} onChange={(e) => { setCs((e.target as HTMLInputElement).checked); lastFind.current = null; }} /> {t("files.case")}</label>
-          <label class="dim file-wrap"><input type="checkbox" checked={wrap} onChange={(e) => setWrap((e.target as HTMLInputElement).checked)} /> {t("files.word_wrap")}</label>
+          <label class="dim"><input type="checkbox" checked={cs} onChange={(e) => { setCs((e.target as HTMLInputElement).checked); lastFind.current = null; }} /> {tFiles("files.case")}</label>
+          <label class="dim file-wrap"><input type="checkbox" checked={wrap} onChange={(e) => setWrap((e.target as HTMLInputElement).checked)} /> {tFiles("files.word_wrap")}</label>
           {selRange && (
-            <Button onClick={() => addFeedback(false)} data-testid="file-feedback-add">{t("files.line")}{selRange.from === selRange.to ? "" : "n"} {selRange.from === selRange.to ? selRange.from : `${selRange.from}–${selRange.to}`} {t("files.to_feedback")}</Button>
+            <Button onClick={() => addFeedback(false)} data-testid="file-feedback-add">{tFiles("files.line")}{selRange.from === selRange.to ? "" : "n"} {selRange.from === selRange.to ? selRange.from : `${selRange.from}–${selRange.to}`} {tFiles("files.to_feedback")}</Button>
           )}
         </div>
       )}
-      {colored === null && page.text.length > HIGHLIGHT_MAX_CHARS && HLJS_LANGUAGES[meta.language] && <div class="dim file-note" data-testid="file-nocolor">{t("files.syntax_off")} {HIGHLIGHT_MAX_CHARS.toLocaleString("de-DE")} {t("files.characters")}</div>}
+      {colored === null && page.text.length > HIGHLIGHT_MAX_CHARS && HLJS_LANGUAGES[meta.language] && <div class="dim file-note" data-testid="file-nocolor">{tFiles("files.syntax_off")} {HIGHLIGHT_MAX_CHARS.toLocaleString("de-DE")} {tFiles("files.characters")}</div>}
       {findNote && <div class="dim file-find-note" role="status" data-testid="file-find-note">{findNote}</div>}
       {offlineNote && <div class="dim file-note" role="status" data-testid="file-offline-range">{offlineNote}</div>}
       {(!compact || !whole) && (
         <div class="file-pager">
-          <Button disabled={trail.length === 0} aria-label={t("files.prev_section")} onClick={() => { const prev = trail[trail.length - 1]!; setTrail(trail.slice(0, -1)); setAt(prev); setFocus(null); }}>‹</Button>
+          <Button disabled={trail.length === 0} aria-label={tFiles("files.prev_section")} onClick={() => { const prev = trail[trail.length - 1]!; setTrail(trail.slice(0, -1)); setAt(prev); setFocus(null); }}>‹</Button>
           <span class="dim" data-testid="file-pager-range">
-            {t("files.line")} {first.toLocaleString("de-DE")}–{(first + Math.max(lines.length - 1, 0)).toLocaleString("de-DE")} {t("files.bytes_frag")} {page.offset.toLocaleString("de-DE")}–{(page.offset + page.length).toLocaleString("de-DE")} {t("common.word_of")} {meta.bytes.toLocaleString("de-DE")}
+            {tFiles("files.line")} {first.toLocaleString("de-DE")}–{(first + Math.max(lines.length - 1, 0)).toLocaleString("de-DE")} {tFiles("files.bytes_frag")} {page.offset.toLocaleString("de-DE")}–{(page.offset + page.length).toLocaleString("de-DE")} {t("common.word_of")} {meta.bytes.toLocaleString("de-DE")}
             {page.nextOffset === null && " · Ende"}
           </span>
-          <Button disabled={page.nextOffset === null} aria-label={t("files.next_section")} onClick={() => { setTrail([...trail, at]); setAt(page.nextOffset!); setFocus(null); }}>›</Button>
-          <input class="file-pager-jump" inputMode="numeric" placeholder={t("files.byte_offset")} aria-label={t("files.jump_byte")} onKeyDown={(e) => { const v = (e.target as HTMLInputElement).value; if (e.key === "Enter" && /^\d+$/.test(v)) { setTrail([...trail, at]); setAt(Math.max(Math.min(Number(v), Math.max(meta.bytes - 1, 0)), meta.bomBytes)); setFocus(null); } }} />
+          <Button disabled={page.nextOffset === null} aria-label={tFiles("files.next_section")} onClick={() => { setTrail([...trail, at]); setAt(page.nextOffset!); setFocus(null); }}>›</Button>
+          <input class="file-pager-jump" inputMode="numeric" placeholder={tFiles("files.byte_offset")} aria-label={tFiles("files.jump_byte")} onKeyDown={(e) => { const v = (e.target as HTMLInputElement).value; if (e.key === "Enter" && /^\d+$/.test(v)) { setTrail([...trail, at]); setAt(Math.max(Math.min(Number(v), Math.max(meta.bytes - 1, 0)), meta.bomBytes)); setFocus(null); } }} />
         </div>
       )}
       <div ref={body} class={`${wrap ? "file-code wrap" : "file-code"}${compact ? " file-code--compact" : ""}`} data-testid="file-text" tabIndex={0}>{rows}</div>

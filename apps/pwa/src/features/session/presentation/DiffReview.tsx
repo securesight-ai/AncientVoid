@@ -13,6 +13,7 @@ import { ReviewSendDialog } from "./ReviewSendDialog.tsx";
 import { useReviewOutbox } from "./use-review-outbox.ts";
 import { codeHash } from "../domain/session-link.ts";
 import { addSource } from "../application/shell-kit.ts";
+import { tSession } from "../i18n.ts";
 
 /**
  * EPIC-P36 / ADR-0055: Review-Notizen um die bestehende Diff-Ansicht.
@@ -48,7 +49,7 @@ export function DiffReview({ diff, session }: { diff: SessionDiffResult | null; 
       setSkippedLines(res.journalSkippedLines ?? 0);
       setError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("session.notes_unreachable"));
+      setError(err instanceof Error ? err.message : tSession("session.notes_unreachable"));
     }
   }, [api, session.id]);
 
@@ -112,13 +113,13 @@ export function DiffReview({ diff, session }: { diff: SessionDiffResult | null; 
       setSendPreview(preview.prompt);
       setSessions(list);
     } catch (err) {
-      setSendError(err instanceof Error ? err.message : t("session.preview_failed"));
+      setSendError(err instanceof Error ? err.message : tSession("session.preview_failed"));
     }
   };
 
   const send = async (): Promise<void> => {
     if (!navigator.onLine) {
-      setSendError(t("session.offline_send_later"));
+      setSendError(tSession("session.offline_send_later"));
       return;
     }
     setSendBusy(true);
@@ -135,11 +136,11 @@ export function DiffReview({ diff, session }: { diff: SessionDiffResult | null; 
         await refresh();
       } else {
         // Ursache sichtbar; dieselbe Operations-ID macht Retry sicher (AC-P36-2/5)
-        setSendError(res.detail ?? t("session.send_rejected"));
+        setSendError(res.detail ?? tSession("session.send_rejected"));
         await refresh();
       }
     } catch {
-      setSendError(t("session.delivery_unclear"));
+      setSendError(tSession("session.delivery_unclear"));
     } finally {
       setSendBusy(false);
     }
@@ -154,19 +155,19 @@ export function DiffReview({ diff, session }: { diff: SessionDiffResult | null; 
     <div data-testid="diff-review">
       <div class="diff-review-toolbar">
         <Button  onClick={() => { setPickEnabled(!pickEnabled); setPicked(null); }} class={pickEnabled ? "review-pick-btn active" : "review-pick-btn"}>
-          {pickEnabled ? t("session.choose_anchor") : t("session.note_on_lines")}
+          {pickEnabled ? tSession("session.choose_anchor") : tSession("session.note_on_lines")}
         </Button>
         {picked && (
           <span class="review-picked-info mono">
-            {picked.path} · {sideLabel(picked.side)} {picked.start === picked.end ? t("session.line_picked", { "n": picked.start }) : t("session.lines_picked", { "a": picked.start, "b": picked.end })}
-            {picked.commit ? ` · Commit ${picked.commit.slice(0, 8)}` : t("session.uncommitted_suffix")}
+            {picked.path} · {sideLabel(picked.side)} {picked.start === picked.end ? tSession("session.line_picked", { "n": picked.start }) : tSession("session.lines_picked", { "a": picked.start, "b": picked.end })}
+            {picked.commit ? ` · Commit ${picked.commit.slice(0, 8)}` : tSession("session.uncommitted_suffix")}
           </span>
         )}
         {picked && (
           <span class="review-note-entry">
             <input
               type="text"
-              placeholder={t("session.note_finding_ph")}
+              placeholder={tSession("session.note_finding_ph")}
               value={pendingText}
               maxLength={4000}
               onInput={(e) => setPendingText((e.target as HTMLInputElement).value)}
@@ -182,16 +183,16 @@ export function DiffReview({ diff, session }: { diff: SessionDiffResult | null; 
 
       <section class="review-panel">
         <h3>
-          {t("session.review_notes")} <span class="dim">({notes.length})</span>
+          {tSession("session.review_notes")} <span class="dim">({notes.length})</span>
         </h3>
-        {skippedLines > 0 && <div class="review-warn">{t("session.journal_contains")} {skippedLines} {t("session.unreadable_lines_recovery")}</div>}
+        {skippedLines > 0 && <div class="review-warn">{tSession("session.journal_contains")} {skippedLines} {tSession("session.unreadable_lines_recovery")}</div>}
         {error && <div class="review-warn">{error}</div>}
-        {!online && <div class="review-warn">{t("session.offline_local_kept")}</div>}
+        {!online && <div class="review-warn">{tSession("session.offline_local_kept")}</div>}
 
         {outbox.map((entry) => (
           <div key={entry.id} class="review-note outboxed">
             <span class="review-status draft">{t("session.local_dash")} {fmtTime(entry.queuedAt, { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</span>
-            <span class="dim">{t("session.not_yet_sent")}</span>
+            <span class="dim">{tSession("session.not_yet_sent")}</span>
           </div>
         ))}
 
@@ -215,7 +216,7 @@ export function DiffReview({ diff, session }: { diff: SessionDiffResult | null; 
 
         <div class="review-send-bar">
           <button class="review-send-btn" disabled={selectedNotes.length === 0 || !online} onClick={() => void openSend()}>
-            {selectedNotes.length > 0 ? t("session.collect_send", { "n": selectedNotes.length, "word": selectedNotes.length === 1 ? t("session.finding") : t("session.findings") }) : t("session.select_findings")}
+            {selectedNotes.length > 0 ? tSession("session.collect_send", { "n": selectedNotes.length, "word": selectedNotes.length === 1 ? tSession("session.finding") : tSession("session.findings") }) : tSession("session.select_findings")}
           </button>
           {selectedNotes.length > 0 && (
             <button
@@ -236,10 +237,10 @@ export function DiffReview({ diff, session }: { diff: SessionDiffResult | null; 
                 setSelected(new Set());
               }}
             >
-              {selectedNotes.length} {t("session.into_the_composer")}
+              {selectedNotes.length} {tSession("session.into_the_composer")}
             </button>
           )}
-          {!online && <span class="review-warn-inline">{t("composer.send_online_only")}</span>}
+          {!online && <span class="review-warn-inline">{tSession("session.send_online_only")}</span>}
         </div>
       </section>
 
@@ -266,7 +267,7 @@ export function DiffReview({ diff, session }: { diff: SessionDiffResult | null; 
             setEditNote(null);
             if (target) void mutate(() => api.updateReviewNote(session.id, target.id, text), { kind: "update", noteId: target.id, text });
           }}
-          title={t("session.edit_note")}
+          title={tSession("session.edit_note")}
           value={editNote.text}
         />
       )}

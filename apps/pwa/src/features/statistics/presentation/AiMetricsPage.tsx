@@ -1,9 +1,9 @@
-import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import type { AiMetricsReport } from "@ancientvoid/contracts";
 import { statisticsFrame } from "../application/frame.ts";
 import { Card, EmptyState } from "../../../shared/ui/index.ts";
 import { MetricSource } from "./MetricSource.tsx";
+import { tStatistics } from "../i18n.ts";
 
 /**
  * EPIC-P59 (ADR-0078): Metrik-Seite — Auslastung des lokalen KI-Servers.
@@ -47,10 +47,10 @@ export function AiMetricsPage() {
     };
   }, []);
   if (!report) return <EmptyState text={stale ? "keine Daten — der Hub meldet nicht" : "lädt …"} />;
-  if (report.sources.length === 0) return <EmptyState text={t("aimetrics.no_sources2")} />;
+  if (report.sources.length === 0) return <EmptyState text={tStatistics("statistics.no_sources2")} />;
   return (
     <div class="status-page hosts">
-      {stale && <p class="stat-note" role="status">{t("aimetrics.no_fresh")}</p>}
+      {stale && <p class="stat-note" role="status">{tStatistics("statistics.no_fresh")}</p>}
       {report.sources.map((source) => (
         <Card key={source.id} aria-label={`Metrik-Quelle ${source.label}`} class="hosts-hero">
           <MetricSource source={source} stepMs={report.intervalSec * 1000} />

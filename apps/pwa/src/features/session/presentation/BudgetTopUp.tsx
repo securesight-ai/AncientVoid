@@ -2,6 +2,7 @@ import { t } from "../../../shared/i18n/index.ts";
 import { useState } from "preact/hooks";
 import { useSessionApi } from "../application/use-session-api.ts";
 import { Button, Card } from "../../../shared/ui/index.ts";
+import { tSession } from "../i18n.ts";
 
 /**
  * T1.6-4 — every row here has a named, real source (EPIC-P1.6 §3.3); "Tests"
@@ -31,7 +32,7 @@ export function BudgetTopUp({ sessionId, currentBudgetUsd }: { sessionId: string
     setMessage("");
     try {
       await api.requestBudgetTopUp(sessionId, value);
-      setMessage(t("session.budget_topped_up"));
+      setMessage(tSession("session.budget_topped_up"));
     } catch (err) {
       // A pending-approval response (422) throws here (see api.ts) — the
       // exact reason is still worth showing even though it's a real
@@ -44,7 +45,7 @@ export function BudgetTopUp({ sessionId, currentBudgetUsd }: { sessionId: string
 
   return (
     <Card style="margin: 10px 0; display: grid; gap: 8px">
-      <div>{t("session.paused_for_budget")}</div>
+      <div>{tSession("session.paused_for_budget")}</div>
       <div style="display: flex; gap: 8px; align-items: center">
         <input
           type="number"
@@ -54,10 +55,10 @@ export function BudgetTopUp({ sessionId, currentBudgetUsd }: { sessionId: string
           onInput={(e) => setAmount((e.target as HTMLInputElement).value)}
           style="width: 100px"
         />
-        <span>{t("composer.budget_example")}</span>
+        <span>{tSession("session.budget_example")}</span>
       </div>
       <Button  aria-busy={busy} onClick={submit} disabled={busy} variant="primary" class={busy ? "busy" : undefined}>
-        {busy ? t("common.loading_dots") : t("session.budget_top_up")}
+        {busy ? t("common.loading_dots") : tSession("session.budget_top_up")}
       </Button>
       {message && <div class="dim" style="font-size: calc(12px * var(--font-scale, 1))">{message}</div>}
     </Card>

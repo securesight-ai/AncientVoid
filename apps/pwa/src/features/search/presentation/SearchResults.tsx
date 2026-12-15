@@ -1,4 +1,3 @@
-import { t } from "../../../shared/i18n/index.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { searchFrame } from "../application/frame.ts";
 import { hitsLabel, roleLabel } from "../application/labels.ts";
@@ -6,6 +5,7 @@ import type { useSearch } from "../application/use-search.ts";
 import { hubStatusLine } from "../domain/hits.ts";
 import { projectName } from "../domain/project-name.ts";
 import { SessionHits, Snippet } from "./SessionHits.tsx";
+import { tSearch, tSearchDynamic } from "../i18n.ts";
 
 export interface DocTarget {
   path: string;
@@ -30,20 +30,20 @@ export function SearchResults({ search, sessionId, onJumpToSeq, onView }: Props)
             const line = hubStatusLine(hub);
             return (
               <span key={hub.hostId} class={`search-hub search-hub--${hub.state}`}>
-                {t(line.key, line.params)}
+                {tSearchDynamic(line.key, line.params)}
               </span>
             );
           })}
         </div>
       )}
-      {res && crossHub && (res.peers ?? 0) === 0 && <div class="dim search-status">{t("search.hubs_none")}</div>}
+      {res && crossHub && (res.peers ?? 0) === 0 && <div class="dim search-status">{tSearch("search.hubs_none")}</div>}
 
       {status === "error" && <div class="reply-error">{errorMsg}</div>}
       {res && <div class="search-index dim mono">{indexLine}</div>}
-      {res && res.mode === "teil" && <div class="dim search-note">{t("search.mode_part")}</div>}
-      {res && res.mode === "or" && <div class="dim search-note">{t("search.mode_or")}</div>}
+      {res && res.mode === "teil" && <div class="dim search-note">{tSearch("search.mode_part")}</div>}
+      {res && res.mode === "or" && <div class="dim search-note">{tSearch("search.mode_or")}</div>}
       {res && res.mode === "typo" && (
-        <div class="dim search-note">{t("search.mode_typo", { terms: (res.corrected ?? []).join(", ") })}</div>
+        <div class="dim search-note">{tSearch("search.mode_typo", { terms: (res.corrected ?? []).join(", ") })}</div>
       )}
       {/* Der Fall, der am meisten wehtut: der getippte Begriff trifft bloß die
           eigene Frage, das echte Wort hätte zwanzig Fundstellen. Vorschlagen und
@@ -52,7 +52,7 @@ export function SearchResults({ search, sessionId, onJumpToSeq, onView }: Props)
         <div class="search-suggest">
           {res.suggest.map((s) => (
             <button key={s.term} type="button" class="search-suggest-chip" onClick={() => type(s.term)}>
-              {t("search.suggest", { term: s.term, hits: hitsLabel(s.count) })}
+              {tSearch("search.suggest", { term: s.term, hits: hitsLabel(s.count) })}
             </button>
           ))}
         </div>
@@ -61,7 +61,7 @@ export function SearchResults({ search, sessionId, onJumpToSeq, onView }: Props)
           Die drei Fundorte oben sind die Antwort auf „wo wohnt dieser Name?". */}
       {res && scope !== "sessions" && res.docs.length > 0 && (
         <div class="search-where">
-          <span class="dim">{t("search.where_docs")}</span>
+          <span class="dim">{tSearch("search.where_docs")}</span>
           {res.docs.slice(0, 3).map((doc, i) => (
             <button
               key={`where-${doc.file}:${i}`}
@@ -77,16 +77,16 @@ export function SearchResults({ search, sessionId, onJumpToSeq, onView }: Props)
       {res && scope !== "docs" && (
         <section class="search-block">
           <div class="search-block-head">
-            <span>{t("search.head_sessions")}</span>
+            <span>{tSearch("search.head_sessions")}</span>
             <span class="dim">{hitsLabel(res.sessionTotal)}</span>
           </div>
-          {res.sessionStatus === "unavailable" && <div class="dim search-status">{t("search.sessions_unavailable")}</div>}
-          {groups.length === 0 && res.sessionStatus !== "unavailable" && !bothEmpty && <div class="ui-empty">{t("search.no_hits")}</div>}
+          {res.sessionStatus === "unavailable" && <div class="dim search-status">{tSearch("search.sessions_unavailable")}</div>}
+          {groups.length === 0 && res.sessionStatus !== "unavailable" && !bothEmpty && <div class="ui-empty">{tSearch("search.no_hits")}</div>}
           {groups.length === 0 && hidden.count > 0 && (
             <div class="search-hint">
-              <span>{t("search.hidden_roles", { count: hidden.count, roles: hidden.roles.map(roleLabel).join(", ") })}</span>
+              <span>{tSearch("search.hidden_roles", { count: hidden.count, roles: hidden.roles.map(roleLabel).join(", ") })}</span>
               <button class="ui-chip" onClick={includeHidden}>
-                {t("search.hidden_include")}
+                {tSearch("search.hidden_include")}
               </button>
             </div>
           )}
@@ -102,7 +102,7 @@ export function SearchResults({ search, sessionId, onJumpToSeq, onView }: Props)
           )}
           {res.sessionTotal > loaded && (
             <Button class="search-more" onClick={() => void request(query.trim(), loaded)}>
-              {t("search.load_more")}
+              {tSearch("search.load_more")}
             </Button>
           )}
         </section>
@@ -111,25 +111,25 @@ export function SearchResults({ search, sessionId, onJumpToSeq, onView }: Props)
       {res && scope !== "sessions" && (
         <section class="search-block">
           <div class="search-block-head">
-            <span>{t("search.head_docs")}</span>
+            <span>{tSearch("search.head_docs")}</span>
             <span class="dim">{hitsLabel(res.docs.length)}</span>
           </div>
-          {res.docStatus === "indexing" && <div class="dim search-status">{t("search.doc_indexing")}</div>}
-          {res.docStatus === "unavailable" && <div class="dim search-status">{t("search.doc_no_project")}</div>}
-          {res.docStatus === "error" && <div class="dim search-status">{t("search.doc_error")}</div>}
+          {res.docStatus === "indexing" && <div class="dim search-status">{tSearch("search.doc_indexing")}</div>}
+          {res.docStatus === "unavailable" && <div class="dim search-status">{tSearch("search.doc_no_project")}</div>}
+          {res.docStatus === "error" && <div class="dim search-status">{tSearch("search.doc_error")}</div>}
           {res.docProjects && (
             <div class="dim search-status">
-              {t("search.docs_projects", { count: res.docProjects.length })}
-              {res.docTruncated ? ` · ${t("search.docs_more")}` : ""}
+              {tSearch("search.docs_projects", { count: res.docProjects.length })}
+              {res.docTruncated ? ` · ${tSearch("search.docs_more")}` : ""}
             </div>
           )}
           {res.docEngine === "local" && res.docs.length > 0 && (
             <div class="dim search-status">
-              {t("search.fulltext_unavailable")} <span class="mono">{t("search.qmd")}</span> {t("search.not_installed")}
+              {tSearch("search.fulltext_unavailable")} <span class="mono">{tSearch("search.qmd")}</span> {tSearch("search.not_installed")}
             </div>
           )}
           {res.docs.length === 0 && !bothEmpty && res.docStatus !== "indexing" && res.docStatus !== "unavailable" && res.docStatus !== "error" && (
-            <div class="ui-empty">{t("search.no_hits")}</div>
+            <div class="ui-empty">{tSearch("search.no_hits")}</div>
           )}
           {res.docs.map((doc, i) => (
             <button
@@ -141,7 +141,7 @@ export function SearchResults({ search, sessionId, onJumpToSeq, onView }: Props)
                 <span class="mono search-result-file">{doc.file}</span>
                 <span class="dim">
                   {doc.project ? `${projectName(doc.project)} · ` : ""}
-                  {t("search.line")} {doc.line}
+                  {tSearch("search.line")} {doc.line}
                 </span>
               </div>
               <div class="search-result-title">{doc.title}</div>
@@ -152,7 +152,7 @@ export function SearchResults({ search, sessionId, onJumpToSeq, onView }: Props)
       )}
 
       {res && scope !== "docs" && scope !== "sessions" && res.sessions.length === 0 && res.docs.length === 0 && status === "ready" && (
-        <div class="ui-empty">{t("search.no_hits_any")}</div>
+        <div class="ui-empty">{tSearch("search.no_hits_any")}</div>
       )}
     </>
   );

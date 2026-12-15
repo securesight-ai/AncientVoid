@@ -1,10 +1,10 @@
 import type { ComponentChildren } from "preact";
-import { t } from "../session-deps.ts";
 import { sessionDevice } from "../application/frame.ts";
 import { LiveStream } from "./LiveStream.tsx";
 import { PendingOwnChat } from "./PendingOwnChat.tsx";
 import { useViewModel } from "./use-view-model.ts";
 import { SessionTabPanels } from "./SessionTabPanels.tsx";
+import { tSession } from "../i18n.ts";
 
 export function SessionScrollArea(props: {
   pc: { open: boolean };
@@ -69,11 +69,11 @@ export function SessionScrollArea(props: {
             onClick={() => void loadOlder()}
           >
             {olderNote === "laden"
-              ? t("session.older_loading")
-              : t("session.older_entries", { n: events[0]!.seq - 1 })}
+              ? tSession("session.older_loading")
+              : tSession("session.older_entries", { n: events[0]!.seq - 1 })}
           </button>
           {olderNote === "fehler" && (
-            <span class="tail-older-hint dim">{t("session.hub_not_answering")}</span>
+            <span class="tail-older-hint dim">{tSession("session.hub_not_answering")}</span>
           )}
         </div>
       )}

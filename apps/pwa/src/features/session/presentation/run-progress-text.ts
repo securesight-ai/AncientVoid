@@ -6,6 +6,7 @@ import { contextLevel } from "../domain/run-stats.ts";
 import type { RunProgress } from "../domain/run-progress.ts";
 import type { SessionEvent } from "../domain/session-event.ts";
 import { compactTokens } from "./run-stats-text.ts";
+import { tSession } from "../i18n.ts";
 
 export function formatMinutes(ms: number): string {
   const minutes = Math.round(ms / 60_000);
@@ -20,14 +21,14 @@ export function formatMinutes(ms: number): string {
  */
 export function estimateText(est: RunEstimate | null, elapsedMs: number): string | null {
   if (!est || est.state === "no-data") return null;
-  if (est.state === "too-few" || est.medianMs === null || est.p80Ms === null) return t("session.estimate_too_few", { n: est.n });
-  const basis = t(
+  if (est.state === "too-few" || est.medianMs === null || est.p80Ms === null) return tSession("session.estimate_too_few", { n: est.n });
+  const basis = tSession(
     est.basis === "session" ? "session.estimate_basis_session" : est.basis === "adapter" ? "session.estimate_basis_adapter" : "session.estimate_basis_model",
     { n: est.n },
   );
-  if (elapsedMs > est.p80Ms) return t("session.estimate_overrun", { p80: formatMinutes(est.p80Ms), basis });
+  if (elapsedMs > est.p80Ms) return tSession("session.estimate_overrun", { p80: formatMinutes(est.p80Ms), basis });
   const remaining = Math.max(0, est.medianMs - elapsedMs);
-  return t("session.estimate_left", { left: formatMinutes(remaining), median: formatMinutes(est.medianMs), p80: formatMinutes(est.p80Ms), basis });
+  return tSession("session.estimate_left", { left: formatMinutes(remaining), median: formatMinutes(est.medianMs), p80: formatMinutes(est.p80Ms), basis });
 }
 
 /** Die typische Zugdauer dieser Session — der Server-Median vor dem des (gekappten) Client-Fensters (BUG-0167). */
@@ -41,7 +42,7 @@ export interface SummaryChip {
   level: "ok" | "warn" | "err" | null;
 }
 
-const pace = (ms: number): SummaryChip => ({ text: t("session.turn_median_short", { med: formatMinutes(ms) }), level: null });
+const pace = (ms: number): SummaryChip => ({ text: tSession("session.turn_median_short", { med: formatMinutes(ms) }), level: null });
 
 /**
  * Nutzerwunsch 30.11.2026: am Handy fasst eine Zeile zusammen, was im Kopf sonst über vier bis
@@ -63,11 +64,11 @@ export function runSummary(input: {
   if (progress) {
     // Mit Plan trägt der Balken den Fortschritt; der Zähler reicht, die Prozentzahl steht in den Details.
     if (progress.percent !== null) chips.push({ text: `${progress.done}/${progress.total}`, level: null });
-    else chips.push({ text: t("session.running_short", { elapsed: formatMinutes(progress.elapsedMs) }), level: null });
-    if (progress.etaMs !== null) chips.push({ text: t("session.eta_short", { eta: formatMinutes(progress.etaMs) }), level: null });
+    else chips.push({ text: tSession("session.running_short", { elapsed: formatMinutes(progress.elapsedMs) }), level: null });
+    if (progress.etaMs !== null) chips.push({ text: tSession("session.eta_short", { eta: formatMinutes(progress.etaMs) }), level: null });
     else if (estimate?.state === "ok" && estimate.medianMs !== null && estimate.p80Ms !== null) {
-      if (progress.elapsedMs > estimate.p80Ms) chips.push({ text: t("session.overrun_short"), level: "warn" });
-      else chips.push({ text: t("session.eta_short", { eta: formatMinutes(Math.max(0, estimate.medianMs - progress.elapsedMs)) }), level: null });
+      if (progress.elapsedMs > estimate.p80Ms) chips.push({ text: tSession("session.overrun_short"), level: "warn" });
+      else chips.push({ text: tSession("session.eta_short", { eta: formatMinutes(Math.max(0, estimate.medianMs - progress.elapsedMs)) }), level: null });
     } else {
       const typical = typicalTurnMs(progress, estimate);
       if (typical !== null) chips.push(pace(typical));
@@ -76,8 +77,8 @@ export function runSummary(input: {
   const ctxKnown = fill !== null && windowTokens !== null && windowTokens > 0;
   if (ctxKnown) {
     const level = contextLevel(fill, windowTokens);
-    chips.push({ text: t("session.context_pct_short", { pct: Math.round((fill / windowTokens) * 100) }), level });
-  } else if (fill !== null) chips.push({ text: t("session.context_tokens_dyn", { n: compactTokens(fill) }), level: null });
+    chips.push({ text: tSession("session.context_pct_short", { pct: Math.round((fill / windowTokens) * 100) }), level });
+  } else if (fill !== null) chips.push({ text: tSession("session.context_tokens_dyn", { n: compactTokens(fill) }), level: null });
   if (quota.level === "warn" || quota.level === "err") chips.push({ text: quota.short, level: quota.level });
   if (chips.length === 0 && input.fallback) chips.push({ text: input.fallback, level: null });
   return chips;
@@ -108,8 +109,8 @@ export function quotaSummary(usage: { supported: boolean; quota: UsageQuota | nu
     }));
     const worst = windows[0]!.utilization;
     return {
-      text: each.map((w) => t("session.quota_window", w)).join(" · "),
-      short: each.map((w) => t("session.quota_window_short", w)).join(" · "),
+      text: each.map((w) => tSession("session.quota_window", w)).join(" · "),
+      short: each.map((w) => tSession("session.quota_window_short", w)).join(" · "),
       level: worst >= 1 ? "err" : worst >= 0.9 ? "warn" : "ok",
     };
   }
@@ -123,12 +124,12 @@ export function quotaSummary(usage: { supported: boolean; quota: UsageQuota | nu
     const resetTime = typeof p.raw === "string" ? providerQuotaResetTime(p.raw) : null;
     const resetAt = resetTime !== null ? fmtDateTime(resetTime) : typeof p.resetAt === "string" ? p.resetAt : "";
     // BUG-0375: Ist die Zone des Providers unbekannt, bleibt seine rohe Uhrzeit — als solche gekennzeichnet.
-    const free = resetTime !== null ? t("session.quota_free_from", { resetAt }) : resetAt ? t("session.quota_free_from_unzoned", { resetAt }) : "";
+    const free = resetTime !== null ? tSession("session.quota_free_from", { resetAt }) : resetAt ? tSession("session.quota_free_from_unzoned", { resetAt }) : "";
     return {
-      text: `${t("session.quota_exhausted_short", { window })}${free ? ` · ${free}` : ""}`,
-      short: t("session.quota_exhausted_short", { window }),
+      text: `${tSession("session.quota_exhausted_short", { window })}${free ? ` · ${free}` : ""}`,
+      short: tSession("session.quota_exhausted_short", { window }),
       level: "err",
     };
   }
-  return { text: t("session.quota_none"), short: "", level: "none" };
+  return { text: tSession("session.quota_none"), short: "", level: "none" };
 }

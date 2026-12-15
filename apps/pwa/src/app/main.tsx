@@ -88,6 +88,7 @@ import type { Page } from "./Dock.tsx";
 import "./styles/index.css";
 import { Button } from "../shared/ui/index.ts";
 import { ClipboardShelf } from "../features/clipboard/presentation/ClipboardShelf.tsx";
+import { tApp } from "./i18n.ts";
 bootPaint({
   installShortcutHints,
   installSoundUnlock,
@@ -166,7 +167,7 @@ function Main() {
         else {
           setReady(false);
           // BUG-0054: a rejected stored token used to leave the gate silent.
-          if (getToken()) setGateError(gateMessage(classifyGateError(err), err instanceof Error ? err.message : t("app.login_rejected"), lastHubContact()));
+          if (getToken()) setGateError(gateMessage(classifyGateError(err), err instanceof Error ? err.message : tApp("app.login_rejected"), lastHubContact()));
         }
       });
   }, []);
@@ -536,7 +537,7 @@ function Main() {
         <div class="topbar">
           {/* K10: tippen lädt neu — der Service Worker holt dann wieder Netz-zuerst. */}
           <button type="button" class="badge-stale" data-testid="badge-refresh" onClick={() => location.reload()}>
-            {t("app.data_from")} {fmtDateTime(staleAt)} {t("app.offline_tap")}
+            {t("app.data_from")} {fmtDateTime(staleAt)} {tApp("app.offline_tap")}
           </button>
         </div>
       )}

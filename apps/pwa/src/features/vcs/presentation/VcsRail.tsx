@@ -2,7 +2,7 @@ import type { VcsSurface } from "@ancientvoid/contracts";
 import { VCS_LABEL_KEY } from "../domain/labels.ts";
 import { useVcsSurfaces } from "../application/use-vcs-surfaces.ts";
 import type { VcsClient, VcsHashes, VcsSession } from "../application/ports.ts";
-import { tVcs } from "../i18n.ts";
+import { t, tVcs } from "../i18n.ts";
 import { openVcsSurface } from "./open-surface.ts";
 
 let vcsApi: VcsClient | null = null;
@@ -42,7 +42,7 @@ export function VcsRail({ session, name }: { session: VcsSession; name: string }
 }
 
 function VcsChip({ surface, session, name }: { surface: VcsSurface; session: VcsSession; name: string }) {
-  const label = tVcs(VCS_LABEL_KEY[surface.id]);
+  const label = t(VCS_LABEL_KEY[surface.id]);
   return (
     <button
       type="button"

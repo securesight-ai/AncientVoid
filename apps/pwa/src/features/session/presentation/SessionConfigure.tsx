@@ -2,15 +2,16 @@ import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import type { HarnessFeatures, SessionRecord } from "../session-deps.ts";
 import type { SessionAwareApi } from "../application/ports.ts";
+import { tSession } from "../i18n.ts";
 
 /** ADR-0033: Namen, wie die Oberfläche sie zeigt; unbekannte Modi erscheinen unverändert. */
 const MODE_LABEL: Record<string, string> = {
-  auto: t("session.auto"),
-  manual: t("session.ask"),
+  auto: tSession("session.auto"),
+  manual: tSession("session.ask"),
   plan: t("common.plan"),
-  acceptEdits: t("session.edits_no_ask"),
-  dontAsk: t("session.never_ask"),
-  bypassPermissions: t("session.allow_all"),
+  acceptEdits: tSession("session.edits_no_ask"),
+  dontAsk: tSession("session.never_ask"),
+  bypassPermissions: tSession("session.allow_all"),
 };
 
 /**
@@ -54,7 +55,7 @@ export function SessionConfigure({
     const ack = await api.steer(session.id, { kind: "configure", ...patch }).catch((err: unknown) => ({ ok: false, detail: err instanceof Error ? err.message : t("common.change_failed") }));
     setBusy(false);
     if (ack.ok) onChanged(patch);
-    else setError(ack.detail ?? t("session.change_not_possible"));
+    else setError(ack.detail ?? tSession("session.change_not_possible"));
   };
 
   const current = session.model ?? "";

@@ -4,6 +4,7 @@ import type { BrowserAction, BrowserPick, BrowserStatus } from "@ancientvoid/con
 import { browserApi, browserShell, openWorkspaceContent } from "../application/frame.ts";
 import { toViewportPoint } from "../domain/model.ts";
 import { Button, Chip, EmptyState } from "../../../shared/ui/index.ts";
+import { tBrowser } from "../i18n.ts";
 
 export function BrowserViewport({
   sessionId,
@@ -87,22 +88,22 @@ export function BrowserViewport({
     } else await act({ type: "click", x: point.x, y: point.y });
   };
 
-  if (!isOpen) return <EmptyState data-testid="browser-closed" text={t("browser.browser_closed")} />;
+  if (!isOpen) return <EmptyState data-testid="browser-closed" text={tBrowser("browser.browser_closed")} />;
   return (
     <div>
       <div class="browser-tools">
         <label class="dim">
           <input type="radio" name="browser-mode" checked={mode === "operate"} onChange={() => setMode("operate")} />{" "}
-          {t("browser.operate")}
+          {tBrowser("browser.operate")}
         </label>
         <label class="dim">
           <input type="radio" name="browser-mode" checked={mode === "pick"} onChange={() => setMode("pick")} />{" "}
-          {t("browser.select_element")}
+          {tBrowser("browser.select_element")}
         </label>
-        <Chip disabled={!online} onClick={() => act({ type: "scroll", dy: -400 })} aria-label={t("browser.scroll_up")}>
+        <Chip disabled={!online} onClick={() => act({ type: "scroll", dy: -400 })} aria-label={tBrowser("browser.scroll_up")}>
           ↑
         </Chip>
-        <Chip disabled={!online} onClick={() => act({ type: "scroll", dy: 400 })} aria-label={t("browser.scroll_down")}>
+        <Chip disabled={!online} onClick={() => act({ type: "scroll", dy: 400 })} aria-label={tBrowser("browser.scroll_down")}>
           ↓
         </Chip>
         {(["Enter", "Tab", "Escape", "Backspace"] as const).map((k) => (
@@ -121,7 +122,7 @@ export function BrowserViewport({
             setTimeout(() => URL.revokeObjectURL(u), 10_000);
           }}
         >
-          {t("browser.screenshot")}
+          {tBrowser("browser.screenshot")}
         </Chip>
       </div>
       <form
@@ -135,15 +136,15 @@ export function BrowserViewport({
         }}
       >
         <input
-          aria-label={t("browser.type_text")}
-          placeholder={t("browser.type_focused")}
+          aria-label={tBrowser("browser.type_text")}
+          placeholder={tBrowser("browser.type_focused")}
           value={typed}
           disabled={!online || busy}
           maxLength={500}
           onInput={(e) => setTyped((e.target as HTMLInputElement).value)}
         />
         <Button type="submit" disabled={!online || !typed}>
-          {t("browser.tap")}
+          {tBrowser("browser.tap")}
         </Button>
       </form>
       {frame ? (
@@ -157,11 +158,11 @@ export function BrowserViewport({
           draggable={false}
         />
       ) : (
-        <div class="ui-empty">{t("browser.image_loading")}</div>
+        <div class="ui-empty">{tBrowser("browser.image_loading")}</div>
       )}
       {frame && (
         <div class="dim" data-testid="browser-frame-time">
-          {t("browser.as_of")} {frame.at.toLocaleTimeString("de-DE")}
+          {tBrowser("browser.as_of")} {frame.at.toLocaleTimeString("de-DE")}
           {!online ? " (offline)" : ""}
         </div>
       )}
@@ -195,23 +196,23 @@ function PickCard({
       </div>
       {pick.masked && (
         <div class="files-stale" role="status">
-          {t("browser.secret_field")}
+          {tBrowser("browser.secret_field")}
         </div>
       )}
-      {pick.frame === "iframe" && <div class="dim">{t("browser.frame_only")}</div>}
-      {pick.inShadowDom && <div class="dim">{t("browser.shadow_dom")}</div>}
+      {pick.frame === "iframe" && <div class="dim">{tBrowser("browser.frame_only")}</div>}
+      {pick.inShadowDom && <div class="dim">{tBrowser("browser.shadow_dom")}</div>}
       <div class="dim">
-        {t("browser.source")} {pick.source ?? "nicht ermittelt (keine Source-Map ausgewertet)"}
+        {tBrowser("browser.source")} {pick.source ?? "nicht ermittelt (keine Source-Map ausgewertet)"}
       </div>
       {!pick.masked && pick.text && (
         <div class="dim">
-          {t("browser.text_quote")}
+          {tBrowser("browser.text_quote")}
           {pick.text}“
         </div>
       )}
       <input
-        aria-label={t("browser.note_element")}
-        placeholder={t("browser.what_change")}
+        aria-label={tBrowser("browser.note_element")}
+        placeholder={tBrowser("browser.what_change")}
         maxLength={2000}
         value={note}
         onInput={(e) => {
@@ -228,7 +229,7 @@ function PickCard({
             setPreview(null);
           }}
         />{" "}
-        {t("browser.attach_element_screenshot")}
+        {tBrowser("browser.attach_element_screenshot")}
       </label>
       <div class="file-tools">
         <Button
@@ -240,7 +241,7 @@ function PickCard({
               .catch((e) => setMsg(e instanceof Error ? e.message : "Vorschau fehlgeschlagen"))
           }
         >
-          {t("browser.preview")}
+          {tBrowser("browser.preview")}
         </Button>
         <Button
           data-testid="browser-pick-to-composer"
@@ -258,7 +259,7 @@ function PickCard({
             openWorkspaceContent({ sessionId, ...(hostId ? { hostId } : {}), content: { kind: "session", tab: "chat" } });
           }}
         >
-          {t("browser.into_composer")}
+          {tBrowser("browser.into_composer")}
         </Button>
         <Button
           data-testid="browser-feedback-send"
@@ -273,7 +274,7 @@ function PickCard({
               .catch((e) => setMsg(e instanceof Error ? e.message : "Senden fehlgeschlagen"))
           }
         >
-          {t("browser.send_session")}
+          {tBrowser("browser.send_session")}
         </Button>
         <Chip onClick={onDone}>{t("composer.discard")}</Chip>
       </div>

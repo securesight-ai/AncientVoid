@@ -3,6 +3,7 @@ import { useEffect, useState } from "preact/hooks";
 import { Button, Card } from "../../../shared/ui/index.ts";
 import { overviewApi, overviewFirstRun } from "../application/frame.ts";
 import type { OverviewSession } from "../application/ports.ts";
+import { tOverview } from "../i18n.ts";
 
 /**
  * EPIC-P57 T57.9 (AC-P57-7): der Leerzustand eines frischen Hubs ist die Onboarding-Fläche.
@@ -19,12 +20,12 @@ export function StartGuide({ probeAvailable, onOpen }: { probeAvailable: boolean
       const { projects } = await overviewApi().projects();
       const project = projects[0]?.path;
       if (!project) {
-        setError(t("startguide.no_project"));
+        setError(tOverview("overview.no_project"));
         return;
       }
       onOpen(await overviewApi().createSession({ adapter: "dummy", project }));
     } catch (err) {
-      setError(err instanceof Error ? t("startguide.probe_failed_detail", { message: err.message }) : t("startguide.probe_failed"));
+      setError(err instanceof Error ? tOverview("overview.probe_failed_detail", { message: err.message }) : tOverview("overview.probe_failed"));
     } finally {
       setBusy(false);
     }
@@ -33,7 +34,7 @@ export function StartGuide({ probeAvailable, onOpen }: { probeAvailable: boolean
   return (
     <Card aria-label={t("common.first_steps")}>
       <h2 style="margin: 0">{t("common.no_sessions_yet")}</h2>
-      <p style="margin: 0">{probeAvailable ? t("startguide.step_probe") : t("startguide.step_create")}</p>
+      <p style="margin: 0">{probeAvailable ? tOverview("overview.step_probe") : tOverview("overview.step_create")}</p>
       {probeAvailable && (
         <Button aria-busy={busy} disabled={busy} onClick={() => void startProbe()} variant="primary" class={busy ? "busy" : undefined}>
           {t("common.probe_session")}
@@ -45,7 +46,7 @@ export function StartGuide({ probeAvailable, onOpen }: { probeAvailable: boolean
         </div>
       )}
       <p class="dim" style="margin: 0">
-        {t("common.full_guide")} <code>{t("startguide.guide_file")}</code> {t("common.in_repo")}
+        {t("common.full_guide")} <code>{tOverview("overview.guide_file")}</code> {t("common.in_repo")}
       </p>
     </Card>
   );

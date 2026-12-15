@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import type { TranscriptRole, UnifiedSearchResponse } from "@ancientvoid/contracts";
-import { t } from "../../../shared/i18n/index.ts";
 import { DEFAULT_ROLES, ROLE_ORDER, groupHits, hiddenFacetRoles, toggleRole } from "../domain/hits.ts";
 import type { ProjectDoc } from "../domain/docs.ts";
 import type { SearchClient } from "./ports.ts";
+import { tSearch } from "../i18n.ts";
 
 /** Suchseite (Nachschärfe 2026-11-22): ein Feld für den ganzen Fundus — die
  * Sessiontexte des Hubs (Fragen, Antworten, Denk- und Werkzeugspuren) und die
@@ -84,7 +84,7 @@ export function useSearch(api: SearchClient, project: string) {
       } catch (err) {
         if (mine !== seqRef.current) return;
         setStatus("error");
-        setErrorMsg(err instanceof Error ? err.message : t("search.doc_error"));
+        setErrorMsg(err instanceof Error ? err.message : tSearch("search.doc_error"));
       }
     },
     [api, project, roles, scope, sessionsHereOnly, docsEverywhere, crossHub],
@@ -161,9 +161,9 @@ export function useSearch(api: SearchClient, project: string) {
   const facetCount = (role: TranscriptRole) => res?.facets.find((f) => f.role === role)?.count ?? 0;
   const indexLine = res
     ? res.index.lines === 0
-      ? t("search.index_empty")
-      : `${t("search.index_line", { lines: res.index.lines, sessions: res.index.sessions })}${
-          res.index.engine === "scan" ? ` · ${t("search.engine_scan")}` : ""
+      ? tSearch("search.index_empty")
+      : `${tSearch("search.index_line", { lines: res.index.lines, sessions: res.index.sessions })}${
+          res.index.engine === "scan" ? ` · ${tSearch("search.engine_scan")}` : ""
         }`
     : "";
 

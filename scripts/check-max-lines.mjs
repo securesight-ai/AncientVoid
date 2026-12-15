@@ -46,10 +46,12 @@ const SKIP_DIR_NAMES = new Set([
 ]);
 
 /**
- * i18n-Textdateien (Locale-Payloads), nicht die Laufzeit unter i18n/index.ts.
+ * i18n-Textdateien (Locale-Payloads und generierte Feature-i18n.ts), nicht die Laufzeit unter i18n/index.ts.
  * @param {string} relPosix
  */
 export function isI18nTextPath(relPosix) {
+  // T112.104: generierte Feature-Texte (i18n-feature-gen.mjs) liegen als i18n.ts im Feature bzw. in app/.
+  if (/^apps\/pwa\/src\/(?:features\/[^/]+|app)\/i18n\.ts$/.test(relPosix)) return true;
   const parts = relPosix.split("/");
   const i18n = parts.indexOf("i18n");
   if (i18n < 0) return false;

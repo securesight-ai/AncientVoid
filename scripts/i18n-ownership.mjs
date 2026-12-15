@@ -35,6 +35,7 @@ export const SHARED_I18N_KEEP = Object.freeze(["index.ts", "format.ts", "day-lab
  * Präfixe mit Punkt gelten vor dem kürzeren (längster Treffer zuerst).
  */
 export const OWN_PREFIXES = Object.freeze({
+  app: { owner: "app", art: "Namensraum app gehört app/ (kein Feature-Ordner gleichen Namens)" },
   dock: { owner: "app", art: "M1 (b)" },
   windows: { owner: "app", art: "M1 (b)" },
   shell: { owner: "app", art: "M1 (b): Texte der app/shell/*" },
@@ -163,7 +164,7 @@ export function readJson(file) {
 
 /** Einzug einer Katalog-Datei (1 oder 2 Leerzeichen), damit Umschreiben nicht alles neu formatiert. */
 export function jsonIndent(text) {
-  const m = text.match(/^[{\[]\n([ \t]+)"/);
+  const m = text.match(/^[{[]\n([ \t]+)"/);
   return m ? Math.min(2, m[1].length) : 2;
 }
 
@@ -175,7 +176,7 @@ export function catalogPath(name, repo = REPO) {
 export function catalogEntries(doc) {
   const map = new Map();
   for (const e of doc.entries) if (!map.has(e.key)) map.set(e.key, e);
-  return map;
+  return [...map.values()];
 }
 
 /** Kanonische Dateiform: Einträge nach Schlüssel, Feldfolge key/match/de/en/only/params. */

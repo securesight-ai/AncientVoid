@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "preact/hooks";
 import type { FabricProjectSummary, FabricProjectView } from "@ancientvoid/contracts";
 import { Button, ConfirmDialog } from "../../../shared/ui/index.ts";
 import type { FabricClient } from "../application/ports.ts";
+import { tFabric } from "../i18n.ts";
 
 let fabricApi: FabricClient | null = null;
 
@@ -86,10 +87,10 @@ export function FabricPane() {
   };
 
   return (
-    <section class="fabric-pane" data-testid="fabric-pane" aria-label={t("fabric.title")}>
+    <section class="fabric-pane" data-testid="fabric-pane" aria-label={tFabric("fabric.title")}>
       <header class="row" style="gap: 0.75rem; align-items: baseline; margin-bottom: 0.75rem">
-        <h2 style="margin: 0">{t("fabric.title")}</h2>
-        <span class="dim">{t("fabric.subtitle")}</span>
+        <h2 style="margin: 0">{tFabric("fabric.title")}</h2>
+        <span class="dim">{tFabric("fabric.subtitle")}</span>
         <Button disabled={busy} onClick={() => void refresh()}>
           {t("workspace.refresh")}
         </Button>
@@ -101,7 +102,7 @@ export function FabricPane() {
       )}
       {projects.length === 0 ? (
         <p class="dim" data-testid="fabric-empty">
-          {t("fabric.empty")}
+          {tFabric("fabric.empty")}
         </p>
       ) : (
         <ul class="fabric-list" data-testid="fabric-list">
@@ -112,7 +113,7 @@ export function FabricPane() {
               </button>{" "}
               <span class="dim">
                 {p.phase} · {p.topology}
-                {p.paused ? ` · ${t("fabric.paused")}` : ""} · {t("fabric.blockers_n", { n: p.blockerCount })}
+                {p.paused ? ` · ${tFabric("fabric.paused")}` : ""} · {tFabric("fabric.blockers_n", { n: p.blockerCount })}
               </span>
             </li>
           ))}
@@ -124,12 +125,12 @@ export function FabricPane() {
             {selected.projectId}{" "}
             <span class="dim">
               {selected.phase} · {selected.topology}
-              {selected.paused ? ` · ${t("fabric.paused")}` : ""}
+              {selected.paused ? ` · ${tFabric("fabric.paused")}` : ""}
             </span>
           </h3>
           <p>{selected.rootIntent}</p>
           <p class="dim" data-testid="fabric-budget">
-            {t("fabric.budget_line", {
+            {tFabric("fabric.budget_line", {
               agents: selected.budget.root.maxActiveAgents,
               runtime: selected.budget.root.maxRuntimeMinutes,
               left: selected.budget.remainingSpendable?.maxRuntimeMinutes ?? "—",
@@ -137,7 +138,7 @@ export function FabricPane() {
             })}
           </p>
           <p class="dim" data-testid="fabric-evidence">
-            {t("fabric.evidence_line", {
+            {tFabric("fabric.evidence_line", {
               total: selected.evidence.counts.total,
               pass: selected.evidence.counts.pass,
               fail: selected.evidence.counts.fail,
@@ -145,16 +146,16 @@ export function FabricPane() {
             })}
           </p>
           <p class="dim" data-testid="fabric-capture">
-            {t("fabric.capture_line", {
+            {tFabric("fabric.capture_line", {
               capture: selected.captureSync.captureStatus,
               sync: selected.captureSync.syncStatus,
               entire: selected.captureSync.entireAdapter,
             })}
           </p>
           <div data-testid="fabric-blockers">
-            <strong>{t("fabric.blockers")}</strong>
+            <strong>{tFabric("fabric.blockers")}</strong>
             {selected.blockers.length === 0 ? (
-              <p class="dim">{t("fabric.blockers_none")}</p>
+              <p class="dim">{tFabric("fabric.blockers_none")}</p>
             ) : (
               <ul>
                 {selected.blockers.map((b, i) => (
@@ -166,7 +167,7 @@ export function FabricPane() {
             )}
           </div>
           <div data-testid="fabric-dag">
-            <strong>{t("fabric.dag")}</strong>
+            <strong>{tFabric("fabric.dag")}</strong>
             <ul>
               {selected.dag.map((n) => (
                 <li key={n.id}>
@@ -178,21 +179,21 @@ export function FabricPane() {
           </div>
           <div class="loop-controls">
             <Button disabled={busy || selected.paused || !!selected.cancelledAt} onClick={() => void control("stop")}>
-              {t("fabric.stop")}
+              {tFabric("fabric.stop")}
             </Button>
             <Button disabled={busy || !selected.paused} onClick={() => void control("resume")}>
-              {t("fabric.resume")}
+              {tFabric("fabric.resume")}
             </Button>
             <Button
               disabled={busy || !!selected.cancelledAt}
               onClick={() =>
                 setAsk({
-                  body: t("fabric.cancel_q"),
+                  body: tFabric("fabric.cancel_q"),
                   run: () => void control("cancel"),
                 })
               }
             >
-              {t("fabric.cancel")}
+              {tFabric("fabric.cancel")}
             </Button>
           </div>
         </article>

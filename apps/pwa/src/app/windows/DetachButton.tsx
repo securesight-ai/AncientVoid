@@ -1,7 +1,7 @@
-import { t } from "../../shared/i18n/index.ts";
 import { useState } from "preact/hooks";
 import type { WindowTarget } from "./protocol.ts";
 import { isPopoutWindow, openPopout } from "./windows.ts";
+import { tApp } from "../i18n.ts";
 
 /** Fenster gibt es nur am PC (ab 1280 px) und nie im Fenster selbst (ADR-0068 Punkt 6). */
 export function canDetach(): boolean {
@@ -31,11 +31,11 @@ export function DetachButton({ target, label, onDetached, class: cls }: { target
         }
       >
         <span aria-hidden="true">⧉</span>
-        <span class="detach-word">{t("windows.detach")}</span>
+        <span class="detach-word">{tApp("windows.detach")}</span>
       </button>
       {blocked && (
         <span class="detach-blocked" role="alert">
-          {t("windows.popups_blocked")}
+          {tApp("windows.popups_blocked")}
         </span>
       )}
     </span>

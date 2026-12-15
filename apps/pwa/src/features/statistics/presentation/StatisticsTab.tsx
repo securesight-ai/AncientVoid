@@ -12,6 +12,7 @@ import { formatCount, PERIOD_OPTIONS } from "./stat-format.tsx";
 import { AnomalyTable, GateTable, SessionTable, SwarmTable, ToolTable, TurnTable } from "./stat-tables.tsx";
 import { StatisticsOverview } from "./StatisticsOverview.tsx";
 import { useStatistics } from "./use-statistics.ts";
+import { tStatistics } from "../i18n.ts";
 
 const STORAGE_KEY = "ancientvoid.statistik.v1";
 
@@ -72,12 +73,12 @@ export function StatisticsTab() {
           {allCollapsed ? "alle auf" : "alle zu"}
         </Button>
         <Button variant="subtle" onClick={resetFilter} disabled={!filtered}>
-          {t("statistics.reset_cut")}
+          {tStatistics("statistics.reset_cut")}
         </Button>
       </div>
 
-      <Section id="schnitt" title={t("statistics.cut")} note="Zeitraum · Projekt · Host · Harness" collapsed={collapsed.schnitt ?? false} onToggle={() => toggle("schnitt")}>
-        <Segmented label={t("statistics.period")} value={period} options={PERIOD_OPTIONS} onChange={(p) => changeFilter({ period: p })} />
+      <Section id="schnitt" title={tStatistics("statistics.cut")} note="Zeitraum · Projekt · Host · Harness" collapsed={collapsed.schnitt ?? false} onToggle={() => toggle("schnitt")}>
+        <Segmented label={tStatistics("statistics.period")} value={period} options={PERIOD_OPTIONS} onChange={(p) => changeFilter({ period: p })} />
         <div class="stat-filters">
           <Select
             label={t("newsession.project")}
@@ -102,28 +103,28 @@ export function StatisticsTab() {
           />
         </div>
         <p>
-          {t("statistics.rollup")} {report.updatedAt === null ? "noch kein Lauf" : new Date(report.updatedAt).toLocaleString("de-DE")} {t("statistics.numbers_describe")}
+          {tStatistics("statistics.rollup")} {report.updatedAt === null ? "noch kein Lauf" : new Date(report.updatedAt).toLocaleString("de-DE")} {tStatistics("statistics.numbers_describe")}
         </p>
-        <Button variant="subtle" onClick={() => exportCsv(report, t("statistics.done"))}>
-          {t("statistics.download_csv")}
+        <Button variant="subtle" onClick={() => exportCsv(report, tStatistics("statistics.done"))}>
+          {tStatistics("statistics.download_csv")}
         </Button>
       </Section>
 
-      <Section id="system" title={t("statistics.system_hub")} note="unabhängig vom Schnitt" collapsed={collapsed.system ?? true} onToggle={() => toggle("system")}>
+      <Section id="system" title={tStatistics("statistics.system_hub")} note="unabhängig vom Schnitt" collapsed={collapsed.system ?? true} onToggle={() => toggle("system")}>
         {ai === null ? (
-          <p class="stat-note">{t("statistics.source_unreachable")}</p>
+          <p class="stat-note">{tStatistics("statistics.source_unreachable")}</p>
         ) : hosts.length === 0 ? (
-          <p class="stat-note">{t("statistics.host_probe")}</p>
+          <p class="stat-note">{tStatistics("statistics.host_probe")}</p>
         ) : (
           hosts.map(s => <MetricSource key={s.id} source={s} stepMs={ai.intervalSec * 1000} />)
         )}
       </Section>
 
-      <Section id="kiserver" title={t("statistics.ai_servers")} note="unabhängig vom Schnitt" collapsed={collapsed.kiserver ?? true} onToggle={() => toggle("kiserver")}>
+      <Section id="kiserver" title={tStatistics("statistics.ai_servers")} note="unabhängig vom Schnitt" collapsed={collapsed.kiserver ?? true} onToggle={() => toggle("kiserver")}>
         {ai === null ? (
-          <p class="stat-note">{t("statistics.source_unreachable")}</p>
+          <p class="stat-note">{tStatistics("statistics.source_unreachable")}</p>
         ) : servers !== null && servers.length === 0 ? (
-          <p class="stat-note">{t("statistics.no_sources")}</p>
+          <p class="stat-note">{tStatistics("statistics.no_sources")}</p>
         ) : (
           servers?.map(s => <MetricSource key={s.id} source={s} stepMs={ai.intervalSec * 1000} />)
         )}
@@ -134,27 +135,27 @@ export function StatisticsTab() {
       ) : (
         <>
           <Section id="sessions" title={t("common.sessions_cap")} note="je Adapter und Modell" collapsed={collapsed.sessions ?? false} onToggle={() => toggle("sessions")}>
-            <ShareBars label={t("common.sessions_cap")} rows={topRows(report.sessions.map(s => ({ key: `${s.adapter}\u0000${s.model ?? ""}`, label: `${s.adapter} · ${s.model ?? t("statistics.modelUnknown")}`, value: s.sessions, text: formatCount(s.sessions), tone: "cpu" as const })))} />
+            <ShareBars label={t("common.sessions_cap")} rows={topRows(report.sessions.map(s => ({ key: `${s.adapter}\u0000${s.model ?? ""}`, label: `${s.adapter} · ${s.model ?? tStatistics("statistics.modelUnknown")}`, value: s.sessions, text: formatCount(s.sessions), tone: "cpu" as const })))} />
             <SessionTable sessions={report.sessions} />
           </Section>
-          <Section id="zuege" title={t("statistics.turns_tokens")} note="je Adapter und Modell" collapsed={collapsed.zuege ?? true} onToggle={() => toggle("zuege")}>
+          <Section id="zuege" title={tStatistics("statistics.turns_tokens")} note="je Adapter und Modell" collapsed={collapsed.zuege ?? true} onToggle={() => toggle("zuege")}>
             <TurnTable turns={report.turns} />
-            <p class="stat-note">{t("statistics.cloud_models")}</p>
+            <p class="stat-note">{tStatistics("statistics.cloud_models")}</p>
           </Section>
           <Section id="gates" title={t("common.approvals")} note="Wartezeiten" collapsed={collapsed.gates ?? true} onToggle={() => toggle("gates")}>
             <GateTable report={report} />
           </Section>
-          <Section id="tools" title={t("statistics.tools")} note="Aufrufe und Fehlerquoten" collapsed={collapsed.tools ?? true} onToggle={() => toggle("tools")}>
-            <ShareBars label={t("statistics.tools")} rows={topRows(report.tools.map(x => ({ key: x.tool ?? "", label: x.tool ?? t("statistics.name_unbelegt"), value: x.calls, text: formatCount(x.calls), note: x.failureRate === null ? undefined : t("statistics.errorRate", { pct: Math.round(x.failureRate * 100) }), tone: "cpu" as const })))} />
+          <Section id="tools" title={tStatistics("statistics.tools")} note="Aufrufe und Fehlerquoten" collapsed={collapsed.tools ?? true} onToggle={() => toggle("tools")}>
+            <ShareBars label={tStatistics("statistics.tools")} rows={topRows(report.tools.map(x => ({ key: x.tool ?? "", label: x.tool ?? tStatistics("statistics.name_unbelegt"), value: x.calls, text: formatCount(x.calls), note: x.failureRate === null ? undefined : tStatistics("statistics.errorRate", { pct: Math.round(x.failureRate * 100) }), tone: "cpu" as const })))} />
             <ToolTable report={report} />
           </Section>
-          <Section id="swarms" title={t("statistics.swarms")} note="Projekt-/Zeitraum-Schnitt" collapsed={collapsed.swarms ?? true} onToggle={() => toggle("swarms")}>
+          <Section id="swarms" title={tStatistics("statistics.swarms")} note="Projekt-/Zeitraum-Schnitt" collapsed={collapsed.swarms ?? true} onToggle={() => toggle("swarms")}>
             <SwarmTable report={report} filtered={filtered} />
           </Section>
-          <Section id="anomalien" title={t("statistics.anomalies")} note="über Gruppen-p95" collapsed={collapsed.anomalien ?? true} onToggle={() => toggle("anomalien")}>
+          <Section id="anomalien" title={tStatistics("statistics.anomalies")} note="über Gruppen-p95" collapsed={collapsed.anomalien ?? true} onToggle={() => toggle("anomalien")}>
             <AnomalyTable anomalies={report.anomalies} />
           </Section>
-          <Section id="vergleich" title={t("statistics.period_ab")} note="gleicher Schnitt" collapsed={collapsed.vergleich ?? true} onToggle={() => toggle("vergleich")}>
+          <Section id="vergleich" title={tStatistics("statistics.period_ab")} note="gleicher Schnitt" collapsed={collapsed.vergleich ?? true} onToggle={() => toggle("vergleich")}>
             <CompareBody report={report} project={project} host={host} harness={harness} periodA={period} />
           </Section>
         </>

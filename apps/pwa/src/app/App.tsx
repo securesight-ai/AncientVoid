@@ -37,6 +37,7 @@ import { PhoneWindowControls } from "./windows/PhoneWindows.tsx";
 import { NyxButton } from "../features/nyx/presentation/Nyx.tsx";
 import { MiniPlayer } from "../features/media/presentation/MiniPlayer.tsx";
 import { Button } from "../shared/ui/index.ts";
+import { tApp } from "./i18n.ts";
 
 export function App({
   onOpen,
@@ -177,7 +178,7 @@ export function App({
         <h1>
           <button class="brand-link" type="button" title={t("app.to_overview")} onClick={() => setPage("dashboard")}>
             <span class="brand-logo" aria-hidden="true" />
-            <span class="brand-name">{t("app.ancientvoid")}</span>
+            <span class="brand-name">{tApp("app.ancientvoid")}</span>
           </button>
         </h1>
         <div style="display: flex; gap: 10px; align-items: center">

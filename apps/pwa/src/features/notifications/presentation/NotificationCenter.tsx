@@ -8,6 +8,7 @@ import { urgencyOf } from "../domain/urgency.ts";
 import { NotificationPanel } from "./NotificationPanel.tsx";
 import { ToastStack } from "./ToastStack.tsx";
 import { useOverlayFocus } from "./use-overlay-focus.ts";
+import { tNotifications } from "../i18n.ts";
 
 /** `corner`: the list column is folded away, so bell and gear sit in the window corner.
  * EPIC-P64 T64.4: `flow` — am PC mit sichtbarer Liste sitzt die Glocke als
@@ -127,7 +128,7 @@ export function NotificationCenter({ corner = false, flow = false }: { corner?: 
         ref={bellRef}
         class={`notif-bell${corner ? " corner" : ""}${flow ? " flow" : ""}${urgency ? ` urgency-${urgency}` : ""}`}
         type="button"
-        aria-label={unread > 0 ? t("notifications.unread_count", { "n": unread }) : t("notifications.title")}
+        aria-label={unread > 0 ? tNotifications("notifications.unread_count", { "n": unread }) : t("notifications.title")}
         title={t("notifications.title")}
         onClick={openPanel}
       >

@@ -2,7 +2,6 @@
 
 import {
   fmtDateTime,
-  t,
   remoteHost,
 } from "../session-deps.ts";
 import { sessionHash } from "../application/frame.ts";
@@ -12,6 +11,7 @@ import { RecoveryHandover } from "./RecoveryHandover.tsx";
 import { sessionLoops } from "../application/frame.ts";
 import { PinnedPrompt } from "./PinnedPrompt.tsx";
 import { useViewModel } from "./use-view-model.ts";
+import { tSession } from "../i18n.ts";
 
 export function SessionBanners() {
   const { LoopPanel } = sessionLoops();
@@ -28,10 +28,10 @@ export function SessionBanners() {
     <>
       {factoryLink?.partner && (
         <div>
-          {t("session.factory_dash")}{" "}
-          {factoryLink.role === "driver" ? t("session.driver_chat") : t("session.observer_progress")} ·{" "}
+          {tSession("session.factory_dash")}{" "}
+          {factoryLink.role === "driver" ? tSession("session.driver_chat") : tSession("session.observer_progress")} ·{" "}
           <a href={sessionHash(factoryLink.partner, remoteHost(session.hostId))}>
-            {factoryLink.role === "driver" ? t("session.open_progress") : t("session.open_driver_chat")}
+            {factoryLink.role === "driver" ? tSession("session.open_progress") : tSession("session.open_driver_chat")}
           </a>
         </div>
       )}
@@ -59,7 +59,7 @@ export function SessionBanners() {
           onHandover={() => setRecoveryHandover(true)}
           onResume={async () => {
             const ack = await api.resumeSession(session.id);
-            if (!ack.ok) throw new Error(ack.detail ?? t("session.resume_failed"));
+            if (!ack.ok) throw new Error(ack.detail ?? tSession("session.resume_failed"));
             const updated = await api.session(session.id);
             setStatus(updated.status);
             setRecord(updated);
@@ -86,13 +86,13 @@ export function SessionBanners() {
       {(status === "working" || status === "waiting_approval") && activeBackground.length > 0 && (
         <div class="dim">
           <p role="status">
-            {t("session.background_work_active")} {activeBackground.length} {t("session.open_activity")}
+            {tSession("session.background_work_active")} {activeBackground.length} {tSession("session.open_activity")}
             {activeBackground.length === 1 ? "" : "en"}
           </p>
-          <ul aria-label={t("session.active_background_tasks")}>
+          <ul aria-label={tSession("session.active_background_tasks")}>
             {activeBackground.map(({ id, label, startedAt }: { id: string; label: string; startedAt: string }) => (
               <li key={id}>
-                {label} {t("session.since_dash")}{" "}
+                {label} {tSession("session.since_dash")}{" "}
                 <time dateTime={startedAt}>{fmtDateTime(startedAt, { dateStyle: "short", timeStyle: "short" })}</time>
               </li>
             ))}
@@ -131,14 +131,14 @@ export function SessionBanners() {
       )}
       {activeTab === "chat" && chat.failed && (
         <div class="chat-load-warning" role="status">
-          {t("session.some_step_details_unloadable")}{" "}
-          <button type="button" class="link-btn" onClick={chat.retry}>{t("session.reload")}</button>
+          {tSession("session.some_step_details_unloadable")}{" "}
+          <button type="button" class="link-btn" onClick={chat.retry}>{tSession("session.reload")}</button>
         </div>
       )}
       {activeTab === "chat" && recoveredPrompt.failed && (
         <div class="chat-load-warning" role="status">
-          {t("session.last_prompt_unloadable")}{" "}
-          <button type="button" class="link-btn" onClick={recoveredPrompt.retry}>{t("session.reload")}</button>
+          {tSession("session.last_prompt_unloadable")}{" "}
+          <button type="button" class="link-btn" onClick={recoveredPrompt.retry}>{tSession("session.reload")}</button>
         </div>
       )}
     </>

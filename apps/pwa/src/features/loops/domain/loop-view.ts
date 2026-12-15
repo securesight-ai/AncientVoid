@@ -279,7 +279,7 @@ export function loopPaused(view: LoopView, sessionStatus: string | undefined): b
 /** Die Zeichen der Zustandssprache (EPIC-P43 §4.1): Farbe, Form und Bewegung sagen dasselbe. */
 export type LoopLiveMark = "working" | "approval" | "error" | "done" | "quiet";
 
-type Words = { key: string; params?: Record<string, string | number | undefined> };
+type Words = { key: `loops.${string}`; params?: Record<string, string | number | undefined> };
 
 export interface LoopLiveText {
   mark: LoopLiveMark;
@@ -301,7 +301,7 @@ const STALE_AFTER_MS = 90_000;
 export function loopLiveText(view: LoopView, paused: boolean, now: number): LoopLiveText | null {
   const live = view.live;
   if (!live) return null;
-  const words = (key: string, params?: Record<string, string | number | undefined>): Words => (params ? { key, params } : { key });
+  const words = (key: `loops.${string}`, params?: Record<string, string | number | undefined>): Words => (params ? { key, params } : { key });
   const reason = live.reason ? words("loops.live_reason", { reason: live.reason }) : null;
   if (paused && view.hold === null) {
     return { mark: "quiet", title: words("loops.live_paused"), detail: live.running ? words("loops.live_paused_running") : words("loops.live_paused_detail"), elapsed: false, stale: false };

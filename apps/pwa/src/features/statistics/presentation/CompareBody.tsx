@@ -1,10 +1,10 @@
-import { t } from "../../../shared/i18n/index.ts";
 import type { SessionStatistics, StatisticsReport } from "@ancientvoid/contracts";
 import { useEffect, useState } from "preact/hooks";
 import { Segmented } from "../../../shared/ui/index.ts";
 import { statisticsFrame } from "../application/frame.ts";
 import { sinceOf, type Period } from "../domain/state.ts";
 import { formatCount, formatMs, PERIOD_OPTIONS } from "./stat-format.tsx";
+import { tStatistics } from "../i18n.ts";
 
 /**
  * T56.4 A/B: derselbe Schnitt (Projekt/Host/Harness) in zwei Zeiträumen
@@ -41,14 +41,14 @@ export function CompareBody({ report, project, host, harness, periodA }: { repor
 
   return (
     <div>
-      <Segmented label={t("statistics.comparison_b")} value={periodB} options={PERIOD_OPTIONS} onChange={setPeriodB} />
+      <Segmented label={tStatistics("statistics.comparison_b")} value={periodB} options={PERIOD_OPTIONS} onChange={setPeriodB} />
       <div class="stat-scroll"><table>
         <thead>
           <tr>
-            <th>{t("statistics.adapter_model")}</th>
-            <th>{t("statistics.sessions_ab")}</th>
-            <th>{t("statistics.wall_p50")}</th>
-            <th>{t("statistics.turns_session_p50")}</th>
+            <th>{tStatistics("statistics.adapter_model")}</th>
+            <th>{tStatistics("statistics.sessions_ab")}</th>
+            <th>{tStatistics("statistics.wall_p50")}</th>
+            <th>{tStatistics("statistics.turns_session_p50")}</th>
           </tr>
         </thead>
         <tbody>
@@ -74,7 +74,7 @@ export function CompareBody({ report, project, host, harness, periodA }: { repor
           })}
         </tbody>
       </table></div>
-      <p class="stat-note">{t("statistics.ab_explain")}</p>
+      <p class="stat-note">{tStatistics("statistics.ab_explain")}</p>
     </div>
   );
 }

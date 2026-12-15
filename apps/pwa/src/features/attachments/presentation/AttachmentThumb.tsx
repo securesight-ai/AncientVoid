@@ -1,7 +1,7 @@
-import { t } from "../../../shared/i18n/index.ts";
 import type { AttachmentRef } from "../application/ports.ts";
 import { size } from "../domain/size.ts";
 import { useObjectUrl } from "./use-object-url.ts";
+import { tAttachments } from "../i18n.ts";
 
 /**
  * Ein Bild in der Chat-Zeile: echtes Vorschaubild statt Chip, ein Tipp darauf oeffnet
@@ -26,7 +26,7 @@ export function AttachmentThumb({
       class="attachment-thumb"
       onClick={onOpen}
       data-testid="attachment-thumb"
-      aria-label={`${t("attachments.open_image")}: ${attachment.name}`}
+      aria-label={`${tAttachments("attachments.open_image")}: ${attachment.name}`}
     >
       <span class="attachment-thumb-frame">
         {url ? <img src={url} alt="" loading="lazy" /> : <span class="attachment-thumb-ph">{fehlgeschlagen ? "⚠︎" : "…"}</span>}

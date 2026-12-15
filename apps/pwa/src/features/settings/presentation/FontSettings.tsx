@@ -1,4 +1,3 @@
-import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import {
   clampFontScale,
@@ -11,6 +10,7 @@ import {
 import { getAppearance, setAppearance, subscribeAppearance } from "../application/frame.ts";
 import { SettingRow, SettingsSection } from "./parts.tsx";
 import { Button } from "../../../shared/ui/index.ts";
+import { tSettings } from "../i18n.ts";
 
 function useAppearance() {
   const [appearance, setState] = useState(getAppearance());
@@ -28,7 +28,7 @@ function FontChoices({ label, value, onPick, monoOnly }: { label: string; value:
       {FONTS.filter((f) => !monoOnly || f.mono).map((f) => (
         <button key={f.id} type="button" role="radio" aria-checked={f.id === value} class={`font-choice${f.id === value ? " active" : ""}`} style={{ fontFamily: f.stack }} onClick={() => onPick(f.id)}>
           <span class="font-sample" aria-hidden="true">
-            {t("settings.aa")}
+            {tSettings("settings.aa")}
           </span>
           <span class="font-name">{f.label}</span>
         </button>
@@ -42,28 +42,28 @@ export function FontSettings() {
   const a = useAppearance();
   const pct = Math.round(a.fontScale * 100);
   return (
-    <SettingsSection title={t("settings.font")}>
-      <p class="settings-intro dim">{t("settings.ui_font_note")}</p>
+    <SettingsSection title={tSettings("settings.font")}>
+      <p class="settings-intro dim">{tSettings("settings.ui_font_note")}</p>
       <div class="font-block">
-        <span class="setting-title">{t("settings.interface")}</span>
-        <FontChoices label={t("settings.font_ui")} value={a.fontUi} onPick={(fontUi) => setAppearance({ ...a, fontUi })} />
+        <span class="setting-title">{tSettings("settings.interface")}</span>
+        <FontChoices label={tSettings("settings.font_ui")} value={a.fontUi} onPick={(fontUi) => setAppearance({ ...a, fontUi })} />
       </div>
       <div class="font-block">
-        <span class="setting-title">{t("settings.code_diff")}</span>
-        <FontChoices label={t("settings.font_code")} value={a.fontCode} monoOnly onPick={(fontCode) => setAppearance({ ...a, fontCode })} />
+        <span class="setting-title">{tSettings("settings.code_diff")}</span>
+        <FontChoices label={tSettings("settings.font_code")} value={a.fontCode} monoOnly onPick={(fontCode) => setAppearance({ ...a, fontCode })} />
       </div>
-      <SettingRow label={t("settings.font_size")} hint="nur Text — der Zoom skaliert die ganze Oberfläche">
+      <SettingRow label={tSettings("settings.font_size")} hint="nur Text — der Zoom skaliert die ganze Oberfläche">
         <span class="scale-control">
-          <Button aria-label={t("settings.decrease_font")} title={t("settings.decrease_font")} disabled={a.fontScale <= FONT_SCALE_MIN} onClick={() => setAppearance({ ...a, fontScale: clampFontScale(a.fontScale - FONT_SCALE_STEP) })}>
+          <Button aria-label={tSettings("settings.decrease_font")} title={tSettings("settings.decrease_font")} disabled={a.fontScale <= FONT_SCALE_MIN} onClick={() => setAppearance({ ...a, fontScale: clampFontScale(a.fontScale - FONT_SCALE_STEP) })}>
             −
           </Button>
           <span class="font-scale-value mono" aria-live="polite">
             {pct} %
           </span>
-          <Button aria-label={t("settings.increase_font")} title={t("settings.increase_font")} disabled={a.fontScale >= FONT_SCALE_MAX} onClick={() => setAppearance({ ...a, fontScale: clampFontScale(a.fontScale + FONT_SCALE_STEP) })}>
+          <Button aria-label={tSettings("settings.increase_font")} title={tSettings("settings.increase_font")} disabled={a.fontScale >= FONT_SCALE_MAX} onClick={() => setAppearance({ ...a, fontScale: clampFontScale(a.fontScale + FONT_SCALE_STEP) })}>
             +
           </Button>
-          <Button aria-label={t("settings.reset_font")} disabled={a.fontScale === 1} onClick={() => setAppearance({ ...a, fontScale: 1 })}>
+          <Button aria-label={tSettings("settings.reset_font")} disabled={a.fontScale === 1} onClick={() => setAppearance({ ...a, fontScale: 1 })}>
             100 %
           </Button>
         </span>

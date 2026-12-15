@@ -122,7 +122,7 @@ export function DesktopPage() {
       <Card data-testid="desktop-target">
         {companions.length > 1 && (
           <select
-            aria-label={tDesktop("desktop.pc")}
+            aria-label={t("desktop.pc")}
             value={c?.name ?? ""}
             onChange={(e) => setChosen((e.target as HTMLSelectElement).value)}
           >

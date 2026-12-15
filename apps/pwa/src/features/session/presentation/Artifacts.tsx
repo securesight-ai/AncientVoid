@@ -1,10 +1,10 @@
-import { t } from "../../../shared/i18n/index.ts";
 import type { ArtifactRef } from "@ancientvoid/contracts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { SessionAwareApi } from "../application/ports.ts";
 import { sessionApiFor, sessionAttachments, sessionFiles } from "../application/frame.ts";
 import type { ArtifactsItem } from "../domain/turns.ts";
 import { sessionAttachmentHash } from "../domain/session-link.ts";
+import { tSession } from "../i18n.ts";
 
 /**
  * EPIC-P92 (ADR-0130): Die Ergebnisse eines Zugs als Karten unter der Antwort — Glyphe oder
@@ -128,7 +128,7 @@ function ArtifactCard({ api, artifact, target, sessionId, saveError, onOpen }: {
       a.click();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
     } catch {
-      setFehler(t("session.artifacts_failed"));
+      setFehler(tSession("session.artifacts_failed"));
     } finally {
       setBusy(false);
     }
@@ -141,7 +141,7 @@ function ArtifactCard({ api, artifact, target, sessionId, saveError, onOpen }: {
     }
     const url = stand.url ?? (stand.status === "ok" || stand.status === "error" || stand.status === "missing" ? null : await anfordern());
     if (url) onOpen(artifact, url);
-    else setFehler(t("session.artifacts_failed"));
+    else setFehler(tSession("session.artifacts_failed"));
   };
 
   const speichern = async () => {
@@ -150,9 +150,9 @@ function ArtifactCard({ api, artifact, target, sessionId, saveError, onOpen }: {
     try {
       const res = await api.saveSessionArtifact(sessionId, artifact.path);
       if (res.ok && res.attachmentId) setGesichert(res.attachmentId);
-      else setFehler(res.detail ?? t("session.artifacts_save_failed_unknown"));
+      else setFehler(res.detail ?? tSession("session.artifacts_save_failed_unknown"));
     } catch {
-      setFehler(t("session.artifacts_save_failed_unknown"));
+      setFehler(tSession("session.artifacts_save_failed_unknown"));
     } finally {
       setSichern("");
     }
@@ -162,7 +162,7 @@ function ArtifactCard({ api, artifact, target, sessionId, saveError, onOpen }: {
   const dauerhaft = gesichert ?? artifact.attachmentId ?? null;
   return (
     <div ref={root} class={`artifact-card${weg ? " missing" : ""}`} data-testid="artifact-card" data-path={artifact.path}>
-      <button type="button" class="artifact-card-thumb" onClick={() => void oeffnen()} aria-label={`${t("session.artifacts_open")}: ${artifact.name}`} disabled={weg}>
+      <button type="button" class="artifact-card-thumb" onClick={() => void oeffnen()} aria-label={`${tSession("session.artifacts_open")}: ${artifact.name}`} disabled={weg}>
         {stand.url ? (
           <img src={stand.url} alt="" loading="lazy" decoding="async" />
         ) : (
@@ -175,23 +175,23 @@ function ArtifactCard({ api, artifact, target, sessionId, saveError, onOpen }: {
         {artifact.name}
       </span>
       <span class="artifact-card-meta dim">{sessionFiles().formatBytes(stand.bytes ?? artifact.bytes)}</span>
-      {weg ? <span class="artifact-card-note">{t("session.artifacts_missing")}</span> : null}
-      {offline && !weg ? <span class="artifact-card-note dim">{t("session.artifacts_offline")}</span> : null}
-      {stand.status === "error" ? <span class="artifact-card-note">{t("session.artifacts_failed")}</span> : null}
+      {weg ? <span class="artifact-card-note">{tSession("session.artifacts_missing")}</span> : null}
+      {offline && !weg ? <span class="artifact-card-note dim">{tSession("session.artifacts_offline")}</span> : null}
+      {stand.status === "error" ? <span class="artifact-card-note">{tSession("session.artifacts_failed")}</span> : null}
       {fehler ? <span class="artifact-card-note">{fehler}</span> : null}
-      {saveError && !dauerhaft ? <span class="artifact-card-note dim">{t("session.artifacts_save_failed", { reason: saveError })}</span> : null}
-      {dauerhaft ? <span class="artifact-card-note dim" data-testid="artifact-saved">{t("session.artifacts_saved")}</span> : null}
+      {saveError && !dauerhaft ? <span class="artifact-card-note dim">{tSession("session.artifacts_save_failed", { reason: saveError })}</span> : null}
+      {dauerhaft ? <span class="artifact-card-note dim" data-testid="artifact-saved">{tSession("session.artifacts_saved")}</span> : null}
       {!weg && (
         <span class="artifact-card-actions">
           <button type="button" class="link-btn" onClick={() => void oeffnen()}>
-            {t("session.artifacts_open")}
+            {tSession("session.artifacts_open")}
           </button>
           <button type="button" class="link-btn" onClick={() => void herunterladen()} disabled={busy}>
-            {t("session.artifacts_download")}
+            {tSession("session.artifacts_download")}
           </button>
           {!dauerhaft && !saveError ? (
             <button type="button" class="link-btn" onClick={() => void speichern()} disabled={sichern === "laeuft"} data-testid="artifact-save">
-              {sichern === "laeuft" ? t("session.artifacts_saving") : t("session.artifacts_save")}
+              {sichern === "laeuft" ? tSession("session.artifacts_saving") : tSession("session.artifacts_save")}
             </button>
           ) : null}
         </span>
@@ -228,7 +228,7 @@ export function ArtifactCards({ item, sessionId, hostId, onOpenFile }: { item: A
   };
   return (
     <div class="artifacts-row" data-testid="artifacts-row" data-seq={item.seq}>
-      <span class="artifacts-title dim">{t("session.artifacts_title")}</span>
+      <span class="artifacts-title dim">{tSession("session.artifacts_title")}</span>
       <div class="artifacts-cards">
         {item.refs.map((artifact) => (
           <ArtifactCard key={artifact.path} api={api} artifact={artifact} target={target} sessionId={sessionId} saveError={item.saveErrors[artifact.path]} onOpen={oeffnen} />
@@ -236,10 +236,10 @@ export function ArtifactCards({ item, sessionId, hostId, onOpenFile }: { item: A
       </div>
       {item.omitted > 0 ? (
         <button type="button" class="link-btn" onClick={() => onOpenFile?.()}>
-          {t("session.artifacts_more", { count: item.omitted })}
+          {tSession("session.artifacts_more", { count: item.omitted })}
         </button>
       ) : null}
-      {item.reason ? <span class="dim artifacts-note">{t("session.artifacts_reason", { reason: item.reason })}</span> : null}
+      {item.reason ? <span class="dim artifacts-note">{tSession("session.artifacts_reason", { reason: item.reason })}</span> : null}
       {offen && <ArtifactLightbox artifact={offen.artifact} url={offen.url} onClose={() => setOffen(null)} />}
     </div>
   );

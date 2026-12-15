@@ -9,14 +9,15 @@ import { TempSessionCard } from "./TempSessionCard.tsx";
 import { ClientContext, automationsFrame, useClient, useHubStatus } from "../application/frame.ts";
 import { REASON_LABEL, STATE_LABEL } from "../domain/labels.ts";
 import { Button } from "../../../shared/ui/index.ts";
+import { tAutomations } from "../i18n.ts";
 
 export function AutomationsPane() {
   const [host, setHost] = useState<string | null>(null);
   const { hosts } = useHubStatus();
   const api = useMemo(() => automationsFrame().api.forHost(host), [host]);
   return <div>
-    <label>{t("automations.execution_host")}<select value={host ?? ""} onChange={e => setHost(e.currentTarget.value || null)}>
-      <option value="">{t("automations.this_host")}</option>{hosts.filter(h => !h.self).map(h => <option key={h.hostId} value={h.hostId}>{h.label ?? h.hostId} · {h.state}</option>)}
+    <label>{tAutomations("automations.execution_host")}<select value={host ?? ""} onChange={e => setHost(e.currentTarget.value || null)}>
+      <option value="">{tAutomations("automations.this_host")}</option>{hosts.filter(h => !h.self).map(h => <option key={h.hostId} value={h.hostId}>{h.label ?? h.hostId} · {h.state}</option>)}
     </select></label>
     <ClientContext.Provider value={api}><AutomationsHostPane key={host ?? "self"} host={host} /></ClientContext.Provider>
   </div>;
@@ -102,7 +103,7 @@ function AutomationsHostPane({ host }: { host: string | null }) {
     <div class="swarms-list">
       <div class="swarms-list-head"><h3>{t("common.automations")}</h3><Button disabled={offline || busy} onClick={() => { setShowNew(value => !value); setEditing(null); }}>{showNew ? "Abbrechen" : "Neue Automation"}</Button></div>
       {at && <p>{t("app.data_from")} <time data-testid="automations-asof" dateTime={at}>{new Date(at).toLocaleString("de-DE")}</time></p>}
-      {offline && <p role="status" data-testid="automations-offline">{t("automations.offline_locked")}</p>}
+      {offline && <p role="status" data-testid="automations-offline">{tAutomations("automations.offline_locked")}</p>}
       {readError && <div class="files-error" role="alert">{readError}</div>}
       {error && <div class="files-error" role="alert" data-testid="automations-error">{error}</div>}
       {(showNew || editing) && <AutomationForm key={editing?.definition.id ?? "new"} adapters={adapters.map(a => a.id)} projects={projects.map(p => p.path)} swarms={swarms} editing={editing} disabled={offline}

@@ -9,19 +9,11 @@ import { translate, t, type I18nParams } from "../../shared/i18n/index.ts";
 export { t };
 
 const de = {
-  "vcs.entire": "Entire",
-  "vcs.git": "Git",
-  "vcs.github": "GitHub",
-  "vcs.gitlab": "GitLab",
   "vcs.open_for": "{provider} für {name} öffnen",
   "vcs.rail_label": "Versionskontrolle für {name}",
 } as const;
 
 const en: Record<keyof typeof de, string> = {
-  "vcs.entire": "Entire",
-  "vcs.git": "Git",
-  "vcs.github": "GitHub",
-  "vcs.gitlab": "GitLab",
   "vcs.open_for": "Open {provider} for {name}",
   "vcs.rail_label": "Version control for {name}",
 };

@@ -16,7 +16,6 @@ const de = {
   "desktop.estop_hint":
     "Not-Stopp am PC: „ancientvoid-companion stop“ (z. B. auf Super+Shift+Esc legen).",
   "desktop.no_pc_set_up": "Kein PC verbunden. So richtest du den Companion ein (auf dem PC):",
-  "desktop.pc": "PC",
   "desktop.pc_locked": "Bildschirm am PC gesperrt.",
   "desktop.replace": "Ersetzen",
   "desktop.select_replace": "Feldinhalt markieren (Strg+A) und ersetzen",
@@ -37,7 +36,6 @@ const en: Record<keyof typeof de, string> = {
   "desktop.estop_hint":
     "E-stop on the PC: “ancientvoid-companion stop” (e.g. bind it to Super+Shift+Esc).",
   "desktop.no_pc_set_up": "No PC connected. Set up the companion like this (on the PC):",
-  "desktop.pc": "PC",
   "desktop.pc_locked": "Screen locked on the PC.",
   "desktop.replace": "Replace",
   "desktop.select_replace": "Select field content (Ctrl+A) and replace",

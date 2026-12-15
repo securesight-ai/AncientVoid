@@ -1,10 +1,10 @@
-import { t } from "../../../shared/i18n/index.ts";
 import { useState } from "preact/hooks";
 import type { FilesApi } from "../application/ports.ts";
 import { basket } from "../application/basket.ts";
 import { filesFrame } from "../application/frame.ts";
 import { useBasket } from "./use-basket.ts";
 import { Button, Chip } from "../../../shared/ui/index.ts";
+import { tFiles } from "../i18n.ts";
 
 /**
  * EPIC-P46 T46.8 (ADR-0058 §11): gesammelte Datei-/Diagnose-Befunde → Folgeauftrag an die Session. Vorschau zeigt
@@ -19,7 +19,7 @@ export function FeedbackPanel({ api, sessionId }: { api: FilesApi; sessionId: st
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
   if (items.length === 0) return null;
-  if (!sessionId) return <div class="dim file-note" data-testid="feedback-panel">{items.length} {t("files.findings_need_session")}</div>;
+  if (!sessionId) return <div class="dim file-note" data-testid="feedback-panel">{items.length} {tFiles("files.findings_need_session")}</div>;
 
   const doPreview = async () => {
     setBusy(true);
@@ -65,22 +65,22 @@ export function FeedbackPanel({ api, sessionId }: { api: FilesApi; sessionId: st
 
   return (
     <div class="feedback-panel" data-testid="feedback-panel">
-      <strong>{t("files.feedback_open")}{items.length})</strong>
+      <strong>{tFiles("files.feedback_open")}{items.length})</strong>
       <ul>
         {items.map((it, k) => (
           <li key={`${it.path}:${it.startLine}:${it.endLine}`}>
             <span class="mono">{it.path}:{it.startLine}{it.endLine !== it.startLine ? `–${it.endLine}` : ""}</span>
-            <input class="file-find" placeholder={t("files.note")} aria-label={`Anmerkung zu ${it.path} Zeile ${it.startLine}`} maxLength={2000} value={it.note} onInput={(e) => { it.note = (e.target as HTMLInputElement).value; setPreview(null); }} />
-            <Chip aria-label={t("files.remove_finding")} onClick={() => { basket.remove(k); setPreview(null); }}>×</Chip>
+            <input class="file-find" placeholder={tFiles("files.note")} aria-label={`Anmerkung zu ${it.path} Zeile ${it.startLine}`} maxLength={2000} value={it.note} onInput={(e) => { it.note = (e.target as HTMLInputElement).value; setPreview(null); }} />
+            <Chip aria-label={tFiles("files.remove_finding")} onClick={() => { basket.remove(k); setPreview(null); }}>×</Chip>
           </li>
         ))}
       </ul>
       <div class="file-tools">
-        <Button disabled={busy} onClick={doPreview} data-testid="feedback-preview">{t("files.preview")}</Button>
-        <Button disabled={busy} onClick={toComposer} data-testid="feedback-to-composer">{t("files.into_composer")}</Button>
-        <Button disabled={busy || !preview || preview.stale.length > 0} onClick={send} data-testid="feedback-send">{t("files.send_session")}</Button>
+        <Button disabled={busy} onClick={doPreview} data-testid="feedback-preview">{tFiles("files.preview")}</Button>
+        <Button disabled={busy} onClick={toComposer} data-testid="feedback-to-composer">{tFiles("files.into_composer")}</Button>
+        <Button disabled={busy || !preview || preview.stale.length > 0} onClick={send} data-testid="feedback-send">{tFiles("files.send_session")}</Button>
       </div>
-      {preview && preview.stale.length > 0 && <div class="files-stale" role="alert">{t("files.outdated")} {preview.stale.map((s) => `${s.path} (${s.reason})`).join("; ")} {t("files.remove_reselect")}</div>}
+      {preview && preview.stale.length > 0 && <div class="files-stale" role="alert">{tFiles("files.outdated")} {preview.stale.map((s) => `${s.path} (${s.reason})`).join("; ")} {tFiles("files.remove_reselect")}</div>}
       {preview && <pre class="file-text" data-testid="feedback-prompt">{preview.prompt}</pre>}
       {status && <div class="dim" role="status">{status}</div>}
     </div>

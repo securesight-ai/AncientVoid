@@ -16,7 +16,7 @@
  *     Fassade (features/session/session-deps.ts) bleiben, wie sie sind.
  *   - Was sich nicht syntaktisch entscheiden lässt (dynamische Schlüssel aus anderem Modul,
  *     Tabellen in domain/) bleibt unverändert und wird gemeldet.
- * Aufruf: node scripts/i18n-codemod.mjs [--check] [--report datei.json]
+ * Aufruf: node scripts/i18n-codemod.mjs [--check] [--rename scripts/i18n-catalog/rename.json] [--report datei.json]
  * --check: rot, wenn eine Datei sich ändern würde; schreibt nichts.
  */
 import { readFileSync, writeFileSync } from "node:fs";
@@ -54,7 +54,7 @@ export function keyTargets(repo = REPO) {
 }
 
 function unwrap(n) {
-  while (ts.isParenthesizedExpression(n) || ts.isAsExpression(n) || ts.isSatisfiesExpression(n) || ts.isNonNullExpression(n)) n = n.expression;
+  while (ts.isParenthesizedExpression(n) || ts.isAwaitExpression(n) || ts.isAsExpression(n) || ts.isSatisfiesExpression(n) || ts.isNonNullExpression(n)) n = n.expression;
   return n;
 }
 
@@ -89,7 +89,6 @@ function stringNodeOfType(type) {
 }
 
 const isDomain = (rel) => /\/features\/[^/]+\/domain\//.test(rel);
-const moduleOf = (owner) => (owner === "app" ? `${PWA_SRC}/app/i18n.ts` : `${PWA_SRC}/features/${owner}/i18n.ts`);
 
 /**
  * Bearbeitet eine Datei.
@@ -211,15 +210,21 @@ export function codemodFile(rel, text, ctx) {
     if (owner.kind === "prod" && target !== "common" && target !== owner.owner) log.push({ line: c.line, what: "Aufruf außerhalb des Eigentümers", detail: String(target) });
   };
   for (const c of scan.calls) {
+    // Übersprungene Aufrufe bleiben unverändert und brauchen weiter ihre Bindung (shared t).
+    const keep = () => {
+      if (c.binding.fn === "t") usesT.count++;
+    };
     if (c.kind === "lit" || c.kind === "cond") {
       const pairs = c.keys.map((k, i) => ({ k, nk: resolved(k), target: targets.get(resolved(k)), node: c.nodes[i] }));
       const unknown = pairs.find((p) => !p.target);
       if (unknown) {
         log.push({ line: c.line, what: "Schlüssel unbekannt", detail: unknown.k });
+        keep();
         continue;
       }
       if (new Set(pairs.map((p) => p.target)).size !== 1) {
         log.push({ line: c.line, what: "gemischte Eigentümer in einem Aufruf", detail: c.keys.join(", ") });
+        keep();
         continue;
       }
       for (const p of pairs) if (p.nk !== p.k) editLiteral(p.node, p.nk);
@@ -230,6 +235,7 @@ export function codemodFile(rel, text, ctx) {
       const f = family(c.head);
       if (!f.ok) {
         log.push({ line: c.line, what: "Schlüsselfamilie nicht eindeutig", detail: c.head });
+        keep();
         continue;
       }
       if (f.newHead !== c.head) edit(c.arg.head.getStart(sf) + 1, c.arg.head.getEnd() - 2, f.newHead);
@@ -241,7 +247,10 @@ export function codemodFile(rel, text, ctx) {
       const ids = c.arg ? identifiersIn(c.arg) : new Set();
       const owners = new Set([...retyped].filter(([name, o]) => ids.has(name) && (owner.kind !== "prod" || o === owner.owner)).map(([, o]) => o));
       if (owners.size === 1) useFeature(c, [...owners][0], false);
-      else log.push({ line: c.line, what: c.binding.fn === "t" ? "dynamischer Schlüssel über shared t" : "dynamischer Schlüssel über Feature-Funktion", detail: c.arg?.getText(sf).replace(/\s+/g, " ").slice(0, 90) });
+      else {
+        keep();
+        log.push({ line: c.line, what: c.binding.fn === "t" ? "dynamischer Schlüssel über shared t" : "dynamischer Schlüssel über Feature-Funktion", detail: c.arg?.getText(sf).replace(/\s+/g, " ").slice(0, 90) });
+      }
     }
   }
 
@@ -278,10 +287,11 @@ export function codemodFile(rel, text, ctx) {
   // shared t nicht mehr gebraucht: aus seinen Bindungen entfernen
   if (usesT.count === 0) {
     for (const b of tBindings) {
-      if (b.el) {
+      if (b.dyn) setDynNames(b.dyn, b.dyn.name.elements.filter((el) => el !== b.el).map((el) => el.name.text), unwrap(b.dyn.initializer).arguments[0].text);
+      else if (b.el) {
         const names = b.decl.importClause.namedBindings.elements.filter((el) => el !== b.el).map(nameOf);
         setImportNames(b.decl, names, b.decl.moduleSpecifier.text);
-      } else if (b.dyn) setDynNames(b.dyn, b.dyn.name.elements.filter((el) => el !== b.el).map((el) => el.name.text), unwrap(b.dyn.initializer).arguments[0].text);
+      }
     }
   }
   // I18nKey aus shared nicht mehr gebraucht
@@ -385,7 +395,8 @@ export function applyCodemod({ repo = REPO, rename = new Map(), check = false } 
       const rel = relative(repo, file).split("\\").join("/");
       if (isPayload(rel)) continue;
       const text = readFileSync(file, "utf8");
-      const { text: out, log } = codemodFile(rel, text, ctx);
+      let res; try { res = codemodFile(rel, text, ctx); } catch (e) { console.error("FILE", rel); throw e; }
+      const { text: out, log } = res;
       for (const l of log) logs.push({ file: rel, ...l });
       if (out !== text) {
         changed.push(rel);
@@ -400,11 +411,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const args = process.argv.slice(2);
   const check = args.includes("--check");
   const reportAt = args.indexOf("--report");
-  const result = applyCodemod({ check });
+  const renameAt = args.indexOf("--rename");
+  const rename = renameAt >= 0 ? new Map(Object.entries(JSON.parse(readFileSync(args[renameAt + 1], "utf8")))) : new Map();
+  const result = applyCodemod({ check, rename });
   for (const c of result.changed) console.log(`  ${check ? "würde ändern" : "geändert"}: ${c}`);
   const notable = result.logs.filter((l) => !"Schlüssel umbenannt|Tabelle typisiert".includes(l.what));
   for (const l of notable) console.log(`  Hinweis ${l.file}:${l.line} — ${l.what}${l.detail ? ` (${l.detail})` : ""}`);
   console.log(`i18n-codemod: ${result.changed.length} Dateien ${check ? "würden sich ändern" : "geändert"}, ${result.logs.length} Einträge im Log`);
-  if (reportAt > 0 && args[reportAt + 1]) writeFileSync(args[reportAt + 1], JSON.stringify(result, null, 1) + "\n");
+  if (reportAt >= 0 && args[reportAt + 1]) writeFileSync(args[reportAt + 1], JSON.stringify(result, null, 1) + "\n");
   if (check && result.changed.length) process.exit(1);
 }

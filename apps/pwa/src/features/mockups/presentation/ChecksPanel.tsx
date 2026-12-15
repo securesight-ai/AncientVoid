@@ -1,39 +1,39 @@
-import { t } from "../../../shared/i18n/index.ts";
 import { parseFindingKey, findingsOfScreen } from "../domain/model.ts";
 import type { CheckReport } from "../domain/model.ts";
+import { tMockups } from "../i18n.ts";
 
 export function ChecksPanel({ report, screenId, onJump }: { report: CheckReport | null; screenId: string; onJump: (key: string | undefined) => void }) {
   if (!report) {
     return (
       <p class="mk-hint" data-testid="mk-checks-none">
-        {t("mockups.checks_none")}
+        {tMockups("mockups.checks_none")}
       </p>
     );
   }
   const own = findingsOfScreen(report, screenId);
   return (
-    <section class="mk-checks" data-testid="mk-checks" aria-label={t("mockups.checks")}>
-      <h3>{t("mockups.checks")}</h3>
+    <section class="mk-checks" data-testid="mk-checks" aria-label={tMockups("mockups.checks")}>
+      <h3>{tMockups("mockups.checks")}</h3>
       <p class="mk-checks-counts">
         <span class={`mk-tier mk-tier-floor${report.floor > 0 ? " on" : ""}`} data-testid="mk-checks-floor">
-          {t("mockups.tier_floor", { count: report.floor })}
+          {tMockups("mockups.tier_floor", { count: report.floor })}
         </span>
-        <span class="mk-tier mk-tier-reflex">{t("mockups.tier_reflex", { count: report.reflex })}</span>
-        <span class="mk-tier mk-tier-finish">{t("mockups.tier_finish", { count: report.finish })}</span>
-        <span class="mk-checks-age">{t("mockups.checks_age", { at: new Date(report.generatedAt).toLocaleString() })}</span>
+        <span class="mk-tier mk-tier-reflex">{tMockups("mockups.tier_reflex", { count: report.reflex })}</span>
+        <span class="mk-tier mk-tier-finish">{tMockups("mockups.tier_finish", { count: report.finish })}</span>
+        <span class="mk-checks-age">{tMockups("mockups.checks_age", { at: new Date(report.generatedAt).toLocaleString() })}</span>
       </p>
       {report.renderMissing !== null && (
         <p class="mk-floor-warn" role="alert" data-testid="mk-checks-render-missing">
-          {t("mockups.checks_render_missing", { reason: report.renderMissing })}
+          {tMockups("mockups.checks_render_missing", { reason: report.renderMissing })}
         </p>
       )}
       {report.review && (
         <p class="mk-hint" data-testid="mk-checks-review">
-          {t("mockups.checks_review", { floor: report.review.floor, reflex: report.review.reflex, finish: report.review.finish })}
+          {tMockups("mockups.checks_review", { floor: report.review.floor, reflex: report.review.reflex, finish: report.review.finish })}
         </p>
       )}
       {own.length === 0 ? (
-        <p class="mk-hint">{t("mockups.checks_screen_clean")}</p>
+        <p class="mk-hint">{tMockups("mockups.checks_screen_clean")}</p>
       ) : (
         <ul class="mk-findings">
           {own.map((f, i) => (

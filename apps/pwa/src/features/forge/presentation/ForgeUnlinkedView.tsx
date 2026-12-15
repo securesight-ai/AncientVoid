@@ -1,5 +1,5 @@
-import { t } from "../../../shared/i18n/index.ts";
 import type { ForgeIssueSummary } from "../application/ports.ts";
+import { tForge } from "../i18n.ts";
 
 export function ForgeUnlinkedView(props: {
   linkUrl: string;
@@ -12,32 +12,32 @@ export function ForgeUnlinkedView(props: {
   const { linkUrl, issues } = props;
   return (
     <section class="fp-section">
-      <h3>{t("forge.link_mr")}</h3>
+      <h3>{tForge("forge.link_mr")}</h3>
       <div class="fp-link-row">
         <input
           type="url"
-          placeholder={t("forge.gitlab_placeholder")}
+          placeholder={tForge("forge.gitlab_placeholder")}
           value={linkUrl}
           onInput={(e) => props.onLinkUrl((e.target as HTMLInputElement).value)}
         />
         <button class="fp-btn" disabled={!linkUrl.trim()} onClick={() => void props.onLink()}>
-          {t("forge.link")}
+          {tForge("forge.link")}
         </button>
       </div>
       <details>
-        <summary>{t("forge.issues_source")}</summary>
+        <summary>{tForge("forge.issues_source")}</summary>
         <button class="fp-btn" onClick={() => void props.onLoadIssues()}>
-          {t("forge.load_issues")}
+          {tForge("forge.load_issues")}
         </button>
         {issues === null ? null : issues.length === 0 ? (
-          <div class="dim">{t("forge.no_open_issues")}</div>
+          <div class="dim">{tForge("forge.no_open_issues")}</div>
         ) : (
           <ul class="fp-issue-list">
             {issues.map((issue) => (
               <li key={issue.iid}>
                 <span class="mono">#{issue.iid}</span> {issue.title}
                 <button class="fp-btn small" onClick={() => void props.onStartFromIssue(issue)}>
-                  {t("forge.start_session")}
+                  {tForge("forge.start_session")}
                 </button>
               </li>
             ))}

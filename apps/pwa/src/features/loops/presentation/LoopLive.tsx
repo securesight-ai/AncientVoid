@@ -1,6 +1,6 @@
-import { t } from "../../../shared/i18n/index.ts";
 import { formatTimestamp } from "@ancientvoid/contracts";
 import { loopLiveText, type LoopLiveMark, type LoopView } from "../domain/loop-view.ts";
+import { tLoops, tLoopsDynamic } from "../i18n.ts";
 
 /** Zustandssprache (EPIC-P43 §4.1): das Zeichen je Loop-Zustand — Atmen bei Arbeit, Ruf bei „du bist dran“. */
 const MARK_MOTION: Record<LoopLiveMark, string> = { working: "mv-breathe", approval: "mv-call", error: "mv-shake", done: "mv-snap", quiet: "" };
@@ -26,7 +26,7 @@ export function LoopLive({ view, paused, now }: { view: LoopView; paused: boolea
       <div class="loop-live-body">
         <div class="loop-live-title">
           <span class="loop-live-text" role="status">
-            {t(text.title.key, text.title.params)}
+            {tLoopsDynamic(text.title.key, text.title.params)}
           </span>
           {text.elapsed && Number.isFinite(since) && (
             <time class="loop-live-elapsed" dateTime={live.since}>
@@ -34,15 +34,15 @@ export function LoopLive({ view, paused, now }: { view: LoopView; paused: boolea
             </time>
           )}
         </div>
-        {text.detail && <div class="loop-live-detail">{t(text.detail.key, text.detail.params)}</div>}
+        {text.detail && <div class="loop-live-detail">{tLoopsDynamic(text.detail.key, text.detail.params)}</div>}
         {text.stale && Number.isFinite(beat) && (
           <div class="loop-live-stale" role="status">
-            {t("loops.live_stale", { dur: formatTimestamp(now - beat) })}
+            {tLoops("loops.live_stale", { dur: formatTimestamp(now - beat) })}
           </div>
         )}
         {showPr && (
           <a class="loop-live-pr" href={live.prUrl!} target="_blank" rel="noopener noreferrer">
-            {t("loops.live_pr")}
+            {tLoops("loops.live_pr")}
           </a>
         )}
       </div>

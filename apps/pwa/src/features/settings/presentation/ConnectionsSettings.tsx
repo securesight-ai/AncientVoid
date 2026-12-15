@@ -7,6 +7,7 @@ import { endpointStatusText, vwStatusText } from "../domain/connection-status.ts
 import { KIND_LABEL } from "../application/endpoint-labels.ts";
 import { SettingsSection } from "./parts.tsx";
 import { Button } from "../../../shared/ui/index.ts";
+import { tSettings } from "../i18n.ts";
 
 /**
  * Verbindungs-Registry (Optionen): VoidWarden-Instanzen und Modell-/Tool-
@@ -153,11 +154,11 @@ export function ConnectionsSettings() {
     });
 
   return (
-    <SettingsSection title={t("settings.connections")} testid="connections-settings">
-      <div class="dim settings-intro">{t("settings.voidwarden_note")}</div>
+    <SettingsSection title={tSettings("settings.connections")} testid="connections-settings">
+      <div class="dim settings-intro">{tSettings("settings.voidwarden_note")}</div>
 
-      <div class="connection-group" role="group" aria-label={t("settings.voidwarden")}>
-        <strong class="connection-group-title">{t("settings.voidwarden")}</strong>
+      <div class="connection-group" role="group" aria-label={tSettings("settings.voidwarden")}>
+        <strong class="connection-group-title">{tSettings("settings.voidwarden")}</strong>
         {(voidwarden ?? []).map((c) => {
           const st = vwStatus(c);
           return (
@@ -169,7 +170,7 @@ export function ConnectionsSettings() {
               {c.endpoint && <div class="mono dim connection-url">{c.endpoint}</div>}
               <div class="row connection-actions">
                 <Button disabled={busy} onClick={() => editVoidWarden(c)}>
-                  {t("settings.edit")}
+                  {tSettings("settings.edit")}
                 </Button>
                 <Button disabled={busy} aria-label={`${c.name} löschen`} onClick={() => void run(async () => (await hubApi.removeVoidWarden(c.id), setMessage({ ok: true, text: "Verbindung gelöscht, Token zurückgezogen." }), reload()))} variant="danger">
                   {t("common.delete")}
@@ -178,20 +179,20 @@ export function ConnectionsSettings() {
             </div>
           );
         })}
-        {voidwarden !== null && voidwarden.length === 0 && <div class="dim">{t("settings.no_instance")}</div>}
+        {voidwarden !== null && voidwarden.length === 0 && <div class="dim">{tSettings("settings.no_instance")}</div>}
 
         <label>
           {t("composer.name")}
-          <input value={vwName} onInput={(e) => setVwName((e.target as HTMLInputElement).value)} placeholder={t("settings.nyx_board")} />
+          <input value={vwName} onInput={(e) => setVwName((e.target as HTMLInputElement).value)} placeholder={tSettings("settings.nyx_board")} />
         </label>
         <label>
-          {t("settings.endpoint_optional")}
-          <input value={vwEndpoint} onInput={(e) => setVwEndpoint((e.target as HTMLInputElement).value)} placeholder={t("settings.pixel_url")} inputMode="url" autocapitalize="off" spellcheck={false} />
+          {tSettings("settings.endpoint_optional")}
+          <input value={vwEndpoint} onInput={(e) => setVwEndpoint((e.target as HTMLInputElement).value)} placeholder={tSettings("settings.pixel_url")} inputMode="url" autocapitalize="off" spellcheck={false} />
         </label>
         {vwEdit && (
           <label class="row" style="gap: 8px">
             <input type="checkbox" checked={vwRotate} onChange={(e) => setVwRotate((e.target as HTMLInputElement).checked)} />
-            {t("settings.replace_token")}
+            {tSettings("settings.replace_token")}
           </label>
         )}
         <div class="row" style="gap: 8px">
@@ -207,9 +208,9 @@ export function ConnectionsSettings() {
 
         {issued && (
           <div class="connection-token">
-            <div class="connection-token-title">{t("settings.token_for")}{issued.name}{t("settings.once_shown")}</div>
+            <div class="connection-token-title">{tSettings("settings.token_for")}{issued.name}{tSettings("settings.once_shown")}</div>
             <div class="mono connection-token-value">{issued.token}</div>
-            <div class="dim">{t("settings.copy_to_voidwarden")}</div>
+            <div class="dim">{tSettings("settings.copy_to_voidwarden")}</div>
             <Button onClick={() => copyToken(issued.token)}>
               {t("session.copy")}
             </Button>
@@ -217,8 +218,8 @@ export function ConnectionsSettings() {
         )}
       </div>
 
-      <div class="connection-group" role="group" aria-label={t("settings.model_tool_endpoints")}>
-        <strong class="connection-group-title">{t("settings.model_tool")}</strong>
+      <div class="connection-group" role="group" aria-label={tSettings("settings.model_tool_endpoints")}>
+        <strong class="connection-group-title">{tSettings("settings.model_tool")}</strong>
         {(endpoints ?? []).map((e) => {
           const st = endpointStatus(e);
           return (
@@ -236,10 +237,10 @@ export function ConnectionsSettings() {
               </div>
               <div class="row connection-actions">
                 <Button disabled={busy} onClick={() => void probe(e)}>
-                  {t("settings.check")}
+                  {tSettings("settings.check")}
                 </Button>
                 <Button disabled={busy} onClick={() => editEndpoint(e)}>
-                  {t("settings.edit")}
+                  {tSettings("settings.edit")}
                 </Button>
                 <Button disabled={busy} aria-label={`${e.name} löschen`} onClick={() => void run(async () => (await hubApi.removeEndpoint(e.id), setMessage({ ok: true, text: "Endpoint gelöscht." }), reload()))} variant="danger">
                   {t("common.delete")}
@@ -248,38 +249,38 @@ export function ConnectionsSettings() {
             </div>
           );
         })}
-        {endpoints !== null && endpoints.length === 0 && <div class="dim">{t("settings.no_endpoint")}</div>}
+        {endpoints !== null && endpoints.length === 0 && <div class="dim">{tSettings("settings.no_endpoint")}</div>}
 
         <label>
           {t("composer.name")}
-          <input value={epName} onInput={(e) => setEpName((e.target as HTMLInputElement).value)} placeholder={t("settings.gpubox")} />
+          <input value={epName} onInput={(e) => setEpName((e.target as HTMLInputElement).value)} placeholder={tSettings("settings.gpubox")} />
         </label>
         <label>
-          {t("settings.type")}
+          {tSettings("settings.type")}
           <select value={epKind} onChange={(e) => setEpKind((e.target as HTMLSelectElement).value as EndpointKind)}>
-            <option value="llm">{t("settings.llm")}</option>
-            <option value="image">{t("settings.image_recognition")}</option>
-            <option value="video">{t("settings.video_recognition")}</option>
+            <option value="llm">{tSettings("settings.llm")}</option>
+            <option value="image">{tSettings("settings.image_recognition")}</option>
+            <option value="video">{tSettings("settings.video_recognition")}</option>
             <option value="other">{t("notifications.section_rest")}</option>
           </select>
         </label>
         <label>
-          {t("settings.endpoint_url2")}
-          <input value={epUrl} onInput={(e) => setEpUrl((e.target as HTMLInputElement).value)} placeholder={t("settings.endpoint_url")} inputMode="url" autocapitalize="off" spellcheck={false} />
+          {tSettings("settings.endpoint_url2")}
+          <input value={epUrl} onInput={(e) => setEpUrl((e.target as HTMLInputElement).value)} placeholder={tSettings("settings.endpoint_url")} inputMode="url" autocapitalize="off" spellcheck={false} />
         </label>
         <label>
-          {t("settings.api_key")} {epEdit ? "(leer lassen = unverändert)" : "(optional)"}
+          {tSettings("settings.api_key")} {epEdit ? "(leer lassen = unverändert)" : "(optional)"}
           <input type="password" value={epKey} onInput={(e) => setEpKey((e.target as HTMLInputElement).value)} placeholder={epEdit?.hasKey ? "neuen Key eingeben, um ihn zu ersetzen" : "sk-…"} autocomplete="off" />
         </label>
         {epEdit?.hasKey && (
           <label class="row" style="gap: 8px">
             <input type="checkbox" checked={epDropKey} onChange={(e) => setEpDropKey((e.target as HTMLInputElement).checked)} />
-            {t("settings.remove_key")}
+            {tSettings("settings.remove_key")}
           </label>
         )}
         <label>
-          {t("settings.enabled_models")}
-          <input value={epModels} onInput={(e) => setEpModels((e.target as HTMLInputElement).value)} placeholder={t("settings.halogen_models")} autocapitalize="off" autocorrect="off" spellcheck={false} />
+          {tSettings("settings.enabled_models")}
+          <input value={epModels} onInput={(e) => setEpModels((e.target as HTMLInputElement).value)} placeholder={tSettings("settings.halogen_models")} autocapitalize="off" autocorrect="off" spellcheck={false} />
         </label>
         <div class="row" style="gap: 8px">
           <Button disabled={busy || !epName.trim() || !epUrl.trim()} onClick={() => void saveEndpoint()} variant="primary">
@@ -291,33 +292,33 @@ export function ConnectionsSettings() {
             </Button>
           )}
         </div>
-        <div class="dim settings-intro">{t("settings.key_hash")}</div>
+        <div class="dim settings-intro">{tSettings("settings.key_hash")}</div>
       </div>
 
-      <div class="connection-group" role="group" aria-label={t("settings.forge_github_token")}>
-        <strong class="connection-group-title">{t("settings.forge_github")}</strong>
+      <div class="connection-group" role="group" aria-label={tSettings("settings.forge_github_token")}>
+        <strong class="connection-group-title">{tSettings("settings.forge_github")}</strong>
         <div class="connection-entry">
           <div class="connection-entry-head">
-            <span class="connection-name">{t("settings.issue_bridge")}</span>
+            <span class="connection-name">{tSettings("settings.issue_bridge")}</span>
             <span class={forgeGithub?.present ? "connection-status ok" : "connection-status dim"} data-testid="forge-github-status">
               {forgeGithub === null ? "nicht konfiguriert" : forgeGithub.present ? "Token hinterlegt ✓" : "kein Token"}
             </span>
           </div>
           {forgeGithub?.tokenFile && <div class="mono dim connection-url">{forgeGithub.tokenFile}</div>}
-          {forgeGithub === null && <div class="dim">{t("settings.tokenfile_missing")}</div>}
+          {forgeGithub === null && <div class="dim">{tSettings("settings.tokenfile_missing")}</div>}
         </div>
         {forgeGithub !== null && (
           <>
             <label>
-              {t("settings.token_github")}
-              <input type="password" value={ghToken} onInput={(e) => setGhToken((e.target as HTMLInputElement).value)} placeholder={t("settings.github_pat")} autocapitalize="off" spellcheck={false} autocomplete="off" data-testid="forge-github-token-input" />
+              {tSettings("settings.token_github")}
+              <input type="password" value={ghToken} onInput={(e) => setGhToken((e.target as HTMLInputElement).value)} placeholder={tSettings("settings.github_pat")} autocapitalize="off" spellcheck={false} autocomplete="off" data-testid="forge-github-token-input" />
             </label>
             <div class="row" style="gap: 8px">
               <Button disabled={busy || ghToken.trim().length < 10} onClick={() => void saveGitHubToken()} variant="primary" data-testid="forge-github-save">
-                {t("settings.save_token")}
+                {tSettings("settings.save_token")}
               </Button>
             </div>
-            <div class="dim settings-intro">{t("settings.write_only")}</div>
+            <div class="dim settings-intro">{tSettings("settings.write_only")}</div>
           </>
         )}
       </div>

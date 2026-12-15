@@ -7,6 +7,7 @@ import { mediaFrame } from "../application/frame.ts";
 import type { HandOverTarget } from "../domain/hand-over-target.ts";
 import { ResultView } from "./MediaResultView.tsx";
 import { Button } from "../../../shared/ui/index.ts";
+import { tMedia } from "../i18n.ts";
 
 /**
  * EPIC-P10.5 (ADR-0030): a video becomes material for a session. Link or
@@ -126,27 +127,27 @@ export function MediaAnalysePage({ sessions }: { sessions: HandOverTarget[] }) {
   return (
     <div class="media-page">
       <form class="ui-card media-form" onSubmit={(e) => void submitUrl(e)}>
-        <h2>{t("media.analyze_video")}</h2>
+        <h2>{tMedia("media.analyze_video")}</h2>
         <div class="row" style="gap: 8px; flex-wrap: wrap">
-          <input class="media-url" type="url" inputMode="url" placeholder={t("media.youtube_link")} aria-label={t("media.video_link")} value={url} onInput={(e) => setUrl((e.target as HTMLInputElement).value)} />
+          <input class="media-url" type="url" inputMode="url" placeholder={tMedia("media.youtube_link")} aria-label={tMedia("media.video_link")} value={url} onInput={(e) => setUrl((e.target as HTMLInputElement).value)} />
           <Button type="submit" disabled={busy || !url.trim() || info?.tools.ytDlp === false} variant="primary">
             {busy ? "…" : "Analysieren"}
           </Button>
-          <input ref={fileInput} type="file" accept="video/*,audio/*" hidden aria-label={t("media.video_file")} onChange={(e) => void pickFile((e.target as HTMLInputElement).files)} />
+          <input ref={fileInput} type="file" accept="video/*,audio/*" hidden aria-label={tMedia("media.video_file")} onChange={(e) => void pickFile((e.target as HTMLInputElement).files)} />
           <Button disabled={busy} onClick={() => fileInput.current?.click()}>
-            {t("media.choose_file")}
+            {tMedia("media.choose_file")}
           </Button>
         </div>
         <div class="row" style="gap: 12px; flex-wrap: wrap; align-items: center">
           <label>
-            <input type="checkbox" checked={allowCloud} disabled={!info?.gemini} onChange={(e) => setAllowCloud((e.target as HTMLInputElement).checked)} /> {t("media.allow_cloud")}
+            <input type="checkbox" checked={allowCloud} disabled={!info?.gemini} onChange={(e) => setAllowCloud((e.target as HTMLInputElement).checked)} /> {tMedia("media.allow_cloud")}
           </label>
           <label>
-            {t("media.language")}{" "}
-            <select value={language} onChange={(e) => setLanguage((e.target as HTMLSelectElement).value)} aria-label={t("media.language")}>
-              <option value="auto">{t("media.automatic")}</option>
-              <option value="de">{t("media.german")}</option>
-              <option value="en">{t("media.english")}</option>
+            {tMedia("media.language")}{" "}
+            <select value={language} onChange={(e) => setLanguage((e.target as HTMLSelectElement).value)} aria-label={tMedia("media.language")}>
+              <option value="auto">{tMedia("media.automatic")}</option>
+              <option value="de">{tMedia("media.german")}</option>
+              <option value="en">{tMedia("media.english")}</option>
             </select>
           </label>
         </div>
@@ -155,7 +156,7 @@ export function MediaAnalysePage({ sessions }: { sessions: HandOverTarget[] }) {
             {can(info.stt, "Transkript lokal")} {can(info.summary, "Zusammenfassung lokal")} {can(info.vision, "Bildbeschreibung lokal")} {can(info.gemini, "Gemini-Schlüssel")} {can(info.tools.ytDlp, "Links (yt-dlp)")}
           </div>
         )}
-        {info && !info.gemini && <div class="dim">{t("media.no_gemini")}</div>}
+        {info && !info.gemini && <div class="dim">{tMedia("media.no_gemini")}</div>}
         {error && <div class="reply-error">{error}</div>}
       </form>
 
@@ -173,7 +174,7 @@ export function MediaAnalysePage({ sessions }: { sessions: HandOverTarget[] }) {
                   <StepList job={j} />
                   {j.error && <div class="reply-error">{j.error}</div>}
                   <div class="dim media-egress">
-                    {t("media.left_hub")}{" "}
+                    {tMedia("media.left_hub")}{" "}
                     {j.egress.length === 0 ? "nichts" : j.egress.map((e) => `${e.service} (${MEDIA_STEP_LABELS[e.step]}${e.own ? ", eigene Hardware" : ""})`).join(" · ")}
                   </div>
                   <div class="row" style="gap: 8px">
@@ -197,7 +198,7 @@ export function MediaAnalysePage({ sessions }: { sessions: HandOverTarget[] }) {
                   </div>
                   {j.status === "done" && result?.jobId !== j.id && resultError && (
                     <div class="reply-error" role="alert">
-                      {t("media.summary_unloadable")} {resultError}
+                      {tMedia("media.summary_unloadable")} {resultError}
                     </div>
                   )}
                   {j.status === "done" && result?.jobId === j.id && <ResultView job={j} result={result} sessions={sessions} />}

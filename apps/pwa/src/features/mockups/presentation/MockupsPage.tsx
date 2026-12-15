@@ -7,6 +7,7 @@ import { SESSION_TARGET_PREFIX, mockupTarget, targetFromHash } from "../domain/m
 import { message } from "./message.ts";
 import { worktreeLabel } from "./worktree-label.ts";
 import { MockupViewer } from "./MockupViewer.tsx";
+import { tMockups, tMockupsDynamic } from "../i18n.ts";
 
 const REFRESH_MS = 30_000;
 
@@ -89,10 +90,10 @@ export function MockupsPage() {
       <header class="mk-head">
         <h2>{t("mockups.title")}</h2>
         <label class="mk-project">
-          <span>{t("mockups.project")}</span>
+          <span>{tMockups("mockups.project")}</span>
           <select data-testid="mk-project" value={project ?? ""} onChange={(e) => choose((e.currentTarget as HTMLSelectElement).value || null)}>
             <option value="" disabled>
-              {t("mockups.choose_project_option")}
+              {tMockups("mockups.choose_project_option")}
             </option>
             {projects.map((p) => (
               <option key={p.path} value={p.path}>
@@ -104,7 +105,7 @@ export function MockupsPage() {
         </label>
         {worktrees.length > 1 && (
           <label class="mk-project">
-            <span>{t("mockups.stand")}</span>
+            <span>{tMockups("mockups.stand")}</span>
             <select data-testid="mk-stand" value={stand ?? ""} onChange={(e) => { setStand((e.currentTarget as HTMLSelectElement).value || null); setOpen(null); }}>
               {worktrees.map((w) => (
                 <option key={w.path} value={w.main ? "" : w.path}>
@@ -116,15 +117,15 @@ export function MockupsPage() {
         )}
       </header>
 
-      {!project && <EmptyState icon="▤" text={t("mockups.choose_project")} />}
+      {!project && <EmptyState icon="▤" text={tMockups("mockups.choose_project")} />}
       {project && cachedAt && (
         <p class="mk-hint" role="status" data-testid="mk-stale">
-          {t("mockups.stale", { time: new Date(cachedAt).toLocaleString("de-DE") })}
+          {tMockups("mockups.stale", { time: new Date(cachedAt).toLocaleString("de-DE") })}
         </p>
       )}
-      {project && error && <EmptyState icon="⚠" text={t("mockups.load_error", { error })} />}
-      {project && !error && !sets && <EmptyState icon="▤" text={t("mockups.loading")} />}
-      {project && sets && sets.length === 0 && <EmptyState icon="▤" text={t("mockups.none")} />}
+      {project && error && <EmptyState icon="⚠" text={tMockups("mockups.load_error", { error })} />}
+      {project && !error && !sets && <EmptyState icon="▤" text={tMockups("mockups.loading")} />}
+      {project && sets && sets.length === 0 && <EmptyState icon="▤" text={tMockups("mockups.none")} />}
       {source && sets && opened && <MockupViewer project={source} summary={opened} onBack={() => setOpen(null)} />}
       {project && sets && sets.length > 0 && !opened && (
         <ul class="mk-list" data-testid="mk-list">
@@ -133,14 +134,14 @@ export function MockupsPage() {
               <button type="button" class="mk-card" data-testid="mockup-set" data-status={s.status} onClick={() => setOpen(s.id)}>
                 <span class="mk-card-title">{s.title}</span>
                 <span class="mk-card-meta">
-                  <span class={`mk-badge mk-${s.status}`}>{t(`mockups.status_${s.status}`)}</span>
-                  {s.status !== "single" && <span>{t("mockups.screens", { count: s.screens })}</span>}
-                  {s.status !== "single" && <span>{t("mockups.variants", { count: s.variants })}</span>}
-                  {s.status === "ok" && <span>{s.decided ? t("mockups.decided") : t("mockups.open_decision")}</span>}
-                  {s.status !== "single" && <span>{s.floorFindings === null ? t("mockups.not_verified") : t("mockups.floor", { count: s.floorFindings })}</span>}
+                  <span class={`mk-badge mk-${s.status}`}>{tMockupsDynamic(`mockups.status_${s.status}`)}</span>
+                  {s.status !== "single" && <span>{tMockups("mockups.screens", { count: s.screens })}</span>}
+                  {s.status !== "single" && <span>{tMockups("mockups.variants", { count: s.variants })}</span>}
+                  {s.status === "ok" && <span>{s.decided ? tMockups("mockups.decided") : tMockups("mockups.open_decision")}</span>}
+                  {s.status !== "single" && <span>{s.floorFindings === null ? tMockups("mockups.not_verified") : tMockups("mockups.floor", { count: s.floorFindings })}</span>}
                 </span>
                 {s.problems.length > 0 && <span class="mk-problems">{s.problems.slice(0, 2).join(" · ")}</span>}
-                {s.unknownFields.length > 0 && <span class="mk-unknown">{t("mockups.unknown_fields", { fields: s.unknownFields.join(", ") })}</span>}
+                {s.unknownFields.length > 0 && <span class="mk-unknown">{tMockups("mockups.unknown_fields", { fields: s.unknownFields.join(", ") })}</span>}
               </button>
             </li>
           ))}

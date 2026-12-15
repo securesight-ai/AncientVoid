@@ -14,6 +14,7 @@ import { LiveStatus } from "./LiveStatus.tsx";
 import { SessionTitleControl } from "./SessionTitleControl.tsx";
 import { SessionTabButtons } from "./SessionTabButtons.tsx";
 import { useViewModel } from "./use-view-model.ts";
+import { tSession } from "../i18n.ts";
 
 export function SessionTopbar(props: { pc: { open: boolean } }) {
   const { LoopBadge, loopPaused } = sessionLoops();
@@ -54,10 +55,10 @@ export function SessionTopbar(props: { pc: { open: boolean } }) {
                   type="button"
                   class="mainsync-badge"
                   data-testid="mainsync-behind"
-                  title={t("session.main_sync_badge_action")}
+                  title={tSession("session.main_sync_badge_action")}
                   onClick={() => setMainSyncModalOpen(true)}
                 >
-                  {mainSync.behind} {t("session.behind_main")}
+                  {mainSync.behind} {tSession("session.behind_main")}
                 </button>
                 {" · "}
               </>
@@ -79,7 +80,7 @@ export function SessionTopbar(props: { pc: { open: boolean } }) {
           </div>
         </div>
         {tile && !tile.only && (
-          <nav class="subtabs-wrap tile-tabs" aria-label={t("session.views")}>
+          <nav class="subtabs-wrap tile-tabs" aria-label={tSession("session.views")}>
             <SessionTabButtons pc={props.pc} />
           </nav>
         )}
@@ -87,11 +88,11 @@ export function SessionTopbar(props: { pc: { open: boolean } }) {
           !observerOnly &&
           features?.interrupt &&
           (status === "working" || status === "starting" || status === "waiting_approval") && (
-            <Button onClick={() => void pause()}>{t("session.pause")}</Button>
+            <Button onClick={() => void pause()}>{tSession("session.pause")}</Button>
           )}
         {!tile?.only && !observerOnly && status !== "stopped" && (
           <Button onClick={stop} variant="danger" class="stop-btn">
-            {t("session.stop")}
+            {tSession("session.stop")}
           </Button>
         )}
         {!tile?.only && (
@@ -100,7 +101,7 @@ export function SessionTopbar(props: { pc: { open: boolean } }) {
             ref={menuRef}
             onToggle={(e) => fitSessionMenu(e.currentTarget)}
           >
-            <summary aria-label={t("session.more_actions")} title={t("session.more_actions")}>
+            <summary aria-label={tSession("session.more_actions")} title={tSession("session.more_actions")}>
               ⋮
             </summary>
             <div class="session-menu-items">
@@ -119,27 +120,27 @@ export function SessionTopbar(props: { pc: { open: boolean } }) {
                           setMainSync(check);
                           setMainSyncResult(
                             check.behind === 0
-                              ? t("session.up_to_date", { branch: check.branch })
+                              ? tSession("session.up_to_date", { branch: check.branch })
                               : check.conflicts && check.conflicts.length > 0
-                                ? t("session.conflict_in_session", {
+                                ? tSession("session.conflict_in_session", {
                                     behind: check.behind,
                                     branch: check.branch,
                                     conflicts: check.conflicts.join(", "),
                                   })
-                                : t("session.dry_run_clean", {
+                                : tSession("session.dry_run_clean", {
                                     behind: check.behind,
                                     branch: check.branch,
                                   }),
                           );
                         } catch {
-                          setMainSyncResult(t("session.check_failed"));
+                          setMainSyncResult(tSession("session.check_failed"));
                         } finally {
                           setMainSyncBusy(false);
                         }
                       })()
                     }
                   >
-                    {t("session.check_main")}
+                    {tSession("session.check_main")}
                   </button>
                   <button
                     type="button"
@@ -156,35 +157,35 @@ export function SessionTopbar(props: { pc: { open: boolean } }) {
                         try {
                           const result = await api.mainSyncApply(session.id);
                           if (result.outcome === "applied")
-                            setMainSyncResult(t("session.merged_into_main", { to: result.to }));
+                            setMainSyncResult(tSession("session.merged_into_main", { to: result.to }));
                           else if (result.outcome === "conflict")
                             setMainSyncResult(
-                              t("session.conflict_nothing", {
+                              tSession("session.conflict_nothing", {
                                 files: (result.files ?? []).join(", "),
                               }),
                             );
                           else if (result.outcome === "failed")
-                            setMainSyncResult(t("session.failed_reason", { reason: result.reason }));
+                            setMainSyncResult(tSession("session.failed_reason", { reason: result.reason }));
                           else
                             setMainSyncResult(
-                              t("session.skipped_detail", {
+                              tSession("session.skipped_detail", {
                                 reason: result.reason,
                                 detail: result.detail ? `: ${result.detail}` : "",
                               }),
                             );
                           setMainSync(await api.mainSyncCheck(session.id));
                         } catch {
-                          setMainSyncResult(t("session.merge_failed"));
+                          setMainSyncResult(tSession("session.merge_failed"));
                         } finally {
                           setMainSyncBusy(false);
                         }
                       })()
                     }
                   >
-                    {t("session.merge_main")}
+                    {tSession("session.merge_main")}
                   </button>
                   <span class="dim mainsync-last">
-                    {t("session.last_reconciled")}{" "}
+                    {tSession("session.last_reconciled")}{" "}
                     {mainSync.lastSyncedAt
                       ? new Date(mainSync.lastSyncedAt).toLocaleTimeString()
                       : t("common.never")}
@@ -206,7 +207,7 @@ export function SessionTopbar(props: { pc: { open: boolean } }) {
                   })
                 }
               >
-                {t("session.rename")}
+                {tSession("session.rename")}
               </button>
               <button
                 type="button"
@@ -219,7 +220,7 @@ export function SessionTopbar(props: { pc: { open: boolean } }) {
                   })
                 }
               >
-                {t("session.suggest_focus")}
+                {tSession("session.suggest_focus")}
               </button>
               <button type="button" onClick={() => menuDo(() => void togglePin())}>
                 {pinned ? t("common.detach") : t("common.pin")}

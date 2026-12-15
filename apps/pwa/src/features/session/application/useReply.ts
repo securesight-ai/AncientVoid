@@ -1,4 +1,4 @@
-import { t, newInputId, steerRejectText, takeHandOver, remoteHost, type AttachmentRecord, type HarnessFeatures, type SessionRecord } from "../session-deps.ts";
+import { newInputId, steerRejectText, takeHandOver, remoteHost, type AttachmentRecord, type HarnessFeatures, type SessionRecord } from "../session-deps.ts";
 import { sourcesBlock, sourcesOf, consumeSources, type SourceRef } from "./shell-kit.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 
@@ -7,6 +7,7 @@ import { verlaufErweitern } from "./composer-facade.ts";
 import type { SlashCommand } from "./composer-facade.ts";
 import type { SessionAwareApi } from "./ports.ts";
 import { sessionDevice } from "./frame.ts";
+import { tSession } from "../i18n.ts";
 
 type Api = SessionAwareApi;
 
@@ -189,7 +190,7 @@ export function useReply(opts: {
       }
     } catch (err) {
       setReplyError(
-        err instanceof Error ? err.message : t("session.answer_failed"),
+        err instanceof Error ? err.message : tSession("session.answer_failed"),
       );
     } finally {
       setReplyBusy(false);
@@ -211,7 +212,7 @@ export function useReply(opts: {
     try {
       return await api.suggestFocus(session.id);
     } catch (err) {
-      setReplyError(err instanceof Error ? err.message : t("session.rename_failed"));
+      setReplyError(err instanceof Error ? err.message : tSession("session.rename_failed"));
       return null;
     } finally {
       setSuggestingFocus(false);
@@ -221,10 +222,10 @@ export function useReply(opts: {
   const stop = async () => {
     try {
       const ack = await api.stopSession(session.id);
-      if (!ack.ok) setReplyError(t("session.stop_failed"));
+      if (!ack.ok) setReplyError(tSession("session.stop_failed"));
     } catch (err) {
       setReplyError(
-        err instanceof Error ? err.message : t("session.stop_failed"),
+        err instanceof Error ? err.message : tSession("session.stop_failed"),
       );
     }
   };
@@ -236,7 +237,7 @@ export function useReply(opts: {
       if (!ack.ok) setReplyError(steerRejectText(ack.detail));
     } catch (err) {
       setReplyError(
-        err instanceof Error ? err.message : t("session.pause_failed"),
+        err instanceof Error ? err.message : tSession("session.pause_failed"),
       );
     }
   };

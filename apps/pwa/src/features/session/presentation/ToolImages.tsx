@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { t } from "../../../shared/i18n/index.ts";
 import { useSessionApi } from "../application/use-session-api.ts";
 import { bildpfad } from "../domain/tool-image.ts";
 import type { ToolImageRef } from "../domain/tool-image.ts";
+import { tSession } from "../i18n.ts";
 
 /**
  * Den Vorschau-Block mitten in den sichtbaren Ausschnitt holen. `scrollIntoView`
@@ -55,7 +55,7 @@ export function ToolImageScan({ bilder, nichtGezeigt = 0 }: { bilder: ToolImageR
   return (
     <div class="tool-image-scan" ref={block}>
       <div class="tool-image-scan-row">
-        <span class="tool-image-scan-note dim">{t("session.tool_image_note")}</span>
+        <span class="tool-image-scan-note dim">{tSession("session.tool_image_note")}</span>
         {bilder.map((bild) => {
           const schluessel = bildpfad(bild);
           const auf = offenSet.has(schluessel);
@@ -66,12 +66,12 @@ export function ToolImageScan({ bilder, nichtGezeigt = 0 }: { bilder: ToolImageR
               aria-expanded={auf}
               onClick={() => umschalten(schluessel)}
             >
-              {bild.name} <span class="dim">{auf ? t("session.tool_image_hide") : t("session.tool_image_show")}</span>
+              {bild.name} <span class="dim">{auf ? tSession("session.tool_image_hide") : tSession("session.tool_image_show")}</span>
             </button>
           );
         })}
         {nichtGezeigt > 0 ? (
-          <span class="tool-image-scan-note dim">{t("session.tool_image_more", { count: String(nichtGezeigt) })}</span>
+          <span class="tool-image-scan-note dim">{tSession("session.tool_image_more", { count: String(nichtGezeigt) })}</span>
         ) : null}
       </div>
       {offen.length > 0 ? (
@@ -112,7 +112,7 @@ export function ToolImageView({ image, nachLaden }: { image: ToolImageRef; nachL
       })
       .catch(() => {
         if (lebt) {
-          setFehler(t("session.tool_image_missing"));
+          setFehler(tSession("session.tool_image_missing"));
           nachLaden?.();
         }
       });
@@ -124,7 +124,7 @@ export function ToolImageView({ image, nachLaden }: { image: ToolImageRef; nachL
   return (
     <div class="tool-image">
       {url && !kaputt ? (
-        <a class="tool-image-link" href={url} target="_blank" rel="noopener" title={t("session.tool_image_open")}>
+        <a class="tool-image-link" href={url} target="_blank" rel="noopener" title={tSession("session.tool_image_open")}>
           <img
             src={url}
             alt={image.name}
@@ -139,11 +139,11 @@ export function ToolImageView({ image, nachLaden }: { image: ToolImageRef; nachL
         <span class="dim">{image.name}</span>
         {url ? (
           <a class="link-btn" href={url} target="_blank" rel="noopener">
-            {t("session.tool_image_open")}
+            {tSession("session.tool_image_open")}
           </a>
         ) : null}
         {fehler ? <span class="dim">{fehler}</span> : null}
-        {kaputt ? <span class="dim">{t("session.tool_image_kaputt")}</span> : null}
+        {kaputt ? <span class="dim">{tSession("session.tool_image_kaputt")}</span> : null}
       </div>
     </div>
   );

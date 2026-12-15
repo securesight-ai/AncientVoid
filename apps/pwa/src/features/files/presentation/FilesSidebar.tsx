@@ -10,6 +10,7 @@ import { rootKey, rootTarget, type FilesState } from "../domain/files-model.ts";
 import type { SessionSource } from "../domain/source-filter.ts";
 import { FilesSourceFilter, FilesSourceSelect, useFileSources } from "./FilesSourcePicker.tsx";
 import { Button, Chip, EmptyState } from "../../../shared/ui/index.ts";
+import { tFiles } from "../i18n.ts";
 
 export interface FocusedSession {
   id: string;
@@ -137,10 +138,10 @@ export function FilesSidebar({
       aria-label={t("session.file_tree")}
       data-testid="files-sidebar"
     >
-      {!mobile && !windowed && <div class="files-resize" role="separator" aria-orientation="vertical" aria-label={t("files.resize_width")} onPointerDown={startResize as never} />}
+      {!mobile && !windowed && <div class="files-resize" role="separator" aria-orientation="vertical" aria-label={tFiles("files.resize_width")} onPointerDown={startResize as never} />}
       <header class="files-head">
         {!windowed && canDetach() && (
-          <span class={`files-grip${dragOut ? " dragging" : ""}`} aria-hidden="true" title={t("files.drag_out_tree")} onPointerDown={startGrip}>
+          <span class={`files-grip${dragOut ? " dragging" : ""}`} aria-hidden="true" title={tFiles("files.drag_out_tree")} onPointerDown={startGrip}>
             ⠿{dragOut ? " Loslassen bündelt Baum und Dateien in einem Fenster" : ""}
           </span>
         )}
@@ -158,14 +159,14 @@ export function FilesSidebar({
           <button
             type="button"
             class="files-detach"
-            aria-label={t("files.tree_open_own")}
-            title={t("files.tree_open_move")}
+            aria-label={tFiles("files.tree_open_own")}
+            title={tFiles("files.tree_open_move")}
             onClick={() => void detachTree()}
           >
             ⧉
           </button>
         )}
-        <Button aria-label={t("files.close_files")} onClick={() => (windowed ? window.close() : update({ open: false }))}>✕</Button>
+        <Button aria-label={tFiles("files.close_files")} onClick={() => (windowed ? window.close() : update({ open: false }))}>✕</Button>
       </header>
       <FilesSourceFilter query={query} kind={kind} onQuery={setQuery} onKind={setKind} />
       {popoutBlocked && (
@@ -179,11 +180,11 @@ export function FilesSidebar({
           {identity.branch ? ` · ${identity.branch}` : ""}
         </div>
       )}
-      {!root && <EmptyState text={t("files.choose_session_project")} />}
+      {!root && <EmptyState text={tFiles("files.choose_session_project")} />}
       {root && (
         <>
           <div class="files-tabs" role="tablist">
-            <Chip role="tab" aria-selected={!showFile}  onClick={() => setView("tree")} active={!showFile}>{t("files.tree")}</Chip>
+            <Chip role="tab" aria-selected={!showFile}  onClick={() => setView("tree")} active={!showFile}>{tFiles("files.tree")}</Chip>
             {tabs.map((tab) => {
               const index = state.tabs.indexOf(tab);
               return (
@@ -204,7 +205,7 @@ export function FilesSidebar({
                       type="button"
                       class="files-tab-popout"
                       aria-label={`${tab.path} herauslösen: ein Fenster mit Baum und allen offenen Dateien`}
-                      title={t("files.detach_tree")}
+                      title={tFiles("files.detach_tree")}
                       onClick={() => void detachTree()}
                     >
                       ⧉
@@ -216,7 +217,7 @@ export function FilesSidebar({
             })}
             {!showFile && (
               <label class="dim files-ignored">
-                <input type="checkbox" checked={state.showIgnored} onChange={(e) => update({ showIgnored: (e.target as HTMLInputElement).checked })} /> {t("files.ignored")}
+                <input type="checkbox" checked={state.showIgnored} onChange={(e) => update({ showIgnored: (e.target as HTMLInputElement).checked })} /> {tFiles("files.ignored")}
               </label>
             )}
           </div>
