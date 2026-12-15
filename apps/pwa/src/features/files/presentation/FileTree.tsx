@@ -1,4 +1,4 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import type { TreeEntry, TreeListing } from "@ancientvoid/contracts";
 import { Button } from "../../../shared/ui/index.ts";
 import { filesFrame } from "../application/frame.ts";
@@ -18,7 +18,10 @@ const EPIC_DOT_LABEL: Record<NonNullable<TreeEntry["epic"]>, string> = {
 /** Kinder eines geöffneten Ordners, seitenweise nachgeladen — nie rekursiv (ADR-0058 §2). */
 export function Folder({ hostId, target, path, depth, showIgnored, onOpenFile, activePath }: { hostId: string | null; target: string; path: string; depth: number; showIgnored: boolean; onOpenFile: (path: string) => void; activePath: string | null }) {
   const [pages, setPages] = useState<TreeListing[]>([]);
-  const [open, setOpen] = useState<Set<string>>(new Set());
+  const child = activePath?.split("/").slice(0, depth + 1).join("/");
+  const [open, setOpen] = useState(() => new Set(child && child !== activePath ? [child] : []));
+  const selected = useRef<HTMLButtonElement>(null);
+  const revealed = useRef(false);
   const [error, setError] = useState("");
   const api = filesFrame().apiFor(hostId);
   const load = (offset: number, fresh: boolean) =>
@@ -42,6 +45,18 @@ export function Folder({ hostId, target, path, depth, showIgnored, onOpenFile, a
   }, [target, path, showIgnored, pages.length]);
   const last = pages[pages.length - 1];
   const entries = pages.flatMap((p) => p.entries);
+  // Nur beim Rücksprung öffnen. Nachladen und Polling dürfen den Fokus nicht zurückholen.
+  useEffect(() => {
+    if (!child || !last || error || revealed.current) return;
+    if (!entries.some((entry) => entry.path === child)) {
+      if (last.nextOffset != null) void load(last.nextOffset, false);
+      else revealed.current = true;
+      return;
+    }
+    revealed.current = true;
+    selected.current?.focus({ preventScroll: true });
+    selected.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [child, last]);
   return (
     <ul class="files-tree" role={depth === 0 ? "tree" : "group"}>
       {error && <li class="files-error" role="alert">{error}</li>}
@@ -56,6 +71,8 @@ export function Folder({ hostId, target, path, depth, showIgnored, onOpenFile, a
               style={{ paddingLeft: `${depth * 12 + 6}px` }}
               disabled={e.blocked !== null}
               title={e.blocked ?? e.path}
+              ref={activePath === e.path ? selected : undefined}
+              aria-current={activePath === e.path ? "true" : undefined}
               data-path={e.path}
               onClick={() => {
                 if (isDir) {
