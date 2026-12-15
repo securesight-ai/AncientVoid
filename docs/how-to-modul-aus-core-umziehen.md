@@ -114,9 +114,9 @@ Inventar vorher/nachher, Schnittentscheidungen und Checkliste 3.6 zum Abhaken.
 
 ## Stolpersteine aus den Piloten
 
-- **`check:arch-baseline` schreibt bei vollen Läufen die Baseline um**
-  (Generator, `full`-Modus). Die Änderung nicht im Umzugs-PR committen — zurück-
-  setzen; Schrumpfen ist Sache von `check:arch-ratchet` auf main.
+- **Keine Baselines mehr** (T112.110): ein Grenzverstoß, eine ESLint-Unterdrückung oder eine
+  Datei über der Zeilengrenze wird im Code behoben, nie in eine Liste eingetragen;
+  `check:arch-ratchet` meldet jede wieder angelegte Baseline-Datei.
 - **Parallele Piloten laufen über dieselben Dateien** (`app.ts`, `routes.ts`).
   nach dem Holen von main: beide Verdrahtungen behalten; danach den
   Codemod neu laufen lassen (Epics-Vorgabe) und die Gates wiederholt fahren.

@@ -438,8 +438,7 @@ export function buildRestrictedImportFlatConfigs() {
 
 /**
  * P112 T112.3 — application-ohne-io für Fixture-/Editor-Tests.
- * Produkt-Lint bleibt frei: Startbaseline liegt in depcruise known-violations
- * (T112.2: eslint-suppressions dürfen nicht wachsen).
+ * Produkt-Lint bleibt frei: es gibt keine Baselines mehr (T112.110).
  * @returns {object[]}
  */
 export function buildApplicationOhneIoTestConfigs() {

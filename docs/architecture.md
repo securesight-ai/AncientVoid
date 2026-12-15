@@ -150,8 +150,9 @@ Datenverlust (Snapshot `apps/hub/test/fixtures/db-schema.sql`).
 | Gate / CI | dazu `check:feature-cycles`, `check:shared-allowlist`, `check:max-lines`, `check:core-migration` (Inventar, Regeln je Modul, Sperrklinke gegen main), `check:architektur` (N1–N19, nie schlechter als main), Sperrklinken |
 | Review | Selbst-Merge nach grünem `verify`; ein Reviewer ist der eigene Agent (Ruleset `main-gate`, kein CODEOWNERS mehr) |
 
-Baselines (`--ignore-known`, Zyklus-/Zeilen-Ausnahmen) schrumpfen nur; gelöscht
-werden sie mit T112.110. Codemod: `scripts/move-feature.mjs`.
+Es gibt keine Baselines mehr (T112.110): `.dependency-cruiser-known-violations.json`,
+`eslint-suppressions.json` und `.max-lines-exceptions.json` sind gelöscht, `check:arch-ratchet`
+meldet jede wieder auftauchende Datei. Codemod: `scripts/move-feature.mjs`.
 
 ## Entscheidungs-Log
 
