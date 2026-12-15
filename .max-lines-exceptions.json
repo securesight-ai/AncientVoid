@@ -56,10 +56,6 @@
     "lines": 680
   },
   {
-    "path": "apps/pwa/src/features/session/domain/turns.ts",
-    "lines": 506
-  },
-  {
     "path": "apps/pwa/src/shared/api.ts",
     "lines": 1208
   },
