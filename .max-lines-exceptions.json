@@ -52,10 +52,6 @@
     "lines": 1444
   },
   {
-    "path": "apps/hubctl/src/backup.ts",
-    "lines": 406
-  },
-  {
     "path": "apps/pwa/src/app/main.tsx",
     "lines": 680
   },

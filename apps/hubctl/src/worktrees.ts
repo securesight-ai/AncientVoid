@@ -3,7 +3,7 @@ import { readdir, readlink, realpath } from "node:fs/promises";
 import { promisify } from "node:util";
 import { dirname, join, resolve, sep } from "node:path";
 import { DEFAULT_SERVER, discoverTmuxServers, listServerWorkers } from "@ancientvoid/workers";
-import type { PruneResult, WorktreeEntry, WorktreeSessionRow } from "../../hub/src/features/workspace/domain/worktree-types.ts";
+import type { PruneResult, WorktreeEntry, WorktreeSessionRow } from "../../hub/src/features/workspace/index.ts";
 import { t } from "./i18n/index.ts";
 
 const execFileAsync = promisify(execFile);

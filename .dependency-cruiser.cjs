@@ -156,11 +156,12 @@ module.exports = {
     {
       name: "verdrahtung-nur-in-composition",
       severity: "error",
-      comment: "D2: only composition/main (hub) or app/ (pwa) may import a feature's public surface or infrastructure.",
+      comment: "D2: only composition/main (hub), app/ (pwa) or hubctl (T112.115, nur index.ts) may import a feature's public surface or infrastructure.",
       from: {
         pathNot: [
           `^${FIX}apps/hub/src/(composition/|main\\.ts$)`,
           `^${FIX}apps/pwa/src/app/`,
+          `^${FIX}apps/hubctl/src/`, // T112.115: hubctl ist presentation; N20 prüft, dass nur index.ts importiert wird
           `^${FIX}apps/(hub|pwa)/src/features/`,
         ],
       },
