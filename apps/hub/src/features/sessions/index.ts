@@ -48,3 +48,6 @@ export function createSessionsFeature(deps: SessionsDeps): SessionsFeature {
     },
   };
 }
+
+/** EPIC-P112 T112.115: hubctl liest Sitzungen über diese Tür, nicht über tiefe Pfade. */
+export { hubctlListSessions, hubctlSessionEvents, hubctlSessionTailOnce, hubctlShowSession } from "./presentation/hubctl.ts";

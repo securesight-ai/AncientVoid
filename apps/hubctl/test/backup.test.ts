@@ -5,6 +5,7 @@ import { mkdtemp, mkdir, readdir, readFile, rm, stat, utimes, writeFile } from "
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { Writable } from "node:stream";
+import { acquireBackupLock as acquireLock } from "../../hub/src/composition/datadir-lock.ts";
 import { HubDatabase } from "../../hub/src/composition/db.ts";
 import { EventStore } from "../../hub/src/features/sessions/infrastructure/eventstore.ts";
 import { createBackup, pruneBackups, restoreBackup } from "../src/backup.ts";
@@ -67,7 +68,7 @@ describe("hubctl encrypted backup and restore (T12.3)", () => {
 
   it("restores SQLite metadata, attachments, media, workers, worktrees, JSONL, snapshots and blobs", async () => {
     const f = await fixture();
-    await createBackup({ dataDir: f.source, configFile: f.config, outputFile: f.output, keyFile: f.key });
+    await createBackup({ dataDir: f.source, configFile: f.config, outputFile: f.output, keyFile: f.key, acquireLock });
     await restoreBackup({ archiveFile: f.output, targetDir: f.restore, configOut: f.configOut, keyFile: f.key }, (path) => new HubDatabase(path));
 
     const db = new HubDatabase(join(f.restore, "hub.db"));
@@ -92,7 +93,7 @@ describe("hubctl encrypted backup and restore (T12.3)", () => {
 
   it("publishes the restored datadir and SQLite database with private permissions", async () => {
     const f = await fixture();
-    await createBackup({ dataDir: f.source, configFile: f.config, outputFile: f.output, keyFile: f.key });
+    await createBackup({ dataDir: f.source, configFile: f.config, outputFile: f.output, keyFile: f.key, acquireLock });
     await restoreBackup({ archiveFile: f.output, targetDir: f.restore, configOut: f.configOut, keyFile: f.key }, (path) => new HubDatabase(path));
 
     expect((await stat(f.restore)).mode & 0o777).toBe(0o700);
@@ -104,7 +105,7 @@ describe("hubctl encrypted backup and restore (T12.3)", () => {
 
   it("rejects a wrong key and leaves no partial restore directory", async () => {
     const f = await fixture();
-    await createBackup({ dataDir: f.source, configFile: f.config, outputFile: f.output, keyFile: f.key });
+    await createBackup({ dataDir: f.source, configFile: f.config, outputFile: f.output, keyFile: f.key, acquireLock });
     const wrongKey = join(root, "wrong.key");
     await writeFile(wrongKey, "this is a wrong backup key\n", { mode: 0o600 });
     await expect(restoreBackup({ archiveFile: f.output, targetDir: f.restore, configOut: f.configOut, keyFile: wrongKey }, (path) => new HubDatabase(path))).rejects.toThrow();
@@ -113,23 +114,23 @@ describe("hubctl encrypted backup and restore (T12.3)", () => {
 
   it("encrypts secrets and refuses to overwrite an existing archive", async () => {
     const f = await fixture();
-    await createBackup({ dataDir: f.source, configFile: f.config, outputFile: f.output, keyFile: f.key });
+    await createBackup({ dataDir: f.source, configFile: f.config, outputFile: f.output, keyFile: f.key, acquireLock });
     const archive = await readFile(f.output);
     expect(archive.includes(Buffer.from("sensitive-peer-token"))).toBe(false);
-    await expect(createBackup({ dataDir: f.source, configFile: f.config, outputFile: f.output, keyFile: f.key }))
+    await expect(createBackup({ dataDir: f.source, configFile: f.config, outputFile: f.output, keyFile: f.key, acquireLock }))
       .rejects.toThrow("existiert bereits");
   });
 
   it("does not back up a live hub", async () => {
     const f = await fixture();
     await writeFile(join(f.source, ".ancientvoid-hub.pid"), `${process.pid}\n`);
-    await expect(createBackup({ dataDir: f.source, configFile: f.config, outputFile: f.output, keyFile: f.key }))
+    await expect(createBackup({ dataDir: f.source, configFile: f.config, outputFile: f.output, keyFile: f.key, acquireLock }))
       .rejects.toThrow("Hub läuft noch");
   });
 
   it("rejects modified ciphertext without publishing data or config", async () => {
     const f = await fixture();
-    await createBackup({ dataDir: f.source, configFile: f.config, outputFile: f.output, keyFile: f.key });
+    await createBackup({ dataDir: f.source, configFile: f.config, outputFile: f.output, keyFile: f.key, acquireLock });
     const archive = await readFile(f.output);
     archive[40] = archive[40]! ^ 0xff;
     await writeFile(f.output, archive);
@@ -151,7 +152,7 @@ describe("hubctl encrypted backup and restore (T12.3)", () => {
       execFileSync("tmux", ["new-session", "-d", "-s", "ancientvoid-backup-test", "sleep", "60"]);
       const owner = createHash("sha256").update(resolve(f.source, "workers")).digest("hex").slice(0, 16);
       execFileSync("tmux", ["set-option", "-t", "ancientvoid-backup-test", "@ancientvoid_owner", owner]);
-      await expect(createBackup({ dataDir: f.source, configFile: f.config, outputFile: f.output, keyFile: f.key }))
+      await expect(createBackup({ dataDir: f.source, configFile: f.config, outputFile: f.output, keyFile: f.key, acquireLock }))
         .rejects.toThrow("tmux-Worker dieses Hubs läuft noch");
     } finally {
       execFileSync("tmux", ["kill-server"], { stdio: "ignore" });
@@ -186,13 +187,15 @@ describe("hubctl encrypted backup and restore (T12.3)", () => {
     await writeFile(script, [
       'process.on("SIGXFSZ", () => {});',
       'const { createBackup } = await import(process.env.BACKUP_MODULE);',
-      'await createBackup(JSON.parse(process.env.BACKUP_OPTIONS));',
+      'const { acquireBackupLock: acquireLock } = await import(process.env.LOCK_MODULE);',
+      'await createBackup({ ...JSON.parse(process.env.BACKUP_OPTIONS), acquireLock });',
     ].join("\n"));
     expect(() => execFileSync("bash", ["-c", 'ulimit -f 4; exec "$NODE_BIN" "$SCRIPT_FILE"'], {
       env: {
         ...process.env,
         NODE_BIN: process.execPath,
         SCRIPT_FILE: script,
+        LOCK_MODULE: new URL("../../hub/src/composition/datadir-lock.ts", import.meta.url).href,
         BACKUP_MODULE: new URL("../src/backup.ts", import.meta.url).href,
         BACKUP_OPTIONS: JSON.stringify({ dataDir: f.source, configFile: f.config, outputFile: f.output, keyFile: f.key }),
       },
@@ -207,7 +210,7 @@ describe("hubctl encrypted backup and restore (T12.3)", () => {
     const f = await fixture();
     const noSpace = Object.assign(new Error("ENOSPC: no space left on device"), { code: "ENOSPC" });
     await expect(createBackup(
-      { dataDir: f.source, configFile: f.config, outputFile: f.output, keyFile: f.key },
+      { dataDir: f.source, configFile: f.config, outputFile: f.output, keyFile: f.key, acquireLock },
       () => new Writable({ write(_chunk, _encoding, callback) { callback(noSpace); } }),
     )).rejects.toMatchObject({ code: "ENOSPC" });
     await expect(readFile(f.output)).rejects.toThrow();
