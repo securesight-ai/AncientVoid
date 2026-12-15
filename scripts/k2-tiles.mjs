@@ -41,7 +41,7 @@ const hub = await startMesslaufHub({
   adapters: [{ id: "dummy", module: "@ancientvoid/adapter-dummy", config: { eventsPerSecond: RATE, autoStopAfterEvents: 0, giantEvery: 0 } }],
 });
 
-let exitCode = 1;
+let exitCode;
 try {
   // SIGINT is ours (see k2-frame-lag.mjs).
   const browser = await chromium.launch({ executablePath: CHROMIUM_PATH, args: ["--no-sandbox"], handleSIGINT: false });

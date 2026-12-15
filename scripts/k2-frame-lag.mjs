@@ -52,7 +52,7 @@ const hub = await startMesslaufHub({
   adapters: [{ id: "dummy", module: "@ancientvoid/adapter-dummy", config: { eventsPerSecond: RATE, autoStopAfterEvents: 0, giantEvery: 0 } }],
 });
 
-let exitCode = 1;
+let exitCode;
 try {
   // SIGINT is ours: Playwright's own handler would end the process right after
   // closing the browser — before the hub is stopped and its data dir removed.

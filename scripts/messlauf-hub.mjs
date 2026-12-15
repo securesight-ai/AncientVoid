@@ -26,6 +26,7 @@
  *
  *   node scripts/messlauf-hub.mjs [--port N]   Startprobe: Hub mit Dummy-Adapter, eine Session, Stopp
  */
+import { Buffer } from "node:buffer";
 import { execFileSync } from "node:child_process";
 import { rmSync } from "node:fs";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
