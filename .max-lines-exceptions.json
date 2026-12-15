@@ -1,9 +1,5 @@
 [
   {
-    "path": "packages/adapters/acp/src/index.ts",
-    "lines": 929
-  },
-  {
     "path": "packages/adapters/claude/src/index.ts",
     "lines": 649
   },
