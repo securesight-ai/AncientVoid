@@ -5,7 +5,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -77,20 +77,16 @@ describe("P101 arch rules (T101.3)", () => {
     expect(src).toMatch(/\.shared-allowlist\.json/);
   });
 
-  it("check:arch ignores known baseline and gate runs the ratchet (T101.4)", () => {
+  it("check:arch läuft ohne Baseline und der Sperrklinken-Check ist im gate (T112.110)", () => {
     const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
-    expect(pkg.scripts["check:arch"]).toMatch(/--ignore-known/);
-    expect(pkg.scripts["check:arch-baseline"]).toMatch(/--baseline/);
+    expect(pkg.scripts["check:arch"]).not.toMatch(/--ignore-known/);
+    expect(pkg.scripts["check:arch-baseline"]).toBeUndefined();
     expect(pkg.scripts["check:arch-ratchet"]).toMatch(/check-arch-ratchet\.mjs/);
     expect(pkg.scripts.gate).toMatch(/check:arch-ratchet/);
-    const baseline = JSON.parse(
-      readFileSync(join(root, ".dependency-cruiser-known-violations.json"), "utf8"),
-    );
-    expect(Array.isArray(baseline)).toBe(true);
-    // T101.4 fror 528 bekannte Verstöße ein (daher damals > 0). T112.104 löst den Rest auf
-    // (alle waren shared/ der PWA): Die Liste ist leer und bleibt es — wie `scopes.hub`
-    // unten ist die Zielzahl festgenagelt; die Sperrklinke meldet jeden neuen Eintrag.
-    expect(baseline.length).toBe(0);
+    expect(pkg.scripts.lint).not.toMatch(/suppressions/);
+    // T101.4 fror 528 bekannte Verstöße ein; T112.104/.110 lösen sie auf und löschen die Datei.
+    expect(existsSync(join(root, ".dependency-cruiser-known-violations.json"))).toBe(false);
+    expect(existsSync(join(root, "eslint-suppressions.json"))).toBe(false);
   });
 
   it("check:feature-cycles is wired and freezes PWA max SCC at most 26 (T101.5)", () => {
@@ -118,12 +114,8 @@ describe("P101 arch rules (T101.3)", () => {
     expect(pkg.scripts.gate).toMatch(/check:max-lines/);
     const prePush = readFileSync(join(root, ".githooks/pre-push"), "utf8");
     expect(prePush).toMatch(/check:arch/);
-    const exceptions = JSON.parse(
-      readFileSync(join(root, ".max-lines-exceptions.json"), "utf8"),
-    );
-    expect(Array.isArray(exceptions)).toBe(true);
-    // T112.110: alle Ausnahmen sind aufgelöst; die Liste bleibt leer, die Sperrklinke meldet jeden neuen Eintrag.
-    expect(exceptions.length).toBe(0);
+    // T112.110: die Ausnahmeliste ist gelöscht; check:arch-ratchet meldet jede neue.
+    expect(existsSync(join(root, ".max-lines-exceptions.json"))).toBe(false);
   });
 
   it("check:di is wired into gate and pre-push (T101.33)", () => {
