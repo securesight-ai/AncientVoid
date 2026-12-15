@@ -1,22 +1,2 @@
 {
-  "apps/pwa/src/features/session/application/ports.ts": {
-    "no-restricted-imports": {
-      "count": 2
-    }
-  },
-  "apps/pwa/src/features/session/infrastructure/api.ts": {
-    "no-restricted-imports": {
-      "count": 1
-    }
-  },
-  "apps/pwa/src/features/session/infrastructure/tail-cache.ts": {
-    "no-restricted-imports": {
-      "count": 1
-    }
-  },
-  "apps/pwa/src/features/session/presentation/SessionTailView.tsx": {
-    "no-restricted-imports": {
-      "count": 1
-    }
-  }
 }

@@ -1,5 +1,7 @@
 import { hubApi } from "./api.ts";
-import { resolveLanguage } from "./i18n/index.ts";
+import { resolveLanguage } from "../shared/i18n/index.ts";
+
+// T112.104: aus shared/push.ts hierher — einziger Nutzer ist app/ (main.tsx).
 
 /** T8.3: what this browser can do with Web Push. */
 export function pushSupport(): "ok" | "unsupported" | "denied" {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { NormalizedEvent } from "../../../src/shared/ws.ts";
+import type { NormalizedEvent } from "../../../src/shared/session/ws.ts";
 import { isEmptyThinking, showInChat } from "../../../src/features/session/domain/event-filter.ts";
 import { visibleEventText } from "../../../src/features/session/domain/event-text.ts";
 

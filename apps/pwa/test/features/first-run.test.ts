@@ -6,7 +6,7 @@ Object.defineProperty(globalThis, "localStorage", {
   value: { getItem: (k: string) => mem.get(k) ?? null, setItem: (k: string, v: string) => void mem.set(k, v), removeItem: (k: string) => void mem.delete(k) },
 });
 
-const first = await import("../../src/shared/first-run.ts");
+const first = await import("../../src/features/session/infrastructure/first-run.ts");
 const { showStartGuide, emptyText } = await import("../../src/features/overview/domain/start-guide.ts");
 
 beforeEach(() => mem.clear());

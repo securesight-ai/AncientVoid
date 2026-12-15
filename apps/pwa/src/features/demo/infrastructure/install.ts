@@ -1,6 +1,7 @@
 /**
  * EPIC-P109 T109.2: setzt vor dem App-Start den Demo-Hub im Browser ein.
- * `shared/api.ts` bleibt unverändert; abgefangen wird an den Browser-Schnittstellen:
+ * Die HTTP-Clients (app/api.ts, features/<f>/infrastructure/api.ts) bleiben unverändert; abgefangen
+ * wird an den Browser-Schnittstellen:
  * fetch, WebSocket, EventSource, sendBeacon, Service Worker und der Token-Speicher.
  */
 import { createDemoRouter, type DemoAnswer, type DemoRouter } from "../domain/router.ts";

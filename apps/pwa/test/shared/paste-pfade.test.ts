@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { imagePathsFrom } from "../../src/shared/paste-images.ts";
+import { imagePathsFrom } from "../../src/features/composer/domain/paste-images.ts";
 
 /** Nachgebauter DataTransfer-Ausschnitt, wie ihn Chromium unter Linux liefert. */
 const transfer = (typen: Record<string, string>) =>

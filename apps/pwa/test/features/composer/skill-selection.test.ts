@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { rememberedSkill, saveSelectedSkill } from "../../../src/features/composer/infrastructure/skill-store.ts";
-import type { HarnessFeatures } from "../../../src/shared/api.ts";
+/** Was `rememberedSkill` an Adapter-Features liest — aus der Signatur abgeleitet (shared/api.ts ist seit T112.104 weg). */
+type HarnessFeatures = NonNullable<Parameters<typeof rememberedSkill>[1]>;
 
 const store = new Map<string, string>();
 beforeEach(() => {
