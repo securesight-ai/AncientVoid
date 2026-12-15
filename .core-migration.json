@@ -7,6 +7,9 @@
     "featureFilesImportingCore": 60
   },
   "testChanges": [
+    "packages/core/test/modules/swarm/swarm.test.ts",
+    "packages/core/test/transcript-search.test.ts",
+    "packages/core/test/modules/fabric/integration.test.ts",
     "apps/hub/test/modules/team/team-pairing-service.integration.test.ts",
     "apps/hub/test/modules/search/hub-fanout.test.ts",
     "apps/hub/test/modules/access/access.routes.test.ts",

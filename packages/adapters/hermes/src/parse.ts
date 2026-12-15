@@ -9,7 +9,7 @@ export const SESSION_ID_RE = /session_id:\s*(\S+)/;
  * Live-captured from the tmux runner pane 2026-10-03:
  * `\x1b]11;?\x1b\\` + `\x1b[c` prefix before the answer. */
 // eslint-disable-next-line no-control-regex -- ESC/BEL sind hier der Gegenstand der Regex
-export const ANSI_RE = /\x1b(?:\][^\x07\x1b]*(?:\x07|\x1b\\)|\[[0-9;?]*[a-zA-Z]|[=>]|\(B)/g;
+const ANSI_RE = /\x1b(?:\][^\x07\x1b]*(?:\x07|\x1b\\)|\[[0-9;?]*[a-zA-Z]|[=>]|\(B)/g;
 
 /** Strip PTY noise from a chunk. Exported for unit tests. */
 export function stripAnsi(s: string): string {

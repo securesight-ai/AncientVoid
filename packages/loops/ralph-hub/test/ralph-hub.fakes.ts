@@ -3,7 +3,7 @@ import { type RecordingContext } from "@ancientvoid/adapter-testkit";
 import type { WorkerProcess } from "@ancientvoid/contracts";
 
 /** Der Prompt nennt die State-Datei — die Attrappe schneidet sie heraus. */
-export const statePathIn = (argv: string[]): string => {
+const statePathIn = (argv: string[]): string => {
   const joined = argv.join(" ");
   const hit = /State-Datei \(Wahrheit über Fortschritt\): (\S+)/.exec(joined);
   return hit?.[1] ?? "";

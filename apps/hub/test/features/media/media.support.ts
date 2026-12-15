@@ -4,7 +4,7 @@ import { join } from "node:path";
 export const FIXTURE = join(import.meta.dirname, "../../../../../apps/hub/test/fixtures/media/slides.mp4");
 
 // ADR-0002-Muster: die Job-Tests fahren echte ffmpeg/ffprobe/tesseract — fehlen sie, sichtbarer Skip.
-export const has = (cmd: string) => spawnSync("sh", ["-c", `command -v ${cmd}`]).status === 0;
+const has = (cmd: string) => spawnSync("sh", ["-c", `command -v ${cmd}`]).status === 0;
 
 export const hasMediaTools = has("ffmpeg") && has("ffprobe") && has("tesseract");
 

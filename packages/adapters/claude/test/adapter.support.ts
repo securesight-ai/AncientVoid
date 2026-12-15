@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import type { WorkerProcess } from "@ancientvoid/contracts";
 
-export const here = dirname(fileURLToPath(import.meta.url));
+const here = dirname(fileURLToPath(import.meta.url));
 
 export function loadFixture(name: string): string {
   return readFileSync(join(here, "fixtures", name), "utf8");

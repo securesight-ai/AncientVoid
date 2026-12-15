@@ -4,7 +4,7 @@ import { buildCombinedCandidate } from "../../../src/features/fabric/application
 
 export const sha = (n = 1) => n.toString(16).padStart(40, "0");
 
-export const digest = (n = 1) => `sha256:${n.toString(16).padStart(64, "0")}`;
+const digest = (n = 1) => `sha256:${n.toString(16).padStart(64, "0")}`;
 
 export const at = (sec = 0) => new Date(Date.UTC(2026, 11, 2, 4, 0, sec)).toISOString();
 

@@ -10,7 +10,7 @@ import type { SessionsService as SessionManager } from "../../../src/features/se
 import { createSessionManager } from "../../support/session-manager.ts";
 
 /** EPIC-P15 T15.3: Pause und vorgemerkte Nachrichten. */
-export function fakeAdapter(nextTurn = false, midTurnInput = false) {
+function fakeAdapter(nextTurn = false, midTurnInput = false) {
   const steered: SteerInput[] = [];
   const ctxs = new Map<string, AdapterContext>();
   let refusePrompts = false;

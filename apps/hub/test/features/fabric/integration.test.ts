@@ -38,6 +38,7 @@ describe("EPIC-P96 T96.8: Integration Controller / Release-Gate / CAS", () => {
 
   it("Q03/AC-P96-8: Builder-Promotion ist verboten", () => {
     const cand = candidate();
+    expect(cand.constituents).toHaveLength(2);
     const gate = evaluateReleaseGate({
       project: project(),
       candidate: cand,

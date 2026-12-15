@@ -1,91 +1,15 @@
 [
   {
-    "path": "apps/hub/test/features/fabric/integration.test.ts",
-    "lines": 510
-  },
-  {
-    "path": "apps/hub/test/features/fabric/support/qualification-e2e.ts",
-    "lines": 1316
-  },
-  {
-    "path": "apps/hub/test/features/inference/inference.test.ts",
-    "lines": 437
-  },
-  {
-    "path": "apps/hub/test/features/media/media.test.ts",
-    "lines": 416
-  },
-  {
-    "path": "apps/hub/test/features/search/transcript-search.test.ts",
-    "lines": 478
-  },
-  {
-    "path": "apps/hub/test/features/sessions/activity-register.test.ts",
-    "lines": 535
-  },
-  {
-    "path": "apps/hub/test/features/sessions/interrupted-session.integration.test.ts",
-    "lines": 469
-  },
-  {
-    "path": "apps/hub/test/features/sessions/session-manager.test.ts",
-    "lines": 1809
-  },
-  {
-    "path": "apps/hub/test/features/sessions/session-queue.test.ts",
-    "lines": 455
-  },
-  {
-    "path": "apps/hub/test/features/swarm/swarm.test.ts",
-    "lines": 703
-  },
-  {
-    "path": "apps/hub/test/features/workspace/main-sync-scheduler.test.ts",
-    "lines": 425
-  },
-  {
-    "path": "apps/hub/test/modules/terminal/terminal.test.ts",
-    "lines": 458
-  },
-  {
-    "path": "apps/hub/test/server.test.ts",
-    "lines": 1444
-  },
-  {
     "path": "packages/adapters/acp/src/index.ts",
     "lines": 929
-  },
-  {
-    "path": "packages/adapters/acp/test/adapter.test.ts",
-    "lines": 723
   },
   {
     "path": "packages/adapters/claude/src/index.ts",
     "lines": 649
   },
   {
-    "path": "packages/adapters/claude/test/adapter.test.ts",
-    "lines": 814
-  },
-  {
-    "path": "packages/adapters/codex/src/app-server.ts",
-    "lines": 434
-  },
-  {
-    "path": "packages/adapters/hermes/src/index.ts",
-    "lines": 410
-  },
-  {
-    "path": "packages/adapters/hermes/test/adapter.test.ts",
-    "lines": 409
-  },
-  {
     "path": "packages/adapters/pi/src/index.ts",
     "lines": 622
-  },
-  {
-    "path": "packages/contracts/test/fabric/schemas.test.ts",
-    "lines": 1130
   },
   {
     "path": "packages/loops/ralph-hub/src/dark.ts",
@@ -96,15 +20,7 @@
     "lines": 843
   },
   {
-    "path": "packages/loops/ralph-hub/test/ralph-hub.test.ts",
-    "lines": 406
-  },
-  {
     "path": "packages/loops/securesight-factory/src/index.ts",
     "lines": 673
-  },
-  {
-    "path": "packages/workers/src/tmux.ts",
-    "lines": 611
   }
 ]
