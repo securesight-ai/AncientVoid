@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from "vitest";
 import { fileURLToPath } from "node:url";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { evaluatePr, tickLines, tick } from "./finish-gate.mjs";
@@ -142,7 +142,21 @@ describe("finish-gate tick — Ende-zu-Ende gegen Attrappe und Bare-Repo", () =>
   let root;
   let origin;
   let ghBin;
+  let npmBin;
+  // Attrappe des pre-push-Hooks (lint, typecheck, check:arch, check:di): besteht nur mit einem echten
+  // node_modules im eigenen Arbeitsbaum. FAKE_HOOK_ROT lässt ihn mehrzeilig nach stdout scheitern —
+  // so endet ein roter Hook live, die Ursache steht am Ende.
+  const hook = `#!/bin/sh
+if [ -n "$FAKE_HOOK_ROT" ]; then
+  i=0
+  while [ "$i" -lt 29 ]; do i=$((i + 1)); echo "hook-zeile-$i"; done
+  echo "hook: Ursache TS2322 — HubDatabase doppelt"
+  exit 1
+fi
+[ -d node_modules ] && [ ! -L node_modules ] || { echo "hook: node_modules fehlt oder ist geliehen"; exit 1; }
+`;
   const calls = () => (readFileSync(`${ghBin}.calls`, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l).join(" ")));
+  const npmCalls = () => (existsSync(`${npmBin}.calls`) ? readFileSync(`${npmBin}.calls`, "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)) : []);
   const git = (cwd, ...a) => execFileSync("git", a, { cwd, encoding: "utf8" }).trim();
 
   beforeEach(() => {
@@ -151,7 +165,10 @@ describe("finish-gate tick — Ende-zu-Ende gegen Attrappe und Bare-Repo", () =>
     git(root, "init", "-q", "--bare", "-b", "main", origin);
     const work = `${root}-seed`;
     mkdirSync(join(work, "epics"), { recursive: true });
+    mkdirSync(join(work, ".githooks"));
     writeFileSync(join(work, "epics", "EPIC-P9-test.md"), "# EPIC-P9\n\n**Abschluss-Wächter:** finish-gate\n\n- [ ] **T9.1** Erste\n- [ ] **T9.2** Zweite\n");
+    writeFileSync(join(work, ".githooks", "pre-push"), hook);
+    execFileSync("chmod", ["+x", join(work, ".githooks", "pre-push")]);
     git(work, "init", "-q", "-b", "main");
     git(work, "config", "user.email", "t@t");
     git(work, "config", "user.name", "t");
@@ -159,10 +176,13 @@ describe("finish-gate tick — Ende-zu-Ende gegen Attrappe und Bare-Repo", () =>
     git(work, "commit", "-q", "-m", ". d epics: seed");
     git(work, "remote", "add", "origin", origin);
     git(work, "push", "-q", "origin", "main");
-    // Checkout des Aufrufers (schmutzig — muss unberührt bleiben)
+    // Checkout des Aufrufers (schmutzig — muss unberührt bleiben), wie ein echter: mit Abhängigkeiten
+    // und Hook-Pfad. Der relative Pfad gilt in jedem Worktree, der Hook läuft dort mit dessen Stand.
     git(root, "clone", "-q", origin, root);
     git(root, "config", "user.email", "t@t");
     git(root, "config", "user.name", "t");
+    git(root, "config", "core.hooksPath", ".githooks");
+    mkdirSync(join(root, "node_modules"));
     writeFileSync(join(root, "NOTIZ.txt"), "lokal, nicht committet");
     // gh-Attrappe
     ghBin = `${root}-gh`;
@@ -171,16 +191,28 @@ import { appendFileSync } from "node:fs";
 const args = process.argv.slice(2);
 appendFileSync("${ghBin}.calls", JSON.stringify(args) + "\\n");
 if (args[0] === "pr" && args[1] === "view") console.log(process.env.FAKE_PR_JSON ?? JSON.stringify({ number: 7, url: "https://github.test/o/r/pull/7", title: "! F ralph: Dark-Lauf", state: process.env.FAKE_PR_STATE ?? "MERGED", mergeCommit: { oid: "${SHA}" }, baseRefName: "main", headRefOid: "b".repeat(40), mergeable: "MERGEABLE", statusCheckRollup: [] }));
+else if (args[0] === "pr" && args[1] === "create" && process.env.FAKE_GH_ROT) { console.error("gh: Zeile 1"); console.error("gh: Ursache: Token darf den Ast nicht anlegen"); process.exit(1); }
 else if (args[0] === "pr" && args[1] === "create") console.log("https://github.test/o/r/pull/8");
 else if (args[0] === "pr" && args[1] === "merge") console.log("");
 else { console.error("fake: " + args.join(" ")); process.exit(1); }
 `);
     execFileSync("chmod", ["+x", ghBin]);
     process.env.FINISH_GATE_GH = ghBin;
+    // npm-Attrappe für das npm ci im Wegwerf-Worktree: merkt sich Aufruf und Stand, legt node_modules an
+    npmBin = `${root}-npm`;
+    writeFileSync(npmBin, `#!/usr/bin/env node
+import { appendFileSync, existsSync, lstatSync, mkdirSync, readFileSync } from "node:fs";
+const stand = !existsSync("node_modules") ? "fehlt" : lstatSync("node_modules").isSymbolicLink() ? "symlink" : "verzeichnis";
+appendFileSync("${npmBin}.calls", JSON.stringify({ args: process.argv.slice(2), cwd: process.cwd(), git: readFileSync(".git", "utf8").trim(), node_modules: stand }) + "\\n");
+mkdirSync("node_modules", { recursive: true });
+`);
+    execFileSync("chmod", ["+x", npmBin]);
+    process.env.FINISH_GATE_NPM = npmBin;
   });
   afterEach(() => {
     delete process.env.FINISH_GATE_GH;
-    for (const d of [root, origin, `${root}-seed`, `${ghBin}`, `${ghBin}.calls`]) rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    delete process.env.FINISH_GATE_NPM;
+    for (const d of [root, origin, `${root}-seed`, ghBin, `${ghBin}.calls`, npmBin, `${npmBin}.calls`]) rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   });
 
   it("Docs-PR von origin/main mit Beleg-Zeilen; das Checkout des Aufrufers bleibt wie es war", () => {
@@ -195,6 +227,80 @@ else { console.error("fake: " + args.join(" ")); process.exit(1); }
     expect(git(root, "worktree", "list").split("\n")).toHaveLength(1);
     expect(calls().at(-1)).toBe("pr merge 8 --auto --merge --delete-branch");
     expect(git(root, "log", "-1", "--format=%s", "origin/docs/beleg-p9-pr-7")).toBe(". d epic-p9: Beleg für T9.1, T9.2 nach Merge von PR #7");
+  });
+
+  it("der Push aus dem Wegwerf-Worktree ist grün: npm ci dort, statt node_modules zu leihen", () => {
+    const out = tick({ pr: 7, epic: "P9", tasks: ["T9.1"], cwd: root });
+    expect(out).toMatchObject({ ok: true, tasks: ["T9.1"] });
+    // npm ci lief im Wegwerf-Worktree — eigenes node_modules gab es dort noch nicht.
+    const [call] = npmCalls();
+    expect(call.args).toEqual(["ci", "--no-audit", "--no-fund"]);
+    expect(call.cwd).not.toBe(root);
+    expect(call.git).toMatch(/^gitdir: .*\/\.git\/worktrees\/finish-gate-/);
+    expect(call.node_modules).toBe("fehlt");
+    // Der Hook dort bestand nur mit einem echten node_modules — der Beleg liegt auf origin.
+    expect(git(root, "show", "origin/docs/beleg-p9-pr-7:epics/EPIC-P9-test.md")).toContain(`- [x] **T9.1** Erste Beleg: https://github.test/o/r/pull/7 @${SHA}`);
+    expect(calls().at(-1)).toBe("pr merge 8 --auto --merge --delete-branch");
+  });
+
+  it("ein roter pre-push-Hook zeigt seine Ursache: die letzten Ausgabezeilen, nicht die erste", () => {
+    process.env.FAKE_HOOK_ROT = "1";
+    let err;
+    try {
+      tick({ pr: 7, epic: "P9", tasks: ["T9.1"], cwd: root });
+    } catch (e) {
+      err = e;
+    } finally {
+      delete process.env.FAKE_HOOK_ROT;
+    }
+    expect(err?.message).toMatch(/^git push: /);
+    expect(err.message).toContain("hook: Ursache TS2322 — HubDatabase doppelt");
+    expect(err.message).toContain("failed to push some refs");
+    // je Kanal die letzten 20 Zeilen: Zeile 11 bis 30 des Hooks, nicht mehr
+    expect(err.message).toContain("hook-zeile-11\n");
+    expect(err.message).not.toContain("hook-zeile-10\n");
+  });
+
+  it("scheitert gh mehrzeilig, meldet tick die letzten Zeilen — nicht nur die erste", () => {
+    process.env.FAKE_GH_ROT = "1";
+    let err;
+    try {
+      tick({ pr: 7, epic: "P9", tasks: ["T9.1"], cwd: root });
+    } catch (e) {
+      err = e;
+    } finally {
+      delete process.env.FAKE_GH_ROT;
+    }
+    expect(err?.message).toBe("gh pr create: gh: Zeile 1\ngh: Ursache: Token darf den Ast nicht anlegen");
+  });
+
+  it("npm nicht gefunden: tick meldet den Spawn-Fehler statt einer leeren Ursache", () => {
+    process.env.FINISH_GATE_NPM = join(root, "npm-fehlt");
+    expect(() => tick({ pr: 7, epic: "P9", tasks: ["T9.1"], cwd: root })).toThrow(/^npm ci: spawnSync .* ENOENT$/);
+    expect(git(root, "ls-remote", "--heads", "origin").includes("docs/beleg-")).toBe(false);
+  });
+
+  it("die Epic-Datei kommt aus dem Wegwerf-Worktree: steht der Aufrufer hinter main, bleiben gesetzte Belege", () => {
+    // origin/main zieht davon — T9.2 hat inzwischen einen Beleg. Der Aufrufer bleibt auf dem alten Stand.
+    const alt = "c".repeat(40);
+    const seed = `${root}-seed`;
+    writeFileSync(join(seed, "epics", "EPIC-P9-test.md"), `# EPIC-P9\n\n- [ ] **T9.1** Erste\n- [x] **T9.2** Zweite Beleg: https://github.test/o/r/pull/6 @${alt}\n`);
+    git(seed, "commit", "-qam", ". d epics: Beleg für T9.2");
+    git(seed, "push", "-q", "origin", "main");
+    expect(readFileSync(join(root, "epics", "EPIC-P9-test.md"), "utf8")).not.toContain("Beleg:");
+    expect(git(root, "ls-remote", "origin", "main")).not.toContain(git(root, "rev-parse", "HEAD"));
+
+    const out = tick({ pr: 7, epic: "P9", tasks: ["T9.1"], cwd: root });
+    expect(out).toMatchObject({ ok: true, tasks: ["T9.1"] });
+    // Der erzeugte Text: origin/main unverändert plus genau der neue Beleg.
+    const onMain = git(root, "show", "origin/main:epics/EPIC-P9-test.md");
+    expect(onMain).toContain(`- [x] **T9.2** Zweite Beleg: https://github.test/o/r/pull/6 @${alt}`);
+    expect(git(root, "show", "origin/docs/beleg-p9-pr-7:epics/EPIC-P9-test.md")).toBe(onMain.replace("- [ ] **T9.1** Erste", `- [x] **T9.1** Erste Beleg: https://github.test/o/r/pull/7 @${SHA}`));
+    expect(git(root, "diff", "--numstat", "origin/main", "origin/docs/beleg-p9-pr-7")).toBe("1\t1\tepics/EPIC-P9-test.md");
+    // Das Checkout des Aufrufers bleibt wie es war — hinter main, ohne Beleg.
+    expect(readFileSync(join(root, "epics", "EPIC-P9-test.md"), "utf8")).not.toContain("Beleg:");
+    expect(git(root, "branch", "--show-current")).toBe("main");
+    expect(readFileSync(join(root, "NOTIZ.txt"), "utf8")).toBe("lokal, nicht committet");
   });
 
   it("ab vier Aufgaben steht die Anzahl im Titel — die Zusammenfassung bleibt unter 100 Zeichen", () => {
@@ -220,5 +326,8 @@ else { console.error("fake: " + args.join(" ")); process.exit(1); }
     }
     expect(() => tick({ pr: 7, epic: "P9", tasks: ["T9.404"], cwd: root })).toThrow("T9.404 nicht als Checkbox-Zeile");
     expect(git(root, "ls-remote", "--heads", "origin").includes("docs/beleg-")).toBe(false);
+    // Und kein halbfertiger Rest im Repo des Aufrufers: kein Ast, kein Worktree.
+    expect(git(root, "branch", "--list", "docs/beleg-*")).toBe("");
+    expect(git(root, "worktree", "list").split("\n")).toHaveLength(1);
   });
 });

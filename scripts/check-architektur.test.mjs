@@ -2,11 +2,14 @@
  * EPIC-P112 T112.1 — Fixture-Test je Messgröße und Modus für check:architektur.
  * Jede Messgröße hat einen Stand, der rot ist, bevor die Zählung stimmt, und
  * den reparierten Stand, der den Zielwert trifft.
+ * N19 (presentation ohne I/O) kam mit T112.118 dazu; die PWA-I/O-Erkennung
+ * „Bezeichner als Wert“ ebenfalls.
  */
+import { readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   atTarget,
   densePwaAppImportLines,
@@ -384,6 +387,188 @@ describe("Messgrößen — rot dann Ziel", () => {
   });
 });
 
+describe("N19 — presentation ohne I/O (T112.118)", () => {
+  const HUB_PRES = "apps/hub/src/features/demo/presentation/r.ts";
+  const PWA_PRES = "apps/pwa/src/features/vault/presentation/V.tsx";
+
+  it("N19 Hub: Wertimport, import() und require aus der I/O-Liste in presentation/ zählen", () => {
+    const valueImport = measure(
+      treeOf({ ...CLEAN, [HUB_PRES]: 'import { request } from "node:https";\nexport const r = request;\n' }),
+    );
+    expect(valueImport.N19.hub).toBe(1);
+    expect(valueImport.N19.value).toBe(1);
+    expect(valueImport.N19.entries).toEqual([HUB_PRES]);
+    expect(atTarget(valueImport.N19)).toBe(false);
+    // N6 bleibt bei application/ — presentation ist nicht doppelt gezählt
+    expect(valueImport.N6.value).toBe(0);
+
+    for (const src of [
+      'export const r = () => import("node:fs");\n',
+      'export const r = require("node:child_process");\n',
+      'import { randomUUID } from "node:crypto";\nexport const r = () => randomUUID();\n',
+      'import { connect, type TLSSocket } from "node:tls";\nexport const r = (s: TLSSocket) => connect(s);\n',
+    ]) {
+      expect(measure(treeOf({ ...CLEAN, [HUB_PRES]: src })).N19.hub, src).toBe(1);
+    }
+  });
+
+  it("N19 Hub: import type, path/url, Kommentar und Zeichenkette sind sauber; fetch zählt nicht (nur N6)", () => {
+    const clean = measure(
+      treeOf({
+        ...CLEAN,
+        [HUB_PRES]:
+          'import type { Server } from "node:https";\nimport { join } from "node:path";\n// import { readFileSync } from "node:fs";\nconst s = "import(\\"node:fs\\")";\nexport const r = (x: string) => join(x, String(s.length));\n',
+      }),
+    );
+    expect(clean.N19.hub).toBe(0);
+    expect(atTarget(clean.N19)).toBe(true);
+
+    // Epic T112.118 nennt für den Hub nur den Wertimport; globales fetch( wird dort
+    // gesondert berichtet und bleibt allein N6 (application/).
+    const withFetch = measure(treeOf({ ...CLEAN, [HUB_PRES]: 'export const r = () => fetch("http://x");\n' }));
+    expect(withFetch.N19.hub).toBe(0);
+    expect(atTarget(withFetch.N19)).toBe(true);
+  });
+
+  it("N19 PWA: Browser-I/O als Wert in presentation/; Kommentar und Zeichenkette zählen nicht", () => {
+    const bad = measure(treeOf({ ...CLEAN, [PWA_PRES]: 'export const V = () => localStorage.getItem("k");\n' }));
+    expect(bad.N19.pwa).toBe(1);
+    expect(bad.N19.entries).toEqual([PWA_PRES]);
+    expect(bad.N6.value).toBe(0);
+
+    for (const src of [
+      'export const ws = new WebSocket("wss://x");\n',
+      'export const es = new EventSource("/e");\n',
+      'export const f = () => fetch("/x");\n',
+      'export const s = () => sessionStorage.setItem("k", "v");\n',
+      'export const db = () => indexedDB.open("x");\n',
+    ]) {
+      expect(measure(treeOf({ ...CLEAN, [PWA_PRES]: src })).N19.pwa, src).toBe(1);
+    }
+
+    const clean = measure(
+      treeOf({
+        ...CLEAN,
+        [PWA_PRES]:
+          '// localStorage bleibt draußen\nexport const fehler = "WebSocket-Fehler";\nexport const V = () => fehler;\n',
+      }),
+    );
+    expect(clean.N19.pwa).toBe(0);
+    expect(atTarget(clean.N19)).toBe(true);
+  });
+
+  it("N19 Scope: je Feature rot, sauberes Feature grün; Ratchet sperrt neue Einträge", () => {
+    const tree = treeOf({
+      ...CLEAN,
+      [HUB_PRES]: 'import { request } from "node:https";\nexport const r = request;\n',
+      "apps/hub/src/features/other/presentation/r.ts": 'import { homedir } from "node:os";\nexport const r = homedir;\n',
+      "apps/hub/src/features/other/index.ts": "export function createOtherFeature() { return {}; }\n",
+      "apps/hub/src/composition/other.ts": "export {};\n",
+      [PWA_PRES]: 'export const V = () => localStorage.getItem("k");\n',
+    });
+    const m = measure(tree);
+    expect(m.N19.value).toBe(3);
+    expect(m.N19.hub).toBe(2);
+    expect(m.N19.pwa).toBe(1);
+    expect(metricProblems(m, "N19", "hub/demo")).toEqual(["N19@hub/demo: Ist=1 (Hub 1, PWA 0) Ziel=0"]);
+    expect(metricProblems(m, "N19", "hub/other")).toEqual(["N19@hub/other: Ist=1 (Hub 1, PWA 0) Ziel=0"]);
+    expect(metricProblems(m, "N19", "pwa/vault")).toEqual(["N19@pwa/vault: Ist=1 (Hub 0, PWA 1) Ziel=0"]);
+    expect(metricProblems(m, "N19")).toEqual(["N19: Ist=3 (Hub 2, PWA 1) Ziel=0"]);
+    // Gleicher Name, andere App: hub/vault und pwa/demo haben keine Treffer
+    expect(metricProblems(m, "N19", "pwa/demo")).toEqual([]);
+    expect(metricProblems(m, "N19", "hub/vault")).toEqual([]);
+
+    const base = measure(treeOf(CLEAN));
+    // Sperrklinke: je Eintrag und skalare Verschlechterung gegen die Merge-Basis
+    expect(ratchetProblems(m, base)).toEqual([
+      "N19: 3 neue Einträge (z. B. apps/hub/src/features/demo/presentation/r.ts, apps/hub/src/features/other/presentation/r.ts, apps/pwa/src/features/vault/presentation/V.tsx)",
+      "N19: 3 > 0 auf Basis",
+    ]);
+    expect(ratchetProblems(base, m)).toEqual([]);
+  });
+
+  it("note-1 nennt N19 bei einem Treffer; parseArgs nimmt N19 an und weist N21 ab", () => {
+    const bad = note1Problems(measure(treeOf({ ...CLEAN, [HUB_PRES]: 'import { request } from "node:https";\n' })));
+    expect(bad.filter((p) => p.startsWith("N19:"))).toEqual(["N19: Ist=1 (Hub 1, PWA 0) Ziel=0"]);
+    expect(note1Problems(measure(treeOf(CLEAN))).some((p) => p.startsWith("N19:"))).toBe(false);
+
+    expect(parseArgs(["--metric", "N19", "--scope", "hub/demo"])).toMatchObject({ mode: "metric", metric: "N19", scope: "hub/demo" });
+    expect(parseArgs(["--metric", "N21"]).error).toMatch(/ungültig/);
+  });
+
+  it("CLI: --metric N19 --json nennt den Eintrag; --note-1 und --status --json enthalten N19", () => {
+    const tree = treeOf({ ...CLEAN, [HUB_PRES]: 'import { request } from "node:https";\nexport const r = request;\n' });
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    let codes;
+    try {
+      codes = [
+        run(["--metric", "N19", "--scope", "hub/demo", "--json"], { tree, n10: { value: 0, entries: [] } }),
+        run(["--note-1", "--json"], { tree, n10: { value: 0, entries: [] } }),
+        run(["--status", "--json"], { tree, n10: { value: 0, entries: [] } }),
+      ];
+    } finally {
+      error.mockRestore();
+    }
+    const lines = log.mock.calls.map((c) => String(c[0]));
+    log.mockRestore();
+    expect(codes).toEqual([1, 1, 0]);
+    expect(JSON.parse(lines[0])).toMatchObject({
+      ok: false,
+      metric: "N19",
+      scope: "hub/demo",
+      problems: ["N19@hub/demo: Ist=1 (Hub 1, PWA 0) Ziel=0"],
+      snapshot: { value: 1, hub: 1, pwa: 0, entryCount: 1, entries: [HUB_PRES] },
+    });
+    expect(JSON.parse(lines[1]).problems).toContain("N19: Ist=1 (Hub 1, PWA 0) Ziel=0");
+    expect(JSON.parse(lines[2]).metrics.N19).toMatchObject({ id: "N19", value: 1, hub: 1, pwa: 0, entries: [HUB_PRES] });
+  });
+
+  it("Beispieldateien unter test/fixtures/arch-note/n19-presentation-io: Treffer und saubere Gegenstücke", () => {
+    const dir = join(REPO, "test", "fixtures", "arch-note", "n19-presentation-io");
+    const HUB = "apps/hub/src/features/demo/presentation/";
+    const PWA = "apps/pwa/src/features/vault/presentation/";
+    const n19 = (name, path) => measure(treeOf({ ...CLEAN, [path]: readFileSync(join(dir, name), "utf8") })).N19.entries;
+    expect(n19("hub-route-io.ts", `${HUB}peers.ts`)).toEqual([`${HUB}peers.ts`]);
+    expect(n19("hub-route-port.ts", `${HUB}peer-antwort.ts`)).toEqual([]);
+    expect(n19("pwa-pane-io.tsx", `${PWA}Suche.tsx`)).toEqual([`${PWA}Suche.tsx`]);
+    expect(n19("pwa-pane-haken.tsx", `${PWA}Knopf.tsx`)).toEqual([]);
+    expect(n19("pwa-labels.ts", "apps/pwa/src/features/vault/domain/labels.ts")).toEqual([]);
+  });
+});
+
+describe("N6 Hub: require eines I/O-Moduls (Lücke gefunden mit T112.118)", () => {
+  const USE = "apps/hub/src/features/demo/application/use.ts";
+
+  it("zählt require('node:fs') in application; fremdes Modul und Kommentar nicht", () => {
+    const withRequire = measure(treeOf({ ...CLEAN, [USE]: 'export const r = require("node:fs");\n' }));
+    expect(withRequire.N6.hub).toBe(1);
+    expect(withRequire.N6.entries).toEqual([USE]);
+
+    const other = measure(treeOf({ ...CLEAN, [USE]: 'export const r = require("left-pad");\n' }));
+    expect(other.N6.hub).toBe(0);
+
+    const commented = measure(
+      treeOf({ ...CLEAN, [USE]: '// const fs = require("node:fs");\nexport const use = () => 1;\n' }),
+    );
+    expect(commented.N6.hub).toBe(0);
+  });
+
+  it("Scope zeigt den Anteil des Features, nicht den der ganzen App", () => {
+    const m = measure(
+      treeOf({
+        ...CLEAN,
+        [USE]: 'export const r = require("node:fs");\n',
+        "apps/hub/src/features/other/application/use.ts": 'export const r = require("node:fs");\n',
+        "apps/pwa/src/features/vault/application/use.ts": 'export const use = () => fetch("/x");\n',
+      }),
+    );
+    expect(m.N6).toMatchObject({ value: 3, hub: 2, pwa: 1 });
+    expect(metricProblems(m, "N6", "hub/demo")).toEqual(["N6@hub/demo: Ist=1 (Hub 1, PWA 0) Ziel=0"]);
+    expect(metricProblems(m, "N6", "pwa/vault")).toEqual(["N6@pwa/vault: Ist=1 (Hub 0, PWA 1) Ziel=0"]);
+  });
+});
+
 describe("Ratchet und note-1", () => {
   it("ratchet meldet neue Listen-Einträge und Wachstum", () => {
     const base = measure(treeOf(CLEAN));
@@ -463,6 +648,37 @@ describe("Ratchet und note-1", () => {
   });
 });
 
+describe("N6 und N19 (PWA): Schlüssel ist kein Treffer, Eigenschaft des globalen Objekts schon", () => {
+  const PWA_PRES = "apps/pwa/src/features/vault/presentation/V.tsx";
+
+  it("Objektschlüssel und Typposition zählen nicht; `globalThis.localStorage` zählt", () => {
+    const keyOnly = measure(
+      treeOf({
+        ...CLEAN,
+        "apps/pwa/src/features/vault/domain/labels.ts": 'export const LABELS = { fetch: ["Abruf", "Abrufe"] };\n',
+      }),
+    );
+    expect(keyOnly.N6.pwa).toBe(0);
+    expect(keyOnly.N19.pwa).toBe(0);
+
+    const globalObject = measure(
+      treeOf({
+        ...CLEAN,
+        [PWA_PRES]: 'export const V = () => globalThis.localStorage?.getItem("k");\n',
+      }),
+    );
+    expect(globalObject.N19.entries).toEqual([PWA_PRES]);
+
+    const annotationOnly = measure(
+      treeOf({
+        ...CLEAN,
+        "apps/pwa/src/features/vault/application/use.ts": "export const use = (): WebSocket | null => null;\n",
+      }),
+    );
+    expect(annotationOnly.N6.pwa).toBe(0);
+  });
+});
+
 describe("CLI-Modi", () => {
   it("status ist immer 0", () => {
     const code = run(["--status", "--json"], { tree: treeOf(CLEAN), baseTree: measure(treeOf(CLEAN)) });
@@ -491,5 +707,7 @@ describe("CLI-Modi", () => {
     expect(r.status).toBe(0);
     expect(r.stdout).toMatch(/N1:/);
     expect(r.stdout).toMatch(/N8:/);
+    // T112.118: N19 steht in der Tabelle, mit Hub- und PWA-Anteil
+    expect(r.stdout).toMatch(/^\s*[·✓] N19: \d+ \(Hub \d+, PWA \d+\) → 0$/m);
   });
 });

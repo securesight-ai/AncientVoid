@@ -1,11 +1,11 @@
 ---
 id: BUG-0364
 slug: finish-gate-tick-push-worktree
-status: open
+status: in-progress
 severity: S3
 area: scripts
 instance: dev
-commit: ""
+commit: "8cb475bcb"
 forge: "https://github.com/securesight-ai/AncientVoid/issues/905"
 epic: EPIC-P106
 created: 2026-12-08
@@ -100,3 +100,47 @@ Hook, sonst bleibt genau die Symlink-Falle ungeprüft.
 Beleg-Zeile vom Skript schreiben lassen, dann den Ast aus dem Haupt-Checkout pushen und PR
 plus Auto-Merge von Hand anlegen: #901 (T106.58), #902 (T106.49), #903 (T106.56),
 #904 (T106.46). Der Weg ist fehleranfällig und wiederholt sich bei jedem Umzug.
+
+## Nachtrag 14.12.2026 (Issue #1225)
+
+Sechs Tage nach der Akte erneut gemeldet, mit Messwerten — unverändert. Der geliehene
+`node_modules` (`0e1cf32be`, eingeführt, weil der Hook ohne `node_modules` kein eslint findet)
+zeigt mit seinen Workspace-Links in den Arbeitsbaum des Aufrufers; `tsc` und dependency-cruiser
+sehen jede Klasse doppelt. Gemessen am `origin/main` @ `6adc1f750` in einem Wegwerf-Worktree mit
+Symlink auf ein fremdes `node_modules`: `npm run -s typecheck` Exit 2, `npm run -s check:arch`
+Exit 82 (82 × `domain-rein`). Das Skript zeigte davon nur „error: failed to push some refs“.
+
+Die Meldung brachte einen zweiten Defekt mit (Epic-Datei aus dem Checkout des Aufrufers) —
+eigene Akte: BUG-0380.
+
+## Fix (15.12.2026, teilweise)
+
+Behoben in dem PR, der #1225 schließt (Akte BUG-0380):
+
+- `tick` installiert die Abhängigkeiten im Wegwerf-Worktree echt — `npm ci --no-audit
+  --no-fund`, nur wenn dort noch kein `node_modules` liegt (`8cb475bcb`). Nie `--no-verify`.
+  Live belegt in einem Sandkasten (lokales Bare-Repo als `origin`, synthetisches Epic,
+  gh-Attrappe) mit dem echten Hook: ungefixt `git push: error: failed to push some refs`,
+  Exit 1 nach 44 s; gefixt `{"ok":true,…}`, Exit 0 nach 54 s, der Beleg liegt auf `origin`.
+- `git()` und `gh()` melden bei einem Fehler die letzten 20 Zeilen je Kanal, ohne Ausgabe den
+  Spawn-Fehler (`8685d0dde`). Die Ursache eines roten Hooks steht damit in der Meldung.
+
+`tick` dauert dadurch länger: `npm ci` plus die vier Hook-Gates — Maße in
+[`docs/finish-gate.md`](../docs/finish-gate.md).
+
+## Offen
+
+Schlägt der Push trotzdem fehl (Hook rot, `npm ci` rot, kein Netz), bleibt der lokale Ast
+`docs/beleg-*` zurück — `finally` räumt nur das Worktree weg. Ein Wiederholungsaufruf für
+dieselbe PR scheitert dann an `git switch: fatal: a branch named 'docs/beleg-…' already
+exists` (im Sandkasten gesehen). Die Erwartung „hinterlässt keinen Ast“ gilt weiter, darum
+bleibt die Akte offen; das war nicht Teil des Auftrags zu #1225.
+
+## Tests (nach dem Fix)
+
+`scripts/finish-gate.test.mjs` fährt `tick` gegen ein Bare-Repo, dessen Seed eine
+pre-push-Attrappe trägt — sie besteht nur mit einem echten `node_modules` im eigenen
+Arbeitsbaum. `npm` ist eine Attrappe (`FINISH_GATE_NPM`), die Aufruf, Arbeitsverzeichnis und
+Stand von `node_modules` festhält. Ohne den Fix rot: „der Push aus dem Wegwerf-Worktree ist
+grün …“ (`git push: error: failed to push some refs`) und „ein roter pre-push-Hook zeigt seine
+Ursache …“. Die echte Installation mit dem echten Hook ist nur live belegt, nicht automatisch.

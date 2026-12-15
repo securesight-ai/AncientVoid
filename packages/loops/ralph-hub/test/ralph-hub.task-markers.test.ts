@@ -56,6 +56,16 @@ describe("Metrik= und Messung= auf Aufgabenzeilen (EPIC-P112 T112.8)", () => {
     ]);
   });
 
+  it("Metrik=N19 (T112.118) ist eine gültige Kennung, N20 nicht", () => {
+    expect(taskMarkers(task("T112.119", "N19-Treffer nach infrastructure · Metrik=N19 → AC-P112-9"))).toEqual([
+      { task: "T112.119", argv: [arch("--metric", "N19")] },
+    ]);
+    expect(taskMarkers(task("T112.a", "… · Metrik=N19:hub/fleet"))).toEqual([
+      { task: "T112.a", argv: [arch("--metric", "N19", "--scope", "hub/fleet")] },
+    ]);
+    expect(taskMarkers(task("T112.b", "… · Metrik=N20"))).toEqual([{ task: "T112.b", argv: [], invalid: "Metrik=N20" }]);
+  });
+
   it("Messung=K… verlangt check-messlauf-tag", () => {
     expect(taskMarkers(task("T112.46", "sessions E · Messung=K7,K8 → AC-P112-5"))).toEqual([
       { task: "T112.46", argv: [mess("K7,K8")] },

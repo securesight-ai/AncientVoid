@@ -89,7 +89,7 @@ Anti-Pattern.
 Zwischen Features keine Importe. Frontend: Routen + Callbacks aus `app/`.
 Backend: Port beim Verbraucher, Bindung in `composition/<f>.ts`.
 `create<F>Feature(deps)` — ein Parameter, Pflichtfelder; keine
-Nachinjektion. Messlatte N1–N18 und Note 1:
+Nachinjektion. Messlatte N1–N19 und Note 1:
 [`EPIC-P112`](../../../epics/EPIC-P112-architektur-note-1.md).
 Erklärung: [`docs/architecture.md`](../../../docs/architecture.md).
 
