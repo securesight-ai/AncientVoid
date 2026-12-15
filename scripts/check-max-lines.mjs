@@ -314,9 +314,8 @@ export function compareMaxLines({
 
 /** @param {string} path */
 export function readExceptionsFile(path) {
-  if (!existsSync(path)) {
-    throw new Error(`Ausnahmeliste fehlt: ${path}`);
-  }
+  // T112.110: die Ausnahmeliste ist gelöscht — keine Datei heißt keine Ausnahmen (`check:arch-ratchet` verbietet sie).
+  if (!existsSync(path)) return new Map();
   return parseExceptions(readFileSync(path, "utf8"));
 }
 

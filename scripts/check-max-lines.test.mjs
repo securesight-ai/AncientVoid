@@ -140,7 +140,7 @@ describe("compareMaxLines", () => {
     expect(r.detail).toMatch(/500 ≠ Ist 480/);
   });
 
-  it("ROT wenn Ausnahme-Datei fehlt", () => {
+  it("ROT wenn ein Eintrag auf eine gelöschte Datei zeigt", () => {
     const r = compareMaxLines({
       over: [],
       exceptions: new Map([["weg.ts", 952]]),
