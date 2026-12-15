@@ -22,6 +22,7 @@ import {
 } from "../application/frame.ts";
 import { SettingRow } from "./parts.tsx";
 import { Button } from "../../../shared/ui/index.ts";
+import { deviceLocal } from "../../../shared/session/device.ts";
 import { tSettings } from "../i18n.ts";
 
 /** EPIC-P34 T34.5: Akzent wie in GIMP; live-Vorschau, Speichern erst mit „Übernehmen“. */
@@ -35,7 +36,7 @@ const PRESETS: Record<Theme, string[]> = {
 
 function readRecent(): string[] {
   try {
-    const raw = JSON.parse(localStorage.getItem(RECENT_KEY) ?? "[]") as unknown;
+    const raw = JSON.parse(deviceLocal.get(RECENT_KEY) ?? "[]") as unknown;
     return Array.isArray(raw) ? raw.flatMap((v) => (typeof v === "string" ? [normalizeHex(v)].filter((h): h is string => h !== null) : [])).slice(0, RECENT_MAX) : [];
   } catch {
     return [];
@@ -43,7 +44,7 @@ function readRecent(): string[] {
 }
 
 function pushRecent(hex: string): void {
-  localStorage.setItem(RECENT_KEY, JSON.stringify([hex, ...readRecent().filter((h) => h !== hex)].slice(0, RECENT_MAX)));
+  deviceLocal.set(RECENT_KEY, JSON.stringify([hex, ...readRecent().filter((h) => h !== hex)].slice(0, RECENT_MAX)));
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));

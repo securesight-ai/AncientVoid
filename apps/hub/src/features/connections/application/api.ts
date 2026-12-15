@@ -63,6 +63,10 @@ export type GithubTokenStatus = { tokenFile: string | null; present: boolean };
 
 /** Was die Composition durchreicht: beides Registry-Objekte, keine Klassen, kein Kern-Import. */
 export interface ConnectionsApi {
+  /** Kurze Zufallskennung (8 Zeichen) für das Label eines VoidWarden-Tokens. */
+  newShortId(): string;
+  /** Pfad der models.json von pi (PI_CODING_AGENT_DIR oder ~/.pi/agent). */
+  piModelsFile(): string;
   registry: ConnectionRegistry;
   /** Prüfung eines Endpoints: nur HEAD auf die Grund-URL, nie ein Schlüssel im Ergebnis. */
   probe(baseUrl: string, fetchImpl?: typeof fetch): Promise<EndpointProbe>;

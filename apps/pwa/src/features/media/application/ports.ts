@@ -19,8 +19,10 @@ export interface PlayerApiPort {
   call(op: string, params?: Record<string, unknown>): Promise<{ ok: boolean; result?: unknown }>;
   paste(url: string): Promise<{ ok: boolean; record: PlayerPasteRecord }>;
   pastes(): Promise<PlayerPasteRecord[]>;
-  eventsUrl(): string;
-  visstreamUrl(): string;
+  /** Player-Ereignisse (SSE); gibt die Abmeldung zurück. Ohne SSE-Unterstützung ein No-op. */
+  onEvents(listener: () => void): () => void;
+  /** Visualizer-Bänder (SSE, nur bei Bedarf); gibt die Abmeldung zurück. */
+  onVisstream(listener: (data: string) => void): () => void;
 }
 
 /** Video-Analyse: Aufträge, Ergebnis, Schlüsselbild und der Anhang, der daraus wird. */

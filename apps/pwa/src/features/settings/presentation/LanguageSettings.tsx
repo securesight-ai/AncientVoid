@@ -5,11 +5,12 @@
 // (Premortem 1) — sichtbar über das Dev-Flag `ancientvoid.i18n-dev`.
 import { SettingRow, Segmented } from "./parts.tsx";
 import { availableLanguages, getLanguageSetting, setLanguageSetting, type LanguageSetting } from "../../../shared/i18n/index.ts";
+import { deviceLocal } from "../../../shared/session/device.ts";
 import { tSettings } from "../i18n.ts";
 
 function i18nDevFlagOn(): boolean {
   try {
-    return globalThis.localStorage?.getItem("ancientvoid.i18n-dev") === "1";
+    return deviceLocal.get("ancientvoid.i18n-dev") === "1";
   } catch {
     return false;
   }

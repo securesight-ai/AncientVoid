@@ -5,6 +5,8 @@ import type { SettingsStore } from "./application/ports.ts";
 import { ConnectionStore, probeEndpoint } from "./infrastructure/connections.store.ts";
 import { CustomModelStore, writePiProvider } from "./infrastructure/custom-models.store.ts";
 import { githubTokenStatus, writeGithubToken } from "./infrastructure/github-token-file.ts";
+import { newShortId } from "./infrastructure/ids.ts";
+import { piModelsFile } from "./infrastructure/pi-paths.ts";
 import { registerConnectionRoutes } from "./presentation/connections.routes.ts";
 import type { ConnectionsRouteDeps } from "./presentation/connections.routes.ts";
 
@@ -29,6 +31,8 @@ export function createConnectionsFeature(ports: ConnectionsPorts): ConnectionsFe
     writePi: (file, input, opts) => writePiProvider(file, input, opts ?? {}),
     githubTokenStatus,
     writeGithubToken,
+    newShortId,
+    piModelsFile,
   };
   return {
     api,

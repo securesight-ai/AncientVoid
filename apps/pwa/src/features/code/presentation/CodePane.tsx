@@ -6,6 +6,7 @@ import { Button } from "../../../shared/ui/index.ts";
 import { ActionsPanel } from "./ActionsPanel.tsx";
 import { FileView } from "./FileView.tsx";
 import { IdentityLine } from "./IdentityLine.tsx";
+import { deviceSession } from "../../../shared/session/device.ts";
 import { tCode } from "../i18n.ts";
 
 /**
@@ -45,12 +46,12 @@ export function CodePane({
     [active],
   );
   useEffect(() => {
-    const pending = JSON.parse(sessionStorage.getItem("ancientvoid.pendingCodeSearch") ?? "null") as {
+    const pending = JSON.parse(deviceSession.get("ancientvoid.pendingCodeSearch") ?? "null") as {
       sessionId?: string;
       text?: string;
     } | null;
     if (pending?.sessionId !== sessionId || !pending.text) return;
-    sessionStorage.removeItem("ancientvoid.pendingCodeSearch");
+    deviceSession.remove("ancientvoid.pendingCodeSearch");
     setQuery(pending.text);
     setMode("symbol");
     void api

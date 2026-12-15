@@ -4,6 +4,12 @@ import type { FastifyRequest } from "fastify";
  * T106.67: schmales Deps-Interface statt RouteContext (P112 N5).
  * app.ts reicht weiterhin routeCtx durch (strukturell kompatibel).
  */
+/** Ticket-Erzeugung und -Hash (Krypto liegt in infrastructure). */
+export interface PreviewTicketCodec {
+  issue(): string;
+  hash(ticket: string): string;
+}
+
 export interface WorkspaceRouteDeps {
   projectRoots: readonly string[];
   sessions: {

@@ -84,14 +84,10 @@ export function MiniPlayer() {
   useEffect(() => {
     refresh();
     const timer = setInterval(refresh, 5000);
-    let source: EventSource | null = null;
-    if (typeof EventSource !== "undefined") {
-      source = new EventSource(mediaFrame().player.eventsUrl());
-      source.addEventListener("player", refresh);
-    }
+    const unsubscribe = mediaFrame().player.onEvents(refresh);
     return () => {
       clearInterval(timer);
-      source?.close();
+      unsubscribe();
     };
   }, []);
   const snapshot = view?.snapshot as { state?: string; track?: { title?: string; artist?: string } } | null;

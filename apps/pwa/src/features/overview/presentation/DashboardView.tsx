@@ -1,4 +1,5 @@
 import { t } from "../../../shared/i18n/index.ts";
+import { tOverview } from "../i18n.ts";
 import { Button, Chip, ConfirmDialog } from "../../../shared/ui/index.ts";
 import { isLastSession } from "../../../shared/session/current.ts";
 import { StartGuide, FirstSuccessSignal } from "./StartGuide.tsx";
@@ -10,7 +11,7 @@ import { ProjectsView } from "./ProjectsView.tsx";
 import { HostsView } from "./HostsView.tsx";
 import { SessionRow } from "./SessionRow.tsx";
 import { OVERVIEW_VIEWS, OVERVIEW_VIEW_TITLE, useOverview } from "../application/useOverview.ts";
-import { tOverview } from "../i18n.ts";
+import { deviceSession, deviceLocal } from "../../../shared/session/device.ts";
 
 type Model = ReturnType<typeof useOverview>;
 
@@ -113,7 +114,7 @@ export function DashboardView(m: Model) {
           {!showArchived && statusFilter !== "all" && statusFilter !== "recent" && (
             <Chip
               onClick={() => {
-                sessionStorage.removeItem("ancientvoid.overviewFilter");
+                deviceSession.remove("ancientvoid.overviewFilter");
                 setStatusFilter("all");
               }}
               active
@@ -187,7 +188,7 @@ export function DashboardView(m: Model) {
                           type="button"
                           aria-expanded={!folded}
                           onClick={() => {
-                            localStorage.setItem(QUIET_KEY, folded ? "1" : "0");
+                            deviceLocal.set(QUIET_KEY, folded ? "1" : "0");
                             setQuietChoice(folded);
                           }}
                         >

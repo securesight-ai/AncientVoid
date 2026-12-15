@@ -1,6 +1,4 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
-import { homedir } from "node:os";
-import { join } from "node:path";
 import { HARNESS_CATALOG, probeHarnesses, type ProbeRunner } from "../application/inventory.ts";
 import { classifyProviderError, CustomModelInput, PiProviderInput, isLoopAdapter, type Adapter, type CustomModel, type ModelOption } from "@ancientvoid/contracts";
 
@@ -36,6 +34,8 @@ type HarnessProviderWrite = { ok: true; created: boolean; backup: string | null 
   { ok: false; status: number; detail: string };
 
 interface HarnessPiWriter {
+  /** Pfad der models.json von pi (PI_CODING_AGENT_DIR oder ~/.pi/agent) — aufgelöst in der Infrastruktur. */
+  piModelsFile(): string;
   writePi(file: string, input: PiProviderInput, opts?: { replace?: boolean; now?: () => Date }): Promise<HarnessProviderWrite>;
 }
 
@@ -139,7 +139,7 @@ export function registerHarnessRoutes(app: FastifyInstance, ctx: HarnessContextD
     const parsed = PiProviderInput.safeParse(body);
     if (!parsed.success) return reply.code(400).send({ error: `${parsed.error.issues[0]?.path.join(".") ?? ""} ${parsed.error.issues[0]?.message ?? "ungültige Eingabe"}`.trim() });
     if (!harness.pi) return reply.code(501).send({ error: "Verbindungen nicht konfiguriert" });
-    const file = join(process.env.PI_CODING_AGENT_DIR ?? join(homedir(), ".pi", "agent"), "models.json");
+    const file = harness.pi.piModelsFile();
     const result = await harness.pi.writePi(file, parsed.data, { replace: body.replace === true });
     if (!result.ok) return reply.code(result.status).send({ error: result.detail });
     modelCache.delete(id);
