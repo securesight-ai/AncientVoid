@@ -202,6 +202,7 @@ describe("checkDi integration", () => {
       ]),
     );
     expect(listDisabledModules(REPO)).toEqual([
+      join(REPO, "apps/hub/src/composition/disabled/unavailable-routes.ts"),
       join(REPO, "apps/hub/src/composition/disabled/unavailable.ts"),
     ]);
   });
