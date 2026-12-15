@@ -95,3 +95,4 @@ export { WorkspaceRuntime } from "./application/workspace-runtime.ts";
 export { ServiceSupervisor } from "./application/workspace-services.ts";
 export { copyIncludedFiles } from "./application/include-copy.ts";
 export { pruneWorktrees, scanWorktrees } from "./infrastructure/worktree-hygiene.ts";
+export type { PruneResult, WorktreeEntry, WorktreeSessionRow } from "./domain/worktree-types.ts";

@@ -2,8 +2,8 @@ import { mkdir, readFile, readdir, stat, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import type { Writable } from "node:stream";
 import { MOCKUP_SCHEMA_VERSION, MockupId } from "@ancientvoid/contracts";
-import type { MockupsApi } from "../../hub/src/features/mockups/application/api.ts";
-import { inventoryLoss, inventoryOf } from "../../hub/src/features/mockups/domain/polish.ts";
+import { inventoryLoss, inventoryOf } from "../../hub/src/features/mockups/index.ts";
+import type { MockupsApi } from "../../hub/src/features/mockups/index.ts";
 
 /**
  * EPIC-P99 (ADR-0144) T99.8: `hubctl mockup` — lokal, ohne Hub und Token. Jede Ausgabe mit `--json` ist
