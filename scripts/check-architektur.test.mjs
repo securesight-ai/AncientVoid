@@ -516,6 +516,7 @@ describe("N19 — presentation ohne I/O (T112.118)", () => {
     expect(n19("hub-route-port.ts", `${HUB}peer-antwort.ts`)).toEqual([]);
     expect(n19("pwa-pane-io.tsx", `${PWA}Suche.tsx`)).toEqual([`${PWA}Suche.tsx`]);
     expect(n19("pwa-pane-haken.tsx", `${PWA}Knopf.tsx`)).toEqual([]);
+    expect(n19("pwa-labels.ts", "apps/pwa/src/features/vault/domain/labels.ts")).toEqual([]);
   });
 });
 
@@ -627,6 +628,37 @@ describe("Ratchet und note-1", () => {
     );
     // anderer Scope allein: demo ist nicht in other → wenn nur other gefiltert und noch Treffer
     expect(metricProblems(m, "N6", "hub/other").length).toBeGreaterThan(0);
+  });
+});
+
+describe("N6 und N19 (PWA): Schlüssel ist kein Treffer, Eigenschaft des globalen Objekts schon", () => {
+  const PWA_PRES = "apps/pwa/src/features/vault/presentation/V.tsx";
+
+  it("Objektschlüssel und Typposition zählen nicht; `globalThis.localStorage` zählt", () => {
+    const keyOnly = measure(
+      treeOf({
+        ...CLEAN,
+        "apps/pwa/src/features/vault/domain/labels.ts": 'export const LABELS = { fetch: ["Abruf", "Abrufe"] };\n',
+      }),
+    );
+    expect(keyOnly.N6.pwa).toBe(0);
+    expect(keyOnly.N19.pwa).toBe(0);
+
+    const globalObject = measure(
+      treeOf({
+        ...CLEAN,
+        [PWA_PRES]: 'export const V = () => globalThis.localStorage?.getItem("k");\n',
+      }),
+    );
+    expect(globalObject.N19.entries).toEqual([PWA_PRES]);
+
+    const annotationOnly = measure(
+      treeOf({
+        ...CLEAN,
+        "apps/pwa/src/features/vault/application/use.ts": "export const use = (): WebSocket | null => null;\n",
+      }),
+    );
+    expect(annotationOnly.N6.pwa).toBe(0);
   });
 });
 

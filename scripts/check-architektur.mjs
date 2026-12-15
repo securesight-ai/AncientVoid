@@ -9,9 +9,8 @@
  *
  * N19 (T112.118, AC-P112-9) misst wie N6, nur in der Schicht darüber: Hub-
  * `presentation/` mit Wertimport, `require` oder `import()` aus der I/O-Liste;
- * PWA-`presentation/` mit Browser-I/O-Bezeichner außerhalb von Kommentar und
- * Zeichenkette. Globales `fetch(` im Hub zählt in N6, in N19 nicht (Epic
- * T112.118 nennt nur den Wertimport).
+ * PWA-`presentation/` mit Browser-I/O als Wert. Globales `fetch(` im Hub zählt
+ * in N6, in N19 nicht (Epic T112.118 nennt nur den Wertimport).
  *
  * Aufruf: npm run check:architektur -- [modus] [--root ORDNER] [--ref REV]
  *   (ohne)              keine Messgröße schlechter als auf dem Ref; Listen ohne neue Einträge
@@ -395,13 +394,576 @@ function hubApplicationHasIo(source) {
   return hubIoImport(source, masked) || hasFetchCall(masked);
 }
 
-function pwaLayerHasIo(source) {
-  const masked = maskSource(source);
-  for (const id of PWA_IO_IDENTS) {
-    const re = new RegExp(`(?<![.\\w$])${id}(?![\\w$])`);
-    if (re.test(masked)) return true;
+/* ------------------------------------------------------------------ PWA: Bezeichner als Wert (T112.118) */
+//
+// N6 (application/, domain/) und N19 (presentation/) der PWA zählen `fetch`,
+// `WebSocket`, `EventSource`, `localStorage`, `sessionStorage` und `indexedDB`
+// nur als Wert: gelesen, aufgerufen, übergeben.
+//   gezählt:    `fetch(`, `WebSocket.OPEN`, `typeof EventSource`, `x = sessionStorage`,
+//               Kurzform `{ fetch }`, Eigenschaft des globalen Objekts
+//               (`globalThis.fetch`, `window.localStorage`, `self.sessionStorage`)
+//   nicht:      Kommentar, Zeichenkette, Template-Text, RegExp, JSX-Text;
+//               Typposition (Annotation, as, satisfies, type/interface,
+//               Erbe einer Klasse, Typargument, import type); Schlüssel eines
+//               Objektliterals (`fetch:`); deklarierter Name (Property, Methode,
+//               Variable, Parameter, Funktion, Klasse, Import/Export, Label);
+//               Eigenschaft eines anderen Objekts (`client.fetch`)
+//
+// Ohne Parser: maskSource räumt Kommentar, Zeichenkette und RegExp; ein Lexikon
+// der maskierten Quelle, ein Klammerstapel und ein Typ-Überspringer ordnen jede
+// Stelle ein. Der Test hält die Treffer mit dem TypeScript-Parser gleich (wie
+// scanImports). Ein lokaler Name, der einen Schatten wirft (`(fetch) => fetch`),
+// ist ohne Gültigkeitsanalyse nicht zu unterscheiden und zählt als Wert.
+
+const PWA_IO_SET = new Set(PWA_IO_IDENTS);
+const PWA_GLOBAL_OBJECTS = new Set(["globalThis", "window", "self"]);
+const IO_TOKEN_RE = /[A-Za-z_$][\w$]*|\d[\w.]*|\.\.\.|=>|\?\.|\?\?|===|!==|==|!=|<=|>=|&&|\|\||\*\*|\+\+|--|[^\s]/g;
+const IDENT_RE = /^[A-Za-z_$][\w$]*$/;
+const QUOTES = new Set(['"', "'", "`"]);
+const OPENERS = new Set(["(", "[", "{"]);
+/** Modifikator vor einem Member; `*` ist eine Generator-Methode. */
+const MEMBER_MODIFIERS = new Set(["public", "private", "protected", "readonly", "static", "abstract", "override", "declare", "async", "get", "set", "accessor", "*"]);
+const MEMBER_START = new Set(["{", ",", ";", "}"]);
+const DECL_VARS = new Set(["let", "const", "var"]);
+/** Schlüsselwort direkt vor einem deklarierten Namen. */
+const DECL_NAME_HEADS = new Set(["let", "const", "var", "using", "function", "class", "interface", "type", "enum", "namespace", "module", "break", "continue"]);
+/** Nach diesen Schlüsselwörtern endet kein Ausdruck. */
+const NO_EXPRESSION_END = new Set(["return", "typeof", "new", "await", "yield", "case", "in", "of", "instanceof", "delete", "void", "do", "else", "throw", "export", "default", "break", "continue"]);
+const STATEMENT_HEADS = new Set([...DECL_VARS, "function", "class", "interface", "enum", "namespace", "module", "export", "import", "if", "for", "while", "switch", "return", "throw", "try", "break", "continue", "do", "with", "debugger", "abstract", "declare", "using"]);
+const TYPE_PREFIX = new Set(["keyof", "typeof", "readonly", "infer", "unique", "abstract", "new", "asserts", "|", "&"]);
+const CONTROL_HEADS = new Set(["if", "while", "for", "switch", "with"]);
+const PATTERN_STARTS = ["{", "[", ",", ":"];
+const PATTERN_ENDS = [",", "}", "]", "=", ":"];
+const CLOSER_OF = { "(": ")", "[": "]", "{": "}" };
+/** Davor beginnt im selben Rahmen eine Anweisung, auch ohne Zeilenwechsel. */
+const STATEMENT_BEFORE = [";", "{", "}", "export", "default", "else", ")", "do", "declare"];
+
+/**
+ * Maskierte Quelle. In `.tsx` liest maskSource `</` und `/>` als RegExp-Anfang
+ * und blankt bis zum Zeilenende; die beiden Schrägstriche werden vorher auf
+ * Leerzeichen gesetzt (gleiche Länge, in Zeichenkette und Kommentar ohne Wirkung).
+ */
+function maskSourceOf(source, tsx) {
+  if (!tsx) return { masked: maskSource(source), raw: source };
+  let raw = source;
+  for (let pass = 0; pass < 8; pass += 1) {
+    const masked = maskSource(raw);
+    const chars = raw.split("");
+    let changed = false;
+    for (let i = 0; i < chars.length; i += 1) {
+      if (raw[i] !== "/" || masked[i] !== " ") continue;
+      if (raw[i + 1] === ">" || raw[i - 1] === "<") {
+        chars[i] = " ";
+        changed = true;
+      }
+    }
+    if (!changed) return { masked, raw };
+    raw = chars.join("");
   }
-  return false;
+  return { masked: maskSource(raw), raw };
+}
+
+const lexMasked = (masked) => {
+  /** @type {{ t: string, i: number, line: number }[]} */
+  const tokens = [];
+  let line = 1;
+  let pos = 0;
+  for (const m of masked.matchAll(IO_TOKEN_RE)) {
+    for (let j = pos; j < m.index; j += 1) if (masked.charCodeAt(j) === 10) line += 1;
+    pos = m.index + m[0].length;
+    tokens.push({ t: m[0], i: m.index, line });
+  }
+  return tokens;
+};
+
+/**
+ * Templates der maskierten Quelle: Positionen der `}`, die einen Ausdruck
+ * `${…}` schließen (maskSource blendet `${` aus und lässt das `}` stehen), und
+ * zu jedem öffnenden Backtick die Stelle hinter dem schließenden.
+ */
+function templatesOf(source, masked) {
+  const closers = new Set();
+  /** @type {Map<number, number>} */
+  const ends = new Map();
+  const n = masked.length;
+  const template = (start) => {
+    for (let i = start + 1; i < n;) {
+      const c = source[i];
+      if (c === "\\") i += 2;
+      else if (c === "`") {
+        ends.set(start, i + 1);
+        return i + 1;
+      } else if (c === "$" && source[i + 1] === "{") i = expression(i + 2);
+      else i += 1;
+    }
+    ends.set(start, n);
+    return n;
+  };
+  const expression = (start) => {
+    let depth = 0;
+    for (let i = start; i < n; i += 1) {
+      const c = masked[i];
+      if (c === "`") i = template(i) - 1;
+      else if (c === "(" || c === "[" || c === "{") depth += 1;
+      else if (c === ")" || c === "]") depth -= 1;
+      else if (c === "}") {
+        if (depth === 0) {
+          closers.add(i);
+          return i + 1;
+        }
+        depth -= 1;
+      }
+    }
+    return n;
+  };
+  for (let i = 0; i < n; i += 1) if (masked[i] === "`") i = template(i) - 1;
+  return { closers, ends };
+}
+
+/**
+ * Positionen (Offset in `source`), an denen ein Browser-I/O-Global als Wert gelesen wird.
+ * @param {string} source
+ * @param {boolean} [tsx] `.tsx`: `<` beginnt ein JSX-Element, der Text dazwischen ist kein Code
+ * @returns {number[]}
+ */
+export function pwaIoValueUses(source, tsx = false) {
+  const { masked, raw } = maskSourceOf(source, tsx);
+  const { closers, ends } = templatesOf(raw, masked);
+  const toks = lexMasked(masked).filter((k) => !(k.t === "}" && closers.has(k.i)));
+  const tokenAt = new Map(toks.map((k, index) => [k.i, index]));
+  /** @type {number[]} */
+  const uses = [];
+  /** Index eines `)` → Art seiner Klammer (Parameterliste oder nicht). */
+  const closed = new Map();
+  /** Index eines `:` hinter `case`/`default`: danach beginnt ein Block, kein Objektliteral. */
+  const colonCase = new Set();
+
+  const txt = (k) => toks[k]?.t;
+  /** Index hinter einem Template, dessen öffnender Backtick Token k ist. */
+  const afterTemplate = (k) => tokenAt.get(ends.get(toks[k].i)) ?? k + 1;
+  const ident = (t) => t !== undefined && IDENT_RE.test(t);
+  const number = (t) => t !== undefined && t.charCodeAt(0) >= 48 && t.charCodeAt(0) <= 57;
+  const memberStart = (a) => MEMBER_START.has(a) || MEMBER_MODIFIERS.has(a);
+  const exprEnd = (tok) =>
+    tok !== undefined &&
+    ((ident(tok.t) && !NO_EXPRESSION_END.has(tok.t)) || number(tok.t) || tok.t === ")" || tok.t === "]" || tok.t === "}" || QUOTES.has(tok.t));
+  const optionalMarker = (k) => txt(k + 1) === "?" && txt(k + 2) === ":" && toks[k + 1].i + 1 === toks[k + 2].i;
+
+  /** Index des passenden Schlusszeichens; toks.length, wenn keines folgt. */
+  const closerOf = (k) => {
+    let depth = 0;
+    for (let j = k; j < toks.length; j += 1) {
+      const x = toks[j].t;
+      if (OPENERS.has(x)) depth += 1;
+      else if (x === ")" || x === "]" || x === "}") {
+        depth -= 1;
+        if (depth === 0) return x === CLOSER_OF[toks[k].t] ? j : toks.length;
+      }
+    }
+    return toks.length;
+  };
+  /** Passendes `>` zu einem `<`, solange es wie ein Typargument aussieht; sonst -1. */
+  const closeAngle = (k) => {
+    let depth = 0;
+    for (let j = k; j < toks.length; j += 1) {
+      const x = toks[j].t;
+      if (x === "<") depth += 1;
+      else if (x === ">") {
+        depth -= 1;
+        if (depth === 0) return j;
+      } else if (x === ";" || x === "{" || x === "}" || x === ")") return -1;
+    }
+    return -1;
+  };
+  /** Passendes `<` zu einem `>` (rückwärts); -1, wenn keines sicher ist. */
+  const openAngle = (j) => {
+    let depth = 0;
+    for (let i = j; i >= 0; i -= 1) {
+      const x = toks[i].t;
+      if (x === ">") depth += 1;
+      else if (x === "<") {
+        depth -= 1;
+        if (depth === 0) return i;
+      } else if (x === ";" || x === "{" || x === "}" || x === ")") return -1;
+    }
+    return -1;
+  };
+  /** Passendes Öffnungszeichen zu einem `)`/`]` (rückwärts); -1, wenn keines sicher ist. */
+  const openOf = (j) => {
+    let depth = 0;
+    for (let i = j; i >= 0; i -= 1) {
+      const x = toks[i].t;
+      if (x === ")" || x === "]") depth += 1;
+      else if (x === "(" || x === "[") {
+        depth -= 1;
+        if (depth === 0) return i;
+      } else if (x === ";" || x === "{") return -1;
+    }
+    return -1;
+  };
+
+  /* Typ-Überspringer: findet das Ende eines Typs ab Token k. */
+  const typeOperand = (k) => {
+    while (TYPE_PREFIX.has(txt(k))) k += 1;
+    const x = txt(k);
+    if (OPENERS.has(x)) k = closerOf(k) + 1;
+    else if (x === '"' || x === "'") k += 2;
+    else if (x === "`") {
+      let j = k + 1;
+      while (j < toks.length && txt(j) !== "`") j += 1;
+      k = j + 1;
+    } else if (x === "-") k += 2;
+    else k += 1;
+    for (;;) {
+      if (txt(k) === "." && ident(txt(k + 1))) k += 2;
+      else if (txt(k) === "<") {
+        const e = closeAngle(k);
+        if (e < 0) break;
+        k = e + 1;
+      } else break;
+    }
+    while (txt(k) === "[") k = closerOf(k) + 1;
+    // `=> T` setzt einen Funktionstyp nur hinter seiner Parameterliste fort; nach `void`
+    // oder einem Namen gehört der Pfeil zur Pfeilfunktion, deren Rückgabetyp wir gerade lesen.
+    if (x === "(" && txt(k) === "=>") k = skipType(k + 1);
+    if (txt(k) === "is") k = skipType(k + 1);
+    return k;
+  };
+  const skipType = (k) => {
+    k = typeOperand(k);
+    while (txt(k) === "|" || txt(k) === "&") k = typeOperand(k + 1);
+    if (txt(k) === "extends") {
+      k = skipType(k + 1);
+      if (txt(k) === "?") {
+        k = skipType(k + 1);
+        if (txt(k) === ":") k = skipType(k + 1);
+      }
+    }
+    return k;
+  };
+
+  /* Klauseln und Typ-Deklarationen überspringen: ihre Namen sind keine Werte. */
+  const skipImport = (k) => {
+    if (QUOTES.has(txt(k + 1))) return k + 3;
+    let j = k + 1;
+    while (j < toks.length && txt(j) !== "from" && txt(j) !== ";") {
+      if (txt(j - 1) === ")" && toks[j].line > toks[j - 1].line) break;
+      j += 1;
+    }
+    return QUOTES.has(txt(j + 1)) ? j + 3 : j + 1;
+  };
+  const skipExport = (k) => {
+    let j = k + 1;
+    if (txt(j) === "type") j += 1;
+    if (txt(j) === "{") return closerOf(j) + 1;
+    while (j < toks.length && txt(j) !== "from" && txt(j) !== ";") j += 1;
+    return QUOTES.has(txt(j + 1)) ? j + 3 : j + 1;
+  };
+  const skipInterface = (k) => {
+    let j = k + 2;
+    if (txt(j) === "<") j = closeAngle(j) + 1;
+    for (;;) {
+      if (txt(j) === "extends") j = skipType(j + 1);
+      else if (txt(j) === ",") j = skipType(j + 1);
+      else break;
+    }
+    return txt(j) === "{" ? closerOf(j) + 1 : j;
+  };
+  const typeAliasEnd = (k) => {
+    let j = k + 2;
+    if (txt(j) === "<") {
+      const e = closeAngle(j);
+      if (e < 0) return -1;
+      j = e + 1;
+    }
+    if (txt(j) !== "=") return -1;
+    j = skipType(j + 1);
+    return txt(j) === ";" ? j + 1 : j;
+  };
+
+  const isPattern = (kind) => kind === "pattern" || kind === "pattern-name";
+
+  /* Klammern einordnen. */
+  const parenKind = (k, stack) => {
+    const p = txt(k - 1);
+    if (CONTROL_HEADS.has(p) || (p === "await" && txt(k - 2) === "for")) return "control";
+    if (p === "catch") return "params";
+    let j = k - 1;
+    if (txt(j) === ">") {
+      const o = openAngle(j);
+      j = o < 0 ? -1 : o - 1;
+    }
+    // `function (` steht schon direkt davor; sonst Name und davor `function` (`function* f(`)
+    // oder Member-Position in Klasse/Objektliteral (`onOpen(ws) {`).
+    let head = txt(j) === "function";
+    const frame = stack[stack.length - 1];
+    if (!head && (ident(txt(j)) || txt(j) === "]")) {
+      // berechneter Name `[Symbol.iterator](…) {`: Member-Position vor der Klammer
+      let a = txt(txt(j) === "]" ? openOf(j) - 1 : j - 1);
+      if (a === "*") a = txt(j - 2);
+      head = a === "function" || (frame?.kind === "class" || frame?.kind === "object") && memberStart(a);
+    }
+    if (head) return "params";
+    const e = closerOf(k);
+    if (txt(e + 1) === "=>") return "params";
+    if (txt(e + 1) === ":" && txt(skipType(e + 2)) === "=>") return "params";
+    return ident(p) || number(p) || p === ")" || p === "]" || p === ">" || QUOTES.has(p) ? "call" : "group";
+  };
+  const braceKind = (k, stack, state) => {
+    const p = txt(k - 1);
+    if (state.classDepth === stack.length) {
+      state.classDepth = -1;
+      state.heritage = false;
+      return "class";
+    }
+    if (state.enumDepth === stack.length) {
+      state.enumDepth = -1;
+      return "enum";
+    }
+    if (p === undefined || p === "=>" || p === ")" || p === "else" || p === "try" || p === "finally" || p === "do") return "block";
+    if (p === ":" && colonCase.has(k - 1)) return "block";
+    if (DECL_VARS.has(p) || p === "using") return stack[stack.length - 1].varDecl ? "pattern-name" : "pattern";
+    const frame = stack[stack.length - 1];
+    if (isPattern(frame.kind) && PATTERN_STARTS.includes(p)) return "pattern";
+    if (frame.kind === "params" && (p === "(" || p === ",")) return "pattern-name";
+    if (p === "return") return "object";
+    if (ident(p) || number(p) || p === "]" || p === "}" || p === ";" || p === "{") return "block";
+    return "object";
+  };
+  const bracketKind = (k, stack) => {
+    const p = txt(k - 1);
+    const frame = stack[stack.length - 1];
+    if (frame.kind === "class" && memberStart(p)) return "class"; // Index-Signatur
+    if (DECL_VARS.has(p)) return frame.varDecl ? "pattern-name" : "pattern";
+    if (isPattern(frame.kind) && PATTERN_STARTS.includes(p)) return "pattern";
+    if (frame.kind === "params" && (p === "(" || p === ",")) return "pattern-name";
+    return "array";
+  };
+  /** `name?: T` oder `name: T` in Parameterliste, Klasse oder Variablen-Deklaration; `): T` nach Parameterliste. */
+  const colonStartsType = (k, stack) => {
+    const P = toks[k - 1];
+    if (P === undefined) return false;
+    if (P.t === ")") return closed.get(k - 1) === "params";
+    // `({ a }: T)`, `const [a]: T`: Annotation hinter dem Destrukturierungsmuster, das der Name ist;
+    // `[key: string]: T`: Index-Signatur
+    if (P.t === "}" || P.t === "]") return closed.get(k - 1) === "pattern-name" || closed.get(k - 1) === "class-index";
+    const frame = stack[stack.length - 1];
+    const declaration = frame.kind === "params" || frame.kind === "class" || frame.varDecl;
+    if (P.t === "?") return optionalMarker(k - 2) && declaration;
+    if (!(ident(P.t) || number(P.t) || QUOTES.has(P.t))) return false;
+    if (toks[k - 2]?.t === "?") return false;
+    return declaration;
+  };
+
+  /* JSX (.tsx): Element, Attribute, Kinder; Text ist kein Code, Ausdrücke in `{…}` schon.
+     `</` und `/>` stehen in der maskierten Quelle auf Leerzeichen — die zwei Hilfen
+     lesen deshalb die Originalquelle. */
+  const method = (open) => {
+    const after = txt(closerOf(open) + 1);
+    if (after === "{") return true;
+    if (after === ":") {
+      const end = skipType(closerOf(open) + 2);
+      return txt(end) === "{" || txt(end) === ";";
+    }
+    return false;
+  };
+  const tagEnd = (j) => {
+    while (j < toks.length && txt(j) !== ">") j += 1;
+    return j + 1;
+  };
+  /** Schließt das `>` an Token k ein selbstschließendes Element (`/>`)? */
+  const selfClosing = (k) => {
+    let i = toks[k].i - 1;
+    while (i >= 0 && (source[i] === " " || source[i] === "\t")) i -= 1;
+    return source[i] === "/";
+  };
+  const closesTag = (k) => source[toks[k].i + 1] === "/";
+  const jsx = (k) => {
+    let j = k + 1;
+    if (txt(j) === ">") return jsxChildren(j + 1);
+    if (txt(j) === "/") return tagEnd(j);
+    j += 1;
+    while (txt(j) === "." || txt(j) === ":") j += 2;
+    for (;;) {
+      const x = txt(j);
+      if (x === undefined) return j;
+      if (x === "/" && txt(j + 1) === ">") return j + 2;
+      if (x === ">") return selfClosing(j) ? j + 1 : jsxChildren(j + 1);
+      if (x === "{") {
+        j = container(j);
+        continue;
+      }
+      if (x === "=") {
+        // Wert: Ausdruck `{…}`, Element oder Zeichenkette (in der maskierten Quelle zwei Anführungszeichen)
+        if (txt(j + 1) === "{") {
+          j = container(j + 1);
+          continue;
+        }
+        if (txt(j + 1) === "<") {
+          j = jsx(j + 1);
+          continue;
+        }
+        if (txt(j + 1) === "`") {
+          j = afterTemplate(j + 1);
+          continue;
+        }
+        j += QUOTES.has(txt(j + 1)) ? 3 : 2;
+        continue;
+      }
+      j += 1;
+    }
+  };
+  const jsxChildren = (j) => {
+    while (j < toks.length) {
+      const x = txt(j);
+      if (x === "{") {
+        j = container(j);
+        continue;
+      }
+      if (x === "<") {
+        if (txt(j + 1) === "/" || closesTag(j)) return tagEnd(j);
+        j = jsx(j);
+        continue;
+      }
+      j += 1;
+    }
+    return j;
+  };
+  const container = (k) => {
+    const e = closerOf(k);
+    walk(k + 1, e, [{ ch: "{", kind: "jsx", varDecl: false }]);
+    return e + 1;
+  };
+
+  /** Schlüssel, deklarierter Name, Eigenschaft eines anderen Objekts: kein Wert. */
+  const isValueUse = (k, stack) => {
+    const p = txt(k - 1);
+    const n = txt(k + 1);
+    if (p === "." || p === "?.") {
+      let j = k - 2;
+      while (txt(j) === "!" || txt(j) === "?") j -= 1;
+      return PWA_GLOBAL_OBJECTS.has(txt(j));
+    }
+    if (DECL_NAME_HEADS.has(p)) return false;
+    if (n === "=>") return false;
+    // Ternär (`c ? fetch : g`) und `case fetch:` sind Werte; sonst Schlüssel, Label, Parameter- oder Property-Name
+    if (n === ":" || optionalMarker(k)) return p === "?" || p === "case";
+    const frame = stack[stack.length - 1];
+    if (frame.kind === "class" && memberStart(p)) return false;
+    if (frame.kind === "enum" && (p === "{" || p === ",")) return false;
+    if (frame.kind === "object" && memberStart(p) && n === "(" && method(k + 1)) return false;
+    if (frame.kind === "params" && (p === "(" || p === "," || p === "...") && [",", ")", "=", ":"].includes(n)) return false;
+    if (isPattern(frame.kind) && PATTERN_STARTS.includes(p) && PATTERN_ENDS.includes(n)) return false;
+    if (frame.varDecl && (DECL_VARS.has(p) || p === ",") && ["=", ":", ";", "of", "in"].includes(n)) return false;
+    return true;
+  };
+
+  function walk(from, to, stack) {
+    /** Klammer-Tiefe, in der der Körper einer angefangenen Klasse oder Enumeration aufgeht. */
+    const state = { classDepth: -1, enumDepth: -1, heritage: false };
+    let k = from;
+    while (k < to && k < toks.length) {
+      const t = toks[k].t;
+      const prev = k > 0 ? toks[k - 1] : undefined;
+      const frame = stack[stack.length - 1];
+
+      if (tsx && t === "<" && (txt(k + 1) === "/" || closesTag(k))) {
+        k = tagEnd(k);
+        continue;
+      }
+      if (tsx && t === "<" && !(prev && (ident(prev.t) || number(prev.t) || QUOTES.has(prev.t) || prev.t === ")" || prev.t === "]"))) {
+        k = jsx(k);
+        continue;
+      }
+      if (t === "import" && txt(k + 1) !== "(" && txt(k + 1) !== ".") {
+        k = skipImport(k);
+        continue;
+      }
+      if (t === "export" && (["{", "*"].includes(txt(k + 1)) || (txt(k + 1) === "type" && ["{", "*"].includes(txt(k + 2))))) {
+        k = skipExport(k);
+        continue;
+      }
+      if (t === "interface" && ident(txt(k + 1))) {
+        k = skipInterface(k);
+        continue;
+      }
+      if (t === "enum" && ident(txt(k + 1))) state.enumDepth = stack.length;
+      if (t === "type" && ident(txt(k + 1))) {
+        const end = typeAliasEnd(k);
+        if (end >= 0) {
+          k = end;
+          continue;
+        }
+      }
+      if ((t === "as" || t === "satisfies") && exprEnd(prev)) {
+        k = skipType(k + 1);
+        continue;
+      }
+      if (t === "class" && (["{", "extends", "implements"].includes(txt(k + 1)) || ident(txt(k + 1)))) state.classDepth = stack.length;
+      if (state.classDepth === stack.length && (t === "extends" || t === "implements")) state.heritage = true;
+      // Erbe einer Klasse ist Typposition: class X extends Base<T> implements A, B
+      if (state.classDepth === stack.length && (t === "extends" || t === "implements" || (t === "," && state.heritage))) {
+        k = skipType(k + 1);
+        continue;
+      }
+      if (t === "<" && prev && ident(prev.t) && (state.classDepth === stack.length || txt(closeAngle(k) + 1) === "(")) {
+        // Typargumente im Klassenkopf (class X<T>) oder eines Aufrufs (foo<T>(…))
+        const e = closeAngle(k);
+        if (e >= 0) {
+          k = e + 1;
+          continue;
+        }
+      }
+      if (!tsx && t === "<" && !exprEnd(prev) && ident(txt(k + 1))) {
+        // nur .ts: Typparameter einer Pfeilfunktion (<T>(…) => …) oder alte Typbehauptung (<T>wert);
+        // in .tsx beginnt `<` an dieser Stelle immer ein JSX-Element
+        const e = closeAngle(k);
+        const after = txt(e + 1);
+        if (e >= 0 && (IDENT_RE.test(after ?? "") || number(after) || QUOTES.has(after) || ["(", "{", "[", "!", "-", "+", "..."].includes(after))) {
+          k = e + 1;
+          continue;
+        }
+      }
+      if (t === ")" || t === "]" || t === "}") {
+        if (stack.length > 1) {
+          if ((t === ")" && frame.ch === "(") || (t !== ")" && isPattern(frame.kind))) closed.set(k, frame.kind);
+          if (t === "]" && frame.kind === "class") closed.set(k, "class-index");
+          stack.pop();
+          if (state.classDepth > stack.length) state.classDepth = -1;
+          if (state.enumDepth > stack.length) state.enumDepth = -1;
+        }
+        k += 1;
+        continue;
+      }
+      if (OPENERS.has(t)) {
+        const kind = t === "(" ? parenKind(k, stack) : t === "[" ? bracketKind(k, stack) : braceKind(k, stack, state);
+        stack.push({ ch: t, kind, varDecl: false });
+        k += 1;
+        continue;
+      }
+      if (t === ":") {
+        const isCase = txt(k - 1) === "default" || txt(k - 2) === "case";
+        if (isCase) colonCase.add(k);
+        k = isCase || !colonStartsType(k, stack) ? k + 1 : skipType(k + 1);
+        continue;
+      }
+      // Anweisung im selben Rahmen: Variablen-Deklaration bis `;` oder zum nächsten Kopf
+      if (frame) {
+        const head = prev === undefined || STATEMENT_BEFORE.includes(prev.t) || prev.line < toks[k].line;
+        if (t === ";") frame.varDecl = false;
+        else if (head && STATEMENT_HEADS.has(t)) frame.varDecl = DECL_VARS.has(t);
+      }
+      if (PWA_IO_SET.has(t) && isValueUse(k, stack)) uses.push(toks[k].i);
+      k += 1;
+    }
+  }
+
+  walk(0, toks.length, [{ ch: null, kind: "block", varDecl: false }]);
+  return [...new Set(uses)];
+}
+
+function pwaLayerHasIo(source, tsx = false) {
+  return pwaIoValueUses(source, tsx).length > 0;
 }
 
 function classExtends(source) {
