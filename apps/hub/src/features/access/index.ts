@@ -35,3 +35,7 @@ export function createAccessFeature(deps: AccessFeatureDeps): AccessFeature {
 }
 
 export type { AccessInventorySource, AccessIo, AccessNotify, AccessStateSource, AccessWatchDb } from "./application/ports.ts";
+
+/** EPIC-P112 T112.115: hubctl secrets nutzt Parser und Pfad über die Feature-Tür. */
+export { parseSecrets } from "./domain/secrets-file.ts";
+export { secretsFilePath } from "./application/secrets-path.ts";

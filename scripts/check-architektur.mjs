@@ -2,7 +2,7 @@
 /**
  * EPIC-P112 T112.1 — `check:architektur` (Epic §3.2).
  *
- * Misst N1–N18 gegen die Zielwerte und sperrt Rückschritte gegenüber
+ * Misst N1–N18 und N20 gegen die Zielwerte und sperrt Rückschritte gegenüber
  * `origin/main` (oder `--ref`). Ohne Parser; Importe über scanImports/
  * maskSource aus check-core-migration; LIMITS aus check-max-lines (Import-
  * Nachweis, Zählung der Ausnahmen bleibt dateibasiert).
@@ -18,7 +18,7 @@
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import { maskSource, routeDepsFields, scanImports, treeOf } from "./check-core-migration.mjs";
 import { LIMITS } from "./check-max-lines.mjs";
@@ -130,9 +130,10 @@ const TARGETS = Object.freeze({
   N16: 0,
   N17: { maxScc: 0, noCircular: 0 },
   N18: "floor",
+  N20: 0,
 });
 
-const LIST_IDS = new Set(["N6", "N7", "N8", "N9", "N10", "N11", "N15", "N16"]);
+const LIST_IDS = new Set(["N6", "N7", "N8", "N9", "N10", "N11", "N15", "N16", "N20"]);
 const USAGE =
   "Aufruf: npm run check:architektur -- [--status | --metric Nk [--scope hub/f|pwa/f] | --note-1 | --json] [--ref REV] [--root ORDNER]";
 
@@ -795,6 +796,25 @@ export function measure(tree, { n10 } = {}) {
     };
   }
 
+  // N20 (T112.115): hubctl ist presentation — Features nur über index.ts, composition/ nur in cli.ts
+  {
+    const entries = [];
+    for (const p of tree.paths) {
+      if (!p.startsWith("apps/hubctl/src/") || !SOURCE_EXT.test(p) || D_TS.test(p)) continue;
+      const dir = posix.dirname(p);
+      const bad = scanImports(tree.text(p)).some((i) => {
+        if (!i.spec.startsWith(".")) return false;
+        const target = posix.normalize(posix.join(dir, i.spec.replace(/\\/g, "/")));
+        const feat = target.match(/^apps\/hub\/src\/features\/[^/]+\/(.+)$/);
+        if (feat) return !/^index(\.ts)?$/.test(feat[1]);
+        if (/^apps\/hub\/src\/composition(\/|$)/.test(target)) return p !== "apps/hubctl/src/cli.ts";
+        return false;
+      });
+      if (bad) entries.push(p);
+    }
+    metrics.N20 = { id: "N20", value: entries.length, entries };
+  }
+
   return metrics;
 }
 
@@ -994,7 +1014,7 @@ export function parseArgs(argv) {
     else if (a === "--help" || a === "-h") out.mode = "help";
     else return { error: `unbekanntes Argument: ${a}` };
   }
-  if (out.mode === "metric" && out.metric && !/^N([1-9]|1[0-8])$/.test(out.metric)) {
+  if (out.mode === "metric" && out.metric && !/^N([1-9]|1[0-9]|20)$/.test(out.metric)) {
     return { error: `Messgröße ungültig: ${out.metric}` };
   }
   if (out.scope && !/^(hub|pwa)\/[^/]+$/.test(out.scope)) {
