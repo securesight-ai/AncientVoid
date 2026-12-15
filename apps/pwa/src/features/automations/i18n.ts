@@ -1,0 +1,188 @@
+/**
+ * Feature-Texte Automations — generiert (EPIC-P112 T112.60 / R6, T112.104).
+ * Quelle: scripts/i18n-catalog/features.json — nicht von Hand pflegen.
+ * tAutomations(key): Schlüssel geprüft vom Compiler. tAutomationsDynamic(key): zur Laufzeit gebildete
+ * Schlüssel, nur im Namensraum des Eigentümers. Gemeinsame Texte (common) bleiben bei shared `t`.
+ */
+// shared `t` gereicht: eine Importzeile für eigene und gemeinsame Texte.
+import { translate, t, type I18nParams } from "../../shared/i18n/index.ts";
+export { t };
+
+const de = {
+  "automations.abandon_ab": "Aufgeben…",
+  "automations.abandon_note": "Notiz (warum aufgeben?)",
+  "automations.action": "Aktion",
+  "automations.as_of": "Stand:",
+  "automations.at_most_100": "(höchstens 100 Einträge)",
+  "automations.at_most_frag": "· höchstens",
+  "automations.automation_type": "Automationart",
+  "automations.catchup_frag": "· Nachholfenster:",
+  "automations.catchup_window": "Nachholfenster (Minuten)",
+  "automations.choose_existing_swarm": "Vorhandenen Swarm wählen",
+  "automations.close_abandoned": "Als aufgegeben abschließen",
+  "automations.cron_5_fields": "Cron (5 Felder)",
+  "automations.cron_fields": "Cron (min Std Tag Monat WT)",
+  "automations.cron_session_trigger": "Cron-Job · Session-Trigger",
+  "automations.daily": "täglich",
+  "automations.deadline_open": "(Frist",
+  "automations.direct_checkout": "direct-Checkout (P38-Lease)",
+  "automations.dummy": "dummy",
+  "automations.edit": "Bearbeiten",
+  "automations.execution_host": "Ausführungshost",
+  "automations.external_automations": "Externe Automatismen",
+  "automations.frozen_frame": "Eingefrorener Rahmen:",
+  "automations.git_status": "git-status",
+  "automations.host_frag": "· Host",
+  "automations.hourly": "stündlich",
+  "automations.label": "Label",
+  "automations.last ": "zuletzt",
+  "automations.max_parallel": "max. parallel",
+  "automations.max_parallel_frag": "· Maximal parallel:",
+  "automations.minutes_approval_version": "Minuten · Freigabeversion:",
+  "automations.missed_until": "Verpasste Termine bis",
+  "automations.model_optional": "Modell (optional)",
+  "automations.morning_briefing": "Morgen-Briefing",
+  "automations.new_disabled":
+    "Neue und geänderte Automationen beginnen deaktiviert — die Aktivierung ist die Freigabe.",
+  "automations.next_occurrence": "nächster Termin:",
+  "automations.next_occurrences": "Nächste Termine",
+  "automations.no_occurrence": "Kein Termin im unterstützten Kalenderhorizont.",
+  "automations.no_registered_actions":
+    "Keine registrierten Aktionen für dieses Projekt gefunden.",
+  "automations.no_runs": "Noch keine Läufe.",
+  "automations.none_yet": "Noch keine Automationen.",
+  "automations.offline_locked":
+    "Offline / Host nicht erreichbar — gespeicherter Stand, Änderungen gesperrt.",
+  "automations.offline_saved": "Offline — gespeicherter Stand.",
+  "automations.open": "öffnen",
+  "automations.parallel": "parallel",
+  "automations.path_to_repo": "/pfad/zum/repo",
+  "automations.precheck": "Vorprüfung:",
+  "automations.precheck_action": "Precheck-Aktion (optional, registriert)",
+  "automations.preset": "Preset",
+  "automations.prompt": "Prompt",
+  "automations.prompt_keep": "Prompt (leer lassen behält den bisherigen Auftrag)",
+  "automations.reason": "Grund:",
+  "automations.result": "Ergebnis:",
+  "automations.saved_history": "Gespeicherter Verlauf vom",
+  "automations.schedule": "Zeitplan",
+  "automations.script_start": "Skript-Start · Miniskript",
+  "automations.script_start_desc":
+    "Der Skript-Start führt die Aktion ohne Shell im Projekt aus — mit Zeitplan wird sie zum cron-artigen Miniskript-Trigger.",
+  "automations.service_agent_swarm": "Service · Agenten-Swarm",
+  "automations.session_arrow": "Session ↗",
+  "automations.start_now": "Jetzt starten",
+  "automations.start_session": "Session starten",
+  "automations.start_temp_session": "Temporäre Session starten",
+  "automations.swarm_arrow": "Swarm ↗",
+  "automations.swarm_frame_online":
+    "Der vollständige Swarm-Rahmen ist online über die eingefrorene Vorlage abrufbar.",
+  "automations.swarm_template": "Swarm-Vorlage",
+  "automations.target": "Ziel:",
+  "automations.this_host": "Dieser Host",
+  "automations.time_local": "Uhrzeit (Ortszeit)",
+  "automations.time_zone": "Zeitzone",
+  "automations.type": "Art",
+  "automations.weekdays": "Wochentage",
+  "automations.weekdays_short": "werktags",
+  "automations.weekly": "wöchentlich",
+  "automations.what_run_should": "Was der Lauf tun soll…",
+  "automations.what_session_should": "Was die Session tun soll…",
+  "automations.worker_frag": "· Worker:",
+  "automations.worktree_default": "Worktree (Standard)",
+} as const;
+
+const en: Record<keyof typeof de, string> = {
+  "automations.abandon_ab": "Abandon…",
+  "automations.abandon_note": "Note (why abandon?)",
+  "automations.action": "Action",
+  "automations.as_of": "As of: ",
+  "automations.at_most_100": "(at most 100 entries)",
+  "automations.at_most_frag": "· at most ",
+  "automations.automation_type": "Automation type",
+  "automations.catchup_frag": "· Catch-up window: ",
+  "automations.catchup_window": "Catch-up window (minutes)",
+  "automations.choose_existing_swarm": "Choose existing swarm",
+  "automations.close_abandoned": "Close as abandoned",
+  "automations.cron_5_fields": "Cron (5 fields)",
+  "automations.cron_fields": "Cron (min hr day month DOW)",
+  "automations.cron_session_trigger": "Cron job · session trigger",
+  "automations.daily": "daily",
+  "automations.deadline_open": "(deadline ",
+  "automations.direct_checkout": "direct checkout (P38 lease)",
+  "automations.dummy": "dummy",
+  "automations.edit": "Edit",
+  "automations.execution_host": "Execution host",
+  "automations.external_automations": "External automations",
+  "automations.frozen_frame": "Frozen frame: ",
+  "automations.git_status": "git-status",
+  "automations.host_frag": "· Host ",
+  "automations.hourly": "hourly",
+  "automations.label": "Label",
+  "automations.last ": "last ",
+  "automations.max_parallel": "max. parallel",
+  "automations.max_parallel_frag": "· Max parallel: ",
+  "automations.minutes_approval_version": "Minutes · approval version: ",
+  "automations.missed_until": "Missed occurrences until ",
+  "automations.model_optional": "Model (optional)",
+  "automations.morning_briefing": "Morning briefing",
+  "automations.new_disabled":
+    "New and changed automations start disabled — enabling is the approval.",
+  "automations.next_occurrence": "next occurrence: ",
+  "automations.next_occurrences": "Next occurrences",
+  "automations.no_occurrence": "No occurrence within the supported calendar horizon.",
+  "automations.no_registered_actions": "No registered actions found for this project.",
+  "automations.no_runs": "No runs yet.",
+  "automations.none_yet": "No automations yet.",
+  "automations.offline_locked": "Offline / host unreachable — saved state, changes locked.",
+  "automations.offline_saved": "Offline — saved state.",
+  "automations.open": "open",
+  "automations.parallel": "parallel",
+  "automations.path_to_repo": "/path/to/repo",
+  "automations.precheck": "Precheck: ",
+  "automations.precheck_action": "Precheck action (optional, registered)",
+  "automations.preset": "Preset",
+  "automations.prompt": "Prompt",
+  "automations.prompt_keep": "Prompt (leave empty to keep the current prompt)",
+  "automations.reason": "Reason: ",
+  "automations.result": "Result: ",
+  "automations.saved_history": "Saved history from ",
+  "automations.schedule": "Schedule",
+  "automations.script_start": "Script start · mini-script",
+  "automations.script_start_desc":
+    "Script start runs the action in the project without a shell — with a schedule it becomes a cron-like mini-script trigger.",
+  "automations.service_agent_swarm": "Service · agent swarm",
+  "automations.session_arrow": "Session ↗",
+  "automations.start_now": "Start now",
+  "automations.start_session": "Start session",
+  "automations.start_temp_session": "Start temporary session",
+  "automations.swarm_arrow": "Swarm ↗",
+  "automations.swarm_frame_online":
+    "The full swarm frame is available online via the frozen template.",
+  "automations.swarm_template": "Swarm template",
+  "automations.target": "Target: ",
+  "automations.this_host": "This host",
+  "automations.time_local": "Time (local time)",
+  "automations.time_zone": "Time zone",
+  "automations.type": "Type",
+  "automations.weekdays": "Weekdays",
+  "automations.weekdays_short": "weekdays",
+  "automations.weekly": "weekly",
+  "automations.what_run_should": "What the run should do…",
+  "automations.what_session_should": "What the session should do…",
+  "automations.worker_frag": "· Worker: ",
+  "automations.worktree_default": "Worktree (default)",
+};
+
+const catalogs = { de, en };
+
+export type AutomationsI18nKey = keyof typeof de;
+export type AutomationsI18nPattern = `automations.${string}`;
+
+export function tAutomations(key: AutomationsI18nKey, params?: I18nParams): string {
+  return translate(catalogs, key, params);
+}
+
+export function tAutomationsDynamic(key: AutomationsI18nPattern, params?: I18nParams): string {
+  return translate(catalogs, key, params);
+}

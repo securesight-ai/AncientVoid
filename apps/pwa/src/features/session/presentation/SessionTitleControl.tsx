@@ -5,6 +5,7 @@ import { projectName } from "../domain/project-name.ts";
 import { touchField } from "../application/shell-kit.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { useViewModel } from "./use-view-model.ts";
+import { tSession } from "../i18n.ts";
 
 export function SessionTitleControl() {
   const {
@@ -26,7 +27,7 @@ export function SessionTitleControl() {
       }}
     >
       <input
-        aria-label={t("session.new_title")}
+        aria-label={tSession("session.new_title")}
         value={titleDraft}
         maxLength={80}
         onFocus={() => touchField("session_title")}
@@ -41,7 +42,7 @@ export function SessionTitleControl() {
       type="button"
       class="session-top-heading"
       aria-haspopup="dialog"
-      title={t("session.show_full_title")}
+      title={tSession("session.show_full_title")}
       onClick={() => setTitleModalOpen(true)}
     >
       <span class="session-top-title">{title ?? projectName(session.project)}</span>

@@ -6,6 +6,7 @@ import { useFabClearance } from "./use-fab-clearance.ts";
 import { sttFrame } from "../application/frame.ts";
 import { usePushToTalk } from "./use-push-to-talk.ts";
 import { SttModeMenu } from "./SttModeMenu.tsx";
+import { tStt } from "../i18n.ts";
 
 const DRAG_THRESHOLD = 8;
 // ADR-0095: wer den Knopf **gehalten** drueckt, will die Quelle waehlen — kurzes
@@ -217,13 +218,13 @@ export function NyxFab({ renderSprite }: { renderSprite: NyxFabSprite }) {
         >
           {stt.active && (
             <div class="nyx-fab-state" data-testid="nyx-fab-state">
-              ⏹ {stt.recording ? "Aufnahme" : "Diktat"} {t("session.running")} {mmss} {t("stt.stops_typing")}
+              ⏹ {stt.recording ? "Aufnahme" : "Diktat"} {t("session.running")} {mmss} {tStt("stt.stops_typing")}
             </div>
           )}
-          {stt.active && stt.browserPfad && <div class="dim" data-testid="nyx-fab-cloud">{t("stt.browser_recognition")}</div>}
+          {stt.active && stt.browserPfad && <div class="dim" data-testid="nyx-fab-cloud">{tStt("stt.browser_recognition")}</div>}
           {stt.active && stt.streamNotice && <div class="dim">{stt.streamNotice}</div>}
-          {stt.active && stt.restarts > 0 && <div class="dim">{t("stt.recognition")} {stt.restarts}{t("stt.restarted")}</div>}
-          {stt.partial && <div class="dim">{t("stt.word_for_word")}</div>}
+          {stt.active && stt.restarts > 0 && <div class="dim">{tStt("stt.recognition")} {stt.restarts}{tStt("stt.restarted")}</div>}
+          {stt.partial && <div class="dim">{tStt("stt.word_for_word")}</div>}
           {stt.partial && <div class="nyx-fab-words" data-testid="nyx-fab-words">{stt.partial}</div>}
           {stt.info && !stt.error && <div class="dim">{stt.info}</div>}
           {stt.error && <div class="err">{stt.error}</div>}

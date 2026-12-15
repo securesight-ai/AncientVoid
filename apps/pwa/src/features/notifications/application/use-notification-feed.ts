@@ -10,6 +10,7 @@ import { soundCategoryOf } from "../domain/sound-category.ts";
 import { APPROVAL_KINDS, hasApprovalCandidates } from "../domain/urgency.ts";
 import { TOAST_MS, type Toast } from "../domain/toasts.ts";
 import type { HubNotification } from "../domain/types.ts";
+import { tNotifications } from "../i18n.ts";
 
 const POLL_MS = 4000;
 /** BUG-0049: a short blip (a few seconds) is no outage — announce "nicht erreichbar" (and later "wieder da") only after this many failed polls in a row. */
@@ -127,10 +128,10 @@ export function useNotificationFeed(panelOpen: { current: boolean }) {
             // bleibt stehen, der Ausfall zählt sichtbar wie ein toter Hub.
             failures.current += 1;
             if (failures.current === HUB_DOWN_AFTER) {
-              toast({ key: `hub-${Date.now()}`, level: "warning", kind: null, title: t("notifications.hub_down"), detail: t("notifications.hub_down_detail"), sessionId: null, hostId: null });
+              toast({ key: `hub-${Date.now()}`, level: "warning", kind: null, title: tNotifications("notifications.hub_down"), detail: tNotifications("notifications.hub_down_detail"), sessionId: null, hostId: null });
             }
           } else {
-            if (failures.current >= HUB_DOWN_AFTER) toast({ key: `hub-${Date.now()}`, level: "success", kind: null, title: t("notifications.hub_back"), detail: null, sessionId: null, hostId: null });
+            if (failures.current >= HUB_DOWN_AFTER) toast({ key: `hub-${Date.now()}`, level: "success", kind: null, title: tNotifications("notifications.hub_back"), detail: null, sessionId: null, hostId: null });
             failures.current = 0;
             take(null, page);
           }
@@ -138,7 +139,7 @@ export function useNotificationFeed(panelOpen: { current: boolean }) {
           if (!alive) return;
           failures.current += 1;
           if (failures.current === HUB_DOWN_AFTER) {
-            toast({ key: `hub-${Date.now()}`, level: "warning", kind: null, title: t("notifications.hub_down"), detail: t("notifications.hub_down_detail"), sessionId: null, hostId: null });
+            toast({ key: `hub-${Date.now()}`, level: "warning", kind: null, title: tNotifications("notifications.hub_down"), detail: tNotifications("notifications.hub_down_detail"), sessionId: null, hostId: null });
           }
         }
         // EPIC-P6 T6.6: other hosts' notifications through this hub. A host

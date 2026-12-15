@@ -11,6 +11,7 @@ import { isPopoutWindow } from "./windows.ts";
 import { closeAllWindows, closeWindow, cycle, followAddress, pinCurrent, setSwitcherOpen, snapshotOf, switchTo, useWindows, type SwitchDir } from "./phone-windows-store.ts";
 import { describe } from "./phone-card.ts";
 import { useDockGestures } from "./phone-dock-gestures.ts";
+import { tApp } from "../i18n.ts";
 
 /**
  * Fenster am Handy (Entwurf 2026-12-03_fenster, Variante A ohne Griff): ⧉ im Kopf legt die Ansicht ab,
@@ -46,8 +47,8 @@ export function PhoneWindowControls() {
         <button
           type="button"
           class="pw-pin"
-          aria-label={t("windows.pin")}
-          title={t("windows.pin")}
+          aria-label={tApp("windows.pin")}
+          title={tApp("windows.pin")}
           onClick={() => {
             pinCurrent();
             setFlash(true);
@@ -61,8 +62,8 @@ export function PhoneWindowControls() {
         <button
           type="button"
           class={`pw-count${inWindow ? " in-window" : ""}${flash ? " flash" : ""}`}
-          aria-label={t("windows.open_switcher", { count })}
-          title={t("windows.open_switcher", { count })}
+          aria-label={tApp("windows.open_switcher", { count })}
+          title={tApp("windows.open_switcher", { count })}
           onClick={() => setSwitcherOpen(true)}
         >
           <span aria-hidden="true" class="pw-stack" />
@@ -84,13 +85,13 @@ export function PhoneWindowMenuItem({ run }: { run: (fn: () => void) => void }) 
   if (windows.active === null) {
     return (
       <button type="button" onClick={() => run(pinCurrent)}>
-        ⧉ {t("windows.pin")}
+        ⧉ {tApp("windows.pin")}
       </button>
     );
   }
   return (
     <button type="button" onClick={() => run(() => setSwitcherOpen(true))}>
-      {t("windows.open_switcher", { count: windows.windows.length })}
+      {tApp("windows.open_switcher", { count: windows.windows.length })}
     </button>
   );
 }
@@ -150,10 +151,10 @@ function WindowCard({ id, hash, current, main, onOpen, onClose }: { id: string |
     >
       <header class="pw-card-head">
         <TabIcon name={card.icon} />
-        <span class="pw-card-kind">{main ? t("windows.main") : card.kind}</span>
+        <span class="pw-card-kind">{main ? tApp("windows.main") : card.kind}</span>
         <span class="pw-grow" />
         {onClose && (
-          <button type="button" class="pw-card-close" aria-label={t("windows.close", { title: card.title })} title={t("windows.close", { title: card.title })} onClick={onClose}>
+          <button type="button" class="pw-card-close" aria-label={tApp("windows.close", { title: card.title })} title={tApp("windows.close", { title: card.title })} onClick={onClose}>
             ×
           </button>
         )}
@@ -192,14 +193,14 @@ function WindowSwitcher() {
   const hub = useHubStatus();
   const sorted = [...windows.windows].sort((a, b) => Number(describe(b.hash, hub).call) - Number(describe(a.hash, hub).call));
   return (
-    <div class="pw-switcher" role="dialog" aria-modal="true" aria-label={t("windows.switcher")} onClick={(e) => e.target === e.currentTarget && close()}>
+    <div class="pw-switcher" role="dialog" aria-modal="true" aria-label={tApp("windows.switcher")} onClick={(e) => e.target === e.currentTarget && close()}>
       <div class="pw-switcher-head">
-        <h2>{t("windows.switcher")}</h2>
+        <h2>{tApp("windows.switcher")}</h2>
         <span class="pw-badge">{windows.windows.length}</span>
         <span class="pw-grow" />
         {windows.windows.length > 0 && (
           <button type="button" class="pw-ghost" onClick={() => closeAllWindows()}>
-            {t("windows.close_all")}
+            {tApp("windows.close_all")}
           </button>
         )}
         <button type="button" class="pw-ghost" aria-label={t("common.close")} onClick={close}>
@@ -212,7 +213,7 @@ function WindowSwitcher() {
           <WindowCard key={w.id} id={w.id} hash={w.hash} main={false} current={windows.active === w.id} onOpen={() => open(w.id)} onClose={() => closeWindow(w.id)} />
         ))}
       </div>
-      <p class="pw-hint">{windows.windows.length === 0 ? t("windows.empty") : t("windows.hint")}</p>
+      <p class="pw-hint">{windows.windows.length === 0 ? tApp("windows.empty") : tApp("windows.hint")}</p>
     </div>
   );
 }

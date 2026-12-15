@@ -9,20 +9,20 @@ import { CommandForm } from "./CommandForm.tsx";
 import { CommandOutcome } from "./CommandOutcome.tsx";
 import { QuickJumps } from "./QuickJumps.tsx";
 import { deviceSession } from "../../../shared/session/device.ts";
+import { tCommands } from "../i18n.ts";
 const commandBarListeners = new Set<() => void>();
 const TRANSFORM_TEXT: Record<string, string> = {
-  correct: t("commands.tr_correct"),
-  shorten: t("commands.tr_shorten"),
-  translate_en: t("commands.tr_en"),
-  translate_de: t("commands.tr_de"),
-  improve: t("commands.tr_improve"),
+  correct: tCommands("commands.tr_correct"),
+  shorten: tCommands("commands.tr_shorten"),
+  translate_en: tCommands("commands.tr_en"),
+  translate_de: tCommands("commands.tr_de"),
+  improve: tCommands("commands.tr_improve"),
 };
 
 /** Open the command bar from anywhere. */
 export function openCommandBar(): void {
   for (const fn of commandBarListeners) fn();
 }
-
 /**
  * T9.4 (ADR-0027): one text entry for the whole hub — Ctrl/Cmd+K or ✦.
  * Reading and navigating run at once; anything that changes something
@@ -177,29 +177,29 @@ export function CommandBar({
       if (first?.op === "field.fill") {
         const id = String(first.args.field) as CommandsFieldId;
         const f = shell.field(id);
-        if (!f) throw new Error(t("commands.field_not_open"));
+        if (!f) throw new Error(tCommands("commands.field_not_open"));
         setEdit({
           field: id,
           before: f.get(),
           after: String(first.args.text),
-          label: t("commands.registered"),
+          label: tCommands("commands.registered"),
           applied: true,
         });
         f.set(String(first.args.text));
-        setResults([{ op: first.op, ok: true, detail: t("commands.registered_not_sent") }]);
+        setResults([{ op: first.op, ok: true, detail: tCommands("commands.registered_not_sent") }]);
         return;
       }
       if (first?.op === "field.transform") {
         const id = String(first.args.field) as CommandsFieldId;
         const f = shell.field(id);
-        if (!f) throw new Error(t("commands.field_not_open"));
+        if (!f) throw new Error(tCommands("commands.field_not_open"));
         const before = f.get();
         const out = await api.commandTransform(before, String(first.args.transform));
         setEdit({
           field: id,
           before,
           after: out.text,
-          label: `${TRANSFORM_TEXT[String(first.args.transform)] ?? t("commands.tr_edit")} · ${out.provider} ${out.model} · ${(out.latencyMs / 1000).toFixed(1)} s`,
+          label: `${TRANSFORM_TEXT[String(first.args.transform)] ?? tCommands("commands.tr_edit")} · ${out.provider} ${out.model} · ${(out.latencyMs / 1000).toFixed(1)} s`,
           applied: false,
         });
         return;
@@ -210,7 +210,7 @@ export function CommandBar({
       if (!embedded && res.results.every((r) => r.ok) && p.steps.every((s) => s.risk === "read"))
         setOpen(false);
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : t("commands.failed_fallback"));
+      setMessage(err instanceof Error ? err.message : tCommands("commands.failed_fallback"));
     } finally {
       setBusy(false);
     }
@@ -237,7 +237,7 @@ export function CommandBar({
       )
         await execute(p);
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : t("commands.plan_failed"));
+      setMessage(err instanceof Error ? err.message : tCommands("commands.plan_failed"));
     } finally {
       setBusy(false);
     }
@@ -260,7 +260,7 @@ export function CommandBar({
       <div
         class={`command-sheet${embedded ? " command-card" : ""}`}
         role={embedded ? "region" : "dialog"}
-        aria-label={embedded ? t("knowledge.search") : t("commands.voice_order")}
+        aria-label={embedded ? t("knowledge.search") : tCommands("commands.voice_order")}
         ref={sheet}
       >
         <CommandForm

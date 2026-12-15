@@ -1,4 +1,3 @@
-import { t } from "../shared/i18n/index.ts";
 import { Sheet, Button } from "../shared/ui/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import {
@@ -8,6 +7,7 @@ import {
   type ShortcutInfo,
   registerShortcut,
 } from "./shortcut-registry.ts";
+import { tApp } from "./i18n.ts";
 
 /**
  * EPIC-P51 T51.7: `?` öffnet die Kürzel-Übersicht — vollständig aus der
@@ -60,31 +60,31 @@ export function CheatSheet() {
     .filter((s): s is ShortcutInfo => s?.scope === "overlay" && s.id !== "cheatsheet.close");
 
   return (
-    <Sheet open onClose={() => setOpen(false)} label={t("app.shortcut_overview")} class="cheatsheet">
+    <Sheet open onClose={() => setOpen(false)} label={tApp("app.shortcut_overview")} class="cheatsheet">
       <div class="cheatsheet-title">
-        <strong>{t("app.keyboard_shortcuts")}</strong>
-        <Button aria-label={t("app.close_overview")} onClick={() => setOpen(false)}>
+        <strong>{tApp("app.keyboard_shortcuts")}</strong>
+        <Button aria-label={tApp("app.close_overview")} onClick={() => setOpen(false)}>
           ✕
         </Button>
       </div>
       {openOverlays.length > 0 && (
         <>
-          <div class="cheatsheet-head dim">{t("app.just_open")}</div>
+          <div class="cheatsheet-head dim">{tApp("app.just_open")}</div>
           {openOverlays.map((s) => (
             <Row key={s.id} info={s} />
           ))}
         </>
       )}
-      <div class="cheatsheet-head dim">{t("app.everywhere")}</div>
+      <div class="cheatsheet-head dim">{tApp("app.everywhere")}</div>
       {globalKm.map((s) => (
         <Row key={s.id} info={s} />
       ))}
-      <div class="cheatsheet-head dim">{t("app.input_interaction")}</div>
+      <div class="cheatsheet-head dim">{tApp("app.input_interaction")}</div>
       {local.map((s) => (
         <Row key={s.id} info={s} />
       ))}
       <div class="dim cheatsheet-note">
-        {t("app.assignments_in")} <code>{t("app.tastatur_docs")}</code> {t("app.firefox_note")}
+        {tApp("app.assignments_in")} <code>{tApp("app.tastatur_docs")}</code> {tApp("app.firefox_note")}
       </div>
     </Sheet>
   );

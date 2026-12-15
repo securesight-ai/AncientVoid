@@ -1,5 +1,5 @@
 import { isCompactionCommand } from "@ancientvoid/contracts";
-import { t } from "../../../shared/i18n/index.ts";
+import { tComposer } from "../i18n.ts";
 
 /**
  * ADR-0042 (EPIC-P25 T25.4): pure logic for the composer's slash layer.
@@ -32,7 +32,7 @@ export function slashSuggestions(value: string, commands: readonly SlashCommand[
  */
 export function slashNotice(value: string, commands: readonly SlashCommand[]): string | null {
   if (isCompactionCommand(value) && !commands.some((c) => c.name === "/compact")) {
-    return t("composer.compaction_unavailable");
+    return tComposer("composer.compaction_unavailable");
   }
   const first = /^(\S+)(\s[\s\S]*)?$/.exec(value);
   if (!first || !first[1].startsWith("/")) return null;

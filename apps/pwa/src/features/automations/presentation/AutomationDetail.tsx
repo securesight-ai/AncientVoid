@@ -4,6 +4,7 @@ import type { AutomationHistoryEntry, AutomationInfo, SwarmStart } from "@ancien
 import { outcomeLabel, REASON_LABEL, scheduleText, STATE_LABEL } from "../domain/labels.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { automationsFrame, useClient } from "../application/frame.ts";
+import { tAutomations } from "../i18n.ts";
 
 export function AutomationDetail({ info, offline, cacheKey, host }: { info: AutomationInfo; offline: boolean; cacheKey: string; host: string | null }) {
   const api = useClient();
@@ -46,39 +47,39 @@ export function AutomationDetail({ info, offline, cacheKey, host }: { info: Auto
   const target = definition.target;
   return <div class="swarm-detail" data-testid="automation-detail">
     <h3>{definition.label}</h3>
-    <p class="swarm-meta">{t("automations.schedule")} {scheduleText(info)} {t("automations.max_parallel_frag")} {definition.grant.maxParallel} {t("automations.catchup_frag")} {definition.grant.missedGraceMs / 60_000} {t("automations.minutes_approval_version")} {definition.generation}</p>
-    <p class="swarm-meta">{t("automations.precheck")} {definition.precheckActionId ?? "keine"} {t("automations.deadline_open")} {definition.precheckDeadlineMs / 1000} s)</p>
-    <p class="swarm-meta">{t("automations.target")} {target.kind === "session" ? `${target.harness}${target.model ? ` · ${target.model}` : ""} · ${target.workdir} · ${target.project}` : target.kind === "script" ? `Skript ${target.actionId} · ${target.project}` : target.kind === "loop" ? `Dark-Lauf ${target.loop} · ${target.target ?? "Ziel aus dem Ereignis"} · ${target.project}` : `Swarm-Vorlage ${target.templateId}`}</p>
+    <p class="swarm-meta">{tAutomations("automations.schedule")} {scheduleText(info)} {tAutomations("automations.max_parallel_frag")} {definition.grant.maxParallel} {tAutomations("automations.catchup_frag")} {definition.grant.missedGraceMs / 60_000} {tAutomations("automations.minutes_approval_version")} {definition.generation}</p>
+    <p class="swarm-meta">{tAutomations("automations.precheck")} {definition.precheckActionId ?? "keine"} {tAutomations("automations.deadline_open")} {definition.precheckDeadlineMs / 1000} s)</p>
+    <p class="swarm-meta">{tAutomations("automations.target")} {target.kind === "session" ? `${target.harness}${target.model ? ` · ${target.model}` : ""} · ${target.workdir} · ${target.project}` : target.kind === "script" ? `Skript ${target.actionId} · ${target.project}` : target.kind === "loop" ? `Dark-Lauf ${target.loop} · ${target.target ?? "Ziel aus dem Ereignis"} · ${target.project}` : `Swarm-Vorlage ${target.templateId}`}</p>
     {templateError && <p role="alert">{templateError}</p>}
-    {template && <div><p>{t("automations.frozen_frame")} {template.project} {t("automations.worker_frag")} {template.frame.adapters.join(", ")} {t("automations.at_most_frag")} {template.frame.maxParallel} {t("automations.parallel")}</p>{template.plan?.tasks.map(task => <details key={task.id}><summary>{task.title} · {task.adapter}{task.model ? ` · ${task.model}` : ""}</summary><pre>{task.prompt}</pre></details>)}</div>}
-    {offline && target.kind === "swarm" && <p>{t("automations.swarm_frame_online")}</p>}
-    <h4>{t("automations.next_occurrences")}</h4>
+    {template && <div><p>{tAutomations("automations.frozen_frame")} {template.project} {tAutomations("automations.worker_frag")} {template.frame.adapters.join(", ")} {tAutomations("automations.at_most_frag")} {template.frame.maxParallel} {tAutomations("automations.parallel")}</p>{template.plan?.tasks.map(task => <details key={task.id}><summary>{task.title} · {task.adapter}{task.model ? ` · ${task.model}` : ""}</summary><pre>{task.prompt}</pre></details>)}</div>}
+    {offline && target.kind === "swarm" && <p>{tAutomations("automations.swarm_frame_online")}</p>}
+    <h4>{tAutomations("automations.next_occurrences")}</h4>
     <ul class="automation-occurrences" data-testid="automation-preview">{info.nextOccurrences.map(o => <li key={o.utc}>{o.local} ({o.utc})</li>)}</ul>
-    {info.nextOccurrences.length === 0 && <p>{t("automations.no_occurrence")}</p>}
+    {info.nextOccurrences.length === 0 && <p>{tAutomations("automations.no_occurrence")}</p>}
     <h4>{t("session.history")}</h4>
     {error && <div class="files-error" role="alert">{error}</div>}
-    {cachedAt && history && <p data-testid="automation-history-asof">{t("automations.saved_history")} <time dateTime={cachedAt}>{new Date(cachedAt).toLocaleString("de-DE")}</time> {t("automations.at_most_100")}{offline ? "" : " — aktueller Abruf fehlgeschlagen"}.</p>}
+    {cachedAt && history && <p data-testid="automation-history-asof">{tAutomations("automations.saved_history")} <time dateTime={cachedAt}>{new Date(cachedAt).toLocaleString("de-DE")}</time> {tAutomations("automations.at_most_100")}{offline ? "" : " — aktueller Abruf fehlgeschlagen"}.</p>}
     {!history && !error && <div class="ui-empty">{t("common.loading_short")}</div>}
-    {history?.length === 0 && !error && <div class="ui-empty">{t("automations.no_runs")}</div>}
+    {history?.length === 0 && !error && <div class="ui-empty">{tAutomations("automations.no_runs")}</div>}
     {!!history?.length && <ul class="swarm-tasks" data-testid="automation-history">{history.map(entry => <li key={entry.claimKey} class="swarm-task">
       <div class="swarm-task-head"><span class="swarm-pill">{STATE_LABEL[entry.state] ?? entry.state}</span><span>{entry.occurrenceUtc}</span></div>
       <div class="swarm-task-meta">
-        {entry.reason && <>{t("automations.reason")} {REASON_LABEL[entry.reason] ?? entry.reason} · </>}
-        {entry.outcome && <>{t("automations.result")} {outcomeLabel(entry.outcome)} · </>}
+        {entry.reason && <>{tAutomations("automations.reason")} {REASON_LABEL[entry.reason] ?? entry.reason} · </>}
+        {entry.outcome && <>{tAutomations("automations.result")} {outcomeLabel(entry.outcome)} · </>}
         {entry.detail && <p>{entry.detail}</p>}
-        {entry.missedThroughUtc && <p>{t("automations.missed_until")} {entry.missedThroughUtc}</p>}
-        {entry.sessionId && <a href={automationsFrame().shell.sessionHash(entry.sessionId, automationsFrame().shell.remoteHost(host))}>{t("automations.session_arrow")}</a>}
-        {entry.swarmId && <a href={`#/swarms?swarm=${encodeURIComponent(entry.swarmId)}${host ? `&host=${encodeURIComponent(host)}` : ""}`}>{t("automations.swarm_arrow")}</a>}
+        {entry.missedThroughUtc && <p>{tAutomations("automations.missed_until")} {entry.missedThroughUtc}</p>}
+        {entry.sessionId && <a href={automationsFrame().shell.sessionHash(entry.sessionId, automationsFrame().shell.remoteHost(host))}>{tAutomations("automations.session_arrow")}</a>}
+        {entry.swarmId && <a href={`#/swarms?swarm=${encodeURIComponent(entry.swarmId)}${host ? `&host=${encodeURIComponent(host)}` : ""}`}>{tAutomations("automations.swarm_arrow")}</a>}
       </div>
       {/* ADR-0072: ohne Referenz gibt es keinen Abgleich — nur ein Mensch kann den Plan wieder freigeben. */}
       {entry.state === "unknown" && !entry.sessionId && !entry.swarmId && (resolving === entry.claimKey
         ? <form  onSubmit={e => { e.preventDefault(); void resolve(entry.claimKey); }}>
-          <label>{t("automations.abandon_note")}<input value={note} maxLength={300} required onInput={e => setNote(e.currentTarget.value)} /></label>
-          <Button type="submit" disabled={offline || !note.trim()}>{t("automations.close_abandoned")}</Button>
+          <label>{tAutomations("automations.abandon_note")}<input value={note} maxLength={300} required onInput={e => setNote(e.currentTarget.value)} /></label>
+          <Button type="submit" disabled={offline || !note.trim()}>{tAutomations("automations.close_abandoned")}</Button>
           <Button onClick={() => { setResolving(null); setNote(""); setResolveError(""); }}>{t("common.cancel")}</Button>
           {resolveError && <div class="files-error" role="alert">{resolveError}</div>}
         </form>
-        : <Button disabled={offline} onClick={() => { setResolving(entry.claimKey); setNote(""); setResolveError(""); }}>{t("automations.abandon_ab")}</Button>)}
+        : <Button disabled={offline} onClick={() => { setResolving(entry.claimKey); setNote(""); setResolveError(""); }}>{tAutomations("automations.abandon_ab")}</Button>)}
     </li>)}</ul>}
   </div>;
 }

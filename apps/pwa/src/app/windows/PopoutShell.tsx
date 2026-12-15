@@ -21,6 +21,7 @@ import { HEARTBEAT_MS, SESSION_VIEW_KINDS, VIEW_LABEL, VIEW_TAB, type SessionVie
 import { rememberWindowGeometry, onWindowMessage, openPopout, postWindowMessage, startWindowHub } from "./windows.ts";
 import { projectName } from "../project-name.ts";
 import { Button } from "../../shared/ui/index.ts";
+import { tApp } from "../i18n.ts";
 
 type ViewTarget = Extract<WindowTarget, { kind: SessionViewKind }>;
 function isViewTarget(target: WindowTarget): target is ViewTarget {
@@ -151,8 +152,8 @@ export function PopoutShell() {
     window.close();
   };
 
-  if (!target) return <div class="popout-shell"><div class="ui-empty">{t("windows.window_no_target")}</div></div>;
-  if (!getToken()) return <div class="popout-shell"><div class="ui-empty">{t("windows.not_signed_in")}</div></div>;
+  if (!target) return <div class="popout-shell"><div class="ui-empty">{tApp("windows.window_no_target")}</div></div>;
+  if (!getToken()) return <div class="popout-shell"><div class="ui-empty">{tApp("windows.not_signed_in")}</div></div>;
   return (
     <div class="popout-shell">
       <header class="popout-bar">
@@ -160,10 +161,10 @@ export function PopoutShell() {
           ⧉ {isViewTarget(target) ? `${VIEW_LABEL[target.kind]} · ${sessionLabel}` : target.kind === "queue" ? "Warteschlange" : target.kind === "nyx" ? "Nyx" : target.kind === "tool" ? "Werkzeug" : target.kind === "filetree" ? "Dateibaum" : target.kind === "vault" ? `Notizen${target.path ? ` · ${target.path.split("/").pop()}` : ""}` : target.kind === "browser" ? `Browser · ${sessionLabel}` : target.kind === "device" ? "Android-Geräte" : target.kind === "graph" ? `Repo-Graph · ${sessionLabel}` : target.kind === "file" ? `Datei · ${target.path.split("/").pop()}` : sessionLabel}
         </span>
         <Button onClick={giveBack}>
-          {t("windows.back_to_app")}
+          {tApp("windows.back_to_app")}
         </Button>
       </header>
-      {!online && <div class="popout-offline" role="status">{t("windows.offline_reconnect")}</div>}
+      {!online && <div class="popout-offline" role="status">{tApp("windows.offline_reconnect")}</div>}
       {isViewTarget(target) ? (
         // ADR-0068: genau diese Ansicht — keine Reiter, kein Antwortfeld, kein Session-Menü.
         error ? (
@@ -255,7 +256,7 @@ export function PopoutShell() {
             page={target.page}
             onClose={giveBack}
             onSwitchToken={() => location.reload()}
-            closeLabel={t("windows.back_to_app")}
+            closeLabel={tApp("windows.back_to_app")}
             escCloses={false}
           />
         </div>

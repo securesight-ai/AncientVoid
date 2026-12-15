@@ -5,6 +5,7 @@ import { projectName } from "../domain/project-name.ts";
 import { ConfirmDialog, Modal } from "../../../shared/ui/index.ts";
 import { MainSyncModal } from "./MainSyncModal.tsx";
 import { useViewModel } from "./use-view-model.ts";
+import { tSession } from "../i18n.ts";
 
 export function SessionDialogs() {
   const v = useViewModel();
@@ -19,8 +20,8 @@ export function SessionDialogs() {
       <Modal
         open={titleModalOpen}
         onClose={() => setTitleModalOpen(false)}
-        label={t("session.title_modal_label")}
-        title={t("session.title_modal_label")}
+        label={tSession("session.title_modal_label")}
+        title={tSession("session.title_modal_label")}
         testid="session-title-modal"
       >
         <p class="session-title-modal-text">{title ?? projectName(session.project)}</p>
@@ -30,19 +31,19 @@ export function SessionDialogs() {
         <dl class="kv-list session-title-details">
           {[
             [t("status.harness"), isLoop ? harnessLabel : `${record.adapter} · ${harnessLabel}`],
-            [t("common.model"), isLoop && !modelLabel ? t("session.no_report") : shownModel],
+            [t("common.model"), isLoop && !modelLabel ? tSession("session.no_report") : shownModel],
             [t("loops.loop"), isLoop ? record.adapter.slice("loop:".length) : t("loops.no_loop")],
             ...(loopView
               ? [
-                  [t("loops.mode"), loopView.mode ?? t("session.no_report")],
-                  ...(loopView.line ? [[t("session.details_line"), loopView.line]] : []),
+                  [t("loops.mode"), loopView.mode ?? tSession("session.no_report")],
+                  ...(loopView.line ? [[tSession("session.details_line"), loopView.line]] : []),
                 ]
               : []),
             ...(record.permissionMode || !isLoop
-              ? [[t("session.details_permission"), record.permissionMode ?? t("session.no_report")]]
+              ? [[tSession("session.details_permission"), record.permissionMode ?? tSession("session.no_report")]]
               : []),
-            [t("session.details_control"), record.controlMode],
-            [t("session.quota_adapter_wide"), quota.level === "none" ? t("session.no_report") : quota.text],
+            [tSession("session.details_control"), record.controlMode],
+            [tSession("session.quota_adapter_wide"), quota.level === "none" ? tSession("session.no_report") : quota.text],
             [t("common.host"), hostLabel],
           ].map(([label, value]) => (
             <div class="kv-row" key={label as string}>
@@ -69,11 +70,11 @@ export function SessionDialogs() {
             .deleteSession(session.id)
             .then(leaveArchived)
             .catch((err: unknown) =>
-              setReplyError(err instanceof Error ? err.message : t("session.delete_failed")),
+              setReplyError(err instanceof Error ? err.message : tSession("session.delete_failed")),
             );
         }}
         title={t("common.delete")}
-        body={t("session.delete_forever_q")}
+        body={tSession("session.delete_forever_q")}
         danger
         confirmLabel={t("common.delete")}
       />

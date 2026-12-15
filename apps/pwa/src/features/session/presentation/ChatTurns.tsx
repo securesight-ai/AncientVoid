@@ -13,6 +13,7 @@ import { ArtifactCards } from "./Artifacts.tsx";
 import { fileHash } from "../domain/session-link.ts";
 import type { FileLinkContext } from "../../../shared/ui/index.ts";
 import { sessionDevice } from "../application/frame.ts";
+import { tSession } from "../i18n.ts";
 
 /**
  * EPIC-P43 T43.4: der Chat in Zügen (turns.ts). Laufende Arbeit steht offen, der laufende Schritt
@@ -107,7 +108,7 @@ export function ChatTurns({
           )}
           {i === dividerAt && (
             <div class="new-divider" id="seit-letztem-besuch">
-              {t("session.new_since_last_visit_cap")}
+              {tSession("session.new_since_last_visit_cap")}
             </div>
           )}
           {item.kind === "event" ? (
@@ -121,10 +122,10 @@ export function ChatTurns({
           ) : item.kind === "unknown" ? (
             <div class="turn-unknown" data-seq={item.firstSeq}>
               <span>
-                {item.count} {item.count === 1 ? t("session.unknown_event") : t("session.unknown_events")}
+                {item.count} {item.count === 1 ? tSession("session.unknown_event") : tSession("session.unknown_events")}
               </span>
               <button type="button" class="link-btn" onClick={onOpenVerlauf}>
-                {t("session.view_in_history")}
+                {tSession("session.view_in_history")}
               </button>
             </div>
           ) : (
@@ -174,7 +175,7 @@ function WorkNote({ event }: { event: NormalizedEvent }) {
   </>;
 }
 
-const STATE_LABEL: Record<Step["state"], string> = { running: t("session.running"), ok: "fertig", error: t("notifications.section_errors"), open: t("session.no_result") };
+const STATE_LABEL: Record<Step["state"], string> = { running: t("session.running"), ok: "fertig", error: t("notifications.section_errors"), open: tSession("session.no_result") };
 
 function StepRow({ step, current, sessionRef }: { step: Step; current: boolean; sessionRef: SessionRef | undefined }) {
   const [detail, setDetail] = useState(false);
@@ -198,8 +199,8 @@ function StepRow({ step, current, sessionRef }: { step: Step; current: boolean; 
       <ToolImageScan bilder={treffer.vorschlaege} nichtGezeigt={treffer.nichtGezeigt} />
       {detail && (
         <div class="turn-step-io">
-          {step.use && <StepPart label={t("composer.input")} event={step.use} />}
-          {step.result ? <StepPart label={t("composer.output")} event={step.result} /> : <div class="dim">{STATE_LABEL[step.state]}</div>}
+          {step.use && <StepPart label={tSession("session.input")} event={step.use} />}
+          {step.result ? <StepPart label={tSession("session.output")} event={step.result} /> : <div class="dim">{STATE_LABEL[step.state]}</div>}
         </div>
       )}
     </li>

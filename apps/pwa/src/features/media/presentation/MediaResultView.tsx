@@ -8,6 +8,7 @@ import { remoteHost } from "../../../shared/session/host.ts";
 import { mediaFrame } from "../application/frame.ts";
 import { NEW_SESSION_HASH, sessionHash, type HandOverTarget } from "../domain/hand-over-target.ts";
 import { projectName } from "../domain/project-name.ts";
+import { tMedia } from "../i18n.ts";
 
 /**
  * EPIC-P10.5 (ADR-0030): das Ergebnis einer Video-Analyse — Schlüsselbilder,
@@ -29,7 +30,7 @@ function Frame({ jobId, file, alt }: { jobId: string; file: string; alt: string 
       if (url) URL.revokeObjectURL(url);
     };
   }, [jobId, file]);
-  return src ? <img class="media-frame-img" src={src} alt={alt} loading="lazy" /> : <span class="media-frame-img placeholder">{t("media.image_loading")}</span>;
+  return src ? <img class="media-frame-img" src={src} alt={alt} loading="lazy" /> : <span class="media-frame-img placeholder">{tMedia("media.image_loading")}</span>;
 }
 
 export function ResultView({ job, result, sessions }: { job: MediaJob; result: MediaResult; sessions: HandOverTarget[] }) {
@@ -81,11 +82,11 @@ export function ResultView({ job, result, sessions }: { job: MediaJob; result: M
     <div class="media-result">
       <Card class="media-use">
         <label class="dim" for="media-target">
-          {t("media.use_as_attachment")}
+          {tMedia("media.use_as_attachment")}
         </label>
         <div class="row" style="gap: 8px; flex-wrap: wrap">
-          <select id="media-target" value={target} onChange={(e) => setTarget((e.target as HTMLSelectElement).value)} aria-label={t("media.target_session")}>
-            <option value="new">{t("media.new_session")}</option>
+          <select id="media-target" value={target} onChange={(e) => setTarget((e.target as HTMLSelectElement).value)} aria-label={tMedia("media.target_session")}>
+            <option value="new">{tMedia("media.new_session")}</option>
             {local.slice(0, 20).map((s) => (
               <option key={s.id} value={s.id}>
                 {(s.title ?? projectName(s.project) ?? s.id).slice(0, 50)} · {s.adapter}
@@ -93,7 +94,7 @@ export function ResultView({ job, result, sessions }: { job: MediaJob; result: M
             ))}
           </select>
           <Button disabled={!job.resultAttachmentId} onClick={() => void use()} variant="primary">
-            {t("media.use_in_session")}
+            {tMedia("media.use_in_session")}
           </Button>
         </div>
       </Card>
@@ -113,7 +114,7 @@ export function ResultView({ job, result, sessions }: { job: MediaJob; result: M
       )}
       {result.chapters.length > 0 && (
         <section>
-          <h3>{t("media.chapters")}</h3>
+          <h3>{tMedia("media.chapters")}</h3>
           <ol class="media-chapters">
             {result.chapters.map((c) => (
               <li key={c.startMs}>
@@ -125,7 +126,7 @@ export function ResultView({ job, result, sessions }: { job: MediaJob; result: M
       )}
       {result.frames.length > 0 && (
         <section>
-          <h3>{t("media.keyframes")}{result.frames.length})</h3>
+          <h3>{tMedia("media.keyframes")}{result.frames.length})</h3>
           <div class="media-frames">
             {result.frames.map((f, i) => (
               <figure key={f.file} class="media-frame">
@@ -134,8 +135,8 @@ export function ResultView({ job, result, sessions }: { job: MediaJob; result: M
                 </button>
                 <figcaption>
                   <Stamp ms={f.atMs} />
-                  {f.description && <div class="media-desc">{t("media.description_open")}{f.via ?? "Modell"}{t("media.may_err")} {f.description}</div>}
-                  {f.ocr && <div class="media-ocr">{t("media.text_in_image")} {f.ocr.slice(0, 300)}</div>}
+                  {f.description && <div class="media-desc">{tMedia("media.description_open")}{f.via ?? "Modell"}{tMedia("media.may_err")} {f.description}</div>}
+                  {f.ocr && <div class="media-ocr">{tMedia("media.text_in_image")} {f.ocr.slice(0, 300)}</div>}
                 </figcaption>
               </figure>
             ))}
@@ -152,9 +153,9 @@ export function ResultView({ job, result, sessions }: { job: MediaJob; result: M
         </section>
       )}
       <section>
-        <h3>{t("media.transcript")} {result.transcriptVia ? <span class="dim">· {result.transcriptVia}</span> : null}</h3>
+        <h3>{tMedia("media.transcript")} {result.transcriptVia ? <span class="dim">· {result.transcriptVia}</span> : null}</h3>
         <div class="media-transcript" ref={transcript}>
-          {result.transcript.length === 0 && <div class="dim">{t("media.no_transcript")}</div>}
+          {result.transcript.length === 0 && <div class="dim">{tMedia("media.no_transcript")}</div>}
           {result.transcript.map((s, i) => (
             <div key={i} class={`media-line ${focus === i ? "focus" : ""}`}>
               <Stamp ms={s.startMs} /> {s.text}
@@ -168,7 +169,7 @@ export function ResultView({ job, result, sessions }: { job: MediaJob; result: M
         <div class="media-lightbox" data-testid="media-lightbox" onClick={() => setFocusFrameIndex(null)}>
           <figure onClick={(e) => e.stopPropagation()}>
             <Frame jobId={job.id} file={focusFrame.file} alt={`Bild bei ${formatTimestamp(focusFrame.atMs)}`} />
-            <figcaption>{t("media.image_at")} {formatTimestamp(focusFrame.atMs)}</figcaption>
+            <figcaption>{tMedia("media.image_at")} {formatTimestamp(focusFrame.atMs)}</figcaption>
             <Button onClick={() => setFocusFrameIndex(null)}>
               {t("common.close")}
             </Button>

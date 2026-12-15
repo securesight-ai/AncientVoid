@@ -3,6 +3,7 @@ import { useState } from "preact/hooks";
 import type { Swarm } from "@ancientvoid/contracts";
 import { Button } from "../../../shared/ui/index.ts";
 import type { SwarmAdapterInfo, SwarmClient, SwarmProject } from "../application/ports.ts";
+import { tSwarm } from "../i18n.ts";
 
 export function NewSwarmForm({
   api,
@@ -66,8 +67,8 @@ export function NewSwarmForm({
   /** Schrittfolge nach dem „Neue Session"-Muster (T60.5): Ziel → Projekt → Rahmen → Start. */
   return (
     <form class="ui-card form-grid swarm-new" data-testid="swarm-new" onSubmit={(e) => { e.preventDefault(); void start(); }}>
-      <h3>{t("swarm.new_swarm")}</h3>
-      <label>{t("swarm.title")} <input value={title} onInput={(e) => setTitle((e.target as HTMLInputElement).value)} /></label>
+      <h3>{tSwarm("swarm.new_swarm")}</h3>
+      <label>{tSwarm("swarm.title")} <input value={title} onInput={(e) => setTitle((e.target as HTMLInputElement).value)} /></label>
       <label>{t("newsession.target")} <textarea rows={3} value={goal} onInput={(e) => setGoal((e.target as HTMLTextAreaElement).value)} /></label>
       <label>{t("newsession.project")}
         <select value={project} onChange={(e) => setProject((e.currentTarget as HTMLSelectElement).value)}>
@@ -75,7 +76,7 @@ export function NewSwarmForm({
         </select>
       </label>
       <fieldset>
-        <legend>{t("swarm.worker_adapter")}</legend>
+        <legend>{tSwarm("swarm.worker_adapter")}</legend>
         {adapters.map((a) => (
           <label class="swarm-adapter">
             <input type="checkbox" checked={selected.includes(a.id)} onChange={() => toggle(a.id)} /> {a.id}
@@ -83,12 +84,12 @@ export function NewSwarmForm({
         ))}
       </fieldset>
       <div class="swarm-new-row">
-        <label>{t("swarm.coordinator")} <input value={coordinatorAdapter} onInput={(e) => setCoordinatorAdapter((e.target as HTMLInputElement).value)} /></label>
-        <label>{t("swarm.parallelism")} <input type="number" min={1} max={8} value={maxParallel} onInput={(e) => setMaxParallel(Number((e.target as HTMLInputElement).value))} /></label>
+        <label>{tSwarm("swarm.coordinator")} <input value={coordinatorAdapter} onInput={(e) => setCoordinatorAdapter((e.target as HTMLInputElement).value)} /></label>
+        <label>{tSwarm("swarm.parallelism")} <input type="number" min={1} max={8} value={maxParallel} onInput={(e) => setMaxParallel(Number((e.target as HTMLInputElement).value))} /></label>
       </div>
-      <label>{t("swarm.allowed_models")} <input value={modelsText} placeholder={t("swarm.empty_default")} onInput={(e) => setModelsText((e.target as HTMLInputElement).value)} /></label>
+      <label>{tSwarm("swarm.allowed_models")} <input value={modelsText} placeholder={tSwarm("swarm.empty_default")} onInput={(e) => setModelsText((e.target as HTMLInputElement).value)} /></label>
       {error && <div class="files-error" role="alert">{error}</div>}
-      <Button type="submit" disabled={busy || offline} variant="primary">{t("swarm.start_swarm")}</Button>
+      <Button type="submit" disabled={busy || offline} variant="primary">{tSwarm("swarm.start_swarm")}</Button>
     </form>
   );
 }

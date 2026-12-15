@@ -4,6 +4,7 @@ import type { FileMeta } from "@ancientvoid/contracts";
 import { EmptyState } from "../../../shared/ui/index.ts";
 import type { FilesApi } from "../application/ports.ts";
 import { formatBytes } from "../domain/files-model.ts";
+import { tFiles } from "../i18n.ts";
 
 export function SvgView({ api, target, meta }: { api: FilesApi; target: string; meta: FileMeta }) {
   const [url, setUrl] = useState<string | null>(null);
@@ -27,11 +28,11 @@ export function ArchiveView({ api, target, meta }: { api: FilesApi; target: stri
     return () => { alive = false; };
   }, [target, meta.path, meta.revision]);
   if (!res) return <EmptyState text={t("common.loading")} />;
-  if ("error" in res) return <div class="files-error" role="status">{res.error} {t("files.hex_original_quote")}</div>;
+  if ("error" in res) return <div class="files-error" role="status">{res.error} {tFiles("files.hex_original_quote")}</div>;
   return (
     <div class="archive-view" data-testid="archive-view">
-      <div class="dim file-note">{t("files.toc_no_unpacking")} {res.total} {t("files.entries")}{res.truncated ? " (Liste gekürzt)" : ""}.</div>
-      <table class="file-table"><thead><tr><th>{t("composer.name")}</th><th>{t("files.size")}</th><th>{t("files.packed")}</th></tr></thead><tbody>
+      <div class="dim file-note">{tFiles("files.toc_no_unpacking")} {res.total} {tFiles("files.entries")}{res.truncated ? " (Liste gekürzt)" : ""}.</div>
+      <table class="file-table"><thead><tr><th>{t("composer.name")}</th><th>{tFiles("files.size")}</th><th>{tFiles("files.packed")}</th></tr></thead><tbody>
         {res.entries.map((e, k) => <tr key={k}><td class="mono">{e.name}{e.encrypted ? " 🔒" : ""}</td><td>{e.directory ? "" : formatBytes(e.size)}</td><td>{e.directory ? "" : formatBytes(e.compressedSize)}</td></tr>)}
       </tbody></table>
     </div>
@@ -46,7 +47,7 @@ export function OfficeView({ api, target, meta }: { api: FilesApi; target: strin
     return () => { alive = false; };
   }, [target, meta.path, meta.revision]);
   if (!res) return <EmptyState text={t("common.loading")} />;
-  if ("error" in res) return <div class="files-error" role="status">{res.error} {t("files.hex_original_quote")}</div>;
+  if ("error" in res) return <div class="files-error" role="status">{res.error} {tFiles("files.hex_original_quote")}</div>;
   return (
     <div class="office-view" data-testid="office-view">
       <div class="dim file-note">{res.note}</div>
@@ -68,7 +69,7 @@ export function OfficeView({ api, target, meta }: { api: FilesApi; target: strin
                       ))}
                     </tbody>
                   </table>
-                  {sheet.truncated ? <div class="dim">{t("files.sheet_truncated")}</div> : null}
+                  {sheet.truncated ? <div class="dim">{tFiles("files.sheet_truncated")}</div> : null}
                 </div>
               </section>
             );

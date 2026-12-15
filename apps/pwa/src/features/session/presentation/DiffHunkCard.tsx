@@ -6,6 +6,7 @@ import { isOneSided, mapHunkLines, pairHunkLines, type MappedDiffLine } from "..
 import { wordDiff, wordMarksFor, type WordSeg } from "../domain/word-diff.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import type { ReviewHooks } from "./diff-review-types.ts";
+import { tSession } from "../i18n.ts";
 
 /**
  * Segmente einer wortweise markierten Zeile: das `+`/`−` sitzt am geaenderten Segment,
@@ -21,7 +22,7 @@ function Segs({ segs }: { segs: WordSeg[] }) {
           <span
             key={k}
             class={seg.t === "add" ? "wd-add" : "wd-del"}
-            aria-label={seg.t === "add" ? t("session.added_label", { "s": seg.s.trim() }) : t("session.removed_label", { "s": seg.s.trim() })}
+            aria-label={seg.t === "add" ? tSession("session.added_label", { "s": seg.s.trim() }) : tSession("session.removed_label", { "s": seg.s.trim() })}
           >
             <span class="wd-mark" aria-hidden="true">
               {seg.t === "add" ? "+" : "−"}
@@ -90,7 +91,7 @@ export function HunkCard({
         <span class="hunk-fn">{active.functionContext ?? "—"}</span>
         {active.collapsed && (
           <Button  aria-busy={loading} onClick={onExpand} disabled={loading} class={loading ? "hunk-expand-btn busy" : "hunk-expand-btn"}>
-            {loading ? t("common.loading_dots") : t("session.whole_hunk")}
+            {loading ? t("common.loading_dots") : tSession("session.whole_hunk")}
           </Button>
         )}
       </div>

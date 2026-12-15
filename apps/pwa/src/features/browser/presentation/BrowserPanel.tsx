@@ -6,6 +6,7 @@ import { browserApi, openPopout } from "../application/frame.ts";
 import { Button, Chip, EmptyState } from "../../../shared/ui/index.ts";
 import { BrowserTests } from "./BrowserTests.tsx";
 import { BrowserViewport } from "./BrowserViewport.tsx";
+import { tBrowser } from "../i18n.ts";
 
 type Tab = "view" | "tests" | "log";
 
@@ -78,7 +79,7 @@ export function BrowserPanel({
       </span>
       {sessionId && !remote && (
         <Chip
-          aria-label={t("browser.browser_own_window")}
+          aria-label={tBrowser("browser.browser_own_window")}
           title={t("session.in_own_window")}
           onClick={() =>
             void openPopout({
@@ -91,7 +92,7 @@ export function BrowserPanel({
           ⧉
         </Chip>
       )}
-      <Chip onClick={onClose} aria-label={t("browser.browser_close")}>
+      <Chip onClick={onClose} aria-label={tBrowser("browser.browser_close")}>
         ×
       </Chip>
     </div>
@@ -100,7 +101,7 @@ export function BrowserPanel({
     return (
       <aside class="browser-panel" data-testid="browser-panel">
         {head}
-        <EmptyState text={t("browser.focus_session_first")} />
+        <EmptyState text={tBrowser("browser.focus_session_first")} />
       </aside>
     );
   if (remote)
@@ -108,18 +109,18 @@ export function BrowserPanel({
       <aside class="browser-panel" data-testid="browser-panel">
         {head}
         <div class="files-error" role="status">
-          {t("browser.browser_host")}
+          {tBrowser("browser.browser_host")}
         </div>
       </aside>
     );
 
   const isOpen = status?.state === "open";
   return (
-    <aside class="browser-panel" data-testid="browser-panel" aria-label={t("browser.browser_workspace")}>
+    <aside class="browser-panel" data-testid="browser-panel" aria-label={tBrowser("browser.browser_workspace")}>
       {head}
       {status?.state === "unavailable" && (
         <div class="files-error" role="alert" data-testid="browser-unavailable">
-          {t("browser.browser_unavailable")} {status.unavailableReason}
+          {tBrowser("browser.browser_unavailable")} {status.unavailableReason}
         </div>
       )}
       {error && (
@@ -129,7 +130,7 @@ export function BrowserPanel({
       )}
       {!online && (
         <div class="files-stale" role="status">
-          {t("browser.offline_last")}
+          {tBrowser("browser.offline_last")}
         </div>
       )}
       <div class="browser-bar">
@@ -147,29 +148,29 @@ export function BrowserPanel({
           <>
             <Chip
               disabled={busy || !online || !status.canBack}
-              aria-label={t("browser.back")}
+              aria-label={tBrowser("browser.back")}
               onClick={() => run(() => api.browserAction(sessionId, { type: "back" }))}
             >
               ‹
             </Chip>
             <Chip
               disabled={busy || !online || !status.canForward}
-              aria-label={t("browser.forward")}
+              aria-label={tBrowser("browser.forward")}
               onClick={() => run(() => api.browserAction(sessionId, { type: "forward" }))}
             >
               ›
             </Chip>
             <Chip
               disabled={busy || !online}
-              aria-label={t("browser.reload")}
+              aria-label={tBrowser("browser.reload")}
               onClick={() => run(() => api.browserAction(sessionId, { type: "reload" }))}
             >
               ↻
             </Chip>
-            <label class="dim" title={t("browser.host_window_size")}>
+            <label class="dim" title={tBrowser("browser.host_window_size")}>
               {t("common.windows")}{" "}
               <select
-                aria-label={t("browser.window_size")}
+                aria-label={tBrowser("browser.window_size")}
                 value={status.viewport}
                 disabled={busy || !online}
                 onChange={(e) =>
@@ -181,9 +182,9 @@ export function BrowserPanel({
                   )
                 }
               >
-                <option value="desktop">{t("browser.desktop_size")}</option>
-                <option value="tablet">{t("browser.tablet_size")}</option>
-                <option value="phone">{t("browser.narrow_size")}</option>
+                <option value="desktop">{tBrowser("browser.desktop_size")}</option>
+                <option value="tablet">{tBrowser("browser.tablet_size")}</option>
+                <option value="phone">{tBrowser("browser.narrow_size")}</option>
               </select>
             </label>
             <Chip onClick={() => run(() => api.browserClose(sessionId))}>{t("common.close")}</Chip>
@@ -199,10 +200,10 @@ export function BrowserPanel({
       )}
       {status && status.allowedOrigins.length > 0 && (
         <div class="dim" data-testid="browser-origins">
-          {t("browser.reachable")} {status.allowedOrigins.join(", ")}
+          {tBrowser("browser.reachable")} {status.allowedOrigins.join(", ")}
         </div>
       )}
-      {status && status.allowedOrigins.length === 0 && <div class="dim">{t("browser.no_shared_target")}</div>}
+      {status && status.allowedOrigins.length === 0 && <div class="dim">{tBrowser("browser.no_shared_target")}</div>}
       <div class="browser-tabs" role="tablist">
         {(["view", "tests", "log"] as const).map((name) => (
           <Chip key={name} role="tab" aria-selected={tab === name} onClick={() => setTab(name)} active={tab === name}>
@@ -229,7 +230,7 @@ export function BrowserPanel({
               <span class="dim">{l.kind}</span> {l.text}
             </li>
           ))}
-          {(status?.log.length ?? 0) === 0 && <li class="dim">{t("browser.no_errors")}</li>}
+          {(status?.log.length ?? 0) === 0 && <li class="dim">{tBrowser("browser.no_errors")}</li>}
         </ul>
       )}
     </aside>
@@ -261,8 +262,8 @@ function UrlBar({
       }}
     >
       <input
-        aria-label={t("browser.address")}
-        placeholder={t("browser.path_or_port")}
+        aria-label={tBrowser("browser.address")}
+        placeholder={tBrowser("browser.path_or_port")}
         value={text}
         disabled={disabled}
         onInput={(e) => setText((e.target as HTMLInputElement).value)}

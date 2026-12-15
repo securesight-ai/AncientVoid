@@ -7,6 +7,7 @@ import { pointerOutside, type DropPoint } from "../windows/drag.ts";
 import { Button, EmptyState } from "../../shared/ui/index.ts";
 import type { TileRef } from "./tiles.ts";
 import { ContentCard } from "./ContentCard.tsx";
+import { tApp } from "../i18n.ts";
 
 export function WorkspaceTile({
   index,
@@ -73,7 +74,7 @@ export function WorkspaceTile({
     <>
       <span class="tile-no">{index + 1}</span>
       {onPopout && (
-        <span class={`tile-grip${dragOut ? " dragging" : ""}`} aria-hidden="true" title={t("workspace.drag_out")} onPointerDown={startGrip}>
+        <span class={`tile-grip${dragOut ? " dragging" : ""}`} aria-hidden="true" title={tApp("app.drag_out")} onPointerDown={startGrip}>
           ⠿{dragOut ? " Loslassen öffnet ein eigenes Fenster" : ""}
         </span>
       )}
@@ -86,7 +87,7 @@ export function WorkspaceTile({
           ⧉
         </button>
       )}
-      <button type="button" class="tile-close" aria-label={`Kachel ${index + 1} schließen`} title={t("workspace.close_tile_altw")} onClick={(e) => { e.stopPropagation(); onClose(); }}>
+      <button type="button" class="tile-close" aria-label={`Kachel ${index + 1} schließen`} title={tApp("app.close_tile_altw")} onClick={(e) => { e.stopPropagation(); onClose(); }}>
         ×
       </button>
     </>
@@ -109,15 +110,15 @@ export function WorkspaceTile({
         <ContentCard card={tileRef} active={active} onClose={onClose} onSwitchToken={onSwitchToken} onPopout={onPopout ? () => onPopout() : undefined} />
       ) : !tileRef ? (
         <div class="ui-empty tile-empty">
-          {t("workspace.tile")} {index + 1} {t("workspace.is_free")}
-          {index > 0 && <div class="dim">{t("workspace.list_opens_tiles")}</div>}
+          {tApp("app.tile")} {index + 1} {tApp("app.is_free")}
+          {index > 0 && <div class="dim">{tApp("app.list_opens_tiles")}</div>}
         </div>
       ) : missing ? (
         // P18 premortem 4: a remembered session that is gone says so.
         <div class="ui-empty tile-empty" data-testid="tile-missing">
-          {t("workspace.session_gone")}
+          {tApp("app.session_gone")}
           <Button onClick={onClose}>
-            {t("workspace.close_tile")}
+            {tApp("app.close_tile")}
           </Button>
         </div>
       ) : session ? (

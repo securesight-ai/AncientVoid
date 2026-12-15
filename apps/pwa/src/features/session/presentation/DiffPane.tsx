@@ -6,6 +6,7 @@ import { HunkCard } from "./DiffHunkCard.tsx";
 import type { ReviewHooks } from "./diff-review-types.ts";
 import { oversizeNote } from "./oversize-note.ts";
 import { Button, EmptyState } from "../../../shared/ui/index.ts";
+import { tSession } from "../i18n.ts";
 /**
  * T1.6-5 → T2.3 (EPIC-P2 §4): per-file hunk cards, replacing the raw
  * concatenated-patch view. Each hunk shows git's own real function-context
@@ -63,7 +64,7 @@ export function DiffPane({
         <div key={f.path} class="diff-file-group" id={fileAnchor(i)}>
           <div class="diff-file-heading mono">
             {f.path}
-            {preexisting.has(f.path) && <span class="diff-preexisting" title={t("session.changed_before_start")}>{t("session.changed_before_start_short")}</span>}
+            {preexisting.has(f.path) && <span class="diff-preexisting" title={tSession("session.changed_before_start")}>{tSession("session.changed_before_start_short")}</span>}
             {review && review.noteCount(f.path) > 0 && <span class="review-note-badge">{review.noteCount(f.path)}</span>}
           </div>
           {f.hunks.map((h, j) => (
@@ -82,7 +83,7 @@ export function DiffPane({
     <div class="diff-pane">
       {diff.baseline && diff.baseline.dirtyAtStart.length > 0 && (
         <div class="workplace-warn" role="note">
-          {t("session.project_direct_colon")} {diff.baseline.dirtyAtStart.length}{diff.baseline.dirtyTruncated ? "+" : ""} {t("session.files_prechanged")}
+          {tSession("session.project_direct_colon")} {diff.baseline.dirtyAtStart.length}{diff.baseline.dirtyTruncated ? "+" : ""} {tSession("session.files_prechanged")}
         </div>
       )}
       <div class="diff-files">
@@ -102,7 +103,7 @@ export function DiffPane({
           >
             <span class="mono">{f.path}</span>
             {f.binary ? (
-              <span class="dim">{t("session.binary")}</span>
+              <span class="dim">{tSession("session.binary")}</span>
             ) : (
               <span class="diff-file-counts">
                 <span class="diff-add-count">+{f.additions}</span> <span class="diff-del-count">-{f.deletions}</span>
@@ -122,18 +123,18 @@ export function DiffPane({
             <span class="wd-mark">+</span>{t("common.new")}
           </span>
           <span class="wd-del">
-            <span class="wd-mark">−</span>{t("session.removed")}
+            <span class="wd-mark">−</span>{tSession("session.removed")}
           </span>
-          <span class="diff-legend-hint">{t("session.marked_only_real_changes")}</span>
+          <span class="diff-legend-hint">{tSession("session.marked_only_real_changes")}</span>
         </div>
         {diff.truncated && (
           <div class="dim" style="margin: 8px 0">
-            {t("session.big_hunks_trimmed")}
+            {tSession("session.big_hunks_trimmed")}
           </div>
         )}
         {diff.commitsTruncated && (
           <div class="dim" style="margin: 8px 0">
-            {t("session.more_than_200_commits")} {diff.baseRef} {t("session.only_recent_grouped")}
+            {tSession("session.more_than_200_commits")} {diff.baseRef} {tSession("session.only_recent_grouped")}
           </div>
         )}
         {commits.map((c) => (
@@ -143,7 +144,7 @@ export function DiffPane({
           </section>
         ))}
         {commits.length > 0 && diff.files.length > 0 && (
-          <div class="diff-section-heading">{t("session.uncommitted_changes")}</div>
+          <div class="diff-section-heading">{tSession("session.uncommitted_changes")}</div>
         )}
         {groups(diff.files)}
       </div>

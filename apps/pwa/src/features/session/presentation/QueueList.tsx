@@ -4,6 +4,7 @@ import { type QueuedPrompt } from "../domain/session-dto.ts";
 import type { SessionAwareApi } from "../application/ports.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { queueOrder } from "../domain/pending-own.ts";
+import { tSession } from "../i18n.ts";
 
 /**
  * EPIC-P15 T15.3: vorgemerkte Nachrichten — gehen der Reihe nach raus, sobald der Zug endet.
@@ -63,7 +64,7 @@ export function QueueList({ sessionId, api, refreshKey, working = false, steerab
       // 404 = schon weg (gesendet oder anderswo gestrichen) — alles andere ehrlich zurückstellen.
       if ((err as { status?: unknown })?.status === 404) return;
       setItems((prev) => (prev.some((i) => i.id === item.id) ? prev : [...prev, item].sort((a, b) => a.createdAt.localeCompare(b.createdAt))));
-      setError(t("session.remove_failed_kept"));
+      setError(tSession("session.remove_failed_kept"));
       setRetry(() => () => remove(item));
     });
   };
@@ -75,7 +76,7 @@ export function QueueList({ sessionId, api, refreshKey, working = false, steerab
       .then(() => setItems((prev) => prev.filter((i) => i.id !== item.id)))
       // 422 trägt den Ablehnungsgrund (Error-Message); der Hub hat die Nachricht dann wieder vorgemerkt.
       .catch((err) => {
-        const grund = err instanceof Error && err.message && !/^\d/.test(err.message) ? err.message : t("session.send_failed");
+        const grund = err instanceof Error && err.message && !/^\d/.test(err.message) ? err.message : tSession("session.send_failed");
         // Der Hub hat sie nicht mehr — dann zeigen wir sie auch nicht mehr als
         // „vorgemerkt“ an (sonst steht eine tote Zeile mit einem Grund, der
         // niemandem hilft).
@@ -101,7 +102,7 @@ export function QueueList({ sessionId, api, refreshKey, working = false, steerab
     next.splice(to, 0, item);
     replace(next.map((q, i) => ({ ...q, position: i })));
     void api.editQueued(sessionId, item.id, { move: where }).catch(() => {
-      setError(t("session.requeue_failed"));
+      setError(tSession("session.requeue_failed"));
       setRetry(() => () => move(item, where));
       void api.sessionQueue(sessionId).then((list) => replace(list)).catch(() => undefined);
     });
@@ -118,20 +119,20 @@ export function QueueList({ sessionId, api, refreshKey, working = false, steerab
     setRetry(null);
     replace(items.map((q) => (q.id === bearbeitet.id ? { ...q, text } : q)));
     void api.editQueued(sessionId, bearbeitet.id, { text }).catch(() => {
-      setError(t("session.change_failed_kept"));
+      setError(tSession("session.change_failed_kept"));
       setRetry(() => () => saveEdit({ id: bearbeitet.id, text }));
       void api.sessionQueue(sessionId).then((list) => replace(list)).catch(() => undefined);
     });
   };
   return (
-    <div class="queue-list" aria-label={t("session.preset")}>
-      <div class="queue-title dim">{t("session.preset_open")}{sorted.length}{t("session.goes_out_when_turn_ends")}</div>
+    <div class="queue-list" aria-label={tSession("session.preset")}>
+      <div class="queue-title dim">{tSession("session.preset_open")}{sorted.length}{tSession("session.goes_out_when_turn_ends")}</div>
       {error && (
         <div class="queue-error" role="alert">
           <span>{error}</span>
           {retry && (
             <button class="queue-retry" type="button" data-testid="queue-retry" onClick={retry}>
-              {t("session.queue_retry")}
+              {tSession("session.queue_retry")}
             </button>
           )}
         </div>
@@ -143,7 +144,7 @@ export function QueueList({ sessionId, api, refreshKey, working = false, steerab
             <div class="queue-edit">
               <textarea
                 class="queue-edit-input"
-                aria-label={t("session.queue_edit", { "n": i + 1 })}
+                aria-label={tSession("session.queue_edit", { "n": i + 1 })}
                 value={editing.text}
                 rows={3}
                 onInput={(e) => setEditing({ id: item.id, text: (e.target as HTMLTextAreaElement).value })}
@@ -160,7 +161,7 @@ export function QueueList({ sessionId, api, refreshKey, working = false, steerab
           ) : (
             <>
               <span class="queue-text">{item.text.length > 140 ? `${item.text.slice(0, 139)}…` : item.text}</span>
-              {item.delivery === "unknown" && <span role="alert">{t("session.assumption_unclear")}</span>}
+              {item.delivery === "unknown" && <span role="alert">{tSession("session.assumption_unclear")}</span>}
               {/* ADR-0085 + eigener Review: die Knöpfe unter dem Text — sonst bleibt auf
                   dem Handy (390 px) nur eine fünfzehn Zeichen lange Textspur übrig. */}
               <span class="queue-actions">
@@ -170,15 +171,15 @@ export function QueueList({ sessionId, api, refreshKey, working = false, steerab
                     class="icon-action queue-send"
                     type="button"
                     data-testid="queue-send-now"
-                    aria-label={t("session.queue_send_now", { "n": i + 1 })}
-                    title={t("composer.send_into_running_turn")}
+                    aria-label={tSession("session.queue_send_now", { "n": i + 1 })}
+                    title={tSession("session.send_into_running_turn")}
                     onClick={() => sendNow(item)}
                   >
                     ➤
                   </button>
                 ) : (
-                  <span class="queue-wait" title={t("session.queue_waits_turn_hint")}>
-                    {t("session.queue_waits_turn")}
+                  <span class="queue-wait" title={tSession("session.queue_waits_turn_hint")}>
+                    {tSession("session.queue_waits_turn")}
                   </span>
                 )}
                 {/* ADR-0085: der Nächste in der Reihe werden — oder zurückfallen. */}
@@ -189,8 +190,8 @@ export function QueueList({ sessionId, api, refreshKey, working = false, steerab
                   data-testid="queue-move-front"
                   aria-hidden={i === 0 ? "true" : undefined}
                   tabIndex={i === 0 ? -1 : undefined}
-                  aria-label={t("session.queue_send_next", { "n": i + 1 })}
-                  title={speaksQueueOrder ? t("session.send_next_now") : t("session.hub_cannot_queue")}
+                  aria-label={tSession("session.queue_send_next", { "n": i + 1 })}
+                  title={speaksQueueOrder ? tSession("session.send_next_now") : tSession("session.hub_cannot_queue")}
                   onClick={() => move(item, "front")}
                 >
                   ↑
@@ -202,8 +203,8 @@ export function QueueList({ sessionId, api, refreshKey, working = false, steerab
                   data-testid="queue-move-back"
                   aria-hidden={i === sorted.length - 1 ? "true" : undefined}
                   tabIndex={i === sorted.length - 1 ? -1 : undefined}
-                  aria-label={t("session.queue_to_back", { "n": i + 1 })}
-                  title={speaksQueueOrder ? t("session.to_back") : t("session.hub_cannot_queue")}
+                  aria-label={tSession("session.queue_to_back", { "n": i + 1 })}
+                  title={speaksQueueOrder ? tSession("session.to_back") : tSession("session.hub_cannot_queue")}
                   onClick={() => move(item, "back")}
                 >
                   ↓
@@ -213,13 +214,13 @@ export function QueueList({ sessionId, api, refreshKey, working = false, steerab
                   class="icon-action queue-edit-glyph"
                   type="button"
                   data-testid="queue-edit"
-                  aria-label={t("session.queue_edit", { "n": i + 1 })}
-                  title={speaksQueueOrder ? t("session.edit_text") : t("session.hub_cannot_update")}
+                  aria-label={tSession("session.queue_edit", { "n": i + 1 })}
+                  title={speaksQueueOrder ? tSession("session.edit_text") : tSession("session.hub_cannot_update")}
                   onClick={() => setEditing({ id: item.id, text: item.text })}
                 >
-                  <span class="queue-edit-word">{t("session.queue_edit_word")}</span>
+                  <span class="queue-edit-word">{tSession("session.queue_edit_word")}</span>
                 </button>
-                <button class="icon-action danger" type="button" aria-label={t("session.queue_remove", { "n": i + 1 })} title={t("session.strikethrough")} onClick={() => remove(item)}>
+                <button class="icon-action danger" type="button" aria-label={tSession("session.queue_remove", { "n": i + 1 })} title={tSession("session.strikethrough")} onClick={() => remove(item)}>
                   ✕
                 </button>
               </span>

@@ -153,12 +153,12 @@ describe("EPIC-P61 T61.9: STT-Sprache und Match-Formen", () => {
 
   it("matchForms liefert de- und en-Version eines Katalogschlüssels", () => {
     fakeStorage();
-    const forms = matchForms("stt.browser_no_speech");
-    expect(forms).toContain("Dieser Browser bietet keine Spracherkennung.");
-    expect(forms).toContain("This browser offers no speech recognition.");
-    const dyn = matchForms("quick.search_files", { q: "log" });
-    expect(dyn).toContain("„log“ in den Dateien suchen");
-    expect(dyn.some((f) => f.includes("Search files"))).toBe(true);
+    const forms = matchForms("quick.cmd_show_waiting");
+    expect(forms).toContain("Zeig wartende Sessions");
+    expect(forms).toContain("Show waiting sessions");
+    const dyn = matchForms("error.rate_limited.other", { n: 30 });
+    expect(dyn).toContain("Too many requests — retry in 30 seconds.");
+    expect(dyn.some((f) => f.includes("30"))).toBe(true);
   });
 });
 

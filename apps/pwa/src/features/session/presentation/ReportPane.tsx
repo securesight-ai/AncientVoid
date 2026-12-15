@@ -9,6 +9,7 @@ import { formatWindow } from "./format-window.ts";
 import { BudgetTopUp } from "./BudgetTopUp.tsx";
 import { metricView } from "./metric-view.ts";
 import { onHost, WorktreeCard, ContinueCard, AttachCmdRow } from "./HostCommands.tsx";
+import { tSession } from "../i18n.ts";
 
 export function ReportPane({
   record,
@@ -46,7 +47,7 @@ export function ReportPane({
 
   return (
     <div>
-      <span class={`status-chip ${running ? "pending" : "done"}`}>{status === "interrupted" ? t("session.interrupted_abort") : running ? t("session.status_running_bullet") : t("session.status_done_check")}</span>
+      <span class={`status-chip ${running ? "pending" : "done"}`}>{status === "interrupted" ? tSession("session.interrupted_abort") : running ? tSession("session.status_running_bullet") : tSession("session.status_done_check")}</span>
       {status === "parked" && record.parkReason === "budget" && <BudgetTopUp sessionId={record.id} currentBudgetUsd={record.budgetUsd} />}
       <div class="kv-list">
         <div class="kv-row">
@@ -64,39 +65,39 @@ export function ReportPane({
           </span>
         </div>
         <div class="kv-row">
-          <span class="k" title={t("session.adr0084_sum")}>{t("session.tokens_processed")}</span>
+          <span class="k" title={tSession("session.adr0084_sum")}>{tSession("session.tokens_processed")}</span>
           <span class={`v num metric-${tokens.quality}`} title={tokens.hint}>
             {tokens.text}
             {tokens.quality !== "unknown" ? suffix : ""}
           </span>
         </div>
         <div class="kv-row">
-          <span class="k">{t("session.context_window")}</span>
+          <span class="k">{tSession("session.context_window")}</span>
           <span class="v num">
             {!context || context.fill === null
-              ? t("session.no_report")
+              ? tSession("session.no_report")
               : context.window === null
-                ? t("session.tokens_unknown_window", { fill: fmtNumber(context.fill) })
-                : t("session.context_pct", { pct: Math.round((context.fill / context.window) * 100), fill: fmtNumber(context.fill), window: fmtNumber(context.window) })}
+                ? tSession("session.tokens_unknown_window", { fill: fmtNumber(context.fill) })
+                : tSession("session.context_pct", { pct: Math.round((context.fill / context.window) * 100), fill: fmtNumber(context.fill), window: fmtNumber(context.window) })}
           </span>
         </div>
         <div class="kv-row">
-          <span class="k">{t("session.quota_adapter_wide")}</span>
+          <span class="k">{tSession("session.quota_adapter_wide")}</span>
           <span class="v num">
             {!usage || !usage.supported
               ? t("status.unknown")
               : usage.quota === null
-                ? t("session.no_report_yet")
+                ? tSession("session.no_report_yet")
                 : usage.quota.windows.map(formatWindow).join(" · ")}
           </span>
         </div>
         <div class="kv-row">
-          <span class="k">{t("session.files_changed")}</span>
+          <span class="k">{tSession("session.files_changed")}</span>
           <span class="v num">{filesChanged}</span>
         </div>
         <div class="kv-row">
           <span class="k">{t("common.tests")}</span>
-          <span class="v dim">{t("session.no_test_signal")}</span>
+          <span class="v dim">{tSession("session.no_test_signal")}</span>
         </div>
       </div>
       {record.attachCmd && <AttachCmdRow cmd={onHost(record.attachCmd, remoteHost(record.hostId))} />}

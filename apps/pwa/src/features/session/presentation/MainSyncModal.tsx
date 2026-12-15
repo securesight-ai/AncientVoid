@@ -3,6 +3,7 @@ import { useEffect, useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
 import { type MainSyncApplyDto, type MainSyncCheckDto } from "../domain/session-dto.ts";
 import { Button, Modal } from "../../../shared/ui/index.ts";
+import { tSession } from "../i18n.ts";
 
 /**
  * ADR-0102: „N hinter main“ als Knopf — ein Klick pullt den neuesten main und
@@ -60,7 +61,7 @@ export function MainSyncModal({ open, onClose, api, sessionId, initial, onDone }
         onDone();
       } catch (err) {
         if (!alive) return;
-        setError(err instanceof Error ? err.message : t("session.merge_failed"));
+        setError(err instanceof Error ? err.message : tSession("session.merge_failed"));
         setPhase("done");
       }
     };
@@ -75,28 +76,28 @@ export function MainSyncModal({ open, onClose, api, sessionId, initial, onDone }
 
   const failed = error !== null || (result !== null && (result.outcome === "conflict" || result.outcome === "failed"));
   return (
-    <Modal open={open} onClose={onClose} label={t("session.main_sync_modal_title")} title={t("session.main_sync_modal_title")} testid="mainsync-modal">
+    <Modal open={open} onClose={onClose} label={tSession("session.main_sync_modal_title")} title={tSession("session.main_sync_modal_title")} testid="mainsync-modal">
       <ol class={`mainsync-steps${failed ? " failed" : ""}`} data-testid="mainsync-steps">
-        <Step state={phase === "checking" ? "active" : "ok"} label={t("session.main_sync_step_check")}>
+        <Step state={phase === "checking" ? "active" : "ok"} label={tSession("session.main_sync_step_check")}>
           {check && (check.behind > 0
-            ? <span class="dim"> {check.behind} {t("session.behind_main")}</span>
-            : <span class="dim"> {t("session.up_to_date", { "branch": check.branch })}</span>)}
+            ? <span class="dim"> {check.behind} {tSession("session.behind_main")}</span>
+            : <span class="dim"> {tSession("session.up_to_date", { "branch": check.branch })}</span>)}
         </Step>
         <Step
           state={phase === "merging" ? "active" : phase === "done" && check && check.behind > 0 ? (failed ? "error" : "ok") : "todo"}
-          label={t("session.main_sync_step_merge")}
+          label={tSession("session.main_sync_step_merge")}
         >
           {check && check.conflicts !== null && check.conflicts.length > 0 && phase !== "done" && (
-            <span class="dim"> · {t("session.main_sync_conflicts_hint", { "files": check.conflicts.join(", ") })}</span>
+            <span class="dim"> · {tSession("session.main_sync_conflicts_hint", { "files": check.conflicts.join(", ") })}</span>
           )}
         </Step>
-        <Step state={phase === "done" ? (failed ? "error" : "ok") : "todo"} label={t("session.main_sync_step_done")} />
+        <Step state={phase === "done" ? (failed ? "error" : "ok") : "todo"} label={tSession("session.main_sync_step_done")} />
       </ol>
 
       {result && <MainSyncResult result={result} />}
       {error && (
         <p class="mainsync-modal-error" role="alert" data-testid="mainsync-modal-error">
-          {t("session.merge_failed")} <span class="dim">{error}</span>
+          {tSession("session.merge_failed")} <span class="dim">{error}</span>
         </p>
       )}
 
@@ -126,11 +127,11 @@ function MainSyncResult({ result }: { result: MainSyncApplyDto }) {
   if (result.outcome === "applied") {
     return (
       <p class="mainsync-modal-result" role="status" data-testid="mainsync-modal-result">
-        {t("session.merged_into_main", { "to": result.to ?? "?" })}
+        {tSession("session.merged_into_main", { "to": result.to ?? "?" })}
         {result.autoResolved && result.autoResolved.length > 0 && (
           <>
             <br />
-            {t("session.main_sync_autoresolved", { "files": result.autoResolved.join(", ") })}
+            {tSession("session.main_sync_autoresolved", { "files": result.autoResolved.join(", ") })}
           </>
         )}
       </p>
@@ -139,20 +140,20 @@ function MainSyncResult({ result }: { result: MainSyncApplyDto }) {
   if (result.outcome === "conflict") {
     return (
       <p class="mainsync-modal-error" role="alert" data-testid="mainsync-modal-result">
-        {t("session.conflict_nothing", { "files": (result.files ?? []).join(", ") })}
+        {tSession("session.conflict_nothing", { "files": (result.files ?? []).join(", ") })}
       </p>
     );
   }
   if (result.outcome === "failed") {
     return (
       <p class="mainsync-modal-error" role="alert" data-testid="mainsync-modal-result">
-        {t("session.failed_reason", { "reason": result.reason ?? "?" })} <span class="dim">{result.detail ?? ""}</span>
+        {tSession("session.failed_reason", { "reason": result.reason ?? "?" })} <span class="dim">{result.detail ?? ""}</span>
       </p>
     );
   }
   return (
     <p class="mainsync-modal-result" role="status" data-testid="mainsync-modal-result">
-      {t("session.skipped_detail", { "reason": result.reason ?? "?", "detail": result.detail ? `: ${result.detail}` : "" })}
+      {tSession("session.skipped_detail", { "reason": result.reason ?? "?", "detail": result.detail ? `: ${result.detail}` : "" })}
     </p>
   );
 }

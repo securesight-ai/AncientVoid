@@ -76,11 +76,11 @@ describe("matchesCombo (P51)", () => {
     expect(matchesCombo(focus1, key("1", { altKey: true, code: "Numpad1" }))).toBe(false);
     // BUG-0071-E2E dispatcht synthetische Events nur mit code, ohne key.
     expect(matchesCombo(focus1, key("", { altKey: true, code: "Digit1" }))).toBe(true);
-    expect(matchesCombo(CATALOG.find((s) => s.id === "workspace.layout")!, key("", { altKey: true, code: "KeyL" }))).toBe(true);
+    expect(matchesCombo(CATALOG.find((s) => s.id === "app.layout")!, key("", { altKey: true, code: "KeyL" }))).toBe(true);
   });
 
   it("Alt+L nimmt Shift als Richtung (lenientShift), Alt+W nicht", () => {
-    const layout = CATALOG.find((s) => s.id === "workspace.layout")!;
+    const layout = CATALOG.find((s) => s.id === "app.layout")!;
     const close = CATALOG.find((s) => s.id === "workspace.tile-close")!;
     expect(matchesCombo(layout, key("l", { altKey: true }))).toBe(true);
     expect(matchesCombo(layout, key("l", { altKey: true, shiftKey: true }))).toBe(true);

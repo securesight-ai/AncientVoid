@@ -1,6 +1,5 @@
 import type { ComponentChildren, RefObject } from "preact";
 import type { PromptRecommendation } from "@ancientvoid/contracts";
-import { t } from "../../../shared/i18n/index.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { imageFilesFrom, imagePathsFrom } from "../domain/paste-images.ts";
 import { composerShell } from "../application/frame.ts";
@@ -15,6 +14,7 @@ import { ComposerHistory } from "./ComposerHistory.tsx";
 import { EnhancePreviewBlock } from "./EnhancePreview.tsx";
 import { ComposerActions } from "./ComposerActions.tsx";
 import { SkillRecommendCard } from "./SkillRecommendCard.tsx";
+import { tComposer } from "../i18n.ts";
 
 export type ComposerViewModel = {
   api: ComposerClient;
@@ -186,10 +186,10 @@ export function ComposerView(m: ComposerViewModel) {
             onSubmit();
           }
         }}
-        title={onSubmit ? t("composer.send_hint") : undefined}
+        title={onSubmit ? tComposer("composer.send_hint") : undefined}
       />
       {suggestions.length > 0 && (
-        <div class="composer-notice" role="listbox" aria-label={t("composer.commands")}>
+        <div class="composer-notice" role="listbox" aria-label={tComposer("composer.commands")}>
           {suggestions.map((c, i) => (
             <Button
               key={c.name}

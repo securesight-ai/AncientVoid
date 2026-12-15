@@ -1,6 +1,6 @@
-import { t } from "../../../shared/i18n/index.ts";
 import type { GraphDiagnosis, GraphReport } from "@ancientvoid/contracts";
 import type { SearchHit } from "../domain/galaxy-query.ts";
+import { tGraph } from "../i18n.ts";
 
 /** Treffer der Suche, Deckel-Hinweis, Prüfergebnis und Fehler. */
 export function GraphStatus({ report, query, hits, diag, loadErr, diagErr, onHit }: {
@@ -15,7 +15,7 @@ export function GraphStatus({ report, query, hits, diag, loadErr, diagErr, onHit
   const errorTotal = diag ? diag.byFile.reduce((sum, f) => sum + f.errors, 0) : 0;
   return (
     <>
-      {query.trim() && hits.length === 0 && <p class="graph-empty">{t("graph.no_match")}</p>}
+      {query.trim() && hits.length === 0 && <p class="graph-empty">{tGraph("graph.no_match")}</p>}
       {hits.length > 0 && (
         <ul class="graph-results">
           {hits.map((h) => (
@@ -29,7 +29,7 @@ export function GraphStatus({ report, query, hits, diag, loadErr, diagErr, onHit
       )}
       {report?.meta.truncated && (
         <div class="graph-banner">
-          {t("graph.graph_capped")} {report.meta.files}/{report.meta.maxFiles} {t("graph.files_shown")}
+          {tGraph("graph.graph_capped")} {report.meta.files}/{report.meta.maxFiles} {tGraph("graph.files_shown")}
           {report.meta.unresolved > 0 && ` (${report.meta.unresolved} Spezifikatoren unaufgelöst)`}
         </div>
       )}
@@ -43,11 +43,11 @@ export function GraphStatus({ report, query, hits, diag, loadErr, diagErr, onHit
               </div>
             ))}
           </div>
-          <div data-testid="graph-errors">{errorTotal} {t("graph.errors_in")} {diag.byFile.filter((f) => f.errors > 0).length} {t("graph.files")}</div>
+          <div data-testid="graph-errors">{errorTotal} {tGraph("graph.errors_in")} {diag.byFile.filter((f) => f.errors > 0).length} {tGraph("graph.files")}</div>
         </div>
       )}
-      {loadErr && <div class="files-error">{t("graph.graph_not_loadable")} {loadErr}</div>}
-      {diagErr && <div class="files-error">{t("graph.check_failed")} {diagErr}</div>}
+      {loadErr && <div class="files-error">{tGraph("graph.graph_not_loadable")} {loadErr}</div>}
+      {diagErr && <div class="files-error">{tGraph("graph.check_failed")} {diagErr}</div>}
     </>
   );
 }

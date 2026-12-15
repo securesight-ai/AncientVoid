@@ -1,12 +1,12 @@
 import type { HostMetricPoint, HostMetricsHost } from "@ancientvoid/contracts";
 import { fmtNumber } from "../../../shared/i18n/format.ts";
-import { t } from "../../../shared/i18n/index.ts";
+import { tStatisticsDynamic, tStatistics } from "../i18n.ts";
 
 const GROUPS = ["power", "cpu", "memory", "gpu", "temperature", "fan", "disk", "network", "system", "clock", "voltage"] as const;
 type Known = (typeof GROUPS)[number];
 
 export function groupName(group: string): string {
-  return (GROUPS as readonly string[]).includes(group) ? t(`hosts.group.${group as Known}`) : t("hosts.group.other");
+  return (GROUPS as readonly string[]).includes(group) ? tStatisticsDynamic(`statistics.group.${group as Known}`) : tStatistics("statistics.group.other");
 }
 
 const scaled = (value: number, unit: string): string => {
@@ -22,7 +22,7 @@ const scaled = (value: number, unit: string): string => {
 
 /** null bleibt „nicht gemeldet“, nie eine 0 (ADR-0023). */
 export function formatHostValue(value: number | null, unit: string): string {
-  if (value === null) return t("hosts.none");
+  if (value === null) return tStatistics("statistics.none");
   if (unit === "bytes") return scaled(value, "B");
   if (unit === "bytes/s") return scaled(value, "B/s");
   if (unit === "bool") return value ? "✓" : "✕";
@@ -36,7 +36,7 @@ export function formatWh(wh: number): string {
   return wh >= 1000 ? `${fmtNumber(wh / 1000, { maximumFractionDigits: 2 })} kWh` : `${fmtNumber(wh, { maximumFractionDigits: 0 })} Wh`;
 }
 
-export const domainName = (domain: string): string => (domain.startsWith("cpu-package") ? t("hosts.cpu") : domain);
+export const domainName = (domain: string): string => (domain.startsWith("cpu-package") ? tStatistics("statistics.cpu") : domain);
 
 /** Summe über erreichbare Hosts; Ausgefallene werden genannt, nicht mitgezählt (AC-P81-3). */
 export function totalPower(hosts: readonly HostMetricsHost[]): { watts: number | null; excluded: string[]; missing: string[] } {

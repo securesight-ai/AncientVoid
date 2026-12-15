@@ -1,6 +1,7 @@
-import { t, matchForms } from "../../../shared/i18n/index.ts";
+import { t, matchForms, type I18nKey } from "../../../shared/i18n/index.ts";
 import type { CommandsListPage } from "../domain/list-page.ts";
 import { projectName } from "../domain/project-name.ts";
+import { tCommands, type CommandsI18nKey } from "../i18n.ts";
 
 /**
  * EPIC-P43 T43.6: Schnellsuche im Befehlsfeld — Springen zu Sessions, Projekten, Dateien, Werkzeugen und
@@ -39,18 +40,18 @@ export interface QuickSources {
 }
 
 // Katalogschlüssel — Anzeige erfolgt über t() (EPIC-P61 T61.9).
-export const QUICK_KIND_LABEL: Record<QuickKind, string> = {
-  quelle: "quick.kind_quelle",
-  statusnotiz: "quick.kind_statusnotiz",
-  session: "quick.kind_session",
-  projekt: "quick.kind_projekt",
-  datei: "quick.kind_dateien",
-  werkzeug: "quick.kind_werkzeug",
-  befehl: "quick.kind_befehl",
+export const QUICK_KIND_LABEL: Record<QuickKind, CommandsI18nKey> = {
+  quelle: "commands.kind_quelle",
+  statusnotiz: "commands.kind_statusnotiz",
+  session: "commands.kind_session",
+  projekt: "commands.kind_projekt",
+  datei: "commands.kind_dateien",
+  werkzeug: "commands.kind_werkzeug",
+  befehl: "commands.kind_befehl",
 };
 
 // EPIC-P61 T61.9: Label-Katalogschlüssel — Anzeige über t(), Match über beide Sprachen.
-const TOOLS: readonly { page: CommandsListPage; key: string; hash?: string }[] = [
+const TOOLS: readonly { page: CommandsListPage; key: I18nKey; hash?: string }[] = [
   { page: "dashboard", key: "quick.tool_start" },
   { page: "new", key: "common.new_session" },
   { page: "approvals", key: "common.approvals" },
@@ -67,7 +68,7 @@ const TOOLS: readonly { page: CommandsListPage; key: string; hash?: string }[] =
   { page: "terminal", key: "common.terminal" },
 ];
 
-export const COMMANDS: readonly string[] = [
+export const COMMANDS: readonly I18nKey[] = [
   "quick.cmd_show_waiting",
   "quick.cmd_start_codex",
   "quick.cmd_answer_there",
@@ -87,7 +88,7 @@ function rank(hay: string, q: string): number {
 }
 
 /** Bester Rang über alle Sprachformen — Muscle-Memory bleibt in beiden Sprachen erhalten (T61.9). */
-function rankForms(key: string, q: string): number {
+function rankForms(key: I18nKey, q: string): number {
   let best = -1;
   for (const form of matchForms(key)) {
     const r = rank(form, q);
@@ -128,7 +129,7 @@ export function quickMatches(query: string, src: QuickSources): QuickItem[] {
     (p) => ({
       kind: "projekt",
       label: p.name,
-      detail: t("quick.new_session_here"),
+      detail: tCommands("commands.new_session_here"),
       target: { kind: "projekt", path: p.path },
     }),
   );
@@ -137,8 +138,8 @@ export function quickMatches(query: string, src: QuickSources): QuickItem[] {
       ? [
           {
             kind: "datei",
-            label: t("quick.search_files", { q: query.trim() }),
-            detail: t("quick.open_session"),
+            label: tCommands("commands.search_files", { q: query.trim() }),
+            detail: tCommands("commands.open_session"),
             target: {
               kind: "datei",
               sessionId: src.here.sessionId,
@@ -154,7 +155,7 @@ export function quickMatches(query: string, src: QuickSources): QuickItem[] {
     (x) => ({
       kind: "werkzeug" as const,
       label: t(x.key),
-      detail: t("quick.open"),
+      detail: tCommands("commands.open"),
       target: { kind: "werkzeug" as const, page: x.page, ...(x.hash ? { hash: x.hash } : {}) },
     }),
     (x) => rankForms(x.key, q),
@@ -165,7 +166,7 @@ export function quickMatches(query: string, src: QuickSources): QuickItem[] {
     (c) => ({
       kind: "befehl" as const,
       label: t(c),
-      detail: t("quick.add_as_command"),
+      detail: tCommands("commands.add_as_command"),
       target: { kind: "befehl", text: t(c).replace(/…/g, "").replace(/: $/, ": ") },
     }),
     (c) => rankForms(c, q),
@@ -176,7 +177,7 @@ export function quickMatches(query: string, src: QuickSources): QuickItem[] {
     (s) => ({
       kind: "quelle",
       label: s.label,
-      detail: t("quick.view_source"),
+      detail: tCommands("commands.view_source"),
       target: { kind: "quelle", hash: s.hash!, ...(s.view ? { view: s.view } : {}) },
     }),
   );
@@ -186,7 +187,7 @@ export function quickMatches(query: string, src: QuickSources): QuickItem[] {
     (s) => ({
       kind: "statusnotiz",
       label: s.text,
-      detail: t("quick.own_note_device"),
+      detail: tCommands("commands.own_note_device"),
       target: { kind: "statusnotiz", sessionId: s.sessionId, hostId: s.hostId },
     }),
   );

@@ -4,6 +4,7 @@ import type { PromptRecommendation } from "@ancientvoid/contracts";
 import { Button } from "../../../shared/ui/index.ts";
 import type { ComposerClient, ComposerSkillArtifact } from "../application/ports.ts";
 import { ARTIFACT_NAME, engineLabel, newArtifactDraft, renameDraft, skippedNote } from "../domain/engine-label.ts";
+import { tComposer } from "../i18n.ts";
 
 /**
  * EPIC-P68 T68.6 (ADR-0089 §3): the recommendation shows what already
@@ -55,7 +56,7 @@ export function SkillRecommendCard({
       setArtifact(next);
       return next;
     } catch (err) {
-      setLoadError(err instanceof Error ? err.message : t("skillrec.file_unreadable"));
+      setLoadError(err instanceof Error ? err.message : tComposer("composer.file_unreadable"));
       return null;
     }
   };
@@ -64,9 +65,9 @@ export function SkillRecommendCard({
   }, [current.kind, current.name, current.mode]);
 
   const readOnly = artifact?.layer === "base" || current.layer === "base";
-  const kindLabel = current.kind === "agent" ? t("common.kind_agent") : current.kind === "workflow" ? t("skillrec.workflow") : t("common.kind_skill");
+  const kindLabel = current.kind === "agent" ? t("common.kind_agent") : current.kind === "workflow" ? tComposer("composer.workflow") : t("common.kind_skill");
   const heading =
-    current.mode === "match" ? t("session.recommend_kind", { "kind": kindLabel }) : current.mode === "update" ? t("session.suggestion_adjust", { "kind": kindLabel }) : t("session.suggestion_create", { "kind": kindLabel });
+    current.mode === "match" ? tComposer("composer.recommend_kind", { "kind": kindLabel }) : current.mode === "update" ? tComposer("composer.suggestion_adjust", { "kind": kindLabel }) : tComposer("composer.suggestion_create", { "kind": kindLabel });
 
   const startEdit = () => {
     if (!artifact) return;
@@ -84,14 +85,14 @@ export function SkillRecommendCard({
       if (artifact && result.baseHash !== artifact.hash) {
         await load();
         setEditing(false);
-        setCardError(t("skillrec.file_changed"));
+        setCardError(tComposer("composer.file_changed"));
         return;
       }
       setDraft(result.draft);
       const skipped = skippedNote(result.skipped);
-      setStatus(t("session.suggestion_engine", { "engine": engineLabel(result.engine), "skipped": skipped ? ` — ${skipped}` : "" }));
+      setStatus(tComposer("composer.suggestion_engine", { "engine": engineLabel(result.engine), "skipped": skipped ? ` — ${skipped}` : "" }));
     } catch (err) {
-      setCardError(err instanceof Error ? err.message : t("skillrec.suggest_failed"));
+      setCardError(err instanceof Error ? err.message : tComposer("composer.suggest_failed"));
     } finally {
       setRevising(false);
     }
@@ -104,11 +105,11 @@ export function SkillRecommendCard({
     try {
       const saved = await api.updateArtifact({ project, kind: current.kind, name: current.name, draft, baseHash: artifact.hash });
       setArtifact({ ...artifact, content: draft.endsWith("\n") ? draft : `${draft}\n`, hash: saved.hash });
-      setStatus(t("session.saved_path", { "path": saved.path }));
+      setStatus(tComposer("composer.saved_path", { "path": saved.path }));
       setEditing(false);
     } catch (err) {
       const conflict = (err as { status?: number }).status === 409;
-      setCardError(conflict ? t("skillrec.file_changed") : err instanceof Error ? err.message : t("skillrec.save_failed"));
+      setCardError(conflict ? tComposer("composer.file_changed") : err instanceof Error ? err.message : tComposer("composer.save_failed"));
       if (conflict) {
         await load();
         setEditing(false);
@@ -122,7 +123,7 @@ export function SkillRecommendCard({
   const createInstead = () => {
     // A taken name answers 409 on create; the field stays editable.
     const name = `${current.name}-2`;
-    const next: PromptRecommendation = { mode: "create", kind: current.kind, name, description: current.description, reason: t("skillrec.new_instead"), draft: null };
+    const next: PromptRecommendation = { mode: "create", kind: current.kind, name, description: current.description, reason: tComposer("composer.new_instead"), draft: null };
     setCurrent(next);
     setArtifact(null);
     setDraft(newArtifactDraft(current.kind, name, current.description, prompt));
@@ -157,11 +158,11 @@ export function SkillRecommendCard({
       <div class="recommend-desc">{current.description}</div>
       <div class="recommend-meta">{current.reason}</div>
       <div class="recommend-meta">{noteFor(current)}</div>
-      {readOnly && <div class="recommend-meta">{t("composer.base_skill_readonly")}</div>}
+      {readOnly && <div class="recommend-meta">{tComposer("composer.base_skill_readonly")}</div>}
 
       {existing && !editing && artifact && (
         <details class="recommend-current" open={current.mode === "update"}>
-          <summary>{t("composer.current_content")} {artifact.path}</summary>
+          <summary>{tComposer("composer.current_content")} {artifact.path}</summary>
           <pre class="recommend-content">{artifact.content}</pre>
         </details>
       )}
@@ -170,7 +171,7 @@ export function SkillRecommendCard({
       {editing && (
         <textarea
           class="recommend-editor"
-          aria-label={current.mode === "create" ? t("skillrec.draft") : t("skillrec.edit_file")}
+          aria-label={current.mode === "create" ? tComposer("composer.draft") : tComposer("composer.edit_file")}
           value={draft}
           onInput={(e) => setDraft((e.currentTarget as HTMLTextAreaElement).value)}
           rows={10}
@@ -185,10 +186,10 @@ export function SkillRecommendCard({
             {t("common.cancel")}
           </Button>
           <Button aria-busy={revising} disabled={anyBusy} onClick={() => void revise()} class={revising ? "busy" : undefined}>
-            {revising ? t("common.loading_dots") : t("skillrec.suggest_adjustment")}
+            {revising ? t("common.loading_dots") : tComposer("composer.suggest_adjustment")}
           </Button>
           <Button aria-busy={saving} disabled={anyBusy || !draft.trim()} onClick={() => void save()} variant="primary" class={saving ? "busy" : undefined}>
-            {saving ? t("common.loading_dots") : t("skillrec.save_file")}
+            {saving ? t("common.loading_dots") : tComposer("composer.save_file")}
           </Button>
         </div>
       ) : (
@@ -196,11 +197,11 @@ export function SkillRecommendCard({
           {existing && !readOnly && (
             <div class="row">
               <Button disabled={anyBusy || !artifact} onClick={startEdit}>
-                {t("composer.adapt")}
+                {tComposer("composer.adapt")}
               </Button>
               {current.mode === "update" && (
                 <Button disabled={anyBusy} onClick={createInstead}>
-                  {t("composer.create_anyway")}
+                  {tComposer("composer.create_anyway")}
                 </Button>
               )}
             </div>
@@ -210,7 +211,7 @@ export function SkillRecommendCard({
               {t("composer.discard")}
             </Button>
             <Button aria-busy={busy} disabled={anyBusy || (current.mode === "create" && (!nameValid || !draft.trim()))} onClick={() => use(false)} class={busy ? "busy" : undefined}>
-              {busy ? t("common.loading_dots") : t("skillrec.use")}
+              {busy ? t("common.loading_dots") : tComposer("composer.use")}
             </Button>
             <Button
               aria-busy={busy}
@@ -219,7 +220,7 @@ export function SkillRecommendCard({
               variant="primary"
               class={busy ? "busy" : undefined}
             >
-              {busy ? t("common.loading_dots") : t("skillrec.set_default")}
+              {busy ? t("common.loading_dots") : tComposer("composer.set_default")}
             </Button>
           </div>
         </>

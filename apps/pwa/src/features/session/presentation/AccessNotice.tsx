@@ -1,9 +1,9 @@
-import { t } from "../../../shared/i18n/index.ts";
 import { type NormalizedEvent } from "../../../shared/session/ws.ts";
 import { accessInstructionPrompt, accessPurposeLabel } from "./access-instruction.ts";
 import type { AccessKind } from "@ancientvoid/contracts";
 import { sessionDevice, openNewSession } from "../application/frame.ts";
 import { CopyButton } from "./CopyButton.tsx";
+import { tSession } from "../i18n.ts";
 
 interface Access {
   kind: "access.needed" | "access.secret_seen";
@@ -37,7 +37,7 @@ export function AccessNotice({ event, notice, time, project }: { event: Normaliz
   const keyFile = notice.name === "PRIVATE_KEY";
   const purpose = accessPurposeLabel(notice.access);
   const title =
-    notice.kind === "access.secret_seen" ? t("session.access_secret_seen") : notice.present ? t("session.access_failed") : t("session.access_needed");
+    notice.kind === "access.secret_seen" ? tSession("session.access_secret_seen") : notice.present ? tSession("session.access_failed") : tSession("session.access_needed");
   return (
     <div class="event system access-notice" data-seq={event.seq} data-testid="access-notice">
       <div class="meta">
@@ -47,14 +47,14 @@ export function AccessNotice({ event, notice, time, project }: { event: Normaliz
       <strong class="access-title">{title}</strong>
       <div class="summary prose">
         {keyFile
-          ? t("session.access_key_file")
+          ? tSession("session.access_key_file")
           : notice.rule
-            ? t("session.access_sudo_rule")
+            ? tSession("session.access_sudo_rule")
             : notice.present
-              ? t("session.access_check", { name: notice.name })
-              : t("session.access_enter", { name: notice.name })}
+              ? tSession("session.access_check", { name: notice.name })
+              : tSession("session.access_enter", { name: notice.name })}
       </div>
-      {purpose && <div class="dim access-purpose">{t("session.access_purpose", { purpose })}</div>}
+      {purpose && <div class="dim access-purpose">{tSession("session.access_purpose", { purpose })}</div>}
       {!keyFile && (
         <>
           <code class="access-path">{notice.path}</code>
@@ -62,7 +62,7 @@ export function AccessNotice({ event, notice, time, project }: { event: Normaliz
         </>
       )}
       <button type="button" class="link-btn access-ask" onClick={() => askAgentForInstructions(notice, project)}>
-        {t("session.access_ask")}
+        {tSession("session.access_ask")}
       </button>
     </div>
   );

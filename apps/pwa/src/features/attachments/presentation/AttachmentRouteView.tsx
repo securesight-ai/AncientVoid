@@ -5,6 +5,7 @@ import { attachmentsApi } from "../application/frame.ts";
 import { AttachmentFileView } from "./AttachmentFileView.tsx";
 import { ImageLightbox } from "./ImageLightbox.tsx";
 import { LightboxShell } from "./LightboxShell.tsx";
+import { tAttachments } from "../i18n.ts";
 
 /**
  * Der Deep-Link eines Anhangs (`#/anhang/<id>` oder `…/sessions/<id>/anhang/<id>`) —
@@ -40,7 +41,7 @@ export function AttachmentRouteView({
   if (ref === "fehler") {
     return (
       <LightboxShell title={attachmentId} onClose={onClose}>
-        <div class="attachment-lightbox-note">{t("attachments.image_failed")}</div>
+        <div class="attachment-lightbox-note">{tAttachments("attachments.image_failed")}</div>
       </LightboxShell>
     );
   }

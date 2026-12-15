@@ -5,6 +5,7 @@ import { swarmShell } from "../application/frame.ts";
 import { label, swarmDisplay, swarmEnded } from "../domain/status.ts";
 import { StatusDot } from "./StatusDot.tsx";
 import { TaskCard } from "./TaskCard.tsx";
+import { tSwarm } from "../i18n.ts";
 
 interface SwarmDetailProps {
   swarm: Swarm;
@@ -32,19 +33,19 @@ export function SwarmDetail({ swarm, onAnswer, onCancel, onArchive, onDelete, bu
       </header>
       <div class="swarm-actions" data-testid="swarm-actions">
         {!swarmEnded(swarm) && swarm.gates.every((g) => g.answeredAt) && (
-          <Button disabled={busy || offline} onClick={onCancel} class="swarm-cancel">{t("swarm.stop_swarm")}</Button>
+          <Button disabled={busy || offline} onClick={onCancel} class="swarm-cancel">{tSwarm("swarm.stop_swarm")}</Button>
         )}
-        <Button disabled={busy || offline} onClick={onArchive}>{swarm.archived ? t("swarm.unarchive") : t("swarm.archive")}</Button>
+        <Button disabled={busy || offline} onClick={onArchive}>{swarm.archived ? tSwarm("swarm.unarchive") : tSwarm("swarm.archive")}</Button>
         {(swarmEnded(swarm) || swarm.archived) && (
-          <Button disabled={busy || offline} onClick={onDelete} class="swarm-delete">{t("swarm.delete")}</Button>
+          <Button disabled={busy || offline} onClick={onDelete} class="swarm-delete">{tSwarm("swarm.delete")}</Button>
         )}
       </div>
       <p class="swarm-goal">{swarm.goal}</p>
       <p class="swarm-meta">
-        {t("swarm.project_colon")} <span class="swarm-chip">{swarm.project}</span> {t("swarm.plan_frag")} {swarm.planSource === "coordinator" ? t("swarm.coordinator") : "übergeben"} {t("swarm.adapter_frag")} {swarm.frame.adapters.join(", ")} {t("swarm.parallelism_frag")} {swarm.frame.maxParallel}
-        {swarm.frame.models.length > 0 && (<> {t("swarm.models_frag")} {swarm.frame.models.join(", ")}</>)}
+        {tSwarm("swarm.project_colon")} <span class="swarm-chip">{swarm.project}</span> {tSwarm("swarm.plan_frag")} {swarm.planSource === "coordinator" ? tSwarm("swarm.coordinator") : "übergeben"} {tSwarm("swarm.adapter_frag")} {swarm.frame.adapters.join(", ")} {tSwarm("swarm.parallelism_frag")} {swarm.frame.maxParallel}
+        {swarm.frame.models.length > 0 && (<> {tSwarm("swarm.models_frag")} {swarm.frame.models.join(", ")}</>)}
         {swarm.coordinatorSessionId && (
-          <> · <a href={shell.sessionHash(swarm.coordinatorSessionId)}>{t("swarm.coordinator_session")}</a></>
+          <> · <a href={shell.sessionHash(swarm.coordinatorSessionId)}>{tSwarm("swarm.coordinator_session")}</a></>
         )}
       </p>
       <div class="card-plan" data-testid="swarm-progress" role="img" aria-label={`${done} von ${swarm.tasks.length} Aufgaben erledigt`}>
@@ -64,7 +65,7 @@ export function SwarmDetail({ swarm, onAnswer, onCancel, onArchive, onDelete, bu
                   </Button>
                 ))}
                 <Button disabled={busy || offline} onClick={onCancel} class="swarm-cancel">
-                  {t("swarm.stop_swarm")}
+                  {tSwarm("swarm.stop_swarm")}
                 </Button>
               </div>
             </Card>
@@ -78,7 +79,7 @@ export function SwarmDetail({ swarm, onAnswer, onCancel, onArchive, onDelete, bu
           {swarm.tasks.map((task) => <TaskCard key={task.id} task={task} swarmTitle={swarm.title} />)}
         </div>
       )}
-      <p class="swarm-meta dim">{done}/{swarm.tasks.length} {t("swarm.tasks_done")} {swarm.deliveries.length} {t("swarm.deliveries")}</p>
+      <p class="swarm-meta dim">{done}/{swarm.tasks.length} {tSwarm("swarm.tasks_done")} {swarm.deliveries.length} {tSwarm("swarm.deliveries")}</p>
     </div>
   );
 }

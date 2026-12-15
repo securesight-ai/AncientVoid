@@ -2,7 +2,6 @@
 
 import { ApiContext } from "../application/api-context.ts";
 import { remoteHost } from "../../../shared/session/host.ts";
-import { t } from "../../../shared/i18n/index.ts";
 import { type SessionAwareApi } from "../application/ports.ts";
 import {
   useOpenWindows,
@@ -16,6 +15,7 @@ import type { PopoutTarget as WindowTarget } from "../application/frame.ts";
 import { usePcState } from "./PcOpenNotice.tsx";
 import { useSessionTailModel } from "../application/session-tail-model.ts";
 import { SessionTailChrome } from "./SessionTailChrome.tsx";
+import { tSession } from "../i18n.ts";
 
 export function SessionTailView() {
   const m = useSessionTailModel();
@@ -43,8 +43,8 @@ export function SessionTailView() {
   const detachHead = detach ? <div class="view-head">{detach}</div> : null;
   const diffWarning =
     diffErrorId === session.id ? (
-      <p class="dim" role="status" aria-label={t("session.diff_state")}>
-        {diff ? t("session.stale_loaded") : t("session.changes_load_failed")}
+      <p class="dim" role="status" aria-label={tSession("session.diff_state")}>
+        {diff ? tSession("session.stale_loaded") : tSession("session.changes_load_failed")}
       </p>
     ) : null;
 

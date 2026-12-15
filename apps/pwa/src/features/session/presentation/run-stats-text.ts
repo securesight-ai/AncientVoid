@@ -1,7 +1,7 @@
 /** ADR-0032/0084: die Sätze zu Token-Zahlen und Kontextfüllung; Messung in `domain/run-stats.ts`. */
 import { fmtNumber } from "../../../shared/i18n/format.ts";
-import { t } from "../../../shared/i18n/index.ts";
 import type { TurnStats } from "../domain/run-stats.ts";
+import { tSession } from "../i18n.ts";
 
 const fmt = { format: (n: number) => fmtNumber(n) };
 
@@ -19,9 +19,9 @@ export function contextText(fill: number | null, windowTokens: number | null): s
  * model wrote vs. what its calls were fed. A missing number is absent, not 0. */
 export function tokenParts(totals: { generated: number | null; processed: number | null; estimated: boolean }): string[] {
   const parts: string[] = [];
-  if (totals.generated !== null) parts.push(t("session.tokens_generated_phrase", { n: fmt.format(totals.generated) }));
+  if (totals.generated !== null) parts.push(tSession("session.tokens_generated_phrase", { n: fmt.format(totals.generated) }));
   if (totals.processed !== null)
-    parts.push(`${t("session.tokens_processed_phrase", { n: compactTokens(totals.processed) })}${totals.estimated ? t("session.tokens_estimated_suffix") : ""}`);
+    parts.push(`${tSession("session.tokens_processed_phrase", { n: compactTokens(totals.processed) })}${totals.estimated ? tSession("session.tokens_estimated_suffix") : ""}`);
   return parts;
 }
 
@@ -38,5 +38,5 @@ export function turnStatsText(turnNo: number, turns: readonly TurnStats[]): stri
 /** Schmale Handyzeile: ab einer Million „272,6 Mio“ statt „272.613.546“. */
 export function compactTokens(n: number): string {
   if (Math.abs(n) < 1_000_000) return fmt.format(n);
-  return `${fmtNumber(n / 1_000_000, { maximumFractionDigits: 1 })} ${t("session.mio")}`;
+  return `${fmtNumber(n / 1_000_000, { maximumFractionDigits: 1 })} ${tSession("session.mio")}`;
 }

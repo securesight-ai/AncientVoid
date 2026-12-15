@@ -1,9 +1,9 @@
-import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import { settingsDevice } from "../application/frame.ts";
 import type { OrientationTarget } from "../application/ports.ts";
 import { SettingRow } from "./parts.tsx";
 import { Button } from "../../../shared/ui/index.ts";
+import { tSettings } from "../i18n.ts";
 
 /**
  * BUG-0186: der installierte Stand ist auf dem Handy ablesbar. Wer dreht und es dreht
@@ -57,10 +57,10 @@ export function InstallStatus() {
     };
   }, [check]);
   return (
-    <SettingRow label={t("settings.installed_state")} hint="Anzeigemodus, Ausrichtung, Manifest und die Worker-Stufe dahinter">
+    <SettingRow label={tSettings("settings.installed_state")} hint="Anzeigemodus, Ausrichtung, Manifest und die Worker-Stufe dahinter">
       <div class="install-status" data-testid="install-status">
         {lines === null ? (
-          <span class="dim">{t("settings.checked")}</span>
+          <span class="dim">{tSettings("settings.checked")}</span>
         ) : (
           lines.map((line) => (
             <div class="install-status__line dim" key={line}>
@@ -69,14 +69,14 @@ export function InstallStatus() {
           ))
         )}
         <Button data-testid="install-status-refresh" onClick={() => setCheck((n) => n + 1)}>
-          {t("settings.recheck")}
+          {tSettings("settings.recheck")}
         </Button>
         <span class="settings-row-actions">
           <Button data-testid="install-orient-landscape" onClick={() => void orient("landscape")} class="small">
-            {t("settings.force_landscape")}
+            {tSettings("settings.force_landscape")}
           </Button>
           <Button data-testid="install-orient-auto" onClick={() => void orient("any")} class="small">
-            {t("settings.automatic_again")}
+            {tSettings("settings.automatic_again")}
           </Button>
         </span>
         {lockMsg !== null && (

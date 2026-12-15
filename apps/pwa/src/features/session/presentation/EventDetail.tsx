@@ -1,9 +1,9 @@
 import { useEffect, useState } from "preact/hooks";
-import { t } from "../../../shared/i18n/index.ts";
 import { useSessionApi } from "../application/use-session-api.ts";
 import { fetchEventBlob } from "../application/event-blobs.ts";
 import { type NormalizedEvent } from "../../../shared/session/ws.ts";
 import { isOffloaded, withBlobPayload } from "../domain/event-text.ts";
+import { tSession } from "../i18n.ts";
 
 export function eventDetail(event: NormalizedEvent): string {
   const payload = event.payload;
@@ -29,7 +29,7 @@ export function EventDetail({ event }: { event: NormalizedEvent }) {
         if (alive) setBlob(isOffloaded(event) ? eventDetail(withBlobPayload(event, text)) : text);
       })
       .catch(() => {
-        if (alive) setBlob(t("session.details_load_failed"));
+        if (alive) setBlob(tSession("session.details_load_failed"));
       });
     return () => {
       alive = false;

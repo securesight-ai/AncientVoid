@@ -1,13 +1,13 @@
 import type { DeviceSetupStatus } from "@ancientvoid/contracts";
-import { t } from "../../../shared/i18n/index.ts";
 import { Button, Chip } from "../../../shared/ui/index.ts";
+import { tDevices, tDevicesDynamic } from "../i18n.ts";
 
 /** In-App-Setup (2026-11-24): SDK installieren, solange die Fähigkeit fehlt. */
 export function DeviceSetup({ setup, online, sdkRoot, onSdkRoot, onStart }: { setup: DeviceSetupStatus; online: boolean; sdkRoot: string; onSdkRoot: (value: string) => void; onStart: () => void }) {
   return (
     <div class="device-setup" data-testid="device-setup">
-      <strong>{t("devices.setup_title")}</strong>
-      <div class="dim">{t("devices.setup_hint")}</div>
+      <strong>{tDevices("devices.setup_title")}</strong>
+      <div class="dim">{tDevices("devices.setup_hint")}</div>
       <form
         class="browser-url"
         onSubmit={(e) => {
@@ -16,8 +16,8 @@ export function DeviceSetup({ setup, online, sdkRoot, onSdkRoot, onStart }: { se
         }}
       >
         <input
-          aria-label={t("devices.setup_target")}
-          placeholder={t("devices.setup_target")}
+          aria-label={tDevices("devices.setup_target")}
+          placeholder={tDevices("devices.setup_target")}
           value={sdkRoot}
           disabled={!online || setup.state === "running"}
           maxLength={4096}
@@ -25,15 +25,15 @@ export function DeviceSetup({ setup, online, sdkRoot, onSdkRoot, onStart }: { se
           onInput={(e) => onSdkRoot((e.target as HTMLInputElement).value)}
         />
         <Button type="submit" disabled={!online || !sdkRoot.trim() || setup.state === "running"} data-testid="device-setup-start">
-          {t("devices.setup_start")}
+          {tDevices("devices.setup_start")}
         </Button>
       </form>
       <div data-testid="device-setup-state">
-        {setup.state === "running" && <span class="dim">{t("devices.setup_running")} — {t(`devices.setup_phase_${setup.phase}`)}</span>}
-        {setup.state === "done" && <span class="run-ready">{t("devices.setup_done")}</span>}
-        {setup.state === "failed" && <span class="files-error" role="alert">{t("devices.setup_failed")}: {setup.reason ?? "?"}</span>}
+        {setup.state === "running" && <span class="dim">{tDevices("devices.setup_running")} — {tDevicesDynamic(`devices.setup_phase_${setup.phase}`)}</span>}
+        {setup.state === "done" && <span class="run-ready">{tDevices("devices.setup_done")}</span>}
+        {setup.state === "failed" && <span class="files-error" role="alert">{tDevices("devices.setup_failed")}: {setup.reason ?? "?"}</span>}
       </div>
-      {setup.tail && <details><summary class="dim">{t("devices.setup_log")}</summary><pre class="file-text mono">{setup.tail}</pre></details>}
+      {setup.tail && <details><summary class="dim">{tDevices("devices.setup_log")}</summary><pre class="file-text mono">{setup.tail}</pre></details>}
     </div>
   );
 }

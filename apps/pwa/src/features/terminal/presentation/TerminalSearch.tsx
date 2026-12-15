@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { SearchAddon } from "@xterm/addon-search";
-import { t } from "../../../shared/i18n/index.ts";
 import { Button } from "../../../shared/ui/index.ts";
+import { tTerminal } from "../i18n.ts";
 
 export function TerminalSearch({ search, onClose }: { search: SearchAddon; onClose(): void }) {
   const [query, setQuery] = useState("");
@@ -37,8 +37,8 @@ export function TerminalSearch({ search, onClose }: { search: SearchAddon; onClo
         ref={inputRef}
         class="terminal-search-query"
         type="search"
-        aria-label={t("terminal.search")}
-        placeholder={t("terminal.search")}
+        aria-label={tTerminal("terminal.search")}
+        placeholder={tTerminal("terminal.search")}
         autoComplete="off"
         value={query}
         onInput={(event) => {
@@ -46,10 +46,10 @@ export function TerminalSearch({ search, onClose }: { search: SearchAddon; onClo
           setMissing(false);
         }}
       />
-      <Button size="sm" type="submit" disabled={!query}>{t("terminal.search_next")}</Button>
-      <Button size="sm" disabled={!query} onClick={() => find(true)}>{t("terminal.search_previous")}</Button>
-      <Button size="sm" onClick={onClose}>{t("terminal.search_close")}</Button>
-      <span class="terminal-state" role="status">{missing ? t("terminal.search_missing") : ""}</span>
+      <Button size="sm" type="submit" disabled={!query}>{tTerminal("terminal.search_next")}</Button>
+      <Button size="sm" disabled={!query} onClick={() => find(true)}>{tTerminal("terminal.search_previous")}</Button>
+      <Button size="sm" onClick={onClose}>{tTerminal("terminal.search_close")}</Button>
+      <span class="terminal-state" role="status">{missing ? tTerminal("terminal.search_missing") : ""}</span>
     </form>
   );
 }

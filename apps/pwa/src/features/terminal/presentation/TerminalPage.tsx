@@ -3,7 +3,6 @@ import type { Terminal } from "@xterm/xterm";
 import type { FitAddon } from "@xterm/addon-fit";
 import { SearchAddon } from "@xterm/addon-search";
 import type { TerminalTarget } from "@ancientvoid/contracts";
-import { t } from "../../../shared/i18n/index.ts";
 import { Button, EmptyState } from "../../../shared/ui/index.ts";
 import { terminalFrame } from "../application/frame.ts";
 import type { TerminalStream } from "../application/ports.ts";
@@ -12,6 +11,7 @@ import { TerminalSearch } from "./TerminalSearch.tsx";
 import { TerminalToolbar } from "./TerminalToolbar.tsx";
 import { useTerminalConnection } from "./use-terminal-connection.ts";
 import { useXterm } from "./use-xterm.ts";
+import { tTerminal } from "../i18n.ts";
 
 /**
  * ADR-0087: Allowlist-Terminals über Hub-SSH/`script`.
@@ -88,20 +88,20 @@ export function TerminalPage() {
     const term = termRef.current;
     const read = ports.clipboard.read;
     if (!term || !read) {
-      setError(t("terminal.clipboard_unsupported"));
+      setError(tTerminal("terminal.clipboard_unsupported"));
       return;
     }
     read()
       .then((text) => {
         if (text) term.paste(text);
       })
-      .catch(() => setError(t("terminal.clipboard_denied")));
+      .catch(() => setError(tTerminal("terminal.clipboard_denied")));
   };
 
   const copySelection = () => {
     const selection = termRef.current?.getSelection() ?? "";
     if (!selection) {
-      setError(t("terminal.copy_empty"));
+      setError(tTerminal("terminal.copy_empty"));
       return;
     }
     setError(null);
@@ -142,7 +142,7 @@ export function TerminalPage() {
       {searchOpen && searchRef.current && <TerminalSearch search={searchRef.current} onClose={closeSearch} />}
       {empty && (
         <div data-testid="terminal-empty">
-          <EmptyState text={t("terminal.no_targets")} />
+          <EmptyState text={tTerminal("terminal.no_targets")} />
         </div>
       )}
       {error && <p class="ui-error" role="alert">{error}</p>}
@@ -157,7 +157,7 @@ export function TerminalPage() {
               termRef.current?.focus();
             }}
           >
-            {t("terminal.jump_latest")}
+            {tTerminal("terminal.jump_latest")}
           </Button>
         )}
       </div>

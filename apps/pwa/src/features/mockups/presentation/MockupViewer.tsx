@@ -1,6 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
 import type { DesignPlan, MockupFidelity, MockupScreen, MockupSetSummary } from "@ancientvoid/contracts";
-import { t } from "../../../shared/i18n/index.ts";
 import { EmptyState } from "../../../shared/ui/index.ts";
 import { mockupsFrame } from "../application/frame.ts";
 import { mockupTarget, CUSTOM_DEVICE, clampWidth, oriented, variantsOf, screenFile, fidelitiesOf, defaultVariant, renderPath, nextScreen, flowTrigger, readCheckReport, parseFindingKey } from "../domain/model.ts";
@@ -10,6 +9,7 @@ import { ChecksPanel } from "./ChecksPanel.tsx";
 import { ComponentsPanel } from "./ComponentsPanel.tsx";
 import { DeviceStage } from "./DeviceStage.tsx";
 import { NotesPanel } from "./NotesPanel.tsx";
+import { tMockups, tMockupsDynamic } from "../i18n.ts";
 
 export function MockupViewer({ project, summary, onBack }: { project: string; summary: MockupSetSummary; onBack: () => void }) {
   const [plan, setPlan] = useState<DesignPlan | null>(null);
@@ -107,25 +107,25 @@ export function MockupViewer({ project, summary, onBack }: { project: string; su
     mockupsFrame().api
       .mockupDecide(summary.id, mockupTarget(project), { variants: { [screen.id]: variant } })
       .then(() => {
-        setNote(t("mockups.decide_saved"));
+        setNote(tMockups("mockups.decide_saved"));
         setReload((n) => n + 1);
       })
-      .catch((e: unknown) => setNote(t("mockups.decide_error", { error: message(e) })));
+      .catch((e: unknown) => setNote(tMockups("mockups.decide_error", { error: message(e) })));
   };
 
   return (
     <div class="mk-viewer" data-testid="mk-viewer">
       <div class="mk-bar">
         <button type="button" class="mk-back" onClick={onBack}>
-          ← {t("mockups.back")}
+          ← {tMockups("mockups.back")}
         </button>
         <strong>{summary.title}</strong>
       </div>
-      {summary.status === "single" && <p class="mk-hint">{t("mockups.single_hint")}</p>}
-      {summary.status !== "single" && problem && <EmptyState icon="⚠" text={t("mockups.load_error", { error: problem })} />}
+      {summary.status === "single" && <p class="mk-hint">{tMockups("mockups.single_hint")}</p>}
+      {summary.status !== "single" && problem && <EmptyState icon="⚠" text={tMockups("mockups.load_error", { error: problem })} />}
       {summary.status === "invalid" && (
         <div class="mk-problems-box" role="alert">
-          <p>{t("mockups.problems")}</p>
+          <p>{tMockups("mockups.problems")}</p>
           <ul>
             {summary.problems.map((p) => (
               <li key={p}>{p}</li>
@@ -135,11 +135,11 @@ export function MockupViewer({ project, summary, onBack }: { project: string; su
       )}
       {prototype && plan && (
         <p class="mk-trail" data-testid="mk-trail">
-          <span>{t("mockups.prototype")}</span>{" "}
+          <span>{tMockups("mockups.prototype")}</span>{" "}
           {(trail.length > 0 ? trail : screenId ? [screenId] : []).map((id) => plan.screens.find((s) => s.id === id)?.title ?? id).join(" → ")}
           {trail.length > 1 && (
             <button type="button" class="mk-chip" data-testid="mk-trail-back" onClick={back}>
-              {t("mockups.prototype_back")}
+              {tMockups("mockups.prototype_back")}
             </button>
           )}
         </p>
@@ -147,7 +147,7 @@ export function MockupViewer({ project, summary, onBack }: { project: string; su
       {plan && screen && (
         <div class="mk-controls">
           <fieldset class="mk-group">
-            <legend>{t("mockups.screen")}</legend>
+            <legend>{tMockups("mockups.screen")}</legend>
             {plan.screens.map((s) => (
               <button key={s.id} type="button" class="mk-chip" aria-pressed={s.id === screenId} data-testid="mk-screen" onClick={() => pick(s.id)}>
                 {s.title}
@@ -155,7 +155,7 @@ export function MockupViewer({ project, summary, onBack }: { project: string; su
             ))}
           </fieldset>
           <fieldset class="mk-group">
-            <legend>{t("mockups.variant")}</legend>
+            <legend>{tMockups("mockups.variant")}</legend>
             {variantsOf(screen).map((v) => (
               <button key={v} type="button" class="mk-chip" aria-pressed={v === variant} data-testid="mk-variant" onClick={() => setVariant(v)}>
                 {v.toUpperCase()}
@@ -163,10 +163,10 @@ export function MockupViewer({ project, summary, onBack }: { project: string; su
             ))}
           </fieldset>
           <fieldset class="mk-group">
-            <legend>{t("mockups.fidelity")}</legend>
+            <legend>{tMockups("mockups.fidelity")}</legend>
             {(["lo", "hi"] as const).map((f) => (
               <button key={f} type="button" class="mk-chip" aria-pressed={fidelity === f} disabled={!fidelitiesOf(screen, variant).includes(f)} onClick={() => setFidelity(f)}>
-                {t(`mockups.fidelity_${f}`)}
+                {tMockupsDynamic(`mockups.fidelity_${f}`)}
               </button>
             ))}
           </fieldset>
@@ -213,11 +213,11 @@ export function MockupViewer({ project, summary, onBack }: { project: string; su
       {plan && screen && summary.status === "ok" && (
         <div class="mk-decide">
           <button type="button" class="mk-primary" data-testid="mk-decide" onClick={decide}>
-            {t("mockups.decide")} ({screen.title}: {variant.toUpperCase()})
+            {tMockups("mockups.decide")} ({screen.title}: {variant.toUpperCase()})
           </button>
           {report && report.floor > 0 && (
             <span class="mk-note mk-floor-warn" data-testid="mk-decide-floor">
-              {t("mockups.decide_floor", { count: report.floor })}
+              {tMockups("mockups.decide_floor", { count: report.floor })}
             </span>
           )}
           {note && (

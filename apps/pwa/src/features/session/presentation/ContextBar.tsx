@@ -1,6 +1,6 @@
-import { t } from "../../../shared/i18n/index.ts";
 import { contextLevel } from "../domain/run-stats.ts";
 import { contextText } from "./run-stats-text.ts";
+import { tSession } from "../i18n.ts";
 
 /**
  * EPIC-P20 T20.5: the context window as a bar. The filled part shimmers
@@ -17,7 +17,7 @@ export function ContextBar({ fill, windowTokens }: { fill: number | null; window
     <div
       class={`ctx-bar ${known ? level : "unknown"}`}
       role="meter"
-      aria-label={t("session.context_window")}
+      aria-label={tSession("session.context_window")}
       aria-valuemin={0}
       aria-valuemax={100}
       {...(known ? { "aria-valuenow": Math.round(pct) } : {})}

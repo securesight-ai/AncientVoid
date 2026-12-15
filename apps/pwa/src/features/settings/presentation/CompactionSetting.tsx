@@ -1,8 +1,8 @@
 import { useEffect, useState } from "preact/hooks";
 import { settingsApi } from "../application/frame.ts";
-import { t } from "../../../shared/i18n/index.ts";
 import { Switch } from "../../../shared/ui/index.ts";
 import { SettingRow } from "./parts.tsx";
+import { tSettings } from "../i18n.ts";
 
 export function CompactionSetting() {
   const [enabled, setEnabled] = useState<boolean | null>(null);
@@ -12,7 +12,7 @@ export function CompactionSetting() {
   useEffect(() => {
     settingsApi().compactionSettings()
       .then((settings) => setEnabled(settings.enabled))
-      .catch(() => setError(t("settings.settings_unreachable")));
+      .catch(() => setError(tSettings("settings.settings_unreachable")));
   }, []);
 
   async function save(next: boolean) {
@@ -21,16 +21,16 @@ export function CompactionSetting() {
     try {
       setEnabled((await settingsApi().setCompactionSettings({ enabled: next })).enabled);
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("settings.settings_unreachable"));
+      setError(err instanceof Error ? err.message : tSettings("settings.settings_unreachable"));
     } finally {
       setSaving(false);
     }
   }
 
-  const label = t("settings.compaction");
+  const label = tSettings("settings.compaction");
   return (
     <>
-      <SettingRow label={label} hint={t("settings.compaction_note")}>
+      <SettingRow label={label} hint={tSettings("settings.compaction_note")}>
         <Switch checked={enabled === true} label={label} disabled={enabled === null || saving} onChange={(next) => void save(next)} />
       </SettingRow>
       {error && <div class="reply-error" role="alert">{error}</div>}

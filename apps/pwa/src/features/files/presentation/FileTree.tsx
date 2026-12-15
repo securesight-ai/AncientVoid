@@ -1,8 +1,8 @@
-import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import type { TreeEntry, TreeListing } from "@ancientvoid/contracts";
 import { Button } from "../../../shared/ui/index.ts";
 import { filesFrame } from "../application/frame.ts";
+import { tFiles } from "../i18n.ts";
 
 const GIT_MARK: Record<NonNullable<TreeEntry["git"]>, string> = { modified: "M", added: "A", deleted: "D", untracked: "U", ignored: "I", conflict: "!" };
 
@@ -87,13 +87,13 @@ export function Folder({ hostId, target, path, depth, showIgnored, onOpenFile, a
       {last?.nextOffset != null && (
         <li>
           <Button style={{ marginLeft: `${depth * 12 + 6}px` }} onClick={() => void load(last.nextOffset!, false)}>
-            {t("files.further")} {last.total - entries.length} {t("files.load_entries")}
+            {tFiles("files.further")} {last.total - entries.length} {tFiles("files.load_entries")}
           </Button>
         </li>
       )}
-      {pages.length > 0 && entries.length === 0 && !error && <li class="dim" style={{ paddingLeft: `${depth * 12 + 6}px` }}>{t("files.empty")}</li>}
+      {pages.length > 0 && entries.length === 0 && !error && <li class="dim" style={{ paddingLeft: `${depth * 12 + 6}px` }}>{tFiles("files.empty")}</li>}
       {depth === 0 && last && !last.filters.ignored && last.filters.ignoredHidden > 0 && (
-        <li class="dim">{last.filters.ignoredHidden} {t("files.ignored_hidden")}</li>
+        <li class="dim">{last.filters.ignoredHidden} {tFiles("files.ignored_hidden")}</li>
       )}
     </ul>
   );

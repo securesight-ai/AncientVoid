@@ -2,21 +2,21 @@
  * Die Karte nannte bisher nur Name und Pfad — wofür der Eintrag gut ist, stand
  * nirgends. Werte bleiben weiter draußen (ADR-0137), die Art des Zugangs war
  * schon immer im Ereignis und wird hier sichtbar. */
-import { t } from "../../../shared/i18n/index.ts";
 import type { AccessKind } from "@ancientvoid/contracts";
+import { tSession } from "../i18n.ts";
 
 /** Der Zweck in einem Wort — die Tür, die dieser Schlüssel öffnet; ohne
  * Erkennungsart (z. B. beim bloßen Geheimnis-Fund) gibt es keinen Zweck. */
 export function accessPurposeLabel(access: AccessKind | undefined): string | null {
   switch (access) {
     case "api":
-      return t("session.access_purpose_api");
+      return tSession("session.access_purpose_api");
     case "database":
-      return t("session.access_purpose_database");
+      return tSession("session.access_purpose_database");
     case "ssh":
-      return t("session.access_purpose_ssh");
+      return tSession("session.access_purpose_ssh");
     case "sudo":
-      return t("session.access_purpose_sudo");
+      return tSession("session.access_purpose_sudo");
     default:
       return null;
   }
@@ -26,6 +26,6 @@ export function accessPurposeLabel(access: AccessKind | undefined): string | nul
 export function accessInstructionPrompt(need: { name: string; path: string; access?: AccessKind }): string {
   const purpose = accessPurposeLabel(need.access);
   return purpose
-    ? t("session.access_ask_prompt", { name: need.name, path: need.path, purpose })
-    : t("session.access_ask_prompt_bare", { name: need.name, path: need.path });
+    ? tSession("session.access_ask_prompt", { name: need.name, path: need.path, purpose })
+    : tSession("session.access_ask_prompt_bare", { name: need.name, path: need.path });
 }

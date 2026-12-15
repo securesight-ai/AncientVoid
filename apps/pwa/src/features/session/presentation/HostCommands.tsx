@@ -5,6 +5,7 @@ import { useSessionApi } from "../application/use-session-api.ts";
 import { projectName } from "../domain/project-name.ts";
 import { Button, Card } from "../../../shared/ui/index.ts";
 import { copyIntoShelf } from "../application/shell-kit.ts";
+import { tSession } from "../i18n.ts";
 
 /**
  * Real user request (2026-09-19): "same session on the phone and my
@@ -36,7 +37,7 @@ function CopyButton({ text }: { text: string }) {
   };
   return (
     <Button onClick={() => void copy()}>
-      {state === "copied" ? t("session.copied") : state === "failed" ? t("session.please_mark") : t("session.copy")}
+      {state === "copied" ? t("session.copied") : state === "failed" ? tSession("session.please_mark") : t("session.copy")}
     </Button>
   );
 }
@@ -73,7 +74,7 @@ export function WorktreeCard({
   return (
     <Card data-testid="worktree-card">
       <div class="dim" style="font-size: calc(12px * var(--font-scale, 1)); margin-bottom: 6px">
-        {t("session.changes_in_own_worktree")}{host ? t("session.on_suffix", { "host": host }) : ""}{t("session.not_in")} {projectName(project)}{t("session.dot_branch")} <span class="mono">{worktree.branch}</span>.
+        {tSession("session.changes_in_own_worktree")}{host ? tSession("session.on_suffix", { "host": host }) : ""}{tSession("session.not_in")} {projectName(project)}{tSession("session.dot_branch")} <span class="mono">{worktree.branch}</span>.
       </div>
       <div class="attach-cmd-row">
         <code class="mono" data-testid="worktree-path">{worktree.path}</code>
@@ -114,11 +115,11 @@ export function ApplyToProject({
       const r = await api.applyToProject(sessionId);
       setResult(
         r.ok
-          ? { ok: true, text: t("session.taken_over", { "files": r.files, "into": r.into, "commit": r.commit }) }
-          : { ok: false, text: r.detail ?? t("session.take_over_failed") },
+          ? { ok: true, text: tSession("session.taken_over", { "files": r.files, "into": r.into, "commit": r.commit }) }
+          : { ok: false, text: r.detail ?? tSession("session.take_over_failed") },
       );
     } catch (err) {
-      setResult({ ok: false, text: err instanceof Error ? err.message : t("session.take_over_failed") });
+      setResult({ ok: false, text: err instanceof Error ? err.message : tSession("session.take_over_failed") });
     } finally {
       setBusy(false);
       setConfirming(false);
@@ -129,11 +130,11 @@ export function ApplyToProject({
       {confirming ? (
         <div class="apply-confirm">
           <div class="dim" style="font-size: calc(12px * var(--font-scale, 1))">
-            {t("session.commits_all_changes_on")} {worktree.branch} {t("session.and_merges_into")} {projectLabel}.
+            {tSession("session.commits_all_changes_on")} {worktree.branch} {tSession("session.and_merges_into")} {projectLabel}.
           </div>
           <div class="row" style="gap: 8px">
             <Button disabled={busy} onClick={() => void apply()} variant="primary" class={busy ? "busy" : undefined}>
-              {busy ? t("common.loading_dots") : t("session.take_now")}
+              {busy ? t("common.loading_dots") : tSession("session.take_now")}
             </Button>
             <Button disabled={busy} onClick={() => setConfirming(false)}>
               {t("common.cancel")}
@@ -143,13 +144,13 @@ export function ApplyToProject({
       ) : (
         <Button
           disabled={running}
-          title={running ? t("session.after_current_turn") : undefined}
+          title={running ? tSession("session.after_current_turn") : undefined}
           onClick={() => {
             setResult(null);
             setConfirming(true);
           }}
          variant="primary" class={primary ? "apply-btn" : "apply-btn"}>
-          {t("session.apply_into_project")}
+          {tSession("session.apply_into_project")}
         </Button>
       )}
       {result && <div class={result.ok ? "apply-result ok" : "apply-result reply-error"}>{result.text}</div>}
@@ -188,7 +189,7 @@ export function ContinueCard({
   const link = continueSessionLink(sessionId, hostId);
   return (
     <Card data-testid="continue-card">
-      <div class="dim" style="font-size: calc(12px * var(--font-scale, 1)); margin-bottom: 6px">{t("session.continue_on_other_device")}</div>
+      <div class="dim" style="font-size: calc(12px * var(--font-scale, 1)); margin-bottom: 6px">{tSession("session.continue_on_other_device")}</div>
       <div class="attach-cmd-row">
         <code class="mono" data-testid="continue-link">{link}</code>
         <CopyButton text={link} />
@@ -196,7 +197,7 @@ export function ContinueCard({
       {openCmd ? (
         <>
           <div class="dim" style="font-size: calc(12px * var(--font-scale, 1)); margin: 8px 0 6px">
-            {host ? t("session.terminal_ssh", { "host": host }) : t("session.in_terminal_pc")}{t("session.same_provider_session")}
+            {host ? tSession("session.terminal_ssh", { "host": host }) : tSession("session.in_terminal_pc")}{tSession("session.same_provider_session")}
           </div>
           <div class="attach-cmd-row">
             <code class="mono" data-testid="continue-open">{openCmd}</code>
@@ -205,7 +206,7 @@ export function ContinueCard({
         </>
       ) : (
         <div class="dim" data-testid="continue-none" style="font-size: calc(11px * var(--font-scale, 1)); margin-top: 6px">
-          {t("session.terminal_between_turns")}
+          {tSession("session.terminal_between_turns")}
         </div>
       )}
     </Card>
@@ -225,7 +226,7 @@ export function AttachCmdRow({ cmd }: { cmd: string }) {
   return (
     <Card data-testid="attach-cmd-card">
       <div class="dim" style="font-size: calc(12px * var(--font-scale, 1)); margin-bottom: 6px">
-        {t("session.continue_on_desktop")}
+        {tSession("session.continue_on_desktop")}
       </div>
       <div class="attach-cmd-row">
         <code class="mono">{cmd}</code>

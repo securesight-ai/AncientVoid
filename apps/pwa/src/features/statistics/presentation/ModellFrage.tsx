@@ -3,6 +3,7 @@ import type { InferenceAskResult, InferenceModelStatus } from "@ancientvoid/cont
 import { useEffect, useState } from "preact/hooks";
 import { Card } from "../../../shared/ui/index.ts";
 import { statisticsFrame } from "../application/frame.ts";
+import { tStatistics } from "../i18n.ts";
 
 /**
  * BUG-0258: das gebundene Modell direkt im Inferenz-Tab befragen — die
@@ -35,8 +36,8 @@ export function ModellFrage() {
   };
 
   return (
-    <Card aria-label={t("inference.ask.title")} class="inference-ask">
-      <strong>{t("inference.ask.title")}</strong>
+    <Card aria-label={tStatistics("statistics.ask.title")} class="inference-ask">
+      <strong>{tStatistics("statistics.ask.title")}</strong>
       {status?.bound ? (
         <p class="inference-hinweis">
           {status.model}
@@ -46,15 +47,15 @@ export function ModellFrage() {
         <p class="inference-hinweis">{t("inference.settings.unbound")} — {t("inference.settings.title")}</p>
       )}
       <div class="inference-ask-form">
-        <textarea data-testid="inference-ask-text" rows={2} placeholder={t("inference.ask.placeholder")} value={frage} onInput={(e) => setFrage((e.target as HTMLTextAreaElement).value)} />
+        <textarea data-testid="inference-ask-text" rows={2} placeholder={tStatistics("statistics.ask.placeholder")} value={frage} onInput={(e) => setFrage((e.target as HTMLTextAreaElement).value)} />
         <button type="button" data-testid="inference-ask-send" disabled={busy || !frage.trim() || !status?.bound} onClick={() => void stellen()}>
-          {busy ? "…" : t("inference.ask.button")}
+          {busy ? "…" : tStatistics("statistics.ask.button")}
         </button>
       </div>
       {fehler && <p role="status" class="inference-fehler">{fehler}</p>}
       {antwort && (
         <div data-testid="inference-ask-answer">
-          <p class="inference-hinweis">{t("inference.ask.model", { model: antwort.model, ms: String(antwort.ms) })}</p>
+          <p class="inference-hinweis">{tStatistics("statistics.ask.model", { model: antwort.model, ms: String(antwort.ms) })}</p>
           <p class="inference-ask-text">{antwort.answer}</p>
         </div>
       )}

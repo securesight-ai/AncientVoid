@@ -1,10 +1,10 @@
-import { t } from "../../../shared/i18n/index.ts";
 import { useState } from "preact/hooks";
 import type { SoundCategory, SoundSettingsState } from "../application/ports.ts";
 import { settingsSound } from "../application/frame.ts";
 import { Select, Switch } from "../../../shared/ui/index.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { SettingRow, SettingsSection } from "./parts.tsx";
+import { tSettings } from "../i18n.ts";
 
 /**
  * EPIC-P65 T65.3: Einstellungen-Section „Töne“ — Master, je Kategorie an/aus,
@@ -31,9 +31,9 @@ export function SoundSettings() {
   };
 
   return (
-    <SettingsSection title={t("settings.sounds")} testid="settings-sounds">
-      <SettingRow label={t("settings.sounds_overall")} hint="Der Master gilt für alle Kategorien — derselbe Schalter wie am Benachrichtigungs-Panel. VoidWarden aktiv? Sounds hier abschalten.">
-        <Switch label={t("settings.sounds_overall")} checked={settings.master} onChange={(next) => save({ ...settings, master: next })} />
+    <SettingsSection title={tSettings("settings.sounds")} testid="settings-sounds">
+      <SettingRow label={tSettings("settings.sounds_overall")} hint="Der Master gilt für alle Kategorien — derselbe Schalter wie am Benachrichtigungs-Panel. VoidWarden aktiv? Sounds hier abschalten.">
+        <Switch label={tSettings("settings.sounds_overall")} checked={settings.master} onChange={(next) => save({ ...settings, master: next })} />
       </SettingRow>
       {ORDER.map((cat) => {
         const row = settings.categories[cat]!;
@@ -44,7 +44,7 @@ export function SoundSettings() {
             <SettingRow label={LABELS[cat]}>
               <Switch label={`Ton ${LABELS[cat]}`} checked={row.enabled} onChange={(next) => patch({ enabled: next })} />
             </SettingRow>
-            <SettingRow label={t("settings.variant")} hint="Klick auf ▶ ist die Hörprobe — und entsperrt die Wiedergabe im Browser.">
+            <SettingRow label={tSettings("settings.variant")} hint="Klick auf ▶ ist die Hörprobe — und entsperrt die Wiedergabe im Browser.">
               <Select
                 label={`Variante ${LABELS[cat]}`}
                 hideLabel
@@ -54,7 +54,7 @@ export function SoundSettings() {
                 disabled={!row.enabled}
               />
             </SettingRow>
-            <SettingRow label={t("settings.volume")}>
+            <SettingRow label={tSettings("settings.volume")}>
               <input
                 type="range"
                 min="0"
@@ -65,7 +65,7 @@ export function SoundSettings() {
                 onInput={(e) => patch({ volume: Number((e.currentTarget as HTMLInputElement).value) / 100 })}
               />
             </SettingRow>
-            <SettingRow label={t("settings.preview")}>
+            <SettingRow label={tSettings("settings.preview")}>
               <Button
                 size="sm"
                 onClick={() => sound.preview(cat, row.variant)}

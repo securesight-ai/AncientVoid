@@ -60,6 +60,9 @@ describe("helpers", () => {
   it("isI18nTextPath skips locale payloads, not runtime", () => {
     expect(isI18nTextPath("apps/pwa/src/shared/i18n/de/common.ts")).toBe(true);
     expect(isI18nTextPath("apps/pwa/src/shared/i18n/en.ts")).toBe(true);
+    expect(isI18nTextPath("apps/pwa/src/features/session/i18n.ts")).toBe(true);
+    expect(isI18nTextPath("apps/pwa/src/app/i18n.ts")).toBe(true);
+    expect(isI18nTextPath("apps/pwa/src/features/session/presentation/i18n.ts")).toBe(false);
     expect(isI18nTextPath("apps/pwa/src/shared/i18n/index.ts")).toBe(false);
   });
 });

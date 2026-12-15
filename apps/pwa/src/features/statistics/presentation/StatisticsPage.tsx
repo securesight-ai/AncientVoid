@@ -4,6 +4,7 @@ import { AiMetricsPage } from "./AiMetricsPage.tsx";
 import { HostsPage } from "./HostsPage.tsx";
 import { InferencePage } from "./InferencePage.tsx";
 import { StatisticsTab } from "./StatisticsTab.tsx";
+import { tStatistics } from "../i18n.ts";
 
 /**
  * EPIC-P56 T56.3/T56.4 + EPIC-P66: die eine Metrik-Zentrale — konsolidierte
@@ -20,7 +21,7 @@ export type StatTab = "statistik" | "hosts" | "metriken" | "inferenz" | "evaluat
 
 const statTabs = (hashes: ReturnType<typeof statisticsFrame>["hashes"]): readonly { id: StatTab; label: string; hash: string }[] => [
   { id: "statistik", label: t("dock.statistics"), hash: hashes.statistik },
-  { id: "hosts", label: t("hosts.tab"), hash: hashes.hosts },
+  { id: "hosts", label: tStatistics("statistics.tab"), hash: hashes.hosts },
   { id: "metriken", label: t("dock.aimetrics"), hash: hashes.metriken },
   { id: "inferenz", label: t("common.inference"), hash: hashes.inferenz },
   { id: "evaluation", label: t("evaluation.tab"), hash: hashes.evaluation },

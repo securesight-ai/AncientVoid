@@ -11,6 +11,7 @@ import { DownloadButton, HexPages, MediaPreview } from "./viewer-parts.tsx";
 import { SourceView, type Jump } from "./SourceView.tsx";
 import { TextFileEditor } from "./TextFileEditor.tsx";
 import { Button, Chip, EmptyState } from "../../../shared/ui/index.ts";
+import { tFiles } from "../i18n.ts";
 
 type Mode = "preview" | "rendered" | "source" | "hex";
 
@@ -115,14 +116,14 @@ export function FileViewer({
             <span class="dim">{metaSummary(meta)}</span>
           </>
         )}
-        {!editing && <span class="file-viewer-modes" role="group" aria-label={t("files.view")}>
-          {kind && <Chip  onClick={() => setMode("rendered")} active={mode === "rendered"}>{t("files.view")}</Chip>}
-          {canPreview && <Chip  onClick={() => setMode("preview")} active={mode === "preview"}>{t("files.preview")}</Chip>}
-          {meta.family === "text" && <Chip  onClick={() => setMode("source")} active={mode === "source"}>{t("files.text")}</Chip>}
-          <Chip  onClick={() => setMode("hex")} active={mode === "hex"}>{t("files.hex")}</Chip>
-          {compact && meta.family === "text" && mode === "source" && <Chip onClick={() => setFind(!find)} active={find}>{t("files.find")}</Chip>}
-          {!compact && meta.family === "text" && local && source === "workspace" && <Chip  aria-pressed={showDiag} onClick={() => setShowDiag(!showDiag)} active={showDiag}>{t("files.diagnose")}</Chip>}
-          {canEdit && <Chip disabled={!online || stale} onClick={() => setEditing(true)}>{t("files.edit")}</Chip>}
+        {!editing && <span class="file-viewer-modes" role="group" aria-label={tFiles("files.view")}>
+          {kind && <Chip  onClick={() => setMode("rendered")} active={mode === "rendered"}>{tFiles("files.view")}</Chip>}
+          {canPreview && <Chip  onClick={() => setMode("preview")} active={mode === "preview"}>{tFiles("files.preview")}</Chip>}
+          {meta.family === "text" && <Chip  onClick={() => setMode("source")} active={mode === "source"}>{tFiles("files.text")}</Chip>}
+          <Chip  onClick={() => setMode("hex")} active={mode === "hex"}>{tFiles("files.hex")}</Chip>
+          {compact && meta.family === "text" && mode === "source" && <Chip onClick={() => setFind(!find)} active={find}>{tFiles("files.find")}</Chip>}
+          {!compact && meta.family === "text" && local && source === "workspace" && <Chip  aria-pressed={showDiag} onClick={() => setShowDiag(!showDiag)} active={showDiag}>{tFiles("files.diagnose")}</Chip>}
+          {canEdit && <Chip disabled={!online || stale} onClick={() => setEditing(true)}>{tFiles("files.edit")}</Chip>}
           <DownloadButton api={api} target={target} meta={meta} name={angezeigt.split("/").pop() ?? angezeigt} />
         </span>}
       </div>
@@ -131,7 +132,7 @@ export function FileViewer({
         <div class="dim file-note" data-testid="file-freshness" role="status">
           {!compact && (
             <>
-              {t("files.file_as_of")} {new Date(meta.mtimeMs).toLocaleString("de-DE")} {t("files.revision_frag")} {meta.revision.slice(0, 8)}
+              {tFiles("files.file_as_of")} {new Date(meta.mtimeMs).toLocaleString("de-DE")} {tFiles("files.revision_frag")} {meta.revision.slice(0, 8)}
             </>
           )}
           {!compact && !online && " · "}
@@ -140,8 +141,8 @@ export function FileViewer({
       )}
       {stale && (
         <div class="files-stale" role="alert">
-          {t("files.file_changed")}{" "}
-          <Button onClick={reloadFile}>{t("files.reload")}</Button>
+          {tFiles("files.file_changed")}{" "}
+          <Button onClick={reloadFile}>{tFiles("files.reload")}</Button>
         </div>
       )}
       {!compact && showDiag && meta.family === "text" && local && source === "workspace" && (

@@ -1,5 +1,5 @@
-import { t } from "../../../shared/i18n/index.ts";
 import type { LiveText } from "../domain/live-frames.ts";
+import { tSession } from "../i18n.ts";
 
 /** Der wachsende Live-Strom (Denken und Antwort) eines laufenden Zugrahmens.
  *
@@ -26,7 +26,7 @@ export function LiveStream({ live }: { live: LiveText | null | undefined }) {
       ) : null}
       {live.assistant ? (
         <div class="chat-live">
-          <span class="chat-live-label">{t("session.answering")}</span>
+          <span class="chat-live-label">{tSession("session.answering")}</span>
           <div class="chat-live-part" data-testid="chat-live-assistant">
             {live.assistant}
             <span class="chat-live-caret" aria-hidden="true" />

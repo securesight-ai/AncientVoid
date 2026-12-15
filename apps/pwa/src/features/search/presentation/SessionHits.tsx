@@ -1,8 +1,8 @@
-import { t } from "../../../shared/i18n/index.ts";
 import { hitsLabel, roleLabel } from "../application/labels.ts";
 import { ago } from "../domain/ago.ts";
 import { splitSnippet, type HitGroup } from "../domain/hits.ts";
 import { projectName } from "../domain/project-name.ts";
+import { tSearch } from "../i18n.ts";
 
 /**
  * Suche (Nachschärfe 2026-11-22): Fundstellen aus den **Sessiontexten** —
@@ -46,8 +46,8 @@ export function SessionHits({ groups, currentSessionId, onOpenSession, onJumpToS
                 <span class="hit-title">{group.title || group.sessionId.slice(0, 8)}</span>
                 <span class="hit-group-meta dim mono">
                   {projectName(group.project)}
-                  {group.hub ? ` · ${t("search.hit_on_hub", { hub: group.hub })}` : ""}
-                  {group.archived ? ` · ${t("search.archived")}` : ""}
+                  {group.hub ? ` · ${tSearch("search.hit_on_hub", { hub: group.hub })}` : ""}
+                  {group.archived ? ` · ${tSearch("search.archived")}` : ""}
                 </span>
               </button>
               {/* Die Zahl pro Sitzung gibt es nur, wo sie etwasagt: bei
@@ -65,11 +65,11 @@ export function SessionHits({ groups, currentSessionId, onOpenSession, onJumpToS
                   <span class="hit-seq dim mono">#{hit.seq}</span>
                   {same && !group.hub && onJumpToSeq ? (
                     <button type="button" class="hit-jump" onClick={() => onJumpToSeq(hit.seq)}>
-                      {t("search.jump_to_hit")}
+                      {tSearch("search.jump_to_hit")}
                     </button>
                   ) : !same ? (
                     <button type="button" class="hit-jump" onClick={() => onOpenSession(group.sessionId, group.hubUrl)}>
-                      {t("search.open_session")}
+                      {tSearch("search.open_session")}
                     </button>
                   ) : null}
                 </div>

@@ -3,7 +3,7 @@ import type { EntireCheckpoint, EntireTrail, GitGraphCommit } from "@ancientvoid
 import { CheckpointBody } from "../../../src/features/git-graph/presentation/CheckpointDetails.tsx";
 import { CheckpointBadges, formatAt, TrailBand, TrailEntry, TrailStatus } from "../../../src/features/git-graph/presentation/TrailBand.tsx";
 import type { TrailBandModel } from "../../../src/features/git-graph/domain/trail-model.ts";
-import { t } from "../../../src/shared/i18n/index.ts";
+import { tGitGraph } from "../../../src/features/git-graph/i18n.ts";
 
 /** EPIC-P91 T91.9/T91.11: Darstellung ohne DOM — die Komponenten haben keine Hooks. */
 type Node = { type: unknown; props: Record<string, unknown> };
@@ -75,7 +75,7 @@ describe("Trail-Band", () => {
   it("zeigt Absicht, Status, Gates, Findings, Approvals und das Dark-Abzeichen", () => {
     const tree = render();
     const seen = text(tree);
-    for (const part of ["#7 Ralph dark: BUG-1", "ralph/BUG-1 → main", "open", "building", t("git-graph.trail_not_mergeable"), "approvals", "failed", "1 Freigabe fehlt", `${t("git-graph.trail_findings")} 2`, "kai: pending"]) expect(seen).toContain(part);
+    for (const part of ["#7 Ralph dark: BUG-1", "ralph/BUG-1 → main", "open", "building", tGitGraph("git-graph.trail_not_mergeable"), "approvals", "failed", "1 Freigabe fehlt", `${tGitGraph("git-graph.trail_findings")} 2`, "kai: pending"]) expect(seen).toContain(part);
     expect(byTestId(tree, "trail-dark")).toHaveLength(1);
     expect(byTestId(render({ band: { ...band, trail: { ...trail, title: "von Hand" } } }), "trail-dark")).toHaveLength(0);
   });
@@ -101,13 +101,13 @@ describe("Trail-Band", () => {
       unplaced,
     });
     const seen = text(tree);
-    for (const part of [`${t("git-graph.timeline_unplaced")} (3)`, "kein Datum", "neu", t("git-graph.trail_unreadable"), "Commit fffffff", t("git-graph.timeline_incomplete"), t("git-graph.timeline_truncated"), t("git-graph.trail_branch_missing"), "Zeitbudget erschöpft"]) expect(seen).toContain(part);
+    for (const part of [`${tGitGraph("git-graph.timeline_unplaced")} (3)`, "kein Datum", "neu", tGitGraph("git-graph.trail_unreadable"), "Commit fffffff", tGitGraph("git-graph.timeline_incomplete"), tGitGraph("git-graph.timeline_truncated"), tGitGraph("git-graph.trail_branch_missing"), "Zeitbudget erschöpft"]) expect(seen).toContain(part);
     expect(byTestId(tree, "trail-entry")).toHaveLength(3);
   });
 
   it("eine fehlgeschlagene Timeline nennt den Grund; ein Trail ohne Branch auch", () => {
     expect(text(render({ load: { state: "failed", message: "Entire nicht verbunden: keine Antwort" } }))).toContain("keine Antwort");
-    expect(text(render({ band: { key: "7:", trail, change: null, tipSha: null } }))).toContain(t("git-graph.trail_no_branch"));
+    expect(text(render({ band: { key: "7:", trail, change: null, tipSha: null } }))).toContain(tGitGraph("git-graph.trail_no_branch"));
   });
 
   it("im Blatt nennt jeder Eintrag seinen Commit und bietet dessen Checkpoint an", () => {
@@ -135,7 +135,7 @@ describe("Trail-Band", () => {
     expect(text(expand(TrailStatus({ view: { status: "unavailable", message: "Entire nicht verbunden: nicht angemeldet." } })))).toBe("Entire nicht verbunden: nicht angemeldet.");
     const ready = text(expand(TrailStatus({ view: { status: "ready", report: { ok: true, repo: "gh/acme/app", trails: [trail], truncated: true, fetchedAt: "2026-11-29T10:00:00Z" }, timelines: new Map() } })));
     expect(ready).toContain("gh/acme/app");
-    expect(ready).toContain(t("git-graph.entire_truncated"));
+    expect(ready).toContain(tGitGraph("git-graph.entire_truncated"));
   });
 });
 

@@ -1,6 +1,6 @@
-import { t } from "../../../shared/i18n/index.ts";
 import type { LoopOnboarding } from "@ancientvoid/contracts";
 import type { OnboardDraft } from "../domain/loop-form.ts";
+import { tLoops } from "../i18n.ts";
 
 /** ADR-0045: das Formular „Neues Repo anbinden“ — das Geheimnis bleibt im Speicher des Aufrufers. */
 export function OnboardFields({ onboarding, onboard, onOnboard }: { onboarding: LoopOnboarding; onboard: OnboardDraft; onOnboard: (next: OnboardDraft) => void }) {
@@ -34,7 +34,7 @@ export function OnboardFields({ onboarding, onboard, onOnboard }: { onboarding: 
                 </>
               )}
               {onboarding.notes?.map((n) => <div class="dim">{n}</div>)}
-              <div class="dim">{t("loops.setup_on_start")} {onboarding.secret ? "Das Token wird nicht gespeichert." : ""}</div>
+              <div class="dim">{tLoops("loops.setup_on_start")} {onboarding.secret ? "Das Token wird nicht gespeichert." : ""}</div>
             </fieldset>
   );
 }

@@ -10,6 +10,7 @@ import type { NyxApproval, NyxSession } from "../application/ports.ts";
 import { nyxSentence } from "../application/nyx-sentence.ts";
 import { NYX_SPRITE, nyxSummary, type NyxState, type NyxSummary } from "../domain/nyx-state.ts";
 import { projectName } from "../domain/project-name.ts";
+import { tNyx } from "../i18n.ts";
 
 /**
  * Sprite-Atlas: Kopie aus VoidWarden (`web/public/nyx/nyx-atlas.{png,json}`, Commit 46430cf vom 2026-11-06,
@@ -69,7 +70,7 @@ function NyxItem({ req, session, onDone, onOpen }: { req: NyxApproval; session: 
       await nyxApi().decideApproval(req.id, decision, undefined, answers);
       onDone();
     } catch (err) {
-      setError(err instanceof Error ? err.message : t("nyx.answer_failed"));
+      setError(err instanceof Error ? err.message : tNyx("nyx.answer_failed"));
       setBusy(false);
     }
   };
@@ -92,9 +93,9 @@ function NyxItem({ req, session, onDone, onOpen }: { req: NyxApproval; session: 
         ui.renderCardDecision({ req, onDecided: onDone })
       ) : (
         <div class="nyx-item-elsewhere">
-          <span>{req.reasonRequired ? t("nyx.needs_reason") : t("nyx.needs_passkey")}</span>
+          <span>{req.reasonRequired ? tNyx("nyx.needs_reason") : tNyx("nyx.needs_passkey")}</span>
           <Button onClick={open}>
-            {t("nyx.decide_in_session")}
+            {tNyx("nyx.decide_in_session")}
           </Button>
         </div>
       )}
@@ -128,7 +129,7 @@ function NyxPanel({ online, sessions, approvals, onChanged, onOpen, actions }: {
         {actions}
       </div>
       {queue.length === 0 ? (
-        <p class="dim nyx-empty">{t("nyx.nothing_waits")}</p>
+        <p class="dim nyx-empty">{tNyx("nyx.nothing_waits")}</p>
       ) : (
         <ul class="nyx-list">
           {queue.map((req) => (
@@ -166,7 +167,7 @@ export function NyxButton({ online, sessions, approvals, onChanged }: { online: 
       {/* Ins <body>: die Kopfzeile ist ein eigener Stapelkontext (sticky, z-index 10) — darin läge das Blatt unter dem Dock. */}
       {open &&
         createPortal(
-          <Sheet open onClose={() => setOpen(false)} label={t("nyx.nyx")} class="nyx-sheet">
+          <Sheet open onClose={() => setOpen(false)} label={tNyx("nyx.nyx")} class="nyx-sheet">
             <NyxPanel
               online={online}
               sessions={sessions}
@@ -181,7 +182,7 @@ export function NyxButton({ online, sessions, approvals, onChanged }: { online: 
                   <Button aria-label={t("common.close")} title={t("common.close")} onClick={() => setOpen(false)}>
                     ✕
                   </Button>
-                  <DetachButton target={{ kind: "nyx" }} label={t("nyx.nyx")} onDetached={() => setOpen(false)} />
+                  <DetachButton target={{ kind: "nyx" }} label={tNyx("nyx.nyx")} onDetached={() => setOpen(false)} />
                 </>
               }
             />

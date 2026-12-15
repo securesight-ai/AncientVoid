@@ -3,6 +3,7 @@ import type { AttachmentRef } from "../application/ports.ts";
 import { size } from "../domain/size.ts";
 import { LightboxShell } from "./LightboxShell.tsx";
 import { useObjectUrl } from "./use-object-url.ts";
+import { tAttachments } from "../i18n.ts";
 
 /** Vollbild fuer ein Bild: ein Tipp oeffnet, ein Tipp am Rand, ✕ oder Esc schliesst. */
 export function ImageLightbox({
@@ -23,7 +24,7 @@ export function ImageLightbox({
       {...(url ? { download: { href: url, name: attachment.name } } : {})}
     >
       {fehlgeschlagen ? (
-        <div class="attachment-lightbox-note">{t("attachments.image_failed")}</div>
+        <div class="attachment-lightbox-note">{tAttachments("attachments.image_failed")}</div>
       ) : url ? (
         <img src={url} alt={attachment.name} data-testid="attachment-lightbox-img" />
       ) : (

@@ -1,8 +1,12 @@
 /**
- * Feature-Texte Status — generiert (EPIC-P112 T112.60 / R6).
+ * Feature-Texte Status — generiert (EPIC-P112 T112.60 / R6, T112.104).
  * Quelle: scripts/i18n-catalog/features.json — nicht von Hand pflegen.
+ * tStatus(key): Schlüssel geprüft vom Compiler. tStatusDynamic(key): zur Laufzeit gebildete
+ * Schlüssel, nur im Namensraum des Eigentümers. Gemeinsame Texte (common) bleiben bei shared `t`.
  */
-import { resolveLanguage, type LanguageCode } from "../../shared/i18n/index.ts";
+// shared `t` gereicht: eine Importzeile für eigene und gemeinsame Texte.
+import { translate, t, type I18nParams } from "../../shared/i18n/index.ts";
+export { t };
 
 const de = {
   "status.blocked": "blockiert",
@@ -19,10 +23,8 @@ const de = {
   "status.chip_model": "Modellwahl",
   "status.chip_questions": "Rückfragen",
   "status.chip_skills": "Skills",
-  "status.costs": "Kosten",
   "status.deployed_build": "Ausgelieferter Stand",
   "status.discovery": "Discovery",
-  "status.harness": "Harness",
   "status.harness_inventory": "Harness-Inventar",
   "status.hub_colon": "Hub:",
   "status.inventory_unreachable": "Inventar nicht erreichbar",
@@ -42,7 +44,6 @@ const de = {
   "status.tool_gate_native": "fragt pro Tool",
   "status.tool_gate_none": "keine Tools",
   "status.tool_gate_sandbox": "Tools in Sandbox, ohne Nachfrage",
-  "status.unknown": "unbekannt",
   "status.version": "Version",
 } as const;
 
@@ -61,10 +62,8 @@ const en: Record<keyof typeof de, string> = {
   "status.chip_model": "Model choice",
   "status.chip_questions": "Questions",
   "status.chip_skills": "Skills",
-  "status.costs": "Costs",
   "status.deployed_build": "Deployed build",
   "status.discovery": "Discovery",
-  "status.harness": "harness",
   "status.harness_inventory": "Harness inventory",
   "status.hub_colon": "Hub:",
   "status.inventory_unreachable": "Inventory unreachable",
@@ -84,20 +83,18 @@ const en: Record<keyof typeof de, string> = {
   "status.tool_gate_native": "asks per tool",
   "status.tool_gate_none": "no tools",
   "status.tool_gate_sandbox": "Tools in sandbox, no prompt",
-  "status.unknown": "unknown",
   "status.version": "Version",
 };
 
-const catalogs: Record<LanguageCode, Record<keyof typeof de, string>> = { de, en };
+const catalogs = { de, en };
 
 export type StatusI18nKey = keyof typeof de;
+export type StatusI18nPattern = `status.${string}`;
 
-export function tStatus(key: StatusI18nKey): string {
-  const code = resolveLanguage();
-  const chain: LanguageCode[] = code === "en" ? ["en", "de"] : [code, "en", "de"];
-  for (const c of chain) {
-    const v = catalogs[c][key];
-    if (v !== undefined) return v;
-  }
-  return key;
+export function tStatus(key: StatusI18nKey, params?: I18nParams): string {
+  return translate(catalogs, key, params);
+}
+
+export function tStatusDynamic(key: StatusI18nPattern, params?: I18nParams): string {
+  return translate(catalogs, key, params);
 }
