@@ -487,13 +487,13 @@ describe("N19 — presentation ohne I/O (T112.118)", () => {
     expect(ratchetProblems(base, m)).toEqual([]);
   });
 
-  it("note-1 nennt N19 bei einem Treffer; parseArgs nimmt N19 an und weist N20 ab", () => {
+  it("note-1 nennt N19 bei einem Treffer; parseArgs nimmt N19 an und weist N21 ab", () => {
     const bad = note1Problems(measure(treeOf({ ...CLEAN, [HUB_PRES]: 'import { request } from "node:https";\n' })));
     expect(bad.filter((p) => p.startsWith("N19:"))).toEqual(["N19: Ist=1 (Hub 1, PWA 0) Ziel=0"]);
     expect(note1Problems(measure(treeOf(CLEAN))).some((p) => p.startsWith("N19:"))).toBe(false);
 
     expect(parseArgs(["--metric", "N19", "--scope", "hub/demo"])).toMatchObject({ mode: "metric", metric: "N19", scope: "hub/demo" });
-    expect(parseArgs(["--metric", "N20"]).error).toMatch(/ungültig/);
+    expect(parseArgs(["--metric", "N21"]).error).toMatch(/ungültig/);
   });
 
   it("CLI: --metric N19 --json nennt den Eintrag; --note-1 und --status --json enthalten N19", () => {
