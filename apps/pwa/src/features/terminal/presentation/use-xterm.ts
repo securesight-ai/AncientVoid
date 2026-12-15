@@ -6,6 +6,7 @@ import "@xterm/xterm/css/xterm.css";
 import { buildTerminalTheme } from "../domain/terminal-theme.ts";
 import { clipboardShortcut } from "../domain/terminal-clipboard.ts";
 import { keyboardInset } from "../domain/terminal-viewport.ts";
+import { isSocketOpen } from "../domain/terminal-socket.ts";
 import { installTerminalPointer } from "./terminal-pointer.ts";
 import type { TerminalStream } from "../application/ports.ts";
 
@@ -84,7 +85,7 @@ export function useXterm(refs: XtermRefs, setHasSelection: (has: boolean) => voi
     const resizeDisp = term.onResize(({ cols, rows }) => {
       updateScroll();
       const ws = wsRef.current;
-      if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ t: "r", cols, rows }));
+      if (ws && isSocketOpen(ws)) ws.send(JSON.stringify({ t: "r", cols, rows }));
     });
     const onResize = () => fit.fit();
     // Toolbar und Statusmeldungen verändern die Fläche auch ohne Fenster-Resize.

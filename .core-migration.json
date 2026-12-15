@@ -7,6 +7,8 @@
     "featureFilesImportingCore": 60
   },
   "testChanges": [
+    "apps/hub/test/modules/team/team-pairing-service.integration.test.ts",
+    "apps/hub/test/modules/search/hub-fanout.test.ts",
     "apps/hub/test/modules/access/access.routes.test.ts",
     "apps/hub/test/modules/access/secret-hold.test.ts",
     "apps/hub/test/modules/aimetrics/routes.test.ts",

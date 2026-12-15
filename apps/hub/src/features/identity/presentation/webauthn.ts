@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import {
   generateRegistrationOptions,
   verifyRegistrationResponse,
@@ -27,7 +26,7 @@ import { resolveRelyingParty } from "../domain/relying-party.ts";
  * Jede Zeremonie läuft gegen genau die eine, von der die Anfrage kommt.
  */
 
-export function createWebAuthnRoutes(store: WebAuthnStoreApi, cfg: RelyingPartiesConfig) {
+export function createWebAuthnRoutes(store: WebAuthnStoreApi, cfg: RelyingPartiesConfig, fingerprintOf: (response: unknown) => string) {
   return {
     /** Die Relying-Party des Zugangswegs, von dem die Anfrage kommt; null = für diese Adresse ist kein Weg konfiguriert. */
     relyingParty(req: FastifyRequest): RelyingParty | null {
@@ -138,7 +137,7 @@ export function createWebAuthnRoutes(store: WebAuthnStoreApi, cfg: RelyingPartie
       // non-increasing counter inside verifyAuthenticationResponse when
       // the authenticator reports one, this just keeps our side current).
       store.updateCounter(deviceLabel, rp.rpId, verification.authenticationInfo.newCounter);
-      const fingerprint = createHash("sha256").update(JSON.stringify(response)).digest("hex");
+      const fingerprint = fingerprintOf(response);
       return { ok: true, fingerprint };
     },
   };

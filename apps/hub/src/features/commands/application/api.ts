@@ -24,4 +24,6 @@ export interface CommandsApi {
   ): Promise<Planned>;
   /** Modell-Anfrage der Transform-Route — läuft über dieselbe Pforte wie der Planer. */
   hintergrundAnfrage: ModellTor["hintergrundAnfrage"];
+  /** Frische Plan-Id (UUID) — Zufall bleibt außerhalb von `presentation/`. */
+  newPlanId(): string;
 }

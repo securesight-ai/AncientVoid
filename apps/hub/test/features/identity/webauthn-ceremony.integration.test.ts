@@ -8,6 +8,7 @@ import type { RelyingParty } from "../../../src/features/identity/application/ap
 import { relyingPartiesFrom } from "../../../src/features/identity/domain/relying-party.ts";
 import { WebAuthnStore } from "../../../src/features/identity/infrastructure/webauthn-store.ts";
 import { createWebAuthnRoutes } from "../../../src/features/identity/presentation/webauthn.ts";
+import { responseFingerprint } from "../../../src/features/identity/infrastructure/fingerprint.ts";
 
 type CborWert = number | string | Buffer | Map<CborWert, CborWert>;
 
@@ -112,7 +113,7 @@ const GERAET = "pixel";
 function aufbau() {
   const cfg = relyingPartiesFrom({ rpName: "test", ...A, accessPaths: [{ network: "netbird", url: B.origin }] });
   const store = new WebAuthnStore(new HubDatabase(":memory:"));
-  const routes = createWebAuthnRoutes(store, cfg);
+  const routes = createWebAuthnRoutes(store, cfg, responseFingerprint);
   const passkeyA = authenticator(A.rpId, A.origin);
   const passkeyB = authenticator(B.rpId, B.origin);
   const registrieren = async (rp: RelyingParty, passkey: Passkey) => {

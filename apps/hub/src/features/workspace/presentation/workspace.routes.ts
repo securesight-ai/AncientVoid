@@ -1,9 +1,9 @@
 import type { FastifyInstance } from "fastify";
 import type { WorkspaceProjectsApi } from "../application/api.ts";
-import type { WorkspaceRouteDeps } from "./route-deps.ts";
+import type { PreviewTicketCodec, WorkspaceRouteDeps } from "./route-deps.ts";
 import { registerWorkspaceProxyRoutes } from "./workspace-proxy.ts";
 
-export function registerWorkspaceRoutes(app: FastifyInstance, ctx: WorkspaceRouteDeps, projects: Pick<WorkspaceProjectsApi, "discoverProjects">): void {
+export function registerWorkspaceRoutes(app: FastifyInstance, ctx: WorkspaceRouteDeps, codec: PreviewTicketCodec, projects: Pick<WorkspaceProjectsApi, "discoverProjects">): void {
   const { projectRoots, sessions } = ctx;
 
   app.get("/api/projects", async () => {
@@ -45,5 +45,5 @@ export function registerWorkspaceRoutes(app: FastifyInstance, ctx: WorkspaceRout
     return ack.ok ? reply.header("cache-control", "no-store").send(ack) : reply.code(422).send(ack);
   });
 
-  registerWorkspaceProxyRoutes(app, ctx);
+  registerWorkspaceProxyRoutes(app, ctx, codec);
 }

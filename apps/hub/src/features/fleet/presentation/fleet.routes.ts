@@ -3,7 +3,6 @@ import { z } from "zod";
 import type { FleetApi, FleetHttpJson, FleetTokens } from "../application/ports.ts";
 import { peerView } from "../domain/peer.ts";
 import { FLEET_PROTOCOL_VERSION, FLEET_TOKEN_PREFIX, HOST_ID_PATTERN, type FleetHello, type FleetHostView, type SessionRecord } from "@ancientvoid/contracts";
-import { hostname } from "node:os";
 import { extractToken } from "../../../shared/session/auth.ts";
 
 /** How long the overview waits for each peer. */
@@ -30,7 +29,7 @@ function normalizePeerUrl(raw: string): string | null {
  * pairs with other hubs by redeeming theirs. Peer tokens never leave the
  * server.
  */
-export function registerFleetRoutes(app: FastifyInstance, deps: { fleet: FleetApi; httpJson: FleetHttpJson; tokens: FleetTokens; hostId: string; hostLabel?: string }): void {
+export function registerFleetRoutes(app: FastifyInstance, deps: { fleet: FleetApi; httpJson: FleetHttpJson; tokens: FleetTokens; hostId: string; hostLabel: string }): void {
   const { httpJson } = deps;
   let window = { start: Date.now(), failures: 0 };
 
@@ -88,7 +87,7 @@ export function registerFleetRoutes(app: FastifyInstance, deps: { fleet: FleetAp
     const own = ownRes.statusCode === 200 ? (ownRes.json() as SessionRecord[]) : [];
     const now = new Date().toISOString();
     const hosts: FleetHostView[] = [
-      { hostId: deps.hostId, label: deps.hostLabel ?? hostname(), self: true, url: null, state: "reachable", lastSyncAt: now, detail: null, sessions: own.length },
+      { hostId: deps.hostId, label: deps.hostLabel, self: true, url: null, state: "reachable", lastSyncAt: now, detail: null, sessions: own.length },
     ];
     const sessions: SessionRecord[] = [...own];
     const results = await Promise.all(
