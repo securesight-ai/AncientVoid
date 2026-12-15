@@ -8,7 +8,7 @@ import { useOverlayFocus } from "./use-overlay-focus.ts";
 import { CommandForm } from "./CommandForm.tsx";
 import { CommandOutcome } from "./CommandOutcome.tsx";
 import { QuickJumps } from "./QuickJumps.tsx";
-
+import { deviceSession } from "../../../shared/session/device.ts";
 const commandBarListeners = new Set<() => void>();
 const TRANSFORM_TEXT: Record<string, string> = {
   correct: t("commands.tr_correct"),
@@ -108,7 +108,7 @@ export function CommandBar({
     }
     if (target.kind === "quelle") shell.jumpToSource(target);
     else if (target.kind === "statusnotiz") {
-      sessionStorage.setItem("ancientvoid.open-status-note", target.sessionId);
+      deviceSession.set("ancientvoid.open-status-note", target.sessionId);
       runClientStep({ op: "session.open", sessionId: target.sessionId, hostId: target.hostId });
       shell.requestOpenStatusNote();
     } else if (target.kind === "session")

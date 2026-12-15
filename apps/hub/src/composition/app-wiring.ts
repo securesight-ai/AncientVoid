@@ -10,6 +10,7 @@ import { wireDiagnostics } from "./diagnostics.ts";
 import { DEFAULT_HOST_ID } from "@ancientvoid/contracts";
 import { callerLabelOf } from "../shared/session/auth.ts";
 import { createWebAuthnRoutes } from "../features/identity/presentation/webauthn.ts";
+import { responseFingerprint } from "../features/identity/infrastructure/fingerprint.ts";
 import { LoopRegistry } from "../features/loops/application/registry.ts";
 import { sessionAuthFrom, sessionContextFrom } from "../shared/session/index.ts";
 import { wireAttachCmd } from "./attach-cmd.ts";
@@ -47,7 +48,7 @@ export async function deriveWiring(app: FastifyInstance, deps: HubAppDeps) {
   const startedAt = deps.startedAt ?? Date.now();
   // EPIC-P19: ohne Angabe der Katalog, noch ohne angebundene Connectors; Loop- und Factory-Routen teilen die Instanz.
   const loops = deps.loops ?? new LoopRegistry();
-  const webauthnRoutes = deps.webauthn ? createWebAuthnRoutes(deps.webauthn.store, deps.webauthn.config) : null;
+  const webauthnRoutes = deps.webauthn ? createWebAuthnRoutes(deps.webauthn.store, deps.webauthn.config, responseFingerprint) : null;
   const withAttachCmd = wireAttachCmd({ sessionCtx, hostId, workerRunnerKind: deps.workerRunnerKind });
   const isProjectPathAllowed = workspace.api.isProjectPathAllowed;
   // P112 T112.10: Zielwahl (session=/project=) einmal gebunden für git-graph, vcs und entire.

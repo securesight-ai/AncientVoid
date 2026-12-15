@@ -13,11 +13,12 @@ import { requestRestoreLayout } from "../application/layout-restore.ts";
 import type { DevicePresetView as DevicePreset } from "../application/ports.ts";
 import { SettingRow, SettingsSection } from "./parts.tsx";
 import { Button } from "../../../shared/ui/index.ts";
+import { deviceLocal } from "../../../shared/session/device.ts";
 
 const SAVED = "ancientvoid.named-presets.v1";
 function savedPresets(parsePreset: (raw: string) => DevicePreset): Record<string, DevicePreset> {
   try {
-    const raw: unknown = JSON.parse(localStorage.getItem(SAVED) ?? "{}");
+    const raw: unknown = JSON.parse(deviceLocal.get(SAVED) ?? "{}");
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
     return Object.fromEntries(Object.entries(raw).slice(0, 20).flatMap(([name, p]) => {
       try { return [[name, parsePreset(JSON.stringify(p))]]; } catch { return []; }
@@ -44,9 +45,9 @@ export function PresetSettings() {
   }, []);
   const attempt = (action: () => void) => { try { action(); setMessage("Gespeichert — nur auf diesem Gerät."); } catch (e) { setMessage(e instanceof Error ? e.message : "Speichern fehlgeschlagen."); } };
   const change = (patch: Partial<DevicePreset>) => attempt(() => setPreset({ ...p, ...patch }));
-  const store = (next: Record<string, DevicePreset>) => { localStorage.setItem(SAVED, JSON.stringify(next)); setSaved(next); };
+  const store = (next: Record<string, DevicePreset>) => { deviceLocal.set(SAVED, JSON.stringify(next)); setSaved(next); };
   const capture = (): DevicePreset => {
-    const ws = parseWorkspace(localStorage.getItem("ancientvoid.workspace"));
+    const ws = parseWorkspace(deviceLocal.get("ancientvoid.workspace"));
     return { ...p, windows: Object.values(getOpenWindows()).slice(0, 12).map(w => ({ target: w.target, geometry: windowGeometry(w.target) })), layout: { ...p.layout, kind: ws.layout, ...tileFractions(ws) } };
   };
   const restoreLayout = (next: DevicePreset) => {

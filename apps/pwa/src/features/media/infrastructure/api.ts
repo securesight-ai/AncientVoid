@@ -17,9 +17,17 @@ export const playerApi: PlayerApiPort = {
     api<{ ok: boolean; result?: unknown }>("/api/player/call", { method: "POST", body: JSON.stringify({ op, params }) }),
   paste: (url: string) => api<{ ok: boolean; record: PlayerPasteRecord }>("/api/player/paste", { method: "POST", body: JSON.stringify({ url }) }),
   pastes: () => api<PlayerPasteRecord[]>("/api/player/pastes"),
-  eventsUrl: () => `/api/player/events?token=${encodeURIComponent(getToken())}`,
-  visstreamUrl: () => `/api/player/visstream?token=${encodeURIComponent(getToken())}`,
+  onEvents: (listener) => subscribeSse(`/api/player/events?token=${encodeURIComponent(getToken())}`, "player", () => listener()),
+  onVisstream: (listener) => subscribeSse(`/api/player/visstream?token=${encodeURIComponent(getToken())}`, "visstream", (event) => listener(event.data)),
 };
+
+/** SSE-Abo; ohne EventSource (Tests, alte Browser) ein No-op. */
+function subscribeSse(url: string, name: string, onMessage: (event: MessageEvent) => void): () => void {
+  if (typeof EventSource === "undefined") return () => undefined;
+  const source = new EventSource(url);
+  source.addEventListener(name, (event) => onMessage(event as MessageEvent));
+  return () => source.close();
+}
 
 /** Video-Analyse: Aufträge, Ergebnis, Schlüsselbild und der Anhang, der daraus wird. */
 export const mediaApi: MediaApiPort = {

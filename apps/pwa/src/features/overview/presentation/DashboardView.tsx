@@ -10,6 +10,7 @@ import { ProjectsView } from "./ProjectsView.tsx";
 import { HostsView } from "./HostsView.tsx";
 import { SessionRow } from "./SessionRow.tsx";
 import { OVERVIEW_VIEWS, OVERVIEW_VIEW_TITLE, useOverview } from "../application/useOverview.ts";
+import { deviceSession } from "../../../shared/session/device.ts";
 
 type Model = ReturnType<typeof useOverview>;
 
@@ -111,7 +112,7 @@ export function DashboardView(m: Model) {
           {!showArchived && statusFilter !== "all" && statusFilter !== "recent" && (
             <Chip
               onClick={() => {
-                sessionStorage.removeItem("ancientvoid.overviewFilter");
+                deviceSession.remove("ancientvoid.overviewFilter");
                 setStatusFilter("all");
               }}
               active

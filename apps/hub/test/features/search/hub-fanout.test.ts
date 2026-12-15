@@ -1,5 +1,6 @@
 import { describe, it, expect, afterAll } from "vitest";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import { peerGetJson } from "../../../src/features/search/infrastructure/peer-get-json.ts";
 import { searchPeers, peerLabel } from "../../../src/features/search/presentation/hub-fanout.ts";
 
 /**
@@ -60,6 +61,7 @@ describe("searchPeers — Runde über die gekoppelten Hub-Rechner", () => {
     });
 
     const res = await searchPeers([{ hostId: "kaisgamingdesk", url, token: "fleet-token" }], {
+      getJson: peerGetJson,
       q: "tokdeck",
       scope: "all",
       limit: 20,
@@ -80,7 +82,7 @@ describe("searchPeers — Runde über die gekoppelten Hub-Rechner", () => {
         { hostId: "denied-hub", url: denied, token: "falsch" },
         { hostId: "fort", url: "http://127.0.0.1:1", token: "x" },
       ],
-      { q: "tokdeck", scope: "all", limit: 5, projectScoped: false },
+      { getJson: peerGetJson, q: "tokdeck", scope: "all", limit: 5, projectScoped: false },
     );
     expect(res.hubs.map((h) => h.state)).toEqual(["denied", "offline"]);
     expect(res.sessions).toEqual([]);
@@ -88,6 +90,7 @@ describe("searchPeers — Runde über die gekoppelten Hub-Rechner", () => {
 
   it("lässt die Peers weg, wenn nach Projekt gefiltert ist — der Filter gilt hier, nicht dort", async () => {
     const res = await searchPeers([{ hostId: "anders", url: "http://127.0.0.1:1", token: "x" }], {
+      getJson: peerGetJson,
       q: "tokdeck",
       scope: "all",
       limit: 5,

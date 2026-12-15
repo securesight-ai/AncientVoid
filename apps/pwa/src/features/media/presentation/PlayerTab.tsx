@@ -62,14 +62,13 @@ function Visualizer() {
   const [on, setOn] = useState(false);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
-    if (!on || typeof EventSource === "undefined") return;
-    const source = new EventSource(mediaFrame().player.visstreamUrl());
-    source.addEventListener("visstream", (event) => {
+    if (!on) return;
+    return mediaFrame().player.onVisstream((data) => {
       const c = canvas.current;
       const ctx = c?.getContext("2d");
       if (!c || !ctx) return;
       try {
-        const frame = JSON.parse((event as MessageEvent).data) as { bands?: number[] };
+        const frame = JSON.parse(data) as { bands?: number[] };
         const bands = Array.isArray(frame.bands) ? frame.bands : [];
         ctx.clearRect(0, 0, c.width, c.height);
         const w = c.width / Math.max(bands.length, 1);
@@ -81,7 +80,6 @@ function Visualizer() {
         /* frame unlesbar — der nächste kommt sicher. */
       }
     });
-    return () => source.close();
   }, [on]);
   return (
     <Card>
@@ -112,14 +110,10 @@ export function PlayerTab() {
   useEffect(() => {
     refresh();
     const timer = setInterval(refresh, 2000);
-    let source: EventSource | null = null;
-    if (typeof EventSource !== "undefined") {
-      source = new EventSource(mediaFrame().player.eventsUrl());
-      source.addEventListener("player", refresh);
-    }
+    const unsubscribe = mediaFrame().player.onEvents(refresh);
     return () => {
       clearInterval(timer);
-      source?.close();
+      unsubscribe();
     };
   }, []);
   const call = (op: string, params: Record<string, unknown> = {}) => void mediaFrame().player.call(op, params).then(refresh).catch(() => undefined);

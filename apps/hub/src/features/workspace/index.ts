@@ -19,6 +19,7 @@ import { registerMainSyncSettingsRoutes } from "./presentation/main-sync.routes.
 import { registerProjectCreateRoute } from "./presentation/project-create.routes.ts";
 import { registerWorkspaceRoutes } from "./presentation/workspace.routes.ts";
 import type { WorkspaceRouteDeps } from "./presentation/route-deps.ts";
+import { createPreviewTicketCodec } from "./infrastructure/preview-tickets.ts";
 
 /** Feature-Tür bindet node:*-Defaults, bevor Klassen ohne explizite Ports gebaut werden. */
 export function defaultWorkspaceIo(): WorkspaceIo {
@@ -54,7 +55,7 @@ export function createWorkspaceFeature(deps: WorkspaceDeps): WorkspaceFeature {
   return {
     api,
     registerProjectRoutes(app, ctx) {
-      registerWorkspaceRoutes(app, ctx, projects);
+      registerWorkspaceRoutes(app, ctx, createPreviewTicketCodec(), projects);
       registerProjectCreateRoute(app, ctx, projects);
     },
     registerMainSyncRoutes(app, ctx) {
