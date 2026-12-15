@@ -438,6 +438,15 @@ Entscheidungstore bleiben offen), Doku-Pflege.
   erste Weg bleibt daneben gültig. Beleg: Jan, 10.12.2026, Pixel, im Chat mit
   „Hat geklappt" bestätigt.
 
+### Übernommen aus EPIC-P41 (16.12.2026)
+
+- [ ] **T000.58 — Automationen mit Live-Konto.** (Herkunft: EPIC-P41
+  T41.4, AC-P41-4) Auf einem freigegebenen Provider-Testkonto je einen
+  Anmeldefehler und ein bereits ausgeschöpftes Kontingent prüfen. Kein
+  Kontingent eigens aufbrauchen. Verlauf muss Auth und Quota unterscheiden,
+  kein falscher Erfolg, keine zweite Ausführung. Beleg als datierte
+  Checklisten-Zeile mit Provider und Ergebnis ohne Kontodaten.
+
 ## 5. Acceptance Criteria
 
 * **AC-P000-1:** Jedes migrierte Epic, dessen einziger Rest eine
