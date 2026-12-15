@@ -711,7 +711,7 @@ ihr N14-Anteil wird mit T112.104 nachgeholt.
 - [ ] **T112.90** `automations` · Metrik=N12:pwa/automations · Metrik=N14:pwa/automations · Metrik=N15:pwa/automations · Metrik=N16:pwa/automations → AC-P112-6
 - [x] **T112.91** `media` · Metrik=N12:pwa/media · Metrik=N14:pwa/media · Metrik=N15:pwa/media · Metrik=N16:pwa/media → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1198 @3bf0650b46b34f5696f0de80783bbfc3792b4dff
 - [ ] **T112.92** `new-session` · Metrik=N12:pwa/new-session · Metrik=N14:pwa/new-session · Metrik=N15:pwa/new-session · Metrik=N16:pwa/new-session → AC-P112-6
-- [ ] **T112.93** `mockups` (`MockupsPage.tsx` 788 Z.) · Metrik=N12:pwa/mockups · Metrik=N14:pwa/mockups · Metrik=N15:pwa/mockups · Metrik=N16:pwa/mockups · Metrik=N11:pwa/mockups → AC-P112-6
+- [x] **T112.93** `mockups` (`MockupsPage.tsx` 788 Z.) · Metrik=N12:pwa/mockups · Metrik=N14:pwa/mockups · Metrik=N15:pwa/mockups · Metrik=N16:pwa/mockups · Metrik=N11:pwa/mockups → AC-P112-6 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1200 @13a4277e52c9073ccde4fba86340a5255e56b108
 - [ ] **T112.94** `git-graph` · Metrik=N12:pwa/git-graph · Metrik=N14:pwa/git-graph · Metrik=N15:pwa/git-graph · Metrik=N16:pwa/git-graph → AC-P112-6
 - [ ] **T112.95** `stt` · Metrik=N12:pwa/stt · Metrik=N14:pwa/stt · Metrik=N15:pwa/stt · Metrik=N16:pwa/stt → AC-P112-6
 - [ ] **T112.96** `terminal` · Metrik=N12:pwa/terminal · Metrik=N14:pwa/terminal · Metrik=N15:pwa/terminal · Metrik=N16:pwa/terminal → AC-P112-6
