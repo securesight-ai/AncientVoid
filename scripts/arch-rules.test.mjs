@@ -122,7 +122,8 @@ describe("P101 arch rules (T101.3)", () => {
       readFileSync(join(root, ".max-lines-exceptions.json"), "utf8"),
     );
     expect(Array.isArray(exceptions)).toBe(true);
-    expect(exceptions.length).toBeGreaterThan(0);
+    // T112.110: alle Ausnahmen sind aufgelöst; die Liste bleibt leer, die Sperrklinke meldet jeden neuen Eintrag.
+    expect(exceptions.length).toBe(0);
   });
 
   it("check:di is wired into gate and pre-push (T101.33)", () => {
