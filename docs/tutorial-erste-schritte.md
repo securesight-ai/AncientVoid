@@ -2,8 +2,9 @@
 
 **Art:** tutorial
 
-Stand 2026-12-14 (Review der beobachteten Bereiche: `setup.sh`, `hubctl`, `apps/pwa/src/app/`,
-Tailscale-Skript — Ablauf hält; P112-Welle-1-Schichten in `app/` ändern den Erststart nicht;
+Stand 2026-12-15 (Review der beobachteten Bereiche: `setup.sh`, `hubctl`, `apps/pwa/src/app/`,
+Tailscale-Skript — Ablauf hält: `hubctl` importiert nur noch Feature-Türen, `app/main.tsx` ist in Hooks
+zerlegt, Befehle und Ausgaben bleiben gleich; P112-Welle-1-Schichten in `app/` ändern den Erststart nicht;
 Stop-Knopf heißt „Stop“, nicht „Stopp“). Der Erststart führt vom Setup-Wizard über den Device-Token
 zur ersten Session mit dem eingebauten Übungsagenten. Titel und ursprünglicher
 Auftrag lassen sich durch Antippen im Sitzungskopf vollständig lesen. In der
