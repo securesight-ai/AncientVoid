@@ -1,4 +1,4 @@
-import type { SessionRecord } from "../session-deps.ts";
+import { type SessionRecord } from "../domain/session-dto.ts";
 
 /**
  * T7.7 (ADR-0023): how a number is shown depends on how it was measured.

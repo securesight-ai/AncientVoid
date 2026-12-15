@@ -1,5 +1,6 @@
 import { sessionHash, openWorkspaceContent, sessionDevice } from "./frame.ts";
-import { remoteHost, type SessionDiffResult } from "../session-deps.ts";
+import { remoteHost } from "../../../shared/session/host.ts";
+import { type SessionDiffResult } from "../domain/diff-dto.ts";
 import { registerShortcut, subscribeSourceJump } from "./shell-kit.ts";
 import { useEffect, useState } from "preact/hooks";
 
@@ -26,7 +27,7 @@ export function useSessionPanes(opts: {
   setFilter: (f: FilterPreset) => void;
   status: string;
   activeRef: { current: boolean };
-  setUsage: (u: import("../session-deps.ts").AdapterUsage | null) => void;
+  setUsage: (u: import("../domain/hub-dto.ts").AdapterUsage | null) => void;
 }) {
   const {
     api,

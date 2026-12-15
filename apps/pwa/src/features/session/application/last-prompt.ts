@@ -1,4 +1,4 @@
-import type { NormalizedEvent } from "../session-deps.ts";
+import { type NormalizedEvent } from "../../../shared/session/ws.ts";
 import { useEffect, useState } from "preact/hooks";
 import type { SessionClient } from "./ports.ts";
 

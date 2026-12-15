@@ -2,7 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import { t } from "../../../shared/i18n/index.ts";
 import { useSessionApi } from "../application/use-session-api.ts";
 import { fetchEventBlob } from "../application/event-blobs.ts";
-import type { NormalizedEvent } from "../session-deps.ts";
+import { type NormalizedEvent } from "../../../shared/session/ws.ts";
 import { isOffloaded, withBlobPayload } from "../domain/event-text.ts";
 
 export function eventDetail(event: NormalizedEvent): string {

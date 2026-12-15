@@ -1,4 +1,6 @@
-import { t, dayLabel, needsDaySeparator, remoteHost } from "../session-deps.ts";
+import { t } from "../../../shared/i18n/index.ts";
+import { dayLabel, needsDaySeparator } from "../../../shared/i18n/day-label.ts";
+import { remoteHost } from "../../../shared/session/host.ts";
 import { openLayer } from "../application/shell-kit.ts";
 import { Fragment } from "preact";
 

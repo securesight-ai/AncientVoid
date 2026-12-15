@@ -1,6 +1,6 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useRef } from "preact/hooks";
-import type { SessionRecord } from "../session-deps.ts";
+import { type SessionRecord } from "../domain/session-dto.ts";
 import type { SessionAwareApi } from "../application/ports.ts";
 import { HandoverForm } from "./Handover.tsx";
 

@@ -1,6 +1,9 @@
 import { fmtNumber } from "../../../shared/i18n/format.ts";
 import { t } from "../../../shared/i18n/index.ts";
-import { remoteHost, type SessionRecord, type AdapterUsage, type SessionDiffResult } from "../session-deps.ts";
+import { remoteHost } from "../../../shared/session/host.ts";
+import { type SessionRecord } from "../domain/session-dto.ts";
+import { type AdapterUsage } from "../domain/hub-dto.ts";
+import { type SessionDiffResult } from "../domain/diff-dto.ts";
 import { formatUsd } from "../domain/format-usage.ts";
 import { formatWindow } from "./format-window.ts";
 import { BudgetTopUp } from "./BudgetTopUp.tsx";

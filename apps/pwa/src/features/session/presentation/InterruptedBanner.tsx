@@ -2,7 +2,7 @@ import { t } from "../../../shared/i18n/index.ts";
 import { fmtDateTime, fmtTime, fmtNumber } from "../../../shared/i18n/format.ts";
 import type { SessionInterruptionReason } from "@ancientvoid/contracts";
 import { useState } from "preact/hooks";
-import type { NormalizedEvent } from "../session-deps.ts";
+import { type NormalizedEvent } from "../../../shared/session/ws.ts";
 import { Button } from "../../../shared/ui/index.ts";
 
 const REASONS: Record<SessionInterruptionReason, string> = {

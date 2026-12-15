@@ -5,6 +5,7 @@
  * T112.104: aus shared/seen.ts hierher; die Übersicht hat ihre eigene Kopie
  * (features/overview/infrastructure/seen.ts) mit demselben KEY.
  */
+import { seenKey } from "../domain/seen-key.ts";
 const KEY = "ancientvoid.seen";
 
 type SeenMap = Record<string, number>;
@@ -17,7 +18,7 @@ function read(): SeenMap | null {
   }
 }
 
-export const seenKey = (hostKey: string, sessionId: string) => `${hostKey}:${sessionId}`;
+export { seenKey };
 
 export function getSeen(key: string): number | null {
   const v = read()?.[key];

@@ -1,5 +1,5 @@
 import { t } from "../../../shared/i18n/index.ts";
-import type { NormalizedEvent } from "../session-deps.ts";
+import { type NormalizedEvent } from "../../../shared/session/ws.ts";
 import { accessInstructionPrompt, accessPurposeLabel } from "./access-instruction.ts";
 import type { AccessKind } from "@ancientvoid/contracts";
 import { sessionDevice, openNewSession } from "../application/frame.ts";

@@ -1,12 +1,8 @@
 
 
-import {
-  getToken,
-  remoteHost,
-  connectTail,
-  type NormalizedEvent,
-  type TailConnection,
-} from "../session-deps.ts";
+import { getToken } from "../../../shared/session/token.ts";
+import { remoteHost } from "../../../shared/session/host.ts";
+import { connectTail, type NormalizedEvent, type TailConnection } from "../../../shared/session/ws.ts";
 import { getHubStatus, publishHubStatus } from "./frame.ts";
 import { statusHintFromBatch } from "../domain/status-from-events.ts";
 import { liveZuwachs, type LiveText } from "../domain/live-frames.ts";

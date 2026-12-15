@@ -1,6 +1,6 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { fmtDateTime } from "../../../shared/i18n/format.ts";
-import type { ReviewNoteStatus, ReviewNoteView } from "../session-deps.ts";
+import { type ReviewNoteStatus, type ReviewNoteView } from "../domain/diff-dto.ts";
 import { sideLabel } from "./review-labels.ts";
 
 const statusLabel: Record<ReviewNoteStatus, string> = { draft: "Entwurf", sent: t("session.sent"), open: t("common.open_count"), done: t("session.done") };

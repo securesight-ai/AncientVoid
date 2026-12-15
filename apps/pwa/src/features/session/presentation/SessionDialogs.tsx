@@ -1,6 +1,6 @@
 
 
-import { t } from "../session-deps.ts";
+import { t } from "../../../shared/i18n/index.ts";
 import { projectName } from "../domain/project-name.ts";
 import { ConfirmDialog, Modal } from "../../../shared/ui/index.ts";
 import { MainSyncModal } from "./MainSyncModal.tsx";

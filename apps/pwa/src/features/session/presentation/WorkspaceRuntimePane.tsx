@@ -1,7 +1,7 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import type { HubApi } from "../session-deps.ts";
-import { useApi } from "../session-deps.ts";
+import { type SessionAwareApi } from "../application/ports.ts";
+import { useApi } from "../application/api-context.ts";
 import { ago } from "../domain/ago.ts";
 import type { WorkspaceStatus } from "@ancientvoid/contracts";
 import { Button, Chip, EmptyState } from "../../../shared/ui/index.ts";
@@ -39,7 +39,7 @@ const FAILURE_KIND_LABEL: Record<string, string> = {
 };
 
 export function WorkspaceRuntimePane({ sessionId, refreshSeq }: { sessionId: string; refreshSeq: number }) {
-  const api: HubApi = useApi();
+  const api: SessionAwareApi = useApi();
   const [status, setStatus] = useState<WorkspaceStatus | null>(null);
   const [noWorkspace, setNoWorkspace] = useState(false);
   const [offline, setOffline] = useState(false);

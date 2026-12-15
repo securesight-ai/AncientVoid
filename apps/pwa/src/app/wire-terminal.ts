@@ -4,7 +4,7 @@
 import { createTerminalFeature } from "../features/terminal/index.ts";
 import { createTerminalHttpClient } from "../features/terminal/infrastructure/api.ts";
 import { createLastSessionStore } from "../features/terminal/infrastructure/last-session.ts";
-// Kopieren in die Ablage über session-deps (bestehende Baseline-Kante).
+// Kopieren in die Ablage (bestehende Baseline-Kante).
 import { copyIntoShelf } from "./clipboard-copy.ts";
 
 /** Einmal aus wirePwaFrame. */

@@ -3,7 +3,7 @@ import { stampLabel } from "../../../shared/i18n/day-label.ts";
 import { memo } from "preact/compat";
 import { useSessionApi } from "../application/use-session-api.ts";
 import { useFullEvent } from "../application/event-blobs.ts";
-import { type NormalizedEvent } from "../session-deps.ts";
+import { type NormalizedEvent } from "../../../shared/session/ws.ts";
 import { visibleEventText } from "../domain/event-text.ts";
 import { isEmptyThinking, toolIdOf } from "../domain/event-filter.ts";
 import { Markdown, type FileLinkContext } from "../../../shared/ui/index.ts";

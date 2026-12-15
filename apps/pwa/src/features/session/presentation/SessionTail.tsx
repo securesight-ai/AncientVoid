@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { remoteHost, type SessionRecord } from "../session-deps.ts";
+import { remoteHost } from "../../../shared/session/host.ts";
+import { type SessionRecord } from "../domain/session-dto.ts";
 import { sessionApiFor, sessionDevice } from "../application/frame.ts";
 import type { CodeTarget } from "../domain/session-link.ts";
 import type { FilterPreset } from "../domain/event-filter.ts";

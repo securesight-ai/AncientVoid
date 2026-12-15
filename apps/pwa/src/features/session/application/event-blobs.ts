@@ -1,4 +1,4 @@
-import type { NormalizedEvent } from "../session-deps.ts";
+import { type NormalizedEvent } from "../../../shared/session/ws.ts";
 import { isOffloaded, withBlobPayload } from "../domain/event-text.ts";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import type { SessionClient } from "./ports.ts";

@@ -7,7 +7,7 @@ import { createNewSessionHttpClient } from "../features/new-session/infrastructu
 import { createNewSessionDrafts } from "../features/new-session/infrastructure/prefill.ts";
 import type { NewSessionHubStatus, NewSessionKit } from "../features/new-session/application/ports.ts";
 import { loopsFeature } from "./wire-loops.ts";
-import { takeHandOver } from "../features/session/session-deps.ts";
+import { takeHandOver } from "../features/session/application/frame.ts";
 import { consumeSources, sourcesBlock, sourcesOf } from "./sources.ts";
 import { pageHash, sessionHash } from "./route.ts";
 import { takeShareInbox } from "./share-inbox.ts";

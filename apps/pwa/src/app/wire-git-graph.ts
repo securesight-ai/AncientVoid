@@ -4,7 +4,7 @@
 import { h } from "preact";
 import { createGitGraphFeature } from "../features/git-graph/index.ts";
 import { gitGraphApiFor } from "../features/git-graph/infrastructure/api.ts";
-// Ebenen-Meldung über session-deps (bestehende Baseline-Kante).
+// Ebenen-Meldung (bestehende Baseline-Kante).
 import { openLayer } from "./layers.ts";
 import type { SessionGitGraphKit } from "../features/session/application/frame.ts";
 

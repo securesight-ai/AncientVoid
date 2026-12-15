@@ -1,7 +1,7 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import type { ComponentChildren } from "preact";
-import type { MainSyncApplyDto, MainSyncCheckDto } from "../session-deps.ts";
+import { type MainSyncApplyDto, type MainSyncCheckDto } from "../domain/session-dto.ts";
 import { Button, Modal } from "../../../shared/ui/index.ts";
 
 /**

@@ -1,6 +1,6 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { Sheet } from "../../../shared/ui/index.ts";
-import type { SessionRecord } from "../session-deps.ts";
+import { type SessionRecord } from "../domain/session-dto.ts";
 
 export function ReviewSendDialog({ session, sessions, count, targetSessionId, onTarget, preview, error, busy, onClose, onSend }: {
   session: SessionRecord;
