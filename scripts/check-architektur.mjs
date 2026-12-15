@@ -2,10 +2,16 @@
 /**
  * EPIC-P112 T112.1 — `check:architektur` (Epic §3.2).
  *
- * Misst N1–N18 gegen die Zielwerte und sperrt Rückschritte gegenüber
+ * Misst N1–N19 gegen die Zielwerte und sperrt Rückschritte gegenüber
  * `origin/main` (oder `--ref`). Ohne Parser; Importe über scanImports/
  * maskSource aus check-core-migration; LIMITS aus check-max-lines (Import-
  * Nachweis, Zählung der Ausnahmen bleibt dateibasiert).
+ *
+ * N19 (T112.118, AC-P112-9) misst wie N6, nur in der Schicht darüber: Hub-
+ * `presentation/` mit Wertimport, `require` oder `import()` aus der I/O-Liste;
+ * PWA-`presentation/` mit Browser-I/O-Bezeichner außerhalb von Kommentar und
+ * Zeichenkette. Globales `fetch(` im Hub zählt in N6, in N19 nicht (Epic
+ * T112.118 nennt nur den Wertimport).
  *
  * Aufruf: npm run check:architektur -- [modus] [--root ORDNER] [--ref REV]
  *   (ohne)              keine Messgröße schlechter als auf dem Ref; Listen ohne neue Einträge
@@ -90,6 +96,8 @@ const HUB_IO_MODS = new Set([
   "node:util",
 ]);
 const PWA_IO_IDENTS = ["fetch", "WebSocket", "EventSource", "localStorage", "sessionStorage", "indexedDB"];
+const HUB_PRESENTATION_RE = new RegExp(`^${HUB_FEATURES}/([^/]+)/presentation/`);
+const PWA_PRESENTATION_RE = new RegExp(`^${PWA_FEATURES}/([^/]+)/presentation/`);
 const I18N_KEEP = new Set([
   "index.ts",
   "format.ts",
@@ -130,9 +138,10 @@ const TARGETS = Object.freeze({
   N16: 0,
   N17: { maxScc: 0, noCircular: 0 },
   N18: "floor",
+  N19: 0,
 });
 
-const LIST_IDS = new Set(["N6", "N7", "N8", "N9", "N10", "N11", "N15", "N16"]);
+const LIST_IDS = new Set(["N6", "N7", "N8", "N9", "N10", "N11", "N15", "N16", "N19"]);
 const USAGE =
   "Aufruf: npm run check:architektur -- [--status | --metric Nk [--scope hub/f|pwa/f] | --note-1 | --json] [--ref REV] [--root ORDNER]";
 
@@ -359,22 +368,31 @@ function hasFetchCall(masked) {
   return /(?<![\w$.])fetch\s*\(/.test(masked);
 }
 
-function hasRequireIo(masked) {
-  for (const m of masked.matchAll(/(?<![\w$.])require\s*\(\s*(['"])([^'"]*)\1\s*\)/g)) {
-    if (HUB_IO_MODS.has(m[2])) return true;
+/**
+ * `require("<modul>")` aus der I/O-Liste. Die maskierte Quelle verrät die Stelle
+ * des Aufrufs (kein Kommentar, keine Zeichenkette); das Modul steht nur im
+ * Original, weil maskSource den Inhalt von Zeichenketten auf Leerzeichen setzt.
+ */
+function hasRequireIo(source, masked) {
+  for (const m of masked.matchAll(/(?<![\w$.])require\s*\(\s*/g)) {
+    const literal = /^(['"])([^'"]*)\1/.exec(source.slice(m.index + m[0].length));
+    if (literal && HUB_IO_MODS.has(literal[2])) return true;
   }
   return false;
 }
 
-function hubApplicationHasIo(source) {
-  const masked = maskSource(source);
+/** Wertimport (nicht `import type`), `require` oder `import()` aus der I/O-Liste — N6 und N19 teilen sich die Erkennung. */
+function hubIoImport(source, masked = maskSource(source)) {
   for (const imp of scanImports(source)) {
     if (isTypeOnlyImport(source, imp)) continue;
     if (HUB_IO_MODS.has(imp.spec)) return true;
   }
-  if (hasRequireIo(masked)) return true;
-  if (hasFetchCall(masked)) return true;
-  return false;
+  return hasRequireIo(source, masked);
+}
+
+function hubApplicationHasIo(source) {
+  const masked = maskSource(source);
+  return hubIoImport(source, masked) || hasFetchCall(masked);
 }
 
 function pwaLayerHasIo(source) {
@@ -586,7 +604,7 @@ export function measure(tree, { n10 } = {}) {
         continue;
       }
       const pwaLayer = p.match(new RegExp(`^${PWA_FEATURES}/([^/]+)/(application|domain)/`));
-      if (pwaLayer && pwaLayerHasIo(tree.text(p))) pwa.push(p);
+      if (pwaLayer && pwaLayerHasIo(tree.text(p), p.endsWith(".tsx"))) pwa.push(p);
     }
     metrics.N6 = {
       id: "N6",
@@ -795,6 +813,27 @@ export function measure(tree, { n10 } = {}) {
     };
   }
 
+  // N19 — presentation ohne I/O (T112.118): dieselbe Erkennung wie N6, Schicht presentation/.
+  {
+    const hub = [];
+    const pwa = [];
+    for (const p of tree.paths) {
+      if (!isSource(p)) continue;
+      if (HUB_PRESENTATION_RE.test(p)) {
+        if (hubIoImport(tree.text(p))) hub.push(p);
+      } else if (PWA_PRESENTATION_RE.test(p)) {
+        if (pwaLayerHasIo(tree.text(p), p.endsWith(".tsx"))) pwa.push(p);
+      }
+    }
+    metrics.N19 = {
+      id: "N19",
+      value: hub.length + pwa.length,
+      hub: hub.length,
+      pwa: pwa.length,
+      entries: [...hub, ...pwa],
+    };
+  }
+
   return metrics;
 }
 
@@ -949,6 +988,11 @@ export function metricProblems(metrics, id, scope) {
     if (id === "N12" || id === "N13" || id === "N14") {
       scoped.value = entries.reduce((a, e) => a + (e.lines ?? 0), 0);
     }
+    // Hub-/PWA-Anteil der Listen mit Pfad-Einträgen (N6, N8, N11, N19) fürs Feature, nicht die ganze App.
+    if ((scoped.hub != null || scoped.pwa != null) && entries.every((e) => typeof e === "string")) {
+      scoped.hub = entries.filter((e) => e.startsWith("apps/hub/")).length;
+      scoped.pwa = entries.filter((e) => e.startsWith("apps/pwa/")).length;
+    }
     return atTarget({ ...scoped, id }, id) ? [] : [`${id}@${scope}: Ist=${formatValue(scoped)} Ziel=${formatZiel(id)}`];
   }
   if (scope && (id === "N12" || id === "N13" || id === "N14")) {
@@ -994,7 +1038,7 @@ export function parseArgs(argv) {
     else if (a === "--help" || a === "-h") out.mode = "help";
     else return { error: `unbekanntes Argument: ${a}` };
   }
-  if (out.mode === "metric" && out.metric && !/^N([1-9]|1[0-8])$/.test(out.metric)) {
+  if (out.mode === "metric" && out.metric && !/^N([1-9]|1[0-9])$/.test(out.metric)) {
     return { error: `Messgröße ungültig: ${out.metric}` };
   }
   if (out.scope && !/^(hub|pwa)\/[^/]+$/.test(out.scope)) {
@@ -1062,7 +1106,7 @@ function loadN10(root) {
   return undefined;
 }
 
-export function run(argv = process.argv.slice(2), { tree, baseTree } = {}) {
+export function run(argv = process.argv.slice(2), { tree, baseTree, n10 } = {}) {
   const args = parseArgs(argv);
   if (args.error) {
     console.error(`${NAME}: ${args.error}`);
@@ -1076,7 +1120,9 @@ export function run(argv = process.argv.slice(2), { tree, baseTree } = {}) {
 
   const root = args.root;
   const current = tree ?? readWorkTree(root);
-  const metrics = measure(current, { n10: loadN10(root) });
+  // N10 einmal lesen; Arbeitsbaum und Basis vergleichen denselben Snapshot (Tests reichen ihn herein).
+  const n10Snapshot = n10 ?? loadN10(root);
+  const metrics = measure(current, { n10: n10Snapshot });
 
   if (args.mode === "status") {
     if (args.json) console.log(JSON.stringify({ ok: true, metrics: metricsForJson(metrics) }, null, 2));
@@ -1129,7 +1175,7 @@ export function run(argv = process.argv.slice(2), { tree, baseTree } = {}) {
   // ratchet
   let base;
   try {
-    base = baseTree ?? measure(readRevision(root, args.ref), { n10: loadN10(root) });
+    base = baseTree ?? measure(readRevision(root, args.ref), { n10: n10Snapshot });
   } catch (err) {
     console.error(`${NAME}: Basis ${args.ref} nicht lesbar: ${err instanceof Error ? err.message : err}`);
     return 2;

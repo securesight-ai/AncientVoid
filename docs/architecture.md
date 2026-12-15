@@ -7,10 +7,10 @@ Stand: 2026-12-14. Zielbild und Durchsetzung:
 akzeptiert; ersetzt [ADR-0020](adr/0020-modular-monolith-structure.md)).
 Umbau: [EPIC-P101](../epics/EPIC-P101-architektur-feature-schichten.md), Backend aus
 `packages/core` (seit T106.67 gelöscht): [EPIC-P106](../epics/EPIC-P106-backend-umzug-aus-core.md).
-Rest zur Note 1 (Zielstruktur §3.4, Messlatte N1–N18, `check:architektur`):
+Rest zur Note 1 (Zielstruktur §3.4, Messlatte N1–N19, `check:architektur`):
 [EPIC-P112](../epics/EPIC-P112-architektur-note-1.md).
 Feature anlegen: [`howto-feature-anlegen.md`](howto-feature-anlegen.md).
-Abweichungen = ADR-Pflicht. Messlatten K1–K10: PRD §9; Architektur-Note: N1–N18.
+Abweichungen = ADR-Pflicht. Messlatten K1–K10: PRD §9; Architektur-Note: N1–N19.
 
 ## Topologie
 
@@ -61,8 +61,11 @@ die bereits umgezogenen Module (u. a. access, devices, inference, workspace).
 
 ### Offen in der PWA (Stand 2026-12-14, gemessen mit `check:architektur`)
 
-Das Bild oben ist im Backend erreicht, in der PWA noch nicht ganz:
+Das Bild oben ist im Backend bis auf einzelne `presentation/`-Dateien erreicht,
+in der PWA noch nicht ganz:
 
+- Wenige `presentation/`-Dateien machen noch selbst I/O, im Hub und in der PWA
+  (N19, T112.119).
 - `pwa/shared/` enthält noch lose Dateien außerhalb der Ausnahmeliste, darunter
   `api.ts` (N13, T112.104).
 - Die Texte der meisten Features liegen noch in `shared/i18n/`; nur wenige
@@ -76,7 +79,7 @@ Zahlen stehen bewusst nicht hier, weil sie mit jedem PR sinken.
 
 | Schicht | darf | darf nicht |
 |---|---|---|
-| presentation | application desselben Features | infrastructure, fremde Features |
+| presentation | application desselben Features | infrastructure, fremde Features, I/O (N19) |
 | application | domain, `shared/*` (Allowlist) | infrastructure, presentation, andere Features, `node:*`, `fetch` |
 | domain | domain desselben Features, `contracts`-Typen | alles andere; Uhr/Zufall injiziert |
 | infrastructure | Ports, domain, `shared/*` | presentation |
@@ -144,7 +147,7 @@ Datenverlust (Snapshot `apps/hub/test/fixtures/db-schema.sql`).
 |---|---|
 | Editor | Grenzregeln (`eslint-plugin-boundaries` / `no-restricted-imports`); kein `eslint-disable` dafür |
 | pre-push | lint, typecheck, `check:arch`, `check:di` |
-| Gate / CI | dazu `check:feature-cycles`, `check:shared-allowlist`, `check:max-lines`, `check:core-migration` (Inventar, Regeln je Modul, Sperrklinke gegen main), `check:architektur` (N1–N18, nie schlechter als main), Sperrklinken |
+| Gate / CI | dazu `check:feature-cycles`, `check:shared-allowlist`, `check:max-lines`, `check:core-migration` (Inventar, Regeln je Modul, Sperrklinke gegen main), `check:architektur` (N1–N19, nie schlechter als main), Sperrklinken |
 | Review | Selbst-Merge nach grünem `verify`; ein Reviewer ist der eigene Agent (Ruleset `main-gate`, kein CODEOWNERS mehr) |
 
 Baselines (`--ignore-known`, Zyklus-/Zeilen-Ausnahmen) schrumpfen nur; gelöscht
