@@ -72,10 +72,6 @@
     "lines": 400
   },
   {
-    "path": "apps/pwa/src/shared/api.ts",
-    "lines": 1208
-  },
-  {
     "path": "packages/adapters/acp/src/index.ts",
     "lines": 929
   },

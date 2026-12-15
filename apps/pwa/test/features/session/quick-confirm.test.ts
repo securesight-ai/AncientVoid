@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { lastAssistantQuestion } from "../../../src/features/session/presentation/QuickConfirm.tsx";
-import type { NormalizedEvent } from "../../../src/shared/ws.ts";
+import type { NormalizedEvent } from "../../../src/shared/session/ws.ts";
 
 function ev(type: string, payload: Record<string, unknown>, summary = ""): NormalizedEvent {
   return { seq: 1, ts: "2026-10-28T00:00:00Z", sessionId: "s", type, summary, payload, blobRef: null };

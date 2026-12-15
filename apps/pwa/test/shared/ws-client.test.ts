@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { connectTail } from "../../src/shared/ws.ts";
+import { connectTail } from "../../src/shared/session/ws.ts";
 
 class FakeSocket {
   static last: FakeSocket | undefined;

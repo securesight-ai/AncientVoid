@@ -1,6 +1,6 @@
 import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import type { SessionRecord } from "../../shared/api.ts";
+import type { SessionRecord } from "../api.ts";
 import { isDetached, type TileRef, type Workspace } from "../workspace/tiles.ts";
 import { targetKey, tileWindowTarget, windowFor } from "./protocol.ts";
 import { TITLES } from "../shell/ToolPane.tsx";

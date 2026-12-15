@@ -1,6 +1,7 @@
 /**
  * Kopie aus shared/first-run.ts (EPIC-P112 T112.66).
- * Gleicher KEY wie shared — noteApprovalDecided in shared/api bleibt die Schreibseite.
+ * Gleicher KEY wie die Schreibseite: noteApprovalDecided in der Session-HTTP
+ * (features/session/infrastructure/first-run.ts) und den eigenen Kopien der Features.
  * Subscribe pollt, weil die Listener-Menge in shared getrennt ist.
  */
 const KEY = "ancientvoid.firstRun";
@@ -36,7 +37,7 @@ export function dismissFirstSignal(): void {
   if (read() === "signal") write("done");
 }
 
-/** Polling: shared/api schreibt denselben KEY, ohne unsere Listener zu kennen. */
+/** Polling: die Schreibseite (Session-HTTP, Approvals) setzt denselben KEY, ohne unsere Listener zu kennen. */
 export function subscribeFirstApproval(fn: () => void): () => void {
   const id = window.setInterval(fn, 400);
   return () => window.clearInterval(id);

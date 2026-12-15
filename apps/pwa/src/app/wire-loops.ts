@@ -3,7 +3,7 @@
  */
 import { h } from "preact";
 import { createLoopsFeature } from "../features/loops/index.ts";
-import { hostApi } from "../features/session/session-deps.ts";
+import { hostApi } from "./api.ts";
 import type { SessionLoopsKit } from "../features/session/application/frame.ts";
 
 export const loopsFeature = createLoopsFeature({ catalogFor: hostApi });

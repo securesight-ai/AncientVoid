@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
  * Hooks stubben wie sheet.test.tsx; `render` führt die Komponenten-Vnodes
  * (Modal → Sheet) aus, bis die Blatt-Knoten mit role=dialog dastehen. */
 
-vi.mock("../../src/shared/overlay-focus.ts", () => ({
+vi.mock("../../src/shared/ui/overlay-focus.ts", () => ({
   useOverlayFocus: () => ({ ref: { current: null } }),
 }));
 

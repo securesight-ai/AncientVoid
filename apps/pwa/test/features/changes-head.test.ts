@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { SessionDiffResult } from "../../src/shared/api.ts";
+import type { SessionDiffResult } from "../../src/features/session/domain/diff-dto.ts";
 import { changeSummary } from "../../src/features/session/presentation/ChangesHead.tsx";
 
 const diff = (over: Partial<SessionDiffResult>): SessionDiffResult =>

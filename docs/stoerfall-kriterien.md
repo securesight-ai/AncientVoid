@@ -150,6 +150,19 @@ gültig befunden:
   Kategorie.
 - Der Vergleichslauf nach T98.5 bleibt auf ~28.12.2026 angesetzt.
 
+## Review 15.12.2026 (Drift-Prüfung)
+
+Schwelle überschritten (42 von 40; Epics seit dem Review vom 12.12.),
+`check:context` blockierte den PR-Gate. Review 15.12.2026 — geprüft und für
+gültig befunden:
+
+- Die fünf Muster und der Satzbau sind unverändert; `epic-creation` ohne neue
+  Commits. Drift kommt aus `epics/` (EPIC-P112: Belege und Statuszeilen der
+  Feature-Schichten T112.84–T112.100, T112.115).
+- Die P112-Störfälle (falsche Schicht, stille Baseline, fehlende Messung) fallen
+  weiter unter Struktur/Umzug und Fail-loud — keine neue Kategorie.
+- Der Vergleichslauf nach T98.5 bleibt auf ~28.12.2026 angesetzt.
+
 ## Verweise
 
 - Skill-Vorlage: [`.claude/skills/epic-creation/SKILL.md`](../.claude/skills/epic-creation/SKILL.md)

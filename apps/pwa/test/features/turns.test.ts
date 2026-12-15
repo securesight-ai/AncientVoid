@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { NormalizedEvent } from "../../src/shared/ws.ts";
+import type { NormalizedEvent } from "../../src/shared/session/ws.ts";
 import { currentStep, stepsOf, turnsOf, workSummary, type ChatItem, type Work } from "../../src/features/session/domain/turns.ts";
 
 /** Normalisierte Ströme aus den aufgezeichneten Adapter-Fixtures (scripts/turn-fixtures.ts). */

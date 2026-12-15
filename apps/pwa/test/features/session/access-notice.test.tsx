@@ -2,7 +2,7 @@
 // und Anleitung-Knopf. Vnodes ausführen wie in modal.test.tsx, Hooks stubben.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setLanguageSetting } from "../../../src/shared/i18n/index.ts";
-import type { NormalizedEvent } from "../../../src/shared/ws.ts";
+import type { NormalizedEvent } from "../../../src/shared/session/ws.ts";
 
 vi.mock("preact/hooks", () => ({
   useEffect: () => undefined,

@@ -4,7 +4,7 @@
 // Eintrag, geteilter Resolver aus turns.ts.
 import { describe, it, expect } from "vitest";
 import { VISUALIZER_ENTRIES, visualizerFuer, type VisualizerEntry } from "../../src/features/session/domain/visualizers/visualizers.ts";
-import type { NormalizedEvent } from "../../src/shared/ws.ts";
+import type { NormalizedEvent } from "../../src/shared/session/ws.ts";
 
 function use(payload: Record<string, unknown>): NormalizedEvent {
   return { type: "tool_use", payload } as NormalizedEvent;

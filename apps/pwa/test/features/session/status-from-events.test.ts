@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { NormalizedEvent } from "../../../src/shared/ws.ts";
+import type { NormalizedEvent } from "../../../src/shared/session/ws.ts";
 import { statusHintFromBatch, statusHintFromEvent } from "../../../src/features/session/domain/status-from-events.ts";
 import { turnsOf } from "../../../src/features/session/domain/turns.ts";
 

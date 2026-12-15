@@ -1,9 +1,11 @@
 /**
- * P101 T101.25 — Session-HTTP (aus shared/api.ts herausgelöst).
- * HubApi behält sessions/session/createSession/steer/meta/archive/delete
- * für andere Features; session-exklusive Methoden leben nur hier.
+ * P101 T101.25 / P112 T112.104 — Session-HTTP je Host (aus shared/api.ts herausgelöst).
+ * Genau die Aufrufe, die die Session-Fläche tätigt: die früher aus HubApi kommenden
+ * (Flotte, Adapter, Anhänge, Code-Bild, Freigaben, Workspace) stehen seit T112.104 hier
+ * mit unveränderten Pfaden und derselben Fehlbehandlung. Der Rest von HubApi gehört
+ * app/ (app/api.ts) und den jeweiligen Features.
  */
-import type { LoopSpec } from "@ancientvoid/contracts";
+import type { FileMeta, LoopSpec, WorkspacePreviewTicket, WorkspaceServiceLogs, WorkspaceStatus } from "@ancientvoid/contracts";
 import { errorText } from "../../../shared/i18n/index.ts";
 import { clientId } from "../../../shared/session/device.ts";
 import { remoteHost } from "../../../shared/session/host.ts";
@@ -11,25 +13,39 @@ import { api } from "../../../shared/session/http.ts";
 import { fetchHeld } from "../../../shared/session/secret-hold.ts";
 import { getToken } from "../../../shared/session/token.ts";
 import type {
-  DiffHunk,
+  Ack,
+  AttachmentRecord,
   MainSyncApplyDto,
   MainSyncCheckDto,
   PcState,
+  QueuePatch,
   QueuedPrompt,
-  ReviewNoteStatus,
-  ReviewNoteView,
   RunEstimate,
-  SessionDiffResult,
   SessionDraft,
   SessionRecord,
   SessionTokenTotals,
   SteerInput,
-  Ack,
-  QueuePatch,
-  CreateReviewNoteBody,
   WorkplaceStatus,
-} from "../../../shared/api.ts";
+} from "../domain/session-dto.ts";
+import type {
+  CreateReviewNoteBody,
+  DiffHunk,
+  ReviewNoteStatus,
+  ReviewNoteView,
+  SessionDiffResult,
+} from "../domain/diff-dto.ts";
+import type {
+  AdapterInfo,
+  AdapterUsage,
+  ApprovalRequest,
+  ApprovalStatus,
+  EnhanceResult,
+  FleetHost,
+  ModelOption,
+} from "../domain/hub-dto.ts";
 import type { SessionClient } from "../application/ports.ts";
+import { noteApprovalDecided } from "./first-run.ts";
+
 
 function prefixFor(hostId: string | null | undefined): (path: string) => string {
   const remote = remoteHost(hostId);
@@ -40,7 +56,13 @@ function prefixFor(hostId: string | null | undefined): (path: string) => string 
       : path;
 }
 
-/** Feature-eigene Session-HTTP-Methoden (T101.25). */
+/** EPIC-P57 T57.9: eine entschiedene Freigabe zählt für das einmalige Erfolgssignal des Erststarts. */
+function approvalDecided(r: ApprovalRequest): ApprovalRequest {
+  noteApprovalDecided();
+  return r;
+}
+
+/** Feature-eigene Session-HTTP-Methoden (T101.25, erweitert T112.104). */
 export function createSessionHttpClient(hostId?: string | null): SessionClient {
   const P = prefixFor(hostId);
   return {
@@ -219,6 +241,67 @@ createSession: (body: {
   api<SessionRecord>(P("/api/sessions"), {
     method: "POST",
     body: JSON.stringify(body),
-  })
+  }),
+/** Ab hier T112.104: bisher aus HubApi (shared/api.ts) bezogen — Pfade, Bodies und Fehler unverändert. */
+/** ADR-0017: die Flotten-Sicht; ein älterer Hub ohne /api/fleet wirft, die Aufrufer fangen. */
+fleet: () => api<{ self: string; hosts: FleetHost[]; sessions: SessionRecord[] }>(P("/api/fleet")),
+adapters: () => api<AdapterInfo[]>(P("/api/adapters")),
+/** ADR-0018: null when the adapter has no catalog (free text then);
+ * defaultModel is the registration's configured model. */
+adapterModels: (id: string) => api<{ models: ModelOption[] | null; defaultModel: string | null; customIds?: string[]; catalogError?: string }>(P(`/api/adapters/${encodeURIComponent(id)}/models`)),
+adapterUsage: (id: string) => api<AdapterUsage>(P(`/api/adapters/${id}/usage`)),
+/** T1.5-8: one prompt-enhance call. */
+enhancePrompt: (adapter: string, project: string, text: string) =>
+  api<EnhanceResult>(P("/api/prompt-enhance"), { method: "POST", body: JSON.stringify({ adapter, project, text }) }),
+attachment: (id: string) => api<AttachmentRecord>(P(`/api/attachments/${id}`)),
+/** The file itself as an object URL — the token stays in a header, never in a URL. */
+attachmentUrl: async (id: string): Promise<string> => {
+  const res = await fetch(P(`/api/attachments/${id}/content`), { headers: { authorization: `Bearer ${getToken()}` } });
+  if (!res.ok) throw new Error(`${res.status}`);
+  return URL.createObjectURL(await res.blob());
+},
+codeMeta: (target: string, path: string) => api<FileMeta>(P(`/api/code/meta?${target}&path=${encodeURIComponent(path)}`)),
+/** Originalbytes als Object-URL — der Token bleibt im Header, nie in einer URL. */
+codeRawUrl: async (target: string, path: string, rev: string): Promise<string> => {
+  const res = await fetch(P(`/api/code/raw?${target}&path=${encodeURIComponent(path)}&rev=${rev}`), { headers: { authorization: `Bearer ${getToken()}` } });
+  if (!res.ok) throw new Error(res.status === 409 ? "Die Datei hat sich geändert — neu laden." : `${res.status}`);
+  return URL.createObjectURL(await res.blob());
+},
+/** Bytes eines Bildes, das ein Werkzeug gelesen hat — ohne Revisionsprüfung,
+ * weil die Vorschau die Datei so zeigt, wie sie jetzt ist. Der Token bleibt im
+ * Header; in der Bild-URL steckt nie ein Geheimnis. */
+toolImageBlobUrl: async (target: string, path: string): Promise<string> => {
+  const res = await fetch(P(`/api/code/raw?${target}&path=${encodeURIComponent(path)}`), { headers: { authorization: `Bearer ${getToken()}` } });
+  if (!res.ok) throw new Error(`${res.status}`);
+  return URL.createObjectURL(await res.blob());
+},
+/** T2.4/T2.6: the approval queue. 501 (approvals not configured on this
+ * hub) is treated as "no queue" by callers, not a hard error. */
+approvals: (status?: ApprovalStatus) =>
+  api<ApprovalRequest[]>(P(`/api/approvals${status ? `?status=${status}` : ""}`)),
+/** T2.5: WebAuthn passkey registration + the biometric decide path for
+ * `destructive` approvals. 501 (webauthn not configured) is a real, common state. */
+decideApproval: (id: string, decision: "approve" | "reject", reason?: string, answers?: Record<string, string>) =>
+  api<ApprovalRequest>(P(`/api/approvals/${id}/decide`), {
+    method: "POST",
+    body: JSON.stringify({ decision, ...(reason ? { reason } : {}), ...(answers ? { answers } : {}) }),
+  }).then(approvalDecided),
+webauthnAssertOptions: (approvalId: string) =>
+  api<unknown>(P(`/api/approvals/${approvalId}/webauthn/assert-options`), { method: "POST", body: "{}" }),
+decideApprovalBiometric: (approvalId: string, decision: "approve" | "reject", response: unknown, reason?: string) =>
+  api<ApprovalRequest>(P(`/api/approvals/${approvalId}/webauthn/decide`), {
+    method: "POST",
+    body: JSON.stringify({ decision, response, ...(reason ? { reason } : {}) }),
+  }).then(approvalDecided),
+/** EPIC-P29 T29.6: Workspace-Status (K7-Projektion), Logs, menschlicher Retry, Preview-Ticket. */
+workspaceStatus: (id: string) => api<WorkspaceStatus>(P(`/api/sessions/${id}/workspace`)),
+workspaceServiceLogs: (id: string, serviceId: string) =>
+  api<WorkspaceServiceLogs>(P(`/api/sessions/${id}/workspace/services/${encodeURIComponent(serviceId)}/logs`)),
+workspaceRetry: (id: string) =>
+  api<{ ok: boolean; detail?: string }>(P(`/api/sessions/${id}/workspace/retry`), { method: "POST", body: "{}" }),
+workspacePreviewTicket: (id: string, serviceId: string) =>
+  api<WorkspacePreviewTicket>(P(`/api/sessions/${id}/workspace/services/${encodeURIComponent(serviceId)}/preview-ticket`), { method: "POST", body: "{}" }),
+/** Die Proxy-Basis für iframes: Ticket statt Bearer (ADR-0051 §6). */
+workspaceProxyBase: (id: string, serviceId: string) => P(`/api/sessions/${id}/workspace/services/${encodeURIComponent(serviceId)}/proxy`)
   };
 }
