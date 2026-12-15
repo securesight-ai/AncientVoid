@@ -56,10 +56,6 @@
     "lines": 406
   },
   {
-    "path": "apps/pwa/src/app/main.tsx",
-    "lines": 680
-  },
-  {
     "path": "apps/pwa/src/app/windows/PhoneWindows.tsx",
     "lines": 357
   },
