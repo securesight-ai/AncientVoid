@@ -394,7 +394,7 @@ eigenes Go.
 
 ## Nutzerauftrag vom 30.11.2026 — Tracker im Gleichgang: roter Nightly, Drift, doppelte IDs
 
-[P94](EPIC-P94-tracker-im-gleichgang.md) folgt der Tracker-Sichtung vom 30.11.2026: Der Nightly ist seit 26.11. in jedem Lauf rot (E2E: 40 fehlgeschlagene Tests in 17 Spec-Dateien), und `bugs/`/`epics/` und GitHub driften auseinander (#440 geschlossen bei Akte `in-progress`, `EPIC-P91` und `bug-0188` je doppelt). Das Epic gleicht die E2E-Suite an, macht rote Läufe im Ticket sichtbar (Spec-Liste, Zahl der Läufe in Folge), auditiert SSOT gegen Tracker, zieht doppelte IDs ins PR-Gate und entscheidet über E2E im PR-Gate. **offen (beauftragt 30.11.2026)**; keine blockierende Abhängigkeit (Nutzerauftrag); P30/P31 On hold unberührt; Tracker [#545](https://github.com/securesight-ai/AncientVoid/issues/545). Geschätzt 2–3 Agenten-Wochen.
+[P94](EPIC-P94-tracker-im-gleichgang.md) folgt der Tracker-Sichtung vom 30.11.2026: Der Nightly ist seit 26.11. in jedem Lauf rot (E2E: 40 fehlgeschlagene Tests in 17 Spec-Dateien), und `bugs/`/`epics/` und GitHub driften auseinander (#440 geschlossen bei Akte `in-progress`, `EPIC-P91` und `bug-0188` je doppelt). Das Epic gleicht die E2E-Suite an, macht rote Läufe im Ticket sichtbar (Spec-Liste, Zahl der Läufe in Folge), auditiert SSOT gegen Tracker, zieht doppelte IDs ins PR-Gate und entscheidet über E2E im PR-Gate. **abgeschlossen (14.12.2026)**; keine blockierende Abhängigkeit (Nutzerauftrag); P30/P31 On hold unberührt; Tracker [#545](https://github.com/securesight-ai/AncientVoid/issues/545) geschlossen. Geschätzt 2–3 Agenten-Wochen, real: 14 Tage.
 
 ## Nutzerauftrag vom 01.12.2026 — Dark Fabric (autonome Multi-Factory)
 
