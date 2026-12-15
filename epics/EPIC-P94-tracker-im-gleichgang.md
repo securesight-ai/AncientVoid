@@ -1,6 +1,6 @@
 # EPIC-P94 — Tracker im Gleichgang: roter Nightly, SSOT und GitHub, doppelte IDs
 
-**Status:** offen (Beauftragung 30.11.2026, Abarbeitung in eigener Session) · **Phase:** P94 · **Dauer:** 2–3 Agenten-Wochen · **Tracker:** [#545](https://github.com/securesight-ai/AncientVoid/issues/545)
+**Status:** abgeschlossen 2026-12-14 (alle zehn Aufgaben mit Beleg; Retro am Dateiende; Tracker #545 zuletzt geschlossen) · **Phase:** P94 · **Dauer:** 2–3 Agenten-Wochen · **Tracker:** [#545](https://github.com/securesight-ai/AncientVoid/issues/545)
 **Abhängigkeit:** Epic-Gating regulär (P92 grün als letztes abgeschlossenes Epic; P93 offen, P83–P91 in Umsetzung bzw. Entwurf). Der Nutzerauftrag vom 30.11.2026 erlaubt Anlage und Start unabhängig von P93: Querschnitts-Epic zu CI und Tracker wie [EPIC-P71](EPIC-P71-issue-lebenszyklus.md), kein gemeinsamer Code mit P93. P30/P31 bleiben On hold und unberührt.
 
 ## 1. Ziel
@@ -251,14 +251,28 @@ T94.9 → T94.10. Jeder Defekt-PR trägt `Fixes #<nr>` (`docs/issues.md`).
   Ursache genau `check:ids`; `main` ohne Doppel-IDs (dieser PR); eine Baseline war nie nötig
   (`main` war zur Merge-Zeit sauber).
 - [x] **T94.7 Closing-Keywords.** Regel nach §3.5 in `docs/issues.md`, PR-Template und `pr-review`; Verweis in `git-workflow`. (Beleg: `07499fe0`, PR #574.)
-- [ ] **T94.8 E2E im PR-Gate.** Entscheidungsvorlage nach §3.6; Nutzervotum; bei Variante A: Job, Messbericht nach 14 Tagen (Merge-Durchlaufzeit vorher/nachher, Skill `messlauf`), dann Required; bei Variante B: ADR mit Begründung und Ersatzabsicherung. AGENTS.md, Runbook und Skill `gates` nachziehen.
+- [x] **T94.8 E2E im PR-Gate.** Entscheidungsvorlage nach §3.6; Nutzervotum; bei Variante A: Job, Messbericht nach 14 Tagen (Merge-Durchlaufzeit vorher/nachher, Skill `messlauf`), dann Required; bei Variante B: ADR mit Begründung und Ersatzabsicherung. AGENTS.md, Runbook und Skill `gates` nachziehen.
+
+  Beleg (14.12.2026): Nutzervotum Variante A (30.11.2026, ADR-0134); Messbericht
+  `docs/messlauf/2026-12-14-e2e-pr-gate.md` (PR #1226): 159 Pfad-PRs, 142 vom Job
+  abgedeckt, 36 Fänge bei rotem `e2e-pr` bei grünem `verify`, Gate-Nähe unverändert.
+  Required-Schaltung: Aggregat ohne `continue-on-error` (Test
+  `scripts/ci-pipeline.test.mjs`, rot→grün); Ruleset `main-gate` um `e2e-pr`
+  (integration_id 15368) ergänzt (API-PUT 14.12.2026, unmittelbar nach Merge von #1227) — SKIPPED ohne Treffer gilt
+  als erfüllt, sonst blockierte der Check auf 72 % der PRs ohne Spec-Lauf; Connector `finish-gate`
+  unverändert (jede Check-Zeile muss grün sein, SKIPPED zählt — Tests
+  `scripts/finish-gate.test.mjs`). Doku nachgezogen: AGENTS.md, Runbook, Inventar,
+  `docs/testing-e2e.md`, Skill `gates`.
 - [x] **T94.9 Zeitplan.** Cron abseits der vollen Stunde; Soll-Zeiten an den vier Stellen nachziehen; Messreihe über sechs Läufe im Runbook.
 
   Beleg (07.12.2026): Cron `37 4,16 * * *` (`1506f9f1`); Soll-Zeiten stehen in
   `AGENTS.md`, `docs/ci-runbook.md`, Skill `gates` und dem Kopf von `nightly.yml`
   derselben; Messreihe im Runbook vervollständigt (neun Planläufe seit der
   Umstellung, die Sechs-Läufe-Schwelle war am 05.12. erreicht).
-- [ ] **T94.10 Retro.** Skill `retro` gegen die AC; Erkenntnisse an diese Datei anhängen.
+- [x] **T94.10 Retro.** Skill `retro` gegen die AC; Erkenntnisse an diese Datei anhängen.
+
+  Beleg (14.12.2026): Retro am Dateiende — AK-Matrix 8 🟢, Premortem-Bewertung,
+  fünf Erkenntnisse, zwei Action Items.
 
 ## 5. Acceptance Criteria (AC-P94-k)
 
@@ -312,3 +326,50 @@ T94.9 → T94.10. Jeder Defekt-PR trägt `Fixes #<nr>` (`docs/issues.md`).
 - Alle Issues des Epics gesichtet und geschlossen (`docs/issues.md`), Tracker
   [#545](https://github.com/securesight-ai/AncientVoid/issues/545) zuletzt;
   Retro (T94.10) gelaufen.
+
+## Retro
+
+Stand 2026-12-14 · 28 Commits mit P94-Bezug (30.11.–14.12.) · Leit-PRs: #574 (Closing-Keywords), #695 (Negativprobe), #715/#700/#800 (Triage), #910/#913 (Nightly-Grün, Cron), #1226 (Messbericht), #1227 (Required-Schaltung) · Messlauf: [2026-12-14-e2e-pr-gate.md](../docs/messlauf/2026-12-14-e2e-pr-gate.md)
+
+AK-Matrix: 8 🟢 / 0 🟡 / 0 🔴 / 0 ⚪
+
+```text
+AC-P94-1: 🟢 erfüllt
+  Beleg: Läufe 47579076339 und 47657745519 in bugs/bug-0312-e2e-suite-nightly-rot.md (done); #450/#451/#452/#460/#466 geschlossen; BUG-0304/#547 und BUG-0305/#548 done.
+AC-P94-2: 🟢 erfüllt
+  Beleg: Live-Lauf 46504630718 → Lauf-Ticket #586 nach 25 s mit Spec-Liste und Zähler „12. roter Lauf in Folge"; Tests scripts/ci-pipeline.test.mjs und scripts/ci-e2e-report.test.mjs (385ff8d1).
+AC-P94-3: 🟢 erfüllt
+  Beleg: bei Übergabe (02.12.) beide Schattenläufe null Funde bei den sieben dokumentierten Ausnahmen (46974314669, 46976000444).
+  Bemerkung: Das Audit bleibt Dauerbetrieb — am 14.12. meldet das gepinnte Issue #587 19 Funde; die werden nach docs/issues.md triagiert. Das ist der Betrieb, nicht die Drift.
+AC-P94-4: 🟢 erfüllt
+  Beleg: scripts/issue-audit.test.mjs; Live-Auto-Close #586, #566, #510, #559; Negativprobe: offene Checkliste bleibt offen. Der letzte Live-Fall ist dieser Epic selbst — Tracker #545 zuletzt, per Hand mit diesem Beleg.
+AC-P94-5: 🟢 erfüllt
+  Beleg: check:ids in gate (package.json) und verify (ci.yml); Negativprobe PR #695 — verify rot in Lauf 46937714346, Ursache genau check:ids; main ohne Doppel-IDs, eine Baseline war nie nötig.
+AC-P94-6: 🟢 erfüllt
+  Beleg: ADR-0134 (Nutzervotum Variante A, 30.11.); Messbericht nach 14 Tagen (PR #1226) bestätigt Required; Umsetzung PR #1227 plus Ruleset main-gate (API-PUT 14.12.2026).
+AC-P94-7: 🟢 erfüllt
+  Beleg: 07499fe0 (PR #574) — docs/issues.md, PR-Template (`Closes #` als bewusste Setzung), Skill pr-review; Verweis in Skill git-workflow.
+AC-P94-8: 🟢 erfüllt
+  Beleg: Cron `37 4,16 * * *` (1506f9f1); Soll-Zeiten an allen vier Stellen deckungsgleich (AGENTS.md, docs/ci-runbook.md, Skill gates, nightly.yml-Kopf); Messreihe im Runbook: neun Planläufe, die Sechs-Läufe-Schwelle war am 05.12. erreicht.
+```
+
+Premortem: 2 eingetreten (1, 2) / 4 nicht eingetreten (3–6)
+
+- **Eingetreten (1):** Der rote Nightly war der Anlass des Epics (seit 26.11. rot, in der Spitze 17 Spec-Dateien im Lauf-Ticket); die Mitigation griff: PRs je Klasse, Zähler im Lauf-Ticket, PWA-Oberflächenwächter im Skill `gates`, und T94.8 schließt das Loch jetzt strukturell (36 Fänge in der Messphase).
+- **Eingetreten (2):** #586 wuchs tatsächlich zum Sammelbecken mit 17 Spec-Dateien; die Mitigation griff: Akte-Bezug je Spec, sichtbar schrumpfende Liste, Schluss beim ersten grünen Lauf (`46766714057`, 01.12.). Die Out-Klausel (> 20 Spec-Dateien → Wiedervorlage) war nie nötig.
+- Nicht eingetreten: 3 (kein fehlender oder anders aussehender Bericht; `parseJUnit` bleibt die eine Form — die 17 PRs ohne Check in der Messung sind Messseite, siehe Erkenntnis 4), 4 (kein verfrühter Auto-Close; die Schattenläufe gingen voraus), 5 (`main` war zur Scharfschaltung sauber, die Baseline wurde nie nötig), 6 (Gate-Nähe: Median unverändert 0,1 h, p90 3,5 → 2,5 h).
+
+Erkenntnisse:
+
+1. Der Entscheidungspfad „Votum → Werkzeug → Zahlen → Schaltung" hielt komplett: Der Messlauf lieferte die Grundlage (159 Pfad-PRs, 142 abgedeckt, 36 Fänge) am Berichtstag, die Umschaltung auf Required noch am selben Tag (PR #1226 → PR #1227 plus Ruleset), und die Gate-Nähe wurde nicht schlechter. Beleg: Messbericht, PR #1227.
+2. Rote CI allein wegen Umgebung blieb ein Einzelfall, passierte aber in der Abschlussphase: PR #1226 rot auf dem Runner (session-manager T5.10), lokal grün; benannter Neustart, dann grün (Lauf 49393348081) — die Regel „nie als Pass gezählt" wurde geschrieben und angewandt.
+3. Messlücke ohne Muster: 4 der 159 Pfad-PRs (P101-Batch) hatten Filtertreffer, aber keinen Check-Lauf; 13 weitere lagen vor der Job-Inbetriebnahme. Im Bericht ohne Deutung notiert; die Entscheidung trug auch ohne diese Vier (142/159).
+4. Das Audit ist im Übergabestand null und bleibt eine Dauerpflicht: bei Übergabe 0 Funde/7 Ausnahmen, am 14.12. 19 Funde auf #587 — der AC beschreibt den Übergabestand, die Funde seitdem sind der normale Triage-Betrieb nach `docs/issues.md`.
+5. Harness-Lehre (Prozess, nicht Code): Commit-Botschaften mit wörtlichen `\uXXXX`-Escapes schlüpfen durch den `commit-msg`-Hook — zweimal in dieser Phase per Amend korrigiert.
+
+Action Items:
+
+- AI-P94-1: Die ersten vollen Tage unter Required zeigen: Ein PR mit Filtertreffer muss bei rotem `e2e-pr` blockieren, einer ohne Treffer bei SKIPPED durchlassen; das Ergebnis als Nachtrag in den bestehenden Abschnitt in `docs/ci-runbook.md` (lebendes Dokument).
+- AI-P94-2: `check:commits` soll wörtliche `\uXXXX`-Escapes in Commit-Botschaften ablehnen (Erkenntnis 5) — zurück als: nächste Epic-Aufgabe (Skript `scripts/check-commits.mjs`).
+
+Artefakt: epics/EPIC-P94-tracker-im-gleichgang.md ## Retro
