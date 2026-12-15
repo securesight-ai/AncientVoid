@@ -73,8 +73,8 @@ const CORE_MIGRATION = ["npm", "run", "check:core-migration", "--"];
 const ARCHITEKTUR = ["npm", "run", "check:architektur", "--"];
 /** Modulname wie im Inventar: klein, Ziffern, Bindestrich — kein Leerzeichen, kein weiter Schalter. */
 const MODULE = /^[a-z0-9][a-z0-9-]*$/;
-/** Nk oder Nk:hub|pwa/<feature>. */
-const METRIK = /^N([1-9]|1[0-8])(?::(?:hub|pwa)\/[a-z0-9][a-z0-9-]*)?$/;
+/** Nk oder Nk:hub|pwa/<feature>; N1–N19 (N19 seit EPIC-P112 T112.118). */
+const METRIK = /^N([1-9]|1[0-9])(?::(?:hub|pwa)\/[a-z0-9][a-z0-9-]*)?$/;
 /** K1,K2,… — kommasepariert ohne Leerzeichen. */
 const MESSUNG = /^K(?:[1-9]|10)(?:,K(?:[1-9]|10))*$/;
 const MARKER = /\b(?:Umzug|Kanten|Metrik|Messung)\s*=\s*(\S*)/g;
