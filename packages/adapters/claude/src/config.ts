@@ -1,0 +1,91 @@
+import { z } from "zod";
+import type { Ack, WorkerProcess } from "@ancientvoid/contracts";
+
+export const ClaudeConfig = z.object({
+  command: z.string().min(1).default("claude"),
+  extraArgs: z.array(z.string()).default([]),
+  /** ADR-0033: adapter-wide fallback when neither the hub nor the session names a mode. */
+  permissionMode: z.string().min(1).optional(),
+  permissionPrompts: z.enum(["hub", "off"]).default("hub"),
+  /** P87 T87.3: maki erwartet `behavior` direkt in `control_response.response`. */
+  controlResponse: z.enum(["nested", "direct"]).optional(),
+  /** ADR-0032: context window of the models this instance runs (tokens),
+   * configured — claude does not report it in band. */
+  contextWindowTokens: z.number().int().positive().optional(),
+  autoCompactAtPercent: z.number().int().min(1).max(99).optional(),
+  /** ADR-0054 (EPIC-P35 T35.7): listendes Kommando für den Modell-Katalog —
+   * schlägt die dokumentierten Aliase; ohne Config bleiben die Aliase. */
+  modelsCommand: z.array(z.string().min(1)).min(1).optional(),
+  /** Where Claude Code keeps its transcripts (~/.claude by default) — the
+   * continued run's history is imported from there into the hub's tail. */
+  claudeDir: z.string().min(1).optional(),
+});
+export type ClaudeConfig = z.infer<typeof ClaudeConfig>;
+
+/**
+ * T1.5-10/ADR-0005: `SessionSpec.args`' own adapter-specific free-form
+ * slot, validated here — no contract change needed. `skill` -> a
+ * `/name` prefix in the prompt text (verified live: works in `-p` mode,
+ * applies per-turn, so it's reapplied on every steer(prompt) too — see
+ * `meta.skill` below). `agent` -> the `--agent <name>` CLI flag (verified
+ * live: sets the whole session's persona) — deliberately only applied on
+ * the INITIAL spawn, never re-added on a `--resume`, since ADR-0005 left
+ * whether `--agent` still does anything on a resumed process explicitly
+ * unverified.
+ */
+export const ClaudeSessionArgs = z
+  .object({
+    skill: z.string().min(1).optional(),
+    agent: z.string().min(1).optional(),
+    resumeSessionId: z.string().min(1).optional(),
+    /** ADR-0040: continue the resumed session as a copy with its own id (`--fork-session`),
+     * for a run that is still open in another harness. First turn only. */
+    forkSession: z.boolean().optional(),
+    /** ADR-0033: one of PERMISSION_MODES. */
+    permissionMode: z.string().min(1).optional(),
+  })
+  .optional();
+
+/** ADR-0033: `claude --permission-mode` choices (2.1.288). */
+export const PERMISSION_MODES = ["auto", "manual", "plan", "acceptEdits", "dontAsk", "bypassPermissions"] as const;
+
+export interface SessionMeta {
+  resumeSessionId?: string;
+  /** ADR-0033: reapplied to every turn, changeable through `configure`. */
+  permissionMode?: string | undefined;
+  model?: string | undefined;
+  /** ADR-0040: the next turn forks the resumed session; cleared once it ran. */
+  forkNext?: boolean | undefined;
+  healthy: boolean;
+  degraded: boolean;
+  /** Reapplied to every prompt (initial and steer) — a skill choice is
+   * fixed for the session's whole lifetime, not re-selectable per turn
+   * (no SteerInput channel carries one; ADR-0005 deliberately didn't add
+   * one). */
+  skill?: string | undefined;
+}
+
+type ClaudeControl = { subtype: "set_model"; model: string | null } | { subtype: "set_permission_mode"; mode: string };
+
+export interface LiveClaude {
+  proc: WorkerProcess;
+  control(request: ClaudeControl): Promise<Ack>;
+}
+
+/** ADR-0018: flags with which claude runs every tool unasked. */
+export function bypassesPermissions(args: readonly string[]): boolean {
+  const mode = args.indexOf("--permission-mode");
+  return (
+    args.includes("--dangerously-skip-permissions") ||
+    args.includes("--allow-dangerously-skip-permissions") ||
+    (mode >= 0 && args[mode + 1] === "bypassPermissions")
+  );
+}
+
+/** Der gemeinsame Stand eines Claude-Adapters (aus `config`), den Laufzeit und Adapter teilen. */
+export interface ClaudeCore {
+  cfg: ClaudeConfig;
+  procs: Map<string, LiveClaude>;
+  sessions: Map<string, SessionMeta>;
+  idleReported: WeakSet<WorkerProcess>;
+}
