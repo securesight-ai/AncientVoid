@@ -86,7 +86,7 @@ nicht Latenz).
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (URL in `forge:`)
-- [x] `bugfix` (PR folgt unten)
+- [x] `bugfix` — PR [#1356](https://github.com/securesight-ai/AncientVoid/pull/1356)
 
 ## Fix (16.12.2026)
 
