@@ -40,7 +40,7 @@ Bereits geleistete Vorarbeiten zählen getrennt von Merge und Abnahme.
 - [x] **T113.3** Defensive Tests auf d12ab4d75. Vitest mit apps/hub/test/{composition/log-redaction,shared/logging-redact}.test.ts und apps/pwa/test/{app/token-gate,features/session/turns-kontext}.test.ts, 18 Tests grün. PRD §8.5, K2.
 - [x] **T113.4** Build-Abhängigkeit korrigieren, [PR #1263](https://github.com/securesight-ai/AncientVoid/pull/1263). Frische Offline-Installation, Selektoren an apps/pwa/index.html und Build bestanden. → AC-P113-2
 - [ ] **T113.5** Verantwortlicher Maintainer · Pin kreuzprüfen. Override ist auf css-select 5 begrenzt, weicht von dessen 6.x-Anforderung ab. Nach kompatiblem Upstream-Update entfernen. Merge von #1263 und geschlossene Warnung auf main prüfen. → AC-P113-2
-- [ ] **T113.6** Großes Modell · K7-Importprofil auf btrfs und tmpfs bei gleicher Last vergleichen, K2-Ruhevergleich und K7 nach dem Messprotokoll unter vergleichbarer Last wiederholen. Vor Änderung den dominierenden Anteil belegen. Keine Lockerung der Schwellen. → AC-P113-1
+- [ ] **T113.6** Großes Modell · K7-Importprofil auf btrfs und tmpfs bei gleicher Last vergleichen, K2-Ruhevergleich und K7 nach dem Messprotokoll unter vergleichbarer Last wiederholen. Vor Änderung den dominierenden Anteil belegen. Keine Lockerung der Schwellen. EVO am 16.12. mit automatischem Compile-Cache zweimal K7 grün. Neuer K2-Stand über der Ruhegrenze. Dateisystemvergleich bleibt offen. → AC-P113-1
 - [ ] **T113.7** Großes Modell · K2, K8. Hintergrundkachel mit langem Zug, Tool-Paar und spätem Prompt profilieren. Nur bei messbarem Gewinn die Ableitung in features/session/application/useTailEvents.ts begrenzen. Niemals Rohereignisse vor der Zugbildung blind abschneiden. Session-Spec und turns-kontext wiederholen. → AC-P113-3
 - [ ] **T113.8** Großes Modell · Mobiler Start. TerminalPage über einen gemeinsamen verzögerten Einstieg in App.tsx und app/shell/ToolPane.tsx laden. Auch features/terminal/index.ts bindet die Seite statisch ein. Fehler und Wiederholen auf beiden Wegen vorsehen. Buildbytes vorher/nachher und e2e/specs/terminal.spec.ts belegen. → AC-P113-4
 - [ ] **T113.9** **Kleines Modell** · Nur Repro für #788 in e2e/specs/media-hub.spec.ts. Mit cliamp-Attrappe bei 660 × 900 und 700 × 521 die Mitte beider Lautstärketasten per elementFromPoint prüfen. Screenshot und Koordinaten bei Überdeckung. Kein Layoutentscheid. → AC-P113-5
@@ -51,10 +51,10 @@ Bereits geleistete Vorarbeiten zählen getrennt von Merge und Abnahme.
 ### Erweiterung vom 16.12.2026
 
 - [x] **T113.13** Dateibaum zur aktiven oder zuletzt geschlossenen Datei zurückführen. Nur den Zielpfad öffnen, Fokus und sichtbaren Ausschnitt setzen, bei Host- oder Projektwechsel getrennt halten. → AC-P113-6. file-viewers.spec.ts „Baum fokussiert“ auf Handy und PC rot → grün.
-- [ ] **T113.14** Chat und Verlauf zusammenführen. Auge links unten für den vollständigen Stream, kompakter Chat als Standard, aufklappbare letzte Nachricht, nur eine offene Ausführung mit Live-Wechsel. K2, K5. → AC-P113-7
-- [ ] **T113.15** Übergabekontext prüfen. Quell-Session, Arbeitsort und belegte Basis im Entwurf zeigen, keine automatische Übernahme ungesicherter Arbeit behaupten. K5, K7. → AC-P113-8
-- [ ] **T113.16** Abschlussnachweise von P23, P41, P46, P74, P88, P91, P94, P95 und P96 prüfen. Offene Arbeit von veralteten Checklisten trennen. Release-Vorschlag für AncientVoid, Echoes und VoidWarden festhalten.
-- [ ] **T113.17** Umsetzungsreihenfolge aus dem Nutzerauftrag nachhalten. P103 vor P102 und P105, danach P110 und P111. Die Detailabnahme bleibt in den jeweiligen Epics.
+- [ ] **T113.14** [PR #1269](https://github.com/securesight-ai/AncientVoid/pull/1269) in Prüfung. Chat und Verlauf zusammenführen. Auge links unten für den vollständigen Stream, kompakter Chat als Standard, aufklappbare letzte Nachricht, nur eine offene Ausführung mit Live-Wechsel. K2, K5. → AC-P113-7
+- [x] **T113.15** [PR #1267](https://github.com/securesight-ai/AncientVoid/pull/1267) (9638cbab1). Übergabekontext prüfen. Quell-Session, Arbeitsort und belegte Basis im Entwurf zeigen, keine automatische Übernahme ungesicherter Arbeit behaupten. K5, K7. → AC-P113-8
+- [x] **T113.16** [PR #1268](https://github.com/securesight-ai/AncientVoid/pull/1268) (f25792c23). Abschlussnachweise von P23, P41, P46, P74, P88, P91, P94, P95 und P96 prüfen. Offene Arbeit von veralteten Checklisten trennen. Release-Vorschlag für AncientVoid, Echoes und VoidWarden festhalten.
+- [ ] **T113.17** P103 begonnen mit [PR #1271](https://github.com/securesight-ai/AncientVoid/pull/1271). Umsetzungsreihenfolge aus dem Nutzerauftrag nachhalten. P103 vor P102 und P105, danach P110 und P111. Die Detailabnahme bleibt in den jeweiligen Epics.
 
 ## 5. Abnahmekriterien
 
