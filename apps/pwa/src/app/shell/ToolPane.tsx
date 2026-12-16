@@ -1,3 +1,4 @@
+import { AreaLinks } from "./AreaLinks.tsx";
 import { t } from "../../shared/i18n/index.ts";
 import { statisticsFeature } from "../wire-statistics.ts";
 import { ApprovalQueuePane } from "../../features/approvals/presentation/ApprovalQueuePane.tsx";
@@ -110,6 +111,7 @@ export function ToolPane({
           )}
         </span>
       </header>
+      {closeButton && <AreaLinks page={page} />}
       <div class="tool-pane-body">
         {page === "approvals" && <ApprovalQueuePane />}
         {page === "statistics" && <statisticsFeature.StatisticsPage {...(statTab ? { tab: statTab } : {})} />}

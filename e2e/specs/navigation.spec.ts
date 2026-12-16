@@ -61,7 +61,7 @@ test.describe("Navigation, Status und Einstellungen (P1.6)", () => {
     const moreTools = isMobile ? ["Statistik", "Terminal", "Release-Notes", "Entwürfe", "Pentest"] : ["Statistik", "Terminal", "Release-Notes", "Pentest", "Entwürfe"];
     const labels = isMobile
       ? ["Start", "Suchen", "Swarms", "Mehr", ...primary, "Fabric", ...secondary, ...moreTools, "Dateibaum"]
-      : ["Start", "Suchen", "Projektansicht", "Session", "Swarms", "Fabric", ...primary, ...secondary, "3D an/aus", ...moreTools];
+      : ["Start", "Suchen", "Projektansicht", "Session", "Swarms", "Fabric", "Automationen", ...primary, "Entwürfe", "3D an/aus", "Statistik", "Terminal", "Release-Notes", "Pentest", "Provider-Status", "Am PC eintippen"];
     await expect(app.locator(".dock .lb")).toHaveText(labels);
     await expect(app.locator(".dock").getByRole("button", { name: "Voice" })).toHaveCount(0);
     const head = app.locator(".topbar").first();
@@ -88,7 +88,7 @@ test.describe("Navigation, Status und Einstellungen (P1.6)", () => {
   // BUG-0359: Die Grundregel des Handydocks bricht um. In der Spalte der PC-Sidebar wurden daraus bei
   // 17 Einträgen und 800 px Fensterhöhe drei Spalten: Die Einträge lagen verdeckt rechts der Leiste,
   // und nach einem Klick auf einen Eintrag stand „Sidebar minimieren“ außerhalb des Bilds.
-  test("BUG-0359: die Sidebar bleibt bei 17 Einträgen und 800 px Höhe eine Spalte @desktop", async ({ app }) => {
+  test("BUG-0359: die Sidebar bleibt bei vielen Einträgen und 800 px Höhe eine Spalte @desktop", async ({ app }) => {
     await app.setViewportSize({ width: 1280, height: 800 });
     await app.reload();
     const rail = (await app.locator(".split-list .dock-stack").boundingBox())!;
@@ -105,6 +105,7 @@ test.describe("Navigation, Status und Einstellungen (P1.6)", () => {
       el.scrollTop = el.scrollHeight;
     });
     await expect(app.locator(".sidebar").getByRole("button", { name: "Entwürfe", exact: true })).toBeInViewport();
+    await expect(app.locator(".sidebar").getByRole("button", { name: "Am PC eintippen", exact: true })).toBeInViewport();
     await expect(app.locator(".sidebar").getByRole("button", { name: "Sidebar konfigurieren", exact: true })).toBeInViewport();
   });
 });

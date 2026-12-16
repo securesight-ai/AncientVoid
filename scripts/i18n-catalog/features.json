@@ -11806,6 +11806,42 @@
       "en": "Sessions by state"
     },
     {
+      "key": "shell.area_agents",
+      "match": "Agenten",
+      "de": "Agenten",
+      "en": "Agents"
+    },
+    {
+      "key": "shell.area_knowledge",
+      "match": "Wissen",
+      "de": "Wissen",
+      "en": "Knowledge"
+    },
+    {
+      "key": "shell.area_system",
+      "match": "System",
+      "de": "System",
+      "en": "System"
+    },
+    {
+      "key": "shell.area_sessions",
+      "match": "Sessions",
+      "de": "Sessions",
+      "en": "Sessions"
+    },
+    {
+      "key": "shell.area_account",
+      "match": "Konto",
+      "de": "Konto",
+      "en": "Account"
+    },
+    {
+      "key": "shell.area_pc",
+      "match": "Am PC eintippen",
+      "de": "Am PC eintippen",
+      "en": "Type on PC"
+    },
+    {
       "key": "shell.sidebar_configure",
       "match": "Sidebar konfigurieren",
       "de": "Sidebar konfigurieren",

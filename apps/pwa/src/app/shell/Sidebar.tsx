@@ -4,19 +4,14 @@ import type { ListPage } from "../route.ts";
 import { TabIcon } from "../TabIcon.tsx";
 import { openCommandBar } from "../../features/commands/index.ts";
 import { openLayer } from "../layers.ts";
-import { loadSidebar, saveSidebar, SIDEBAR_ENTRIES, SIDEBAR_KEY, subscribeSidebar } from "./sidebar.ts";
+import { saveSidebar, SIDEBAR_ENTRIES } from "./sidebar.ts";
 import { DEPTH3D_KEY, depth3dAllowed, subscribeDepth3d, toggleDepth3d } from "../depth3d.ts";
+import { AREAS } from "./areas.ts";
+import { areaLabels, areaEntries, useSidebar } from "./AreaLinks.tsx";
 import { tApp } from "../i18n.ts";
 
 export function Sidebar({ active, onNavigate }: { active: ListPage | null; onNavigate: (page: ListPage) => void }) {
-  const [prefs, setPrefs] = useState(loadSidebar);
-  useEffect(() => {
-    const sync = () => setPrefs(loadSidebar());
-    const storage = (e: StorageEvent) => { if (e.key === SIDEBAR_KEY || e.key === null) sync(); };
-    const off = subscribeSidebar(sync);
-    window.addEventListener("storage", storage);
-    return () => { off(); window.removeEventListener("storage", storage); };
-  }, []);
+  const prefs = useSidebar();
   // EPIC-P86 T86.2: der 3D-Eintrag zeigt den effektiven Zustand (Kaskade:
   // reduced-motion/Bewegung schlagen 3D). Attribut-Wandel am Wurzelelement
   // (auch von anderen Flächen/Tabs) synchronisiert ihn (MutationObserver
@@ -41,20 +36,31 @@ export function Sidebar({ active, onNavigate }: { active: ListPage | null; onNav
   }}>
     <button type="button" class="dock-item" aria-label={prefs.minimized ? tApp("shell.sidebar_expand") : tApp("shell.sidebar_minimize")} aria-expanded={!prefs.minimized} onClick={() => saveSidebar({ ...prefs, minimized: !prefs.minimized })}>☰</button>
     <div class="sidebar-entries" hidden={prefs.minimized}>
-      {prefs.order.filter((id) => !prefs.hidden.includes(id)).map((id) => {
-        const entry = SIDEBAR_ENTRIES.find((e) => e.id === id)!;
-        // EPIC-P86 T86.2: Aktions-Einträge togglen statt zu navigieren.
-        const is3d = entry.action === "toggle-depth3d";
-        const active3d = is3d && depth3d;
-        return <button key={id} type="button" class={`dock-item${active3d || (!is3d && active === entry.page) ? " active" : ""}`} title={entry.label} aria-label={id === "new" ? t("common.new_session") : entry.label} {...(is3d ? { "aria-pressed": depth3d } : {})} data-sidebar-id={id} onClick={() => {
-          if (is3d) toggleDepth3d();
-          else if (entry.page) onNavigate(entry.page);
-          else if (id === "search") openCommandBar();
-          else openLayer("files");
-        }}>
-          <TabIcon name={entry.icon} /><span class="lb">{entry.label}</span>
-        </button>;
-      })}
+      {AREAS.map((area) => (
+        <div key={area} data-area={area} role="group" aria-label={areaLabels[area]}>
+          {areaEntries(area, prefs).map((id) => {
+            const entry = SIDEBAR_ENTRIES.find((e) => e.id === id)!;
+            // EPIC-P86 T86.2: Aktions-Einträge togglen statt zu navigieren.
+            const is3d = entry.action === "toggle-depth3d";
+            const active3d = is3d && depth3d;
+            return <button key={id} type="button" class={`dock-item${active3d || (!is3d && active === entry.page) ? " active" : ""}`} title={entry.label} aria-label={id === "new" ? t("common.new_session") : entry.label} {...(is3d ? { "aria-pressed": depth3d } : {})} data-sidebar-id={id} onClick={() => {
+              if (is3d) toggleDepth3d();
+              else if (entry.page) onNavigate(entry.page);
+              else if (id === "search") openCommandBar();
+              else openLayer("files");
+            }}>
+              <TabIcon name={entry.icon} /><span class="lb">{entry.label}</span>
+            </button>;
+          })}
+        </div>
+      ))}
+    </div>
+    <div data-area="account" role="group" aria-label={areaLabels.account} hidden={prefs.minimized}>
+      {!prefs.hidden.includes("settings") && (
+        <button type="button" class={`dock-item${active === "settings" ? " active" : ""}`} title={tApp("dock.settings")} aria-label={tApp("dock.settings")} data-sidebar-id="settings" onClick={() => onNavigate("settings")}>
+          <TabIcon name="einstellungen" />
+        </button>
+      )}
     </div>
     {/* Recovery stays outside the configurable entries, even if every entry is hidden. */}
     <button type="button" class="dock-item" aria-label={tApp("shell.sidebar_configure")} title={tApp("shell.sidebar_configure")} onClick={() => onNavigate("settings")}><TabIcon name="einstellungen" /></button>
