@@ -118,7 +118,7 @@ function useNyx(online: boolean, sessions: readonly NyxSession[], approvals: rea
 }
 
 /** Inhalt des Blatts — im Hauptfenster als Overlay, am PC auch als eigenes Fenster (ADR-0068). */
-function NyxPanel({ online, sessions, approvals, onChanged, onOpen, actions }: { online: boolean; sessions: readonly NyxSession[]; approvals: readonly NyxApproval[]; onChanged: () => void; onOpen: OpenSession; actions?: ComponentChildren }) {
+function NyxPanel({ online, sessions, approvals, onChanged, onOpen, actions, children }: { children?: ComponentChildren; online: boolean; sessions: readonly NyxSession[]; approvals: readonly NyxApproval[]; onChanged: () => void; onOpen: OpenSession; actions?: ComponentChildren }) {
   const { summary, sentence, queue } = useNyx(online, sessions, approvals);
   const byId = new Map(sessions.map((s) => [s.id, s]));
   return (
@@ -128,6 +128,7 @@ function NyxPanel({ online, sessions, approvals, onChanged, onOpen, actions }: {
         <p class="nyx-sentence">{sentence}</p>
         {actions}
       </div>
+      {children}
       {queue.length === 0 ? (
         <p class="dim nyx-empty">{tNyx("nyx.nothing_waits")}</p>
       ) : (
@@ -145,7 +146,7 @@ function NyxPanel({ online, sessions, approvals, onChanged, onOpen, actions }: {
  * EPIC-P43 T43.8: die kleine Nyx zeigt den Gesamtzustand; Antippen öffnet das Blatt mit allen wartenden
  * Freigaben und Fragen über alle Sessions. Nyx' Satz ist eine feste Vorlage (nyx-state.ts), nie Agenten-Text.
  */
-export function NyxButton({ online, sessions, approvals, onChanged }: { online: boolean; sessions: readonly NyxSession[]; approvals: readonly NyxApproval[]; onChanged: () => void }) {
+export function NyxButton({ online, sessions, approvals, onChanged, details }: { details?: (close: () => void) => ComponentChildren; online: boolean; sessions: readonly NyxSession[]; approvals: readonly NyxApproval[]; onChanged: () => void }) {
   const [open, setOpen] = useState(false);
   const { summary, sentence, queue } = useNyx(online, sessions, approvals);
   const button = useRef<HTMLButtonElement>(null);
@@ -169,6 +170,7 @@ export function NyxButton({ online, sessions, approvals, onChanged }: { online: 
         createPortal(
           <Sheet open onClose={() => setOpen(false)} label={tNyx("nyx.nyx")} class="nyx-sheet">
             <NyxPanel
+              children={details?.(() => setOpen(false))}
               online={online}
               sessions={sessions}
               approvals={approvals}

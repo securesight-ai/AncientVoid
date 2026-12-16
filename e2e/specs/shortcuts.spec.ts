@@ -10,13 +10,13 @@ import { join } from "node:path";
 test.describe("Esc schließt Overlays und gibt den Fokus zurück (EPIC-P51 T51.6)", () => {
   test("Befehlsleiste: Esc schließt, Fokus zurück auf den Auslöser", async ({ app, hub }) => {
     await hub.createSession({ adapter: "opencode", prompt: "Kurz" });
-    await app.locator(".dock .dock-item").nth(1).click(); // „Suchen“
+    await app.locator(".command-open").click(); // „Suchen“
     await expect(app.locator(".command-sheet")).toBeVisible();
     await expect(app.locator(".command-sheet input")).toBeFocused();
     await app.keyboard.press("Escape");
     await expect(app.locator(".command-sheet")).toHaveCount(0);
     // toBeFocused pollt: der Fokus-Rückgabe-Cleanup läuft erst mit dem nächsten Effekt-Flush (preact).
-    await expect(app.locator(".dock .dock-item").nth(1)).toBeFocused();
+    await expect(app.locator(".command-open")).toBeFocused();
   });
 
   test("Skill-/Agenten-Auswahl: Esc schließt, Fokus zurück auf den Chip", async ({ app, hub }) => {
@@ -158,7 +158,7 @@ async function settled(el: Locator): Promise<void> {
 test.describe("Shortcut-Hinweis-Pill und Setting (EPIC-P51 T51.8)", () => {
   test("Klick auf eine Aktion mit Kürzel zeigt die Pill kurz, dann verschwindet sie", async ({ app, hub }) => {
     await hub.createSession({ adapter: "opencode", prompt: "Kurz" });
-    await app.locator(".dock .dock-item").nth(1).click(); // „Suchen“ → Strg+K
+    await app.locator(".command-open").click(); // „Suchen“ → Strg+K
     const pill = app.locator('[data-testid=shortcut-hint]');
     await expect(pill).toBeVisible();
     await expect(pill).toHaveText("Strg+K");
@@ -177,7 +177,7 @@ test.describe("Shortcut-Hinweis-Pill und Setting (EPIC-P51 T51.8)", () => {
     await hub.createSession({ adapter: "opencode", prompt: "Kurz" });
     await app.evaluate(() => localStorage.setItem("ancientvoid.shortcutHints", "0"));
     await app.reload();
-    await app.locator(".dock .dock-item").nth(1).click();
+    await app.locator(".command-open").click();
     await app.waitForTimeout(350);
     await expect(app.locator('[data-testid=shortcut-hint]')).toHaveCount(0);
     await app.keyboard.press("Escape");
@@ -199,7 +199,7 @@ test.describe("Shortcut-Hinweis-Pill und Setting (EPIC-P51 T51.8)", () => {
 
   test("Pill blockiert nichts: pointer-events none (Premortem 4)", async ({ app, hub }) => {
     await hub.createSession({ adapter: "opencode", prompt: "Kurz" });
-    await app.locator(".dock .dock-item").nth(1).click(); // „Suchen“ erzeugt die Pill
+    await app.locator(".command-open").click(); // „Suchen“ erzeugt die Pill
     // Ein einziger Roundtrip direkt nach dem Klick: die Pill steht nur ~2 s —
     // ein Assert-Retry unter Volllast verpasste im ersten Lauf das Zeitfenster.
     const pe = await app.evaluate(() => {

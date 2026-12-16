@@ -12,7 +12,6 @@ import { SessionApprovals } from "./SessionApprovals.tsx";
 import { Button, Chip } from "../../../shared/ui/index.ts";
 import { FILTERS } from "../domain/event-filter.ts";
 import { BoltGlyph, WaitGlyph } from "./DeliveryGlyphs.tsx";
-import { SessionTabButtons } from "./SessionTabButtons.tsx";
 import { useViewModel } from "./use-view-model.ts";
 import { tSession } from "../i18n.ts";
 
@@ -190,11 +189,6 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
             </button>
           ))}
         </div>
-      )}
-      {!tile && (
-        <nav class="subtabs-wrap" aria-label={tSession("session.views")}>
-          <SessionTabButtons pc={props.pc} />
-        </nav>
       )}
     </div>
   ) : null;

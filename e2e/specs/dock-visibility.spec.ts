@@ -11,7 +11,7 @@ test.describe("Dock bleibt bedienbar", () => {
     const dock = app.locator(".dock");
     for (const width of [412, 320]) {
       await app.setViewportSize({ width, height: 850 });
-      await expect(dock.getByRole("button")).toHaveText(["Start", "Suchen", "", "Swarms", "Mehr"]);
+      await expect(dock.getByRole("button")).toHaveText(["Start", "Sessions", "", "Agenten", "Mehr"]);
       const size = await dock.evaluate((el) => ({ width: el.clientWidth, content: el.scrollWidth }));
       expect(size.content, `${width} px: das Dock scrollt nicht`).toBeLessThanOrEqual(size.width + 1);
       for (const button of await dock.getByRole("button").all()) {
@@ -31,7 +31,7 @@ test.describe("Dock bleibt bedienbar", () => {
     await dock.getByRole("button", { name: "Mehr", exact: true }).click();
     const sheet = app.getByRole("dialog", { name: "Mehr" });
     // EPIC-P104 (#775): „Analyse“ ist ein eigener Dock-Eintrag neben „Medien“.
-    await expect(sheet.getByRole("button")).toHaveText(["Medien", "Analyse", "Notizen", "Fabric", "Automationen", "Einstellungen", "Statistik", "Terminal", "Release-Notes", "Entwürfe", "Pentest", "Provider-Status", "Dateibaum", "3D-Tiefe"]);
+    await expect(sheet.getByRole("button")).toHaveText(["Notizen", "Medien", "Analyse", "Entwürfe", "Statistik", "Terminal", "Pentest", "Release-Notes", "Provider-Status", "Am PC eintippen", "Einstellungen", "Dateibaum", "3D-Tiefe"]);
     await sheet.getByRole("button", { name: "Einstellungen" }).click();
     await expect(app).toHaveURL(/#\/einstellungen$/);
     await expect(sheet).toHaveCount(0);
@@ -88,4 +88,18 @@ test("Swarms und Fabric haben verschiedene Zeichen im Dock @desktop", async ({ a
   expect(swarm).toBeTruthy();
   expect(fabric).toBeTruthy();
   expect(swarm).not.toEqual(fabric);
+});
+
+test("Sessions öffnet die Projektgruppe und Agenten wechselt zur Unterseite", async ({ app, hub }) => {
+  const id = await hub.createSession({ adapter: "opencode", prompt: "Projektgruppe öffnen" });
+  await app.reload();
+  const dock = app.locator(".dock");
+  await dock.getByRole("button", { name: "Agenten" }).click();
+  await app.getByRole("link", { name: "Automationen", exact: true }).click();
+  await expect(app.getByTestId("automations-pane")).toBeVisible();
+  await dock.getByRole("button", { name: "Sessions", exact: true }).click();
+  const sheet = app.getByRole("dialog", { name: "Sessions" });
+  await expect(sheet.getByRole("heading", { name: /alpha/ })).toBeVisible();
+  await sheet.getByRole("button", { name: /Projektgruppe öffnen/ }).click();
+  await expect(app).toHaveURL(new RegExp(`/sessions/${id}$`));
 });

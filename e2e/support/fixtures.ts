@@ -232,3 +232,11 @@ export async function clickClosing(page: Page, target: Locator): Promise<void> {
   });
   await closed;
 }
+
+export async function sessionControl(page: Page, name: "Pause" | "Stop"): Promise<void> {
+  const trigger = page.getByRole("button", { name: "Steuern", exact: true });
+  const action = page.getByRole("button", { name, exact: true });
+  await expect(trigger.or(action).first()).toBeVisible();
+  if (await trigger.isVisible()) await trigger.click();
+  await action.click();
+}

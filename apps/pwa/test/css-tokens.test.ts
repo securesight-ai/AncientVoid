@@ -86,6 +86,7 @@ function counts(): Counts {
   // Graph-/Tablet-Konstanten (EPIC-P52/P43, design-system.md), Orientierung/Hover/Bewegung.
   const ATOMS = new Set([
     "(prefers-reduced-motion: reduce)",
+    "(forced-colors: active)",
     "(hover: hover)",
     "(hover: none)",
     "(pointer: fine)",

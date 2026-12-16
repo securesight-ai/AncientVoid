@@ -145,3 +145,19 @@ test.describe("Werkzeugfläche am Desktop (EPIC-P34)", () => {
     await expect(app.getByText("Erscheinungsbild")).toBeVisible();
   });
 });
+
+test("P103 Bereiche ordnen die Leiste und blenden Unterseiten auch im Segment aus @desktop", async ({ app }) => {
+  await app.setViewportSize({ width: 1440, height: 900 });
+  await app.evaluate(() => localStorage.setItem("ancientvoid.sidebar.v1", JSON.stringify({ hidden: ["fabric"], order: ["terminal", "old"] })));
+  await app.reload();
+  const rail = app.locator(".sidebar");
+  await expect(rail.locator("[data-area]")).toHaveCount(6);
+  const agents = rail.getByRole("group", { name: "Agenten" });
+  await expect(agents.getByRole("button", { name: "Fabric" })).toHaveCount(0);
+  await agents.getByRole("button", { name: "Swarms" }).click();
+  const segment = app.locator(".tool-pane .area-links").first();
+  await expect(segment.getByRole("link")).toHaveText(["Swarms", "Automationen"]);
+  await expect(segment.getByRole("link", { name: "Swarms" })).toHaveAttribute("aria-current", "page");
+  await segment.getByRole("link", { name: "Automationen" }).click();
+  await expect(app.locator('.area-links a[aria-current="page"]').filter({ hasText: "Automationen" })).toBeVisible();
+});

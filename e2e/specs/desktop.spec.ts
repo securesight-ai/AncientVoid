@@ -52,10 +52,10 @@ test.describe("Am PC eintippen (EPIC-P11)", () => {
       await expect(app.locator(".desktop-focus")).toContainText("foot — ~/projekt — bash");
       await expect(app.locator(".desktop-head")).toContainText("verbunden");
       await app.getByLabel("Text für den PC").fill("npm test -- --run äöü");
-      await expect(app.getByRole("button", { name: "Eintippen" })).toBeDisabled();
+      await expect(app.getByRole("button", { name: "Eintippen", exact: true })).toBeDisabled();
       await expect(app.locator(".desktop-input")).toContainText("bis du das adressierte Einfügen ausdrücklich einschaltest");
       await app.getByLabel(/Gezielt einfügen/).check();
-      await app.getByRole("button", { name: "Eintippen" }).click();
+      await app.getByRole("button", { name: "Eintippen", exact: true }).click();
       await expect(app.locator(".desktop-action").first()).toContainText("fertig");
       await expect(app.locator(".desktop-action").first()).toContainText("21 Zeichen in foot getippt");
       expect(desk.typed).toBe("npm test -- --run äöü");
@@ -63,10 +63,10 @@ test.describe("Am PC eintippen (EPIC-P11)", () => {
       expect(desk.targets).toEqual(["w1"]);
 
       await app.getByLabel(/Gezielt einfügen/).uncheck();
-      await expect(app.getByRole("button", { name: "Eintippen" })).toBeDisabled();
+      await expect(app.getByRole("button", { name: "Eintippen", exact: true })).toBeDisabled();
       await app.getByLabel(/Gezielt einfügen/).check();
       await app.getByLabel("Text für den PC").fill("zielgenau");
-      await app.getByRole("button", { name: "Eintippen" }).click();
+      await app.getByRole("button", { name: "Eintippen", exact: true }).click();
       await expect(app.locator(".desktop-action").first()).toContainText("fertig");
       // BUG-0093: „fertig" stammt ggf. noch vom vorherigen Auftrag — auf den
       // auftragspezifischen Abschluss (9 Zeichen) warten, dann erst prüfen.
@@ -84,7 +84,7 @@ test.describe("Am PC eintippen (EPIC-P11)", () => {
       // Focus moves between what the page shows and the tap: nothing is typed.
       await app.getByLabel("Text für den PC").fill("geheim");
       desk.current = { id: "w2", app: "org.telegram.desktop", title: "Chat", pid: 2 };
-      await app.getByRole("button", { name: "Eintippen" }).click();
+      await app.getByRole("button", { name: "Eintippen", exact: true }).click();
       await expect(app.locator(".desktop-page")).toContainText(/Fokus (am PC )?hat sich (seit der Vorschau )?geändert/);
       expect(desk.typed).not.toContain("geheim");
       await expect(app.locator(".desktop-focus")).toContainText("org.telegram.desktop — Chat");
@@ -94,15 +94,15 @@ test.describe("Am PC eintippen (EPIC-P11)", () => {
       // A password manager has the focus: the page says so, the buttons are off.
       desk.current = { id: "w3", app: "org.keepassxc.KeePassXC", title: "Datenbank entsperren", pid: 3 };
       await expect(app.locator("[data-testid=desktop-target]")).toContainText("Passwort");
-      await expect(app.getByRole("button", { name: "Eintippen" })).toBeDisabled();
+      await expect(app.getByRole("button", { name: "Eintippen", exact: true })).toBeDisabled();
 
       // Emergency stop at the PC.
       desk.current = { id: "w1", app: "foot", title: "~/projekt — bash", pid: 1 };
       companion.stop();
       await expect(app.locator("[data-testid=desktop-target]")).toContainText("Not-Stopp am PC aktiv");
-      await expect(app.getByRole("button", { name: "Eintippen" })).toBeDisabled();
+      await expect(app.getByRole("button", { name: "Eintippen", exact: true })).toBeDisabled();
       companion.resume();
-      await expect(app.getByRole("button", { name: "Eintippen" })).toBeEnabled();
+      await expect(app.getByRole("button", { name: "Eintippen", exact: true })).toBeEnabled();
       expect(desk.typed).toBe("npm test -- --run äöüzielgenau");
     } finally {
       releaseKey();

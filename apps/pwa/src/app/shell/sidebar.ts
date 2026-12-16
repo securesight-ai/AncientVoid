@@ -18,6 +18,8 @@ export const SIDEBAR_ENTRIES: readonly { id: string; label: string; icon: TabIco
   { id: "terminal", label: "Terminal", icon: "terminal", page: "terminal" },
   { id: "releasenotes", label: "Release-Notes", icon: "verlauf", page: "releasenotes" },
   { id: "pentest", label: "Pentest", icon: "scan", page: "pentest" },
+  { id: "status", label: "Provider-Status", icon: "bericht", page: "status" },
+  { id: "pc", label: "Am PC eintippen", icon: "browser", page: "pc" },
   { id: "mockups", label: "Entwürfe", icon: "entwuerfe", page: "mockups" },
 ];
 export interface SidebarPreferences { order: string[]; hidden: string[]; minimized: boolean }

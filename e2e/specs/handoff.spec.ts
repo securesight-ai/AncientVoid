@@ -1,5 +1,5 @@
 import { devices, type Browser, type Page } from "@playwright/test";
-import { test, expect } from "../support/fixtures.ts";
+import { sessionControl, test, expect } from "../support/fixtures.ts";
 import type { TestHub } from "../support/hub.ts";
 
 /**
@@ -74,7 +74,7 @@ test.describe("Handoff PC ↔ Handy (AC-P5-2) @desktop", () => {
     await hub.until(async () => turns(await hub.events(id)).length === 1, "first turn");
     const pc = await device(browser, hub, "pc");
     await pc.goto(`${hub.origin}/#/sessions/${id}`);
-    await pc.getByRole("button", { name: "Stop" }).click();
+    await sessionControl(pc, "Stop");
     await expect(pc.locator(".topbar .status")).toHaveAttribute("data-status", "stopped");
 
     const phone = await device(browser, hub, "phone");
@@ -82,7 +82,7 @@ test.describe("Handoff PC ↔ Handy (AC-P5-2) @desktop", () => {
     await send(phone, "Zug 2 vom Handy");
     await expect(phone.locator(".tail-scroll").getByText(/Antwort auf: Zug 2 vom Handy .*\(fortgesetzt\)/)).toBeVisible();
 
-    await phone.getByRole("button", { name: "Stop" }).click();
+    await sessionControl(phone, "Stop");
     await expect(pc.locator(".topbar .status")).toHaveAttribute("data-status", "stopped");
     await send(pc, "Zug 3 am PC");
     await pc.getByRole("button", { name: "Übernehmen", exact: true }).click();
