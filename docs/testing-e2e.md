@@ -33,7 +33,7 @@ verbindlich. Details: [CI-Runbook §0](ci-runbook.md#0-geltung-seit-16112026).
 | Worker | `ProcessRunner`, pro Test umschaltbar auf `TmuxRunner` | tmux läuft auf einem **eigenen** tmux-Server (`TMUX_TMPDIR`) |
 | Provider-CLI | [`e2e/support/bin/opencode`](../e2e/support/bin/opencode) | spricht dasselbe `run --format json`-Protokoll, ohne Cloud und Kosten |
 | Suche | [`e2e/support/bin/qmd`](../e2e/support/bin/qmd) | eigener Index je Test, der echte qmd-Index bleibt unberührt |
-| Projekte | zwei Git-Repos `alpha`, `beta` in einem Temp-Ordner | Worktrees, Diff, Skills und Suche laufen gegen echtes git |
+| Projekte | zwei Git-Repos `alpha`, `beta` in einem Temp-Ordner | Worktrees, Diff, Skills und Suche laufen gegen echtes git; `projektauswahl-worktrees.spec.ts` legt mit `projectGit(hub.alpha, "worktree", "add", …)` einen Worktree neben `alpha` an |
 | Discovery | leere `claudeDir`/`cursorUserDir` im Temp-Ordner | liest nie das echte `~/.claude` |
 | Token | `hubctl token issue` gegen die Test-DB | derselbe Weg wie beim Einrichten eines Geräts |
 

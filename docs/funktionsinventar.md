@@ -81,7 +81,7 @@ Werkzeugseiten füllen die Detailspalte.
 | G42 | Push einschalten und testen | Einstellungen → Benachrichtigungen | — | spec:push.spec.ts |
 | G43 | Akzentfarbe wählen (mit Ähnlichkeitswarnung) | Einstellungen → Darstellung | T43.1 | spec:accent-color.spec.ts |
 | G44 | Schrift und Schriftgröße wählen | Einstellungen → Schrift | T43.1 | spec:appearance-font.spec.ts |
-| G45 | Neue Session: Projekt, Pfad, Adapter, Modell, Loop, Arbeitsort | Neue Session | — | spec:session.spec.ts |
+| G45 | Neue Session: Projekt (Git-Worktrees als Varianten unter ihrem Haupt-Checkout, mit Branch und Kennzeichnung), Pfad, Adapter, Modell, Loop, Arbeitsort | Neue Session | — | spec:session.spec.ts, spec:projektauswahl-worktrees.spec.ts |
 | G46 | Eigene Modelle | Neue Session → Modell | — | spec:custom-models.spec.ts |
 | G47 | Loops starten | Neue Session → Loop | — | spec:loops.spec.ts |
 | G48 | Factory-Lauf | Neue Session → Loop „Factory“ | — | spec:factory.spec.ts |

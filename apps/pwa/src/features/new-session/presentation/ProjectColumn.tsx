@@ -1,6 +1,7 @@
 import { t } from "../../../shared/i18n/index.ts";
 import type { NewSessionHost } from "../application/ports.ts";
 import type { useProjects } from "./use-projects.ts";
+import { groupProjects } from "../application/project-groups.ts";
 import { tNewSession } from "../i18n.ts";
 
 interface Props {
@@ -41,12 +42,29 @@ export function ProjectColumn({ hosts, host, setHost, projects: state }: Props) 
             onChange={(e) => setProject((e.target as HTMLSelectElement).value)}
           >
             {projects.every((p) => p.path !== project) && <option value="">{tNewSession("newsession.own_path_below")}</option>}
-            {projects.map((p) => (
-              <option key={p.path} value={p.path}>
-                {p.name}
-                {p.branch ? ` (${p.branch})` : ""}
-              </option>
-            ))}
+            {groupProjects(projects).map((group) =>
+              // Natives optgroup: auf dem Handy nicht anwählbare Gruppenüberschrift über den Optionen.
+              group.worktrees.length > 0 || group.worktree ? (
+                <optgroup
+                  key={group.main.path}
+                  label={`${group.main.name}${group.main.branch ? ` (${group.main.branch})` : ""}${group.worktree ? tNewSession("newsession.worktree_suffix") : ""}`}
+                >
+                  {group.worktrees.length > 0 && <option value={group.main.path}>{tNewSession("newsession.main_checkout")}</option>}
+                  {group.worktrees.map((p) => (
+                    <option key={p.path} value={p.path}>
+                      {p.name}
+                      {p.branch ? ` (${p.branch})` : ""}
+                      {tNewSession("newsession.worktree_suffix")}
+                    </option>
+                  ))}
+                </optgroup>
+              ) : (
+                <option key={group.main.path} value={group.main.path}>
+                  {group.main.name}
+                  {group.main.branch ? ` (${group.main.branch})` : ""}
+                </option>
+              ),
+            )}
           </select>
         ) : rootsInfo?.configured ? (
           <span class="dim" style="font-size: calc(11px * var(--font-scale, 1))">

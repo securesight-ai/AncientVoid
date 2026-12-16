@@ -50,6 +50,7 @@ const de = {
   "newsession.in_this_folder": "In diesem Ordner",
   "newsession.interface": "Schnittstelle",
   "newsession.line_creating": "Linie wird angelegt … das kann eine Minute dauern.",
+  "newsession.main_checkout": "Haupt-Checkout",
   "newsession.model_id": "Modell-Id",
   "newsession.model_id_at_endpoint": "Modell-Id am Endpunkt",
   "newsession.model_saved": "Gespeichert — das Modell steht jetzt im Dropdown.",
@@ -93,6 +94,7 @@ const de = {
   "newsession.workplace_worktree": "Arbeitsort Worktree",
   "newsession.worktree_separates_files_only":
     "Ein Worktree trennt nur Git-Dateien — keine Prozess- oder Netzwerkrechte. Was der Agent darf, regelt der Modus („Modus“ / Sandbox des Harness) unabhängig davon.",
+  "newsession.worktree_suffix": " — Worktree",
   "newsession.writes_pi_models_json":
     "Schreibt in pi's models.json (mit Sicherung davor). Andere Provider dort bleiben unberührt; pi lädt die Datei beim Öffnen der Modellwahl neu.",
 } as const;
@@ -140,6 +142,7 @@ const en: Record<keyof typeof de, string> = {
   "newsession.in_this_folder": "In this folder",
   "newsession.interface": "Interface",
   "newsession.line_creating": "Line is being created … this may take a minute.",
+  "newsession.main_checkout": "main checkout",
   "newsession.model_id": "Model id",
   "newsession.model_id_at_endpoint": "Model id at the endpoint",
   "newsession.model_saved": "Saved — the model is now in the dropdown.",
@@ -183,6 +186,7 @@ const en: Record<keyof typeof de, string> = {
   "newsession.workplace_worktree": "Workplace: worktree",
   "newsession.worktree_separates_files_only":
     "A worktree separates only Git files — not process or network rights. What the agent may do is governed by the mode (“Mode” / harness sandbox), independently of that.",
+  "newsession.worktree_suffix": " — worktree",
   "newsession.writes_pi_models_json":
     "Writes into pi's models.json (with a backup beforehand). Other providers there stay untouched; pi reloads the file when the model picker opens.",
 };
