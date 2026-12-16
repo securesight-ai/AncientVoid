@@ -1,7 +1,7 @@
 ---
 id: BUG-0399
 slug: workdir-diff-git-prozesse-je-datei
-status: open
+status: done
 severity: S3
 area: server
 instance: dev
@@ -86,4 +86,56 @@ nicht Latenz).
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (URL in `forge:`)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix` (PR folgt unten)
+
+## Fix (16.12.2026)
+
+**Ursache:** `apps/hub/src/features/sessions/infrastructure/git-diff.ts:156-162` —
+`git diff --no-index` nimmt genau zwei Pfade; die Schleife über die untracked
+Dateien startete deshalb je Datei zwei Prozesse (`--numstat`, Volltext).
+
+**Änderung:** Git vergleicht auch zwei Ordner in einem Prozess. Die untracked
+Dateien werden per Hardlink (gleicher Modus: ausführbar, Symlink; auf anderem
+Dateisystem Symlink neu gesetzt bzw. kopiert) in einen Wegwerf-Spiegel unter
+dem TMPDIR gespiegelt, einmal gegen einen leeren Ordner per `--numstat -z` und
+einmal als Patch gediffet. Der Aufruf läuft weiter `-C <Projekt>`, damit
+Repo-Einstellungen (`core.abbrev`, `core.autocrlf`, `diff.*`) wie vorher
+greifen. Nur der Spiegelpräfix in den Pfaden wird zurückgerechnet
+(`numstat` roh aus `-z`, `diff --git`-, `+++`- und `Binary files`-Zeile neu
+gesetzt, C-Quottierung wie `core.quotePath`). Begrenzung auf 200 Dateien,
+Binär-Erkennung, Modus, Zeilenenden: unverändert durch Git. Ein Lesen aus der
+Arbeitskopie in Node wurde verworfen: Index-Zeile (Blob-Hash, abhängig von
+`core.abbrev` und CRLF-Umwandlung), Symlink-Modus und Binär-Erkennung wären
+nicht bytegleich nachzubilden gewesen.
+
+**Test:** `apps/hub/test/features/sessions/git-diff.test.ts` (neue Datei, die
+bestehende `diff.test.ts` liegt nahe an der 400-Zeilen-Grenze).
+
+- „200 untracked Dateien: höchstens fünf Git-Prozesse“ — rot ohne Fix
+  (`expected 403 to be less than or equal to 4`, Grenze im Fix auf 5 gesetzt:
+  zwei Aufrufe für getrackte Änderungen, die Liste, zwei für den Batch).
+- „liefert denselben numstat und Patch wie das frühere Je-Datei-Verfahren“ —
+  Text, Binärdatei, leere Datei, CRLF, Datei ohne Zeilenumbruch am Ende,
+  ausführbare Datei, Symlink, Umlaut-Dateiname, Unterordner, ignorierte Datei;
+  Referenz ist das alte Verfahren, im Test mit Git nachgebildet.
+
+**Messung** (`realGitDiff` direkt, Git-Shim am PATH, kleine Textdateien,
+Wandzeit Median von 3, gleiche Maschine unter Last):
+
+| N untracked | Git-Prozesse vor | nach | Wandzeit vor | nach |
+|---|---|---|---|---|
+| 20 | 43 | 5 | 218–266 ms | 33–52 ms |
+| 50 | 103 | 5 | 555–637 ms | 33–41 ms |
+| 200 | 403 | 5 | 2161–2222 ms | 58–62 ms |
+
+**Gates:** `npx vitest run apps/hub/test/features/sessions/diff.test.ts
+apps/hub/test/features/sessions/git-diff.test.ts` (17 grün; Kopiepfad mit
+TMPDIR auf anderem Dateisystem gesondert grün), `code.routes.test.ts` (5 grün),
+`npm run lint`, `npm run typecheck`, `npm run check:max-lines`,
+`npm run check:ids` — grün.
+
+**Grenzen:** Routenmessung (`GET /api/sessions/:id/diff`) nach dem Fix nicht
+wiederholt — die Route ruft weiter dieselbe Funktion. Sehr große untracked
+Dateien werden auf anderem Dateisystem jetzt erst kopiert (früher las Git sie
+direkt; beides scheitert für Text über 8 MB an `maxBuffer`). TMPDIR mit
+Sonderzeichen lässt nur das `+++`-Label des Spiegelpfads stehen.
