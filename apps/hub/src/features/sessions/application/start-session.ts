@@ -204,7 +204,8 @@ export class SessionStart {
       if (chain) {
         // ADR-0100: nativeSkills-Adapter expandieren die Kette selbst — der
         // Hub liefert sie in diesem Lauf nie selbst nach.
-        const hubInjects = registered.capabilities.nativeSkills !== true && !(parsed.prompt && isCompactionCommand(parsed.prompt));
+        session.skillByHub = registered.capabilities.nativeSkills === true && chain.agentsOnly === true;
+        const hubInjects = (registered.capabilities.nativeSkills !== true || session.skillByHub) && !(parsed.prompt && isCompactionCommand(parsed.prompt));
         startSpec = {
           ...parsed,
           ...(parsed.prompt !== undefined && hubInjects ? { prompt: this.deps.collaborators.skills.withSkillChain(parsed.prompt, chain.block) } : {}),
@@ -238,6 +239,8 @@ export class SessionStart {
       args: startSpec.args ?? null,
       actor: actor ?? null,
     });
+    // Sonst schickt der Adapter `/<skill>`, und die CLI kennt den Befehl nicht.
+    if (session.skillByHub) startSpec = { ...startSpec, args: { ...startSpec.args, skill: undefined } };
     if (parsed.prompt || parsed.attachments?.length) await this.deps.emitPrompt(session, parsed.prompt ?? "", actor, parsed.attachments);
     if (startSpec.attachments?.length) {
       const converted = this.deps.withAttachments(session, { text: startSpec.prompt ?? "", attachments: startSpec.attachments });

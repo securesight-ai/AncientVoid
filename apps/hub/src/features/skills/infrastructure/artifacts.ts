@@ -11,6 +11,7 @@ import type { SkillOrAgent } from "@ancientvoid/contracts";
 import type { ProjectArtifact } from "../application/api.ts";
 import { parseFrontmatter } from "../domain/frontmatter.ts";
 import { readFrontmatter } from "./scan.ts";
+import { maySkillDir, readSkillMarkdown, SKILL_DIRS } from "./skill-dirs.ts";
 
 const ARTIFACT_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -40,6 +41,7 @@ export async function writeProjectArtifact(
   const relative = artifactRelative(item.kind, item.name);
   const full = resolve(root, relative);
   if (full !== root && !full.startsWith(root + sep)) throw new Error("artifact path escapes the project");
+  if (item.kind === "skill" && (await readSkillMarkdown(root, item.name))) throw new Error("artifact already exists");
   await mkdir(dirname(full), { recursive: true });
   try {
     await writeFile(full, item.draft.endsWith("\n") ? item.draft : `${item.draft}\n`, { flag: "wx" });
@@ -62,32 +64,24 @@ function dirFor(kind: SkillOrAgent["kind"]): string {
  * may differ from the file name — then the directory is searched. */
 async function locateArtifact(root: string, kind: SkillOrAgent["kind"], name: string): Promise<string | null> {
   if (!ARTIFACT_NAME.test(name)) throw new Error("invalid artifact name");
-  const direct = resolve(root, artifactRelative(kind, name));
   const contained = async (file: string): Promise<string> => {
     const [base, target] = await Promise.all([realpath(root), realpath(file)]);
     if (!target.startsWith(base + sep)) throw new Error("artifact path escapes the project");
     return file;
   };
-  let directExists = false;
-  try {
-    await readFile(direct, "utf8");
-    directExists = true;
-  } catch {
-    // fall through to the frontmatter search
+  const dirs = kind === "skill" ? SKILL_DIRS : [join(".claude", dirFor(kind))];
+  for (const dir of dirs) {
+    const direct = resolve(root, dir, kind === "skill" ? join(name, "SKILL.md") : `${name}.md`);
+    if (await readFile(direct, "utf8").then(() => true, () => false)) return contained(direct);
   }
-  if (directExists) return contained(direct);
-  const dir = join(root, ".claude", dirFor(kind));
-  let entries: Dirent[];
-  try {
-    entries = await readdir(dir, { withFileTypes: true });
-  } catch {
-    return null;
-  }
-  for (const entry of entries) {
-    const file = kind === "skill" ? (entry.isDirectory() ? join(dir, entry.name, "SKILL.md") : null) : entry.isFile() && entry.name.endsWith(".md") ? join(dir, entry.name) : null;
-    if (!file) continue;
-    const meta = await readFrontmatter(file);
-    if (meta?.name === name) return contained(file);
+  for (const dir of dirs) {
+    const entries: Dirent[] = await readdir(join(root, dir), { withFileTypes: true }).catch(() => []);
+    for (const entry of entries) {
+      const file = kind === "skill" ? (maySkillDir(entry) ? join(root, dir, entry.name, "SKILL.md") : null) : entry.isFile() && entry.name.endsWith(".md") ? join(root, dir, entry.name) : null;
+      if (!file) continue;
+      const meta = await readFrontmatter(file);
+      if (meta?.name === name) return contained(file);
+    }
   }
   return null;
 }

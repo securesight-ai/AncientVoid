@@ -25,12 +25,14 @@ async function waitFor(check: () => Promise<boolean>, timeoutMs = 12_000, stepMs
   if (!(await check())) throw new Error(`waitFor: condition not met within ${timeoutMs}ms`);
 }
 
-async function makeHarness(dir: string, dbFile: string, mutate: (a: Adapter) => Adapter, seen: string[], config: Record<string, unknown>) {
+async function makeHarness(dir: string, dbFile: string, mutate: (a: Adapter) => Adapter, seen: string[], config: Record<string, unknown>, skills?: (string | undefined)[]) {
   const project = join(dir, `proj-${dbFile}`);
   await mkdir(join(dir, ".claude", "skills", "task"), { recursive: true });
   await writeFile(join(dir, ".claude", "skills", "task", "SKILL.md"), "---\nname: task\ndescription: form\n---\nFORM\n");
   await mkdir(join(project, ".claude", "skills", "neon"), { recursive: true });
   await writeFile(join(project, ".claude", "skills", "neon", "SKILL.md"), "---\nname: neon\ndescription: look\nextends: task\n---\nDELTA\n");
+  await mkdir(join(project, ".agents", "skills", "nur-agents"), { recursive: true });
+  await writeFile(join(project, ".agents", "skills", "nur-agents", "SKILL.md"), "---\nname: nur-agents\ndescription: x\n---\nAGENTS\n");
   const db = new HubDatabase(join(dir, dbFile));
   const store = new EventStore(dir);
   const registry = new AdapterRegistry();
@@ -42,6 +44,7 @@ async function makeHarness(dir: string, dbFile: string, mutate: (a: Adapter) => 
         ...inner,
         start: async (spec, ctx) => {
           seen.push(spec.prompt ?? "");
+          skills?.push((spec.args as { skill?: string } | undefined)?.skill);
           return inner.start(spec, ctx);
         },
         steer: async (handle, input, ctx) => {
@@ -91,6 +94,31 @@ describe("Skill-Kette: einmaliges Laden (ADR-0100)", () => {
       expect((chain?.payload as { names?: string[] }).names).toEqual(["task", "neon"]);
     } finally {
       await manager.shutdown();
+    }
+  });
+
+  it("nativeSkills-Adapter: einen Skill nur aus .agents/skills liefert der Hub, auch nach Neustart (EPIC-P114)", async () => {
+    const seen: string[] = [];
+    const skills: (string | undefined)[] = [];
+    const mutate = (a: Adapter) => ({ ...a, capabilities: () => ({ ...a.capabilities(), nativeSkills: true, nativeResume: "native" as const }) });
+    const first = await makeHarness(dir, "agents.db", mutate, seen, live, skills);
+    let second: Awaited<ReturnType<typeof makeHarness>> | undefined;
+    try {
+      const record = await first.manager.create({ adapter: "dummy", project: join(dir, "proj-agents.db"), prompt: "eins", args: { skill: "nur-agents" } });
+      await first.manager.steer(record.id, { kind: "prompt", text: "zwei" });
+      expect(seen[0]).toContain("AGENTS");
+      expect(seen[1]).toBe("zwei");
+      await first.manager.stop(record.id);
+      await first.store.flush();
+      second = await makeHarness(dir, "agents.db", mutate, seen, live, skills);
+      await second.manager.recoverAll();
+      expect((await second.manager.steer(record.id, { kind: "prompt", text: "drei" })).ok).toBe(true);
+      expect(seen[2]).toContain("AGENTS");
+      // Mit `skill` schickte Claude `/nur-agents` — ein Befehl, den es dort nicht gibt.
+      expect(skills).toEqual([undefined, undefined]);
+    } finally {
+      await second?.manager.shutdown();
+      await first.manager.shutdown();
     }
   });
 

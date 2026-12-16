@@ -53,3 +53,11 @@ EPIC-P72 §0 und `docs/skill-curation.md`.
 - Normalizer-Lücken (maki/opencode: Shell-`tool_use` ohne `command`) bleiben
   bestehen und zählen in Auswertungen als `unparsed` — sie sind eigene Bugs,
   kein Ersatz aus `title`/Freitext (Injection-Grenze).
+
+## Nachtrag 16.12.2026 (EPIC-P114 T114.7)
+
+Der Hub-Katalog liest neben `.claude/skills` auch `.agents/skills`. Claude findet
+Skills, die nur dort liegen, nicht selbst. Für sie gilt Punkt 1 nicht: Der Hub
+liefert den Ketten-Block wie bei einem Adapter ohne `nativeSkills` und übergibt
+dem Adapter keinen Skill-Namen, weil `/<skill>` dort ein unbekannter Befehl wäre.
+Liegt ein Skill an beiden Orten, gilt `.claude/skills`.
