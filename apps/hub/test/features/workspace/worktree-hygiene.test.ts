@@ -83,6 +83,27 @@ describe("EPIC-P14 worktree hygiene", () => {
     expect(existsSync(join(worktrees.pathFor("late"), "later.txt"))).toBe(true);
   });
 
+  it("BUG-0382: hinter origin/main gemergte Arbeit wird auch bei altem Projekt-Checkout entfernbar", async () => {
+    const { repo, worktrees, row } = await setup();
+    const origin = await mkdtemp(join(tmpdir(), "ancientvoid-wh-origin-"));
+    dirs.push(origin);
+    await git("git", ["-C", origin, "init", "-q", "--bare", "-b", "main"]);
+    await git("git", ["-C", repo, "remote", "add", "origin", origin]);
+    await git("git", ["-C", repo, "push", "-q", "origin", "main"]);
+    const base = await row("synced", {});
+    await writeFile(join(worktrees.pathFor("synced"), "merged.txt"), "auf origin\n");
+    await git("git", ["-C", worktrees.pathFor("synced"), "add", "merged.txt"]);
+    await git("git", ["-C", worktrees.pathFor("synced"), "commit", "-q", "-m", "agent change"]);
+    // Der Commit ist über einen anderen Weg in origin/main gelandet; der lokale Checkout bleibt dahinter.
+    await git("git", ["-C", worktrees.pathFor("synced"), "push", "-q", "origin", "HEAD:refs/heads/main"]);
+    await git("git", ["-C", repo, "fetch", "-q", "origin"]);
+    const sessions = [base];
+    const entries = await scanWorktrees(worktrees, sessions, async () => false);
+    expect(entries[0]).toMatchObject({ state: "clean", prunable: true });
+    const result = await pruneWorktrees(worktrees, sessions, entries, async () => false, true);
+    expect(result.removed).toEqual([worktrees.pathFor("synced")]);
+  });
+
   it("skips sessions whose worktree directory does not exist", async () => {
     const { worktrees } = await setup();
     const entries = await scanWorktrees(worktrees, [{ id: "gone", project: "/x", status: "idle", archived: true, worktreeSha: null }], async () => false);
