@@ -76,6 +76,49 @@ describe("Streaming-Input-Prozess (ADR-0098 / BUG-0235)", () => {
     expect(turns).toEqual(["working", "idle", "working"]);
   });
 
+  it("BUG-0394: result-Zeile ohne Newline vor dem Exit — die Restzeile wird beim Prozessende verarbeitet und beendet den Zug", async () => {
+    const turns: string[] = [];
+    const proc = fakeStreamingClaude();
+    const ctx = makeRecordingContext({ spawnWorker: async () => proc, turn: (state) => turns.push(state) });
+    await createAdapter().start({ adapter: "claude", project: "/tmp", prompt: "eins" }, ctx);
+    proc.pushLines(`${JSON.stringify({ type: "assistant", message: { role: "assistant", content: [{ type: "text", text: "fertig" }] } })}\n`);
+    proc.pushLines(RESULT_LINE.trimEnd()); // letzte Zeile ohne \n, dann Exit 0
+    proc.exitWith(0);
+    await proc.exited();
+
+    expect(turns).toEqual(["working", "idle"]);
+    const results = ctx.events.filter((e) => (e.payload as { kind?: string }).kind === "claude.result");
+    expect(results).toHaveLength(1);
+    expect(results[0]).toMatchObject({ type: "system", payload: { isError: false, numTurns: 1 } });
+  });
+
+  it("BUG-0394: abgeschnittene Restzeile (kein JSON) vor dem Exit meldet wie jede andere Nicht-JSON-Zeile „claude: non-JSON stdout line“", async () => {
+    const proc = fakeStreamingClaude();
+    const ctx = makeRecordingContext({ spawnWorker: async () => proc });
+    await createAdapter().start({ adapter: "claude", project: "/tmp", prompt: "eins" }, ctx);
+    const cut = RESULT_LINE.slice(0, 40);
+    proc.pushLines(cut); // mitten in der Zeile abgebrochen, kein \n
+    proc.exitWith(0);
+    await proc.exited();
+
+    expect(ctx.events.filter((e) => e.summary === "claude: non-JSON stdout line")).toEqual([
+      { type: "system", summary: "claude: non-JSON stdout line", payload: { line: cut } },
+    ]);
+  });
+
+  it("BUG-0394: TTY-Pfad — die Restzeile eines übernommenen Prozesses vor Exit 0 läuft durch denselben Puffer und liefert ihre Events", async () => {
+    const turns: string[] = [];
+    const proc = fakeStreamingClaude("tty");
+    const ctx = makeRecordingContext({ adoptWorker: async () => proc, turn: (state) => turns.push(state) });
+    await createAdapter().recover!("s1", 0, ctx);
+    proc.pushLines(RESULT_LINE.trimEnd());
+    proc.exitWith(0);
+    await proc.exited();
+
+    expect(turns).toEqual(["idle"]);
+    expect(ctx.events.filter((e) => (e.payload as { kind?: string }).kind === "claude.result")).toHaveLength(1);
+  });
+
   it("Inhalt nach einem result ohne neuen Prompt meldet wieder ctx.turn(working), das nächste result beendet ihn (Hänger auf „arbeitet“)", async () => {
     const turns: string[] = [];
     const proc = fakeStreamingClaude();

@@ -133,7 +133,7 @@ export function createRuntime(k: ClaudeCore) {
 
     let buffer = "";
     let mainModel: string | undefined;
-    proc.onStdout((chunk) => {
+    const onStdout = (chunk: string): void => {
       buffer += chunk;
       const lines = buffer.split("\n");
       buffer = lines.pop() ?? "";
@@ -223,13 +223,18 @@ export function createRuntime(k: ClaudeCore) {
           ctx.turn?.("idle");
         }
       }
-    });
+    };
+    proc.onStdout(onStdout);
 
     proc.onStderr((chunk) => {
       ctx.log("warn", "claude stderr", { chunk: chunk.slice(0, 500) });
     });
 
     proc.onExit((code) => {
+      // BUG-0394: Der Exit beendet stdout — eine letzte Zeile ohne \n steht noch
+      // im Puffer und läuft wie jede vollständige Zeile durch die Auswertung
+      // (ein abgebrochener Rest meldet sich als non-JSON stdout line).
+      if (buffer) onStdout("\n");
       live?.close(); // ADR-0083: offene Frame-Timer weg, ein unvollendeter Block hat keine Frames mehr
       for (const done of pending.values()) done({ ok: false, detail: "Claude wurde vor der Bestätigung beendet." });
       if (code === 0 && proc.stdinMode === "tty") ctx.turn?.("idle");
