@@ -175,6 +175,20 @@ describe("nightly Lauf-Ticket (EPIC-P94 T94.3)", () => {
     expect(replay.mock.calls.map((call) => call[0] + " " + call[1]).join("; ")).toBe("GET actions/runs/42/jobs?filter=latest&per_page=100&page=1; GET actions/workflows/7/runs?status=completed&per_page=50; GET issues?state=open&labels=bug&per_page=100&page=1");
   });
 
+  it("unterscheidet ein fehlendes Berichtsartefakt von einem Parse-Fehler und nennt den Fehler", async () => {
+    const dir = noReports();
+    mkdirSync(join(dir, "vitest-junit"), { recursive: true });
+    const vitest = { name: "vitest-full", conclusion: "failure", html_url: `${run.html_url}/job/6` };
+    const missingOf = async () => {
+      const api = scripted(jobs([vitest]), runs([prior(42, "failure")]), issues([]), ["POST", "issues", { number: 17 }]);
+      await reportFailures(api, run, { reportDir: dir });
+      return api.mock.calls[3][2].body.match(/Berichtsartefakt `vitest-junit` (.*) — keine/)[1];
+    };
+    expect(await missingOf()).toMatch(/^fehlt \(ENOENT: no such file or directory, open '.*vitest-junit\.xml'\)$/);
+    writeFileSync(join(dir, "vitest-junit", "vitest-junit.xml"), "<testsuites><testsuite><testcase></testsuites>");
+    expect(await missingOf()).toBe("nicht lesbar (kein gültiges JUnit: 1× <testsuite> gegenüber 0× </testsuite>)");
+  });
+
   it("nennt ein fehlendes Berichtsartefakt ausdrücklich — und nur bei roten Jobs, ohne Zurückfallen auf die Job-Ebene", async () => {
     const dir = reportDir();
     const empty = { name: "e2e-shards (4)", conclusion: "failure", html_url: `${run.html_url}/job/4` };
@@ -266,7 +280,7 @@ describe("nightly Lauf-Ticket (EPIC-P94 T94.3)", () => {
     cpSync(join(dir, "e2e-report-shard-2"), join(partial, "e2e-report-shard-2"), { recursive: true });
     await reportFailures(create, run, { reportDir: partial });
     const existing = create.mock.calls[3][2].body;
-    expect(existing).toContain("Berichtsartefakt `vitest-junit` fehlt");
+    expect(existing).toMatch(/Berichtsartefakt `vitest-junit` fehlt \(ENOENT/);
     const replay = scripted(jobs([job, vitest]), history, issues([{ number: 17, body: existing }]), ["PATCH", "issues/17", {}], ["POST", "issues/17/comments", {}]);
     await reportFailures(replay, run, { reportDir: dir });
     expect(replay.pending()).toBe(0);
