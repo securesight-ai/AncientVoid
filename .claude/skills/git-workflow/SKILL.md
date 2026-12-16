@@ -46,15 +46,15 @@ Commit, Branch und PR sehen jedes Mal gleich aus — ausführbare Form von
 - ❌ **Never** `git merge`/`git rebase` von einem Feature-Branch auf `main`
   als Ersatz für einen echten PR — auch nicht bei Self-Merge.
 - ❌ Never `--no-verify`.
-- ✅ Nach jedem Merge: Source-Branch lokal löschen, remote nachziehen,
-  `git fetch --prune`. Gemergte Branches nicht als Archiv liegen lassen —
-  der PR ist der Log.
+- ✅ Nach jedem Merge: Task-Worktree entfernen, Source-Branch lokal löschen,
+  remote nachziehen, `git fetch --prune`. Gemergte Branches nicht als Archiv
+  liegen lassen — der PR ist der Log.
 - ✅ PR-Ziel ist `main`. Lange Integrations-Branches nur als kurze Epic-Kette,
   die zeitnah nach `main` kommt.
 
 ## Kadenz — wann commit, wann push, wann PR (deterministisch)
 
-Diese Momente sind fest, keine Ermessenssache:
+Fest, kein Ermessen:
 
 | Ereignis | Aktion |
 |---|---|
@@ -110,8 +110,6 @@ mit `Beleg: <PR-URL> @<Merge-SHA>`; Agenten haken nichts selbst ab. Siehe `docs/
 - Branch-Protection auf `main` verlangt die CI-Checks; `gh pr merge`
   scheitert, solange sie rot oder ausstehend sind — nicht mit
   Admin-Override umgehen.
-- **Warten ist Produktivzeit:** `gh pr checks --watch` kehrt zurück, sobald
-  `verify` grün wird; `sleep`-Schleifen sind der Fehler, nicht die Vorsicht.
 - Body: Warum, Testplan, Issue-Link (`Fixes #<nr>` — Pflicht für jeden
   Defekt-PR, auch Epic-Task-PRs; Standard `docs/issues.md`). Keyword nur im Fix-PR
   (Regel ebd.).
@@ -131,12 +129,14 @@ mit `Beleg: <PR-URL> @<Merge-SHA>`; Agenten haken nichts selbst ab. Siehe `docs/
 ### 5. Post-Merge Cleanup (Pflicht nach jedem Merge)
 
 ```bash
-git checkout main && git pull && git branch -d feat/mein-feature
+git checkout main && git pull
+git worktree remove <task-worktree> && git branch -d feat/mein-feature
 git push origin --delete feat/mein-feature 2>/dev/null || true
 git fetch --prune
 ```
 
-Ohne diesen Schritt bleiben lokale und stale Remote-Tracking-Branches liegen.
+Branch löschen baut den Worktree nicht ab — deshalb `git worktree remove`
+(16.12.2026: 57 gemergte Task-Worktrees lagen in `<dataDir>/worktrees`).
 
 ### 6. Branch-Hygiene (laufend)
 
@@ -147,7 +147,7 @@ Ohne diesen Schritt bleiben lokale und stale Remote-Tracking-Branches liegen.
 - `ancientvoid/*`-Worktrees gehören zum Hub-Session-Lifecycle — nicht mit
   `git branch -D` wegräumen, solange die Session lebt.
 - Periodisch: `git branch -a`, alles ohne offenen PR und ohne Commits vor
-  `main` löschen. Regelquelle: `CONTRIBUTING.md` § Branches and pull requests.
+  `main` löschen (Regelquelle: `CONTRIBUTING.md`).
 
 ## Output-Format
 
@@ -156,7 +156,7 @@ Branch: <name oder „nicht angelegt, keine Anweisung">
 Commit: <subject>
 PR: <url oder Entwurf>
 Checks: npm test / lint / typecheck <ok|pending> · CI (gh pr checks) <grün|rot: Ursache|pending>
-Cleanup: post-merge lokal+remote (+ fetch --prune) <done|pending|n/a>
+Cleanup: post-merge Worktree + lokal + remote <done|pending|n/a>
 ```
 
 ## Determinismus-Checkliste
@@ -168,7 +168,7 @@ Cleanup: post-merge lokal+remote (+ fetch --prune) <done|pending|n/a>
       offen und ungelöscht, Block klar benannt.
 - [ ] CI nicht blockierend abgewartet, außer der Merge wird sofort benötigt;
       Merges und Deployment en bloc.
-- [ ] Nach Merge: Source-Branch lokal gelöscht, remote nachgezogen, `git fetch --prune`.
+- [ ] Nach Merge: Task-Worktree entfernt, Source-Branch lokal gelöscht, remote nachgezogen, `git fetch --prune`.
 - [ ] PR zielt auf `main` (oder dokumentierte kurze Epic-Kette).
 
 ## Verweise
