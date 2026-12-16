@@ -1,7 +1,7 @@
 ---
 id: BUG-0402
 slug: percent-kodierung-umgeht-token-redaktion
-status: open
+status: done
 severity: S3
 area: server
 instance: dev
@@ -85,4 +85,34 @@ dekodierten `req.query.token`).
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (URL in `forge:`)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix` erledigt (Fix-PR folgt unten)
+
+## Fix (16.12.2026)
+
+**Ursache:** `apps/hub/src/composition/app.ts:24-26` — `redactUrl` lief ein
+Regex über den rohen URL-Text und erkannte nur die klare Schreibweise
+`token=`/`access_token=`/`ticket=`. Der Query-Parser dekodiert Schlüssel und
+Wert, bevor `extractToken` (`apps/hub/src/shared/session/auth.ts:69-70`) sie
+liest: `%74oken=` meldet an, bleibt im Log aber unmaskiert.
+
+**Änderung:** `redactUrl` zerlegt die Query in `&`-Teile (Trenner wie der
+Parser), dekodiert jeden Schlüssel und vergleicht mit der bestehenden Liste
+`token`, `access_token`, `ticket` (Groß-/Kleinschreibung wie bisher egal);
+bei Treffer wird nur der Wert durch `[redacted]` ersetzt, Schlüssel, übrige
+Parameter und Fragment bleiben im Wortlaut. Fail closed: ein Schlüssel, oder
+der Wert eines sensiblen Schlüssels, der sich nicht sicher dekodieren lässt,
+kostet die ganze Query (nur der Pfad wird geloggt). Form der Logzeile und
+pino-Redaction der Header unverändert. Nicht geändert: die Auth-Regel, dass
+`?token=` auf `/api`-Routen anmeldet (BUG-0028).
+
+**Test:** `apps/hub/test/composition/log-redaction.test.ts` — neu: Unitfälle
+für kodierten Schlüssel/Wert/beides, Fragment unverändert, Fail-closed; im
+HTTP-Test `?%74oken=` und `?token=<kodiert>` melden das Gerät (200) und das
+Log enthält nur `[redacted]`. Rot ohne Fix (3 von 4:
+`expected '/api/sessions?%74oken=s3cr3t' to be '/api/sessions?%74oken=[redacted]'`),
+grün mit Fix.
+
+**Gates:** `npx vitest run apps/hub/test/composition/log-redaction.test.ts`
+(4/4), `server.test.ts`, `shared/logging-redact.test.ts`,
+`features/sessions/tail-access.test.ts` (21/21), `npm run lint`, `npm run
+typecheck` grün.
