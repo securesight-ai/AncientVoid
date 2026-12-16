@@ -116,3 +116,5 @@ grün mit Fix.
 (4/4), `server.test.ts`, `shared/logging-redact.test.ts`,
 `features/sessions/tail-access.test.ts` (21/21), `npm run lint`, `npm run
 typecheck` grün.
+
+**PR:** https://github.com/securesight-ai/AncientVoid/pull/1339 (`Fixes #1325`).
