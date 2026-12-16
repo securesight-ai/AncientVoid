@@ -1,7 +1,7 @@
 ---
 id: BUG-0397
 slug: eventstore-fsync-fehler-verschluckt
-status: open
+status: done
 severity: S2
 area: server
 instance: dev
@@ -87,4 +87,30 @@ der Store hat weder Logger noch Metrik.
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (URL in `forge:`)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix` erledigt (PR #1345)
+
+## Fix (16.12.2026)
+
+**Ursache:** `apps/hub/src/features/sessions/infrastructure/eventstore.ts`, `flushOne` —
+`.catch(() => undefined)` auf `sync()` und `close()`, danach `pending.delete`. Der Store
+hatte weder Logger noch Metrik, ein Fehler erreichte niemanden.
+
+**Änderung:** `EventStoreOptions.onFlushError(sessionId, err)` (optional). Ein
+abgelehnter `sync()` wird gemeldet und der Eintrag bleibt in `pending` — der nächste
+Append, die Debounce-Uhr oder ein expliziter `flush()` versuchen es erneut. Der Fehler
+plant keinen eigenen Timer (keine Wiederholungsschleife auf toter Platte). Ein
+abgelehnter `close()` wird gemeldet; der Eintrag fällt weg, weil das Journal dann
+durable ist und Node das Handle bereits geschlossen hat. Die Composition
+(`boot-platform.ts`) bindet `logger.error` (Session-ID, Fehler) und den Zähler
+`events_flush_failed`.
+
+**Test:** `apps/hub/test/features/sessions/eventstore-flush-failure.test.ts` (3 Fälle:
+sync-Fehler gemeldet + erneut versucht; kein eigener Retry-Timer; nur close scheitert).
+Ohne Fix rot (`Tests 3 failed (3)`, `expected [] to deeply equal [ { sessionId: 's1', code: 'EIO' } ]`),
+mit Fix grün.
+
+**Gates:** `eventstore-flush-failure` + `eventstore` 15 passed; `recovery-parallel` passed;
+`npm run lint` grün; `npm run typecheck` grün. Nicht gefahren: `npm test`, `npm run gate`,
+`test:e2e`.
+
+**PR:** https://github.com/securesight-ai/AncientVoid/pull/1345
