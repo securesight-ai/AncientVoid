@@ -1,6 +1,6 @@
 ---
 id: BUG-0391
-slug: prompt-startet-archivierte-session-unsichtbar
+slug: prompt-archivierte-session-unsichtbar
 status: open
 severity: S2
 area: server

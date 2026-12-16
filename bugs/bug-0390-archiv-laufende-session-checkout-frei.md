@@ -1,6 +1,6 @@
 ---
 id: BUG-0390
-slug: archiv-gibt-checkout-laufender-session-frei
+slug: archiv-laufende-session-checkout-frei
 status: open
 severity: S2
 area: server
