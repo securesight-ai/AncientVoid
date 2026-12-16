@@ -89,3 +89,5 @@ Grenze: Heartbeat-Zweig ohne eigenen Test (Interval 60 s); vom Recovery-Test nic
 
 Gates: repair, interrupted-session.integration, interrupted-status, steer-lease, limit-auto-resume,
 recovery-parallel, p112-characterization-recover grün (51); `npm run lint`, `npm run typecheck` grün.
+
+PR: [#1351](https://github.com/securesight-ai/AncientVoid/pull/1351)
