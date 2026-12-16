@@ -55,6 +55,8 @@ describe("Mini-Player im Kopf (P104, Nutzerauftrag 04.12.)", () => {
     onToggle: () => calls.push("toggle"),
     onVolume: (delta: number) => calls.push(`vol${delta}`),
     onOpen: () => calls.push("open"),
+    volumeOpen: false,
+    onVolumeMenu: () => calls.push("menu"),
   });
 
   it("ohne Medium fehlt der Mini-Player, mit Medium stehen Titel und Zustandssymbol", () => {
@@ -81,13 +83,32 @@ describe("Mini-Player im Kopf (P104, Nutzerauftrag 04.12.)", () => {
     expect(calls).toContain("vol-5");
   });
 
+  it("BUG-0354: die Lautstärke-Taste schaltet das Menü mit leiser/lauter (aria-expanded); Escape und Fokuswechsel nach außen schließen es", () => {
+    setLanguageSetting("de");
+    const calls: string[] = [];
+    const render = (volumeOpen: boolean) => MiniPlayerBar({ visible: true, playing: true, title: "x", ...handlers(calls), volumeOpen });
+    (byProp(render(false), "aria-label", tMedia("media.volume"))[0].props.onClick as () => void)();
+    expect(byProp(render(true), "aria-label", tMedia("media.volume"))[0].props["aria-expanded"]).toBe(true);
+    const open = render(true);
+    const wrapper = walk(open).find((n) => typeof n !== "string" && n.props?.class === "media-mini-volume") as unknown as {
+      props: { onKeyDown: (e: { key: string }) => void; onBlur: (e: { currentTarget: { contains: (n: Node | null) => boolean }; relatedTarget: Node | null }) => void };
+    };
+    wrapper.props.onKeyDown({ key: "Escape" });
+    wrapper.props.onBlur({ currentTarget: { contains: (n) => n !== null }, relatedTarget: null });
+    wrapper.props.onBlur({ currentTarget: { contains: (n) => n !== null }, relatedTarget: {} as Node });
+    expect(calls).toEqual(["menu", "menu", "menu"]);
+    (byProp(open, "aria-label", tMedia("media.volume_up"))[0].props.onClick as () => void)();
+    expect(calls).toEqual(["menu", "menu", "menu", "vol5"]);
+  });
+
   it("Capability-Gate auch hier: was cliamp nicht meldet, ist disarmiert (PM104-4)", () => {
     setLanguageSetting("de");
     const calls: string[] = [];
-    const bar = MiniPlayerBar({ visible: true, playing: false, title: "x", allowed: () => false, onToggle: () => calls.push("toggle"), onVolume: () => calls.push("vol"), onOpen: () => calls.push("open") });
+    const bar = MiniPlayerBar({ visible: true, playing: false, title: "x", allowed: () => false, onToggle: () => calls.push("toggle"), onVolume: () => calls.push("vol"), onOpen: () => calls.push("open"), volumeOpen: false, onVolumeMenu: () => calls.push("menu") });
     const play = byProp(bar, "aria-label", tMedia("media.transport_play"))[0];
     expect(play.props.disabled).toBe(true);
     expect(byProp(bar, "aria-label", tMedia("media.volume_up"))[0].props.disabled).toBe(true);
+    expect(byProp(bar, "aria-label", tMedia("media.volume"))[0].props.disabled).toBe(true);
     (play.props.onClick as (e?: unknown) => void)();
     expect(calls.length).toBe(0);
   });
