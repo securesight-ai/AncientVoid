@@ -1,4 +1,4 @@
-import { test, expect, enableProductDepth3d } from "../support/fixtures.ts";
+import { test, expect, enableProductDepth3d, sessionTab } from "../support/fixtures.ts";
 import type { Page } from "@playwright/test";
 
 /** EPIC-P18: up to four sessions as tiles on a wide screen. */
@@ -7,6 +7,22 @@ test.describe("Desktop-Workspace (EPIC-P18)", () => {
 
   const card = (app: Page, text: string) => app.locator(".split-list .session-card").filter({ hasText: text }).locator(".session-open");
   const tile = (app: Page, n: number) => app.locator(`.tile[data-tile="${n}"]`);
+
+  test("P113: Nach Kachelwechsel und Rückkehr zum Chat bleibt die verdichtete Antwort sichtbar", async ({ app, hub }) => {
+    const id = await hub.createSession({ adapter: "claude", prompt: "VERDICHTEN" });
+    await hub.createSession({ adapter: "opencode", prompt: "Zweite Aufgabe" });
+    await card(app, "VERDICHTEN").click();
+    const first = tile(app, 1);
+    await sessionTab(first, "Chat");
+    await app.getByRole("button", { name: "Layout lösen" }).click();
+    await card(app, "Zweite Aufgabe").click({ modifiers: ["Control"] });
+    await expect(tile(app, 2)).toHaveClass(/focused/);
+    await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "Verdichtung beendet");
+    await app.keyboard.press("Alt+1");
+    await expect(first).toHaveClass(/focused/);
+    await expect(first.locator(".tail-scroll .event.assistant")).toContainText("Der Kontext ist fast voll.");
+    await expect(first.locator(".turn-kontext")).toContainText("Kontext verdichtet");
+  });
 
   test("Strg-Klick öffnet weitere Kacheln bis 2×2, jede Kachel zeigt ihre Session mit Token-Zeile (AC-P18-2)", async ({ app, hub }) => {
     for (const name of ["Eins", "Zwei", "Drei", "Vier"]) await hub.createSession({ adapter: "opencode", prompt: `Aufgabe ${name}` });
