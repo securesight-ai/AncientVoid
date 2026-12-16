@@ -27,6 +27,8 @@ function onCardClick(ev: { target: EventTarget | null }, toggle: () => void) {
 
 function EventRowView({
   event: rowEvent,
+  inspectTurn,
+  inspecting,
   expanded,
   onToggleExpand,
   toolResult,
@@ -37,6 +39,8 @@ function EventRowView({
   hostId,
 }: {
   event: NormalizedEvent;
+  inspecting?: boolean;
+  inspectTurn?: (() => void) | undefined;
   expanded: boolean;
   onToggleExpand: () => void;
   /** Only set for tool_use rows — the matching tool_result, if it has
@@ -194,10 +198,10 @@ function EventRowView({
     : null;
   // Nutzerwunsch 2026-12-03: Was schon vollständig dasteht (die Antwort, die eigene Nachricht), klappt nicht
   // noch einmal ungerendert auf — der Klick bleibt den Zeilen, deren Detail mehr zeigt als der Vorschau-Text.
-  const klappbar = eventDetail(event) !== visible;
+  const klappbar = !inspectTurn && eventDetail(event) !== visible;
   const klapp = klappbar ? (expanded ? " expanded" : "") : " no-detail";
   return (
-    <div class={`event ${event.type}${prompt ? " own" : ""}${providerError ? " provider-error" : ""}${klapp}`} data-seq={event.seq} onClick={klappbar ? (ev) => onCardClick(ev, onToggleExpand) : undefined}>
+    <div class={`event ${event.type}${prompt ? " own" : ""}${providerError ? " provider-error" : ""}${klapp}`} data-seq={event.seq} onClick={inspectTurn || klappbar ? (ev) => onCardClick(ev, inspectTurn ?? onToggleExpand) : undefined}>
       <div class="meta">
         <span title={prompt && typeof device === "string" && device ? device : undefined}>
           {prompt ? tSession("session.you_suffix", { "suffix": showActor && typeof device === "string" && device ? ` · ${device}` : "" }) : `#${event.seq} · ${event.type}`}
@@ -210,6 +214,7 @@ function EventRowView({
       ) : (
         <div class="summary prose">{visible}</div>
       )}
+      {inspectTurn && <button type="button" class="link-btn" aria-expanded={inspecting} onClick={inspectTurn}>{tSession(inspecting ? "session.collapse_turn" : "session.expand_turn")}</button>}
       {fullText !== "ok" && (
         <div class={`dim full-text-note${fullText === "failed" ? " failed" : ""}`}>
           {fullText === "loading" ? tSession("session.long_text_loading") : tSession("session.text_truncated")}
@@ -244,5 +249,5 @@ function copyText(event: NormalizedEvent): string {
  * purpose: they are recreated each render but do the same for this row. */
 export const EventRow = memo(
   EventRowView,
-  (a, b) => a.event === b.event && a.expanded === b.expanded && a.toolResult === b.toolResult && a.sessionRef === b.sessionRef && a.showActor === b.showActor,
+  (a, b) => a.inspecting === b.inspecting && a.inspectTurn === b.inspectTurn && a.event === b.event && a.expanded === b.expanded && a.toolResult === b.toolResult && a.sessionRef === b.sessionRef && a.showActor === b.showActor,
 );

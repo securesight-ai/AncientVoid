@@ -161,12 +161,18 @@ export async function openQuiet(page: Page): Promise<void> {
 
 /**
  * EPIC-P43 T43.4: eine Ansicht der Session öffnen. Chat, Änderungen (früher „Diff“) und Befehle (früher
- * „Code“/„Dateien“) sind Reiter; Verlauf, Bericht, Datei, Graph, GitLab, Suche und Umgebung liegen unter „Mehr“.
+ * „Code“/„Dateien“) sind Reiter; der Verlauf liegt im Chat. Bericht, Datei, Graph, GitLab, Suche und Umgebung liegen unter „Mehr“.
  */
 export async function sessionTab(scope: Page | Locator, name: string): Promise<void> {
   const bar = scope.locator(".subtabs-wrap").first();
   const main = ({ Diff: "Änderungen", Code: "Befehle", Dateien: "Befehle" } as Record<string, string>)[name] ?? name;
   const direct = bar.getByRole("button", { name: new RegExp(`^${main}`) });
+  if (main === "Verlauf") {
+    const eye = scope.getByTestId("chat-stream-toggle").first();
+    if (!(await eye.isVisible())) await bar.getByRole("button", { name: "Chat" }).click();
+    if ((await eye.getAttribute("aria-pressed")) !== "true") await eye.click();
+    return;
+  }
   if (main === "Chat" || main === "Befehle") return direct.click();
   const menu = bar.getByRole("menu", { name: "Weitere Ansichten" });
   if (main === "Änderungen") {

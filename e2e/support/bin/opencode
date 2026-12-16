@@ -80,6 +80,12 @@ emit({
   sessionID: sid,
   part: { type: "tool", tool: "read", callID: "call_read_1", state: { status: "completed", input: { filePath: "README.md" }, output } },
 });
+if (has("ZWEI_LIVE_BEFEHLE")) {
+  for (const n of [1, 2]) {
+    emit({ type: "tool_use", sessionID: sid, part: { type: "tool", tool: "bash", callID: `run_${n}`, state: { status: "completed", input: { command: `echo ${n}` }, output: String(n) } } });
+    await sleep(3500);
+  }
+}
 if (has("DENKPFAD")) {
   emit({ type: "reasoning", sessionID: sid, part: { text: `Gedanken im Arbeitsschritt: ${"prüfen ".repeat(800)}ENDE DES DENKENS` } });
   emit({ type: "tool_use", sessionID: sid, part: { type: "tool", tool: "functions.exec_command", callID: "call_long", state: { status: "completed", input: { cmd: "echo fertig", explanation: "Begründung ".repeat(700) }, output: "fertig" } } });

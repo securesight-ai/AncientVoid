@@ -27,6 +27,7 @@ test.describe("Mehrstufige Zwischenablage (ADR-0090)", () => {
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
       let best: Text | null = null;
       for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        if (n.parentElement?.closest("button")) continue; // Knopf-Beschriftungen sind nicht markierbar
         if (!best || (n.textContent?.length ?? 0) > (best.textContent?.length ?? 0)) best = n as Text;
       }
       if (!best || (best.textContent?.trim().length ?? 0) < 10) throw new Error("kein ausreichend langer Text im Verlauf");
@@ -68,7 +69,7 @@ test.describe("Mehrstufige Zwischenablage (ADR-0090)", () => {
       const node = [...root.querySelectorAll("*")].map((el) => el.textContent ?? "").sort((a, b) => b.length - a.length)[0] ?? "";
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
       let best: Text | null = null;
-      for (let n = walker.nextNode(); n; n = walker.nextNode()) if (!best || (n.textContent?.length ?? 0) > (best.textContent?.length ?? 0)) best = n as Text;
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) if (!n.parentElement?.closest("button") && (!best || (n.textContent?.length ?? 0) > (best.textContent?.length ?? 0))) best = n as Text;
       if (!best) return;
       const sel = window.getSelection();
       const range = document.createRange();

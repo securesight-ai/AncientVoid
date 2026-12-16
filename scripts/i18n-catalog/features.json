@@ -8529,6 +8529,11 @@
       "en": "claude attach "
     },
     {
+      "key": "session.collapse_turn",
+      "de": "Letzten Zug einklappen",
+      "en": "Collapse latest turn"
+    },
+    {
       "key": "session.collect_send",
       "match": "`${selectedNotes.length} ${selectedNotes.length === 1 ? t(\"session.finding\") : t(\"session.findings\")} sammeln und senden`",
       "de": "{n} {word} sammeln und senden",
@@ -8854,6 +8859,11 @@
       "params": {
         "formatMinutes(progress.etaMs)": "eta"
       }
+    },
+    {
+      "key": "session.expand_turn",
+      "de": "Letzten Zug aufklappen",
+      "en": "Expand latest turn"
     },
     {
       "key": "session.fachliche_statusnotiz",
@@ -10135,6 +10145,11 @@
       "key": "session.show_full_title",
       "de": "Sitzungsdetails anzeigen",
       "en": "Show session details"
+    },
+    {
+      "key": "session.show_stream",
+      "de": "Vollständigen Stream anzeigen",
+      "en": "Show full stream"
     },
     {
       "key": "session.show_window",

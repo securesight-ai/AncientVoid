@@ -213,6 +213,7 @@ test.describe("Session anlegen und verfolgen (P1, P1.6)", () => {
     await app.goto(`${hub.origin}/#/sessions/${id}`);
     await sessionTab(app, "Verlauf");
     await expect(app.locator(".event.tool_use")).toHaveCount(1);
+    await app.getByRole("button", { name: "Überwachen" }).click();
     await expect(app.locator(".event.tool_result")).toHaveCount(0);
     await app.getByRole("button", { name: "Debuggen" }).click();
     await expect(app.locator(".event.tool_result")).toHaveCount(1);
@@ -358,7 +359,8 @@ test.describe("Session anlegen und verfolgen (P1, P1.6)", () => {
     const id = await hub.createSession({ adapter: "dummy" });
     await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant"), "dummy reply");
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    // Verlauf ist der Default-Tab, Standard-Preset ist „Überwachen“.
+    await sessionTab(app, "Verlauf");
+    await app.getByRole("button", { name: "Überwachen" }).click();
     const chips = app.locator(".filter-bar .chip");
     await expect(chips.filter({ hasText: "Überwachen" })).toHaveClass(/active/);
     await chips.filter({ hasText: "Debuggen" }).click();
@@ -375,6 +377,8 @@ test.describe("Session anlegen und verfolgen (P1, P1.6)", () => {
     const id = await hub.createSession({ adapter: "dummy" });
     await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant"), "dummy reply");
     await app.goto(`${hub.origin}/#/sessions/${id}`);
+    await sessionTab(app, "Verlauf");
+    await app.getByRole("button", { name: "Überwachen" }).click();
     const chips = app.locator(".filter-bar .chip");
     await expect(chips.filter({ hasText: "Überwachen" })).toHaveClass(/active/);
     // Ein Reload direkt nach dem Sichtbarwerden (unter Last im vollen Lauf passiert) darf nichts verlieren:
