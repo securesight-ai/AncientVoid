@@ -100,8 +100,13 @@ export class SessionArchive {
   async archiveNow(sessionId: string, archived: boolean, actor?: string): Promise<SessionRecord> {
     await this.deps.interruption.settled(sessionId);
     let servicesAlreadyStopped = false;
+    // BUG-0390: eine Session mit laufender Arbeit hält den Checkout (`holdsCheckout`) —
+    // erst beenden wie eine unterbrochene, dann die Lease freigeben.
     if (archived && this.deps.get(sessionId)?.status === "interrupted") {
       this.deps.openStopped(sessionId);
+      await this.deps.stop(sessionId, actor);
+      servicesAlreadyStopped = true;
+    } else if (archived && ["starting", "working", "waiting_approval"].includes(this.deps.get(sessionId)?.status ?? "")) {
       await this.deps.stop(sessionId, actor);
       servicesAlreadyStopped = true;
     }

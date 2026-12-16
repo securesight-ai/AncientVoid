@@ -188,9 +188,10 @@ test.describe("Kleinkram-Regeln (EPIC-P43 T43.5)", () => {
   test("Regel 8: Fließtext bricht um — kein horizontaler Scrollbalken; Diff, Code, Tabellen und Zeilenleisten sind ausgenommen", async ({ app, hub }) => {
     const lang = "horizontalliniendickwandsthroughbruchtestwortohnenatuerlicheLeerzeichen";
     const id = await idleSession(app, hub, lang);
-    // Ausnahme-Liste = die in docs/design-system.md (Kleinkram-Regel 8) dokumentierten Stellen.
+    // Ausnahme-Liste = die in docs/2026-11-16_design-system-herkunft.md (Kleinkram-Regel 8) dokumentierten Stellen.
+    // .session-top-meta: einzeilige Kontext-Chips, der Session-Kopf hat drei feste Zeilen (AC-P103-5).
     const scan = () => app.evaluate(() => {
-      const exceptions = ".diff-code, .hunk-body-unified, .hunk-split-cell, .md-code, .md-table, .table-scroll, .file-code, .file-text, .file-hex, .code-lines, .code-lines code, .preview-diff, .dock, .files-tabs, .session-strip, .run-strip";
+      const exceptions = ".diff-code, .hunk-body-unified, .hunk-split-cell, .md-code, .md-table, .table-scroll, .file-code, .file-text, .file-hex, .code-lines, .code-lines code, .preview-diff, .dock, .files-tabs, .session-strip, .run-strip, .session-top-meta";
       const bad: string[] = [];
       for (const el of document.querySelectorAll<HTMLElement>("body *")) {
         if (el.closest(exceptions)) continue;

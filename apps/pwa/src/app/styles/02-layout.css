@@ -120,6 +120,8 @@ html:has(#app > .session-live),
 html:has(#app > .session-live) body {
   /* P43.5: kurze Verläufe dürfen das Aktionsmenü nicht am body-Rand abschneiden. */
   min-height: calc(100dvh / var(--ui-zoom));
+  /* Bei 200 % Zoom und großer Schrift füllt der Kopf das Fenster; die Seite wächst trotzdem nicht. */
+  max-height: calc(100dvh / var(--ui-zoom));
   overflow: hidden;
 }
 

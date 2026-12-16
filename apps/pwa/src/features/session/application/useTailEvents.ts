@@ -11,7 +11,7 @@ import {
 } from "./last-prompt.ts";
 import { useChatEvents } from "./event-blobs.ts";
 import { showActorSuffix } from "../domain/actor-display.ts";
-import { turnsOf } from "../domain/turns.ts";
+import { chatItemsForTab } from "./chat-items.ts";
 import { type FilterPreset, FILTERS, toolIdOf } from "../domain/event-filter.ts";
 import type { LiveText } from "../domain/live-frames.ts";
 import {
@@ -218,17 +218,10 @@ export function useTailEvents(opts: {
     [visible],
   );
   const lastPrompt = lastUserPrompt(shownEvents);
-  const chatItems = useMemo(() => {
-    const all = turnsOf(chat.events, live);
-    if (!backgroundTile || all.length <= BACKGROUND_ROWS) return all;
-    const recent = all.slice(-BACKGROUND_ROWS);
-    const prompt = all.find(
-      (item) => item.kind === "event" && item.event.seq === lastPrompt?.seq,
-    );
-    return prompt && !recent.includes(prompt)
-      ? [prompt, ...recent.slice(1)]
-      : recent;
-  }, [chat.events, live, backgroundTile, lastPrompt]);
+  const chatItems = useMemo(
+    () => chatItemsForTab(activeTab, chat.events, live, backgroundTile, lastPrompt?.seq),
+    [activeTab, chat.events, live, backgroundTile, lastPrompt?.seq],
+  );
   const firstNew =
     seenAt.current !== null && seenAt.current > 0
       ? visible.find((e) => e.seq > seenAt.current!)

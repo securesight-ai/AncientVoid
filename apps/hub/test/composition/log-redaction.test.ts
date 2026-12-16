@@ -19,6 +19,19 @@ describe("no credentials in logs (BUG-0028, AC-P6-2)", () => {
     expect(redactUrl("/api/stt/stream?ticket=s3cr3t")).toBe("/api/stt/stream?ticket=[redacted]");
     expect(redactUrl("/x?a=1&token=s3cr3t&b=2")).toBe("/x?a=1&token=[redacted]&b=2");
     expect(redactUrl("/api/sessions")).toBe("/api/sessions");
+    expect(redactUrl("/x?a=1&b=2#frag")).toBe("/x?a=1&b=2#frag");
+  });
+
+  it("masks a percent-encoded key or value the way the query parser reads it (BUG-0402)", () => {
+    expect(redactUrl("/api/sessions?%74oken=s3cr3t")).toBe("/api/sessions?%74oken=[redacted]");
+    expect(redactUrl("/api/sessions?to%6ben=s3cr3t")).toBe("/api/sessions?to%6ben=[redacted]");
+    expect(redactUrl("/api/sessions?%74oken=%73%33cr3t&b=2")).toBe("/api/sessions?%74oken=[redacted]&b=2");
+    expect(redactUrl("/api/sessions?access%5Ftoken=s3cr3t&ticket=%73%33cr3t")).toBe("/api/sessions?access%5Ftoken=[redacted]&ticket=[redacted]");
+  });
+
+  it("drops the whole query when a credential part cannot be decoded safely", () => {
+    expect(redactUrl("/api/sessions?token=s3cr3t%ZZ&b=2")).toBe("/api/sessions");
+    expect(redactUrl("/api/sessions?to%6b%ZZen=s3cr3t")).toBe("/api/sessions");
   });
 
   it("the request log never contains a token from the URL", async () => {
@@ -44,8 +57,15 @@ describe("no credentials in logs (BUG-0028, AC-P6-2)", () => {
     try {
       await app.inject({ method: "GET", url: `/api/sessions?token=${token}` });
       await app.inject({ method: "GET", url: `/api/sessions`, headers: { authorization: `Bearer ${token}` } });
+      // BUG-0402: the key percent-encoded — the parser decodes it, so the device is authenticated.
+      const encodedKey = await app.inject({ method: "GET", url: `/api/sessions?%74oken=${token}` });
+      expect(encodedKey.statusCode).toBe(200);
+      const encodedValue = await app.inject({ method: "GET", url: `/api/sessions?token=${encodeURIComponent(token)}` });
+      expect(encodedValue.statusCode).toBe(200);
       const log = lines.join("");
       expect(log).toContain("/api/sessions?token=[redacted]");
+      expect(log).toContain("/api/sessions?%74oken=[redacted]");
+      expect(log).not.toContain(encodeURIComponent(token));
       expect(log).not.toContain(token);
     } finally {
       await app.close();

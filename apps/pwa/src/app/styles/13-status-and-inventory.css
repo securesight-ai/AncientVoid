@@ -86,6 +86,26 @@
  * BUG-0098 / EPIC-P94: Wenn .dock-stack selbst scrollt, bleibt der Griff
  * am oberen Rand des Scrollports — sonst wandert er mit dem Inhalt über
  * den Bildschirmrand (toggleTop < 0). */
+.chat-dock-head {
+  display: flex;
+  position: sticky;
+  top: 0;
+  z-index: var(--z-base);
+  background: var(--bg-elev);
+}
+.chat-stream-toggle {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  min-height: 32px;
+  padding: 0;
+  border: none;
+  border-top: 1px solid var(--bg-chip);
+  background: var(--bg-elev);
+  color: var(--fg-dim);
+  cursor: pointer;
+}
+.chat-stream-toggle[aria-pressed="true"] { color: var(--accent); background: var(--bg-chip); }
 .dock-toggle {
   display: block;
   position: sticky;

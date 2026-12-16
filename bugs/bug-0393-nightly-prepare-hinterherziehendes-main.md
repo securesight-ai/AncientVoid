@@ -1,7 +1,7 @@
 ---
 id: BUG-0393
 slug: nightly-prepare-hinterherziehendes-main
-status: open
+status: done
 severity: S2
 area: ci
 instance: dev
@@ -83,3 +83,28 @@ identisch: BUG-0185-Nachlauf, BUG-0372.
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (URL in `forge:`)
 - [ ] `bugfix` oder offen lassen
+
+## Fix (16.12.2026)
+
+**Ursache:** `scripts/ci-pipeline.mjs:54` — `resolvePipeline` las den main-HEAD einmal
+vor der Schleife; in der Schleife wurde nur `ci/full-suite` neu gelesen. Zog main
+während der Wartezeit nach, konnte `sha === head` nie mehr zutreffen.
+
+**Änderung:** Der main-HEAD wird in jedem Durchlauf vor dem Testbranch gelesen
+(`scripts/ci-pipeline.mjs:53-62`); Frist, Schrittintervall und Fehlertext bleiben, der
+Text nennt jetzt den am Ende aktuellen main-HEAD. Zwei bestehende Tests an die
+Aufrufreihenfolge (main, Testbranch je Durchlauf) angepasst.
+
+**Test:** `scripts/ci-pipeline.test.mjs` — „resolve folgt einem main, das während des
+Wartens nachzieht (BUG-0393)“: ohne Fix rot (die Schleife läuft weiter, bis die Fake-API
+aufgebraucht ist: `TypeError: Cannot read properties of undefined`), mit Fix grün.
+Negativkontrolle „resolve scheitert auch bei nachziehendem main, wenn der Testbranch
+wirklich hinterläuft“: wirft nach Fristablauf mit dem neuen HEAD.
+
+**Gates:** `npx vitest run scripts/ci-pipeline.test.mjs` 46/46 grün; `npm run lint`,
+`npm run typecheck` grün. Breitere Läufe laut Auftrag nicht gefahren.
+
+**Grenze:** Ob der rote Lauf 49686061501 (#1270) an diesem Defekt oder an Sync-Verzug
+lag, ist ohne Job-Log nicht entscheidbar (Vermittler verweigert die Log-Weiterleitung).
+
+PR: https://github.com/securesight-ai/AncientVoid/pull/1326

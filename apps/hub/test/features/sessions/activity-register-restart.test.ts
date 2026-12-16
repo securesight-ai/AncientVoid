@@ -101,7 +101,10 @@ describe("Aktivitätsregister — Neustart, Recovery, späte Enden (ADR-0074)", 
     const { manager, db } = setup(registry, dir);
     try {
       const record = await manager.create({ adapter: "open-activity", project: dir, prompt: "start" });
-      await waitFor(() => manager.get(record.id)?.status === "idle", "idle trotz offenem Werkzeugaufruf");
+      // BUG-0406: Der Status `idle` steht vor dem `turn_end` im Journal. Auf das Ereignis warten,
+      // nicht auf den Status — sonst liest dieser Fall unter I/O-Last ein Journal ohne turn_end.
+      await waitFor(async () => (await kinds(manager, record.id)).includes("session.turn_end"), "turn_end trotz offenem Werkzeugaufruf");
+      expect(manager.get(record.id)?.status).toBe("idle");
       const all = await kinds(manager, record.id);
       expect(all).toContain("session.activity_end");
       expect(all).toContain("session.turn_end");

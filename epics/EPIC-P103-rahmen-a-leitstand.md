@@ -165,35 +165,35 @@ Stand 16.12.2026, lokal geprüft. Merge und CI je PR nachhalten.
 
 ### Phase A — Icons
 
-- [ ] **T103.1** `TabIcon` erhält `swarms` (S1 Wabe) und `fabric` (F1 Pyramide);
+- [x] **T103.1** [PR #1271](https://github.com/securesight-ai/AncientVoid/pull/1271). `TabIcon` erhält `swarms` (S1 Wabe) und `fabric` (F1 Pyramide);
   `teams` entfällt, alle Nutzer (Dock, Katalog, Session-Menüs) sind umgestellt.
   Messlatte: P43 (Zeichen ohne Farbe lesbar). Spec `e2e/specs/dock-visibility.spec.ts`.
 
 ### Phase B — Rahmen A
 
-- [ ] **T103.2** Katalog `app/shell/areas.ts` mit Unit-Test (rot-dann-grün):
+- [x] **T103.2** [PR #1271](https://github.com/securesight-ai/AncientVoid/pull/1271). Katalog `app/shell/areas.ts` mit Unit-Test (rot-dann-grün):
   fünf Bereiche in fester Reihenfolge, jede Route genau einem Bereich zugeordnet,
   Schalter sind keine Seiten, alte `ancientvoid.sidebar.v1`-Einträge mit
   entfernten IDs laden fehlerfrei. Messlatte: K7 (Einstellungen bleiben lesbar).
-- [ ] **T103.3** PC-Leiste aus dem Katalog: Gruppen mit Unterseiten-Segment oben
+- [x] **T103.3** [PR #1274](https://github.com/securesight-ai/AncientVoid/pull/1274). PC-Leiste aus dem Katalog: Gruppen mit Unterseiten-Segment oben
   im Bereich, Einstellungen unten, Ausblenden bleibt. Specs
   `navigation-desktop.spec.ts`, `tool-pane.spec.ts`.
-- [ ] **T103.4** Handy-Dock Start · Sessions · ＋ · Agenten · Mehr und das
+- [x] **T103.4** [PR #1275](https://github.com/securesight-ai/AncientVoid/pull/1275). Handy-Dock Start · Sessions · ＋ · Agenten · Mehr und das
   Mehr-Sheet in denselben Gruppen. Specs `navigation.spec.ts`,
   `dock-visibility.spec.ts`, `tablet-layout.spec.ts`.
-- [ ] **T103.5** Kopf: Suche im Kopf, Status-Pille mit Aufklappfeld; Statusleiste
+- [x] **T103.5** [PR #1276](https://github.com/securesight-ai/AncientVoid/pull/1276). Kopf: Suche im Kopf, Status-Pille mit Aufklappfeld; Statusleiste
   am PC entfernt, nachdem T103.6 ihren Inhalt abdeckt. Specs
   `overview-shell.spec.ts`, `nyx-fab.spec.ts`, `nyx-blatt.spec.ts`.
-- [ ] **T103.6** Erreichbarkeit: Tabelle „heute → neu“ für jedes Ziel aus
+- [x] **T103.6** [PR #1276](https://github.com/securesight-ai/AncientVoid/pull/1276). Erreichbarkeit: Tabelle „heute → neu“ für jedes Ziel aus
   `docs/funktionsinventar.md` (G-, S-, P-Gruppe), Dateibaum und 3D als Schalter;
   Specs `funktionsinventar.spec.ts`, `layout-desktop.spec.ts`. Messlatte: E10.
 
 ### Phase C — Session-Kopf
 
-- [ ] **T103.7** Drei Zeilen Identität und Steuerung · Kontext-Chips ·
+- [x] **T103.7** [PR #1277](https://github.com/securesight-ai/AncientVoid/pull/1277). Drei Zeilen Identität und Steuerung · Kontext-Chips ·
   Ansichten-Tabs; „Steuern“-Blatt am Handy. Specs `layout.spec.ts`,
   `layout-desktop.spec.ts`.
-- [ ] **T103.8** Menü „⋯“ in Gruppen Session · Main · Gefahr. Spec `layout.spec.ts`.
+- [x] **T103.8** [PR #1277](https://github.com/securesight-ai/AncientVoid/pull/1277). Menü „⋯“ in Gruppen Session · Main · Gefahr. Spec `layout.spec.ts`.
 
 ### Phase D — Swarms (nach `lo`-Freigabe, #739)
 
