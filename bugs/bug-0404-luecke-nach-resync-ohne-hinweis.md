@@ -125,4 +125,4 @@ tail-gap.test.ts` (Systemzeile, Filter, Züge), E2E `e2e/specs/chat-luecke-nach-
 `session.spec.ts` mit `--workers=1` grün (31); `npm -w @ancientvoid/pwa run build`,
 `npm run lint`, `npm run typecheck`, `npm run check:max-lines`, `npm run check:ids` grün.
 
-**PR:** folgt (PR-Verlinkungs-Commit).
+**PR:** [#1357](https://github.com/securesight-ai/AncientVoid/pull/1357)
