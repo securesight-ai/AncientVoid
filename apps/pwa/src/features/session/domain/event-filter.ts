@@ -55,6 +55,7 @@ export function showInChat(event: SessionEvent): boolean {
     payload.kind === "pi.auto_compaction_start" ||
     payload.kind === "pi.auto_compaction_end" ||
     payload.kind === "session.skill_chain" ||
+    payload.kind === "session.tail_gap" ||
     payload.kind === "provider.error" ||
     payload.kind === "access.needed" ||
     payload.kind === "access.secret_seen" ||
