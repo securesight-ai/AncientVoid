@@ -26,6 +26,7 @@ import type { AdapterUsageSnapshot } from "./session-queries.ts";
 import type { SessionArtifacts } from "./session-artifacts.ts";
 import type { SessionTitles } from "./session-titles.ts";
 import type { SessionNotifications } from "./session-notifications.ts";
+import type { SessionRules } from "./session-rules.ts";
 
 export interface SessionEmitDeps {
   store: EventLog;
@@ -33,6 +34,7 @@ export interface SessionEmitDeps {
   logger: HubLogger;
   metrics: HubMetrics | undefined;
   redactEvent: EventRedactor;
+  rules: SessionRules;
   accessNotices: AccessHinweise | undefined;
   usageByAdapter: Map<string, AdapterUsageSnapshot>;
   artifacts: ArtifactSammler | undefined;
@@ -161,6 +163,7 @@ export class SessionEmit {
     session.record.updatedAt = new Date().toISOString();
     const enforced = await this.deps.store.append(session.record.id, events);
     this.deps.metrics?.inc("events_appended", enforced.length);
+    this.deps.rules.note(session, events);
     this.persist(session.record);
     for (const sub of session.subscribers) {
       try {

@@ -19,6 +19,7 @@ import type { SteerMeta, LiveSession } from "../domain/session-state.ts";
 import type { AdapterPort } from "./ports.ts";
 import type { SessionInterruption } from "./session-interruption.ts";
 import type { SessionOpen } from "./session-open.ts";
+import type { SessionRules } from "./session-rules.ts";
 
 export interface SessionResumeDeps {
   open: SessionOpen;
@@ -52,6 +53,7 @@ export interface SessionResumeDeps {
     steerKind: SteerInput["kind"],
     submit: () => Promise<Ack>,
   ) => Promise<Ack>;
+  rules: SessionRules;
   handoverDraft: (sessionId: string) => Promise<{
     prompt: string;
     adapter: string;
@@ -341,10 +343,16 @@ export class SessionResume {
         actor,
         "prompt",
         () =>
-          session.adapter.steer(
-            session.handle!,
-            { kind: "prompt", text: draft.prompt },
-            this.deps.makeContext(session),
+          this.deps.rules.deliver(
+            session,
+            draft.prompt,
+            (text) =>
+              session.adapter.steer(
+                session.handle!,
+                { kind: "prompt", text },
+                this.deps.makeContext(session),
+              ),
+            { accepted: (ack) => ack.ok },
           ),
       );
     }

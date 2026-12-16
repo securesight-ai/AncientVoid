@@ -7,6 +7,8 @@ import {
   type SessionActivity,
   type SessionHandle,
   type SessionRecord,
+  type SessionRulesReason,
+  type SessionRulesState,
   type SessionStatus,
 } from "@ancientvoid/contracts";
 
@@ -70,6 +72,8 @@ export interface LiveSession {
   skillChainInjected?: boolean;
   /** EPIC-P97: the stored accesses were named to this session in this hub run. */
   accessHinted?: boolean;
+  /** EPIC-P114: zuletzt zugestellte Sitzungsregeln; undefined = noch nicht aus dem Journal gelesen. */
+  rules?: { last: SessionRulesState | null; reason: SessionRulesReason };
   lifecycle?: Promise<void>;
   turnFailed?: boolean;
   /** ADR-0015 Nachtrag 2026-11-15: Provider-Fehler dieses Laufs, zurückgehalten

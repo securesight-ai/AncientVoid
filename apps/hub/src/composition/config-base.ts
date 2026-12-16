@@ -105,6 +105,9 @@ export const baseConfig = {
    * A timeout never triggers a second submission of the same input id. */
   /** ADR-0074: default on; also requires the adapter resume.auto declaration. */
   autoResumeInterrupted: z.boolean().default(true),
+  /** EPIC-P114 (ADR-0153): short honesty rules sent along with the first prompt of every session
+   * and again after a compaction. Off until the comparison in T114.6 is done. */
+  sessionRules: z.object({ enabled: z.boolean().default(false) }).strict().prefault({}),
   steerWaitMs: z.number().int().min(100).max(600_000).default(30_000),
   /** T2.7 (EPIC-P2 §3 "Tages-Cap pro Rechner"): sum of every session's
    * costUsd created since 00:00 UTC today, hub-wide, not per session —

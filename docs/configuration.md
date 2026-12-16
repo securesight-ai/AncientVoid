@@ -68,6 +68,22 @@ Wird der Hub nur über NetBird erreicht, steht dessen Adresse in `webauthn.rpId`
 und `webauthn.origin` (erster Zugangsweg) und `accessPaths` bleibt leer; `network`
 liest der Hub nicht aus.
 
+## Sitzungsregeln (`sessionRules`, ADR-0153)
+
+```jsonc
+"sessionRules": { "enabled": true }   // Standard: false
+```
+
+Eingeschaltet gibt der Hub jeder Session fünf kurze Regeln mit: Belege nennen,
+Ungeprüftes offen sagen, nichts erfinden. Sie kommen mit der ersten Nachricht und
+erneut, wenn der Anbieter den Kontext verdichtet hat. Den Wortlaut zeigt
+`GET /api/settings/session-rules` und
+[ADR-0153](adr/0153-sitzungsregeln-und-fortschrittsdatei.md).
+
+Unabhängig davon kann jedes Projekt eine Fortschrittsdatei mit frei gewähltem
+Pfad führen. Sie wird über `PUT /api/settings/session-rules` gesetzt, nicht in
+dieser Datei.
+
 ## Projekt-Wurzeln (`projectRoots`)
 
 ```jsonc

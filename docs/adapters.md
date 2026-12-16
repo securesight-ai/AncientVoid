@@ -259,6 +259,12 @@ bei 70 % auf Rot. Die folgenden Schwellen betreffen den jeweiligen Harness.
 Ein Anbieterwechsel kann Modellfenster, Summarizer und Overflow-Verhalten
 ändern.
 
+Meldet der Harness das Ende einer Verdichtung, sendet der Adapter ein
+`system`-Ereignis, dessen `payload.kind` auf `compaction_end` endet; ein
+Fehlschlag trägt `success: false`, `aborted: true` oder `errorMessage`. Daran
+erkennt der Hub, dass er die Sitzungsregeln erneut mitgeben muss
+([ADR-0153](adr/0153-sitzungsregeln-und-fortschrittsdatei.md)).
+
 | Pfad | Automatik und frühere Schwelle |
 |---|---|
 | Pi RPC | AncientVoid prüft nach dem Zug standardmäßig bei 70 %, sofern Pi Auto-Compaction meldet und `get_session_stats` das Fenster liefert. `config.autoCompactAtPercent` akzeptiert 1–99 oder `false` für nur Pis native Automatik. |

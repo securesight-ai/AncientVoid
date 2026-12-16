@@ -165,6 +165,7 @@ GET /api/settings/inference
 GET /api/settings/main-sync
 GET /api/settings/pentest
 GET /api/settings/prompt-enhancer
+GET /api/settings/session-rules
 GET /api/settings/tts
 GET /api/skills
 GET /api/skills/artifact
@@ -329,6 +330,7 @@ HEAD /api/settings/inference
 HEAD /api/settings/main-sync
 HEAD /api/settings/pentest
 HEAD /api/settings/prompt-enhancer
+HEAD /api/settings/session-rules
 HEAD /api/settings/tts
 HEAD /api/skills
 HEAD /api/skills/artifact
@@ -504,6 +506,7 @@ PUT /api/settings/inference
 PUT /api/settings/main-sync
 PUT /api/settings/pentest
 PUT /api/settings/prompt-enhancer
+PUT /api/settings/session-rules
 PUT /api/settings/tts
 PUT /api/skills
 PUT /api/vault/file

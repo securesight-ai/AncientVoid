@@ -47,6 +47,7 @@ Felder von `hub.config.json`; Erklärung und Beispiele: [`configuration.md`](con
 | `toolApprovalTimeoutMs` | integer | 600000 |
 | `toolApprovals` | "ask" \\| "auto" | "ask" |
 | `autoResumeInterrupted` | boolean | true |
+| `sessionRules.enabled` | boolean | false |
 | `steerWaitMs` | integer | 30000 |
 | `browserOrigins` | array<string> | [] |
 | `browserHeadless` | boolean | true |
