@@ -1,0 +1,267 @@
+# EPIC-P115 — Release und Versionierung: drei Repos, ein Modell, aus Git abgeleitet
+
+**Status:** Planungsentwurf (Nutzerauftrag 16.12.2026: „Es muss gut mit Echoes of the Void und VoidWarden passen … so deterministisch wie möglich“). Umsetzung braucht das **Go des Eigentümers für jedes der drei Repos**; bis dahin ändert dieses Epic keine Version, kein Tag, keine Veröffentlichung. · **Phase:** P115 · **Dauer:** Stufe 1 ca. 1 Agentenwoche je Repo, Stufe 2 ca. 1 Woche · **Abhängigkeit:** keine blockierende Vorphase (Quer-Epic). Baut auf [P94](EPIC-P94-tracker-im-gleichgang.md) (Required Checks, Wächter-Merge), [P97](EPIC-P97-zugaenge-nutzbar-nicht-lesbar.md) (Zugänge nur über den Vermittler) und [ADR-0093](../docs/adr/0093-release-notes-aus-git-verlauf.md) (Release-Notes aus Merge-Commits) auf. P30/P31 bleiben On hold. · **Tracker:** wird bei Freigabe angelegt.
+
+Quelle: der [Release-Vorschlag vom 16.12.](../docs/2026-12-16_epic-pruefung-release-vorschlag.md).
+Dieses Epic prüft ihn am Code und ergänzt, was fehlt. Der Stand der drei Repos
+ist am 16.12.2026 erhoben; Belege stehen bei den Aufgaben.
+
+## 1. Ziel
+
+Entwicklung und stabile Freigaben sind getrennt, ohne dass jemand eine
+Versionsnummer von Hand setzt. `main` bleibt der einzige Entwicklungszweig.
+Eine Freigabe ist ein Tag, der aus Git entsteht, ein Artefakt, das genau einmal
+gebaut wird, und ein Manifest, das festhält, welche Stände der drei Repos
+zusammenpassen. Release-Notes entstehen aus den Merge-Commits. Ein Rückfall ist
+die Rücksetzung eines Zeigers auf den letzten passenden Manifest-Stand.
+
+**Heutige Lücken, aufgezählt am Code (16.12.2026):**
+
+| Repo | Version | Tags, Changelog, Release-Job | Bewertung |
+|---|---|---|---|
+| AncientVoid | `0.1.0` an drei Stellen (`package.json:4`, `HUB_VERSION` in `features/system/presentation/system.routes.ts:9` und `features/fleet/presentation/fleet.routes.ts:166`) | keine Tags, kein Changelog, kein Release-Job; Auslieferung von Hand nach Runbook | Version wird doppelt gepflegt |
+| Echoes of the Void | `0.0.0` (`package.json:4`) | keine Tags, kein Release-Job; Deploy über `tools/deploy/deploy.mjs` | Pin auf AncientVoid vorhanden (`content/app-demos/ancientvoid.json`) |
+| VoidWarden | `1.0.0`, Tag `v1.0.0`; Protokoll `1.0.0`, Firmware `kProtocolVersion = 1` | keine CI; `export-public.sh` für die öffentliche Fassung | `@ancientvoid/contracts` als `file:../../AncientVoid/packages/contracts`, ohne Version |
+
+Zwei Zeitstempel aus der Wanduhr verhindern identische Artefakte:
+`builtAt` in `apps/pwa/vite.config.ts:66-69` und in `demo-manifest.json`
+(`:41-46`), dazu der Service-Worker-Stempel in VoidWarden
+(`web/scripts/bump-sw.mjs:19-21`).
+
+## 2. Scope (In / Out)
+
+**In**
+
+- Ein Modell für drei Repos: `main` ist Entwicklung, `vX.Y.Z` ist eine
+  Freigabe, `preview`, `beta` und `stable` sind Zeiger.
+- Version aus Git: Basis-Tag, Commit-Notation der Merge-Commits und
+  Wächter-Dateien ergeben die nächste Stufe.
+- Einmal bauen, über SHA-256 befördern; Zeitstempel aus dem Commit.
+- Release-Notes aus Merge-Commits für GitHub Releases.
+- Kompatibilitätsmanifest für die drei Repos und die Prüfung davor.
+- Rollback-Regel und Hotfix-Ablauf.
+
+**Out**
+
+- Eine neue Branch-Regel für die tägliche Arbeit: kurze `feat/`, `fix/`,
+  `docs/`-Zweige per PR nach `main` bleiben, wie heute (Echoes:
+  `exp/E##-S##-kurzname`).
+- Ein Release-Server oder eine Paket-Registry; Kanäle sind Tags und Zeiger.
+- Neue Funktionen; Änderung der Verträge in `@ancientvoid/contracts`.
+- Firmware-Signierung und sicheres Booten (eigenes Thema).
+- P30/P31.
+
+## 3. Design-Details
+
+### 3.1 Ein Modell, drei Repos
+
+| Ort | Bedeutung |
+|---|---|
+| `main` | Entwicklung. Jeder PR-Gate gilt wie heute. |
+| `preview` | zeigt auf den letzten `main`-Stand mit grünem `verify` |
+| `beta` | zeigt auf einen Kandidaten `vX.Y.Z-rc.N` mit grüner Vollsuite |
+| `stable` | zeigt auf einen freigegebenen Tag `vX.Y.Z` |
+| `vX.Y.Z` | Freigabe-Tag, unveränderlich, mit GitHub Release und Artefakten |
+
+VoidWarden hat heute keine CI (`CONTRIBUTING.md`: „There is no CI pipeline
+yet — the local `npm run gate` is what counts“). Dort bedeutet „grün“ so
+lange das lokale Gate, bis Stufe 2 eine CI hat.
+
+### 3.2 Version aus Git
+
+`next(basis, merges, wächter)` ist eine reine Funktion, in jedem Repo
+dieselbe Datei (kopiert, nicht geteilt; Regel 7 in `AGENTS.md`):
+
+1. Höchste Stufe gewinnt: `F` hebt Minor, `B` hebt Patch. `r`, `d`, `t`, `e`,
+   `a` und `m` heben nichts.
+2. Ein Major-Sprung, wenn eine Wächter-Datei sich ändert. AncientVoid:
+   `apps/hub/test/fixtures/route-inventory.txt`, `db-schema.sql` und
+   `packages/contracts/src/**`. VoidWarden: `protocol/**` und
+   `firmware/src/protocol/**`. Echoes: `content/app-demos/ancientvoid.json`.
+   Vor 1.0 gilt dasselbe: `0.x` wird `(x+1).0.0`.
+3. Echoes erlaubt Conventional Commits oder die Haus-Notation
+   (`AGENTS.md:31`); ein Mapper liest beide.
+
+Die Parser dafür gibt es: `features/release-notes/domain/notation.ts:5` in
+AncientVoid und `check:commits` in allen drei Repos.
+
+### 3.3 Einmal bauen
+
+- Zeitstempel in Artefakten kommen aus dem Commit-Datum, nicht aus `new Date()`.
+- Werkzeuge sind gepinnt: Node über `.node-version` und mise, pnpm über
+  `packageManager`, PlatformIO über eine Versionsangabe in VoidWarden.
+- Das Build-Manifest führt SHA-256 je Datei (so wie heute
+  `demo-manifest.json`).
+
+### 3.4 Befördern über Digest
+
+CI baut und lädt das Artefakt hoch. Ein Kanal ist ein Zeiger auf Tag und
+Digest; der Zeiger wechselt erst, wenn die Prüfung aus 3.6 grün ist. Bei
+AncientVoid ersetzt das die Schritte von Hand im Runbook (Auslieferung über
+einen `kiosk-release.*`-Ordner); `scripts/fleet-deploy.sh` bekommt den Digest
+als Argument.
+
+### 3.5 Release-Notes
+
+`buildReleaseNotes` (`features/release-notes/infrastructure/git-release-notes.ts:55-89`)
+liest bereits die Merge-Commits auf dem First-Parent-Strang. Dasselbe liefert
+den Text des GitHub Release: gruppiert nach Absicht, mit PR-Links.
+
+### 3.6 Kompatibilitätsmanifest
+
+`compat.json` pinnt je Stand: drei Versionen, Commits, Artefakt-Digests,
+`tourProtocol`, Inventarstand und die Protokollversion von VoidWarden. Vor
+jedem Zeigerwechsel:
+
+- Echoes führt `demo:import --check` gegen den AncientVoid-Kandidaten aus
+  (`tools/demo/import.mjs`). Der nächtliche Demo-Import liegt heute außerhalb
+  des Repos (`arbeitsbaeume/echoes-demo-nightly`); er wird Stufe 2 des Repos.
+- VoidWarden fährt `check:protocol` und `scripts/test-hub.mjs` gegen den
+  Kandidaten-Hub. „Verbindungsabbruch“ als eigener Fall kommt dazu.
+- VoidWarden nimmt `@ancientvoid/contracts` als versionierte Tarball-Datei mit
+  Digest aus dem Manifest statt aus dem Nachbar-Checkout
+  (`companion/package.json:9`, `docs/operations.md:51`).
+
+Passt ein Paar nicht, wechselt kein Zeiger, auch wenn die Einzelbuilds grün
+sind.
+
+### 3.7 Rollback und Hotfix
+
+- **Rollback:** Zeiger auf den letzten passenden Manifest-Stand zurücksetzen.
+  Die Datenbank von AncientVoid migriert nur vorwärts; ein Rückfall über eine
+  Migration braucht das Backup aus dem Runbook.
+- **Hotfix:** Zweig `hotfix/X.Y.Z` vom letzten stabilen Tag, PR in den
+  Pflegezweig `release/X.Y`, danach PR nach `main`. Solange nur eine Version
+  gepflegt wird, entsteht der Pflegezweig nur für die Dauer des Hotfixes.
+
+### 3.8 Was ein Mensch entscheidet
+
+`preview` und `beta` wechseln automatisch. `stable` wechselt erst nach
+ausdrücklicher Freigabe (GitHub Environment `release-stable` mit
+benannter Person). Das entspricht der Regel „keine eigenmächtigen
+produktiven Releases“ und der bestätigungspflichtigen Domain in Echoes
+(`AGENTS.md:29-30,39`).
+
+## 4. Aufgaben (Checkliste T115.m)
+
+Startcheck 16.12.2026: keine offenen PRs zu diesem Thema; keine parallele
+Sitzung in Release-Skripten. Offene PRs aus P113 berühren dieselben Dateien
+nicht.
+
+**Stufe 1 — Grundlagen in AncientVoid (nach Go für AncientVoid)**
+
+- [ ] **T115.1** `scripts/release/version.mjs`: reine Funktion `next()` nach 3.2
+  mit Tabellentests (rot-dann-grün); `npm run release:version -- --dry-run`
+  zeigt die nächste Version und die auslösenden Merge-Commits. · K7 (kein neuer
+  Zustand)
+- [ ] **T115.2** Eine Versionsquelle: `HUB_VERSION` in `system.routes.ts` und
+  `fleet.routes.ts` wird aus `package.json` gelesen; Test, der beide Stellen
+  gegen `package.json` hält. Spec `fleet.spec.ts`.
+- [ ] **T115.3** Ersten Tag festsetzen: `v0.1.0` auf dem freigegebenen Stand
+  (Mensch: Tag setzen). Danach läuft `release:version --dry-run` gegen ihn.
+  · Deps=Mensch:M0
+- [ ] **T115.4** `builtAt` in `version.json` und `demo-manifest.json` aus dem
+  Commit-Datum; zwei Bauten desselben Commits ergeben gleiche Dateien (Test
+  vergleicht Hashes). Spec `demo.spec.ts`.
+- [ ] **T115.5** Release-Notes als Datei: Skript, das `buildReleaseNotes` für
+  einen Tag-Bereich ausführt; Vergleich mit der Ansicht in der PWA (Test).
+  → AC-P115-5
+- [ ] **T115.6** Build-Artefakt in CI: Workflow baut PWA und Hub-Paket, lädt
+  sie mit Manifest hoch (keine Veröffentlichung). `.github/**` braucht die
+  Kreuzsichtung nach `AGENTS.md`. → AC-P115-4
+
+**Stufe 2 — Geschwister (nach Go für das jeweilige Repo)**
+
+- [ ] **T115.7** Echoes: Mapper für beide Notationen, Tag-Basis, `builtAt` aus
+  dem Commit; `deploy:preview` zieht den Kanalzeiger statt eines Handaufrufs.
+- [ ] **T115.8** VoidWarden: Versionen aus einer Quelle (`package.json`,
+  Protokoll, Firmware-Konstante mit Test), PlatformIO-Pin,
+  Service-Worker-Stempel aus dem Commit; `@ancientvoid/contracts` als
+  versionierte Datei.
+- [ ] **T115.9** VoidWarden: CI nach dem Vorbild von AncientVoid (`verify`,
+  `gate`), damit „grün“ dort eine Maschine hat.
+- [ ] **T115.10** `compat.json` und Prüfung vor dem Zeigerwechsel nach 3.6;
+  Demo-Import der Nacht zieht ins Echoes-Repo.
+
+**Stufe 3 — Kanäle (nach Go für stable: M1)**
+
+- [ ] **T115.11** Zeiger `preview` und `beta` als Teil des Build-Workflows;
+  Rollback-Skript (Zeiger zurück, Anzeige des Grundes).
+- [ ] **T115.12** `stable` über Environment `release-stable`; Runbook-Abschnitt
+  „Ausliefern über einen Kanal“ ersetzt die Schritte von Hand; Rollback-Probe
+  am Wegwerf-Hub.
+- [ ] **T115.13** Erste gemeinsame Beförderung als Probe: drei Kanäle, ein
+  Rollback, Festhalten im Messlauf. → AC-P115-7
+- [ ] **T115.14** Abschluss: Retro, Guide-Eintrag, `docs/releases.md`.
+
+## 5. Acceptance Criteria (AC-P115-k)
+
+- **AC-P115-1:** Dieselben Merge-Commits ergeben auf zwei Rechnern dieselbe
+  Version. Beweis: Tabellentest von `next()`.
+- **AC-P115-2:** Ein PR nur mit `d`-, `t`- oder `r`-Commits ändert die Version
+  nicht. Beweis: Tabellentest.
+- **AC-P115-3:** AncientVoid meldet an allen drei Stellen dieselbe Version.
+  Beweis: Test zu T115.2.
+- **AC-P115-4:** Zwei Bauten desselben Commits haben gleiche Hashes. Beweis:
+  Test zu T115.4 und der Artefakt-Lauf zu T115.6.
+- **AC-P115-5:** Das GitHub Release eines Tags listet jeden Merge-Commit
+  gruppiert nach Absicht. Beweis: Test zu T115.5.
+- **AC-P115-6:** Passt ein Paar im Manifest nicht, wechselt kein Zeiger.
+  Beweis: Prüfung zu T115.10 mit einem absichtlich unpassenden Stand.
+- **AC-P115-7:** Ein Rollback stellt den vorigen Kanalzeiger ohne Neubau
+  wieder her. Beweis: Probe zu T115.12 und T115.13.
+- **AC-P115-8:** Ohne Freigabe in `release-stable` zeigt `stable` unverändert
+  auf den vorigen Tag. Beweis: Lauf ohne Freigabe zu T115.12.
+
+### Störfall-ACs (EPIC-P98)
+
+- **AC-P115-9:** Wenn ein Commit ohne Notation die Stufe verschleiert, dann
+  muss das System (laut Epic-Scope) sicherstellen: `next()` bricht ab und
+  nennt den Commit, statt eine Stufe zu raten (← PM115-1). Beweis:
+  Tabellentest.
+- **AC-P115-10:** Wenn ein Vertrag inkompatibel ändert, ohne dass eine
+  Wächter-Datei es zeigt, dann muss das System (laut Epic-Scope) sicherstellen:
+  der Contract-PR bleibt ohne ADR rot (← PM115-2). Beweis: bestehende Prüfung
+  `check:commits` und Wächter-Dateien in T115.1.
+- **AC-P115-11:** Wenn die Festsetzung des ersten Tags falsch liegt, dann muss
+  das System (laut Epic-Scope) sicherstellen: die erste `next()`-Rechnung
+  schlägt fehl, weil der Tag nicht auf `main` liegt (← PM115-3). Beweis:
+  Tabellentest.
+- **AC-P115-12:** Wenn der Zeiger schon gewechselt ist und die Datenbank nicht
+  zurück kann, dann muss das System (laut Epic-Scope) sicherstellen: das
+  Rollback-Skript verlangt die Angabe des Backups oder bricht ab (← PM115-4).
+  Beweis: Probe zu T115.12.
+
+## 6. Premortem (Failure-Modi + Mitigation)
+
+1. **PM115-1 Ohne Notation keine Stufe.** Ein Merge-Commit ohne
+   `<Risiko> <Absicht> <Bereich>:` würde still als „keine Änderung“ zählen.
+   ⇒ `next()` bricht ab und nennt den Commit; `check:commits` bleibt Pflicht.
+2. **PM115-2 Der Major-Sprung bleibt unsichtbar.** Ein Vertrag ändert sich
+   inkompatibel, ohne dass `packages/contracts/src/**` es anzeigt.
+   ⇒ Der Contract-PR braucht ein ADR (Regel 1 in `AGENTS.md`); ohne bleibt er
+   rot.
+3. **PM115-3 Der erste Tag liegt falsch.** `v0.1.0` auf einem Stand, der nie
+   ausgeliefert wurde. ⇒ Der Mensch setzt ihn (M0); `next()` verlangt einen Tag
+   auf `main`.
+4. **PM115-4 Rollback ohne Rücksicherung.** Der Zeiger steht zurück, die
+   Datenbank ist schon migriert. ⇒ Das Skript verlangt die Backup-Angabe;
+   Test am Wegwerf-Hub.
+5. **PM115-5 Drei Repos, drei Wahrheiten.** Das Manifest pinnt Versionen,
+   VoidWarden baut weiter aus dem Nachbar-Checkout. ⇒ T115.8 ersetzt den
+   `file:`-Pfad durch die versionierte Datei, bevor Kanäle gelten.
+6. **PM115-6 Der Wächter-Merge löst keinen Build aus.** Wie BUG-0372: Ein
+   Wächter-Merge startet keine push-Workflows. ⇒ Der Build-Workflow läuft über
+   `workflow_run` oder Takt, wie `pipeline-sync`.
+
+Punkte 5 und 6 sind Planungsunsicherheiten mit Aufgabe, keine Störfälle: sie
+haben eine benannte Mitigation in Stufe 2.
+
+## 7. Definition of Done
+
+Alle T115.* und AC-P115-* mit Evidenz. Lint, Typecheck und `check:context`
+grün; jede Verhaltensänderung mit Test, der ohne sie rot ist. Vor Stufe 3:
+`npm run gate` lokal grün; GitHub-Actions-Lauf (`verify`, `k8`, `e2e`) auf dem
+Abschluss-PR grün. Keine produktive Freigabe ohne die Freigabe aus 3.8.
+Menschenabnahmen (erster Tag, Go je Repo, Go für `stable`) nach P000
+verschoben. P30/P31 bleiben unberührt.

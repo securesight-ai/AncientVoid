@@ -453,6 +453,8 @@ Story-Sektion. **offen (beauftragt 03.12.2026)**; Quer-Epic auf P43/Activity
 
 [P114](EPIC-P114-sitzungsregeln-skill-vorschlaege.md): Sitzungsregeln gegen falsche Erfolgsmeldungen für alle Anbieter, Skill-Vorschläge aus wiederkehrenden Abläufen, Fortschrittsdatei als freiwillige Projekteinstellung; `PROGRESS.md` in diesem Repo entfällt. **in Umsetzung (beauftragt 16.12.2026)**, parallel zu P113. Tracker [#1278](https://github.com/securesight-ai/AncientVoid/issues/1278).
 
+[P115](EPIC-P115-release-und-versionierung.md): Release und Versionierung für AncientVoid, Echoes of the Void und VoidWarden aus einem Modell — `main` bleibt Entwicklung, `vX.Y.Z`-Tags entstehen aus Git (Basis-Tag, Commit-Notation, Wächter-Dateien), `preview`, `beta` und `stable` sind Zeiger, einmal gebaute Artefakte mit Digest, Release-Notes aus Merge-Commits, Kompatibilitätsmanifest und Rollback-Regel. Prüft und ergänzt den [Release-Vorschlag vom 16.12.](../docs/2026-12-16_epic-pruefung-release-vorschlag.md). **Planungsentwurf** (16.12.2026); Umsetzung braucht das Go des Eigentümers für jedes der drei Repos. Tracker wird bei Freigabe angelegt.
+
 ## Reihenfolge & Gating
 
 Reihenfolge: **P0 → P1 → P1.5 → P1.6 → P2 → P3 → P4 → P4.5 → P5 → P6 → P7 → P8 → P9 → P10 → P10.5 → P11 → P12 → P13 → P14 → P15 → P16 → P17 → P18 → P19 → P21 → P22 → P23 → P24 → P26** (P13/P14/P17/P18/P19 unabhängig: Adaptermuster aus P3, Worktree-Hygiene bzw. Laufzeit-Robustheit auf bestehendem P5/P7/P15-Code; P16 ist die Handy-Liste, kein Start vor geklärter P12-Abnahme).
