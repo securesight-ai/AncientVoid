@@ -124,4 +124,4 @@ Session nicht gefunden oder nicht live`), mit Fix grün.
 apps/hub/test/features/sessions` 81 Dateien / 515 Tests grün; `npm run lint` und
 `npm run typecheck` grün.
 
-**PR:** folgt (Link-Commit).
+**PR:** https://github.com/securesight-ai/AncientVoid/pull/1348 (`616ef7667`)
