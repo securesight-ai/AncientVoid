@@ -38,6 +38,7 @@ export interface SessionArchiveDeps {
   tidyWorktree: (sessionId: string) => Promise<void>;
   pathExists: (path: string) => boolean;
   purgeSessionFiles: (sessionId: string) => Promise<void>;
+  purgeSessionArtifacts?: ((sessionId: string) => Promise<void>) | undefined;
 }
 
 export class SessionArchive {
@@ -175,10 +176,21 @@ export class SessionArchive {
     // EPIC-P29 / BUG-0246: alle session-gebundenen Zeilen und Dateien mitnehmen.
     this.purgeSessionSidecars(sessionId);
     await this.deps.purgeSessionFiles(sessionId);
+    await this.purgeSessionArtifacts(sessionId);
     this.deps.db.prepare("DELETE FROM sessions WHERE id = ?").run(sessionId);
     this.deps.metrics?.inc("sessions_deleted");
     this.deps.logger.info("session deleted", { sessionId, adapter: record.adapter });
     return { ok: true };
+  }
+
+  /** BUG-0383: gesicherte Ergebnisse mitnehmen — ein Fehler daraus hält das Löschen nicht auf. */
+  private async purgeSessionArtifacts(sessionId: string): Promise<void> {
+    if (!this.deps.purgeSessionArtifacts) return;
+    try {
+      await this.deps.purgeSessionArtifacts(sessionId);
+    } catch (err) {
+      this.deps.logger.warn("attachment purge on delete failed", { sessionId, err: err instanceof Error ? err.message : String(err) });
+    }
   }
 
   /** SQL-Zeilen, die sonst nach dem Löschen als Orphans wachsen. */

@@ -13,6 +13,10 @@ export interface AttachmentApi {
   save(bytes: Uint8Array, name: string, mimeType: string, herkunft?: AttachmentHerkunft): Promise<AttachmentRecord>;
   get(id: string): AttachmentRecord | undefined;
   bySource(sessionId: string, path: string): AttachmentRecord | undefined;
+  /** Zeilen der Session entfernen; eine Datei fällt erst, wenn keine Zeile ihre id mehr teilt (BUG-0383). */
+  deleteSession(sessionId: string): Promise<void>;
+  /** Reste ohne Session räumen (Hub-Start, BUG-0383) — gleiche Datei-Regel wie deleteSession. */
+  purgeOrphans(): Promise<{ rows: number }>;
   settled(id: string, timeoutMs?: number): Promise<AttachmentRecord | undefined>;
   text(id: string): Promise<string | null>;
   reextract(id: string): Promise<AttachmentRecord | undefined>;

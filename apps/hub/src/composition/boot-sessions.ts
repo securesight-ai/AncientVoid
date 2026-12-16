@@ -50,6 +50,8 @@ export async function bootSessions(rt: Runtime, p: Platform) {
     artifactStorage: { dataDir, attachments },
     accessFile: access,
   });
+  // BUG-0383: bis zum Löschpfad blieben Anhänge gelöschter Sessions — der Start räumt sie, Fehler hält er nicht auf.
+  await attachments.purgeOrphans().catch((err: unknown) => logger.warn("attachment purge on start failed", { err: err instanceof Error ? err.message : String(err) }));
   // BUG-0074/0075: der Hub starb an Heap-OOM ohne Vorwarnung — Stufenwechsel stehen jetzt im Log und in /api/health.
   wireMemoryWatch(logger);
   // EPIC-P91 (ADR-0129): Bremsen der Dark Factory; die Config wird bei jeder Frage frisch gelesen.
