@@ -26,11 +26,14 @@ const de = {
   "terminal.key_right": "Pfeil rechts",
   "terminal.key_up": "Pfeil hoch",
   "terminal.keys_row": "Terminal-Tasten",
+  "terminal.load_failed":
+    "Terminal konnte nicht geladen werden. Prüfe die Verbindung und lade die Seite neu.",
   "terminal.no_targets":
     "Keine Terminal-Ziele. In hub.config.json unter terminals z. B. { \"id\": \"evo\", \"label\": \"evox2\", \"ssh\": \"evo\" } eintragen (ADR-0087).",
   "terminal.no_targets2": "Keine Ziele",
   "terminal.paste": "Einfügen",
   "terminal.quit": "Beenden",
+  "terminal.reload": "Seite neu laden",
   "terminal.search": "Im Verlauf suchen",
   "terminal.search_close": "Suche schließen",
   "terminal.search_missing": "Kein Treffer im Terminalverlauf",
@@ -59,11 +62,14 @@ const en: Record<keyof typeof de, string> = {
   "terminal.key_right": "Arrow right",
   "terminal.key_up": "Arrow up",
   "terminal.keys_row": "Terminal keys",
+  "terminal.load_failed":
+    "Could not load the terminal. Check your connection and reload the page.",
   "terminal.no_targets":
     "No terminal targets. Add one in hub.config.json under terminals, e.g. { \"id\": \"evo\", \"label\": \"evox2\", \"ssh\": \"evo\" } (ADR-0087).",
   "terminal.no_targets2": "No targets",
   "terminal.paste": "Paste",
   "terminal.quit": "Quit",
+  "terminal.reload": "Reload page",
   "terminal.search": "Search terminal history",
   "terminal.search_close": "Close search",
   "terminal.search_missing": "No match in terminal history",

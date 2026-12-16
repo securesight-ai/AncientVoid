@@ -1,5 +1,5 @@
 import { resetTerminal, wireTerminal, type TerminalFrame } from "./application/frame.ts";
-import { TerminalPage } from "./presentation/TerminalPage.tsx";
+import { TerminalPage } from "./presentation/TerminalEntry.tsx";
 
 /** D4: genau ein Parameter, alle Felder Pflicht. */
 export interface TerminalFeatureDeps {

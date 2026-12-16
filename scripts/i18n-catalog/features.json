@@ -14160,6 +14160,16 @@
       "en": "Terminal keys"
     },
     {
+      "key": "terminal.load_failed",
+      "de": "Terminal konnte nicht geladen werden. Prüfe die Verbindung und lade die Seite neu.",
+      "en": "Could not load the terminal. Check your connection and reload the page."
+    },
+    {
+      "key": "terminal.reload",
+      "de": "Seite neu laden",
+      "en": "Reload page"
+    },
+    {
       "key": "terminal.no_targets",
       "match": "Keine Terminal-Ziele. In hub.config.json unter terminals z. B. { \"id\": \"evo\", \"label\": \"evox2\", \"ssh\": \"evo\" } eintragen (ADR-0087).",
       "de": "Keine Terminal-Ziele. In hub.config.json unter terminals z. B. { \"id\": \"evo\", \"label\": \"evox2\", \"ssh\": \"evo\" } eintragen (ADR-0087).",

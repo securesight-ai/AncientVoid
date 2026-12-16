@@ -471,3 +471,34 @@ test.describe("Markieren und Kopieren (Nutzerreport 01.12.2026)", () => {
     });
   }
 });
+
+test.describe("Terminal bei Bedarf laden", () => {
+  test.use({ serviceWorkers: "block" });
+  test("Ladefehler lässt sich auf der Terminalroute wiederholen @desktop", async ({ app, hub }) => {
+    let requests = 0;
+    let online = false;
+    await app.route(/TerminalPage-.*\.js/, (route) => {
+      requests++;
+      return !online ? route.abort() : route.continue();
+    });
+    const id = await hub.createSession({ adapter: "opencode", prompt: "Ohne Terminal" });
+    const chat = `${hub.origin}/#/sessions/${id}`;
+    await app.goto(chat);
+    await app.reload();
+    const answer = app.locator(".tail-scroll").getByText(/Antwort auf: Ohne Terminal/);
+    await expect(answer).toBeVisible();
+    expect(requests).toBe(0);
+    await app.goto(`${hub.origin}/#/terminal`);
+    await expect(app.getByRole("alert").filter({ hasText: "Terminal konnte nicht geladen werden" })).toBeVisible();
+    expect(requests).toBeGreaterThan(0);
+    await app.goto(chat);
+    await expect(answer).toBeVisible();
+    await app.goto(`${hub.origin}/#/terminal`);
+    await expect(app.getByRole("alert").filter({ hasText: "Terminal konnte nicht geladen werden" })).toBeVisible();
+    requests = 0;
+    online = true;
+    await app.getByRole("button", { name: "Seite neu laden" }).click();
+    await expect(app.getByLabel("Terminal-Ziel")).toContainText("Hub-Host");
+    expect(requests).toBe(1);
+  });
+});
