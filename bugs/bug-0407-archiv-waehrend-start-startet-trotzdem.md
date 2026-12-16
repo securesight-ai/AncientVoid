@@ -98,3 +98,5 @@ Kein bestehender Test angepasst.
 
 Gates: workplace-mode (19), session-manager-lifecycle, archive, p101-session-use-cases grün;
 `npm run lint`, `npm run typecheck` grün; pre-push (Lint, Typecheck, check:arch, check:di) grün.
+
+PR: [#1346](https://github.com/securesight-ai/AncientVoid/pull/1346)
