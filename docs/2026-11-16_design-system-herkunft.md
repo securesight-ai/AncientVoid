@@ -229,7 +229,7 @@ offline steht das erste Bild.
 8. **Kein horizontaler Scrollbalken im fließenden Inhalt** — wo Text oder Chips laufen, brechen sie um
    (`flex-wrap`, `overflow-wrap`): Filterleiste, Vorlagenzeile, Befehlszeilen, Team-Meta, PC-Befehlszeile.
    Ausgenommen bleiben der Git-Diff (nachrüstbar), CODE-Blöcke, Tabellen und die waagerechten
-   Zeilenleisten (Dock, Tabs, Streifen) — ein Tester findet alle Verletzer (`kleinkram.spec.ts`).
+   Zeilenleisten (Dock, Tabs, Streifen, Kontext-Chips im Session-Kopf) — ein Tester findet alle Verletzer (`kleinkram.spec.ts`).
 
 ## Formularelemente (`shared/forms.tsx`, `37-forms.css`)
 
