@@ -26,7 +26,7 @@ async function startOf(this: DarkRunApi): Promise<string> {
  * Neue erledigte Aufgaben werden Slices; ein Slice nach rotem Gate (`rework`) zieht sich auf den neuen Stand.
  * `rest`: am Ende des Laufs wird auch Arbeit ohne Aufgabe veröffentlicht.
  */
-export async function cut(this: DarkRunApi, rest = false): Promise<void> {
+async function cut(this: DarkRunApi, rest = false): Promise<void> {
   const slices = (this.h.cursor.slices ??= []);
   const head = await this.out("verify", ["git", "rev-parse", "HEAD"]);
   const rework = openSlices(slices).find((s) => s.rework);
@@ -94,7 +94,7 @@ async function stepInner(this: DarkRunApi, slice: Slice, slices: Slice[], limits
  * Die offenen Slices einen Schritt. `patient`: bis alle gemergt sind (Ende des Laufs); sonst ein Takt —
  * ein offener Slice hält die späteren nicht auf (PM105-2: CI läuft parallel), nur ihren Merge.
  */
-export async function tick(this: DarkRunApi, patient = false): Promise<void> {
+async function tick(this: DarkRunApi, patient = false): Promise<void> {
   for (;;) {
     let moved = false;
     for (const slice of this.h.cursor.slices ?? []) {
@@ -186,7 +186,7 @@ export async function conclude(this: DarkRunApi): Promise<void> {
  * K7: Ein Lauf von vor EPIC-P105 (ein PR je Lauf, gespeicherte Phase review/publish/ci/merge) wird in
  * seinem letzten Schritt nicht neu begonnen — sein Stand ist der erste Slice, auf seinem Laufzweig.
  */
-export async function adoptLegacy(this: DarkRunApi): Promise<void> {
+async function adoptLegacy(this: DarkRunApi): Promise<void> {
   const c = this.h.cursor;
   const slice: Slice | null =
     c.phase === "review" || c.phase === "publish" || c.phase === "ci" || c.phase === "merge"
