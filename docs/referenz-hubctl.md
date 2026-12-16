@@ -30,8 +30,8 @@ Usage:
   hubctl secrets run NAME[,VAR=NAME] [--file <file>] -- <command…>   give values to this command only, output redacted
   hubctl workers list                     show orphaned ancientvoid workers (local, BUG-0034)
   hubctl workers prune                    remove orphaned ancientvoid workers (local)
-  hubctl worktrees [--db <hub.db>]        session worktrees with state and size (local, EPIC-P14)
-  hubctl worktrees prune [--apply] [--db <hub.db>]   clean worktrees of ended/archived sessions; dry run without --apply
+  hubctl worktrees [--db <hub.db>]        session and named worktrees with state and size (local, EPIC-P14)
+  hubctl worktrees prune [--apply] [--db <hub.db>]   clean worktrees of ended/archived sessions and merged named ones; dry run without --apply
   hubctl workspace <sessionId>                      workspace phase/services (EPIC-P29)
   hubctl workspace logs <sessionId> <serviceId>     service logs (truncated tail)
   hubctl workspace retry <sessionId>                manual retry after failed setup
