@@ -44,6 +44,7 @@ import type { SessionActivities } from "./session-activity.ts";
 import type { SessionEmit } from "./session-emit.ts";
 import type { SessionTurn } from "./session-turn.ts";
 import type { SessionEvents } from "./session-events.ts";
+import type { SessionRules } from "./session-rules.ts";
 
 export type { SessionsOptions } from "./sessions-options.ts";
 export type { AdapterUsageSnapshot } from "./session-queries.ts";
@@ -75,6 +76,7 @@ export class SessionRuntime {
   emitUC!: SessionEmit;
   turnUC!: SessionTurn;
   eventsUC!: SessionEvents;
+  rules!: SessionRules;
 
   automaticResume(session: LiveSession): Promise<Ack> { return this.host.automaticResume(session); }
   dispatchDigest(session: LiveSession): void { this.host.dispatchDigest(session); }

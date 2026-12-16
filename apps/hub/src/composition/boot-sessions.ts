@@ -37,6 +37,7 @@ export async function bootSessions(rt: Runtime, p: Platform) {
     mirrorDataDir: opencodeDataDir,
     defaultPermissionMode: config.defaultPermissionMode,
     mainSyncSettings: mainSyncService.resolver(),
+    sessionRules: { enabled: config.sessionRules.enabled, settings },
     pforte: config.inference?.gate ? inferenzPforte : null,
     toolPermissions: {
       approvals,

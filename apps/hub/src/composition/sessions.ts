@@ -53,6 +53,7 @@ export interface WireSessionsInput {
   defaultPermissionMode: string | null;
   mainSyncSettings: (projectPath: string) => MainSyncSettings;
   pforte: Pforte | null;
+  sessionRules: NonNullable<SessionsOptions["sessionRules"]>;
   toolPermissions: ToolGate;
   aiTitles: PlannerModelConfig | null;
   notifier: (n: HubNotification) => unknown;
@@ -109,6 +110,7 @@ export function wireSessions(input: WireSessionsInput): WiredSessions {
     defaultPermissionMode: input.defaultPermissionMode,
     mainSyncSettings: input.mainSyncSettings,
     pforte: input.pforte,
+    sessionRules: input.sessionRules,
     workspaceApprovals: input.approvals,
     toolPermissions: input.toolPermissions,
     aiTitles: input.aiTitles,

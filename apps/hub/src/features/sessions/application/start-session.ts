@@ -16,6 +16,7 @@ import { isCompactionCommand, emptyMetricCounters, metricsState, DEFAULT_HOST_ID
 import { type LiveSession, type SessionCreateOptions, originFromPrompt, sessionTitle, readSkillName } from "../domain/session-state.ts";
 import type { AdapterPort, EventLog, GeheimnisGehalten, SessionCollaborators } from "./ports.ts";
 import type { CheckoutLeases, Workplace, WorktreeBasis } from "./workspace-ports.ts";
+import type { SessionRules } from "./session-rules.ts";
 
 function defaultModelOf(registered: { config?: Readonly<Record<string, unknown>> }): string | null {
   const model = registered.config?.model;
@@ -44,6 +45,7 @@ export interface SessionStartDeps {
   emitEvents: (session: LiveSession, events: EmittedEvent[]) => Promise<void>;
   withAttachments: <T extends { text: string; attachments?: PromptAttachment[] | undefined }>(session: LiveSession, input: T) => T;
   withAccessHint: (session: LiveSession, original: string, prompt: string) => string;
+  rules: SessionRules;
   emitMainSyncBaseEvent: (session: LiveSession, base: WorktreeBasis) => Promise<void>;
   makeContext: (session: LiveSession) => AdapterContext;
   createId: () => string;
@@ -256,7 +258,9 @@ export class SessionStart {
 
   async launchAdapter(session: LiveSession, startSpec: SessionSpec): Promise<void> {
     try {
-      session.handle = await session.adapter.start(startSpec, this.deps.makeContext(session));
+      const start = (prompt?: string) =>
+        session.adapter.start(prompt === undefined ? startSpec : { ...startSpec, prompt }, this.deps.makeContext(session));
+      session.handle = startSpec.prompt === undefined ? await start() : await this.deps.rules.deliver(session, startSpec.prompt, start);
       // BUG-0039/ADR-0098: a start without a turn opens idle — "working"
       // would lie (the PWA shows the loading state for a working session
       // with no events) and nothing could ever settle it back down.

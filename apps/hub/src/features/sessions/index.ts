@@ -8,6 +8,7 @@ import type { PcLiveLookup, ProjectPathGuard } from "./application/ports.ts";
 import { registerCompactionSettingsRoutes } from "./presentation/compaction.routes.ts";
 import { registerHandoverRoutes } from "./presentation/handover.routes.ts";
 import { registerSessionsRoutes } from "./presentation/routes.ts";
+import { registerSessionRulesRoutes } from "./presentation/session-rules.routes.ts";
 import { TailAccess } from "./presentation/tail-access.ts";
 import { registerWs } from "./presentation/ws.ts";
 import type { SessionsRouteDeps } from "./presentation/route-deps.ts";
@@ -39,6 +40,7 @@ export function createSessionsFeature(deps: SessionsDeps): SessionsFeature {
         ensureProjectDir: deps.ensureProjectDir,
       });
       registerCompactionSettingsRoutes(app, ctx);
+      registerSessionRulesRoutes(app, { sessions: api });
       registerHandoverRoutes(app, ctx);
     },
     registerWs(app, opts) {

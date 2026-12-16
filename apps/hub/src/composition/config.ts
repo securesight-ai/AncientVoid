@@ -44,6 +44,7 @@ export const HubConfig = z.object({
   toolApprovalTimeoutMs: baseConfig.toolApprovalTimeoutMs,
   toolApprovals: baseConfig.toolApprovals,
   autoResumeInterrupted: baseConfig.autoResumeInterrupted,
+  sessionRules: baseConfig.sessionRules,
   steerWaitMs: baseConfig.steerWaitMs,
   browserOrigins: browserConfig.browserOrigins,
   browserHeadless: browserConfig.browserHeadless,
