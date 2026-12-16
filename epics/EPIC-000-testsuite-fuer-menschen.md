@@ -459,6 +459,14 @@ Entscheidungstore bleiben offen), Doku-Pflege.
   Gerät, kein Messlauf: Urteil. Beleg: Datum und Note in der Statuszeile von
   EPIC-P112.
 
+### Übernommen aus EPIC-P74 (16.12.2026)
+
+- [ ] **T000.60 — P74 Knowledge-Panel im Handy-Blick.** (Herkunft:
+  [EPIC-P74](EPIC-P74-knowledge-mcp-brick.md) §7) Das Knowledge-Panel auf dem Handy
+  öffnen und prüfen: im Blick erreichbar, lesbar, bedienbar. Beleg: Datum, Gerät,
+  Urteil — oder der Vermerk „nicht nötig“, wenn das Panel am Handy nicht eingesetzt
+  wird.
+
 ## 5. Acceptance Criteria
 
 * **AC-P000-1:** Jedes migrierte Epic, dessen einziger Rest eine

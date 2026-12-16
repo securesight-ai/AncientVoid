@@ -13,6 +13,11 @@ Befund am selben Tag: entschieden, aber nicht umgesetzt.
 | Fenster ([`2026-12-03_fenster`](../docs/mockups/2026-12-03_fenster)) | Wechsler A ohne Griff | umgesetzt (#731, `PhoneWindows.tsx`) |
 | Swarms & Automationen im Leitstand | Richtung 1 Leitstand | `lo`-Screens seit #739; UI **fehlt** |
 
+> **Nachtrag 16.12.2026 (EPIC-P113):** `TabIcon` liegt in
+> `apps/pwa/src/app/TabIcon.tsx`, nicht unter `apps/pwa/src/shared/ui/`. A–C
+> (T103.1–T103.8) sind umgesetzt; D–E (T103.10–T103.15) warten auf die `lo`-Freigabe
+> der fünf Swarms-/Automationen-Screens (Issue #739). T103.9 hängt davon nicht ab.
+
 ## 1. Ziel
 
 Die entschiedenen Entwürfe stehen in der PWA — auf Handy, Tablet und PC mit

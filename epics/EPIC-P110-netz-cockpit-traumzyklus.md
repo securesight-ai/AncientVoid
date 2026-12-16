@@ -2,6 +2,20 @@
 
 **Status:** Planungsentwurf vom Nutzer reviewt und **freigegeben am 09.12.2026** („P110 passt"); Umsetzung startet nach P106-Landung für `hostmetrics` · **Phase:** P110 · **Dauer:** M1 2–3 Agenten-Wochen, M2 3–4, M3 2–3 (grobe Schätzung) · **Abhängigkeit:** setzt [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (Feature-Schichten, Root/Feature-Wiring) und [EPIC-P106](EPIC-P106-backend-umzug-aus-core.md) (`hostmetrics` zieht aus Core ins Feature-Backend — das neue Feature `netz` entsteht **nach** diesem Umzug, sonst doppelt verschoben); ergänzt [EPIC-P103](EPIC-P103-rahmen-a-leitstand.md) (Leitstand = Hub-Zustand; „Netz“ ist ein Werkzeug daneben, kein zweiter Leitstand); baut auf abgeschlossenem Grund: **P81** (Host-Metriken, ADR-0117, SSH-Probe, Verlauf), P34 (`ToolPane`), P66 (Filter-/Klapp-Zustand), `approvals`, `automations`. P30/P31 bleiben On hold und unberührt. **Tracker:** [#970](https://github.com/securesight-ai/AncientVoid/issues/970) ([`docs/issues.md`](../docs/issues.md)). Quelle: Vault `20_systems/network/Inventur-2026-12-Uebersicht.md` (Inventur 08./09.12.2026), PRD-Entwurf `arbeitsbaeume/netz-cockpit/docs/PRD.md`.
 
+> **Nachtrag 16.12.2026 (EPIC-P113 — Plan-Korrektur vor Umsetzungsbeginn):** Drei
+> Angaben dieses Entwurfs sind überholt und gelten in dieser Fassung: (1) Das Feature
+> liegt nach ADR-0146 in `apps/hub/src/features/netz/` und `apps/pwa/src/features/netz/`,
+> Verdrahtung in `apps/hub/src/composition/netz.ts`, Verträge in `packages/contracts/src/`;
+> die unten genannten Pfade `apps/hub/src/modules/netz` und
+> `packages/core/src/modules/netz` gibt es nicht mehr (siehe
+> [`docs/howto-feature-anlegen.md`](../docs/howto-feature-anlegen.md)). (2) Das
+> Netz-Zustand-ADR braucht eine freie Nummer: 0150 ist „Zugangswege: Passkey je
+> Adresse“, 0151 ist für P111 vorgemerkt (von ADR-0152 referenziert) — nächster Kandidat
+> 0154. (3) T110.1 ist umgesetzt; der Key heißt `fs:<mount>:used_percent`. Ohne
+> Menschen-Gate umsetzbar sind T110.2, der Format-Teil von T110.6, T110.7 bis T110.9 und
+> der Domänen-Teil von T110.10 bis T110.15; die Sammler, T110.19 und der Roll-out
+> brauchen echte Hosts, Vault-Zugang und die Vermittler-Regel für restic.
+
 ## 1. Ziel
 
 Nutzerauftrag 09.12.2026: *„Wir haben inzwischen ein so großes System, dass ich eine gute Visualisierung von allem benötige … eine kleine UI-Cockpit-Anwendung, wo wir verschiedene System-Ebenen (Prozesse, Hardware, Agenten, Workflows, Datenbanken, andere Daten) anschauen können in eigenen Seiten mit Filtern … inklusive regelmäßiger Security-Scans, Fehler- und Bug-Suche sowie Verbesserungen im System selbst.“* Und: *„AncientVoid wäre dafür perfekt. Man kann Hosts anbinden und hat direkt ein optimales Monitoring.“*
@@ -94,7 +108,7 @@ Jede Zeile: „Warum“-Link (Vault-Pfad), „Seit wann“ (aus Verlauf/EventSto
 ## 4. Aufgaben (Checkliste)
 
 **M1 — Sichtbarkeit (2–3 Wochen; Start nach P101-M1 und P106-Landung für `hostmetrics`)**
-- [ ] **T110.1** P81-Punkte prüfen: `fs:`-Keys liefern Bytes → `used_pct` je Mount im `hostmetrics`-Feature ergänzen (Contract + Test). **K1**
+- [x] **T110.1** P81-Punkte prüfen: `fs:`-Keys liefern Bytes → `used_pct` je Mount im `hostmetrics`-Feature ergänzen (Contract + Test). **K1** Umgesetzt; der Key heißt `fs:<mount>:used_percent` (`apps/hub/src/features/hostmetrics/application/filesystems.ts`), Tests in `collector.test.ts` und `ssh-host.test.ts`.
 - [ ] **T110.2** ADR-0150 „Netz-Zustand: Schwellen, Soll/Ist, Ruhe“. **K2**
 - [ ] **T110.3** Sammler „Dienste“: read-only `systemctl`/`docker ps`/`ss` je Host über vorhandene Proben; für NAS `command=`-Erweiterung nur, wenn ADR-0117 es erlaubt, sonst Textfile. **K3**
 - [ ] **T110.4** Sammler „Backups“: Stempel-Dateien, Restic via Vermittler (P97-Regel), Dump-Daten. **K4**

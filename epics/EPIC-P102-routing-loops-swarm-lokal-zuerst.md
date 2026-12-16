@@ -5,6 +5,17 @@
 
 **Startvermerk (04.12.2026):** `main` auf `5083c834`. Offen ist ein PR, #737 (Loop-Panel-Aktivität, BUG-0347–0349). Er berührt das Loop-Panel aus T102.9; dort deshalb auf seinen Merge aufsetzen. Andere laufende Arbeit am Routing gibt es nicht.
 
+> **Nachtrag 16.12.2026 (EPIC-P113 — Plan-Korrektur vor einem Go, keine Umsetzung):**
+> Der Entwurf bleibt inhaltlich gültig; drei Angaben sind überholt und gelten in dieser
+> Fassung: (1) Der Swarm-Koordinator liegt in
+> `apps/hub/src/features/swarm/application/coordinator.ts` — `packages/core` ist mit
+> P106 entfernt. (2) Die Nummer ADR-0147 ist seit P104 vergeben
+> (`0147-medien-hub-cliamp-bruecke-tabs.md`); das Routing-ADR braucht eine freie
+> Nummer (nächster Kandidat 0155, falls P110 die 0154 nimmt). (3) ralph-hub kennt kein
+> `headless.argv` mehr — der dark-Umbau (`dark-run-for.ts`, `dark-api.ts`,
+> `capabilities.ts`) hat diese Stelle ersetzt; T102.8 ist vor dem Start gegen die
+> dark-Architektur neu zu fassen. Der Umsetzungs-Go (Statuszeile) bleibt beim Menschen.
+
 ## 1. Ziel
 
 Jede Aufgabe eines Loops oder Swarms bekommt das **günstigste Modell, das sie sicher schafft**. Die Wahl ist nachvollziehbar und begründet, und sie lernt aus Ergebnissen. Dabei gilt:

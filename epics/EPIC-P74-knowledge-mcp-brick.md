@@ -339,7 +339,7 @@ Planungsunsicherheiten (kein Störfall):
   echten Librarian (oder ehrliche Benennung, was auf Hivemind-Seite noch aussteht —
   Deployment liegt bei Kerrigan/Nemesis).
 - AC-P74-1 bis -P74-8 mit Belegen hier vermerkt; `epics/README.md` aktualisiert;
-  ADR-0096 final; Menschen-Abnahme (Knowledge-Panel im Handy-Blick) nach P000, wenn nötig.
+  ADR-0096 final; Menschen-Abnahme (Knowledge-Panel im Handy-Blick) nach P000 (T000.60), wenn nötig.
 - Keine Contract-Änderung ohne ADR; keine Direktverbindung AV → Neo4j/Qdrant/PostgreSQL
   (Librarian-Regel unangetastet, Code-Review-Punkt).
 - Referenz-Messlatten eingehalten: K5 (Caps + `truncated`), K7 (Journal/Evidenz für

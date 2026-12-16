@@ -892,7 +892,7 @@ Action Items:
   ganzen Laufs protokolliert; der Entwicklungsschreibtisch dient der
   Funktionsprobe — zurück als: Nachtrag im Skill `messlauf` (in diesem PR).
 - AI-P112-2: Das Lauf-Ticket eines roten Nightly nennt die Fehlermeldung je
-  Test — zurück als: Aufgabe in [EPIC-P113](EPIC-P113-repo-audit.md) (T113.24).
+  Test — erledigt: #1338.
 - AI-P112-3: Nightly `prepare` scheitert, wenn main während der Wartezeit
   nachzieht — zurück als: [BUG-0393](../bugs/bug-0393-nightly-prepare-hinterherziehendes-main.md).
 - AI-P112-4: Der rote Unit-Test `activity-register-restart` im Nightly vom

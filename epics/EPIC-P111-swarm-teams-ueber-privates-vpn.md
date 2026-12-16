@@ -109,7 +109,7 @@ Die Admin-API von NetBird ist von außen gesperrt (V8). Der Vermittler erreicht 
 
 ### 3.6 Netz-Identität (ADR-0151)
 
-- Je Zugangsweg (`server.accessPaths`, ADR-0150) ein `network`: `tailscale | netbird | off`, bei `netbird` mit `overlayCidr`.
+- Je Zugangsweg (`server.accessPaths`, ADR-0150) ein `network`: `tailscale | netbird | https` — so heißt es in Code (`config-access-paths.ts`) und ADR-0150; der Entwurf sagte `off` (Nachtrag 16.12.2026, EPIC-P113). Bei `netbird` kommt `overlayCidr` dazu.
 - `netbird`: Anfrage über diesen Weg muss aus dem Overlay kommen **und** ein gültiges Token tragen. Andere Wege unverändert.
 - Overlay überlappt Tailnet → Startabbruch mit benannter Meldung.
 - Gilt für die Hub-API (eigene Geräte). Der Team-Port hat seine eigene Prüfung (ADR-0118 §3/§4).
