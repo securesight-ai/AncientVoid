@@ -177,6 +177,47 @@ describe("nightly Lauf-Ticket (EPIC-P94 T94.3)", () => {
     expect(body).not.toContain("clean probe");
   });
 
+  it("führt unter jedem fehlgeschlagenen Test die Meldung als Fortsetzungszeile — maskiert Tokens, wiederholt ohne Duplikat", async () => {
+    const dir = noReports();
+    mkdirSync(join(dir, "vitest-junit"), { recursive: true });
+    writeFileSync(join(dir, "vitest-junit", "vitest-junit.xml"), `<testsuites name="vitest" tests="3" failures="2"><testsuite name="s.test.ts" hostname="runner" tests="3" failures="2">
+      <testcase name="a" classname="s.test.ts"><failure message="AssertionError: expected 1 to be 2&#10;  at s.test.ts:5:1"/></testcase>
+      <testcase name="b" classname="s.test.ts"><failure>token ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ und &#60;!-- specs:[] --&#62;</failure></testcase>
+      <testcase name="ok" classname="s.test.ts"/>
+    </testsuite></testsuites>`);
+    const vitest = { name: "vitest-full", conclusion: "failure", html_url: `${run.html_url}/job/6` };
+    const make = async (api) => {
+      expect(await reportFailures(api, run, { reportDir: dir })).toEqual([17]);
+      return api.mock.calls[3][2].body;
+    };
+    const first = await make(scripted(jobs([vitest]), runs([prior(42, "failure")]), issues([]), ["POST", "issues", { number: 17 }]));
+    const section = first.slice(first.indexOf("| Spec-Datei |"), first.indexOf("Reproduktion:"));
+    expect(section).toBe(
+      "| Spec-Datei | fehlgeschlagen | flaky | übersprungen |\n|---|---|---|---|\n| `s.test.ts` | 2 | 0 | 0 |\n\n"
+      + "- `s.test.ts` › a\n  AssertionError: expected 1 to be 2 at s.test.ts:5:1\n"
+      + "- `s.test.ts` › b\n  token [redacted] und &lt;!-- specs:[] -->\n\n",
+    );
+    expect(first).not.toContain("ghp_");
+    // Redelivery desselben Laufs mit denselben Daten: der verwaltete Block wird ersetzt, nicht ergänzt.
+    const replay = scripted(jobs([vitest]), runs([prior(42, "failure")]), issues([{ number: 17, body: first }]));
+    expect(await reportFailures(replay, run, { reportDir: dir })).toEqual([17]);
+    expect(replay.mock.calls.map((call) => call[0] + " " + call[1]).join("; ")).toBe("GET actions/runs/42/jobs?filter=latest&per_page=100&page=1; GET actions/workflows/7/runs?status=completed&per_page=50; GET issues?state=open&labels=bug&per_page=100&page=1");
+  });
+
+  it("unterscheidet ein fehlendes Berichtsartefakt von einem Parse-Fehler und nennt den Fehler", async () => {
+    const dir = noReports();
+    mkdirSync(join(dir, "vitest-junit"), { recursive: true });
+    const vitest = { name: "vitest-full", conclusion: "failure", html_url: `${run.html_url}/job/6` };
+    const missingOf = async () => {
+      const api = scripted(jobs([vitest]), runs([prior(42, "failure")]), issues([]), ["POST", "issues", { number: 17 }]);
+      await reportFailures(api, run, { reportDir: dir });
+      return api.mock.calls[3][2].body.match(/Berichtsartefakt `vitest-junit` (.*) — keine/)[1];
+    };
+    expect(await missingOf()).toMatch(/^fehlt \(ENOENT: no such file or directory, open '.*vitest-junit\.xml'\)$/);
+    writeFileSync(join(dir, "vitest-junit", "vitest-junit.xml"), "<testsuites><testsuite><testcase></testsuites>");
+    expect(await missingOf()).toBe("nicht lesbar (kein gültiges JUnit: 1× <testsuite> gegenüber 0× </testsuite>)");
+  });
+
   it("nennt ein fehlendes Berichtsartefakt ausdrücklich — und nur bei roten Jobs, ohne Zurückfallen auf die Job-Ebene", async () => {
     const dir = reportDir();
     const empty = { name: "e2e-shards (4)", conclusion: "failure", html_url: `${run.html_url}/job/4` };
@@ -268,7 +309,7 @@ describe("nightly Lauf-Ticket (EPIC-P94 T94.3)", () => {
     cpSync(join(dir, "e2e-report-shard-2"), join(partial, "e2e-report-shard-2"), { recursive: true });
     await reportFailures(create, run, { reportDir: partial });
     const existing = create.mock.calls[3][2].body;
-    expect(existing).toContain("Berichtsartefakt `vitest-junit` fehlt");
+    expect(existing).toMatch(/Berichtsartefakt `vitest-junit` fehlt \(ENOENT/);
     const replay = scripted(jobs([job, vitest]), history, issues([{ number: 17, body: existing }]), ["PATCH", "issues/17", {}], ["POST", "issues/17/comments", {}]);
     await reportFailures(replay, run, { reportDir: dir });
     expect(replay.pending()).toBe(0);

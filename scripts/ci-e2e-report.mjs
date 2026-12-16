@@ -13,6 +13,8 @@ import { pathToFileURL } from "node:url";
 
 const repoRoot = resolve(import.meta.dirname, "..");
 
+const cut = (text, max = 300) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
+
 export function parseJUnit(xml) {
   // Playwright schreibt je <testsuite> pro Spec-Datei — über alle summieren,
   // nicht nur die erste lesen (Lauf 3034262577 zeigte sonst „3 Tests“).
@@ -30,7 +32,12 @@ export function parseJUnit(xml) {
     if (m[0].startsWith("<testsuite")) project = m[0].match(/\bhostname="([^"]*)"/)?.[1] ?? "";
     else projects.push(project);
   }
-  const decode = (text) => text.replace(/&(lt|gt|amp|quot|#39);/g, (m, e) => ({ lt: "<", gt: ">", amp: "&", quot: '"', "#39": "'" })[e]);
+  // Benannte und numerische Entities (&#60;, &#x3C;) — vitest schreibt beide in message-Attributen.
+  const decode = (text) => text.replace(/&(#x[0-9a-f]+|#\d+|lt|gt|amp|quot|#39);/gi, (m, e) => {
+    if (!e.startsWith("#")) return { lt: "<", gt: ">", amp: "&", quot: '"', "#39": "'" }[e.toLowerCase()];
+    const code = e[1].toLowerCase() === "x" ? parseInt(e.slice(2), 16) : Number(e.slice(1));
+    return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : m;
+  });
   const skipped = [];
   const cases = [];
   for (const [index, seg] of segments.entries()) {
@@ -48,12 +55,18 @@ export function parseJUnit(xml) {
       : /<failure\b/.test(inner) ? "failed" : /<error\b/.test(inner) ? "error" : /<skipped\b/.test(inner) ? "skipped" : "passed";
     // Datei und Zeile trägt Playwright nur im Fehlertext („[mobile] › x.spec.ts:80:3 › …“).
     const location = inner.match(/› \S+?:(\d+:\d+) › /)?.[1];
+    // Meldung aus dem Fehlerelement: message-Attribut, sonst Elementtext (ohne Kindelemente wie den Stack).
+    // Letztes Element gewinnt: bei includeRetries steht der Endstand nach dem Vorversuch (<rerunFailure>).
+    const fault = [...inner.matchAll(/<(?:failure|error|flakyFailure|flakyError|rerunFailure|rerunError)\b([^>]*)(?:\/>|>([\s\S]*?)<\/(?:failure|error|flakyFailure|flakyError|rerunFailure|rerunError)>)/g)].at(-1);
+    const raw = fault?.[1].match(/\bmessage="([^"]*)"/)?.[1] ?? fault?.[2].replace(/<[^>]*>/g, " ") ?? "";
     cases.push({
       file: attrs.match(/\bfile="([^"]*)"/)?.[1] ?? cls,
       name: decode(name),
       line: location,
       project: projects[index],
       status,
+      // Bestandene und übersprungene Tests tragen "" — die Form bleibt für die Verbraucher stabil.
+      message: status === "passed" || status === "skipped" ? "" : cut(decode(raw).replace(/\s+/g, " ").trim()),
     });
   }
   // Selbst zählen, falls der Reporter Summary-Attribute nicht setzt.
