@@ -1,4 +1,8 @@
 import { createHash } from "node:crypto";
+import { DatabaseSync } from "node:sqlite";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { DISPLAY_ANSWER_CAPABILITY } from "@ancientvoid/contracts";
 import { HubDatabase } from "../../../src/composition/db.ts";
@@ -30,6 +34,34 @@ describe("token capabilities (ADR-0066)", () => {
     const t = tokens.issue("display:nyx", [DISPLAY_ANSWER_CAPABILITY]).token;
     db.prepare("UPDATE device_tokens SET capabilities = ?").run("{kaputt");
     expect(tokens.identify(t)?.capabilities).toEqual([]);
+  });
+});
+
+/** BUG-0389: `verify` schreibt `last_used_at`; hält ein zweiter Prozess (hubctl token … --db) die
+ * Schreibsperre, kam „database is locked“ und der Request endete mit 500. Echte Datei, zwei Verbindungen. */
+describe("token verify unter fremder Schreibsperre (BUG-0389)", () => {
+  it("entscheidet aus dem SELECT, wirft nicht, und schreibt nach dem Freigeben wieder", () => {
+    const dir = mkdtempSync(join(tmpdir(), "av-bug-0389-"));
+    const pfad = join(dir, "hub.db");
+    const hub = new HubDatabase(pfad);
+    const fremd = new DatabaseSync(pfad);
+    try {
+      const tokens = new TokenService(hub);
+      const { token } = tokens.issue("pixel");
+      fremd.exec("BEGIN IMMEDIATE");
+
+      expect(tokens.verify(token)).toBe(true);
+      expect(tokens.verify("avt_unbekannt")).toBe(false);
+      expect(tokens.list()[0]?.lastUsedAt).toBeNull();
+
+      fremd.exec("ROLLBACK");
+      expect(tokens.verify(token)).toBe(true);
+      expect(tokens.list()[0]?.lastUsedAt).not.toBeNull();
+    } finally {
+      fremd.close();
+      hub.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 

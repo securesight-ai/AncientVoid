@@ -4,14 +4,14 @@ import type { PreviewTicketCodec, WorkspaceRouteDeps } from "./route-deps.ts";
 import { registerWorkspaceProxyRoutes } from "./workspace-proxy.ts";
 
 export function registerWorkspaceRoutes(app: FastifyInstance, ctx: WorkspaceRouteDeps, codec: PreviewTicketCodec, projects: Pick<WorkspaceProjectsApi, "discoverProjects">): void {
-  const { projectRoots, sessions } = ctx;
+  const { projectRoots, projectIgnore, sessions } = ctx;
 
   app.get("/api/projects", async () => {
     // T1.5-4: fresh scan on every call (not cached at startup) — a repo
     // cloned after the hub started should show up without a restart.
     // Startup-time readability warnings are logged once in createHubApp();
     // this response carries them again so a client can surface them too.
-    const { projects: list, warnings } = await projects.discoverProjects(projectRoots);
+    const { projects: list, warnings } = await projects.discoverProjects(projectRoots, projectIgnore);
     // BUG-0173: „keine Projekte" ist zwei verschiedene Lagen — Wurzeln gar nicht
     // gesetzt, oder Wurzeln gesetzt aber kein Git-Repo darin. Das Interface darf
     // daraus keine Sackgasse bauen.

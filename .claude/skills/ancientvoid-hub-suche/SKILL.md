@@ -1,6 +1,6 @@
 ---
 name: ancientvoid-hub-suche
-description: Diagnose why AncientVoid hub search "finds nothing" for a term the user knows exists (session texts, tool names, repo docs). Covers the four real causes — hub-local corpus, role chips, term separators, project-bound docs — with the exact API probes and the index/DB queries that prove each one. Use for "warum finde ich X nicht", missing search hits, or search result counts that look wrong.
+description: "Warum die Hub-Suche einen bekannten Begriff nicht findet: Index, Rollen-Chips, Trenner, projektgebundene Doku. Aktiv bei „warum finde ich X nicht“, falschen Trefferzahlen."
 ---
 
 # Suche im AncientVoid-Hub: warum findet sie nichts?

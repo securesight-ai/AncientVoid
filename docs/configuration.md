@@ -16,6 +16,9 @@ git-ignored — keine Secrets committen. Alle Felder mit Typ und Default
                                            // Session-Projekte angeboten werden
                                            // (GET /api/projects). Leer → PWA
                                            // fällt auf ein Freitextfeld zurück.
+  "projectIgnore": [],                   // BUG-0388: Ordnernamen darin, die die
+                                           // Auswahl NICHT zeigt — exakt ("tmp")
+                                           // oder Präfix ("scratch-*"). Keine Pfade.
   "server": {
     "host": "127.0.0.1",                  // loopback! Exposen nur via tailscale serve
     "port": 7373,
@@ -65,6 +68,22 @@ Wird der Hub nur über NetBird erreicht, steht dessen Adresse in `webauthn.rpId`
 und `webauthn.origin` (erster Zugangsweg) und `accessPaths` bleibt leer; `network`
 liest der Hub nicht aus.
 
+## Sitzungsregeln (`sessionRules`, ADR-0153)
+
+```jsonc
+"sessionRules": { "enabled": true }   // Standard: false
+```
+
+Eingeschaltet gibt der Hub jeder Session fünf kurze Regeln mit: Belege nennen,
+Ungeprüftes offen sagen, nichts erfinden. Sie kommen mit der ersten Nachricht und
+erneut, wenn der Anbieter den Kontext verdichtet hat. Den Wortlaut zeigt
+`GET /api/settings/session-rules` und
+[ADR-0153](adr/0153-sitzungsregeln-und-fortschrittsdatei.md).
+
+Unabhängig davon kann jedes Projekt eine Fortschrittsdatei mit frei gewähltem
+Pfad führen. Sie wird über `PUT /api/settings/session-rules` gesetzt, nicht in
+dieser Datei.
+
 ## Projekt-Wurzeln (`projectRoots`)
 
 ```jsonc
@@ -81,6 +100,13 @@ innerhalb eines Roots, der nach außen zeigt, wird abgelehnt) — dasselbe
 Nie-dem-Client-Pfad-vertrauen-Muster wie ADR-0001. Leere `projectRoots`
 (Default) bedeutet: kein Root konfiguriert, die PWA fällt auf ein
 Freitextfeld für den Projektpfad zurück, kein Endpunkt lehnt dann etwas ab.
+
+Ein Ordner unter einem Root, der ein Git-Worktree eines anderen aufgeführten
+Ordners ist, erscheint mit seinem Branch und als Variante unter seinem
+Hauptprojekt. Ordner, die gar nicht zur Auswahl gehören (etwa
+`scratch-*`), blendet ``projectIgnore`` aus — Einträge sind Ordnernamen,
+exakt oder mit \`*\` am Ende als Präfix; Pfade sind kein Muster und werden beim
+Start abgelehnt. Die Liste leer lassen heißt: alles wie bisher.
 
 ## Loops (`loops[].config`)
 

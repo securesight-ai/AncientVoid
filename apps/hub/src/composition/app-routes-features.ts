@@ -39,8 +39,8 @@ import type { RouteDepsVon } from "./route-deps.ts";
 import type { SessionsFeature } from "../features/sessions/index.ts";
 
 export function registerFeatureRoutes(app: FastifyInstance, deps: LiveDeps, w: AppWiring): void {
-  const { routeDeps, workspace, fleet, hostId, projectRoots, sessions, sessionsFeature, callerLabel, loops, withAttachCmd, skills, projectTarget } = w;
-  workspace.registerProjectRoutes(app, { projectRoots, sessions, callerLabel });
+  const { routeDeps, workspace, fleet, hostId, projectRoots, projectIgnore, sessions, sessionsFeature, callerLabel, loops, withAttachCmd, skills, projectTarget } = w;
+  workspace.registerProjectRoutes(app, { projectRoots, projectIgnore, sessions, callerLabel });
   workspace.registerMainSyncRoutes(app, { projectRoots, sessions, callerLabel });
   // T112.116: an den `deps:`-Stellen nur der Ausschnitt, den das Feature deklariert — nie der ganze Sack.
   const sessionsDeps: RouteDepsVon<SessionsFeature["registerRoutes"]> = { db: deps.db, ...(deps.attachments ? { attachments: deps.attachments } : {}), ...(deps.settings ? { settings: deps.settings } : {}) };
@@ -96,7 +96,7 @@ export function registerFeatureRoutes(app: FastifyInstance, deps: LiveDeps, w: A
   if (deps.player) registerPlayerRoutes(app, deps.player);
   else registerUnavailableRoutes(app, "Medien-Hub", UNAVAILABLE_ROUTES.player);
   wireVoice();
-  registerSttRoutes(app, deps.stt, async () => (await workspace.api.discoverProjects(projectRoots)).projects.map((p) => p.path));
+  registerSttRoutes(app, deps.stt, async () => (await workspace.api.discoverProjects(projectRoots, projectIgnore)).projects.map((p) => p.path));
   if (deps.settings) registerTtsRoutes(app, { settings: deps.settings, ...(deps.ttsFetch ? { fetch: deps.ttsFetch } : {}) });
   else registerUnavailableRoutes(app, "Einstellungen", UNAVAILABLE_ROUTES.tts);
   wireInference({ tracker: deps.inference, settings: deps.settings, pforte: deps.inferenzPforte, fetch: deps.inferenceFetch }).registerRoutes(app);

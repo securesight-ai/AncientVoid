@@ -23,6 +23,7 @@ import type { ApprovalFlow } from "./approval-flow.ts";
 import type { SessionInterruption } from "./session-interruption.ts";
 import type { SessionActivities } from "./session-activity.ts";
 import { STEER_TIMEOUT_DETAIL } from "./session-lifecycle-shared.ts";
+import type { SessionRules } from "./session-rules.ts";
 
 export interface SessionSteerDeps {
   live: Map<string, LiveSession>;
@@ -55,6 +56,7 @@ export interface SessionSteerDeps {
   emitSystem: (session: LiveSession, kind: string, payload: Record<string, unknown>) => Promise<void>;
   withAttachments: <T extends { text: string; attachments?: PromptAttachment[] | undefined }>(session: LiveSession, input: T) => T;
   withAccessHint: (session: LiveSession, original: string, prompt: string) => string;
+  rules: SessionRules;
   claimDirectCheckout: (session: LiveSession) => string | null;
   ensureWorkdir: (session: LiveSession) => Promise<void>;
   continueStopped: (session: LiveSession, input: Extract<SteerInput, { kind: "prompt" }>, actor?: string) => Promise<Ack>;
@@ -272,7 +274,9 @@ export class SessionSteer {
       foreignWriter,
       actor,
       input.kind,
-      () => session.adapter.steer(session.handle!, delivered, this.deps.makeContext(session)),
+      () => delivered.kind === "prompt"
+        ? this.deps.rules.deliver(session, delivered.text, (text) => session.adapter.steer(session.handle!, { ...delivered, text }, this.deps.makeContext(session)), { accepted: (a) => a.ok })
+        : session.adapter.steer(session.handle!, delivered, this.deps.makeContext(session)),
     );
     if (!ack.ok && delivered.kind === "prompt") this.deps.gebeInferenzFrei(session);
     if (ack.ok && delivered.kind === "prompt" && session.record.status === "parked" && session.record.parkReason === "manual") {

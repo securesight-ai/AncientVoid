@@ -89,9 +89,22 @@ function rowsOf(dbPath: string, openDb: WorktreesKit["openDb"]): WorktreeSession
 
 const mib = (bytes: number): string => `${(bytes / 1024 / 1024).toFixed(1)} MiB`;
 
+function note(e: WorktreeEntry): string {
+  if (e.foreign === "no-git") return t("wt_grund_kein_git");
+  if (e.foreign === "main-checkout") return t("wt_grund_eigenes_repo");
+  if (e.foreign === "locked") return t("wt_grund_gesperrt");
+  if (e.prunable) return t("wt_entfernbar");
+  if (e.inUse) return t("wt_prozess_aktiv");
+  if (e.state !== "clean") return t("wt_arbeit_bleibt");
+  return t("wt_session_aktiv");
+}
+
 function line(e: WorktreeEntry): string {
-  const note = e.prunable ? t("wt_entfernbar") : e.state !== "clean" ? t("wt_arbeit_bleibt") : e.inUse ? t("wt_prozess_aktiv") : t("wt_session_aktiv");
-  return `${e.sessionId.slice(0, 8)}  ${e.status.padEnd(16)} ${(e.archived ? t("wt_archiviert") : t("wt_aktiv")).padEnd(10)} ${e.state.padEnd(7)} ${mib(e.sizeBytes).padStart(10)}  ${note}  ${e.project}`;
+  const size = mib(e.sizeBytes).padStart(10);
+  const tail = `${e.state.padEnd(7)} ${size}  ${note(e)}`;
+  if (e.kind === "named") return `${e.name}  ${(e.branch ?? t("wt_detached")).padEnd(24)} ${tail}`;
+  const marker = (e.archived ? t("wt_archiviert") : t("wt_aktiv")).padEnd(10);
+  return `${e.sessionId.slice(0, 8)}  ${e.status.padEnd(16)} ${marker} ${tail}  ${e.project}`;
 }
 
 /** `hubctl worktrees [prune [--apply]] [--db <hub.db>]`. Local, like `workers`:
@@ -121,7 +134,7 @@ export async function runWorktrees(
     return false;
   };
   const entries = await scanWorktrees(worktrees, sessions, inUse);
-  if (entries.length === 0) return void print(t("no_session_worktrees"));
+  if (entries.length === 0) return void print(t("no_worktrees"));
   for (const e of entries) print(line(e));
   const total = entries.reduce((sum, e) => sum + e.sizeBytes, 0);
   const free = entries.filter((e) => e.prunable).reduce((sum, e) => sum + e.sizeBytes, 0);
@@ -134,5 +147,6 @@ export async function runWorktrees(
   const result = await pruneWorktrees(worktrees, sessions, entries, inUse, apply);
   for (const path of result.removed) print(t("prune_removed", { verb: apply ? t("verb_removed") : t("verb_would_remove"), path }));
   for (const f of result.failed) print(t("wt_error", { path: f.path, err: f.error }));
+  for (const path of result.branchKept) print(t("wt_branch_bleibt", { path }));
   if (!apply && result.removed.length > 0) print(t("trockenlauf"));
 }

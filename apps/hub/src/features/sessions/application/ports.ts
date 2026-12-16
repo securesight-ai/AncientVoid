@@ -165,6 +165,13 @@ export interface ArtifactSammler {
     addedSinceRef?: string | null;
   }): Promise<{ artifacts: ArtifactRef[]; omitted: number; reason: string | null }>;
   snapshot?(input: { sessionId: string; root: string; path: string; name?: string }): Promise<{ attachmentId: string } | { error: string; detail: string }>;
+  /** BUG-0383: gesicherte Ergebnisse der Session aus der Ablage nehmen (Löschen einer Session). */
+  purgeSession?(sessionId: string): Promise<void>;
+}
+
+/** BUG-0384: Geräte-Token widerrufen — sessions kennt nur diesen Griff, die Ablage liegt in identity. */
+export interface TokenWiderruf {
+  revoke(label: string): number;
 }
 
 /** Ein gespiegeltes OpenCode-Ereignis (discovery). */
@@ -193,7 +200,7 @@ export interface SessionCollaborators {
     ): { info: { title: string | null; project: string | null; lastActivityMs: number | null }; watermark: number; events: MirrorEreignis[] } | null;
   };
   skills: {
-    resolveSkillChain(projectPath: string, skillName: string): Promise<{ names: string[]; block: string } | null>;
+    resolveSkillChain(projectPath: string, skillName: string): Promise<{ names: string[]; block: string; agentsOnly?: boolean } | null>;
     withSkillChain(prompt: string, block: string): string;
   };
   notifications: {

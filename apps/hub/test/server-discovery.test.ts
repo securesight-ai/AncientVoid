@@ -70,7 +70,7 @@ describe("hub server — pwaDir resolution (BUG-0009)", () => {
 });
 
 describe("hub server — project auto-discovery (T1.5-4, AC-P1.5-4/5)", () => {
-  async function buildApp(projectRoots: string[]) {
+  async function buildApp(projectRoots: string[], projectIgnore: string[] = []) {
     const dir = await mkdtemp(join(tmpdir(), "ancientvoid-srv-projects-"));
     const db = new HubDatabase(":memory:");
     const store = new EventStore(dir);
@@ -83,7 +83,7 @@ describe("hub server — project auto-discovery (T1.5-4, AC-P1.5-4/5)", () => {
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
-      projectRoots,
+      projectRoots, projectIgnore,
     }));
     return { app, token, cleanup: () => rm(dir, { recursive: true, force: true }) };
   }
@@ -104,6 +104,25 @@ describe("hub server — project auto-discovery (T1.5-4, AC-P1.5-4/5)", () => {
       expect(body.warnings).toEqual([]);
       expect(body.projects.map((p) => p.name)).toEqual(["AncientVoid"]);
       expect(body.projects[0]!.path).toBe(repo);
+      expect(body.projects[0]).toMatchObject({ isWorktree: false, worktreeOf: null });
+    } finally {
+      await app.close().catch(() => undefined);
+      await cleanup();
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
+  it("GET /api/projects lässt projectIgnore aus (BUG-0388)", async () => {
+    const root = await mkdtemp(join(tmpdir(), "ancientvoid-projects-ignore-"));
+    const mkdir = await import("node:fs/promises").then((fs) => fs.mkdir);
+    await mkdir(join(root, "keep", ".git"), { recursive: true });
+    await mkdir(join(root, "scratch-1"), { recursive: true });
+    await mkdir(join(root, "scratch-2"), { recursive: true });
+    const { app, token, cleanup } = await buildApp([root], ["scratch-*"]);
+    try {
+      const res = await app.inject({ method: "GET", url: "/api/projects", headers: { authorization: `Bearer ${token}` } });
+      const body = res.json() as { projects: { name: string }[] };
+      expect(body.projects.map((p) => p.name)).toEqual(["keep"]);
     } finally {
       await app.close().catch(() => undefined);
       await cleanup();

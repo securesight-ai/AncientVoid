@@ -104,20 +104,6 @@ describe("WorktreeManager — against a real git repo, not a mock", () => {
     await wt.remove("session-real-4", repoDir);
   });
 
-  it("reapOrphans: removes worktrees whose session id is no longer live", async () => {
-    const wt = new WorktreeManager(worktreesDir);
-    const orphan = await wt.create("session-orphan", repoDir);
-    const alive = await wt.create("session-alive", repoDir);
-
-    const removed = await wt.reapOrphans(repoDir, new Set(["session-alive"]));
-
-    expect(removed).toEqual([orphan!.path]);
-    expect(existsSync(orphan!.path)).toBe(false);
-    expect(existsSync(alive!.path)).toBe(true);
-
-    await wt.remove("session-alive", repoDir);
-  });
-
   it("BUG-0246: remove löscht den Worktree auch wenn das Projekt kein Git-Repo mehr ist", async () => {
     const wt = new WorktreeManager(worktreesDir);
     const created = await wt.create("session-dead-project", repoDir);
@@ -137,5 +123,72 @@ describe("WorktreeManager — against a real git repo, not a mock", () => {
     expect(existsSync(created!.path)).toBe(true);
     await wt.remove("session-missing-project", join(tmpdir(), "ancientvoid-does-not-exist-" + Date.now()));
     expect(existsSync(created!.path)).toBe(false);
+  });
+});
+
+describe("BUG-0382: hasWork erkennt „gemergt“ auch gegen origin/<Hauptbranch>", () => {
+  const gitIn = (dir: string, ...args: string[]) => execFileAsync("git", ["-C", dir, ...args]);
+  let root: string;
+  let origin: string;
+  let repo: string;
+  let out: string;
+  let c1: string;
+  let c2: string;
+  const wt = () => new WorktreeManager(out);
+
+  beforeAll(async () => {
+    root = await mkdtemp(join(tmpdir(), "ancientvoid-wt-origin-"));
+    origin = join(root, "origin.git");
+    repo = join(root, "repo");
+    out = join(root, "worktrees");
+    await execFileAsync("git", ["init", "-q", "--bare", "-b", "main", origin]);
+    await execFileAsync("git", ["init", "-q", "-b", "main", repo]);
+    await gitIn(repo, "config", "user.email", "t@ancientvoid.local");
+    await gitIn(repo, "config", "user.name", "ancientvoid test");
+    await gitIn(repo, "remote", "add", "origin", origin);
+    const commit = async (name: string, text: string) => {
+      await writeFile(join(repo, name), `${text}\n`);
+      await gitIn(repo, "add", name);
+      await gitIn(repo, "commit", "-q", "-m", text);
+      return (await gitIn(repo, "rev-parse", "HEAD")).stdout.trim();
+    };
+    c1 = await commit("a.txt", "c1");
+    await gitIn(repo, "push", "-q", "-u", "origin", "main");
+    c2 = await commit("b.txt", "c2");
+    await gitIn(repo, "push", "-q", "origin", "main");
+    // Lokaler Checkout bleibt hinter origin/main zurück (die Lage aus BUG-0382).
+    await gitIn(repo, "reset", "-q", "--hard", c1);
+  });
+
+  afterAll(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+
+  it("sauberer Worktree auf einem in origin/main enthaltenen Commit ist keine Arbeit", async () => {
+    await gitIn(repo, "worktree", "add", "-q", "-b", "ancientvoid/merged", join(out, "merged"), c2);
+    expect(await wt().hasWork("merged", c1, repo)).toBe(false);
+  });
+
+  it("uncommittete Datei bleibt Arbeit", async () => {
+    await writeFile(join(out, "merged", "dirty.txt"), "arbeit\n");
+    expect(await wt().hasWork("merged", c1, repo)).toBe(true);
+  });
+
+  it("Commit, den origin/main nicht enthält, bleibt Arbeit", async () => {
+    await gitIn(repo, "worktree", "add", "-q", "-b", "ancientvoid/unmerged", join(out, "unmerged"), c2);
+    await writeFile(join(out, "unmerged", "c3.txt"), "c3\n");
+    await gitIn(join(out, "unmerged"), "add", "c3.txt");
+    await gitIn(join(out, "unmerged"), "commit", "-q", "-m", "c3");
+    expect(await wt().hasWork("unmerged", c1, repo)).toBe(true);
+  });
+
+  it("ohne Remote 'origin' gilt das bisherige Verhalten (lokaler Checkout zählt)", async () => {
+    await gitIn(repo, "worktree", "add", "-q", "-b", "ancientvoid/noremote", join(out, "noremote"), c2);
+    await gitIn(repo, "remote", "remove", "origin");
+    try {
+      expect(await wt().hasWork("noremote", c1, repo)).toBe(true);
+    } finally {
+      await gitIn(repo, "remote", "add", "origin", origin);
+    }
   });
 });

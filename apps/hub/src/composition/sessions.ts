@@ -29,6 +29,7 @@ import type { AdapterPort, EventLog, WorkerPort } from "../features/sessions/app
 import { SqliteSessionRepository } from "../features/sessions/infrastructure/sqlite-session-repository.ts";
 import type { PlannerModelConfig } from "../features/commands/application/model.ts";
 import type { TokenServiceApi } from "../features/identity/application/api.ts";
+import type { TokenWiderruf } from "../features/sessions/application/ports.ts";
 import {
   sessionAuthFrom,
   type SessionAuth,
@@ -53,10 +54,13 @@ export interface WireSessionsInput {
   defaultPermissionMode: string | null;
   mainSyncSettings: (projectPath: string) => MainSyncSettings;
   pforte: Pforte | null;
+  sessionRules: NonNullable<SessionsOptions["sessionRules"]>;
   toolPermissions: ToolGate;
   aiTitles: PlannerModelConfig | null;
   notifier: (n: HubNotification) => unknown;
   artifactStorage?: { dataDir: string; attachments: AttachmentApi };
+  /** BUG-0384: Bridge-Token einer gelöschten Session widerrufen. */
+  tokens?: TokenWiderruf;
   accessFile?: NonNullable<SessionsOptions["access"]>["file"];
 }
 
@@ -80,6 +84,7 @@ export function wireSessions(input: WireSessionsInput): WiredSessions {
       return artifactApi.collect({ ...request, excludeDirs: excluded === undefined ? [] : [excluded] });
     },
     snapshot: (request) => artifactApi.snapshot({ attachments: artifactStorage.attachments, ...request }),
+    purgeSession: (sessionId) => artifactStorage.attachments.deleteSession(sessionId),
   };
   const access = input.accessFile && {
     file: input.accessFile,
@@ -109,11 +114,13 @@ export function wireSessions(input: WireSessionsInput): WiredSessions {
     defaultPermissionMode: input.defaultPermissionMode,
     mainSyncSettings: input.mainSyncSettings,
     pforte: input.pforte,
+    sessionRules: input.sessionRules,
     workspaceApprovals: input.approvals,
     toolPermissions: input.toolPermissions,
     aiTitles: input.aiTitles,
     notifier: input.notifier,
     artifacts,
+    tokens: input.tokens,
     access,
     ...sessionIoPorts(input.events.directory()),
   });
