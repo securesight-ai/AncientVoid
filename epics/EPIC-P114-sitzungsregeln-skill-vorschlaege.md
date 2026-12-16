@@ -134,18 +134,23 @@ auswertbar. Die Karte sagt deshalb „mindestens n-mal“.
 
 ### 3.6 Ein Skill-Bestand für alle Anbieter
 
-Claude Code liest `.claude/skills`, pi liest `.agents/skills`, OpenCode liest
-beide. Codex nutzt laut Doku `.agents/skills`, das ist hier noch nicht
-getestet. Der Hub-Scan kennt nur `.claude/skills`.
+Claude Code liest `.claude/skills`, pi und Codex lesen `.agents/skills`,
+OpenCode liest beide. Der Hub-Scan kennt nur `.claude/skills`.
 
 - Der Scan liest künftig beide Ordner und zeigt verlinkte Skills einmal.
-- In diesem Repo bleibt `.claude/skills` die Quelle, `.agents/skills` enthält
-  Symlinks darauf. `check:skills` meldet fehlende und tote Links.
-- `ancientvoid-fleet-strecke` und `ancientvoid-hub-suche` ziehen um.
-  `ancientvoid-hub-ausliefern` geht in `hub-neustart-live` auf. Der
-  abgeschlossene `p106-modul-umziehen` entfällt.
-- Die Summe der Beschreibungen liegt genau am Limit (5.044 Zeichen). Für die
-  zwei Neuzugänge werden vorhandene Beschreibungen gekürzt; das Limit bleibt.
+- In diesem Repo ist `.claude/skills` die Quelle und `.agents/skills` ein
+  einziger Symlink darauf. Das ersetzt den ersten Plan mit einem Link je
+  Skill: Neue Skills sind sofort für alle da. `check:skills` wird rot, wenn
+  der Link fehlt oder ein Skill nur in einem Ordner liegt.
+- `ancientvoid-fleet-strecke` und `ancientvoid-hub-suche` sind umgezogen,
+  `ancientvoid-hub-ausliefern` steckt in `hub-neustart-live`,
+  `p106-modul-umziehen` ist entfallen.
+- Gemessen am 16.12.2026: Codex 0.178.0 und pi 1.10.0 finden alle 23 Skills.
+  Dabei fielen zwei Skills mit ungültigem YAML auf (`factory`,
+  `hub-neustart-live`), die pi nicht lud. Auch das prüft `check:skills` jetzt.
+- **Offen für den Nutzer:** pi lädt Projekt-Skills erst, wenn dem Projekt
+  vertraut wird. Vertrauen erlaubt auch projekteigene Erweiterungen und
+  MCP-Server. Der Hub setzt es deshalb nicht von selbst.
 
 ## 4. Aufgaben
 
