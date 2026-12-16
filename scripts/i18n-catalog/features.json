@@ -11862,8 +11862,8 @@
     {
       "key": "shell.status_bar",
       "match": "Statusleiste",
-      "de": "Statusleiste",
-      "en": "Status bar"
+      "de": "Hub-Status",
+      "en": "Hub status"
     },
     {
       "key": "statistics.ab_explain",

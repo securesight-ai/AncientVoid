@@ -54,7 +54,7 @@ Werkzeugseiten füllen die Detailspalte.
 | G17 | Helles Erscheinungsbild | „Mehr“ → Einstellungen → „Hell“ | — | inventar |
 | G18 | PC-Eingabe (Am PC eintippen) | „Mehr“ → Einstellungen → „PC-Eingabe“ | — | inventar |
 | G19 | Freigaben-Seite | Deeplink `#/freigaben` | T43.3 | inventar |
-| G20 | Provider-Status | Kopfzeile „Status“ | T43.3 | inventar |
+| G20 | Provider-Status | Nyx → Provider-Status | T43.3 | inventar |
 | G21 | Benachrichtigungen | Glocke | — | inventar |
 | G21a | Glocken-Glow nach Dringlichkeit (rot Fehler, gelb offene Frage, grün Lauf beendet; statisch bei reduzierter Bewegung) | Glocke, sobald offen/ungelesen | P64 | spec:notifications-glow.spec.ts |
 | G21b | Glocke am PC im Kopf der Übersichtsliste (zugeklappt/Handy: Fenstereck), Panel hängt an der Glocke — nie mittig | Kopf der Listenspalte bzw. Fenstereck | P64 | spec:notifications.spec.ts |
@@ -232,7 +232,7 @@ Nur ab 1280 px Breite.
 | P05 | Kachel in eigenes Fenster (Taste) | Kachelkopf „⧉“ | T43.7 | inventar |
 | P06 | Kachel am Griff herausziehen | Kachelkopf „⠿“ | T43.7 | inventar |
 | P07 | Kachel leeren | Kachelkopf „×“ | — | inventar |
-| P08 | Statusleiste (Verbindung, Flotte, Zähler, fokussierte Kachel) | unterer Rand | T43.7 | inventar |
+| P08 | Hub-Status (Verbindung, Flotte, Zähler, fokussierte Kachel) | Nyx im Kopf | T43.7 | inventar |
 | P09 | Werkzeugseite: eigenes Fenster und Schließen | Kopf der Werkzeugseite | T43.7 | inventar |
 | P10 | Ansichten im Kachelkopf | Kopf der Kachel: Griff, Titel, Zustand, Reiter, rechts Herauslösen („Änderungen“ nur mit Änderungen) | T43.6 | inventar |
 | P11 | Weitere Kachel öffnen | Strg-Klick in der Liste | — | inventar |

@@ -96,7 +96,7 @@ const de = {
   "shell.sidebar_configure": "Sidebar konfigurieren",
   "shell.sidebar_expand": "Sidebar ausklappen",
   "shell.sidebar_minimize": "Sidebar minimieren",
-  "shell.status_bar": "Statusleiste",
+  "shell.status_bar": "Hub-Status",
   "tokengate.enter_token":
     "Bitte ein Device-Token eingeben. Es kommt vom Setup-Wizard (setup.sh) oder wird auf dem Rechner mit dem Hub mit hubctl token issue <label> ausgestellt.",
   "tokengate.failed": "Anmeldung fehlgeschlagen: {detail}",
@@ -224,7 +224,7 @@ const en: Record<keyof typeof de, string> = {
   "shell.sidebar_configure": "Configure sidebar",
   "shell.sidebar_expand": "Expand sidebar",
   "shell.sidebar_minimize": "Minimize sidebar",
-  "shell.status_bar": "Status bar",
+  "shell.status_bar": "Hub status",
   "tokengate.enter_token":
     "Please enter a device token. It comes from the setup wizard (setup.sh) or is issued on the machine with the hub via hubctl token issue <label>.",
   "tokengate.failed": "Login failed: {detail}",

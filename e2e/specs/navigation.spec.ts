@@ -21,7 +21,8 @@ test.describe("Navigation, Status und Einstellungen (P1.6)", () => {
   });
 
   test("die Status-Seite zeigt jeden Provider mit seinen Fähigkeiten", async ({ app }) => {
-    await app.getByRole("button", { name: "Status" }).click();
+    await app.locator(".nyx-button").click();
+    await app.locator(".hub-status-details").getByRole("button", { name: "Provider-Status" }).click();
     const opencode = app.locator(".provider-card").filter({ hasText: "opencode" });
     const dummy = app.locator(".provider-card").filter({ hasText: "dummy" });
     await expect(opencode).toContainText("v0.1.0");
@@ -64,7 +65,7 @@ test.describe("Navigation, Status und Einstellungen (P1.6)", () => {
     const head = app.locator(".topbar").first();
     await expect(head.getByRole("button", { name: "Medien" })).toHaveCount(0);
     await expect(head.getByRole("button", { name: "PC", exact: true })).toHaveCount(0);
-    await expect(head.getByRole("button", { name: "Status" })).toBeVisible();
+    await expect(head.locator(".status-pill .nyx-button")).toBeVisible();
     await dockGo(app, "Medien");
     await expect(app).toHaveURL(/#\/medien$/);
     await expect(medienSeite(app)).toBeVisible();

@@ -500,7 +500,8 @@ test.describe("Codex app-server (T7.2)", () => {
     await expect(app.locator(".tail-scroll").getByText(/Antwort auf: Bitte WERKZEUG · Codex · Ausgabe hallo-codex \(accept\)/)).toBeVisible();
     await expect(app.locator(".topbar .status")).toHaveAttribute("data-status", "idle");
     await app.goto(hub.origin);
-    await app.getByRole("button", { name: "Status" }).click();
+    await app.locator(".nyx-button").click();
+    await app.locator(".hub-status-details").getByRole("button", { name: "Provider-Status" }).click();
     // ADR-0004 Nachtrag: codex quota from account/rateLimits — 12 % of 5 h used
     await expect(app.locator(".provider-card").filter({ hasText: "codex" })).toContainText(/5 ?h[^0-9]*12/);
   });

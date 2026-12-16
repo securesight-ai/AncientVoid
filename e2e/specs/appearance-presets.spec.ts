@@ -176,7 +176,9 @@ test("Benanntes Fenster-Layout öffnet das gespeicherte Ziel nach Reload wieder 
   const child = await context.newPage();
   await child.goto(`${hub.origin}/?window=1#/einstellungen`);
   await expect(child.getByLabel("Dichte", { exact: true })).toBeVisible();
-  await expect(app.getByRole("status", { name: "Statusleiste" })).toContainText("1 Fenster");
+  await app.locator(".nyx-button").click();
+  await expect(app.getByRole("status", { name: "Hub-Status" })).toContainText("1 Fenster");
+  await app.keyboard.press("Escape");
   await app.getByLabel("Preset-Name", { exact: true }).fill("Mit Einstellungen");
   await app.getByRole("button", { name: "Darstellung und Layout speichern", exact: true }).click();
   await child.close();

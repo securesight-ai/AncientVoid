@@ -125,7 +125,9 @@ test.describe("Demo-Bündel ohne Hub (EPIC-P109) @tablet @desktop", () => {
 
     if (test.info().project.name === "desktop") {
       // Statusleiste liest denselben Demo-Zustand (Takt 3 s) — kein aufgezeichneter Zähler.
+      await page.locator(".nyx-button").click();
       await expect(page.getByText(/^1 (Freigabe|approval) (offen|open)$/i)).toBeVisible({ timeout: 8_000 });
+      await page.keyboard.press("Escape");
     }
 
     await page.goto(`${origin}${BASE}#/`);
