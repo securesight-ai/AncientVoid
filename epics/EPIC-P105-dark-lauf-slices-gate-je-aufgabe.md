@@ -40,7 +40,7 @@ Ein bestehender Test darf in einem Slice nur **wachsen**: Löschung, `it.skip`/`
 - [ ] **T105.3** Diff-Limit je Slice (20.000), kein Epic-Limit; Config-Schema-Maximum wieder 100.000. → AC-P105-3
 - [ ] **T105.4** `Deps=Mensch` im Startvertrag und Endzustand „wartet auf Mensch“. → AC-P105-4
 - [ ] **T105.5** Behavior-Wächter für bestehende Tests (3.4). → AC-P105-5
-- [ ] **T105.6** Review-Rolle je Slice mit Kriterien der Aufgabe; Review-Prompt ist Code im Wächter-Pfad. → AC-P105-6
+- [x] **T105.6** Review-Rolle je Slice mit Kriterien der Aufgabe; Review-Prompt ist Code im Wächter-Pfad. → AC-P105-6 Umgesetzt 16.12.2026: PR #1361
 - [ ] **T105.7** Skill/Doku: Loop-Handbuch (wann Dark, was vorab stehen muss), ADR-Nachtrag. → AC-P105-7
 
 ## 5. Acceptance Criteria
