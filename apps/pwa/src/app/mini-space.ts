@@ -10,10 +10,10 @@
 
 /** Stufen von schmal nach breit. */
 const STUFEN = ["start", "paar", "tasten", "titel"] as const;
-export type MiniStufe = (typeof STUFEN)[number];
+type MiniStufe = (typeof STUFEN)[number];
 
 /** Kleinstes Titelstück der Stufe „titel“ (Zeichen plus Ellipse) — darunter bleibt der Öffner weg. */
-export const TITEL_MIN = 48;
+const TITEL_MIN = 48;
 /** Messwerte sind gerundet (offsetWidth, scrollWidth): so viel bleibt am rechten Ende liegen, damit die Reihe hält. */
 export const LUFT = 2;
 
