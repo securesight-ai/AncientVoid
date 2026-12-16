@@ -1,6 +1,6 @@
 ---
 name: git-workflow
-description: Commit-Notation (docs/commit-notation.md), Branch-Naming feat/fix/docs (ein Branch pro Aufgabe), GitHub-PR via gh, Co-Author-Trailer, Post-Merge-Hygiene. Aktiv bei commit, branch, PR anlegen, Aufräumen. Merge nur über gh pr merge/GitHub-UI, nie lokal nach main. Kein Force-Push, kein Commit auf main.
+description: "Commit-Notation, Branch-Naming feat/fix/docs (ein Branch pro Aufgabe), GitHub-PR via gh, Co-Author-Trailer, Post-Merge-Hygiene. Aktiv bei commit, branch, PR anlegen, Aufräumen. Merge nur über PR, nie lokal nach main."
 ---
 
 # Skill: git-workflow

@@ -1,6 +1,6 @@
 ---
 name: ancientvoid-fleet-strecke
-description: Debug and extend AncientVoid fleet routing (`/api/hosts/<hostId>/…`) — why peer-hosted sessions fail with 415/403/502, which paths are routable, and how binary uploads must be forwarded. Use for "kann keine Bilder pasten in der Sitzung auf dem anderen Rechner", attachment/media/voice uploads to peers, fleet 415 Unsupported Media Type, or when adding a new fleet-routable endpoint.
+description: "Fleet-Strecke /api/hosts/ID/…: welche Pfade durchkommen, warum fremde Sessions 415/403/502 liefern, wie Uploads weitergehen. Aktiv bei Fehlern in Sessions auf anderem Rechner, neuer Fleet-Route."
 ---
 
 # Fleet-Strecke `/api/hosts/<hostId>/…`: was durchkommt und was nicht
@@ -19,10 +19,10 @@ Hub funktioniert dasselbe Bild.
 
 Kette: Die PWA lädt host-qualifiziert nach `/api/hosts/<host>/attachments`.
 Diese Route fällt in den Catch-all `app.route({ method: [...], url:
-"/api/hosts/:hostId/*" })` in `apps/hub/src/modules/fleet/fleet-proxy.ts`.
+"/api/hosts/:hostId/*" })` in `apps/hub/src/features/fleet/infrastructure/fleet-proxy.ts`.
 Dessen Body-Behandlung ist JSON: `forward()` schreibt
 `content-type: application/json` und `JSON.stringify(body)`, und die Route kennt
-nur den App-weiten JSON-Parser (`apps/hub/src/app.ts`). Für `image/png` gibt es
+nur den App-weiten JSON-Parser (`apps/hub/src/composition/app.ts`). Für `image/png` gibt es
 dort **keinen** Content-Type-Parser → Fastify antwortet **415** in
 `preParsing`, die Weiterleitung läuft nie an. Die lokale Attach-Route funktioniert,
 weil sie in einem eigenen Scope `addContentTypeParser("*", { parseAs: "buffer" })`
@@ -37,7 +37,7 @@ Timeout 60 s, Antwortgröße wie sonst gedeckelt).
 ## 403 „Nicht erlaubt für fleet:<hostId>: PATCH …“ ≠ Kopplung widerrufen
 
 Der Peer-Hub entscheidet selbst, was ein Flotten-Token darf: `operationOf()`
-(`apps/hub/src/platform/policy.ts`) bildet Schreibwege **einzeln** auf benannte
+(`apps/hub/src/composition/policy-operations.ts`) bildet Schreibwege **einzeln** auf benannte
 Operationen ab; was nicht abgebildet ist, fällt auf den Fail-closed-Fallback
 (erlaubt nur, wer `tokens.manage` darf) und wird für `fleet:*` verworfen.
 Symptom 2026-11-23: Warteschlange einer fremden Sitzung (`/api/sessions/<id>/queue…`)
@@ -50,7 +50,7 @@ Agent/Display deny), und der Proxy reicht den **Grund des Peers** durch.
 Prüfen, ob eine Route ein Mapping hat:
 
 ```bash
-grep -n "queue\|steer" apps/hub/src/platform/policy.ts
+grep -n "queue\|steer" apps/hub/src/composition/policy-operations.ts
 node -e "const {policyFor}=require('@ancientvoid/contracts');console.log(policyFor('sessions.queue','fleet:x'))"
 ```
 

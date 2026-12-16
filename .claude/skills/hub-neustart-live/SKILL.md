@@ -1,6 +1,6 @@
 ---
 name: hub-neustart-live
-description: Den laufenden AncientVoid-Hub gefahrlos heben und Auslieferung belegen: Wachhund mit Rückfall-Stand, version.json gegen HEAD, K7-Rekonstruktion aus JSONL, PWA-Cache beim Blick, Token widerrufen. Bei „neuen Stand live nehmen“ oder Hub-Neustart.
+description: "Den laufenden Hub gefahrlos heben und die Auslieferung belegen: Wachhund mit Rückfall, version.json gegen HEAD, K7, PWA-Cache, Test-Hub. Bei „neuen Stand live nehmen“, „ist das live?“, Hub-Neustart, 404 trotz Route in main."
 ---
 
 # Live-Hub heben, ohne den Handy-Zugang zu verlieren
@@ -18,6 +18,10 @@ ohne Rückfallpfad, und „gemerged“ ist kein Auslieferungsnachweis.
   Riskantes läuft: bricht die eigene Session ab, muss der nächste Schritt daraus hervorgehen.
 
 ## 2. Wachhund statt Neustart
+
+Vorher `main` ziehen, PWA bauen und warten, bis kein Zug läuft: Ablauf,
+Leerlauf-Test, Test-Hub und Fallstricke stehen in
+[`references/betrieb.md`](references/betrieb.md).
 
 Ein detached gestartetes Skript (`setsid nohup … &`), das
 `systemctl --user restart ancientvoid-hub.service` ausführt und danach zählt:

@@ -1,6 +1,6 @@
 # EPIC-P114 — Sitzungsregeln, Skill-Vorschläge und Fortschrittsdatei nach Wahl
 
-**Status:** offen, beauftragt am 16.12.2026 · **Phase:** P114 · **Dauer:** geschätzt 2–3 Stunden Agentenarbeit, dazu CI-Wartezeit und die Vergleichsserie T114.6 · **Abhängigkeit:** [P113](EPIC-P113-repo-audit.md) offen, Parallelstart durch Nutzerauftrag. Tracker [#1278](https://github.com/securesight-ai/AncientVoid/issues/1278).
+**Status:** in Umsetzung, beauftragt am 16.12.2026 · **Phase:** P114 · **Dauer:** geschätzt 2–3 Stunden Agentenarbeit, dazu CI-Wartezeit und die Vergleichsserie T114.6 · **Abhängigkeit:** [P113](EPIC-P113-repo-audit.md) offen, Parallelstart durch Nutzerauftrag. Tracker [#1278](https://github.com/securesight-ai/AncientVoid/issues/1278).
 
 ## 1. Ziel
 
@@ -134,26 +134,31 @@ auswertbar. Die Karte sagt deshalb „mindestens n-mal“.
 
 ### 3.6 Ein Skill-Bestand für alle Anbieter
 
-Claude Code liest `.claude/skills`, pi liest `.agents/skills`, OpenCode liest
-beide. Codex nutzt laut Doku `.agents/skills`, das ist hier noch nicht
-getestet. Der Hub-Scan kennt nur `.claude/skills`.
+Claude Code liest `.claude/skills`, pi und Codex lesen `.agents/skills`,
+OpenCode liest beide. Der Hub-Scan kennt nur `.claude/skills`.
 
 - Der Scan liest künftig beide Ordner und zeigt verlinkte Skills einmal.
-- In diesem Repo bleibt `.claude/skills` die Quelle, `.agents/skills` enthält
-  Symlinks darauf. `check:skills` meldet fehlende und tote Links.
-- `ancientvoid-fleet-strecke` und `ancientvoid-hub-suche` ziehen um.
-  `ancientvoid-hub-ausliefern` geht in `hub-neustart-live` auf. Der
-  abgeschlossene `p106-modul-umziehen` entfällt.
-- Die Summe der Beschreibungen liegt genau am Limit (5.044 Zeichen). Für die
-  zwei Neuzugänge werden vorhandene Beschreibungen gekürzt; das Limit bleibt.
+- In diesem Repo ist `.claude/skills` die Quelle und `.agents/skills` ein
+  einziger Symlink darauf. Das ersetzt den ersten Plan mit einem Link je
+  Skill: Neue Skills sind sofort für alle da. `check:skills` wird rot, wenn
+  der Link fehlt oder ein Skill nur in einem Ordner liegt.
+- `ancientvoid-fleet-strecke` und `ancientvoid-hub-suche` sind umgezogen,
+  `ancientvoid-hub-ausliefern` steckt in `hub-neustart-live`,
+  `p106-modul-umziehen` ist entfallen.
+- Gemessen am 16.12.2026: Codex 0.178.0 und pi 1.10.0 finden alle 23 Skills.
+  Dabei fielen zwei Skills mit ungültigem YAML auf (`factory`,
+  `hub-neustart-live`), die pi nicht lud. Auch das prüft `check:skills` jetzt.
+- **Offen für den Nutzer:** pi lädt Projekt-Skills erst, wenn dem Projekt
+  vertraut wird. Vertrauen erlaubt auch projekteigene Erweiterungen und
+  MCP-Server. Der Hub setzt es deshalb nicht von selbst.
 
 ## 4. Aufgaben
 
 Je Aufgabe ein Zweig und ein PR. Start, sobald dieses Epic in `main` ist.
 
 **Aufräumen**
-- [ ] **T114.1** `PROGRESS.md` nach §3.1 auswerten, löschen und ignorieren, Verweise und `AGENTS.md` anpassen. → AC-P114-1
-- [ ] **T114.2** Skill-Bestand nach §3.6 zusammenführen, Prüfung in `check:skills` mit Test. Codex gegen einen verlinkten Skill prüfen. → AC-P114-2
+- [x] **T114.1** [PR #1291](https://github.com/securesight-ai/AncientVoid/pull/1291). `PROGRESS.md` nach §3.1 auswerten, löschen und ignorieren, Verweise und `AGENTS.md` anpassen. → AC-P114-1
+- [x] **T114.2** [PR #1294](https://github.com/securesight-ai/AncientVoid/pull/1294). Skill-Bestand nach §3.6 zusammenführen, Prüfung in `check:skills` mit Test. Codex gegen einen verlinkten Skill prüfen. → AC-P114-2
 
 **Regeln und Projekteinstellung**
 - [ ] **T114.3** ADR-0153 und Verträge: Regelfassung, Projekteinstellung mit Pfadprüfung, gemeinsame Erkennung „Kompaktierung beendet“. ADR-Akzeptanz durch einen Menschen. K5. → AC-P114-3, AC-P114-5
