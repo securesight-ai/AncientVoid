@@ -1,7 +1,7 @@
 ---
 id: BUG-0398
 slug: shutdown-ohne-frist-doppeltes-signal
-status: open
+status: done
 severity: S3
 area: server
 instance: dev
@@ -101,3 +101,36 @@ beide done.
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (URL in `forge:`)
 - [ ] `bugfix` oder offen lassen
+
+## Fix (16.12.2026)
+
+**Ursache.** Zwei Stellen: `apps/hub/src/composition/boot-lifecycle.ts` — der Schritt `sessions`
+wartete ohne Frist auf `sessions.shutdown` (anders als `teamListener` direkt darüber), ein
+hängender Adapter-`stop()` hielt damit `stopAll`, `db` und das PID-Lock; und
+`apps/hub/src/main.ts:21-27` — die Signal-Handler riefen je Signal ein eigenes `stopAll`, das
+zweite Signal lief parallel zum ersten und schloss die DB zweimal (Exit 1). #1318 (BUG-0392)
+deckt nur die Ebene darunter (gleichzeitige `session.stop` → ein `session.stopped`) — ergänzend,
+keine Überschneidung.
+
+**Änderung.** `sessionsStop` in `boot-lifecycle.ts`: der Schritt läuft über `closeBounded` mit
+eigener Frist `SESSIONS_STOP_FRIST_MS = 10 000` (sauberes Stoppen ist Arbeit: je Session
+Adapter-Stopp, Workspace-Dienste, Worktree — das Fünffache der Schließ-Frist); nach der Frist
+geht der Stopp weiter mit `warn("sessions: nicht innerhalb der Frist geschlossen …")`, Fehler
+werden gemeldet statt verschluckt. `shutdownOnce` in `lifecycle.ts`: das erste Signal startet
+`stopAll`, jedes weitere meldet „shutting down — Stopp läuft bereits“ und bekommt dasselbe
+Versprechen. `closeBounded` nimmt die Frist als Parameter (Standard unverändert 2 s).
+
+**Test.** `apps/hub/test/composition.test.ts` („sessionsStop … BUG-0398“): hängender Stopp endet
+nach 10 s mit Warnung, danach http → db → pidLock — ohne Fix rot (Import-Fehler `sessionsStop`;
+live: Hub nach SIGTERM 10 s ohne Exit, Log ohne Warnung). `apps/hub/test/composition-signal.test.ts`:
+zweites Signal während des laufenden Stopps — mit dem alten Verhalten (je Signal ein `stopAll`)
+rot: `[sessions, sessions, db, db]` statt `[sessions, db]`. `apps/hub/test/composition-shutdown.test.ts`:
+Erfolgspfad am echten Aufbau — laufende Session wird gestoppt, EventStore gespült, erst dann die
+DB geschlossen (ohne Fix grün, bleibt grün).
+
+Echter Hub (Wegwerf-Adapter mit nie endendem `stop()`, Session läuft): vorher Exit 1 nach dem
+zweiten Signal („database is not open“); jetzt SIGTERM → Exit 0 nach 10,04 s mit genau einer
+Warnung, SIGINT während des Stopps nur meldend, PID-Lock freigegeben.
+
+**Gates.** `npx vitest run apps/hub/test/composition*.test.ts` (5 Dateien, 21 Tests grün),
+`npm run lint`, `npm run typecheck` grün.
