@@ -5,7 +5,7 @@ import { waitFor } from "@ancientvoid/adapter-testkit";
 import { check, DarkWorld } from "./support/dark-world.ts";
 
 /**
- * EPIC-P105 T105.2: ein Lauf liefert je Aufgabe einen eigenen, gestapelten Zweig und PR
+ * EPIC-P105 T105.2/T105.3/T105.6: ein Lauf liefert je Aufgabe einen eigenen, gestapelten Zweig und PR
  * (ADR-0129). Der Hub merged in Reihenfolge; ein Diff-Limit je Slice; die Review sieht nur den Slice.
  */
 let world: DarkWorld;
@@ -71,5 +71,24 @@ describe("AC-P105-2: Zweig und PR je Aufgabe, gestapelt, Merge in Reihenfolge", 
     expect(await run.end()).toMatchObject({ status: "merged" });
     expect(turns()).toBe(3);
     expect(merges()).toEqual([1, 2, 3]);
+  });
+});
+
+describe("AC-P105-3: Diff-Limit je Slice", () => {
+  it("60 000 Zeilen über drei Slices laufen durch", async () => {
+    threeTasks();
+    world.limits.maxDiffLines = 20_000;
+    world.behave({ work: "step", lines: 20_000 });
+    expect(await (await world.start()).end(20_000)).toMatchObject({ status: "merged" });
+    expect(world.gh().prs.map((p) => p.state)).toEqual(["MERGED", "MERGED", "MERGED"]);
+  });
+
+  it("ein Slice über 20 000 Zeilen endet blocked, ohne PR", async () => {
+    world.limits.maxDiffLines = 20_000;
+    world.limits.maxRepairs = 0;
+    world.behave({ work: "step", lines: 20_001 });
+    const run = await world.start();
+    expect(await run.end()).toMatchObject({ status: "blocked", gate: "verify", reason: expect.stringContaining("Diff zu groß: 20001") });
+    expect(world.gh().prs).toHaveLength(0);
   });
 });
