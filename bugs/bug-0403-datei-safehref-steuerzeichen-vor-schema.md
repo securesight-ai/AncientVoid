@@ -1,7 +1,7 @@
 ---
 id: BUG-0403
 slug: datei-safehref-steuerzeichen-vor-schema
-status: open
+status: done
 severity: S3
 area: pwa
 instance: dev
@@ -110,3 +110,33 @@ Zeilen gelten für den Beobachtungsstand `169b93c57` wie für `main`
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (URL in `forge:`)
 - [ ] `bugfix` oder offen lassen
+
+## Fix (16.12.2026)
+
+**Ursache:** `apps/pwa/src/features/files/domain/render-model.ts:103-106` — `safeHref`
+trimmt nur Whitespace und testet das Schema am Stringanfang (`^…:`); ein C0-/NUL-/C1-
+Zeichen davor (oder Tab/CR/LF im Schema, z. B. `java\tscript:`) ließ die URL als
+„relativer Pfad“ durch. Der Browser übergeht diese Zeichen beim Auflösen, der Filter nicht.
+
+**Änderung:** `safeHref` verwirft jede URL, die irgendwo ein Steuerzeichen aus C0
+(inkl. NUL) oder C1 enthält → Text statt Anker. Keine Zeichen werden entfernt, damit
+sich aus einem geänderten String kein anderes Ziel ergibt als das dargestellte.
+Aufrufer-Prüfung: `safeHref` hat genau einen Aufrufer (`parseInline` der Dateiansicht,
+`markdown-view.tsx`). Chat, Wissens-Ansichten und Demo-Tour laufen über
+`shared/ui/markdown.ts` (`SAFE_HREF`/`isInternalHref`): dort wird nur bei
+`^https?://`/`mailto:` ein externer Anker, alles ohne Schema maximal ein Datei-Link
+mit `hrefFor(path)` (Hash-Route) — Steuerzeichen-präfixierte Schemata werden dort
+schon zu Text. Unverändert.
+
+**Test:** `apps/pwa/test/features/files/render-model.test.ts` — neu „Markdown:
+Steuerzeichen vor oder im Schema machen keinen Anker“ (rot ohne Fix:
+`expected '\u0001javascript:window.__xss=1' to be null`), Gegenprobe relative Pfade,
+`https:`, `mailto:`, `#…`. E2E `e2e/specs/file-viewers.spec.ts`: der Selektor
+`a[href^='javascript']` wird zu `md.locator("a")` (0), Datei enthält zusätzlich den
+C0-präfixierten Link (der NUL-Fall bleibt Unit-only: eine Datei mit NUL liefert der
+Hub als `application/octet-stream`, keine Markdown-Vorschau).
+
+**Gates:** `npx vitest run` render-model, link-policy, markdown, css-tokens,
+ui-primitives (5 Dateien, 54 Tests grün); `npm -w @ancientvoid/pwa run build`;
+`npm run lint`; `npm run typecheck`; `npx playwright test
+e2e/specs/file-viewers.spec.ts -g Markdown --project=mobile --repeat-each=2` (4 grün).
