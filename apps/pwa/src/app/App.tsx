@@ -1,3 +1,9 @@
+import { HubStatusDetails } from "./shell/HubStatusDetails.tsx";
+import type { TileRef } from "./workspace/tiles.ts";
+import { AreaLinks } from "./shell/AreaLinks.tsx";
+import { SessionPicker } from "./shell/SessionPicker.tsx";
+import { TabIcon } from "./TabIcon.tsx";
+import { ariaCombo, comboLabel } from "./shortcut-registry.ts";
 import { t } from "../shared/i18n/index.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { hubApi, type AdapterInfo, type AdapterUsage } from "./api.ts";
@@ -49,6 +55,7 @@ export function App({
   wide = false,
   dock = true,
   bell = false,
+  focused = null,
   tileNos,
 }: {
   /** `newTile`: Ctrl/⌘-click — open next to the others (EPIC-P18). */
@@ -66,11 +73,13 @@ export function App({
   wide?: boolean;
   /** EPIC-P43 T43.7: die Warteschlange als eigenes Fenster hat kein Dock (ADR-0053 Punkt 2). */
   dock?: boolean;
-  /** EPIC-P64 T64.4: Glocke als Flusselement im Topbar (nur am PC mit sichtbarer Liste — main.tsx rendert sie sonst). */
+  /** EPIC-P64 T64.4: Glocke als Flusselement im Topbar (bei sichtbarer Liste — main.tsx rendert sie sonst). */
   bell?: boolean;
+  focused?: TileRef | null;
   /** EPIC-P86 T86.7: Nummer der Kachel (1–4), in der eine Session rechts offen ist — für die Zuordnung auf den Übersichtskarten (nur PC-Spalte). */
   tileNos?: Map<string, number>;
 }) {
+  const [picking, setPicking] = useState(false);
   const shown: Page = wide ? "dashboard" : page;
   useEffect(() => setHere({ page, sessionId: null, hostId: null, sessionRevision: null }), [page]);
   const setPage = (p: Page) => {
@@ -182,28 +191,24 @@ export function App({
           </button>
         </h1>
         <div style="display: flex; gap: 10px; align-items: center">
-          {/* EPIC-P43 T43.8: die kleine Nyx — Gesamtzustand; Antippen öffnet das Blatt mit allem, was wartet. */}
-          <NyxButton online={!error} sessions={sessions ?? []} approvals={approvals} onChanged={() => setRetry((n) => n + 1)} />
-          {/* Real user feedback (2026-09-19): provider/quota detail used to
-           * sit inline on the Dashboard, dominating small screens before
-           * any session ever showed — moved to its own page, reached from
-           * here. */}
-          <button class="link-btn command-open" type="button" onClick={openCommandBar} aria-label={t("common.voice_order")} title={t("common.voice_order")}>
-            ✦
+          <button class="link-btn command-open" type="button" onClick={openCommandBar} aria-label={`${tApp("dock.search")} · ${t("common.voice_order")}`}
+            title={tApp("dock.searchTitle", { combo: comboLabel("command.toggle") })}
+            aria-keyshortcuts={ariaCombo("command.toggle")} data-shortcut="command.toggle">
+            <TabIcon name="suche" />
           </button>
-          <button class="link-btn" onClick={() => setPage("status")} title={t("common.provider_status")}>
-            {t("common.status")}
-          </button>
-          {/* Real connection health, not a decorative always-green dot — same
-           * classes SessionTail already uses for its own WS status. */}
-          <span class={`conn-dot ${error ? "closed" : "live"}`} title={error ? error : t("common.connected")} />
           {/* EPIC-P43 T43.7: die Warteschlange als eigenes Fenster (nur am PC, letzte Taste im Kopf). */}
           {shown === "dashboard" && <DetachButton target={{ kind: "queue" }} label={t("common.queue")} />}
           {/* Fenster am Handy (Entwurf 2026-12-03_fenster): ⧉ legt die Seite ab, die Zahl öffnet den Wechsler. */}
           {!wide && <PhoneWindowControls />}
-          {/* EPIC-P64 T64.4: am PC mit sichtbarer Liste sitzt die Glocke als
-           * Flusselement rechts im Kopf der Listenspalte — kein Overlay. */}
-          {bell && <NotificationCenter flow />}
+          {/* Am Handy zuletzt: so bleibt die Glocke rechts neben Meldungen frei (14-notifications.css). */}
+          <div class="status-pill">
+            <span class={`conn-dot ${error ? "closed" : "live"}`} title={error || t("common.connected")} />
+            <NyxButton online={!error} sessions={sessions ?? []} approvals={approvals} onChanged={() => setRetry((n) => n + 1)}
+              details={(close) => <HubStatusDetails focused={focused}
+                onOpenApprovals={() => { close(); setPage("approvals"); }}
+                onOpenStatus={() => { close(); setPage("status"); }} />} />
+            {bell && <NotificationCenter flow />}
+          </div>
           {/* EPIC-P104 (Nutzerauftrag 04.12., BUG-0353): am PC hängt der Mini-Player in der
            * Kachelleiste rechts von den Layout-Buttons (TileWorkspace); hier steht er nur
            * ohne Kachelleiste. Sichtbar erst, wenn ein Medium aktiv ist — ohne Medium rendert er null. */}
@@ -220,6 +225,8 @@ export function App({
         </div>
       )}
 
+      {!wide && <AreaLinks page={shown} />}
+      {picking && <SessionPicker sessions={sessions} onClose={() => setPicking(false)} onOpen={(session) => { setPicking(false); onOpen(session); }} />}
       {shown === "new" && (
         <CreateSession
           adapters={adapters}
@@ -277,7 +284,7 @@ export function App({
 
       {dock && (
         <div class="dock-stack">
-          <GlobalDock active={page} onNavigate={setPage} />
+          <GlobalDock onSessions={() => setPicking(true)} active={page} onNavigate={setPage} />
         </div>
       )}
     </div>

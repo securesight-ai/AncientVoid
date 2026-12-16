@@ -154,6 +154,15 @@ den Sollzustand. Die Abnahme erfordert zusätzlich die Specs aus Phase B.
 | P09, P15 | Werkzeuge in Detailspalte und Fenster | über Bereich und Unterseite, Fenster bleibt |
 | alle übrigen G-, S- und P-IDs | jeweiliger Inventarpfad | innerhalb der Zielseite unverändert, auch Direktlinks und Kürzel |
 
+Stand 16.12.2026, lokal geprüft. Merge und CI je PR nachhalten.
+
+- T103.1/.2 [#1271](https://github.com/securesight-ai/AncientVoid/pull/1271), Katalog und Zeichen.
+- T103.3 [#1274](https://github.com/securesight-ai/AncientVoid/pull/1274), Leiste, feste Gruppen und konfigurierbare Unterseiten.
+- T103.4 [#1275](https://github.com/securesight-ai/AncientVoid/pull/1275), Dock und Projektliste. Dateibaum und 3D bleiben bis zur gesicherten Ablösung als Schalter zugänglich.
+- T103.5/.6 Status im Nyx-Blatt. navigation-desktop, overview-shell, nyx-blatt,
+  nyx-fab, layout-desktop, Zoom, Fensterzahl, Glocke und alle drei Gruppen
+  im Funktionsinventar gezielt geprüft. Kein unabhängiger Timer für die Uhr mehr.
+
 ### Phase A — Icons
 
 - [ ] **T103.1** `TabIcon` erhält `swarms` (S1 Wabe) und `fabric` (F1 Pyramide);

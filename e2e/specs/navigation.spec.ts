@@ -21,7 +21,8 @@ test.describe("Navigation, Status und Einstellungen (P1.6)", () => {
   });
 
   test("die Status-Seite zeigt jeden Provider mit seinen Fähigkeiten", async ({ app }) => {
-    await app.getByRole("button", { name: "Status" }).click();
+    await app.locator(".nyx-button").click();
+    await app.locator(".hub-status-details").getByRole("button", { name: "Provider-Status" }).click();
     const opencode = app.locator(".provider-card").filter({ hasText: "opencode" });
     const dummy = app.locator(".provider-card").filter({ hasText: "dummy" });
     await expect(opencode).toContainText("v0.1.0");
@@ -52,22 +53,19 @@ test.describe("Navigation, Status und Einstellungen (P1.6)", () => {
 
   // EPIC-P34 T34.1 (AC-P34-1): Voice außerhalb einer Session entfällt, Medien rückt ins Dock, PC in die Einstellungen.
   // Das Voice-Sheet in der Session deckt weiter workspace.spec.ts ab („Sprache“).
-  // EPIC-P96 T96.11: „Fabric“ steht im Desktop-Dock hinter Swarms (sidebar.ts), im „Mehr“-Sheet und damit im Mobile-Dock hinter Notizen (ToolPane.tsx).
+  // P103: Am Handy liegen Swarms, Fabric und Automationen im Bereich Agenten.
   // EPIC-P104 (#775): Die Analyse ist eine eigene Seite (#/analyse, eigener Dock-Eintrag); der Medien-Hub
   // führt die Registry-Reiter. Die Fähigkeits-Chips (.media-caps) stehen seitdem auf der Analyse.
   test("AC-P34-1: das Dock führt Medien statt Voice, die Kopfzeile nur Befehl und Status @desktop", async ({ app, isMobile }) => {
-    const primary = ["Medien", "Analyse", "Notizen"];
-    const secondary = ["Automationen", "Einstellungen"];
-    const moreTools = isMobile ? ["Statistik", "Terminal", "Release-Notes", "Entwürfe", "Pentest"] : ["Statistik", "Terminal", "Release-Notes", "Pentest", "Entwürfe"];
     const labels = isMobile
-      ? ["Start", "Suchen", "Swarms", "Mehr", ...primary, "Fabric", ...secondary, ...moreTools, "Dateibaum"]
-      : ["Start", "Suchen", "Projektansicht", "Session", "Swarms", "Fabric", ...primary, ...secondary, "3D an/aus", ...moreTools];
+      ? ["Start", "Sessions", "Agenten", "Mehr"]
+      : ["Start", "Suchen", "Projektansicht", "Session", "Swarms", "Fabric", "Automationen", "Medien", "Analyse", "Notizen", "Entwürfe", "3D an/aus", "Statistik", "Terminal", "Release-Notes", "Pentest", "Provider-Status", "Am PC eintippen"];
     await expect(app.locator(".dock .lb")).toHaveText(labels);
     await expect(app.locator(".dock").getByRole("button", { name: "Voice" })).toHaveCount(0);
     const head = app.locator(".topbar").first();
     await expect(head.getByRole("button", { name: "Medien" })).toHaveCount(0);
     await expect(head.getByRole("button", { name: "PC", exact: true })).toHaveCount(0);
-    await expect(head.getByRole("button", { name: "Status" })).toBeVisible();
+    await expect(head.locator(".status-pill .nyx-button")).toBeVisible();
     await dockGo(app, "Medien");
     await expect(app).toHaveURL(/#\/medien$/);
     await expect(medienSeite(app)).toBeVisible();
@@ -88,7 +86,7 @@ test.describe("Navigation, Status und Einstellungen (P1.6)", () => {
   // BUG-0359: Die Grundregel des Handydocks bricht um. In der Spalte der PC-Sidebar wurden daraus bei
   // 17 Einträgen und 800 px Fensterhöhe drei Spalten: Die Einträge lagen verdeckt rechts der Leiste,
   // und nach einem Klick auf einen Eintrag stand „Sidebar minimieren“ außerhalb des Bilds.
-  test("BUG-0359: die Sidebar bleibt bei 17 Einträgen und 800 px Höhe eine Spalte @desktop", async ({ app }) => {
+  test("BUG-0359: die Sidebar bleibt bei vielen Einträgen und 800 px Höhe eine Spalte @desktop", async ({ app }) => {
     await app.setViewportSize({ width: 1280, height: 800 });
     await app.reload();
     const rail = (await app.locator(".split-list .dock-stack").boundingBox())!;
@@ -105,6 +103,7 @@ test.describe("Navigation, Status und Einstellungen (P1.6)", () => {
       el.scrollTop = el.scrollHeight;
     });
     await expect(app.locator(".sidebar").getByRole("button", { name: "Entwürfe", exact: true })).toBeInViewport();
+    await expect(app.locator(".sidebar").getByRole("button", { name: "Am PC eintippen", exact: true })).toBeInViewport();
     await expect(app.locator(".sidebar").getByRole("button", { name: "Sidebar konfigurieren", exact: true })).toBeInViewport();
   });
 });

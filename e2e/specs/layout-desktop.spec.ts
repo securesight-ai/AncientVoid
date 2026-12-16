@@ -46,9 +46,10 @@ test.describe("Desktop (T8.5, AC-P8-6)", () => {
       head.getByRole("button", { name: "Kachel 1 in eigenem Fenster öffnen" }).boundingBox(),
     ]);
     expect(tabBox!.y).toBeLessThan(headBox!.y + headBox!.height);
-    expect(tabBox!.y + tabBox!.height).toBeLessThanOrEqual(titleBox!.y + 1);
-    expect(titleBox!.width).toBeGreaterThan(headBox!.width * 0.9);
-    expect(detachBox!.x).toBeGreaterThan(tabBox!.x + tabBox!.width - 1);
+    const context = (await head.locator(".session-top-meta").boundingBox())!;
+    expect(titleBox!.y + titleBox!.height).toBeLessThanOrEqual(context.y + 1);
+    expect(context.y + context.height).toBeLessThanOrEqual(tabBox!.y + 1);
+    expect(detachBox!.x).toBeGreaterThanOrEqual(titleBox!.x + titleBox!.width - 1);
     await expect(app.locator(".tile-rail")).toHaveCount(0);
     await sessionTab(app.locator(".tile").first(), "Bericht");
     // Der Bericht gehört zu „Änderungen“: dort steht die Markierung, auch wenn er über „Mehr“ geöffnet wurde.

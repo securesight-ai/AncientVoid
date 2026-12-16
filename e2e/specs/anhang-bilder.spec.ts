@@ -15,6 +15,7 @@ test.describe("Bild einfügen, Bild öffnen, Bild-Link", () => {
     await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant"), "first answer");
     await app.goto(`${hub.origin}/#/sessions/${id}`);
     await app.getByRole("button", { name: "Chat" }).click();
+    await expect(app.locator(".composer-input")).toBeVisible();
 
     const Beweis = await app.evaluate(async () => {
       const feld = document.querySelector(".composer-input");
@@ -113,6 +114,7 @@ async function bildEinfuegen(app: Page) {
     await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant"), "first answer");
     await app.goto(`${hub.origin}/#/sessions/${id}`);
     await app.getByRole("button", { name: "Chat" }).click();
+    await expect(app.locator(".composer-input")).toBeVisible();
     const Beweis = await bildEinfuegen(app);
     expect(Beweis.fehler).toBeUndefined();
 
@@ -144,6 +146,7 @@ async function bildEinfuegen(app: Page) {
     await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant"), "first answer");
     await app.goto(`${hub.origin}/#/sessions/${id}`);
     await app.getByRole("button", { name: "Chat" }).click();
+    await expect(app.locator(".composer-input")).toBeVisible();
     await app.getByLabel("Dateien anhängen").setInputFiles([beispiel("dokument.docx")]);
     await expect(app.locator(".composer .attachment-chip")).toHaveCount(1);
     await app.getByRole("button", { name: "Senden" }).click();

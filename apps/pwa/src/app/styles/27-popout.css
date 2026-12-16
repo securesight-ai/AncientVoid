@@ -249,6 +249,25 @@ html:has(.popout-shell) body {
   display: inline;
 }
 
+/* Im umbrechenden Listenkopf schwebt das Wort unter der Taste: wüchse sie, spränge sie unter dem Mauszeiger weg. */
+.topbar .detach-btn {
+  position: relative;
+}
+
+.topbar .detach-word {
+  position: absolute;
+  top: calc(100% + var(--space-1));
+  left: 50%;
+  translate: -50%;
+  padding: var(--space-1) var(--space-2);
+  color: var(--fg);
+  background: var(--bg-elev);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 .detach-blocked {
   color: var(--warn);
   font-size: var(--text-sm);

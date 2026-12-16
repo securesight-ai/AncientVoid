@@ -151,7 +151,7 @@ test.describe("Nyx-FAB (Speech-to-Text)", () => {
     await app.setViewportSize({ width: 390, height: 800 });
     const id = await hub.createSession({ adapter: "claude", prompt: "LANGSAM erste Frage" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await expect(app.getByRole("button", { name: "Pause" })).toBeVisible();
+    await expect(app.getByRole("button", { name: "Steuern", exact: true })).toBeVisible();
     await expect
       .poll(async () => {
         const [fab, dock] = await Promise.all([app.locator('[data-testid=nyx-fab]').boundingBox(), app.locator(".dock-stack").boundingBox()]);

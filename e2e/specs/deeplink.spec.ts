@@ -1,4 +1,4 @@
-import { test, expect, sessionTab } from "../support/fixtures.ts";
+import { sessionControl, test, expect, sessionTab } from "../support/fixtures.ts";
 
 test.describe("Deep-Link und Attach (AC-P5-5)", () => {
   test("ein Session-Link öffnet nach Reload dieselbe Session @desktop", async ({ app, hub }) => {
@@ -38,7 +38,7 @@ test.describe("Deep-Link und Attach (AC-P5-5)", () => {
       await app.goto(`${hub.origin}/#/sessions/${id}`);
       await sessionTab(app, "Bericht");
       await expect(app.locator("[data-testid=attach-cmd-card] code")).toHaveText(`tmux attach -t ancientvoid-${id}`);
-      await app.getByRole("button", { name: "Stop" }).click();
+      await sessionControl(app, "Stop");
       await expect(app.locator(".topbar .status")).toHaveAttribute("data-status", "stopped");
       await expect(app.locator("[data-testid=attach-cmd-card]")).toHaveCount(0);
     });
@@ -84,7 +84,7 @@ test.describe("Deep-Link und Attach (AC-P5-5)", () => {
     await expect(app.locator("[data-testid=worktree-path]")).toHaveText(workdir);
     await expect(app.locator("[data-testid=worktree-open]")).toHaveText(`code ${workdir}`);
 
-    await app.getByRole("button", { name: "Stop" }).click();
+    await sessionControl(app, "Stop");
     await expect(app.locator(".topbar .status")).toHaveAttribute("data-status", "stopped");
     await hub.until(async () => (await hub.events(id)).some((e) => e.payload.kind === "session.worktree_kept"), "worktree kept");
     const { existsSync } = await import("node:fs");

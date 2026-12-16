@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { test, expect, openApprovals, sessionTab } from "../support/fixtures.ts";
+import { sessionControl, test, expect, openApprovals, sessionTab } from "../support/fixtures.ts";
 
 test.describe("Harness-Parität (EPIC-P7)", () => {
   test("T7.1: Modell aus dem Katalog des Harness wählen, nur wo der Harness eines nimmt", async ({ app, hub }) => {
@@ -444,7 +444,7 @@ test.describe("ACP-Harness (T7.2)", () => {
     await expect(app.locator(".queue-list")).toContainText("Zwischendurch!");
     const before = (await hub.events(id)).filter((e) => e.payload.kind === "session.queued");
     expect(before).toHaveLength(1);
-    await app.getByRole("button", { name: "Stop" }).click();
+    await sessionControl(app, "Stop");
     await expect(app.locator(".topbar .status")).toHaveAttribute("data-status", "stopped");
     const queued = await hub.api<unknown[]>(`/api/sessions/${id}/queue`);
     expect(queued.body).toHaveLength(0);
@@ -505,7 +505,8 @@ test.describe("Codex app-server (T7.2)", () => {
     await expect(app.locator(".tail-scroll").getByText(/Antwort auf: Bitte WERKZEUG · Codex · Ausgabe hallo-codex \(accept\)/)).toBeVisible();
     await expect(app.locator(".topbar .status")).toHaveAttribute("data-status", "idle");
     await app.goto(hub.origin);
-    await app.getByRole("button", { name: "Status" }).click();
+    await app.locator(".nyx-button").click();
+    await app.locator(".hub-status-details").getByRole("button", { name: "Provider-Status" }).click();
     // ADR-0004 Nachtrag: codex quota from account/rateLimits — 12 % of 5 h used
     await expect(app.locator(".provider-card").filter({ hasText: "codex" })).toContainText(/5 ?h[^0-9]*12/);
   });

@@ -96,6 +96,7 @@ const de = {
   "session.choose_dash": "— wählen —",
   "session.choose_target_first": "Zuerst ein Ziel wählen",
   "session.claude_attach": "claude attach",
+  "session.collapse_turn": "Letzten Zug einklappen",
   "session.collect_send": "{n} {word} sammeln und senden",
   "session.commits_all_changes_on": "Committet alle Änderungen auf",
   "session.conflict_in_session":
@@ -112,6 +113,8 @@ const de = {
   "session.continue_on_desktop":
     "Am Desktop weiterarbeiten — dieselbe Session, nicht eine Kopie. Funktioniert\n        sicher, während der Agent gerade aktiv einen Zug ausführt; dazwischen evtl.\n        „session not found\", falls gerade kein Prozess läuft:",
   "session.continue_on_other_device": "Weiterarbeiten auf einem anderen Gerät",
+  "session.control": "Steuern",
+  "session.danger": "Gefahr",
   "session.delete_failed": "Löschen fehlgeschlagen",
   "session.delete_forever_q":
     "Session endgültig löschen? Eine laufende archivierte Session wird gestoppt. Verlauf, Statistik und Worktree werden entfernt.",
@@ -145,6 +148,7 @@ const de = {
   "session.estimate_too_few": "Schätzung ab 5 Läufen (bisher {n})",
   "session.eta_short": "≈ noch {eta}",
   "session.eta_suffix": " · noch ca. {eta}",
+  "session.expand_turn": "Letzten Zug aufklappen",
   "session.fachliche_statusnotiz": "Fachliche Statusnotiz",
   "session.factory_dash": "Factory ·",
   "session.failed_reason": "Gescheitert ({reason}).",
@@ -200,6 +204,7 @@ const de = {
   "session.lines_range": "Zeilen {a}–{b}",
   "session.logs": "Logs",
   "session.long_text_loading": "Langer Text wird geladen …",
+  "session.main_group": "Main",
   "session.main_sync_autoresolved": "Automatisch gunsten der Session gelöst: {files}",
   "session.main_sync_badge_action": "main einmischen — Konflikte gunsten der Session lösen",
   "session.main_sync_conflicts_hint":
@@ -333,6 +338,7 @@ const de = {
   "session.sent": "gesendet",
   "session.show_controls": "Steuerung einblenden",
   "session.show_full_title": "Sitzungsdetails anzeigen",
+  "session.show_stream": "Vollständigen Stream anzeigen",
   "session.show_window": "Fenster zeigen",
   "session.since_dash": "· seit",
   "session.skipped_detail": "Übersprungen ({reason}{detail}).",
@@ -492,6 +498,7 @@ const en: Record<keyof typeof de, string> = {
   "session.choose_dash": "— choose —",
   "session.choose_target_first": "Choose a target first",
   "session.claude_attach": "claude attach ",
+  "session.collapse_turn": "Collapse latest turn",
   "session.collect_send": "Collect {n} {word} and send",
   "session.commits_all_changes_on": "Commits all changes on",
   "session.conflict_in_session":
@@ -508,6 +515,8 @@ const en: Record<keyof typeof de, string> = {
   "session.continue_on_desktop":
     "Continue on the desktop — the same session, not a copy. Works\n        safely while the agent is actively running a turn; in between possibly\n        \"session not found\", if no process is running just then:",
   "session.continue_on_other_device": "Continue on another device",
+  "session.control": "Controls",
+  "session.danger": "Danger",
   "session.delete_failed": "Delete failed",
   "session.delete_forever_q":
     "Delete session permanently? A running archived session will be stopped. History, statistics and worktree are removed.",
@@ -541,6 +550,7 @@ const en: Record<keyof typeof de, string> = {
   "session.estimate_too_few": "estimate after 5 runs ({n} so far)",
   "session.eta_short": "≈ {eta} left",
   "session.eta_suffix": " · about {eta} left",
+  "session.expand_turn": "Expand latest turn",
   "session.fachliche_statusnotiz": "Status note",
   "session.factory_dash": "Factory ·",
   "session.failed_reason": "Failed ({reason}).",
@@ -594,6 +604,7 @@ const en: Record<keyof typeof de, string> = {
   "session.lines_range": "Lines {a}–{b}",
   "session.logs": "Logs",
   "session.long_text_loading": "Long text is loading …",
+  "session.main_group": "Main",
   "session.main_sync_autoresolved": "Auto-resolved in favor of the session: {files}",
   "session.main_sync_badge_action":
     "Merge from main — resolve conflicts in favor of the session",
@@ -727,6 +738,7 @@ const en: Record<keyof typeof de, string> = {
   "session.sent": "sent",
   "session.show_controls": "Show controls",
   "session.show_full_title": "Show session details",
+  "session.show_stream": "Show full stream",
   "session.show_window": "Show window",
   "session.since_dash": "· since",
   "session.skipped_detail": "Skipped ({reason}{detail}).",

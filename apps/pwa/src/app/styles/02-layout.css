@@ -120,6 +120,8 @@ html:has(#app > .session-live),
 html:has(#app > .session-live) body {
   /* P43.5: kurze Verläufe dürfen das Aktionsmenü nicht am body-Rand abschneiden. */
   min-height: calc(100dvh / var(--ui-zoom));
+  /* Bei 200 % Zoom und großer Schrift füllt der Kopf das Fenster; die Seite wächst trotzdem nicht. */
+  max-height: calc(100dvh / var(--ui-zoom));
   overflow: hidden;
 }
 
@@ -151,6 +153,7 @@ a {
   background: var(--bg);
   z-index: var(--z-sticky);
   border-bottom: 1px solid var(--bg-chip);
+  flex-wrap: wrap;
   /* Platz für die Benachrichtigungsglocke (früher 14-notifications.css). */
   padding-right: 44px;
 }
@@ -664,19 +667,4 @@ a {
 .files-body .file-hex {
   overflow-y: visible;
   overflow-x: auto;
-}
-
-/* BUG-0279: Die fixe Statusleiste (ab 1280 px) ueberdeckte den unteren Rand der
- * Shell — die letzten Karten der Uebersicht lagen hinter ihr, und beim
- * Rauszoomen wuchs die Shell sichtbar ueber den Fensterrand. Die Shell endet
- * jetzt an der Oberkante der Leiste, in jeder Zoomstufe (docs/zoom-robuste-flaechen.md). */
-@media (min-width: 1280px) {
-  /* Die Groesse kommt hier vom Container: `#app:has(.split) .split` ist als Flex-Kind
-   * spezifischer als jede .split-Hoehe, also muss der Abzug am Container stehen. */
-  #app:has(.split) {
-    height: calc(100dvh / var(--ui-zoom) - var(--status-bar-h));
-  }
-  .app-page:has(> .dashboard) {
-    height: calc(100dvh / var(--ui-zoom) - var(--status-bar-h) - env(safe-area-inset-top));
-  }
 }

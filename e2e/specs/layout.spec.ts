@@ -24,10 +24,17 @@ test.describe("Layout (T8.5, AC-P8-5)", () => {
   test("Stop steht abseits von Senden, Zurück führt zur Übersicht, ⋯ hält den Rest", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "opencode", prompt: "Arbeite LANGSAM" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    const stop = app.locator(".session-topbar").getByRole("button", { name: "Stop" });
+    const head = app.locator(".session-topbar");
+    await expect(head.locator(".session-top-actions .session-top-title")).toBeVisible();
+    await expect(head.locator(".session-top-meta + .subtabs-wrap")).toBeVisible();
+    await head.getByRole("button", { name: "Steuern", exact: true }).click();
+    const stop = app.getByRole("dialog", { name: "Steuern" }).getByRole("button", { name: "Stop" });
     await expect(stop).toBeVisible();
+    await app.keyboard.press("Escape");
     await expect(app.locator(".composer-actions").getByRole("button", { name: "Stop" })).toHaveCount(0);
     await app.getByLabel("Weitere Aktionen").click();
+    await expect(app.locator(".session-menu [role=group]").first()).toHaveAccessibleName("Session");
+    await expect(app.locator(".session-menu [role=group]").last()).toHaveAccessibleName("Gefahr");
     await app.locator(".session-menu").getByRole("button", { name: "Umbenennen" }).click();
     await app.getByLabel("Neuer Titel").fill("Langsamer Lauf");
     await app.getByRole("button", { name: "OK" }).click();

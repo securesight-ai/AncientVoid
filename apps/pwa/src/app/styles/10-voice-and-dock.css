@@ -152,7 +152,7 @@
   padding-right: 44px;
 }
 
-.session-topbar > .session-top-heading {
+.session-topbar .session-top-heading {
   width: 100%;
 }
 
@@ -192,15 +192,22 @@
   row-gap: 4px;
 }
 
-/* Alles nach den Reitern steht rechts beisammen — auch in der zweiten Zeile. */
-.tile-top .tile-tabs + * {
-  margin-left: auto;
+.session-topbar .session-top-actions { align-items: center; gap: 5px; flex-wrap: wrap; }
+.session-topbar .session-top-main { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1 1 100px; }
+/* In schmalen Kacheln brechen die Tasten um, statt den Titel auf null zu drücken. */
+.tile-top .session-top-main { flex-basis: 240px; }
+.session-top-main .session-top-heading { min-width: 0; flex: 1; }
+/* Die Reiter stehen im Kopf: die Steuerung lässt ihm bei starkem Zoom Platz und scrollt selbst. */
+@media (max-width: 699px) {
+  #app > .session-live .dock-stack { max-height: calc(100dvh / var(--ui-zoom) - 240px); }
 }
-
-.tile-top .session-top-main {
-  flex: 1 1 160px;
-}
-
+.session-topbar .session-top-meta { display: flex; align-items: center; gap: 5px; overflow-x: auto; }
+.session-top-meta > span { flex: none; background: var(--bg-chip); border-radius: 999px; padding: 2px 6px; }
+.session-topbar .session-controls { min-height: 44px; padding-inline: 8px; }
+.session-menu-items > [role="group"] { display: grid; }
+.session-menu-items > [role="group"] > strong { padding: 8px 14px; font-size: var(--text-sm); background: var(--bg-chip); }
+.session-danger > strong { color: var(--err); }
+.session-topbar .tile-tabs { border-right: 0; padding-right: 0; }
 .tile-top .stop-btn {
   padding: 4px 10px;
 }
@@ -358,4 +365,16 @@
 .session-handover-mark {
   color: var(--fg-dim);
   flex-shrink: 0;
+}
+
+.more-area { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.more-area h3 { grid-column: 1 / -1; margin: 8px 0 0; }
+.more-sheet .more-item, .session-picker .more-item { min-width: 0; overflow-wrap: anywhere; }
+.session-picker h3 { overflow-wrap: anywhere; }
+.session-picker .more-item { width: 100%; justify-content: space-between; }
+.command-open .tab-icon { width: 20px; height: 20px; }
+.area-links a { gap: 6px; }
+.area-links .tab-icon { width: 18px; height: 18px; }
+@media (forced-colors: active) {
+  .area-links a[aria-current], .dock-item.active { outline: 2px solid Highlight; outline-offset: -3px; }
 }
