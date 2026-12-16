@@ -101,6 +101,8 @@ nur im `.split-list`-Rahmen, den `main.tsx:96` (`WIDE`) erst ab 700 × 521 aufba
 Handy stand die senkrechte Leiste deshalb in der Handy-Fassung des `.dock-stack`
 (`10-voice-and-dock.css:17`: fixiert, volle Breite, so hoch wie der Inhalt) über der Seite.
 
+**PR:** [#1365](https://github.com/securesight-ai/AncientVoid/pull/1365) (Fixes #1364), gestapelt auf #1362 (BUG-0354).
+
 **Änderung:** `Dock.tsx` nutzt dieselbe Grenze wie `WIDE` (`(min-width: 700px) and (min-height:
 521px)`); darunter rendert das Dock am unteren Rand wie im Hochformat. Test:
 `e2e/specs/dock-querformat.spec.ts` (neu). Gestapelt auf dem Fix zu BUG-0354 (#1362), dessen Spec
