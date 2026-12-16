@@ -151,6 +151,7 @@ a {
   background: var(--bg);
   z-index: var(--z-sticky);
   border-bottom: 1px solid var(--bg-chip);
+  flex-wrap: wrap;
   /* Platz für die Benachrichtigungsglocke (früher 14-notifications.css). */
   padding-right: 44px;
 }

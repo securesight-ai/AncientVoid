@@ -89,11 +89,15 @@ test.describe("Medien-Hub (P104)", () => {
       expect(barBox && miniBox && miniBox.x + miniBox.width <= barBox.x + barBox.width, "Mini endet in der Leiste").toBe(true);
       expect(await mini.evaluate((el) => el.scrollWidth <= el.clientWidth + 1), "Mini schneidet eigene Tasten ab").toBe(true);
     }
-    // Unter 1280 px sitzt die Glocke im Fenstereck vor dem rechten Ende der Kachelleiste:
+    // Bei eingeklappter Liste sitzt die Glocke im Fenstereck vor dem rechten Ende der Kachelleiste
+    // (sonst in der Status-Pille des Listenkopfs, EPIC-P103):
     // die Leiste hält den Platz frei, der Mini-Player endet links von ihr.
+    await bar.getByRole("button", { name: "Liste einklappen" }).click();
+    await expect(app.locator(".notif-bell.corner")).toBeVisible();
     const cornerBellBox = await app.locator(".notif-bell.corner").boundingBox();
     const narrowBox = await mini.boundingBox();
     expect(cornerBellBox && narrowBox && narrowBox.x + narrowBox.width <= cornerBellBox.x, "Mini endet links von der Eck-Glocke").toBe(true);
+    await bar.getByRole("button", { name: "Liste ausklappen" }).click();
     await mini.getByRole("button", { name: "Lauter" }).click();
     await expect(mini).toBeVisible();
     // Endet das Medium, ist die Tastatur-Zeile wieder ganz da — auch dort, wo sie dem Mini weichen musste.

@@ -196,6 +196,11 @@ export function App({
             aria-keyshortcuts={ariaCombo("command.toggle")} data-shortcut="command.toggle">
             <TabIcon name="suche" />
           </button>
+          {/* EPIC-P43 T43.7: die Warteschlange als eigenes Fenster (nur am PC, letzte Taste im Kopf). */}
+          {shown === "dashboard" && <DetachButton target={{ kind: "queue" }} label={t("common.queue")} />}
+          {/* Fenster am Handy (Entwurf 2026-12-03_fenster): ⧉ legt die Seite ab, die Zahl öffnet den Wechsler. */}
+          {!wide && <PhoneWindowControls />}
+          {/* Am Handy zuletzt: so bleibt die Glocke rechts neben Meldungen frei (14-notifications.css). */}
           <div class="status-pill">
             <span class={`conn-dot ${error ? "closed" : "live"}`} title={error || t("common.connected")} />
             <NyxButton online={!error} sessions={sessions ?? []} approvals={approvals} onChanged={() => setRetry((n) => n + 1)}
@@ -204,10 +209,6 @@ export function App({
                 onOpenStatus={() => { close(); setPage("status"); }} />} />
             {bell && <NotificationCenter flow />}
           </div>
-          {/* EPIC-P43 T43.7: die Warteschlange als eigenes Fenster (nur am PC, letzte Taste im Kopf). */}
-          {shown === "dashboard" && <DetachButton target={{ kind: "queue" }} label={t("common.queue")} />}
-          {/* Fenster am Handy (Entwurf 2026-12-03_fenster): ⧉ legt die Seite ab, die Zahl öffnet den Wechsler. */}
-          {!wide && <PhoneWindowControls />}
           {/* EPIC-P104 (Nutzerauftrag 04.12., BUG-0353): am PC hängt der Mini-Player in der
            * Kachelleiste rechts von den Layout-Buttons (TileWorkspace); hier steht er nur
            * ohne Kachelleiste. Sichtbar erst, wenn ein Medium aktiv ist — ohne Medium rendert er null. */}

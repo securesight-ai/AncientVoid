@@ -99,6 +99,11 @@
   pointer-events: none;
 }
 
+/* Am Handy endet die Kopfzeile mit der Glocke in der Status-Pille, weiter innen als die Eck-Glocke. */
+@media (max-width: 699px) {
+  .status-pill > .toast-stack { right: calc(76px + env(safe-area-inset-right)); }
+}
+
 .toast-stack:empty {
   display: none;
 }
