@@ -111,7 +111,7 @@ Zeilen gelten für den Beobachtungsstand `169b93c57` wie für `main`
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (URL in `forge:`)
-- [x] `bugfix` (PR folgt)
+- [x] `bugfix` (PR #1355)
 
 ## Fix (16.12.2026)
 
@@ -138,3 +138,5 @@ Einstellungen (`filter`, `controlsHidden`) stehen, dasselbe Token räumt nichts.
 **Gates:** `npx vitest run` device-store, session-token, seen, event-filter,
 hand-over (5 Dateien, 30 Tests grün); `npm -w @ancientvoid/pwa run build`;
 `npm run lint`; `npm run typecheck`; `npm run check:max-lines`; `npm run check:ids`.
+
+**PR:** https://github.com/securesight-ai/AncientVoid/pull/1355
