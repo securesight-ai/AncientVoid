@@ -1,9 +1,10 @@
-import type { NormalizedEvent } from "@ancientvoid/contracts";
+import type { NormalizedEvent, SessionRecord } from "@ancientvoid/contracts";
 
 /** K5: the prompt travels as a user event — it must stay under the 4 KB payload limit. */
 export const HANDOVER_PROMPT_MAX = 3500;
 
 export interface HandoverContext {
+  source?: Pick<SessionRecord, "id" | "workspaceMode" | "worktreeSha" | "project">;
   adapter: string;
   model: string | null;
   /** The provider.error that stopped the run, when there is one. */
@@ -69,6 +70,21 @@ function darkRun(sorted: readonly NormalizedEvent[]): { lines: string[]; branch:
   };
 }
 
+/** Herkunft aus dem Session-Record. Der Arbeitsort des Ziels wird erst bei create bestimmt. */
+function sourceLines(source: HandoverContext["source"]): string[] {
+  if (!source) return [];
+  const { id, workspaceMode, worktreeSha, project } = source;
+  const lines = [`Quell-Session: ${id}`, `Projekt: ${clip(project, 240)}`];
+  if (workspaceMode === "worktree") {
+    lines.push(`Worktree-ID: ${id}`);
+    if (worktreeSha) lines.push(`Basis: ${worktreeSha.slice(0, 12)} (beim Start)`);
+  } else {
+    lines.push(`Arbeitsort der Quelle: ${workspaceMode === "direct" ? "Projekt direkt" : "unbekannt"}`);
+  }
+  lines.push("Lokale Änderungen werden nicht automatisch kopiert. Prüfe Arbeitsort und Branch der Quelle vor der Übernahme.");
+  return lines;
+}
+
 /**
  * EPIC-P21 T21.2: what the next provider needs to carry on — the task, where it stood, what ran.
  * Derived from the event stream only; the working directory holds the actual changes.
@@ -92,6 +108,7 @@ export function buildHandoverPrompt(events: readonly NormalizedEvent[], ctx: Han
     "",
     "Ursprünglicher Auftrag:",
     task ? clip(textOf(task), 1000) : "(nicht im Verlauf)",
+    ...sourceLines(ctx.source),
     ...(dark?.lines ?? []),
     ...(lastPrompt ? ["", "Letzte Eingabe:", clip(textOf(lastPrompt), 600)] : []),
     ...(answers.length > 0 ? ["", "Zuletzt gesagt:", ...answers.map((e) => `- ${clip(textOf(e), 300)}`)] : []),
@@ -101,7 +118,7 @@ export function buildHandoverPrompt(events: readonly NormalizedEvent[], ctx: Han
       ? `Wechsle in den Worktree (\`cd ${dark.workDir}\`; dort ist ${dark.branch} ausgecheckt — ein zweiter Checkout desselben Branches scheitert), prüfe \`git status\` und \`git log\`, wiederhole nichts Erledigtes und führe die Arbeit zu Ende. Merge nur mit ausdrücklichem Auftrag.`
       : dark?.branch
       ? `Wechsle auf den Branch (\`git switch ${dark.branch}\`; ist er anderswo ausgecheckt, arbeite dort), prüfe \`git status\` und \`git log\`, wiederhole nichts Erledigtes und führe die Arbeit zu Ende. Merge nur mit ausdrücklichem Auftrag.`
-      : "Das Arbeitsverzeichnis enthält schon die bisherigen Änderungen. Prüfe zuerst `git status` und `git diff`, wiederhole nichts Erledigtes und mache dort weiter, wo es aufgehört hat.",
+      : "Prüfe den Stand mit `git status` und `git diff`, bevor du fortsetzt. Fehlen Änderungen, kläre die Übernahme aus der Quelle.",
   ];
   const text = redactSecrets(lines.join("\n"));
   return text.length > HANDOVER_PROMPT_MAX ? `${text.slice(0, HANDOVER_PROMPT_MAX - 1)}…` : text;
