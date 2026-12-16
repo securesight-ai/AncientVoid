@@ -91,6 +91,7 @@ ohne Prozessstart, liest dort `HEAD` und liefert `isWorktree` sowie
 Config: additives `projectIgnore` (Ordnernamen, exakt oder `präfix*`; Pfade
 scheitern im Schema), durchgereicht bis `GET /api/projects`. PWA: Worktrees
 mit Hauptprojekt stehen nativ per `optgroup` unter ihrem Haupt-Checkout
-(„Haupt-Checkout" plus Varianten mit Branch und „— Worktree"), Worktrees ohne
-Hauptprojekt in der Liste bleiben oben, gekennzeichnet. Doku:
+(Optionstexte `name (branch)` bzw. `haupt · variante (branch) — Worktree`, selbsterklärend
+auch dort, wo ein Handy das optgroup-Label nicht zeigt), Worktrees ohne
+Hauptprojekt in der Liste bleiben oben als eigene Option `name (branch) — Worktree`. Doku:
 `docs/configuration.md`, `docs/funktionsinventar.md` G45, `docs/testing-e2e.md`.

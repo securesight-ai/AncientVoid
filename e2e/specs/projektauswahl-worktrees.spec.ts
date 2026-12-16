@@ -21,12 +21,12 @@ test.describe("Projektauswahl mit Worktrees (BUG-0388)", () => {
     const auswahl = app.getByRole("combobox", { name: "Projekt" });
     const gruppe = auswahl.locator("optgroup").and(auswahl.locator('[label="alpha (main)"]'));
     await expect(gruppe).toHaveCount(1);
-    await expect(gruppe.locator("option")).toHaveText(["Haupt-Checkout", "alpha-variante (feat/bug-0388) — Worktree"]);
+    await expect(gruppe.locator("option")).toHaveText(["alpha (main)", "alpha · alpha-variante (feat/bug-0388) — Worktree"]);
     await expect(gruppe.locator("option").first()).toHaveAttribute("value", hub.alpha);
     const option = gruppe.locator("option").nth(1);
     await expect(option).toHaveAttribute("value", worktree);
     // beta hat keinen Worktree: bleibt eine flache Option ohne Gruppe.
-    await expect(auswahl.locator("option")).toHaveText(["Haupt-Checkout", "alpha-variante (feat/bug-0388) — Worktree", "beta (main)"]);
+    await expect(auswahl.locator("option")).toHaveText(["alpha (main)", "alpha · alpha-variante (feat/bug-0388) — Worktree", "beta (main)"]);
 
     await auswahl.selectOption(worktree);
     await expect(app.locator("input[placeholder='/home/user/repo']")).toHaveValue(worktree);

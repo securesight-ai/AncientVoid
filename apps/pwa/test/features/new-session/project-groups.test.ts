@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupProjects } from "../../../src/features/new-session/application/project-groups.ts";
+import { groupProjects, projectLabel } from "../../../src/features/new-session/application/project-groups.ts";
 import type { NewSessionProject } from "../../../src/features/new-session/application/ports.ts";
 
 const p = (name: string, extra: Partial<NewSessionProject> = {}): NewSessionProject => ({ name, path: `/repos/${name}`, branch: "main", ...extra });
@@ -23,6 +23,13 @@ describe("groupProjects (BUG-0388)", () => {
       { main: lost, worktrees: [], worktree: true },
       { main: solo, worktrees: [], worktree: true },
     ]);
+  });
+
+  it("benennt jeden Eintrag so, dass die Option ohne optgroup-Label trägt", () => {
+    const main = p("AncientVoid");
+    const [gruppe] = groupProjects([main, p("av-feat", { branch: "feat/x", isWorktree: true, worktreeOf: main.path })]);
+    expect(gruppe!.worktrees.map((w) => projectLabel(w))).toEqual(["av-feat (feat/x)"]);
+    expect(projectLabel(p("ohne-branch", { branch: null }))).toBe("ohne-branch");
   });
 
   it("ändert nichts für eine Liste ohne Worktree-Merkmale (älterer Hub)", () => {

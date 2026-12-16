@@ -20,3 +20,8 @@ export function groupProjects(projects: readonly NewSessionProject[]): ProjectGr
   }
   return [...groups.values()];
 }
+
+/** Optionstext eines Eintrags: Name, dazu der Branch, wenn es einer ist. */
+export function projectLabel(project: NewSessionProject): string {
+  return `${project.name}${project.branch ? ` (${project.branch})` : ""}`;
+}

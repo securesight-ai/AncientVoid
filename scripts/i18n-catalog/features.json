@@ -6865,11 +6865,6 @@
       "en": "Model thinks (reasoning)"
     },
     {
-      "key": "newsession.main_checkout",
-      "de": "Haupt-Checkout",
-      "en": "main checkout"
-    },
-    {
       "key": "newsession.multiple_sessions_accept",
       "match": "Mehrere Sessions in diesem Ordner — ich nehme das Überschreibrisiko in Kauf.",
       "de": "Mehrere Sessions in diesem Ordner — ich nehme das Überschreibrisiko in Kauf.",
