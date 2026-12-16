@@ -9,11 +9,14 @@
  * - The default server carries the production hub's workers: a session is
  *   orphaned only when its `@ancientvoid_logdir` no longer exists on disk.
  *   Sessions without that marker (older hubs) stay — never guess.
+ * - BUG-0387: processes outside tmux (session-processes.ts): a session's
+ *   processes whose tmux session and session directory are both gone.
  */
 import { spawn } from "node:child_process";
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, dirname } from "node:path";
+import { join } from "node:path";
+import { decideSessionOrphans, liveHubRoots, procReader, readSessionProcesses, type ProcReader, type SessionProcess } from "./session-processes.ts";
 
 export const DEFAULT_SERVER = "default";
 
@@ -34,6 +37,8 @@ export interface ServerWorkers {
 export interface OrphanDecision {
   killServers: string[];
   killSessions: { server: string; name: string }[];
+  /** BUG-0387: session processes by PID — killed with SIGTERM, then SIGKILL. Never by name. */
+  killProcesses: SessionProcess[];
 }
 
 /** Every tmux server a ancientvoid worker could live in: the user's default plus
@@ -50,7 +55,7 @@ export function discoverTmuxServers(tmp: string = tmpdir(), uid: number = proces
 /** Pure: what to kill, given the servers' sessions, the roots of live hubs
  * and a directory-existence check. Everything unmarked or live stays. */
 export function decideOrphans(servers: readonly ServerWorkers[], liveRoots: ReadonlySet<string>, dirExists: (dir: string) => boolean): OrphanDecision {
-  const decision: OrphanDecision = { killServers: [], killSessions: [] };
+  const decision: OrphanDecision = { killServers: [], killSessions: [], killProcesses: [] };
   for (const { server, sessions } of servers) {
     if (server === DEFAULT_SERVER) {
       for (const s of sessions) {
@@ -103,48 +108,42 @@ export async function listServerWorkers(server: string): Promise<ServerWorkers> 
   return { server, sessions };
 }
 
-/** Roots of running hubs: their ANCIENTVOID_CONFIG's directory (a hub lives in
- * its config's root — throwaway and production alike). Same user only. */
-export function liveHubRoots(readEnviron: (pid: number) => string | null = readProcEnviron, pids: readonly number[] = processPids()): Set<string> {
-  const roots = new Set<string>();
-  for (const pid of pids) {
-    const environ = readEnviron(pid);
-    if (environ === null) continue;
-    const match = /ANCIENTVOID_CONFIG=([^\0]+)/.exec(environ);
-    if (match) roots.add(dirname(match[1]!));
-  }
-  return roots;
-}
-
-function processPids(): number[] {
-  try {
-    return readdirSync("/proc")
-      .map((d) => Number(d))
-      .filter((n) => Number.isInteger(n) && n > 0);
-  } catch {
-    return [];
-  }
-}
-
-function readProcEnviron(pid: number): string | null {
-  try {
-    return readFileSync(`/proc/${pid}/environ`, "utf8");
-  } catch {
-    return null;
-  }
-}
-
 /** Find what a prune would kill right now (dry run). */
-export async function findOrphanedWorkers(tmp: string = tmpdir()): Promise<OrphanDecision> {
+export async function findOrphanedWorkers(tmp: string = tmpdir(), reader: ProcReader = procReader()): Promise<OrphanDecision> {
   const servers = [DEFAULT_SERVER, ...discoverTmuxServers(tmp)];
   const listed = await Promise.all(servers.map((s) => listServerWorkers(s)));
-  return decideOrphans(listed, liveHubRoots(), (dir) => existsSync(dir));
+  const liveRoots = liveHubRoots(reader.environ, reader.pids());
+  const decision = decideOrphans(listed, liveRoots, (dir) => existsSync(dir));
+  const tmuxSessionIds = new Set(listed.flatMap((s) => s.sessions.flatMap((w) => (w.sessionId ? [w.sessionId] : []))));
+  decision.killProcesses = decideSessionOrphans(readSessionProcesses(reader), tmuxSessionIds, liveRoots, (root, id) => existsSync(join(root, "sessions", id)));
+  return decision;
 }
 
 /** Kill what findOrphanedWorkers found. Returns the decision it acted on. */
-export async function pruneOrphanedWorkers(tmp: string = tmpdir()): Promise<OrphanDecision> {
-  const decision = await findOrphanedWorkers(tmp);
+export async function pruneOrphanedWorkers(tmp: string = tmpdir(), reader: ProcReader = procReader()): Promise<OrphanDecision> {
+  const decision = await findOrphanedWorkers(tmp, reader);
   for (const server of decision.killServers) await tmux(server, ["kill-server"]);
   for (const { server, name } of decision.killSessions) await tmux(server, ["kill-session", "-t", name]);
+  await terminateProcesses(decision.killProcesses, (pid) => process.kill(pid, 0));
   return decision;
+}
+
+/** SIGTERM, a grace period, SIGKILL for what survived — strictly by PID. */
+export async function terminateProcesses(procs: readonly { pid: number }[], isAlive: (pid: number) => boolean = (pid) => process.kill(pid, 0), graceMs = 1500): Promise<void> {
+  for (const { pid } of procs) signal(pid, "SIGTERM");
+  const deadline = Date.now() + graceMs;
+  let survivors = procs.filter(({ pid }) => isAlive(pid));
+  while (survivors.length > 0 && Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, 50));
+    survivors = survivors.filter(({ pid }) => isAlive(pid));
+  }
+  for (const { pid } of survivors) signal(pid, "SIGKILL");
+}
+
+function signal(pid: number, sig: NodeJS.Signals): void {
+  try {
+    process.kill(pid, sig);
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== "ESRCH") throw err;
+  }
 }
