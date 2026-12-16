@@ -123,6 +123,7 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     stop: (id, a) => uc.halt.stop(id, a),
     pathExists, createId, purgeSessionFiles, terminateSessionProcesses,
     purgeSessionArtifacts: opts.artifacts?.purgeSession?.bind(opts.artifacts),
+    revokeToken: opts.tokens?.revoke.bind(opts.tokens),
   });
 
   uc.open = new SessionOpen({
