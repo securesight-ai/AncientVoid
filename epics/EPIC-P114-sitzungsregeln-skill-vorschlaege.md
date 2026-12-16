@@ -167,7 +167,7 @@ Je Aufgabe ein Zweig und ein PR. Start, sobald dieses Epic in `main` ist.
 - [ ] **T114.6** Vergleich nach P90 §3.6 mit und ohne Regeln, mindestens fünf Paare je Aufgabe. Vorab Korpus, Metrik und Kostenrahmen festlegen und vom Nutzer freigeben lassen. Danach Standard entscheiden. → AC-P114-6
 
 **Skill-Vorschläge**
-- [ ] **T114.7** Skill-Scan um `.agents/skills` erweitern, Symlinks nicht doppelt zeigen. → AC-P114-2
+- [x] **T114.7** [PR #1301](https://github.com/securesight-ai/AncientVoid/pull/1301). Skill-Scan um `.agents/skills` erweitern, Symlinks nicht doppelt zeigen. → AC-P114-2
 - [ ] **T114.8** Erkennung in das Hub-Feature `skills` ziehen, Route für Liste und Ablehnung, Schwärzung, Abgleich mit vorhandenen Skills. K7. → AC-P114-7, AC-P114-8
 - [ ] **T114.9** Vorschlagskarte in der PWA mit vorbereitetem Auftrag. E2E-Spec für Handy und Desktop. → AC-P114-8
 
