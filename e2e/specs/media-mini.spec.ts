@@ -11,6 +11,7 @@ test.use({ hubOptions: { playerCommand: standIn("cliamp") } });
  * und unter die Glocke. Er nimmt nur den freien Platz seiner Reihe und lässt dafür Stufe um Stufe
  * nach (data-mini): Titel mit Ellipsis → nur die drei Tasten → Play/Pause plus Lautstärke-Menü →
  * nur Play/Pause → kein Mini. Gemessen mit elementFromPoint auf der Mitte jeder sichtbaren Taste.
+ * Handy quer setzt den Fix zu BUG-0409 voraus (Navigation lag über der ganzen Seite).
  */
 const TITLE = "Der schnelle braune Fuchs springt ueber den faulen Hund im Park";
 
@@ -23,10 +24,6 @@ const SIZES: Array<[number, number]> = [
   [915, 412],
 ];
 const ZOOMS = [1, 1.3, 2];
-
-/** Handy quer (Breite ≥ 700, Höhe ≤ 520): die Icon-Leiste liegt mit inset 0 über der ganzen Seite —
- * auch ohne Mini sind Glocke und Suche verdeckt. Dort gilt hier nur die Geometrie des Mini. */
-const seiteVerdeckt = (w: number, h: number) => w >= 700 && h <= 520;
 
 interface Taste {
   name: string;
@@ -83,9 +80,8 @@ async function stand(page: Page): Promise<Stand> {
 /**
  * Die Zusagen des Fixes für einen gemessenen Stand. In der Kopfzeile endet der Mini vor ihrem rechten
  * Rand und die Glocke steht frei links von ihm; in der Kachelleiste bleibt er in seiner Reihe.
- * `treffer` steht dafür, dass ein Tipp die Seite erreicht.
  */
-function pruefe(s: Stand, seite: string, treffer: boolean, w: number, h: number, zoom: number) {
+function pruefe(s: Stand, seite: string, w: number, h: number, zoom: number) {
   const wo = `${seite} ${w}×${h} Zoom ${zoom}`;
   // Handy hoch und klein bei 200 %: der Mini beginnt erst mit der Tablet-Stufe (Nutzerauftrag 04.12.).
   if (s.vw <= 639) {
@@ -106,7 +102,6 @@ function pruefe(s: Stand, seite: string, treffer: boolean, w: number, h: number,
   expect(s.glocke, `${wo}: Glocke sichtbar`).not.toBeNull();
   // Am Ende der Kopfzeile steht die Glocke links vom Mini — keine Fläche teilen sie sich.
   if (s.gefaess!.art === "topbar") expect(s.glocke!.x + s.glocke!.w, `${wo}: Glocke endet vor dem Mini`).toBeLessThanOrEqual(s.mini.x);
-  if (!treffer) return;
   expect(s.glocke!.trifft, `${wo}: Glocke treffbar`).toBe("selbst");
   for (const t of s.tasten) expect(t.trifft, `${wo}: Taste „${t.name}“ treffbar (${t.x},${t.y} ${t.w}×${t.h})`).toBe("selbst");
 }
@@ -142,11 +137,10 @@ for (const touch of [false, true]) {
             location.hash = "#/medien/youtube";
           });
           await spielt(app, hub);
-          const treffer = !seiteVerdeckt(w, h);
           let s = await stand(app);
-          pruefe(s, "Medien", treffer, w, h, zoom);
+          pruefe(s, "Medien", w, h, zoom);
           // Stufe „paar“: leiser/lauter stehen im Menü hinter der Lautstärke-Taste und müssen dort ankommen.
-          if (treffer && s.stufe === "paar") {
+          if (s.stufe === "paar") {
             await app.locator(".media-mini-volume-open").click();
             await expect(app.locator(".media-mini-volume-open")).toHaveAttribute("aria-expanded", "true");
             s = await stand(app);
@@ -162,7 +156,7 @@ for (const touch of [false, true]) {
           });
           await expect(app.locator(".media-mini-title")).toHaveText(new RegExp(TITLE.slice(0, 12)), { timeout: 10_000 });
           await app.waitForTimeout(300);
-          pruefe(await stand(app), "Übersicht", treffer, w, h, zoom);
+          pruefe(await stand(app), "Übersicht", w, h, zoom);
         });
       }
     }

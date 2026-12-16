@@ -22,9 +22,12 @@ export function GlobalDock({ active, onNavigate, onSessions }: {
 }) {
   const prefs = useSidebar();
   const agents = pagesOf("agents").filter((id) => !prefs.hidden.includes(id));
-  const [desktop, setDesktop] = useState(() => matchMedia("(min-width: 700px)").matches);
+  // BUG-0409: dieselbe Grenze wie `WIDE` in main.tsx — die Leiste links bekommt ihre Regeln nur im
+  // `.split-list`-Rahmen, den es erst ab 700 × 521 gibt. Allein nach der Breite gefragt, stand sie im
+  // Querformat-Handy (700 breit, ≤ 520 hoch) fensterhoch über der Seite und verdeckte Glocke und Suche.
+  const [desktop, setDesktop] = useState(() => matchMedia("(min-width: 700px) and (min-height: 521px)").matches);
   useEffect(() => {
-    const mq = matchMedia("(min-width: 700px)");
+    const mq = matchMedia("(min-width: 700px) and (min-height: 521px)");
     const sync = () => setDesktop(mq.matches);
     mq.addEventListener("change", sync);
     return () => mq.removeEventListener("change", sync);
