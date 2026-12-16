@@ -85,11 +85,12 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     queueFlow: SessionQueueFlow;
   } = {} as never;
 
-  if (!opts.pathExists || !opts.purgeSessionFiles || !opts.readNativeIdFromWorkerLog) {
+  if (!opts.pathExists || !opts.purgeSessionFiles || !opts.readNativeIdFromWorkerLog || !opts.terminateSessionProcesses) {
     throw new Error(
-      "SessionsOptions.pathExists/purgeSessionFiles/readNativeIdFromWorkerLog fehlen — wireSessions / createSessionManager setzen session-fs",
+      "SessionsOptions.pathExists/purgeSessionFiles/readNativeIdFromWorkerLog/terminateSessionProcesses fehlen — wireSessions / createSessionManager setzen session-fs",
     );
   }
+  const terminateSessionProcesses = opts.terminateSessionProcesses;
   const pathExists = opts.pathExists;
   const createId = opts.createId ?? (() => crypto.randomUUID());
   const purgeSessionFiles = opts.purgeSessionFiles;
@@ -120,7 +121,7 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     secretHold: (p) => rt.secretHold(p),
     chainWork: (id, w) => uc.queueFlow.chainWork(id, w),
     stop: (id, a) => uc.halt.stop(id, a),
-    pathExists, createId, purgeSessionFiles,
+    pathExists, createId, purgeSessionFiles, terminateSessionProcesses,
   });
 
   uc.open = new SessionOpen({

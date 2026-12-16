@@ -95,6 +95,8 @@ export interface SessionsOptions {
   pathExists?: ((path: string) => boolean) | undefined;
   createId?: (() => string) | undefined;
   purgeSessionFiles?: ((sessionId: string) => Promise<void>) | undefined;
+  /** BUG-0385: beendet Prozesse mit Session-Marker im Worktree — Composition bindet @ancientvoid/workers. */
+  terminateSessionProcesses?: ((sessionId: string, worktreePath: string) => Promise<number[]>) | undefined;
   /** Native Session-ID aus Worker-Log (Fallback wenn Events keine haben). */
   readNativeIdFromWorkerLog?:
     | ((dataDir: string, sessionId: string) => Promise<string | undefined>)
