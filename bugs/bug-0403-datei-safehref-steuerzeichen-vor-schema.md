@@ -109,7 +109,7 @@ Zeilen gelten für den Beobachtungsstand `169b93c57` wie für `main`
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (URL in `forge:`)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix` (PR #1354)
 
 ## Fix (16.12.2026)
 
@@ -140,3 +140,5 @@ Hub als `application/octet-stream`, keine Markdown-Vorschau).
 ui-primitives (5 Dateien, 54 Tests grün); `npm -w @ancientvoid/pwa run build`;
 `npm run lint`; `npm run typecheck`; `npx playwright test
 e2e/specs/file-viewers.spec.ts -g Markdown --project=mobile --repeat-each=2` (4 grün).
+
+**PR:** https://github.com/securesight-ai/AncientVoid/pull/1354
