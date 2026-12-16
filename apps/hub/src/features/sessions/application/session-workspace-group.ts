@@ -104,6 +104,7 @@ export interface SessionWorkspaceGroupDeps {
   pathExists: (path: string) => boolean;
   createId: () => string;
   purgeSessionFiles: (sessionId: string) => Promise<void>;
+  terminateSessionProcesses: (sessionId: string, worktreePath: string) => Promise<number[]>;
   purgeSessionArtifacts?: ((sessionId: string) => Promise<void>) | undefined;
   revokeToken?: ((label: string) => number) | undefined;
 }
@@ -214,6 +215,7 @@ export class SessionWorkspaceGroup {
       tidyWorktree: (sessionId) => this.workplaceUC.tidyWorktree(sessionId),
       pathExists: deps.pathExists,
       purgeSessionFiles: deps.purgeSessionFiles,
+      terminateSessionProcesses: deps.terminateSessionProcesses,
       purgeSessionArtifacts: deps.purgeSessionArtifacts,
       revokeToken: deps.revokeToken,
     });
