@@ -1,7 +1,7 @@
 ---
 id: BUG-0392
 slug: gleichzeitige-stops-mehrfach-stopped
-status: open
+status: done
 severity: S3
 area: server
 instance: dev
@@ -80,3 +80,31 @@ pro-Session-Kette (`chainWork`), die Steer/Löschen/Archiv serialisiert.
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (URL in `forge:`)
 - [ ] `bugfix` oder offen lassen
+
+## Fix (16.12.2026)
+
+**Ursache:** `apps/hub/src/features/sessions/application/session-halt.ts:60-64` — `stop`
+setzte ohne Ketten- und ohne Statusprüfung sofort `stopping` und rief jedes Mal
+`adapter.stop` + Teardown + `session.stopped` auf; `sessions-service.ts:304` rief ihn
+direkt statt über die Pro-Session-Kette.
+
+**Änderung:** `SessionHalt.stop` holt den Anspruch (`stopping`) über `chainWork`
+(dieselbe Kette wie Steer/Löschen/Archiv) und meldet bei `stopping`/`stopped`
+`{ ok: true }` ohne zweiten Teardown. Der Teardown selbst läuft außerhalb der Kette:
+ein gleichzeitiges Löschen muss `stopping` noch sehen (409 „wird gerade gestoppt“),
+und die Kette darf nie auf sich selbst warten. Aufrufer, die bereits in der Kette
+laufen (`archiveNow`, `deleteNow`, Steer „stop“) und `shutdown` nutzen das neue
+`stopNow` (ohne Kette, gleicher Anspruch). Verdrahtung in `sessions-service.ts`.
+
+**Test:** neu `apps/hub/test/features/sessions/session-halt.test.ts` (Naht wie die
+Route: `manager.stop` über `createSessionManager`, Adapter-Stop hinter einem Gate).
+- „drei gleichzeitige Stops …“ — rot ohne Fix (`expected 3 to be 1` bei
+  `stopCalls.count`), grün mit Fix.
+- „nach einem abgeschlossenen Stop …“ — ohne Fix Timeout (zweiter Stop warf
+  illegalen Übergang `stopped → stopping`), grün mit Fix.
+- Kontrolle „Stop und Löschen gleichzeitig“ — genau ein `session.stopped`, Löschen
+  mit 409-Hinweis; vor und nach dem Fix grün.
+
+**Gates:** `npx vitest run` auf die neue Datei plus 9 Nachbardateien (68 Tests grün),
+`npm run lint`, `npm run typecheck`, `npm run check:arch`, `npm run check:di` grün.
+Keine bestehende Testdatei angepasst.

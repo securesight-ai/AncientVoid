@@ -37,6 +37,8 @@ export interface SessionHaltDeps {
   logger: HubLogger;
   setShuttingDown: (value: boolean) => void;
   heartbeatTimer: NodeJS.Timeout;
+  /** Dieselbe Pro-Session-Kette wie Steer/Löschen/Archiv (SessionQueueFlow.chainWork). */
+  chainWork: <T>(sessionId: string, work: () => Promise<T>) => Promise<T>;
   makeContext: (session: LiveSession) => AdapterContext;
   setStatus: (session: LiveSession, status: SessionStatus) => Promise<void>;
   emitSystem: (
@@ -57,11 +59,48 @@ export class SessionHalt {
     this.deps = deps;
   }
 
+  /**
+   * BUG-0392: Nur der Anspruch (`stopping`) läuft durch die Pro-Session-Kette —
+   * der Teardown selbst nicht. Ein gleichzeitiges Löschen muss den Zustand
+   * `stopping` noch sehen (409), und die Kette darf nie auf sich selbst warten.
+   */
   async stop(sessionId: string, actor?: string): Promise<Ack> {
+    return this.runStop(sessionId, actor, true);
+  }
+
+  /**
+   * Für Aufrufer, die bereits in der Kette der Session laufen (Archivieren,
+   * Löschen, Steer „stop“) und beim Shutdown: sperrt ohne die Kette, sonst
+   * würde die Kette auf sich selbst warten.
+   */
+  async stopNow(sessionId: string, actor?: string): Promise<Ack> {
+    return this.runStop(sessionId, actor, false);
+  }
+
+  private async runStop(sessionId: string, actor: string | undefined, inChain: boolean): Promise<Ack> {
+    const claim = () => this.claim(sessionId);
+    const claimed = await (inChain ? this.deps.chainWork(sessionId, claim) : claim());
+    if (claimed === "missing") return { ok: false, detail: "session not live" };
+    if (claimed === "settled") return { ok: true };
+    await this.teardown(claimed.session, actor);
+    return { ok: true };
+  }
+
+  /** Synchroner Anspruch: `stopping`/`stopped` heißt, ein Stop läuft schon oder ist fertig. */
+  private async claim(
+    sessionId: string,
+  ): Promise<"missing" | "settled" | { session: LiveSession }> {
     const session = this.deps.live.get(sessionId);
-    if (!session) return { ok: false, detail: "session not live" };
+    if (!session) return "missing";
+    if (session.record.status === "stopping" || session.record.status === "stopped")
+      return "settled";
     session.record.parkReason = null;
     await this.deps.setStatus(session, "stopping");
+    return { session };
+  }
+
+  private async teardown(session: LiveSession, actor?: string): Promise<void> {
+    const sessionId = session.record.id;
     for (const item of this.deps.queue.list(sessionId))
       this.deps.uncertainQueue.delete(item.id);
     this.deps.queue.clear(sessionId);
@@ -133,7 +172,6 @@ export class SessionHalt {
       });
       this.deps.dispatchDigest(session);
     }
-    return { ok: true };
   }
 
   async park(sessionId: string, actor?: string): Promise<Ack> {
@@ -194,7 +232,7 @@ export class SessionHalt {
         await adapter!.detach?.(id);
         continue;
       }
-      await this.stop(id).catch(() => undefined);
+      await this.stopNow(id).catch(() => undefined);
     }
     await this.deps.store.flush();
   }
