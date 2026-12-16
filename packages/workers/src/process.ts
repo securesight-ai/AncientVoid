@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { StringDecoder } from "node:string_decoder";
 import type { Readable } from "node:stream";
 import { spawnArgv } from "@ancientvoid/contracts";
+import { terminateProcesses } from "./orphans.ts";
 import type { WorkerProcess, WorkerRunner, WorkerInfo, WorkerSpec } from "@ancientvoid/contracts";
 
 /**
@@ -48,9 +49,14 @@ export class ProcessRunner implements WorkerRunner {
       for (const cb of stderrCbs) cb(`stdin: ${reason}\n`);
     };
     proc.stdin.on("error", (err) => stdinFailed(err.message));
-    proc.on("exit", (code) => {
-      for (const cb of exitCbs) cb(code);
+    const exited = new Promise<{ code: number | null }>((resolve) => {
+      proc.on("exit", (code) => {
+        resolve({ code });
+        for (const cb of exitCbs) cb(code);
+      });
     });
+    // exitCode ist bei einem Abgang durch Signal null, signalCode gesetzt — beide heißen: weg.
+    const running = () => proc.exitCode === null && proc.signalCode === null;
     return {
       ...(proc.pid !== undefined ? { pid: proc.pid } : {}),
       stdinMode: "pipe",
@@ -61,14 +67,15 @@ export class ProcessRunner implements WorkerRunner {
         if (proc.stdin.destroyed || !proc.stdin.writable) return stdinFailed("Prozess nimmt keine Eingabe mehr an");
         proc.stdin.write(data);
       },
+      // BUG-0396: streng nach PID (kein -<pid>, keine Prozessgruppe), mit Eskalation, und erst nach dem
+      // Exit erfüllt — terminateProcesses liefert SIGTERM → Frist → SIGKILL wie beim tmux-Weg.
       kill: async (signal) => {
-        proc.kill(signal ?? "SIGTERM");
+        if (proc.pid === undefined || !running()) return;
+        if (signal === "SIGKILL") proc.kill("SIGKILL");
+        else await terminateProcesses([{ pid: proc.pid }], running);
+        await exited;
       },
-      exited: () =>
-        new Promise((resolve) => {
-          if (proc.exitCode !== null) resolve({ code: proc.exitCode });
-          else proc.on("exit", (code) => resolve({ code }));
-        }),
+      exited: () => exited,
     };
   }
 

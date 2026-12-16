@@ -1,5 +1,80 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { setTimeout as delay } from "node:timers/promises";
 import { ProcessRunner } from "../src/process.ts";
+
+const alive = (pid: number) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/** Wird `false`, wenn der Prozess mit der PID nicht binnen `ms` verschwindet (echter Abgang, kein Timer-Beweis). */
+async function gone(pid: number, ms = 2000): Promise<boolean> {
+  for (const end = Date.now() + ms; Date.now() < end; await delay(25)) {
+    if (!alive(pid)) return true;
+  }
+  return !alive(pid);
+}
+
+describe("ProcessRunner (BUG-0396)", () => {
+  const started: number[] = [];
+  afterEach(() => {
+    // Nur eigene Kinder — PIDs beim Start gemerkt.
+    for (const pid of started.splice(0)) {
+      try {
+        process.kill(pid, "SIGKILL");
+      } catch {
+        // schon weg
+      }
+    }
+  });
+
+  async function start(name: string, script: string) {
+    const worker = await new ProcessRunner().spawn({ name, cmd: [process.execPath, "-e", script], cwd: process.cwd(), env: {} });
+    if (worker.pid === undefined) throw new Error("Kind ohne PID");
+    started.push(worker.pid);
+    return { worker, pid: worker.pid };
+  }
+
+  it("kill() beendet ein Kind, das SIGTERM ignoriert, und wartet auf den Exit", async () => {
+    const { worker, pid } = await start(
+      "bug-0396",
+      'process.on("SIGTERM", () => process.stdout.write("ignored\\n")); process.stdout.write("ready\\n"); setInterval(() => {}, 1000)',
+    );
+    const out: string[] = [];
+    // Bereitschaft ist das echte Signal des Kindes (SIGTERM-Handler installiert), kein geratenes Warten.
+    const ready = new Promise<void>((resolve) => {
+      worker.onStdout((c) => {
+        out.push(c);
+        if (out.join("").includes("ready")) resolve();
+      });
+    });
+    await ready;
+    await worker.kill();
+    // SIGTERM wurde zugestellt und ignoriert — nur die Eskalation kann das Kind beendet haben.
+    expect(out.join("")).toContain("ignored");
+    expect(await gone(pid)).toBe(true);
+  });
+
+  it("kill() mit SIGKILL beendet das Kind sofort", async () => {
+    const { worker, pid } = await start("bug-0396-sigkill", "setInterval(() => {}, 1000)");
+    await worker.kill("SIGKILL");
+    expect(await gone(pid)).toBe(true);
+  });
+
+  it("exited() löst auch nach einem Exit mit Signal (exitCode null, signalCode gesetzt)", async () => {
+    const { worker } = await start("bug-0396-signal", 'process.on("SIGTERM", () => {}); setInterval(() => {}, 1000)');
+    const exit = new Promise<number | null>((resolve) => worker.onExit(resolve));
+    await worker.kill("SIGKILL");
+    await exit;
+    // Der Exit ist schon gefeuert (mit Signal): exited() darf nicht auf ein zweites warten.
+    expect(await worker.exited()).toEqual({ code: null });
+  });
+});
+
 
 describe("ProcessRunner (BUG-0395)", () => {
   it("UTF-8 über die 64-KiB-Chunk-Grenze bleibt heil (stdout und stderr)", async () => {
