@@ -12,6 +12,10 @@ export interface DiscoveredProject {
   name: string;
   branch: string | null;
   isGit: boolean;
+  /** BUG-0388: linked Git-Worktree (`.git` ist eine Datei). */
+  isWorktree: boolean;
+  /** Pfad des Haupt-Checkouts — nur wenn der ebenfalls in derselben Liste entdeckt ist. */
+  worktreeOf: string | null;
 }
 
 export interface ProjectDiscoveryResult {
