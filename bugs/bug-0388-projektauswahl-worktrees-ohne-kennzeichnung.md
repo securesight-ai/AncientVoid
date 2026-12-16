@@ -1,7 +1,7 @@
 ---
 id: BUG-0388
 slug: projektauswahl-worktrees-ohne-kennzeichnung
-status: open
+status: done
 severity: S3
 area: workspace
 instance: dev
@@ -63,7 +63,11 @@ $ curl -s $ANCIENTVOID_HUB/api/projects | jq '.projects[] | {name, branch, isGit
 
 | Ring | Befehl / Datei | Stand vor dem Fix |
 |---|---|---|
-| Unit | `npx vitest run apps/hub/test/features/workspace/projects.test.ts` | kein Fall für einen Ordner, der Worktree ist |
+| Unit | `npx vitest run apps/hub/test/features/workspace/projects.test.ts` | vor dem Fix: kein Fall für einen Ordner, der Worktree ist; der neue Fall rot (`isWorktree` fehlt, Branch `null`) |
+| Route | `npx vitest run apps/hub/test/server-discovery.test.ts` | vor dem Fix: `GET /api/projects` kennt kein `projectIgnore` |
+| PWA | `npx vitest run apps/pwa/test/features/new-session/project-groups.test.ts` | vor dem Fix: Modul fehlt |
+| E2E | `npx playwright test e2e/specs/projektauswahl-worktrees.spec.ts --project=mobile --repeat-each=3` | vor dem Fix: keine Gruppe unter dem Hauptprojekt |
+Nach dem Fix: alle vier grün. |
 
 ## Eingrenzung
 
@@ -77,4 +81,17 @@ Konfiguration (`projectIgnore` existiert nicht).
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix` — Fix im Branch `fix/bug-0388-projektauswahl-worktree-varianten`
+
+## Nachweis
+
+16.12.2026. Hub: `discoverProjects` folgt der `gitdir:`-Zeile der `.git`-Datei
+ohne Prozessstart, liest dort `HEAD` und liefert `isWorktree` sowie
+`worktreeOf` (Pfad des Haupt-Checkouts, nur wenn der ebenfalls entdeckt ist).
+Config: additives `projectIgnore` (Ordnernamen, exakt oder `präfix*`; Pfade
+scheitern im Schema), durchgereicht bis `GET /api/projects`. PWA: Worktrees
+mit Hauptprojekt stehen nativ per `optgroup` unter ihrem Haupt-Checkout
+(Optionstexte `name (branch)` bzw. `haupt · variante (branch) — Worktree`, selbsterklärend
+auch dort, wo ein Handy das optgroup-Label nicht zeigt), Worktrees ohne
+Hauptprojekt in der Liste bleiben oben als eigene Option `name (branch) — Worktree`. Doku:
+`docs/configuration.md`, `docs/funktionsinventar.md` G45, `docs/testing-e2e.md`.

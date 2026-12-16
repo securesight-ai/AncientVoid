@@ -7063,6 +7063,11 @@
       "en": "” was replaced."
     },
     {
+      "key": "newsession.worktree_suffix",
+      "de": " — Worktree",
+      "en": " — worktree"
+    },
+    {
       "key": "newsession.workplace_direct",
       "match": "Arbeitsort direkt im Ordner",
       "de": "Arbeitsort direkt im Ordner",

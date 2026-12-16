@@ -16,6 +16,9 @@ git-ignored — keine Secrets committen. Alle Felder mit Typ und Default
                                            // Session-Projekte angeboten werden
                                            // (GET /api/projects). Leer → PWA
                                            // fällt auf ein Freitextfeld zurück.
+  "projectIgnore": [],                   // BUG-0388: Ordnernamen darin, die die
+                                           // Auswahl NICHT zeigt — exakt ("tmp")
+                                           // oder Präfix ("scratch-*"). Keine Pfade.
   "server": {
     "host": "127.0.0.1",                  // loopback! Exposen nur via tailscale serve
     "port": 7373,
@@ -81,6 +84,13 @@ innerhalb eines Roots, der nach außen zeigt, wird abgelehnt) — dasselbe
 Nie-dem-Client-Pfad-vertrauen-Muster wie ADR-0001. Leere `projectRoots`
 (Default) bedeutet: kein Root konfiguriert, die PWA fällt auf ein
 Freitextfeld für den Projektpfad zurück, kein Endpunkt lehnt dann etwas ab.
+
+Ein Ordner unter einem Root, der ein Git-Worktree eines anderen aufgeführten
+Ordners ist, erscheint mit seinem Branch und als Variante unter seinem
+Hauptprojekt. Ordner, die gar nicht zur Auswahl gehören (etwa
+`scratch-*`), blendet ``projectIgnore`` aus — Einträge sind Ordnernamen,
+exakt oder mit \`*\` am Ende als Präfix; Pfade sind kein Muster und werden beim
+Start abgelehnt. Die Liste leer lassen heißt: alles wie bisher.
 
 ## Loops (`loops[].config`)
 

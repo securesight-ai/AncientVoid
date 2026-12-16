@@ -48,6 +48,7 @@ export async function bootApp(rt: Runtime, p: Platform, s: SessionStack, v: Serv
     },
     ...(config.server.pwaDir ? { pwaDir: resolve(config.server.pwaDir) } : {}),
     projectRoots: config.projectRoots.map((root) => resolve(root)),
+    projectIgnore: config.projectIgnore,
     actions: config.actions,
     loops,
     ...(assistantModel ? { assistantModel } : {}),

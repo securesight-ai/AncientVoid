@@ -41,6 +41,7 @@ Felder von `hub.config.json`; Erklärung und Beispiele: [`configuration.md`](con
 | `darkFactory.merge` | boolean | — |
 | `workerRunner` | "tmux" \\| "process" | "tmux" |
 | `projectRoots` | array<string> | [] |
+| `projectIgnore` | array<string> | [] |
 | `requireStepApprovals` | boolean | false |
 | `defaultPermissionMode` | string | "auto" |
 | `toolApprovalTimeoutMs` | integer | 600000 |

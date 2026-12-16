@@ -93,6 +93,7 @@ const de = {
   "newsession.workplace_worktree": "Arbeitsort Worktree",
   "newsession.worktree_separates_files_only":
     "Ein Worktree trennt nur Git-Dateien — keine Prozess- oder Netzwerkrechte. Was der Agent darf, regelt der Modus („Modus“ / Sandbox des Harness) unabhängig davon.",
+  "newsession.worktree_suffix": " — Worktree",
   "newsession.writes_pi_models_json":
     "Schreibt in pi's models.json (mit Sicherung davor). Andere Provider dort bleiben unberührt; pi lädt die Datei beim Öffnen der Modellwahl neu.",
 } as const;
@@ -183,6 +184,7 @@ const en: Record<keyof typeof de, string> = {
   "newsession.workplace_worktree": "Workplace: worktree",
   "newsession.worktree_separates_files_only":
     "A worktree separates only Git files — not process or network rights. What the agent may do is governed by the mode (“Mode” / harness sandbox), independently of that.",
+  "newsession.worktree_suffix": " — worktree",
   "newsession.writes_pi_models_json":
     "Writes into pi's models.json (with a backup beforehand). Other providers there stay untouched; pi reloads the file when the model picker opens.",
 };
