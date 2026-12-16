@@ -14,12 +14,13 @@ const flag = (name) => args[args.indexOf(name) + 1];
 const remote = (...a) => execFileSync("git", ["-C", state.origin, ...a], { encoding: "utf8" }).trim();
 // Wie GitHub: ein offener PR zeigt immer auf den Stand seines Branches.
 const fresh = (pr) => (pr.state === "OPEN" && !state.frozenHeads ? { ...pr, headRefOid: remote("rev-parse", `refs/heads/${pr.head}`) } : pr);
+const checksOf = (pr) => state.checksByPr?.[pr.number] ?? state.checks;
 const view = (pr) => {
   // `mergeableFrom n`: ab der n-ten `pr view`-Abfrage meldet der PR einen Konflikt mit der Basis (ADR-0133 Nachtrag).
   // Gezählt wird am Aufrufprotokoll; die Zustandsdatei schreibt nur der Test.
   const seen = readFileSync(`${stateFile}.calls`, "utf8").split("\n").filter((line) => line.startsWith('["pr","view"')).length;
   const from = Number(state.mergeableFrom ?? 0);
-  return { ...fresh(pr), mergeable: from > 0 && seen >= from ? "CONFLICTING" : "MERGEABLE", statusCheckRollup: state.checks };
+  return { ...fresh(pr), mergeable: from > 0 && seen >= from ? "CONFLICTING" : "MERGEABLE", baseRefName: pr.base, statusCheckRollup: checksOf(pr) };
 };
 const die = (message) => {
   console.error(message);
@@ -46,15 +47,20 @@ if (group === "run" && action === "rerun") {
 }
 if (group !== "pr") die(`fake-gh: unbekannt: ${args.join(" ")}`);
 if (action === "list") {
-  console.log(JSON.stringify(state.prs.filter((p) => p.head === flag("--head")).map((p) => ({ ...fresh(p), mergeable: "MERGEABLE" }))));
+  // `--base <zweig>` (P105): gestapelte PRs — gefiltert nach Basis; ohne Angabe alle.
+  console.log(JSON.stringify(state.prs.filter((p) => p.head === flag("--head") && (!args.includes("--base") || p.base === flag("--base"))).map((p) => ({ ...fresh(p), baseRefName: p.base, mergeable: "MERGEABLE" }))));
 } else if (action === "create") {
   const head = flag("--head");
   if (state.prs.some((p) => p.head === head && p.state === "OPEN")) die("a pull request already exists");
   const number = state.prs.length + 1;
   const url = `https://github.test/o/r/pull/${number}`;
-  state.prs.push({ number, url, head, state: "OPEN", headRefOid: remote("rev-parse", `refs/heads/${head}`), autoMergeRequest: null, isCrossRepository: false });
+  state.prs.push({ number, url, head, base: flag("--base") ?? "main", state: "OPEN", headRefOid: remote("rev-parse", `refs/heads/${head}`), autoMergeRequest: null, isCrossRepository: false });
   save();
   console.log(url);
+} else if (action === "edit") {
+  // Umhängen auf die Basis (P105): die Basis eines PR ändern.
+  state.prs.find((p) => p.number === Number(args[2])).base = flag("--base");
+  save();
 } else {
   const pr = state.prs.find((p) => p.number === Number(args[2]));
   if (!pr) die("fake-gh: kein PR");

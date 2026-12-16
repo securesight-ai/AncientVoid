@@ -1,20 +1,24 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, isAbsolute, resolve } from "node:path";
 import type { LoopDarkGateName, LoopDarkLimits, LoopDarkOutcome } from "@ancientvoid/contracts";
-import { clip, firstLine, taskGateProblem, type GateEnv } from "./gates.ts";
+import { clip, firstLine, type GateEnv } from "./gates.ts";
 import { runCommand, type CommandResult } from "./shell.ts";
-import { Blocked, Closed, sleep, NETWORK_TRIES, COMMAND_TIMEOUT_MS, GATE_OF } from "./dark-support.ts";
+import { Blocked, Closed, sleep, NETWORK_TRIES, COMMAND_TIMEOUT_MS, GATE_OF, GATE_OF_SLICE } from "./dark-support.ts";
 import type { DarkRunApi } from "./dark-api.ts";
-import type { DarkHost, DarkPhase, DarkRetry } from "./dark-types.ts";
+import type { DarkHost, DarkPhase, DarkRetry, Slice } from "./dark-types.ts";
+import { openSlices } from "./dark-slices.ts";
 import * as branch from "./dark-branch.ts";
 import * as review from "./dark-review.ts";
 import * as pr from "./dark-pr.ts";
 import * as finish from "./dark-finish.ts";
-export type { DarkPhase, DarkFeedback, DarkCursor, DarkHost, DarkRetry } from "./dark-types.ts";
+import * as slices from "./dark-slices.ts";
+export type { DarkPhase, DarkFeedback, DarkCursor, DarkHost, DarkRetry, Slice } from "./dark-types.ts";
 export { mergeMarker, reviewFileName } from "./dark-support.ts";
 export class DarkRun implements DarkRunApi {
   readonly h: DarkHost;
   abandoned = false;
+  /** EPIC-P105: eine Nacharbeit wurde bestellt — der nächste Agenten-Zug gehört ihr. */
+  pendingWork = false;
   constructor(host: DarkHost) {
     this.h = host;
   }
@@ -73,14 +77,6 @@ export class DarkRun implements DarkRunApi {
     return true;
   }
 
-  /** Nach jedem Agenten-Zug: ein Merge-Versuch beendet den Lauf laut. */
-  async afterTurn(): Promise<boolean> {
-    return this.guarded(async () => {
-      this.checkMarker();
-      this.blockOn(await taskGateProblem(this.gateEnv()));
-    });
-  }
-
   gateEnv(): GateEnv {
     return { ...this.h, work: this.work, run: (argv, timeoutMs) => this.run(argv, timeoutMs), must: (argv) => this.must("verify", argv) };
   }
@@ -96,34 +92,15 @@ export class DarkRun implements DarkRunApi {
     });
   }
 
-  /**
-   * Ab grünem Arbeitsstand bis zum Merge; nach einem Neustart ab der
-   * gespeicherten Phase. Kehrt zurück, wenn der Lauf beendet ist oder wieder
-   * Arbeit braucht (Phase `work`).
-   */
-  async conclude(): Promise<void> {
-    let go = true;
-    while (go) {
-      go = await this.guarded(async () => {
-        if (this.h.cursor.phase === "work") await this.verify();
-        if (this.h.cursor.phase === "review") await this.review();
-        if (this.h.cursor.phase === "publish") await this.publish();
-        if (this.h.cursor.phase === "ci") await this.waitForCi();
-        if (this.h.cursor.phase === "merge") await this.merge();
-      });
-      // `true` heißt: ein Gate wird wiederholt. Neue Arbeit macht die Zug-Schleife.
-      if (this.h.cursor.phase === "work") return;
-    }
-  }
-
   /** Mensch stoppt die Session: Auto-Merge zurücknehmen und das Ergebnis festhalten. */
   async abandon(reason: string): Promise<void> {
     const phase = this.h.cursor.phase;
     if (phase === "done" || this.abandoned) return;
     // Ab hier bricht die laufende Pipeline an ihrer nächsten Prüfung still ab.
     this.abandoned = true;
-    if (phase === "merge") await this.revokeAutoMerge();
-    this.settle({ result: "blocked", gate: GATE_OF[phase], reason, ...(this.h.cursor.pr ? { prUrl: this.h.cursor.pr.url } : {}) });
+    await this.revokeAutoMerge();
+    const gate = phase === "work" ? this.currentGate() : GATE_OF[phase];
+    this.settle({ result: "blocked", gate, reason, ...(this.h.cursor.pr ? { prUrl: this.h.cursor.pr.url } : {}) });
   }
 
   // ── Gates ────────────────────────────────────────────────────────────────
@@ -132,7 +109,7 @@ export class DarkRun implements DarkRunApi {
   report(outcome: LoopDarkOutcome): void {
     const reason =
       outcome.result === "merged"
-        ? "Dark-Lauf gemergt"
+        ? `Dark-Lauf gemergt${(this.h.cursor.slices?.length ?? 0) > 1 ? ` — ${this.h.cursor.slices!.length} Slices (PRs ${this.h.cursor.slices!.flatMap((s) => (s.pr ? [`#${s.pr.number}`] : [])).join(", ")})` : ""}`
         : outcome.result === "shadowed"
           ? `Dark-Lauf shadowed${outcome.reason ? `: ${outcome.reason}` : " — kein Merge"}`
           : `Dark-Lauf blockiert am Gate ${outcome.gate}: ${outcome.reason}`;
@@ -230,13 +207,14 @@ export class DarkRun implements DarkRunApi {
     return (await this.must(gate, argv, 1, cwd)).stdout.trim();
   }
 
-  gateEvent(name: LoopDarkGateName, state: "running" | "green" | "red", detail: string, prUrl?: string): void {
+  gateEvent(name: LoopDarkGateName, state: "running" | "green" | "red", detail: string, prUrl?: string, slice?: Slice): void {
     this.h.note("loop.progress", `ralph-hub dark: Gate ${name} ${state === "green" ? "grün" : state === "red" ? "rot" : "läuft"} — ${detail}`, {
       source: "ralph-hub",
       epic: this.h.target,
       mode: "dark",
       gate: { name, state, detail: clip(detail) },
       ...(prUrl ? { prUrl: clip(prUrl, 300) } : {}),
+      ...(slice ? { slice: slice.id } : {}),
     });
   }
 
@@ -249,7 +227,12 @@ export class DarkRun implements DarkRunApi {
     } catch (err) {
       if (err instanceof Closed || this.abandoned || this.h.closed()) return false;
       const phase = this.h.cursor.phase as Exclude<DarkPhase, "done">;
-      const blocked = err instanceof Blocked ? err : new Blocked(GATE_OF[phase] ?? "merge", err instanceof Error ? firstLine(err.message) : "unbekannter Fehler");
+      // Ein unerwarteter Fehler gehört zum ersten offenen Slice; gibt es keinen, zum Lauf-Schritt.
+      const open = openSlices(this.h.cursor.slices ?? [])[0];
+      const gate = open ? (GATE_OF_SLICE[open.phase] ?? "merge") : (GATE_OF[phase] ?? "merge");
+      const blocked = err instanceof Blocked ? err : new Blocked(gate, err instanceof Error ? firstLine(err.message) : "unbekannter Fehler", undefined, undefined, undefined, open?.id);
+      const slice = blocked.slice === undefined ? undefined : this.h.cursor.slices?.find((s) => s.id === blocked.slice);
+      if (slice?.pr) this.h.cursor.pr = slice.pr;
       if (await this.repair(blocked).catch(() => false)) return true;
       if (this.abandoned || this.h.closed()) return false;
       await this.block(blocked.gate, blocked.message);
@@ -274,16 +257,22 @@ export class DarkRun implements DarkRunApi {
   verify = review.verify;
   guardFiles = review.guardFiles;
   review = review.review;
-  publish = pr.publish;
+  publishSlice = pr.publishSlice;
   push = pr.push;
   createPr = pr.createPr;
-  waitForCi = pr.waitForCi;
+  sliceTitle = pr.sliceTitle;
+  ciStep = pr.ciStep;
   rerunCi = pr.rerunCi;
   merge = pr.merge;
   judgePr = pr.judgePr;
   findPr = pr.findPr;
   viewPr = pr.viewPr;
-  merged = finish.merged;
+  sliceMerged = finish.sliceMerged;
+  finishRun = finish.finishRun;
+  afterTurn = slices.afterTurn;
+  conclude = slices.conclude;
+  holding = slices.holding;
+  currentGate = slices.currentGate;
   shadowed = finish.shadowed;
   setEvidence = finish.setEvidence;
   repair = finish.repair;

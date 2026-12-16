@@ -1,28 +1,40 @@
 import { randomBytes } from "node:crypto";
 import { join } from "node:path";
-import type { LoopDarkLimits } from "@ancientvoid/contracts";
+import type { LoopDarkCriterion, LoopDarkLimits } from "@ancientvoid/contracts";
 import { clip, firstLine, guardProblem } from "./gates.ts";
 import { Blocked, sleep, reviewFileName } from "./dark-support.ts";
+import type { Slice } from "./dark-types.ts";
 import type { DarkRunApi } from "./dark-api.ts";
 
-export async function verify(this: DarkRunApi): Promise<void> {
+/** Die Kriterien der Review: im Slice-Modell zunächst die des Laufs (T105.6 zieht sie auf den Slice ein). */
+function sliceCriteria(this: DarkRunApi): LoopDarkCriterion[] {
+  return this.h.cursor.criteria ?? [];
+}
+
+/**
+ * EPIC-P105 T105.3: `verify` eines Slices — sauber, auf der Basis, Wächter, und höchstens `maxDiffLines`
+ * Zeilen **seit dem Slice davor**. Das Limit gilt je Aufgabe, nicht über den ganzen Lauf.
+ */
+export async function verify(this: DarkRunApi, slice: Slice): Promise<void> {
   const limits = await this.allow("verify");
   this.checkMarker();
-  const open = this.h.tasksOpen();
-  if (open) throw new Blocked("verify", open, "work");
   this.freezeCriteria();
-  if (!this.h.cursor.criteria?.length) throw new Blocked("verify", "Plan fehlt: keine Abnahmekriterien in der State-Datei (acceptance)", "work");
+  if (sliceCriteria.call(this).length === 0) throw new Blocked("verify", "Plan fehlt: keine Abnahmekriterien in der State-Datei (acceptance)", "work");
   const branch = this.branch;
   if ((await this.out("verify", ["git", "rev-parse", "--abbrev-ref", "HEAD"])) !== branch) throw new Blocked("verify", `Arbeitsstand liegt nicht auf ${branch}`, "work");
   if ((await this.out("verify", ["git", "status", "--porcelain"])) !== "") throw new Blocked("verify", "Nicht alles committet — der Arbeitsbaum ist nicht sauber", "work");
-  const head = await this.out("verify", ["git", "rev-parse", "HEAD"]);
-  const base = this.h.cursor.baseSha!;
-  if ((await this.run(["git", "merge-base", "--is-ancestor", base, head])).code !== 0) throw new Blocked("verify", "Branch steht nicht mehr auf seiner Basis (umgeschrieben)");
+  const { from, head } = slice;
+  if ((await this.run(["git", "merge-base", "--is-ancestor", from, head])).code !== 0) throw new Blocked("verify", "Slice steht nicht mehr auf seinem Ausgangsstand (umgeschrieben)");
   await this.network("verify", ["git", "fetch", "--no-tags", "origin", limits.baseBranch]);
-  const total = Number(await this.out("verify", ["git", "rev-list", "--count", `${base}..${head}`]));
-  if (!(total > 0)) throw new Blocked("verify", "Keine Commits auf dem Branch — nichts zu mergen", "work");
-  await this.notOnBase(limits, base, head);
-  const diff = await this.must("verify", ["git", "diff", "--numstat", "--no-renames", "-z", `origin/${limits.baseBranch}...${head}`]);
+  const total = Number(await this.out("verify", ["git", "rev-list", "--count", `${from}..${head}`]));
+  if (!(total > 0)) {
+    // Steckt die Arbeit schon in der Basis (der Lauf hat die Basis selbst verschoben), ist sie am Connector vorbeigegangen.
+    const moved = Number(await this.out("verify", ["git", "rev-list", "--count", `${this.h.cursor.baseSha}..refs/remotes/origin/${limits.baseBranch}`]));
+    if (moved > 0) throw new Blocked("merge", `Merge außerhalb des Connectors: Commits des Laufs liegen schon auf ${limits.baseBranch}`);
+    throw new Blocked("verify", "Keine Commits auf dem Slice — nichts zu mergen", "work");
+  }
+  await this.notOnBase(limits, from, head);
+  const diff = await this.must("verify", ["git", "diff", "--numstat", "--no-renames", "-z", from, head]);
   let lines = 0;
   for (const entry of diff.stdout.split("\0").filter(Boolean)) {
     const [added, deleted, ...rest] = entry.split("\t");
@@ -34,34 +46,34 @@ export async function verify(this: DarkRunApi): Promise<void> {
     lines += Number(added) + Number(deleted);
   }
   if (!(lines <= limits.maxDiffLines)) throw new Blocked("verify", `Diff zu groß: ${lines} Zeilen, erlaubt ${limits.maxDiffLines}`, "work");
-  await this.guardFiles(limits, base, head);
+  await this.guardFiles(limits, slice);
   await this.noBaseConflict(limits, head);
   this.h.cursor.headSha = head;
-  this.gateEvent("verify", "green", `${total} Commit(s), ${lines} Zeilen`);
-  this.enter("review");
+  this.gateEvent("verify", "green", `${total} Commit(s), ${lines} Zeilen — ${slice.id}`, undefined, slice);
 }
 
 
 /** Wächter-Dateien und Behavior-Wächter (gates.ts): Ausnahmen stehen im Basis-Stand, nie im Lauf-Branch. */
-export async function guardFiles(this: DarkRunApi, limits: LoopDarkLimits, base: string, head: string): Promise<void> {
-  this.blockOn(await guardProblem(this.gateEnv(), `origin/${limits.baseBranch}`, base, head));
+export async function guardFiles(this: DarkRunApi, limits: LoopDarkLimits, slice: Slice): Promise<void> {
+  this.blockOn(await guardProblem(this.gateEnv(), `origin/${limits.baseBranch}`, this.h.cursor.baseSha!, slice.head));
 }
 
-
-/** ADR-0129 §3: frische State-Datei, Zeitlimit, nur `wartend` ist grün. */
-export async function review(this: DarkRunApi): Promise<void> {
+/**
+ * ADR-0129 §3: Review des Slices. Bereich ist, was der PR auf die aktuelle Basisspitze bringt.
+ */
+export async function review(this: DarkRunApi, slice: Slice): Promise<void> {
   const limits = await this.allow("review");
-  let review = this.h.cursor.review;
+  const label = slice.id;
+  let review = slice.review?.head === slice.head ? slice.review : undefined;
   if (!review) {
-    if (!this.h.startSession) throw new Blocked("review", "Kein Review-Starter — ohne Review-Rolle wird nicht gemergt");
+    if (!this.h.startSession) throw new Blocked("review", "Kein Review-Starter — ohne Review-Rolle wird nicht gemergt", undefined, undefined, undefined, slice.id);
     const nonce = randomBytes(8).toString("hex");
-    this.h.writeBrief(nonce);
-    // Geprüft wird, was der PR auf die Basis bringt: die Änderungen des Laufs gegenüber der aktuellen Basisspitze.
+    this.h.writeBrief(nonce, sliceCriteria.call(this));
     await this.network("review", ["git", "fetch", "--no-tags", "origin", limits.baseBranch]);
-    const baseTip = await this.out("review", ["git", "rev-parse", "--verify", `refs/remotes/origin/${limits.baseBranch}`]);
+    const start = await this.out("review", ["git", "rev-parse", "--verify", `refs/remotes/origin/${limits.baseBranch}`]);
     const started = await this.h.startSession({
       project: this.h.project,
-      goal: `Ralph Dark-Review: ${this.h.target}`,
+      goal: `Ralph Dark-Review: ${this.h.target} (${label})`,
       options: {
         target: this.h.target,
         command: this.h.command,
@@ -69,17 +81,17 @@ export async function review(this: DarkRunApi): Promise<void> {
         maxTurns: String(this.h.reviewTurns),
         darkRun: this.h.runId,
         reviewRun: nonce,
-        reviewRange: `${baseTip}...${this.h.cursor.headSha}`,
+        reviewRange: `${start}...${slice.head}`,
         ...(this.h.cursor.workDir ? { workDir: this.h.cursor.workDir } : {}),
       },
     });
     this.alive();
-    if ("error" in started) throw new Blocked("review", `Review nicht startbar: ${firstLine(started.error)}`, "review");
-    review = { nonce, sessionId: started.sessionId, since: Date.now() };
-    this.h.cursor.review = review;
+    if ("error" in started) throw new Blocked("review", `Review nicht startbar: ${firstLine(started.error)}`, "review", undefined, undefined, slice.id);
+    review = { nonce, sessionId: started.sessionId, since: Date.now(), head: slice.head };
+    slice.review = review;
     this.h.save();
-    this.h.note("loop.review", `ralph-hub dark: Review gestartet (Session ${started.sessionId.slice(0, 8)}…)`, { source: "ralph-hub", epic: this.h.target, reviewSession: started.sessionId });
-    this.gateEvent("review", "running", "Review läuft");
+    this.h.note("loop.review", `ralph-hub dark: Review gestartet für ${label} (Session ${started.sessionId.slice(0, 8)}…)`, { source: "ralph-hub", epic: this.h.target, reviewSession: started.sessionId });
+    this.gateEvent("review", "running", `Review läuft — ${label}`, undefined, slice);
   }
   const file = join(this.h.stateDir, reviewFileName(this.h.target, review.nonce));
   for (;;) {
@@ -87,23 +99,22 @@ export async function review(this: DarkRunApi): Promise<void> {
     this.checkMarker();
     const verdict = this.h.readReview(file);
     if (verdict) {
-      const ids = (this.h.cursor.criteria ?? []).map((c) => c.id);
+      const ids = sliceCriteria.call(this).map((c) => c.id);
       const failed = ids.filter((id) => verdict.criteria[id] === false);
       const missing = ids.filter((id) => verdict.criteria[id] === undefined);
       const ok = verdict.status === "wartend" && !verdict.noVerdict && failed.length === 0 && missing.length === 0;
       const summary = verdict.notes ?? "ohne Fazit";
       this.h.note("loop.review", `ralph-hub dark: Review ${ok ? "grün" : `rot (${clip(verdict.status, 40)})`}: ${summary}`, { source: "ralph-hub", epic: this.h.target, reviewSession: review.sessionId, ok });
-      if (verdict.noVerdict) throw new Blocked("review", `Review ohne Urteil: ${summary}`, "review");
-      if (failed.length > 0) throw new Blocked("review", `Abnahmekriterien nicht erfüllt: ${clip(failed.join(", "), 80)} — ${summary}`, "work");
-      if (verdict.status !== "wartend") throw new Blocked("review", `Review ${clip(verdict.status, 40)}: ${summary}`, verdict.status === "blocked" ? "work" : undefined);
-      if (missing.length > 0) throw new Blocked("review", `Review ohne Urteil zu: ${clip(missing.join(", "), 100)}`, "review");
+      if (verdict.noVerdict) throw new Blocked("review", `Review ohne Urteil: ${summary}`, "review", undefined, undefined, slice.id);
+      if (failed.length > 0) throw new Blocked("review", `Abnahmekriterien nicht erfüllt: ${clip(failed.join(", "), 80)} — ${summary}`, "work", undefined, undefined, slice.id);
+      if (verdict.status !== "wartend") throw new Blocked("review", `Review ${clip(verdict.status, 40)}: ${summary}`, verdict.status === "blocked" ? "work" : undefined, undefined, undefined, slice.id);
+      if (missing.length > 0) throw new Blocked("review", `Review ohne Urteil zu: ${clip(missing.join(", "), 100)}`, "review", undefined, undefined, slice.id);
       break;
     }
-    if (Date.now() - review.since > limits.reviewTimeoutMs) throw new Blocked("review", `Review ohne Fazit nach ${Math.round(limits.reviewTimeoutMs / 60_000)} min`, "review");
+    if (Date.now() - review.since > limits.reviewTimeoutMs) throw new Blocked("review", `Review ohne Fazit nach ${Math.round(limits.reviewTimeoutMs / 60_000)} min`, "review", undefined, undefined, slice.id);
     await sleep(this.h.pollMs);
     await this.allow("review");
   }
-  await this.unchanged();
-  this.gateEvent("review", "green", "Review grün, Stand unverändert");
-  this.enter("publish");
+  await this.unchanged(slice);
+  this.gateEvent("review", "green", `Review grün, Stand unverändert — ${label}`, undefined, slice);
 }
