@@ -4,6 +4,7 @@ import { rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Adapter, MainSyncSettings } from "@ancientvoid/contracts";
 import { basicFeatures, MAIN_SYNC_DEFAULTS } from "@ancientvoid/contracts";
+import type { MainSyncCandidate } from "../../../src/features/workspace/index.ts";
 
 export const execFileAsync = promisify(execFile);
 
@@ -39,6 +40,11 @@ export async function advanceOrigin(origin: string, base: string, name: string, 
 }
 
 export const settings = (patch: Partial<MainSyncSettings> = {}): MainSyncSettings => ({ ...MAIN_SYNC_DEFAULTS, ...patch });
+
+/** Ein Kandidat des Takts: Session, Projekt, Arbeitsordner; `waiting` = wartet, ein Merge wäre zulässig. */
+export function fakeCandidate(sessionId: string, projectPath: string, workdir: string, waiting: boolean): MainSyncCandidate {
+  return { sessionId, projectPath, workdir, waiting };
+}
 
 /** Zählbarer Fetch + ein Fake-Worktree, an dem measure/dryRun echte Ergebnisse liefern. */
 export function countingFetch(counter: { calls: number }, repo: string, impl?: (p: string, b: string, t: number) => Promise<void>) {
