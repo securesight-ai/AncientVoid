@@ -2,7 +2,7 @@ import { basicFeatures } from "@ancientvoid/contracts";
 import { describe, expect, it } from "vitest";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { mkdtemp, mkdir, realpath, symlink, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -257,5 +257,63 @@ describe("CheckoutLeaseStore: holders nennt nur lebendige Mit-Schreiber (PR-Revi
     expect(store.holders("co-x")).toEqual(["ses-alt", "ses-tot"]); // ohne Filter: alle Zeilen
     expect(store.holders("co-x", undefined, () => false)).toEqual([]); // alle tot → niemand schreibt mit
     expect(store.holders("co-x", undefined, (id) => id === "ses-alt")).toEqual(["ses-alt"]); // nur der Lebendige zählt
+  });
+});
+
+/** BUG-0390: die Lease einer Direkt-Session gehört ihrer Laufzeit — Archivieren beendet sie zuerst. */
+describe("BUG-0390: Archiv einer laufenden Direkt-Session", () => {
+  it("hält die Lease bis zum Stop: die Antwort ist der Endzustand, ein zweiter Direkt-Start danach ist frei", async () => {
+    const repo = await mkdtemp(join(tmpdir(), "ancientvoid-b390-repo-"));
+    const out = await mkdtemp(join(tmpdir(), "ancientvoid-b390-out-"));
+    const eventsDir = await mkdtemp(join(tmpdir(), "ancientvoid-b390-ev-"));
+    const git = (...args: string[]) => execFileAsync("git", ["-C", repo, ...args]);
+    await git("init", "-q", "-b", "main");
+    await git("config", "user.email", "t@ancientvoid.local");
+    await git("config", "user.name", "ancientvoid test");
+    await writeFile(join(repo, "a.txt"), "tracked\n");
+    await git("add", "-A");
+    await git("commit", "-q", "-m", "initial");
+    const registry = new AdapterRegistry();
+    registry.register("p390", () => ({
+      id: "p390",
+      version: "0.0.1",
+      capabilities: () => ({
+        reasoning: false, tools: false, cost: false, steer: false, usage: false,
+        nativeDiscovery: "none", nativeResume: "none",
+        features: basicFeatures({ followUp: true, interrupt: true }),
+      }),
+      async start(_spec, ctx) {
+        ctx.turn?.("working"); // der Turn läuft, bis die Session gestoppt wird
+        return { sessionId: ctx.sessionId };
+      },
+      async steer() { return { ok: true }; },
+      async status() { return { state: "healthy" as const }; },
+      async stop() {},
+    }));
+    const db = new HubDatabase(":memory:");
+    const manager = createSessionManager({
+                                         db,
+                                         events: new EventStore(eventsDir),
+                                         adapters: registry,
+                                         workers: new ProcessRunner(),
+                                         workplace: new WorktreeManager(out),
+                                       });
+    try {
+      const running = await manager.create({ adapter: "p390", project: repo, workspaceMode: "direct" });
+      expect(manager.get(running.id)?.status).toBe("working");
+
+      const archived = await manager.archive(running.id, true);
+      expect(archived).toMatchObject({ archived: true, status: "stopped" });
+      expect(manager.get(running.id)?.status).toBe("stopped");
+
+      // Die Lease ist genau so lange gehalten, wie die Session nicht beendet ist.
+      const second = manager.create({ adapter: "p390", project: repo, workspaceMode: "direct" });
+      if (manager.get(running.id)?.status === "stopped") await expect(second).resolves.toMatchObject({ workspaceMode: "direct" });
+      else await expect(second).rejects.toThrow(/schreibt bereits/);
+    } finally {
+      await manager.shutdown().catch(() => undefined);
+      db.close();
+      for (const dir of [repo, out, eventsDir]) await rm(dir, { recursive: true, force: true });
+    }
   });
 });

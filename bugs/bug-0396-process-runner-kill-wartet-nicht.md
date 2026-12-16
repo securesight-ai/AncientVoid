@@ -1,7 +1,7 @@
 ---
 id: BUG-0396
 slug: process-runner-kill-wartet-nicht
-status: open
+status: done
 severity: S2
 area: workers
 instance: dev
@@ -77,8 +77,38 @@ auch ein Kind, das SIGTERM ignoriert“.
 `packages/workers`, `packages/workers/src/process.ts:56-58` —
 `kill: async (signal) => { proc.kill(signal ?? "SIGTERM"); }`.
 
+## Fix (16.12.2026)
+
+Ursache: `packages/workers/src/process.ts:56-58` — `kill()` schickte nur das Signal
+und erfüllte sofort; keine Eskalation, kein Warten auf den Exit. Nebenbefund
+`process.ts:59-63`: `exited()` prüfte nur `exitCode !== null`; nach einem Abgang
+mit Signal (`exitCode === null`, `signalCode` gesetzt) wartete sie auf ein
+zweites `exit`, das nie kommt.
+
+Änderung: `kill()` signalisiert streng nach PID (nur das eigene Kind, keine
+Prozessgruppe) über das bestehende `terminateProcesses` (SIGTERM → Frist →
+SIGKILL, `isAlive` = `exitCode`/`signalCode` beide null), `kill("SIGKILL")`
+direkt; erfüllt erst nach dem Exit. Ein gemeinsames `exited`-Promise pro Kind
+löst `exited()` auch nach schon gefeuertem Exit (mit oder ohne Signal).
+Bewusst kein eigenes Signal-Timing: derselbe Pfad wie der tmux-Weg
+(`orphans.ts`), eine Eskalationslogik statt zweier.
+
+Test: `packages/workers/test/process.test.ts` — „kill() beendet ein Kind, das
+SIGTERM ignoriert, und wartet auf den Exit“ (rot ohne Fix: `expected
+'ready\n' to contain 'ignored'` — kill() kam sofort zurück, das Kind lebte noch)
+und „exited() löst auch nach einem Exit mit Signal (exitCode null, signalCode
+gesetzt)“ (rot ohne Fix: `TestTimeoutError` nach 15 s). Mit Fix beide grün.
+Aufgeräumt wird über gemerkte PIDs (`afterEach`, SIGKILL).
+
+Gates: `vitest run packages/workers/test/process.test.ts packages/workers/test/orphans.test.ts`
+(22 grün), `npm run lint`, `npm run typecheck`, `npm run check:arch` grün. Grenze:
+Frist (1500 ms) und Abgangsprüfung laufen gegen die echte Uhr — echte Kindprozesse
+sind mit gefälschten Timern nicht fahrbar.
+
+PR: https://github.com/securesight-ai/AncientVoid/pull/1334 (gestapelt auf #1317)
+
 ## Handoff
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (URL in `forge:`)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix` (PR folgt)

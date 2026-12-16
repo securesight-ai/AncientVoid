@@ -453,7 +453,9 @@ Story-Sektion. **offen (beauftragt 03.12.2026)**; Quer-Epic auf P43/Activity
 
 [P114](EPIC-P114-sitzungsregeln-skill-vorschlaege.md): Sitzungsregeln gegen falsche Erfolgsmeldungen für alle Anbieter, Skill-Vorschläge aus wiederkehrenden Abläufen, Fortschrittsdatei als freiwillige Projekteinstellung; `PROGRESS.md` in diesem Repo entfällt. **in Umsetzung (beauftragt 16.12.2026)**, parallel zu P113. Tracker [#1278](https://github.com/securesight-ai/AncientVoid/issues/1278).
 
-[P115](EPIC-P115-release-und-versionierung.md): Release und Versionierung für AncientVoid, Echoes of the Void und VoidWarden aus einem Modell — `main` bleibt Entwicklung, `vX.Y.Z`-Tags entstehen aus Git (Basis-Tag, Commit-Notation, Wächter-Dateien), `preview`, `beta` und `stable` sind Zeiger, einmal gebaute Artefakte mit Digest, Release-Notes aus Merge-Commits, Kompatibilitätsmanifest und Rollback-Regel. Prüft und ergänzt den [Release-Vorschlag vom 16.12.](../docs/2026-12-16_epic-pruefung-release-vorschlag.md). **Planungsentwurf** (16.12.2026); Umsetzung braucht das Go des Eigentümers für jedes der drei Repos. Tracker wird bei Freigabe angelegt.
+[P115 — Apps in der Kommandozentrale](EPIC-P115-apps-kommandozentrale.md) · Web-Apps als Seiten und eigene Fenster, Obsidian pro Gerät. **Offen (Planungsentwurf 16.12.2026)**, Umsetzung nach P114. [#1329](https://github.com/securesight-ai/AncientVoid/issues/1329).
+
+[P116](EPIC-P116-release-und-versionierung.md): Release und Versionierung für AncientVoid, Echoes of the Void und VoidWarden aus einem Modell — `main` bleibt Entwicklung, `vX.Y.Z`-Tags entstehen aus Git (Basis-Tag, Commit-Notation, Wächter-Dateien), `preview`, `beta` und `stable` sind Zeiger, einmal gebaute Artefakte mit Digest, Release-Notes aus Merge-Commits, Kompatibilitätsmanifest und Rollback-Regel. Prüft und ergänzt den [Release-Vorschlag vom 16.12.](../docs/2026-12-16_epic-pruefung-release-vorschlag.md). **Planungsentwurf** (16.12.2026); Umsetzung braucht das Go des Eigentümers für jedes der drei Repos. Tracker wird bei Freigabe angelegt.
 
 ## Reihenfolge & Gating
 

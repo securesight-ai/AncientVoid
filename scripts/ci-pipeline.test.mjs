@@ -58,24 +58,53 @@ describe("pipeline branch", () => {
     expect(api).toHaveBeenLastCalledWith("PATCH", "git/refs/heads/ci/full-suite", { sha: "new", force: false });
   });
   it("resolve liefert sofort, wenn der Testbranch auf main steht", async () => {
+    // Reihenfolge je Durchlauf: main, Testbranch.
     const api = vi.fn()
       .mockResolvedValueOnce({ object: { sha: "head" } }) // main
-      .mockResolvedValue({ object: { sha: "head" } }); // ci/full-suite
+      .mockResolvedValueOnce({ object: { sha: "head" } }); // ci/full-suite
     expect(await resolvePipeline(api, { sleep: vi.fn() })).toBe("head");
+    expect(api).toHaveBeenCalledTimes(2);
   });
   it("resolve wartet, bis ein laufender Sync den Testbranch nachgezogen hat", async () => {
     const api = vi.fn()
       .mockResolvedValueOnce({ object: { sha: "head" } }) // main
       .mockResolvedValueOnce({ object: { sha: "alt" } }) // ci/full-suite: noch beim Vorgaenger
-      .mockResolvedValueOnce({ object: { sha: "head" } }); // nach dem Sync
-    expect(await resolvePipeline(api, { sleep: vi.fn() })).toBe("head");
-    expect(api).toHaveBeenCalledTimes(3);
+      .mockResolvedValueOnce({ object: { sha: "head" } }) // main
+      .mockResolvedValueOnce({ object: { sha: "head" } }); // ci/full-suite nach dem Sync
+    const sleep = vi.fn();
+    expect(await resolvePipeline(api, { sleep })).toBe("head");
+    expect(api).toHaveBeenCalledTimes(4);
+    expect(sleep).toHaveBeenCalledTimes(1);
   });
   it("resolve scheitert laut, wenn der Sync nach Fristablauf fehlt", async () => {
     const api = vi.fn()
       .mockResolvedValueOnce({ object: { sha: "head" } }) // main
       .mockResolvedValue({ object: { sha: "alt" } }); // ci/full-suite bleibt alt
     await expect(resolvePipeline(api, { waitMs: 0, sleep: vi.fn() })).rejects.toThrow("liegt hinter main");
+  });
+  it("resolve folgt einem main, das während des Wartens nachzieht (BUG-0393)", async () => {
+    // Poll 1: Testbranch steht hinter main A; dann zieht main auf B und der Sync folgt bis B.
+    const api = vi.fn()
+      .mockResolvedValueOnce({ object: { sha: "aaaa1111" } }) // main A
+      .mockResolvedValueOnce({ object: { sha: "aaaa0000" } }) // ci/full-suite: hinter A
+      .mockResolvedValueOnce({ object: { sha: "bbbb2222" } }) // main B
+      .mockResolvedValueOnce({ object: { sha: "bbbb2222" } }); // ci/full-suite: auf B
+    expect(await resolvePipeline(api, { waitMs: 1_000, sleep: async () => {} })).toBe("bbbb2222");
+  });
+  it("resolve scheitert auch bei nachziehendem main, wenn der Testbranch wirklich hinterläuft", async () => {
+    const api = vi.fn()
+      .mockResolvedValueOnce({ object: { sha: "aaaa1111" } }) // main A
+      .mockResolvedValueOnce({ object: { sha: "aaaa0000" } }) // ci/full-suite
+      .mockResolvedValueOnce({ object: { sha: "bbbb2222" } }) // main B
+      .mockResolvedValue({ object: { sha: "bbbb1111" } }); // ci/full-suite: bleibt vor B
+    // Gesteuerte Uhr: der eine Warteschritt lässt die Frist ablaufen, der zweite Durchlauf steht vor dem Wurf.
+    vi.useFakeTimers();
+    vi.setSystemTime(0);
+    try {
+      await expect(resolvePipeline(api, { waitMs: 5_000, stepMs: 5_000, sleep: async () => vi.setSystemTime(5_000) })).rejects.toThrow("ci/full-suite (bbbb1111) liegt hinter main (bbbb2222)");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
@@ -146,6 +175,47 @@ describe("nightly Lauf-Ticket (EPIC-P94 T94.3)", () => {
     expect(body).toContain("- `_zz-flaky-probe.spec.ts:5:1` › failing probe (mobile)");
     expect(body).toContain("- `_zz-flaky-probe.spec.ts` › flaky probe (mobile) · flaky");
     expect(body).not.toContain("clean probe");
+  });
+
+  it("führt unter jedem fehlgeschlagenen Test die Meldung als Fortsetzungszeile — maskiert Tokens, wiederholt ohne Duplikat", async () => {
+    const dir = noReports();
+    mkdirSync(join(dir, "vitest-junit"), { recursive: true });
+    writeFileSync(join(dir, "vitest-junit", "vitest-junit.xml"), `<testsuites name="vitest" tests="3" failures="2"><testsuite name="s.test.ts" hostname="runner" tests="3" failures="2">
+      <testcase name="a" classname="s.test.ts"><failure message="AssertionError: expected 1 to be 2&#10;  at s.test.ts:5:1"/></testcase>
+      <testcase name="b" classname="s.test.ts"><failure>token ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ und &#60;!-- specs:[] --&#62;</failure></testcase>
+      <testcase name="ok" classname="s.test.ts"/>
+    </testsuite></testsuites>`);
+    const vitest = { name: "vitest-full", conclusion: "failure", html_url: `${run.html_url}/job/6` };
+    const make = async (api) => {
+      expect(await reportFailures(api, run, { reportDir: dir })).toEqual([17]);
+      return api.mock.calls[3][2].body;
+    };
+    const first = await make(scripted(jobs([vitest]), runs([prior(42, "failure")]), issues([]), ["POST", "issues", { number: 17 }]));
+    const section = first.slice(first.indexOf("| Spec-Datei |"), first.indexOf("Reproduktion:"));
+    expect(section).toBe(
+      "| Spec-Datei | fehlgeschlagen | flaky | übersprungen |\n|---|---|---|---|\n| `s.test.ts` | 2 | 0 | 0 |\n\n"
+      + "- `s.test.ts` › a\n  AssertionError: expected 1 to be 2 at s.test.ts:5:1\n"
+      + "- `s.test.ts` › b\n  token [redacted] und &lt;!-- specs:[] -->\n\n",
+    );
+    expect(first).not.toContain("ghp_");
+    // Redelivery desselben Laufs mit denselben Daten: der verwaltete Block wird ersetzt, nicht ergänzt.
+    const replay = scripted(jobs([vitest]), runs([prior(42, "failure")]), issues([{ number: 17, body: first }]));
+    expect(await reportFailures(replay, run, { reportDir: dir })).toEqual([17]);
+    expect(replay.mock.calls.map((call) => call[0] + " " + call[1]).join("; ")).toBe("GET actions/runs/42/jobs?filter=latest&per_page=100&page=1; GET actions/workflows/7/runs?status=completed&per_page=50; GET issues?state=open&labels=bug&per_page=100&page=1");
+  });
+
+  it("unterscheidet ein fehlendes Berichtsartefakt von einem Parse-Fehler und nennt den Fehler", async () => {
+    const dir = noReports();
+    mkdirSync(join(dir, "vitest-junit"), { recursive: true });
+    const vitest = { name: "vitest-full", conclusion: "failure", html_url: `${run.html_url}/job/6` };
+    const missingOf = async () => {
+      const api = scripted(jobs([vitest]), runs([prior(42, "failure")]), issues([]), ["POST", "issues", { number: 17 }]);
+      await reportFailures(api, run, { reportDir: dir });
+      return api.mock.calls[3][2].body.match(/Berichtsartefakt `vitest-junit` (.*) — keine/)[1];
+    };
+    expect(await missingOf()).toMatch(/^fehlt \(ENOENT: no such file or directory, open '.*vitest-junit\.xml'\)$/);
+    writeFileSync(join(dir, "vitest-junit", "vitest-junit.xml"), "<testsuites><testsuite><testcase></testsuites>");
+    expect(await missingOf()).toBe("nicht lesbar (kein gültiges JUnit: 1× <testsuite> gegenüber 0× </testsuite>)");
   });
 
   it("nennt ein fehlendes Berichtsartefakt ausdrücklich — und nur bei roten Jobs, ohne Zurückfallen auf die Job-Ebene", async () => {
@@ -239,7 +309,7 @@ describe("nightly Lauf-Ticket (EPIC-P94 T94.3)", () => {
     cpSync(join(dir, "e2e-report-shard-2"), join(partial, "e2e-report-shard-2"), { recursive: true });
     await reportFailures(create, run, { reportDir: partial });
     const existing = create.mock.calls[3][2].body;
-    expect(existing).toContain("Berichtsartefakt `vitest-junit` fehlt");
+    expect(existing).toMatch(/Berichtsartefakt `vitest-junit` fehlt \(ENOENT/);
     const replay = scripted(jobs([job, vitest]), history, issues([{ number: 17, body: existing }]), ["PATCH", "issues/17", {}], ["POST", "issues/17/comments", {}]);
     await reportFailures(replay, run, { reportDir: dir });
     expect(replay.pending()).toBe(0);

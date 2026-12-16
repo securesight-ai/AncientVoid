@@ -112,6 +112,44 @@ describe("finish-gate CLI — Exit-Codes mit gh-Attrappe", () => {
   });
 });
 
+describe("finish-gate merge — Wiederholung bei „Base branch was modified“", () => {
+  const script = join(dirname(fileURLToPath(import.meta.url)), "finish-gate.mjs");
+  const fakeGh = (failures, message) => {
+    const dir = mkdtempSync(join(tmpdir(), "finish-gate-retry-"));
+    const bin = join(dir, "gh");
+    const counter = join(dir, "n");
+    writeFileSync(counter, "0");
+    writeFileSync(bin, `#!/usr/bin/env node
+const fs = require("node:fs");
+const a = process.argv.slice(2);
+if (a[0] === "pr" && a[1] === "view") { console.log(process.env.FAKE_PR_JSON); process.exit(0); }
+const n = Number(fs.readFileSync(${JSON.stringify(counter)}, "utf8")) + 1;
+fs.writeFileSync(${JSON.stringify(counter)}, String(n));
+if (n <= ${failures}) { console.error(${JSON.stringify(message)}); process.exit(1); }
+`);
+    execFileSync("chmod", ["+x", bin]);
+    return { bin, calls: () => Number(readFileSync(counter, "utf8")) };
+  };
+  const merge = (bin) => spawnSync(process.execPath, [script, "merge", "--pr", "7"], {
+    encoding: "utf8",
+    env: { ...process.env, FINISH_GATE_GH: bin, FINISH_GATE_RETRY_MS: "1", FAKE_PR_JSON: JSON.stringify(pr([ok("verify")])) },
+  });
+
+  it("main bewegt sich im Merge-Moment: neu versuchen, dann ist der Auto-Merge gestellt", () => {
+    const g = fakeGh(2, "GraphQL: Base branch was modified. Review and try the merge again. (mergePullRequest)");
+    const res = merge(g.bin);
+    expect(res.status).toBe(0);
+    expect(g.calls()).toBe(3);
+  });
+
+  it("jeder andere gh-Fehler wird sofort weitergereicht, ohne Wiederholung", () => {
+    const g = fakeGh(5, "GraphQL: Pull request is in clean status");
+    const res = merge(g.bin);
+    expect(res.status).not.toBe(0);
+    expect(g.calls()).toBe(1);
+  });
+});
+
 describe("finish-gate tick — Beleg-Zeilen, Vertrag mit Regel K3", () => {
   const epic = (lines) => `# EPIC-P9 — Test\n\n**Abschluss-Wächter:** finish-gate\n\n${lines.join("\n")}\n`;
 

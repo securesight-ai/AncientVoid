@@ -1,6 +1,6 @@
-# EPIC-P115 — Release und Versionierung: drei Repos, ein Modell, aus Git abgeleitet
+# EPIC-P116 — Release und Versionierung: drei Repos, ein Modell, aus Git abgeleitet
 
-**Status:** Planungsentwurf (Nutzerauftrag 16.12.2026: „Es muss gut mit Echoes of the Void und VoidWarden passen … so deterministisch wie möglich“). Umsetzung braucht das **Go des Eigentümers für jedes der drei Repos**; bis dahin ändert dieses Epic keine Version, kein Tag, keine Veröffentlichung. · **Phase:** P115 · **Dauer:** Stufe 1 ca. 1 Agentenwoche je Repo, Stufe 2 ca. 1 Woche · **Abhängigkeit:** keine blockierende Vorphase (Quer-Epic). Baut auf [P94](EPIC-P94-tracker-im-gleichgang.md) (Required Checks, Wächter-Merge), [P97](EPIC-P97-zugaenge-nutzbar-nicht-lesbar.md) (Zugänge nur über den Vermittler) und [ADR-0093](../docs/adr/0093-release-notes-aus-git-verlauf.md) (Release-Notes aus Merge-Commits) auf. P30/P31 bleiben On hold. · **Tracker:** wird bei Freigabe angelegt.
+**Status:** Planungsentwurf (Nutzerauftrag 16.12.2026: „Es muss gut mit Echoes of the Void und VoidWarden passen … so deterministisch wie möglich“). Umsetzung braucht das **Go des Eigentümers für jedes der drei Repos**; bis dahin ändert dieses Epic keine Version, kein Tag, keine Veröffentlichung. · **Phase:** P116 · **Dauer:** Stufe 1 ca. 1 Agentenwoche je Repo, Stufe 2 ca. 1 Woche · **Abhängigkeit:** keine blockierende Vorphase (Quer-Epic). Baut auf [P94](EPIC-P94-tracker-im-gleichgang.md) (Required Checks, Wächter-Merge), [P97](EPIC-P97-zugaenge-nutzbar-nicht-lesbar.md) (Zugänge nur über den Vermittler) und [ADR-0093](../docs/adr/0093-release-notes-aus-git-verlauf.md) (Release-Notes aus Merge-Commits) auf. P30/P31 bleiben On hold. · **Tracker:** wird bei Freigabe angelegt.
 
 Quelle: der [Release-Vorschlag vom 16.12.](../docs/2026-12-16_epic-pruefung-release-vorschlag.md).
 Dieses Epic prüft ihn am Code und ergänzt, was fehlt. Der Stand der drei Repos
@@ -142,7 +142,7 @@ benannter Person). Das entspricht der Regel „keine eigenmächtigen
 produktiven Releases“ und der bestätigungspflichtigen Domain in Echoes
 (`AGENTS.md:29-30,39`).
 
-## 4. Aufgaben (Checkliste T115.m)
+## 4. Aufgaben (Checkliste T116.m)
 
 Startcheck 16.12.2026: keine offenen PRs zu diesem Thema; keine parallele
 Sitzung in Release-Skripten. Offene PRs aus P113 berühren dieselben Dateien
@@ -150,107 +150,107 @@ nicht.
 
 **Stufe 1 — Grundlagen in AncientVoid (nach Go für AncientVoid)**
 
-- [ ] **T115.1** `scripts/release/version.mjs`: reine Funktion `next()` nach 3.2
+- [ ] **T116.1** `scripts/release/version.mjs`: reine Funktion `next()` nach 3.2
   mit Tabellentests (rot-dann-grün); `npm run release:version -- --dry-run`
   zeigt die nächste Version und die auslösenden Merge-Commits. · K7 (kein neuer
   Zustand)
-- [ ] **T115.2** Eine Versionsquelle: `HUB_VERSION` in `system.routes.ts` und
+- [ ] **T116.2** Eine Versionsquelle: `HUB_VERSION` in `system.routes.ts` und
   `fleet.routes.ts` wird aus `package.json` gelesen; Test, der beide Stellen
   gegen `package.json` hält. Spec `fleet.spec.ts`.
-- [ ] **T115.3** Ersten Tag festsetzen: `v0.1.0` auf dem freigegebenen Stand
+- [ ] **T116.3** Ersten Tag festsetzen: `v0.1.0` auf dem freigegebenen Stand
   (Mensch: Tag setzen). Danach läuft `release:version --dry-run` gegen ihn.
   · Deps=Mensch:M0
-- [ ] **T115.4** `builtAt` in `version.json` und `demo-manifest.json` aus dem
+- [ ] **T116.4** `builtAt` in `version.json` und `demo-manifest.json` aus dem
   Commit-Datum; zwei Bauten desselben Commits ergeben gleiche Dateien (Test
   vergleicht Hashes). Spec `demo.spec.ts`.
-- [ ] **T115.5** Release-Notes als Datei: Skript, das `buildReleaseNotes` für
+- [ ] **T116.5** Release-Notes als Datei: Skript, das `buildReleaseNotes` für
   einen Tag-Bereich ausführt; Vergleich mit der Ansicht in der PWA (Test).
-  → AC-P115-5
-- [ ] **T115.6** Build-Artefakt in CI: Workflow baut PWA und Hub-Paket, lädt
+  → AC-P116-5
+- [ ] **T116.6** Build-Artefakt in CI: Workflow baut PWA und Hub-Paket, lädt
   sie mit Manifest hoch (keine Veröffentlichung). `.github/**` braucht die
-  Kreuzsichtung nach `AGENTS.md`. → AC-P115-4
+  Kreuzsichtung nach `AGENTS.md`. → AC-P116-4
 
 **Stufe 2 — Geschwister (nach Go für das jeweilige Repo)**
 
-- [ ] **T115.7** Echoes: Mapper für beide Notationen, Tag-Basis, `builtAt` aus
+- [ ] **T116.7** Echoes: Mapper für beide Notationen, Tag-Basis, `builtAt` aus
   dem Commit; `deploy:preview` zieht den Kanalzeiger statt eines Handaufrufs.
-- [ ] **T115.8** VoidWarden: Versionen aus einer Quelle (`package.json`,
+- [ ] **T116.8** VoidWarden: Versionen aus einer Quelle (`package.json`,
   Protokoll, Firmware-Konstante mit Test), PlatformIO-Pin,
   Service-Worker-Stempel aus dem Commit; `@ancientvoid/contracts` als
   versionierte Datei.
-- [ ] **T115.9** VoidWarden: CI nach dem Vorbild von AncientVoid (`verify`,
+- [ ] **T116.9** VoidWarden: CI nach dem Vorbild von AncientVoid (`verify`,
   `gate`), damit „grün“ dort eine Maschine hat.
-- [ ] **T115.10** `compat.json` und Prüfung vor dem Zeigerwechsel nach 3.6;
+- [ ] **T116.10** `compat.json` und Prüfung vor dem Zeigerwechsel nach 3.6;
   Demo-Import der Nacht zieht ins Echoes-Repo.
 
 **Stufe 3 — Kanäle (nach Go für stable: M1)**
 
-- [ ] **T115.11** Zeiger `preview` und `beta` als Teil des Build-Workflows;
+- [ ] **T116.11** Zeiger `preview` und `beta` als Teil des Build-Workflows;
   Rollback-Skript (Zeiger zurück, Anzeige des Grundes).
-- [ ] **T115.12** `stable` über Environment `release-stable`; Runbook-Abschnitt
+- [ ] **T116.12** `stable` über Environment `release-stable`; Runbook-Abschnitt
   „Ausliefern über einen Kanal“ ersetzt die Schritte von Hand; Rollback-Probe
   am Wegwerf-Hub.
-- [ ] **T115.13** Erste gemeinsame Beförderung als Probe: drei Kanäle, ein
-  Rollback, Festhalten im Messlauf. → AC-P115-7
-- [ ] **T115.14** Abschluss: Retro, Guide-Eintrag, `docs/releases.md`.
+- [ ] **T116.13** Erste gemeinsame Beförderung als Probe: drei Kanäle, ein
+  Rollback, Festhalten im Messlauf. → AC-P116-7
+- [ ] **T116.14** Abschluss: Retro, Guide-Eintrag, `docs/releases.md`.
 
-## 5. Acceptance Criteria (AC-P115-k)
+## 5. Acceptance Criteria (AC-P116-k)
 
-- **AC-P115-1:** Dieselben Merge-Commits ergeben auf zwei Rechnern dieselbe
+- **AC-P116-1:** Dieselben Merge-Commits ergeben auf zwei Rechnern dieselbe
   Version. Beweis: Tabellentest von `next()`.
-- **AC-P115-2:** Ein PR nur mit `d`-, `t`- oder `r`-Commits ändert die Version
+- **AC-P116-2:** Ein PR nur mit `d`-, `t`- oder `r`-Commits ändert die Version
   nicht. Beweis: Tabellentest.
-- **AC-P115-3:** AncientVoid meldet an allen drei Stellen dieselbe Version.
-  Beweis: Test zu T115.2.
-- **AC-P115-4:** Zwei Bauten desselben Commits haben gleiche Hashes. Beweis:
-  Test zu T115.4 und der Artefakt-Lauf zu T115.6.
-- **AC-P115-5:** Das GitHub Release eines Tags listet jeden Merge-Commit
-  gruppiert nach Absicht. Beweis: Test zu T115.5.
-- **AC-P115-6:** Passt ein Paar im Manifest nicht, wechselt kein Zeiger.
-  Beweis: Prüfung zu T115.10 mit einem absichtlich unpassenden Stand.
-- **AC-P115-7:** Ein Rollback stellt den vorigen Kanalzeiger ohne Neubau
-  wieder her. Beweis: Probe zu T115.12 und T115.13.
-- **AC-P115-8:** Ohne Freigabe in `release-stable` zeigt `stable` unverändert
-  auf den vorigen Tag. Beweis: Lauf ohne Freigabe zu T115.12.
+- **AC-P116-3:** AncientVoid meldet an allen drei Stellen dieselbe Version.
+  Beweis: Test zu T116.2.
+- **AC-P116-4:** Zwei Bauten desselben Commits haben gleiche Hashes. Beweis:
+  Test zu T116.4 und der Artefakt-Lauf zu T116.6.
+- **AC-P116-5:** Das GitHub Release eines Tags listet jeden Merge-Commit
+  gruppiert nach Absicht. Beweis: Test zu T116.5.
+- **AC-P116-6:** Passt ein Paar im Manifest nicht, wechselt kein Zeiger.
+  Beweis: Prüfung zu T116.10 mit einem absichtlich unpassenden Stand.
+- **AC-P116-7:** Ein Rollback stellt den vorigen Kanalzeiger ohne Neubau
+  wieder her. Beweis: Probe zu T116.12 und T116.13.
+- **AC-P116-8:** Ohne Freigabe in `release-stable` zeigt `stable` unverändert
+  auf den vorigen Tag. Beweis: Lauf ohne Freigabe zu T116.12.
 
 ### Störfall-ACs (EPIC-P98)
 
-- **AC-P115-9:** Wenn ein Commit ohne Notation die Stufe verschleiert, dann
+- **AC-P116-9:** Wenn ein Commit ohne Notation die Stufe verschleiert, dann
   muss das System (laut Epic-Scope) sicherstellen: `next()` bricht ab und
-  nennt den Commit, statt eine Stufe zu raten (← PM115-1). Beweis:
+  nennt den Commit, statt eine Stufe zu raten (← PM116-1). Beweis:
   Tabellentest.
-- **AC-P115-10:** Wenn ein Vertrag inkompatibel ändert, ohne dass eine
+- **AC-P116-10:** Wenn ein Vertrag inkompatibel ändert, ohne dass eine
   Wächter-Datei es zeigt, dann muss das System (laut Epic-Scope) sicherstellen:
-  der Contract-PR bleibt ohne ADR rot (← PM115-2). Beweis: bestehende Prüfung
-  `check:commits` und Wächter-Dateien in T115.1.
-- **AC-P115-11:** Wenn die Festsetzung des ersten Tags falsch liegt, dann muss
+  der Contract-PR bleibt ohne ADR rot (← PM116-2). Beweis: bestehende Prüfung
+  `check:commits` und Wächter-Dateien in T116.1.
+- **AC-P116-11:** Wenn die Festsetzung des ersten Tags falsch liegt, dann muss
   das System (laut Epic-Scope) sicherstellen: die erste `next()`-Rechnung
-  schlägt fehl, weil der Tag nicht auf `main` liegt (← PM115-3). Beweis:
+  schlägt fehl, weil der Tag nicht auf `main` liegt (← PM116-3). Beweis:
   Tabellentest.
-- **AC-P115-12:** Wenn der Zeiger schon gewechselt ist und die Datenbank nicht
+- **AC-P116-12:** Wenn der Zeiger schon gewechselt ist und die Datenbank nicht
   zurück kann, dann muss das System (laut Epic-Scope) sicherstellen: das
-  Rollback-Skript verlangt die Angabe des Backups oder bricht ab (← PM115-4).
-  Beweis: Probe zu T115.12.
+  Rollback-Skript verlangt die Angabe des Backups oder bricht ab (← PM116-4).
+  Beweis: Probe zu T116.12.
 
 ## 6. Premortem (Failure-Modi + Mitigation)
 
-1. **PM115-1 Ohne Notation keine Stufe.** Ein Merge-Commit ohne
+1. **PM116-1 Ohne Notation keine Stufe.** Ein Merge-Commit ohne
    `<Risiko> <Absicht> <Bereich>:` würde still als „keine Änderung“ zählen.
    ⇒ `next()` bricht ab und nennt den Commit; `check:commits` bleibt Pflicht.
-2. **PM115-2 Der Major-Sprung bleibt unsichtbar.** Ein Vertrag ändert sich
+2. **PM116-2 Der Major-Sprung bleibt unsichtbar.** Ein Vertrag ändert sich
    inkompatibel, ohne dass `packages/contracts/src/**` es anzeigt.
    ⇒ Der Contract-PR braucht ein ADR (Regel 1 in `AGENTS.md`); ohne bleibt er
    rot.
-3. **PM115-3 Der erste Tag liegt falsch.** `v0.1.0` auf einem Stand, der nie
+3. **PM116-3 Der erste Tag liegt falsch.** `v0.1.0` auf einem Stand, der nie
    ausgeliefert wurde. ⇒ Der Mensch setzt ihn (M0); `next()` verlangt einen Tag
    auf `main`.
-4. **PM115-4 Rollback ohne Rücksicherung.** Der Zeiger steht zurück, die
+4. **PM116-4 Rollback ohne Rücksicherung.** Der Zeiger steht zurück, die
    Datenbank ist schon migriert. ⇒ Das Skript verlangt die Backup-Angabe;
    Test am Wegwerf-Hub.
-5. **PM115-5 Drei Repos, drei Wahrheiten.** Das Manifest pinnt Versionen,
-   VoidWarden baut weiter aus dem Nachbar-Checkout. ⇒ T115.8 ersetzt den
+5. **PM116-5 Drei Repos, drei Wahrheiten.** Das Manifest pinnt Versionen,
+   VoidWarden baut weiter aus dem Nachbar-Checkout. ⇒ T116.8 ersetzt den
    `file:`-Pfad durch die versionierte Datei, bevor Kanäle gelten.
-6. **PM115-6 Der Wächter-Merge löst keinen Build aus.** Wie BUG-0372: Ein
+6. **PM116-6 Der Wächter-Merge löst keinen Build aus.** Wie BUG-0372: Ein
    Wächter-Merge startet keine push-Workflows. ⇒ Der Build-Workflow läuft über
    `workflow_run` oder Takt, wie `pipeline-sync`.
 
@@ -259,7 +259,7 @@ haben eine benannte Mitigation in Stufe 2.
 
 ## 7. Definition of Done
 
-Alle T115.* und AC-P115-* mit Evidenz. Lint, Typecheck und `check:context`
+Alle T116.* und AC-P116-* mit Evidenz. Lint, Typecheck und `check:context`
 grün; jede Verhaltensänderung mit Test, der ohne sie rot ist. Vor Stufe 3:
 `npm run gate` lokal grün; GitHub-Actions-Lauf (`verify`, `k8`, `e2e`) auf dem
 Abschluss-PR grün. Keine produktive Freigabe ohne die Freigabe aus 3.8.

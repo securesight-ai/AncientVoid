@@ -278,9 +278,15 @@ JUnit-Artefakten des Laufs (`e2e-junit.xml` je Shard, `vitest-junit.xml`) mit
 `parseJUnit` aus `scripts/ci-e2e-report.mjs`. Fehlt ein Artefakt, sagt das
 Ticket das ausdrücklich („Berichtsartefakt `e2e-report-shard-2` fehlt — keine
 Testliste für diesen Lauf“); es gibt kein stilles Zurückfallen auf die
-Job-Ebene. Ändert sich die Liste der roten Spec-Dateien gegenüber dem letzten
-roten Lauf, kommentiert der Reporter die Änderung (+/− Dateien); sonst wächst
-nur der Zähler im Body. Text außerhalb des verwalteten Blocks bleibt — dort
+Job-Ebene; ist die Datei nicht lesbar oder kein JUnit, nennt es den Grund
+(`nicht lesbar (<Fehler>)`). Unter jedem fehlgeschlagenen Test steht seit
+16.12.2026 seine Fehlermeldung als Fortsetzungszeile (Attribut `message`,
+Entities decodiert, Whitespace zusammengezogen, auf 300 Zeichen gekürzt,
+tokenförmige Fragmente maskiert) — das Ticket ist ohne Job-Log lesbar; Stack
+und Kontext bleiben im Artefakt. Ändert sich die Liste der roten Spec-Dateien
+gegenüber dem letzten roten Lauf, kommentiert der Reporter die Änderung (+/−
+Dateien); sonst wächst nur der Zähler im Body. Text außerhalb des verwalteten
+Blocks bleibt — dort
 trägt die Triage den Akte-Bezug je Spec-Datei. `pipeline-sync` bleibt beim
 Ticket je Job. Job-Tickets des Nightly aus der Zeit vor dieser Regel (#450,
 #451, #460, #466) schließen sich, sobald ihr Job grün läuft.

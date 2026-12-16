@@ -65,8 +65,12 @@ laufen, wartet er; ist alles grün, stellt er den Auto-Merge; ist etwas rot,
 meldet der Lauf es und es wird nicht gemerged. Der Wächter läuft dabei in der
 Version von `main`, nicht in der des PRs.
 
-Das Label ist die ausdrückliche Freigabe „darf alleine mergen, wenn alles
-grün ist" — ohne Label passiert nichts. `gh pr merge --auto` allein genügt
+Das Label ist die Freigabe „darf alleine mergen, wenn alles grün ist". Seit
+16.12.2026 setzt `automerge.yml` es selbst, wenn ein Nicht-Draft-PR gegen `main`
+geöffnet wird oder bereit wird (`opened`, `reopened`, `ready_for_review`). Opt-out:
+den PR als Draft öffnen oder das Label entfernen (ein späteres Entfernen setzt der
+Wächter nicht erneut, nur ein neues `opened`/`reopened`/`ready_for_review`). Fork-PRs
+bekommen das Label nicht (kein Schreibrecht) und brauchen es von Hand. `gh pr merge --auto` allein genügt
 nicht: es wartet nur auf den Required Check, und so gingen #669 und #680 mit
 rotem `e2e-pr` durch `main`.
 

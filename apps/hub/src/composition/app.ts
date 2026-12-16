@@ -20,9 +20,38 @@ declare module "fastify" {
   }
 }
 
-/** Masks credentials carried in a URL's query string. */
+/** Query keys whose value the URL may carry as a credential — compared decoded, as the query parser sees them. */
+const SENSITIVE_QUERY_KEYS = new Set(["token", "access_token", "ticket"]);
+
+function decodeComponent(text: string): string | null {
+  try { return decodeURIComponent(text.replace(/\+/g, " ")); } catch { return null; }
+}
+
+/**
+ * Masks credentials carried in a URL's query string. The query parser decodes keys and values before the
+ * auth hook reads them (`%74oken=` is `token=`), so redaction decides on the decoded key — never on the
+ * raw text (BUG-0402). Fails closed: a part that cannot be decoded safely costs the whole query.
+ */
 export function redactUrl(url: string): string {
-  return url.replace(/([?&](?:token|access_token|ticket)=)[^&#]*/gi, "$1[redacted]");
+  const start = url.indexOf("?");
+  if (start === -1) return url;
+  const hash = url.indexOf("#", start);
+  const query = url.slice(start + 1, hash === -1 ? undefined : hash);
+  const tail = hash === -1 ? "" : url.slice(hash);
+  const parts: string[] = [];
+  for (const part of query.split("&")) {
+    const eq = part.indexOf("=");
+    const key = decodeComponent(eq === -1 ? part : part.slice(0, eq));
+    if (key === null) return url.slice(0, start);
+    if (!SENSITIVE_QUERY_KEYS.has(key.toLowerCase())) {
+      parts.push(part);
+      continue;
+    }
+    const value = eq === -1 ? "" : decodeComponent(part.slice(eq + 1));
+    if (value === null) return url.slice(0, start);
+    parts.push(`${part.slice(0, eq === -1 ? part.length : eq + 1)}[redacted]`);
+  }
+  return `${url.slice(0, start)}?${parts.join("&")}${tail}`;
 }
 
 export async function createHubApp(input: HubAppDeps): Promise<FastifyInstance> {

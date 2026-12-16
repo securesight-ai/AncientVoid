@@ -47,12 +47,13 @@ const realSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  * den Vorgänger-Stand testen, während pipeline-sync noch läuft (gesehen
  * 16.11.2026, BUG-0185-Nachlauf). Nach Ablauf der Frist laut scheitern statt
  * still einen veralteten Stand zu prüfen — ein hängender Sync ist ein eigener
- * Befund (nightly-bugs erfasst ihn dann).
+ * Befund (nightly-bugs erfasst ihn dann). main wird je Durchlauf neu gelesen:
+ * zieht es während des Wartens nach, ist der neue HEAD der Maßstab (BUG-0393).
  */
 export async function resolvePipeline(api, { waitMs = 90_000, stepMs = 5_000, sleep = realSleep } = {}) {
-  const head = (await api("GET", "git/ref/heads/main")).object.sha;
   const deadline = Date.now() + waitMs;
   for (;;) {
+    const head = (await api("GET", "git/ref/heads/main")).object.sha;
     const sha = await pipelineSha(api);
     if (sha === head) return sha;
     if (Date.now() >= deadline) throw new Error(`ci/full-suite (${sha.slice(0, 8)}) liegt hinter main (${head.slice(0, 8)}) — Pipeline-Sync nicht erfolgt`);
@@ -97,13 +98,25 @@ function readReport(job, reportDir) {
   const artifact = report.artifact(job);
   if (!reportDir) return { artifact, missing: "fehlt" };
   try {
-    const { tests, cases } = parseJUnit(readFileSync(join(reportDir, artifact, ...report.file), "utf-8"));
+    const xml = readFileSync(join(reportDir, artifact, ...report.file), "utf-8");
+    // Die Auswertung ist regexbasiert und läse kaputtes XML still als „kein Test“: jede
+    // geöffnete <testsuite>/<testcase> muss geschlossen sein.
+    for (const tag of ["testsuite", "testcase"]) {
+      const open = [...xml.matchAll(new RegExp(`<${tag}\\b[^>]*(?<!/)>`, "g"))].length;
+      const close = [...xml.matchAll(new RegExp(`</${tag}>`, "g"))].length;
+      if (open !== close) throw new Error(`kein gültiges JUnit: ${open}× <${tag}> gegenüber ${close}× </${tag}>`);
+    }
+    const { tests, cases } = parseJUnit(xml);
     // Playwright trägt das Projekt (mobile/desktop) als testsuite-hostname, vitest den Runner.
     return tests > 0 ? { artifact, cases: report.projects ? cases : cases.map((entry) => ({ ...entry, project: "" })) } : { artifact, missing: "fehlt oder enthält keinen Test" };
-  } catch {
-    return { artifact, missing: "fehlt" };
+  } catch (error) {
+    // ENOENT/ENOTDIR heißt nicht vorhanden; alles andere ist eine Lese- oder Parse-Störung.
+    return { artifact, missing: `${["ENOENT", "ENOTDIR"].includes(error.code) ? "fehlt" : "nicht lesbar"} (${cut(error.message.split("\n")[0])})` };
   }
 }
+
+// Erstzeile eines Fehlertexts, begrenzt — der Pfad des Runners ist lang, die Ursache steht vorn.
+const cut = (text, max = 200) => (text.length > max ? `${text.slice(0, max - 1)}…` : text);
 
 // Je Spec-Datei die Zähler (rote Dateien = fehlgeschlagen oder flaky) und darunter die Testnamen.
 function specTable(cases) {
@@ -146,6 +159,19 @@ function runDuration(run) {
   return Number.isNaN(ms) ? "unbekannt" : `${Math.round(ms / 60_000)} min (updated_at − created_at)`;
 }
 
+// Das Repository ist öffentlich: Eine Meldung aus einem Testlauf kann Tokens enthalten, die ein Test
+// protokolliert hat. Ersetzt tokenförmige Fragmente und entschärft HTML-Kommentare (sonst ließe sich
+// der verwaltete Block über die Meldung fälschen).
+const SECRETS = [
+  [/\b(?:gh[pousr]_[A-Za-z0-9]{8,}|github_pat_[A-Za-z0-9_]{8,}|avt_[A-Za-z0-9]{8,}|xox[baprs]-[A-Za-z0-9-]{8,}|sk-[A-Za-z0-9_-]{16,})/g, "[redacted]"],
+  [/\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/gi, "Bearer [redacted]"],
+  [/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g, "[redacted]"],
+  [/<!--/g, "&lt;!--"],
+];
+export function redact(text) {
+  return SECRETS.reduce((out, [pattern, replacement]) => out.replace(pattern, replacement), text);
+}
+
 // Ersetzt den verwalteten Block zwischen Marker und Endmarker; Text außerhalb bleibt.
 function replaceBlock(body, block) {
   const marker = block.slice(0, block.indexOf("\n"));
@@ -178,7 +204,10 @@ async function upsertRunTicket(api, run, failures, reportDir) {
       sections.push("| Spec-Datei | fehlgeschlagen | flaky | übersprungen |", "|---|---|---|---|");
       for (const [file, count] of red) sections.push(`| \`${file}\` | ${count.failed} | ${count.flaky} | ${count.skipped} |`);
       const broken = specTable(report.cases).broken;
-      sections.push("", ...broken.map((entry) => `- \`${entry.file}${entry.line ? `:${entry.line}` : ""}\` › ${entry.name}${entry.project ? ` (${entry.project})` : ""}${entry.status === "flaky" ? " · flaky" : ""}`));
+      sections.push("", ...broken.flatMap((entry) => [
+        `- \`${entry.file}${entry.line ? `:${entry.line}` : ""}\` › ${entry.name}${entry.project ? ` (${entry.project})` : ""}${entry.status === "flaky" ? " · flaky" : ""}`,
+        ...(entry.message ? [`  ${redact(entry.message)}`] : []),
+      ]));
     }
   }
   const block = [
@@ -205,7 +234,7 @@ async function upsertRunTicket(api, run, failures, reportDir) {
     // Eine erneute Zustellung kann Berichte ergänzen, etwa nach einem Downloadfehler.
     // Bereits belegte Befunde bleiben erhalten, wenn ein Artefakt inzwischen fehlt.
     const reports = reported.flatMap(({ report }) => report ? [report] : []);
-    const wasMissing = ({ artifact }) => existing.body.includes(`Berichtsartefakt \`${artifact}\` fehlt`);
+    const wasMissing = ({ artifact }) => existing.body.includes(`Berichtsartefakt \`${artifact}\` fehlt`) || existing.body.includes(`Berichtsartefakt \`${artifact}\` nicht lesbar`);
     if (!reports.some((report) => !report.missing && wasMissing(report))
       || reports.some((report) => report.missing && !wasMissing(report))) return existing.number;
   }

@@ -78,3 +78,26 @@ describe("reopening a stopped session (AC-P5-4)", () => {
     }
   });
 });
+
+/** BUG-0391: the overview skips archived rows — a steer must not start work that nobody can see. */
+describe("steering an archived, stopped session (BUG-0391)", () => {
+  it("prompt and resume are refused; status and flag stay; the same prompt opens after un-archiving", async () => {
+    const s = await stoppedSession();
+    try {
+      await s.manager.archive(s.id, true);
+      const refused = await s.manager.steer(s.id, { kind: "prompt", text: "weiter" }, "phone");
+      expect(refused).toEqual({ ok: false, detail: "Session ist archiviert — zuerst aus dem Archiv holen." });
+      expect(await s.manager.steer(s.id, { kind: "resume" }, "phone")).toEqual(refused);
+      expect(s.manager.get(s.id)).toMatchObject({ status: "stopped", archived: true });
+      expect(s.starts()).toBe(1);
+
+      await s.manager.archive(s.id, false);
+      expect((await s.manager.steer(s.id, { kind: "prompt", text: "weiter" }, "phone")).ok).toBe(true);
+      expect(s.manager.get(s.id)).toMatchObject({ archived: false });
+      expect(s.manager.get(s.id)?.status).not.toBe("stopped");
+      expect(s.starts()).toBe(2);
+    } finally {
+      await s.cleanup();
+    }
+  });
+});

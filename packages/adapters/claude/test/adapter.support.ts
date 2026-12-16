@@ -38,7 +38,7 @@ export function fakeClaudeProcess(content: string, chunkSize = content.length, e
 
 /** ADR-0098: the streaming-input claude process — stays alive across turn
  * ends, records stdin writes, and lets the test drive stdout/exit by hand. */
-export function fakeStreamingClaude(): WorkerProcess & { writes: string[]; pushLines: (lines: string) => void; exitWith: (code: number | null) => void } {
+export function fakeStreamingClaude(stdinMode: "pipe" | "tty" = "pipe"): WorkerProcess & { writes: string[]; pushLines: (lines: string) => void; exitWith: (code: number | null) => void } {
   const writes: string[] = [];
   let exitResolve: (value: { code: number | null }) => void = () => {};
   const stdoutCbs = new Set<(chunk: string) => void>();
@@ -55,6 +55,7 @@ export function fakeStreamingClaude(): WorkerProcess & { writes: string[]; pushL
   };
   return {
     pid: 4242,
+    stdinMode,
     writes,
     pushLines: (lines) => {
       for (const cb of stdoutCbs) cb(lines);
