@@ -1,11 +1,11 @@
 ---
 id: BUG-0382
 slug: haswork-gemergter-worktree-als-arbeit
-status: open
+status: done
 severity: S2
 area: workspace
 instance: dev
-commit: "81b1246f2"
+commit: "ad4464798"
 forge: "https://github.com/securesight-ai/AncientVoid/issues/1280"
 epic: "EPIC-P14"
 created: 2026-12-16
@@ -79,6 +79,8 @@ $ hubctl worktrees list --db <dataDir>/hub.db
 | Unit | `npx vitest run apps/hub/test/features/workspace/worktree.test.ts` | `hasWork` mit remote-contained HEAD und zurückliegendem `projectPath` nicht abgedeckt |
 | Unit | `npx vitest run apps/hub/test/features/workspace/worktree-hygiene.test.ts` | `scanWorktrees` für diesen Fall nicht abgedeckt |
 
+| Unit | dieselben beiden Dateien | nach dem Fix grün (13 + 4 Fälle); ohne Fix rot: „sauberer Worktree … ist keine Arbeit“ und „bei altem Projekt-Checkout entfernbar“ |
+
 ## Eingrenzung
 
 `apps/hub/src/features/workspace/infrastructure/worktree.ts:79–86` —
@@ -89,8 +91,18 @@ divergieren, sobald der Checkout nicht mehr zieht. Betroffene Aufrufer:
 `session-halt.ts:98`, `session-workplace.ts:95` (beide räumen nur ohne
 `hasWork` auf) und `worktree-hygiene.ts:25,66`.
 
+## Fix
+
+`hasWork` fragt nach dem lokalen `merge-base` zusätzlich
+`merge-base --is-ancestor <HEAD> refs/remotes/origin/<Hauptbranch>`. Der Branchname kommt aus
+`mainBranchName` (aus `resolveMainBranch` herausgezogen, gleiche Definition wie `chooseBase`).
+Kein Fetch; fehlendes Remote oder fehlende Ref bleibt beim bisherigen Verhalten. Die drei
+Aufrufer und ihre Signaturen sind unverändert. Grenze: ein Einstellungs-Override
+`defaultBranch` geht in `hasWork` nicht ein, da die Aufrufer keine Main-Sync-Einstellungen
+halten; geprüft wird gegen `origin/HEAD`, sonst `main`.
+
 ## Handoff
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix` oder offen lassen
