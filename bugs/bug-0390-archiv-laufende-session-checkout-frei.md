@@ -1,7 +1,7 @@
 ---
 id: BUG-0390
 slug: archiv-laufende-session-checkout-frei
-status: open
+status: done
 severity: S2
 area: server
 instance: dev
@@ -85,6 +85,25 @@ einer laufenden Direkt-Session hält die Lease bis zum Stop“ (zweiter Start �
 gesetzt und `checkoutLeases.release` gerufen. `holdsCheckout`
 (`session-workplace.ts:153`) zählt archivierte Sessions nicht mehr. Die Route
 `session-mutate.routes.ts:57-68` prüft den Status nicht.
+
+## Fix (16.12.2026)
+
+Ursache: `apps/hub/src/features/sessions/application/archive-session.ts:105` — nur der
+Status `interrupted` beendete die Session vor dem Archivieren; `working`, `starting` und
+`waiting_approval` setzten `archived` und gaben die Lease frei, während der Turn weiterlief.
+
+Änderung: `archiveNow` stoppt jede nicht beendete aktive Session (`starting`, `working`,
+`waiting_approval`) vor `setArchived` — derselbe Weg wie die `interrupted`-Zweig (Stop,
+Services, Teardown genau einmal). Die Route antwortet mit dem Endzustand (`stopped`).
+Worktree-Sessions: der Stop entscheidet wie bei jedem manuellen Stop (sauber weg, mit Arbeit
+bleibt); `idle`/`parked` bleiben unverändert.
+
+Test: `apps/hub/test/features/workspace/workplace-mode.test.ts` — „BUG-0390: Archiv einer
+laufenden Direkt-Session“ (rot ohne Fix: `status` war `working`, grün mit Fix). Kein
+bestehender Test angepasst.
+
+Gates: betroffene Testdateien (workplace-mode, session-manager-budget, archive-workspace,
+archive, p101-session-use-cases, fleet-routing) grün; `npm run lint`, `npm run typecheck` grün.
 
 ## Handoff
 
