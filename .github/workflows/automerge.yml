@@ -6,13 +6,14 @@
 # geräuschlos (--pending-ok); rot bleibt rot — der Lauf meldet es, und ein Rerun bei belegtem
 # Flake ist Menschenwerk (docs/ci-runbook.md). Auslöser: das Label und das Ende der ci-Workflow-
 # Läufe (workflow_run, wie nightly-bugs — check_suite lieferte am 02.12.2026 keinen Lauf).
+# Das Label setzt der Wächter beim Öffnen/Bereitwerden selbst (nicht bei Drafts).
 # Der Wächter ignoriert seinen eigenen Check `gate`: er ist während der Prüfung ausstehend.
 # Konvention im Repo: Actions per SHA.
 name: automerge
 on:
   pull_request:
     branches: [main]
-    types: [labeled, ready_for_review]
+    types: [opened, reopened, labeled, ready_for_review]
   workflow_run:
     workflows: [ci]
     types: [completed]
@@ -40,6 +41,18 @@ jobs:
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             number="${{ github.event.pull_request.number }}"
             labeled="${{ contains(github.event.pull_request.labels.*.name, 'automerge') }}"
+            # Seit 16.12.2026: Das Label setzt der Wächter selbst, sobald ein Nicht-Draft-PR
+            # entsteht oder bereit wird. Die Freigabe bleibt trotzdem der finish-gate — rot
+            # oder konfliktbehaftet wird nie gemerged. Drafts bleiben ohne Label (Opt-out);
+            # Fork-PRs haben kein Schreibrecht, dort bleibt es beim manuellen Label.
+            if [ "$labeled" != true ] && [ "${{ github.event.pull_request.draft }}" != true ] \
+               && [ "${{ github.event.action }}" != labeled ]; then
+              if gh api -X POST "repos/${GH_REPO}/issues/${number}/labels" -f 'labels[]=automerge' >/dev/null; then
+                labeled=true
+              else
+                echo "::warning::Label automerge nicht setzbar (Fork-PR?) — kein Auto-Merge"
+              fi
+            fi
           else
             sha="${{ github.event.workflow_run.head_sha }}"
             number="${{ github.event.workflow_run.pull_requests[0].number || '' }}"
