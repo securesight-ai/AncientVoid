@@ -5,7 +5,7 @@ status: done
 severity: S3
 area: hubctl
 instance: dev
-commit: "4445a8f3f"
+commit: "87a4339b8"
 forge: "https://github.com/securesight-ai/AncientVoid/issues/1284"
 epic: "EPIC-P14"
 created: 2026-12-16
