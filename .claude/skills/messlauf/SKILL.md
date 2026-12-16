@@ -25,6 +25,12 @@ Kanonische Regeln: [`epics/2026-09-12-PRD-Unified-AI-Agent-Command-Center.md`](.
   K6 STT-Latenz, …)? Nummer nennen.
 - Wiederholungen festlegen. Ohne Wiederholung keine Streuung, ohne Streuung
   keine Aussage über Stabilität.
+- **Ruhe festlegen und protokollieren.** Für eine Abnahme gilt der Lauf nur,
+  wenn die Load (1 min) während des ganzen Laufs unter 2 bleibt; alle zehn
+  Sekunden mitschreiben. Ein Entwicklungsschreibtisch mit laufenden Sitzungen
+  ist nur eine Funktionsprobe. Grund: P112, K2 und K7 am 16.12.2026 — auf
+  `omarchy` Load 5 bis 30, auf EVO Load unter 2
+  ([Messbericht](../../../docs/messlauf/2026-12-16-p112-k2-k7.md)).
 
 ### 2. Während
 
