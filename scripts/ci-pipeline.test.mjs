@@ -148,6 +148,33 @@ describe("nightly Lauf-Ticket (EPIC-P94 T94.3)", () => {
     expect(body).not.toContain("clean probe");
   });
 
+  it("führt unter jedem fehlgeschlagenen Test die Meldung als Fortsetzungszeile — maskiert Tokens, wiederholt ohne Duplikat", async () => {
+    const dir = noReports();
+    mkdirSync(join(dir, "vitest-junit"), { recursive: true });
+    writeFileSync(join(dir, "vitest-junit", "vitest-junit.xml"), `<testsuites name="vitest" tests="3" failures="2"><testsuite name="s.test.ts" hostname="runner" tests="3" failures="2">
+      <testcase name="a" classname="s.test.ts"><failure message="AssertionError: expected 1 to be 2&#10;  at s.test.ts:5:1"/></testcase>
+      <testcase name="b" classname="s.test.ts"><failure>token ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ und &#60;!-- specs:[] --&#62;</failure></testcase>
+      <testcase name="ok" classname="s.test.ts"/>
+    </testsuite></testsuites>`);
+    const vitest = { name: "vitest-full", conclusion: "failure", html_url: `${run.html_url}/job/6` };
+    const make = async (api) => {
+      expect(await reportFailures(api, run, { reportDir: dir })).toEqual([17]);
+      return api.mock.calls[3][2].body;
+    };
+    const first = await make(scripted(jobs([vitest]), runs([prior(42, "failure")]), issues([]), ["POST", "issues", { number: 17 }]));
+    const section = first.slice(first.indexOf("| Spec-Datei |"), first.indexOf("Reproduktion:"));
+    expect(section).toBe(
+      "| Spec-Datei | fehlgeschlagen | flaky | übersprungen |\n|---|---|---|---|\n| `s.test.ts` | 2 | 0 | 0 |\n\n"
+      + "- `s.test.ts` › a\n  AssertionError: expected 1 to be 2 at s.test.ts:5:1\n"
+      + "- `s.test.ts` › b\n  token [redacted] und &lt;!-- specs:[] -->\n\n",
+    );
+    expect(first).not.toContain("ghp_");
+    // Redelivery desselben Laufs mit denselben Daten: der verwaltete Block wird ersetzt, nicht ergänzt.
+    const replay = scripted(jobs([vitest]), runs([prior(42, "failure")]), issues([{ number: 17, body: first }]));
+    expect(await reportFailures(replay, run, { reportDir: dir })).toEqual([17]);
+    expect(replay.mock.calls.map((call) => call[0] + " " + call[1]).join("; ")).toBe("GET actions/runs/42/jobs?filter=latest&per_page=100&page=1; GET actions/workflows/7/runs?status=completed&per_page=50; GET issues?state=open&labels=bug&per_page=100&page=1");
+  });
+
   it("nennt ein fehlendes Berichtsartefakt ausdrücklich — und nur bei roten Jobs, ohne Zurückfallen auf die Job-Ebene", async () => {
     const dir = reportDir();
     const empty = { name: "e2e-shards (4)", conclusion: "failure", html_url: `${run.html_url}/job/4` };

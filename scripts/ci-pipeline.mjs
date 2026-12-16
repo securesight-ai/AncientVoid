@@ -146,6 +146,19 @@ function runDuration(run) {
   return Number.isNaN(ms) ? "unbekannt" : `${Math.round(ms / 60_000)} min (updated_at − created_at)`;
 }
 
+// Das Repository ist öffentlich: Eine Meldung aus einem Testlauf kann Tokens enthalten, die ein Test
+// protokolliert hat. Ersetzt tokenförmige Fragmente und entschärft HTML-Kommentare (sonst ließe sich
+// der verwaltete Block über die Meldung fälschen).
+const SECRETS = [
+  [/\b(?:gh[pousr]_[A-Za-z0-9]{8,}|github_pat_[A-Za-z0-9_]{8,}|avt_[A-Za-z0-9]{8,}|xox[baprs]-[A-Za-z0-9-]{8,}|sk-[A-Za-z0-9_-]{16,})/g, "[redacted]"],
+  [/\bBearer\s+[A-Za-z0-9._~+/=-]{8,}/gi, "Bearer [redacted]"],
+  [/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g, "[redacted]"],
+  [/<!--/g, "&lt;!--"],
+];
+export function redact(text) {
+  return SECRETS.reduce((out, [pattern, replacement]) => out.replace(pattern, replacement), text);
+}
+
 // Ersetzt den verwalteten Block zwischen Marker und Endmarker; Text außerhalb bleibt.
 function replaceBlock(body, block) {
   const marker = block.slice(0, block.indexOf("\n"));
@@ -178,7 +191,10 @@ async function upsertRunTicket(api, run, failures, reportDir) {
       sections.push("| Spec-Datei | fehlgeschlagen | flaky | übersprungen |", "|---|---|---|---|");
       for (const [file, count] of red) sections.push(`| \`${file}\` | ${count.failed} | ${count.flaky} | ${count.skipped} |`);
       const broken = specTable(report.cases).broken;
-      sections.push("", ...broken.map((entry) => `- \`${entry.file}${entry.line ? `:${entry.line}` : ""}\` › ${entry.name}${entry.project ? ` (${entry.project})` : ""}${entry.status === "flaky" ? " · flaky" : ""}`));
+      sections.push("", ...broken.flatMap((entry) => [
+        `- \`${entry.file}${entry.line ? `:${entry.line}` : ""}\` › ${entry.name}${entry.project ? ` (${entry.project})` : ""}${entry.status === "flaky" ? " · flaky" : ""}`,
+        ...(entry.message ? [`  ${redact(entry.message)}`] : []),
+      ]));
     }
   }
   const block = [

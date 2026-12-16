@@ -22,9 +22,9 @@ const withSkipsAndFailure = `<?xml version="1.0"?>
 describe("ci-e2e-report (EPIC-P28 T28.4)", () => {
   it("zählt Tests, Failures und benannte Skips korrekt", () => {
     expect(parseJUnit(green)).toEqual({ tests: 3, failures: 0, errors: 0, skipped: [], cases: [
-      { file: "e2e/specs/a.spec.ts", name: "läuft", line: undefined, project: "", status: "passed" },
-      { file: "e2e/specs/a.spec.ts", name: "läuft auch", line: undefined, project: "", status: "passed" },
-      { file: "e2e/specs/b.spec.ts", name: "drittens", line: undefined, project: "", status: "passed" },
+      { file: "e2e/specs/a.spec.ts", name: "läuft", line: undefined, project: "", status: "passed", message: "" },
+      { file: "e2e/specs/a.spec.ts", name: "läuft auch", line: undefined, project: "", status: "passed", message: "" },
+      { file: "e2e/specs/b.spec.ts", name: "drittens", line: undefined, project: "", status: "passed", message: "" },
     ] });
     const data = parseJUnit(withSkipsAndFailure);
     expect(data.tests).toBe(4);
@@ -49,10 +49,25 @@ describe("ci-e2e-report (EPIC-P28 T28.4)", () => {
     expect(e2e[1].name).toContain("› Start, Session und Nyx-Blatt");
     const vitest = parseJUnit(fixture("vitest-junit.xml")).cases;
     expect(vitest).toEqual([
-      { file: "apps/companion/test/companion.test.ts", name: "desktop companion against a real hub (T11.2/T11.3/T11.5) > the person sees the focused window, sends text; the companion types it once into exactly that window", line: undefined, project: "runner", status: "passed" },
-      { file: "packages/core/test/logger.test.ts", name: "redactFields > replaces authorization with [redacted]", line: undefined, project: "runner", status: "failed" },
+      { file: "apps/companion/test/companion.test.ts", name: "desktop companion against a real hub (T11.2/T11.3/T11.5) > the person sees the focused window, sends text; the companion types it once into exactly that window", line: undefined, project: "runner", status: "passed", message: "" },
+      { file: "packages/core/test/logger.test.ts", name: "redactFields > replaces authorization with [redacted]", line: undefined, project: "runner", status: "failed", message: "expected 'Bearer …' to be '[redacted]'" },
     ]);
-    expect(parseJUnit('<testsuite name="e.spec.ts"><testcase file="e.spec.ts" classname="e.spec.ts" name="x"><error message="boom"/></testcase></testsuite>').cases).toEqual([{ file: "e.spec.ts", name: "x", line: undefined, project: "", status: "error" }]);
+    expect(parseJUnit('<testsuite name="e.spec.ts"><testcase file="e.spec.ts" classname="e.spec.ts" name="x"><error message="boom"/></testcase></testsuite>').cases).toEqual([{ file: "e.spec.ts", name: "x", line: undefined, project: "", status: "error", message: "boom" }]);
+  });
+
+  it("trägt die Fehlermeldung je Testcase (message-Attribut, sonst Elementtext): decodiert, Whitespace zusammengezogen, auf 300 Zeichen gekürzt", () => {
+    const data = parseJUnit(`<testsuite name="t" tests="4">
+      <testcase name="text" classname="t"><failure>\n  Error:   x &lt;y&gt; &amp;   z\n  zweite Zeile  </failure></testcase>
+      <testcase name="lang" classname="t"><flakyError message="${"a".repeat(400)}"/></testcase>
+      <testcase name="skip" classname="t"><skipped message="nur Desktop"/></testcase>
+      <testcase name="rerun" classname="t"><rerunFailure message="vorversuch &amp;q"/><failure message="Endstand"/></testcase>
+    </testsuite>`);
+    expect(data.cases.map((c) => [c.name, c.status, c.message])).toEqual([
+      ["text", "failed", "Error: x <y> & z zweite Zeile"],
+      ["lang", "flaky", `${"a".repeat(299)}…`],
+      ["skip", "skipped", ""],
+      ["rerun", "failed", "Endstand"],
+    ]);
   });
 
   it("liest flaky und erneuerte Fehlversuche aus den includeRetries-Elementen, ohne die Zähler zu verändern", () => {
