@@ -1,6 +1,9 @@
 /** T106.61: shared helpers for session lifecycle slices. */
 export const RECOVERY_CONCURRENCY = 6;
 
+// BUG-0391: die Übersicht überspringt Archiv-Zeilen — Arbeit daran startet erst nach dem Zurückholen.
+export const ARCHIVED_DETAIL = "Session ist archiviert — zuerst aus dem Archiv holen.";
+
 export const STEER_TIMEOUT_DETAIL =
   "steer timeout — unclear whether the input arrived; read the session before retrying";
 

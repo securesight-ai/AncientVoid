@@ -22,7 +22,7 @@ import type { AdapterPort, GeheimnisGehalten, SessionCollaborators, SessionsDb }
 import type { ApprovalFlow } from "./approval-flow.ts";
 import type { SessionInterruption } from "./session-interruption.ts";
 import type { SessionActivities } from "./session-activity.ts";
-import { STEER_TIMEOUT_DETAIL } from "./session-lifecycle-shared.ts";
+import { ARCHIVED_DETAIL, STEER_TIMEOUT_DETAIL } from "./session-lifecycle-shared.ts";
 import type { SessionRules } from "./session-rules.ts";
 
 export interface SessionSteerDeps {
@@ -164,6 +164,10 @@ export class SessionSteer {
       return { ok: false, detail: "session not live" };
     }
     const wsBlocked = this.deps.workspaceBlocked(session);
+    // BUG-0391: ein Prompt oder Resume startet die Arbeit neu — eine archivierte Session bleibt unsichtbar.
+    if (session.record.archived && (input.kind === "prompt" || input.kind === "resume")) {
+      return { ok: false, detail: ARCHIVED_DETAIL };
+    }
     if (wsBlocked) return { ok: false, detail: wsBlocked };
     if (session.record.status === "interrupted") {
       if (actorKind(actor) !== "human" && actorKind(actor) !== "fleet") return { ok: false, detail: "Nur Menschen dürfen unterbrochene Sessions fortsetzen." };
