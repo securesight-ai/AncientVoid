@@ -6,9 +6,10 @@ import { Blocked, sleep, reviewFileName } from "./dark-support.ts";
 import type { Slice } from "./dark-types.ts";
 import type { DarkRunApi } from "./dark-api.ts";
 
-/** Die Kriterien der Review: im Slice-Modell zunächst die des Laufs (T105.6 zieht sie auf den Slice ein). */
-function sliceCriteria(this: DarkRunApi): LoopDarkCriterion[] {
-  return this.h.cursor.criteria ?? [];
+/** Die Kriterien eines Slices: die seiner Aufgaben; was an keine Aufgabe gebunden ist (Auftrag, Plan), gilt für jeden. */
+export function sliceCriteria(this: DarkRunApi, slice: Slice): LoopDarkCriterion[] {
+  const tasks = this.h.cursor.tasks ?? [];
+  return (this.h.cursor.criteria ?? []).filter((c) => slice.tasks.includes(c.id) || !tasks.includes(c.id));
 }
 
 /**
@@ -19,7 +20,7 @@ export async function verify(this: DarkRunApi, slice: Slice): Promise<void> {
   const limits = await this.allow("verify");
   this.checkMarker();
   this.freezeCriteria();
-  if (sliceCriteria.call(this).length === 0) throw new Blocked("verify", "Plan fehlt: keine Abnahmekriterien in der State-Datei (acceptance)", "work");
+  if (sliceCriteria.call(this, slice).length === 0) throw new Blocked("verify", "Plan fehlt: keine Abnahmekriterien in der State-Datei (acceptance)", "work");
   const branch = this.branch;
   if ((await this.out("verify", ["git", "rev-parse", "--abbrev-ref", "HEAD"])) !== branch) throw new Blocked("verify", `Arbeitsstand liegt nicht auf ${branch}`, "work");
   if ((await this.out("verify", ["git", "status", "--porcelain"])) !== "") throw new Blocked("verify", "Nicht alles committet — der Arbeitsbaum ist nicht sauber", "work");
@@ -59,7 +60,8 @@ export async function guardFiles(this: DarkRunApi, limits: LoopDarkLimits, slice
 }
 
 /**
- * ADR-0129 §3: Review des Slices. Bereich ist, was der PR auf die aktuelle Basisspitze bringt.
+ * ADR-0129 §3, EPIC-P105 T105.6: Review je Slice. Bereich sind die Änderungen seit dem Slice davor —
+ * ist der schon auf der Basis, seit der aktuellen Basisspitze —, Kriterien nur die seiner Aufgaben.
  */
 export async function review(this: DarkRunApi, slice: Slice): Promise<void> {
   const limits = await this.allow("review");
@@ -68,9 +70,11 @@ export async function review(this: DarkRunApi, slice: Slice): Promise<void> {
   if (!review) {
     if (!this.h.startSession) throw new Blocked("review", "Kein Review-Starter — ohne Review-Rolle wird nicht gemergt", undefined, undefined, undefined, slice.id);
     const nonce = randomBytes(8).toString("hex");
-    this.h.writeBrief(nonce, sliceCriteria.call(this));
+    this.h.writeBrief(nonce, sliceCriteria.call(this, slice));
     await this.network("review", ["git", "fetch", "--no-tags", "origin", limits.baseBranch]);
-    const start = await this.out("review", ["git", "rev-parse", "--verify", `refs/remotes/origin/${limits.baseBranch}`]);
+    // Liegt der Ausgangsstand schon auf der Basis, zählt, was der PR auf die aktuelle Basisspitze bringt.
+    const onBase = (await this.run(["git", "merge-base", "--is-ancestor", slice.from, `refs/remotes/origin/${limits.baseBranch}`])).code === 0;
+    const start = onBase ? await this.out("review", ["git", "merge-base", `refs/remotes/origin/${limits.baseBranch}`, slice.head]) : slice.from;
     const started = await this.h.startSession({
       project: this.h.project,
       goal: `Ralph Dark-Review: ${this.h.target} (${label})`,
@@ -99,7 +103,7 @@ export async function review(this: DarkRunApi, slice: Slice): Promise<void> {
     this.checkMarker();
     const verdict = this.h.readReview(file);
     if (verdict) {
-      const ids = sliceCriteria.call(this).map((c) => c.id);
+      const ids = sliceCriteria.call(this, slice).map((c) => c.id);
       const failed = ids.filter((id) => verdict.criteria[id] === false);
       const missing = ids.filter((id) => verdict.criteria[id] === undefined);
       const ok = verdict.status === "wartend" && !verdict.noVerdict && failed.length === 0 && missing.length === 0;

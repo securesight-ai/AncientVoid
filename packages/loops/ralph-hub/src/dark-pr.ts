@@ -7,6 +7,7 @@ import { clip, firstLine } from "./gates.ts";
 import { type CommandResult } from "./shell.ts";
 import { Blocked, Closed, sleep, NETWORK_TRIES, LOG_CHARS, PUSH_TIMEOUT_MS } from "./dark-support.ts";
 import type { Slice } from "./dark-types.ts";
+import { sliceCriteria } from "./dark-review.ts";
 import type { DarkRunApi } from "./dark-api.ts";
 
 /** PR-Titel eines Slices: der Titel des Laufs, dazu seine Aufgaben. */
@@ -72,7 +73,7 @@ export async function createPr(this: DarkRunApi, slice: Slice, limits: LoopDarkL
     `- Geprüfter Stand: ${slice.head}`,
     `- Review-Session: ${slice.review?.sessionId ?? "?"}`,
     ...(slice.tasks.length > 0 ? [`- Aufgaben: ${slice.tasks.join(", ")}`] : []),
-    ...(this.h.cursor.criteria ?? []).map((c) => `- [x] ${c.id}: ${clip(c.text, 160)}`),
+    ...sliceCriteria.call(this, slice).map((c) => `- [x] ${c.id}: ${clip(c.text, 160)}`),
     "- Merge nur durch den Hub-Connector nach grünen Pflicht-Checks, in der Reihenfolge der Slices.",
   ].join("\n");
   for (let attempt = 1; ; attempt++) {
