@@ -57,11 +57,45 @@ export class SessionHalt {
     this.deps = deps;
   }
 
+  /**
+   * BUG-0392: Der Anspruch (`stopping`) steht synchron — `setStatus` schreibt den Status vor
+   * seinem ersten `await`, ein nachkommender Stop sieht ihn im selben Tick und tut nichts
+   * (genau ein `session.stopped`). Bewusst nicht durch die Pro-Session-Kette: ein Stop muss
+   * laufende Kettenarbeit (automatischer Start, Steer) abbrechen, nicht hinter ihr warten
+   * (ADR-0074). Ein gleichzeitiges Löschen sieht `stopping` und bekommt 409.
+   */
   async stop(sessionId: string, actor?: string): Promise<Ack> {
+    return this.runStop(sessionId, actor);
+  }
+
+  /** Wie `stop`; die Aufrufer aus der Kette (Archivieren, Löschen, Steer „stop“) und der Shutdown nennen es so. */
+  async stopNow(sessionId: string, actor?: string): Promise<Ack> {
+    return this.runStop(sessionId, actor);
+  }
+
+  private async runStop(sessionId: string, actor: string | undefined): Promise<Ack> {
+    const claimed = await this.claim(sessionId);
+    if (claimed === "missing") return { ok: false, detail: "session not live" };
+    if (claimed === "settled") return { ok: true };
+    await this.teardown(claimed.session, actor);
+    return { ok: true };
+  }
+
+  /** Synchroner Anspruch: `stopping`/`stopped` heißt, ein Stop läuft schon oder ist fertig. */
+  private async claim(
+    sessionId: string,
+  ): Promise<"missing" | "settled" | { session: LiveSession }> {
     const session = this.deps.live.get(sessionId);
-    if (!session) return { ok: false, detail: "session not live" };
+    if (!session) return "missing";
+    if (session.record.status === "stopping" || session.record.status === "stopped")
+      return "settled";
     session.record.parkReason = null;
     await this.deps.setStatus(session, "stopping");
+    return { session };
+  }
+
+  private async teardown(session: LiveSession, actor?: string): Promise<void> {
+    const sessionId = session.record.id;
     for (const item of this.deps.queue.list(sessionId))
       this.deps.uncertainQueue.delete(item.id);
     this.deps.queue.clear(sessionId);
@@ -133,7 +167,6 @@ export class SessionHalt {
       });
       this.deps.dispatchDigest(session);
     }
-    return { ok: true };
   }
 
   async park(sessionId: string, actor?: string): Promise<Ack> {
@@ -194,7 +227,7 @@ export class SessionHalt {
         await adapter!.detach?.(id);
         continue;
       }
-      await this.stop(id).catch(() => undefined);
+      await this.stopNow(id).catch(() => undefined);
     }
     await this.deps.store.flush();
   }

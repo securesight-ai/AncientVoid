@@ -120,7 +120,7 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     makeContext: (s) => rt.makeContext(s),
     secretHold: (p) => rt.secretHold(p),
     chainWork: (id, w) => uc.queueFlow.chainWork(id, w),
-    stop: (id, a) => uc.halt.stop(id, a),
+    stop: (id, a) => uc.halt.stopNow(id, a), // läuft in der Kette (deleteNow/archiveNow)
     pathExists, createId, purgeSessionFiles, terminateSessionProcesses,
     purgeSessionArtifacts: opts.artifacts?.purgeSession?.bind(opts.artifacts),
     revokeToken: opts.tokens?.revoke.bind(opts.tokens),
@@ -225,7 +225,7 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     get: (id) => rt.get(id), openStopped: (id): LiveSession | undefined => uc.open.openStopped(id),
     workspaceBlocked: (s): string | null => uc.workspace.workplaceUC.workspaceBlocked(s),
     resumeNow: (id, a): Promise<Ack> => uc.resume.resumeNow(id, a),
-    stopImpl: (id, a) => uc.halt.stop(id, a), parkImpl: (id, a) => uc.halt.park(id, a),
+    stopImpl: (id, a) => uc.halt.stopNow(id, a), parkImpl: (id, a) => uc.halt.park(id, a), // steerNow läuft in der Kette
     inferenzVoll: (s) => uc.queueFlow.inferenzVoll(s),
     inferenzEndpoint: (s) => uc.queueFlow.inferenzEndpoint(s),
     canDrain: (s) => uc.queueFlow.canDrain(s),
