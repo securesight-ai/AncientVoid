@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { NetzStateReport } from "@ancientvoid/contracts";
 import type { NetzMesswertPort, NetzSoll, NetzStempelPort } from "../../../src/features/netz/application/ports.ts";
-import { createNetzReader, type NetzReaderDeps } from "../../../src/features/netz/application/state.ts";
+import { NETZ_BERICHT_TAKT_MS, createNetzReader, type NetzReaderDeps } from "../../../src/features/netz/application/state.ts";
 import type { Punkt } from "../../../src/features/netz/domain/reihe.ts";
 
 const JETZT = Date.parse("2026-12-16T12:00:00.000Z");
@@ -28,7 +28,8 @@ const SOLL: NetzSoll = {
   ],
 };
 
-const VERLAUF: Record<string, Punkt[]> = {
+/** Verlauf der Woche je Reihe; vor der Woche liegt nichts. */
+const WOCHE: Record<string, Punkt[]> = {
   "omarchy:/": [{ ts: JETZT - 2 * TAG, value: 92 }],
   "hivemind:/srv": [{ ts: JETZT - 5 * 60_000, value: 85 }],
   "evox2:swap": [{ ts: JETZT - TAG, value: 84 }],
@@ -41,16 +42,22 @@ const messwert: NetzMesswertPort = {
     { host: "hivemind", label: "hivemind", error: null, ts: JETZT, disks: [{ mount: "/", usedPercent: 41 }, { mount: "/srv", usedPercent: 85 }], swapUsedPercent: null },
     { host: "evox2", label: "evox2", error: "keine Antwort seit 300 s", ts: JETZT - 300_000, disks: [{ mount: "/", usedPercent: 96 }], swapUsedPercent: 84 },
   ],
-  belegung: (host, mount) => VERLAUF[`${host}:${mount}`] ?? [],
-  swap: (host) => VERLAUF[`${host}:swap`] ?? [],
+  belegung: (host, mount, fenster) => (fenster === "woche" ? (WOCHE[`${host}:${mount}`] ?? []) : []),
+  swap: (host, fenster) => (fenster === "woche" ? (WOCHE[`${host}:swap`] ?? []) : []),
 };
 
 const stempel: NetzStempelPort = {
   lastOk: (_host, backup) => ({ "nas-nacht": JETZT - 3 * TAG, "heim-lokal": JETZT - STD })[backup] ?? null,
 };
 
-const reader = (ports: Partial<Pick<NetzReaderDeps, "messwert" | "stempel">>) =>
-  createNetzReader({ messwert, stempel, soll: SOLL, now: () => new Date(JETZT), ...ports });
+/** Eine stellbare Uhr: `weiter(ms)` bewegt sie. */
+const uhr = (startMs = JETZT) => {
+  let ms = startMs;
+  return { now: () => new Date(ms), weiter(schritt: number) { ms += schritt; } };
+};
+
+const reader = (ports: Partial<Pick<NetzReaderDeps, "messwert" | "stempel">>, now: () => Date = () => new Date(JETZT)) =>
+  createNetzReader({ messwert, stempel, soll: SOLL, now, ...ports });
 
 describe("Netz-Zustand (EPIC-P110, ADR-0154)", () => {
   it("bewertet vier synthetische Hosts: Ampel aus den Alarmen, „seit wann“ aus dem Verlauf, Soll × Ist", () => {
@@ -97,5 +104,18 @@ describe("Netz-Zustand (EPIC-P110, ADR-0154)", () => {
     expect(hosts.map((h) => h.id)).toEqual(["omarchy", "hivemind", "evox2", "nas", "bastion"]);
     expect(hosts.at(-1)).toMatchObject({ label: "Bastion", error: "keine Antwort seit 60 s", level: "ok", alarms: [] });
     expect(hosts.find((h) => h.id === "nas")).toMatchObject({ level: "ok", backups: [{ id: "nas-nacht", lastOk: null }], alarms: [] });
+  });
+  it("innerhalb des Takts gilt der berechnete Bericht; danach wird neu ausgewertet", () => {
+    const zeit = uhr();
+    let abfragen = 0;
+    const r = reader({ messwert: { ...messwert, hosts: () => (abfragen += 1, messwert.hosts()) } }, zeit.now);
+    const zuerst = r.report();
+    zeit.weiter(NETZ_BERICHT_TAKT_MS - 1);
+    expect(r.report()).toBe(zuerst);
+    expect(r.report().generatedAt).toBe(iso(JETZT));
+    zeit.weiter(1);
+    expect(r.report()).not.toBe(zuerst);
+    expect(r.report().generatedAt).toBe(iso(JETZT + NETZ_BERICHT_TAKT_MS));
+    expect(abfragen).toBe(2);
   });
 });

@@ -23,19 +23,20 @@ function alarm(kind: NetzAlarmKind, level: NetzAlarmLevel, subject: string, seit
 }
 
 /**
- * Alarm einer Schwellenregel: `ist` ist der laufende Messwert, `verlauf` die Reihe davor — gelesen
- * erst, wenn der Messwert eine Schwelle hält. Ohne laufenden Messwert keinen Alarm (Ruhe).
+ * Alarm einer Schwellenregel: `ist` ist der laufende Messwert, `fenster` die Verlaufsfenster davor
+ * (jüngstes zuerst) — gelesen erst, wenn der Messwert eine Schwelle hält. Ohne laufenden Messwert
+ * keinen Alarm (Ruhe).
  */
 export function schwellenAlarm(
   kind: NetzAlarmKind,
   subject: string,
   ist: Punkt | null,
-  verlauf: () => readonly Punkt[],
+  fenster: Iterable<readonly Punkt[]>,
   schwelle: Schwelle,
 ): NetzAlarm | null {
   if (!ist) return null;
-  if (ist.value >= schwelle.crit) return alarm(kind, "crit", subject, seitSchwelle([...verlauf(), ist], schwelle.crit));
-  if (schwelle.warn !== null && ist.value >= schwelle.warn) return alarm(kind, "warn", subject, seitSchwelle([...verlauf(), ist], schwelle.warn));
+  if (ist.value >= schwelle.crit) return alarm(kind, "crit", subject, seitSchwelle(ist, fenster, schwelle.crit));
+  if (schwelle.warn !== null && ist.value >= schwelle.warn) return alarm(kind, "warn", subject, seitSchwelle(ist, fenster, schwelle.warn));
   return null;
 }
 

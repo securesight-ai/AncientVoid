@@ -42,6 +42,8 @@ Prometheus und Grafana bleiben Zeitreihen-Archiv. Für jede Größe, die der Hub
 - Ein Punkt unter der Schwelle beendet den Lauf. Eine Hysterese gibt es nicht.
 - Meldungen gehen nur bei `crit` als Push; der Tagesbericht ist eine Datei (EPIC-P110 §3.4).
 - `netz` fragt keinen Host ab und schreibt keinen Zustand. Es liest, was die Sammler in ihrem Takt aufgenommen haben, und rechnet auf Anfrage (REST, kein Event-Strom). Nach einem Neustart ist der Bericht aus Verlauf und Stempeln wieder berechnet; K7 ist nicht berührt.
+- Auswerten kostet, deshalb mit gebundener Arbeit: Verläufe liest der Bericht nur für Werte über der Schwelle, rückwärts vom laufenden Messwert, und hört beim ersten Punkt unter der Schwelle auf. Das ältere Fenster (90 Tage) liest er erst, wenn der Lauf am Rand der Woche beginnt, und je Fensterrand nur einmal.
+- Der Bericht wird höchstens alle 30 s neu berechnet; dazwischen gilt der letzte Stand, und `generatedAt` nennt ihn. Ein Pollen der Oberfläche zahlt das Auswerten nicht je Abruf.
 
 ### 4. Bericht
 
@@ -62,6 +64,7 @@ Die Listen sind begrenzt: `disks` und `backups` je 32, `alarms` 64 je Host. Zeit
 ## Konsequenzen
 
 - Änderungen an `NetzStateReport` brauchen ein ADR; additive Felder sind erlaubt.
+- Die Kosten des Auswerten hängen an der Zahl der Alarme, nicht an der Zahl der Hosts: Ein langer Zustand kostet je Fensterrand (Viertelstunde) eine 90-Tage-Abfrage, jeder Bericht eine Wochen-Abfrage je Alarm.
 - „Seit wann“ ist so genau wie die Verlaufsstufe: eine Viertelstunde in den ersten sieben Tagen, drei Stunden danach. Ein Zustand, der länger als 90 Tage besteht, trägt den ältesten Verlaufspunkt als `since`.
 - Dieser Schritt bewertet nur eigene und per SSH gemessene Hosts: der hostmetrics-Reader, der Peers zusammenführt, ist nicht öffentlich. Das Ändern der Alertmanager-Regeln (T110.5), der Stempel-Sammler (T110.4), das Soll aus dem Vault-SSOT (T110.6), die PWA-Seite (T110.8) und die E2E-Spec (T110.9) folgen.
 - Der Status bleibt „vorgeschlagen“, bis der Nutzer ihn am Ende des Epics annimmt.

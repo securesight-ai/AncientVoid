@@ -36,14 +36,21 @@ interface NetzMesswert {
   swapUsedPercent: number | null;
 }
 
+/**
+ * Verlaufsfenster (ADR-0154): `"woche"` sind sieben Tage in Viertelstunden; `{ vor }` sind 90 Tage
+ * in Drei-Stunden-Schritten, nur Fenster, die vor `vor` (ms) enden. Ein Fenster zu lesen kostet,
+ * das ältere wird nur gelesen, wenn der Lauf am Rand der Woche beginnt.
+ */
+export type NetzFenster = "woche" | { readonly vor: number };
+
 /** Ist-Seite der Messwerte und ihrer Verläufe. */
 export interface NetzMesswertPort {
   /** Gemessene Hosts; ohne Messdienst leer. */
   hosts(): readonly NetzMesswert[];
   /** Verlauf der Belegung eines Einhängepunkts in Prozent, ältester Punkt zuerst. */
-  belegung(host: string, mount: string): readonly Punkt[];
+  belegung(host: string, mount: string, fenster: NetzFenster): readonly Punkt[];
   /** Verlauf der Swap-Belegung in Prozent, ältester Punkt zuerst. */
-  swap(host: string): readonly Punkt[];
+  swap(host: string, fenster: NetzFenster): readonly Punkt[];
 }
 
 /** Ist-Seite der Backups: Stempel der letzten erfolgreichen Durchläufe. */

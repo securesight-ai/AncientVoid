@@ -11,12 +11,13 @@ const MIN = 60_000;
 const TAG = 86_400_000;
 const iso = (ms: number): string => new Date(ms).toISOString();
 const p = (minuten: number, value: number): Punkt => ({ ts: T0 + minuten * MIN, value });
+const TAG_IN_MIN = 1440;
 
 describe("Mount-Belegung (ADR-0154: ab 80 % warn, ab 90 % crit)", () => {
   const verlauf = (): Punkt[] => [p(0, 70), p(5, 85), p(10, 92)];
 
   it("85 % sind warn und gelten seit dem ersten Punkt über 80 % im Verlauf", () => {
-    expect(schwellenAlarm("disk_used", "/", p(15, 85), verlauf, NETZ_SCHWELLEN.platte)).toEqual({
+    expect(schwellenAlarm("disk_used", "/", p(15, 85), [verlauf()], NETZ_SCHWELLEN.platte)).toEqual({
       kind: "disk_used",
       level: "warn",
       subject: "/",
@@ -25,7 +26,7 @@ describe("Mount-Belegung (ADR-0154: ab 80 % warn, ab 90 % crit)", () => {
   });
 
   it("92 % sind crit und gelten seit dem ersten Punkt über 90 % im Verlauf", () => {
-    expect(schwellenAlarm("disk_used", "/", p(15, 92), verlauf, NETZ_SCHWELLEN.platte)).toEqual({
+    expect(schwellenAlarm("disk_used", "/", p(15, 92), [verlauf()], NETZ_SCHWELLEN.platte)).toEqual({
       kind: "disk_used",
       level: "crit",
       subject: "/",
@@ -34,13 +35,13 @@ describe("Mount-Belegung (ADR-0154: ab 80 % warn, ab 90 % crit)", () => {
   });
 
   it("ohne Verlauf beginnt der Zustand mit dem laufenden Messwert; ein Unterschreiten beendet den Lauf", () => {
-    expect(schwellenAlarm("disk_used", "/", p(15, 92), () => [], NETZ_SCHWELLEN.platte)).toEqual({
+    expect(schwellenAlarm("disk_used", "/", p(15, 92), [], NETZ_SCHWELLEN.platte)).toEqual({
       kind: "disk_used",
       level: "crit",
       subject: "/",
       since: iso(T0 + 15 * MIN),
     });
-    expect(schwellenAlarm("disk_used", "/", p(15, 85), () => [p(0, 85), p(5, 79.9)], NETZ_SCHWELLEN.platte)).toEqual({
+    expect(schwellenAlarm("disk_used", "/", p(15, 85), [[p(0, 85), p(5, 79.9)]], NETZ_SCHWELLEN.platte)).toEqual({
       kind: "disk_used",
       level: "warn",
       subject: "/",
@@ -49,25 +50,56 @@ describe("Mount-Belegung (ADR-0154: ab 80 % warn, ab 90 % crit)", () => {
   });
 
   it("die Schwelle ist eingeschlossen: 79,9 % ohne Alarm, 80 % warn, 90 % crit", () => {
-    expect(schwellenAlarm("disk_used", "/", p(0, 79.9), () => [], NETZ_SCHWELLEN.platte)).toBeNull();
-    expect(schwellenAlarm("disk_used", "/", p(0, 80), () => [], NETZ_SCHWELLEN.platte)?.level).toBe("warn");
-    expect(schwellenAlarm("disk_used", "/", p(0, 90), () => [], NETZ_SCHWELLEN.platte)?.level).toBe("crit");
+    expect(schwellenAlarm("disk_used", "/", p(0, 79.9), [], NETZ_SCHWELLEN.platte)).toBeNull();
+    expect(schwellenAlarm("disk_used", "/", p(0, 80), [], NETZ_SCHWELLEN.platte)?.level).toBe("warn");
+    expect(schwellenAlarm("disk_used", "/", p(0, 90), [], NETZ_SCHWELLEN.platte)?.level).toBe("crit");
   });
 
-  it("ohne laufenden Messwert kein Alarm, auch wenn der Verlauf darüber liegt", () => {
-    expect(schwellenAlarm("disk_used", "/", null, () => [p(0, 95)], NETZ_SCHWELLEN.platte)).toBeNull();
+  it("ohne laufenden Messwert keinen Alarm, auch wenn der Verlauf darüber liegt", () => {
+    expect(schwellenAlarm("disk_used", "/", null, [[p(0, 95)]], NETZ_SCHWELLEN.platte)).toBeNull();
+  });
+});
+
+describe("„seit wann“ in Fenstern (ADR-0154): gebundene Arbeit", () => {
+  const kritisch = (since: string): NetzAlarm => ({ kind: "disk_used", level: "crit", subject: "/", since });
+
+  it("beginnt der Lauf in der Woche, bleibt das ältere Fenster ungelesen", () => {
+    let gelesen = 0;
+    const fenster = function* (): Generator<readonly Punkt[]> {
+      gelesen += 1;
+      yield [p(0, 70), p(5, 92)];
+      gelesen += 1;
+      yield [p(-3 * TAG_IN_MIN, 92)];
+    };
+    expect(schwellenAlarm("disk_used", "/", p(15, 92), fenster(), NETZ_SCHWELLEN.platte)).toEqual(kritisch(iso(T0 + 5 * MIN)));
+    expect(gelesen).toBe(1);
+  });
+
+  it("liegt die Woche ganz über der Schwelle, entscheidet das ältere Fenster", () => {
+    const woche: Punkt[] = [p(0, 92), p(5, 92)];
+    expect(schwellenAlarm("disk_used", "/", p(15, 92), [woche, [p(-3 * TAG_IN_MIN, 50), p(-2 * TAG_IN_MIN, 92), p(-TAG_IN_MIN, 92)]], NETZ_SCHWELLEN.platte)).toEqual(
+      kritisch(iso(T0 - 2 * TAG)),
+    );
+    // Endet das ältere Fenster unter der Schwelle, beginnt der Lauf am Rand der Woche.
+    expect(schwellenAlarm("disk_used", "/", p(15, 92), [woche, [p(-2 * TAG_IN_MIN, 92), p(-TAG_IN_MIN, 50)]], NETZ_SCHWELLEN.platte)).toEqual(kritisch(iso(T0)));
+  });
+
+  it("reicht der Zustand über alle Fenster hinaus, gilt der älteste Punkt", () => {
+    expect(schwellenAlarm("disk_used", "/", p(15, 92), [[p(0, 92)], [p(-90 * TAG_IN_MIN, 92), p(-TAG_IN_MIN, 92)]], NETZ_SCHWELLEN.platte)).toEqual(
+      kritisch(iso(T0 - 90 * TAG)),
+    );
   });
 });
 
 describe("Swap (ADR-0154: ab 80 % crit)", () => {
   it("84 % sind crit seit dem ersten Punkt über 80 % im Verlauf; 79 % sind kein Alarm", () => {
-    expect(schwellenAlarm("swap_used", "swap", p(15, 84), () => [p(0, 40), p(10, 81)], NETZ_SCHWELLEN.swap)).toEqual({
+    expect(schwellenAlarm("swap_used", "swap", p(15, 84), [[p(0, 40), p(10, 81)]], NETZ_SCHWELLEN.swap)).toEqual({
       kind: "swap_used",
       level: "crit",
       subject: "swap",
       since: iso(T0 + 10 * MIN),
     });
-    expect(schwellenAlarm("swap_used", "swap", p(15, 79.9), () => [p(0, 81)], NETZ_SCHWELLEN.swap)).toBeNull();
+    expect(schwellenAlarm("swap_used", "swap", p(15, 79.9), [[p(0, 81)]], NETZ_SCHWELLEN.swap)).toBeNull();
   });
 });
 

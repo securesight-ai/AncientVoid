@@ -1,5 +1,5 @@
 import type { HostMetricPoint, HostMetricRange, HostMetricsHistory } from "@ancientvoid/contracts";
-import type { NetzMesswertPort } from "../application/ports.ts";
+import type { NetzFenster, NetzMesswertPort } from "../application/ports.ts";
 import type { Punkt } from "../domain/reihe.ts";
 
 const MOUNT_PRÄFIX = "fs:";
@@ -20,26 +20,32 @@ export interface HostMetricsQuelle {
 /**
  * EPIC-P110 T110.7 (ADR-0117, ADR-0154): Ist-Seite über die Punkte von hostmetrics — Belegung aus
  * `fs:<mount>:used_percent` (T110.1), Swap aus `memory:swap_used` und `memory:swap_total`.
- * Ohne Messdienst bleibt alles leer.
+ * Ohne Messdienst bleibt alles leer. Jede Verlaufs-Abfrage kostet, deshalb liest der Adapter das
+ * 90-Tage-Fenster nur auf Verlangen, dann nur, was vor der Woche liegt, und je Fensterrand einmal.
  */
 export function hostmetricsMesswertPort(quelle: HostMetricsQuelle | null): NetzMesswertPort {
+  if (!quelle) return { hosts: () => [], belegung: () => [], swap: () => [] };
+
   const wert = (points: readonly HostMetricPoint[], key: string): number | null => points.find((p) => p.key === key)?.value ?? null;
   const prozent = (teil: number | null, ganz: number | null): number | null => (teil !== null && ganz !== null && ganz > 0 ? (teil / ganz) * 100 : null);
   const reihe = (history: HostMetricsHistory | null): Punkt[] => (history?.points ?? []).map(([ts, mittel]) => ({ ts, value: mittel }));
-
-  /** Sieben Tage in Viertelstunden; reicht ein Lauf bis zum Fensterrand, entscheidet der 90-Tage-Verlauf (3-h-Schritte) über den Anfang. */
-  const verlauf = (host: string, key: string): readonly Punkt[] => {
-    const fein = reihe(quelle?.history(host, key, "7d") ?? null);
-    const rand = fein[0]?.ts;
-    if (rand === undefined) return [];
-    const grob = quelle?.history(host, key, "90d") ?? null;
+  /** Das 90-Tage-Fenster je Schlüssel hängt nur von `vor` ab und ist abgeschlossen — je Fensterrand einmal lesen. */
+  const ältere = new Map<string, { vor: number; reihe: readonly Punkt[] }>();
+  const verlauf = (host: string, key: string, fenster: NetzFenster): readonly Punkt[] => {
+    if (fenster === "woche") return reihe(quelle.history(host, key, "7d"));
+    const id = `${host} ${key}`;
+    const bekannt = ältere.get(id);
+    if (bekannt && bekannt.vor === fenster.vor) return bekannt.reihe;
+    const grob = quelle.history(host, key, "90d");
     const schrittMs = (grob?.stepSec ?? 0) * 1000;
-    return [...reihe(grob).filter((p) => p.ts + schrittMs <= rand), ...fein];
+    const gefiltert = reihe(grob).filter((p) => p.ts + schrittMs <= fenster.vor);
+    ältere.set(id, { vor: fenster.vor, reihe: gefiltert });
+    return gefiltert;
   };
 
   return {
     hosts() {
-      return quelle?.hosts().map((host) => {
+      return quelle.hosts().map((host) => {
         const sample = quelle.detail(host.id)?.sample ?? null;
         const points = sample?.points ?? [];
         return {
@@ -53,12 +59,12 @@ export function hostmetricsMesswertPort(quelle: HostMetricsQuelle | null): NetzM
           }),
           swapUsedPercent: prozent(wert(points, SWAP_BELEGT), wert(points, SWAP_GESAMT)),
         };
-      }) ?? [];
+      });
     },
-    belegung: (host, mount) => verlauf(host, `${MOUNT_PRÄFIX}${mount}${BELEGUNG}`),
-    swap(host) {
-      const ganz = new Map(verlauf(host, SWAP_GESAMT).map((p) => [p.ts, p.value]));
-      return verlauf(host, SWAP_BELEGT).flatMap((p) => {
+    belegung: (host, mount, fenster) => verlauf(host, `${MOUNT_PRÄFIX}${mount}${BELEGUNG}`, fenster),
+    swap(host, fenster) {
+      const ganz = new Map(verlauf(host, SWAP_GESAMT, fenster).map((p) => [p.ts, p.value]));
+      return verlauf(host, SWAP_BELEGT, fenster).flatMap((p) => {
         const value = prozent(p.value, ganz.get(p.ts) ?? null);
         return value === null ? [] : [{ ts: p.ts, value }];
       });
