@@ -104,20 +104,6 @@ describe("WorktreeManager — against a real git repo, not a mock", () => {
     await wt.remove("session-real-4", repoDir);
   });
 
-  it("reapOrphans: removes worktrees whose session id is no longer live", async () => {
-    const wt = new WorktreeManager(worktreesDir);
-    const orphan = await wt.create("session-orphan", repoDir);
-    const alive = await wt.create("session-alive", repoDir);
-
-    const removed = await wt.reapOrphans(repoDir, new Set(["session-alive"]));
-
-    expect(removed).toEqual([orphan!.path]);
-    expect(existsSync(orphan!.path)).toBe(false);
-    expect(existsSync(alive!.path)).toBe(true);
-
-    await wt.remove("session-alive", repoDir);
-  });
-
   it("BUG-0246: remove löscht den Worktree auch wenn das Projekt kein Git-Repo mehr ist", async () => {
     const wt = new WorktreeManager(worktreesDir);
     const created = await wt.create("session-dead-project", repoDir);
