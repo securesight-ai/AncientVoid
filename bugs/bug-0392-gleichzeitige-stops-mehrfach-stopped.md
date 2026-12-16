@@ -108,3 +108,5 @@ Route: `manager.stop` über `createSessionManager`, Adapter-Stop hinter einem Ga
 **Gates:** `npx vitest run` auf die neue Datei plus 9 Nachbardateien (68 Tests grün),
 `npm run lint`, `npm run typecheck`, `npm run check:arch`, `npm run check:di` grün.
 Keine bestehende Testdatei angepasst.
+
+**PR:** https://github.com/securesight-ai/AncientVoid/pull/1318
