@@ -7,6 +7,7 @@ import { getHubStatus, publishHubStatus } from "./frame.ts";
 import { statusHintFromBatch } from "../domain/status-from-events.ts";
 import { liveZuwachs, type LiveText } from "../domain/live-frames.ts";
 import { tailWindow } from "./last-prompt.ts";
+import { tailGapEvent } from "../domain/tail-gap.ts";
 import { BACKGROUND_FLUSH_MS, TAIL_ROWS } from "./tail-constants.ts";
 
 export type TailConnectionRefs = {
@@ -44,6 +45,11 @@ export function openTailConnection(opts: {
     // EPIC-P18 T18.6 (K2 with four tiles): one render per frame, not per
     // WS batch — a background tile at most every 100 ms. Four tiles at
     // 30 ev/s each re-rendered 120×/s and queued up behind each other.
+    // BUG-0404: die Lücke steht als Systemzeile vor dem ersten angenommenen Ereignis;
+    // der Flush in onEvents nimmt sie mit (gleiche Warteschlange).
+    onGap: (gap) => {
+      refs.pendingRef.current.push(tailGapEvent({ sessionId, ...gap }));
+    },
     onEvents: (incoming) => {
       refs.pendingRef.current.push(...incoming);
       if (refs.flushRef.current !== null) return;

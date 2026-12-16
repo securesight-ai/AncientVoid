@@ -1,7 +1,7 @@
 ---
 id: BUG-0404
 slug: luecke-nach-resync-ohne-hinweis
-status: open
+status: done
 severity: S3
 area: pwa
 instance: dev
@@ -99,4 +99,30 @@ Zeilen gelten für den Beobachtungsstand `169b93c57` wie für `main`
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (URL in `forge:`)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix`
+
+## Fix (16.12.2026)
+
+**Ursache:** `apps/pwa/src/shared/session/ws-protocol.ts:195` gibt nach fünf Versuchen
+bewusst `false` zurück (BUG-0075), und `apps/pwa/src/shared/session/ws.ts:138-144` lässt
+das Paket danach in den normalen Pfad fallen — `onState("live")`, `onEvents`, ohne dass die
+Lücke (`first.seq > lastSeq + 1`) irgendwo gemeldet wird.
+
+**Änderung:** Die Verbindung meldet die Lücke beim ersten angenommenen Paket genau einmal über
+den neuen, optionalen Rückruf `TailOptions.onGap({ from, to })` (`from` = erste fehlende seq,
+`to` = erste seq danach). `tail-connection.ts` legt daraus vor dem Paket eine Systemzeile
+(`type: "system"`, `kind: "session.tail_gap"`, seq = erste fehlende seq) in dieselbe
+Warteschlange; `showInChat` zeigt sie in jedem Filter. Kein Contract- und keine
+Hub-Änderung. Der Verbindungszustand bleibt „live“ (die Leitung ist es ja) — sichtbar ist
+die Lücke als Zeile im Chat.
+
+**Test:** `apps/pwa/test/shared/ws-client.test.ts` („hub never delivers seq 4 …“, rot ohne
+Fix: `expected [] to deeply equal [{ from: 4, to: 5 }]`), `apps/pwa/test/features/session/
+tail-gap.test.ts` (Systemzeile, Filter, Züge), E2E `e2e/specs/chat-luecke-nach-resync.spec.ts`
+(ohne Anzeige-Wiring rot: Zeile `toHaveCount(1)` → `Received: 0`).
+
+**Gates:** 11 Vitest-Dateien (79 Tests) grün; `chat-luecke-nach-resync.spec.ts` +
+`session.spec.ts` mit `--workers=1` grün (31); `npm -w @ancientvoid/pwa run build`,
+`npm run lint`, `npm run typecheck`, `npm run check:max-lines`, `npm run check:ids` grün.
+
+**PR:** folgt (PR-Verlinkungs-Commit).
