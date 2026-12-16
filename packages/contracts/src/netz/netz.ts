@@ -39,20 +39,33 @@ export type NetzDisk = z.infer<typeof NetzDisk>;
 export const NetzBackup = z.object({ id: z.string().min(1).max(120), lastOk: z.string().nullable() });
 export type NetzBackup = z.infer<typeof NetzBackup>;
 
+/** Abgeschnittene Einträge: wie viele nicht mehr im Bericht stehen. Fehlt das Feld, ist nichts abgeschnitten. */
+export const NetzTruncated = z.number().int().nonnegative().default(0);
+
+/** Grenzen des Berichts (ADR-0154): Hosts je Bericht, Einträge je Liste, Alarme je Host. Was darüber hinausgeht, zählt `truncated`. */
+export const NETZ_GRENZEN = { hosts: 64, liste: 32, alarme: 64 } as const;
+
 export const NetzStateHost = z.object({
   id: z.string().min(1),
   label: z.string(),
   /** Meldung des Messdienstes („keine Antwort seit …“) oder „noch kein Messwert“; null = der Host antwortet. */
   error: z.string().max(200).nullable(),
   level: z.enum(NETZ_LEVELS),
-  disks: z.array(NetzDisk).max(32),
+  disks: z.array(NetzDisk).max(NETZ_GRENZEN.liste),
   /** null = kein Swap oder nicht gemeldet. */
   swapUsedPercent: z.number().min(0).max(100).nullable(),
-  backups: z.array(NetzBackup).max(32),
-  alarms: z.array(NetzAlarm).max(64),
+  backups: z.array(NetzBackup).max(NETZ_GRENZEN.liste),
+  alarms: z.array(NetzAlarm).max(NETZ_GRENZEN.alarme),
+  /** Zahl der Einträge dieses Hosts (Platten, Backups, Alarme), die wegen der Listengrenzen fehlen. */
+  truncated: NetzTruncated,
 });
 export type NetzStateHost = z.infer<typeof NetzStateHost>;
 
 /** `GET /api/netz/state` — REST, kein Event; für die vier Hosts des Solls unter 4 KB (ADR-0154). */
-export const NetzStateReport = z.object({ generatedAt: z.string(), hosts: z.array(NetzStateHost).max(64) });
+export const NetzStateReport = z.object({
+  generatedAt: z.string(),
+  hosts: z.array(NetzStateHost).max(NETZ_GRENZEN.hosts),
+  /** Zahl der Hosts, die wegen der Grenze von 64 nicht mehr im Bericht stehen. */
+  truncated: NetzTruncated,
+});
 export type NetzStateReport = z.infer<typeof NetzStateReport>;

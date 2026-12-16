@@ -64,27 +64,28 @@ describe("Netz-Zustand (EPIC-P110, ADR-0154)", () => {
     const report = reader({}).report();
     expect(report).toEqual({
       generatedAt: iso(JETZT),
+      truncated: 0,
       hosts: [
         {
           id: "omarchy", label: "omarchy", error: null, level: "crit", disks: [{ mount: "/", usedPercent: 92 }], swapUsedPercent: 12.5,
           backups: [{ id: "heim-lokal", lastOk: iso(JETZT - STD) }, { id: "heim-vault", lastOk: null }],
-          alarms: [{ kind: "disk_used", level: "crit", subject: "/", since: iso(JETZT - 2 * TAG) }],
+          alarms: [{ kind: "disk_used", level: "crit", subject: "/", since: iso(JETZT - 2 * TAG) }], truncated: 0,
         },
         {
           id: "hivemind", label: "hivemind", error: null, level: "warn", disks: [{ mount: "/", usedPercent: 41 }, { mount: "/srv", usedPercent: 85 }], swapUsedPercent: null,
-          backups: [], alarms: [{ kind: "disk_used", level: "warn", subject: "/srv", since: iso(JETZT - 5 * 60_000) }],
+          backups: [], alarms: [{ kind: "disk_used", level: "warn", subject: "/srv", since: iso(JETZT - 5 * 60_000) }], truncated: 0,
         },
         {
           id: "evox2", label: "evox2", error: "keine Antwort seit 300 s", level: "crit", disks: [{ mount: "/", usedPercent: 96 }], swapUsedPercent: 84, backups: [],
           alarms: [
             { kind: "disk_used", level: "crit", subject: "/", since: iso(JETZT - 300_000) },
             { kind: "swap_used", level: "crit", subject: "swap", since: iso(JETZT - TAG) },
-          ],
+          ], truncated: 0,
         },
         {
           id: "nas", label: "NAS", error: "noch kein Messwert", level: "crit", disks: [], swapUsedPercent: null,
           backups: [{ id: "nas-nacht", lastOk: iso(JETZT - 3 * TAG) }],
-          alarms: [{ kind: "backup_stale", level: "crit", subject: "nas-nacht", since: iso(JETZT - TAG) }],
+          alarms: [{ kind: "backup_stale", level: "crit", subject: "nas-nacht", since: iso(JETZT - TAG) }], truncated: 0,
         },
       ],
     });
@@ -117,5 +118,36 @@ describe("Netz-Zustand (EPIC-P110, ADR-0154)", () => {
     expect(r.report()).not.toBe(zuerst);
     expect(r.report().generatedAt).toBe(iso(JETZT + NETZ_BERICHT_TAKT_MS));
     expect(abfragen).toBe(2);
+  });
+
+  it("Grenzen schneiden nicht still: 70 Hosts → 64 im Bericht und 6 gezählt", () => {
+    const { hosts, truncated } = createNetzReader({
+      messwert: { ...messwert, hosts: () => [] },
+      stempel: null,
+      soll: { stand: "2026-12-16", hosts: Array.from({ length: 70 }, (_, i) => ({ id: `host-${i}`, label: `Host ${i}` })), backups: [] },
+      now: () => new Date(JETZT),
+    }).report();
+    expect(hosts).toHaveLength(64);
+    expect(hosts.at(-1)?.id).toBe("host-63");
+    expect(truncated).toBe(6);
+  });
+
+  it("Grenzen je Host: Platten, Backups und Alarme werden gezählt, die Ampel kennt auch die abgeschnittenen Alarme", () => {
+    const viele = Array.from({ length: 40 }, (_, i) => i);
+    const { hosts } = createNetzReader({
+      messwert: {
+        ...messwert,
+        hosts: () => [{ host: "omarchy", label: "omarchy", error: null, ts: JETZT, disks: viele.map((i) => ({ mount: `/d${i}`, usedPercent: i % 2 ? 92 : 85 })), swapUsedPercent: null }],
+        belegung: () => [],
+      },
+      stempel: { lastOk: () => JETZT - 3 * TAG },
+      soll: { stand: "2026-12-16", hosts: [{ id: "omarchy", label: "omarchy" }], backups: viele.map((i) => ({ id: `b${i}`, host: "omarchy", taktSec: 86_400 })) },
+      now: () => new Date(JETZT),
+    }).report();
+    // 8 Platten, 8 Backups und 16 Alarme fehlen: 40 + 40 Einträge, 40 + 40 Alarme.
+    expect(hosts[0]).toMatchObject({ level: "crit", truncated: 32 });
+    expect(hosts[0]?.disks).toHaveLength(32);
+    expect(hosts[0]?.backups).toHaveLength(32);
+    expect(hosts[0]?.alarms).toHaveLength(64);
   });
 });

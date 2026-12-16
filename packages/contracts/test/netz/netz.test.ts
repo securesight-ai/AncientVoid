@@ -13,9 +13,10 @@ const host = {
   swapUsedPercent: null,
   backups: [{ id: "heim-lokal", lastOk: null }],
   alarms: [kritisch],
+  truncated: 0,
 };
 
-const bericht = { generatedAt: "2026-12-16T12:00:00.000Z", hosts: [host] };
+const bericht = { generatedAt: "2026-12-16T12:00:00.000Z", hosts: [host], truncated: 0 };
 
 describe("NetzStateReport (EPIC-P110, ADR-0154)", () => {
   it("nimmt einen Bericht nach dem JSON-Roundtrip unverändert wieder auf", () => {
@@ -39,5 +40,13 @@ describe("NetzStateReport (EPIC-P110, ADR-0154)", () => {
   it("mehr als 64 Hosts lehnt der Vertrag ab", () => {
     const viele = Array.from({ length: 65 }, (_, i) => ({ ...host, id: `host-${i}` }));
     expect(NetzStateReport.safeParse({ ...bericht, hosts: viele }).success).toBe(false);
+  });
+
+  it("ohne das additive Feld ist nichts abgeschnitten; mit ihm zählt der Bericht ehrlich", () => {
+    const { truncated: _abgeschnitten, ...alt } = bericht;
+    const { truncated: _hostAbgeschnitten, ...hostAlt } = host;
+    expect(NetzStateReport.parse({ ...alt, hosts: [hostAlt] })).toEqual(bericht);
+    expect(NetzStateReport.parse({ ...bericht, truncated: 6, hosts: [{ ...host, truncated: 8 }] })).toMatchObject({ truncated: 6, hosts: [{ truncated: 8 }] });
+    expect(NetzStateReport.safeParse({ ...bericht, truncated: -1 }).success).toBe(false);
   });
 });

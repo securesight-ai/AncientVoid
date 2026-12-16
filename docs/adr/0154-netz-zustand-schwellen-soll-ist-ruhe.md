@@ -51,7 +51,9 @@ Prometheus und Grafana bleiben Zeitreihen-Archiv. Für jede Größe, die der Hub
 
 Je Host: `id`, `label`, `error` (Meldung des Messdienstes oder „noch kein Messwert“; `null` heißt, der Host antwortet), `level` (Ampel: höchste Alarmstufe, sonst `ok`), `disks[]` mit `mount` und `usedPercent`, `swapUsedPercent` (`null`: kein Swap), `backups[]` mit `id` und `lastOk`, `alarms[]` mit `kind`, `level`, `subject` und `since`.
 
-Die Listen sind begrenzt: `disks` und `backups` je 32, `alarms` 64 je Host. Zeitstempel sind ISO 8601 in UTC. Für die vier Hosts des Solls bleibt die Antwort unter 4 KB; das misst ein Test. Die Listen `services[]`, `agents[]`, `dataStores[]` und `dream` aus EPIC-P110 §3.1 kommen als additive Felder dazu; bestehende Felder ändern sich nicht.
+Die Listen sind begrenzt (`NETZ_GRENZEN`): `disks` und `backups` je 32, `alarms` 64 je Host, `hosts` 64 je Bericht. Was darüber hinausgeht, verschwindet nicht still: `truncated` zählt je Host die fehlenden Einträge und im Bericht die fehlenden Hosts. Die Ampel eines Hosts kennt auch seine abgeschnittenen Alarme.
+
+Zeitstempel sind ISO 8601 in UTC. Für die vier Hosts des Solls bleibt die Antwort unter 4 KB; das misst ein Test. Erweiterungen sind additive Felder mit Standardwert, die ein älterer Bericht ohne sie ergänzt bekommt (`truncated: 0`): Die Listen `services[]`, `agents[]`, `dataStores[]` und `dream` aus EPIC-P110 §3.1 kommen so dazu; bestehende Felder ändern sich nicht.
 
 ## Verworfene Wege
 

@@ -103,11 +103,12 @@ describe("GET /api/netz/state (EPIC-P110)", () => {
     expect(res.statusCode).toBe(200);
     expect(NetzStateReport.parse(res.json())).toEqual({
       generatedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/),
+      truncated: 0,
       hosts: [
-        { id: "omarchy", label: "omarchy", error: null, level: "crit", disks: [{ mount: "/", usedPercent: 92 }], swapUsedPercent: 12.5, backups: [], alarms: [{ kind: "disk_used", level: "crit", subject: "/", since: iso(JETZT - STD) }] },
-        { id: "hivemind", label: "hivemind", error: null, level: "warn", disks: [{ mount: "/", usedPercent: 41 }, { mount: "/srv", usedPercent: 85 }], swapUsedPercent: null, backups: [], alarms: [{ kind: "disk_used", level: "warn", subject: "/srv", since: iso(JETZT - STD) }] },
-        { id: "evox2", label: "evox2", error: null, level: "crit", disks: [{ mount: "/", usedPercent: 96 }], swapUsedPercent: 84, backups: [], alarms: [{ kind: "disk_used", level: "crit", subject: "/", since: iso(JETZT) }, { kind: "swap_used", level: "crit", subject: "swap", since: iso(JETZT - STD) }] },
-        { id: "nas", label: "NAS", error: null, level: "ok", disks: [{ mount: "/volume1", usedPercent: 30 }], swapUsedPercent: null, backups: [], alarms: [] },
+        { id: "omarchy", label: "omarchy", error: null, level: "crit", disks: [{ mount: "/", usedPercent: 92 }], swapUsedPercent: 12.5, backups: [], alarms: [{ kind: "disk_used", level: "crit", subject: "/", since: iso(JETZT - STD) }], truncated: 0 },
+        { id: "hivemind", label: "hivemind", error: null, level: "warn", disks: [{ mount: "/", usedPercent: 41 }, { mount: "/srv", usedPercent: 85 }], swapUsedPercent: null, backups: [], alarms: [{ kind: "disk_used", level: "warn", subject: "/srv", since: iso(JETZT - STD) }], truncated: 0 },
+        { id: "evox2", label: "evox2", error: null, level: "crit", disks: [{ mount: "/", usedPercent: 96 }], swapUsedPercent: 84, backups: [], alarms: [{ kind: "disk_used", level: "crit", subject: "/", since: iso(JETZT) }, { kind: "swap_used", level: "crit", subject: "swap", since: iso(JETZT - STD) }], truncated: 0 },
+        { id: "nas", label: "NAS", error: null, level: "ok", disks: [{ mount: "/volume1", usedPercent: 30 }], swapUsedPercent: null, backups: [], alarms: [], truncated: 0 },
       ],
     });
     expect(Buffer.byteLength(res.body, "utf8")).toBeLessThanOrEqual(4096);

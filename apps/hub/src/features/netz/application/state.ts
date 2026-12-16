@@ -1,4 +1,4 @@
-import type { NetzAlarm, NetzStateHost, NetzStateReport } from "@ancientvoid/contracts";
+import { NETZ_GRENZEN, type NetzAlarm, type NetzStateHost, type NetzStateReport } from "@ancientvoid/contracts";
 import { ampel, backupAlarm, NETZ_SCHWELLEN, schwellenAlarm } from "../domain/alarme.ts";
 import type { Punkt } from "../domain/reihe.ts";
 import type { NetzFenster, NetzMesswertPort, NetzSoll, NetzStempelPort } from "./ports.ts";
@@ -24,6 +24,8 @@ export interface NetzReader {
 
 /** Wie hostmetrics eine Quelle ohne Durchgang nennt — hier: ein Host des Solls ohne Messwert. */
 const NOCH_KEIN_MESSWERT = "noch kein Messwert";
+
+const abgeschnitten = (anzahl: number, grenze: number): number => Math.max(0, anzahl - grenze);
 
 /**
  * EPIC-P110 (ADR-0154): das Read-Model des Netz-Zustands. Die Hosts stehen in der Reihenfolge der
@@ -65,10 +67,11 @@ export function createNetzReader(deps: NetzReaderDeps): NetzReader {
         label,
         error: m ? m.error : NOCH_KEIN_MESSWERT,
         level: ampel(alarms),
-        disks: disks.slice(0, 32),
+        disks: disks.slice(0, NETZ_GRENZEN.liste),
         swapUsedPercent: m?.swapUsedPercent ?? null,
-        backups: backups.map((b) => ({ id: b.id, lastOk: b.lastOkMs === null ? null : new Date(b.lastOkMs).toISOString() })).slice(0, 32),
-        alarms: alarms.slice(0, 64),
+        backups: backups.map((b) => ({ id: b.id, lastOk: b.lastOkMs === null ? null : new Date(b.lastOkMs).toISOString() })).slice(0, NETZ_GRENZEN.liste),
+        alarms: alarms.slice(0, NETZ_GRENZEN.alarme),
+        truncated: abgeschnitten(disks.length, NETZ_GRENZEN.liste) + abgeschnitten(backups.length, NETZ_GRENZEN.liste) + abgeschnitten(alarms.length, NETZ_GRENZEN.alarme),
       };
     };
 
@@ -76,7 +79,7 @@ export function createNetzReader(deps: NetzReaderDeps): NetzReader {
     const imSoll = new Set(deps.soll.hosts.map((h) => h.id));
     const nurGemessen = [...gemessen.values()].filter((m) => !imSoll.has(m.host)).sort((a, b) => (a.host < b.host ? -1 : a.host > b.host ? 1 : 0));
     hosts.push(...nurGemessen.map((m) => zustand(m.host, m.label)));
-    return { generatedAt: jetzt.toISOString(), hosts: hosts.slice(0, 64) };
+    return { generatedAt: jetzt.toISOString(), hosts: hosts.slice(0, NETZ_GRENZEN.hosts), truncated: abgeschnitten(hosts.length, NETZ_GRENZEN.hosts) };
   };
 
   return {
