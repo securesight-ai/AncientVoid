@@ -8,11 +8,15 @@ import type { WorkspaceIo } from "./ports.ts";
 
 /** Hauptbranch: Einstellungs-Override, sonst `origin/HEAD`, sonst `main` (EPIC-P67 §3.2). */
 export async function resolveMainBranch(projectPath: string, settings: Pick<MainSyncSettings, "defaultBranch">, io: WorkspaceIo = workspaceIo()): Promise<string> {
-  if (settings.defaultBranch.trim() !== "") return settings.defaultBranch.trim();
   const { stdout } = await io.execFile("git", ["-C", projectPath, "symbolic-ref", "--short", "refs/remotes/origin/HEAD"]).catch(() => ({ stdout: "" }));
-  const resolved = stdout.trim();
+  return mainBranchName(settings, stdout.trim());
+}
+
+/** Der reine Teil davon — die einzige Definition des Hauptbranch-Namens, auch ohne Io-Port nutzbar. */
+export function mainBranchName(settings: Pick<MainSyncSettings, "defaultBranch">, originHead: string): string {
+  if (settings.defaultBranch.trim() !== "") return settings.defaultBranch.trim();
   // symbolic-ref liefert "origin/main" — der Branchname ist alles nach dem ersten Slash.
-  return resolved === "" || !resolved.includes("/") ? "main" : resolved.slice(resolved.indexOf("/") + 1);
+  return originHead === "" || !originHead.includes("/") ? "main" : originHead.slice(originHead.indexOf("/") + 1);
 }
 
 /** Aktueller Branch des Projektordners, null bei detached HEAD. */

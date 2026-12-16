@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { lstat, mkdir, readdir, realpath, rm } from "node:fs/promises";
 import { join, sep } from "node:path";
 import type { MainSyncSettings } from "@ancientvoid/contracts";
-import { classifyFetchError, currentGitBranch, fetchMainBranch, originRemoteUrl, resolveMainBranch } from "../application/main-sync-git.ts";
+import { classifyFetchError, currentGitBranch, fetchMainBranch, mainBranchName, originRemoteUrl, resolveMainBranch } from "../application/main-sync-git.ts";
 
 const execFileAsync = promisify(execFile);
 
@@ -75,7 +75,10 @@ export class WorktreeManager {
   }
 
   /** BUG-0027: uncommitted changes or commits since the session's base that
-   * the project does not have yet. */
+   * the project does not have yet. „Merged“ gilt auch gegenüber
+   * `origin/<Hauptbranch>` (BUG-0382): ein Checkout, der hinterherhinkt,
+   * darf bereits aufgenommenen Commits keine Arbeit andichten. Kein Fetch —
+   * gelesen wird nur, was lokal an Tracking-Refs vorhanden ist. */
   async hasWork(sessionId: string, baseSha: string | null, projectPath?: string): Promise<boolean> {
     const path = this.worktreePath(sessionId);
     const { stdout: status } = await execFileAsync("git", ["-C", path, "status", "--porcelain"]);
@@ -87,9 +90,21 @@ export class WorktreeManager {
         .then(() => true)
         .catch(() => false);
       if (merged) return false;
+      if (await this.inOriginMain(path, projectPath)) return false;
     }
     const { stdout: ahead } = await execFileAsync("git", ["-C", path, "rev-list", "--count", `${baseSha}..HEAD`]);
     return Number(ahead.trim()) > 0;
+  }
+
+  /** True, wenn der HEAD des Worktrees in `refs/remotes/origin/<Hauptbranch>` liegt
+   * (gleiche Branch-Definition wie `chooseBase`, Default ohne Einstellungs-Override). */
+  private async inOriginMain(path: string, projectPath: string): Promise<boolean> {
+    const { stdout: originHead } = await execFileAsync("git", ["-C", projectPath, "symbolic-ref", "--short", "refs/remotes/origin/HEAD"]).catch(() => ({ stdout: "" }));
+    const branch = mainBranchName({ defaultBranch: "" }, originHead.trim());
+    const { stdout: head } = await execFileAsync("git", ["-C", path, "rev-parse", "HEAD"]);
+    return execFileAsync("git", ["-C", projectPath, "merge-base", "--is-ancestor", head.trim(), `refs/remotes/origin/${branch}`])
+      .then(() => true)
+      .catch(() => false);
   }
 
   /**
