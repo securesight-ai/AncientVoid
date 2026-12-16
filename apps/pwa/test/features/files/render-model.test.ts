@@ -23,6 +23,27 @@ describe("render-model (ADR-0058 §7–§8)", () => {
     expect(blocks[1]).toMatchObject({ inline: [{ t: "text", text: "<script>alert(1)</script>" }] });
   });
 
+  // BUG-0403: der Browser übergeht C0/NUL/C1 vor und Tab/CR/LF im Schema — der Filter darf das nicht als relativen Pfad durchlassen.
+  it("Markdown: Steuerzeichen vor oder im Schema machen keinen Anker", () => {
+    for (const prefix of ["\u0001", "\u0000", "\u007f", "\u0085", "\u0001\u0002"]) {
+      expect(safeHref(`${prefix}javascript:window.__xss=1`)).toBeNull();
+      expect(safeHref(`${prefix}javascript:window.__xss=1/x`)).toBeNull();
+      expect(safeHref(`${prefix}//evil.example`)).toBeNull();
+      expect(safeHref(`${prefix}data:text/html,x`)).toBeNull();
+      expect(parseInline(`[x](${prefix}javascript:window.__xss=1)`).every((i) => i.t === "text")).toBe(true);
+    }
+    expect(safeHref("java\tscript:window.__xss=1")).toBeNull();
+    expect(safeHref("jav\x01ascript:window.__xss=1")).toBeNull();
+    expect(safeHref("javascript:window.__xss=1\u0001")).toBeNull();
+    // Gegenprobe: erlaubte Ziele bleiben Anker.
+    expect(safeHref("  https://a.example/p  ")).toBe("https://a.example/p");
+    expect(safeHref("mailto:a@b.example")).toBe("mailto:a@b.example");
+    expect(safeHref("./ordner/datei.md")).toBe("./ordner/datei.md");
+    expect(safeHref("datei.md")).toBe("datei.md");
+    expect(safeHref("#abschnitt")).toBe("#abschnitt");
+    expect(parseInline("[x](\u0001javascript:window.__xss=1) [y](./a/b.md)").map((i) => i.t)).toEqual(["text", "text", "link"]);
+  });
+
   it("JSON-Baum: begrenzt Breite und liefert Typen", () => {
     const n = jsonNodes({ a: [1, 2], b: "x", c: null }, "$");
     expect(n.children?.map((c) => c.kind)).toEqual(["array", "string", "null"]);

@@ -87,3 +87,50 @@ describe("connectTail delivers each event once (BUG-0023)", () => {
     tail.close();
   });
 });
+
+describe("connectTail reports a gap that no resync closes (BUG-0404)", () => {
+  beforeEach(() => {
+    FakeSocket.last = undefined;
+    vi.stubGlobal("WebSocket", FakeSocket);
+    vi.stubGlobal("fetch", async () => Response.json({ ticket: "one-time-ticket", expiresAt: Date.now() + 30_000 }));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("hub never delivers seq 4: the accepted batch reports the gap exactly once", async () => {
+    const seen: number[] = [];
+    const gaps: { from: number; to: number }[] = [];
+    const tail = connectTail({
+      url: "http://hub",
+      token: "t",
+      sessionId: "s",
+      onEvents: (e) => seen.push(...e.map((x) => x.seq)),
+      onGap: (gap) => gaps.push(gap),
+      onState: () => undefined,
+    });
+    await vi.waitFor(() => expect(FakeSocket.last?.onopen).toBeTypeOf("function"));
+    FakeSocket.last!.onopen?.();
+    FakeSocket.last!.push([1, 2, 3]);
+    vi.useFakeTimers();
+    let resyncs = 0;
+    for (const delay of [0, 250, 750, 2000, 5000]) {
+      FakeSocket.last!.push([5, 6]);
+      expect(seen).toEqual([1, 2, 3]);
+      await vi.advanceTimersByTimeAsync(delay);
+      resyncs = FakeSocket.last!.sent.filter((m) => m.includes("resync")).length;
+    }
+    expect(resyncs).toBe(5);
+    expect(gaps).toEqual([]);
+    // Sixth answer, same gap: accepted — but no longer silently.
+    FakeSocket.last!.push([5, 6]);
+    expect(seen).toEqual([1, 2, 3, 5, 6]);
+    expect(gaps).toEqual([{ from: 4, to: 5 }]);
+    FakeSocket.last!.push([7]);
+    expect(seen).toEqual([1, 2, 3, 5, 6, 7]);
+    expect(gaps).toEqual([{ from: 4, to: 5 }]);
+    tail.close();
+  });
+});

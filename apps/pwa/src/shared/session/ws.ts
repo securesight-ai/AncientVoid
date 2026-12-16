@@ -42,6 +42,9 @@ export interface TailOptions {
   /** EPIC-P6: set for a session on another host of the fleet. */
   hostId?: string | null;
   onEvents: (events: NormalizedEvent[]) => void;
+  /** BUG-0404: eine Lücke, die kein resync mehr schließt, wird vor der Annahme genau einmal
+   *  gemeldet (`from` = erste fehlende seq, `to` = erste seq danach) — nie stillschweigend. */
+  onGap?: (gap: { from: number; to: number }) => void;
   /** ADR-0083: echtes Streaming — Teiltexte, bevor der Block eintrifft. */
   onFrames?: (frames: StreamFrameView[]) => void;
   onState: (state: "connecting" | "live" | "reconnecting" | "closed") => void;
@@ -136,6 +139,7 @@ export function connectTail(opts: TailOptions): TailConnection {
             return;
           }
           if (incoming.length > 0) {
+            if (first && first.seq > lastSeq + 1) opts.onGap?.({ from: lastSeq + 1, to: first.seq });
             lastSeq = incoming[incoming.length - 1]!.seq;
             resyncedFrom = -1;
             resyncAttempts = 0;

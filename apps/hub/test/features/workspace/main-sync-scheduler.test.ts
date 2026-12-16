@@ -5,10 +5,10 @@ import { join } from "node:path";
 import { HubDatabase } from "../../../src/composition/db.ts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
-import { MainSyncScheduler, WorktreeManager, type MainSyncCandidate, type MainSyncSchedulerNotice } from "../../../src/features/workspace/index.ts";
+import { MainSyncScheduler, WorktreeManager, type MainSyncSchedulerNotice } from "../../../src/features/workspace/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
-import { execFileAsync, commit, mkProject, advanceOrigin, settings, countingFetch, idleAdapter } from "./main-sync-scheduler.support.ts";
+import { execFileAsync, commit, mkProject, advanceOrigin, settings, countingFetch, fakeCandidate, idleAdapter } from "./main-sync-scheduler.support.ts";
 describe("EPIC-P67 T67.5 — MainSyncScheduler: Takt, Modi, Entprellen", () => {
   let base: string;
   let out: string;
@@ -22,10 +22,6 @@ describe("EPIC-P67 T67.5 — MainSyncScheduler: Takt, Modi, Entprellen", () => {
     await rm(base, { recursive: true, force: true });
     await rm(out, { recursive: true, force: true });
   });
-
-  function fakeCandidate(sessionId: string, projectPath: string, workdir: string, waiting: boolean): MainSyncCandidate {
-    return { sessionId, projectPath, workdir, waiting };
-  }
 
   it("AC-P67-4 (K8) — 20 Sessions eines Projekts: ein Takt, GENAU ein Fetch", async () => {
     const { repo, origin } = await mkProject(base, "k8");

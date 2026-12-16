@@ -43,6 +43,8 @@ export interface MainSyncSchedulerDeps {
   /** Merge ausführen — SessionManager.mainSyncApply(sessionId, { skipFetch: true }), Gating inklusive. */
   apply: (sessionId: string) => Promise<MainSyncApplyResult>;
   notice: (n: MainSyncSchedulerNotice) => void;
+  /** Warnungen des Takts, die keine Session haben (Einstellungen unlesbar, Takt abgebrochen) — Production: Hub-Logger. */
+  warn?: (message: string, fields?: Record<string, unknown>) => void;
   now?: () => Date;
   /** Takt des Timers in ms (Production 30 s; Tests treiben tick() direkt). */
   pollMs?: number;
@@ -97,12 +99,20 @@ export class MainSyncScheduler {
     this.timer = null;
   }
 
-  /** Ein Takt: fällige Projekte prüfen — ein Fetch je Projekt, dann je Session messen und handeln. */
+  /**
+   * Ein Takt: fällige Projekte prüfen — ein Fetch je Projekt, dann je Session messen und handeln.
+   * Leistet nie eine Ablehnung: Timer und Hub-Start rufen `void tick()`.
+   */
   async tick(): Promise<void> {
     if (this.ticking) return this.ticking; // gleichzeitige Läufe zusammenfassen (§3.4)
-    this.ticking = this.runDueProjects().finally(() => {
-      this.ticking = null;
-    });
+    // BUG-0401: eine unbehandelte Ablehnung beendet den Hub (Node: Exit 1). Die bekannten
+    // Fehlerlagen melden sich mit Projekt und Session (runDueProjects, runAutoMerge);
+    // was bis hier durchschlägt, ist unerwartet und wird gemeldet, nicht verschluckt.
+    this.ticking = this.runDueProjects()
+      .catch((err: unknown) => this.deps.warn?.("main-sync: Takt abgebrochen", { err: errorText(err) }))
+      .finally(() => {
+        this.ticking = null;
+      });
     return this.ticking;
   }
 
@@ -116,7 +126,15 @@ export class MainSyncScheduler {
     const nowMs = this.now().getTime();
     await Promise.all(
       [...byProject.entries()].map(async ([projectPath, sessions]) => {
-        const settings = this.deps.settingsFor(projectPath);
+        let settings: MainSyncSettings;
+        try {
+          settings = this.deps.settingsFor(projectPath);
+        } catch (err) {
+          // BUG-0401: Einstellungen unlesbar — dieses Projekt überspringen, die anderen
+          // laufen weiter. Das Projekt gilt als nicht gelaufen und bleibt fällig.
+          this.deps.warn?.("main-sync: Einstellungen nicht lesbar — Projekt übersprungen", { projectPath, err: errorText(err) });
+          return;
+        }
         if (settings.checkIntervalMin === 0) return; // aus — kein Fetch, kein Takt
         const intervalMs = settings.checkIntervalMin * 60_000;
         const last = this.lastRun.get(projectPath) ?? 0;
@@ -182,18 +200,21 @@ export class MainSyncScheduler {
     if (mode === "auto-merge") {
       const after: { session: MainSyncCandidate; behind: number }[] = [];
       for (const entry of behind) {
-        const applied = await this.runAutoMerge(entry, engine, branch, projectPath);
-        if (!applied) after.push(entry);
+        if ((await this.runAutoMerge(entry, engine, branch, projectPath)) === "pending") after.push(entry);
       }
       remaining = after;
     }
     if (remaining.length > 0) this.notifyBehindPerProject(projectPath, branch, remaining, mode === "auto-merge" ? "notify" : mode);
   }
 
-  /** auto-merge: Probelauf + Merge nur bei wartender Session; true = Session ist aktuell. */
-  private async runAutoMerge(entry: { session: MainSyncCandidate; behind: number }, engine: MainSyncEngine, branch: string, projectPath: string): Promise<boolean> {
+  /**
+   * auto-merge: Probelauf + Merge nur bei wartender Session. `applied` = Session ist aktuell;
+   * `pending` = bleibt hinter main (Meldung, nächster Takt erneut); `gone` = nicht mehr live,
+   * es gibt nichts zu melden.
+   */
+  private async runAutoMerge(entry: { session: MainSyncCandidate; behind: number }, engine: MainSyncEngine, branch: string, projectPath: string): Promise<"applied" | "pending" | "gone"> {
     const { session } = entry;
-    if (!session.waiting) return false;
+    if (!session.waiting) return "pending";
     let clean: boolean;
     let conflicts: string[];
     try {
@@ -202,23 +223,33 @@ export class MainSyncScheduler {
       conflicts = dry.conflicts;
     } catch {
       this.noticeSessionFailureOnce(session, "dry-run-failed");
-      return false;
+      return "pending";
     }
     if (!clean) {
       this.noticeConflictOnce(session, conflicts);
-      return false;
+      return "pending";
     }
-    const result = await this.deps.apply(session.sessionId);
+    let result: MainSyncApplyResult;
+    try {
+      result = await this.deps.apply(session.sessionId);
+    } catch (err) {
+      // BUG-0401: mainSyncApply wirft „Session nicht gefunden oder nicht live“, wenn die
+      // Session seit candidates() beendet/archiviert wurde — ein veralteter Kandidat, kein
+      // Fehler. Für eine weiter lebende Session ist jede Ablehnung ein echter Fehler.
+      if (!this.deps.candidates().some((c) => c.sessionId === session.sessionId)) return "gone";
+      this.noticeSessionFailureOnce(session, "apply-failed", errorText(err));
+      return "pending";
+    }
     if (result.outcome === "applied") {
       this.seenSession.delete(session.sessionId);
       this.deps.notice({ kind: "applied", sessionId: session.sessionId, projectPath, result });
-      return true;
+      return "applied";
     }
     if (result.outcome === "failed") {
       this.noticeSessionFailureOnce(session, result.reason, result.detail ?? undefined);
-      return false;
+      return "pending";
     }
-    return false; // skipped/conflict (z. B. doch dirty geworden): beim nächsten Takt erneut bewerten
+    return "pending"; // skipped/conflict (z. B. doch dirty geworden): beim nächsten Takt erneut bewerten
   }
 
   /** BUG-0224 (Premortem 5): eine Meldung je Projekt und Stand — nicht je Session, nicht je Takt. */
@@ -248,6 +279,10 @@ export class MainSyncScheduler {
     this.seenSession.set(session.sessionId, { ...seen, failed: key });
     this.deps.notice({ kind: "failed", sessionId: session.sessionId, projectPath: session.projectPath, reason, ...(detail ? { detail } : {}) });
   }
+}
+
+function errorText(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
 }
 
 /** auto hinter `autoMerge` zurück: ohne ausdrückliches clean-only wird nichts autonom gemergt; ask bleibt Rückfrage. */
