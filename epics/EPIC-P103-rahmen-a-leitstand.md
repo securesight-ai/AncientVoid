@@ -197,9 +197,10 @@ Stand 16.12.2026, lokal geprüft. Merge und CI je PR nachhalten.
 
 ### Phase D — Swarms (nach `lo`-Freigabe, #739)
 
-- [ ] **T103.9** `features/swarm/domain/status.ts`: Phase und Anzeige aus
+- [x] **T103.9** `features/swarm/domain/status.ts`: Phase und Anzeige aus
   `status` und `archived`, Unit-Tests rot-dann-grün für planning, running,
   awaiting_gate in Plan und in Arbeit, done, archived, failed, cancelled.
+  Umgesetzt 16.12.2026: PR #1358 (`swarmPhase`, Domain ohne UI).
 - [ ] **T103.10** Übersicht: Leiste „Du bist dran“, Reihenfolge, Karten mit
   Phasen-Schiene und Antwort-Knöpfen bei genau einer offenen Rückfrage.
   Spec `swarm.spec.ts`.
