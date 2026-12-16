@@ -264,6 +264,20 @@ export class SessionStart {
       const start = (prompt?: string) =>
         session.adapter.start(prompt === undefined ? startSpec : { ...startSpec, prompt }, this.deps.makeContext(session));
       session.handle = startSpec.prompt === undefined ? await start() : await this.deps.rules.deliver(session, startSpec.prompt, start);
+      // BUG-0407: Stop, Park oder Archiv während `starting` traf noch keinen Handle —
+      // der danach fertig werdende Start ist abgebrochen: sein Handle wird entsorgt,
+      // Status und `session.started` bleiben beim bereits gesetzten Endzustand.
+      if (session.abort.signal.aborted) {
+        const handle = session.handle;
+        session.handle = null;
+        await session.adapter.stop(handle, this.deps.makeContext(session)).catch((err) =>
+          this.deps.logger.warn("start aborted, handle not stopped", {
+            sessionId: session.record.id,
+            err: err instanceof Error ? err.message : String(err),
+          }),
+        );
+        return;
+      }
       // BUG-0039/ADR-0098: a start without a turn opens idle — "working"
       // would lie (the PWA shows the loading state for a working session
       // with no events) and nothing could ever settle it back down.
@@ -280,6 +294,8 @@ export class SessionStart {
         adapter: session.record.adapter,
       });
     } catch (err) {
+      // Ein wegen Abbruch (Stop/Archiv) gescheiterter Start überschreibt den Endzustand nicht mit `error`.
+      if (session.abort.signal.aborted) return;
       await this.deps.setStatus(session, "error");
       await this.deps.emitSystem(session, "session.start_failed", {
         error: err instanceof Error ? err.message : String(err),
