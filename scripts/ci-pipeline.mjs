@@ -47,12 +47,13 @@ const realSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  * den Vorgänger-Stand testen, während pipeline-sync noch läuft (gesehen
  * 16.11.2026, BUG-0185-Nachlauf). Nach Ablauf der Frist laut scheitern statt
  * still einen veralteten Stand zu prüfen — ein hängender Sync ist ein eigener
- * Befund (nightly-bugs erfasst ihn dann).
+ * Befund (nightly-bugs erfasst ihn dann). main wird je Durchlauf neu gelesen:
+ * zieht es während des Wartens nach, ist der neue HEAD der Maßstab (BUG-0393).
  */
 export async function resolvePipeline(api, { waitMs = 90_000, stepMs = 5_000, sleep = realSleep } = {}) {
-  const head = (await api("GET", "git/ref/heads/main")).object.sha;
   const deadline = Date.now() + waitMs;
   for (;;) {
+    const head = (await api("GET", "git/ref/heads/main")).object.sha;
     const sha = await pipelineSha(api);
     if (sha === head) return sha;
     if (Date.now() >= deadline) throw new Error(`ci/full-suite (${sha.slice(0, 8)}) liegt hinter main (${head.slice(0, 8)}) — Pipeline-Sync nicht erfolgt`);
