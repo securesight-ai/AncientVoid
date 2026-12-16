@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { NormalizedEvent } from "../../../src/shared/session/ws.ts";
+import { chatItemsForTab } from "../../../src/features/session/application/chat-items.ts";
 import { turnsOf } from "../../../src/features/session/domain/turns.ts";
 
 /**
@@ -107,5 +108,19 @@ describe("turnsOf — BUG-0346: die Antwort bleibt die Antwort", () => {
     const items = turnsOf(nachRichFolge(), false);
     const notiz = items.at(-1);
     expect(notiz?.kind === "kontext" ? notiz.seq : 0).toBe(6696);
+  });
+});
+
+describe("P113 – Chat nach Ansichtswechsel", () => {
+  it("liest außerhalb des Chats keine Ereignisse für die Zugbildung", () => {
+    const events = new Proxy(nachRichFolge(), {
+      get() { throw new Error("unnötige Zugbildung"); },
+    });
+    expect(chatItemsForTab("bericht", events, false, true, 6600)).toEqual([]);
+  });
+
+  it("behält Tool-Paar und Antwort auch vor einem späten Folgeprompt", () => {
+    const events = [...nachRichFolge(), ereignis({ seq: 6698, type: "user", payload: { kind: "session.prompt", text: "Weiter?" } })];
+    expect(chatItemsForTab("chat", events, true, true, 6698)).toEqual(turnsOf(events, true));
   });
 });

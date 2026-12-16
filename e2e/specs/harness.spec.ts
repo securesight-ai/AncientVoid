@@ -184,6 +184,11 @@ test.describe("Claude im Browser (T7.8, AI-P5-3)", () => {
     await app.getByRole("button", { name: "Chat" }).click();
     // BUG-0346 (vormals BUG-0342): Start und Ende der Verdichtung stehen als EINE Fußnote am Zugende.
     await expect(app.locator(".tail-scroll .turn-kontext")).toContainText("Kontext verdichtet");
+    await sessionTab(app, "Bericht");
+    await expect(app.locator(".turn-kontext")).toHaveCount(0);
+    await sessionTab(app, "Chat");
+    await expect(app.locator(".tail-scroll .event.assistant")).toContainText("Der Kontext ist fast voll.");
+    await expect(app.locator(".turn-kontext")).toContainText("Kontext verdichtet");
     // Weder die Messung von vorher (94 %) noch die Zugsumme (400 %) gelten weiter.
     await expect(app.locator(".run-strip .run-tokens")).toContainText("Kontextfenster 1.000 Tokens");
     await expect(app.locator(".run-strip .run-tokens")).not.toContainText("%");
