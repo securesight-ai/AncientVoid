@@ -77,6 +77,11 @@ export const baseConfig = {
    * lesson — don't make a fresh hub unusable), and POST /api/sessions
    * accepts any project path (pre-T1.5-4 behavior, unchanged). */
   projectRoots: z.array(z.string()).default([]),
+  /** BUG-0388: Ordnernamen unter den projectRoots, die die Projektauswahl nicht zeigt —
+   * exakter Name oder \`präfix*\`. Pfade sind kein Muster: die Config scheitert laut. */
+  projectIgnore: z
+    .array(z.string().refine((p) => /^[^/*]*\*?$/.test(p), { message: "projectIgnore: exakter Ordnername oder 'präfix*', keine Pfade" }))
+    .default([]),
   /** T2.4 (EPIC-P2 §3): gate every steer(prompt) behind the write-class
    * approval queue instead of forwarding it immediately. Defaults to
    * `false` — the service and its REST routes/PWA page are always real

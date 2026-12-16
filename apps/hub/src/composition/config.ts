@@ -39,6 +39,7 @@ export const HubConfig = z.object({
   darkFactory: darkFactoryConfig.darkFactory,
   workerRunner: baseConfig.workerRunner,
   projectRoots: baseConfig.projectRoots,
+  projectIgnore: baseConfig.projectIgnore,
   requireStepApprovals: baseConfig.requireStepApprovals,
   defaultPermissionMode: baseConfig.defaultPermissionMode,
   toolApprovalTimeoutMs: baseConfig.toolApprovalTimeoutMs,

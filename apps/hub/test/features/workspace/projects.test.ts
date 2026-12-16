@@ -105,6 +105,14 @@ describe("discoverProjects (T1.5-4)", () => {
     expect(solo).toMatchObject({ branch: null, isGit: true, isWorktree: true, worktreeOf: null });
   });
 
+it("blendet über projectIgnore genannte Ordner aus; eine leere Liste ändert nichts (BUG-0388)", async () => {
+    const alle = await discoverProjects([root]);
+    expect((await discoverProjects([root], [])).projects).toEqual(alle.projects);
+    const { projects, warnings } = await discoverProjects([root], ["not-a-repo", "a-plain-*"]);
+    expect(warnings).toEqual([]);
+    expect(projects.map((p) => p.name)).toEqual(["AncientVoid", "av-work", "custom-rag", "solo"]);
+  });
+
   it("returns path as an absolute, directly session-creatable path", async () => {
     const { projects } = await discoverProjects([root]);
     const mobileHub = projects.find((p) => p.name === "AncientVoid");

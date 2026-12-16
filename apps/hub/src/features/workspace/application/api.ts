@@ -30,7 +30,8 @@ export interface CreateProjectResult {
 }
 
 export interface WorkspaceProjectsApi {
-  discoverProjects(roots: readonly string[]): Promise<ProjectDiscoveryResult>;
+  /** `ignore`: Ordnernamen (exakt oder \`präfix*\`), die nicht erscheinen — leere Liste = alles. */
+  discoverProjects(roots: readonly string[], ignore?: readonly string[]): Promise<ProjectDiscoveryResult>;
   isProjectPathAllowed: ProjectPathGuard;
   ensureProjectDir(projectPath: string, roots: readonly string[]): Promise<{ created: boolean; path: string }>;
   createProject(

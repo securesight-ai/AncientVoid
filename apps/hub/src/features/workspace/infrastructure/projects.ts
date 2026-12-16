@@ -79,7 +79,12 @@ async function describeGit(projectPath: string): Promise<GitFacts> {
   };
 }
 
-export async function discoverProjects(roots: readonly string[]): Promise<ProjectDiscoveryResult> {
+/** Muster aus projectIgnore: exakter Ordnername oder Präfix mit \`*\` am Ende (BUG-0388). */
+function matchesIgnore(name: string, patterns: readonly string[]): boolean {
+  return patterns.some((pattern) => (pattern.endsWith("*") ? name.startsWith(pattern.slice(0, -1)) : name === pattern));
+}
+
+export async function discoverProjects(roots: readonly string[], ignore: readonly string[] = []): Promise<ProjectDiscoveryResult> {
   const projects: DiscoveredProject[] = [];
   const warnings: string[] = [];
 
@@ -92,7 +97,7 @@ export async function discoverProjects(roots: readonly string[]): Promise<Projec
       continue;
     }
     for (const entry of entries) {
-      if (entry.name.startsWith(".")) continue;
+      if (entry.name.startsWith(".") || matchesIgnore(entry.name, ignore)) continue;
       const full = join(root, entry.name);
       // Absicht (BUG-0172): auch Ordner ohne `.git` werden angeboten. Vorher galten
       // sie als „kein Projekt“ — lokal ohne Git zu arbeiten war damit nicht auffindbar.
