@@ -449,6 +449,8 @@ Story-Sektion. **offen (beauftragt 03.12.2026)**; Quer-Epic auf P43/Activity
 ## Nutzerauftrag vom 11.12.2026 — Architektur auf Note 1
 [P112](EPIC-P112-architektur-note-1.md): von Note 3 auf Note 1 — `check:architektur` misst 20 Kennzahlen (N1–N20) mit Sperrklinke, neue Regeln gegen I/O in `application/`, Klassenvererbung und gemeinsame Ordner; Hub-Features mit I/O nur in `infrastructure/`, die sessions-Kette in Use-Case-Gruppen, alle 40 PWA-Features in vier Schichten, Baselines gelöscht. Übernimmt die offenen Frontend- und Abschlussaufgaben aus P101; Stufe B nach P106. Geschätzt 8–12 Agenten-Wochen. Tracker [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081); M0/M1 freigegeben 11.12.2026. **offen** (Stand 15.12.2026: alle Messgrößen N1–N20 am Ziel, Baselines gelöscht, `--note-1` in `verify` und `gate`, Abschlussmessung und [Bewertung](../docs/2026-12-15_architektur-bewertung.md) liegen vor; offen: K2-Vergleichslauf auf ruhigem Host, T112.117).
 
+[P113](EPIC-P113-repo-audit.md) · Zuverlässigkeit, mobile Bedienung und Sicherheit. **In Umsetzung**, am 16.12.2026 parallel zu P112 freigegeben. [#1265](https://github.com/securesight-ai/AncientVoid/issues/1265).
+
 ## Reihenfolge & Gating
 
 Reihenfolge: **P0 → P1 → P1.5 → P1.6 → P2 → P3 → P4 → P4.5 → P5 → P6 → P7 → P8 → P9 → P10 → P10.5 → P11 → P12 → P13 → P14 → P15 → P16 → P17 → P18 → P19 → P21 → P22 → P23 → P24 → P26** (P13/P14/P17/P18/P19 unabhängig: Adaptermuster aus P3, Worktree-Hygiene bzw. Laufzeit-Robustheit auf bestehendem P5/P7/P15-Code; P16 ist die Handy-Liste, kein Start vor geklärter P12-Abnahme).

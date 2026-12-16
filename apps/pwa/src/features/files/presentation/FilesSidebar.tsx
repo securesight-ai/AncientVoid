@@ -49,6 +49,9 @@ export function FilesSidebar({
   const activeTab = state.active >= 0 ? state.tabs[state.active] : undefined;
   const viewing = activeTab && activeTab.rootKey === rKey ? activeTab : undefined;
   const [view, setView] = useState<"tree" | "file">(viewing ? "file" : "tree");
+  const [lastSelection, setLastSelection] = useState<{ rootKey: string; path: string } | null>(null);
+  const treePath = viewing?.path ?? (lastSelection?.rootKey === rKey ? lastSelection.path : null);
+  const [reveal, setReveal] = useState(0);
   const widthRef = useRef(state.width);
   widthRef.current = state.width;
   const { allRoots, roots, query, kind, setQuery, setKind } = useFileSources(sessions, focused, projects, hostOf);
@@ -73,15 +76,22 @@ export function FilesSidebar({
   }, [rKey]);
 
   const openFile = (path: string) => {
-    if (root && openWorkspaceContent({ sessionId: root.kind === "session" ? root.id : "", ...(root.hostId ? { hostId: root.hostId } : {}), content: { kind: "file", target: rootTarget(root), path } })) return;
+    if (root && openWorkspaceContent({ sessionId: root.kind === "session" ? root.id : "", ...(root.hostId ? { hostId: root.hostId } : {}), content: { kind: "file", target: rootTarget(root), path } })) {
+      setLastSelection({ rootKey: rKey, path });
+      return;
+    }
     const existing = state.tabs.findIndex((t) => t.rootKey === rKey && t.path === path && !t.sha);
     if (existing >= 0) update({ active: existing });
     else update({ tabs: [...state.tabs, { rootKey: rKey, path }], active: state.tabs.length });
     setView("file");
   };
   const closeTab = (index: number) => {
+    if (index === state.active && viewing) setLastSelection({ rootKey: rKey, path: viewing.path });
     const tabsNext = state.tabs.filter((_, i) => i !== index);
-    update({ tabs: tabsNext, active: Math.min(state.active >= index ? state.active - 1 : state.active, tabsNext.length - 1) });
+    const next = index === state.active
+      ? tabsNext.slice(0, index).reverse().find((tab) => tab.rootKey === rKey) ?? tabsNext.find((tab) => tab.rootKey === rKey)
+      : activeTab;
+    update({ tabs: tabsNext, active: next ? tabsNext.indexOf(next) : -1 });
   };
 
   // BUG-0128: Herauslösen bündelt Baum und alle offenen Dateien in genau einem Fenster (nie Einzeldateien).
@@ -184,7 +194,7 @@ export function FilesSidebar({
       {root && (
         <>
           <div class="files-tabs" role="tablist">
-            <Chip role="tab" aria-selected={!showFile}  onClick={() => setView("tree")} active={!showFile}>{tFiles("files.tree")}</Chip>
+            <Chip role="tab" aria-selected={!showFile}  onClick={() => { setView("tree"); setReveal((n) => n + 1); }} active={!showFile}>{tFiles("files.tree")}</Chip>
             {tabs.map((tab) => {
               const index = state.tabs.indexOf(tab);
               return (
@@ -227,7 +237,7 @@ export function FilesSidebar({
             ) : showFile && viewing ? (
               <FileViewer key={`${viewing.rootKey}:${viewing.path}`} hostId={root.hostId ?? null} sessionId={root.kind === "session" ? root.id : null} target={rootTarget(root)} path={viewing.path} />
             ) : (
-              <Folder key={`${rKey}:${state.showIgnored}`} hostId={root.hostId ?? null} target={rootTarget(root)} path="" depth={0} showIgnored={state.showIgnored} onOpenFile={openFile} activePath={viewing?.path ?? null} />
+              <Folder key={`${rKey}:${state.showIgnored}:${reveal}`} hostId={root.hostId ?? null} target={rootTarget(root)} path="" depth={0} showIgnored={state.showIgnored} onOpenFile={openFile} activePath={treePath} />
             )}
           </div>
         </>
