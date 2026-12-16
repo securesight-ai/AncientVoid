@@ -16,7 +16,7 @@ import { spawn } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { decideSessionOrphans, liveHubRoots, procReader, readSessionProcesses, type ProcReader, type SessionProcess } from "./session-processes.ts";
+import { decideSessionOrphans, isUnder, liveHubRoots, procReader, readSessionProcesses, stripDeletedSuffix, type ProcReader, type SessionProcess } from "./session-processes.ts";
 
 export const DEFAULT_SERVER = "default";
 
@@ -138,6 +138,17 @@ export async function terminateProcesses(procs: readonly { pid: number }[], isAl
     survivors = survivors.filter(({ pid }) => isAlive(pid));
   }
   for (const { pid } of survivors) signal(pid, "SIGKILL");
+}
+
+/** BUG-0385: every process carrying the session marker whose cwd lies in the
+ * session's worktree (exact prefix, `(deleted)` stripped) — terminated by PID.
+ * Returns the PIDs. Without /proc the reader yields no PIDs: nothing happens. */
+export async function terminateSessionWorktreeProcesses(sessionId: string, worktreePath: string, reader: ProcReader = procReader()): Promise<number[]> {
+  const procs = readSessionProcesses(reader).filter(
+    (p) => p.sessionId === sessionId && p.cwd !== null && isUnder(stripDeletedSuffix(p.cwd), worktreePath),
+  );
+  await terminateProcesses(procs);
+  return procs.map((p) => p.pid);
 }
 
 function signal(pid: number, sig: NodeJS.Signals): void {

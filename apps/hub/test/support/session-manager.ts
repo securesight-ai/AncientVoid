@@ -137,6 +137,9 @@ export function createSessionManager(opts: TestSessionManagerOptions): SessionMa
     ...(opts.readNativeIdFromWorkerLog
       ? { readNativeIdFromWorkerLog: opts.readNativeIdFromWorkerLog }
       : {}),
+    ...(opts.terminateSessionProcesses
+      ? { terminateSessionProcesses: opts.terminateSessionProcesses }
+      : {}),
   });
 }
 
