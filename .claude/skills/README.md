@@ -1,7 +1,8 @@
 # Skills — portable Fähigkeiten
 
 > Fähigkeiten liegen unter `.claude/skills/<name>/SKILL.md`. Claude Code
-> liest diesen Ordner nativ. Verhaltensregeln stehen in
+> liest diesen Ordner nativ. `.agents/skills` ist ein Symlink hierher, für pi und
+> Codex (pi lädt ihn erst nach Projekt-Vertrauen). Neue Skills nur hier anlegen. Verhaltensregeln stehen in
 > [`AGENTS.md`](../../AGENTS.md) — Skills referenzieren sie, sie kopieren sie
 > nicht. Übernommen und angepasst aus `custom-rag`
 > (siehe [`docs/adr/`](../../docs/adr/) für den swarm-Adapter-Kontext).
@@ -31,6 +32,8 @@
 | [`epic-creation`](epic-creation/SKILL.md) | Neue `EPIC-Pn`-Datei nach 7-Abschnitt-Schema | „neues Epic", „P5 planen" | Phasen-Ebene; Feinschnitt → `concept-phase` |
 | [`messlauf`](messlauf/SKILL.md) | Messlauf gegen K1–K10 fahren und ablegen | Benchmark, Durchsatz, Latenz, Messzahl zitieren | Ablage unter `docs/messlauf/` |
 | [`hub-neustart-live`](hub-neustart-live/SKILL.md) | Live-Hub gefahrlos heben: Wachhund mit Rueckfall, version.json gegen HEAD, K7-Rekonstruktion, PWA-Cache beim Blick | „neuen Stand live nehmen“, Hub-Neustart, Seite zeigt alten Stand | ohne Wachhund niemals裸 neu starten |
+| [`ancientvoid-fleet-strecke`](ancientvoid-fleet-strecke/SKILL.md) | Fleet-Weiterleitung `/api/hosts/<id>/…` verstehen und erweitern | 415/403/502 in Sessions auf anderem Rechner, neue Fleet-Route | Defekt beheben → `bugfix` |
+| [`ancientvoid-hub-suche`](ancientvoid-hub-suche/SKILL.md) | Warum die Hub-Suche etwas nicht findet | „warum finde ich X nicht", falsche Trefferzahl | Diagnose, kein Patch |
 | [`layout-beweis`](layout-beweis/SKILL.md) | Uberlappung, Flaechenhaushalt und Mitrollen am Handy messen (elementFromPoint, Geometriezahlen) | „fuehlt sich ueberdeckt/gedrungen an“, FAB/Dock/Composer, Scrollverhalten | Wegwerf-Spec `_scratch-*.spec.ts` vor Commit loeschen |
 | [`retro`](retro/SKILL.md) | Evidence-basierte Retro gegen Epic-AC | „Retro", Phasen-Abschluss | bewertet Vergangenheit; planen → `epic-creation` |
 | [`setup-wizard`](setup-wizard/SKILL.md) | Setup-Hilfe für `./setup.sh` (Provider zuerst, Exit-Code-Diagnose) | „Installation", „Setup", „läuft nicht", Provider anbinden | Wizard-Fehlersuche; Defekte → `bugfix` |

@@ -1,14 +1,11 @@
----
-name: ancientvoid-hub-ausliefern
-description: Ausliefern von AncientVoid-Änderungen auf Kais Hub (systemd-User-Service ancientvoid-hub.service) — main zuerst ziehen, PWA bauen, Neustart nur ohne laufenden Zug (Wächter-Muster), danach deployment-Identität und eine Feature-Route prüfen. Nutzen bei „Hub aktualisieren“, „ist das live?“, wenn eine Route 404 liefert, die in main existiert, oder wenn ein laufender Prozess hinter main zurückfällt.
----
+# Hub ausliefern: Ablauf, Leerlauf-Test, Test-Hub, Fallstricke
 
-# AncientVoid-Hub ausliefern und nachweisen
+Details zum Skill [`hub-neustart-live`](../SKILL.md).
 
 ## Ablauf (in dieser Reihenfolge)
 
 ```bash
-cd /home/kaib/repos/AncientVoid
+cd <Checkout, aus dem der Hub läuft>
 git checkout main && git pull --ff-only      # NICHT aus einem alten Zweig neu starten
 npm -w @ancientvoid/pwa run build            # PWA muss zum Zweig passen (pwaSha!)
 grep -oE "assets/index-[A-Za-z0-9_-]+\.js" apps/pwa/dist/index.html   # Merker für die Auslieferung
@@ -35,7 +32,7 @@ allein beschreibt den Arbeitsbaum, nicht den Prozess.
 ## Nach jedem Merge: Prozess kann hinter main stehen
 
 Gemessen 23.11.2026: `GET /api/inference/gate` lieferte **404**, obwohl die Route
-in main existierte (`apps/hub/src/modules/inference/inference.routes.ts`) — der
+in main existierte (`apps/hub/src/features/inference/presentation/inference.routes.ts`) — der
 laufende Prozess stammte von `83d57105`, der Pforte-Merge `5e71d1e0` war **jünger**.
 Die Bug-Akte beskrieb die Pforte als „live“, wirksam war sie nicht. Also:
 
@@ -85,17 +82,17 @@ neu verbinden holt sie zurück — im Bericht sagen.
 
 ## Vier Nachträge aus dem Betrieb (02.12.2026, alle gemessen)
 
-- **`PROGRESS.md` ist getrackt und verschiebt `checkoutSha`.** Nach einem Commit auf den
-  Lagebericht meldet der Hub `checkoutDirty: false` aber `consistent: false`, weil
+- **Auch ein reiner Doku-Commit verschiebt `checkoutSha`.** Danach meldet der Hub
+  `checkoutDirty: false` aber `consistent: false`, weil
   `runtimeSha` (alter Stand) ungleich `checkoutSha` (neuer Stand) ist. Direkte Pushes auf
   `main` blockiert die Repo-Regel (`! [remote rejected] main -> main (push declined due to
   repository rule violations)`) — der Docs-Commit hängt deshalb an den Fach-PR dran, und
   `main` bleibt auf `origin/main`; nach Merge + Neustart sind die drei Shas wieder gleich.
 - **Dokumentations-Commit an einen offenen PR-Zweig hängen, ohne den Live-Checkout zu
   verlassen:** `git worktree add /tmp/av-docs <zweig>`, dort `git cherry-pick <commit>`, dann
-  pushen, `git worktree remove`. Im Worktree fehlt `node_modules` -> Pre-Push-Hook scheitert an
-  `eslint: command not found`; erst `node scripts/check-commits.mjs` von Hand laufen lassen,
-  dann `git push --no-verify`. `git push origin <sha>:refs/heads/<zweig>` allein geht **nicht**
+  pushen, `git worktree remove`. Im Worktree fehlt `node_modules`, der Pre-Push-Hook scheitert
+  dann an `eslint: command not found`: dort zuerst `npm ci`, nie `--no-verify`.
+  `git push origin <sha>:refs/heads/<zweig>` allein geht **nicht**
   (non-fast-forward, weil der Commit nicht auf der Zweigspitze sitzt).
 - **Kratz-Hub: der Port liegt in `server.port`, nicht oben.** Eine Konfiguration mit
   `"port": 7399` ganz oben ignoriert der Hub und landet mit `listen EADDRINUSE 127.0.0.1:7373`
@@ -106,8 +103,8 @@ neu verbinden holt sie zurück — im Bericht sagen.
 
 ## Kratz-Hub für Nachweise (parallel zum Live-Hub)
 
-Adapter- und Protokolländerungen an der echten Sitzungssitzung beweisen, ohne Kais
-Sitzung anzufassen: zweiter Hub auf eigener Config, eigener Port, eigene DB.
+Adapter- und Protokolländerungen an der echten Sitzungssitzung beweisen, ohne eine
+laufende Sitzung anzufassen: zweiter Hub auf eigener Config, eigener Port, eigene DB.
 
 ```bash
 # /tmp/av-kratze/config.json — hub.config.json kopieren und nur diese Felder ändern:

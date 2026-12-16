@@ -151,7 +151,7 @@ Pause nach sechs Agentenzügen ohne Menschen und Not-Stopp gelten weiter.
 Skills unter `.claude/skills/` sind die ausführbare Form dieser Regeln —
 sie duplizieren nichts hier, sie wenden es an. Index: `.claude/skills/README.md`.
 
-- Defekt: Skill `bugfix` (Reproduce → Fix → Re-verify → Finalize). Handoff an `pr-review`.
+- Defekt: Skill `bugfix` (Reproduce → Fix → Re-verify → Finalize). Handoff an `pr-review`. Arbeitsstand, Entscheidungen und nächster Schritt stehen in Epic, Bug-Akte oder PR-Beschreibung; eine gemeinsame `PROGRESS.md` gibt es hier nicht (EPIC-P114 §3.1).
 - Neuer Bug ohne Fix: Skill `bug-report` → `bugs/bug-NNNN-slug.md`.
 - Issue-Lebenszyklus (Anlage-Klassen, Triage, `Fixes #`-Pflicht für Defekt-PRs, Auto-Close für CI-Bugs): [docs/issues.md](docs/issues.md).
 - Vor jedem PR: Skill `gates` (= `npm test && npm run lint && npm run typecheck`, betroffene Packages; bei UI-/Ablauf-Änderungen plus `npm run test:e2e`, vor Epic-Abschluss `npm run gate`) und danach `pr-review` (6 Dimensionen inkl. Future-Fragility: Contract-Bruch, K5/K7-Verletzung, Adapter-Isolation).
