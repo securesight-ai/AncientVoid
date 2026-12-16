@@ -92,6 +92,19 @@ describe("durable approval-gated operations (T7.3)", () => {
     await rm(dir, { recursive: true, force: true });
   });
 
+  it("BUG-0391: a prompt approved after its session was stopped and archived does not start it", async () => {
+    const { sessionId, approvalId } = await pendingPrompt();
+    const second = hub();
+    await second.sessions.recoverAll();
+    await second.sessions.stop(sessionId);
+    await second.sessions.archive(sessionId, true);
+    expect(second.approvals.decide(approvalId, "approve", "raw-token", "pixel").ok).toBe(true);
+    expect(await second.sessions.applyApprovedSteer(approvalId, "pixel")).toEqual({ ok: false, detail: "Session ist archiviert — zuerst aus dem Archiv holen." });
+    expect(prompts).toEqual([]);
+    expect(second.sessions.require(sessionId)).toMatchObject({ status: "stopped", archived: true });
+    await second.sessions.shutdown({ keepWorkers: true });
+  });
+
   it("crash before the decision: the request survives and runs once when approved", async () => {
     const { approvalId } = await pendingPrompt();
     const second = hub();

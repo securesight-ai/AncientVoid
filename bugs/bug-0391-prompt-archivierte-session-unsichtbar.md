@@ -1,7 +1,7 @@
 ---
 id: BUG-0391
 slug: prompt-archivierte-session-unsichtbar
-status: open
+status: done
 severity: S2
 area: server
 instance: dev
@@ -78,6 +78,30 @@ archivierter gestoppter Session startet sie nicht still wieder“.
 `apps/hub`, `apps/hub/src/features/sessions/application/session-steer.ts:158`
 (`openStopped` ohne Blick auf `archived`) und der Reopen-Zweig
 `session-steer.ts:240-262`; `archived` wird nirgends geprüft oder zurückgesetzt.
+
+## Fix (16.12.2026)
+
+Ursache: `apps/hub/src/features/sessions/application/session-steer.ts:158` — `openStopped`
+öffnete jede beendete Session, ohne `archived` zu beachten; der Reopen-Zweig startete sie per
+`continueStopped` neu. Dasselbe galt für `resume` und den freigegebenen Prompt aus
+`approval-flow.ts` (`runApprovedSteer`).
+
+Entscheidung: ablehnen statt automatisch aus dem Archiv holen — das Zurückholen bleibt die
+ausdrückliche, policy-geprüfte Archiv-Operation (`archived:false`); ein Steer nimmt sie nicht still vor.
+
+Änderung: `prompt` und `resume` auf einer archivierten Session werden mit
+`Session ist archiviert — zuerst aus dem Archiv holen.` abgelehnt (HTTP 422, `ARCHIVED_DETAIL`
+in `session-lifecycle-shared.ts`); gleiches für den freigegebenen Prompt in `runApprovedSteer`.
+Anhänge und Folge-Prompts laufen über denselben Prompt-Pfad. `stop`, `park`, `configure` bleiben erlaubt.
+
+Test: `apps/hub/test/features/sessions/steer-reopen.test.ts` — „prompt and resume are refused; …
+(nach `archived:false` öffnet derselbe Prompt)“ und `apps/hub/test/features/approvals/operations.test.ts`
+— „a prompt approved after its session was stopped and archived does not start it“ (beide rot ohne
+Fix: `{ok:true}`, grün mit Fix). Kein bestehender Test angepasst.
+
+Gates: betroffene Testdateien (approvals, steer-reopen, session-manager-budget,
+p112-characterization-steer, limit-auto-resume, interrupted-session, fleet) grün;
+`npm run lint`, `npm run typecheck` grün.
 
 ## Handoff
 

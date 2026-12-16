@@ -2,6 +2,7 @@ import { win32 } from "node:path";
 import type { Ack, AdapterContext, PendingOperation, PromptAttachment, SteerInput } from "@ancientvoid/contracts";
 import type { ApprovalGate, OperationsJournal } from "./workspace-ports.ts";
 import type { SessionRules } from "./session-rules.ts";
+import { ARCHIVED_DETAIL } from "./session-lifecycle-shared.ts";
 import type { LiveSession } from "../domain/session-state.ts";
 
 /** What the approval flow may do with a session — nothing more (ADR-0020). */
@@ -184,6 +185,10 @@ export class ApprovalFlow {
   }
 
   private async runApprovedSteer(session: LiveSession, input: SteerInput, typed: string | undefined, approvalId: string, decidedByLabel?: string): Promise<Ack> {
+    // BUG-0391: dieselbe Regel wie im Steer — eine archivierte Session wird nicht unsichtbar gestartet.
+    if (session.record.archived && input.kind === "prompt") {
+      return { ok: false, detail: ARCHIVED_DETAIL };
+    }
     if (input.kind === "prompt") await this.host.emitPrompt(session, typed ?? input.text, decidedByLabel, input.attachments);
     if (input.kind === "prompt") input = this.host.forAdapter(session, input);
     if (input.kind === "prompt" && (session.record.status === "stopped" || !session.handle)) {
