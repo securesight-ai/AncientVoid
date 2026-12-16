@@ -134,3 +134,5 @@ Warnung, SIGINT während des Stopps nur meldend, PID-Lock freigegeben.
 
 **Gates.** `npx vitest run apps/hub/test/composition*.test.ts` (5 Dateien, 21 Tests grün),
 `npm run lint`, `npm run typecheck` grün.
+
+PR: [#1347](https://github.com/securesight-ai/AncientVoid/pull/1347) — `Fixes #1321`.
