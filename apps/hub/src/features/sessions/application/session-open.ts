@@ -24,6 +24,7 @@ import type {
   SessionCollaborators,
 } from "./ports.ts";
 import type { Workplace, WorktreeBasis } from "./workspace-ports.ts";
+import type { SessionRules } from "./session-rules.ts";
 
 export interface SessionOpenDeps {
   live: Map<string, LiveSession>;
@@ -65,6 +66,7 @@ export interface SessionOpenDeps {
     kind: "setup" | "retry",
   ) => Promise<boolean>;
   mainSyncSettings: ((projectPath: string) => MainSyncSettings) | undefined;
+  rules: SessionRules;
   makeContext: (session: LiveSession) => AdapterContext;
 }
 
@@ -123,7 +125,11 @@ export class SessionOpen {
     // injizieren. Bei fortbestehendem Kontext wird der Block nur einmal
     // geliefert; ein Neustart ohne Resume (resumed === false) ist neu.
     const caps = this.deps.registry.get(session.record.adapter)?.capabilities;
-    if (caps?.nativeSkills === true) return text;
+    // Ausnahme (EPIC-P114): einen Skill nur aus `.agents/skills` findet er nicht.
+    if (caps?.nativeSkills === true) {
+      session.skillByHub ??= (await this.deps.collaborators.skills.resolveSkillChain(session.record.project, session.skillName))?.agentsOnly === true;
+      if (!session.skillByHub) return text;
+    }
     if (
       caps?.nativeResume !== "none" &&
       session.skillChainInjected &&
@@ -318,11 +324,11 @@ export class SessionOpen {
       });
     }
     try {
-      const handle = await session.adapter.start(
+      const handle = await this.deps.rules.deliver(session, text, (prompt) => session.adapter.start(
         {
           adapter: session.record.adapter,
           project: session.record.project,
-          prompt: text,
+          prompt,
           ...(converted.attachments
             ? { attachments: converted.attachments }
             : {}),
@@ -331,12 +337,12 @@ export class SessionOpen {
             ...(session.record.permissionMode
               ? { permissionMode: session.record.permissionMode }
               : {}),
-            ...(session.skillName ? { skill: session.skillName } : {}),
+            ...(session.skillName && !session.skillByHub ? { skill: session.skillName } : {}),
             ...(native ? { resumeSessionId: native } : {}),
           },
         },
         this.deps.makeContext(session),
-      );
+      ), { fresh: !native });
       if (
         this.deps.isShuttingDown() ||
         continuationSignal.aborted ||

@@ -1,6 +1,7 @@
 import { win32 } from "node:path";
 import type { Ack, AdapterContext, PendingOperation, PromptAttachment, SteerInput } from "@ancientvoid/contracts";
 import type { ApprovalGate, OperationsJournal } from "./workspace-ports.ts";
+import type { SessionRules } from "./session-rules.ts";
 import type { LiveSession } from "../domain/session-state.ts";
 
 /** What the approval flow may do with a session — nothing more (ADR-0020). */
@@ -11,6 +12,7 @@ export interface ApprovalFlowHost {
   /** T7.10: attachments as the session's harness takes them. */
   forAdapter<T extends { text: string; attachments?: PromptAttachment[] | undefined }>(session: LiveSession, input: T): T;
   continueStopped(session: LiveSession, input: Extract<SteerInput, { kind: "prompt" }>, actor?: string): Promise<Ack>;
+  rules: SessionRules;
   context(session: LiveSession): AdapterContext;
   applyBudgetTopUp(sessionId: string, newBudgetUsd: number, actor?: string): Promise<Ack>;
   /** T7.4: what an agent's approved request finally runs. */
@@ -188,7 +190,10 @@ export class ApprovalFlow {
       return this.host.continueStopped(session, input, decidedByLabel);
     }
     if (!session.handle) return { ok: false, detail: "session not live" };
-    const ack = await session.adapter.steer(session.handle, input, this.host.context(session));
+    const handle = session.handle;
+    const ack = input.kind === "prompt"
+      ? await this.host.rules.deliver(session, input.text, (text) => session.adapter.steer(handle, { ...input, text }, this.host.context(session)), { accepted: (a) => a.ok })
+      : await session.adapter.steer(handle, input, this.host.context(session));
     await this.host.emitSystem(session, "session.steer", {
       steerKind: input.kind,
       ok: ack.ok,

@@ -11,7 +11,7 @@ reproduzieren lassen. Ein leeres Messfenster darf keine Abnahme bestehen.
 
 ## 2. Umfang und Startcheck
 
-Startcheck erneuert auf 2fd66d660. PR #1262 und #1264 gemergt, #1263 wartet auf Kreuzprüfung.
+Startcheck erneuert auf 2fd66d660. PR #1262 und #1264 gemergt, #1263 inzwischen mit 1c7bbba85 gemergt.
 Basis des Erstaudits d12ab4d75, PR #1163 betraf die P111-Planung. Worktrees für P112
 vorhanden, keine laufende Sitzung aus einem Branch abgeleitet. Die
 Session-Liste antwortete mit HTTP 401. Vor parallelen Änderungen abgleichen.
@@ -24,7 +24,7 @@ Kein vollständiger Sicherheitsnachweis für alle Adapter und Installationen.
 | Priorität | Befund | Konsequenz |
 |---|---|---|
 | Hoch | [K7](../docs/messlauf/2026-12-16-p112-k2-k7.md) mit 2300, 2471 und 2310 ms ready p95 im Worktree | P112 verfehlt 2000 ms trotz grünem P5-Test. Instrumentierter tmpfs-Lauf 1452 ms. Start und Imports dominieren dort. |
-| Hoch | [BUG-0381](https://github.com/securesight-ai/AncientVoid/issues/1261) akzeptierte leere K2-Stichproben | Vier Regressionstests rot → grün, #1262 in main bei 3bf25a546. Ruhevergleich ausstehend. |
+| Hoch | [BUG-0381](https://github.com/securesight-ai/AncientVoid/issues/1261) akzeptierte leere K2-Stichproben | Vier Regressionstests rot → grün, #1262 in main bei 3bf25a546. Ruhevergleich am 16.12. auf EVO bestanden. |
 | Mittel | [GHSA-4x64-245j-54h4](https://github.com/advisories/GHSA-4x64-245j-54h4) im Entwicklungszweig des PWA-Builds | npm ls css-what zeigt 6.2.2 über preset-vite, vite-prerender-plugin, node-html-parser und css-select. Kein Nachweis einer betroffenen Hub-Route. |
 | Mittel | PWA-Einstieg enthält xterm-screen | Vite-Build auf d12ab4d75, Node 26.12.0, index-DRaUl6Dz.js laut wc -c 1.896.636 Byte, gzip -c 558.791 Byte. Anteil des Terminals noch zu messen. |
 | Mittel | useTailEvents.ts verarbeitet auch für Hintergrundkacheln zuerst alle Chat-Ereignisse mit turnsOf und kürzt danach | Arbeit wächst mit Historie. Kein Beleg für die Ursache von [#645](https://github.com/securesight-ai/AncientVoid/issues/645). |
@@ -39,8 +39,8 @@ Bereits geleistete Vorarbeiten zählen getrennt von Merge und Abnahme.
 - [x] **T113.2** K2-Messfenster korrigieren, [PR #1262](https://github.com/securesight-ai/AncientVoid/pull/1262). scripts/k2-result.test.mjs vier rot, vier grün. Zwei Chromium-Proben mit je 301 Zuordnungen. → AC-P113-1
 - [x] **T113.3** Defensive Tests auf d12ab4d75. Vitest mit apps/hub/test/{composition/log-redaction,shared/logging-redact}.test.ts und apps/pwa/test/{app/token-gate,features/session/turns-kontext}.test.ts, 18 Tests grün. PRD §8.5, K2.
 - [x] **T113.4** Build-Abhängigkeit korrigieren, [PR #1263](https://github.com/securesight-ai/AncientVoid/pull/1263). Frische Offline-Installation, Selektoren an apps/pwa/index.html und Build bestanden. → AC-P113-2
-- [ ] **T113.5** Verantwortlicher Maintainer · Pin kreuzprüfen. Override ist auf css-select 5 begrenzt, weicht von dessen 6.x-Anforderung ab. Nach kompatiblem Upstream-Update entfernen. Merge von #1263 und geschlossene Warnung auf main prüfen. → AC-P113-2
-- [ ] **T113.6** Großes Modell · K7-Importprofil auf btrfs und tmpfs bei gleicher Last vergleichen, K2-Ruhevergleich und K7 nach dem Messprotokoll unter vergleichbarer Last wiederholen. Vor Änderung den dominierenden Anteil belegen. Keine Lockerung der Schwellen. EVO am 16.12. mit automatischem Compile-Cache zweimal K7 grün. Neuer K2-Stand über der Ruhegrenze. Dateisystemvergleich bleibt offen. → AC-P113-1
+- [ ] **T113.5** Verantwortlicher Maintainer · Pin kreuzprüfen. Override ist auf css-select 5 begrenzt, weicht von dessen 6.x-Anforderung ab. Nach kompatiblem Upstream-Update entfernen. Am 16.12.2026 auf main 1c7bbba85 (#1263) geprüft. Lockfile und `npm ls css-what` nach `npm ci --offline --ignore-scripts` zeigen 8.1.0 unter css-select 5.2.2. Dependabot meldet [Warnung 10](https://github.com/securesight-ai/AncientVoid/security/dependabot/10) als `fixed`. Offener Punkt ist der Nachweis der Kreuzprüfung, die Reviews-API zu #1263 liefert keine Einträge. → AC-P113-2
+- [x] **T113.6** [K2-Ruhevergleich, K7-Importprofil und Wiederanlauf](../docs/messlauf/2026-12-16-p112-k2-k7.md) auf 1c7bbba85. K2 p95 25 ms bei maximaler Load 1,68. K7 ready p95 1041 ms. Paarweise gemessene Importzeiten auf btrfs und tmpfs bestätigen den größeren Einfluss des Compile-Caches. → AC-P113-1
 - [x] **T113.7** K2, K8. Nur die Chatansicht bildet Züge. Sie erhält auch in Hintergrundkacheln alle geladenen Ereignisse vor der Kürzung. Beim Wechsel zurück löst der aktive Tab die Neuberechnung aus. [Profil](../docs/messlauf/2026-12-16-p113-chat.md). turns-kontext.test.ts rot → grün, fünf Browserfälle in session, workspace-tiles und harness grün. → AC-P113-3
 - [x] **T113.8** TerminalEntry lädt TerminalPage erst beim Öffnen, auch über die Feature-Fabrik. Auf 917de9625 mit `npm -w @ancientvoid/pwa run build` Start-JS 1897,20 → 1516,76 kB, gzip 564,09 → 465,23 kB. Separates Terminal-JS 379,60 kB. `e2e/specs/terminal.spec.ts` „Ladefehler lässt sich …“ rot → grün, Handy und Desktop. Playwright zählt null Terminal-JS-Abrufe beim Chatstart, blockiert den Download und prüft Chat-Rückkehr und explizites Neuladen. Dock, lokale Shell und Wiederverbindung grün. → AC-P113-4
 - [ ] **T113.9** **Kleines Modell** · Nur Repro für #788 in e2e/specs/media-hub.spec.ts. Mit cliamp-Attrappe bei 660 × 900 und 700 × 521 die Mitte beider Lautstärketasten per elementFromPoint prüfen. Screenshot und Koordinaten bei Überdeckung. Kein Layoutentscheid. → AC-P113-5
