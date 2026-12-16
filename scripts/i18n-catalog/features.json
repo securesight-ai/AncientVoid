@@ -7063,6 +7063,11 @@
       "en": "” was replaced."
     },
     {
+      "key": "newsession.worktree_suffix",
+      "de": " — Worktree",
+      "en": " — worktree"
+    },
+    {
       "key": "newsession.workplace_direct",
       "match": "Arbeitsort direkt im Ordner",
       "de": "Arbeitsort direkt im Ordner",
@@ -14173,6 +14178,16 @@
       "key": "terminal.keys_row",
       "de": "Terminal-Tasten",
       "en": "Terminal keys"
+    },
+    {
+      "key": "terminal.load_failed",
+      "de": "Terminal konnte nicht geladen werden. Prüfe die Verbindung und lade die Seite neu.",
+      "en": "Could not load the terminal. Check your connection and reload the page."
+    },
+    {
+      "key": "terminal.reload",
+      "de": "Seite neu laden",
+      "en": "Reload page"
     },
     {
       "key": "terminal.no_targets",

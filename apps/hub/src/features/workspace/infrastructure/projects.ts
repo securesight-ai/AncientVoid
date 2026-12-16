@@ -1,5 +1,5 @@
 import { lstat, mkdir, readdir, readFile, realpath, stat } from "node:fs/promises";
-import { dirname, isAbsolute, join, posix, relative, resolve, sep, win32 } from "node:path";
+import { basename, dirname, isAbsolute, join, posix, relative, resolve, sep, win32 } from "node:path";
 import type { CreateProjectResult, DiscoveredProject, ProjectDiscoveryResult } from "../application/api.ts";
 import { createNodeWorkspaceIo } from "./node-io.ts";
 
@@ -40,9 +40,23 @@ async function nearestExistingAncestor(target: string): Promise<string | null> {
   }
 }
 
-async function readBranch(projectPath: string): Promise<string | null> {
+/** Verzeichnis mit HEAD und refs: `<pfad>/.git` bei einem Haupt-Checkout, bei einem
+ * linked Worktree (BUG-0388) das Ziel der `gitdir:`-Zeile in der `.git`-Datei. */
+async function gitDirOf(projectPath: string): Promise<{ gitDir: string; isWorktree: boolean } | null> {
+  const dotGit = join(projectPath, ".git");
   try {
-    const head = await readFile(join(projectPath, ".git", "HEAD"), "utf8");
+    if ((await lstat(dotGit)).isDirectory()) return { gitDir: dotGit, isWorktree: false };
+    const match = (await readFile(dotGit, "utf8")).match(/^gitdir:\s*(.+)$/m);
+    if (!match) return null;
+    return { gitDir: resolve(projectPath, match[1]!.trim()), isWorktree: true };
+  } catch {
+    return null;
+  }
+}
+
+async function readBranch(gitDir: string): Promise<string | null> {
+  try {
+    const head = await readFile(join(gitDir, "HEAD"), "utf8");
     const match = head.trim().match(/^ref:\s*refs\/heads\/(.+)$/);
     return match ? match[1]! : null;
   } catch {
@@ -50,7 +64,27 @@ async function readBranch(projectPath: string): Promise<string | null> {
   }
 }
 
-export async function discoverProjects(roots: readonly string[]): Promise<ProjectDiscoveryResult> {
+type GitFacts = Pick<DiscoveredProject, "branch" | "isGit" | "isWorktree" | "worktreeOf">;
+
+async function describeGit(projectPath: string): Promise<GitFacts> {
+  const located = await gitDirOf(projectPath);
+  if (!located) return { branch: null, isGit: false, isWorktree: false, worktreeOf: null };
+  // `<haupt>/.git/worktrees/<name>` — der Haupt-Checkout liegt drei Ebenen über dem gitdir.
+  const { gitDir, isWorktree } = located;
+  return {
+    branch: await readBranch(gitDir),
+    isGit: true,
+    isWorktree,
+    worktreeOf: isWorktree && basename(dirname(gitDir)) === "worktrees" ? dirname(dirname(dirname(gitDir))) : null,
+  };
+}
+
+/** Muster aus projectIgnore: exakter Ordnername oder Präfix mit \`*\` am Ende (BUG-0388). */
+function matchesIgnore(name: string, patterns: readonly string[]): boolean {
+  return patterns.some((pattern) => (pattern.endsWith("*") ? name.startsWith(pattern.slice(0, -1)) : name === pattern));
+}
+
+export async function discoverProjects(roots: readonly string[], ignore: readonly string[] = []): Promise<ProjectDiscoveryResult> {
   const projects: DiscoveredProject[] = [];
   const warnings: string[] = [];
 
@@ -63,15 +97,19 @@ export async function discoverProjects(roots: readonly string[]): Promise<Projec
       continue;
     }
     for (const entry of entries) {
-      if (entry.name.startsWith(".")) continue;
+      if (entry.name.startsWith(".") || matchesIgnore(entry.name, ignore)) continue;
       const full = join(root, entry.name);
       // Absicht (BUG-0172): auch Ordner ohne `.git` werden angeboten. Vorher galten
       // sie als „kein Projekt“ — lokal ohne Git zu arbeiten war damit nicht auffindbar.
       // Symlinks bleiben draußen (Dirent folgt nicht): depth 1, keine Ausgange.
       if (!entry.isDirectory()) continue;
-      const hasGit = await stat(join(full, ".git")).then(() => true, () => false);
-      projects.push({ path: full, name: entry.name, branch: hasGit ? await readBranch(full) : null, isGit: hasGit });
+      projects.push({ path: full, name: entry.name, ...(await describeGit(full)) });
     }
+  }
+  // Der Bezug zählt nur, wenn der Haupt-Checkout selbst ein Eintrag dieser Liste ist.
+  const paths = new Set(projects.map((p) => p.path));
+  for (const p of projects) {
+    if (p.worktreeOf !== null && !paths.has(p.worktreeOf)) p.worktreeOf = null;
   }
   // Git-Repos zuerst: sie haben eine Branch-Anzeige und sind die vertraute Auswahl.
   projects.sort((a, b) => Number(b.isGit) - Number(a.isGit) || a.name.localeCompare(b.name));
@@ -189,7 +227,7 @@ export async function createProject(
   }
   const hasGit = await stat(join(projectPath, ".git")).then(() => true, () => false);
   if (hasGit) {
-    return { created: false, project: { path: projectPath, name, branch: await readBranch(projectPath), isGit: true } };
+    return { created: false, project: { path: projectPath, name, ...(await describeGit(projectPath)) } };
   }
   const exists = await stat(projectPath).then(() => true, () => false);
   if (exists) {
@@ -201,7 +239,7 @@ export async function createProject(
   if (r.code !== 0) {
     throw new Error(`git init fehlgeschlagen: ${r.stderr.slice(0, 200)}`);
   }
-  return { created: true, project: { path: projectPath, name, branch: "main", isGit: true } };
+  return { created: true, project: { path: projectPath, name, branch: "main", isGit: true, isWorktree: false, worktreeOf: null } };
 }
 
 /** Für Tests, die den Windows-Pfadstil brauchen (Spiegel zu core pathStyle). */

@@ -1,6 +1,6 @@
 # EPIC-P103 — Rahmen A und Leitstand: Fünf Bereiche, Session-Kopf, Swarms & Automationen
 
-**Status:** offen (Planungsentwurf, beauftragt 04.12.2026) — Phase A–C starten nach Landung von P101, Phase D–E zusätzlich nach `lo`-Freigabe der Swarms-/Automationen-Screens · **Phase:** P103 · **Dauer:** 2–3 Agenten-Wochen · **Abhängigkeit:** [P101](EPIC-P101-architektur-feature-schichten.md) (Zielstruktur `apps/pwa/src/app/` und `features/*`; Zweig `ralph/EPIC-P101` in Umsetzung) und [P99](EPIC-P99-mockup-werkstatt-design-planung.md) (Entwurfssätze; Entscheidungen vom 03.12.2026). P30/P31 bleiben On hold. · **Tracker:** [#740](https://github.com/securesight-ai/AncientVoid/issues/740).
+**Status:** in Arbeit (A–C seit 16.12.2026) — Phase A–C starten nach Landung von P101, Phase D–E zusätzlich nach `lo`-Freigabe der Swarms-/Automationen-Screens · **Phase:** P103 · **Dauer:** 2–3 Agenten-Wochen · **Abhängigkeit:** [P101](EPIC-P101-architektur-feature-schichten.md) (Zielstruktur `apps/pwa/src/app/` und `features/*`; Abschluss mit #1259) und [P99](EPIC-P99-mockup-werkstatt-design-planung.md) (Entwurfssätze; Entscheidungen vom 03.12.2026). P30/P31 bleiben On hold. · **Tracker:** [#740](https://github.com/securesight-ai/AncientVoid/issues/740).
 
 Quelle: Nutzerauftrag 04.12.2026 — „Was ist aus unseren Entwürfen geworden für die
 Swarms, die Fabric-Icons und die verbesserte Menüführung? Das UI sieht noch alt aus."
@@ -127,9 +127,32 @@ Navigation und der Pille rendern den Session-Tail nicht neu.
 
 ## 4. Aufgaben (Checkliste T103.m)
 
-Startvermerk: Ein Branch je Aufgabe, Basis `main` nach gemergtem P101. Vor dem
-ersten Task Startcheck nach Skill `epic-creation` (offene PRs, laufende Sessions,
-P101 auf `main`).
+Startcheck 16.12.2026 auf main 2fd66d660. P101-Abschluss auf main
+mit 5c2c798cc (#1259). Offene PRs geprüft, keine konkurrierende Arbeit am
+Bereichskatalog erkennbar. Parallele Hub-Sessions wegen HTTP 401 unbekannt.
+Die Freigabe der Entwürfe für D/E (#739) bleibt gesondert zu prüfen.
+
+#### T103.6 · Zielplan vor dem Umbau
+
+IDs aus dem [Inventar](../docs/funktionsinventar.md). Die Tabelle beschreibt
+den Sollzustand. Die Abnahme erfordert zusätzlich die Specs aus Phase B.
+
+| Ziele | Heute | Neu |
+|---|---|---|
+| G01, G04, G24–31, G37–39, G49, G54–55, G61–63 | Start, Karten, Projekte | bleiben, zusätzlich Sessions nach Projekt |
+| G02, G41, G45–48, G58 | ＋ oder Teilen | unverändert |
+| G05, G07, G50, G52, Analyse, Entwürfe | Mehr oder Leiste | Wissen, mobil unter Mehr |
+| G06, G08, G51, G53, G67, G84 | Swarms, Automationen, Fabric | Agenten mit drei Unterseiten |
+| G09–18, G42–44, G70–71, G74, G79–80, 3D | Einstellungen, 3D auch im Dock | Konto → Einstellungen, 3D in Darstellung |
+| G19–21b, G32, G34–35, G59, G65 | Kopf, Banner, Mehr, Direktlink | Status-Pille, Banner und Direktlink bleiben, Anbieter auch unter System |
+| G22–23, G60, G64, G69 | ✦, Suchen, Tastatur | Suche im Kopf und Strg K |
+| G72–73, G76, G78, G81, PC | Mehr oder Leiste | System, mobil unter Mehr |
+| S01–02, S31, S68 | Chat und Verlauf | Chat mit Auge für den Stream (P113) |
+| S11–16, S19–20, S35, S75, S84 | Session-Kopf und ⋯ | Identität und Steuerung, Kontext, Tabs, Menü nach Aktion gruppiert |
+| S09, S32, S73, Projektansicht | Dateien, Dateibaum | Dateien bleiben, Baum als Ansicht und per Kürzel |
+| P08 | Statusleiste | Status-Pille, Uhr entfällt |
+| P09, P15 | Werkzeuge in Detailspalte und Fenster | über Bereich und Unterseite, Fenster bleibt |
+| alle übrigen G-, S- und P-IDs | jeweiliger Inventarpfad | innerhalb der Zielseite unverändert, auch Direktlinks und Kürzel |
 
 ### Phase A — Icons
 

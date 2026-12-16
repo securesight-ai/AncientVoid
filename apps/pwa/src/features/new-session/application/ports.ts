@@ -33,6 +33,9 @@ export interface NewSessionProject {
   path: string;
   name: string;
   branch: string | null;
+  /** BUG-0388: fehlt bei älteren Hubs. */
+  isWorktree?: boolean;
+  worktreeOf?: string | null;
 }
 
 export interface NewSessionModel {

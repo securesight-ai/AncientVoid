@@ -167,7 +167,8 @@ export interface AdapterCapabilities {
   nativeResume: NativeResume;
   /** ADR-0100 (EPIC-P72): the CLI reads `.claude/skills` itself and expands
    * `/<skill>` on its own — the hub never injects the chain block for such
-   * an adapter (single load, K5). Absent/false = the hub injects as before. */
+   * an adapter (single load, K5). Absent/false = the hub injects as before.
+   * Exception: a skill found only in `.agents/skills` still comes from the hub. */
   nativeSkills?: boolean;
   /** ADR-0036: declared ONLY with a verified live hand-run against the
    * installed CLI (R9.7: no invented flags). Absent = no known external

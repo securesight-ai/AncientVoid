@@ -23,11 +23,12 @@ import { wireVoiceCapture } from "./voice-capture.ts";
 
 export async function deriveWiring(app: FastifyInstance, deps: LiveDeps) {
   const projectRoots = deps.projectRoots ?? [];
+  const projectIgnore = deps.projectIgnore ?? [];
   const { mainSync: mainSyncDep, ...depsWithoutMainSync } = deps;
   const workspace = wireWorkspace({ mainSync: mainSyncDep ?? null });
   if (projectRoots.length > 0) {
     // BUG-0009: misconfigured root must warn once, not silently empty the list.
-    const { warnings } = await workspace.api.discoverProjects(projectRoots);
+    const { warnings } = await workspace.api.discoverProjects(projectRoots, projectIgnore);
     for (const w of warnings) app.log.warn(w);
   }
   const fleet = wireFleet({ db: deps.db, tokens: deps.tokens, ...(deps.fleet ? { api: deps.fleet } : {}) });
@@ -59,7 +60,7 @@ export async function deriveWiring(app: FastifyInstance, deps: LiveDeps) {
   const { skills } = routeDeps;
   // T112.14: Kanal bereitstellen (Routen folgen in P108); knip braucht die Tür am Boot-Pfad.
   const voiceCapture = wireVoiceCapture();
-  return { routeDeps, workspace, fleet, hostId, projectRoots, sessions, sessionsFeature, callerLabel, sessionCtx, startedAt, loops, webauthnRoutes, withAttachCmd, isProjectPathAllowed, projectTarget, indexingInFlight, knowledge, skills, voiceCapture };
+  return { routeDeps, workspace, fleet, hostId, projectRoots, projectIgnore, sessions, sessionsFeature, callerLabel, sessionCtx, startedAt, loops, webauthnRoutes, withAttachCmd, isProjectPathAllowed, projectTarget, indexingInFlight, knowledge, skills, voiceCapture };
 }
 
 export type AppWiring = Awaited<ReturnType<typeof deriveWiring>>;

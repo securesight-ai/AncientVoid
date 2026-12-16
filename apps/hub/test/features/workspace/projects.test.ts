@@ -52,6 +52,21 @@ describe("discoverProjects (T1.5-4)", () => {
 
     // A symlink inside root pointing OUTSIDE root, for the escape test.
     await trySymlink(outsideDir, join(root, "escape-link"));
+
+    // BUG-0388: a linked worktree carries `.git` as a FILE pointing at the
+    // main checkout's worktree dir; HEAD lives there. Built by hand (no git
+    // process) — the shape is what the reader has to understand.
+    const gitDir = join(repo, ".git", "worktrees", "av-work");
+    await mkdir(gitDir, { recursive: true });
+    await writeFile(join(gitDir, "HEAD"), "ref: refs/heads/feat/bug-0388\n");
+    await mkdir(join(root, "av-work"));
+    await writeFile(join(root, "av-work", ".git"), `gitdir: ${gitDir}\n`);
+    // A worktree whose main checkout is NOT among the discovered entries.
+    const soloGitDir = join(outsideDir, "solo.git", "worktrees", "solo");
+    await mkdir(soloGitDir, { recursive: true });
+    await writeFile(join(soloGitDir, "HEAD"), "abcdef0987654321\n");
+    await mkdir(join(root, "solo"));
+    await writeFile(join(root, "solo", ".git"), `gitdir: ${soloGitDir}\n`);
   });
 
   afterAll(async () => {
@@ -62,8 +77,8 @@ describe("discoverProjects (T1.5-4)", () => {
   it("lists immediate subdirectories including folders without .git (BUG-0172), git repos first", async () => {
     const { projects, warnings } = await discoverProjects([root]);
     expect(warnings).toEqual([]);
-    expect(projects.map((p) => p.name)).toEqual(["AncientVoid", "custom-rag", "a-plain-ordner", "not-a-repo"]);
-    expect(projects.map((p) => p.isGit)).toEqual([true, true, false, false]);
+    expect(projects.map((p) => p.name)).toEqual(["AncientVoid", "av-work", "custom-rag", "solo", "a-plain-ordner", "not-a-repo"]);
+    expect(projects.map((p) => p.isGit)).toEqual([true, true, true, true, false, false]);
     // Tiefer liegt nur nested-repo (Depth 2) — das bleibt draußen, ebenso Symlinks und Dateien.
     expect(projects.some((p) => p.name === "nested-repo")).toBe(false);
     expect(projects.some((p) => p.name === "escape-link")).toBe(false);
@@ -76,6 +91,26 @@ describe("discoverProjects (T1.5-4)", () => {
     const customRag = projects.find((p) => p.name === "custom-rag");
     expect(mobileHub?.branch).toBe("main");
     expect(customRag?.branch).toBeNull();
+  });
+
+  it("resolves a worktree's branch, marks it and ties it to its main checkout (BUG-0388)", async () => {
+    const { projects, warnings } = await discoverProjects([root]);
+    expect(warnings).toEqual([]);
+    const main = projects.find((p) => p.name === "AncientVoid")!;
+    const work = projects.find((p) => p.name === "av-work")!;
+    const solo = projects.find((p) => p.name === "solo")!;
+    expect(main).toMatchObject({ branch: "main", isGit: true, isWorktree: false, worktreeOf: null });
+    expect(work).toMatchObject({ branch: "feat/bug-0388", isGit: true, isWorktree: true, worktreeOf: main.path });
+    // Haupt-Checkout nicht entdeckt: kenntlich als Worktree, aber ohne Bezug.
+    expect(solo).toMatchObject({ branch: null, isGit: true, isWorktree: true, worktreeOf: null });
+  });
+
+it("blendet über projectIgnore genannte Ordner aus; eine leere Liste ändert nichts (BUG-0388)", async () => {
+    const alle = await discoverProjects([root]);
+    expect((await discoverProjects([root], [])).projects).toEqual(alle.projects);
+    const { projects, warnings } = await discoverProjects([root], ["not-a-repo", "a-plain-*"]);
+    expect(warnings).toEqual([]);
+    expect(projects.map((p) => p.name)).toEqual(["AncientVoid", "av-work", "custom-rag", "solo"]);
   });
 
   it("returns path as an absolute, directly session-creatable path", async () => {

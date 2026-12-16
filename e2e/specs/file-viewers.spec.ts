@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { zipSync, strToU8 } from "fflate";
 import { test, expect, openLayer } from "../support/fixtures.ts";
@@ -22,6 +22,29 @@ async function openFile(app: Page, hub: TestHub, path: string): Promise<void> {
 const view = (app: Page, name: string) => app.getByRole("group", { name: "Ansicht" }).getByRole("button", { name, exact: true });
 
 test.describe("Datei-Ansichten (EPIC-P46)", () => {
+  test("Baum fokussiert die aktive und zuletzt geschlossene Datei @desktop", async ({ app, hub }, info) => {
+    mkdirSync(join(hub.alpha, "ordner", "tief"), { recursive: true });
+    const path = "ordner/tief/ziel.txt";
+    writeFileSync(join(hub.alpha, path), "Fokus");
+    await openFile(app, hub, path);
+    const side = app.getByTestId("files-sidebar");
+    const row = side.locator(`[data-path="${path}"]`);
+    await side.getByRole("tab", { name: "Baum" }).click();
+    await expect(row).toBeFocused();
+    if (info.project.name === "desktop") {
+      // Auf dem PC öffnet der Arbeitsbereich die Datei außerhalb der Sidebar.
+      await side.getByRole("button", { name: "Dateien schließen" }).click();
+      await openLayer(app, "Dateibaum");
+    } else {
+      await row.click();
+      await side.getByRole("button", { name: "ordner/tief/ziel.txt schließen" }).click();
+    }
+    await expect(row).toBeFocused();
+    await expect(row).toBeInViewport();
+    await side.locator('[data-path="ordner"]').click();
+    await expect(row).toHaveCount(0);
+  });
+
   test("Text: Zeilennummern, Syntaxfarben, Zeilensprung und Suche über die ganze Datei @desktop", async ({ app, hub }) => {
     const filler = Array.from({ length: 9000 }, (_, i) => `// füllzeile ${i + 1} mit etwas Text damit die Datei mehrere Abschnitte hat`).join("\n");
     writeFileSync(join(hub.alpha, "gross.ts"), `export const kopf: number = 1;\n${filler}\nexport function ziel(): string { return "NADELSPITZE"; }\n`);

@@ -85,6 +85,8 @@ export interface AppDepsCore {
   pwaDir?: string;
   /** T1.5-4: host paths to scan for git repos, offered as session projects. */
   projectRoots?: string[];
+  /** BUG-0388: Ordnernamen, die discoverProjects überspringt. */
+  projectIgnore?: string[];
   /** T8.3: Web Push (optional — off unless a person enables it). */
   push: PushFacade;
   /** T10.2: local speech-to-text (ADR-0028). */

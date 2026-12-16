@@ -3,6 +3,7 @@ export * from "./sessions/metrics.ts";
 export * from "./sessions/draft.ts";
 export * from "./sessions/session.ts";
 export * from "./sessions/activity.ts";
+export * from "./sessions/session-rules.ts";
 export * from "./harness/adapter.ts";
 export * from "./harness/compaction.ts";
 export * from "./harness/gates.ts";

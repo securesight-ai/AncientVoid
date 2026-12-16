@@ -3,10 +3,10 @@
  * (infrastructure-Schicht: Dateisystem-Lesezugriff auf SKILL.md).
  * Aus `packages/core/src/modules/skills/skills.ts`; Verfahren unverändert.
  */
-import { readdir, readFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import { parseFrontmatter } from "../domain/frontmatter.ts";
 import type { ResolvedSkillChain } from "../application/api.ts";
+import { hasSkillCatalog, readSkillMarkdown } from "./skill-dirs.ts";
 
 const CHAIN_BLOCK_MAX = 12_000;
 
@@ -15,26 +15,20 @@ function bodyAfterFrontmatter(content: string): string {
   return (match ? content.slice(match[0].length) : content).trim();
 }
 
+interface SkillNode {
+  extends: string[];
+  body: string | null;
+  agentsOnly: boolean;
+}
+
 /** Nearest ancestor of the project that already has a skill catalog. */
 async function findSkillCatalogRoot(projectPath: string): Promise<string | undefined> {
   let dir = dirname(resolve(projectPath));
   while (true) {
-    try {
-      await readdir(join(dir, ".claude", "skills"));
-      return dir;
-    } catch {
-      const parent = dirname(dir);
-      if (parent === dir) return undefined;
-      dir = parent;
-    }
-  }
-}
-
-async function readSkillMarkdown(root: string, name: string): Promise<string | null> {
-  try {
-    return await readFile(join(root, ".claude", "skills", name, "SKILL.md"), "utf8");
-  } catch {
-    return null;
+    if (await hasSkillCatalog(dir)) return dir;
+    const parent = dirname(dir);
+    if (parent === dir) return undefined;
+    dir = parent;
   }
 }
 
@@ -47,15 +41,15 @@ async function readSkillMarkdown(root: string, name: string): Promise<string | n
 export async function resolveSkillChain(projectPath: string, skillName: string): Promise<ResolvedSkillChain | null> {
   const project = resolve(projectPath);
   const baseRoot = await findSkillCatalogRoot(project);
-  const cache = new Map<string, { extends: string[]; body: string | null }>();
+  const cache = new Map<string, SkillNode>();
 
-  async function readNode(name: string): Promise<{ extends: string[]; body: string | null }> {
+  async function readNode(name: string): Promise<SkillNode> {
     const cached = cache.get(name);
     if (cached) return cached;
-    const local = await readSkillMarkdown(project, name);
-    const raw = local ?? (baseRoot ? await readSkillMarkdown(baseRoot, name) : null);
+    const found = (await readSkillMarkdown(project, name)) ?? (baseRoot ? await readSkillMarkdown(baseRoot, name) : null);
+    const raw = found?.raw ?? null;
     const meta = raw ? parseFrontmatter(raw) : null;
-    const node = { extends: meta?.extends ?? [], body: raw ? bodyAfterFrontmatter(raw) : null };
+    const node = { extends: meta?.extends ?? [], body: raw ? bodyAfterFrontmatter(raw) : null, agentsOnly: found?.agentsOnly === true };
     cache.set(name, node);
     return node;
   }
@@ -86,7 +80,7 @@ export async function resolveSkillChain(projectPath: string, skillName: string):
   const gap = missing.length > 0 ? `\nfehlt: ${missing.join(", ")}` : "";
   let block = `Skill-Kette: ${names.join(" → ")}${gap}\n\n${sections.join("\n\n")}`;
   if (block.length > CHAIN_BLOCK_MAX) block = `${block.slice(0, CHAIN_BLOCK_MAX)}\n\n[Skill-Kette gekürzt]`;
-  return { names, block };
+  return { names, block, ...(cache.get(skillName)?.agentsOnly ? { agentsOnly: true } : {}) };
 }
 
 export function withSkillChain(prompt: string, block: string): string {

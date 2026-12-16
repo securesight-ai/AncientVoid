@@ -4,9 +4,14 @@
  * wire…(), startAll, stopAll.
  */
 import { createJsonLogger } from "./shared/logging/index.ts";
-import { wireHub } from "./composition/hub.ts";
+import { enableCompileCache, flushCompileCache } from "node:module";
 import { getReleaseHubPidLock } from "./composition/runtime.ts";
 import { startAll, stopAll } from "./composition/lifecycle.ts";
+
+// K7: Der große Importgraph muss auch nach SIGKILL wiederverwendbar sein.
+enableCompileCache();
+const { wireHub } = await import("./composition/hub.ts");
+flushCompileCache();
 
 const logger = createJsonLogger({ fields: { service: "ancientvoid-hub" } });
 

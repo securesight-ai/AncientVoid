@@ -15,6 +15,11 @@ function readCapabilities(raw: string | null | undefined): string[] {
   }
 }
 
+/** SQLITE_BUSY (errcode 5, „database is locked“): eine andere Verbindung hält die Schreibsperre. */
+function istSperrkonflikt(err: unknown): boolean {
+  return typeof err === "object" && err !== null && "errcode" in err && err.errcode === 5;
+}
+
 /**
  * EPIC-P106 T106.42: der Datenbankzugriff ist ein Hafen (siehe `application/ports.ts`). Der frühere
  * `get database()` ist weg: die Composition besitzt die eine Hub-Datenbank und reicht sie weiter
@@ -55,9 +60,14 @@ export class TokenService implements TokenServiceApi {
       .prepare("SELECT token_hash FROM device_tokens WHERE token_hash = ?")
       .get(hashToken(token)) as { token_hash: string } | undefined;
     if (!row) return false;
-    this.db
-      .prepare("UPDATE device_tokens SET last_used_at = ? WHERE token_hash = ?")
-      .run(new Date().toISOString(), row.token_hash);
+    try {
+      this.db
+        .prepare("UPDATE device_tokens SET last_used_at = ? WHERE token_hash = ?")
+        .run(new Date().toISOString(), row.token_hash);
+    } catch (err) {
+      // BUG-0389: last_used_at ist Telemetrie — ein fremder Schreiber (hubctl token … --db) darf die Prüfung nicht kosten.
+      if (!istSperrkonflikt(err)) throw err;
+    }
     return true;
   }
 

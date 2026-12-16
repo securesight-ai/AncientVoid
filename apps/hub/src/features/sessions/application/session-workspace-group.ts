@@ -34,6 +34,7 @@ import type {
 import type { SessionQueue } from "../domain/session-queue.ts";
 import type { SessionInterruption } from "./session-interruption.ts";
 import type { SessionRecovery } from "./session-recovery.ts";
+import type { SessionRules } from "./session-rules.ts";
 import { SessionWorkplace } from "./session-workplace.ts";
 import { SessionMainSync } from "./session-main-sync.ts";
 import { SessionMirror } from "./session-mirror.ts";
@@ -93,6 +94,7 @@ export interface SessionWorkspaceGroupDeps {
     original: string,
     prompt: string,
   ) => string;
+  rules: SessionRules;
   emitMainSyncBaseEvent: (
     session: LiveSession,
     base: WorktreeBasis,
@@ -104,6 +106,9 @@ export interface SessionWorkspaceGroupDeps {
   pathExists: (path: string) => boolean;
   createId: () => string;
   purgeSessionFiles: (sessionId: string) => Promise<void>;
+  terminateSessionProcesses: (sessionId: string, worktreePath: string) => Promise<number[]>;
+  purgeSessionArtifacts?: ((sessionId: string) => Promise<void>) | undefined;
+  revokeToken?: ((label: string) => number) | undefined;
 }
 
 /** Hält die W/L-Use-Cases; öffentliche Methoden delegiert die Fassade. */
@@ -180,6 +185,7 @@ export class SessionWorkspaceGroup {
       emitEvents: deps.emitEvents,
       withAttachments: deps.withAttachments,
       withAccessHint: deps.withAccessHint,
+      rules: deps.rules,
       emitMainSyncBaseEvent: deps.emitMainSyncBaseEvent,
       makeContext: deps.makeContext,
       createId: deps.createId,
@@ -212,6 +218,9 @@ export class SessionWorkspaceGroup {
       tidyWorktree: (sessionId) => this.workplaceUC.tidyWorktree(sessionId),
       pathExists: deps.pathExists,
       purgeSessionFiles: deps.purgeSessionFiles,
+      terminateSessionProcesses: deps.terminateSessionProcesses,
+      purgeSessionArtifacts: deps.purgeSessionArtifacts,
+      revokeToken: deps.revokeToken,
     });
   }
 }

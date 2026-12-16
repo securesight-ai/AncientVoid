@@ -1,6 +1,6 @@
 ---
 name: bugfix
-description: Reproduce-Fix-Re-verify-Finalize-Playbook für Defekte im AncientVoid-Hub (contracts, core, workers, server, adapter, pwa). Aktiv, wenn ein Bug zu reproduzieren, ein Defekt zu fixen oder ein Issue zu investigate ist. Immer diesen Skill nutzen. Handoff an pr-review, nicht selbst mergen.
+description: "Reproduce-Fix-Re-verify-Finalize-Playbook für Defekte in Hub, Adaptern und PWA. Immer nutzen, wenn ein Bug zu reproduzieren, zu fixen oder ein Issue zu untersuchen ist. Handoff an pr-review, nicht selbst mergen."
 ---
 
 # Skill: bugfix
