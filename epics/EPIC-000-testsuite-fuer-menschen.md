@@ -447,6 +447,18 @@ Entscheidungstore bleiben offen), Doku-Pflege.
   kein falscher Erfolg, keine zweite Ausführung. Beleg als datierte
   Checklisten-Zeile mit Provider und Ergebnis ohne Kontodaten.
 
+### Übernommen aus EPIC-P112 (2026-12-16)
+
+- [ ] **T000.59 — P112 Note vergeben.** (Herkunft:
+  [EPIC-P112](EPIC-P112-architektur-note-1.md) AC-P112-7, §7) Der Eigentümer
+  liest die [Bewertung vom 16.12.](../docs/2026-12-16_architektur-bewertung.md)
+  (Methode 3.10, Messwerte aus den
+  [Messreihen](../docs/messlauf/2026-12-16-p112-k2-k7.md)) und die
+  [Abschlussprüfung](../docs/messlauf/2026-12-16-p112-abschlusspruefung.md)
+  und vergibt die Note oder benennt, was für eine andere Note fehlt. Kein
+  Gerät, kein Messlauf: Urteil. Beleg: Datum und Note in der Statuszeile von
+  EPIC-P112.
+
 ## 5. Acceptance Criteria
 
 * **AC-P000-1:** Jedes migrierte Epic, dessen einziger Rest eine

@@ -2,8 +2,10 @@
 
 **Art:** how-to
 
-Review 2026-12-02: gegen den Stand von `apps/hubctl/src/backup.ts` gelesen; seit der letzten Durchsicht kam nur der
-de/en-Ausgabekatalog dazu (Doku pinnt `en`), neue `hubctl`-Unterbefehle wie `mockup` berühren das Backup nicht.
+Review 2026-12-16: gegen den Stand von `apps/hubctl/src/backup.ts`, `backup-guards.ts` und die Backup-Schalter
+in `cli.ts` gelesen (`main` 27c002536). Seit der Durchsicht vom 2.12. zog die Datadir-Sperre nach
+`apps/hub/src/composition/datadir-lock.ts` und die Prüfungen nach `backup-guards.ts` — verschoben, nicht
+geändert: Schalter, Ablehnungsgründe, Schlüsselregel und Verschlüsselung sind dieselben.
 
 `hubctl backup` erstellt ein authentifiziert verschlüsseltes Archiv aus der
 Hub-Datenbank, Session-JSONL, Snapshots und Blobs, Attachments, Medienjobs,
@@ -85,8 +87,9 @@ garantiert nicht, dass ein anderes Gerät diese Schlüssel verwenden kann.
 - GNU `tar` muss verfügbar sein; die Sicherung wird gestreamt und nicht als
   zweites vollständiges Archiv im RAM gehalten.
 - Alle Dateien im Datadir werden aufgenommen, einschließlich Worktrees und
-  Worker-Logs. Aus dem Datadir herauszeigende Symlinks sowie Spezialdateien
-  werden abgelehnt.
+  Worker-Logs — auch die benannten Arbeits-Werkbäume unter `worktrees/`;
+  `hubctl worktrees prune` räumt gemergte und saubere auf. Aus dem Datadir
+  herauszeigende Symlinks sowie Spezialdateien werden abgelehnt.
 - Das Backup beweist Integrität und Referenzvollständigkeit, aber keine
   Wiederaufnahme eines externen Providers. Ein Restore-Test auf einem frischen
   Zielhost bleibt Teil der Geräteabnahme.

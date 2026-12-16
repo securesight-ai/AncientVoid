@@ -1,6 +1,6 @@
 # EPIC-P112 — Architektur auf Note 1: innen sauber geschnitten, ohne Service-Locator, Frontend in Schichten
 
-**Status:** offen — Stand 16.12.2026. Stufen A bis C umgesetzt. N1–N20 und K1, K2, K7, K8 auf dem geprüften Stand 1c7bbba85 im Ziel. Die [Nachprüfung](../docs/2026-12-16_architektur-bewertung.md) und der [Ruhevergleich](../docs/messlauf/2026-12-16-p112-k2-k7.md) für T112.117 liegen vor. Offen bleiben der Merge-Beleg per finish-gate, die Abschlussprüfungen nach §7 und die Notenvergabe durch den Eigentümer. · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
+**Status:** abgeschlossen 2026-12-16 (alle Aufgaben mit Beleg; `npm run gate` auf 92827680b grün — [Abschlussprüfung](../docs/messlauf/2026-12-16-p112-abschlusspruefung.md); N1–N20 am Ziel, auch auf `main` 27c002536; K1, K2, K7, K8 in der Toleranz). **Offen beim Eigentümer: die Note.** Die Bewertung nach 3.10 ergibt die Kriterien für Note 1 ([Bewertung 16.12.](../docs/2026-12-16_architektur-bewertung.md)); die Vergabe ist Menschen-Abnahme und nach [EPIC-000](EPIC-000-testsuite-fuer-menschen.md) verschoben (T000.59). · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
 
 **Abschluss-Wächter:** finish-gate
 
@@ -797,10 +797,108 @@ ihr N14-Anteil wird mit T112.104 nachgeholt.
 
 ## 7. Definition of Done
 
-- [ ] Alle Aufgaben abgehakt mit Beleg (PR-Link und Merge-Commit; `finish-gate`).
-- [ ] `npm run check:architektur -- --note-1` grün, in `verify` und `gate`.
-- [ ] `npm run gate` lokal grün; GitHub-Actions-Lauf (`verify`, `k8`, `e2e`) auf dem Abschluss-PR grün. Rote CI allein wegen der Umgebung wird benannt, nie als Pass gezählt.
-- [ ] K1, K2, K7, K8 in der Toleranz (T112.112).
-- [ ] Bewertung nach 3.10 mit Note 1 unter `docs/` (T112.113).
-- [ ] ADR-0146 mit Nachtrag, AGENTS.md, `docs/architecture.md`, How-tos und Skills auf dem Endstand.
-- [ ] `epics/README.md` und `npm run check:epics` grün; Issues des Epics gesichtet und geschlossen.
+- [x] Alle Aufgaben abgehakt mit Beleg (PR-Link und Merge-Commit; `finish-gate`).
+- [x] `npm run check:architektur -- --note-1` grün, in `verify` und `gate`.
+- [x] `npm run gate` lokal grün; GitHub-Actions-Lauf (`verify`, `k8`, `e2e`) auf dem Abschluss-PR grün. Rote CI allein wegen der Umgebung wird benannt, nie als Pass gezählt.
+- [x] K1, K2, K7, K8 in der Toleranz (T112.112).
+- [ ] Bewertung nach 3.10 mit Note 1 unter `docs/` (T112.113) — nach P000 verschoben: die Bewertung liegt vor, die Note vergibt der Eigentümer (T000.59).
+- [x] ADR-0146 mit Nachtrag, AGENTS.md, `docs/architecture.md`, How-tos und Skills auf dem Endstand.
+- [x] `epics/README.md` und `npm run check:epics` grün; Issues des Epics gesichtet und geschlossen.
+
+Belege (16.12.2026): Gate Exit 0 auf 92827680b; `verify` ist Required Check
+dieses Abschluss-PRs; gehosteter Lauf 49825806926 auf 92827680b mit `prepare`,
+`k8` und `e2e` grün, `vitest-full` rot wegen eines Testfehlers
+([BUG-0406](../bugs/bug-0406-activity-register-liest-journal-nach-status.md),
+behoben in #1341). Zahlen und Nachprüfung auf `main` 27c002536:
+[Abschlussprüfung](../docs/messlauf/2026-12-16-p112-abschlusspruefung.md).
+
+## Retro
+
+Stand 2026-12-16 · 661 Commits vom Plan (`92b8b5354`, 11.12.) bis zum letzten
+Beleg (`92827680b`, #1306), davon 275 Merge-Commits · Leit-PRs: #1083–#1093
+(Stufe A), #1097–#1156 (Hub), #1157–#1248 (PWA), #1254 (Baselines), #1259
+(Abschlussmessung), #1305 und #1306 (Ruhevergleich und Beleg) · Messläufe:
+[15.12.](../docs/messlauf/2026-12-15-p112-t112-abschluss-k1-k2-k7-k8.md),
+[16.12.](../docs/messlauf/2026-12-16-p112-k2-k7.md),
+[Abschlussprüfung](../docs/messlauf/2026-12-16-p112-abschlusspruefung.md).
+
+AK-Matrix: 8 🟢 / 1 🟡 / 0 🔴 / 0 ⚪
+
+```text
+AC-P112-1: 🟢 erfüllt
+  Beleg: check:architektur und check:architektur-note1 stehen in verify (.github/workflows/ci.yml:91) und in gate (package.json); 42 Fixture-Tests (scripts/check-architektur.test.mjs, scripts/check-architektur-pwa-io.test.mjs); Ausgangswerte gegen Tabelle 1 abgeglichen (M2).
+AC-P112-2: 🟢 erfüllt
+  Beleg: scripts/check-arch-ratchet.test.mjs („grün, wenn keine der Dateien existiert“, „das Repo selbst hat keine Baseline-Datei“); Sperrklinke je Eintrag seit #1086 @aa3ec96ea.
+AC-P112-3: 🟢 erfüllt
+  Beleg: application-ohne-io auf error (.dependency-cruiser.cjs), keine-vererbung, zielstruktur und import-nur-literal in P101_BOUNDARY_RULE_NAMES (eslint.arch-rules.mjs:27-38); Fixtures scripts/arch-eslint-boundaries.test.mjs:153-154; check:di (D4b) im Gate.
+AC-P112-4: 🟢 erfüllt
+  Beleg: check:architektur -- --status auf 92827680b: N2–N11 = 0, N15 und N16 Hub 0.
+AC-P112-5: 🟢 erfüllt
+  Beleg: N7 = 0; N11 = 0 bei Grenze 400 und 300 Zeilen (scripts/check-max-lines.mjs:30); scripts/sessions-gruppen-graph.test.mjs; apps/hub/test/features/sessions/p112-characterization-{queue-approvals,recover,steer}.test.ts grün; K7 und K8 nach jeder Gruppe in den Belegen zu T112.45–T112.52.
+AC-P112-6: 🟢 erfüllt
+  Beleg: N12 = N13 = N14 = 0, N15 und N16 PWA 0, N11 = 0 (Status auf 92827680b).
+AC-P112-7: 🟡 teilweise
+  Beleg: die drei Baselines sind gelöscht (#1254 @1ea1a33b99); --note-1 ist in verify und lokal grün; K1 10 ms, K2 p95 25 ms, K7 recovery 55 ms und ready p95 1041 ms, K8 596 Ereignisse/s ([Bewertung 16.12.](../docs/2026-12-16_architektur-bewertung.md)).
+  Bemerkung: Die Bewertung nach 3.10 ergibt die Kriterien für Note 1. Die Note vergibt der Eigentümer; dieser Teil bleibt offen und ist nach EPIC-000 verschoben (T000.59). Der rote Unit-Test im gehosteten Nightly ist als Testfehler eingeordnet (BUG-0406, behoben in #1341); verify, k8 und e2e waren dort grün.
+AC-P112-8: 🟢 erfüllt
+  Beleg: route-inventory.txt, db-schema.sql und docs/referenz-*.md hat seit dem Plan (8b7fdc27) kein P112-Commit geändert; die sechs ändernden Commits gehören zu P114 (#1300) und zu BUG-0386 und BUG-0388 (#1284, #1298, #1302); alle E2E-Specs grün (Abschlussprüfung); N18 sinkt nie (Sperrklinke).
+AC-P112-9: 🟢 erfüllt
+  Beleg: N19 = 0 und Teil von --note-1 (#1244 @787e0cfae, #1248 @58c4bc445).
+```
+
+Premortem: 3 eingetreten (1, 5, 6) / 4 nicht eingetreten (2, 3, 4, 7)
+
+- **Eingetreten (1), in abgeschwächter Form:** Die Regel `application-ohne-io` war
+  strenger als der Text der Messgröße und fand 14 Dateien mehr (M2-Tabelle,
+  N6). Die Prüfung am 14.12. sah zwei abgehakte Aufgaben ohne Scope-Angabe
+  (T112.11, T112.58) und legte T112.118 bis T112.120 nach. Die Mitigation
+  griff: verschoben wurde Code, nicht die Regel.
+- **Nicht eingetreten (2):** Die Zerlegung von sessions änderte kein Verhalten.
+  Die Kennzeichnungstests aus T112.45 blieben durch alle acht Gruppen grün.
+  Beiläufig gefunden: BUG-0379 (ein Warteschlangen-Test las vor dem Entfernen).
+- **Nicht eingetreten (3):** Kein Oberfläschendefekt durch den Frontend-Umzug
+  in den Akten; die Nightly-Läufe vom 13.12. und 14.12. waren grün
+  (49153495680, 49398316161).
+- **Nicht eingetreten (4):** `pwa/shared` liegt bei null Zeilen außerhalb der
+  Ausnahmeliste (N13), `api.ts` ist gelöscht (T112.104, #1241).
+- **Eingetreten (5), in anderer Form:** Am 14.12. brachen sieben
+  Parallelsitzungen am Nutzungslimit ab; nichts davon war gemergt. Gestapelte
+  PRs gerieten in Konflikt (#1190), #1191 war rot, und `finish-gate tick`
+  brachte seinen Beleg-PR nicht hoch (#1225, BUG-0380).
+- **Eingetreten (6), milde:** M2 lag bei N1–N5 besser als Tabelle 1; drei
+  Features fehlten in der Aufgabenliste (T112.43a bis T112.43c).
+- **Nicht eingetreten (7):** Die pauschale Vertretung vom 14.12. (M6, M7,
+  Merge nach grünem `verify`) hielt das Epic in Gang.
+
+Erkenntnisse:
+
+1. Die Messlatte als Code trägt: Von 455 bekannten Grenzverstößen am 11.12.
+   zu null am 16.12., ohne Baseline und ohne Unterdrückung; jeder Merge lief
+   `check:architektur`. Beleg: Statusausgabe auf 92827680b, #1254.
+2. Parallelarbeit am Nutzungslimit ist das größte Terminrisiko und trat zweimal
+   auf: am 14.12. (sieben Sitzungen) und am 16.12. (die Sitzung, die diesen
+   Abschluss begann, endete um 08:07 Uhr). Was trug: Zwischenstände als
+   Commits auf dem Zweig, eine Aufgabe je Zweig, Belege im Epic statt im Chat.
+3. Auf dem Entwicklungsschreibtisch sind K2 und K7 nur Funktionsproben. Die
+   Last lag zwischen 5 und 30; die Abnahme gelang auf EVO bei Load unter 2.
+   Beleg: [Messbericht 16.12.](../docs/messlauf/2026-12-16-p112-k2-k7.md).
+4. Ein roter gehosteter Lauf war ohne Log nicht einzuordnen: Der Vermittler
+   verweigert die Weiterleitung zu GitHubs Log- und Artefaktserver, und das
+   Lauf-Ticket nennt nur Testnamen. Beleg: #1270.
+
+Action Items:
+
+- AI-P112-1: Messläufe für Abnahmen nur auf ruhigem Host, Load während des
+  ganzen Laufs protokolliert; der Entwicklungsschreibtisch dient der
+  Funktionsprobe — zurück als: Nachtrag im Skill `messlauf` (in diesem PR).
+- AI-P112-2: Das Lauf-Ticket eines roten Nightly nennt die Fehlermeldung je
+  Test — zurück als: Aufgabe in [EPIC-P113](EPIC-P113-repo-audit.md) (T113.24).
+- AI-P112-3: Nightly `prepare` scheitert, wenn main während der Wartezeit
+  nachzieht — zurück als: [BUG-0393](../bugs/bug-0393-nightly-prepare-hinterherziehendes-main.md).
+- AI-P112-4: Der rote Unit-Test `activity-register-restart` im Nightly vom
+  16.12. auf 92827680b ist eingeordnet: Der Test las das Journal nach dem
+  Status statt nach dem Ereignis (Testfehler, nicht Produkt) — zurück als:
+  [BUG-0406](../bugs/bug-0406-activity-register-liest-journal-nach-status.md),
+  behoben in #1341.
+- AI-P112-5: Die Note nach 3.10 vergibt der Eigentümer — zurück als:
+  Menschen-Abnahme in [EPIC-000](EPIC-000-testsuite-fuer-menschen.md) (T000.59).
