@@ -451,7 +451,7 @@ Story-Sektion. **offen (beauftragt 03.12.2026)**; Quer-Epic auf P43/Activity
 
 [P113](EPIC-P113-repo-audit.md) · Zuverlässigkeit, mobile Bedienung und Sicherheit. **In Umsetzung**, am 16.12.2026 parallel zu P112 freigegeben. [#1265](https://github.com/securesight-ai/AncientVoid/issues/1265).
 
-[P114](EPIC-P114-sitzungsregeln-skill-vorschlaege.md): Sitzungsregeln gegen falsche Erfolgsmeldungen für alle Anbieter, Skill-Vorschläge aus wiederkehrenden Abläufen, Fortschrittsdatei als freiwillige Projekteinstellung; `PROGRESS.md` in diesem Repo entfällt. **offen (beauftragt 16.12.2026)**, parallel zu P113. Tracker [#1278](https://github.com/securesight-ai/AncientVoid/issues/1278).
+[P114](EPIC-P114-sitzungsregeln-skill-vorschlaege.md): Sitzungsregeln gegen falsche Erfolgsmeldungen für alle Anbieter, Skill-Vorschläge aus wiederkehrenden Abläufen, Fortschrittsdatei als freiwillige Projekteinstellung; `PROGRESS.md` in diesem Repo entfällt. **in Umsetzung (beauftragt 16.12.2026)**, parallel zu P113. Tracker [#1278](https://github.com/securesight-ai/AncientVoid/issues/1278).
 
 ## Reihenfolge & Gating
 
