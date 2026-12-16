@@ -131,3 +131,19 @@ test.describe("Chat in Zügen (EPIC-P43 T43.4)", () => {
     await expect(composer).not.toHaveClass(/compact/);
   });
 });
+
+test("Letzter Zug zeigt Leseschritte gemeinsam mit der neuesten Ausführung @desktop", async ({ app, hub }) => {
+  const id = await hub.createSession({ adapter: "opencode", prompt: "DENKPFAD" });
+  await hub.until(async () => (await hub.sessions()).every((s) => s.status === "idle"), "Zug fertig");
+  await app.goto(`${hub.origin}/#/sessions/${id}`);
+  await app.getByRole("button", { name: "Letzten Zug aufklappen" }).click();
+  const work = app.locator(".turn-work");
+  await expect(work.locator(".turn-step-io")).toHaveCount(2);
+  await expect(work.locator(".turn-step-io").first()).toContainText("# Alpha");
+  await expect(work.locator(".turn-step-io").last()).toContainText("fertig");
+  await work.locator(".turn-step-head").first().click();
+  await expect(work.locator(".turn-step-io")).toHaveCount(1);
+  await expect(work.locator(".turn-step-io")).toContainText("fertig");
+  await app.getByRole("button", { name: "Letzten Zug einklappen" }).click();
+  await expect(work.locator(".turn-step-io")).toHaveCount(0);
+});

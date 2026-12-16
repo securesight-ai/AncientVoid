@@ -107,7 +107,7 @@ export function ChatTurns({
     setInspected(inspecting ? null : prompt);
     if (latestWork) {
       toggle(latestWork.key, !inspecting);
-      setDetail({ selected: inspecting ? null : stepsOf(latestWork).at(-1)?.key ?? null, latest: latestRun });
+      setDetail({ selected: inspecting ? null : latestRun, latest: latestRun });
     }
   };
   const dividerAt = firstNewSeq === null ? -1 : items.findIndex((item) => itemLastSeq(item) >= firstNewSeq);
@@ -161,8 +161,8 @@ export function ChatTurns({
               </button>
             </div>
           ) : (
-            <WorkBlock selected={selected} toggleStep={toggleStep} inspect={inspecting && item === latestWork} work={item} open={(inspecting && item === latestWork) || (choices[item.key] ?? item.running)} onToggle={(open) => {
-              if (!open && item === latestWork) setInspected(null);
+            <WorkBlock selected={selected} toggleStep={toggleStep} inspect={inspecting && itemFirstSeq(item) >= inspected} work={item} open={(inspecting && itemFirstSeq(item) >= inspected) || (choices[item.key] ?? item.running)} onToggle={(open) => {
+              if (!open && inspecting && itemFirstSeq(item) >= inspected) setInspected(null);
               toggle(item.key, open);
             }} sessionRef={sessionRef} />
           )}
@@ -193,7 +193,8 @@ function WorkBlock({ work, open, onToggle, sessionRef, selected, toggleStep, ins
                 <WorkNote key={String(inspect)} event={entry.event} initiallyOpen={inspect} />
               </li>
             ) : (
-              <StepRow detail={selected === entry.step.key} toggle={() => toggleStep(entry.step.key)} key={entry.step.key} step={entry.step} current={entry.step === running} sessionRef={sessionRef} />
+              <StepRow selected={selected === entry.step.key} toggleRun={() => toggleStep(entry.step.key)}
+                initiallyOpen={inspect} key={`${entry.step.key}-${inspect}`} step={entry.step} current={entry.step === running} sessionRef={sessionRef} />
             ),
           )}
         </ol>
@@ -212,7 +213,17 @@ function WorkNote({ event, initiallyOpen }: { event: NormalizedEvent; initiallyO
 
 const STATE_LABEL: Record<Step["state"], string> = { running: t("session.running"), ok: "fertig", error: t("notifications.section_errors"), open: tSession("session.no_result") };
 
-function StepRow({ step, current, sessionRef, detail, toggle }: { detail: boolean; toggle: () => void; step: Step; current: boolean; sessionRef: SessionRef | undefined }) {
+function StepRow({ step, current, sessionRef, selected, toggleRun, initiallyOpen }: {
+  step: Step;
+  current: boolean;
+  sessionRef: SessionRef | undefined;
+  selected: boolean;
+  toggleRun: () => void;
+  initiallyOpen: boolean;
+}) {
+  const [open, setOpen] = useState(initiallyOpen);
+  const detail = step.kind === "run" ? selected : open;
+  const toggle = step.kind === "run" ? toggleRun : () => setOpen(!open);
   // Nutzerfund 23.11.2026: in der Zug-Ansicht (der üblichen Chat-Ansicht) war ein
   // gelesenes Bild gar nicht zu sehen — die Vorschau hing nur an der flachen
   // Ereignisliste. Also hier dasselbe Bild zeigen, am selben Schritt.
