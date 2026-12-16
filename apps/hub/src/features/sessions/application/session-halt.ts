@@ -37,8 +37,6 @@ export interface SessionHaltDeps {
   logger: HubLogger;
   setShuttingDown: (value: boolean) => void;
   heartbeatTimer: NodeJS.Timeout;
-  /** Dieselbe Pro-Session-Kette wie Steer/Löschen/Archiv (SessionQueueFlow.chainWork). */
-  chainWork: <T>(sessionId: string, work: () => Promise<T>) => Promise<T>;
   makeContext: (session: LiveSession) => AdapterContext;
   setStatus: (session: LiveSession, status: SessionStatus) => Promise<void>;
   emitSystem: (
@@ -60,26 +58,23 @@ export class SessionHalt {
   }
 
   /**
-   * BUG-0392: Nur der Anspruch (`stopping`) läuft durch die Pro-Session-Kette —
-   * der Teardown selbst nicht. Ein gleichzeitiges Löschen muss den Zustand
-   * `stopping` noch sehen (409), und die Kette darf nie auf sich selbst warten.
+   * BUG-0392: Der Anspruch (`stopping`) steht synchron — `setStatus` schreibt den Status vor
+   * seinem ersten `await`, ein nachkommender Stop sieht ihn im selben Tick und tut nichts
+   * (genau ein `session.stopped`). Bewusst nicht durch die Pro-Session-Kette: ein Stop muss
+   * laufende Kettenarbeit (automatischer Start, Steer) abbrechen, nicht hinter ihr warten
+   * (ADR-0074). Ein gleichzeitiges Löschen sieht `stopping` und bekommt 409.
    */
   async stop(sessionId: string, actor?: string): Promise<Ack> {
-    return this.runStop(sessionId, actor, true);
+    return this.runStop(sessionId, actor);
   }
 
-  /**
-   * Für Aufrufer, die bereits in der Kette der Session laufen (Archivieren,
-   * Löschen, Steer „stop“) und beim Shutdown: sperrt ohne die Kette, sonst
-   * würde die Kette auf sich selbst warten.
-   */
+  /** Wie `stop`; die Aufrufer aus der Kette (Archivieren, Löschen, Steer „stop“) und der Shutdown nennen es so. */
   async stopNow(sessionId: string, actor?: string): Promise<Ack> {
-    return this.runStop(sessionId, actor, false);
+    return this.runStop(sessionId, actor);
   }
 
-  private async runStop(sessionId: string, actor: string | undefined, inChain: boolean): Promise<Ack> {
-    const claim = () => this.claim(sessionId);
-    const claimed = await (inChain ? this.deps.chainWork(sessionId, claim) : claim());
+  private async runStop(sessionId: string, actor: string | undefined): Promise<Ack> {
+    const claimed = await this.claim(sessionId);
     if (claimed === "missing") return { ok: false, detail: "session not live" };
     if (claimed === "settled") return { ok: true };
     await this.teardown(claimed.session, actor);

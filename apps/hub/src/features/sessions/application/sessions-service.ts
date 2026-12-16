@@ -182,7 +182,6 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     checkoutLeases: rt.checkoutLeases, recovery: rt.recovery, metrics: rt.metrics,
     logger: rt.logger, setShuttingDown: (v) => { rt.shuttingDown = v; },
     heartbeatTimer: rt.heartbeatTimer, makeContext: (s) => rt.makeContext(s),
-    chainWork: (id, w) => uc.queueFlow.chainWork(id, w),
     setStatus: (s, st) => rt.setStatus(s, st),
     emitSystem: (s, k, p) => rt.emitSystem(s, k, p),
     dispatchDigest: (s) => rt.notificationsUC.dispatchDigest(s),
