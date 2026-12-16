@@ -45,7 +45,9 @@ export type NetzFenster = "woche" | { readonly vor: number };
 
 /** Ist-Seite der Messwerte und ihrer Verläufe. */
 export interface NetzMesswertPort {
-  /** Gemessene Hosts; ohne Messdienst leer. */
+  /** Was dieser Port nicht lesen kann (z. B. `peers`); steht als `fehlendeQuellen` im Bericht. */
+  readonly fehlendeQuellen: readonly string[];
+  /** Gemessene Hosts. */
   hosts(): readonly NetzMesswert[];
   /** Verlauf der Belegung eines Einhängepunkts in Prozent, ältester Punkt zuerst. */
   belegung(host: string, mount: string, fenster: NetzFenster): readonly Punkt[];

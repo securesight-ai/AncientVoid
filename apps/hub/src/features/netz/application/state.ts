@@ -11,7 +11,7 @@ export const NETZ_BERICHT_TAKT_MS = 30_000;
 
 export interface NetzReaderDeps {
   messwert: NetzMesswertPort;
-  /** null = keine Stempel-Quelle; dann bleibt `lastOk` unbekannt und ohne Alarm. */
+  /** null = keine Stempel-Quelle; dann bleibt `lastOk` unbekannt und ohne Alarm, und der Bericht nennt die Quelle. */
   stempel: NetzStempelPort | null;
   soll: NetzSoll;
   now(): Date;
@@ -27,12 +27,16 @@ const NOCH_KEIN_MESSWERT = "noch kein Messwert";
 
 const abgeschnitten = (anzahl: number, grenze: number): number => Math.max(0, anzahl - grenze);
 
+/** Fehlende Quelle, wenn keine Stempel-Quelle gebunden ist. */
+const KEINE_STEMPEL_QUELLE = "stempel";
+
 /**
  * EPIC-P110 (ADR-0154): das Read-Model des Netz-Zustands. Die Hosts stehen in der Reihenfolge der
  * Soll-Liste; was nur gemessen wird, folgt sortiert. Bewertet werden nur laufende Messwerte —
  * ihr Zeitstempel ist der Anker, aus dem Verlauf kommt „seit wann“.
  */
 export function createNetzReader(deps: NetzReaderDeps): NetzReader {
+  const fehlendeQuellen = [...deps.messwert.fehlendeQuellen, ...(deps.stempel ? [] : [KEINE_STEMPEL_QUELLE])];
   let bericht: NetzStateReport | null = null;
   let berechnetUm = Number.NEGATIVE_INFINITY;
 
@@ -79,7 +83,12 @@ export function createNetzReader(deps: NetzReaderDeps): NetzReader {
     const imSoll = new Set(deps.soll.hosts.map((h) => h.id));
     const nurGemessen = [...gemessen.values()].filter((m) => !imSoll.has(m.host)).sort((a, b) => (a.host < b.host ? -1 : a.host > b.host ? 1 : 0));
     hosts.push(...nurGemessen.map((m) => zustand(m.host, m.label)));
-    return { generatedAt: jetzt.toISOString(), hosts: hosts.slice(0, NETZ_GRENZEN.hosts), truncated: abgeschnitten(hosts.length, NETZ_GRENZEN.hosts) };
+    return {
+      generatedAt: jetzt.toISOString(),
+      hosts: hosts.slice(0, NETZ_GRENZEN.hosts),
+      truncated: abgeschnitten(hosts.length, NETZ_GRENZEN.hosts),
+      fehlendeQuellen,
+    };
   };
 
   return {

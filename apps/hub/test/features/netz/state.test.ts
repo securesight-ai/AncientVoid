@@ -37,6 +37,7 @@ const WOCHE: Record<string, Punkt[]> = {
 
 /** Vier synthetische Hosts: nas wird nicht gemessen, evox2 antwortet nicht mehr. */
 const messwert: NetzMesswertPort = {
+  fehlendeQuellen: [],
   hosts: () => [
     { host: "omarchy", label: "omarchy", error: null, ts: JETZT, disks: [{ mount: "/", usedPercent: 92 }], swapUsedPercent: 12.5 },
     { host: "hivemind", label: "hivemind", error: null, ts: JETZT, disks: [{ mount: "/", usedPercent: 41 }, { mount: "/srv", usedPercent: 85 }], swapUsedPercent: null },
@@ -65,6 +66,7 @@ describe("Netz-Zustand (EPIC-P110, ADR-0154)", () => {
     expect(report).toEqual({
       generatedAt: iso(JETZT),
       truncated: 0,
+      fehlendeQuellen: [],
       hosts: [
         {
           id: "omarchy", label: "omarchy", error: null, level: "crit", disks: [{ mount: "/", usedPercent: 92 }], swapUsedPercent: 12.5,
@@ -97,15 +99,22 @@ describe("Netz-Zustand (EPIC-P110, ADR-0154)", () => {
     expect(Buffer.byteLength(JSON.stringify(report), "utf8")).toBeLessThanOrEqual(4096);
   });
 
-  it("ein gemessener Host außerhalb des Solls steht am Ende; ohne Stempel-Quelle bleibt lastOk unbekannt und ohne Messwert gibt es keinen Alarm", () => {
-    const { hosts } = reader({
-      messwert: { ...messwert, hosts: () => [{ host: "bastion", label: "Bastion", error: "keine Antwort seit 60 s", ts: null, disks: [], swapUsedPercent: null }] },
+  it("ein gemessener Host außerhalb des Solls steht am Ende; ohne Stempel-Quelle bleibt lastOk unbekannt, ohne Alarm, und der Bericht nennt die Quelle", () => {
+    const { hosts, fehlendeQuellen } = reader({
+      // 97 %, aber ohne Zeitstempel: kein Alarm (Ruhe).
+      messwert: { ...messwert, hosts: () => [{ host: "bastion", label: "Bastion", error: "keine Antwort seit 60 s", ts: null, disks: [{ mount: "/", usedPercent: 97 }], swapUsedPercent: null }] },
       stempel: null,
     }).report();
     expect(hosts.map((h) => h.id)).toEqual(["omarchy", "hivemind", "evox2", "nas", "bastion"]);
     expect(hosts.at(-1)).toMatchObject({ label: "Bastion", error: "keine Antwort seit 60 s", level: "ok", alarms: [] });
     expect(hosts.find((h) => h.id === "nas")).toMatchObject({ level: "ok", backups: [{ id: "nas-nacht", lastOk: null }], alarms: [] });
+    expect(fehlendeQuellen).toEqual(["stempel"]);
   });
+
+  it("was der Messwert-Port nicht lesen kann, steht im Bericht", () => {
+    expect(reader({ messwert: { ...messwert, fehlendeQuellen: ["peers"] } }).report().fehlendeQuellen).toEqual(["peers"]);
+  });
+
   it("innerhalb des Takts gilt der berechnete Bericht; danach wird neu ausgewertet", () => {
     const zeit = uhr();
     let abfragen = 0;

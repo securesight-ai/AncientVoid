@@ -87,6 +87,12 @@ describe("hostmetrics-Adapter des Netz-Zustands (EPIC-P110)", () => {
     expect(q.abfragen.length).toBeLessThanOrEqual(2);
   });
 
+  it("die Quelle über den Messdienst liefert keine Peers und sagt das; ohne Stempel-Quelle nennt der Bericht auch sie", () => {
+    expect(hostmetricsMesswertPort(quelle([]).port).fehlendeQuellen).toEqual(["peers"]);
+    expect(bericht(quelle([])).fehlendeQuellen).toEqual(["peers", "stempel"]);
+    expect(hostmetricsMesswertPort(null).fehlendeQuellen).toEqual(["messwerte"]);
+  });
+
   it("reicht der Zustand bis über 90 Tage hinaus, gilt der älteste Verlaufspunkt", () => {
     const q = quelle([platte("/", 92)], {
       "7d": { "fs:/:used_percent": [[7, 92], [6, 92]] },

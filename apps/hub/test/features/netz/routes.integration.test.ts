@@ -104,6 +104,7 @@ describe("GET /api/netz/state (EPIC-P110)", () => {
     expect(NetzStateReport.parse(res.json())).toEqual({
       generatedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/),
       truncated: 0,
+      fehlendeQuellen: ["peers", "stempel"],
       hosts: [
         { id: "omarchy", label: "omarchy", error: null, level: "crit", disks: [{ mount: "/", usedPercent: 92 }], swapUsedPercent: 12.5, backups: [], alarms: [{ kind: "disk_used", level: "crit", subject: "/", since: iso(JETZT - STD) }], truncated: 0 },
         { id: "hivemind", label: "hivemind", error: null, level: "warn", disks: [{ mount: "/", usedPercent: 41 }, { mount: "/srv", usedPercent: 85 }], swapUsedPercent: null, backups: [], alarms: [{ kind: "disk_used", level: "warn", subject: "/srv", since: iso(JETZT - STD) }], truncated: 0 },
@@ -113,5 +114,21 @@ describe("GET /api/netz/state (EPIC-P110)", () => {
     });
     expect(Buffer.byteLength(res.body, "utf8")).toBeLessThanOrEqual(4096);
     expect((await h.get("agent:leser")).statusCode).toBe(200);
+  });
+
+  it("ohne Messdienst stehen die Hosts des Solls mit „noch kein Messwert“, und der Bericht nennt die fehlenden Quellen", async () => {
+    const h = await hub({ netz: wireNetz({ hostMetrics: null }) });
+    const res = await h.get();
+    expect(res.statusCode).toBe(200);
+    expect(NetzStateReport.parse(res.json())).toMatchObject({
+      truncated: 0,
+      fehlendeQuellen: ["messwerte", "stempel"],
+      hosts: [
+        { id: "omarchy", error: "noch kein Messwert", level: "ok", disks: [], swapUsedPercent: null, backups: [], alarms: [], truncated: 0 },
+        { id: "hivemind", error: "noch kein Messwert" },
+        { id: "evox2", error: "noch kein Messwert" },
+        { id: "nas", error: "noch kein Messwert" },
+      ],
+    });
   });
 });

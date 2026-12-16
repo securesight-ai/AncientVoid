@@ -61,11 +61,19 @@ export const NetzStateHost = z.object({
 });
 export type NetzStateHost = z.infer<typeof NetzStateHost>;
 
+/**
+ * Ist-Quellen, die der Hub in dieser Konfiguration nicht lesen kann — der Bericht ist ohne sie
+ * unvollständig, nicht beruhigend: `messwerte` (kein Messdienst), `peers` (nur eigene und SSH-Hosts),
+ * `stempel` (keine Backup-Stempel). Fehlt das Feld, fehlt keine Quelle.
+ */
+export const NetzFehlendeQuellen = z.array(z.string().min(1).max(40)).max(16).default([]);
+
 /** `GET /api/netz/state` — REST, kein Event; für die vier Hosts des Solls unter 4 KB (ADR-0154). */
 export const NetzStateReport = z.object({
   generatedAt: z.string(),
   hosts: z.array(NetzStateHost).max(NETZ_GRENZEN.hosts),
   /** Zahl der Hosts, die wegen der Grenze von 64 nicht mehr im Bericht stehen. */
   truncated: NetzTruncated,
+  fehlendeQuellen: NetzFehlendeQuellen,
 });
 export type NetzStateReport = z.infer<typeof NetzStateReport>;

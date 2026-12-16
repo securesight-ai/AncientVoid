@@ -53,7 +53,9 @@ Je Host: `id`, `label`, `error` (Meldung des Messdienstes oder „noch kein Mess
 
 Die Listen sind begrenzt (`NETZ_GRENZEN`): `disks` und `backups` je 32, `alarms` 64 je Host, `hosts` 64 je Bericht. Was darüber hinausgeht, verschwindet nicht still: `truncated` zählt je Host die fehlenden Einträge und im Bericht die fehlenden Hosts. Die Ampel eines Hosts kennt auch seine abgeschnittenen Alarme.
 
-Zeitstempel sind ISO 8601 in UTC. Für die vier Hosts des Solls bleibt die Antwort unter 4 KB; das misst ein Test. Erweiterungen sind additive Felder mit Standardwert, die ein älterer Bericht ohne sie ergänzt bekommt (`truncated: 0`): Die Listen `services[]`, `agents[]`, `dataStores[]` und `dream` aus EPIC-P110 §3.1 kommen so dazu; bestehende Felder ändern sich nicht.
+`fehlendeQuellen` im Bericht nennt die Ist-Quellen, die der Hub nicht lesen kann: `messwerte` (kein Messdienst), `peers` (der Messdienst kennt eigene und SSH-Hosts; Peers führt der nicht öffentliche Reader von hostmetrics zusammen), `stempel` (keine Stempel-Quelle bis T110.4). Fehlt eine Quelle, ist der Bericht unvollständig, nicht beruhigend: Ein Backup ohne Stempel zeigt `lastOk: null`, nicht „läuft“.
+
+Zeitstempel sind ISO 8601 in UTC. Für die vier Hosts des Solls bleibt die Antwort unter 4 KB; das misst ein Test. Erweiterungen sind additive Felder mit Standardwert, die ein älterer Bericht ohne sie ergänzt bekommt (`truncated: 0`, `fehlendeQuellen: []`): Die Listen `services[]`, `agents[]`, `dataStores[]` und `dream` aus EPIC-P110 §3.1 kommen so dazu; bestehende Felder ändern sich nicht.
 
 ## Verworfene Wege
 

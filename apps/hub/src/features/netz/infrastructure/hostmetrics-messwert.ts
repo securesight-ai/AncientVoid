@@ -7,6 +7,10 @@ const BELEGUNG = ":used_percent";
 const SWAP_BELEGT = "memory:swap_used";
 const SWAP_GESAMT = "memory:swap_total";
 
+/** Fehlende Quellen dieses Adapters: kein Messdienst; oder nur der Dienst, der keine Peers zusammenführt. */
+const KEIN_MESSDIENST = "messwerte";
+const KEINE_PEERS = "peers";
+
 /**
  * Der Ausschnitt der hostmetrics-Anwendungs-API, den dieser Adapter liest — strukturell, damit das
  * Feature das andere nicht importiert (ADR-0146); die Composition steckt den Dienst dahinter.
@@ -20,11 +24,12 @@ export interface HostMetricsQuelle {
 /**
  * EPIC-P110 T110.7 (ADR-0117, ADR-0154): Ist-Seite über die Punkte von hostmetrics — Belegung aus
  * `fs:<mount>:used_percent` (T110.1), Swap aus `memory:swap_used` und `memory:swap_total`.
- * Ohne Messdienst bleibt alles leer. Jede Verlaufs-Abfrage kostet, deshalb liest der Adapter das
- * 90-Tage-Fenster nur auf Verlangen, dann nur, was vor der Woche liegt, und je Fensterrand einmal.
+ * Was der Adapter nicht lesen kann, sagt er in `fehlendeQuellen`. Jede Verlaufs-Abfrage kostet,
+ * deshalb liest er das 90-Tage-Fenster nur auf Verlangen, dann nur, was vor der Woche liegt,
+ * und je Fensterrand einmal.
  */
 export function hostmetricsMesswertPort(quelle: HostMetricsQuelle | null): NetzMesswertPort {
-  if (!quelle) return { hosts: () => [], belegung: () => [], swap: () => [] };
+  if (!quelle) return { fehlendeQuellen: [KEIN_MESSDIENST], hosts: () => [], belegung: () => [], swap: () => [] };
 
   const wert = (points: readonly HostMetricPoint[], key: string): number | null => points.find((p) => p.key === key)?.value ?? null;
   const prozent = (teil: number | null, ganz: number | null): number | null => (teil !== null && ganz !== null && ganz > 0 ? (teil / ganz) * 100 : null);
@@ -44,6 +49,8 @@ export function hostmetricsMesswertPort(quelle: HostMetricsQuelle | null): NetzM
   };
 
   return {
+    // Der Messdienst kennt eigene und SSH-Hosts; Peers führt erst der Reader von hostmetrics zusammen.
+    fehlendeQuellen: [KEINE_PEERS],
     hosts() {
       return quelle.hosts().map((host) => {
         const sample = quelle.detail(host.id)?.sample ?? null;
