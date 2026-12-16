@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { test, expect, statusPill } from "../support/fixtures.ts";
+import { sessionControl, test, expect, statusPill } from "../support/fixtures.ts";
 
 /**
  * EPIC-P15 T15.3: Nachrichten vormerken und eine laufende Session pausieren.
@@ -95,9 +95,11 @@ test.describe("Pause und Warteschlange", () => {
   test("Pause hält den Zug an, die Session steht auf pausiert und läuft mit „Weiter“ wieder (AC-P15-4)", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "claude", prompt: "LANGSAM erste Frage" });
     await open(app, hub.origin, id);
-    await app.getByRole("button", { name: "Pause" }).click();
+    await sessionControl(app, "Pause");
     await expect(statusPill(app)).toHaveAttribute("data-status", "parked");
+    await app.getByRole("button", { name: "Steuern", exact: true }).click();
     await expect(app.getByRole("button", { name: "Pause" })).toHaveCount(0);
+    await app.keyboard.press("Escape");
     await app.getByPlaceholder("Antworten…").fill("mach bitte weiter");
     await app.getByRole("button", { name: "Weiter" }).click();
     await expect(statusPill(app)).not.toHaveAttribute("data-status", "parked");
@@ -108,6 +110,7 @@ test.describe("Pause und Warteschlange", () => {
     const id = await hub.createSession({ adapter: "claude-clip" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
     await expect(app.locator(".dock-stack")).toBeVisible();
+    await expect(app.getByRole("button", { name: "Steuern", exact: true })).toHaveCount(0);
     await expect(app.getByRole("button", { name: "Pause" })).toHaveCount(0);
   });
 });

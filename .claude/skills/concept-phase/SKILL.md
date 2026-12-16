@@ -1,6 +1,6 @@
 ---
 name: concept-phase
-description: Feinscoping einer einzelnen Aufgabe (T<n>.<m>) in vertikale Test-Slices (6 Dimensionen, evidence-over-assumption, Future-Fragility Pflicht). Aktiv bei Aufgabe slicen, Scoping, Edges, Subtasks. epic-creation bleibt die Phasen-Ebene; dieser Skill ergänzt sie, ersetzt sie nicht.
+description: "Feinscoping einer einzelnen Aufgabe (T<n>.<m>) in vertikale Test-Slices (6 Dimensionen, Future-Fragility Pflicht). Aktiv bei Aufgabe slicen, Scoping, Edges, Subtasks. Neue Phasen macht epic-creation."
 ---
 
 # Skill: concept-phase

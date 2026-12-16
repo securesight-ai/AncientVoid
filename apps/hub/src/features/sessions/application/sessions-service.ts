@@ -85,11 +85,12 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     queueFlow: SessionQueueFlow;
   } = {} as never;
 
-  if (!opts.pathExists || !opts.purgeSessionFiles || !opts.readNativeIdFromWorkerLog) {
+  if (!opts.pathExists || !opts.purgeSessionFiles || !opts.readNativeIdFromWorkerLog || !opts.terminateSessionProcesses) {
     throw new Error(
-      "SessionsOptions.pathExists/purgeSessionFiles/readNativeIdFromWorkerLog fehlen — wireSessions / createSessionManager setzen session-fs",
+      "SessionsOptions.pathExists/purgeSessionFiles/readNativeIdFromWorkerLog/terminateSessionProcesses fehlen — wireSessions / createSessionManager setzen session-fs",
     );
   }
+  const terminateSessionProcesses = opts.terminateSessionProcesses;
   const pathExists = opts.pathExists;
   const createId = opts.createId ?? (() => crypto.randomUUID());
   const purgeSessionFiles = opts.purgeSessionFiles;
@@ -114,13 +115,15 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     openStopped: (id): LiveSession | undefined => uc.open.openStopped(id),
     emitPrompt: (s, t, a, at) => emitPrompt(s, t, a, at),
     withAttachments: (s, i) => withAttachments(s, i),
-    withAccessHint: (s, o, p) => rt.withAccessHint(s, o, p),
+    withAccessHint: (s, o, p) => rt.withAccessHint(s, o, p), rules: rt.rules,
     emitMainSyncBaseEvent: (s, b) => rt.emitMainSyncBaseEvent(s, b),
     makeContext: (s) => rt.makeContext(s),
     secretHold: (p) => rt.secretHold(p),
     chainWork: (id, w) => uc.queueFlow.chainWork(id, w),
     stop: (id, a) => uc.halt.stop(id, a),
-    pathExists, createId, purgeSessionFiles,
+    pathExists, createId, purgeSessionFiles, terminateSessionProcesses,
+    purgeSessionArtifacts: opts.artifacts?.purgeSession?.bind(opts.artifacts),
+    revokeToken: opts.tokens?.revoke.bind(opts.tokens),
   });
 
   uc.open = new SessionOpen({
@@ -134,7 +137,7 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     workspaceBlocked: (s): string | null => uc.workspace.workplaceUC.workspaceBlocked(s),
     claimDirectCheckout: (s) => uc.workspace.workplaceUC.claimDirectCheckout(s),
     runWorkspaceSetup: (s, m, h, b, a, k) => uc.workspace.workplaceUC.runWorkspaceSetup(s, m, h, b, a, k),
-    mainSyncSettings: rt.mainSyncSettings, makeContext: (s) => rt.makeContext(s),
+    mainSyncSettings: rt.mainSyncSettings, rules: rt.rules, makeContext: (s) => rt.makeContext(s),
   });
 
   async function emitPrompt(s: LiveSession, text: string, actor?: string, attachments?: readonly PromptAttachment[]): Promise<void> {
@@ -170,7 +173,7 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     claimDirectCheckout: (s) => uc.workspace.workplaceUC.claimDirectCheckout(s),
     makeContext: (s) => rt.makeContext(s),
     submitAndWait: (s, m, f, a, k, sub): Promise<Ack> => uc.steer.submitAndWait(s, m, f, a, k, sub),
-    handoverDraft: (id) => rt.handoverDraft(id),
+    handoverDraft: (id) => rt.handoverDraft(id), rules: rt.rules,
   });
 
   uc.halt = new SessionHalt({
@@ -231,7 +234,7 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     gebeInferenzFrei: (s) => uc.queueFlow.gebeInferenzFrei(s),
     promptWithSkill: (s, t) => uc.open.promptWithSkill(s, t),
     emitPrompt, emitSystem: (s, k, p) => rt.emitSystem(s, k, p),
-    withAttachments, withAccessHint: (s, o, p) => rt.withAccessHint(s, o, p),
+    withAttachments, withAccessHint: (s, o, p) => rt.withAccessHint(s, o, p), rules: rt.rules,
     claimDirectCheckout: (s) => uc.workspace.workplaceUC.claimDirectCheckout(s),
     ensureWorkdir: async (s) => { await uc.open.ensureWorkdir(s); },
     continueStopped: (s, i, a) => uc.open.continueStopped(s, i, a),

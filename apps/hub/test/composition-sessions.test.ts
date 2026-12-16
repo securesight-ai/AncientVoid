@@ -78,6 +78,7 @@ describe("wireSessions + createHubApp (T101.19/T101.22)", () => {
       toolPermissions: { approvals, timeoutMs: 60_000, autoApprove: true },
       aiTitles: null,
       notifier: () => undefined,
+      sessionRules: { enabled: false, settings: { get: () => null, set: () => undefined } },
     });
     const tokens = new TokenService(db);
     const apply = vi.spyOn(sessions, "applyApprovedSteer").mockResolvedValue({ ok: true });

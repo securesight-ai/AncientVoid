@@ -16,7 +16,7 @@ test.describe("Übergabe-Modal aus der Karte", () => {
   test.use({ hubOptions: { dummyEventsPerSecond: 10, dummyAutoStop: 0 } });
 
   test("sieht aus wie „Neue Session“, Entwurf steht im Textfeld, Knöpfe sind klickbar", async ({ app, hub }) => {
-    await hub.createSession({ adapter: "dummy", prompt: "Kartenübergabe Wanderstab" });
+    const sourceId = await hub.createSession({ adapter: "dummy", prompt: "Kartenübergabe Wanderstab" });
     const card = app.locator(".session-card").filter({ hasText: "Kartenübergabe" }).first();
     await expect(card).toBeVisible();
     await card.locator(".row-menu-btn").click();
@@ -30,6 +30,7 @@ test.describe("Übergabe-Modal aus der Karte", () => {
     await expect(modal.getByRole("button", { name: "Schließen" })).toBeVisible();
     // Der Übergabetext steht schon im Textfeld — gesichtet und editierbar, nichts tippen.
     await expect(modal.getByLabel("Übergabetext")).toHaveValue(/Kartenübergabe Wanderstab/);
+    await expect(modal.getByLabel("Übergabetext")).toHaveValue(new RegExp(`Quell-Session: ${sourceId}`));
     // Die Hinterlegung deckt das ganze Fenster (vorher: nur die App-Spalte).
     const covered = await app.locator(".ui-sheet-backdrop").evaluate((b) => {
       const r = b.getBoundingClientRect();

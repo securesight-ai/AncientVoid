@@ -1,6 +1,8 @@
 import { t } from "../../../shared/i18n/index.ts";
 import type { NewSessionHost } from "../application/ports.ts";
 import type { useProjects } from "./use-projects.ts";
+import { groupProjects, projectLabel } from "../application/project-groups.ts";
+import type { NewSessionProject } from "../application/ports.ts";
 import { tNewSession } from "../i18n.ts";
 
 interface Props {
@@ -41,12 +43,32 @@ export function ProjectColumn({ hosts, host, setHost, projects: state }: Props) 
             onChange={(e) => setProject((e.target as HTMLSelectElement).value)}
           >
             {projects.every((p) => p.path !== project) && <option value="">{tNewSession("newsession.own_path_below")}</option>}
-            {projects.map((p) => (
-              <option key={p.path} value={p.path}>
-                {p.name}
-                {p.branch ? ` (${p.branch})` : ""}
-              </option>
-            ))}
+            {groupProjects(projects).map((group) => {
+              // Jeder Eintrag braucht eine Option, deren Text allein trägt: mobile Browser zeigen
+              // das optgroup-Label nicht überall (Review zu #1298).
+              const title = (p: NewSessionProject, main?: NewSessionProject) => `${main ? `${main.name} · ` : ""}${projectLabel(p)}`;
+              const suffix = tNewSession("newsession.worktree_suffix");
+              if (group.worktrees.length === 0) {
+                return (
+                  <option key={group.main.path} value={group.main.path}>
+                    {title(group.main)}
+                    {group.worktree ? suffix : ""}
+                  </option>
+                );
+              }
+              return (
+                // Natives optgroup: auf dem Handy nicht anwählbare Gruppenüberschrift über den Optionen.
+                <optgroup key={group.main.path} label={projectLabel(group.main)}>
+                  <option value={group.main.path}>{title(group.main)}</option>
+                  {group.worktrees.map((p) => (
+                    <option key={p.path} value={p.path}>
+                      {title(p, group.main)}
+                      {suffix}
+                    </option>
+                  ))}
+                </optgroup>
+              );
+            })}
           </select>
         ) : rootsInfo?.configured ? (
           <span class="dim" style="font-size: calc(11px * var(--font-scale, 1))">

@@ -12,6 +12,7 @@ export interface PreviewTicketCodec {
 
 export interface WorkspaceRouteDeps {
   projectRoots: readonly string[];
+  projectIgnore?: readonly string[];
   sessions: {
     get(id: string): unknown;
     workspaceStatus(id: string): Promise<unknown>;

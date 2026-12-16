@@ -40,9 +40,9 @@ Werkzeugseiten füllen die Detailspalte.
 | G02 | Neue Session | Dock-Haupttaste „＋“ | — | inventar |
 | G04 | Entdeckt (gefundene Sessions) | Start → Chip „Gefunden“ rechts vom Archiv-Button | T43.3 | inventar |
 | G05 | Medien | Dock „Mehr“ → „Medien“; PC: Leiste | — | inventar |
-| G06 | Swarms | Dock „Swarms“ | — | inventar |
+| G06 | Swarms | Dock „Agenten“ → „Swarms“ | — | inventar |
 | G07 | Notizen | Dock „Mehr“ → „Notizen“; PC: Leiste | — | inventar |
-| G08 | Automationen | Dock „Mehr“ → „Automationen“; PC: Leiste | — | inventar |
+| G08 | Automationen | Dock „Agenten“ → „Automationen“; PC: Leiste | — | inventar |
 | G09 | Einstellungen: Darstellung (Erscheinungsbild, Akzent, Größe) | Dock „Mehr“ → „Einstellungen“; PC: Leiste | — | inventar |
 | G10 | Einstellungen: Schrift | Dock „Mehr“ → „Einstellungen“; PC: Leiste | — | inventar |
 | G11 | Einstellungen: Vorschau | Dock „Mehr“ → „Einstellungen“; PC: Leiste | — | inventar |
@@ -54,11 +54,11 @@ Werkzeugseiten füllen die Detailspalte.
 | G17 | Helles Erscheinungsbild | „Mehr“ → Einstellungen → „Hell“ | — | inventar |
 | G18 | PC-Eingabe (Am PC eintippen) | „Mehr“ → Einstellungen → „PC-Eingabe“ | — | inventar |
 | G19 | Freigaben-Seite | Deeplink `#/freigaben` | T43.3 | inventar |
-| G20 | Provider-Status | Kopfzeile „Status“ | T43.3 | inventar |
+| G20 | Provider-Status | Nyx → Provider-Status | T43.3 | inventar |
 | G21 | Benachrichtigungen | Glocke | — | inventar |
 | G21a | Glocken-Glow nach Dringlichkeit (rot Fehler, gelb offene Frage, grün Lauf beendet; statisch bei reduzierter Bewegung) | Glocke, sobald offen/ungelesen | P64 | spec:notifications-glow.spec.ts |
 | G21b | Glocke am PC im Kopf der Übersichtsliste (zugeklappt/Handy: Fenstereck), Panel hängt an der Glocke — nie mittig | Kopf der Listenspalte bzw. Fenstereck | P64 | spec:notifications.spec.ts |
-| G22 | Auftrag in Worten | Kopfzeile „✦“ | T43.6 | inventar |
+| G22 | Auftrag in Worten | Lupe in der Kopfzeile | T43.6 | inventar |
 | G23 | Auftrag in Worten per Tastatur (nur PC) | Strg+K | T43.6 | inventar |
 | G24 | Umschalter Projekte | Start → „Projekte“ | — | inventar |
 | G25 | Umschalter Hosts | Start → „Hosts“ | — | inventar |
@@ -81,7 +81,7 @@ Werkzeugseiten füllen die Detailspalte.
 | G42 | Push einschalten und testen | Einstellungen → Benachrichtigungen | — | spec:push.spec.ts |
 | G43 | Akzentfarbe wählen (mit Ähnlichkeitswarnung) | Einstellungen → Darstellung | T43.1 | spec:accent-color.spec.ts |
 | G44 | Schrift und Schriftgröße wählen | Einstellungen → Schrift | T43.1 | spec:appearance-font.spec.ts |
-| G45 | Neue Session: Projekt, Pfad, Adapter, Modell, Loop, Arbeitsort | Neue Session | — | spec:session.spec.ts |
+| G45 | Neue Session: Projekt (Git-Worktrees als Varianten unter ihrem Haupt-Checkout, mit Branch und Kennzeichnung), Pfad, Adapter, Modell, Loop, Arbeitsort | Neue Session | — | spec:session.spec.ts, projektauswahl-worktrees.spec.ts |
 | G46 | Eigene Modelle | Neue Session → Modell | — | spec:custom-models.spec.ts |
 | G47 | Loops starten | Neue Session → Loop | — | spec:loops.spec.ts |
 | G48 | Factory-Lauf | Neue Session → Loop „Factory“ | — | spec:factory.spec.ts |
@@ -96,7 +96,7 @@ Werkzeugseiten füllen die Detailspalte.
 | G57 | Querformat am Handy: Drehen baut um (Liste links, Laufleiste aus, Chat bleibt Leshöhe) | Gerät drehen | BUG-0053, BUG-0181 | spec:querformat.spec.ts |
 | G58 | Neue Session: Skill oder Agent wählen | Neue Session → „+ Skill/Agent“ | — | inventar |
 | G59 | Provider-Status über „Mehr“ (Handy; Tablet direkt im Dock) | Dock „Mehr“ → „Provider-Status“; ab 700 px direkter Dock-Eintrag | — | inventar |
-| G60 | Suchen im Dock (öffnet das Befehlsfeld) | Dock „Suchen“ | T43.6 | inventar |
+| G60 | Suchen im Kopf (öffnet das Befehlsfeld) | Lupe in der Kopfzeile | T43.6 | inventar |
 | G61 | Freigabe auf der Karte entscheiden (Erlauben/Ablehnen) | Start → Karte unter „Du bist dran“ | — | spec:start-warteschlange.spec.ts |
 | G62 | „Ruhig“ auf- und zuklappen | Start → Gruppenkopf „Ruhig“ | — | spec:start-warteschlange.spec.ts |
 | G63 | Alle Freigaben zeigen | Start → „Du bist dran“ → „alle zeigen“ | — | spec:start-warteschlange.spec.ts |
@@ -120,7 +120,7 @@ Werkzeugseiten füllen die Detailspalte.
 | G81 | Pentest-Seite: Backend-Status sichtbar; gelistetes Ziel mit Profil und Werkzeug scannen; Funde und Rohoutput aus der Antwort; Verlauf aus dem Hub-Journal; Ziel außerhalb der Allowliste bricht sichtbar ab; ohne Backend erklärt die Seite die Lage | Dock „Mehr“ → „Pentest“ | EPIC-P80 / ADR-0118 | spec:pentest-seite.spec.ts |
 | G82 | Evaluation je Repo: Serien nach Repository getrennt; A/B-Vergleich (Kontext-, Skill-, Hook-, Guardrail-, Regeländerung) mit Befund je Aufgabe (verbessert/verschlechtert/kein Mehrwert/Evidenz fehlt), Prüfwerten beider Arme, Laufbeleg-Links und konkretem nächsten Prüfschritt; registrierte Messprotokolle starten direkt von der Seite, Laufzustand und Abbrüche bleiben sichtbar; ein Repo ohne Korpus nennt den fehlenden Vorbereitungsschritt | Statistik → Evaluation: Repository wählen, ggf. „Vergleich starten“ | EPIC-P90 / ADR-0126 (Nachtrag P90) | spec:evaluation.spec.ts |
 | G83 | Zugänge: Pfad der Zugangsdatei mit Kopieren, hinterlegte Namen, Dateiprobleme, offene Hinweise, Funde der Rechner-Überwachung mit Rechte-/Passphrase-Warnung, „Jetzt prüfen“; Grenze der Stufe sichtbar; mit Vermittler dessen Pfade, Regeln mit Bereitschaft, noch nicht umgezogene Namen, Ausfall und docker-Warnung; nie ein Wert. Eingaben mit Geheimnis werden angehalten („Trotzdem senden“) | Einstellungen → „Zugänge“; Meldung in der Glocke führt dorthin | EPIC-P97 / ADR-0137, ADR-0139 | spec:zugaenge-hinweis.spec.ts |
-| G84 | Dark Fabric: Projektliste mit Phase/Topologie/Blockern; Detail mit DAG, Budget (Laufzeit/Reserve), Evidence-Zählern, Capture/Sync-Status; Soft-Stop, Resume und Cancel mit Bestätigung; LoopPanel der Session unverändert | Dock „Mehr“ → „Fabric“ | EPIC-P96 / ADR-0143 | spec:fabric.spec.ts |
+| G84 | Dark Fabric: Projektliste mit Phase/Topologie/Blockern; Detail mit DAG, Budget (Laufzeit/Reserve), Evidence-Zählern, Capture/Sync-Status; Soft-Stop, Resume und Cancel mit Bestätigung; LoopPanel der Session unverändert | Dock „Agenten“ → „Fabric“ | EPIC-P96 / ADR-0143 | spec:fabric.spec.ts |
 | G85 | Analyse: Fähigkeits-Chips der Medien-Analyse (Transkript, Zusammenfassung …) — seit #775 eine eigene Seite neben dem Medien-Hub, der die Registry-Reiter führt | Dock „Mehr“ → „Analyse“; PC: Leiste | EPIC-P104 / ADR-0147 | inventar |
 
 ## Session
@@ -144,7 +144,7 @@ Zusätzliche Chat-Regressionen (angehefteter Auftrag, große Denktexte und Werkz
 | S09 | Code | Reiter „Dateien“ | T43.5 | inventar |
 | S10 | Umgebung-Reiter für Workspace-Laufzeit oder eine am PC offene Sitzung | „Mehr“ → „Umgebung“ | T43.4, Umgebungs-Fix 2026-11-24 | inventar |
 | S11 | Zurück zur Übersicht (Handy/Tablet) | „←“ im Kopf; ab 700 px Dock „Start“ | — | inventar |
-| S12 | Stop | Taste im Kopf | T43.4 | inventar |
+| S12 | Stop | Handy über „Steuern“, PC im Kopf | T43.4 | inventar |
 | S13 | Umbenennen | „⋯“ → „Umbenennen“ | — | inventar |
 | S14 | Anheften/Lösen | „⋯“ → „Anheften“ | — | inventar |
 | S15 | Archivieren/Zurückholen | „⋯“ → „Archivieren“ | — | inventar |
@@ -164,7 +164,7 @@ Zusätzliche Chat-Regressionen (angehefteter Auftrag, große Denktexte und Werkz
 | S73 | Epic-Statuspunkte im Dateibaum | EPIC-*.md tragen einen Statuspunkt (grün abgeschlossen · amber Code/Exit offen · blau in Umsetzung · grau offen/gesperrt), Tooltip = Statuszeile der Datei | Nutzerwunsch 14.11.2026 | spec:dateibaum-epic-status.spec.ts |
 | S33 | Browser-Arbeitsplatz | „Mehr“ → „Browser“ | T43.4 | inventar |
 | S34 | Graph in eigenes Fenster (nur PC) | Reiter „Graph“ → „⧉ Eigenes Fenster“ | T43.7 | inventar |
-| S35 | Pause und „Weiter“ | Taste im Kopf, während ein Zug läuft | T43.4 | spec:pause-queue.spec.ts |
+| S35 | Pause und „Weiter“ | Handy über „Steuern“, PC im Kopf, während ein Zug läuft | T43.4 | spec:pause-queue.spec.ts |
 | S36 | Vormerken, Zustellung wählen (Uhr „am Zugende“ / Blitz „lenken“, Chip rechts vom Hauptknopf), Warteschlange nachträglich ändern (✎ Text, ↑↓ Reihe), „Jetzt senden“, Streichen | Composer, während ein Zug läuft | T43.4 | spec:pause-queue.spec.ts |
 | S37 | Planfortschritt und To-do-Liste des Agenten | Laufleiste, Antippen klappt auf | T43.4 | spec:progress.spec.ts |
 | S38 | Freigabekarte mit Laya-Einschätzung und „Regeln“ | Session, bei offener Freigabe | T43.3 | spec:harness.spec.ts |
@@ -232,7 +232,7 @@ Nur ab 1280 px Breite.
 | P05 | Kachel in eigenes Fenster (Taste) | Kachelkopf „⧉“ | T43.7 | inventar |
 | P06 | Kachel am Griff herausziehen | Kachelkopf „⠿“ | T43.7 | inventar |
 | P07 | Kachel leeren | Kachelkopf „×“ | — | inventar |
-| P08 | Statusleiste (Verbindung, Flotte, Zähler, fokussierte Kachel) | unterer Rand | T43.7 | inventar |
+| P08 | Hub-Status (Verbindung, Flotte, Zähler, fokussierte Kachel) | Nyx im Kopf | T43.7 | inventar |
 | P09 | Werkzeugseite: eigenes Fenster und Schließen | Kopf der Werkzeugseite | T43.7 | inventar |
 | P10 | Ansichten im Kachelkopf | Kopf der Kachel: Griff, Titel, Zustand, Reiter, rechts Herauslösen („Änderungen“ nur mit Änderungen) | T43.6 | inventar |
 | P11 | Weitere Kachel öffnen | Strg-Klick in der Liste | — | inventar |

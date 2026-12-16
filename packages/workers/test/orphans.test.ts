@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { mkdtempSync, mkdirSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
-import { decideOrphans, discoverTmuxServers, liveHubRoots, listServerWorkers, findOrphanedWorkers, DEFAULT_SERVER, type ServerWorkers } from "../src/orphans.ts";
+import { decideOrphans, discoverTmuxServers, listServerWorkers, terminateProcesses, findOrphanedWorkers, DEFAULT_SERVER, type ServerWorkers } from "../src/orphans.ts";
+import { decideSessionOrphans, isUnder, liveHubRoots, procReader, readSessionProcesses, stripDeletedSuffix, type ProcReader, type SessionProcess } from "../src/session-processes.ts";
 
 describe("decideOrphans (BUG-0034) — rein", () => {
   const servers: ServerWorkers[] = [
@@ -89,5 +90,105 @@ describe.skipIf(!hasTmux)("discoverTmuxServers + findOrphanedWorkers (BUG-0034) 
 describe("existsSync-Nutzung", () => {
   it("dirExists-Check der Entscheidung ist die Platten-Realität", () => {
     expect(existsSync(tmpdir())).toBe(true);
+  });
+});
+
+const hasProc = existsSync("/proc/self/cwd");
+const ROOT = "/hub";
+const ID = "sess-0387";
+const WT = `${ROOT}/worktrees/${ID}`;
+
+type Proc = Omit<SessionProcess, "sessionId"> & { sessionId: string | null };
+
+function proc(pid: number, comm: string, cwd: string | null): SessionProcess {
+  return { pid, comm, cwd, unit: null, sessionId: ID };
+}
+
+function readerFor(procs: Proc[]): ProcReader {
+  return {
+    pids: () => procs.map((p) => p.pid),
+    environ: (pid) => {
+      const p = procs.find((x) => x.pid === pid);
+      return p?.sessionId ? `PATH=/bin\0ANCIENTVOID_SESSION_ID=${p.sessionId}\0` : "PATH=/bin\0";
+    },
+    comm: (pid) => procs.find((x) => x.pid === pid)?.comm ?? null,
+    cwd: (pid) => procs.find((x) => x.pid === pid)?.cwd ?? null,
+    unit: () => null,
+  };
+}
+
+describe("session-processes (BUG-0387)", () => {
+  it("liest nur Prozesse mit Session-Marker", () => {
+    const found = readSessionProcesses(readerFor([proc(1, "node", WT), { ...proc(2, "omp", "/home/x"), sessionId: null }, proc(3, "sleep", `${WT} (deleted)`)]));
+    expect(found.map((p) => [p.pid, p.sessionId, p.cwd])).toEqual([
+      [1, ID, WT],
+      [3, ID, `${WT} (deleted)`],
+    ]);
+  });
+
+  it("stripDeletedSuffix / isUnder: exaktes Präfix auf Pfadsegmenten", () => {
+    expect(stripDeletedSuffix(`${WT} (deleted)`)).toBe(WT);
+    expect(stripDeletedSuffix(WT)).toBe(WT);
+    expect(isUnder(`${WT}/src`, WT)).toBe(true);
+    expect(isUnder(WT, WT)).toBe(true);
+    expect(isUnder(`${WT}-2/src`, WT)).toBe(false);
+  });
+
+  it("Waise: Session gelöscht, cwd im gelöschten Worktree, keine tmux-Session", () => {
+    const p = proc(1, "node", `${WT}/src (deleted)`);
+    expect(decideSessionOrphans([p], new Set(), new Set([ROOT]), () => false)).toEqual([p]);
+  });
+
+  const stays = (p: SessionProcess, tmux = new Set<string>(), live: ReadonlySet<string> = new Set([ROOT]), exists = () => false) =>
+    decideSessionOrphans([p], tmux, live, exists);
+
+  it("bleibt: Marker ohne gelöschte Session", () => {
+    expect(stays(proc(1, "node", WT), new Set(), new Set([ROOT]), () => true)).toEqual([]);
+  });
+
+  it("bleibt: ohne Marker", () => {
+    expect(readSessionProcesses(readerFor([{ ...proc(2, "omp", "/home/x/.omp/run/daemon"), sessionId: null }]))).toEqual([]);
+  });
+
+  it("bleibt: mit lebender tmux-Session", () => {
+    expect(stays(proc(1, "node", WT), new Set([ID]))).toEqual([]);
+  });
+
+  it("bleibt: cwd außerhalb des Session-Worktrees (geteilter omp daemon) oder nicht lesbar", () => {
+    expect(stays(proc(2, "omp", "/home/x/.omp/run/daemon"))).toEqual([]);
+    expect(stays(proc(3, "omp", null))).toEqual([]);
+  });
+
+  it("bleibt: kein Hub bekannt — never guess", () => {
+    expect(stays(proc(1, "node", WT), new Set(), new Set())).toEqual([]);
+  });
+
+  it.skipIf(!hasProc)("echter /proc-Leser: cwd und comm des Testprozesses sind lesbar", () => {
+    expect(procReader().cwd(process.pid)).toBe(process.cwd());
+    expect(procReader().comm(process.pid)).toBeTruthy();
+    expect(procReader().pids()).toContain(process.pid);
+  });
+});
+
+describe("terminateProcesses (BUG-0387)", () => {
+  it("SIGTERM an alle, nach der Karenz SIGKILL nur für Überlebende — strikt nach PID", async () => {
+    const signals: [number, string][] = [];
+    let alive = new Set([10, 11]);
+    const spy = vi.spyOn(process, "kill").mockImplementation((pid, sig) => {
+      signals.push([Number(pid), String(sig)]);
+      if (sig === "SIGTERM") alive = new Set([11]);
+      return true;
+    });
+    try {
+      await terminateProcesses([{ pid: 10 }, { pid: 11 }, { pid: 12 }], (pid) => alive.has(pid), 120);
+    } finally {
+      spy.mockRestore();
+    }
+    expect(signals).toEqual([
+      [10, "SIGTERM"],
+      [11, "SIGTERM"],
+      [12, "SIGTERM"],
+      [11, "SIGKILL"],
+    ]);
   });
 });

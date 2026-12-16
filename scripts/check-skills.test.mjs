@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { mkdtemp, mkdir, writeFile, rm, readFile } from "node:fs/promises";
+import { mkdtemp, mkdir, writeFile, rm, readFile, symlink } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -60,7 +60,7 @@ describe("check-skills — statische Prüfungen", () => {
   });
 
   it("Kette inkl. extends gegen CHAIN_BLOCK_MAX aus skills.ts (gelesen, nicht kopiert)", async () => {
-    await w("packages/core/src/modules/skills/skills.ts", "const CHAIN_BLOCK_MAX = 16_000;\n");
+    await w("apps/hub/src/features/skills/infrastructure/skill-chain.ts", "const CHAIN_BLOCK_MAX = 16_000;\n");
     const big = "z".repeat(7999);
     await skill("base", "x".repeat(100), big);
     await w(".claude/skills/chain/SKILL.md", `---\nname: chain\ndescription: ${"x".repeat(100)}\nextends: base\n---\n${big}\n`);
@@ -68,6 +68,30 @@ describe("check-skills — statische Prüfungen", () => {
     const { findings } = await checkSkills(dir);
     // 8000 + 8000 + Overhead > 16000 ( fixtures-Konstante) -> muss anschlagen.
     expect(findings.map((f) => `${f.skill} ${f.pruefung}`)).toEqual(["chain kette"]);
+  });
+
+  it("unmaskierter Doppelpunkt in der Beschreibung schlägt an, in Anführungszeichen nicht", async () => {
+    await skill("kaputt", "Belegen: " + "x".repeat(60), "b");
+    await skill("heil", `"Belegen: ${"x".repeat(60)}"`, "b");
+    await readme("kaputt", "heil");
+    const { findings } = await checkSkills(dir);
+    expect(findings.map((f) => `${f.skill} ${f.pruefung}`)).toEqual(["kaputt description-yaml"]);
+  });
+
+  it("Skill in nur einem Ordner schlägt an, der Symlink auf .claude/skills nicht", async () => {
+    await skill("demo", "x".repeat(100), "b");
+    await readme("demo");
+    await w(".agents/skills/fremd/SKILL.md", "---\nname: fremd\ndescription: y\n---\nb\n");
+    const { findings } = await checkSkills(dir);
+    expect(findings.map((f) => `${f.skill} ${f.pruefung}`).sort()).toEqual(["demo agents-link", "fremd agents-link"]);
+    await rm(join(dir, ".agents/skills"), { recursive: true });
+    await symlink("../.claude/skills", join(dir, ".agents/skills"));
+    expect((await checkSkills(dir)).findings).toEqual([]);
+  });
+
+  it("CHAIN_BLOCK_MAX ist im echten Repo auffindbar — sonst prüft die Kette still nichts", async () => {
+    const src = await readFile(join(import.meta.dirname, "../apps/hub/src/features/skills/infrastructure/skill-chain.ts"), "utf8");
+    expect(src).toMatch(/CHAIN_BLOCK_MAX\s*=\s*[\d_]+/);
   });
 
   it("Beschreibungs-Ratchet: Summe über $config schlägt an, drunter nicht", async () => {
@@ -115,6 +139,8 @@ describe("check-skills — statische Prüfungen", () => {
     await skill("demo", "x".repeat(100), "Hier steht: Kein `--no-verify`.\n");
     await readme("demo");
     await w("AGENTS.md", "nichts Relevantes\n");
+    await mkdir(join(dir, ".agents"));
+    await symlink("../.claude/skills", join(dir, ".agents/skills"));
     await w(".claude/skills/_shared/skill-checks.json", JSON.stringify({
       $config: {},
       demo: [

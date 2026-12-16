@@ -37,6 +37,19 @@ describe("buildHandoverPrompt", () => {
     expect(text).toContain("git status");
   });
 
+  it("kennzeichnet Quell-Worktree und Basis, ohne den Ziel-Checkout vorwegzunehmen", () => {
+    const text = buildHandoverPrompt([], {
+      adapter: "dummy", model: null,
+      source: { id: "s1", workspaceMode: "worktree", worktreeSha: "abc123456789" + "0".repeat(28), project: "/repo" },
+    });
+    expect(text).toContain("Quell-Session: s1");
+    expect(text).toContain("Worktree-ID: s1");
+    expect(text).toContain("Basis: abc123456789");
+    expect(text).not.toContain("00000000");
+    expect(text).toContain("nicht automatisch");
+    expect(text).not.toContain("enthält schon");
+  });
+
   it("bleibt unter 4 KB und schwärzt Schlüssel", () => {
     seq = 0;
     const events = [
@@ -129,6 +142,9 @@ describe("SessionManager.handover (EPIC-P21 T21.2)", () => {
       const draft = await manager.handoverDraft(source.id);
       expect(draft.reason).toMatchObject({ category: "rate_limit", title: "Rate-Limit des Providers" });
       expect(draft.prompt).toContain("Aufgabe X");
+      expect(draft.prompt).toContain(`Quell-Session: ${source.id}`);
+      expect(draft.prompt).toContain("Projekt direkt");
+      expect(draft.prompt).not.toContain("Worktree-ID:");
       expect(draft.prompt).toContain("Grund: Rate-Limit des Providers");
 
       const target = await manager.handover(source.id, { adapter: "neu", model: "m1", prompt: draft.prompt }, "tester");

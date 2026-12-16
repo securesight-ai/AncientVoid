@@ -4,7 +4,7 @@ Ausgangspunkt waren 18 offene Epic-Dateien von 86 laut `npm run epics:status`.
 Hinzu kamen abweichend markierte Einträge im [Epic-Index](../epics/README.md)
 und im Explorer. Geprüft wurden Aufgaben, AC und Definition of Done gegen
 vorhandene Testdateien, Messberichte, ADRs und den Git-Verlauf. Live-Befunde
-stammen aus [PROGRESS.md](../PROGRESS.md) und den verlinkten Berichten.
+stammen aus [PROGRESS.md](https://github.com/securesight-ai/AncientVoid/blob/bdcc4324a45bcd1e2cd77a86d48bba9d06d7bc86/PROGRESS.md) (inzwischen gelöscht) und den verlinkten Berichten.
 
 Die Konsole meldet nach dem Abgleich 22 offen und 64 abgeschlossen. P23, P70, P71 und P72
 erscheinen mit ihren dokumentierten Resten jetzt auch im Konsolenzähler. P73s alter Indexeintrag

@@ -77,6 +77,11 @@ export const baseConfig = {
    * lesson — don't make a fresh hub unusable), and POST /api/sessions
    * accepts any project path (pre-T1.5-4 behavior, unchanged). */
   projectRoots: z.array(z.string()).default([]),
+  /** BUG-0388: Ordnernamen unter den projectRoots, die die Projektauswahl nicht zeigt —
+   * exakter Name oder \`präfix*\`. Pfade sind kein Muster: die Config scheitert laut. */
+  projectIgnore: z
+    .array(z.string().refine((p) => /^[^/*]*\*?$/.test(p), { message: "projectIgnore: exakter Ordnername oder 'präfix*', keine Pfade" }))
+    .default([]),
   /** T2.4 (EPIC-P2 §3): gate every steer(prompt) behind the write-class
    * approval queue instead of forwarding it immediately. Defaults to
    * `false` — the service and its REST routes/PWA page are always real
@@ -100,6 +105,9 @@ export const baseConfig = {
    * A timeout never triggers a second submission of the same input id. */
   /** ADR-0074: default on; also requires the adapter resume.auto declaration. */
   autoResumeInterrupted: z.boolean().default(true),
+  /** EPIC-P114 (ADR-0153): short honesty rules sent along with the first prompt of every session
+   * and again after a compaction. Off until the comparison in T114.6 is done. */
+  sessionRules: z.object({ enabled: z.boolean().default(false) }).strict().prefault({}),
   steerWaitMs: z.number().int().min(100).max(600_000).default(30_000),
   /** T2.7 (EPIC-P2 §3 "Tages-Cap pro Rechner"): sum of every session's
    * costUsd created since 00:00 UTC today, hub-wide, not per session —

@@ -54,7 +54,6 @@ import { captureShareTarget, storeShareInbox } from "./share-inbox.ts";
 import { NotificationCenter } from "../features/notifications/presentation/NotificationCenter.tsx";
 import { TileWorkspace } from "./workspace/TileWorkspace.tsx";
 import { PhoneWindowStage } from "./windows/PhoneWindows.tsx";
-import { StatusBar } from "./shell/StatusBar.tsx";
 import { getHubStatus } from "./shell/hub-status.ts";
 import { rememberSession } from "./shell/last-session.ts";
 import { FilesLayer } from "../features/files/presentation/FilesLayer.tsx";
@@ -126,7 +125,7 @@ function Main() {
       <TooltipLayer />
       {/* EPIC-P64: die Desktop-Liste hat ihre eigene Glocke. Am Tablet und
        * bei eingeklappter Liste sitzt sie in der Fensterecke. */}
-      {wide ? (!filesWide || listCollapsed ? <NotificationCenter corner /> : null) : <NotificationCenter />}
+      {wide ? (listCollapsed ? <NotificationCenter corner /> : null) : route.view !== "list" && <NotificationCenter />}
       {staleAt && (
         <div class="topbar">
           {/* K10: tippen lädt neu — der Service Worker holt dann wieder Netz-zuerst. */}
@@ -175,7 +174,7 @@ function Main() {
         // T8.5 (AC-P8-6): from 1280 px list and session side by side.
         <div class={`split${listCollapsed ? " list-collapsed" : ""}`}>
           <aside class="split-list">
-            <App wide onOpen={openFromList} ready={() => setReady(false)} page={route.view === "list" ? route.page : "dashboard"} bell={filesWide && !listCollapsed} tileNos={tileNos} {...(route.view === "list" && route.vaultFile ? { vaultFile: route.vaultFile } : {})} />
+            <App wide focused={visibleTiles(ws)[ws.focus] ?? null} onOpen={openFromList} ready={() => setReady(false)} page={route.view === "list" ? route.page : "dashboard"} bell={!listCollapsed} tileNos={tileNos} {...(route.view === "list" && route.vaultFile ? { vaultFile: route.vaultFile } : {})} />
           </aside>
           <section class="split-detail">
             {/* EPIC-P18: up to four sessions as tiles. */}
@@ -195,12 +194,11 @@ function Main() {
 
           </section>
           <FilesLayer wide={filesWide} focusedSessionId={visibleTiles(ws)[ws.focus]?.sessionId ?? null} />
-          <StatusBar focused={visibleTiles(ws)[ws.focus] ?? null} onOpenApprovals={() => (location.hash = pageHash("approvals"))} />
         </div>
       ) : (
         <PhoneWindowStage>
       {route.view === "list" ? (
-        <App
+        <App bell
           onOpen={(session, opts) => {
             rememberSession(tileRefOf(session));
             // Mit Fundstelle: die Adresse trägt den Anker, die Sitzung geht dort

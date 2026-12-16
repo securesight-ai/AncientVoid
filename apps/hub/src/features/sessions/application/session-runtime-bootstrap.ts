@@ -17,6 +17,7 @@ import { SessionTitles } from "./session-titles.ts";
 import { SessionHandover } from "./handover-session.ts";
 import { SessionEmit } from "./session-emit.ts";
 import { SessionTurn } from "./session-turn.ts";
+import { SessionRules } from "./session-rules.ts";
 import { systemClock } from "./system-clock.ts";
 import { DEFAULT_HEARTBEAT_MS, DEFAULT_STEER_WAIT_MS } from "../domain/session-state.ts";
 import type { SessionsOptions } from "./sessions-options.ts";
@@ -90,6 +91,12 @@ export function bootstrapSessionRuntime(rt: SessionRuntime, opts: SessionsOption
   rt.logger = observability.logger ?? defaultConsoleLogger();
   rt.store = store;
   rt.registry = registry;
+  rt.rules = new SessionRules({
+    options: opts.sessionRules,
+    replay: (id) => rt.store.replay(id),
+    emit: (session, kind, payload) => rt.emitSystem(session, kind, payload),
+    warn: (msg, fields) => rt.logger.warn(msg, fields),
+  });
   rt.recovery = new SessionRecovery({
     error: (err) => rt.logger.error("automatic recovery failed", { err: String(err) }),
     events: (id) => rt.store.replay(id),
@@ -171,6 +178,7 @@ export function bootstrapSessionRuntime(rt: SessionRuntime, opts: SessionsOption
       emitSystem: (session, kind, payload) => rt.emitSystem(session, kind, payload),
       emitPrompt: (session, text, actor, attachments) => rt.emitPrompt(session, text, actor, attachments),
       forAdapter: (session, input) => rt.withAttachments(session, input),
+      rules: rt.rules,
       continueStopped: (session, input, actor) => rt.continueStopped(session, input, actor),
       context: (session) => rt.makeContext(session),
       applyBudgetTopUp: (sessionId, usd, actor) => rt.applyBudgetTopUp(sessionId, usd, actor),
@@ -268,6 +276,7 @@ export function bootstrapSessionRuntime(rt: SessionRuntime, opts: SessionsOption
     : undefined;
 
   rt.emitUC = new SessionEmit({
+    rules: rt.rules,
     store: rt.store,
     repo: rt.repo,
     logger: rt.logger,

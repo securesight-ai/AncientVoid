@@ -2,7 +2,7 @@
  * EPIC-P112 T112.50 — Gruppe L (Archiv/Löschen/Meta), ohne extends.
  */
 import type { Ack, SessionRecord, SessionStatus } from "@ancientvoid/contracts";
-import { actorKind } from "@ancientvoid/contracts";
+import { BRIDGE_TOKEN_PREFIX, actorKind } from "@ancientvoid/contracts";
 import { type LiveSession, limitFailureInEvents, limitWindow } from "../domain/session-state.ts";
 import type { HubLogger, HubMetrics } from "@ancientvoid/contracts";
 import type { EventLog, SessionCollaborators, SessionsDb } from "./ports.ts";
@@ -36,8 +36,12 @@ export interface SessionArchiveDeps {
   stop: (sessionId: string, actor?: string) => Promise<Ack>;
   teardownWorkspaceOnce: (sessionId: string, actor?: string) => Promise<"none" | "ok" | "failed">;
   tidyWorktree: (sessionId: string) => Promise<void>;
+  /** BUG-0385: Prozesse mit Session-Marker und cwd im Worktree der Session beenden. */
+  terminateSessionProcesses: (sessionId: string, worktreePath: string) => Promise<number[]>;
   pathExists: (path: string) => boolean;
   purgeSessionFiles: (sessionId: string) => Promise<void>;
+  purgeSessionArtifacts?: ((sessionId: string) => Promise<void>) | undefined;
+  revokeToken?: ((label: string) => number) | undefined;
 }
 
 export class SessionArchive {
@@ -156,8 +160,18 @@ export class SessionArchive {
       await this.deps.workspaceServices.stopAll(sessionId, (kind, payload) => (live ? this.deps.emitSystem(live, kind, payload) : Promise.resolve()));
       // BUG-0246: auch ohne worktreeSha aufräumen, falls der Ordner noch liegt;
       // remove ist resilient gegen tote/fehlende Projekt-Repos.
-      if (this.deps.worktrees && (record.worktreeSha !== null || this.deps.pathExists(this.deps.worktrees.pathFor(sessionId)))) {
+      const worktreePath = this.deps.worktrees?.pathFor(sessionId);
+      if (this.deps.worktrees && worktreePath !== undefined && (record.worktreeSha !== null || this.deps.pathExists(worktreePath))) {
         await this.deps.worktrees.remove(sessionId, record.project);
+        // BUG-0385: der Worktree ist weg — was aus der Session noch läuft
+        // (Worker, Terminal, Preview), würde sonst mit gelöschtem cwd überleben.
+        // Darf das Löschen nie scheitern lassen.
+        try {
+          const pids = await this.deps.terminateSessionProcesses(sessionId, worktreePath);
+          if (pids.length > 0) this.deps.logger.info("session processes terminated on delete", { sessionId, pids });
+        } catch (err) {
+          this.deps.logger.warn("session processes on delete not terminated", { sessionId, err: err instanceof Error ? err.message : String(err) });
+        }
       }
     } catch (err) {
       const detail = err instanceof Error ? err.message : String(err);
@@ -175,10 +189,23 @@ export class SessionArchive {
     // EPIC-P29 / BUG-0246: alle session-gebundenen Zeilen und Dateien mitnehmen.
     this.purgeSessionSidecars(sessionId);
     await this.deps.purgeSessionFiles(sessionId);
+    await this.purgeSessionArtifacts(sessionId);
+    // BUG-0384: endet die Permission-Bridge nicht sauber, blieb das Token für immer.
+    this.deps.revokeToken?.(`${BRIDGE_TOKEN_PREFIX}${sessionId}`);
     this.deps.db.prepare("DELETE FROM sessions WHERE id = ?").run(sessionId);
     this.deps.metrics?.inc("sessions_deleted");
     this.deps.logger.info("session deleted", { sessionId, adapter: record.adapter });
     return { ok: true };
+  }
+
+  /** BUG-0383: gesicherte Ergebnisse mitnehmen — ein Fehler daraus hält das Löschen nicht auf. */
+  private async purgeSessionArtifacts(sessionId: string): Promise<void> {
+    if (!this.deps.purgeSessionArtifacts) return;
+    try {
+      await this.deps.purgeSessionArtifacts(sessionId);
+    } catch (err) {
+      this.deps.logger.warn("attachment purge on delete failed", { sessionId, err: err instanceof Error ? err.message : String(err) });
+    }
   }
 
   /** SQL-Zeilen, die sonst nach dem Löschen als Orphans wachsen. */

@@ -83,7 +83,7 @@ test.describe("Glocken-Glow nach Dringlichkeit (EPIC-P64)", () => {
 });
 
 test.describe("Tablet-Split: Panel folgt der Glocke an den Fensterrand (EPIC-P64 T64.5) @tablet", () => {
-  test("Glocke und Panel stehen rechts am Fenster, nicht mitten im Bild", async ({ app, hub }) => {
+  test("Glocke steht im Listenkopf, das Panel ganz im Fenster; eingeklappt rücken beide ins Eck", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "opencode", prompt: "Kurz" });
     // @tablet läuft zusätzlich im mobile-Projekt — Viewport wie tablet-layout.spec erzwingen.
     await app.setViewportSize({ width: 800, height: 1280 });
@@ -93,10 +93,21 @@ test.describe("Tablet-Split: Panel folgt der Glocke an den Fensterrand (EPIC-P64
     await expect(app.locator(".split")).toBeVisible();
     await expect(app.locator(".notif-bell")).toBeVisible();
     const vw = await app.evaluate(() => window.innerWidth);
+    const panel = app.locator(".notif-panel");
+    // EPIC-P103 T103.5: bei sichtbarer Liste gehört die Glocke zur Status-Pille im Listenkopf.
+    await expect(app.locator(".split-list .status-pill .notif-bell")).toBeVisible();
+    await app.getByRole("button", { name: /Benachrichtigungen/ }).click();
+    await expect(panel).toBeVisible();
+    const flow = (await panel.boundingBox())!;
+    expect(flow.x, "Panel links im Bild").toBeGreaterThanOrEqual(-0.5);
+    expect(flow.x + flow.width, "Panel rechts im Bild").toBeLessThanOrEqual(vw + 0.5);
+    await app.keyboard.press("Escape");
+    await expect(panel).toHaveCount(0);
+    await app.getByRole("button", { name: "Liste einklappen" }).click();
+    await expect(app.locator(".notif-bell.corner")).toBeVisible();
     const bell = (await app.locator(".notif-bell").boundingBox())!;
     expect(vw - (bell.x + bell.width), "Glocke am Fensterrand").toBeLessThanOrEqual(14);
     await app.getByRole("button", { name: /Benachrichtigungen/ }).click();
-    const panel = app.locator(".notif-panel");
     await expect(panel).toBeVisible();
     const box = (await panel.boundingBox())!;
     expect(vw - (box.x + box.width), "Panel am Fensterrand — nicht mittig").toBeLessThanOrEqual(14);

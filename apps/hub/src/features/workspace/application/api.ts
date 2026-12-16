@@ -12,6 +12,10 @@ export interface DiscoveredProject {
   name: string;
   branch: string | null;
   isGit: boolean;
+  /** BUG-0388: linked Git-Worktree (`.git` ist eine Datei). */
+  isWorktree: boolean;
+  /** Pfad des Haupt-Checkouts — nur wenn der ebenfalls in derselben Liste entdeckt ist. */
+  worktreeOf: string | null;
 }
 
 export interface ProjectDiscoveryResult {
@@ -26,7 +30,8 @@ export interface CreateProjectResult {
 }
 
 export interface WorkspaceProjectsApi {
-  discoverProjects(roots: readonly string[]): Promise<ProjectDiscoveryResult>;
+  /** `ignore`: Ordnernamen (exakt oder \`präfix*\`), die nicht erscheinen — leere Liste = alles. */
+  discoverProjects(roots: readonly string[], ignore?: readonly string[]): Promise<ProjectDiscoveryResult>;
   isProjectPathAllowed: ProjectPathGuard;
   ensureProjectDir(projectPath: string, roots: readonly string[]): Promise<{ created: boolean; path: string }>;
   createProject(

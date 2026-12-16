@@ -341,12 +341,16 @@ async function main(): Promise<void> {
         break;
       }
       const found = sub === "prune" ? await pruneOrphanedWorkers() : await findOrphanedWorkers();
-      if (found.killServers.length === 0 && found.killSessions.length === 0) {
+      if (found.killServers.length === 0 && found.killSessions.length === 0 && found.killProcesses.length === 0) {
         console.log("keine verwaisten ancientvoid-Worker");
         break;
       }
       for (const server of found.killServers) console.log(`${t(sub === "prune" ? "removed_server" : "orphan_server")}: ${server}`);
       for (const s of found.killSessions) console.log(`${t(sub === "prune" ? "removed_session" : "orphan_session")}: ${s.name} (${s.server === DEFAULT_SERVER ? t("default_server") : s.server})`);
+      for (const p of found.killProcesses) {
+        const where = p.cwd ?? "-";
+        console.log(`${t(sub === "prune" ? "removed_process" : "orphan_process")}: pid ${p.pid} ${p.comm} · ${t("orphan_process_session")} ${p.sessionId}${p.unit ? ` · ${p.unit}` : ""} · ${t("orphan_process_reason")} (${where})`);
+      }
       break;
     }
     default:

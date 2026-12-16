@@ -43,7 +43,9 @@ test.describe("Herauslösen überall (EPIC-P43 T43.7)", () => {
 
     const placeholder = tile.locator(".detached-placeholder");
     await expect(placeholder).toContainText("Änderungen läuft in einem eigenen Fenster.");
-    await expect(app.getByRole("status", { name: "Statusleiste" })).toContainText("⧉ 1 Fenster");
+    await app.locator(".nyx-button").click();
+    await expect(app.getByRole("status", { name: "Hub-Status" })).toContainText("⧉ 1 Fenster");
+    await app.keyboard.press("Escape");
 
     await placeholder.getByRole("button", { name: "Fenster zeigen" }).click();
     await expect(popup.locator("html")).toHaveAttribute("data-focus-requests", "1");

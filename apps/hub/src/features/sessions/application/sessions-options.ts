@@ -14,6 +14,7 @@ import type {
 } from "@ancientvoid/contracts";
 import type { ToolGate } from "./tool-permissions.ts";
 import type { SessionQueue } from "../domain/session-queue.ts";
+import type { SessionRulesOptions } from "./session-rules.ts";
 import type {
   AdapterContextFactory,
   AdapterPort,
@@ -27,6 +28,7 @@ import type {
   SessionRepository,
   SessionsDb,
   TitleModelConfig,
+  TokenWiderruf,
   WorkerPort,
 } from "./ports.ts";
 import type { ApprovalGate, Workplace } from "./workspace-ports.ts";
@@ -73,6 +75,8 @@ export interface SessionsOptions {
   defaultPermissionMode?: string | null | undefined;
   mainSyncSettings?: ((projectPath: string) => MainSyncSettings) | null | undefined;
   pforte?: InferenzPforte | null | undefined;
+  /** EPIC-P114: ohne Angabe gibt es weder Regeln noch Fortschrittsdatei. */
+  sessionRules?: SessionRulesOptions | undefined;
   /** Ehemals enableToolPermissions. */
   toolPermissions?: ToolGate | null | undefined;
   /** Ehemals enableWorkspaceApprovals. */
@@ -82,6 +86,8 @@ export interface SessionsOptions {
   /** Ehemals onNotification — erster Listener. */
   notifier?: Notifier | ((n: HubNotification) => unknown) | null | undefined;
   artifacts?: ArtifactSammler | null | undefined;
+  /** BUG-0384: Bridge-Token einer Session gehören ihrem Lebenszyklus — Löschen widerruft sie. */
+  tokens?: TokenWiderruf | undefined;
   /** EPIC-P106 T106.4: was sessions von anderen core-Modulen braucht (gebunden in der Composition). */
   collaborators: SessionCollaborators;
   /** T106.64: Queue aus infrastructure, gebunden in composition. */
@@ -95,6 +101,8 @@ export interface SessionsOptions {
   pathExists?: ((path: string) => boolean) | undefined;
   createId?: (() => string) | undefined;
   purgeSessionFiles?: ((sessionId: string) => Promise<void>) | undefined;
+  /** BUG-0385: beendet Prozesse mit Session-Marker im Worktree — Composition bindet @ancientvoid/workers. */
+  terminateSessionProcesses?: ((sessionId: string, worktreePath: string) => Promise<number[]>) | undefined;
   /** Native Session-ID aus Worker-Log (Fallback wenn Events keine haben). */
   readNativeIdFromWorkerLog?:
     | ((dataDir: string, sessionId: string) => Promise<string | undefined>)

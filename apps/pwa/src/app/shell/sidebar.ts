@@ -6,8 +6,8 @@ export const SIDEBAR_ENTRIES: readonly { id: string; label: string; icon: TabIco
   { id: "search", label: "Suchen", icon: "suche" },
   { id: "projects", label: "Projektansicht", icon: "baum" },
   { id: "new", label: "Session", icon: "neu", page: "new" },
-  { id: "swarms", label: "Swarms", icon: "teams", page: "swarms" },
-  { id: "fabric", label: "Fabric", icon: "teams", page: "fabric" },
+  { id: "swarms", label: "Swarms", icon: "swarms", page: "swarms" },
+  { id: "fabric", label: "Fabric", icon: "fabric", page: "fabric" },
   { id: "media", label: "Medien", icon: "medien", page: "media" },
   { id: "analyse", label: "Analyse", icon: "graph", page: "analyse" },
   { id: "vault", label: "Notizen", icon: "notizen", page: "vault" },
@@ -18,6 +18,8 @@ export const SIDEBAR_ENTRIES: readonly { id: string; label: string; icon: TabIco
   { id: "terminal", label: "Terminal", icon: "terminal", page: "terminal" },
   { id: "releasenotes", label: "Release-Notes", icon: "verlauf", page: "releasenotes" },
   { id: "pentest", label: "Pentest", icon: "scan", page: "pentest" },
+  { id: "status", label: "Provider-Status", icon: "bericht", page: "status" },
+  { id: "pc", label: "Am PC eintippen", icon: "browser", page: "pc" },
   { id: "mockups", label: "Entwürfe", icon: "entwuerfe", page: "mockups" },
 ];
 export interface SidebarPreferences { order: string[]; hidden: string[]; minimized: boolean }

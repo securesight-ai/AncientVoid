@@ -7063,6 +7063,11 @@
       "en": "” was replaced."
     },
     {
+      "key": "newsession.worktree_suffix",
+      "de": " — Worktree",
+      "en": " — worktree"
+    },
+    {
       "key": "newsession.workplace_direct",
       "match": "Arbeitsort direkt im Ordner",
       "de": "Arbeitsort direkt im Ordner",
@@ -9681,6 +9686,21 @@
       "en": "⧉ Own window"
     },
     {
+      "key": "session.main_group",
+      "de": "Main",
+      "en": "Main"
+    },
+    {
+      "key": "session.control",
+      "de": "Steuern",
+      "en": "Controls"
+    },
+    {
+      "key": "session.danger",
+      "de": "Gefahr",
+      "en": "Danger"
+    },
+    {
       "key": "session.pause",
       "match": "Pause",
       "de": "Pause",
@@ -11821,6 +11841,42 @@
       "en": "Sessions by state"
     },
     {
+      "key": "shell.area_agents",
+      "match": "Agenten",
+      "de": "Agenten",
+      "en": "Agents"
+    },
+    {
+      "key": "shell.area_knowledge",
+      "match": "Wissen",
+      "de": "Wissen",
+      "en": "Knowledge"
+    },
+    {
+      "key": "shell.area_system",
+      "match": "System",
+      "de": "System",
+      "en": "System"
+    },
+    {
+      "key": "shell.area_sessions",
+      "match": "Sessions",
+      "de": "Sessions",
+      "en": "Sessions"
+    },
+    {
+      "key": "shell.area_account",
+      "match": "Konto",
+      "de": "Konto",
+      "en": "Account"
+    },
+    {
+      "key": "shell.area_pc",
+      "match": "Am PC eintippen",
+      "de": "Am PC eintippen",
+      "en": "Type on PC"
+    },
+    {
       "key": "shell.sidebar_configure",
       "match": "Sidebar konfigurieren",
       "de": "Sidebar konfigurieren",
@@ -11841,8 +11897,8 @@
     {
       "key": "shell.status_bar",
       "match": "Statusleiste",
-      "de": "Statusleiste",
-      "en": "Status bar"
+      "de": "Hub-Status",
+      "en": "Hub status"
     },
     {
       "key": "statistics.ab_explain",
@@ -14173,6 +14229,16 @@
       "key": "terminal.keys_row",
       "de": "Terminal-Tasten",
       "en": "Terminal keys"
+    },
+    {
+      "key": "terminal.load_failed",
+      "de": "Terminal konnte nicht geladen werden. Prüfe die Verbindung und lade die Seite neu.",
+      "en": "Could not load the terminal. Check your connection and reload the page."
+    },
+    {
+      "key": "terminal.reload",
+      "de": "Seite neu laden",
+      "en": "Reload page"
     },
     {
       "key": "terminal.no_targets",

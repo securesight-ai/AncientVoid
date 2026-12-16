@@ -119,36 +119,27 @@
   display: none;
 }
 
-/* EPIC-P23 T23.2: einheitliche Statusleiste, nur Desktop. */
-.status-bar { font-family: var(--font-code); font-variant-numeric: tabular-nums; display: none; }
-
-@media (min-width: 1280px) {
-  .status-bar {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: var(--status-bar-h);
-    padding: 0 12px;
-    box-sizing: border-box;
-    background: var(--bg-elev);
-    border-top: 1px solid var(--bg-chip);
-    font-size: var(--text-sm);
-    color: var(--fg-dim);
-    z-index: var(--z-sticky);
-  }
-  .status-item { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-  .status-item.bad { color: var(--err); }
-  .status-link { background: none; border: 0; padding: 0; font: inherit; color: var(--warn); cursor: pointer; }
-  .status-spacer { flex: 1; }
-  .status-focus { overflow: hidden; text-overflow: ellipsis; max-width: 45vw; }
-  /* Platz für die Leiste: Inhalt und Icon-Leiste enden darüber. */
-  .split { height: calc(100dvh / var(--ui-zoom) - 28px); }
-  .split-list .dock-stack { bottom: 28px; }
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--bg-chip);
 }
+.hub-status-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+  padding: 8px 0;
+  border-block: 1px solid var(--bg-chip);
+  font-variant-numeric: tabular-nums;
+}
+.hub-status-details .status-item { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; overflow-wrap: anywhere; }
+.hub-status-details .bad { color: var(--err); }
+.hub-status-details .status-link { min-height: 44px; cursor: pointer; }
+.hub-status-details .status-focus { width: 100%; }
 
 /* EPIC-P23 T23.1: "AncientVoid" ist ein Knopf in Überschriftsoptik; die zuletzt benutzte Session trägt einen Rand. */
 .brand-link { background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; letter-spacing: inherit; cursor: pointer; }
@@ -282,11 +273,6 @@
 @media (min-width: 700px) {
   #app:has(.split) { max-width: none; padding-left: 68px; }
   .split-list .dock-stack {
-    /* 2026-11-21: hier stand `inset: 0 auto 0 0` — die Kurzform setzte bottom auf 0
-     * und überschrieb damit das später im File stehende `bottom: 28px` des
-     * 1280er-Blocks. Die Icon-Leiste lief unter die Statusleiste und verdeckte deren
-     * linkes erstes Item („connected“ war abgeschnitten). Ohne `bottom` hier gilt
-     * die reservierte Höhe der Statusleiste wieder. */
     position: fixed; top: 0; left: 0; right: auto; width: 56px; margin: 0;
     border-right: 1px solid var(--bg-chip);
   }
