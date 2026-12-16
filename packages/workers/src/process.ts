@@ -1,4 +1,6 @@
 import { spawn } from "node:child_process";
+import { StringDecoder } from "node:string_decoder";
+import type { Readable } from "node:stream";
 import { spawnArgv } from "@ancientvoid/contracts";
 import type { WorkerProcess, WorkerRunner, WorkerInfo, WorkerSpec } from "@ancientvoid/contracts";
 
@@ -28,12 +30,18 @@ export class ProcessRunner implements WorkerRunner {
     const stdoutCbs = new Set<(chunk: string) => void>();
     const stderrCbs = new Set<(chunk: string) => void>();
     const exitCbs = new Set<(code: number | null) => void>();
-    proc.stdout.on("data", (d: Buffer) => {
-      for (const cb of stdoutCbs) cb(d.toString("utf8"));
-    });
-    proc.stderr.on("data", (d: Buffer) => {
-      for (const cb of stderrCbs) cb(d.toString("utf8"));
-    });
+    // BUG-0395: je Stream ein Decoder — ein angefangener Codepunkt an der Chunk-Grenze wird
+    // zurückgehalten statt als � ersetzt (wie BUG-0331 im Terminal-Stream).
+    const onOutput = (cbs: Set<(chunk: string) => void>, stream: Readable) => {
+      const decoder = new StringDecoder("utf8");
+      const emit = (text: string) => {
+        if (text) for (const cb of cbs) cb(text);
+      };
+      stream.on("data", (d: Buffer) => emit(decoder.write(d)));
+      stream.on("end", () => emit(decoder.end()));
+    };
+    onOutput(stdoutCbs, proc.stdout);
+    onOutput(stderrCbs, proc.stderr);
     // BUG-0119: schließt das Kind seine Eingabe, kommt EPIPE asynchron als 'error' — ohne Handler beendet
     // das den ganzen Hub. Sichtbar machen statt abstürzen oder still verwerfen (fail loud).
     const stdinFailed = (reason: string) => {
