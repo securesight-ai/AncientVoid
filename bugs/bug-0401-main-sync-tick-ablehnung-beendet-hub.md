@@ -1,7 +1,7 @@
 ---
 id: BUG-0401
 slug: main-sync-tick-ablehnung-beendet-hub
-status: open
+status: done
 severity: S2
 area: workspace
 instance: dev
@@ -88,3 +88,40 @@ und `:103` (`void this.tick()` und `.finally` ohne `catch`), `:119`
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (URL in `forge:`)
 - [ ] `bugfix` oder offen lassen
+
+## Fix (16.12.2026)
+
+**Ursache:** `apps/hub/src/features/workspace/application/main-sync-scheduler.ts` —
+`tick()` hängt an `runDueProjects()` nur `.finally`, kein `.catch`, während Timer
+und Hub-Start `void tick()` aufrufen: jede Ablehnung aus dem Takt wird auf
+Prozessebene unbehandelt. Geschützt war nichts: `settingsFor` (ungeschützt je
+Projekt), `candidates()`, und `apply` im auto-merge-Pfad — das echte
+`mainSyncApply` wirft „Session nicht gefunden oder nicht live“ für eine Session,
+die seit `candidates()` beendet wurde.
+
+**Änderung:**
+
+- `tick()` verspricht „leistet nie eine Ablehnung“: was aus dem Takt durchschlägt,
+  wird über `deps.warn` gemeldet (`main-sync: Takt abgebrochen` mit Fehlertext),
+  Takt und Timer laufen weiter.
+- `settingsFor` je Projekt abgefangen: Projekt wird übersprungen (bleibt fällig),
+  Warnung mit `projectPath` und Fehler; die anderen Projekte laufen weiter.
+- `apply` im auto-merge-Pfad: Ablehnung für eine nicht mehr live Session (nicht
+  mehr in `candidates()`) ist ein veralteter Kandidat — keine Meldung, kein Fehler
+  (`gone`). Für eine weiter lebende Session: eine `failed`-Meldung mit Session,
+  Projekt und Fehlertext, entprellt über den vorhandenen BUG-0224-Mechanismus.
+- `warn` als Dep; Production verkabelt den Hub-Logger
+  (`composition/main-sync.ts`, `boot-services.ts`).
+
+**Test** (`apps/hub/test/features/workspace/main-sync-scheduler.test.ts`, Listener
+auf `process.unhandledRejection`): a `settingsFor` wirft; b echtes
+`SessionMainSync.apply` für eine zwischen Fetch und Apply beendete Session;
+`candidates()` wirft; `apply` wirft für eine lebende Session. Alle vier ohne Fix
+rot (`expected [ Error: … ] to have a length of +0 but got 1`, u. a. `Error:
+Session nicht gefunden oder nicht live`), mit Fix grün.
+
+**Gates:** `npx vitest run apps/hub/test/features/workspace
+apps/hub/test/features/sessions` 81 Dateien / 515 Tests grün; `npm run lint` und
+`npm run typecheck` grün.
+
+**PR:** folgt (Link-Commit).
