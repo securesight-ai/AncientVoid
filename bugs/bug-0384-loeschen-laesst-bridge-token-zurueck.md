@@ -1,11 +1,11 @@
 ---
 id: BUG-0384
 slug: loeschen-laesst-bridge-token-zurueck
-status: open
+status: done
 severity: S3
 area: identity
 instance: dev
-commit: "81b1246f2"
+commit: "52bfbe310"
 forge: "https://github.com/securesight-ai/AncientVoid/issues/1282"
 epic: "EPIC-P29"
 created: 2026-12-16
@@ -64,6 +64,7 @@ SELECT count(*) FROM device_tokens WHERE id = 'bridge:<id>';   -- 1
 | Ring | Befehl / Datei | Stand vor dem Fix |
 |---|---|---|
 | Unit | `npx vitest run apps/hub/test/features/approvals/approvals.test.ts` | kein Fall „Session löschen bei unerreichbarer Bridge entfernt `bridge:<id>`" |
+| Integration | `npx vitest run apps/hub/test/features/attachments/delete-session.integration.test.ts` | nach dem Fix grün (3 Fälle); ohne Fix rot: „expected [ …(2) ] to not include 'bridge:…'“ |
 
 ## Eingrenzung
 
@@ -72,8 +73,19 @@ Die Revocation hängt allein am Abbau der Permission-Bridge
 `purgeSessionSidecars` (`archive-session.ts:185`) kennt `device_tokens`
 nicht. Erreicht der Abbau die Pane nicht, bleibt der Token.
 
+## Fix
+
+`SessionArchive.deleteNow` (`archive-session.ts`) widerruft `bridge:<sessionId>`
+jetzt in jedem Fall über `deps.revokeToken`; der Hafen `TokenWiderruf` liegt in
+`sessions/application/ports.ts` (sessions importiert identity nicht), gebunden über
+`SessionsOptions.tokens` ← `wireSessions({ tokens })` ← `bootSessions` (`identity.tokens`).
+Das Label baut `deleteNow` aus `BRIDGE_TOKEN_PREFIX` (contracts), derselbe Wert wie in
+`createPermissionBridge`. Ein Fehler beim Widerruf wird weitergeworfen. Grenze: der Test
+legt das Token ohne Bridge-Aufbau an — welcher Schaltzugang die Bridge nicht abbaut,
+bleibt wie in der Akte unbelegt; der Löschpfad hängt davon nicht mehr ab.
+
 ## Handoff
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix` oder offen lassen
