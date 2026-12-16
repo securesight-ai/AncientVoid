@@ -36,6 +36,8 @@ export interface SessionArchiveDeps {
   stop: (sessionId: string, actor?: string) => Promise<Ack>;
   teardownWorkspaceOnce: (sessionId: string, actor?: string) => Promise<"none" | "ok" | "failed">;
   tidyWorktree: (sessionId: string) => Promise<void>;
+  /** BUG-0385: Prozesse mit Session-Marker und cwd im Worktree der Session beenden. */
+  terminateSessionProcesses: (sessionId: string, worktreePath: string) => Promise<number[]>;
   pathExists: (path: string) => boolean;
   purgeSessionFiles: (sessionId: string) => Promise<void>;
   purgeSessionArtifacts?: ((sessionId: string) => Promise<void>) | undefined;
@@ -158,8 +160,18 @@ export class SessionArchive {
       await this.deps.workspaceServices.stopAll(sessionId, (kind, payload) => (live ? this.deps.emitSystem(live, kind, payload) : Promise.resolve()));
       // BUG-0246: auch ohne worktreeSha aufräumen, falls der Ordner noch liegt;
       // remove ist resilient gegen tote/fehlende Projekt-Repos.
-      if (this.deps.worktrees && (record.worktreeSha !== null || this.deps.pathExists(this.deps.worktrees.pathFor(sessionId)))) {
+      const worktreePath = this.deps.worktrees?.pathFor(sessionId);
+      if (this.deps.worktrees && worktreePath !== undefined && (record.worktreeSha !== null || this.deps.pathExists(worktreePath))) {
         await this.deps.worktrees.remove(sessionId, record.project);
+        // BUG-0385: der Worktree ist weg — was aus der Session noch läuft
+        // (Worker, Terminal, Preview), würde sonst mit gelöschtem cwd überleben.
+        // Darf das Löschen nie scheitern lassen.
+        try {
+          const pids = await this.deps.terminateSessionProcesses(sessionId, worktreePath);
+          if (pids.length > 0) this.deps.logger.info("session processes terminated on delete", { sessionId, pids });
+        } catch (err) {
+          this.deps.logger.warn("session processes on delete not terminated", { sessionId, err: err instanceof Error ? err.message : String(err) });
+        }
       }
     } catch (err) {
       const detail = err instanceof Error ? err.message : String(err);

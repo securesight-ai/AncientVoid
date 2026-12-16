@@ -21,8 +21,8 @@ function git(cwd, ...args) { return execFileSync("git", args, { cwd, encoding: "
 function mirrorForApply() {
   const root = join(tmp, "repo");
   mkdirSync(root, { recursive: true });
-  for (const p of [".claude", "docs", "epics", "bugs", "scripts", "AGENTS.md", "CONTRIBUTING.md", "package.json", "setup.sh"]) {
-    cpSync(join(here, "..", p), join(root, p), { recursive: true });
+  for (const p of [".claude", ".agents", "docs", "epics", "bugs", "scripts", "AGENTS.md", "CONTRIBUTING.md", "package.json", "setup.sh"]) {
+    cpSync(join(here, "..", p), join(root, p), { recursive: true, verbatimSymlinks: true });
   }
   git(root, "init", "-q"); git(root, "config", "user.email", "t@t"); git(root, "config", "user.name", "t");
   git(root, "add", "-A"); git(root, "commit", "-qm", "init");

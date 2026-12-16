@@ -10,13 +10,15 @@ const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, "..", "..", "..", "..", "..");
 
 describe("scanProjectSkills — real repo inventory (T1.5-10, AC-P1.5-10)", () => {
-  it("finds exactly this repo's real 21 skills and 3 agents, no exceptions included", async () => {
+  it("finds exactly this repo's real 23 skills and 3 agents, no exceptions included", async () => {
     const items = await scanProjectSkills(repoRoot);
     const skills = items.filter((i) => i.kind === "skill").map((i) => i.name).sort();
     const agents = items.filter((i) => i.kind === "agent").map((i) => i.name).sort();
 
     expect(skills).toEqual(
       [
+        "ancientvoid-fleet-strecke",
+        "ancientvoid-hub-suche",
         "architecture-best-practices",
         "bug-report",
         "bugfix",

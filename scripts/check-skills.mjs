@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 // check:skills — Lint für .claude/skills (EPIC-P72 T72.3, ADR-0100).
 // Prüfungen: Frontmatter (name = Ordner), description 40–300, Body ≤ 8 000,
-// Kette inkl. extends ≤ CHAIN_BLOCK_MAX (aus skills.ts gelesen), Summe der
+// Kette inkl. extends ≤ CHAIN_BLOCK_MAX (aus skill-chain.ts gelesen), Summe der
 // Beschreibungen ≤ Ratchet-Wert im Regelkatalog, relative Links und
 // scripts/-Pfade existieren, npm-run-Nennung existiert, README-Tabelle
 // vollständig, Regel-Anker wörtlich, Regel-ID in ≥ 1 expected.json.
 // Ausgabe: eine Zeile je Befund, am Ende die Budget-Tabelle (Tokens = Zeichen/4,
 // Schätzung). Exit 0/1/2 = ok/Befund/Fehler. --fix nur bei eindeutigen Renames.
-import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join, dirname, relative } from "node:path";
 
@@ -59,7 +59,7 @@ function skillDirs(root) {
 }
 
 function chainBlockMax(root) {
-  const src = join(root, "packages", "core", "src", "modules", "skills", "skills.ts");
+  const src = join(root, "apps", "hub", "src", "features", "skills", "infrastructure", "skill-chain.ts");
   const m = existsSync(src) && /CHAIN_BLOCK_MAX\s*=\s*([\d_]+)/.exec(readFileSync(src, "utf8"));
   return m ? Number(m[1].replace(/_/g, "")) : null;
 }
@@ -142,6 +142,8 @@ export async function checkSkills(root, { fix = false } = {}) {
       findings.push({ skill: name, pruefung: "frontmatter", detail: "fehlt" });
     } else {
       if (fm.data.name !== name) findings.push({ skill: name, pruefung: "frontmatter-name", detail: `${fm.data.name ?? "-"}/${name}` });
+      // Unmaskiertes ": " ist ungültiges YAML — pi lädt so einen Skill nicht (P114 T114.2).
+      if (/^description:\s+(?!["'>|]).*:\s/m.test(text.slice(0, fm.consumed))) findings.push({ skill: name, pruefung: "description-yaml", detail: "Doppelpunkt in der Beschreibung — Wert in Anführungszeichen setzen" });
       const desc = fm.data.description ?? "";
       if (desc.length < DESC_MIN || desc.length > DESC_MAX) findings.push({ skill: name, pruefung: "description", detail: `${desc.length}/${DESC_MIN}-${DESC_MAX}` });
       else budgets.push({ skill: name, chars: desc.length, kind: "description" });
@@ -190,6 +192,20 @@ export async function checkSkills(root, { fix = false } = {}) {
       const renamed = fix ? gitNpmRename(root, m[1]) : null;
       if (renamed) fixable.push({ file, from: `npm run ${m[1]}`, to: `npm run ${renamed}` });
       else findings.push({ skill: name, pruefung: "npm-run", detail: m[1] });
+    }
+  }
+
+  // Ein Bestand für alle Anbieter: .agents/skills muss auf .claude/skills zeigen (P114 §3.6).
+  const agentsSkills = join(root, ".agents", "skills");
+  if (existsSync(join(root, ".agents")) || existsSync(join(root, "AGENTS.md"))) {
+    for (const name of skills) {
+      const viaAgents = join(agentsSkills, name, "SKILL.md");
+      if (!existsSync(viaAgents)) findings.push({ skill: name, pruefung: "agents-link", detail: "nicht über .agents/skills erreichbar (Symlink → ../.claude/skills)" });
+    }
+    if (existsSync(agentsSkills) && realpathSync(agentsSkills) !== realpathSync(join(root, ".claude", "skills"))) {
+      for (const name of readdirSync(agentsSkills).filter((d) => !skills.includes(d) && existsSync(join(agentsSkills, d, "SKILL.md")))) {
+        findings.push({ skill: name, pruefung: "agents-link", detail: "liegt nur in .agents/skills — nach .claude/skills verschieben" });
+      }
     }
   }
 

@@ -1,6 +1,6 @@
 ---
 name: factory
-description: Orchestrator-Skill des Factory-Workflows (aus dem Harness-Template): Status lesen, Stories zerlegen, Bahn A/B wählen, verify-Gates und Abnahme gegen das PRD. Aktiv bei factory-Aufträgen, Spiel-/UI-Projekten mit PRD und .factory/.
+description: "Orchestrator des Factory-Workflows: Status lesen, Stories zerlegen, Bahn A/B wählen, verify-Gates und Abnahme gegen das PRD. Aktiv bei factory-Aufträgen, Spiel-/UI-Projekten mit PRD und .factory/."
 ---
 
 # Factory im Projekt

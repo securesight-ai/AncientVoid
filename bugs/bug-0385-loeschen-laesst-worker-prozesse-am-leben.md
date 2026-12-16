@@ -1,7 +1,7 @@
 ---
 id: BUG-0385
 slug: loeschen-laesst-worker-prozesse-am-leben
-status: open
+status: done
 severity: S2
 area: sessions
 instance: dev
@@ -80,6 +80,7 @@ $ systemctl --user list-units 'tmux-spawn-*.scope' --no-legend | wc -l
 | Ring | Befehl / Datei | Stand vor dem Fix |
 |---|---|---|
 | Unit | `npx vitest run apps/hub/test/features/sessions/` (Löschen mit nicht erreichbarer Bridge) | kein Fall, der nach `DELETE` Prozesse mit Marker und cwd im Worktree zählt |
+| Integration | `apps/hub/test/features/sessions/delete-session-processes.integration.test.ts` (Skip ohne `/proc`) | nach dem Fix: echte `sleep`-Kinder mit Marker und cwd im Worktree (Wurzel und Unterordner) sind nach `delete` beendet; Marker mit cwd außerhalb und ohne Marker im selben Ordner laufen weiter; ein Fehler beim Beenden scheitert das Löschen nicht und wird als `warn` sichtbar |
 
 ## Eingrenzung
 
@@ -88,8 +89,21 @@ $ systemctl --user list-units 'tmux-spawn-*.scope' --no-legend | wc -l
 entfernt den Worktree; Prozesse, die nicht als Service registriert sind und
 deren Pane nicht mehr erreichbar ist, bleiben.
 
+## Fix
+
+`deleteNow` beendet nach dem Entfernen des Worktrees alle Prozesse mit
+`ANCIENTVOID_SESSION_ID=<id>`, deren cwd (ohne ` (deleted)`) unter
+`worktrees.pathFor(<id>)` liegt — exaktes Präfix, strikt nach PID (SIGTERM,
+Karenz, SIGKILL). Die Aufnahme kommt aus `packages/workers`
+(`terminateSessionWorktreeProcesses`, dieselben `/proc`-Leser wie die
+Waisen-Entscheidung aus BUG-0387) und wird über den Port
+`terminateSessionProcesses` gebunden (`sessionIoPorts`, Composition). Fehler
+werden als `logger.warn` sichtbar und scheitern das Löschen nicht; ohne
+Worktree oder ohne `/proc` passiert nichts. Stop/Archivieren bekommen
+bewusst keinen Scope-Kill.
+
 ## Handoff
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix` — behoben

@@ -1,7 +1,7 @@
 ---
 id: BUG-0387
 slug: hubctl-workers-uebersieht-waisen-ohne-tmux-session
-status: open
+status: done
 severity: S3
 area: workers
 instance: dev
@@ -64,6 +64,7 @@ $ systemctl --user list-units 'tmux-spawn-*.scope' --no-legend | wc -l
 | Ring | Befehl / Datei | Stand vor dem Fix |
 |---|---|---|
 | Unit | `npx vitest run packages/workers/test/orphans.test.ts` | `findOrphanedWorkers` nur mit `list-sessions` belegt; kein Fall „Prozess mit Marker, keine tmux-Session" |
+| Unit | `packages/workers/test/orphans.test.ts` — `session-processes (BUG-0387)`, `terminateProcesses` | nach dem Fix: Waise aus gelöschter Session mit gelöschtem cwd; bleibt bei Session noch da, ohne Marker, lebender tmux-Session, cwd außerhalb, ohne Hub; SIGTERM → Karenz → SIGKILL nur für Überlebende |
 
 ## Eingrenzung
 
@@ -71,8 +72,21 @@ $ systemctl --user list-units 'tmux-spawn-*.scope' --no-legend | wc -l
 `list-sessions` der tmux-Server aus (Zeile 83); Prozesse, deren tmux-Server
 weg ist, kennt es nicht.
 
+## Fix
+
+`packages/workers/src/session-processes.ts` nimmt `/proc` auf (injizierbare
+Leser: PID, comm, cwd per readlink inkl. Suffix ` (deleted)`, cgroup-Unit,
+env-Marker) und entscheidet rein in `decideSessionOrphans`: Waise genau dann,
+wenn der Marker `ANCIENTVOID_SESSION_ID=<id>` gesetzt ist, auf keinem
+bekannten tmux-Server `@ancientvoid_session=<id>` lebt und der cwd (ohne
+`(deleted)`) unter `<root>/worktrees/<id>` eines lebenden Hubs liegt, in dem
+`<root>/sessions/<id>` fehlt. Kein Hub bekannt oder cwd außerhalb (gemeinsame
+Daemons) → bleibt. `findOrphanedWorkers`/`pruneOrphanedWorkers` liefern die
+Treffer als `killProcesses` und beenden sie per PID (SIGTERM, Karenz,
+SIGKILL); `hubctl workers list|prune` geben sie aus.
+
 ## Handoff
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix` — behoben
