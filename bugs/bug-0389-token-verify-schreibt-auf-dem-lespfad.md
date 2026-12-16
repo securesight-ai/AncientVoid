@@ -1,11 +1,11 @@
 ---
 id: BUG-0389
 slug: token-verify-schreibt-auf-dem-lespfad
-status: open
+status: done
 severity: S2
 area: identity
 instance: dev
-commit: "81b1246f2"
+commit: "dcbbe38eb"
 forge: "https://github.com/securesight-ai/AncientVoid/issues/1288"
 epic: "EPIC-P0"
 created: 2026-12-16
@@ -75,6 +75,7 @@ Fehler: SqliteError: database is locked
 | Ring | Befehl / Datei | Stand vor dem Fix |
 |---|---|---|
 | Unit | `npx vitest run apps/hub/test/features/identity/tokens.test.ts` | kein Fall „zweiter Schreiber hält die Sperre, `verify` bleibt `true`" |
+| Unit | dieselbe Datei | nach dem Fix grün (7 Fälle); ohne Fix rot: „Error: database is locked“ |
 
 ## Eingrenzung
 
@@ -83,8 +84,18 @@ setzt das UPDATE ohne Fehlerbehandlung auf dem Lesepfad. Dazu
 `apps/hub/src/composition/db.ts:22,36` — `new DatabaseSync(path)` ohne
 Sperrfrist (`timeout`), WAL.
 
+## Fix
+
+`verify` fängt um das eine `UPDATE device_tokens SET last_used_at` nur SQLITE_BUSY
+(`errcode` 5, „database is locked“) ab; die Entscheidung stammt aus dem SELECT davor,
+andere Fehler werden weitergeworfen. Bewusst keine Sperrfrist (`timeout`/`busy_timeout`)
+an der Verbindung: `node:sqlite` ist synchron, der Hub single-threaded — jede Wartezeit
+blockierte die Ereignisschleife, solange der zweite Schreiber die Sperre hält. Grenze:
+während der Sperre bleibt `last_used_at` dieses Tokens zurück, der nächste Verify ohne
+Sperre schreibt es wieder.
+
 ## Handoff
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix` oder offen lassen
