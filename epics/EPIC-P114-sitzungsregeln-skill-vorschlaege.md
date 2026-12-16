@@ -161,8 +161,8 @@ Je Aufgabe ein Zweig und ein PR. Start, sobald dieses Epic in `main` ist.
 - [x] **T114.2** [PR #1294](https://github.com/securesight-ai/AncientVoid/pull/1294). Skill-Bestand nach §3.6 zusammenführen, Prüfung in `check:skills` mit Test. Codex gegen einen verlinkten Skill prüfen. → AC-P114-2
 
 **Regeln und Projekteinstellung**
-- [ ] **T114.3** ADR-0153 und Verträge: Regelfassung, Projekteinstellung mit Pfadprüfung, gemeinsame Erkennung „Kompaktierung beendet“. ADR-Akzeptanz durch einen Menschen. K5. → AC-P114-3, AC-P114-5
-- [ ] **T114.4** Zustellung im Hub samt Nachweis-Ereignis, Wiederholung nach Kompaktierung und Wiederherstellung nach Neustart. K5, K7. → AC-P114-3, AC-P114-4
+- [x] **T114.3** [PR #1300](https://github.com/securesight-ai/AncientVoid/pull/1300). ADR-0153 und Verträge: Regelfassung, Projekteinstellung mit Pfadprüfung, gemeinsame Erkennung „Kompaktierung beendet“. ADR-Akzeptanz durch einen Menschen. K5. → AC-P114-3, AC-P114-5
+- [x] **T114.4** [PR #1300](https://github.com/securesight-ai/AncientVoid/pull/1300). Zustellung im Hub samt Nachweis-Ereignis, Wiederholung nach Kompaktierung und Wiederherstellung nach Neustart. K5, K7. → AC-P114-3, AC-P114-4
 - [ ] **T114.5** Einstellungen in der PWA: Regeltext lesen, Fortschrittsdatei je Projekt, Hinweis auf Worktrees. E2E-Spec für Handy und Desktop. → AC-P114-5
 - [ ] **T114.6** Vergleich nach P90 §3.6 mit und ohne Regeln, mindestens fünf Paare je Aufgabe. Vorab Korpus, Metrik und Kostenrahmen festlegen und vom Nutzer freigeben lassen. Danach Standard entscheiden. → AC-P114-6
 
