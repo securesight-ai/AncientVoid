@@ -1,7 +1,7 @@
 ---
 id: BUG-0408
 slug: reparatur-holt-archivierte-zurueck
-status: open
+status: done
 severity: S2
 area: server
 instance: dev
@@ -68,4 +68,24 @@ allein `session-steer.ts` (BUG-0391) und `approval-flow.ts` lehnen ab.
 
 - [ ] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (URL in `forge:`)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix`
+
+## Fix (16.12.2026)
+
+Ursache: `apps/hub/src/features/sessions/application/resume-session.ts:317` (`repairNow`) rief
+`continueStopped` ohne Blick auf `archived`; `session-recover-one.ts:138` und
+`session-heartbeat.ts:49` planten die automatische Wiederaufnahme auch für Archivierte.
+
+Änderung: Reparieren lehnt mit `ARCHIVED_DETAIL` ab (ablehnen statt automatisch aus dem Archiv
+holen — das Archiv ist eine ausdrückliche Entscheidung). Recovery und Heartbeat planen für
+archivierte Sessions nicht mehr ein. Kein Contract, keine Route geändert.
+
+Test: `repair.test.ts` („BUG-0408: Reparieren einer archivierten Session startet sie nicht neu“,
+inkl. Gegenprobe nach `archived:false`) und `interrupted-session.integration.test.ts` („BUG-0408:
+… nach dem Neustart nicht automatisch fortgesetzt“). Rot ohne Fix (200 statt 422; `working` statt
+`interrupted`), grün mit Fix. Kein bestehender Test angepasst.
+
+Grenze: Heartbeat-Zweig ohne eigenen Test (Interval 60 s); vom Recovery-Test nicht erreicht.
+
+Gates: repair, interrupted-session.integration, interrupted-status, steer-lease, limit-auto-resume,
+recovery-parallel, p112-characterization-recover grün (51); `npm run lint`, `npm run typecheck` grün.
