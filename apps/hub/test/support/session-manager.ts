@@ -80,7 +80,7 @@ function testWorkspaceCollaborators(db: HubDatabase, events: EventLog): SessionC
   };
 }
 
-import { resolveSkillChain, withSkillChain } from "./skill-chain-double.ts";
+import { resolveSkillChain, withSkillChain } from "../../src/features/skills/infrastructure/skill-chain.ts";
 
 export function testSessionCollaborators(
   db: HubDatabase,
@@ -91,8 +91,6 @@ export function testSessionCollaborators(
 ): SessionCollaborators {
   return {
     discovery: { dedupeDiscovered, filterDiscovered, pageDiscovered, defaultOpencodeDataDir, readOpenCodeMirrorDelta },
-    // EPIC-P106 T106.25: die echten Helfer wohnen im Feature skills (apps/hub), das core nicht
-    // importieren darf — hier steht das Doppel (siehe skill-chain-double.ts).
     skills: { resolveSkillChain, withSkillChain },
     // EPIC-P106 T106.56: die Fläche wohnt im Hub; Kern-Tests stehen auf dem Doppel, Hub-Tests
     // reichen die echten Verfahren nach (Muster artifactHelpers).

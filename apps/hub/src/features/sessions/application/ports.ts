@@ -193,7 +193,7 @@ export interface SessionCollaborators {
     ): { info: { title: string | null; project: string | null; lastActivityMs: number | null }; watermark: number; events: MirrorEreignis[] } | null;
   };
   skills: {
-    resolveSkillChain(projectPath: string, skillName: string): Promise<{ names: string[]; block: string } | null>;
+    resolveSkillChain(projectPath: string, skillName: string): Promise<{ names: string[]; block: string; agentsOnly?: boolean } | null>;
     withSkillChain(prompt: string, block: string): string;
   };
   notifications: {

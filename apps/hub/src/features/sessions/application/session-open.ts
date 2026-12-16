@@ -123,7 +123,11 @@ export class SessionOpen {
     // injizieren. Bei fortbestehendem Kontext wird der Block nur einmal
     // geliefert; ein Neustart ohne Resume (resumed === false) ist neu.
     const caps = this.deps.registry.get(session.record.adapter)?.capabilities;
-    if (caps?.nativeSkills === true) return text;
+    // Ausnahme (EPIC-P114): einen Skill nur aus `.agents/skills` findet er nicht.
+    if (caps?.nativeSkills === true) {
+      session.skillByHub ??= (await this.deps.collaborators.skills.resolveSkillChain(session.record.project, session.skillName))?.agentsOnly === true;
+      if (!session.skillByHub) return text;
+    }
     if (
       caps?.nativeResume !== "none" &&
       session.skillChainInjected &&
@@ -331,7 +335,7 @@ export class SessionOpen {
             ...(session.record.permissionMode
               ? { permissionMode: session.record.permissionMode }
               : {}),
-            ...(session.skillName ? { skill: session.skillName } : {}),
+            ...(session.skillName && !session.skillByHub ? { skill: session.skillName } : {}),
             ...(native ? { resumeSessionId: native } : {}),
           },
         },

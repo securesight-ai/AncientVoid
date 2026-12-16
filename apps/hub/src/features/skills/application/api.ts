@@ -24,6 +24,8 @@ export interface ResolvedSkillChain {
   names: string[];
   /** Prompt text. Events keep the names only — this body must stay out of them. */
   block: string;
+  /** Liegt nur unter `.agents/skills` — Claude lädt ihn nicht selbst. */
+  agentsOnly?: boolean;
 }
 
 /** Die API des Features — eine Form für die Routen, composition und die presentation-Ports. */

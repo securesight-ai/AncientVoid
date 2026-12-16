@@ -101,6 +101,8 @@ export interface LiveSession {
   budgetWarned: boolean;
   /** Selected skill, so a later steer reloads the same extends chain. */
   skillName?: string;
+  /** EPIC-P114: der Harness lädt Skills selbst, findet diesen aber nicht — dann liefert der Hub. */
+  skillByHub?: boolean;
   /** T5.4: provider workers of this session that have not exited yet. */
   activeWorkers?: number;
   /** Expected exits of per-turn workers killed by an explicit park. */

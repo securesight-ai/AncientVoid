@@ -6,6 +6,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import type { SkillOrAgent } from "@ancientvoid/contracts";
 import { parseFrontmatter } from "../domain/frontmatter.ts";
+import { maySkillDir, SKILL_DIRS } from "./skill-dirs.ts";
 
 export async function readFrontmatter(filePath: string): Promise<{ name?: string; description?: string; extends?: string[] } | null> {
   try {
@@ -15,13 +16,6 @@ export async function readFrontmatter(filePath: string): Promise<{ name?: string
   }
 }
 
-/**
- * Scans `<projectPath>/.claude/skills/` (each subdirectory with a
- * `SKILL.md`) and `<projectPath>/.claude/agents/` (each `*.md` file).
- * A project with no `.claude/` at all yields an empty list, never an
- * error — matches this project's own "no .claude, no skills" reality for
- * most target repos, not a misconfiguration.
- */
 function withExtends(
   item: { kind: SkillOrAgent["kind"]; name: string; description: string },
   meta: { extends?: string[] },
@@ -34,30 +28,34 @@ function withExtends(
   };
 }
 
+/** Ein fehlendes Verzeichnis ist kein Fehler, es gibt dort nur nichts anzubieten. */
+async function scanSkills(root: string, layer?: SkillOrAgent["layer"]): Promise<SkillOrAgent[]> {
+  const found = new Map<string, SkillOrAgent>();
+  for (const dir of SKILL_DIRS) {
+    const entries = await readdir(join(root, dir), { withFileTypes: true }).catch(() => []);
+    for (const entry of entries) {
+      // `_shared/` has no SKILL.md (helper dir, EPIC-P1.5 §3.5) and drops out here.
+      const meta = maySkillDir(entry) ? await readFrontmatter(join(root, dir, entry.name, "SKILL.md")) : null;
+      if (!meta) continue;
+      const name = meta.name ?? entry.name;
+      if (!found.has(name)) found.set(name, withExtends({ kind: "skill", name, description: meta.description ?? "" }, meta, layer));
+    }
+  }
+  return [...found.values()];
+}
+
+/**
+ * Scans the project's skill directories (`SKILL_DIRS`, each subdirectory with a
+ * `SKILL.md`) and `<projectPath>/.claude/agents/` (each `*.md` file).
+ * A project without any of them yields an empty list, never an error.
+ */
 export async function scanProjectSkills(
   projectPath: string,
   options?: { baseRoot?: string },
 ): Promise<SkillOrAgent[]> {
   const items: SkillOrAgent[] = [];
 
-  try {
-    const skillsDir = join(projectPath, ".claude", "skills");
-    const entries = await readdir(skillsDir, { withFileTypes: true });
-    for (const entry of entries) {
-      // Real, observed exceptions (EPIC-P1.5 §3.5): `_shared/` has no
-      // SKILL.md (helper dir, not a skill); `README.md` and
-      // `skill-template.md` are loose files, not directories — the
-      // isDirectory() check alone already excludes those two, and the
-      // missing-SKILL.md check below excludes `_shared/` without a
-      // special case.
-      if (!entry.isDirectory()) continue;
-      const meta = await readFrontmatter(join(skillsDir, entry.name, "SKILL.md"));
-      if (!meta) continue;
-      items.push(withExtends({ kind: "skill", name: meta.name ?? entry.name, description: meta.description ?? "" }, meta));
-    }
-  } catch {
-    // no .claude/skills directory — not an error, just nothing to offer.
-  }
+  items.push(...(await scanSkills(projectPath)));
 
   try {
     const agentsDir = join(projectPath, ".claude", "agents");
@@ -91,24 +89,7 @@ export async function scanProjectSkills(
 
   const baseRoot = options?.baseRoot;
   if (baseRoot && resolve(baseRoot) !== resolve(projectPath)) {
-    try {
-      const skillsDir = join(baseRoot, ".claude", "skills");
-      const entries = await readdir(skillsDir, { withFileTypes: true });
-      for (const entry of entries) {
-        if (!entry.isDirectory()) continue;
-        const meta = await readFrontmatter(join(skillsDir, entry.name, "SKILL.md"));
-        if (!meta) continue;
-        items.push(
-          withExtends(
-            { kind: "skill", name: meta.name ?? entry.name, description: meta.description ?? "" },
-            meta,
-            "base",
-          ),
-        );
-      }
-    } catch {
-      // no base catalog yet
-    }
+    items.push(...(await scanSkills(baseRoot, "base")));
   }
 
   return items;
