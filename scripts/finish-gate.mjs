@@ -51,6 +51,23 @@ function gh(args) {
   return res.stdout.trim();
 }
 
+/**
+ * `gh pr merge` scheitert mit „Base branch was modified“, wenn main sich im Moment des Merges
+ * bewegt (viele PRs gleichzeitig) — der PR war grün, nur der Zeitpunkt war schlecht. Das ist
+ * ein Wiederholungsfall, kein Urteil: neu versuchen, jeden anderen Fehler sofort weiterreichen.
+ */
+function ghMergeRetry(args, tries = 5) {
+  const waitMs = Number(process.env.FINISH_GATE_RETRY_MS ?? 4000);
+  for (let i = 1; ; i++) {
+    try {
+      return gh(args);
+    } catch (err) {
+      if (i >= tries || !/Base branch was modified/i.test(String(err.message))) throw err;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, waitMs * i);
+    }
+  }
+}
+
 function git(cwd, args) {
   const res = spawnSync("git", args, { cwd, encoding: "utf8" });
   if (res.status !== 0) throw new Error(`git ${args[0]}: ${lastLines(res)}`);
@@ -212,7 +229,7 @@ function main() {
       for (const m of r.missing) console.error(`  - ${m.check}: ${m.detail}`);
     }
     if (r.ok && opts.command === "merge") {
-      gh(["pr", "merge", String(r.pr.number), "--auto", "--merge", "--delete-branch"]);
+      ghMergeRetry(["pr", "merge", String(r.pr.number), "--auto", "--merge", "--delete-branch"]);
       console.log(`finish-gate: Auto-Merge eingestellt für PR #${r.pr.number}`);
     } else if (!r.ok && r.pendingOnly && opts.pendingOk) {
       if (!opts.json) console.log(`finish-gate: PR #${r.pr.number} wartet auf ${r.missing.length} Check(s) — Head ${r.pr.headSha.slice(0, 8)}`);
