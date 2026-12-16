@@ -85,8 +85,7 @@ neu verbinden holt sie zurück — im Bericht sagen.
 
 ## Vier Nachträge aus dem Betrieb (02.12.2026, alle gemessen)
 
-- **`PROGRESS.md` ist getrackt und verschiebt `checkoutSha`.** Nach einem Commit auf den
-  Lagebericht meldet der Hub `checkoutDirty: false` aber `consistent: false`, weil
+- **Auch ein reiner Doku-Commit verschiebt `checkoutSha`.** Danach meldet der Hub `checkoutDirty: false` aber `consistent: false`, weil
   `runtimeSha` (alter Stand) ungleich `checkoutSha` (neuer Stand) ist. Direkte Pushes auf
   `main` blockiert die Repo-Regel (`! [remote rejected] main -> main (push declined due to
   repository rule violations)`) — der Docs-Commit hängt deshalb an den Fach-PR dran, und
