@@ -89,20 +89,18 @@ export class WorktreeManager {
       const merged = await execFileAsync("git", ["-C", projectPath, "merge-base", "--is-ancestor", head.trim(), "HEAD"])
         .then(() => true)
         .catch(() => false);
-      if (merged) return false;
-      if (await this.inOriginMain(path, projectPath)) return false;
+      if (merged || (await this.inOriginMain(head.trim(), projectPath))) return false;
     }
     const { stdout: ahead } = await execFileAsync("git", ["-C", path, "rev-list", "--count", `${baseSha}..HEAD`]);
     return Number(ahead.trim()) > 0;
   }
 
-  /** True, wenn der HEAD des Worktrees in `refs/remotes/origin/<Hauptbranch>` liegt
+  /** True, wenn `head` in `refs/remotes/origin/<Hauptbranch>` liegt
    * (gleiche Branch-Definition wie `chooseBase`, Default ohne Einstellungs-Override). */
-  private async inOriginMain(path: string, projectPath: string): Promise<boolean> {
+  private async inOriginMain(head: string, projectPath: string): Promise<boolean> {
     const { stdout: originHead } = await execFileAsync("git", ["-C", projectPath, "symbolic-ref", "--short", "refs/remotes/origin/HEAD"]).catch(() => ({ stdout: "" }));
     const branch = mainBranchName({ defaultBranch: "" }, originHead.trim());
-    const { stdout: head } = await execFileAsync("git", ["-C", path, "rev-parse", "HEAD"]);
-    return execFileAsync("git", ["-C", projectPath, "merge-base", "--is-ancestor", head.trim(), `refs/remotes/origin/${branch}`])
+    return execFileAsync("git", ["-C", projectPath, "merge-base", "--is-ancestor", head, `refs/remotes/origin/${branch}`])
       .then(() => true)
       .catch(() => false);
   }
