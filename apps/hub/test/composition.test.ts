@@ -8,6 +8,7 @@ import { connect } from "node:net";
 import fastifyWebsocket from "@fastify/websocket";
 import Fastify from "fastify";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { sessionsStop } from "../src/composition/boot-lifecycle.ts";
 import { unavailable } from "../src/composition/disabled/unavailable.ts";
 import { closeBounded, httpThenDb, startAll, stopAll, type Startable, type Stoppable } from "../src/composition/lifecycle.ts";
 
@@ -169,6 +170,74 @@ describe("closeBounded — Stopp-Schritt mit Frist, auch ohne App (BUG-0376)", (
     await vi.advanceTimersByTimeAsync(1);
     await stopped;
     expect(warn).toHaveBeenCalledExactlyOnceWith("teamListener: nicht innerhalb der Frist geschlossen — der Stopp geht weiter", { fristMs: 2_000 });
+  });
+});
+
+describe("sessionsStop — Stopp der Sessions mit eigener Frist (BUG-0398)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  /** Schluss der Stopp-Liste wie in bootLifecycle: Sessions, dann http → db, dann das PID-Lock. */
+  function schluss(
+    shutdown: () => Promise<void>,
+    folge: string[],
+    logger: { info: (...args: unknown[]) => void; warn: (...args: unknown[]) => void },
+  ): Stoppable[] {
+    const app = Fastify();
+    app.addHook("onClose", async () => {
+      folge.push("http");
+    });
+    return [
+      { name: "pidLock", stop: () => { folge.push("pidLock"); } },
+      ...httpThenDb(app, () => { folge.push("db"); }, logger.warn),
+      sessionsStop({ kind: "process" }, { shutdown }, logger),
+    ];
+  }
+
+  it("ein nie endender Sessions-Stopp hält stopAll nicht auf — Warnung mit der Frist, danach http, DB und PID-Lock", async () => {
+    vi.useFakeTimers(fristGefälscht());
+    const folge: string[] = [];
+    const warn = vi.fn();
+    const stopped = stopAll(schluss(() => new Promise<void>(() => undefined), folge, { info: () => undefined, warn }));
+    await vi.advanceTimersByTimeAsync(9_999);
+    expect(warn).not.toHaveBeenCalled();
+    expect(folge).toEqual([]);
+    await vi.advanceTimersByTimeAsync(1);
+    await stopped;
+    expect(warn).toHaveBeenCalledExactlyOnceWith("sessions: nicht innerhalb der Frist geschlossen — der Stopp geht weiter", { fristMs: 10_000 });
+    expect(folge).toEqual(["http", "db", "pidLock"]);
+  });
+
+  it("ein Sessions-Stopp, der endet: keine Meldung, keine Frist, der Rest läuft in Ordnung", async () => {
+    vi.useFakeTimers(fristGefälscht());
+    const folge: string[] = [];
+    const warn = vi.fn();
+    const info = vi.fn();
+    const shutdown = vi.fn(async () => {
+      folge.push("sessions");
+    });
+    await stopAll(schluss(shutdown, folge, { info, warn }));
+    expect(shutdown).toHaveBeenCalledExactlyOnceWith({ keepWorkers: false });
+    expect(info).toHaveBeenCalledExactlyOnceWith("stopping hub", { keepWorkers: false });
+    expect(folge).toEqual(["sessions", "http", "db", "pidLock"]);
+    expect(warn).not.toHaveBeenCalled();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("tmux-Runner: die Worker überleben den Stopp (keepWorkers)", async () => {
+    const shutdown = vi.fn(async () => undefined);
+    const info = vi.fn();
+    await sessionsStop({ kind: "tmux" }, { shutdown }, { info, warn: vi.fn() }).stop();
+    expect(shutdown).toHaveBeenCalledExactlyOnceWith({ keepWorkers: true });
+    expect(info).toHaveBeenCalledExactlyOnceWith("stopping hub", { keepWorkers: true });
+  });
+
+  it("ein Fehler im Sessions-Stopp wird gemeldet und hält den Stopp nicht auf", async () => {
+    const warn = vi.fn();
+    const logger = { info: () => undefined, warn };
+    await sessionsStop({ kind: "process" }, { shutdown: async () => { throw new Error("store kaputt"); } }, logger).stop();
+    expect(warn).toHaveBeenCalledExactlyOnceWith("sessions: Fehler beim Schließen — der Stopp geht weiter", { err: "store kaputt" });
   });
 });
 

@@ -6,7 +6,7 @@
 import { createJsonLogger } from "./shared/logging/index.ts";
 import { enableCompileCache, flushCompileCache } from "node:module";
 import { getReleaseHubPidLock } from "./composition/runtime.ts";
-import { startAll, stopAll } from "./composition/lifecycle.ts";
+import { shutdownOnce, startAll } from "./composition/lifecycle.ts";
 
 // K7: Der große Importgraph muss auch nach SIGKILL wiederverwendbar sein.
 enableCompileCache();
@@ -18,9 +18,9 @@ const logger = createJsonLogger({ fields: { service: "ancientvoid-hub" } });
 wireHub()
   .then(async (hub) => {
     await startAll(hub.startup);
+    const stoppLaeuft = shutdownOnce(hub.shutdown, (msg, fields) => logger.info(msg, fields));
     const shutdown = async (sig: string) => {
-      logger.info("shutting down", { signal: sig });
-      await stopAll(hub.shutdown);
+      await stoppLaeuft(sig);
       process.exit(0);
     };
     process.on("SIGINT", () => void shutdown("SIGINT"));
