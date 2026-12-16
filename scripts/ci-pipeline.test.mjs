@@ -58,24 +58,53 @@ describe("pipeline branch", () => {
     expect(api).toHaveBeenLastCalledWith("PATCH", "git/refs/heads/ci/full-suite", { sha: "new", force: false });
   });
   it("resolve liefert sofort, wenn der Testbranch auf main steht", async () => {
+    // Reihenfolge je Durchlauf: main, Testbranch.
     const api = vi.fn()
       .mockResolvedValueOnce({ object: { sha: "head" } }) // main
-      .mockResolvedValue({ object: { sha: "head" } }); // ci/full-suite
+      .mockResolvedValueOnce({ object: { sha: "head" } }); // ci/full-suite
     expect(await resolvePipeline(api, { sleep: vi.fn() })).toBe("head");
+    expect(api).toHaveBeenCalledTimes(2);
   });
   it("resolve wartet, bis ein laufender Sync den Testbranch nachgezogen hat", async () => {
     const api = vi.fn()
       .mockResolvedValueOnce({ object: { sha: "head" } }) // main
       .mockResolvedValueOnce({ object: { sha: "alt" } }) // ci/full-suite: noch beim Vorgaenger
-      .mockResolvedValueOnce({ object: { sha: "head" } }); // nach dem Sync
-    expect(await resolvePipeline(api, { sleep: vi.fn() })).toBe("head");
-    expect(api).toHaveBeenCalledTimes(3);
+      .mockResolvedValueOnce({ object: { sha: "head" } }) // main
+      .mockResolvedValueOnce({ object: { sha: "head" } }); // ci/full-suite nach dem Sync
+    const sleep = vi.fn();
+    expect(await resolvePipeline(api, { sleep })).toBe("head");
+    expect(api).toHaveBeenCalledTimes(4);
+    expect(sleep).toHaveBeenCalledTimes(1);
   });
   it("resolve scheitert laut, wenn der Sync nach Fristablauf fehlt", async () => {
     const api = vi.fn()
       .mockResolvedValueOnce({ object: { sha: "head" } }) // main
       .mockResolvedValue({ object: { sha: "alt" } }); // ci/full-suite bleibt alt
     await expect(resolvePipeline(api, { waitMs: 0, sleep: vi.fn() })).rejects.toThrow("liegt hinter main");
+  });
+  it("resolve folgt einem main, das während des Wartens nachzieht (BUG-0393)", async () => {
+    // Poll 1: Testbranch steht hinter main A; dann zieht main auf B und der Sync folgt bis B.
+    const api = vi.fn()
+      .mockResolvedValueOnce({ object: { sha: "aaaa1111" } }) // main A
+      .mockResolvedValueOnce({ object: { sha: "aaaa0000" } }) // ci/full-suite: hinter A
+      .mockResolvedValueOnce({ object: { sha: "bbbb2222" } }) // main B
+      .mockResolvedValueOnce({ object: { sha: "bbbb2222" } }); // ci/full-suite: auf B
+    expect(await resolvePipeline(api, { waitMs: 1_000, sleep: async () => {} })).toBe("bbbb2222");
+  });
+  it("resolve scheitert auch bei nachziehendem main, wenn der Testbranch wirklich hinterläuft", async () => {
+    const api = vi.fn()
+      .mockResolvedValueOnce({ object: { sha: "aaaa1111" } }) // main A
+      .mockResolvedValueOnce({ object: { sha: "aaaa0000" } }) // ci/full-suite
+      .mockResolvedValueOnce({ object: { sha: "bbbb2222" } }) // main B
+      .mockResolvedValue({ object: { sha: "bbbb1111" } }); // ci/full-suite: bleibt vor B
+    // Gesteuerte Uhr: der eine Warteschritt lässt die Frist ablaufen, der zweite Durchlauf steht vor dem Wurf.
+    vi.useFakeTimers();
+    vi.setSystemTime(0);
+    try {
+      await expect(resolvePipeline(api, { waitMs: 5_000, stepMs: 5_000, sleep: async () => vi.setSystemTime(5_000) })).rejects.toThrow("ci/full-suite (bbbb1111) liegt hinter main (bbbb2222)");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
