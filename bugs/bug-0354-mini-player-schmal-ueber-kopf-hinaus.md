@@ -116,6 +116,8 @@ Breite ganz, obwohl Play/Pause noch Platz gehabt hätte (`tile-bar-space.ts`, `M
 | 844 × 390 / 915 × 412, 100 %–200 % (Handy quer) | Mini in der Kopfzeile, Glocke links davon | Mini in der Kopfzeile (rechte Kante = Kopfzeile), Glocke links; Treffer nicht prüfbar, siehe Grenzen |
 | 390 × 844 (Handy hoch) | kein Mini (Regel ≤ 639 px) | unverändert kein Mini |
 
+**PR:** [#1362](https://github.com/securesight-ai/AncientVoid/pull/1362) (Fixes #788)
+
 **Test:** `e2e/specs/media-mini.spec.ts` „660×900, Zoom 1.3“ ohne Fix rot („Mini endet in der
 Kopfzeile: erwartet ≤ 644, erhalten 752“), mit Fix grün (`--workers=1 --repeat-each=3`).
 
