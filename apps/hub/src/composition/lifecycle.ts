@@ -87,7 +87,7 @@ export function closeBounded(
           warn(`${name}: Fehler beim Schließen — der Stopp geht weiter`, {
             err: err instanceof Error ? err.message : String(err),
           }),
-        );
+      );
       if (!(await settledWithin(closing, fristMs))) {
         warn(`${name}: nicht innerhalb der Frist geschlossen — der Stopp geht weiter`, { fristMs });
       }
