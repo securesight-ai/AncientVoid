@@ -122,6 +122,26 @@ describe("P27 interruption lifecycle", () => {
     expect((await second.tail(f.record.id, 0)).filter(e => e.payload.kind === "session.turn_end")).toHaveLength(1);
   });
 
+  it("BUG-0408: eine vor BUG-0390 archivierte, unterbrochene Session wird nach dem Neustart nicht automatisch fortgesetzt", async () => {
+    const f = await fixture({ resume });
+    await f.interrupt();
+    expect(f.manager.get(f.record.id)?.status).toBe("interrupted");
+    // Archivstand aus Zeiten vor #1319: das Archiv ließ den Status `interrupted` stehen.
+    f.db.prepare("UPDATE sessions SET archived = 1 WHERE id = ?").run(f.record.id);
+    await f.crash();
+    const second = createSessionManager({
+      db: f.db, events: new EventStore(f.dir), adapters: f.registry, workers: f.runner,
+      observability: { autoResumeInterrupted: true },
+    });
+    cleanup.push(() => second.shutdown({ keepWorkers: true }));
+
+    await second.recoverAll();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
+    expect(second.get(f.record.id)).toMatchObject({ status: "interrupted", archived: true });
+    expect(f.starts()).toBe(1);
+  });
+
   it("K7: restart completes an interruption whose final turn_end was not written", async () => {
     const f = await fixture();
     await f.interrupt();

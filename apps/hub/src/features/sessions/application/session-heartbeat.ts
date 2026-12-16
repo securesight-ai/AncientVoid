@@ -46,10 +46,8 @@ export class SessionHeartbeat {
         if (session.record.status === "interrupted") {
           // ADR-0076 Nachtrag: auch die Limit-Option einer Session hält die
           // Wiederaufnahme-Prüfung am Laufen (Fenster läuft → still warten).
-          if (
-            this.deps.autoResumeInterrupted ||
-            session.record.autoResumeOnLimit
-          )
+          // BUG-0408: die automatische Wiederaufnahme lässt Archivierte in Ruhe.
+          if (!session.record.archived && (this.deps.autoResumeInterrupted || session.record.autoResumeOnLimit))
             this.deps.recovery.schedule(session);
           continue;
         }
