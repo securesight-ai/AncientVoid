@@ -105,6 +105,7 @@ export interface SessionWorkspaceGroupDeps {
   createId: () => string;
   purgeSessionFiles: (sessionId: string) => Promise<void>;
   terminateSessionProcesses: (sessionId: string, worktreePath: string) => Promise<number[]>;
+  purgeSessionArtifacts?: ((sessionId: string) => Promise<void>) | undefined;
 }
 
 /** Hält die W/L-Use-Cases; öffentliche Methoden delegiert die Fassade. */
@@ -214,6 +215,7 @@ export class SessionWorkspaceGroup {
       pathExists: deps.pathExists,
       purgeSessionFiles: deps.purgeSessionFiles,
       terminateSessionProcesses: deps.terminateSessionProcesses,
+      purgeSessionArtifacts: deps.purgeSessionArtifacts,
     });
   }
 }

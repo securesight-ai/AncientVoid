@@ -122,6 +122,7 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     chainWork: (id, w) => uc.queueFlow.chainWork(id, w),
     stop: (id, a) => uc.halt.stop(id, a),
     pathExists, createId, purgeSessionFiles, terminateSessionProcesses,
+    purgeSessionArtifacts: opts.artifacts?.purgeSession?.bind(opts.artifacts),
   });
 
   uc.open = new SessionOpen({

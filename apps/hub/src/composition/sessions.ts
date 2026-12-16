@@ -80,6 +80,7 @@ export function wireSessions(input: WireSessionsInput): WiredSessions {
       return artifactApi.collect({ ...request, excludeDirs: excluded === undefined ? [] : [excluded] });
     },
     snapshot: (request) => artifactApi.snapshot({ attachments: artifactStorage.attachments, ...request }),
+    purgeSession: (sessionId) => artifactStorage.attachments.deleteSession(sessionId),
   };
   const access = input.accessFile && {
     file: input.accessFile,

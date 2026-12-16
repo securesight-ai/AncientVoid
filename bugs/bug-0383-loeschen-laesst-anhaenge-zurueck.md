@@ -1,11 +1,11 @@
 ---
 id: BUG-0383
 slug: loeschen-laesst-anhaenge-zurueck
-status: open
+status: done
 severity: S3
 area: attachments
 instance: dev
-commit: "81b1246f2"
+commit: "890d539dd"
 forge: "https://github.com/securesight-ai/AncientVoid/issues/1281"
 epic: "EPIC-P29"
 created: 2026-12-16
@@ -70,6 +70,7 @@ SELECT count(*) FROM transcript_lines WHERE session_id = ?;   -- 0
 | Ring | Befehl / Datei | Stand vor dem Fix |
 |---|---|---|
 | Unit | `npx vitest run apps/hub/test/features/sessions/` (Session-Löschen mit Anhang) | kein Fall, der nach `DELETE` die Tabelle `attachments` prüft |
+| Integration | `npx vitest run apps/hub/test/features/attachments/delete-session.integration.test.ts` | nach dem Fix grün (2 Fälle); ohne Fix rot: „expected [ '<sha>' ] to deeply equal []“ und `attachments.purgeOrphans is not a function` |
 
 Welcher Test müsste ohne Fix rot sein? Ein Fall, der Anhang speichert, die
 Session löscht und `attachments` leer sowie die Datei weg erwartet.
@@ -81,8 +82,19 @@ Session löscht und `attachments` leer sowie die Datei weg erwartet.
 `attachments` nicht. `apps/hub/src/features/attachments/infrastructure/attachment.store.ts`
 hat keinen Löschpfad für Zeilen oder Dateien.
 
+## Fix
+
+`AttachmentStore.deleteSession(sessionId)` entfernt die Zeilen (`WHERE session_id = ?`)
+und danach Datei und `.txt` jeder betroffenen `id`; `purgeOrphans()` tut dasselbe für
+Zeilen ohne Session-Zeile und läuft einmal in `bootSessions` (Fehler nur `logger.warn`).
+sessions erreicht den Pfad über den neuen Hafen `ArtifactSammler.purgeSession`
+(`archive-session.ts` `deleteNow`); ein Fehler daraus wird geloggt und hält das Löschen
+nicht auf. Grenze: `id` ist Primärschlüssel der Tabelle (`migrations.ts` id 14), zwei
+Zeilen teilen eine `id` nicht — die Datei fällt damit mit ihrer Zeile. Die live
+vorhandenen Reste räumt der Start-Aufruf beim nächsten Hub-Start.
+
 ## Handoff
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix` oder offen lassen

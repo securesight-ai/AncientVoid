@@ -165,6 +165,8 @@ export interface ArtifactSammler {
     addedSinceRef?: string | null;
   }): Promise<{ artifacts: ArtifactRef[]; omitted: number; reason: string | null }>;
   snapshot?(input: { sessionId: string; root: string; path: string; name?: string }): Promise<{ attachmentId: string } | { error: string; detail: string }>;
+  /** BUG-0383: gesicherte Ergebnisse der Session aus der Ablage nehmen (Löschen einer Session). */
+  purgeSession?(sessionId: string): Promise<void>;
 }
 
 /** Ein gespiegeltes OpenCode-Ereignis (discovery). */

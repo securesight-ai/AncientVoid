@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdir, readFile, writeFile, access } from "node:fs/promises";
+import { mkdir, readFile, writeFile, access, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { attachmentKind, MAX_ATTACHMENT_BYTES, MAX_ATTACHMENT_TEXT_CHARS, type AttachmentExtraction, type AttachmentKind, type AttachmentRecord, type ExtractOptions, type PromptAttachment } from "@ancientvoid/contracts";
 import type { AttachmentHerkunft } from "../application/herkunft.ts";
@@ -124,6 +124,37 @@ export class AttachmentStore {
 
   async text(id: string): Promise<string | null> {
     return readFile(`${this.pathOf(id)}.txt`, "utf8").catch(() => null);
+  }
+
+  /** BUG-0383: Zeilen einer Session und ihre Dateien — `id` ist der Primärschlüssel, also fällt die Datei mit ihrer Zeile. */
+  async deleteSession(sessionId: string): Promise<void> {
+    const rows = this.db.prepare("SELECT id FROM attachments WHERE session_id = ?").all(sessionId) as unknown as { id: string }[];
+    this.db.prepare("DELETE FROM attachments WHERE session_id = ?").run(sessionId);
+    await this.removeFiles(rows.map((row) => row.id));
+  }
+
+  /**
+   * BUG-0383: Reste aus der Zeit ohne Löschpfad — Zeilen, deren Session nicht mehr existiert.
+   * Gleiche Regel wie beim Session-Löschen; meldet die Zahl der geräumten Zeilen.
+   */
+  async purgeOrphans(): Promise<{ rows: number }> {
+    const bedingung = "session_id IS NOT NULL AND session_id NOT IN (SELECT id FROM sessions)";
+    const rows = this.db.prepare(`SELECT id FROM attachments WHERE ${bedingung}`).all() as unknown as { id: string }[];
+    const gone = this.db.prepare(`DELETE FROM attachments WHERE ${bedingung}`).run();
+    await this.removeFiles(rows.map((row) => row.id));
+    return { rows: Number(gone.changes) };
+  }
+
+  /** Datei und `.txt` je `id`; eine laufende Extraktion wird abgewartet. Wirft erst nach dem Versuch, mit allen Gründen. */
+  private async removeFiles(ids: readonly string[]): Promise<void> {
+    await Promise.all(ids.map((id) => this.running.get(id)));
+    const fehler: string[] = [];
+    for (const id of ids) {
+      for (const path of [this.pathOf(id), `${this.pathOf(id)}.txt`]) {
+        await rm(path, { force: true }).catch((err: unknown) => fehler.push(`${path}: ${err instanceof Error ? err.message : String(err)}`));
+      }
+    }
+    if (fehler.length > 0) throw new Error(fehler.join("; "));
   }
 
   /** Extract again (e.g. after a Gemini key was set). */
