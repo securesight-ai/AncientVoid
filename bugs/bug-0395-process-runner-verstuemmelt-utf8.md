@@ -1,7 +1,7 @@
 ---
 id: BUG-0395
 slug: process-runner-verstuemmelt-utf8
-status: open
+status: done
 severity: S3
 area: workers
 instance: dev
@@ -72,8 +72,25 @@ Ohne Fix rot müsste: `packages/workers/test/process.test.ts` — „UTF-8 über
 `cb(d.toString("utf8"))` je Chunk für stdout und stderr. Derselbe Mechanismus ist
 als BUG-0331 nur für den Terminal-Stream behoben (`StringDecoder`).
 
+## Fix (16.12.2026)
+
+Ursache: `packages/workers/src/process.ts:31-36` dekodierte jeden Chunk einzeln
+(`d.toString("utf8")`) — ein Codepunkt, der über die 64-KiB-Grenze reicht,
+wird in beiden Hälften zu U+FFFD.
+
+Änderung: je Stream ein `StringDecoder("utf8")` (`write` je `data`, `end` am
+Stream-Ende), derselbe Zug wie BUG-0331 im Terminal-Stream; leere Strings
+werden nicht zugestellt. Callback-Vertrag (String je Chunk) unverändert.
+
+Test: `packages/workers/test/process.test.ts` „UTF-8 über die 64-KiB-Chunk-Grenze
+bleibt heil (stdout und stderr)“ — rot ohne Fix (`expected 'aaa…' to be 'aaa…'`,
+U+FFFD statt `ä`), grün mit Fix.
+
+Gates: `vitest run packages/workers/test/process.test.ts packages/workers/test/orphans.test.ts`
+(19 grün), `npm run lint`, `npm run typecheck` grün.
+
 ## Handoff
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (URL in `forge:`)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix` (PR folgt)
