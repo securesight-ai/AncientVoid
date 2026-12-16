@@ -27,7 +27,7 @@ test("P90 zeigt den Ursprung nach dem Umbenennen und hält ihn bei der Übergabe
   });
 });
 
-test("der Titel nutzt die Breite des Kopfs; Antippen zeigt Titel und Ursprung komplett", async ({ app, hub }) => {
+test("der Titel lässt Platz für die Steuerung; Antippen zeigt Titel und Ursprung komplett", async ({ app, hub }) => {
   const id = await hub.createSession({ adapter: "dummy", prompt: "Sehr langer ursprünglicher Auftrag der im Sitzungskopf ohne Kürzung über viele Zeilen umbrach und die Bildfläche fraß, obwohl er nur beiläufig wichtig ist" });
   // Titel underhalb des 80-Zeichen-Limits (session-manager-workspace.ts
   // kürzt beim Speichern) — lang genug, um im Kopf auf eine Zeile zu kürzen.
@@ -50,10 +50,11 @@ test("der Titel nutzt die Breite des Kopfs; Antippen zeigt Titel und Ursprung ko
   expect(titelPx, "Titel kleiner als der Kopf").toBeLessThan(kopfPx);
   const titleBox = (await titel.boundingBox())!;
   const headerBox = (await kopf.boundingBox())!;
-  expect(titleBox.width).toBeGreaterThan(headerBox.width * 0.9);
-  for (const selector of [".stop-btn", ".session-menu summary"]) {
+  expect(titleBox.width).toBeGreaterThan(40);
+  for (const selector of [".session-controls", ".session-menu summary"]) {
     const actionBox = (await kopf.locator(selector).boundingBox())!;
-    expect(actionBox.y + actionBox.height).toBeLessThanOrEqual(titleBox.y + 1);
+    expect(actionBox.x).toBeGreaterThanOrEqual(titleBox.x + titleBox.width - 1);
+    expect(actionBox.x + actionBox.width).toBeLessThanOrEqual(headerBox.x + headerBox.width + 1);
   }
   const zu = await kopf.evaluate((el) => el.getBoundingClientRect().height);
   // Antippen öffnet das Modal: kompletter Titel und Ursprung, umgebrochen —

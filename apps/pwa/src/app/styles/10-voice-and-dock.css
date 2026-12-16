@@ -152,7 +152,7 @@
   padding-right: 44px;
 }
 
-.session-topbar > .session-top-heading {
+.session-topbar .session-top-heading {
   width: 100%;
 }
 
@@ -192,15 +192,16 @@
   row-gap: 4px;
 }
 
-/* Alles nach den Reitern steht rechts beisammen — auch in der zweiten Zeile. */
-.tile-top .tile-tabs + * {
-  margin-left: auto;
-}
-
-.tile-top .session-top-main {
-  flex: 1 1 160px;
-}
-
+.session-topbar .session-top-actions { align-items: center; gap: 5px; }
+.session-topbar .session-top-main { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.session-top-main .session-top-heading { min-width: 0; flex: 1; }
+.session-topbar .session-top-meta { display: flex; align-items: center; gap: 5px; overflow-x: auto; }
+.session-top-meta > span { flex: none; background: var(--bg-chip); border-radius: 999px; padding: 2px 6px; }
+.session-topbar .session-controls { min-height: 44px; padding-inline: 8px; }
+.session-menu-items > [role="group"] { display: grid; }
+.session-menu-items > [role="group"] > strong { padding: 8px 14px; font-size: var(--text-sm); background: var(--bg-chip); }
+.session-danger > strong { color: var(--err); }
+.session-topbar .tile-tabs { border-right: 0; padding-right: 0; }
 .tile-top .stop-btn {
   padding: 4px 10px;
 }

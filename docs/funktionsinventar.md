@@ -144,7 +144,7 @@ Zusätzliche Chat-Regressionen (angehefteter Auftrag, große Denktexte und Werkz
 | S09 | Code | Reiter „Dateien“ | T43.5 | inventar |
 | S10 | Umgebung-Reiter für Workspace-Laufzeit oder eine am PC offene Sitzung | „Mehr“ → „Umgebung“ | T43.4, Umgebungs-Fix 2026-11-24 | inventar |
 | S11 | Zurück zur Übersicht (Handy/Tablet) | „←“ im Kopf; ab 700 px Dock „Start“ | — | inventar |
-| S12 | Stop | Taste im Kopf | T43.4 | inventar |
+| S12 | Stop | Handy über „Steuern“, PC im Kopf | T43.4 | inventar |
 | S13 | Umbenennen | „⋯“ → „Umbenennen“ | — | inventar |
 | S14 | Anheften/Lösen | „⋯“ → „Anheften“ | — | inventar |
 | S15 | Archivieren/Zurückholen | „⋯“ → „Archivieren“ | — | inventar |
@@ -164,7 +164,7 @@ Zusätzliche Chat-Regressionen (angehefteter Auftrag, große Denktexte und Werkz
 | S73 | Epic-Statuspunkte im Dateibaum | EPIC-*.md tragen einen Statuspunkt (grün abgeschlossen · amber Code/Exit offen · blau in Umsetzung · grau offen/gesperrt), Tooltip = Statuszeile der Datei | Nutzerwunsch 14.11.2026 | spec:dateibaum-epic-status.spec.ts |
 | S33 | Browser-Arbeitsplatz | „Mehr“ → „Browser“ | T43.4 | inventar |
 | S34 | Graph in eigenes Fenster (nur PC) | Reiter „Graph“ → „⧉ Eigenes Fenster“ | T43.7 | inventar |
-| S35 | Pause und „Weiter“ | Taste im Kopf, während ein Zug läuft | T43.4 | spec:pause-queue.spec.ts |
+| S35 | Pause und „Weiter“ | Handy über „Steuern“, PC im Kopf, während ein Zug läuft | T43.4 | spec:pause-queue.spec.ts |
 | S36 | Vormerken, Zustellung wählen (Uhr „am Zugende“ / Blitz „lenken“, Chip rechts vom Hauptknopf), Warteschlange nachträglich ändern (✎ Text, ↑↓ Reihe), „Jetzt senden“, Streichen | Composer, während ein Zug läuft | T43.4 | spec:pause-queue.spec.ts |
 | S37 | Planfortschritt und To-do-Liste des Agenten | Laufleiste, Antippen klappt auf | T43.4 | spec:progress.spec.ts |
 | S38 | Freigabekarte mit Laya-Einschätzung und „Regeln“ | Session, bei offener Freigabe | T43.3 | spec:harness.spec.ts |

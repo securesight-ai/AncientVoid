@@ -9671,6 +9671,21 @@
       "en": "⧉ Own window"
     },
     {
+      "key": "session.main_group",
+      "de": "Main",
+      "en": "Main"
+    },
+    {
+      "key": "session.control",
+      "de": "Steuern",
+      "en": "Controls"
+    },
+    {
+      "key": "session.danger",
+      "de": "Gefahr",
+      "en": "Danger"
+    },
+    {
       "key": "session.pause",
       "match": "Pause",
       "de": "Pause",

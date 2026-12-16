@@ -6,7 +6,9 @@ import { PhoneWindowMenuItem } from "../application/frame.ts";
 import { StatusNote } from "./StatusNote.tsx";
 
 import { WorkplaceBadge } from "./WorkplaceBadge.tsx";
-import { Button } from "../../../shared/ui/index.ts";
+import { useState } from "preact/hooks";
+import { createPortal } from "preact/compat";
+import { Button, Sheet } from "../../../shared/ui/index.ts";
 
 import { sessionLoops } from "../application/frame.ts";
 import { fitSessionMenu } from "../application/fit-session-menu.ts";
@@ -23,9 +25,18 @@ export function SessionTopbar(props: { pc: { open: boolean } }) {
     session, onNavigate, tile, mainSync, setMainSync, mainSyncBusy, setMainSyncBusy,
     mainSyncResult, setMainSyncResult, setMainSyncModalOpen, api,
     record, pinned, archived, setRenaming, setTitleDraft, setDeleteAsk, suggestingFocus,
-    menuRef, menuDo, togglePin, toggleArchive, suggestFocus, setRecord,
+    renaming, menuRef, menuDo, togglePin, toggleArchive, suggestFocus, setRecord,
     features, observerOnly, status, conn, pause, stop, loopView, shownModel, hostLabel, title,
   } = v;
+
+  const [controls, setControls] = useState(false);
+  const canControl = !tile?.only && !observerOnly && status !== "stopped";
+  const actions = <>
+    {features?.interrupt && (status === "working" || status === "starting" || status === "waiting_approval") && (
+      <Button onClick={() => { setControls(false); void pause(); }}>{tSession("session.pause")}</Button>
+    )}
+    <Button onClick={() => { setControls(false); stop(); }} variant="danger" class="stop-btn">{tSession("session.stop")}</Button>
+  </>;
 
   return (
     <div class={`topbar session-topbar${tile ? " tile-top" : ""}`}>
@@ -48,52 +59,14 @@ export function SessionTopbar(props: { pc: { open: boolean } }) {
             )}
             <LiveStatus sessionId={session.id} status={status} />
           </div>
-          <div class="dim session-top-meta">
-            {mainSync && mainSync.behind > 0 && (
-              <>
-                <button
-                  type="button"
-                  class="mainsync-badge"
-                  data-testid="mainsync-behind"
-                  title={tSession("session.main_sync_badge_action")}
-                  onClick={() => setMainSyncModalOpen(true)}
-                >
-                  {mainSync.behind} {tSession("session.behind_main")}
-                </button>
-                {" · "}
-              </>
-            )}
-            {projectName(session.project)} ·{" "}
-            {loopView ? (
-              <LoopBadge adapter={session.adapter} view={loopView} parked={loopPaused(loopView, status)} />
-            ) : (
-              session.adapter
-            )}{" "}
-            · {loopView ? "" : `${shownModel} · `}
-            {hostLabel}
-            {session.controlMode !== "mirror" && (
-              <>
-                {" · "}
-                <WorkplaceBadge session={record} />
-              </>
-            )}
-          </div>
+          {!renaming && <SessionTitleControl />}
         </div>
-        {tile && !tile.only && (
-          <nav class="subtabs-wrap tile-tabs" aria-label={tSession("session.views")}>
-            <SessionTabButtons pc={props.pc} />
-          </nav>
-        )}
-        {!tile?.only &&
-          !observerOnly &&
-          features?.interrupt &&
-          (status === "working" || status === "starting" || status === "waiting_approval") && (
-            <Button onClick={() => void pause()}>{tSession("session.pause")}</Button>
-          )}
-        {!tile?.only && !observerOnly && status !== "stopped" && (
-          <Button onClick={stop} variant="danger" class="stop-btn">
-            {tSession("session.stop")}
-          </Button>
+        {canControl && (tile ? actions : (
+          <Button class="session-controls" onClick={() => setControls(true)}>{tSession("session.control")}</Button>
+        ))}
+        {canControl && !tile && controls && createPortal(
+          <Sheet open label={tSession("session.control")} onClose={() => setControls(false)}>{actions}</Sheet>,
+          document.body,
         )}
         {!tile?.only && (
           <details
@@ -105,9 +78,41 @@ export function SessionTopbar(props: { pc: { open: boolean } }) {
               ⋮
             </summary>
             <div class="session-menu-items">
-              <StatusNote sessionId={session.id} />
+              <div role="group" aria-label={t("common.session_cap")}>
+                <strong>{t("common.session_cap")}</strong>
+                <StatusNote sessionId={session.id} />
+                {!tile && <PhoneWindowMenuItem run={menuDo} />}
+                <button
+                  type="button"
+                  onClick={() =>
+                    menuDo(() => {
+                      setTitleDraft(title ?? "");
+                      setRenaming(true);
+                    })
+                  }
+                >
+                  {tSession("session.rename")}
+                </button>
+                <button
+                  type="button"
+                  disabled={suggestingFocus}
+                  onClick={() =>
+                    menuDo(() => {
+                      void suggestFocus().then((updated: unknown) => {
+                        if (updated) setRecord(updated);
+                      });
+                    })
+                  }
+                >
+                  {tSession("session.suggest_focus")}
+                </button>
+                <button type="button" onClick={() => menuDo(() => void togglePin())}>
+                  {pinned ? t("common.detach") : t("common.pin")}
+                </button>
+              </div>
               {mainSync && (
-                <div class="mainsync-menu" data-testid="mainsync-menu">
+                <div class="mainsync-menu" data-testid="mainsync-menu" role="group" aria-label={tSession("session.main_group")}>
+                  <strong>{tSession("session.main_group")}</strong>
                   <button
                     type="button"
                     disabled={mainSyncBusy}
@@ -197,47 +202,54 @@ export function SessionTopbar(props: { pc: { open: boolean } }) {
                   )}
                 </div>
               )}
-              {!tile && <PhoneWindowMenuItem run={menuDo} />}
-              <button
-                type="button"
-                onClick={() =>
-                  menuDo(() => {
-                    setTitleDraft(title ?? "");
-                    setRenaming(true);
-                  })
-                }
-              >
-                {tSession("session.rename")}
-              </button>
-              <button
-                type="button"
-                disabled={suggestingFocus}
-                onClick={() =>
-                  menuDo(() => {
-                    void suggestFocus().then((updated: unknown) => {
-                      if (updated) setRecord(updated);
-                    });
-                  })
-                }
-              >
-                {tSession("session.suggest_focus")}
-              </button>
-              <button type="button" onClick={() => menuDo(() => void togglePin())}>
-                {pinned ? t("common.detach") : t("common.pin")}
-              </button>
-              <button type="button" onClick={() => menuDo(() => void toggleArchive())}>
-                {archived ? t("common.unarchive") : t("common.archive_btn")}
-              </button>
-              <button type="button" class="danger" onClick={() => menuDo(() => setDeleteAsk(true))}>
-                {t("common.delete")}
-              </button>
+              <div role="group" class="session-danger" aria-label={tSession("session.danger")}>
+                <strong>{tSession("session.danger")}</strong>
+                <button type="button" onClick={() => menuDo(() => void toggleArchive())}>
+                  {archived ? t("common.unarchive") : t("common.archive_btn")}
+                </button>
+                <button type="button" class="danger" onClick={() => menuDo(() => setDeleteAsk(true))}>
+                  {t("common.delete")}
+                </button>
+              </div>
             </div>
           </details>
         )}
         <div class={`conn-dot ${conn}`} title={conn} />
         {tile?.head?.end}
       </div>
-      <SessionTitleControl />
+      {renaming && <SessionTitleControl />}
+      <div class="dim session-top-meta">
+        {mainSync && mainSync.behind > 0 && (
+          <>
+            <button
+              type="button"
+              class="mainsync-badge"
+              data-testid="mainsync-behind"
+              title={tSession("session.main_sync_badge_action")}
+              onClick={() => setMainSyncModalOpen(true)}
+            >
+              {mainSync.behind} {tSession("session.behind_main")}
+            </button>
+          </>
+        )}
+        <span>{projectName(session.project)}</span>
+        {loopView ? (
+          <LoopBadge adapter={session.adapter} view={loopView} parked={loopPaused(loopView, status)} />
+        ) : (
+          <span>{session.adapter}{shownModel ? ` · ${shownModel}` : ""}</span>
+        )}
+        <span>{hostLabel}</span>
+        {session.controlMode !== "mirror" && (
+          <>
+            <WorkplaceBadge session={record} />
+          </>
+        )}
+      </div>
+      {!tile?.only && (
+        <nav class={tile ? "subtabs-wrap tile-tabs" : "subtabs-wrap"} aria-label={tSession("session.views")}>
+          <SessionTabButtons pc={props.pc} />
+        </nav>
+      )}
     </div>
   );
 }

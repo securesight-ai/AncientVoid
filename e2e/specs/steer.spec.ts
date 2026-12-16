@@ -1,4 +1,4 @@
-import { test, expect, statusPill } from "../support/fixtures.ts";
+import { sessionControl, test, expect, statusPill } from "../support/fixtures.ts";
 import type { TestHub } from "../support/hub.ts";
 
 async function answered(hub: TestHub, id: string, n: number): Promise<void> {
@@ -40,7 +40,7 @@ test.describe("Antworten, Stop und Weiter (T1.5-6, T5.4, T5.5)", () => {
     const id = await hub.createSession({ adapter: "opencode", prompt: "Vor dem Stopp" });
     await answered(hub, id, 1);
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Stop", exact: true }).click();
+    await sessionControl(app, "Stop");
     await expect(statusPill(app)).toHaveAttribute("data-status", "stopped");
     await expect(app.getByRole("button", { name: "Stop", exact: true })).toHaveCount(0);
 
@@ -117,7 +117,7 @@ test.describe("Antworten, Stop und Weiter (T1.5-6, T5.4, T5.5)", () => {
     // den Karten — der Punkt atmet.
     await expect(app.locator(".session-topbar .status-working .status-mark")).toHaveCSS("animation-name", "mv-breathe");
     await expect(app).toHaveURL(new RegExp(`#/sessions/${id}$`));
-    await app.getByRole("button", { name: "Stop", exact: true }).click();
+    await sessionControl(app, "Stop");
     await expect(statusPill(app)).toHaveAttribute("data-status", "stopped");
     const ends = (await hub.events(id)).filter((e) => e.payload.kind === "session.turn_end");
     expect(ends).toHaveLength(1);
