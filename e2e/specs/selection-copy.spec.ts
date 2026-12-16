@@ -27,6 +27,8 @@ test.describe("Markieren kopiert in die Zwischenablage", () => {
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
       let best: Text | null = null;
       for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        // Beschriftungen von Knöpfen sind nicht markierbar.
+        if (n.parentElement?.closest("button")) continue;
         if (!best || (n.textContent?.length ?? 0) > (best.textContent?.length ?? 0)) best = n as Text;
       }
       if (!best || (best.textContent?.trim().length ?? 0) < 10) throw new Error("kein ausreichend langer Text im Verlauf");
