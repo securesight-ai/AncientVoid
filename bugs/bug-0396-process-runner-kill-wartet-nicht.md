@@ -104,6 +104,9 @@ Gates: `vitest run packages/workers/test/process.test.ts packages/workers/test/o
 (22 grün), `npm run lint`, `npm run typecheck`, `npm run check:arch` grün. Grenze:
 Frist (1500 ms) und Abgangsprüfung laufen gegen die echte Uhr — echte Kindprozesse
 sind mit gefälschten Timern nicht fahrbar.
+sind mit gefälschten Timern nicht fahrbar.
+
+PR: https://github.com/securesight-ai/AncientVoid/pull/1334 (gestapelt auf #1317)
 
 ## Handoff
 
