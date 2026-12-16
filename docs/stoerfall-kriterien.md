@@ -163,6 +163,24 @@ gültig befunden:
   weiter unter Struktur/Umzug und Fail-loud — keine neue Kategorie.
 - Der Vergleichslauf nach T98.5 bleibt auf ~28.12.2026 angesetzt.
 
+## Review 16.12.2026 (Drift-Prüfung)
+
+Schwelle überschritten (43 von 40 auf den gestapelten Zweigen von EPIC-P105, 38
+auf `main` vor deren Merge; Epics seit dem Review vom 15.12.), `check:context`
+blockierte `verify`. Review 16.12.2026 — geprüft und für gültig befunden:
+
+- Die fünf Muster und der Satzbau sind unverändert; `epic-creation` ohne neue
+  Commits seit dem 03.12. Drift kommt aus `epics/`: EPIC-P112 (Abschluss und
+  Retro), EPIC-P113 (Repo-Audit mit PM113-6 und AC-P113-9), EPIC-P110 (T110.1,
+  Nachtrag), EPIC-P103 (T103.9), EPIC-P105 (Belege T105.2, T105.3, T105.6),
+  EPIC-P74 (T000.60) und EPIC-000.
+- PM113-6 (eine Vermutung wird zur Akte, ohne dass jemand den Fehler gesehen
+  hat) ist eine Prüfregel — Beleg vor Akte —, kein Produktstörfall. Die
+  Produktstörfälle des Audits (Prozess-Tod/Neustart, Parallelität/Race,
+  Rechtegrenze, Fremdeingabe) sind Fälle bestehender Kategorien; die Nachträge
+  in P102, P103, P110 und P111 sind Plan-Korrekturen ohne neue Störfälle.
+- Der Vergleichslauf nach T98.5 bleibt auf ~28.12.2026 angesetzt.
+
 ## Verweise
 
 - Skill-Vorlage: [`.claude/skills/epic-creation/SKILL.md`](../.claude/skills/epic-creation/SKILL.md)
