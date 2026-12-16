@@ -22,7 +22,7 @@ const MORE: readonly { page: Page; icon: TabIconName; label: string; title: stri
   { page: "media", icon: "medien", label: tApp("dock.media"), title: tApp("dock.mediaTitle") },
   { page: "analyse", icon: "graph", label: tApp("dock.analyse"), title: tApp("dock.analyseTitle") },
   { page: "vault", icon: "notizen", label: tApp("dock.vault"), title: tApp("dock.vaultTitle") },
-  { page: "fabric", icon: "teams", label: tApp("dock.fabric"), title: tApp("dock.fabricTitle") },
+  { page: "fabric", icon: "fabric", label: tApp("dock.fabric"), title: tApp("dock.fabricTitle") },
   { page: "automationen", icon: "automationen", label: tApp("dock.automations"), title: tApp("dock.automationsTitle") },
   { page: "settings", icon: "einstellungen", label: tApp("dock.settings"), title: tApp("dock.settingsTitle") },
   { page: "statistics", icon: "bericht", label: t("dock.statistics"), title: t("dock.statisticsTitle") },
@@ -96,7 +96,7 @@ export function GlobalDock({ active, onNavigate }: { active: Page | null; onNavi
         <TabIcon name="neu" />
       </button>
       <button class={`dock-item ${active === "swarms" ? "active" : ""}`} type="button" title={tApp("dock.swarms")} onClick={() => go("swarms")}>
-        <TabIcon name="teams" /><span class="lb">{t("app.swarms")}</span>
+        <TabIcon name="swarms" /><span class="lb">{t("app.swarms")}</span>
       </button>
       <button class={`dock-item dock-more ${inMore ? "active" : ""}`} type="button" title={tApp("dock.more")} aria-haspopup="dialog" aria-expanded={more} onClick={() => setMore((on) => !on)}>
         <TabIcon name="mehr" /><span class="lb">{tApp("dock.more")}</span>

@@ -79,3 +79,13 @@ test.describe("Dock bleibt bedienbar", () => {
     expect(m.toggleTop, "der Ein-/Ausklapp-Knopf muss sichtbar sein").toBeGreaterThanOrEqual(0);
   });
 });
+
+test("Swarms und Fabric haben verschiedene Zeichen im Dock @desktop", async ({ app }) => {
+  await app.setViewportSize({ width: 1440, height: 900 });
+  const symbol = (page: string) => app.locator(`[data-sidebar-id="${page}"] .tab-icon path`).getAttribute("d");
+  const swarm = await symbol("swarms");
+  const fabric = await symbol("fabric");
+  expect(swarm).toBeTruthy();
+  expect(fabric).toBeTruthy();
+  expect(swarm).not.toEqual(fabric);
+});
