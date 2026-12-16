@@ -37,7 +37,7 @@ Ein bestehender Test darf in einem Slice nur **wachsen**: Löschung, `it.skip`/`
 
 - [ ] **T105.1** `slice-verify` als Gate-Schritt im Connector: voller Unit-Lauf, `check:*` aus `package.json`, Wächter. → AC-P105-1
 - [ ] **T105.2** Slicing: Branch/PR je Aufgabe, gestapelt; Hub merged in Reihenfolge; Lauf wartet bei Dateiüberschneidung. → AC-P105-2
-- [ ] **T105.3** Diff-Limit je Slice (20.000), kein Epic-Limit; Config-Schema-Maximum wieder 100.000. → AC-P105-3
+- [x] **T105.3** Diff-Limit je Slice (20.000), kein Epic-Limit; Config-Schema-Maximum wieder 100.000. → AC-P105-3 Umgesetzt 16.12.2026: PR #1360
 - [ ] **T105.4** `Deps=Mensch` im Startvertrag und Endzustand „wartet auf Mensch“. → AC-P105-4
 - [ ] **T105.5** Behavior-Wächter für bestehende Tests (3.4). → AC-P105-5
 - [ ] **T105.6** Review-Rolle je Slice mit Kriterien der Aufgabe; Review-Prompt ist Code im Wächter-Pfad. → AC-P105-6
