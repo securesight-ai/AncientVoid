@@ -96,7 +96,7 @@ Text nennt jetzt den am Ende aktuellen main-HEAD. Zwei bestehende Tests an die
 Aufrufreihenfolge (main, Testbranch je Durchlauf) angepasst.
 
 **Test:** `scripts/ci-pipeline.test.mjs` — „resolve folgt einem main, das während des
-Wartens nachzieht (BUG-0393)“: ohne Fix rot (die Schleife.pollt weiter, bis die Fake-API
+Wartens nachzieht (BUG-0393)“: ohne Fix rot (die Schleife läuft weiter, bis die Fake-API
 aufgebraucht ist: `TypeError: Cannot read properties of undefined`), mit Fix grün.
 Negativkontrolle „resolve scheitert auch bei nachziehendem main, wenn der Testbranch
 wirklich hinterläuft“: wirft nach Fristablauf mit dem neuen HEAD.
@@ -106,3 +106,5 @@ wirklich hinterläuft“: wirft nach Fristablauf mit dem neuen HEAD.
 
 **Grenze:** Ob der rote Lauf 49686061501 (#1270) an diesem Defekt oder an Sync-Verzug
 lag, ist ohne Job-Log nicht entscheidbar (Vermittler verweigert die Log-Weiterleitung).
+
+PR: https://github.com/securesight-ai/AncientVoid/pull/1326
