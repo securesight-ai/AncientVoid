@@ -59,9 +59,11 @@ export class SessionRecover {
     for (const sessionId of this.deps.queue.sessionsWithEntries())
       this.deps.scheduleDrain(sessionId);
     const reapStart = performance.now();
-    const reaped = await this.deps.runner
-      .reapOrphans(keepWorkers)
-      .catch(() => []);
+    // BUG-0400: a failed reap leaves workers without an owner — say so instead of "reaped: 0".
+    const reaped = await this.deps.runner.reapOrphans(keepWorkers).catch((err: unknown) => {
+      this.deps.logger.warn("orphan reap failed", { err: err instanceof Error ? err.message : String(err) });
+      return [];
+    });
     const reapMs = Math.round(performance.now() - reapStart);
     const elapsed = performance.now() - t0;
     this.deps.metrics?.gauge("recovery_ms", elapsed);
