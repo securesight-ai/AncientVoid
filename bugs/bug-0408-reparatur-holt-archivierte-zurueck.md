@@ -85,9 +85,11 @@ inkl. Gegenprobe nach `archived:false`) und `interrupted-session.integration.tes
 … nach dem Neustart nicht automatisch fortgesetzt“). Rot ohne Fix (200 statt 422; `working` statt
 `interrupted`), grün mit Fix. Kein bestehender Test angepasst.
 
-Grenze: Heartbeat-Zweig ohne eigenen Test (Interval 60 s); vom Recovery-Test nicht erreicht.
+Zusätzlich `session-heartbeat.test.ts` (Fake-Ports; „BUG-0408: eine archivierte, unterbrochene
+Session wird nicht eingeplant — auch mit autoResumeOnLimit“ samt Gegenprobe): rot ohne die
+Heartbeat-Änderung (`expected [ 'archiviert' ] to deeply equal []`).
 
 Gates: repair, interrupted-session.integration, interrupted-status, steer-lease, limit-auto-resume,
-recovery-parallel, p112-characterization-recover grün (51); `npm run lint`, `npm run typecheck` grün.
+recovery-parallel, p112-characterization-recover, session-heartbeat grün; `npm run lint`, `npm run typecheck` grün.
 
 PR: [#1351](https://github.com/securesight-ai/AncientVoid/pull/1351)
