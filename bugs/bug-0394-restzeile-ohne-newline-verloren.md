@@ -105,4 +105,5 @@ Ohne Fix rot müsste: `packages/adapters/claude/test/adapter-streaming.test.ts`
   derselben Logzeile und der Tailer verwirft Zeilen mit Marker
   (`packages/workers/src/tmux.ts:117`, `:250`; Shell-Verhalten gemessen, tmux-Pfad
   nicht gefahren) — eigener Defekt im Runner, nicht Teil dieses Fixes.
-- PR: folgt
+- PR: [#1328](https://github.com/securesight-ai/AncientVoid/pull/1328) — Commit `4835688`
+  (^ B adapter-claude: Restzeile ohne Newline beim Prozessende auswerten (BUG-0394)).
