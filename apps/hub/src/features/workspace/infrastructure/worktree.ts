@@ -89,18 +89,19 @@ export class WorktreeManager {
       const merged = await execFileAsync("git", ["-C", projectPath, "merge-base", "--is-ancestor", head.trim(), "HEAD"])
         .then(() => true)
         .catch(() => false);
-      if (merged || (await this.inOriginMain(head.trim(), projectPath))) return false;
+      if (merged || (await this.isInOriginMain(head.trim(), projectPath))) return false;
     }
     const { stdout: ahead } = await execFileAsync("git", ["-C", path, "rev-list", "--count", `${baseSha}..HEAD`]);
     return Number(ahead.trim()) > 0;
   }
 
   /** True, wenn `head` in `refs/remotes/origin/<Hauptbranch>` liegt
-   * (gleiche Branch-Definition wie `chooseBase`, Default ohne Einstellungs-Override). */
-  private async inOriginMain(head: string, projectPath: string): Promise<boolean> {
-    const { stdout: originHead } = await execFileAsync("git", ["-C", projectPath, "symbolic-ref", "--short", "refs/remotes/origin/HEAD"]).catch(() => ({ stdout: "" }));
+   * (gleiche Branch-Definition wie `chooseBase`, Default ohne Einstellungs-Override).
+   * `refHolder` ist ein Checkout, der die Remote-Refs des Repos trägt. */
+  async isInOriginMain(head: string, refHolder: string): Promise<boolean> {
+    const { stdout: originHead } = await execFileAsync("git", ["-C", refHolder, "symbolic-ref", "--short", "refs/remotes/origin/HEAD"]).catch(() => ({ stdout: "" }));
     const branch = mainBranchName({ defaultBranch: "" }, originHead.trim());
-    return execFileAsync("git", ["-C", projectPath, "merge-base", "--is-ancestor", head, `refs/remotes/origin/${branch}`])
+    return execFileAsync("git", ["-C", refHolder, "merge-base", "--is-ancestor", head, `refs/remotes/origin/${branch}`])
       .then(() => true)
       .catch(() => false);
   }
@@ -256,6 +257,26 @@ export class WorktreeManager {
     }
   }
 
+  /** Ordnernamen direkt unter der Basis (nur Verzeichnisse), einschließlich der ohne Session-Zeile. */
+  async listBaseDirs(): Promise<string[]> {
+    const names = await readdir(this.baseDir, { withFileTypes: true }).catch(() => []);
+    return names.filter((d) => d.isDirectory()).map((d) => d.name);
+  }
+
+  /**
+   * Entfernt einen benannten, gemergten Worktree (BUG-0386) über sein Repo:
+   * `git worktree remove` ohne `--force` (schmutzig → Fehler, nichts passiert) und
+   * der Branch nur mit `-d` — nie `-D`. Gibt false zurück, wenn der Branch blieb,
+   * weil er in HEAD nicht aufgegangen ist.
+   */
+  async removeNamed(path: string, branch: string | null): Promise<boolean> {
+    await this.assertOwnedPath(path);
+    const { stdout: common } = await execFileAsync("git", ["-C", path, "rev-parse", "--path-format=absolute", "--git-common-dir"]);
+    await execFileAsync("git", ["-C", common.trim(), "worktree", "remove", path]);
+    if (!branch) return true;
+    return execFileAsync("git", ["-C", common.trim(), "branch", "-d", branch]).then(() => true).catch(() => false);
+  }
+
   /** Refuse deleting anything outside the configured worktree base. */
   private async assertOwnedPath(path: string): Promise<void> {
     const base = await realpath(this.baseDir).catch(() => this.baseDir);
@@ -288,40 +309,5 @@ export class WorktreeManager {
   /** Soft quota check (see class doc comment) — true means over budget. */
   async exceedsQuota(path: string, maxBytes: number): Promise<boolean> {
     return (await this.diskUsageBytes(path)) > maxBytes;
-  }
-
-  /**
-   * K7-style hygiene: worktrees under baseDir whose session id isn't in
-   * `liveSessionIds` are orphans (owning session died before cleanup ran,
-   * e.g. a hard `kill -9` of the hub itself) — remove them and report what
-   * was cleaned up.
-   */
-  async reapOrphans(projectPath: string, liveSessionIds: ReadonlySet<string>): Promise<string[]> {
-    let stdout: string;
-    try {
-      ({ stdout } = await execFileAsync("git", ["-C", projectPath, "worktree", "list", "--porcelain"]));
-    } catch {
-      return [];
-    }
-    // git prints canonical paths: under a symlinked baseDir (macOS /var →
-    // /private/var) the raw prefix would never match and orphans would stay.
-    const bases = [this.baseDir, await realpath(this.baseDir).catch(() => this.baseDir)];
-    const removed: string[] = [];
-    for (const block of stdout.split("\n\n")) {
-      const pathLine = block.split("\n").find((l) => l.startsWith("worktree "));
-      if (!pathLine) continue;
-      const wtPath = pathLine.slice("worktree ".length).trim();
-      const base = bases.find((b) => wtPath.startsWith(`${b}/`));
-      if (!base) continue;
-      const sessionId = wtPath.slice(base.length + 1);
-      if (liveSessionIds.has(sessionId)) continue;
-      try {
-        await this.remove(sessionId, projectPath);
-        removed.push(this.pathFor(sessionId));
-      } catch {
-        // leave it — reapOrphans is best-effort hygiene, not a hard guarantee
-      }
-    }
-    return removed;
   }
 }

@@ -58,9 +58,20 @@ describe("hubctl worktrees (EPIC-P14 T14.2/T14.3)", () => {
     await writeFile(join(repo, "a.txt"), "hi\n");
     await git("git", ["-C", repo, "add", "a.txt"]);
     await git("git", ["-C", repo, "commit", "-q", "-m", "initial"]);
+    // Haupt-Fern wie im Live-Betrieb: benannte Worktrees werden gegen origin/main gemessen.
+    const origin = join(root, "origin.git");
+    await git("git", ["init", "-q", "--bare", "-b", "main", origin]);
+    await git("git", ["-C", repo, "remote", "add", "origin", origin]);
+    await git("git", ["-C", repo, "push", "-q", "origin", "main"]);
+    const base = join(root, "worktrees");
+    const named = async (name: string, branch: string, at: string) => {
+      await mkdir(base, { recursive: true });
+      await git("git", ["-C", repo, "worktree", "add", "-q", "-b", branch, join(base, name), at]);
+      return join(base, name);
+    };
     const dbPath = join(root, "hub.db");
     const db = new HubDatabase(dbPath);
-    const worktrees = new WorktreeManager(join(root, "worktrees"));
+    const worktrees = new WorktreeManager(base);
     const columns = db.prepare("PRAGMA table_info(sessions)").all() as { name: string; notnull: number; dflt_value: unknown }[];
     const add = async (id: string, status: string, archived: number) => {
       const created = await worktrees.create(id, repo);
@@ -69,7 +80,7 @@ describe("hubctl worktrees (EPIC-P14 T14.2/T14.3)", () => {
       const names = Object.keys(values);
       db.prepare(`INSERT INTO sessions (${names.join(",")}) VALUES (${names.map(() => "?").join(",")})`).run(...(Object.values(values) as never[]));
     };
-    return { dbPath, worktrees, add };
+    return { dbPath, repo, worktrees, named, add };
   }
 
   it("list shows state, prune is a dry run by default and --apply removes only clean ones", async () => {
@@ -95,6 +106,67 @@ describe("hubctl worktrees (EPIC-P14 T14.2/T14.3)", () => {
     expect(existsSync(worktrees.pathFor("aaaaaaaa-clean"))).toBe(false);
     expect(existsSync(join(worktrees.pathFor("bbbbbbbb-work"), "x.txt"))).toBe(true);
     expect(existsSync(worktrees.pathFor("cccccccc-live"))).toBe(true);
+  });
+
+  it("BUG-0386: benannte Worktrees werden gelistet; prune --apply entfernt nur saubere, gemergte, ungenutzte", async () => {
+    const { dbPath, repo, worktrees, named } = await fixture();
+    const head = (await git("git", ["-C", repo, "rev-parse", "HEAD"])).stdout.trim();
+    const merged = await named("merged", "feat/merged", head);
+    const dirty = await named("dirty", "feat/dirty", head);
+    await writeFile(join(dirty, "untracked.txt"), "arbeit\n");
+    const own = await named("own-commit", "feat/own", head);
+    await writeFile(join(own, "c.txt"), "c\n");
+    await git("git", ["-C", own, "add", "c.txt"]);
+    await git("git", ["-C", own, "commit", "-q", "-m", "own"]);
+    // Gleicher Patch, anderer SHA auf origin/main: gerebased und aufgenommen.
+    const rebased = await named("rebased", "feat/rebased", head);
+    await writeFile(join(rebased, "d.txt"), "d\n");
+    await git("git", ["-C", rebased, "add", "d.txt"]);
+    await git("git", ["-C", rebased, "commit", "-q", "-m", "d"]);
+    await git("git", ["-C", repo, "cherry-pick", "feat/rebased"]);
+    await git("git", ["-C", repo, "push", "-q", "origin", "HEAD:refs/heads/main"]);
+    const locked = await named("locked", "feat/locked", head);
+    await git("git", ["-C", repo, "worktree", "lock", locked]);
+    const clone = join(worktrees.pathFor("own-clone"));
+    await mkdir(clone, { recursive: true });
+    await git("git", ["-C", clone, "init", "-q", "-b", "main"]);
+    const plain = join(worktrees.pathFor("kein-git"));
+    await mkdir(plain, { recursive: true });
+    const busy = await named("busy", "feat/busy", head);
+    const child = spawn("sleep", ["30"], { cwd: busy });
+    try {
+      const out: string[] = [];
+      await runWorktrees(["list", "--db", dbPath], (t) => out.push(t), kit);
+      const text = out.join("\n");
+      expect(text).toContain("8 Worktrees");
+      expect(text).toMatch(/merged\s+feat\/merged.*clean.*entfernbar/);
+      expect(text).toMatch(/rebased\s+feat\/rebased.*clean.*entfernbar/);
+      expect(text).toMatch(/dirty\s+feat\/dirty.*work.*Arbeit — bleibt/);
+      expect(text).toMatch(/own-commit\s+feat\/own.*work.*Arbeit — bleibt/);
+      expect(text).toMatch(/locked\s+feat\/locked.*gesperrt — bleibt/);
+      expect(text).toMatch(/own-clone\s+main.*eigenes Repo/);
+      expect(text).toMatch(/kein-git\s+detached.*unknown.*kein Git-Worktree/);
+      expect(text).toMatch(/busy\s+feat\/busy.*Prozess aktiv/);
+      expect(text).toMatch(/entfernbar: 2 /);
+
+      out.length = 0;
+      await runWorktrees(["prune", "--db", dbPath], (t) => out.push(t), kit);
+      expect(out.filter((l) => l.startsWith("würde entfernen")).length).toBe(2);
+      expect(existsSync(merged)).toBe(true);
+
+      out.length = 0;
+      await runWorktrees(["prune", "--apply", "--db", dbPath], (t) => out.push(t), kit);
+      expect(existsSync(merged)).toBe(false);
+      expect(existsSync(rebased)).toBe(false);
+      for (const p of [dirty, own, locked, clone, plain, busy]) expect(existsSync(p)).toBe(true);
+      expect(existsSync(join(dirty, "untracked.txt"))).toBe(true);
+      const branches = (await git("git", ["-C", repo, "branch", "--list", "feat/*"])).stdout;
+      expect(branches).not.toMatch(/feat\/(merged|rebased)$/m);
+      expect(branches).toContain("feat/own");
+    } finally {
+      child.kill();
+      await new Promise((r) => child.once("exit", r));
+    }
   });
 
   // T17.6 (ADR-0037): the marker is prune's primary in-use signal — exact
