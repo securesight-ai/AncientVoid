@@ -169,6 +169,11 @@ export interface ArtifactSammler {
   purgeSession?(sessionId: string): Promise<void>;
 }
 
+/** BUG-0384: Geräte-Token widerrufen — sessions kennt nur diesen Griff, die Ablage liegt in identity. */
+export interface TokenWiderruf {
+  revoke(label: string): number;
+}
+
 /** Ein gespiegeltes OpenCode-Ereignis (discovery). */
 interface MirrorEreignis {
   type: "user" | "assistant" | "thinking" | "tool_use" | "tool_result";

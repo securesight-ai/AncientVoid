@@ -29,6 +29,7 @@ import type { AdapterPort, EventLog, WorkerPort } from "../features/sessions/app
 import { SqliteSessionRepository } from "../features/sessions/infrastructure/sqlite-session-repository.ts";
 import type { PlannerModelConfig } from "../features/commands/application/model.ts";
 import type { TokenServiceApi } from "../features/identity/application/api.ts";
+import type { TokenWiderruf } from "../features/sessions/application/ports.ts";
 import {
   sessionAuthFrom,
   type SessionAuth,
@@ -57,6 +58,8 @@ export interface WireSessionsInput {
   aiTitles: PlannerModelConfig | null;
   notifier: (n: HubNotification) => unknown;
   artifactStorage?: { dataDir: string; attachments: AttachmentApi };
+  /** BUG-0384: Bridge-Token einer gelöschten Session widerrufen. */
+  tokens?: TokenWiderruf;
   accessFile?: NonNullable<SessionsOptions["access"]>["file"];
 }
 
@@ -115,6 +118,7 @@ export function wireSessions(input: WireSessionsInput): WiredSessions {
     aiTitles: input.aiTitles,
     notifier: input.notifier,
     artifacts,
+    tokens: input.tokens,
     access,
     ...sessionIoPorts(input.events.directory()),
   });

@@ -48,6 +48,7 @@ export async function bootSessions(rt: Runtime, p: Platform) {
     aiTitles: assistantModel ?? null,
     notifier: (n) => push.notify(n),
     artifactStorage: { dataDir, attachments },
+    tokens: identity.tokens,
     accessFile: access,
   });
   // BUG-0383: bis zum Löschpfad blieben Anhänge gelöschter Sessions — der Start räumt sie, Fehler hält er nicht auf.

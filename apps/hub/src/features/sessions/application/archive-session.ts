@@ -2,7 +2,7 @@
  * EPIC-P112 T112.50 — Gruppe L (Archiv/Löschen/Meta), ohne extends.
  */
 import type { Ack, SessionRecord, SessionStatus } from "@ancientvoid/contracts";
-import { actorKind } from "@ancientvoid/contracts";
+import { BRIDGE_TOKEN_PREFIX, actorKind } from "@ancientvoid/contracts";
 import { type LiveSession, limitFailureInEvents, limitWindow } from "../domain/session-state.ts";
 import type { HubLogger, HubMetrics } from "@ancientvoid/contracts";
 import type { EventLog, SessionCollaborators, SessionsDb } from "./ports.ts";
@@ -39,6 +39,7 @@ export interface SessionArchiveDeps {
   pathExists: (path: string) => boolean;
   purgeSessionFiles: (sessionId: string) => Promise<void>;
   purgeSessionArtifacts?: ((sessionId: string) => Promise<void>) | undefined;
+  revokeToken?: ((label: string) => number) | undefined;
 }
 
 export class SessionArchive {
@@ -177,6 +178,8 @@ export class SessionArchive {
     this.purgeSessionSidecars(sessionId);
     await this.deps.purgeSessionFiles(sessionId);
     await this.purgeSessionArtifacts(sessionId);
+    // BUG-0384: endet die Permission-Bridge nicht sauber, blieb das Token für immer.
+    this.deps.revokeToken?.(`${BRIDGE_TOKEN_PREFIX}${sessionId}`);
     this.deps.db.prepare("DELETE FROM sessions WHERE id = ?").run(sessionId);
     this.deps.metrics?.inc("sessions_deleted");
     this.deps.logger.info("session deleted", { sessionId, adapter: record.adapter });

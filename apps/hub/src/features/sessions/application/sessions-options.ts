@@ -27,6 +27,7 @@ import type {
   SessionRepository,
   SessionsDb,
   TitleModelConfig,
+  TokenWiderruf,
   WorkerPort,
 } from "./ports.ts";
 import type { ApprovalGate, Workplace } from "./workspace-ports.ts";
@@ -82,6 +83,8 @@ export interface SessionsOptions {
   /** Ehemals onNotification — erster Listener. */
   notifier?: Notifier | ((n: HubNotification) => unknown) | null | undefined;
   artifacts?: ArtifactSammler | null | undefined;
+  /** BUG-0384: Bridge-Token einer Session gehören ihrem Lebenszyklus — Löschen widerruft sie. */
+  tokens?: TokenWiderruf | undefined;
   /** EPIC-P106 T106.4: was sessions von anderen core-Modulen braucht (gebunden in der Composition). */
   collaborators: SessionCollaborators;
   /** T106.64: Queue aus infrastructure, gebunden in composition. */
