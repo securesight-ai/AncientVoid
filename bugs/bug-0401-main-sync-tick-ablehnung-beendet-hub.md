@@ -113,15 +113,17 @@ die seit `candidates()` beendet wurde.
 - `warn` als Dep; Production verkabelt den Hub-Logger
   (`composition/main-sync.ts`, `boot-services.ts`).
 
-**Test** (`apps/hub/test/features/workspace/main-sync-scheduler.test.ts`, Listener
+**Test** (`apps/hub/test/features/workspace/main-sync-scheduler-rejection.test.ts`, Listener
 auf `process.unhandledRejection`): a `settingsFor` wirft; b echtes
 `SessionMainSync.apply` für eine zwischen Fetch und Apply beendete Session;
 `candidates()` wirft; `apply` wirft für eine lebende Session. Alle vier ohne Fix
 rot (`expected [ Error: … ] to have a length of +0 but got 1`, u. a. `Error:
-Session nicht gefunden oder nicht live`), mit Fix grün.
+Session nicht gefunden oder nicht live`), mit Fix grün. Eigene Datei wegen der
+Zeilengrenze (`check:max-lines`, 400 für `.ts`); der gemeinsam genutzte
+Kandidat-Helfer liegt in `main-sync-scheduler.support.ts`.
 
-**Gates:** `npx vitest run apps/hub/test/features/workspace
-apps/hub/test/features/sessions` 81 Dateien / 515 Tests grün; `npm run lint` und
-`npm run typecheck` grün.
+**Gates:** `npx vitest run apps/hub/test/features/workspace` 22 Dateien / 192
+Tests grün (vorher mit `features/sessions`: 81 Dateien / 515 Tests); `npm run
+lint`, `npm run typecheck`, `npm run check:max-lines` und `npm run check:ids` grün.
 
 **PR:** https://github.com/securesight-ai/AncientVoid/pull/1348 (`616ef7667`)
