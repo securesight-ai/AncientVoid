@@ -108,3 +108,5 @@ p112-characterization-steer, limit-auto-resume, interrupted-session, fleet) grü
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (URL in `forge:`)
 - [ ] `bugfix` oder offen lassen
+
+PR: [#1333](https://github.com/securesight-ai/AncientVoid/pull/1333)
