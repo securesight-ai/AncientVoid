@@ -10,7 +10,7 @@ import { AREAS } from "./areas.ts";
 import { areaLabels, areaEntries, useSidebar } from "./AreaLinks.tsx";
 import { tApp } from "../i18n.ts";
 
-export function Sidebar({ active, onNavigate }: { active: ListPage | null; onNavigate: (page: ListPage) => void }) {
+export function Sidebar({ active, onNavigate, onSessions }: { onSessions: () => void; active: ListPage | null; onNavigate: (page: ListPage) => void }) {
   const prefs = useSidebar();
   // EPIC-P86 T86.2: der 3D-Eintrag zeigt den effektiven Zustand (Kaskade:
   // reduced-motion/Bewegung schlagen 3D). Attribut-Wandel am Wurzelelement
@@ -38,6 +38,7 @@ export function Sidebar({ active, onNavigate }: { active: ListPage | null; onNav
     <div class="sidebar-entries" hidden={prefs.minimized}>
       {AREAS.map((area) => (
         <div key={area} data-area={area} role="group" aria-label={areaLabels[area]}>
+          {area === "sessions" && <button class="dock-item" type="button" aria-label={areaLabels.sessions} title={areaLabels.sessions} aria-haspopup="dialog" onClick={onSessions}><TabIcon name="chat" /></button>}
           {areaEntries(area, prefs).map((id) => {
             const entry = SIDEBAR_ENTRIES.find((e) => e.id === id)!;
             // EPIC-P86 T86.2: Aktions-Einträge togglen statt zu navigieren.

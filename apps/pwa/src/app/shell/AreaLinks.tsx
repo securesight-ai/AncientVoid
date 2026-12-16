@@ -2,7 +2,8 @@ import { useEffect, useState } from "preact/hooks";
 import { t, tApp } from "../i18n.ts";
 import { pageHash, type ListPage } from "../route.ts";
 import { AREAS, pagesOf, type Area } from "./areas.ts";
-import { loadSidebar, SIDEBAR_KEY, subscribeSidebar, type SidebarPreferences } from "./sidebar.ts";
+import { TabIcon } from "../TabIcon.tsx";
+import { SIDEBAR_ENTRIES, loadSidebar, SIDEBAR_KEY, subscribeSidebar, type SidebarPreferences } from "./sidebar.ts";
 
 export function useSidebar() {
   const [prefs, setPrefs] = useState(loadSidebar);
@@ -25,7 +26,7 @@ export const areaLabels: Record<Area, string> = {
   account: tApp("shell.area_account"),
 };
 
-const labels = {
+export const pageLabels = {
   dashboard: tApp("dock.start"), settings: tApp("dock.settings"),
   swarms: t("app.swarms"), fabric: tApp("dock.fabric"), automationen: tApp("dock.automations"),
   vault: tApp("dock.vault"), media: tApp("dock.media"), analyse: tApp("dock.analyse"), mockups: t("mockups.title"),
@@ -47,6 +48,6 @@ export function AreaLinks({ page }: { page: ListPage }) {
   const pages = pagesOf(area).filter((p) => p === page || !prefs.hidden.includes(p));
   if (pages.length < 2) return null;
   return <nav class="area-links" aria-label={areaLabels[area]}>
-    {pages.map((p) => <a key={p} href={pageHash(p)} aria-current={page === p ? "page" : undefined}>{labels[p]}</a>)}
+    {pages.map((p) => <a key={p} href={pageHash(p)} aria-current={page === p ? "page" : undefined}><TabIcon name={SIDEBAR_ENTRIES.find((entry) => entry.page === p)!.icon} />{pageLabels[p]}</a>)}
   </nav>;
 }

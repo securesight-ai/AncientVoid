@@ -1,3 +1,7 @@
+import { AreaLinks } from "./shell/AreaLinks.tsx";
+import { SessionPicker } from "./shell/SessionPicker.tsx";
+import { TabIcon } from "./TabIcon.tsx";
+import { ariaCombo, comboLabel } from "./shortcut-registry.ts";
 import { t } from "../shared/i18n/index.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { hubApi, type AdapterInfo, type AdapterUsage } from "./api.ts";
@@ -71,6 +75,7 @@ export function App({
   /** EPIC-P86 T86.7: Nummer der Kachel (1–4), in der eine Session rechts offen ist — für die Zuordnung auf den Übersichtskarten (nur PC-Spalte). */
   tileNos?: Map<string, number>;
 }) {
+  const [picking, setPicking] = useState(false);
   const shown: Page = wide ? "dashboard" : page;
   useEffect(() => setHere({ page, sessionId: null, hostId: null, sessionRevision: null }), [page]);
   const setPage = (p: Page) => {
@@ -188,8 +193,10 @@ export function App({
            * sit inline on the Dashboard, dominating small screens before
            * any session ever showed — moved to its own page, reached from
            * here. */}
-          <button class="link-btn command-open" type="button" onClick={openCommandBar} aria-label={t("common.voice_order")} title={t("common.voice_order")}>
-            ✦
+          <button class="link-btn command-open" type="button" onClick={openCommandBar} aria-label={`${tApp("dock.search")} · ${t("common.voice_order")}`}
+            title={tApp("dock.searchTitle", { combo: comboLabel("command.toggle") })}
+            aria-keyshortcuts={ariaCombo("command.toggle")} data-shortcut="command.toggle">
+            <TabIcon name="suche" />
           </button>
           <button class="link-btn" onClick={() => setPage("status")} title={t("common.provider_status")}>
             {t("common.status")}
@@ -220,6 +227,8 @@ export function App({
         </div>
       )}
 
+      {!wide && <AreaLinks page={shown} />}
+      {picking && <SessionPicker sessions={sessions} onClose={() => setPicking(false)} onOpen={(session) => { setPicking(false); onOpen(session); }} />}
       {shown === "new" && (
         <CreateSession
           adapters={adapters}
@@ -277,7 +286,7 @@ export function App({
 
       {dock && (
         <div class="dock-stack">
-          <GlobalDock active={page} onNavigate={setPage} />
+          <GlobalDock onSessions={() => setPicking(true)} active={page} onNavigate={setPage} />
         </div>
       )}
     </div>
