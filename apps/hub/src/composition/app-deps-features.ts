@@ -21,6 +21,7 @@ import type { BrowserService } from "./browser.ts";
 import type { DeviceService } from "./devices.ts";
 import type { HostMetricsService } from "./hostmetrics.ts";
 import type { AiMetricsSampler } from "./aimetrics.ts";
+import type { NetzFeature } from "./netz.ts";
 
 
 /** Feature-Eingaben der App-Fabrik: je optionaler Dienst, den ein Feature beisteuert. */
@@ -93,6 +94,8 @@ export interface AppDepsFeatures {
   aimetrics: AiMetricsSampler;
   /** Peer-Reports mergen (Default true, wenn aiMetrics gesetzt). */
   aimetricsMergePeers?: boolean;
+  /** EPIC-P110 (ADR-0154): Netz-Zustand — ohne Angabe 501. */
+  netz: NetzFeature;
   /** Tests only: where the request log goes (default stdout). */
   logStream?: { write(message: string): void };
 }
