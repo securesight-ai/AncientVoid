@@ -184,12 +184,20 @@ Titel und Rohtext passen nicht zusammen? Befund mit `payload.raw` in einer
 Bug-Datei melden — eine falsch klassifizierte Pleite schickt Menschen auf die
 falsche Fährte (genau das war BUG-0265).
 
-## Session-Worktrees aufräumen (EPIC-P14)
+## Sessions und Worktrees aufräumen (EPIC-P14)
+
+**Löschen räumt vollständig** (BUG-0246, BUG-0383 bis BUG-0385). Eine gelöschte
+Session verliert Worktree, Anhang-Zeilen und -Dateien, ihr Bridge-Token
+`bridge:<id>` und ihre Prozesse: alles mit `ANCIENTVOID_SESSION_ID=<id>`, dessen
+Arbeitsverzeichnis im Worktree lag. Beim Hub-Start kommen Anhang-Reste ohne
+Session-Zeile dazu. Was außerhalb des Worktrees läuft, bleibt — zum Beispiel ein
+`omp daemon`, der aus einer Session gestartet wurde und andere Sessions bedient.
 
 Jede isolierte Session hat einen Git-Worktree unter `data/worktrees/<id>`.
 Archivieren räumt ihn auf, wenn die Session zwischen zwei Zügen steht, kein
-langlebiger Worker darin läuft und er keine Arbeit enthält. Ältere oder von
-einem Worker gehaltene Worktrees zeigt und räumt `hubctl` (lokal, neben der DB):
+langlebiger Worker darin läuft und er keine Arbeit enthält. Ältere, von einem
+Worker gehaltene und benannte Worktrees (Ordner ohne Session-Zeile, etwa
+Task-Worktrees von Agenten) zeigt und räumt `hubctl` (lokal, neben der DB):
 
 ```sh
 node apps/hubctl/src/cli.ts worktrees --db data/hub.db            # Liste mit Zustand und Größe
@@ -197,12 +205,31 @@ node apps/hubctl/src/cli.ts worktrees prune --db data/hub.db      # Trockenlauf
 node apps/hubctl/src/cli.ts worktrees prune --apply --db data/hub.db
 ```
 
-`work` heißt: uncommittete Dateien oder Commits, die dem Projekt fehlen. Solche
-Worktrees und solche mit einem Prozess im Verzeichnis (`/proc`-cwd) bleiben
-immer stehen; laufende und nicht archivierte Sessions auch. Ein später
-fortgesetzter Prompt legt einen fehlenden Worktree am selben Pfad neu an, mit
-dem aktuellen Projekt-HEAD als Basis. Entfernen heißt `git worktree remove` und
-`branch -D` im jeweiligen Projekt-Repo, nie `rm -rf`.
+`work` heißt: uncommittete Dateien oder Commits beziehungsweise Patches, die dem
+Projekt und `origin/<Hauptbranch>` fehlen (BUG-0382: ein Projekt-Checkout, der
+hinterherhinkt, macht aus aufgenommener Commits keine Arbeit). Solche Worktrees
+und solche mit einem Prozess im Verzeichnis (`/proc`-cwd) bleiben immer stehen;
+laufende und nicht archivierte Sessions auch. Ein später fortgesetzter Prompt
+legt einen fehlenden Worktree am selben Pfad neu an, mit dem aktuellen
+Projekt-HEAD als Basis. Session-Worktrees verschwinden per `git worktree remove`
+und `branch -D` im jeweiligen Projekt-Repo, benannte nur per `git worktree
+remove` ohne `--force` und `branch -d`; eigene Klone, Haupt-Checkouts und
+gesperrte Ordner werden nur gelistet. Nie `rm -rf`.
+
+**Restprozesse ohne tmux-Session** (BUG-0034, BUG-0387). tmux 3.8 legt jedes
+Pane in einen eigenen systemd-Scope `tmux-spawn-<uuid>.scope`; was sich aus einem
+Pane abgekoppelt hat, überlebt `kill-session`. `hubctl workers list` meldet
+Prozesse mit Session-Marker, deren tmux-Session und Session-Verzeichnis fehlen,
+`workers prune` beendet genau diese per PID. Nie einen ganzen Scope mit
+`systemctl --user stop` beenden — darin kann ein gemeinsamer Daemon stehen.
+
+**Projektauswahl.** Git-Worktrees unter den `projectRoots` tragen ihren Branch
+und stehen in der Auswahl unter ihrem Haupt-Checkout; `projectIgnore` blendet
+Ordnernamen aus ([`configuration.md`](configuration.md)).
+
+**Token gegen den laufenden Hub.** `hubctl token issue|revoke --db data/hub.db`
+schreibt in dieselbe Datei wie der Hub. Seit BUG-0389 kostet eine kurze
+Schreibsperre keine authentifizierten Requests mehr (vorher Status 500).
 
 Entwürfe aus einem Worktree sind vor dem Merge sichtbar: Die Seite **Entwürfe** bietet nach der
 Projektwahl die Auswahl **Stand** — Haupt-Checkout plus jeder Worktree, dessen `docs/mockups/` neu oder
