@@ -1,7 +1,7 @@
 ---
 id: BUG-0407
 slug: archiv-waehrend-start-startet-trotzdem
-status: open
+status: done
 severity: S2
 area: server
 instance: dev
@@ -77,4 +77,24 @@ ausstehende Start wertet das Signal nicht aus.
 
 - [ ] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (URL in `forge:`)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix`
+
+## Fix (16.12.2026)
+
+Ursache: `apps/hub/src/features/sessions/application/start-session.ts:264-277` (`launchAdapter`) —
+nach `await start()` wurde blind `working`/`idle` gesetzt und `session.started` gesendet; das
+Abbruchsignal eines Stops/Archivs während `starting` (ohne Handle) blieb unbeachtet. Der
+Fehlerzweig setzte danach `error` über den Endzustand.
+
+Änderung: Nach dem Setzen des Handles entsorgt ein abgebrochenes `session.abort.signal` den
+frischen Handle per `adapter.stop`; Status, `session.started` und der Zähler entfallen. Der
+Fehlerzweig kehrt nach Abbruch still zurück (kein `error`, kein `session.start_failed`). Heilt
+auch manuellen Stop und Park während `starting`. Kein Contract, keine Route geändert.
+
+Test: `apps/hub/test/features/workspace/workplace-mode.test.ts` — „BUG-0407: Archiv während
+`starting`“ (2 Fälle: Start löst auf / Start scheitert wie ein getöteter Spawn). Rot ohne Fix
+(`status: working` statt `stopped`; `illegal session transition stopped → error`), grün mit Fix.
+Kein bestehender Test angepasst.
+
+Gates: workplace-mode (19), session-manager-lifecycle, archive, p101-session-use-cases grün;
+`npm run lint`, `npm run typecheck` grün; pre-push (Lint, Typecheck, check:arch, check:di) grün.
