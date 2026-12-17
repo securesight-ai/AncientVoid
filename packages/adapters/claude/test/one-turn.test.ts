@@ -201,6 +201,13 @@ describe("claude adapter — Einmalzug (ADR-0155 §2, T117.5)", () => {
     }
   });
 
+  it("für diese Session läuft noch ein Prozess: kein Zweitprozess auf derselben nativen Session (ADR-0074)", async () => {
+    const h = hub();
+    await h.turnA("a");
+    await expect(h.adapter.start(h.oneTurnSpec("a"), h.ctx)).rejects.toThrow(/noch ein Prozess/);
+    expect(h.spawned).toHaveLength(1);
+  });
+
   it("ein --model der Registrierung verliert gegen den Einmalzug — genau ein --model, und es ist B", async () => {
     const h = hub({ extraArgs: ["--model", "sonnet", "--verbose-extra"] });
     await h.restart("a");

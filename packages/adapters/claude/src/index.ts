@@ -116,6 +116,9 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
       // ADR-0155 §2 (T117.5): der Einmalzug — geprüft, bevor irgendetwas gespawnt oder gemeldet wird.
       const oneTurn = oneTurnRequest(spec.args);
       if (oneTurn) assertOneTurn(oneTurn, spec, resumeSessionId, text);
+      // ADR-0074: der Einmalzug ist ein neuer Prozess auf derselben nativen Session. Der Hub stoppt vorher
+      // (ADR-0155 §2) — läuft dennoch noch einer, ist das ein Fehler und kein zweiter Prozess.
+      if (oneTurn && procs.has(ctx.sessionId)) throw new Error("claude: Für diese Session läuft noch ein Prozess — kein zweiter Prozess auf derselben nativen Session (ADR-0074). Der Hub muss vor der Einmalwahl stoppen.");
       // Where the continued conversation happened: its transcript becomes
       // the hub's history, so the phone shows where the run stands without
       // asking the agent first. Awaited — history before the new turn.
