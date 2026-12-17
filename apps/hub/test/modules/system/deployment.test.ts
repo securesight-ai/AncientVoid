@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { deploymentIdentity } from "../../../src/features/system/index.ts";
+import { defaultSystemIo, deploymentIdentity } from "../../../src/features/system/index.ts";
 
 it("keeps the loaded revision distinct from a newer checkout and browser build", () => {
   const root = mkdtempSync(join(tmpdir(), "av-deployment-"));
@@ -20,21 +20,30 @@ it("keeps the loaded revision distinct from a newer checkout and browser build",
     const pwa = join(root, "dist");
     mkdirSync(pwa);
     writeFileSync(join(pwa, "version.json"), JSON.stringify({ sha: first, dirty: false, builtAt: new Date().toISOString() }));
-    const running = deploymentIdentity(root, pwa);
+    const running = deploymentIdentity(root, pwa, defaultSystemIo());
     expect(running()).toMatchObject({ runtimeSha: first, checkoutSha: first, pwaSha: first, consistent: true });
     const second = commit("second");
-    const oldRuntime = deploymentIdentity(root, pwa);
+    const oldRuntime = deploymentIdentity(root, pwa, defaultSystemIo());
     expect(oldRuntime()).toMatchObject({ runtimeSha: second, checkoutSha: second, pwaSha: first, consistent: false });
     writeFileSync(join(pwa, "version.json"), JSON.stringify({ sha: second, dirty: false }));
     expect(running().runtimeSha).toBe(first);
-    expect(deploymentIdentity(root, pwa)()).toMatchObject({ runtimeSha: second, pwaSha: second, consistent: true });
+    expect(deploymentIdentity(root, pwa, defaultSystemIo())()).toMatchObject({ runtimeSha: second, pwaSha: second, consistent: true });
   } finally { rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); }
 });
 
 describe("missing deployment metadata", () => {
   it("never presents an unknown build as current", () => {
     const root = mkdtempSync(join(tmpdir(), "av-version-missing-"));
-    try { expect(deploymentIdentity(root, root)()).toMatchObject({ runtimeSha: null, checkoutSha: null, pwaSha: null, consistent: null }); }
+    try { expect(deploymentIdentity(root, root, defaultSystemIo())()).toMatchObject({ runtimeSha: null, checkoutSha: null, pwaSha: null, consistent: null }); }
     finally { rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); }
   });
+});
+
+it("zwei Identitäten lesen Revision und Uhr über ihr eigenes I/O (T112.124)", () => {
+  const make = (sha: string, now: () => number) => deploymentIdentity("/repo", undefined, { ...defaultSystemIo(), execGit: (_cwd, args) => (args[0] === "status" ? "" : sha), now });
+  const one = make("a".repeat(40), () => 1);
+  const two = make("b".repeat(40), () => 1);
+  expect(one().runtimeSha).toBe("a".repeat(40));
+  expect(two().runtimeSha).toBe("b".repeat(40));
+  expect(one().runtimeSha).toBe("a".repeat(40));
 });
