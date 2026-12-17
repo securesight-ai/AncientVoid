@@ -123,4 +123,20 @@ npx vitest run packages/adapters/claude/test                             (mit Fi
 Gates: `npm run lint`, `npm run typecheck`, `npm run check:knip`, `npm run check:arch`, `npm run check:di`,
 `npm run check:max-lines` grün.
 
+Zusatz am echten Hub (Wegwerf-Spec, nicht Teil des Repos — kein geprüfter E2E-Fall in `e2e/specs/`):
+Claude-Session mit `model: "opus"`, erster Zug bis `idle`, `hub.restart("SIGKILL")`, Prompt „Nach dem Neustart".
+Die Attrappe `e2e/support/bin/claude` meldet das wirksame `--model` in `system/init` und in der Antwort.
+
+```text
+npx playwright test e2e/specs/<wegwerf>.spec.ts --project=mobile   (Adapter-Stand main ba852b808)
+  init-Modelle=["opus","claude-sonnet-5"]
+  Antworten=["Antwort auf: Vor dem Neustart · Claude opus",
+             "Antwort auf: Nach dem Neustart · Claude claude-sonnet-5"]
+  ✘ expect(inits[1]).toBe("opus") — Expected: "opus", Received: "claude-sonnet-5"      1 failed
+npx playwright test e2e/specs/<wegwerf>.spec.ts --project=mobile   (mit Fix)
+  init-Modelle=["opus","opus"]
+  Antworten=["Antwort auf: Vor dem Neustart · Claude opus", "Antwort auf: Nach dem Neustart · Claude opus"]
+  ✓ 1 passed (3.9s)
+```
+
 PR: [#1393](https://github.com/securesight-ai/AncientVoid/pull/1393)
