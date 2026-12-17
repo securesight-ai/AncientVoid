@@ -5,8 +5,8 @@ import { getSessionDiff } from "./session-diff.ts";
 
 const execFileAsync = promisify(execFile);
 
-/** HEAD des Arbeitsorts — der Stand, den der Bezug der Freigabe mit `headSha` nennt. Ohne Commit gibt es keinen. */
-async function headSha(workdir: string): Promise<string> {
+/** HEAD des Arbeitsorts — der Stand, den der Bezug der Freigabe mit `headSha` nennt. Ohne Commit gibt es keinen (Wurf). */
+export async function gitHeadSha(workdir: string): Promise<string> {
   const { stdout } = await execFileAsync("git", ["-C", workdir, "rev-parse", "--verify", "HEAD"], { timeout: 5000 });
   const sha = stdout.trim();
   if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error(`kein Commit im Arbeitsort ${workdir}`);
@@ -28,7 +28,7 @@ function gitMeldung(err: unknown): string {
  */
 export const gitSecondOpinionDiff: SecondOpinionDiffPort = async (input) => {
   try {
-    const [head, diff] = await Promise.all([headSha(input.workdir), getSessionDiff(input.workdir, input.base)]);
+    const [head, diff] = await Promise.all([gitHeadSha(input.workdir), getSessionDiff(input.workdir, input.base)]);
     if (diff.error) return { error: diff.error };
     return { baseRef: diff.baseRef, headSha: head, patch: diff.patch, truncated: diff.truncated };
   } catch (err) {

@@ -169,9 +169,11 @@ export function registerSessionsRoutes(
     // ADR-0057: bei direktem Arbeitsort ist die Start-HEAD die Basis, bestehende Dirty-Pfade werden gekennzeichnet.
     const baseline = session.workspaceBaseline;
     const diff = await sessionDiff.diff(workdir, session.worktreeSha ?? baseline?.head ?? null);
+    // EPIC-P117 T117.12: die HEAD des Arbeitsorts — der Stand, den eine Zweitmeinung dieses Diffs nennt (ADR-0155 §1); ohne Commit null.
+    const headSha = (await sessionDiff.headSha?.(workdir).catch(() => null)) ?? null;
     return baseline
-      ? { ...diff, baseline: { dirtyAtStart: baseline.dirty, dirtyTruncated: baseline.dirtyTruncated, headAtStart: baseline.head, branchAtStart: baseline.branch } }
-      : diff;
+      ? { ...diff, headSha, baseline: { dirtyAtStart: baseline.dirty, dirtyTruncated: baseline.dirtyTruncated, headAtStart: baseline.head, branchAtStart: baseline.branch } }
+      : { ...diff, headSha };
   });
 
   app.get("/api/sessions/:id/diff/hunk", async (req, reply) => {

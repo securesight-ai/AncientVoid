@@ -58,6 +58,8 @@ export type ProjectPathGuard = (projectPath: string, roots: readonly string[]) =
 export interface SessionDiff {
   diff(projectPath: string, worktreeBaseSha?: string | null): Promise<SessionDiffResult>;
   fileHunks(projectPath: string, filePath: string, worktreeBaseSha?: string | null, commitSha?: string): Promise<DiffHunk[]>;
+  /** EPIC-P117 T117.12: HEAD des Arbeitsorts (oder null) — der Stand, den eine Zweitmeinung des Diffs nennt (ADR-0155 §1). */
+  headSha?(projectPath: string): Promise<string | null>;
 }
 
 /** Datenbankgriff — HubDatabase erfüllt das strukturell (`bigint` bei changes). */

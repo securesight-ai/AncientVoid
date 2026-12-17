@@ -1,4 +1,5 @@
 import type { SessionDiff } from "../application/ports.ts";
+import { gitHeadSha } from "./second-opinion-diff.ts";
 import {
   collapseForK3,
   parseHunks,
@@ -133,4 +134,13 @@ export async function getSessionFileHunks(
 }
 
 /** Die git-Bindung des Ports `SessionDiff` — composition reicht sie an sessions, code und reviews. */
-export const gitSessionDiff: SessionDiff = { diff: getSessionDiff, fileHunks: getSessionFileHunks };
+/** EPIC-P117 T117.12: HEAD des Arbeitsorts — der Stand, den eine Zweitmeinung dieses Diffs nennt (ADR-0155 §1); ohne Commit null. */
+async function getSessionHeadSha(projectPath: string): Promise<string | null> {
+  try {
+    return await gitHeadSha(projectPath);
+  } catch {
+    return null;
+  }
+}
+
+export const gitSessionDiff: SessionDiff = { diff: getSessionDiff, fileHunks: getSessionFileHunks, headSha: getSessionHeadSha };
