@@ -1,6 +1,5 @@
 import { credentialTarget, type CompanionState, type DeliveredDesktopAction, type DesktopAction, type DesktopActionRequest, type DesktopInputMode, type DesktopResult } from "@ancientvoid/contracts";
 import type { DesktopFacade, DesktopOptions } from "./api.ts";
-import { desktopIo } from "./io-defaults.ts";
 import type { DesktopDb, DesktopIo } from "./ports.ts";
 
 /**
@@ -32,9 +31,9 @@ export class DesktopService implements DesktopFacade {
   private readonly cancels = new Map<string, Set<string>>();
   private readonly opts: Required<Omit<DesktopOptions, "now">> & { now: () => number };
 
-  constructor(db: DesktopDb, opts: DesktopOptions = {}, io?: DesktopIo) {
+  constructor(db: DesktopDb, opts: DesktopOptions, io: DesktopIo) {
     this.db = db;
-    this.io = io ?? desktopIo();
+    this.io = io;
     this.opts = { onlineMs: opts.onlineMs ?? 15_000, pickupMs: opts.pickupMs ?? 10_000, reportMs: opts.reportMs ?? 120_000, now: opts.now ?? Date.now };
     // AC-P11-5: whatever was open when the hub stopped is not run again.
     for (const a of this.all()) {
