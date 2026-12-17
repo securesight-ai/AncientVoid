@@ -681,13 +681,13 @@ describe("N6 und N19 (PWA): Schlüssel ist kein Treffer, Eigenschaft des globale
 
 describe("CLI-Modi", () => {
   it("status ist immer 0", () => {
-    const code = run(["--status", "--json"], { tree: treeOf(CLEAN), baseTree: measure(treeOf(CLEAN)) });
+    const code = run(["--status", "--json"], { tree: treeOf(CLEAN), baseTree: treeOf(CLEAN) });
     expect(code).toBe(0);
   });
 
   it("ratchet grün wenn gleich", () => {
     const t = treeOf(CLEAN);
-    const code = run([], { tree: t, baseTree: measure(t) });
+    const code = run([], { tree: t, baseTree: t });
     expect(code).toBe(0);
   });
 

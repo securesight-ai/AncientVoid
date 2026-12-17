@@ -59,11 +59,27 @@ Deps. Der Hub-Boot läuft in Stufen (`composition/hub.ts`). `hubctl` ist present
 öffentliche application-API. Vorlagen: `features/vault` auf beiden Seiten, im Backend
 die bereits umgezogenen Module (u. a. access, devices, inference, workspace).
 
-### Stand der Umstellung (2026-12-15)
+### Stand der Umstellung (2026-12-17)
 
-Alle Messgrößen N1–N20 stehen auf main am Ziel, es gibt keine Baselines mehr (siehe
+Die Messgrößen N1–N20 erreichten am 15.12. ihre Zielwerte (siehe
 [Bewertung 15.12.](2026-12-15_architektur-bewertung.md)). Den aktuellen Stand liefert
 `node scripts/check-architektur.mjs --status`; `npm run check:architektur-note1` bricht, sobald eine Größe das Ziel verfehlt.
+
+Seit P112 T112.123 prüft `npm run check:architektur` in `verify` zusätzlich
+die [Startliste](../scripts/p112-start.json). Die TypeScript-Prüfung in
+`scripts/check-application.mjs` erfasst im Hub und in der PWA in `application/`
+Modulvariablen, direkte Schreibzugriffe auf konstante Modulspeicher, SQL über
+`prepare` und Prozesssignale über `process.kill`. Sie erkennt auch freie Setter,
+Übergaben an Modulvariablen und späte Port- oder Callback-Zuweisungen wie
+`rt.host = host`. Die Erkennung folgt direkten Zugriffen und Bindungen in
+derselben Datei. Indirekte Übergaben über andere Module bleiben Teil des Reviews.
+
+Jede Zeile enthält Pfad, Regel, umgebenden Namen, Ziel und einen Hash des
+formatierten Ausdrucks ohne Kommentare. Beim Abbau genau die gemeldeten
+Einträge entfernen und zuletzt die Datei löschen. Die Prüfung misst auch
+`origin/main` (lokal alternativ `--ref REV`) mit denselben Regeln und zählt
+identische Treffer einzeln. Eine neue Zeile in der Liste gibt keine neue
+Fundstelle frei. Bei einem Fehlalarm den Fall mit Test zur Entscheidung vorlegen.
 
 ### Schichtregeln
 
