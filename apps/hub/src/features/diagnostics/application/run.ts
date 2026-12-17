@@ -1,6 +1,5 @@
 import { dirname, extname, join, relative, resolve, sep } from "node:path";
 import type { Diagnostic, DiagnosticsResult } from "@ancientvoid/contracts";
-import { diagnosticsIo } from "./io-defaults.ts";
 import type { CodeProbePort, DiagnosticsIo } from "./ports.ts";
 
 const MAX_DIAGS = 500;
@@ -12,9 +11,10 @@ const TS_EXT = new Set([".ts", ".tsx", ".mts", ".cts", ".js", ".jsx", ".mjs", ".
 export interface DiagnosticsOptions {
   /** Ob der Mensch dieses Projekt für Prüfer freigegeben hat, die Projektcode starten (tsc aus node_modules). */
   trusted: boolean;
-  /** Datei-/Prozess-I/O — Default aus Feature-Tür. */
-  io?: DiagnosticsIo;
 }
+
+/** Was die Verfahren brauchen: die Optionen der Aufrufer plus das I/O dieser Instanz (von der Feature-Fabrik gebunden). */
+export type RunOptions = DiagnosticsOptions & { io: DiagnosticsIo };
 
 const base = (path: string, revision: string, language: string, started: number): Pick<DiagnosticsResult, "path" | "revision" | "language" | "checkedAt" | "durationMs" | "otherFiles" | "truncated"> => ({
   path,
@@ -43,10 +43,6 @@ export function codepointToUtf16Column(lineText: string, codepointColumn: number
     cp++;
   }
   return units + 1;
-}
-
-function ioOf(opts: DiagnosticsOptions): DiagnosticsIo {
-  return opts.io ?? diagnosticsIo();
 }
 
 async function jsonDiagnostics(io: DiagnosticsIo, real: string, size: number): Promise<{ diagnostics: Diagnostic[]; ok: boolean } | "too_large"> {
@@ -141,7 +137,7 @@ function parseTsc(output: string, cwd: string, realRoot: string): { all: Diagnos
   return { all, files };
 }
 
-async function tscDiagnostics(io: DiagnosticsIo, root: string, realFile: string, relPath: string, opts: DiagnosticsOptions): Promise<Partial<DiagnosticsResult> & { state: DiagnosticsResult["state"] }> {
+async function tscDiagnostics(io: DiagnosticsIo, root: string, realFile: string, relPath: string, opts: RunOptions): Promise<Partial<DiagnosticsResult> & { state: DiagnosticsResult["state"] }> {
   const realRoot = await io.realpath(root);
   const dir = dirname(realFile);
   const tsconfig = await findUp(io, dir, realRoot, "tsconfig.json");
@@ -196,9 +192,9 @@ async function tscDiagnostics(io: DiagnosticsIo, root: string, realFile: string,
 export async function tscProjectDiagnostics(
   root: string,
   tsconfigs: readonly string[],
-  opts: DiagnosticsOptions,
+  opts: RunOptions,
 ): Promise<{ source: { name: string; state: "ok" | "errors" | "not_configured" | "untrusted" | "timeout" | "failed"; detail: string | null }; diagnostics: Diagnostic[] }> {
-  const io = ioOf(opts);
+  const io = opts.io;
   const realRoot = await io.realpath(root);
   const all: Diagnostic[] = [];
   const notes: string[] = [];
@@ -274,10 +270,10 @@ export async function runDiagnostics(
   code: CodeProbePort,
   root: string,
   path: string,
-  opts: DiagnosticsOptions,
+  opts: RunOptions,
 ): Promise<DiagnosticsResult | null> {
   const started = Date.now();
-  const io = ioOf(opts);
+  const io = opts.io;
   const file = await code.resolveFile(root, path);
   if (!file) return null;
   const ext = extname(file.rel).toLowerCase();
