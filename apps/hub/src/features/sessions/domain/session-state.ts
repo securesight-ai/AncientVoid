@@ -53,6 +53,8 @@ export interface SteerMeta {
   fromQueue?: boolean;
   /** EPIC-P97 T97.3: "send anyway", or a text the hub composed from content already shown. */
   allowSecrets?: boolean;
+  /** EPIC-P117 T117.4: kommt aus einer erteilten Schritt-Freigabe — das Gate läuft nicht erneut, das Echo trägt die Freigabe. */
+  approvalId?: string;
 }
 
 /** Fehler-Entwurf im laufenden Zug — strukturell wie NotificationDraft, ohne Modul-Import. */

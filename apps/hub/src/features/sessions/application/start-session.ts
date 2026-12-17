@@ -14,6 +14,7 @@ import type {
 } from "@ancientvoid/contracts";
 import { isCompactionCommand, emptyMetricCounters, metricsState, DEFAULT_HOST_ID, RESUME_SCHEMA_VERSION, SessionSpec as SessionSpecSchema, isLoopAdapter } from "@ancientvoid/contracts";
 import { type LiveSession, type SessionCreateOptions, originFromPrompt, sessionTitle, readSkillName } from "../domain/session-state.ts";
+import { internalArgsRefusal } from "../domain/turn-choice.ts";
 import type { AdapterPort, EventLog, GeheimnisGehalten, SessionCollaborators } from "./ports.ts";
 import type { CheckoutLeases, Workplace, WorktreeBasis } from "./workspace-ports.ts";
 import type { SessionRules } from "./session-rules.ts";
@@ -62,6 +63,9 @@ export class SessionStart {
     if (held) throw held;
     if (requested.mirrorNativeSessionId) return this.deps.createMirror(requested, actor);
     const registered = this.deps.registry.require(requested.adapter);
+    // ADR-0155 §3: `args.turnModel`/`args.oneTurn` setzt nur der Hub (Wieder-Öffnen der Einmalwahl) — nie ein Start von außen.
+    const internal = internalArgsRefusal(requested.args);
+    if (internal) throw new Error(internal);
     if (requested.prompt && isCompactionCommand(requested.prompt)) {
       if (!registered.capabilities.commands?.some((command) => command.name === "/compact" && command.scope !== "steer")) {
         throw new Error(`${requested.adapter}: /compact ist beim Sessionstart nicht verfügbar`);

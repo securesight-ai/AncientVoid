@@ -32,6 +32,7 @@ import { SessionHalt } from "./session-halt.ts";
 import { SessionRecover } from "./session-recover.ts";
 import { SessionHeartbeat } from "./session-heartbeat.ts";
 import { SessionOpen } from "./session-open.ts";
+import { TurnChoice } from "./turn-choice.ts";
 import { SessionResume } from "./resume-session.ts";
 import { SessionWorkspaceGroup } from "./session-workspace-group.ts";
 
@@ -216,10 +217,19 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     emitSystem: (s, k, p) => rt.emitSystem(s, k, p),
   });
 
+  // EPIC-P117 T117.4 (ADR-0155 §2): Prüfung, Auftrags-ID und Ablauf der Einmalwahl; `uc.queueFlow`/`uc.halt` ruft sie erst zur Laufzeit.
+  if (!opts.sha256Hex || !opts.sessionInputs) throw new Error("SessionsOptions.sha256Hex/sessionInputs fehlen — wireSessions / createSessionManager setzen session-io-ports");
+  const inputs = opts.sessionInputs(rt.db);
+  const turnChoice = new TurnChoice({
+    inputs, store: rt.store, registry: rt.registry, queue: rt.queue, sha256Hex: opts.sha256Hex,
+    inferenzVoll: (s) => uc.queueFlow.inferenzVoll(s), emitSystem: (s, k, p) => rt.emitSystem(s, k, p),
+    stop: (id, a) => uc.halt.stopNow(id, a),
+  });
+
   uc.steer = new SessionSteer({
     live: rt.live, registry: rt.registry, queue: rt.queue, flow: rt.flow,
     interruption: rt.interruption, activityTracker: rt.activityTracker,
-    collaborators: rt.collaborators, db: rt.db, steerQueue: rt.steerQueue,
+    collaborators: rt.collaborators, turnChoice, inputs, steerQueue: rt.steerQueue,
     inFlightInputs: rt.inFlightInputs, steerWaitMs: rt.steerWaitMs,
     shuttingDown: () => rt.shuttingDown, secretHold: (p) => rt.secretHold(p),
     get: (id) => rt.get(id), openStopped: (id): LiveSession | undefined => uc.open.openStopped(id),
@@ -237,7 +247,7 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     withAttachments, withAccessHint: (s, o, p) => rt.withAccessHint(s, o, p), rules: rt.rules,
     claimDirectCheckout: (s) => uc.workspace.workplaceUC.claimDirectCheckout(s),
     ensureWorkdir: async (s) => { await uc.open.ensureWorkdir(s); },
-    continueStopped: (s, i, a) => uc.open.continueStopped(s, i, a),
+    continueStopped: (s, i, a, m) => uc.open.continueStopped(s, i, a, m),
     makeContext: (s) => rt.makeContext(s), setStatus: (s, st) => rt.setStatus(s, st),
     persist: (r) => rt.persist(r),
     loggerError: (m, f) => rt.logger.error(m, f), createId,
@@ -300,6 +310,7 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     parkFor: (s, r, a) => uc.halt.parkFor(s, r as SessionRecordContract["parkReason"], a),
     emitPrompt, withAttachments,
     continueStopped: (s, i, a) => uc.open.continueStopped(s, i, a),
+    approvedTurnChoice: (s, i, a, approvalId) => uc.queueFlow.chainWork(s.record.id, () => uc.steer.steerNow(s.record.id, i, a, { approvalId })),
     create: (s, a, o) => lifecycleUC.start.execute(s, a, o),
     stop: (id, a) => lifecycleUC.stop.execute(id, a),
     steer: (id, i, a, m) => steeringUC.steer.execute(id, i, a, m),

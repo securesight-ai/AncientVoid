@@ -227,4 +227,16 @@ export const sessionsMigrations: ReadonlyArray<{ readonly id: number; readonly n
       ALTER TABLE sessions ADD COLUMN handover_from TEXT;
     `,
   },
+  {
+    id: 45,
+    name: "session-inputs-hash-and-state",
+    // EPIC-P117 T117.4 (ADR-0155 §2): die Auftrags-ID einer Einmalwahl trägt den Hash ihrer Anfrage
+    // (Text, Anhänge, Modell) und ihren Stand — die Zeile entsteht vor jeder Wirkung als `pending`.
+    // Altbestand: kein Hash („Hash unbekannt", verhält sich wie bisher) und `accepted`, weil die
+    // Zeile bisher erst nach positivem Ack entstand.
+    sql: `
+      ALTER TABLE session_inputs ADD COLUMN content_hash TEXT;
+      ALTER TABLE session_inputs ADD COLUMN state TEXT NOT NULL DEFAULT 'accepted';
+    `,
+  },
 ];

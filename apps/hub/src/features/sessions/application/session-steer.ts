@@ -18,12 +18,14 @@ import {
   type LiveSession,
 } from "../domain/session-state.ts";
 import type { SessionQueue } from "../domain/session-queue.ts";
-import type { AdapterPort, GeheimnisGehalten, SessionCollaborators, SessionsDb } from "./ports.ts";
+import type { AdapterPort, GeheimnisGehalten, SessionCollaborators, SessionInputs } from "./ports.ts";
 import type { ApprovalFlow } from "./approval-flow.ts";
 import type { SessionInterruption } from "./session-interruption.ts";
 import type { SessionActivities } from "./session-activity.ts";
 import { ARCHIVED_DETAIL, STEER_TIMEOUT_DETAIL } from "./session-lifecycle-shared.ts";
 import type { SessionRules } from "./session-rules.ts";
+import { isTurnChoice, steerEntryRefusal } from "../domain/turn-choice.ts";
+import type { TurnChoice } from "./turn-choice.ts";
 
 export interface SessionSteerDeps {
   live: Map<string, LiveSession>;
@@ -33,7 +35,8 @@ export interface SessionSteerDeps {
   interruption: SessionInterruption;
   activityTracker: SessionActivities;
   collaborators: SessionCollaborators;
-  db: SessionsDb;
+  turnChoice: TurnChoice;
+  inputs: SessionInputs;
   steerQueue: Map<string, Promise<void>>;
   inFlightInputs: Map<string, Set<string>>;
   steerWaitMs: number;
@@ -59,13 +62,16 @@ export interface SessionSteerDeps {
   rules: SessionRules;
   claimDirectCheckout: (session: LiveSession) => string | null;
   ensureWorkdir: (session: LiveSession) => Promise<void>;
-  continueStopped: (session: LiveSession, input: Extract<SteerInput, { kind: "prompt" }>, actor?: string) => Promise<Ack>;
+  /** Das optionale Modell ist die Einmalwahl des neu geöffneten Zuges (ADR-0155 §2). */
+  continueStopped: (session: LiveSession, input: Extract<SteerInput, { kind: "prompt" }>, actor?: string, turnModel?: string) => Promise<Ack>;
   makeContext: (session: LiveSession) => AdapterContext;
   setStatus: (session: LiveSession, status: SessionStatus) => Promise<void>;
   persist: (record: SessionRecord) => void;
   loggerError: (msg: string, fields: Record<string, unknown>) => void;
   createId: () => string;
 }
+
+const knownInput = (): Ack => ({ ok: true, detail: "duplicate input ignored" });
 
 export class SessionSteer {
   private readonly deps: SessionSteerDeps;
@@ -116,10 +122,7 @@ export class SessionSteer {
   }
 
   hasSeenInput(sessionId: string, inputId: string): boolean {
-    const row = this.deps.db
-      .prepare("SELECT input_id FROM session_inputs WHERE session_id = ? AND input_id = ?")
-      .get(sessionId, inputId) as { input_id: string } | undefined;
-    return row !== undefined;
+    return this.deps.inputs.seen(sessionId, inputId);
   }
 
   commitSteerMeta(session: LiveSession, meta: SteerMeta | undefined): void {
@@ -130,14 +133,14 @@ export class SessionSteer {
     }
     this.deps.persist(session.record);
     if (!meta?.inputId) return;
-    this.deps.db
-      .prepare("INSERT OR IGNORE INTO session_inputs (session_id, input_id, applied_at) VALUES (?, ?, ?)")
-      .run(session.record.id, meta.inputId, new Date().toISOString());
+    this.deps.inputs.commit(session.record.id, meta.inputId);
   }
 
   steer(sessionId: string, input: SteerInput, actor?: string, meta?: SteerMeta): Promise<Ack> {
     const held = input.kind === "prompt" && !meta?.allowSecrets && !meta?.fromQueue ? this.deps.secretHold(input.text) : null;
     if (held) return Promise.reject(held);
+    const atEntry = steerEntryRefusal(input, actor);
+    if (atEntry) return Promise.resolve({ ok: false, detail: atEntry });
     const previous = this.deps.steerQueue.get(sessionId) ?? Promise.resolve();
     const run = previous.then(() => this.steerNow(sessionId, input, actor, meta));
     const settled = run.then(
@@ -174,8 +177,9 @@ export class SessionSteer {
       if (input.kind === "resume") return this.deps.resumeNow(sessionId, actor);
     }
     if (!session.handle && input.kind !== "prompt" && input.kind !== "configure") return { ok: false, detail: "session not live" };
-    if (meta?.inputId && this.hasSeenInput(sessionId, meta.inputId)) {
-      return { ok: true, detail: "duplicate input ignored" };
+    if (meta?.inputId) {
+      const known = isTurnChoice(input) ? this.deps.turnChoice.known(sessionId, input, meta.inputId) : this.hasSeenInput(sessionId, meta.inputId) ? knownInput() : null;
+      if (known) return known;
     }
     if (meta?.inputId && this.inputInFlight(sessionId, meta.inputId)) {
       return { ok: false, detail: "input in flight — outcome of the earlier attempt is unknown" };
@@ -220,6 +224,10 @@ export class SessionSteer {
     const nextTurn = compact || caps?.promptDelivery === "next-turn";
     const wantsNow = !compact && meta?.queue === false && caps?.midTurnInput === true;
     const endpointBelegt = input.kind === "prompt" && !wantsNow && !meta?.fromQueue && this.deps.inferenzVoll(session);
+    // ADR-0155 §2: die Einmalwahl wird geprüft, bevor der Prompt-Pfad etwas einreiht oder zustellt.
+    const choice = isTurnChoice(input) ? input : null;
+    const notAllowed = choice ? await this.deps.turnChoice.refusal(session, choice, wantsNow) : null;
+    if (notAllowed) return { ok: false, detail: notAllowed };
     if (
       input.kind === "prompt" && !wantsNow && (meta?.queue || nextTurn || endpointBelegt) &&
       !meta?.fromQueue && session.handle &&
@@ -243,16 +251,20 @@ export class SessionSteer {
       await this.deps.interruption.interrupt(session, "worker_exit");
       session.workerExitPending = false;
     }
-    const reopening = input.kind === "prompt" && (session.record.status === "stopped" || !session.handle);
+    // Eine Einmalwahl öffnet immer neu (Stopp, dann Einmal-Prozess) — nie ein Prompt an den lebenden Prozess.
+    const reopening = input.kind === "prompt" && (choice !== null || session.record.status === "stopped" || !session.handle);
     if (input.kind === "prompt" && session.skillName && !reopening) {
       delivered = { ...input, text: await this.deps.promptWithSkill(session, input.text) };
     }
-    const gated = await this.deps.flow.gateSteer(session, input, delivered, actor);
+    // Eine Freigabe läuft genau einmal (ADR-0019): der freigegebene Weg kommt ohne erneutes Gate hierher.
+    const gated = meta?.approvalId ? null : await this.deps.flow.gateSteer(session, input, delivered, actor);
     if (gated) return gated;
     if (input.kind === "prompt") await this.deps.emitPrompt(session, input.text, actor, input.attachments);
     if (delivered.kind === "prompt") delivered = this.deps.withAttachments(session, delivered);
     if (input.kind === "prompt" && delivered.kind === "prompt") delivered = { ...delivered, text: this.deps.withAccessHint(session, input.text, delivered.text) };
     if (reopening && delivered.kind === "prompt") {
+      const begun = choice ? await this.deps.turnChoice.begin(session, choice, actor, meta?.inputId) : null;
+      if (begun) return begun;
       this.deps.reserviereInferenz(session);
       const reopened = await this.submitAndWait(
         session,
@@ -260,7 +272,8 @@ export class SessionSteer {
         foreignWriter,
         actor,
         "prompt",
-        () => this.deps.continueStopped(session, delivered, actor),
+        () => this.deps.continueStopped(session, delivered, actor, choice?.model),
+        choice ? (ack) => this.deps.turnChoice.finish(session, choice, actor, meta ?? {}, ack) : undefined,
       );
       if (!reopened.ok) this.deps.gebeInferenzFrei(session);
       if (reopened.ok) await this.commitSteer(session, meta, foreignWriter, actor);
@@ -327,6 +340,8 @@ export class SessionSteer {
     actor: string | undefined,
     steerKind: SteerInput["kind"],
     submit: () => Promise<Ack>,
+    /** ADR-0155 §2: ruft bei jedem Ack eines Einmal-Zugs auf — sofort oder verspätet. */
+    onAck?: (ack: Ack) => Promise<void>,
   ): Promise<Ack> {
     const sessionId = session.record.id;
     const inputId = meta?.inputId;
@@ -344,10 +359,12 @@ export class SessionSteer {
     clearTimeout(timer);
     if ("ack" in outcome) {
       this.releaseInFlight(sessionId, inputId);
+      await onAck?.(outcome.ack);
       return outcome.ack;
     }
     void attempt
       .then(async (ack) => {
+        await onAck?.(ack);
         if (ack.ok) await this.commitSteer(session, meta, foreignWriter, actor).catch(() => undefined);
       })
       .catch(() => undefined)

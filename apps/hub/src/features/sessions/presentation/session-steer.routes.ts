@@ -6,6 +6,7 @@ import type { FastifyInstance } from "fastify";
 import type { PcLiveLookup } from "../application/ports.ts";
 import type { SessionsService } from "../application/sessions-service.ts";
 import { allowsSecrets, sendHold } from "./secret-hold.ts";
+import { internalArgsRefusal } from "../domain/turn-choice.ts";
 import { QueueEditRequest, SteerBody } from "./route-bodies.ts";
 import type { SessionsRouteDeps } from "./route-deps.ts";
 
@@ -47,13 +48,19 @@ export function registerSessionSteerRoutes(
     if (!parsed.success) {
       return reply.code(400).send({ error: "invalid steer input" });
     }
-    const { inputId, revision, clientId, takeover, queue, ...raw } = parsed.data;
+    const { inputId, revision, clientId, takeover, queue, args, ...raw } = parsed.data;
+    // ADR-0155 §3: interne Argumente (`turnModel`, `oneTurn`) setzt nur der Hub selbst.
+    const internal = internalArgsRefusal(args);
+    if (internal) return reply.code(422).send({ ok: false, detail: internal });
     let input: SteerInput;
     if (raw.kind === "prompt") {
-      const { attachmentIds, ...prompt } = raw;
+      const { attachmentIds, model, ...prompt } = raw;
+      // ADR-0155 §2: `model` ist die Einmalwahl für genau diesen Zug — fehlt das Feld, bleibt der Prompt, wie er war.
+      const chosen = model === undefined ? {} : { model };
       if (!prompt.text.trim() && !attachmentIds?.length) return reply.code(400).send({ error: "invalid steer input" });
       try {
-        input = attachmentIds?.length ? { ...prompt, attachments: await resolveAttachments(attachmentIds) } : prompt;
+        const typed = { ...prompt, ...chosen };
+        input = attachmentIds?.length ? { ...typed, attachments: await resolveAttachments(attachmentIds) } : typed;
       } catch (err) {
         return reply.code(422).send({ ok: false, detail: err instanceof Error ? err.message : "Anhang fehlt" });
       }

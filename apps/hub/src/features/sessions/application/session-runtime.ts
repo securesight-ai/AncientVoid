@@ -19,6 +19,7 @@ import type { SessionTokenTotals } from "../domain/token-totals.ts";
 import type {
   SteerMeta, LiveSession, SessionCreateOptions,
 } from "../domain/session-state.ts";
+import type { TurnChoiceInput } from "../domain/turn-choice.ts";
 import type {
   AccessHinweise, AdapterContextFactory, AdapterPort, ArtifactSammler, EventLog,
   EventRedactor, GeheimnisGehalten, InferenzPforte, NotificationDraft, SessionCollaborators,
@@ -60,6 +61,8 @@ export interface SessionRuntimeHost {
   emitPrompt(session: LiveSession, text: string, actor?: string, attachments?: readonly PromptAttachment[]): Promise<void>;
   withAttachments<T extends { text: string; attachments?: PromptAttachment[] | undefined }>(session: LiveSession, input: T): T;
   continueStopped(session: LiveSession, input: Extract<SteerInput, { kind: "prompt" }>, actor?: string): Promise<Ack>;
+  /** EPIC-P117 T117.4: die freigegebene Einmalwahl läuft in der Session-Kette durch denselben Prompt-Pfad. */
+  approvedTurnChoice(session: LiveSession, input: TurnChoiceInput, actor: string | undefined, approvalId: string): Promise<Ack>;
   create(spec: unknown, actor?: string, options?: SessionCreateOptions): Promise<SessionRecord>;
   stop(sessionId: string, actor?: string): Promise<Ack>;
   steer(sessionId: string, input: SteerInput, actor?: string, meta?: SteerMeta): Promise<Ack>;
@@ -97,6 +100,9 @@ export class SessionRuntime {
   }
   create(spec: unknown, actor?: string, options?: SessionCreateOptions): Promise<SessionRecord> {
     return this.host.create(spec, actor, options);
+  }
+  approvedTurnChoice(session: LiveSession, input: TurnChoiceInput, actor: string | undefined, approvalId: string): Promise<Ack> {
+    return this.host.approvedTurnChoice(session, input, actor, approvalId);
   }
   stop(sessionId: string, actor?: string): Promise<Ack> { return this.host.stop(sessionId, actor); }
   steer(sessionId: string, input: SteerInput, actor?: string, meta?: SteerMeta): Promise<Ack> {

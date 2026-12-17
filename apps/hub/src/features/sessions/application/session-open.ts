@@ -245,6 +245,8 @@ export class SessionOpen {
     session: LiveSession,
     input: Extract<SteerInput, { kind: "prompt" }>,
     actor?: string,
+    /** ADR-0155 §2: die Einmalwahl — das Modell gilt für genau diesen neu geöffneten Zug. */
+    turnModel?: string,
   ): Promise<Ack> {
     session.abort.abort();
     session.abort = new AbortController();
@@ -339,6 +341,8 @@ export class SessionOpen {
               : {}),
             ...(session.skillName && !session.skillByHub ? { skill: session.skillName } : {}),
             ...(native ? { resumeSessionId: native } : {}),
+            // ADR-0155 §2: der Einmal-Prozess — `record.model` oben bleibt die dauerhafte Wahl.
+            ...(turnModel !== undefined ? { turnModel, oneTurn: true } : {}),
           },
         },
         this.deps.makeContext(session),
