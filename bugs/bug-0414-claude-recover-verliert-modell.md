@@ -1,7 +1,7 @@
 ---
 id: BUG-0414
 slug: claude-recover-verliert-modell
-status: open
+status: done
 severity: S2
 area: adapter-claude
 instance: dev
@@ -78,9 +78,47 @@ Bezug: Voraussetzung für die Einmalwahl über den Neustart-Pfad in
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (URL in `forge:`)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix`
 
 ## Lösungsskizze
 
 `recover()` setzt `model: ctx.model ?? undefined` im `meta`; ein Fall in `adapter-lifecycle.test.ts`
 hält es fest. Der ACP-Adapter liest `ctx.model` bereits beim Aufwecken (`packages/adapters/acp/src/sessions.ts:194-195`).
+
+## Fix (17.12.2026)
+
+Ursache: `packages/adapters/claude/src/index.ts:233` (Stand vor dem Fix) — `recover()` baute `meta` nur mit
+`resumeSessionId`; `ctx.model` (Vertrag `AdapterContext.model`, ADR-0061) las der Adapter nirgends. Modellquelle
+ist allein `meta.model`; der Neustartpfad (`index.ts:171`) rief `buildArgs(…, meta?.model, …)` mit `undefined`.
+
+Änderung: `recover()` setzt `model: ctx.model ?? undefined` im `meta` — sonst nichts. Beide Zweige tragen es:
+der übernommene Prozess (sein späterer Neustart nach Exit) und der Neustart mit dem nächsten Prompt. Ohne
+gewähltes Modell (`ctx.model` `null` oder fehlt) bleibt der Neustart ohne `--model` wie bisher. Die Hub-Seite
+brauchte keine Änderung: `createDefaultAdapterContext` liefert `model` auch im recover-Kontext
+(`apps/hub/src/features/sessions/application/adapter-context.ts:175-177`, aufgerufen aus
+`session-recover-one.ts:221-225`).
+
+Test: Block „BUG-0414: recover() und das Modell der Session (ADR-0061)" in
+`packages/adapters/claude/test/adapter-lifecycle.test.ts`, vier Fälle.
+
+```text
+npx vitest run packages/adapters/claude/test/adapter-lifecycle.test.ts   (ohne Fix)
+  × recover trägt das gewählte Modell in den nächsten Neustart
+    AssertionError: expected [ 'claude', '-p', …(8) ] to include '--model'
+  × ein übernommener Prozess, der später endet, startet ebenfalls mit dem Modell neu
+    AssertionError: expected 'claude' to be 'opus'
+  Tests  2 failed | 20 passed (22)
+
+Argv ohne Fix (ctx.model = "opus"):
+  ["claude","-p","--input-format","stream-json","--output-format","stream-json","--verbose",
+   "--include-partial-messages","--resume","d154ee1b-0000-4000-8000-000000000001"]
+Argv mit Fix:
+  …,"--resume","d154ee1b-0000-4000-8000-000000000001","--model","opus"]
+ctx.model null oder fehlt: unverändert, ohne --model.
+
+npx vitest run packages/adapters/claude/test/adapter-lifecycle.test.ts   (mit Fix)   22 passed
+npx vitest run packages/adapters/claude/test                             (mit Fix)   6 Dateien, 90 passed
+```
+
+Gates: `npm run lint`, `npm run typecheck`, `npm run check:knip`, `npm run check:arch`, `npm run check:di`,
+`npm run check:max-lines` grün.
