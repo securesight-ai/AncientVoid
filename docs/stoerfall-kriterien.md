@@ -163,6 +163,34 @@ gültig befunden:
   weiter unter Struktur/Umzug und Fail-loud — keine neue Kategorie.
 - Der Vergleichslauf nach T98.5 bleibt auf ~28.12.2026 angesetzt.
 
+## Review 17.12.2026 (Drift-Prüfung)
+
+`main` steht bei 40 von 40 — der nächste Commit in `epics/` reißt die Schwelle;
+`check:context` war auf dem Merge-Ref von PR #1363 rot (42 von 40). Review
+17.12.2026 — geprüft und für gültig befunden:
+
+- Die fünf Muster und der Satzbau sind unverändert; `epic-creation` ohne neue
+  Commits seit dem 15.12. Die Drift kommt aus `epics/`: Belege und Statuszeilen in
+  P112, P113, P114 und P103, die Epic-Liste — und fünf neue Epics: P113
+  (Repo-Audit), P114 (Sitzungsregeln, Skill-Vorschläge), P115 (Apps in der
+  Kommandozentrale), P116 (Release und Versionierung), P117 (Multi-Modell-Sessions).
+- Deren Störfälle sind Fälle bestehender Kategorien, keine neue: Regeln nach
+  Kompaktierung verloren, nach Neustart doppelt, temporäre Wahl bleibt nach
+  Fehler hängen (Prozess-Tod/Neustart, K7); Retry nach verlorenem Ack, spätes
+  Ergebnis überschreibt den Abbruch, zwei Agenten an einer Datei
+  (Parallelität/Race, K8); Seite täuscht Hub-Nachrichten vor, Dateiname als
+  Einfallstor, veraltete Einstellung (Fremdeingabe); Review im Blindmodus, Vorschau
+  gegen Versand, Geheimnis im Vorschlag (Rechtegrenze, K9); fehlendes Chunk,
+  Anbieter ändert Frame-Regeln, Vault je Gerät (Teilausfall); altes Ziel wirkt
+  offline weiter (Gerät offline, K10); stille Baseline, Vertrag ohne ADR, Skills
+  laufen auseinander (Struktur/Umzug).
+- **Berichtigt:** die „124 Premortem-IDs" vom 10.12. waren die Zeilenzahl der
+  `rg`-Hilfe — `rg -oh` ist `--help`, nicht „ohne Dateinamen". Richtig gezählt
+  (`rg -o --no-filename`): 232 verschiedene Premortem-IDs. Zwischenstand, nicht
+  der Vergleichslauf: 216 If–then-ACs in 41 Dateien, 37 offene Epics → ≈ 5,8
+  If–then je offenem Epic.
+- Der Vergleichslauf nach T98.5 bleibt auf ~28.12.2026 angesetzt.
+
 ## Verweise
 
 - Skill-Vorlage: [`.claude/skills/epic-creation/SKILL.md`](../.claude/skills/epic-creation/SKILL.md)
