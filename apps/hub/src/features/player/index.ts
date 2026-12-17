@@ -1,19 +1,14 @@
 /**
  * EPIC-P112 T112.27 — öffentliche Tür von player (D4).
- * PlayerIo-Defaults (node:* hinter Ports).
  */
 import { PlayerBridge } from "./application/bridge.ts";
 import type { PlayerApi } from "./application/api.ts";
-import { setPlayerIoDefaults } from "./application/io-defaults.ts";
 import type { PlayerIo } from "./application/ports.ts";
 import { createNodePlayerIo } from "./infrastructure/node-io.ts";
 
-/** Feature-Tür bindet node:*-Defaults, bevor Module ohne explizite Ports laufen. */
 export function defaultPlayerIo(): PlayerIo {
   return createNodePlayerIo();
 }
-
-setPlayerIoDefaults(defaultPlayerIo());
 
 /** Genau ein Pflicht-Parameter (D4): alles, was das Feature braucht, kommt aus diesem einen Objekt. */
 export interface PlayerPorts {
@@ -30,7 +25,6 @@ export interface PlayerPorts {
 }
 
 export function createPlayerFeature(ports: PlayerPorts): PlayerBridge {
-  setPlayerIoDefaults(ports.io);
   return new PlayerBridge({
     transport: ports.transport,
     dataDir: ports.dataDir,

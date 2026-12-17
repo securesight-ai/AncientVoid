@@ -4,7 +4,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { PlayerBridge, type CliampTransport } from "../../../src/features/player/index.ts";
+import { PlayerBridge, type CliampTransport, defaultPlayerIo } from "../../../src/features/player/index.ts";
 
 type Json = Record<string, unknown>;
 
@@ -82,11 +82,23 @@ afterEach(async () => {
   await Promise.all(dirs.splice(0).map((d) => rm(d, { recursive: true, force: true })));
 });
 
+describe("PlayerBridge — I/O pro Instanz (T112.124)", () => {
+  it("zwei Bridges lesen ihre Paste-Liste über ihr eigenes I/O", async () => {
+    const line = (url: string) => JSON.stringify({ id: "3fd1285c-17c6-48eb-9c17-00ad603f7656", url, at: "2026-12-17T10:00:00.000Z", ok: true });
+    const withFile = (content: string) => new PlayerBridge({ io: { ...defaultPlayerIo(), readFileUtf8: async () => content }, transport: new FakeTransport(), dataDir: "/nirgends" });
+    const one = withFile("");
+    const two = withFile(`${line("https://a.example/1")}\n`);
+    expect(await one.pastes()).toEqual([]);
+    expect(await two.pastes()).toHaveLength(1);
+    expect(await one.pastes()).toEqual([]);
+  });
+});
+
 describe("PlayerBridge — Störfälle (P104 Premortem)", () => {
   it("AC-P104-1: Daemon weg → ein Restart mit Backoff, zweiter Fehlversuch macht sichtbar „unavailable“", async () => {
     const t = new FakeTransport();
     const events: Json[] = [];
-    const bridge = new PlayerBridge({ transport: t, dataDir: await dataDir(), restartDelayMs: 10, onEvent: (e) => events.push(e as Json) });
+    const bridge = new PlayerBridge({ io: defaultPlayerIo(), transport: t, dataDir: await dataDir(), restartDelayMs: 10, onEvent: (e) => events.push(e as Json) });
     // Startphase: Daemon nicht erreichbar — der Supervisor startet ihn, schafft den
     // zweiten Fehlversuch aber nicht; danach bringt refresh() ihn wieder ans Licht.
     t.alive = false;
@@ -107,7 +119,7 @@ describe("PlayerBridge — Störfälle (P104 Premortem)", () => {
   it("AC-P104-3: leere Geräteliste → „kein Audioausgang“, der Abspielbefehl endet sichtbar im Fehler", async () => {
     const t = new FakeTransport();
     t.deviceListText = "";
-    const bridge = new PlayerBridge({ transport: t, dataDir: await dataDir() });
+    const bridge = new PlayerBridge({ io: defaultPlayerIo(), transport: t, dataDir: await dataDir() });
     await bridge.start();
     expect(bridge.status().device).toBe("none");
     const res = await bridge.call("play", {});
@@ -118,7 +130,7 @@ describe("PlayerBridge — Störfälle (P104 Premortem)", () => {
 
   it("AC-P104-4: Capability-Gate — was cliamp nicht meldet, wird nie blind gesendet", async () => {
     const t = new FakeTransport();
-    const bridge = new PlayerBridge({ transport: t, dataDir: await dataDir() });
+    const bridge = new PlayerBridge({ io: defaultPlayerIo(), transport: t, dataDir: await dataDir() });
     await bridge.start();
     const res = await bridge.call("queue.list", {});
     expect(res.ok).toBe(false);
@@ -131,7 +143,7 @@ describe("PlayerBridge — Störfälle (P104 Premortem)", () => {
   it("K5: volles Event geht durch, ein über 4 KB großes Data-Feld wird gekürzt und bleibt sichtbar", async () => {
     const t = new FakeTransport();
     const events: Json[] = [];
-    const bridge = new PlayerBridge({ transport: t, dataDir: await dataDir(), onEvent: (e) => events.push(e as Json) });
+    const bridge = new PlayerBridge({ io: defaultPlayerIo(), transport: t, dataDir: await dataDir(), onEvent: (e) => events.push(e as Json) });
     await bridge.start();
     t.emit(JSON.stringify({ event: "runtime.state", seq: 1, data: { state: "playing" } }));
     t.emit(JSON.stringify({ event: "runtime.state", seq: 2, data: { blob: "x".repeat(5000) } }));
@@ -147,7 +159,7 @@ describe("PlayerBridge — Störfälle (P104 Premortem)", () => {
   it("Paste: YouTube-URL wird validiert, als cliamp://-URI gegeben, dann explicit gestartet und in die JSONL-Historie geschrieben", async () => {
     const dir = await dataDir();
     const t = new FakeTransport();
-    const bridge = new PlayerBridge({ transport: t, dataDir: dir });
+    const bridge = new PlayerBridge({ io: defaultPlayerIo(), transport: t, dataDir: dir });
     await bridge.start();
     const res = await bridge.paste("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
     expect(res.ok).toBe(true);
@@ -167,7 +179,7 @@ describe("PlayerBridge — Störfälle (P104 Premortem)", () => {
     const dir = await dataDir();
     const t = new FakeTransport();
     t.loadAfterPolls = 2; // der echte Daemon meldet das Medium erst verzögert geladen
-    const bridge = new PlayerBridge({ transport: t, dataDir: dir, loadPollMs: 5, loadWaitMs: 500 });
+    const bridge = new PlayerBridge({ io: defaultPlayerIo(), transport: t, dataDir: dir, loadPollMs: 5, loadWaitMs: 500 });
     await bridge.start();
     const res = await bridge.paste("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
     expect(res.ok).toBe(true);
@@ -180,7 +192,7 @@ describe("PlayerBridge — Störfälle (P104 Premortem)", () => {
     const dir = await dataDir();
     const t = new FakeTransport();
     t.capabilities = [{ name: "device", description: "", async: true, parameters: ["name"] }];
-    const bridge = new PlayerBridge({ transport: t, dataDir: dir });
+    const bridge = new PlayerBridge({ io: defaultPlayerIo(), transport: t, dataDir: dir });
     await bridge.start();
     const res = await bridge.paste("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
     expect(res.ok).toBe(false);
@@ -192,7 +204,7 @@ describe("PlayerBridge — Störfälle (P104 Premortem)", () => {
 
   it("BUG-0352: cliamp antwortet unter Last leer — die Brücke hält den letzten bekannten Zustand, der Mini-Player flackert nicht", async () => {
     const t = new FakeTransport();
-    const bridge = new PlayerBridge({ transport: t, dataDir: await dataDir() });
+    const bridge = new PlayerBridge({ io: defaultPlayerIo(), transport: t, dataDir: await dataDir() });
     await bridge.start();
     const first = await bridge.state();
     expect((first as { track?: { title?: string } } | null)?.track?.title).toBe("attrappe");
