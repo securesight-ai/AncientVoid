@@ -258,7 +258,7 @@ describe("AC-P91-13: Anforderung → geprüftes Ergebnis", () => {
     expect(world.prompts[0]).toContain("Plan zuerst");
     expect(criteriaOf()).toEqual(["AC-1", "REQ"]);
     expect(world.prompts.find((p) => p.includes("Agent-Review"))).toContain("- AC-1: Datei geändert");
-    expect(world.remoteHead("ralph/BUG-0008")).not.toBeNull();
+    expect(world.remoteHead("ralph/BUG-0008/T-1")).not.toBeNull();
   });
 
   it("ohne prüfbaren Plan gibt es keinen Merge", async () => {

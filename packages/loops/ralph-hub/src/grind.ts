@@ -41,6 +41,12 @@ async function grind(run: Run, cfg: LoopEnv): Promise<void> {
     }
   }
   while (!run.closed) {
+    // EPIC-P105: ein offener Slice hält die Dateien des nächsten Zugs — der Takt sieht nach seinem Merge.
+    if (run.dark && (await run.dark.holding())) {
+      if (run.dark.done || run.closed) return darkEnded(run);
+      await sleep(cfg.ciPollMs);
+      continue;
+    }
     const doc = readState(run.stateFile);
     if (!doc.ok) {
       if (run.dark) {
@@ -187,8 +193,9 @@ async function grind(run: Run, cfg: LoopEnv): Promise<void> {
     });
     save(run);
     if (run.dark && !run.closed) {
-      if (!(await run.dark.afterTurn())) return darkEnded(run);
+      // Kriterien einfrieren, bevor der Takt den Stand prüft — ein Sturz hier ist ein Schleifen-Sturz (Wächter), kein rotes Gate.
       run.dark.freezeCriteria();
+      if (!(await run.dark.afterTurn())) return darkEnded(run);
     }
   }
 }

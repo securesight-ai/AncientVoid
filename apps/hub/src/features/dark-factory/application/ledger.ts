@@ -13,7 +13,8 @@ export type DarkRefusalCode = "off" | "limit" | "duplicate" | "state";
 export type DarkEntry =
   | { type: "admitted"; at: string; sessionId: string; project: string; target: string }
   | { type: "refused"; at: string; sessionId?: string; project: string; target: string; code: DarkRefusalCode; reason: string }
-  | { type: "merge_authorized"; at: string; sessionId: string }
+  /** `pr` fehlt in Journalen von vor EPIC-P105 (ein Lauf, ein Merge). */
+  | { type: "merge_authorized"; at: string; sessionId: string; pr?: number }
   | { type: "settled"; at: string; sessionId: string; outcome: LoopDarkOutcome }
   | ({ type: "branch"; at: string; sessionId: string } & LoopDarkBranch)
   | ({ type: "trail"; at: string; sessionId: string } & LoopDarkTrail);
@@ -24,6 +25,8 @@ export interface DarkRunRecord {
   target: string;
   admittedAt: string;
   mergeAuthorizedAt?: string;
+  /** EPIC-P105: die PRs dieses Laufs, deren Merge freigegeben wurde — je PR eine Freigabe. */
+  mergeAuthorizedPrs?: number[];
   settledAt?: string;
   outcome?: LoopDarkOutcome;
   /** ADR-0133: Arbeitsstand zum Weiterführen. */
@@ -45,6 +48,7 @@ export class DarkLedger {
   private readonly byId = new Map<string, DarkRunRecord>();
   private readonly refused: DarkRefusal[] = [];
   private readonly admitted: string[] = [];
+  private readonly mergeAuthorizations: string[] = [];
   /** Gesetzt, wenn die Historie nicht lesbar ist: dann startet und merged nichts. */
   readonly broken: string | null;
 
@@ -100,7 +104,11 @@ export class DarkLedger {
     }
     const run = this.byId.get(entry.sessionId);
     if (!run) return;
-    if (entry.type === "merge_authorized") run.mergeAuthorizedAt = entry.at;
+    if (entry.type === "merge_authorized") {
+      run.mergeAuthorizedAt ??= entry.at;
+      if (entry.pr !== undefined) (run.mergeAuthorizedPrs ??= []).push(entry.pr);
+      this.mergeAuthorizations.push(entry.at);
+    }
     else if (entry.type === "trail") run.trail = { linked: entry.linked, detail: entry.detail };
     else if (entry.type === "branch") {
       run.branch = entry.branch;
@@ -128,6 +136,15 @@ export class DarkLedger {
 
   runs(): DarkRunRecord[] {
     return [...this.byId.values()];
+  }
+
+  mergeAuthorizedFor(sessionId: string, pr: number): boolean {
+    return this.run(sessionId)?.mergeAuthorizedPrs?.includes(pr) === true;
+  }
+
+  /** Zeitpunkte aller Merge-Freigaben — jede zählt für das Tageslimit. */
+  mergeAuthorizationsOf(): readonly string[] {
+    return this.mergeAuthorizations;
   }
 
   /** Zeitpunkte aller Zulassungen — jede zählt für das Tageslimit. */

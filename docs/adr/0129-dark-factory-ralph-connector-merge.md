@@ -259,3 +259,40 @@ Wächter-Dateien des Backend-Umzugs (EPIC-P106 Riegel 2 und 5) sind über die ob
 genannten hinaus: `.core-migration.json`, die Snapshot-Fixtures unter
 `apps/hub/test/fixtures/` (`route-inventory.txt`, `db-schema.sql`,
 `db-stand-*.sql`), `docs/referenz-*.md` und `epics/EPIC-P106-*`.
+
+## Nachtrag 16.12.2026 — Slices: Zweig und PR je Aufgabe (EPIC-P105 T105.2)
+
+**Anlass:** EPIC-P101 — 43 Commits und 319.000 Diff-Zeilen in einem Stück; Review und
+Diff-Limit kamen erst nach der letzten Aufgabe. **Leitsatz:** Jeder Merge ist klein
+genug für einen Menschen.
+
+1. **Slice-Modell.** Der Agent arbeitet wie bisher auf seinem Laufzweig. Jede als
+   erledigt gemeldete Aufgabe (ein Zug, der mehrere erledigt, ist eine Aufgabengruppe)
+   wird an ihrem Stand abgeschnitten: eigener Zweig `ralph/<Ziel>[−n]/<Aufgabe>`, eigener
+   PR gegen den Slice davor (der erste gegen die Basis), eigene Review, eigener Merge.
+2. **Reihenfolge.** Der Hub (`tick` nach jedem Zug) führt die offenen Slices einen
+   Schritt; gemergt wird ein Slice erst, wenn jeder davor gemergt ist. Ein offener Slice
+   hält die CI der späteren nicht auf (PM105-2). Vor dem Merge hängt der Hub einen
+   gestapelten PR auf die Basis um (`gh pr edit --base`); der Merge bleibt ein
+   Merge-Commit, kein Squash (PM105-4). `gh`-Antworten tragen `baseRefName`.
+3. **Warten bei Dateiüberschneidung.** Ändert der Lauf seit dem Stand eines offenen
+   Slices eine Datei dieses Slices, beginnt kein weiterer Zug, bis der Slice gemergt ist
+   (`loop.info` nennt Slice und Dateien). Erkannt wird das am Diff des letzten Zugs —
+   welche Dateien die nächste Aufgabe braucht, weiß vorher niemand.
+4. **Rotes Gate am Slice.** Rot gehört dem Slice: `Blocked` trägt seine Kennung, die
+   Nacharbeit zieht ihn auf den neuen Stand (neue Review, derselbe PR), bereits
+   veröffentlichte spätere Slices gehen in ihm auf (ihr Zweig und PR bleiben stehen —
+   ein Mensch schließt sie). `REPAIR-n`-Aufgaben werden nie Slices.
+5. **Merge-Freigabe je PR.** `authorizeMerge(pr?)` im Contract (`packages/contracts`):
+   je PR eine Freigabe und eine Zählung im Tageslimit; derselbe PR zählt nach
+   Wiederanlauf nicht doppelt, jeder weitere zählt. Der Parameter fehlt nur bei
+   Aufrufern von vorher. Repariert wird nie an einem Slice, dessen Merge freigegeben war.
+6. **K7.** Der Cursor trägt `slices` (Phase, Review, PR, Freigabe je Slice) und `hold`.
+   Ein Lauf von vor diesem Nachtrag (gespeicherte Phase review/publish/ci/merge) wird
+   in seinem letzten Schritt zu einem Slice auf seinem Laufzweig — nichts beginnt neu.
+   Ein fortgeführter Lauf (`previous`) beginnt seinen ersten Slice an der
+   Merge-Basis mit `origin/<Basis>`.
+
+Grenzen: Ein Fortführen nimmt noch offene Slices des früheren Laufs in einen Slice
+auf (ein Diff-Limit über ihre Summe). Das Tageslimit `maxMergesPerDay` zählt jeden
+Slice: ein Epic mit mehr Aufgaben als das Limit endet `blocked` am Merge.
