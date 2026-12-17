@@ -25,7 +25,7 @@ export function useEnhance(opts: {
   const [recommendBusy, setRecommendBusy] = useState(false);
 
   const enhance = async () => {
-    if (!value.trim()) return;
+    if (!project.trim() || !value.trim()) return;
     setEnhanceError("");
     setRecommendError("");
     setEnhancing(true);

@@ -8,6 +8,7 @@ import { tComposer } from "../i18n.ts";
 
 export function ComposerActions(props: {
   value: string;
+  project: string;
   onChange: (v: string) => void;
   disabled?: boolean;
   attachments?: ComposerAttachment[];
@@ -23,6 +24,7 @@ export function ComposerActions(props: {
 }) {
   const {
     value,
+    project,
     onChange,
     disabled,
     attachments,
@@ -82,7 +84,7 @@ export function ComposerActions(props: {
           <Button
             aria-label={tComposer("composer.improve")}
             onClick={enhance}
-            disabled={disabled || !enhanceSupported || !value.trim()}
+            disabled={disabled || !enhanceSupported || !project.trim() || !value.trim()}
             title={enhanceSupported ? tComposer("composer.improve_title") : tComposer("composer.not_available")}
             icon
             class="icon-btn composer-more"

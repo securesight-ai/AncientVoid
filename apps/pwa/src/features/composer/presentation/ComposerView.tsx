@@ -255,6 +255,7 @@ export function ComposerView(m: ComposerViewModel) {
         setExpanded={m.setExpanded}
         enhancing={m.enhancing}
         enhanceSupported={m.enhanceSupported}
+        project={m.project}
         enhance={() => void m.enhance()}
         extraActions={m.extraActions}
       />
