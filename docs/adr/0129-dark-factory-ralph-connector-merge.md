@@ -260,7 +260,7 @@ genannten hinaus: `.core-migration.json`, die Snapshot-Fixtures unter
 `apps/hub/test/fixtures/` (`route-inventory.txt`, `db-schema.sql`,
 `db-stand-*.sql`), `docs/referenz-*.md` und `epics/EPIC-P106-*`.
 
-## Nachtrag 16.12.2026 — Slices: Zweig und PR je Aufgabe (EPIC-P105 T105.2)
+## Nachtrag 16.12.2026 — Slices: Zweig und PR je Aufgabe (EPIC-P105 T105.2, T105.3)
 
 **Anlass:** EPIC-P101 — 43 Commits und 319.000 Diff-Zeilen in einem Stück; Review und
 Diff-Limit kamen erst nach der letzten Aufgabe. **Leitsatz:** Jeder Merge ist klein
@@ -283,11 +283,13 @@ genug für einen Menschen.
    Nacharbeit zieht ihn auf den neuen Stand (neue Review, derselbe PR), bereits
    veröffentlichte spätere Slices gehen in ihm auf (ihr Zweig und PR bleiben stehen —
    ein Mensch schließt sie). `REPAIR-n`-Aufgaben werden nie Slices.
-5. **Merge-Freigabe je PR.** `authorizeMerge(pr?)` im Contract (`packages/contracts`):
+5. **Diff-Limit je Slice.** `maxDiffLines` gilt für den Diff eines Slices seit dem
+   Slice davor, nicht mehr über den ganzen Lauf; Schema-Maximum bleibt `100000`.
+6. **Merge-Freigabe je PR.** `authorizeMerge(pr?)` im Contract (`packages/contracts`):
    je PR eine Freigabe und eine Zählung im Tageslimit; derselbe PR zählt nach
    Wiederanlauf nicht doppelt, jeder weitere zählt. Der Parameter fehlt nur bei
    Aufrufern von vorher. Repariert wird nie an einem Slice, dessen Merge freigegeben war.
-6. **K7.** Der Cursor trägt `slices` (Phase, Review, PR, Freigabe je Slice) und `hold`.
+7. **K7.** Der Cursor trägt `slices` (Phase, Review, PR, Freigabe je Slice) und `hold`.
    Ein Lauf von vor diesem Nachtrag (gespeicherte Phase review/publish/ci/merge) wird
    in seinem letzten Schritt zu einem Slice auf seinem Laufzweig — nichts beginnt neu.
    Ein fortgeführter Lauf (`previous`) beginnt seinen ersten Slice an der
