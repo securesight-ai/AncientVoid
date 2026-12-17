@@ -1,5 +1,4 @@
 import type { SessionDiff } from "../application/ports.ts";
-import { gitHeadSha } from "./second-opinion-diff.ts";
 import {
   collapseForK3,
   parseHunks,
@@ -10,7 +9,7 @@ import {
   type SessionDiffFile,
   type SessionDiffResult,
 } from "../domain/session-diff.ts";
-import { commitFilePatch, commitFiles, commitsSince, realGitDiff } from "./git-diff.ts";
+import { commitFilePatch, commitFiles, commitsSince, gitHeadSha, realGitDiff } from "./git-diff.ts";
 
 // T1.6-4/T1.6-5 → T2.2 (EPIC-P2): shared by the Bericht tab's "Dateien
 // geändert" count and the Diff tab's full patch view — one real git call,
@@ -134,7 +133,7 @@ export async function getSessionFileHunks(
 }
 
 /** Die git-Bindung des Ports `SessionDiff` — composition reicht sie an sessions, code und reviews. */
-/** EPIC-P117 T117.12: HEAD des Arbeitsorts — der Stand, den eine Zweitmeinung dieses Diffs nennt (ADR-0155 §1); ohne Commit null. */
+/** EPIC-P117 T117.12: HEAD des Arbeitsorts — ohne Commit null. */
 async function getSessionHeadSha(projectPath: string): Promise<string | null> {
   try {
     return await gitHeadSha(projectPath);
