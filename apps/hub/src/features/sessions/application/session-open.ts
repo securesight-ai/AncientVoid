@@ -26,6 +26,8 @@ import type {
 import type { Workplace, WorktreeBasis } from "./workspace-ports.ts";
 import type { SessionRules } from "./session-rules.ts";
 import { noteOnceSession, TECHNICAL_TARGET_DETAILS } from "../domain/technical-target.ts";
+import type { LeadGuard, LeadGuardContext } from "./lead-guard.ts";
+import { createLeadStand, foldLeadStand } from "../domain/session-links.ts";
 
 export interface SessionOpenDeps {
   live: Map<string, LiveSession>;
@@ -69,6 +71,7 @@ export interface SessionOpenDeps {
   mainSyncSettings: ((projectPath: string) => MainSyncSettings) | undefined;
   rules: SessionRules;
   makeContext: (session: LiveSession) => AdapterContext;
+  lead: LeadGuard; // EPIC-P117 T117.14: der Führungswächter (ADR-0155 §4) — unmittelbar vor `adapter.start`
 }
 
 export class SessionOpen {
@@ -241,13 +244,15 @@ export class SessionOpen {
       : { ok: false, detail: "Setup nach Worktree-Neuanlage fehlgeschlagen" };
   }
 
-  /** A stopped run keeps its provider session id. A new prompt spawns the CLI again. */
+  /** A stopped run keeps its provider session id. A new prompt spawns the CLI again. `leadLaunch`: der Auftrag, dessen Schritt 5 hier sein Ziel fortsetzt (EPIC-P117 T117.14). */
   async continueStopped(
     session: LiveSession,
     input: Extract<SteerInput, { kind: "prompt" }>,
     actor?: string,
     /** ADR-0155 §2: die Einmalwahl — das Modell gilt für genau diesen neu geöffneten Zug. */
     turnModel?: string,
+    /** EPIC-P117 T117.14 (ADR-0155 §4): der Auftrag, dessen Schritt 5 hier sein Ziel fortsetzt. */
+    launch: LeadGuardContext = {},
   ): Promise<Ack> {
     session.abort.abort();
     session.abort = new AbortController();
@@ -273,6 +278,11 @@ export class SessionOpen {
     const events = await this.deps.store.replay(session.record.id);
     // EPIC-P117 T117.10 (ADR-0155 §3): der letzte Ort vor jedem Wieder-Öffnen — eine Einmal-Session wird nie wieder geöffnet.
     if (noteOnceSession(session, events)) return { ok: false, detail: TECHNICAL_TARGET_DETAILS.einmalSession };
+    // EPIC-P117 T117.14 (ADR-0155 §4 „Wächter“): wer nicht führt, setzt nichts fort — die Aufrufer prüfen vorher, hier gilt es unmittelbar vor dem Start.
+    session.lead ??= foldLeadStand(createLeadStand(), events);
+    const locked = () => this.deps.lead.refusal(session, launch);
+    const early = locked();
+    if (early) return { ok: false, detail: early };
     // EPIC-P29: der Workspace-Zustand einer wiedergeöffneten Session kommt
     // aus den Events (K7-Faltung) — nie aus Erinnerung.
     if (session.workspace === undefined) {
@@ -329,7 +339,11 @@ export class SessionOpen {
       });
     }
     try {
-      const handle = await this.deps.rules.deliver(session, text, (prompt) => session.adapter.start(
+      const handle = await this.deps.rules.deliver(session, text, (prompt) => {
+        // Unmittelbar vor dem Adapter-Aufruf wiederholt — davor liegen awaits (Regeln, Status, Meldung).
+        const refused = locked();
+        if (refused) throw new Error(refused);
+        return session.adapter.start(
         {
           adapter: session.record.adapter,
           project: session.record.project,
@@ -349,7 +363,8 @@ export class SessionOpen {
           },
         },
         this.deps.makeContext(session),
-      ), { fresh: !native });
+        );
+      }, { fresh: !native });
       if (
         this.deps.isShuttingDown() ||
         continuationSignal.aborted ||

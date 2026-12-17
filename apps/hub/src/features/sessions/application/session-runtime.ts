@@ -4,7 +4,7 @@
  */
 import type {
   PromptAttachment, ToolPermissionPoll, ToolPermissionRequest,
-  AdapterContext, EmittedEvent, HubLogger, HubMetrics, NormalizedEvent, SessionRecord,
+  AdapterContext, EmittedEvent, HubLogger, HubMetrics, NormalizedEvent, SessionRecord, SessionSpec,
   SessionStatus, SteerInput, Ack, WorkerRunner, ReportingSink, DiscoverySource,
   HubNotification, NotificationAction, PendingOperation, RunEstimate,
   TurnMetric, MainSyncSettings, AccessState, SessionActivity, EvalResult, EvalRunInput,
@@ -39,7 +39,11 @@ import type { SessionsOptions } from "./sessions-options.ts";
 import type { SessionSteer } from "./session-steer.ts";
 import type { SessionQueueFlow } from "./session-queue-flow.ts";
 import type { SessionHandover } from "./handover-session.ts";
-import type { HandoverLeadInput, HandoverP21Input, HandoverProgram } from "./handover-lead.ts";
+import type { HandoverLeadInput, HandoverP21Input, HandoverProgram, HandoverReclaimInput, LeadMoveOutcome, LeadReclaimOutcome } from "./handover-lead.ts";
+import type { LeadMove } from "./handover-move.ts";
+import type { LeadRecover } from "./lead-recover.ts";
+import { createLeadStand, foldLeadStand } from "../domain/session-links.ts";
+import { leadRefusal, type LeadGuard, type LeadGuardContext } from "./lead-guard.ts";
 import type { SessionInterruption } from "./session-interruption.ts";
 import type { SessionRecovery } from "./session-recovery.ts";
 import type { SessionActivities } from "./session-activity.ts";
@@ -71,6 +75,11 @@ export interface SessionRuntimeHost {
   steer(sessionId: string, input: SteerInput, actor?: string, meta?: SteerMeta): Promise<Ack>;
   resolveWorkspaceSetup(op: PendingOperation, decidedByLabel?: string): Promise<Ack>;
   openStopped(sessionId: string): LiveSession | undefined;
+  /** EPIC-P117 T117.14: die Wege des Führungswechsels an Ziel und Archiv (ADR-0155 §4). */
+  launchAdapter(session: LiveSession, startSpec: SessionSpec, options?: LeadGuardContext): Promise<Ack>;
+  archive(sessionId: string, archived: boolean, actor?: string): Promise<SessionRecord>;
+  claimDirectCheckout(session: LiveSession): string | null;
+  gateWorkspace(session: LiveSession, baseSha: string, startSpec: SessionSpec, actor?: string): Promise<boolean>;
   failWorkspace(session: LiveSession, manifestHash: string | null, baseSha: string, failure: { step: string; kind: string; exitCode?: number; detail?: string; logBlobRef: string | null }): Promise<void>;
   canDrain(session: LiveSession): boolean;
   gebeInferenzFrei(session: LiveSession): void;
@@ -115,6 +124,27 @@ export class SessionRuntime {
     return this.host.resolveWorkspaceSetup(op, decidedByLabel);
   }
   openStopped(sessionId: string): LiveSession | undefined { return this.host.openStopped(sessionId); }
+  launchAdapter(session: LiveSession, startSpec: SessionSpec, options?: LeadGuardContext): Promise<Ack> {
+    return this.host.launchAdapter(session, startSpec, options);
+  }
+  archive(sessionId: string, archived: boolean, actor?: string): Promise<SessionRecord> { return this.host.archive(sessionId, archived, actor); }
+  claimDirectCheckout(session: LiveSession): string | null { return this.host.claimDirectCheckout(session); }
+  gateWorkspace(session: LiveSession, baseSha: string, startSpec: SessionSpec, actor?: string): Promise<boolean> {
+    return this.host.gateWorkspace(session, baseSha, startSpec, actor);
+  }
+  /**
+   * EPIC-P117 T117.14: der Führungswächter (ADR-0155 §4). Der Stand einer Session wird einmal je
+   * Laufzeitobjekt aus dem Journal gelesen (K7) und folgt dann jedem Emit; ein `moving` ohne laufenden
+   * Wechsel ist ein Rest nach Absturz und wird ausgeglichen, bevor er gilt.
+   */
+  async ensureLead(session: LiveSession): Promise<void> {
+    if (session.lead !== undefined) return;
+    session.lead = foldLeadStand(createLeadStand(), await this.store.replay(session.record.id));
+    if (session.lead.state === "moving" && !this.leadMoveUC.isMoving(session.record.id)) await this.leadRecoverUC.settle(session.record.id);
+  }
+  leadRefusal(session: LiveSession, options: LeadGuardContext = {}): string | null {
+    return leadRefusal(session.lead, { targetMissing: (id) => this.get(id) === undefined, ...options });
+  }
   failWorkspace(session: LiveSession, manifestHash: string | null, baseSha: string, failure: { step: string; kind: string; exitCode?: number; detail?: string; logBlobRef: string | null }): Promise<void> {
     return this.host.failWorkspace(session, manifestHash, baseSha, failure);
   }
@@ -136,6 +166,13 @@ export class SessionRuntime {
   uncertainQueue!: Set<string>;
   frameSubscribers!: Map<string, Set<(frames: WsStreamFrames) => void>>;
   recovery!: SessionRecovery;
+  leadMoveUC!: LeadMove;
+  leadRecoverUC!: LeadRecover;
+  /** EPIC-P117 T117.14: der Führungswächter als Hafen für Steer, Öffnen, Fortsetzen, Freigabe und Start. */
+  readonly leadGuard: LeadGuard = {
+    guard: (session, options) => this.ensureLead(session).then(() => this.leadRefusal(session, options ?? {})),
+    refusal: (session, options) => this.leadRefusal(session, options),
+  };
   activityTracker!: SessionActivities;
   steerUC!: SessionSteer;
   queueFlowUC!: SessionQueueFlow;
@@ -284,8 +321,10 @@ export class SessionRuntime {
   async handoverDraft(sessionId: string) { return this.handoverUC.draft(sessionId); }
   handover(sessionId: string, input: HandoverP21Input, actor?: string, options?: { allowSecrets?: boolean }): Promise<SessionRecord>;
   /** EPIC-P117 T117.13: der manuelle Führungswechsel (ADR-0155 §4) — er legt keine Session an, das Ziel bestimmt T117.14. */
-  handover(sessionId: string, input: HandoverLeadInput, actor?: string, options?: { allowSecrets?: boolean }): Promise<void>;
-  async handover(sessionId: string, input: HandoverProgram, actor?: string, options: { allowSecrets?: boolean } = {}): Promise<SessionRecord | void> {
+  handover(sessionId: string, input: HandoverLeadInput, actor?: string, options?: { allowSecrets?: boolean }): Promise<void | LeadMoveOutcome>;
+  /** EPIC-P117 T117.14: `lead: "reclaim"` — die Quelle holt die Führung zurück. */
+  handover(sessionId: string, input: HandoverReclaimInput, actor?: string): Promise<LeadReclaimOutcome>;
+  async handover(sessionId: string, input: HandoverProgram, actor?: string, options: { allowSecrets?: boolean } = {}): Promise<SessionRecord | LeadMoveOutcome | LeadReclaimOutcome | void> {
     return this.handoverUC.execute(sessionId, input, actor, options);
   }
   /** EPIC-P117 T117.9: Vorschau und Versand der Zweitmeinung (ADR-0155 §3) — ohne Häfen laut 501, nie stillos. */

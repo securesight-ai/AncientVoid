@@ -14,6 +14,7 @@ import type {
 import { countMetrics, metricsState } from "@ancientvoid/contracts";
 import type { BudgetGuard } from "../domain/budget-guard.ts";
 import { activityOf, type LiveSession, VALID_TRANSITIONS } from "../domain/session-state.ts";
+import { foldLeadStand } from "../domain/session-links.ts";
 import type {
   AccessHinweise,
   ArtifactSammler,
@@ -164,6 +165,7 @@ export class SessionEmit {
     const enforced = await this.deps.store.append(session.record.id, events);
     this.deps.metrics?.inc("events_appended", enforced.length);
     this.deps.rules.note(session, events);
+    if (session.lead !== undefined) session.lead = foldLeadStand(session.lead, enforced); // EPIC-P117 T117.14: die Führung folgt dem Journal
     this.persist(session.record);
     for (const sub of session.subscribers) {
       try {

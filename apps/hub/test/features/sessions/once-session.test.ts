@@ -56,6 +56,8 @@ describe("Wächter der Einmal-Session — letzter Ort und Lesen aus dem Journal 
           schritteDanach++;
           return "gestoppt vom Test";
         },
+        // T117.14: der Führungswächter ist seit dem Merge mit T117.14 Pflicht-Hafen vor jedem Start — hier durchlässig, der Einmal-Wächter ist das Thema.
+        lead: { guard: async () => null, refusal: () => null },
       } as unknown as SessionOpenDeps);
       const live = session();
       expect(await open.continueStopped(live, { kind: "prompt", text: "noch einmal" })).toEqual(erwartet);

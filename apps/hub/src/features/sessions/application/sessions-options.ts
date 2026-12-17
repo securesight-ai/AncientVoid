@@ -34,7 +34,8 @@ import type {
   WorkerPort,
 } from "./ports.ts";
 import type { ApprovalGate, Workplace } from "./workspace-ports.ts";
-import type { LeadMovePort } from "./handover-lead.ts";
+import type { INTERNAL_LEAD_MOVE, LeadMovePort } from "./handover-lead.ts";
+import type { LeadMoveStep } from "./handover-move.ts";
 
 export interface SessionsObservability {
   autoResumeInterrupted?: boolean;
@@ -47,6 +48,8 @@ export interface SessionsObservability {
    * (default 30_000, see DEFAULT_STEER_WAIT_MS); tests lower it. There is
    * deliberately no "0 = off" — no unbounded waits in the server. */
   steerWaitMs?: number;
+  /** EPIC-P117 T117.14 (ADR-0155 §4): beobachtet die dauerhaften Schritte eines Führungswechsels, vor und nach jedem. */
+  leadMoveSteps?: (step: LeadMoveStep, phase: "before" | "after", move: { requestId: string; from: string; to: string | null }) => Promise<void> | void;
 }
 
 /**
@@ -110,8 +113,11 @@ export interface SessionsOptions {
   readNativeIdFromWorkerLog?:
     | ((dataDir: string, sessionId: string) => Promise<string | undefined>)
     | undefined;
-  /** EPIC-P117 T117.13 (ADR-0155 §4): der fünf stufige Führungswechsel. Fehlt er, antwortet der Hub laut 501, bis T117.14 die Umsetzung bindet. */
-  leadMove?: LeadMovePort | null | undefined;
+  /**
+   * EPIC-P117 T117.13/T117.14 (ADR-0155 §4): der fünf stufige Führungswechsel. `INTERNAL_LEAD_MOVE` wählt die
+   * Umsetzung im Feature (so bindet die Composition sie); ein eigener Port ersetzt sie (Tests); fehlt beides, antwortet der Hub laut 501.
+   */
+  leadMove?: LeadMovePort | typeof INTERNAL_LEAD_MOVE | null | undefined;
   /** EPIC-P117 T117.4: SHA-256 (Hex) über UTF-8 — der Hash einer Auftrags-ID (ADR-0155 §2). Composition/Tests injizieren. */
   sha256Hex?: ((content: string) => string) | undefined;
   /** EPIC-P117 T117.4: die Auftrags-IDs einer Session (`session_inputs`) an dieser Datenbank — Composition/Tests injizieren. */

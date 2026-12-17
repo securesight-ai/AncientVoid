@@ -5,3 +5,4 @@ export {
   createSessionsService,
   type SessionsService as SessionsApi,
 } from "./sessions-service.ts";
+export { INTERNAL_LEAD_MOVE } from "./handover-lead.ts";
