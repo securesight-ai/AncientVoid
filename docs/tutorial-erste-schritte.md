@@ -2,7 +2,7 @@
 
 **Art:** tutorial
 
-Stand 2026-12-18 (Review der beobachteten Bereiche: `setup.sh`, `hubctl`, `apps/pwa/src/app/`,
+Stand 2026-12-17 (Review der beobachteten Bereiche: `setup.sh`, `hubctl`, `apps/pwa/src/app/`,
 Tailscale-Skript — Ablauf hält: `setup.sh` und das Tailscale-Skript sind unverändert, `hubctl` hat nur
 `worktrees` dazubekommen (`token revoke` bleibt), `app/main.tsx` ist in Hooks zerlegt, T117.15 verdrahtet
 in `app/wire-frame.ts` nur das Modul „Hier weiterarbeiten“; der Erststart ist per `erststart.spec.ts`
