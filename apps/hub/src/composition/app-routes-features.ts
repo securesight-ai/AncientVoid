@@ -16,7 +16,7 @@ import { wireConnections } from "./connections.ts";
 import { registerHarnessRoutes } from "../features/harness/presentation/harness.routes.ts";
 import { registerUnwiredConnectionRoutes } from "../features/connections/presentation/connections.routes.ts";
 import { wireGraph } from "./graph.ts";
-import { registerAttachmentRoutes, registerLocalFileRoutes } from "../features/attachments/index.ts";
+import { defaultAttachmentsIo, registerAttachmentRoutes, registerLocalFileRoutes } from "../features/attachments/index.ts";
 import { guessMime } from "../features/attachments/presentation/mime-guess.ts";
 import { registerPushRoutes } from "../features/push/presentation/push.routes.ts";
 import { registerSttRoutes, registerTtsRoutes } from "../features/voice/index.ts";
@@ -84,10 +84,10 @@ export function registerFeatureRoutes(app: FastifyInstance, deps: LiveDeps, w: A
       app.put(path, async (_req, reply) => reply.code(501).send(msg));
     }
   }
-  if (deps.attachments && deps.settings) registerAttachmentRoutes(app, { attachments: deps.attachments, settings: deps.settings, mimeOf: guessMime });
+  if (deps.attachments && deps.settings) registerAttachmentRoutes(app, { attachments: deps.attachments, settings: deps.settings, mimeOf: guessMime, io: defaultAttachmentsIo() });
   else registerUnavailableRoutes(app, "Anhänge", UNAVAILABLE_ROUTES.attachments);
   // Bild-Einfügen unter Linux: Bytes einer lokalen Bilddatei für den Composer.
-  if (deps.attachments) registerLocalFileRoutes(app, { projectRoots });
+  if (deps.attachments) registerLocalFileRoutes(app, { projectRoots, io: defaultAttachmentsIo() });
   else registerUnavailableRoutes(app, "Anhänge", UNAVAILABLE_ROUTES.localFiles);
   if (deps.push) registerPushRoutes(app, { push: deps.push, tokens: deps.tokens });
   else registerUnavailableRoutes(app, "Web Push", UNAVAILABLE_ROUTES.push);

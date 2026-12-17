@@ -2,7 +2,6 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { MAX_ATTACHMENT_BYTES } from "@ancientvoid/contracts";
 import { basename, extname, isAbsolute } from "node:path";
-import { attachmentsIo } from "../application/io-defaults.ts";
 import type { AttachmentsIo } from "../application/ports.ts";
 
 /**
@@ -38,8 +37,8 @@ function bildTyp(bytes: Buffer): string | null {
   return null;
 }
 
-export function registerLocalFileRoutes(app: FastifyInstance, deps: { projectRoots: string[]; io?: AttachmentsIo }): void {
-  const io = deps.io ?? attachmentsIo();
+export function registerLocalFileRoutes(app: FastifyInstance, deps: { projectRoots: string[]; io: AttachmentsIo }): void {
+  const { io } = deps;
   app.post("/api/local-files/bytes", async (req, reply) => {
     const eingabe = z.object({ path: z.string().min(1).max(4096) }).safeParse(req.body);
     if (!eingabe.success) return reply.code(400).send({ error: "pfad fehlt" });
