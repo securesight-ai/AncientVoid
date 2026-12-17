@@ -8,6 +8,7 @@ import { allowsSecrets, isSecretHeld, sendHold } from "./secret-hold.ts";
 import type { PcLiveLookup, ProjectPathGuard } from "../application/ports.ts";
 import type { SessionsService } from "../application/sessions-service.ts";
 import { CreateSessionBody } from "./route-bodies.ts";
+import { internalArgsRefusal } from "../domain/turn-choice.ts";
 import type { SessionsRouteDeps } from "./route-deps.ts";
 import { registerSessionMutateRoutes } from "./session-mutate.routes.ts";
 import { registerSessionSteerRoutes } from "./session-steer.routes.ts";
@@ -63,6 +64,9 @@ export function registerSessionsRoutes(
     if (parsed.data.adapter && parsed.data.loop) {
       return reply.code(400).send({ error: "invalid session spec: entweder adapter oder loop, nicht beides" });
     }
+    // ADR-0155 §3: `args.turnModel`/`args.oneTurn` setzt nur der Hub — vor jedem Ordner, Antrag und Start.
+    const internal = internalArgsRefusal(parsed.data.args);
+    if (internal) return reply.code(422).send({ error: internal });
     // T1.5-4/AC-P1.5-5: a client (a phone on the tailnet) never gets to
     // start a session outside the configured roots — ADR-0001's allowlist
     // pattern ("never trust a client-supplied path at face value").

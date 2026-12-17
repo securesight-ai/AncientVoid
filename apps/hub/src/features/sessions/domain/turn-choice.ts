@@ -40,12 +40,24 @@ export const TURN_CHOICE_DETAILS = {
   inputInFlight: "input in flight — outcome of the earlier attempt is unknown",
 } as const;
 
+/** ADR-0155 §3: diese Argumente setzt nur der Hub — auf dem Wieder-Öffnen-Weg der Einmalwahl. */
+const INTERNAL_SESSION_ARGS: readonly string[] = ["turnModel", "oneTurn"];
+
+/** Der Satz, mit dem ein Start oder ein steer abgelehnt wird, der interne `args` von außen trägt; null = nichts davon dabei. */
+export function internalArgsRefusal(args: unknown): string | null {
+  if (!args || typeof args !== "object") return null;
+  const keys = INTERNAL_SESSION_ARGS.filter((key) => key in (args as Record<string, unknown>));
+  return keys.length === 0 ? null : `„${keys.join("“, „")}“ unter args sind interner Aufruf — das setzt nur der Hub selbst (ADR-0155).`;
+}
+
 /**
- * Am Eingang von `steer()`, vor der Session-Kette und jedem `await`: was die Einmalwahl an ihrem
- * Aufrufer ablehnt. Der freigegebene Agentenpfad läuft nicht durch `refuseSteer`, deshalb steht
- * die Prüfung hier und nicht an der Fähigkeit.
+ * Am Eingang von `steer()`, vor der Session-Kette und jedem `await`: was eine Eingabe von außen
+ * schon am Aufrufer scheitert. Der freigegebene Agentenpfad läuft nicht durch `refuseSteer`,
+ * deshalb steht die Prüfung der Einmalwahl hier und nicht an der Fähigkeit.
  */
 export function steerEntryRefusal(input: SteerInput, actor: string | undefined): string | null {
+  const internal = internalArgsRefusal((input as { args?: unknown }).args);
+  if (internal) return internal;
   if (isTurnChoice(input) && actorKind(actor) !== "human") return TURN_CHOICE_DETAILS.nurMensch;
   return null;
 }

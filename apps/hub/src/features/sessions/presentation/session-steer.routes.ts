@@ -6,6 +6,7 @@ import type { FastifyInstance } from "fastify";
 import type { PcLiveLookup } from "../application/ports.ts";
 import type { SessionsService } from "../application/sessions-service.ts";
 import { allowsSecrets, sendHold } from "./secret-hold.ts";
+import { internalArgsRefusal } from "../domain/turn-choice.ts";
 import { QueueEditRequest, SteerBody } from "./route-bodies.ts";
 import type { SessionsRouteDeps } from "./route-deps.ts";
 
@@ -47,7 +48,10 @@ export function registerSessionSteerRoutes(
     if (!parsed.success) {
       return reply.code(400).send({ error: "invalid steer input" });
     }
-    const { inputId, revision, clientId, takeover, queue, ...raw } = parsed.data;
+    const { inputId, revision, clientId, takeover, queue, args, ...raw } = parsed.data;
+    // ADR-0155 §3: interne Argumente (`turnModel`, `oneTurn`) setzt nur der Hub selbst.
+    const internal = internalArgsRefusal(args);
+    if (internal) return reply.code(422).send({ ok: false, detail: internal });
     let input: SteerInput;
     if (raw.kind === "prompt") {
       const { attachmentIds, model, ...prompt } = raw;

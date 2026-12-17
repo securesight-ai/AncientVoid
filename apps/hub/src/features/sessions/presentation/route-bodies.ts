@@ -54,6 +54,8 @@ export const SteerBody = z.intersection(
      * druecklich `false` heisst "nicht vormerken, sondern jetzt lenken" — erlaubt bei
      * Adaptern mit steer (Pi), auch wenn sie Meldungen erst im naechsten Zug annehmen. */
     queue: z.boolean().optional(),
+    /** ADR-0155 §3: `args` war nie Teil von steer. Es wird nur gelesen, um interne Schlüssel mit 422 abzulehnen — der Rest bleibt stimmlos weg. */
+    args: z.record(z.string(), z.unknown()).optional(),
   }),
 );
 
