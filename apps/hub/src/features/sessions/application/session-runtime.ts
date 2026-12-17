@@ -48,6 +48,7 @@ import type { SessionTurn } from "./session-turn.ts";
 import type { SessionEvents } from "./session-events.ts";
 import type { SessionRules } from "./session-rules.ts";
 import { SecondOpinionRefused, type SessionSecondOpinion, type SecondOpinionVersand, type SecondOpinionVorschau, type SecondOpinionWunsch } from "./second-opinion.ts";
+import type { SecondOpinionProjection } from "../domain/session-links.ts";
 import type { IsolatedTargetStart, IsolatedTargetStarter } from "./isolated-target.ts";
 import type { SecondOpinionLife } from "./second-opinion-life.ts";
 import type { SecondOpinionRequest } from "@ancientvoid/contracts";
@@ -310,6 +311,10 @@ export class SessionRuntime {
       throw new SecondOpinionRefused(501, { error: "second_opinion_not_wired", detail: "Zweitmeinung ist an diesem Hub nicht eingerichtet (SessionsOptions.secondOpinion fehlt)." });
     }
     return this.isolatedTargetUC.start(source, request, prompt, actor, optionen);
+  }
+  /** EPIC-P117 T117.11: die Aufträge der Quelle (Lesen, Policy `read`). */
+  secondOpinionLinks(sessionId: string): Promise<SecondOpinionProjection> {
+    return this.zweitmeinung().projection(sessionId);
   }
   /** EPIC-P117 T117.11: nur diesen Auftrag abbrechen (ADR-0155 §3 „Lebenszyklus") — die Quelle bleibt unberührt. */
   secondOpinionAbort(sessionId: string, requestId: string, actor: string): Promise<SecondOpinionVersand> {

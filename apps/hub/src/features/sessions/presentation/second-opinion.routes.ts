@@ -57,6 +57,17 @@ function antwort(reply: FastifyReply, err: unknown): FastifyReply {
 }
 
 export function registerSecondOpinionRoutes(app: FastifyInstance, api: SessionsService): void {
+  // T117.11: die Aufträge der Quelle — Policy `read` (Lesen). Das Ergebnis selbst liest der Blob-Weg der Quelle (`GET …/blobs/:hash`).
+  app.get("/api/sessions/:id/second-opinion", async (req, reply) => {
+    const { id } = req.params as { id: string };
+    if (!api.get(id)) return reply.code(404).send({ error: "unknown session" });
+    try {
+      return await api.secondOpinionLinks(id);
+    } catch (err) {
+      return antwort(reply, err);
+    }
+  });
+
   // T117.11 (ADR-0155 §3 „Lebenszyklus"): nur diesen Auftrag abbrechen — die Quelle bleibt unberührt. Nur der Mensch (`sessions.second_opinion.abort`).
   app.post("/api/sessions/:id/second-opinion/:requestId/abort", async (req, reply) => {
     const { id, requestId } = req.params as { id: string; requestId: string };

@@ -240,6 +240,13 @@ export class SessionSecondOpinion {
     return { request, state: danach?.state ?? "vorbereitet", ...(danach?.targetSessionId ? { targetSessionId: danach.targetSessionId } : {}) };
   }
 
+  /** T117.11: die Aufträge der Quelle aus ihrem Journal (K7-Faltung, `secondOpinionLinks` aus T117.7) — „unbekannt" und „unlesbar" werden gezählt, nie verschwiegen. */
+  async projection(sessionId: string): Promise<SecondOpinionProjection> {
+    const record = this.deps.get(sessionId);
+    if (!record) throw abgelehnt(404, "unknown session", `Session ${sessionId} ist nicht bekannt.`);
+    return foldSecondOpinions(createSecondOpinionState(), (await this.deps.replay(sessionId)).sort((a, b) => a.seq - b.seq));
+  }
+
   /**
    * T117.11: nur diesen Auftrag abbrechen — die Quelle bleibt in allem unberührt (ADR-0155 §3 „Lebenszyklus").
    * Bewusst nicht über die Senden-Kette: ein Abbruch gewinnt gegen einen Auftrag, dessen Start noch läuft

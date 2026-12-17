@@ -3,6 +3,7 @@
  * Crashfälle; AC-P117-4, AC-P117-7, PM117-2, PM117-6). Echter Hub, Quelle mit Journal und lauffähigem
  * Fake-Adapter, Ziel-Fake mit steuerbarem Ende, injizierte Uhr und Zeitgeber.
  */
+import { randomUUID } from "node:crypto";
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -151,5 +152,25 @@ describe("Review-Lebenszyklus der Zweitmeinung (EPIC-P117 T117.11, ADR-0155 §3,
     }
   });
 
+  it("Lesen: GET liefert die Projektion mit Zuständen; ohne Token 401; Abbruch als Agent 403", async () => {
+    const hub = await lebensHub();
+    try {
+      const quelle = await hub.quelle();
+      const anfrage = hub.anfrage(quelle);
+      await hub.senden(hub.token(MENSCH), quelle.id, anfrage);
+      expect((await hub.get(null, `/api/sessions/${quelle.id}/second-opinion`)).statusCode).toBe(401);
+      const agent = await hub.abbrechen(hub.token("agent:mcp"), quelle.id, anfrage.requestId);
+      expect(agent.statusCode).toBe(403);
+      const res = await hub.get(hub.token(MENSCH), `/api/sessions/${quelle.id}/second-opinion`);
+      expect(res.statusCode, res.body).toBe(200);
+      expect(res.json()).toMatchObject({ requests: [{ requestId: anfrage.requestId, state: "gestartet", request: { adapter: "ziel", kind: "message", blind: false }, targetSessionId: expect.any(String), result: null, late: 0 }] });
+      // Endzustände: ein zweiter Abbruch ist 409.
+      expect((await hub.abbrechen(hub.token(MENSCH), quelle.id, anfrage.requestId)).statusCode).toBe(200);
+      expect((await hub.abbrechen(hub.token(MENSCH), quelle.id, anfrage.requestId)).statusCode).toBe(409);
+      expect((await hub.abbrechen(hub.token(MENSCH), quelle.id, randomUUID())).statusCode).toBe(404);
+    } finally {
+      await hub.close();
+    }
+  });
 });
 
