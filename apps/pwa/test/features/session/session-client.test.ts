@@ -76,6 +76,7 @@ describe("Session-HTTP eines Hosts (T112.104)", () => {
       "secondOpinionLinks",
       "secondOpinionPreview",
       "secondOpinionSend",
+      "secondOpinionStand",
       "sendQueuedNow",
       "sendReviewFeedback",
       "session",

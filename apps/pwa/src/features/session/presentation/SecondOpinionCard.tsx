@@ -1,7 +1,7 @@
 import { useState } from "preact/hooks";
 import { fmtTime } from "../../../shared/i18n/format.ts";
 import { secondOpinionOpen, type SecondOpinionLinkDto, type SecondOpinionState } from "../domain/second-opinion-dto.ts";
-import { secondOpinionNeuLaden, useSecondOpinionLinks, useSecondOpinionMeta, useSecondOpinionOnline } from "../application/use-second-opinion.ts";
+import { useSecondOpinionLinks, useSecondOpinionMeta, useSecondOpinionOnline } from "../application/use-second-opinion.ts";
 import { useSessionApi } from "../application/use-session-api.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { tSession } from "../i18n.ts";
@@ -29,7 +29,7 @@ export function SecondOpinionCard({ sessionId, requestId }: { sessionId: string;
     setError(null);
     try {
       await api.secondOpinionAbort(sessionId, requestId);
-      secondOpinionNeuLaden(sessionId);
+      void api.secondOpinionStand(sessionId).refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {

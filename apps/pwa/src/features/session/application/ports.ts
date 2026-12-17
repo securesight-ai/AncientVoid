@@ -15,7 +15,7 @@ import type {
   SteerInput,
   WorkplaceStatus,
 } from "../domain/session-dto.ts";
-import type { SecondOpinionPreviewDto, SecondOpinionProjectionDto, SecondOpinionSendDto, SecondOpinionWunsch } from "../domain/second-opinion-dto.ts";
+import type { SecondOpinionPreviewDto, SecondOpinionProjectionDto, SecondOpinionSendDto, SecondOpinionStand, SecondOpinionWunsch } from "../domain/second-opinion-dto.ts";
 import type {
   CreateReviewNoteBody,
   DiffHunk,
@@ -141,6 +141,8 @@ export interface SessionClient {
   secondOpinionPreview(id: string, body: SecondOpinionWunsch): Promise<SecondOpinionPreviewDto>;
   secondOpinionSend(id: string, body: SecondOpinionWunsch & { consent: string }): Promise<SecondOpinionSendDto>;
   secondOpinionAbort(id: string, requestId: string): Promise<SecondOpinionSendDto>;
+  /** Der beobachtbare Stand der Aufträge einer Quelle — frisch gehalten, solange einer offen ist; offline der letzte Stand (K10). */
+  secondOpinionStand(id: string): SecondOpinionStand;
   runEstimate(id: string): Promise<RunEstimate>;
   sessionQueue(id: string): Promise<QueuedPrompt[]>;
   removeQueued(id: string, queueId: string): Promise<{ ok: boolean }>;

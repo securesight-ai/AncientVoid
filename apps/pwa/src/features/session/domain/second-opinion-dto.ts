@@ -9,7 +9,7 @@ export type SecondOpinionState = "vorbereitet" | "gestartet" | "fertig" | "fehlg
 export type SecondOpinionSubject = { seq: number } | { baseRef: string; headSha: string };
 
 /** Die Absicht eines Auftrags, wie sie an der Quelle im Journal steht; null = das Journal trägt sie nicht. */
-export interface SecondOpinionRequestDto {
+interface SecondOpinionRequestDto {
   requestId: string;
   sourceSessionId: string;
   kind: "message" | "diff";
@@ -46,6 +46,24 @@ export interface SecondOpinionWunsch {
   adapter: string;
   model: string | null;
   blind: boolean;
+}
+
+/** Zeitpunkt, Fehler und Zähler des letzten gelesenen Stands einer Quelle. */
+export interface SecondOpinionMeta {
+  fetchedAt: string | null;
+  error: string | null;
+  unknown: number;
+  unreadable: number;
+}
+
+/** Der beobachtbare Stand einer Quelle (Hafen, gehalten in der Infrastruktur): Abos wie ein External Store. */
+export interface SecondOpinionStand {
+  /** Die Aufträge — gleiche Referenz, solange sie sich nicht ändern (K2). */
+  getLinks(): readonly SecondOpinionLinkDto[];
+  getMeta(): SecondOpinionMeta;
+  subscribe(cb: () => void): () => void;
+  /** Neu lesen — nach einem Versand oder Abbruch; ein laufender Auftrag hält sich selbst frisch. */
+  refresh(): Promise<void>;
 }
 
 export interface SecondOpinionPreviewDto {

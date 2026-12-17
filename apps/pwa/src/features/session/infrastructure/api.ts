@@ -28,6 +28,7 @@ import type {
   WorkplaceStatus,
 } from "../domain/session-dto.ts";
 import type { SecondOpinionPreviewDto, SecondOpinionProjectionDto, SecondOpinionSendDto, SecondOpinionWunsch } from "../domain/second-opinion-dto.ts";
+import { secondOpinionStand } from "./second-opinion-store.ts";
 import type {
   CreateReviewNoteBody,
   DiffHunk,
@@ -66,7 +67,7 @@ function approvalDecided(r: ApprovalRequest): ApprovalRequest {
 /** Feature-eigene Session-HTTP-Methoden (T101.25, erweitert T112.104). */
 export function createSessionHttpClient(hostId?: string | null): SessionClient {
   const P = prefixFor(hostId);
-  return {
+  const client: SessionClient = {
 /** EPIC-P67 T67.8: Messung + Probelauf je Session (K10-Stand: lastSyncedAt offline lesbar). */
 mainSyncCheck: (sessionId: string) =>
   api<MainSyncCheckDto>(P(`/api/sessions/${encodeURIComponent(sessionId)}/main-sync`)),
@@ -184,6 +185,7 @@ secondOpinionSend: (id: string, body: SecondOpinionWunsch & { consent: string })
   api<SecondOpinionSendDto>(P(`/api/sessions/${id}/second-opinion`), { method: "POST", body: JSON.stringify(body) }),
 secondOpinionAbort: (id: string, requestId: string) =>
   api<SecondOpinionSendDto>(P(`/api/sessions/${id}/second-opinion/${encodeURIComponent(requestId)}/abort`), { method: "POST", body: "{}" }),
+secondOpinionStand: (id: string) => secondOpinionStand(id, () => client.secondOpinionLinks(id)),
 runEstimate: (id: string) => api<RunEstimate>(P(`/api/sessions/${id}/estimate`)),
 sessionQueue: (id: string) => api<QueuedPrompt[]>(P(`/api/sessions/${id}/queue`)),
 removeQueued: (id: string, queueId: string) => api<{ ok: boolean }>(P(`/api/sessions/${id}/queue/${queueId}`), { method: "DELETE" }),
@@ -311,6 +313,7 @@ workspaceRetry: (id: string) =>
 workspacePreviewTicket: (id: string, serviceId: string) =>
   api<WorkspacePreviewTicket>(P(`/api/sessions/${id}/workspace/services/${encodeURIComponent(serviceId)}/preview-ticket`), { method: "POST", body: "{}" }),
 /** Die Proxy-Basis für iframes: Ticket statt Bearer (ADR-0051 §6). */
-workspaceProxyBase: (id: string, serviceId: string) => P(`/api/sessions/${id}/workspace/services/${encodeURIComponent(serviceId)}/proxy`)
+workspaceProxyBase: (id: string, serviceId: string) => P(`/api/sessions/${id}/workspace/services/${encodeURIComponent(serviceId)}/proxy`),
   };
+  return client;
 }

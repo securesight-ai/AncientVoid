@@ -3,7 +3,7 @@ import { useEffect, useState } from "preact/hooks";
 import { createPortal } from "preact/compat";
 import { type AdapterInfo } from "../domain/hub-dto.ts";
 import { secondOpinionRefusal, type SecondOpinionPreviewDto, type SecondOpinionSubject, type SecondOpinionWunsch } from "../domain/second-opinion-dto.ts";
-import { secondOpinionNeuLaden, useSecondOpinionOnline } from "../application/use-second-opinion.ts";
+import { useSecondOpinionOnline } from "../application/use-second-opinion.ts";
 import { useSessionApi } from "../application/use-session-api.ts";
 import { Button, Sheet } from "../../../shared/ui/index.ts";
 import { tSession } from "../i18n.ts";
@@ -87,7 +87,14 @@ function SecondOpinionForm({
     };
   }, [api, target, canPickModel]);
 
-  const wunsch = (): SecondOpinionWunsch => ({ requestId, kind, subject, adapter: target, model: canPickModel && model ? model : null, blind });
+  const wunsch = (): SecondOpinionWunsch => ({
+    requestId,
+    kind,
+    subject,
+    adapter: target,
+    model: canPickModel && model ? model : null,
+    blind,
+  });
 
   /** Eine Ablehnung des Hubs: ihr Satz; eine veraltete Freigabe oder ein veralteter Diff verlangen eine neue Vorschau. */
   const refused = (err: unknown): void => {
@@ -118,7 +125,8 @@ function SecondOpinionForm({
     setError(null);
     try {
       await api.secondOpinionSend(sessionId, { ...wunsch(), consent: preview.consent });
-      secondOpinionNeuLaden(sessionId);
+      // Die Karte entsteht aus dem Journal der Quelle, nicht aus dieser Antwort — gleich neu lesen.
+      void api.secondOpinionStand(sessionId).refresh();
       onClose();
     } catch (err) {
       refused(err);
