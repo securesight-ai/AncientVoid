@@ -1,7 +1,7 @@
 ---
 id: BUG-0346
 slug: antwort-verschwindet-hinter-kontextverdichtung
-status: open
+status: done
 severity: S1
 area: pwa
 instance: dev
@@ -73,3 +73,15 @@ Nachweis: `apps/pwa/test/features/session/turns-kontext.test.ts` baut die echte 
 dieser Sitzung nach (7 Fälle): Antwort bleibt ein offenes Ereignis, kein
 Verdichtungs-Einzel-Eintrag, Sammelzeile zuletzt, Text „Kontext verdichtet · Fenster
 262 K“ bzw. „Kontext verdichtet · 199 K → 112 K · Fenster 262 K“.
+
+## Beleg (17.12.2026, EPIC-P113 T113.10)
+
+Fix: [PR #720](https://github.com/securesight-ai/AncientVoid/pull/720) (`eee643d1d`, 03.12.2026, damals als
+BUG-0342 geführt). Auf `main` ef28a42ec+ erneut ausgeführt, beide grün:
+
+- `apps/pwa/test/features/session/turns-kontext.test.ts` — 9 Tests grün.
+- `e2e/specs/harness.spec.ts` „BUG-0316: Claude zeigt die Verdichtung und danach die neu gemessene Füllung“ —
+  1 grün (Verdichtung als eine Fußnote am Zugende, `.tail-scroll .turn-kontext`).
+
+Das Issue [#799](https://github.com/securesight-ai/AncientVoid/issues/799) steht noch offen; Schließen ist Sache des Eigentümers.
+

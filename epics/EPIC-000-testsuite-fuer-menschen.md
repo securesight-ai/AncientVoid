@@ -459,6 +459,28 @@ Entscheidungstore bleiben offen), Doku-Pflege.
   Gerät, kein Messlauf: Urteil. Beleg: Datum und Note in der Statuszeile von
   EPIC-P112.
 
+### Übernommen aus EPIC-P113 (2026-12-17)
+
+- [ ] **T000.60 — Mini-Player im schmalen Fenster am echten Gerät.**
+  (Herkunft: [EPIC-P113](EPIC-P113-repo-audit.md) T113.9, T113.12, AC-P113-5;
+  [BUG-0354](../bugs/bug-0354-mini-player-schmal-ueber-kopf-hinaus.md), Issue
+  [#788](https://github.com/securesight-ai/AncientVoid/issues/788)) Automatisch
+  belegt durch `e2e/specs/media-mini.spec.ts` (660 × 900, 700 × 521, Handy hoch
+  und quer, Zoom 100 / 130 / 200 %, `elementFromPoint`). Hier: am Handy und am
+  PC bei schmalem Fenster und 130 % bzw. 200 % Browser-Zoom Wiedergabe,
+  Lautstärke und Glocke bedienen; nichts überdeckt, keine Taste außerhalb der
+  Kopfzeile. Beleg: Datum, Gerät, Zoomstufe, Urteil; danach Issue #788 schließen.
+
+- [ ] **T000.61 — Antwort bleibt nach der Kontextverdichtung sichtbar.**
+  (Herkunft: [EPIC-P113](EPIC-P113-repo-audit.md) T113.10, AC-P113-3;
+  [BUG-0346](../bugs/bug-0346-antwort-verschwindet-hinter-kontextverdichtung.md),
+  Issue [#799](https://github.com/securesight-ai/AncientVoid/issues/799))
+  Automatisch belegt durch `turns-kontext.test.ts` und den E2E-Fall „BUG-0316“
+  in `harness.spec.ts`. Hier: am Handy eine lange Recherche-Sitzung über die
+  70-Prozent-Marke laufen lassen; die Antwort steht sichtbar am Zugende, die
+  Verdichtung nur als kleine Fußnote darunter, auch nach Kachelwechsel. Beleg:
+  Datum, Gerät, Sitzung, Urteil; danach Issue #799 schließen.
+
 ## 5. Acceptance Criteria
 
 * **AC-P000-1:** Jedes migrierte Epic, dessen einziger Rest eine
