@@ -22,6 +22,8 @@
 //   ZUEGIG    keep the turn open for 3 s, then answer normally (EPIC-P15: queue)
 //   JANEIN    the answer is a yes/no question — for the PWA's QuickConfirm
 //             buttons (answer without typing)
+// One-turn (EPIC-P117, ADR-0155 §2): without --input-format the prompt is the
+// last argument; the stand-in answers it on the --model it was given and exits.
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -68,9 +70,12 @@ if (argv.includes("--tools")) {
   process.exit(0);
 }
 
+// ADR-0155 §2 (EPIC-P117): the one-turn process — `--resume <id> --model B <prompt>` — carries
+// its prompt as an argument and has no `--input-format`; it answers once and ends with the turn.
+const oneShot = flag("--input-format") === undefined;
 // ADR-0098: the adapter drives streaming input — prompts arrive as NDJSON
 // user messages on stdin, one result per turn, the process stays open.
-if (flag("--input-format") !== "stream-json" || flag("--output-format") !== "stream-json") {
+if ((!oneShot && flag("--input-format") !== "stream-json") || flag("--output-format") !== "stream-json") {
   console.error(`fake claude: unsupported call ${argv.join(" ")}`);
   process.exit(2);
 }
@@ -86,6 +91,10 @@ const assistant = (content, fill = 120) =>
 
 emit({ type: "system", subtype: "init", cwd: process.cwd(), session_id: sessionId, tools: ["Bash", "Read", "Edit"], model, permissionMode, claude_code_version: "2.1.280" });
 await sleep(50);
+if (oneShot) {
+  await answer(argv.at(-1));
+  process.exit(0);
+}
 
 /** --permission-prompt-tool mcp__<server>__<tool>: ask before a tool runs. */
 async function askPermission(toolName, input, toolUseId) {

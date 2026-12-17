@@ -1,6 +1,6 @@
 import type { SessionEvent } from "../domain/session-event.ts";
 import type { SessionTab } from "../domain/session-tab.ts";
-import { turnsOf } from "../domain/turns.ts";
+import { turnsOf, type OwnTurnChoice } from "../domain/turns.ts";
 import { BACKGROUND_ROWS } from "./tail-constants.ts";
 
 export function chatItemsForTab(
@@ -9,9 +9,11 @@ export function chatItemsForTab(
   live: boolean,
   backgroundTile: boolean,
   promptSeq: number | undefined,
+  /** EPIC-P117: die Einmalwahl dieses Geräts, deren Echo noch aussteht. */
+  ownTurnChoice: OwnTurnChoice | null = null,
 ) {
   if (tab !== "chat") return [];
-  const all = turnsOf(events, live);
+  const all = turnsOf(events, live, ownTurnChoice);
   if (!backgroundTile || all.length <= BACKGROUND_ROWS) return all;
   const recent = all.slice(-BACKGROUND_ROWS);
   const prompt = all.find(

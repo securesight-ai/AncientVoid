@@ -10773,6 +10773,41 @@
       "en": "turns ~{med}"
     },
     {
+      "key": "session.turn_model_clear",
+      "de": "Einmalwahl aufheben",
+      "en": "Clear one-time choice"
+    },
+    {
+      "key": "session.turn_model_default",
+      "de": "Dauerhafte Wahl",
+      "en": "Durable choice"
+    },
+    {
+      "key": "session.turn_model_hint",
+      "de": "Gilt für die nächste Nachricht aus der Eingabe — danach wieder die dauerhafte Wahl.",
+      "en": "Applies to the next message you send — afterwards the durable choice again."
+    },
+    {
+      "key": "session.turn_model_label",
+      "de": "Nur diese Nachricht",
+      "en": "Only this message"
+    },
+    {
+      "key": "session.turn_model_prepared",
+      "de": "Nur diese Nachricht: {model}",
+      "en": "Only this message: {model}"
+    },
+    {
+      "key": "session.turn_model_unconfirmed",
+      "de": "Modell nicht angewendet — der Hub kennt die Wahl nicht",
+      "en": "Model not applied — the hub does not know the choice"
+    },
+    {
+      "key": "session.turn_model_with",
+      "de": "mit {model}",
+      "en": "with {model}"
+    },
+    {
       "key": "session.uncommitted_changes",
       "match": "Nicht committete Änderungen",
       "de": "Nicht committete Änderungen",

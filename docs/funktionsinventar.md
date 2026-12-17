@@ -178,7 +178,7 @@ Zusätzliche Chat-Regressionen (angehefteter Auftrag, große Denktexte und Werkz
 | S46 | Code durchsuchen, Zeile öffnen, Zeilen-Deeplink | Reiter „Code“ | T43.5 | spec:code.spec.ts |
 | S47 | Review-Notizen an Zeilen und Versand an den Agenten | Reiter „Diff“ | T43.5 | spec:review-feedback.spec.ts |
 | S48 | Anhänge hochladen und senden | Composer | — | spec:attachments.spec.ts |
-| S49 | Modus und Modell wechseln | über dem Composer | — | spec:modus-modell.spec.ts |
+| S49 | Modus und Modell wechseln; Modell nur für diese Nachricht (Einmalwahl, EPIC-P117 T117.6) | über dem Composer | — | spec:modus-modell.spec.ts |
 | S50 | Slash-Command ausführen | Composer | — | spec:slash-commands.spec.ts |
 | S51 | Lokale Spracherkennung; ist die eigene Erkennung nicht erreichbar, meldet der Hub das ehrlich und die App nimmt beim nächsten Drücken die Browser-Erkennung | Composer → Mikrofon | BUG-0214 | spec:stt-ausfall-rueckfall.spec.ts |
 | S52 | „Neu seit deinem letzten Besuch“ | Chat, nach Abwesenheit | — | spec:qol.spec.ts |

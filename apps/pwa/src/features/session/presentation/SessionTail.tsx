@@ -154,6 +154,8 @@ export function SessionTail(props: {
     setAdapterResume: recovery.setAdapterResume,
     setReportNumbersReal: metrics.setReportNumbersReal,
     setContextWindow: metrics.setContextWindow,
+    lastSeqRef: tail.lastSeqRef,
+    setOwnTurnChoice: tail.setOwnTurnChoice,
   });
   replyErrorBridge.current = reply.setReplyError;
 
