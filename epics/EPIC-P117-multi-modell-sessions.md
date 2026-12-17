@@ -150,7 +150,7 @@ Ein übersprungener Fall bleibt offen.
 
 ### A — Einmalwahl
 
-- [ ] **T117.1** Startcheck und ADR (K5/K7, AC1). Für Dummy, Claude und ACP je eine Zeile mit Fundstelle für dauerhafte Wahl, Einzelzug, Modellmeldung und isoliertes Review dokumentieren. Unbelegt = aus. ADR mit alten und neuen Beispielpayloads, Zustandsübergängen und Crashfällen prüfen lassen.
+- [x] **T117.1** Startcheck und ADR (K5/K7, AC1). Für Dummy, Claude und ACP je eine Zeile mit Fundstelle für dauerhafte Wahl, Einzelzug, Modellmeldung und isoliertes Review dokumentieren. Unbelegt = aus. ADR mit alten und neuen Beispielpayloads, Zustandsübergängen und Crashfällen prüfen lassen. Umgesetzt 17.12.2026: PR #1376.
 - [ ] **T117.2** Nach 1, contracts (K5, AC1). Optionale Einzelwahl und Fähigkeit aus §3.2 ergänzen. `turn-choice.test.ts` im Contract-Paket prüft Altformat, fehlende Fähigkeit, leere und ungültige Modell-ID.
 - [ ] **T117.3** Nach 2, Dummy (K7, AC1). Drei Prompts A/B/A im Adaptertest ausführen. Fehler im mittleren Zug simulieren. Auch danach muss A gelten. Keine echten Provider aufrufen.
 - [ ] **T117.4** Nach 3 und 7, Hub-Steuerung (K7/K8, AC1/2). Einzelwahl im bestehenden Prompt-Pfad prüfen und atomar zustellen. `turn-choice.test.ts` zählt Zustellungen bei Doppelklick, Queue, Archiv und Ablehnung.
