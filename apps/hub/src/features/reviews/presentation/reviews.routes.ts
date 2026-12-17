@@ -5,7 +5,6 @@ import { CreateReviewNoteInput, REVIEW_NOTE_MAX_CHARS, SetReviewNoteStatusInput,
 import { composeFeedbackPackage, composeFeedbackPrompt, promptNeedsAttachment } from "../application/api.ts";
 import type { ReviewStore } from "../application/review-store.ts";
 import type { SessionDiff, SessionDiffResult } from "../application/session-diff-types.ts";
-import { currentHeadSha } from "./git-context.ts";
 import { validateNote } from "./validate.ts";
 
 /**
@@ -17,6 +16,8 @@ import { validateNote } from "./validate.ts";
  */
 
 export interface ReviewsRouteDeps {
+  /** Aktueller HEAD eines Workdir (null: kein Repo/kein Commit) — die Composition bindet `ReviewsIo.gitHeadSha`. */
+  headSha(workdir: string): Promise<string | null>;
   /** P112 T112.11: Session-Diff aus sessions, gebunden in composition. */
   sessionDiff: SessionDiff;
   reviews: ReviewStore | undefined;
@@ -57,6 +58,7 @@ export function resetDiffCacheForTests(): void {
 async function diffContextFor(
   sessionDiff: SessionDiff,
   sessions: ReviewsRouteDeps["sessions"],
+  headSha: ReviewsRouteDeps["headSha"],
   id: string,
 ): Promise<{ diff: SessionDiffResult; head: string | null } | null> {
   const record = sessions.get(id);
@@ -64,7 +66,7 @@ async function diffContextFor(
   const cached = diffCache.get(id);
   if (cached && Date.now() - cached.at < DIFF_CACHE_TTL_MS) return cached;
   const workdir = sessions.workdirOf(id) ?? record.project;
-  const [diff, head] = await Promise.all([sessionDiff.diff(workdir, record.worktreeSha), currentHeadSha(workdir)]);
+  const [diff, head] = await Promise.all([sessionDiff.diff(workdir, record.worktreeSha), headSha(workdir)]);
   const entry = { at: Date.now(), diff, head };
   if (diffCache.size > 100) diffCache.clear();
   diffCache.set(id, entry);
@@ -72,7 +74,7 @@ async function diffContextFor(
 }
 
 export function registerReviewsRoutes(app: FastifyInstance, deps: ReviewsRouteDeps): void {
-  const { reviews, attachments: attachmentStore, callerLabel, sessions, sessionDiff } = deps;
+  const { reviews, attachments: attachmentStore, callerLabel, sessions, sessionDiff, headSha } = deps;
   if (!reviews) {
     // Gleiches Muster wie Approvals/WebAuthn: ohne Store keine Halbfabrikate.
     app.get("/api/sessions/:id/reviews", async () => ({ error: "Reviews sind auf diesem Hub nicht eingerichtet." }));
@@ -80,7 +82,7 @@ export function registerReviewsRoutes(app: FastifyInstance, deps: ReviewsRouteDe
   }
 
   const viewsFor = async (id: string): Promise<ReviewNoteView[]> => {
-    const context = await diffContextFor(sessionDiff, sessions, id);
+    const context = await diffContextFor(sessionDiff, sessions, headSha, id);
     return reviews.list(id).map((note) => {
       if (!context || context.diff.error) {
         return { ...note, anchorState: "unclear", staleReason: context ? `Diff nicht bestimmbar: ${context.diff.error}` : "Session unbekannt" };
@@ -106,7 +108,7 @@ export function registerReviewsRoutes(app: FastifyInstance, deps: ReviewsRouteDe
     // headSha ergänzt der Hub (ADR-0055 §1): die Identität des uncommitteten
     // Rests ist Server-Wissen, die PWA kennt nur baseRef.
     if (input.basis.scope.kind === "uncommitted" && (input.basis.headSha === null || input.basis.headSha === undefined)) {
-      const context = await diffContextFor(sessionDiff, sessions, id);
+      const context = await diffContextFor(sessionDiff, sessions, headSha, id);
       input.basis.headSha = context?.head ?? null;
     }
     const note = reviews.create(id, input);

@@ -3,13 +3,13 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { REVIEW_NOTE_MAX_CHARS } from "@ancientvoid/contracts";
-import "../../../src/features/reviews/index.ts";
+import { defaultReviewsIo } from "../../../src/features/reviews/index.ts";
 import { ReviewStore } from "../../../src/features/reviews/application/review-store.ts";
 import { composeFeedbackPrompt, composeFeedbackPackage, promptNeedsAttachment } from "../../../src/features/reviews/application/prompt.ts";
 import type { CreateReviewNoteInput, ReviewNote } from "@ancientvoid/contracts";
 
 /** EPIC-P36 T36.2: Notizspeicher mit Journal/Snapshot-Recovery (K7) und Statusfaltung.
- * EPIC-P112 T112.30: I/O hinter ReviewsIo — Tür setzt Defaults. */
+ * EPIC-P112 T112.30: I/O hinter ReviewsIo — pro Instanz übergeben. */
 
 let root: string;
 
@@ -42,9 +42,20 @@ async function withRoot(fn: () => Promise<void> | void): Promise<void> {
 }
 
 describe("ReviewStore", () => {
+  it("zwei Stores vergeben Notiz-IDs über ihr eigenes I/O", async () => {
+    await withRoot(() => {
+      const make = (id: string) => new ReviewStore(root, { ...defaultReviewsIo(), randomUUID: () => id });
+      const one = make("id-eins");
+      const two = make("id-zwei");
+      expect(one.create("s-iso", anchorInput()).id).toBe("id-eins");
+      expect(two.create("s-iso2", anchorInput()).id).toBe("id-zwei");
+      expect(one.list("s-iso").map((n) => n.id)).toEqual(["id-eins"]);
+    });
+  });
+
   it("legt Notizen an, foldt Status und hält sie sortiert nach createdAt", async () => {
     await withRoot(() => {
-      const store = new ReviewStore(root);
+      const store = new ReviewStore(root, defaultReviewsIo());
       const first = store.create("s1", anchorInput());
       const second = store.create("s1", anchorInput({ text: "Zweite Notiz" }));
       expect(first.status).toBe("draft");
@@ -56,7 +67,7 @@ describe("ReviewStore", () => {
 
   it("gleiche Datei/Zeile in zwei Commit-Abschnitten kollidiert nicht (AC-P36-1)", async () => {
     await withRoot(() => {
-      const store = new ReviewStore(root);
+      const store = new ReviewStore(root, defaultReviewsIo());
       const shaA = "1111111111111111111111111111111111111111";
       const shaB = "2222222222222222222222222222222222222222";
       const a = store.create("s1", anchorInput({ basis: { baseRef: "base", headSha: null, scope: { kind: "commit", sha: shaA } } }));
@@ -71,13 +82,13 @@ describe("ReviewStore", () => {
 
   it("rekonstruiert den Zustand nach Simulated-Crash aus Journal+Snapshot (K7)", async () => {
     await withRoot(async () => {
-      const store = new ReviewStore(root);
+      const store = new ReviewStore(root, defaultReviewsIo());
       const a = store.create("s1", anchorInput());
       store.create("s1", anchorInput({ text: "Noch eine" }));
       store.updateText("s1", a.id, "Geänderter Text");
       store.recordSend("s1", { operationId: "op-12345678", noteIds: [a.id], ok: true, detail: null });
       // Neuer Prozess: alles nur aus Dateien
-      const reborn = new ReviewStore(root);
+      const reborn = new ReviewStore(root, defaultReviewsIo());
       const notes = reborn.list("s1");
       expect(notes).toHaveLength(2);
       const sent = reborn.get("s1", a.id);
@@ -91,21 +102,21 @@ describe("ReviewStore", () => {
 
   it("erträgt Snapshot-Verlust: Rekonstruktion komplett aus dem Journal", async () => {
     await withRoot(async () => {
-      const store = new ReviewStore(root);
+      const store = new ReviewStore(root, defaultReviewsIo());
       const a = store.create("s1", anchorInput());
       store.setStatus("s1", a.id, "open");
       await rm(join(root, "s1", "snapshot.json"));
-      const reborn = new ReviewStore(root);
+      const reborn = new ReviewStore(root, defaultReviewsIo());
       expect(reborn.get("s1", a.id)?.status).toBe("open");
     });
   });
 
   it("zählt kaputte Journalzeilen sichtbar, statt sie zu verstecken", async () => {
     await withRoot(async () => {
-      const store = new ReviewStore(root);
+      const store = new ReviewStore(root, defaultReviewsIo());
       store.create("s1", anchorInput());
       await writeFile(join(root, "s1", "notes.jsonl"), "{kaputtes json\n", { flag: "a" });
-      const reborn = new ReviewStore(root);
+      const reborn = new ReviewStore(root, defaultReviewsIo());
       expect(reborn.list("s1")).toHaveLength(1);
       expect(reborn.recoveryReport("s1").skippedLines).toBe(1);
     });
@@ -113,7 +124,7 @@ describe("ReviewStore", () => {
 
   it("fehlgeschlagener Versand behält Entwurf und Ursache (AC-P36-5)", async () => {
     await withRoot(() => {
-      const store = new ReviewStore(root);
+      const store = new ReviewStore(root, defaultReviewsIo());
       const a = store.create("s1", anchorInput());
       store.recordSend("s1", { operationId: "op-87654321", noteIds: [a.id], ok: false, detail: "claude nimmt keine weiteren Eingaben an." });
       const note = store.get("s1", a.id);
@@ -125,7 +136,7 @@ describe("ReviewStore", () => {
 
   it("Notiztexte sind begrenzt — riesige Texte werden vorab abgelehnt", async () => {
     await withRoot(() => {
-      const store = new ReviewStore(root);
+      const store = new ReviewStore(root, defaultReviewsIo());
       expect(() => store.create("s1", anchorInput({ text: "x".repeat(REVIEW_NOTE_MAX_CHARS + 1) }))).toThrow();
     });
   });
