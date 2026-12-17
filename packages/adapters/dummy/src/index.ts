@@ -9,7 +9,7 @@ import type {
   SessionSpec,
   SteerInput,
 } from "@ancientvoid/contracts";
-import { EVENT_TYPES, providerErrorEvent, type EventType } from "@ancientvoid/contracts";
+import { EVENT_TYPES, SecondOpinionArgs, providerErrorEvent, type EventType } from "@ancientvoid/contracts";
 
 /**
  * Dummy adapter — the reference implementation of the Adapter contract.
@@ -30,6 +30,10 @@ import { EVENT_TYPES, providerErrorEvent, type EventType } from "@ancientvoid/co
  *   turnModel: carrier of the one-turn model tests (ADR-0155, default false):
  *     features.turnModel "restart", a model report per turn, args.turnModel /
  *     args.oneTurn at start, and a prompt containing FEHLER fails its turn
+ *
+ * ADR-0155 §3 (EPIC-P117 T117.10): nothing here is executable — no worker, no
+ * file, no shell — so the dummy always reports `isolatedReview` and confirms
+ * a start with `args.secondOpinion` (a second-opinion target) as its first event.
  */
 
 const DummyConfig = z.object({
@@ -94,7 +98,7 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
     capabilities(): AdapterCapabilities {
       // ADR-0042 (EPIC-P25): one sample command so contract tests and E2E
       // can exercise the whole pipe — a test double, not a claim about a CLI.
-      return { ...(cfg.hubResume ? { resume: { argv: ["dummy", "--resume", "{sessionId}"], ref: "native" as const, hub: true as const, auto: true as const } } : {}), reasoning: true, tools: true, cost: false, steer: true, usage: false, nativeDiscovery: "none", nativeResume: cfg.hubResume ? "native" : "none", commands: [{ name: "/compact", description: "Kontext komprimieren (Testdouble)", scope: "both" }], features: { followUp: true, interrupt: true, toolGate: "none", questions: false, modelChoice: "none", modelSwitch: false, ...(cfg.turnModel ? { turnModel: "restart" as const } : {}), permissionModes: [], skills: false, agents: false, images: false, files: false, contextFork: false } };
+      return { ...(cfg.hubResume ? { resume: { argv: ["dummy", "--resume", "{sessionId}"], ref: "native" as const, hub: true as const, auto: true as const } } : {}), reasoning: true, tools: true, cost: false, steer: true, usage: false, nativeDiscovery: "none", nativeResume: cfg.hubResume ? "native" : "none", commands: [{ name: "/compact", description: "Kontext komprimieren (Testdouble)", scope: "both" }], features: { followUp: true, interrupt: true, toolGate: "none", questions: false, modelChoice: "none", modelSwitch: false, ...(cfg.turnModel ? { turnModel: "restart" as const } : {}), permissionModes: [], skills: false, agents: false, images: false, files: false, contextFork: false, isolatedReview: true } };
     },
 
     async start(_spec: SessionSpec, ctx: AdapterContext): Promise<SessionHandle> {
@@ -103,6 +107,17 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
         ctx.emit({ type: "system", summary: "dummy native identity", payload: { nativeSessionId: ctx.sessionId } });
       }
       if (cfg.failStart) throw new Error("dummy adapter: configured failStart=true");
+      // ADR-0155 §3: das isolierte Ziel — `args.secondOpinion` streng geprüft, bevor ein Handle entsteht,
+      // die Form als erstes Ereignis bestätigt (nichts im Dummy ist ausführbar).
+      if (_spec.args?.secondOpinion !== undefined) {
+        const isolated = SecondOpinionArgs.safeParse(_spec.args.secondOpinion);
+        if (!isolated.success) throw new Error("dummy: args.secondOpinion muss { requestId, sourceSessionId } sein");
+        ctx.emit({
+          type: "system",
+          summary: "dummy: isolierte Zweitmeinung bestätigt",
+          payload: { kind: "dummy.isolated_review", requestId: isolated.data.requestId, confirmed: true },
+        });
+      }
       // ADR-0155: args prüfen, bevor ein Handle entsteht — ein ungültiges Argument darf kein
       // laufendes Handle ohne Arbeit hinterlassen.
       const turnModel = cfg.turnModel ? turnModelOf(_spec.args?.turnModel) : null;

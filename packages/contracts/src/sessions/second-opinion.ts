@@ -107,6 +107,33 @@ export const SecondOpinionInEvent = z.object({
 });
 export type SecondOpinionInEvent = z.infer<typeof SecondOpinionInEvent>;
 
+/**
+ * Die Bestätigung eines Adapters, dass ein technisches Ziel isoliert läuft (ADR-0155 §3
+ * „Isolation“): `type: "system"`, die Art steht in `payload.kind` (`<adapter>.isolated_review`).
+ * Sie meldet, was der Lauf selbst zeigt (Claude: seine Init-Zeile), nicht, dass Schalter übergeben
+ * wurden. `confirmed: false` nennt immer den Grund — fehlt oder verneint sie die Form, ist sie
+ * nicht belegt und der Auftrag scheitert (`isolation_unconfirmed`, T117.11).
+ */
+export const IsolatedReviewEvent = z
+  .object({
+    // `<adapter>.isolated_review` — nie ein `session.*`: die Bestätigung kommt aus dem Lauf des Adapters, der Hub erfindet sie nicht.
+    kind: z.string().regex(/^(?!session\.)[a-z][a-z0-9-]*\.isolated_review$/),
+    requestId: z.uuid(),
+    confirmed: z.boolean(),
+    /** Warum die Form nicht belegt ist, z. B. `tools_present`, `mcp_present`, `hook_ran`, `plugin_installed`, `permission_mode`. */
+    reason: z.string().min(1).optional(),
+    /** Was der Lauf meldet: Zahl der Werkzeuge und der MCP-Server. */
+    tools: z.number().int().nonnegative().optional(),
+    mcpServers: z.number().int().nonnegative().optional(),
+  })
+  .superRefine((event, ctx) => {
+    // Eine Verneinung ohne Grund wäre ein stiller Fall: der Auftrag scheitert, und niemand erfährt, warum.
+    if (!event.confirmed && event.reason === undefined) {
+      ctx.addIssue({ code: "custom", message: "eine verneinte Bestätigung braucht einen Grund", path: ["reason"] });
+    }
+  });
+export type IsolatedReviewEvent = z.infer<typeof IsolatedReviewEvent>;
+
 /** Alles, was eine Zweitmeinung im Journal verknüpft — im Strom erkennbar am Präfix `session.second_opinion`. */
 export const SecondOpinionLinkEvent = z.discriminatedUnion("kind", [SecondOpinionEvent, SecondOpinionLateEvent, SecondOpinionInEvent]);
 export type SecondOpinionLinkEvent = z.infer<typeof SecondOpinionLinkEvent>;

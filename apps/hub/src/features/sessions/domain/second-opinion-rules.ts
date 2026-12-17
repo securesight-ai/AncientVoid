@@ -1,31 +1,13 @@
-import { SECOND_OPINION_FINAL, type NormalizedEvent, type SecondOpinionRequest, type SessionRecord } from "@ancientvoid/contracts";
+import { SECOND_OPINION_FINAL, type SecondOpinionRequest, type SessionRecord } from "@ancientvoid/contracts";
 import { bezugText } from "./second-opinion-consent.ts";
 import type { SecondOpinionLink, SecondOpinionProjection } from "./session-links.ts";
 
 /**
  * EPIC-P117 T117.9 / ADR-0155 §3 „Freigabe" und „Isolation": die Regeln, die vor
  * jeder Vorschau und erneut vor dem Versand gelten — rein, über Record und Journal.
- * Jede lehnt ab, bevor etwas journalisiert oder ein Ziel gestartet wird.
+ * Jede lehnt ab, bevor etwas journalisiert oder ein Ziel gestartet wird. Das technische
+ * Ziel (keine Rekursion) erkennt das eine Prädikat in `technical-target.ts`.
  */
-
-/** `args.secondOpinion` ist intern: nur der Hub setzt es am technischen Ziel — von außen ist es kein Start. */
-export function traegtInternenAufruf(args: unknown): boolean {
-  return typeof args === "object" && args !== null && "secondOpinion" in args;
-}
-
-/**
- * Eine Zweitmeinung einer Zweitmeinung gibt es nicht. Ein technisches Ziel erkennt sich
- * an seiner Ankunft (`session.second_opinion_in`) oder an `session.created` mit
- * `technical: "second_opinion"` (ADR-0155 §3) — `handoverFrom` allein trennt es nicht von
- * einer gewöhnlichen Übergabe.
- */
-export function istZweitmeinungsZiel(events: readonly NormalizedEvent[]): boolean {
-  return events.some(
-    (event) =>
-      event.type === "system" &&
-      (event.payload.kind === "session.second_opinion_in" || (event.payload.kind === "session.created" && event.payload.technical === "second_opinion")),
-  );
-}
 
 /** Kontingent: ein gesetztes Budget, das die Quelle erreicht hat, trägt keine Zweitmeinung mehr. */
 export function budgetErschoepft(record: Pick<SessionRecord, "budgetUsd" | "costUsd">): boolean {

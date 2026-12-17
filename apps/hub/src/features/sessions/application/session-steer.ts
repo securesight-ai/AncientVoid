@@ -25,6 +25,7 @@ import type { SessionActivities } from "./session-activity.ts";
 import { ARCHIVED_DETAIL, STEER_TIMEOUT_DETAIL } from "./session-lifecycle-shared.ts";
 import type { SessionRules } from "./session-rules.ts";
 import { isTurnChoice, steerEntryRefusal } from "../domain/turn-choice.ts";
+import { TECHNICAL_TARGET_DETAILS } from "../domain/technical-target.ts";
 import type { TurnChoice } from "./turn-choice.ts";
 
 export interface SessionSteerDeps {
@@ -44,6 +45,8 @@ export interface SessionSteerDeps {
   secretHold: (prompt: string | null | undefined) => GeheimnisGehalten | null;
   get: (sessionId: string) => SessionRecord | undefined;
   openStopped: (sessionId: string) => LiveSession | undefined;
+  /** ADR-0155 §3 (T117.10): die Einmal-Session — an jedem Zustellort vor jedem Prompt und Resume. */
+  once: (session: LiveSession) => Promise<boolean>;
   workspaceBlocked: (session: LiveSession) => string | null;
   resumeNow: (sessionId: string, actor?: string) => Promise<Ack>;
   stopImpl: (sessionId: string, actor?: string) => Promise<Ack>;
@@ -166,6 +169,8 @@ export class SessionSteer {
       if (record?.status === "stopped") return { ok: false, detail: `adapter "${record.adapter}" not registered` };
       return { ok: false, detail: "session not live" };
     }
+    // ADR-0155 §3: ein technisches Ziel ist eine Einmal-Session — abgelehnt, bevor etwas journalisiert, vorgemerkt oder zugestellt wird.
+    if ((input.kind === "prompt" || input.kind === "resume") && (await this.deps.once(session))) return { ok: false, detail: TECHNICAL_TARGET_DETAILS.einmalSession };
     const wsBlocked = this.deps.workspaceBlocked(session);
     // BUG-0391: ein Prompt oder Resume startet die Arbeit neu — eine archivierte Session bleibt unsichtbar.
     if (session.record.archived && (input.kind === "prompt" || input.kind === "resume")) {

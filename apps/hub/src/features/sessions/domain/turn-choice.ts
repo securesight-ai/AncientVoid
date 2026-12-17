@@ -4,8 +4,8 @@
  * Auftrags-ID eine Anfrage wiedererkennt und wer sie wählen darf. Kein I/O, keine Uhr —
  * Prompt-Pfad und freigegebener Weg brauchen dieselben Sätze.
  */
-import { actorKind, type Ack, type NormalizedEvent, type SteerInput } from "@ancientvoid/contracts";
-import { createLeadState, foldLead } from "./session-links.ts";
+import { actorKind, type Ack, type SteerInput } from "@ancientvoid/contracts";
+import { internalArgsRefusal } from "./technical-target.ts";
 
 /** Ein Prompt mit `model` — die Wahl gilt für genau diesen Zug. */
 export type TurnChoiceInput = Extract<SteerInput, { kind: "prompt" }> & { model: string };
@@ -40,16 +40,6 @@ export const TURN_CHOICE_DETAILS = {
   inputInFlight: "input in flight — outcome of the earlier attempt is unknown",
 } as const;
 
-/** ADR-0155 §3: diese Argumente setzt nur der Hub — auf dem Wieder-Öffnen-Weg der Einmalwahl. */
-const INTERNAL_SESSION_ARGS: readonly string[] = ["turnModel", "oneTurn"];
-
-/** Der Satz, mit dem ein Start oder ein steer abgelehnt wird, der interne `args` von außen trägt; null = nichts davon dabei. */
-export function internalArgsRefusal(args: unknown): string | null {
-  if (!args || typeof args !== "object") return null;
-  const keys = INTERNAL_SESSION_ARGS.filter((key) => key in (args as Record<string, unknown>));
-  return keys.length === 0 ? null : `„${keys.join("“, „")}“ unter args sind interner Aufruf — das setzt nur der Hub selbst (ADR-0155).`;
-}
-
 /**
  * Am Eingang von `steer()`, vor der Session-Kette und jedem `await`: was eine Eingabe von außen
  * schon am Aufrufer scheitert. Der freigegebene Agentenpfad läuft nicht durch `refuseSteer`,
@@ -60,12 +50,6 @@ export function steerEntryRefusal(input: SteerInput, actor: string | undefined):
   if (internal) return internal;
   if (isTurnChoice(input) && actorKind(actor) !== "human") return TURN_CHOICE_DETAILS.nurMensch;
   return null;
-}
-
-/** ADR-0155 §3/§4: ein technisches Ziel nimmt keine Einmalwahl — erkannt am eigenen Journal (K7). */
-export function technicalTarget(events: readonly NormalizedEvent[]): boolean {
-  if (foldLead(createLeadState(), events).state === "locked") return true;
-  return events.some((event) => event.type === "system" && event.payload.kind === "session.created" && event.payload.technical != null);
 }
 
 /** Schlüssel sortiert, damit dieselbe Anfrage immer denselben Hash ergibt — dieselbe Form wie das Freigabe-Journal (`approvals/application/operation-store.ts`). */

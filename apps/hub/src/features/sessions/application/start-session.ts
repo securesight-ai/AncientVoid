@@ -14,7 +14,7 @@ import type {
 } from "@ancientvoid/contracts";
 import { isCompactionCommand, emptyMetricCounters, metricsState, DEFAULT_HOST_ID, RESUME_SCHEMA_VERSION, SessionSpec as SessionSpecSchema, isLoopAdapter } from "@ancientvoid/contracts";
 import { type LiveSession, type SessionCreateOptions, originFromPrompt, sessionTitle, readSkillName } from "../domain/session-state.ts";
-import { internalArgsRefusal } from "../domain/turn-choice.ts";
+import { internalArgsRefusal } from "../domain/technical-target.ts";
 import type { AdapterPort, EventLog, GeheimnisGehalten, SessionCollaborators } from "./ports.ts";
 import type { CheckoutLeases, Workplace, WorktreeBasis } from "./workspace-ports.ts";
 import type { SessionRules } from "./session-rules.ts";
@@ -63,9 +63,13 @@ export class SessionStart {
     if (held) throw held;
     if (requested.mirrorNativeSessionId) return this.deps.createMirror(requested, actor);
     const registered = this.deps.registry.require(requested.adapter);
-    // ADR-0155 §3: `args.turnModel`/`args.oneTurn` setzt nur der Hub (Wieder-Öffnen der Einmalwahl) — nie ein Start von außen.
-    const internal = internalArgsRefusal(requested.args);
+    // ADR-0155 §3: `args.turnModel`/`args.oneTurn`/`args.secondOpinion` setzt nur der Hub — nie ein Start von außen.
+    // Ausnahme: der Hub selbst legt ein technisches Ziel an (T117.10) — dann gehört `args.secondOpinion` zu genau dessen Anfrage.
+    const internal = internalArgsRefusal(requested.args, options.technical ? "secondOpinion" : undefined);
     if (internal) throw new Error(internal);
+    if (options.technical && (requested.args?.secondOpinion as { requestId?: unknown } | undefined)?.requestId !== options.technical.requestId) {
+      throw new Error("Ein technisches Ziel trägt genau die Anfrage, zu der es angelegt wird — args.secondOpinion und die Anfrage passen nicht zusammen.");
+    }
     if (requested.prompt && isCompactionCommand(requested.prompt)) {
       if (!registered.capabilities.commands?.some((command) => command.name === "/compact" && command.scope !== "steer")) {
         throw new Error(`${requested.adapter}: /compact ist beim Sessionstart nicht verfügbar`);
@@ -149,6 +153,8 @@ export class SessionStart {
       workdir: record.project,
       worktreeIsolated: false,
       budgetWarned: false,
+      // T117.10: frisch angelegt weiß der Hub, ob die Session technisch ist — kein Journallesen nötig.
+      technical: options.technical !== undefined,
       ...(parsed.prompt ? { titlePrompt: parsed.prompt } : {}),
       ...(options.naming ? { aiTitleTried: true } : {}),
     };
@@ -187,7 +193,7 @@ export class SessionStart {
       record.workspaceMode = "direct";
       this.deps.persist(record);
       await this.deps.emitSystem(session, "session.no_worktree_isolation", {
-        reason: place.explicitDirect ? "Projekt direkt gewählt" : options.workInProject ? "factory driver works in its own project" : isLoopAdapter(record.adapter) ? "loop works in its own project" : adoptsInPlace ? "adopted session continues in its own project" : this.deps.worktrees ? "project is not a git repo" : "worktree isolation not configured",
+        reason: place.explicitDirect ? "Projekt direkt gewählt" : options.workInProject ? (options.technical ? "technisches Ziel ohne Arbeitsbaum (ADR-0155)" : "factory driver works in its own project") : isLoopAdapter(record.adapter) ? "loop works in its own project" : adoptsInPlace ? "adopted session continues in its own project" : this.deps.worktrees ? "project is not a git repo" : "worktree isolation not configured",
       });
     }
 
@@ -225,7 +231,10 @@ export class SessionStart {
         ]);
       }
     }
+    // ADR-0155 §3: das Merkmal einer technischen Session steht vorne — K5 ersetzt eine zu große Nutzlast
+    // durch den Vorschauteil, und das Merkmal (T117.10) muss darin überleben.
     await this.deps.emitSystem(session, "session.created", {
+      ...(options.technical ? { technical: options.technical.kind, requestId: options.technical.requestId } : {}),
       adapter: record.adapter,
       adapterVersion: record.adapterVersion,
       project: record.project,

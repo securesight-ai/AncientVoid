@@ -4,8 +4,11 @@ import { ClaudeConfig, ClaudeSessionArgs, PERMISSION_MODES, bypassesPermissions 
 import type { ClaudeCore, LiveClaude, SessionMeta } from "./config.ts";
 import { createRuntime } from "./runtime.ts";
 import { importTranscript } from "./transcript.ts";
+import { buildIsolatedArgs, isolatedSpawnRefusal } from "./isolated.ts";
 import { EINMALZUG_LAEUFT, assertOneTurn, goneWithin, oneTurnRequest, settleSpawn } from "./one-turn.ts";
 
+/** ADR-0155 §3: die isolierte Zweitmeinung ist ein Auftrag — nach ihm nimmt die Session nichts mehr an. */
+const ISOLATED_ONE_ORDER = "claude: die isolierte Zweitmeinung ist ein Auftrag — kein Folgeprompt, kein Resume und keine Einstellung (ADR-0155 §3).";
 export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapter {
   const cfg: ClaudeConfig = ClaudeConfig.parse(config ?? {});
   const procs = new Map<string, LiveClaude>();
@@ -80,6 +83,8 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
           images: true,
           files: true,
           contextFork: false,
+          // ADR-0155 §3 (T117.10): live belegt am 17.12.2026 (Claude Code 2.1.351) — Form in isolated.ts.
+          isolatedReview: true,
         },
       };
     },
@@ -102,7 +107,10 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
       const skill = args.success ? args.data?.skill : undefined;
       const agentPersona = args.success ? args.data?.agent : undefined;
       const resumeSessionId = args.success ? args.data?.resumeSessionId : undefined;
-      if (resumeSessionId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(resumeSessionId)) {
+      const secondOpinion = args.success ? args.data?.secondOpinion : undefined;
+      if (!secondOpinion && spec.args?.secondOpinion !== undefined) {
+        throw new Error("claude: args.secondOpinion muss { requestId, sourceSessionId } sein — der Auftrag startet nicht.");
+      }      if (resumeSessionId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(resumeSessionId)) {
         // Live-Fund 2026-09-28: adopting a subagent transcript sent
         // `agent-…` as the resume id — the CLI dies with exit 1 and an
         // opaque stdout error. Fail loudly before spawning anything.
@@ -112,6 +120,16 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
       const forkNext = Boolean(resumeSessionId && args.success && args.data?.forkSession);
       const meta: SessionMeta = { healthy: true, degraded: false, skill, permissionMode, model: spec.model, forkNext, ...(resumeSessionId ? { resumeSessionId } : {}) };
       const att = withAttachments(spec.prompt ?? "", spec.attachments);
+      if (secondOpinion) {
+        // ADR-0155 §3 (T117.10): der isolierte Einmalzug in der gemessenen Form — kein Streaming-Prozess, keine
+        // Freigabe-Brücke, kein --add-dir, keine extraArgs der Registrierung; der Prozess endet mit dem Zug.
+        const verweigert = isolatedSpawnRefusal(cfg.command);
+        if (verweigert) throw new Error(verweigert);
+        const isolated: SessionMeta = { healthy: true, degraded: false, isolatedReview: { requestId: secondOpinion.requestId }, model: spec.model };
+        const proc = await ctx.spawnWorker(buildIsolatedArgs(cfg.command, att.prompt, spec.model, Boolean(ctx.stream)), { stdin: "pipe" });
+        attach(ctx.sessionId, proc, ctx, isolated);
+        return { sessionId: ctx.sessionId, ...(proc.pid !== undefined ? { pid: proc.pid } : {}) };
+      }
       const text = withSkill(att.prompt, skill);
       // ADR-0155 §2 (T117.5): der Einmalzug — geprüft, bevor irgendetwas gespawnt oder gemeldet wird.
       const oneTurn = oneTurnRequest(spec.args);
@@ -165,6 +183,8 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
 
     async steer(handle: SessionHandle, input: SteerInput, ctx: AdapterContext): Promise<Ack> {
       const meta = sessions.get(handle.sessionId);
+      // ADR-0155 §3: ein isolierter Auftrag nimmt nichts weiter an — Stoppen und Parken bleiben frei.
+      if (meta?.isolatedReview && input.kind !== "stop" && input.kind !== "park") return { ok: false, detail: ISOLATED_ONE_ORDER };
       switch (input.kind) {
         case "prompt": {
           // ADR-0098: ein lebender Streaming-Prozess nimmt die Meldung auf
