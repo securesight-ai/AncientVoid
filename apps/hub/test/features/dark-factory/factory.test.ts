@@ -18,7 +18,7 @@ beforeEach(() => {
   dead.clear();
   config({ enabled: true });
 });
-afterEach(() => rmSync(dir, { recursive: true, force: true }));
+afterEach(() => rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
 
 const configPath = () => join(dir, "hub.config.json");
 function config(darkFactory: Record<string, unknown>): void {
