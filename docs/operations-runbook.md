@@ -267,7 +267,11 @@ aktive Provider-Züge vorher im Hub; ein geplanter Stop lässt tmux-Worker
 absichtlich weiterlaufen.
 
 1. Hub sauber stoppen (`scripts/hub.sh stop` oder
-   `systemctl --user stop ancientvoid-hub`).
+   `systemctl --user stop ancientvoid-hub`). Jeder Stopp-Schritt hat eine Frist:
+   `http`, `db` und `teamListener` je 2 s, `sessions` 10 s (BUG-0374, BUG-0376,
+   BUG-0398). Hängt einer, steht im Log „… nicht innerhalb der Frist geschlossen —
+   der Stopp geht weiter“, und der Hub endet trotzdem geordnet. Ein zweites Signal
+   (SIGINT nach SIGTERM) startet keinen zweiten Stopp.
 2. Mit [`backup-restore.md`](backup-restore.md) ein verschlüsseltes Backup
    erstellen und dessen Schlüssel separat sichern.
 3. Auf den geprüften Commit aktualisieren (`git fetch`, dann den gewünschten
