@@ -26,6 +26,7 @@ import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import { maskSource, routeDepsFields, scanImports, treeOf } from "./check-core-migration.mjs";
+import { problems as applicationProblems } from "./check-application.mjs";
 import { LIMITS } from "./check-max-lines.mjs";
 
 const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -1757,13 +1758,14 @@ export function run(argv = process.argv.slice(2), { tree, baseTree, n10 } = {}) 
   // ratchet
   let base;
   try {
-    base = baseTree ?? measure(readRevision(root, args.ref), { n10: n10Snapshot });
+    base = baseTree ?? readRevision(root, args.ref);
   } catch (err) {
     console.error(`${NAME}: Basis ${args.ref} nicht lesbar: ${err instanceof Error ? err.message : err}`);
     return 2;
   }
   const problems = [
-    ...ratchetProblems(metrics, base),
+    ...ratchetProblems(metrics, measure(base, { n10: n10Snapshot })),
+    ...applicationProblems(current, base),
     ...densePwaAppImportLines(current).map(
       (h) => `import-konflikt: ${h.path}:${h.line} hat ${h.count} Namen (>3)`,
     ),
