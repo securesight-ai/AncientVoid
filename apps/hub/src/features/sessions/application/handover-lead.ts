@@ -15,7 +15,7 @@ export interface HandoverP21Input {
 }
 
 /** Der Auftrag an den Port: Auftrags-ID, Ziel und der (bearbeitete) Übergabetext. */
-export interface LeadMoveRequest {
+interface LeadMoveRequest {
   requestId: string;
   target: LeadTarget;
   prompt: string;

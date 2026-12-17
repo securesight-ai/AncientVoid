@@ -22,7 +22,7 @@ export const LEAD_REQUEST_ID = "b47a6c52-3d1e-4f7a-9b30-5c8e2d41a7f3";
 const LEAD_ACTOR = "tester";
 
 /** Ein Port-Aufruf, wie ihn die Tests vergleichen: Quelle, Auftrag und Akteur. */
-export interface LeadCall {
+interface LeadCall {
   sourceId: string;
   request: { requestId: string; target: LeadTarget; prompt: string };
   actor: string | undefined;
