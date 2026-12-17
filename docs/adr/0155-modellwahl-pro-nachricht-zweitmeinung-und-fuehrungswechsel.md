@@ -1,7 +1,7 @@
 # ADR-0155 — Modellwahl pro Nachricht, Zweitmeinung und Führungswechsel
 
-Status: vorgeschlagen (EPIC-P117 T117.1, 17.12.2026; Gegenprüfung 17.12.2026 eingearbeitet; Abnahme ist
-das Menschen-Gate am Epic-Ende) · Bezug: [EPIC-P117](../../epics/EPIC-P117-multi-modell-sessions.md),
+Status: vorgeschlagen (EPIC-P117 T117.1, 17.12.2026; Gegenprüfung 17.12.2026 eingearbeitet;
+Nachtrag 17.12.2026 nach T117.7 und CLI-Help-Text; Abnahme ist das Menschen-Gate am Epic-Ende) · Bezug: [EPIC-P117](../../epics/EPIC-P117-multi-modell-sessions.md),
 ADR-0018, ADR-0033, ADR-0039, ADR-0061, ADR-0074, ADR-0098, ADR-0114, ADR-0119, ADR-0122, ADR-0133,
 ADR-0146, PRD §8.5.
 
@@ -126,13 +126,23 @@ nur für den laufenden Hub; es ist keine wiederanzulaufende Zustandsquelle. Weic
 gibt es **null** gehende Aufrufe.
 
 **Isolation**: nur Adapter mit `HarnessFeatures.isolatedReview === true`. Dummy: nichts ausführbar.
-Claude: `--tools ""`, `CLAUDE_CONFIG_DIR` auf das leere Verzeichnis (keine Nutzer-MCP, Hooks, Skills),
-ohne Freigabe-Brücke, ohne `--add-dir` — und nur, nachdem das live belegt ist; der Adapter bestätigt
-die Form beim Start mit `claude.isolated_review`. Fehlt die Bestätigung, endet der Auftrag
+Claude: `--tools ""`, ohne Freigabe-Brücke, ohne `--add-dir`, Einstellungsquellen und MCP
+abgeschaltet — und nur, nachdem das live belegt ist. Die genaue Form ist **offen**: ein leeres
+`CLAUDE_CONFIG_DIR` kostet die Anmeldung, und `--bare` liest kein OAuth (Claude Code 2.1.351,
+Help-Text vom 17.12.2026). T117.10 misst sie am CLI, bevor die Fähigkeit gemeldet wird. Der Adapter
+bestätigt die Form beim Start mit `claude.isolated_review`. Fehlt die Bestätigung, endet der Auftrag
 `fehlgeschlagen { reason: "isolation_unconfirmed" }` und das Ziel wird gestoppt. `args.secondOpinion`,
 `args.turnModel` und `args.oneTurn` sind intern: `POST /api/sessions` und `steer` verwerfen sie von
 außen. Eine Zweitmeinung einer Zweitmeinung gibt es nicht (keine Rekursion). Ergebnisse sind fremde
 Daten.
+
+**Lebenszyklus**: `vorbereitet` wird journaliert, bevor das Ziel startet. Abbruch ist in `vorbereitet`
+und `gestartet` möglich; ein Auftrag, der nach `vorbereitet` abgebrochen wurde, startet nie. Ohne
+Ergebnis nach 10 Minuten (Konfiguration `secondOpinionTimeoutMinutes`) endet er `fehlgeschlagen
+{ reason: "timeout" }`. Das Ergebnis liegt als Blob **an der Quelle** (`writeBlobRef` der
+Quell-Session); das Ereignis an der Quelle trägt seinen Verweis (`result.blobRef`, `bytes`, `seq`).
+Ein verspätetes Ergebnis nach Abbruch ändert den Zustand nicht und steuert nichts; es wird als
+`session.second_opinion_late` festgehalten, damit nichts still verschwindet.
 
 **Rollen**: Vorschau dürfen Mensch und Fleet, Versand und Abbruch nur Menschen (eigene Policy-
 Operationen, kein Rückfall auf die Fallback-Regel).
@@ -149,7 +159,9 @@ oder nach `lead_arrived`), `wechselt` (nach `lead_moving` ohne Abschluss), `abge
 `lead_moved`). Ziel ohne `lead_arrived` lehnt Prompts ab.
 
 **Ziel**: `new` (Adapter, Modell, Arbeitsort wie die Quelle) oder `existing` (Rückkehr in eine
-verknüpfte, ruhige Session der Kette — so entsteht A→B→A mit unveränderten native IDs).
+verknüpfte, ruhige Session der Kette — so entsteht A→B→A mit unveränderten native IDs). Als
+`existing` taugt nur eine Session, die **nicht selbst führt**: die Rückkehr geht in eine abgegebene
+oder gesperrte Session, nie in die gerade führende.
 
 **Reihenfolge**, ausgeführt in der Session-Kette der Quelle (serialisiert mit Prompts; eine zweite
 gleichzeitige Übergabe endet mit 409 „Übergabe läuft bereits"; gleiche `requestId` mit anderem Inhalt
@@ -231,7 +243,7 @@ Führung, manuell, neu und als Rückkehr:
 | Auftrag | vorbereitet / gestartet → abgebrochen | `session.second_opinion` |
 | Auftrag | vorbereitet / gestartet → fehlgeschlagen; gestartet → fertig | `session.second_opinion` |
 | Auftrag | abgebrochen + verspätetes Ergebnis: bleibt abgebrochen | `session.second_opinion_late` |
-| Führung (Quelle) | führt → wechselt → abgegeben; wechselt → führt (sicherer Fehlschlag) | `lead_moving`, `lead_moved` / `lead_move_failed` |
+| Führung (Quelle) | führt → wechselt → abgegeben; wechselt oder abgegeben → führt (sicherer Fehlschlag vor oder nach dem Verbuchen, Rückholung) | `lead_moving`, `lead_moved` / `lead_move_failed`, `lead_reclaimed` |
 | Führung (Ziel) | gesperrt → führt | `lead_arrived` |
 | Einmalwahl | ruhig → Zug mit B → ruhig; Fehler im Zug B → ruhig | `session.turn_model`, `session.steer.model` |
 
@@ -275,7 +287,9 @@ Führung, manuell, neu und als Rückkehr:
   nutzen bestehende Wege.
 - **Fremdhost-Ziele** (Aufrufer der Klasse `fleet`) sind für Einmalwahl, Zweitmeinung und Führung gesperrt, bis ADR-0119 und ADR-0122 umgesetzt sind.
 - **Alt-Hub, neuer Client**: ein Hub ohne die Fähigkeit würde `model` und `lead` still verwerfen; die PWA bietet die Wahl deshalb nur, wenn der Hub `turnModel`/`isolatedReview` meldet, und wertet das Echo aus (`session.steer.model` bzw. den Link).
-- **Offen, live zu belegen**: ob Claude `--resume` ein anderes Modell an einen Zug bindet, und ob `--tools ""` mit leerem `CLAUDE_CONFIG_DIR` Hooks, MCP und Skills abschaltet. Beides gehört als Menschenabnahme nach P000; bis dahin bleiben Claude und ACP gesperrt.
+- **Offen, live zu belegen**: ob Claude `--resume` ein anderes Modell an einen Zug bindet, und welche
+  Schalter Hooks, MCP und Skills abschalten, ohne die Anmeldung zu verlieren (`--tools ""` allein genügt
+  als Beleg nicht). Beides gehört als Menschenabnahme nach P000; bis dahin bleiben Claude und ACP gesperrt.
 
 ## Verweise
 
