@@ -16,7 +16,6 @@ import {
   type KnowledgeTools,
 } from "@ancientvoid/contracts";
 import { KnowledgeError, createMcpKnowledgeSource } from "./mcp-source.ts";
-import { knowledgeIo } from "./io-defaults.ts";
 import type { KnowledgeApprovals, KnowledgeIo, KnowledgeOperations, KnowledgeSettings } from "./ports.ts";
 
 const SOURCES_KEY = "knowledge.sources";
@@ -59,10 +58,10 @@ export class KnowledgeService {
 
   constructor(
     settings: KnowledgeSettings,
-    opts: { fetch?: typeof fetch; timeoutMs?: number; approvals?: KnowledgeApprovals; operations?: KnowledgeOperations; io?: KnowledgeIo } = {},
+    opts: { fetch?: typeof fetch; timeoutMs?: number; approvals?: KnowledgeApprovals; operations?: KnowledgeOperations; io: KnowledgeIo },
   ) {
     this.settings = settings;
-    this.io = opts.io ?? knowledgeIo();
+    this.io = opts.io;
     this.fetchImpl = opts.fetch;
     this.timeoutMs = opts.timeoutMs;
     this.approvals = opts.approvals;
