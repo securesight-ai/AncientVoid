@@ -25,8 +25,26 @@ export function refuseSpec(features: HarnessFeatures, adapter: string, spec: Pic
   return null;
 }
 
+/** ADR-0155 §2: Grenzen der Modell-ID einer Einmalwahl. Nur geprüft — die ID wird nie verändert,
+ * weil genau sie beim Adapter ankommt. */
+const TURN_MODEL_MAX_LENGTH = 200;
+const UNGUELTIGE_MODELL_ID = `Die Modell-ID ist ungültig — leer, länger als ${TURN_MODEL_MAX_LENGTH} Zeichen oder mit Steuerzeichen.`;
+
+function validTurnModel(model: string): boolean {
+  if (!model.trim() || model.length > TURN_MODEL_MAX_LENGTH) return false;
+  for (let i = 0; i < model.length; i++) {
+    const code = model.charCodeAt(i);
+    if (code < 0x20 || code === 0x7f) return false;
+  }
+  return true;
+}
+
 export function refuseSteer(features: HarnessFeatures, adapter: string, input: SteerInput): string | null {
   if (input.kind === "prompt" && !features.followUp) return `${adapter} nimmt keine weiteren Eingaben an.`;
+  if (input.kind === "prompt" && input.model !== undefined) {
+    if (features.turnModel !== "restart") return `${adapter} kann das Modell nicht für einen einzelnen Zug wählen.`;
+    if (!validTurnModel(input.model)) return UNGUELTIGE_MODELL_ID;
+  }
   if (input.kind === "park" && !features.interrupt) return `${adapter} kann einen laufenden Zug nicht anhalten.`;
   if (input.kind === "configure") {
     if (input.model === undefined && input.permissionMode === undefined) return "Nichts zu ändern.";
