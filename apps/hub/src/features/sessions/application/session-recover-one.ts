@@ -135,7 +135,8 @@ export async function recoverOneSession(
       }
       if (record.status === "interrupted") {
         await deps.interruption.repair(session);
-        if (deps.autoResumeInterrupted || record.autoResumeOnLimit)
+        // BUG-0408: die automatische Wiederaufnahme lässt Archivierte in Ruhe.
+        if (!record.archived && (deps.autoResumeInterrupted || record.autoResumeOnLimit))
           deps.recovery.schedule(session);
         return "recovered";
       }

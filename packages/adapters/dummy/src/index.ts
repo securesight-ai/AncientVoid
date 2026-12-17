@@ -9,7 +9,7 @@ import type {
   SessionSpec,
   SteerInput,
 } from "@ancientvoid/contracts";
-import { EVENT_TYPES, type EventType } from "@ancientvoid/contracts";
+import { EVENT_TYPES, providerErrorEvent, type EventType } from "@ancientvoid/contracts";
 
 /**
  * Dummy adapter — the reference implementation of the Adapter contract.
@@ -27,11 +27,17 @@ import { EVENT_TYPES, type EventType } from "@ancientvoid/contracts";
  *   autoStopAfterEvents: stop generation after N events (0 = endless)
  *   failStart: throw on start (error-path testing)
  *   resumeOnRecover: restart generation after hub crash (default true)
+ *   turnModel: carrier of the one-turn model tests (ADR-0155, default false):
+ *     features.turnModel "restart", a model report per turn, args.turnModel /
+ *     args.oneTurn at start, and a prompt containing FEHLER fails its turn
  */
 
 const DummyConfig = z.object({
   /** P27 synthetic native-resume declaration, enabled only in test configs. */
   hubResume: z.boolean().default(false),
+  /** ADR-0155 (EPIC-P117 T117.3): der Dummy ist Träger der Tests zur Einmalwahl. Nur hiermit
+   * meldet er `turnModel: "restart"` — ohne Schalter bleibt alles, wie es war. */
+  turnModel: z.boolean().default(false),
   eventsPerSecond: z.number().int().min(1).max(100).default(5),
   cycleTypes: z.boolean().default(true),
   giantEvery: z.number().int().min(0).default(0),
@@ -68,7 +74,13 @@ const TYPE_CYCLE: EventType[] = [
 ];
 
 interface DummyHandle extends SessionHandle {
-  meta: { running: boolean; emitted: number; timer?: NodeJS.Timeout };
+  meta: {
+    running: boolean;
+    emitted: number;
+    timer?: NodeJS.Timeout;
+    /** ADR-0155: mit `args.oneTurn` gestartet — die Arbeit endet nach dem ersten Ereignis. */
+    oneTurn?: true;
+  };
 }
 
 export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapter {
@@ -82,7 +94,7 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
     capabilities(): AdapterCapabilities {
       // ADR-0042 (EPIC-P25): one sample command so contract tests and E2E
       // can exercise the whole pipe — a test double, not a claim about a CLI.
-      return { ...(cfg.hubResume ? { resume: { argv: ["dummy", "--resume", "{sessionId}"], ref: "native" as const, hub: true as const, auto: true as const } } : {}), reasoning: true, tools: true, cost: false, steer: true, usage: false, nativeDiscovery: "none", nativeResume: cfg.hubResume ? "native" : "none", commands: [{ name: "/compact", description: "Kontext komprimieren (Testdouble)", scope: "both" }], features: { followUp: true, interrupt: true, toolGate: "none", questions: false, modelChoice: "none", modelSwitch: false, permissionModes: [], skills: false, agents: false, images: false, files: false, contextFork: false } };
+      return { ...(cfg.hubResume ? { resume: { argv: ["dummy", "--resume", "{sessionId}"], ref: "native" as const, hub: true as const, auto: true as const } } : {}), reasoning: true, tools: true, cost: false, steer: true, usage: false, nativeDiscovery: "none", nativeResume: cfg.hubResume ? "native" : "none", commands: [{ name: "/compact", description: "Kontext komprimieren (Testdouble)", scope: "both" }], features: { followUp: true, interrupt: true, toolGate: "none", questions: false, modelChoice: "none", modelSwitch: false, ...(cfg.turnModel ? { turnModel: "restart" as const } : {}), permissionModes: [], skills: false, agents: false, images: false, files: false, contextFork: false } };
     },
 
     async start(_spec: SessionSpec, ctx: AdapterContext): Promise<SessionHandle> {
@@ -91,12 +103,18 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
         ctx.emit({ type: "system", summary: "dummy native identity", payload: { nativeSessionId: ctx.sessionId } });
       }
       if (cfg.failStart) throw new Error("dummy adapter: configured failStart=true");
+      // ADR-0155: args prüfen, bevor ein Handle entsteht — ein ungültiges Argument darf kein
+      // laufendes Handle ohne Arbeit hinterlassen.
+      const turnModel = cfg.turnModel ? turnModelOf(_spec.args?.turnModel) : null;
+      const oneTurn = cfg.turnModel && _spec.args?.oneTurn === true;
       const handle: DummyHandle = {
         sessionId: ctx.sessionId,
-        meta: { running: true, emitted: 0 },
+        meta: { running: true, emitted: 0, ...(oneTurn ? { oneTurn: true as const } : {}) },
       };
       handles.set(handle.sessionId, handle);
-      startGenerating(handle, ctx);
+      if (cfg.turnModel) bookTurnModel(ctx, turnModel);
+      if (cfg.turnModel && failsTurn(_spec.prompt)) failTurn(handle, ctx);
+      else startGenerating(handle, ctx);
       return handle;
     },
 
@@ -104,7 +122,13 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
       const h = handles.get(handle.sessionId);
       if (!h) return { ok: false, detail: "unknown handle" };
       switch (input.kind) {
-        case "prompt":
+        case "prompt": {
+          // Ohne die Fähigkeit bindet der Dummy das Modell an keinen Zug — dann wird
+          // nicht still auf die dauerhafte Wahl ausgewichen, sondern abgelehnt (wie configure).
+          if (input.model !== undefined && !cfg.turnModel) {
+            return { ok: false, detail: "dummy: Das Modell lässt sich nicht für einen einzelnen Zug wählen (turnModel ist aus)" };
+          }
+          if (cfg.turnModel) bookTurnModel(ctx, input.model ?? null);
           // The hub records the user's prompt itself; this only shows what
           // reached the adapter (including a skill chain in front).
           ctx.emit({
@@ -112,7 +136,9 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
             summary: `steer: ${input.text.slice(0, 120)}`,
             payload: { kind: "dummy.prompt", text: input.text },
           });
+          if (cfg.turnModel && failsTurn(input.text)) failTurn(h, ctx);
           return { ok: true };
+        }
         case "configure":
           return { ok: false, detail: "dummy: Modus und Modell lassen sich in dieser Session nicht wechseln" };
         case "resume":
@@ -244,7 +270,10 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
         tokensEst: 10 + (n % 40),
         tokensSource: "estimated",
       });
-      if (cfg.autoStopAfterEvents > 0 && n >= cfg.autoStopAfterEvents) {
+      // ADR-0155: ein mit `args.oneTurn` gestarteter Zug endet nach seinem ersten Ereignis —
+      // der Einmal-Prozess, den der Hub-Weg erwartet (endet wie autoStopAfterEvents).
+      const limit = handle.meta.oneTurn ? 1 : cfg.autoStopAfterEvents;
+      if (limit > 0 && n >= limit) {
         stopGenerating(handle);
         ctx.emit({
           type: "system",
@@ -266,6 +295,40 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
     handle.meta.running = false;
     if (handle.meta.timer) clearInterval(handle.meta.timer);
     delete handle.meta.timer;
+  }
+
+  /** ADR-0155: die Wahl gilt für genau diesen Zug — nur gemeldet, nie gespeichert;
+   * `null` ist die dauerhafte Wahl (beim Dummy: keine). Die ID bleibt im Payload ganz,
+   * die Zusammenfassung bleibt unter der Ereignisgrenze. */
+  function bookTurnModel(ctx: AdapterContext, model: string | null): void {
+    ctx.emit({
+      type: "system",
+      summary: model === null ? "dummy: Zug mit der dauerhaften Wahl (kein Modell)" : `dummy: Zug mit der Einmalwahl ${model.slice(0, 80)}`,
+      payload: { kind: "dummy.model", model, scope: "turn" },
+    });
+  }
+
+  /** `SessionSpec.args` prüft der Adapter selbst: ein anderer Typ als eine Modell-ID ist
+   * keine „keine Wahl“ und wird nicht still zu einer. */
+  function turnModelOf(value: unknown): string | null {
+    if (value === undefined) return null;
+    if (typeof value !== "string") throw new Error("dummy: args.turnModel muss eine Modell-ID sein");
+    return value;
+  }
+
+  /** PM117-1: ein Prompt mit FEHLER lässt genau diesen Zug scheitern — an beiden Wegen
+   * (steer und start), damit der Fehlerfall ohne CLI-Stand-in darstellbar ist. */
+  function failsTurn(text: string | undefined): boolean {
+    return text?.includes("FEHLER") === true;
+  }
+
+  /** Der gescheiterte Zug wie bei einem CLI, dessen Zug mit einem Fehler endet: nichts
+   * Erzeugtes mehr, ein Fehlerereignis, dann das Zugende (ADR-0013). Die Wahl des Zuges
+   * war nur Meldung — nichts bleibt für den nächsten Zug zurück. */
+  function failTurn(handle: DummyHandle, ctx: AdapterContext): void {
+    stopGenerating(handle);
+    ctx.emit(providerErrorEvent("dummy", "FEHLER im Prompt — der Zug ist absichtlich gescheitert (Testfall zu ADR-0155)"));
+    ctx.turn?.("idle");
   }
 
   return adapter;

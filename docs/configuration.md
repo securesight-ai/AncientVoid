@@ -172,7 +172,7 @@ arbeitet dann ohne Menschen bis zum Merge. Ohne diesen Abschnitt ist alles aus.
 | `projects` | `[]` | Allowlist für Automationen und Auslöser (Ordnerpfade). Menschen starten `dark` auch außerhalb |
 | `maxRunsPerDay` | `3` | zugelassene Läufe je UTC-Tag |
 | `maxMergesPerDay` | `3` | Merge-Freigaben je UTC-Tag |
-| `maxDiffLines` | `800` | größere Diffs enden am Gate `verify` (P96-Fabric-Läufe oft höher, Schema max `100000`) |
+| `maxDiffLines` | `800` | gilt je Slice, also je Aufgabe eines Dark-Laufs (EPIC-P105), nicht über den ganzen Lauf: ein größerer Slice endet am Gate `verify`; Schema max `100000` |
 | `requiredChecks` | `["verify"]` | CI-Checks, die erfolgreich sein müssen |
 | `baseBranch` | `"main"` | Ziel des Pull Requests |
 | `ciTimeoutMinutes` | `60` | Wartezeit auf CI und Merge |

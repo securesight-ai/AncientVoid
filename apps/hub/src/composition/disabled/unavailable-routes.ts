@@ -20,4 +20,5 @@ export const UNAVAILABLE_ROUTES = {
   player: [["GET", "/api/player/tabs"], ["GET", "/api/player"], ["POST", "/api/player/call"], ["POST", "/api/player/paste"], ["GET", "/api/player/pastes"], ["GET", "/api/player/events"], ["GET", "/api/player/visstream"]],
   push: [["GET", "/api/push"], ["PUT", "/api/push/enabled"], ["POST", "/api/push/subscriptions"], ["DELETE", "/api/push/subscriptions"], ["POST", "/api/push/test"]],
   tts: [["GET", "/api/tts"], ["POST", "/api/tts"], ["GET", "/api/settings/tts"], ["PUT", "/api/settings/tts"]],
+  netz: [["GET", "/api/netz/state"]],
 } as const satisfies Record<string, readonly (readonly [Method, string])[]>;

@@ -29,6 +29,12 @@ export interface HarnessFeatures {
   modelChoice: "start" | "none";
   /** ADR-0033: model changeable after the start (`configure`). */
   modelSwitch: boolean;
+  /** ADR-0155 (EPIC-P117 T117.2): a prompt may name a `model` for exactly one
+   * turn (`SteerInput` prompt) without touching the session's durable choice.
+   * `restart` only when the adapter's hub path binds the model to that single
+   * turn; absent or `none` = off, and `refuseSteer` refuses such a prompt.
+   * Never implied by `modelSwitch`. */
+  turnModel?: "none" | "restart";
   /** ADR-0033: permission modes the session can run in, provider-specific
    * names (claude: auto, manual, plan …). Empty: no selectable mode. */
   permissionModes: readonly string[];
@@ -39,6 +45,9 @@ export interface HarnessFeatures {
   files: boolean;
   /** Continue as a branch with the context so far. */
   contextFork: boolean;
+  /** ADR-0155 §3 (EPIC-P117): der Adapter liest eine Zweitmeinung isoliert —
+   * ohne ausführbare Werkzeuge, ohne Arbeitsbaum. Fehlend heißt aus. */
+  isolatedReview?: boolean;
 }
 
 /** ADR-0018: a harness that accepts follow-ups and can be stopped, and
@@ -199,7 +208,7 @@ export interface HealthReport {
 export type SteerKind = "prompt" | "stop" | "park" | "resume" | "configure";
 
 export const SteerInput = {
-  prompt: (text: string) => ({ kind: "prompt", text }) as const,
+  prompt: (text: string, model?: string) => ({ kind: "prompt", text, ...(model !== undefined ? { model } : {}) }) as const,
   configure: (change: { model?: string; permissionMode?: string }) => ({ kind: "configure", ...change }) as const,
   stop: () => ({ kind: "stop" }) as const,
   park: () => ({ kind: "park" }) as const,
@@ -207,7 +216,8 @@ export const SteerInput = {
 } as const;
 
 export type SteerInput =
-  | { kind: "prompt"; text: string; attachments?: PromptAttachment[] }
+  /** ADR-0155: `model` is the choice for exactly this turn — it needs `HarnessFeatures.turnModel: "restart"`; absent = the session's durable choice. */
+  | { kind: "prompt"; text: string; attachments?: PromptAttachment[]; model?: string }
   | { kind: "stop" }
   | { kind: "park" }
   | { kind: "resume" }

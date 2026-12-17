@@ -168,7 +168,8 @@
     "packages/core/test/modules/workspace/worktree-main-sync.test.ts",
     "packages/core/test/modules/workspace/worktree-hygiene.test.ts",
     "packages/core/test/modules/workspace/worktree.test.ts",
-    "packages/core/test/platform/db.test.ts"
+    "packages/core/test/platform/db.test.ts",
+    "packages/core/test/modules/dark-factory/factory.test.ts"
   ],
   "modules": [
     {

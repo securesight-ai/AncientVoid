@@ -1,0 +1,10 @@
+{
+  "stand": "2026-12-16",
+  "hosts": [
+    { "id": "omarchy", "label": "omarchy" },
+    { "id": "hivemind", "label": "hivemind" },
+    { "id": "evox2", "label": "evox2" },
+    { "id": "nas", "label": "NAS" }
+  ],
+  "backups": []
+}

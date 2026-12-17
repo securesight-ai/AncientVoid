@@ -16,6 +16,8 @@ export interface PullRequest {
   autoMerge: boolean;
   /** ADR-0133 Nachtrag: „CONFLICTING“ heißt, der Branch passt nicht mehr konfliktfrei auf die Basis. */
   mergeable: Mergeable;
+  /** EPIC-P105: der Zweig, gegen den der PR läuft — bei gestapelten der Slice davor, vor dem Merge die Basis. */
+  base: string;
   checks: Check[];
 }
 
@@ -27,7 +29,7 @@ export interface Check {
   url?: string;
 }
 
-export const PR_FIELDS = "number,url,state,headRefOid,autoMergeRequest,isCrossRepository,mergeable";
+export const PR_FIELDS = "number,url,state,headRefOid,autoMergeRequest,isCrossRepository,mergeable,baseRefName";
 export const PR_VIEW_FIELDS = `${PR_FIELDS},statusCheckRollup`;
 
 const obj = (x: unknown, what: string): Record<string, unknown> => {
@@ -84,6 +86,7 @@ function parsePr(raw: unknown, withChecks: boolean): PullRequest & { fork: boole
     headRefOid: text(p.headRefOid, "headRefOid"),
     autoMerge: p.autoMergeRequest !== null,
     mergeable: p.mergeable as Mergeable,
+    base: text(p.baseRefName, "baseRefName"),
     checks: withChecks ? (p.statusCheckRollup as unknown[]).map(parseCheck) : [],
     fork: p.isCrossRepository,
   };

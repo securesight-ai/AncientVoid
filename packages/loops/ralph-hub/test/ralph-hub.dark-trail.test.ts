@@ -31,7 +31,7 @@ describe("Trail zum Dark-Lauf", () => {
     const { gate, calls } = trailGate({ linked: true, detail: "Trail #7 angelegt" });
     const run = await world.start({ gate });
     expect(await run.end()).toMatchObject({ status: "merged" });
-    expect(calls).toEqual([{ branch: "ralph/EPIC-X", prUrl: expect.stringContaining("/pull/1"), pushed: true, merges: 0 }]);
+    expect(calls).toEqual([{ branch: "ralph/EPIC-X/T1.1", prUrl: expect.stringContaining("/pull/1"), pushed: true, merges: 0 }]);
     expect(run.payloads("loop.trail")).toEqual([expect.objectContaining({ linked: true, detail: "Trail #7 angelegt" })]);
   });
 

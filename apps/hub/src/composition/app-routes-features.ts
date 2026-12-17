@@ -63,6 +63,8 @@ export function registerFeatureRoutes(app: FastifyInstance, deps: LiveDeps, w: A
   wireDevices({ service: deps.devices }).registerRoutes(app, { deps: { ...(deps.attachments ? { attachments: deps.attachments } : {}) }, callerLabel });
   wireFabric({ service: deps.fabric ?? null }).registerRoutes(app);
   wireHostMetrics({ service: deps.hostMetrics, mergePeers: deps.hostMetricsMergePeers !== false, peers: fleet.api }).registerRoutes(app);
+  if (deps.netz) deps.netz.registerRoutes(app);
+  else registerUnavailableRoutes(app, "Netz-Cockpit", UNAVAILABLE_ROUTES.netz);
   wireAiMetrics({ sampler: deps.aimetrics, mergePeers: deps.aimetricsMergePeers ?? false, peers: fleet.api, selfLabel: deps.hostLabel ?? hostId }).registerRoutes(app);
   wireReleaseNotes({ sessions: deps.session, projectRoots }).registerRoutes(app);
   wireGraph().registerRoutes(app, { deps: { ...(deps.dataDir ? { dataDir: deps.dataDir } : {}), trust: routeDeps.trust, diagnostics: routeDeps.diagnostics }, projectRoots, sessions });

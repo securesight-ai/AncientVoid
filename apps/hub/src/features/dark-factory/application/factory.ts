@@ -106,7 +106,7 @@ export class DarkFactory {
     return {
       admit: async (run) => this.admit(sessionId, canonicalProject(run.project, this.io), run.target),
       check: async () => this.verdict(sessionId),
-      authorizeMerge: async () => this.authorizeMerge(sessionId),
+      authorizeMerge: async (pr) => this.authorizeMerge(sessionId, pr),
       settle: (outcome) => this.settle(sessionId, outcome),
       record: (state) => this.record(sessionId, state),
       linkTrail: (publication) => this.linkTrail(sessionId, publication),
@@ -224,10 +224,11 @@ export class DarkFactory {
     return { ok: true, limits: limitsOf(settings.config, this.deps.fabric), mergeAuthorized };
   }
 
-  private authorizeMerge(sessionId: string): LoopDarkVerdict {
+  /** EPIC-P105: je PR eine Freigabe — derselbe PR bleibt freigegeben (Wiederanlauf zählt nicht doppelt), jeder weitere zählt. */
+  private authorizeMerge(sessionId: string, pr: { number: number; url: string } | undefined): LoopDarkVerdict {
     const verdict = this.verdict(sessionId);
-    // Einmal freigegeben bleibt freigegeben (Wiederanlauf zählt nicht doppelt).
-    if (!verdict.ok || verdict.mergeAuthorized) return verdict;
+    // Einmal freigegeben bleibt freigegeben (Wiederanlauf zählt nicht doppelt): vor P105 der Lauf, sonst der PR.
+    if (!verdict.ok || (pr ? this.ledger.mergeAuthorizedFor(sessionId, pr.number) : verdict.mergeAuthorized)) return verdict;
     const settings = this.settings();
     const promotion = settings.ok
       ? this.deps.fabric.migrateLegacyDarkMerge({
@@ -248,7 +249,7 @@ export class DarkFactory {
     }
     const limit = settings.ok ? settings.config.maxMergesPerDay : 0;
     if (this.mergesToday() >= limit) return { ok: false, reason: `Tageslimit Merges erreicht (${limit} je UTC-Tag)`, mergeAuthorized: false };
-    this.ledger.append({ type: "merge_authorized", at: this.iso(), sessionId });
+    this.ledger.append({ type: "merge_authorized", at: this.iso(), sessionId, ...(pr ? { pr: pr.number } : {}) });
     return { ...verdict, mergeAuthorized: true };
   }
 
@@ -334,7 +335,7 @@ export class DarkFactory {
 
   private mergesToday(): number {
     const day = this.iso().slice(0, 10);
-    return this.ledger.runs().filter((r) => r.mergeAuthorizedAt?.startsWith(day)).length;
+    return this.ledger.mergeAuthorizationsOf().filter((at) => at.startsWith(day)).length;
   }
 }
 

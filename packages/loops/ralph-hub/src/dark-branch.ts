@@ -6,6 +6,7 @@ import { composeCriteria } from "./plan.ts";
 import { type CommandResult } from "./shell.ts";
 import { Blocked, COMMAND_TIMEOUT_MS, mergeMarker } from "./dark-support.ts";
 import type { DarkRunApi } from "./dark-api.ts";
+import type { Slice } from "./dark-types.ts";
 
 /**
  * ADR-0141: Vor dem ersten Zug zieht der Lauf — `fetch`, dann seinen eigenen Worktree von der
@@ -189,16 +190,15 @@ export async function noBaseConflict(this: DarkRunApi, limits: LoopDarkLimits, h
 }
 
 
-export async function unchanged(this: DarkRunApi): Promise<void> {
+export async function unchanged(this: DarkRunApi, slice: Slice): Promise<void> {
   this.checkMarker();
   const head = await this.out("review", ["git", "rev-parse", "HEAD"]);
   const branch = await this.out("review", ["git", "rev-parse", "--abbrev-ref", "HEAD"]);
   const dirty = await this.out("review", ["git", "status", "--porcelain"]);
-  if (head !== this.h.cursor.headSha || branch !== this.branch || dirty !== "") throw new Blocked("review", "Stand nach der Prüfung geändert — geprüft ist nicht, was gemergt würde", "work");
+  if (head !== slice.head || branch !== this.branch || dirty !== "") throw new Blocked("review", "Stand nach der Prüfung geändert — geprüft ist nicht, was gemergt würde", "work", undefined, undefined, slice.id);
   const limits = await this.allow("review");
   await this.network("review", ["git", "fetch", "--no-tags", "origin", limits.baseBranch]);
-  const base = this.h.cursor.baseSha!;
-  await this.notOnBase(limits, base, head);
+  await this.notOnBase(limits, slice.from, head);
 }
 
 

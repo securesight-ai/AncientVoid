@@ -79,7 +79,7 @@ export class SessionHandover {
     };
   }
 
-  /** BUG-0409: der erste Prompt der Wurzel der Übergabekette, nicht der Übergabetext der Quelle. */
+  /** BUG-0416: der erste Prompt der Wurzel der Übergabekette, nicht der Übergabetext der Quelle. */
   private async originOf(record: SessionRecord): Promise<HandoverOrigin | null> {
     const all = this.deps.list();
     const seen = new Set([record.id]);

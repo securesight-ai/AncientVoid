@@ -159,7 +159,7 @@ export interface LoopDarkPrevious extends LoopDarkBranch {
   reason?: string;
 }
 
-/** `mergeAuthorized`: Für diesen Lauf ist der Merge-Befehl bereits freigegeben (K7) — auch wenn der Hub inzwischen ablehnt. */
+/** `mergeAuthorized`: Für diesen Lauf wurde schon ein Merge-Befehl freigegeben (K7) — auch wenn der Hub inzwischen ablehnt. Welcher PR, weiß der Connector (EPIC-P105). */
 export type LoopDarkVerdict =
   | { ok: true; limits: LoopDarkLimits; mergeAuthorized: boolean; /** Nur von `admit`. */ previous?: LoopDarkPrevious }
   | { ok: false; reason: string; mergeAuthorized: boolean };
@@ -188,8 +188,12 @@ export interface LoopDarkGate {
    */
   admit(run: { project: string; target: string }): Promise<LoopDarkVerdict>;
   check(): Promise<LoopDarkVerdict>;
-  /** Unmittelbar vor dem Merge-Befehl: schreibt die Freigabe dauerhaft. */
-  authorizeMerge(): Promise<LoopDarkVerdict>;
+  /**
+   * Unmittelbar vor dem Merge-Befehl eines PR: schreibt die Freigabe dauerhaft.
+   * EPIC-P105: ein Lauf merged mehrere PRs (je Aufgabe einen) — `pr` fehlt nur bei Aufrufern von vorher.
+   * Je PR eine Freigabe; derselbe PR zählt nach Wiederanlauf nicht doppelt, jeder weitere ins Tageslimit.
+   */
+  authorizeMerge(pr?: { number: number; url: string }): Promise<LoopDarkVerdict>;
   settle(outcome: LoopDarkOutcome): void;
   /** ADR-0133: Branch und eingefrorene Abnahmekriterien dieses Laufs festhalten. */
   record?(state: LoopDarkBranch): void;

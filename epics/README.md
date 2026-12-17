@@ -1,10 +1,7 @@
 # AncientVoid — Epic-Paket (P0–P4.5 und Planungsentwürfe bis P100; P96 Dark Fabric)
 
-**On hold seit 15.11.2026 (Nutzerentscheid): P30 und P31.** Beide bleiben
-im Inventar, sind aber aus Empfehlungen für die nächste Arbeit ausgeschlossen.
-Keine automatische Wiederaufnahme nach grünen Vorgängern; nur auf ausdrücklichen
-Nutzerauftrag. Davon abhängige Arbeit bleibt bis zur erfüllten Voraussetzung
-blockiert; diese Zurückstellung hebt kein anderes Epic-Gating auf.
+**On hold seit 15.11.2026 (Nutzerentscheid): P30 und P31.** Beide bleiben im Inventar, sind aber aus Empfehlungen für die nächste Arbeit ausgeschlossen.
+Keine automatische Wiederaufnahme nach grünen Vorgängern; nur auf ausdrücklichen Nutzerauftrag. Davon abhängige Arbeit bleibt bis zur erfüllten Voraussetzung blockiert; diese Zurückstellung hebt kein anderes Epic-Gating auf.
 
 **Dauerhafte Menschen-Abnahmen (seit 18.11.2026): [EPIC-P000](EPIC-000-testsuite-fuer-menschen.md).**
 Epics schließen, sobald Code und automatisierte Tests fertig sind; die
@@ -456,6 +453,8 @@ Story-Sektion. **offen (beauftragt 03.12.2026)**; Quer-Epic auf P43/Activity
 [P115 — Apps in der Kommandozentrale](EPIC-P115-apps-kommandozentrale.md) · Web-Apps als Seiten und eigene Fenster, Obsidian pro Gerät. **Offen (Planungsentwurf 16.12.2026)**, Umsetzung nach P114. [#1329](https://github.com/securesight-ai/AncientVoid/issues/1329).
 
 [P116](EPIC-P116-release-und-versionierung.md): Release und Versionierung für AncientVoid, Echoes of the Void und VoidWarden aus einem Modell — `main` bleibt Entwicklung, `vX.Y.Z`-Tags entstehen aus Git (Basis-Tag, Commit-Notation, Wächter-Dateien), `preview`, `beta` und `stable` sind Zeiger, einmal gebaute Artefakte mit Digest, Release-Notes aus Merge-Commits, Kompatibilitätsmanifest und Rollback-Regel. Prüft und ergänzt den [Release-Vorschlag vom 16.12.](../docs/2026-12-16_epic-pruefung-release-vorschlag.md). **Planungsentwurf** (16.12.2026); Umsetzung braucht das Go des Eigentümers für jedes der drei Repos. Tracker wird bei Freigabe angelegt.
+
+[P117 — Multi-Modell-Sessions](EPIC-P117-multi-modell-sessions.md) · Modellwahl pro Nachricht, lesende Zweitmeinung und bestätigte Übergabe. **In Umsetzung (Nutzerauftrag 17.12.2026)**, Startcheck und [ADR-0155](../docs/adr/0155-modellwahl-pro-nachricht-zweitmeinung-und-fuehrungswechsel.md) in T117.1; P102 bleibt Voraussetzung für T117.18/19. [#1342](https://github.com/securesight-ai/AncientVoid/issues/1342).
 
 ## Reihenfolge & Gating
 

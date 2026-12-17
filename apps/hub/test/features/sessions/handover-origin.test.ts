@@ -3,7 +3,7 @@ import type { NormalizedEvent, SessionRecord } from "@ancientvoid/contracts";
 import { buildHandoverPrompt, HANDOVER_PROMPT_MAX } from "../../../src/features/sessions/domain/handover.ts";
 import { SessionHandover, type SessionHandoverDeps } from "../../../src/features/sessions/application/handover-session.ts";
 
-// BUG-0409: der volle Ursprungsauftrag überlebt Übergabe und Kettenübergabe.
+// BUG-0416: der volle Ursprungsauftrag überlebt Übergabe und Kettenübergabe.
 const HASH = "a".repeat(64);
 const LONG = `Auftrag ${"x".repeat(14_000)} ENDE`;
 
@@ -25,7 +25,7 @@ function deps(records: SessionRecord[], events: Record<string, NormalizedEvent[]
   } as unknown as SessionHandoverDeps;
 }
 
-describe("Ursprungsauftrag in der Übergabe (BUG-0409)", () => {
+describe("Ursprungsauftrag in der Übergabe (BUG-0416)", () => {
   it("nennt Wurzel-Session und Blob, wenn der Auftrag ausgelagert ist", () => {
     const text = buildHandoverPrompt([], { adapter: "claude", model: null, origin: { sessionId: "root", text: LONG, blobHash: HASH } });
     expect(text).toContain(`Voller Auftrag: GET /api/sessions/root/blobs/${HASH}`);

@@ -11,32 +11,35 @@ Zeichen: ✓ kann es, — kann es nicht. Tool-Gate: `native` fragt pro Tool,
 `sandbox` Tools in OS-Sandbox ohne Nachfrage, `allowlist` feste Liste ohne
 Nachfrage, `bypass` alles ungefragt, `none` keine Tools unter Kontrolle
 dieser Session. Command-Geltung: `start` beim Start, `steer` im
-Folgezug und `both` in beiden Fällen. Die Tabelle beschreibt die
+Folgezug und `both` in beiden Fällen. Einmalzug ([ADR-0155](adr/0155-modellwahl-pro-nachricht-zweitmeinung-und-fuehrungswechsel.md)):
+„nein“ meldet die Fähigkeit nicht, „Konfiguration“ meldet sie erst mit dem
+Schalter `turnModel: true`, „✓“ meldet sie schon in der Standard-Konfiguration.
+Die Tabelle beschreibt die
 Deklarationen. Live-Belege stehen bei den jeweiligen Adapterpfaden.
 
 <!-- harness-matrix:start -->
-| Adapter | geprüfte CLI | Folgeprompt | Anhalten | Tool-Gate | Rückfragen | Modellwahl | Agenten | Bilder | Dateien | Abzweig | Modell wechseln | Modi | Skills | Commands (scope) |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| claude | 2.1.280 | ✓ | ✓ | native | ✓ | ✓ | ✓ | ✓ | ✓ | — | ✓ | auto, manual, plan, acceptEdits, dontAsk, bypassPermissions | ✓ | `/clear:both`, `/compact:both` |
-| codex | 0.156.1 `app-server` | ✓ | ✓ | native | ✓ | ✓ | — | ✓ | ✓ | — | — | — | — | `/compact:steer` |
-| opencode | 1.18.32 | ✓ | ✓ | allowlist | — | ✓ | ✓ | ✓ | ✓ | — | — | — | ✓ | — |
-| copilot | 1.0.88 | ✓ | ✓ | bypass | — | ✓ | ✓ | — | — | — | — | — | — | — |
-| pi | pi coding agent 1.4.0 (`pi -p`), 2026-10-26 | ✓ | ✓ | bypass | — | ✓ | — | — | — | — | — | — | — | `/compact:steer` |
-| aider | 0.86.2 | — | ✓ | bypass | — | ✓ | — | — | — | — | — | — | — | `/clear:start`, `/reset:start`, `/add:start`, `/tokens:start` |
-| hermes | hermes-agent venv, 03.10.2026 | ✓ | ✓ | bypass | — | ✓ | — | — | — | — | — | — | — | — |
-| cursor-clip | Cursor state.vscdb | — | — | none | — | — | — | — | — | — | — | — | — | — |
-| claude-clip | Transcript JSONL | — | — | none | — | — | — | — | — | — | — | — | — | — |
-| dummy | — | ✓ | ✓ | none | — | — | — | — | — | — | — | — | — | `/compact:both` |
-| acp · copilot | 1.0.88 `--acp` | ✓ | ✓ | native | — | — | — | ✓ | ✓ | — | — | — | — | `/compact:both`, `/usage:both` |
-| acp · opencode | 1.18.32 `acp` | ✓ | ✓ | native | — | ✓ | — | ✓ | ✓ | — | ✓ | — | — | `/init:both`, `/review:both`, `/compact:both` |
-| acp · dsh | 0.2.1-rc.2 `--profile acp` | ✓ | ✓ | native | — | ✓ | — | — | ✓ | — | ✓ | — | — | — |
-| acp · maki | 0.6.5 `maki acp` | ✓ | ✓ | native | — | ✓ | — | ✓ | ✓ | — | ✓ | — | — | — |
-| codex · exec | `codex exec` | ✓ | ✓ | sandbox | — | ✓ | — | — | — | — | — | — | — | — |
-| cursor | `cursor-agent -p` | ✓ | ✓ | allowlist | — | ✓ | — | — | — | — | — | — | — | — |
-| acp · omp | 19.1.1 `omp acp` | ✓ | ✓ | native | — | ✓ | — | ✓ | ✓ | — | ✓ | — | — | `/fresh:both`, `/compact:both` |
-| acp · maki mit Brücke | `bridgeCommands: true` | ✓ | ✓ | native | — | ✓ | — | ✓ | ✓ | — | ✓ | — | — | `/new:both` |
-| acp · eigener Befehl | generischer ACP-Adapter | ✓ | ✓ | native | — | ✓ | — | ✓ | ✓ | — | ✓ | — | — | — |
-| OpenAI-kompatibler Direktadapter | Chat Completions SSE | ✓ | — | none | — | — | — | — | — | — | — | — | — | `/compact:steer` |
+| Adapter | geprüfte CLI | Folgeprompt | Anhalten | Tool-Gate | Rückfragen | Modellwahl | Agenten | Bilder | Dateien | Abzweig | Modell wechseln | Einmalzug | Modi | Skills | Commands (scope) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| claude | 2.1.280 | ✓ | ✓ | native | ✓ | ✓ | ✓ | ✓ | ✓ | — | ✓ | nein | auto, manual, plan, acceptEdits, dontAsk, bypassPermissions | ✓ | `/clear:both`, `/compact:both` |
+| codex | 0.156.1 `app-server` | ✓ | ✓ | native | ✓ | ✓ | — | ✓ | ✓ | — | — | nein | — | — | `/compact:steer` |
+| opencode | 1.18.32 | ✓ | ✓ | allowlist | — | ✓ | ✓ | ✓ | ✓ | — | — | nein | — | ✓ | — |
+| copilot | 1.0.88 | ✓ | ✓ | bypass | — | ✓ | ✓ | — | — | — | — | nein | — | — | — |
+| pi | pi coding agent 1.4.0 (`pi -p`), 2026-10-26 | ✓ | ✓ | bypass | — | ✓ | — | — | — | — | — | nein | — | — | `/compact:steer` |
+| aider | 0.86.2 | — | ✓ | bypass | — | ✓ | — | — | — | — | — | nein | — | — | `/clear:start`, `/reset:start`, `/add:start`, `/tokens:start` |
+| hermes | hermes-agent venv, 03.10.2026 | ✓ | ✓ | bypass | — | ✓ | — | — | — | — | — | nein | — | — | — |
+| cursor-clip | Cursor state.vscdb | — | — | none | — | — | — | — | — | — | — | nein | — | — | — |
+| claude-clip | Transcript JSONL | — | — | none | — | — | — | — | — | — | — | nein | — | — | — |
+| dummy | — | ✓ | ✓ | none | — | — | — | — | — | — | — | Konfiguration | — | — | `/compact:both` |
+| acp · copilot | 1.0.88 `--acp` | ✓ | ✓ | native | — | — | — | ✓ | ✓ | — | — | nein | — | — | `/compact:both`, `/usage:both` |
+| acp · opencode | 1.18.32 `acp` | ✓ | ✓ | native | — | ✓ | — | ✓ | ✓ | — | ✓ | nein | — | — | `/init:both`, `/review:both`, `/compact:both` |
+| acp · dsh | 0.2.1-rc.2 `--profile acp` | ✓ | ✓ | native | — | ✓ | — | — | ✓ | — | ✓ | nein | — | — | — |
+| acp · maki | 0.6.5 `maki acp` | ✓ | ✓ | native | — | ✓ | — | ✓ | ✓ | — | ✓ | nein | — | — | — |
+| codex · exec | `codex exec` | ✓ | ✓ | sandbox | — | ✓ | — | — | — | — | — | nein | — | — | — |
+| cursor | `cursor-agent -p` | ✓ | ✓ | allowlist | — | ✓ | — | — | — | — | — | nein | — | — | — |
+| acp · omp | 19.1.1 `omp acp` | ✓ | ✓ | native | — | ✓ | — | ✓ | ✓ | — | ✓ | nein | — | — | `/fresh:both`, `/compact:both` |
+| acp · maki mit Brücke | `bridgeCommands: true` | ✓ | ✓ | native | — | ✓ | — | ✓ | ✓ | — | ✓ | nein | — | — | `/new:both` |
+| acp · eigener Befehl | generischer ACP-Adapter | ✓ | ✓ | native | — | ✓ | — | ✓ | ✓ | — | ✓ | nein | — | — | — |
+| OpenAI-kompatibler Direktadapter | Chat Completions SSE | ✓ | — | none | — | — | — | — | — | — | — | nein | — | — | `/compact:steer` |
 <!-- harness-matrix:end -->
 
 ## Belege je Zeile
@@ -69,6 +72,9 @@ Deklarationen. Live-Belege stehen bei den jeweiligen Adapterpfaden.
 - **copilot:** läuft im Skriptbetrieb nur mit `--allow-all-tools`
   (`test/fixtures/tool-*.jsonl`).
 - **aider:** Folgeprompt nicht verdrahtet (`steer(prompt)` lehnt ab), `--yes-always`.
+- **dummy:** Einmalzug (ADR-0155): nur `turnModel: true` meldet `restart`; Beleg
+  `packages/adapters/dummy/test/turn-model.test.ts` (A/B/A, Fehler im Zug, Hub-Weg
+  über Stopp und Wieder-Öffnen) — Testdouble, kein CLI.
 - **cursor-clip / claude-clip:** nur lesend, siehe jeweilige Adapter-Tests.
 - **acp (T7.2):** ein Adapter für jeden Agent-Client-Protocol-Harness,
   dauerhafter Agent-Prozess (tmux-Pipe-Modus), `session/request_permission` →

@@ -1,5 +1,5 @@
 ---
-id: BUG-0408
+id: BUG-0415
 slug: gate-teardown-enotempty-hubtests
 status: done
 severity: S3
@@ -12,7 +12,7 @@ created: 2026-12-17
 reporter: "Abschluss-Verifikation P112 (Agent)"
 ---
 
-# BUG-0408 — `npm run gate` auf main wechselt zwischen roten Hub-Tests (Teardown-Wettlauf)
+# BUG-0415 — `npm run gate` auf main wechselt zwischen roten Hub-Tests (Teardown-Wettlauf)
 
 ## Gesehen
 

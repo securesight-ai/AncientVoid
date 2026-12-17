@@ -20,6 +20,7 @@ import type { AdapterPort } from "./ports.ts";
 import type { SessionInterruption } from "./session-interruption.ts";
 import type { SessionOpen } from "./session-open.ts";
 import type { SessionRules } from "./session-rules.ts";
+import { ARCHIVED_DETAIL } from "./session-lifecycle-shared.ts";
 
 export interface SessionResumeDeps {
   open: SessionOpen;
@@ -315,6 +316,9 @@ export class SessionResume {
         detail: `Session mit Status „${record.status}" ist nicht reparierbar — Adapter registriert?`,
       };
     }
+    // BUG-0408: Reparieren startet die Arbeit neu — eine archivierte Session bleibt beendet;
+    // wer sie wiederhaben will, holt sie ausdrücklich aus dem Archiv.
+    if (session.record.archived) return { ok: false, detail: ARCHIVED_DETAIL };
     const draft = await this.deps.handoverDraft(sessionId);
     // The one live shape that may repair: idle right after the adapter
     // degraded a lost native id (promptless resume/adoption) — the binding

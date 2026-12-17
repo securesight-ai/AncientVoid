@@ -1,5 +1,5 @@
 ---
-id: BUG-0409
+id: BUG-0416
 slug: uebergabe-kuerzt-ursprungsauftrag
 status: done
 severity: S2
@@ -12,7 +12,7 @@ created: 2026-12-17
 reporter: "Nutzer (Übernahme der Session 2193cd70)"
 ---
 
-# BUG-0409 — Übergabe und Wiederaufnahme verlieren den vollständigen Ursprungsauftrag
+# BUG-0416 — Übergabe und Wiederaufnahme verlieren den vollständigen Ursprungsauftrag
 
 ## Gesehen
 

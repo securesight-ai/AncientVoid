@@ -95,12 +95,12 @@ Jede Zeile: „Warum“-Link (Vault-Pfad), „Seit wann“ (aus Verlauf/EventSto
 
 **M1 — Sichtbarkeit (2–3 Wochen; Start nach P101-M1 und P106-Landung für `hostmetrics`)**
 - [ ] **T110.1** P81-Punkte prüfen: `fs:`-Keys liefern Bytes → `used_pct` je Mount im `hostmetrics`-Feature ergänzen (Contract + Test). **K1**
-- [ ] **T110.2** ADR-0150 „Netz-Zustand: Schwellen, Soll/Ist, Ruhe“. **K2**
+- [x] **T110.2** ADR „Netz-Zustand: Schwellen, Soll/Ist, Ruhe“ als [ADR-0154](../docs/adr/0154-netz-zustand-schwellen-soll-ist-ruhe.md) (Status vorgeschlagen bis zur Abnahme am Epic-Ende). **K2** Umgesetzt 16.12.2026: [PR #1363](https://github.com/securesight-ai/AncientVoid/pull/1363).
 - [ ] **T110.3** Sammler „Dienste“: read-only `systemctl`/`docker ps`/`ss` je Host über vorhandene Proben; für NAS `command=`-Erweiterung nur, wenn ADR-0117 es erlaubt, sonst Textfile. **K3**
 - [ ] **T110.4** Sammler „Backups“: Stempel-Dateien, Restic via Vermittler (P97-Regel), Dump-Daten. **K4**
 - [ ] **T110.5** Sammler „Datenbanken“ und Prometheus-Targets hivemind/evox2/NAS; Grafana-Ordner „Netz“. **K5**
 - [ ] **T110.6** `datenorte.yaml`-Format + Build aus Vault-SSOT; Soll für omarchy/hivemind/evox2/NAS im Repo. **K6**
-- [ ] **T110.7** Feature `netz`: `state`, Alarmerzeugung, `approvals`-Anbindung; Routen mit Tests. **K7**
+- [ ] **T110.7** Feature `netz`: `state`, Alarmerzeugung, `approvals`-Anbindung; Routen mit Tests. **K7** Teilumsetzung 16.12.2026: Vertrag `NetzStateReport`, vier Schichten, `GET /api/netz/state` mit Tests ([PR #1363](https://github.com/securesight-ai/AncientVoid/pull/1363)). Offen: Anbindung an `approvals` sowie Peers, Stempel-Sammler (T110.4) und Soll aus T110.6.
 - [ ] **T110.8** PWA-Seite „Netz“: Übersicht, Hardware, Dienste, Backups, Datenorte (erste fünf), Filter nach P66, Verlinkung Vault. **K8**
 - [ ] **T110.9** E2E `netz-cockpit.spec.ts`: vier synthetic Hosts, ein voller Disk, ein toter Backup-Stempel → Ampel rot, Filter, Link. **K9**
 

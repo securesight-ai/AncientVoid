@@ -26,6 +26,7 @@ function config(darkFactory: Record<string, unknown>): void {
 }
 const factory = () => new DarkFactory({ root: join(dir, "dark"), configPath: configPath(), sessionState: (id) => (dead.has(id) ? "dead" : "alive"), now: () => now });
 const run = (project: string, target: string) => ({ project: join(dir, project), target });
+const PR = { number: 1, url: "https://github.test/o/r/pull/1" };
 const merged = { result: "merged" as const, prUrl: "https://github.test/o/r/pull/1" };
 
 describe("Not-Aus", () => {
@@ -54,7 +55,7 @@ describe("Not-Aus", () => {
     expect((await gate.admit(run("a", "EPIC-1"))).ok).toBe(true);
     config({ enabled: false });
     expect(await gate.check()).toMatchObject({ ok: false, reason: expect.stringContaining("Not-Aus"), mergeAuthorized: false });
-    expect(await gate.authorizeMerge()).toMatchObject({ ok: false, mergeAuthorized: false });
+    expect(await gate.authorizeMerge(PR)).toMatchObject({ ok: false, mergeAuthorized: false });
     config({ enabled: true });
     expect((await gate.check()).ok).toBe(true);
   });
@@ -84,7 +85,7 @@ describe("EPIC-P96 T96.9: Shadow und Legacy-merge", () => {
     const gate = factory().gateFor("s1");
     const verdict = await gate.admit(run("a", "EPIC-1"));
     expect(verdict).toMatchObject({ ok: true, limits: { promotion: "shadowed" } });
-    expect(await gate.authorizeMerge()).toMatchObject({
+    expect(await gate.authorizeMerge(PR)).toMatchObject({
       ok: false,
       reason: expect.stringContaining("Shadow"),
       mergeAuthorized: false,
@@ -96,7 +97,7 @@ describe("EPIC-P96 T96.9: Shadow und Legacy-merge", () => {
     const f = factory();
     const gate = f.gateFor("s1");
     await gate.admit(run("a", "EPIC-1"));
-    expect(await gate.authorizeMerge()).toMatchObject({ ok: false, mergeAuthorized: false });
+    expect(await gate.authorizeMerge(PR)).toMatchObject({ ok: false, mergeAuthorized: false });
     gate.settle({ result: "shadowed", prUrl: "https://github.test/o/r/pull/9", reason: "Shadow" });
     expect(f.outcome("s1")).toEqual({
       result: "shadowed",
@@ -110,7 +111,7 @@ describe("EPIC-P96 T96.9: Shadow und Legacy-merge", () => {
     config({ enabled: true, merge: false, promotion: "auto" });
     const gate = factory().gateFor("s1");
     expect(await gate.admit(run("a", "EPIC-1"))).toMatchObject({ ok: true, limits: { promotion: "auto" } });
-    expect(await gate.authorizeMerge()).toMatchObject({ ok: true, mergeAuthorized: true });
+    expect(await gate.authorizeMerge(PR)).toMatchObject({ ok: true, mergeAuthorized: true });
   });
 });
 
@@ -153,11 +154,26 @@ describe("Dedupe und Tageslimits", () => {
     const first = factory();
     await first.gateFor("s1").admit(run("a", "EPIC-1"));
     await first.gateFor("s2").admit(run("b", "EPIC-2"));
-    expect(await first.gateFor("s1").authorizeMerge()).toMatchObject({ ok: true, mergeAuthorized: true });
+    expect(await first.gateFor("s1").authorizeMerge(PR)).toMatchObject({ ok: true, mergeAuthorized: true });
     const second = factory();
-    expect(await second.gateFor("s1").authorizeMerge()).toMatchObject({ ok: true, mergeAuthorized: true });
-    expect(await second.gateFor("s2").authorizeMerge()).toMatchObject({ ok: false, reason: expect.stringContaining("Tageslimit Merges"), mergeAuthorized: false });
+    expect(await second.gateFor("s1").authorizeMerge(PR)).toMatchObject({ ok: true, mergeAuthorized: true });
+    expect(await second.gateFor("s2").authorizeMerge(PR)).toMatchObject({ ok: false, reason: expect.stringContaining("Tageslimit Merges"), mergeAuthorized: false });
     expect(second.status().today).toEqual({ runs: 2, merges: 1 });
+  });
+
+  it("EPIC-P105: je PR eine Merge-Freigabe — der zweite PR eines Laufs zählt, derselbe nicht doppelt", async () => {
+    config({ enabled: true, maxMergesPerDay: 2 });
+    const f = factory();
+    await f.gateFor("s1").admit(run("a", "EPIC-1"));
+    const second = { number: 2, url: "https://github.test/o/r/pull/2" };
+    expect(await f.gateFor("s1").authorizeMerge(PR)).toMatchObject({ ok: true, mergeAuthorized: true });
+    expect(await f.gateFor("s1").authorizeMerge(PR)).toMatchObject({ ok: true, mergeAuthorized: true });
+    expect(await f.gateFor("s1").authorizeMerge(second)).toMatchObject({ ok: true, mergeAuthorized: true });
+    // Nach Neustart steht die Freigabe je PR; ein dritter PR überschreitet das Tageslimit.
+    const again = factory();
+    expect(await again.gateFor("s1").authorizeMerge(second)).toMatchObject({ ok: true, mergeAuthorized: true });
+    expect(await again.gateFor("s1").authorizeMerge({ number: 3, url: "u3" })).toMatchObject({ ok: false, reason: expect.stringContaining("Tageslimit Merges") });
+    expect(again.status().today.merges).toBe(2);
   });
 
   it("eine tote Session sperrt nichts: ihr Lauf wird als blocked gebucht", async () => {

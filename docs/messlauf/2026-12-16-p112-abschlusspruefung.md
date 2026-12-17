@@ -113,9 +113,9 @@ Frischer `npm ci`, Node 26.12, 16 Kerne, Gate ohne Eingriff in Regeln oder Grenz
 - Alle Schritte bis `npm test` grün, darunter `check:architektur`, `check:architektur-note1`, `check:di`,
   `check:core-migration`, `check:max-lines`, `check:feature-cycles`, `typecheck` und `lint`.
 - `npm test` war auf `main` nicht stabil grün: drei Läufe, drei verschiedene rote Dateien (Teardown-Wettlauf
-  `ENOTEMPTY`, ein zu knappes Startlimit). Behoben in [BUG-0408](../../bugs/bug-0408-gate-teardown-enotempty-hubtests.md);
+  `ENOTEMPTY`, ein zu knappes Startlimit). Behoben in [BUG-0415](../../bugs/bug-0415-gate-teardown-enotempty-hubtests.md);
   danach 712 Dateien, 5658 Tests grün.
 - `npm run test:e2e`: 1124 grün, 51 übersprungen, 2 rot. `repo-galaxie.spec.ts:115` besteht allein (2 von 2);
   `terminal.spec.ts:394` scheitert auf diesem Rechner wegen der `~/.bashrc` und besteht mit leerem `HOME`.
-  Beides steht in BUG-0408; ein grüner `e2e`-Lauf im gehosteten CI bleibt der Beleg für die DoD.
+  Beides steht in BUG-0415; ein grüner `e2e`-Lauf im gehosteten CI bleibt der Beleg für die DoD.
 - Die Note bleibt offen beim Eigentümer (T000.59).

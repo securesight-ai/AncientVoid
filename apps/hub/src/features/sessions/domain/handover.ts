@@ -9,7 +9,7 @@ export interface HandoverContext {
   model: string | null;
   /** The provider.error that stopped the run, when there is one. */
   reason?: { title: string; detail: string } | undefined;
-  /** BUG-0409: der erste Prompt der Wurzel einer Übergabekette; der Text der Quelle ist selbst nur ein Übergabetext. */
+  /** BUG-0416: der erste Prompt der Wurzel einer Übergabekette; der Text der Quelle ist selbst nur ein Übergabetext. */
   origin?: HandoverOrigin | undefined;
 }
 
