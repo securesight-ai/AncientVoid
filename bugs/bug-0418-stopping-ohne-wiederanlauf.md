@@ -6,7 +6,7 @@ severity: S2
 area: server
 instance: dev
 commit: "ba852b808"
-forge: ""
+forge: "https://github.com/securesight-ai/AncientVoid/issues/1394"
 epic: "EPIC-P117"
 created: 2026-12-17
 reporter: "Abschlussbericht T117.4 (Agent)"
@@ -199,5 +199,5 @@ und würde das Fenster häufiger treffen.
 ## Handoff
 
 - [x] Datei im Index [`README.md`](README.md)
-- [ ] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
+- [x] GitHub-Issue angelegt ([#1394](https://github.com/securesight-ai/AncientVoid/issues/1394), URL in `forge:`)
 - [x] offen lassen — kein Fix in diesem Lauf; `bugfix` übernimmt
