@@ -104,6 +104,35 @@ describe("POST /api/sessions/:id/handover — Programm lead (EPIC-P117 T117.13)"
       await t.done();
     }
   });
+
+  it("T117.13/7 requestId ohne lead und lead ohne requestId sind 400 — nichts erreicht P21 oder den Port", async () => {
+    const t = await leadSetup();
+    const { app, post } = await hub(t);
+    try {
+      const source = await t.quiet();
+      const fremd = await t.quiet();
+      const unvollständig: Record<string, unknown>[] = [
+        { lead: true, adapter: "haltbar", prompt: "x" },
+        { requestId: LEAD_REQUEST_ID, adapter: "haltbar", prompt: "x" },
+        { lead: false, requestId: LEAD_REQUEST_ID, adapter: "haltbar", prompt: "x" },
+        { lead: "ja", requestId: LEAD_REQUEST_ID, adapter: "haltbar", prompt: "x" },
+        { target: { kind: "existing", sessionId: fremd }, adapter: "haltbar", prompt: "x" },
+      ];
+      for (const payload of unvollständig) {
+        const res = await post(source, payload);
+        expect(res.statusCode, JSON.stringify(payload)).toBe(400);
+      }
+      expect(t.sessions.list()).toHaveLength(2); // kein stiller P21-Fallback
+      expect(t.calls).toEqual([]);
+      // Weder lead noch requestId: P21, wie bisher.
+      const p21 = await post(source, { adapter: "haltbar", model: "m1", prompt: "Weiter geht es" });
+      expect(p21.statusCode).toBe(201);
+      expect(t.sessions.list()).toHaveLength(3);
+    } finally {
+      await app.close();
+      await t.done();
+    }
+  });
 });
 
 /** A→B über P21: die Kette entsteht über `handoverFrom`; P21 verschiebt keine Führung, A „führt“ also weiter. */

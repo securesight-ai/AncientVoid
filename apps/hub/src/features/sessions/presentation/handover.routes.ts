@@ -39,8 +39,13 @@ const LeadBody = z
     target: body.target ?? { kind: "new", adapter: body.adapter!, model: body.model ?? null },
   }));
 
-/** Nur der Anlass entscheidet: `lead: true` wählt den Führungsweg, sonst parst P21 mit seinem unveränderten Schema. */
-const LeadSwitch = z.object({ lead: z.boolean().optional() });
+/**
+ * Nur der Anlass entscheidet: `lead: true` wählt den Führungsweg, sonst parst P21 mit seinem unveränderten
+ * Schema. `requestId` und `target` gehören allein zum Führungsweg — ohne `lead: true` sind sie ein
+ * unvollständiger Auftrag (400), nicht ein P21, dem das Schema sie still weg nähme.
+ */
+const LeadSwitch = z.object({ lead: z.boolean().optional(), requestId: z.unknown().optional(), target: z.unknown().optional() });
+const LEAD_FIELDS = ["requestId", "target"] as const;
 
 type ParsedHandover = { success: true; data: HandoverProgram } | { success: false; error: z.ZodError };
 
@@ -48,6 +53,13 @@ function parseHandover(body: unknown): ParsedHandover {
   const probe = LeadSwitch.safeParse(body);
   if (!probe.success) return probe;
   if (probe.data.lead === true) return LeadBody.safeParse(body);
+  const stray = LEAD_FIELDS.find((field) => probe.data[field] !== undefined);
+  if (stray !== undefined) {
+    return {
+      success: false,
+      error: new z.ZodError([{ code: "custom", path: [stray], message: `${stray} gehört zum Führungsweg — lead: true fehlt` }]),
+    };
+  }
   return HandoverBody.safeParse(body);
 }
 
