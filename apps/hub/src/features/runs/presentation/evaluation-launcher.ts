@@ -1,6 +1,5 @@
 import { z } from "zod";
 import type { EvalLaunch } from "@ancientvoid/contracts";
-import { runsIo } from "../application/io-defaults.ts";
 import type { RunsChild, RunsIo } from "../application/ports.ts";
 
 const id = z.string().regex(/^[a-z0-9][a-z0-9._-]{0,47}$/);
@@ -54,7 +53,7 @@ export class EvaluationLauncher {
   private active: string | null = null;
   private starting = false;
 
-  constructor(privateDataDir: string, io: RunsIo = runsIo()) {
+  constructor(privateDataDir: string, io: RunsIo) {
     this.io = io;
     this.directory = io.join(privateDataDir, "evaluation");
   }
