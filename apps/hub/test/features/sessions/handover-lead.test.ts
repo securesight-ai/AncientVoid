@@ -182,6 +182,24 @@ describe("Rückkehr in eine verknüpfte Session (EPIC-P117 T117.13)", () => {
     }
   });
 
+  it("eine archivierte Session ist kein Rückkehr-Ziel: sie kann nicht arbeiten — aus dem Archiv geholt taugt sie", async () => {
+    const t = await leadSetup();
+    try {
+      const { a, b } = await chained(t);
+      await t.moved(a, b);
+      await t.sessions.archive(a, true, "tester");
+      expect(t.sessions.get(a)?.archived).toBe(true);
+      await expect(t.lead(b, { kind: "existing", sessionId: a })).rejects.toThrow(/archiviert/);
+      expect(t.calls).toEqual([]);
+
+      await t.sessions.archive(a, false, "tester");
+      await t.lead(b, { kind: "existing", sessionId: a });
+      expect(t.calls).toHaveLength(1);
+    } finally {
+      await t.done();
+    }
+  });
+
   it("die Kette gilt in beide Richtungen und über Zwischenglieder: A→B→C darf nach A zurück", async () => {
     const t = await leadSetup();
     try {

@@ -260,7 +260,10 @@ export class SessionHandover {
     });
   }
 
-  /** ADR-0155 §4 „Ziel“: Rückkehr nur in eine verknüpfte, ruhige Session der Kette, die nicht selbst führt. */
+  /**
+   * ADR-0155 §4 „Ziel“: Rückkehr nur in eine verknüpfte, ruhige, nicht archivierte Session der Kette,
+   * die nicht selbst führt.
+   */
   private async refuseReturnTarget(sourceId: string, targetId: string): Promise<void> {
     const refusal = (reason: string) => new Error(`Rückkehr abgelehnt: Session ${targetId} ${reason}.`);
     const all = this.deps.list();
@@ -268,6 +271,8 @@ export class SessionHandover {
     if (!target) throw refusal("ist unbekannt");
     if (targetId === sourceId) throw refusal("ist die Quelle selbst — die Rückkehr geht in eine andere Session");
     if (!chainOf(sourceId, all).has(targetId)) throw refusal("ist nicht mit dieser Session verknüpft");
+    // Ein nie gestartetes Ziel wird archiviert (ADR-0155 §4, Crashfall Schritt 2–5) und kann nicht arbeiten.
+    if (target.archived) throw refusal("ist archiviert — zuerst aus dem Archiv holen");
     const busy = busyRefusal(`Session ${targetId}`, target.status, this.deps.queued(targetId));
     if (busy) throw new Error(`Rückkehr abgelehnt: ${busy}.`);
     const lead = leadTargetRefusal(foldLead(createLeadState(), await this.deps.store.replay(targetId)));
