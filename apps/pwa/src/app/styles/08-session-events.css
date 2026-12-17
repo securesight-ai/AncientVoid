@@ -698,3 +698,9 @@
 .second-opinion-modal .second-opinion-form {
   overflow: auto;
 }
+
+.second-opinion-extra textarea {
+  width: 100%;
+  font: inherit;
+  font-size: var(--text-sm);
+}

@@ -46,6 +46,15 @@ export interface SecondOpinionWunsch {
   adapter: string;
   model: string | null;
   blind: boolean;
+  /** Gewählte Zusatzteile (Epic §3.3.1) — hier: eine Ergänzung in eigenen Worten, unter dem Hash der Freigabe. */
+  chosen?: SecondOpinionChosenDto[];
+}
+
+interface SecondOpinionChosenDto {
+  name: string;
+  label: string;
+  ref: string;
+  text: string;
 }
 
 /** Zeitpunkt, Fehler und Zähler des letzten gelesenen Stands einer Quelle. */

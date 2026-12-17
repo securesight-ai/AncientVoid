@@ -353,6 +353,10 @@ const de = {
   "session.so_bytes": "{n} Bytes",
   "session.so_choose_target": "Ziel wählen",
   "session.so_choose_target_hint": "Nur Adapter mit isolierter Zweitmeinung stehen zur Wahl.",
+  "session.so_extra": "Ergänzung (optional)",
+  "session.so_extra_hint":
+    "Was du hier schreibst, geht als eigener Teil mit — unter der Freigabe.",
+  "session.so_extra_ref": "vom Menschen",
   "session.so_late": "{n} verspätete Ergebnisse — wirkungslos",
   "session.so_missing": "Fehlt: {what} ({ref})",
   "session.so_model_default": "Standardmodell",
@@ -824,6 +828,10 @@ const en: Record<keyof typeof de, string> = {
   "session.so_choose_target": "Choose target",
   "session.so_choose_target_hint":
     "Only adapters with an isolated second opinion can be chosen.",
+  "session.so_extra": "Addition (optional)",
+  "session.so_extra_hint":
+    "What you write here goes along as its own part — covered by the consent.",
+  "session.so_extra_ref": "by the human",
   "session.so_late": "{n} late result(s) — no effect",
   "session.so_missing": "Missing: {what} ({ref})",
   "session.so_model_default": "default model",

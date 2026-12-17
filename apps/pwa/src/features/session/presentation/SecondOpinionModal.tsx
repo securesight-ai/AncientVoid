@@ -56,6 +56,7 @@ function SecondOpinionForm({
   const [model, setModel] = useState("");
   const [models, setModels] = useState<{ id: string }[]>([]);
   const [blind, setBlind] = useState(false);
+  const [extra, setExtra] = useState("");
   // Einmal je Dialog: dieselbe Anfrage-ID macht Wiederholen sicher (gleicher Inhalt heißt bekannter Stand, nie ein zweiter Start).
   const [requestId] = useState(() => crypto.randomUUID());
   const [preview, setPreview] = useState<SecondOpinionPreviewDto | null>(null);
@@ -94,6 +95,7 @@ function SecondOpinionForm({
     adapter: target,
     model: canPickModel && model ? model : null,
     blind,
+    ...(extra.trim() ? { chosen: [{ name: "ergaenzung", label: tSession("session.so_extra"), ref: tSession("session.so_extra_ref"), text: extra.trim() }] } : {}),
   });
 
   /** Eine Ablehnung des Hubs: ihr Satz; eine veraltete Freigabe oder ein veralteter Diff verlangen eine neue Vorschau. */
@@ -164,6 +166,10 @@ function SecondOpinionForm({
       <label class="second-opinion-blind" title={tSession("session.so_blind_hint")}>
         <input type="checkbox" checked={blind} onChange={(e) => { setBlind((e.target as HTMLInputElement).checked); setPreview(null); }} />
         {tSession("session.so_blind")}
+      </label>
+      <label class="second-opinion-extra" title={tSession("session.so_extra_hint")}>
+        {tSession("session.so_extra")}
+        <textarea rows={3} value={extra} maxLength={4000} onInput={(e) => { setExtra((e.target as HTMLTextAreaElement).value); setPreview(null); }} aria-label={tSession("session.so_extra")} />
       </label>
       {adapters.length > 0 && target === "" && <div class="dim">{tSession("session.so_choose_target_hint")}</div>}
       {preview && (

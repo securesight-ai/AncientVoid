@@ -40,8 +40,11 @@ test.describe("Zweitmeinung", () => {
     expect((await ziele.locator("option").allTextContents()).sort()).toEqual(["Ziel wählen", "claude", "dummy"]);
     await expect(modal.getByRole("button", { name: "Senden" })).toBeDisabled();
     await ziele.selectOption("claude");
+    // Eine Ergänzung in eigenen Worten ist ein gewähltes Zusatzteil — die Vorschau zeigt es.
+    await modal.getByLabel("Ergänzung (optional)").fill("Bitte auf Randfälle achten.");
     await modal.getByRole("button", { name: "Vorschau" }).click();
     await expect(modal.getByTestId("second-opinion-prompt")).toContainText("Wie baue ich die Suche");
+    await expect(modal.getByTestId("second-opinion-prompt")).toContainText("Bitte auf Randfälle achten.");
     await expect(modal.getByText("Bytes")).toBeVisible();
     await modal.getByRole("button", { name: "Senden" }).click();
     await expect(modal).toHaveCount(0);
