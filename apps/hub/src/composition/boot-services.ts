@@ -51,6 +51,6 @@ export async function bootServices(rt: Runtime, p: Platform, s: SessionStack) {
   // Suche: Index samt Nachlauf-Takt in composition/search.ts.
   const transcriptSearch = wireTranscriptSearch({ db, dataDir, logger });
   const transcript = transcriptSearch.index;
-  const mainSyncScheduler = wireMainSyncScheduler({ sessions, service: mainSyncService });
+  const mainSyncScheduler = wireMainSyncScheduler({ sessions, service: mainSyncService, logger });
   return { mc, media, accessWatch, player, browser, devices, team, swarm, automations, darkTriggers, automationStart, automationStop, externalJobs, ghTokenFile, hostMetrics, aimetrics, inference, scan, integrationStart, integrationStop, transcriptSearch, transcript, mainSyncScheduler };
 }

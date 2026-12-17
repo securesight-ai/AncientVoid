@@ -14,6 +14,7 @@ import { createHubApp } from "./app.ts";
 import { disabled } from "./disabled/unavailable.ts";
 import { wireForge } from "./forge.ts";
 import { wireDiagnostics } from "./diagnostics.ts";
+import { wireNetz } from "./netz.ts";
 
 import type { Platform, Runtime } from "./boot-platform.ts";
 import type { SessionStack } from "./boot-sessions.ts";
@@ -91,6 +92,8 @@ export async function bootApp(rt: Runtime, p: Platform, s: SessionStack, v: Serv
     ...(aimetrics ? { aimetricsMergePeers: config.aiMetrics?.mergePeers !== false } : {}),
     hostMetrics: hostMetrics ?? disabled("hostMetrics"),
     hostMetricsMergePeers: config.hostMetrics.mergePeers,
+    // EPIC-P110 (ADR-0154): Netz-Zustand über dieselben Messwerte; ohne hostmetrics ohne Messwerte.
+    netz: wireNetz({ hostMetrics: hostMetrics ?? null }),
     inference: inference ?? disabled("inference"),
     scan: scan ?? disabled("scan"),
     inferenzPforte: config.inference?.gate && inferenzPforte ? inferenzPforte : disabled("inferenzPforte"),

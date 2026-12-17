@@ -98,9 +98,14 @@ export type MdBlock =
   | { t: "rule" }
   | { t: "table"; head: string[]; rows: string[][] };
 
-/** Nur http(s)/mailto-Links und relative Pfade; alles andere (javascript:, data:, …) wird zu Text. */
+/**
+ * Nur http(s)/mailto-Links und relative Pfade; alles andere (javascript:, data:, …) wird zu Text.
+ * Steuerzeichen (C0 inkl. NUL, C1) überall — auch im Schema (`java\tscript:`): der Browser übergeht
+ * sie beim Auflösen, der Schema-Test hier nicht (BUG-0403).
+ */
 export function safeHref(href: string): string | null {
   const h = href.trim();
+  if (/[\u0000-\u001f\u007f-\u009f]/.test(h)) return null;
   if (/^(https?:|mailto:)/i.test(h)) return h;
   if (/^[a-z][a-z0-9+.-]*:/i.test(h) || h.startsWith("//")) return null;
   return h;

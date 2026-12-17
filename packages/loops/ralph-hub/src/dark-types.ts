@@ -1,6 +1,33 @@
 import type { AdapterContext, LoopDarkCriterion, LoopDarkGate, LoopDarkGateName, LoopDarkOutcome, LoopDarkPrevious, LoopSessionStarter } from "@ancientvoid/contracts";
 
-/** ADR-0129: die Phasen eines Dark-Laufs. `done` ist endgültig (K7: nichts läuft erneut). */
+/**
+ * Ein Slice (EPIC-P105 T105.2): der Stand einer Aufgabe (oder Aufgabengruppe) des Laufs auf seinem eigenen
+ * Zweig — ein PR, eine Review, ein Merge. `from` ist der Stand des Slices davor (die Basis beim ersten).
+ */
+export interface Slice {
+  /** Kennung für den Zweignamen: die Aufgaben, begrenzt auf Zeichen von Zweignamen. */
+  id: string;
+  tasks: string[];
+  branch: string;
+  from: string;
+  head: string;
+  /** `verify` prüft und reviewt, `publish` schiebt und legt den PR an, `ci` wartet auf Checks, `merge` ist bereit. */
+  phase: "verify" | "publish" | "ci" | "merge" | "merged";
+  /** T105.1: Rot an diesem Slice → der nächste Zug arbeitet ihn nach; `cut` zieht ihn auf den neuen Stand. */
+  rework?: true;
+  /** War der Merge-Befehl schon freigegeben (K7) — dann wird dieser Slice nie mehr repariert. */
+  authorized?: true;
+  /** Geprüfter Stand der Review; ein anderer Stand heißt neue Review. */
+  review?: { nonce: string; sessionId: string; since: number; head: string };
+  pr?: { number: number; url: string };
+  /** Beginn von CI-/Merge-Wartephase, neu angestoßene CI-Jobs, Trail (ADR-0132). */
+  since?: number;
+  rerun?: string[];
+  trail?: true;
+}
+
+/** ADR-0129: die Phasen eines Dark-Laufs. `done` ist endgültig (K7: nichts läuft erneut).
+ * `review`/`publish`/`ci`/`merge` tragen nur Läufe von vor EPIC-P105 (ein PR je Lauf); `conclude` macht daraus einen Slice. */
 export type DarkPhase = "prepare" | "work" | "review" | "publish" | "ci" | "merge" | "done";
 
 /** ADR-0133: Rückmeldung eines roten Gates an den nächsten Arbeitszug. */
@@ -45,6 +72,10 @@ export interface DarkCursor {
   fingerprint?: string;
   /** Beginn der laufenden Wartephase (Epoch-ms) für ihr Zeitlimit. */
   since?: number;
+  /** EPIC-P105: die Slices des Laufs in Reihenfolge. */
+  slices?: Slice[];
+  /** EPIC-P105: der Lauf wartet, weil der offene Slice `id` Dateien ändert, die der nächste Zug braucht. */
+  hold?: string;
   /** T105.1: Aufgaben, deren Gate je Aufgabe schon grün war, und Fehlschläge je Aufgabe. */
   gated?: string[];
   taskFails?: Record<string, number>;
@@ -105,8 +136,8 @@ export interface DarkHost {
   proposedCriteria(): LoopDarkCriterion[];
   /** Den Arbeits-State für einen weiteren Versuch öffnen. */
   reopen(feedback: DarkFeedback | undefined): void;
-  /** Auftrag und Kriterien für die Review-Session ablegen. */
-  writeBrief(nonce: string): void;
+  /** Auftrag und die Kriterien eines Slices für die Review-Session ablegen. */
+  writeBrief(nonce: string, criteria: readonly LoopDarkCriterion[]): void;
 }
 
 /** Was ein rotes Gate heilen kann: ein weiterer Arbeitszug oder eine neue Review. */

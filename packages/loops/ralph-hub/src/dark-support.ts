@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import type { LoopDarkGateName } from "@ancientvoid/contracts";
-import type { DarkPhase, DarkRetry } from "./dark-types.ts";
+import type { DarkPhase, DarkRetry, Slice } from "./dark-types.ts";
 
 /** Ein rotes Gate: benannt, nie still. Ohne `retry` endet der Lauf sofort. */
 export class Blocked extends Error {
@@ -9,12 +9,15 @@ export class Blocked extends Error {
   readonly log: string | undefined;
   /** ADR-0133 Nachtrag: Name der Basis, die der nächste Zug in den Branch holt. */
   readonly syncBase: string | undefined;
-  constructor(gate: LoopDarkGateName, reason: string, retry?: DarkRetry, log?: string, syncBase?: string) {
+  /** EPIC-P105: der Slice, an dem es rot wurde — eine Nacharbeit gehört ihm, nicht dem Lauf-Ende. */
+  readonly slice: string | undefined;
+  constructor(gate: LoopDarkGateName, reason: string, retry?: DarkRetry, log?: string, syncBase?: string, slice?: string) {
     super(reason);
     this.gate = gate;
     this.retry = retry;
     this.log = log;
     this.syncBase = syncBase;
+    this.slice = slice;
   }
 }
 
@@ -40,3 +43,6 @@ export const mergeMarker = (runDir: string): string => join(runDir, "merge-attem
 
 /** Wo gerade steht, benennt auch das Gate eines unerwarteten Fehlers. */
 export const GATE_OF: Record<Exclude<DarkPhase, "done">, LoopDarkGateName> = { prepare: "verify", work: "verify", review: "review", publish: "merge", ci: "ci", merge: "merge" };
+
+/** Dasselbe je Slice: das Gate, in dem der erste offene Slice steht („Stop“ benennt es). */
+export const GATE_OF_SLICE: Record<Slice["phase"], LoopDarkGateName | null> = { verify: "verify", publish: "merge", ci: "ci", merge: "merge", merged: null };

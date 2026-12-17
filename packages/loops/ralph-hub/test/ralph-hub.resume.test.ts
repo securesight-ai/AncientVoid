@@ -127,7 +127,7 @@ describe("AC-P91-12: neuer Lauf am selben Ziel", () => {
     const second = await world.start({ sessionId: "zweiter", options: { existing: "fresh" } });
     expect(await second.end()).toMatchObject({ status: "merged" });
     expect(world.gh().prs).toHaveLength(2);
-    expect(world.remoteHead(`${BRANCH}-2`)).toBe(world.remoteHead("main"));
+    expect(world.remoteHead(`${BRANCH}-2/T1.1`)).toBe(world.remoteHead("main"));
     expect(world.git(world.origin, "rev-list", "--count", `${world.baseSha}..main`)).toBe("1");
     expect(world.git(world.dir, "branch", "--list", BRANCH)).toContain(BRANCH);
   });

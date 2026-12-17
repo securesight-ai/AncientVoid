@@ -6,7 +6,7 @@ import { closeTile, cycleLayout, focusTile, isLayoutFixed, LAYOUT_LABELS, LAYOUT
 import { ariaCombo, comboLabel, registerShortcut } from "../shortcut-registry.ts";
 import { Button, Chip } from "../../shared/ui/index.ts";
 import { MiniPlayer } from "../../features/media/presentation/MiniPlayer.tsx";
-import { watchTileBarSpace } from "./tile-bar-space.ts";
+import { watchMiniSpace } from "../mini-space.ts";
 import { tApp } from "../i18n.ts";
 
 /** Tiles below this height start with the controls folded (P18 premortem 3). */
@@ -73,11 +73,11 @@ export function TileWorkspace({
     };
   }, [onChange]);
   // BUG-0356: Der Mini-Player teilt sich den Platz der Leiste mit den Kachel-Aktionen —
-  // gemessen, damit er keine zusätzliche Reihe kostet (tile-bar-space.ts).
+  // gemessen, damit er keine zusätzliche Reihe kostet (mini-space.ts).
   const barRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const bar = barRef.current;
-    return bar ? watchTileBarSpace(bar) : undefined;
+    return bar ? watchMiniSpace(bar) : undefined;
   }, []);
 
   // A tile in a stacked layout gets half the height (or less).

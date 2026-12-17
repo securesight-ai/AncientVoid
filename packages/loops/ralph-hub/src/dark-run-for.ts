@@ -62,9 +62,9 @@ export const darkRunFor = (run: Run, fresh: boolean, env: LoopEnv): DarkRun => {
       return composeCriteria(base, cursor.requirement ?? null);
     },
     reopen: (feedback) => reopenState(run, feedback),
-    writeBrief: (nonce) => {
+    writeBrief: (nonce, criteria) => {
       mkdirSync(runDir, { recursive: true });
-      writeFileSync(join(runDir, `brief-${nonce}.json`), `${JSON.stringify({ requirement: run.darkCursor!.requirement ?? null, criteria: run.darkCursor!.criteria ?? [] }, null, 2)}\n`);
+      writeFileSync(join(runDir, `brief-${nonce}.json`), `${JSON.stringify({ requirement: run.darkCursor!.requirement ?? null, criteria }, null, 2)}\n`);
     },
   });
 };

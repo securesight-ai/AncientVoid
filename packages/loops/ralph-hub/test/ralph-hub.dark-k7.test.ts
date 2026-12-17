@@ -15,7 +15,8 @@ afterEach(() => rmSync(world.root, { recursive: true, force: true, maxRetries: 5
 const merges = () => world.ghCalls("pr merge").filter((c) => !c.includes("--disable-auto"));
 
 describe("K7: ein Neustart erzeugt keinen zweiten PR", () => {
-  it.each(["publish", "ci"])("Absturz bei gespeicherter Phase %s → derselbe PR wird übernommen", async (phase) => {
+  // EPIC-P105: die Phase trägt der Slice. „publish“: Review läuft schon, der PR ist noch nicht gespeichert.
+  it.each(["publish", "ci"])("Absturz bei gespeicherter Slice-Phase %s → derselbe PR wird übernommen", async (phase) => {
     world.setGh({ checks: [check(null)] });
     world.limits.ciTimeoutMs = 20_000;
     const first = await world.start();
@@ -24,10 +25,11 @@ describe("K7: ein Neustart erzeugt keinen zweiten PR", () => {
     first.abort.abort();
     await new Promise((r) => setTimeout(r, 300));
     expect(world.outcomes).toEqual([]);
-    const cursor = first.cursors.findLast((c) => (c.dark as { phase: string }).phase === phase)!;
+    const slicesOf = (c: Record<string, unknown>) => (c.dark as { slices?: Array<{ phase: string; pr?: unknown; review?: unknown }> }).slices;
+    const cursor = first.cursors.findLast((c) => slicesOf(c)?.[0]?.phase === phase && (phase !== "publish" || slicesOf(c)![0]!.review !== undefined))!;
     expect(cursor).toBeDefined();
     // Bei „publish“ fehlt im Cursor noch jede Spur des PR (Absturz vor dem Speichern).
-    if (phase === "publish") expect((cursor.dark as { pr?: unknown }).pr).toBeUndefined();
+    if (phase === "publish") expect(slicesOf(cursor)![0]!.pr).toBeUndefined();
     world.setGh({ checks: [check("SUCCESS")] });
     const turns = world.agentRuns();
     const second = await world.start({ resume: cursor });
@@ -65,7 +67,7 @@ describe("K7: ein Neustart erzeugt keinen zweiten PR", () => {
 });
 
 describe("gh-Antworten", () => {
-  const pr = { number: 1, url: "u", state: "OPEN", headRefOid: "a", autoMergeRequest: null, isCrossRepository: false, mergeable: "MERGEABLE" };
+  const pr = { number: 1, url: "u", state: "OPEN", headRefOid: "a", autoMergeRequest: null, isCrossRepository: false, mergeable: "MERGEABLE", baseRefName: "main" };
 
   it("fremde Forks zählen nie, unbekannte Formen werfen", () => {
     expect(parsePrList(JSON.stringify([{ ...pr, isCrossRepository: true }]))).toEqual([]);

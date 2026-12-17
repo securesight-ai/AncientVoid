@@ -3,7 +3,7 @@
  * Ein Fetch je Projekt je Takt (K8). Meldungen werden persistente Benachrichtigungen
  * (mit Aktionsknopf im ask-Modus) und gehen über die Sessions an Web-Push.
  */
-import { sessionMainSyncPath } from "@ancientvoid/contracts";
+import { sessionMainSyncPath, type HubLogger } from "@ancientvoid/contracts";
 import type { SessionsService } from "../features/sessions/application/sessions-service.ts";
 import { MainSyncScheduler, type MainSyncSettingsService } from "./workspace.ts";
 import { wireNotifications } from "./notifications.ts";
@@ -13,9 +13,10 @@ type Notice = Parameters<ConstructorParameters<typeof MainSyncScheduler>[0]["not
 export interface MainSyncWiring {
   sessions: SessionsService;
   service: MainSyncSettingsService;
+  logger: Pick<HubLogger, "warn">;
 }
 
-export function wireMainSyncScheduler({ sessions, service }: MainSyncWiring): MainSyncScheduler {
+export function wireMainSyncScheduler({ sessions, service, logger }: MainSyncWiring): MainSyncScheduler {
   const projectName = (path: string) => wireNotifications().projectName(path);
   const notice = (n: Notice): void => {
     const where = `${projectName(n.projectPath)} ·`;
@@ -70,5 +71,6 @@ export function wireMainSyncScheduler({ sessions, service }: MainSyncWiring): Ma
     candidates: () => sessions.mainSyncCandidates(),
     apply: (sessionId) => sessions.mainSyncApply(sessionId, { skipFetch: true }),
     notice,
+    warn: (message, fields) => logger.warn(message, fields),
   });
 }

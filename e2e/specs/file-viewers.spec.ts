@@ -71,12 +71,13 @@ test.describe("Datei-Ansichten (EPIC-P46)", () => {
   });
 
   test("Markdown: eigener Renderer, <script> und javascript:-Links bleiben Text; Mermaid als passives Bild", async ({ app, hub }) => {
-    writeFileSync(join(hub.alpha, "doc.md"), "# Titel\n\n<script>window.__pwned = 1</script>\n\n[böse](javascript:alert(1))\n\n```mermaid\ngraph TD; A-->B\n```\n\n- eins\n- zwei\n");
+    writeFileSync(join(hub.alpha, "doc.md"), "# Titel\n\n<script>window.__pwned = 1</script>\n\n[böse](javascript:alert(1))\n\n[steuer](\u0001javascript:window.__pwned = 1) [tab](java\tscript:window.__pwned = 1)\n\n```mermaid\ngraph TD; A-->B\n```\n\n- eins\n- zwei\n");
     await openFile(app, hub, "doc.md");
     const md = app.getByTestId("md-view");
     await expect(md.locator("h2")).toHaveText("Titel");
     await expect(md).toContainText("<script>window.__pwned = 1</script>");
-    await expect(md.locator("a[href^='javascript']")).toHaveCount(0);
+    await expect(md.locator("a")).toHaveCount(0);
+    await expect(md).toContainText("[steuer](\u0001javascript:window.__pwned = 1)");
     await expect(md.getByTestId("mermaid-block").locator("img[data-testid=mermaid-img]")).toBeVisible({ timeout: 30_000 });
     expect(await app.evaluate(() => (window as unknown as { __pwned?: number }).__pwned)).toBeUndefined();
   });

@@ -82,6 +82,22 @@ else {
   // Was ein früherer Zug liegen ließ, räumt der Agent weg.
   rmSync("uncommitted.txt", { force: true });
   if (control.work === "conflict" && turn === 1) moveBase();
+  // EPIC-P105: `step` erledigt je Zug genau eine Aufgabe (`lines` Zeilen in `src/<Aufgabe>.txt`,
+  // `shared` schreibt zusätzlich in dieselbe Datei — Dateiüberschneidung mit dem offenen Slice).
+  if (control.work === "step") {
+    if (prompt.includes("Nacharbeit")) commit(`src/${doc.tasks_done[0]}.txt`, "nachgebessert\n");
+    else {
+      const open = doc.tasks_total.filter((t) => !doc.tasks_done.includes(t));
+      if (open.length > 0) {
+        commit(`src/${open[0]}.txt`, `${"line\n".repeat(control.lines ?? 2)}`);
+        if (control.shared) commit("src/change.txt", `Teil ${open[0]}\n`);
+        write(file, { ...doc, tasks_done: [...doc.tasks_done, open[0]], current_task: open[1] ?? null, ...(open.length === 1 ? { status: "wartend" } : {}) });
+        process.exit(0);
+      }
+    }
+    write(file, { ...doc, status: "wartend" });
+    process.exit(0);
+  }
   const lines = control.work === "big" ? 500 : 2;
   commit(control.work === "ci" ? ".github/workflows/ci.yml" : "src/change.txt", (control.work === "gated" ? "bad\n" : "line\n").repeat(lines));
   if (control.work === "binary") commit("src/image.bin", "\0\0\0");

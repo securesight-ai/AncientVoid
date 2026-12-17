@@ -64,7 +64,7 @@ describe("AC-P91-2: Merge nur bei Grün", () => {
     expect(world.outcomes).toEqual([{ result: "merged", prUrl: "https://github.test/o/r/pull/1" }]);
     const head = world.gh().prs[0]!.headRefOid;
     expect(world.ghCalls("pr create")).toHaveLength(1);
-    expect(merges()).toEqual([`pr merge 1 --auto --merge --match-head-commit ${head} --subject ! F ralph: Dark-Lauf EPIC-X`]);
+    expect(merges()).toEqual([`pr merge 1 --auto --merge --match-head-commit ${head} --subject ! F ralph: Dark-Lauf EPIC-X — T1.1`]);
     expect(world.gateLog).toEqual(["admit EPIC-X", "authorizeMerge nach 0 Merge-Aufrufen"]);
     expect(world.remoteHead("main")).toBe(head);
     expect(run.payloads("loop.progress").flatMap((p) => (p.gate ? [`${(p.gate as { name: string }).name}:${(p.gate as { state: string }).state}`] : []))).toEqual(

@@ -93,11 +93,11 @@ export class DarkWorld {
     return execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
   }
 
-  behave(behaviour: { work?: string; review?: string; exit?: number }): void {
+  behave(behaviour: { work?: string; review?: string; exit?: number; lines?: number; shared?: boolean }): void {
     writeFileSync(this.control, JSON.stringify({ ...behaviour, log: this.agentLog }));
   }
 
-  gh(): { prs: Array<{ number: number; state: string; headRefOid: string; autoMergeRequest: unknown }>; [k: string]: unknown } {
+  gh(): { prs: Array<{ number: number; state: string; head: string; base: string; headRefOid: string; autoMergeRequest: unknown }>; [k: string]: unknown } {
     return JSON.parse(readFileSync(this.ghState, "utf8"));
   }
 
