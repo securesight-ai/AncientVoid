@@ -181,6 +181,23 @@ Quell-Session); das Ereignis an der Quelle trägt seinen Verweis (`result.blobRe
 Ein verspätetes Ergebnis nach Abbruch ändert den Zustand nicht und steuert nichts; es wird als
 `session.second_opinion_late` festgehalten, damit nichts still verschwindet.
 
+**Umgesetzt (T117.11, 17.12.2026):** Der Hub startet und begleitet das Ziel selbst (`SecondOpinionLife`,
+gebunden an der Laufzeit der Sessions): nach `vorbereitet` legt er das Ziel über T117.10 an — unmittelbar
+vor dem Anlegen liest er, ob der Auftrag noch offen ist, ein Abbruch gewinnt also gegen einen laufenden
+Start — und trägt `gestartet { targetSessionId }` oder `fehlgeschlagen { reason }`; ein Starter, der wirft,
+beendet den Auftrag vorher. Er liest das Journal des Ziels bei jedem Ereignis: eine Verneinung der
+Isolation stoppt sofort, ein Zugende ohne Bestätigung nimmt kein Ergebnis an (`isolation_unconfirmed`);
+`gestartet → fertig` legt die Antwort als Blob an der Quelle ab (`result { blobRef, bytes, seq }`).
+`POST …/second-opinion/:requestId/abort` (nur Mensch, `sessions.second_opinion.abort`) und
+`GET …/second-opinion` (Policy `read`) sind die beiden neuen Routen; `secondOpinionTimeoutMinutes`
+(Standard 10) ist die Frist — die Uhr ist injizierbar. Wiederanlauf: Ziele sind an ihrem Record zu
+erkennen, gelesen werden nur ihre Journale und die ihrer Quellen; ein `vorbereitet` ohne Ziel, das nie
+eines bekam, gleicht der erste Blick auf die Quelle aus. Zwei Befunde aus der Code-Lesung: Ereignisse
+nach dem Stopp verwirft der Hub ("adapter event after stop dropped") — ein verspätetes Ergebnis ist
+eines, das zwischen Abbruch und Stopp oder während einer Pause im Journal des Ziels landet; und ein
+Auftrag `fehlgeschlagen { target_interrupted }` gibt sein Ziel frei (`stopped`), statt es unterbrochen
+zu lassen.
+
 **Rollen**: Vorschau dürfen Mensch und Fleet, Versand und Abbruch nur Menschen (eigene Policy-
 Operationen, kein Rückfall auf die Fallback-Regel).
 
@@ -267,7 +284,8 @@ Zweitmeinung — Vorschau, Versand, Abbruch:
 { …derselbe Body…, "consent": "v1.…" }  →  202 { "request": { …die Absicht… }, "state": "vorbereitet" }
 ```
 
-(Mit T117.11 trägt die Antwort des Versands `state: "gestartet"` und `targetSessionId`.)
+(Seit T117.11 trägt die Antwort des Versands den Stand aus dem Journal — `gestartet`, `fehlgeschlagen` oder
+`abgebrochen` — und `targetSessionId`, sobald ein Ziel existiert.)
 
 Führung, manuell, neu und als Rückkehr:
 
