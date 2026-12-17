@@ -1,0 +1,282 @@
+# ADR-0155 — Modellwahl pro Nachricht, Zweitmeinung und Führungswechsel
+
+Status: vorgeschlagen (EPIC-P117 T117.1, 17.12.2026; Gegenprüfung 17.12.2026 eingearbeitet; Abnahme ist
+das Menschen-Gate am Epic-Ende) · Bezug: [EPIC-P117](../../epics/EPIC-P117-multi-modell-sessions.md),
+ADR-0018, ADR-0033, ADR-0039, ADR-0061, ADR-0074, ADR-0098, ADR-0114, ADR-0119, ADR-0122, ADR-0133,
+ADR-0146, PRD §8.5.
+
+## Kontext
+
+Ich arbeite mit Modell A, für genau eine Frage mit B, danach mit A weiter; ich lasse einen Diff von
+einem zweiten Anbieter lesen; ich gebe die Arbeit ausdrücklich an eine andere Session ab. Ein Leitsatz:
+**der Lauf prüft und genehmigt sich nie selbst, jede Führung ist technisch exklusiv, und was gewählt
+wurde ist nicht das, was gelaufen ist.**
+
+Stand vor diesem ADR, belegt am 17.12.2026 auf `main` 31172f3ab:
+
+| Adapter | Dauerhafte Wahl | Einzelzug | Modellmeldung | Isoliertes Review |
+|---|---|---|---|---|
+| Dummy | aus — `modelChoice: "none"`, `modelSwitch: false` (`packages/adapters/dummy/src/index.ts:85`) | nicht vorhanden; `steer(prompt)` bucht nur (`:103-115`) | keine (`cost: false`, `usage: false`, `:85`) | **von Natur aus**: kein Worker, keine Datei, keine Shell (`startGenerating`, `:185-263`; `spawnWorker` kommt nicht vor) |
+| Claude | belegt — `--model` je Prozess (`packages/adapters/claude/src/runtime.ts:65`), `set_model` im laufenden Prozess (`index.ts:193`) | **unbelegt, deshalb aus**: die stdin-Zeile eines Prompts trägt kein Modell (`runtime.ts:76-78`); `runtime.ts:13-18` nimmt an, dass `--resume` keinen Wechsel annimmt; `test/adapter-lifecycle.test.ts:36-39` belegt am Stub nur das *Beibehalten* desselben Modells | am Prozessstart (`system/init`, `normalize.ts:282`), am Zug nur bedingt (`claude.result`, `:307-324`); `recover()` trägt das Modell nicht (`index.ts:229-237`) | **nicht belegt**: kein `--tools`/`--disallowedTools` im Adapter; `plan`-Modus unbelegt |
+| ACP | belegt — `session/set_config_option` / `session/set_model` (`packages/adapters/acp/src/config.ts:170,173`) | **aus**: `session/prompt` trägt nur `{ sessionId, prompt }` (`turns.ts:182`); Setzen→Prompt→Setzen schließt das Epic aus | nur als Bestätigung einer Wahl (`acp.model`, `turns.ts:126-134`), keine Zug-Meldung | **nicht belegt**: Tools werden nur abgelehnt, *soweit der Agent fragt* (`index.ts:70-71`, `turns.ts:68-90`) |
+
+Weiter belegt:
+
+- ADR-0122 (Sandbox) und `teamTaint` (ADR-0119) sind **nicht umgesetzt** (T83.8 offen, kein Code in
+  `apps/` oder `packages/`). Der Hub startet jeden Worker mit `cwd = session.workdir`
+  (`apps/hub/src/features/sessions/application/adapter-context.ts:120-131`); ein Read-only erzwingt
+  niemand. Ein leeres Verzeichnis als Projekt geht: `{ workInProject: true }` oder
+  `workspaceMode: "direct"` (`application/session-workplace.ts:109-121`).
+- `--tools ""` nutzt nur der Prompt-Enhancer — zusammen mit `--dangerously-skip-permissions` und im
+  Projektordner (`apps/hub/src/features/prompts/application/enhance-cli.ts:25`). Das belegt, dass die
+  Flagge angenommen wird, nicht dass sie isoliert.
+- Die Zuordnung von Zügen zu Modellen benennt nach einem Wechsel alle früheren Züge auf das neueste
+  Modell um (`apps/hub/src/features/sessions/application/session-queries.ts:144-153` →
+  `apps/hub/src/features/runs/application/derive.ts:33`, `DELETE` + `INSERT` in `turn-metric-store.ts:47-55`).
+- Ein Prompt erreicht den Adapter über mehrere Wege, nicht nur `steerNow`: `session-steer.ts:281-283`,
+  `approval-flow.ts:187-210` (freigegebener Agent), `session-open.ts:327` (`continueStopped`),
+  `resume-session.ts` (`resumeNow`, `automaticResume`, `repairNow`) und `start-session.ts:266`
+  (`launchAdapter`). Stopp und Parken gehen absichtlich nicht durch die Session-Kette
+  (`session-halt.ts:60-66`); eine Übergabe heute auch nicht.
+- Die automatische Wiederaufnahme ist standardmäßig an (`apps/hub/src/composition/config-base.ts:107`,
+  `session-interruption.ts:26`). Ein persistenter Worker, der verschwindet, plant nach 250 ms eine
+  Unterbrechung ein (`session-turn.ts:212`, `session-steer.ts:110`). Bestehende Neustarts machen
+  deshalb den alten Abbruchcontroller ungültig und legen einen neuen an (`session-open.ts:249-250`).
+- `EventStore.append` ersetzt Nutzlasten über 4096 Zeichen durch Vorschau und Blob
+  (`infrastructure/eventstore.ts:143-157`) — auch `kind` und jedes Zusatzfeld gehen dann verloren.
+  Sitzungsregeln und Zugriffshinweis hängen an den ausgelieferten Text
+  (`session-rules.ts:111-121`, `session-runtime.ts:234-241`).
+- Grenzen für die Umsetzung: Eingefrorene Testdateien (`interrupted-status.test.ts`) dürfen nicht
+  geändert werden; Routen-Inventar und DB-Schema-Fixture sind Wächter-Dateien; `session-steer.ts`, `session-open.ts`, `sessions-service.ts` und
+  `session-workplace.ts` liegen nahe an 400 Zeilen — neue Logik gehört in neue Dateien.
+
+## Entscheidung
+
+### 1. Begriffe
+
+- **Sichtbare Arbeit** ist die erste Session-ID. Jede **technische Session** (Zweitmeinung, Ziel einer
+  Führung) behält eigene ID, native Referenz, Berechtigungen und Ereignisse.
+- Ein **Auftrag** trägt eine vom Client einmal erzeugte UUID `requestId`. Sie bindet Quelle, Bezug
+  (Nachricht `seq` oder Diff-Stand `{ baseRef, headSha }`), Ziel, Modell und den Hash des genauen
+  Inhalts. Gleiche ID und gleicher Inhalt liefern den bekannten Stand, andere Daten unter derselben ID
+  sind ein Konflikt.
+- Die **Projektion** ist reines Falten über dem Ereignisstrom (K7). Alte Sessions ohne Verknüpfungs-
+  Ereignisse führen sich selbst und haben keine Aufträge.
+
+### 2. Einmalwahl (Strang A)
+
+**Vertrag** (`packages/contracts`): `SteerInput` prompt bekommt `model?: string`. `HarnessFeatures`
+bekommt `turnModel?: "none" | "restart"` — fehlend heißt `none`. `restart` meldet ein Adapter nur,
+wenn sein Hub-Weg das Modell an genau diesen Zug bindet, ohne die dauerhafte Wahl zu berühren.
+`refuseSteer` lehnt ab: Fähigkeit nicht `restart`, leere oder ungültige Modell-ID (nach Trim leer,
+länger als 200 Zeichen, Steuerzeichen).
+
+**Hub — Ablehnung statt Einreihung.** Abgelehnt wird bei laufendem Zug (`starting`, `working`,
+`waiting_approval`), wenn der Prompt ohnehin sofort gedacht ist (`wantsNow`: mitten im Zug, nächster
+Zug, belegter Endpunkt), bei nicht leerer Warteschlange, fehlender Fähigkeit, ungültiger oder — sofern
+der Adapter einen Katalog meldet — nicht angebotener ID, an einem technischen Ziel (§3, §4) und für
+Aufrufer der Klasse `fleet`. Der Text bleibt im Entwurf. Die Prüfung steht vor dem Queue-Zweig.
+
+**Hub — Ablauf `restart` über bestehende Wege, kein Prozess-Kill im Adapter:**
+
+1. *Absicht dauerhaft*: `session.turn_model { inputId, model }` (klein, überlebt K5) und die Zeile
+   `session_inputs (session_id, input_id, content_hash, state = "pending")` — vor jeder Wirkung.
+2. *Lebenden Prozess beenden*: der normale Stopp-Weg (alter Abbruchcontroller ungültig, neuer — wie
+   `continueStopped`, `session-open.ts:249-250`). Scheitert er: Zeile `failed`, nichts wird gesendet.
+3. *Wieder öffnen wie `continueStopped`*, mit `args.turnModel = B` und `args.oneTurn = true`: der
+   Adapter startet einen Einmal-Prozess `--resume <id> --model B`, der mit dem Zug endet. `record.model`
+   und `meta.model` bleiben A. Der nächste normale Prompt startet A wie heute.
+4. *Abschluss*: Ack → Zeile `accepted`, `session.steer { steerKind: "prompt", ok, model }`.
+
+**Auftrags-ID und Konflikt**: gleiche `inputId` und gleicher Hash liefern den bekannten Stand —
+`accepted` → `duplicate input ignored`, `pending` → `input in flight — outcome of the earlier attempt is
+unknown`. Anderer Hash: `{ ok: false, detail: "input conflict — dieselbe Anfrage-ID mit anderem Inhalt" }`.
+Altbestand ohne Hash gilt als „Hash unbekannt" und verhält sich wie bisher.
+
+**Beleg je Adapter**: Dummy meldet `restart` nur mit Konfigurationsschalter (wie `hubResume`) und ist
+der Träger der Tests. Claude und ACP bleiben `none`, bis ein Live-Beleg zeigt, dass der Adapter ein
+anderes Modell an genau einen Zug bindet; bis dahin meldet T117.5 den Strang für echte Adapter als
+blockiert. Voraussetzung für Claude ist außerdem BUG-0414 (`recover()` verliert das Modell).
+
+### 3. Zweitmeinung (Strang B)
+
+**Ziel**: eine technische **Einmal-Session** mit einem leeren Verzeichnis als Projekt
+(`<dataDir>/second-opinion/<requestId>/`, ein Verzeichnis je Ziel, vom Hub angelegt und entfernt),
+ohne Arbeitsbaum, ohne Anhänge. `session.created` trägt `technical: "second_opinion"` und
+`requestId`; `handoverFrom` ist die Quelle. Nach der ersten Annahme lehnt das Ziel jeden weiteren
+Prompt, Resume, Reparatur und die automatische Wiederaufnahme ab — so kann ein verlorener Adapter-
+Schalter nach einem Neustart nie Werkzeuge freigeben.
+
+**Wortgleich**: Der Prompt wird ausgeliefert, wie er freigegeben wurde — ohne Sitzungsregeln-Block,
+ohne Zugriffshinweis. Der Hash der Freigabe deckt genau den gesendeten Text.
+
+**Kontextentwurf** (rein, neben `domain/handover.ts`): `buildSecondOpinionDraft` wählt Nachricht oder
+Diff, lässt im Blindmodus Antwort und daraus abgeleitete Zusammenfassung weg und begrenzt auf
+`SECOND_OPINION_MAX_BYTES = 96 000` UTF-8-Bytes ohne ein Zeichen zu zerschneiden; darüber wird abgelehnt,
+nicht stumm gekürzt. Teile sind Auftrag, Auswahl (Nachricht oder Diff), Kriterien der Quelle
+(`session.created`/Regeln-Übergabe), Testbefunde und offene Punkte aus dem Verlauf, jede Referenz mit
+`seq` bzw. Stand. Fehlt ein Blob, steht die Stelle unter `missing`.
+
+**Freigabe**: Vorschau und Versand prüfen serverseitig Leserecht, Projektgrenze, Kontingent (Budget der
+Quelle nicht erschöpft, höchstens ein offener Auftrag je Quelle), Secret-Scan (keine Ausnahme) und die
+gehende Freigabe — vor jeder Vorschau und erneut vor dem Versand. Die Vorschau gibt eine Einwilligung
+zurück: HMAC über Akteur, `requestId`, Ziel, Quellrevision und Inhalts-Hash mit dem Sitzungsschlüssel
+des Hub-Laufs, 10 Minuten gültig. Nach einem Neustart ist sie ungültig — absichtlich, eine Freigabe gilt
+nur für den laufenden Hub; es ist keine wiederanzulaufende Zustandsquelle. Weicht beim Versand etwas ab,
+gibt es **null** gehende Aufrufe.
+
+**Isolation**: nur Adapter mit `HarnessFeatures.isolatedReview === true`. Dummy: nichts ausführbar.
+Claude: `--tools ""`, `CLAUDE_CONFIG_DIR` auf das leere Verzeichnis (keine Nutzer-MCP, Hooks, Skills),
+ohne Freigabe-Brücke, ohne `--add-dir` — und nur, nachdem das live belegt ist; der Adapter bestätigt
+die Form beim Start mit `claude.isolated_review`. Fehlt die Bestätigung, endet der Auftrag
+`fehlgeschlagen { reason: "isolation_unconfirmed" }` und das Ziel wird gestoppt. `args.secondOpinion`,
+`args.turnModel` und `args.oneTurn` sind intern: `POST /api/sessions` und `steer` verwerfen sie von
+außen. Eine Zweitmeinung einer Zweitmeinung gibt es nicht (keine Rekursion). Ergebnisse sind fremde
+Daten.
+
+**Rollen**: Vorschau dürfen Mensch und Fleet, Versand und Abbruch nur Menschen (eigene Policy-
+Operationen, kein Rückfall auf die Fallback-Regel).
+
+### 4. Führungswechsel (Strang C)
+
+**Anlass**: manuell („Hier weiterarbeiten") oder Providerfehler (P21, ADR-0039). Beide laufen über
+`POST /api/sessions/:id/handover`; der manuelle Weg trägt `lead: true` und eine `requestId`. Der
+P21-Pfad bleibt unverändert und verschiebt keine Führung.
+
+**Führung**: In einer Kette (Ziele mit `handoverFrom`, Rückkehr) führt genau eine Session. Die
+Projektion liest es aus den Ereignissen der jeweiligen Session: `führt` (ohne `lead_moving`,
+oder nach `lead_arrived`), `wechselt` (nach `lead_moving` ohne Abschluss), `abgegeben` (nach
+`lead_moved`). Ziel ohne `lead_arrived` lehnt Prompts ab.
+
+**Ziel**: `new` (Adapter, Modell, Arbeitsort wie die Quelle) oder `existing` (Rückkehr in eine
+verknüpfte, ruhige Session der Kette — so entsteht A→B→A mit unveränderten native IDs).
+
+**Reihenfolge**, ausgeführt in der Session-Kette der Quelle (serialisiert mit Prompts; eine zweite
+gleichzeitige Übergabe endet mit 409 „Übergabe läuft bereits"; gleiche `requestId` mit anderem Inhalt
+ist Konflikt):
+
+1. *Vorbereiten*: `session.lead_moving { requestId, target }` — Quelle ruhig (kein Zug, leere
+   Warteschlange), sonst abgelehnt.
+2. *Ziel ohne Ausführung vorbereiten*: `new` legt den Record ohne Start an (`session.created` trägt
+   `lead.requestId`, Status `stopped`, lehnt Prompts bis `lead_arrived`); `existing` legt nichts an.
+3. *Quelle entschärfen*: eine lebende Quelle wird **gestoppt** (gibt die Sperre des Projektordners
+   frei, bleibt fortsetzbar). Ab hier lehnt sie Prompts an allen Zustellorten ab.
+4. *Verbuchen*: `session.lead_moved { requestId, to }` an der Quelle.
+5. *Starten*: `new` startet mit dem Übergabetext; `existing` wird mit neuem Übergabetext
+   fortgesetzt. Der Erfolg muss gemeldet sein. Danach `session.lead_arrived { requestId, from }` am Ziel.
+
+Scheitert Schritt 2 oder 5 sicher: `session.lead_move_failed { requestId, reason }`, die Quelle ist
+wieder frei, ein nie gestartetes Ziel wird archiviert.
+
+**Wächter**: eine Funktion `leadRefusal(session)` — aufgerufen an allen Prompt-Zustellorten und unmittelbar
+vor jedem `adapter.start`/`adapter.steer(prompt)`. Technische Ziele (§3) und Ziele ohne `lead_arrived`
+sind dort ebenfalls abgewiesen.
+
+### 5. Offline (K10)
+
+Die PWA zeigt bei Zweitmeinung, Einmalwahl und Führung den letzten Stand mit Zeitstempel und sperrt
+den Versand ohne Verbindung — nach dem Muster der Review-Notizen (Outbox mit Zeitstempel,
+`use-review-outbox.ts`). Ein offline gewähltes Ziel wirkt nicht.
+
+### 6. Wirkung (Strang D, T117.16)
+
+Je Zug weist die vorhandene Ableitung aus (`deriveTurnMetrics`, `TurnMetric`) einmal aus: Modellquelle
+(`angefordert` aus `session.turn_model` bzw. der dauerhaften Wahl zum Zugbeginn, `gemeldet` vom Adapter
+bis Zugende, sonst `unbekannt`), Tokens, Dauer und übertragene Bytes (UTF-8 von ausgeliefertem Prompt
+plus Antworten des Zuges). Keine zweite Projektion neben der bestehenden. Spiegelungsergebnisse an der
+Quelle sind Rückverweise und zählen nicht erneut; fehlende Werte bleiben `null` und heißen „unbekannt".
+Keine Kostenschätzung ohne Datenbasis.
+
+### 7. Empfehlung (Strang D, T117.18/19)
+
+Die Entscheidung kommt aus P102 über einen Port; P117 baut keinen zweiten Router. Fehlt der Port, bleibt
+die Wahl manuell und die Oberfläche zeigt „Manuell". Die Freigabe für eine automatische Wahl erteilt
+der Mensch je Richtung gerätegebunden in den Einstellungen, der Hub führt sie als Journal-Eintrag
+(`session.routing_opt_in`, Widerruf ebenso als Eintrag) und prüft sie unmittelbar vor der Zustellung;
+fehlt sie oder das Kontingent, stoppt die Wahl mit sichtbarem Grund, statt still zu ersetzen.
+Opt-in und Automatik werden erst nach positivem Vergleich aus §5 des Epics scharf geschaltet.
+
+## Beispielpayloads
+
+Alt und neu am selben Weg (`POST /api/sessions/:id/steer`):
+
+```json
+{ "kind": "prompt", "text": "Erkläre die Stelle", "inputId": "7c1e…", "clientId": "d1" }
+{ "kind": "prompt", "text": "Erkläre die Stelle", "model": "opus", "inputId": "7c1e…", "clientId": "d1" }
+```
+
+Zweitmeinung — Vorschau, Versand, Abbruch:
+
+```json
+{ "requestId": "9f0c…", "kind": "diff", "subject": { "baseRef": "main", "headSha": "31172f3" },
+  "adapter": "claude", "model": "opus", "blind": true }
+{ "draft": { "bytes": 42110, "missing": [], "parts": ["Auftrag", "Diff 31172f3", "Kriterien", "Testbefunde", "Offene Punkte"] },
+  "consent": "…", "expiresAt": "…" }
+{ "requestId": "9f0c…", "consent": "…" }
+{ "request": { "requestId": "9f0c…", "state": "gestartet", "targetSessionId": "C" } }
+```
+
+Führung, manuell, neu und als Rückkehr:
+
+```json
+{ "adapter": "claude", "model": "opus", "prompt": "…", "lead": true, "requestId": "b47a…" }
+{ "target": { "kind": "existing", "sessionId": "S" }, "prompt": "…", "lead": true, "requestId": "c81d…" }
+```
+
+## Zustandsübergänge
+
+| Objekt | Übergänge | Ereignis |
+|---|---|---|
+| Auftrag | vorbereitet → gestartet | `session.second_opinion` |
+| Auftrag | vorbereitet / gestartet → abgebrochen | `session.second_opinion` |
+| Auftrag | vorbereitet / gestartet → fehlgeschlagen; gestartet → fertig | `session.second_opinion` |
+| Auftrag | abgebrochen + verspätetes Ergebnis: bleibt abgebrochen | `session.second_opinion_late` |
+| Führung (Quelle) | führt → wechselt → abgegeben; wechselt → führt (sicherer Fehlschlag) | `lead_moving`, `lead_moved` / `lead_move_failed` |
+| Führung (Ziel) | gesperrt → führt | `lead_arrived` |
+| Einmalwahl | ruhig → Zug mit B → ruhig; Fehler im Zug B → ruhig | `session.turn_model`, `session.steer.model` |
+
+## Crashfälle
+
+| Absturz zwischen | Wiederanlauf (K7) |
+|---|---|
+| Einmalwahl: Absicht und Versand | Zeile `pending`: eine Wiederholung mit gleichem Hash heißt „outcome unknown", mit anderem Hash Konflikt; keine automatische Wiederholung. |
+| Einmalwahl: Versand und Ack | wie oben; das Journal zeigt mit `session.main_turn_start` nach `session.turn_model`, ob der Zug lief. |
+| Führung: Schritt 1 und 2 | kein Ziel mit `lead.requestId` für diese `requestId` → `lead_move_failed { reason: "hub_restart_before_target" }`, Quelle frei. |
+| Führung: Schritt 2 und 5 | Ziel existiert, nie gestartet → `lead_move_failed { reason: "hub_restart_before_launch" }`, Quelle frei (fortsetzbar), Ziel wird archiviert. |
+| Führung: Schritt 5 und `lead_arrived` | Ziel wird **nicht** automatisch fortgesetzt (Wächter); `lead_arrived` wird nachgetragen, die Quelle bleibt `abgegeben`. Ist das Ziel `interrupted`, entscheidet der Mensch wie bei jeder unterbrochenen Session (Reparatur/Weiter). |
+| Führung: „Status unklar" | `lead_moved`, aber kein Ziel auffindbar: Quelle zeigt „Status unklar" und sperrt Prompts. Auswege: Ziel fortsetzen (trägt `lead_arrived` nach) oder `lead: "reclaim"` an der Quelle (`session.lead_reclaimed`), nur wenn keine Session der Kette führt. |
+| Zweitmeinung: `vorbereitet` und Ziel | Ziel an `handoverFrom` und `session.created` wiederfinden: gefunden → `gestartet` nachtragen; nicht gefunden → `abgebrochen { reason: "hub_restart_before_target" }`. |
+| Zweitmeinung: `gestartet` und Ergebnis | Ziel `interrupted` → `fehlgeschlagen { reason: "target_interrupted" }`; der Wächter verhindert die automatische Wiederaufnahme des Ziels. |
+| Zweitmeinung: Abbruch und Stopp | Auftrag `abgebrochen` → der Stopp des Ziels wird nachgeholt, falls es noch läuft. |
+
+## Verworfene Wege
+
+- **`configure` → Prompt → `configure`**: bleibt nach einem Fehler am zweiten Modell hängen (PM117-1).
+- **Prozess-Kill im Adapter** für die Einmalwahl: löst die Worker-Exit-Heuristik aus (Unterbrechung
+  nach 250 ms, dann Wiederaufnahme auf A); bestehende Neustarts laufen darüber hinaus hub-seitig.
+- **Modell in der stdin-Zeile oder im ACP-Prompt**: keins von beiden kennt das Protokoll.
+- **Neuer Session-Status „vorbereitet"**: `VALID_TRANSITIONS` ist eingefroren (`interrupted-status.test.ts`).
+- **Eigene Spalte `lead_from`** und ein Journal-Durchlauf aller Sessions beim Wiederanlauf: das Ziel ist über `handoverFrom` und `session.created` findbar, ohne zweite Wahrheit.
+- **Sandbox nach ADR-0122 als Voraussetzung**: nicht umgesetzt; bis dahin bleiben Ziele auf dem eigenen Hub und Review-Ziele auf leeres Verzeichnis und bestätigte Form beschränkt.
+- **Eigener Router in P117**: P102 bleibt zuständig.
+
+## Konsequenzen
+
+- **Verträge, additive**: `SteerInput.model`; `HarnessFeatures.turnModel`, `HarnessFeatures.isolatedReview`;
+  `SessionSpec.args` (adapter-spezifisch: `turnModel`, `oneTurn`, `secondOpinion`); `SessionRecord` bleibt
+  unverändert; neue Ereignisarten (`session.turn_model`, `session.second_opinion*`, `session.lead_*`,
+  Adapter-Bestätigungen); `TurnMetric` (`modelSource`, `bytes`); Policy-Operationen. Alte Journale bleiben
+  lesbar; fehlende Felder heißen „nicht vorhanden".
+- **Schemen**: `session_inputs` um `content_hash` und `state` (nächste freie Migration; Fixture
+  `db-schema.sql` und `db-schema.test.ts` ziehen nach); `turn_metrics` um `model_source` und `bytes`.
+- **Wächter-Dateien** (`route-inventory.txt`, `db-schema.sql`) ändern sich bewusst im jeweiligen PR und
+  werden dort für die Kreuzfreigabe ausdrücklich benannt.
+- **Neue Routen** nur für die Zweitmeinung (Vorschau, Versand, Abbruch, Lesen); Einmalwahl und Führung
+  nutzen bestehende Wege.
+- **Fremdhost-Ziele** (Aufrufer der Klasse `fleet`) sind für Einmalwahl, Zweitmeinung und Führung gesperrt, bis ADR-0119 und ADR-0122 umgesetzt sind.
+- **Alt-Hub, neuer Client**: ein Hub ohne die Fähigkeit würde `model` und `lead` still verwerfen; die PWA bietet die Wahl deshalb nur, wenn der Hub `turnModel`/`isolatedReview` meldet, und wertet das Echo aus (`session.steer.model` bzw. den Link).
+- **Offen, live zu belegen**: ob Claude `--resume` ein anderes Modell an einen Zug bindet, und ob `--tools ""` mit leerem `CLAUDE_CONFIG_DIR` Hooks, MCP und Skills abschaltet. Beides gehört als Menschenabnahme nach P000; bis dahin bleiben Claude und ACP gesperrt.
+
+## Verweise
+
+- [EPIC-P117](../../epics/EPIC-P117-multi-modell-sessions.md) · BUG-0414 (Claude-Adapter verliert nach Neustart das Modell)
