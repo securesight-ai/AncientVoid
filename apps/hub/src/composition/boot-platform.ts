@@ -29,7 +29,7 @@ export type Runtime = Awaited<ReturnType<typeof bootRuntime>>;
 export type Platform = Awaited<ReturnType<typeof bootPlatform>>;
 
 export async function bootPlatform(rt: Runtime) {
-  const { configPath, config, dataDir, logger } = rt;
+  const { configPath, config, dataDir, logger, metrics } = rt;
   // T112.36: SystemIo-Defaults bevor Health/Deployment die Ports nutzen.
   wireSystem();
   // T112.34: VoiceIo-Defaults bevor sttModuleConfig Homedir-Pfade auflöst.
@@ -42,7 +42,13 @@ export async function bootPlatform(rt: Runtime) {
   const { file: accessFile, access } = await wireAccessFile({ secretsFile: config.secretsFile, broker: config.broker, logWarn: (line) => logger.warn(line) });
 
   const db = new HubDatabase(resolve(dataDir, "hub.db"));
-  const store = new EventStore(dataDir);
+  // BUG-0397: the store only reports a flush that did not reach the disk — log line and counter live here.
+  const store = new EventStore(dataDir, {
+    onFlushError: (sessionId, err) => {
+      metrics.inc("events_flush_failed");
+      logger.error("event store flush failed", { sessionId, err: err instanceof Error ? err.message : String(err) });
+    },
+  });
   // EPIC-P106 T106.42: Token und WebAuthn sind ein Feature-Paar auf derselben Datenbank.
   const identity = wireIdentity(db);
 

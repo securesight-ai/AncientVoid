@@ -74,7 +74,10 @@ export const sessionDeviceStore: SessionDeviceStore = {
       return [];
     }
   },
-  writeReviewOutbox: (id, entries) => localStorage.setItem(outboxKey(id), JSON.stringify(entries)),
+  writeReviewOutbox: (id, entries) => {
+    if (entries.length === 0) localStorage.removeItem(outboxKey(id));
+    else localStorage.setItem(outboxKey(id), JSON.stringify(entries));
+  },
   preselectProject,
   preselectPrompt,
   readTurnFolds: (id) => {
