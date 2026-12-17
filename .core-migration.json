@@ -8,6 +8,7 @@
   },
   "testChanges": [
     "packages/core/test/modules/access/access-file.test.ts",
+    "packages/core/test/modules/approvals/approvals.test.ts",
     "packages/core/test/modules/swarm/swarm.test.ts",
     "packages/core/test/transcript-search.test.ts",
     "packages/core/test/modules/fabric/integration.test.ts",
