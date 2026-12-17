@@ -160,7 +160,7 @@ Ein übersprungener Fall bleibt offen.
 ### B — Zweitmeinung
 
 - [x] **T117.7** Nach 1, Vertrag und Projektion (K5/K7, AC2/4). Auftragsreferenzen und Zustände aus §3.2 ergänzen. `session-links.test.ts` vergleicht Altbestand, vollständiges Replay und Snapshot plus Rest. Umgesetzt 17.12.2026: PR #1378.
-- [ ] **T117.8** Nach 7, Kontextentwurf (K5, AC5). Reine Funktion neben handover.ts für Auswahl, Blindmodus und Größenlimit. `review-draft.test.ts` prüft Unicode an der Byte-Grenze, fehlende Blobs und ausgeschlossene Antwort.
+- [x] **T117.8** Nach 7, Kontextentwurf (K5, AC5). Reine Funktion neben handover.ts für Auswahl, Blindmodus und Größenlimit. `review-draft.test.ts` prüft Unicode an der Byte-Grenze, fehlende Blobs und ausgeschlossene Antwort. Umgesetzt 17.12.2026: PR #1382.
 - [ ] **T117.9** Nach 8, Freigabe (K5/K7, AC5/6). Vorschau und Versand serverseitig an §3.3 binden. `review-consent.integration.test.ts` zählt null Aufrufe bei geänderter Revision, Zielwechsel, Secret oder widerrufenem Zugriff.
 - [ ] **T117.10** Nach 9, isoliertes Ziel (K8, AC6). Für einen belegten Adapter ausführbare Werkzeuge und Arbeitsbaumzugriff technisch ausschließen. `review-isolation.integration.test.ts` prüft Schreibversuch auf eine Testdatei, Lesefalle außerhalb der Auswahl und gesperrten Adapter.
 - [ ] **T117.11** Nach 10, Review-Lebenszyklus (K7/K8, AC4/7). Lesenden Auftrag starten, Ergebnis referenzieren und nur diesen Auftrag abbrechen. `review-session.integration.test.ts` prüft Quelle, Timeout und verspätetes Ergebnis. Keine Übergabe auslösen.
