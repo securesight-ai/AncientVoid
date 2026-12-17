@@ -231,6 +231,8 @@ export function bootstrapSessionRuntime(rt: SessionRuntime, opts: SessionsOption
     parkFor: (session, reason, actor) => rt.parkFor(session, reason, actor),
     leadMove: opts.leadMove ?? unboundLeadMove,
     queued: (sessionId) => rt.queue.count(sessionId),
+    // `queueFlowUC` entsteht erst in createSessionsService — gelesen wird es erst beim Aufruf.
+    chainWork: (sessionId, work) => rt.queueFlowUC.chainWork(sessionId, work),
   });
   rt.metricsUC = new SessionMetrics({
     db: rt.db,

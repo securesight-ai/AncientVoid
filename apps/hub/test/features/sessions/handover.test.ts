@@ -340,6 +340,30 @@ describe("SessionManager.handover — manueller Führungswechsel (EPIC-P117 T117
     }
   });
 
+  it("T117.13/4 ist serialisiert mit Prompts: eine Übergabe wartet, bis ein Prompt in Zustellung fertig ist", async () => {
+    const t = await leadSetup();
+    try {
+      const source = await t.quiet();
+      const { ack: delivering } = await t.hold(source, "ersal");
+      expect(t.pending(source)).toBe(1);
+      // Der Ausgang der nebenher laufenden Übergabe wird geprüft, nicht als „unhandled“ gemeldet.
+      const moving = t.lead(source, neu).then(
+        () => null,
+        (err: unknown) => err,
+      );
+      for (let i = 0; i < 5; i++) await new Promise<void>((resolve) => setImmediate(resolve));
+      expect(t.calls).toEqual([]); // die Zustellung ist noch offen — die Übergabe hat gewartet
+      t.accept(source);
+      const [delivered, failed] = await Promise.all([delivering, moving]);
+      expect(failed).toBeNull();
+      expect(delivered.ok).toBe(true);
+      expect(t.order).toEqual(["prompt", "lead"]);
+      expect(t.calls).toHaveLength(1);
+    } finally {
+      await t.done();
+    }
+  });
+
   it("T117.13/5 ohne lead bleibt es P21: neue Session, Quelle geparkt — der Port wird nie gerufen", async () => {
     const t = await leadSetup();
     try {

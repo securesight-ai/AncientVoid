@@ -54,6 +54,8 @@ export interface SessionHandoverDeps {
   leadMove: LeadMovePort;
   /** EPIC-P117 T117.13: wie viele Nachrichten der Session vorgemerkt sind — eine volle Warteschlange ist nicht ruhig. */
   queued: (sessionId: string) => number;
+  /** EPIC-P117 T117.13: die Session-Kette der Quelle — dieselbe, über die Prompts serialisiert werden. */
+  chainWork: <T>(sessionId: string, work: () => Promise<T>) => Promise<T>;
 }
 
 export class SessionHandover {
@@ -226,9 +228,10 @@ export class SessionHandover {
   }
 
   /**
-   * EPIC-P117 T117.13 (ADR-0155 §4): der manuelle Führungswechsel. Die Prüfungen stehen vor dem
-   * Port: was abgelehnt wird, erreicht ihn nie und lässt die Quelle unberührt — sie wird für die
-   * Übergabe nie gestoppt.
+   * EPIC-P117 T117.13 (ADR-0155 §4): der manuelle Führungswechsel, serialisiert mit Prompts in der
+   * Session-Kette der Quelle — ein Prompt in Zustellung kommt ihm nicht zuvor. Die Prüfung steht in
+   * der Kette unmittelbar vor dem Port: was abgelehnt wird, erreicht ihn nie und lässt die Quelle
+   * unberührt — sie wird für die Übergabe nie gestoppt.
    */
   private async moveLead(
     sessionId: string,
@@ -242,12 +245,14 @@ export class SessionHandover {
     if (input.prompt.length === 0 || input.prompt.length > HANDOVER_PROMPT_MAX) {
       throw new Error(`handover prompt must be 1–${HANDOVER_PROMPT_MAX} characters`);
     }
-    const busy = busyRefusal(this.record(sessionId).status, this.deps.queued(sessionId));
-    if (busy) throw new Error(`Übergabe abgelehnt: ${busy}`);
-    await this.deps.leadMove.moveLead(
-      sessionId,
-      { requestId: input.requestId, target: input.target, prompt: input.prompt },
-      actor,
-    );
+    return this.deps.chainWork(sessionId, async () => {
+      const busy = busyRefusal(this.record(sessionId).status, this.deps.queued(sessionId));
+      if (busy) throw new Error(`Übergabe abgelehnt: ${busy}`);
+      await this.deps.leadMove.moveLead(
+        sessionId,
+        { requestId: input.requestId, target: input.target, prompt: input.prompt },
+        actor,
+      );
+    });
   }
 }
