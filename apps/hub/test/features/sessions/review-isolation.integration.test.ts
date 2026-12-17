@@ -131,4 +131,19 @@ describe("Isoliertes Ziel der Zweitmeinung (EPIC-P117 T117.10, ADR-0155 §3, AC-
     }
   });
 
+  it("fehlgeschlagener Start wird gemeldet: Adapter mit isolatedReview, der nicht startet → Fehler statt Session, Verzeichnis wieder weg", async () => {
+    const hub = await isolationHub();
+    try {
+      const quelle = await hub.quelle();
+      const { auftrag, ziel } = await starten(hub, quelle, "dummy-kaputt");
+      expect(ziel.ok).toBe(false);
+      expect(ziel).toMatchObject({ ok: false, reason: "start_failed" });
+      if (ziel.ok) return;
+      expect(ziel.detail).toContain("failStart");
+      await expect(readdir(hub.zielVerzeichnis(auftrag.requestId))).rejects.toMatchObject({ code: "ENOENT" });
+    } finally {
+      await hub.close();
+    }
+  });
+
 });
