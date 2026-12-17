@@ -59,6 +59,31 @@ describe("Review-Lebenszyklus der Zweitmeinung (EPIC-P117 T117.11, ADR-0155 §3,
     }
   });
 
+  it("Timeout: das Ziel endet nicht, die Uhr steht auf 11 Minuten → `fehlgeschlagen { timeout }`, Ziel gestoppt (zählender Fake), die Quelle nimmt weiter Prompts an", async () => {
+    const hub = await lebensHub();
+    try {
+      const quelle = await hub.quelle();
+      const anfrage = hub.anfrage(quelle);
+      expect((await hub.senden(hub.token(MENSCH), quelle.id, anfrage)).statusCode).toBe(202);
+      await promptAnDieQuelle(hub, quelle.id, "Erst mal weiter");
+      expect(hub.aufrufe.stops).toEqual([]);
+      // Noch nicht fällig: 9 Minuten — der Zeitgeber stellt sich neu.
+      hub.now += 9 * 60_000;
+      hub.feuertTimers();
+      await new Promise((r) => setTimeout(r, 20));
+      expect(await hub.auftraege(quelle.id)).toMatchObject([{ state: "gestartet" }]);
+      hub.now += 2 * 60_000;
+      hub.feuertTimers();
+      const [link] = await erwarteAuftraege(hub, quelle.id, (links) => links[0]?.state === "fehlgeschlagen");
+      expect(link.reason).toBe("timeout");
+      expect(hub.aufrufe.stops).toContain("ziel");
+      expect((await hub.sessions.get(link.targetSessionId!))?.status).toBe("stopped");
+      await promptAnDieQuelle(hub, quelle.id, "Nach dem Timeout weiter");
+    } finally {
+      await hub.close();
+    }
+  });
+
   it("Abbruch in `vorbereitet`: Start-Rennen — der Abbruch gewinnt, null Ziel-Starts, kein Verzeichnis", async () => {
     const hub = await lebensHub();
     try {

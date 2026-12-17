@@ -8,6 +8,7 @@
 import { SECOND_OPINION_FINAL, type NormalizedEvent, type SecondOpinionRequest, type SecondOpinionResult, type SecondOpinionState, type SessionRecord } from "@ancientvoid/contracts";
 import { createSecondOpinionState, foldSecondOpinions, type SecondOpinionLink } from "../domain/session-links.ts";
 import { secondOpinionZielStand, type SecondOpinionZielStand } from "../domain/second-opinion-target.ts";
+import type { Clock } from "../domain/clock.ts";
 import type { IsolatedTargetStart } from "./isolated-target.ts";
 import type { SecondOpinionOrder, SecondOpinionStarter } from "./second-opinion-ports.ts";
 
@@ -36,6 +37,9 @@ export interface SecondOpinionLifeDeps {
   /** Gibt das leere Verzeichnis des Ziels frei; meldet einen Fehlschlag, wirft nie. */
   releaseDir(path: string): Promise<void>;
   timers: SecondOpinionTimers;
+  clock: Clock;
+  /** Frist eines Auftrags ab `gestartet` (ADR-0155 §3: 10 Minuten; Konfiguration `secondOpinionTimeoutMinutes`). */
+  timeoutMs: number;
   warn(msg: string, fields: Record<string, unknown>): void;
 }
 
@@ -61,6 +65,9 @@ interface Lauf {
   endeSeq: number | undefined;
   late: boolean;
   abmelden?: () => void;
+  /** Frist in ms seit der Epoche und ihr Zeitgeber — die Uhr (`clock`) ist der Maßstab. */
+  frist: number;
+  zeitgeber: unknown;
 }
 
 const meldung = (err: unknown): string => (err instanceof Error ? err.message : String(err)).slice(0, 500);
@@ -91,9 +98,11 @@ export class SecondOpinionLife implements SecondOpinionStarter {
         return;
       }
       await this.tragen(source, { requestId: request.requestId, state: "gestartet", targetSessionId: ziel.session.id });
-      const lauf: Lauf = { sourceId: source.id, requestId: request.requestId, targetId: ziel.session.id, kette: Promise.resolve(), gesehen: 0, endeSeq: undefined, late: false };
+      const lauf: Lauf = { sourceId: source.id, requestId: request.requestId, targetId: ziel.session.id, kette: Promise.resolve(), gesehen: 0, endeSeq: undefined, late: false, frist: 0, zeitgeber: undefined };
       this.laeufe.set(request.requestId, lauf);
+      lauf.frist = this.deps.clock.nowMs() + this.deps.timeoutMs;
       lauf.abmelden = this.deps.subscribe(lauf.targetId, () => void this.pruefen(lauf));
+      this.armen(lauf);
       // Was vor dem Abo geschah (die Bestätigung kommt mit dem Start, ein schnelles Ziel ist längst fertig).
       await this.pruefen(lauf);
     } catch (err) {
@@ -112,7 +121,13 @@ export class SecondOpinionLife implements SecondOpinionStarter {
    */
   async abgebrochen(link: SecondOpinionLink, actor: string): Promise<void> {
     const lauf = this.laeufe.get(link.requestId);
-    if (lauf && lauf.endeSeq === undefined) lauf.endeSeq = lauf.gesehen;
+    if (lauf) {
+      // Was bis zum Abbruch im Journal des Ziels steht, ist gesehen; die Frist endet hier.
+      const stand = secondOpinionZielStand(await this.deps.replay(lauf.targetId));
+      lauf.gesehen = stand.letztesSeq;
+      lauf.endeSeq ??= lauf.gesehen;
+      this.fristWeg(lauf);
+    }
     const ziel = link.targetSessionId !== null ? this.deps.get(link.targetSessionId) : undefined;
     if (ziel) await this.zielStilllegen(ziel, actor);
   }
@@ -186,6 +201,28 @@ export class SecondOpinionLife implements SecondOpinionStarter {
 
   private abschliessen(lauf: Lauf): void {
     lauf.endeSeq = lauf.gesehen;
+    this.fristWeg(lauf);
+  }
+
+  /** Die Frist stellen — die Uhr entscheidet, nicht der Zeitgeber: steht sie noch vor der Frist, stellt er sich neu. */
+  private armen(lauf: Lauf): void {
+    const rest = lauf.frist - this.deps.clock.nowMs();
+    lauf.zeitgeber = this.deps.timers.set(Math.max(0, rest), () => void this.fristAbgelaufen(lauf));
+  }
+
+  private fristWeg(lauf: Lauf): void {
+    if (lauf.zeitgeber !== undefined) this.deps.timers.clear(lauf.zeitgeber);
+    lauf.zeitgeber = undefined;
+  }
+
+  /** Ohne Ergebnis nach der Frist: `fehlgeschlagen { reason: "timeout" }`, das Ziel wird gestoppt — die Quelle nicht. */
+  private async fristAbgelaufen(lauf: Lauf): Promise<void> {
+    if (lauf.frist - this.deps.clock.nowMs() > 0) return this.armen(lauf);
+    // Erst lesen: ein Ergebnis, das bis zur Frist im Journal steht, gewinnt (es ist kein Timeout).
+    await this.pruefen(lauf);
+    const link = await this.link(lauf.sourceId, lauf.requestId);
+    if (!link || ENDE.has(link.state)) return;
+    await this.scheitern(lauf, "timeout");
   }
 
   /** Die Antwort des Ziels: Textbausteine in Reihenfolge, Blob-Verweise (K5) aufgelöst; ein unlesbarer Blob ist eine Leerstelle. */

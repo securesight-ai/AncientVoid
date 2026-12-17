@@ -264,7 +264,7 @@ export function bootstrapSessionRuntime(rt: SessionRuntime, opts: SessionsOption
     appendCold: (record, kind, payload) => rt.appendCold(record, kind, payload),
   });
   // EPIC-P117 T117.11: bringt kein Hafen einen Starter (Tests zählen ihn), startet und begleitet der Hub das Ziel selbst.
-  const secondOpinionStarter = opts.secondOpinion && (opts.secondOpinion.start ?? new SecondOpinionLife(secondOpinionLifeDeps(rt, opts, opts.secondOpinion)));
+  const secondOpinionStarter = opts.secondOpinion && (opts.secondOpinion.start ?? new SecondOpinionLife(secondOpinionLifeDeps(rt, opts, clock, opts.secondOpinion)));
   const secondOpinionLife = secondOpinionStarter instanceof SecondOpinionLife ? secondOpinionStarter : undefined;
   // EPIC-P117 T117.9: die Häfen der Zweitmeinung kommen aus der Composition; ohne sie bleibt die Fläche laut 501.
   rt.secondOpinionUC = opts.secondOpinion

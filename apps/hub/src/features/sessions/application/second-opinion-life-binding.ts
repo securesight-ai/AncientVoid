@@ -3,10 +3,14 @@
  * Abo, Stopp, Blob und das Ziel-Verzeichnis. Nur Verdrahtung innerhalb des Features.
  */
 import type { SessionRecord } from "@ancientvoid/contracts";
+import type { Clock } from "../domain/clock.ts";
 import type { SecondOpinionLifeDeps, SecondOpinionTimers } from "./second-opinion-life.ts";
 import type { SecondOpinionPorts } from "./second-opinion-ports.ts";
 import type { SessionRuntime } from "./session-runtime.ts";
 import type { SessionsOptions } from "./sessions-options.ts";
+
+/** ADR-0155 §3: ohne Ergebnis nach 10 Minuten endet der Auftrag (`secondOpinionTimeoutMinutes`). */
+export const SECOND_OPINION_TIMEOUT_MS = 10 * 60_000;
 
 /** Die Zeitgeber des Knotens — sie halten den Hub nicht am Leben. */
 const knotenTimers: SecondOpinionTimers = {
@@ -18,7 +22,7 @@ const knotenTimers: SecondOpinionTimers = {
   clear: (handle) => clearTimeout(handle as NodeJS.Timeout),
 };
 
-export function secondOpinionLifeDeps(rt: SessionRuntime, opts: Pick<SessionsOptions, "secondOpinionTimers">, ports: SecondOpinionPorts): SecondOpinionLifeDeps {
+export function secondOpinionLifeDeps(rt: SessionRuntime, opts: Pick<SessionsOptions, "secondOpinionTimers" | "observability">, clock: Clock, ports: SecondOpinionPorts): SecondOpinionLifeDeps {
   return {
     startTarget: (source, request, prompt, actor) => rt.startIsolatedTarget(source, request, prompt, actor, { nurOffen: true }),
     get: (id) => rt.get(id),
@@ -40,6 +44,8 @@ export function secondOpinionLifeDeps(rt: SessionRuntime, opts: Pick<SessionsOpt
     writeBlobRef: (id, data) => rt.writeBlobRef(id, data),
     releaseDir: (path) => ports.dirs.remove(path),
     timers: opts.secondOpinionTimers ?? knotenTimers,
+    clock,
+    timeoutMs: opts.observability?.secondOpinionTimeoutMs ?? SECOND_OPINION_TIMEOUT_MS,
     warn: (msg, fields) => rt.logger.warn(msg, fields),
   };
 }

@@ -32,6 +32,7 @@ export async function bootSessions(rt: Runtime, p: Platform) {
       metrics,
       autoResumeInterrupted: config.autoResumeInterrupted,
       steerWaitMs: config.steerWaitMs,
+      secondOpinionTimeoutMs: config.secondOpinionTimeoutMinutes * 60_000,
       automaticCompaction: () => settings.get(compactionSettingsKey) === "true",
     },
     mirrorDataDir: opencodeDataDir,
