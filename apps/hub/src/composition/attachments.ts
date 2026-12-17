@@ -1,10 +1,6 @@
 import { extractText } from "../features/attachments/infrastructure/extract.ts";
 import type { ExtractOptions } from "@ancientvoid/contracts";
-import {
-  createAttachmentsFeature,
-  defaultAttachmentsIo,
-  type AttachmentsIo,
-} from "../features/attachments/index.ts";
+import { createAttachmentsFeature } from "../features/attachments/index.ts";
 import type { AttachmentApi } from "../features/attachments/application/api.ts";
 import type { AttachmentDb } from "../features/attachments/application/ports.ts";
 
@@ -21,8 +17,6 @@ export interface AttachmentsWiring {
   dataDir: string;
   /** Welcher Extraktor laufen darf (Gemini-Schlüssel, tesseract-Sprachen) — je Abruf neu gelesen. */
   extractOptions: () => ExtractOptions;
-  /** Tests können den Port überschreiben; Production: defaultAttachmentsIo(). */
-  io?: AttachmentsIo;
 }
 
 export function wireAttachments(wiring: AttachmentsWiring): AttachmentApi {
@@ -31,6 +25,5 @@ export function wireAttachments(wiring: AttachmentsWiring): AttachmentApi {
     dataDir: wiring.dataDir,
     extractOptions: wiring.extractOptions,
     extractor: { extractText },
-    io: wiring.io ?? defaultAttachmentsIo(),
   }).api;
 }

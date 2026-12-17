@@ -9,7 +9,7 @@ import { HubDatabase } from "../../../src/composition/db.ts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import { collectArtifacts, snapshotArtifact } from "../../../src/composition/artifacts.ts";
-import { createAttachmentsFeature, defaultAttachmentsIo } from "../../../src/features/attachments/index.ts";
+import { createAttachmentsFeature } from "../../../src/features/attachments/index.ts";
 import { extractText } from "../../../src/features/attachments/infrastructure/extract.ts";
 import type { AttachmentApi } from "../../../src/features/attachments/application/api.ts";
 import type { SessionsService as SessionManager } from "../../../src/features/sessions/application/sessions-service.ts";
@@ -58,7 +58,7 @@ describe("BUG-0383: Session löschen räumt Anhänge", () => {
     tokens = wireIdentity(db).tokens;
     const registry = new AdapterRegistry();
     registry.register("rec", () => adapter, {});
-    attachments = createAttachmentsFeature({ db, dataDir: join(dir, "attachments"), extractOptions: () => ({}), extractor: { extractText }, io: defaultAttachmentsIo() }).api;
+    attachments = createAttachmentsFeature({ db, dataDir: join(dir, "attachments"), extractOptions: () => ({}), extractor: { extractText }}).api;
     sessions = createSessionManager({
       db,
       events: new EventStore(dir),
