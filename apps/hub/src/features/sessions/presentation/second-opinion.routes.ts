@@ -57,6 +57,19 @@ function antwort(reply: FastifyReply, err: unknown): FastifyReply {
 }
 
 export function registerSecondOpinionRoutes(app: FastifyInstance, api: SessionsService): void {
+  // T117.11 (ADR-0155 §3 „Lebenszyklus"): nur diesen Auftrag abbrechen — die Quelle bleibt unberührt. Nur der Mensch (`sessions.second_opinion.abort`).
+  app.post("/api/sessions/:id/second-opinion/:requestId/abort", async (req, reply) => {
+    const { id, requestId } = req.params as { id: string; requestId: string };
+    if (!api.get(id)) return reply.code(404).send({ error: "unknown session" });
+    const actor = akteur(req);
+    if (actor === null) return reply.code(403).send({ error: "Akteur unbekannt — der Abbruch braucht ein Gerätetoken" });
+    try {
+      return await api.secondOpinionAbort(id, requestId, actor);
+    } catch (err) {
+      return antwort(reply, err);
+    }
+  });
+
   app.post("/api/sessions/:id/second-opinion/preview", async (req, reply) => {
     const { id } = req.params as { id: string };
     if (!api.get(id)) return reply.code(404).send({ error: "unknown session" });

@@ -468,6 +468,7 @@ POST /api/sessions/:id/reviews/:noteId/status
 POST /api/sessions/:id/reviews/preview
 POST /api/sessions/:id/reviews/send
 POST /api/sessions/:id/second-opinion
+POST /api/sessions/:id/second-opinion/:requestId/abort
 POST /api/sessions/:id/second-opinion/preview
 POST /api/sessions/:id/steer
 POST /api/sessions/:id/stop

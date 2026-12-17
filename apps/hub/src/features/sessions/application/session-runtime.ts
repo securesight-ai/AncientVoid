@@ -311,6 +311,10 @@ export class SessionRuntime {
     }
     return this.isolatedTargetUC.start(source, request, prompt, actor, optionen);
   }
+  /** EPIC-P117 T117.11: nur diesen Auftrag abbrechen (ADR-0155 §3 „Lebenszyklus") — die Quelle bleibt unberührt. */
+  secondOpinionAbort(sessionId: string, requestId: string, actor: string): Promise<SecondOpinionVersand> {
+    return this.zweitmeinung().abort(sessionId, requestId, actor);
+  }
   /** EPIC-P117 T117.11: benachrichtigt über jedes neue Ereignis einer lebenden Session — öffnet nichts, startet nichts. */
   subscribeLive(sessionId: string, cb: (events: NormalizedEvent[]) => void): () => void {
     const live = this.live.get(sessionId);

@@ -59,6 +59,34 @@ describe("Review-Lebenszyklus der Zweitmeinung (EPIC-P117 T117.11, ADR-0155 §3,
     }
   });
 
+  it("Abbruch in `vorbereitet`: Start-Rennen — der Abbruch gewinnt, null Ziel-Starts, kein Verzeichnis", async () => {
+    const hub = await lebensHub();
+    try {
+      const quelle = await hub.quelle();
+      const anfrage = hub.anfrage(quelle);
+      let freigeben!: () => void;
+      hub.halten = new Promise<void>((loesen) => {
+        freigeben = loesen;
+      });
+      const senden = hub.senden(hub.token(MENSCH), quelle.id, anfrage);
+      await erwarteAuftraege(hub, quelle.id, (links) => links[0]?.state === "vorbereitet");
+      const a = await hub.abbrechen(hub.token(MENSCH), quelle.id, anfrage.requestId);
+      expect(a.statusCode, a.body).toBe(200);
+      hub.halten = null;
+      freigeben();
+      const s = await senden;
+      expect(s.statusCode, s.body).toBe(202);
+      expect(s.json()).toMatchObject({ state: "abgebrochen" });
+      await new Promise((r) => setTimeout(r, 20));
+      expect(ZIELE(hub)).toEqual([]);
+      expect(await hub.auftraege(quelle.id)).toMatchObject([{ requestId: anfrage.requestId, state: "abgebrochen" }]);
+      // Kein Verzeichnis des Auftrags mehr (der Ordner der Ziele bleibt leer oder fehlt).
+      await expect(readdir(join(hub.dir, "second-opinion")).catch(() => [])).resolves.toEqual([]);
+    } finally {
+      await hub.close();
+    }
+  });
+
   it("Start scheitert sicher: ein Ziel, dessen Start meldet, scheitert → `fehlgeschlagen`, die Quelle kann sofort einen neuen Auftrag anlegen", async () => {
     const hub = await lebensHub();
     try {

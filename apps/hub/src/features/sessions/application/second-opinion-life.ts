@@ -105,6 +105,18 @@ export class SecondOpinionLife implements SecondOpinionStarter {
     }
   }
 
+  /**
+   * Der Abbruch ist journalisiert (T117.11): nur dieses Ziel wird gestoppt, die Quelle bleibt unberührt. Die
+   * Grenze für ein verspätetes Ergebnis steht auf dem, was dieser Lauf zuletzt gesehen hat — was danach an
+   * Antwort kommt, ist `session.second_opinion_late`, nie `fertig`.
+   */
+  async abgebrochen(link: SecondOpinionLink, actor: string): Promise<void> {
+    const lauf = this.laeufe.get(link.requestId);
+    if (lauf && lauf.endeSeq === undefined) lauf.endeSeq = lauf.gesehen;
+    const ziel = link.targetSessionId !== null ? this.deps.get(link.targetSessionId) : undefined;
+    if (ziel) await this.zielStilllegen(ziel, actor);
+  }
+
   /** Einen Stand an die Quelle tragen — nie aus einem Endzustand heraus (die sind stabil, PM117-6). */
   private async tragen(source: SessionRecord, stand: Stand): Promise<void> {
     const link = await this.link(source.id, stand.requestId);

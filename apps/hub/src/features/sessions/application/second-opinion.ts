@@ -11,6 +11,7 @@ import {
 import { buildSecondOpinionDraft, type SecondOpinionChosen, type SecondOpinionDraft } from "../domain/second-opinion-draft.ts";
 import { bezugText, consentStaleReason, liesConsent, type ConsentStaleReason, type SecondOpinionAnfrage, type SecondOpinionClaims } from "../domain/second-opinion-consent.ts";
 import { budgetErschoepft, gleicheAbsicht, offenerAuftrag } from "../domain/second-opinion-rules.ts";
+import { SECOND_OPINION_FINAL } from "@ancientvoid/contracts";
 import { technicalTarget } from "../domain/technical-target.ts";
 import { createSecondOpinionState, foldSecondOpinions, type SecondOpinionLink, type SecondOpinionProjection } from "../domain/session-links.ts";
 import type { Clock } from "../domain/clock.ts";
@@ -107,6 +108,8 @@ function passtInsJournal(claims: SecondOpinionClaims): boolean {
   return JSON.stringify({ kind: "session.second_opinion", requestId: claims.requestId, state: "vorbereitet", request }).length <= MAX_EVENT_PAYLOAD_BYTES;
 }
 
+const FINAL: ReadonlySet<string> = new Set(SECOND_OPINION_FINAL);
+
 const konflikt = (requestId: string): SecondOpinionRefused =>
   abgelehnt(409, "request_conflict", `Die Anfrage ${requestId} ist bereits mit anderen Daten beauftragt — andere Daten brauchen eine neue Anfrage-ID.`);
 
@@ -126,6 +129,8 @@ export interface SecondOpinionDeps {
   ports: SecondOpinionPorts;
   /** T117.11: der Starter des Ziels — der aus den Häfen (Tests) oder der des Hubs (`SecondOpinionLife`). */
   starter?: SecondOpinionStarter | undefined;
+  /** T117.11: der Abbruch ist journalisiert — das Ziel stoppen (nur der Lebenszyklus des Hubs). */
+  abgebrochen?(link: SecondOpinionLink, actor: string): Promise<void>;
 }
 
 interface Stand {
@@ -233,6 +238,29 @@ export class SessionSecondOpinion {
     // Der Stand steht im Journal (K7): der Hub-Starter trägt `gestartet` oder `fehlgeschlagen`, ein Zähl-Fake nichts.
     const danach = foldSecondOpinions(createSecondOpinionState(), (await this.deps.replay(sessionId)).sort((a, b) => a.seq - b.seq)).requests.find((link) => link.requestId === request.requestId);
     return { request, state: danach?.state ?? "vorbereitet", ...(danach?.targetSessionId ? { targetSessionId: danach.targetSessionId } : {}) };
+  }
+
+  /**
+   * T117.11: nur diesen Auftrag abbrechen — die Quelle bleibt in allem unberührt (ADR-0155 §3 „Lebenszyklus").
+   * Bewusst nicht über die Senden-Kette: ein Abbruch gewinnt gegen einen Auftrag, dessen Start noch läuft
+   * (der Start liest unmittelbar vor dem Anlegen, ob der Auftrag noch offen ist).
+   */
+  async abort(sessionId: string, requestId: string, actor: string): Promise<SecondOpinionVersand> {
+    const record = this.deps.get(sessionId);
+    if (!record) throw abgelehnt(404, "unknown session", `Session ${sessionId} ist nicht bekannt.`);
+    const link = await this.linkOf(sessionId, requestId);
+    if (!link) throw abgelehnt(404, "unknown_request", `Anfrage ${requestId} ist an dieser Quelle nicht bekannt.`);
+    if (FINAL.has(link.state)) throw abgelehnt(409, "request_final", `Der Auftrag ist bereits ${link.state}.`);
+    await this.deps.journal(record, { kind: "session.second_opinion", requestId, state: "abgebrochen", ...(link.targetSessionId !== null ? { targetSessionId: link.targetSessionId } : {}) });
+    // Noch einmal lesen: ein Start, der eben noch `gestartet` trug, steht jetzt im Journal — sein Ziel wird mit gestoppt.
+    const danach = (await this.linkOf(sessionId, requestId)) ?? link;
+    await this.deps.abgebrochen?.({ ...danach, state: "abgebrochen" }, actor);
+    return { request: danach.request, state: danach.state, ...(danach.targetSessionId !== null ? { targetSessionId: danach.targetSessionId } : {}) };
+  }
+
+  private async linkOf(sessionId: string, requestId: string): Promise<SecondOpinionLink | undefined> {
+    const events = (await this.deps.replay(sessionId)).sort((a, b) => a.seq - b.seq);
+    return foldSecondOpinions(createSecondOpinionState(), events).requests.find((link) => link.requestId === requestId);
   }
 
   /** Die Ansprüche der Freigabe: Akteur, Anfrage, Quelle, Bezug, Ziel, Blindmodus und den Hash des aktuellen Entwurfs. */

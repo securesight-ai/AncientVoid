@@ -28,6 +28,7 @@ import { systemClock } from "./system-clock.ts";
 import { DEFAULT_HEARTBEAT_MS, DEFAULT_STEER_WAIT_MS } from "../domain/session-state.ts";
 import type { SessionsOptions } from "./sessions-options.ts";
 import type { SessionRuntime } from "./session-runtime.ts";
+import type { SecondOpinionLink } from "../domain/session-links.ts";
 
 function defaultConsoleLogger(prefix = ""): HubLogger {
   const tag = prefix ? `${prefix} ` : "";
@@ -264,6 +265,7 @@ export function bootstrapSessionRuntime(rt: SessionRuntime, opts: SessionsOption
   });
   // EPIC-P117 T117.11: bringt kein Hafen einen Starter (Tests zählen ihn), startet und begleitet der Hub das Ziel selbst.
   const secondOpinionStarter = opts.secondOpinion && (opts.secondOpinion.start ?? new SecondOpinionLife(secondOpinionLifeDeps(rt, opts, opts.secondOpinion)));
+  const secondOpinionLife = secondOpinionStarter instanceof SecondOpinionLife ? secondOpinionStarter : undefined;
   // EPIC-P117 T117.9: die Häfen der Zweitmeinung kommen aus der Composition; ohne sie bleibt die Fläche laut 501.
   rt.secondOpinionUC = opts.secondOpinion
     ? new SessionSecondOpinion({
@@ -287,10 +289,11 @@ export function bootstrapSessionRuntime(rt: SessionRuntime, opts: SessionsOption
         clock,
         ports: opts.secondOpinion,
         ...(secondOpinionStarter ? { starter: secondOpinionStarter } : {}),
+        ...(secondOpinionLife ? { abgebrochen: (link: SecondOpinionLink, actor: string) => secondOpinionLife.abgebrochen(link, actor) } : {}),
       })
     : undefined;
   // EPIC-P117 T117.10 (ADR-0155 §3): der Start des isolierten Ziels — nur mit Häfen der Zweitmeinung, sonst laut 501 an der Fassade.
-  rt.secondOpinionLifeUC = secondOpinionStarter instanceof SecondOpinionLife ? secondOpinionStarter : undefined;
+  rt.secondOpinionLifeUC = secondOpinionLife;
   rt.isolatedTargetUC = opts.secondOpinion
     ? new IsolatedTargetStarter({
         dirs: opts.secondOpinion.dirs,
