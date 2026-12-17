@@ -116,7 +116,13 @@ export interface AttachmentRecord {
 }
 
 export type SteerInput =
-  | { kind: "prompt"; text: string; attachmentIds?: string[] }
+  | {
+      kind: "prompt";
+      text: string;
+      attachmentIds?: string[];
+      /** EPIC-P117 (ADR-0155 §2): die Einmalwahl — das Modell für genau diesen Zug; braucht `HarnessFeatures.turnModel: "restart"`. */
+      model?: string;
+    }
   | { kind: "stop" }
   | { kind: "park" }
   | { kind: "resume" }

@@ -47,8 +47,27 @@ interface KontextItem {
   text: string;
 }
 
+/**
+ * EPIC-P117 (ADR-0155 §2): die Einmalwahl eines Zugs, wie der Hub sie gemeldet hat — die Kennzeichnung
+ * am eigenen Prompt. „angewendet“ steht erst mit dem Echo `session.steer.model`: eine Wahl ist kein
+ * Beleg für das verwendete Modell. Blieb das Echo aus, obwohl gewählt war, ist die Wahl „unbestätigt“.
+ */
+export type TurnModelMark = { state: "applied"; model: string } | { state: "unconfirmed" };
+
+/**
+ * Die Einmalwahl dieses Geräts, deren Echo noch aussteht: der erste eigene Prompt nach `afterSeq` mit
+ * dem abgegangenen Text ist der gemeinte (Gerätezustand wie der Entwurf — keine Session-Wahrheit, K7).
+ * Ohne sie sähe ein Hub, der die Wahl nie kannte, wie ein Zug ohne Wahl aus.
+ */
+export interface OwnTurnChoice {
+  model: string;
+  /** Wortgleich, wie er abging — der Hub journalisiert ihn als `session.prompt` (K5: Summary = die ersten 200 Zeichen). */
+  text: string;
+  afterSeq: number;
+}
+
 export type ChatItem =
-  | { kind: "event"; event: SessionEvent }
+  | { kind: "event"; event: SessionEvent; turnModel?: TurnModelMark }
   | Work
   | ArtifactsItem
   | KontextItem
@@ -205,6 +224,34 @@ function isTurnEnd(e: SessionEvent): boolean {
   return e.payload.kind === "session.turn_end";
 }
 
+/** EPIC-P117: die Absicht des Hubs (`session.turn_model`) und das Echo eines Zugs (`session.steer`). */
+type TurnModelNote = { intent: string } | { echo: { ok: unknown; model: unknown } };
+
+function turnModelNote(e: SessionEvent): TurnModelNote | null {
+  if (e.type !== "system") return null;
+  const p = e.payload as { kind?: unknown; steerKind?: unknown; ok?: unknown; model?: unknown };
+  if (p.kind === "session.turn_model" && typeof p.model === "string") return { intent: p.model };
+  if (p.kind === "session.steer" && p.steerKind === "prompt") return { echo: { ok: p.ok, model: p.model } };
+  return null;
+}
+
+/** Das Echo eines angenommenen Zugs entscheidet die Kennzeichnung am eigenen Prompt (`at` in `items`). */
+function markTurnModel(items: ChatItem[], at: number, chosen: string | null, echo: { ok: unknown; model: unknown }): void {
+  const prompt = at >= 0 ? items[at] : undefined;
+  if (!prompt || prompt.kind !== "event" || echo.ok !== true) return;
+  const turnModel: TurnModelMark | undefined =
+    typeof echo.model === "string" ? { state: "applied", model: echo.model } : chosen === null ? undefined : { state: "unconfirmed" };
+  if (turnModel) items[at] = { ...prompt, turnModel };
+}
+
+/** Der Prompt, zu dem dieses Gerät die Wahl getroffen hat: nach `afterSeq` abgegangen und wortgleich —
+ *  die Seq allein reichte nicht, kann die Antwort des Hubs doch vor ihrem Ereignis eintreffen. */
+function isOwnPrompt(e: SessionEvent, own: OwnTurnChoice): boolean {
+  if (e.type !== "user" || e.seq <= own.afterSeq) return false;
+  const text = (e.payload as { text?: unknown }).text;
+  return typeof text === "string" ? text === own.text : e.summary === own.text.slice(0, 200);
+}
+
 /** Text des Agenten, der zur Arbeit gehören kann (Zwischentext, Denken). */
 function isAgentText(e: SessionEvent): boolean {
   return (e.type === "assistant" || e.type === "thinking") && !isEmptyThinking(e);
@@ -216,7 +263,7 @@ function unknownItem(items: ChatItem[], e: SessionEvent): void {
   else items.push({ kind: "unknown", key: `unknown-${e.seq}`, count: 1, firstSeq: e.seq });
 }
 
-export function turnsOf(events: readonly SessionEvent[], live: boolean): ChatItem[] {
+export function turnsOf(events: readonly SessionEvent[], live: boolean, own: OwnTurnChoice | null = null): ChatItem[] {
   const items: ChatItem[] = [];
   let work: Work | null = null;
   // Agententext nach dem letzten Schritt: Zwischentext, falls noch ein Schritt kommt, sonst Antwort.
@@ -224,6 +271,10 @@ export function turnsOf(events: readonly SessionEvent[], live: boolean): ChatIte
   const byTool = new Map<string, Step>();
   // Kontextmeldungen des laufenden Zugs — sie werden am Zugende zu einer Zeile.
   let kontextMeldungen: SessionEvent[] = [];
+  // EPIC-P117: der eigene Prompt des laufenden Zugs und die dafür gewählte Einmalwahl (Hub-Absicht oder Gerät).
+  let promptAt = -1;
+  let chosen: string | null = null;
+  let ownLeft: OwnTurnChoice | null = own;
 
   const flushKontext = () => {
     const notiz = kontextNotiz(kontextMeldungen);
@@ -274,6 +325,13 @@ export function turnsOf(events: readonly SessionEvent[], live: boolean): ChatIte
     }
     if (isTurnStart(e)) {
       closeTurn(null);
+      promptAt = inChat(e) ? items.length : -1;
+      chosen = null;
+      // Ein Hub, der die Wahl nie kannte, journalisiert nichts — dann gilt die Wahl dieses Geräts.
+      if (ownLeft !== null && isOwnPrompt(e, ownLeft)) {
+        chosen = ownLeft.model;
+        ownLeft = null;
+      }
       if (inChat(e)) items.push({ kind: "event", event: e });
       continue;
     }
@@ -281,6 +339,9 @@ export function turnsOf(events: readonly SessionEvent[], live: boolean): ChatIte
       closeTurn(e);
       continue;
     }
+    const note = turnModelNote(e);
+    if (note && "echo" in note) markTurnModel(items, promptAt, chosen, note.echo);
+    else if (note) chosen = note.intent;
     if (e.type === "tool_use" || e.type === "tool_result") {
       if (!work) {
         work = { kind: "work", key: `work-${e.seq}`, entries: [], running: true, startTs: e.ts, endTs: e.ts };

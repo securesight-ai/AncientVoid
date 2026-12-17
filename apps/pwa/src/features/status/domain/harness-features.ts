@@ -7,6 +7,8 @@ export interface StatusHarnessFeatures {
   toolGate: ToolGate;
   questions: boolean;
   modelChoice: "start" | "none";
+  /** EPIC-P117 (ADR-0155 §2): Modell für genau einen Zug über Neustart; fehlt oder "none" = aus. */
+  turnModel?: "none" | "restart";
   skills: boolean;
   agents: boolean;
   images: boolean;
