@@ -225,12 +225,14 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
     },
 
     /** ADR-0014: after a hub restart, take over the turn that is still
-     * running, or continue natively with the next prompt. */
+     * running, or continue natively with the next prompt. ADR-0061: the
+     * session's model rides along (BUG-0414) — the next restart of the turn
+     * process carries `--model` again instead of the CLI default. */
     async recover(sessionId: string, _lastSeq: number, ctx: AdapterContext): Promise<SessionHandle | null> {
       const native = ctx.nativeSessionId ?? undefined;
       const proc = (await ctx.adoptWorker?.({ persistent: true })) ?? null;
       if (!proc && !native) return null;
-      const meta: SessionMeta = { healthy: true, degraded: false, ...(native ? { resumeSessionId: native } : {}) };
+      const meta: SessionMeta = { healthy: true, degraded: false, model: ctx.model ?? undefined, ...(native ? { resumeSessionId: native } : {}) };
       if (proc) attach(sessionId, proc, ctx, meta);
       else sessions.set(sessionId, meta);
       return { sessionId, ...(proc?.pid !== undefined ? { pid: proc.pid } : {}) };
