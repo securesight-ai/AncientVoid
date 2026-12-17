@@ -122,3 +122,5 @@ npx vitest run packages/adapters/claude/test                             (mit Fi
 
 Gates: `npm run lint`, `npm run typecheck`, `npm run check:knip`, `npm run check:arch`, `npm run check:di`,
 `npm run check:max-lines` grün.
+
+PR: [#1393](https://github.com/securesight-ai/AncientVoid/pull/1393)
