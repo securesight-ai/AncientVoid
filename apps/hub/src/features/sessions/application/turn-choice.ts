@@ -6,13 +6,8 @@
  * `SessionSteer.steerNow`, damit es nur einen Wieder-Öffnen-Pfad gibt.
  */
 import { isCompactionCommand, type Ack, type ModelOption } from "@ancientvoid/contracts";
-import {
-  TURN_CHOICE_DETAILS,
-  knownTurnChoice,
-  technicalTarget,
-  turnChoiceFingerprint,
-  type TurnChoiceInput,
-} from "../domain/turn-choice.ts";
+import { TURN_CHOICE_DETAILS, knownTurnChoice, turnChoiceFingerprint, type TurnChoiceInput } from "../domain/turn-choice.ts";
+import { technicalTarget } from "../domain/technical-target.ts";
 import type { LiveSession } from "../domain/session-state.ts";
 import type { SessionQueue } from "../domain/session-queue.ts";
 import type { AdapterPort, EventLog, SessionInputs } from "./ports.ts";

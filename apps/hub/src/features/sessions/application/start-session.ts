@@ -14,7 +14,7 @@ import type {
 } from "@ancientvoid/contracts";
 import { isCompactionCommand, emptyMetricCounters, metricsState, DEFAULT_HOST_ID, RESUME_SCHEMA_VERSION, SessionSpec as SessionSpecSchema, isLoopAdapter } from "@ancientvoid/contracts";
 import { type LiveSession, type SessionCreateOptions, originFromPrompt, sessionTitle, readSkillName } from "../domain/session-state.ts";
-import { internalArgsRefusal } from "../domain/turn-choice.ts";
+import { internalArgsRefusal } from "../domain/technical-target.ts";
 import type { AdapterPort, EventLog, GeheimnisGehalten, SessionCollaborators } from "./ports.ts";
 import type { CheckoutLeases, Workplace, WorktreeBasis } from "./workspace-ports.ts";
 import type { SessionRules } from "./session-rules.ts";

@@ -6,7 +6,7 @@ import type { FastifyInstance } from "fastify";
 import type { PcLiveLookup } from "../application/ports.ts";
 import type { SessionsService } from "../application/sessions-service.ts";
 import { allowsSecrets, sendHold } from "./secret-hold.ts";
-import { internalArgsRefusal } from "../domain/turn-choice.ts";
+import { internalArgsRefusal } from "../domain/technical-target.ts";
 import { QueueEditRequest, SteerBody } from "./route-bodies.ts";
 import type { SessionsRouteDeps } from "./route-deps.ts";
 
