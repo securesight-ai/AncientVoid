@@ -31,17 +31,17 @@ import { hubAppDeps } from "../../support/hub-app-deps.ts";
 
 type InjectResponse = Awaited<ReturnType<FastifyInstance["inject"]>>;
 
-export const FRAGE = "Wie baue ich die Suche in der Übersicht um?";
-export const ANTWORT = 'Die Suche steht: "ein Index je Sitzung", gebaut beim ersten Öffnen.';
+const FRAGE = "Wie baue ich die Suche in der Übersicht um?";
+const ANTWORT = 'Die Suche steht: "ein Index je Sitzung", gebaut beim ersten Öffnen.';
 export const ZIELANTWORT = "Zweitmeinung: Die Antwort der Quelle stimmt, ein Index je Sitzung genügt.";
 /** Ablauf der Freigabe und der Timeout in Millisekunden (ADR-0155 §3: 10 Minuten). */
-export const ZEHN_MINUTEN = 10 * 60_000;
+const ZEHN_MINUTEN = 10 * 60_000;
 
 export type StarterArt = "leben" | "fake-nichts" | "fake-ohne-journal" | "fake-gestartet";
 type ZielArt = "offen" | "stumm" | "verneint" | "fehler";
 
 /** Was der Test am Ziel steuert: das Ende des offengehaltenen Zugs. */
-export interface ZielSteuerung {
+interface ZielSteuerung {
   /** Das Ziel liefert sein Ergebnis — der Zug endet sauber (`ohneEnde`: nur das Ereignis, etwa nach einem Stopp). */
   accept(text?: string, optionen?: { ohneEnde?: boolean }): void;
   /** Der Zug endet mit einem Fehlerereignis. */
@@ -54,7 +54,7 @@ interface Zaehler {
   stops: string[];
 }
 
-export interface Anfrage {
+interface Anfrage {
   requestId: string;
   kind: "message";
   subject: { seq: number };
@@ -324,10 +324,4 @@ export async function erwarteAuftraege(hub: LebensHub, quelleId: string, bedingu
   await expect.poll(async () => bedingung(await hub.auftraege(quelleId)), { timeout: 10_000 }).toBe(true);
   const [erste, ...rest] = await hub.auftraege(quelleId);
   return [erste!, ...rest];
-}
-
-/** Wartet, bis das Journal der Session ein solches Ereignis trägt. */
-export async function erwarteEreignis(hub: LebensHub, sessionId: string, art: string): Promise<NormalizedEvent> {
-  await expect.poll(async () => (await hub.ereignisse(sessionId)).some((event) => event.payload.kind === art), { timeout: 10_000 }).toBe(true);
-  return (await hub.ereignisse(sessionId)).findLast((event) => event.payload.kind === art)!;
 }

@@ -10,7 +10,7 @@ import type { SessionRuntime } from "./session-runtime.ts";
 import type { SessionsOptions } from "./sessions-options.ts";
 
 /** ADR-0155 §3: ohne Ergebnis nach 10 Minuten endet der Auftrag (`secondOpinionTimeoutMinutes`). */
-export const SECOND_OPINION_TIMEOUT_MS = 10 * 60_000;
+const SECOND_OPINION_TIMEOUT_MS = 10 * 60_000;
 
 /** Die Zeitgeber des Knotens — sie halten den Hub nicht am Leben. */
 const knotenTimers: SecondOpinionTimers = {

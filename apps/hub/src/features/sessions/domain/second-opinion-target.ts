@@ -29,7 +29,7 @@ export function secondOpinionZiel(events: readonly NormalizedEvent[], handoverFr
   return { requestId, fromSessionId: fromSessionId ?? handoverFrom };
 }
 
-export type SecondOpinionZugEnde = { ok: true } | { ok: false; reason: string };
+type SecondOpinionZugEnde = { ok: true } | { ok: false; reason: string };
 
 export interface SecondOpinionZielStand {
   /** Was der Adapter zur Isolation meldete (T117.10): true/false; undefined = keine Meldung. */
