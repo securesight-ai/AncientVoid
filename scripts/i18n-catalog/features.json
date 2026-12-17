@@ -9197,6 +9197,11 @@
       "en": "Continue working here"
     },
     {
+      "key": "session.lead_follower",
+      "de": "Führt jetzt — Ziel öffnen",
+      "en": "Leads now — open target"
+    },
+    {
       "key": "session.lead_hint",
       "de": "Die Quelle gibt die Führung ab und wird gestoppt. Das Ziel startet mit diesem Text; erst nach der Ankunft der Führung nimmt es Prompts an.",
       "en": "The source hands over the lead and is stopped. The target starts with this text and accepts prompts once the lead has arrived."
@@ -9245,6 +9250,16 @@
       "key": "session.lead_note_unclear",
       "de": "Status unklar: das Ziel dieser Führung ist nicht auffindbar — Prompts sind gesperrt. Führung zurückholen oder das Ziel fortsetzen.",
       "en": "Status unclear: the target of this lead cannot be found — prompts are locked. Take back the lead or resume the target."
+    },
+    {
+      "key": "session.lead_open_source",
+      "de": "Quell-Session öffnen",
+      "en": "Open source session"
+    },
+    {
+      "key": "session.lead_open_target",
+      "de": "Führt jetzt — diese Session öffnen",
+      "en": "Leads now — open this session"
     },
     {
       "key": "session.lead_pick_existing",

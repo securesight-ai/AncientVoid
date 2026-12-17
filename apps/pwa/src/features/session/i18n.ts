@@ -199,6 +199,7 @@ const de = {
   "session.last_reconciled": "zuletzt abgeglichen:",
   "session.last_turn": "Letzter Zug:",
   "session.lead_confirm": "Hier weiterarbeiten",
+  "session.lead_follower": "Führt jetzt — Ziel öffnen",
   "session.lead_hint":
     "Die Quelle gibt die Führung ab und wird gestoppt. Das Ziel startet mit diesem Text; erst nach der Ankunft der Führung nimmt es Prompts an.",
   "session.lead_leading": "Führung: führt.",
@@ -215,6 +216,8 @@ const de = {
     "Diese Session wechselt gerade ihre Führung — Prompts sind bis zum Abschluss der Übergabe gesperrt.",
   "session.lead_note_unclear":
     "Status unklar: das Ziel dieser Führung ist nicht auffindbar — Prompts sind gesperrt. Führung zurückholen oder das Ziel fortsetzen.",
+  "session.lead_open_source": "Quell-Session öffnen",
+  "session.lead_open_target": "Führt jetzt — diese Session öffnen",
   "session.lead_pick_existing": "Verknüpfte Session",
   "session.lead_reclaim": "Führung zurückholen",
   "session.lead_target": "Ziel",
@@ -623,6 +626,7 @@ const en: Record<keyof typeof de, string> = {
   "session.last_reconciled": "last reconciled:",
   "session.last_turn": "Last turn:",
   "session.lead_confirm": "Continue working here",
+  "session.lead_follower": "Leads now — open target",
   "session.lead_hint":
     "The source hands over the lead and is stopped. The target starts with this text and accepts prompts once the lead has arrived.",
   "session.lead_leading": "Lead: leading.",
@@ -638,6 +642,8 @@ const en: Record<keyof typeof de, string> = {
     "This session is handing over the lead — prompts are locked until the handover is complete.",
   "session.lead_note_unclear":
     "Status unclear: the target of this lead cannot be found — prompts are locked. Take back the lead or resume the target.",
+  "session.lead_open_source": "Open source session",
+  "session.lead_open_target": "Leads now — open this session",
   "session.lead_pick_existing": "Linked session",
   "session.lead_reclaim": "Take back the lead",
   "session.lead_target": "Target",

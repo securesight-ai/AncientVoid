@@ -42,7 +42,7 @@ test.describe("Hier weiterarbeiten — Führung wechseln und zurückkehren (EPIC
     await expect(modal).toBeHidden();
   }
 
-  test("A→B: die Führung wechselt aus dem Kartenmenü — die Quelle gibt ab und erklärt es am Composer, das Ziel führt", async ({ app, hub }) => {
+  test("A→B: die Führung wechselt aus dem Kartenmenü, die Quelle gibt ab und erklärt es am Composer, Rückverweise sind klickbar", async ({ app, hub }) => {
     const a = await hub.createSession({ adapter: "dummy", prompt: TITEL, workspaceMode: "direct" });
     await ruhig(hub, a, "Quelle ist ruhig");
     await oeffnen(app, hub.origin, karte(app, TITEL, false), "Neue Session").then((modal) => bestaetigen(app, modal));
@@ -51,14 +51,21 @@ test.describe("Hier weiterarbeiten — Führung wechseln und zurückkehren (EPIC
     await hub.until(async () => (await hub.events(a)).some((e) => e.payload.kind === "session.lead_moved"), "Führung verbucht");
     const b = String((await hub.events(a)).findLast((e) => e.payload.kind === "session.lead_moved")!.payload.to);
     await hub.until(async () => (await hub.events(b)).some((e) => e.payload.kind === "session.lead_arrived"), "Führung am Ziel angekommen");
-    // Die App öffnet das Ziel, die Quelle ist gestoppt und hat abgegeben.
+    // Die App öffnet das Ziel; dort steht die Führung und ein klickbarer Rückverweis zur Quelle.
     await expect(app).toHaveURL(new RegExp(`#/sessions/${b}`));
-    expect((await hub.sessions()).find((s) => s.id === a)!.status).toBe("stopped");
-    // Beide Sessions sagen, wer führt; die Quelle erklärt die Sperre am Composer.
-    await expect(app.getByTestId("lead-banner")).toContainText("führt");
+    const banner = app.getByTestId("lead-banner");
+    await expect(banner).toContainText("führt");
+    await expect(banner.getByRole("link", { name: /Quell-Session/ })).toHaveAttribute("href", new RegExp(`#/sessions/${a}`));
+
+    // Die Quelle zeigt „abgegeben“ mit dem Ziel als Link und erklärt die Sperre am Composer.
     await app.goto(`${hub.origin}/#/sessions/${a}`);
     await expect(app.getByTestId("lead-banner")).toContainText("abgegeben");
+    const zielLink = app.getByTestId("lead-banner").getByRole("link", { name: /Führt jetzt/ });
+    await expect(zielLink).toHaveAttribute("href", new RegExp(`#/sessions/${b}`));
     await expect(app.getByTestId("lead-note")).toContainText("abgegeben");
+    // Klickbar: der Link öffnet das Ziel.
+    await zielLink.click();
+    await expect(app).toHaveURL(new RegExp(`#/sessions/${b}`));
   });
 
   test("A→B→A: die Rückkehr geht in die verknüpfte Session — A führt wieder mit neuem Übergabetext, die nativen IDs bleiben", async ({ app, hub }) => {

@@ -1,5 +1,7 @@
 import { useState } from "preact/hooks";
+import { remoteHost } from "../../../shared/session/host.ts";
 import { Button } from "../../../shared/ui/index.ts";
+import { sessionHash } from "../application/frame.ts";
 import { useLeadMissing } from "../application/use-lead-check.ts";
 import { useViewModel } from "./use-view-model.ts";
 import { leadText } from "./lead-text.ts";
@@ -7,10 +9,12 @@ import { tSession } from "../i18n.ts";
 
 /**
  * EPIC-P117 T117.15 (ADR-0155 §4): die Führung im Kopf der Session — führt, wechselt, abgegeben
- * oder „Status unklar“ mit „Führung zurückholen“. Eine Session ohne Führungskette zeigt nichts.
+ * (Ziel als Link) oder „Status unklar“ mit „Führung zurückholen“. Rückverweise Quelle ↔ Ziel sind
+ * klickbar. Eine Session ohne Führungskette zeigt nichts.
  */
 export function LeadBanner() {
-  const { lead, session, api } = useViewModel();
+  const { lead, record, session, api } = useViewModel();
+  const host = remoteHost(session.hostId);
   const missing = useLeadMissing(lead, api);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -29,7 +33,17 @@ export function LeadBanner() {
   };
   return (
     <div class="lead-banner" data-testid="lead-banner" role="status">
-      <span>{leadText(lead, unclear)}</span>
+      <span>{leadText(lead, unclear)}</span>{" "}
+      {lead.state === "moved" && lead.movedTo && !unclear && (
+        <a href={sessionHash(lead.movedTo, host)} title={tSession("session.lead_open_target")} data-tip={tSession("session.lead_open_target")}>
+          {tSession("session.lead_follower")}
+        </a>
+      )}
+      {lead.state === "leading" && record.handoverFrom && (
+        <a href={sessionHash(record.handoverFrom, host)} title={tSession("session.lead_open_source")} data-tip={tSession("session.lead_open_source")}>
+          {tSession("session.lead_open_source")}
+        </a>
+      )}
       {unclear && (
         <Button disabled={busy} onClick={() => void reclaim()} class={busy ? "busy" : undefined}>
           {tSession("session.lead_reclaim")}

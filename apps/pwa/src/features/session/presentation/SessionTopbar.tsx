@@ -1,5 +1,6 @@
 
 import { t } from "../../../shared/i18n/index.ts";
+import { remoteHost } from "../../../shared/session/host.ts";
 import { TabIcon } from "./TabIcon.tsx";
 import { projectName } from "../domain/project-name.ts";
 import { PhoneWindowMenuItem } from "../application/frame.ts";
@@ -10,7 +11,7 @@ import { useState } from "preact/hooks";
 import { createPortal } from "preact/compat";
 import { Button, Sheet } from "../../../shared/ui/index.ts";
 
-import { sessionLoops } from "../application/frame.ts";
+import { sessionHash, sessionLoops } from "../application/frame.ts";
 import { fitSessionMenu } from "../application/fit-session-menu.ts";
 import { LiveStatus } from "./LiveStatus.tsx";
 import { SessionTitleControl } from "./SessionTitleControl.tsx";
@@ -53,9 +54,15 @@ export function SessionTopbar(props: { pc: { open: boolean } }) {
         <div class="session-top-main">
           <div class="session-top-titlerow">
             {record.handoverFrom && (
-              <span class="session-handover-mark" aria-label={t("session.handover_badge")} title={t("session.handover_badge")}>
+              <a
+                class="session-handover-mark"
+                href={sessionHash(record.handoverFrom, remoteHost(record.hostId))}
+                aria-label={tSession("session.lead_open_source")}
+                title={tSession("session.lead_open_source")}
+                data-tip={tSession("session.lead_open_source")}
+              >
                 ↪
-              </span>
+              </a>
             )}
             <LiveStatus sessionId={session.id} status={status} />
           </div>
