@@ -1,6 +1,6 @@
 # EPIC-P112 — Architektur auf Note 1: innen sauber geschnitten, ohne Service-Locator, Frontend in Schichten
 
-**Status:** abgeschlossen 2026-12-16 (alle Aufgaben mit Beleg; `npm run gate` auf 92827680b grün — [Abschlussprüfung](../docs/messlauf/2026-12-16-p112-abschlusspruefung.md); N1–N20 am Ziel, auch auf `main` 27c002536; K1, K2, K7, K8 in der Toleranz). **Offen beim Eigentümer: die Note.** Die Bewertung nach 3.10 ergibt die Kriterien für Note 1 ([Bewertung 16.12.](../docs/2026-12-16_architektur-bewertung.md)); die Vergabe ist Menschen-Abnahme und nach [EPIC-000](EPIC-000-testsuite-fuer-menschen.md) verschoben (T000.59). · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
+**Status:** wieder offen seit 17.12.2026 · [Neubewertung](https://claude.ai/artifact/VSHTWDdjvuMwz2FDLBW1WD) auf `acacf772` ergibt Note 2. Die [Abschlussprüfung vom 16.12.](../docs/messlauf/2026-12-16-p112-abschlusspruefung.md) belegt Stufen A–D. Die bisherigen Kennzahlen erfassen globales I/O, SQL und späte Verdrahtung nur teilweise. Stufe E ergänzt die Abnahme. T000.59 bleibt in [P000](EPIC-000-testsuite-fuer-menschen.md). · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
 
 **Abschluss-Wächter:** finish-gate
 
@@ -749,6 +749,18 @@ ihr N14-Anteil wird mit T112.104 nachgeholt.
 - [x] **T112.116** `HubAppDeps` ohne stille 404 (Review Kai 11.12.2026, ADR-0146 D9, AGENTS.md „Fail loud“): Die 59 optionalen von 64 Feldern in `composition/app-deps-core.ts` und `app-deps-features.ts` werden Pflichtfelder; fehlt ein Dienst, kommt ein Null-Objekt aus `composition/disabled/` (lauter Fehler, kein Auslassen der Route-Gruppe, `app-routes-features.ts` Z. 53, 83–89); Tests bauen die Deps über einen Test-Builder; die acht Stellen `deps: routeDeps` reichen nur noch das schmale Feature-`*RouteDeps` durch, nicht den ganzen Sack. `route-inventory.txt` unverändert. → AC-P112-4/8 Umgesetzt 15.12.: jeder Dienst ist Pflichtfeld von `HubAppDeps`; ein nicht verdrahteter Dienst ist ein lautes Null-Objekt (`composition/disabled/unavailable.ts`, wirft `ServiceDisabledError`); die Route-Gruppen von Push, Desktop, Medien, Player, Anhängen und TTS antworten dann 501 mit Grund statt 404 (`unavailable-routes.ts`); die neun `deps: routeDeps`-Stellen reichen nur den schmalen Teiltyp; Tests bauen die Deps über `hubAppDeps()`. Skalare Einstellungen (`hostId`, `projectRoots`, `pwaDir` …) bleiben optional mit dokumentiertem Vorgabewert. Beleg: https://github.com/securesight-ai/AncientVoid/pull/1256 @7a463edc716ebf105627d1c2309db8837ccbe2bb
 - [x] **T112.117** K2-Vergleichslauf (Review Kai 11.12.2026, vor T112.46): auf ruhigem Host (Load < 2) gegen `1088bbeb` und aktuellen `main`, Hub über `wireHub()` statt im Skript nachgebaut (K1/K2/K8-Skripte umstellen); Ergebnis datiert unter `docs/messlauf/`, Methode nach Skill `messlauf`. Messung vom 16.12. auf EVO in [K2/K7](../docs/messlauf/2026-12-16-p112-k2-k7.md). Beide Stände bei Ruhe mit p95 25 ms und null Frames über 200 ms. · Messung=K1,K2,K8 → AC-P112-7 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1305 @c4b32d005d0434e8fef2b0bad50c35fd9c474ff5
 
+### Stufe E — Nachprüfung vom 17.12.2026
+
+Parallel ab sofort läuft T112.122. Für die Architektur gilt die Reihenfolge T112.123 bis T112.126.
+Die Zahlen beziehen sich auf `acacf772` und dienen der Planung.
+
+- [ ] **T112.122** Nightly auf main stabilisieren. [BUG-0417](../bugs/bug-0417-prompt-vorschau-mobile-fehlt.md) aus [#1270](https://github.com/securesight-ai/AncientVoid/issues/1270) untersuchen und beheben, weitere Ausfälle getrennt zuordnen. → AC-P112-13
+- [ ] **T112.123** Zuerst in `verify` veränderliche Modulvariablen, SQLite-Aufrufe über `.prepare(` und `process.kill` in `application/` sperren. Nachinjektion auch über freie Funktionen und Zuweisungen wie `rt.host = …` erkennen. Startliste pro Fundstelle gegen die PR-Basis prüfen. Neue Treffer, Ersatz für gelöschte Treffer und veraltete Einträge lassen den Check scheitern. Positive und negative Tests je Regel, einschließlich „ein Fund entfernt, ein anderer hinzugefügt“. → AC-P112-10
+- [ ] **T112.124** Hub-I/O als Parameter aus `composition/` übergeben. 24 Features nach Zahl der betroffenen Aufrufer aufsteigend bearbeiten, ein Feature pro PR. Beide Arten von Defaults entfernen. Pro Feature zwei Instanzen mit verschiedenen Abhängigkeiten auf Isolation testen. → AC-P112-11
+- [ ] **T112.125** SQL hinter fachlichen Repository-Ports in `infrastructure/` implementieren (137 Aufrufe in 22 Dateien). Erst statistics (23), approvals (20), search (20), dann die übrigen 74 Aufrufe. Transaktionsgrenzen und Fehlerverhalten mit SQLite prüfen. Prozesssignale in workspace über einen Infrastruktur-Port senden, Eigentümerprüfung erhalten. → AC-P112-11
+- [ ] **T112.126** sessions über eine eigenständige `SessionsApi` ohne interne Typen anbieten. Verdrahtung nach `composition/`, Rückwege über Abonnements beim Aufbau binden. Verbleibende globale Zustände je Instanz kapseln, Startliste löschen, danach K7 und K8 neu messen. → AC-P112-10/12
+- [ ] **T112.127** PWA-Vorschlag (39 von 41 Features laut Bewertung) mit den Maintainern für ADR-0146 klären. Nur zustandslose Clients je App-Instanz zulassen, Isolation bei Konto- und Hub-Wechsel sowie in Tests belegen. Bis zur Entscheidung gelten die bisherigen Regeln. → AC-P112-12
+
 ## 5. Abnahmekriterien (AC)
 
 - **AC-P112-1** `check:architektur` läuft in `verify` und `gate`, jede Messgröße hat einen Fixture-Test, die Ausgangswerte sind bei M2 von einem Menschen gegen Tabelle 1 abgeglichen. Gate je Aufgabe fährt `Metrik=` und prüft `Messung=`.
@@ -761,7 +773,15 @@ ihr N14-Anteil wird mit T112.104 nachgeholt.
 - **AC-P112-8** Verhalten unverändert: `route-inventory.txt`, `db-schema.sql` und `docs/referenz-*.md` haben sich durch dieses Epic nicht geändert; alle E2E-Specs sind grün; N18 ist nie gesunken. AGENTS.md, `docs/architecture.md` und die Skills beschreiben den Endstand.
 - **AC-P112-9** N19 (I/O in `presentation/`, Hub und PWA) ist 0 und Teil von `check:architektur -- --note-1`.
 
+- **AC-P112-10** Die Startliste ist leer und gelöscht. Die Regeln bleiben in verify aktiv und erkennen auch umbenannte Abhängigkeiten.
+- **AC-P112-11** Im Hub gibt es weder `io-defaults.ts` noch `crypto-defaults.ts`. In `application/` verbleiben weder `.prepare(` noch `process.kill`.
+- **AC-P112-12** Öffentliche SessionsApi ohne Interna und späte Bindungen, K7/K8 mit Messbelegen innerhalb der bisherigen Grenzen. Entscheidung zur PWA dokumentiert.
+- **AC-P112-13** Zwei aufeinanderfolgende erfolgreiche Nightly-Läufe auf main mit Links und Commit-IDs belegt.
+
 ## 6. Premortem
+
+**Stufe E:** Eine Umbenennung wie „Name absichtlich nicht fetch (N6)“ oder eine Verschiebung kann einen Zähler senken, obwohl der globale Zugriff bleibt. Im Review den Aufruf bis zur tatsächlichen Bindung verfolgen. Bei Fehlalarmen den konkreten Fall zur Regelentscheidung vorlegen. Keine Umgehung durch Aliase oder reine Dateiumzüge.
+
 
 1. **Wieder dem Wortlaut nach erfüllt.** Ein Agent benennt um, verschiebt
    Abhängigkeiten in ein neues Sammelobjekt oder ein Modul-Singleton, oder
@@ -796,6 +816,10 @@ ihr N14-Anteil wird mit T112.104 nachgeholt.
    Stufe B.
 
 ## 7. Definition of Done
+
+- [ ] Stufe E und AC-P112-10 bis AC-P112-13 mit Belegen erfüllt.
+
+Historische Abnahme der Stufen A–D vom 16.12.2026
 
 - [x] Alle Aufgaben abgehakt mit Beleg (PR-Link und Merge-Commit; `finish-gate`).
 - [x] `npm run check:architektur -- --note-1` grün, in `verify` und `gate`.
