@@ -20,6 +20,7 @@ import { SessionEmit } from "./session-emit.ts";
 import { SessionTurn } from "./session-turn.ts";
 import { SessionRules } from "./session-rules.ts";
 import { SessionSecondOpinion } from "./second-opinion.ts";
+import { IsolatedTargetStarter } from "./isolated-target.ts";
 import { systemClock } from "./system-clock.ts";
 import { DEFAULT_HEARTBEAT_MS, DEFAULT_STEER_WAIT_MS } from "../domain/session-state.ts";
 import type { SessionsOptions } from "./sessions-options.ts";
@@ -279,6 +280,20 @@ export function bootstrapSessionRuntime(rt: SessionRuntime, opts: SessionsOption
         },
         clock,
         ports: opts.secondOpinion,
+      })
+    : undefined;
+  // EPIC-P117 T117.10 (ADR-0155 §3): der Start des isolierten Ziels — nur mit Häfen der Zweitmeinung, sonst laut 501 an der Fassade.
+  rt.isolatedTargetUC = opts.secondOpinion
+    ? new IsolatedTargetStarter({
+        dirs: opts.secondOpinion.dirs,
+        sha256: opts.secondOpinion.sha256,
+        create: (spec, actor, options) => rt.create(spec, actor, options),
+        featuresOf: (id) => rt.registry.get(id)?.capabilities.features ?? null,
+        replay: (id) => rt.store.replay(id),
+        get: (id) => rt.get(id),
+        live: (id) => rt.live.get(id),
+        emitSystem: (session, kind, payload) => rt.emitSystem(session, kind, payload),
+        appendCold: (record, kind, payload) => rt.appendCold(record, kind, payload),
       })
     : undefined;
   rt.titlesUC = new SessionTitles({

@@ -18,6 +18,7 @@ import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { AccessFile } from "../../../src/features/access/infrastructure/access-file.ts";
 import { createHmacConsent, sha256Hex } from "../../../src/features/sessions/infrastructure/second-opinion-crypto.ts";
 import { createSecondOpinionState, foldSecondOpinions } from "../../../src/features/sessions/domain/session-links.ts";
+import { createSecondOpinionDirs } from "../../../src/features/sessions/infrastructure/second-opinion-dir.ts";
 import type { SecondOpinionDiff, SecondOpinionDiffPort, SecondOpinionOrder, SecondOpinionPorts, SecondOpinionStarter } from "../../../src/features/sessions/application/second-opinion-ports.ts";
 import { wireSecondOpinion } from "../../../src/composition/second-opinion.ts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
@@ -203,7 +204,7 @@ export async function zweitmeinungsHub(optionen: { haefen?: "fake" | "compositio
   };
   const fakeDiff: SecondOpinionDiffPort = async () => hub.diff.current;
   const haefen: SecondOpinionPorts =
-    optionen.haefen === "composition" ? { ...wireSecondOpinion(), diff: fakeDiff } : { sha256: sha256Hex, consent: createHmacConsent(randomBytes(32)), diff: fakeDiff, start };
+    optionen.haefen === "composition" ? { ...wireSecondOpinion(dir), diff: fakeDiff } : { sha256: sha256Hex, consent: createHmacConsent(randomBytes(32)), diff: fakeDiff, start, dirs: createSecondOpinionDirs(dir, () => undefined) };
   hub.sessions = createSessionManager({
     db, events: store, adapters: registry, workers: auslaufRunner,
     access: { file: access },

@@ -10,6 +10,7 @@ import {
   type SessionRulesReason,
   type SessionRulesState,
   type SessionStatus,
+  type SessionTechnical,
 } from "@ancientvoid/contracts";
 
 export const WRITER_LEASE_MS = 30_000;
@@ -76,6 +77,9 @@ export interface LiveSession {
   accessHinted?: boolean;
   /** EPIC-P114: zuletzt zugestellte Sitzungsregeln; undefined = noch nicht aus dem Journal gelesen. */
   rules?: { last: SessionRulesState | null; reason: SessionRulesReason };
+  /** EPIC-P117 T117.10 (ADR-0155 §3): eine technische Einmal-Session; undefined = noch nicht aus dem Journal
+   * gelesen. Das Merkmal steht in `session.created` und ändert sich nie — einmal gelesen gilt es. */
+  technical?: boolean;
   lifecycle?: Promise<void>;
   turnFailed?: boolean;
   /** ADR-0015 Nachtrag 2026-11-15: Provider-Fehler dieses Laufs, zurückgehalten
@@ -161,6 +165,12 @@ export interface SessionCreateOptions {
   /** EPIC-P97 T97.3: do not hold a start prompt containing a secret. */
   allowSecrets?: boolean;
   naming?: Pick<SessionRecord, "originIntent" | "focus" | "handoverFrom"> & { title: string | null };
+  /**
+   * EPIC-P117 T117.10 (ADR-0155 §3): die Session ist eine technische Einmal-Session — `session.created`
+   * trägt die Art und die Anfrage, dazu `args.secondOpinion` derselben Anfrage. Setzt nur der Hub
+   * (`startIsolatedTarget`); von außen ist es kein Start.
+   */
+  technical?: { kind: SessionTechnical; requestId: string };
 }
 
 export function originFromPrompt(text: string): string | null {
