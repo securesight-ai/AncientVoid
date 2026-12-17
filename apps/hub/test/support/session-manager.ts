@@ -9,7 +9,7 @@
 import { deriveTurnMetrics } from "../../src/features/runs/application/derive.ts";
 import { refuseSpec, refuseSteer } from "@ancientvoid/contracts";
 import { dedupeDiscovered, filterDiscovered, pageDiscovered } from "../../src/features/discovery/domain/dedupe.ts";
-import { defaultOpencodeDataDir, readOpenCodeMirrorDelta } from "../../src/features/discovery/index.ts";
+import { createDiscoveryFeature, defaultDiscoveryIo, defaultOpencodeDataDir } from "../../src/features/discovery/index.ts";
 import { measureEvaluationPhase, readEvaluation } from "../../src/features/runs/application/evaluation.ts";
 import { TurnMetricStore } from "../../src/features/runs/application/turn-metric-store.ts";
 import { AccessNotices } from "../../src/features/access/application/access-notices.ts";
@@ -90,7 +90,7 @@ export function testSessionCollaborators(
   notificationHelpers?: Partial<SessionCollaborators["notifications"]>,
 ): SessionCollaborators {
   return {
-    discovery: { dedupeDiscovered, filterDiscovered, pageDiscovered, defaultOpencodeDataDir, readOpenCodeMirrorDelta },
+    discovery: { dedupeDiscovered, filterDiscovered, pageDiscovered, defaultOpencodeDataDir, readOpenCodeMirrorDelta: createDiscoveryFeature({ claudeCommand: "claude", io: defaultDiscoveryIo() }).api.readOpenCodeMirrorDelta },
     skills: { resolveSkillChain, withSkillChain },
     // EPIC-P106 T106.56: die Fläche wohnt im Hub; Kern-Tests stehen auf dem Doppel, Hub-Tests
     // reichen die echten Verfahren nach (Muster artifactHelpers).
