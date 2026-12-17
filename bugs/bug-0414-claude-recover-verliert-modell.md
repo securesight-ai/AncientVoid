@@ -64,7 +64,7 @@ AssertionError: expected [ 'claude', '-p', …(8) ] to include '--model'
 ## Eingrenzung
 
 `packages/adapters/claude/src/index.ts:229-237` — `recover()` baut `meta` nur mit `resumeSessionId`.
-Der Adapter liest `ctx.model` nirgends (Modellquelle ist allein `meta.model`: `index.ts:128`, `:171`, `:200`); der
+Der Adapter liest `ctx.model` nirgends (Modellquelle ist allein `meta.model`: `index.ts:171`, `:200`, `:206`); der
 Neustartpfad `index.ts:168-176` ruft `buildArgs(meta?.resumeSessionId, undefined, meta?.model, …)` mit
 `meta.model === undefined`. Der Vertrag dokumentiert `AdapterContext.model` in
 `packages/contracts/src/harness/adapter.ts:301-303`. Der Kommentar in
