@@ -1,5 +1,4 @@
 import { secretGuard, type OperationKind, type OperationState, type PendingOperation } from "@ancientvoid/contracts";
-import { approvalsCryptoDefaults } from "./crypto-defaults.ts";
 import type { Hasher } from "./hasher.ts";
 import type { ApprovalsDb } from "./ports.ts";
 import type { OperationsApi } from "./api.ts";
@@ -57,10 +56,9 @@ export class OperationStore implements OperationsApi {
   /** BUG-0320: arguments as approved, for a provider that asks again — memory only. */
   private readonly unredacted = new Map<string, unknown>();
 
-  /** Hasher optional — Default setzt die Feature-Tür (`index.ts`), analog ApprovalService. */
-  constructor(db: ApprovalsDb, hasher?: Hasher) {
+  constructor(db: ApprovalsDb, hasher: Hasher) {
     this.db = db;
-    this.hasher = hasher ?? approvalsCryptoDefaults().hasher;
+    this.hasher = hasher;
   }
 
   private payloadHash(payload: unknown): string {

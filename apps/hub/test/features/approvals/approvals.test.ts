@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { HubDatabase } from "../../../src/composition/db.ts";
 import { createHmac } from "node:crypto";
-import { ApprovalService } from "../../../src/features/approvals/index.ts";
+import { ApprovalService, OperationStore, createApprovalService } from "../../../src/features/approvals/index.ts";
 
 function make(timeoutMs?: number) {
   const db = new HubDatabase(":memory:");
-  const approvals = new ApprovalService(db, timeoutMs);
+  const approvals = createApprovalService(db, timeoutMs);
   return { db, approvals };
 }
 
@@ -132,4 +132,29 @@ describe("ApprovalService (T2.4, ADR-0007)", () => {
     const approved = approvals.list("approved");
     expect(approved.map((r) => r.id)).toEqual([a.id]);
   });
+});
+
+it("T112.124: two instances keep their ID generators and hashers separate", () => {
+  const db = new HubDatabase(":memory:");
+  function pair(tag: string) {
+    const ids = { newId: () => tag };
+    const hasher = { sha256Hex: () => tag, hmacSha256Hex: () => tag };
+    return {
+      approvals: new ApprovalService(db, undefined, ids, hasher),
+      operations: new OperationStore(db, hasher),
+    };
+  }
+  try {
+    const first = pair("first");
+    const second = pair("second");
+    for (const [service, expected] of [[first, "first"], [second, "second"]] as const) {
+      const request = service.approvals.create("s1", "write", "steer.prompt", "go");
+      expect(request.id).toBe(expected);
+      const op = service.operations.create(request.id, "s1", "steer.prompt", {}, 1, null);
+      expect(op.payloadHash).toBe(expected);
+      expect(service.operations.intact(op)).toBe(true);
+    }
+  } finally {
+    db.close();
+  }
 });

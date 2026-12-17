@@ -1,6 +1,5 @@
 /** approvals-Fläche: Freigabe-Warteschlange (ADR-0007) und Protokoll freigegebener Operationen. */
 import { ApprovalService } from "./application/approval-service.ts";
-import { setApprovalsCryptoDefaults } from "./application/crypto-defaults.ts";
 import { OperationStore } from "./application/operation-store.ts";
 import type { ApprovalsApi, OperationsApi } from "./application/api.ts";
 import type { Hasher } from "./application/hasher.ts";
@@ -30,17 +29,14 @@ export function defaultApprovalsCrypto(): { ids: Ids; hasher: Hasher } {
   return { ids: nodeApprovalsIds(), hasher: nodeApprovalsHasher() };
 }
 
-/** Feature-Tür bindet node:crypto-Defaults, bevor Klassen ohne explizite Ports gebaut werden. */
-setApprovalsCryptoDefaults(defaultApprovalsCrypto());
-
 /** Test-/Script-Fabrik: ApprovalService mit node:crypto hinter den Ports. */
 export function createApprovalService(db: ApprovalsDb, timeoutMs?: number): ApprovalService {
-  return timeoutMs === undefined ? new ApprovalService(db) : new ApprovalService(db, timeoutMs);
+  return new ApprovalService(db, timeoutMs, nodeApprovalsIds(), nodeApprovalsHasher());
 }
 
 /** Test-/Script-Fabrik: OperationStore mit node:crypto hinter dem Hasher-Port. */
 export function createOperationStore(db: ApprovalsDb): OperationStore {
-  return new OperationStore(db);
+  return new OperationStore(db, nodeApprovalsHasher());
 }
 
 export function createApprovalsFeature(ports: ApprovalsPorts): ApprovalsBundle {
