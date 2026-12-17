@@ -39,6 +39,9 @@ export interface HarnessFeatures {
   files: boolean;
   /** Continue as a branch with the context so far. */
   contextFork: boolean;
+  /** ADR-0155 §3 (EPIC-P117): der Adapter liest eine Zweitmeinung isoliert —
+   * ohne ausführbare Werkzeuge, ohne Arbeitsbaum. Fehlend heißt aus. */
+  isolatedReview?: boolean;
 }
 
 /** ADR-0018: a harness that accepts follow-ups and can be stopped, and
