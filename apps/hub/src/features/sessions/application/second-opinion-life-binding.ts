@@ -26,6 +26,9 @@ export function secondOpinionLifeDeps(rt: SessionRuntime, opts: Pick<SessionsOpt
   return {
     startTarget: (source, request, prompt, actor) => rt.startIsolatedTarget(source, request, prompt, actor, { nurOffen: true }),
     get: (id) => rt.get(id),
+    list: () => rt.list(),
+    lebt: (id) => rt.live.has(id),
+    istZiel: (project) => ports.dirs.istZiel(project),
     replay: (id) => rt.store.replay(id),
     readBlobText: async (id, hash) => {
       try {

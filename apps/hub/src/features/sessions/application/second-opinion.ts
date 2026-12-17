@@ -131,6 +131,8 @@ export interface SecondOpinionDeps {
   starter?: SecondOpinionStarter | undefined;
   /** T117.11: der Abbruch ist journalisiert — das Ziel stoppen (nur der Lebenszyklus des Hubs). */
   abgebrochen?(link: SecondOpinionLink, actor: string): Promise<void>;
+  /** T117.11: Wiederanlauf (K7) — gleicht die Aufträge der Quelle aus ihrem Journal aus; true = neu lesen. */
+  ausgleichen?(record: SessionRecord, events: readonly NormalizedEvent[]): Promise<boolean>;
 }
 
 interface Stand {
@@ -244,7 +246,7 @@ export class SessionSecondOpinion {
   async projection(sessionId: string): Promise<SecondOpinionProjection> {
     const record = this.deps.get(sessionId);
     if (!record) throw abgelehnt(404, "unknown session", `Session ${sessionId} ist nicht bekannt.`);
-    return foldSecondOpinions(createSecondOpinionState(), (await this.deps.replay(sessionId)).sort((a, b) => a.seq - b.seq));
+    return foldSecondOpinions(createSecondOpinionState(), await this.journalStand(record));
   }
 
   /**
@@ -255,19 +257,25 @@ export class SessionSecondOpinion {
   async abort(sessionId: string, requestId: string, actor: string): Promise<SecondOpinionVersand> {
     const record = this.deps.get(sessionId);
     if (!record) throw abgelehnt(404, "unknown session", `Session ${sessionId} ist nicht bekannt.`);
-    const link = await this.linkOf(sessionId, requestId);
+    const link = await this.linkOf(sessionId, requestId, record);
     if (!link) throw abgelehnt(404, "unknown_request", `Anfrage ${requestId} ist an dieser Quelle nicht bekannt.`);
     if (FINAL.has(link.state)) throw abgelehnt(409, "request_final", `Der Auftrag ist bereits ${link.state}.`);
     await this.deps.journal(record, { kind: "session.second_opinion", requestId, state: "abgebrochen", ...(link.targetSessionId !== null ? { targetSessionId: link.targetSessionId } : {}) });
     // Noch einmal lesen: ein Start, der eben noch `gestartet` trug, steht jetzt im Journal — sein Ziel wird mit gestoppt.
-    const danach = (await this.linkOf(sessionId, requestId)) ?? link;
+    const danach = (await this.linkOf(sessionId, requestId, record)) ?? link;
     await this.deps.abgebrochen?.({ ...danach, state: "abgebrochen" }, actor);
     return { request: danach.request, state: danach.state, ...(danach.targetSessionId !== null ? { targetSessionId: danach.targetSessionId } : {}) };
   }
 
-  private async linkOf(sessionId: string, requestId: string): Promise<SecondOpinionLink | undefined> {
-    const events = (await this.deps.replay(sessionId)).sort((a, b) => a.seq - b.seq);
-    return foldSecondOpinions(createSecondOpinionState(), events).requests.find((link) => link.requestId === requestId);
+  /** Das Journal der Quelle in Ordnung — nach dem Ausgleich (K7), der etwas getragen haben kann. */
+  private async journalStand(record: SessionRecord, gelesen?: readonly NormalizedEvent[]): Promise<NormalizedEvent[]> {
+    const events = gelesen ?? (await this.deps.replay(record.id));
+    const geaendert = await this.deps.ausgleichen?.(record, events);
+    return [...(geaendert ? await this.deps.replay(record.id) : events)].sort((a, b) => a.seq - b.seq);
+  }
+
+  private async linkOf(sessionId: string, requestId: string, record: SessionRecord): Promise<SecondOpinionLink | undefined> {
+    return foldSecondOpinions(createSecondOpinionState(), await this.journalStand(record)).requests.find((link) => link.requestId === requestId);
   }
 
   /** Die Ansprüche der Freigabe: Akteur, Anfrage, Quelle, Bezug, Ziel, Blindmodus und den Hash des aktuellen Entwurfs. */
@@ -304,7 +312,7 @@ export class SessionSecondOpinion {
     if (fähigkeiten.isolatedReview !== true) {
       throw abgelehnt(422, "target_not_isolated", `Adapter „${wunsch.adapter}“ liest keine isolierte Zweitmeinung (es fehlt isolatedReview).`);
     }
-    const events = (await this.deps.replay(sessionId)).sort((a, b) => a.seq - b.seq);
+    const events = await this.journalStand(record);
     if (technicalTarget(events)) {
       throw abgelehnt(422, "source_is_target", "Eine Zweitmeinung einer Zweitmeinung gibt es nicht — diese Session ist selbst technisches Ziel.");
     }

@@ -8,7 +8,7 @@ import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { SecondOpinionEvent } from "@ancientvoid/contracts";
-import { erwarteAuftraege, lebensHub, type LebensHub } from "./review-session.support.ts";
+import { ZIELANTWORT, erwarteAuftraege, lebensHub, type LebensHub } from "./review-session.support.ts";
 
 const MENSCH = "pixel-9";
 const STEUERUNG_NUR_SOURCE = (hub: LebensHub) => hub.aufrufe.steers.filter((s) => s.adapter === "quelle").length;
@@ -85,6 +85,39 @@ describe("Review-Lebenszyklus der Zweitmeinung (EPIC-P117 T117.11, ADR-0155 §3,
     }
   });
 
+  it("Verspätetes Ergebnis: Abbruch in `gestartet`, danach liefert das Ziel doch eines → Zustand bleibt `abgebrochen`, `session.second_opinion_late` journalisiert, kein `result`, keine Steuerung der Quelle", async () => {
+    const hub = await lebensHub();
+    try {
+      const quelle = await hub.quelle();
+      const anfrage = hub.anfrage(quelle);
+      await hub.senden(hub.token(MENSCH), quelle.id, anfrage);
+      const a = await hub.abbrechen(hub.token(MENSCH), quelle.id, anfrage.requestId);
+      expect(a.statusCode, a.body).toBe(200);
+      expect(a.json()).toMatchObject({ state: "abgebrochen" });
+      expect(hub.aufrufe.stops).toContain("ziel");
+      const zugriffe = STEUERUNG_NUR_SOURCE(hub);
+      const zielId = (a.json() as { targetSessionId: string }).targetSessionId;
+
+      // Nach dem Stopp verwirft der Hub Adapter-Ereignisse („after stop dropped"). Ein Ergebnis, das gleichwohl
+      // im Journal des Ziels landet — ein Prozess, der den Stopp überlebte und während der Pause schrieb —, ist
+      // verspätet: der Wiederanlauf hält es fest, wirkungslos.
+      const letztes = (await hub.ereignisse(zielId)).at(-1)!;
+      await hub.store.append(zielId, [{ seq: letztes.seq + 1, ts: new Date(Date.now() + 1000).toISOString(), sessionId: zielId, type: "assistant", summary: "ziel: Antwort", payload: { text: ZIELANTWORT }, blobRef: null }]);
+      hub.now += 60_000;
+      await hub.neuGestartet();
+      const late = (await hub.ereignisse(quelle.id)).find((e) => e.payload.kind === "session.second_opinion_late");
+      expect(late?.payload).toMatchObject({ requestId: anfrage.requestId, seq: expect.any(Number), bytes: new TextEncoder().encode(ZIELANTWORT).length });
+      const link = (await hub.auftraege(quelle.id))[0]!;
+      expect(link.state).toBe("abgebrochen");
+      expect(link.result).toBeNull();
+      expect(link.late).toBe(1);
+      expect(STEUERUNG_NUR_SOURCE(hub)).toBe(zugriffe);
+      expect(nichtWurdeGesteuert(await hub.ereignisse(quelle.id))).toEqual([]);
+    } finally {
+      await hub.close();
+    }
+  });
+
   it("Abbruch in `vorbereitet`: Start-Rennen — der Abbruch gewinnt, null Ziel-Starts, kein Verzeichnis", async () => {
     const hub = await lebensHub();
     try {
@@ -152,6 +185,74 @@ describe("Review-Lebenszyklus der Zweitmeinung (EPIC-P117 T117.11, ADR-0155 §3,
     }
   });
 
+  it("Wiederanlauf: vorbereitet ohne Ziel → abgebrochen; abgebrochen, Ziel lebt noch → Stopp nachgeholt", async () => {
+    const hub = await lebensHub({ starter: "fake-nichts" });
+    try {
+      const quelle = await hub.quelle();
+      const anfrage = hub.anfrage(quelle);
+      await hub.senden(hub.token(MENSCH), quelle.id, anfrage);
+      expect(await hub.auftraege(quelle.id)).toMatchObject([{ state: "vorbereitet" }]);
+      hub.now += 60_000; // ein Neustart kostet Zeit — was älter ist, stammt aus dem toten Lauf
+      hub.starter = "leben";
+      await hub.neuGestartet();
+      const projection = await hub.get(hub.token(MENSCH), `/api/sessions/${quelle.id}/second-opinion`);
+      expect(projection.statusCode, projection.body).toBe(200);
+      expect((projection.json() as { requests: unknown[] }).requests).toMatchObject([{ requestId: anfrage.requestId, state: "abgebrochen", reason: "hub_restart_before_target" }]);
+      const neu = hub.anfrage(quelle);
+      expect((await hub.senden(hub.token(MENSCH), quelle.id, neu)).statusCode).toBe(202);
+
+      // Abgebrochen im Journal, das Ziel läuft noch (der Stopp blieb nach einem Absturz aus): der Ausgleich holt ihn nach.
+      const link = (await hub.auftraege(quelle.id)).find((l) => l.requestId === neu.requestId)!;
+      expect(hub.sessions.get(link.targetSessionId!)?.status).toBe("working");
+      const live = hub.sessions.openStopped(quelle.id)!;
+      await hub.sessions.emitSystem(live, "session.second_opinion", { requestId: neu.requestId, state: "abgebrochen", targetSessionId: link.targetSessionId });
+      // Der nächste Blick auf die Quelle holt den Stopp nach — nur das Ziel, die Quelle nicht.
+      expect((await hub.get(hub.token(MENSCH), `/api/sessions/${quelle.id}/second-opinion`)).statusCode).toBe(200);
+      expect(hub.aufrufe.stops).toContain("ziel");
+      expect(hub.sessions.get(link.targetSessionId!)?.status).toBe("stopped");
+    } finally {
+      await hub.close();
+    }
+  });
+
+  it("Wiederanlauf: vorbereitet, Ziel vorhanden → `gestartet` nachgetragen; gestartet, Ziel unterbrochen → `target_interrupted`, null automatische Fortsetzungen; gestartet, Ziel fertig → `fertig` nachgetragen", async () => {
+    const hub = await lebensHub({ starter: "fake-ohne-journal" });
+    try {
+      const gefunden = await hub.quelle();
+      await hub.senden(hub.token(MENSCH), gefunden.id, hub.anfrage(gefunden));
+      expect(await hub.auftraege(gefunden.id)).toMatchObject([{ state: "vorbereitet" }]);
+      hub.now += 60_000;
+      hub.starter = "leben";
+      await hub.neuGestartet();
+      const [link] = await erwarteAuftraege(hub, gefunden.id, (links) => FINAL_STATE(links[0]?.state));
+      const folge = (await hub.ereignisse(gefunden.id)).filter((e) => e.payload.kind === "session.second_opinion").map((e) => e.payload.state);
+      expect(folge.slice(0, 3)).toEqual(["vorbereitet", "gestartet", "fehlgeschlagen"]);
+      expect(link.reason).toBe("target_interrupted");
+      // Nie fortgesetzt, sondern freigegeben: das Ziel steht auf `stopped`, ohne einen weiteren Zug bekommen zu haben.
+      expect(hub.sessions.get(link.targetSessionId!)?.status).toBe("stopped");
+      expect(hub.aufrufe.steers.filter((s) => s.adapter !== "quelle")).toEqual([]);
+    } finally {
+      await hub.close();
+    }
+    const fertig = await lebensHub({ starter: "fake-gestartet" });
+    try {
+      const quelle = await fertig.quelle();
+      await fertig.senden(fertig.token(MENSCH), quelle.id, fertig.anfrage(quelle));
+      expect(await fertig.auftraege(quelle.id)).toMatchObject([{ state: "gestartet" }]);
+      fertig.steuerung.get("ziel")!.accept();
+      const zielId = (await fertig.auftraege(quelle.id))[0]!.targetSessionId!;
+      await expect.poll(() => fertig.sessions.get(zielId)?.status, { timeout: 10_000 }).toBe("idle");
+      fertig.now += 60_000;
+      fertig.starter = "leben";
+      await fertig.neuGestartet();
+      const [link] = await erwarteAuftraege(fertig, quelle.id, (links) => links[0]?.state === "fertig");
+      expect(link.result?.blobRef).toMatch(/^sha256:/);
+      expect((await fertig.ereignisse(quelle.id)).filter((e) => e.payload.kind === "session.second_opinion").map((e) => e.payload.state)).toEqual(["vorbereitet", "gestartet", "fertig"]);
+    } finally {
+      await fertig.close();
+    }
+  });
+
   it("Lesen: GET liefert die Projektion mit Zuständen; ohne Token 401; Abbruch als Agent 403", async () => {
     const hub = await lebensHub();
     try {
@@ -174,3 +275,4 @@ describe("Review-Lebenszyklus der Zweitmeinung (EPIC-P117 T117.11, ADR-0155 §3,
   });
 });
 
+const FINAL_STATE = (state?: string) => state === "fertig" || state === "fehlgeschlagen" || state === "abgebrochen";

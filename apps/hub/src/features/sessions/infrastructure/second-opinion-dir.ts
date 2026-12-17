@@ -34,5 +34,6 @@ export function createSecondOpinionDirs(dataDir: string, warn: (msg: string, fie
         warn(WARNUNG, { path, err: err instanceof Error ? err.message : String(err) });
       }
     },
+    istZiel,
   };
 }

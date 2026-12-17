@@ -1,7 +1,7 @@
 /**
  * EPIC-P112 T112.52 — Konstruktor-Verdrahtung für SessionRuntime (N11).
  */
-import type { HubLogger } from "@ancientvoid/contracts";
+import type { HubLogger, NormalizedEvent, SessionRecord } from "@ancientvoid/contracts";
 import { ApprovalFlow } from "./approval-flow.ts";
 import { BudgetGuard } from "../domain/budget-guard.ts";
 import { ToolPermissions, type ToolGate } from "./tool-permissions.ts";
@@ -289,7 +289,12 @@ export function bootstrapSessionRuntime(rt: SessionRuntime, opts: SessionsOption
         clock,
         ports: opts.secondOpinion,
         ...(secondOpinionStarter ? { starter: secondOpinionStarter } : {}),
-        ...(secondOpinionLife ? { abgebrochen: (link: SecondOpinionLink, actor: string) => secondOpinionLife.abgebrochen(link, actor) } : {}),
+        ...(secondOpinionLife
+          ? {
+              abgebrochen: (link: SecondOpinionLink, actor: string) => secondOpinionLife.abgebrochen(link, actor),
+              ausgleichen: (record: SessionRecord, events: readonly NormalizedEvent[]) => secondOpinionLife.ausgleichen(record, events),
+            }
+          : {}),
       })
     : undefined;
   // EPIC-P117 T117.10 (ADR-0155 §3): der Start des isolierten Ziels — nur mit Häfen der Zweitmeinung, sonst laut 501 an der Fassade.

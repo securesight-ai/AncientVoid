@@ -51,6 +51,8 @@ export interface SessionRecoverDeps {
     payload: Record<string, unknown>,
   ) => Promise<void>;
   list: () => SessionRecord[];
+  /** EPIC-P117 T117.11 (K7): Ausgleich der Aufträge der Zweitmeinung nach einem Neustart — einmal, nach den Sessions. */
+  secondOpinionAusgleich?(): Promise<void>;
   hasSeenInput: (sessionId: string, inputId: string) => boolean;
   dropOrphanedTools: (session: LiveSession) => Promise<void>;
   healWaitingApproval: (

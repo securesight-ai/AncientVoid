@@ -288,6 +288,7 @@ export async function lebensHub(optionen: { starter?: StarterArt; timeoutMs?: nu
           return dirs.make(requestId);
         },
         remove: (path) => dirs.remove(path),
+        istZiel: (path) => dirs.istZiel(path),
       },
       ...(hub.starter === "leben" ? {} : { start: fakeStarter() }),
     };

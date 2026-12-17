@@ -207,6 +207,7 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     endActivity: (id, aid, c) => rt.endActivity(id, aid, c),
     scheduleDrain: (id) => uc.queueFlow.scheduleDrain(id),
     persist: (r) => rt.persist(r),
+    secondOpinionAusgleich: () => rt.secondOpinionLifeUC?.recover() ?? Promise.resolve(),
   });
 
   const heartbeatUC = new SessionHeartbeat({

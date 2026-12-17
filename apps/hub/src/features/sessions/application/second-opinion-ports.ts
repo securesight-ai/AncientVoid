@@ -40,6 +40,8 @@ export interface SecondOpinionDirs {
   make(requestId: string): Promise<string>;
   /** Entfernt das Verzeichnis; ein Fehlschlag oder ein fremder Pfad wird gemeldet, nie geworfen. */
   remove(path: string): Promise<void>;
+  /** Erkennt das Verzeichnis eines Ziels (T117.11): der Wiederanlauf liest nur die Journale von Zielen und ihren Quellen. */
+  istZiel(path: string): boolean;
 }
 
 /**
