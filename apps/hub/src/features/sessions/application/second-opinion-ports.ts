@@ -31,6 +31,17 @@ export interface SecondOpinionOrder {
   prompt: string;
 }
 
+/**
+ * Ein leeres Verzeichnis je Ziel (ADR-0155 §3 „Ziel“, T117.10): ohne Git, ohne Arbeitsbaum. Der Hub
+ * legt es an und entfernt es nach dem Endzustand. Implementierung: `createSecondOpinionDirs`.
+ */
+export interface SecondOpinionDirs {
+  /** Der Pfad für diese Anfrage — jedes Mal derselbe; wirft bei einer Anfrage-ID, die keine UUID ist. */
+  make(requestId: string): Promise<string>;
+  /** Entfernt das Verzeichnis; ein Fehlschlag oder ein fremder Pfad wird gemeldet, nie geworfen. */
+  remove(path: string): Promise<void>;
+}
+
 /** Startet das technische Ziel (T117.11). Wirft, wenn nichts gestartet wurde. */
 export interface SecondOpinionStarter {
   start(order: SecondOpinionOrder): Promise<void>;
@@ -42,6 +53,8 @@ export interface SecondOpinionPorts {
   consent: SecondOpinionConsent;
   diff: SecondOpinionDiffPort;
   start: SecondOpinionStarter;
+  /** EPIC-P117 T117.10: die Ziel-Verzeichnisse. */
+  dirs: SecondOpinionDirs;
 }
 
 /** Der Zielstart ist an diesem Hub nicht umgesetzt (T117.11) — die Route antwortet 501, nach `vorbereitet`. */

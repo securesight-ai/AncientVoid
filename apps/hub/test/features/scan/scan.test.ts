@@ -100,6 +100,25 @@ describe("AC-P80-K5: Volltext als Blob, Zeile klein", () => {
   });
 });
 
+describe("T112.124: I/O pro Instanz", () => {
+  it("zwei Dienste rufen das Backend jeweils über ihr eigenes httpGet", async () => {
+    const urls = (hits: string[]): ScanIo["httpGet"] => async (url) => {
+      hits.push(url);
+      if (url.endsWith("/api/scan")) return { ok: true, status: 200, json: async () => servicesFixture } as Response;
+      return { ok: true, status: 200, json: async () => ({ ok: true }) } as Response;
+    };
+    const hitsA: string[] = [];
+    const hitsB: string[] = [];
+    const a = new ScanService(config(), deps(urls(hitsA)), dir);
+    const b = new ScanService(config(), deps(urls(hitsB)), join(dir, "zweiter"));
+    const res = await a.scanNow({ target: "100.113.133.42", profile: "services" }, null);
+    if (!res.ok) throw new Error(res.error);
+    expect(hitsA.length).toBeGreaterThan(0);
+    expect(hitsB).toEqual([]);
+    expect(b.jobs()).toEqual([]);
+  });
+});
+
 describe("AC-P80-K7: Zustand aus Journal rekonstruierbar", () => {
   it("ein zweiter Dienst auf demselben Verzeichnis kennt Job und Detail", async () => {
     const a = new ScanService(config(), deps(), dir);

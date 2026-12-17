@@ -144,7 +144,7 @@ export function ChatTurns({
           {item.kind === "event" ? (
             <EventRow inspectTurn={item.event.seq === latestMessage && prompt !== null ? inspectTurn : undefined}
               inspecting={inspecting && item.event.seq === latestMessage}
-              event={item.event} expanded={expanded.has(item.event.seq) || (inspecting && item.event.seq >= inspected && item.event.type === "thinking")} onToggleExpand={() => onToggleExpand(item.event.seq)} toolResult={undefined} onJump={onJump} sessionRef={sessionRef} showActor={multiActor} fileLinks={fileLinks} hostId={hostId ?? null} />
+              event={item.event} expanded={expanded.has(item.event.seq) || (inspecting && item.event.seq >= inspected && item.event.type === "thinking")} onToggleExpand={() => onToggleExpand(item.event.seq)} toolResult={undefined} onJump={onJump} sessionRef={sessionRef} showActor={multiActor} fileLinks={fileLinks} hostId={hostId ?? null} turnModel={item.turnModel?.state === "applied" ? item.turnModel.model : undefined} turnModelUnconfirmed={item.turnModel?.state === "unconfirmed"} />
           ) : item.kind === "artifacts" ? (
             <ArtifactCards item={item} sessionId={sessionId} hostId={hostId} onOpenFile={onOpenFile} />
           ) : item.kind === "kontext" ? (

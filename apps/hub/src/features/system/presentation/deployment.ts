@@ -1,5 +1,4 @@
 import type { DeploymentIdentity } from "@ancientvoid/contracts";
-import { systemIo } from "../application/io-defaults.ts";
 import type { SystemIo } from "../application/ports.ts";
 
 function revision(root: string, io: SystemIo): string | null {
@@ -16,7 +15,7 @@ function dirty(root: string, io: SystemIo): boolean | null {
  * Runtime identity is captured once, not silently changed by a later pull.
  * EPIC-P112 T112.36: git/version.json hinter SystemIo (kein node:* in presentation).
  */
-export function deploymentIdentity(root: string, pwaDir?: string, io: SystemIo = systemIo()): () => DeploymentIdentity {
+export function deploymentIdentity(root: string, pwaDir: string | undefined, io: SystemIo): () => DeploymentIdentity {
   const runtimeSha = revision(root, io);
   const runtimeDirty = dirty(root, io);
   let checkoutSha = runtimeSha;

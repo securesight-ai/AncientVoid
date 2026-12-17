@@ -44,11 +44,15 @@ describe("Wächter der Zweitmeinung (EPIC-P117 T117.9, ADR-0155 §3)", () => {
     try {
       const { id, seq } = await hub.quelle(FRAGE);
       const handy = hub.token("pixel-9");
-      for (const [adapter, error] of [["dummy", "target_not_isolated"], ["gibt-es-nicht", "target_unavailable"]] as const) {
+      for (const [adapter, error] of [["quelle", "target_not_isolated"], ["gibt-es-nicht", "target_unavailable"]] as const) {
         const res = await vorschau(hub, handy, id, { requestId: randomUUID(), kind: "message", subject: { seq }, adapter, model: null, blind: false });
         expect(res.statusCode, res.body).toBe(422);
         expect(res.json()).toMatchObject({ error, detail: expect.stringContaining(adapter) });
       }
+      expect(hub.starts).toEqual([]);
+      // Seit T117.10 meldet der Dummy `isolatedReview` (nichts in ihm ist ausführbar) — er passiert den Wächter der Vorschau.
+      const dummy = await vorschau(hub, handy, id, { requestId: randomUUID(), kind: "message", subject: { seq }, adapter: "dummy", model: null, blind: false });
+      expect(dummy.statusCode, dummy.body).toBe(200);
       expect(hub.starts).toEqual([]);
     } finally {
       await hub.close();

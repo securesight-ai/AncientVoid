@@ -14,6 +14,7 @@ import { registerIdentityRoutes } from "../features/identity/presentation/identi
 import { registerApprovalsRoutes } from "../features/approvals/presentation/approvals.routes.ts";
 import { peerGetJson } from "../features/search/infrastructure/peer-get-json.ts";
 import { registerSearchRoutes } from "../features/search/presentation/search.routes.ts";
+import { defaultCodeIo } from "../features/code/index.ts";
 import { registerCodeRoutes } from "../features/code/presentation/code.routes.ts";
 import { registerEntireRoutes } from "../features/entire/presentation/entire.routes.ts";
 import { registerSwarmRoutes } from "../features/swarm/presentation/swarm.routes.ts";
@@ -34,9 +35,8 @@ import { gitSessionDiff } from "../features/sessions/infrastructure/session-diff
 
 export function registerCoreRoutes(app: FastifyInstance, deps: LiveDeps, w: AppWiring): void {
   const { routeDeps, workspace, hostId, projectRoots, sessions, callerLabel, sessionCtx, startedAt, loops, webauthnRoutes, isProjectPathAllowed, projectTarget, indexingInFlight, knowledge, skills } = w;
-  // T112.36: SystemIo-Defaults bevor Deployment/Health die Ports nutzen.
-  wireSystem();
   registerSystemRoutes(app, {
+    io: wireSystem().io,
     hostId: hostId,
     hostLabel: routeDeps.hostLabel,
     startedAt: startedAt,
@@ -90,7 +90,7 @@ export function registerCoreRoutes(app: FastifyInstance, deps: LiveDeps, w: AppW
   });
   const codeDeps: RouteDepsVon<typeof registerCodeRoutes> = { diagnostics: routeDeps.diagnostics, trust: routeDeps.trust, ...(deps.dataDir ? { dataDir: deps.dataDir } : {}), ...(deps.attachments ? { attachments: deps.attachments } : {}), ...(deps.settings ? { settings: deps.settings } : {}), ...(deps.actions ? { actions: deps.actions } : {}) };
   registerCodeRoutes(app, {
-    sessionDiff: gitSessionDiff,
+    io: defaultCodeIo(), sessionDiff: gitSessionDiff,
     deps: codeDeps,
     projectRoots: projectRoots,
     sessions,

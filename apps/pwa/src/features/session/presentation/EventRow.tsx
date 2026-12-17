@@ -37,6 +37,8 @@ function EventRowView({
   showActor = false,
   fileLinks,
   hostId,
+  turnModel,
+  turnModelUnconfirmed = false,
 }: {
   event: NormalizedEvent;
   inspecting?: boolean;
@@ -55,6 +57,10 @@ function EventRowView({
   fileLinks?: FileLinkContext;
   /** EPIC-P92: Sitzung auf einem fremden Host — Anhänge der Nachricht lädt der Betrachter über die Fleet-Strecke. */
   hostId?: string | null;
+  /** EPIC-P117 (ADR-0155 §2): der eigene Prompt lief auf diesem Modell — vom Echo des Hubs gemeldet. */
+  turnModel?: string | undefined;
+  /** EPIC-P117: die Wahl war getroffen, aber das Echo des Hubs fehlt — sie gilt als nicht angewendet. */
+  turnModelUnconfirmed?: boolean;
 }) {
   const { event, state: fullText } = useFullEvent(rowEvent, useSessionApi());
   const time = stampLabel(event.ts);
@@ -209,6 +215,16 @@ function EventRowView({
         </span>
         <span>{time}</span>
       </div>
+      {turnModel && (
+        <span class="badge waiting" data-testid="turn-model">
+          {tSession("session.turn_model_with", { model: turnModel })}
+        </span>
+      )}
+      {turnModelUnconfirmed && (
+        <div class="reply-error" role="alert">
+          {tSession("session.turn_model_unconfirmed")}
+        </div>
+      )}
       {event.type === "assistant" ? (
         <Markdown class="summary prose" text={visible} fileLinks={fileLinks} />
       ) : (
@@ -249,5 +265,5 @@ function copyText(event: NormalizedEvent): string {
  * purpose: they are recreated each render but do the same for this row. */
 export const EventRow = memo(
   EventRowView,
-  (a, b) => a.inspecting === b.inspecting && a.inspectTurn === b.inspectTurn && a.event === b.event && a.expanded === b.expanded && a.toolResult === b.toolResult && a.sessionRef === b.sessionRef && a.showActor === b.showActor,
+  (a, b) => a.inspecting === b.inspecting && a.inspectTurn === b.inspectTurn && a.event === b.event && a.expanded === b.expanded && a.toolResult === b.toolResult && a.sessionRef === b.sessionRef && a.showActor === b.showActor && a.turnModel === b.turnModel && a.turnModelUnconfirmed === b.turnModelUnconfirmed,
 );

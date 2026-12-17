@@ -34,8 +34,8 @@ export interface ScanSettings {
 }
 
 export interface ScanServiceDeps {
-  /** Fehlt er, greift die Feature-Tür-Default (scanIo). */
-  io?: ScanIo;
+  /** Datei-/Crypto-/HTTP-I/O dieser Instanz — infrastructure liefert `createNodeScanIo()`. */
+  io: ScanIo;
   approvals?: ScanApprovals;
   operations?: ScanOperations;
   /** EPIC-P93: der SettingsStore des Hubs (Schlüssel `pentest.backend.<id>.llmProfile`). */

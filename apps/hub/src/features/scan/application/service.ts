@@ -10,9 +10,7 @@ import {
   type ScanToolDecl,
 } from "@ancientvoid/contracts";
 import { ScanBackendError } from "./backend.ts";
-import { scanIo } from "./io-defaults.ts";
 import { createScanJournal, type ScanJournal } from "./journal.ts";
-import type { ScanIo } from "./ports.ts";
 import { buildScanBackends, collectTargets, type ScanBackendEntry } from "./service-backends.ts";
 import {
   beginJob,
@@ -53,7 +51,7 @@ type ScanCall<T> = ({ ok: true } & T) | { ok: false; error: string };
 
 export class ScanService {
   private readonly config: ScanServiceConfig;
-  private readonly deps: ScanServiceDeps & { io: ScanIo };
+  private readonly deps: ScanServiceDeps;
   private readonly journal: ScanJournal;
   private readonly backends: ScanBackendEntry[];
   private statusCache: PentestStatus;
@@ -61,8 +59,8 @@ export class ScanService {
 
   constructor(config: ScanServiceConfig, deps: ScanServiceDeps, dir: string) {
     this.config = config;
-    const io = deps.io ?? scanIo();
-    this.deps = { ...deps, io };
+    const { io } = deps;
+    this.deps = deps;
     this.journal = createScanJournal(io, dir, { windowHours: config.windowHours });
     this.backends = buildScanBackends(config, io);
     this.statusCache = this.summaryStatus();

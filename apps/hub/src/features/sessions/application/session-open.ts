@@ -25,6 +25,7 @@ import type {
 } from "./ports.ts";
 import type { Workplace, WorktreeBasis } from "./workspace-ports.ts";
 import type { SessionRules } from "./session-rules.ts";
+import { noteOnceSession, TECHNICAL_TARGET_DETAILS } from "../domain/technical-target.ts";
 import type { LeadGuard, LeadGuardContext } from "./lead-guard.ts";
 import { createLeadStand, foldLeadStand } from "../domain/session-links.ts";
 
@@ -275,6 +276,8 @@ export class SessionOpen {
       await this.deps.emitSystem(session, "session.activities_reset", {});
     }
     const events = await this.deps.store.replay(session.record.id);
+    // EPIC-P117 T117.10 (ADR-0155 §3): der letzte Ort vor jedem Wieder-Öffnen — eine Einmal-Session wird nie wieder geöffnet.
+    if (noteOnceSession(session, events)) return { ok: false, detail: TECHNICAL_TARGET_DETAILS.einmalSession };
     // EPIC-P117 T117.14 (ADR-0155 §4 „Wächter“): wer nicht führt, setzt nichts fort — die Aufrufer prüfen vorher, hier gilt es unmittelbar vor dem Start.
     session.lead ??= foldLeadStand(createLeadStand(), events);
     const locked = () => this.deps.lead.refusal(session, launch);

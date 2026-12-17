@@ -24,6 +24,7 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
     midTurnInput, delivery, chooseDelivery, leaseHeld, online, adapterEnhance,
     adapterCommands, draft, sendText, sendReply, stop, promptVerlaufTick, queueTick,
     turnRunning, running, agentQuestion, filter, setFilter, activeTab, setActiveTab,
+    turnModel, setTurnModel,
   } = v;
 
   return !tile?.only ? (
@@ -84,7 +85,16 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
           features={features}
           api={api}
           onChanged={(patch: Record<string, unknown>) => setRecord((prev: Record<string, unknown>) => ({ ...prev, ...patch }))}
+          turnModel={turnModel}
+          onTurnModel={setTurnModel}
+          online={online}
         />
+      )}
+      {controlsFolded && turnModel && (
+        <div class="composer-actions" data-testid="turn-model-prepared">
+          <span class="badge waiting">{tSession("session.turn_model_prepared", { model: turnModel })}</span>
+          <Button onClick={() => setTurnModel("")}>{tSession("session.turn_model_clear")}</Button>
+        </div>
       )}
       {!controlsFolded && (showReply || status !== "stopped") && (
         <div class="dock-actions">

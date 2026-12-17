@@ -10,7 +10,8 @@ import {
 } from "@ancientvoid/contracts";
 import { buildSecondOpinionDraft, type SecondOpinionChosen, type SecondOpinionDraft } from "../domain/second-opinion-draft.ts";
 import { bezugText, consentStaleReason, liesConsent, type ConsentStaleReason, type SecondOpinionAnfrage, type SecondOpinionClaims } from "../domain/second-opinion-consent.ts";
-import { budgetErschoepft, gleicheAbsicht, istZweitmeinungsZiel, offenerAuftrag } from "../domain/second-opinion-rules.ts";
+import { budgetErschoepft, gleicheAbsicht, offenerAuftrag } from "../domain/second-opinion-rules.ts";
+import { technicalTarget } from "../domain/technical-target.ts";
 import { createSecondOpinionState, foldSecondOpinions, type SecondOpinionLink, type SecondOpinionProjection } from "../domain/session-links.ts";
 import type { Clock } from "../domain/clock.ts";
 import type { GeheimnisGehalten } from "./ports.ts";
@@ -257,7 +258,7 @@ export class SessionSecondOpinion {
       throw abgelehnt(422, "target_not_isolated", `Adapter „${wunsch.adapter}“ liest keine isolierte Zweitmeinung (es fehlt isolatedReview).`);
     }
     const events = (await this.deps.replay(sessionId)).sort((a, b) => a.seq - b.seq);
-    if (istZweitmeinungsZiel(events)) {
+    if (technicalTarget(events)) {
       throw abgelehnt(422, "source_is_target", "Eine Zweitmeinung einer Zweitmeinung gibt es nicht — diese Session ist selbst technisches Ziel.");
     }
     if (budgetErschoepft(record)) {

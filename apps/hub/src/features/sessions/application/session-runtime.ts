@@ -52,6 +52,8 @@ import type { SessionTurn } from "./session-turn.ts";
 import type { SessionEvents } from "./session-events.ts";
 import type { SessionRules } from "./session-rules.ts";
 import { SecondOpinionRefused, type SessionSecondOpinion, type SecondOpinionVersand, type SecondOpinionVorschau, type SecondOpinionWunsch } from "./second-opinion.ts";
+import type { IsolatedTargetStart, IsolatedTargetStarter } from "./isolated-target.ts";
+import type { SecondOpinionRequest } from "@ancientvoid/contracts";
 
 export type { SessionsOptions } from "./sessions-options.ts";
 export type { AdapterUsageSnapshot } from "./session-queries.ts";
@@ -154,6 +156,8 @@ export class SessionRuntime {
   handoverUC!: SessionHandover;
   /** EPIC-P117 T117.9: gesetzt, wenn `SessionsOptions.secondOpinion` die Häfen bringt — sonst antworten die Routen 501. */
   secondOpinionUC: SessionSecondOpinion | undefined;
+  /** EPIC-P117 T117.10: gesetzt wie `secondOpinionUC` — sonst antwortet `startIsolatedTarget` 501. */
+  isolatedTargetUC: IsolatedTargetStarter | undefined;
   metricsUC!: SessionMetrics;
   artifactsUC!: SessionArtifacts;
   titlesUC!: SessionTitles;
@@ -279,7 +283,8 @@ export class SessionRuntime {
     return this.accessFile ? this.collaborators.access.secretHold(this.accessFile.state().path, input) : null;
   }
   withAccessHint(session: LiveSession, typed: string, delivered: string): string {
-    if (!this.accessFile || !this.accessCommand || session.accessHinted || isLoopAdapter(session.record.adapter)) return delivered;
+    // T117.10: eine technische Einmal-Session bekommt ihren Prompt wortgleich — ohne Zugriffshinweis.
+    if (!this.accessFile || !this.accessCommand || session.accessHinted || session.technical === true || isLoopAdapter(session.record.adapter)) return delivered;
     if (!typed.trim() || typed.trimStart().startsWith("/")) return delivered;
     const hint = this.collaborators.access.accessHint(this.accessFile.state(), this.accessCommand);
     if (!hint) return delivered;
@@ -334,6 +339,13 @@ export class SessionRuntime {
       throw new SecondOpinionRefused(501, { error: "second_opinion_not_wired", detail: "Zweitmeinung ist an diesem Hub nicht eingerichtet (SessionsOptions.secondOpinion fehlt)." });
     }
     return this.secondOpinionUC;
+  }
+  /** EPIC-P117 T117.10: startet das isolierte Ziel einer Zweitmeinung (ADR-0155 §3) — die Ziel-Session oder ein gemeldeter Fehler; ohne Häfen laut 501. */
+  async startIsolatedTarget(source: SessionRecord, request: SecondOpinionRequest, prompt: string, actor?: string): Promise<IsolatedTargetStart> {
+    if (!this.isolatedTargetUC) {
+      throw new SecondOpinionRefused(501, { error: "second_opinion_not_wired", detail: "Zweitmeinung ist an diesem Hub nicht eingerichtet (SessionsOptions.secondOpinion fehlt)." });
+    }
+    return this.isolatedTargetUC.start(source, request, prompt, actor);
   }
   async backfillTurnMetrics(): Promise<number> { return this.queries.backfillTurnMetrics(); }
   runEstimate(sessionId: string): RunEstimate | null { return this.queries.runEstimate(sessionId); }

@@ -2,9 +2,7 @@
  * EPIC-P106 T106.57: die Code-Fläche (Suche, Blättern, Dateien, Formate, Feedback).
  * Öffentliche API der Fläche — andere Flächen reden über ihre eigenen Ports mit ihr,
  * nur der Composition Root bindet sie direkt (`composition/code.ts`).
- * EPIC-P112 T112.29: CodeIo-Defaults (node:* hinter Ports).
  */
-import { setCodeIoDefaults } from "./application/io-defaults.ts";
 import { isProjectPathAllowed } from "./application/project-roots.ts";
 import type { CodeIo } from "./application/ports.ts";
 import { saveWorkspaceText } from "./infrastructure/edit-text.ts";
@@ -12,12 +10,9 @@ import { fileMeta, mimeOf, resolveFile } from "./infrastructure/explorer.ts";
 import { languageOf } from "./infrastructure/file.ts";
 import { createNodeCodeIo } from "./infrastructure/node-io.ts";
 
-/** Feature-Tür bindet node:*-Defaults, bevor Module ohne explizite Ports laufen. */
 export function defaultCodeIo(): CodeIo {
   return createNodeCodeIo();
 }
-
-setCodeIoDefaults(defaultCodeIo());
 
 export { searchCode, definitionPattern } from "./infrastructure/search.ts";
 export { readCodeFile, readCodeFileAt, containedFile, workspaceIdentity, languageOf } from "./infrastructure/file.ts";
@@ -52,7 +47,6 @@ export interface CodeApi {
 }
 
 export function createCodeFeature(ports: CodePorts): CodeApi {
-  setCodeIoDefaults(ports.io);
   return {
     resolveFile,
     fileMeta,

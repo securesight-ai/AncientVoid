@@ -57,6 +57,82 @@ test.describe("Modus und Modell", () => {
     await expect(app.getByLabel("Modell")).toHaveCount(0);
   });
 
+  /**
+   * EPIC-P117 T117.6 / ADR-0155 §2: die Einmalwahl „Nur diese Nachricht“ neben der dauerhaften Wahl.
+   * Bewiesen am Stand-in: `system/init` und die Antwort nennen das `--model` des Prozesses, der den
+   * Zug geführt hat.
+   */
+  test("„Nur diese Nachricht“ steht nur bereit, wenn der Adapter die Einmalwahl meldet (EPIC-P117 T117.6)", async ({ app, hub }) => {
+    const dummy = await hub.createSession({ adapter: "dummy" });
+    await app.goto(`${hub.origin}/#/sessions/${dummy}`);
+    await expect(app.locator(".dock-stack")).toBeVisible();
+    await expect(app.getByLabel("Nur diese Nachricht")).toHaveCount(0);
+
+    const claude = await hub.createSession({ adapter: "claude", prompt: "Hallo", model: "opus" });
+    await hub.until(async () => (await hub.events(claude)).some((e) => e.type === "assistant"), "erste Antwort");
+    await open(app, hub.origin, claude);
+    const einmal = app.getByLabel("Nur diese Nachricht");
+    await expect(einmal).toBeVisible();
+    await expect(einmal.locator("option")).toContainText(["Dauerhafte Wahl", "Fable", "Opus", "Sonnet", "Haiku"]);
+    // Ausgeblendete Steuerung: die vorbereitete Wahl bleibt sichtbar und lässt sich aufheben — sie wirkt auf die nächste Nachricht.
+    await einmal.selectOption("sonnet");
+    await app.locator(".dock-toggle").click();
+    const vorbereitet = app.getByTestId("turn-model-prepared");
+    await expect(vorbereitet).toContainText("Nur diese Nachricht: sonnet");
+    await vorbereitet.getByRole("button", { name: "Einmalwahl aufheben" }).click();
+    await expect(vorbereitet).toHaveCount(0);
+    await app.locator(".dock-toggle").click();
+    await expect(einmal).toHaveValue("");
+    // K10: ohne Verbindung ist die Wahl gesperrt wie der Versand.
+    await app.context().setOffline(true);
+    await expect(einmal).toBeDisabled();
+    await app.context().setOffline(false);
+    await expect(einmal).toBeEnabled();
+  });
+
+  test("Nur diese Nachricht: der Zug läuft auf B, der nächste reguläre Zug wieder auf A — die Wahl bleibt nicht hängen (EPIC-P117 T117.6, AC-P117-1)", async ({ app, hub }) => {
+    const id = await hub.createSession({ adapter: "claude", prompt: "Hallo", model: "opus" });
+    await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "Session ruhig");
+    await open(app, hub.origin, id);
+    const einmal = app.getByLabel("Nur diese Nachricht");
+    const echo = (model: string) => async () =>
+      (await hub.events(id)).some((e) => e.payload.kind === "session.steer" && e.payload.steerKind === "prompt" && e.payload.ok === true && e.payload.model === model);
+
+    await einmal.selectOption("sonnet");
+    await app.getByPlaceholder("Antworten…").fill("EINMAL_B");
+    await app.getByRole("button", { name: "Senden" }).click();
+    // Das Echo des Hubs meldet die Wahl angenommen; die Auswahl steht wieder auf der dauerhaften Wahl.
+    await expect.poll(echo("sonnet")).toBe(true);
+    await expect(einmal).toHaveValue("");
+    await hub.until(async () => (await hub.events(id)).filter((e) => e.type === "assistant").length >= 2, "Antwort auf B");
+    await expect(app.locator(".event.own").filter({ hasText: "EINMAL_B" })).toContainText("mit sonnet");
+
+    await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "Session ruhig");
+    await expect(app.getByRole("button", { name: "Senden" })).toBeVisible();
+    await app.getByPlaceholder("Antworten…").fill("WEITER_A");
+    await app.getByRole("button", { name: "Senden" }).click();
+    await hub.until(async () => (await hub.events(id)).filter((e) => e.type === "assistant").length >= 3, "Antwort auf A");
+
+    expect((await inits(hub, id)).map((i) => i.model)).toEqual(["opus", "sonnet", "opus"]);
+    expect((await hub.api<{ model: string | null }>(`/api/sessions/${id}`)).body.model).toBe("opus");
+    await expect(app.locator(".event.own").filter({ hasText: "WEITER_A" })).not.toContainText("mit sonnet");
+  });
+
+  test("Nur diese Nachricht bei laufendem Zug: der Hub lehnt ab, Text und Wahl bleiben, der Grund steht da (EPIC-P117 T117.6)", async ({ app, hub }) => {
+    const id = await hub.createSession({ adapter: "claude", prompt: "Hallo", model: "opus" });
+    await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "Session ruhig");
+    await hub.api(`/api/sessions/${id}/steer`, { body: { kind: "prompt", text: "LANGSAM" } });
+    await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "working", "Zug läuft");
+    await open(app, hub.origin, id);
+
+    await app.getByLabel("Nur diese Nachricht").selectOption("sonnet");
+    await app.getByPlaceholder("Antworten…").fill("TROTZDEMN_B");
+    await app.getByTestId("send-queue").click();
+    await expect(app.locator(".reply-error")).toContainText("Die Einmalwahl braucht eine ruhige Session");
+    await expect(app.getByPlaceholder("Antworten…")).toHaveValue("TROTZDEMN_B");
+    await expect(app.getByLabel("Nur diese Nachricht")).toHaveValue("sonnet");
+  });
+
   test("beim Anlegen lässt sich der Modus wählen", async ({ app, hub }) => {
     await app.goto(hub.origin);
     await app.getByRole("button", { name: "Neue Session" }).click();
