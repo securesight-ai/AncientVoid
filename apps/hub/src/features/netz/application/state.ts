@@ -94,7 +94,10 @@ export function createNetzReader(deps: NetzReaderDeps): NetzReader {
   return {
     report() {
       const jetzt = deps.now();
-      if (bericht && jetzt.getTime() - berechnetUm < NETZ_BERICHT_TAKT_MS) return bericht;
+      const alterMs = jetzt.getTime() - berechnetUm;
+      // Ein zurückgehender Uhrstand (Zeitsprung) gälte als „jünger als der Takt" und fröre den Bericht bis
+      // zum Aufholen ein — er ist dann alt und wird neu ausgewertet.
+      if (bericht && alterMs >= 0 && alterMs < NETZ_BERICHT_TAKT_MS) return bericht;
       berechnetUm = jetzt.getTime();
       return (bericht = auswerten(jetzt));
     },

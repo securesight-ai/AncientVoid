@@ -129,6 +129,16 @@ describe("Netz-Zustand (EPIC-P110, ADR-0154)", () => {
     expect(abfragen).toBe(2);
   });
 
+  it("geht der Uhrstand zurück, wird neu ausgewertet — ein Zeitsprung friert den Bericht nicht ein", () => {
+    const zeit = uhr();
+    let abfragen = 0;
+    const r = reader({ messwert: { ...messwert, hosts: () => (abfragen += 1, messwert.hosts()) } }, zeit.now);
+    const zuerst = r.report();
+    zeit.weiter(-10 * 60_000);
+    expect(r.report()).not.toBe(zuerst);
+    expect(abfragen).toBe(2);
+  });
+
   it("Grenzen schneiden nicht still: 70 Hosts → 64 im Bericht und 6 gezählt", () => {
     const { hosts, truncated } = createNetzReader({
       messwert: { ...messwert, hosts: () => [] },
