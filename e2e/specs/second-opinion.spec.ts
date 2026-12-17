@@ -1,0 +1,113 @@
+import { execFile } from "node:child_process";
+import { appendFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { promisify } from "node:util";
+import type { Page } from "@playwright/test";
+import { test, expect } from "../support/fixtures.ts";
+
+/**
+ * EPIC-P117 T117.12 / ADR-0155 §3: die Zweitmeinung in der App — Aktion an einer Antwort und am Diff,
+ * Vorschau ist, was gesendet wird, Karte mit Zustand, Abbruch, Herkunft und Ergebnis (fremde Daten),
+ * Reload und veralteter Diff; offline der letzte Stand mit Zeitstempel und Versand gesperrt (AC-P117-3, K10).
+ * Ziel ist der echte Claude-Adapter mit der Attrappe in der gemessenen Einmalform (T117.10).
+ */
+const exec = promisify(execFile);
+const AKTION = "Zweitmeinung anfragen";
+
+async function open(app: Page, origin: string, id: string): Promise<void> {
+  await app.goto(`${origin}/#/sessions/${id}`);
+  await expect(app.locator(".event.assistant").first()).toBeVisible();
+}
+
+/** Der erste getrackte Dateipfad des Projekts — eine Änderung daran gehört zum Diff der Session. */
+async function ersteDatei(alpha: string): Promise<string> {
+  const { stdout } = await exec("git", ["-C", alpha, "ls-files"]);
+  return stdout.split("\n").map((f) => f.trim()).find((f) => f !== "")!;
+}
+
+test.describe("Zweitmeinung", () => {
+  test("an einer Antwort: Aktion öffnet den Dialog, nur Adapter mit isolierter Zweitmeinung, Vorschau zeigt was gesendet wird, Senden legt die Karte an die Antwort — Neuladen hält den Zustand", async ({ app, hub }) => {
+    const id = await hub.createSession({ adapter: "claude", prompt: "Wie baue ich die Suche in der Übersicht um?" });
+    await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant"), "erste Antwort");
+    await open(app, hub.origin, id);
+
+    const zeile = app.locator(".event.assistant").first();
+    await zeile.getByRole("button", { name: AKTION }).click();
+    const modal = app.getByTestId("second-opinion-modal");
+    await expect(modal).toBeVisible();
+    // Nur Ziele mit `isolatedReview` stehen zur Wahl (Claude und der Dummy); Senden gibt es erst nach einer Vorschau.
+    const ziele = modal.getByLabel("Ziel der Zweitmeinung");
+    expect((await ziele.locator("option").allTextContents()).sort()).toEqual(["Ziel wählen", "claude", "dummy"]);
+    await expect(modal.getByRole("button", { name: "Senden" })).toBeDisabled();
+    await ziele.selectOption("claude");
+    await modal.getByRole("button", { name: "Vorschau" }).click();
+    await expect(modal.getByTestId("second-opinion-prompt")).toContainText("Wie baue ich die Suche");
+    await expect(modal.getByText("Bytes")).toBeVisible();
+    await modal.getByRole("button", { name: "Senden" }).click();
+    await expect(modal).toHaveCount(0);
+
+    const karte = zeile.getByTestId("second-opinion-card");
+    await expect(karte).toHaveAttribute("data-state", "fertig", { timeout: 15_000 });
+    await expect(karte).toContainText("claude · Standardmodell");
+    await karte.getByRole("button", { name: "Ergebnis lesen" }).click();
+    // Das Ergebnis ist fremde Antwort: Text, nicht Anweisung — und nicht die Antwort der Quelle.
+    await expect(karte.getByTestId("second-opinion-result")).toContainText("Zweitmeinung (Stub)");
+
+    await app.reload();
+    const nach = app.locator(".event.assistant").first().getByTestId("second-opinion-card");
+    await expect(nach).toHaveAttribute("data-state", "fertig");
+    await expect(nach).toContainText("claude · Standardmodell");
+  });
+
+  test("am Diff: Aktion in der Diff-Leiste; ein veralteter Diff zeigt „Stand veraltet“ und sperrt Senden", async ({ app, hub }) => {
+    await exec("git", ["-C", hub.alpha, "config", "user.email", "e2e@ancientvoid.local"]);
+    await exec("git", ["-C", hub.alpha, "config", "user.name", "ancientvoid e2e"]);
+    const id = await hub.createSession({ adapter: "claude", workspaceMode: "direct", prompt: "Ändere die Suche" });
+    await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant"), "erste Antwort");
+    // Zwei Änderungen nach dem Start der Session: eine wird später committet, die andere bleibt stehen.
+    const datei = await ersteDatei(hub.alpha);
+    await appendFile(join(hub.alpha, datei), `\nso-a ${id}\n`);
+    await writeFile(join(hub.alpha, "so-b.txt"), "zweite Änderung\n");
+    await exec("git", ["-C", hub.alpha, "add", "so-b.txt"]);
+    await open(app, hub.origin, id);
+    await app.locator(".subtabs-wrap").getByRole("button", { name: /^Änderungen/ }).click();
+    const diff = app.getByTestId("diff-review");
+    await expect(diff).toBeVisible();
+
+    await diff.getByRole("button", { name: AKTION }).click();
+    const modal = app.getByTestId("second-opinion-modal");
+    await modal.getByLabel("Ziel der Zweitmeinung").selectOption("claude");
+    // Der Diff stand beim Laden auf HEAD A; jetzt wird ein Teil committet — der Rest bleibt, der Diff existiert weiter.
+    await exec("git", ["-C", hub.alpha, "commit", "-q", "-m", "so-a", "--", datei]);
+    await modal.getByRole("button", { name: "Vorschau" }).click();
+    await expect(modal.getByText("Stand veraltet")).toBeVisible();
+    await expect(modal.getByRole("button", { name: "Senden" })).toBeDisabled();
+  });
+
+  test("offline: letzter Stand mit Zeitstempel, Senden und Abbruch gesperrt — online ist der Auftrag abbrechbar", async ({ app, hub }) => {
+    const id = await hub.createSession({ adapter: "claude", prompt: "Prüfe die Suche SO_TRAEGE" });
+    await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant"), "erste Antwort");
+    await open(app, hub.origin, id);
+    const zeile = app.locator(".event.assistant").first();
+    await zeile.getByRole("button", { name: AKTION }).click();
+    const modal = app.getByTestId("second-opinion-modal");
+    await modal.getByLabel("Ziel der Zweitmeinung").selectOption("claude");
+    await modal.getByRole("button", { name: "Vorschau" }).click();
+    await modal.getByRole("button", { name: "Senden" }).click();
+    const karte = zeile.getByTestId("second-opinion-card");
+    await expect(karte).toHaveAttribute("data-state", "gestartet");
+
+    await app.context().setOffline(true);
+    await expect(karte).toContainText("Zuletzt gespeicherter Stand von");
+    await expect(karte.getByRole("button", { name: "Auftrag abbrechen" })).toBeDisabled();
+    await zeile.getByRole("button", { name: AKTION }).click();
+    await expect(modal.getByRole("button", { name: "Vorschau" })).toBeDisabled();
+    await expect(modal.getByRole("button", { name: "Senden" })).toBeDisabled();
+    await expect(modal.getByText("Offline — Senden ist gesperrt.")).toBeVisible();
+
+    await app.context().setOffline(false);
+    await modal.getByRole("button", { name: "Schließen" }).click();
+    await karte.getByRole("button", { name: "Auftrag abbrechen" }).click();
+    await expect(karte).toHaveAttribute("data-state", "abgebrochen", { timeout: 15_000 });
+  });
+});
