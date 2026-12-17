@@ -9,6 +9,7 @@ import { registerCompactionSettingsRoutes } from "./presentation/compaction.rout
 import { registerHandoverRoutes } from "./presentation/handover.routes.ts";
 import { registerSessionsRoutes } from "./presentation/routes.ts";
 import { registerSessionRulesRoutes } from "./presentation/session-rules.routes.ts";
+import { registerSecondOpinionRoutes } from "./presentation/second-opinion.routes.ts";
 import { TailAccess } from "./presentation/tail-access.ts";
 import { registerWs } from "./presentation/ws.ts";
 import type { SessionsRouteDeps } from "./presentation/route-deps.ts";
@@ -42,6 +43,7 @@ export function createSessionsFeature(deps: SessionsDeps): SessionsFeature {
       registerCompactionSettingsRoutes(app, ctx);
       registerSessionRulesRoutes(app, { sessions: api });
       registerHandoverRoutes(app, ctx);
+      registerSecondOpinionRoutes(app, api);
     },
     registerWs(app, opts) {
       const access = new TailAccess(app, opts.tokens);

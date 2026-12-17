@@ -1,0 +1,30 @@
+/**
+ * Composition: Häfen der Zweitmeinung (EPIC-P117 T117.9, ADR-0155 §3) — Hashen, Signieren
+ * und Diff-Stand aus der Infrastruktur, der Schlüssel der Freigabe je Hub-Lauf. Der
+ * Zielstart ist bis T117.11 eine laute 501: nach `vorbereitet` im Journal, nie still.
+ */
+import { randomBytes } from "node:crypto";
+import {
+  SecondOpinionStartUnavailable,
+  type SecondOpinionPorts,
+  type SecondOpinionStarter,
+} from "../features/sessions/application/second-opinion-ports.ts";
+import { createHmacConsent, sha256Hex } from "../features/sessions/infrastructure/second-opinion-crypto.ts";
+import { gitSecondOpinionDiff } from "../features/sessions/infrastructure/second-opinion-diff.ts";
+
+/** T117.11 startet das Ziel; bis dahin wirft jeder Aufruf, und die Route antwortet 501. */
+export const secondOpinionStartUnavailable: SecondOpinionStarter = {
+  async start() {
+    throw new SecondOpinionStartUnavailable();
+  },
+};
+
+/** Einmal pro Hub-Lauf: der Schlüssel gehört zu diesem Lauf — nach einem Neustart trägt keine Freigabe mehr. */
+export function wireSecondOpinion(): SecondOpinionPorts {
+  return {
+    sha256: sha256Hex,
+    consent: createHmacConsent(randomBytes(32)),
+    diff: gitSecondOpinionDiff,
+    start: secondOpinionStartUnavailable,
+  };
+}
