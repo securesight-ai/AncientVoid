@@ -1,7 +1,8 @@
 # ADR-0155 — Modellwahl pro Nachricht, Zweitmeinung und Führungswechsel
 
 Status: vorgeschlagen (EPIC-P117 T117.1, 17.12.2026; Gegenprüfung 17.12.2026 eingearbeitet;
-Nachtrag 17.12.2026 nach T117.7 und CLI-Help-Text; Abnahme ist das Menschen-Gate am Epic-Ende) · Bezug: [EPIC-P117](../../epics/EPIC-P117-multi-modell-sessions.md),
+Nachtrag 17.12.2026 nach T117.7 und CLI-Help-Text, nach T117.9 die Freigabe umgesetzt;
+Abnahme ist das Menschen-Gate am Epic-Ende) · Bezug: [EPIC-P117](../../epics/EPIC-P117-multi-modell-sessions.md),
 ADR-0018, ADR-0033, ADR-0039, ADR-0061, ADR-0074, ADR-0098, ADR-0114, ADR-0119, ADR-0122, ADR-0133,
 ADR-0146, PRD §8.5.
 
@@ -125,6 +126,21 @@ des Hub-Laufs, 10 Minuten gültig. Nach einem Neustart ist sie ungültig — abs
 nur für den laufenden Hub; es ist keine wiederanzulaufende Zustandsquelle. Weicht beim Versand etwas ab,
 gibt es **null** gehende Aufrufe.
 
+**Umgesetzt (T117.9, 17.12.2026):** Die Freigabe ist
+`v1.<Ablauf in ms>.<kanonischer JSON-Text der neun Ansprüche>.<HMAC-SHA256, Hex>`; signiert ist
+der Rumpf, der Ablauf steht mit im MAC. `POST /api/sessions/:id/second-opinion/preview` antwortet
+`{ prompt, bytes, parts, missing, consent, expiresAt }` — ein Geheimnis im Entwurf hält an (428),
+ohne Ausnahme. `POST /api/sessions/:id/second-opinion` trägt denselben Body plus `consent` und
+antwortet 202 `{ request, state: "vorbereitet" }`. Jede Abweichung ist 409
+`{ error: "consent_stale", detail, message }` mit `detail` aus `revision_changed`, `target_changed`,
+`content_changed`, `secret_found`, `expired`, `actor_mismatch`, `request_mismatch`, `invalid`
+(geändert oder von einem früheren Hub-Lauf). Gleiche `requestId` mit unverändertem Inhalt: 200
+`{ request, state, duplicate: true }`, mit anderen Daten 409 `request_conflict`; ein zweiter offener
+Auftrag an derselben Quelle: 409 `open_request`. Der Port `startSecondOpinion({ request, prompt })`
+bekommt den Prompt wortgleich nur im Speicher — er reist nie als Nutzlast (K5) — und wirft bis
+T117.11 in der Composition (501), nachdem `vorbereitet` journalisiert ist. Vom Menschen gewählte
+Zusatzteile (`chosen`) sind eigene Teile des Entwurfs und stehen unter dem Hash.
+
 **Isolation**: nur Adapter mit `HarnessFeatures.isolatedReview === true`. Dummy: nichts ausführbar.
 Claude: `--tools ""`, ohne Freigabe-Brücke, ohne `--add-dir`, Einstellungsquellen und MCP
 abgeschaltet — und nur, nachdem das live belegt ist. Die genaue Form ist **offen**: ein leeres
@@ -221,12 +237,16 @@ Zweitmeinung — Vorschau, Versand, Abbruch:
 
 ```json
 { "requestId": "9f0c…", "kind": "diff", "subject": { "baseRef": "main", "headSha": "31172f3" },
-  "adapter": "claude", "model": "opus", "blind": true }
-{ "draft": { "bytes": 42110, "missing": [], "parts": ["Auftrag", "Diff 31172f3", "Kriterien", "Testbefunde", "Offene Punkte"] },
-  "consent": "…", "expiresAt": "…" }
-{ "requestId": "9f0c…", "consent": "…" }
-{ "request": { "requestId": "9f0c…", "state": "gestartet", "targetSessionId": "C" } }
+  "adapter": "claude", "model": "opus", "blind": true,
+  "chosen": [{ "name": "regel", "label": "Regeln", "ref": "AGENTS.md:12", "text": "…" }] }
+{ "prompt": "…", "bytes": 42110, "missing": [],
+  "parts": [{ "name": "Auftrag", "bytes": 900 }, { "name": "Diff main → 31172f3", "bytes": 41210 },
+            { "name": "Auswahl · Regeln (AGENTS.md:12)", "bytes": 0 }],
+  "consent": "v1.1765970000000.{…}.…", "expiresAt": "…" }
+{ …derselbe Body…, "consent": "v1.…" }  →  202 { "request": { …die Absicht… }, "state": "vorbereitet" }
 ```
+
+(Mit T117.11 trägt die Antwort des Versands `state: "gestartet"` und `targetSessionId`.)
 
 Führung, manuell, neu und als Rückkehr:
 

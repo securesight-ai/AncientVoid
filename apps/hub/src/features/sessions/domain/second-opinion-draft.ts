@@ -25,8 +25,22 @@ export interface SecondOpinionDraftInput {
   readBlob: (ref: string) => string | null;
   /** sha256 über UTF-8 als 64 Hex-Zeichen in Kleinbuchstaben. */
   sha256: (text: string) => string;
+  /**
+   * Vom Menschen an der Vorschau ausdrücklich gewählte Zusatzteile (Epic §3.3.1: „nur
+   * ausdrücklich gewählte Inhalte senden") — Regeln, Entscheidungen, Kriterien,
+   * Testbefunde, offene Punkte. Jeder wird ein eigener Teil unter dem Hash der Freigabe.
+   */
+  chosen?: readonly SecondOpinionChosen[];
   /** Standard `SECOND_OPINION_MAX_BYTES`; ein größerer Wert wird auf ihn begrenzt. */
   limitBytes?: number;
+}
+
+/** Ein gewählter Zusatzteil: Name, Beschriftung, Bezug (`ref`) und Text. Leerer Text: Teil entfällt, steht unter `missing`. */
+export interface SecondOpinionChosen {
+  name: string;
+  label: string;
+  ref: string;
+  text: string;
 }
 
 export type SecondOpinionDraft =
@@ -170,13 +184,27 @@ function auftrag(request: SecondOpinionDraftInput["request"], ausgelassen: numbe
   ].join("\n");
 }
 
+function gewaehlt(teile: Teil[], luecken: Luecke[], chosen: readonly SecondOpinionChosen[]): void {
+  for (const teil of chosen) {
+    // Ein gewählter Teil ohne Text wird nicht still unterschlagen — die Stelle steht bei `missing`.
+    if (teil.text.trim() === "") {
+      luecken.push({ what: `Auswahl · ${teil.label}`, ref: teil.ref });
+      continue;
+    }
+    const name = `Auswahl · ${teil.label} (${teil.ref})`;
+    teile.push({ name, text: gerahmt(name, teil.text) });
+  }
+}
+
 export function buildSecondOpinionDraft(input: SecondOpinionDraftInput): SecondOpinionDraft {
   const limit = wirksamesLimit(input.limitBytes);
   const strom = [...input.events].sort((a, b) => a.seq - b.seq);
   const { request } = input;
   const auswahl = request.kind === "message" ? nachricht(strom, request.subject, request.blind, input.readBlob) : diff(request.subject, input.diff);
   if ("abgelehnt" in auswahl) return { ok: false, reason: auswahl.abgelehnt, bytes: 0, limit };
+  const luecken: Luecke[] = [...auswahl.luecken];
   const teile: Teil[] = [{ name: "Auftrag", text: auftrag(request, auswahl.ausgelassen) }, ...auswahl.teile];
+  gewaehlt(teile, luecken, input.chosen ?? []);
   const prompt = teile.map((t) => t.text).join("");
   const bytes = utf8(prompt);
   // Nie stumm kürzen, nie ein Zeichen zerschneiden: zu groß heißt abgelehnt, der Prompt bleibt ganz.
@@ -186,7 +214,7 @@ export function buildSecondOpinionDraft(input: SecondOpinionDraftInput): SecondO
     prompt,
     bytes,
     parts: teile.map((t) => ({ name: t.name, bytes: utf8(t.text) })),
-    missing: auswahl.luecken,
+    missing: luecken,
     contentHash: input.sha256(prompt),
   };
 }

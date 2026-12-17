@@ -47,6 +47,7 @@ import type { SessionEmit } from "./session-emit.ts";
 import type { SessionTurn } from "./session-turn.ts";
 import type { SessionEvents } from "./session-events.ts";
 import type { SessionRules } from "./session-rules.ts";
+import { SecondOpinionRefused, type SessionSecondOpinion, type SecondOpinionVersand, type SecondOpinionVorschau, type SecondOpinionWunsch } from "./second-opinion.ts";
 
 export type { SessionsOptions } from "./sessions-options.ts";
 export type { AdapterUsageSnapshot } from "./session-queries.ts";
@@ -121,6 +122,8 @@ export class SessionRuntime {
   laufzeit!: SessionLaufzeit;
   notificationsUC!: SessionNotifications;
   handoverUC!: SessionHandover;
+  /** EPIC-P117 T117.9: gesetzt, wenn `SessionsOptions.secondOpinion` die Häfen bringt — sonst antworten die Routen 501. */
+  secondOpinionUC: SessionSecondOpinion | undefined;
   metricsUC!: SessionMetrics;
   artifactsUC!: SessionArtifacts;
   titlesUC!: SessionTitles;
@@ -279,6 +282,19 @@ export class SessionRuntime {
   handover(sessionId: string, input: HandoverLeadInput, actor?: string, options?: { allowSecrets?: boolean }): Promise<void>;
   async handover(sessionId: string, input: HandoverProgram, actor?: string, options: { allowSecrets?: boolean } = {}): Promise<SessionRecord | void> {
     return this.handoverUC.execute(sessionId, input, actor, options);
+  }
+  /** EPIC-P117 T117.9: Vorschau und Versand der Zweitmeinung (ADR-0155 §3) — ohne Häfen laut 501, nie stillos. */
+  async secondOpinionPreview(sessionId: string, wunsch: SecondOpinionWunsch, actor: string): Promise<SecondOpinionVorschau> {
+    return this.zweitmeinung().preview(sessionId, wunsch, actor);
+  }
+  secondOpinionSend(sessionId: string, wunsch: SecondOpinionWunsch, actor: string, consent: string): Promise<SecondOpinionVersand> {
+    return this.zweitmeinung().send(sessionId, wunsch, actor, consent);
+  }
+  private zweitmeinung(): SessionSecondOpinion {
+    if (!this.secondOpinionUC) {
+      throw new SecondOpinionRefused(501, { error: "second_opinion_not_wired", detail: "Zweitmeinung ist an diesem Hub nicht eingerichtet (SessionsOptions.secondOpinion fehlt)." });
+    }
+    return this.secondOpinionUC;
   }
   async backfillTurnMetrics(): Promise<number> { return this.queries.backfillTurnMetrics(); }
   runEstimate(sessionId: string): RunEstimate | null { return this.queries.runEstimate(sessionId); }

@@ -14,6 +14,7 @@ import type {
 import type { HubDatabase } from "./db.ts";
 import { redactEvent } from "../features/sessions/infrastructure/eventstore.ts";
 import { sessionIoPorts } from "./session-io-ports.ts";
+import { wireSecondOpinion } from "./second-opinion.ts";
 import {
   createSessionsService,
   type SessionsApi,
@@ -123,10 +124,10 @@ export function wireSessions(input: WireSessionsInput): WiredSessions {
     tokens: input.tokens,
     access,
     ...sessionIoPorts(input.events.directory()),
+    // EPIC-P117 T117.9: Häfen der Zweitmeinung, Schlüssel der Freigabe je Hub-Lauf.
+    secondOpinion: wireSecondOpinion(),
   });
-
   // onDecision → applyApprovedSteer verdrahtet createHubApp (auch Tests ohne wireSessions).
-
   return { api, feature: bindSessionsFeature(api), operations };
 }
 

@@ -467,6 +467,8 @@ POST /api/sessions/:id/reviews
 POST /api/sessions/:id/reviews/:noteId/status
 POST /api/sessions/:id/reviews/preview
 POST /api/sessions/:id/reviews/send
+POST /api/sessions/:id/second-opinion
+POST /api/sessions/:id/second-opinion/preview
 POST /api/sessions/:id/steer
 POST /api/sessions/:id/stop
 POST /api/sessions/:id/tool-permissions

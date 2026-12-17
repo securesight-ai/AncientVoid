@@ -15,6 +15,7 @@ import type {
 import type { ToolGate } from "./tool-permissions.ts";
 import type { SessionQueue } from "../domain/session-queue.ts";
 import type { SessionRulesOptions } from "./session-rules.ts";
+import type { SecondOpinionPorts } from "./second-opinion-ports.ts";
 import type {
   AdapterContextFactory,
   AdapterPort,
@@ -115,6 +116,8 @@ export interface SessionsOptions {
   sha256Hex?: ((content: string) => string) | undefined;
   /** EPIC-P117 T117.4: die Auftrags-IDs einer Session (`session_inputs`) an dieser Datenbank — Composition/Tests injizieren. */
   sessionInputs?: ((db: SessionsDb) => SessionInputs) | undefined;
+  /** EPIC-P117 T117.9: Häfen der Zweitmeinung (Signieren, Hashen, Diff-Stand, Zielstart) — Composition bindet sie; ohne sie antworten ihre Routen 501. */
+  secondOpinion?: SecondOpinionPorts | undefined;
 }
 
 

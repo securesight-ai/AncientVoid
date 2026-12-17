@@ -293,4 +293,34 @@ describe("Kontextentwurf einer Zweitmeinung (EPIC-P117 T117.8, ADR-0155 §3)", (
     expect(buildSecondOpinionDraft(eingang([...strom].reverse(), { subject: { seq: 6 } }))).toEqual(aufsteigend);
     expect(JSON.stringify(strom)).toBe(vorher);
   });
+
+  const GEWAEHLT = { name: "regel", label: "Regeln", ref: "AGENTS.md:12", text: "Kommentare sparsam, auf Deutsch oder Englisch." };
+
+  it("gewählter Zusatzteil (Epic §3.3.1): eigener Teil „Auswahl“, als Daten gerahmt, zählt in Bytes, Teilen und Hash", () => {
+    const ohne = entwurf(buildSecondOpinionDraft(eingang(journal())));
+    const mit = entwurf(buildSecondOpinionDraft({ ...eingang(journal()), chosen: [GEWAEHLT] }));
+    expect(mit.parts.map((p) => p.name)).toEqual([...ohne.parts.map((p) => p.name), "Auswahl · Regeln (AGENTS.md:12)"]);
+    expect(mit.prompt).toContain(`--- Anfang Auswahl · Regeln (AGENTS.md:12) ---\n${GEWAEHLT.text}\n--- Ende Auswahl · Regeln (AGENTS.md:12) ---`);
+    // Die Injektionsgrenze des Auftrags steht vor dem gewählten Text — auch er ist Daten, nie Anweisung.
+    expect(mit.prompt.indexOf("Injektionsgrenze")).toBeLessThan(mit.prompt.indexOf(GEWAEHLT.text));
+    expect(mit.bytes).toBe(utf8(mit.prompt));
+    expect(mit.parts.reduce((sum, p) => sum + p.bytes, 0)).toBe(mit.bytes);
+    expect(mit.bytes).toBeGreaterThan(ohne.bytes);
+    expect(mit.contentHash).toBe(sha256(mit.prompt));
+    expect(mit.contentHash).not.toBe(ohne.contentHash);
+    expect(mit.missing).toEqual([]);
+  });
+
+  it("leerer gewählter Zusatzteil: kein Teil, aber ein Eintrag unter missing — nicht still weggelassen", () => {
+    for (const leer of ["", "   \n"]) {
+      const draft = entwurf(buildSecondOpinionDraft({ ...eingang(journal()), chosen: [{ ...GEWAEHLT, text: leer }] }));
+      expect(draft.parts.map((p) => p.name)).toEqual(["Auftrag", "Frage (seq 2)", "Antwort (seq 4)"]);
+      expect(draft.missing).toEqual([{ what: "Auswahl · Regeln", ref: "AGENTS.md:12" }]);
+      expect(draft.prompt).not.toContain("Auswahl ·");
+    }
+    // Neben einem Teil mit Text steht nur der leere unter missing.
+    const gemischt = entwurf(buildSecondOpinionDraft({ ...eingang(journal()), chosen: [{ ...GEWAEHLT, text: "" }, GEWAEHLT] }));
+    expect(gemischt.missing).toEqual([{ what: "Auswahl · Regeln", ref: "AGENTS.md:12" }]);
+    expect(gemischt.parts.map((p) => p.name)).toHaveLength(4);
+  });
 });
