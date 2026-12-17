@@ -4,7 +4,6 @@ import { AttachmentId, CodeSearchMode } from "@ancientvoid/contracts";
 import {
   ActionRunner,
   createCodeFeature,
-  defaultCodeIo,
   fileMeta,
   findInFile,
   listTree,
@@ -33,8 +32,8 @@ import { ATTACHMENT_ROUTES, anhangPfad, anhangZiel, erwartetRevision, type CodeT
  * EPIC-P112 T112.29: Session-/Diagnose-Routen in code-session.routes.ts.
  */
 export function registerCodeRoutes(app: FastifyInstance, ctx: CodeRouteDeps): void {
-  const { deps, projectRoots, sessions, sessionDiff } = ctx;
-  const code = createCodeFeature({ projectRoots, io: defaultCodeIo() });
+  const { deps, projectRoots, sessions, sessionDiff, io } = ctx;
+  const code = createCodeFeature({ projectRoots, io });
   const runner = new ActionRunner({ record: (sessionId, events) => sessions.recordHubEvents(sessionId, events) });
 
   async function target(req: FastifyRequest, reply: FastifyReply): Promise<CodeTarget | null> {
@@ -241,7 +240,7 @@ export function registerCodeRoutes(app: FastifyInstance, ctx: CodeRouteDeps): vo
     return sendRawFile(
       reply,
       { real: file.real, size: file.size, revision, name: anhang?.name ?? basename(file.rel), mime: family === null && mime === "application/octet-stream" ? "application/octet-stream" : mime },
-      { download: q.download === "1" },
+      { download: q.download === "1", io },
     );
   });
 
