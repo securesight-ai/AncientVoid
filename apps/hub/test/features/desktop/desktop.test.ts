@@ -33,6 +33,18 @@ describe("desktop service (T11.2)", () => {
     expect(d.result("other", a.id, { status: "failed", detail: null, typedChars: 0 })).toMatchObject({ status: "done" });
   });
 
+  it("zwei Instanzen mit verschiedenem I/O vergeben ihre Auftrags-IDs getrennt", () => {
+    const make = (hex: string) =>
+      createDesktopFeature({ db: new HubDatabase(":memory:"), options: {}, io: { ...defaultDesktopIo(), randomHex: () => hex } });
+    const a = make("aaaaaaaaaaaa");
+    const b = make("bbbbbbbbbbbb");
+    for (const d of [a, b]) d.report("workstation", state());
+    const req = (d: ReturnType<typeof make>) => d.request({ companion: "workstation", kind: "insert", text: "x", target: { id: "0xabc", revision: 7 } }, "pixel");
+    expect(req(a).id).toBe("d_aaaaaaaaaaaa");
+    expect(req(b).id).toBe("d_bbbbbbbbbbbb");
+    expect(a.get("d_bbbbbbbbbbbb")).toBeUndefined();
+  });
+
   it("targeted paste is explicit, Hyprland-only, and recorded with the action", () => {
     const { d } = setup();
     d.report("workstation", state());
