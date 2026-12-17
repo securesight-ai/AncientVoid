@@ -1,7 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { FLEET_PROTOCOL_VERSION } from "@ancientvoid/contracts";
 import type { FleetHello, HubHealthReport, HubHealthSessions, HubMetrics } from "@ancientvoid/contracts";
-import { systemIo } from "../application/io-defaults.ts";
+import type { SystemIo } from "../application/ports.ts";
 import { deploymentIdentity } from "./deployment.ts";
 
 /** Reported to other hubs in /api/fleet/hello. */
@@ -13,6 +13,8 @@ const HUB_VERSION = "0.1.0";
  * EPIC-P112 T112.36: Deployment über SystemIo (Feature-Tür setzt Defaults).
  */
 export interface SystemRouteDeps {
+  /** Datei-/Prozess-I/O dieser Instanz — die Composition reicht `createNodeSystemIo()` durch. */
+  io: SystemIo;
   hostId: string;
   hostLabel: string | undefined;
   startedAt: number;
@@ -36,7 +38,7 @@ export interface SystemRouteDeps {
 
 export function registerSystemRoutes(app: FastifyInstance, deps: SystemRouteDeps): void {
   const { sessions, hostId, hostLabel, startedAt, collectHealth } = deps;
-  const deployment = deploymentIdentity(systemIo().defaultRepoRoot(), deps.pwaDir);
+  const deployment = deploymentIdentity(deps.io.defaultRepoRoot(), deps.pwaDir, deps.io);
 
   app.get("/api/fleet/hello", async (): Promise<FleetHello> => ({
     hostId,

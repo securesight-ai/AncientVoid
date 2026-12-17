@@ -1,5 +1,4 @@
 import { dirname, isAbsolute, join, posix, relative, resolve, sep, win32 } from "node:path";
-import { codeIo } from "./io-defaults.ts";
 import type { CodeIo } from "./ports.ts";
 
 // EPIC-P106 T106.57 (Regel 7): Strukturkopie der Pfad-Erlaubnis aus dem noch in `core`
@@ -51,7 +50,7 @@ async function nearestExistingAncestor(target: string, io: CodeIo): Promise<stri
 export async function isProjectPathAllowed(
   projectPath: string,
   roots: readonly string[],
-  io: CodeIo = codeIo(),
+  io: CodeIo,
 ): Promise<boolean> {
   if (roots.length === 0) return true;
   const anchor = await nearestExistingAncestor(projectPath, io);

@@ -7,6 +7,7 @@ import type {
   ProjectTrust,
   SteerInput,
 } from "@ancientvoid/contracts";
+import type { CodeIo } from "../application/ports.ts";
 import type { SessionDiff } from "../application/session-diff-port.ts";
 
 /**
@@ -14,6 +15,8 @@ import type { SessionDiff } from "../application/session-diff-port.ts";
  * routes.ts reicht Felder aus dem bestehenden ctx durch.
  */
 export interface CodeRouteDeps {
+  /** Datei-I/O dieser Instanz — die Composition reicht `createNodeCodeIo()` durch. */
+  io: CodeIo;
   /** P112 T112.11: Session-Diff aus sessions, gebunden in composition. */
   sessionDiff: SessionDiff;
   deps: {
