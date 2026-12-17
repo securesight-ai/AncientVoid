@@ -3,6 +3,7 @@ import { promptWithAttachments } from "@ancientvoid/contracts";
 import { createLivePump, type StreamKind } from "@ancientvoid/contracts";
 import { claudeStreamDelta, normalizeClaudeLine } from "./normalize.ts";
 import { answerDirectControl, usesDirectControl } from "./control-request.ts";
+import { isolatedReviewEvent, isolationVerdict } from "./isolated.ts";
 import { bypassesPermissions } from "./config.ts";
 import type { ClaudeCore, LiveClaude, SessionMeta } from "./config.ts";
 
@@ -133,6 +134,9 @@ export function createRuntime(k: ClaudeCore) {
 
     let buffer = "";
     let mainModel: string | undefined;
+    // ADR-0155 §3 (T117.10): bei einem isolierten Auftrag kommt die Bestätigung aus dem Lauf — Init-Zeile und Hook-Meldungen.
+    let hooksRan = false;
+    let confirmed = false;
     const onStdout = (chunk: string): void => {
       buffer += chunk;
       const lines = buffer.split("\n");
@@ -165,7 +169,8 @@ export function createRuntime(k: ClaudeCore) {
           }
           continue;
         }
-        if (parsed && typeof parsed === "object" && "session_id" in parsed) {
+        // Der Lauf eines isolierten Auftrags ist nicht fortsetzbar (`--no-session-persistence`) — seine native ID bleibt unerwähnt.
+        if (parsed && typeof parsed === "object" && "session_id" in parsed && !meta.isolatedReview) {
           const sid = (parsed as { session_id?: unknown }).session_id;
           if (typeof sid === "string" && sid !== meta.resumeSessionId) {
             meta.resumeSessionId = sid;
@@ -197,6 +202,16 @@ export function createRuntime(k: ClaudeCore) {
         }
         const task = parsed as { type?: string; subtype?: string; model?: unknown; task_id?: unknown; description?: unknown; status?: unknown; queued_turn_count?: unknown };
         if (task.type === "system" && task.subtype === "init" && typeof task.model === "string") mainModel = task.model;
+        if (meta.isolatedReview && task.type === "system" && typeof task.subtype === "string") {
+          // Hooks melden sich vor der Init-Zeile (SessionStart, UserPromptSubmit) oder nach ihr (Stop) — ein Hook nach der
+          // Bestätigung widerruft sie.
+          if (task.subtype.startsWith("hook_")) hooksRan = true;
+          if (task.subtype === "init" || (hooksRan && confirmed)) {
+            const verdict = isolationVerdict(parsed as Record<string, unknown>, hooksRan);
+            confirmed = verdict.confirmed;
+            isolatedReviewEvent(meta.isolatedReview, verdict, ctx);
+          }
+        }
         if (task.type === "system" && typeof task.task_id === "string") {
           if (task.subtype === "task_started") ctx.activity?.({ id: `task:${task.task_id}`, kind: "agent", state: "running", ...(typeof task.description === "string" ? { label: task.description.slice(0, 160) } : {}) });
           if (task.subtype === "task_notification") ctx.activity?.({ id: `task:${task.task_id}`, kind: "agent", state: task.status === "completed" ? "completed" : "failed" });

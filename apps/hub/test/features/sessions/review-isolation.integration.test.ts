@@ -6,6 +6,7 @@ import { IsolatedReviewEvent, TechnicalCreated, type NormalizedEvent, type Secon
 import {
   ANGEHAENGT,
   AUSWAHL,
+  CLAUDE_INIT,
   EINMAL_SESSION,
   KENNUNG,
   ZERSCHRIEBEN,
@@ -194,6 +195,38 @@ describe("Isoliertes Ziel der Zweitmeinung (EPIC-P117 T117.10, ADR-0155 §3, AC-
     }
   });
 
+  it("Claude-Form am Stub: Argv trägt genau die gemessenen Schalter, kein --add-dir, keine Freigabe-Brücke; cwd ist das leere Verzeichnis; die Bestätigung kommt aus der Init-Zeile", async () => {
+    const hub = await isolationHub();
+    try {
+      const quelle = await hub.quelle();
+      const { auftrag, ziel } = await starten(hub, quelle, "claude", { model: "sonnet" });
+      expect(ziel.ok, JSON.stringify(ziel)).toBe(true);
+      if (!ziel.ok) return;
+      const [spawn] = hub.spawns.filter((eintrag) => eintrag.cmd[0] === "claude");
+      // Live-Messung 17.12.2026 (Claude Code 2.1.351): der Prompt als eigenes Argument, dazu genau diese Schalter.
+      expect(spawn?.cmd).toEqual([
+        "claude", "-p", AUSWAHL,
+        "--output-format", "stream-json", "--verbose", "--include-partial-messages",
+        "--model", "sonnet",
+        "--tools", "", "--setting-sources", "", "--strict-mcp-config", "--permission-mode", "dontAsk", "--disable-slash-commands", "--no-session-persistence",
+      ]);
+      expect(spawn?.cmd.join(" ")).not.toContain(hub.projekt);
+      expect(spawn?.cwd).toBe(hub.zielVerzeichnis(auftrag.requestId));
+      expect(spawn?.stdin).toBe("pipe");
+      expect(hub.sessions.get(ziel.session.id)?.persistentWorker).toBe(false);
+      await hub.zugende(ziel.session.id);
+      expect(hub.sessions.get(ziel.session.id)?.status).toBe("idle");
+
+      const bestaetigung = (await journal(hub, ziel.session.id)).find((event) => event.payload.kind === "claude.isolated_review");
+      expect(bestaetigung?.payload).toMatchObject({ kind: "claude.isolated_review", requestId: auftrag.requestId, confirmed: true });
+      expect(IsolatedReviewEvent.safeParse(bestaetigung?.payload).success).toBe(true);
+      expect(nutzlasten(await journal(hub, ziel.session.id))).not.toContain(KENNUNG);
+      expect(hub.spawns.filter((eintrag) => eintrag.cmd[0] === "claude")).toHaveLength(1);
+    } finally {
+      await hub.close();
+    }
+  });
+
   it("fehlgeschlagener Start wird gemeldet: Adapter mit isolatedReview, der nicht startet → Fehler statt Session, Verzeichnis wieder weg", async () => {
     const hub = await isolationHub();
     try {
@@ -209,4 +242,29 @@ describe("Isoliertes Ziel der Zweitmeinung (EPIC-P117 T117.10, ADR-0155 §3, AC-
     }
   });
 
+  it("ohne Bestätigung aus der Init-Zeile meldet der Claude-Adapter die Form als nicht belegt — Werkzeuge, MCP, Hook oder installiertes Plugin im Lauf", async () => {
+    const hub = await isolationHub();
+    try {
+      const quelle = await hub.quelle();
+      const Faelle = [
+        { name: "Werkzeuge in der Init-Zeile", init: { ...CLAUDE_INIT, tools: ["Read", "Write"] }, vorher: [] as Record<string, unknown>[], grund: "tools_present", zahl: { tools: 2 } },
+        { name: "MCP-Server in der Init-Zeile", init: { ...CLAUDE_INIT, mcp_servers: [{ name: "koeder", status: "connected", source: "project" }] }, vorher: [], grund: "mcp_present", zahl: { mcpServers: 1 } },
+        { name: "ein Hook ist gelaufen", init: CLAUDE_INIT, vorher: [{ type: "system", subtype: "hook_started", hook_name: "SessionStart", hook_event: "SessionStart" }], grund: "hook_ran", zahl: {} },
+        { name: "ein Plugin von der Platte", init: { ...CLAUDE_INIT, plugins: [...CLAUDE_INIT.plugins, { name: "von-der-platte", path: "/plugins/x" }] }, vorher: [], grund: "plugin_installed", zahl: {} },
+        { name: "kein dontAsk", init: { ...CLAUDE_INIT, permissionMode: "default" }, vorher: [], grund: "permission_mode", zahl: {} },
+      ];
+      for (const fall of Faelle) {
+        hub.claudeStand.init = fall.init as Record<string, unknown>;
+        hub.claudeStand.vorher = fall.vorher;
+        const { auftrag, ziel } = await starten(hub, quelle, "claude");
+        expect(ziel.ok, `${fall.name}: ${JSON.stringify(ziel)}`).toBe(true);
+        if (!ziel.ok) continue;
+        await hub.zugende(ziel.session.id);
+        const bestaetigungen = (await journal(hub, ziel.session.id)).filter((event) => event.payload.kind === "claude.isolated_review");
+        expect(bestaetigungen.map((event) => event.payload), fall.name).toEqual([{ kind: "claude.isolated_review", requestId: auftrag.requestId, confirmed: false, reason: fall.grund, ...fall.zahl }]);
+      }
+    } finally {
+      await hub.close();
+    }
+  });
 });

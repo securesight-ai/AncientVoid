@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { Ack, WorkerProcess } from "@ancientvoid/contracts";
+import { SecondOpinionArgs, type Ack, type WorkerProcess } from "@ancientvoid/contracts";
 
 export const ClaudeConfig = z.object({
   command: z.string().min(1).default("claude"),
@@ -43,6 +43,9 @@ export const ClaudeSessionArgs = z
     forkSession: z.boolean().optional(),
     /** ADR-0033: one of PERMISSION_MODES. */
     permissionMode: z.string().min(1).optional(),
+    /** ADR-0155 §3 (EPIC-P117 T117.10): das isolierte Ziel einer Zweitmeinung — streng, genau der Auftrag und die Quelle.
+     * Der Start wird die gemessene Einmalform (`isolated.ts`), kein Streaming-Prozess. */
+    secondOpinion: SecondOpinionArgs.optional(),
   })
   .optional();
 
@@ -58,6 +61,8 @@ export interface SessionMeta {
   forkNext?: boolean | undefined;
   healthy: boolean;
   degraded: boolean;
+  /** ADR-0155 §3 (T117.10): diese Session ist ein isolierter Auftrag — sie nimmt nichts weiter an. */
+  isolatedReview?: { requestId: string };
   /** Reapplied to every prompt (initial and steer) — a skill choice is
    * fixed for the session's whole lifetime, not re-selectable per turn
    * (no SteerInput channel carries one; ADR-0005 deliberately didn't add
