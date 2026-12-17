@@ -68,6 +68,11 @@ describe("DB-Schema-Snapshot (EPIC-P106 T106.2)", () => {
         expect(db.prepare("SELECT device_label, rp_id FROM webauthn_credentials").all()).toEqual([
           { device_label: "pk-webauthn_credentials", rp_id: "" },
         ]);
+        // EPIC-P117 T117.4 (ADR-0155 §2): die Auftrags-ID trägt Hash und Stand — Altbestand bleibt
+        // „Hash unbekannt" und angenommen, nichts wird geraten.
+        expect(db.prepare("SELECT input_id, content_hash, state FROM session_inputs").all()).toEqual([
+          { input_id: "pk-session_inputs", content_hash: null, state: "accepted" },
+        ]);
         expect(schemaOf(db)).toEqual(statements(readFileSync(fixture("db-schema.sql"), "utf8")));
         expect((db.prepare("SELECT id FROM _migrations ORDER BY id").all() as { id: number }[]).map((row) => row.id)).toEqual(
           MIGRATIONS.map((m) => m.id),
