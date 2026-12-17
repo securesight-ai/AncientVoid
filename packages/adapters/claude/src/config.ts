@@ -43,8 +43,22 @@ export const ClaudeSessionArgs = z
     forkSession: z.boolean().optional(),
     /** ADR-0033: one of PERMISSION_MODES. */
     permissionMode: z.string().min(1).optional(),
+    /** ADR-0155 §2 (T117.5): intern — setzt nur der Hub auf dem Wieder-Öffnen-Weg der Einmalwahl (T117.4).
+     * Gleiches Limit wie `refuseSteer` für die Modell-ID einer Einmalwahl: nach Trim nicht leer, höchstens
+     * 200 Zeichen, keine Steuerzeichen. Nur zusammen mit `oneTurn` gültig (siehe one-turn.ts). */
+    turnModel: z.string().refine(validTurnModelId, "ungültige Modell-ID").optional(),
+    oneTurn: z.boolean().optional(),
   })
   .optional();
+
+function validTurnModelId(model: string): boolean {
+  if (!model.trim() || model.length > 200) return false;
+  for (let i = 0; i < model.length; i++) {
+    const code = model.charCodeAt(i);
+    if (code < 0x20 || code === 0x7f) return false;
+  }
+  return true;
+}
 
 /** ADR-0033: `claude --permission-mode` choices (2.1.288). */
 export const PERMISSION_MODES = ["auto", "manual", "plan", "acceptEdits", "dontAsk", "bypassPermissions"] as const;
@@ -63,12 +77,19 @@ export interface SessionMeta {
    * (no SteerInput channel carries one; ADR-0005 deliberately didn't add
    * one). */
   skill?: string | undefined;
+  /** ADR-0155 §2 (T117.5): nach dem Exit eines Prozesses ohne Eingabekanal der früheste Zeitpunkt
+   * für den nächsten Spawn — vorher muss die Exit-Heuristik des Hubs abgelaufen sein (one-turn.ts). */
+  nextSpawnAt?: number | undefined;
 }
 
 type ClaudeControl = { subtype: "set_model"; model: string | null } | { subtype: "set_permission_mode"; mode: string };
 
 export interface LiveClaude {
   proc: WorkerProcess;
+  /** ADR-0155 §2 (T117.5): der Einmal-Prozess — nimmt keine Eingabe an und endet mit seinem Zug. */
+  oneTurn?: boolean;
+  /** Der Einmal-Prozess hat sein `result` gemeldet; er wartet nur noch auf seinen Exit. */
+  turnEnded?: boolean;
   control(request: ClaudeControl): Promise<Ack>;
 }
 
