@@ -24,7 +24,6 @@ import { EventStore } from "../../../src/features/sessions/infrastructure/events
 import { SettingsStore } from "../../../src/features/sessions/infrastructure/settings-store.ts";
 import { createHmacConsent, sha256Hex } from "../../../src/features/sessions/infrastructure/second-opinion-crypto.ts";
 import { createSecondOpinionDirs } from "../../../src/features/sessions/infrastructure/second-opinion-dir.ts";
-import { secondOpinionStartUnavailable } from "../../../src/composition/second-opinion.ts";
 import type { SecondOpinionDiff, SecondOpinionDiffPort, SecondOpinionPorts } from "../../../src/features/sessions/application/second-opinion-ports.ts";
 import type { SessionsService as SessionManager } from "../../../src/features/sessions/application/sessions-service.ts";
 import { createHubApp } from "../../../src/composition/app.ts";
@@ -275,7 +274,6 @@ export async function isolationHub(): Promise<IsolationHub> {
     sha256: sha256Hex,
     consent: createHmacConsent(randomBytes(32)),
     diff: fakeDiff,
-    start: secondOpinionStartUnavailable,
     dirs: createSecondOpinionDirs(dir, () => undefined),
   };
   const hub: IsolationHub = {

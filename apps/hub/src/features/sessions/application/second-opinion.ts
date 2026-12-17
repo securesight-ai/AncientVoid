@@ -15,7 +15,7 @@ import { technicalTarget } from "../domain/technical-target.ts";
 import { createSecondOpinionState, foldSecondOpinions, type SecondOpinionLink, type SecondOpinionProjection } from "../domain/session-links.ts";
 import type { Clock } from "../domain/clock.ts";
 import type { GeheimnisGehalten } from "./ports.ts";
-import type { SecondOpinionDiff, SecondOpinionPorts } from "./second-opinion-ports.ts";
+import type { SecondOpinionDiff, SecondOpinionPorts, SecondOpinionStarter } from "./second-opinion-ports.ts";
 
 /**
  * EPIC-P117 T117.9 / ADR-0155 §3 „Freigabe" (AC-P117-5, PM117-4): Vorschau und Versand
@@ -54,6 +54,8 @@ export interface SecondOpinionVersand {
   request: SecondOpinionRequest | null;
   state: SecondOpinionState;
   duplicate?: true;
+  /** T117.11: das Ziel, sobald eines existiert. */
+  targetSessionId?: string;
 }
 
 /** Eine Ablehnung mit Status und Antwort — nichts wurde journalisiert, nichts gestartet. */
@@ -122,6 +124,8 @@ export interface SecondOpinionDeps {
   journal(record: SessionRecord, payload: Record<string, unknown>): Promise<void>;
   clock: Clock;
   ports: SecondOpinionPorts;
+  /** T117.11: der Starter des Ziels — der aus den Häfen (Tests) oder der des Hubs (`SecondOpinionLife`). */
+  starter?: SecondOpinionStarter | undefined;
 }
 
 interface Stand {
@@ -219,8 +223,16 @@ export class SessionSecondOpinion {
     const payload = { kind: "session.second_opinion", requestId: request.requestId, state: "vorbereitet", request };
     // Erst journalisieren, dann starten (ADR-0155 „Lebenszyklus").
     await this.deps.journal(stand.record, payload);
-    await this.deps.ports.start.start({ request, prompt: draft.prompt });
-    return { request, state: "vorbereitet" };
+    try {
+      await this.deps.starter?.start({ request, prompt: draft.prompt });
+    } catch (err) {
+      // Scheitert der Start, endet der Auftrag — die Sperre „höchstens ein offener Auftrag" ist frei; die Antwort bleibt die des Starters.
+      await this.deps.journal(stand.record, { kind: "session.second_opinion", requestId: request.requestId, state: "fehlgeschlagen", reason: "start_failed" });
+      throw err;
+    }
+    // Der Stand steht im Journal (K7): der Hub-Starter trägt `gestartet` oder `fehlgeschlagen`, ein Zähl-Fake nichts.
+    const danach = foldSecondOpinions(createSecondOpinionState(), (await this.deps.replay(sessionId)).sort((a, b) => a.seq - b.seq)).requests.find((link) => link.requestId === request.requestId);
+    return { request, state: danach?.state ?? "vorbereitet", ...(danach?.targetSessionId ? { targetSessionId: danach.targetSessionId } : {}) };
   }
 
   /** Die Ansprüche der Freigabe: Akteur, Anfrage, Quelle, Bezug, Ziel, Blindmodus und den Hash des aktuellen Entwurfs. */

@@ -7,11 +7,12 @@
  * dann auf, wenn der Start scheiterte. Kein I/O, keine Uhr: Verzeichnis, Journal und Start sind Häfen.
  */
 import type { HarnessFeatures, NormalizedEvent, SecondOpinionRequest, SecondOpinionSubject, SessionRecord } from "@ancientvoid/contracts";
+import { createSecondOpinionState, foldSecondOpinions } from "../domain/session-links.ts";
 import { technicalTarget } from "../domain/technical-target.ts";
 import type { LiveSession, SessionCreateOptions } from "../domain/session-state.ts";
 import type { SecondOpinionDirs } from "./second-opinion-ports.ts";
 
-type IsolatedTargetFailure = "target_unavailable" | "target_not_isolated" | "source_is_target" | "content_mismatch" | "start_failed";
+type IsolatedTargetFailure = "target_unavailable" | "target_not_isolated" | "source_is_target" | "content_mismatch" | "start_failed" | "request_closed";
 
 /** Die Ziel-Session — oder ein gemeldeter Fehler; nie ein stilles Auflösen. */
 export type IsolatedTargetStart =
@@ -45,8 +46,12 @@ export class IsolatedTargetStarter {
     this.deps = deps;
   }
 
-  /** Startet das Ziel eines journalisierten Auftrags: Quelle `source`, Absicht `request`, der Prompt wortgleich. */
-  async start(source: SessionRecord, request: SecondOpinionRequest, prompt: string, actor?: string): Promise<IsolatedTargetStart> {
+  /**
+   * Startet das Ziel eines journalisierten Auftrags: Quelle `source`, Absicht `request`, der Prompt wortgleich.
+   * `nurOffen` (T117.11): unmittelbar vor dem Anlegen wird gelesen, ob der Auftrag an der Quelle noch `vorbereitet` ist —
+   * ein Abbruch, der bis dahin gewann, startet nie (ADR-0155 §3 „Lebenszyklus").
+   */
+  async start(source: SessionRecord, request: SecondOpinionRequest, prompt: string, actor?: string, optionen?: { nurOffen?: boolean }): Promise<IsolatedTargetStart> {
     const refuse = (reason: IsolatedTargetFailure, detail: string): IsolatedTargetStart => ({ ok: false, reason, detail });
     if (request.sourceSessionId !== source.id) throw new Error("Der Auftrag gehört zu einer anderen Quelle.");
     // ADR-0155 §3 „Isolation“: nur Adapter mit `isolatedReview === true` — fehlt die Fähigkeit, bleibt das Ziel gesperrt, bevor etwas entsteht.
@@ -69,6 +74,10 @@ export class IsolatedTargetStarter {
     } catch (err) {
       return refuse("start_failed", `Ziel-Verzeichnis nicht angelegt: ${meldung(err)}`);
     }
+    if (optionen?.nurOffen && !(await this.auftragOffen(source.id, request.requestId))) {
+      await this.deps.dirs.remove(dir);
+      return refuse("request_closed", "Der Auftrag ist an der Quelle nicht mehr offen — das Ziel startet nicht.");
+    }
     const record = await this.anlegen(source, request, prompt, dir, actor);
     if ("reason" in record) {
       await this.deps.dirs.remove(dir);
@@ -83,6 +92,12 @@ export class IsolatedTargetStarter {
     }
     await this.ankunft(record, request, source.id);
     return { ok: true, session: stand };
+  }
+
+  /** Steht der Auftrag an der Quelle noch auf `vorbereitet`? Das Journal ist die einzige Wahrheit (K7). */
+  private async auftragOffen(sourceId: string, requestId: string): Promise<boolean> {
+    const events = (await this.deps.replay(sourceId)).sort((a, b) => a.seq - b.seq);
+    return foldSecondOpinions(createSecondOpinionState(), events).requests.find((link) => link.requestId === requestId)?.state === "vorbereitet";
   }
 
   private async anlegen(source: SessionRecord, request: SecondOpinionRequest, prompt: string, dir: string, actor: string | undefined): Promise<SessionRecord | Extract<IsolatedTargetStart, { ok: false }>> {

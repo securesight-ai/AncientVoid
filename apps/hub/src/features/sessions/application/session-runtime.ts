@@ -49,6 +49,7 @@ import type { SessionEvents } from "./session-events.ts";
 import type { SessionRules } from "./session-rules.ts";
 import { SecondOpinionRefused, type SessionSecondOpinion, type SecondOpinionVersand, type SecondOpinionVorschau, type SecondOpinionWunsch } from "./second-opinion.ts";
 import type { IsolatedTargetStart, IsolatedTargetStarter } from "./isolated-target.ts";
+import type { SecondOpinionLife } from "./second-opinion-life.ts";
 import type { SecondOpinionRequest } from "@ancientvoid/contracts";
 
 export type { SessionsOptions } from "./sessions-options.ts";
@@ -128,6 +129,8 @@ export class SessionRuntime {
   secondOpinionUC: SessionSecondOpinion | undefined;
   /** EPIC-P117 T117.10: gesetzt wie `secondOpinionUC` — sonst antwortet `startIsolatedTarget` 501. */
   isolatedTargetUC: IsolatedTargetStarter | undefined;
+  /** EPIC-P117 T117.11: der Lebenszyklus der Zweitmeinung — gesetzt wie `secondOpinionUC`. */
+  secondOpinionLifeUC: SecondOpinionLife | undefined;
   metricsUC!: SessionMetrics;
   artifactsUC!: SessionArtifacts;
   titlesUC!: SessionTitles;
@@ -302,11 +305,18 @@ export class SessionRuntime {
     return this.secondOpinionUC;
   }
   /** EPIC-P117 T117.10: startet das isolierte Ziel einer Zweitmeinung (ADR-0155 §3) — die Ziel-Session oder ein gemeldeter Fehler; ohne Häfen laut 501. */
-  async startIsolatedTarget(source: SessionRecord, request: SecondOpinionRequest, prompt: string, actor?: string): Promise<IsolatedTargetStart> {
+  async startIsolatedTarget(source: SessionRecord, request: SecondOpinionRequest, prompt: string, actor?: string, optionen?: { nurOffen?: boolean }): Promise<IsolatedTargetStart> {
     if (!this.isolatedTargetUC) {
       throw new SecondOpinionRefused(501, { error: "second_opinion_not_wired", detail: "Zweitmeinung ist an diesem Hub nicht eingerichtet (SessionsOptions.secondOpinion fehlt)." });
     }
-    return this.isolatedTargetUC.start(source, request, prompt, actor);
+    return this.isolatedTargetUC.start(source, request, prompt, actor, optionen);
+  }
+  /** EPIC-P117 T117.11: benachrichtigt über jedes neue Ereignis einer lebenden Session — öffnet nichts, startet nichts. */
+  subscribeLive(sessionId: string, cb: (events: NormalizedEvent[]) => void): () => void {
+    const live = this.live.get(sessionId);
+    if (!live) return () => undefined;
+    live.subscribers.add(cb);
+    return () => live.subscribers.delete(cb);
   }
   async backfillTurnMetrics(): Promise<number> { return this.queries.backfillTurnMetrics(); }
   runEstimate(sessionId: string): RunEstimate | null { return this.queries.runEstimate(sessionId); }

@@ -3,7 +3,6 @@ import { z } from "zod";
 import { SecondOpinionKind, SecondOpinionSubject } from "@ancientvoid/contracts";
 import type { SessionsService } from "../application/sessions-service.ts";
 import { SecondOpinionRefused } from "../application/second-opinion.ts";
-import { SecondOpinionStartUnavailable } from "../application/second-opinion-ports.ts";
 import { isSecretHeld, sendHold } from "./secret-hold.ts";
 
 /**
@@ -50,11 +49,10 @@ function akteur(req: FastifyRequest): string | null {
   return req.policy?.actor ?? null;
 }
 
-/** Ablehnungen werden Antwort; ein Geheimnis hält an (428); was der Start-Port wirft, bleibt laut. */
+/** Ablehnungen werden Antwort; ein Geheimnis hält an (428); was der Start wirft, bleibt laut (und hat den Auftrag vorher beendet). */
 function antwort(reply: FastifyReply, err: unknown): FastifyReply {
   if (err instanceof SecondOpinionRefused) return reply.code(err.status).send(err.body);
   if (isSecretHeld(err)) return sendHold(reply, err);
-  if (err instanceof SecondOpinionStartUnavailable) return reply.code(501).send({ error: err.message });
   throw err;
 }
 

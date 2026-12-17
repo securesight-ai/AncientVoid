@@ -42,26 +42,20 @@ export interface SecondOpinionDirs {
   remove(path: string): Promise<void>;
 }
 
-/** Startet das technische Ziel (T117.11). Wirft, wenn nichts gestartet wurde. */
+/**
+ * Startet das technische Ziel eines Auftrags (T117.11). Optional: fehlt er, startet der Hub das Ziel selbst und
+ * begleitet es (`SecondOpinionLife`); Tests setzen einen Zähler oder Fake, der nichts journalisiert.
+ */
 export interface SecondOpinionStarter {
   start(order: SecondOpinionOrder): Promise<void>;
 }
 
-/** Die Häfen der Zweitmeinung — fehlen sie, antworten die Routen 501. */
+/** Die Häfen der Zweitmeinung — fehlen sie, antworten die Routen 501. Der Zielstart (T117.11) fehlt nur in Tests, die ihn zählen. */
 export interface SecondOpinionPorts {
   sha256(text: string): string;
   consent: SecondOpinionConsent;
   diff: SecondOpinionDiffPort;
-  start: SecondOpinionStarter;
+  start?: SecondOpinionStarter | undefined;
   /** EPIC-P117 T117.10: die Ziel-Verzeichnisse. */
   dirs: SecondOpinionDirs;
-}
-
-/** Der Zielstart ist an diesem Hub nicht umgesetzt (T117.11) — die Route antwortet 501, nach `vorbereitet`. */
-export class SecondOpinionStartUnavailable extends Error {
-  readonly status = 501;
-  constructor() {
-    super("Zweitmeinung starten ist an diesem Hub noch nicht umgesetzt (EPIC-P117 T117.11)");
-    this.name = "SecondOpinionStartUnavailable";
-  }
 }
