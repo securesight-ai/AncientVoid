@@ -2,21 +2,16 @@
  * EPIC-P106 T106.48 — features/access (ADR-0146): Zugangsdatei, Geheimnis-Halt,
  * Hinweise an Sitzungen und die Überwachung der Zugänge auf diesem Rechner.
  * Gebunden wird nur in composition/access.ts.
- * EPIC-P112 T112.40: AccessIo-Defaults (node:os hinter Ports).
  * EPIC-P112 T112.58: Deps-Felder in der Fabrik gelesen (N10/D4b).
  */
 import type { FastifyInstance } from "fastify";
-import { setAccessIoDefaults } from "./application/io-defaults.ts";
 import type { AccessInventorySource, AccessIo, AccessStateSource } from "./application/ports.ts";
 import { createNodeAccessIo } from "./infrastructure/node-io.ts";
 import { registerAccessRoutes } from "./presentation/access.routes.ts";
 
-/** Feature-Tür bindet node:*-Defaults, bevor Module ohne explizite Ports laufen. */
 export function defaultAccessIo(): AccessIo {
   return createNodeAccessIo();
 }
-
-setAccessIoDefaults(defaultAccessIo());
 
 /** `null`: the file or the watch is not set up; its routes answer 501. */
 export interface AccessFeatureDeps {

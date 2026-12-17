@@ -116,6 +116,14 @@ describe("AccessFile (EPIC-P97, AC-P97-1)", () => {
 });
 
 describe("Pfad und Format", () => {
+  it("hält Home und XDG zweier Aufrufer getrennt", () => {
+    const first = () => secretsFilePath(undefined, {}, "/first");
+    const second = () => secretsFilePath(undefined, { XDG_CONFIG_HOME: "/config" }, "/second");
+    expect(first()).toBe(join("/first", ".config", "ancientvoid", "secrets.env"));
+    expect(second()).toBe(join("/config", "ancientvoid", "secrets.env"));
+    expect(first()).toBe(join("/first", ".config", "ancientvoid", "secrets.env"));
+  });
+
   it("löst Standard, XDG und Tilde auf", () => {
     expect(secretsFilePath(undefined, {}, "/h")).toBe(join("/h", ".config", "ancientvoid", "secrets.env"));
     expect(secretsFilePath(undefined, { XDG_CONFIG_HOME: "/x" }, "/h")).toBe(join("/x", "ancientvoid", "secrets.env"));
