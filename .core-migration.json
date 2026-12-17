@@ -7,6 +7,12 @@
     "featureFilesImportingCore": 60
   },
   "testChanges": [
+    "packages/core/test/modules/automations/dark-events.test.ts",
+    "packages/core/test/modules/automations/exit-criteria.test.ts",
+    "packages/core/test/modules/automations/k8.test.ts",
+    "packages/core/test/modules/automations/lifecycle.test.ts",
+    "packages/core/test/modules/automations/scheduler.test.ts",
+    "packages/core/test/modules/automations/service.test.ts",
     "packages/core/test/modules/discovery/opencode-mirror.test.ts",
     "packages/core/test/modules/access/access-file.test.ts",
     "packages/core/test/modules/approvals/approvals.test.ts",
