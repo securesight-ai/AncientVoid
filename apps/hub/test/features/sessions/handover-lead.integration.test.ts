@@ -220,4 +220,29 @@ describe("Führungswechsel — fünf Schritte, genau ein Schreiber (EPIC-P117 T1
       await t.done();
     }
   });
+
+  it("8 Rückholung: „Status unklar“ — lead: reclaim lässt die Quelle wieder führen; mit führendem Ziel ist es 409", async () => {
+    const t = await leadRig();
+    const { app, post, phone } = await hub(t);
+    try {
+      const a = await t.quiet();
+      const b = to(await t.lead(a, NEU));
+      await expect(t.reclaim(a)).rejects.toThrow(/führt bereits/);
+      expect((await post(a, { lead: "reclaim" }, phone)).statusCode).toBe(409);
+      // Das Ziel ist weg: die Quelle zeigt „Status unklar“ und sperrt Prompts.
+      await t.calm(b);
+      await t.sessions().stop(b);
+      await t.sessions().delete(b);
+      expect(await t.prompt(a)).toMatchObject({ ok: false, detail: expect.stringMatching(/Status unklar/) });
+      const res = await post(a, { lead: "reclaim" }, phone);
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toEqual({ from: a, requestId: REQUEST_A, state: "reclaimed" });
+      expect(t.last(await t.events(a), "session.lead_reclaimed")?.payload).toMatchObject({ requestId: REQUEST_A });
+      expect((await t.prompt(a)).ok).toBe(true);
+      expect((await post(a, { lead: "reclaim", prompt: "x" }, phone)).statusCode).toBe(400);
+    } finally {
+      await app.close();
+      await t.done();
+    }
+  });
 });

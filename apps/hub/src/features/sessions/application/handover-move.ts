@@ -5,7 +5,7 @@
  */
 import type { Ack, NormalizedEvent, SessionRecord, SessionSpec, SteerInput } from "@ancientvoid/contracts";
 import { LeadMovingEvent } from "@ancientvoid/contracts";
-import { createLeadStand, foldLeadStand, type LeadStand } from "../domain/session-links.ts";
+import { chainOf, createLeadStand, foldLeadStand, type LeadStand } from "../domain/session-links.ts";
 import type { LiveSession, SessionCreateOptions, SteerMeta } from "../domain/session-state.ts";
 import type { EventLog } from "./ports.ts";
 import { leadRefusal } from "./lead-guard.ts";
@@ -16,6 +16,7 @@ import {
   LeadMoveFailedError,
   type LeadMoveOutcome,
   type LeadMoveRequest,
+  type LeadReclaimOutcome,
 } from "./handover-lead.ts";
 
 /** Die dauerhaften Schritte des Wechsels — `launching` meldet den Start am Ziel an, `launched` ist sein gemeldeter Erfolg. */
@@ -32,6 +33,7 @@ interface TargetState {
   marked: boolean;
 }
 
+const RUNNING: ReadonlySet<SessionRecord["status"]> = new Set(["starting", "working", "waiting_approval", "stopping"]);
 const reasonOf = (err: unknown) => (err instanceof Error ? err.message : String(err)).slice(0, 300);
 
 /** SHA-256 (hex) über den Inhalt des Auftrags — gleiche Auftrags-ID mit anderem Inhalt ist Konflikt (ADR-0155 §1). */
@@ -257,6 +259,38 @@ export class LeadMove {
       return { requestId: request.requestId, from: sourceId, target: request.target, to, state: "arrived" };
     }
     throw new LeadMoveConflictError(`Status unklar: die Übergabe ${request.requestId} ist verbucht, aber Session ${to} führt nicht — lead: "reclaim" an dieser Session holt die Führung zurück.`);
+  }
+
+  /**
+   * EPIC-P117 T117.14: die Quelle holt die Führung zurück — nur, wenn keine Session der Kette führt und
+   * keine arbeitet (ADR-0155, Crashfälle). Läuft in der Kette der Quelle (die Übergabe reicht ihn dort hinein).
+   */
+  async reclaim(sourceId: string): Promise<LeadReclaimOutcome> {
+    if (this.isMoving(sourceId)) throw new LeadMoveConflictError("Übergabe läuft bereits — die Führung kann jetzt nicht zurückgeholt werden.");
+    const source = this.deps.get(sourceId);
+    if (!source) throw new Error("unknown session");
+    const events = await this.deps.store.replay(sourceId);
+    const stand = foldLeadStand(createLeadStand(), events);
+    if (stand.unreadable > 0) throw new LeadMoveConflictError("Die Führung dieser Session ist unlesbar — Rückholung abgelehnt, bis der Stand geklärt ist.");
+    if (stand.state !== "moved" || stand.movedTo === null) throw new LeadMoveConflictError("Diese Session hat die Führung nicht abgegeben — es gibt nichts zurückzuholen.");
+    if (source.archived) throw new LeadMoveConflictError("Diese Session ist archiviert — zuerst aus dem Archiv holen.");
+    const requestId = String(events.findLast((event) => event.payload.kind === "session.lead_moved")?.payload.requestId);
+    const all = this.deps.list();
+    const chain = all.filter((record) => chainOf(sourceId, all).has(record.id));
+    const stands = new Map(await Promise.all(chain.map(async (record) => [record.id, await this.stand(record.id)] as const)));
+    const leader = chain.find((record) => stands.get(record.id)!.state === "leading");
+    if (leader) throw new LeadMoveConflictError(`Session ${leader.id} führt bereits — die Führung liegt dort.`);
+    const busy = chain.find((record) => RUNNING.has(record.status));
+    if (busy) throw new LeadMoveConflictError(`Session ${busy.id} arbeitet noch (Status ${busy.status}) — zuerst stoppen, dann die Führung zurückholen.`);
+    for (const record of chain) {
+      // Ein Ziel, das auf einen Wechsel wartet, der nie ankommt, steht jetzt hinter der Quelle.
+      const state = stands.get(record.id)!.state;
+      if (record.id !== sourceId && (state === "locked" || state === "moving")) {
+        await this.deps.journal(record.id, "session.lead_moved", { requestId, to: sourceId });
+      }
+    }
+    await this.deps.journal(sourceId, "session.lead_reclaimed", { requestId });
+    return { from: sourceId, requestId, state: "reclaimed" };
   }
 
   /** Den Führungstand einer Session lesen — vom Laufzeitobjekt, wenn es ihn schon trägt, sonst aus dem Journal. */

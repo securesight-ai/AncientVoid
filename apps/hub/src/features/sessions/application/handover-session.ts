@@ -27,10 +27,12 @@ import {
   busyRefusal,
   leadTargetRefusal,
   LeadMoveConflictError,
+  LeadMoveUnavailableError,
   type HandoverLeadInput,
   type HandoverProgram,
   type LeadMoveOutcome,
   type LeadMovePort,
+  type LeadReclaimOutcome,
 } from "./handover-lead.ts";
 
 export interface SessionHandoverDeps {
@@ -129,7 +131,8 @@ export class SessionHandover {
     input: HandoverProgram,
     actor?: string,
     options: { allowSecrets?: boolean } = {},
-  ): Promise<SessionRecord | LeadMoveOutcome | void> {
+  ): Promise<SessionRecord | LeadMoveOutcome | LeadReclaimOutcome | void> {
+    if (input.program === "reclaim") return this.reclaimLead(sessionId, actor);
     if (input.program === "lead") return this.moveLead(sessionId, input, actor, options);
     const held = options.allowSecrets ? null : this.deps.secretHold(input.prompt);
     if (held) throw held;
@@ -262,6 +265,14 @@ export class SessionHandover {
         actor,
       );
     });
+  }
+
+  /** EPIC-P117 T117.14: `lead: "reclaim"` — die Quelle holt die Führung zurück (ADR-0155, Crashfälle „Führung“); ohne Bindung wirft der Port laut. */
+  private async reclaimLead(sessionId: string, actor: string | undefined): Promise<LeadReclaimOutcome> {
+    this.record(sessionId);
+    const reclaim = this.deps.leadMove.reclaim;
+    if (!reclaim) throw new LeadMoveUnavailableError();
+    return this.deps.chainWork(sessionId, () => reclaim(sessionId, actor));
   }
 
   /**

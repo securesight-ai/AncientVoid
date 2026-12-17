@@ -182,6 +182,7 @@ export async function leadRig(options: RigOptions = {}) {
     /** Der manuelle Führungswechsel, wie die Route ihn übergibt. */
     lead: (id: string, target: LeadTarget, prompt = "Hier weiterarbeiten", requestId = REQUEST_A) =>
       live().handover(id, { program: "lead", requestId, target, prompt }, ACTOR),
+    reclaim: (id: string) => live().handover(id, { program: "reclaim" }, ACTOR),
     /** Ein Prompt — `ok` heißt: diese Session darf Prompts annehmen. */
     prompt: (id: string, text = "weiter", who = ACTOR): Promise<Ack> => live().steer(id, { kind: "prompt", text }, who),
     resume: (id: string): Promise<Ack> => live().steer(id, { kind: "resume" }, ACTOR),

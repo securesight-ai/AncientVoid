@@ -27,8 +27,13 @@ export interface HandoverLeadInput extends LeadMoveRequest {
   program: "lead";
 }
 
-/** Was `execute` der Übergabe ausführt: P21 oder den Führungsweg. */
-export type HandoverProgram = HandoverP21Input | HandoverLeadInput;
+/** EPIC-P117 T117.14: `lead: "reclaim"` — die Quelle holt die Führung zurück, weil keine Session der Kette führt. */
+export interface HandoverReclaimInput {
+  program: "reclaim";
+}
+
+/** Was `execute` der Übergabe ausführt: P21, den Führungsweg oder die Rückholung. */
+export type HandoverProgram = HandoverP21Input | HandoverLeadInput | HandoverReclaimInput;
 
 /** Der angekommene Wechsel: `to` ist die Session, die jetzt führt. */
 export interface LeadMoveOutcome {
@@ -39,10 +44,19 @@ export interface LeadMoveOutcome {
   state: "arrived";
 }
 
+/** Die Rückholung: die Quelle führt wieder. */
+export interface LeadReclaimOutcome {
+  from: string;
+  requestId: string;
+  state: "reclaimed";
+}
+
 /** Der Wechsel aus ADR-0155 §4 — Vorbereiten, Ziel, Entschärfen, Verbuchen, Starten (Umsetzung: `LeadMove`). */
 export interface LeadMovePort {
   /** Ein Port, der nur zählt, meldet nichts (`void`); die Umsetzung meldet den Ausgang. */
   moveLead(sourceId: string, request: LeadMoveRequest, actor?: string): Promise<void | LeadMoveOutcome>;
+  /** EPIC-P117 T117.14: `lead: "reclaim"` an einer Quelle, deren Ziel nicht führt. */
+  reclaim?(sourceId: string, actor?: string): Promise<LeadReclaimOutcome>;
   /** EPIC-P117 T117.14: an dieser Quelle (oder ihrem Ziel) läuft gerade ein Wechsel dieses Hublaufs. */
   isMoving?(sessionId: string): boolean;
 }
@@ -85,6 +99,7 @@ export const INTERNAL_LEAD_MOVE = "internal" as const;
 /** Lauter Null-Port, solange die Composition keinen Wechsel bindet (ADR-0146 D9: abgeschaltet heißt hörbar, nie stilles No-op). */
 export const unboundLeadMove: LeadMovePort = {
   moveLead: () => Promise.reject(new LeadMoveUnavailableError()),
+  reclaim: () => Promise.reject(new LeadMoveUnavailableError()),
 };
 
 /** Status, in denen ein Zug läuft — Quelle und Rückkehr-Ziel müssen daraus heraus sein. */

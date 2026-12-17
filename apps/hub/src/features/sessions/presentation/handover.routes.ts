@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { LeadMoveConflictError, LeadMoveUnavailableError, type HandoverLeadInput, type HandoverProgram } from "../application/handover-lead.ts";
+import { LeadMoveConflictError, LeadMoveUnavailableError, type HandoverLeadInput, type HandoverProgram, type HandoverReclaimInput } from "../application/handover-lead.ts";
 import { allowsSecrets, sendHold } from "./secret-hold.ts";
 import type { SessionsRouteDeps } from "./route-deps.ts";
 
@@ -44,8 +44,11 @@ const LeadBody = z
  * Schema. `requestId` und `target` gehören allein zum Führungsweg — ohne `lead: true` sind sie ein
  * unvollständiger Auftrag (400), nicht ein P21, dem das Schema sie still weg nähme.
  */
-const LeadSwitch = z.object({ lead: z.boolean().optional(), requestId: z.unknown().optional(), target: z.unknown().optional() });
+const LeadSwitch = z.object({ lead: z.union([z.boolean(), z.literal("reclaim")]).optional(), requestId: z.unknown().optional(), target: z.unknown().optional() });
 const LEAD_FIELDS = ["requestId", "target"] as const;
+
+/** EPIC-P117 T117.14 (ADR-0155, Crashfälle „Status unklar"): `lead: "reclaim"` holt die Führung an einer abgegebenen Quelle zurück — nur der Mensch, ohne weitere Felder. */
+const ReclaimBody = z.object({ lead: z.literal("reclaim") }).strict().transform((): HandoverReclaimInput => ({ program: "reclaim" }));
 
 type ParsedHandover = { success: true; data: HandoverProgram } | { success: false; error: z.ZodError };
 
@@ -53,6 +56,7 @@ function parseHandover(body: unknown): ParsedHandover {
   const probe = LeadSwitch.safeParse(body);
   if (!probe.success) return probe;
   if (probe.data.lead === true) return LeadBody.safeParse(body);
+  if (probe.data.lead === "reclaim") return ReclaimBody.safeParse(body);
   const stray = LEAD_FIELDS.find((field) => probe.data[field] !== undefined);
   if (stray !== undefined) {
     return {
@@ -80,7 +84,7 @@ export function registerHandoverRoutes(app: FastifyInstance, ctx: SessionsRouteD
     if (req.policy?.decision === "approve") return reply.code(403).send({ error: "Übergabe braucht einen Menschen, nicht einen Agenten" });
     const parsed = parseHandover(req.body);
     if (!parsed.success) return reply.code(400).send({ error: "invalid handover", issues: parsed.error.issues });
-    const held = allowsSecrets(req) ? null : sessions.secretHold(parsed.data.prompt);
+    const held = parsed.data.program === "reclaim" || allowsSecrets(req) ? null : sessions.secretHold(parsed.data.prompt);
     if (held) return sendHold(reply, held);
     try {
       // EPIC-P117 T117.13: der Führungsweg legt keine Session an — die Antwort ist der Auftrag, den der Port ausgeführt hat.
@@ -89,6 +93,7 @@ export function registerHandoverRoutes(app: FastifyInstance, ctx: SessionsRouteD
         // EPIC-P117 T117.14: die Umsetzung meldet die Session, die jetzt führt; ein Port, der nur zählt, meldet nichts.
         return reply.code(200).send({ requestId: parsed.data.requestId, from: id, target: parsed.data.target, ...(outcome ? { to: outcome.to, state: outcome.state } : {}) });
       }
+      if (parsed.data.program === "reclaim") return reply.code(200).send(await sessions.handover(id, parsed.data, callerLabel(req) ?? undefined));
       const record = await sessions.handover(id, parsed.data, callerLabel(req) ?? undefined, { allowSecrets: true });
       return reply.code(201).send({ ...record, hostId });
     } catch (err) {

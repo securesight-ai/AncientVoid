@@ -236,7 +236,7 @@ export function bootstrapSessionRuntime(rt: SessionRuntime, opts: SessionsOption
     emitEvents: (session, events) => rt.emitEvents(session, events),
     parkFor: (session, reason, actor) => rt.parkFor(session, reason, actor),
     leadMove: opts.leadMove === INTERNAL_LEAD_MOVE
-      ? { moveLead: (id, request, actor) => rt.leadMoveUC.moveLead(id, request, actor), isMoving: (id) => rt.leadMoveUC.isMoving(id) }
+      ? { moveLead: (id, request, actor) => rt.leadMoveUC.moveLead(id, request, actor), reclaim: (id) => rt.leadMoveUC.reclaim(id), isMoving: (id) => rt.leadMoveUC.isMoving(id) }
       : (opts.leadMove ?? unboundLeadMove),
     queued: (sessionId) => rt.queue.count(sessionId),
     // `queueFlowUC` entsteht erst in createSessionsService — gelesen wird es erst beim Aufruf.

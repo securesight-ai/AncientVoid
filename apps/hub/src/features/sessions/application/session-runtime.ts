@@ -39,7 +39,7 @@ import type { SessionsOptions } from "./sessions-options.ts";
 import type { SessionSteer } from "./session-steer.ts";
 import type { SessionQueueFlow } from "./session-queue-flow.ts";
 import type { SessionHandover } from "./handover-session.ts";
-import type { HandoverLeadInput, HandoverP21Input, HandoverProgram, LeadMoveOutcome } from "./handover-lead.ts";
+import type { HandoverLeadInput, HandoverP21Input, HandoverProgram, HandoverReclaimInput, LeadMoveOutcome, LeadReclaimOutcome } from "./handover-lead.ts";
 import type { LeadMove } from "./handover-move.ts";
 import type { LeadRecover } from "./lead-recover.ts";
 import { createLeadStand, foldLeadStand } from "../domain/session-links.ts";
@@ -317,7 +317,9 @@ export class SessionRuntime {
   handover(sessionId: string, input: HandoverP21Input, actor?: string, options?: { allowSecrets?: boolean }): Promise<SessionRecord>;
   /** EPIC-P117 T117.13: der manuelle Führungswechsel (ADR-0155 §4) — er legt keine Session an, das Ziel bestimmt T117.14. */
   handover(sessionId: string, input: HandoverLeadInput, actor?: string, options?: { allowSecrets?: boolean }): Promise<void | LeadMoveOutcome>;
-  async handover(sessionId: string, input: HandoverProgram, actor?: string, options: { allowSecrets?: boolean } = {}): Promise<SessionRecord | LeadMoveOutcome | void> {
+  /** EPIC-P117 T117.14: `lead: "reclaim"` — die Quelle holt die Führung zurück. */
+  handover(sessionId: string, input: HandoverReclaimInput, actor?: string): Promise<LeadReclaimOutcome>;
+  async handover(sessionId: string, input: HandoverProgram, actor?: string, options: { allowSecrets?: boolean } = {}): Promise<SessionRecord | LeadMoveOutcome | LeadReclaimOutcome | void> {
     return this.handoverUC.execute(sessionId, input, actor, options);
   }
   /** EPIC-P117 T117.9: Vorschau und Versand der Zweitmeinung (ADR-0155 §3) — ohne Häfen laut 501, nie stillos. */
