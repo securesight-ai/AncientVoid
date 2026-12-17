@@ -109,3 +109,5 @@ Test: Repro oben — ohne Fix rot (2,0 min Timeout, Schublade fängt den Klick a
 über alle Projekte: 16 grün.
 
 Gates: `npm run lint`, `npm run typecheck` grün; pre-push (Lint, Typecheck, check:arch, check:di) grün.
+
+PR: [#1369](https://github.com/securesight-ai/AncientVoid/pull/1369)
