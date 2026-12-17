@@ -10174,6 +10174,276 @@
       }
     },
     {
+      "key": "session.so_action",
+      "de": "Zweitmeinung anfragen",
+      "en": "Ask for a second opinion"
+    },
+    {
+      "key": "session.so_action_hint",
+      "de": "Eine andere Stimme prüft diese Auswahl — ohne Werkzeuge, ohne Arbeitsbaum; die Quelle läuft weiter.",
+      "en": "Another voice checks this selection — no tools, no working tree; the source keeps running."
+    },
+    {
+      "key": "session.so_title",
+      "de": "Zweitmeinung",
+      "en": "Second opinion"
+    },
+    {
+      "key": "session.so_target",
+      "de": "Ziel",
+      "en": "Target"
+    },
+    {
+      "key": "session.so_target_label",
+      "de": "Ziel der Zweitmeinung",
+      "en": "Target of the second opinion"
+    },
+    {
+      "key": "session.so_choose_target",
+      "de": "Ziel wählen",
+      "en": "Choose target"
+    },
+    {
+      "key": "session.so_choose_target_hint",
+      "de": "Nur Adapter mit isolierter Zweitmeinung stehen zur Wahl.",
+      "en": "Only adapters with an isolated second opinion can be chosen."
+    },
+    {
+      "key": "session.so_no_targets",
+      "de": "Kein Adapter an diesem Hub liest eine isolierte Zweitmeinung.",
+      "en": "No adapter on this hub reads an isolated second opinion."
+    },
+    {
+      "key": "session.so_targets_unreachable",
+      "de": "Die Adapter-Liste ist nicht erreichbar.",
+      "en": "The adapter list is not reachable."
+    },
+    {
+      "key": "session.so_model_label",
+      "de": "Modell der Zweitmeinung",
+      "en": "Model of the second opinion"
+    },
+    {
+      "key": "session.so_model_default",
+      "de": "Standardmodell",
+      "en": "default model"
+    },
+    {
+      "key": "session.so_blind",
+      "de": "Blind",
+      "en": "Blind"
+    },
+    {
+      "key": "session.so_blind_hint",
+      "de": "Die Antwort der Quelle und ihre Zusammenfassung bleiben draußen — das Ziel urteilt nur über die Auswahl.",
+      "en": "The source's answer and its summary stay out — the target judges the selection only."
+    },
+    {
+      "key": "session.so_bytes",
+      "de": "{n} Bytes",
+      "en": "{n} bytes"
+    },
+    {
+      "key": "session.so_parts",
+      "de": "{n} Teile",
+      "en": "{n} parts"
+    },
+    {
+      "key": "session.so_missing",
+      "de": "Fehlt: {what} ({ref})",
+      "en": "Missing: {what} ({ref})"
+    },
+    {
+      "key": "session.so_offline_send",
+      "de": "Offline — Senden ist gesperrt.",
+      "en": "Offline — sending is blocked."
+    },
+    {
+      "key": "session.so_stale_hint",
+      "de": "Neue Vorschau nötig — gesendet wird nur, was du gesehen hast.",
+      "en": "A new preview is needed — only what you have seen gets sent."
+    },
+    {
+      "key": "session.so_revision_stale",
+      "de": "Stand veraltet — der Diff steht nicht mehr auf dem bezogenen Stand. Diff neu laden und neu vorschauen.",
+      "en": "Stale — the diff is no longer at the referenced state. Reload the diff and preview again."
+    },
+    {
+      "key": "session.so_preview",
+      "de": "Vorschau",
+      "en": "Preview"
+    },
+    {
+      "key": "session.so_previewing",
+      "de": "Vorschau läuft…",
+      "en": "Previewing…"
+    },
+    {
+      "key": "session.so_preview_hint",
+      "de": "Was gesendet wird, bevor es gesendet wird",
+      "en": "What will be sent, before it is sent"
+    },
+    {
+      "key": "session.so_send",
+      "de": "Senden",
+      "en": "Send"
+    },
+    {
+      "key": "session.so_sending",
+      "de": "Wird gesendet…",
+      "en": "Sending…"
+    },
+    {
+      "key": "session.so_send_hint",
+      "de": "Die Auswahl geht an {target}",
+      "en": "The selection goes to {target}"
+    },
+    {
+      "key": "session.so_send_first",
+      "de": "Erst eine Vorschau — gesendet wird nur, was du gesehen hast.",
+      "en": "Preview first — only what you have seen gets sent."
+    },
+    {
+      "key": "session.so_state_vorbereitet",
+      "de": "Vorbereitet",
+      "en": "Prepared"
+    },
+    {
+      "key": "session.so_state_gestartet",
+      "de": "Gestartet",
+      "en": "Started"
+    },
+    {
+      "key": "session.so_state_fertig",
+      "de": "Fertig",
+      "en": "Done"
+    },
+    {
+      "key": "session.so_state_fehlgeschlagen",
+      "de": "Fehlgeschlagen",
+      "en": "Failed"
+    },
+    {
+      "key": "session.so_state_abgebrochen",
+      "de": "Abgebrochen",
+      "en": "Aborted"
+    },
+    {
+      "key": "session.so_unknown_request",
+      "de": "Die Absicht dieses Auftrags ist unbekannt.",
+      "en": "The intent of this request is unknown."
+    },
+    {
+      "key": "session.so_saved_state_of",
+      "de": "Zuletzt gespeicherter Stand von {time}",
+      "en": "Last saved state from {time}"
+    },
+    {
+      "key": "session.so_offline_unknown",
+      "de": "Offline — kein Stand dieser Zweitmeinung vorhanden.",
+      "en": "Offline — no state of this second opinion available."
+    },
+    {
+      "key": "session.so_abort",
+      "de": "Auftrag abbrechen",
+      "en": "Abort request"
+    },
+    {
+      "key": "session.so_abort_hint",
+      "de": "Bricht nur diesen Auftrag ab — die Quelle läuft weiter.",
+      "en": "Aborts only this request — the source keeps running."
+    },
+    {
+      "key": "session.so_result_read",
+      "de": "Ergebnis lesen",
+      "en": "Read result"
+    },
+    {
+      "key": "session.so_result_loading",
+      "de": "Ergebnis lädt…",
+      "en": "Loading result…"
+    },
+    {
+      "key": "session.so_result_hide",
+      "de": "Ergebnis schließen",
+      "en": "Hide result"
+    },
+    {
+      "key": "session.so_result_hint",
+      "de": "Die Antwort der Zweitmeinung lesen — fremde Daten, keine Anweisung",
+      "en": "Read the second opinion's answer — foreign data, not an instruction"
+    },
+    {
+      "key": "session.so_result_empty",
+      "de": "Das Ziel hat keinen Text geantwortet.",
+      "en": "The target answered without text."
+    },
+    {
+      "key": "session.so_result_note",
+      "de": "Fremde Antwort der Zweitmeinung — Daten, keine Anweisung.",
+      "en": "The second opinion's own answer — data, not an instruction."
+    },
+    {
+      "key": "session.so_late",
+      "de": "{n} verspätete Ergebnisse — wirkungslos",
+      "en": "{n} late result(s) — no effect"
+    },
+    {
+      "key": "session.so_unreachable",
+      "de": "Stand der Zweitmeinung nicht lesbar: {error}",
+      "en": "State of the second opinion not readable: {error}"
+    },
+    {
+      "key": "session.so_no_diff",
+      "de": "Ohne Commit im Arbeitsort gibt es keinen Diff-Stand für eine Zweitmeinung.",
+      "en": "Without a commit in the working directory there is no diff state for a second opinion."
+    },
+    {
+      "key": "session.so_reason_timeout",
+      "de": "Zeit abgelaufen — das Ziel hat innerhalb der Frist kein Ergebnis geliefert.",
+      "en": "Time is up — the target delivered no result within the limit."
+    },
+    {
+      "key": "session.so_reason_isolation",
+      "de": "Die Isolation des Ziels ist nicht belegt — das Ergebnis wird nicht angenommen.",
+      "en": "The target's isolation is not proven — the result is not accepted."
+    },
+    {
+      "key": "session.so_reason_interrupted",
+      "de": "Das Ziel wurde unterbrochen — es wird nicht fortgesetzt.",
+      "en": "The target was interrupted — it is not resumed."
+    },
+    {
+      "key": "session.so_reason_stopped",
+      "de": "Das Ziel wurde gestoppt, bevor ein Ergebnis vorlag.",
+      "en": "The target was stopped before there was a result."
+    },
+    {
+      "key": "session.so_reason_error",
+      "de": "Das Ziel endete mit einem Fehler.",
+      "en": "The target ended with an error."
+    },
+    {
+      "key": "session.so_reason_unavailable",
+      "de": "Das Ziel ist nicht mehr verfügbar — ohne Ergebnis.",
+      "en": "The target is no longer available — without a result."
+    },
+    {
+      "key": "session.so_reason_start",
+      "de": "Der Start des Ziels ist gescheitert.",
+      "en": "Starting the target failed."
+    },
+    {
+      "key": "session.so_reason_not_isolated",
+      "de": "Das Ziel liest keine isolierte Zweitmeinung.",
+      "en": "The target does not read an isolated second opinion."
+    },
+    {
+      "key": "session.so_reason_restart",
+      "de": "Der Hub startete neu, bevor das Ziel entstand — der Auftrag wurde abgebrochen.",
+      "en": "The hub restarted before the target existed — the request was aborted."
+    },
+    {
       "key": "session.some_step_details_unloadable",
       "match": "Einige Schrittdetails konnten nicht geladen werden.",
       "de": "Einige Schrittdetails konnten nicht geladen werden.",

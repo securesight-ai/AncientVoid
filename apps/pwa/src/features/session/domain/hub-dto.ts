@@ -78,6 +78,8 @@ export interface HarnessFeatures {
   images: boolean;
   files: boolean;
   contextFork: boolean;
+  /** ADR-0155 §3 (EPIC-P117): der Adapter liest eine Zweitmeinung isoliert; fehlt, bleibt das Ziel gesperrt. */
+  isolatedReview?: boolean;
 }
 
 export interface AdapterInfo {

@@ -71,6 +71,11 @@ describe("Session-HTTP eines Hosts (T112.104)", () => {
       "runEstimate",
       "saveDraft",
       "saveSessionArtifact",
+      // EPIC-P117 T117.12: Zweitmeinung — lesen, vorschauen, senden, abbrechen.
+      "secondOpinionAbort",
+      "secondOpinionLinks",
+      "secondOpinionPreview",
+      "secondOpinionSend",
       "sendQueuedNow",
       "sendReviewFeedback",
       "session",

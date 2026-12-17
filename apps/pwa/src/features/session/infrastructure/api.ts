@@ -27,6 +27,7 @@ import type {
   SteerInput,
   WorkplaceStatus,
 } from "../domain/session-dto.ts";
+import type { SecondOpinionPreviewDto, SecondOpinionProjectionDto, SecondOpinionSendDto, SecondOpinionWunsch } from "../domain/second-opinion-dto.ts";
 import type {
   CreateReviewNoteBody,
   DiffHunk,
@@ -175,6 +176,14 @@ sessionPc: (id: string) => api<PcState>(P(`/api/sessions/${id}/pc`)),
 handoverDraft: (id: string) =>
   api<{ prompt: string; adapter: string; model: string | null; reason: { category: string; title: string; detail: string } | null }>(P(`/api/sessions/${id}/handover`)),
 handover: (id: string, body: { adapter: string; model?: string; prompt: string }) => api<SessionRecord>(P(`/api/sessions/${id}/handover`), { method: "POST", body: JSON.stringify(body) }),
+/** EPIC-P117 T117.12 (ADR-0155 §3): Aufträge der Zweitmeinung — der Abbruch trägt einen leeren JSON-Körper (Fastify weist Content-Type ohne Körper ab). */
+secondOpinionLinks: (id: string) => api<SecondOpinionProjectionDto>(P(`/api/sessions/${id}/second-opinion`)),
+secondOpinionPreview: (id: string, body: SecondOpinionWunsch) =>
+  api<SecondOpinionPreviewDto>(P(`/api/sessions/${id}/second-opinion/preview`), { method: "POST", body: JSON.stringify(body) }),
+secondOpinionSend: (id: string, body: SecondOpinionWunsch & { consent: string }) =>
+  api<SecondOpinionSendDto>(P(`/api/sessions/${id}/second-opinion`), { method: "POST", body: JSON.stringify(body) }),
+secondOpinionAbort: (id: string, requestId: string) =>
+  api<SecondOpinionSendDto>(P(`/api/sessions/${id}/second-opinion/${encodeURIComponent(requestId)}/abort`), { method: "POST", body: "{}" }),
 runEstimate: (id: string) => api<RunEstimate>(P(`/api/sessions/${id}/estimate`)),
 sessionQueue: (id: string) => api<QueuedPrompt[]>(P(`/api/sessions/${id}/queue`)),
 removeQueued: (id: string, queueId: string) => api<{ ok: boolean }>(P(`/api/sessions/${id}/queue/${queueId}`), { method: "DELETE" }),

@@ -54,6 +54,8 @@ export interface SessionDiffResult {
   /** T2.2: the real ref this diff was computed against — the session's
    * worktree base_sha (T2.1) when isolated, else the literal "HEAD". */
   baseRef: string;
+  /** EPIC-P117 T117.12: HEAD des Arbeitsorts beim Laden — der Stand, den eine Zweitmeinung dieses Diffs nennt (ADR-0155 §1); ohne Commit null, ältere Hubs: nicht da. */
+  headSha?: string | null;
   error?: string;
 }
 

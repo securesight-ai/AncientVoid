@@ -622,3 +622,79 @@
   font-size: var(--text-sm);
   color: var(--fg-dim);
 }
+
+/* EPIC-P117 T117.12: Zweitmeinung — Taste an der Antwort, Karte mit Zustand, Ergebnis als Text. */
+.event .second-opinion-action {
+  display: block;
+  margin: 2px 0 0 auto;
+  font-size: var(--text-sm);
+}
+.second-opinion-card {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 2px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: var(--text-sm);
+}
+.second-opinion-card .nyx-button {
+  justify-self: start;
+}
+.second-opinion-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  align-items: baseline;
+}
+.second-opinion-state {
+  font-weight: 600;
+}
+.second-opinion-state.vorbereitet,
+.second-opinion-state.gestartet {
+  color: var(--accent);
+}
+.second-opinion-state.fertig {
+  color: var(--ok);
+}
+.second-opinion-state.fehlgeschlagen,
+.second-opinion-state.abgebrochen {
+  color: var(--warn);
+}
+.second-opinion-form {
+  display: grid;
+  gap: 8px;
+}
+.second-opinion-form label {
+  display: grid;
+  gap: 4px;
+  font-size: var(--text-sm);
+  color: var(--fg-dim);
+}
+.second-opinion-blind {
+  grid-template-columns: auto 1fr;
+  align-items: center;
+}
+.second-opinion-preview {
+  display: grid;
+  gap: 4px;
+}
+.second-opinion-prompt,
+.second-opinion-result {
+  margin: 0;
+  padding: 6px 8px;
+  max-height: 220px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: var(--text-xs);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.second-opinion-missing {
+  margin: 0;
+  padding-left: 18px;
+}
+.second-opinion-modal .second-opinion-form {
+  overflow: auto;
+}

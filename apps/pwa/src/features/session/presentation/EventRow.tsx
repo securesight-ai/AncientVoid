@@ -14,6 +14,7 @@ import { CopyButton } from "./CopyButton.tsx";
 import { ToolImageScan, ToolImageView } from "./ToolImages.tsx";
 import { SpeakButton } from "../application/frame.ts";
 import { tSession } from "../i18n.ts";
+import { SecondOpinionAction } from "./SecondOpinionAction.tsx";
 
 function toolAnchor(toolId: string, side: "use" | "result"): string {
   return `tool-${side}-${toolId}`;
@@ -226,7 +227,8 @@ function EventRowView({
       {(event.type === "assistant" || prompt) && <CopyButton text={visibleEventText(event)} />}
       {/* EPIC-P75: Antworten am Lauf-Ende sind hörbar — voller sichtbarer Text, am Cap sichtbar gekürzt. */}
       {event.type === "assistant" && <SpeakButton text={visible} />}
-      {klappbar && expanded && <EventDetail event={rowEvent} />}
+      {/* EPIC-P117 T117.12: Zweitmeinung an dieser Antwort — die Taste. */}
+      {event.type === "assistant" && sessionRef && <SecondOpinionAction sessionId={sessionRef.id} kind="message" subject={{ seq: event.seq }} />}
     </div>
   );
 }
