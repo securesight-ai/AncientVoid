@@ -1,4 +1,7 @@
 import { execFile } from "node:child_process";
+import { copyFile, link, lstat, mkdir, mkdtemp, readlink, rm, symlink } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { promisify } from "node:util";
 import { parseHunks, parseNumstat, splitByFileBlocks, type DiffCommit, type SessionDiffFile } from "../domain/session-diff.ts";
 
@@ -137,12 +140,40 @@ async function noIndexDiff(projectPath: string, args: string[]): Promise<string>
   }
 }
 
+/** Dateiname in Git's C-Notation (`"umlu\303\244.txt"`, `core.quotePath`), ohne Anführungszeichen. */
+function cQuoted(path: string): string {
+  const named: Record<number, string> = { 7: "a", 8: "b", 9: "t", 10: "n", 11: "v", 12: "f", 13: "r" };
+  return Array.from(Buffer.from(path), (byte) =>
+    named[byte] !== undefined ? `\\${named[byte]}` : byte === 0x22 || byte === 0x5c ? `\\${String.fromCharCode(byte)}` : byte < 0x20 || byte > 0x7e ? `\\${byte.toString(8).padStart(3, "0")}` : String.fromCharCode(byte),
+  ).join("");
+}
+
+/** Zweite Kopie einer untracked Datei für den Spiegel-Ordner: gleicher Modus
+ * (ausführbar, Symlink), ohne den Inhalt zu kopieren, solange die Platte es hergibt. */
+async function mirrorEntry(source: string, target: string): Promise<void> {
+  try {
+    await link(source, target);
+  } catch {
+    const stat = await lstat(source);
+    if (stat.isSymbolicLink()) await symlink(await readlink(source), target);
+    else await copyFile(source, target);
+  }
+}
+
 /**
  * BUG-0020: `git diff <base>` ignores files nobody staged — exactly what an
  * agent leaves behind when it creates a file. Each untracked, not ignored
  * file is diffed against /dev/null and appended in the same numstat/patch
  * shape as the tracked diff (fixed a/ b/ prefixes, whatever the user's
  * diff.mnemonicPrefix says).
+ *
+ * BUG-0399: `--no-index` takes exactly two paths, so one call per file cost
+ * 2N+1 processes. Git also compares two directories in one process: an empty
+ * one against a mirror of the untracked files. Same repository config (run
+ * from the project), same output per file — only the paths carry the mirror
+ * prefix and are mapped back. Five processes for the whole workdir diff
+ * (two for tracked changes, the listing, two for the untracked batch),
+ * however many files.
  */
 async function untrackedDiff(projectPath: string, pathArgs: string[]): Promise<{ numstat: string; patch: string }> {
   const { stdout } = await execFileAsync(
@@ -151,14 +182,53 @@ async function untrackedDiff(projectPath: string, pathArgs: string[]): Promise<{
     { timeout: 5000, maxBuffer: 4 * 1024 * 1024 },
   );
   const files = stdout.split("\0").filter(Boolean).slice(0, MAX_UNTRACKED_FILES);
-  let numstat = "";
-  let patch = "";
-  for (const file of files) {
-    const stat = await noIndexDiff(projectPath, ["--numstat", "--", "/dev/null", file]);
-    const [add = "0", del = "0"] = stat.split("\t");
-    numstat += `${add}\t${del}\t${file}\n`;
-    const body = await noIndexDiff(projectPath, ["--src-prefix=a/", "--dst-prefix=b/", "--", "/dev/null", file]);
-    patch += body.replace(/^diff --git .*$/m, `diff --git a/${file} b/${file}`);
+  if (files.length === 0) return { numstat: "", patch: "" };
+  const root = await mkdtemp(join(tmpdir(), "ancientvoid-untracked-"));
+  try {
+    const empty = join(root, "e");
+    const mirror = join(root, "u");
+    await mkdir(empty);
+    await Promise.all(
+      files.map(async (file) => {
+        const target = join(mirror, file);
+        await mkdir(dirname(target), { recursive: true });
+        await mirrorEntry(join(projectPath, file), target);
+      }),
+    );
+    const args = ["--", empty, mirror];
+    const stat = await noIndexDiff(projectPath, ["--numstat", "-z", ...args]);
+    const body = await noIndexDiff(projectPath, ["--src-prefix=a/", "--dst-prefix=b/", ...args]);
+    // `-z` liefert die Pfade unbequottet; Git gibt die Ordner aus, wie sie übergeben wurden.
+    const prefix = `${mirror}/`;
+    const fields = stat.split("\0").filter(Boolean);
+    const names: string[] = [];
+    let numstat = "";
+    for (let i = 0; fields[i] !== undefined; ) {
+      const [add = "0", del = "0"] = fields[i]!.split("\t");
+      i += 1;
+      while (fields[i] !== undefined && !fields[i]!.startsWith(prefix)) i += 1;
+      const name = fields[i]!.slice(prefix.length);
+      names.push(name);
+      numstat += `${add}\t${del}\t${name}\n`;
+      i += 1;
+    }
+    // Git gibt die Dateien bei --numstat und im Patch in derselben Reihenfolge aus.
+    const patch = splitByFileBlocks(body)
+      .map((rawBlock, n) => {
+        const block = rawBlock;
+        const name = names[n]!;
+        // `+++ b/<Spiegel>/<Datei>` trägt noch den Spiegelordner — neu setzen statt kürzen,
+        // Git quottet den Pfad als Ganzes und schreibt `/` mal roh, mal `\/`.
+        const label = block.replace(
+          /^(\+\+\+ )(.*)$/m,
+          (_line: string, head: string, rest: string) =>
+            rest.endsWith('"') ? `${head}"b/${cQuoted(name)}"` : `${head}b/${name}`,
+        );
+        return `diff --git a/${name} b/${name}` + label.replace(/^Binary files .*$/m, `Binary files /dev/null and b/${name} differ`);
+      })
+      .join("");
+    return { numstat, patch };
+  } finally {
+    await rm(root, { recursive: true, force: true });
   }
-  return { numstat, patch };
 }

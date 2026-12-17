@@ -9,10 +9,37 @@ import type { Platform, Runtime } from "./boot-platform.ts";
 import type { SessionStack } from "./boot-sessions.ts";
 import type { Services } from "./boot-services.ts";
 
+/**
+ * Frist für den Stopp der Sessions (BUG-0398): je Session `adapter.stop` (SIGTERM/SIGKILL — Millisekunden),
+ * Workspace-Dienste (SIGTERM, 3 s Gnade, SIGKILL — je sturer Dienst bis 5 s), Worktree-Abbau und
+ * Statusmeldung, alle nacheinander. Das ist Arbeit, kein Close-Frame: das Fünffache der Schließ-Frist.
+ */
+const SESSIONS_STOP_FRIST_MS = 10_000;
+
+/**
+ * Stopp-Schritt `sessions`: tmux workers outlive the hub — a planned restart keeps them running and
+ * the next start takes them over instead of stopping every session.
+ */
+export function sessionsStop(
+  runner: Pick<Platform["runner"], "kind">,
+  sessions: Pick<SessionStack["sessions"], "shutdown">,
+  logger: Pick<Runtime["logger"], "info" | "warn">,
+): Stoppable {
+  return closeBounded(
+    "sessions",
+    () => {
+      const keepWorkers = runner.kind === "tmux";
+      logger.info("stopping hub", { keepWorkers });
+      return sessions.shutdown({ keepWorkers });
+    },
+    logger.warn,
+    SESSIONS_STOP_FRIST_MS,
+  );
+}
+
 export function bootLifecycle(rt: Runtime, p: Platform, s: SessionStack, v: Services, app: FastifyInstance) {
   const { config, dataDir, logger } = rt;
   const { accessFile, access, db, runner } = p;
-  const { sessions } = s;
   const { media, accessWatch, player, browser, team, automationStart, automationStop, integrationStart, integrationStop, transcriptSearch, mainSyncScheduler } = v;
   const listen = config.server.host === "127.0.0.1" && process.env.ANCIENTVOID_EXPOSE === "1"
     ? "0.0.0.0"
@@ -60,16 +87,7 @@ export function bootLifecycle(rt: Runtime, p: Platform, s: SessionStack, v: Serv
     },
     ...httpThenDb(app, () => { db.close(); }, logger.warn),
     closeBounded("teamListener", () => team.listener?.close(), logger.warn),
-    {
-      name: "sessions",
-      stop: async () => {
-        // tmux workers outlive the hub: a planned restart keeps them running and
-        // the next start takes them over instead of stopping every session.
-        const keepWorkers = runner.kind === "tmux";
-        logger.info("stopping hub", { keepWorkers });
-        await sessions.shutdown({ keepWorkers }).catch(() => undefined);
-      },
-    },
+    sessionsStop(runner, s.sessions, logger),
     {
       name: "browser",
       stop: async () => {

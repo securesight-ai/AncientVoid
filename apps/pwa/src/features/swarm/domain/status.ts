@@ -60,3 +60,27 @@ export function taskTone(status: string): "working" | "ok" | "err" | "waiting" |
 
 export const swarmEnded = (s: Swarm): boolean =>
   s.status === "done" || s.status === "failed" || s.status === "cancelled";
+
+/** Phase der Phasen-Schiene Plan → Arbeit → Prüfung → Lieferung; failed/cancelled sind Endzustände (EPIC-P103 §3.4). */
+export type SwarmPhase = "plan" | "work" | "review" | "delivery" | "failed" | "cancelled";
+
+/**
+ * Phase nur aus `status`, `tasks` und `archived` ableiten — „Prüfung“ und „Lieferung“ sind kein Hub-Status.
+ * Laufende Arbeit gewinnt gegen das Archiv (AC-P103-13); eine Rückfrage (`awaiting_gate`) gehört zur Phase,
+ * in der sie entstand: ohne Tasks ist es die Plan-Rückfrage, sonst eine aus der Arbeit.
+ */
+export function swarmPhase(swarm: Pick<Swarm, "status" | "tasks" | "archived">): SwarmPhase {
+  switch (swarm.status) {
+    case "failed":
+    case "cancelled":
+      return swarm.status;
+    case "planning":
+      return "plan";
+    case "running":
+      return "work";
+    case "awaiting_gate":
+      return swarm.tasks.length === 0 ? "plan" : "work";
+    case "done":
+      return swarm.archived ? "delivery" : "review";
+  }
+}

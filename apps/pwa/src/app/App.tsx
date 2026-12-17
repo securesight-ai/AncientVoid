@@ -42,6 +42,7 @@ import { DetachButton } from "./windows/DetachButton.tsx";
 import { PhoneWindowControls } from "./windows/PhoneWindows.tsx";
 import { NyxButton } from "../features/nyx/presentation/Nyx.tsx";
 import { MiniPlayer } from "../features/media/presentation/MiniPlayer.tsx";
+import { watchMiniSpace } from "./mini-space.ts";
 import { Button } from "../shared/ui/index.ts";
 import { tApp } from "./i18n.ts";
 
@@ -106,6 +107,13 @@ export function App({
   // BUG-0045: ein einzelner fehlgeschlagener Abruf ist kein Ausfall — erst der
   // zweite in Folge zeigt die Fehlerkarte (die Seite sonst nach unten schiebt).
   const failedPolls = useRef(0);
+  // BUG-0354: Der Mini-Player am Ende der Werkzeuge-Gruppe nimmt nur den freien Platz der Reihe
+  // (mini-space.ts) — nichts läuft unter die Glocke oder über den rechten Rand.
+  const topbarRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const topbar = topbarRef.current;
+    return topbar ? watchMiniSpace(topbar) : undefined;
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -182,7 +190,7 @@ export function App({
 
   return (
     <div class="app-page">
-      <div class="topbar">
+      <div class="topbar" ref={topbarRef}>
         {/* EPIC-P23 T23.1: "AncientVoid" leads to the overview from everywhere, the last session marked there. */}
         <h1>
           <button class="brand-link" type="button" title={t("app.to_overview")} onClick={() => setPage("dashboard")}>

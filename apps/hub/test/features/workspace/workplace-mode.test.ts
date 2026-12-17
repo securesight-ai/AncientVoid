@@ -316,4 +316,83 @@ describe("BUG-0390: Archiv einer laufenden Direkt-Session", () => {
       for (const dir of [repo, out, eventsDir]) await rm(dir, { recursive: true, force: true });
     }
   });
+
+  for (const outcome of ["start löst auf", "start scheitert wie ein getöteter Spawn"] as const)
+  it(`BUG-0407: Archiv während \`starting\` — ${outcome}: die Session bleibt beendet, ohne session.started/start_failed`, async () => {
+    const reject = outcome.includes("scheitert");
+    const repo = await mkdtemp(join(tmpdir(), "ancientvoid-b407-repo-"));
+    const out = await mkdtemp(join(tmpdir(), "ancientvoid-b407-out-"));
+    const eventsDir = await mkdtemp(join(tmpdir(), "ancientvoid-b407-ev-"));
+    const git = (...args: string[]) => execFileAsync("git", ["-C", repo, ...args]);
+    await git("init", "-q", "-b", "main");
+    await git("config", "user.email", "t@ancientvoid.local");
+    await git("config", "user.name", "ancientvoid test");
+    await writeFile(join(repo, "a.txt"), "tracked\n");
+    await git("add", "-A");
+    await git("commit", "-q", "-m", "initial");
+    // Der erste Start bleibt offen, bis der Test ihn freigibt — dazwischen wird archiviert.
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    let startCalls = 0;
+    let rejectStart = false;
+    const stopped: string[] = [];
+    const registry = new AdapterRegistry();
+    registry.register("p400", () => ({
+      id: "p400",
+      version: "0.0.1",
+      capabilities: () => ({
+        reasoning: false, tools: false, cost: false, steer: false, usage: false,
+        nativeDiscovery: "none", nativeResume: "none",
+        features: basicFeatures({ followUp: true, interrupt: true }),
+      }),
+      async start(_spec, ctx) {
+        if (++startCalls === 1) {
+          await gate;
+          if (rejectStart) throw new Error("spawn: Prozess wurde beendet");
+        }
+        ctx.turn?.("working");
+        return { sessionId: ctx.sessionId };
+      },
+      async steer() { return { ok: true }; },
+      async status() { return { state: "healthy" as const }; },
+      async stop(handle) { stopped.push(handle.sessionId); },
+    }));
+    rejectStart = reject;
+    const db = new HubDatabase(":memory:");
+    const events = new EventStore(eventsDir);
+    const manager = createSessionManager({ db, events, adapters: registry, workers: new ProcessRunner(), workplace: new WorktreeManager(out) });
+    try {
+      const first = manager.create({ adapter: "p400", project: repo, workspaceMode: "direct" });
+      await new Promise<void>((resolve) => {
+        const tick = () => (startCalls === 1 ? resolve() : setTimeout(tick, 5));
+        tick();
+      });
+
+      const id = manager.list()[0]!.id;
+      expect(manager.get(id)?.status).toBe("starting");
+      const archived = await manager.archive(id, true);
+      expect(archived).toMatchObject({ status: "stopped", archived: true });
+      release();
+      const record = await first;
+
+      expect(manager.get(record.id)).toMatchObject({ status: "stopped", archived: true });
+      expect(manager.get(record.id)).toMatchObject({ status: "stopped", archived: true });
+      const kinds = (await events.replay(record.id)).map((event) => event.payload.kind ?? event.type);
+      expect(kinds).not.toContain("session.started");
+      expect(kinds).not.toContain("session.start_failed");
+      expect(kinds).toContain("session.stopped");
+      // Der frische Handle der abgebrochenen Session ist entsorgt.
+      expect(stopped).toEqual(reject ? [] : [record.id]);
+
+      const second = await manager.create({ adapter: "p400", project: repo, workspaceMode: "direct" });
+      expect(manager.get(second.id)?.status).toBe("working");
+      expect(manager.get(record.id)?.status).toBe("stopped");
+      await manager.stop(second.id);
+    } finally {
+      release();
+      await manager.shutdown().catch(() => undefined);
+      db.close();
+      for (const dir of [repo, out, eventsDir]) await rm(dir, { recursive: true, force: true });
+    }
+  });
 });
