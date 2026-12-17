@@ -230,6 +230,7 @@ export function bootstrapSessionRuntime(rt: SessionRuntime, opts: SessionsOption
     emitEvents: (session, events) => rt.emitEvents(session, events),
     parkFor: (session, reason, actor) => rt.parkFor(session, reason, actor),
     leadMove: opts.leadMove ?? unboundLeadMove,
+    queued: (sessionId) => rt.queue.count(sessionId),
   });
   rt.metricsUC = new SessionMetrics({
     db: rt.db,

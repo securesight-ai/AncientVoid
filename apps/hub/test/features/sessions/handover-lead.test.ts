@@ -40,6 +40,24 @@ describe("POST /api/sessions/:id/handover — Programm lead (EPIC-P117 T117.13)"
     }
   });
 
+  it("ein laufender Zug an der Quelle ist 422 mit Satz — der Port bleibt ungerrufen, die Quelle unberührt", async () => {
+    const t = await leadSetup();
+    const { app, post } = await hub(t);
+    try {
+      const source = await t.worked("Baue die Suche um");
+      await t.working(source);
+      const res = await post(source, { ...lead, adapter: "haltbar" });
+      expect(res.statusCode).toBe(422);
+      expect(res.json()).toMatchObject({ error: expect.stringMatching(/arbeitet noch/) });
+      expect(t.calls).toEqual([]);
+      expect(t.stops).toEqual([]);
+      expect(t.sessions.get(source)).toMatchObject({ status: "working", parkReason: null });
+    } finally {
+      await app.close();
+      await t.done();
+    }
+  });
+
   it("ohne gebundenen Port antwortet lead laut 501 — ein Agent bleibt ausgesperrt, P21 antwortet daneben 201", async () => {
     const t = await leadSetup({ unbound: true });
     const { app, post, agent } = await hub(t);

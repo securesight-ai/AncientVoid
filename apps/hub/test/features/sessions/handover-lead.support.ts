@@ -144,7 +144,7 @@ export async function leadSetup(options: { unbound?: boolean } = {}) {
     /** Der manuelle Führungswechsel — `lead: true` mit Auftrags-ID, wie die Route ihn übergibt. */
     lead: (id: string, target: LeadTarget, prompt = "Hier weiterarbeiten") =>
       sessions.handover(id, { program: "lead", requestId: LEAD_REQUEST_ID, target, prompt }, LEAD_ACTOR),
-    kinds: async (id: string) => (await sessions.tail(id, 0)).map((e) => (e.payload as { kind?: string }).kind).filter(Boolean),
+    kinds: async (id: string) => (await sessions.tail(id, 0)).map((e) => (e.payload as { kind?: string }).kind).filter((kind): kind is string => kind !== undefined),
     done: async () => {
       for (const [id, open] of gates) {
         gates.set(id, []);

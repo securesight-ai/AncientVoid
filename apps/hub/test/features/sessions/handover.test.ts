@@ -286,6 +286,41 @@ describe("SessionManager.handover (EPIC-P21 T21.2)", () => {
  */
 describe("SessionManager.handover — manueller Führungswechsel (EPIC-P117 T117.13)", () => {
   const actor = "tester";
+  const neu = { kind: "new", adapter: "haltbar", model: null } as const;
+
+  it("T117.13/1 lehnt bei laufendem Zug ab: kein Stop, kein Parken, kein Port-Aufruf", async () => {
+    const t = await leadSetup();
+    try {
+      const source = await t.worked("Baue die Suche um");
+      await t.working(source);
+      expect(t.sessions.get(source)?.status).toBe("working");
+      await expect(t.lead(source, neu)).rejects.toThrow(/arbeitet noch/);
+      expect(t.calls).toEqual([]);
+      expect(t.stops).toEqual([]);
+      expect(t.sessions.get(source)).toMatchObject({ status: "working", parkReason: null });
+      expect((await t.kinds(source)).filter((kind) => kind.startsWith("session.lead_"))).toEqual([]);
+      expect(t.sessions.list()).toHaveLength(1);
+    } finally {
+      await t.done();
+    }
+  });
+
+  it("T117.13/2 lehnt bei nicht leerer Warteschlange ab — auch ohne laufenden Zug", async () => {
+    const t = await leadSetup();
+    try {
+      const source = await t.quiet();
+      await t.working(source);
+      await t.sessions.steer(source, { kind: "prompt", text: "später" }, "jan", { queue: true });
+      expect(await t.sessions.queued(source)).toHaveLength(1);
+      await t.sessions.park(source, "jan");
+      expect(t.sessions.get(source)?.status).toBe("parked");
+      await expect(t.lead(source, neu)).rejects.toThrow(/Warteschlange/);
+      expect(t.calls).toEqual([]);
+      expect(await t.sessions.queued(source)).toHaveLength(1);
+    } finally {
+      await t.done();
+    }
+  });
 
   it("T117.13/3 ruft den Port genau einmal — manuell, ohne Providerfehler im Journal", async () => {
     const t = await leadSetup();

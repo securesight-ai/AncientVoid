@@ -2,7 +2,7 @@
  * EPIC-P117 T117.13 — der manuelle Führungswechsel an der Übergabe (ADR-0155 §4): Programm und
  * Port. Rein, kein I/O. Der fünf stufige Wechsel selbst ist T117.14.
  */
-import type { LeadTarget } from "@ancientvoid/contracts";
+import type { LeadTarget, SessionRecord } from "@ancientvoid/contracts";
 
 /** P21 (ADR-0039): neue Session am Ziel, die Quelle wird geparkt — die Form ohne `program`, wie bisher. */
 export interface HandoverP21Input {
@@ -45,3 +45,18 @@ export class LeadMoveUnavailableError extends Error {
 export const unboundLeadMove: LeadMovePort = {
   moveLead: () => Promise.reject(new LeadMoveUnavailableError()),
 };
+
+/** Status, in denen ein Zug läuft — Quelle und Rückkehr-Ziel müssen daraus heraus sein. */
+const ZUG_LÄUFT: ReadonlySet<SessionRecord["status"]> = new Set(["starting", "working", "waiting_approval"]);
+
+/**
+ * Warum eine Session nicht ruhig ist (ein Satz ohne Betreff); null = ruhig. Der laufende Zug steht
+ * vor der Warteschlange, und er wird nie gestoppt, um die Übergabe durchzudrücken (ADR-0155 §4, Schritt 1).
+ */
+export function busyRefusal(status: SessionRecord["status"], queued: number): string | null {
+  if (ZUG_LÄUFT.has(status)) {
+    return `Die Session arbeitet noch (Status ${status}). Ein laufender Zug wird für die Übergabe nie gestoppt — warte das Zugende ab oder stoppe die Session selbst.`;
+  }
+  if (queued > 0) return `Die Warteschlange der Session ist nicht leer (${queued} vorgemerkt). Lösche oder sende die Vorgemerkten zuerst.`;
+  return null;
+}
