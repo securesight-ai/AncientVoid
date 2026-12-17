@@ -103,6 +103,7 @@ GET /api/mockups/:id/render
 GET /api/mockups/components
 GET /api/mockups/worktrees
 GET /api/models/custom
+GET /api/netz/state
 GET /api/notifications
 GET /api/pentest/jobs
 GET /api/pentest/jobs/:id
@@ -268,6 +269,7 @@ HEAD /api/mockups/:id/render
 HEAD /api/mockups/components
 HEAD /api/mockups/worktrees
 HEAD /api/models/custom
+HEAD /api/netz/state
 HEAD /api/notifications
 HEAD /api/pentest/jobs
 HEAD /api/pentest/jobs/:id
