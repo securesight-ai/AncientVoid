@@ -269,7 +269,11 @@ test.describe("Zoom-robuste Flächen (EPIC-P50)", () => {
     const found = await sweep(
       app,
       async () => {
-        // Die Schublade merkt „offen“ über den Reload — dann nicht erneut öffnen.
+        // Die Schublade merkt „offen“ über den Reload — dann nicht erneut öffnen. Zählen darf erst, wenn
+        // die Session-Ansicht steht (BUG-0410): bis zum Start-Gate (`use-app-boot.ts`) gibt es keinen Shell,
+        // `count()` sähe falsch 0 aus — und der Klick auf „Befehle“ landete in der Schublade, die mit dem
+        // Shell erscheint und die Reiterleiste überdeckt.
+        await expect(app.locator(".subtabs-wrap").first()).toBeVisible();
         if ((await app.locator(".files-sidebar.drawer").count()) === 0) await openLayer(app, "Dateibaum");
         await expect(app.locator(".files-sidebar.drawer")).toBeVisible();
         await expect(app.locator(".files-sidebar.drawer")).toHaveCSS("transform", "none");
