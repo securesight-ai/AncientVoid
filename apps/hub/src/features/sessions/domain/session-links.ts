@@ -8,6 +8,7 @@ import {
   type SecondOpinionRequest,
   type SecondOpinionResult,
   type SecondOpinionState,
+  type SessionRecord,
 } from "@ancientvoid/contracts";
 
 /**
@@ -154,6 +155,41 @@ export function foldLead(state: LeadProjection, events: readonly NormalizedEvent
     else lead = next;
   }
   return { state: lead, ignored, unreadable };
+}
+
+/**
+ * Die Kette einer Session (ADR-0155 §4 „Führung“): alles, was über `handoverFrom` mit ihr verbunden
+ * ist — in beide Richtungen und über Zwischenglieder, denn A→B→C ist eine Kette und die Rückkehr
+ * C→A gehört dazu. Wer nicht dazugehört, ist fremd. Ein Kreis in `handoverFrom` wird einmal besucht.
+ */
+export function chainOf(
+  sessionId: string,
+  records: readonly Pick<SessionRecord, "id" | "handoverFrom">[],
+): ReadonlySet<string> {
+  const nachbarn = new Map<string, Set<string>>();
+  const verbinde = (a: string, b: string) => {
+    for (const [von, nach] of [
+      [a, b],
+      [b, a],
+    ] as const) {
+      const menge = nachbarn.get(von) ?? new Set<string>();
+      menge.add(nach);
+      nachbarn.set(von, menge);
+    }
+  };
+  for (const record of records) {
+    if (record.handoverFrom) verbinde(record.id, record.handoverFrom);
+  }
+  const kette = new Set<string>([sessionId]);
+  const offen = [sessionId];
+  for (let i = 0; i < offen.length; i++) {
+    for (const nachbar of nachbarn.get(offen[i]!) ?? []) {
+      if (kette.has(nachbar)) continue;
+      kette.add(nachbar);
+      offen.push(nachbar);
+    }
+  }
+  return kette;
 }
 
 /**

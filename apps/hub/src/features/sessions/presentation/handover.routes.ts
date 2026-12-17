@@ -10,20 +10,33 @@ const HandoverBody = z.object({
   prompt: z.string().min(1),
 });
 
-/** EPIC-P117 T117.13 (ADR-0155 §4 „Anlass"): der manuelle Weg — `lead: true`, Auftrags-ID und ein neues Ziel. */
+/** EPIC-P117 T117.13: die Rückkehr trägt ihr Ziel statt `adapter`/`model` — die bestehende Form (ADR-0155 §4 „Ziel“). */
+const ExistingTarget = z.object({ kind: z.literal("existing"), sessionId: z.string().min(1) });
+
+/** EPIC-P117 T117.13 (ADR-0155 §4 „Anlass“): der manuelle Weg — `lead: true`, Auftrags-ID und ein Ziel. */
 const LeadBody = z
   .object({
     lead: z.literal(true),
     requestId: z.uuid(),
     prompt: z.string().min(1),
-    adapter: z.string().min(1),
+    target: ExistingTarget.optional(),
+    adapter: z.string().min(1).optional(),
     model: z.string().min(1).optional(),
+  })
+  .superRefine((body, ctx) => {
+    // Entweder die Rückkehr oder ein neues Ziel — das Schema allein ließe beides und keines zu.
+    if (body.target === undefined && body.adapter === undefined) {
+      ctx.addIssue({ code: "custom", path: ["adapter"], message: "Ziel fehlt: adapter für ein neues Ziel oder target für die Rückkehr" });
+    }
+    if (body.target !== undefined && body.adapter !== undefined) {
+      ctx.addIssue({ code: "custom", path: ["target"], message: "entweder target oder adapter und model — nicht beides" });
+    }
   })
   .transform((body): HandoverLeadInput => ({
     program: "lead",
     requestId: body.requestId,
     prompt: body.prompt,
-    target: { kind: "new", adapter: body.adapter, model: body.model ?? null },
+    target: body.target ?? { kind: "new", adapter: body.adapter!, model: body.model ?? null },
   }));
 
 /** Nur der Anlass entscheidet: `lead: true` wählt den Führungsweg, sonst parst P21 mit seinem unveränderten Schema. */

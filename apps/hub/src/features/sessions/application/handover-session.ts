@@ -11,6 +11,7 @@ import {
   isPromptEvent,
   type HandoverOrigin,
 } from "../domain/handover.ts";
+import { chainOf, createLeadState, foldLead } from "../domain/session-links.ts";
 import {
   originFromPrompt,
   sessionTitle,
@@ -24,6 +25,7 @@ import type {
 } from "./ports.ts";
 import {
   busyRefusal,
+  leadTargetRefusal,
   type HandoverLeadInput,
   type HandoverProgram,
   type LeadMovePort,
@@ -246,7 +248,9 @@ export class SessionHandover {
       throw new Error(`handover prompt must be 1–${HANDOVER_PROMPT_MAX} characters`);
     }
     return this.deps.chainWork(sessionId, async () => {
-      const busy = busyRefusal(this.record(sessionId).status, this.deps.queued(sessionId));
+      if (input.target.kind === "existing") await this.refuseReturnTarget(sessionId, input.target.sessionId);
+      // Die Quelle steht unmittelbar vor dem Port: vor dem Aufruf darf nichts mehr dazwischenkommen.
+      const busy = busyRefusal("Die Quelle", this.record(sessionId).status, this.deps.queued(sessionId));
       if (busy) throw new Error(`Übergabe abgelehnt: ${busy}`);
       await this.deps.leadMove.moveLead(
         sessionId,
@@ -254,5 +258,19 @@ export class SessionHandover {
         actor,
       );
     });
+  }
+
+  /** ADR-0155 §4 „Ziel“: Rückkehr nur in eine verknüpfte, ruhige Session der Kette, die nicht selbst führt. */
+  private async refuseReturnTarget(sourceId: string, targetId: string): Promise<void> {
+    const refusal = (reason: string) => new Error(`Rückkehr abgelehnt: Session ${targetId} ${reason}.`);
+    const all = this.deps.list();
+    const target = all.find((r) => r.id === targetId);
+    if (!target) throw refusal("ist unbekannt");
+    if (targetId === sourceId) throw refusal("ist die Quelle selbst — die Rückkehr geht in eine andere Session");
+    if (!chainOf(sourceId, all).has(targetId)) throw refusal("ist nicht mit dieser Session verknüpft");
+    const busy = busyRefusal(`Session ${targetId}`, target.status, this.deps.queued(targetId));
+    if (busy) throw new Error(`Rückkehr abgelehnt: ${busy}.`);
+    const lead = leadTargetRefusal(foldLead(createLeadState(), await this.deps.store.replay(targetId)));
+    if (lead) throw refusal(lead);
   }
 }
