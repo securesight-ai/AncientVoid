@@ -65,7 +65,7 @@ derselben Meldung. Danach `resume` → `{"ok":false,"detail":"Session ist nicht 
 HTTP 200 bestätigt, ohne dass die Session den Status verlässt. Was ein echter Adapter mit diesem
 Prompt anfängt, ist nicht geprüft.
 
-**Häufigkeit:** immer — vier Läufe, alle drei Varianten reproduzierbar.
+**Häufigkeit:** immer — fünf Läufe, a und b in jedem davon, c in den letzten zwei.
 
 ## Umgebung
 
