@@ -34,9 +34,8 @@ import { gitSessionDiff } from "../features/sessions/infrastructure/session-diff
 
 export function registerCoreRoutes(app: FastifyInstance, deps: LiveDeps, w: AppWiring): void {
   const { routeDeps, workspace, hostId, projectRoots, sessions, callerLabel, sessionCtx, startedAt, loops, webauthnRoutes, isProjectPathAllowed, projectTarget, indexingInFlight, knowledge, skills } = w;
-  // T112.36: SystemIo-Defaults bevor Deployment/Health die Ports nutzen.
-  wireSystem();
   registerSystemRoutes(app, {
+    io: wireSystem().io,
     hostId: hostId,
     hostLabel: routeDeps.hostLabel,
     startedAt: startedAt,

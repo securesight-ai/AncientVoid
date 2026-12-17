@@ -21,7 +21,6 @@ import { MainSyncSettingsService, WorktreeManager } from "./workspace.ts";
 import { wireAdapterRegistry, wireWorkerRunner } from "./workers.ts";
 import { wireInferencePforte } from "./inference.ts";
 import { wireAttachments } from "./attachments.ts";
-import { wireSystem } from "./system.ts";
 import { wireVoice } from "./voice.ts";
 import { sttModuleConfig } from "../features/voice/index.ts";
 
@@ -30,8 +29,6 @@ export type Platform = Awaited<ReturnType<typeof bootPlatform>>;
 
 export async function bootPlatform(rt: Runtime) {
   const { configPath, config, dataDir, logger, metrics } = rt;
-  // T112.36: SystemIo-Defaults bevor Health/Deployment die Ports nutzen.
-  wireSystem();
   // T112.34: VoiceIo-Defaults bevor sttModuleConfig Homedir-Pfade auflöst.
   wireVoice();
   const sttConfig = sttModuleConfig(config.stt);
