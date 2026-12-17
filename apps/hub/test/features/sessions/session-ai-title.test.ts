@@ -102,7 +102,7 @@ describe("EPIC-P15 T15.5: KI-Titel am SessionManager", () => {
       workers: new ProcessRunner(),
       aiTitles: modelWith(title, calls),
     });
-    return { dir, sessions, answer, done: async () => { await sessions.shutdown(); await rm(dir, { recursive: true, force: true }); } };
+    return { dir, sessions, answer, done: async () => { await sessions.shutdown(); await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); } };
   };
 
   it("ersetzt den Prompt-Titel nach der ersten Antwort, einmal, und merkt sich die Herkunft", async () => {
@@ -184,7 +184,7 @@ describe("EPIC-P15 T15.5: KI-Titel am SessionManager", () => {
       expect(sessions.get(rec.id)?.titleSource).toBe("auto");
     } finally {
       await sessions.shutdown();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

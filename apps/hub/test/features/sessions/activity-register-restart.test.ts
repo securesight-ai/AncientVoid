@@ -51,7 +51,7 @@ describe("Aktivitätsregister — Neustart, Recovery, späte Enden (ADR-0074)", 
     } finally {
       await manager2.shutdown();
       db2.close();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -90,7 +90,7 @@ describe("Aktivitätsregister — Neustart, Recovery, späte Enden (ADR-0074)", 
     } finally {
       await manager2.shutdown();
       db2.close();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -112,7 +112,7 @@ describe("Aktivitätsregister — Neustart, Recovery, späte Enden (ADR-0074)", 
     } finally {
       await manager.shutdown();
       db.close();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -130,7 +130,7 @@ describe("Aktivitätsregister — Neustart, Recovery, späte Enden (ADR-0074)", 
     } finally {
       await manager.shutdown();
       db.close();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -161,7 +161,7 @@ describe("Aktivitätsregister — Neustart, Recovery, späte Enden (ADR-0074)", 
     } finally {
       await manager2.shutdown();
       db2.close();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
   it("verspätetes Ende einer unbekannten Aktivität (alte Generation) wird ignoriert", async () => {
@@ -180,7 +180,7 @@ describe("Aktivitätsregister — Neustart, Recovery, späte Enden (ADR-0074)", 
     } finally {
       await manager.shutdown();
       db.close();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
   it("Registrierung einer Aktivität an einer idle Session macht sie working", async () => {
@@ -199,7 +199,7 @@ describe("Aktivitätsregister — Neustart, Recovery, späte Enden (ADR-0074)", 
     } finally {
       await manager.shutdown();
       db.close();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

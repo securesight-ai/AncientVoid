@@ -76,8 +76,8 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await app.close();
-  await rm(base, { recursive: true, force: true });
-  await rm(outside, { recursive: true, force: true });
+  await rm(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  await rm(outside, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
 const headers = (): { authorization: string } => ({ authorization: `Bearer ${token}` });

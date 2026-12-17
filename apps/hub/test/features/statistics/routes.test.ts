@@ -57,7 +57,7 @@ describe("GET /api/statistics (EPIC-P56)", () => {
   afterEach(async () => {
     await sessions.shutdown();
     await app.close();
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("verlangt ein Gerätetoken wie jede API", async () => {

@@ -99,7 +99,7 @@ describe("TTS proxy routes (T75.2/T75.3)", () => {
   afterEach(async () => {
     await sessions.shutdown();
     await app.close();
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   beforeEach(() => {

@@ -33,7 +33,7 @@ describe("SessionHalt — Stop ist idempotent (BUG-0392)", () => {
 
   afterEach(async () => {
     for (const manager of managers.splice(0)) await manager.shutdown();
-    for (const dir of dirs.splice(0)) await rm(dir, { recursive: true, force: true });
+    for (const dir of dirs.splice(0)) await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   async function runningSession() {

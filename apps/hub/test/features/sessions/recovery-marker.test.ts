@@ -92,7 +92,7 @@ describe("AC-P17-1: Marker-Zuordnung nach Hub-Restart", () => {
     } finally {
       await second.shutdown();
       await runner.reapOrphans([]); // no tmux sessions leaking into the user's default server
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   }, 20_000);
 });

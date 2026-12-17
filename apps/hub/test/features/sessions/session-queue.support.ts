@@ -81,7 +81,7 @@ export const setup = async (dbFile?: string, root?: string, nextTurn = false, st
                                         reportingSinks: [],
                                         observability: steerWaitMs === undefined ? {} : { steerWaitMs },
                                       });
-  return { dir, sessions, steered, endTurn, refuseNext, hangNext, db, registry, done: async () => { await sessions.shutdown(); if (!root) await rm(dir, { recursive: true, force: true }); } };
+  return { dir, sessions, steered, endTurn, refuseNext, hangNext, db, registry, done: async () => { await sessions.shutdown(); if (!root) await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); } };
 };
 
 export const prompts = (steered: SteerInput[]) => steered.filter((s) => s.kind === "prompt").map((s) => (s as { text: string }).text);

@@ -41,8 +41,8 @@ describe("BUG-0401: MainSyncScheduler — ein ablehnender Takt beendet den Hub n
   });
 
   afterAll(async () => {
-    await rm(base, { recursive: true, force: true });
-    await rm(out, { recursive: true, force: true });
+    await rm(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    await rm(out, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("BUG-0401 a — settingsFor wirft: keine unbehandelte Ablehnung, eine Warnung mit Projekt und Fehler, nächster Takt läuft", async () => {

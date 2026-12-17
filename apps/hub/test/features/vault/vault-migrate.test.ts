@@ -25,7 +25,7 @@ describe("vault migrate + SqliteVaultRootRepository (T101.14)", () => {
       expect(row.value).toBe("/neu/vault");
       db.close();
     } finally {
-      rmSync(dir, { recursive: true, force: true });
+      rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

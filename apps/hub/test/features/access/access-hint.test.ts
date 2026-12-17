@@ -64,6 +64,6 @@ it("gibt den Hinweis dem Agenten einmal je Session mit, nicht in den Chat (AC-P9
     file.stop();
     await sessions.shutdown();
     db.close();
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 });

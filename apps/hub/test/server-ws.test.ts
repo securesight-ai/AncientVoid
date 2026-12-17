@@ -49,7 +49,8 @@ describe("hub server — WS-Tail, hubctl tail, Diff", () => {
 
   afterAll(async () => {
     await app.close().catch(() => undefined);
-    await rm(dir, { recursive: true, force: true });
+    // BUG-0370: app.close() kehrt vor dem letzten Flush der Session-Ordner zurück.
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   async function createTailSession(): Promise<string> {
@@ -144,7 +145,8 @@ describe("hub server — WS-Tail, hubctl tail, Diff", () => {
     try {
       const exited = once(child, "close");
       const [chunk] = await Promise.race([
-        once(child.stdout, "data", { signal: AbortSignal.timeout(5_000) }),
+        // Der Kindprozess lädt hubctl frisch: allein 2,3 s für den ganzen Fall, unter der Last des Gates mehr als 5 s.
+        once(child.stdout, "data", { signal: AbortSignal.timeout(15_000) }),
         exited.then(([code]) => { throw new Error(`hubctl exited early (${code}): ${error}`); }),
       ]);
       expect(String(chunk)).toMatch(/#\s*1\s/);
@@ -304,6 +306,6 @@ describe("hub server — WS-Tail, hubctl tail, Diff", () => {
     const body = res.json() as { files: { path: string; additions: number }[]; patch: string };
     expect(body.files).toMatchObject([{ path: "a.txt", additions: 1, deletions: 0, binary: false }]);
     expect(body.patch).toContain("+two");
-    await rm(repo, { recursive: true, force: true });
+    await rm(repo, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 });

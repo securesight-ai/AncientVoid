@@ -113,8 +113,8 @@ afterEach(async () => {
   } catch {
     /* schon geschlossen */
   }
-  await rm(dataDir, { recursive: true, force: true });
-  await rm(projectDir, { recursive: true, force: true });
+  await rm(dataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  await rm(projectDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
 describe("GET /api/search/transcript", () => {

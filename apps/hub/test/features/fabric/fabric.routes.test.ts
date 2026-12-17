@@ -124,7 +124,7 @@ describe("EPIC-P96 T96.11: Fabric HTTP Observability", () => {
 
   afterAll(async () => {
     await app.close().catch(() => undefined);
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("Liste und Detail für Mensch und Agent; Stop nur Mensch", async () => {

@@ -62,8 +62,8 @@ async function setup() {
   while (manager.get(record.id)?.status !== "idle" && Date.now() < deadline) await new Promise((r) => setTimeout(r, 20));
   const cleanup = async () => {
     await manager.shutdown();
-    await rm(repo, { recursive: true, force: true });
-    await rm(out, { recursive: true, force: true });
+    await rm(repo, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    await rm(out, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   };
   return { repo, wt, manager, id: record.id, cleanup };
 }

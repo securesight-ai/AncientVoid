@@ -29,7 +29,7 @@ async function fakePi(script: string): Promise<string> {
   const file = join(dir, "fake-pi");
   await writeFile(file, script);
   await chmod(file, 0o755);
-  cleanups.push(async () => { await rm(dir, { recursive: true, force: true }); });
+  cleanups.push(async () => { await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); });
   return file;
 }
 
@@ -82,7 +82,7 @@ async function setup(piCommand: string): Promise<Setup> {
   }));
   cleanups.push(async () => {
     await app.close().catch(() => undefined);
-    await rm(root, { recursive: true, force: true });
+    await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
   return { app, project, seen, headers: { authorization: `Bearer ${token}` }, knowledge };
 }

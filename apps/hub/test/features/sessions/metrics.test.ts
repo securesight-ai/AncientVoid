@@ -67,7 +67,7 @@ describe("honest session metrics (T7.7, ADR-0023)", () => {
       expect(rowToRecord(row).metrics).toMatchObject({ cost: "partial", tokens: "unknown" });
     } finally {
       await manager.shutdown();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 

@@ -50,7 +50,7 @@ describe("Codex-Scanner (EPIC-P34 T34.8)", () => {
       stamp(new Date(Date.now() - 10 * 60_000));
       expect(live()).toBe(false);
     } finally {
-      rmSync(copy, { recursive: true, force: true });
+      rmSync(copy, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
     expect(scanCodexSessions(join(fixtures, "gibt-es-nicht"), NOW)).toEqual([]);
   });
@@ -64,7 +64,7 @@ describe("Codex-Scanner (EPIC-P34 T34.8)", () => {
 describe("Hermes-Scanner (EPIC-P34 T34.8)", () => {
   const dirs: string[] = [];
   afterEach(() => {
-    for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
+    for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
   function store(): { dir: string; db: DatabaseSync } {
     const dir = mkdtempSync(join(tmpdir(), "hermes-"));

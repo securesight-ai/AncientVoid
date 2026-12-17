@@ -105,3 +105,17 @@ behoben in #1341.
 - Ein grüner Gate belegt, was die Gates messen: Compiler, Typen, Tests. Er
   bewertet nicht die Angemessenheit der Architektur; das ist die
   [Bewertung](../2026-12-16_architektur-bewertung.md).
+
+## Nachprüfung auf `main` ef28a42ec (17.12.2026)
+
+Frischer `npm ci`, Node 26.12, 16 Kerne, Gate ohne Eingriff in Regeln oder Grenzen.
+
+- Alle Schritte bis `npm test` grün, darunter `check:architektur`, `check:architektur-note1`, `check:di`,
+  `check:core-migration`, `check:max-lines`, `check:feature-cycles`, `typecheck` und `lint`.
+- `npm test` war auf `main` nicht stabil grün: drei Läufe, drei verschiedene rote Dateien (Teardown-Wettlauf
+  `ENOTEMPTY`, ein zu knappes Startlimit). Behoben in [BUG-0415](../../bugs/bug-0415-gate-teardown-enotempty-hubtests.md);
+  danach 712 Dateien, 5658 Tests grün.
+- `npm run test:e2e`: 1124 grün, 51 übersprungen, 2 rot. `repo-galaxie.spec.ts:115` besteht allein (2 von 2);
+  `terminal.spec.ts:394` scheitert auf diesem Rechner wegen der `~/.bashrc` und besteht mit leerem `HOME`.
+  Beides steht in BUG-0415; ein grüner `e2e`-Lauf im gehosteten CI bleibt der Beleg für die DoD.
+- Die Note bleibt offen beim Eigentümer (T000.59).

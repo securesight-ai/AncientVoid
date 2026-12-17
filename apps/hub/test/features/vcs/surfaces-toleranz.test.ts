@@ -16,7 +16,7 @@ const execFileAsync = promisify(execFile);
 describe("listVcsSurfaces: Reihenfolge und Fehler-Toleranz (ADR-0138)", () => {
   const dirs: string[] = [];
   afterEach(async () => {
-    await Promise.all(dirs.splice(0).map((d) => rm(d, { recursive: true, force: true })));
+    await Promise.all(dirs.splice(0).map((d) => rm(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })));
   });
 
   async function gitRepo(origin?: string): Promise<string> {

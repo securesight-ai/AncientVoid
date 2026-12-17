@@ -33,7 +33,7 @@ describe("hub server — /api/search* routes (T3.8)", () => {
   afterAll(async () => {
     await app.close().catch(() => undefined);
     await removeIndex(dir).catch(() => undefined);
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("rejects a missing project param with 400, not a crash", async () => {

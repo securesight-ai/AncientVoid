@@ -19,7 +19,7 @@ describe("SessionManager — Lebenszyklus, Zustellung, Wiederaufnahme", () => {
     dir = await mkdtemp(join(tmpdir(), "ancientvoid-sm-"));
   });
   afterAll(async () => {
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("ADR-0006: accumulates tokensEst across events, same summed-not-overwritten pattern as costUsd", async () => {
@@ -209,8 +209,8 @@ describe("SessionManager — Lebenszyklus, Zustellung, Wiederaufnahme", () => {
       expect(existsSync(wtPath)).toBe(false); // real cleanup, not just marked stopped
     } finally {
       await manager.shutdown();
-      await rm(repoDir, { recursive: true, force: true });
-      await rm(worktreesOut, { recursive: true, force: true });
+      await rm(repoDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+      await rm(worktreesOut, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -259,8 +259,8 @@ describe("SessionManager — Lebenszyklus, Zustellung, Wiederaufnahme", () => {
       expect(inPlace.worktreeSha).toBeNull();
     } finally {
       await manager.shutdown();
-      await rm(repoDir, { recursive: true, force: true });
-      await rm(worktreesOut, { recursive: true, force: true });
+      await rm(repoDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+      await rm(worktreesOut, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -331,8 +331,8 @@ describe("SessionManager — Lebenszyklus, Zustellung, Wiederaufnahme", () => {
       expect(existsSync(worktrees.pathFor(clean.id))).toBe(false);
     } finally {
       await manager.shutdown();
-      await rm(repoDir, { recursive: true, force: true });
-      await rm(worktreesOut, { recursive: true, force: true });
+      await rm(repoDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+      await rm(worktreesOut, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 

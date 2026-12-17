@@ -43,7 +43,7 @@ describe.skipIf(process.platform === "win32")("EntireService", () => {
   });
   afterEach(async () => {
     delete process.env.FAKE_ENTIRE_DIR;
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("liest Trails mit Branches und Gates dieses Repos; nur lesende Befehle, nie im Projekt", async () => {

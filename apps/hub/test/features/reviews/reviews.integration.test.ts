@@ -134,7 +134,7 @@ describe("reviews routes (integration)", () => {
 
   afterAll(async () => {
     await app?.close().catch(() => undefined);
-    await rm(join(repo, ".."), { recursive: true, force: true });
+    await rm(join(repo, ".."), { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("legt eine Notiz an und liefert sie mit gültigem Anker", async () => {

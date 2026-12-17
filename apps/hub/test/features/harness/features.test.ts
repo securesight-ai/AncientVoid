@@ -76,7 +76,7 @@ describe("ADR-0018: the server refuses what a harness can't do", () => {
       expect(calls).toEqual(["start"]);
     } finally {
       await sessions.shutdown();
-      await rm(root, { recursive: true, force: true });
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

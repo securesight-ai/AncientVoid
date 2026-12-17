@@ -87,7 +87,7 @@ describe("GET /api/loops/:id/targets (ADR-0142)", () => {
   afterEach(async () => {
     await sessions.shutdown();
     await app.close();
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("listet die Ziele aus dem Projekt — für Menschen und Agenten (lesen), ralph-hub liest Epics, Bugs, ADRs, Aufgaben", async () => {

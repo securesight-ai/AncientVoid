@@ -16,7 +16,7 @@ beforeEach(async () => {
   dir = await mkdtemp(join(tmpdir(), "p97-notice-"));
 });
 afterEach(async () => {
-  await rm(dir, { recursive: true, force: true });
+  await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
 it("meldet fehlende Zugänge und neue Werte einmal je Session mit Pfad und Namen (EPIC-P97 AC-P97-2)", async () => {

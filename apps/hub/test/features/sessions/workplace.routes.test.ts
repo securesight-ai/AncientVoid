@@ -74,7 +74,7 @@ describe("hub routes — Arbeitsort (EPIC-P38)", () => {
   afterAll(async () => {
     await sessions.shutdown().catch(() => undefined);
     await app.close().catch(() => undefined);
-    for (const dir of cleanup) await rm(dir, { recursive: true, force: true }).catch(() => undefined);
+    for (const dir of cleanup) await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }).catch(() => undefined);
   });
 
   const call = (method: "GET" | "POST", url: string, payload?: unknown) =>

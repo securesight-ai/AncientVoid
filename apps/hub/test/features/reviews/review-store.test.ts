@@ -37,7 +37,7 @@ async function withRoot(fn: () => Promise<void> | void): Promise<void> {
   try {
     await fn();
   } finally {
-    await rm(root, { recursive: true, force: true });
+    await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 }
 

@@ -77,7 +77,7 @@ describe("scanProjectSkills — real repo inventory (T1.5-10, AC-P1.5-10)", () =
 describe("scanProjectSkills — synthetic edge cases", () => {
   async function freshDir(): Promise<{ dir: string; cleanup: () => Promise<void> }> {
     const dir = await mkdtemp(join(tmpdir(), "ancientvoid-skills-"));
-    return { dir, cleanup: () => rm(dir, { recursive: true, force: true }) };
+    return { dir, cleanup: () => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }) };
   }
 
   it("a project without .claude/ at all yields an empty list, not an error", async () => {

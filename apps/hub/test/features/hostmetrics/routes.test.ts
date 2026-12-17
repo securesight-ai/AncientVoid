@@ -61,7 +61,7 @@ async function hub(opts: { hostMetrics?: HostMetricsService; peers?: { hostId: s
   cleanup.push(async () => {
     await sessions.shutdown();
     await app.close();
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
   const token = tokens.issue("pixel").token;
   const fleetToken = tokens.issue("fleet:home").token;

@@ -45,7 +45,7 @@ describe("examples/openai-compat im Hub (BUG-0131, BUG-0144)", () => {
     vi.unstubAllGlobals();
     await sessions.shutdown();
     await app.close().catch(() => undefined);
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   const events = async (id: string) =>

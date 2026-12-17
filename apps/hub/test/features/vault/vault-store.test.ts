@@ -9,7 +9,7 @@ import { VaultStore } from "../../../src/features/vault/infrastructure/vault-sto
 
 const temporaryDirs: string[] = [];
 afterEach(() => {
-  for (const dir of temporaryDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+  for (const dir of temporaryDirs.splice(0)) rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
 function setup() {
@@ -200,7 +200,7 @@ describe("EPIC-P49/P101 VaultStore (ADR-0063, Fakes je Port)", () => {
     await expect(store.read("../anders/geheim.md")).rejects.toMatchObject({ status: 422 });
     await expect(store.read("ausbruch/geheim.md")).rejects.toMatchObject({ status: 422 });
     expect((await store.list()).files.some((f) => f.path.includes("ausbruch"))).toBe(false);
-    rmSync(join(vaultDir, "ausbruch"), { recursive: true, force: true });
+    rmSync(join(vaultDir, "ausbruch"), { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("browse: Startpunkte ohne Pfad, eine Ebene Ordner mit Pfad, außerhalb abgelehnt", async () => {
@@ -216,7 +216,7 @@ describe("EPIC-P49/P101 VaultStore (ADR-0063, Fakes je Port)", () => {
     try {
       await expect(store.browse(tmp)).rejects.toMatchObject({ status: 422 });
     } finally {
-      rmSync(tmp, { recursive: true, force: true });
+      rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 

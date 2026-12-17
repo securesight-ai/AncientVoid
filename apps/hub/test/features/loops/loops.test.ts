@@ -60,7 +60,7 @@ describe("loops (EPIC-P19)", () => {
   afterEach(async () => {
     await sessions.shutdown();
     await app.close();
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("GET /api/loops nennt beide Loops, ehrlich als nicht startbar und mit Grund", async () => {
@@ -159,7 +159,7 @@ describe("loops (EPIC-P19)", () => {
       // Agent bleibt draußen (AC-P26-5)
       expect((await call("POST", "/api/loops/securesight-factory/onboard", agent, { options: { root: "/tmp/proj", modus: "a", provider: "zai" } })).status).toBe(403);
     } finally {
-      await rm(binDir, { recursive: true, force: true });
+      await rm(binDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 

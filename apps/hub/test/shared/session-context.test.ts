@@ -19,7 +19,7 @@ import { TokenService } from "../../src/features/identity/infrastructure/tokens.
 
 const dirs: string[] = [];
 afterEach(async () => {
-  await Promise.all(dirs.splice(0).map((d) => rm(d, { recursive: true, force: true })));
+  await Promise.all(dirs.splice(0).map((d) => rm(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })));
 });
 
 function idleAdapter(): Adapter {

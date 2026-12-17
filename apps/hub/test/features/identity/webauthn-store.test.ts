@@ -62,7 +62,7 @@ describe("WebAuthnStore je rpId (ADR-0150)", () => {
       store.saveCredential(nachweis("pixel", "hub.example.org"));
       expect(store.getCredential("pixel", "hub.tail1234.ts.net")?.credentialId).toBe("cred-alt");
     } finally {
-      rmSync(dir, { recursive: true, force: true });
+      rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

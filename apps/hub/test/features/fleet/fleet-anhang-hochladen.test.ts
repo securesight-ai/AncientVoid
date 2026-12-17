@@ -76,7 +76,7 @@ describe("Bild-Anhang durch die Fleet-Strecke (Nutzerfund 23.11.2026)", () => {
   afterAll(async () => {
     for (const h of [home, peer]) {
       await h.app.close();
-      if (existsSync(h.dir)) await rm(h.dir, { recursive: true, force: true });
+      if (existsSync(h.dir)) await rm(h.dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 

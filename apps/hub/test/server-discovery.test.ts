@@ -27,7 +27,7 @@ describe("hub server — pwaDir resolution (BUG-0009)", () => {
       auth: { tokens, enforceTailnetIdentity: false },
       ...(pwaDir ? { pwaDir } : {}),
     }));
-    return { app, cleanup: () => rm(dir, { recursive: true, force: true }) };
+    return { app, cleanup: () => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }) };
   }
 
   it("a pwaDir that doesn't resolve to an existing directory doesn't crash the app and still serves /api/*", async () => {
@@ -64,7 +64,7 @@ describe("hub server — pwaDir resolution (BUG-0009)", () => {
     } finally {
       await app.close().catch(() => undefined);
       await cleanup();
-      await rm(pwaDir, { recursive: true, force: true });
+      await rm(pwaDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });
@@ -85,7 +85,7 @@ describe("hub server — project auto-discovery (T1.5-4, AC-P1.5-4/5)", () => {
       auth: { tokens, enforceTailnetIdentity: false },
       projectRoots, projectIgnore,
     }));
-    return { app, token, cleanup: () => rm(dir, { recursive: true, force: true }) };
+    return { app, token, cleanup: () => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }) };
   }
 
   it("GET /api/projects lists real repos under a configured root", async () => {
@@ -108,7 +108,7 @@ describe("hub server — project auto-discovery (T1.5-4, AC-P1.5-4/5)", () => {
     } finally {
       await app.close().catch(() => undefined);
       await cleanup();
-      await rm(root, { recursive: true, force: true });
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -126,7 +126,7 @@ describe("hub server — project auto-discovery (T1.5-4, AC-P1.5-4/5)", () => {
     } finally {
       await app.close().catch(() => undefined);
       await cleanup();
-      await rm(root, { recursive: true, force: true });
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -145,8 +145,8 @@ describe("hub server — project auto-discovery (T1.5-4, AC-P1.5-4/5)", () => {
     } finally {
       await app.close().catch(() => undefined);
       await cleanup();
-      await rm(root, { recursive: true, force: true });
-      await rm(outside, { recursive: true, force: true });
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+      await rm(outside, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -166,7 +166,7 @@ describe("hub server — project auto-discovery (T1.5-4, AC-P1.5-4/5)", () => {
     } finally {
       await app.close().catch(() => undefined);
       await cleanup();
-      await rm(root, { recursive: true, force: true });
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });
@@ -190,7 +190,7 @@ describe("hub server — POST /api/prompt-enhance (T1.5-8)", () => {
       auth: { tokens, enforceTailnetIdentity: false },
       projectRoots,
     }));
-    return { app, token, cleanup: () => rm(dir, { recursive: true, force: true }) };
+    return { app, token, cleanup: () => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }) };
   }
 
   it("reports per-registration enhance support in /api/adapters — true for dsh ACP, false for dummy (BUG-0061)", async () => {
@@ -241,8 +241,8 @@ describe("hub server — POST /api/prompt-enhance (T1.5-8)", () => {
     } finally {
       await app.close().catch(() => undefined);
       await cleanup();
-      await rm(root, { recursive: true, force: true });
-      await rm(outside, { recursive: true, force: true });
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+      await rm(outside, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -284,7 +284,7 @@ describe("hub server — GET /api/skills (T1.5-10)", () => {
       auth: { tokens, enforceTailnetIdentity: false },
       projectRoots,
     }));
-    return { app, token, cleanup: () => rm(dir, { recursive: true, force: true }) };
+    return { app, token, cleanup: () => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }) };
   }
 
   it("400s without a project query param", async () => {
@@ -312,8 +312,8 @@ describe("hub server — GET /api/skills (T1.5-10)", () => {
     } finally {
       await app.close().catch(() => undefined);
       await cleanup();
-      await rm(root, { recursive: true, force: true });
-      await rm(outside, { recursive: true, force: true });
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+      await rm(outside, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -349,7 +349,7 @@ describe("hub server — GET /api/skills (T1.5-10)", () => {
     } finally {
       await app.close().catch(() => undefined);
       await cleanup();
-      await rm(root, { recursive: true, force: true });
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

@@ -63,7 +63,7 @@ describe("Recovery wartender Loop-Läufe", () => {
       expect(started.sort()).toEqual(["dark", "offen"]);
     } finally {
       await second?.shutdown();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

@@ -52,7 +52,7 @@ describe("steer idempotency and recovery honesty (AC-P5-3 / AC-P5-4)", () => {
     } finally {
       await manager.shutdown();
       db.close();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -98,7 +98,7 @@ describe("steer idempotency and recovery honesty (AC-P5-3 / AC-P5-4)", () => {
     } finally {
       await manager.shutdown();
       db.close();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -133,7 +133,7 @@ describe("steer idempotency and recovery honesty (AC-P5-3 / AC-P5-4)", () => {
       await first.shutdown().catch(() => undefined);
       secondDb.close();
       firstDb.close();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

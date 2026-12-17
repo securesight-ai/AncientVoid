@@ -97,13 +97,13 @@ describe("main-sync session routes", () => {
     await git(["-C", other, "add", "-A"]);
     await git(["-C", other, "commit", "-q", "-m", "neuer-stand"]);
     await git(["-C", other, "push", "-q", "origin", "main"]);
-    await rm(other, { recursive: true, force: true });
+    await rm(other, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   afterAll(async () => {
     await sessions.shutdown();
     await app.close();
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("404 für unbekannte Session, auf GET und POST", async () => {
@@ -150,7 +150,7 @@ describe("main-sync session routes", () => {
     await git(["-C", other, "add", "-A"]);
     await git(["-C", other, "commit", "-q", "-m", "origin-seite"]);
     await git(["-C", other, "push", "-q", "origin", "main"]);
-    await rm(other, { recursive: true, force: true });
+    await rm(other, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 
     const res = await call("POST", `/api/sessions/${record.id}/main-sync`, human, { conflictStrategy: "favor-session" });
     expect(res.status).toBe(200);

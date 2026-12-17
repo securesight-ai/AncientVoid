@@ -53,7 +53,7 @@ describe("push routes (T8.3)", () => {
   afterEach(async () => {
     await sessions.shutdown();
     await app.close();
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("a person turns push on, subscribes this device, sends a test; agents and the fleet may not", async () => {

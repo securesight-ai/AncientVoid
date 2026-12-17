@@ -58,7 +58,7 @@ describe("EventStore — Flush erreicht die Platte nicht (BUG-0397)", () => {
   const dirs: string[] = [];
   afterEach(async () => {
     vi.useRealTimers();
-    await Promise.all(dirs.splice(0).map((d) => rm(d, { recursive: true, force: true })));
+    await Promise.all(dirs.splice(0).map((d) => rm(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })));
   });
   const tmp = async () => {
     const dir = await mkdtemp(join(tmpdir(), "ancientvoid-fsync-"));

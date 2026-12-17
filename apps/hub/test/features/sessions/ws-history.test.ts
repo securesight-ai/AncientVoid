@@ -75,7 +75,7 @@ describe("WS history beyond one page (BUG-0026)", () => {
   afterAll(async () => {
     await sessions.shutdown();
     await app.close();
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   async function sessionWith(events: number): Promise<string> {

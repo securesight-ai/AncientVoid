@@ -61,7 +61,7 @@ export async function fixture(options: { persistent?: boolean; native?: boolean;
                                        observability: { autoResumeInterrupted: options.auto ?? false },
                                        toolPermissions: options.withToolPermissions ? { approvals: hubApprovals(db).approvals, timeoutMs: 60_000 } : undefined,
                                      });
-  cleanup.push(async () => { await manager.shutdown({ keepWorkers: crashed }); db.close(); await rm(dir, { recursive: true, force: true }); });
+  cleanup.push(async () => { await manager.shutdown({ keepWorkers: crashed }); db.close(); await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); });
   const record = await manager.create({ adapter: adapter.id, project: dir, prompt: "work" });
   const events = () => manager.tail(record.id, 0);
   const wait = async (check: () => Promise<boolean>) => {

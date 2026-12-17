@@ -20,7 +20,7 @@ describe("SessionManager — Epic-Läufe, Budget, Fail-closed", () => {
     dir = await mkdtemp(join(tmpdir(), "ancientvoid-sm-"));
   });
   afterAll(async () => {
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("EPIC-P14 T14.1: archive removes a clean worktree, keeps one with work, and a later prompt brings it back", async () => {
@@ -113,8 +113,8 @@ describe("SessionManager — Epic-Läufe, Budget, Fail-closed", () => {
       expect(manager.get(dirty.id)).toBeUndefined();
     } finally {
       await manager.shutdown().catch(() => undefined);
-      await rm(repoDir, { recursive: true, force: true });
-      await rm(worktreesOut, { recursive: true, force: true });
+      await rm(repoDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+      await rm(worktreesOut, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -164,8 +164,8 @@ describe("SessionManager — Epic-Läufe, Budget, Fail-closed", () => {
       expect(kept?.payload).toMatchObject({ reason: "worker" });
     } finally {
       await manager.shutdown().catch(() => undefined);
-      await rm(repoDir, { recursive: true, force: true });
-      await rm(worktreesOut, { recursive: true, force: true });
+      await rm(repoDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+      await rm(worktreesOut, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
   it("T2.1: a non-git project honestly falls back — no isolation, no crash, event says why", async () => {
@@ -190,7 +190,7 @@ describe("SessionManager — Epic-Läufe, Budget, Fail-closed", () => {
       expect(kinds).toContain("session.no_worktree_isolation");
     } finally {
       await manager.shutdown();
-      await rm(worktreesOut, { recursive: true, force: true });
+      await rm(worktreesOut, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 

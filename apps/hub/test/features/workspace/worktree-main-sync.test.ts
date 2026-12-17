@@ -45,7 +45,7 @@ async function advanceOrigin(origin: string, base: string, name: string, message
   await execFileAsync("git", ["-C", other, "config", "user.name", "ancientvoid other"]);
   const sha = await commit(other, message, `${message}.txt`);
   await execFileAsync("git", ["-C", other, "push", "-q", "origin", "main"]);
-  await rm(other, { recursive: true, force: true });
+  await rm(other, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   return sha;
 }
 
@@ -66,8 +66,8 @@ describe("EPIC-P67 T67.2 — Stufe 1: Basis neuer Worktrees (ADR-0088)", () => {
   });
 
   afterAll(async () => {
-    await rm(base, { recursive: true, force: true });
-    await rm(out, { recursive: true, force: true });
+    await rm(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    await rm(out, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("AC-P67-1 — veralteter Checkout: die Session startet auf origin/main, nicht auf dem lokalen HEAD", async () => {
@@ -180,7 +180,7 @@ describe("EPIC-P67 T67.2 — Stufe 1: Basis neuer Worktrees (ADR-0088)", () => {
     await execFileAsync("git", ["-C", other, "checkout", "-q", "-b", "release"]);
     await commit(other, "release-stand", "release.txt");
     await execFileAsync("git", ["-C", other, "push", "-q", "origin", "release"]);
-    await rm(other, { recursive: true, force: true });
+    await rm(other, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     const releaseSha = await originSha(origin, "release");
     // das Projekt steht selbst auf release (Hauptbranch-Regel), origin/HEAD zeigt weiter auf main
     await execFileAsync("git", ["-C", repo, "fetch", "-q", "origin", "+refs/heads/release:refs/remotes/origin/release"]);
@@ -199,7 +199,7 @@ async function advanceOriginTrunk(origin: string, base: string, name: string): P
   await execFileAsync("git", ["-C", other, "config", "user.name", "ancientvoid other"]);
   const sha = await commit(other, "trunk-geht-weiter", "trunk.txt");
   await execFileAsync("git", ["-C", other, "push", "-q", "origin", "trunk"]);
-  await rm(other, { recursive: true, force: true });
+  await rm(other, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   return sha;
 }
 
@@ -232,8 +232,8 @@ describe("EPIC-P67 T67.2 — Stufe 1 im SessionManager (Events, worktreeSha, K7)
   });
 
   afterAll(async () => {
-    await rm(base, { recursive: true, force: true });
-    await rm(out, { recursive: true, force: true });
+    await rm(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    await rm(out, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   async function setupManager(repo: string, mainSync: MainSyncSettings | null) {

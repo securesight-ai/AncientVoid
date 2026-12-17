@@ -33,7 +33,7 @@ describe("EPIC-P83 T83.3 — Kopplungsdienst (AC-P83-2)", () => {
   });
 
   afterAll(() => {
-    rmSync(root, { recursive: true, force: true });
+    rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("vollständige Kopplung: Einladung → Beitritt → Codes → beide Bestätigungen → Pin gespeichert", async () => {

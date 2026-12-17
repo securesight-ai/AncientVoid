@@ -125,7 +125,7 @@ describe("Ergebnis-Suche am Zugende (EPIC-P92 T92.3)", () => {
     } finally {
       await sessions.shutdown();
       db.close();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

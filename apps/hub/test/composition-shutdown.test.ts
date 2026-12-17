@@ -69,7 +69,7 @@ describe("Composition — Stopp-Reihenfolge (BUG-0374)", () => {
       if (previous.config === undefined) delete process.env.ANCIENTVOID_CONFIG;
       else process.env.ANCIENTVOID_CONFIG = previous.config;
       process.umask(previous.umask);
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   }, 60_000);
 
@@ -115,7 +115,7 @@ describe("Composition — Stopp-Reihenfolge (BUG-0374)", () => {
       if (previous.config === undefined) delete process.env.ANCIENTVOID_CONFIG;
       else process.env.ANCIENTVOID_CONFIG = previous.config;
       process.umask(previous.umask);
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   }, 60_000);
 });

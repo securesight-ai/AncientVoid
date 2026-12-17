@@ -115,7 +115,7 @@ describe("SessionTextIndex — Fundus", () => {
     expect((await index.search({ q: "Kotflügel", projectRoot: "/home/kaib/repos" })).total).toBe(2);
     expect((await index.search({ q: "Kotflügel", projectRoot: "/home/kaib/repos/Tools" })).total).toBe(1);
 
-    await rm(join(fx.dir, "sessions", "sB"), { recursive: true, force: true });
+    await rm(join(fx.dir, "sessions", "sB"), { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     await idx().refresh();
     const left = await index.search({ q: "Kotflügel" });
     expect(left.total).toBe(1);

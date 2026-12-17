@@ -52,6 +52,6 @@ export function installFixture(): void {
 
   afterEach(async () => {
     fx.db.close();
-    await rm(fx.dir, { recursive: true, force: true });
+    await rm(fx.dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 }

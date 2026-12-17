@@ -107,7 +107,7 @@ describe("Ergebnisse einer Session auf fremdem Host über die Fleet-Strecke (EPI
     for (const h of [home, peer]) {
       await h.sessions.shutdown();
       await h.app.close().catch(() => undefined);
-      if (existsSync(h.dir)) await rm(h.dir, { recursive: true, force: true });
+      if (existsSync(h.dir)) await rm(h.dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 

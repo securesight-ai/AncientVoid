@@ -58,7 +58,7 @@ describe("code routes (T7.6)", () => {
   afterEach(async () => {
     await sessions.shutdown();
     await app.close();
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("finds a function in .ts and .py with its line, and opens the file at that anchor", async () => {

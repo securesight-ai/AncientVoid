@@ -88,7 +88,7 @@ describe("hub route — Wahl der Zustellung und nachträgliches Ändern (ADR-008
 
   afterAll(async () => {
     await app.close().catch(() => undefined);
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   const call = (method: "POST" | "GET" | "DELETE" | "PATCH", url: string, payload?: Record<string, unknown>) =>

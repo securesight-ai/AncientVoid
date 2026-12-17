@@ -135,7 +135,7 @@ describe("forge routes (integration, glab-Stub)", () => {
     await app.close().catch(() => undefined);
     delete process.env.GLAB_STUB_STATE;
     delete process.env.GLAB_STUB_LOSE_RESPONSE;
-    await rm(base, { recursive: true, force: true });
+    await rm(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("verknüpft per MR-URL, löst das Projekt auf und zeigt Überblick mit Pipelines", async () => {

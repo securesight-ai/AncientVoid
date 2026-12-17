@@ -57,7 +57,7 @@ describe("main-sync settings routes", () => {
   afterAll(async () => {
     await sessions.shutdown();
     await app.close();
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("GET: leerer Speicher antwortet mit Defaults (fallback missing), keine Overrides", async () => {

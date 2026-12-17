@@ -68,7 +68,7 @@ describe("text commands (T9.2/T9.3)", () => {
   afterEach(async () => {
     await sessions.shutdown();
     await app.close();
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("kiosk read plans are deterministic and never accept a write before the write contract", async () => {

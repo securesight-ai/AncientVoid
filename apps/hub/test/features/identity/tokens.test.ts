@@ -60,7 +60,7 @@ describe("token verify unter fremder Schreibsperre (BUG-0389)", () => {
     } finally {
       fremd.close();
       hub.close();
-      rmSync(dir, { recursive: true, force: true });
+      rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

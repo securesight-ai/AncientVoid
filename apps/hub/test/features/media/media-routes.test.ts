@@ -59,7 +59,7 @@ describe("media routes (T10.5.1/T10.5.6)", () => {
     await media.idle();
     await sessions.shutdown();
     await app.close();
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   const auth = (token: string) => ({ authorization: `Bearer ${token}` });

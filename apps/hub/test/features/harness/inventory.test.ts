@@ -49,6 +49,6 @@ describe("GET /api/inventory and discovery sources", () => {
       expect.arrayContaining([expect.objectContaining({ nativeSessionId: "sess-9", adapter: "claude", parentSessionId: null })]),
     );
     await app.close();
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 });

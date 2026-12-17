@@ -88,7 +88,7 @@ describe("Factory-Start (T26.5, ADR-0043)", () => {
   afterAll(async () => {
     await sessions.shutdown();
     await app.close().catch(() => undefined);
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   const authed = (body: Record<string, unknown>, as: string) => ({

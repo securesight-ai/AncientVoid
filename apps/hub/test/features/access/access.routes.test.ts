@@ -45,7 +45,7 @@ it("nennt Pfad und Namen, nie Werte, und nur mit Token (EPIC-P97 AC-P97-1)", asy
     access.stop();
     await sessions.shutdown();
     db.close();
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 });
 
@@ -79,6 +79,6 @@ it("führt die Überwachung auf Zuruf aus und meldet ohne Session (EPIC-P97 AC-P
     await bare.close();
     await sessions.shutdown();
     db.close();
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 });

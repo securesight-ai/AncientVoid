@@ -8,6 +8,8 @@ import {
 import {
   buildHandoverPrompt,
   HANDOVER_PROMPT_MAX,
+  isPromptEvent,
+  type HandoverOrigin,
 } from "../domain/handover.ts";
 import {
   originFromPrompt,
@@ -62,17 +64,44 @@ export class SessionHandover {
     if (!record) throw new Error("unknown session");
     const events = await this.deps.store.replay(sessionId);
     const reason = currentProviderFailureFromEvents(events);
+    const origin = await this.originOf(record);
     return {
       prompt: buildHandoverPrompt(events, {
         source: record,
         adapter: record.adapter,
         model: record.model,
         ...(reason ? { reason } : {}),
+        ...(origin ? { origin } : {}),
       }),
       adapter: record.adapter,
       model: record.model,
       reason,
     };
+  }
+
+  /** BUG-0416: der erste Prompt der Wurzel der Übergabekette, nicht der Übergabetext der Quelle. */
+  private async originOf(record: SessionRecord): Promise<HandoverOrigin | null> {
+    const all = this.deps.list();
+    const seen = new Set([record.id]);
+    let root = record;
+    while (root.handoverFrom && !seen.has(root.handoverFrom)) {
+      const up = all.find((r) => r.id === root.handoverFrom);
+      if (!up) break;
+      seen.add(up.id);
+      root = up;
+    }
+    try {
+      const first = (await this.deps.store.tail(root.id, 0, 20)).find(isPromptEvent);
+      if (!first) return { sessionId: root.id, text: null, blobHash: null };
+      const hash = first.blobRef?.startsWith("sha256:") ? first.blobRef.slice(7) : null;
+      let text = (first.payload as { text?: unknown }).text;
+      if (typeof text !== "string" && hash) {
+        text = (JSON.parse((await this.deps.store.readBlob(root.id, hash)).toString("utf8")) as { text?: unknown }).text;
+      }
+      return { sessionId: root.id, text: typeof text === "string" ? text : null, blobHash: hash };
+    } catch {
+      return { sessionId: root.id, text: null, blobHash: null };
+    }
   }
 
   /** Starts a new session at another adapter/model with the (edited) handover text; both sides record the link. */

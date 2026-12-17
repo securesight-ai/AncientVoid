@@ -73,7 +73,7 @@ describe("Skill-Kette: einmaliges Laden (ADR-0100)", () => {
   });
 
   afterAll(async () => {
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("nativeSkills-Adapter: der Hub injiziert die Kette nie", async () => {

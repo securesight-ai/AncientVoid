@@ -97,9 +97,9 @@ describe("EPIC-P29 T29.5: Archivierung und Recovery mit P14", () => {
       abandoned,
       cleanup: async () => {
         if (!abandoned.value) await manager.shutdown();
-        await rm(repo, { recursive: true, force: true });
-        await rm(out, { recursive: true, force: true });
-        await rm(eventsDir, { recursive: true, force: true });
+        await rm(repo, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+        await rm(out, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+        await rm(eventsDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
       },
     };
   }
@@ -218,7 +218,7 @@ describe("EPIC-P29 T29.5: Archivierung und Recovery mit P14", () => {
       }
     } finally {
       await f.cleanup();
-      await rm(dbDir, { recursive: true, force: true });
+      await rm(dbDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

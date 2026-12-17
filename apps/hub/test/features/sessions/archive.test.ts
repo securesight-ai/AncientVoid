@@ -27,7 +27,7 @@ describe("setArchived", () => {
       expect(manager.setArchived(created.id, false).archived).toBe(false);
     } finally {
       await manager.shutdown().catch(() => undefined);
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

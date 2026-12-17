@@ -93,7 +93,7 @@ describe("swarm routes (integration, EPIC-P40/P60/P83)", () => {
 
   afterAll(async () => {
     await app.close();
-    await rm(base, { recursive: true, force: true });
+    await rm(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("Run mit gegebenem Plan: zwei Adapter, DAG, Ergebnisse — bis done (AC-P40-1/2)", async () => {
