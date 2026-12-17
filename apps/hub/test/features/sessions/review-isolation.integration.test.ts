@@ -93,6 +93,11 @@ describe("Isoliertes Ziel der Zweitmeinung (EPIC-P117 T117.10, ADR-0155 §3, AC-
       // Kein Prozess des Ziels startet im Projektordner der Quelle — alles, was es startet, läuft im leeren Verzeichnis.
       expect(hub.spawns.slice(spawnsVorher).every((spawn) => spawn.cwd === hub.zielVerzeichnis(auftrag.requestId))).toBe(true);
 
+      // Ohne Git, ohne Arbeitsbaum: der Arbeitsort ist ausdrücklich das leere Verzeichnis — kein Worktree-Versuch.
+      expect(ereignisse.filter((event) => event.payload.kind === "session.worktree_failed")).toEqual([]);
+      expect(ereignisse.find((event) => event.payload.kind === "session.no_worktree_isolation")?.payload).toMatchObject({ reason: "technisches Ziel ohne Arbeitsbaum (ADR-0155)" });
+      expect(ziel.session.workspaceMode).toBe("direct");
+
       // Das Merkmal der technischen Session steht an ihrem ersten Ereignis (K7).
       const erstellt = ereignisse.find((event) => event.payload.kind === "session.created")!;
       expect(TechnicalCreated.safeParse({ ...erstellt.payload, kind: "session.created" }).success).toBe(true);
@@ -189,6 +194,20 @@ describe("Isoliertes Ziel der Zweitmeinung (EPIC-P117 T117.10, ADR-0155 §3, AC-
       }
       expect(hub.aufrufe.starts).toEqual([]);
       expect(hub.sessions.list()).toHaveLength(sessionsVorher);
+      await expect(readdir(join(hub.dir, "second-opinion"))).rejects.toMatchObject({ code: "ENOENT" });
+    } finally {
+      await hub.close();
+    }
+  });
+
+  it("Wortgleich am letzten Ort: ein Prompt ohne den Hash des Auftrags startet nichts — null Starts, kein Verzeichnis", async () => {
+    const hub = await isolationHub();
+    try {
+      const quelle = await hub.quelle();
+      const auftrag = hub.auftrag(quelle, "werkzeug");
+      const ziel = await hub.sessions.startIsolatedTarget(quelle, auftrag, `${AUSWAHL}\n(und noch ein Satz angehängt)`, "pixel-9");
+      expect(ziel).toMatchObject({ ok: false, reason: "content_mismatch" });
+      expect(hub.aufrufe.starts).toEqual([]);
       await expect(readdir(join(hub.dir, "second-opinion"))).rejects.toMatchObject({ code: "ENOENT" });
     } finally {
       await hub.close();
