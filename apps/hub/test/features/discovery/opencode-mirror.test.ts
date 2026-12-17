@@ -3,7 +3,9 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { readOpenCodeMirrorDelta } from "../../../src/features/discovery/index.ts";
+import { defaultDiscoveryIo, readOpenCodeMirrorDelta as readWith } from "../../../src/features/discovery/index.ts";
+
+const readOpenCodeMirrorDelta = (dataDir: string, nativeId: string, sinceMs: number) => readWith(dataDir, nativeId, sinceMs, defaultDiscoveryIo());
 
 /** A minimal opencode store: same tables/columns the discovery scan trusts. */
 function fixtureDb(dir: string) {
@@ -39,6 +41,17 @@ describe("opencode mirror reader", () => {
   });
   afterAll(async () => {
     await rm(dir, { recursive: true, force: true });
+  });
+
+  it("zwei Instanzen lesen über ihr eigenes I/O", () => {
+    const missing = { ...defaultDiscoveryIo(), pathExists: () => false };
+    const seen: string[] = [];
+    const counting = { ...defaultDiscoveryIo(), pathExists: (p: string) => (seen.push(p), true) };
+    expect(readWith(dir, "ses_a", 0, missing)).toBeNull();
+    expect(seen).toEqual([]);
+    expect(readWith(dir, "ses_a", 0, counting)).not.toBeNull();
+    expect(seen).toHaveLength(1);
+    expect(readWith(dir, "ses_a", 0, missing)).toBeNull();
   });
 
   it("maps the conversation to hub chat events — same text, in order", () => {

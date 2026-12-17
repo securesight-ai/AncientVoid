@@ -1,5 +1,4 @@
 import type { MirrorEventInput, OpenCodeMirrorInfo } from "./api.ts";
-import { discoveryIo } from "./io-defaults.ts";
 import type { DiscoveryIo } from "./ports.ts";
 import { join } from "node:path";
 
@@ -58,7 +57,7 @@ export function readOpenCodeMirrorDelta(
   dataDir: string,
   nativeId: string,
   sinceMs: number,
-  io: DiscoveryIo = discoveryIo(),
+  io: DiscoveryIo,
 ): { info: OpenCodeMirrorInfo; watermark: number; events: MirrorEventInput[] } | null {
   const dbPath = join(dataDir, "opencode.db");
   if (!io.pathExists(dbPath)) return null;
