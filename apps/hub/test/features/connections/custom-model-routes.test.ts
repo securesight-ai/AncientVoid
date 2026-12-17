@@ -80,7 +80,7 @@ describe("eigene Modelle und Endpunkte (ADR-0060)", () => {
     else process.env.PI_CODING_AGENT_DIR = savedPiDir;
     await sessions.shutdown();
     await app.close();
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("ein eigenes Modell erscheint im Katalog der gewählten Harnesses, als eigenes markiert; Agenten dürfen es nicht anlegen", async () => {

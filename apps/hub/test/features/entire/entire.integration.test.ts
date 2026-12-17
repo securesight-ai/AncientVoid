@@ -49,7 +49,7 @@ describe.skipIf(process.platform === "win32")("Entire-Routen", () => {
   afterAll(async () => {
     process.env.PATH = path;
     await app.close();
-    await rm(base, { recursive: true, force: true });
+    await rm(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("AC-P91-8: nicht angemeldet ist ein Zustand (200); die Git-Seite bleibt nutzbar", async () => {

@@ -90,7 +90,7 @@ describe("Snapshots: Dauerhaft wird, was benannt wurde (EPIC-P92 T92.7)", () => 
       expect(await snapshotArtifact({ attachments, sessionId: "s1", root: dir, path: "big.bin" })).toMatchObject({ error: "too_large" });
     } finally {
       db.close();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -149,7 +149,7 @@ describe("Snapshots: Dauerhaft wird, was benannt wurde (EPIC-P92 T92.7)", () => 
     } finally {
       await sessions.shutdown().catch(() => undefined);
       db.close();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

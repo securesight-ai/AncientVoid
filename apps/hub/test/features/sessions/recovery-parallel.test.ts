@@ -74,7 +74,7 @@ describe("recoverAll arbeitet parallel", () => {
       for (const id of ids) expect(second.get(id)).toBeDefined();
     } finally {
       await second.shutdown();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -101,7 +101,7 @@ describe("recoverAll arbeitet parallel", () => {
       expect(result.recovered + result.uncontrolled).toBeGreaterThan(0);
     } finally {
       await second.shutdown();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
   it("eine zu langsame Recovery nennt, welcher Adapter und welche Sessions die Zeit kosten", async () => {
@@ -145,7 +145,7 @@ describe("recoverAll arbeitet parallel", () => {
       expect(typeof detail.reapMs).toBe("number");
     } finally {
       await second.shutdown();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

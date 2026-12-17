@@ -89,7 +89,7 @@ describe("durable approval-gated operations (T7.3)", () => {
     prompts.length = 0;
   });
   afterEach(async () => {
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("BUG-0391: a prompt approved after its session was stopped and archived does not start it", async () => {

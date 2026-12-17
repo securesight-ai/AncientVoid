@@ -97,7 +97,7 @@ const dirs: string[] = [];
 afterEach(() => {
   while (dirs.length) {
     const d = dirs.pop();
-    if (d) rmSync(d, { recursive: true, force: true });
+    if (d) rmSync(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 });
 

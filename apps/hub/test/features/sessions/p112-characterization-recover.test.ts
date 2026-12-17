@@ -147,7 +147,7 @@ describe("T112.45 Charakterisierung — Stop vs. Native-Binding", () => {
       expect(sessions.get(rec.id)?.nativeSessionId).toBe("native-fresh");
     } finally {
       await sessions.shutdown();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });
@@ -217,7 +217,7 @@ describe("T112.45 Charakterisierung — recoverAll mit überlebendem Worker", ()
       expect((await second.steer(rec.id, { kind: "prompt", text: "weiter" })).ok).toBe(true);
     } finally {
       await second.shutdown();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -289,7 +289,7 @@ describe("T112.45 Charakterisierung — recoverAll mit überlebendem Worker", ()
       if (payload?.kind === "session.recovered") expect(payload.controllable).toBe(false);
     } finally {
       await second.shutdown();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

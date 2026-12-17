@@ -18,7 +18,7 @@ describe("SessionManager", () => {
     dir = await mkdtemp(join(tmpdir(), "ancientvoid-sm-"));
   });
   afterAll(async () => {
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("2026-10-26: ohne Modellauswahl trägt die Session das Default-Modell der Registration", async () => {
@@ -76,7 +76,7 @@ describe("SessionManager", () => {
       });
       expect(without.model).toBeNull();
     } finally {
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 

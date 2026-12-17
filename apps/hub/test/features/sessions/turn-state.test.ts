@@ -70,7 +70,7 @@ describe("turn state (T5.4)", () => {
     } finally {
       await manager.shutdown();
       db.close();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -92,7 +92,7 @@ describe("turn state (T5.4)", () => {
     } finally {
       await manager.shutdown();
       db.close();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -118,7 +118,7 @@ describe("turn state (T5.4)", () => {
     } finally {
       await manager.shutdown();
       db.close();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -145,7 +145,7 @@ describe("turn state (T5.4)", () => {
     expect((await manager.tail(record.id, 0)).some((e) => (e.payload as { kind?: string }).kind === "session.stopped")).toBe(false);
     } finally {
       db.close();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

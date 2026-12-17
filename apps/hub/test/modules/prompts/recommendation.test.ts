@@ -91,11 +91,11 @@ describe("prompt recommendation", () => {
         payload: { project: empty, kind: body.kind, name: body.name, description: body.description, draft: body.draft },
       });
       expect(again.statusCode).toBe(409);
-      await rm(outside, { recursive: true, force: true });
+      await rm(outside, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     } finally {
       await sessions.shutdown().catch(() => undefined);
       await app.close().catch(() => undefined);
-      await rm(root, { recursive: true, force: true });
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

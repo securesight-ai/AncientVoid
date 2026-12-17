@@ -74,7 +74,7 @@ describe("fleet routing (T6.4, ADR-0017)", () => {
     for (const h of [home, peer]) {
       await h.sessions.shutdown().catch(() => undefined);
       await h.app.close().catch(() => undefined);
-      await rm(h.dir, { recursive: true, force: true });
+      await rm(h.dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -154,7 +154,7 @@ describe("fleet routing (T6.4, ADR-0017)", () => {
     expect(res.status).toBe(502);
     expect(res.body).toMatchObject({ hostId: "gpubox" });
     expect(Date.now() - t0).toBeLessThan(11_000);
-    await rm(other.dir, { recursive: true, force: true });
+    await rm(other.dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 });
 
@@ -178,9 +178,9 @@ describe("Fleet-Projektanlage (BUG-0311)", () => {
     for (const h of [home, peer]) {
       await h.sessions.shutdown().catch(() => undefined);
       await h.app.close().catch(() => undefined);
-      await rm(h.dir, { recursive: true, force: true });
+      await rm(h.dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
-    for (const d of [homeProjects, peerProjects]) await rm(d, { recursive: true, force: true });
+    for (const d of [homeProjects, peerProjects]) await rm(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("legt ein Projekt über den Proxy auf dem adressierten Host an, nicht auf dem heimischen", async () => {

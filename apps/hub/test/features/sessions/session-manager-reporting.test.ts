@@ -20,7 +20,7 @@ describe("SessionManager — reporting sink dispatch (T4.1, ADR-0009)", () => {
     dir = await mkdtemp(join(tmpdir(), "ancientvoid-sm-digest-"));
   });
   afterAll(async () => {
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("stop() calls every configured sink with a real, quote-grounded SessionSummary", async () => {

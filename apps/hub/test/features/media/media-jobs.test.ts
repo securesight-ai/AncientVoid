@@ -64,7 +64,7 @@ describe("media jobs (EPIC-P10.5)", () => {
     toolCalls = [];
   });
   afterEach(async () => {
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it.skipIf(!hasMediaTools)("a local file: transcript with timestamps, one key frame per slide with its text, chapters, summary — all local (AC-P10.5-1/2)", async () => {

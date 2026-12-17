@@ -76,7 +76,7 @@ describe("DB-Schema-Snapshot (EPIC-P106 T106.2)", () => {
         db.close();
       }
     } finally {
-      rmSync(dir, { recursive: true, force: true });
+      rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

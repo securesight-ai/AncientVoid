@@ -77,7 +77,7 @@ describe("automations routes and policy (EPIC-P41 T41.4)", () => {
 
   afterAll(async () => {
     await app.close().catch(() => undefined);
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   const definition = {
@@ -187,7 +187,7 @@ describe("session target against an unusable checkout (BUG-0362)", () => {
     await service.runNow("aut-bare", 1);
     await service.tick();
     expect(service.history("aut-bare")[0]).toMatchObject({ state: "skipped", reason: "host_down", detail: expect.stringContaining("benutzbaren Arbeitsbaum") });
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 });
 
@@ -226,7 +226,7 @@ describe("script targets (ADR-0080)", () => {
 
   afterAll(async () => {
     await app.close().catch(() => undefined);
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   const scriptDefinition = (id: string, actionId: string) => ({

@@ -313,7 +313,7 @@ describe("BUG-0390: Archiv einer laufenden Direkt-Session", () => {
     } finally {
       await manager.shutdown().catch(() => undefined);
       db.close();
-      for (const dir of [repo, out, eventsDir]) await rm(dir, { recursive: true, force: true });
+      for (const dir of [repo, out, eventsDir]) await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -392,7 +392,7 @@ describe("BUG-0390: Archiv einer laufenden Direkt-Session", () => {
       release();
       await manager.shutdown().catch(() => undefined);
       db.close();
-      for (const dir of [repo, out, eventsDir]) await rm(dir, { recursive: true, force: true });
+      for (const dir of [repo, out, eventsDir]) await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

@@ -41,7 +41,7 @@ describe("fleet identity (T6.1, ADR-0017)", () => {
   afterAll(async () => {
     await sessions.shutdown();
     await app.close();
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("answers hello without a token: host id and protocol version", async () => {

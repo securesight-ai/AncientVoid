@@ -81,7 +81,7 @@ describe("graph routes (integration, EPIC-P48)", () => {
 
   afterAll(async () => {
     await app.close();
-    await rm(base, { recursive: true, force: true });
+    await rm(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   const headers = (): { authorization: string } => ({ authorization: `Bearer ${token}` });
@@ -107,7 +107,7 @@ describe("graph routes (integration, EPIC-P48)", () => {
       expect((await app.inject({ method: "GET", url: "/api/graph", headers: headers() })).statusCode).toBe(400);
       expect((await app.inject({ method: "GET", url: "/api/graph?session=gibtsnicht", headers: headers() })).statusCode).toBe(404);
     } finally {
-      await rm(outside, { recursive: true, force: true });
+      await rm(outside, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 

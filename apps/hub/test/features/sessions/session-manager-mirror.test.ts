@@ -29,7 +29,7 @@ describe("SessionManager mirror (ADR-0011 Erweiterung)", () => {
     odb.close();
   });
   afterAll(async () => {
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   function manager() {
@@ -100,7 +100,7 @@ describe("SessionManager adoption (BUG-0039)", () => {
     dir = await mkdtemp(join(tmpdir(), "ancientvoid-adopt-"));
   });
   afterAll(async () => {
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("passes importHistory along the native id and ends idle without a prompt", async () => {
@@ -288,7 +288,7 @@ describe("SessionManager adoption (BUG-0039)", () => {
     } finally {
       await manager.shutdown();
       db.close();
-      await rm(lateDir, { recursive: true, force: true });
+      await rm(lateDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

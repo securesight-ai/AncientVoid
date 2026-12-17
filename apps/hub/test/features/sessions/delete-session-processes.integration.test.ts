@@ -94,7 +94,7 @@ async function fixture(extra: { logger?: HubLogger; terminateSessionProcesses?: 
     project: dirs.repoDir,
     cleanup: async () => {
       await manager.shutdown().catch(() => undefined);
-      for (const d of Object.values(dirs)) await rm(d, { recursive: true, force: true });
+      for (const d of Object.values(dirs)) await rm(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     },
   };
 }
@@ -148,7 +148,7 @@ describe.skipIf(!hasProc)("delete ends session processes (BUG-0385) — integrat
         }
       }
       await f.cleanup();
-      await rm(outside, { recursive: true, force: true });
+      await rm(outside, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   }, 20_000);
 

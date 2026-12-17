@@ -73,7 +73,7 @@ describe("Routen: Dark-Automationen verwaltet nur ein Mensch", () => {
   });
   afterAll(async () => {
     await app.close().catch(() => undefined);
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   const call = async (who: string, method: "GET" | "POST" | "PATCH", url: string, payload?: object) => (await app.inject({ method, url, headers: auth[who]!, ...(payload ? { payload } : {}) })).statusCode;

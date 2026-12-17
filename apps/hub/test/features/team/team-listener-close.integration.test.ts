@@ -56,7 +56,7 @@ describe("BUG-0376 — Team-Listener schließt beim Stopp mit Frist", () => {
     vi.useRealTimers();
     await listener?.close().catch(() => undefined);
     listener = undefined;
-    if (root) rmSync(root, { recursive: true, force: true });
+    if (root) rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   async function verbunden(stumm: boolean): Promise<WebSocket> {

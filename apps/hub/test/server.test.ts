@@ -41,7 +41,7 @@ describe("hub server", () => {
 
   afterAll(async () => {
     await app.close().catch(() => undefined);
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("health stays open without auth (tailnet monitoring)", async () => {

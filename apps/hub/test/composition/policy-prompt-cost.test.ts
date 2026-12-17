@@ -52,7 +52,7 @@ describe("policy: prompt cost loop (BUG-0110)", () => {
 
   afterAll(async () => {
     await app.close().catch(() => undefined);
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("an agent token is denied the learning write instead of appending JSONL", async () => {

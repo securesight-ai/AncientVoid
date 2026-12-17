@@ -90,7 +90,7 @@ const setup = async (leaseMs = 0) => {
     prompts: () => steered.filter((s) => s.input.kind === "prompt").map((s) => (s.input as { text: string }).text),
     done: async () => {
       await sessions.shutdown();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     },
   };
 };
@@ -151,7 +151,7 @@ describe("BUG-0272: Pforte pro Modell-Endpoint", () => {
       endTurn(b.id);
     } finally {
       await sessions.shutdown();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 

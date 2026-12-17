@@ -34,9 +34,9 @@ describe("WorktreeManager — against a real git repo, not a mock", () => {
   });
 
   afterAll(async () => {
-    await rm(repoDir, { recursive: true, force: true });
-    await rm(nonGitDir, { recursive: true, force: true });
-    await rm(worktreesDir, { recursive: true, force: true });
+    await rm(repoDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    await rm(nonGitDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    await rm(worktreesDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("isGitRepo: true for a real repo, false for a plain directory", async () => {
@@ -110,7 +110,7 @@ describe("WorktreeManager — against a real git repo, not a mock", () => {
     expect(created).not.toBeNull();
     expect(existsSync(created!.path)).toBe(true);
     // Projekt verliert sein .git (umbenannt/gelöscht) — früher: git worktree remove → 409.
-    await rm(join(repoDir, ".git"), { recursive: true, force: true });
+    await rm(join(repoDir, ".git"), { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     await wt.remove("session-dead-project", repoDir);
     expect(existsSync(created!.path)).toBe(false);
     // Repo für nachfolgende Tests wiederherstellen.
@@ -161,7 +161,7 @@ describe("BUG-0382: hasWork erkennt „gemergt“ auch gegen origin/<Hauptbranch
   });
 
   afterAll(async () => {
-    await rm(root, { recursive: true, force: true });
+    await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("sauberer Worktree auf einem in origin/main enthaltenen Commit ist keine Arbeit", async () => {

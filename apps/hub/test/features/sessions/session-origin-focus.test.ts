@@ -43,7 +43,7 @@ const setup = async () => {
                                         adapters: registry,
                                         workers: new ProcessRunner(),
                                       });
-  return { dir, db, sessions, answer, done: async () => { await sessions.shutdown(); await rm(dir, { recursive: true, force: true }); } };
+  return { dir, db, sessions, answer, done: async () => { await sessions.shutdown(); await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); } };
 };
 
 describe("EPIC-P90 T90.2: Ursprung und Fokus", () => {

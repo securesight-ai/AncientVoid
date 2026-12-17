@@ -17,7 +17,7 @@ describe("secrets at rest (BUG-0320)", () => {
     dir = await mkdtemp(join(tmpdir(), "ancientvoid-secrets-"));
   });
   afterEach(async () => {
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   async function filesContaining(value: string): Promise<string[]> {

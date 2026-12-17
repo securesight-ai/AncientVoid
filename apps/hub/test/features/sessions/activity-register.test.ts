@@ -47,7 +47,7 @@ describe("Aktivitätsregister (ADR-0074, BUG-0155)", () => {
     } finally {
       await manager.shutdown();
       db.close();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -77,7 +77,7 @@ describe("Aktivitätsregister (ADR-0074, BUG-0155)", () => {
     } finally {
       await manager.shutdown();
       db.close();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -106,7 +106,7 @@ describe("Aktivitätsregister (ADR-0074, BUG-0155)", () => {
     } finally {
       await manager.shutdown();
       db.close();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -131,7 +131,7 @@ describe("Aktivitätsregister (ADR-0074, BUG-0155)", () => {
     } finally {
       await manager.shutdown();
       db.close();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -194,7 +194,7 @@ describe("Aktivitätsregister (ADR-0074, BUG-0155)", () => {
     } finally {
       await manager.shutdown();
       db.close();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -230,7 +230,7 @@ describe("Aktivitätsregister (ADR-0074, BUG-0155)", () => {
     } finally {
       await manager2.shutdown();
       db2.close();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 

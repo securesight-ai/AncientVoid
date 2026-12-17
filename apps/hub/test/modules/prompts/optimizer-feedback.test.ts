@@ -8,7 +8,7 @@ describe("prompt-optimizer feedback storage (T3.9 Learning-Loop) — real file I
   let dir: string;
 
   afterEach(async () => {
-    if (dir) await rm(dir, { recursive: true, force: true });
+    if (dir) await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("appends entries as real JSONL, readable back byte-for-byte", async () => {

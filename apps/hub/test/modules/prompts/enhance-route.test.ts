@@ -47,7 +47,7 @@ async function setup(chat: (body: { messages: { role: string; content: string }[
   }));
   cleanups.push(async () => {
     await app.close().catch(() => undefined);
-    await rm(root, { recursive: true, force: true });
+    await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
   return { app, project, seen, headers: { authorization: `Bearer ${token}` } };
 }

@@ -46,7 +46,7 @@ describe("the user's own inputs appear in the chat", () => {
     } finally {
       await manager.shutdown();
       db.close();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -74,7 +74,7 @@ describe("the user's own inputs appear in the chat", () => {
     } finally {
       await manager.shutdown();
       db.close();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

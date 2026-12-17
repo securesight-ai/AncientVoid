@@ -79,7 +79,7 @@ describe("attachment extraction (T7.10)", () => {
     });
     expect(mitVision.error).toContain("tesseract");
     expect(mitVision.error).not.toContain("Vision-Modell");
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it.skipIf(!hasMagick || !hasOcr)("an image without text says what would help — Gemini only with a key", async () => {
@@ -107,7 +107,7 @@ describe("attachment extraction (T7.10)", () => {
     });
     expect(withGemini).toMatchObject({ method: "gemini", text: "Beschreibung: eine leere weiße Fläche." });
     expect(calls[0]).toMatch(/generativelanguage\.googleapis\.com\/v1beta\/models\/gemini-flash-latest:generateContent test-key-123456/);
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it.skipIf(!hasPdftotext)("store: one file per content hash, extraction state on the record, resolve for adapters", async () => {
@@ -125,6 +125,6 @@ describe("attachment extraction (T7.10)", () => {
     expect(store.get(a.id)?.extraction).toMatchObject({ status: "done", method: "pdftotext" });
     await expect(store.save(new Uint8Array(0), "leer", "text/plain")).rejects.toThrow("Leere Datei");
     await copyFile(file("tabelle.csv"), join(dir, "x"));
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 });

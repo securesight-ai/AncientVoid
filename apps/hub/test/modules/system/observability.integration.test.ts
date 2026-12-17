@@ -56,7 +56,7 @@ describe("observability endpoints (T4.5-4 / AC-P4.5-2)", () => {
   afterAll(async () => {
     await sessions.shutdown().catch(() => undefined);
     await app.close().catch(() => undefined);
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("health stays open and reports checks + session counts", async () => {
@@ -136,7 +136,7 @@ describe("ready 503 when a check is red (T4.5-4)", () => {
       await sessions.shutdown().catch(() => undefined);
       await app.close().catch(() => undefined);
       db.close();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

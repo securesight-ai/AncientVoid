@@ -68,7 +68,7 @@ describe("DeviceSetup (In-App-Setup)", () => {
     exec = new FakeExec();
   });
   afterEach(async () => {
-    await rm(root, { recursive: true, force: true });
+    await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("läuft durch alle Phasen bis done und meldet onReady mit SDK-Wurzel und JDK-Home", async () => {
@@ -183,7 +183,7 @@ describe("DeviceService (In-App-Setup)", () => {
       if (previousSdk !== undefined) process.env.ANDROID_SDK_ROOT = previousSdk;
       if (previousHome !== undefined) process.env.ANDROID_HOME = previousHome;
     }
-    await rm(dataBase, { recursive: true, force: true });
+    await rm(dataBase, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("createAvd: feste avdmanager-Vorlage mit no-Antwort; Doppelnamen werden verweigert", async () => {
@@ -216,7 +216,7 @@ describe("DeviceService (In-App-Setup)", () => {
     expect(avdRun.argv[avdRun.argv.indexOf("--device") + 1]).toBe(DEVICE_DEFAULT_PROFILE);
     expect(avdRun.stdin).toBe("no\n");
     await expect(svc.createAvd({ name: "av-e2e", image: DEVICE_DEFAULT_IMAGE, profile: DEVICE_DEFAULT_PROFILE })).rejects.toMatchObject({ code: "conflict" } satisfies Partial<DeviceError>);
-    await rm(dataBase, { recursive: true, force: true });
+    await rm(dataBase, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("listImages: installierte System-Images aus der Verzeichnisstruktur", async () => {
@@ -225,6 +225,6 @@ describe("DeviceService (In-App-Setup)", () => {
     await mkdir(join(sdk, "system-images", "android-35", "google_apis", "x86_64"), { recursive: true });
     const svc = new DeviceService({ dataDir: dataBase, exec: new FakeExec(), kvmPath: "/dev/null", sdkRoot: sdk });
     expect(svc.listImages()).toMatchObject({ images: [DEVICE_DEFAULT_IMAGE] });
-    await rm(dataBase, { recursive: true, force: true });
+    await rm(dataBase, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 });

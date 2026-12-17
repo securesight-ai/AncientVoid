@@ -44,7 +44,7 @@ describe("skill chain on session start (BUG-0021, T5.10)", () => {
     } finally {
       await sessions.shutdown();
       await app.close();
-      await rm(root, { recursive: true, force: true });
+      await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

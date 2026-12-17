@@ -72,7 +72,7 @@ describe("git-graph routes (integration, ADR-0071)", () => {
 
   afterAll(async () => {
     await app.close();
-    await rm(base, { recursive: true, force: true });
+    await rm(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   const headers = (): { authorization: string } => ({ authorization: `Bearer ${token}` });

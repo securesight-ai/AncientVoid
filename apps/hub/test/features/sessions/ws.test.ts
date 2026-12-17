@@ -53,7 +53,7 @@ describe("ws.ts createTailHandler — BUG-0007 network-aware drop-on-slow", () =
       record,
       cleanup: async () => {
         await sessions.shutdown();
-        await rm(dir, { recursive: true, force: true });
+        await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
       },
     };
   }

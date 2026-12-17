@@ -121,7 +121,7 @@ it("P84 saves 20 parallellaufende Abnahmen ohne Lücken und liest sie nach Neust
   } finally {
     await hub.app.close();
     hub.db.close();
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 });
 
@@ -177,7 +177,7 @@ it("ADR-0128: a timed-out run becomes a recorded result with partial usage and f
   } finally {
     await app.close();
     db.close();
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 });
 
@@ -234,6 +234,6 @@ it("ADR-0127: Cache-Schreib-Tokens laufen getrennt durch Messung, Datensatz und 
   } finally {
     await app.close();
     db.close();
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 });

@@ -109,7 +109,7 @@ describe("notifications feed (ADR-0015)", () => {
     } finally {
       await manager.shutdown();
       db.close();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });
@@ -139,7 +139,7 @@ describe("Fehler benennen erst beim Abbruch (Nutzerfund 2026-11-15)", () => {
     } finally {
       await manager.shutdown();
       db.close();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -167,7 +167,7 @@ describe("Fehler benennen erst beim Abbruch (Nutzerfund 2026-11-15)", () => {
     } finally {
       await manager.shutdown();
       db.close();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

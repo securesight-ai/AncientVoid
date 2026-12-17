@@ -89,7 +89,7 @@ describe("T112.45 Charakterisierung — Warteschlange", () => {
       await waitFor(() => sessions.queued(rec.id).length === 0);
     } finally {
       await sessions.shutdown();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });
@@ -151,7 +151,7 @@ describe("T112.45 Charakterisierung — Freigabe-Fluss", () => {
       });
     } finally {
       await sessions.shutdown();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -211,7 +211,7 @@ describe("T112.45 Charakterisierung — Freigabe-Fluss", () => {
       expect(sessions.get(rec.id)?.status).toBe("working");
     } finally {
       await sessions.shutdown();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

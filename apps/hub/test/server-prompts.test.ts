@@ -35,7 +35,7 @@ describe("hub server — budget top-up (T2.7)", () => {
       auth: { tokens, enforceTailnetIdentity: false },
       ...(approvals ? { approvals } : {}),
     }));
-    return { app, tokens, cleanup: () => rm(dir, { recursive: true, force: true }) };
+    return { app, tokens, cleanup: () => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }) };
   }
 
   it("without approvals configured, applies a budget change immediately", async () => {
@@ -146,7 +146,7 @@ describe("hub server — POST /api/prompt-optimizer/feedback (T3.9)", () => {
       expect(res.statusCode).toBe(501);
     } finally {
       await app.close().catch(() => undefined);
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -187,8 +187,8 @@ describe("hub server — POST /api/prompt-optimizer/feedback (T3.9)", () => {
       expect(entry.original).toBe("mach das besser");
     } finally {
       await app.close().catch(() => undefined);
-      await rm(dir, { recursive: true, force: true });
-      await rm(dataDir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+      await rm(dataDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });
@@ -213,7 +213,7 @@ describe("hub server — session attachCmd (real user request 2026-09-19: same s
     } finally {
       await app.close().catch(() => undefined);
       await sessions.shutdown().catch(() => undefined);
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -262,7 +262,7 @@ describe("hub server — session attachCmd (real user request 2026-09-19: same s
     } finally {
       await app.close().catch(() => undefined);
       await sessions.shutdown().catch(() => undefined);
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

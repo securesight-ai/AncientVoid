@@ -66,7 +66,7 @@ describe("P41 real execution owners", () => {
     automations.stop(); await app.close();
     for (const s of sessions.list()) await sessions.stop(s.id).catch(() => undefined);
     await sessions.shutdown();
-    db.close(); await rm(root, { recursive: true, force: true });
+    db.close(); await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("reads actual turn-end evidence and permits a second manual operation", async () => {

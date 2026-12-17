@@ -167,7 +167,7 @@ describe("SessionManager.handover (EPIC-P21 T21.2)", () => {
       await expect(manager.handover(source.id, { adapter: "gibt-es-nicht", prompt: "x" })).rejects.toThrow();
       await expect(manager.handoverDraft("unbekannt")).rejects.toThrow(/unknown session/);
     } finally {
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -192,7 +192,7 @@ describe("SessionManager.handover (EPIC-P21 T21.2)", () => {
       expect(manager.get(source.id)?.status).toBe("stopped");
     } finally {
       await manager.shutdown();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -235,7 +235,7 @@ describe("SessionManager.handover (EPIC-P21 T21.2)", () => {
       expect(manager.get(source.id)?.parkReason).toBe("manual");
     } finally {
       await manager.shutdown();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -273,7 +273,7 @@ describe("SessionManager.handover (EPIC-P21 T21.2)", () => {
       expect(draft.prompt).toContain("Aufgabe Y");
     } finally {
       await manager.shutdown();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

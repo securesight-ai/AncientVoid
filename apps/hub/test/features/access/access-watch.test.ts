@@ -28,7 +28,7 @@ beforeEach(async () => {
   await mkdir(home, { recursive: true });
   await mkdir(root, { recursive: true });
 });
-afterEach(() => rm(dir, { recursive: true, force: true }));
+afterEach(() => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
 
 async function put(path: string, text: string, mode = 0o600): Promise<string> {
   await mkdir(dirname(path), { recursive: true });

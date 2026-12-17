@@ -36,7 +36,7 @@ export async function advanceOrigin(origin: string, base: string, name: string, 
   await execFileAsync("git", ["-C", other, "config", "user.name", "ancientvoid other"]);
   await commit(other, message, file ?? `${message}.txt`);
   await execFileAsync("git", ["-C", other, "push", "-q", "origin", "main"]);
-  await rm(other, { recursive: true, force: true });
+  await rm(other, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 }
 
 export const settings = (patch: Partial<MainSyncSettings> = {}): MainSyncSettings => ({ ...MAIN_SYNC_DEFAULTS, ...patch });

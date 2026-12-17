@@ -14,7 +14,7 @@ const git = promisify(execFile);
 describe("EPIC-P14 worktree hygiene", () => {
   const dirs: string[] = [];
   afterEach(async () => {
-    for (const dir of dirs.splice(0)) await rm(dir, { recursive: true, force: true });
+    for (const dir of dirs.splice(0)) await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   async function setup() {

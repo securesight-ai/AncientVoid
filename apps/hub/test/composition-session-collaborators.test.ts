@@ -18,7 +18,7 @@ describe("Composition-Bindung für sessions (T106.4 B1)", () => {
   const dirs: string[] = [];
 
   afterEach(async () => {
-    for (const dir of dirs.splice(0)) await rm(dir, { recursive: true, force: true });
+    for (const dir of dirs.splice(0)) await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("benennt deutlich, dass die Bindung fehlt (Messskripte umgehen den Typecheck)", () => {

@@ -84,7 +84,7 @@ describe("T112.45 Charakterisierung — Steuer-Serialisierung", () => {
       expect(order).toEqual(["enter:eins", "leave:eins", "enter:zwei", "leave:zwei"]);
     } finally {
       await sessions.shutdown();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -153,7 +153,7 @@ describe("T112.45 Charakterisierung — Steuer-Serialisierung", () => {
       expect(steered).toEqual(["einmal", "einmal"]);
     } finally {
       await sessions.shutdown();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

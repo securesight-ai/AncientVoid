@@ -69,6 +69,6 @@ it("hält Start, Nachricht und Warteschlange an, bevor etwas gespeichert wird (E
     access.stop();
     await sessions.shutdown();
     db.close();
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 }, 20_000);

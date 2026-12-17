@@ -66,7 +66,7 @@ describe("hub.sh Unit-Weiche (BUG-0156)", () => {
   });
 
   afterAll(async () => {
-    await rm(dir, { recursive: true, force: true }).catch(() => undefined);
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }).catch(() => undefined);
   });
 
   const calls = async () => (await readFile(callsFile, "utf8").catch(() => "")).trim().split("\n").filter(Boolean);

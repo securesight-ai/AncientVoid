@@ -17,7 +17,7 @@ describe("Skills aus .claude/skills und .agents/skills (EPIC-P114 T114.7, AC-P11
   beforeEach(async () => {
     root = await mkdtemp(join(tmpdir(), "p114-skill-dirs-"));
   });
-  afterEach(() => rm(root, { recursive: true, force: true }));
+  afterEach(() => rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
 
   it("findet Skills, die nur unter .agents/skills liegen, und liefert ihren Text", async () => {
     await put(".agents", "nur-agents", "AGENTS");

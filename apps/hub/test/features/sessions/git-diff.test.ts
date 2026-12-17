@@ -16,7 +16,7 @@ async function initRepo(): Promise<{ dir: string; cleanup: () => Promise<void> }
   await writeFile(join(dir, "a.txt"), "line1\nline2\n");
   await execFileAsync("git", ["-C", dir, "add", "a.txt"]);
   await execFileAsync("git", ["-C", dir, "commit", "-q", "-m", "init"]);
-  return { dir, cleanup: () => rm(dir, { recursive: true, force: true }) };
+  return { dir, cleanup: () => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }) };
 }
 
 /** Git-Shim am PATH: zählt jeden Aufruf in `GIT_COUNT_FILE` und reicht an das echte Git weiter. */
@@ -39,7 +39,7 @@ async function withCountingGit<T>(fn: (gitCalls: () => Promise<string[]>) => Pro
     process.env.PATH = previous.PATH;
     if (previous.GIT_COUNT_FILE === undefined) delete process.env.GIT_COUNT_FILE;
     else process.env.GIT_COUNT_FILE = previous.GIT_COUNT_FILE;
-    await rm(bin, { recursive: true, force: true });
+    await rm(bin, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 }
 

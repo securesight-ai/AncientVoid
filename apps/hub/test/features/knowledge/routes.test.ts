@@ -97,7 +97,7 @@ describe("Wissensquellen-Routen (/api/knowledge)", () => {
   afterEach(async () => {
     await sessions.shutdown();
     await app.close();
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   const librarian = { label: "Librarian", url: "http://librarian.test/mcp", auth: { kind: "bearer" }, secret: SECRET };

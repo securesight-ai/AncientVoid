@@ -95,9 +95,9 @@ describe("EPIC-P29 T29.3: SessionManager-Integration", () => {
       abandoned,
       cleanup: async () => {
         if (!abandoned.value) await manager.shutdown();
-        await rm(repo, { recursive: true, force: true });
-        await rm(out, { recursive: true, force: true });
-        await rm(eventsDir, { recursive: true, force: true });
+        await rm(repo, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+        await rm(out, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+        await rm(eventsDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
       },
     };
   }
@@ -246,7 +246,7 @@ describe("EPIC-P29 T29.3: SessionManager-Integration", () => {
       expect(bare.get(record.id)!.status).toBe("working");
       await bare.shutdown();
     } finally {
-      await rm(bareEvents, { recursive: true, force: true }).catch(() => undefined);
+      await rm(bareEvents, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }).catch(() => undefined);
       await f.cleanup();
     }
   });
@@ -310,7 +310,7 @@ describe("EPIC-P29 T29.3: SessionManager-Integration", () => {
       }
     } finally {
       await f.cleanup();
-      await rm(dbDir, { recursive: true, force: true });
+      await rm(dbDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 

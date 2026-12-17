@@ -53,8 +53,8 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await app?.close();
-  await rm(wurzel, { recursive: true, force: true });
-  await rm(aussen, { recursive: true, force: true });
+  await rm(wurzel, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  await rm(aussen, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
 const holen = (pfad: string, bearer = token) =>

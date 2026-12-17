@@ -68,7 +68,7 @@ describe("Verbindungs-Registry (Optionen: VoidWarden + Endpoints)", () => {
   afterEach(async () => {
     await sessions.shutdown();
     await app.close();
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("ohne Persistenz am Hub antworten alle Verbindungs-Routen ehrlich 501", async () => {

@@ -18,7 +18,7 @@ describe("player bridge daemon supervision (AC-P104-1)", () => {
 
   afterEach(async () => {
     delete process.env.AV_TEST_CLIAMP_STATE;
-    if (dir) await rm(dir, { recursive: true, force: true });
+    if (dir) await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("Daemon-KILL: ein Neustart mit Backoff, Zustand aus remote state, kein Event verloren", async () => {

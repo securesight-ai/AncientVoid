@@ -118,7 +118,7 @@ describe("local speech-to-text route (T10.2)", () => {
     await app.close();
     if (streamServer) await new Promise<void>((resolve) => streamServer!.close(() => resolve()));
     streamServer = undefined;
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("a WAV goes to the recogniser with language and vocabulary; the text comes back tidy with timings", async () => {
@@ -249,7 +249,7 @@ describe("local speech-to-text route (T10.2)", () => {
     expect((await post(human, wav(500))).statusCode).toBe(501);
     await app.close();
     await sessions.shutdown();
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     await build(true);
     expect((await post(human, Buffer.alloc(10))).statusCode).toBe(400);
     expect((await post(human, Buffer.alloc(4000, 7), "audio/webm")).statusCode).toBe(422);

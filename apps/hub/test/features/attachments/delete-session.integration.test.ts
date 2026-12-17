@@ -71,7 +71,7 @@ describe("BUG-0383: Session löschen räumt Anhänge", () => {
 
   afterEach(async () => {
     await sessions.shutdown();
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   async function sichern(sessionId: string, path: string): Promise<string> {

@@ -19,8 +19,8 @@ describe("EPIC-P67 T67.5 — MainSyncScheduler: Takt, Modi, Entprellen", () => {
   });
 
   afterAll(async () => {
-    await rm(base, { recursive: true, force: true });
-    await rm(out, { recursive: true, force: true });
+    await rm(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    await rm(out, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("AC-P67-4 (K8) — 20 Sessions eines Projekts: ein Takt, GENAU ein Fetch", async () => {

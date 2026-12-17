@@ -52,7 +52,7 @@ async function setup(opts: { liveFrames: boolean; bad?: boolean }) {
   registry.register("dummy", opts.bad ? (c: Readonly<Record<string, unknown> | undefined>) => withOneBadFrame(createDummy(c)) : createDummy, config);
   const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
   const record = await sessions.create({ adapter: "dummy", project: dir });
-  return { sessions, record, cleanup: async () => { await sessions.shutdown(); await rm(dir, { recursive: true, force: true }); } };
+  return { sessions, record, cleanup: async () => { await sessions.shutdown(); await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); } };
 }
 
 describe("Live-Frames im Hub (BUG-0178, ADR-0083)", () => {

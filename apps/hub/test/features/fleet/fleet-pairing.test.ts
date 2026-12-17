@@ -66,7 +66,7 @@ describe("fleet pairing (T6.2, ADR-0017)", () => {
     for (const h of [home, peer]) {
       await h.sessions.shutdown();
       await h.app.close();
-      await rm(h.dir, { recursive: true, force: true });
+      await rm(h.dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 

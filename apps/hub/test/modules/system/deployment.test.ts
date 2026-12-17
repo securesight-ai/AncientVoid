@@ -28,13 +28,13 @@ it("keeps the loaded revision distinct from a newer checkout and browser build",
     writeFileSync(join(pwa, "version.json"), JSON.stringify({ sha: second, dirty: false }));
     expect(running().runtimeSha).toBe(first);
     expect(deploymentIdentity(root, pwa)()).toMatchObject({ runtimeSha: second, pwaSha: second, consistent: true });
-  } finally { rmSync(root, { recursive: true, force: true }); }
+  } finally { rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); }
 });
 
 describe("missing deployment metadata", () => {
   it("never presents an unknown build as current", () => {
     const root = mkdtempSync(join(tmpdir(), "av-version-missing-"));
     try { expect(deploymentIdentity(root, root)()).toMatchObject({ runtimeSha: null, checkoutSha: null, pwaSha: null, consistent: null }); }
-    finally { rmSync(root, { recursive: true, force: true }); }
+    finally { rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); }
   });
 });

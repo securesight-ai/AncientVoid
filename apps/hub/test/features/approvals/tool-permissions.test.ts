@@ -70,7 +70,7 @@ describe("native tool permissions (T7.2)", () => {
   afterEach(async () => {
     await sessions.shutdown();
     await app.close();
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("asks, waits, and hands back exactly the approved input; the session waits meanwhile", async () => {
@@ -211,7 +211,7 @@ describe("tool permission timeout (T7.2)", () => {
       expect(poll).toEqual({ state: "answered", id: asked.id, answer: { behavior: "deny", message: "Keine Freigabe innerhalb von 1 s — nicht ausgeführt." } });
     } finally {
       await sessions.shutdown();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

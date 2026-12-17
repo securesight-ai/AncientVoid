@@ -70,8 +70,8 @@ describe("discoverProjects (T1.5-4)", () => {
   });
 
   afterAll(async () => {
-    await rm(root, { recursive: true, force: true });
-    await rm(outsideDir, { recursive: true, force: true });
+    await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    await rm(outsideDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("lists immediate subdirectories including folders without .git (BUG-0172), git repos first", async () => {
@@ -127,7 +127,7 @@ it("blendet über projectIgnore genannte Ordner aus; eine leere Liste ändert ni
       expect(projects).toHaveLength(200);
       expect(warnings.some((w) => /gekürzt/.test(w))).toBe(true);
     } finally {
-      await rm(wide, { recursive: true, force: true });
+      await rm(wide, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -156,8 +156,8 @@ describe("isProjectPathAllowed (T1.5-4, AC-P1.5-5)", () => {
   });
 
   afterAll(async () => {
-    await rm(root, { recursive: true, force: true });
-    await rm(outsideDir, { recursive: true, force: true });
+    await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    await rm(outsideDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("allows any path when projectRoots is unconfigured (empty) — preserves pre-T1.5-4 behavior", async () => {
@@ -207,8 +207,8 @@ describe("ensureProjectDir (BUG-0171)", () => {
   });
 
   afterAll(async () => {
-    await rm(root, { recursive: true, force: true });
-    await rm(outsideDir, { recursive: true, force: true });
+    await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    await rm(outsideDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("creates one missing leaf inside a configured root", async () => {

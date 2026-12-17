@@ -70,7 +70,7 @@ describe("no credentials in logs (BUG-0028, AC-P6-2)", () => {
     } finally {
       await app.close();
       await sessions.shutdown();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

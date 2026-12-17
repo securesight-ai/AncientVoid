@@ -146,7 +146,7 @@ describe("Pentest-Routen (/api/pentest)", () => {
   afterEach(async () => {
     await sessions.shutdown();
     await app.close();
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("AC-P80-2: ohne Konfiguration erklärt der Status sichtbar die Lage", async () => {

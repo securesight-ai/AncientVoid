@@ -95,7 +95,7 @@ describe("vault routes (integration, EPIC-P49/P101)", () => {
 
   afterAll(async () => {
     await app.close();
-    await rm(base, { recursive: true, force: true });
+    await rm(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   const human = { authorization: "" };
@@ -196,7 +196,7 @@ describe("vault routes (integration, EPIC-P49/P101)", () => {
       expect(state.json().root).toBe(outside);
     } finally {
       await app.inject({ method: "PUT", url: "/api/vault/root", headers: human, payload: { path: vaultDir } });
-      await rm(outside, { recursive: true, force: true });
+      await rm(outside, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

@@ -52,7 +52,7 @@ async function advanceOrigin(origin: string, base: string, name: string, message
   await execFileAsync("git", ["-C", other, "config", "user.name", "ancientvoid other"]);
   const sha = await commit(other, message, file ?? `${message}.txt`);
   await execFileAsync("git", ["-C", other, "push", "-q", "origin", "main"]);
-  await rm(other, { recursive: true, force: true });
+  await rm(other, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   return sha;
 }
 
@@ -78,8 +78,8 @@ describe("EPIC-P67 T67.4 — MainSyncEngine: messen, probelaufen, anwenden", () 
   });
 
   afterAll(async () => {
-    await rm(base, { recursive: true, force: true });
-    await rm(out, { recursive: true, force: true });
+    await rm(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    await rm(out, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("Messen: behind/ahead gegen origin/main; Probelauf sauber; Anwenden fast-forward (Session ohne eigene Commits)", async () => {
@@ -216,8 +216,8 @@ describe("EPIC-P67 T67.4 — SessionManager: Check/Apply, Gating, Journal, K7-Fa
   });
 
   afterAll(async () => {
-    await rm(base, { recursive: true, force: true });
-    await rm(out, { recursive: true, force: true });
+    await rm(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    await rm(out, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   async function setupManager(repo: string, name: string, busy = false) {
@@ -379,7 +379,7 @@ describe("EPIC-P67 T67.4 — SessionManager: Check/Apply, Gating, Journal, K7-Fa
       await expect(manager.mainSyncApply(record.id)).rejects.toThrow(/Worktree-Isolation/);
     } finally {
       await manager.shutdown();
-      await rm(nonGit, { recursive: true, force: true });
+      await rm(nonGit, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

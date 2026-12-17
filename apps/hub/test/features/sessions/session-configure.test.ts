@@ -73,7 +73,7 @@ describe("ADR-0033 SessionManager", () => {
                                           observability: {},
                                           defaultPermissionMode: defaultMode,
                                         });
-    return { root, db, sessions, done: async () => { await sessions.shutdown(); await rm(root, { recursive: true, force: true }); } };
+    return { root, db, sessions, done: async () => { await sessions.shutdown(); await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); } };
   };
 
   it("the hub default applies where the adapter has that mode, and an explicit mode wins", async () => {

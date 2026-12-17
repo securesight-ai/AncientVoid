@@ -33,7 +33,7 @@ async function buildApp() {
     approvals: createApprovalService(db, 60_000),
     webauthn,
   }));
-  return { app, tokens: identity.tokens, webauthnStore: identity.webauthn, cleanup: () => rm(dir, { recursive: true, force: true }) };
+  return { app, tokens: identity.tokens, webauthnStore: identity.webauthn, cleanup: () => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }) };
 }
 
 describe("WebAuthn-Routen mit weiterem Zugangsweg (ADR-0150)", () => {

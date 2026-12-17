@@ -60,7 +60,7 @@ describe("device routes (EPIC-P42)", () => {
   afterEach(async () => {
     await sessions.shutdown();
     await app.close();
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("alle Routen verlangen Auth; ohne Dienst antwortet /api/devices 501", async () => {

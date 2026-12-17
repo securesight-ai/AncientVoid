@@ -18,7 +18,7 @@ describe("SessionManager — Ereignisse, Abonnenten, K7", () => {
     dir = await mkdtemp(join(tmpdir(), "ancientvoid-sm-"));
   });
   afterAll(async () => {
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("BUG-0126: repair drops a stale native binding and continues with a context draft from the tail", async () => {
@@ -86,7 +86,7 @@ describe("SessionManager — Ereignisse, Abonnenten, K7", () => {
       expect(manager.get(record.id)?.status).toBe("working");
     } finally {
       await manager.shutdown();
-      await rm(dir2, { recursive: true, force: true });
+      await rm(dir2, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -188,7 +188,7 @@ describe("SessionManager — Ereignisse, Abonnenten, K7", () => {
     } finally {
       await second?.manager.shutdown().catch(() => undefined);
       await first?.manager.shutdown().catch(() => undefined);
-      await rm(kdir, { recursive: true, force: true });
+      await rm(kdir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 

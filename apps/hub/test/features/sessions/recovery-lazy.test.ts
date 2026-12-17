@@ -43,7 +43,7 @@ async function hubWithStoppedSession(register = true) {
   const cleanup = async () => {
     await manager.shutdown();
     db.close();
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   };
   return { manager, store, id: record.id, cleanup };
 }

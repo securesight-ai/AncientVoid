@@ -74,7 +74,7 @@ describe("external jobs endpoint (EPIC-P73, ADR-0094)", () => {
 
   afterAll(async () => {
     await app.close().catch(() => undefined);
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("liefert Bridge- und Actions-Jobs gemischt mit Status und Links", async () => {
@@ -120,7 +120,7 @@ describe("external jobs endpoint ohne Quellen (EPIC-P73)", () => {
       expect(res.json()).toMatchObject({ staleError: null, jobs: [] });
     } finally {
       await app.close().catch(() => undefined);
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

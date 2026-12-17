@@ -98,9 +98,9 @@ describe("EPIC-P29: altes Verhalten ohne ancientvoid.workspace.json", () => {
       expect(existsSync(wtPath)).toBe(false);
     } finally {
       await manager.shutdown();
-      await rm(repoDir, { recursive: true, force: true });
-      await rm(outDir, { recursive: true, force: true });
-      await rm(eventsDir, { recursive: true, force: true });
+      await rm(repoDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+      await rm(outDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+      await rm(eventsDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -123,9 +123,9 @@ describe("EPIC-P29: altes Verhalten ohne ancientvoid.workspace.json", () => {
       }
     } finally {
       await manager.shutdown();
-      await rm(plainDir, { recursive: true, force: true });
-      await rm(outDir, { recursive: true, force: true });
-      await rm(eventsDir, { recursive: true, force: true });
+      await rm(plainDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+      await rm(outDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+      await rm(eventsDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

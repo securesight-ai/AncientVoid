@@ -16,7 +16,7 @@ import { hubApprovals } from "../../../../../apps/hub/test/support/approvals-hub
 
 const dirs: string[] = [];
 afterEach(async () => {
-  await Promise.all(dirs.splice(0).map((d) => rm(d, { recursive: true, force: true })));
+  await Promise.all(dirs.splice(0).map((d) => rm(d, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })));
 });
 
 async function scratch(): Promise<string> {

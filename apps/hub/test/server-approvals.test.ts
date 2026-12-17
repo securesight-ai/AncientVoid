@@ -35,7 +35,7 @@ describe("hub server — approval queue, real end-to-end (T2.4/T2.6, ADR-0007)",
       auth: { tokens, enforceTailnetIdentity: false },
       approvals,
     }));
-    return { app, tokens, approvals, cleanup: () => rm(dir, { recursive: true, force: true }) };
+    return { app, tokens, approvals, cleanup: () => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }) };
   }
 
   it("a steer(prompt) is parked as a pending write-class approval instead of reaching the adapter immediately", async () => {
@@ -244,7 +244,7 @@ describe("hub server — WebAuthn routes (T2.5)", () => {
       approvals,
       webauthn: wireWebAuthn(webauthnStore, { rpId: "localhost", rpName: "AncientVoid test", origin: "http://localhost" }, []),
     }));
-    return { app, tokens, cleanup: () => rm(dir, { recursive: true, force: true }) };
+    return { app, tokens, cleanup: () => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }) };
   }
 
   it("register/options returns a real PublicKeyCredentialCreationOptionsJSON shape", async () => {

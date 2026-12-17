@@ -75,7 +75,7 @@ describe("fleet overview (T6.3, AC-P6-1/AC-P6-3)", () => {
     for (const h of [home, peer]) {
       await h.sessions.shutdown().catch(() => undefined);
       await h.app.close().catch(() => undefined);
-      await rm(h.dir, { recursive: true, force: true });
+      await rm(h.dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -164,7 +164,7 @@ describe("fleet overview (T6.3, AC-P6-1/AC-P6-3)", () => {
     } finally {
       await other.sessions.shutdown();
       await other.app.close();
-      await rm(other.dir, { recursive: true, force: true });
+      await rm(other.dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

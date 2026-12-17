@@ -66,7 +66,7 @@ describe("BUG-0048 waiting_approval ohne offene Freigabe", () => {
       await waitFor(() => sessions.get(rec.id)?.status === "working");
     } finally {
       await sessions.shutdown();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -91,7 +91,7 @@ describe("BUG-0048 waiting_approval ohne offene Freigabe", () => {
       expect(sessions.get(rec.id)?.status).toBe("waiting_approval");
     } finally {
       await sessions.shutdown();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
@@ -124,7 +124,7 @@ describe("BUG-0048 waiting_approval ohne offene Freigabe", () => {
       expect(s2.get(rec.id)?.status).toBe("idle");
     } finally {
       await s2.shutdown();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

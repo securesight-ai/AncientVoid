@@ -19,7 +19,7 @@ afterEach(async () => {
 /** Ein Hub mit aufzeichnendem Adapter; `boot` startet ihn auf denselben Daten neu. */
 async function setup({ enabled = true, native = false, approvals = false } = {}) {
   const dir = await mkdtemp(join(tmpdir(), "p114-rules-"));
-  cleanups.push(() => rm(dir, { recursive: true, force: true }));
+  cleanups.push(() => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
   const received: string[] = [];
   const behavior = { accept: true, during: async () => {} };
   let ctx!: AdapterContext;

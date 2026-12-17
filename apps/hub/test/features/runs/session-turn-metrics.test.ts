@@ -69,7 +69,7 @@ describe("Zug-Messwerte im SessionManager (EPIC-P21 T21.3)", () => {
       expect(manager.turnMetrics(record.id)).toEqual(before);
     } finally {
       await manager.shutdown?.();
-      await rm(dir, { recursive: true, force: true });
+      await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 });

@@ -64,7 +64,7 @@ describe("Inference-Modell-Routen (BUG-0258)", () => {
   afterEach(async () => {
     await sessions.shutdown();
     await app.close();
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
   it("ohne Anbindung: Status ungebunden, Frage endet 501 mit Wegbeschreibung (fail loud)", async () => {
