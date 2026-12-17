@@ -7365,6 +7365,11 @@
       "en": "— tapping a card jumps there"
     },
     {
+      "key": "overview.continue_here",
+      "de": "Hier weiterarbeiten…",
+      "en": "Continue working here…"
+    },
+    {
       "key": "overview.guide_file",
       "match": "docs/tutorial-erste-schritte.md",
       "de": "docs/tutorial-erste-schritte.md",
@@ -9185,6 +9190,46 @@
       "match": "Letzter Zug:",
       "de": "Letzter Zug:",
       "en": "Last turn:"
+    },
+    {
+      "key": "session.lead_confirm",
+      "de": "Hier weiterarbeiten",
+      "en": "Continue working here"
+    },
+    {
+      "key": "session.lead_hint",
+      "de": "Die Quelle gibt die Führung ab und wird gestoppt. Das Ziel startet mit diesem Text; erst nach der Ankunft der Führung nimmt es Prompts an.",
+      "en": "The source hands over the lead and is stopped. The target starts with this text and accepts prompts once the lead has arrived."
+    },
+    {
+      "key": "session.lead_no_linked",
+      "de": "Keine verknüpfte Session — zuerst in einer neuen Session weiterarbeiten.",
+      "en": "No linked session — continue in a new session first."
+    },
+    {
+      "key": "session.lead_pick_existing",
+      "de": "Verknüpfte Session",
+      "en": "Linked session"
+    },
+    {
+      "key": "session.lead_target",
+      "de": "Ziel",
+      "en": "Target"
+    },
+    {
+      "key": "session.lead_target_existing",
+      "de": "Bestehende verknüpfte Session",
+      "en": "Existing linked session"
+    },
+    {
+      "key": "session.lead_target_new",
+      "de": "Neue Session",
+      "en": "New session"
+    },
+    {
+      "key": "session.lead_title",
+      "de": "Hier weiterarbeiten",
+      "en": "Continue working here"
     },
     {
       "key": "session.line_n",

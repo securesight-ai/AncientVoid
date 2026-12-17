@@ -7,6 +7,7 @@ import {
   overviewShell,
   renderCardDecision,
   renderHandover,
+  renderLeadHandover,
   renderVcsRail,
 } from "../application/frame.ts";
 import type { OverviewApproval, OverviewHost, OverviewSession } from "../application/ports.ts";
@@ -83,14 +84,18 @@ export function SessionRow({
       window.removeEventListener("pointerdown", onDown);
     };
   }, [menuOpen, actionsOpen]);
+  const quiet = session.status !== "starting" && session.status !== "working" && session.status !== "waiting_approval" && session.status !== "stopping";
   const focus = session.focus?.text ?? session.title;
   const name = focus ?? project;
   const [handoverOpen, setHandoverOpen] = useState(false);
+  const [leadOpen, setLeadOpen] = useState(false);
   const hashes = overviewHashes();
   const actions: { label: string; run: () => void; danger?: boolean; pressed?: boolean }[] = [
     { label: t("common.repo_graph"), run: () => (location.hash = hashes.graph(session.id, overviewRemoteHost(session.hostId))) },
     { label: session.pinned ? t("common.detach") : t("common.pin"), run: () => void onPin(session), pressed: session.pinned === true },
     ...(!session.archived ? [{ label: t("common.handover_progress"), run: () => setHandoverOpen(true) }] : []),
+    // EPIC-P117 T117.15: „Hier weiterarbeiten…“ nur an einer ruhigen Session — ob sie führt, entscheidet der Hub (ADR-0155 §4).
+    ...(!session.archived && quiet ? [{ label: tOverview("overview.continue_here"), run: () => setLeadOpen(true) }] : []),
     { label: session.archived ? t("common.unarchive") : t("common.archive_btn"), run: () => void onArchive(session) },
     ...(session.archived ? [{ label: t("common.delete"), run: () => onDelete(session), danger: true }] : []),
   ];
@@ -240,6 +245,15 @@ export function SessionRow({
           onHandedOver: (created) => {
             setHandoverOpen(false);
             onOpen(created);
+          },
+        })}
+      {leadOpen &&
+        renderLeadHandover({
+          session,
+          onClose: () => setLeadOpen(false),
+          onMoved: (targetId) => {
+            setLeadOpen(false);
+            location.hash = hashes.session(targetId, overviewRemoteHost(session.hostId));
           },
         })}
     </div>

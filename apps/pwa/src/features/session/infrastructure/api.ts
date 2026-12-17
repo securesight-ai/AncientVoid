@@ -5,7 +5,7 @@
  * mit unveränderten Pfaden und derselben Fehlbehandlung. Der Rest von HubApi gehört
  * app/ (app/api.ts) und den jeweiligen Features.
  */
-import type { FileMeta, LoopSpec, WorkspacePreviewTicket, WorkspaceServiceLogs, WorkspaceStatus } from "@ancientvoid/contracts";
+import type { FileMeta, LeadTarget, LoopSpec, WorkspacePreviewTicket, WorkspaceServiceLogs, WorkspaceStatus } from "@ancientvoid/contracts";
 import { errorText } from "../../../shared/i18n/index.ts";
 import { clientId } from "../../../shared/session/device.ts";
 import { remoteHost } from "../../../shared/session/host.ts";
@@ -175,6 +175,17 @@ sessionPc: (id: string) => api<PcState>(P(`/api/sessions/${id}/pc`)),
 handoverDraft: (id: string) =>
   api<{ prompt: string; adapter: string; model: string | null; reason: { category: string; title: string; detail: string } | null }>(P(`/api/sessions/${id}/handover`)),
 handover: (id: string, body: { adapter: string; model?: string; prompt: string }) => api<SessionRecord>(P(`/api/sessions/${id}/handover`), { method: "POST", body: JSON.stringify(body) }),
+/** EPIC-P117 T117.15: der Führungsweg derselben Route — `lead: true` mit Auftrags-ID; die Antwort nennt die Session, die jetzt führt. */
+handoverLead: (id: string, body: { requestId: string; target: LeadTarget; prompt: string }) =>
+  api<{ requestId: string; from: string; to: string; state: "arrived" }>(P(`/api/sessions/${id}/handover`), {
+    method: "POST",
+    // Die Route nimmt ein neues Ziel als `adapter`/`model` oben, die Rückkehr als `target` (ADR-0155, Beispielpayloads).
+    body: JSON.stringify(
+      body.target.kind === "new"
+        ? { lead: true, requestId: body.requestId, prompt: body.prompt, adapter: body.target.adapter, ...(body.target.model ? { model: body.target.model } : {}) }
+        : { lead: true, requestId: body.requestId, prompt: body.prompt, target: body.target },
+    ),
+  }),
 runEstimate: (id: string) => api<RunEstimate>(P(`/api/sessions/${id}/estimate`)),
 sessionQueue: (id: string) => api<QueuedPrompt[]>(P(`/api/sessions/${id}/queue`)),
 removeQueued: (id: string, queueId: string) => api<{ ok: boolean }>(P(`/api/sessions/${id}/queue/${queueId}`), { method: "DELETE" }),
