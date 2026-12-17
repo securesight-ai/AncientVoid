@@ -1,16 +1,32 @@
 # EPIC-P117 — Modellwahl pro Nachricht, Zweitmeinung und gemeinsame Arbeitssession
 
-**Status:** offen (Planungsentwurf 16.12.2026) · **Phase:** P117 · **Dauer:** grob 3–5 Entwicklungswochen ohne Wartezeit auf P102 · **Tracker:** [#1342](https://github.com/securesight-ai/AncientVoid/issues/1342).
-**Abhängigkeit:** [P116 Release und Versionierung](EPIC-P116-release-und-versionierung.md) ist ein offener Planungsentwurf. Umsetzung erst nach grünem Vorgänger und erneutem Startcheck. Die Freigabe zur Planung gilt nur für den Entwurf.
+**Status:** in Umsetzung (Nutzerauftrag 17.12.2026: autonom bis zum Abschluss) — Startcheck und ADR-0155 stehen (T117.1) · **Phase:** P117 · **Dauer:** grob 3–5 Entwicklungswochen ohne Wartezeit auf P102 · **Tracker:** [#1342](https://github.com/securesight-ai/AncientVoid/issues/1342).
+**Abhängigkeit:** [P116 Release und Versionierung](EPIC-P116-release-und-versionierung.md) ist ein offener Planungsentwurf. Das Gating „Umsetzung erst nach grünem Vorgänger" hat die Entwicklerin am 17.12.2026 für dieses Epic ausdrücklich außer Kraft gesetzt (Auftrag: „sobald Epic 117 in main ist, sauber abarbeiten"). P102 bleibt Voraussetzung für T117.18 und T117.19.
 
-Startcheck am 16.12.2026 auf origin/main `84c299007` einschließlich #1334.
-Offen gegen main waren #1318, #1328, #1333, #1336, #1339 und #1341.
-Abgleich am 17.12.2026 auf `ef28a42ec` nach Merge von #1336.
-Dieser PR hat P116 für den Release-Plan belegt. Deshalb führt #1342
-den Multi-Modell-Entwurf als P117. Kein weiterer lokaler P117-Branch
-erkennbar. Hub-Sessions wegen 401 ohne Gerätetoken ungeprüft.
-Vor T117.1 PRs, CI, Sessions und Worktrees erneut prüfen und
-Überschneidungen bei der Session-Steuerung klären.
+Startcheck am 17.12.2026 (T117.1) auf origin/main `31172f3ab`:
+- Offen gegen main beim Start: nur #1351 (BUG-0408, Archiv bei Reparatur und Auto-Resume; inzwischen
+  gemerged). Es berührt `resume-session.ts`, `session-heartbeat.ts` und `session-recover-one.ts` —
+  den Wiederanlauf- und Reparaturpfad, an den die Crash-Fälle in ADR-0155 anknüpfen; vor T117.4 und
+  T117.11 ist der Stand von main die Basis.
+- Am 17.12.2026 gemergt: #1351 (BUG-0408), #1367 (Störfall-Review), #1359/#1360/#1361 (P105
+  Slices), #1363 (P110 Netz-Zustand), #1369 (BUG-0410, Zoom-Spec), #1372 (Akten BUG-0411 bis
+  BUG-0413). Offen: #1375 (Akte BUG-0414, Claude-Adapter verliert nach Neustart das Modell —
+  Voraussetzung für die Einmalwahl an Claude, siehe ADR-0155).
+- Sessions und Worktrees: eine Codex-Session (Worktree `55de801e…`, Planung P117) steht sauber auf
+  origin/main ohne Auftrag an die Session-Steuerung. Worktrees früherer Sessions unter
+  `/var/tmp/av-*` ohne laufende Prozesse; `av-p105b` trägt uncommittete Test-Support-Dateien für
+  spätere P105-Aufgaben — nicht Teil dieses Epics, unberührt. Hub-Sessions waren per `hubctl` nicht
+  lesbar (401 ohne Gerätetoken); geprüft über Worktree- und Prozessliste.
+- Überschneidungen mit P105 und P110: keine — P105 ändert `authorizeMerge` und Slices im Dark-Lauf,
+  P110 liegt in `features/netz`. Beide berühren weder `session-steer.ts` noch die Übergabe.
+- Arbeitsweise: keine GitHub-Stapel für P117. Der Wächter schließt gestapelte PRs beim Löschen ihrer
+  Basis (BUG-0412) und der Retarget-Lauf meldet `retarget / verify` statt `verify` (BUG-0411). Zweige
+  werden lokal verkettet und je nach `main` geöffnet.
+
+Frühere Einträge: Startcheck am 16.12.2026 auf origin/main `84c299007` einschließlich #1334; offen
+gegen main waren #1318, #1328, #1333, #1336, #1339 und #1341. Abgleich am 17.12.2026 auf
+`ef28a42ec` nach Merge von #1336: #1336 belegt P116 für den Release-Plan, deshalb führt #1342 den
+Multi-Modell-Entwurf als P117; kein weiterer lokaler P117-Branch erkennbar.
 
 ## 1. Ziel
 
