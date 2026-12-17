@@ -42,6 +42,7 @@ import type {
 import type { Clock } from "../domain/clock.ts";
 import type { LiveSession } from "../domain/session-state.ts";
 import type { DiffHunk, SessionDiffResult } from "../domain/session-diff.ts";
+import type { InputRow } from "../domain/turn-choice.ts";
 export type { Clock };
 export type { OperationsJournal } from "./workspace-ports.ts";
 
@@ -73,6 +74,20 @@ export interface SessionRepository {
   list(): SessionRecord[];
   get(sessionId: string): SessionRecord | undefined;
   persist(record: SessionRecord): void;
+}
+
+/**
+ * EPIC-P117 T117.4: die Auftrags-IDs einer Session (Tabelle `session_inputs`) — gesehen, und für
+ * die Einmalwahl Hash und Stand (ADR-0155 §2). Erfüllt von `createSessionInputs` (infrastructure).
+ */
+export interface SessionInputs {
+  seen(sessionId: string, inputId: string): boolean;
+  /** Trägt eine angesehene Eingabe nach positivem Ack nach — ohne Hash, `accepted` (Alter Bestand, normaler Prompt). */
+  commit(sessionId: string, inputId: string): void;
+  row(sessionId: string, inputId: string): InputRow | undefined;
+  /** Der Anspruch einer Einmalwahl: nur eine neue oder gescheiterte Auftrags-ID wird `pending`. */
+  claim(sessionId: string, inputId: string, contentHash: string): boolean;
+  settle(sessionId: string, inputId: string, state: "accepted" | "failed"): void;
 }
 
 /**

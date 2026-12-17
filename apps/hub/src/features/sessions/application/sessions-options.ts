@@ -25,6 +25,7 @@ import type {
   InferenzPforte,
   Notifier,
   SessionCollaborators,
+  SessionInputs,
   SessionRepository,
   SessionsDb,
   TitleModelConfig,
@@ -110,6 +111,10 @@ export interface SessionsOptions {
     | undefined;
   /** EPIC-P117 T117.13 (ADR-0155 §4): der fünf stufige Führungswechsel. Fehlt er, antwortet der Hub laut 501, bis T117.14 die Umsetzung bindet. */
   leadMove?: LeadMovePort | null | undefined;
+  /** EPIC-P117 T117.4: SHA-256 (Hex) über UTF-8 — der Hash einer Auftrags-ID (ADR-0155 §2). Composition/Tests injizieren. */
+  sha256Hex?: ((content: string) => string) | undefined;
+  /** EPIC-P117 T117.4: die Auftrags-IDs einer Session (`session_inputs`) an dieser Datenbank — Composition/Tests injizieren. */
+  sessionInputs?: ((db: SessionsDb) => SessionInputs) | undefined;
 }
 
 

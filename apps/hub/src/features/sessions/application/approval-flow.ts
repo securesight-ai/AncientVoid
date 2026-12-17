@@ -3,6 +3,7 @@ import type { Ack, AdapterContext, PendingOperation, PromptAttachment, SteerInpu
 import type { ApprovalGate, OperationsJournal } from "./workspace-ports.ts";
 import type { SessionRules } from "./session-rules.ts";
 import { ARCHIVED_DETAIL } from "./session-lifecycle-shared.ts";
+import { isTurnChoice, TURN_CHOICE_DETAILS, type TurnChoiceInput } from "../domain/turn-choice.ts";
 import type { LiveSession } from "../domain/session-state.ts";
 
 /** What the approval flow may do with a session — nothing more (ADR-0020). */
@@ -13,6 +14,8 @@ export interface ApprovalFlowHost {
   /** T7.10: attachments as the session's harness takes them. */
   forAdapter<T extends { text: string; attachments?: PromptAttachment[] | undefined }>(session: LiveSession, input: T): T;
   continueStopped(session: LiveSession, input: Extract<SteerInput, { kind: "prompt" }>, actor?: string): Promise<Ack>;
+  /** EPIC-P117 T117.4 (ADR-0155 §2): die freigegebene Einmalwahl — Stopp und Wieder-Öffnen mit dem Modell, in der Session-Kette. */
+  approvedTurnChoice(session: LiveSession, input: TurnChoiceInput, actor: string | undefined, approvalId: string): Promise<Ack>;
   rules: SessionRules;
   context(session: LiveSession): AdapterContext;
   applyBudgetTopUp(sessionId: string, newBudgetUsd: number, actor?: string): Promise<Ack>;
@@ -60,6 +63,8 @@ export class ApprovalFlow {
   async requestAgentAction(kind: AgentActionKind, sessionId: string | null, payload: Record<string, unknown>, actor: string): Promise<Ack & { approvalId?: string }> {
     const gate = this.humanGate ?? this.approvals;
     if (!gate) return { ok: false, detail: "Keine Freigabe-Warteschlange — Agenten dürfen hier nichts ändern." };
+    // ADR-0155 §2: eine Einmalwahl trifft nur ein Mensch — sie wird nicht einmal beantragt.
+    if (kind === "steer.prompt" && isTurnChoice((payload.input ?? {}) as SteerInput)) return { ok: false, detail: TURN_CHOICE_DETAILS.nurMensch };
     const summary =
       kind === "session.create"
         ? `${actor} möchte eine Session starten: ${String(payload.adapter)} in ${win32.basename(String(payload.project))}${payload.prompt ? ` — "${String(payload.prompt).slice(0, 120)}"` : ""}`
@@ -185,6 +190,7 @@ export class ApprovalFlow {
   }
 
   private async runApprovedSteer(session: LiveSession, input: SteerInput, typed: string | undefined, approvalId: string, decidedByLabel?: string): Promise<Ack> {
+    if (isTurnChoice(input)) return this.host.approvedTurnChoice(session, input, decidedByLabel, approvalId);
     // BUG-0391: dieselbe Regel wie im Steer — eine archivierte Session wird nicht unsichtbar gestartet.
     if (session.record.archived && input.kind === "prompt") {
       return { ok: false, detail: ARCHIVED_DETAIL };

@@ -50,10 +50,13 @@ export function registerSessionSteerRoutes(
     const { inputId, revision, clientId, takeover, queue, ...raw } = parsed.data;
     let input: SteerInput;
     if (raw.kind === "prompt") {
-      const { attachmentIds, ...prompt } = raw;
+      const { attachmentIds, model, ...prompt } = raw;
+      // ADR-0155 §2: `model` ist die Einmalwahl für genau diesen Zug — fehlt das Feld, bleibt der Prompt, wie er war.
+      const chosen = model === undefined ? {} : { model };
       if (!prompt.text.trim() && !attachmentIds?.length) return reply.code(400).send({ error: "invalid steer input" });
       try {
-        input = attachmentIds?.length ? { ...prompt, attachments: await resolveAttachments(attachmentIds) } : prompt;
+        const typed = { ...prompt, ...chosen };
+        input = attachmentIds?.length ? { ...typed, attachments: await resolveAttachments(attachmentIds) } : typed;
       } catch (err) {
         return reply.code(422).send({ ok: false, detail: err instanceof Error ? err.message : "Anhang fehlt" });
       }

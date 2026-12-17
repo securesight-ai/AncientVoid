@@ -38,7 +38,8 @@ export const CreateSessionBody = z.object({
 
 export const SteerBody = z.intersection(
   z.discriminatedUnion("kind", [
-    z.object({ kind: z.literal("prompt"), text: z.string(), attachmentIds: z.array(AttachmentId).max(20).optional() }),
+    /** ADR-0155 §2: `model` ist die Einmalwahl für genau diesen Zug — prüft der Vertrag (`refuseSteer`), Ablehnung als 422. */
+    z.object({ kind: z.literal("prompt"), text: z.string(), attachmentIds: z.array(AttachmentId).max(20).optional(), model: z.string().optional() }),
     z.object({ kind: z.literal("stop") }),
     z.object({ kind: z.literal("park") }),
     z.object({ kind: z.literal("resume") }),

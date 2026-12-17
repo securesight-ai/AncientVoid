@@ -143,8 +143,6 @@
   "apps/hub/src/features/sessions/application/session-notifications.ts SQL rows this.deps.db\n      .prepare c86bb88cad966839",
   "apps/hub/src/features/sessions/application/session-row.ts SQL persistRecord db\n    .prepare 010a26d03053748a",
   "apps/hub/src/features/sessions/application/session-runtime-bootstrap.ts SQL told rt.db\n            .prepare d38e1af66f4145e8",
-  "apps/hub/src/features/sessions/application/session-steer.ts SQL commitSteerMeta this.deps.db\n      .prepare 3148b379732b8594",
-  "apps/hub/src/features/sessions/application/session-steer.ts SQL row this.deps.db\n      .prepare 6131aa2de5a9e2e9",
   "apps/hub/src/features/sessions/application/sessions-service.ts Nachinjektion createSessionsService rt.answerToolQuestion 5a7f1bb9274416b4",
   "apps/hub/src/features/sessions/application/sessions-service.ts Nachinjektion createSessionsService rt.applyApproved 2c7572b796a5cc1a",
   "apps/hub/src/features/sessions/application/sessions-service.ts Nachinjektion createSessionsService rt.applyApprovedSteer 2d8c7d5d3d935645",

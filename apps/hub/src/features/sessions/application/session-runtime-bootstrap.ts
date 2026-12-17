@@ -181,6 +181,7 @@ export function bootstrapSessionRuntime(rt: SessionRuntime, opts: SessionsOption
       forAdapter: (session, input) => rt.withAttachments(session, input),
       rules: rt.rules,
       continueStopped: (session, input, actor) => rt.continueStopped(session, input, actor),
+      approvedTurnChoice: (session, input, actor, approvalId) => rt.approvedTurnChoice(session, input, actor, approvalId),
       context: (session) => rt.makeContext(session),
       applyBudgetTopUp: (sessionId, usd, actor) => rt.applyBudgetTopUp(sessionId, usd, actor),
       createSession: (spec, actor) => rt.create(spec, actor, { allowSecrets: true }),
