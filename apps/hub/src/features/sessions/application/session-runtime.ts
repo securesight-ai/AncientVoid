@@ -41,6 +41,7 @@ import type { SessionQueueFlow } from "./session-queue-flow.ts";
 import type { SessionHandover } from "./handover-session.ts";
 import type { HandoverLeadInput, HandoverP21Input, HandoverProgram, LeadMoveOutcome } from "./handover-lead.ts";
 import type { LeadMove } from "./handover-move.ts";
+import type { LeadRecover } from "./lead-recover.ts";
 import { createLeadStand, foldLeadStand } from "../domain/session-links.ts";
 import { leadRefusal, type LeadGuard, type LeadGuardContext } from "./lead-guard.ts";
 import type { SessionInterruption } from "./session-interruption.ts";
@@ -131,11 +132,13 @@ export class SessionRuntime {
   }
   /**
    * EPIC-P117 T117.14: der Führungswächter (ADR-0155 §4). Der Stand einer Session wird einmal je
-   * Laufzeitobjekt aus dem Journal gelesen (K7) und folgt dann jedem Emit.
+   * Laufzeitobjekt aus dem Journal gelesen (K7) und folgt dann jedem Emit; ein `moving` ohne laufenden
+   * Wechsel ist ein Rest nach Absturz und wird ausgeglichen, bevor er gilt.
    */
   async ensureLead(session: LiveSession): Promise<void> {
     if (session.lead !== undefined) return;
     session.lead = foldLeadStand(createLeadStand(), await this.store.replay(session.record.id));
+    if (session.lead.state === "moving" && !this.leadMoveUC.isMoving(session.record.id)) await this.leadRecoverUC.settle(session.record.id);
   }
   leadRefusal(session: LiveSession, options: LeadGuardContext = {}): string | null {
     return leadRefusal(session.lead, { targetMissing: (id) => this.get(id) === undefined, ...options });
@@ -160,6 +163,7 @@ export class SessionRuntime {
   frameSubscribers!: Map<string, Set<(frames: WsStreamFrames) => void>>;
   recovery!: SessionRecovery;
   leadMoveUC!: LeadMove;
+  leadRecoverUC!: LeadRecover;
   /** EPIC-P117 T117.14: der Führungswächter als Hafen für Steer, Öffnen, Fortsetzen, Freigabe und Start. */
   readonly leadGuard: LeadGuard = {
     guard: (session, options) => this.ensureLead(session).then(() => this.leadRefusal(session, options ?? {})),

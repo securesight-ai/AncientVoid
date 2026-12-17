@@ -182,6 +182,12 @@ export function createLeadStand(): LeadStand {
   return { state: "leading", unreadable: 0, open: null, movedTo: null, createdFor: null, technical: false, launched: false };
 }
 
+/** `isTargetOf(stand, sessionId)`: die Session ist das Ziel ihres eigenen offenen Auftrags — dann wechselt nicht sie, sondern ihre Quelle. */
+export function isLeadTarget(stand: LeadStand, sessionId: string): boolean {
+  const open = stand.open;
+  return open !== null && (stand.createdFor === open.requestId || (open.target.kind === "existing" && open.target.sessionId === sessionId));
+}
+
 export function foldLeadStand(state: LeadStand, events: readonly NormalizedEvent[]): LeadStand {
   const lead = foldLead({ state: state.state, ignored: 0, unreadable: state.unreadable }, events);
   let { open, movedTo, createdFor, launched, technical } = state;

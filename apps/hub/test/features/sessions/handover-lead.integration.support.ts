@@ -28,6 +28,8 @@ const ACTOR = "tester";
 /** Die dauerhaften Schritte des Wechsels — der Hook läuft vor und nach jedem. */
 export type Step = "moving" | "target" | "disarmed" | "booked" | "launching" | "launched" | "arrived";
 export type Phase = "before" | "after";
+export const POINTS: readonly { step: Step; phase: Phase }[] = (["moving", "target", "disarmed", "booked", "launching", "launched", "arrived"] as const)
+  .flatMap((step) => [{ step, phase: "before" as const }, { step, phase: "after" as const }]);
 
 /** Der simulierte Absturz: der Hub wurde heruntergefahren, der Wechsel endet hier wie ein Prozess, der stirbt. */
 export class HubCrash extends Error {

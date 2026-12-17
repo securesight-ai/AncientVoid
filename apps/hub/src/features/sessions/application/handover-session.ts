@@ -54,7 +54,7 @@ export interface SessionHandoverDeps {
     reason: SessionRecord["parkReason"],
     actor?: string,
   ) => Promise<void>;
-  /** EPIC-P117 T117.13/T117.14: der fünf stufige Wechsel (ADR-0155 §4); ohne Bindung wirft er laut. */
+  /** EPIC-P117 T117.13/T117.14: der fünf stufige Wechsel und die Rückholung (ADR-0155 §4); ohne Bindung wirft er laut. */
   leadMove: LeadMovePort;
   /** EPIC-P117 T117.13: wie viele Nachrichten der Session vorgemerkt sind — eine volle Warteschlange ist nicht ruhig. */
   queued: (sessionId: string) => number;

@@ -206,7 +206,7 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     healWaitingApproval: (s, r) => rt.healWaitingApproval(s, r),
     endActivity: (id, aid, c) => rt.endActivity(id, aid, c),
     scheduleDrain: (id) => uc.queueFlow.scheduleDrain(id),
-    persist: (r) => rt.persist(r),
+    persist: (r) => rt.persist(r), leadRecover: (records) => rt.leadRecoverUC.reconcile(records), // EPIC-P117 T117.14
   });
 
   const heartbeatUC = new SessionHeartbeat({

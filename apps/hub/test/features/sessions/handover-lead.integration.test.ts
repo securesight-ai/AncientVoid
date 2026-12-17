@@ -4,7 +4,7 @@ import { createHubApp } from "../../../src/composition/app.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { HubDatabase } from "../../../src/composition/db.ts";
 import { hubAppDeps } from "../../support/hub-app-deps.ts";
-import { HubCrash, REQUEST_A, REQUEST_B, leadRig, type LeadRig } from "./handover-lead.integration.support.ts";
+import { HubCrash, POINTS, REQUEST_A, REQUEST_B, leadRig, type LeadRig } from "./handover-lead.integration.support.ts";
 
 /**
  * EPIC-P117 T117.14 (ADR-0155 §4): der Führungswechsel mit exklusiver Schreibberechtigung — fünf
@@ -51,6 +51,56 @@ describe("Führungswechsel — fünf Schritte, genau ein Schreiber (EPIC-P117 T1
       await t.done();
     }
   });
+
+  /** Die Crash-Tabelle (ADR-0155) je Unterbrechungsstelle: was nach dem Neustart ausgeglichen ist. */
+  const ROWS: Record<string, { failed?: string; archived?: boolean; arrived?: boolean; untouched?: boolean }> = {
+    "moving|before": { untouched: true },
+    "moving|after": { failed: "hub_restart_before_target" },
+    "target|before": { failed: "hub_restart_before_target" },
+    "target|after": { failed: "hub_restart_before_launch", archived: true },
+    "disarmed|before": { failed: "hub_restart_before_launch", archived: true },
+    "disarmed|after": { failed: "hub_restart_before_launch", archived: true },
+    "booked|before": { failed: "hub_restart_before_launch", archived: true },
+    "booked|after": { failed: "hub_restart_before_launch", archived: true },
+    "launching|before": { failed: "hub_restart_before_launch", archived: true },
+    "launching|after": { failed: "hub_restart_during_launch", archived: true },
+    "launched|before": { failed: "hub_restart_during_launch", archived: true },
+    "launched|after": { arrived: true },
+    "arrived|before": { arrived: true },
+    "arrived|after": { arrived: true },
+  };
+
+  it("2 Unterbrechung vor und nach jedem dauerhaften Schritt: nach dem Neustart gilt die Crash-Tabelle, kein automatischer Start, höchstens ein Schreiber", async () => {
+    for (const { step, phase } of POINTS) {
+      const at = `${step}|${phase}`;
+      let target = "";
+      const t = await leadRig({ crashAt: { step, phase }, beforeCrash: async (id) => { target = id; } });
+      try {
+        const a = await t.quiet();
+        await crashed(t.lead(a, NEU));
+        const starts = [t.starts(a), t.starts(target)];
+        await t.restart();
+        const row = ROWS[at]!;
+        const source = await t.events(a);
+        // AC-P117-4: der Neustart startet nichts noch einmal — an keiner Stelle.
+        expect([t.starts(a), t.starts(target)], `${at} Starts`).toEqual(starts);
+        if (row.untouched) expect(leadKinds(await t.kinds(a)), at).toEqual([]);
+        if (row.failed) expect(t.last(source, "session.lead_move_failed")?.payload, at).toMatchObject({ requestId: REQUEST_A, reason: row.failed });
+        if (row.arrived) {
+          expect(leadKinds(await t.kinds(a)), at).toEqual(["session.lead_moving", "session.lead_moved"]);
+          expect(t.last(await t.events(target), "session.lead_arrived")?.payload, at).toMatchObject({ requestId: REQUEST_A, from: a });
+        } else if (target) {
+          expect(t.last(await t.events(target), "session.lead_arrived"), at).toBeUndefined();
+          expect(t.sessions().get(target)!.archived, at).toBe(row.archived ?? false);
+        } else if (!row.untouched) expect(row.failed, at).toBe("hub_restart_before_target"); // kein Ziel entstanden
+        // Wer darf Prompts annehmen? Höchstens eine Session — nach dem Ausgleich genau die, die führt.
+        const accepts = [(await t.prompt(a)).ok, target ? (await t.prompt(target)).ok : false];
+        expect(accepts, at).toEqual(row.arrived ? [false, true] : [true, false]);
+      } finally {
+        await t.done();
+      }
+    }
+  }, 90_000);
 
   it("3 Parallel vom zweiten Gerät: während des Wechsels lehnt die Quelle Prompts ab, ein zweiter Wechsel ist 409, das Ziel lehnt vor lead_arrived ab — am Ende hat das Ziel genau einen Start", async () => {
     const t = await leadRig({ holdAt: { step: "target", phase: "after" } });
@@ -102,6 +152,26 @@ describe("Führungswechsel — fünf Schritte, genau ein Schreiber (EPIC-P117 T1
       expect(t.sessions().get(b)).toMatchObject({ status: "stopped" });
       expect((await t.prompt(b)).ok).toBe(true);
       expect(await t.prompt(target.id)).toMatchObject({ ok: false });
+    } finally {
+      await t.done();
+    }
+  });
+
+  it("5 Unklarer Start: das Ziel hat gestartet, der Hub stirbt vor lead_arrived — keine automatische Fortsetzung, lead_arrived wird nachgetragen, die Quelle bleibt abgegeben", async () => {
+    let target = "";
+    const t = await leadRig({ crashAt: { step: "launched", phase: "after" }, autoResume: true, nativeResume: true, beforeCrash: async (id) => { target = id; } });
+    try {
+      const a = await t.quiet();
+      await crashed(t.lead(a, NEU));
+      await t.restart();
+      await t.settle();
+      expect(t.sessions().get(target)).toMatchObject({ status: "interrupted" });
+      expect(t.last(await t.events(target), "session.lead_arrived")?.payload).toMatchObject({ requestId: REQUEST_A, from: a });
+      expect(t.starts(target)).toBe(1); // 0 weitere Starts — der Mensch entscheidet (Reparieren/Weiter)
+      expect(t.sessions().get(a)).toMatchObject({ status: "stopped" });
+      expect((await t.prompt(a)).ok).toBe(false);
+      expect((await t.prompt(target)).ok).toBe(true); // Weiter — jetzt als führende Session
+      expect(t.starts(target)).toBe(2);
     } finally {
       await t.done();
     }

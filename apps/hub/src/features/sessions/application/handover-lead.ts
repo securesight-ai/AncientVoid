@@ -1,7 +1,7 @@
 /**
  * EPIC-P117 T117.13 — der manuelle Führungswechsel an der Übergabe (ADR-0155 §4): Programm,
  * Port und die reinen Regeln davor. Kein I/O. Der fünf stufige Wechsel selbst ist T117.14
- * (`handover-move.ts`).
+ * (`handover-move.ts`), der Ausgleich nach einem Absturz `lead-recover.ts`.
  */
 import type { LeadTarget, SessionRecord } from "@ancientvoid/contracts";
 import type { LeadProjection } from "../domain/session-links.ts";

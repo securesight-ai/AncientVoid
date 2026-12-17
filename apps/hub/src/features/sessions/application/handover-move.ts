@@ -70,6 +70,8 @@ export interface LeadMoveDeps {
   chainWork: <T>(sessionId: string, work: () => Promise<T>) => Promise<T>;
   claimDirectCheckout: (session: LiveSession) => string | null;
   gateWorkspace: (session: LiveSession, baseSha: string, startSpec: SessionSpec, actor?: string) => Promise<boolean>;
+  /** Den Ausgleich nach einem Absturz für eine Quelle nachholen (`lead-recover.ts`). */
+  settle: (sourceId: string) => Promise<void>;
   /** Beobachtung der dauerhaften Schritte, vor und nach jedem — Tests unterbrechen hier den Hub. */
   steps?: (step: LeadMoveStep, phase: Phase, move: { requestId: string; from: string; to: string | null }) => Promise<void> | void;
 }
@@ -105,6 +107,10 @@ export class LeadMove {
   private async run(sourceId: string, request: LeadMoveRequest, actor: string | undefined): Promise<LeadMoveOutcome> {
     const source = this.deps.get(sourceId);
     if (!source) throw new Error("unknown session");
+    if ((await this.stand(sourceId)).state === "moving") {
+      // Angemeldet, aber in diesem Lauf läuft kein Wechsel: ein Rest nach Absturz — erst ausgleichen, dann entscheiden.
+      await this.deps.settle(sourceId);
+    }
     const events = await this.deps.store.replay(sourceId);
     const stand = foldLeadStand(createLeadStand(), events);
     const known = await this.known(sourceId, request, events);

@@ -17,6 +17,7 @@ import { SessionTitles } from "./session-titles.ts";
 import { SessionHandover } from "./handover-session.ts";
 import { INTERNAL_LEAD_MOVE, unboundLeadMove } from "./handover-lead.ts";
 import { LeadMove } from "./handover-move.ts";
+import { LeadRecover } from "./lead-recover.ts";
 import { SessionEmit } from "./session-emit.ts";
 import { SessionTurn } from "./session-turn.ts";
 import { SessionRules } from "./session-rules.ts";
@@ -311,7 +312,7 @@ export function bootstrapSessionRuntime(rt: SessionRuntime, opts: SessionsOption
       })
     : undefined;
 
-  // EPIC-P117 T117.14 (ADR-0155 §4): der Wechsel — gelesen wird alles erst beim Aufruf, nachdem die Use-Cases stehen.
+  // EPIC-P117 T117.14 (ADR-0155 §4): der Wechsel und sein Ausgleich — gelesen wird alles erst beim Aufruf, nachdem die Use-Cases stehen.
   const journal = async (sessionId: string, kind: string, payload: Record<string, unknown>) => {
     const session = rt.live.get(sessionId) ?? rt.openStopped(sessionId);
     if (session) return rt.emitSystem(session, kind, payload);
@@ -331,7 +332,13 @@ export function bootstrapSessionRuntime(rt: SessionRuntime, opts: SessionsOption
     chainWork: (sessionId, work) => rt.queueFlowUC.chainWork(sessionId, work),
     claimDirectCheckout: (session) => rt.claimDirectCheckout(session),
     gateWorkspace: (session, baseSha, spec, actor) => rt.gateWorkspace(session, baseSha, spec, actor),
+    settle: (sessionId) => rt.leadRecoverUC.settle(sessionId),
     ...(observability.leadMoveSteps ? { steps: observability.leadMoveSteps } : {}),
+  });
+  rt.leadRecoverUC = new LeadRecover({
+    live: rt.live, store: rt.store, list: () => rt.list(), get: (id) => rt.get(id), journal,
+    archive: (sessionId, archived, actor) => rt.archive(sessionId, archived, actor),
+    inProgress: (sessionId) => rt.leadMoveUC.isMoving(sessionId),
   });
   rt.emitUC = new SessionEmit({
     rules: rt.rules,
