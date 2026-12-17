@@ -260,7 +260,7 @@ genannten hinaus: `.core-migration.json`, die Snapshot-Fixtures unter
 `apps/hub/test/fixtures/` (`route-inventory.txt`, `db-schema.sql`,
 `db-stand-*.sql`), `docs/referenz-*.md` und `epics/EPIC-P106-*`.
 
-## Nachtrag 16.12.2026 — Slices: Zweig und PR je Aufgabe (EPIC-P105 T105.2, T105.3)
+## Nachtrag 16.12.2026 — Slices: Zweig und PR je Aufgabe (EPIC-P105 T105.2, T105.3, T105.6)
 
 **Anlass:** EPIC-P101 — 43 Commits und 319.000 Diff-Zeilen in einem Stück; Review und
 Diff-Limit kamen erst nach der letzten Aufgabe. **Leitsatz:** Jeder Merge ist klein
@@ -270,6 +270,8 @@ genug für einen Menschen.
    erledigt gemeldete Aufgabe (ein Zug, der mehrere erledigt, ist eine Aufgabengruppe)
    wird an ihrem Stand abgeschnitten: eigener Zweig `ralph/<Ziel>[−n]/<Aufgabe>`, eigener
    PR gegen den Slice davor (der erste gegen die Basis), eigene Review, eigener Merge.
+   Die Review sieht nur den Diff seit dem Slice davor und nur die Kriterien seiner
+   Aufgaben (T105.6); der Review-Prompt bleibt Code im Wächter-Pfad.
 2. **Reihenfolge.** Der Hub (`tick` nach jedem Zug) führt die offenen Slices einen
    Schritt; gemergt wird ein Slice erst, wenn jeder davor gemergt ist. Ein offener Slice
    hält die CI der späteren nicht auf (PM105-2). Vor dem Merge hängt der Hub einen

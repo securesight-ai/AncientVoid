@@ -100,6 +100,24 @@ describe("hub route — Session reparieren", () => {
     expect(again.json().ok).toBe(false);
   });
 
+  it("BUG-0408: Reparieren einer archivierten Session startet sie nicht neu", async () => {
+    const id = ((await call("POST", "/api/sessions", { adapter: "flaky", project: "/tmp", prompt: "Fenster-Drag reparieren" })).json() as { id: string }).id;
+    await call("POST", `/api/sessions/${id}/stop`);
+    expect(((await call("POST", `/api/sessions/${id}/archive`, { archived: true })).json() as { archived: boolean; status: string })).toMatchObject({ archived: true, status: "stopped" });
+    const before = specs.length;
+
+    const ack = await call("POST", `/api/sessions/${id}/repair`);
+
+    expect(ack.statusCode).toBe(422);
+    expect(ack.json().ok).toBe(false);
+    const row = ((await call("GET", "/api/sessions")).json() as { id: string; archived: boolean; status: string }[]).find((item) => item.id === id);
+    expect(row).toMatchObject({ archived: true, status: "stopped" });
+    // Ausdrücklich aus dem Archiv holen — dann repariert es wie zuvor.
+    await call("POST", `/api/sessions/${id}/archive`, { archived: false });
+    expect((await call("POST", `/api/sessions/${id}/repair`)).json()).toMatchObject({ ok: true });
+    expect(specs.length).toBe(before + 1);
+  });
+
   it("Agenten-Tokens dürfen nicht reparieren (403)", async () => {
     const id = ((await call("POST", "/api/sessions", { adapter: "flaky", project: "/tmp", prompt: "zweite" })).json() as { id: string }).id;
     await call("POST", `/api/sessions/${id}/stop`);
