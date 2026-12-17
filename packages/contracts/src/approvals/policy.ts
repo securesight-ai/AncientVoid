@@ -70,6 +70,10 @@ export const POLICY_OPERATIONS = [
   "workspace.retry",
   /** EPIC-P29 T29.6: Preview-Ticket für einen registrierten Service — das Handy des Menschen (auch via Fleet). */
   "workspace.preview",
+  /** EPIC-P117 (ADR-0155 §3 „Rollen"): Zweitmeinung vorschauen — Mensch und Fleet; Agenten nie. */
+  "sessions.second_opinion.preview",
+  /** EPIC-P117 (ADR-0155 §3 „Rollen"): Zweitmeinung senden — nur der Mensch, kein Rückfall auf die Fallback-Regel. */
+  "sessions.second_opinion.send",
   /** EPIC-P67 / ADR-0088: origin/Hauptbranch in eine Session einmischen —
    * Menschen (PWA-Knopf, Aktionsknopf der Benachrichtigung) und Agenten
    * (hubctl main-sync --apply, T67.9); History-Umschreibung gibt es nicht. */
@@ -181,6 +185,9 @@ export const POLICY: Readonly<Record<PolicyOperation, Readonly<Record<TokenActor
   "main-sync.apply": { human: HUMAN, fleet: "deny", agent: "deny", bridge: "deny", companion: "deny", display: "deny" },
   /** T29.6/ADR-0051 §6: Preview eines registrierten Service — ein Mensch (ggf. über den Heim-Hub), sonst niemand. */
   "workspace.preview": { human: HUMAN, fleet: "allow", agent: "deny", bridge: "deny", companion: "deny", display: "deny" },
+  /** EPIC-P117 (ADR-0155 §3): Vorschau sehen Mensch und Fleet — der Versand bleibt beim Menschen am eigenen Hub. */
+  "sessions.second_opinion.preview": { human: HUMAN, fleet: "allow", agent: "deny", bridge: "deny", companion: "deny", display: "deny" },
+  "sessions.second_opinion.send": { human: HUMAN, fleet: "deny", agent: "deny", bridge: "deny", companion: "deny", display: "deny" },
   "approvals.decide": { human: HUMAN, fleet: "allow", agent: "deny", bridge: "deny", companion: "deny", display: "allow" },
   "tokens.manage": { human: HUMAN, fleet: "deny", agent: "deny", bridge: "deny", companion: "deny", display: "deny" },
   "fleet.manage": { human: HUMAN, fleet: "deny", agent: "deny", bridge: "deny", companion: "deny", display: "deny" },
