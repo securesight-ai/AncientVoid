@@ -19,7 +19,7 @@ import { operationOf } from "../../../src/composition/policy-operations.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { extractText } from "../../../src/features/attachments/infrastructure/extract.ts";
 import type { AttachmentApi } from "../../../src/features/attachments/application/api.ts";
-import { createAttachmentsFeature, defaultAttachmentsIo } from "../../../src/features/attachments/index.ts";
+import { createAttachmentsFeature } from "../../../src/features/attachments/index.ts";
 import { hubAppDeps } from "../../support/hub-app-deps.ts";
 
 
@@ -89,7 +89,7 @@ describe("Ergebnis sichern: Route, Policy, Freigabe (EPIC-P92 T92.7)", () => {
     const tokens = new TokenService(db);
     token = tokens.issue("pixel").token;
     agentToken = tokens.issue("agent:pi").token;
-    attachments = createAttachmentsFeature({ db: db, dataDir: join(dir, "attachments"), extractOptions: () => ({}), extractor: { extractText }, io: defaultAttachmentsIo() }).api;
+    attachments = createAttachmentsFeature({ db: db, dataDir: join(dir, "attachments"), extractOptions: () => ({}), extractor: { extractText }}).api;
     const approvals = createApprovalService(db);
     sessions = createSessionManager({
       db,
