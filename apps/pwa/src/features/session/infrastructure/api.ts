@@ -186,6 +186,8 @@ handoverLead: (id: string, body: { requestId: string; target: LeadTarget; prompt
         : { lead: true, requestId: body.requestId, prompt: body.prompt, target: body.target },
     ),
   }),
+handoverReclaim: (id: string) =>
+  api<{ from: string; requestId: string; state: "reclaimed" }>(P(`/api/sessions/${id}/handover`), { method: "POST", body: JSON.stringify({ lead: "reclaim" }) }),
 runEstimate: (id: string) => api<RunEstimate>(P(`/api/sessions/${id}/estimate`)),
 sessionQueue: (id: string) => api<QueuedPrompt[]>(P(`/api/sessions/${id}/queue`)),
 removeQueued: (id: string, queueId: string) => api<{ ok: boolean }>(P(`/api/sessions/${id}/queue/${queueId}`), { method: "DELETE" }),

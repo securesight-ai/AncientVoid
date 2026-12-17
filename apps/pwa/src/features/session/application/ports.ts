@@ -140,6 +140,8 @@ export interface SessionClient {
     id: string,
     body: { requestId: string; target: LeadTarget; prompt: string },
   ): Promise<{ requestId: string; from: string; to: string; state: "arrived" }>;
+  /** EPIC-P117 T117.15: die Führung an einer abgegebenen Quelle zurückholen (`lead: "reclaim"`). */
+  handoverReclaim(id: string): Promise<{ from: string; requestId: string; state: "reclaimed" }>;
   runEstimate(id: string): Promise<RunEstimate>;
   sessionQueue(id: string): Promise<QueuedPrompt[]>;
   removeQueued(id: string, queueId: string): Promise<{ ok: boolean }>;

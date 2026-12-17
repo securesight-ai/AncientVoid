@@ -62,6 +62,7 @@ describe("Session-HTTP eines Hosts (T112.104)", () => {
       "handover",
       "handoverDraft",
       "handoverLead",
+      "handoverReclaim",
       "mainSyncApply",
       "mainSyncCheck",
       "previewReviewFeedback",
@@ -123,7 +124,7 @@ describe("Session-HTTP eines Hosts (T112.104)", () => {
     expect(calls(fetchMock)).toEqual([["/api/prompt-enhance", "POST", JSON.stringify({ adapter: "claude", project: "/p", text: "text" }), "Bearer test-token"]]);
   });
 
-  it("Hier weiterarbeiten: POST an derselben Route — neues Ziel als adapter/model, Rückkehr als target (EPIC-P117 T117.15)", async () => {
+  it("Hier weiterarbeiten: POST an derselben Route — neues Ziel als adapter/model, Rückkehr als target, Rückholen als lead reclaim (EPIC-P117 T117.15)", async () => {
     const fetchMock = vi.fn(async () => json({ requestId: "r", from: "s1", to: "s2", state: "arrived" }));
     vi.stubGlobal("fetch", fetchMock);
     const api = createSessionHttpClient();
@@ -131,10 +132,12 @@ describe("Session-HTTP eines Hosts (T112.104)", () => {
     await api.handoverLead("s1", { requestId: A, target: { kind: "new", adapter: "claude", model: "opus" }, prompt: "weiter" });
     await api.handoverLead("s1", { requestId: A, target: { kind: "new", adapter: "claude", model: null }, prompt: "weiter" });
     await api.handoverLead("s1", { requestId: "c81d5f0a-1e2b-4c3d-9e8f-0a1b2c3d4e5f", target: { kind: "existing", sessionId: "s0" }, prompt: "zurück" });
+    expect(await api.handoverReclaim("s1")).toEqual({ requestId: "r", from: "s1", to: "s2", state: "arrived" });
     expect(calls(fetchMock).map((c) => [c[0], c[1], c[2]])).toEqual([
       ["/api/sessions/s1/handover", "POST", JSON.stringify({ lead: true, requestId: A, prompt: "weiter", adapter: "claude", model: "opus" })],
       ["/api/sessions/s1/handover", "POST", JSON.stringify({ lead: true, requestId: A, prompt: "weiter", adapter: "claude" })],
       ["/api/sessions/s1/handover", "POST", JSON.stringify({ lead: true, requestId: "c81d5f0a-1e2b-4c3d-9e8f-0a1b2c3d4e5f", prompt: "zurück", target: { kind: "existing", sessionId: "s0" } })],
+      ["/api/sessions/s1/handover", "POST", JSON.stringify({ lead: "reclaim" })],
     ]);
   });
 

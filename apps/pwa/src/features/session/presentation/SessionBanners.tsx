@@ -4,6 +4,7 @@ import { fmtDateTime } from "../../../shared/i18n/format.ts";
 import { remoteHost } from "../../../shared/session/host.ts";
 import { sessionHash } from "../application/frame.ts";
 import { InterruptedBanner } from "./InterruptedBanner.tsx";
+import { LeadBanner } from "./LeadBanner.tsx";
 import { RecoveryHandover } from "./RecoveryHandover.tsx";
 
 import { sessionLoops } from "../application/frame.ts";
@@ -24,6 +25,7 @@ export function SessionBanners() {
   // viewWindow check for pinned prompt is done in scroll area; here show banners
   return (
     <>
+      <LeadBanner />
       {factoryLink?.partner && (
         <div>
           {tSession("session.factory_dash")}{" "}
