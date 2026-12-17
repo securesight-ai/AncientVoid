@@ -67,6 +67,7 @@ export function operationOf(method: string, url: string, body: unknown): PolicyO
   }
   if (/^\/api\/sessions\/[^/]+\/resume$/.test(path)) return "sessions.resume";
   // EPIC-P117 (ADR-0155 §3 „Rollen"): Vorschau der Zweitmeinung sehen Mensch und Fleet, senden nur der Mensch.
+  if (/^\/api\/sessions\/[^/]+\/second-opinion\/[^/]+\/abort$/.test(path)) return "sessions.second_opinion.abort";
   if (/^\/api\/sessions\/[^/]+\/second-opinion\/preview$/.test(path)) return "sessions.second_opinion.preview";
   if (/^\/api\/sessions\/[^/]+\/second-opinion$/.test(path)) return "sessions.second_opinion.send";
   // EPIC-P15/ADR-0085: die eigene Warteschlange ändern — Text, Stelle, streichen,

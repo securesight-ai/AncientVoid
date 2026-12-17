@@ -74,6 +74,9 @@ export const POLICY_OPERATIONS = [
   "sessions.second_opinion.preview",
   /** EPIC-P117 (ADR-0155 §3 „Rollen"): Zweitmeinung senden — nur der Mensch, kein Rückfall auf die Fallback-Regel. */
   "sessions.second_opinion.send",
+  /** EPIC-P117 T117.11 (ADR-0155 §3 „Lebenszyklus"): einen Auftrag der Zweitmeinung abbrechen — nur der
+   * Auftrag, nie die Quelle; Menschen und (ADR-0155 §4, T117.14) nichts sonst. */
+  "sessions.second_opinion.abort",
   /** EPIC-P67 / ADR-0088: origin/Hauptbranch in eine Session einmischen —
    * Menschen (PWA-Knopf, Aktionsknopf der Benachrichtigung) und Agenten
    * (hubctl main-sync --apply, T67.9); History-Umschreibung gibt es nicht. */
@@ -188,6 +191,7 @@ export const POLICY: Readonly<Record<PolicyOperation, Readonly<Record<TokenActor
   /** EPIC-P117 (ADR-0155 §3): Vorschau sehen Mensch und Fleet — der Versand bleibt beim Menschen am eigenen Hub. */
   "sessions.second_opinion.preview": { human: HUMAN, fleet: "allow", agent: "deny", bridge: "deny", companion: "deny", display: "deny" },
   "sessions.second_opinion.send": { human: HUMAN, fleet: "deny", agent: "deny", bridge: "deny", companion: "deny", display: "deny" },
+  "sessions.second_opinion.abort": { human: HUMAN, fleet: "deny", agent: "deny", bridge: "deny", companion: "deny", display: "deny" },
   "approvals.decide": { human: HUMAN, fleet: "allow", agent: "deny", bridge: "deny", companion: "deny", display: "allow" },
   "tokens.manage": { human: HUMAN, fleet: "deny", agent: "deny", bridge: "deny", companion: "deny", display: "deny" },
   "fleet.manage": { human: HUMAN, fleet: "deny", agent: "deny", bridge: "deny", companion: "deny", display: "deny" },
