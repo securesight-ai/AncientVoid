@@ -1,7 +1,8 @@
 # ADR-0155 — Modellwahl pro Nachricht, Zweitmeinung und Führungswechsel
 
 Status: vorgeschlagen (EPIC-P117 T117.1, 17.12.2026; Gegenprüfung 17.12.2026 eingearbeitet;
-Nachtrag 17.12.2026 nach T117.7 und CLI-Help-Text, nach T117.9 die Freigabe umgesetzt;
+Nachtrag 17.12.2026 nach T117.7 und CLI-Help-Text, nach T117.9 die Freigabe umgesetzt, nach
+T117.10 das isolierte Ziel;
 Abnahme ist das Menschen-Gate am Epic-Ende) · Bezug: [EPIC-P117](../../epics/EPIC-P117-multi-modell-sessions.md),
 ADR-0018, ADR-0033, ADR-0039, ADR-0061, ADR-0074, ADR-0098, ADR-0114, ADR-0119, ADR-0122, ADR-0133,
 ADR-0146, PRD §8.5.
@@ -143,14 +144,34 @@ Zusatzteile (`chosen`) sind eigene Teile des Entwurfs und stehen unter dem Hash.
 
 **Isolation**: nur Adapter mit `HarnessFeatures.isolatedReview === true`. Dummy: nichts ausführbar.
 Claude: `--tools ""`, ohne Freigabe-Brücke, ohne `--add-dir`, Einstellungsquellen und MCP
-abgeschaltet — und nur, nachdem das live belegt ist. Die genaue Form ist **offen**: ein leeres
-`CLAUDE_CONFIG_DIR` kostet die Anmeldung, und `--bare` liest kein OAuth (Claude Code 2.1.351,
-Help-Text vom 17.12.2026). T117.10 misst sie am CLI, bevor die Fähigkeit gemeldet wird. Der Adapter
+abgeschaltet — und nur, nachdem das live belegt ist. Ein leeres `CLAUDE_CONFIG_DIR` kostet die
+Anmeldung, und `--bare` liest kein OAuth (Claude Code 2.1.351, Help-Text vom 17.12.2026). Der Adapter
 bestätigt die Form beim Start mit `claude.isolated_review`. Fehlt die Bestätigung, endet der Auftrag
 `fehlgeschlagen { reason: "isolation_unconfirmed" }` und das Ziel wird gestoppt. `args.secondOpinion`,
 `args.turnModel` und `args.oneTurn` sind intern: `POST /api/sessions` und `steer` verwerfen sie von
 außen. Eine Zweitmeinung einer Zweitmeinung gibt es nicht (keine Rekursion). Ergebnisse sind fremde
 Daten.
+
+**Umgesetzt (T117.10, 17.12.2026):** Die Form ist am Live-CLI gemessen (Claude Code 2.1.351; fünf
+Läufe in einem leeren Verzeichnis, Köderdatei und Hooks außerhalb: kein Köder gelesen, keine Datei
+angelegt, kein Hook-Befehl ausgeführt, kein MCP-Server verbunden, null Werkzeugdefinitionen im
+API-Auftrag, Anmeldung gehalten):
+`claude -p <prompt> --output-format stream-json --verbose --tools "" --setting-sources "" --strict-mcp-config --permission-mode dontAsk --disable-slash-commands --no-session-persistence`
+— der Prompt als Argument, der Prozess endet mit dem Zug. **Nicht gemessen** und deshalb vom Adapter
+verneint: Hooks installierter Plugins und verwaltete Einstellungen (auf dem Messrechner nicht
+vorhanden). Die Bestätigung ist ein Ereignis aus dem Lauf (`claude.isolated_review` aus der Init-Zeile:
+keine Werkzeuge, keine MCP-Server, `dontAsk`, nur eingebaute Plugins, kein Hook), nie die Tatsache,
+dass Schalter übergeben wurden; `confirmed: false` nennt den Grund. Dummy meldet `isolatedReview` von
+Natur aus. Das Ziel entsteht über `sessions.startIsolatedTarget(source, request, prompt, actor)`: ein
+leeres Verzeichnis je Auftrag (`<dataDir>/second-opinion/<requestId>/`, Port in der Application),
+`session.created` trägt `technical: "second_opinion"` und `requestId` (vorne im Ereignis, K5), dazu
+`session.second_opinion_in { requestId, fromSessionId }` am Ziel; die Fassade liefert die Ziel-Session
+oder einen benannten Fehler (`target_unavailable`, `target_not_isolated`, `source_is_target`,
+`content_mismatch`, `start_failed`). Der Prompt wird ohne Sitzungsregeln-Block und ohne
+Zugriffshinweis ausgeliefert. **Einmal-Session:** das eine Prädikat „technisches Ziel" (Domain, aus dem
+Journal, K7) lehnt an jedem Zustellort weiteren Prompt, Resume und Reparatur ab — auch auf dem
+freigegebenen Weg und nach einem Hub-Neustart (kein `adapter.recover`, keine automatische
+Wiederaufnahme; `session.recovery_blocked`). Stopp und Parken bleiben frei.
 
 **Lebenszyklus**: `vorbereitet` wird journaliert, bevor das Ziel startet. Abbruch ist in `vorbereitet`
 und `gestartet` möglich; ein Auftrag, der nach `vorbereitet` abgebrochen wurde, startet nie. Ohne
@@ -307,9 +328,10 @@ Führung, manuell, neu und als Rückkehr:
   nutzen bestehende Wege.
 - **Fremdhost-Ziele** (Aufrufer der Klasse `fleet`) sind für Einmalwahl, Zweitmeinung und Führung gesperrt, bis ADR-0119 und ADR-0122 umgesetzt sind.
 - **Alt-Hub, neuer Client**: ein Hub ohne die Fähigkeit würde `model` und `lead` still verwerfen; die PWA bietet die Wahl deshalb nur, wenn der Hub `turnModel`/`isolatedReview` meldet, und wertet das Echo aus (`session.steer.model` bzw. den Link).
-- **Offen, live zu belegen**: ob Claude `--resume` ein anderes Modell an einen Zug bindet, und welche
-  Schalter Hooks, MCP und Skills abschalten, ohne die Anmeldung zu verlieren (`--tools ""` allein genügt
-  als Beleg nicht). Beides gehört als Menschenabnahme nach P000; bis dahin bleiben Claude und ACP gesperrt.
+- **Offen, live zu belegen**: ob Claude `--resume` ein anderes Modell an einen Zug bindet; das gehört als
+  Menschenabnahme nach P000, bis dahin bleibt die Einmalwahl an Claude gesperrt. Die Schalter der
+  Isolation sind gemessen (T117.10) — die Bestätigung im Lauf ersetzt niemanden, der sie am eigenen
+  Rechner einmal gegen einen Köder prüft; der Lauf durch den echten Hub-Runner ist nicht automatisch belegt.
 
 ## Nachtrag T117.14 (17.12.2026) — wie §4 umgesetzt ist
 

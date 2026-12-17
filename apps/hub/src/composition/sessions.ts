@@ -124,8 +124,8 @@ export function wireSessions(input: WireSessionsInput): WiredSessions {
     tokens: input.tokens,
     access, leadMove: INTERNAL_LEAD_MOVE, // EPIC-P117 T117.14: der fünf stufige Führungswechsel (ADR-0155 §4)
     ...sessionIoPorts(input.events.directory()),
-    // EPIC-P117 T117.9: Häfen der Zweitmeinung, Schlüssel der Freigabe je Hub-Lauf.
-    secondOpinion: wireSecondOpinion(),
+    // EPIC-P117 T117.9: Häfen der Zweitmeinung, Schlüssel der Freigabe je Hub-Lauf; die Ziel-Verzeichnisse (T117.10) unter der Ablage.
+    secondOpinion: wireSecondOpinion(input.events.directory(), (msg, fields) => (input.observability.logger ?? console).warn(msg, fields)),
   });
   // onDecision → applyApprovedSteer verdrahtet createHubApp (auch Tests ohne wireSessions).
   return { api, feature: bindSessionsFeature(api), operations };

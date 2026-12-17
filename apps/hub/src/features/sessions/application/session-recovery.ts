@@ -1,5 +1,6 @@
 import type { AdapterResume, NormalizedEvent, Ack } from "@ancientvoid/contracts";
 import { limitWindow, type LiveSession } from "../domain/session-state.ts";
+import { onceSession, TECHNICAL_TARGET_DETAILS } from "../domain/technical-target.ts";
 
 interface Host {
   error(err: unknown): void;
@@ -67,6 +68,11 @@ export class SessionRecovery {
     }
     const after = events.filter(e => e.seq > interrupt.seq);
     if (after.some(e => e.payload.kind === "session.recovery_blocked")) return;
+    // ADR-0155 §3: ein technisches Ziel wird nach einem Neustart nie wieder angestoßen — sichtbar gemeldet, nicht still.
+    if (onceSession(events)) {
+      await this.host.emit(session, "session.recovery_blocked", { detail: TECHNICAL_TARGET_DETAILS.wiederanlauf });
+      return;
+    }
     const declaration = this.host.declaration(session.record.adapter);
     let detail: string | undefined;
     if (!declaration?.auto || !declaration.hub || declaration.ref !== "native" || !session.record.nativeSessionId) {

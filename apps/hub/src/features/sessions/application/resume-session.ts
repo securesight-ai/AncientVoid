@@ -21,6 +21,7 @@ import type { SessionInterruption } from "./session-interruption.ts";
 import type { SessionOpen } from "./session-open.ts";
 import type { SessionRules } from "./session-rules.ts";
 import { ARCHIVED_DETAIL } from "./session-lifecycle-shared.ts";
+import { TECHNICAL_TARGET_DETAILS } from "../domain/technical-target.ts";
 import type { LeadGuard } from "./lead-guard.ts";
 
 export interface SessionResumeDeps {
@@ -46,6 +47,8 @@ export interface SessionResumeDeps {
   ) => Promise<void>;
   workspaceBlocked: (session: LiveSession) => string | null;
   claimDirectCheckout: (session: LiveSession) => string | null;
+  /** ADR-0155 §3 (T117.10): die Einmal-Session — kein Resume, keine Reparatur, keine Wiederaufnahme. */
+  once: (session: LiveSession) => Promise<boolean>;
   makeContext: (session: LiveSession) => AdapterContext;
   submitAndWait: (
     session: LiveSession,
@@ -94,7 +97,9 @@ export class SessionResume {
       await this.deps.interruption.settled(id);
       if (session.record.status !== "interrupted")
         return { ok: false, detail: "Zustand inzwischen geändert." };
-      const locked = await this.leadLocked(session);
+      // ADR-0155 §3: ein technisches Ziel wird nie automatisch fortgesetzt — der Wächter steht auch hier.
+      if (await this.deps.once(session)) return { ok: false, detail: TECHNICAL_TARGET_DETAILS.wiederanlauf };
+      const locked = await this.deps.lead.guard(session);
       if (locked) return { ok: false, detail: locked };
       await this.deps.emitSystem(session, "session.resumed", {
         actor: "auto-resume",
@@ -144,9 +149,10 @@ export class SessionResume {
       };
     await this.deps.interruption.settled(sessionId);
     const session = this.deps.open.openStopped(sessionId);
+    if (session && (await this.deps.once(session))) return { ok: false, detail: TECHNICAL_TARGET_DETAILS.einmalSession };
     if (!session || session.record.status !== "interrupted")
       return { ok: false, detail: "Session ist nicht unterbrochen." };
-    const leadBlocked = await this.leadLocked(session);
+    const leadBlocked = await this.deps.lead.guard(session);
     if (leadBlocked) return { ok: false, detail: leadBlocked };
     const declaration = this.deps.registry.get(session.record.adapter)
       ?.capabilities.resume;
@@ -289,11 +295,6 @@ export class SessionResume {
     }
   }
 
-  /** EPIC-P117 T117.14 (ADR-0155 §4 „Wächter“): wer nicht führt, wird nicht fortgesetzt und nicht repariert — die Fortsetzung startet den Adapter. */
-  private leadLocked(session: LiveSession): Promise<string | null> {
-    return this.deps.lead.guard(session);
-  }
-
   /** BUG-0126 (ADR-0070): repair a session whose native binding went stale
    * (the agent lost the provider session). Drops the dead binding, visibly,
    * and continues in the SAME session with the handover draft as the next
@@ -321,6 +322,7 @@ export class SessionResume {
         detail: "Nur Menschen dürfen eine Session reparieren.",
       };
     const session = this.deps.open.openStopped(sessionId);
+    if (session && (await this.deps.once(session))) return { ok: false, detail: TECHNICAL_TARGET_DETAILS.einmalSession };
     if (!session) {
       const record = this.deps.get(sessionId);
       if (!record) return { ok: false, detail: "unknown session" };
@@ -332,7 +334,7 @@ export class SessionResume {
     // BUG-0408: Reparieren startet die Arbeit neu — eine archivierte Session bleibt beendet;
     // wer sie wiederhaben will, holt sie ausdrücklich aus dem Archiv.
     if (session.record.archived) return { ok: false, detail: ARCHIVED_DETAIL };
-    const leadBlocked = await this.leadLocked(session);
+    const leadBlocked = await this.deps.lead.guard(session);
     if (leadBlocked) return { ok: false, detail: leadBlocked };
     const draft = await this.deps.handoverDraft(sessionId);
     // The one live shape that may repair: idle right after the adapter

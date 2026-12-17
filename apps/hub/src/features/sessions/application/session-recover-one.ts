@@ -13,6 +13,7 @@ import {
   type LiveSession,
 } from "../domain/session-state.ts";
 import type { SessionRecoverDeps } from "./session-recover-deps.ts";
+import { onceSession } from "../domain/technical-target.ts";
 
 export type RecoverOutcome = "recovered" | "failed" | "uncontrolled";
 
@@ -64,6 +65,8 @@ export async function recoverOneSession(
       // ADR-0074 (BUG-0155, K7): offene Aktivitäten aus dem JSONL falten —
       // Recovery lügt nicht über Arbeit, die vor dem Crash angemeldet war.
       session.activities = foldActivities(events);
+      // EPIC-P117 T117.10 (ADR-0155 §3): das Merkmal aus dem Journal (K7) — eine Einmal-Session wird nie adoptiert oder neu angestoßen.
+      session.technical = onceSession(events);
       deps.live.set(record.id, session);
       session.lead = foldLeadStand(createLeadStand(), events); // EPIC-P117 T117.14: Führung aus dem Journal (K7) — das Journal ist hier schon gelesen
       for (const event of events) {
@@ -219,7 +222,8 @@ export async function recoverOneSession(
         return "failed";
       }
       try {
-        if (registered.adapter.recover) {
+        // EPIC-P117 T117.10: adapter.recover stößt Arbeit neu an oder adoptiert sie — für eine Einmal-Session nie.
+        if (!session.technical && registered.adapter.recover) {
           const handle = await registered.adapter.recover(
             record.id,
             lastSeq,

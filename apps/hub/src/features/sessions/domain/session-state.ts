@@ -10,6 +10,7 @@ import {
   type SessionRulesReason,
   type SessionRulesState,
   type SessionStatus,
+  type SessionTechnical,
 } from "@ancientvoid/contracts";
 import type { LeadStand } from "./session-links.ts";
 
@@ -81,6 +82,9 @@ export interface LiveSession {
   rules?: { last: SessionRulesState | null; reason: SessionRulesReason };
   /** EPIC-P117 T117.14 (ADR-0155 §4): die Führung dieser Session, aus dem Journal gefaltet (K7) — undefined = noch nicht gelesen. */
   lead?: LeadStand;
+  /** EPIC-P117 T117.10 (ADR-0155 §3): eine technische Einmal-Session; undefined = noch nicht aus dem Journal
+   * gelesen. Das Merkmal steht in `session.created` und ändert sich nie — einmal gelesen gilt es. */
+  technical?: boolean;
   lifecycle?: Promise<void>;
   turnFailed?: boolean;
   /** ADR-0015 Nachtrag 2026-11-15: Provider-Fehler dieses Laufs, zurückgehalten
@@ -168,6 +172,12 @@ export interface SessionCreateOptions {
   /** EPIC-P117 T117.14 (ADR-0155 §4, Schritt 2): Ziel eines Führungswechsels — Record und `session.created` (mit `lead`) ohne Start; der Wechsel startet es (Schritt 5). */
   lead?: { requestId: string };
   naming?: Pick<SessionRecord, "originIntent" | "focus" | "handoverFrom"> & { title: string | null };
+  /**
+   * EPIC-P117 T117.10 (ADR-0155 §3): die Session ist eine technische Einmal-Session — `session.created`
+   * trägt die Art und die Anfrage, dazu `args.secondOpinion` derselben Anfrage. Setzt nur der Hub
+   * (`startIsolatedTarget`); von außen ist es kein Start.
+   */
+  technical?: { kind: SessionTechnical; requestId: string };
 }
 
 export function originFromPrompt(text: string): string | null {

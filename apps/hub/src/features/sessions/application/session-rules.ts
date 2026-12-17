@@ -99,7 +99,8 @@ export class SessionRules {
   /**
    * Hängt den Text an und ruft den Adapter. `fresh`: der Anbieter beginnt einen
    * neuen Kontext, frühere Zustellungen zählen nicht. Slash-Befehle und
-   * Loop-Adapter bleiben unverändert.
+   * Loop-Adapter bleiben unverändert — und eine technische Einmal-Session: ihr
+   * Prompt ist wortgleich freigegeben (ADR-0155 §3, T117.10).
    */
   async deliver<T>(
     session: LiveSession,
@@ -108,7 +109,7 @@ export class SessionRules {
     { fresh = false, accepted = () => true }: { fresh?: boolean; accepted?: (result: T) => boolean } = {},
   ): Promise<T> {
     const { options } = this.deps;
-    if (!options || !text.trim() || text.trimStart().startsWith("/") || isLoopAdapter(session.record.adapter)) return submit(text);
+    if (!options || !text.trim() || text.trimStart().startsWith("/") || isLoopAdapter(session.record.adapter) || session.technical === true) return submit(text);
     const progress = this.projects().projects[session.record.project];
     // Nie eingeschaltet: das Journal braucht dafür niemand zu lesen. Ein ausgeschalteter
     // Eintrag bleibt gespeichert, damit laufende Sessions davon erfahren.

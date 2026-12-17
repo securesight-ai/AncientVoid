@@ -4,7 +4,9 @@ import type { ApprovalGate, OperationsJournal } from "./workspace-ports.ts";
 import type { SessionRules } from "./session-rules.ts";
 import { ARCHIVED_DETAIL } from "./session-lifecycle-shared.ts";
 import { isTurnChoice, TURN_CHOICE_DETAILS, type TurnChoiceInput } from "../domain/turn-choice.ts";
+import { TECHNICAL_TARGET_DETAILS } from "../domain/technical-target.ts";
 import type { LiveSession } from "../domain/session-state.ts";
+import type { OnceSessionCheck } from "./once-session.ts";
 import type { LeadGuard } from "./lead-guard.ts";
 
 /** What the approval flow may do with a session — nothing more (ADR-0020). */
@@ -17,6 +19,8 @@ export interface ApprovalFlowHost {
   continueStopped(session: LiveSession, input: Extract<SteerInput, { kind: "prompt" }>, actor?: string): Promise<Ack>;
   /** EPIC-P117 T117.4 (ADR-0155 §2): die freigegebene Einmalwahl — Stopp und Wieder-Öffnen mit dem Modell, in der Session-Kette. */
   approvedTurnChoice(session: LiveSession, input: TurnChoiceInput, actor: string | undefined, approvalId: string): Promise<Ack>;
+  /** EPIC-P117 T117.10 (ADR-0155 §3): die Einmal-Session — der freigegebene Weg läuft nicht durch `steerNow`. */
+  once: OnceSessionCheck;
   rules: SessionRules;
   context(session: LiveSession): AdapterContext;
   applyBudgetTopUp(sessionId: string, newBudgetUsd: number, actor?: string): Promise<Ack>;
@@ -193,6 +197,8 @@ export class ApprovalFlow {
 
   private async runApprovedSteer(session: LiveSession, input: SteerInput, typed: string | undefined, approvalId: string, decidedByLabel?: string): Promise<Ack> {
     if (isTurnChoice(input)) return this.host.approvedTurnChoice(session, input, decidedByLabel, approvalId);
+    // ADR-0155 §3: ein technisches Ziel nimmt auch freigegebene Arbeit nie an — vor jedem Journal und Adapter-Aufruf.
+    if ((input.kind === "prompt" || input.kind === "resume") && (await this.host.once(session))) return { ok: false, detail: TECHNICAL_TARGET_DETAILS.einmalSession };
     // BUG-0391: dieselbe Regel wie im Steer — eine archivierte Session wird nicht unsichtbar gestartet.
     if (session.record.archived && input.kind === "prompt") {
       return { ok: false, detail: ARCHIVED_DETAIL };

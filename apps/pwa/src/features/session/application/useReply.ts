@@ -3,6 +3,7 @@ import { takeHandOver } from "./frame.ts";
 import { remoteHost } from "../../../shared/session/host.ts";
 import { type AttachmentRecord, type SessionRecord } from "../domain/session-dto.ts";
 import { type HarnessFeatures } from "../domain/hub-dto.ts";
+import type { OwnTurnChoice } from "../domain/turns.ts";
 import { sourcesBlock, sourcesOf, consumeSources, type SourceRef } from "./shell-kit.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 
@@ -27,6 +28,10 @@ export function useReply(opts: {
   ) => void;
   setReportNumbersReal: (v: boolean) => void;
   setContextWindow: (v: number | null) => void;
+  /** EPIC-P117: der letzte bekannte Seq des Stroms — gelesen, bevor eine Nachricht abgeht. */
+  lastSeqRef: { current: number };
+  /** EPIC-P117 (ADR-0155 §2): die Einmalwahl dieses Geräts, deren Echo `session.steer.model` noch aussteht. */
+  setOwnTurnChoice: (choice: OwnTurnChoice | null) => void;
 }) {
   const {
     api,
@@ -37,6 +42,8 @@ export function useReply(opts: {
     setAdapterResume,
     setReportNumbersReal,
     setContextWindow,
+    lastSeqRef,
+    setOwnTurnChoice,
   } = opts;
 
   const [steerSupported, setSteerSupported] = useState(false);
@@ -68,6 +75,9 @@ export function useReply(opts: {
     [],
   );
   const [reply, setReply] = useState("");
+  // EPIC-P117 (ADR-0155 §2): die vorbereitete Einmalwahl — leer = die dauerhafte Wahl der Session.
+  // Gerätezustand wie `delivery`; nach der Annahme weg (PM117-1), bei Ablehnung bleibt sie.
+  const [turnModel, setTurnModel] = useState("");
   // T8.4: the reply is a draft on this device and on the hub (ADR-0025).
   // EPIC-P10.5: a video result handed to this session (Medien → „In Session verwenden“).
   const [handedOver] = useState(() => takeHandOver(session.id));
@@ -83,8 +93,9 @@ export function useReply(opts: {
   });
   const [replyBusy, setReplyBusy] = useState(false);
   const [replyError, setReplyError] = useState("");
-  // Same text sent again after a failure keeps its input id (BUG-0016).
-  const pendingInput = useRef<{ text: string; id: string } | null>(null);
+  // Same text sent again after a failure keeps its input id (BUG-0016). Mit anderer Einmalwahl ist es
+  // eine andere Anfrage: der Hub hasht Text, Anhänge und Modell (ADR-0155 §2) — dieselbe Id hieße Konflikt.
+  const pendingInput = useRef<{ text: string; id: string; model: string } | null>(null);
   // T5.5: another device holds the writer lease — offer to take it over.
   const [leaseHeld, setLeaseHeld] = useState(false);
   const [suggestingFocus, setSuggestingFocus] = useState(false);
@@ -157,18 +168,21 @@ export function useReply(opts: {
     takeover = false,
     queue?: boolean,
     submittedSources: SourceRef[] = [],
+    /** EPIC-P117: die Einmalwahl für genau diesen Zug — leer = die dauerhafte Wahl der Session. */
+    model = "",
   ) => {
     if (!text.trim() && replyAttachments.length === 0) return;
     setReplyBusy(true);
     setReplyError("");
     setLeaseHeld(false);
     try {
-      if (pendingInput.current?.text !== text)
-        pendingInput.current = { text, id: newInputId() };
+      if (pendingInput.current?.text !== text || pendingInput.current.model !== model)
+        pendingInput.current = { text, id: newInputId(), model };
       const ids = replyAttachments.map((a) => a.id);
+      const afterSeq = lastSeqRef.current;
       const ack = await api.steer(
         session.id,
-        { kind: "prompt", text, ...(ids.length ? { attachmentIds: ids } : {}) },
+        { kind: "prompt", text, ...(ids.length ? { attachmentIds: ids } : {}), ...(model ? { model } : {}) },
         pendingInput.current.id,
         takeover,
         queue,
@@ -187,6 +201,10 @@ export function useReply(opts: {
         setReplyAttachments([]);
         void draft.clear();
         consumeSources(session.id, submittedSources);
+        // PM117-1: die vorbereitete Wahl galt für genau diese Nachricht — sie hängt nicht an der Eingabe.
+        // Eine Wiederholung mit bekannter Id ("duplicate input ignored") schickt nichts Neues und hat kein Echo.
+        setOwnTurnChoice(model && ack.detail !== "duplicate input ignored" ? { model, text, afterSeq } : null);
+        if (model) setTurnModel("");
       } else {
         setLeaseHeld(ack.detail === "writer lease held");
         if (ack.detail === "revision conflict") pendingInput.current = null;
@@ -205,9 +223,9 @@ export function useReply(opts: {
     // EPIC-P43.5 T43.5-1: Quellenchips wandern als markierter Block in den
     // Prompt — dieselbe Form wie die Vorschau im Composer, danach verbraucht.
     const sources = sourcesOf(session.id);
-    if (sources.length === 0) return sendText(reply, takeover, queue);
+    if (sources.length === 0) return sendText(reply, takeover, queue, [], turnModel);
     const text = `${reply}${reply.trim() ? "\n\n" : ""}${sourcesBlock(sources)}`;
-    return sendText(text, takeover, queue, sources);
+    return sendText(text, takeover, queue, sources, turnModel);
   };
 
   const suggestFocus = async () => {
@@ -265,6 +283,8 @@ export function useReply(opts: {
     adapterCommands,
     suggestingFocus,
     draft,
+    turnModel,
+    setTurnModel,
     sendText,
     sendReply,
     suggestFocus,

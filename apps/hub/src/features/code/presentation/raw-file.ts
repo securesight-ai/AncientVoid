@@ -1,5 +1,4 @@
 import type { FastifyReply } from "fastify";
-import { codeIo } from "../application/io-defaults.ts";
 import type { CodeIo } from "../application/ports.ts";
 
 /**
@@ -21,9 +20,9 @@ export interface RawFile {
 export function sendRawFile(
   reply: FastifyReply,
   file: RawFile,
-  opts: { download?: boolean; io?: CodeIo } = {},
+  opts: { download?: boolean; io: CodeIo },
 ): FastifyReply {
-  const io = opts.io ?? codeIo();
+  const { io } = opts;
   const range = /^bytes=(\d*)-(\d*)$/.exec(String(reply.request.headers.range ?? ""));
   let start = 0;
   let end = file.size - 1;

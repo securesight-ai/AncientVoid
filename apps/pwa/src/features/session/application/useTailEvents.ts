@@ -24,6 +24,7 @@ import { openTailConnection } from "./tail-connection.ts";
 import { useTailScrollJump } from "./useTailScrollJump.ts";
 import type { TileContext } from "./tile-context.ts";
 import type { SessionTab } from "../domain/session-tab.ts";
+import type { OwnTurnChoice } from "../domain/turns.ts";
 import type { SessionAwareApi, TailCache } from "./ports.ts";
 import { sessionDevice } from "./frame.ts";
 
@@ -71,6 +72,12 @@ export function useTailEvents(opts: {
   // Speicher; der Zähler sagt dem Composer nur „lies ihn neu“.
   const [promptVerlaufTick, setPromptVerlaufTick] = useState(0);
   const verlaufNachgezogen = useRef<string | null>(null);
+  // EPIC-P117 (ADR-0155 §2): die Einmalwahl dieses Geräts, deren Echo im Strom noch aussteht —
+  // Gerätezustand wie der Entwurf; der Strom allein weiß nichts von einer Wahl, die der Hub nicht kannte.
+  const [ownTurnChoice, setOwnTurnChoice] = useState<OwnTurnChoice | null>(null);
+  /** Der letzte bekannte Seq — gelesen, bevor eine Nachricht abgeht (die Wahl gilt für den Prompt danach). */
+  const lastSeqRef = useRef(0);
+  lastSeqRef.current = events.at(-1)?.seq ?? 0;
 
   const tailRef = useRef<HTMLDivElement>(null);
   const dockRef = useRef<HTMLDivElement>(null);
@@ -219,8 +226,8 @@ export function useTailEvents(opts: {
   );
   const lastPrompt = lastUserPrompt(shownEvents);
   const chatItems = useMemo(
-    () => chatItemsForTab(activeTab, chat.events, live, backgroundTile, lastPrompt?.seq),
-    [activeTab, chat.events, live, backgroundTile, lastPrompt?.seq],
+    () => chatItemsForTab(activeTab, chat.events, live, backgroundTile, lastPrompt?.seq, ownTurnChoice),
+    [activeTab, chat.events, live, backgroundTile, lastPrompt?.seq, ownTurnChoice],
   );
   const firstNew =
     seenAt.current !== null && seenAt.current > 0
@@ -300,6 +307,9 @@ export function useTailEvents(opts: {
     lastVerlaufFilter,
     promptVerlaufTick,
     setPromptVerlaufTick,
+    lastSeqRef,
+    ownTurnChoice,
+    setOwnTurnChoice,
     liveText,
     status,
     setStatus,

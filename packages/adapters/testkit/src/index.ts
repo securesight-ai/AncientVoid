@@ -100,6 +100,8 @@ export async function runContractTests(
     if (f.modelChoice !== "start" && f.modelChoice !== "none") throw new Error("capabilities.features.modelChoice must be start or none");
     // ADR-0155: optional — absent or "none" is off, "restart" is the only promise; the contract has no third value.
     if (f.turnModel !== undefined && f.turnModel !== "none" && f.turnModel !== "restart") throw new Error("capabilities.features.turnModel must be none or restart");
+    // ADR-0155 §3 (T117.10): optional — absent is off; a boolean, never a promise in words.
+    if (f.isolatedReview !== undefined && typeof f.isolatedReview !== "boolean") throw new Error("capabilities.features.isolatedReview must be boolean or absent");
     if (caps.steer !== (f.followUp || f.interrupt)) throw new Error("capabilities.steer must equal features.followUp || features.interrupt");
     if (!caps.tools && f.toolGate !== "none") throw new Error("an adapter without tools has toolGate none");
     // ADR-0140: the unattended form of a turn — a loop passes it as one line, so no whitespace

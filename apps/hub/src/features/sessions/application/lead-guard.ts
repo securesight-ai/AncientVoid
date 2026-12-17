@@ -3,6 +3,7 @@
  * Stand, aufgerufen an allen Prompt-Zustellorten und unmittelbar vor jedem `adapter.start` und
  * `adapter.steer(prompt)`. Sie liefert den Satz der Ablehnung oder null — nie ein stilles No-op.
  */
+import type { Ack } from "@ancientvoid/contracts";
 import type { LeadStand } from "../domain/session-links.ts";
 import type { LiveSession, SteerMeta } from "../domain/session-state.ts";
 
@@ -18,6 +19,9 @@ export interface LeadGuard {
   guard(session: LiveSession, options?: LeadGuardContext): Promise<string | null>;
   refusal(session: LiveSession, options?: LeadGuardContext): string | null;
 }
+
+/** Der Wächter unmittelbar vor dem Adapter-Aufruf — davor lagen awaits, der Stand kann sich geändert haben: gesperrt heißt die Ablehnung, sonst läuft die Zustellung. */
+export const unlessLocked = (locked: string | null, submit: () => Promise<Ack>): Promise<Ack> => (locked ? Promise.resolve<Ack>({ ok: false, detail: locked }) : submit());
 
 /** Die Vollmacht aus den Steer-Metadaten — nur `leadLaunch` des Wechsels selbst, nie etwas von außen. */
 export const launchContext = (meta: SteerMeta | undefined): LeadGuardContext => (meta?.leadLaunch === undefined ? {} : { leadLaunch: meta.leadLaunch });

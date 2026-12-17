@@ -18,26 +18,36 @@ const MODE_LABEL: Record<string, string> = {
 /**
  * ADR-0033: Modus und Modell der Session, direkt über der Eingabe. Gezeigt wird
  * nur, was der Adapter meldet; der Wechsel gilt ab dem nächsten Zug.
+ * EPIC-P117 (ADR-0155 §2): daneben „Nur diese Nachricht“ — eine Einmalwahl für die nächste Nachricht
+ * aus der Eingabe, nur wenn der Hub `turnModel: "restart"` meldet (ein Alt-Hub ohne Feld: nichts).
  */
 export function SessionConfigure({
   session,
   features,
   api,
   onChanged,
+  turnModel,
+  onTurnModel,
+  online,
 }: {
   session: SessionRecord;
   features: HarnessFeatures | null;
   api: SessionAwareApi;
   onChanged: (patch: Partial<SessionRecord>) => void;
+  /** Die vorbereitete Einmalwahl (leer = die dauerhafte Wahl gilt) — Gerätezustand des Composers. */
+  turnModel: string;
+  onTurnModel: (model: string) => void;
+  online: boolean;
 }) {
   const modes = features?.permissionModes ?? [];
   const canModel = features?.modelSwitch === true;
+  const canTurnModel = features?.turnModel === "restart";
   const [models, setModels] = useState<{ id: string; label?: string }[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!canModel) return;
+    if (!canModel && !canTurnModel) return;
     let alive = true;
     api
       .adapterModels(session.adapter)
@@ -46,9 +56,10 @@ export function SessionConfigure({
     return () => {
       alive = false;
     };
-  }, [canModel, session.adapter, api]);
+  }, [canModel, canTurnModel, session.adapter, api]);
 
-  if (modes.length === 0 && !canModel) return null;
+  const once = canTurnModel && models.length > 0;
+  if (modes.length === 0 && !canModel && !once) return null;
 
   const change = async (patch: { model?: string; permissionMode?: string }) => {
     setBusy(true);
@@ -97,6 +108,26 @@ export function SessionConfigure({
           ) : (
             <span class="dim">{current || t("common.standard")}</span>
           )}
+        </label>
+      )}
+      {once && (
+        <label>
+          {tSession("session.turn_model_label")}
+          <select
+            aria-label={tSession("session.turn_model_label")}
+            title={tSession("session.turn_model_hint")}
+            disabled={!online}
+            value={turnModel}
+            onChange={(e) => onTurnModel((e.target as HTMLSelectElement).value)}
+          >
+            <option value="">{tSession("session.turn_model_default")}</option>
+            {turnModel && !models.some((m) => m.id === turnModel) && <option value={turnModel}>{turnModel}</option>}
+            {models.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.label ?? m.id}
+              </option>
+            ))}
+          </select>
         </label>
       )}
       {error && <div class="reply-error">{error}</div>}
