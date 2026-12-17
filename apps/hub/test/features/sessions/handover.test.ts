@@ -11,6 +11,7 @@ import { buildHandoverPrompt, HANDOVER_PROMPT_MAX, redactSecrets } from "../../.
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { HubDatabase } from "../../../src/composition/db.ts";
+import { LEAD_REQUEST_ID, leadSetup } from "./handover-lead.support.ts";
 
 let seq = 0;
 const ev = (type: NormalizedEvent["type"], payload: Record<string, unknown> = {}, summary = type as string): NormalizedEvent => ({
@@ -274,6 +275,47 @@ describe("SessionManager.handover (EPIC-P21 T21.2)", () => {
     } finally {
       await manager.shutdown();
       await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+    }
+  });
+});
+
+/**
+ * EPIC-P117 T117.13 (ADR-0155 §4): der manuelle Führungswechsel — derselbe Aufruf, aber mit
+ * `program: "lead"` und Auftrags-ID. Die fünf Stufen des Wechsels sind T117.14; hier steht am Port
+ * ein Zähler (`handover-lead.support.ts`): eine abgelehnte Übergabe ruft ihn nie, P21 nie überhaupt.
+ */
+describe("SessionManager.handover — manueller Führungswechsel (EPIC-P117 T117.13)", () => {
+  const actor = "tester";
+
+  it("T117.13/3 ruft den Port genau einmal — manuell, ohne Providerfehler im Journal", async () => {
+    const t = await leadSetup();
+    try {
+      const source = await t.worked("Baue die Suche um");
+      expect(await t.kinds(source)).not.toContain("provider.error");
+      await t.lead(source, { kind: "new", adapter: "haltbar", model: "m1" }, "Mach mit der Suche weiter");
+      expect(t.calls).toEqual([
+        { sourceId: source, request: { requestId: LEAD_REQUEST_ID, target: { kind: "new", adapter: "haltbar", model: "m1" }, prompt: "Mach mit der Suche weiter" }, actor },
+      ]);
+      // P21 läuft nicht mit: kein neues Ziel, keine geparkte Quelle, kein Übergabe-Ereignis.
+      expect(t.sessions.list()).toHaveLength(1);
+      expect(t.sessions.get(source)).toMatchObject({ status: "idle", parkReason: null });
+      expect(await t.kinds(source)).not.toContain("session.handover_out");
+    } finally {
+      await t.done();
+    }
+  });
+
+  it("T117.13/5 ohne lead bleibt es P21: neue Session, Quelle geparkt — der Port wird nie gerufen", async () => {
+    const t = await leadSetup();
+    try {
+      const source = await t.quiet();
+      const target = await t.sessions.handover(source, { adapter: "haltbar", model: "m1", prompt: "Weiter geht es" }, actor);
+      expect(target).toMatchObject({ adapter: "haltbar", model: "m1", handoverFrom: source });
+      expect(t.sessions.get(source)).toMatchObject({ status: "parked", parkReason: "manual" });
+      expect(t.calls).toEqual([]);
+      expect(t.order).toEqual([]);
+    } finally {
+      await t.done();
     }
   });
 });

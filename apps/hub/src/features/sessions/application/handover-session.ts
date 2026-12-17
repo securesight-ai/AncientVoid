@@ -22,6 +22,11 @@ import type {
   GeheimnisGehalten,
   ResumableAdapter,
 } from "./ports.ts";
+import type {
+  HandoverLeadInput,
+  HandoverProgram,
+  LeadMovePort,
+} from "./handover-lead.ts";
 
 export interface SessionHandoverDeps {
   live: Map<string, LiveSession>;
@@ -44,6 +49,8 @@ export interface SessionHandoverDeps {
     reason: SessionRecord["parkReason"],
     actor?: string,
   ) => Promise<void>;
+  /** EPIC-P117 T117.13: der fünf stufige Wechsel (ADR-0155 §4); ohne Bindung wirft er laut. */
+  leadMove: LeadMovePort;
 }
 
 export class SessionHandover {
@@ -104,13 +111,17 @@ export class SessionHandover {
     }
   }
 
-  /** Starts a new session at another adapter/model with the (edited) handover text; both sides record the link. */
+  /**
+   * Starts a new session at another adapter/model with the (edited) handover text; both sides record the link.
+   * EPIC-P117 T117.13: dasselbe für beide Programme — ohne `program` ist es P21, `program: "lead"` der Führungsweg.
+   */
   async execute(
     sessionId: string,
-    input: { adapter: string; model?: string | undefined; prompt: string },
+    input: HandoverProgram,
     actor?: string,
     options: { allowSecrets?: boolean } = {},
-  ): Promise<SessionRecord> {
+  ): Promise<SessionRecord | void> {
+    if (input.program === "lead") return this.moveLead(sessionId, input, actor, options);
     const held = options.allowSecrets ? null : this.deps.secretHold(input.prompt);
     if (held) throw held;
     const source =
@@ -203,5 +214,34 @@ export class SessionHandover {
       await this.deps.parkFor(from, "manual", actor);
     }
     return created;
+  }
+
+  private record(sessionId: string): SessionRecord {
+    const record = this.deps.live.get(sessionId)?.record ?? this.deps.list().find((r) => r.id === sessionId);
+    if (!record) throw new Error("unknown session");
+    return record;
+  }
+
+  /**
+   * EPIC-P117 T117.13 (ADR-0155 §4): der manuelle Führungswechsel. Die Prüfungen stehen vor dem
+   * Port: was abgelehnt wird, erreicht ihn nie und lässt die Quelle unberührt.
+   */
+  private async moveLead(
+    sessionId: string,
+    input: HandoverLeadInput,
+    actor: string | undefined,
+    options: { allowSecrets?: boolean },
+  ): Promise<void> {
+    const held = options.allowSecrets ? null : this.deps.secretHold(input.prompt);
+    if (held) throw held;
+    this.record(sessionId);
+    if (input.prompt.length === 0 || input.prompt.length > HANDOVER_PROMPT_MAX) {
+      throw new Error(`handover prompt must be 1–${HANDOVER_PROMPT_MAX} characters`);
+    }
+    await this.deps.leadMove.moveLead(
+      sessionId,
+      { requestId: input.requestId, target: input.target, prompt: input.prompt },
+      actor,
+    );
   }
 }

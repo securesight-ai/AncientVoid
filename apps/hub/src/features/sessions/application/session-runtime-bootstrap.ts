@@ -15,6 +15,7 @@ import { SessionMetrics } from "./session-metrics.ts";
 import { SessionArtifacts } from "./session-artifacts.ts";
 import { SessionTitles } from "./session-titles.ts";
 import { SessionHandover } from "./handover-session.ts";
+import { unboundLeadMove } from "./handover-lead.ts";
 import { SessionEmit } from "./session-emit.ts";
 import { SessionTurn } from "./session-turn.ts";
 import { SessionRules } from "./session-rules.ts";
@@ -228,6 +229,7 @@ export function bootstrapSessionRuntime(rt: SessionRuntime, opts: SessionsOption
     create: (spec, actor, options) => rt.create(spec, actor, options),
     emitEvents: (session, events) => rt.emitEvents(session, events),
     parkFor: (session, reason, actor) => rt.parkFor(session, reason, actor),
+    leadMove: opts.leadMove ?? unboundLeadMove,
   });
   rt.metricsUC = new SessionMetrics({
     db: rt.db,

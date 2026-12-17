@@ -38,6 +38,7 @@ import type { SessionsOptions } from "./sessions-options.ts";
 import type { SessionSteer } from "./session-steer.ts";
 import type { SessionQueueFlow } from "./session-queue-flow.ts";
 import type { SessionHandover } from "./handover-session.ts";
+import type { HandoverLeadInput, HandoverP21Input, HandoverProgram } from "./handover-lead.ts";
 import type { SessionInterruption } from "./session-interruption.ts";
 import type { SessionRecovery } from "./session-recovery.ts";
 import type { SessionActivities } from "./session-activity.ts";
@@ -267,7 +268,10 @@ export class SessionRuntime {
     return this.queries.writeBlobRef(sessionId, data);
   }
   async handoverDraft(sessionId: string) { return this.handoverUC.draft(sessionId); }
-  async handover(sessionId: string, input: { adapter: string; model?: string | undefined; prompt: string }, actor?: string, options: { allowSecrets?: boolean } = {}) {
+  handover(sessionId: string, input: HandoverP21Input, actor?: string, options?: { allowSecrets?: boolean }): Promise<SessionRecord>;
+  /** EPIC-P117 T117.13: der manuelle Führungswechsel (ADR-0155 §4) — er legt keine Session an, das Ziel bestimmt T117.14. */
+  handover(sessionId: string, input: HandoverLeadInput, actor?: string, options?: { allowSecrets?: boolean }): Promise<void>;
+  async handover(sessionId: string, input: HandoverProgram, actor?: string, options: { allowSecrets?: boolean } = {}): Promise<SessionRecord | void> {
     return this.handoverUC.execute(sessionId, input, actor, options);
   }
   async backfillTurnMetrics(): Promise<number> { return this.queries.backfillTurnMetrics(); }

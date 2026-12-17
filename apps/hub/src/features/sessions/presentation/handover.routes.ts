@@ -1,5 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
+import { LeadMoveUnavailableError, type HandoverLeadInput, type HandoverProgram } from "../application/handover-lead.ts";
 import { allowsSecrets, sendHold } from "./secret-hold.ts";
 import type { SessionsRouteDeps } from "./route-deps.ts";
 
@@ -8,6 +9,34 @@ const HandoverBody = z.object({
   model: z.string().min(1).optional(),
   prompt: z.string().min(1),
 });
+
+/** EPIC-P117 T117.13 (ADR-0155 §4 „Anlass"): der manuelle Weg — `lead: true`, Auftrags-ID und ein neues Ziel. */
+const LeadBody = z
+  .object({
+    lead: z.literal(true),
+    requestId: z.uuid(),
+    prompt: z.string().min(1),
+    adapter: z.string().min(1),
+    model: z.string().min(1).optional(),
+  })
+  .transform((body): HandoverLeadInput => ({
+    program: "lead",
+    requestId: body.requestId,
+    prompt: body.prompt,
+    target: { kind: "new", adapter: body.adapter, model: body.model ?? null },
+  }));
+
+/** Nur der Anlass entscheidet: `lead: true` wählt den Führungsweg, sonst parst P21 mit seinem unveränderten Schema. */
+const LeadSwitch = z.object({ lead: z.boolean().optional() });
+
+type ParsedHandover = { success: true; data: HandoverProgram } | { success: false; error: z.ZodError };
+
+function parseHandover(body: unknown): ParsedHandover {
+  const probe = LeadSwitch.safeParse(body);
+  if (!probe.success) return probe;
+  if (probe.data.lead === true) return LeadBody.safeParse(body);
+  return HandoverBody.safeParse(body);
+}
 
 /** EPIC-P21 T21.2 (ADR-0039): hand a session over to another provider, harness or model. */
 export function registerHandoverRoutes(app: FastifyInstance, ctx: SessionsRouteDeps): void {
@@ -24,14 +53,21 @@ export function registerHandoverRoutes(app: FastifyInstance, ctx: SessionsRouteD
     if (!sessions.get(id)) return reply.code(404).send({ error: "unknown session" });
     // An agent never moves work between providers on its own — that is a person's call.
     if (req.policy?.decision === "approve") return reply.code(403).send({ error: "Übergabe braucht einen Menschen, nicht einen Agenten" });
-    const parsed = HandoverBody.safeParse(req.body);
+    const parsed = parseHandover(req.body);
     if (!parsed.success) return reply.code(400).send({ error: "invalid handover", issues: parsed.error.issues });
     const held = allowsSecrets(req) ? null : sessions.secretHold(parsed.data.prompt);
     if (held) return sendHold(reply, held);
     try {
+      // EPIC-P117 T117.13: der Führungsweg legt keine Session an — die Antwort ist der Auftrag, den der Port ausgeführt hat.
+      if (parsed.data.program === "lead") {
+        await sessions.handover(id, parsed.data, callerLabel(req) ?? undefined, { allowSecrets: true });
+        return reply.code(200).send({ requestId: parsed.data.requestId, from: id, target: parsed.data.target });
+      }
       const record = await sessions.handover(id, parsed.data, callerLabel(req) ?? undefined, { allowSecrets: true });
       return reply.code(201).send({ ...record, hostId });
     } catch (err) {
+      // Ohne gebundenen Wechsel ist die Route ehrlich: 501 — nie ein P21 daneben.
+      if (err instanceof LeadMoveUnavailableError) return reply.code(501).send({ error: err.message });
       return reply.code(422).send({ error: err instanceof Error ? err.message : String(err) });
     }
   });
