@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { PlayerEvent } from "@ancientvoid/contracts";
-import { PlayerBridge, createCliampTransport } from "../../../src/features/player/index.ts";
+import { PlayerBridge, createCliampTransport, defaultPlayerIo } from "../../../src/features/player/index.ts";
 
 const daemon = fileURLToPath(new URL("../../fixtures/cliamp-daemon.mjs", import.meta.url));
 
@@ -25,10 +25,10 @@ describe("player bridge daemon supervision (AC-P104-1)", () => {
     dir = await mkdtemp(join(tmpdir(), "ancientvoid-p104-kill-"));
     stateFile = join(dir, "cliamp-state.json");
     process.env.AV_TEST_CLIAMP_STATE = stateFile;
-    const transport = createCliampTransport(daemon);
+    const transport = createCliampTransport(daemon, defaultPlayerIo());
     await transport.ok(["--daemon"]); // der Daemon lebt sauber auf, bevor der KILL beginnt
     const events: PlayerEvent[] = [];
-    const bridge = new PlayerBridge({ transport, dataDir: dir, restartDelayMs: 100, onEvent: (e) => events.push(e) });
+    const bridge = new PlayerBridge({ io: defaultPlayerIo(), transport, dataDir: dir, restartDelayMs: 100, onEvent: (e) => events.push(e) });
     await bridge.start();
     expect(bridge.status().status).toBe("running");
     await vi.waitFor(() => expect(events.length).toBe(1)); // die erste Pumpe lebt, bevor wir sie töten
@@ -46,7 +46,7 @@ describe("player bridge daemon supervision (AC-P104-1)", () => {
     stateFile = join(dir, "cliamp-state.json");
     process.env.AV_TEST_CLIAMP_STATE = stateFile;
     await writeFile(join(dir, "daemonFails"), "x");
-    const bridge = new PlayerBridge({ transport: createCliampTransport(daemon), dataDir: dir, restartDelayMs: 100 });
+    const bridge = new PlayerBridge({ io: defaultPlayerIo(), transport: createCliampTransport(daemon, defaultPlayerIo()), dataDir: dir, restartDelayMs: 100 });
     await bridge.start();
     expect(bridge.status().status).toBe("unavailable");
     expect(bridge.status().detail).toBeTruthy();

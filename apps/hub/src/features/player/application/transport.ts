@@ -1,5 +1,4 @@
 import { spawnArgv } from "@ancientvoid/contracts";
-import { playerIo } from "./io-defaults.ts";
 import type { PlayerIo } from "./ports.ts";
 
 /**
@@ -22,7 +21,7 @@ export interface CliampTransport {
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 
-export function createCliampTransport(command: string, io: PlayerIo = playerIo()): CliampTransport {
+export function createCliampTransport(command: string, io: PlayerIo): CliampTransport {
   return {
     async json(args, opts) {
       const argv = spawnArgv(command, args);
