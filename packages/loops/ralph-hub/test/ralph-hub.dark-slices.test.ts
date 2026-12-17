@@ -52,6 +52,14 @@ describe("AC-P105-2: Zweig und PR je Aufgabe, gestapelt, Merge in Reihenfolge", 
     type Pr = (typeof world.gh) extends () => { prs: Array<infer P> } ? P : never;
     expect(world.remoteHead("main")).toBe(third.headRefOid);
     expect([first, second, third].map((p) => p.state)).toEqual(["MERGED", "MERGED", "MERGED"]);
+    // T105.6: die Review je Slice sieht nur ihren Diff und die Kriterien ihrer Aufgabe.
+    expect(world.reviewSpecs.map((s) => s.reviewRange)).toEqual([`${base}...${first.headRefOid}`, `${first.headRefOid}...${second.headRefOid}`, `${second.headRefOid}...${third.headRefOid}`]);
+    const briefs = world.prompts.filter((p) => p.includes("Agent-Review"));
+    expect(briefs).toHaveLength(3);
+    for (const [i, brief] of briefs.entries()) {
+      expect(brief).toContain(`- T1.${i + 1}:`);
+      for (const other of [1, 2, 3].filter((n) => n !== i + 1)) expect(brief).not.toContain(`- T1.${other}:`);
+    }
   });
 
   it("ändert der nächste Zug Dateien des offenen Slices, wartet der Lauf mit dem overnächsten Zug", async () => {
