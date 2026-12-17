@@ -9,6 +9,7 @@ import { HubDatabase } from "../../../src/composition/db.ts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import { DarkFactory } from "../../../src/composition/dark-factory.ts";
+import { defaultAutomationsIo } from "../../../src/features/automations/index.ts";
 import { AutomationService } from "../../../src/features/automations/index.ts";
 import { isFleetRoutable, type AutomationDefinition } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
@@ -67,7 +68,7 @@ describe("Routen: Dark-Automationen verwaltet nur ein Mensch", () => {
                                         });
     const tokens = new TokenService(db);
     for (const [name, label] of [["human", "handy"], ["fleet", "fleet:home"], ["agent", "agent:mcp"], ["automation", "automation:x"]] as const) auth[name] = { authorization: `Bearer ${tokens.issue(label).token}` };
-    const automations = new AutomationService({ root: join(dir, "automations"), hostId: "host-test", launcher: { launch: async () => ({ ok: true }) }, prechecker: { run: async () => null } });
+    const automations = new AutomationService({ io: defaultAutomationsIo(), root: join(dir, "automations"), hostId: "host-test", launcher: { launch: async () => ({ ok: true }) }, prechecker: { run: async () => null } });
     const darkFactory = new DarkFactory({ root: join(dir, "dark"), configPath: join(dir, "hub.config.json"), sessionState: () => "alive" });
     app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry: new AdapterRegistry(), auth: { tokens, enforceTailnetIdentity: false }, store, dataDir: dir, automations, darkFactory }));
   });
@@ -149,7 +150,7 @@ describe("Dispatch des Ziels „loop“", () => {
       },
       get: () => undefined,
     } as unknown as SessionManager;
-    const service = createHubAutomationService({ dataDir: dir, hostId: "host-test", sessions, projectRoots: [dir], darkFactory: dark });
+    const service = createHubAutomationService({ io: defaultAutomationsIo(), dataDir: dir, hostId: "host-test", sessions, projectRoots: [dir], darkFactory: dark });
     const definition = target === "event"
       ? (defined ? { ...loopDefinition(project), target: { ...loopDefinition(project).target, defined: true } as AutomationDefinition["target"] } : loopDefinition(project))
       : { ...loopDefinition(project), schedule: { kind: "cron" as const, cron: "0 1 * * *", timezone: "UTC" }, target: { kind: "session" as const, harness: "loop:ralph-hub", project, workdir: "direct" as const, promptBlobSha256: "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08" } };

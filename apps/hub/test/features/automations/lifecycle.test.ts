@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { defaultAutomationsIo } from "../../../src/features/automations/index.ts";
 import { AutomationStore, AutomationsScheduler } from "../../../src/features/automations/index.ts";
 import type { AutomationDefinition } from "@ancientvoid/contracts";
 
@@ -14,7 +15,7 @@ const definition = (now: string): AutomationDefinition => ({
 
 async function setup() {
   const root = await mkdtemp(join(tmpdir(), "av-p41-lifecycle-"));
-  const store = new AutomationStore(root);
+  const store = new AutomationStore(root, defaultAutomationsIo());
   const clock = { now: Date.parse("2026-11-10T10:00:30.000Z") };
   store.upsertDefinition(definition("2026-11-10T09:59:30.000Z"), new Date(clock.now).toISOString());
   return { root, store, clock, clean: () => rm(root, { recursive: true, force: true }) };
@@ -24,7 +25,7 @@ describe("P41 lifecycle and bounded recovery", () => {
   it("settles from execution evidence and releases overlap for the next occurrence", async () => {
     const h = await setup();
     let launches = 0;
-    const scheduler = new AutomationsScheduler({ store: h.store, hostId: "host", now: () => h.clock.now,
+    const scheduler = new AutomationsScheduler({ io: defaultAutomationsIo(), store: h.store, hostId: "host", now: () => h.clock.now,
       async precheck() { return "ok"; },
       async dispatch() { return { ok: true, sessionId: `session-${++launches}` }; },
       async inspect() { return { state: "settled", outcome: "succeeded" }; },
@@ -41,7 +42,7 @@ describe("P41 lifecycle and bounded recovery", () => {
   it("a crash around dispatch stays unknown and never restarts blindly", async () => {
     const h = await setup();
     const attempts: string[] = [];
-    const scheduler = new AutomationsScheduler({ store: h.store, hostId: "host", now: () => h.clock.now,
+    const scheduler = new AutomationsScheduler({ io: defaultAutomationsIo(), store: h.store, hostId: "host", now: () => h.clock.now,
       async precheck() { return "ok"; },
       async dispatch(_def, claimKey) { attempts.push(claimKey); throw new Error("Crash nach Eigentümer-Start, vor der Quittung"); },
     });
@@ -66,7 +67,7 @@ describe("P41 lifecycle and bounded recovery", () => {
       const pending = new Promise<void>((resolve) => { release = resolve; });
       const started = new Promise<void>((resolve) => { entered = resolve; });
       let launches = 0;
-      const scheduler = new AutomationsScheduler({ store: h.store, hostId: "host", now: () => h.clock.now,
+      const scheduler = new AutomationsScheduler({ io: defaultAutomationsIo(), store: h.store, hostId: "host", now: () => h.clock.now,
         async precheck() { entered(); await pending; return "ok"; },
         async dispatch() { launches++; return { ok: true, sessionId: "unexpected" }; },
       });
@@ -87,7 +88,7 @@ describe("P41 lifecycle and bounded recovery", () => {
     const h = await setup();
     h.store.upsertDefinition({ ...definition("2025-11-10T10:00:00.000Z"), grant: { maxParallel: 1, missedGraceMs: 120_000 } }, new Date(h.clock.now).toISOString());
     let launches = 0;
-    const scheduler = new AutomationsScheduler({ store: h.store, hostId: "host", now: () => h.clock.now,
+    const scheduler = new AutomationsScheduler({ io: defaultAutomationsIo(), store: h.store, hostId: "host", now: () => h.clock.now,
       async precheck() { return "ok"; }, async dispatch() { launches++; return { ok: true, sessionId: "latest" }; },
     });
     try {

@@ -1,21 +1,16 @@
 /**
  * EPIC-P112 T112.22 — öffentliche Tür von automations (D4).
- * AutomationsIo-Defaults (node:* hinter Ports).
  */
 import type { LoopSpec } from "@ancientvoid/contracts";
-import { setAutomationsIoDefaults } from "./application/io-defaults.ts";
 import type { AutomationsIo, DarkFactory, SessionManager } from "./application/ports.ts";
 import type { AutomationService } from "./application/service.ts";
 import { createNodeAutomationsIo } from "./infrastructure/node-io.ts";
 import { createHubAutomationService } from "./presentation/automations-service.ts";
 import type { HubSwarm } from "./presentation/hub-swarm.ts";
 
-/** Feature-Tür bindet node:*-Defaults, bevor Klassen ohne explizite Ports gebaut werden. */
 export function defaultAutomationsIo(): AutomationsIo {
   return createNodeAutomationsIo();
 }
-
-setAutomationsIoDefaults(defaultAutomationsIo());
 
 /** D4: genau ein Parameter, Felder Pflicht (kein `?`). */
 export interface AutomationsDeps {
@@ -33,7 +28,6 @@ export interface AutomationsDeps {
 
 /** D4: genau ein Parameter. */
 export function createAutomationsFeature(deps: AutomationsDeps): AutomationService {
-  setAutomationsIoDefaults(deps.io);
   return createHubAutomationService({
     swarm: deps.swarm,
     darkFactory: deps.darkFactory,

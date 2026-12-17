@@ -9,7 +9,6 @@ import {
   SwarmStart,
   AUTOMATION_LIMITS,
 } from "@ancientvoid/contracts";
-import { automationsIo } from "./io-defaults.ts";
 import type { AutomationsIo } from "./ports.ts";
 import { AutomationStore, type ClaimState } from "./store.ts";
 import { AutomationsScheduler, type AutomationEventInput, type DispatchKind, type DispatchResult, type PrecheckResult, type ExecutionStatus } from "./scheduler.ts";
@@ -46,7 +45,7 @@ export interface AutomationServiceDeps {
   now?: () => number;
   log?: (line: string) => void;
   /** node:* hinter dem Port; Default setzt die Feature-Tür. */
-  io?: AutomationsIo;
+  io: AutomationsIo;
 }
 
 export class AutomationService {
@@ -67,7 +66,7 @@ export class AutomationService {
     this.prechecker = deps.prechecker;
     this.now = deps.now ?? (() => Date.now());
     this.log = deps.log ?? (() => undefined);
-    this.io = deps.io ?? automationsIo();
+    this.io = deps.io;
     this.store = new AutomationStore(deps.root, this.io);
     for (const definition of this.store.listDefinitions()) for (const claim of this.store.claimsFor(definition.id)) {
       if (claim.state === "claimed") this.store.updateClaim(claim.claimKey, { state: "unknown", detail: "Neustart nach Claim ohne bestätigte Dispatch-Referenz; kein Replay" }, new Date(this.now()).toISOString());

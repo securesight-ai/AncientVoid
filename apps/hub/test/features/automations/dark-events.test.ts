@@ -3,6 +3,7 @@ import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AutomationDefinition } from "@ancientvoid/contracts";
+import { defaultAutomationsIo } from "../../../src/features/automations/index.ts";
 import { AutomationService, type AutomationLauncher } from "../../../src/features/automations/index.ts";
 
 /** EPIC-P91 T91.4: Ereignis-Automationen — Claim je Ereignis, Ziel und Auftrag aus dem Ereignis. */
@@ -32,7 +33,7 @@ async function harness() {
       return { state: "settled", outcome: "succeeded" };
     },
   };
-  const open = () => new AutomationService({ root, hostId: "host-a", launcher, prechecker: { run: async () => null } });
+  const open = () => new AutomationService({ io: defaultAutomationsIo(), root, hostId: "host-a", launcher, prechecker: { run: async () => null } });
   return { open, service: open(), launched };
 }
 

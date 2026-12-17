@@ -1,5 +1,4 @@
 import { dirname, isAbsolute, join, posix, relative, resolve, sep, win32 } from "node:path";
-import { automationsIo } from "./io-defaults.ts";
 import type { AutomationsIo } from "./ports.ts";
 
 // EPIC-P106 T106.30 (Regel 7): Strukturkopie aus dem noch in `core` liegenden workspace-Modul —
@@ -46,7 +45,7 @@ async function nearestExistingAncestor(target: string, io: AutomationsIo): Promi
 export async function isProjectPathAllowed(
   projectPath: string,
   roots: readonly string[],
-  io: AutomationsIo = automationsIo(),
+  io: AutomationsIo,
 ): Promise<boolean> {
   if (roots.length === 0) return true;
   const anchor = await nearestExistingAncestor(projectPath, io);

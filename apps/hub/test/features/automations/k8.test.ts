@@ -5,6 +5,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AutomationDefinition } from "@ancientvoid/contracts";
+import { defaultAutomationsIo } from "../../../src/features/automations/index.ts";
 import { AutomationService, AutomationStore, CLAIM_HISTORY_KEEP } from "../../../src/features/automations/index.ts";
 
 /**
@@ -40,10 +41,30 @@ function definition(id: string, over: Partial<AutomationDefinition> = {}): Autom
 }
 const minute = (n: number) => new Date(Date.parse("2026-06-01T00:00:00.000Z") + n * 60_000).toISOString();
 
+describe("Automations-Store: I/O pro Instanz (T112.124)", () => {
+  it("zwei Stores schreiben ihr Journal über ihr eigenes I/O", async () => {
+    const recording = () => {
+      const appended: string[] = [];
+      return { appended, io: { ...defaultAutomationsIo(), appendFileSync: (path: string) => void appended.push(path) } };
+    };
+    const one = recording();
+    const two = recording();
+    const storeOne = new AutomationStore(await tempRoot(), one.io);
+    const storeTwo = new AutomationStore(await tempRoot(), two.io);
+    storeOne.upsertDefinition(definition("a"), minute(0));
+    storeTwo.upsertDefinition(definition("b"), minute(0));
+    const beforeOne = one.appended.length;
+    const beforeTwo = two.appended.length;
+    storeOne.claim("a", 1, minute(0), minute(0));
+    expect(one.appended.length).toBeGreaterThan(beforeOne);
+    expect(two.appended.length).toBe(beforeTwo);
+  });
+});
+
 describe("Automations-Store: begrenzter Verlauf und kompaktes Journal (K8)", () => {
   it("behält je Automation die neuesten abgeschlossenen Claims und jeden offenen; Neustart sieht denselben Stand", async () => {
     const root = await tempRoot();
-    const store = new AutomationStore(root);
+    const store = new AutomationStore(root, defaultAutomationsIo());
     store.upsertDefinition(definition("a"), minute(0));
     const open = store.claim("a", 1, minute(0), minute(0))!;
     store.updateClaim(open.claimKey, { state: "unknown", detail: "Absturz" }, minute(0));
@@ -62,17 +83,17 @@ describe("Automations-Store: begrenzter Verlauf und kompaktes Journal (K8)", () 
     expect(store.inFlight("a")).toBe(1);
     expect(statSync(join(root, "journal.jsonl")).size).toBe(0);
 
-    const restarted = new AutomationStore(root);
+    const restarted = new AutomationStore(root, defaultAutomationsIo());
     expect(restarted.claimsFor("a").map(c => c.claimKey).sort()).toEqual(kept.map(c => c.claimKey).sort());
     expect(restarted.inFlight("a")).toBe(1);
     // Neue Einträge nach dem Kürzen landen wieder im Journal und überleben den Neustart.
     restarted.claim("a", 1, minute(total + 1), minute(total + 1));
-    expect(new AutomationStore(root).claimsFor("a").some(c => c.occurrenceUtc === minute(total + 1))).toBe(true);
+    expect(new AutomationStore(root, defaultAutomationsIo()).claimsFor("a").some(c => c.occurrenceUtc === minute(total + 1))).toBe(true);
   });
 
   it("schreibt den Snapshot nur, wenn sich etwas geändert hat", async () => {
     const root = await tempRoot();
-    const store = new AutomationStore(root);
+    const store = new AutomationStore(root, defaultAutomationsIo());
     store.upsertDefinition(definition("a"), minute(0));
     store.saveSnapshot();
     rmSync(join(root, "snapshot.json"));
@@ -86,7 +107,7 @@ describe("Automations-Store: begrenzter Verlauf und kompaktes Journal (K8)", () 
   it.skipIf(HOSTED_RUNNER)("128 Pläne im Minutentakt: Claims und Journal bleiben begrenzt, der Tick wächst nicht mit der Laufzeit", async () => {
     const root = await tempRoot();
     const clock = { now: Date.parse(minute(0)) };
-    const service = new AutomationService({
+    const service = new AutomationService({ io: defaultAutomationsIo(),
       root, hostId: "host", now: () => clock.now,
       launcher: { async launch() { return { ok: true, sessionId: "s" }; }, async inspect() { return { state: "settled", outcome: "succeeded" }; } },
       prechecker: { async run() { return "ok"; } },

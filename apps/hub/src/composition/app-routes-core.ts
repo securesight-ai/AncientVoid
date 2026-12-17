@@ -26,6 +26,7 @@ import { registerKnowledgeRoutes } from "../features/knowledge/presentation/know
 import { registerScanRoutes } from "../features/scan/index.ts";
 import { defaultReviewsIo } from "../features/reviews/index.ts";
 import { registerReviewsRoutes } from "../features/reviews/presentation/reviews.routes.ts";
+import { defaultAutomationsIo } from "../features/automations/index.ts";
 import { registerAutomationsRoutes } from "../features/automations/presentation/automations.routes.ts";
 import { registerClientReportRoutes } from "../features/diagnostics/presentation/client-report.routes.ts";
 import { registerStatisticsRoutes } from "../features/statistics/presentation/statistics.routes.ts";
@@ -135,7 +136,7 @@ export function registerCoreRoutes(app: FastifyInstance, deps: LiveDeps, w: AppW
     callerLabel: callerLabel,
   });
   registerAutomationsRoutes(app, {
-    automations: routeDeps.automations,
+    io: defaultAutomationsIo(), automations: routeDeps.automations,
     externalJobs: routeDeps.externalJobs,
     actions: routeDeps.actions,
     projectRoots: projectRoots,
