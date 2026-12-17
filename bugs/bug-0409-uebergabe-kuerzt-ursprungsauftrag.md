@@ -1,7 +1,7 @@
 ---
 id: BUG-0409
 slug: uebergabe-kuerzt-ursprungsauftrag
-status: open
+status: done
 severity: S2
 area: server
 instance: dev
@@ -32,7 +32,7 @@ finden (`data/sessions/<id>/events.jsonl`, Ereignis 2, Blob). Die Metadaten trag
 Der volle Ursprungsauftrag ist je Session aus den Metadaten erreichbar und überlebt Übergabe, Wiederaufnahme
 und Kettenübergaben, ohne im Handover-Text (K5: 3500 Zeichen) zu stehen.
 
-## Vorschlag
+## Vorschlag (ursprünglich)
 
 - Beim Anlegen hält der Hub die Blob-Referenz des ersten `session.prompt`-Ereignisses am Session-Record
   (`originPromptRef`, nur Verweis, keine Kopie), geerbt über `handoverFrom` bis zur Wurzel.
@@ -41,3 +41,17 @@ und Kettenübergaben, ohne im Handover-Text (K5: 3500 Zeichen) zu stehen.
 - Tests: Prompt über 1000 Zeichen, zweifache Übergabe, Wiederaufnahme; schlägt ohne Fix fehl.
 
 Berührt Vertrag (`packages/contracts`), DB-Schema (Fixture `db-schema.sql`) und Route-Inventar; eigener PR.
+
+## Umsetzung
+
+Schlanker als vorgeschlagen, ohne Schema-, Vertrags- oder Routenänderung: `SessionHandover.originOf` folgt
+`handoverFrom` (mit Kreisschutz) bis zur Wurzel, liest deren ersten Prompt (auch den ausgelagerten, über den
+Blob) und `buildHandoverPrompt` nimmt diesen statt des Übergabetexts als „Ursprünglichen Auftrag“. Der Text nennt
+`Ursprungs-Session` und `Voller Auftrag: GET /api/sessions/<Wurzel>/blobs/<hash>` (vorhandene Route). Dabei fiel
+auf: ausgelagerte Prompt-Ereignisse tragen kein `payload.kind`, der Auftrag fehlte im Übergabetext bisher ganz
+(„nicht im Verlauf“) — `isPromptEvent` erkennt sie am `preview`. Die Verweiszeilen kommen nach `redactSecrets`,
+weil das 64-stellige Hex des Hashs sonst als Schlüssel geschwärzt würde.
+
+Tests: `apps/hub/test/features/sessions/handover-origin.test.ts` (14 KB Auftrag, Kettenübergabe über zwei Stufen,
+Kreis). Nicht umgesetzt: ein eigener `origin-prompt`-Endpunkt und ein Feld am Record; die vorhandene Blob-Route
+genügt, solange der Auftrag im Event-Log der Wurzel liegt.

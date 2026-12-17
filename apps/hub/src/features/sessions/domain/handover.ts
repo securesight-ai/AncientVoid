@@ -9,6 +9,16 @@ export interface HandoverContext {
   model: string | null;
   /** The provider.error that stopped the run, when there is one. */
   reason?: { title: string; detail: string } | undefined;
+  /** BUG-0409: der erste Prompt der Wurzel einer Übergabekette; der Text der Quelle ist selbst nur ein Übergabetext. */
+  origin?: HandoverOrigin | undefined;
+}
+
+export interface HandoverOrigin {
+  sessionId: string;
+  /** Voller Text, wenn er sich lesen ließ. */
+  text: string | null;
+  /** Blob-Hash des Prompt-Ereignisses, wenn der Text ausgelagert ist. */
+  blobHash: string | null;
 }
 
 const SECRETS: RegExp[] = [
@@ -28,6 +38,13 @@ export function redactSecrets(text: string): string {
 const clip = (text: string, max: number): string => {
   const t = text.replace(/\s+/g, " ").trim();
   return t.length > max ? `${t.slice(0, max - 1)}…` : t;
+};
+
+/** Ein Prompt-Ereignis; ausgelagerte (Blob) tragen kein `kind`, nur den JSON-Anfang in `preview`. */
+export const isPromptEvent = (e: NormalizedEvent): boolean => {
+  if (e.type !== "user") return false;
+  const p = e.payload as { kind?: unknown; preview?: unknown };
+  return p.kind === "session.prompt" || (e.blobRef != null && typeof p.preview === "string" && p.preview.startsWith('{"kind":"session.prompt"'));
 };
 
 const textOf = (e: NormalizedEvent): string => {
@@ -70,6 +87,17 @@ function darkRun(sorted: readonly NormalizedEvent[]): { lines: string[]; branch:
   };
 }
 
+const ORIGIN_MARK = "\u0001ORIGIN";
+
+/** Wo der volle, ungekürzte Auftrag liegt: in der Wurzel-Session, über die vorhandene Blob-Route. */
+function originLines(origin: HandoverOrigin | undefined, sourceId: string | undefined): string[] {
+  if (!origin) return [];
+  const lines: string[] = [];
+  if (origin.sessionId !== sourceId) lines.push(`Ursprungs-Session: ${origin.sessionId}`);
+  if (origin.blobHash) lines.push(`Voller Auftrag: GET /api/sessions/${origin.sessionId}/blobs/${origin.blobHash} (JSON, Feld text)`);
+  return lines;
+}
+
 /** Herkunft aus dem Session-Record. Der Arbeitsort des Ziels wird erst bei create bestimmt. */
 function sourceLines(source: HandoverContext["source"]): string[] {
   if (!source) return [];
@@ -91,7 +119,7 @@ function sourceLines(source: HandoverContext["source"]): string[] {
  */
 export function buildHandoverPrompt(events: readonly NormalizedEvent[], ctx: HandoverContext): string {
   const sorted = [...events].sort((a, b) => a.seq - b.seq);
-  const prompts = sorted.filter((e) => e.type === "user" && (e.payload as { kind?: unknown }).kind === "session.prompt");
+  const prompts = sorted.filter(isPromptEvent);
   const task = prompts[0];
   const lastPrompt = prompts.length > 1 ? prompts.at(-1) : undefined;
   const answers = sorted.filter((e) => e.type === "assistant").slice(-3);
@@ -107,7 +135,8 @@ export function buildHandoverPrompt(events: readonly NormalizedEvent[], ctx: Han
     ...(ctx.reason ? [`Grund: ${ctx.reason.title}. ${clip(ctx.reason.detail, 200)}`] : []),
     "",
     "Ursprünglicher Auftrag:",
-    task ? clip(textOf(task), 1000) : "(nicht im Verlauf)",
+    ctx.origin?.text ? clip(ctx.origin.text, 1000) : task ? clip(textOf(task), 1000) : "(nicht im Verlauf)",
+    ORIGIN_MARK,
     ...sourceLines(ctx.source),
     ...(dark?.lines ?? []),
     ...(lastPrompt ? ["", "Letzte Eingabe:", clip(textOf(lastPrompt), 600)] : []),
@@ -120,6 +149,8 @@ export function buildHandoverPrompt(events: readonly NormalizedEvent[], ctx: Han
       ? `Wechsle auf den Branch (\`git switch ${dark.branch}\`; ist er anderswo ausgecheckt, arbeite dort), prüfe \`git status\` und \`git log\`, wiederhole nichts Erledigtes und führe die Arbeit zu Ende. Merge nur mit ausdrücklichem Auftrag.`
       : "Prüfe den Stand mit `git status` und `git diff`, bevor du fortsetzt. Fehlen Änderungen, kläre die Übernahme aus der Quelle.",
   ];
-  const text = redactSecrets(lines.join("\n"));
+  // Der Blob-Hash ist kein Geheimnis, sähe für redactSecrets aber so aus: die Verweiszeilen kommen danach hinein.
+  const refs = originLines(ctx.origin, ctx.source?.id);
+  const text = redactSecrets(lines.join("\n")).replace(refs.length > 0 ? ORIGIN_MARK : `${ORIGIN_MARK}\n`, refs.join("\n"));
   return text.length > HANDOVER_PROMPT_MAX ? `${text.slice(0, HANDOVER_PROMPT_MAX - 1)}…` : text;
 }

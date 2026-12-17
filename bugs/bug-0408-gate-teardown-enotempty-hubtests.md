@@ -49,3 +49,7 @@ Gate auf dem Stand mit Fix: alle Schritte vor `test:e2e` grün, `npm test` 712 D
   deren Prompt-Ausgabe scrollt die Ansicht nach unten. Das E2E-Terminal braucht eine isolierte Shell-Umgebung.
 - `e2e/specs/repo-galaxie.spec.ts:115` lief im vollen Lauf in das 30-s-Limit, allein 2 von 2 grün (2,6 s):
   lastabhängig, Ursache nicht untersucht.
+- `apps/hub/test/features/fleet/fleet-routing.test.ts` („streams a remote session's events through the home hub“)
+  lieferte einmal im vollen Lauf `[4, 1, 2, 3, 4]` statt `[1, 2, 3, 4, 5]`: ein Live-Ereignis überholt den Replay
+  im Fleet-Tail. Einmal in fünf vollen Läufen, allein 3 von 3 grün. Möglicher Reihenfolgefehler im Produktcode
+  (Replay gegen Live-Push), nicht untersucht, nicht als Flake belegt.
