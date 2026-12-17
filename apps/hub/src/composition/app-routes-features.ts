@@ -22,7 +22,7 @@ import { registerPushRoutes } from "../features/push/presentation/push.routes.ts
 import { registerSttRoutes, registerTtsRoutes } from "../features/voice/index.ts";
 import { wireVoice } from "./voice.ts";
 import { registerTerminalRoutes } from "../features/terminal/index.ts";
-import { registerMediaRoutes } from "../features/media/index.ts";
+import { defaultMediaIo, registerMediaRoutes } from "../features/media/index.ts";
 import { registerPlayerRoutes } from "../features/player/presentation/player.routes.ts";
 import { registerDesktopRoutes } from "../features/desktop/presentation/desktop.routes.ts";
 import { wireBrowser } from "./browser.ts";
@@ -93,7 +93,7 @@ export function registerFeatureRoutes(app: FastifyInstance, deps: LiveDeps, w: A
   else registerUnavailableRoutes(app, "Web Push", UNAVAILABLE_ROUTES.push);
   if (deps.desktop) registerDesktopRoutes(app, { desktop: deps.desktop, tokens: deps.tokens });
   else registerUnavailableRoutes(app, "Desktop-Begleiter", UNAVAILABLE_ROUTES.desktop);
-  if (deps.media) registerMediaRoutes(app, { ...deps.media, settings: deps.settings });
+  if (deps.media) registerMediaRoutes(app, { ...deps.media, settings: deps.settings, io: defaultMediaIo() });
   else registerUnavailableRoutes(app, "Medien-Analyse", UNAVAILABLE_ROUTES.media);
   if (deps.player) registerPlayerRoutes(app, deps.player);
   else registerUnavailableRoutes(app, "Medien-Hub", UNAVAILABLE_ROUTES.player);
