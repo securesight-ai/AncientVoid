@@ -1,6 +1,7 @@
 import { EvalRunInput } from "@ancientvoid/contracts";
 import type { EvalResult, EvalRunInput as EvalRunInputType, EvalSeriesList, RunEstimate, TurnMetric } from "@ancientvoid/contracts";
 import { summariseSeries } from "../application/evaluation-summary.ts";
+import type { RunsIo } from "../application/ports.ts";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { EvaluationLauncher } from "./evaluation-launcher.ts";
@@ -8,10 +9,12 @@ import { EvaluationLauncher } from "./evaluation-launcher.ts";
 /**
  * EPIC-P21 T21.3: measured turns and the estimate for a running one.
  * T106.67: schmales Deps-Interface statt RouteContext (P112 N5).
- * EPIC-P112 T112.35: EvaluationLauncher über RunsIo (Feature-Tür setzt Defaults).
+ * EPIC-P112 T112.35: EvaluationLauncher über RunsIo (aus den Routen-Deps).
  */
 export interface RunsRouteDeps {
   dataDir: string | undefined;
+  /** Datei-/Prozess-I/O dieser Instanz — die Composition reicht `createNodeRunsIo()` durch. */
+  io: RunsIo;
   sessions: {
     get(id: string): { id: string } | undefined;
     turnMetrics(sessionId: string): TurnMetric[];
@@ -23,8 +26,8 @@ export interface RunsRouteDeps {
   };
 }
 
-export function registerRunsRoutes(app: FastifyInstance, { dataDir, sessions }: RunsRouteDeps): void {
-  const launcher = dataDir ? new EvaluationLauncher(dataDir) : null;
+export function registerRunsRoutes(app: FastifyInstance, { dataDir, io, sessions }: RunsRouteDeps): void {
+  const launcher = dataDir ? new EvaluationLauncher(dataDir, io) : null;
   if (launcher) app.addHook("onClose", async () => launcher.close());
 
   app.get("/api/evaluation/runs", async (_req, reply) => {
