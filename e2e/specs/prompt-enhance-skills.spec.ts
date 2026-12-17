@@ -163,3 +163,24 @@ test.describe("Prompt verbessern lokal + Skill-Pflege (EPIC-P68)", () => {
   });
 
 });
+
+test("BUG-0417: Verbessern wartet auf das Projekt", async ({ app }) => {
+  let releaseProjects!: () => void;
+  const projects = new Promise<void>((resolve) => { releaseProjects = resolve; });
+  await app.route("**/api/projects", async (route) => {
+    await projects;
+    await route.continue();
+  });
+  const improve = app.getByRole("button", { name: "Verbessern" });
+  try {
+    await app.getByRole("button", { name: "Neue Session" }).click();
+    await app.getByLabel("Adapter").selectOption("opencode");
+    await app.getByPlaceholder("Refactore den Auth-Flow…").fill("mach die login seite schneller");
+    await expect(improve).toBeDisabled();
+  } finally {
+    releaseProjects();
+  }
+  await expect(improve).toBeEnabled();
+  await improve.click();
+  await expect(app.locator(".enhance-preview")).toContainText("lokal (e2e-model)");
+});

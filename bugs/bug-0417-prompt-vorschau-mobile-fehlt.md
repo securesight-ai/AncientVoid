@@ -1,12 +1,12 @@
 ---
 id: BUG-0417
 slug: prompt-vorschau-mobile-fehlt
-status: open
+status: done
 severity: S2
 area: pwa
 instance: ci
 commit: "ef28a42ec"
-forge: "https://github.com/securesight-ai/AncientVoid/issues/1270"
+forge: "https://github.com/securesight-ai/AncientVoid/issues/1385"
 epic: "EPIC-P68"
 created: 2026-12-17
 reporter: "GitHub Actions"
@@ -45,12 +45,21 @@ nach 10 s vollständig (`element(s) not found`, erwartet „über opencode“).
 Bestehenden Fall in `prompt-enhance-skills.spec.ts:75` isoliert und nach
 dem vorherigen Fall ausführen. Die Prüfung des Wechselgrunds beibehalten.
 
-## Eingrenzung
+## Ursache und Fix
 
-Offen, ob der Request ausbleibt, die Antwort scheitert oder die Anzeige fehlt.
-Die fünf roten Läufe seit dem letzten Erfolg am 14.12. belegen keine gemeinsame Ursache.
+Beide Traces des [Lauf-Tickets #1270](https://github.com/securesight-ai/AncientVoid/issues/1270)
+zeigen denselben POST mit leerem `project`. Der Hub antwortet mit HTTP 400
+(`too_small` für `project`). Auch der lokale Modellfall scheitert im Retry.
 
-## Handoff
+`use-projects.ts:40–52` leert das Projekt bis zur Antwort von `/api/projects`.
+`ComposerActions.tsx:85` erlaubte währenddessen den Klick und
+`useEnhance.ts:28` prüfte nur den Prompt. Beide prüfen jetzt auch den Projektpfad.
+Andere Eingaben bleiben während des Ladens verfügbar.
 
-Trace aus Shard 2 mit Request, Antwort und DOM abgleichen. Nach dem Fix
-zwei aufeinanderfolgende grüne Nightlys auf main in P112 festhalten.
+## Nachweis
+
+`npm run test:e2e -- e2e/specs/prompt-enhance-skills.spec.ts --project=mobile -g BUG-0417`
+hält die Projektantwort zurück. Vor dem Fix war die Taste aktiv (rot).
+Danach bleibt sie bis zur Antwort deaktiviert und die Vorschau erscheint nach
+dem Klick. Die komplette Spec bestand mit sieben Fällen. Die Nightly-Abnahme
+bleibt separat in T112.122 offen.
