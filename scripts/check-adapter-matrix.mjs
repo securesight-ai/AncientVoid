@@ -112,7 +112,7 @@ for (const { id, modulePath, config } of CHECKED) {
 }
 
 // ADR-0018: docs/harness-matrix.md — the per-function matrix, same rule.
-const FEATURE_COLUMNS = ["followUp", "interrupt", "toolGate", "questions", "modelChoice", "agents", "images", "files", "contextFork", "modelSwitch", "permissionModes", "skills"];
+const FEATURE_COLUMNS = ["followUp", "interrupt", "toolGate", "questions", "modelChoice", "agents", "images", "files", "contextFork", "modelSwitch", "turnModel", "permissionModes", "skills"];
 const matrix = await readFile(join(repoRoot, "docs", "harness-matrix.md"), "utf8");
 const block = matrix.split("<!-- harness-matrix:start -->")[1]?.split("<!-- harness-matrix:end -->")[0] ?? "";
 const featureRows = new Map();
@@ -132,6 +132,19 @@ for (const { id, modulePath, config, featureId = id } of [...CHECKED, ...CHECKED
   const caps = createAdapter(config).capabilities();
   const f = caps.features;
   FEATURE_COLUMNS.forEach((key, i) => {
+    if (key === "turnModel") {
+      // ADR-0155: „Einmalzug“ ist eine Textspalte. „nein“ = die Standard-Konfiguration meldet die
+      // Fähigkeit nicht; „Konfiguration“ = erst mit dem Schalter `turnModel: true` meldet sie `restart`
+      // (der Dummy, Träger der Tests); „✓“ = schon die Standard-Konfiguration meldet `restart`.
+      const off = f.turnModel === undefined || f.turnModel === "none";
+      const withSwitch = cells[i] === "Konfiguration" ? (createAdapter({ ...config, turnModel: true }).capabilities().features.turnModel ?? "absent") : "not checked";
+      const fits = cells[i] === "nein" ? off : cells[i] === "Konfiguration" ? off && withSwitch === "restart" : cells[i] === "✓" ? f.turnModel === "restart" : false;
+      if (!fits) {
+        console.error(`FAIL: ${id}.features.turnModel = ${f.turnModel ?? "absent"} (turnModel: true → ${withSwitch}), but docs/harness-matrix.md says "${cells[i]}"`);
+        mismatches++;
+      }
+      return;
+    }
     const text = key === "toolGate" || key === "permissionModes";
     const real = key === "toolGate" ? f.toolGate : key === "modelChoice" ? f.modelChoice === "start" : key === "permissionModes" ? (f.permissionModes.length ? f.permissionModes.join(", ") : "—") : f[key];
     const claimed = text ? cells[i] : SYMBOL_TO_BOOL[cells[i]];

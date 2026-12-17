@@ -98,6 +98,8 @@ export async function runContractTests(
     }
     if (!TOOL_GATES.includes(f.toolGate)) throw new Error(`capabilities.features.toolGate must be one of ${TOOL_GATES.join(", ")}`);
     if (f.modelChoice !== "start" && f.modelChoice !== "none") throw new Error("capabilities.features.modelChoice must be start or none");
+    // ADR-0155: optional — absent or "none" is off, "restart" is the only promise; the contract has no third value.
+    if (f.turnModel !== undefined && f.turnModel !== "none" && f.turnModel !== "restart") throw new Error("capabilities.features.turnModel must be none or restart");
     if (caps.steer !== (f.followUp || f.interrupt)) throw new Error("capabilities.steer must equal features.followUp || features.interrupt");
     if (!caps.tools && f.toolGate !== "none") throw new Error("an adapter without tools has toolGate none");
     // ADR-0140: the unattended form of a turn — a loop passes it as one line, so no whitespace
