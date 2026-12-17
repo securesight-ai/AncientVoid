@@ -20,7 +20,7 @@ Deklarationen. Live-Belege stehen bei den jeweiligen Adapterpfaden.
 <!-- harness-matrix:start -->
 | Adapter | geprüfte CLI | Folgeprompt | Anhalten | Tool-Gate | Rückfragen | Modellwahl | Agenten | Bilder | Dateien | Abzweig | Modell wechseln | Einmalzug | Modi | Skills | Commands (scope) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| claude | 2.1.280 | ✓ | ✓ | native | ✓ | ✓ | ✓ | ✓ | ✓ | — | ✓ | nein | auto, manual, plan, acceptEdits, dontAsk, bypassPermissions | ✓ | `/clear:both`, `/compact:both` |
+| claude | 2.1.280 | ✓ | ✓ | native | ✓ | ✓ | ✓ | ✓ | ✓ | — | ✓ | ✓ | auto, manual, plan, acceptEdits, dontAsk, bypassPermissions | ✓ | `/clear:both`, `/compact:both` |
 | codex | 0.156.1 `app-server` | ✓ | ✓ | native | ✓ | ✓ | — | ✓ | ✓ | — | — | nein | — | — | `/compact:steer` |
 | opencode | 1.18.32 | ✓ | ✓ | allowlist | — | ✓ | ✓ | ✓ | ✓ | — | — | nein | — | ✓ | — |
 | copilot | 1.0.88 | ✓ | ✓ | bypass | — | ✓ | ✓ | — | — | — | — | nein | — | — | — |
@@ -55,7 +55,17 @@ Deklarationen. Live-Belege stehen bei den jeweiligen Adapterpfaden.
   `apps/hub/test/modules/approvals/tool-permissions.test.ts`, Brücke
   `apps/gateway-mcp/test/permission.test.ts`, E2E `harness.spec.ts` (Erlauben,
   Ablehnen, Rückfrage). `permissionPrompts: "off"` → `allowlist`,
-  `--dangerously-skip-permissions` → `bypass`.
+  `--dangerously-skip-permissions` → `bypass`. Einmalzug (ADR-0155, T117.5):
+  live gegen **Claude Code 2.1.351** am 17.12.2026, sechs Aufrufe —
+  `--resume <id> --model opus` läuft auf `claude-opus-5-5` (Init-Zeile, dieselbe
+  Session-ID); ein Fortsetzen **ohne** `--model` bleibt auf `claude-opus-5-5`
+  (die CLI merkt sich das Modell der letzten Zug — der Adapter übergibt die
+  dauerhafte Wahl deshalb bei jedem normalen Start und lehnt den Einmalzug ohne
+  sie ab); ein vollständiger Modellname wird auf Resume angenommen; ein
+  unbekanntes Modell endet mit `result.is_error` und Exit 1. Am Prozess-Stub:
+  `packages/adapters/claude/test/one-turn.test.ts` (A/B/A, Fehler, Abbruch,
+  Wiederanlauf); durch den Hub mit steuerbarem Runner:
+  `apps/hub/test/features/sessions/turn-choice-claude.integration.test.ts`.
 - **codex:** Standard ist seit T7.2 `mode: "app-server"` — ein dauerhafter
   `codex app-server` je Session: Befehle und Dateiänderungen fragen vorher
   (`approvalPolicy: "untrusted"`, nie „für die Session erlauben“), Rückfragen
