@@ -10503,6 +10503,16 @@
       "en": "turns ~{med}"
     },
     {
+      "key": "session.turn_model_unconfirmed",
+      "de": "Modell nicht angewendet — der Hub kennt die Wahl nicht",
+      "en": "Model not applied — the hub does not know the choice"
+    },
+    {
+      "key": "session.turn_model_with",
+      "de": "mit {model}",
+      "en": "with {model}"
+    },
+    {
       "key": "session.uncommitted_changes",
       "match": "Nicht committete Änderungen",
       "de": "Nicht committete Änderungen",
