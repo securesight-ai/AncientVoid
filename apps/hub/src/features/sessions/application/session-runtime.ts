@@ -4,7 +4,7 @@
  */
 import type {
   PromptAttachment, ToolPermissionPoll, ToolPermissionRequest,
-  AdapterContext, EmittedEvent, HubLogger, HubMetrics, NormalizedEvent, SessionRecord,
+  AdapterContext, EmittedEvent, HubLogger, HubMetrics, NormalizedEvent, SessionRecord, SessionSpec,
   SessionStatus, SteerInput, Ack, WorkerRunner, ReportingSink, DiscoverySource,
   HubNotification, NotificationAction, PendingOperation, RunEstimate,
   TurnMetric, MainSyncSettings, AccessState, SessionActivity, EvalResult, EvalRunInput,
@@ -39,7 +39,8 @@ import type { SessionsOptions } from "./sessions-options.ts";
 import type { SessionSteer } from "./session-steer.ts";
 import type { SessionQueueFlow } from "./session-queue-flow.ts";
 import type { SessionHandover } from "./handover-session.ts";
-import type { HandoverLeadInput, HandoverP21Input, HandoverProgram } from "./handover-lead.ts";
+import type { HandoverLeadInput, HandoverP21Input, HandoverProgram, LeadMoveOutcome } from "./handover-lead.ts";
+import type { LeadMove } from "./handover-move.ts";
 import type { SessionInterruption } from "./session-interruption.ts";
 import type { SessionRecovery } from "./session-recovery.ts";
 import type { SessionActivities } from "./session-activity.ts";
@@ -69,6 +70,11 @@ export interface SessionRuntimeHost {
   steer(sessionId: string, input: SteerInput, actor?: string, meta?: SteerMeta): Promise<Ack>;
   resolveWorkspaceSetup(op: PendingOperation, decidedByLabel?: string): Promise<Ack>;
   openStopped(sessionId: string): LiveSession | undefined;
+  /** EPIC-P117 T117.14: die Wege des Führungswechsels an Ziel und Archiv (ADR-0155 §4). */
+  launchAdapter(session: LiveSession, startSpec: SessionSpec): Promise<Ack>;
+  archive(sessionId: string, archived: boolean, actor?: string): Promise<SessionRecord>;
+  claimDirectCheckout(session: LiveSession): string | null;
+  gateWorkspace(session: LiveSession, baseSha: string, startSpec: SessionSpec, actor?: string): Promise<boolean>;
   failWorkspace(session: LiveSession, manifestHash: string | null, baseSha: string, failure: { step: string; kind: string; exitCode?: number; detail?: string; logBlobRef: string | null }): Promise<void>;
   canDrain(session: LiveSession): boolean;
   gebeInferenzFrei(session: LiveSession): void;
@@ -113,6 +119,14 @@ export class SessionRuntime {
     return this.host.resolveWorkspaceSetup(op, decidedByLabel);
   }
   openStopped(sessionId: string): LiveSession | undefined { return this.host.openStopped(sessionId); }
+  launchAdapter(session: LiveSession, startSpec: SessionSpec): Promise<Ack> {
+    return this.host.launchAdapter(session, startSpec);
+  }
+  archive(sessionId: string, archived: boolean, actor?: string): Promise<SessionRecord> { return this.host.archive(sessionId, archived, actor); }
+  claimDirectCheckout(session: LiveSession): string | null { return this.host.claimDirectCheckout(session); }
+  gateWorkspace(session: LiveSession, baseSha: string, startSpec: SessionSpec, actor?: string): Promise<boolean> {
+    return this.host.gateWorkspace(session, baseSha, startSpec, actor);
+  }
   failWorkspace(session: LiveSession, manifestHash: string | null, baseSha: string, failure: { step: string; kind: string; exitCode?: number; detail?: string; logBlobRef: string | null }): Promise<void> {
     return this.host.failWorkspace(session, manifestHash, baseSha, failure);
   }
@@ -132,6 +146,7 @@ export class SessionRuntime {
   uncertainQueue!: Set<string>;
   frameSubscribers!: Map<string, Set<(frames: WsStreamFrames) => void>>;
   recovery!: SessionRecovery;
+  leadMoveUC!: LeadMove;
   activityTracker!: SessionActivities;
   steerUC!: SessionSteer;
   queueFlowUC!: SessionQueueFlow;
@@ -279,8 +294,8 @@ export class SessionRuntime {
   async handoverDraft(sessionId: string) { return this.handoverUC.draft(sessionId); }
   handover(sessionId: string, input: HandoverP21Input, actor?: string, options?: { allowSecrets?: boolean }): Promise<SessionRecord>;
   /** EPIC-P117 T117.13: der manuelle Führungswechsel (ADR-0155 §4) — er legt keine Session an, das Ziel bestimmt T117.14. */
-  handover(sessionId: string, input: HandoverLeadInput, actor?: string, options?: { allowSecrets?: boolean }): Promise<void>;
-  async handover(sessionId: string, input: HandoverProgram, actor?: string, options: { allowSecrets?: boolean } = {}): Promise<SessionRecord | void> {
+  handover(sessionId: string, input: HandoverLeadInput, actor?: string, options?: { allowSecrets?: boolean }): Promise<void | LeadMoveOutcome>;
+  async handover(sessionId: string, input: HandoverProgram, actor?: string, options: { allowSecrets?: boolean } = {}): Promise<SessionRecord | LeadMoveOutcome | void> {
     return this.handoverUC.execute(sessionId, input, actor, options);
   }
   /** EPIC-P117 T117.9: Vorschau und Versand der Zweitmeinung (ADR-0155 §3) — ohne Häfen laut 501, nie stillos. */

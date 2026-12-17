@@ -315,6 +315,10 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     stop: (id, a) => lifecycleUC.stop.execute(id, a),
     steer: (id, i, a, m) => steeringUC.steer.execute(id, i, a, m),
     resolveWorkspaceSetup: (op, d) => uc.workspace.workplaceUC.resolveWorkspaceSetup(op, d),
+    launchAdapter: (s, spec) => uc.workspace.startUC.launchAdapter(s, spec), // EPIC-P117 T117.14
+    archive: (id, archived, actor) => lifecycleUC.archive.execute(id, archived, actor),
+    claimDirectCheckout: (s) => uc.workspace.workplaceUC.claimDirectCheckout(s),
+    gateWorkspace: (s, baseSha, spec, actor) => uc.workspace.workplaceUC.gateWorkspace(s, baseSha, spec, actor),
     openStopped: (id) => uc.open.openStopped(id),
     failWorkspace: (s, h, b, f) => uc.workspace.workplaceUC.failWorkspace(s, h, b, f),
     canDrain: (s) => uc.queueFlow.canDrain(s),

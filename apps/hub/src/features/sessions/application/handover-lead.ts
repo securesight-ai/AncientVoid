@@ -1,6 +1,7 @@
 /**
  * EPIC-P117 T117.13 — der manuelle Führungswechsel an der Übergabe (ADR-0155 §4): Programm,
- * Port und die reinen Regeln davor. Kein I/O. Der fünf stufige Wechsel selbst ist T117.14.
+ * Port und die reinen Regeln davor. Kein I/O. Der fünf stufige Wechsel selbst ist T117.14
+ * (`handover-move.ts`).
  */
 import type { LeadTarget, SessionRecord } from "@ancientvoid/contracts";
 import type { LeadProjection } from "../domain/session-links.ts";
@@ -15,7 +16,7 @@ export interface HandoverP21Input {
 }
 
 /** Der Auftrag an den Port: Auftrags-ID, Ziel und der (bearbeitete) Übergabetext. */
-interface LeadMoveRequest {
+export interface LeadMoveRequest {
   requestId: string;
   target: LeadTarget;
   prompt: string;
@@ -29,9 +30,21 @@ export interface HandoverLeadInput extends LeadMoveRequest {
 /** Was `execute` der Übergabe ausführt: P21 oder den Führungsweg. */
 export type HandoverProgram = HandoverP21Input | HandoverLeadInput;
 
-/** Der Wechsel aus ADR-0155 §4 — Vorbereiten, Ziel, Entschärfen, Verbuchen, Starten. Umsetzung: T117.14. */
+/** Der angekommene Wechsel: `to` ist die Session, die jetzt führt. */
+export interface LeadMoveOutcome {
+  requestId: string;
+  from: string;
+  target: LeadTarget;
+  to: string;
+  state: "arrived";
+}
+
+/** Der Wechsel aus ADR-0155 §4 — Vorbereiten, Ziel, Entschärfen, Verbuchen, Starten (Umsetzung: `LeadMove`). */
 export interface LeadMovePort {
-  moveLead(sourceId: string, request: LeadMoveRequest, actor?: string): Promise<void>;
+  /** Ein Port, der nur zählt, meldet nichts (`void`); die Umsetzung meldet den Ausgang. */
+  moveLead(sourceId: string, request: LeadMoveRequest, actor?: string): Promise<void | LeadMoveOutcome>;
+  /** EPIC-P117 T117.14: an dieser Quelle (oder ihrem Ziel) läuft gerade ein Wechsel dieses Hublaufs. */
+  isMoving?(sessionId: string): boolean;
 }
 
 /** Der Hub hat keinen Wechsel gebunden: er sagt es laut (die Route antwortet 501), statt P21 zu spielen oder so zu tun, als wäre gewechselt. */
@@ -42,7 +55,34 @@ export class LeadMoveUnavailableError extends Error {
   }
 }
 
-/** Lauter Null-Port, bis T117.14 die Umsetzung bindet (ADR-0146 D9: abgeschaltet heißt hörbar, nie stilles No-op). */
+/**
+ * 409 — die Quelle kann diesen Auftrag nicht annehmen: ein zweiter Wechsel läuft, dieselbe Auftrags-ID
+ * trägt anderen Inhalt, die Quelle führt nicht, oder der Stand ist unklar und gesperrt.
+ */
+export class LeadMoveConflictError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "LeadMoveConflictError";
+  }
+}
+
+/** Sicherer Fehlschlag (ADR-0155 §4, Schritt 2 oder 5): die Quelle ist wieder frei, der Grund steht als `lead_move_failed` im Journal. */
+export class LeadMoveFailedError extends Error {
+  readonly reason: string;
+  constructor(message: string, reason: string) {
+    super(message);
+    this.name = "LeadMoveFailedError";
+    this.reason = reason;
+  }
+}
+
+/**
+ * EPIC-P117 T117.14: `SessionsOptions.leadMove === INTERNAL_LEAD_MOVE` wählt die Umsetzung im Feature —
+ * die Composition bindet sie so. Ein eigener Port ersetzt sie (Tests); fehlt beides, bleibt es laut 501.
+ */
+export const INTERNAL_LEAD_MOVE = "internal" as const;
+
+/** Lauter Null-Port, solange die Composition keinen Wechsel bindet (ADR-0146 D9: abgeschaltet heißt hörbar, nie stilles No-op). */
 export const unboundLeadMove: LeadMovePort = {
   moveLead: () => Promise.reject(new LeadMoveUnavailableError()),
 };

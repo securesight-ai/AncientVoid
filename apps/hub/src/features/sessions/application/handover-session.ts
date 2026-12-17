@@ -26,8 +26,10 @@ import type {
 import {
   busyRefusal,
   leadTargetRefusal,
+  LeadMoveConflictError,
   type HandoverLeadInput,
   type HandoverProgram,
+  type LeadMoveOutcome,
   type LeadMovePort,
 } from "./handover-lead.ts";
 
@@ -52,7 +54,7 @@ export interface SessionHandoverDeps {
     reason: SessionRecord["parkReason"],
     actor?: string,
   ) => Promise<void>;
-  /** EPIC-P117 T117.13: der fünf stufige Wechsel (ADR-0155 §4); ohne Bindung wirft er laut. */
+  /** EPIC-P117 T117.13/T117.14: der fünf stufige Wechsel (ADR-0155 §4); ohne Bindung wirft er laut. */
   leadMove: LeadMovePort;
   /** EPIC-P117 T117.13: wie viele Nachrichten der Session vorgemerkt sind — eine volle Warteschlange ist nicht ruhig. */
   queued: (sessionId: string) => number;
@@ -127,7 +129,7 @@ export class SessionHandover {
     input: HandoverProgram,
     actor?: string,
     options: { allowSecrets?: boolean } = {},
-  ): Promise<SessionRecord | void> {
+  ): Promise<SessionRecord | LeadMoveOutcome | void> {
     if (input.program === "lead") return this.moveLead(sessionId, input, actor, options);
     const held = options.allowSecrets ? null : this.deps.secretHold(input.prompt);
     if (held) throw held;
@@ -234,16 +236,18 @@ export class SessionHandover {
    * Session-Kette der Quelle — ein Prompt in Zustellung kommt ihm nicht zuvor. Die Prüfung steht in
    * der Kette unmittelbar vor dem Port: was abgelehnt wird, erreicht ihn nie und lässt die Quelle
    * unberührt — sie wird für die Übergabe nie gestoppt.
+   * EPIC-P117 T117.14: der Wechsel meldet seinen Ausgang; ein zweiter an derselben Quelle läuft nie nebenher (409, ohne die Kette abzuwarten).
    */
   private async moveLead(
     sessionId: string,
     input: HandoverLeadInput,
     actor: string | undefined,
     options: { allowSecrets?: boolean },
-  ): Promise<void> {
+  ): Promise<void | LeadMoveOutcome> {
     const held = options.allowSecrets ? null : this.deps.secretHold(input.prompt);
     if (held) throw held;
     this.record(sessionId);
+    if (this.deps.leadMove.isMoving?.(sessionId)) throw new LeadMoveConflictError("Übergabe läuft bereits — diese Quelle wechselt gerade ihre Führung.");
     if (input.prompt.length === 0 || input.prompt.length > HANDOVER_PROMPT_MAX) {
       throw new Error(`handover prompt must be 1–${HANDOVER_PROMPT_MAX} characters`);
     }
@@ -252,7 +256,7 @@ export class SessionHandover {
       // Die Quelle steht unmittelbar vor dem Port: vor dem Aufruf darf nichts mehr dazwischenkommen.
       const busy = busyRefusal("Die Quelle", this.record(sessionId).status, this.deps.queued(sessionId));
       if (busy) throw new Error(`Übergabe abgelehnt: ${busy}`);
-      await this.deps.leadMove.moveLead(
+      return this.deps.leadMove.moveLead(
         sessionId,
         { requestId: input.requestId, target: input.target, prompt: input.prompt },
         actor,

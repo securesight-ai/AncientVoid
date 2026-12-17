@@ -11,6 +11,7 @@ import {
   type SessionRulesState,
   type SessionStatus,
 } from "@ancientvoid/contracts";
+import type { LeadStand } from "./session-links.ts";
 
 export const WRITER_LEASE_MS = 30_000;
 
@@ -53,6 +54,8 @@ export interface SteerMeta {
   fromQueue?: boolean;
   /** EPIC-P97 T97.3: "send anyway", or a text the hub composed from content already shown. */
   allowSecrets?: boolean;
+  /** EPIC-P117 T117.14 (ADR-0155 §4, Schritt 5): der Führungswechsel liefert den Übergabetext an sein Ziel — nur dieser Auftrag darf ein gesperrtes Ziel starten. Niemals von außen setzbar. */
+  leadLaunch?: string;
   /** EPIC-P117 T117.4: kommt aus einer erteilten Schritt-Freigabe — das Gate läuft nicht erneut, das Echo trägt die Freigabe. */
   approvalId?: string;
 }
@@ -76,6 +79,8 @@ export interface LiveSession {
   accessHinted?: boolean;
   /** EPIC-P114: zuletzt zugestellte Sitzungsregeln; undefined = noch nicht aus dem Journal gelesen. */
   rules?: { last: SessionRulesState | null; reason: SessionRulesReason };
+  /** EPIC-P117 T117.14 (ADR-0155 §4): die Führung dieser Session, aus dem Journal gefaltet (K7) — undefined = noch nicht gelesen. */
+  lead?: LeadStand;
   lifecycle?: Promise<void>;
   turnFailed?: boolean;
   /** ADR-0015 Nachtrag 2026-11-15: Provider-Fehler dieses Laufs, zurückgehalten
@@ -160,6 +165,8 @@ export interface SessionCreateOptions {
   workInProject?: boolean;
   /** EPIC-P97 T97.3: do not hold a start prompt containing a secret. */
   allowSecrets?: boolean;
+  /** EPIC-P117 T117.14 (ADR-0155 §4, Schritt 2): Ziel eines Führungswechsels — Record und `session.created` (mit `lead`) ohne Start; der Wechsel startet es (Schritt 5). */
+  lead?: { requestId: string };
   naming?: Pick<SessionRecord, "originIntent" | "focus" | "handoverFrom"> & { title: string | null };
 }
 

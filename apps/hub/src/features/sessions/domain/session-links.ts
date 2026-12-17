@@ -2,12 +2,15 @@ import {
   SECOND_OPINION_FINAL,
   LeadCreated,
   LeadEvent,
+  LeadMovedEvent,
+  LeadMovingEvent,
   SecondOpinionLinkEvent,
   type LeadState,
   type NormalizedEvent,
   type SecondOpinionRequest,
   type SecondOpinionResult,
   type SecondOpinionState,
+  type LeadTarget,
   type SessionRecord,
 } from "@ancientvoid/contracts";
 
@@ -155,6 +158,47 @@ export function foldLead(state: LeadProjection, events: readonly NormalizedEvent
     else lead = next;
   }
   return { state: lead, ignored, unreadable };
+}
+
+/**
+ * EPIC-P117 T117.14: die Führung als Stand am Laufzeitobjekt — `foldLead` dazu, was der Wechsel und
+ * der Wächter über die Session wissen müssen. In-memory; die Wahrheit bleibt das Journal (K7).
+ */
+export interface LeadStand {
+  readonly state: LeadState;
+  readonly unreadable: number;
+  /** Der letzte angemeldete Wechsel (`session.lead_moving`): Auftrag und Ziel; null = noch keiner. */
+  readonly open: { requestId: string; target: LeadTarget } | null;
+  /** Wohin diese Session die Führung abgegeben hat (`session.lead_moved.to`). */
+  readonly movedTo: string | null;
+  /** Als Ziel eines Wechsels angelegt: die Auftrags-ID aus `session.created.lead`; null = eine eigene Session. */
+  readonly createdFor: string | null;
+  /** EPIC-P117 T117.14: eine technische Session (ADR-0155 §3: `session.created.technical`, wie das Prädikat aus T117.4) — nach ihrem ersten Start nimmt sie nichts mehr an. Ein Ziel der Führung ist hier nicht technical: seine Sperre ist der Zustand `locked`, und die endet mit der Ankunft. */
+  readonly technical: boolean;
+  readonly launched: boolean;
+}
+
+export function createLeadStand(): LeadStand {
+  return { state: "leading", unreadable: 0, open: null, movedTo: null, createdFor: null, technical: false, launched: false };
+}
+
+export function foldLeadStand(state: LeadStand, events: readonly NormalizedEvent[]): LeadStand {
+  const lead = foldLead({ state: state.state, ignored: 0, unreadable: state.unreadable }, events);
+  let { open, movedTo, createdFor, launched, technical } = state;
+  for (const event of events) {
+    if (event.type !== "system") continue;
+    if (event.payload.kind === "session.started" || event.payload.kind === "session.continued") launched = true;
+    if (event.payload.kind === "session.created" && event.payload.technical != null) technical = true;
+    const moving = event.payload.kind === "session.lead_moving" ? LeadMovingEvent.safeParse(event.payload) : null;
+    if (moving?.success) open = { requestId: moving.data.requestId, target: moving.data.target };
+    const moved = event.payload.kind === "session.lead_moved" ? LeadMovedEvent.safeParse(event.payload) : null;
+    if (moved?.success) movedTo = moved.data.to;
+    if (event.payload.kind === "session.created" && createdFor === null) {
+      const created = LeadCreated.safeParse(event.payload.lead);
+      if (created.success) createdFor = created.data.requestId;
+    }
+  }
+  return { state: lead.state, unreadable: lead.unreadable, open, movedTo, createdFor, technical, launched };
 }
 
 /**

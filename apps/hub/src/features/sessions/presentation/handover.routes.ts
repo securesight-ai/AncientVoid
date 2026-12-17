@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import { LeadMoveUnavailableError, type HandoverLeadInput, type HandoverProgram } from "../application/handover-lead.ts";
+import { LeadMoveConflictError, LeadMoveUnavailableError, type HandoverLeadInput, type HandoverProgram } from "../application/handover-lead.ts";
 import { allowsSecrets, sendHold } from "./secret-hold.ts";
 import type { SessionsRouteDeps } from "./route-deps.ts";
 
@@ -85,14 +85,17 @@ export function registerHandoverRoutes(app: FastifyInstance, ctx: SessionsRouteD
     try {
       // EPIC-P117 T117.13: der Führungsweg legt keine Session an — die Antwort ist der Auftrag, den der Port ausgeführt hat.
       if (parsed.data.program === "lead") {
-        await sessions.handover(id, parsed.data, callerLabel(req) ?? undefined, { allowSecrets: true });
-        return reply.code(200).send({ requestId: parsed.data.requestId, from: id, target: parsed.data.target });
+        const outcome = await sessions.handover(id, parsed.data, callerLabel(req) ?? undefined, { allowSecrets: true });
+        // EPIC-P117 T117.14: die Umsetzung meldet die Session, die jetzt führt; ein Port, der nur zählt, meldet nichts.
+        return reply.code(200).send({ requestId: parsed.data.requestId, from: id, target: parsed.data.target, ...(outcome ? { to: outcome.to, state: outcome.state } : {}) });
       }
       const record = await sessions.handover(id, parsed.data, callerLabel(req) ?? undefined, { allowSecrets: true });
       return reply.code(201).send({ ...record, hostId });
     } catch (err) {
       // Ohne gebundenen Wechsel ist die Route ehrlich: 501 — nie ein P21 daneben.
       if (err instanceof LeadMoveUnavailableError) return reply.code(501).send({ error: err.message });
+      // EPIC-P117 T117.14: Konflikt am Zustand der Quelle — zweiter Wechsel, anderer Inhalt unter derselber Auftrags-ID, nicht führend, unklar.
+      if (err instanceof LeadMoveConflictError) return reply.code(409).send({ error: err.message });
       return reply.code(422).send({ error: err instanceof Error ? err.message : String(err) });
     }
   });

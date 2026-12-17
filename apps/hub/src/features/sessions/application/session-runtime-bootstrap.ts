@@ -15,7 +15,8 @@ import { SessionMetrics } from "./session-metrics.ts";
 import { SessionArtifacts } from "./session-artifacts.ts";
 import { SessionTitles } from "./session-titles.ts";
 import { SessionHandover } from "./handover-session.ts";
-import { unboundLeadMove } from "./handover-lead.ts";
+import { INTERNAL_LEAD_MOVE, unboundLeadMove } from "./handover-lead.ts";
+import { LeadMove } from "./handover-move.ts";
 import { SessionEmit } from "./session-emit.ts";
 import { SessionTurn } from "./session-turn.ts";
 import { SessionRules } from "./session-rules.ts";
@@ -231,7 +232,9 @@ export function bootstrapSessionRuntime(rt: SessionRuntime, opts: SessionsOption
     create: (spec, actor, options) => rt.create(spec, actor, options),
     emitEvents: (session, events) => rt.emitEvents(session, events),
     parkFor: (session, reason, actor) => rt.parkFor(session, reason, actor),
-    leadMove: opts.leadMove ?? unboundLeadMove,
+    leadMove: opts.leadMove === INTERNAL_LEAD_MOVE
+      ? { moveLead: (id, request, actor) => rt.leadMoveUC.moveLead(id, request, actor), isMoving: (id) => rt.leadMoveUC.isMoving(id) }
+      : (opts.leadMove ?? unboundLeadMove),
     queued: (sessionId) => rt.queue.count(sessionId),
     // `queueFlowUC` entsteht erst in createSessionsService — gelesen wird es erst beim Aufruf.
     chainWork: (sessionId, work) => rt.queueFlowUC.chainWork(sessionId, work),
@@ -306,6 +309,28 @@ export function bootstrapSessionRuntime(rt: SessionRuntime, opts: SessionsOption
       })
     : undefined;
 
+  // EPIC-P117 T117.14 (ADR-0155 §4): der Wechsel — gelesen wird alles erst beim Aufruf, nachdem die Use-Cases stehen.
+  const journal = async (sessionId: string, kind: string, payload: Record<string, unknown>) => {
+    const session = rt.live.get(sessionId) ?? rt.openStopped(sessionId);
+    if (session) return rt.emitSystem(session, kind, payload);
+    const record = rt.get(sessionId);
+    if (!record) throw new Error("unknown session");
+    await rt.appendCold(record, kind, payload);
+  };
+  rt.leadMoveUC = new LeadMove({
+    live: rt.live, store: rt.store, list: () => rt.list(), get: (id) => rt.get(id),
+    queued: (sessionId) => rt.queue.count(sessionId), journal,
+    create: (spec, actor, options) => rt.create(spec, actor, options),
+    stop: (sessionId, actor) => rt.stop(sessionId, actor),
+    archive: (sessionId, archived, actor) => rt.archive(sessionId, archived, actor),
+    emitPrompt: (session, text, actor) => rt.emitPrompt(session, text, actor),
+    launchAdapter: (session, spec) => rt.launchAdapter(session, spec),
+    steerNow: (sessionId, input, actor, meta) => rt.steerUC.steerNow(sessionId, input, actor, meta),
+    chainWork: (sessionId, work) => rt.queueFlowUC.chainWork(sessionId, work),
+    claimDirectCheckout: (session) => rt.claimDirectCheckout(session),
+    gateWorkspace: (session, baseSha, spec, actor) => rt.gateWorkspace(session, baseSha, spec, actor),
+    ...(observability.leadMoveSteps ? { steps: observability.leadMoveSteps } : {}),
+  });
   rt.emitUC = new SessionEmit({
     rules: rt.rules,
     store: rt.store,
