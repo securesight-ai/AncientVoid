@@ -5,6 +5,7 @@
 import { ActivityReport, LOOP_ARG, loopAdapterId } from "@ancientvoid/contracts";
 import type { FastifyInstance } from "fastify";
 import { allowsSecrets, isSecretHeld, sendHold } from "./secret-hold.ts";
+import { traegtInternenAufruf } from "../domain/second-opinion-rules.ts";
 import type { PcLiveLookup, ProjectPathGuard } from "../application/ports.ts";
 import type { SessionsService } from "../application/sessions-service.ts";
 import { CreateSessionBody } from "./route-bodies.ts";
@@ -67,6 +68,10 @@ export function registerSessionsRoutes(
     // ADR-0155 §3: `args.turnModel`/`args.oneTurn` setzt nur der Hub — vor jedem Ordner, Antrag und Start.
     const internal = internalArgsRefusal(parsed.data.args);
     if (internal) return reply.code(422).send({ error: internal });
+    // ADR-0155 §3: `args.secondOpinion` ist ein interner Aufruf — ein technisches Ziel entsteht nur über die Zweitmeinung.
+    if (traegtInternenAufruf(parsed.data.args)) {
+      return reply.code(422).send({ error: "args.secondOpinion ist ein interner Aufruf — Zweitmeinung über /second-opinion beauftragen" });
+    }
     // T1.5-4/AC-P1.5-5: a client (a phone on the tailnet) never gets to
     // start a session outside the configured roots — ADR-0001's allowlist
     // pattern ("never trust a client-supplied path at face value").
