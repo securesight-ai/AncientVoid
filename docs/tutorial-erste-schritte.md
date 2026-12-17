@@ -2,14 +2,16 @@
 
 **Art:** tutorial
 
-Stand 2026-12-15 (Review der beobachteten Bereiche: `setup.sh`, `hubctl`, `apps/pwa/src/app/`,
+Stand 2026-12-17 (Review der beobachteten Bereiche: `setup.sh`, `hubctl`, `apps/pwa/src/app/`,
 Tailscale-Skript — Ablauf hält: `hubctl` importiert nur noch Feature-Türen, `app/main.tsx` ist in Hooks
 zerlegt, Befehle und Ausgaben bleiben gleich; P112-Welle-1-Schichten in `app/` ändern den Erststart nicht;
 Stop-Knopf heißt „Stop“, nicht „Stopp“). Der Erststart führt vom Setup-Wizard über den Device-Token
 zur ersten Session mit dem eingebauten Übungsagenten. Titel und ursprünglicher
 Auftrag lassen sich durch Antippen im Sitzungskopf vollständig lesen. In der
 Übersicht bleiben die Karten unverändert; verfügbare VCS-Kürzel sitzen unten
-links und öffnen die Session-Registerkarte oder die externe Forge.
+links und öffnen die Session-Registerkarte oder die externe Forge; die Einmalwahl im Composer (T117.6)
+und die Zweitmeinung an Antwort und Diff (T117.12) sind Aktionen in der laufenden Sitzung und ändern den
+Erststart nicht).
 
 Ziel: Du hast einen laufenden Hub, dein Handy zeigt ihn an, und du hast von
 dort aus eine Nachricht an eine laufende Agent-Session geschickt. Wir nehmen
