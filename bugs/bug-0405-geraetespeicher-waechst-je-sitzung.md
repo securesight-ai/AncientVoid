@@ -1,7 +1,7 @@
 ---
 id: BUG-0405
 slug: geraetespeicher-waechst-je-sitzung
-status: open
+status: done
 severity: S4
 area: pwa
 instance: dev
@@ -111,4 +111,32 @@ Zeilen gelten für den Beobachtungsstand `169b93c57` wie für `main`
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (URL in `forge:`)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix` (PR #1355)
+
+## Fix (16.12.2026)
+
+**Ursache:** `apps/pwa/src/features/session/infrastructure/device-store.ts:77` —
+`writeReviewOutbox` setzt immer, eine leere Liste bleibt als Eintrag stehen;
+`apps/pwa/src/shared/session/token.ts:12-17` — die Präfixliste beim Tokenwechsel
+nennt Statusnotiz (`ancientvoid.status-note.*`) und Ausgangskorb
+(`av-review-outbox-*`) nicht.
+
+**Änderung:** `writeReviewOutbox(id, [])` löscht den Schlüssel; `setToken` räumt
+beim Wechsel zusätzlich Statusnotizen und Ausgangskörbe ab. Entwurf
+(`device-store.ts:37-40`) und Statusnotiz (`:61-64`) löschen bei leerem Inhalt
+bereits. Nicht geändert: je Sitzung mit Inhalt bleibt je ein Eintrag stehen
+(das ist der gewollte Zustand); die werfenden Schreiber bei voller Quota
+(`writeDraft` ohne `try/catch` in `draft.ts:117`) sind ein eigener Defekt.
+
+**Test:** neu `apps/pwa/test/features/session/device-store.test.ts` (rot ohne Fix:
+`expected [ 'av-review-outbox-s1' ] to deeply equal []`,
+`expected [ 'ancientvoid.status-note.s1' ] to deeply equal []`): reines Lesen legt
+keinen Schlüssel an, leerer Ausgangskorb löscht, 30 geleerte Sitzungen hinterlassen
+nichts, Tokenwechsel räumt Entwurf/Statusnotiz/Ausgangskorb und lässt Geräte-
+Einstellungen (`filter`, `controlsHidden`) stehen, dasselbe Token räumt nichts.
+
+**Gates:** `npx vitest run` device-store, session-token, seen, event-filter,
+hand-over (5 Dateien, 30 Tests grün); `npm -w @ancientvoid/pwa run build`;
+`npm run lint`; `npm run typecheck`; `npm run check:max-lines`; `npm run check:ids`.
+
+**PR:** https://github.com/securesight-ai/AncientVoid/pull/1355

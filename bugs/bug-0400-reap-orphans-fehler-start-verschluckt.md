@@ -1,7 +1,7 @@
 ---
 id: BUG-0400
 slug: reap-orphans-fehler-start-verschluckt
-status: open
+status: done
 severity: S4
 area: server
 instance: dev
@@ -77,4 +77,22 @@ der Fehler wird im Log gemeldet“. Verwandt: BUG-0019, BUG-0387.
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (URL in `forge:`)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix` erledigt (PR #1349)
+
+## Fix (16.12.2026)
+
+**Ursache:** `apps/hub/src/features/sessions/application/session-recover.ts`, `recoverAll` —
+`.catch(() => [])` auf `runner.reapOrphans`: eine Ablehnung wurde zu `reaped: []`, ohne Logzeile.
+
+**Änderung:** Die Ablehnung wird als `logger.warn("orphan reap failed", { err })` gemeldet; das
+Ergebnis bleibt bei `reaped: []`, damit der Start nicht an einem Räumlauf scheitert. Der
+Ablehnungspfad ist mit den mitgelieferten Runnern weiterhin nicht erreichbar (latent).
+
+**Test:** `apps/hub/test/features/sessions/recovery-reap-failure.test.ts` (Spy auf
+`ProcessRunner.reapOrphans`, Logger-Spy am SessionManager). Ohne Fix rot
+(`Tests 1 failed (1)`, `expected [] to deep equally contain { level: 'warn', … }`), mit Fix grün.
+
+**Gates:** `recovery-reap-failure` + `recovery-parallel` 4 passed; `npm run lint` grün;
+`npm run typecheck` grün. Nicht gefahren: `npm test`, `npm run gate`, `test:e2e`.
+
+**PR:** https://github.com/securesight-ai/AncientVoid/pull/1349

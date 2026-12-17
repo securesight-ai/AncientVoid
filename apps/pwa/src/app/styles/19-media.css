@@ -325,21 +325,29 @@
 
 /* EPIC-P104 (Nutzerauftrag 04.12.): Mini-Player rechts neben den Layout-Buttons der
  * Kachelleiste (BUG-0353) — im schmalen Fenster ohne Kachelleiste am Ende der Kopfzeile. */
+/* BUG-0354: Er nimmt nur den freien Platz seiner Reihe, höchstens seine natürliche Breite
+ * (--mini-w, gemessen in mini-space.ts) — der Zeilenumbruch bleibt wie ohne ihn, nichts
+ * läuft unter die Glocke oder über den rechten Rand. Reicht der Platz nicht, lässt er
+ * Stufe um Stufe ab (data-mini): Titel mit Ellipsis, dann ohne Öffner, dann leiser/lauter
+ * im Menü hinter der Lautstärke-Taste, am Ende nur Play/Pause. */
 .media-mini {
+  --mini-w: auto;
   display: flex;
   align-items: center;
   gap: 6px;
+  flex: 0 0 var(--mini-w);
   max-width: 360px;
   min-width: 0;
 }
-/* In der Kachelleiste misst tile-bar-space.ts seinen Platz (--mini-w): rechts der
- * Layout-Buttons, ohne dass die Leiste eine Reihe mehr bekommt (BUG-0356). Für die
- * Tasten allein reicht es nicht — dann kein Mini. */
-.tile-bar .media-mini {
-  flex: 0 0 var(--mini-w);
+.media-mini[data-mini="aus"] {
+  display: none;
 }
-
-.tile-bar[data-mini-off] .media-mini {
+.media-mini[data-mini="tasten"] .media-mini-open,
+.media-mini[data-mini="paar"] .media-mini-open,
+.media-mini[data-mini="start"] .media-mini-open {
+  display: none;
+}
+.media-mini[data-mini="start"] .media-mini-volume {
   display: none;
 }
 .media-mini-open {
@@ -360,6 +368,43 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+/* Lautstärke: in den breiten Stufen stehen leiser/lauter in der Reihe; in der Stufe „paar“
+ * öffnet die Lautstärke-Taste sie als Blatt unter dem Mini (offen = aria-expanded der Taste). */
+.media-mini-volume {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.media-mini-volume-menu {
+  display: flex;
+  gap: 6px;
+}
+.media-mini-volume-open {
+  display: none;
+}
+.media-mini[data-mini="paar"] .media-mini-volume {
+  position: relative;
+}
+.media-mini[data-mini="paar"] .media-mini-volume-open {
+  display: inline-grid;
+}
+.media-mini[data-mini="paar"] .media-mini-volume-menu {
+  display: none;
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: var(--z-overlay);
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px;
+  background: var(--bg-elev);
+  border: 1px solid var(--bg-chip);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-elev);
+}
+.media-mini[data-mini="paar"] .media-mini-volume:has([aria-expanded="true"]) .media-mini-volume-menu {
+  display: flex;
 }
 /* Am Handy herrscht bereits die Glocke (Overlay) über den Icon-Buttons — der
  * Mini-Player beginnt mit der Tablet-Stufe (Nutzerauftrag 04.12.). */

@@ -246,7 +246,8 @@ test.describe("Dark Factory (EPIC-P91, ADR-0129)", () => {
 
     await expect.poll(async () => (await hub.events(id)).find((e) => e.payload?.kind === "loop.notify" && e.payload?.mode === "dark")?.payload, { timeout: 45_000 }).toMatchObject({ status: "merged" });
     expect(repo.git("rev-parse", "main")).not.toBe(base);
-    expect(repo.git("rev-parse", "main")).toBe(repo.git("rev-parse", "ralph/EPIC-T2"));
+    // EPIC-P105 T105.2: gemergt wird der Slice der Aufgabe — Zweig `ralph/<Ziel>/<Aufgabe>` —, nicht mehr der Laufzweig.
+    expect(repo.git("rev-parse", "main")).toBe(repo.git("rev-parse", "ralph/EPIC-T2/T2.1"));
     expect(repo.ghCalls("pr merge")).toEqual([expect.stringContaining("pr merge 1 --auto --merge --match-head-commit")]);
     const events = await hub.events(id);
     expect(events.filter((e) => e.payload?.kind === "loop.progress" && (e.payload.gate as { state?: string } | undefined)?.state === "green").map((e) => (e.payload.gate as { name: string }).name)).toEqual(["verify", "review", "ci", "merge"]);
@@ -290,7 +291,8 @@ test.describe("Dark Factory (EPIC-P91, ADR-0129)", () => {
     await app.getByRole("button", { name: "Weiter", exact: true }).click();
     await expect.poll(ends, { timeout: 60_000 }).toEqual(["blocked", "merged"]);
     expect(repo.ghCalls("pr create")).toHaveLength(1);
-    expect(repo.git("rev-parse", "main")).toBe(repo.git("rev-parse", "ralph/EPIC-T3"));
+    // Die Nacharbeit schiebt denselben Slice nach (T105.2) — ein PR, und sein Stand ist der gemergte.
+    expect(repo.git("rev-parse", "main")).toBe(repo.git("rev-parse", "ralph/EPIC-T3/T3.1"));
     expect((await hub.api<DarkStatus>("/api/dark-factory")).body.runs.map((r) => r.outcome?.result)).toEqual(["merged"]);
     // BUG-0339/0340: vorher 11 Meldungen (7 × „Zug fertig“, Eskalation statt Ergebnis, Halt doppelt) —
     // jetzt genau der Halt (mit Gate) und das Ergebnis.

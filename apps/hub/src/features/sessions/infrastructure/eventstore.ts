@@ -57,6 +57,15 @@ interface PendingWrite {
   timer?: NodeJS.Timeout;
 }
 
+/**
+ * BUG-0397: what the store reports when a flush did not reach the disk — session id
+ * and error. The store keeps no logger of its own; the composition binds logger and
+ * counter. Without it the report goes nowhere, as it did before the bug.
+ */
+export interface EventStoreOptions {
+  onFlushError?: (sessionId: string, err: unknown) => void;
+}
+
 export class EventStore {
   private readonly pending = new Map<string, PendingWrite>();
   private readonly seqCache = new Map<string, number>();
@@ -64,9 +73,11 @@ export class EventStore {
   private readonly appendChain = new Map<string, Promise<void>>();
 
   private readonly dataDir: string;
+  private readonly onFlushError: ((sessionId: string, err: unknown) => void) | undefined;
 
-  constructor(dataDir: string) {
+  constructor(dataDir: string, options: EventStoreOptions = {}) {
     this.dataDir = dataDir;
+    this.onFlushError = options.onFlushError;
   }
 
   /** Root that also holds `workers/` logs next to the session JSONL. */
@@ -204,12 +215,28 @@ export class EventStore {
     }
   }
 
+  /**
+   * One flush attempt. BUG-0397: a rejected `sync()` is reported and leaves the
+   * entry pending — the handle is still open, so the next append (its debounce
+   * timer, the FSYNC_MAX_EVENTS threshold) or an explicit flush() retries. The
+   * failure arms no timer of its own: a dead disk must not become a retry loop;
+   * every attempt reports once. A rejected `close()` is reported and the entry
+   * dropped: the journal is durable by then, and Node marks the handle closed
+   * before the syscall returns, so a retry could only fail again.
+   */
   private async flushOne(sessionId: string): Promise<void> {
     const entry = this.pending.get(sessionId);
     if (!entry) return;
     if (entry.timer) clearTimeout(entry.timer);
-    await entry.handle.sync().catch(() => undefined);
-    await entry.handle.close().catch(() => undefined);
+    // The attempt below is this timer's work; a retry after a failure gets a new one.
+    delete entry.timer;
+    try {
+      await entry.handle.sync();
+    } catch (err) {
+      this.onFlushError?.(sessionId, err);
+      return;
+    }
+    await entry.handle.close().catch((err: unknown) => this.onFlushError?.(sessionId, err));
     this.pending.delete(sessionId);
   }
 
