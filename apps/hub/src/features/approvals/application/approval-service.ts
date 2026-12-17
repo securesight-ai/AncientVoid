@@ -1,5 +1,4 @@
 import { secretGuard, ToolAssessment, type ApprovalClass, type ApprovalRequest, type ApprovalStatus } from "@ancientvoid/contracts";
-import { approvalsCryptoDefaults } from "./crypto-defaults.ts";
 import type { Hasher } from "./hasher.ts";
 import type { Ids } from "./ids.ts";
 import type { ApprovalsDb } from "./ports.ts";
@@ -68,15 +67,10 @@ export class ApprovalService implements ApprovalsApi {
   private readonly timeoutMs: number;
   private readonly decisionListeners: ApprovalDecisionListener[] = [];
 
-  /**
-   * `timeoutMs` bleibt zweites Argument (Regel-6: `new ApprovalService(db, timeoutMs)`).
-   * Ids/Hasher optional — Defaults setzt die Feature-Tür (`index.ts`).
-   */
-  constructor(db: ApprovalsDb, timeoutMs: number = DEFAULT_TIMEOUT_MS, ids?: Ids, hasher?: Hasher) {
-    const crypto = ids && hasher ? { ids, hasher } : approvalsCryptoDefaults();
+  constructor(db: ApprovalsDb, timeoutMs: number = DEFAULT_TIMEOUT_MS, ids: Ids, hasher: Hasher) {
     this.db = db;
-    this.ids = ids ?? crypto.ids;
-    this.hasher = hasher ?? crypto.hasher;
+    this.ids = ids;
+    this.hasher = hasher;
     this.timeoutMs = timeoutMs;
   }
 
