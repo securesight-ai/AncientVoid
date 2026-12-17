@@ -5,6 +5,7 @@
  * jeden Zustellort (T117.10) — statt drei Erkennungen. Kein I/O, keine Uhr.
  */
 import type { NormalizedEvent } from "@ancientvoid/contracts";
+import type { LiveSession } from "./session-state.ts";
 import { createLeadState, foldLead } from "./session-links.ts";
 
 const TRUNCATED_CREATED = '{"kind":"session.created"';
@@ -39,6 +40,15 @@ export const TECHNICAL_TARGET_DETAILS = {
   /** Der Wiederanlauf nach einem Neustart bleibt aus. */
   wiederanlauf: "Automatische Fortsetzung nicht verfügbar — diese Session ist ein technisches Ziel und wird nie wieder angestoßen.",
 } as const;
+
+/**
+ * Merkt das gelesene Merkmal an der Session — einmal gelesen gilt es (es steht in `session.created`),
+ * auch `false`: eine gewöhnliche Session bleibt es. Für Zustellorte, die das Journal ohnehin lesen.
+ */
+export function noteOnceSession(session: LiveSession, events: readonly NormalizedEvent[]): boolean {
+  session.technical ??= onceSession(events);
+  return session.technical;
+}
 
 /** ADR-0155 §2/§3: diese Argumente setzt nur der Hub — auf dem Wieder-Öffnen-Weg der Einmalwahl oder beim Start des isolierten Ziels. */
 const INTERNAL_SESSION_ARGS: readonly string[] = ["turnModel", "oneTurn", "secondOpinion"];

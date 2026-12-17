@@ -35,6 +35,7 @@ import { SessionOpen } from "./session-open.ts";
 import { TurnChoice } from "./turn-choice.ts";
 import { SessionResume } from "./resume-session.ts";
 import { SessionWorkspaceGroup } from "./session-workspace-group.ts";
+import { onceSessionOf } from "./once-session.ts";
 
 export type SessionsService = SessionRuntime & SessionsFacade;
 
@@ -163,10 +164,12 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     return { ...rest, text: promptWithAttachments(input.text, attachments) } as T;
   }
 
+  // EPIC-P117 T117.10 (ADR-0155 §3): der Wächter der Einmal-Session — an jedem Zustellort derselbe.
+  const once = onceSessionOf((id) => rt.store.replay(id));
   uc.resume = new SessionResume({
     open: uc.open, registry: rt.registry, interruption: rt.interruption,
     steerQueue: rt.steerQueue, isShuttingDown: () => rt.shuttingDown,
-    get: (id) => rt.get(id), persist: (r) => rt.persist(r),
+    get: (id) => rt.get(id), persist: (r) => rt.persist(r), once,
     setStatus: (s, st) => rt.setStatus(s, st),
     emitSystem: (s, k, p) => rt.emitSystem(s, k, p),
     emitEvents: (s, e) => rt.emitEvents(s, e),
@@ -232,7 +235,7 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     collaborators: rt.collaborators, turnChoice, inputs, steerQueue: rt.steerQueue,
     inFlightInputs: rt.inFlightInputs, steerWaitMs: rt.steerWaitMs,
     shuttingDown: () => rt.shuttingDown, secretHold: (p) => rt.secretHold(p),
-    get: (id) => rt.get(id), openStopped: (id): LiveSession | undefined => uc.open.openStopped(id),
+    get: (id) => rt.get(id), openStopped: (id): LiveSession | undefined => uc.open.openStopped(id), once,
     workspaceBlocked: (s): string | null => uc.workspace.workplaceUC.workspaceBlocked(s),
     resumeNow: (id, a): Promise<Ack> => uc.resume.resumeNow(id, a),
     stopImpl: (id, a) => uc.halt.stopNow(id, a), parkImpl: (id, a) => uc.halt.park(id, a), // steerNow läuft in der Kette

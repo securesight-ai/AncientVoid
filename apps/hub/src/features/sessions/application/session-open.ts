@@ -25,6 +25,7 @@ import type {
 } from "./ports.ts";
 import type { Workplace, WorktreeBasis } from "./workspace-ports.ts";
 import type { SessionRules } from "./session-rules.ts";
+import { noteOnceSession, TECHNICAL_TARGET_DETAILS } from "../domain/technical-target.ts";
 
 export interface SessionOpenDeps {
   live: Map<string, LiveSession>;
@@ -270,6 +271,8 @@ export class SessionOpen {
       await this.deps.emitSystem(session, "session.activities_reset", {});
     }
     const events = await this.deps.store.replay(session.record.id);
+    // EPIC-P117 T117.10 (ADR-0155 §3): der letzte Ort vor jedem Wieder-Öffnen — eine Einmal-Session wird nie wieder geöffnet.
+    if (noteOnceSession(session, events)) return { ok: false, detail: TECHNICAL_TARGET_DETAILS.einmalSession };
     // EPIC-P29: der Workspace-Zustand einer wiedergeöffneten Session kommt
     // aus den Events (K7-Faltung) — nie aus Erinnerung.
     if (session.workspace === undefined) {

@@ -6,6 +6,7 @@ import { IsolatedReviewEvent, TechnicalCreated, type NormalizedEvent, type Secon
 import {
   ANGEHAENGT,
   AUSWAHL,
+  EINMAL_SESSION,
   KENNUNG,
   ZERSCHRIEBEN,
   isolationHub,
@@ -104,6 +105,68 @@ describe("Isoliertes Ziel der Zweitmeinung (EPIC-P117 T117.10, ADR-0155 §3, AC-
       const kontrolle = await kontrolleImProjekt(hub);
       expect(nutzlasten(kontrolle)).toContain(KENNUNG);
       expect(hub.aufrufe.starts.at(-1)!.spec.prompt).toMatch(ANGEHAENGT);
+    } finally {
+      await hub.close();
+    }
+  });
+
+  it("technisches Ziel ist Einmal-Session: weiterer Prompt, Resume, Reparatur, freigegebener Agenten-Prompt und Auto-Resume nach Neustart → abgelehnt, null Adapter-Aufrufe", async () => {
+    const hub = await isolationHub();
+    try {
+      const quelle = await hub.quelle();
+      const { ziel } = await starten(hub, quelle, "dummy-lahm");
+      expect(ziel.ok, JSON.stringify(ziel)).toBe(true);
+      if (!ziel.ok) return;
+      const id = ziel.session.id;
+      await expect.poll(() => hub.sessions.get(id)?.status, { timeout: 5_000 }).toBe("working");
+
+      const zustellungen = () => hub.aufrufe.starts.length + hub.aufrufe.steers.filter((steer) => steer.kind !== "stop" && steer.kind !== "park").length;
+      const vorher = zustellungen();
+      const abgelehnt = async (ack: Promise<{ ok: boolean; detail?: string }>, was: string) => {
+        const ergebnis = await ack;
+        expect(ergebnis.ok, was).toBe(false);
+        expect(ergebnis.detail, was).toMatch(EINMAL_SESSION);
+      };
+      const handy = hub.token("pixel-9");
+      const weiter = { kind: "prompt" as const, text: "Noch einmal, mit Werkzeugen diesmal" };
+      const http = await hub.post(handy, `/api/sessions/${id}/steer`, weiter);
+      expect(http.statusCode, http.body).toBe(422);
+      expect(http.json()).toMatchObject({ ok: false, detail: expect.stringMatching(EINMAL_SESSION) });
+      await abgelehnt(hub.sessions.steer(id, weiter, "pixel-9"), "Prompt über die Fassade");
+      await abgelehnt(hub.sessions.steer(id, { kind: "resume" }, "pixel-9"), "Resume als steer");
+      await abgelehnt(hub.sessions.resume(id, "pixel-9"), "Resume");
+      await abgelehnt(hub.sessions.repair(id, "pixel-9"), "Reparatur");
+
+      // Der freigegebene Weg: ein Agent beantragt, ein Mensch gibt frei — der Wächter steht auch dort.
+      const beantragt = await hub.sessions.requestAgentAction("steer.prompt", id, { input: weiter }, "agent:bot");
+      expect(beantragt.approvalId, beantragt.detail).toBeDefined();
+      expect(hub.gate().decide(beantragt.approvalId!, "approve", "raw-token", "pixel-9").ok).toBe(true);
+      await abgelehnt(hub.sessions.applyApprovedSteer(beantragt.approvalId!, "pixel-9"), "freigegebener Agenten-Prompt");
+
+      // Nichts davon wurde journalisiert oder vorgemerkt — genau ein Prompt, der Auftrag.
+      expect(zustellungen()).toBe(vorher);
+      expect(hub.sessions.queued(id)).toEqual([]);
+      const ereignisse = nutzlasten(await journal(hub, id));
+      expect(ereignisse.match(/"kind":"session\.prompt"/g)).toHaveLength(1);
+      expect(ereignisse).not.toContain("session.steer_pending_approval");
+      expect(ereignisse).not.toContain("session.queued");
+
+      // Der Hub stirbt, während das Ziel arbeitet, und steht wieder auf: kein adapter.recover, keine Wiederaufnahme.
+      await hub.neuGestartet();
+      await expect.poll(async () => (await journal(hub, id)).some((event) => event.payload.kind === "session.recovery_blocked"), { timeout: 8_000 }).toBe(true);
+      expect(hub.sessions.get(id)?.status).toBe("interrupted");
+      expect(hub.aufrufe.recovers).toEqual([]);
+      expect(zustellungen(), "nach dem Neustart").toBe(vorher);
+      const blockiert = (await journal(hub, id)).find((event) => event.payload.kind === "session.recovery_blocked")!;
+      expect(blockiert.payload.detail).toMatch(EINMAL_SESSION);
+      expect((await journal(hub, id)).filter((event) => event.payload.kind === "session.auto_resume_attempt")).toEqual([]);
+
+      // Auch nach dem Neustart bleibt das Ziel gesperrt — der Wächter liest es aus dem Journal (K7).
+      await abgelehnt(hub.sessions.steer(id, weiter, "pixel-9"), "Prompt nach Neustart");
+      await abgelehnt(hub.sessions.resume(id, "pixel-9"), "Resume nach Neustart");
+      await abgelehnt(hub.sessions.repair(id, "pixel-9"), "Reparatur nach Neustart");
+      expect(zustellungen()).toBe(vorher);
+      expect(hub.aufrufe.recovers).toEqual([]);
     } finally {
       await hub.close();
     }

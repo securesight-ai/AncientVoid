@@ -21,6 +21,7 @@ import { SessionTurn } from "./session-turn.ts";
 import { SessionRules } from "./session-rules.ts";
 import { SessionSecondOpinion } from "./second-opinion.ts";
 import { IsolatedTargetStarter } from "./isolated-target.ts";
+import { onceSessionOf } from "./once-session.ts";
 import { systemClock } from "./system-clock.ts";
 import { DEFAULT_HEARTBEAT_MS, DEFAULT_STEER_WAIT_MS } from "../domain/session-state.ts";
 import type { SessionsOptions } from "./sessions-options.ts";
@@ -184,6 +185,7 @@ export function bootstrapSessionRuntime(rt: SessionRuntime, opts: SessionsOption
       rules: rt.rules,
       continueStopped: (session, input, actor) => rt.continueStopped(session, input, actor),
       approvedTurnChoice: (session, input, actor, approvalId) => rt.approvedTurnChoice(session, input, actor, approvalId),
+      once: onceSessionOf((id) => store.replay(id)),
       context: (session) => rt.makeContext(session),
       applyBudgetTopUp: (sessionId, usd, actor) => rt.applyBudgetTopUp(sessionId, usd, actor),
       createSession: (spec, actor) => rt.create(spec, actor, { allowSecrets: true }),
