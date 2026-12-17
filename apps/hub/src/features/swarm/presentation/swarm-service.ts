@@ -1,6 +1,5 @@
 import { BLOB_HASH_PREFIX } from "@ancientvoid/contracts";
 import { SwarmCoordinator, type SwarmSessionPort } from "../application/coordinator.ts";
-import { swarmIo } from "../application/io-defaults.ts";
 import type { SwarmIo, SwarmSessionsPort } from "../application/ports.ts";
 import { SwarmStore } from "../application/store.ts";
 
@@ -71,8 +70,8 @@ async function readBlobText(sessions: SwarmSessionsPort, sessionId: string, blob
 }
 
 /** P40/P41 teilen einen Ausführungseigentümer (ADR-0065); Run→Team→Swarm (ADR-0077/0123). */
-export function createHubSwarm(deps: { sessions: SwarmSessionsPort; dataDir?: string; io?: SwarmIo }): HubSwarm {
-  const io = deps.io ?? swarmIo();
+export function createHubSwarm(deps: { sessions: SwarmSessionsPort; dataDir?: string; io: SwarmIo }): HubSwarm {
+  const { io } = deps;
   const port = createSwarmSessionPort(deps);
 
   const store = new SwarmStore(deps.dataDir ?? ".", io);

@@ -1,6 +1,5 @@
 import { join } from "node:path";
 import { SwarmFrame, type Swarm, type SwarmStatus } from "@ancientvoid/contracts";
-import { swarmIo } from "./io-defaults.ts";
 import type { SwarmIo } from "./ports.ts";
 
 /**
@@ -64,7 +63,7 @@ export class SwarmStore {
    * (der 2-s-Takt des Koordinators schrieb sonst je laufendem Swarm zwei Zeilen, auch im Leerlauf). */
   private written = new Map<string, string>();
 
-  constructor(dataDir: string, io: SwarmIo = swarmIo()) {
+  constructor(dataDir: string, io: SwarmIo) {
     this.dir = join(dataDir, "swarm");
     this.io = io;
     this.legacyDirs = [join(dataDir, "team"), join(dataDir, "orchestration")];

@@ -1,6 +1,5 @@
 import { SwarmPlan, type SwarmDispatch, type Swarm, type SwarmStart, type SwarmOrigin } from "@ancientvoid/contracts";
 import { answerGate as engineAnswer, applyOutcome, cancelRun, contextPacket, isSwarmEnded, nextDispatches, openGate, tasksFromPlan, validatePlan } from "./engine.ts";
-import { swarmIo } from "./io-defaults.ts";
 import type { SwarmIo } from "./ports.ts";
 import type { SwarmStore } from "./store.ts";
 
@@ -24,7 +23,7 @@ interface SwarmOptions {
   /** Poll-Intervall des tick-Loops (Tests: klein). */
   pollMs?: number;
   /** Crypto-I/O — Tests und Composition reichen denselben Port wie der Store. */
-  io?: SwarmIo;
+  io: SwarmIo;
 }
 
 /** Koordinator: Swarm-Lifecycle über Ports — Planerkennung, Dispatch, Ende-Erkennung, Gates, Cancel (ADR-0064 §3/§5). */
@@ -41,10 +40,10 @@ export class SwarmCoordinator {
   /** Nach „Erneut versuchen“: die verworfene Koordinator-Antwort je Swarm — erst eine neue Antwort wird gelesen. */
   private readonly rejected = new Map<string, string>();
 
-  constructor(store: SwarmStore, port: SwarmSessionPort, opts: SwarmOptions = {}) {
+  constructor(store: SwarmStore, port: SwarmSessionPort, opts: SwarmOptions) {
     this.store = store;
     this.port = port;
-    this.io = opts.io ?? swarmIo();
+    this.io = opts.io;
     this.opts = { pollMs: opts.pollMs ?? 2000 };
   }
 
