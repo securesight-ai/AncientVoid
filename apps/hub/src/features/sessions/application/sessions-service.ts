@@ -122,6 +122,7 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     secretHold: (p) => rt.secretHold(p),
     chainWork: (id, w) => uc.queueFlow.chainWork(id, w),
     stop: (id, a) => uc.halt.stopNow(id, a), // läuft in der Kette (deleteNow/archiveNow)
+    lead: rt.leadGuard, // EPIC-P117 T117.14
     pathExists, createId, purgeSessionFiles, terminateSessionProcesses,
     purgeSessionArtifacts: opts.artifacts?.purgeSession?.bind(opts.artifacts),
     revokeToken: opts.tokens?.revoke.bind(opts.tokens),
@@ -139,6 +140,7 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     claimDirectCheckout: (s) => uc.workspace.workplaceUC.claimDirectCheckout(s),
     runWorkspaceSetup: (s, m, h, b, a, k) => uc.workspace.workplaceUC.runWorkspaceSetup(s, m, h, b, a, k),
     mainSyncSettings: rt.mainSyncSettings, rules: rt.rules, makeContext: (s) => rt.makeContext(s),
+    lead: rt.leadGuard, // EPIC-P117 T117.14
   });
 
   async function emitPrompt(s: LiveSession, text: string, actor?: string, attachments?: readonly PromptAttachment[]): Promise<void> {
@@ -175,6 +177,7 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     makeContext: (s) => rt.makeContext(s),
     submitAndWait: (s, m, f, a, k, sub): Promise<Ack> => uc.steer.submitAndWait(s, m, f, a, k, sub),
     handoverDraft: (id) => rt.handoverDraft(id), rules: rt.rules,
+    lead: rt.leadGuard, // EPIC-P117 T117.14
   });
 
   uc.halt = new SessionHalt({
@@ -247,9 +250,9 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     withAttachments, withAccessHint: (s, o, p) => rt.withAccessHint(s, o, p), rules: rt.rules,
     claimDirectCheckout: (s) => uc.workspace.workplaceUC.claimDirectCheckout(s),
     ensureWorkdir: async (s) => { await uc.open.ensureWorkdir(s); },
-    continueStopped: (s, i, a, m) => uc.open.continueStopped(s, i, a, m),
+    continueStopped: (s, i, a, m, launch) => uc.open.continueStopped(s, i, a, m, launch),
     makeContext: (s) => rt.makeContext(s), setStatus: (s, st) => rt.setStatus(s, st),
-    persist: (r) => rt.persist(r),
+    persist: (r) => rt.persist(r), lead: rt.leadGuard, // EPIC-P117 T117.14
     loggerError: (m, f) => rt.logger.error(m, f), createId,
   });
 
@@ -315,7 +318,7 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     stop: (id, a) => lifecycleUC.stop.execute(id, a),
     steer: (id, i, a, m) => steeringUC.steer.execute(id, i, a, m),
     resolveWorkspaceSetup: (op, d) => uc.workspace.workplaceUC.resolveWorkspaceSetup(op, d),
-    launchAdapter: (s, spec) => uc.workspace.startUC.launchAdapter(s, spec), // EPIC-P117 T117.14
+    launchAdapter: (s, spec, options) => uc.workspace.startUC.launchAdapter(s, spec, options), // EPIC-P117 T117.14
     archive: (id, archived, actor) => lifecycleUC.archive.execute(id, archived, actor),
     claimDirectCheckout: (s) => uc.workspace.workplaceUC.claimDirectCheckout(s),
     gateWorkspace: (s, baseSha, spec, actor) => uc.workspace.workplaceUC.gateWorkspace(s, baseSha, spec, actor),

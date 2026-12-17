@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { basicFeatures, type Ack, type Adapter, type AdapterContext, type LeadTarget, type SessionSpec } from "@ancientvoid/contracts";
+import { basicFeatures, type Ack, type Adapter, type AdapterContext, type AdapterResume, type LeadTarget, type NormalizedEvent, type SessionSpec } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
@@ -29,12 +29,28 @@ const ACTOR = "tester";
 export type Step = "moving" | "target" | "disarmed" | "booked" | "launching" | "launched" | "arrived";
 export type Phase = "before" | "after";
 
+/** Der simulierte Absturz: der Hub wurde heruntergefahren, der Wechsel endet hier wie ein Prozess, der stirbt. */
+export class HubCrash extends Error {
+  constructor() {
+    super("Hub abgestürzt");
+    this.name = "HubCrash";
+  }
+}
+
 export interface RigOptions {
   /** Ein Git-Projekt mit direktem Arbeitsort — die Checkout-Sperre wird messbar. */
   git?: boolean;
+  crashAt?: { step: Step; phase: Phase };
+  /** Vor dem Absturz — etwa das Ziel als fortsetzbar unterbrochen eintragen. */
+  beforeCrash?: (targetId: string) => Promise<void>;
   /** Der Wechsel wartet an dieser Stelle, bis `release()` gerufen wird — ein zweites Gerät sendet nebenher. */
   holdAt?: { step: Step; phase: Phase };
+  autoResume?: boolean;
+  /** Der Adapter meldet natives Hub-Resume — die automatische Wiederaufnahme wäre möglich. */
+  nativeResume?: boolean;
 }
+
+const NATIVE_RESUME: AdapterResume = { argv: ["test", "--resume", "{sessionId}"], ref: "native", hub: true, auto: true };
 
 async function until(check: () => boolean | Promise<boolean>, what: string, ms = 4000): Promise<void> {
   const end = Date.now() + ms;
@@ -75,6 +91,7 @@ export async function leadRig(options: RigOptions = {}) {
       promptlessStartIdle: true, reasoning: false, tools: false, cost: false, steer: true, usage: false,
       nativeDiscovery: "none", nativeResume: "none",
       features: basicFeatures({ followUp: true, interrupt: true, modelChoice: "start" }),
+      ...(options.nativeResume ? { resume: NATIVE_RESUME } : {}),
     }),
     async start(spec, ctx) {
       ctxOf(ctx);
@@ -108,6 +125,11 @@ export async function leadRig(options: RigOptions = {}) {
   let current: { db: HubDatabase; sessions: SessionManager } | undefined;
   let release: (() => void) | undefined;
   let held = false;
+  const crash = async () => {
+    await current!.sessions.shutdown({ keepWorkers: true });
+    current!.db.close();
+    current = undefined;
+  };
   const boot = async (): Promise<SessionManager> => {
     const db = new HubDatabase(dbFile);
     const sessions = createSessionManager({
@@ -118,13 +140,18 @@ export async function leadRig(options: RigOptions = {}) {
       heartbeatIntervalMs: 60_000,
       leadMove: "internal",
       observability: {
-        leadMoveSteps: async (step: Step, phase: Phase) => {
+        autoResumeInterrupted: options.autoResume ?? false,
+        leadMoveSteps: async (step: Step, phase: Phase, move: { to: string | null }) => {
           if (options.holdAt?.step === step && options.holdAt.phase === phase && !held) {
             held = true;
             await new Promise<void>((resolve) => {
               release = resolve;
             });
           }
+          if (options.crashAt?.step !== step || options.crashAt.phase !== phase) return;
+          if (move.to && options.beforeCrash) await options.beforeCrash(move.to);
+          await crash();
+          throw new HubCrash();
         },
       },
     });
@@ -138,11 +165,14 @@ export async function leadRig(options: RigOptions = {}) {
     dir,
     project,
     registry,
+    dbFile,
     starts: (id: string) => starts.get(id) ?? 0,
     stopped: (id: string) => stops.has(id),
     db: () => current!.db,
     lastSpec: (id: string) => lastSpec.get(id),
     delivered: (id: string) => delivered.get(id) ?? [],
+    restart: boot,
+    crash,
     sessions: live,
     /** Eine ruhige Session ohne Auftrag — ohne Prompt gestartet, darum `idle`. */
     quiet: async (spec: Record<string, unknown> = {}) =>
@@ -162,6 +192,18 @@ export async function leadRig(options: RigOptions = {}) {
     },
     hold: () => until(() => release !== undefined, "Wechsel hält"),
     release: () => release?.(),
+    /** Das Ziel steht `interrupted` und darf automatisch fortgesetzt werden — wie nach einem Worker-Exit. */
+    interruptible: async (id: string) => {
+      const session = live().openStopped(id)!;
+      await live().setStatus(session, "interrupted");
+      await live().recordHubEvents(id, [
+        { type: "system", summary: "session.interrupted: worker_exit", payload: { kind: "session.interrupted", reason: "worker_exit", since: new Date().toISOString(), lastTurnId: null, autoResumeEligible: true } },
+        { type: "system", summary: "Zug unterbrochen", payload: { kind: "session.turn_end", code: null, reason: "interrupted" } },
+      ]);
+    },
+    /** Eine Unterbrechung, ein Auto-Resume-Versuch und sein Ergebnis brauchen ihren 250-ms-Timer. */
+    settle: () => new Promise((resolve) => setTimeout(resolve, 500)),
+    last: (events: NormalizedEvent[], kind: string) => events.findLast((e) => (e.payload as { kind?: string }).kind === kind),
     done: async () => {
       if (current) await current.sessions.shutdown().catch(() => undefined);
       await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 50 });

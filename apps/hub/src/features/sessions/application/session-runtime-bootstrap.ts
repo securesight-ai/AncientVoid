@@ -107,6 +107,7 @@ export function bootstrapSessionRuntime(rt: SessionRuntime, opts: SessionsOption
     emit: (session, kind, payload) => rt.emitSystem(session, kind, payload),
     resume: (session) => rt.automaticResume(session),
     autoResumeInterrupted: () => rt.autoResumeInterrupted,
+    leadRefusal: (session) => rt.leadRefusal(session),
   });
   rt.interruption = new SessionInterruption({
     replay: (id) => rt.store.replay(id),
@@ -191,6 +192,7 @@ export function bootstrapSessionRuntime(rt: SessionRuntime, opts: SessionsOption
       parkSession: (sessionId, actor) => rt.steer(sessionId, { kind: "park" }, actor),
       resolveWorkspaceSetup: (op, decidedByLabel) => rt.resolveWorkspaceSetup(op, decidedByLabel),
       saveArtifact: (sessionId, path, actor) => rt.saveArtifact(sessionId, path, actor),
+      lead: rt.leadGuard,
     },
     approvals ?? undefined,
     rt.operationStore,
@@ -324,7 +326,7 @@ export function bootstrapSessionRuntime(rt: SessionRuntime, opts: SessionsOption
     stop: (sessionId, actor) => rt.stop(sessionId, actor),
     archive: (sessionId, archived, actor) => rt.archive(sessionId, archived, actor),
     emitPrompt: (session, text, actor) => rt.emitPrompt(session, text, actor),
-    launchAdapter: (session, spec) => rt.launchAdapter(session, spec),
+    launchAdapter: (session, spec, options) => rt.launchAdapter(session, spec, options),
     steerNow: (sessionId, input, actor, meta) => rt.steerUC.steerNow(sessionId, input, actor, meta),
     chainWork: (sessionId, work) => rt.queueFlowUC.chainWork(sessionId, work),
     claimDirectCheckout: (session) => rt.claimDirectCheckout(session),

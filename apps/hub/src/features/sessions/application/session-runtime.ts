@@ -41,6 +41,8 @@ import type { SessionQueueFlow } from "./session-queue-flow.ts";
 import type { SessionHandover } from "./handover-session.ts";
 import type { HandoverLeadInput, HandoverP21Input, HandoverProgram, LeadMoveOutcome } from "./handover-lead.ts";
 import type { LeadMove } from "./handover-move.ts";
+import { createLeadStand, foldLeadStand } from "../domain/session-links.ts";
+import { leadRefusal, type LeadGuard, type LeadGuardContext } from "./lead-guard.ts";
 import type { SessionInterruption } from "./session-interruption.ts";
 import type { SessionRecovery } from "./session-recovery.ts";
 import type { SessionActivities } from "./session-activity.ts";
@@ -71,7 +73,7 @@ export interface SessionRuntimeHost {
   resolveWorkspaceSetup(op: PendingOperation, decidedByLabel?: string): Promise<Ack>;
   openStopped(sessionId: string): LiveSession | undefined;
   /** EPIC-P117 T117.14: die Wege des Führungswechsels an Ziel und Archiv (ADR-0155 §4). */
-  launchAdapter(session: LiveSession, startSpec: SessionSpec): Promise<Ack>;
+  launchAdapter(session: LiveSession, startSpec: SessionSpec, options?: LeadGuardContext): Promise<Ack>;
   archive(sessionId: string, archived: boolean, actor?: string): Promise<SessionRecord>;
   claimDirectCheckout(session: LiveSession): string | null;
   gateWorkspace(session: LiveSession, baseSha: string, startSpec: SessionSpec, actor?: string): Promise<boolean>;
@@ -119,13 +121,24 @@ export class SessionRuntime {
     return this.host.resolveWorkspaceSetup(op, decidedByLabel);
   }
   openStopped(sessionId: string): LiveSession | undefined { return this.host.openStopped(sessionId); }
-  launchAdapter(session: LiveSession, startSpec: SessionSpec): Promise<Ack> {
-    return this.host.launchAdapter(session, startSpec);
+  launchAdapter(session: LiveSession, startSpec: SessionSpec, options?: LeadGuardContext): Promise<Ack> {
+    return this.host.launchAdapter(session, startSpec, options);
   }
   archive(sessionId: string, archived: boolean, actor?: string): Promise<SessionRecord> { return this.host.archive(sessionId, archived, actor); }
   claimDirectCheckout(session: LiveSession): string | null { return this.host.claimDirectCheckout(session); }
   gateWorkspace(session: LiveSession, baseSha: string, startSpec: SessionSpec, actor?: string): Promise<boolean> {
     return this.host.gateWorkspace(session, baseSha, startSpec, actor);
+  }
+  /**
+   * EPIC-P117 T117.14: der Führungswächter (ADR-0155 §4). Der Stand einer Session wird einmal je
+   * Laufzeitobjekt aus dem Journal gelesen (K7) und folgt dann jedem Emit.
+   */
+  async ensureLead(session: LiveSession): Promise<void> {
+    if (session.lead !== undefined) return;
+    session.lead = foldLeadStand(createLeadStand(), await this.store.replay(session.record.id));
+  }
+  leadRefusal(session: LiveSession, options: LeadGuardContext = {}): string | null {
+    return leadRefusal(session.lead, { targetMissing: (id) => this.get(id) === undefined, ...options });
   }
   failWorkspace(session: LiveSession, manifestHash: string | null, baseSha: string, failure: { step: string; kind: string; exitCode?: number; detail?: string; logBlobRef: string | null }): Promise<void> {
     return this.host.failWorkspace(session, manifestHash, baseSha, failure);
@@ -147,6 +160,11 @@ export class SessionRuntime {
   frameSubscribers!: Map<string, Set<(frames: WsStreamFrames) => void>>;
   recovery!: SessionRecovery;
   leadMoveUC!: LeadMove;
+  /** EPIC-P117 T117.14: der Führungswächter als Hafen für Steer, Öffnen, Fortsetzen, Freigabe und Start. */
+  readonly leadGuard: LeadGuard = {
+    guard: (session, options) => this.ensureLead(session).then(() => this.leadRefusal(session, options ?? {})),
+    refusal: (session, options) => this.leadRefusal(session, options),
+  };
   activityTracker!: SessionActivities;
   steerUC!: SessionSteer;
   queueFlowUC!: SessionQueueFlow;

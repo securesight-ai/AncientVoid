@@ -7,6 +7,8 @@ interface Host {
   declaration(id: string): AdapterResume | undefined;
   emit(session: LiveSession, kind: string, payload: Record<string, unknown>): Promise<void>;
   resume(session: LiveSession): Promise<Ack>;
+  /** EPIC-P117 T117.14 (ADR-0155 §4 „Wächter“): der Satz der Führungssperre — ein Ziel ohne `lead_arrived` wird nie automatisch fortgesetzt; null = frei. */
+  leadRefusal(session: LiveSession): string | null;
   /** ADR-0076: global config — technical interruptions are only resumed
    * automatically when the hub is configured for it. The per-session limit
    * option (Nachtrag) never broadens this to other interrupt reasons. */
@@ -43,6 +45,11 @@ export class SessionRecovery {
 
   private async attempt(session: LiveSession): Promise<void> {
     if (this.closed || session.record.status !== "interrupted") return;
+    const locked = this.host.leadRefusal(session);
+    if (locked) {
+      await this.host.emit(session, "session.recovery_blocked", { detail: locked });
+      return;
+    }
     const events = await this.host.events(session.record.id);
     if (this.closed) return;
     const interrupt = events.findLast(e => e.payload.kind === "session.interrupted");

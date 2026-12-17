@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/composition/app.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
+import { HubDatabase } from "../../../src/composition/db.ts";
 import { hubAppDeps } from "../../support/hub-app-deps.ts";
-import { REQUEST_A, REQUEST_B, leadRig, type LeadRig } from "./handover-lead.integration.support.ts";
+import { HubCrash, REQUEST_A, REQUEST_B, leadRig, type LeadRig } from "./handover-lead.integration.support.ts";
 
 /**
  * EPIC-P117 T117.14 (ADR-0155 §4): der Führungswechsel mit exklusiver Schreibberechtigung — fünf
@@ -22,6 +23,12 @@ async function hub(t: LeadRig) {
   return { app, post, phone: tokens.issue("pixel").token, tablet: tokens.issue("tablet").token };
 }
 
+async function crashed(promise: Promise<unknown>): Promise<void> {
+  await promise.catch((err: unknown) => {
+    if (!(err instanceof HubCrash)) throw err;
+  });
+}
+
 describe("Führungswechsel — fünf Schritte, genau ein Schreiber (EPIC-P117 T117.14)", () => {
   it("1 Ablauf: die Schritte stehen in der Reihenfolge der Ereignisse — am Ende führt genau das Ziel, die Quelle lehnt Prompts ab, die Sperre des Ordners liegt beim Ziel", async () => {
     const t = await leadRig({ git: true });
@@ -35,6 +42,7 @@ describe("Führungswechsel — fünf Schritte, genau ein Schreiber (EPIC-P117 T1
       ]);
       expect(t.sessions().get(a)).toMatchObject({ status: "stopped" });
       expect(t.sessions().get(b)).toMatchObject({ status: "working", handoverFrom: a, model: "m1" });
+      expect(await t.prompt(a)).toMatchObject({ ok: false, detail: expect.stringMatching(/abgegeben/) });
       expect((await t.prompt(b, "und los")).ok).toBe(true);
       expect(await t.sessions().workplaceStatus(a)).toMatchObject({ leaseGeneration: null });
       expect((await t.sessions().workplaceStatus(b))?.leaseGeneration).not.toBeNull();
@@ -53,12 +61,16 @@ describe("Führungswechsel — fünf Schritte, genau ein Schreiber (EPIC-P117 T1
       const first = post(a, lead, phone); // nicht warten — der Wechsel hält nach Schritt 2
       await t.hold();
       const b = t.sessions().list().find((record) => record.handoverFrom === a)!.id;
+      // Der Prompt an die Quelle wartet in ihrer Kette hinter dem Wechsel — er erreicht den Adapter nie.
+      const late = t.prompt(a, "vom zweiten Gerät", "tablet");
       expect((await post(a, { ...lead, requestId: REQUEST_B }, tablet)).statusCode).toBe(409);
       expect((await post(a, { ...lead, prompt: "anderer Inhalt" }, tablet)).statusCode).toBe(409);
+      expect(await t.prompt(b, "zu früh", "tablet")).toMatchObject({ ok: false, detail: expect.stringMatching(/wartet auf die Ankunft/) });
       expect(t.starts(b)).toBe(0);
       t.release();
       const res = await first;
       expect(res.statusCode).toBe(200);
+      expect(await late).toMatchObject({ ok: false, detail: expect.stringMatching(/abgegeben/) });
       expect(res.json()).toEqual({ requestId: REQUEST_A, from: a, target: { kind: "new", adapter: "hell", model: null }, to: b, state: "arrived" });
       expect(t.starts(b)).toBe(1);
       // Gleiche Auftrags-ID, gleicher Inhalt: der bekannte Stand, kein zweiter Start. Anderer Inhalt: Konflikt.
@@ -95,6 +107,30 @@ describe("Führungswechsel — fünf Schritte, genau ein Schreiber (EPIC-P117 T1
     }
   });
 
+  it("6 Auto-Resume-Wächter: nach dem Neustart wird ein Ziel ohne lead_arrived nicht fortgesetzt — eine führende Session unter denselben Bedingungen schon", async () => {
+    let target = "";
+    const t = await leadRig({ crashAt: { step: "launched", phase: "after" }, autoResume: true, nativeResume: true, beforeCrash: async (id) => { target = id; await t.interruptible(id); } });
+    try {
+      const control = await t.quiet({ prompt: "Kontrolle" });
+      await t.interruptible(control);
+      const a = await t.quiet();
+      await crashed(t.lead(a, NEU));
+      // Ohne die Quelle findet der Ausgleich den Wechsel nicht: das Ziel bleibt ohne lead_arrived.
+      const raw = new HubDatabase(t.dbFile);
+      raw.prepare("DELETE FROM sessions WHERE id = ?").run(a);
+      raw.close();
+      await t.restart();
+      await t.settle();
+      expect(t.starts(control)).toBe(2); // die automatische Wiederaufnahme ist an und möglich
+      expect(t.starts(target)).toBe(1);
+      expect(t.last(await t.events(target), "session.lead_arrived")).toBeUndefined();
+      expect(t.last(await t.events(target), "session.recovery_blocked")?.payload).toMatchObject({ detail: expect.stringMatching(/wechselt gerade/) });
+      expect((await t.prompt(target)).ok).toBe(false);
+    } finally {
+      await t.done();
+    }
+  });
+
   it("7 Rückkehr A→B→A: vom Ziel aus mit bestehender Session — A führt wieder mit neuem Übergabetext, die nativen IDs bleiben", async () => {
     const t = await leadRig();
     try {
@@ -109,6 +145,7 @@ describe("Führungswechsel — fünf Schritte, genau ein Schreiber (EPIC-P117 T1
       expect(t.sessions().get(b)).toMatchObject({ status: "stopped", nativeSessionId: nativeB });
       expect(leadKinds(await t.kinds(b))).toEqual(["session.lead_moving", "session.lead_arrived", "session.lead_moving", "session.lead_moved"]);
       expect(leadKinds(await t.kinds(a))).toEqual(["session.lead_moving", "session.lead_moved", "session.lead_moving", "session.lead_arrived"]);
+      expect(await t.prompt(b)).toMatchObject({ ok: false, detail: expect.stringMatching(/abgegeben/) });
     } finally {
       await t.done();
     }

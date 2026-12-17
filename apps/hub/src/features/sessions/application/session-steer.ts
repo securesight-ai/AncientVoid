@@ -24,6 +24,7 @@ import type { SessionInterruption } from "./session-interruption.ts";
 import type { SessionActivities } from "./session-activity.ts";
 import { ARCHIVED_DETAIL, STEER_TIMEOUT_DETAIL } from "./session-lifecycle-shared.ts";
 import type { SessionRules } from "./session-rules.ts";
+import { launchContext, type LeadGuard, type LeadGuardContext } from "./lead-guard.ts";
 import { isTurnChoice, steerEntryRefusal } from "../domain/turn-choice.ts";
 import type { TurnChoice } from "./turn-choice.ts";
 
@@ -63,14 +64,17 @@ export interface SessionSteerDeps {
   claimDirectCheckout: (session: LiveSession) => string | null;
   ensureWorkdir: (session: LiveSession) => Promise<void>;
   /** Das optionale Modell ist die Einmalwahl des neu geöffneten Zuges (ADR-0155 §2). */
-  continueStopped: (session: LiveSession, input: Extract<SteerInput, { kind: "prompt" }>, actor?: string, turnModel?: string) => Promise<Ack>;
+  continueStopped: (session: LiveSession, input: Extract<SteerInput, { kind: "prompt" }>, actor?: string, turnModel?: string, launch?: LeadGuardContext) => Promise<Ack>;
   makeContext: (session: LiveSession) => AdapterContext;
   setStatus: (session: LiveSession, status: SessionStatus) => Promise<void>;
   persist: (record: SessionRecord) => void;
   loggerError: (msg: string, fields: Record<string, unknown>) => void;
   createId: () => string;
+  lead: LeadGuard; // EPIC-P117 T117.14: der Führungswächter (ADR-0155 §4)
 }
 
+/** Der Wächter unmittelbar vor dem Adapter-Aufruf — davor lagen awaits, der Stand kann sich geändert haben. */
+const unguarded = (locked: string | null, submit: () => Promise<Ack>): Promise<Ack> => (locked ? Promise.resolve({ ok: false, detail: locked }) : submit());
 const knownInput = (): Ack => ({ ok: true, detail: "duplicate input ignored" });
 
 export class SessionSteer {
@@ -165,6 +169,10 @@ export class SessionSteer {
       const record = this.deps.get(sessionId);
       if (record?.status === "stopped") return { ok: false, detail: `adapter "${record.adapter}" not registered` };
       return { ok: false, detail: "session not live" };
+    }
+    if (input.kind === "prompt" || input.kind === "resume") { // EPIC-P117 T117.14 (ADR-0155 §4 „Wächter“): wer nicht führt, nimmt weder Prompt noch Resume an — vor der Warteschlange und jedem Nebeneffekt.
+      const locked = await this.deps.lead.guard(session, launchContext(meta));
+      if (locked) return { ok: false, detail: locked };
     }
     const wsBlocked = this.deps.workspaceBlocked(session);
     // BUG-0391: ein Prompt oder Resume startet die Arbeit neu — eine archivierte Session bleibt unsichtbar.
@@ -272,7 +280,7 @@ export class SessionSteer {
         foreignWriter,
         actor,
         "prompt",
-        () => this.deps.continueStopped(session, delivered, actor, choice?.model),
+        () => this.deps.continueStopped(session, delivered, actor, choice?.model, launchContext(meta)),
         choice ? (ack) => this.deps.turnChoice.finish(session, choice, actor, meta ?? {}, ack) : undefined,
       );
       if (!reopened.ok) this.deps.gebeInferenzFrei(session);
@@ -292,7 +300,7 @@ export class SessionSteer {
       actor,
       input.kind,
       () => delivered.kind === "prompt"
-        ? this.deps.rules.deliver(session, delivered.text, (text) => session.adapter.steer(session.handle!, { ...delivered, text }, this.deps.makeContext(session)), { accepted: (a) => a.ok })
+        ? this.deps.rules.deliver(session, delivered.text, (text) => unguarded(this.deps.lead.refusal(session, launchContext(meta)), () => session.adapter.steer(session.handle!, { ...delivered, text }, this.deps.makeContext(session))), { accepted: (a) => a.ok })
         : session.adapter.steer(session.handle!, delivered, this.deps.makeContext(session)),
     );
     if (!ack.ok && delivered.kind === "prompt") this.deps.gebeInferenzFrei(session);

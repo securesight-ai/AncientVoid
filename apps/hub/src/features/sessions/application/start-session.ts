@@ -16,6 +16,7 @@ import type {
 import { isCompactionCommand, emptyMetricCounters, metricsState, DEFAULT_HOST_ID, RESUME_SCHEMA_VERSION, SessionSpec as SessionSpecSchema, isLoopAdapter } from "@ancientvoid/contracts";
 import { type LiveSession, type SessionCreateOptions, originFromPrompt, sessionTitle, readSkillName } from "../domain/session-state.ts";
 import { createLeadStand } from "../domain/session-links.ts";
+import type { LeadGuard, LeadGuardContext } from "./lead-guard.ts";
 import { internalArgsRefusal } from "../domain/turn-choice.ts";
 import type { AdapterPort, EventLog, GeheimnisGehalten, SessionCollaborators } from "./ports.ts";
 import type { CheckoutLeases, Workplace, WorktreeBasis } from "./workspace-ports.ts";
@@ -52,6 +53,7 @@ export interface SessionStartDeps {
   emitMainSyncBaseEvent: (session: LiveSession, base: WorktreeBasis) => Promise<void>;
   makeContext: (session: LiveSession) => AdapterContext;
   createId: () => string;
+  lead: LeadGuard; // EPIC-P117 T117.14: der Führungswächter (ADR-0155 §4) — unmittelbar vor `adapter.start`
 }
 
 export class SessionStart {
@@ -274,12 +276,17 @@ export class SessionStart {
 
   /**
    * EPIC-P117 T117.14: der Ausgang wird gemeldet — `create` löst auch bei gescheitertem Start auf, ein
-   * Wechsel darf erst nach gemeldetem Erfolg die Ankunft verbuchen.
+   * Wechsel darf erst nach gemeldetem Erfolg die Ankunft verbuchen. `leadLaunch` ist der Auftrag, dessen
+   * Schritt 5 hier startet; sonst lehnt der Führungswächter ein gesperrtes Ziel laut ab.
    */
-  async launchAdapter(session: LiveSession, startSpec: SessionSpec): Promise<Ack> {
+  async launchAdapter(session: LiveSession, startSpec: SessionSpec, options: LeadGuardContext = {}): Promise<Ack> {
     try {
-      const start = (prompt?: string) =>
-        session.adapter.start(prompt === undefined ? startSpec : { ...startSpec, prompt }, this.deps.makeContext(session));
+      await this.deps.lead.guard(session);
+      const start = (prompt?: string) => {
+        const locked = this.deps.lead.refusal(session, options);
+        if (locked) throw new Error(locked);
+        return session.adapter.start(prompt === undefined ? startSpec : { ...startSpec, prompt }, this.deps.makeContext(session));
+      };
       session.handle = startSpec.prompt === undefined ? await start() : await this.deps.rules.deliver(session, startSpec.prompt, start);
       // BUG-0407: Stop, Park oder Archiv während `starting` traf noch keinen Handle —
       // der danach fertig werdende Start ist abgebrochen: sein Handle wird entsorgt,
