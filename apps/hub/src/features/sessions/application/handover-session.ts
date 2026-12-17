@@ -11,6 +11,7 @@ import {
   isPromptEvent,
   type HandoverOrigin,
 } from "../domain/handover.ts";
+import { chainOf, createLeadState, foldLead } from "../domain/session-links.ts";
 import {
   originFromPrompt,
   sessionTitle,
@@ -22,6 +23,13 @@ import type {
   GeheimnisGehalten,
   ResumableAdapter,
 } from "./ports.ts";
+import {
+  busyRefusal,
+  leadTargetRefusal,
+  type HandoverLeadInput,
+  type HandoverProgram,
+  type LeadMovePort,
+} from "./handover-lead.ts";
 
 export interface SessionHandoverDeps {
   live: Map<string, LiveSession>;
@@ -44,6 +52,12 @@ export interface SessionHandoverDeps {
     reason: SessionRecord["parkReason"],
     actor?: string,
   ) => Promise<void>;
+  /** EPIC-P117 T117.13: der fünf stufige Wechsel (ADR-0155 §4); ohne Bindung wirft er laut. */
+  leadMove: LeadMovePort;
+  /** EPIC-P117 T117.13: wie viele Nachrichten der Session vorgemerkt sind — eine volle Warteschlange ist nicht ruhig. */
+  queued: (sessionId: string) => number;
+  /** EPIC-P117 T117.13: die Session-Kette der Quelle — dieselbe, über die Prompts serialisiert werden. */
+  chainWork: <T>(sessionId: string, work: () => Promise<T>) => Promise<T>;
 }
 
 export class SessionHandover {
@@ -104,13 +118,17 @@ export class SessionHandover {
     }
   }
 
-  /** Starts a new session at another adapter/model with the (edited) handover text; both sides record the link. */
+  /**
+   * Starts a new session at another adapter/model with the (edited) handover text; both sides record the link.
+   * EPIC-P117 T117.13: dasselbe für beide Programme — ohne `program` ist es P21, `program: "lead"` der Führungsweg.
+   */
   async execute(
     sessionId: string,
-    input: { adapter: string; model?: string | undefined; prompt: string },
+    input: HandoverProgram,
     actor?: string,
     options: { allowSecrets?: boolean } = {},
-  ): Promise<SessionRecord> {
+  ): Promise<SessionRecord | void> {
+    if (input.program === "lead") return this.moveLead(sessionId, input, actor, options);
     const held = options.allowSecrets ? null : this.deps.secretHold(input.prompt);
     if (held) throw held;
     const source =
@@ -203,5 +221,61 @@ export class SessionHandover {
       await this.deps.parkFor(from, "manual", actor);
     }
     return created;
+  }
+
+  private record(sessionId: string): SessionRecord {
+    const record = this.deps.live.get(sessionId)?.record ?? this.deps.list().find((r) => r.id === sessionId);
+    if (!record) throw new Error("unknown session");
+    return record;
+  }
+
+  /**
+   * EPIC-P117 T117.13 (ADR-0155 §4): der manuelle Führungswechsel, serialisiert mit Prompts in der
+   * Session-Kette der Quelle — ein Prompt in Zustellung kommt ihm nicht zuvor. Die Prüfung steht in
+   * der Kette unmittelbar vor dem Port: was abgelehnt wird, erreicht ihn nie und lässt die Quelle
+   * unberührt — sie wird für die Übergabe nie gestoppt.
+   */
+  private async moveLead(
+    sessionId: string,
+    input: HandoverLeadInput,
+    actor: string | undefined,
+    options: { allowSecrets?: boolean },
+  ): Promise<void> {
+    const held = options.allowSecrets ? null : this.deps.secretHold(input.prompt);
+    if (held) throw held;
+    this.record(sessionId);
+    if (input.prompt.length === 0 || input.prompt.length > HANDOVER_PROMPT_MAX) {
+      throw new Error(`handover prompt must be 1–${HANDOVER_PROMPT_MAX} characters`);
+    }
+    return this.deps.chainWork(sessionId, async () => {
+      if (input.target.kind === "existing") await this.refuseReturnTarget(sessionId, input.target.sessionId);
+      // Die Quelle steht unmittelbar vor dem Port: vor dem Aufruf darf nichts mehr dazwischenkommen.
+      const busy = busyRefusal("Die Quelle", this.record(sessionId).status, this.deps.queued(sessionId));
+      if (busy) throw new Error(`Übergabe abgelehnt: ${busy}`);
+      await this.deps.leadMove.moveLead(
+        sessionId,
+        { requestId: input.requestId, target: input.target, prompt: input.prompt },
+        actor,
+      );
+    });
+  }
+
+  /**
+   * ADR-0155 §4 „Ziel“: Rückkehr nur in eine verknüpfte, ruhige, nicht archivierte Session der Kette,
+   * die nicht selbst führt.
+   */
+  private async refuseReturnTarget(sourceId: string, targetId: string): Promise<void> {
+    const refusal = (reason: string) => new Error(`Rückkehr abgelehnt: Session ${targetId} ${reason}.`);
+    const all = this.deps.list();
+    const target = all.find((r) => r.id === targetId);
+    if (!target) throw refusal("ist unbekannt");
+    if (targetId === sourceId) throw refusal("ist die Quelle selbst — die Rückkehr geht in eine andere Session");
+    if (!chainOf(sourceId, all).has(targetId)) throw refusal("ist nicht mit dieser Session verknüpft");
+    // Ein nie gestartetes Ziel wird archiviert (ADR-0155 §4, Crashfall Schritt 2–5) und kann nicht arbeiten.
+    if (target.archived) throw refusal("ist archiviert — zuerst aus dem Archiv holen");
+    const busy = busyRefusal(`Session ${targetId}`, target.status, this.deps.queued(targetId));
+    if (busy) throw new Error(`Rückkehr abgelehnt: ${busy}.`);
+    const lead = leadTargetRefusal(foldLead(createLeadState(), await this.deps.store.replay(targetId)));
+    if (lead) throw refusal(lead);
   }
 }

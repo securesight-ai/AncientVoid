@@ -32,6 +32,7 @@ import type {
   WorkerPort,
 } from "./ports.ts";
 import type { ApprovalGate, Workplace } from "./workspace-ports.ts";
+import type { LeadMovePort } from "./handover-lead.ts";
 
 export interface SessionsObservability {
   autoResumeInterrupted?: boolean;
@@ -107,6 +108,8 @@ export interface SessionsOptions {
   readNativeIdFromWorkerLog?:
     | ((dataDir: string, sessionId: string) => Promise<string | undefined>)
     | undefined;
+  /** EPIC-P117 T117.13 (ADR-0155 §4): der fünf stufige Führungswechsel. Fehlt er, antwortet der Hub laut 501, bis T117.14 die Umsetzung bindet. */
+  leadMove?: LeadMovePort | null | undefined;
 }
 
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { NormalizedEvent } from "@ancientvoid/contracts";
 import {
+  chainOf,
   createLeadState,
   createSecondOpinionState,
   foldLead,
@@ -289,5 +290,29 @@ describe("Aufträge und Führung aus dem Journal falten (EPIC-P117 T117.7, ADR-0
     expect(unreadableLinks(links)).toBe(1);
     expect(links.unknown).toBe(0);
     expect(secondOpinionLinks(links)).toEqual([]);
+  });
+});
+
+/** EPIC-P117 T117.13 (ADR-0155 §4 „Führung“): was zur Kette einer Session gehört — die Rückkehr der Führung geht nur dorthin. */
+describe("Die Kette einer Session (EPIC-P117 T117.13)", () => {
+  const D = "d1e2f3a4-5b6c-4d7e-8f9a-0b1c2d3e4f5a";
+  const glied = (id: string, handoverFrom: string | null = null) => ({ id, handoverFrom });
+
+  it("ohne Verknüpfung steht die Session allein; A→B verbindet in beide Richtungen", () => {
+    expect([...chainOf(A, [glied(A), glied(B)])]).toEqual([A]);
+    expect(chainOf(A, [glied(A), glied(B, A)])).toEqual(new Set([A, B]));
+    expect(chainOf(B, [glied(A), glied(B, A)])).toEqual(new Set([A, B]));
+  });
+
+  it("A→B→C ist eine Kette: die Rückkehr C→A gehört dazu, Fremdes nicht", () => {
+    const kette = [glied(A), glied(B, A), glied(C, B), glied(D)];
+    expect(chainOf(C, kette)).toEqual(new Set([A, B, C]));
+    expect(chainOf(A, kette)).toEqual(new Set([A, B, C]));
+    expect(chainOf(D, kette)).toEqual(new Set([D]));
+  });
+
+  it("ein Kreis in handoverFrom wird einmal besucht, statt endlos zu laufen", () => {
+    expect(chainOf(A, [glied(A, B), glied(B, A), glied(C)])).toEqual(new Set([A, B]));
+    expect(chainOf(A, [glied(A, A)])).toEqual(new Set([A]));
   });
 });
