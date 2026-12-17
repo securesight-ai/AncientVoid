@@ -5,8 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-/** Lädt die Feature-Tür (EntireIo-Defaults), bevor EntireService läuft. */
-import "../../../src/features/entire/index.ts";
+import { defaultEntireIo } from "../../../src/features/entire/index.ts";
 import { EntireService, parseEntireOrigin } from "../../../src/features/entire/application/api.ts";
 
 /** EPIC-P91 T91.10 (ADR-0132): Entire nur lesend, gegen eine Attrappe der CLI. */
@@ -31,7 +30,7 @@ describe.skipIf(process.platform === "win32")("EntireService", () => {
   let clock: number;
   const script = (scenario: Record<string, unknown>) => writeFileSync(join(dir, "scenario.json"), JSON.stringify(scenario));
   const calls = () => (existsSync(join(dir, "calls.jsonl")) ? readFileSync(join(dir, "calls.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l) as { args: string[]; cwd: string }) : []);
-  const service = (extra: Partial<ConstructorParameters<typeof EntireService>[0]> = {}) => new EntireService({ root: join(dir, "cwd"), command: fake, now: () => clock, ...extra });
+  const service = (extra: Partial<ConstructorParameters<typeof EntireService>[0]> = {}) => new EntireService({ root: join(dir, "cwd"), command: fake, now: () => clock, io: defaultEntireIo(), ...extra });
 
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), "av-entire-"));
@@ -44,6 +43,22 @@ describe.skipIf(process.platform === "win32")("EntireService", () => {
   afterEach(async () => {
     delete process.env.FAKE_ENTIRE_DIR;
     await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  });
+
+  it("zwei Instanzen zählen ihre Prozessaufrufe getrennt über ihr eigenes I/O", async () => {
+    script({ "trail list": { stdout: list(7) }, "trail show 7": { file: "show.json" }, "trail timeline": { file: "timeline.json" }, "checkpoint explain": { file: "explain.json" } });
+    const counted = () => {
+      const seen: string[] = [];
+      const base = defaultEntireIo();
+      return { seen, io: { ...base, execFile: (f: string, a: readonly string[], o?: Parameters<typeof base.execFile>[2]) => (seen.push(f), base.execFile(f, a, o)) } };
+    };
+    const one = counted();
+    const two = counted();
+    await service({ io: one.io }).trails(project);
+    expect(one.seen.length).toBeGreaterThan(0);
+    expect(two.seen).toEqual([]);
+    await service({ io: two.io }).trails(project);
+    expect(two.seen.length).toBeGreaterThan(0);
   });
 
   it("liest Trails mit Branches und Gates dieses Repos; nur lesende Befehle, nie im Projekt", async () => {

@@ -13,7 +13,6 @@ import {
   type EntireUnavailable,
   type EntireUnavailableReason,
 } from "@ancientvoid/contracts";
-import { entireIo } from "./io-defaults.ts";
 import type { EntireIo } from "./ports.ts";
 import { parseCheckpoint, parseTimeline, parseTrailChanges, parseTrailList, parseTrailNumber, type TrailHead } from "./parse.ts";
 
@@ -37,8 +36,8 @@ export interface EntireDeps {
   budgetMs?: number;
   now?: () => number;
   log?: (line: string) => void;
-  /** Datei-/Prozess-I/O — Default aus Feature-Tür. */
-  io?: EntireIo;
+  /** Datei-/Prozess-I/O dieser Instanz — infrastructure liefert `createNodeEntireIo()`. */
+  io: EntireIo;
 }
 
 export interface EntireRepo {
@@ -73,7 +72,7 @@ export class EntireService {
 
   constructor(deps: EntireDeps) {
     this.deps = deps;
-    this.io = deps.io ?? entireIo();
+    this.io = deps.io;
   }
 
   async trails(projectRoot: string): Promise<EntireResult<EntireTrails>> {

@@ -10,7 +10,7 @@ import { EventStore } from "../../../src/features/sessions/infrastructure/events
 import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/composition/app.ts";
-import { PlayerBridge, type CliampTransport } from "../../../src/features/player/index.ts";
+import { PlayerBridge, type CliampTransport, defaultPlayerIo } from "../../../src/features/player/index.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { hubAppDeps } from "../../support/hub-app-deps.ts";
@@ -58,7 +58,7 @@ describe("player routes (T104.7)", () => {
     token = tokens.issue("test-device").token;
     const registry = new AdapterRegistry();
     transport = new FakeTransport();
-    const bridge = new PlayerBridge({ transport, dataDir: dir, startDaemon: false });
+    const bridge = new PlayerBridge({ io: defaultPlayerIo(), transport, dataDir: dir, startDaemon: false });
     await bridge.start();
     const sessions = createSessionManager({ db, events: store, adapters: registry, workers: new ProcessRunner() });
     app = await createHubApp(hubAppDeps({

@@ -1,7 +1,6 @@
 import { resolve } from "node:path";
 import type { CreateReviewNoteInput, ReviewNote, ReviewNoteStatus } from "@ancientvoid/contracts";
 import { REVIEW_NOTE_MAX_CHARS } from "@ancientvoid/contracts";
-import { reviewsIo } from "./io-defaults.ts";
 import type { ReviewsIo } from "./ports.ts";
 
 /**
@@ -60,7 +59,7 @@ export class ReviewStore {
   private readonly io: ReviewsIo;
   private readonly sessions = new Map<string, SessionState>();
 
-  constructor(root: string, io: ReviewsIo = reviewsIo()) {
+  constructor(root: string, io: ReviewsIo) {
     this.root = root;
     this.io = io;
   }

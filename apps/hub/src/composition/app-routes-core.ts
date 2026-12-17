@@ -8,7 +8,7 @@ import { registerPromptsRoutes } from "../features/prompts/index.ts";
 import { wireSystem } from "./system.ts";
 import { wirePrompts } from "./prompts.ts";
 import { registerDiscoveryRoutes } from "../features/discovery/presentation/discovery.routes.ts";
-import { registerRunsRoutes } from "../features/runs/index.ts";
+import { defaultRunsIo, registerRunsRoutes } from "../features/runs/index.ts";
 import { registerNotificationsRoutes } from "../features/notifications/presentation/notifications.routes.ts";
 import { registerIdentityRoutes } from "../features/identity/presentation/identity.routes.ts";
 import { registerApprovalsRoutes } from "../features/approvals/presentation/approvals.routes.ts";
@@ -23,6 +23,7 @@ import { wireFactory } from "./factory.ts";
 import { registerCommandRoutes } from "../features/commands/presentation/commands.routes.ts";
 import { registerKnowledgeRoutes } from "../features/knowledge/presentation/knowledge.routes.ts";
 import { registerScanRoutes } from "../features/scan/index.ts";
+import { defaultReviewsIo } from "../features/reviews/index.ts";
 import { registerReviewsRoutes } from "../features/reviews/presentation/reviews.routes.ts";
 import { registerAutomationsRoutes } from "../features/automations/presentation/automations.routes.ts";
 import { registerClientReportRoutes } from "../features/diagnostics/presentation/client-report.routes.ts";
@@ -63,7 +64,7 @@ export function registerCoreRoutes(app: FastifyInstance, deps: LiveDeps, w: AppW
   // Sessions/Handover/Compaction: features/sessions via sessionsFeature (T101.22)
   registerDiscoveryRoutes(app, { sessions, discoverySources: routeDeps.discoverySources });
   registerNotificationsRoutes(app, { sessions });
-  registerRunsRoutes(app, { sessions, dataDir: routeDeps.dataDir });
+  registerRunsRoutes(app, { sessions, dataDir: routeDeps.dataDir, io: defaultRunsIo() });
   registerIdentityRoutes(app, {
     tokens: routeDeps.tokens,
     callerLabel: callerLabel,
@@ -126,6 +127,7 @@ export function registerCoreRoutes(app: FastifyInstance, deps: LiveDeps, w: AppW
     hostId: hostId,
   });
   registerReviewsRoutes(app, {
+    headSha: (workdir) => defaultReviewsIo().gitHeadSha(workdir),
     sessionDiff: gitSessionDiff,
     reviews: routeDeps.reviews,
     attachments: routeDeps.attachments,

@@ -57,6 +57,14 @@ describe("KnowledgeService — Quelle anlegen, Geheimnis bleibt write-only", () 
     expect(settings.get("knowledge.sources")).not.toContain(TOKEN);
   });
 
+  it("zwei Instanzen vergeben Quellen-IDs über ihr eigenes I/O", () => {
+    const make = (id: string) => new KnowledgeService(new SettingsStore(new HubDatabase(":memory:")), { io: { ...defaultKnowledgeIo(), randomUUID: () => id } });
+    const one = make("id-eins");
+    const two = make("id-zwei");
+    expect(must(one.add(bearerSource)).id).toBe("id-eins");
+    expect(must(two.add(bearerSource)).id).toBe("id-zwei");
+  });
+
   it("eine neue Adresse ohne neues Geheimnis wird abgelehnt — das Token wandert nie still zu einem anderen Host", () => {
     const { knowledge } = service(createFakeFacade().fetch);
     const { id } = must(knowledge.add(bearerSource));

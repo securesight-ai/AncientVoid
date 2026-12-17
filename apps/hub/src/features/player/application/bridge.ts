@@ -1,6 +1,5 @@
 import { join } from "node:path";
 import { cliampPlayUri, MEDIA_TAB_REGISTRY, MAX_EVENT_BYTES, PlayerCallRequestSchema, PlayerEventSchema, PlayerPasteRecordSchema, PlayerPasteRequestSchema, mediaTabRegistryProblems, type MediaTab, type PlayerEvent, type PlayerPasteRecord, type PlayerStateResponse } from "@ancientvoid/contracts";
-import { playerIo } from "./io-defaults.ts";
 import type { PlayerIo } from "./ports.ts";
 import type { CliampTransport } from "./transport.ts";
 
@@ -23,7 +22,7 @@ export interface PlayerBridgeDeps {
   loadPollMs?: number;
   loadWaitMs?: number;
   /** Datei-I/O — infrastructure liefert `createNodePlayerIo()`. */
-  io?: PlayerIo;
+  io: PlayerIo;
 }
 
 type BridgeStatus = PlayerStateResponse["status"];
@@ -43,7 +42,7 @@ export class PlayerBridge {
 
   constructor(deps: PlayerBridgeDeps) {
     this.deps = deps;
-    this.io = deps.io ?? playerIo();
+    this.io = deps.io;
     const problems = mediaTabRegistryProblems(MEDIA_TAB_REGISTRY);
     if (problems.length) throw new Error(`MediaTab-Registry ungültig: ${problems.join(" ")}`);
   }

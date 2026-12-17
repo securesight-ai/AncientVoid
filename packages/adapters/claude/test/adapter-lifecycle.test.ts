@@ -199,6 +199,71 @@ describe("claude adapter — Lauf, Fehler, Anhänge", () => {
     expect(spawned[0]).toEqual(expect.arrayContaining(["--resume", "native-1"]));
   });
 
+  describe("BUG-0414: recover() und das Modell der Session (ADR-0061)", () => {
+    const NATIVE = "d154ee1b-0000-4000-8000-000000000001";
+    const modelOf = (cmd: string[]) => cmd[cmd.indexOf("--model") + 1];
+
+    /** Hub-Neustart ohne übernommenen Prozess: der nächste Prompt spawnt `--resume` neu. */
+    const nextSpawn = async (model: string | null | undefined): Promise<string[]> => {
+      const spawned: string[][] = [];
+      const ctx = makeRecordingContext({
+        adoptWorker: async () => null,
+        nativeSessionId: NATIVE,
+        ...(model === undefined ? {} : { model }),
+        spawnWorker: async (cmd) => {
+          spawned.push(cmd);
+          return fakeStreamingClaude();
+        },
+      });
+      const adapter = createAdapter();
+      const handle = await adapter.recover!("s1", 0, ctx);
+      expect(handle).toEqual({ sessionId: "s1" });
+      expect((await adapter.steer(handle!, { kind: "prompt", text: "weiter" }, ctx)).ok).toBe(true);
+      expect(spawned).toHaveLength(1);
+      expect(spawned[0]).toEqual(expect.arrayContaining(["--resume", NATIVE]));
+      return spawned[0]!;
+    };
+
+    it("recover trägt das gewählte Modell in den nächsten Neustart", async () => {
+      const cmd = await nextSpawn("opus");
+      expect(cmd).toContain("--model");
+      expect(modelOf(cmd)).toBe("opus");
+    });
+
+    it("ohne gewähltes Modell (ctx.model null) läuft der Neustart wie bisher ohne --model", async () => {
+      expect(await nextSpawn(null)).not.toContain("--model");
+    });
+
+    it("ohne Modell im Kontext läuft der Neustart wie bisher ohne --model", async () => {
+      expect(await nextSpawn(undefined)).not.toContain("--model");
+    });
+
+    it("ein übernommener Prozess, der später endet, startet ebenfalls mit dem Modell neu", async () => {
+      const adopted = fakeStreamingClaude();
+      const spawned: string[][] = [];
+      const ctx = makeRecordingContext({
+        adoptWorker: async () => adopted,
+        nativeSessionId: NATIVE,
+        model: "opus",
+        spawnWorker: async (cmd) => {
+          spawned.push(cmd);
+          return fakeStreamingClaude();
+        },
+      });
+      const adapter = createAdapter();
+      const handle = await adapter.recover!("s1", 0, ctx);
+      expect(handle).toEqual({ sessionId: "s1", pid: 4242 });
+      await adapter.steer(handle!, { kind: "prompt", text: "im laufenden Prozess" }, ctx);
+      expect(spawned).toHaveLength(0);
+      adopted.exitWith(0);
+      await adopted.exited();
+      await adapter.steer(handle!, { kind: "prompt", text: "nach dem Prozessende" }, ctx);
+      expect(spawned).toHaveLength(1);
+      expect(spawned[0]).toEqual(expect.arrayContaining(["--resume", NATIVE]));
+      expect(modelOf(spawned[0]!)).toBe("opus");
+    });
+  });
+
   it("ADR-0018 §3: asks the hub through the permission bridge, with a long MCP tool timeout", async () => {
     const calls: { cmd: string[]; env?: Record<string, string> }[] = [];
     const procs = [fakeStreamingClaude(), fakeStreamingClaude()];

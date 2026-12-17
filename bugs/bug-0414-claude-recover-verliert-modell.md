@@ -1,7 +1,7 @@
 ---
 id: BUG-0414
 slug: claude-recover-verliert-modell
-status: open
+status: done
 severity: S2
 area: adapter-claude
 instance: dev
@@ -78,9 +78,65 @@ Bezug: Voraussetzung für die Einmalwahl über den Neustart-Pfad in
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (URL in `forge:`)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix`
 
 ## Lösungsskizze
 
 `recover()` setzt `model: ctx.model ?? undefined` im `meta`; ein Fall in `adapter-lifecycle.test.ts`
 hält es fest. Der ACP-Adapter liest `ctx.model` bereits beim Aufwecken (`packages/adapters/acp/src/sessions.ts:194-195`).
+
+## Fix (17.12.2026)
+
+Ursache: `packages/adapters/claude/src/index.ts:233` (Stand vor dem Fix) — `recover()` baute `meta` nur mit
+`resumeSessionId`; `ctx.model` (Vertrag `AdapterContext.model`, ADR-0061) las der Adapter nirgends. Modellquelle
+ist allein `meta.model`; der Neustartpfad (`index.ts:171`) rief `buildArgs(…, meta?.model, …)` mit `undefined`.
+
+Änderung: `recover()` setzt `model: ctx.model ?? undefined` im `meta` — sonst nichts. Beide Zweige tragen es:
+der übernommene Prozess (sein späterer Neustart nach Exit) und der Neustart mit dem nächsten Prompt. Ohne
+gewähltes Modell (`ctx.model` `null` oder fehlt) bleibt der Neustart ohne `--model` wie bisher. Die Hub-Seite
+brauchte keine Änderung: `createDefaultAdapterContext` liefert `model` auch im recover-Kontext
+(`apps/hub/src/features/sessions/application/adapter-context.ts:175-177`, aufgerufen aus
+`session-recover-one.ts:221-225`).
+
+Test: Block „BUG-0414: recover() und das Modell der Session (ADR-0061)" in
+`packages/adapters/claude/test/adapter-lifecycle.test.ts`, vier Fälle.
+
+```text
+npx vitest run packages/adapters/claude/test/adapter-lifecycle.test.ts   (ohne Fix)
+  × recover trägt das gewählte Modell in den nächsten Neustart
+    AssertionError: expected [ 'claude', '-p', …(8) ] to include '--model'
+  × ein übernommener Prozess, der später endet, startet ebenfalls mit dem Modell neu
+    AssertionError: expected 'claude' to be 'opus'
+  Tests  2 failed | 20 passed (22)
+
+Argv ohne Fix (ctx.model = "opus"):
+  ["claude","-p","--input-format","stream-json","--output-format","stream-json","--verbose",
+   "--include-partial-messages","--resume","d154ee1b-0000-4000-8000-000000000001"]
+Argv mit Fix:
+  …,"--resume","d154ee1b-0000-4000-8000-000000000001","--model","opus"]
+ctx.model null oder fehlt: unverändert, ohne --model.
+
+npx vitest run packages/adapters/claude/test/adapter-lifecycle.test.ts   (mit Fix)   22 passed
+npx vitest run packages/adapters/claude/test                             (mit Fix)   6 Dateien, 90 passed
+```
+
+Gates: `npm run lint`, `npm run typecheck`, `npm run check:knip`, `npm run check:arch`, `npm run check:di`,
+`npm run check:max-lines` grün.
+
+Zusatz am echten Hub (Wegwerf-Spec, nicht Teil des Repos — kein geprüfter E2E-Fall in `e2e/specs/`):
+Claude-Session mit `model: "opus"`, erster Zug bis `idle`, `hub.restart("SIGKILL")`, Prompt „Nach dem Neustart".
+Die Attrappe `e2e/support/bin/claude` meldet das wirksame `--model` in `system/init` und in der Antwort.
+
+```text
+npx playwright test e2e/specs/<wegwerf>.spec.ts --project=mobile   (Adapter-Stand main ba852b808)
+  init-Modelle=["opus","claude-sonnet-5"]
+  Antworten=["Antwort auf: Vor dem Neustart · Claude opus",
+             "Antwort auf: Nach dem Neustart · Claude claude-sonnet-5"]
+  ✘ expect(inits[1]).toBe("opus") — Expected: "opus", Received: "claude-sonnet-5"      1 failed
+npx playwright test e2e/specs/<wegwerf>.spec.ts --project=mobile   (mit Fix)
+  init-Modelle=["opus","opus"]
+  Antworten=["Antwort auf: Vor dem Neustart · Claude opus", "Antwort auf: Nach dem Neustart · Claude opus"]
+  ✓ 1 passed (3.9s)
+```
+
+PR: [#1393](https://github.com/securesight-ai/AncientVoid/pull/1393)

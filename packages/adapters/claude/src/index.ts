@@ -5,6 +5,7 @@ import type { ClaudeCore, LiveClaude, SessionMeta } from "./config.ts";
 import { createRuntime } from "./runtime.ts";
 import { importTranscript } from "./transcript.ts";
 import { buildIsolatedArgs, isolatedSpawnRefusal } from "./isolated.ts";
+import { EINMALZUG_LAEUFT, assertOneTurn, goneWithin, oneTurnRequest, settleSpawn } from "./one-turn.ts";
 
 /** ADR-0155 §3: die isolierte Zweitmeinung ist ein Auftrag — nach ihm nimmt die Session nichts mehr an. */
 const ISOLATED_ONE_ORDER = "claude: die isolierte Zweitmeinung ist ein Auftrag — kein Folgeprompt, kein Resume und keine Einstellung (ADR-0155 §3).";
@@ -17,7 +18,7 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
    * nächste echte Zug ohne `turn_end` und die UI hängt auf „arbeitet“ (Pause war der einzige Ausweg). */
   const idleReported = new WeakSet<WorkerProcess>();
   const k: ClaudeCore = { cfg, procs, sessions, idleReported };
-  const { askHub, workerEnv, permissionArgs, buildArgs, sendPrompt, withSkill, withAttachments, attach } = createRuntime(k);
+  const { askHub, workerEnv, permissionArgs, buildArgs, sendPrompt, startTurn, withSkill, withAttachments, attach } = createRuntime(k);
 
   const adapter: Adapter = {
     id: "claude",
@@ -73,6 +74,10 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
           toolGate: bypassesPermissions(cfg.extraArgs) ? "bypass" : askHub ? "native" : "allowlist",
           questions: askHub,
           modelChoice: "start", modelSwitch: true, permissionModes: PERMISSION_MODES,
+          // ADR-0155 §2 (T117.5): live belegt an Claude Code 2.1.351 (17.12.2026) — `--resume <id> --model B`
+          // läuft auf B; der nächste normale Start benennt die dauerhafte Wahl wieder ausdrücklich, weil die CLI
+          // das Modell der letzten Zug behält. Ohne dauerhafte Wahl lehnt der Adapter den Einmalzug ab (one-turn.ts).
+          turnModel: "restart",
           skills: true,
           agents: true,
           images: true,
@@ -125,6 +130,13 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
         attach(ctx.sessionId, proc, ctx, isolated);
         return { sessionId: ctx.sessionId, ...(proc.pid !== undefined ? { pid: proc.pid } : {}) };
       }
+      const text = withSkill(att.prompt, skill);
+      // ADR-0155 §2 (T117.5): der Einmalzug — geprüft, bevor irgendetwas gespawnt oder gemeldet wird.
+      const oneTurn = oneTurnRequest(spec.args);
+      if (oneTurn) assertOneTurn(oneTurn, spec, resumeSessionId, text);
+      // ADR-0074: der Einmalzug ist ein neuer Prozess auf derselben nativen Session. Der Hub stoppt vorher
+      // (ADR-0155 §2) — läuft dennoch noch einer, ist das ein Fehler und kein zweiter Prozess.
+      if (oneTurn && procs.has(ctx.sessionId)) throw new Error("claude: Für diese Session läuft noch ein Prozess — kein zweiter Prozess auf derselben nativen Session (ADR-0074). Der Hub muss vor der Einmalwahl stoppen.");
       // Where the continued conversation happened: its transcript becomes
       // the hub's history, so the phone shows where the run stands without
       // asking the agent first. Awaited — history before the new turn.
@@ -140,14 +152,28 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
         return { sessionId: ctx.sessionId };
       }
       meta.forkNext = false;
+      const dirs = att.dirs.flatMap((d) => ["--add-dir", d]);
+      if (oneTurn) {
+        // ADR-0155 §2 (T117.5): der Einmal-Prozess — `--resume <id> --model B`, Prompt im Argv, endet mit dem
+        // Zug (kein stdin-Kanal, nicht persistent: der Hub meldet das Zugende über den Exit, kein Kill).
+        // `meta.model` bleibt die dauerhafte Wahl: der nächste normale Prompt startet wieder mit ihr.
+        const proc = await ctx.spawnWorker(
+          buildArgs(resumeSessionId, undefined, oneTurn.turnModel, [...(await permissionArgs(ctx)), ...dirs], permissionMode, true, false, Boolean(ctx.stream), text),
+          workerEnv(spec.env),
+        );
+        attach(ctx.sessionId, proc, ctx, meta, true);
+        ctx.emit({ type: "system", summary: `Claude · Einmalzug mit ${oneTurn.turnModel.slice(0, 80)}`, payload: { kind: "claude.turn_model", model: "turn", value: oneTurn.turnModel } });
+        startTurn(proc, ctx);
+        return { sessionId: ctx.sessionId, ...(proc.pid !== undefined ? { pid: proc.pid } : {}) };
+      }
       // ADR-0098: ein persistenter Streaming-Prozess; der Prompt geht als
       // NDJSON-Zeile auf den stdin-Kanal, nicht ins Argv.
       const proc = await ctx.spawnWorker(
-        buildArgs(resumeSessionId, agentPersona, spec.model, [...(await permissionArgs(ctx)), ...att.dirs.flatMap((d) => ["--add-dir", d])], permissionMode, true, forkNext, Boolean(ctx.stream)),
+        buildArgs(resumeSessionId, agentPersona, spec.model, [...(await permissionArgs(ctx)), ...dirs], permissionMode, true, forkNext, Boolean(ctx.stream)),
         { stdin: "pipe", persistent: true, ...workerEnv(spec.env) },
       );
       attach(ctx.sessionId, proc, ctx, meta);
-      sendPrompt(proc, withSkill(att.prompt, skill), ctx);
+      sendPrompt(proc, text, ctx);
       const handle: SessionHandle = {
         sessionId: ctx.sessionId,
         ...(proc.pid !== undefined ? { pid: proc.pid } : {}),
@@ -169,7 +195,13 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
           // wird wie bisher auf jeden Prompt reappliziert; --agent bewusst
           // nicht (siehe buildArgs' Doc-Kommentar).
           const att = withAttachments(input.text, input.attachments);
+          const pending = procs.get(handle.sessionId);
+          // ADR-0155 §2 / ADR-0074: der Einmal-Prozess nimmt keine Eingabe an, und solange er lebt, gibt es
+          // keinen zweiten Prozess auf dieselbe native Session. Hat er sein Zugende gemeldet, wartet der
+          // Prompt nur noch auf seinen Exit.
+          if (pending?.oneTurn && !(pending.turnEnded && (await goneWithin(pending.proc)))) return { ok: false, detail: EINMALZUG_LAEUFT };
           const live = procs.get(handle.sessionId);
+          if (live?.oneTurn) return { ok: false, detail: EINMALZUG_LAEUFT };
           if (live) {
             if (live.proc.stdinMode === "tty") return { ok: false, detail: "Der übernommene Claude-Prozess hat erst nach seinem Zugende einen Streaming-Eingabekanal." };
             if (att.dirs.length > 0) {
@@ -185,6 +217,8 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
             sendPrompt(live.proc, withSkill(att.prompt, meta?.skill), ctx);
             return { ok: true };
           }
+          // Nach dem Exit eines Prozesses ohne Eingabekanal: erst spawnen, wenn die Exit-Heuristik des Hubs abgelaufen ist.
+          await settleSpawn(meta);
           const fork = meta?.forkNext === true;
           if (meta) meta.forkNext = false;
           const proc = await ctx.spawnWorker(
@@ -208,7 +242,8 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
             return { ok: false, detail: `claude: Modus „${input.permissionMode}“ unbekannt` };
           }
           const live = procs.get(handle.sessionId);
-          if (live && live.proc.stdinMode !== "tty") {
+          // Ein Einmal-Prozess hat keinen Steuerungskanal — die dauerhafte Wahl gilt ab dem nächsten normalen Start.
+          if (live && live.proc.stdinMode !== "tty" && !live.oneTurn) {
             if (input.model !== undefined) {
               const ack = await live.control({ subtype: "set_model", model: input.model });
               if (!ack.ok) return ack;
@@ -245,12 +280,14 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
     },
 
     /** ADR-0014: after a hub restart, take over the turn that is still
-     * running, or continue natively with the next prompt. */
+     * running, or continue natively with the next prompt. ADR-0061: the
+     * session's model rides along (BUG-0414) — the next restart of the turn
+     * process carries `--model` again instead of the CLI default. */
     async recover(sessionId: string, _lastSeq: number, ctx: AdapterContext): Promise<SessionHandle | null> {
       const native = ctx.nativeSessionId ?? undefined;
       const proc = (await ctx.adoptWorker?.({ persistent: true })) ?? null;
       if (!proc && !native) return null;
-      const meta: SessionMeta = { healthy: true, degraded: false, ...(native ? { resumeSessionId: native } : {}) };
+      const meta: SessionMeta = { healthy: true, degraded: false, model: ctx.model ?? undefined, ...(native ? { resumeSessionId: native } : {}) };
       if (proc) attach(sessionId, proc, ctx, meta);
       else sessions.set(sessionId, meta);
       return { sessionId, ...(proc?.pid !== undefined ? { pid: proc.pid } : {}) };

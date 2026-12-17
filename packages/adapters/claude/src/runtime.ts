@@ -6,17 +6,24 @@ import { answerDirectControl, usesDirectControl } from "./control-request.ts";
 import { isolatedReviewEvent, isolationVerdict } from "./isolated.ts";
 import { bypassesPermissions } from "./config.ts";
 import type { ClaudeCore, LiveClaude, SessionMeta } from "./config.ts";
+import { exitSettleAt } from "./one-turn.ts";
+
+/** Entfernt eine Flagge samt Wert aus einer Argumentliste (`--flag` gefolgt von einem Wert). */
+function withoutFlag(list: readonly string[], flag: string): string[] {
+  return list.filter((a, i, all) => a !== flag && all[i - 1] !== flag);
+}
 
 export function createRuntime(k: ClaudeCore) {
   const { cfg, procs, sessions, idleReported } = k;
 
 
-  /** `agent`/`model` are only ever passed on the initial (non-resume)
-   * spawn — see ClaudeSessionArgs' doc comment for `agent`; `model` follows
-   * the same reasoning (T1.6-6: a resumed process already has its model
-   * fixed, `claude --resume` doesn't accept switching it mid-session).
-   * `skill` is applied by the caller wrapping `prompt` before calling this
-   * (applies to every turn). */
+  /** `agent` is only ever passed on the initial (non-resume) spawn — see ClaudeSessionArgs' doc comment
+   * for `agent`. `model` rides on the resumed spawn, too: `claude --resume` takes a switch (T1.6-6, live
+   * gegen 2.1.288) — and keeps it. Measured 2026-12-17 against 2.1.351 (T117.5): a later `--resume`
+   * without `--model` continues on the last turn's model. So the session's durable choice (`meta.model`)
+   * is named on every normal spawn; the one-turn process (ADR-0155 §2, one-turn.ts) is the only spawn
+   * that deliberately runs another model. `skill` is applied by the caller wrapping `prompt` before
+   * calling this (applies to every turn). */
   const askHub = cfg.permissionPrompts === "hub" && !bypassesPermissions(cfg.extraArgs);
   const directControl = usesDirectControl(cfg.command, cfg.controlResponse);
 
@@ -52,11 +59,15 @@ export function createRuntime(k: ClaudeCore) {
     modelOnResume = false,
     fork = false,
     partial = false,
+    /** ADR-0155 §2: mit Prompt endet der Prozess nach genau diesem Zug (One-Shot-Print-Mode) — er nimmt ihn als Argument, nicht auf stdin. */
+    prompt?: string,
   ): string[] {
     // ADR-0098: streaming input — the prompt travels as NDJSON on stdin,
     // never in argv. That is what makes steering into a running turn
     // possible at all (BUG-0235); -p stays, it only selects print mode.
-    const args = ["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", ...extra];
+    // Der Einmalzug ist der einzige Spawn mit Prompt im Argv: sein Prozess soll mit dem Zug enden, und
+    // unter dem tmux-Runner sieht ein stdin-Kanal nie EOF.
+    const args = ["-p", ...(prompt === undefined ? ["--input-format", "stream-json"] : []), "--output-format", "stream-json", "--verbose", ...extra];
     // ADR-0083: der Hub kann Frames empfangen — dann verlangt claude die expliziten
     // Teil-Nachrichten, sonst kommen die Deltas nie an (nur die fertigen Blöcke).
     if (partial) args.push("--include-partial-messages");
@@ -68,9 +79,12 @@ export function createRuntime(k: ClaudeCore) {
     let tail = cfg.extraArgs;
     if (mode) {
       args.push("--permission-mode", mode);
-      tail = tail.filter((a, i, all) => a !== "--permission-mode" && all[i - 1] !== "--permission-mode");
+      tail = withoutFlag(tail, "--permission-mode");
     }
-    return [cfg.command, ...args, ...tail];
+    // Die Einmalwahl gewinnt gegen ein --model der Registrierung (dessen Wert ist der Katalog-Default).
+    if (prompt !== undefined) tail = withoutFlag(tail, "--model");
+    const full = [cfg.command, ...args, ...tail];
+    return prompt === undefined ? full : [...full, prompt];
   }
 
   /** ADR-0098: one user message on the streaming-input channel (NDJSON). */
@@ -82,6 +96,12 @@ export function createRuntime(k: ClaudeCore) {
    * meldet den Zugbeginn — Zugende meldet das result-Event des Streams. */
   function sendPrompt(proc: WorkerProcess, text: string, ctx: AdapterContext): void {
     proc.write(stdinLine(text));
+    startTurn(proc, ctx);
+  }
+
+  /** Meldet den Zugbeginn — nach der stdin-Zeile des Streaming-Prozesses, nach dem Spawn des Einmal-Prozesses
+   * (sein Prompt steht im Argv). Zugende meldet das result-Event bzw. der Exit. */
+  function startTurn(proc: WorkerProcess, ctx: AdapterContext): void {
     idleReported.delete(proc);
     ctx.turn?.("working");
   }
@@ -100,7 +120,7 @@ export function createRuntime(k: ClaudeCore) {
   }
 
   /** Wires a spawned claude process's stdout/stderr/exit into ctx.emit(). */
-  function attach(sessionId: string, proc: WorkerProcess, ctx: AdapterContext, meta: SessionMeta): void {
+  function attach(sessionId: string, proc: WorkerProcess, ctx: AdapterContext, meta: SessionMeta, oneTurn = false): void {
     // Reset per new process: a stale `healthy=false` from a *previous*
     // one-shot turn's abnormal exit must not stick forever once a fresh
     // process (this steer()'s resume) is actually running.
@@ -108,6 +128,8 @@ export function createRuntime(k: ClaudeCore) {
     const pending = new Map<string, (ack: Ack) => void>();
     const worker: LiveClaude = {
       proc,
+      // ADR-0155 §2 (T117.5): der Einmal-Prozess — kein Eingabekanal, endet mit seinem Zug.
+      ...(oneTurn ? { oneTurn: true } : {}),
       control: (request) => new Promise<Ack>((resolve) => {
         const id = crypto.randomUUID();
         const done = (ack: Ack) => {
@@ -232,6 +254,8 @@ export function createRuntime(k: ClaudeCore) {
         } else {
           for (const event of normalizeClaudeLine(parsed, mainModel)) ctx.emit(event);
         }
+        // ADR-0155 §2: das result des Einmal-Prozesses ist sein Zugende — ab hier wartet ein Prompt nur noch auf den Exit.
+        if (task.type === "result" && worker.oneTurn) worker.turnEnded = true;
         if (task.type === "result" && proc.stdinMode !== "tty" &&
           !(typeof task.queued_turn_count === "number" && task.queued_turn_count > 0)) {
           idleReported.add(proc);
@@ -253,6 +277,9 @@ export function createRuntime(k: ClaudeCore) {
       live?.close(); // ADR-0083: offene Frame-Timer weg, ein unvollendeter Block hat keine Frames mehr
       for (const done of pending.values()) done({ ok: false, detail: "Claude wurde vor der Bestätigung beendet." });
       if (code === 0 && proc.stdinMode === "tty") ctx.turn?.("idle");
+      // Einmal-Prozess oder übernommener One-Shot: der nächste Spawn wartet, bis die Exit-Heuristik
+      // des Hubs abgelaufen ist (one-turn.ts, EXIT_SETTLE_MS).
+      if (worker.oneTurn || proc.stdinMode === "tty") meta.nextSpawnAt = exitSettleAt();
       // Drop the dead process reference (procs), but keep `meta` — it
       // carries resumeSessionId, which the *next* steer(prompt) needs.
       // ADR-0098: der Streaming-Prozess lebt über Zugenden hinweg — ein
@@ -272,5 +299,5 @@ export function createRuntime(k: ClaudeCore) {
     });
   }
 
-  return { askHub, directControl, permissionArgs, workerEnv, buildArgs, stdinLine, sendPrompt, withSkill, withAttachments, attach };
+  return { askHub, directControl, permissionArgs, workerEnv, buildArgs, stdinLine, sendPrompt, startTurn, withSkill, withAttachments, attach };
 }

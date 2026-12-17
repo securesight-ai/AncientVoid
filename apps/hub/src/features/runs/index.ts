@@ -1,8 +1,7 @@
 /**
  * EPIC-P106 T106.47: öffentliche Tür des runs-Features — nur für Hub-Komposition und Routen.
- * EPIC-P112 T112.35: RunsIo-Defaults (node:* hinter Ports); presentation ohne I/O.
+ * EPIC-P112 T112.35: presentation ohne I/O.
  */
-import { setRunsIoDefaults } from "./application/io-defaults.ts";
 import type { RunsApi } from "./application/api.ts";
 import { deriveTurnMetrics } from "./application/derive.ts";
 import { estimateRun } from "./application/estimate.ts";
@@ -13,12 +12,9 @@ import type { RunsDb, RunsIo } from "./application/ports.ts";
 import { createNodeRunsIo } from "./infrastructure/node-io.ts";
 import { registerRunsRoutes } from "./presentation/runs.routes.ts";
 
-/** Feature-Tür bindet node:*-Defaults, bevor Module ohne explizite Ports laufen. */
 export function defaultRunsIo(): RunsIo {
   return createNodeRunsIo();
 }
-
-setRunsIoDefaults(defaultRunsIo());
 
 export type { RunsApi } from "./application/api.ts";
 export type { RunsDb, RunsIo } from "./application/ports.ts";
@@ -27,12 +23,9 @@ export type { RunsDb, RunsIo } from "./application/ports.ts";
 export interface RunsPorts {
   /** Die Messwerte-Ablage `turn_metrics` — von der Composition mit dem einen Hub-Griff erfüllt. */
   db: RunsDb;
-  /** Datei-/Prozess-I/O — infrastructure liefert `createNodeRunsIo()`. */
-  io: RunsIo;
 }
 
 export function createRunsFeature(ports: RunsPorts): RunsApi {
-  setRunsIoDefaults(ports.io);
   return {
     turnMetrics: new TurnMetricStore(ports.db),
     deriveTurnMetrics,
