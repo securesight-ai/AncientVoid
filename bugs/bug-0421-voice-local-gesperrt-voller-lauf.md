@@ -6,7 +6,7 @@ severity: S3
 area: tests
 instance: dev
 commit: "d2f459fcc"
-forge: ""
+forge: "https://github.com/securesight-ai/AncientVoid/issues/1445"
 epic: "EPIC-P117"
 created: 2026-12-18
 reporter: "Gate-Lauf im Abschluss EPIC-P117 (Agent)"
@@ -122,5 +122,5 @@ kein Code dieses Epics liegt im Pfad der Spracherkennung.
 ## Handoff
 
 - [ ] Datei im Index [`README.md`](README.md)
-- [ ] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
+- [x] GitHub-Issue angelegt ([#1445](https://github.com/securesight-ai/AncientVoid/issues/1445), URL in `forge:`)
 - [ ] offen lassen — kein Fix in diesem Lauf; `bugfix` übernimmt
