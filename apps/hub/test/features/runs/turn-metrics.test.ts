@@ -3,7 +3,7 @@ import type { NormalizedEvent, TurnMetric } from "@ancientvoid/contracts";
 import { HubDatabase } from "../../../src/composition/db.ts";
 import { deriveTurnMetrics } from "../../../src/features/runs/application/derive.ts";
 import { estimateRun } from "../../../src/features/runs/application/estimate.ts";
-import { TurnMetricStore } from "../../../src/features/runs/application/turn-metric-store.ts";
+import { TurnMetricStore } from "../../../src/features/runs/infrastructure/turn-metric-store.ts";
 
 const T0 = Date.parse("2026-10-27T10:00:00.000Z");
 let seq = 0;

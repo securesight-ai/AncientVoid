@@ -5,13 +5,21 @@ import { MetricSource } from "../sessions/metrics.ts";
  * EPIC-P21 T21.3: one finished turn as a measurement. Derived from the
  * event stream (K7) — the SQLite table is a cache that can be rebuilt from
  * JSONL. `durationMs` is wall-clock including waits for approvals.
+ *
+ * EPIC-P117 T117.16 (ADR-0155 §6): `modelSource` and `bytes` are additive and optional —
+ * rows derived before them carry neither ("nicht vorhanden"), never a guess.
  */
+const TurnModelSource = z.enum(["requested", "reported", "unknown"]);
+
 export const TurnMetric = z.object({
   sessionId: z.string().min(1),
   /** 1-based turn number within the session. */
   turn: z.number().int().positive(),
   adapter: z.string().min(1),
+  /** The model of THIS turn, from the journal — never the session's current choice. */
   model: z.string().nullable(),
+  /** `requested` = the hub's choice for the turn (`session.turn_model` or the durable choice at turn start), `reported` = the adapter's own report until turn end, `unknown` = the journal says nothing (then `model` is null). */
+  modelSource: TurnModelSource.optional(),
   startedAt: z.string().min(1),
   endedAt: z.string().min(1),
   durationMs: z.number().int().nonnegative(),
@@ -19,6 +27,8 @@ export const TurnMetric = z.object({
   tokens: z.number().nonnegative().nullable(),
   tokensSource: MetricSource.nullable(),
   costUsd: z.number().nonnegative().nullable(),
+  /** UTF-8 bytes of the turn's delivered prompt plus its answers; null = no text in the journal or an offloaded text (K5) could not be read. */
+  bytes: z.number().int().nonnegative().nullable().optional(),
   events: z.number().int().nonnegative(),
   toolCalls: z.number().int().nonnegative(),
   outcome: z.enum(["ok", "error"]),

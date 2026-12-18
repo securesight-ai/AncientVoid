@@ -4,6 +4,7 @@
  * T112.52: pathExists injiziert (N6 / application-ohne-io).
  */
 import {
+  BLOB_HASH_PREFIX,
   blobRefToString,
   unsupportedResume,
   type DiscoveredSession,
@@ -42,6 +43,8 @@ export interface SessionQueriesDeps {
 
 export class SessionQueries {
   private readonly deps: SessionQueriesDeps;
+  /** EPIC-P117 T117.16: size of each text the store offloaded (K5), read once per hub run; null = unreadable. */
+  private readonly blobTextSizes = new Map<string, number | null>();
 
   constructor(deps: SessionQueriesDeps) {
     this.deps = deps;
@@ -144,12 +147,30 @@ export class SessionQueries {
   async recordTurnMetrics(sessionId: string): Promise<void> {
     const record = this.deps.live.get(sessionId)?.record ?? this.list().find((r) => r.id === sessionId);
     if (!record) return;
-    const turns = this.deps.runs.deriveTurnMetrics(await this.deps.store.replay(sessionId), {
-      sessionId,
-      adapter: record.adapter,
-      model: record.model,
-    });
+    const events = await this.deps.store.replay(sessionId);
+    // The journal alone labels a turn (ADR-0155 §6); `record.model` only stands in where the journal has no statement.
+    const turns = this.deps.runs.deriveTurnMetrics(events, { sessionId, adapter: record.adapter, model: record.model }, await this.offloadedTextSizes(sessionId, events));
     this.deps.turnMetricStore.replaceSession(sessionId, turns);
+  }
+
+  /**
+   * EPIC-P117 T117.16 (ADR-0155 §6): the bytes of a turn include prompt and answer texts that the store
+   * offloaded. A blob nobody can read leaves the turn without a byte count instead of a guessed one.
+   */
+  private async offloadedTextSizes(sessionId: string, events: readonly NormalizedEvent[]): Promise<(blobRef: string) => number | null> {
+    for (const e of events) {
+      if (e.blobRef === null || e.payload.truncated !== true || (e.type !== "user" && e.type !== "assistant")) continue;
+      if (this.blobTextSizes.has(e.blobRef)) continue;
+      const size = await this.deps.store.readBlob(sessionId, e.blobRef.replace(BLOB_HASH_PREFIX, "")).then(
+        (blob) => {
+          const text = (JSON.parse(blob.toString("utf8")) as { text?: unknown }).text;
+          return typeof text === "string" ? Buffer.byteLength(text, "utf8") : 0;
+        },
+        () => null,
+      );
+      this.blobTextSizes.set(e.blobRef, size);
+    }
+    return (blobRef) => this.blobTextSizes.get(blobRef) ?? null;
   }
 
   toDiscovered(record: SessionRecord): DiscoveredSession {
