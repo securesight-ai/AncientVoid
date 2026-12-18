@@ -1,6 +1,5 @@
 import { dirname, join, resolve, sep } from "node:path";
 import { WorkspaceIncludePath, WORKSPACE_INCLUDE_MAX, WORKSPACE_INCLUDE_MAX_BYTES } from "@ancientvoid/contracts";
-import { workspaceIo } from "./io-defaults.ts";
 import type { WorkspaceIo } from "./ports.ts";
 
 /**
@@ -33,7 +32,7 @@ export async function copyIncludedFiles(
   worktreePath: string,
   include: readonly string[],
   limits: IncludeCopyLimits = DEFAULT_INCLUDE_LIMITS,
-  io: WorkspaceIo = workspaceIo(),
+  io: WorkspaceIo,
 ): Promise<IncludeCopyReport> {
   const report: IncludeCopyReport = { copied: [], rejected: [] };
   let totalBytes = 0;

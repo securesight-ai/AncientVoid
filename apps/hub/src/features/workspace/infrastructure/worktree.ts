@@ -6,6 +6,8 @@ import { join, sep } from "node:path";
 import type { MainSyncSettings } from "@ancientvoid/contracts";
 import { classifyFetchError, currentGitBranch, fetchMainBranch, mainBranchName, originRemoteUrl, resolveMainBranch } from "../application/main-sync-git.ts";
 
+import type { WorkspaceIo } from "../application/ports.ts";
+
 const execFileAsync = promisify(execFile);
 
 /** Auf welcher Basis ein Session-Worktree entstanden ist — der Caller macht daraus Events (fail loud). */
@@ -39,9 +41,11 @@ export type WorktreeBaseChoice =
  */
 export class WorktreeManager {
   private readonly baseDir: string;
+  private readonly io: WorkspaceIo;
 
-  constructor(baseDir: string) {
+  constructor(baseDir: string, io: WorkspaceIo) {
     this.baseDir = baseDir;
+    this.io = io;
   }
 
   async isGitRepo(projectPath: string): Promise<boolean> {
@@ -192,8 +196,8 @@ export class WorktreeManager {
     if (!settings || settings.startSync === "off") {
       return { choice: { source: "local", reason: "off" }, sha: localSha };
     }
-    const branch = await resolveMainBranch(projectPath, settings);
-    const projectBranch = await currentGitBranch(projectPath);
+    const branch = await resolveMainBranch(projectPath, settings, this.io);
+    const projectBranch = await currentGitBranch(projectPath, this.io);
     if (projectBranch !== branch) {
       return {
         choice: { source: "local", reason: "not-main-branch", detail: `Projektordner steht auf ${projectBranch ?? "detached HEAD"}, Hauptbranch ist ${branch}` },
@@ -205,7 +209,7 @@ export class WorktreeManager {
       return { choice: { source: "local", reason: "no-remote", detail: "Projekt hat kein Remote 'origin'" }, sha: localSha };
     }
     try {
-      await fetchMainBranch(projectPath, branch, settings.fetchTimeoutSec);
+      await fetchMainBranch(projectPath, branch, settings.fetchTimeoutSec, this.io);
     } catch (err) {
       const failure = classifyFetchError(err);
       return { choice: { source: "local", reason: "fetch-failed", fetchReason: failure.reason, detail: failure.detail }, sha: localSha };
@@ -221,7 +225,7 @@ export class WorktreeManager {
 
   /** Remote-URL von `origin`, null wenn kein Remote konfiguriert ist. */
   private remoteUrl(projectPath: string): Promise<string | null> {
-    return originRemoteUrl(projectPath); // BUG-0260: eine Definition dafuer, ob ein Projekt ein Haupt-Fern hat
+    return originRemoteUrl(projectPath, this.io); // BUG-0260: eine Definition dafuer, ob ein Projekt ein Haupt-Fern hat
   }
 
   /**

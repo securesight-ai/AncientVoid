@@ -12,6 +12,9 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { execFileAsync, waitFor } from "./session-manager.support.ts";
+import { defaultWorkspaceIo } from "../../../src/features/workspace/index.ts";
+
+const io = defaultWorkspaceIo();
 
 describe("SessionManager — Epic-Läufe, Budget, Fail-closed", () => {
   let dir: string;
@@ -54,7 +57,7 @@ describe("SessionManager — Epic-Läufe, Budget, Fail-closed", () => {
       },
       async stop() {},
     }));
-    const worktrees = new WorktreeManager(worktreesOut);
+    const worktrees = new WorktreeManager(worktreesOut, io);
     const manager = createSessionManager({
                                          db: db,
                                          events: new EventStore(dir),
@@ -147,7 +150,7 @@ describe("SessionManager — Epic-Läufe, Budget, Fail-closed", () => {
       },
       async stop() {},
     }));
-    const worktrees = new WorktreeManager(worktreesOut);
+    const worktrees = new WorktreeManager(worktreesOut, io);
     const manager = createSessionManager({
                                          db: new HubDatabase(":memory:"),
                                          events: new EventStore(dir),
@@ -174,7 +177,7 @@ describe("SessionManager — Epic-Läufe, Budget, Fail-closed", () => {
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 5, autoStopAfterEvents: 1 });
     const worktreesOut = await mkdtemp(join(tmpdir(), "ancientvoid-sm-wtout-nongit-"));
-    const worktrees = new WorktreeManager(worktreesOut);
+    const worktrees = new WorktreeManager(worktreesOut, io);
     const manager = createSessionManager({
                                          db: db,
                                          events: store,

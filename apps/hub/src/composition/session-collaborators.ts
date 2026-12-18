@@ -16,6 +16,7 @@ import {
   CheckoutUnusableError,
   checkoutState,
   classifyFetchError,
+  defaultWorkspaceIo,
   CheckoutLeaseStore,
   fetchMainBranch,
   foldWorkspaceState,
@@ -80,24 +81,25 @@ export function createSessionCollaborators(bind: SessionCollaboratorBindings): S
  * zweite Instanz baute, verlöre Lease-Generation, Setup-Journal oder Freigabe-Historie.
  */
 function createWorkspaceCollaborators(bind: SessionCollaboratorBindings): SessionCollaborators["workspace"] {
-  const services = new ServiceSupervisor(bind.db, bind.events, bind.events.directory());
+  const io = defaultWorkspaceIo();
+  const services = new ServiceSupervisor(bind.db, bind.events, bind.events.directory(), io);
   const manifestApprovals = new ManifestApprovalStore(bind.db);
   return {
-    runtime: new WorkspaceRuntime(bind.db, bind.events, services),
+    runtime: new WorkspaceRuntime(bind.db, bind.events, services, io),
     services,
     manifestApprovals,
     checkoutLeases: new CheckoutLeaseStore(bind.db),
-    mainSyncEngine: () => new MainSyncEngine(),
-    resolveManifest,
+    mainSyncEngine: () => new MainSyncEngine({ io }),
+    resolveManifest: (p, b) => resolveManifest(p, b, io),
     gateManifest: (resolved, project, baseSha) => gateManifest(resolved, project, baseSha, manifestApprovals),
     foldWorkspaceState,
-    canonicalCheckout,
+    canonicalCheckout: (p) => canonicalCheckout(p, io),
     isUnusableCheckout: (err: unknown) => err instanceof CheckoutUnusableError,
-    checkoutState,
-    resolveMainBranch,
-    fetchMainBranch,
+    checkoutState: (c) => checkoutState(c, io),
+    resolveMainBranch: (p, s) => resolveMainBranch(p, s, io),
+    fetchMainBranch: (p, b, t) => fetchMainBranch(p, b, t, io),
     classifyFetchError,
-    originRemoteUrl,
+    originRemoteUrl: (p) => originRemoteUrl(p, io),
   };
 }
 

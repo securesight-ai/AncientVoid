@@ -1,5 +1,4 @@
 import type { WorkspaceBaseline } from "@ancientvoid/contracts";
-import { workspaceIo } from "./io-defaults.ts";
 import type { WorkspaceDb, WorkspaceIo } from "./ports.ts";
 
 const MAX_DIRTY = 200;
@@ -23,7 +22,7 @@ export class CheckoutUnusableError extends Error {
  * auf denselben Schlüssel: realpath der Git-Toplevel-Ebene (Nicht-Git: realpath
  * des Ordners). Ein zweiter Worktree desselben Repos ist ein eigener Checkout.
  */
-export async function canonicalCheckout(project: string, io: WorkspaceIo = workspaceIo()): Promise<{ checkoutId: string; isGit: boolean }> {
+export async function canonicalCheckout(project: string, io: WorkspaceIo): Promise<{ checkoutId: string; isGit: boolean }> {
   const real = await io.realpath(project);
   const top = (await git(io, real, "rev-parse", "--show-toplevel"))?.trim();
   if (top) return { checkoutId: await io.realpath(top), isGit: true };
@@ -35,7 +34,7 @@ export async function canonicalCheckout(project: string, io: WorkspaceIo = works
 }
 
 /** Zustand des Checkouts jetzt — Grundlage von Dirty-Bestätigung, Baseline und Drift. */
-export async function checkoutState(checkoutId: string, io: WorkspaceIo = workspaceIo()): Promise<Omit<WorkspaceBaseline, "checkoutId"> & { isGit: boolean }> {
+export async function checkoutState(checkoutId: string, io: WorkspaceIo): Promise<Omit<WorkspaceBaseline, "checkoutId"> & { isGit: boolean }> {
   const head = (await git(io, checkoutId, "rev-parse", "HEAD"))?.trim() ?? null;
   if (head === null) return { isGit: false, head: null, branch: null, dirty: [], dirtyTruncated: false };
   const branch = (await git(io, checkoutId, "symbolic-ref", "--short", "-q", "HEAD"))?.trim() || null;

@@ -17,7 +17,7 @@ import { HubDatabase } from "./db.ts";
 import { EventStore } from "../features/sessions/infrastructure/eventstore.ts";
 import { SettingsStore } from "../features/sessions/infrastructure/settings-store.ts";
 import { wireFabricService } from "./fabric.ts";
-import { MainSyncSettingsService, WorktreeManager } from "./workspace.ts";
+import { MainSyncSettingsService, WorktreeManager, defaultWorkspaceIo } from "./workspace.ts";
 import { wireAdapterRegistry, wireWorkerRunner } from "./workers.ts";
 import { wireInferencePforte } from "./inference.ts";
 import { wireAttachments } from "./attachments.ts";
@@ -57,7 +57,7 @@ export async function bootPlatform(rt: Runtime) {
   // aren't a git repo fall back to running in-place — see
   // WorktreeManager's own doc comment for why that's a named fallback, not
   // a silent gap.
-  const worktrees = new WorktreeManager(resolve(dataDir, "worktrees"));
+  const worktrees = new WorktreeManager(resolve(dataDir, "worktrees"), defaultWorkspaceIo());
   // T2.4: the queue + its REST routes are always real and reachable
   // (config.requireStepApprovals only controls whether SessionManager
   // actually gates steer(prompt) behind it) — see HubConfig's own doc

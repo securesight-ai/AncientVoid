@@ -16,7 +16,7 @@ const execFileAsync = promisify(execFile);
  */
 export interface WorktreesKit {
   openDb: (path: string) => { prepare(sql: string): { all(): unknown[] } };
-  WorktreeManager: new (root: string) => { pathFor(sessionId: string): string };
+  createWorktrees: (root: string) => { pathFor(sessionId: string): string };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   pruneWorktrees: (...args: any[]) => Promise<PruneResult>;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -114,12 +114,12 @@ export async function runWorktrees(
   print: (text: string) => void = console.log,
   kit: WorktreesKit,
 ): Promise<void> {
-  const { WorktreeManager, pruneWorktrees, scanWorktrees, openDb } = kit;
+  const { createWorktrees, pruneWorktrees, scanWorktrees, openDb } = kit;
   const dbIdx = args.indexOf("--db");
   const dbPath = dbIdx >= 0 ? (args[dbIdx + 1] ?? "data/hub.db") : "data/hub.db";
   const sub = args[0] && !args[0].startsWith("--") ? args[0] : "list";
   if (sub !== "list" && sub !== "prune") throw new Error(t("unknown_subcommand", { sub }));
-  const worktrees = new WorktreeManager(resolve(dirname(dbPath), "worktrees"));
+  const worktrees = createWorktrees(resolve(dirname(dbPath), "worktrees"));
   const sessions = rowsOf(dbPath, openDb);
   const servers = [DEFAULT_SERVER, ...discoverTmuxServers()];
   let heuristicHits = 0;

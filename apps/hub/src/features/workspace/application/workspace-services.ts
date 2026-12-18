@@ -1,7 +1,6 @@
 import { join } from "node:path";
 import type { WorkspaceFailure, WorkspaceManifest, WorkspaceService, WorkspaceServiceState } from "@ancientvoid/contracts";
 import { WORKSPACE_LOGS_TAIL_CHARS, WORKSPACE_OWNERSHIP_ENV, WORKSPACE_SERVICE_PORT_ENV, spawnArgv } from "@ancientvoid/contracts";
-import { workspaceIo } from "./io-defaults.ts";
 import type { WorkspaceBlobStore, WorkspaceDb, WorkspaceEmit, WorkspaceIo } from "./ports.ts";
 
 /**
@@ -63,7 +62,7 @@ export class ServiceSupervisor {
    * Signatur bleibt `(db, store, baseDir)` (Regel-6: `new ServiceSupervisor(...)`).
    * Io optional — Defaults setzt die Feature-Tür (`index.ts`).
    */
-  constructor(db: WorkspaceDb, store: WorkspaceBlobStore, baseDir: string, io: WorkspaceIo = workspaceIo()) {
+  constructor(db: WorkspaceDb, store: WorkspaceBlobStore, baseDir: string, io: WorkspaceIo) {
     this.db = db;
     this.store = store;
     this.baseDir = baseDir;

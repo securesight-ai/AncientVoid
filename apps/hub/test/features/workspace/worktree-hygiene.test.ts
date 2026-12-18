@@ -8,6 +8,9 @@ import { promisify } from "node:util";
 import { WorktreeManager } from "../../../src/features/workspace/infrastructure/worktree.ts";
 import { pruneWorktrees, scanWorktrees } from "../../../src/features/workspace/infrastructure/worktree-hygiene.ts";
 import type { WorktreeSessionRow } from "../../../src/features/workspace/domain/worktree-types.ts";
+import { defaultWorkspaceIo } from "../../../src/features/workspace/index.ts";
+
+const io = defaultWorkspaceIo();
 
 const git = promisify(execFile);
 
@@ -27,7 +30,7 @@ describe("EPIC-P14 worktree hygiene", () => {
     await writeFile(join(repo, "a.txt"), "hi\n");
     await git("git", ["-C", repo, "add", "a.txt"]);
     await git("git", ["-C", repo, "commit", "-q", "-m", "initial"]);
-    const worktrees = new WorktreeManager(out);
+    const worktrees = new WorktreeManager(out, io);
     const row = async (id: string, over: Partial<WorktreeSessionRow>): Promise<WorktreeSessionRow> => {
       const created = await worktrees.create(id, repo);
       return { id, project: repo, status: "idle", archived: true, worktreeSha: created!.baseSha, ...over };

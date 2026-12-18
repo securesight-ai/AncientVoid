@@ -273,9 +273,9 @@ async function main(): Promise<void> {
     }
     case "worktrees": {
       const { runWorktrees } = await import("./worktrees.ts");
-      const { WorktreeManager, pruneWorktrees, scanWorktrees } = await import("../../hub/src/composition/workspace.ts");
+      const { WorktreeManager, defaultWorkspaceIo, pruneWorktrees, scanWorktrees } = await import("../../hub/src/composition/workspace.ts");
       const { HubDatabase } = await import("../../hub/src/composition/db.ts");
-      await runWorktrees(args, console.log, { WorktreeManager, pruneWorktrees, scanWorktrees, openDb: (path) => new HubDatabase(path) });
+      await runWorktrees(args, console.log, { createWorktrees: (root) => new WorktreeManager(root, defaultWorkspaceIo()), pruneWorktrees, scanWorktrees, openDb: (path) => new HubDatabase(path) });
       break;
     }
     case "workspace": {

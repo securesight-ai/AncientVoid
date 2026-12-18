@@ -17,6 +17,9 @@ import { createHubApp } from "../../../src/composition/app.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { hubAppDeps } from "../../support/hub-app-deps.ts";
+import { defaultWorkspaceIo } from "../../../src/features/workspace/index.ts";
+
+const io = defaultWorkspaceIo();
 
 
 const execFileAsync = promisify(execFile);
@@ -60,7 +63,7 @@ describe("hub routes — Arbeitsort (EPIC-P38)", () => {
                                     events: new EventStore(eventsDir),
                                     adapters: registry,
                                     workers: new ProcessRunner(),
-                                    workplace: new WorktreeManager(out),
+                                    workplace: new WorktreeManager(out, io),
                                   });
     const tokens = new TokenService(db);
     token = tokens.issue("jan-phone").token;
