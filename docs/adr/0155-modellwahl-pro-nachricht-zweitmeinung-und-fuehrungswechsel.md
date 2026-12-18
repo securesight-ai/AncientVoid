@@ -253,6 +253,15 @@ plus Antworten des Zuges). Keine zweite Projektion neben der bestehenden. Spiege
 Quelle sind Rückverweise und zählen nicht erneut; fehlende Werte bleiben `null` und heißen „unbekannt".
 Keine Kostenschätzung ohne Datenbasis.
 
+**Umgesetzt (T117.16, 18.12.2026):** Die vorhandene Ableitung `deriveTurnMetrics` weist es aus
+(`TurnMetric.modelSource`, `TurnMetric.bytes`, beide optional — Zeilen von davor tragen sie nicht). Die
+Werte heißen am Draht `requested` / `reported` / `unknown`. Das Modell eines Zuges kommt aus dem Journal:
+die Meldung des Adapters bis Zugende, sonst die Wahl des Hubs (`session.turn_model`, sonst die dauerhafte
+Wahl aus `session.created`/`session.configured` zum Zugbeginn); `record.model` steht nur für Journale ohne
+jede Aussage ein. Ein per K5 ausgelagerter Text wird aus seinem Blob gelesen — ist er nicht lesbar, bleibt
+die Bytezahl `null`. Rückverweise `session.second_opinion*` tragen keine Nutzungsdaten der Quelle. Nicht
+gezählt: Denken, Werkzeug-Ausgaben und Anhänge. Im Review gern streichbar (wie die Absätze zu T117.9–T117.11).
+
 ### 7. Empfehlung (Strang D, T117.18/19)
 
 Die Entscheidung kommt aus P102 über einen Port; P117 baut keinen zweiten Router. Fehlt der Port, bleibt

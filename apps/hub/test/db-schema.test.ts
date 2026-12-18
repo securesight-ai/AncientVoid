@@ -73,6 +73,11 @@ describe("DB-Schema-Snapshot (EPIC-P106 T106.2)", () => {
         expect(db.prepare("SELECT input_id, content_hash, state FROM session_inputs").all()).toEqual([
           { input_id: "pk-session_inputs", content_hash: null, state: "accepted" },
         ]);
+        // EPIC-P117 T117.16 (ADR-0155 §6): Modellquelle und übertragene Bytes je Zug — Altbestand trägt
+        // beides nicht („nicht vorhanden"), nichts wird geraten.
+        expect(db.prepare("SELECT session_id, model_source, bytes FROM turn_metrics").all()).toEqual([
+          { session_id: "pk-turn_metrics", model_source: null, bytes: null },
+        ]);
         expect(schemaOf(db)).toEqual(statements(readFileSync(fixture("db-schema.sql"), "utf8")));
         expect((db.prepare("SELECT id FROM _migrations ORDER BY id").all() as { id: number }[]).map((row) => row.id)).toEqual(
           MIGRATIONS.map((m) => m.id),

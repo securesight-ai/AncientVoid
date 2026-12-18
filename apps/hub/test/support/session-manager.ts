@@ -11,7 +11,7 @@ import { refuseSpec, refuseSteer } from "@ancientvoid/contracts";
 import { dedupeDiscovered, filterDiscovered, pageDiscovered } from "../../src/features/discovery/domain/dedupe.ts";
 import { createDiscoveryFeature, defaultDiscoveryIo, defaultOpencodeDataDir } from "../../src/features/discovery/index.ts";
 import { measureEvaluationPhase, readEvaluation } from "../../src/features/runs/application/evaluation.ts";
-import { TurnMetricStore } from "../../src/features/runs/application/turn-metric-store.ts";
+import { TurnMetricStore } from "../../src/features/runs/infrastructure/turn-metric-store.ts";
 import { AccessNotices } from "../../src/features/access/application/access-notices.ts";
 import { accessHint } from "../../src/features/access/domain/access-hint.ts";
 import { secretHold } from "../../src/features/access/domain/secret-hold.ts";

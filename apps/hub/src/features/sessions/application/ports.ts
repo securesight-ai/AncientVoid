@@ -264,7 +264,8 @@ export interface SessionCollaborators {
   /** EPIC-P106 T106.4 Teil 3: Zug-Messwerte und Auswertung (Implementierung: runs). */
   runs: {
     turnMetrics(db: SessionsDb): TurnMesswerte;
-    deriveTurnMetrics(events: readonly NormalizedEvent[], who: { sessionId: string; adapter: string; model: string | null }): TurnMetric[];
+    /** EPIC-P117 T117.16: the third argument resolves texts the store offloaded (K5) — null = unreadable. */
+    deriveTurnMetrics(events: readonly NormalizedEvent[], who: { sessionId: string; adapter: string; model: string | null }, offloadedTextSize?: (blobRef: string) => number | null): TurnMetric[];
     readEvaluation(store: EventLog, sessionId: string): Promise<EvalResult | null>;
     measureEvaluationPhase(phase: EvalRunInput["phases"][number], session: SessionRecord, events: readonly NormalizedEvent[], outcome?: EvalRunInput["outcome"]): EvalResult["phases"][number];
   };
