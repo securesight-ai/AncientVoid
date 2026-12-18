@@ -237,8 +237,19 @@ Stand 18.12.2026 nach Merge von #1440 (`main` `d2f459fcc`). Häkchen nur, wo der
   (T117.20) und die Aktionen aus T117.18/.19.
 - [ ] K2, K5, K7, K8 und K10 belegt. `npm run gate` lokal grün. GitHub-Checks verify und e2e-pr am
   Abschluss-PR sowie vollständige E2E- und K8-Evidenz gemäß [CI-Runbook](../docs/ci-runbook.md) für
-  den integrierten Stand prüfen. Skips und Umgebungsfehler zählen nicht als Erfolg. — Der Gate-Lauf
-  auf `main` `d2f459fcc` (18.12.2026) läuft; das Ergebnis wird hier nachgetragen.
+  den integrierten Stand prüfen. Skips und Umgebungsfehler zählen nicht als Erfolg. — **Gate-Lauf
+  18.12.2026 auf `main` `d2f459fcc` (Wegwerf-Worktree, Node 26.13.1, 16 Kerne): rot, `GATE exit=1`.**
+  Alle `check:*`, Typecheck und Lint grün. `npm test`: 764 Dateien, 6028 Tests grün, 1 Datei und 11
+  Tests übersprungen (`device-real.test.ts`, `search.test.ts`, `server-search.test.ts` brauchen
+  Emulator, `qmd` und ein Embedding-Modell). `npm run test:e2e`: 1134 bestanden, 2 failed, 51
+  skipped — davon 50 `@desktop`/`@tablet`-Fälle außerhalb ihres Projekts und ein echter Skip
+  (`android-device.spec.ts:57`, echtes Gerät). Die zwei Fälle: `e2e/specs/voice-local.spec.ts:123`
+  und `e2e/specs/repo-galaxie.spec.ts:115`, isoliert je 5 von 5 grün (2,2–2,7 s), im vollen Lauf mit
+  zwei Workern am geteilten Rechner rot. `repo-galaxie.spec.ts:115` ist als lastabhängig in
+  [BUG-0415](../bugs/bug-0415-gate-teardown-enotempty-hubtests.md) beschrieben,
+  `voice-local.spec.ts:123` ist neu; kein P117-Code liegt im Pfad. Nach CI-Runbook §3 sind das
+  Test-Defekte, kein Pass. K8: Nightly 50279213642 auf `4cf39f86b` grün einschließlich `k8`; für
+  `d2f459fcc` steht der nächste Nightly aus. Verify und e2e-pr am Abschluss-PR: siehe dort.
 - [x] Falls echte Geräte oder Konten zusätzlich nötig sind, Menschenabnahme mit Prüfweg nach
   [P000](EPIC-000-testsuite-fuer-menschen.md) verschieben und hier vermerken. — 18.12.2026:
   T000.62–T000.65 in P000, Vermerk an T117.17.
@@ -255,7 +266,8 @@ Merge-Commits; 53 `^`, 2 `!`, 35 `.`) und 16 Karten-PRs (#1376, #1377, #1378, #1
 `main`. Berichte und Rohdaten der Karten liegen außerhalb des Repos und sind nicht dauerhaft; was
 bleibt, steht hier und in P000. Funde während der Phase: [BUG-0414](../bugs/bug-0414-claude-recover-verliert-modell.md)
 (behoben, #1393), [BUG-0418](../bugs/bug-0418-stopping-ohne-wiederanlauf.md) (behoben, #1432),
-BUG-0420 (offen, [#1442](https://github.com/securesight-ai/AncientVoid/issues/1442), Akte in #1443).
+[BUG-0420](../bugs/bug-0420-popout-eigene-session-fremd.md) (offen, [#1442](https://github.com/securesight-ai/AncientVoid/issues/1442)),
+BUG-0421 (offen, [#1445](https://github.com/securesight-ai/AncientVoid/issues/1445), Akte in #1446).
 
 ### Ak-Matrix
 
@@ -312,8 +324,8 @@ Ak-Matrix belegt. PM117-9 bleibt mit T117.18/.19 ungeprüft.
    dieselbe Datei um, ohne einander zu kennen.
 5. 53 Commits tragen `^`, ihre PR-Körper sagen „`npm run gate` nicht gefahren (kein Auftrag)“
    (#1390, #1414, #1440, #1441); `docs/commit-notation.md` verlangt für `^` das grüne Gate. Der
-   Gate-Lauf auf `main` vom 18.12.2026 (§7) belegt den integrierten Stand, rückwirkend und nicht
-   je Commit.
+   Gate-Lauf auf `main` vom 18.12.2026 (§7) ist bis auf zwei lastabhängige E2E-Fälle grün — er
+   belegt den integrierten Stand, rückwirkend und nicht je Commit.
 
 ### Action Items
 
@@ -330,8 +342,12 @@ Ak-Matrix belegt. PM117-9 bleibt mit T117.18/.19 ungeprüft.
 - AI-P117-6: Offline-Fall der Führung belegen oder ADR-0155 §5 einschränken — zurück als: T117.21
   mit Nachtrag in ADR-0155.
 - AI-P117-7: Das Popout-Fenster behandelt die eigene Session als fremd — zurück als:
-  BUG-0420, Issue
+  [BUG-0420](../bugs/bug-0420-popout-eigene-session-fremd.md), Issue
   [#1442](https://github.com/securesight-ai/AncientVoid/issues/1442).
+- AI-P117-9: Die zwei lastabhängigen E2E-Fälle des Gate-Laufs (§7) untersuchen — zurück als:
+  BUG-0421 für `voice-local.spec.ts:123`, Issue
+  [#1445](https://github.com/securesight-ai/AncientVoid/issues/1445), Akte in #1446;
+  `repo-galaxie.spec.ts:115` steht in BUG-0415.
 - AI-P117-8: Für `^` klären, ob die CI das lokale Gate ersetzt — zurück als: Entscheidung in
   `docs/commit-notation.md`, Issue
   [#1444](https://github.com/securesight-ai/AncientVoid/issues/1444).
