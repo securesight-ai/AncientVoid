@@ -1,29 +1,20 @@
 import { basename, dirname, join } from "node:path";
 import type { AccessFinding, AccessFindingKind, AccessInventory, AccessWarning, NotificationDraft } from "@ancientvoid/contracts";
 import type { ScanItem, ScanResult } from "../domain/inventory.ts";
-import type { AccessNotify, AccessWatchDb } from "./ports.ts";
+import type { AccessNotify, AccessStore } from "./ports.ts";
 
 /** More new places than this in one run become a single notification. */
 const MAX_SINGLE = 5;
 const KIND_LABEL: Record<AccessFindingKind, string> = { env_file: "Datei mit Zugängen", ssh_host: "SSH-Host", ssh_key: "Privater Schlüssel", auth_file: "Anmeldedatei" };
 
 export interface AccessWatchOptions {
-  db: AccessWatchDb;
+  store: AccessStore;
   scan: (signal: AbortSignal) => Promise<ScanResult>;
   notify: AccessNotify;
   intervalMs?: number;
   firstDelayMs?: number;
   now?: () => Date;
   log?: (message: string) => void;
-}
-
-interface ItemRow {
-  kind: AccessFindingKind;
-  path: string;
-  name: string;
-  mode: string;
-  warnings: string;
-  first_seen: string;
 }
 
 /**
@@ -62,22 +53,20 @@ export class AccessWatch {
   }
 
   inventory(): AccessInventory {
-    const scan = this.options.db.prepare("SELECT baseline_at, last_run_at, complete, unreadable FROM access_scans WHERE id = 1").get() as
-      | { baseline_at: string; last_run_at: string; complete: number; unreadable: number }
-      | undefined;
-    const rows = this.options.db.prepare("SELECT kind, path, name, mode, warnings, first_seen FROM access_items WHERE present = 1 ORDER BY kind, path, name").all() as unknown as ItemRow[];
+    const scan = this.options.store.scan();
+    const rows = this.options.store.presentItems();
     const findings = new Map<string, AccessFinding>();
     for (const row of rows) {
       const id = `${row.kind}\0${row.path}`;
-      const finding = findings.get(id) ?? { kind: row.kind, path: row.path, names: [], mode: row.mode, warnings: row.warnings ? (row.warnings.split(",") as AccessWarning[]) : [], firstSeen: row.first_seen };
+      const finding = findings.get(id) ?? { kind: row.kind, path: row.path, names: [], mode: row.mode, warnings: row.warnings ? (row.warnings.split(",") as AccessWarning[]) : [], firstSeen: row.firstSeen };
       if (row.name) finding.names.push(row.name);
-      if (row.first_seen < finding.firstSeen) finding.firstSeen = row.first_seen;
+      if (row.firstSeen < finding.firstSeen) finding.firstSeen = row.firstSeen;
       findings.set(id, finding);
     }
     return {
-      baselineAt: scan?.baseline_at ?? null,
-      lastRunAt: scan?.last_run_at ?? null,
-      complete: scan ? scan.complete === 1 : false,
+      baselineAt: scan?.baselineAt ?? null,
+      lastRunAt: scan?.lastRunAt ?? null,
+      complete: scan?.complete ?? false,
       unreadable: scan?.unreadable ?? 0,
       findings: [...findings.values()],
     };
@@ -87,28 +76,11 @@ export class AccessWatch {
     const result = await this.options.scan(this.abort.signal);
     if (this.abort.signal.aborted) return;
     const now = (this.options.now?.() ?? new Date()).toISOString();
-    const db = this.options.db;
-    const baseline = db.prepare("SELECT 1 FROM access_scans WHERE id = 1").get() === undefined;
-    const known = new Set((db.prepare("SELECT kind, path, name FROM access_items").all() as unknown as ItemRow[]).map(identity));
+    const store = this.options.store;
+    const baseline = store.scan() === undefined;
+    const known = new Set(store.knownIdentities().map(identity));
     const fresh = result.items.filter((item) => !known.has(identity(item)));
-    db.exec("BEGIN");
-    try {
-      // A complete run knows what is gone; a partial one must not forget anything.
-      if (result.complete) db.exec("UPDATE access_items SET present = 0");
-      const upsert = db.prepare(
-        "INSERT INTO access_items (kind, path, name, mode, warnings, first_seen, present) VALUES (?, ?, ?, ?, ?, ?, 1) " +
-          "ON CONFLICT (kind, path, name) DO UPDATE SET mode = excluded.mode, warnings = excluded.warnings, present = 1",
-      );
-      for (const item of result.items) upsert.run(item.kind, item.path, item.name, item.mode, item.warnings.join(","), now);
-      db.prepare(
-        "INSERT INTO access_scans (id, baseline_at, last_run_at, complete, unreadable) VALUES (1, ?, ?, ?, ?) " +
-          "ON CONFLICT (id) DO UPDATE SET last_run_at = excluded.last_run_at, complete = excluded.complete, unreadable = excluded.unreadable",
-      ).run(now, now, result.complete ? 1 : 0, result.unreadable);
-      db.exec("COMMIT");
-    } catch (err) {
-      db.exec("ROLLBACK");
-      throw err;
-    }
+    store.recordRun(result.items, result.complete, result.unreadable, now);
     for (const draft of baseline ? [summary(result)] : news(fresh)) this.options.notify(draft);
   }
 }

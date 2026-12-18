@@ -3,16 +3,26 @@
  * application kennt nur diesen Griff; infrastructure bindet node:*.
  */
 
-export interface DiscoverySqliteDb {
-  prepare(sql: string): {
-    get(...params: unknown[]): unknown;
-    all(...params: unknown[]): unknown[];
-  };
-  close(): void;
+/** Eine Zeile der Sitzung im opencode-Bestand (fremde, nur lesbare Datenbank). */
+export interface OpenCodeSessionRow {
+  title?: string | null;
+  directory?: string | null;
+  time_created?: number | null;
+  time_updated?: number | null;
+}
+
+/** Ein Teil einer Nachricht: `data` und `mdata` sind rohes JSON. */
+export interface OpenCodePartRow {
+  time_created: number | null;
+  data: string;
+  mdata: string | null;
 }
 
 export interface DiscoveryIo {
   pathExists(path: string): boolean;
-  /** `null`, wenn die Datei fehlt oder nicht read-only zu öffnen ist. */
-  openReadonlySqlite(dbPath: string): DiscoverySqliteDb | null;
+  /**
+   * Liest Sitzung und neue Teile (nach `sinceMs`) aus der opencode-Datenbank. `null`, wenn die
+   * Datei fehlt, nicht read-only zu öffnen ist, die Sitzung nicht kennt oder die Abfrage scheitert.
+   */
+  readOpenCode(dbPath: string, nativeId: string, sinceMs: number): { session: OpenCodeSessionRow; rows: OpenCodePartRow[] } | null;
 }

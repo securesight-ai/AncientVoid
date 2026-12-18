@@ -41,12 +41,6 @@ function clip(text: string): string {
 const msToIso = (ms: number | null | undefined): string | null =>
   typeof ms === "number" && Number.isFinite(ms) && ms > 0 ? new Date(ms).toISOString() : null;
 
-interface PartRow {
-  time_created: number | null;
-  data: string | null;
-  mdata: string | null;
-}
-
 /**
  * Reads the conversation delta of `nativeId`: every part created strictly
  * after `sinceMs` (epoch ms; 0 = full history), in conversation order,
@@ -61,21 +55,10 @@ export function readOpenCodeMirrorDelta(
 ): { info: OpenCodeMirrorInfo; watermark: number; events: MirrorEventInput[] } | null {
   const dbPath = join(dataDir, "opencode.db");
   if (!io.pathExists(dbPath)) return null;
-  const db = io.openReadonlySqlite(dbPath);
-  if (!db) return null;
+  const read = io.readOpenCode(dbPath, nativeId, sinceMs);
+  if (!read) return null;
+  const { session, rows } = read;
   try {
-    const session = db
-      .prepare("SELECT title, directory, time_created, time_updated FROM session WHERE id = ?")
-      .get(nativeId) as { title?: string | null; directory?: string | null; time_created?: number | null; time_updated?: number | null } | undefined;
-    if (!session) return null;
-    const rows = db
-      .prepare(
-        `SELECT p.time_created AS time_created, p.data AS data, m.data AS mdata
-         FROM part p JOIN message m ON p.message_id = m.id
-         WHERE p.session_id = ? AND p.time_created > ?
-         ORDER BY p.time_created, p.id`,
-      )
-      .all(nativeId, sinceMs) as unknown as PartRow[];
     let watermark = sinceMs;
     const events: MirrorEventInput[] = [];
     for (const row of rows) {
@@ -128,8 +111,6 @@ export function readOpenCodeMirrorDelta(
     };
   } catch {
     return null;
-  } finally {
-    db.close();
   }
 }
 

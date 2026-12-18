@@ -1,3 +1,5 @@
+import type { AccessFindingKind } from "@ancientvoid/contracts";
+import type { ScanItem } from "../domain/inventory.ts";
 /**
  * EPIC-P106 T106.48 — die Häfen des Features `access` (ADR-0146). Gebunden wird
  * nur in `composition/access.ts`.
@@ -40,4 +42,32 @@ interface AccessStatement {
 export interface AccessWatchDb {
   prepare(sql: string): AccessStatement;
   exec(sql: string): void;
+}
+
+export interface AccessItemRecord {
+  kind: AccessFindingKind;
+  path: string;
+  name: string;
+  mode: string;
+  /** Komma-getrennte Warnungen. */
+  warnings: string;
+  firstSeen: string;
+}
+
+export interface AccessScanRecord {
+  baselineAt: string;
+  lastRunAt: string;
+  complete: boolean;
+  unreadable: number;
+}
+
+/** Fachlicher Speicher der Zugangs-Inventur; SQLite liegt dahinter (T112.125). */
+export interface AccessStore {
+  scan(): AccessScanRecord | undefined;
+  /** Die Orte, die beim letzten vollständigen Lauf noch da waren. */
+  presentItems(): AccessItemRecord[];
+  /** Nur Kennungen aller je gesehenen Orte, auch der inzwischen verschwundenen. */
+  knownIdentities(): { kind: string; path: string; name: string }[];
+  /** Ein Lauf atomar: bei vollständigem Lauf alles als fehlend markieren, Funde eintragen, Lauf notieren. */
+  recordRun(items: readonly ScanItem[], complete: boolean, unreadable: number, now: string): void;
 }

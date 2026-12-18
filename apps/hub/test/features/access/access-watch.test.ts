@@ -1,3 +1,4 @@
+import { createSqliteAccessStore } from "../../../src/features/access/infrastructure/sqlite-access-store.ts";
 import { chmod, mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -105,7 +106,7 @@ describe("watch (AC-P97-4)", () => {
   it("takes stock first, then reports each new place exactly once, also after a restart", async () => {
     const db = new HubDatabase(join(dir, "hub.db"));
     const sent: NotificationDraft[] = [];
-    const make = (maxDirs?: number) => new AccessWatch({ db, scan: (signal) => scanAccess({ home, roots: [root], signal, ...(maxDirs ? { maxDirs } : {}) }), notify: (draft) => sent.push(draft) });
+    const make = (maxDirs?: number) => new AccessWatch({ store: createSqliteAccessStore(db), scan: (signal) => scanAccess({ home, roots: [root], signal, ...(maxDirs ? { maxDirs } : {}) }), notify: (draft) => sent.push(draft) });
     await put(join(root, "app/.env"), "API_KEY=abc123def\n");
     const watch = make();
     expect(watch.inventory()).toMatchObject({ baselineAt: null, findings: [] });
@@ -146,7 +147,7 @@ describe("watch (AC-P97-4)", () => {
   it("bundles a flood into one notification", async () => {
     const db = new HubDatabase(join(dir, "hub.db"));
     const sent: NotificationDraft[] = [];
-    const watch = new AccessWatch({ db, scan: () => scanAccess({ home, roots: [root] }), notify: (draft) => sent.push(draft) });
+    const watch = new AccessWatch({ store: createSqliteAccessStore(db), scan: () => scanAccess({ home, roots: [root] }), notify: (draft) => sent.push(draft) });
     await watch.run();
     for (let i = 0; i < 8; i++) await put(join(root, `p${i}/.env`), "API_KEY=abc123def\n");
     await watch.run();

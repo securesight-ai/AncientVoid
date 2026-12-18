@@ -21,6 +21,7 @@ import { secretHold } from "../features/access/domain/secret-hold.ts";
 import { AccessFile } from "../features/access/infrastructure/access-file.ts";
 import { BrokerLink } from "../features/access/infrastructure/broker-link.ts";
 import { scanAccess } from "../features/access/infrastructure/inventory-scan.ts";
+import { createSqliteAccessStore } from "../features/access/infrastructure/sqlite-access-store.ts";
 
 export { shellWord };
 
@@ -64,7 +65,7 @@ export function wireAccessWatch(deps: AccessWatchWiringDeps): AccessWatch | unde
   if (!deps.config.enabled) return undefined;
   const { config } = deps;
   return new AccessWatch({
-    db: deps.db,
+    store: createSqliteAccessStore(deps.db),
     scan: (signal) => scanAccess({ home: config.home ?? homedir(), roots: [...deps.projectRoots, ...config.roots], ignore: [deps.file.state().path], signal }),
     notify: deps.notify,
     intervalMs: config.intervalMinutes * 60_000,
