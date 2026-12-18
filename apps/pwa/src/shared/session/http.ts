@@ -67,7 +67,7 @@ export function createHttp(deps: HttpDeps): Http {
 
 /** Der Zugang dieser App-Instanz (Token aus dem Browser-Speicher). */
 export const appHttp: Http = createHttp({ token: getToken });
-export const { apiResponse, stamped, api } = appHttp;
+export const { apiResponse, api } = appHttp;
 
 /** T8.2: only a real 401/403 says the token is wrong — offline is not. */
 export function isAuthError(err: unknown): boolean {
