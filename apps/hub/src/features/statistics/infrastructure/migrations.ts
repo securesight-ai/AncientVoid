@@ -108,4 +108,15 @@ export const statisticsMigrations: ReadonlyArray<{ readonly id: number; readonly
       ALTER TABLE team_stat_facts ADD COLUMN created_at TEXT NOT NULL DEFAULT '';
     `,
   },
+  {
+    id: 46,
+    name: "turn-metrics-model-source-and-bytes",
+    // EPIC-P117 T117.16 (ADR-0155 §6): Modellquelle und übertragene Bytes je Zug. Der Cache bleibt
+    // aus dem Journal wieder aufbaubar (K7): Zeilen von davor tragen beides nicht (NULL) und weichen
+    // beim nächsten Zugende ihrer Session — kein SQL-Backfill, die Werte stehen nur im JSONL.
+    sql: `
+      ALTER TABLE turn_metrics ADD COLUMN model_source TEXT;
+      ALTER TABLE turn_metrics ADD COLUMN bytes INTEGER;
+    `,
+  },
 ];
