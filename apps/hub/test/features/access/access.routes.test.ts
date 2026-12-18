@@ -1,3 +1,4 @@
+import { createSqliteAccessStore } from "../../../src/features/access/infrastructure/sqlite-access-store.ts";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -58,7 +59,7 @@ it("führt die Überwachung auf Zuruf aus und meldet ohne Session (EPIC-P97 AC-P
   const registry = new AdapterRegistry();
   const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
   const tokens = new TokenService(db);
-  const accessWatch = new AccessWatch({ db, scan: () => scanAccess({ home: join(dir, "home"), roots: [join(dir, "projects")] }), notify: (draft) => void sessions.pushHubNotification(draft) });
+  const accessWatch = new AccessWatch({ store: createSqliteAccessStore(db), scan: () => scanAccess({ home: join(dir, "home"), roots: [join(dir, "projects")] }), notify: (draft) => void sessions.pushHubNotification(draft) });
   const base = { db,  session: sessions, tokens, registry, store, auth: { tokens, enforceTailnetIdentity: false } };
   const app = await createHubApp(hubAppDeps({ ...base, accessWatch }));
   const bare = await createHubApp(hubAppDeps(base));

@@ -1,3 +1,4 @@
+import { createSqliteMediaJobs } from "../../../src/features/media/infrastructure/sqlite-job-repository.ts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { copyFile, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
@@ -47,7 +48,7 @@ describe("media jobs (EPIC-P10.5)", () => {
   }
 
   function service(extra: Partial<MediaJobsOptions> = {}): MediaJobs {
-    return new MediaJobs(db, {
+    return new MediaJobs(createSqliteMediaJobs(db), {
       dir: join(dir, "media"),
       attachments,
       stt: { url: "http://100.64.0.10:8094/inference", fetch: whisperFake(whisperCalls) },

@@ -90,3 +90,15 @@ export interface MediaIo {
   isIP(host: string): 0 | 4 | 6;
   runTool(cmd: string, args: readonly string[], opts?: MediaToolOptions): Promise<MediaToolResult>;
 }
+
+/** Fachlicher Speicher der Medien-Aufträge: der Zustand liegt als JSON je Auftrag (T112.125). */
+export interface MediaJobRepository {
+  insert(id: string, createdAt: string, state: string): void;
+  state(id: string): string | undefined;
+  /** Neueste zuerst. */
+  recentStates(limit: number): string[];
+  /** Alle Aufträge, älteste zuerst. */
+  allStates(): string[];
+  saveState(id: string, state: string): void;
+  remove(id: string): void;
+}

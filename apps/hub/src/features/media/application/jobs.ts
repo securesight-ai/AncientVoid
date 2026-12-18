@@ -10,7 +10,7 @@ import {
   type MediaResult,
   type MediaStep,
 } from "@ancientvoid/contracts";
-import type { MediaDb, MediaIo } from "./ports.ts";
+import type { MediaIo, MediaJobRepository } from "./ports.ts";
 import { type MediaJobsOptions } from "./jobs-options.ts";
 import {
   audioStep,
@@ -43,7 +43,7 @@ function now(): string {
 }
 
 export class MediaJobs {
-  private readonly db: MediaDb;
+  private readonly jobs: MediaJobRepository;
   private readonly opts: MediaJobsOptions;
   private readonly io: MediaIo;
   private readonly run: ToolRunner;
@@ -52,8 +52,8 @@ export class MediaJobs {
   private readonly controllers = new Map<string, AbortController>();
   private worker: Promise<void> | null = null;
 
-  constructor(db: MediaDb, opts: MediaJobsOptions) {
-    this.db = db;
+  constructor(jobs: MediaJobRepository, opts: MediaJobsOptions) {
+    this.jobs = jobs;
     this.opts = opts;
     this.io = opts.io;
     this.run = opts.run ?? ((cmd, args, o) => this.io.runTool(cmd, args, o));
@@ -85,12 +85,12 @@ export class MediaJobs {
   }
 
   get(id: string): MediaJob | undefined {
-    const row = this.db.prepare("SELECT state FROM media_jobs WHERE id = ?").get(id) as { state: string } | undefined;
-    return row ? (JSON.parse(row.state) as MediaJob) : undefined;
+    const state = this.jobs.state(id);
+    return state === undefined ? undefined : (JSON.parse(state) as MediaJob);
   }
 
   list(limit = 50): MediaJob[] {
-    return (this.db.prepare("SELECT state FROM media_jobs ORDER BY created_at DESC LIMIT ?").all(limit) as { state: string }[]).map((r) => JSON.parse(r.state) as MediaJob);
+    return this.jobs.recentStates(limit).map((state) => JSON.parse(state) as MediaJob);
   }
 
   async result(id: string): Promise<MediaResult | null> {
@@ -161,14 +161,14 @@ export class MediaJobs {
     if (!job) return false;
     if (job.status === "running" || job.status === "queued") this.cancel(id);
     await this.worker?.catch(() => undefined);
-    this.db.prepare("DELETE FROM media_jobs WHERE id = ?").run(id);
+    this.jobs.remove(id);
     await this.io.rm(this.jobDir(id), { recursive: true, force: true });
     return true;
   }
 
   /** After a restart: unfinished jobs continue at their first unfinished step. */
   resume(): number {
-    const open = (this.db.prepare("SELECT state FROM media_jobs ORDER BY created_at").all() as { state: string }[]).map((r) => JSON.parse(r.state) as MediaJob).filter((j) => j.status === "queued" || j.status === "running");
+    const open = this.jobs.allStates().map((state) => JSON.parse(state) as MediaJob).filter((j) => j.status === "queued" || j.status === "running");
     for (const job of open) {
       const steps = { ...job.steps };
       for (const s of MEDIA_STEPS) if (steps[s].status === "running") steps[s] = { ...steps[s], status: "pending", detail: "nach Neustart fortgesetzt", progress: null };
@@ -203,11 +203,11 @@ export class MediaJobs {
   }
 
   private insert(job: MediaJob): void {
-    this.db.prepare("INSERT INTO media_jobs (id, created_at, state) VALUES (?, ?, ?)").run(job.id, job.createdAt, JSON.stringify(job));
+    this.jobs.insert(job.id, job.createdAt, JSON.stringify(job));
   }
 
   private save(job: MediaJob): void {
-    this.db.prepare("UPDATE media_jobs SET state = ? WHERE id = ?").run(JSON.stringify(job), job.id);
+    this.jobs.saveState(job.id, JSON.stringify(job));
   }
 
   private patch(id: string, fn: (job: MediaJob) => MediaJob): MediaJob {
