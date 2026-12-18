@@ -16,7 +16,7 @@
  * EPIC-P112 T112.31: I/O hinter PromptsIo; Datei ≤400 (Parser/CLI ausgelagert).
  */
 import type { RewriteEngine as EngineRef, SkippedEngine } from "@ancientvoid/contracts";
-import { runCliOneShot, type OneShotRunner } from "./enhance-cli.ts";
+import { type OneShotRunner } from "./enhance-cli.ts";
 import {
   ADAPTER_LABEL,
   cliPrompt,
@@ -130,8 +130,8 @@ export interface RewriteOptions {
   local?: LocalRewriteModel;
   registration?: Registration;
   preferred?: { id: string; registration?: Registration; model?: string };
-  /** Tests inject this; production spawns the CLIs. */
-  runOneShot?: OneShotRunner;
+  /** Spawnt die CLIs — production: `createCliOneShot(io)`; Tests injizieren einen Doppelgänger. */
+  runOneShot: OneShotRunner;
 }
 
 export interface RewriteResult {
@@ -160,10 +160,10 @@ function skipLine(skipped: SkippedEngine[]): string {
  * opencode (only when the adapter has none). `project` is the cwd for the
  * CLIs — the caller has already checked it against projectRoots.
  */
-export async function rewriteWithChain(adapterId: string, task: RewriteTask, project: string, options: RewriteOptions = {}): Promise<RewriteResult> {
+export async function rewriteWithChain(adapterId: string, task: RewriteTask, project: string, options: RewriteOptions): Promise<RewriteResult> {
   const start = Date.now();
   const skipped: SkippedEngine[] = [];
-  const run = options.runOneShot ?? runCliOneShot;
+  const run = options.runOneShot;
   const attempt = async (flavor: EnhanceFlavor, id: string, registration?: Registration, model?: string): Promise<RewriteResult> => {
     const out = await run(flavor, cliPrompt(task), project, registration, model);
     if (!out.enhanced) throw new Error(`${ADAPTER_LABEL[flavor]} hat keinen Text geliefert.`);
@@ -218,7 +218,7 @@ export async function enhancePrompt(
   adapterId: string,
   rawText: string,
   project: string,
-  options: RewriteOptions & { context?: string } = {},
+  options: RewriteOptions & { context?: string },
 ): Promise<EnhanceResult> {
   const result = await rewriteWithChain(adapterId, enhanceTask(rawText, options.context), project, options);
   return {

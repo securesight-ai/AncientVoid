@@ -12,6 +12,7 @@ import {
   type TeamTlsMaterial,
 } from "../application/link.ts";
 import type { TeamPeerPin } from "@ancientvoid/contracts";
+import type { TeamIo } from "../application/ports.ts";
 
 /**
  * EPIC-P83 T83.2 (ADR-0118 §2/§4): Der Team-Listener — ein eigener
@@ -32,6 +33,7 @@ export interface TeamListener {
 
 
 export interface TeamListenerOptions {
+  io: TeamIo;
   address: string;
   port: number;
   material: TeamTlsMaterial;
@@ -47,7 +49,7 @@ export async function startTeamListener(opts: TeamListenerOptions): Promise<Team
   let resumeCount = 0;
 
   const app = Fastify<HttpsServer>({
-    https: teamServerTlsOptions(opts.material, opts.pins),
+    https: teamServerTlsOptions(opts.io, opts.material, opts.pins),
     logger: false,
   });
   await app.register(fastifyWebsocket, { options: { maxPayload: 64 * 1024, perMessageDeflate: false } });
@@ -64,7 +66,7 @@ export async function startTeamListener(opts: TeamListenerOptions): Promise<Team
       return;
     }
     const cert = socket.getPeerCertificate();
-    const spki = peerSpkiSha256(cert);
+    const spki = peerSpkiSha256(opts.io, cert);
     const instanceId = spki === null ? undefined : pinnedSpki.get(spki);
     if (instanceId === undefined) {
       opts.log?.(`team link: ungepinnter Client-Schlüssel ${spki?.slice(0, 16) ?? "unlesbar"}… abgewiesen`);

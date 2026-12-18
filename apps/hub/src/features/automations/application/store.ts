@@ -1,7 +1,6 @@
 import { resolve } from "node:path";
 import type { AutomationDefinition, AutomationClaimState, AutomationSkipReason, AutomationOutcome, AutomationHistoryEntry } from "@ancientvoid/contracts";
 import { MAX_EVENT_PAYLOAD_BYTES, AutomationDefinition as AutomationDefinitionSchema, automationClaimKey } from "@ancientvoid/contracts";
-import { automationsIo } from "./io-defaults.ts";
 import type { AutomationsIo } from "./ports.ts";
 
 type DefinitionInput = Parameters<typeof AutomationDefinitionSchema.parse>[0];
@@ -65,7 +64,7 @@ export class AutomationStore {
   private seq = 0;
   private snapshotSeq = 0;
 
-  constructor(root: string, io: AutomationsIo = automationsIo()) {
+  constructor(root: string, io: AutomationsIo) {
     this.root = root;
     this.io = io;
     this.replay();

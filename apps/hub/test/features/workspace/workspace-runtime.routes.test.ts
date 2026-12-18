@@ -18,6 +18,9 @@ import { createHubApp } from "../../../src/composition/app.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { hubAppDeps } from "../../support/hub-app-deps.ts";
+import { defaultWorkspaceIo } from "../../../src/features/workspace/index.ts";
+
+const io = defaultWorkspaceIo();
 
 
 const execFileAsync = promisify(execFile);
@@ -88,7 +91,7 @@ describe("hub routes — Workspace-Status/Logs/Retry + Preview-Proxy (T29.6)", (
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("p29-routes", () => adapter);
-    const worktrees = new WorktreeManager(out);
+    const worktrees = new WorktreeManager(out, io);
     approvals = createApprovalService(new HubDatabase(":memory:"));
     sessions = createSessionManager({
                                     db: db,

@@ -40,6 +40,7 @@ export function workspaceProjects(): WorkspaceProjectsApi {
   return wireWorkspace().api;
 }
 
+export { defaultWorkspaceIo } from "../features/workspace/index.ts";
 export {
   MainSyncSettingsService,
   MainSyncScheduler,

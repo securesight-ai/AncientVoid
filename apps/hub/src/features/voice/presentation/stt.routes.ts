@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { join, win32 } from "node:path";
-import { voiceIo } from "../application/io-defaults.ts";
+import type { VoiceIo } from "../application/ports.ts";
 import { registerSttStreamRoutes, type SttStreamingConfig } from "./stt-stream.ts";
 
 /**
@@ -33,9 +33,8 @@ const MAX_KIOSK_AUDIO_BYTES = 1024 * 1024;
 const KIOSK_AUDIO_TYPES = new Set(["audio/wav", "audio/webm", "audio/ogg", "audio/mp4"]);
 const MAX_AUDIO_BYTES = 8 * 1024 * 1024;
 
-async function toWav(audio: Buffer, mime: string): Promise<Buffer> {
+async function toWav(audio: Buffer, mime: string, io: VoiceIo): Promise<Buffer> {
   if (mime.includes("wav") && audio.subarray(0, 4).toString() === "RIFF") return audio;
-  const io = voiceIo();
   const dir = await io.mkdtemp(join(io.tmpdir(), "ancientvoid-stt-"));
   try {
     const src = join(dir, "in");
@@ -101,7 +100,7 @@ export function makeSttProbe(cfg: { url: string; fetch?: typeof fetch }, ttlMs =
   };
 }
 
-export function registerSttRoutes(app: FastifyInstance, cfg: SttConfig | undefined, projects: () => Promise<string[]> = async () => []): void {
+export function registerSttRoutes(app: FastifyInstance, cfg: SttConfig | undefined, io: VoiceIo, projects: () => Promise<string[]> = async () => []): void {
   const probe = cfg ? makeSttProbe(cfg) : undefined;
   app.get("/api/stt", async () => {
     if (!cfg) return { available: false, streaming: false, reason: "keine lokale Spracherkennung konfiguriert" };
@@ -118,7 +117,7 @@ export function registerSttRoutes(app: FastifyInstance, cfg: SttConfig | undefin
     vocabulary: cfg.vocabulary,
     speechContext: async () => [cfg.vocabulary, projectVocabulary(await projects().catch(() => []))].filter(Boolean).join(",").split(",").map((x) => x.trim()).filter(Boolean).slice(0, 50),
   } : undefined;
-  registerSttStreamRoutes(app, streamConfig);
+  registerSttStreamRoutes(app, streamConfig, io);
 
   app.register(async (scope) => {
     scope.addContentTypeParser("*", { parseAs: "buffer", bodyLimit: MAX_AUDIO_BYTES }, (_req, body, done) => done(null, body));
@@ -140,7 +139,7 @@ export function registerSttRoutes(app: FastifyInstance, cfg: SttConfig | undefin
       const started = Date.now();
       let wav: Buffer;
       try {
-        wav = await toWav(body, mime);
+        wav = await toWav(body, mime, io);
       } catch (err) {
         return reply.code(422).send({ error: `Aufnahme nicht lesbar (${err instanceof Error ? err.message.slice(0, 80) : "ffmpeg"})` });
       }

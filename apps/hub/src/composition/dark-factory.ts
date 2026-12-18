@@ -50,7 +50,7 @@ export function wireDarkFactory(wiring: DarkFactoryWiring): DarkFactoryService {
 
 /** Die gebundene Klasse unter dem Namen, den core bisher exportiert hat — nur für die eingefrorenen Tests (kein Produktivcode). */
 export class DarkFactory extends DarkFactoryService {
-  constructor(deps: Omit<DarkFactoryDeps, "fabric" | "configSchema">) {
+  constructor(deps: Omit<DarkFactoryDeps, "fabric" | "configSchema" | "io"> & { io?: DarkFactoryIo }) {
     super({ ...deps, fabric, configSchema, io: deps.io ?? defaultDarkFactoryIo() });
   }
 }

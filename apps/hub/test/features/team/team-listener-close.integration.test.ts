@@ -5,7 +5,7 @@
  * Eigene Datei: `link.integration.test.ts` ist für den Modul-Umzug eingefroren (Regel 6).
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import "../../../src/features/team/index.ts";
+import { defaultTeamIo } from "../../../src/features/team/index.ts";
 import { once } from "node:events";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -18,13 +18,15 @@ import { loadOrCreateTeamIdentity, spkiSha256Hex } from "../../../src/features/t
 import { TEAM_PATH, teamClientTlsOptions, type TeamTlsMaterial } from "../../../src/features/team/application/link.ts";
 import { startTeamListener, type TeamListener } from "../../../src/features/team/presentation/team-listener.ts";
 
+const io = defaultTeamIo();
+
 const material = (dir: string): Promise<TeamTlsMaterial> =>
-  loadOrCreateTeamIdentity(dir).then((f) => ({ identity: f.identity, privateKey: f.privateKey, publicKey: f.publicKey }));
+  loadOrCreateTeamIdentity(dir, io).then((f) => ({ identity: f.identity, privateKey: f.privateKey, publicKey: f.publicKey }));
 
 function pinOf(m: TeamTlsMaterial, port: number): TeamPeerPin {
   return {
     instanceId: m.identity.instanceId,
-    spkiSha256: spkiSha256Hex(m.publicKey),
+    spkiSha256: spkiSha256Hex(io, m.publicKey),
     certPem: m.identity.certPem,
     address: "127.0.0.1",
     port,
@@ -35,7 +37,7 @@ function pinOf(m: TeamTlsMaterial, port: number): TeamPeerPin {
 
 /** Wie der Dialer, nur mit dem Socket in der Hand — für einen Peer, das nach dem Öffnen nichts mehr liest. */
 function dial(material: TeamTlsMaterial, pin: TeamPeerPin, port: number): WebSocket {
-  const tls = teamClientTlsOptions(material, pin);
+  const tls = teamClientTlsOptions(io, material, pin);
   const ws = new WebSocket(`wss://127.0.0.1:${port}${TEAM_PATH}`, {
     handshakeTimeout: 5000,
     perMessageDeflate: false,
@@ -63,7 +65,7 @@ describe("BUG-0376 — Team-Listener schließt beim Stopp mit Frist", () => {
     root = mkdtempSync(join(tmpdir(), "av-bug0376-"));
     server = await material(join(root, "a"));
     client = await material(join(root, "b"));
-    listener = await startTeamListener({ address: "127.0.0.1", port: 0, material: server, pins: [pinOf(client, 0)], onLink: () => undefined });
+    listener = await startTeamListener({ io, address: "127.0.0.1", port: 0, material: server, pins: [pinOf(client, 0)], onLink: () => undefined });
     const ws = dial(client, pinOf(server, listener.port), listener.port);
     await once(ws, "open");
     if (stumm) (ws as unknown as { _socket: { pause(): void } })._socket.pause();

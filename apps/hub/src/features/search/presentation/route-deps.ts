@@ -1,3 +1,4 @@
+import type { SearchIo } from "../application/ports.ts";
 import type { SessionTextIndex } from "../application/session-text-index.ts";
 import type { PeerGetJson, PeerLike } from "./hub-fanout.ts";
 
@@ -14,4 +15,5 @@ export interface SearchRouteDeps {
   peerGetJson: PeerGetJson;
   projectRoots: readonly string[];
   indexingInFlight: Map<string, Promise<void>>;
+  io: SearchIo;
 }

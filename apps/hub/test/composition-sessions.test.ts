@@ -10,7 +10,7 @@ import { createApprovalService } from "../src/features/approvals/index.ts";
 import { HubDatabase } from "../src/composition/db.ts";
 import { EventStore } from "../src/features/sessions/infrastructure/eventstore.ts";
 import { AdapterRegistry } from "../src/composition/adapter-registry.ts";
-import { WorktreeManager } from "../src/features/workspace/index.ts";
+import { WorktreeManager, defaultWorkspaceIo } from "../src/features/workspace/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../src/composition/app.ts";
 import { wireSessions } from "../src/composition/sessions.ts";
@@ -65,7 +65,7 @@ describe("wireSessions + createHubApp (T101.19/T101.22)", () => {
       events: new EventStore(dir),
       adapters: registry,
       workers: new ProcessRunner(),
-      workplace: new WorktreeManager(join(dir, "wt")),
+      workplace: new WorktreeManager(join(dir, "wt"), defaultWorkspaceIo()),
       approvals,
       requireStepApprovals: false,
       dailyCapUsd: null,

@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { HubDatabase } from "../apps/hub/src/composition/db.ts";
 import { AdapterRegistry } from "../apps/hub/src/composition/adapter-registry.ts";
 import { EventStore } from "../apps/hub/src/features/sessions/infrastructure/eventstore.ts";
-import {MediaJobs} from "../apps/hub/src/features/media/index.ts";
+import {MediaJobs, defaultMediaIo} from "../apps/hub/src/features/media/index.ts";
 import { FleetStore } from "../apps/hub/src/features/fleet/infrastructure/fleet-store.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
@@ -39,7 +39,7 @@ describe("demo-seed (EPIC-P62 T62.3)", () => {
       const tokens = wireIdentity(db).tokens;
       const { token } = tokens.issue("demo-camera");
       const fleet = new FleetStore(db, tokens);
-      const media = new MediaJobs(db, { dir: join(root, "media"), attachments: wireAttachments({ db, dataDir: join(root, "att"), extractOptions: () => ({}) }), log: () => undefined });
+      const media = new MediaJobs(db, { dir: join(root, "media"), attachments: wireAttachments({ db, dataDir: join(root, "att"), extractOptions: () => ({}) }), log: () => undefined, io: defaultMediaIo() });
       const app = await createHubApp({ db, session: sessions, sessionsFeature: bindSessionsFeature(sessions), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId: "demo-hub", fleet, media: { media, capabilities: { stt: false, summary: false, vision: false } } });
 
       const created = await seedDemoHub(app, token, fleet, sessions, workspace);

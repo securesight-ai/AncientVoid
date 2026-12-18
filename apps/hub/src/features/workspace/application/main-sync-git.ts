@@ -1,5 +1,4 @@
 import type { MainSyncSettings } from "@ancientvoid/contracts";
-import { workspaceIo } from "./io-defaults.ts";
 import type { WorkspaceIo } from "./ports.ts";
 
 /**
@@ -7,7 +6,7 @@ import type { WorkspaceIo } from "./ports.ts";
  */
 
 /** Hauptbranch: Einstellungs-Override, sonst `origin/HEAD`, sonst `main` (EPIC-P67 §3.2). */
-export async function resolveMainBranch(projectPath: string, settings: Pick<MainSyncSettings, "defaultBranch">, io: WorkspaceIo = workspaceIo()): Promise<string> {
+export async function resolveMainBranch(projectPath: string, settings: Pick<MainSyncSettings, "defaultBranch">, io: WorkspaceIo): Promise<string> {
   const { stdout } = await io.execFile("git", ["-C", projectPath, "symbolic-ref", "--short", "refs/remotes/origin/HEAD"]).catch(() => ({ stdout: "" }));
   return mainBranchName(settings, stdout.trim());
 }
@@ -20,13 +19,13 @@ export function mainBranchName(settings: Pick<MainSyncSettings, "defaultBranch">
 }
 
 /** Aktueller Branch des Projektordners, null bei detached HEAD. */
-export async function currentGitBranch(projectPath: string, io: WorkspaceIo = workspaceIo()): Promise<string | null> {
+export async function currentGitBranch(projectPath: string, io: WorkspaceIo): Promise<string | null> {
   const { stdout } = await io.execFile("git", ["-C", projectPath, "symbolic-ref", "--short", "HEAD"]).catch(() => ({ stdout: "" }));
   return stdout.trim() || null;
 }
 
 /** Ein Fetch, hart begrenzt — nie interaktiv, nie ohne Zeitlimit (Premortem 1). Explizite Refspec: der Tracking-Ref bewegt sich auch bei Force-Push. */
-export async function fetchMainBranch(projectPath: string, branch: string, timeoutSec: number, io: WorkspaceIo = workspaceIo()): Promise<void> {
+export async function fetchMainBranch(projectPath: string, branch: string, timeoutSec: number, io: WorkspaceIo): Promise<void> {
   await io.execFile(
     "git",
     ["-C", projectPath, "fetch", "--no-tags", "origin", `+refs/heads/${branch}:refs/remotes/origin/${branch}`],
@@ -45,7 +44,7 @@ export async function fetchMainBranch(projectPath: string, branch: string, timeo
  * erzeugen. Stufe 1 (`worktree.ts`) behandelt es so — Check und Scheduler
  * mussten nachziehen.
  */
-export async function originRemoteUrl(projectPath: string, io: WorkspaceIo = workspaceIo()): Promise<string | null> {
+export async function originRemoteUrl(projectPath: string, io: WorkspaceIo): Promise<string | null> {
   const { stdout } = await io.execFile("git", ["-C", projectPath, "remote", "get-url", "origin"]).catch(() => ({ stdout: "" }));
   return stdout.trim() || null;
 }

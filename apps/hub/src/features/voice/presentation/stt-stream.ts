@@ -4,7 +4,7 @@
 import { STT_STREAM_MAX_ACTIVE, STT_STREAM_MAX_AUDIO_BYTES, STT_STREAM_MAX_AUDIO_SECONDS, STT_STREAM_MAX_BUFFERED_BYTES, STT_STREAM_MAX_EVENT_BYTES, STT_STREAM_MAX_PENDING_TICKETS, STT_STREAM_MAX_TEXT_BYTES, STT_STREAM_TICKET_TTL_MS, type SttStreamEvent, type SttStreamTicket } from "@ancientvoid/contracts";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import WebSocket, { type RawData } from "ws";
-import { voiceIo } from "../application/io-defaults.ts";
+import type { VoiceIo } from "../application/ports.ts";
 import { extractToken } from "../../../shared/session/auth.ts";
 import { StreamTickets } from "../../../shared/session/stream-tickets.ts";
 
@@ -35,7 +35,7 @@ function parseRaw(raw: RawData): string {
   return Buffer.from(raw).toString("utf8");
 }
 
-export function registerSttStreamRoutes(app: FastifyInstance, config: SttStreamingConfig | undefined): void {
+export function registerSttStreamRoutes(app: FastifyInstance, config: SttStreamingConfig | undefined, io: VoiceIo): void {
   if (!config) return;
 
   const tickets = new StreamTickets<true>(STT_STREAM_TICKET_TTL_MS, STT_STREAM_MAX_PENDING_TICKETS);
@@ -91,7 +91,7 @@ export function registerSttStreamRoutes(app: FastifyInstance, config: SttStreami
     const connect = async (): Promise<void> => {
       try {
         let apiKey = config.apiKey;
-        if (!apiKey && config.apiKeyFile) apiKey = (await voiceIo().readFileUtf8(config.apiKeyFile)).split("\n")[0]?.trim();
+        if (!apiKey && config.apiKeyFile) apiKey = (await io.readFileUtf8(config.apiKeyFile)).split("\n")[0]?.trim();
         if (config.apiKeyUnreadable || (config.apiKeyFile && !apiKey)) throw new Error("key unavailable");
         const speechContext = await config.speechContext();
         if (cleaned) return;

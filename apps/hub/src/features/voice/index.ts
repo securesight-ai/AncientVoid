@@ -1,17 +1,14 @@
 /**
  * EPIC-P112 T112.34 — öffentliche Tür von voice (D4).
- * VoiceIo-Defaults (node:* hinter Ports); STT/TTS-Routen ohne presentation-I/O.
+ * VoiceIo als Parameter (node:* hinter Ports); STT/TTS-Routen ohne presentation-I/O.
  */
-import { setVoiceIoDefaults } from "./application/io-defaults.ts";
 import type { VoiceIo } from "./application/ports.ts";
 import { createNodeVoiceIo } from "./infrastructure/node-io.ts";
 
-/** Feature-Tür bindet node:*-Defaults, bevor Module ohne explizite Ports laufen. */
+/** Node-Implementierung des I/O-Ports; die Composition reicht sie durch. */
 export function defaultVoiceIo(): VoiceIo {
   return createNodeVoiceIo();
 }
-
-setVoiceIoDefaults(defaultVoiceIo());
 
 /** D4: genau ein Parameter, Felder Pflicht (kein `?`). */
 export interface VoiceFeatureDeps {
@@ -19,9 +16,8 @@ export interface VoiceFeatureDeps {
   io: VoiceIo;
 }
 
-/** D4: genau ein Parameter — setzt IO-Defaults für STT-Konvertierung/Stream-Key. */
+/** D4: genau ein Parameter — reicht das I/O für STT-Konvertierung/Stream-Key durch. */
 export function createVoiceFeature(deps: VoiceFeatureDeps): { io: VoiceIo } {
-  setVoiceIoDefaults(deps.io);
   return { io: deps.io };
 }
 

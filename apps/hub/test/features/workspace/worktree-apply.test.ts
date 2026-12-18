@@ -13,6 +13,9 @@ import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import { WorktreeManager } from "../../../src/features/workspace/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
+import { defaultWorkspaceIo } from "../../../src/features/workspace/index.ts";
+
+const io = defaultWorkspaceIo();
 
 const git = promisify(execFile);
 
@@ -48,7 +51,7 @@ async function setup() {
   const db = new HubDatabase(":memory:");
   const registry = new AdapterRegistry();
   registry.register("idle", idle);
-  const worktrees = new WorktreeManager(out);
+  const worktrees = new WorktreeManager(out, io);
   const manager = createSessionManager({
                                        db: db,
                                        events: new EventStore(out),

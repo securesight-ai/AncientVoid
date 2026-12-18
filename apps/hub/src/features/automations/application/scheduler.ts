@@ -1,5 +1,4 @@
 import type { AutomationDefinition, AutomationSkipReason, AutomationOutcome } from "@ancientvoid/contracts";
-import { automationsIo } from "./io-defaults.ts";
 import type { AutomationsIo } from "./ports.ts";
 import type { AutomationStore, ClaimState } from "./store.ts";
 import { nextOccurrences, previousOccurrence } from "./schedule.ts";
@@ -29,7 +28,7 @@ export interface AutomationsDeps {
   inspect?(claim: ClaimState): Promise<ExecutionStatus>;
   log?: (line: string) => void;
   /** node:crypto hinter dem Port; Default setzt die Feature-Tür. */
-  io?: AutomationsIo;
+  io: AutomationsIo;
 }
 
 /** ADR-0065: Kalendercursor und Claims vor dem Start fsyncen; Ausführung bleibt beim Eigentümer. */
@@ -42,7 +41,7 @@ export class AutomationsScheduler {
 
   constructor(deps: AutomationsDeps, intervalMs = 60_000) {
     this.deps = deps;
-    this.io = deps.io ?? automationsIo();
+    this.io = deps.io;
     this.intervalMs = intervalMs;
   }
 

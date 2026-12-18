@@ -1,6 +1,5 @@
 import { join } from "node:path";
 import { ActionDefinition, ActionParam } from "@ancientvoid/contracts";
-import { automationsIo } from "./io-defaults.ts";
 import type { AutomationsIo } from "./ports.ts";
 
 // EPIC-P106 T106.30 (Regel 7): Strukturkopie aus dem noch in `core` liegenden code-Modul —
@@ -26,7 +25,7 @@ function slug(prefix: string, name: string): string {
  * ausführbare Dateien in `scripts/` und `bin/` sowie pytest. Nichts wird geraten; jede Aktion läuft ohne
  * Shell als argv im Worktree.
  */
-export async function detectedActions(root: string, io: AutomationsIo = automationsIo()): Promise<ActionDefinition[]> {
+export async function detectedActions(root: string, io: AutomationsIo): Promise<ActionDefinition[]> {
   const out: ActionDefinition[] = [];
   const seen = new Set<string>();
   const add = (def: { id: string; label: string; kind: "test" | "tool"; source: string; argv: string[]; params?: ActionDefinition["params"] }) => {

@@ -1,5 +1,5 @@
 import { TeamInviteData, type TeamJoinMessage, type TeamPairingError } from "@ancientvoid/contracts";
-import { teamIo } from "./io-defaults.ts";
+import type { TeamIo } from "./ports.ts";
 
 /**
  * EPIC-P83 T83.3 (ADR-0118 §7): Kopplungslogik — rein, testbar ohne Netz.
@@ -16,6 +16,7 @@ const MAX_CODE_ATTEMPTS = 3;
 
 /** Einladung erzeugen: Geheimnis bleibt beim Aufrufer (Text/Anzeige), gespeichert wird nur der Hash. */
 export function createTeamInvite(input: {
+  io: TeamIo;
   address: string;
   port: number;
   spkiSha256: string;
@@ -23,7 +24,7 @@ export function createTeamInvite(input: {
   teamId?: string;
   ttlMs?: number;
 }): { invite: TeamInviteData; secretSha256: string; text: string } {
-  const io = teamIo();
+  const { io } = input;
   const teamId = input.teamId ?? io.randomUUID();
   const secret = io.randomBytesBase64Url(16);
   const issuedAt = new Date();
@@ -41,12 +42,12 @@ export function createTeamInvite(input: {
   };
   // Textform: eine Zeile Präfix + base64url(JSON) — kopierbar, nie eine URL (ADR-0118 §7.1).
   const text = `avteam1.${Buffer.from(JSON.stringify(invite)).toString("base64url")}`;
-  return { invite, secretSha256: teamInviteHash(teamId, secret), text };
+  return { invite, secretSha256: teamInviteHash(io, teamId, secret), text };
 }
 
 /** Gespeicherter Hash: SHA-256 über teamId + NUL + Geheimnis (K7: nie das Geheimnis selbst). */
-export function teamInviteHash(teamId: string, secret: string): string {
-  return teamIo().sha256Hex(`${teamId}\0${secret}`);
+export function teamInviteHash(io: TeamIo, teamId: string, secret: string): string {
+  return io.sha256Hex(`${teamId}\0${secret}`);
 }
 
 /** Einladungstext lesen (Gegenstück zu createTeamInvite): Präfix + base64url(JSON). */
@@ -100,11 +101,11 @@ export function newPairingWindow(teamId: string, secretSha256: string, expiresAt
 }
 
 /** Schritt 1: B tritt bei (Geheimnis prüfen, Ablauf, einmalige Nutzung; ADR-0118 §7.1/7.3). */
-export function acceptJoin(window: PairingWindow, msg: TeamJoinMessage, now: Date): TeamPairingError | null {
+export function acceptJoin(io: TeamIo, window: PairingWindow, msg: TeamJoinMessage, now: Date): TeamPairingError | null {
   if (window.failedAttempts >= MAX_FAILED_ATTEMPTS) return "attempts_exhausted";
   if (window.usedAt !== null || window.joined !== null) return "used";
   if (now.getTime() > window.expiresAt.getTime()) return "expired";
-  if (msg.teamId !== window.teamId || teamInviteHash(msg.teamId, msg.secret) !== window.secretSha256) {
+  if (msg.teamId !== window.teamId || teamInviteHash(io, msg.teamId, msg.secret) !== window.secretSha256) {
     window.failedAttempts++;
     return window.failedAttempts >= MAX_FAILED_ATTEMPTS ? "attempts_exhausted" : "bad_invite";
   }

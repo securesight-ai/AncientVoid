@@ -7,6 +7,13 @@
     "featureFilesImportingCore": 60
   },
   "testChanges": [
+    "packages/core/test/modules/automations/dark-events.test.ts",
+    "packages/core/test/modules/automations/exit-criteria.test.ts",
+    "packages/core/test/modules/automations/k8.test.ts",
+    "packages/core/test/modules/automations/lifecycle.test.ts",
+    "packages/core/test/modules/automations/scheduler.test.ts",
+    "packages/core/test/modules/automations/service.test.ts",
+    "packages/core/test/modules/dark-factory/triggers.test.ts",
     "packages/core/test/modules/discovery/opencode-mirror.test.ts",
     "packages/core/test/modules/access/access-file.test.ts",
     "packages/core/test/modules/approvals/approvals.test.ts",
@@ -172,7 +179,20 @@
     "packages/core/test/modules/workspace/worktree-hygiene.test.ts",
     "packages/core/test/modules/workspace/worktree.test.ts",
     "packages/core/test/platform/db.test.ts",
-    "packages/core/test/modules/dark-factory/factory.test.ts"
+    "packages/core/test/modules/dark-factory/factory.test.ts",
+    "packages/core/test/modules/workspace/include-copy.test.ts",
+    "packages/core/test/modules/workspace/manifest-resolver.test.ts",
+    "packages/core/test/modules/workspace/workspace-runtime.test.ts",
+    "packages/core/test/modules/workspace/workspace-services.test.ts",
+    "apps/hub/test/modules/search/docs-local.test.ts",
+    "apps/hub/test/modules/search/search.test.ts",
+    "apps/hub/test/modules/team/link.integration.test.ts",
+    "apps/hub/test/modules/team/pairing.integration.test.ts",
+    "packages/core/test/modules/team/envelope.test.ts",
+    "packages/core/test/modules/team/identity.test.ts",
+    "packages/core/test/modules/team/journal.test.ts",
+    "packages/core/test/modules/team/net.test.ts",
+    "packages/core/test/modules/team/pairing.test.ts"
   ],
   "modules": [
     {

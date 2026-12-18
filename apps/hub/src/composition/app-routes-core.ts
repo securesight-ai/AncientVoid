@@ -13,7 +13,7 @@ import { registerNotificationsRoutes } from "../features/notifications/presentat
 import { registerIdentityRoutes } from "../features/identity/presentation/identity.routes.ts";
 import { registerApprovalsRoutes } from "../features/approvals/presentation/approvals.routes.ts";
 import { peerGetJson } from "../features/search/infrastructure/peer-get-json.ts";
-import { registerSearchRoutes } from "../features/search/presentation/search.routes.ts";
+import { registerSearchRoutes } from "../features/search/presentation/search.routes.ts"; import { defaultSearchIo } from "../features/search/index.ts";
 import { defaultCodeIo } from "../features/code/index.ts";
 import { registerCodeRoutes } from "../features/code/presentation/code.routes.ts";
 import { registerEntireRoutes } from "../features/entire/presentation/entire.routes.ts";
@@ -26,6 +26,7 @@ import { registerKnowledgeRoutes } from "../features/knowledge/presentation/know
 import { registerScanRoutes } from "../features/scan/index.ts";
 import { defaultReviewsIo } from "../features/reviews/index.ts";
 import { registerReviewsRoutes } from "../features/reviews/presentation/reviews.routes.ts";
+import { defaultAutomationsIo } from "../features/automations/index.ts";
 import { registerAutomationsRoutes } from "../features/automations/presentation/automations.routes.ts";
 import { registerClientReportRoutes } from "../features/diagnostics/presentation/client-report.routes.ts";
 import { registerStatisticsRoutes } from "../features/statistics/presentation/statistics.routes.ts";
@@ -48,8 +49,8 @@ export function registerCoreRoutes(app: FastifyInstance, deps: LiveDeps, w: AppW
     // CollectHealthInput (route-context) ist breiter; die System-Routen brauchen nur die Probe-Form.
     collectHealth: routeDeps.collectHealth as SystemRouteDeps["collectHealth"],
   });
-  wirePrompts();
   registerPromptsRoutes(app, {
+    io: wirePrompts().io,
     assistantModel: routeDeps.assistantModel,
     registry: routeDeps.registry,
     settings: routeDeps.settings,
@@ -86,7 +87,7 @@ export function registerCoreRoutes(app: FastifyInstance, deps: LiveDeps, w: AppW
     deps: searchDeps,
     peerGetJson,
     projectRoots: projectRoots,
-    indexingInFlight: indexingInFlight,
+    indexingInFlight: indexingInFlight, io: defaultSearchIo(),
   });
   const codeDeps: RouteDepsVon<typeof registerCodeRoutes> = { diagnostics: routeDeps.diagnostics, trust: routeDeps.trust, ...(deps.dataDir ? { dataDir: deps.dataDir } : {}), ...(deps.attachments ? { attachments: deps.attachments } : {}), ...(deps.settings ? { settings: deps.settings } : {}), ...(deps.actions ? { actions: deps.actions } : {}) };
   registerCodeRoutes(app, {
@@ -135,7 +136,7 @@ export function registerCoreRoutes(app: FastifyInstance, deps: LiveDeps, w: AppW
     callerLabel: callerLabel,
   });
   registerAutomationsRoutes(app, {
-    automations: routeDeps.automations,
+    io: defaultAutomationsIo(), automations: routeDeps.automations,
     externalJobs: routeDeps.externalJobs,
     actions: routeDeps.actions,
     projectRoots: projectRoots,

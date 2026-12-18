@@ -1,4 +1,3 @@
-import { mediaIo } from "./io-defaults.ts";
 import type { MediaIo, MediaToolOptions, MediaToolResult } from "./ports.ts";
 
 /**
@@ -7,8 +6,6 @@ import type { MediaIo, MediaToolOptions, MediaToolResult } from "./ports.ts";
  * EPIC-P112 T112.25: Spawn hinter MediaIo (infrastructure).
  */
 export type ToolRunner = (cmd: string, args: readonly string[], opts?: MediaToolOptions) => Promise<MediaToolResult>;
-
-export const runTool: ToolRunner = (cmd, args, opts = {}) => mediaIo().runTool(cmd, args, opts);
 
 function privateV4(ip: string): boolean {
   const [a, b] = ip.split(".").map(Number) as [number, number];
@@ -22,7 +19,7 @@ function privateV4(ip: string): boolean {
  * caught here — yt-dlp only speaks to sites it has an extractor for, and
  * the generic one follows only media links.
  */
-export function checkMediaUrl(raw: string, io: MediaIo = mediaIo()): string | null {
+export function checkMediaUrl(raw: string, io: MediaIo): string | null {
   let u: URL;
   try {
     u = new URL(raw);

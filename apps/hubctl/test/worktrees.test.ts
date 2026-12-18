@@ -10,8 +10,11 @@ import { HubDatabase } from "../../hub/src/composition/db.ts";
 import { WorktreeManager, pruneWorktrees, scanWorktrees } from "../../hub/src/features/workspace/index.ts";
 import { TmuxRunner } from "@ancientvoid/workers";
 import { cwdInside, runWorktrees } from "../src/worktrees.ts";
+import { defaultWorkspaceIo } from "../../hub/src/features/workspace/index.ts";
 
-const kit = { WorktreeManager, pruneWorktrees, scanWorktrees, openDb: (path: string) => new HubDatabase(path) };
+const io = defaultWorkspaceIo();
+
+const kit = { createWorktrees: (root: string) => new WorktreeManager(root, io), pruneWorktrees, scanWorktrees, openDb: (path: string) => new HubDatabase(path) };
 
 // Ausgabe-Assertions sind sprachfest — Sprache hier pinnen (EPIC-P61 T61.8).
 process.env.AV_LANG = "de";
@@ -71,7 +74,7 @@ describe("hubctl worktrees (EPIC-P14 T14.2/T14.3)", () => {
     };
     const dbPath = join(root, "hub.db");
     const db = new HubDatabase(dbPath);
-    const worktrees = new WorktreeManager(base);
+    const worktrees = new WorktreeManager(base, io);
     const columns = db.prepare("PRAGMA table_info(sessions)").all() as { name: string; notnull: number; dflt_value: unknown }[];
     const add = async (id: string, status: string, archived: number) => {
       const created = await worktrees.create(id, repo);

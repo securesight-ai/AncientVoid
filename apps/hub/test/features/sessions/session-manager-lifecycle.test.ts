@@ -11,6 +11,9 @@ import { WorktreeManager } from "../../../src/features/workspace/infrastructure/
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { execFileAsync, waitFor } from "./session-manager.support.ts";
+import { defaultWorkspaceIo } from "../../../src/features/workspace/index.ts";
+
+const io = defaultWorkspaceIo();
 
 describe("SessionManager — Lebenszyklus, Zustellung, Wiederaufnahme", () => {
   let dir: string;
@@ -186,7 +189,7 @@ describe("SessionManager — Lebenszyklus, Zustellung, Wiederaufnahme", () => {
       },
       async stop() {},
     }));
-    const worktrees = new WorktreeManager(worktreesOut);
+    const worktrees = new WorktreeManager(worktreesOut, io);
     const manager = createSessionManager({
                                          db: db,
                                          events: store,
@@ -243,7 +246,7 @@ describe("SessionManager — Lebenszyklus, Zustellung, Wiederaufnahme", () => {
       },
       async stop() {},
     }));
-    const worktrees = new WorktreeManager(worktreesOut);
+    const worktrees = new WorktreeManager(worktreesOut, io);
     const manager = createSessionManager({
                                          db: db,
                                          events: store,
@@ -293,7 +296,7 @@ describe("SessionManager — Lebenszyklus, Zustellung, Wiederaufnahme", () => {
       },
       async stop() {},
     }));
-    const worktrees = new WorktreeManager(worktreesOut);
+    const worktrees = new WorktreeManager(worktreesOut, io);
     const manager = createSessionManager({
                                          db: db,
                                          events: new EventStore(dir),

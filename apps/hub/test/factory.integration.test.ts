@@ -9,7 +9,7 @@ import type { SessionsService as SessionManager } from "../src/features/sessions
 import { HubDatabase } from "../src/composition/db.ts";
 import { EventStore } from "../src/features/sessions/infrastructure/eventstore.ts";
 import { AdapterRegistry } from "../src/composition/adapter-registry.ts";
-import { WorktreeManager } from "../src/features/workspace/index.ts";
+import { WorktreeManager, defaultWorkspaceIo } from "../src/features/workspace/index.ts";
 import { LoopRegistry, loopAsAdapter } from "../src/features/loops/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
@@ -69,7 +69,7 @@ describe("Factory-Start (T26.5, ADR-0043)", () => {
                                     events: store,
                                     adapters: registry,
                                     workers: new ProcessRunner(),
-                                    workplace: new WorktreeManager(join(dir, "worktrees")),
+                                    workplace: new WorktreeManager(join(dir, "worktrees"), defaultWorkspaceIo()),
                                   });
     tokens = new TokenService(db);
     token = tokens.issue("test-device").token;

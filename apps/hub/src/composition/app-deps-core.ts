@@ -103,7 +103,7 @@ export interface AppDepsCore {
   /** EPIC-P11: desktop companion (ADR-0031). */
   desktop: DesktopFacade;
   /** EPIC-P10.5: video analysis (ADR-0030). */
-  media: Omit<MediaRouteDeps, "settings">;
+  media: Omit<MediaRouteDeps, "settings" | "io">;
   /** EPIC-P104 (ADR-0147): Medien-Hub — cliamp-Brücke, ohne Angabe keine Routen. */
   player: { bridge: PlayerBridge };
 }

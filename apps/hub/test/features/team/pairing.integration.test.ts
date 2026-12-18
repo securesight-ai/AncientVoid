@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeAll, afterAll } from "vitest";
-import "../../../src/features/team/index.ts";
+import { defaultTeamIo } from "../../../src/features/team/index.ts";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -7,6 +7,8 @@ import { loadOrCreateTeamIdentity, spkiSha256Hex } from "../../../src/features/t
 import { newPairingWindow, createTeamInvite, checkCode, pairingComplete } from "../../../src/features/team/application/pairing.ts";
 import type { TeamTlsMaterial } from "../../../src/features/team/application/link.ts";
 import { startPairingServer, joinOverPairing } from "../../../src/features/team/infrastructure/pairing-server.ts";
+
+const io = defaultTeamIo();
 
 /**
  * EPIC-P83 T83.3 (ADR-0118 §7): Kopplungszweck gegen echte Sockets —
@@ -17,7 +19,7 @@ import { startPairingServer, joinOverPairing } from "../../../src/features/team/
  */
 
 function material(dir: string): Promise<TeamTlsMaterial> {
-  return loadOrCreateTeamIdentity(dir).then((f) => ({ identity: f.identity, privateKey: f.privateKey, publicKey: f.publicKey }));
+  return loadOrCreateTeamIdentity(dir, io).then((f) => ({ identity: f.identity, privateKey: f.privateKey, publicKey: f.publicKey }));
 }
 
 describe("EPIC-P83 T83.3 — Kopplungsserver (ADR-0118 §7)", () => {
@@ -36,12 +38,12 @@ describe("EPIC-P83 T83.3 — Kopplungsserver (ADR-0118 §7)", () => {
   });
 
   it("Beitritt über den Kopplungsserver: beide Seiten leiten dieselben Codes ab (Exporter, nie übertragen)", async () => {
-    const spkiA = spkiSha256Hex(a.publicKey);
-    const spkiB = spkiSha256Hex(b.publicKey);
-    const { invite, secretSha256 } = createTeamInvite({ address: "127.0.0.1", port: 0, spkiSha256: spkiA, certPem: a.identity.certPem });
+    const spkiA = spkiSha256Hex(io, a.publicKey);
+    const spkiB = spkiSha256Hex(io, b.publicKey);
+    const { invite, secretSha256 } = createTeamInvite({ io, address: "127.0.0.1", port: 0, spkiSha256: spkiA, certPem: a.identity.certPem });
     const window = newPairingWindow(invite.teamId, secretSha256, new Date(Date.parse(invite.expiresAt)));
     let serverCodes: { codeA: string; codeB: string } | null = null;
-    const server = await startPairingServer({
+    const server = await startPairingServer({ io,
       port: 0,
       material: a,
       window,
@@ -74,11 +76,11 @@ describe("EPIC-P83 T83.3 — Kopplungsserver (ADR-0118 §7)", () => {
   });
 
   it("falsches Geheimnis wird abgewiesen; das Fenster bleibt für den echten Beitritt offen (bis Fünf)", async () => {
-    const spkiA = spkiSha256Hex(a.publicKey);
-    const spkiB = spkiSha256Hex(b.publicKey);
-    const { invite, secretSha256 } = createTeamInvite({ address: "127.0.0.1", port: 0, spkiSha256: spkiA, certPem: a.identity.certPem });
+    const spkiA = spkiSha256Hex(io, a.publicKey);
+    const spkiB = spkiSha256Hex(io, b.publicKey);
+    const { invite, secretSha256 } = createTeamInvite({ io, address: "127.0.0.1", port: 0, spkiSha256: spkiA, certPem: a.identity.certPem });
     const window = newPairingWindow(invite.teamId, secretSha256, new Date(Date.parse(invite.expiresAt)));
-    const server = await startPairingServer({
+    const server = await startPairingServer({ io,
       port: 0,
       material: a,
       window,
@@ -112,11 +114,11 @@ describe("EPIC-P83 T83.3 — Kopplungsserver (ADR-0118 §7)", () => {
   });
 
   it("wiederverwendete Einladung wird abgewiesen (einmalig)", async () => {
-    const spkiA = spkiSha256Hex(a.publicKey);
-    const spkiB = spkiSha256Hex(b.publicKey);
-    const { invite, secretSha256 } = createTeamInvite({ address: "127.0.0.1", port: 0, spkiSha256: spkiA, certPem: a.identity.certPem });
+    const spkiA = spkiSha256Hex(io, a.publicKey);
+    const spkiB = spkiSha256Hex(io, b.publicKey);
+    const { invite, secretSha256 } = createTeamInvite({ io, address: "127.0.0.1", port: 0, spkiSha256: spkiA, certPem: a.identity.certPem });
     const window = newPairingWindow(invite.teamId, secretSha256, new Date(Date.parse(invite.expiresAt)));
-    const server = await startPairingServer({
+    const server = await startPairingServer({ io,
       port: 0,
       material: a,
       window,
@@ -136,11 +138,11 @@ describe("EPIC-P83 T83.3 — Kopplungsserver (ADR-0118 §7)", () => {
   });
 
   it("Pin-Prüfung auf B-Seite: abweichender SPKI in der Einladung scheitert am Handshake", async () => {
-    const spkiA = spkiSha256Hex(a.publicKey);
-    const spkiB = spkiSha256Hex(b.publicKey);
-    const { invite, secretSha256 } = createTeamInvite({ address: "127.0.0.1", port: 0, spkiSha256: "f".repeat(64), certPem: a.identity.certPem });
+    const spkiA = spkiSha256Hex(io, a.publicKey);
+    const spkiB = spkiSha256Hex(io, b.publicKey);
+    const { invite, secretSha256 } = createTeamInvite({ io, address: "127.0.0.1", port: 0, spkiSha256: "f".repeat(64), certPem: a.identity.certPem });
     const window = newPairingWindow(invite.teamId, secretSha256, new Date(Date.parse(invite.expiresAt)));
-    const server = await startPairingServer({
+    const server = await startPairingServer({ io,
       port: 0,
       material: a,
       window,

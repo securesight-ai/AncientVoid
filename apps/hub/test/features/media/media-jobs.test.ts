@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { formatTimestamp } from "@ancientvoid/contracts";
 import { HubDatabase } from "../../../src/composition/db.ts";
 import { ablageDoppel, type Ablage } from "../../support/attachment-double.ts";
-import { MediaJobs, runTool, type MediaJobsOptions, type ToolRunner } from "../../../src/features/media/index.ts";
+import { MediaJobs, defaultMediaIo, type MediaJobsOptions, type ToolRunner } from "../../../src/features/media/index.ts";
 import { FIXTURE, hasMediaTools, whisperFake, modelFake } from "./media.support.ts";
 
 describe("media jobs (EPIC-P10.5)", () => {
@@ -17,11 +17,13 @@ describe("media jobs (EPIC-P10.5)", () => {
   let modelCalls: string[];
   let toolCalls: string[];
 
+  const io = defaultMediaIo();
+
   /** Real ffmpeg/ffprobe/tesseract; yt-dlp is played by a stand-in. */
   function runner(ytdlp: { duration?: number; subtitles?: string; live?: boolean; forbidden?: number } = {}): ToolRunner {
     return async (cmd, args, o) => {
       toolCalls.push(`${cmd} ${args.includes("--dump-single-json") ? "meta" : args.includes("--skip-download") ? "subs" : args[0] === "-v" ? "probe" : ""}`.trim());
-      if (cmd !== "yt-dlp") return runTool(cmd, args, o);
+      if (cmd !== "yt-dlp") return io.runTool(cmd, args, o ?? {});
       const out = args[args.indexOf("-o") + 1] ?? "";
       if (args.includes("--dump-single-json")) {
         return {
@@ -51,6 +53,7 @@ describe("media jobs (EPIC-P10.5)", () => {
       stt: { url: "http://100.64.0.10:8094/inference", fetch: whisperFake(whisperCalls) },
       summaryModel: { url: "http://100.64.0.10:8081/v1", model: "qwen3-coder", fetch: modelFake(modelCalls) },
       run: runner(),
+      io,
       ...extra,
     });
   }

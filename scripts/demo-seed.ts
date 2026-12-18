@@ -21,7 +21,7 @@ import { HubDatabase } from "../apps/hub/src/composition/db.ts";
 import { AdapterRegistry } from "../apps/hub/src/composition/adapter-registry.ts";
 import { EventStore, redactEvent } from "../apps/hub/src/features/sessions/infrastructure/eventstore.ts";
 import { SessionsService as SessionManager } from "../apps/hub/src/features/sessions/application/sessions-service.ts";
-import { MediaJobs } from "../apps/hub/src/features/media/index.ts";
+import { MediaJobs, defaultMediaIo } from "../apps/hub/src/features/media/index.ts";
 import { createOperationStore } from "../apps/hub/src/features/approvals/index.ts";
 import { wireAttachments } from "../apps/hub/src/composition/attachments.ts";
 import { wireIdentity } from "../apps/hub/src/composition/identity.ts";
@@ -159,7 +159,7 @@ async function main() {
   const { token } = tokens.issue("demo-camera");
   const fleet = new FleetStore(db, tokens);
   const attachments = wireAttachments({ db, dataDir: join(root, "attachments"), extractOptions: () => ({}) });
-  const media = new MediaJobs(db, { dir: join(root, "media"), attachments, log: () => undefined });
+  const media = new MediaJobs(db, { dir: join(root, "media"), attachments, log: () => undefined, io: defaultMediaIo() });
   const app = await createHubApp(hubAppDeps({ db, session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, hostId: "demo-hub", fleet, media: { media, capabilities: { stt: false, summary: false, vision: false } }, pwaDir: pwaDistDir() }));
 
 

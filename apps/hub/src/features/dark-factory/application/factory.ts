@@ -1,6 +1,5 @@
 import type { LoopDarkBranch, LoopDarkGate, LoopDarkOutcome, LoopDarkPrevious, LoopDarkTrail, LoopDarkVerdict } from "@ancientvoid/contracts";
 import type { DarkConfigSchema, DarkFabric, DarkFactoryConfig, DarkFactoryIo, DarkPlan } from "./ports.ts";
-import { darkFactoryIo } from "./io-defaults.ts";
 import { DarkLedger, type DarkRefusal, type DarkRefusalCode, type DarkRunRecord } from "./ledger.ts";
 import { canonicalProject, readDarkSettings, type DarkSettings } from "./settings.ts";
 
@@ -25,7 +24,7 @@ export interface DarkFactoryDeps {
   now?: () => number;
   log?: (line: string) => void;
   /** Datei-I/O; ohne Angabe: Feature-Tür-Defaults. */
-  io?: DarkFactoryIo;
+  io: DarkFactoryIo;
 }
 
 export interface DarkPublication {
@@ -59,7 +58,7 @@ export class DarkFactory {
 
   constructor(deps: DarkFactoryDeps) {
     this.deps = deps;
-    this.io = deps.io ?? darkFactoryIo();
+    this.io = deps.io;
     this.ledger = new DarkLedger(deps.root, this.io);
     if (this.ledger.broken) deps.log?.(`dark factory gesperrt: ${this.ledger.broken}`);
   }

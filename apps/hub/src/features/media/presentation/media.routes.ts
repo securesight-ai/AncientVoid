@@ -1,7 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import type { Readable } from "node:stream";
 import { MediaJobFields, MediaJobRequest } from "@ancientvoid/contracts";
-import { mediaIo } from "../application/io-defaults.ts";
 import type { MediaIo, MediaSettings } from "../application/ports.ts";
 import type { MediaJobs } from "../application/jobs.ts";
 
@@ -16,8 +15,8 @@ export interface MediaRouteDeps {
   settings?: MediaSettings | undefined;
   capabilities: { stt: boolean; summary: boolean; vision: boolean };
   ytDlp?: string;
-  /** Datei-/Prozess-I/O — Default setzt die Feature-Tür. */
-  io?: MediaIo;
+  /** Datei-/Prozess-I/O dieser Instanz — die Composition reicht `createNodeMediaIo()` durch. */
+  io: MediaIo;
 }
 
 async function available(io: MediaIo, cmd: string, args: string[]): Promise<boolean> {
@@ -28,7 +27,7 @@ async function available(io: MediaIo, cmd: string, args: string[]): Promise<bool
 }
 
 export function registerMediaRoutes(app: FastifyInstance, deps: MediaRouteDeps): void {
-  const io = deps.io ?? mediaIo();
+  const { io } = deps;
   let tools: Promise<{ ytDlp: boolean; ffmpeg: boolean }> | null = null;
   const idOf = (params: unknown) => {
     const id = (params as { id?: string }).id ?? "";

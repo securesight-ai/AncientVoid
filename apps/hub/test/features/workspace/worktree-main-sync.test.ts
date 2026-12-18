@@ -12,6 +12,9 @@ import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import { WorktreeManager } from "../../../src/features/workspace/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
+import { defaultWorkspaceIo } from "../../../src/features/workspace/index.ts";
+
+const io = defaultWorkspaceIo();
 
 const execFileAsync = promisify(execFile);
 
@@ -73,7 +76,7 @@ describe("EPIC-P67 T67.2 — Stufe 1: Basis neuer Worktrees (ADR-0088)", () => {
   it("AC-P67-1 — veralteter Checkout: die Session startet auf origin/main, nicht auf dem lokalen HEAD", async () => {
     const { repo, origin } = await mkProject(base, "fresh");
     const advanced = await advanceOrigin(origin, base, "fresh", "neuer-stand");
-    const wt = new WorktreeManager(join(out, "fresh"));
+    const wt = new WorktreeManager(join(out, "fresh"), io);
     const result = await wt.create("session-fresh", repo, { mainSync: settings() });
     expect(result).not.toBeNull();
     expect(result!.base).toEqual({ source: "origin", branch: "main" });
@@ -88,7 +91,7 @@ describe("EPIC-P67 T67.2 — Stufe 1: Basis neuer Worktrees (ADR-0088)", () => {
     const { repo } = await mkProject(base, "offline");
     await execFileAsync("git", ["-C", repo, "remote", "set-url", "origin", join(base, "gibt-es-nicht.git")]);
     const localHead = (await execFileAsync("git", ["-C", repo, "rev-parse", "HEAD"])).stdout.trim();
-    const wt = new WorktreeManager(join(out, "offline"));
+    const wt = new WorktreeManager(join(out, "offline"), io);
     const result = await wt.create("session-offline", repo, { mainSync: settings() });
     expect(result).not.toBeNull();
     expect(result!.base).toMatchObject({ source: "local", reason: "fetch-failed" });
@@ -101,7 +104,7 @@ describe("EPIC-P67 T67.2 — Stufe 1: Basis neuer Worktrees (ADR-0088)", () => {
     // nicht routbare Adresse: TCP hängt → execFile-Timeout (SIGKILL) beendet den Fetch
     await execFileAsync("git", ["-C", repo, "remote", "set-url", "origin", "ssh://git@10.255.255.1/team/proj.git"]);
     const localHead = (await execFileAsync("git", ["-C", repo, "rev-parse", "HEAD"])).stdout.trim();
-    const wt = new WorktreeManager(join(out, "hang"));
+    const wt = new WorktreeManager(join(out, "hang"), io);
     const started = Date.now();
     const result = await wt.create("session-hang", repo, { mainSync: settings({ fetchTimeoutSec: 2 }) });
     expect(Date.now() - started).toBeLessThan(10_000);
@@ -114,7 +117,7 @@ describe("EPIC-P67 T67.2 — Stufe 1: Basis neuer Worktrees (ADR-0088)", () => {
     await advanceOrigin(origin, base, "feature", "main-läuft-weiter");
     await execFileAsync("git", ["-C", repo, "checkout", "-q", "-b", "feature/ding"]);
     const featureHead = await commit(repo, "feature-arbeit", "feature.txt");
-    const wt = new WorktreeManager(join(out, "feature"));
+    const wt = new WorktreeManager(join(out, "feature"), io);
     const result = await wt.create("session-feature", repo, { mainSync: settings() });
     expect(result!.base).toEqual({ source: "local", reason: "not-main-branch", detail: expect.stringContaining("feature/ding") });
     expect(result!.baseSha).toBe(featureHead);
@@ -124,7 +127,7 @@ describe("EPIC-P67 T67.2 — Stufe 1: Basis neuer Worktrees (ADR-0088)", () => {
     const { repo } = await mkProject(base, "off");
     await execFileAsync("git", ["-C", repo, "remote", "set-url", "origin", join(base, "gibt-es-nicht.git")]);
     const localHead = (await execFileAsync("git", ["-C", repo, "rev-parse", "HEAD"])).stdout.trim();
-    const wt = new WorktreeManager(join(out, "off"));
+    const wt = new WorktreeManager(join(out, "off"), io);
     const result = await wt.create("session-off", repo, { mainSync: settings({ startSync: "off" }) });
     expect(result!.base).toEqual({ source: "local", reason: "off" });
     expect(result!.baseSha).toBe(localHead);
@@ -134,7 +137,7 @@ describe("EPIC-P67 T67.2 — Stufe 1: Basis neuer Worktrees (ADR-0088)", () => {
     const { repo, origin } = await mkProject(base, "legacy");
     await advanceOrigin(origin, base, "legacy", "neuer-stand");
     const localHead = (await execFileAsync("git", ["-C", repo, "rev-parse", "HEAD"])).stdout.trim();
-    const wt = new WorktreeManager(join(out, "legacy"));
+    const wt = new WorktreeManager(join(out, "legacy"), io);
     const result = await wt.create("session-legacy", repo);
     expect(result!.base).toEqual({ source: "local", reason: "off" });
     expect(result!.baseSha).toBe(localHead);
@@ -144,7 +147,7 @@ describe("EPIC-P67 T67.2 — Stufe 1: Basis neuer Worktrees (ADR-0088)", () => {
     const { repo } = await mkProject(base, "noremote");
     await execFileAsync("git", ["-C", repo, "remote", "remove", "origin"]);
     const localHead = (await execFileAsync("git", ["-C", repo, "rev-parse", "HEAD"])).stdout.trim();
-    const wt = new WorktreeManager(join(out, "noremote"));
+    const wt = new WorktreeManager(join(out, "noremote"), io);
     const result = await wt.create("session-noremote", repo, { mainSync: settings() });
     expect(result!.base).toEqual({ source: "local", reason: "no-remote", detail: expect.any(String) });
     expect(result!.baseSha).toBe(localHead);
@@ -165,7 +168,7 @@ describe("EPIC-P67 T67.2 — Stufe 1: Basis neuer Worktrees (ADR-0088)", () => {
     await execFileAsync("git", ["-C", repo, "branch", "-q", "-m", "main", "trunk"]);
     await execFileAsync("git", ["-C", repo, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/trunk"]);
     const advanced = await advanceOriginTrunk(origin, base, "headref");
-    const wt = new WorktreeManager(join(out, "headref"));
+    const wt = new WorktreeManager(join(out, "headref"), io);
     const result = await wt.create("session-headref", repo, { mainSync: settings() });
     expect(result!.base).toEqual({ source: "origin", branch: "trunk" });
     expect(result!.baseSha).toBe(advanced);
@@ -185,7 +188,7 @@ describe("EPIC-P67 T67.2 — Stufe 1: Basis neuer Worktrees (ADR-0088)", () => {
     // das Projekt steht selbst auf release (Hauptbranch-Regel), origin/HEAD zeigt weiter auf main
     await execFileAsync("git", ["-C", repo, "fetch", "-q", "origin", "+refs/heads/release:refs/remotes/origin/release"]);
     await execFileAsync("git", ["-C", repo, "checkout", "-q", "-b", "release", "refs/remotes/origin/release"]);
-    const wt = new WorktreeManager(join(out, "override"));
+    const wt = new WorktreeManager(join(out, "override"), io);
     const result = await wt.create("session-override", repo, { mainSync: settings({ defaultBranch: "release" }) });
     expect(result!.base).toEqual({ source: "origin", branch: "release" });
     expect(result!.baseSha).toBe(releaseSha);
@@ -240,7 +243,7 @@ describe("EPIC-P67 T67.2 — Stufe 1 im SessionManager (Events, worktreeSha, K7)
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("idle", idleAdapter);
-    const worktrees = new WorktreeManager(join(out, `sm-${Math.random().toString(36).slice(2, 8)}`));
+    const worktrees = new WorktreeManager(join(out, `sm-${Math.random().toString(36).slice(2, 8)}`), io);
     const manager = createSessionManager(
       {
         db: db,

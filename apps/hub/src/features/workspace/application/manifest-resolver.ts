@@ -5,7 +5,6 @@ import {
   WORKSPACE_MANIFEST_MAX_BYTES,
 } from "@ancientvoid/contracts";
 import type { ResolvedManifest } from "../domain/resolved-manifest.ts";
-import { workspaceIo } from "./io-defaults.ts";
 import type { WorkspaceIo } from "./ports.ts";
 
 export type { ResolvedManifest } from "../domain/resolved-manifest.ts";
@@ -17,7 +16,7 @@ export type { ResolvedManifest } from "../domain/resolved-manifest.ts";
  * Verhalten aktiver Workspaces. Ohne Manifest bleibt der T2.1-Pfad (status
  * "none", kein Fehler). Ungültige Version/Felder/Größe failen laut.
  */
-export async function resolveManifest(projectPath: string, baseSha: string | null, io: WorkspaceIo = workspaceIo()): Promise<ResolvedManifest> {
+export async function resolveManifest(projectPath: string, baseSha: string | null, io: WorkspaceIo): Promise<ResolvedManifest> {
   if (baseSha === null) return { status: "none" };
   let stdout: string;
   try {
@@ -53,7 +52,7 @@ export async function resolveManifest(projectPath: string, baseSha: string | nul
 }
 
 /** sha256 (Hex) des exakten Dateiinhalts an der Basis-SHA — Inhaltsgleichheit ist Hash-Gleichheit. */
-export function sha256(content: string, io: WorkspaceIo = workspaceIo()): string {
+export function sha256(content: string, io: WorkspaceIo): string {
   return io.sha256Hex(content);
 }
 

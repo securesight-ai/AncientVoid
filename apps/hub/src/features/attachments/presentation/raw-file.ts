@@ -1,5 +1,4 @@
 import type { FastifyReply } from "fastify";
-import { attachmentsIo } from "../application/io-defaults.ts";
 import type { AttachmentsIo } from "../application/ports.ts";
 
 /**
@@ -21,9 +20,9 @@ export interface RawFile {
 export function sendRawFile(
   reply: FastifyReply,
   file: RawFile,
-  opts: { download?: boolean; io?: AttachmentsIo } = {},
+  opts: { download?: boolean; io: AttachmentsIo },
 ): FastifyReply {
-  const io = opts.io ?? attachmentsIo();
+  const { io } = opts;
   const range = /^bytes=(\d*)-(\d*)$/.exec(String(reply.request.headers.range ?? ""));
   let start = 0;
   let end = file.size - 1;

@@ -1,5 +1,4 @@
 import { join } from "node:path";
-import { searchIo } from "./io-defaults.ts";
 import type { SearchIo } from "./ports.ts";
 
 // EPIC-P106 T106.31 (Regel 7): Strukturkopie aus dem noch in `core` liegenden workspace-Modul —
@@ -45,7 +44,7 @@ async function readBranch(projectPath: string, io: SearchIo): Promise<string | n
 
 export async function discoverProjects(
   roots: readonly string[],
-  io: SearchIo = searchIo(),
+  io: SearchIo,
 ): Promise<ProjectDiscoveryResult> {
   const projects: DiscoveredProject[] = [];
   const warnings: string[] = [];
