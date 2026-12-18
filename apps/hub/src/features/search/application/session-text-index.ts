@@ -4,10 +4,10 @@ import {
   TranscriptQueryLimits,
   type SearchIndexState,
 } from "@ancientvoid/contracts";
-import type { SearchDb, SearchIo } from "./ports.ts";
+import type { SearchIo, TranscriptStore } from "./ports.ts";
 import { buildFtsQuery, ftsPhrase, type IndexedLine } from "./fts-query.ts";
 import { SessionTextQuery } from "./session-text-query.ts";
-import { type SessionTextSearchOptions, type SessionTextSearchResult, type StateRow } from "./session-text-types.ts";
+import { type SessionTextSearchOptions, type SessionTextSearchResult } from "./session-text-types.ts";
 import { MAX_TEXT_CHARS, eventText, roleFor, str } from "./transcript-text.ts";
 
 /**
@@ -36,21 +36,21 @@ export {
 } from "./fts-query.ts";
 
 export class SessionTextIndex {
-  private readonly db: SearchDb;
+  private readonly store: TranscriptStore;
   private readonly dataDir: string;
   private readonly io: SearchIo;
   private readonly query: SessionTextQuery;
   private schemaReady = false;
   private lastRefreshMs = 0;
 
-  constructor(db: SearchDb, dataDir: string, opts: { fts?: boolean; io: SearchIo }) {
-    this.db = db;
+  constructor(store: TranscriptStore, dataDir: string, opts: { fts?: boolean; io: SearchIo }) {
+    this.store = store;
     this.dataDir = dataDir;
     this.io = opts.io;
     // `fts:false` ist der Haken, um den Rückfall zu prüfen (und der Ehrlich-
     // keitspfad, wenn der SQLite-Build kein FTS5 hat): selber Bestand, eigener
     // Durchlauf, eigene Reihenfolge.
-    this.query = new SessionTextQuery(db, opts.fts ?? true);
+    this.query = new SessionTextQuery(store, opts.fts ?? true);
   }
 
   engine(): SearchIndexState["engine"] {
@@ -62,36 +62,10 @@ export class SessionTextIndex {
    * sucht im Durchlauf, statt beim Start zu sterben. */
   ensureSchema(): void {
     if (this.schemaReady) return;
-    this.db.prepare("SELECT 1 FROM transcript_lines LIMIT 1").get();
-    if (this.query.useFts) {
-      try {
-        this.db.exec(`
-          CREATE VIRTUAL TABLE IF NOT EXISTS transcript_fts USING fts5(
-            text,
-            content='transcript_lines',
-            content_rowid='id',
-            tokenize='unicode61 remove_diacritics 2'
-          );
-          CREATE TRIGGER IF NOT EXISTS transcript_lines_ai AFTER INSERT ON transcript_lines BEGIN
-            INSERT INTO transcript_fts(rowid, text) VALUES (new.id, new.text);
-          END;
-          CREATE TRIGGER IF NOT EXISTS transcript_lines_ad AFTER DELETE ON transcript_lines BEGIN
-            INSERT INTO transcript_fts(transcript_fts, rowid, text) VALUES ('delete', old.id, old.text);
-          END;
-          -- Wortliste des Index: nötig, um einen verschriebenen Begriff gegen
-          -- die vorhandenen Wörter zu halten („tokdek“ -> „tokdeck“). Sie wird
-          -- vom Index gepflegt, kostet also keine eigene Pflege.
-          CREATE VIRTUAL TABLE IF NOT EXISTS transcript_vocab USING fts5vocab(
-            transcript_fts,
-            instance
-          );
-        `);
-      } catch {
-        // Doch kein FTS5 im Build: der Durchlauf übernimmt, der Hub bleibt
-        // handlungsfähig und meldet `engine: "scan"` statt zu sterben.
-        this.query.useFts = false;
-      }
-    }
+    this.store.probeSchema();
+    // Doch kein FTS5 im Build: der Durchlauf übernimmt, der Hub bleibt
+    // handlungsfähig und meldet `engine: "scan"` statt zu sterben.
+    if (this.query.useFts && !this.store.ensureFts()) this.query.useFts = false;
     this.schemaReady = true;
   }
 
@@ -164,8 +138,7 @@ export class SessionTextIndex {
   }
 
   private dropSessionRows(sessionId: string): void {
-    this.db.prepare("DELETE FROM transcript_lines WHERE session_id = ?").run(sessionId);
-    this.db.prepare("DELETE FROM transcript_state WHERE session_id = ?").run(sessionId);
+    this.store.dropSession(sessionId);
   }
 
   /** Zieht die JSONL-Schwänze nach. `sessionIds` begrenzt auf Einzelfälle
@@ -178,7 +151,7 @@ export class SessionTextIndex {
       (await this.io.readdir(this.sessionsRoot()).catch(() => []))
         .filter((e) => e.isDirectory())
         .map((e) => e.name);
-    const stateRows = this.db.prepare("SELECT session_id, byte_offset, size, mtime_ms FROM transcript_state").all() as unknown as StateRow[];
+    const stateRows = this.store.stateRows();
     const state = new Map(stateRows.map((r) => [r.session_id, r]));
     let touched = 0;
     let inserted = 0;
@@ -202,9 +175,7 @@ export class SessionTextIndex {
       const { lines, offset: newOffset, size, mtimeMs } = await this.readNewLines(path, offset);
       if (!lines.length && offset === newOffset) {
         if (before && (before.size !== size || before.mtime_ms !== mtimeMs)) {
-          this.db
-            .prepare("INSERT INTO transcript_state (session_id, byte_offset, size, mtime_ms, indexed_at) VALUES (?, ?, ?, ?, ?) ON CONFLICT(session_id) DO UPDATE SET size = excluded.size, mtime_ms = excluded.mtime_ms")
-            .run(sessionId, newOffset, size, mtimeMs, new Date().toISOString());
+          this.store.touchState(sessionId, newOffset, size, mtimeMs, new Date().toISOString());
         }
         continue;
       }
@@ -230,23 +201,7 @@ export class SessionTextIndex {
           text,
         });
       }
-      this.db.exec("BEGIN");
-      try {
-        const ins = this.db.prepare("INSERT INTO transcript_lines (session_id, seq, ts, role, text) VALUES (?, ?, ?, ?, ?)");
-        for (const r of records) ins.run(sessionId, r.seq, r.ts, r.role, r.text);
-        this.db
-          .prepare(
-            `INSERT INTO transcript_state (session_id, byte_offset, size, mtime_ms, events, indexed_at)
-             VALUES (?, ?, ?, ?, ?, ?)
-             ON CONFLICT(session_id) DO UPDATE SET byte_offset = excluded.byte_offset, size = excluded.size,
-               mtime_ms = excluded.mtime_ms, events = transcript_state.events + excluded.events, indexed_at = excluded.indexed_at`,
-          )
-          .run(sessionId, newOffset, size, mtimeMs, records.length, new Date().toISOString());
-        this.db.exec("COMMIT");
-      } catch (err) {
-        this.db.exec("ROLLBACK");
-        throw err;
-      }
+      this.store.appendLines(sessionId, records, newOffset, size, mtimeMs, new Date().toISOString());
       touched += 1;
       inserted += records.length;
     }
@@ -273,14 +228,8 @@ export class SessionTextIndex {
 
   async state(): Promise<SearchIndexState> {
     this.ensureSchema();
-    const rows = this.db.prepare("SELECT COUNT(*) AS lines, COUNT(DISTINCT session_id) AS sessions FROM transcript_lines").all() as unknown as { lines: number; sessions: number }[];
-    const at = this.db.prepare("SELECT MAX(indexed_at) AS at FROM transcript_state").all() as unknown as { at: string | null }[];
-    return {
-      engine: this.engine(),
-      sessions: rows[0]?.sessions ?? 0,
-      lines: rows[0]?.lines ?? 0,
-      indexedAt: at[0]?.at ?? null,
-    };
+    const counts = this.store.counts();
+    return { engine: this.engine(), sessions: counts.sessions, lines: counts.lines, indexedAt: counts.indexedAt };
   }
 
   async dropSession(sessionId: string): Promise<void> {

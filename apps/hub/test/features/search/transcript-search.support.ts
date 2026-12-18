@@ -1,3 +1,4 @@
+import { createSqliteTranscriptStore } from "../../../src/features/search/infrastructure/sqlite-transcript-store.ts";
 import { beforeEach, afterEach } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -11,7 +12,7 @@ import { SessionTextIndex, defaultSearchIo } from "../../../src/features/search/
 export const fx = { dir: "", db: undefined as unknown as HubDatabase, store: undefined as unknown as EventStore };
 
 export function idx(opts?: { fts?: boolean }): SessionTextIndex {
-  return new SessionTextIndex(fx.db, fx.dir, { ...opts, io: defaultSearchIo() });
+  return new SessionTextIndex(createSqliteTranscriptStore(fx.db), fx.dir, { ...opts, io: defaultSearchIo() });
 }
 
 export function addSessionRow(id: string, project: string, title: string | null, archived = false): void {
