@@ -1,7 +1,7 @@
 ---
 id: BUG-0367
 slug: live-frames-test-ohne-frames-unter-last
-status: open
+status: done
 severity: S4
 area: hub
 instance: ci
@@ -88,3 +88,7 @@ BUG-0342 und BUG-0302 (Assertion nach fester Warte statt `waitFor`).
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
 - [ ] `bugfix` oder offen lassen: offen
+
+## Behoben
+
+Die drei positiven Fälle warten per `until` auf den Zustand (Frames angekommen, Block gespeichert) statt auf ein festes 600-ms-Fenster; nur der Negativfall („ohne liveFrames keine Frames“) behält eine Frist.

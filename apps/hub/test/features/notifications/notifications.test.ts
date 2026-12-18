@@ -169,7 +169,8 @@ describe("Fehler benennen erst beim Abbruch (Nutzerfund 2026-11-15)", () => {
       db.close();
       await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
-  });
+    // BUG-0366: echter Worker-Lauf, zwei waitFor (je bis 15 s) — das Test-Budget deckt den Ablauf.
+  }, 60_000);
 });
 
 describe("Loop-Benachrichtigungen (EPIC-P19, AC-P19-2)", () => {
