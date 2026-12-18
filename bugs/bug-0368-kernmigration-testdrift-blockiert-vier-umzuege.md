@@ -1,7 +1,7 @@
 ---
 id: BUG-0368
 slug: kernmigration-testdrift-blockiert-vier-umzuege
-status: open
+status: done
 severity: S2
 area: core
 instance: ci
@@ -125,3 +125,7 @@ deshalb entscheidet ein Mensch je Datei, nicht der Checker.
 Kein Agent darf `.core-migration.json` selbst ändern (EPIC-P106, Vertrag 3.5:
 „Verboten: `.core-migration.json`, Obergrenzen, Snapshots … ändern"), deshalb
 meldet dieser Akt den Fall statt ihn zu heilen.
+
+## Behoben
+
+Die vier Testdateien stehen seit PR #968 in `testChanges` (`.core-migration.json`); `check:core-migration` ist auf main grün, alle vier Umzüge sind durch (`access` u. a.). Akte nachgezogen (18.12.2026).

@@ -1,7 +1,7 @@
 ---
 id: BUG-0370
 slug: tutorial-teardown-enotempty
-status: open
+status: done
 severity: S3
 area: hub
 instance: ci
@@ -14,7 +14,7 @@ reporter: Agent (Gate von PR #957)
 
 # BUG-0370 — Tutorial-Teardown scheitert an ENOTEMPTY im eigenen Temp-Ordner
 
-Status: **In Arbeit** — Fix in PR #960, Aktenspiegel folgt mit dem Merge.
+Status: **Behoben** — Fix in PR #960 (gemergt).
 Gefunden: 09.12.2026, PR #957 (`^ F core: Code-Flaeche in ihre eigene Schicht`),
 Workflow `ci.yml`, Job `verify` (Lauf 48353280221, Branch `feat/p106-t106-57-code`).
 Betroffen: `apps/hub/test/tutorial-schritte.test.ts` (Tier A, PR-Gate).
@@ -94,3 +94,7 @@ kopierte Testdatei stammte von einem alten Stand (`e7bee5a9`) und hätte die
 Sessions-Flächen-Bindung von main zurückgedreht. Der Fix sitzt jetzt sauber auf dem
 Stand von main: **4 eingefügte, 1 gelöschte Zeile** in
 `apps/hub/test/tutorial-schritte.test.ts`, danach dreimal `Tests 2 passed (2)`.
+
+## Behoben
+
+Behoben durch PR #960 (`^ F hub: Tutorial-Teardown haelt dem Wettlauf stand`), weitergeführt mit dem Test-Teardown in #1379 (BUG-0415). Akte nachgezogen (EPIC-P112, Stand 18.12.2026).
