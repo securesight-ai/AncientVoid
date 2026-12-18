@@ -1,9 +1,9 @@
 import type { TerminalList, TerminalTicket } from "@ancientvoid/contracts";
-import { api } from "../../../shared/session/http.ts";
+import type { Http } from "../../../shared/session/http.ts";
 import type { TerminalApiPort } from "../application/ports.ts";
 
 /** ADR-0087: Allowlist-Terminals des Hubs (T112.96 aus shared/api.ts). */
-export function createTerminalHttpClient(): TerminalApiPort {
+export function createTerminalHttpClient({ api }: Http): TerminalApiPort {
   return {
     terminals: () => api<TerminalList>("/api/terminals"),
     terminalTicket: (id) => api<TerminalTicket>(`/api/terminals/${encodeURIComponent(id)}/ticket`, { method: "POST", body: "{}" }),

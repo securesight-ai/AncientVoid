@@ -5,8 +5,9 @@ import { createKnowledgeFeature } from "../features/knowledge/index.ts";
 import { createKnowledgeHttpClient } from "../features/knowledge/infrastructure/api.ts";
 import { readKnowledgeSnapshot, writeKnowledgeSnapshot } from "../features/knowledge/infrastructure/knowledge-cache.ts";
 import { vaultKnowledgeHash } from "./route.ts";
+import { appHttp } from "../shared/session/http.ts";
 
-const http = createKnowledgeHttpClient();
+const http = createKnowledgeHttpClient(appHttp);
 
 /** Einmal aus wirePwaFrame; liefert KnowledgePanel. */
 export function wireKnowledgeFeature(): ReturnType<typeof createKnowledgeFeature> {

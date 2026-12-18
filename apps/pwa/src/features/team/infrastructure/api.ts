@@ -1,8 +1,8 @@
-import { api } from "../../../shared/session/http.ts";
+import type { Http } from "../../../shared/session/http.ts";
 import type { TeamClient, TeamPairingStatus, TeamPeerPin } from "../application/ports.ts";
 
 /** Feature-eigene Team-HTTP-Methoden (aus shared/api.ts herausgelöst, T112.63). */
-export function createTeamHttpClient(): TeamClient {
+export function createTeamHttpClient({ api }: Http): TeamClient {
   return {
     pairingStatus: () => api<TeamPairingStatus>("/api/teams/pairing"),
     pins: async () => (await api<{ pins: TeamPeerPin[] }>("/api/teams/pins")).pins,

@@ -1,8 +1,8 @@
-import { api } from "../../../shared/session/http.ts";
+import type { Http } from "../../../shared/session/http.ts";
 import type { FleetClient, FleetPeer } from "../application/ports.ts";
 
 /** Feature-eigene Fleet-HTTP-Methoden (T112.73). */
-export function createFleetHttpClient(): FleetClient {
+export function createFleetHttpClient({ api }: Http): FleetClient {
   return {
     fleetHello: () => api<{ hostId: string; protocolVersion: number }>("/api/fleet/hello"),
     fleetPeers: () => api<FleetPeer[]>("/api/fleet/peers"),

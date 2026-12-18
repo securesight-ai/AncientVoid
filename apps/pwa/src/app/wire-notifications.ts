@@ -7,8 +7,9 @@ import { createReadMarks } from "../features/notifications/infrastructure/read-m
 import type { NotificationSoundPort } from "../features/notifications/application/ports.ts";
 import type { SoundPort } from "../features/settings/application/ports.ts";
 import { sessionHash } from "./route.ts";
+import { appHttp } from "../shared/session/http.ts";
 
-const http = createNotificationsHttpClient();
+const http = createNotificationsHttpClient(appHttp);
 const marks = createReadMarks();
 
 /** Einmal aus wirePwaFrame. */

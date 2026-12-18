@@ -7,7 +7,7 @@ import type {
   Swarm,
   SwarmStart,
 } from "@ancientvoid/contracts";
-import { api } from "../../../shared/session/http.ts";
+import type { Http } from "../../../shared/session/http.ts";
 import { remoteHost } from "../../../shared/session/host.ts";
 import type { AutomationProject, AutomationsApiPort, AutomationsClient } from "../application/ports.ts";
 
@@ -19,7 +19,7 @@ function hostPath(hostId: string | null, path: string): string {
 }
 
 /** Aus shared/api.ts herausgelöst (T112.90). */
-function clientFor(hostId: string | null): AutomationsClient {
+function clientFor(api: Http["api"], hostId: string | null): AutomationsClient {
   const P = (path: string) => hostPath(hostId, path);
   return {
     automationsScope: P("/api/automations"),
@@ -51,6 +51,6 @@ function clientFor(hostId: string | null): AutomationsClient {
   };
 }
 
-export function createAutomationsHttpClient(): AutomationsApiPort {
-  return { forHost: clientFor };
+export function createAutomationsHttpClient({ api }: Http): AutomationsApiPort {
+  return { forHost: (hostId) => clientFor(api, hostId) };
 }

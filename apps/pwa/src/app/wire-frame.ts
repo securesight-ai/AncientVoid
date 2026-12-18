@@ -65,10 +65,7 @@ import { wireDiscoveryFeature } from "./wire-discovery.ts";
 import { wireForgeFeature } from "./wire-forge.ts";
 import { wireSwarmFeature } from "./wire-swarm.ts";
 import { createClipboardFeature } from "../features/clipboard/index.ts";
-import type {
-  ClipboardCopyPort,
-  ClipboardShelfPort,
-} from "../features/clipboard/application/ports.ts";
+import type { ClipboardCopyPort, ClipboardShelfPort } from "../features/clipboard/application/ports.ts";
 import { wireSttFeature } from "./wire-stt.ts";
 import { jumpToSource, removeSource, sourcesBlock, useSources, type SourceRef } from "./sources.ts";
 import { registerField, touchField } from "./command-context.ts";
@@ -101,6 +98,7 @@ import { openWorkspaceContent } from "./workspace/open-content.ts";
 import type { TileRef } from "./workspace/tiles.ts";
 import { wireAccessFeature } from "./wire-access.ts";
 import { tApp } from "./i18n.ts";
+import { appHttp } from "../shared/session/http.ts";
 
 const hub = {
   getHubStatus,
@@ -196,6 +194,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
   }
 
   const composer = createComposerFeature({
+    http: appHttp,
     shell: {
       registerField: (id, field) => registerField(id, field),
       touchField: (id) => touchField(id),
@@ -272,7 +271,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
   });
 
   createVaultFeature({
-    api: createVaultHttpClient(),
+    api: createVaultHttpClient(appHttp),
     openContent,
     openPopout: popout,
     hashes: {
@@ -284,24 +283,24 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
     renderKnowledge: () => h(KnowledgePanel, {}),
     copyText: opts.copyText,
   });
-  createStatusFeature({ api: createStatusHttpClient() });
-  createFabricFeature({ api: createFabricHttpClient() });
+  createStatusFeature({ api: createStatusHttpClient(appHttp) });
+  createFabricFeature({ api: createFabricHttpClient(appHttp) });
   const evaluation = createEvaluationFeature({
-    api: createEvaluationHttpClient(),
+    api: createEvaluationHttpClient(appHttp),
     shell: { sessionHash },
   });
   setStatisticsEvaluationTab(() => h(evaluation.EvaluationPage, {}));
   createReleaseNotesFeature({
-    api: createReleaseNotesHttpClient(),
+    api: createReleaseNotesHttpClient(appHttp),
     renderMarkdown: (props) => h(Markdown, props),
   });
-  createFleetFeature({ api: createFleetHttpClient() });
-  createPentestFeature({ api: createPentestHttpClient() });
-  createTeamFeature({ api: createTeamHttpClient() });
+  createFleetFeature({ api: createFleetHttpClient(appHttp) });
+  createPentestFeature({ api: createPentestHttpClient(appHttp) });
+  createTeamFeature({ api: createTeamHttpClient(appHttp) });
   wireAccessFeature({ copyPath: opts.accessCopyPath });
-  createDesktopFeature({ api: createDesktopHttpClient() });
+  createDesktopFeature({ api: createDesktopHttpClient(appHttp) });
   const vcs = createVcsFeature({
-    api: createVcsHttpClient(),
+    api: createVcsHttpClient(appHttp),
     hashes: { forge: forgeHash, git: gitHash },
   });
   wireBrowserFeature({
@@ -338,7 +337,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
     },
   });
   createOverviewFeature({
-    api: createOverviewHttpClient(),
+    api: createOverviewHttpClient(appHttp),
     hashes: {
       graph: graphHash,
       session: sessionHash,

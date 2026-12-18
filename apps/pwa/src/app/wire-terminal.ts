@@ -6,11 +6,12 @@ import { createTerminalHttpClient } from "../features/terminal/infrastructure/ap
 import { createLastSessionStore } from "../features/terminal/infrastructure/last-session.ts";
 // Kopieren in die Ablage (bestehende Baseline-Kante).
 import { copyIntoShelf } from "./clipboard-copy.ts";
+import { appHttp } from "../shared/session/http.ts";
 
 /** Einmal aus wirePwaFrame. */
 export function wireTerminalFeature(): ReturnType<typeof createTerminalFeature> {
   return createTerminalFeature({
-    api: createTerminalHttpClient(),
+    api: createTerminalHttpClient(appHttp),
     last: createLastSessionStore(),
     clipboard: {
       copy: (text) => void copyIntoShelf(text, "markierung"),

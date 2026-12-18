@@ -6,12 +6,13 @@ import { createAccessFeature } from "../features/access/index.ts";
 import { createAccessHttpClient } from "../features/access/infrastructure/api.ts";
 import { onSecretHold } from "../shared/session/secret-hold.ts";
 import { sessionHash } from "./route.ts";
+import { appHttp } from "../shared/session/http.ts";
 
 export function wireAccessFeature(opts: {
   copyPath: (text: string) => Promise<boolean>;
 }): void {
   createAccessFeature({
-    api: createAccessHttpClient(),
+    api: createAccessHttpClient(appHttp),
     copy: { copyPath: opts.copyPath },
     shell: { sessionHash },
     secretHold: { onSecretHold },

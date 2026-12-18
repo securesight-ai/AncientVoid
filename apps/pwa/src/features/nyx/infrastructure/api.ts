@@ -1,4 +1,4 @@
-import { api } from "../../../shared/session/http.ts";
+import type { Http } from "../../../shared/session/http.ts";
 import type { NyxApproval, NyxClient, NyxSession } from "../application/ports.ts";
 
 /**
@@ -17,7 +17,7 @@ function noteApprovalDecided(): void {
 }
 
 /** Feature-eigene Nyx-HTTP-Methoden (aus shared/api.ts herausgelöst, T112.77). */
-export function createNyxHttpClient(): NyxClient {
+export function createNyxHttpClient({ api }: Http): NyxClient {
   return {
     fleet: () => api<{ sessions: NyxSession[] }>("/api/fleet"),
     sessions: () => api<NyxSession[]>("/api/sessions"),

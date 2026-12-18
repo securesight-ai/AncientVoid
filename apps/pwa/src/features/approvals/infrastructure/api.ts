@@ -1,4 +1,4 @@
-import { api } from "../../../shared/session/http.ts";
+import type { Http } from "../../../shared/session/http.ts";
 import type { ApprovalRequest, ApprovalsClient } from "../application/ports.ts";
 
 /**
@@ -22,7 +22,7 @@ function afterDecide(r: ApprovalRequest): ApprovalRequest {
 }
 
 /** Feature-eigene Approvals-HTTP (aus shared/api.ts herausgelöst, T112.83). */
-export function createApprovalsHttpClient(): ApprovalsClient {
+export function createApprovalsHttpClient({ api }: Http): ApprovalsClient {
   return {
     approvals: (status) =>
       api<ApprovalRequest[]>(`/api/approvals${status ? `?status=${status}` : ""}`),
