@@ -3,6 +3,9 @@ import { mkdtemp, rm, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { appendOptimizerFeedback, readOptimizerFeedback } from "../../../src/features/prompts/index.ts";
+import { defaultPromptsIo } from "../../../src/features/prompts/index.ts";
+
+const io = defaultPromptsIo();
 
 describe("prompt-optimizer feedback storage (T3.9 Learning-Loop) — real file I/O, no mocking", () => {
   let dir: string;
@@ -21,7 +24,7 @@ describe("prompt-optimizer feedback storage (T3.9 Learning-Loop) — real file I
       decision: "accepted",
       costUsd: 0.0654,
       latencyMs: 6617,
-    });
+    }, io);
     await appendOptimizerFeedback(dir, {
       adapter: "claude",
       project: "/tmp/repo",
@@ -29,7 +32,7 @@ describe("prompt-optimizer feedback storage (T3.9 Learning-Loop) — real file I
       enhanced: "Ziel: den Bug fixen\nScope: ...",
       decision: "rejected",
       latencyMs: 4200,
-    });
+    }, io);
 
     const raw = await readFile(join(dir, "prompt-optimizer-feedback.jsonl"), "utf8");
     const lines = raw.trim().split("\n");
@@ -37,7 +40,7 @@ describe("prompt-optimizer feedback storage (T3.9 Learning-Loop) — real file I
     // Real JSONL — each line parses independently.
     for (const line of lines) expect(() => JSON.parse(line)).not.toThrow();
 
-    const entries = await readOptimizerFeedback(dir);
+    const entries = await readOptimizerFeedback(dir, io);
     expect(entries).toHaveLength(2);
     expect(entries[0]!.decision).toBe("accepted");
     expect(entries[0]!.costUsd).toBe(0.0654);
@@ -48,7 +51,7 @@ describe("prompt-optimizer feedback storage (T3.9 Learning-Loop) — real file I
 
   it("readOptimizerFeedback returns an empty array, not an error, when nothing was ever recorded", async () => {
     dir = await mkdtemp(join(tmpdir(), "ancientvoid-optfb-empty-"));
-    const entries = await readOptimizerFeedback(dir);
+    const entries = await readOptimizerFeedback(dir, io);
     expect(entries).toEqual([]);
   });
 
@@ -62,8 +65,8 @@ describe("prompt-optimizer feedback storage (T3.9 Learning-Loop) — real file I
       enhanced: "y",
       decision: "accepted",
       latencyMs: 100,
-    });
-    const entries = await readOptimizerFeedback(nested);
+    }, io);
+    const entries = await readOptimizerFeedback(nested, io);
     expect(entries).toHaveLength(1);
   });
 });

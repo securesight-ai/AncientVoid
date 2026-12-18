@@ -49,8 +49,8 @@ export function registerCoreRoutes(app: FastifyInstance, deps: LiveDeps, w: AppW
     // CollectHealthInput (route-context) ist breiter; die System-Routen brauchen nur die Probe-Form.
     collectHealth: routeDeps.collectHealth as SystemRouteDeps["collectHealth"],
   });
-  wirePrompts();
   registerPromptsRoutes(app, {
+    io: wirePrompts().io,
     assistantModel: routeDeps.assistantModel,
     registry: routeDeps.registry,
     settings: routeDeps.settings,
