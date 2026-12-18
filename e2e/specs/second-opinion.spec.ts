@@ -10,6 +10,7 @@ import { test, expect } from "../support/fixtures.ts";
  * Vorschau ist, was gesendet wird, Karte mit Zustand, Abbruch, Herkunft und Ergebnis (fremde Daten),
  * Reload und veralteter Diff; offline der letzte Stand mit Zeitstempel und Versand gesperrt (AC-P117-3, K10).
  * Ziel ist der echte Claude-Adapter mit der Attrappe in der gemessenen Einmalform (T117.10).
+ * T117.20: dieselben Fälle laufen im Projekt tablet und desktop (Tags im Suitennamen).
  */
 const exec = promisify(execFile);
 const AKTION = "Zweitmeinung anfragen";
@@ -25,7 +26,7 @@ async function ersteDatei(alpha: string): Promise<string> {
   return stdout.split("\n").map((f) => f.trim()).find((f) => f !== "")!;
 }
 
-test.describe("Zweitmeinung", () => {
+test.describe("Zweitmeinung @tablet @desktop", () => {
   test("an einer Antwort: Aktion öffnet den Dialog, nur Adapter mit isolierter Zweitmeinung, Vorschau zeigt was gesendet wird, Senden legt die Karte an die Antwort — Neuladen hält den Zustand", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "claude", prompt: "Wie baue ich die Suche in der Übersicht um?" });
     await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant"), "erste Antwort");

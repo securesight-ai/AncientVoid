@@ -60,9 +60,9 @@ test.describe("Modus und Modell", () => {
   /**
    * EPIC-P117 T117.6 / ADR-0155 §2: die Einmalwahl „Nur diese Nachricht“ neben der dauerhaften Wahl.
    * Bewiesen am Stand-in: `system/init` und die Antwort nennen das `--model` des Prozesses, der den
-   * Zug geführt hat.
+   * Zug geführt hat. T117.20: die drei Fälle laufen auch im Projekt tablet und desktop.
    */
-  test("„Nur diese Nachricht“ steht nur bereit, wenn der Adapter die Einmalwahl meldet (EPIC-P117 T117.6)", async ({ app, hub }) => {
+  test("„Nur diese Nachricht“ steht nur bereit, wenn der Adapter die Einmalwahl meldet (EPIC-P117 T117.6) @tablet @desktop", async ({ app, hub }) => {
     const dummy = await hub.createSession({ adapter: "dummy" });
     await app.goto(`${hub.origin}/#/sessions/${dummy}`);
     await expect(app.locator(".dock-stack")).toBeVisible();
@@ -90,7 +90,7 @@ test.describe("Modus und Modell", () => {
     await expect(einmal).toBeEnabled();
   });
 
-  test("Nur diese Nachricht: der Zug läuft auf B, der nächste reguläre Zug wieder auf A — die Wahl bleibt nicht hängen (EPIC-P117 T117.6, AC-P117-1)", async ({ app, hub }) => {
+  test("Nur diese Nachricht: der Zug läuft auf B, der nächste reguläre Zug wieder auf A — die Wahl bleibt nicht hängen (EPIC-P117 T117.6, AC-P117-1) @tablet @desktop", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "claude", prompt: "Hallo", model: "opus" });
     await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "Session ruhig");
     await open(app, hub.origin, id);
@@ -118,7 +118,7 @@ test.describe("Modus und Modell", () => {
     await expect(app.locator(".event.own").filter({ hasText: "WEITER_A" })).not.toContainText("mit sonnet");
   });
 
-  test("Nur diese Nachricht bei laufendem Zug: der Hub lehnt ab, Text und Wahl bleiben, der Grund steht da (EPIC-P117 T117.6)", async ({ app, hub }) => {
+  test("Nur diese Nachricht bei laufendem Zug: der Hub lehnt ab, Text und Wahl bleiben, der Grund steht da (EPIC-P117 T117.6) @tablet @desktop", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "claude", prompt: "Hallo", model: "opus" });
     await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "Session ruhig");
     await hub.api(`/api/sessions/${id}/steer`, { body: { kind: "prompt", text: "LANGSAM" } });

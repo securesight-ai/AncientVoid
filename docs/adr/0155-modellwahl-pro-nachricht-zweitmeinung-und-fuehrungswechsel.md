@@ -374,9 +374,11 @@ Führung, manuell, neu und als Rückkehr:
   Plugins und verwaltete Einstellungen. Der Lauf durch den echten Hub-Runner ist nicht automatisch
   belegt; die Bestätigung im Lauf ersetzt niemanden, der die Form am eigenen Rechner gegen einen Köder
   prüft.
-- **Offline (§5), Stand 18.12.2026:** belegt sind die Zweitmeinung (`second-opinion.spec.ts`) und die
-  gesperrte Einmalwahl (`modus-modell.spec.ts`). Die Führung hat weder Zeitstempel noch Sperre vor dem
-  Versand — offen als T117.21, bis §5 umgesetzt oder eingeschränkt ist.
+- **Offline (§5), Stand 18.12.2026 ([#1448](https://github.com/securesight-ai/AncientVoid/pull/1448)):** belegt sind
+  die Zweitmeinung (`second-opinion.spec.ts`), die gesperrte Einmalwahl (`modus-modell.spec.ts`) und die Führung
+  (`session-continuation.spec.ts`, siehe den Nachtrag T117.21 unten). Nicht belegt: der offline geöffnete Dialog und
+  die offline geöffnete Session — die E2E-Konfiguration blockiert den Service Worker, ohne seinen Cache ist die
+  Übersicht offline nicht erreichbar.
 - **Empfehlung (§7):** nicht umgesetzt. Ohne Port bleibt die Wahl manuell; T117.18/19 warten auf P102.
 
 ## Nachtrag T117.14 (17.12.2026) — wie §4 umgesetzt ist
@@ -393,6 +395,21 @@ Führung, manuell, neu und als Rückkehr:
   der Weg ist: Ziel stoppen, dann zurückholen.
 - **Technische Ziele** im Wächter erkannt an `session.created.technical` (Prädikat aus T117.4): nach dem ersten Start
   gesperrt. Ein Ziel der Führung zählt dafür nicht — seine Sperre ist der Zustand `locked`.
+
+## Nachtrag T117.21 (18.12.2026) — wie §5 für die Führung umgesetzt ist
+
+- **Zeitstempel der Führung:** die Hub-Zeit des jüngsten bekannten Ereignisses der Session (`lastKnownAt` in der
+  Faltung der PWA), nicht die Uhr des Geräts — sie gehört zum Stand und steht ohne Verbindung still. Ohne lesbares
+  Ereignis sagt der Kopf „kein vom Hub bestätigter Stand“ statt zu schweigen.
+- **Gesperrt ohne Verbindung:** „Hier weiterarbeiten“ (der Dialog lädt dann nichts und zeigt die Sperre statt eines
+  Netzfehlers) und „Führung zurückholen“. Kommt die Verbindung wieder, lädt der Dialog nach: ein leerer
+  Übergabetext bekommt den Stand des Hubs, eigener Text bleibt.
+- **Das Ziel einer abgegebenen Führung wird nur online geprüft:** offline bleibt der letzte Stand — ein Netzfehler
+  ist kein „nicht auffindbar“ —, online wird die Prüfung wiederholt.
+- **Belegt** in `e2e/specs/session-continuation.spec.ts`, je in mobile, tablet und desktop: „offline: Führung und
+  Sperrgrund bleiben an der Quelle stehen…“, „offline: „Hier weiterarbeiten“ ist gesperrt…“ und die Offline-Phase
+  von „Status unklar“. **Nicht belegt:** der offline geöffnete Dialog und die offline geöffnete Session — die
+  E2E-Konfiguration blockiert den Service Worker, ohne seinen Cache ist die Übersicht offline nicht erreichbar.
 
 ## Verweise
 

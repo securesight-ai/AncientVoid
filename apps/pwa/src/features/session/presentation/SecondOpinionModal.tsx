@@ -3,7 +3,7 @@ import { useEffect, useState } from "preact/hooks";
 import { createPortal } from "preact/compat";
 import { type AdapterInfo } from "../domain/hub-dto.ts";
 import { secondOpinionRefusal, type SecondOpinionPreviewDto, type SecondOpinionSubject, type SecondOpinionWunsch } from "../domain/second-opinion-dto.ts";
-import { useSecondOpinionOnline } from "../application/use-second-opinion.ts";
+import { useOnline } from "../application/use-online.ts";
 import { useSessionApi } from "../application/use-session-api.ts";
 import { Button, Sheet } from "../../../shared/ui/index.ts";
 import { tSession } from "../i18n.ts";
@@ -50,7 +50,7 @@ function SecondOpinionForm({
   onClose: () => void;
 }) {
   const api = useSessionApi();
-  const online = useSecondOpinionOnline();
+  const online = useOnline();
   const [adapters, setAdapters] = useState<AdapterInfo[]>([]);
   const [target, setTarget] = useState("");
   const [model, setModel] = useState("");

@@ -9252,6 +9252,11 @@
       "en": "Status unclear: the target of this lead cannot be found — prompts are locked. Take back the lead or resume the target."
     },
     {
+      "key": "session.lead_offline_unknown",
+      "de": "Offline — kein vom Hub bestätigter Stand dieser Führung.",
+      "en": "Offline — no state of this lead confirmed by the hub."
+    },
+    {
       "key": "session.lead_open_source",
       "de": "Quell-Session öffnen",
       "en": "Open source session"
@@ -9270,6 +9275,11 @@
       "key": "session.lead_reclaim",
       "de": "Führung zurückholen",
       "en": "Take back the lead"
+    },
+    {
+      "key": "session.lead_saved_state_of",
+      "de": "Letzter bekannter Stand von {time}",
+      "en": "Last known state from {time}"
     },
     {
       "key": "session.lead_target",

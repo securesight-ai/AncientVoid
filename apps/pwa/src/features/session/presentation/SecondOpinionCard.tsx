@@ -1,7 +1,8 @@
 import { useState } from "preact/hooks";
 import { fmtTime } from "../../../shared/i18n/format.ts";
 import { secondOpinionOpen, type SecondOpinionLinkDto, type SecondOpinionState } from "../domain/second-opinion-dto.ts";
-import { useSecondOpinionLinks, useSecondOpinionMeta, useSecondOpinionOnline } from "../application/use-second-opinion.ts";
+import { useSecondOpinionLinks, useSecondOpinionMeta } from "../application/use-second-opinion.ts";
+import { useOnline } from "../application/use-online.ts";
 import { useSessionApi } from "../application/use-session-api.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { tSession } from "../i18n.ts";
@@ -14,7 +15,7 @@ import { tSession } from "../i18n.ts";
  */
 export function SecondOpinionCard({ sessionId, requestId }: { sessionId: string; requestId: string }) {
   const api = useSessionApi();
-  const online = useSecondOpinionOnline();
+  const online = useOnline();
   const link = useSecondOpinionLinks(sessionId).find((l) => l.requestId === requestId);
   const meta = useSecondOpinionMeta(sessionId);
   const [busy, setBusy] = useState(false);
