@@ -96,7 +96,7 @@ Regeln:
 | feature:mockups | Mockups set list, device stage with real widths, variant picker and decision | mockups-seite |
 | feature:release-notes | Release notes list with per-PR collapsible details | release-notes |
 | feature:search | Quick search across inventory and files | schnellsuche |
-| feature:session | Session chat, steering, turns and tabs | session |
+| feature:session | Session chat, steering, turns, tabs and lead handover (continue working here) | session |
 | feature:settings | Settings views and choices | settings-layout |
 | feature:shell | App shell: dock, layout, frame | layout |
 | feature:status | Status line language (measured vs unknown) | zustandssprache |

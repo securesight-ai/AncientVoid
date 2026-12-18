@@ -7365,6 +7365,11 @@
       "en": "— tapping a card jumps there"
     },
     {
+      "key": "overview.continue_here",
+      "de": "Hier weiterarbeiten…",
+      "en": "Continue working here…"
+    },
+    {
       "key": "overview.guide_file",
       "match": "docs/tutorial-erste-schritte.md",
       "de": "docs/tutorial-erste-schritte.md",
@@ -9185,6 +9190,111 @@
       "match": "Letzter Zug:",
       "de": "Letzter Zug:",
       "en": "Last turn:"
+    },
+    {
+      "key": "session.lead_confirm",
+      "de": "Hier weiterarbeiten",
+      "en": "Continue working here"
+    },
+    {
+      "key": "session.lead_follower",
+      "de": "Führt jetzt — Ziel öffnen",
+      "en": "Leads now — open target"
+    },
+    {
+      "key": "session.lead_hint",
+      "de": "Die Quelle gibt die Führung ab und wird gestoppt. Das Ziel startet mit diesem Text; erst nach der Ankunft der Führung nimmt es Prompts an.",
+      "en": "The source hands over the lead and is stopped. The target starts with this text and accepts prompts once the lead has arrived."
+    },
+    {
+      "key": "session.lead_leading",
+      "de": "Führung: führt.",
+      "en": "Lead: leading."
+    },
+    {
+      "key": "session.lead_locked",
+      "de": "Führung: wartet auf die Ankunft.",
+      "en": "Lead: waiting to arrive."
+    },
+    {
+      "key": "session.lead_moved_to",
+      "de": "Führung: abgegeben.",
+      "en": "Lead: handed over."
+    },
+    {
+      "key": "session.lead_moving",
+      "de": "Führung: wechselt gerade.",
+      "en": "Lead: moving."
+    },
+    {
+      "key": "session.lead_no_linked",
+      "de": "Keine verknüpfte Session — zuerst in einer neuen Session weiterarbeiten.",
+      "en": "No linked session — continue in a new session first."
+    },
+    {
+      "key": "session.lead_note_locked",
+      "de": "Diese Session wartet auf die Ankunft ihrer Führung — Prompts sind bis dahin gesperrt.",
+      "en": "This session is waiting for its lead to arrive — prompts are locked until then."
+    },
+    {
+      "key": "session.lead_note_moved",
+      "de": "Diese Session hat die Führung abgegeben — Prompts gehören in die führende Session.",
+      "en": "This session has handed over the lead — prompts belong in the leading session."
+    },
+    {
+      "key": "session.lead_note_moving",
+      "de": "Diese Session wechselt gerade ihre Führung — Prompts sind bis zum Abschluss der Übergabe gesperrt.",
+      "en": "This session is handing over the lead — prompts are locked until the handover is complete."
+    },
+    {
+      "key": "session.lead_note_unclear",
+      "de": "Status unklar: das Ziel dieser Führung ist nicht auffindbar — Prompts sind gesperrt. Führung zurückholen oder das Ziel fortsetzen.",
+      "en": "Status unclear: the target of this lead cannot be found — prompts are locked. Take back the lead or resume the target."
+    },
+    {
+      "key": "session.lead_open_source",
+      "de": "Quell-Session öffnen",
+      "en": "Open source session"
+    },
+    {
+      "key": "session.lead_open_target",
+      "de": "Führt jetzt — diese Session öffnen",
+      "en": "Leads now — open this session"
+    },
+    {
+      "key": "session.lead_pick_existing",
+      "de": "Verknüpfte Session",
+      "en": "Linked session"
+    },
+    {
+      "key": "session.lead_reclaim",
+      "de": "Führung zurückholen",
+      "en": "Take back the lead"
+    },
+    {
+      "key": "session.lead_target",
+      "de": "Ziel",
+      "en": "Target"
+    },
+    {
+      "key": "session.lead_target_existing",
+      "de": "Bestehende verknüpfte Session",
+      "en": "Existing linked session"
+    },
+    {
+      "key": "session.lead_target_new",
+      "de": "Neue Session",
+      "en": "New session"
+    },
+    {
+      "key": "session.lead_title",
+      "de": "Hier weiterarbeiten",
+      "en": "Continue working here"
+    },
+    {
+      "key": "session.lead_unclear",
+      "de": "Führung: Status unklar.",
+      "en": "Lead: status unclear."
     },
     {
       "key": "session.line_n",

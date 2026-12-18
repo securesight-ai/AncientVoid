@@ -118,6 +118,10 @@ export function renderHandover(props: {
   return requireFrame().shell.renderHandover(props);
 }
 
+export function renderLeadHandover(props: { session: OverviewSession; onClose: () => void; onMoved: (targetId: string) => void }): ComponentChildren {
+  return requireFrame().shell.renderLeadHandover(props);
+}
+
 export function renderCardDecision(props: { req: OverviewApproval; onDecided: () => void }): ComponentChildren {
   return requireFrame().shell.renderCardDecision(props);
 }

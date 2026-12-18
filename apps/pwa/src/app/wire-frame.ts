@@ -57,6 +57,7 @@ import {
 } from "../features/overview/infrastructure/first-run.ts";
 import { createComposerFeature } from "../features/composer/index.ts";
 import { HandoverModal, type HandoverApi } from "../features/session/presentation/Handover.tsx";
+import { LeadHandoverModal } from "../features/session/presentation/LeadHandover.tsx";
 import { loadTail } from "../features/session/infrastructure/tail-cache.ts";
 import { runProgress } from "../features/session/domain/run-progress.ts";
 import { wireAttachmentsFeature } from "./wire-attachments.ts";
@@ -369,6 +370,13 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
           api: opts.hostApi(props.session.hostId),
           onClose: props.onClose,
           onHandedOver: props.onHandedOver as never,
+        }),
+      // EPIC-P117 T117.15: „Hier weiterarbeiten…“ — das Modul holt sich die Session-HTTP des Hosts selbst.
+      renderLeadHandover: (props) =>
+        h(LeadHandoverModal, {
+          session: props.session as never,
+          onClose: props.onClose,
+          onMoved: props.onMoved,
         }),
       renderCardDecision: (props) =>
         h(approvals.CardDecision, { req: props.req as never, onDecided: props.onDecided }),

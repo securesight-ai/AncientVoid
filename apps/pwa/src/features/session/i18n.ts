@@ -198,6 +198,33 @@ const de = {
   "session.last_prompt_unloadable": "Der letzte Auftrag konnte nicht geladen werden.",
   "session.last_reconciled": "zuletzt abgeglichen:",
   "session.last_turn": "Letzter Zug:",
+  "session.lead_confirm": "Hier weiterarbeiten",
+  "session.lead_follower": "Führt jetzt — Ziel öffnen",
+  "session.lead_hint":
+    "Die Quelle gibt die Führung ab und wird gestoppt. Das Ziel startet mit diesem Text; erst nach der Ankunft der Führung nimmt es Prompts an.",
+  "session.lead_leading": "Führung: führt.",
+  "session.lead_locked": "Führung: wartet auf die Ankunft.",
+  "session.lead_moved_to": "Führung: abgegeben.",
+  "session.lead_moving": "Führung: wechselt gerade.",
+  "session.lead_no_linked":
+    "Keine verknüpfte Session — zuerst in einer neuen Session weiterarbeiten.",
+  "session.lead_note_locked":
+    "Diese Session wartet auf die Ankunft ihrer Führung — Prompts sind bis dahin gesperrt.",
+  "session.lead_note_moved":
+    "Diese Session hat die Führung abgegeben — Prompts gehören in die führende Session.",
+  "session.lead_note_moving":
+    "Diese Session wechselt gerade ihre Führung — Prompts sind bis zum Abschluss der Übergabe gesperrt.",
+  "session.lead_note_unclear":
+    "Status unklar: das Ziel dieser Führung ist nicht auffindbar — Prompts sind gesperrt. Führung zurückholen oder das Ziel fortsetzen.",
+  "session.lead_open_source": "Quell-Session öffnen",
+  "session.lead_open_target": "Führt jetzt — diese Session öffnen",
+  "session.lead_pick_existing": "Verknüpfte Session",
+  "session.lead_reclaim": "Führung zurückholen",
+  "session.lead_target": "Ziel",
+  "session.lead_target_existing": "Bestehende verknüpfte Session",
+  "session.lead_target_new": "Neue Session",
+  "session.lead_title": "Hier weiterarbeiten",
+  "session.lead_unclear": "Führung: Status unklar.",
   "session.line_n": "Zeile {n}",
   "session.line_picked": "Zeile {n}",
   "session.lines_picked": "Zeilen {a}–{b}",
@@ -606,6 +633,32 @@ const en: Record<keyof typeof de, string> = {
   "session.last_prompt_unloadable": "The last prompt could not be loaded.",
   "session.last_reconciled": "last reconciled:",
   "session.last_turn": "Last turn:",
+  "session.lead_confirm": "Continue working here",
+  "session.lead_follower": "Leads now — open target",
+  "session.lead_hint":
+    "The source hands over the lead and is stopped. The target starts with this text and accepts prompts once the lead has arrived.",
+  "session.lead_leading": "Lead: leading.",
+  "session.lead_locked": "Lead: waiting to arrive.",
+  "session.lead_moved_to": "Lead: handed over.",
+  "session.lead_moving": "Lead: moving.",
+  "session.lead_no_linked": "No linked session — continue in a new session first.",
+  "session.lead_note_locked":
+    "This session is waiting for its lead to arrive — prompts are locked until then.",
+  "session.lead_note_moved":
+    "This session has handed over the lead — prompts belong in the leading session.",
+  "session.lead_note_moving":
+    "This session is handing over the lead — prompts are locked until the handover is complete.",
+  "session.lead_note_unclear":
+    "Status unclear: the target of this lead cannot be found — prompts are locked. Take back the lead or resume the target.",
+  "session.lead_open_source": "Open source session",
+  "session.lead_open_target": "Leads now — open this session",
+  "session.lead_pick_existing": "Linked session",
+  "session.lead_reclaim": "Take back the lead",
+  "session.lead_target": "Target",
+  "session.lead_target_existing": "Existing linked session",
+  "session.lead_target_new": "New session",
+  "session.lead_title": "Continue working here",
+  "session.lead_unclear": "Lead: status unclear.",
   "session.line_n": "Line {n}",
   "session.line_picked": "Line {n}",
   "session.lines_picked": "Lines {a}–{b}",

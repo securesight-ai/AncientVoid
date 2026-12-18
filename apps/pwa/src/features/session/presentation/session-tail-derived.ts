@@ -10,6 +10,7 @@ import { turnTokenStats, sessionContext } from "../domain/run-stats.ts";
 import { contextText } from "./run-stats-text.ts";
 import { backgroundActivities } from "../domain/background-activities.ts";
 import { currentProviderFailure } from "../domain/handover.ts";
+import { leadOf } from "../domain/lead.ts";
 import { sessionLoops } from "../application/frame.ts";
 import { lastAssistantQuestion } from "./QuickConfirm.tsx";
 import { workspaceKindOf } from "../application/workspace-kind.ts";
@@ -39,6 +40,8 @@ function deriveSessionTailView(m: SessionTailModel) {
     record.openActivities?.filter(({ id }: { id: string }) => !id.startsWith("tool:")) ??
     backgroundActivities(events);
   const providerFailure = observerOnly ? null : currentProviderFailure(events);
+  // EPIC-P117 T117.15: die Führung aus dem Verlauf (führt, wechselt, abgegeben, gesperrt).
+  const lead = leadOf(events, record);
   let factoryLink: { role?: string; partner?: string } | null = null;
   for (const e of events) {
     const p = e.payload as {
@@ -128,6 +131,7 @@ function deriveSessionTailView(m: SessionTailModel) {
     progress,
     activeBackground,
     providerFailure,
+    lead,
     factoryLink,
     isLoop,
     loopView,

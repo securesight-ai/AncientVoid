@@ -1,5 +1,5 @@
 import type { FilterPreset } from "../domain/event-filter.ts";
-import type { FileMeta, LoopSpec, WorkspacePreviewTicket, WorkspaceServiceLogs, WorkspaceStatus } from "@ancientvoid/contracts";
+import type { FileMeta, LeadTarget, LoopSpec, WorkspacePreviewTicket, WorkspaceServiceLogs, WorkspaceStatus } from "@ancientvoid/contracts";
 import type {
   Ack,
   AttachmentRecord,
@@ -135,6 +135,13 @@ export interface SessionClient {
     id: string,
     body: { adapter: string; model?: string; prompt: string },
   ): Promise<SessionRecord>;
+  /** EPIC-P117 T117.15: „Hier weiterarbeiten“ — der fünf stufige Führungswechsel (ADR-0155 §4), `lead: true`. */
+  handoverLead(
+    id: string,
+    body: { requestId: string; target: LeadTarget; prompt: string },
+  ): Promise<{ requestId: string; from: string; to: string; state: "arrived" }>;
+  /** EPIC-P117 T117.15: die Führung an einer abgegebenen Quelle zurückholen (`lead: "reclaim"`). */
+  handoverReclaim(id: string): Promise<{ from: string; requestId: string; state: "reclaimed" }>;
   runEstimate(id: string): Promise<RunEstimate>;
   sessionQueue(id: string): Promise<QueuedPrompt[]>;
   removeQueued(id: string, queueId: string): Promise<{ ok: boolean }>;
