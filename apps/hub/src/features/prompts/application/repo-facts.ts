@@ -1,6 +1,6 @@
+import type { PromptsIo } from "./ports.ts";
 import { join, relative, sep } from "node:path";
 import type { SkillOrAgent } from "@ancientvoid/contracts";
-import { promptsIo } from "./io-defaults.ts";
 
 /**
  * EPIC-P68: Repo-Fakten für den Enhancer-Scan.
@@ -15,8 +15,7 @@ const CODE_FILE = /\.(?:[cm]?[jt]sx?|py|rs|go|java|kt|rb|php|sh|cs)$/i;
 const filename = /^[a-zA-Z0-9_@.+/-]+$/;
 const words = (text: string) => text.toLowerCase().match(/[a-z0-9_:-]{3,}/g) ?? [];
 
-async function readHead(root: string, file: string, size = 16_384): Promise<string> {
-  const io = promptsIo();
+async function readHead(io: PromptsIo, root: string, file: string, size = 16_384): Promise<string> {
   try {
     const target = await io.realpath(join(root, file));
     if (relative(root, target).split(sep).join("/") !== file) return "";
@@ -34,8 +33,7 @@ async function readHead(root: string, file: string, size = 16_384): Promise<stri
   }
 }
 
-async function projectPaths(root: string): Promise<string[]> {
-  const io = promptsIo();
+async function projectPaths(io: PromptsIo, root: string): Promise<string[]> {
   const directories = [""];
   const files: string[] = [];
   let visited = 0;
@@ -59,9 +57,9 @@ async function projectPaths(root: string): Promise<string[]> {
   return files;
 }
 
-export async function repoFacts(project: string, request: string, items: readonly SkillOrAgent[]): Promise<string> {
-  const root = await promptsIo().realpath(project);
-  const files = await projectPaths(root);
+export async function repoFacts(project: string, request: string, items: readonly SkillOrAgent[], io: PromptsIo): Promise<string> {
+  const root = await io.realpath(project);
+  const files = await projectPaths(io, root);
   const query = new Set(words(request.slice(0, 12_000)));
   const explicitPaths = new Set(request.slice(0, 12_000).match(/[a-zA-Z0-9_@.+-]+(?:\/[a-zA-Z0-9_@.+-]+)+/g) ?? []);
   const matches = (name: string) => words(name.replaceAll("-", " ")).filter((word) => query.has(word)).length;
@@ -74,7 +72,7 @@ export async function repoFacts(project: string, request: string, items: readonl
   const symbols = new Set(request.slice(0, 12_000).match(/\b(?:[a-z]+[A-Z][a-zA-Z0-9]*|[a-z]+_[a-z_]+)\b/g) ?? []);
   const matched = await Promise.all(
     ranked.slice(0, 64).map(async ({ file, score }) => {
-      const body = symbols.size > 0 && CODE_FILE.test(file) ? await readHead(root, file) : "";
+      const body = symbols.size > 0 && CODE_FILE.test(file) ? await readHead(io, root, file) : "";
       const found = [...body.matchAll(/\b(?:class|function|const|type|interface|fn|def)\s+([a-zA-Z_][a-zA-Z_0-9]*)/g)]
         .map((entry) => entry[1]!)
         .filter((symbol) => symbols.has(symbol));
@@ -82,7 +80,7 @@ export async function repoFacts(project: string, request: string, items: readonl
       return `- ${file}${found.length ? ` (${[...new Set(found)].join(", ")})` : ""}`;
     }),
   );
-  const [manifest, makefile] = await Promise.all([readHead(root, "package.json", 64 * 1024), readHead(root, "Makefile")]);
+  const [manifest, makefile] = await Promise.all([readHead(io, root, "package.json", 64 * 1024), readHead(io, root, "Makefile")]);
   let scripts: string[] = [];
   try {
     const value = JSON.parse(manifest) as { scripts?: Record<string, unknown> };

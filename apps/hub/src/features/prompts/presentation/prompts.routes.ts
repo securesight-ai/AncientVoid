@@ -1,6 +1,8 @@
 import type { FastifyInstance } from "fastify";
 import { PromptEnhancerSettings, promptEnhancerSettingsPath, type PromptRecommendation, type SkillOrAgent } from "@ancientvoid/contracts";
 import { enhanceFlavorFor, enhancePrompt, rewriteWithChain, RewriteFailed, type LocalRewriteModel } from "../application/enhance.ts";
+import { createCliOneShot } from "../application/enhance-cli.ts";
+import type { PromptsIo } from "../application/ports.ts";
 import { projectContext } from "../application/project-context.ts";
 import { repoFacts } from "../application/repo-facts.ts";
 import { appendOptimizerFeedback } from "../application/optimizer-feedback.ts";
@@ -71,6 +73,8 @@ const ARTIFACT_ERRORS: Record<string, number> = {
  * T106.67: schmales Deps-Interface statt RouteContext (P112 N5).
  */
 export interface PromptsRouteDeps {
+  /** Datei-/Prozess-I/O dieser Instanz — die Composition reicht `createNodePromptsIo()` durch. */
+  io: PromptsIo;
   assistantModel: LocalRewriteModel | undefined;
   registry: PromptsAdapterRegistry;
   settings: { get(key: string): string | null | undefined; set(key: string, value: string): void } | undefined;
@@ -103,7 +107,9 @@ export interface PromptsRouteDeps {
 }
 
 export function registerPromptsRoutes(app: FastifyInstance, deps: PromptsRouteDeps): void {
+  const oneShot = createCliOneShot(deps.io);
   const {
+    io,
     isProjectPathAllowed,
     projectRoots,
     skills,
@@ -187,9 +193,9 @@ export function registerPromptsRoutes(app: FastifyInstance, deps: PromptsRouteDe
       const { project, text, adapter } = parsed.data;
       const settings = readEnhancerSettings();
       const items = await skillsFor(project);
-      const context = await projectContext(project, items);
+      const context = await projectContext(project, items, io);
       const scan = parsed.data.scan ?? settings.scan;
-      const facts = scan ? await repoFacts(project, text, items) : "";
+      const facts = scan ? await repoFacts(project, text, items, io) : "";
       const source = settings.knowledgeSource;
       let knowledge = "";
       if (source && facts && parsed.data.scan === undefined && knowledgeService) {
@@ -210,6 +216,7 @@ export function registerPromptsRoutes(app: FastifyInstance, deps: PromptsRouteDe
       }
       const engine = settings.engine;
       const result = await enhancePrompt(adapter, text, project, {
+        runOneShot: oneShot,
         registration: registrationOf(adapter),
         ...(local ? { local } : {}),
         ...(engine.kind === "adapter" && { preferred: {
@@ -237,7 +244,7 @@ export function registerPromptsRoutes(app: FastifyInstance, deps: PromptsRouteDe
     const parsed = OptimizerFeedbackBody.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: "invalid feedback body", issues: parsed.error.issues });
     const { costUsd, engine, ...rest } = parsed.data;
-    await appendOptimizerFeedback(dataDir, { ...rest, ...(costUsd !== undefined ? { costUsd } : {}), ...(engine !== undefined ? { engine } : {}) });
+    await appendOptimizerFeedback(dataDir, { ...rest, ...(costUsd !== undefined ? { costUsd } : {}), ...(engine !== undefined ? { engine } : {}) }, io);
     return { ok: true };
   });
 
@@ -315,12 +322,12 @@ export function registerPromptsRoutes(app: FastifyInstance, deps: PromptsRouteDe
     const current = await skills.readProjectArtifact(parsed.data.project, parsed.data.kind, parsed.data.name);
     if (!current) return reply.code(404).send({ error: "artifact not found" });
     try {
-      const context = await projectContext(parsed.data.project, await skillsFor(parsed.data.project));
+      const context = await projectContext(parsed.data.project, await skillsFor(parsed.data.project), io);
       const result = await rewriteWithChain(
         parsed.data.adapter,
         { instruction: REVISE_INSTRUCTION, context, user: `Anfrage:\n${parsed.data.prompt}\n\nAktuelle Datei (${current.path}):\n${current.content}` },
         parsed.data.project,
-        { registration: registrationOf(parsed.data.adapter), ...(local ? { local } : {}) },
+        { runOneShot: oneShot, registration: registrationOf(parsed.data.adapter), ...(local ? { local } : {}) },
       );
       return {
         draft: keepFrontmatter(result.text, current.content).slice(0, 8000),
