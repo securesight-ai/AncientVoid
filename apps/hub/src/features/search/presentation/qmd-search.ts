@@ -1,5 +1,4 @@
 import { isAbsolute, relative, resolve } from "node:path";
-import { searchIo } from "../application/io-defaults.ts";
 import type { SearchIo } from "../application/ports.ts";
 
 /**
@@ -29,7 +28,7 @@ let qmdAvailableCache: boolean | undefined;
  * BUG-0127: `ANCIENTVOID_QMD_INDEX` wählt einen eigenen benannten qmd-Index (`~/.cache/qmd/<name>.sqlite`,
  * Modelle bleiben geteilt). Die Tests setzen ihn, damit sie nie in den Live-Index schreiben.
  */
-function qmd(args: string[], options?: { cwd?: string; maxBuffer?: number }, io: SearchIo = searchIo()) {
+function qmd(args: string[], options: { cwd?: string; maxBuffer?: number } | undefined, io: SearchIo) {
   const index = process.env.ANCIENTVOID_QMD_INDEX;
   return io.execFile("qmd", index ? ["--index", index, ...args] : args, options);
 }
@@ -37,7 +36,7 @@ function qmd(args: string[], options?: { cwd?: string; maxBuffer?: number }, io:
 /** Cached after the first real check — qmd's own presence doesn't change
  * mid-process. Reset only matters for tests, which construct a fresh
  * process per run anyway. */
-export async function isQmdAvailable(io: SearchIo = searchIo()): Promise<boolean> {
+export async function isQmdAvailable(io: SearchIo): Promise<boolean> {
   if (qmdAvailableCache !== undefined) return qmdAvailableCache;
   try {
     await io.execFile("qmd", ["--version"]);
@@ -53,11 +52,11 @@ export async function isQmdAvailable(io: SearchIo = searchIo()): Promise<boolean
  * real (the user's own "personal brain" collection has one) but harder
  * to pass safely through argv boundaries, so AncientVoid's own collections never
  * use them. */
-export function collectionNameFor(projectPath: string, io: SearchIo = searchIo()): string {
+export function collectionNameFor(projectPath: string, io: SearchIo): string {
   return "ancientvoid-" + io.sha256Hex(projectPath).slice(0, 16);
 }
 
-async function collectionExists(name: string, io: SearchIo = searchIo()): Promise<boolean> {
+async function collectionExists(name: string, io: SearchIo): Promise<boolean> {
   const { stdout } = await qmd(["collection", "list"], undefined, io);
   return stdout.split("\n").some((line) => line.trim().startsWith(`${name} (qmd://`));
 }
@@ -90,7 +89,7 @@ interface IndexStatus {
   indexed: boolean;
 }
 
-export async function indexStatus(projectPath: string, io: SearchIo = searchIo()): Promise<IndexStatus> {
+export async function indexStatus(projectPath: string, io: SearchIo): Promise<IndexStatus> {
   const qmdAvailable = await isQmdAvailable(io);
   if (!qmdAvailable) return { qmdAvailable: false, indexed: false };
   return { qmdAvailable: true, indexed: await collectionExists(collectionNameFor(projectPath, io), io) };
@@ -101,7 +100,7 @@ export async function indexStatus(projectPath: string, io: SearchIo = searchIo()
  * search route below reports "indexing" rather than blocking on it, see
  * routes.ts). Every later call is cheap (embed no-ops when every content
  * hash already has a vector, verified live: ~0.5s). */
-export async function ensureIndexed(projectPath: string, io: SearchIo = searchIo()): Promise<void> {
+export async function ensureIndexed(projectPath: string, io: SearchIo): Promise<void> {
   const name = collectionNameFor(projectPath, io);
   if (!(await collectionExists(name, io))) {
     await qmd(["collection", "add", projectPath, "--name", name, "--pattern", DEFAULT_PATTERN], undefined, io);
@@ -141,7 +140,7 @@ export async function searchProject(
   query: string,
   limit = 5,
   excludeRelDirs: readonly string[] = [],
-  io: SearchIo = searchIo(),
+  io: SearchIo,
 ): Promise<SearchResult[]> {
   const name = collectionNameFor(projectPath, io);
   const doc = `lex: ${query}\nvec: ${query}`;
@@ -191,7 +190,7 @@ export async function searchProject(
   return results;
 }
 
-export async function removeIndex(projectPath: string, io: SearchIo = searchIo()): Promise<void> {
+export async function removeIndex(projectPath: string, io: SearchIo): Promise<void> {
   const name = collectionNameFor(projectPath, io);
   if (await collectionExists(name, io)) {
     await qmd(["collection", "remove", name], undefined, io);

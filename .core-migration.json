@@ -183,7 +183,9 @@
     "packages/core/test/modules/workspace/include-copy.test.ts",
     "packages/core/test/modules/workspace/manifest-resolver.test.ts",
     "packages/core/test/modules/workspace/workspace-runtime.test.ts",
-    "packages/core/test/modules/workspace/workspace-services.test.ts"
+    "packages/core/test/modules/workspace/workspace-services.test.ts",
+    "apps/hub/test/modules/search/docs-local.test.ts",
+    "apps/hub/test/modules/search/search.test.ts"
   ],
   "modules": [
     {

@@ -7,7 +7,7 @@ import type { SessionsService as SessionManager } from "../../../src/features/se
 import { HubDatabase, type HubDatabase as HubDb } from "../../../src/composition/db.ts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
-import { SessionTextIndex } from "../../../src/features/search/index.ts";
+import { SessionTextIndex, defaultSearchIo } from "../../../src/features/search/index.ts";
 import { FleetStore } from "../../../src/features/fleet/infrastructure/fleet-store.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
@@ -121,7 +121,7 @@ describe("GET /api/search/transcript", () => {
   it("findet die Frage einer Sitzung und hängt Titel und Projekt an", async () => {
     addSessionRow("s1", projectDir, "Kaufberatung Flowkey");
     await seedEvent("s1", "user", "such das Flowkey-Abo unter 60 Euro");
-    const app = await buildApp({ transcript: new SessionTextIndex(db, dataDir) });
+    const app = await buildApp({ transcript: new SessionTextIndex(db, dataDir, { io: defaultSearchIo() }) });
 
     const res = await get(app, `/api/search/transcript?q=${encodeURIComponent("flowkey")}`);
     expect(res.code).toBe(200);
@@ -141,7 +141,7 @@ describe("GET /api/search/transcript", () => {
   });
 
   it("400 ohne q, 501 wenn die Suche nicht verdrahtet ist, 422 für fremdes Projekt", async () => {
-    const app = await buildApp({ transcript: new SessionTextIndex(db, dataDir) });
+    const app = await buildApp({ transcript: new SessionTextIndex(db, dataDir, { io: defaultSearchIo() }) });
     expect((await get(app, "/api/search/transcript")).code).toBe(400);
     expect((await get(app, `/api/search/transcript?q=x&project=${encodeURIComponent("/etc")}`)).code).toBe(422);
     await app.close();
@@ -155,7 +155,7 @@ describe("GET /api/search/transcript", () => {
     addSessionRow("s2", projectDir, "Werkzeugkram");
     await seedEvent("s2", "user", "prüf den Zylinderkopf", 1);
     await seedEvent("s2", "tool_use", "Werkzeug: grep nach Zylinderkopf", 2);
-    const index = new SessionTextIndex(db, dataDir);
+    const index = new SessionTextIndex(db, dataDir, { io: defaultSearchIo() });
     const app = await buildApp({ transcript: index });
 
     const plain = await get(app, `/api/search/transcript?q=${encodeURIComponent("Zylinderkopf")}`);
@@ -180,7 +180,7 @@ describe("GET /api/search/transcript", () => {
     addSessionRow("sB", dataDir, "anderes Projekt");
     await seedEvent("sA", "user", "Distanzrohr messen");
     await seedEvent("sB", "user", "Distanzrohr bestellen");
-    const app = await buildApp({ transcript: new SessionTextIndex(db, dataDir) });
+    const app = await buildApp({ transcript: new SessionTextIndex(db, dataDir, { io: defaultSearchIo() }) });
 
     const all = await get(app, `/api/search/transcript?q=${encodeURIComponent("Distanzrohr")}`);
     expect(all.body.total).toBe(2);
@@ -199,7 +199,7 @@ describe("GET /api/search/all", () => {
   it("antwortet mit Sitzungs-Treffern und lässt die Doku-Stufe benennen", async () => {
     addSessionRow("s3", projectDir, "Sessionsuche");
     await seedEvent("s3", "assistant", "die Kupplungsmatrix ist gemeint");
-    const app = await buildApp({ transcript: new SessionTextIndex(db, dataDir) });
+    const app = await buildApp({ transcript: new SessionTextIndex(db, dataDir, { io: defaultSearchIo() }) });
 
     const res = await get(app, `/api/search/all?q=${encodeURIComponent("Kupplungsmatrix")}&scope=sessions`);
     expect(res.code).toBe(200);
@@ -228,7 +228,7 @@ describe("GET /api/search/all", () => {
     addSessionRow("s5", dataDir, "Projekt B");
     await seedEvent("s4", "user", "Kotflügel richten", 1);
     await seedEvent("s5", "user", "Kotflügel bestellen", 1);
-    const app = await buildApp({ transcript: new SessionTextIndex(db, dataDir) });
+    const app = await buildApp({ transcript: new SessionTextIndex(db, dataDir, { io: defaultSearchIo() }) });
 
     const s4 = await get(app, `/api/search/all?q=${encodeURIComponent("Kotflügel")}&scope=sessions`);
     expect(s4.body.sessionTotal).toBe(2);
@@ -245,7 +245,7 @@ describe("GET /api/search/all", () => {
   });
 
   it("400 ohne q und 422 für ein Projekt außerhalb der projectRoots", async () => {
-    const app = await buildApp({ transcript: new SessionTextIndex(db, dataDir) });
+    const app = await buildApp({ transcript: new SessionTextIndex(db, dataDir, { io: defaultSearchIo() }) });
     expect((await get(app, "/api/search/all")).code).toBe(400);
     expect((await get(app, `/api/search/all?q=x&project=${encodeURIComponent("/etc")}`)).code).toBe(422);
     await app.close();
@@ -290,7 +290,7 @@ describe("GET /api/search/all", () => {
       registry,
       projectRoots: [projectDir],
       dataDir,
-      search: { transcript: new SessionTextIndex(db, dataDir) },
+      search: { transcript: new SessionTextIndex(db, dataDir, { io: defaultSearchIo() }) },
       fleet,
       auth: { tokens, enforceTailnetIdentity: false },
     }));
@@ -320,7 +320,7 @@ describe("GET /api/search/all", () => {
   it("berichtigt einen Tippfehler bis in die Route hinein", async () => {
     addSessionRow("s1", projectDir, "Token-Widget");
     await seedEvent("s1", "assistant", "tokdeck läuft auf 127.0.0.1:7474");
-    const app = await buildApp({ transcript: new SessionTextIndex(db, dataDir) });
+    const app = await buildApp({ transcript: new SessionTextIndex(db, dataDir, { io: defaultSearchIo() }) });
     const res = await get(app, `/api/search/all?q=${encodeURIComponent("tokdek")}&scope=sessions`);
     expect(res.body.mode).toBe("typo");
     expect(res.body.sessionTotal).toBe(1);
@@ -336,7 +336,7 @@ describe("GET /api/search/all", () => {
     await mkdir(join(projectDir, "powermeter"), { recursive: true });
     await writeFile(join(projectDir, "tokdeck", "README.md"), "# tokdeck\n\nDer Wächter über dem Strata-Server.\n", "utf8");
     await writeFile(join(projectDir, "powermeter", "PROGRESS.md"), "# powermeter\n\nMisst Strom. Die GPU steht bei tokdeck.\n", "utf8");
-    const app = await buildApp({ transcript: new SessionTextIndex(db, dataDir) });
+    const app = await buildApp({ transcript: new SessionTextIndex(db, dataDir, { io: defaultSearchIo() }) });
 
     const wide = await get(app, `/api/search/all?q=${encodeURIComponent("tokdeck")}&scope=docs&allProjects=1`);
     expect(wide.code).toBe(200);

@@ -1,18 +1,15 @@
 /**
  * EPIC-P112 T112.23 — öffentliche Tür von search (D4).
- * SearchIo-Defaults (node:* hinter Ports).
+ * I/O kommt als Parameter (node:* hinter Ports).
  */
-import { setSearchIoDefaults } from "./application/io-defaults.ts";
 import type { SearchDb, SearchIo } from "./application/ports.ts";
 import { SessionTextIndex } from "./application/session-text-index.ts";
 import { createNodeSearchIo } from "./infrastructure/node-io.ts";
 
-/** Feature-Tür bindet node:*-Defaults, bevor Klassen ohne explizite Ports gebaut werden. */
+/** Node-Implementierung des I/O-Ports; die Composition reicht sie durch. */
 export function defaultSearchIo(): SearchIo {
   return createNodeSearchIo();
 }
-
-setSearchIoDefaults(defaultSearchIo());
 
 /** D4: genau ein Parameter, Felder Pflicht (kein `?`). */
 export interface SearchDeps {
@@ -28,7 +25,6 @@ export interface SearchFeature {
 
 /** D4: genau ein Parameter. */
 export function createSearchFeature(deps: SearchDeps): SearchFeature {
-  setSearchIoDefaults(deps.io);
   return { index: new SessionTextIndex(deps.db, deps.dataDir, { io: deps.io }) };
 }
 
