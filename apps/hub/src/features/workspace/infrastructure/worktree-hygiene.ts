@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import type { WorktreeEntry, WorktreeForeign, WorktreeSessionRow, WorktreeState, PruneResult } from "../domain/worktree-types.ts";
 import { mainBranchName } from "../application/main-sync-git.ts";
-import type { WorktreeManager } from "./worktree.ts";
+import { BranchDeleteError, type WorktreeManager } from "./worktree.ts";
 
 const execFileAsync = promisify(execFile);
 const RUNNING = new Set(["starting", "working", "waiting_approval", "stopping"]);
@@ -142,6 +142,8 @@ export async function pruneWorktrees(
         if (!(await worktrees.removeNamed(entry.path, again.branch))) result.branchKept.push(entry.path);
       } catch (err) {
         result.failed.push({ path: entry.path, error: err instanceof Error ? err.message : String(err) });
+        // Der Worktree ist weg, nur das Löschen des Zweigs scheiterte (BUG-0413): bleibt als entfernt, mit Fehlerzeile.
+        if (err instanceof BranchDeleteError) result.removed.push(entry.path);
         continue;
       }
       result.removed.push(entry.path);
