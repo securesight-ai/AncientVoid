@@ -21,7 +21,7 @@ import { guessMime } from "../features/attachments/presentation/mime-guess.ts";
 import { registerPushRoutes } from "../features/push/presentation/push.routes.ts";
 import { registerSttRoutes, registerTtsRoutes } from "../features/voice/index.ts";
 import { wireVoice } from "./voice.ts";
-import { registerTerminalRoutes } from "../features/terminal/index.ts";
+import { defaultTerminalIo, registerTerminalRoutes } from "../features/terminal/index.ts";
 import { defaultMediaIo, registerMediaRoutes } from "../features/media/index.ts";
 import { registerPlayerRoutes } from "../features/player/presentation/player.routes.ts";
 import { registerDesktopRoutes } from "../features/desktop/presentation/desktop.routes.ts";
@@ -101,7 +101,7 @@ export function registerFeatureRoutes(app: FastifyInstance, deps: LiveDeps, w: A
   if (deps.settings) registerTtsRoutes(app, { settings: deps.settings, ...(deps.ttsFetch ? { fetch: deps.ttsFetch } : {}) });
   else registerUnavailableRoutes(app, "Einstellungen", UNAVAILABLE_ROUTES.tts);
   wireInference({ tracker: deps.inference, settings: deps.settings, pforte: deps.inferenzPforte, fetch: deps.inferenceFetch }).registerRoutes(app);
-  registerTerminalRoutes(app, deps.terminals ?? []);
+  registerTerminalRoutes(app, deps.terminals ?? [], defaultTerminalIo());
   fleet.registerRoutes(app, { tokens: deps.tokens, hostId, ...(deps.hostLabel ? { hostLabel: deps.hostLabel } : {}) });
   {
     const tailAccess = sessionsFeature.registerWs(app, {

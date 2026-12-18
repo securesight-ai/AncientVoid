@@ -1,5 +1,5 @@
 import { basename, delimiter } from "node:path";
-import { terminalIo } from "./io-defaults.ts";
+import type { TerminalIo } from "./ports.ts";
 
 /**
  * ADR-0087 Nachtrag 2026-11-28: herdr als Terminal-Ziel. Nutzerentscheid —
@@ -31,8 +31,9 @@ export interface HerdrTerminalTarget {
  * übersprungen — ihre Auflösung hinge am cwd des Hub-Prozesses.
  */
 export function findHerdrOnPath(
+  io: TerminalIo,
   pathEnv: string,
-  executable: (path: string) => boolean = (path) => terminalIo().isExecutable(path),
+  executable: (path: string) => boolean = (path) => io.isExecutable(path),
 ): string | null {
   for (const dir of pathEnv.split(delimiter)) {
     if (!dir.startsWith("/")) continue;

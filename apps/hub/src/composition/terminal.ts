@@ -23,22 +23,22 @@ export interface WireTerminalInput {
   io?: TerminalIo;
 }
 
-/** Setzt TerminalIo-Defaults (N9-Tür); Aufruf vor Routen/Autodetect. */
+/** Baut das TerminalIo (N9-Tür) für Routen/Autodetect. */
 function wireTerminal(input: WireTerminalInput = {}): { io: TerminalIo } {
   return createTerminalFeature({ io: input.io ?? defaultTerminalIo() });
 }
 
 /**
  * Allowlist + Autodetect (herdr, lokale Shells) für HubAppDeps.terminals.
- * Ruft wireTerminal, damit Defaults stehen, bevor detect/find laufen.
+ * Reicht das TerminalIo an detect/find durch.
  */
 export function wireTerminals(
   config: Pick<HubConfig, "terminals" | "terminalAutodetect">,
   input: WireTerminalInput = {},
 ): TerminalConfigEntry[] {
-  wireTerminal(input);
+  const { io } = wireTerminal(input);
   const herdr = config.terminalAutodetect
-    ? herdrTerminalTarget(config.terminals, findHerdrOnPath(process.env.PATH ?? ""))
+    ? herdrTerminalTarget(config.terminals, findHerdrOnPath(io, process.env.PATH ?? ""))
     : null;
   return [
     ...config.terminals.map((t) => ({
@@ -49,6 +49,6 @@ export function wireTerminals(
       ...(t.local && t.shell ? { shell: t.shell } : {}),
     })),
     ...(herdr ? [herdr] : []),
-    ...(config.terminalAutodetect ? mergeLocalShells(config.terminals, detectLocalShells()) : []),
+    ...(config.terminalAutodetect ? mergeLocalShells(config.terminals, detectLocalShells(io)) : []),
   ];
 }

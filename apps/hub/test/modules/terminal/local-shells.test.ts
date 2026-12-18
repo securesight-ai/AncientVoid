@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { detectLocalShells, mergeLocalShells } from "../../../src/features/terminal/application/local-shells.ts";
+import { defaultTerminalIo } from "../../../src/features/terminal/index.ts";
+
+const io = defaultTerminalIo();
 
 /** ADR-0087 Nachtrag 2026-11-23: Nutzerwunsch — installierte Shells auf der
  * Maschine automatisch zur Auswahl stellen, statt nur die Config-Allowlist. */
 describe("detectLocalShells", () => {
   it("liest /etc/shells: Kommentare weg, nicht ausführbare Pfade weg, nach Name dedupliziert", () => {
-    const shells = detectLocalShells(
+    const shells = detectLocalShells(io, 
       () => [
         "# Kommentar",
         "/bin/sh",
@@ -25,7 +28,7 @@ describe("detectLocalShells", () => {
   });
 
   it("Reihenfolge: bash, zsh, fish, sh, dash — Rest alphabetisch dahinter", () => {
-    const shells = detectLocalShells(
+    const shells = detectLocalShells(io, 
       () => ["/bin/nu", "/bin/dash", "/bin/fish", "/bin/zsh", "/bin/bash", "/bin/sh"],
       () => true,
     );
@@ -33,7 +36,7 @@ describe("detectLocalShells", () => {
   });
 
   it("ohne /etc/shells: Fallback-Sonde auf ausführbare Kandidaten", () => {
-    const shells = detectLocalShells(
+    const shells = detectLocalShells(io, 
       () => null,
       (p) => p === "/usr/bin/zsh" || p === "/bin/bash",
     );
@@ -44,8 +47,8 @@ describe("detectLocalShells", () => {
   });
 
   it("nichts installiert: leere Liste, kein Wurf", () => {
-    expect(detectLocalShells(() => null, () => false)).toEqual([]);
-    expect(detectLocalShells(() => [], () => true)).toEqual([]);
+    expect(detectLocalShells(io, () => null, () => false)).toEqual([]);
+    expect(detectLocalShells(io, () => [], () => true)).toEqual([]);
   });
 });
 
