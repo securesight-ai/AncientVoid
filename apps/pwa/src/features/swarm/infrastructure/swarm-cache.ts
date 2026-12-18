@@ -31,9 +31,9 @@ export function writeSwarmSnapshot(key: string, snapshot: SwarmSnapshot): void {
 }
 
 /** Feature-eigene Offlinekopie hinter SwarmCachePort (T112.85). */
-export function createSwarmLocalCache(): SwarmCachePort {
+export function createSwarmLocalCache(token: () => string): SwarmCachePort {
   return {
-    key: swarmCacheKey,
+    key: (scope) => swarmCacheKey(scope, token()),
     read: readSwarmSnapshot,
     write: writeSwarmSnapshot,
   };

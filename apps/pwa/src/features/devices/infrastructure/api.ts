@@ -6,11 +6,10 @@ import type {
   DeviceTestRun,
 } from "@ancientvoid/contracts";
 import type { Http } from "../../../shared/session/http.ts";
-import { getToken } from "../../../shared/session/token.ts";
 import type { DevicesClient } from "../application/ports.ts";
 
 /** Feature-eigene Geräte-HTTP (aus shared/api.ts herausgelöst, T112.86; EPIC-P42, ADR-0067). */
-export function createDevicesHttpClient({ api }: Http): DevicesClient {
+export function createDevicesHttpClient({ api, token }: Http): DevicesClient {
   return {
     devicesStatus: () => api<DeviceStatus>("/api/devices"),
     deviceSetupStatus: () => api<DeviceSetupStatus>("/api/devices/setup"),
@@ -24,7 +23,7 @@ export function createDevicesHttpClient({ api }: Http): DevicesClient {
     deviceAction: (serial, generation, geometryVersion, action) =>
       api<{ serial: string; geometryVersion: number; seq: number }>("/api/devices/action", { method: "POST", body: JSON.stringify({ serial, generation, geometryVersion, action }) }),
     deviceFrame: async (serial) => {
-      const res = await fetch(`/api/devices/${encodeURIComponent(serial)}/frame`, { headers: { authorization: `Bearer ${getToken()}` }, cache: "no-store" });
+      const res = await fetch(`/api/devices/${encodeURIComponent(serial)}/frame`, { headers: { authorization: `Bearer ${token()}` }, cache: "no-store" });
       if (res.status === 204) return null;
       if (!res.ok) throw new Error(`${res.status}`);
       return {
@@ -37,7 +36,7 @@ export function createDevicesHttpClient({ api }: Http): DevicesClient {
     },
     deviceLogs: (serial) => api<{ text: string; truncated: boolean; at: string }>(`/api/devices/${encodeURIComponent(serial)}/logs`),
     deviceTree: async (serial) => {
-      const res = await fetch(`/api/devices/${encodeURIComponent(serial)}/tree`, { headers: { authorization: `Bearer ${getToken()}` } });
+      const res = await fetch(`/api/devices/${encodeURIComponent(serial)}/tree`, { headers: { authorization: `Bearer ${token()}` } });
       if (!res.ok) throw new Error(`${res.status}`);
       return res.text();
     },
@@ -47,7 +46,7 @@ export function createDevicesHttpClient({ api }: Http): DevicesClient {
     deviceRunTest: (test) => api<DeviceTestRun>("/api/devices/tests", { method: "POST", body: JSON.stringify({ test }) }),
     deviceAbortTest: (serial, runId) => api<{ ok: boolean }>(`/api/devices/tests/${runId}/abort`, { method: "POST", body: JSON.stringify({ serial }) }),
     artifactUrl: async (path) => {
-      const res = await fetch(path, { headers: { authorization: `Bearer ${getToken()}` } });
+      const res = await fetch(path, { headers: { authorization: `Bearer ${token()}` } });
       if (!res.ok) throw new Error(`${res.status}`);
       return URL.createObjectURL(await res.blob());
     },

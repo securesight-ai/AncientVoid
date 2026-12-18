@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { Swarm } from "@ancientvoid/contracts";
-import { getToken } from "../../../shared/session/token.ts";
 import { Button, Card, ConfirmDialog } from "../../../shared/ui/index.ts";
 import { swarmApi, swarmCache } from "../application/frame.ts";
 import type { SwarmAdapterInfo, SwarmProject } from "../application/ports.ts";
@@ -58,7 +57,7 @@ function SwarmsHostPane({
     let alive = true;
     let timer: ReturnType<typeof setInterval> | undefined;
     const cache = swarmCache();
-    void cache.key(api.swarmsScope, getToken()).then((key) => {
+    void cache.key(api.swarmsScope).then((key) => {
       if (!alive) return;
       // K10: gespeicherter Stand sofort zeigen, dann online auffrischen.
       const cached = cache.read(key);
@@ -123,7 +122,7 @@ function SwarmsHostPane({
       const fetchedAt = new Date().toISOString();
       setAt(fetchedAt);
       setSwarms(list);
-      void swarmCache().key(api.swarmsScope, getToken()).then((key) => swarmCache().write(key, { at: fetchedAt, list })).catch(() => {});
+      void swarmCache().key(api.swarmsScope).then((key) => swarmCache().write(key, { at: fetchedAt, list })).catch(() => {});
     } catch {
       // Der nächste Poll-Tick übernimmt es.
     }

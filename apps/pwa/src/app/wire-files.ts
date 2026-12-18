@@ -1,6 +1,7 @@
 /**
  * P112 T112.100 — Dateien: Fenster-Callbacks aus wire-frame, der Rest aus der Shell.
  */
+import { appHttp } from "../shared/session/http.ts";
 import { createFilesFeature, type FilesFeatureDeps } from "../features/files/index.ts";
 import { codeHash } from "./route.ts";
 // Ebenen, Kürzel, Projektnamen und Quellen (bestehende Baseline-Kante).
@@ -13,6 +14,7 @@ type ShellDeps = Pick<FilesFeatureDeps, "openContent" | "openPopout" | "canDetac
 
 export function wireFilesFeature(shell: ShellDeps): ReturnType<typeof createFilesFeature> {
   return createFilesFeature({
+    http: appHttp,
     ...shell,
     onFilesLayerOpen: (fn) => onLayerOpen("files", fn),
     onToggleShortcut: (fn) => registerShortcut("files.toggle", fn),

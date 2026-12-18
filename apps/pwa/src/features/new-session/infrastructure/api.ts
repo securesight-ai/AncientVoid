@@ -1,5 +1,4 @@
 import type { Http } from "../../../shared/session/http.ts";
-import { getToken } from "../../../shared/session/token.ts";
 import { remoteHost } from "../../../shared/session/host.ts";
 import type { NewSessionApiPort, NewSessionClient } from "../application/ports.ts";
 
@@ -13,7 +12,7 @@ function hostPath(hostId: string | null, path: string): string {
 const post = (body: unknown) => ({ method: "POST", body: JSON.stringify(body) });
 
 /** Die Aufrufe des Formulars für einen Host (T112.92, aus shared/api.ts gelöst). */
-function clientFor(api: Http["api"], hostId: string | null): NewSessionClient {
+function clientFor({ api, token }: Pick<Http, "api" | "token">, hostId: string | null): NewSessionClient {
   const P = (path: string) => hostPath(hostId, path);
   return {
     adapters: () => api(P("/api/adapters")),
@@ -23,7 +22,7 @@ function clientFor(api: Http["api"], hostId: string | null): NewSessionClient {
     onboardLoop: async (id, body) => {
       const res = await fetch(P(`/api/loops/${encodeURIComponent(id)}/onboard`), {
         method: "POST",
-        headers: { "content-type": "application/json", authorization: `Bearer ${getToken()}` },
+        headers: { "content-type": "application/json", authorization: `Bearer ${token()}` },
         body: JSON.stringify(body),
       });
       const out = (await res.json().catch(() => null)) as ({ ok?: unknown; error?: string } & Awaited<ReturnType<NewSessionClient["onboardLoop"]>>) | null;
@@ -40,6 +39,6 @@ function clientFor(api: Http["api"], hostId: string | null): NewSessionClient {
   };
 }
 
-export function createNewSessionHttpClient({ api }: Http): NewSessionApiPort {
-  return { forHost: (hostId) => clientFor(api, hostId) };
+export function createNewSessionHttpClient({ api, token }: Http): NewSessionApiPort {
+  return { forHost: (hostId) => clientFor({ api, token }, hostId) };
 }

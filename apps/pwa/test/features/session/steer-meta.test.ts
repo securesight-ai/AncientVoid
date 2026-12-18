@@ -1,9 +1,10 @@
+import { appHttp } from "../../../src/shared/session/http.ts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createSessionHttpClient } from "../../../src/features/session/infrastructure/api.ts";
 import { steerRejectText } from "../../../src/shared/session/device.ts";
 
 /** `hubApi.steer` war die eine Steer-Implementierung (shared/api.ts); die Session-HTTP ist seit T112.104 ihr Eigentümer. */
-const hubApi = createSessionHttpClient();
+const hubApi = createSessionHttpClient(appHttp);
 
 describe("steer meta from the PWA (AC-P5-4)", () => {
   afterEach(() => vi.unstubAllGlobals());

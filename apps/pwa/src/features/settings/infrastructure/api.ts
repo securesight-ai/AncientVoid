@@ -18,10 +18,9 @@ import {
   type VoidWardenConnectionView,
 } from "@ancientvoid/contracts";
 import type { Http } from "../../../shared/session/http.ts";
-import { getToken } from "../../../shared/session/token.ts";
 import type { PushStateView, SettingsClient } from "../application/ports.ts";
 
-export function createSettingsHttpClient({ api }: Http): SettingsClient {
+export function createSettingsHttpClient({ api, token }: Http): SettingsClient {
   return {
     connections: () =>
       api<{
@@ -114,6 +113,6 @@ export function createSettingsHttpClient({ api }: Http): SettingsClient {
     webauthnRegisterOptions: () => api<unknown>("/api/webauthn/register/options", { method: "POST", body: "{}" }),
     webauthnRegisterVerify: (response) =>
       api<{ ok: boolean }>(`/api/webauthn/register/verify`, { method: "POST", body: JSON.stringify(response) }),
-    currentToken: () => getToken(),
+    currentToken: () => token(),
   };
 }

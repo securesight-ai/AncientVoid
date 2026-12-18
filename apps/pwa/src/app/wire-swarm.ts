@@ -8,7 +8,7 @@ import { sessionHash } from "./route.ts";
 import { appHttp } from "../shared/session/http.ts";
 
 const http = createSwarmHttpClient(appHttp);
-const cache = createSwarmLocalCache();
+const cache = createSwarmLocalCache(appHttp.token);
 
 /** Einmal aus wirePwaFrame; liefert SwarmsPane. */
 export function wireSwarmFeature(): ReturnType<typeof createSwarmFeature> {

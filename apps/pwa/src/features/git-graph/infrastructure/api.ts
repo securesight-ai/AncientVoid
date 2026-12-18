@@ -1,5 +1,5 @@
 import type { EntireCheckpoint, EntireResult, EntireTimeline, EntireTrails, GitGraphReport } from "@ancientvoid/contracts";
-import { api } from "../../../shared/session/http.ts";
+import type { Http } from "../../../shared/session/http.ts";
 import { remoteHost } from "../../../shared/session/host.ts";
 import type { GitGraphApiPort } from "../application/ports.ts";
 
@@ -14,7 +14,7 @@ function hostPath(hostId: string | null, path: string): string {
 }
 
 /** ADR-0071 und ADR-0132: Git-Graph und Entire, nur lesend (T112.94 aus shared/api.ts). */
-export function gitGraphApiFor(hostId: string | null): GitGraphApiPort {
+function gitGraphApi(api: Http["api"], hostId: string | null): GitGraphApiPort {
   const P = (path: string) => hostPath(hostId, path);
   return {
     gitGraph: (target) => api<GitGraphReport>(P(`/api/git-graph?${target}`)),
@@ -25,4 +25,4 @@ export function gitGraphApiFor(hostId: string | null): GitGraphApiPort {
   };
 }
 
-export const gitGraphApi = gitGraphApiFor(null);
+export const createGitGraphApiFor = ({ api }: Http) => (hostId: string | null): GitGraphApiPort => gitGraphApi(api, hostId);

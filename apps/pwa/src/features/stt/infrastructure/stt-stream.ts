@@ -1,5 +1,5 @@
 import { STT_STREAM_MAX_BUFFERED_BYTES, type SttStreamEvent } from "@ancientvoid/contracts";
-import { hubApi } from "./api.ts";
+import type { SttHub } from "./api.ts";
 import { tStt } from "../i18n.ts";
 
 const SAMPLE_RATE = 16_000;
@@ -30,6 +30,7 @@ export class LocalSttStream {
   private readyTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
+    private readonly hub: SttHub,
     private readonly onPartial: (text: string) => void,
     private readonly onError: (message: string) => void,
   ) {
@@ -59,8 +60,8 @@ export class LocalSttStream {
       this.source.connect(this.processor);
       this.processor.connect(this.context.destination);
 
-      const { ticket } = await hubApi.sttStreamTicket();
-      this.socket = new WebSocket(hubApi.sttStreamUrl(ticket));
+      const { ticket } = await this.hub.sttStreamTicket();
+      this.socket = new WebSocket(this.hub.sttStreamUrl(ticket));
       this.socket.binaryType = "arraybuffer";
       this.socket.onmessage = (event) => this.receive(event.data);
       this.socket.onerror = () => this.fail(tStt("stt.live_unreachable_check"));

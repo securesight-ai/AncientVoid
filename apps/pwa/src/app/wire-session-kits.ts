@@ -1,9 +1,10 @@
 /**
  * P112 T112.98 — die Kits der Features, die nur die Session-Fläche zeigt, und ihre Ablage/HTTP-Seite (max-lines in wire-frame).
  */
+import { appHttp } from "../shared/session/http.ts";
 import { formatBytes } from "../features/files/domain/files-model.ts";
 import { sessionDeviceStore } from "../features/session/infrastructure/device-store.ts";
-import { sessionAwareApi } from "../features/session/infrastructure/session-api.ts";
+import { createSessionAwareApi } from "../features/session/infrastructure/session-api.ts";
 import { FileViewer } from "../features/files/presentation/FileViewer.tsx";
 import { wireGitGraphFeature } from "./wire-git-graph.ts";
 import { h } from "preact";
@@ -24,5 +25,5 @@ export function wireSessionKits() {
     location.hash = pageHash("new");
   };
   const shell = { addSource, sourcesOf, sourcesBlock, consumeSources, subscribeSourceJump, getHere, setHere, registerField, touchField, registerShortcut, openLayer, copyIntoShelf };
-  return { shell, SpeakButton: speak, openNewSession, motion: { allowed: motionAllowed, step: countStep }, device: sessionDeviceStore, sessionApiFor: sessionAwareApi, gitGraph: wireGitGraphFeature(), graph: { GraphPane: graphFeature.GraphPane }, loops: wireLoopsFeature(), files: { FileViewer, formatBytes } };
+  return { shell, SpeakButton: speak, openNewSession, motion: { allowed: motionAllowed, step: countStep }, device: sessionDeviceStore, sessionApiFor: createSessionAwareApi(appHttp), tailToken: appHttp.token, gitGraph: wireGitGraphFeature(), graph: { GraphPane: graphFeature.GraphPane }, loops: wireLoopsFeature(), files: { FileViewer, formatBytes } };
 }

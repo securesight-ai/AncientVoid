@@ -10,7 +10,7 @@ function hostPath(hostId: string | null, path: string): string {
   return path.startsWith("/api/") ? `/api/hosts/${encodeURIComponent(remote)}/${path.slice(5)}` : path;
 }
 
-function clientFor({ api, apiResponse }: Http, hostId: string | null): NotificationsClient {
+function clientFor({ api, apiResponse }: Pick<Http, "api" | "apiResponse">, hostId: string | null): NotificationsClient {
   const P = (path: string) => hostPath(hostId, path);
   return {
     notifications: async (after) => {
@@ -25,7 +25,7 @@ function clientFor({ api, apiResponse }: Http, hostId: string | null): Notificat
 
 export function createNotificationsHttpClient({ api, apiResponse, stamped }: Http): NotificationsApiPort {
   return {
-    forHost: (hostId) => clientFor({ api, apiResponse, stamped }, hostId),
+    forHost: (hostId) => clientFor({ api, apiResponse }, hostId),
     peerHostIds: async () => (await api<{ hostId: string }[]>("/api/fleet/peers")).map((p) => p.hostId),
   };
 }

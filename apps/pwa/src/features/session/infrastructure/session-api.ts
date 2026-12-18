@@ -5,10 +5,12 @@
  * für die Session-Fläche unerreichbar und ist inzwischen bei app/ und den Features.
  */
 import type { SessionAwareApi } from "../application/ports.ts";
+import type { Http } from "../../../shared/session/http.ts";
 import { createSessionHttpClient } from "./api.ts";
 
 export type { SessionAwareApi };
 
-export function sessionAwareApi(hostId?: string | null): SessionAwareApi {
-  return createSessionHttpClient(hostId);
-}
+export const createSessionAwareApi =
+  (http: Http) =>
+  (hostId?: string | null): SessionAwareApi =>
+    createSessionHttpClient(http, hostId);

@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createSessionHttpClient } from "../../../src/features/session/infrastructure/api.ts";
-import { sessionAwareApi } from "../../../src/features/session/infrastructure/session-api.ts";
+import { createSessionAwareApi } from "../../../src/features/session/infrastructure/session-api.ts";
+import { appHttp } from "../../../src/shared/session/http.ts";
+
+const sessionAwareApi = createSessionAwareApi(appHttp);
 
 /**
  * T112.104 — die Aufrufe, die die Session-Fläche bisher aus HubApi (shared/api.ts) bezog,
@@ -110,7 +113,7 @@ describe("Session-HTTP eines Hosts (T112.104)", () => {
   it("Flotte, Adapter, Anhänge und Code-Metadaten: GET mit Token im Header, auf dem Host", async () => {
     const fetchMock = vi.fn(async () => json({}));
     vi.stubGlobal("fetch", fetchMock);
-    const api = createSessionHttpClient("peer 1");
+    const api = createSessionHttpClient(appHttp, "peer 1");
     await Promise.all([api.fleet(), api.adapters(), api.adapterModels("a/b"), api.adapterUsage("codex"), api.attachment("x 1"), api.codeMeta("session=s1", "pfad/a.ts")]);
     expect(calls(fetchMock)).toEqual([
       ["/api/hosts/peer%201/fleet", undefined, undefined, "Bearer test-token"],
@@ -125,7 +128,7 @@ describe("Session-HTTP eines Hosts (T112.104)", () => {
   it("enhancePrompt: POST mit Adapter, Projekt und Text", async () => {
     const fetchMock = vi.fn(async () => json({ enhanced: "besser" }));
     vi.stubGlobal("fetch", fetchMock);
-    const api = createSessionHttpClient();
+    const api = createSessionHttpClient(appHttp);
     expect(await api.enhancePrompt("claude", "/p", "text")).toEqual({ enhanced: "besser" });
     expect(calls(fetchMock)).toEqual([["/api/prompt-enhance", "POST", JSON.stringify({ adapter: "claude", project: "/p", text: "text" }), "Bearer test-token"]]);
   });
@@ -133,7 +136,7 @@ describe("Session-HTTP eines Hosts (T112.104)", () => {
   it("Hier weiterarbeiten: POST an derselben Route — neues Ziel als adapter/model, Rückkehr als target, Rückholen als lead reclaim (EPIC-P117 T117.15)", async () => {
     const fetchMock = vi.fn(async () => json({ requestId: "r", from: "s1", to: "s2", state: "arrived" }));
     vi.stubGlobal("fetch", fetchMock);
-    const api = createSessionHttpClient();
+    const api = createSessionHttpClient(appHttp);
     const A = "b47a6c52-3d1e-4f7a-9b30-5c8e2d41a7f3";
     await api.handoverLead("s1", { requestId: A, target: { kind: "new", adapter: "claude", model: "opus" }, prompt: "weiter" });
     await api.handoverLead("s1", { requestId: A, target: { kind: "new", adapter: "claude", model: null }, prompt: "weiter" });
@@ -150,7 +153,7 @@ describe("Session-HTTP eines Hosts (T112.104)", () => {
   it("Objekt-URLs (Anhang, Code-Original, gelesenes Bild): roher fetch mit Token, Fehler mit Statuszahl", async () => {
     const fetchMock = vi.fn(async () => new Response(new Blob(["x"], { type: "image/png" })));
     vi.stubGlobal("fetch", fetchMock);
-    const api = createSessionHttpClient("peer");
+    const api = createSessionHttpClient(appHttp, "peer");
     expect(await api.attachmentUrl("a1")).toBe("blob:test-1");
     expect(await api.codeRawUrl("session=s1", "b.png", "abc")).toBe("blob:test-1");
     expect(await api.toolImageBlobUrl("session=s1", "b.png")).toBe("blob:test-1");
@@ -171,7 +174,7 @@ describe("Session-HTTP eines Hosts (T112.104)", () => {
   it("Freigaben dieser Session: Lesen mit Filter, Entscheiden per POST", async () => {
     const fetchMock = vi.fn(async () => json([{ id: "r1" }]));
     vi.stubGlobal("fetch", fetchMock);
-    const api = createSessionHttpClient("peer");
+    const api = createSessionHttpClient(appHttp, "peer");
     expect(await api.approvals("pending")).toEqual([{ id: "r1" }]);
     expect(await api.approvals()).toEqual([{ id: "r1" }]);
     expect(await api.decideApproval("r1", "reject", "zu riskant", { q: "nein" })).toEqual([{ id: "r1" }]);
@@ -189,7 +192,7 @@ describe("Session-HTTP eines Hosts (T112.104)", () => {
   it("eine hier entschiedene Freigabe zählt für das Erfolgssignal des Erststarts (EPIC-P57 T57.9)", async () => {
     const store = fakeStorage({ "ancientvoid.token": "test-token", "ancientvoid.firstRun": "armed" });
     vi.stubGlobal("fetch", async () => json({ id: "r1" }));
-    const api = createSessionHttpClient();
+    const api = createSessionHttpClient(appHttp);
     await api.decideApproval("r1", "approve");
     expect(store.get("ancientvoid.firstRun")).toBe("signal");
     store.set("ancientvoid.firstRun", "armed");
@@ -204,7 +207,7 @@ describe("Session-HTTP eines Hosts (T112.104)", () => {
   it("Umgebung einer Session: Status, Logs, Retry und Preview-Ticket auf dem Host", async () => {
     const fetchMock = vi.fn(async () => json({ ok: true }));
     vi.stubGlobal("fetch", fetchMock);
-    const api = createSessionHttpClient("peer");
+    const api = createSessionHttpClient(appHttp, "peer");
     // Unverändert zur alten Routung: die Session-Id steht roh im Pfad, der Dienst kodiert.
     expect(api.workspaceProxyBase("s 1", "svc/x")).toBe("/api/hosts/peer/sessions/s 1/workspace/services/svc%2Fx/proxy");
     await Promise.all([api.workspaceStatus("s1"), api.workspaceServiceLogs("s1", "svc/x"), api.workspaceRetry("s1"), api.workspacePreviewTicket("s1", "svc/x")]);

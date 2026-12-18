@@ -1,7 +1,6 @@
 import { TTS_MAX_TEXT_BYTES } from "@ancientvoid/contracts";
 /** Kopie aus shared/tts.ts (EPIC-P112 T112.72) — speak/status über settingsApi. */
-import { api } from "../../../shared/session/http.ts";
-import { getToken } from "../../../shared/session/token.ts";
+import type { Http } from "../../../shared/session/http.ts";
 
 /**
  * EPIC-P75 (ADR-0097): Chat vorlesen über den Hub-Proxy. Der Status kommt
@@ -12,23 +11,7 @@ import { getToken } from "../../../shared/session/token.ts";
  */
 export type TtsStatus = { available: boolean; engine?: string; language?: "de" | "en"; reason?: string; checkedMsAgo?: number };
 
-let status: Promise<TtsStatus> | null = null;
 
-function fetchStatus(): Promise<TtsStatus> {
-  return api<{ available: boolean; engine?: string; language?: "de" | "en"; reason?: string }>("/api/tts").catch(() => ({ available: false, reason: "Hub nicht erreichbar" }));
-}
-
-export function ttsStatus(): Promise<TtsStatus> {
-  status ??= fetchStatus();
-  return status;
-}
-
-/** BUG-0214-Analogie: nach dem Eintragen in den Einstellungen oder einem
- *  Dienst-Ausfall holt die App die Auskunft neu statt an der alten zu hängen. */
-export function refreshTtsStatus(): Promise<TtsStatus> {
-  status = fetchStatus();
-  return status;
-}
 
 /** Kleiner struktureller Ausschnitt — Tests Attrappen statt Lautsprecher. */
 interface TtsAudioSource {
@@ -73,20 +56,8 @@ export interface TtsPlayer {
 
 /** Wiedergabe-Steuereinheit: synthetisieren, abspielen, stoppen — prozessweit
  *  genau eine aktive Wiedergabe; wiederholter gleicher Text kommt aus dem Cache. */
-async function ttsSpeak(text: string): Promise<Blob> {
-  const res = await fetch("/api/tts", {
-    method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${getToken()}` },
-    body: JSON.stringify({ text }),
-  });
-  if (!res.ok) {
-    const body = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(body.error ?? `${res.status} ${res.statusText}`);
-  }
-  return res.blob();
-}
 
-export function createTtsPlayer(deps: { speak: (text: string) => Promise<Blob>; makeAudio: (url: string) => TtsAudioSource } = { speak: ttsSpeak, makeAudio: (url) => new Audio(url) as unknown as TtsAudioSource }): TtsPlayer {
+export function createTtsPlayer(deps: { speak: (text: string) => Promise<Blob>; makeAudio: (url: string) => TtsAudioSource }): TtsPlayer {
   const cache = new Map<string, string>();
   let current: { source: TtsAudioSource; url: string; end: (how: "finished" | "stopped") => void } | null = null;
 
@@ -132,5 +103,31 @@ export function createTtsPlayer(deps: { speak: (text: string) => Promise<Blob>; 
   };
 }
 
-/** Die eine Instanz der App (EventRow, ApprovalCard, Hörprobe). */
-export const ttsPlayer = createTtsPlayer();
+/** Status, Sprechen und Wiedergabe dieser App-Instanz (T112.127): der Zugang kommt herein. */
+export function createTtsService({ api, token }: Http) {
+  let status: Promise<TtsStatus> | null = null;
+  const fetchStatus = (): Promise<TtsStatus> =>
+    api<{ available: boolean; engine?: string; language?: "de" | "en"; reason?: string }>("/api/tts").catch(() => ({
+      available: false,
+      reason: "Hub nicht erreichbar",
+    }));
+  const speak = async (text: string): Promise<Blob> => {
+    const res = await fetch("/api/tts", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${token()}` },
+      body: JSON.stringify({ text }),
+    });
+    if (!res.ok) {
+      const body = (await res.json().catch(() => ({}))) as { error?: string };
+      throw new Error(body.error ?? `${res.status} ${res.statusText}`);
+    }
+    return res.blob();
+  };
+  return {
+    ttsStatus: (): Promise<TtsStatus> => (status ??= fetchStatus()),
+    /** BUG-0214-Analogie: nach dem Eintragen in den Einstellungen oder einem
+     *  Dienst-Ausfall holt die App die Auskunft neu statt an der alten zu hängen. */
+    refreshTtsStatus: (): Promise<TtsStatus> => (status = fetchStatus()),
+    ttsPlayer: createTtsPlayer({ speak, makeAudio: (url) => new Audio(url) as unknown as TtsAudioSource }),
+  };
+}

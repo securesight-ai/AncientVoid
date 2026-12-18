@@ -1,5 +1,5 @@
 import type { CodeFile, DiagnosticsResult, FileMeta, FileRange, FileTextUpdate, ProjectTrust, TreeListing } from "@ancientvoid/contracts";
-import { api, apiResponse } from "../../../shared/session/http.ts";
+import type { Http } from "../../../shared/session/http.ts";
 import { remoteHost } from "../../../shared/session/host.ts";
 import type { FilesApi } from "../application/ports.ts";
 
@@ -9,17 +9,18 @@ function hostPath(remote: string | null, path: string): string {
   return path.startsWith("/api/") ? `/api/hosts/${encodeURIComponent(remote)}/${path.slice(5)}` : path;
 }
 
-const clients = new Map<string | null, FilesApi>();
-
 /** EPIC-P46 (ADR-0058), T112.100 aus shared/api.ts. Ein Client je Host, damit Effekte ihn als stabil sehen. */
-export function filesApiFor(hostId: string | null | undefined): FilesApi {
-  const remote = remoteHost(hostId) ?? null;
-  let client = clients.get(remote);
-  if (!client) clients.set(remote, (client = createClient((path) => hostPath(remote, path))));
-  return client;
+export function createFilesApiFor(http: Http): (hostId: string | null | undefined) => FilesApi {
+  const clients = new Map<string | null, FilesApi>();
+  return (hostId) => {
+    const remote = remoteHost(hostId) ?? null;
+    let client = clients.get(remote);
+    if (!client) clients.set(remote, (client = createClient(http, (path) => hostPath(remote, path))));
+    return client;
+  };
 }
 
-function createClient(P: (path: string) => string): FilesApi {
+function createClient({ api, apiResponse }: Http, P: (path: string) => string): FilesApi {
   const at = (path: string) => `path=${encodeURIComponent(path)}`;
   return {
     codeTree: (target, path, offset = 0, ignored = false) => api<TreeListing>(P(`/api/code/tree?${target}&${at(path)}&offset=${offset}${ignored ? "&ignored=1" : ""}`)),

@@ -33,7 +33,7 @@ import {
 } from "../features/settings/infrastructure/device-status.ts";
 import { sendOrientationReport } from "../features/settings/infrastructure/device-report.ts";
 import { lockOrientation } from "../features/settings/infrastructure/orientation-lock.ts";
-import { checkedAgo, refreshTtsStatus, ttsPlayer } from "../features/settings/infrastructure/tts.ts";
+import { checkedAgo, createTtsService } from "../features/settings/infrastructure/tts.ts";
 import {
   defaultPreset,
   getPreset,
@@ -52,7 +52,7 @@ import {
 import {
   recordingSupported,
   speechRecognitionSupported,
-  sttStatus,
+  createSttStatus,
 } from "../features/settings/infrastructure/stt-support.ts";
 import {
   SIDEBAR_ENTRIES,
@@ -86,6 +86,8 @@ export type WireSettingsOpts = {
 };
 
 export function wireSettingsFeature(opts: WireSettingsOpts): void {
+  const { refreshTtsStatus, ttsPlayer } = createTtsService(appHttp);
+  const sttStatus = createSttStatus(appHttp);
   createSettingsFeature({
     window: {
       openPopout: opts.openPopout,
@@ -145,9 +147,10 @@ export function wireSettingsFeature(opts: WireSettingsOpts): void {
       deviceStatusLines: (status) => deviceStatusLines(status as Parameters<typeof deviceStatusLines>[0]),
       sendOrientationReport: (how, detail, status) =>
         sendOrientationReport(
-          how as Parameters<typeof sendOrientationReport>[0],
+          appHttp.token,
+          how as Parameters<typeof sendOrientationReport>[1],
           detail,
-          status as Parameters<typeof sendOrientationReport>[2],
+          status as Parameters<typeof sendOrientationReport>[3],
         ),
       lockOrientation,
     },

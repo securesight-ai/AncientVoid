@@ -1,5 +1,5 @@
 import type { LoopInfo, LoopTarget } from "@ancientvoid/contracts";
-import { api } from "../../../shared/session/http.ts";
+import type { Http } from "../../../shared/session/http.ts";
 import { remoteHost } from "../../../shared/session/host.ts";
 import type { LoopsClient } from "../application/ports.ts";
 
@@ -11,7 +11,7 @@ function hostPath(hostId: string | null, path: string): string {
 }
 
 /** EPIC-P19 (T112.97 aus shared/api.ts). */
-export function loopsClientFor(hostId: string | null): LoopsClient {
+function loopsClient(api: Http["api"], hostId: string | null): LoopsClient {
   const P = (path: string) => hostPath(hostId, path);
   return {
     loops: () => api<LoopInfo[]>(P("/api/loops")),
@@ -25,3 +25,5 @@ export function loopsClientFor(hostId: string | null): LoopsClient {
     },
   };
 }
+
+export const createLoopsClientFor = ({ api }: Http) => (hostId: string | null): LoopsClient => loopsClient(api, hostId);
