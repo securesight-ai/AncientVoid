@@ -42,6 +42,19 @@ describe("createHttp (T112.127: ein Zugang je App-Instanz)", () => {
     await expect(http.api("/api/z")).rejects.toMatchObject({ status: 403, code: "x" });
   });
 
+  it("eine Ablehnung des Hubs trägt ihren Satz und ihren Code am Fehler — message vor detail (EPIC-P117 T117.12)", async () => {
+    const http = createHttp({
+      token: () => "t",
+      send: async (path) =>
+        new Response(
+          JSON.stringify(path === "/satz" ? { error: "consent_stale", message: "Die Freigabe ist veraltet." } : { error: "x", detail: "Alt" }),
+          { status: 409 },
+        ),
+    });
+    await expect(http.api("/satz")).rejects.toMatchObject({ status: 409, error: "consent_stale", detail: "Die Freigabe ist veraltet." });
+    await expect(http.api("/detail")).rejects.toMatchObject({ status: 409, error: "x", detail: "Alt" });
+  });
+
   it("204 liefert undefined, stamped liefert den Zeitstempel", async () => {
     const http = createHttp({
       token: () => "t",
