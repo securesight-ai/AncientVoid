@@ -2,7 +2,10 @@
 
 Status: vorgeschlagen (EPIC-P117 T117.1, 17.12.2026; Gegenprüfung 17.12.2026 eingearbeitet;
 Nachtrag 17.12.2026 nach T117.7 und CLI-Help-Text, nach T117.9 die Freigabe umgesetzt, nach
-T117.10 das isolierte Ziel;
+T117.10 das isolierte Ziel, nach T117.14 der Führungswechsel; Stand 18.12.2026: T117.1–T117.16 sind
+auf `main`, die Live-Messungen vom 17.12.2026 belegen Claude mit `turnModel: "restart"` (T117.5) und
+`isolatedReview` (T117.10), §7 wartet auf P102, Messvergleich und Live-Abnahmen sind nach P000
+verschoben — Messwerte und Grenzen in der [Retro des Epics](../../epics/EPIC-P117-multi-modell-sessions.md#retro);
 Abnahme ist das Menschen-Gate am Epic-Ende) · Bezug: [EPIC-P117](../../epics/EPIC-P117-multi-modell-sessions.md),
 ADR-0018, ADR-0033, ADR-0039, ADR-0061, ADR-0074, ADR-0098, ADR-0114, ADR-0119, ADR-0122, ADR-0133,
 ADR-0146, PRD §8.5.
@@ -99,6 +102,13 @@ Altbestand ohne Hash gilt als „Hash unbekannt" und verhält sich wie bisher.
 der Träger der Tests. Claude und ACP bleiben `none`, bis ein Live-Beleg zeigt, dass der Adapter ein
 anderes Modell an genau einen Zug bindet; bis dahin meldet T117.5 den Strang für echte Adapter als
 blockiert. Voraussetzung für Claude ist außerdem BUG-0414 (`recover()` verliert das Modell).
+
+**Umgesetzt (T117.5, 17.12.2026):** An Claude Code 2.1.351 ist belegt, dass `--resume <id> --model B`
+auf B läuft, unter derselben native Session — Claude meldet seitdem `turnModel: "restart"`, ACP bleibt
+`none`. Die CLI behält das Einmal-Modell: ein Resume ohne `--model` läuft weiter auf B (PM117-1). Der
+Einmal-Prozess nimmt deshalb den Prompt als Argument und endet mit dem Zug, der nächste normale Start
+benennt die dauerhafte Wahl ausdrücklich (`--model A`), und ohne dauerhaft gewähltes Modell lehnt der
+Adapter den Einmalzug vor jedem Spawn ab. Messung mit Grenzen: [Retro des Epics](../../epics/EPIC-P117-multi-modell-sessions.md#retro).
 
 ### 3. Zweitmeinung (Strang B)
 
@@ -355,10 +365,19 @@ Führung, manuell, neu und als Rückkehr:
   nutzen bestehende Wege.
 - **Fremdhost-Ziele** (Aufrufer der Klasse `fleet`) sind für Einmalwahl, Zweitmeinung und Führung gesperrt, bis ADR-0119 und ADR-0122 umgesetzt sind.
 - **Alt-Hub, neuer Client**: ein Hub ohne die Fähigkeit würde `model` und `lead` still verwerfen; die PWA bietet die Wahl deshalb nur, wenn der Hub `turnModel`/`isolatedReview` meldet, und wertet das Echo aus (`session.steer.model` bzw. den Link).
-- **Offen, live zu belegen**: ob Claude `--resume` ein anderes Modell an einen Zug bindet; das gehört als
-  Menschenabnahme nach P000, bis dahin bleibt die Einmalwahl an Claude gesperrt. Die Schalter der
-  Isolation sind gemessen (T117.10) — die Bestätigung im Lauf ersetzt niemanden, der sie am eigenen
-  Rechner einmal gegen einen Köder prüft; der Lauf durch den echten Hub-Runner ist nicht automatisch belegt.
+- **Live belegt (17.12.2026, Claude Code 2.1.351):** `--resume <id> --model B` bindet B an den Zug
+  (T117.5) — Claude meldet `turnModel: "restart"`; die Isolationsform hielt in sechs Läufen mit Köder
+  (T117.10) — Claude meldet `isolatedReview`. Messwerte und Grenzen stehen in der
+  [Retro des Epics](../../epics/EPIC-P117-multi-modell-sessions.md#retro) (AC-P117-1, AC-P117-6).
+  **Offen** und nach P000 verschoben (T000.63, T000.64) bleibt die Abnahme am eigenen Rechner und
+  unter dem Hub-Runner: nicht gemessen sind der Abbruch mitten im Einmalzug, Hooks installierter
+  Plugins und verwaltete Einstellungen. Der Lauf durch den echten Hub-Runner ist nicht automatisch
+  belegt; die Bestätigung im Lauf ersetzt niemanden, der die Form am eigenen Rechner gegen einen Köder
+  prüft.
+- **Offline (§5), Stand 18.12.2026:** belegt sind die Zweitmeinung (`second-opinion.spec.ts`) und die
+  gesperrte Einmalwahl (`modus-modell.spec.ts`). Die Führung hat weder Zeitstempel noch Sperre vor dem
+  Versand — offen als T117.21, bis §5 umgesetzt oder eingeschränkt ist.
+- **Empfehlung (§7):** nicht umgesetzt. Ohne Port bleibt die Wahl manuell; T117.18/19 warten auf P102.
 
 ## Nachtrag T117.14 (17.12.2026) — wie §4 umgesetzt ist
 

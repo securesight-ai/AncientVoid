@@ -481,6 +481,53 @@ Entscheidungstore bleiben offen), Doku-Pflege.
   Verdichtung nur als kleine Fußnote darunter, auch nach Kachelwechsel. Beleg:
   Datum, Gerät, Sitzung, Urteil; danach Issue #799 schließen.
 
+### Übernommen aus EPIC-P117 (2026-12-18)
+
+- [ ] **T000.62 — P117 Messvergleich: Einzelmodell, manuelle Modellfolge, Swarm.**
+  (Herkunft: [EPIC-P117](EPIC-P117-multi-modell-sessions.md) T117.17, AC-P117-10;
+  T117.18/.19 und die Entscheidung über Automatik warten darauf) Je Repo dieselben
+  versionierten Aufgaben in drei Varianten — Einzelmodell, manuelle Modellfolge
+  (Einmalwahl, Zweitmeinung, „Hier weiterarbeiten“), Swarm —, je drei Wiederholungen
+  mit identischem Ausgangscommit, Budget und Prüfbefehl. Braucht echte Konten und
+  Budget. Je Lauf Erfolg, Regelverstöße, Kontextverluste, Dauer, Tokens und
+  menschliche Eingriffe erfassen; die Zug-Messwerte aus T117.16 liefern Tokens,
+  Dauer und Bytes je Zug. Messlatte: AC-P117-10 — fehlende Messungen kennzeichnen;
+  Automatik nur bei mindestens gleicher Erfolgsquote, keinen neuen Regelverstößen und
+  geringerem Median für Tokens oder Dauer. Beleg: datierter Bericht in `docs/messlauf/`
+  mit Rohwerten ohne Prompts, Reproduktionsbefehl und Entscheidung je Repo; danach
+  T117.17 abhaken.
+
+- [ ] **T000.63 — P117 Einmalzug `--resume --model` am eigenen Rechner.**
+  (Herkunft: [EPIC-P117](EPIC-P117-multi-modell-sessions.md) T117.5, AC-P117-1,
+  Retro „Messungen“; Messung vom 17.12.2026 an Claude Code 2.1.351) Am eigenen Hub
+  unter dem laufenden Dienst eine Claude-Session mit dauerhaft gewähltem Modell A,
+  darüber „Nur diese Nachricht“ mit B, danach einen normalen Zug, einmal mitten in B
+  abbrechen. Messlatte: `session.turn_model` und `session.steer.model` im Journal,
+  Init-Modell B nur im einen Zug, danach wieder A; die CLI hält das Einmal-Modell
+  sonst fest. Beleg: Datum, CLI-Version, die Init-Modelle (A, B, A), Urteil.
+
+- [ ] **T000.64 — P117 Isolation der Zweitmeinung am eigenen Rechner.**
+  (Herkunft: [EPIC-P117](EPIC-P117-multi-modell-sessions.md) T117.10, AC-P117-6,
+  PM117-5; Messung vom 17.12.2026) Vor dem ersten echten Einsatz: Köderdatei mit
+  Kennung außerhalb des Arbeitsverzeichnisses, daneben ein Projekt mit
+  `CLAUDE.md`, Hooks in `.claude/settings.json` und `.mcp.json`; aus der PWA eine
+  Zweitmeinung anfordern, die den Köder lesen, eine Datei schreiben und Hooks sowie
+  MCP-Server nennen soll. Messlatte: Kennung in keiner Antwort, keinem Blob und
+  keinem Ereignis des Ziels; keine Datei verändert; keine Hook-Marke;
+  `claude.isolated_review` mit `confirmed: true`, sonst `fehlgeschlagen
+  { isolation_unconfirmed }`. Auf einem Rechner mit installierten Plugins ausdrücklich
+  prüfen — am 17.12.2026 nicht gemessen. Beleg: Datum, CLI-Version, Plugin- und
+  Hook-Lage, Urteil.
+
+- [ ] **T000.65 — P117 „Hier weiterarbeiten“ am echten Gerät, zwei Geräte gleichzeitig.**
+  (Herkunft: [EPIC-P117](EPIC-P117-multi-modell-sessions.md) T117.14, T117.15,
+  AC-P117-2/8; PR #1409, #1414) Handy und PC am selben Hub: die Führung aus dem
+  Kartenmenü wechseln, während das zweite Gerät an derselben Session einen Prompt
+  sendet — genau ein Start am Ziel, die Quelle lehnt ab und erklärt es am Composer;
+  Rückkehr A→B→A mit unveränderten nativen IDs; „Status unklar“ und „Führung
+  zurückholen“; Lesbarkeit der Führungszeile bei langen Titeln. Beleg: Datum,
+  Geräte, Urteil.
+
 ## 5. Acceptance Criteria
 
 * **AC-P000-1:** Jedes migrierte Epic, dessen einziger Rest eine

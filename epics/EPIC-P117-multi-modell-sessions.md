@@ -1,6 +1,6 @@
 # EPIC-P117 — Modellwahl pro Nachricht, Zweitmeinung und gemeinsame Arbeitssession
 
-**Status:** in Umsetzung (Nutzerauftrag 17.12.2026: autonom bis zum Abschluss) — Startcheck und ADR-0155 stehen (T117.1) · **Phase:** P117 · **Dauer:** grob 3–5 Entwicklungswochen ohne Wartezeit auf P102 · **Tracker:** [#1342](https://github.com/securesight-ai/AncientVoid/issues/1342).
+**Status:** in Umsetzung — 16 Karten umgesetzt (T117.1–T117.16, 17.–18.12.2026); offen: T117.17 Messvergleich und Live-Abnahmen (Menschenabnahme, nach P000 verschoben: T000.62–T000.65), T117.18/.19 warten auf P102, T117.20/.21 Nacharbeit aus der Retro · **Phase:** P117 · **Dauer:** geplant 3–5 Entwicklungswochen; 16 Karten in zwei Tagen, der Rest wartet auf P102 und P000 · **Tracker:** [#1342](https://github.com/securesight-ai/AncientVoid/issues/1342).
 **Abhängigkeit:** [P116 Release und Versionierung](EPIC-P116-release-und-versionierung.md) ist ein offener Planungsentwurf. Das Gating „Umsetzung erst nach grünem Vorgänger" hat die Entwicklerin am 17.12.2026 für dieses Epic ausdrücklich außer Kraft gesetzt (Auftrag: „sobald Epic 117 in main ist, sauber abarbeiten"). P102 bleibt Voraussetzung für T117.18 und T117.19.
 
 Startcheck am 17.12.2026 (T117.1) auf origin/main `31172f3ab`:
@@ -175,13 +175,19 @@ Ein übersprungener Fall bleibt offen.
 ### D — Wirkung und Routing
 
 - [x] **T117.16** Nach 6, 12 und 15, P56-Auswertung (K5/K7, AC9). Je technischer Zug einmal Modellquelle, Tokens, Dauer und übertragene Bytes ausweisen. `session-usage-links.test.ts` prüft Spiegelung, fehlende Werte und Replay. Keine Kostenschätzung ohne Datenbasis. Umgesetzt 18.12.2026: PR #1441.
-- [ ] **T117.17** Nach 16, P90-Vergleich (K7/K8, AC10). Vergleich aus §5 durchführen und datierten Bericht in docs/ verlinken. Lokale Aufbereitung aus P89 nur bei vorhandenem Modell als eigene Variante ausweisen.
-- [ ] **T117.18** Nach 17 und verfügbarer P102-Entscheidungsfunktion (K7, AC11). Empfehlung mit Grund, Kontingent und manueller Übersteuerung anbieten. `session-routing.test.ts` prüft abwesenden Router und verbotene Ziele. Kein zweiter Router.
+- [ ] **T117.17** Nach 16, P90-Vergleich (K7/K8, AC10). Vergleich aus §5 durchführen und datierten Bericht in docs/ verlinken. Lokale Aufbereitung aus P89 nur bei vorhandenem Modell als eigene Variante ausweisen. — nach P000 verschoben (T000.62; mit ihr die Live-Abnahmen T000.63–T000.65, 18.12.2026): Der Vergleich braucht echte Konten und Budget, die Live-Abnahmen den eigenen Rechner und zwei Geräte. Abgehakt wird nur in P000.
+- [ ] **T117.18** Nach 17 und verfügbarer P102-Entscheidungsfunktion (K7, AC11). Empfehlung mit Grund, Kontingent und manueller Übersteuerung anbieten. `session-routing.test.ts` prüft abwesenden Router und verbotene Ziele. Kein zweiter Router. — wartet auf P102 (Stand 18.12.2026).
 - [ ] **T117.19** Nach 18 und positiver Auswertung (K7/K8, AC11). Opt-in nur für freigegebene native Einzelzüge. `session-routing.spec.ts` prüft Standard „Manuell“, Empfehlung, Opt-in, Widerruf und erschöpftes Kontingent. Anbieterwechsel bleibt bestätigungspflichtig.
+
+### E — Nacharbeit aus der Retro
+
+- [ ] **T117.20** Nach 12 und 15, Desktop-Lauf (K2, AC1/3/8). Die drei Abläufe im Desktop-Verlauf belegen: `@desktop`-Fälle für „Nur diese Nachricht“ in `modus-modell.spec.ts`, für die Zweitmeinung in `second-opinion.spec.ts` und für „Hier weiterarbeiten“ in `session-continuation.spec.ts`. Heute laufen die drei Specs nur im Projekt `mobile`. Nachtrag der Retro vom 18.12.2026 (§7, zweiter Punkt).
+- [ ] **T117.21** Nach 15, Offline-Fall der Führung (K10, AC3). ADR-0155 §5 verspricht letzten Stand mit Zeitstempel und gesperrten Versand auch für die Führung; `LeadHandover.tsx` zeigt ohne Verbindung nur den Fehler. Entweder wie bei der Zweitmeinung umsetzen und in `session-continuation.spec.ts` belegen oder §5 auf Zweitmeinung und Einmalwahl einschränken (ADR-Entscheidung). Nachtrag der Retro vom 18.12.2026.
 
 Nach T117.1 zuerst T117.2 und T117.7 bearbeiten. T117.4 braucht beide Pfade. D blockiert die manuelle
 Nutzung nicht. Fehlt P102, bleibt D offen. Bei negativem Vergleich die
-Entscheidung über Automatik mit Messwerten vorlegen, T117.19 nicht abhaken.
+Entscheidung über Automatik mit Messwerten vorlegen, T117.19 nicht abhaken. T117.20 und T117.21 sind
+frei.
 
 ## 5. Acceptance Criteria (AC-P117-k)
 
@@ -215,8 +221,136 @@ sich auf die folgenden Zeilen.
 
 ## 7. Definition of Done
 
-- [ ] Alle Karten und AC mit Beleg, keine offenen Agentenreste. ADR, Rückwärtskompatibilität und Wiederanlauf auf Altbestand nachgewiesen.
-- [ ] Alle Aktionen im normalen mobilen und Desktop-Verlauf erreichbar. Jede neue UI-Funktion und jeder Ablauf mit Spec in `e2e/specs/`, Inventar und Bedienhilfe aktualisiert. Übersetzungen vollständig.
-- [ ] K2, K5, K7, K8 und K10 belegt. `npm run gate` lokal grün. GitHub-Checks verify und e2e-pr am Abschluss-PR sowie vollständige E2E- und K8-Evidenz gemäß [CI-Runbook](../docs/ci-runbook.md) für den integrierten Stand prüfen. Skips und Umgebungsfehler zählen nicht als Erfolg.
-- [ ] Falls echte Geräte oder Konten zusätzlich nötig sind, Menschenabnahme mit Prüfweg nach [P000](EPIC-000-testsuite-fuer-menschen.md) verschieben und hier vermerken.
-- [ ] Defekt-PRs mit Fixes-Verweis, Issues gesichtet, #1342 aktualisiert, Retro, Index und Status abgeglichen, `npm run check:epics` grün.
+Stand 18.12.2026 nach Merge von #1440 (`main` `d2f459fcc`). Häkchen nur, wo der Beleg steht.
+
+- [ ] Alle Karten und AC mit Beleg, keine offenen Agentenreste. ADR, Rückwärtskompatibilität und
+  Wiederanlauf auf Altbestand nachgewiesen. — 16 Karten und 8 von 11 AC sind vollständig belegt
+  ([Retro](#retro)); Agentenreste: T117.18/.19 (P102), T117.20/.21. Rückwärtskompatibilität und
+  Altbestand: `packages/contracts/test/harness/turn-choice.test.ts` („Altformat: ohne model
+  unverändert…“), `apps/hub/test/features/sessions/session-links.test.ts` („Altbestand ohne
+  Verknüpfung führt sich selbst…“, „Snapshot plus Rest…“).
+- [ ] Alle Aktionen im normalen mobilen und Desktop-Verlauf erreichbar. Jede neue UI-Funktion und
+  jeder Ablauf mit Spec in `e2e/specs/`, Inventar und Bedienhilfe aktualisiert. Übersetzungen
+  vollständig. — Mobil belegt: `modus-modell.spec.ts`, `second-opinion.spec.ts`,
+  `session-continuation.spec.ts` (alle drei nur im Projekt `mobile`). Inventar in #1410, #1414,
+  #1440; Bedienhilfe in #1414 und #1440; `check:i18n` grün. Nicht belegt: der Desktop-Verlauf
+  (T117.20) und die Aktionen aus T117.18/.19.
+- [ ] K2, K5, K7, K8 und K10 belegt. `npm run gate` lokal grün. GitHub-Checks verify und e2e-pr am
+  Abschluss-PR sowie vollständige E2E- und K8-Evidenz gemäß [CI-Runbook](../docs/ci-runbook.md) für
+  den integrierten Stand prüfen. Skips und Umgebungsfehler zählen nicht als Erfolg. — **Gate-Lauf
+  18.12.2026 auf `main` `d2f459fcc` (Wegwerf-Worktree, Node 26.13.1, 16 Kerne): rot, `GATE exit=1`.**
+  Alle `check:*`, Typecheck und Lint grün. `npm test`: 764 Dateien, 6028 Tests grün, 1 Datei und 11
+  Tests übersprungen (`device-real.test.ts`, `search.test.ts`, `server-search.test.ts` brauchen
+  Emulator, `qmd` und ein Embedding-Modell). `npm run test:e2e`: 1134 bestanden, 2 failed, 51
+  skipped — davon 50 `@desktop`/`@tablet`-Fälle außerhalb ihres Projekts und ein echter Skip
+  (`android-device.spec.ts:57`, echtes Gerät). Die zwei Fälle: `e2e/specs/voice-local.spec.ts:123`
+  und `e2e/specs/repo-galaxie.spec.ts:115`, isoliert je 5 von 5 grün (2,2–2,7 s), im vollen Lauf mit
+  zwei Workern am geteilten Rechner rot. `repo-galaxie.spec.ts:115` ist als lastabhängig in
+  [BUG-0415](../bugs/bug-0415-gate-teardown-enotempty-hubtests.md) beschrieben,
+  `voice-local.spec.ts:123` ist neu; kein P117-Code liegt im Pfad. Nach CI-Runbook §3 sind das
+  Test-Defekte, kein Pass. K8: Nightly 50279213642 auf `4cf39f86b` grün einschließlich `k8`; für
+  `d2f459fcc` steht der nächste Nightly aus. Verify und e2e-pr am Abschluss-PR: siehe dort.
+- [x] Falls echte Geräte oder Konten zusätzlich nötig sind, Menschenabnahme mit Prüfweg nach
+  [P000](EPIC-000-testsuite-fuer-menschen.md) verschieben und hier vermerken. — 18.12.2026:
+  T000.62–T000.65 in P000, Vermerk an T117.17.
+- [ ] Defekt-PRs mit Fixes-Verweis, Issues gesichtet, #1342 aktualisiert, Retro, Index und Status
+  abgeglichen, `npm run check:epics` grün. — Bis auf den Fixes-Verweis erfüllt (18.12.2026): Retro,
+  Index und Status stehen, `check:epics` grün, #1342 hat den Stand als Kommentar, die Issues sind
+  gesichtet (#1374 und #1394 geschlossen, #1442, #1444 und #1445 offen). #1393 trägt
+  `Fixes #1374`; #1432 (BUG-0418) trägt keinen Fixes-Verweis, das Issue war deshalb offen
+  geblieben. Abschluss-PR #1447.
+
+## Retro
+
+Stand 18.12.2026 nach Merge von #1440 (`main` `d2f459fcc`), Nutzerauftrag vom 17.12.2026 („autonom
+bis zum Abschluss“). Zeitraum 17.–18.12.2026: 132 Commits auf `main` mit P117-Bezug (90 ohne
+Merge-Commits; 53 `^`, 2 `!`, 35 `.`) und 16 Karten-PRs (#1376, #1377, #1378, #1380, #1382, #1390,
+#1391, #1392, #1397, #1407, #1409, #1410, #1411, #1414, #1440, #1441). Belege sind Testnamen auf
+`main`. Berichte und Rohdaten der Karten liegen außerhalb des Repos und sind nicht dauerhaft; was
+bleibt, steht hier und in P000. Funde während der Phase: [BUG-0414](../bugs/bug-0414-claude-recover-verliert-modell.md)
+(behoben, #1393), [BUG-0418](../bugs/bug-0418-stopping-ohne-wiederanlauf.md) (behoben, #1432),
+[BUG-0420](../bugs/bug-0420-popout-eigene-session-fremd.md) (offen, [#1442](https://github.com/securesight-ai/AncientVoid/issues/1442)),
+BUG-0421 (offen, [#1445](https://github.com/securesight-ai/AncientVoid/issues/1445), Akte in #1446).
+
+### Ak-Matrix
+
+| AC | Stand | Beleg | Bemerkung |
+|---|---|---|---|
+| AC-P117-1 | 🟢 erfüllt | #1380 `packages/adapters/dummy/test/turn-model.test.ts` („A/B/A über steer…“, „Fehler im Zug B…“); #1391 `apps/hub/test/features/sessions/turn-choice.test.ts` („6 · A/B/A durch den Hub…“); #1397 `turn-choice-claude.integration.test.ts` (A/B/A, Fehler, Abbruch, Ablehnung ohne dauerhafte Wahl); #1410 `e2e/specs/modus-modell.spec.ts` (Init-Modelle opus, sonnet, opus) | Lauf unter dem tmux-Runner des Hubs nicht live belegt → T000.63 |
+| AC-P117-2 | 🟢 erfüllt | #1391 `turn-choice.test.ts` („1 · Doppelklick… genau 1 Zustellung“, „2 · Anderer Inhalt unter gleicher ID → input conflict“, „7 · Crash zwischen Versand und Ack“) | Zwei Geräte gleichzeitig am echten Gerät → T000.65 |
+| AC-P117-3 | 🟡 teilweise | #1440 `e2e/specs/second-opinion.spec.ts` („offline: letzter Stand mit Zeitstempel, Senden und Abbruch gesperrt“); #1410 `modus-modell.spec.ts` (Einmalwahl offline gesperrt) | Führung ohne Offline-Fall: `session-continuation.spec.ts` hat keinen, `LeadHandover.tsx` zeigt nur den Fehler, ADR-0155 §5 verspricht auch hier Zeitstempel und Sperre (am Code gelesen, nicht im Browser gesehen) → T117.21 |
+| AC-P117-4 | 🟢 erfüllt | #1378 `apps/hub/test/features/sessions/session-links.test.ts` („Vollständiges Replay…“, „Snapshot plus Rest…“); #1409 `handover-lead.integration.test.ts` („2 Unterbrechung… kein automatischer Start, höchstens ein Schreiber“, „5 Unklarer Start“, „8 Rückholung“); #1411 `review-session.integration.test.ts` („Wiederanlauf“) | |
+| AC-P117-5 | 🟢 erfüllt | #1392 `review-consent.integration.test.ts` („geänderte Revision: r1 in der Vorschau, r2 beim Versand → 409 consent_stale/revision_changed, null Aufrufe; neue Vorschau → genau einer“) | |
+| AC-P117-6 | 🟢 erfüllt | #1407 `review-isolation.integration.test.ts` („Schreibversuch auf eine Testdatei…“, „Lesefalle außerhalb der Auswahl…“, „gesperrter Adapter…“) | Hooks installierter Plugins und verwaltete Einstellungen nicht gemessen → T000.64 |
+| AC-P117-7 | 🟢 erfüllt | #1411 `review-session.integration.test.ts` („Verspätetes Ergebnis: … Zustand bleibt `abgebrochen`, `session.second_opinion_late` journalisiert, kein `result`, keine Steuerung der Quelle“) | Modell und Arbeitsbaum der Quelle nur indirekt belegt (kein weiterer Steer, kein Start an der Quelle) |
+| AC-P117-8 | 🟢 erfüllt | #1409 `handover-lead.integration.test.ts` („1 Ablauf…“, „2 … höchstens ein Schreiber“, „3 Parallel vom zweiten Gerät…“, „4 Sicherer Fehlschlag…“) | |
+| AC-P117-9 | 🟢 erfüllt | #1441 `apps/hub/test/features/sessions/session-usage-links.test.ts` („Spiegelung…“, „fehlende Werte bleiben null…“) | |
+| AC-P117-10 | 🔴 offen | — | T117.17 nicht durchgeführt; braucht echte Konten und Budget → nach P000 verschoben (T000.62) |
+| AC-P117-11 | 🟡 teilweise | #1441 liefert die Messwerte je Zug (Modellquelle, Tokens, Bytes); ADR-0155 §7 entwirft Prüfung und Opt-in | Keine automatische Wahl im Produkt; Hub-Prüfung vor Zustellung und `session-routing.spec.ts` fehlen (T117.18/.19, P102). PM117-9 ist nicht geprüft |
+
+8 🟢, 2 🟡, 1 🔴, 0 ⚪.
+
+**Messungen vom 17.12.2026** (Claude Code 2.1.351, ein Rechner, ein Konto):
+
+- Einmalzug (#1397), sechs Aufrufe: `--resume <id> --model B` meldet in der Init-Zeile B unter
+  derselben native Session; ein Resume ohne `--model` läuft weiter auf B; ein unbekanntes Modell
+  endet mit `is_error: true` und Exit 1, ohne stillen Rückfall. Nicht gemessen: Abbruch mitten im
+  B-Zug.
+- Isolation (#1407), sechs Läufe mit Köder, Fallen und Hook-Markern: null Werkzeugdefinitionen im
+  API-Auftrag (Kontrolllauf 12), keine Datei angelegt oder verändert, kein Hook-Befehl, kein
+  MCP-Server verbunden, Anmeldung gehalten. Nicht gemessen: Hooks installierter Plugins,
+  verwaltete Einstellungen.
+
+### Premortem
+
+1 eingetreten, 7 nicht eingetreten, 1 nicht geprüft. **PM117-1** zeigte sich am Verhalten der CLI
+(das Einmal-Modell klebt); die Umsetzung wirkt dagegen (A beim nächsten normalen Start ausdrücklich,
+Ablehnung ohne dauerhafte Wahl). PM117-2 bis PM117-8 traten nicht ein, je durch die Tests der
+Ak-Matrix belegt. PM117-9 bleibt mit T117.18/.19 ungeprüft.
+
+### Erkenntnisse
+
+1. Die Live-Messung vor dem Bau widerlegte die Annahme des ADR. ADR-0155 ging davon aus, dass
+   `--resume` keinen Modellwechsel annimmt; am 17.12.2026 lief `--resume <id> --model B` auf B.
+   Beleg: #1397, `turn-choice-claude.integration.test.ts` „ohne dauerhaft gewähltes Modell lehnt der
+   Adapter vor jedem Spawn ab“.
+2. Isolation gilt nur für das, was gemessen war. Der Adapter meldet `isolatedReview` nach der
+   Init-Zeile des Laufs, nicht nach dem übergebenen Argv. Beleg: #1407,
+   `review-isolation.integration.test.ts` „ohne Bestätigung aus der Init-Zeile…“.
+3. Das PR-Gate `e2e-pr` fing eine Regression vor dem Merge: #1440 fror das Popout-Fenster ein, alle
+   vier Shards rot; behoben mit `da235df1c`. Nebenbei gesehen und nicht untersucht:
+   `second-opinion.spec.ts:90` war im lokalen Parallellauf einmal rot, isoliert 3/3 grün. Dabei
+   sichtbar geworden: BUG-0420.
+4. Die Basis wanderte unter den Karten: 17 Merge-Commits „main in den T117.x-Zweig holen“ (T117.12
+   allein sechs); #1440 kollidierte in `apps/pwa/src/shared/session/http.ts` mit T112.127 Teil 1
+   (#1439), aufgelöst in `d479db36d`, in `57eef6156` mit einem Test gehalten. Zwei Epics legten
+   dieselbe Datei um, ohne einander zu kennen.
+5. 53 Commits tragen `^`, ihre PR-Körper sagen „`npm run gate` nicht gefahren (kein Auftrag)“
+   (#1390, #1414, #1440, #1441); `docs/commit-notation.md` verlangt für `^` das grüne Gate. Der
+   Gate-Lauf auf `main` vom 18.12.2026 (§7) ist bis auf zwei lastabhängige E2E-Fälle grün — er
+   belegt den integrierten Stand, rückwirkend und nicht je Commit.
+
+### Action Items
+
+- AI-P117-1: Messvergleich Einzelmodell / manuelle Modellfolge / Swarm (AC-P117-10) — zurück als:
+  [P000](EPIC-000-testsuite-fuer-menschen.md) T000.62; T117.18/.19 und die Entscheidung über
+  Automatik warten darauf.
+- AI-P117-2: Einmalzug und Isolation am eigenen Rechner gegen einen Köder prüfen — zurück als: P000
+  T000.63 und T000.64.
+- AI-P117-3: „Hier weiterarbeiten“ am echten Gerät, zwei Geräte gleichzeitig — zurück als: P000
+  T000.65.
+- AI-P117-4: Empfehlung, Opt-in und Hub-Prüfung vor Zustellung (AC-P117-11, PM117-9) — zurück als:
+  T117.18 und T117.19 in diesem Epic, Voraussetzung P102.
+- AI-P117-5: Desktop-Lauf der drei Abläufe belegen — zurück als: T117.20.
+- AI-P117-6: Offline-Fall der Führung belegen oder ADR-0155 §5 einschränken — zurück als: T117.21
+  mit Nachtrag in ADR-0155.
+- AI-P117-7: Das Popout-Fenster behandelt die eigene Session als fremd — zurück als:
+  [BUG-0420](../bugs/bug-0420-popout-eigene-session-fremd.md), Issue
+  [#1442](https://github.com/securesight-ai/AncientVoid/issues/1442).
+- AI-P117-9: Die zwei lastabhängigen E2E-Fälle des Gate-Laufs (§7) untersuchen — zurück als:
+  BUG-0421 für `voice-local.spec.ts:123`, Issue
+  [#1445](https://github.com/securesight-ai/AncientVoid/issues/1445), Akte in #1446;
+  `repo-galaxie.spec.ts:115` steht in BUG-0415.
+- AI-P117-8: Für `^` klären, ob die CI das lokale Gate ersetzt — zurück als: Entscheidung in
+  `docs/commit-notation.md`, Issue
+  [#1444](https://github.com/securesight-ai/AncientVoid/issues/1444).
