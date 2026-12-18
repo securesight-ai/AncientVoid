@@ -99,7 +99,7 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
   const readNativeIdFromWorkerLog = opts.readNativeIdFromWorkerLog;
 
   uc.workspace = new SessionWorkspaceGroup({
-    live: rt.live, store: rt.store, registry: rt.registry, db: rt.db,
+    live: rt.live, store: rt.store, registry: rt.registry, repo: rt.repo,
     queue: rt.queue, uncertainQueue: rt.uncertainQueue, inFlightInputs: rt.inFlightInputs,
     collaborators: rt.collaborators, logger: rt.logger, metrics: rt.metrics,
     worktrees: rt.worktrees, workspaces: rt.workspaces, workspaceServices: rt.workspaceServices,

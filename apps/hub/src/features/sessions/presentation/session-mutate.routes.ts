@@ -6,6 +6,7 @@ import { SaveDraftInput } from "@ancientvoid/contracts";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { DraftStore } from "../application/draft-store.ts";
+import type { DraftRepository } from "../application/ports.ts";
 import type { SessionsService } from "../application/sessions-service.ts";
 import type { SessionsRouteDeps } from "./route-deps.ts";
 
@@ -13,8 +14,9 @@ export function registerSessionMutateRoutes(
   app: FastifyInstance,
   api: SessionsService,
   ctx: SessionsRouteDeps,
+  draftRepo: DraftRepository,
 ): void {
-  const { deps, hostId, callerLabel } = ctx;
+  const { hostId, callerLabel } = ctx;
 
   // "Ins Projekt übernehmen": commit the session worktree and merge it
   // into the project checkout. 409 with a reason the user can act on.
@@ -76,7 +78,7 @@ export function registerSessionMutateRoutes(
   });
 
   // T8.4 (ADR-0025): the shared, revisioned draft of a session.
-  const drafts = new DraftStore(deps.db);
+  const drafts = new DraftStore(draftRepo);
   app.get("/api/sessions/:id/draft", async (req, reply) => {
     const { id } = req.params as { id: string };
     if (!api.get(id)) return reply.code(404).send({ error: "unknown session" });

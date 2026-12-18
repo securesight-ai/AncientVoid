@@ -1,6 +1,7 @@
 /**
  * EPIC-P101 T101.22 — Sessions-Feature (D4: ein Parameter, Felder Pflicht).
  */
+import { createSqliteDrafts } from "./infrastructure/sqlite-draft-repository.ts";
 import type { FastifyInstance } from "fastify";
 import type { HubMetrics } from "@ancientvoid/contracts";
 import type { SessionsApi } from "./application/api.ts";
@@ -39,6 +40,7 @@ export function createSessionsFeature(deps: SessionsDeps): SessionsFeature {
       registerSessionsRoutes(app, api, ctx, opts?.pcLive, {
         isProjectPathAllowed: deps.isProjectPathAllowed,
         ensureProjectDir: deps.ensureProjectDir,
+        drafts: createSqliteDrafts(ctx.deps.db),
       });
       registerCompactionSettingsRoutes(app, ctx);
       registerSessionRulesRoutes(app, { sessions: api });

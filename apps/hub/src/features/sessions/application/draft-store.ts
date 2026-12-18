@@ -1,14 +1,5 @@
 import type { SaveDraftInput, SessionDraft } from "@ancientvoid/contracts";
-import type { SessionsDb } from "./ports.ts";
-
-interface DraftRow {
-  session_id: string;
-  text: string;
-  attachment_ids: string;
-  revision: number;
-  updated_at: string;
-  device: string | null;
-}
+import type { DraftRepository } from "./ports.ts";
 
 export type SaveDraftResult = { ok: true; draft: SessionDraft } | { ok: false; conflict: SessionDraft };
 
@@ -18,16 +9,16 @@ export type SaveDraftResult = { ok: true; draft: SessionDraft } | { ok: false; c
  * nothing is overwritten silently. An empty save deletes the draft.
  */
 export class DraftStore {
-  private readonly db: SessionsDb;
+  private readonly repo: DraftRepository;
 
-  constructor(db: SessionsDb) {
-    this.db = db;
+  constructor(repo: DraftRepository) {
+    this.repo = repo;
   }
 
   get(sessionId: string): SessionDraft {
-    const row = this.db.prepare("SELECT * FROM drafts WHERE session_id = ?").get(sessionId) as unknown as DraftRow | undefined;
+    const row = this.repo.find(sessionId);
     if (!row) return { sessionId, text: "", attachmentIds: [], revision: 0, updatedAt: null, device: null };
-    return { sessionId, text: row.text, attachmentIds: JSON.parse(row.attachment_ids) as string[], revision: row.revision, updatedAt: row.updated_at, device: row.device };
+    return { sessionId, text: row.text, attachmentIds: JSON.parse(row.attachmentIds) as string[], revision: row.revision, updatedAt: row.updatedAt, device: row.device };
   }
 
   save(sessionId: string, input: SaveDraftInput, device: string | null): SaveDraftResult {
@@ -39,16 +30,9 @@ export class DraftStore {
     }
     const revision = current.revision + 1;
     const now = new Date().toISOString();
-    if (!input.text && input.attachmentIds.length === 0) {
-      // Keep the row so the revision keeps counting (a stale device still conflicts).
-      this.db
-        .prepare("INSERT INTO drafts (session_id, text, attachment_ids, revision, updated_at, device) VALUES (?, '', '[]', ?, ?, ?) ON CONFLICT(session_id) DO UPDATE SET text = '', attachment_ids = '[]', revision = excluded.revision, updated_at = excluded.updated_at, device = excluded.device")
-        .run(sessionId, revision, now, device);
-    } else {
-      this.db
-        .prepare("INSERT INTO drafts (session_id, text, attachment_ids, revision, updated_at, device) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(session_id) DO UPDATE SET text = excluded.text, attachment_ids = excluded.attachment_ids, revision = excluded.revision, updated_at = excluded.updated_at, device = excluded.device")
-        .run(sessionId, input.text, JSON.stringify(input.attachmentIds), revision, now, device);
-    }
+    // Ein leerer Entwurf behält die Zeile, damit die Revision weiterzählt (ein altes Gerät kollidiert weiter).
+    const empty = !input.text && input.attachmentIds.length === 0;
+    this.repo.upsert(sessionId, { text: empty ? "" : input.text, attachmentIds: empty ? "[]" : JSON.stringify(input.attachmentIds), revision, updatedAt: now, device });
     return { ok: true, draft: this.get(sessionId) };
   }
 }

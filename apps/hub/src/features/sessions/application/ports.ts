@@ -76,6 +76,67 @@ export interface SessionRepository {
   list(): SessionRecord[];
   get(sessionId: string): SessionRecord | undefined;
   persist(record: SessionRecord): void;
+  /** Die Session-Zeile selbst löschen (nach dem Aufräumen der Begleitzeilen). */
+  remove(sessionId: string): void;
+  /** SQL-Zeilen, die sonst nach dem Löschen als Orphans wachsen (Dienste, Entwürfe, Statistik …). */
+  purgeSidecars(sessionId: string): void;
+  /** Setzt die Herkunft einmalig; eine schon gesetzte bleibt. */
+  claimOriginIntent(sessionId: string, origin: string): void;
+}
+
+/** Ein gespeicherter Entwurf (Anhänge als JSON-Liste). */
+export interface DraftRecord {
+  text: string;
+  attachmentIds: string;
+  revision: number;
+  updatedAt: string;
+  device: string | null;
+}
+
+/** Fachlicher Speicher der Entwürfe je Session (T112.125). */
+export interface DraftRepository {
+  find(sessionId: string): DraftRecord | undefined;
+  /** Legt den Entwurf an oder ersetzt ihn; die Zeile bleibt, damit die Revision weiterzählt. */
+  upsert(sessionId: string, draft: DraftRecord): void;
+}
+
+interface NotificationWrite {
+  sessionId: string;
+  level: string;
+  title: string;
+  detail: string | null;
+  kind: string;
+  createdAt: string;
+  /** JSON der Aktion oder null. */
+  action: string | null;
+  messageKey: string | null;
+  /** JSON der Parameter oder null. */
+  params: string | null;
+}
+
+export interface NotificationRow {
+  id: number;
+  sessionId: string;
+  level: HubNotification["level"];
+  title: string;
+  detail: string | null;
+  kind: string;
+  createdAt: string;
+  action: string | null;
+  messageKey: string | null;
+  params: string | null;
+}
+
+/** Fachlicher Speicher der Hub-Meldungen (T112.125). */
+export interface NotificationRepository {
+  /** Liefert die neue Id. */
+  insert(n: NotificationWrite): number;
+  prune(olderThan: string): void;
+  /** Neueste zuerst, nur nach `afterId` und ab `since`. */
+  recent(afterId: number, since: string, limit: number): NotificationRow[];
+  lastId(): number | null;
+  /** Wurde zu diesem Namen schon eine Meldung dieser Art gesendet? */
+  told(sessionId: string, kind: string, name: string): boolean;
 }
 
 /**

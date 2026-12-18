@@ -8,10 +8,10 @@ import {
   type SessionRecord,
 } from "@ancientvoid/contracts";
 import { originFromPrompt, type LiveSession } from "../domain/session-state.ts";
-import type { EventLog, SessionCollaborators, SessionsDb } from "./ports.ts";
+import type { EventLog, SessionCollaborators, SessionRepository } from "./ports.ts";
 
 export interface SessionMetricsDeps {
-  db: SessionsDb;
+  repo: SessionRepository;
   store: EventLog;
   live: Map<string, LiveSession>;
   recordingEvaluations: Set<string>;
@@ -43,7 +43,7 @@ export class SessionMetrics {
         const text = typeof event.payload.text === "string" ? event.payload.text : event.blobRef ? event.summary : "";
         const origin = originFromPrompt(text);
         if (!origin) continue;
-        this.deps.db.prepare("UPDATE sessions SET origin_intent = ? WHERE id = ? AND origin_intent IS NULL").run(origin, record.id);
+        this.deps.repo.claimOriginIntent(record.id, origin);
         this.originScan.delete(record.id);
         const saved = this.deps.get(record.id)?.originIntent ?? origin;
         const live = this.deps.live.get(record.id);

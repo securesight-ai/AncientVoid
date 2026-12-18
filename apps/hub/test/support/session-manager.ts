@@ -24,6 +24,7 @@ import type {
 } from "../../src/features/sessions/application/ports.ts";
 import type { SessionsOptions as SessionManagerOptions } from "../../src/features/sessions/application/sessions-options.ts";
 import { SqliteSessionRepository } from "../../src/features/sessions/infrastructure/sqlite-session-repository.ts";
+import { createSqliteNotifications } from "../../src/features/sessions/infrastructure/sqlite-notification-repository.ts";
 import { createSessionQueue } from "../../src/features/sessions/infrastructure/sqlite-session-queue.ts";
 import { redactEvent } from "../../src/features/sessions/infrastructure/eventstore.ts";
 import { sessionIoPorts } from "../../src/composition/session-io-ports.ts";
@@ -127,6 +128,7 @@ export function createSessionManager(opts: TestSessionManagerOptions): SessionMa
     ...opts,
     // T106.63/64: Infra nur aus composition/Tests — Default wie wireSessions.
     repo: opts.repo ?? new SqliteSessionRepository(opts.db),
+    notifications: opts.notifications ?? createSqliteNotifications(opts.db),
     queue: opts.queue ?? createSessionQueue(opts.db),
     redactEvent: opts.redactEvent ?? redactEvent,
     collaborators: opts.collaborators ?? testSessionCollaborators(opts.db as HubDatabase, opts.events, operations, opts.artifactHelpers, opts.notificationHelpers),

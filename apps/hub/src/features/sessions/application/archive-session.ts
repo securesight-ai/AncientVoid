@@ -5,7 +5,7 @@ import type { Ack, SessionRecord, SessionStatus } from "@ancientvoid/contracts";
 import { BRIDGE_TOKEN_PREFIX, actorKind } from "@ancientvoid/contracts";
 import { type LiveSession, limitFailureInEvents, limitWindow } from "../domain/session-state.ts";
 import type { HubLogger, HubMetrics } from "@ancientvoid/contracts";
-import type { EventLog, SessionCollaborators, SessionsDb } from "./ports.ts";
+import type { EventLog, SessionCollaborators, SessionRepository } from "./ports.ts";
 import type { CheckoutLeases, Workplace, WorkspaceDienste } from "./workspace-ports.ts";
 import type { SessionInterruption } from "./session-interruption.ts";
 import type { SessionRecovery } from "./session-recovery.ts";
@@ -20,7 +20,7 @@ export interface SessionArchiveDeps {
   collaborators: SessionCollaborators;
   logger: HubLogger;
   metrics: HubMetrics | undefined;
-  db: SessionsDb;
+  repo: SessionRepository;
   queue: SessionQueue;
   uncertainQueue: Set<string>;
   inFlightInputs: Map<string, Set<string>>;
@@ -192,12 +192,12 @@ export class SessionArchive {
     // input ids would leak into the map forever.
     this.deps.inFlightInputs.delete(sessionId);
     // EPIC-P29 / BUG-0246: alle session-gebundenen Zeilen und Dateien mitnehmen.
-    this.purgeSessionSidecars(sessionId);
+    this.deps.repo.purgeSidecars(sessionId);
     await this.deps.purgeSessionFiles(sessionId);
     await this.purgeSessionArtifacts(sessionId);
     // BUG-0384: endet die Permission-Bridge nicht sauber, blieb das Token für immer.
     this.deps.revokeToken?.(`${BRIDGE_TOKEN_PREFIX}${sessionId}`);
-    this.deps.db.prepare("DELETE FROM sessions WHERE id = ?").run(sessionId);
+    this.deps.repo.remove(sessionId);
     this.deps.metrics?.inc("sessions_deleted");
     this.deps.logger.info("session deleted", { sessionId, adapter: record.adapter });
     return { ok: true };
@@ -212,26 +212,4 @@ export class SessionArchive {
       this.deps.logger.warn("attachment purge on delete failed", { sessionId, err: err instanceof Error ? err.message : String(err) });
     }
   }
-
-  /** SQL-Zeilen, die sonst nach dem Löschen als Orphans wachsen. */
-  purgeSessionSidecars(sessionId: string): void {
-    for (const table of [
-      "workspace_services",
-      "workspace_operations",
-      "notifications",
-      "drafts",
-      "session_inputs",
-      "approvals",
-      "operations",
-      "turn_metrics",
-      "session_stat_facts",
-      "gate_wait_facts",
-      "tool_stat_facts",
-      "recovery_facts",
-      "checkout_tenants",
-    ] as const) {
-      this.deps.db.prepare(`DELETE FROM ${table} WHERE session_id = ?`).run(sessionId);
-    }
-  }
-
 }

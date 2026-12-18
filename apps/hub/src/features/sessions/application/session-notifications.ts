@@ -12,11 +12,11 @@ import type {
   SessionSummary,
 } from "@ancientvoid/contracts";
 import type { LiveSession } from "../domain/session-state.ts";
-import type { EventLog, SessionCollaborators, SessionsDb } from "./ports.ts";
+import type { EventLog, NotificationRepository, SessionCollaborators } from "./ports.ts";
 import type { SessionSignale } from "./session-laufzeit.ts";
 
 export interface SessionNotificationsDeps {
-  db: SessionsDb;
+  notifications: NotificationRepository;
   collaborators: SessionCollaborators;
   logger: HubLogger;
   sessionExists: (sessionId: string) => boolean;
@@ -47,22 +47,12 @@ export class SessionNotifications {
   recordNotifications(session: LiveSession, events: readonly NormalizedEvent[]): void {
     const ctx = { adapter: session.record.adapter, project: session.record.project };
     const store = (draft: NotificationDraft, ts: string) => {
-      const res = this.deps.db
-        .prepare(
-          "INSERT INTO notifications (session_id, level, title, detail, kind, created_at, message_key, params) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-        )
-        .run(
-          session.record.id,
-          draft.level,
-          draft.title,
-          draft.detail,
-          draft.kind,
-          ts,
-          draft.messageKey ?? null,
-          draft.params ? JSON.stringify(draft.params) : null,
-        );
+      const id = this.deps.notifications.insert({
+        sessionId: session.record.id, level: draft.level, title: draft.title, detail: draft.detail, kind: draft.kind, createdAt: ts,
+        action: null, messageKey: draft.messageKey ?? null, params: draft.params ? JSON.stringify(draft.params) : null,
+      });
       const stored: HubNotification = {
-        id: Number(res.lastInsertRowid),
+        id,
         sessionId: session.record.id,
         level: draft.level,
         title: draft.title,
@@ -143,40 +133,27 @@ export class SessionNotifications {
     const horizon = this.deps.collaborators.notifications.notificationHorizonCutoff();
     if (Date.now() - this.prunedAt > 3600_000) {
       this.prunedAt = Date.now();
-      this.deps.db.prepare("DELETE FROM notifications WHERE created_at < ?").run(horizon);
+      this.deps.notifications.prune(horizon);
     }
-    const rows = this.deps.db
-      .prepare("SELECT * FROM notifications WHERE id > ? AND created_at >= ? ORDER BY id DESC LIMIT ?")
-      .all(afterId, horizon, Math.min(Math.max(limit, 1), 200)) as unknown as {
-      id: number;
-      session_id: string;
-      level: HubNotification["level"];
-      title: string;
-      detail: string | null;
-      kind: string;
-      created_at: string;
-      action: string | null;
-      message_key: string | null;
-      params: string | null;
-    }[];
-    const last = this.deps.db.prepare("SELECT MAX(id) AS id FROM notifications").get() as { id: number | null };
+    const rows = this.deps.notifications.recent(afterId, horizon, Math.min(Math.max(limit, 1), 200));
+    const last = this.deps.notifications.lastId();
     return {
       items: rows.map((row) => ({
         id: row.id,
-        sessionId: row.session_id,
+        sessionId: row.sessionId,
         level: row.level,
         title: row.title,
         detail: row.detail,
         kind: row.kind,
-        createdAt: row.created_at,
+        createdAt: row.createdAt,
         action: this.deps.collaborators.notifications.parseNotificationAction(row.action),
-        ...(row.message_key ? { messageKey: row.message_key } : {}),
+        ...(row.messageKey ? { messageKey: row.messageKey } : {}),
         ...(() => {
           const p = this.deps.collaborators.notifications.parseNotificationParams(row.params);
           return p ? { params: p } : {};
         })(),
       })),
-      lastId: last.id ?? 0,
+      lastId: last ?? 0,
     };
   }
 
@@ -198,23 +175,12 @@ export class SessionNotifications {
     action?: NotificationAction | null,
   ): HubNotification {
     const ts = new Date().toISOString();
-    const res = this.deps.db
-      .prepare(
-        "INSERT INTO notifications (session_id, level, title, detail, kind, created_at, action, message_key, params) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-      )
-      .run(
-        sessionId,
-        draft.level,
-        draft.title,
-        draft.detail,
-        draft.kind,
-        ts,
-        action ? JSON.stringify(action) : null,
-        draft.messageKey ?? null,
-        draft.params ? JSON.stringify(draft.params) : null,
-      );
+    const id = this.deps.notifications.insert({
+      sessionId, level: draft.level, title: draft.title, detail: draft.detail, kind: draft.kind, createdAt: ts,
+      action: action ? JSON.stringify(action) : null, messageKey: draft.messageKey ?? null, params: draft.params ? JSON.stringify(draft.params) : null,
+    });
     const stored: HubNotification = {
-      id: Number(res.lastInsertRowid),
+      id,
       sessionId,
       level: draft.level,
       title: draft.title,
