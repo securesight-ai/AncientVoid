@@ -76,6 +76,18 @@ describe("pipeline branch", () => {
     expect(api).toHaveBeenCalledTimes(4);
     expect(sleep).toHaveBeenCalledTimes(1);
   });
+  it("resolve zieht den Testbranch selbst nach, wenn pipeline-sync hinterherläuft (BUG-0419)", async () => {
+    const api = vi.fn()
+      .mockResolvedValueOnce({ object: { sha: "head" } }) // main
+      .mockResolvedValueOnce({ object: { sha: "alt" } }) // ci/full-suite: hinter main
+      .mockResolvedValueOnce({ object: { sha: "head" } }) // syncPipeline: main
+      .mockResolvedValueOnce({ object: { sha: "alt" } }) // syncPipeline: ci/full-suite existiert
+      .mockResolvedValueOnce({}) // syncPipeline: PATCH auf head
+      .mockResolvedValueOnce({ object: { sha: "head" } }) // main
+      .mockResolvedValueOnce({ object: { sha: "head" } }); // ci/full-suite nach dem Nachziehen
+    expect(await resolvePipeline(api, { catchUp: true, sleep: vi.fn() })).toBe("head");
+    expect(api.mock.calls.filter(([method]) => method === "PATCH")).toHaveLength(1);
+  });
   it("resolve scheitert laut, wenn der Sync nach Fristablauf fehlt", async () => {
     const api = vi.fn()
       .mockResolvedValueOnce({ object: { sha: "head" } }) // main
@@ -486,7 +498,9 @@ describe("workflow routing and permissions", () => {
   it("keeps full-suite code read-only and reports sync errors from trusted code", () => {
     const full = workflow("nightly");
     expect(full.permissions).toEqual({ contents: "read" });
-    expect(full.jobs.prepare.permissions).toBeUndefined();
+    // BUG-0419: nur prepare (vertrauenswürdiger Code von main, keine Tests) darf den Testbranch nachziehen.
+    expect(full.jobs.prepare.permissions).toEqual({ contents: "write" });
+    for (const [name, job] of Object.entries(full.jobs)) if (name !== "prepare") expect(job.permissions, name).toBeUndefined();
     expect(full.jobs.prepare.steps.find((step) => step.run)?.run).toBe("node scripts/ci-pipeline.mjs resolve");
     expect(workflow("pipeline-sync").jobs.sync.permissions).toEqual({ contents: "write" });
     expect(workflow("nightly-bugs").on.workflow_run.workflows).toContain("pipeline-sync");

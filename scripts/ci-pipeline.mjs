@@ -50,12 +50,21 @@ const realSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  * Befund (nightly-bugs erfasst ihn dann). main wird je Durchlauf neu gelesen:
  * zieht es während des Wartens nach, ist der neue HEAD der Maßstab (BUG-0393).
  */
-export async function resolvePipeline(api, { waitMs = 90_000, stepMs = 5_000, sleep = realSleep } = {}) {
+export async function resolvePipeline(api, { waitMs = 90_000, stepMs = 5_000, sleep = realSleep, catchUp = false } = {}) {
   const deadline = Date.now() + waitMs;
+  let caughtUp = false;
   for (;;) {
     const head = (await api("GET", "git/ref/heads/main")).object.sha;
     const sha = await pipelineSha(api);
     if (sha === head) return sha;
+    // BUG-0419: Auto-Merges (GITHUB_TOKEN) lösen kein push-Ereignis aus, der Cron von pipeline-sync
+    // läuft gedrosselt. Statt auf ihn zu warten, zieht der Nightly den Testbranch selbst nach
+    // (derselbe Fast-Forward wie pipeline-sync; ein divergierter Branch scheitert weiter laut).
+    if (catchUp && !caughtUp) {
+      caughtUp = true;
+      await syncPipeline(api);
+      continue;
+    }
     if (Date.now() >= deadline) throw new Error(`ci/full-suite (${sha.slice(0, 8)}) liegt hinter main (${head.slice(0, 8)}) — Pipeline-Sync nicht erfolgt`);
     await sleep(stepMs);
   }
@@ -323,7 +332,7 @@ export async function closeResolved(api, run) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const api = githubApi(process.env.GH_TOKEN, process.env.GITHUB_REPOSITORY);
   if (["sync", "resolve"].includes(process.argv[2])) {
-    const sha = process.argv[2] === "sync" ? await syncPipeline(api) : await resolvePipeline(api);
+    const sha = process.argv[2] === "sync" ? await syncPipeline(api) : await resolvePipeline(api, { catchUp: true });
     appendFileSync(process.env.GITHUB_OUTPUT, `sha=${sha}\n`);
   } else if (process.argv[2] === "report") {
     const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
