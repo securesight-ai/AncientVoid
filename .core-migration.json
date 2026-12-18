@@ -13,6 +13,7 @@
     "packages/core/test/modules/automations/lifecycle.test.ts",
     "packages/core/test/modules/automations/scheduler.test.ts",
     "packages/core/test/modules/automations/service.test.ts",
+    "packages/core/test/modules/dark-factory/triggers.test.ts",
     "packages/core/test/modules/discovery/opencode-mirror.test.ts",
     "packages/core/test/modules/access/access-file.test.ts",
     "packages/core/test/modules/approvals/approvals.test.ts",

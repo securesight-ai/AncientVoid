@@ -1,19 +1,14 @@
 /**
  * EPIC-P112 T112.24 — öffentliche Tür von dark-factory (D4).
- * DarkFactoryIo-Defaults (node:* hinter Ports).
  */
 import type { LoopDarkTrail } from "@ancientvoid/contracts";
-import { setDarkFactoryIoDefaults } from "./application/io-defaults.ts";
 import { DarkFactory, type DarkPublication } from "./application/factory.ts";
 import type { DarkConfigSchema, DarkFabric, DarkFactoryIo } from "./application/ports.ts";
 import { createNodeDarkFactoryIo } from "./infrastructure/node-io.ts";
 
-/** Feature-Tür bindet node:*-Defaults, bevor Klassen ohne explizite Ports gebaut werden. */
 export function defaultDarkFactoryIo(): DarkFactoryIo {
   return createNodeDarkFactoryIo();
 }
-
-setDarkFactoryIoDefaults(defaultDarkFactoryIo());
 
 /** D4: genau ein Parameter, Felder Pflicht (kein `?`). */
 export interface DarkFactoryFeatureDeps {
@@ -30,7 +25,6 @@ export interface DarkFactoryFeatureDeps {
 
 /** D4: genau ein Parameter. */
 export function createDarkFactoryFeature(deps: DarkFactoryFeatureDeps): DarkFactory {
-  setDarkFactoryIoDefaults(deps.io);
   return new DarkFactory({
     root: deps.root,
     configPath: deps.configPath,
