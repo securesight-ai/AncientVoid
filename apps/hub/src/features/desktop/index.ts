@@ -2,6 +2,7 @@
  * EPIC-P106 T106.45 / EPIC-P112 T112.43a: öffentliche Tür des Desktop-Features —
  * nur für Hub-Komposition und Routen.
  */
+import { createSqliteDesktopActions } from "./infrastructure/sqlite-action-repository.ts";
 import { DesktopService } from "./application/desktop.service.ts";
 import type { DesktopFacade, DesktopOptions } from "./application/api.ts";
 import type { DesktopDb, DesktopIo } from "./application/ports.ts";
@@ -23,5 +24,5 @@ export interface DesktopPorts {
 }
 
 export function createDesktopFeature(ports: DesktopPorts): DesktopFacade {
-  return new DesktopService(ports.db, ports.options, ports.io);
+  return new DesktopService(createSqliteDesktopActions(ports.db), ports.options, ports.io);
 }

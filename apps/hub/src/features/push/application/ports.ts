@@ -23,3 +23,48 @@ export type PushSender = (sub: { endpoint: string; keys: { p256dh: string; auth:
 /** Die i18n-Näht der Server-Meldungen: kommt aus `notifications`, hier als Funktion hereingereicht. */
 export type ServerMessageRenderer = (key: string, locale: "de" | "en", params: Record<string, string | number>) => string;
 
+
+/** Ein Abo, wie es gespeichert ist (Ruhezeiten als rohes JSON). */
+export interface PushSubscriptionRecord {
+  id: number;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  device: string | null;
+  createdAt: string;
+  quiet: string | null;
+  done: boolean;
+  lastOkAt: string | null;
+  lastError: string | null;
+  lastErrorAt: string | null;
+  gone: boolean;
+  lastNotificationId: number;
+  locale: string | null;
+}
+
+interface PushSubscriptionWrite {
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  device: string | null;
+  createdAt: string;
+  quiet: string | null;
+  done: boolean;
+  locale: string;
+}
+
+/** Fachlicher Speicher der Push-Abos; SQLite liegt dahinter (T112.125). */
+export interface PushSubscriptionRepository {
+  /** Legt ein Abo an oder erneuert es; ein neues Abo startet beim jüngsten Hinweis (kein Nachsenden). */
+  upsert(sub: PushSubscriptionWrite): void;
+  /** true, wenn ein Abo entfernt wurde. */
+  remove(endpoint: string): boolean;
+  all(): PushSubscriptionRecord[];
+  /** Aktive Abos, denen der Hinweis `notificationId` noch nicht zugestellt wurde. */
+  pendingFor(notificationId: number): PushSubscriptionRecord[];
+  active(): PushSubscriptionRecord[];
+  /** Vor dem Senden beansprucht: ein zweites notify() für dieselbe Id sendet nichts. */
+  claim(id: number, notificationId: number): void;
+  markOk(id: number, at: string): void;
+  markFailed(id: number, message: string, at: string, gone: boolean): void;
+}

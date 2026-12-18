@@ -3,24 +3,7 @@ import {
   DEFAULT_PUSH_HOSTS, PUSH_KIND_CATEGORY, inQuietHours, pushHostAllowed, type HubNotification, type PushCategory, type PushPayload, type PushSubscribeInput, type PushSubscriptionView
 } from "@ancientvoid/contracts";
 import type { PushFacade, PushOptions } from "./api.ts";
-import type { PushDb, PushSender, ServerMessageRenderer, SettingsStore } from "./ports.ts";
-
-interface Row {
-  id: number;
-  endpoint: string;
-  p256dh: string;
-  auth: string;
-  device: string | null;
-  created_at: string;
-  quiet: string | null;
-  done: number;
-  last_ok_at: string | null;
-  last_error: string | null;
-  last_error_at: string | null;
-  gone: number;
-  last_notification_id: number;
-  locale: string | null;
-}
+import type { PushSender, PushSubscriptionRecord, PushSubscriptionRepository, ServerMessageRenderer, SettingsStore } from "./ports.ts";
 
 /** What actually sends — web-push in production, a fake in tests. */
 
@@ -33,7 +16,7 @@ type Delivery = "ok" | "transient" | "failed";
  * says "gone" marks the subscription gone, visibly.
  */
 export class PushService implements PushFacade {
-  private readonly db: PushDb;
+  private readonly subscriptions: PushSubscriptionRepository;
   private readonly settings: SettingsStore;
   private readonly opts: PushOptions;
   private readonly sender: PushSender;
@@ -42,13 +25,13 @@ export class PushService implements PushFacade {
   // Der Deps-Typ der Fabrik (`PushPorts`) wohnt in `index.ts` (check:di D4); hier steht die
   // strukturell gleiche Näht, damit die Schicht nicht auf ihre eigene öffentliche Tür zurückgreift.
   constructor(ports: {
-    db: PushDb;
+    subscriptions: PushSubscriptionRepository;
     settings: SettingsStore;
     sender: PushSender;
     renderMessage: ServerMessageRenderer;
     options: PushOptions;
   }) {
-    this.db = ports.db;
+    this.subscriptions = ports.subscriptions;
     this.settings = ports.settings;
     this.opts = ports.options;
     this.sender = ports.sender;
@@ -76,34 +59,30 @@ export class PushService implements PushFacade {
   subscribe(input: PushSubscribeInput, device: string | null): { ok: true } | { ok: false; detail: string } {
     if (!this.enabled()) return { ok: false, detail: "Push ist auf diesem Hub aus." };
     if (!pushHostAllowed(input.endpoint, this.opts.hosts ?? DEFAULT_PUSH_HOSTS)) return { ok: false, detail: "Unbekannter Push-Dienst — nur die der Browser-Hersteller." };
-    if (input.oldEndpoint) this.db.prepare("DELETE FROM push_subscriptions WHERE endpoint = ?").run(input.oldEndpoint);
-    this.db
-      .prepare(
-        `INSERT INTO push_subscriptions (endpoint, p256dh, auth, device, created_at, quiet, done, gone, last_notification_id, locale)
-         VALUES (?, ?, ?, ?, ?, ?, ?, 0, (SELECT COALESCE(MAX(id), 0) FROM notifications), ?)
-         ON CONFLICT(endpoint) DO UPDATE SET p256dh = excluded.p256dh, auth = excluded.auth, device = excluded.device, quiet = excluded.quiet, done = excluded.done, gone = 0, locale = excluded.locale`,
-      )
-      .run(input.endpoint, input.keys.p256dh, input.keys.auth, device, this.now().toISOString(), input.quiet ? JSON.stringify(input.quiet) : null, input.done ? 1 : 0, input.locale ?? "de");
+    if (input.oldEndpoint) this.subscriptions.remove(input.oldEndpoint);
+    this.subscriptions.upsert({
+      endpoint: input.endpoint, p256dh: input.keys.p256dh, auth: input.keys.auth, device, createdAt: this.now().toISOString(),
+      quiet: input.quiet ? JSON.stringify(input.quiet) : null, done: input.done === true, locale: input.locale ?? "de",
+    });
     return { ok: true };
   }
 
   unsubscribe(endpoint: string): boolean {
-    return Number(this.db.prepare("DELETE FROM push_subscriptions WHERE endpoint = ?").run(endpoint).changes) > 0;
+    return this.subscriptions.remove(endpoint);
   }
 
   list(device: string | null): PushSubscriptionView[] {
-    const rows = this.db.prepare("SELECT * FROM push_subscriptions ORDER BY id").all() as unknown as Row[];
-    return rows.map((r) => ({
+    return this.subscriptions.all().map((r) => ({
       id: r.id,
       device: r.device,
       service: new URL(r.endpoint).hostname,
-      createdAt: r.created_at,
+      createdAt: r.createdAt,
       quiet: r.quiet ? (JSON.parse(r.quiet) as PushSubscriptionView["quiet"]) : null,
-      done: r.done === 1,
-      lastOkAt: r.last_ok_at,
-      lastError: r.last_error,
-      lastErrorAt: r.last_error_at,
-      gone: r.gone === 1,
+      done: r.done,
+      lastOkAt: r.lastOkAt,
+      lastError: r.lastError,
+      lastErrorAt: r.lastErrorAt,
+      gone: r.gone,
       mine: device !== null && r.device === device,
       locale: r.locale === "en" ? "en" : "de",
     }));
@@ -113,10 +92,10 @@ export class PushService implements PushFacade {
   async notify(n: HubNotification): Promise<number> {
     const category = PUSH_KIND_CATEGORY[n.kind];
     if (!category || !this.enabled()) return 0;
-    const rows = this.db.prepare("SELECT * FROM push_subscriptions WHERE gone = 0 AND last_notification_id < ?").all(n.id) as unknown as Row[];
+    const rows = this.subscriptions.pendingFor(n.id);
     let sent = 0;
     for (const r of rows) {
-      if (category === "done" && r.done !== 1) continue;
+      if (category === "done" && !r.done) continue;
       if (inQuietHours(r.quiet ? JSON.parse(r.quiet) : null, this.now())) continue;
       // EPIC-P61 / ADR-0101: der Hub rendert die Push-Texte selbst — pro Abo in dessen Sprache.
       const body = JSON.stringify(this.payloadFor(n, r, category!));
@@ -134,7 +113,7 @@ export class PushService implements PushFacade {
 
   /** A test push to one device's own subscriptions. */
   async test(device: string | null): Promise<{ sent: number; errors: string[] }> {
-    const rows = (this.db.prepare("SELECT * FROM push_subscriptions WHERE gone = 0").all() as unknown as Row[]).filter((r) => r.device === device);
+    const rows = this.subscriptions.active().filter((r) => r.device === device);
     let sent = 0;
     const errors: string[] = [];
     for (const r of rows) {
@@ -149,7 +128,7 @@ export class PushService implements PushFacade {
    * dessen Sprache. Gerendert wird nur, was Katalogschlüssel ist; Prosadaten
    * (detail/summary) bleiben aus der Lockscreen-Payload draußen (ADR-0026).
    */
-  private payloadFor(n: { id: number; sessionId: string; kind?: string; messageKey?: string | null; params?: Record<string, string | number> | null }, r: Row | null, category: PushCategory, titleKey?: string, bodyKey?: string): PushPayload {
+  private payloadFor(n: { id: number; sessionId: string; kind?: string; messageKey?: string | null; params?: Record<string, string | number> | null }, r: PushSubscriptionRecord | null, category: PushCategory, titleKey?: string, bodyKey?: string): PushPayload {
     const locale: "de" | "en" = r?.locale === "en" ? "en" : "de";
     const payload: PushPayload = { id: n.id, category, sessionId: n.sessionId, hostId: this.opts.hostId ?? "local" };
     // EPIC-P97: a message about the machine opens the access view instead of a session.
@@ -161,15 +140,15 @@ export class PushService implements PushFacade {
     return payload;
   }
 
-  private async deliver(r: Row, payload: string, notificationId: number | null): Promise<Delivery> {
+  private async deliver(r: PushSubscriptionRecord, payload: string, notificationId: number | null): Promise<Delivery> {
     const vapid = { subject: this.opts.subject ?? "mailto:ancientvoid@localhost", publicKey: this.settings.get("push.vapidPublic") ?? "", privateKey: this.settings.get("push.vapidPrivate") ?? "" };
     const now = this.now().toISOString();
     // Claimed before sending: a second notify() for the same id sends nothing.
-    if (notificationId !== null) this.db.prepare("UPDATE push_subscriptions SET last_notification_id = MAX(last_notification_id, ?) WHERE id = ?").run(notificationId, r.id);
+    if (notificationId !== null) this.subscriptions.claim(r.id, notificationId);
     try {
       const res = await this.sender({ endpoint: r.endpoint, keys: { p256dh: r.p256dh, auth: r.auth } }, payload, vapid);
       if (res.statusCode >= 200 && res.statusCode < 300) {
-        this.db.prepare("UPDATE push_subscriptions SET last_ok_at = ?, last_error = NULL WHERE id = ?").run(now, r.id);
+        this.subscriptions.markOk(r.id, now);
         return "ok";
       }
       this.fail(r.id, res.statusCode, `Push-Dienst antwortete ${res.statusCode}`, now);
@@ -183,7 +162,7 @@ export class PushService implements PushFacade {
 
   private fail(id: number, status: number | undefined, message: string, at: string): void {
     const gone = status === 404 || status === 410;
-    this.db.prepare("UPDATE push_subscriptions SET last_error = ?, last_error_at = ?, gone = ? WHERE id = ?").run(gone ? `${message} — Abo erloschen, auf dem Gerät neu einschalten` : message, at, gone ? 1 : 0, id);
+    this.subscriptions.markFailed(id, gone ? `${message} — Abo erloschen, auf dem Gerät neu einschalten` : message, at, gone);
   }
 
   private now(): Date {
