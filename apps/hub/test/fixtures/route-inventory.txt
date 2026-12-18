@@ -152,6 +152,7 @@ GET /api/sessions/:id/main-sync
 GET /api/sessions/:id/pc
 GET /api/sessions/:id/queue
 GET /api/sessions/:id/reviews
+GET /api/sessions/:id/second-opinion
 GET /api/sessions/:id/tokens
 GET /api/sessions/:id/tool-permissions/:pid
 GET /api/sessions/:id/turns
@@ -318,6 +319,7 @@ HEAD /api/sessions/:id/main-sync
 HEAD /api/sessions/:id/pc
 HEAD /api/sessions/:id/queue
 HEAD /api/sessions/:id/reviews
+HEAD /api/sessions/:id/second-opinion
 HEAD /api/sessions/:id/tokens
 HEAD /api/sessions/:id/tool-permissions/:pid
 HEAD /api/sessions/:id/turns
@@ -468,6 +470,7 @@ POST /api/sessions/:id/reviews/:noteId/status
 POST /api/sessions/:id/reviews/preview
 POST /api/sessions/:id/reviews/send
 POST /api/sessions/:id/second-opinion
+POST /api/sessions/:id/second-opinion/:requestId/abort
 POST /api/sessions/:id/second-opinion/preview
 POST /api/sessions/:id/steer
 POST /api/sessions/:id/stop

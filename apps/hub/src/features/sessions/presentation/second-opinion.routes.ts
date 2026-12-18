@@ -3,7 +3,6 @@ import { z } from "zod";
 import { SecondOpinionKind, SecondOpinionSubject } from "@ancientvoid/contracts";
 import type { SessionsService } from "../application/sessions-service.ts";
 import { SecondOpinionRefused } from "../application/second-opinion.ts";
-import { SecondOpinionStartUnavailable } from "../application/second-opinion-ports.ts";
 import { isSecretHeld, sendHold } from "./secret-hold.ts";
 
 /**
@@ -50,15 +49,38 @@ function akteur(req: FastifyRequest): string | null {
   return req.policy?.actor ?? null;
 }
 
-/** Ablehnungen werden Antwort; ein Geheimnis hält an (428); was der Start-Port wirft, bleibt laut. */
+/** Ablehnungen werden Antwort; ein Geheimnis hält an (428); was der Start wirft, bleibt laut (und hat den Auftrag vorher beendet). */
 function antwort(reply: FastifyReply, err: unknown): FastifyReply {
   if (err instanceof SecondOpinionRefused) return reply.code(err.status).send(err.body);
   if (isSecretHeld(err)) return sendHold(reply, err);
-  if (err instanceof SecondOpinionStartUnavailable) return reply.code(501).send({ error: err.message });
   throw err;
 }
 
 export function registerSecondOpinionRoutes(app: FastifyInstance, api: SessionsService): void {
+  // T117.11: die Aufträge der Quelle — Policy `read` (Lesen). Das Ergebnis selbst liest der Blob-Weg der Quelle (`GET …/blobs/:hash`).
+  app.get("/api/sessions/:id/second-opinion", async (req, reply) => {
+    const { id } = req.params as { id: string };
+    if (!api.get(id)) return reply.code(404).send({ error: "unknown session" });
+    try {
+      return await api.secondOpinionLinks(id);
+    } catch (err) {
+      return antwort(reply, err);
+    }
+  });
+
+  // T117.11 (ADR-0155 §3 „Lebenszyklus"): nur diesen Auftrag abbrechen — die Quelle bleibt unberührt. Nur der Mensch (`sessions.second_opinion.abort`).
+  app.post("/api/sessions/:id/second-opinion/:requestId/abort", async (req, reply) => {
+    const { id, requestId } = req.params as { id: string; requestId: string };
+    if (!api.get(id)) return reply.code(404).send({ error: "unknown session" });
+    const actor = akteur(req);
+    if (actor === null) return reply.code(403).send({ error: "Akteur unbekannt — der Abbruch braucht ein Gerätetoken" });
+    try {
+      return await api.secondOpinionAbort(id, requestId, actor);
+    } catch (err) {
+      return antwort(reply, err);
+    }
+  });
+
   app.post("/api/sessions/:id/second-opinion/preview", async (req, reply) => {
     const { id } = req.params as { id: string };
     if (!api.get(id)) return reply.code(404).send({ error: "unknown session" });

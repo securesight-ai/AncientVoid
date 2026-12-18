@@ -16,6 +16,7 @@ import type { ToolGate } from "./tool-permissions.ts";
 import type { SessionQueue } from "../domain/session-queue.ts";
 import type { SessionRulesOptions } from "./session-rules.ts";
 import type { SecondOpinionPorts } from "./second-opinion-ports.ts";
+import type { SecondOpinionTimers } from "./second-opinion-life.ts";
 import type {
   AdapterContextFactory,
   AdapterPort,
@@ -48,6 +49,8 @@ export interface SessionsObservability {
    * (default 30_000, see DEFAULT_STEER_WAIT_MS); tests lower it. There is
    * deliberately no "0 = off" — no unbounded waits in the server. */
   steerWaitMs?: number;
+  /** EPIC-P117 T117.11 (ADR-0155 §3): Frist eines Auftrags der Zweitmeinung in ms (Standard 10 Minuten; Konfiguration `secondOpinionTimeoutMinutes`). */
+  secondOpinionTimeoutMs?: number | undefined;
   /** EPIC-P117 T117.14 (ADR-0155 §4): beobachtet die dauerhaften Schritte eines Führungswechsels, vor und nach jedem. */
   leadMoveSteps?: (step: LeadMoveStep, phase: "before" | "after", move: { requestId: string; from: string; to: string | null }) => Promise<void> | void;
 }
@@ -124,6 +127,8 @@ export interface SessionsOptions {
   sessionInputs?: ((db: SessionsDb) => SessionInputs) | undefined;
   /** EPIC-P117 T117.9: Häfen der Zweitmeinung (Signieren, Hashen, Diff-Stand, Zielstart) — Composition bindet sie; ohne sie antworten ihre Routen 501. */
   secondOpinion?: SecondOpinionPorts | undefined;
+  /** EPIC-P117 T117.11: Zeitgeber der Frist eines Auftrags — Tests injizieren, sonst die des Knotens. */
+  secondOpinionTimers?: SecondOpinionTimers | undefined;
 }
 
 

@@ -84,6 +84,17 @@ Unabhängig davon kann jedes Projekt eine Fortschrittsdatei mit frei gewähltem
 Pfad führen. Sie wird über `PUT /api/settings/session-rules` gesetzt, nicht in
 dieser Datei.
 
+## Zweitmeinung (`secondOpinionTimeoutMinutes`)
+
+```jsonc
+"secondOpinionTimeoutMinutes": 10   // Standard: 10, mindestens 1
+```
+
+Ein Auftrag der Zweitmeinung ([ADR-0155](adr/0155-modellwahl-pro-nachricht-zweitmeinung-und-fuehrungswechsel.md),
+EPIC-P117) endet ohne Ergebnis nach dieser Zahl von Minuten:
+`fehlgeschlagen { reason: "timeout" }`, das Ziel wird gestoppt, die Quelle bleibt
+unberührt. Der Abbruch durch den Menschen bleibt jederzeit möglich.
+
 ## Projekt-Wurzeln (`projectRoots`)
 
 ```jsonc

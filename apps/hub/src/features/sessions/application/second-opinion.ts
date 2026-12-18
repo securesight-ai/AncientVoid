@@ -11,11 +11,12 @@ import {
 import { buildSecondOpinionDraft, type SecondOpinionChosen, type SecondOpinionDraft } from "../domain/second-opinion-draft.ts";
 import { bezugText, consentStaleReason, liesConsent, type ConsentStaleReason, type SecondOpinionAnfrage, type SecondOpinionClaims } from "../domain/second-opinion-consent.ts";
 import { budgetErschoepft, gleicheAbsicht, offenerAuftrag } from "../domain/second-opinion-rules.ts";
+import { SECOND_OPINION_FINAL } from "@ancientvoid/contracts";
 import { technicalTarget } from "../domain/technical-target.ts";
 import { createSecondOpinionState, foldSecondOpinions, type SecondOpinionLink, type SecondOpinionProjection } from "../domain/session-links.ts";
 import type { Clock } from "../domain/clock.ts";
 import type { GeheimnisGehalten } from "./ports.ts";
-import type { SecondOpinionDiff, SecondOpinionPorts } from "./second-opinion-ports.ts";
+import type { SecondOpinionDiff, SecondOpinionPorts, SecondOpinionStarter } from "./second-opinion-ports.ts";
 
 /**
  * EPIC-P117 T117.9 / ADR-0155 §3 „Freigabe" (AC-P117-5, PM117-4): Vorschau und Versand
@@ -54,6 +55,8 @@ export interface SecondOpinionVersand {
   request: SecondOpinionRequest | null;
   state: SecondOpinionState;
   duplicate?: true;
+  /** T117.11: das Ziel, sobald eines existiert. */
+  targetSessionId?: string;
 }
 
 /** Eine Ablehnung mit Status und Antwort — nichts wurde journalisiert, nichts gestartet. */
@@ -105,6 +108,8 @@ function passtInsJournal(claims: SecondOpinionClaims): boolean {
   return JSON.stringify({ kind: "session.second_opinion", requestId: claims.requestId, state: "vorbereitet", request }).length <= MAX_EVENT_PAYLOAD_BYTES;
 }
 
+const FINAL: ReadonlySet<string> = new Set(SECOND_OPINION_FINAL);
+
 const konflikt = (requestId: string): SecondOpinionRefused =>
   abgelehnt(409, "request_conflict", `Die Anfrage ${requestId} ist bereits mit anderen Daten beauftragt — andere Daten brauchen eine neue Anfrage-ID.`);
 
@@ -122,6 +127,12 @@ export interface SecondOpinionDeps {
   journal(record: SessionRecord, payload: Record<string, unknown>): Promise<void>;
   clock: Clock;
   ports: SecondOpinionPorts;
+  /** T117.11: der Starter des Ziels — der aus den Häfen (Tests) oder der des Hubs (`SecondOpinionLife`). */
+  starter?: SecondOpinionStarter | undefined;
+  /** T117.11: der Abbruch ist journalisiert — das Ziel stoppen (nur der Lebenszyklus des Hubs). */
+  abgebrochen?(link: SecondOpinionLink, actor: string): Promise<void>;
+  /** T117.11: Wiederanlauf (K7) — gleicht die Aufträge der Quelle aus ihrem Journal aus; true = neu lesen. */
+  ausgleichen?(record: SessionRecord, events: readonly NormalizedEvent[]): Promise<boolean>;
 }
 
 interface Stand {
@@ -219,8 +230,52 @@ export class SessionSecondOpinion {
     const payload = { kind: "session.second_opinion", requestId: request.requestId, state: "vorbereitet", request };
     // Erst journalisieren, dann starten (ADR-0155 „Lebenszyklus").
     await this.deps.journal(stand.record, payload);
-    await this.deps.ports.start.start({ request, prompt: draft.prompt });
-    return { request, state: "vorbereitet" };
+    try {
+      await this.deps.starter?.start({ request, prompt: draft.prompt });
+    } catch (err) {
+      // Scheitert der Start, endet der Auftrag — die Sperre „höchstens ein offener Auftrag" ist frei; die Antwort bleibt die des Starters.
+      await this.deps.journal(stand.record, { kind: "session.second_opinion", requestId: request.requestId, state: "fehlgeschlagen", reason: "start_failed" });
+      throw err;
+    }
+    // Der Stand steht im Journal (K7): der Hub-Starter trägt `gestartet` oder `fehlgeschlagen`, ein Zähl-Fake nichts.
+    const danach = foldSecondOpinions(createSecondOpinionState(), (await this.deps.replay(sessionId)).sort((a, b) => a.seq - b.seq)).requests.find((link) => link.requestId === request.requestId);
+    return { request, state: danach?.state ?? "vorbereitet", ...(danach?.targetSessionId ? { targetSessionId: danach.targetSessionId } : {}) };
+  }
+
+  /** T117.11: die Aufträge der Quelle aus ihrem Journal (K7-Faltung, `secondOpinionLinks` aus T117.7) — „unbekannt" und „unlesbar" werden gezählt, nie verschwiegen. */
+  async projection(sessionId: string): Promise<SecondOpinionProjection> {
+    const record = this.deps.get(sessionId);
+    if (!record) throw abgelehnt(404, "unknown session", `Session ${sessionId} ist nicht bekannt.`);
+    return foldSecondOpinions(createSecondOpinionState(), await this.journalStand(record));
+  }
+
+  /**
+   * T117.11: nur diesen Auftrag abbrechen — die Quelle bleibt in allem unberührt (ADR-0155 §3 „Lebenszyklus").
+   * Bewusst nicht über die Senden-Kette: ein Abbruch gewinnt gegen einen Auftrag, dessen Start noch läuft
+   * (der Start liest unmittelbar vor dem Anlegen, ob der Auftrag noch offen ist).
+   */
+  async abort(sessionId: string, requestId: string, actor: string): Promise<SecondOpinionVersand> {
+    const record = this.deps.get(sessionId);
+    if (!record) throw abgelehnt(404, "unknown session", `Session ${sessionId} ist nicht bekannt.`);
+    const link = await this.linkOf(sessionId, requestId, record);
+    if (!link) throw abgelehnt(404, "unknown_request", `Anfrage ${requestId} ist an dieser Quelle nicht bekannt.`);
+    if (FINAL.has(link.state)) throw abgelehnt(409, "request_final", `Der Auftrag ist bereits ${link.state}.`);
+    await this.deps.journal(record, { kind: "session.second_opinion", requestId, state: "abgebrochen", ...(link.targetSessionId !== null ? { targetSessionId: link.targetSessionId } : {}) });
+    // Noch einmal lesen: ein Start, der eben noch `gestartet` trug, steht jetzt im Journal — sein Ziel wird mit gestoppt.
+    const danach = (await this.linkOf(sessionId, requestId, record)) ?? link;
+    await this.deps.abgebrochen?.({ ...danach, state: "abgebrochen" }, actor);
+    return { request: danach.request, state: danach.state, ...(danach.targetSessionId !== null ? { targetSessionId: danach.targetSessionId } : {}) };
+  }
+
+  /** Das Journal der Quelle in Ordnung — nach dem Ausgleich (K7), der etwas getragen haben kann. */
+  private async journalStand(record: SessionRecord, gelesen?: readonly NormalizedEvent[]): Promise<NormalizedEvent[]> {
+    const events = gelesen ?? (await this.deps.replay(record.id));
+    const geaendert = await this.deps.ausgleichen?.(record, events);
+    return [...(geaendert ? await this.deps.replay(record.id) : events)].sort((a, b) => a.seq - b.seq);
+  }
+
+  private async linkOf(sessionId: string, requestId: string, record: SessionRecord): Promise<SecondOpinionLink | undefined> {
+    return foldSecondOpinions(createSecondOpinionState(), await this.journalStand(record)).requests.find((link) => link.requestId === requestId);
   }
 
   /** Die Ansprüche der Freigabe: Akteur, Anfrage, Quelle, Bezug, Ziel, Blindmodus und den Hash des aktuellen Entwurfs. */
@@ -257,7 +312,7 @@ export class SessionSecondOpinion {
     if (fähigkeiten.isolatedReview !== true) {
       throw abgelehnt(422, "target_not_isolated", `Adapter „${wunsch.adapter}“ liest keine isolierte Zweitmeinung (es fehlt isolatedReview).`);
     }
-    const events = (await this.deps.replay(sessionId)).sort((a, b) => a.seq - b.seq);
+    const events = await this.journalStand(record);
     if (technicalTarget(events)) {
       throw abgelehnt(422, "source_is_target", "Eine Zweitmeinung einer Zweitmeinung gibt es nicht — diese Session ist selbst technisches Ziel.");
     }

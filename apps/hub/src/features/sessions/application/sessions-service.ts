@@ -206,7 +206,7 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     dropOrphanedTools: (s) => rt.dropOrphanedTools(s),
     healWaitingApproval: (s, r) => rt.healWaitingApproval(s, r),
     endActivity: (id, aid, c) => rt.endActivity(id, aid, c),
-    scheduleDrain: (id) => uc.queueFlow.scheduleDrain(id),
+    scheduleDrain: (id) => uc.queueFlow.scheduleDrain(id), secondOpinionAusgleich: () => rt.secondOpinionLifeUC?.recover() ?? Promise.resolve(), // EPIC-P117 T117.11
     persist: (r) => rt.persist(r), leadRecover: (records) => rt.leadRecoverUC.reconcile(records), // EPIC-P117 T117.14
   });
 

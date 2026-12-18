@@ -2,9 +2,7 @@ import { describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { SecondOpinionEvent, SecondOpinionRequest } from "@ancientvoid/contracts";
-import { SecondOpinionStartUnavailable } from "../../../src/features/sessions/application/second-opinion-ports.ts";
-import { secondOpinionStartUnavailable } from "../../../src/composition/second-opinion.ts";
+import { SecondOpinionEvent } from "@ancientvoid/contracts";
 import { FRAGE, zweitmeinungsHub, vorschau, versand } from "./review-consent.support.ts";
 
 /** Alles, was vor Vorschau und Versand geprüft wird — jeweils mit Aufrufzähler (ADR-0155 §3 „Freigabe“). */
@@ -199,16 +197,14 @@ describe("Wächter der Zweitmeinung (EPIC-P117 T117.9, ADR-0155 §3)", () => {
       expect(ereignis?.blobRef).toBeNull();
       expect(SecondOpinionEvent.parse(ereignis!.payload).request?.actor).toBe("y".repeat(3400));
 
-      // Die echte Verdrahtung: Vorschau trägt, der Zielstart ist bis T117.11 laut 501 — nach `vorbereitet`.
+      // Die echte Verdrahtung (T117.11): Vorschau trägt, der Hub startet das Ziel selbst — das Ziel dieses Gerüsts verweigert, der Auftrag endet `fehlgeschlagen`.
       const handy = hub.token("pixel-9");
       const v = await vorschau(hub, handy, id, anfrage);
       expect(v.statusCode, v.body).toBe(200);
       const s = await versand(hub, handy, id, anfrage, v.json().consent);
-      expect(s.statusCode, s.body).toBe(501);
-      expect(s.json()).toMatchObject({ error: expect.stringContaining("T117.11") });
-      expect(await hub.auftraege(id)).toEqual([{ requestId: anfrage.requestId, state: "vorbereitet" }]);
-      const auftrag = SecondOpinionRequest.parse({ requestId: anfrage.requestId, sourceSessionId: id, kind: "message", subject: { seq }, adapter: "ziel", model: null, blind: false, contentHash: "a".repeat(64), actor: "pixel-9", createdAt: new Date(hub.now).toISOString() });
-      await expect(secondOpinionStartUnavailable.start({ request: auftrag, prompt: "x" })).rejects.toBeInstanceOf(SecondOpinionStartUnavailable);
+      expect(s.statusCode, s.body).toBe(202);
+      expect(s.json()).toMatchObject({ state: "fehlgeschlagen" });
+      expect(await hub.auftraege(id)).toEqual([{ requestId: anfrage.requestId, state: "fehlgeschlagen" }]);
 
       const { id: id2, seq: seq2 } = await ohne.quelle(FRAGE);
       const nicht = await vorschau(ohne, ohne.token("pixel-9"), id2, { ...anfrage, requestId: randomUUID(), subject: { seq: seq2 } });

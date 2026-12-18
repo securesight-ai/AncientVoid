@@ -48,6 +48,10 @@ export class SessionRecover {
       else if (outcome === "failed") failed++;
       else uncontrolled++;
     }
+    // EPIC-P117 T117.11 (K7): die Aufträge der Zweitmeinung ausgleichen — ein Fehler hält den Wiederanlauf nicht auf.
+    await this.deps.secondOpinionAusgleich?.().catch((err: unknown) =>
+      this.deps.logger.warn("second opinion recovery failed", { err: err instanceof Error ? err.message : String(err) }),
+    );
     const sessionsMs = Math.round(performance.now() - t0);
 
     const tailStart = performance.now();
