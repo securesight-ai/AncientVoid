@@ -1,7 +1,7 @@
 ---
 id: BUG-0369
 slug: eingefrorene-testkonstruktion-blockiert-port-umzug
-status: open
+status: done
 severity: S3
 area: core
 instance: ci
@@ -92,3 +92,7 @@ nicht bekommt — und der darf nicht dorthin importieren.
    unter `apps/hub/test/features/dark-factory/`) bleibt erfüllt.
 3. Vorbeugend: die Rezeptzeile oben im Umzugsdokument, damit der Fall vor der Arbeit
    sichtbar ist und nicht mitten im Umzug.
+
+## Behoben
+
+`packages/core/test/modules/dark-factory/factory.test.ts` steht in `testChanges`; der Umzug `dark-factory` ist durch (Hafen im Konstruktor, `features/dark-factory`). `check:core-migration` ist auf main grün. Akte nachgezogen (18.12.2026).
