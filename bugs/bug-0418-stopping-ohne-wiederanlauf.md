@@ -1,7 +1,7 @@
 ---
 id: BUG-0418
 slug: stopping-ohne-wiederanlauf
-status: open
+status: done
 severity: S2
 area: server
 instance: dev
@@ -201,3 +201,7 @@ und würde das Fenster häufiger treffen.
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt ([#1394](https://github.com/securesight-ai/AncientVoid/issues/1394), URL in `forge:`)
 - [x] offen lassen — kein Fix in diesem Lauf; `bugfix` übernimmt
+
+## Behoben
+
+`recoverOneSession` beendet einen beim Absturz laufenden Stopp: `setStatus(stopped)`, Lease frei, genau ein `session.stopped` (`recovered: true`). Ein zweiter Wiederanlauf ändert nichts. Test: `stopping-recovery.integration.test.ts` (ohne Fix rot). Variante b (Adapter liefert ein Handle bei `stopping`) endet ebenfalls auf `stopped`; der Adapter-Prozess wird beim Aufräumen der Waisen (`reapOrphans`) beendet.
