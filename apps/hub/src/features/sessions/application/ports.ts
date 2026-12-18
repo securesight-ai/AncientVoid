@@ -100,7 +100,7 @@ export interface DraftRepository {
   upsert(sessionId: string, draft: DraftRecord): void;
 }
 
-export interface NotificationWrite {
+interface NotificationWrite {
   sessionId: string;
   level: string;
   title: string;
