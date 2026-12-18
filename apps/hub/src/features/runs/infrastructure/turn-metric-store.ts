@@ -1,7 +1,8 @@
 import type { TurnMetric, RunEstimate } from "@ancientvoid/contracts";
 import { MIN_TURNS_FOR_ESTIMATE } from "@ancientvoid/contracts";
-import type { RunsDb } from "./ports.ts";
-import { estimateRun } from "./estimate.ts";
+import type { TurnMetricStoreApi } from "../application/api.ts";
+import { estimateRun } from "../application/estimate.ts";
+import type { RunsDb } from "../application/ports.ts";
 
 interface Row {
   session_id: string;
@@ -35,8 +36,11 @@ const toMetric = (r: Row): TurnMetric => ({
   outcome: r.outcome,
 });
 
-/** SQLite cache of turn measurements; the JSONL stays the source (K7), see `deriveTurnMetrics`. */
-export class TurnMetricStore {
+/**
+ * SQLite cache of turn measurements; the JSONL stays the source (K7), see `deriveTurnMetrics`.
+ * EPIC-P117 T117.16: the SQL lives in the infrastructure layer — the application knows only `TurnMetricStoreApi`.
+ */
+export class TurnMetricStore implements TurnMetricStoreApi {
   private readonly db: RunsDb;
 
   constructor(db: RunsDb) {

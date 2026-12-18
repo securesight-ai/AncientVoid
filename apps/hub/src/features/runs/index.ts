@@ -7,7 +7,7 @@ import { deriveTurnMetrics } from "./application/derive.ts";
 import { estimateRun } from "./application/estimate.ts";
 import { evalRunValues, summariseSeries } from "./application/evaluation-summary.ts";
 import { measureEvaluationPhase, readEvaluation } from "./application/evaluation.ts";
-import { TurnMetricStore } from "./application/turn-metric-store.ts";
+import { TurnMetricStore } from "./infrastructure/turn-metric-store.ts";
 import type { RunsDb, RunsIo } from "./application/ports.ts";
 import { createNodeRunsIo } from "./infrastructure/node-io.ts";
 import { registerRunsRoutes } from "./presentation/runs.routes.ts";

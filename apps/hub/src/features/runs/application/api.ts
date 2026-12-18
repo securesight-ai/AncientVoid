@@ -3,15 +3,29 @@
  * Composition, die sessions-Hafen `runs` — halten sich an diese Typen, nie an die
  * Implementierungsdateien.
  */
+import type { RunEstimate, TurnMetric } from "@ancientvoid/contracts";
 import type { deriveTurnMetrics } from "./derive.ts";
 import type { estimateRun } from "./estimate.ts";
 import type { evalRunValues, summariseSeries } from "./evaluation-summary.ts";
 import type { measureEvaluationPhase, readEvaluation } from "./evaluation.ts";
-import type { TurnMetricStore } from "./turn-metric-store.ts";
+
+/**
+ * EPIC-P117 T117.16: the one measurement store `turn_metrics`. Its SQL belongs to the infrastructure
+ * layer (`check:architektur`); routes, composition and the sessions harbour `runs` hold this type only.
+ */
+export interface TurnMetricStoreApi {
+  /** Replaces a session's rows (idempotent: same events → same rows). */
+  replaceSession(sessionId: string, turns: readonly TurnMetric[]): void;
+  hasSession(sessionId: string): boolean;
+  listBySession(sessionId: string): TurnMetric[];
+  estimate(adapter: string, model: string | null, sessionId?: string): RunEstimate;
+  /** Per adapter+model: counts and typical duration, for the status/report views. */
+  summary(): { adapter: string; model: string | null; turns: number; medianMs: number | null }[];
+}
 
 export interface RunsApi {
   /** Die eine Messwerte-Ablage des Laufs (Weg B1: eine Instanz, nicht eine pro Aufruf). */
-  readonly turnMetrics: TurnMetricStore;
+  readonly turnMetrics: TurnMetricStoreApi;
   readonly deriveTurnMetrics: typeof deriveTurnMetrics;
   readonly estimateRun: typeof estimateRun;
   readonly readEvaluation: typeof readEvaluation;
