@@ -37,7 +37,7 @@ export interface SwarmApiPort {
 
 /** Port: K10-Offlinekopie (localStorage hinter infrastructure). */
 export interface SwarmCachePort {
-  key(scope: string, token: string): Promise<string>;
+  key(scope: string): Promise<string>;
   read(key: string): SwarmSnapshot | null;
   write(key: string, snapshot: SwarmSnapshot): void;
 }

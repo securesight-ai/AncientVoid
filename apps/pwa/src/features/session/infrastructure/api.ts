@@ -9,9 +9,8 @@ import type { FileMeta, LeadTarget, LoopSpec, WorkspacePreviewTicket, WorkspaceS
 import { errorText } from "../../../shared/i18n/index.ts";
 import { clientId } from "../../../shared/session/device.ts";
 import { remoteHost } from "../../../shared/session/host.ts";
-import { api } from "../../../shared/session/http.ts";
+import type { Http } from "../../../shared/session/http.ts";
 import { fetchHeld } from "../../../shared/session/secret-hold.ts";
-import { getToken } from "../../../shared/session/token.ts";
 import type {
   Ack,
   AttachmentRecord,
@@ -65,7 +64,7 @@ function approvalDecided(r: ApprovalRequest): ApprovalRequest {
 }
 
 /** Feature-eigene Session-HTTP-Methoden (T101.25, erweitert T112.104). */
-export function createSessionHttpClient(hostId?: string | null): SessionClient {
+export function createSessionHttpClient({ api, token }: Http, hostId?: string | null): SessionClient {
   const P = prefixFor(hostId);
   const client: SessionClient = {
 /** EPIC-P67 T67.8: Messung + Probelauf je Session (K10-Stand: lastSyncedAt offline lesbar). */
@@ -90,7 +89,7 @@ previewReviewFeedback: (id: string, noteIds: string[]) =>
 sendReviewFeedback: async (id: string, body: { noteIds: string[]; targetSessionId?: string; operationId: string }): Promise<{ ok: boolean; detail?: string; prompt?: string }> => {
   const res = await fetch(P(`/api/sessions/${id}/reviews/send`), {
     method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${getToken()}` },
+    headers: { "content-type": "application/json", authorization: `Bearer ${token()}` },
     body: JSON.stringify(body),
   });
   const parsed = (await res.json().catch(() => ({}))) as { ok?: boolean; detail?: string; prompt?: string };
@@ -124,7 +123,7 @@ sessionTokens: (id: string) => api<SessionTokenTotals>(P(`/api/sessions/${id}/to
 eventBlob: async (sessionId: string, blobRef: string): Promise<string> => {
   const hash = blobRef.replace(/^sha256:/, "");
   const res = await fetch(P(`/api/sessions/${encodeURIComponent(sessionId)}/blobs/${encodeURIComponent(hash)}`), {
-    headers: { authorization: `Bearer ${getToken()}` },
+    headers: { authorization: `Bearer ${token()}` },
   });
   if (!res.ok) throw new Error(`Details konnten nicht geladen werden (${res.status}).`);
   return res.text();
@@ -134,7 +133,7 @@ workplace: (id: string) => api<WorkplaceStatus>(P(`/api/sessions/${id}/workplace
 applyToProject: async (id: string): Promise<{ ok: boolean; into?: string; commit?: string; files?: number; detail?: string }> => {
   const res = await fetch(P(`/api/sessions/${id}/apply`), {
     method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${getToken()}` },
+    headers: { "content-type": "application/json", authorization: `Bearer ${token()}` },
     body: "{}",
   });
   return (await res.json().catch(() => ({ ok: false, detail: `${res.status} ${res.statusText}` }))) as {
@@ -162,7 +161,7 @@ draft: (id: string) => api<SessionDraft>(P(`/api/sessions/${id}/draft`)),
 saveDraft: async (id: string, text: string, attachmentIds: string[], baseRevision: number): Promise<{ ok: true; draft: SessionDraft } | { ok: false; current: SessionDraft }> => {
   const res = await fetch(P(`/api/sessions/${id}/draft`), {
     method: "PUT",
-    headers: { "content-type": "application/json", authorization: `Bearer ${getToken()}` },
+    headers: { "content-type": "application/json", authorization: `Bearer ${token()}` },
     body: JSON.stringify({ text, attachmentIds, baseRevision }),
   });
   const body = (await res.json().catch(() => ({}))) as SessionDraft & { current?: SessionDraft; error?: string };
@@ -214,7 +213,7 @@ session: (id: string) => api<SessionRecord>(P(`/api/sessions/${id}`)),
 steer: async (id: string, input: SteerInput, inputId?: string, takeover = false, queue?: boolean): Promise<Ack> => {
   const res = await fetchHeld(P(`/api/sessions/${id}/steer`), {
     method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${getToken()}` },
+    headers: { "content-type": "application/json", authorization: `Bearer ${token()}` },
     body: JSON.stringify({ ...input, clientId: clientId(), ...(inputId ? { inputId } : {}), ...(takeover ? { takeover } : {}), ...(queue !== undefined ? { queue } : {}) }),
   });
   const body = (await res.json().catch(() => ({}))) as { ok?: boolean; detail?: string; error?: string; code?: string };
@@ -280,14 +279,14 @@ enhancePrompt: (adapter: string, project: string, text: string) =>
 attachment: (id: string) => api<AttachmentRecord>(P(`/api/attachments/${id}`)),
 /** The file itself as an object URL — the token stays in a header, never in a URL. */
 attachmentUrl: async (id: string): Promise<string> => {
-  const res = await fetch(P(`/api/attachments/${id}/content`), { headers: { authorization: `Bearer ${getToken()}` } });
+  const res = await fetch(P(`/api/attachments/${id}/content`), { headers: { authorization: `Bearer ${token()}` } });
   if (!res.ok) throw new Error(`${res.status}`);
   return URL.createObjectURL(await res.blob());
 },
 codeMeta: (target: string, path: string) => api<FileMeta>(P(`/api/code/meta?${target}&path=${encodeURIComponent(path)}`)),
 /** Originalbytes als Object-URL — der Token bleibt im Header, nie in einer URL. */
 codeRawUrl: async (target: string, path: string, rev: string): Promise<string> => {
-  const res = await fetch(P(`/api/code/raw?${target}&path=${encodeURIComponent(path)}&rev=${rev}`), { headers: { authorization: `Bearer ${getToken()}` } });
+  const res = await fetch(P(`/api/code/raw?${target}&path=${encodeURIComponent(path)}&rev=${rev}`), { headers: { authorization: `Bearer ${token()}` } });
   if (!res.ok) throw new Error(res.status === 409 ? "Die Datei hat sich geändert — neu laden." : `${res.status}`);
   return URL.createObjectURL(await res.blob());
 },
@@ -295,7 +294,7 @@ codeRawUrl: async (target: string, path: string, rev: string): Promise<string> =
  * weil die Vorschau die Datei so zeigt, wie sie jetzt ist. Der Token bleibt im
  * Header; in der Bild-URL steckt nie ein Geheimnis. */
 toolImageBlobUrl: async (target: string, path: string): Promise<string> => {
-  const res = await fetch(P(`/api/code/raw?${target}&path=${encodeURIComponent(path)}`), { headers: { authorization: `Bearer ${getToken()}` } });
+  const res = await fetch(P(`/api/code/raw?${target}&path=${encodeURIComponent(path)}`), { headers: { authorization: `Bearer ${token()}` } });
   if (!res.ok) throw new Error(`${res.status}`);
   return URL.createObjectURL(await res.blob());
 },

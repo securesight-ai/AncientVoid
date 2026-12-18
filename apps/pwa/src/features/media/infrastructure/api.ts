@@ -5,21 +5,20 @@
  * `@ancientvoid/contracts`, HTTP mit Auth aus dem allowlisteten `shared/session`.
  */
 import type { AttachmentRecord, MediaJob, MediaResult, MediaTab, PlayerPasteRecord, PlayerStateResponse } from "@ancientvoid/contracts";
-import { api } from "../../../shared/session/http.ts";
-import { getToken } from "../../../shared/session/token.ts";
+import type { Http } from "../../../shared/session/http.ts";
 import type { MediaApiPort, MediaInfo, PlayerApiPort } from "../application/ports.ts";
 
 /** Die Player-Brücke: Registry, Status, Befehle, Paste-Verlauf und die SSE-Kanäle. */
-export const playerApi: PlayerApiPort = {
+export const createPlayerApi = ({ api, token }: Http): PlayerApiPort => ({
   tabs: () => api<MediaTab[]>("/api/player/tabs"),
   status: () => api<PlayerStateResponse>("/api/player"),
   call: (op: string, params: Record<string, unknown> = {}) =>
     api<{ ok: boolean; result?: unknown }>("/api/player/call", { method: "POST", body: JSON.stringify({ op, params }) }),
   paste: (url: string) => api<{ ok: boolean; record: PlayerPasteRecord }>("/api/player/paste", { method: "POST", body: JSON.stringify({ url }) }),
   pastes: () => api<PlayerPasteRecord[]>("/api/player/pastes"),
-  onEvents: (listener) => subscribeSse(`/api/player/events?token=${encodeURIComponent(getToken())}`, "player", () => listener()),
-  onVisstream: (listener) => subscribeSse(`/api/player/visstream?token=${encodeURIComponent(getToken())}`, "visstream", (event) => listener(event.data)),
-};
+  onEvents: (listener) => subscribeSse(`/api/player/events?token=${encodeURIComponent(token())}`, "player", () => listener()),
+  onVisstream: (listener) => subscribeSse(`/api/player/visstream?token=${encodeURIComponent(token())}`, "visstream", (event) => listener(event.data)),
+});
 
 /** SSE-Abo; ohne EventSource (Tests, alte Browser) ein No-op. */
 function subscribeSse(url: string, name: string, onMessage: (event: MessageEvent) => void): () => void {
@@ -30,7 +29,7 @@ function subscribeSse(url: string, name: string, onMessage: (event: MessageEvent
 }
 
 /** Video-Analyse: Aufträge, Ergebnis, Schlüsselbild und der Anhang, der daraus wird. */
-export const mediaApi: MediaApiPort = {
+export const createMediaApi = ({ api, token }: Http): MediaApiPort => ({
   info: () => api<MediaInfo>("/api/media"),
   jobs: () => api<MediaJob[]>("/api/media/jobs"),
   result: (id: string) => api<MediaResult>(`/api/media/jobs/${id}/result`),
@@ -39,7 +38,7 @@ export const mediaApi: MediaApiPort = {
   upload: async (file: File, allowCloud: boolean, language: string): Promise<MediaJob> => {
     const res = await fetch(`/api/media/upload?allowCloud=${allowCloud ? 1 : 0}&language=${encodeURIComponent(language)}`, {
       method: "POST",
-      headers: { "content-type": file.type || "application/octet-stream", "x-filename": encodeURIComponent(file.name), authorization: `Bearer ${getToken()}` },
+      headers: { "content-type": file.type || "application/octet-stream", "x-filename": encodeURIComponent(file.name), authorization: `Bearer ${token()}` },
       body: file,
     });
     const body = (await res.json().catch(() => ({}))) as MediaJob & { error?: string };
@@ -50,9 +49,9 @@ export const mediaApi: MediaApiPort = {
   remove: (id: string) => api<{ ok: boolean }>(`/api/media/jobs/${id}`, { method: "DELETE" }),
   /** Ein Schlüsselbild als Object-URL (der Token bleibt im Header). */
   frameUrl: async (id: string, file: string): Promise<string> => {
-    const res = await fetch(`/api/media/jobs/${id}/frames/${file}`, { headers: { authorization: `Bearer ${getToken()}` } });
+    const res = await fetch(`/api/media/jobs/${id}/frames/${file}`, { headers: { authorization: `Bearer ${token()}` } });
     if (!res.ok) throw new Error(`${res.status}`);
     return URL.createObjectURL(await res.blob());
   },
   attachment: (id: string) => api<AttachmentRecord>(`/api/attachments/${id}`),
-};
+});

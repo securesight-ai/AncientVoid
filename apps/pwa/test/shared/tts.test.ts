@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { statusMock, speakMock } = vi.hoisted(() => ({ statusMock: vi.fn(), speakMock: vi.fn() }));
-vi.mock("../../src/shared/session/http.ts", () => ({ api: statusMock }));
+const http = { api: statusMock, token: () => "t" } as never;
 
 /** Wie ein Browser-<audio>: play() startet, pause() stoppt, „ended" feuert von außen. */
 class FakeAudio {
@@ -55,7 +55,8 @@ describe("Sprachausgabe-Client (T75.4)", () => {
   });
 
   it("merkt sich die Verfügbarkeit, holt sie nach Aufforderung neu — und nie endlos (BUG-0214-Analogie)", async () => {
-    const { ttsStatus, refreshTtsStatus } = await import("../../src/features/settings/infrastructure/tts.ts");
+    const { createTtsService } = await import("../../src/features/settings/infrastructure/tts.ts");
+    const { ttsStatus, refreshTtsStatus } = createTtsService(http);
     statusMock.mockResolvedValue({ available: true, engine: "Qwen3-TTS" });
     expect((await ttsStatus()).available).toBe(true);
     await ttsStatus();

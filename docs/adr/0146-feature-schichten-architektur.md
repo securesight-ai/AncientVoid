@@ -195,3 +195,21 @@ Endstand: Es gibt keine Baselines mehr. `.dependency-cruiser-known-violations.js
 meldet jede wieder auftauchende Datei. `check:architektur -- --note-1` (npm-Skript
 `check:architektur-note1`) läuft in `verify` und `gate`: alle Messgrößen N1–N20 müssen am Ziel stehen.
 N18 (Tests und `expect` sinken nie) prüft weiter das Standardskript `check:architektur` gegen `origin/main`.
+
+## Nachtrag 18.12.2026 (EPIC-P112 T112.127: PWA, ein HTTP-Zugang je App-Instanz)
+
+Der Vorschlag der Bewertung wird übernommen, weil er das Verhalten nicht ändert und die Isolation
+prüfbar macht:
+
+- Die PWA-Features halten keinen Modul-Global für Netz und Token. `createHttp({ token, send })`
+  (`shared/session/http.ts`) liefert `api`, `apiResponse`, `stamped` und `token` je Instanz;
+  `app/` legt genau eine an (`appHttp`) und reicht sie den Features durch.
+- Jede `create<F>HttpClient`-Fabrik und jede Feature-Fabrik nimmt `Http` als Pflichtparameter.
+  Zustand (Statusauskunft, Cache je Host, Player) lebt in der Fabrik, nicht im Modul.
+- Roh-Aufrufe (`fetch`, SSE, WebSocket) holen das Token über `http.token()`, nie über `getToken()`.
+- Belegt: `test/shared/http-isolation.test.ts` (zwei Instanzen teilen kein Token, Kontowechsel
+  greift beim nächsten Aufruf) und `test/shared/http-keine-globalen.test.ts` (kein Feature importiert
+  `shared/session/http.ts` oder `token.ts` als Wert). Kontowechsel räumt weiter `setToken` auf
+  (BUG-0405: Entwürfe, Tail-Kopien, Review-Ausgang, API-Cache).
+- Nicht Teil dieses Nachtrags: `app/api.ts` (`hubApi`) bleibt der Sammelpunkt der App-Ebene und
+  nutzt den Zugang der App.

@@ -10,7 +10,7 @@ import { sessionHash } from "./route.ts";
 import { appHttp } from "../shared/session/http.ts";
 
 const http = createAutomationsHttpClient(appHttp);
-const cache = createAutomationCache();
+const cache = createAutomationCache(appHttp.token);
 
 /** Einmal aus wirePwaFrame. */
 export function wireAutomationsFeature(opts: {

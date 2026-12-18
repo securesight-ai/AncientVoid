@@ -1,7 +1,6 @@
 import { TTS_MAX_TEXT_BYTES } from "@ancientvoid/contracts";
 /** Kopie aus shared/tts.ts (EPIC-P112 T112.83) — speak/status über feature-HTTP. */
-import { api } from "../../../shared/session/http.ts";
-import { getToken } from "../../../shared/session/token.ts";
+import type { Http } from "../../../shared/session/http.ts";
 
 export type TtsStatus = {
   available: boolean;
@@ -11,19 +10,6 @@ export type TtsStatus = {
   checkedMsAgo?: number;
 };
 
-let status: Promise<TtsStatus> | null = null;
-
-function fetchStatus(): Promise<TtsStatus> {
-  return api<{ available: boolean; engine?: string; language?: "de" | "en"; reason?: string }>("/api/tts").catch(() => ({
-    available: false,
-    reason: "Hub nicht erreichbar",
-  }));
-}
-
-export function ttsStatus(): Promise<TtsStatus> {
-  status ??= fetchStatus();
-  return status;
-}
 
 interface TtsAudioSource {
   play(): Promise<void>;
@@ -58,25 +44,9 @@ export interface TtsPlayer {
   stop(): void;
 }
 
-async function ttsSpeak(text: string): Promise<Blob> {
-  const res = await fetch("/api/tts", {
-    method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${getToken()}` },
-    body: JSON.stringify({ text }),
-  });
-  if (!res.ok) {
-    const body = (await res.json().catch(() => ({}))) as { error?: string };
-    throw new Error(body.error ?? `${res.status} ${res.statusText}`);
-  }
-  return res.blob();
-}
 
 function createTtsPlayer(
-  deps: { speak: (text: string) => Promise<Blob>; makeAudio: (url: string) => TtsAudioSource } = {
-    speak: ttsSpeak,
-    makeAudio: (url) => new Audio(url) as unknown as TtsAudioSource,
-  },
-): TtsPlayer {
+  deps: { speak: (text: string) => Promise<Blob>; makeAudio: (url: string) => TtsAudioSource }): TtsPlayer {
   const cache = new Map<string, string>();
   let current: { source: TtsAudioSource; url: string; end: (how: "finished" | "stopped") => void } | null = null;
 
@@ -121,4 +91,28 @@ function createTtsPlayer(
   };
 }
 
-export const ttsPlayer = createTtsPlayer();
+/** Status, Sprechen und Wiedergabe dieser App-Instanz (T112.127): der Zugang kommt herein. */
+export function createTtsService({ api, token }: Http) {
+  let status: Promise<TtsStatus> | null = null;
+  const fetchStatus = (): Promise<TtsStatus> =>
+    api<{ available: boolean; engine?: string; language?: "de" | "en"; reason?: string }>("/api/tts").catch(() => ({
+      available: false,
+      reason: "Hub nicht erreichbar",
+    }));
+  const speak = async (text: string): Promise<Blob> => {
+    const res = await fetch("/api/tts", {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${token()}` },
+      body: JSON.stringify({ text }),
+    });
+    if (!res.ok) {
+      const body = (await res.json().catch(() => ({}))) as { error?: string };
+      throw new Error(body.error ?? `${res.status} ${res.statusText}`);
+    }
+    return res.blob();
+  };
+  return {
+    ttsStatus: (): Promise<TtsStatus> => (status ??= fetchStatus()),
+    ttsPlayer: createTtsPlayer({ speak, makeAudio: (url) => new Audio(url) as unknown as TtsAudioSource }),
+  };
+}

@@ -1,6 +1,5 @@
 
 
-import { getToken } from "../../../shared/session/token.ts";
 import { remoteHost } from "../../../shared/session/host.ts";
 import { connectTail, type NormalizedEvent, type TailConnection } from "../../../shared/session/ws.ts";
 import { getHubStatus, publishHubStatus } from "./frame.ts";
@@ -29,17 +28,18 @@ export type TailConnectionRefs = {
 export function openTailConnection(opts: {
   sessionId: string;
   hostId?: string | null;
+  token: string;
   refs: TailConnectionRefs;
   setEvents: (fn: (prev: NormalizedEvent[]) => NormalizedEvent[]) => void;
   setStatus: (s: string) => void;
   setLiveText: (fn: (p: LiveText) => LiveText) => void;
   setConn: (s: "connecting" | "live" | "reconnecting" | "closed") => void;
 }): () => void {
-  const { sessionId, hostId, refs, setEvents, setStatus, setLiveText, setConn } = opts;
+  const { sessionId, hostId, token, refs, setEvents, setStatus, setLiveText, setConn } = opts;
   const base = window.location.origin;
   refs.connRef.current = connectTail({
     url: base,
-    token: getToken(),
+    token,
     sessionId,
     hostId: remoteHost(hostId),
     // EPIC-P18 T18.6 (K2 with four tiles): one render per frame, not per

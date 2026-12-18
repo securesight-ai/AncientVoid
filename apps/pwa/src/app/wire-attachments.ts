@@ -4,9 +4,10 @@
 import { h } from "preact";
 import { FileViewer } from "../features/files/presentation/FileViewer.tsx";
 import { createAttachmentsFeature } from "../features/attachments/index.ts";
+import { appHttp } from "../shared/session/http.ts";
 import { createAttachmentsHttpClient } from "../features/attachments/infrastructure/api.ts";
 
-const http = createAttachmentsHttpClient();
+const http = createAttachmentsHttpClient(appHttp);
 
 /** Einmal aus wirePwaFrame; liefert die Presentation-Komponenten. */
 export function wireAttachmentsFeature(): ReturnType<typeof createAttachmentsFeature> {

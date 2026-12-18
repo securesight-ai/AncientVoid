@@ -1,3 +1,4 @@
+import { appHttp } from "../../../src/shared/session/http.ts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 function fakeStorage(initial: Record<string, string> = {}) {
@@ -29,7 +30,7 @@ describe("session infrastructure api (T101.25)", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
     const { createSessionHttpClient } = await import("../../../src/features/session/infrastructure/api.ts");
-    const client = createSessionHttpClient();
+    const client = createSessionHttpClient(appHttp);
     const rec = await client.session("s1");
     expect(rec.id).toBe("s1");
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
@@ -41,7 +42,7 @@ describe("session infrastructure api (T101.25)", () => {
     const fetchMock = vi.fn(async () => new Response("full-payload", { status: 200 }));
     vi.stubGlobal("fetch", fetchMock);
     const { createSessionHttpClient } = await import("../../../src/features/session/infrastructure/api.ts");
-    const client = createSessionHttpClient();
+    const client = createSessionHttpClient(appHttp);
     const text = await client.eventBlob("s1", "sha256:abc");
     expect(text).toBe("full-payload");
     const [url] = fetchMock.mock.calls[0] as [string];

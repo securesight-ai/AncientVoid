@@ -1,4 +1,4 @@
-import { hubApi } from "./api.ts";
+import type { SttHub } from "./api.ts";
 import type { LocalTranscript } from "../application/ports.ts";
 import { LocalSttStream } from "./stt-stream.ts";
 
@@ -7,19 +7,17 @@ import { LocalSttStream } from "./stt-stream.ts";
  * phone records, the hub transcribes (whisper.cpp) — no audio to a cloud.
  * Without a local recogniser the app says so and uses the browser's.
  */
-let status: Promise<{ available: boolean; engine?: string; streaming?: boolean }> | null = null;
+type SttStatus = { available: boolean; engine?: string; streaming?: boolean };
 
-export function sttStatus(): Promise<{ available: boolean; engine?: string; streaming?: boolean }> {
-  status ??= hubApi.stt().catch(() => ({ available: false }));
-  return status;
-}
-
-/** BUG-0214: die Auskunft darf nicht für alle Zeiten gemerkt bleiben. Nach einem lokalen
- *  Ausfall holt die App sie neu — das nächste Drücken nimmt dann von selbst die
- *  Browser-Erkennung, wenn die eigene nicht mehr erreichbar ist. */
-export function refreshSttStatus(): Promise<{ available: boolean; engine?: string; streaming?: boolean }> {
-  status = hubApi.stt().catch(() => ({ available: false }));
-  return status;
+/** Die Auskunft über die eigene Erkennung gehört der Instanz (T112.127), nicht dem Modul. */
+export function createLocalStt(hub: SttHub) {
+  let status: Promise<SttStatus> | null = null;
+  const sttStatus = (): Promise<SttStatus> => (status ??= hub.stt().catch(() => ({ available: false })));
+  /** BUG-0214: die Auskunft darf nicht für alle Zeiten gemerkt bleiben. Nach einem lokalen
+   *  Ausfall holt die App sie neu — das nächste Drücken nimmt dann von selbst die
+   *  Browser-Erkennung, wenn die eigene nicht mehr erreichbar ist. */
+  const refreshSttStatus = (): Promise<SttStatus> => (status = hub.stt().catch(() => ({ available: false })));
+  return { sttStatus, refreshSttStatus, createRecorder: () => new LocalRecorder(hub, sttStatus) };
 }
 
 export function recordingSupported(): boolean {
@@ -34,7 +32,12 @@ export function recordingSupported(): boolean {
  */
 const MAX_RECORDING_MS = 15 * 60_000;
 
-export class LocalRecorder {
+class LocalRecorder {
+  constructor(
+    private readonly hub: SttHub,
+    private readonly statusOf: () => Promise<SttStatus>,
+  ) {}
+
   private recorder: MediaRecorder | null = null;
   private stream: MediaStream | null = null;
   private liveStt: LocalSttStream | null = null;
@@ -52,8 +55,8 @@ export class LocalRecorder {
     this.recorder.ondataavailable = (e) => e.data.size > 0 && this.chunks.push(e.data);
     this.recorder.start(250);
     this.timer = setTimeout(onAutoStop, MAX_RECORDING_MS);
-    if ((await sttStatus()).streaming) {
-      this.liveStt = new LocalSttStream(callbacks.onPartial ?? (() => undefined), callbacks.onStreamError ?? (() => undefined));
+    if ((await this.statusOf()).streaming) {
+      this.liveStt = new LocalSttStream(this.hub, callbacks.onPartial ?? (() => undefined), callbacks.onStreamError ?? (() => undefined));
       this.liveStart = this.liveStt.start(this.stream);
       void this.liveStart.catch(() => undefined);
     }
@@ -99,11 +102,11 @@ export class LocalRecorder {
         // Keep the original local full-clip route as an explicit fallback.
       }
     }
-    return transcribe(blob, this.stoppedAt);
+    return transcribe(this.hub, blob, this.stoppedAt);
   }
 }
 
-async function transcribe(blob: Blob, stoppedAt: number): Promise<LocalTranscript> {
-  const r = await hubApi.transcribe(blob);
+async function transcribe(hub: SttHub, blob: Blob, stoppedAt: number): Promise<LocalTranscript> {
+  const r = await hub.transcribe(blob);
   return { text: r.text, engine: r.engine, serverMs: r.latencyMs, k6Ms: Math.round(performance.now() - stoppedAt) };
 }

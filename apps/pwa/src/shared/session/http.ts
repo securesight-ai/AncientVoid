@@ -10,6 +10,8 @@ function authHeaders(extra?: Record<string, string>): Record<string, string> {
 
 /** Ein HTTP-Zugang zum Hub: Token und Versand gehören der Instanz, nicht dem Modul (T112.127). */
 export type Http = {
+  /** Das Token dieser Instanz für Roh-Aufrufe (fetch, SSE, WebSocket). */
+  token(): string;
   apiResponse(path: string, init?: RequestInit): Promise<Response>;
   stamped<T>(path: string): Promise<{ data: T; cachedAt: string | null }>;
   api<T>(path: string, init?: RequestInit): Promise<T>;
@@ -64,12 +66,12 @@ export function createHttp(deps: HttpDeps): Http {
     return (await res.json()) as T;
   }
 
-  return { apiResponse, stamped, api };
+  return { token: deps.token, apiResponse, stamped, api };
 }
 
 /** Der Zugang dieser App-Instanz (Token aus dem Browser-Speicher). */
 export const appHttp: Http = createHttp({ token: getToken });
-export const { apiResponse, api } = appHttp;
+export const { api } = appHttp;
 
 /** T8.2: only a real 401/403 says the token is wrong — offline is not. */
 export function isAuthError(err: unknown): boolean {

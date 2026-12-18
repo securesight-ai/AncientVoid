@@ -7,11 +7,10 @@ import type {
   BrowserTestRun,
 } from "@ancientvoid/contracts";
 import type { Http } from "../../../shared/session/http.ts";
-import { getToken } from "../../../shared/session/token.ts";
 import type { BrowserClient } from "../application/ports.ts";
 
 /** Feature-eigene Browser-HTTP (aus shared/api.ts herausgelöst, T112.81). */
-export function createBrowserHttpClient({ api }: Http): BrowserClient {
+export function createBrowserHttpClient({ api, token }: Http): BrowserClient {
   return {
     browserStatus: (id) => api<BrowserStatus>(`/api/sessions/${id}/browser`),
     browserOpen: (id, url) =>
@@ -28,7 +27,7 @@ export function createBrowserHttpClient({ api }: Http): BrowserClient {
       api<BrowserStatus>(`/api/sessions/${id}/browser/close`, { method: "POST", body: "{}" }),
     browserFrame: async (id): Promise<string | null> => {
       const res = await fetch(`/api/sessions/${id}/browser/frame`, {
-        headers: { authorization: `Bearer ${getToken()}` },
+        headers: { authorization: `Bearer ${token()}` },
         cache: "no-store",
       });
       if (res.status === 204) return null;
@@ -36,7 +35,7 @@ export function createBrowserHttpClient({ api }: Http): BrowserClient {
       return URL.createObjectURL(await res.blob());
     },
     browserBlobUrl: async (path): Promise<string> => {
-      const res = await fetch(path, { headers: { authorization: `Bearer ${getToken()}` } });
+      const res = await fetch(path, { headers: { authorization: `Bearer ${token()}` } });
       if (!res.ok) throw new Error(`${res.status}`);
       return URL.createObjectURL(await res.blob());
     },

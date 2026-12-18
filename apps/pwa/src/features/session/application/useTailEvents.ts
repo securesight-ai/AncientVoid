@@ -26,7 +26,7 @@ import type { TileContext } from "./tile-context.ts";
 import type { SessionTab } from "../domain/session-tab.ts";
 import type { OwnTurnChoice } from "../domain/turns.ts";
 import type { SessionAwareApi, TailCache } from "./ports.ts";
-import { sessionDevice } from "./frame.ts";
+import { sessionDevice, sessionTailToken } from "./frame.ts";
 
 export function useTailEvents(opts: {
   api: SessionAwareApi;
@@ -181,6 +181,7 @@ export function useTailEvents(opts: {
 
   useEffect(() => {
     return openTailConnection({
+      token: sessionTailToken(),
       sessionId: session.id,
       hostId: session.hostId,
       refs: {

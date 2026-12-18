@@ -1,12 +1,11 @@
 import { AutomationInfo, AutomationHistoryEntry, ExternalJobsResponse } from "@ancientvoid/contracts";
-import { getToken } from "../../../shared/session/token.ts";
 import { sha256Hex } from "../application/sha256.ts";
 import type { AutomationCachePort, AutomationSnapshot } from "../application/ports.ts";
 
 /** K10: keine Token-Klartexte und kein Vermischen von Peer-/Geräteprojektionen.
  * v2 seit EPIC-P73: external-Sektion dazu (alte v1-Kopien werden ignoriert). */
-async function automationCacheKey(scope: string): Promise<string> {
-  return `ancientvoid.automations.v2:${scope}:${await sha256Hex(getToken())}`;
+async function automationCacheKey(scope: string, token: string): Promise<string> {
+  return `ancientvoid.automations.v2:${scope}:${await sha256Hex(token)}`;
 }
 
 function readAutomationSnapshot(key: string): AutomationSnapshot | null {
@@ -27,6 +26,6 @@ function writeAutomationSnapshot(key: string, snapshot: AutomationSnapshot): voi
   catch (err) { console.warn("Automations-Offlinekopie nicht speicherbar", err); }
 }
 
-export function createAutomationCache(): AutomationCachePort {
-  return { key: automationCacheKey, read: readAutomationSnapshot, write: writeAutomationSnapshot };
+export function createAutomationCache(token: () => string): AutomationCachePort {
+  return { key: (scope) => automationCacheKey(scope, token()), read: readAutomationSnapshot, write: writeAutomationSnapshot };
 }

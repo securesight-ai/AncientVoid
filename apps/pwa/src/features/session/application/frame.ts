@@ -180,6 +180,8 @@ export type SessionFrame = {
   /** T112.102b: Gerätezustand und Session-HTTP (Implementierung in infrastructure/). */
   device: SessionDeviceStore;
   sessionApiFor: (hostId?: string | null) => SessionAwareApi;
+  /** Token dieser App-Instanz für die Live-Verbindung (T112.127). */
+  tailToken: () => string;
   /** Zählanimation: nur, wenn Bewegung an ist. */
   /** Vorlesen-Knopf (approvals-Feature, ein Player). */
   SpeakButton: (props: { text: string }) => ComponentChildren;
@@ -299,6 +301,10 @@ export const markSeen = (key: string, seq: number) => sessionDevice().markSeen(k
 
 export function sessionApiFor(hostId?: string | null): SessionAwareApi {
   return requireFrame().sessionApiFor(hostId);
+}
+
+export function sessionTailToken(): string {
+  return requireFrame().tailToken();
 }
 
 export function sessionMotion(): SessionFrame["motion"] {

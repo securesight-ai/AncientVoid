@@ -1,11 +1,13 @@
+import type { Http } from "../../shared/session/http.ts";
 import { resetFilesFrame, wireFilesFrame, type FilesShell } from "./application/frame.ts";
 import { formatBytes } from "./domain/files-model.ts";
-import { filesApiFor } from "./infrastructure/api.ts";
+import { createFilesApiFor } from "./infrastructure/api.ts";
 import { loadFilesState, saveFilesState } from "./infrastructure/state-store.ts";
 import { FileViewer } from "./presentation/FileViewer.tsx";
 
 /** D4: genau ein Parameter, alle Felder Pflicht. */
 export interface FilesFeatureDeps {
+  http: Http;
   openContent: FilesShell["openContent"];
   openPopout: FilesShell["openPopout"];
   canDetach: FilesShell["canDetach"];
@@ -38,7 +40,7 @@ export function createFilesFeature(deps: FilesFeatureDeps): FilesFeature {
     projectName: deps.projectName,
     projectTail: deps.projectTail,
     addCodeSource: deps.addCodeSource,
-    apiFor: filesApiFor,
+    apiFor: createFilesApiFor(deps.http),
     state: { load: loadFilesState, save: saveFilesState },
   });
   return { FileViewer, formatBytes };
