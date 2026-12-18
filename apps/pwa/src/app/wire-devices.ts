@@ -6,8 +6,9 @@ import { createDevicesHttpClient } from "../features/devices/infrastructure/api.
 import type { DeviceSessionInfo, PopoutResult, PopoutTarget } from "../features/devices/application/ports.ts";
 import { onLayerOpen } from "./layers.ts";
 import { remoteHost } from "../shared/session/host.ts";
+import { appHttp } from "../shared/session/http.ts";
 
-const http = createDevicesHttpClient();
+const http = createDevicesHttpClient(appHttp);
 
 /** Einmal aus wirePwaFrame. */
 export function wireDevicesFeature(opts: {

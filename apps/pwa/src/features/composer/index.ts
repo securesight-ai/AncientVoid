@@ -1,5 +1,6 @@
 import type { ComposerClient, ComposerShell } from "./application/ports.ts";
 import { resetComposerShell, wireComposerShell } from "./application/frame.ts";
+import type { Http } from "../../shared/session/http.ts";
 import { createComposerHttpClient } from "./infrastructure/api.ts";
 import {
   leseVerlauf,
@@ -18,6 +19,7 @@ import { SkillPicker } from "./presentation/SkillOverlay.tsx";
 /** D4: genau ein Parameter, alle Felder Pflicht. */
 export interface ComposerFeatureDeps {
   shell: ComposerShell;
+  http: Http;
 }
 
 export interface ComposerFeature {
@@ -34,7 +36,7 @@ export interface ComposerFeature {
 
 export function createComposerFeature(deps: ComposerFeatureDeps): ComposerFeature {
   resetComposerShell();
-  wireComposerShell(deps.shell, createComposerHttpClient, {
+  wireComposerShell(deps.shell, () => createComposerHttpClient(deps.http), {
     leseVerlauf,
     verlaufAuffrischen: (sessionId, ereignisse) => verlaufAuffrischen(sessionId, ereignisse as never),
     verlaufErweitern,
@@ -46,7 +48,7 @@ export function createComposerFeature(deps: ComposerFeatureDeps): ComposerFeatur
   return {
     Composer,
     SkillPicker,
-    createHttpClient: createComposerHttpClient,
+    createHttpClient: () => createComposerHttpClient(deps.http),
     loadSelectedWorkflow,
     rememberedSkill,
     saveSelectedSkill,

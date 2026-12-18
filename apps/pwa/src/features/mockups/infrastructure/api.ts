@@ -1,9 +1,9 @@
 import type { ComponentSearchResult, MockupWorktree } from "@ancientvoid/contracts";
-import { api, apiResponse, stamped } from "../../../shared/session/http.ts";
+import type { Http } from "../../../shared/session/http.ts";
 import type { MockupsApiPort } from "../application/ports.ts";
 
 /** EPIC-P99 (ADR-0144): Entwürfe — lesen, selbstenthaltende Ansicht, Entscheidung (T112.93 aus shared/api.ts). */
-export function createMockupsHttpClient(): MockupsApiPort {
+export function createMockupsHttpClient({ api, apiResponse, stamped }: Http): MockupsApiPort {
   return {
     projects: () => api("/api/projects"),
     mockupWorktrees: (project) => api<{ worktrees: MockupWorktree[] }>(`/api/mockups/worktrees?project=${encodeURIComponent(project)}`),

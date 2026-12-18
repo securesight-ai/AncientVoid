@@ -4,7 +4,7 @@
  */
 import type { PromptRecommendation, RewriteEngine, SkippedEngine } from "@ancientvoid/contracts";
 import { getToken } from "../../../shared/session/token.ts";
-import { api } from "../../../shared/session/http.ts";
+import type { Http } from "../../../shared/session/http.ts";
 import type { ComposerClient, ComposerSkillOrAgent } from "../application/ports.ts";
 
 type EnhanceResult = {
@@ -16,7 +16,7 @@ type EnhanceResult = {
 };
 
 /** Feature-eigene Composer-HTTP-Methoden (T101.26). */
-export function createComposerHttpClient(): ComposerClient {
+export function createComposerHttpClient({ api }: Http): ComposerClient {
   return {
     enhancePrompt: (adapter, project, text) =>
       api<EnhanceResult>("/api/prompt-enhance", {

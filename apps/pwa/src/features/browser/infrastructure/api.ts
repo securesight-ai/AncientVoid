@@ -6,12 +6,12 @@ import type {
   BrowserTestCase,
   BrowserTestRun,
 } from "@ancientvoid/contracts";
-import { api } from "../../../shared/session/http.ts";
+import type { Http } from "../../../shared/session/http.ts";
 import { getToken } from "../../../shared/session/token.ts";
 import type { BrowserClient } from "../application/ports.ts";
 
 /** Feature-eigene Browser-HTTP (aus shared/api.ts herausgelöst, T112.81). */
-export function createBrowserHttpClient(): BrowserClient {
+export function createBrowserHttpClient({ api }: Http): BrowserClient {
   return {
     browserStatus: (id) => api<BrowserStatus>(`/api/sessions/${id}/browser`),
     browserOpen: (id, url) =>

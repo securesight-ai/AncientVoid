@@ -5,8 +5,9 @@ import { createSwarmFeature } from "../features/swarm/index.ts";
 import { createSwarmHttpClient } from "../features/swarm/infrastructure/api.ts";
 import { createSwarmLocalCache } from "../features/swarm/infrastructure/swarm-cache.ts";
 import { sessionHash } from "./route.ts";
+import { appHttp } from "../shared/session/http.ts";
 
-const http = createSwarmHttpClient();
+const http = createSwarmHttpClient(appHttp);
 const cache = createSwarmLocalCache();
 
 /** Einmal aus wirePwaFrame; liefert SwarmsPane. */

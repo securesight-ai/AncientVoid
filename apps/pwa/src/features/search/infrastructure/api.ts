@@ -1,5 +1,5 @@
 import type { UnifiedSearchResponse } from "@ancientvoid/contracts";
-import { api } from "../../../shared/session/http.ts";
+import type { Http } from "../../../shared/session/http.ts";
 import { remoteHost } from "../../../shared/session/host.ts";
 import type { ProjectFile, SearchApiPort, SearchClient, SearchInput } from "../application/ports.ts";
 import type { ProjectDoc } from "../domain/docs.ts";
@@ -26,7 +26,7 @@ function searchQuery(input: SearchInput): string {
   return p.toString();
 }
 
-function clientFor(hostId: string | null): SearchClient {
+function clientFor(api: Http["api"], hostId: string | null): SearchClient {
   const P = (path: string) => hostPath(hostId, path);
   return {
     searchAll: (input) => api<UnifiedSearchResponse>(P(`/api/search/all?${searchQuery(input)}`)),
@@ -35,6 +35,6 @@ function clientFor(hostId: string | null): SearchClient {
   };
 }
 
-export function createSearchHttpClient(): SearchApiPort {
-  return { forHost: clientFor };
+export function createSearchHttpClient({ api }: Http): SearchApiPort {
+  return { forHost: (hostId) => clientFor(api, hostId) };
 }

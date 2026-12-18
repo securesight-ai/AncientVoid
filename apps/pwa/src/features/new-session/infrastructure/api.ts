@@ -1,4 +1,4 @@
-import { api } from "../../../shared/session/http.ts";
+import type { Http } from "../../../shared/session/http.ts";
 import { getToken } from "../../../shared/session/token.ts";
 import { remoteHost } from "../../../shared/session/host.ts";
 import type { NewSessionApiPort, NewSessionClient } from "../application/ports.ts";
@@ -13,7 +13,7 @@ function hostPath(hostId: string | null, path: string): string {
 const post = (body: unknown) => ({ method: "POST", body: JSON.stringify(body) });
 
 /** Die Aufrufe des Formulars für einen Host (T112.92, aus shared/api.ts gelöst). */
-function clientFor(hostId: string | null): NewSessionClient {
+function clientFor(api: Http["api"], hostId: string | null): NewSessionClient {
   const P = (path: string) => hostPath(hostId, path);
   return {
     adapters: () => api(P("/api/adapters")),
@@ -40,6 +40,6 @@ function clientFor(hostId: string | null): NewSessionClient {
   };
 }
 
-export function createNewSessionHttpClient(): NewSessionApiPort {
-  return { forHost: clientFor };
+export function createNewSessionHttpClient({ api }: Http): NewSessionApiPort {
+  return { forHost: (hostId) => clientFor(api, hostId) };
 }

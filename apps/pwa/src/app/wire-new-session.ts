@@ -11,6 +11,7 @@ import { takeHandOver } from "../features/session/application/frame.ts";
 import { consumeSources, sourcesBlock, sourcesOf } from "./sources.ts";
 import { pageHash, sessionHash } from "./route.ts";
 import { takeShareInbox } from "./share-inbox.ts";
+import { appHttp } from "../shared/session/http.ts";
 
 /** Stellt Teilbäumen den API-Kontext des gewählten Hosts bereit — liest seit T112.67 (Composer-Kit)
  *  unter dem Formular niemand mehr; der frühere Provider lieferte das alte HubApi (shared/api-context),
@@ -26,7 +27,7 @@ export function wireNewSessionFeature(opts: {
   composer: Pick<NewSessionKit, "Composer" | "SkillPicker" | "createHttpClient" | "loadSelectedWorkflow" | "rememberedSkill">;
 }): ReturnType<typeof createNewSessionFeature> {
   return createNewSessionFeature({
-    api: createNewSessionHttpClient(),
+    api: createNewSessionHttpClient(appHttp),
     drafts: createNewSessionDrafts(),
     intake: {
       takeHandOver,

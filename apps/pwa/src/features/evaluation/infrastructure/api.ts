@@ -4,11 +4,11 @@ import type {
   EvalSeriesList,
   EvalSeriesSummary,
 } from "@ancientvoid/contracts";
-import { api } from "../../../shared/session/http.ts";
+import type { Http } from "../../../shared/session/http.ts";
 import type { EvaluationClient } from "../application/ports.ts";
 
 /** Feature-eigene Evaluation-HTTP-Methoden (T112.70). */
-export function createEvaluationHttpClient(): EvaluationClient {
+export function createEvaluationHttpClient({ api }: Http): EvaluationClient {
   return {
     evaluationSeries: () => api<EvalSeriesList>("/api/evaluation/series"),
     evaluationRuns: () => api<EvalLaunchList>("/api/evaluation/runs"),

@@ -1,4 +1,4 @@
-import { api } from "../../../shared/session/http.ts";
+import type { Http } from "../../../shared/session/http.ts";
 import { remoteHost } from "../../../shared/session/host.ts";
 import type {
   DraftMrPlan,
@@ -22,7 +22,7 @@ function hostPath(hostId: string | null | undefined, path: string): string {
   return path.startsWith("/api/") ? `/api/hosts/${encodeURIComponent(remote)}/${path.slice(5)}` : path;
 }
 
-function clientFor(hostId?: string | null): ForgeClient {
+function clientFor(api: Http["api"], hostId?: string | null): ForgeClient {
   const P = (path: string) => hostPath(hostId, path);
   return {
     forgeOverview: (id) => api<ForgeOverview>(P(`/api/sessions/${id}/forge/overview`)),
@@ -84,6 +84,6 @@ function clientFor(hostId?: string | null): ForgeClient {
 }
 
 /** Feature-eigene Forge-HTTP (aus shared/api.ts herausgelöst, T112.82). */
-export function createForgeHttpClient(): ForgeApiPort {
-  return { forHost: clientFor };
+export function createForgeHttpClient({ api }: Http): ForgeApiPort {
+  return { forHost: (hostId) => clientFor(api, hostId) };
 }

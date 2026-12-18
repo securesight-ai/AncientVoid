@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { appHttp } from "../../../src/shared/session/http.ts";
 
 function fakeStorage(initial: Record<string, string> = {}) {
   const store = new Map<string, string>(Object.entries(initial));
@@ -28,7 +29,7 @@ describe("vault infrastructure api (T101.15)", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
     const { createVaultHttpClient } = await import("../../../src/features/vault/infrastructure/api.ts");
-    const client = createVaultHttpClient();
+    const client = createVaultHttpClient(appHttp);
     const state = await client.state();
     expect(state.configured).toBe(false);
     expect(fetchMock).toHaveBeenCalled();
@@ -46,7 +47,7 @@ describe("vault infrastructure api (T101.15)", () => {
     );
     vi.stubGlobal("fetch", fetchMock);
     const { createVaultHttpClient } = await import("../../../src/features/vault/infrastructure/api.ts");
-    const client = createVaultHttpClient();
+    const client = createVaultHttpClient(appHttp);
     await client.save("a.md", "hi", "r1");
     const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(String(url)).toContain("/api/vault/file?path=a.md&rev=r1");

@@ -8,8 +8,9 @@ import type { BrowserHubStatus, OpenContentRef, PopoutResult, PopoutTarget } fro
 import { addSource } from "./sources.ts";
 import { onLayerOpen } from "./layers.ts";
 import { browserHash } from "./route.ts";
+import { appHttp } from "../shared/session/http.ts";
 
-const http = createBrowserHttpClient();
+const http = createBrowserHttpClient(appHttp);
 
 /** Einmal aus wirePwaFrame; liefert BrowserLayer/BrowserPanel. */
 export function wireBrowserFeature(opts: {

@@ -1,4 +1,4 @@
-import { api, apiResponse } from "../../../shared/session/http.ts";
+import type { Http } from "../../../shared/session/http.ts";
 import { remoteHost } from "../../../shared/session/host.ts";
 import type { NotificationsApiPort, NotificationsClient } from "../application/ports.ts";
 import type { HubNotification } from "../domain/types.ts";
@@ -10,7 +10,7 @@ function hostPath(hostId: string | null, path: string): string {
   return path.startsWith("/api/") ? `/api/hosts/${encodeURIComponent(remote)}/${path.slice(5)}` : path;
 }
 
-function clientFor(hostId: string | null): NotificationsClient {
+function clientFor({ api, apiResponse }: Http, hostId: string | null): NotificationsClient {
   const P = (path: string) => hostPath(hostId, path);
   return {
     notifications: async (after) => {
@@ -23,9 +23,9 @@ function clientFor(hostId: string | null): NotificationsClient {
   };
 }
 
-export function createNotificationsHttpClient(): NotificationsApiPort {
+export function createNotificationsHttpClient({ api, apiResponse, stamped }: Http): NotificationsApiPort {
   return {
-    forHost: clientFor,
+    forHost: (hostId) => clientFor({ api, apiResponse, stamped }, hostId),
     peerHostIds: async () => (await api<{ hostId: string }[]>("/api/fleet/peers")).map((p) => p.hostId),
   };
 }

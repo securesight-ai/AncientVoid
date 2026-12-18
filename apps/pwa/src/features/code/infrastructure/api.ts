@@ -1,4 +1,4 @@
-import { api } from "../../../shared/session/http.ts";
+import type { Http } from "../../../shared/session/http.ts";
 import { remoteHost } from "../../../shared/session/host.ts";
 import type {
   ActionDefinition,
@@ -16,7 +16,7 @@ function hostPath(hostId: string | null | undefined, path: string): string {
   return path.startsWith("/api/") ? `/api/hosts/${encodeURIComponent(remote)}/${path.slice(5)}` : path;
 }
 
-function clientFor(hostId?: string | null): CodeClient {
+function clientFor(api: Http["api"], hostId?: string | null): CodeClient {
   const P = (path: string) => hostPath(hostId, path);
   return {
     codeSearch: (sessionId, q, mode) =>
@@ -41,6 +41,6 @@ function clientFor(hostId?: string | null): CodeClient {
 }
 
 /** Feature-eigene Code-HTTP (aus shared/api.ts herausgelöst, T112.79). */
-export function createCodeHttpClient(): CodeApiPort {
-  return { forHost: clientFor };
+export function createCodeHttpClient({ api }: Http): CodeApiPort {
+  return { forHost: (hostId) => clientFor(api, hostId) };
 }

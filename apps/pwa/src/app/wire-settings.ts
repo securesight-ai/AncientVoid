@@ -69,6 +69,7 @@ import {
 } from "./windows/windows.ts";
 import { parseWorkspace, tileFractions } from "./workspace/tiles.ts";
 import type { WindowTarget } from "./windows/protocol.ts";
+import { appHttp } from "../shared/session/http.ts";
 
 export type WireSettingsOpts = {
   openPopout: (
@@ -105,7 +106,7 @@ export function wireSettingsFeature(opts: WireSettingsOpts): void {
       parseSidebar,
       subscribeSidebar,
     },
-    api: createSettingsHttpClient(),
+    api: createSettingsHttpClient(appHttp),
     appearance: { getAppearance, setAppearance, subscribeAppearance, previewAppearance },
     theme: { THEME_KEY, getTheme, applyTheme, subscribeTheme },
     ui: {

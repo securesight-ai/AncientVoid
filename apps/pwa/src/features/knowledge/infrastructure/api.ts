@@ -4,7 +4,7 @@ import type {
   KnowledgeSearchResult,
   KnowledgeSourceView,
 } from "@ancientvoid/contracts";
-import { api } from "../../../shared/session/http.ts";
+import type { Http } from "../../../shared/session/http.ts";
 import type { KnowledgeClient } from "../application/ports.ts";
 
 /**
@@ -21,7 +21,7 @@ function noteApprovalDecided<T>(result: T): T {
 }
 
 /** Feature-eigene Wissens-HTTP (aus shared/api.ts herausgelöst, T112.88; EPIC-P74, ADR-0096). */
-export function createKnowledgeHttpClient(): KnowledgeClient {
+export function createKnowledgeHttpClient({ api }: Http): KnowledgeClient {
   return {
     /** EPIC-P74 (ADR-0096): Wissensquellen — Fehler kommen als 502, der Status steht danach in der Liste. */
     knowledgeSources: () => api<{ sources: KnowledgeSourceView[] }>("/api/knowledge/sources"),

@@ -1,4 +1,4 @@
-import { api } from "../../../shared/session/http.ts";
+import type { Http } from "../../../shared/session/http.ts";
 import type {
   CommandPlan,
   CommandsClient,
@@ -8,7 +8,7 @@ import type {
 } from "../application/ports.ts";
 
 /** Feature-eigene Commands-HTTP (aus shared/api.ts herausgelöst, T112.84). */
-export function createCommandsHttpClient(): CommandsClient {
+export function createCommandsHttpClient({ api }: Http): CommandsClient {
   return {
     fleetSessions: async () => (await api<{ sessions: CommandsSession[] }>("/api/fleet")).sessions,
     sessions: () => api<CommandsSession[]>("/api/sessions"),

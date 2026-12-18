@@ -5,8 +5,9 @@ import { createCodeFeature } from "../features/code/index.ts";
 import { createCodeHttpClient } from "../features/code/infrastructure/api.ts";
 import { registerField, touchField } from "./command-context.ts";
 import { codeHash, sessionHash } from "./route.ts";
+import { appHttp } from "../shared/session/http.ts";
 
-const http = createCodeHttpClient();
+const http = createCodeHttpClient(appHttp);
 
 /** Einmal aus wirePwaFrame; liefert CodePane für SessionCodeKit. */
 export function wireCodeFeature(opts: {
