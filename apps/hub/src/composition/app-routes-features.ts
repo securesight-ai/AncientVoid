@@ -97,8 +97,7 @@ export function registerFeatureRoutes(app: FastifyInstance, deps: LiveDeps, w: A
   else registerUnavailableRoutes(app, "Medien-Analyse", UNAVAILABLE_ROUTES.media);
   if (deps.player) registerPlayerRoutes(app, deps.player);
   else registerUnavailableRoutes(app, "Medien-Hub", UNAVAILABLE_ROUTES.player);
-  wireVoice();
-  registerSttRoutes(app, deps.stt, async () => (await workspace.api.discoverProjects(projectRoots, projectIgnore)).projects.map((p) => p.path));
+  registerSttRoutes(app, deps.stt, wireVoice().io, async () => (await workspace.api.discoverProjects(projectRoots, projectIgnore)).projects.map((p) => p.path));
   if (deps.settings) registerTtsRoutes(app, { settings: deps.settings, ...(deps.ttsFetch ? { fetch: deps.ttsFetch } : {}) });
   else registerUnavailableRoutes(app, "Einstellungen", UNAVAILABLE_ROUTES.tts);
   wireInference({ tracker: deps.inference, settings: deps.settings, pforte: deps.inferenzPforte, fetch: deps.inferenceFetch }).registerRoutes(app);

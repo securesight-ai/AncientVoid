@@ -29,9 +29,7 @@ export type Platform = Awaited<ReturnType<typeof bootPlatform>>;
 
 export async function bootPlatform(rt: Runtime) {
   const { configPath, config, dataDir, logger, metrics } = rt;
-  // T112.34: VoiceIo-Defaults bevor sttModuleConfig Homedir-Pfade auflöst.
-  wireVoice();
-  const sttConfig = sttModuleConfig(config.stt);
+  const sttConfig = sttModuleConfig(config.stt, wireVoice().io);
   const discovery = wireDiscovery(config);
 
   // EPIC-P97 (ADR-0137): read before anything is written, so recovery already redacts stored values.
