@@ -5,6 +5,7 @@ import { t } from "../../../shared/i18n/index.ts";
 import { Button, Sheet } from "../../../shared/ui/index.ts";
 import { sessionApiFor } from "../application/frame.ts";
 import { leadOrderId } from "../application/lead-order-id.ts";
+import { useOnline } from "../application/use-online.ts";
 import type { SessionAwareApi } from "../application/ports.ts";
 import { type AdapterInfo } from "../domain/hub-dto.ts";
 import { leadChain } from "../domain/lead.ts";
@@ -21,6 +22,8 @@ const titel = (s: SessionRecord) => s.focus?.text ?? s.title ?? s.adapter;
  * wie die Übergabe (BUG-0291, Body-Portal). Die Quelle gibt die Führung ab: Ziel ist eine neue Session
  * (Adapter, Modell, Arbeitsort wie die Quelle) oder die Rückkehr in eine verknüpfte Session. Der
  * Übergabetext steht als Vorschau im Feld; nichts startet ohne „Hier weiterarbeiten“ (`lead: true`).
+ * EPIC-P117 T117.21 (ADR-0155 §5): ohne Verbindung lädt das Formular nichts und der Versand ist gesperrt — es sagt
+ * die Sperre statt eines Netzfehlers; ein offline gewähltes Ziel wirkt nicht. Online lädt es nach.
  */
 export function LeadHandoverModal({ session, onClose, onMoved }: { session: SessionRecord; onClose: () => void; onMoved: (targetId: string) => void }) {
   return createPortal(
@@ -48,12 +51,17 @@ function LeadHandoverForm({ session, api, onCancel, onMoved }: { session: Sessio
   const [prompt, setPrompt] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const online = useOnline();
   // Die Auftrags-ID gehört zum Inhalt: derselbe Inhalt nach einem abgebrochenen Versuch ist derselbe
   // Auftrag (der Hub meldet den bekannten Stand), anderer Inhalt braucht eine neue ID (ADR-0155 §1).
   const sent = useRef<{ content: string; id: string } | null>(null);
 
+  // Ein Netzfehler wäre keine Aussage: ohne Verbindung lädt das Formular nichts, online lädt es nach. Ein leerer
+  // Übergabetext bekommt dann den Stand des Hubs, eigener Text bleibt.
   useEffect(() => {
     let alive = true;
+    if (!online) return;
+    setError(null);
     api.adapters()
       .then((all) => {
         if (!alive) return;
@@ -61,7 +69,7 @@ function LeadHandoverForm({ session, api, onCancel, onMoved }: { session: Sessio
         if (!all.some((a) => a.id === session.adapter) && all[0]) setAdapter(all[0].id);
       })
       .catch((e: unknown) => alive && setError(text(e)));
-    api.handoverDraft(session.id).then((d) => alive && setPrompt(d.prompt)).catch((e: unknown) => alive && setError(text(e)));
+    api.handoverDraft(session.id).then((d) => alive && setPrompt((vorher) => vorher || d.prompt)).catch((e: unknown) => alive && setError(text(e)));
     api.sessions()
       .then((all) => {
         if (!alive) return;
@@ -72,22 +80,21 @@ function LeadHandoverForm({ session, api, onCancel, onMoved }: { session: Sessio
     return () => {
       alive = false;
     };
-  }, [api, session.id, session.adapter]);
+  }, [api, session.id, session.adapter, online]);
 
   const canPickModel = adapters.find((a) => a.id === adapter)?.capabilities.features.modelChoice === "start";
   useEffect(() => {
-    setModel("");
-    setModels([]);
-    if (!adapter || !canPickModel) return;
+    if (!adapter || !canPickModel || !online) return;
     let alive = true;
     api.adapterModels(adapter).then((r) => alive && setModels(r.models ?? [])).catch(() => undefined);
     return () => {
       alive = false;
     };
-  }, [api, adapter, canPickModel]);
+  }, [api, adapter, canPickModel, online]);
 
   const ready = prompt.trim().length > 0 && (kind === "new" ? adapter !== "" : existing !== "");
   const go = async () => {
+    if (!online) return;
     setBusy(true);
     setError(null);
     try {
@@ -120,7 +127,15 @@ function LeadHandoverForm({ session, api, onCancel, onMoved }: { session: Sessio
         <>
           <label>
             {tSession("session.target_provider")}
-            <select value={adapter} onChange={(e) => setAdapter((e.target as HTMLSelectElement).value)} aria-label={tSession("session.target_provider")}>
+            <select
+              value={adapter}
+              onChange={(e) => {
+                setAdapter((e.target as HTMLSelectElement).value);
+                setModel("");
+                setModels([]);
+              }}
+              aria-label={tSession("session.target_provider")}
+            >
               {adapters.map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.id}
@@ -160,9 +175,10 @@ function LeadHandoverForm({ session, api, onCancel, onMoved }: { session: Sessio
         {tSession("session.handover_text_first_input")}
         <textarea rows={8} value={prompt} onInput={(e) => setPrompt((e.target as HTMLTextAreaElement).value)} aria-label={tSession("session.handover_text")} maxLength={3500} />
       </label>
+      {!online && <div class="review-warn">{tSession("session.so_offline_send")}</div>}
       {error && <div class="error">{error}</div>}
       <div class="approval-actions">
-        <Button disabled={busy || !ready} onClick={() => void go()} variant="primary" class={busy ? "busy" : undefined}>
+        <Button disabled={busy || !online || !ready} onClick={() => void go()} variant="primary" class={busy ? "busy" : undefined}>
           {busy ? tSession("session.starting") : tSession("session.lead_confirm")}
         </Button>
         <Button disabled={busy} onClick={onCancel}>

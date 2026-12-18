@@ -7,6 +7,7 @@ import type { TestHub } from "../support/hub.ts";
  * von A an eine neue Session B und als Rückkehr wieder zu A. Die nativen IDs bleiben, wer führt
  * steht in der Session, und die Rückverweise Quelle ↔ Ziel sind klickbar.
  * T117.20: dieselben Fälle laufen im Projekt tablet und desktop (Tags im Suitennamen).
+ * T117.21 (ADR-0155 §5): „Hier weiterarbeiten“ ohne Verbindung — der Versand ist gesperrt, online genau einer.
  */
 test.describe("Hier weiterarbeiten — Führung wechseln und zurückkehren (EPIC-P117 T117.15) @tablet @desktop", () => {
   // Die Attrappe meldet eine native Identität (wie jeder Resume-fähige Adapter) — nur so ist messbar, dass sie bleibt.
@@ -114,5 +115,53 @@ test.describe("Hier weiterarbeiten — Führung wechseln und zurückkehren (EPIC
     await expect(app.getByTestId("lead-banner")).toContainText("führt");
     await expect(app.getByTestId("lead-note")).toHaveCount(0);
     await hub.until(async () => (await hub.events(a)).some((e) => e.payload.kind === "session.lead_reclaimed"), "Führung zurückgeholt");
+  });
+
+  /**
+   * EPIC-P117 T117.21 / ADR-0155 §5 (K10, AC-P117-3): „Hier weiterarbeiten“ ohne Verbindung. Der Dialog steht
+   * offen mit geladener Vorschau, dann fällt die Verbindung aus: Senden ist gesperrt und sagt es, ein offline
+   * gewähltes Ziel wirkt nicht. Online lädt das Formular den Stand nach und sendet genau einmal.
+   * (Offline geöffnet wird der Dialog hier nicht geprüft: ohne Service-Worker-Cache ist die Übersicht ohne
+   * Verbindung nicht erreichbar — „Failed to fetch“.)
+   */
+  test("offline: „Hier weiterarbeiten“ ist gesperrt und sagt es, ein offline gewähltes Ziel wirkt nicht — online lädt das Formular nach und sendet genau einmal (ADR-0155 §5, AC-P117-3)", async ({ app, hub }) => {
+    const a = await hub.createSession({ adapter: "dummy", prompt: TITEL, workspaceMode: "direct" });
+    await ruhig(hub, a, "Quelle ist ruhig");
+    await oeffnen(app, hub.origin, karte(app, TITEL, false), "Neue Session").then((modal) => bestaetigen(app, modal));
+    await hub.until(async () => (await hub.events(a)).some((e) => e.payload.kind === "session.lead_moved"), "Führung verbucht");
+    const b = String((await hub.events(a)).findLast((e) => e.payload.kind === "session.lead_moved")!.payload.to);
+    await hub.until(async () => (await hub.events(b)).some((e) => e.payload.kind === "session.lead_arrived"), "Führung am Ziel angekommen");
+    await ruhig(hub, b, "Ziel ist ruhig");
+    const wechsel = async () => (await hub.events(b)).filter((e) => e.payload.kind === "session.lead_moving").length;
+    const gesperrt = "Offline — Senden ist gesperrt.";
+
+    // Der Dialog steht offen, die Vorschau ist geladen — dann fällt die Verbindung aus.
+    const modal = await oeffnen(app, hub.origin, karte(app, TITEL, true), "Neue Session");
+    const knopf = modal.getByRole("button", { name: "Hier weiterarbeiten", exact: true });
+    await expect(knopf).toBeEnabled();
+    // Die Ankunft der Führung aus A steht schon als `lead_moving` in Bs Verlauf — gezählt wird, was ab jetzt dazukommt.
+    const basis = await wechsel();
+    await app.context().setOffline(true);
+    await expect(modal.getByText(gesperrt)).toBeVisible();
+    await expect(knopf).toBeDisabled();
+    await app.waitForTimeout(700);
+    expect(await wechsel(), "offline ist nichts verbucht").toBe(basis);
+
+    // Unter der getrennten Verbindung geht an B weiter, und das Feld wird geleert — die App erfährt beides erst online.
+    await hub.api(`/api/sessions/${b}/steer`, { body: { kind: "prompt", text: "NEU_WEAEHREND_OFFLINE" } });
+    await ruhig(hub, b, "Ziel ist wieder ruhig");
+    await modal.getByLabel("Übergabetext").fill("");
+
+    // Online: die Sperre weicht, das leere Feld lädt den neuen Stand, und derselbe Auftrag geht genau einmal weg.
+    await app.context().setOffline(false);
+    await expect(modal.getByText(gesperrt)).toHaveCount(0);
+    await expect(modal.getByLabel("Übergabetext")).toHaveValue(/NEU_WEAEHREND_OFFLINE/);
+    await expect(knopf).toBeEnabled();
+    await bestaetigen(app, modal);
+    await hub.until(async () => (await wechsel()) === basis + 1, "Führung verbucht");
+    const c = String((await hub.events(b)).findLast((e) => e.payload.kind === "session.lead_moved")!.payload.to);
+    await expect(app).toHaveURL(new RegExp(`#/sessions/${c}`));
+    await expect(app.getByTestId("lead-banner")).toContainText("führt");
+    expect(await wechsel(), "genau ein Versand").toBe(basis + 1);
   });
 });
