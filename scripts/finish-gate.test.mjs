@@ -12,7 +12,7 @@ import { classifyEpicText } from "./epic-status.mjs";
 // gegen eine gh-Attrappe und ein lokales Bare-Repo (kein Netz).
 
 const SHA = "0123456789abcdef0123456789abcdef01234567";
-const pr = (checks, extra = {}) => ({ number: 7, url: "https://github.test/o/r/pull/7", headRefOid: SHA, state: "OPEN", baseRefName: "main", mergeable: "MERGEABLE", mergeStateStatus: "CLEAN", statusCheckRollup: checks, ...extra });
+const pr = (checks, extra = {}) => ({ number: 7, url: "https://github.test/o/r/pull/7", headRefName: "feat/a", headRefOid: SHA, state: "OPEN", baseRefName: "main", mergeable: "MERGEABLE", mergeStateStatus: "CLEAN", statusCheckRollup: checks, ...extra });
 const ok = (name) => ({ name, conclusion: "SUCCESS", detailsUrl: `https://github.test/o/r/actions/runs/1/job/${name.length}` });
 
 describe("finish-gate check — jede Check-Zeile zählt", () => {
@@ -123,6 +123,7 @@ describe("finish-gate merge — Wiederholung bei „Base branch was modified“"
 const fs = require("node:fs");
 const a = process.argv.slice(2);
 if (a[0] === "pr" && a[1] === "view") { console.log(process.env.FAKE_PR_JSON); process.exit(0); }
+if (a[0] === "pr" && a[1] === "list") { console.log(process.env.FAKE_DEPENDENTS ?? "[]"); process.exit(0); }
 const n = Number(fs.readFileSync(${JSON.stringify(counter)}, "utf8")) + 1;
 fs.writeFileSync(${JSON.stringify(counter)}, String(n));
 if (n <= ${failures}) { console.error(${JSON.stringify(message)}); process.exit(1); }
@@ -140,6 +141,32 @@ if (n <= ${failures}) { console.error(${JSON.stringify(message)}); process.exit(
     const res = merge(g.bin);
     expect(res.status).toBe(0);
     expect(g.calls()).toBe(3);
+  });
+
+  it("BUG-0412: hat der Zweig einen offenen gestapelten PR (oder ist das unklar), bleibt er stehen — sonst wird er gelöscht", () => {
+    const dir = mkdtempSync(join(tmpdir(), "finish-gate-stapel-"));
+    const bin = join(dir, "gh");
+    const log = join(dir, "merge.log");
+    writeFileSync(bin, `#!/usr/bin/env node
+const fs = require("node:fs");
+const a = process.argv.slice(2);
+if (a[0] === "pr" && a[1] === "view") { console.log(process.env.FAKE_PR_JSON); process.exit(0); }
+if (a[0] === "pr" && a[1] === "list") { console.log(process.env.FAKE_DEPENDENTS); process.exit(0); }
+fs.appendFileSync(${JSON.stringify(log)}, a.join(" ") + "\\n");
+`);
+    execFileSync("chmod", ["+x", bin]);
+    const run = (dependents) => {
+      rmSync(log, { force: true });
+      const res = spawnSync(process.execPath, [script, "merge", "--pr", "7"], {
+        encoding: "utf8",
+        env: { ...process.env, FINISH_GATE_GH: bin, FAKE_PR_JSON: JSON.stringify(pr([ok("verify")])), FAKE_DEPENDENTS: dependents },
+      });
+      expect(res.status).toBe(0);
+      return readFileSync(log, "utf8").trim();
+    };
+    expect(run(JSON.stringify([{ number: 9 }]))).toBe("pr merge 7 --auto --merge");
+    expect(run("[]")).toBe("pr merge 7 --auto --merge --delete-branch");
+    expect(run("kaputt")).toBe("pr merge 7 --auto --merge");
   });
 
   it("jeder andere gh-Fehler wird sofort weitergereicht, ohne Wiederholung", () => {

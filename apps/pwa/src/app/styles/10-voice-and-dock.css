@@ -247,6 +247,18 @@
   white-space: nowrap;
 }
 
+/* Der Rückverweis im Kopf (EPIC-P117 T117.15): der Link erklärt sich über die Tooltip-Schicht, die
+   umschlossene Übergabe-Markierung behält ihren Namen als title — die Schicht nimmt Links den title
+   ab; weil die Markierung kein Trefferziel ist, löst sie keinen zweiten, nativen Tooltip aus. */
+.session-top-titlerow > a {
+  flex-shrink: 0;
+  color: var(--fg-dim);
+}
+
+.session-top-titlerow .session-handover-mark {
+  pointer-events: none;
+}
+
 .session-top-meta {
   font-size: var(--text-sm);
   overflow: hidden;

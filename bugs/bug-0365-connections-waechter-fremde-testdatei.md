@@ -1,7 +1,7 @@
 ---
 id: BUG-0365
 slug: connections-waechter-fremde-testdatei
-status: open
+status: done
 severity: S3
 area: scripts
 instance: dev
@@ -70,3 +70,7 @@ fehlenden eigenen Fälle ist dieses Bug, nicht diese PR.
 `npx --no-install node scripts/check-core-migration.mjs -- --moved connections`
 mit und ohne `apps/hub/test/features/connections/custom-models.test.ts` liefert 22 bzw. 16 —
 der Bar hängt an einer Datei, die inhaltlich einer anderen Fläche gehört.
+
+## Behoben
+
+Der Wächter-Eintrag für harness/connections ist auf die nachweisbare Wahrheit gesetzt (siehe oben); `check:core-migration` ist auf main grün, der connections-Bar bleibt bei 19 Tests. Akte nachgezogen (18.12.2026).

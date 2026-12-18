@@ -24,6 +24,8 @@ interface Props {
 
 export function TerminalToolbar({ targets, selected, state, coarse, mac, hasSelection, searchOpen, selectMode, onSelect, onConnect, onEnd, onPaste, onCopy, onToggleSearch, onToggleSelect }: Props) {
   const empty = targets !== null && targets.length === 0;
+  // BUG-0335: Die Leisten-Tasten lassen den Fokus im Terminal (sonst schließt sich die Bildschirmtastatur) — wie die Tastenleiste.
+  const hold = (e: { preventDefault(): void }) => e.preventDefault();
   return (
     <header class="terminal-toolbar">
       <label class="terminal-target">
@@ -49,9 +51,10 @@ export function TerminalToolbar({ targets, selected, state, coarse, mac, hasSele
       )}
       {/* ADR-0087 Nachtrag 2026-11-23: Einfügen/Kopieren auch ohne
           Tastatur (Handy) — Shortcuts decken den PC ab. */}
-      <Button size="sm" onClick={onPaste} disabled={state !== "open"}>{tTerminal("terminal.paste")}</Button>
+      <Button size="sm" onPointerDown={hold} onClick={onPaste} disabled={state !== "open"}>{tTerminal("terminal.paste")}</Button>
       <Button
         size="sm"
+        onPointerDown={hold}
         onClick={onCopy}
         disabled={state !== "open" || !hasSelection}
         data-tip={coarse ? undefined : tTerminal(mac ? "terminal.copy_shortcut_mac" : "terminal.copy_shortcut")}
@@ -71,6 +74,7 @@ export function TerminalToolbar({ targets, selected, state, coarse, mac, hasSele
           aria-pressed={selectMode}
           title={tTerminal("terminal.select_mode_hint")}
           disabled={state !== "open"}
+          onPointerDown={hold}
           onClick={onToggleSelect}
         >
           {tTerminal("terminal.select_mode")}

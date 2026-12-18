@@ -1,7 +1,7 @@
 ---
 id: BUG-0366
 slug: notifications-test-ci-timeout
-status: open
+status: done
 severity: S4
 area: hub
 instance: ci
@@ -92,3 +92,7 @@ BUG-0342 und BUG-0302 (zeitkritische Tests im Tier-A-Parallellauf).
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
 - [ ] `bugfix` oder offen lassen: offen
+
+## Behoben
+
+Der Test bekommt ein eigenes Budget von 60 s (zwei `waitFor` mit je bis zu 15 s passten nicht in das globale `testTimeout` von 15 s).

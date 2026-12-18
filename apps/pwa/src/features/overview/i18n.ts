@@ -18,6 +18,7 @@ const de = {
   "overview.content_loading": "Inhalt der Sitzungen wird gesucht …",
   "overview.content_none": "kein Sitzungstext enthält den Begriff",
   "overview.content_tail": "— ein Tipp auf die Kachel springt hin",
+  "overview.continue_here": "Hier weiterarbeiten…",
   "overview.guide_file": "docs/tutorial-erste-schritte.md",
   "overview.no_project":
     "Kein Projekt gefunden. Lege über „＋“ ein Projekt an oder trage projectRoots in hub.config.json ein.",
@@ -39,6 +40,7 @@ const en: Record<keyof typeof de, string> = {
   "overview.content_loading": "searching session texts …",
   "overview.content_none": "no session text holds this term",
   "overview.content_tail": "— tapping a card jumps there",
+  "overview.continue_here": "Continue working here…",
   "overview.guide_file": "docs/tutorial-erste-schritte.md",
   "overview.no_project":
     "No project found. Create one via “＋” or add projectRoots to hub.config.json.",

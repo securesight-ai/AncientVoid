@@ -175,6 +175,8 @@ describe("SessionManager — reporting sink dispatch (T4.1, ADR-0009)", () => {
       // Adapter-Handle mehr — der Prompt geht als Neustart raus, nicht als
       // steer-Event. Was beim Adapter ankam, steht in seen (start-Wrapper):
       // die Skill-Kette muss wieder davorstehen.
+      // BUG-0302: `ack.ok` bestätigt nur die Annahme — auf die Ankunft beim Adapter warten, nicht raten.
+      await waitFor(async () => (seen.at(-1) ?? "").endsWith("again"));
       const text = seen.at(-1) ?? "";
       expect(text).toContain("FORM");
       expect(text).toContain("DELTA");

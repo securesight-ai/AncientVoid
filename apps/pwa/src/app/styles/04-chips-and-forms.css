@@ -419,6 +419,18 @@ button.badge-stale {
   display: block;
   margin: 6px 0;
 }
+/* EPIC-P117 T117.15: die Führung im Kopf der Session und der Grund der Sperre am Composer. */
+.lead-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+.lead-note {
+  display: block;
+  margin: 6px 0;
+}
 
 /* EPIC-P20: settings rows with a stepper */
 .scale-control {

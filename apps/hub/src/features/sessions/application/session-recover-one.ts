@@ -138,6 +138,15 @@ export async function recoverOneSession(
         });
         return "recovered";
       }
+      if (record.status === "stopping") {
+        // BUG-0418: der Hub ging weg, während der Stopp lief — niemand führt ihn mehr zu Ende. Der Wiederanlauf
+        // beendet ihn (K7: Zustand aus Journal und Snapshot, nicht aus einem toten Prozess); danach greifen Prompt,
+        // Stoppen und Löschen wie bei jeder gestoppten Session. Der Arbeitsbaum bleibt unangetastet.
+        await deps.setStatus(session, "stopped");
+        deps.collaborators.workspace.checkoutLeases.release(record.id);
+        await deps.emitSystem(session, "session.stopped", { actor: null, recovered: true });
+        return "recovered";
+      }
       if (record.status === "interrupted") {
         await deps.interruption.repair(session);
         // BUG-0408: die automatische Wiederaufnahme lässt Archivierte in Ruhe.

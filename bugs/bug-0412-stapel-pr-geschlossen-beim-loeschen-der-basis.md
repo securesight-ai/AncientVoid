@@ -1,7 +1,7 @@
 ---
 id: BUG-0412
 slug: stapel-pr-geschlossen-beim-loeschen-der-basis
-status: open
+status: done
 severity: S3
 area: ci
 instance: ci
@@ -82,3 +82,7 @@ umgehängt. `docs/finish-gate.md` beschreibt den Fall nicht.
 2. `gh pr reopen <PR>`, dann `gh pr edit <PR> --base main`.
 3. Basis-Zweig wieder löschen, Label `automerge` neu setzen.
 4. `main` in den Zweig mergen und pushen — sonst bleibt der PR an BUG-0411 hängen.
+
+## Behoben
+
+`finish-gate merge` löscht den Zweig nur noch (`--delete-branch`), wenn kein offener PR auf ihn zielt; sonst — und wenn das nicht feststellbar ist — bleibt er stehen (`mergeArgs`). Der gestapelte PR bleibt so offen und lässt sich auf `main` umhängen. Test: `finish-gate.test.mjs`. Offen bleibt BUG-0411: nach dem Umhängen tragen die Checks des Retarget-Laufs den Vorsatz `retarget / `.

@@ -4,14 +4,18 @@ import { Fragment } from "preact";
 import { Chip } from "../../../shared/ui/index.ts";
 import { estimateText, formatMinutes } from "./run-progress-text.ts";
 import { StatusLine } from "./StatusLine.tsx";
+import { useLeadMissing } from "../application/use-lead-check.ts";
+import { leadNote } from "./lead-text.ts";
 import { useViewModel } from "./use-view-model.ts";
 import { tSession } from "../i18n.ts";
 
 export function SessionRunStrip() {
   const {
     fromCache, cached, online, firstNew, newCount, jumpTo,
-    runOpen, setRunOpen, progress, summary, statusLine, line, estimate,
+    runOpen, setRunOpen, progress, summary, statusLine, line, estimate, lead, api,
   } = useViewModel();
+  // EPIC-P117 T117.15: eine gesperrte Session erklärt den Grund am Composer (ADR-0155 §4).
+  const locked = leadNote(lead, useLeadMissing(lead, api));
   return (
     <>
       {fromCache && cached && (
@@ -27,6 +31,11 @@ export function SessionRunStrip() {
       )}
       {!online && (
         <div class="badge-stale offline-note">{tSession("session.offline_draft_kept")}</div>
+      )}
+      {locked !== null && (
+        <div class="badge-stale lead-note" data-testid="lead-note" role="status">
+          {locked}
+        </div>
       )}
       <div class="run-strip" data-open={runOpen ? "true" : "false"}>
         {(summary.length > 0 || progress !== null || !line.empty) && (

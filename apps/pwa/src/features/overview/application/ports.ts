@@ -109,5 +109,7 @@ export interface OverviewShell {
     onClose: () => void;
     onHandedOver: (created: OverviewSession) => void;
   }) => ComponentChildren;
+  /** EPIC-P117 T117.15: „Hier weiterarbeiten…“ — der Führungswechsel (ADR-0155 §4); `onMoved` nennt die Session, die jetzt führt. */
+  renderLeadHandover: (props: { session: OverviewSession; onClose: () => void; onMoved: (targetId: string) => void }) => ComponentChildren;
   renderCardDecision: (props: { req: OverviewApproval; onDecided: () => void }) => ComponentChildren;
 }

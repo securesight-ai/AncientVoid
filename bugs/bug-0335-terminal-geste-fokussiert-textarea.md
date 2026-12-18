@@ -1,7 +1,7 @@
 ---
 id: BUG-0335
 slug: terminal-geste-fokussiert-textarea
-status: open
+status: done
 severity: S2
 area: pwa
 instance: dev
@@ -72,3 +72,7 @@ erreicht xterms Always-on-Listener), `TerminalPage.tsx` (Leisten-Tasten ohne
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
 - [ ] `bugfix` oder offen lassen
+
+## Behoben
+
+Die Auswahl-Geste läuft über `runKeepingFocus` (stellt den Fokus nach dem synthetischen mousedown wieder her, bzw. nimmt ihn der Textarea); Einfügen/Kopieren/Markieren halten per `onPointerDown`-preventDefault den Fokus im Terminal. Test: `terminal-pointer.test.ts`. Am Gerät nicht prüfbar — bitte beim nächsten Handy-Test bestätigen.

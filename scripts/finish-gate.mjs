@@ -68,13 +68,32 @@ function ghMergeRetry(args, tries = 5) {
   }
 }
 
+/**
+ * `gh pr merge`-Argumente. BUG-0412: Das Löschen des Zweigs über die API schließt jeden offenen PR, der auf
+ * ihn zielt (gestapelte PRs) — und ein geschlossener PR mit gelöschter Basis lässt sich weder wieder öffnen
+ * noch umhängen. Hat der Zweig offene abhängige PRs (oder ist das nicht feststellbar), bleibt er stehen.
+ */
+export function mergeArgs(prNumber, headRef) {
+  const args = ["pr", "merge", String(prNumber), "--auto", "--merge"];
+  let free = false;
+  if (headRef) {
+    try {
+      const open = JSON.parse(gh(["pr", "list", "--base", headRef, "--state", "open", "--json", "number"]));
+      free = Array.isArray(open) && open.length === 0;
+    } catch {
+      free = false;
+    }
+  }
+  return free ? [...args, "--delete-branch"] : args;
+}
+
 function git(cwd, args) {
   const res = spawnSync("git", args, { cwd, encoding: "utf8" });
   if (res.status !== 0) throw new Error(`git ${args[0]}: ${lastLines(res)}`);
   return res.stdout.trim();
 }
 
-const PR_FIELDS = "number,url,title,state,baseRefName,headRefOid,mergeable,mergeStateStatus,statusCheckRollup,mergeCommit";
+const PR_FIELDS = "number,url,title,state,baseRefName,headRefName,headRefOid,mergeable,mergeStateStatus,statusCheckRollup,mergeCommit";
 
 /**
  * Das Urteil über einen PR — rein, aus dem `gh pr view`-Objekt. Jede Check-Zeile zählt:
@@ -105,7 +124,7 @@ export function evaluatePr(pr, { allowFailed = [], ignore = [] } = {}) {
     missing.push({ check: c.name, detail: `läuft noch (${c.conclusion ?? "pending"})` });
   }
   const pendingOnly = missing.length > 0 && missing.every((m) => m.detail.startsWith("läuft noch") || m.check === "mergeable" && m.detail.startsWith("Mergebarkeit: UNKNOWN"));
-  return { ok: missing.length === 0, pendingOnly, pr: { number: pr.number, url: pr.url, headSha: pr.headRefOid }, missing, checks };
+  return { ok: missing.length === 0, pendingOnly, pr: { number: pr.number, url: pr.url, headSha: pr.headRefOid, headRef: pr.headRefName }, missing, checks };
 }
 
 export function check(prNumber, opts = {}) {
@@ -229,7 +248,7 @@ function main() {
       for (const m of r.missing) console.error(`  - ${m.check}: ${m.detail}`);
     }
     if (r.ok && opts.command === "merge") {
-      ghMergeRetry(["pr", "merge", String(r.pr.number), "--auto", "--merge", "--delete-branch"]);
+      ghMergeRetry(mergeArgs(r.pr.number, r.pr.headRef));
       console.log(`finish-gate: Auto-Merge eingestellt für PR #${r.pr.number}`);
     } else if (!r.ok && r.pendingOnly && opts.pendingOk) {
       if (!opts.json) console.log(`finish-gate: PR #${r.pr.number} wartet auf ${r.missing.length} Check(s) — Head ${r.pr.headSha.slice(0, 8)}`);
