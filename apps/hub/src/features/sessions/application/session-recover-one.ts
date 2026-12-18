@@ -5,6 +5,7 @@ import type {
   Adapter,
   SessionRecord,
 } from "@ancientvoid/contracts";
+import { createLeadStand, foldLeadStand } from "../domain/session-links.ts";
 import type { ResumableAdapter } from "./ports.ts";
 import {
   foldActivities,
@@ -67,6 +68,7 @@ export async function recoverOneSession(
       // EPIC-P117 T117.10 (ADR-0155 §3): das Merkmal aus dem Journal (K7) — eine Einmal-Session wird nie adoptiert oder neu angestoßen.
       session.technical = onceSession(events);
       deps.live.set(record.id, session);
+      session.lead = foldLeadStand(createLeadStand(), events); // EPIC-P117 T117.14: Führung aus dem Journal (K7) — das Journal ist hier schon gelesen
       for (const event of events) {
         const id = event.payload.queueId;
         if (typeof id !== "string") continue;

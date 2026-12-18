@@ -1,4 +1,4 @@
-import { voiceIo } from "../application/io-defaults.ts";
+import type { VoiceIo } from "../application/ports.ts";
 import type { SttConfig } from "./stt.routes.ts";
 
 /**
@@ -22,7 +22,7 @@ export interface SttFileConfig {
   streaming?: { url: string; endpointingMs: number; apiKeyFile?: string | undefined; engine?: string | undefined } | undefined;
 }
 
-export function sttModuleConfig(stt: SttFileConfig | undefined): SttConfig | undefined {
+export function sttModuleConfig(stt: SttFileConfig | undefined, io: VoiceIo): SttConfig | undefined {
   if (!stt) return undefined;
   return {
     url: stt.url,
@@ -37,7 +37,7 @@ export function sttModuleConfig(stt: SttFileConfig | undefined): SttConfig | und
             endpointingMs: stt.streaming.endpointingMs,
             ...(stt.streaming.engine ? { engine: stt.streaming.engine } : {}),
             ...(stt.streaming.apiKeyFile
-              ? { apiKeyFile: voiceIo().resolveHomePath(stt.streaming.apiKeyFile) }
+              ? { apiKeyFile: io.resolveHomePath(stt.streaming.apiKeyFile) }
               : {}),
           },
         }

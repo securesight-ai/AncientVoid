@@ -122,7 +122,7 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     makeContext: (s) => rt.makeContext(s),
     secretHold: (p) => rt.secretHold(p),
     chainWork: (id, w) => uc.queueFlow.chainWork(id, w),
-    stop: (id, a) => uc.halt.stopNow(id, a), // läuft in der Kette (deleteNow/archiveNow)
+    stop: (id, a) => uc.halt.stopNow(id, a), lead: rt.leadGuard, // läuft in der Kette (deleteNow/archiveNow) · EPIC-P117 T117.14
     pathExists, createId, purgeSessionFiles, terminateSessionProcesses,
     purgeSessionArtifacts: opts.artifacts?.purgeSession?.bind(opts.artifacts),
     revokeToken: opts.tokens?.revoke.bind(opts.tokens),
@@ -139,7 +139,7 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     workspaceBlocked: (s): string | null => uc.workspace.workplaceUC.workspaceBlocked(s),
     claimDirectCheckout: (s) => uc.workspace.workplaceUC.claimDirectCheckout(s),
     runWorkspaceSetup: (s, m, h, b, a, k) => uc.workspace.workplaceUC.runWorkspaceSetup(s, m, h, b, a, k),
-    mainSyncSettings: rt.mainSyncSettings, rules: rt.rules, makeContext: (s) => rt.makeContext(s),
+    mainSyncSettings: rt.mainSyncSettings, rules: rt.rules, makeContext: (s) => rt.makeContext(s), lead: rt.leadGuard, // EPIC-P117 T117.14
   });
 
   async function emitPrompt(s: LiveSession, text: string, actor?: string, attachments?: readonly PromptAttachment[]): Promise<void> {
@@ -178,6 +178,7 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     makeContext: (s) => rt.makeContext(s),
     submitAndWait: (s, m, f, a, k, sub): Promise<Ack> => uc.steer.submitAndWait(s, m, f, a, k, sub),
     handoverDraft: (id) => rt.handoverDraft(id), rules: rt.rules,
+    lead: rt.leadGuard, // EPIC-P117 T117.14
   });
 
   uc.halt = new SessionHalt({
@@ -205,9 +206,8 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     dropOrphanedTools: (s) => rt.dropOrphanedTools(s),
     healWaitingApproval: (s, r) => rt.healWaitingApproval(s, r),
     endActivity: (id, aid, c) => rt.endActivity(id, aid, c),
-    scheduleDrain: (id) => uc.queueFlow.scheduleDrain(id),
-    persist: (r) => rt.persist(r),
-    secondOpinionAusgleich: () => rt.secondOpinionLifeUC?.recover() ?? Promise.resolve(),
+    scheduleDrain: (id) => uc.queueFlow.scheduleDrain(id), secondOpinionAusgleich: () => rt.secondOpinionLifeUC?.recover() ?? Promise.resolve(), // EPIC-P117 T117.11
+    persist: (r) => rt.persist(r), leadRecover: (records) => rt.leadRecoverUC.reconcile(records), // EPIC-P117 T117.14
   });
 
   const heartbeatUC = new SessionHeartbeat({
@@ -251,9 +251,9 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     withAttachments, withAccessHint: (s, o, p) => rt.withAccessHint(s, o, p), rules: rt.rules,
     claimDirectCheckout: (s) => uc.workspace.workplaceUC.claimDirectCheckout(s),
     ensureWorkdir: async (s) => { await uc.open.ensureWorkdir(s); },
-    continueStopped: (s, i, a, m) => uc.open.continueStopped(s, i, a, m),
+    continueStopped: (s, i, a, m, launch) => uc.open.continueStopped(s, i, a, m, launch),
     makeContext: (s) => rt.makeContext(s), setStatus: (s, st) => rt.setStatus(s, st),
-    persist: (r) => rt.persist(r),
+    persist: (r) => rt.persist(r), lead: rt.leadGuard, // EPIC-P117 T117.14
     loggerError: (m, f) => rt.logger.error(m, f), createId,
   });
 
@@ -319,6 +319,9 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     stop: (id, a) => lifecycleUC.stop.execute(id, a),
     steer: (id, i, a, m) => steeringUC.steer.execute(id, i, a, m),
     resolveWorkspaceSetup: (op, d) => uc.workspace.workplaceUC.resolveWorkspaceSetup(op, d),
+    launchAdapter: (s, spec, options) => uc.workspace.startUC.launchAdapter(s, spec, options), // EPIC-P117 T117.14
+    archive: (id, archived, actor) => lifecycleUC.archive.execute(id, archived, actor), claimDirectCheckout: (s) => uc.workspace.workplaceUC.claimDirectCheckout(s),
+    gateWorkspace: (s, baseSha, spec, actor) => uc.workspace.workplaceUC.gateWorkspace(s, baseSha, spec, actor),
     openStopped: (id) => uc.open.openStopped(id),
     failWorkspace: (s, h, b, f) => uc.workspace.workplaceUC.failWorkspace(s, h, b, f),
     canDrain: (s) => uc.queueFlow.canDrain(s),

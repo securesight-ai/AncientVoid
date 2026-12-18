@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import "../../../src/features/search/index.ts";
+import { defaultSearchIo } from "../../../src/features/search/index.ts";
 import {
   collectionNameFor,
   isQmdAvailable,
@@ -29,13 +29,14 @@ import {
  * by scripts/vitest-global-setup.mjs) — never the user's live
  * `~/.cache/qmd/index.sqlite` the running hub embeds into at the same time.
  */
-const hasQmd = await isQmdAvailable();
+const io = defaultSearchIo();
+const hasQmd = await isQmdAvailable(io);
 const itQmd = hasQmd ? it : it.skip;
 
 const projects: string[] = [];
 afterAll(async () => {
   for (const p of projects) {
-    await removeIndex(p).catch(() => undefined);
+    await removeIndex(p, io).catch(() => undefined);
   }
 });
 
@@ -51,27 +52,27 @@ async function makeTestProject(files: Record<string, string>): Promise<string> {
 
 describe("collectionNameFor — stable, collision-resistant, space-free", () => {
   it("is deterministic for the same path", () => {
-    expect(collectionNameFor("/a/b/c")).toBe(collectionNameFor("/a/b/c"));
+    expect(collectionNameFor("/a/b/c", io)).toBe(collectionNameFor("/a/b/c", io));
   });
 
   it("differs for different paths", () => {
-    expect(collectionNameFor("/a/b/c")).not.toBe(collectionNameFor("/a/b/d"));
+    expect(collectionNameFor("/a/b/c", io)).not.toBe(collectionNameFor("/a/b/d", io));
   });
 
   it("never contains a space (unlike a real user collection name can)", () => {
-    expect(collectionNameFor("/a b/c")).not.toMatch(/\s/);
+    expect(collectionNameFor("/a b/c", io)).not.toMatch(/\s/);
   });
 });
 
 describe("isQmdAvailable / indexStatus", () => {
   it("reports honestly when qmd is or isn't on PATH", async () => {
-    const available = await isQmdAvailable();
+    const available = await isQmdAvailable(io);
     expect(typeof available).toBe("boolean");
   });
 
   itQmd("a never-indexed real project reports indexed:false", async () => {
     const dir = await makeTestProject({ "readme.md": "hello" });
-    const status = await indexStatus(dir);
+    const status = await indexStatus(dir, io);
     expect(status).toEqual({ qmdAvailable: true, indexed: false });
   });
 
@@ -79,8 +80,8 @@ describe("isQmdAvailable / indexStatus", () => {
     const index = process.env.ANCIENTVOID_QMD_INDEX;
     expect(index).toMatch(/^ancientvoid-test-/);
     const dir = await makeTestProject({ "readme.md": "# eigener Index\nnur im Testindex" });
-    await ensureIndexed(dir);
-    const name = collectionNameFor(dir);
+    await ensureIndexed(dir, io);
+    const name = collectionNameFor(dir, io);
     const list = async (args: string[]) => (await promisify(execFile)("qmd", [...args, "collection", "list"])).stdout;
     expect(await list(["--index", index!])).toContain(`${name} (qmd://`);
     expect(await list([])).not.toContain(name);
@@ -96,10 +97,10 @@ describe("ensureIndexed + searchProject — real qmd, real local embedding model
         "rocket.md": "# Rocket notes\n\nOrbital mechanics require careful delta-v budgeting.",
       });
 
-      await ensureIndexed(dir);
-      expect((await indexStatus(dir)).indexed).toBe(true);
+      await ensureIndexed(dir, io);
+      expect((await indexStatus(dir, io)).indexed).toBe(true);
 
-      const results = await searchProject(dir, "banana recipe potassium");
+      const results = await searchProject(dir, "banana recipe potassium", 5, [], io);
       expect(results.length).toBeGreaterThan(0);
       expect(results[0]!.file).toBe("banana.md");
       expect(results[0]!.line).toBeGreaterThanOrEqual(1);
@@ -112,8 +113,8 @@ describe("ensureIndexed + searchProject — real qmd, real local embedding model
     "ensureIndexed is idempotent — a second call on an already-indexed project doesn't error",
     async () => {
       const dir = await makeTestProject({ "a.md": "content one" });
-      await ensureIndexed(dir);
-      await expect(ensureIndexed(dir)).resolves.toBeUndefined();
+      await ensureIndexed(dir, io);
+      await expect(ensureIndexed(dir, io)).resolves.toBeUndefined();
     },
     120_000,
   );
@@ -122,7 +123,7 @@ describe("ensureIndexed + searchProject — real qmd, real local embedding model
     if (!hasQmd) return;
     const dir = await makeTestProject({ "x.md": "x" });
     projects.pop(); // never indexed — nothing to remove
-    const results = await searchProject(dir, "anything");
+    const results = await searchProject(dir, "anything", 5, [], io);
     expect(results).toEqual([]);
   });
 
@@ -138,12 +139,12 @@ describe("ensureIndexed + searchProject — real qmd, real local embedding model
         "guide.md": "# Deploy guide\n\nThe pineapple-cipher rotates every deploy.",
         "data/worktrees/session-1/guide.md": "# Deploy guide\n\nThe pineapple-cipher rotates every deploy.",
       });
-      await ensureIndexed(dir);
+      await ensureIndexed(dir, io);
 
-      const unfiltered = await searchProject(dir, "pineapple cipher deploy guide", 10);
+      const unfiltered = await searchProject(dir, "pineapple cipher deploy guide", 10, [], io);
       expect(unfiltered.some((r) => r.file.startsWith("data/"))).toBe(true); // real duplicate, proves the bug is real
 
-      const filtered = await searchProject(dir, "pineapple cipher deploy guide", 10, ["data"]);
+      const filtered = await searchProject(dir, "pineapple cipher deploy guide", 10, ["data"], io);
       expect(filtered.some((r) => r.file.startsWith("data/"))).toBe(false);
       expect(filtered.some((r) => r.file === "guide.md")).toBe(true); // the real file still comes through
     },
@@ -178,7 +179,7 @@ describe("egress: AncientVoid's own qmd invocation makes no outbound network cal
     "a search still succeeds with every proxy env var pointed at a dead port (real network-denial condition, not a mock)",
     async () => {
       const dir = await makeTestProject({ "note.md": "the secret word is pineapple" });
-      await ensureIndexed(dir);
+      await ensureIndexed(dir, io);
 
       const saved = {
         http_proxy: process.env.http_proxy,
@@ -191,7 +192,7 @@ describe("egress: AncientVoid's own qmd invocation makes no outbound network cal
       process.env.HTTP_PROXY = "http://127.0.0.1:1";
       process.env.HTTPS_PROXY = "http://127.0.0.1:1";
       try {
-        const results = await searchProject(dir, "secret pineapple word");
+        const results = await searchProject(dir, "secret pineapple word", 5, [], io);
         expect(results.some((r) => r.file === "note.md")).toBe(true);
       } finally {
         for (const [k, v] of Object.entries(saved)) {
@@ -208,7 +209,7 @@ describe("readProjectFile — traversal defense, size cap, real content", () => 
   it("reads a real file inside the project", async () => {
     const dir = await mkdtemp(join(tmpdir(), "ancientvoid-search-file-"));
     await writeFile(join(dir, "a.txt"), "line1\nline2\nline3", "utf8");
-    const file = await readProjectFile(dir, "a.txt");
+    const file = await readProjectFile(dir, "a.txt", io);
     expect(file).toEqual({ path: "a.txt", content: "line1\nline2\nline3", lineCount: 3 });
     await rm(dir, { recursive: true, force: true });
   });
@@ -217,7 +218,7 @@ describe("readProjectFile — traversal defense, size cap, real content", () => 
     const dir = await mkdtemp(join(tmpdir(), "ancientvoid-search-file-"));
     const outside = await mkdtemp(join(tmpdir(), "ancientvoid-search-outside-"));
     await writeFile(join(outside, "secret.txt"), "nope", "utf8");
-    const file = await readProjectFile(dir, `../${outside.split("/").pop()}/secret.txt`);
+    const file = await readProjectFile(dir, `../${outside.split("/").pop()}/secret.txt`, io);
     expect(file).toBeNull();
     await rm(dir, { recursive: true, force: true });
     await rm(outside, { recursive: true, force: true });
@@ -226,14 +227,14 @@ describe("readProjectFile — traversal defense, size cap, real content", () => 
   it("refuses a file over the size cap", async () => {
     const dir = await mkdtemp(join(tmpdir(), "ancientvoid-search-file-"));
     await writeFile(join(dir, "big.txt"), "x".repeat(1_000_001), "utf8");
-    const file = await readProjectFile(dir, "big.txt");
+    const file = await readProjectFile(dir, "big.txt", io);
     expect(file).toBeNull();
     await rm(dir, { recursive: true, force: true });
   });
 
   it("returns null for a missing file instead of throwing", async () => {
     const dir = await mkdtemp(join(tmpdir(), "ancientvoid-search-file-"));
-    expect(await readProjectFile(dir, "does-not-exist.txt")).toBeNull();
+    expect(await readProjectFile(dir, "does-not-exist.txt", io)).toBeNull();
     await rm(dir, { recursive: true, force: true });
   });
 });

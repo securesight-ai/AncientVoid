@@ -1,5 +1,5 @@
+import type { PromptsIo } from "./ports.ts";
 import { join } from "node:path";
-import { promptsIo } from "./io-defaults.ts";
 
 /**
  * T3.9 (EPIC-P3 §3 "Learning-Loop (lokal)"): every time a user accepts or
@@ -30,18 +30,18 @@ function feedbackPath(dataDir: string): string {
 export async function appendOptimizerFeedback(
   dataDir: string,
   entry: Omit<OptimizerFeedbackEntry, "ts">,
+  io: PromptsIo,
 ): Promise<void> {
-  const io = promptsIo();
   await io.mkdir(dataDir, { recursive: true });
   const full: OptimizerFeedbackEntry = { ts: new Date().toISOString(), ...entry };
   await io.appendFileUtf8(feedbackPath(dataDir), JSON.stringify(full) + "\n");
 }
 
 /** Exposed for a future revision job and for tests — never sent anywhere. */
-export async function readOptimizerFeedback(dataDir: string): Promise<OptimizerFeedbackEntry[]> {
+export async function readOptimizerFeedback(dataDir: string, io: PromptsIo): Promise<OptimizerFeedbackEntry[]> {
   let raw: string;
   try {
-    raw = await promptsIo().readFileUtf8(feedbackPath(dataDir));
+    raw = await io.readFileUtf8(feedbackPath(dataDir));
   } catch {
     return [];
   }

@@ -1,22 +1,19 @@
 /**
  * EPIC-P112 T112.26 — öffentliche Tür von team (D4).
- * TeamIo-Defaults (node:* hinter Ports).
+ * TeamIo als Parameter (node:* hinter Ports).
  */
 import { pairingTransport } from "./infrastructure/pairing-server.ts";
 import { loadOrCreateTeamIdentity } from "./application/identity.ts";
-import { setTeamIoDefaults } from "./application/io-defaults.ts";
 import { teamListenBindAddress } from "./application/net.ts";
 import type { TeamIo } from "./application/ports.ts";
 import { createNodeTeamIo } from "./infrastructure/node-io.ts";
 import { startTeamListener, type TeamListener } from "./presentation/team-listener.ts";
 import { TeamPairingService } from "./presentation/team-pairing-service.ts";
 
-/** Feature-Tür bindet node:*-Defaults, bevor Module ohne explizite Ports laufen. */
+/** Node-Implementierung des I/O-Ports; die Composition reicht sie durch. */
 export function defaultTeamIo(): TeamIo {
   return createNodeTeamIo();
 }
-
-setTeamIoDefaults(defaultTeamIo());
 
 export interface TeamListenConfig {
   address: string;
@@ -40,18 +37,18 @@ export interface TeamFeature {
 
 /** D4: genau ein Parameter. */
 export async function createTeamFeature(deps: TeamFeatureDeps): Promise<TeamFeature> {
-  setTeamIoDefaults(deps.io);
-  const teamIdentity = await loadOrCreateTeamIdentity(deps.dataDir);
+  const teamIdentity = await loadOrCreateTeamIdentity(deps.dataDir, deps.io);
   deps.log.info("team identity ready", { instanceId: teamIdentity.identity.instanceId });
   if (!deps.listen) return { listener: null, pairingService: undefined };
   const { address, port, pairPort } = deps.listen;
-  const bindAddress = await teamListenBindAddress(address, port);
+  const bindAddress = await teamListenBindAddress(deps.io, address, port);
   const material = {
     identity: teamIdentity.identity,
     privateKey: teamIdentity.privateKey,
     publicKey: teamIdentity.publicKey,
   };
   const listener = await startTeamListener({
+    io: deps.io,
     address: bindAddress,
     port,
     material,
@@ -61,6 +58,7 @@ export async function createTeamFeature(deps: TeamFeatureDeps): Promise<TeamFeat
   });
   deps.log.info("team listener bound", { address: bindAddress, port, pairPort });
   const pairingService = new TeamPairingService({
+    io: deps.io,
     dataDir: deps.dataDir,
     material,
     pairPort,

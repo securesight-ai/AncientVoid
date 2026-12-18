@@ -4,7 +4,7 @@ import { join } from "node:path";
 import type { SwarmFrame} from "@ancientvoid/contracts";
 import { type SwarmDispatch, type SwarmPlan, type Swarm, type SwarmTaskPlan } from "@ancientvoid/contracts";
 import { tasksFromPlan } from "../../../src/features/swarm/application/engine.ts";
-import { SwarmStore } from "./swarm-app.ts";
+import { SwarmStore, defaultSwarmIo } from "./swarm-app.ts";
 import { SwarmCoordinator, type SwarmSessionPort } from "./swarm-app.ts";
 
 export const frame = (over: Partial<SwarmFrame> = {}): SwarmFrame => ({
@@ -100,10 +100,10 @@ export const startInput = (plan: SwarmPlan | null) => ({
 
 export async function setup(plan: SwarmPlan | null, pollMs = 3_600_000) {
   const dir = mkdtempSync(join(tmpdir(), "av-p40-"));
-  const store = new SwarmStore(dir);
+  const store = new SwarmStore(dir, defaultSwarmIo());
   await store.init();
   const fake = fakePort();
-  const orch = new SwarmCoordinator(store, fake.port, { pollMs });
+  const orch = new SwarmCoordinator(store, fake.port, { pollMs, io: defaultSwarmIo() });
   const run = await orch.start(startInput(plan), "tester");
   return { dir, store, fake, orch, run };
 }

@@ -1,7 +1,6 @@
 import { resolve as pathResolve } from "node:path";
 import { AutomationService, type AutomationLauncher, type AutomationPrechecker } from "../application/service.ts";
 import type { DispatchResult, PrecheckResult } from "../application/scheduler.ts";
-import { automationsIo } from "../application/io-defaults.ts";
 import type { AutomationsIo, DarkFactory, DarkRefusalCode, SessionManager } from "../application/ports.ts";
 import { BUILTIN_ACTIONS, detectedActions } from "../application/action-catalog.ts";
 import { isProjectPathAllowed } from "../application/project-policy.ts";
@@ -19,7 +18,7 @@ export interface HubAutomationDeps {
   actions?: ActionDefinition[];
   log?: (line: string) => void;
   /** node:child_process hinter dem Port; Default setzt die Feature-Tür. */
-  io?: AutomationsIo;
+  io: AutomationsIo;
 }
 
 export function mapLaunchFailure(message: string): AutomationSkipReason {
@@ -67,7 +66,7 @@ async function launchDark(deps: HubAutomationDeps, target: LoopTarget, goal: str
 }
 
 export function createHubAutomationService(deps: HubAutomationDeps): AutomationService {
-  const io = deps.io ?? automationsIo();
+  const { io } = deps;
   const signal = new AbortController();
   // ADR-0080: Skript-Dispatches haben keine Referenz — das Ergebnis wird gespiegelt, bis der Abgleich es holt.
   // Nach einem Neustart ist der Spiegel leer: ein dispatchter Skript-Claim gilt als unknown (K7), nie geraten.
@@ -192,7 +191,7 @@ export async function resolveAutomationAction(
   actions: ActionDefinition[] | undefined,
   project: string,
   actionId: string,
-  io: AutomationsIo = automationsIo(),
+  io: AutomationsIo,
 ): Promise<ActionDefinition | undefined> {
   return [...(actions ?? []), ...BUILTIN_ACTIONS, ...(await detectedActions(project, io))].find(a => a.id === actionId);
 }

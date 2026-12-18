@@ -1,6 +1,5 @@
 import { resolve } from "node:path";
 import type { LoopDarkBranch, LoopDarkOutcome, LoopDarkTrail } from "@ancientvoid/contracts";
-import { darkFactoryIo } from "./io-defaults.ts";
 import type { DarkFactoryIo } from "./ports.ts";
 
 /**
@@ -52,7 +51,7 @@ export class DarkLedger {
   /** Gesetzt, wenn die Historie nicht lesbar ist: dann startet und merged nichts. */
   readonly broken: string | null;
 
-  constructor(root: string, io: DarkFactoryIo = darkFactoryIo()) {
+  constructor(root: string, io: DarkFactoryIo) {
     this.root = root;
     this.io = io;
     this.broken = this.replay();

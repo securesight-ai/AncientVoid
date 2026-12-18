@@ -1,3 +1,4 @@
+import { defaultAutomationsIo } from "../../../src/features/automations/index.ts";
 import { afterEach, describe, expect, it } from "vitest";
 import { createHash } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -39,10 +40,10 @@ describe("AC-P41-2: gefeuerte Termine entsprechen der Vorschau (DST, Zeitzonen)"
   /** Minutentakt durch das Fenster; jeder Tick hat die Uhr exakt auf einer Minutengrenze. */
   async function fired(schedule: AutomationSchedule, fromIso: string, toIso: string): Promise<string[]> {
     const root = await tempRoot();
-    const store = new AutomationStore(root);
+    const store = new AutomationStore(root, defaultAutomationsIo());
     const clock = { now: Date.parse(fromIso) };
     store.upsertDefinition(definition({ schedule, createdAtUtc: fromIso }), fromIso);
-    const scheduler = new AutomationsScheduler({
+    const scheduler = new AutomationsScheduler({ io: defaultAutomationsIo(),
       store, hostId: "host", now: () => clock.now,
       async precheck() { return "ok"; },
       async dispatch() { return { ok: true, sessionId: "s" }; },
@@ -80,7 +81,7 @@ describe("AC-P41-2: gefeuerte Termine entsprechen der Vorschau (DST, Zeitzonen)"
     const launcher: AutomationLauncher = { async launch() { return { ok: true, sessionId: "s" }; } };
     const prechecker: AutomationPrechecker = { async run() { return "ok"; } };
     const clock = { now: Date.parse("2026-06-01T10:00:00.000Z") };
-    const service = new AutomationService({ root, hostId: "host", launcher, prechecker, now: () => clock.now });
+    const service = new AutomationService({ io: defaultAutomationsIo(), root, hostId: "host", launcher, prechecker, now: () => clock.now });
     const created = service.create(definition({ createdAtUtc: "2026-06-01T09:00:00.000Z" }), PROMPT);
     service.setEnabled(created.id, true, 1);
     const before = service.list()[0]!.nextOccurrences[0]!;
@@ -105,14 +106,14 @@ describe("AC-P41-3: Crash zwischen Claim und Dispatch (Dienst-Neustart)", () => 
     let launches = 0;
     const launcher: AutomationLauncher = { async launch() { launches++; return { ok: true, sessionId: "s" }; } };
     const prechecker: AutomationPrechecker = { async run() { return "ok"; } };
-    const first = new AutomationService({ root, hostId: "host", launcher, prechecker, now: () => clock.now });
+    const first = new AutomationService({ io: defaultAutomationsIo(), root, hostId: "host", launcher, prechecker, now: () => clock.now });
     const created = first.create(definition({ createdAtUtc: "2026-06-01T09:00:00.000Z" }), PROMPT);
     first.setEnabled(created.id, true, 1);
     first.stop();
     // Simulierter Absturz: Claim ist dauerhaft, der Dispatch hat nie stattgefunden bzw. keine Quittung geschrieben.
-    expect(new AutomationStore(root).claim(created.id, 1, occurrence, new Date(clock.now).toISOString(), { kind: "due" })).not.toBeNull();
+    expect(new AutomationStore(root, defaultAutomationsIo()).claim(created.id, 1, occurrence, new Date(clock.now).toISOString(), { kind: "due" })).not.toBeNull();
 
-    const restarted = new AutomationService({ root, hostId: "host", launcher, prechecker, now: () => clock.now });
+    const restarted = new AutomationService({ io: defaultAutomationsIo(), root, hostId: "host", launcher, prechecker, now: () => clock.now });
     const [claim] = restarted.history(created.id);
     expect(claim).toMatchObject({ occurrenceUtc: occurrence, state: "unknown" });
     expect(claim!.detail).toMatch(/kein Replay/);
@@ -120,7 +121,7 @@ describe("AC-P41-3: Crash zwischen Claim und Dispatch (Dienst-Neustart)", () => 
     expect(launches).toBe(0);
     expect(restarted.list()[0]!.lastOccurrence).toMatchObject({ utc: occurrence, state: "unknown" });
     // Auch ein weiterer Neustart stellt keinen Replay her (Journal ist die Quelle, K7).
-    const again = new AutomationService({ root, hostId: "host", launcher, prechecker, now: () => clock.now });
+    const again = new AutomationService({ io: defaultAutomationsIo(), root, hostId: "host", launcher, prechecker, now: () => clock.now });
     await again.tick();
     expect(launches).toBe(0);
     expect(again.history(created.id).filter(c => c.occurrenceUtc === occurrence)).toHaveLength(1);
@@ -132,11 +133,11 @@ describe("AC-P41-4: Precheck-/Dispatch-Gründe bleiben getrennt", () => {
 
   async function runWith(opts: { precheck?: () => Promise<PrecheckResult>; dispatch?: () => Promise<{ ok: false; reason: AutomationSkipReason; uncertain?: boolean }> }) {
     const root = await tempRoot();
-    const store = new AutomationStore(root);
+    const store = new AutomationStore(root, defaultAutomationsIo());
     const clock = { now: Date.parse("2026-06-02T00:30:30.000Z") };
     store.upsertDefinition(definition({ precheckActionId: "check", createdAtUtc: "2026-06-01T09:00:00.000Z" }), new Date(clock.now).toISOString());
     let dispatches = 0;
-    const scheduler = new AutomationsScheduler({
+    const scheduler = new AutomationsScheduler({ io: defaultAutomationsIo(),
       store, hostId: "host", now: () => clock.now,
       precheck: opts.precheck ?? (async () => "ok"),
       async dispatch() { dispatches++; return opts.dispatch ? opts.dispatch() : { ok: true }; },
@@ -180,12 +181,12 @@ describe("ADR-0072: einen unklaren Start ohne Referenz aufgeben", () => {
     let launches = 0;
     const launcher: AutomationLauncher = { async launch() { launches++; return { ok: true, sessionId: "s" }; } };
     const prechecker: AutomationPrechecker = { async run() { return "ok"; } };
-    const make = () => new AutomationService({ root, hostId: "host", launcher, prechecker, now: () => clock.now });
+    const make = () => new AutomationService({ io: defaultAutomationsIo(), root, hostId: "host", launcher, prechecker, now: () => clock.now });
     const first = make();
     const created = first.create(definition({ createdAtUtc: "2026-06-01T09:00:00.000Z" }), PROMPT);
     first.setEnabled(created.id, true, 1);
     first.stop();
-    const claimKey = new AutomationStore(root).claim(created.id, 1, occurrence, new Date(clock.now).toISOString(), { kind: "due" })!.claimKey;
+    const claimKey = new AutomationStore(root, defaultAutomationsIo()).claim(created.id, 1, occurrence, new Date(clock.now).toISOString(), { kind: "due" })!.claimKey;
     return { make, service: make(), id: created.id, claimKey, clock, launches: () => launches };
   }
 
@@ -224,11 +225,11 @@ describe("ADR-0072: einen unklaren Start ohne Referenz aufgeben", () => {
 
   it("ein unklarer Start mit Referenz bleibt beim Abgleich", async () => {
     const root = await tempRoot();
-    const store = new AutomationStore(root);
+    const store = new AutomationStore(root, defaultAutomationsIo());
     store.upsertDefinition(definition(), "2026-06-01T09:00:00.000Z");
     const claim = store.claim("exit", 1, "2026-06-02T00:30:00.000Z", "2026-06-02T00:30:01.000Z")!;
     store.updateClaim(claim.claimKey, { state: "unknown", sessionId: "s-1", detail: "Referenzierte Session nicht verfügbar" }, "2026-06-02T00:31:00.000Z");
-    const service = new AutomationService({ root, hostId: "host", launcher: { async launch() { return { ok: true }; } }, prechecker: { async run() { return "ok"; } } });
+    const service = new AutomationService({ io: defaultAutomationsIo(), root, hostId: "host", launcher: { async launch() { return { ok: true }; } }, prechecker: { async run() { return "ok"; } } });
     expect(() => service.resolveUnknown("exit", claim.claimKey, "x")).toThrow(/Referenz/);
   });
 });

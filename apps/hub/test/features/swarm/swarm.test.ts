@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { SwarmFrame, type Swarm } from "@ancientvoid/contracts";
 import { applyOutcome, cancelRun, contextPacket, nextDispatches, openGate, answerGate, validatePlan } from "../../../src/features/swarm/application/engine.ts";
-import { SwarmStore } from "./swarm-app.ts";
+import { SwarmStore, defaultSwarmIo } from "./swarm-app.ts";
 import { frame, taskPlan, dispatch, mkRun } from "./swarm.support.ts";
 
 describe("EPIC-P40 Orchestrierung — Engine", () => {
@@ -201,9 +201,26 @@ describe("EPIC-P40 Orchestrierung — Engine", () => {
 });
 
 describe("EPIC-P40/P60/P83 Swarms — Store (K7)", () => {
+  it("zwei Stores schreiben ihr Journal über ihr eigenes I/O (T112.124)", async () => {
+    const recording = () => {
+      const writes: string[] = [];
+      return { writes, io: { ...defaultSwarmIo(), writeFileUtf8: async (path: string) => void writes.push(path), rename: async () => undefined } };
+    };
+    const one = recording();
+    const two = recording();
+    const dir = mkdtempSync(join(tmpdir(), "av-p112-"));
+    const storeOne = new SwarmStore(join(dir, "a"), one.io);
+    const storeTwo = new SwarmStore(join(dir, "b"), two.io);
+    await storeOne.init();
+    await storeTwo.init();
+    await storeOne.put(mkRun({ tasks: [taskPlan("T1")] }));
+    expect(one.writes.length).toBeGreaterThan(0);
+    expect(two.writes).toEqual([]);
+  });
+
   it("put+update persistiert; neuer Store auf gleichem dataDir stellt Swarm her; kaputte Journalzeile wird gezählt", async () => {
     const dir = mkdtempSync(join(tmpdir(), "av-p83-"));
-    const store = new SwarmStore(dir);
+    const store = new SwarmStore(dir, defaultSwarmIo());
     await store.init();
     const run = mkRun({ tasks: [taskPlan("T1")] });
     await store.put(run);
@@ -211,7 +228,7 @@ describe("EPIC-P40/P60/P83 Swarms — Store (K7)", () => {
       r.tasks[0]!.status = "running";
     });
     appendFileSync(join(dir, "swarm", "swarms.jsonl"), "{kaputt\n");
-    const store2 = new SwarmStore(dir);
+    const store2 = new SwarmStore(dir, defaultSwarmIo());
     const report = await store2.init();
     expect(report.skippedLines).toBe(1);
     expect(report.swarms).toBe(1);
@@ -237,7 +254,7 @@ describe("EPIC-P60 (ADR-0077) — Journal-Migration orchestration/ → swarm/", 
 
   it("migriert Altbestand einmalig nach swarm/swarms.jsonl; Altdaten bleiben liegen (K7)", async () => {
     const { dir, run } = legacyDir(true);
-    const store = new SwarmStore(dir);
+    const store = new SwarmStore(dir, defaultSwarmIo());
     const report = await store.init();
     expect(report.migratedSwarms).toBe(1);
     expect(report.swarms).toBe(1);
@@ -247,7 +264,7 @@ describe("EPIC-P60 (ADR-0077) — Journal-Migration orchestration/ → swarm/", 
     expect(existsSync(join(dir, "swarm", "snapshot.json"))).toBe(true);
     expect(existsSync(join(dir, "orchestration", "runs.jsonl"))).toBe(true);
     // Restore nach Migration: neuer Store auf gleichem dataDir findet alles im neuen Layout.
-    const store2 = new SwarmStore(dir);
+    const store2 = new SwarmStore(dir, defaultSwarmIo());
     const report2 = await store2.init();
     expect(report2.swarms).toBe(1);
     expect(report2.migratedSwarms).toBeUndefined();
@@ -255,10 +272,10 @@ describe("EPIC-P60 (ADR-0077) — Journal-Migration orchestration/ → swarm/", 
 
   it("migriert nicht erneut, wenn das neue Journal schon existiert (kein Doppelimport)", async () => {
     const { dir, run } = legacyDir(false);
-    const first = new SwarmStore(dir);
+    const first = new SwarmStore(dir, defaultSwarmIo());
     await first.init();
     // Zweiter Start nach zwischenzeitlichem Schreiben: Altbestand darf nicht doppelt zählen.
-    const second = new SwarmStore(dir);
+    const second = new SwarmStore(dir, defaultSwarmIo());
     const report = await second.init();
     expect(report.migratedSwarms).toBeUndefined();
     expect(report.swarms).toBe(1);
@@ -268,7 +285,7 @@ describe("EPIC-P60 (ADR-0077) — Journal-Migration orchestration/ → swarm/", 
   it("zählt kaputte Altzeilen, versteckt sie aber nicht", async () => {
     const { dir, run } = legacyDir(false);
     appendFileSync(join(dir, "orchestration", "runs.jsonl"), "{kaputt\n");
-    const store = new SwarmStore(dir);
+    const store = new SwarmStore(dir, defaultSwarmIo());
     const report = await store.init();
     expect(report.migratedSwarms).toBe(1);
     expect(report.migratedSkippedLines).toBe(1);
@@ -290,7 +307,7 @@ describe("EPIC-P83 (ADR-0123) — Journal-Migration team/ → swarm/", () => {
 
   it("migriert Agenten-Team-Altbestand einmalig nach swarm/swarms.jsonl; Altdaten bleiben liegen (AC-P83-20)", async () => {
     const { dir, run } = legacyTeamDir();
-    const store = new SwarmStore(dir);
+    const store = new SwarmStore(dir, defaultSwarmIo());
     const report = await store.init();
     expect(report.migratedSwarms).toBe(1);
     expect(report.swarms).toBe(1);
@@ -301,7 +318,7 @@ describe("EPIC-P83 (ADR-0123) — Journal-Migration team/ → swarm/", () => {
     expect(existsSync(join(dir, "team", "teams.jsonl"))).toBe(true);
     expect(existsSync(join(dir, "team", "snapshot.json"))).toBe(true);
     // Zweiter Start: kein Doppelimport — der Altbestand zählt nur einmal.
-    const store2 = new SwarmStore(dir);
+    const store2 = new SwarmStore(dir, defaultSwarmIo());
     const report2 = await store2.init();
     expect(report2.migratedSwarms).toBeUndefined();
     expect(report2.swarms).toBe(1);
@@ -312,7 +329,7 @@ describe("EPIC-P83 (ADR-0123) — Journal-Migration team/ → swarm/", () => {
     mkdirSync(join(dir, "swarm"), { recursive: true });
     const run = mkRun({ tasks: [taskPlan("T1")] });
     writeFileSync(join(dir, "swarm", "swarms.jsonl"), JSON.stringify({ seq: 1, at: run.createdAt, op: "put", run }) + "\n");
-    const store = new SwarmStore(dir);
+    const store = new SwarmStore(dir, defaultSwarmIo());
     const report = await store.init();
     expect(report.swarms).toBe(1);
     expect(store.get(run.id)).toBeDefined();
@@ -324,7 +341,7 @@ describe("EPIC-P83 (ADR-0123) — Journal-Migration team/ → swarm/", () => {
     const legacyFrame = { adapters: ["codex"], coordinatorAdapter: "hermes", model: "grok-4", maxTasks: 8, maxDispatchesPerTask: 2, maxParallel: 2 };
     const swarm = { ...mkRun({ tasks: [taskPlan("T1")] }), frame: legacyFrame };
     writeFileSync(join(dir, "swarm", "swarms.jsonl"), JSON.stringify({ seq: 1, at: swarm.createdAt, op: "put", swarm }) + "\n");
-    const store = new SwarmStore(dir);
+    const store = new SwarmStore(dir, defaultSwarmIo());
     await store.init();
     const loaded = store.get("run-1");
     expect(loaded?.frame).toMatchObject({ models: ["grok-4"] });

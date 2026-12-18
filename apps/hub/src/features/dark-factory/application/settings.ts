@@ -1,5 +1,4 @@
 import { resolve } from "node:path";
-import { darkFactoryIo } from "./io-defaults.ts";
 import type { DarkConfigSchema, DarkFactoryConfig, DarkFactoryIo } from "./ports.ts";
 
 export type DarkSettings = { ok: true; config: DarkFactoryConfig } | { ok: false; reason: string };
@@ -8,7 +7,7 @@ export type DarkSettings = { ok: true; config: DarkFactoryConfig } | { ok: false
  * ADR-0129 §4: der Abschnitt `darkFactory` frisch aus der Hub-Config — damit
  * greift der Not-Aus ohne Neustart. Alles Unlesbare heißt aus.
  */
-export function readDarkSettings(configPath: string, schema: DarkConfigSchema, io: DarkFactoryIo = darkFactoryIo()): DarkSettings {
+export function readDarkSettings(configPath: string, schema: DarkConfigSchema, io: DarkFactoryIo): DarkSettings {
   let raw: unknown;
   try {
     raw = JSON.parse(io.readFileSyncUtf8(configPath));
@@ -25,7 +24,7 @@ export function readDarkSettings(configPath: string, schema: DarkConfigSchema, i
 }
 
 /** Derselbe Ordner unter anderem Namen (Symlink, Schrägstrich) ist dasselbe Projekt. */
-export function canonicalProject(path: string, io: DarkFactoryIo = darkFactoryIo()): string {
+export function canonicalProject(path: string, io: DarkFactoryIo): string {
   try {
     return io.realpathSync(resolve(path));
   } catch {

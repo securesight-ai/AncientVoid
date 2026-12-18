@@ -3,7 +3,7 @@ import {
   checkCode, newPairingWindow, pairingComplete, parseTeamInviteText, teamInviteHash,
   type PairingWindow,
 } from "../application/pairing.ts";
-import { teamIo } from "../application/io-defaults.ts";
+import type { TeamIo } from "../application/ports.ts";
 import { spkiSha256Hex } from "../application/identity.ts";
 import type { TeamTlsMaterial } from "../application/link.ts";
 import type { TeamInviteData, TeamPeerPin } from "@ancientvoid/contracts";
@@ -65,12 +65,14 @@ export class TeamPairingService {
   private completedOk = false;
 
   private readonly transport: PairingTransport;
+  private readonly io: TeamIo;
 
-  constructor(opts: { dataDir: string; material: TeamTlsMaterial; pairPort: number; inviteAddress?: string; transport: PairingTransport }) {
+  constructor(opts: { io: TeamIo; dataDir: string; material: TeamTlsMaterial; pairPort: number; inviteAddress?: string; transport: PairingTransport }) {
+    this.io = opts.io;
     this.transport = opts.transport;
     this.dataDir = opts.dataDir;
     this.material = opts.material;
-    this.ownSpki = spkiSha256Hex(opts.material.publicKey);
+    this.ownSpki = spkiSha256Hex(opts.io, opts.material.publicKey);
     this.pairPort = opts.pairPort;
     this.inviteAddress = opts.inviteAddress ?? "127.0.0.1";
   }
@@ -83,11 +85,11 @@ export class TeamPairingService {
   async openInvitation(label: string): Promise<{ teamId: string; inviteText: string; joined: Promise<void> }> {
     await this.close();
     this.teamLabel = label;
-    const io = teamIo();
+    const { io } = this;
     const teamId = io.randomUUID();
     const secret = io.randomBytesBase64Url(16);
     const expiresAt = new Date(Date.now() + 10 * 60_000);
-    this.window = newPairingWindow(teamId, teamInviteHash(teamId, secret), expiresAt);
+    this.window = newPairingWindow(teamId, teamInviteHash(io, teamId, secret), expiresAt);
     this.inviteText = null;
     this.codes = null;
     this.lastError = null;
@@ -99,6 +101,7 @@ export class TeamPairingService {
     // Kopplungsserver nur im offenen Fenster (ADR-0118 §7.2) — Port zuerst
     // binden, damit die Einladung den echten Port trägt.
     this.server = await this.transport.startPairingServer({
+      io: this.io,
       port: this.pairPort,
       material: this.material,
       window: this.window,
@@ -273,7 +276,7 @@ export class TeamPairingService {
   }
 
   private readTeams(): TeamsFile {
-    const io = teamIo();
+    const { io } = this;
     const path = join(this.dataDir, "teams", "pins.json");
     if (!io.existsSync(path)) return { v: 1, teams: [] };
     try {
@@ -286,7 +289,7 @@ export class TeamPairingService {
   }
 
   private writeTeams(teams: TeamsFile): void {
-    const io = teamIo();
+    const { io } = this;
     const dir = join(this.dataDir, "teams");
     io.mkdirSync(dir, { recursive: true });
     const path = join(dir, "pins.json");

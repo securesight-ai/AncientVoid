@@ -16,6 +16,9 @@ import { wireSwarm } from "../../../src/composition/swarm.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { hubAppDeps } from "../../support/hub-app-deps.ts";
+import { defaultWorkspaceIo } from "../../../src/features/workspace/index.ts";
+
+const io = defaultWorkspaceIo();
 
 const execAsync = promisify(execFile);
 
@@ -48,7 +51,7 @@ describe("swarm routes (integration, EPIC-P40/P60/P83)", () => {
                                           events: store,
                                           adapters: registry,
                                           workers: new ProcessRunner(),
-                                          workplace: new WorktreeManager(join(hubDir, "worktrees")),
+                                          workplace: new WorktreeManager(join(hubDir, "worktrees"), io),
                                         });
     await sessions.recoverAll();
     const tokens = new TokenService(db);

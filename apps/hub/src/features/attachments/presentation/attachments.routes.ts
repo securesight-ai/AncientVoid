@@ -2,7 +2,6 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { AttachmentId, MAX_ATTACHMENT_BYTES } from "@ancientvoid/contracts";
 import type { AttachmentApi } from "../application/api.ts";
-import { attachmentsIo } from "../application/io-defaults.ts";
 import type { AttachmentsIo, GeminiSettings, MimeGuess } from "../application/ports.ts";
 import { sendRawFile } from "./raw-file.ts";
 
@@ -14,9 +13,9 @@ import { sendRawFile } from "./raw-file.ts";
  */
 export function registerAttachmentRoutes(
   app: FastifyInstance,
-  deps: { attachments: AttachmentApi; settings: GeminiSettings; mimeOf: MimeGuess; io?: AttachmentsIo },
+  deps: { attachments: AttachmentApi; settings: GeminiSettings; mimeOf: MimeGuess; io: AttachmentsIo },
 ): void {
-  const io = deps.io ?? attachmentsIo();
+  const { io } = deps;
   app.register(async (scope) => {
     scope.addContentTypeParser("*", { parseAs: "buffer", bodyLimit: MAX_ATTACHMENT_BYTES + 1024 }, (_req, body, done) => done(null, body));
     // BUG-0300: Fastifys eingebaute Parser (json, urlencoded, text/plain)

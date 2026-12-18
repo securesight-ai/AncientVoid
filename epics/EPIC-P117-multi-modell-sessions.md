@@ -155,7 +155,7 @@ Ein übersprungener Fall bleibt offen.
 - [x] **T117.3** Nach 2, Dummy (K7, AC1). Drei Prompts A/B/A im Adaptertest ausführen. Fehler im mittleren Zug simulieren. Auch danach muss A gelten. Keine echten Provider aufrufen. Umgesetzt 17.12.2026: PR #1380.
 - [x] **T117.4** Nach 3 und 7, Hub-Steuerung (K7/K8, AC1/2). Einzelwahl im bestehenden Prompt-Pfad prüfen und atomar zustellen. `turn-choice.test.ts` zählt Zustellungen bei Doppelklick, Queue, Archiv und Ablehnung. Umgesetzt 17.12.2026: PR #1391.
 - [x] **T117.5** Nach 4, ein realer Adapter (K7, AC1). Ersten in T117.1 belegten Kandidaten mit kontrolliertem CLI-Stub für Erfolg, Fehler und Abbruch prüfen. Nur dann Fähigkeit aktivieren. Ohne Kandidaten A als blockiert melden. Umgesetzt 17.12.2026: PR #1397 — Claude am Neustart-Pfad, live an Claude Code 2.1.351 belegt; die CLI behält das Einmal-Modell, deshalb startet der nächste normale Zug ausdrücklich mit der dauerhaften Wahl, und ohne dauerhaft gewähltes Modell lehnt der Adapter den Einmalzug vor jedem Spawn ab.
-- [ ] **T117.6** Nach 5, Composer (K2/K10, AC1/3). „Nur diese Nachricht“ neben dauerhafter Auswahl anbieten. Nach Annahme zurücksetzen, bei Ablehnung Text behalten. `modus-modell.spec.ts` erweitern, `modell-wechsel-acp.spec.ts` als Regression prüfen.
+- [x] **T117.6** Nach 5, Composer (K2/K10, AC1/3). „Nur diese Nachricht“ neben dauerhafter Auswahl anbieten. Nach Annahme zurücksetzen, bei Ablehnung Text behalten. `modus-modell.spec.ts` erweitern, `modell-wechsel-acp.spec.ts` als Regression prüfen. Umgesetzt 17.12.2026: PR #1410 — die Auswahl steht nur mit `turnModel: "restart"` und ist offline gesperrt; der Zug trägt im Chat „mit <Modell>“ erst mit dem Echo `session.steer.model`, fehlt es trotz Wahl: Hinweis „Modell nicht angewendet — der Hub kennt die Wahl nicht“; A/B/A am Claude-Stand-in belegt (opus → sonnet → opus).
 
 ### B — Zweitmeinung
 
@@ -169,7 +169,7 @@ Ein übersprungener Fall bleibt offen.
 ### C — Übergabe und Rückkehr
 
 - [x] **T117.13** Nach 7 und 9, Hub (K7/K8, AC8). Manuellen Anlass getrennt vom Providerfehler in P21 ergänzen. `handover.test.ts` prüft bestehende S41 und abgelehnte Übergabe bei laufendem Zug. Umgesetzt 17.12.2026: PR #1390.
-- [ ] **T117.14** Nach 13, Führungswechsel (K7/K8, AC4/8). Übergang aus §3.3 mit exklusiver Schreibberechtigung umsetzen. `handover-lead.integration.test.ts` unterbricht vor und nach jedem dauerhaften Schritt und sendet parallel vom zweiten Gerät.
+- [x] **T117.14** Nach 13, Führungswechsel (K7/K8, AC4/8). Übergang aus §3.3 mit exklusiver Schreibberechtigung umsetzen. `handover-lead.integration.test.ts` unterbricht vor und nach jedem dauerhaften Schritt und sendet parallel vom zweiten Gerät. Umgesetzt 17.12.2026: PR #1409.
 - [ ] **T117.15** Nach 12 und 14, PWA (K2/K10, AC8/9). „Hier weiterarbeiten“, aktive Führung und Rückkehr mit neuer Vorschau anzeigen. `session-continuation.spec.ts` prüft A→B→A, Rückverweise und unveränderte native IDs.
 
 ### D — Wirkung und Routing

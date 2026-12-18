@@ -25,7 +25,7 @@ export interface MediaJobsOptions {
   tessdataDir?: string | undefined;
   log?: (message: string, meta?: Record<string, unknown>) => void;
   /** Datei-/Prozess-I/O — Default setzt die Feature-Tür. */
-  io?: MediaIo;
+  io: MediaIo;
 }
 
 /**

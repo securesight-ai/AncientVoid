@@ -1,6 +1,5 @@
 import type { WorkspaceEventKind, WorkspaceFailure, WorkspaceManifest, WorkspaceStep } from "@ancientvoid/contracts";
 import { MAX_WORKSPACE_DETAIL_CHARS } from "@ancientvoid/contracts";
-import { workspaceIo } from "./io-defaults.ts";
 import type { WorkspaceBlobStore, WorkspaceDb, WorkspaceEmit, WorkspaceIo } from "./ports.ts";
 import { copyIncludedFiles } from "./include-copy.ts";
 import type { ServiceSupervisor } from "./workspace-services.ts";
@@ -48,10 +47,9 @@ export class WorkspaceRuntime {
   private readonly io: WorkspaceIo;
 
   /**
-   * Signatur bleibt `(db, store, services)` (Regel-6: `new WorkspaceRuntime(...)`).
-   * Io optional — Defaults setzt die Feature-Tür (`index.ts`).
+   * Io ist Pflicht (T112.124).
    */
-  constructor(db: WorkspaceDb, store: WorkspaceBlobStore, services: ServiceSupervisor, io: WorkspaceIo = workspaceIo()) {
+  constructor(db: WorkspaceDb, store: WorkspaceBlobStore, services: ServiceSupervisor, io: WorkspaceIo) {
     this.db = db;
     this.store = store;
     this.services = services;

@@ -15,6 +15,7 @@ import { isProjectPathAllowed } from "../application/project-policy.ts";
 import type { AutomationService } from "../application/service.ts";
 import { allowsSecrets, sendHold } from "./secret-hold.ts";
 import { resolveAutomationAction } from "./automations-service.ts";
+import type { AutomationsIo } from "../application/ports.ts";
 
 /**
  * EPIC-P41 T41.4 (ADR-0064): Liste/Editor/Run-now/Disable — die Verwaltung
@@ -31,6 +32,8 @@ const CreateBody = z.object({
 });
 
 export interface AutomationsRouteDeps {
+  /** Datei-/Prozess-I/O dieser Instanz — die Composition reicht `createNodeAutomationsIo()` durch. */
+  io: AutomationsIo;
   automations: AutomationService | undefined;
   externalJobs: { list(): Promise<ExternalJobsResponse> } | undefined;
   actions: ActionDefinition[] | undefined;
@@ -41,7 +44,7 @@ export interface AutomationsRouteDeps {
 }
 
 export function registerAutomationsRoutes(app: FastifyInstance, deps: AutomationsRouteDeps): void {
-  const { automations, externalJobs, actions, projectRoots, sessions } = deps;
+  const { automations, externalJobs, actions, projectRoots, sessions, io } = deps;
   // EPIC-P73 (ADR-0094): externe Auto-Jobs hängen nicht am Scheduler — der
   // Endpunkt bleibt auch ohne Automationen ehrlich erreichbar.
   app.get("/api/automations/external", async () => {
@@ -70,11 +73,11 @@ export function registerAutomationsRoutes(app: FastifyInstance, deps: Automation
   app.get("/api/automations/actions", async (req, reply) => {
     const { project } = req.query as { project?: string };
     if (!project) return reply.code(400).send({ error: "project query param required" });
-    if (!(await isProjectPathAllowed(project, projectRoots))) {
+    if (!(await isProjectPathAllowed(project, projectRoots, io))) {
       return reply.code(422).send({ error: "project path is outside the configured projectRoots" });
     }
     const seen = new Set<string>();
-    const listed: ActionDefinition[] = [...(actions ?? []), ...BUILTIN_ACTIONS, ...(await detectedActions(resolve(project)))]
+    const listed: ActionDefinition[] = [...(actions ?? []), ...BUILTIN_ACTIONS, ...(await detectedActions(resolve(project), io))]
       .filter((a) => !seen.has(a.id) && seen.add(a.id));
     return { actions: listed };
   });
@@ -95,7 +98,7 @@ export function registerAutomationsRoutes(app: FastifyInstance, deps: Automation
     const parsed = CreateBody.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: parsed.error.issues.map((i) => i.message).join("; ") });
     // ADR-0080: unbekannte Skript-Aktionen scheitern laut beim Anlegen, nicht erst beim Lauf.
-    if (parsed.data.definition.target.kind === "script" && !(await resolveAutomationAction(actions, resolve(parsed.data.definition.target.project), parsed.data.definition.target.actionId))) {
+    if (parsed.data.definition.target.kind === "script" && !(await resolveAutomationAction(actions, resolve(parsed.data.definition.target.project), parsed.data.definition.target.actionId, io))) {
       return reply.code(400).send({ error: `Unbekannte Skript-Aktion ${parsed.data.definition.target.actionId}` });
     }
     const held = allowsSecrets(req) ? null : sessions.secretHold(req.body);
@@ -111,7 +114,7 @@ export function registerAutomationsRoutes(app: FastifyInstance, deps: Automation
     const { id } = req.params as { id: string };
     const parsed = CreateBody.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: parsed.error.issues.map((i) => i.message).join("; ") });
-    if (parsed.data.definition.target.kind === "script" && !(await resolveAutomationAction(actions, resolve(parsed.data.definition.target.project), parsed.data.definition.target.actionId))) {
+    if (parsed.data.definition.target.kind === "script" && !(await resolveAutomationAction(actions, resolve(parsed.data.definition.target.project), parsed.data.definition.target.actionId, io))) {
       return reply.code(400).send({ error: `Unbekannte Skript-Aktion ${parsed.data.definition.target.actionId}` });
     }
     const held = allowsSecrets(req) ? null : sessions.secretHold(req.body);

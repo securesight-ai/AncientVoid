@@ -15,7 +15,7 @@ import { mkdtempSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { HubDatabase } from "../apps/hub/src/composition/db.ts";
-import { MediaJobs } from "../apps/hub/src/features/media/index.ts";
+import { MediaJobs, defaultMediaIo } from "../apps/hub/src/features/media/index.ts";
 import { wireAttachments } from "../apps/hub/src/composition/attachments.ts";
 
 const out = process.argv[2] ?? join(tmpdir(), "messlauf-media.json");
@@ -40,6 +40,7 @@ const media = new MediaJobs(db, {
   stt: { url: STT_URL, timeoutMs: 15 * 60_000 },
   summaryModel: { url: LLM_URL, model: "qwen3-coder", apiKey: key, timeoutMs: 10 * 60_000 },
   log: (m, meta) => console.error(m, meta ?? ""),
+  io: defaultMediaIo(),
 });
 
 const secs = (a, b) => (a && b ? (Date.parse(b) - Date.parse(a)) / 1000 : null);

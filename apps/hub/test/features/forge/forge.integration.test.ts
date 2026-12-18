@@ -17,6 +17,9 @@ import { createGlabRunner } from "../../../src/features/forge/infrastructure/gla
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { hubAppDeps } from "../../support/hub-app-deps.ts";
+import { defaultWorkspaceIo } from "../../../src/features/workspace/index.ts";
+
+const io = defaultWorkspaceIo();
 
 
 const execAsync = promisify(execFile);
@@ -83,7 +86,7 @@ describe("forge routes (integration, glab-Stub)", () => {
                                           events: store,
                                           adapters: registry,
                                           workers: new ProcessRunner(),
-                                          workplace: new WorktreeManager(join(base, "hub", "worktrees")),
+                                          workplace: new WorktreeManager(join(base, "hub", "worktrees"), io),
                                         });
     await sessions.recoverAll();
     const tokens = new TokenService(db);

@@ -22,6 +22,7 @@ import type { SessionOpen } from "./session-open.ts";
 import type { SessionRules } from "./session-rules.ts";
 import { ARCHIVED_DETAIL } from "./session-lifecycle-shared.ts";
 import { TECHNICAL_TARGET_DETAILS } from "../domain/technical-target.ts";
+import type { LeadGuard } from "./lead-guard.ts";
 
 export interface SessionResumeDeps {
   open: SessionOpen;
@@ -58,6 +59,7 @@ export interface SessionResumeDeps {
     submit: () => Promise<Ack>,
   ) => Promise<Ack>;
   rules: SessionRules;
+  lead: LeadGuard; // EPIC-P117 T117.14: der Führungswächter (ADR-0155 §4)
   handoverDraft: (sessionId: string) => Promise<{
     prompt: string;
     adapter: string;
@@ -97,6 +99,8 @@ export class SessionResume {
         return { ok: false, detail: "Zustand inzwischen geändert." };
       // ADR-0155 §3: ein technisches Ziel wird nie automatisch fortgesetzt — der Wächter steht auch hier.
       if (await this.deps.once(session)) return { ok: false, detail: TECHNICAL_TARGET_DETAILS.wiederanlauf };
+      const locked = await this.deps.lead.guard(session);
+      if (locked) return { ok: false, detail: locked };
       await this.deps.emitSystem(session, "session.resumed", {
         actor: "auto-resume",
         nativeSessionId: session.record.nativeSessionId,
@@ -148,6 +152,8 @@ export class SessionResume {
     if (session && (await this.deps.once(session))) return { ok: false, detail: TECHNICAL_TARGET_DETAILS.einmalSession };
     if (!session || session.record.status !== "interrupted")
       return { ok: false, detail: "Session ist nicht unterbrochen." };
+    const leadBlocked = await this.deps.lead.guard(session);
+    if (leadBlocked) return { ok: false, detail: leadBlocked };
     const declaration = this.deps.registry.get(session.record.adapter)
       ?.capabilities.resume;
     // ADR-0044: natives hub-Resume nur mit Deklaration; sonst Prompt-Fallback
@@ -216,6 +222,8 @@ export class SessionResume {
       actor: actor ?? null,
       nativeSessionId: native,
     });
+    const late = this.deps.lead.refusal(session); // unmittelbar vor dem Start — davor lagen awaits
+    if (late) return { ok: false, detail: late };
     try {
       const handle = await session.adapter.start(
         {
@@ -326,6 +334,8 @@ export class SessionResume {
     // BUG-0408: Reparieren startet die Arbeit neu — eine archivierte Session bleibt beendet;
     // wer sie wiederhaben will, holt sie ausdrücklich aus dem Archiv.
     if (session.record.archived) return { ok: false, detail: ARCHIVED_DETAIL };
+    const leadBlocked = await this.deps.lead.guard(session);
+    if (leadBlocked) return { ok: false, detail: leadBlocked };
     const draft = await this.deps.handoverDraft(sessionId);
     // The one live shape that may repair: idle right after the adapter
     // degraded a lost native id (promptless resume/adoption) — the binding

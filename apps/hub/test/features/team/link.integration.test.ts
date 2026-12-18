@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeAll, afterAll } from "vitest";
-import "../../../src/features/team/index.ts";
+import { defaultTeamIo } from "../../../src/features/team/index.ts";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -18,14 +18,16 @@ import { dialTeamPeer } from "../../../src/features/team/infrastructure/team-dia
 import { loadOrCreateTeamIdentity, spkiSha256Hex } from "../../../src/features/team/application/identity.ts";
 import type { TeamTlsMaterial } from "../../../src/features/team/application/link.ts";
 
+const io = defaultTeamIo();
+
 function material(dir: string): Promise<TeamTlsMaterial> {
-  return loadOrCreateTeamIdentity(dir).then((f) => ({ identity: f.identity, privateKey: f.privateKey, publicKey: f.publicKey }));
+  return loadOrCreateTeamIdentity(dir, io).then((f) => ({ identity: f.identity, privateKey: f.privateKey, publicKey: f.publicKey }));
 }
 
 function pinOf(m: TeamTlsMaterial, address: string, port: number): TeamPeerPin {
   return {
     instanceId: m.identity.instanceId,
-    spkiSha256: spkiSha256Hex(m.publicKey),
+    spkiSha256: spkiSha256Hex(io, m.publicKey),
     certPem: m.identity.certPem,
     address,
     port,
@@ -63,7 +65,7 @@ describe("EPIC-P83 T83.2 — Team-Listener/Dialer (ADR-0118 §2/§4)", () => {
     server = await material(join(root, "a"));
     client = await material(join(root, "b"));
     stranger = await material(join(root, "c"));
-    listener = await startTeamListener({
+    listener = await startTeamListener({ io,
       address: "127.0.0.1",
       port: 0,
       material: server,
@@ -94,7 +96,7 @@ describe("EPIC-P83 T83.2 — Team-Listener/Dialer (ADR-0118 §2/§4)", () => {
     // Stranger wählt den Server: Server-CA enthält nur das Client-Zertifikat,
     // also scheitert der Handshake am ungepinnten Client-Schlüssel.
     const strangerPin = pinOf(server, "127.0.0.1", listener.port);
-    await expect(dialTeamPeer(stranger, strangerPin, 3000)).rejects.toThrow();
+    await expect(dialTeamPeer(io, stranger, strangerPin, 3000)).rejects.toThrow();
   });
 
   it("fehlender ALPN wird abgewiesen (nur av-team/1)", async () => {
@@ -112,7 +114,7 @@ describe("EPIC-P83 T83.2 — Team-Listener/Dialer (ADR-0118 §2/§4)", () => {
   it("gültiger Dial: Verbindung, beidseitige Nachrichten, dann sauber zu", async () => {
     const serverSide = deferred<{ instanceId: string; link: TeamLink }>();
     const serverGot = deferred<Uint8Array>();
-    const secondListener = await startTeamListener({
+    const secondListener = await startTeamListener({ io,
       address: "127.0.0.1",
       port: 0,
       material: server,
@@ -123,7 +125,7 @@ describe("EPIC-P83 T83.2 — Team-Listener/Dialer (ADR-0118 §2/§4)", () => {
       },
     });
     try {
-      const dial = await dialTeamPeer(client, pinOf(server, "127.0.0.1", secondListener.port), 5000);
+      const dial = await dialTeamPeer(io, client, pinOf(server, "127.0.0.1", secondListener.port), 5000);
       expect(dial.address).toBe("127.0.0.1");
       const got = deferred<Uint8Array>();
       dial.link.onMessage((bytes) => got.resolve(bytes));
@@ -144,7 +146,7 @@ describe("EPIC-P83 T83.2 — Team-Listener/Dialer (ADR-0118 §2/§4)", () => {
   it("keine Session-Wiederverwendung: mehrere Wahlen, resume bleibt 0 (ADR-0118 §4)", async () => {
     const before = listener.resumeCount;
     for (let i = 0; i < 3; i++) {
-      const dial = await dialTeamPeer(client, pinOf(server, "127.0.0.1", listener.port), 5000);
+      const dial = await dialTeamPeer(io, client, pinOf(server, "127.0.0.1", listener.port), 5000);
       await dial.link.send(new Uint8Array([i]));
       await dial.link.close();
     }

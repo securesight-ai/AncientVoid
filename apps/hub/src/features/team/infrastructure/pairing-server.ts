@@ -3,6 +3,7 @@ import { connect as tlsConnect, createServer, type Server as TlsServer, type TLS
 import { TeamJoinMessage, type TeamJoinProfile, type TeamPairingError, type TeamInviteData } from "@ancientvoid/contracts";
 import { acceptJoin, pairingExporterContext, type PairingWindow } from "../application/pairing.ts";
 import type { TeamTlsMaterial } from "../application/link.ts";
+import type { TeamIo } from "../application/ports.ts";
 import type { PairingTransport } from "../application/pairing-transport.ts";
 
 /**
@@ -62,6 +63,7 @@ export interface PairingServer {
 
 /** Kopplungsserver starten: eine Nachricht, fünf Sekunden Frist, dann zu. */
 export async function startPairingServer(opts: {
+  io: TeamIo;
   port: number;
   material: TeamTlsMaterial;
   window: PairingWindow;
@@ -134,7 +136,7 @@ export async function startPairingServer(opts: {
           socket.end();
           return;
         }
-        const error = acceptJoin(opts.window, parsed.data, new Date());
+        const error = acceptJoin(opts.io, opts.window, parsed.data, new Date());
         if (error !== null) {
           socket.write(Buffer.from(JSON.stringify({ ok: false, error })));
           socket.end();

@@ -69,6 +69,8 @@ export class SessionRecover {
       return [];
     });
     const reapMs = Math.round(performance.now() - reapStart);
+    // EPIC-P117 T117.14: erst nach dem Aufräumen — ein Ziel, dessen Start nie gemeldet wurde, hat jetzt keinen Worker mehr.
+    await this.deps.leadRecover(persisted);
     const elapsed = performance.now() - t0;
     this.deps.metrics?.gauge("recovery_ms", elapsed);
     if (elapsed > this.deps.recoveryBudgetMs) {

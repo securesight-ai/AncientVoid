@@ -14,6 +14,9 @@ import { WorktreeManager } from "../../../src/features/workspace/infrastructure/
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { hubApprovals } from "../../../../../apps/hub/test/support/approvals-hub.ts";
+import { defaultWorkspaceIo } from "../../../src/features/workspace/index.ts";
+
+const io = defaultWorkspaceIo();
 
 const execFileAsync = promisify(execFile);
 
@@ -74,7 +77,7 @@ describe("EPIC-P29 T29.5: Archivierung und Recovery mit P14", () => {
       }));
     const registry = new AdapterRegistry();
     register(registry);
-    const worktrees = new WorktreeManager(out);
+    const worktrees = new WorktreeManager(out, io);
     const { approvals } = hubApprovals(new HubDatabase(":memory:"));
     const manager = createSessionManager({
                                          db: new HubDatabase(dbFile ?? ":memory:"),

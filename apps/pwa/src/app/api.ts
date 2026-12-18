@@ -148,6 +148,8 @@ interface HarnessFeatures {
   modelChoice: "start" | "none";
   /** ADR-0033: model changeable after the start. Absent on older hubs. */
   modelSwitch?: boolean;
+  /** EPIC-P117 (ADR-0155 §2): a model for exactly one turn, bound by a restart. Absent or "none" = off. */
+  turnModel?: "none" | "restart";
   /** ADR-0033: selectable permission modes, provider-specific names. */
   permissionModes?: readonly string[];
   skills: boolean;
@@ -195,7 +197,7 @@ export interface AdapterUsage {
 }
 
 type SteerInput =
-  | { kind: "prompt"; text: string; attachmentIds?: string[] }
+  | { kind: "prompt"; text: string; attachmentIds?: string[]; /** EPIC-P117 (ADR-0155 §2): Modell für genau diesen Zug. */ model?: string }
   | { kind: "stop" }
   | { kind: "park" }
   | { kind: "resume" }

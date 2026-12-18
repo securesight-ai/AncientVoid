@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type SwarmPlan } from "@ancientvoid/contracts";
 import { openGate, answerGate } from "../../../src/features/swarm/application/engine.ts";
-import { SwarmStore } from "./swarm-app.ts";
+import { SwarmStore, defaultSwarmIo } from "./swarm-app.ts";
 import { SwarmCoordinator, parsePlan } from "./swarm-app.ts";
 import { frame, taskPlan, mkRun, fakePort, startInput, setup } from "./swarm.support.ts";
 
@@ -13,10 +13,10 @@ describe("EPIC-P40 Orchestrierung — SwarmCoordinator", () => {
     // Drei unabhängige Tasks, Rahmen maxParallel 3 — der Fake-Port hält alle
     // Sessions in „working", sodass die Überlappung sichtbar bleibt.
     const dir = mkdtempSync(join(tmpdir(), "av-p60-par-"));
-    const store = new SwarmStore(dir);
+    const store = new SwarmStore(dir, defaultSwarmIo());
     await store.init();
     const fake = fakePort();
-    const orch = new SwarmCoordinator(store, fake.port, { pollMs: 3_600_000 });
+    const orch = new SwarmCoordinator(store, fake.port, { pollMs: 3_600_000, io: defaultSwarmIo() });
     const plan: SwarmPlan = {
       tasks: [taskPlan("T1"), taskPlan("T2"), taskPlan("T3"), taskPlan("T4")],
     };
@@ -41,10 +41,10 @@ describe("EPIC-P40 Orchestrierung — SwarmCoordinator", () => {
 
   it("T60.8: Koordinator-Plan mit unzulässigem Modell ⇒ genau eine Rückfrage mit Erneut-Planen (ADR-0077)", async () => {
     const dir = mkdtempSync(join(tmpdir(), "av-p60-mod-"));
-    const store = new SwarmStore(dir);
+    const store = new SwarmStore(dir, defaultSwarmIo());
     await store.init();
     const fake = fakePort();
-    const orch = new SwarmCoordinator(store, fake.port, { pollMs: 3_600_000 });
+    const orch = new SwarmCoordinator(store, fake.port, { pollMs: 3_600_000, io: defaultSwarmIo() });
     const run = await orch.start({ ...startInput(null), frame: frame({ models: ["erlaubt-1"] }) }, "tester");
     expect(run.coordinatorSessionId).toBe(fake.created[0]);
     fake.statuses.set(run.coordinatorSessionId!, "idle");
@@ -111,9 +111,9 @@ describe("EPIC-P40 Orchestrierung — SwarmCoordinator", () => {
     const { dir, run, fake } = await setup({ tasks: [taskPlan("T1")] });
     expect(run.tasks[0]?.dispatches).toHaveLength(1);
     // „Crash“: neuer Store+SwarmCoordinator ohne seen-Set auf gleichem dataDir.
-    const store2 = new SwarmStore(dir);
+    const store2 = new SwarmStore(dir, defaultSwarmIo());
     await store2.init();
-    const orch2 = new SwarmCoordinator(store2, fake.port, { pollMs: 3_600_000 });
+    const orch2 = new SwarmCoordinator(store2, fake.port, { pollMs: 3_600_000, io: defaultSwarmIo() });
     await orch2.recover();
     const rec = store2.get(run.id)!;
     expect(rec.tasks[0]?.dispatches[0]?.status).toBe("unknown");
@@ -183,9 +183,9 @@ describe("Swarm — Erneut planen, Neustart, Journal-Leerlauf", () => {
     await a.store.update(a.run.id, (r) => {
       r.status = "running";
     });
-    const store2 = new SwarmStore(a.dir);
+    const store2 = new SwarmStore(a.dir, defaultSwarmIo());
     await store2.init();
-    await new SwarmCoordinator(store2, a.fake.port, { pollMs: 3_600_000 }).recover();
+    await new SwarmCoordinator(store2, a.fake.port, { pollMs: 3_600_000, io: defaultSwarmIo() }).recover();
     expect(store2.get(a.run.id)?.status).toBe("awaiting_gate");
     expect(store2.get(b.id)?.status).toBe("planning");
   });
@@ -214,7 +214,7 @@ describe("Swarm — Archivieren und Löschen (wie Sessions)", () => {
     expect(archived).toMatchObject({ archived: true, status: "cancelled" });
     expect(stopped).toEqual([run.coordinatorSessionId]);
 
-    const store2 = new SwarmStore(dir);
+    const store2 = new SwarmStore(dir, defaultSwarmIo());
     await store2.init();
     expect(store2.get(run.id)).toMatchObject({ archived: true, status: "cancelled" });
 
@@ -233,7 +233,7 @@ describe("Swarm — Archivieren und Löschen (wie Sessions)", () => {
     expect(store.get(run.id)).toBeUndefined();
     expect(await orch.remove(run.id)).toBeNull();
 
-    const store2 = new SwarmStore(dir);
+    const store2 = new SwarmStore(dir, defaultSwarmIo());
     await store2.init();
     expect(store2.get(run.id)).toBeUndefined();
     const journal = readFileSync(join(dir, "swarm", "swarms.jsonl"), "utf8");

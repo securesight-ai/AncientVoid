@@ -8,7 +8,7 @@ import { EventStore } from "../src/features/sessions/infrastructure/eventstore.t
 import { AdapterRegistry } from "../src/composition/adapter-registry.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../src/composition/app.ts";
-import { removeIndex } from "../src/features/search/index.ts";
+import { defaultSearchIo, removeIndex } from "../src/features/search/index.ts";
 import { createSessionManager } from "./support/session-manager.ts";
 import { wireIdentity } from "../src/composition/identity.ts";
 import { itQmd } from "./server.support.ts";
@@ -32,7 +32,7 @@ describe("hub server — /api/search* routes (T3.8)", () => {
 
   afterAll(async () => {
     await app.close().catch(() => undefined);
-    await removeIndex(dir).catch(() => undefined);
+    await removeIndex(dir, defaultSearchIo()).catch(() => undefined);
     await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 

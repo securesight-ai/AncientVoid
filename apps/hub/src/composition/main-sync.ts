@@ -5,7 +5,7 @@
  */
 import { sessionMainSyncPath, type HubLogger } from "@ancientvoid/contracts";
 import type { SessionsService } from "../features/sessions/application/sessions-service.ts";
-import { MainSyncScheduler, type MainSyncSettingsService } from "./workspace.ts";
+import { MainSyncScheduler, defaultWorkspaceIo, type MainSyncSettingsService } from "./workspace.ts";
 import { wireNotifications } from "./notifications.ts";
 
 type Notice = Parameters<ConstructorParameters<typeof MainSyncScheduler>[0]["notice"]>[0];
@@ -67,6 +67,7 @@ export function wireMainSyncScheduler({ sessions, service, logger }: MainSyncWir
     });
   };
   return new MainSyncScheduler({
+    io: defaultWorkspaceIo(),
     settingsFor: (projectPath) => service.effective(projectPath),
     candidates: () => sessions.mainSyncCandidates(),
     apply: (sessionId) => sessions.mainSyncApply(sessionId, { skipFetch: true }),

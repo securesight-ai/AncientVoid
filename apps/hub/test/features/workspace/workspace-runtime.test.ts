@@ -7,6 +7,9 @@ import { HubDatabase } from "../../../src/composition/db.ts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { WorkspaceRuntime, foldWorkspaceState, ServiceSupervisor } from "../../../src/features/workspace/index.ts";
 import type { WorkspaceEmit } from "../../../src/features/workspace/application/ports.ts";
+import { defaultWorkspaceIo } from "../../../src/features/workspace/index.ts";
+
+const io = defaultWorkspaceIo();
 
 function collector(): { events: { kind: WorkspaceEventKind; payload: Record<string, unknown> }[]; emit: WorkspaceEmit } {
   const events: { kind: WorkspaceEventKind; payload: Record<string, unknown> }[] = [];
@@ -21,7 +24,7 @@ async function setupRuntime(tag: string): Promise<{ runtime: WorkspaceRuntime; d
   await mkdir(worktree, { recursive: true });
   const db = new HubDatabase(":memory:");
   const store = new EventStore(dir);
-  return { runtime: new WorkspaceRuntime(db, store, new ServiceSupervisor(db, store, dir)), db, dir, worktree };
+  return { runtime: new WorkspaceRuntime(db, store, new ServiceSupervisor(db, store, dir, io), io), db, dir, worktree };
 }
 
 describe("EPIC-P29 T29.3: WorkspaceRuntime (ADR-0051 §3)", () => {

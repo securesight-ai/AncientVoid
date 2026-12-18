@@ -1,18 +1,14 @@
 /**
  * EPIC-P112 T112.31 — öffentliche Tür von prompts (D4).
- * PromptsIo-Defaults (node:* hinter Ports); Enhance/Kontext ohne presentation-I/O.
+ * Enhance/Kontext ohne presentation-I/O.
  */
-import { setPromptsIoDefaults } from "./application/io-defaults.ts";
 import type { PromptsIo } from "./application/ports.ts";
 import { createNodePromptsIo } from "./infrastructure/node-io.ts";
 import { registerPromptsRoutes } from "./presentation/prompts.routes.ts";
 
-/** Feature-Tür bindet node:*-Defaults, bevor Module ohne explizite Ports laufen. */
 export function defaultPromptsIo(): PromptsIo {
   return createNodePromptsIo();
 }
-
-setPromptsIoDefaults(defaultPromptsIo());
 
 /** D4: genau ein Parameter, Felder Pflicht (kein `?`). */
 export interface PromptsFeatureDeps {
@@ -20,9 +16,8 @@ export interface PromptsFeatureDeps {
   io: PromptsIo;
 }
 
-/** D4: genau ein Parameter — setzt IO-Defaults für Enhancer/Kontext/Feedback. */
+/** D4: genau ein Parameter. */
 export function createPromptsFeature(deps: PromptsFeatureDeps): { io: PromptsIo } {
-  setPromptsIoDefaults(deps.io);
   return { io: deps.io };
 }
 
@@ -45,4 +40,5 @@ export {
 export { appendOptimizerFeedback, readOptimizerFeedback } from "./application/optimizer-feedback.ts";
 export { projectContext, PROJECT_CONTEXT_MAX } from "./application/project-context.ts";
 export { repoFacts, REPO_FACTS_MAX } from "./application/repo-facts.ts";
+export { createCliOneShot } from "./application/enhance-cli.ts";
 export { registerPromptsRoutes };

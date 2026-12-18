@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import "../../../src/features/dark-factory/index.ts";
+import { defaultDarkFactoryIo } from "../../../src/features/dark-factory/index.ts";
 import { DarkFactoryConfig } from "../../../src/features/dark-factory/infrastructure/config-schema.ts";
 import { DarkTriggers, type DarkEvent, type DarkSubscription, type DarkTriggerDeps } from "../../../src/features/dark-factory/application/triggers.ts";
 
@@ -22,6 +22,7 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }));
 
 const triggers = (sub: DarkSubscription, over: Partial<DarkTriggerDeps> = {}) =>
   new DarkTriggers({
+    io: defaultDarkFactoryIo(),
     root: join(dir, "state"),
     subscriptions: () => [sub],
     settings: () => ({ ok: true, config: DarkFactoryConfig.parse({ enabled: true }) }),

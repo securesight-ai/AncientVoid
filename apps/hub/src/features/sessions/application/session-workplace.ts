@@ -46,7 +46,7 @@ export interface SessionWorkplaceDeps {
   setStatus: (session: LiveSession, status: SessionStatus) => Promise<void>;
   workdirOf: (sessionId: string) => string | undefined;
   openStopped: (sessionId: string) => LiveSession | undefined;
-  launchAdapter: (session: LiveSession, startSpec: SessionSpec) => Promise<void>;
+  launchAdapter: (session: LiveSession, startSpec: SessionSpec, options?: { leadLaunch?: string }) => Promise<Ack>;
 }
 export class SessionWorkplace {
   private readonly deps: SessionWorkplaceDeps;
@@ -104,7 +104,7 @@ export class SessionWorkplace {
   async resolveWorkplace(
     sessionId: string,
     spec: SessionSpec,
-    ctx: { workInProject: boolean; adoptsInPlace: boolean },
+    ctx: { workInProject: boolean; adoptsInPlace: boolean; deferCheckout?: boolean },
   ): Promise<{ mode: "worktree" | "direct"; baseline: SessionRecord["workspaceBaseline"]; explicitDirect: boolean }> {
     const inPlace = ctx.workInProject || ctx.adoptsInPlace || isLoopAdapter(spec.adapter);
     if (spec.workspaceMode === "worktree" && inPlace) {
@@ -128,6 +128,7 @@ export class SessionWorkplace {
       const shown = state.dirty.slice(0, 5).join(", ");
       throw new Error(`Das Projekt hat ungesicherte Änderungen (${shown}${state.dirty.length > 5 ? ", …" : ""}). Direkt starten nur nach ausdrücklicher Bestätigung.`);
     }
+    if (ctx.deferCheckout) return { mode: "direct", explicitDirect: true, baseline: { checkoutId: checkout.checkoutId, head: state.head, branch: state.branch, dirty: state.dirty, dirtyTruncated: state.dirtyTruncated } }; // EPIC-P117 T117.14: die Lease holt sich das vorbereitete Ziel erst beim Start — in Schritt 2 hält die Quelle den Ordner noch.
     const lease = this.deps.checkoutLeases.acquire(checkout.checkoutId, sessionId, (owner) => this.holdsCheckout(owner));
     if (!lease.ok) {
       // ADR-0081: in einem Ordner ohne Git gibt es keine Branch-/Dirty-Metadaten,

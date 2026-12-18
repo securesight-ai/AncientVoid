@@ -14,6 +14,9 @@ import { WorktreeManager } from "../../../src/features/workspace/index.ts";
 import { MainSyncEngine, MAIN_SYNC_MERGE_MESSAGE } from "../../../src/features/workspace/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
+import { defaultWorkspaceIo } from "../../../src/features/workspace/index.ts";
+
+const io = defaultWorkspaceIo();
 
 const execFileAsync = promisify(execFile);
 
@@ -62,7 +65,7 @@ async function fetchOrigin(repo: string): Promise<void> {
 
 /** Worktree auf dem lokalen HEAD anlegen (ohne Fetch — Stufe-1-Mechanik bleibt außen vor). */
 async function mkWorktree(repo: string, out: string, name: string): Promise<string> {
-  const wt = new WorktreeManager(out);
+  const wt = new WorktreeManager(out, io);
   const created = await wt.create(name, repo);
   if (!created) throw new Error("worktree creation failed");
   return created.path;
@@ -87,7 +90,7 @@ describe("EPIC-P67 T67.4 — MainSyncEngine: messen, probelaufen, anwenden", () 
     const wt = await mkWorktree(repo, out, "ff-session");
     const advanced = await advanceOrigin(origin, base, "ff", "neuer-stand");
     await fetchOrigin(repo);
-    const engine = new MainSyncEngine();
+    const engine = new MainSyncEngine({ io });
     const measure = await engine.measure(wt, "main");
     expect(measure).toMatchObject({ behind: 1, ahead: 0, clean: true });
     const dry = await engine.dryRun(wt, "main");
@@ -106,7 +109,7 @@ describe("EPIC-P67 T67.4 — MainSyncEngine: messen, probelaufen, anwenden", () 
     await commit(wt, "session-arbeit", "session.txt");
     const advanced = await advanceOrigin(origin, base, "merge", "origin-arbeit");
     await fetchOrigin(repo);
-    const engine = new MainSyncEngine();
+    const engine = new MainSyncEngine({ io });
     expect(await engine.measure(wt, "main")).toMatchObject({ behind: 1, ahead: 1, clean: true });
     const result = await engine.apply(wt, "main");
     expect(result.outcome).toBe("applied");
@@ -123,7 +126,7 @@ describe("EPIC-P67 T67.4 — MainSyncEngine: messen, probelaufen, anwenden", () 
     await commit(wt, "session-seite", "gemeinsam.txt", "session\n");
     await advanceOrigin(origin, base, "konflikt", "origin-seite", "gemeinsam.txt");
     await fetchOrigin(repo);
-    const engine = new MainSyncEngine();
+    const engine = new MainSyncEngine({ io });
     const dry = await engine.dryRun(wt, "main");
     expect(dry).toEqual({ clean: false, conflicts: ["gemeinsam.txt"] });
     const before = await headSha(wt);
@@ -140,7 +143,7 @@ describe("EPIC-P67 T67.4 — MainSyncEngine: messen, probelaufen, anwenden", () 
     await commit(wt, "session-seite", "gemeinsam.txt", "session\n");
     await advanceOrigin(origin, base, "gunst", "origin-seite", "gemeinsam.txt");
     await fetchOrigin(repo);
-    const engine = new MainSyncEngine();
+    const engine = new MainSyncEngine({ io });
     const before = await headSha(wt);
     const result = await engine.apply(wt, "main", { conflictStrategy: "favor-session" });
     expect(result).toMatchObject({ outcome: "applied", autoResolved: ["gemeinsam.txt"] });
@@ -158,7 +161,7 @@ describe("EPIC-P67 T67.4 — MainSyncEngine: messen, probelaufen, anwenden", () 
     await commit(wt, "session-arbeit", "session.txt");
     await advanceOrigin(origin, base, "gunst-sauber", "origin-arbeit");
     await fetchOrigin(repo);
-    const engine = new MainSyncEngine();
+    const engine = new MainSyncEngine({ io });
     const result = await engine.apply(wt, "main", { conflictStrategy: "favor-session" });
     expect(result).toMatchObject({ outcome: "applied", files: ["origin-arbeit.txt"] });
     if (result.outcome !== "applied") throw new Error("unreachable");
@@ -172,7 +175,7 @@ describe("EPIC-P67 T67.4 — MainSyncEngine: messen, probelaufen, anwenden", () 
     await fetchOrigin(repo);
     await writeFile(join(wt, "ungesichert.txt"), "noch nicht committet\n");
     const before = await headSha(wt);
-    const engine = new MainSyncEngine();
+    const engine = new MainSyncEngine({ io });
     const result = await engine.apply(wt, "main");
     expect(result).toMatchObject({ outcome: "skipped", reason: "dirty-worktree" });
     expect(await headSha(wt)).toBe(before);
@@ -181,7 +184,7 @@ describe("EPIC-P67 T67.4 — MainSyncEngine: messen, probelaufen, anwenden", () 
   it("Up-to-date: kein Apply ohne Rückstand", async () => {
     const { repo } = await mkProject(base, "uptodate");
     const wt = await mkWorktree(repo, out, "uptodate-session");
-    const engine = new MainSyncEngine();
+    const engine = new MainSyncEngine({ io });
     const result = await engine.apply(wt, "main");
     expect(result).toEqual({ outcome: "skipped", reason: "up-to-date" });
   });
@@ -224,7 +227,7 @@ describe("EPIC-P67 T67.4 — SessionManager: Check/Apply, Gating, Journal, K7-Fa
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("a", () => adapter(busy ? 30 : 0));
-    const worktrees = new WorktreeManager(join(out, name));
+    const worktrees = new WorktreeManager(join(out, name), io);
     const manager = createSessionManager({
                                          db: db,
                                          events: new EventStore(join(out, name)),

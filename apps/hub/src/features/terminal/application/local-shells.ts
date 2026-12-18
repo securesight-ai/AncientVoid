@@ -1,5 +1,5 @@
 import { basename } from "node:path";
-import { terminalIo } from "./io-defaults.ts";
+import type { TerminalIo } from "./ports.ts";
 
 /**
  * ADR-0087 Nachtrag 2026-11-23: Shells auf dem Hub-Host automatisch als
@@ -30,9 +30,9 @@ const FALLBACK_PATHS = [
   "/bin/dash",
 ] as const;
 
-function readEtcShells(): string[] | null {
+function readEtcShells(io: TerminalIo): string[] | null {
   try {
-    const lines = terminalIo()
+    const lines = io
       .readFileUtf8Sync("/etc/shells")
       .split("\n")
       .map((l) => l.trim())
@@ -50,8 +50,9 @@ function readEtcShells(): string[] | null {
  * `script -c`-Befehl und dürfen kein Wortsplitting erlauben.
  */
 export function detectLocalShells(
-  readShellsFile: () => string[] | null = readEtcShells,
-  executable: (path: string) => boolean = (path) => terminalIo().isExecutable(path),
+  io: TerminalIo,
+  readShellsFile: () => string[] | null = () => readEtcShells(io),
+  executable: (path: string) => boolean = (path) => io.isExecutable(path),
 ): LocalShell[] {
   const candidates = readShellsFile() ?? [...FALLBACK_PATHS];
   const byName = new Map<string, LocalShell>();

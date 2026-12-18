@@ -16,6 +16,7 @@ import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { AdapterRegistry } from "../apps/hub/src/composition/adapter-registry.ts";
 import { DesktopService } from "../apps/hub/src/features/desktop/application/desktop.service.ts";
+import { defaultDesktopIo } from "../apps/hub/src/features/desktop/index.ts";
 import { createOperationStore } from "../apps/hub/src/features/approvals/index.ts";
 import { SessionsService as SessionManager } from "../apps/hub/src/features/sessions/application/sessions-service.ts";
 import { HubDatabase } from "../apps/hub/src/composition/db.ts";
@@ -136,7 +137,7 @@ const sessions = new SessionManager({ ...sessionIoPorts(events.directory()), col
                                       adapters: registry,
                                       workers: new ProcessRunner(),
                                     });
-const app = await createHubApp({ db, session: sessions, sessionsFeature: bindSessionsFeature(sessions), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, desktop: new DesktopService(db) });
+const app = await createHubApp({ db, session: sessions, sessionsFeature: bindSessionsFeature(sessions), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, desktop: new DesktopService(db, {}, defaultDesktopIo()) });
 app.log.level = "warn";
 await app.listen({ port: 0, host: "127.0.0.1" });
 const hub = `http://127.0.0.1:${app.server.address().port}`;
