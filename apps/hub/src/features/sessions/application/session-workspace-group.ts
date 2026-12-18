@@ -35,6 +35,7 @@ import type { SessionQueue } from "../domain/session-queue.ts";
 import type { SessionInterruption } from "./session-interruption.ts";
 import type { SessionRecovery } from "./session-recovery.ts";
 import type { SessionRules } from "./session-rules.ts";
+import type { LeadGuard } from "./lead-guard.ts";
 import { SessionWorkplace } from "./session-workplace.ts";
 import { SessionMainSync } from "./session-main-sync.ts";
 import { SessionMirror } from "./session-mirror.ts";
@@ -105,6 +106,7 @@ export interface SessionWorkspaceGroupDeps {
   stop: (sessionId: string, actor?: string) => Promise<Ack>;
   pathExists: (path: string) => boolean;
   createId: () => string;
+  lead: LeadGuard; // EPIC-P117 T117.14: der Führungswächter (ADR-0155 §4) für den Start des Ziels
   purgeSessionFiles: (sessionId: string) => Promise<void>;
   terminateSessionProcesses: (sessionId: string, worktreePath: string) => Promise<number[]>;
   purgeSessionArtifacts?: ((sessionId: string) => Promise<void>) | undefined;
@@ -189,6 +191,7 @@ export class SessionWorkspaceGroup {
       emitMainSyncBaseEvent: deps.emitMainSyncBaseEvent,
       makeContext: deps.makeContext,
       createId: deps.createId,
+      lead: deps.lead,
     });
     this.archiveUC = new SessionArchive({
       live: deps.live,

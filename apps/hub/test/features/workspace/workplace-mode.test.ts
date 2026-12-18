@@ -13,6 +13,8 @@ import { WorktreeManager } from "../../../src/features/workspace/infrastructure/
 import { canonicalCheckout, CheckoutLeaseStore } from "../../../src/features/workspace/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
+import { defaultWorkspaceIo } from "../../../src/features/workspace/index.ts";
+const io = defaultWorkspaceIo();
 
 const execFileAsync = promisify(execFile);
 
@@ -54,7 +56,7 @@ describe("EPIC-P38: Arbeitsort", () => {
                                          events: new EventStore(eventsDir),
                                          adapters: registry,
                                          workers: new ProcessRunner(),
-                                         workplace: new WorktreeManager(out),
+                                         workplace: new WorktreeManager(out, io),
                                        });
     return { repo, out, manager, seen, git, db };
   }
@@ -72,7 +74,7 @@ describe("EPIC-P38: Arbeitsort", () => {
     const rec = await manager.create({ adapter: "p38", project: repo, workspaceMode: "direct" });
     expect(rec.workspaceMode).toBe("direct");
     expect(rec.worktreeSha).toBeNull();
-    expect(rec.workspaceBaseline?.checkoutId).toBe((await canonicalCheckout(repo)).checkoutId);
+    expect(rec.workspaceBaseline?.checkoutId).toBe((await canonicalCheckout(repo, io)).checkoutId);
     expect(seen.workdirs[0]).toBe(repo);
   });
 
@@ -151,7 +153,7 @@ describe("EPIC-P38: Arbeitsort", () => {
     const zweite = await manager.create({ adapter: "p38", project: ordner, workspaceMode: "direct", confirmSharedFolder: true });
     expect(zweite.workspaceMode).toBe("direct");
     expect(manager.list().filter((s) => s.project === ordner)).toHaveLength(2);
-    const { checkoutId } = await canonicalCheckout(ordner);
+    const { checkoutId } = await canonicalCheckout(ordner, io);
     const tenants = db.prepare("SELECT session_id FROM checkout_tenants WHERE checkout_id = ?").all(checkoutId) as { session_id: string }[];
     expect(tenants.map((r) => r.session_id)).toEqual([zweite.id]);
     const vorschau = await manager.workplacePreview(ordner);
@@ -173,7 +175,7 @@ describe("EPIC-P38: Arbeitsort", () => {
     const zweite = await manager.create({ adapter: "p38", project: ordner, workspaceMode: "direct", confirmSharedFolder: true });
     const erste = manager.list().find((s) => s.id !== zweite.id)!;
     await manager.stop(zweite.id);
-    const { checkoutId } = await canonicalCheckout(ordner);
+    const { checkoutId } = await canonicalCheckout(ordner, io);
     expect(db.prepare("SELECT session_id FROM checkout_tenants WHERE checkout_id = ?").all(checkoutId)).toEqual([]);
     // Die Primär-Lease der ersten Session bleibt, nur die Mit-Nutzung endet.
     expect((await manager.workplacePreview(ordner)).holders).toEqual([erste.id]);
@@ -193,7 +195,7 @@ describe("EPIC-P38: Arbeitsort", () => {
   it("BUG-0362: ein als bare markierter Checkout ist kein Nicht-Git-Ordner — Vorschau und Start nennen die Ursache", async () => {
     const { repo, manager, seen, git } = await fixture();
     await git("config", "core.bare", "true");
-    await expect(canonicalCheckout(repo)).rejects.toThrow(/core\.bare false/);
+    await expect(canonicalCheckout(repo, io)).rejects.toThrow(/core\.bare false/);
     await expect(manager.workplacePreview(repo)).rejects.toThrow(/core\.bare false/);
     for (const spec of [{ workspaceMode: "worktree" as const }, { workspaceMode: "direct" as const }, {}]) {
       await expect(manager.create({ adapter: "p38", project: repo, ...spec })).rejects.toThrow(/core\.bare false/);
@@ -207,7 +209,7 @@ describe("EPIC-P38: Arbeitsort", () => {
     const dir = await mkdtemp(join(tmpdir(), "ancientvoid-p38-bare-"));
     const bare = join(dir, "origin.git");
     await execFileAsync("git", ["init", "-q", "--bare", "-b", "main", bare]);
-    expect(await canonicalCheckout(bare)).toEqual({ checkoutId: await realpath(bare), isGit: false });
+    expect(await canonicalCheckout(bare, io)).toEqual({ checkoutId: await realpath(bare), isGit: false });
   });
 
   it("Archivieren und Löschen einer direkten Session lässt das Projekt unberührt und gibt die Lease frei (K7: nach Neustart)", async () => {
@@ -296,7 +298,7 @@ describe("BUG-0390: Archiv einer laufenden Direkt-Session", () => {
                                          events: new EventStore(eventsDir),
                                          adapters: registry,
                                          workers: new ProcessRunner(),
-                                         workplace: new WorktreeManager(out),
+                                         workplace: new WorktreeManager(out, io),
                                        });
     try {
       const running = await manager.create({ adapter: "p390", project: repo, workspaceMode: "direct" });
@@ -360,7 +362,7 @@ describe("BUG-0390: Archiv einer laufenden Direkt-Session", () => {
     rejectStart = reject;
     const db = new HubDatabase(":memory:");
     const events = new EventStore(eventsDir);
-    const manager = createSessionManager({ db, events, adapters: registry, workers: new ProcessRunner(), workplace: new WorktreeManager(out) });
+    const manager = createSessionManager({ db, events, adapters: registry, workers: new ProcessRunner(), workplace: new WorktreeManager(out, io) });
     try {
       const first = manager.create({ adapter: "p400", project: repo, workspaceMode: "direct" });
       await new Promise<void>((resolve) => {

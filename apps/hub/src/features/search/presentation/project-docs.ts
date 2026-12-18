@@ -1,6 +1,5 @@
 import { join, sep } from "node:path";
 import { SNIPPET_MARK_CLOSE, SNIPPET_MARK_OPEN } from "@ancientvoid/contracts";
-import { searchIo } from "../application/io-defaults.ts";
 import type { SearchDirent, SearchIo } from "../application/ports.ts";
 import type { SearchResult } from "./qmd-search.ts";
 
@@ -31,7 +30,7 @@ interface ProjectFile {
 export async function readProjectFile(
   projectPath: string,
   relativePath: string,
-  io: SearchIo = searchIo(),
+  io: SearchIo,
 ): Promise<ProjectFile | null> {
   let realProject: string;
   let realFile: string;
@@ -73,7 +72,7 @@ const DOC_SKIP_DIRS = new Set([".git", "node_modules"]);
 export async function listProjectDocs(
   projectPath: string,
   excludeRelDirs: readonly string[] = [],
-  io: SearchIo = searchIo(),
+  io: SearchIo,
 ): Promise<ProjectDoc[]> {
   const realProject = await io.realpath(projectPath).catch(() => null);
   if (!realProject) return [];
@@ -185,7 +184,7 @@ export async function searchProjectLocal(
   query: string,
   limit = 8,
   excludeRelDirs: readonly string[] = [],
-  io: SearchIo = searchIo(),
+  io: SearchIo,
 ): Promise<SearchResult[]> {
   const terms = queryTerms(query);
   if (!terms.length) return [];

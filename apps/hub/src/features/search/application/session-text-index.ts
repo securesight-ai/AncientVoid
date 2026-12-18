@@ -4,7 +4,6 @@ import {
   TranscriptQueryLimits,
   type SearchIndexState,
 } from "@ancientvoid/contracts";
-import { searchIo } from "./io-defaults.ts";
 import type { SearchDb, SearchIo } from "./ports.ts";
 import { buildFtsQuery, ftsPhrase, type IndexedLine } from "./fts-query.ts";
 import { SessionTextQuery } from "./session-text-query.ts";
@@ -44,10 +43,10 @@ export class SessionTextIndex {
   private schemaReady = false;
   private lastRefreshMs = 0;
 
-  constructor(db: SearchDb, dataDir: string, opts: { fts?: boolean; io?: SearchIo } = {}) {
+  constructor(db: SearchDb, dataDir: string, opts: { fts?: boolean; io: SearchIo }) {
     this.db = db;
     this.dataDir = dataDir;
-    this.io = opts.io ?? searchIo();
+    this.io = opts.io;
     // `fts:false` ist der Haken, um den Rückfall zu prüfen (und der Ehrlich-
     // keitspfad, wenn der SQLite-Build kein FTS5 hat): selber Bestand, eigener
     // Durchlauf, eigene Reihenfolge.

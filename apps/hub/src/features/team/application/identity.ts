@@ -3,7 +3,7 @@ import type { KeyObject } from "node:crypto";
 import { join } from "node:path";
 import { X509CertificateGenerator } from "@peculiar/x509";
 import { type TeamIdentity } from "@ancientvoid/contracts";
-import { teamIo } from "./io-defaults.ts";
+import type { TeamIo } from "./ports.ts";
 
 /**
  * EPIC-P83 T83.2 (ADR-0118 §5): Instanzidentität für Team-Links —
@@ -24,12 +24,11 @@ export interface TeamIdentityFiles {
 }
 
 /** SHA-256 über den SPKI-DER, hex (Pin-Vergleich je Verbindung, ADR-0118 §4). */
-export function spkiSha256Hex(publicKey: KeyObject): string {
-  return teamIo().sha256Hex(teamIo().exportPublicKeySpkiDer(publicKey));
+export function spkiSha256Hex(io: TeamIo, publicKey: KeyObject): string {
+  return io.sha256Hex(io.exportPublicKeySpkiDer(publicKey));
 }
 
-async function generate(filesDir: string): Promise<TeamIdentityFiles> {
-  const io = teamIo();
+async function generate(io: TeamIo, filesDir: string): Promise<TeamIdentityFiles> {
   // WebCrypto-Keypaar, weil @peculiar/x509 WebCrypto-Keys verlangt; für TLS
   // werden Node-KeyObjects daraus abgeleitet.
   const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
@@ -60,14 +59,13 @@ async function generate(filesDir: string): Promise<TeamIdentityFiles> {
 }
 /** Lädt oder erzeugt die Instanzidentität. Falsche Dateirechte oder ein
  * abgelaufenes Zertifikat sind ein Startfehler (ADR-0118 §5; Rotation ist T83.5). */
-export async function loadOrCreateTeamIdentity(dataDir: string): Promise<TeamIdentityFiles> {
-  const io = teamIo();
+export async function loadOrCreateTeamIdentity(dataDir: string, io: TeamIo): Promise<TeamIdentityFiles> {
   const dir = join(dataDir, "teams", "identity");
   const keyPath = join(dir, "key.pem");
   const certPath = join(dir, "cert.pem");
   const idPath = join(dir, "identity.json");
   if (!io.existsSync(keyPath) || !io.existsSync(certPath) || !io.existsSync(idPath)) {
-    return generate(dir);
+    return generate(io, dir);
   }
   // Rechte-Prüfung: Group/Other dürfen weder Verzeichnis noch Schlüssel lesen.
   if ((io.fileMode(dir) & 0o077) !== 0) throw new Error(`Team-Identität: Verzeichnis ${dir} ist zu offen (0${(io.fileMode(dir) & 0o777).toString(8)}); Start verweigert (ADR-0118 §5)`);
@@ -80,7 +78,7 @@ export async function loadOrCreateTeamIdentity(dataDir: string): Promise<TeamIde
   const publicKey = io.publicKeyFromCertPem(io.readFileSync(certPath));
   // Konsistenz: instanceId muss zum geladenen Schlüssel passen — sonst ist der
   // Bestand inkonsistent und wir starten nicht blind.
-  if (spkiSha256Hex(publicKey) !== Buffer.from(identity.instanceId, "base64url").toString("hex")) {
+  if (spkiSha256Hex(io, publicKey) !== Buffer.from(identity.instanceId, "base64url").toString("hex")) {
     throw new Error("Team-Identität: instance.json passt nicht zum Schlüssel; Start verweigert");
   }
   return { identity, privateKey, publicKey };

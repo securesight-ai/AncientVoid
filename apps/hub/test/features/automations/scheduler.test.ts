@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { AutomationDefinition } from "@ancientvoid/contracts";
 import { automationClaimKey } from "@ancientvoid/contracts";
+import { defaultAutomationsIo } from "../../../src/features/automations/index.ts";
 import { AutomationStore } from "../../../src/features/automations/index.ts";
 import { AutomationsScheduler, type DispatchResult, type PrecheckResult } from "../../../src/features/automations/index.ts";
 
@@ -40,11 +41,11 @@ interface Harness {
 
 async function harness(dispatchFn?: (claimKey: string, kind: string) => DispatchResult, precheckFn?: () => PrecheckResult): Promise<Harness> {
   const root = await tempRoot();
-  const store = new AutomationStore(root);
+  const store = new AutomationStore(root, defaultAutomationsIo());
   const now = { value: Date.parse("2026-01-05T11:00:30.000Z") };
   const dispatches: { claimKey: string; kind: string }[] = [];
   const prechecks = { n: 0 };
-  const scheduler = new AutomationsScheduler({
+  const scheduler = new AutomationsScheduler({ io: defaultAutomationsIo(),
     store,
     hostId: "host-a",
     now: () => now.value,
@@ -76,14 +77,14 @@ describe("automations scheduler (T41.3)", () => {
 
   it("a claim without dispatch stays unclear after restart — no blind replay", async () => {
     const root = await tempRoot();
-    const store = new AutomationStore(root);
+    const store = new AutomationStore(root, defaultAutomationsIo());
     const now = () => Date.parse("2026-01-05T12:00:30.000Z");
     store.upsertDefinition(definition(), new Date(now()).toISOString());
     const key = automationClaimKey("aut-1", 1, "2026-01-05T11:00:00.000Z");
     store.claim("aut-1", 1, "2026-01-05T11:00:00.000Z", new Date(now()).toISOString()); // Crash nach Claim, vor Dispatch
     const dispatches: string[] = [];
-    const scheduler = new AutomationsScheduler({
-      store: new AutomationStore(root), // Neustart: alles aus Journal/Snapshot
+    const scheduler = new AutomationsScheduler({ io: defaultAutomationsIo(),
+      store: new AutomationStore(root, defaultAutomationsIo()), // Neustart: alles aus Journal/Snapshot
       hostId: "host-a",
       now,
       async precheck() {
@@ -96,7 +97,7 @@ describe("automations scheduler (T41.3)", () => {
     });
     await scheduler.tick();
     expect(dispatches).toEqual([]);
-    expect(new AutomationStore(root).claimsFor("aut-1")[0]!.state).toBe("claimed"); // Unklarheit bleibt dokumentiert
+    expect(new AutomationStore(root, defaultAutomationsIo()).claimsFor("aut-1")[0]!.state).toBe("claimed"); // Unklarheit bleibt dokumentiert
     expect(key).toBeTruthy();
   });
 
@@ -171,13 +172,13 @@ describe("automations scheduler (T41.3)", () => {
 
   it("K7: a fresh store on the same directory replays definitions and claims from disk", async () => {
     const root = await tempRoot();
-    const store = new AutomationStore(root);
+    const store = new AutomationStore(root, defaultAutomationsIo());
     store.upsertDefinition(definition(), "2026-01-05T11:50:00.000Z");
     const claim = store.claim("aut-1", 1, "2026-01-05T11:00:00.000Z", "2026-01-05T12:00:30.000Z");
     store.updateClaim(claim!.claimKey, { state: "settled", outcome: "succeeded", swarmId: "run-9" }, "2026-01-05T12:05:00.000Z");
     store.saveSnapshot();
     store.claim("aut-1", 1, "2026-01-06T11:00:00.000Z", "2026-01-06T12:00:30.000Z"); // Journal-Zeile nach dem Snapshot
-    const reopened = new AutomationStore(root);
+    const reopened = new AutomationStore(root, defaultAutomationsIo());
     expect(reopened.definition("aut-1")?.label).toBe("Testlauf");
     const claims = reopened.claimsFor("aut-1").sort((a, b) => a.occurrenceUtc.localeCompare(b.occurrenceUtc));
     expect(claims).toHaveLength(2);
@@ -190,11 +191,11 @@ describe("automations scheduler (T41.3)", () => {
     vi.useFakeTimers();
     try {
       const root = await tempRoot();
-      const store = new AutomationStore(root);
+      const store = new AutomationStore(root, defaultAutomationsIo());
       const now = { value: Date.parse("2026-01-05T10:59:30.000Z") };
       vi.setSystemTime(new Date(now.value));
       const dispatches: string[] = [];
-      const scheduler = new AutomationsScheduler({
+      const scheduler = new AutomationsScheduler({ io: defaultAutomationsIo(),
         store,
         hostId: "host-a",
         now: () => Date.now(),
@@ -220,10 +221,10 @@ describe("automations scheduler (T41.3)", () => {
     vi.useFakeTimers();
     try {
       const root = await tempRoot();
-      const store = new AutomationStore(root);
+      const store = new AutomationStore(root, defaultAutomationsIo());
       const now = { value: Date.parse("2026-01-05T11:00:30.000Z") };
       const dispatches: string[] = [];
-      const scheduler = new AutomationsScheduler({
+      const scheduler = new AutomationsScheduler({ io: defaultAutomationsIo(),
         store,
         hostId: "host-a",
         now: () => now.value,

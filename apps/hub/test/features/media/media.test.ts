@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { formatTimestamp, mediaResultMarkdown, parseTimestamp, timestampLink, type MediaResult } from "@ancientvoid/contracts";
-import { checkMediaUrl, cleanOcr } from "../../../src/features/media/index.ts";
+import { checkMediaUrl, cleanOcr, defaultMediaIo } from "../../../src/features/media/index.ts";
 import { cleanChapters, compactSegments, dHash, hamming, parseVtt, pickFrames, timeChapters } from "../../../src/features/media/application/timeline.ts";
 
 describe("media timeline helpers (T10.5.3/T10.5.5)", () => {
@@ -102,9 +102,9 @@ describe("media timeline helpers (T10.5.3/T10.5.5)", () => {
   });
 
   it("links into the own network, with credentials or other schemes are refused", () => {
-    expect(checkMediaUrl("https://www.youtube.com/watch?v=x")).toBeNull();
+    expect(checkMediaUrl("https://www.youtube.com/watch?v=x", defaultMediaIo())).toBeNull();
     for (const bad of ["file:///etc/passwd", "http://localhost:7373/api", "http://127.0.0.1/", "http://10.0.0.5/a.mp4", "http://192.168.1.2/", "http://100.64.0.10:8094/", "http://[::1]/", "https://user:pw@example.com/v", "http://gpubox.tailnet-example.ts.net/", "nope"]) {
-      expect(checkMediaUrl(bad), bad).not.toBeNull();
+      expect(checkMediaUrl(bad, defaultMediaIo()), bad).not.toBeNull();
     }
   });
 
@@ -130,5 +130,14 @@ describe("media timeline helpers (T10.5.3/T10.5.5)", () => {
     expect(md).toContain("Bild: /data/media/m_1/frames/frame_0001.jpg");
     expect(md).toContain("kann irren");
     expect(md).toContain("Text im Bild: Kapitel 1");
+  });
+});
+
+describe("media: I/O pro Instanz (T112.124)", () => {
+  it("checkMediaUrl prüft Adressen über das I/O des Aufrufers", () => {
+    const io = (kind: 0 | 4 | 6) => ({ ...defaultMediaIo(), isIP: () => kind });
+    expect(checkMediaUrl("http://10.0.0.5/x", io(4))).not.toBeNull();
+    expect(checkMediaUrl("http://10.0.0.5/x", io(0))).toBeNull();
+    expect(checkMediaUrl("http://10.0.0.5/x", io(4))).not.toBeNull();
   });
 });

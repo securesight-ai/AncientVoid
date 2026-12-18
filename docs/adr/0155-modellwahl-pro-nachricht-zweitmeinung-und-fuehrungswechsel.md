@@ -351,6 +351,21 @@ Führung, manuell, neu und als Rückkehr:
   Isolation sind gemessen (T117.10) — die Bestätigung im Lauf ersetzt niemanden, der sie am eigenen
   Rechner einmal gegen einen Köder prüft; der Lauf durch den echten Hub-Runner ist nicht automatisch belegt.
 
+## Nachtrag T117.14 (17.12.2026) — wie §4 umgesetzt ist
+
+- **Start am Ziel angemeldet:** Schritt 5 schreibt zuerst `session.lead_moving { requestId, target }` auch **am Ziel**
+  (dort `moving`), dann startet er, erst nach gemeldetem Erfolg folgt `lead_arrived`. Der Wiederanlauf unterscheidet
+  so drei Lagen des Ziels: nie gestartet (`locked` bzw. `moved`), Start angemeldet ohne Meldung
+  (`lead_move_failed { reason: "hub_restart_during_launch" }`), gestartet und nicht angekommen (Ankunft nachtragen).
+- **Inhalt der Auftrags-ID:** `session.lead_moving` trägt optional `contentHash` (SHA-256 über Quelle, Ziel und
+  Übergabetext). Fehlt das Feld, ist der Inhalt „unbekannt" — ein erneuter Auftrag unter derselben ID ist Konflikt.
+- **„Status unklar"** steht im Ablehnungssatz des Wächters und als `session.recovery_blocked` an der Quelle.
+  `lead: "reclaim"` setzt wartende Ziele der Kette auf `lead_moved { to: Quelle }` und verlangt, dass keine Session
+  der Kette führt oder arbeitet. Ein gesperrtes Ziel fortzusetzen („trägt `lead_arrived` nach") ist nicht umgesetzt;
+  der Weg ist: Ziel stoppen, dann zurückholen.
+- **Technische Ziele** im Wächter erkannt an `session.created.technical` (Prädikat aus T117.4): nach dem ersten Start
+  gesperrt. Ein Ziel der Führung zählt dafür nicht — seine Sperre ist der Zustand `locked`.
+
 ## Verweise
 
 - [EPIC-P117](../../epics/EPIC-P117-multi-modell-sessions.md) · BUG-0414 (Claude-Adapter verliert nach Neustart das Modell)

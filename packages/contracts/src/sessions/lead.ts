@@ -23,6 +23,11 @@ export const LeadMovingEvent = z.object({
   kind: z.literal("session.lead_moving"),
   requestId: z.uuid(),
   target: LeadTarget,
+  /**
+   * EPIC-P117 T117.14 (ADR-0155 §1): SHA-256 über Quelle, Ziel und Übergabetext — dieselbe Auftrags-ID
+   * mit anderem Inhalt ist ein Konflikt. Fehlt das Feld (altes Journal), ist der Inhalt „unbekannt".
+   */
+  contentHash: z.string().regex(/^[0-9a-f]{64}$/).optional(),
 });
 export type LeadMovingEvent = z.infer<typeof LeadMovingEvent>;
 

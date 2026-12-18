@@ -2,6 +2,7 @@ import type { MainSyncSettings } from "@ancientvoid/contracts";
 import type { MainSyncApplyResult } from "@ancientvoid/contracts";
 import { MainSyncEngine } from "./main-sync-engine.ts";
 import { fetchMainBranch, originRemoteUrl, resolveMainBranch } from "./main-sync-git.ts";
+import type { WorkspaceIo } from "./ports.ts";
 
 /** Was der Scheduler über eine Sync-fähige Session wissen muss (SessionManager liefert das). */
 export interface MainSyncCandidate {
@@ -36,6 +37,7 @@ export type MainSyncSchedulerNotice =
   | { kind: "failed"; sessionId: string; projectPath: string; reason: string; detail?: string };
 
 export interface MainSyncSchedulerDeps {
+  io: WorkspaceIo;
   /** Effektive Einstellungen je Projekt (Defaults ← global ← Override). */
   settingsFor: (projectPath: string) => MainSyncSettings;
   /** Live-Sessions mit Worktree-Isolation (SessionManager.mainSyncCandidates). */
@@ -85,7 +87,7 @@ export class MainSyncScheduler {
     this.deps = deps;
     this.now = deps.now ?? (() => new Date());
     this.pollMs = deps.pollMs ?? 30_000;
-    this.fetch = deps.fetch ?? fetchMainBranch;
+    this.fetch = deps.fetch ?? ((p, b, t) => fetchMainBranch(p, b, t, deps.io));
   }
 
   start(): void {
@@ -155,10 +157,10 @@ export class MainSyncScheduler {
     // BUG-0260: ohne Haupt-Fern ist nichts zu holen — kein Fetch, keine
     // Projekt-Meldung „fetch-failed“ (die Lage heisst „kein Fern“, nicht „Fern
     // nicht erreichbar“). Stufe 1 meldet sie beim Session-Start ohnehin.
-    if ((await originRemoteUrl(projectPath)) === null) return;
+    if ((await originRemoteUrl(projectPath, this.deps.io)) === null) return;
     let branch: string;
     try {
-      branch = await resolveMainBranch(projectPath, settings);
+      branch = await resolveMainBranch(projectPath, settings, this.deps.io);
     } catch {
       return; // kein Git/kein Remote: Stufe 1 meldet das beim Start, hier gibt es nichts zu holen
     }
@@ -179,7 +181,7 @@ export class MainSyncScheduler {
     }
     const { failure: _fetchLage, ...ohneLage } = this.seenProject.get(projectPath) ?? {};
     if (_fetchLage !== undefined) this.seenProject.set(projectPath, ohneLage);
-    const engine = new MainSyncEngine({ now: this.now });
+    const engine = new MainSyncEngine({ now: this.now, io: this.deps.io });
     const behind: { session: MainSyncCandidate; behind: number }[] = [];
     for (const session of sessions) {
       try {

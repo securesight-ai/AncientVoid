@@ -6,6 +6,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { existsSync } from "node:fs";
 import { WorktreeManager } from "../../../src/features/workspace/infrastructure/worktree.ts";
+import { defaultWorkspaceIo } from "../../../src/features/workspace/index.ts";
+
+const io = defaultWorkspaceIo();
 
 const execFileAsync = promisify(execFile);
 
@@ -40,13 +43,13 @@ describe("WorktreeManager — against a real git repo, not a mock", () => {
   });
 
   it("isGitRepo: true for a real repo, false for a plain directory", async () => {
-    const wt = new WorktreeManager(worktreesDir);
+    const wt = new WorktreeManager(worktreesDir, io);
     expect(await wt.isGitRepo(repoDir)).toBe(true);
     expect(await wt.isGitRepo(nonGitDir)).toBe(false);
   });
 
   it("create(): checks out a real worktree at the real HEAD sha, with the repo's actual files present", async () => {
-    const wt = new WorktreeManager(worktreesDir);
+    const wt = new WorktreeManager(worktreesDir, io);
     const result = await wt.create("session-real-1", repoDir);
     expect(result).not.toBeNull();
     expect(result!.baseSha).toBe(realHeadSha);
@@ -64,13 +67,13 @@ describe("WorktreeManager — against a real git repo, not a mock", () => {
   });
 
   it("create(): returns null for a non-git project — the documented, honest non-isolation fallback", async () => {
-    const wt = new WorktreeManager(worktreesDir);
+    const wt = new WorktreeManager(worktreesDir, io);
     const result = await wt.create("session-nongit", nonGitDir);
     expect(result).toBeNull();
   });
 
   it("remove(): really deletes the worktree directory and its branch", async () => {
-    const wt = new WorktreeManager(worktreesDir);
+    const wt = new WorktreeManager(worktreesDir, io);
     const result = await wt.create("session-real-2", repoDir);
     expect(existsSync(result!.path)).toBe(true);
 
@@ -81,7 +84,7 @@ describe("WorktreeManager — against a real git repo, not a mock", () => {
   });
 
   it("a commit made inside the worktree never touches the main repo's working tree", async () => {
-    const wt = new WorktreeManager(worktreesDir);
+    const wt = new WorktreeManager(worktreesDir, io);
     const result = await wt.create("session-real-3", repoDir);
     await writeFile(join(result!.path, "b.txt"), "from agent\n");
     await execFileAsync("git", ["-C", result!.path, "add", "b.txt"]);
@@ -95,7 +98,7 @@ describe("WorktreeManager — against a real git repo, not a mock", () => {
   });
 
   it("diskUsageBytes: reports a real, positive byte count for a checked-out worktree", async () => {
-    const wt = new WorktreeManager(worktreesDir);
+    const wt = new WorktreeManager(worktreesDir, io);
     const result = await wt.create("session-real-4", repoDir);
     const bytes = await wt.diskUsageBytes(result!.path);
     expect(bytes).toBeGreaterThan(0);
@@ -105,7 +108,7 @@ describe("WorktreeManager — against a real git repo, not a mock", () => {
   });
 
   it("BUG-0246: remove löscht den Worktree auch wenn das Projekt kein Git-Repo mehr ist", async () => {
-    const wt = new WorktreeManager(worktreesDir);
+    const wt = new WorktreeManager(worktreesDir, io);
     const created = await wt.create("session-dead-project", repoDir);
     expect(created).not.toBeNull();
     expect(existsSync(created!.path)).toBe(true);
@@ -118,7 +121,7 @@ describe("WorktreeManager — against a real git repo, not a mock", () => {
   });
 
   it("BUG-0246: remove räumt auf wenn der Projektpfad fehlt", async () => {
-    const wt = new WorktreeManager(worktreesDir);
+    const wt = new WorktreeManager(worktreesDir, io);
     const created = await wt.create("session-missing-project", repoDir);
     expect(existsSync(created!.path)).toBe(true);
     await wt.remove("session-missing-project", join(tmpdir(), "ancientvoid-does-not-exist-" + Date.now()));
@@ -134,7 +137,7 @@ describe("BUG-0382: hasWork erkennt „gemergt“ auch gegen origin/<Hauptbranch
   let out: string;
   let c1: string;
   let c2: string;
-  const wt = () => new WorktreeManager(out);
+  const wt = () => new WorktreeManager(out, io);
 
   beforeAll(async () => {
     root = await mkdtemp(join(tmpdir(), "ancientvoid-wt-origin-"));

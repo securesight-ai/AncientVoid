@@ -7,6 +7,7 @@ import { isTurnChoice, TURN_CHOICE_DETAILS, type TurnChoiceInput } from "../doma
 import { TECHNICAL_TARGET_DETAILS } from "../domain/technical-target.ts";
 import type { LiveSession } from "../domain/session-state.ts";
 import type { OnceSessionCheck } from "./once-session.ts";
+import type { LeadGuard } from "./lead-guard.ts";
 
 /** What the approval flow may do with a session — nothing more (ADR-0020). */
 export interface ApprovalFlowHost {
@@ -32,6 +33,7 @@ export interface ApprovalFlowHost {
   resolveWorkspaceSetup(op: PendingOperation, decidedByLabel?: string): Promise<Ack>;
   /** EPIC-P92 (ADR-0130): die freigegebene Sicherung eines Ergebnisses — dieselbe Tat wie der Knopf der Karte. */
   saveArtifact(sessionId: string, path: string, actor?: string): Promise<Ack>;
+  lead: LeadGuard; // EPIC-P117 T117.14: der Führungswächter (ADR-0155 §4) — ein freigegebener Agent ruft den Adapter direkt, ohne die Session-Kette
 }
 
 /** T7.4: requests an agent may make — each waits for a human. */
@@ -201,15 +203,28 @@ export class ApprovalFlow {
     if (session.record.archived && input.kind === "prompt") {
       return { ok: false, detail: ARCHIVED_DETAIL };
     }
+    // EPIC-P117 T117.14 (ADR-0155 §4 „Wächter“): wer nicht führt, bekommt keinen freigegebenen Prompt — hier und unmittelbar vor dem Adapter.
+    if (input.kind === "prompt") {
+      const locked = await this.host.lead.guard(session);
+      if (locked) return { ok: false, detail: locked };
+    }
     if (input.kind === "prompt") await this.host.emitPrompt(session, typed ?? input.text, decidedByLabel, input.attachments);
     if (input.kind === "prompt") input = this.host.forAdapter(session, input);
+    if (input.kind === "prompt") {
+      const locked = this.host.lead.refusal(session);
+      if (locked) return { ok: false, detail: locked };
+    }
     if (input.kind === "prompt" && (session.record.status === "stopped" || !session.handle)) {
       return this.host.continueStopped(session, input, decidedByLabel);
     }
     if (!session.handle) return { ok: false, detail: "session not live" };
     const handle = session.handle;
+    const submit = (text: string) => {
+      const locked = this.host.lead.refusal(session);
+      return locked ? Promise.resolve<Ack>({ ok: false, detail: locked }) : session.adapter.steer(handle, { ...input, kind: "prompt", text }, this.host.context(session));
+    };
     const ack = input.kind === "prompt"
-      ? await this.host.rules.deliver(session, input.text, (text) => session.adapter.steer(handle, { ...input, text }, this.host.context(session)), { accepted: (a) => a.ok })
+      ? await this.host.rules.deliver(session, input.text, submit, { accepted: (a) => a.ok })
       : await session.adapter.steer(handle, input, this.host.context(session));
     await this.host.emitSystem(session, "session.steer", {
       steerKind: input.kind,

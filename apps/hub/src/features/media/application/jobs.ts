@@ -10,7 +10,6 @@ import {
   type MediaResult,
   type MediaStep,
 } from "@ancientvoid/contracts";
-import { mediaIo } from "./io-defaults.ts";
 import type { MediaDb, MediaIo } from "./ports.ts";
 import { type MediaJobsOptions } from "./jobs-options.ts";
 import {
@@ -56,7 +55,7 @@ export class MediaJobs {
   constructor(db: MediaDb, opts: MediaJobsOptions) {
     this.db = db;
     this.opts = opts;
-    this.io = opts.io ?? mediaIo();
+    this.io = opts.io;
     this.run = opts.run ?? ((cmd, args, o) => this.io.runTool(cmd, args, o));
     this.limits = { ...DEFAULT_MEDIA_LIMITS, ...opts.limits };
   }

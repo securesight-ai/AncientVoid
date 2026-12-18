@@ -171,9 +171,10 @@ describe("Rückkehr in eine verknüpfte Session (EPIC-P117 T117.13)", () => {
     const t = await leadSetup();
     try {
       const { a, b } = await chained(t);
-      await t.moved(a, b);
+      // EPIC-P117 T117.14: eine abgegebene Session nimmt selbst keinen Prompt mehr an — der Zug läuft also schon, bevor sie abgibt.
       await t.deliver(a, "doch noch einmal"); // A wacht aus der Pause auf und arbeitet.
       expect(t.sessions.get(a)?.status).toBe("working");
+      await t.moved(a, b);
       await expect(t.lead(b, { kind: "existing", sessionId: a })).rejects.toThrow(/arbeitet noch/);
       expect(t.calls).toEqual([]);
       expect(t.sessions.get(b)).toMatchObject({ status: "idle", parkReason: null });

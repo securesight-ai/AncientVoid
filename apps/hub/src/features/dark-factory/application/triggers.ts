@@ -1,6 +1,5 @@
 import { resolve } from "node:path";
 import type { AutomationEvent } from "@ancientvoid/contracts";
-import { darkFactoryIo } from "./io-defaults.ts";
 import type { DarkFactoryConfig, DarkFactoryIo } from "./ports.ts";
 import type { DarkSettings } from "./settings.ts";
 
@@ -35,7 +34,7 @@ export interface DarkTriggerDeps {
   /** Befehl im Projekt, wirft bei Exit ≠ 0. */
   run?: (argv: string[], cwd: string) => Promise<string>;
   /** Datei-/Prozess-I/O; ohne Angabe: Feature-Tür-Defaults. */
-  io?: DarkFactoryIo;
+  io: DarkFactoryIo;
   log?: (line: string) => void;
 }
 
@@ -59,7 +58,7 @@ export class DarkTriggers {
 
   constructor(deps: DarkTriggerDeps) {
     this.deps = deps;
-    this.io = deps.io ?? darkFactoryIo();
+    this.io = deps.io;
   }
 
   start(): void {

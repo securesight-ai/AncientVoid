@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { findHerdrOnPath, herdrTerminalTarget } from "../../../src/features/terminal/application/herdr-target.ts";
+import { defaultTerminalIo } from "../../../src/features/terminal/index.ts";
+
+const io = defaultTerminalIo();
 
 const PATHS = {
   empty: "",
@@ -15,7 +18,7 @@ const PATHS = {
 describe("findHerdrOnPath", () => {
   it("findet die erste ausführbare herdr-Binärdatei", () => {
     const seen: string[] = [];
-    const path = findHerdrOnPath(PATHS.hit, (candidate) => {
+    const path = findHerdrOnPath(io, PATHS.hit, (candidate) => {
       seen.push(candidate);
       return candidate === "/usr/bin/herdr";
     });
@@ -24,12 +27,12 @@ describe("findHerdrOnPath", () => {
   });
 
   it("ohne Treffer: null", () => {
-    expect(findHerdrOnPath(PATHS.none, () => false)).toBeNull();
-    expect(findHerdrOnPath(PATHS.empty, () => true)).toBeNull();
+    expect(findHerdrOnPath(io, PATHS.none, () => false)).toBeNull();
+    expect(findHerdrOnPath(io, PATHS.empty, () => true)).toBeNull();
   });
 
   it("relative PATH-Einträge werden ignoriert (cwd-abhängig, nicht deterministisch)", () => {
-    expect(findHerdrOnPath(PATHS.relative, () => true)).toBeNull();
+    expect(findHerdrOnPath(io, PATHS.relative, () => true)).toBeNull();
   });
 });
 

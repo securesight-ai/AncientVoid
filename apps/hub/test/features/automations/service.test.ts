@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { defaultAutomationsIo } from "../../../src/features/automations/index.ts";
 import { AutomationService, type AutomationLauncher, type AutomationPrechecker } from "../../../src/features/automations/index.ts";
 import type { AutomationDefinition } from "@ancientvoid/contracts";
 
@@ -53,7 +54,7 @@ async function harness(opts: { ok?: boolean } = {}): Promise<Harness> {
       return null;
     },
   };
-  return { service: new AutomationService({ root, hostId: "host-a", launcher, prechecker }), launched, prechecks };
+  return { service: new AutomationService({ io: defaultAutomationsIo(), root, hostId: "host-a", launcher, prechecker }), launched, prechecks };
 }
 
 describe("automation service (T41.4)", () => {

@@ -21,8 +21,8 @@ import { guessMime } from "../features/attachments/presentation/mime-guess.ts";
 import { registerPushRoutes } from "../features/push/presentation/push.routes.ts";
 import { registerSttRoutes, registerTtsRoutes } from "../features/voice/index.ts";
 import { wireVoice } from "./voice.ts";
-import { registerTerminalRoutes } from "../features/terminal/index.ts";
-import { registerMediaRoutes } from "../features/media/index.ts";
+import { defaultTerminalIo, registerTerminalRoutes } from "../features/terminal/index.ts";
+import { defaultMediaIo, registerMediaRoutes } from "../features/media/index.ts";
 import { registerPlayerRoutes } from "../features/player/presentation/player.routes.ts";
 import { registerDesktopRoutes } from "../features/desktop/presentation/desktop.routes.ts";
 import { wireBrowser } from "./browser.ts";
@@ -93,16 +93,15 @@ export function registerFeatureRoutes(app: FastifyInstance, deps: LiveDeps, w: A
   else registerUnavailableRoutes(app, "Web Push", UNAVAILABLE_ROUTES.push);
   if (deps.desktop) registerDesktopRoutes(app, { desktop: deps.desktop, tokens: deps.tokens });
   else registerUnavailableRoutes(app, "Desktop-Begleiter", UNAVAILABLE_ROUTES.desktop);
-  if (deps.media) registerMediaRoutes(app, { ...deps.media, settings: deps.settings });
+  if (deps.media) registerMediaRoutes(app, { ...deps.media, settings: deps.settings, io: defaultMediaIo() });
   else registerUnavailableRoutes(app, "Medien-Analyse", UNAVAILABLE_ROUTES.media);
   if (deps.player) registerPlayerRoutes(app, deps.player);
   else registerUnavailableRoutes(app, "Medien-Hub", UNAVAILABLE_ROUTES.player);
-  wireVoice();
-  registerSttRoutes(app, deps.stt, async () => (await workspace.api.discoverProjects(projectRoots, projectIgnore)).projects.map((p) => p.path));
+  registerSttRoutes(app, deps.stt, wireVoice().io, async () => (await workspace.api.discoverProjects(projectRoots, projectIgnore)).projects.map((p) => p.path));
   if (deps.settings) registerTtsRoutes(app, { settings: deps.settings, ...(deps.ttsFetch ? { fetch: deps.ttsFetch } : {}) });
   else registerUnavailableRoutes(app, "Einstellungen", UNAVAILABLE_ROUTES.tts);
   wireInference({ tracker: deps.inference, settings: deps.settings, pforte: deps.inferenzPforte, fetch: deps.inferenceFetch }).registerRoutes(app);
-  registerTerminalRoutes(app, deps.terminals ?? []);
+  registerTerminalRoutes(app, deps.terminals ?? [], defaultTerminalIo());
   fleet.registerRoutes(app, { tokens: deps.tokens, hostId, ...(deps.hostLabel ? { hostLabel: deps.hostLabel } : {}) });
   {
     const tailAccess = sessionsFeature.registerWs(app, {

@@ -8,6 +8,7 @@ import { HubDatabase } from "../../../src/composition/db.ts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import { CheckoutUnusableError } from "../../../src/features/workspace/index.ts";
+import { defaultAutomationsIo } from "../../../src/features/automations/index.ts";
 import { AutomationService, type AutomationLauncher, type AutomationPrechecker } from "../../../src/features/automations/index.ts";
 import type { ActionDefinition } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
@@ -70,7 +71,7 @@ describe("automations routes and policy (EPIC-P41 T41.4)", () => {
       },
     };
     const prechecker: AutomationPrechecker = { async run() { return null; } };
-    const automations = new AutomationService({ root: join(dir, "automations"), hostId: "host-test", launcher, prechecker });
+    const automations = new AutomationService({ io: defaultAutomationsIo(), root: join(dir, "automations"), hostId: "host-test", launcher, prechecker });
     app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry: new AdapterRegistry(), auth: { tokens, enforceTailnetIdentity: false }, store, dataDir: dir, automations }));
     await app.listen({ port: 0, host: "127.0.0.1" });
   });
@@ -172,7 +173,7 @@ describe("session target against an unusable checkout (BUG-0362)", () => {
       },
       get: () => undefined,
     } as unknown as Parameters<typeof createHubAutomationService>[0]["sessions"];
-    const service = createHubAutomationService({ dataDir: dir, hostId: "host-test", sessions, projectRoots: [dir] });
+    const service = createHubAutomationService({ io: defaultAutomationsIo(), dataDir: dir, hostId: "host-test", sessions, projectRoots: [dir] });
     service.create(
       {
         id: "aut-bare", label: "Bare", generation: 1, enabled: false, hostId: "host-test",
@@ -219,7 +220,7 @@ describe("script targets (ADR-0080)", () => {
                                         });
     const tokens = new TokenService(db);
     humanToken = tokens.issue("test-device").token;
-    service = createHubAutomationService({ dataDir: dir, hostId: "host-test", sessions, projectRoots: [dir], actions: ACTIONS });
+    service = createHubAutomationService({ io: defaultAutomationsIo(), dataDir: dir, hostId: "host-test", sessions, projectRoots: [dir], actions: ACTIONS });
     app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry: new AdapterRegistry(), auth: { tokens, enforceTailnetIdentity: false }, store, dataDir: dir, projectRoots: [dir], actions: ACTIONS, automations: service }));
     await app.listen({ port: 0, host: "127.0.0.1" });
   });
@@ -294,7 +295,7 @@ describe("script targets (ADR-0080)", () => {
                                            adapters: new AdapterRegistry(),
                                            workers: new ProcessRunner(),
                                          });
-    const restarted = createHubAutomationService({ dataDir: dir, hostId: "host-test", sessions: sessions2, projectRoots: [dir], actions: ACTIONS });
+    const restarted = createHubAutomationService({ io: defaultAutomationsIo(), dataDir: dir, hostId: "host-test", sessions: sessions2, projectRoots: [dir], actions: ACTIONS });
     await restarted.tick();
     const claim = restarted.history("aut-script-restart").find((c) => c.claimKey === claimKey)!;
     expect(claim.state).toBe("unknown");

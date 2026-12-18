@@ -1,7 +1,7 @@
 /**
  * EPIC-P112 T112.52 — Konstruktor-Verdrahtung für SessionRuntime (N11).
  */
-import type { HubLogger, NormalizedEvent, SessionRecord } from "@ancientvoid/contracts";
+import type { HubLogger } from "@ancientvoid/contracts";
 import { ApprovalFlow } from "./approval-flow.ts";
 import { BudgetGuard } from "../domain/budget-guard.ts";
 import { ToolPermissions, type ToolGate } from "./tool-permissions.ts";
@@ -15,20 +15,18 @@ import { SessionMetrics } from "./session-metrics.ts";
 import { SessionArtifacts } from "./session-artifacts.ts";
 import { SessionTitles } from "./session-titles.ts";
 import { SessionHandover } from "./handover-session.ts";
-import { unboundLeadMove } from "./handover-lead.ts";
+import { INTERNAL_LEAD_MOVE, unboundLeadMove } from "./handover-lead.ts";
+import { LeadMove } from "./handover-move.ts";
+import { LeadRecover } from "./lead-recover.ts";
 import { SessionEmit } from "./session-emit.ts";
 import { SessionTurn } from "./session-turn.ts";
 import { SessionRules } from "./session-rules.ts";
-import { SessionSecondOpinion } from "./second-opinion.ts";
-import { IsolatedTargetStarter } from "./isolated-target.ts";
-import { SecondOpinionLife } from "./second-opinion-life.ts";
-import { secondOpinionLifeDeps } from "./second-opinion-life-binding.ts";
 import { onceSessionOf } from "./once-session.ts";
+import { bootstrapSecondOpinion } from "./second-opinion-bootstrap.ts";
 import { systemClock } from "./system-clock.ts";
 import { DEFAULT_HEARTBEAT_MS, DEFAULT_STEER_WAIT_MS } from "../domain/session-state.ts";
 import type { SessionsOptions } from "./sessions-options.ts";
 import type { SessionRuntime } from "./session-runtime.ts";
-import type { SecondOpinionLink } from "../domain/session-links.ts";
 
 function defaultConsoleLogger(prefix = ""): HubLogger {
   const tag = prefix ? `${prefix} ` : "";
@@ -111,6 +109,7 @@ export function bootstrapSessionRuntime(rt: SessionRuntime, opts: SessionsOption
     emit: (session, kind, payload) => rt.emitSystem(session, kind, payload),
     resume: (session) => rt.automaticResume(session),
     autoResumeInterrupted: () => rt.autoResumeInterrupted,
+    leadRefusal: (session) => rt.leadRefusal(session),
   });
   rt.interruption = new SessionInterruption({
     replay: (id) => rt.store.replay(id),
@@ -196,6 +195,7 @@ export function bootstrapSessionRuntime(rt: SessionRuntime, opts: SessionsOption
       parkSession: (sessionId, actor) => rt.steer(sessionId, { kind: "park" }, actor),
       resolveWorkspaceSetup: (op, decidedByLabel) => rt.resolveWorkspaceSetup(op, decidedByLabel),
       saveArtifact: (sessionId, path, actor) => rt.saveArtifact(sessionId, path, actor),
+      lead: rt.leadGuard,
     },
     approvals ?? undefined,
     rt.operationStore,
@@ -237,7 +237,9 @@ export function bootstrapSessionRuntime(rt: SessionRuntime, opts: SessionsOption
     create: (spec, actor, options) => rt.create(spec, actor, options),
     emitEvents: (session, events) => rt.emitEvents(session, events),
     parkFor: (session, reason, actor) => rt.parkFor(session, reason, actor),
-    leadMove: opts.leadMove ?? unboundLeadMove,
+    leadMove: opts.leadMove === INTERNAL_LEAD_MOVE
+      ? { moveLead: (id, request, actor) => rt.leadMoveUC.moveLead(id, request, actor), reclaim: (id) => rt.leadMoveUC.reclaim(id), isMoving: (id) => rt.leadMoveUC.isMoving(id) }
+      : (opts.leadMove ?? unboundLeadMove),
     queued: (sessionId) => rt.queue.count(sessionId),
     // `queueFlowUC` entsteht erst in createSessionsService — gelesen wird es erst beim Aufruf.
     chainWork: (sessionId, work) => rt.queueFlowUC.chainWork(sessionId, work),
@@ -263,55 +265,7 @@ export function bootstrapSessionRuntime(rt: SessionRuntime, opts: SessionsOption
     emitSystem: (session, kind, payload) => rt.emitSystem(session, kind, payload),
     appendCold: (record, kind, payload) => rt.appendCold(record, kind, payload),
   });
-  // EPIC-P117 T117.11: bringt kein Hafen einen Starter (Tests zählen ihn), startet und begleitet der Hub das Ziel selbst.
-  const secondOpinionStarter = opts.secondOpinion && (opts.secondOpinion.start ?? new SecondOpinionLife(secondOpinionLifeDeps(rt, opts, clock, opts.secondOpinion)));
-  const secondOpinionLife = secondOpinionStarter instanceof SecondOpinionLife ? secondOpinionStarter : undefined;
-  // EPIC-P117 T117.9: die Häfen der Zweitmeinung kommen aus der Composition; ohne sie bleibt die Fläche laut 501.
-  rt.secondOpinionUC = opts.secondOpinion
-    ? new SessionSecondOpinion({
-        get: (id) => rt.get(id),
-        replay: (id) => rt.store.replay(id),
-        readBlobText: async (id, hash) => {
-          try {
-            return (await rt.store.readBlob(id, hash)).toString("utf8");
-          } catch {
-            return null; // unlesbar → Leerstelle im Entwurf, steht unter `missing`
-          }
-        },
-        workdirOf: (id) => rt.workdirOf(id),
-        featuresOf: (id) => rt.registry.get(id)?.capabilities.features ?? null,
-        secretHold: (input) => rt.secretHold(input),
-        journal: async (record, payload) => {
-          const live = rt.live.get(record.id);
-          if (live) await rt.emitSystem(live, "session.second_opinion", payload);
-          else await rt.appendCold(record, "session.second_opinion", payload);
-        },
-        clock,
-        ports: opts.secondOpinion,
-        ...(secondOpinionStarter ? { starter: secondOpinionStarter } : {}),
-        ...(secondOpinionLife
-          ? {
-              abgebrochen: (link: SecondOpinionLink, actor: string) => secondOpinionLife.abgebrochen(link, actor),
-              ausgleichen: (record: SessionRecord, events: readonly NormalizedEvent[]) => secondOpinionLife.ausgleichen(record, events),
-            }
-          : {}),
-      })
-    : undefined;
-  // EPIC-P117 T117.10 (ADR-0155 §3): der Start des isolierten Ziels — nur mit Häfen der Zweitmeinung, sonst laut 501 an der Fassade.
-  rt.secondOpinionLifeUC = secondOpinionLife;
-  rt.isolatedTargetUC = opts.secondOpinion
-    ? new IsolatedTargetStarter({
-        dirs: opts.secondOpinion.dirs,
-        sha256: opts.secondOpinion.sha256,
-        create: (spec, actor, options) => rt.create(spec, actor, options),
-        featuresOf: (id) => rt.registry.get(id)?.capabilities.features ?? null,
-        replay: (id) => rt.store.replay(id),
-        get: (id) => rt.get(id),
-        live: (id) => rt.live.get(id),
-        emitSystem: (session, kind, payload) => rt.emitSystem(session, kind, payload),
-        appendCold: (record, kind, payload) => rt.appendCold(record, kind, payload),
-      })
-    : undefined;
+  bootstrapSecondOpinion(rt, opts, clock);
   rt.titlesUC = new SessionTitles({
     titleModel: rt.titleModel,
     store: rt.store,
@@ -337,6 +291,31 @@ export function bootstrapSessionRuntime(rt: SessionRuntime, opts: SessionsOption
       })
     : undefined;
 
+  // EPIC-P117 T117.14 (ADR-0155 §4): der Wechsel und sein Ausgleich — gelesen wird alles erst beim Aufruf, nachdem die Use-Cases stehen.
+  const journal = async (sessionId: string, kind: string, payload: Record<string, unknown>) => {
+    const session = rt.live.get(sessionId) ?? rt.openStopped(sessionId);
+    if (session) return rt.emitSystem(session, kind, payload);
+    const record = rt.get(sessionId);
+    if (!record) throw new Error("unknown session");
+    await rt.appendCold(record, kind, payload);
+  };
+  rt.leadMoveUC = new LeadMove({
+    live: rt.live, store: rt.store, list: () => rt.list(), get: (id) => rt.get(id),
+    queued: (sessionId) => rt.queue.count(sessionId), journal,
+    create: (spec, actor, options) => rt.create(spec, actor, options), stop: (sessionId, actor) => rt.stop(sessionId, actor),
+    archive: (sessionId, archived, actor) => rt.archive(sessionId, archived, actor), emitPrompt: (session, text, actor) => rt.emitPrompt(session, text, actor),
+    launchAdapter: (session, spec, options) => rt.launchAdapter(session, spec, options),
+    steerNow: (sessionId, input, actor, meta) => rt.steerUC.steerNow(sessionId, input, actor, meta),
+    chainWork: (sessionId, work) => rt.queueFlowUC.chainWork(sessionId, work),
+    claimDirectCheckout: (session) => rt.claimDirectCheckout(session), gateWorkspace: (session, baseSha, spec, actor) => rt.gateWorkspace(session, baseSha, spec, actor),
+    settle: (sessionId) => rt.leadRecoverUC.settle(sessionId),
+    ...(observability.leadMoveSteps ? { steps: observability.leadMoveSteps } : {}),
+  });
+  rt.leadRecoverUC = new LeadRecover({
+    live: rt.live, store: rt.store, list: () => rt.list(), get: (id) => rt.get(id), journal,
+    archive: (sessionId, archived, actor) => rt.archive(sessionId, archived, actor),
+    inProgress: (sessionId) => rt.leadMoveUC.isMoving(sessionId),
+  });
   rt.emitUC = new SessionEmit({
     rules: rt.rules,
     store: rt.store,

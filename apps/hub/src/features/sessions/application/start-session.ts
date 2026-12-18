@@ -2,6 +2,7 @@
  * EPIC-P112 T112.50 — Gruppe L (Start), ohne extends.
  */
 import type {
+  Ack,
   AdapterContext,
   EmittedEvent,
   HubLogger,
@@ -14,6 +15,8 @@ import type {
 } from "@ancientvoid/contracts";
 import { isCompactionCommand, emptyMetricCounters, metricsState, DEFAULT_HOST_ID, RESUME_SCHEMA_VERSION, SessionSpec as SessionSpecSchema, isLoopAdapter } from "@ancientvoid/contracts";
 import { type LiveSession, type SessionCreateOptions, originFromPrompt, sessionTitle, readSkillName } from "../domain/session-state.ts";
+import { createLeadStand } from "../domain/session-links.ts";
+import type { LeadGuard, LeadGuardContext } from "./lead-guard.ts";
 import { internalArgsRefusal } from "../domain/technical-target.ts";
 import type { AdapterPort, EventLog, GeheimnisGehalten, SessionCollaborators } from "./ports.ts";
 import type { CheckoutLeases, Workplace, WorktreeBasis } from "./workspace-ports.ts";
@@ -40,7 +43,7 @@ export interface SessionStartDeps {
   setStatus: (session: LiveSession, status: SessionStatus) => Promise<void>;
   secretHold: (prompt: string | null | undefined) => GeheimnisGehalten | null;
   createMirror: (parsed: { adapter: string; project: string; mirrorNativeSessionId?: string | undefined }, actor?: string) => Promise<SessionRecord>;
-  resolveWorkplace: (sessionId: string, spec: SessionSpec, ctx: { workInProject: boolean; adoptsInPlace: boolean }) => Promise<{ mode: "worktree" | "direct"; baseline: SessionRecord["workspaceBaseline"]; explicitDirect: boolean }>;
+  resolveWorkplace: (sessionId: string, spec: SessionSpec, ctx: { workInProject: boolean; adoptsInPlace: boolean; deferCheckout?: boolean }) => Promise<{ mode: "worktree" | "direct"; baseline: SessionRecord["workspaceBaseline"]; explicitDirect: boolean }>;
   gateWorkspace: (session: LiveSession, baseSha: string, startSpec: SessionSpec, actor?: string) => Promise<boolean>;
   emitPrompt: (session: LiveSession, text: string, actor?: string, attachments?: readonly PromptAttachment[]) => Promise<void>;
   emitEvents: (session: LiveSession, events: EmittedEvent[]) => Promise<void>;
@@ -50,6 +53,7 @@ export interface SessionStartDeps {
   emitMainSyncBaseEvent: (session: LiveSession, base: WorktreeBasis) => Promise<void>;
   makeContext: (session: LiveSession) => AdapterContext;
   createId: () => string;
+  lead: LeadGuard; // EPIC-P117 T117.14: der Führungswächter (ADR-0155 §4) — unmittelbar vor `adapter.start`
 }
 
 export class SessionStart {
@@ -90,7 +94,9 @@ export class SessionStart {
     const adoptsInPlace = parsed.adoptNativeSessionId !== undefined && parsed.adoptFork !== true;
     // ADR-0057: Arbeitsort-Wahl vor Spawn prüfen — nicht unterstützte Kombinationen scheitern hier, nicht mitten im Start.
     const id = this.deps.createId();
-    const place = await this.deps.resolveWorkplace(id, parsed, { workInProject: options.workInProject === true, adoptsInPlace });
+    // EPIC-P117 T117.14: ein vorbereitetes Ziel bekommt die Lease des Ordners erst beim Start (ADR-0155 §4, Schritt 5) — in Schritt 2 hält sie noch die Quelle.
+    const prepared = options.lead !== undefined;
+    const place = await this.deps.resolveWorkplace(id, parsed, { workInProject: options.workInProject === true, adoptsInPlace, deferCheckout: prepared });
     const now = new Date().toISOString();
     const record: SessionRecord = {
       id,
@@ -105,7 +111,7 @@ export class SessionStart {
       // the UI honestly says "Standardmodell" instead of guessing.
       model: parsed.model ?? defaultModelOf(registered) ?? null,
       permissionMode,
-      status: "starting",
+      status: prepared ? "stopped" : "starting",
       createdAt: now,
       budgetUsd: parsed.budgetUsd ?? null,
       adapterVersion: registered.adapter.version,
@@ -153,6 +159,7 @@ export class SessionStart {
       workdir: record.project,
       worktreeIsolated: false,
       budgetWarned: false,
+      lead: createLeadStand(),
       // T117.10: frisch angelegt weiß der Hub, ob die Session technisch ist — kein Journallesen nötig.
       technical: options.technical !== undefined,
       ...(parsed.prompt ? { titlePrompt: parsed.prompt } : {}),
@@ -251,7 +258,11 @@ export class SessionStart {
       // only; the skill bodies ride in the prompt, not this event.
       args: startSpec.args ?? null,
       actor: actor ?? null,
+      ...(options.lead ? { lead: options.lead } : {}),
     });
+    // EPIC-P117 T117.14 (ADR-0155 §4, Schritt 2): ein Ziel des Führungswechsels ist nur vorbereitet — `session.created` trägt `lead`,
+    // die Session bleibt `stopped` und lehnt Prompts ab. Der Wechsel startet sie in Schritt 5, nachdem die Quelle entschärft und die Führung verbucht ist.
+    if (prepared) return { ...record };
     // Sonst schickt der Adapter `/<skill>`, und die CLI kennt den Befehl nicht.
     if (session.skillByHub) startSpec = { ...startSpec, args: { ...startSpec.args, skill: undefined } };
     if (parsed.prompt || parsed.attachments?.length) await this.deps.emitPrompt(session, parsed.prompt ?? "", actor, parsed.attachments);
@@ -272,10 +283,19 @@ export class SessionStart {
     return { ...record };
   }
 
-  async launchAdapter(session: LiveSession, startSpec: SessionSpec): Promise<void> {
+  /**
+   * EPIC-P117 T117.14: der Ausgang wird gemeldet — `create` löst auch bei gescheitertem Start auf, ein
+   * Wechsel darf erst nach gemeldetem Erfolg die Ankunft verbuchen. `leadLaunch` ist der Auftrag, dessen
+   * Schritt 5 hier startet; sonst lehnt der Führungswächter ein gesperrtes Ziel laut ab.
+   */
+  async launchAdapter(session: LiveSession, startSpec: SessionSpec, options: LeadGuardContext = {}): Promise<Ack> {
     try {
-      const start = (prompt?: string) =>
-        session.adapter.start(prompt === undefined ? startSpec : { ...startSpec, prompt }, this.deps.makeContext(session));
+      await this.deps.lead.guard(session);
+      const start = (prompt?: string) => {
+        const locked = this.deps.lead.refusal(session, options);
+        if (locked) throw new Error(locked);
+        return session.adapter.start(prompt === undefined ? startSpec : { ...startSpec, prompt }, this.deps.makeContext(session));
+      };
       session.handle = startSpec.prompt === undefined ? await start() : await this.deps.rules.deliver(session, startSpec.prompt, start);
       // BUG-0407: Stop, Park oder Archiv während `starting` traf noch keinen Handle —
       // der danach fertig werdende Start ist abgebrochen: sein Handle wird entsorgt,
@@ -289,7 +309,7 @@ export class SessionStart {
             err: err instanceof Error ? err.message : String(err),
           }),
         );
-        return;
+        return { ok: false, detail: "Start wurde abgebrochen." };
       }
       // BUG-0039/ADR-0098: a start without a turn opens idle — "working"
       // would lie (the PWA shows the loading state for a working session
@@ -306,13 +326,15 @@ export class SessionStart {
         sessionId: session.record.id,
         adapter: session.record.adapter,
       });
+      return { ok: true };
     } catch (err) {
       // Ein wegen Abbruch (Stop/Archiv) gescheiterter Start überschreibt den Endzustand nicht mit `error`.
-      if (session.abort.signal.aborted) return;
-      await this.deps.setStatus(session, "error");
-      await this.deps.emitSystem(session, "session.start_failed", {
-        error: err instanceof Error ? err.message : String(err),
-      });
+      if (session.abort.signal.aborted) return { ok: false, detail: "Start wurde abgebrochen." };
+      const detail = err instanceof Error ? err.message : String(err);
+      // Ein nur vorbereitetes Ziel (EPIC-P117, `stopped`) bleibt steuerbar — `stopped → error` gibt es nicht.
+      if (session.record.status !== "stopped") await this.deps.setStatus(session, "error");
+      await this.deps.emitSystem(session, "session.start_failed", { error: detail });
+      return { ok: false, detail };
     }
   }
 }

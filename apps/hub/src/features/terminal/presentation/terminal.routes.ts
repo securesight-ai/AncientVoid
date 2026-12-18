@@ -14,7 +14,7 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import WebSocket, { type RawData } from "ws";
 import { extractToken } from "../../../shared/session/auth.ts";
 import { StreamTickets } from "../../../shared/session/stream-tickets.ts";
-import { terminalIo } from "../application/io-defaults.ts";
+import type { TerminalIo } from "../application/ports.ts";
 import type { TerminalChild } from "../application/ports.ts";
 import { ptySlavePath, resizePty } from "../application/pty-resize.ts";
 
@@ -47,11 +47,11 @@ function parseFrame(raw: RawData): TerminalFrame | null {
 }
 
 function spawnShell(
+  io: TerminalIo,
   target: TerminalConfigEntry,
   cols: number,
   rows: number,
 ): { child: TerminalChild; ptyReady: Promise<boolean> } {
-  const io = terminalIo();
   const env = {
     ...process.env,
     TERM: "xterm-256color",
@@ -150,7 +150,8 @@ export function tailWellFormed(text: string, n: number): string {
  */
 export function registerTerminalRoutes(
   app: FastifyInstance,
-  terminals: readonly TerminalConfigEntry[] = [],
+  terminals: readonly TerminalConfigEntry[],
+  io: TerminalIo,
 ): void {
   const byId = new Map(terminals.map((t) => [t.id, t]));
   const tickets = new StreamTickets<string>(TERMINAL_TICKET_TTL_MS, TERMINAL_MAX_PENDING_TICKETS);
@@ -205,19 +206,19 @@ export function registerTerminalRoutes(
     try {
       if (!(await session.ptyReady) || !sessions.has(session.id)) return;
       if (session.ptyPath === null && session.child.pid !== undefined) {
-        session.ptyPath = await ptySlavePath(session.child.pid);
+        session.ptyPath = await ptySlavePath(io, session.child.pid);
       }
       while ((session.pendingResize || session.pendingRepaint) && session.ptyPath !== null && sessions.has(session.id)) {
         const size = session.pendingResize;
         session.pendingResize = null;
         if (size) {
-          await resizePty(session.ptyPath, size.cols, size.rows);
+          await resizePty(io, session.ptyPath, size.cols, size.rows);
           session.size = size;
         }
         if (session.pendingResize || !session.pendingRepaint || !session.size || session.size.rows <= 2) continue;
         session.pendingRepaint = false;
-        await resizePty(session.ptyPath, session.size.cols, session.size.rows - 1);
-        await resizePty(session.ptyPath, session.size.cols, session.size.rows);
+        await resizePty(io, session.ptyPath, session.size.cols, session.size.rows - 1);
+        await resizePty(io, session.ptyPath, session.size.cols, session.size.rows);
       }
     } finally {
       session.pendingResize = null;
@@ -226,9 +227,9 @@ export function registerTerminalRoutes(
   };
 
   const start = (target: TerminalConfigEntry, cols: number, rows: number): TerminalSession => {
-    const { child, ptyReady } = spawnShell(target, cols, rows);
+    const { child, ptyReady } = spawnShell(io, target, cols, rows);
     const session: TerminalSession = {
-      id: terminalIo().randomUUID(),
+      id: io.randomUUID(),
       targetId: target.id,
       child,
       backlog: "",

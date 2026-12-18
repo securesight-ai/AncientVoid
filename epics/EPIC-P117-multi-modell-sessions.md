@@ -169,7 +169,7 @@ Ein übersprungener Fall bleibt offen.
 ### C — Übergabe und Rückkehr
 
 - [x] **T117.13** Nach 7 und 9, Hub (K7/K8, AC8). Manuellen Anlass getrennt vom Providerfehler in P21 ergänzen. `handover.test.ts` prüft bestehende S41 und abgelehnte Übergabe bei laufendem Zug. Umgesetzt 17.12.2026: PR #1390.
-- [ ] **T117.14** Nach 13, Führungswechsel (K7/K8, AC4/8). Übergang aus §3.3 mit exklusiver Schreibberechtigung umsetzen. `handover-lead.integration.test.ts` unterbricht vor und nach jedem dauerhaften Schritt und sendet parallel vom zweiten Gerät.
+- [x] **T117.14** Nach 13, Führungswechsel (K7/K8, AC4/8). Übergang aus §3.3 mit exklusiver Schreibberechtigung umsetzen. `handover-lead.integration.test.ts` unterbricht vor und nach jedem dauerhaften Schritt und sendet parallel vom zweiten Gerät. Umgesetzt 17.12.2026: PR #1409.
 - [ ] **T117.15** Nach 12 und 14, PWA (K2/K10, AC8/9). „Hier weiterarbeiten“, aktive Führung und Rückkehr mit neuer Vorschau anzeigen. `session-continuation.spec.ts` prüft A→B→A, Rückverweise und unveränderte native IDs.
 
 ### D — Wirkung und Routing

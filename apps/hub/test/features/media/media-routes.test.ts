@@ -9,7 +9,7 @@ import { HubDatabase } from "../../../src/composition/db.ts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { SettingsStore } from "../../../src/features/sessions/infrastructure/settings-store.ts";
 import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
-import { MediaJobs } from "../../../src/features/media/index.ts";
+import { MediaJobs, defaultMediaIo } from "../../../src/features/media/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/composition/app.ts";
@@ -49,7 +49,7 @@ describe("media routes (T10.5.1/T10.5.6)", () => {
                                     workers: new ProcessRunner(),
                                   });
     const stt = (async () => new Response(JSON.stringify({ segments: [{ start: 6.1, end: 9, text: "Tests mit npm." }] }), { status: 200 })) as unknown as typeof fetch;
-    media = new MediaJobs(db, { dir: join(dir, "media"), attachments, stt: { url: "http://127.0.0.1:1/inference", fetch: stt }, limits: { maxBytes: 200_000 } });
+    media = new MediaJobs(db, { dir: join(dir, "media"), attachments, stt: { url: "http://127.0.0.1:1/inference", fetch: stt }, limits: { maxBytes: 200_000 }, io: defaultMediaIo() });
     app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry, approvals: createApprovalService(db), attachments, settings, auth: { tokens, enforceTailnetIdentity: false }, media: { media, capabilities: { stt: true, summary: false, vision: false } } }));
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:mcp").token;

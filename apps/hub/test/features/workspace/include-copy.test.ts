@@ -6,6 +6,9 @@ import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { copyIncludedFiles } from "../../../src/features/workspace/index.ts";
+import { defaultWorkspaceIo } from "../../../src/features/workspace/index.ts";
+
+const io = defaultWorkspaceIo();
 
 const execFileAsync = promisify(execFile);
 
@@ -43,7 +46,7 @@ describe("EPIC-P29 T29.2: sichere Dateiübernahme (ADR-0051 §2)", () => {
       await mkdir(join(repo, "config"), { recursive: true });
       await writeFile(join(repo, ".env"), `SECRET=${SECRET_VALUE}\n`);
       await writeFile(join(repo, "config", "local.json"), '{"log":"debug"}\n');
-      const report = await copyIncludedFiles(repo, worktree, [".env", "config/local.json"]);
+      const report = await copyIncludedFiles(repo, worktree, [".env", "config/local.json"], undefined, io);
       expect(report.rejected).toEqual([]);
       expect(report.copied.map((c) => c.path).sort()).toEqual([".env", "config/local.json"]);
       expect(await readFile(join(worktree, ".env"), "utf8")).toBe(`SECRET=${SECRET_VALUE}\n`);
@@ -60,7 +63,7 @@ describe("EPIC-P29 T29.2: sichere Dateiübernahme (ADR-0051 §2)", () => {
     try {
       await symlink("/etc/passwd", join(repo, "leak.env"));
       await symlink("/etc", join(repo, "etcdir"));
-      const report = await copyIncludedFiles(repo, worktree, ["leak.env", "etcdir/passwd"]);
+      const report = await copyIncludedFiles(repo, worktree, ["leak.env", "etcdir/passwd"], undefined, io);
       expect(report.copied).toEqual([]);
       expect(report.rejected.find((r) => r.path === "leak.env")?.reason).toContain("Symlinks");
       expect(report.rejected.find((r) => r.path === "etcdir/passwd")?.reason).toContain("Quellprojekt");
@@ -74,7 +77,7 @@ describe("EPIC-P29 T29.2: sichere Dateiübernahme (ADR-0051 §2)", () => {
   it("lehnt Traversal, .git/ und data/ ab — auch bei direktem Aufruf ohne Schema", async () => {
     const { repo, worktree, out } = await fixture("trav");
     try {
-      const report = await copyIncludedFiles(repo, worktree, ["../a.txt", ".git/config", "data/hub.sqlite"]);
+      const report = await copyIncludedFiles(repo, worktree, ["../a.txt", ".git/config", "data/hub.sqlite"], undefined, io);
       expect(report.copied).toEqual([]);
       expect(report.rejected).toHaveLength(3);
       for (const r of report.rejected) expect(r.reason).toContain("Vertrag");
@@ -88,7 +91,7 @@ describe("EPIC-P29 T29.2: sichere Dateiübernahme (ADR-0051 §2)", () => {
     const { repo, worktree, out } = await fixture("notign");
     try {
       await writeFile(join(repo, "untracked-plain.txt"), "x\n");
-      const report = await copyIncludedFiles(repo, worktree, ["untracked-plain.txt", "a.txt"]);
+      const report = await copyIncludedFiles(repo, worktree, ["untracked-plain.txt", "a.txt"], undefined, io);
       expect(report.copied).toEqual([]);
       // untracked ohne Ignore-Eintrag: kein lokales Übernahme-Kandidat;
       // getrackt (a.txt): würde eine verfolgte Worktree-Datei überschreiben
@@ -103,7 +106,7 @@ describe("EPIC-P29 T29.2: sichere Dateiübernahme (ADR-0051 §2)", () => {
   it("überschreibt nie eine verfolgte Datei im Worktree", async () => {
     const { repo, worktree, out } = await fixture("tracked");
     try {
-      const report = await copyIncludedFiles(repo, worktree, ["config/tracked-ignored.json"]);
+      const report = await copyIncludedFiles(repo, worktree, ["config/tracked-ignored.json"], undefined, io);
       expect(report.copied).toEqual([]);
       expect(report.rejected[0]?.reason).toContain("verfolgte Datei");
       expect(await readFile(join(worktree, "config", "tracked-ignored.json"), "utf8")).toBe("{}\n"); // unangetastet
@@ -117,7 +120,7 @@ describe("EPIC-P29 T29.2: sichere Dateiübernahme (ADR-0051 §2)", () => {
     const { repo, worktree, out } = await fixture("budget");
     try {
       await writeFile(join(repo, ".env"), `SECRET=${SECRET_VALUE}\n`);
-      const report = await copyIncludedFiles(repo, worktree, [".env", "fehlt.env"], { maxFiles: 256, maxBytes: 4 });
+      const report = await copyIncludedFiles(repo, worktree, [".env", "fehlt.env"], { maxFiles: 256, maxBytes: 4 }, io);
       expect(report.copied).toEqual([]);
       expect(report.rejected.find((r) => r.path === ".env")?.reason).toContain("Budget");
       expect(report.rejected.find((r) => r.path === "fehlt.env")?.reason).toContain("fehlt");

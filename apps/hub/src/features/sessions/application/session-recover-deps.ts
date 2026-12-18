@@ -66,4 +66,6 @@ export interface SessionRecoverDeps {
   ) => Promise<boolean>;
   scheduleDrain: (sessionId: string) => void;
   persist: (record: SessionRecord) => void;
+  /** EPIC-P117 T117.14: der Ausgleichsschritt für unterbrochene Führungswechsel (ADR-0155, Crashfälle) — nach dem Aufräumen verwaister Worker. */
+  leadRecover: (records: readonly SessionRecord[]) => Promise<void>;
 }

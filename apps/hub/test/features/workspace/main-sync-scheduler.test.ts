@@ -9,6 +9,9 @@ import { MainSyncScheduler, WorktreeManager, type MainSyncSchedulerNotice } from
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { execFileAsync, commit, mkProject, advanceOrigin, settings, countingFetch, fakeCandidate, idleAdapter } from "./main-sync-scheduler.support.ts";
+import { defaultWorkspaceIo } from "../../../src/features/workspace/index.ts";
+
+const io = defaultWorkspaceIo();
 describe("EPIC-P67 T67.5 — MainSyncScheduler: Takt, Modi, Entprellen", () => {
   let base: string;
   let out: string;
@@ -28,11 +31,11 @@ describe("EPIC-P67 T67.5 — MainSyncScheduler: Takt, Modi, Entprellen", () => {
     await advanceOrigin(origin, base, "k8", "neuer-stand");
     const counter = { calls: 0 };
     const notices: MainSyncSchedulerNotice[] = [];
-    const wt = new WorktreeManager(join(out, "k8"));
+    const wt = new WorktreeManager(join(out, "k8"), io);
     const created = await wt.create("k8-session", repo); // lokaler Stand (1 Commit hinter origin)
     const candidates = Array.from({ length: 20 }, (_, i) => fakeCandidate(`s-${i}`, repo, created!.path, true));
     const clock = { value: Date.parse("2026-11-18T12:00:00Z") };
-    const scheduler = new MainSyncScheduler({
+    const scheduler = new MainSyncScheduler({ io,
       settingsFor: () => settings({ checkIntervalMin: 5 }),
       candidates: () => candidates,
       apply: async () => ({ outcome: "skipped", reason: "session-busy" }),
@@ -57,10 +60,10 @@ describe("EPIC-P67 T67.5 — MainSyncScheduler: Takt, Modi, Entprellen", () => {
     await commit(repo, "initial", "a.txt");
     const counter = { calls: 0 };
     const notices: MainSyncSchedulerNotice[] = [];
-    const wt = new WorktreeManager(join(out, "nofern"));
+    const wt = new WorktreeManager(join(out, "nofern"), io);
     const created = await wt.create("nofern-session", repo); // Stufe 1: Grund no-remote, Basis lokaler HEAD
     const clock = { value: Date.parse("2026-11-22T12:00:00Z") };
-    const scheduler = new MainSyncScheduler({
+    const scheduler = new MainSyncScheduler({ io,
       settingsFor: () => settings(),
       candidates: () => [fakeCandidate("s-nofern", repo, created!.path, true)],
       apply: async () => ({ outcome: "skipped", reason: "session-busy" }),
@@ -77,7 +80,7 @@ describe("EPIC-P67 T67.5 — MainSyncScheduler: Takt, Modi, Entprellen", () => {
     const { repo } = await mkProject(base, "intervall");
     const counter = { calls: 0 };
     const clock = { value: Date.parse("2026-11-18T12:00:00Z") };
-    const scheduler = new MainSyncScheduler({
+    const scheduler = new MainSyncScheduler({ io,
       settingsFor: () => settings({ checkIntervalMin: 60 }),
       candidates: () => [fakeCandidate("s1", repo, repo, true)],
       apply: async () => ({ outcome: "skipped", reason: "up-to-date" }),
@@ -93,7 +96,7 @@ describe("EPIC-P67 T67.5 — MainSyncScheduler: Takt, Modi, Entprellen", () => {
     await scheduler.tick();
     expect(counter.calls).toBe(2);
 
-    const off = new MainSyncScheduler({
+    const off = new MainSyncScheduler({ io,
       settingsFor: () => settings({ checkIntervalMin: 0 }),
       candidates: () => [fakeCandidate("s1", repo, repo, true)],
       apply: async () => ({ outcome: "skipped", reason: "up-to-date" }),
@@ -110,10 +113,10 @@ describe("EPIC-P67 T67.5 — MainSyncScheduler: Takt, Modi, Entprellen", () => {
     await advanceOrigin(origin, base, "debounce", "stand-1");
     const counter = { calls: 0 };
     const notices: MainSyncSchedulerNotice[] = [];
-    const wt = new WorktreeManager(join(out, "debounce"));
+    const wt = new WorktreeManager(join(out, "debounce"), io);
     const created = await wt.create("debounce-session", repo);
     const clock = { value: Date.parse("2026-11-18T12:00:00Z") };
-    const scheduler = new MainSyncScheduler({
+    const scheduler = new MainSyncScheduler({ io,
       settingsFor: () => settings({ checkIntervalMin: 5 }),
       candidates: () => [fakeCandidate("s1", repo, created!.path, true)],
       apply: async () => ({ outcome: "skipped", reason: "session-busy" }),
@@ -152,7 +155,7 @@ describe("EPIC-P67 T67.5 — MainSyncScheduler: Takt, Modi, Entprellen", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("idle", idleAdapter);
-    const worktrees = new WorktreeManager(join(out, "auto"));
+    const worktrees = new WorktreeManager(join(out, "auto"), io);
     const manager = createSessionManager({
                                          db: db,
                                          events: new EventStore(join(out, "auto")),
@@ -173,7 +176,7 @@ describe("EPIC-P67 T67.5 — MainSyncScheduler: Takt, Modi, Entprellen", () => {
       await advanceOrigin(origin, base, "auto", "neuer-stand");
 
       const clock = { value: Date.parse("2026-11-18T12:00:00Z") };
-      const scheduler = new MainSyncScheduler({
+      const scheduler = new MainSyncScheduler({ io,
         settingsFor: () => settings({ checkIntervalMin: 5, behindAction: "auto", autoMerge: "clean-only" }),
         candidates: () => manager.mainSyncCandidates(),
         apply: (sessionId) => manager.mainSyncApply(sessionId, { skipFetch: true }),
@@ -201,10 +204,10 @@ describe("EPIC-P67 T67.5 — MainSyncScheduler: Takt, Modi, Entprellen", () => {
     await advanceOrigin(origin, base, "autobusy", "neuer-stand");
     const counter = { calls: 0 };
     const notices: MainSyncSchedulerNotice[] = [];
-    const wt = new WorktreeManager(join(out, "autobusy"));
+    const wt = new WorktreeManager(join(out, "autobusy"), io);
     const created = await wt.create("autobusy-session", repo);
     let applyCalls = 0;
-    const scheduler = new MainSyncScheduler({
+    const scheduler = new MainSyncScheduler({ io,
       settingsFor: () => settings({ checkIntervalMin: 5, behindAction: "auto", autoMerge: "clean-only" }),
       candidates: () => [fakeCandidate("s1", repo, created!.path, false)], // nicht wartend
       apply: async () => {
@@ -222,14 +225,14 @@ describe("EPIC-P67 T67.5 — MainSyncScheduler: Takt, Modi, Entprellen", () => {
 
   it("auto + Konflikt (Probelauf): 'conflict'-Meldung mit Dateiliste, kein apply", async () => {
     const { repo, origin } = await mkProject(base, "autoconflict");
-    const wt = new WorktreeManager(join(out, "autoconflict"));
+    const wt = new WorktreeManager(join(out, "autoconflict"), io);
     const created = await wt.create("autoconflict-session", repo);
     await commit(created!.path, "session-seite", "gemeinsam.txt", "session\n");
     await advanceOrigin(origin, base, "autoconflict", "origin-seite", "gemeinsam.txt");
     const counter = { calls: 0 };
     const notices: MainSyncSchedulerNotice[] = [];
     let applyCalls = 0;
-    const scheduler = new MainSyncScheduler({
+    const scheduler = new MainSyncScheduler({ io,
       settingsFor: () => settings({ checkIntervalMin: 5, behindAction: "auto", autoMerge: "clean-only" }),
       candidates: () => [fakeCandidate("s1", repo, created!.path, true)],
       apply: async () => {
@@ -250,10 +253,10 @@ describe("EPIC-P67 T67.5 — MainSyncScheduler: Takt, Modi, Entprellen", () => {
     await advanceOrigin(origin, base, "automeroff", "neuer-stand");
     const counter = { calls: 0 };
     const notices: MainSyncSchedulerNotice[] = [];
-    const wt = new WorktreeManager(join(out, "automeroff"));
+    const wt = new WorktreeManager(join(out, "automeroff"), io);
     const created = await wt.create("automeroff-session", repo);
     let applyCalls = 0;
-    const scheduler = new MainSyncScheduler({
+    const scheduler = new MainSyncScheduler({ io,
       settingsFor: () => settings({ checkIntervalMin: 5, behindAction: "auto", autoMerge: "off" }),
       candidates: () => [fakeCandidate("s1", repo, created!.path, true)],
       apply: async () => {
@@ -273,7 +276,7 @@ describe("EPIC-P67 T67.5 — MainSyncScheduler: Takt, Modi, Entprellen", () => {
     const a = await mkProject(base, "multi-a");
     const b = await mkProject(base, "multi-b");
     const counter = { calls: 0 };
-    const scheduler = new MainSyncScheduler({
+    const scheduler = new MainSyncScheduler({ io,
       settingsFor: () => settings({ checkIntervalMin: 5 }),
       candidates: () => [
         fakeCandidate("s1", a.repo, a.repo, true),
@@ -296,7 +299,7 @@ describe("EPIC-P67 T67.5 — MainSyncScheduler: Takt, Modi, Entprellen", () => {
     const { repo } = await mkProject(base, "fetchfail");
     const notices: MainSyncSchedulerNotice[] = [];
     const clock = { value: Date.parse("2026-11-19T12:00:00Z") };
-    const scheduler = new MainSyncScheduler({
+    const scheduler = new MainSyncScheduler({ io,
       settingsFor: () => settings({ checkIntervalMin: 5 }),
       candidates: () => [fakeCandidate("s1", repo, repo, true), fakeCandidate("s2", repo, repo, true), fakeCandidate("s3", repo, repo, true)],
       apply: async () => ({ outcome: "skipped", reason: "up-to-date" }),
@@ -316,10 +319,10 @@ describe("EPIC-P67 T67.5 — MainSyncScheduler: Takt, Modi, Entprellen", () => {
     const { repo, origin } = await mkProject(base, "applyfail");
     await advanceOrigin(origin, base, "applyfail", "neuer-stand");
     const notices: MainSyncSchedulerNotice[] = [];
-    const wt = new WorktreeManager(join(out, "applyfail"));
+    const wt = new WorktreeManager(join(out, "applyfail"), io);
     const created = await wt.create("applyfail-session", repo);
     const clock = { value: Date.parse("2026-11-19T12:00:00Z") };
-    const scheduler = new MainSyncScheduler({
+    const scheduler = new MainSyncScheduler({ io,
       settingsFor: () => settings({ checkIntervalMin: 5, behindAction: "auto", autoMerge: "clean-only" }),
       candidates: () => [fakeCandidate("s1", repo, created!.path, true)],
       apply: async () => ({ outcome: "failed", reason: "merge-lock" }),
@@ -335,13 +338,13 @@ describe("EPIC-P67 T67.5 — MainSyncScheduler: Takt, Modi, Entprellen", () => {
 
   it("BUG-0224 — stehender Konflikt: gleiche Dateiliste meldet sich je Session nur einmal", async () => {
     const { repo, origin } = await mkProject(base, "conflictdedup");
-    const wt = new WorktreeManager(join(out, "conflictdedup"));
+    const wt = new WorktreeManager(join(out, "conflictdedup"), io);
     const created = await wt.create("conflictdedup-session", repo);
     await commit(created!.path, "session-seite", "gemeinsam.txt", "session\n");
     await advanceOrigin(origin, base, "conflictdedup", "origin-seite", "gemeinsam.txt");
     const notices: MainSyncSchedulerNotice[] = [];
     const clock = { value: Date.parse("2026-11-19T12:00:00Z") };
-    const scheduler = new MainSyncScheduler({
+    const scheduler = new MainSyncScheduler({ io,
       settingsFor: () => settings({ checkIntervalMin: 5, behindAction: "auto", autoMerge: "clean-only" }),
       candidates: () => [fakeCandidate("s1", repo, created!.path, true)],
       apply: async () => ({ outcome: "conflict", files: [] }),
