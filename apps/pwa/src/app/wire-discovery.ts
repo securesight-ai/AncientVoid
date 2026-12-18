@@ -4,8 +4,9 @@
  */
 import { createDiscoveryFeature } from "../features/discovery/index.ts";
 import { createDiscoveryHttpClient } from "../features/discovery/infrastructure/api.ts";
+import { appHttp } from "../shared/session/http.ts";
 
-const http = createDiscoveryHttpClient();
+const http = createDiscoveryHttpClient(appHttp);
 
 /** Einmal aus wirePwaFrame; liefert DiscoveryPane für Overview. */
 export function wireDiscoveryFeature(opts: {

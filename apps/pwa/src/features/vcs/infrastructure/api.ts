@@ -1,5 +1,5 @@
 import type { VcsSurfacesReport } from "@ancientvoid/contracts";
-import { api } from "../../../shared/session/http.ts";
+import type { Http } from "../../../shared/session/http.ts";
 import { remoteHost } from "../../../shared/session/host.ts";
 import type { VcsClient } from "../application/ports.ts";
 
@@ -11,7 +11,7 @@ function hostPath(hostId: string | null | undefined, path: string): string {
 }
 
 /** Feature-eigene VCS-HTTP-Methoden (aus shared/api.ts herausgelöst, T112.65). */
-export function createVcsHttpClient(): VcsClient {
+export function createVcsHttpClient({ api }: Http): VcsClient {
   return {
     surfaces: (sessionId, hostId) =>
       api<VcsSurfacesReport>(

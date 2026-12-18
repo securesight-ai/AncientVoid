@@ -1,4 +1,4 @@
-import { api } from "../../../shared/session/http.ts";
+import type { Http } from "../../../shared/session/http.ts";
 import type {
   CreateDiscoverySessionBody,
   DiscoveryClient,
@@ -7,7 +7,7 @@ import type {
 } from "../application/ports.ts";
 
 /** Feature-eigene Discovery-HTTP (aus shared/api.ts herausgelöst, T112.80). */
-export function createDiscoveryHttpClient(): DiscoveryClient {
+export function createDiscoveryHttpClient({ api }: Http): DiscoveryClient {
   return {
     adapters: () => api<{ id: string }[]>("/api/adapters"),
     discovery: (cursor = 0, limit = 50, filter: { q?: string; adapter?: string } = {}) =>

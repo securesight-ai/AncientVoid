@@ -7,8 +7,9 @@ import { createAutomationCache } from "../features/automations/infrastructure/ca
 import type { AutomationHost } from "../features/automations/application/ports.ts";
 import { remoteHost } from "../shared/session/host.ts";
 import { sessionHash } from "./route.ts";
+import { appHttp } from "../shared/session/http.ts";
 
-const http = createAutomationsHttpClient();
+const http = createAutomationsHttpClient(appHttp);
 const cache = createAutomationCache();
 
 /** Einmal aus wirePwaFrame. */

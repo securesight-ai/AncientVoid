@@ -1,5 +1,5 @@
 import type { UnifiedSearchResponse } from "@ancientvoid/contracts";
-import { api } from "../../../shared/session/http.ts";
+import type { Http } from "../../../shared/session/http.ts";
 import { remoteHost } from "../../../shared/session/host.ts";
 import type { OverviewClient, OverviewProject, OverviewSession } from "../application/ports.ts";
 
@@ -10,7 +10,7 @@ function hostPath(hostId: string | null | undefined, path: string): string {
 }
 
 /** Feature-eigene Overview-HTTP-Methoden (aus shared/api.ts, T112.66). */
-export function createOverviewHttpClient(): OverviewClient {
+export function createOverviewHttpClient({ api }: Http): OverviewClient {
   const hub = {
     projects: () =>
       api<{ projects: OverviewProject[]; warnings: string[] }>("/api/projects"),

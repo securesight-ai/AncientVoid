@@ -6,11 +6,11 @@ import type {
   VaultRead,
   VaultState,
 } from "@ancientvoid/contracts";
-import { api } from "../../../shared/session/http.ts";
+import type { Http } from "../../../shared/session/http.ts";
 import type { VaultClient } from "../application/ports.ts";
 
 /** Feature-eigene Vault-HTTP-Methoden (aus shared/api.ts herausgelöst, T101.15). */
-export function createVaultHttpClient(): VaultClient {
+export function createVaultHttpClient({ api }: Http): VaultClient {
   return {
     state: () => api<VaultState>("/api/vault/state"),
     browse: (path) =>

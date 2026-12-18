@@ -17,11 +17,11 @@ import {
   type TtsSettingsView,
   type VoidWardenConnectionView,
 } from "@ancientvoid/contracts";
-import { api } from "../../../shared/session/http.ts";
+import type { Http } from "../../../shared/session/http.ts";
 import { getToken } from "../../../shared/session/token.ts";
 import type { PushStateView, SettingsClient } from "../application/ports.ts";
 
-export function createSettingsHttpClient(): SettingsClient {
+export function createSettingsHttpClient({ api }: Http): SettingsClient {
   return {
     connections: () =>
       api<{

@@ -4,8 +4,9 @@
 import { createSearchFeature } from "../features/search/index.ts";
 import { createSearchHttpClient } from "../features/search/infrastructure/api.ts";
 import { sessionHash } from "./route.ts";
+import { appHttp } from "../shared/session/http.ts";
 
-const http = createSearchHttpClient();
+const http = createSearchHttpClient(appHttp);
 
 /** Einmal aus wirePwaFrame; liefert SearchPane. */
 export function wireSearchFeature(): ReturnType<typeof createSearchFeature> {

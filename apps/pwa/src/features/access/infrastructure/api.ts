@@ -5,11 +5,11 @@ import {
   type AccessInventory,
   type AccessState,
 } from "@ancientvoid/contracts";
-import { api, apiResponse, stamped } from "../../../shared/session/http.ts";
+import type { Http } from "../../../shared/session/http.ts";
 import type { AccessClient, AccessNotice } from "../application/ports.ts";
 
 /** Feature-eigene Access-HTTP-Methoden (aus shared/api.ts herausgelöst, T112.74). */
-export function createAccessHttpClient(): AccessClient {
+export function createAccessHttpClient({ api, apiResponse, stamped }: Http): AccessClient {
   return {
     accessState: () => stamped<AccessState>(accessPath),
     accessInventory: () => stamped<AccessInventory>(accessInventoryPath),

@@ -8,6 +8,7 @@ import { createNyxHttpClient } from "../features/nyx/infrastructure/api.ts";
 import type { NyxDetachProps, PopoutResult, PopoutTarget } from "../features/nyx/application/ports.ts";
 import { NyxSprite } from "../features/nyx/presentation/Nyx.tsx";
 import { NyxFab } from "../features/stt/presentation/NyxFab.tsx";
+import { appHttp } from "../shared/session/http.ts";
 
 export function wireNyxFeature(opts: {
   registerShortcut: (id: string, handler: (e: KeyboardEvent) => void) => () => void;
@@ -18,7 +19,7 @@ export function wireNyxFeature(opts: {
 }): void {
   const { CardDecision, QuestionForm } = opts.approvals;
   createNyxFeature({
-    api: createNyxHttpClient(),
+    api: createNyxHttpClient(appHttp),
     shell: {
       sessionHash: opts.sessionHash,
       registerShortcut: opts.registerShortcut,

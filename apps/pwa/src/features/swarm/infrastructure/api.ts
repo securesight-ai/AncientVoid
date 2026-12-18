@@ -1,4 +1,4 @@
-import { api } from "../../../shared/session/http.ts";
+import type { Http } from "../../../shared/session/http.ts";
 import { remoteHost } from "../../../shared/session/host.ts";
 import type { Swarm, SwarmStart } from "@ancientvoid/contracts";
 import type {
@@ -15,7 +15,7 @@ function hostPath(hostId: string | null | undefined, path: string): string {
   return path.startsWith("/api/") ? `/api/hosts/${encodeURIComponent(remote)}/${path.slice(5)}` : path;
 }
 
-function clientFor(hostId?: string | null): SwarmClient {
+function clientFor(api: Http["api"], hostId?: string | null): SwarmClient {
   const P = (path: string) => hostPath(hostId, path);
   return {
     swarmsScope: P("/api/swarms"),
@@ -45,6 +45,6 @@ function clientFor(hostId?: string | null): SwarmClient {
 }
 
 /** Feature-eigene Swarm-HTTP (aus shared/api.ts herausgelöst, T112.85). */
-export function createSwarmHttpClient(): SwarmApiPort {
-  return { forHost: clientFor };
+export function createSwarmHttpClient({ api }: Http): SwarmApiPort {
+  return { forHost: (hostId) => clientFor(api, hostId) };
 }

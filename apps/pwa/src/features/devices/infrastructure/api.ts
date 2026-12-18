@@ -5,12 +5,12 @@ import type {
   DeviceStatus,
   DeviceTestRun,
 } from "@ancientvoid/contracts";
-import { api } from "../../../shared/session/http.ts";
+import type { Http } from "../../../shared/session/http.ts";
 import { getToken } from "../../../shared/session/token.ts";
 import type { DevicesClient } from "../application/ports.ts";
 
 /** Feature-eigene Geräte-HTTP (aus shared/api.ts herausgelöst, T112.86; EPIC-P42, ADR-0067). */
-export function createDevicesHttpClient(): DevicesClient {
+export function createDevicesHttpClient({ api }: Http): DevicesClient {
   return {
     devicesStatus: () => api<DeviceStatus>("/api/devices"),
     deviceSetupStatus: () => api<DeviceSetupStatus>("/api/devices/setup"),

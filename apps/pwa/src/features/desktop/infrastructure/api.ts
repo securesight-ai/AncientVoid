@@ -1,8 +1,8 @@
-import { api } from "../../../shared/session/http.ts";
+import type { Http } from "../../../shared/session/http.ts";
 import type { DesktopAction, DesktopActionBody, DesktopClient } from "../application/ports.ts";
 
 /** Feature-eigene Desktop-HTTP-Methoden (aus shared/api.ts herausgelöst, T112.64). */
-export function createDesktopHttpClient(): DesktopClient {
+export function createDesktopHttpClient({ api }: Http): DesktopClient {
   return {
     state: () => api("/api/desktop"),
     action: (body: DesktopActionBody) =>
