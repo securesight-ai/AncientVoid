@@ -1,6 +1,7 @@
 import type { TeamInviteData, TeamJoinProfile, TeamPairingError } from "@ancientvoid/contracts";
 import type { PairingWindow } from "./pairing.ts";
 import type { TeamTlsMaterial } from "./link.ts";
+import type { TeamIo } from "./ports.ts";
 
 /** Offene Kopplungsverbindung — nur, was der Dienst braucht (die TLS-Socket-Form liegt in infrastructure). */
 export interface PairingSocket {
@@ -20,6 +21,7 @@ type PairingJoinResult =
 /** Netz-Seite der Kopplung (TLS) — presentation bekommt sie injiziert. */
 export interface PairingTransport {
   startPairingServer(opts: {
+    io: TeamIo;
     port: number;
     material: TeamTlsMaterial;
     window: PairingWindow;

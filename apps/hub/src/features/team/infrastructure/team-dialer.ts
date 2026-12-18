@@ -2,6 +2,7 @@ import { connect as tlsConnect, type TLSSocket } from "node:tls";
 import WebSocket from "ws";
 import { checkTeamAddressLiteral, resolveTeamAddress } from "../application/net.ts";
 import { TEAM_PATH, teamClientTlsOptions, type TeamLink, type TeamTlsMaterial } from "../application/link.ts";
+import type { TeamIo } from "../application/ports.ts";
 import type { TeamPeerPin } from "@ancientvoid/contracts";
 import { wsTeamLink } from "../presentation/team-listener.ts";
 
@@ -20,19 +21,20 @@ export interface DialResult {
 }
 
 export async function dialTeamPeer(
+  io: TeamIo,
   material: TeamTlsMaterial,
   pin: TeamPeerPin,
   timeoutMs: number,
 ): Promise<DialResult> {
   if (!pin.address || !pin.port) throw new Error("Pin ohne Adresse/Port — erst koppeln (T83.3)");
   const port: number = pin.port;
-  const resolved = await resolveTeamAddress(pin.address, port);
+  const resolved = await resolveTeamAddress(io, pin.address, port);
   if ("error" in resolved) throw new Error(resolved.message);
   // Doppelt geprüft: Literal aus der Auflösung muss erlaubt bleiben.
-  if (checkTeamAddressLiteral(resolved.address) !== "allowed") {
+  if (checkTeamAddressLiteral(io, resolved.address) !== "allowed") {
     throw new Error(`Aufgelöstes Ziel ${resolved.address} ist nicht erlaubt`);
   }
-  const tlsOptions = teamClientTlsOptions(material, pin);
+  const tlsOptions = teamClientTlsOptions(io, material, pin);
   // Executor-Form: lib ist ES2023, Promise.withResolvers noch nicht typisiert.
   const opened = new Promise<WebSocket>((resolve, reject) => {
     const ws = new WebSocket(`wss://${resolved.address}:${port}${TEAM_PATH}`, {
