@@ -252,6 +252,20 @@ describe("runMoveFeature Integration", () => {
     expect(readFileSync(join(root, "apps/hub/src/features/vault/index.ts"), "utf8")).toBe(movedIndex);
   });
 
+  it("BUG-0355: Move in tieferen Ordner bleibt über drei Läufe stabil", () => {
+    const root = tempRoot();
+    write(root, "apps/demo/src/a/x.ts", `import { z } from "../c/z.ts";\nexport const x = z;\n`);
+    write(root, "apps/demo/src/c/z.ts", `export const z = 1;\n`);
+    const pairs = [{ from: "apps/demo/src/a/x.ts", to: "apps/demo/src/b/deep/x.ts" }];
+    for (let i = 0; i < 3; i++) {
+      const r = runMoveFeature({ root, pairs, dryRun: false, useGit: false, log: () => {} });
+      expect(r.ok).toBe(true);
+      expect(readFileSync(join(root, "apps/demo/src/b/deep/x.ts"), "utf8")).toContain(
+        'from "../../c/z.ts"',
+      );
+    }
+  });
+
   it("buildRemap verknüpft old↔new", () => {
     const { remap, reverse } = buildRemap([{ oldRel: "a/x.ts", newRel: "b/x.ts" }]);
     expect(remap.get("a/x.ts")).toBe("b/x.ts");
