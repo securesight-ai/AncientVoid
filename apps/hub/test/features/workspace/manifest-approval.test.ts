@@ -5,13 +5,14 @@ import { join } from "node:path";
 import { HubDatabase } from "../../../src/composition/db.ts";
 import { gateManifest, ManifestApprovalStore } from "../../../src/features/workspace/index.ts";
 import type { ResolvedManifest } from "../../../src/features/workspace/application/manifest-resolver.ts";
+import { createSqliteManifestApprovals } from "../../../src/features/workspace/infrastructure/sqlite-workspace-stores.ts";
 
 const manifest = { schemaVersion: 1 as const, include: [".env"] };
 const ok = (hash: string): ResolvedManifest => ({ status: "ok", manifest, manifestHash: hash });
 
 function store(dbFile?: string): { approvals: ManifestApprovalStore; db: HubDatabase } {
   const db = new HubDatabase(dbFile ?? ":memory:");
-  return { approvals: new ManifestApprovalStore(db), db };
+  return { approvals: new ManifestApprovalStore(createSqliteManifestApprovals(db)), db };
 }
 
 describe("EPIC-P29 T29.2: Hash-Freigabe (ADR-0051 §2)", () => {

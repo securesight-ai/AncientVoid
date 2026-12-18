@@ -93,6 +93,7 @@ export { gateManifest } from "./domain/gate-manifest.ts";
 export { foldWorkspaceState } from "./domain/fold-workspace-state.ts";
 export { WorkspaceRuntime } from "./application/workspace-runtime.ts";
 export { ServiceSupervisor } from "./application/workspace-services.ts";
+export { createSqliteCheckoutLeases, createSqliteManifestApprovals, createSqliteWorkspaceJournal, createSqliteServiceRows } from "./infrastructure/sqlite-workspace-stores.ts";
 export { copyIncludedFiles } from "./application/include-copy.ts";
 export { pruneWorktrees, scanWorktrees } from "./infrastructure/worktree-hygiene.ts";
 export type { PruneResult, WorktreeEntry, WorktreeSessionRow } from "./domain/worktree-types.ts";

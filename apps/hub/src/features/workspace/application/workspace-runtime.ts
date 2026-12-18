@@ -1,6 +1,6 @@
 import type { WorkspaceEventKind, WorkspaceFailure, WorkspaceManifest, WorkspaceStep } from "@ancientvoid/contracts";
 import { MAX_WORKSPACE_DETAIL_CHARS } from "@ancientvoid/contracts";
-import type { WorkspaceBlobStore, WorkspaceDb, WorkspaceEmit, WorkspaceIo } from "./ports.ts";
+import type { JournalRow, WorkspaceBlobStore, WorkspaceEmit, WorkspaceIo, WorkspaceJournalRepository } from "./ports.ts";
 import { copyIncludedFiles } from "./include-copy.ts";
 import type { ServiceSupervisor } from "./workspace-services.ts";
 
@@ -26,22 +26,10 @@ export interface WorkspaceRunInput {
 
 export type WorkspaceRunResult = { ok: true; operationId: string } | { ok: false; operationId: string; failure: WorkspaceFailure };
 
-interface JournalRow {
-  id: string;
-  session_id: string;
-  kind: string;
-  state: string;
-  manifest_hash: string;
-  step: string | null;
-  actor: string | null;
-  created_at: string;
-  updated_at: string;
-}
-
 export type WorkspaceOperationKind = "setup" | "retry" | "teardown";
 
 export class WorkspaceRuntime {
-  private readonly db: WorkspaceDb;
+  private readonly journal: WorkspaceJournalRepository;
   private readonly store: WorkspaceBlobStore;
   private readonly services: ServiceSupervisor;
   private readonly io: WorkspaceIo;
@@ -49,8 +37,8 @@ export class WorkspaceRuntime {
   /**
    * Io ist Pflicht (T112.124).
    */
-  constructor(db: WorkspaceDb, store: WorkspaceBlobStore, services: ServiceSupervisor, io: WorkspaceIo) {
-    this.db = db;
+  constructor(journal: WorkspaceJournalRepository, store: WorkspaceBlobStore, services: ServiceSupervisor, io: WorkspaceIo) {
+    this.journal = journal;
     this.store = store;
     this.services = services;
     this.io = io;
@@ -72,14 +60,10 @@ export class WorkspaceRuntime {
    * pro Operation), niemals von selbst neu ausführen.
    */
   async reconcileAfterCrash(sessionId: string, emit: WorkspaceEmit): Promise<number> {
-    const rows = this.db
-      .prepare("SELECT * FROM workspace_operations WHERE session_id = ? AND state = 'dispatching'")
-      .all(sessionId) as unknown as JournalRow[];
+    const rows = this.journal.dispatching(sessionId);
     let marked = 0;
     for (const row of rows) {
-      this.db
-        .prepare("UPDATE workspace_operations SET state = 'uncertain', updated_at = ? WHERE id = ? AND state = 'dispatching'")
-        .run(new Date().toISOString(), row.id);
+      this.journal.markUncertain(row.id, new Date().toISOString());
       await emit("workspace.needs_attention", { operationId: row.id, operationKind: row.kind, step: row.step, manifestHash: row.manifest_hash });
       marked += 1;
     }
@@ -87,9 +71,7 @@ export class WorkspaceRuntime {
   }
 
   listJournal(sessionId: string): JournalRow[] {
-    return this.db
-      .prepare("SELECT * FROM workspace_operations WHERE session_id = ? ORDER BY created_at")
-      .all(sessionId) as unknown as JournalRow[];
+    return this.journal.list(sessionId);
   }
 
   private async run(
@@ -104,9 +86,7 @@ export class WorkspaceRuntime {
     const now = new Date().toISOString();
     // Erst die dauerhafte Marke, dann das Event, dann der Effekt — so sieht
     // die Recovery einen Crash in jeder Phase korrekt als unsicher.
-    this.db
-      .prepare("INSERT INTO workspace_operations (id, session_id, kind, state, manifest_hash, actor, created_at, updated_at) VALUES (?, ?, ?, 'dispatching', ?, ?, ?, ?)")
-      .run(operationId, input.sessionId, kind, input.manifestHash, input.actor, now, now);
+    this.journal.insertDispatching({ id: operationId, sessionId: input.sessionId, kind, manifestHash: input.manifestHash, actor: input.actor, at: now });
     if (startEvent) await input.emit(startEvent, { operationId, manifestHash: input.manifestHash });
     // ADR-0051 §2: explizite Dateiübernahme vor dem Setup — ein abgelehnter
     // Eintrag lässt den ganzen Workspace laut scheitern, nie halbkopiert.
@@ -155,9 +135,7 @@ export class WorkspaceRuntime {
   }
 
   private mark(operationId: string, state: "done" | "failed", step: string | null): void {
-    this.db
-      .prepare("UPDATE workspace_operations SET state = ?, step = ?, updated_at = ? WHERE id = ?")
-      .run(state, step, new Date().toISOString(), operationId);
+    this.journal.mark(operationId, state, step, new Date().toISOString());
   }
 
   private async execStep(step: WorkspaceStep, input: WorkspaceRunInput): Promise<WorkspaceFailure | null> {

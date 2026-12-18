@@ -8,6 +8,7 @@ import { EventStore } from "../../../src/features/sessions/infrastructure/events
 import { WorkspaceRuntime, foldWorkspaceState, ServiceSupervisor } from "../../../src/features/workspace/index.ts";
 import type { WorkspaceEmit } from "../../../src/features/workspace/application/ports.ts";
 import { defaultWorkspaceIo } from "../../../src/features/workspace/index.ts";
+import { createSqliteServiceRows, createSqliteWorkspaceJournal } from "../../../src/features/workspace/infrastructure/sqlite-workspace-stores.ts";
 
 const io = defaultWorkspaceIo();
 
@@ -24,7 +25,7 @@ async function setupRuntime(tag: string): Promise<{ runtime: WorkspaceRuntime; d
   await mkdir(worktree, { recursive: true });
   const db = new HubDatabase(":memory:");
   const store = new EventStore(dir);
-  return { runtime: new WorkspaceRuntime(db, store, new ServiceSupervisor(db, store, dir, io), io), db, dir, worktree };
+  return { runtime: new WorkspaceRuntime(createSqliteWorkspaceJournal(db), store, new ServiceSupervisor(createSqliteServiceRows(db), store, dir, io), io), db, dir, worktree };
 }
 
 describe("EPIC-P29 T29.3: WorkspaceRuntime (ADR-0051 §3)", () => {

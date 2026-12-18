@@ -11,6 +11,7 @@ import { EventStore } from "../../../src/features/sessions/infrastructure/events
 import { ServiceSupervisor } from "../../../src/features/workspace/index.ts";
 import type { WorkspaceEmit } from "../../../src/features/workspace/application/ports.ts";
 import { defaultWorkspaceIo } from "../../../src/features/workspace/index.ts";
+import { createSqliteServiceRows } from "../../../src/features/workspace/infrastructure/sqlite-workspace-stores.ts";
 
 const io = defaultWorkspaceIo();
 
@@ -49,7 +50,7 @@ async function rig(tag: string, dbFile?: string) {
   const dir = await mkdtemp(join(tmpdir(), `ancientvoid-p29svc-${tag}-`));
   const db = new HubDatabase(dbFile ?? ":memory:");
   const store = new EventStore(dir);
-  const supervisor = new ServiceSupervisor(db, store, dir, io);
+  const supervisor = new ServiceSupervisor(createSqliteServiceRows(db), store, dir, io);
   const cleanup = async () => {
     await supervisor.stopAll("s1", async () => undefined).catch(() => undefined);
     await supervisor.stopAll("s2", async () => undefined).catch(() => undefined);
@@ -243,7 +244,7 @@ describe("EPIC-P29 T29.4: ServiceSupervisor (ADR-0051 §4)", () => {
       // "Neustart": neuer Supervisor auf derselben DB — `probing`, Adoption async
       const db2 = new HubDatabase(dbFile);
       const store2 = new EventStore(dir);
-      const second = new ServiceSupervisor(db2, store2, dir, io);
+      const second = new ServiceSupervisor(createSqliteServiceRows(db2), store2, dir, io);
       const events: { kind: WorkspaceEventKind; payload: Record<string, unknown> }[] = [];
       const emit2: WorkspaceEmit = async (kind, payload) => void events.push({ kind, payload });
       expect(second.reconcile("s1", emit2)).toBe(1);

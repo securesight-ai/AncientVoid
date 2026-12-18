@@ -61,13 +61,13 @@ import {
  */
 function testWorkspaceCollaborators(db: HubDatabase, events: EventLog): SessionCollaborators["workspace"] {
   const io = defaultWorkspaceIo();
-  const services = new ServiceSupervisor(db, events, events.directory(), io);
-  const manifestApprovals = new ManifestApprovalStore(db);
+  const services = new ServiceSupervisor(createSqliteServiceRows(db), events, events.directory(), io);
+  const manifestApprovals = new ManifestApprovalStore(createSqliteManifestApprovals(db));
   return {
-    runtime: new WorkspaceRuntime(db, events, services, io),
+    runtime: new WorkspaceRuntime(createSqliteWorkspaceJournal(db), events, services, io),
     services,
     manifestApprovals,
-    checkoutLeases: new CheckoutLeaseStore(db),
+    checkoutLeases: new CheckoutLeaseStore(createSqliteCheckoutLeases(db)),
     mainSyncEngine: () => new MainSyncEngine({ io }),
     resolveManifest: (p, b) => resolveManifest(p, b, io),
     gateManifest: (resolved, project, baseSha) => gateManifest(resolved, project, baseSha, manifestApprovals),
@@ -153,6 +153,7 @@ import { hubApprovals } from "./approvals-hub.ts";
 // pruefen (Muster buildSessionSummary aus T106.9). Standard bleibt das Doppel
 // (notifications-double.ts); hier werden die echten nur nachgereicht, wo Text prueft wird.
 import * as hubNotifications from "../../src/features/notifications/application/api.ts";
+import { createSqliteCheckoutLeases, createSqliteManifestApprovals, createSqliteServiceRows, createSqliteWorkspaceJournal } from "../../src/features/workspace/infrastructure/sqlite-workspace-stores.ts";
 
 export const realNotificationHelpers = {
   notificationFor: hubNotifications.notificationFor,

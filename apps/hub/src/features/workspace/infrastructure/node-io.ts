@@ -91,5 +91,16 @@ export function createNodeWorkspaceIo(): WorkspaceIo {
       const response = await fetch(url, init);
       return { status: response.status };
     },
+    processAlive: (pid) => {
+      try {
+        process.kill(pid, 0);
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    signalProcess: (pid, signal) => {
+      process.kill(pid, signal);
+    },
   };
 }
