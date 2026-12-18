@@ -1,7 +1,7 @@
 ---
 id: BUG-0355
 slug: move-feature-codemod-nicht-idempotent
-status: open
+status: done
 severity: S3
 area: tooling
 instance: dev
@@ -120,3 +120,7 @@ existiert.
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
 - [ ] `bugfix` oder offen lassen — offen. Der Fix gehört in den Integrationsbranch.
+
+## Behoben
+
+Spec, der von der Zielenlage aus auf eine vorhandene Datei zeigt, bleibt bei Dateien am Ziel unverändert (desiredSpec mit exists). Regressionstest über drei Läufe in scripts/move-feature.test.mjs.

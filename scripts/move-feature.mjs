@@ -375,9 +375,10 @@ export function mapTarget(targetRel, remap) {
  * @param {string} opts.oldRel — logische Lage vor dem Move
  * @param {string} opts.newRel — logische Lage nach dem Move
  * @param {Map<string, string>} opts.remap
+ * @param {(rel: string) => boolean} [opts.exists] — nur setzen, wenn die Datei schon am Ziel liegt
  */
 export function rewriteSourceImports(opts) {
-  const { source, filePath, oldRel, newRel, remap } = opts;
+  const { source, filePath, oldRel, newRel, remap, exists } = opts;
   const literals = collectRelativeImportLiterals(source, filePath);
   /** @type {ImportChange[]} */
   const changes = [];
@@ -392,7 +393,7 @@ export function rewriteSourceImports(opts) {
   let last = 0;
 
   for (const lit of literals) {
-    const desiredFromNew = desiredSpec(lit.spec, oldDirRel, newDirRel, remap);
+    const desiredFromNew = desiredSpec(lit.spec, oldDirRel, newDirRel, remap, exists);
     if (desiredFromNew == null || desiredFromNew === lit.spec) continue;
     changes.push({ oldSpec: lit.spec, newSpec: desiredFromNew });
     pieces.push(source.slice(last, lit.pos), `${lit.quote}${desiredFromNew}${lit.quote}`);
@@ -412,12 +413,18 @@ export function rewriteSourceImports(opts) {
  * @param {string} oldDirRel
  * @param {string} newDirRel
  * @param {Map<string, string>} remap
+ * @param {(rel: string) => boolean} [exists] Datei liegt schon am Ziel: Spec, der von newDir
+ *   aus auf eine vorhandene Datei zeigt, ist schon korrekt (zweiter Lauf).
  */
-function desiredSpec(spec, oldDirRel, newDirRel, remap) {
+function desiredSpec(spec, oldDirRel, newDirRel, remap, exists) {
   const asOld = resolveSpecifierPath(oldDirRel, spec);
   const asNew = resolveSpecifierPath(newDirRel, spec);
   const finalFromOld = asOld ? mapTarget(asOld, remap) : null;
   const finalFromNew = asNew ? mapTarget(asNew, remap) : null;
+
+  if (exists && normRel(oldDirRel || ".") !== normRel(newDirRel || ".") && asNew && exists(asNew)) {
+    return null;
+  }
 
   /** @param {string} target */
   const expectFromNew = (target) =>
@@ -549,6 +556,7 @@ export function runMoveFeature(opts) {
       oldRel,
       newRel,
       remap,
+      exists: reverse.has(n) ? (rel) => existsSync(absOf(root, rel)) : undefined,
     });
     if (changes.length === 0) continue;
     pending.push({ diskRel, oldRel, newRel, next, changes });
