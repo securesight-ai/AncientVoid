@@ -1,7 +1,7 @@
 ---
 id: BUG-0413
 slug: prune-meldet-jeden-branch-d-fehler-als-nicht-gemergt
-status: open
+status: done
 severity: S4
 area: server
 instance: dev
@@ -94,3 +94,7 @@ Aufrufer `worktree-hygiene.ts:142`; Ausgabe `apps/hubctl/src/worktrees.ts:150`.
 Das Ergebnis von `git branch -d` dreiteilen: gelöscht; abgelehnt, weil nicht gemergt (Meldung enthält
 „not fully merged" / „not merged") → `branchKept`; alles andere mit `stderr`/`exitCode` nach
 `failed`. Der bestehende Fall „BUG-0386" gewinnt dadurch im Fehlerfall die git-Meldung.
+
+## Behoben
+
+`WorktreeManager.removeNamed` gibt nur bei „not fully merged“ `false` zurück; jeder andere Fehler wirft `BranchDeleteError` mit der ersten git-Fehlzeile. `pruneWorktrees` führt den Worktree dann als entfernt und den Fehler unter `failed` (`wt_error`). Test: `worktree-hygiene.test.ts` (gesperrte Referenz).

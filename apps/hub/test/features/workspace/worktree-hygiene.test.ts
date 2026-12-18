@@ -174,6 +174,26 @@ describe("EPIC-P14 worktree hygiene", () => {
     expect((await git("git", ["-C", repo, "branch", "--list", "feat/ahead"])).stdout.trim()).toBe("feat/ahead");
   });
 
+  it("BUG-0413: ein anderer Fehler beim Löschen des Zweigs steht mit seiner Meldung unter den Fehlern, nicht als „nicht gemergt“", async () => {
+    const { repo, worktrees, row } = await setup();
+    const origin = await mkdtemp(join(tmpdir(), "ancientvoid-wh-origin-"));
+    dirs.push(origin);
+    await git("git", ["-C", origin, "init", "-q", "--bare", "-b", "main"]);
+    await git("git", ["-C", repo, "remote", "add", "origin", origin]);
+    await git("git", ["-C", repo, "push", "-q", "origin", "main"]);
+    const session = await row("with-session", { archived: false });
+    await git("git", ["-C", repo, "worktree", "add", "-q", "-b", "feat/locked", worktrees.pathFor("locked")]);
+    await mkdir(join(repo, ".git", "refs", "heads", "feat"), { recursive: true });
+    await writeFile(join(repo, ".git", "refs", "heads", "feat", "locked.lock"), "");
+    const entries = await scanWorktrees(worktrees, [session], async () => false);
+    const result = await pruneWorktrees(worktrees, [session], entries, async () => false, true);
+    expect(result.branchKept).toEqual([]);
+    expect(result.removed).toEqual([worktrees.pathFor("locked")]);
+    expect(result.failed).toHaveLength(1);
+    expect(result.failed[0]!.error).toMatch(/lock/i);
+    expect(existsSync(worktrees.pathFor("locked"))).toBe(false);
+  });
+
   it("skips sessions whose worktree directory does not exist", async () => {
     const { worktrees } = await setup();
     const entries = await scanWorktrees(worktrees, [{ id: "gone", project: "/x", status: "idle", archived: true, worktreeSha: null }], async () => false);

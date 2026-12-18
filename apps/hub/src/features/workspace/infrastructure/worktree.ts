@@ -39,6 +39,9 @@ export type WorktreeBaseChoice =
  * is honestly out of reach here; the soft check is what SessionManager
  * actually wires up (a `system` warning event, not an enforced kill).
  */
+/** `git branch -d` scheiterte aus einem anderen Grund als „nicht gemergt“ (z. B. gesperrte Referenz). */
+export class BranchDeleteError extends Error {}
+
 export class WorktreeManager {
   private readonly baseDir: string;
   private readonly io: WorkspaceIo;
@@ -278,7 +281,15 @@ export class WorktreeManager {
     const { stdout: common } = await execFileAsync("git", ["-C", path, "rev-parse", "--path-format=absolute", "--git-common-dir"]);
     await execFileAsync("git", ["-C", common.trim(), "worktree", "remove", path]);
     if (!branch) return true;
-    return execFileAsync("git", ["-C", common.trim(), "branch", "-d", branch]).then(() => true).catch(() => false);
+    try {
+      await execFileAsync("git", ["-C", common.trim(), "branch", "-d", branch]);
+      return true;
+    } catch (err) {
+      // BUG-0413: nur „nicht gemergt“ heißt „Branch bleibt“; jeder andere Fehler behält seine git-Meldung.
+      const text = String((err as { stderr?: unknown }).stderr ?? (err instanceof Error ? err.message : err));
+      if (/not fully merged/i.test(text)) return false;
+      throw new BranchDeleteError(text.trim().split("\n")[0] ?? "git branch -d fehlgeschlagen");
+    }
   }
 
   /** Refuse deleting anything outside the configured worktree base. */
