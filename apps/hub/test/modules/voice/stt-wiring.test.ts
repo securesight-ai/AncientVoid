@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { HubConfig } from "../../../src/composition/config.ts";
-// Tür zuerst: VoiceIo-Defaults für Homedir-Auflösung (T112.34).
-import { sttModuleConfig } from "../../../src/features/voice/index.ts";
+// VoiceIo wird durchgereicht (T112.124).
+import { defaultVoiceIo, sttModuleConfig } from "../../../src/features/voice/index.ts";
+
+const io = defaultVoiceIo();
 
 /**
  * BUG-0216: Die Konfig-Datei darf nicht an der Stelle vorbeilaufen, an der das
@@ -26,7 +28,7 @@ const kernKonfig = {
 
 describe("sttModuleConfig — die Konfig-Datei kommt vollstaendig beim Sprachmodul an", () => {
   it("gibt jeden Schluessel weiter, auch den Namen der Streaming-Erkennung", () => {
-    const modul = sttModuleConfig(kernKonfig);
+    const modul = sttModuleConfig(kernKonfig, io);
     expect(modul).toBeDefined();
     expect(modul?.url).toBe("http://127.0.0.1:8094/inference");
     expect(modul?.engine).toBe("whisper.cpp large-v3 q5_0 (Vulkan, Radeon R9700)");
@@ -40,18 +42,25 @@ describe("sttModuleConfig — die Konfig-Datei kommt vollstaendig beim Sprachmod
     const ohne = sttModuleConfig({
       ...kernKonfig,
       streaming: { url: "ws://127.0.0.1:8095/", endpointingMs: 800 },
-    });
+    }, io);
     expect(ohne?.streaming?.engine).toBeUndefined();
   });
 
   it("macht aus „~“ im Schluesseldatei-Pfad das Zuhause — wie vor der Ausgliederung", () => {
-    const modul = sttModuleConfig(kernKonfig);
+    const modul = sttModuleConfig(kernKonfig, io);
     expect(modul?.streaming?.apiKeyFile).toMatch(/[\\/]ancientvoid[\\/]stt\.key$/);
     expect((modul?.streaming?.apiKeyFile ?? "").replace(/\\/g, "/")).toContain("/.config/ancientvoid/stt.key");
     expect(modul?.streaming?.apiKeyFile).not.toMatch(/^~/);
   });
 
   it("hat ohne Konfig auch kein Sprachmodul", () => {
-    expect(sttModuleConfig(undefined)).toBeUndefined();
+    expect(sttModuleConfig(undefined, io)).toBeUndefined();
+  });
+
+  it("T112.124: zwei Aufrufe mit verschiedenem I/O beeinflussen sich nicht", () => {
+    const a = { ...io, resolveHomePath: (p: string) => `/home-a/${p}` };
+    const b = { ...io, resolveHomePath: (p: string) => `/home-b/${p}` };
+    expect(sttModuleConfig(kernKonfig, a)?.streaming?.apiKeyFile).toMatch(/^\/home-a\//);
+    expect(sttModuleConfig(kernKonfig, b)?.streaming?.apiKeyFile).toMatch(/^\/home-b\//);
   });
 });
