@@ -1,7 +1,7 @@
 ---
 id: BUG-0302
 slug: schneller-kern-flaked-nach-recovery-ohne-warten
-status: open
+status: done
 severity: S3
 area: server
 instance: dev
@@ -73,3 +73,7 @@ echter Regelfehler weiterhin rot wird. Kein Sleep, kein Nachgeben der Frist.
   `Tests 1 failed | 3724 passed | 29 skipped`.
 - Rerun desselben Laufs: `verify=SUCCESS` (PR #532 gemerged als `a67c9675`).
 - Lokal dreimal grün, oben dokumentiert.
+
+## Behoben
+
+Der Test wartet vor dem Lesen von `seen` per `waitFor`, bis der Neustart den Prompt „again“ beim Adapter abgeliefert hat (Fix-Richtung der Akte). Derselbe Test flakte am 18.12.2026 erneut an PR #1422.
