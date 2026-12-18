@@ -21,8 +21,8 @@ import type {
 } from "../domain/session-state.ts";
 import type { TurnChoiceInput } from "../domain/turn-choice.ts";
 import type {
-  AccessHinweise, AdapterContextFactory, AdapterPort, ArtifactSammler, EventLog,
-  EventRedactor, GeheimnisGehalten, InferenzPforte, NotificationDraft, SessionCollaborators,
+  AccessHinweise, AdapterContextFactory, AdapterPort, ArtifactSammler, EventLog, EventRedactor,
+  GeheimnisGehalten, InferenzPforte, NotificationDraft, NotificationRepository, SessionCollaborators,
   SessionRepository, SessionsDb, TitleModelConfig, TurnMesswerte, TurnZusammenfassung,
 } from "./ports.ts";
 import type {
@@ -200,7 +200,7 @@ export class SessionRuntime {
   store!: EventLog;
   registry!: AdapterPort;
   runner!: WorkerRunner;
-  repo!: SessionRepository;
+  repo!: SessionRepository; notificationRepo!: NotificationRepository;
   worktrees: Workplace | undefined;
   workspaces!: WorkspaceLaufzeit;
   workspaceServices!: WorkspaceDienste;

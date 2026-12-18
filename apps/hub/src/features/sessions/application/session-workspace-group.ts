@@ -29,7 +29,7 @@ import type {
   EventLog,
   GeheimnisGehalten,
   SessionCollaborators,
-  SessionsDb,
+  SessionRepository,
 } from "./ports.ts";
 import type { SessionQueue } from "../domain/session-queue.ts";
 import type { SessionInterruption } from "./session-interruption.ts";
@@ -46,7 +46,7 @@ export interface SessionWorkspaceGroupDeps {
   live: Map<string, LiveSession>;
   store: EventLog;
   registry: AdapterPort;
-  db: SessionsDb;
+  repo: SessionRepository;
   queue: SessionQueue;
   uncertainQueue: Set<string>;
   inFlightInputs: Map<string, Set<string>>;
@@ -202,7 +202,7 @@ export class SessionWorkspaceGroup {
       collaborators: deps.collaborators,
       logger: deps.logger,
       metrics: deps.metrics,
-      db: deps.db,
+      repo: deps.repo,
       queue: deps.queue,
       uncertainQueue: deps.uncertainQueue,
       inFlightInputs: deps.inFlightInputs,

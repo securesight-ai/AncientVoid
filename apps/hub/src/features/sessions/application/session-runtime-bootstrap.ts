@@ -141,6 +141,10 @@ export function bootstrapSessionRuntime(rt: SessionRuntime, opts: SessionsOption
     throw new Error("SessionsOptions.repo fehlt — wireSessions / createSessionManager setzen SqliteSessionRepository");
   }
   rt.repo = opts.repo;
+  if (!opts.notifications) {
+    throw new Error("SessionsOptions.notifications fehlt — wireSessions / createSessionManager setzen createSqliteNotifications");
+  }
+  rt.notificationRepo = opts.notifications;
   if (!opts.pathExists) {
     throw new Error("SessionsOptions.pathExists fehlt — wireSessions / createSessionManager setzen session-fs");
   }
@@ -217,7 +221,7 @@ export function bootstrapSessionRuntime(rt: SessionRuntime, opts: SessionsOption
   rt.artifacts = opts.artifacts ?? undefined;
 
   rt.notificationsUC = new SessionNotifications({
-    db: rt.db,
+    notifications: rt.notificationRepo,
     collaborators: rt.collaborators,
     logger: rt.logger,
     sessionExists: (sessionId) => rt.get(sessionId) !== undefined,
@@ -245,7 +249,7 @@ export function bootstrapSessionRuntime(rt: SessionRuntime, opts: SessionsOption
     chainWork: (sessionId, work) => rt.queueFlowUC.chainWork(sessionId, work),
   });
   rt.metricsUC = new SessionMetrics({
-    db: rt.db,
+    repo: rt.repo,
     store: rt.store,
     live: rt.live,
     recordingEvaluations: rt.recordingEvaluations,
@@ -282,12 +286,7 @@ export function bootstrapSessionRuntime(rt: SessionRuntime, opts: SessionsOption
   rt.accessNotices = rt.accessFile
     ? rt.collaborators.access.notices({
         file: rt.accessFile,
-        told: (sessionId, kind, name) =>
-          rt.db
-            .prepare(
-              "SELECT 1 FROM notifications WHERE session_id = ? AND kind = ? AND json_extract(params, '$.name') = ? LIMIT 1",
-            )
-            .get(sessionId, kind, name) !== undefined,
+        told: (sessionId, kind, name) => rt.notificationRepo.told(sessionId, kind, name),
       })
     : undefined;
 

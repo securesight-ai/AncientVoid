@@ -2,6 +2,7 @@
  * EPIC-P112 T112.52 — Sessions-HTTP: Liste/Create/Events/Diff + Unterregistrierung.
  * Steer/Queue → session-steer.routes.ts; Mutationen → session-mutate.routes.ts.
  */
+import type { DraftRepository } from "../application/ports.ts";
 import { ActivityReport, LOOP_ARG, loopAdapterId } from "@ancientvoid/contracts";
 import type { FastifyInstance } from "fastify";
 import { allowsSecrets, isSecretHeld, sendHold } from "./secret-hold.ts";
@@ -21,7 +22,7 @@ export function registerSessionsRoutes(
   api: SessionsService,
   ctx: SessionsRouteDeps,
   pcLive: PcLiveLookup | undefined,
-  projectPolicy: { isProjectPathAllowed: ProjectPathGuard; ensureProjectDir: EnsureProjectDir },
+  projectPolicy: { isProjectPathAllowed: ProjectPathGuard; ensureProjectDir: EnsureProjectDir; drafts: DraftRepository },
 ): void {
   const { isProjectPathAllowed, ensureProjectDir } = projectPolicy;
   /** T7.10: uploaded ids → what the adapter gets (waits for extraction). */
@@ -215,5 +216,5 @@ export function registerSessionsRoutes(
   });
 
   registerSessionSteerRoutes(app, api, ctx, pcLive, resolveAttachments);
-  registerSessionMutateRoutes(app, api, ctx);
+  registerSessionMutateRoutes(app, api, ctx, projectPolicy.drafts);
 }

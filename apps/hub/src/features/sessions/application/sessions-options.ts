@@ -28,6 +28,7 @@ import type {
   Notifier,
   SessionCollaborators,
   SessionInputs,
+  NotificationRepository,
   SessionRepository,
   SessionsDb,
   TitleModelConfig,
@@ -67,6 +68,8 @@ export interface SessionsOptions {
   workers: WorkerPort;
   /** T106.63: Pflicht in Production/Tests — SqliteSessionRepository aus features/.../infrastructure. */
   repo?: SessionRepository | undefined;
+  /** T112.125: Pflicht in Production/Tests — createSqliteNotifications aus features/.../infrastructure. */
+  notifications?: NotificationRepository | undefined;
   clock?: Clock | undefined;
   heartbeatIntervalMs?: number | undefined;
   workplace?: Workplace | null | undefined;
