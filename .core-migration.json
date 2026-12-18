@@ -185,7 +185,14 @@
     "packages/core/test/modules/workspace/workspace-runtime.test.ts",
     "packages/core/test/modules/workspace/workspace-services.test.ts",
     "apps/hub/test/modules/search/docs-local.test.ts",
-    "apps/hub/test/modules/search/search.test.ts"
+    "apps/hub/test/modules/search/search.test.ts",
+    "apps/hub/test/modules/team/link.integration.test.ts",
+    "apps/hub/test/modules/team/pairing.integration.test.ts",
+    "packages/core/test/modules/team/envelope.test.ts",
+    "packages/core/test/modules/team/identity.test.ts",
+    "packages/core/test/modules/team/journal.test.ts",
+    "packages/core/test/modules/team/net.test.ts",
+    "packages/core/test/modules/team/pairing.test.ts"
   ],
   "modules": [
     {

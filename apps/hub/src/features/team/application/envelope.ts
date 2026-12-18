@@ -3,7 +3,7 @@ import {
   TEAM_COMMAND_MAX_BYTES, TEAM_EVENT_MAX_BYTES, TEAM_SIG_PREFIX,
   TeamCommand, TeamEvent, type TeamRejectCode,
 } from "@ancientvoid/contracts";
-import { teamIo } from "./io-defaults.ts";
+import type { TeamIo } from "./ports.ts";
 
 /**
  * EPIC-P83 T83.4 S1 (ADR-0119 §2–3): Umschlag — Signatur über exakte Bytes
@@ -17,8 +17,8 @@ const CLOCK_SKEW_MS = 2 * 60_000;
 const EXPIRY_TOLERANCE_MS = 5 * 60_000;
 
 /** SHA-256 hex über die Ereignis-Bytes (Kette / Kopfvergleich). */
-export function teamEventHash(bytes: Uint8Array): string {
-  return teamIo().sha256Hex(bytes);
+export function teamEventHash(io: TeamIo, bytes: Uint8Array): string {
+  return io.sha256Hex(bytes);
 }
 
 export function teamGenesisPrevHash(): string {
@@ -26,14 +26,14 @@ export function teamGenesisPrevHash(): string {
 }
 
 /** Signatur über Präfix + Bytes (ADR-0119 §2). */
-export function signTeamBytes(privateKey: KeyObject, bytes: Uint8Array): Uint8Array {
+export function signTeamBytes(io: TeamIo, privateKey: KeyObject, bytes: Uint8Array): Uint8Array {
   const payload = new Uint8Array(Buffer.concat([Buffer.from(TEAM_SIG_PREFIX, "utf8"), Buffer.from(bytes)]));
-  return teamIo().signEcdsa(privateKey, payload);
+  return io.signEcdsa(privateKey, payload);
 }
 
-export function verifyTeamBytes(publicKey: KeyObject, bytes: Uint8Array, sig: Uint8Array): boolean {
+export function verifyTeamBytes(io: TeamIo, publicKey: KeyObject, bytes: Uint8Array, sig: Uint8Array): boolean {
   const payload = new Uint8Array(Buffer.concat([Buffer.from(TEAM_SIG_PREFIX, "utf8"), Buffer.from(bytes)]));
-  return teamIo().verifyEcdsa(publicKey, payload, sig);
+  return io.verifyEcdsa(publicKey, payload, sig);
 }
 
 export function encodeTeamCommand(cmd: TeamCommand): Uint8Array {
@@ -64,6 +64,7 @@ export function decodeTeamEvent(bytes: Uint8Array): TeamEvent | null {
 
 /** Größe → Signatur → from=peer → teamId/to → Ablauf (ADR-0119 §3, Kernschritte). */
 export function checkTeamCommandWire(input: {
+  io: TeamIo;
   bytes: Uint8Array;
   sig: Uint8Array;
   publicKey: KeyObject;
@@ -72,7 +73,7 @@ export function checkTeamCommandWire(input: {
   now?: Date;
 }): TeamRejectCode | null {
   if (input.bytes.byteLength > TEAM_COMMAND_MAX_BYTES) return "too_large";
-  if (!verifyTeamBytes(input.publicKey, input.bytes, input.sig)) return "bad_signature";
+  if (!verifyTeamBytes(input.io, input.publicKey, input.bytes, input.sig)) return "bad_signature";
   const cmd = decodeTeamCommand(input.bytes);
   if (cmd === null) return "incompatible";
   if (cmd.from !== input.peerInstanceId) return "bad_signature";
@@ -92,8 +93,8 @@ export function checkTeamEventSize(bytes: Uint8Array): TeamRejectCode | null {
 }
 
 /** Nächstes Ereignis: prevHash muss dem Hash der Vorgänger-Bytes gleichen. */
-export function checkEventChain(prevBytes: Uint8Array | null, event: TeamEvent): TeamRejectCode | null {
-  const expected = prevBytes === null ? GENESIS_PREV : teamEventHash(prevBytes);
+export function checkEventChain(io: TeamIo, prevBytes: Uint8Array | null, event: TeamEvent): TeamRejectCode | null {
+  const expected = prevBytes === null ? GENESIS_PREV : teamEventHash(io, prevBytes);
   if (event.prevHash !== expected) return "bad_hash";
   if (prevBytes === null && event.seq !== 0) return "bad_hash";
   if (prevBytes !== null) {

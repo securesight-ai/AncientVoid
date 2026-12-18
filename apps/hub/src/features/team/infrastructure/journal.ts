@@ -1,6 +1,7 @@
 import { closeSync, fsyncSync, mkdirSync, openSync, readFileSync, renameSync, writeFileSync, writeSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import type { TeamEvent } from "@ancientvoid/contracts";
+import type { TeamIo } from "../application/ports.ts";
 import { checkEventChain, decodeTeamEvent, encodeTeamEvent, teamEventHash } from "../application/envelope.ts";
 
 /**
@@ -37,6 +38,7 @@ function snapshotPath(dataDir: string, teamId: string): string {
 
 /** Journal laden: kaputte letzte Zeile abschneiden; Bruch in der Mitte friert. */
 export function openTeamJournal(opts: {
+  io: TeamIo;
   dataDir: string;
   teamId: string;
   stream: string;
@@ -62,7 +64,7 @@ export function openTeamJournal(opts: {
         if (ev === null) throw new Error("unlesbar");
         if (ev.stream !== opts.stream) throw new Error("anderer Strom");
         const prev = entries.length === 0 ? null : entries[entries.length - 1]!;
-        const chainErr = checkEventChain(prev, ev);
+        const chainErr = checkEventChain(opts.io, prev, ev);
         if (chainErr !== null) {
           frozen = true;
           freezeReason = `Kette gebrochen bei seq=${ev.seq}: ${chainErr}`;
@@ -100,7 +102,7 @@ export function openTeamJournal(opts: {
     append(event: TeamEvent): JournalAppendResult {
       if (journal.frozen) return { ok: false, error: "frozen", detail: journal.freezeReason ?? "Strom eingefroren" };
       const prev = entries.length === 0 ? null : entries[entries.length - 1]!;
-      const err = checkEventChain(prev, event);
+      const err = checkEventChain(opts.io, prev, event);
       if (err === "bad_hash") return { ok: false, error: "bad_hash", detail: "prevHash/seq stimmt nicht" };
       if (err === "conflict") return { ok: false, error: "conflict", detail: "epoch/stream/teamId weicht ab" };
       if (err === "incompatible") return { ok: false, error: "incompatible", detail: "Vorgänger unlesbar" };
@@ -116,11 +118,11 @@ export function openTeamJournal(opts: {
       } finally {
         closeSync(fd);
       }
-      return { ok: true, hash: teamEventHash(bytes), seq: event.seq };
+      return { ok: true, hash: teamEventHash(opts.io, bytes), seq: event.seq };
     },
     headHash() {
       if (entries.length === 0) return null;
-      return teamEventHash(entries[entries.length - 1]!);
+      return teamEventHash(opts.io, entries[entries.length - 1]!);
     },
     persist() {
       const snap = {

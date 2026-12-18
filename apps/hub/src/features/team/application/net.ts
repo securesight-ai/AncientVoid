@@ -1,5 +1,5 @@
 import { type TeamAddressError } from "@ancientvoid/contracts";
-import { teamIo } from "./io-defaults.ts";
+import type { TeamIo } from "./ports.ts";
 
 /**
  * EPIC-P83 T83.2 (ADR-0118 §3): Adressprüfung für Team-Sockets — Lauschen und
@@ -41,10 +41,10 @@ function v6Allowed(ip: string): boolean {
 }
 
 /** Literal-Prüfung: Wildcard, öffentlich oder erlaubt? */
-export function checkTeamAddressLiteral(host: string): "allowed" | "wildcard" | "public" {
+export function checkTeamAddressLiteral(io: TeamIo, host: string): "allowed" | "wildcard" | "public" {
   const trimmed = host.trim();
   if (trimmed === "" || trimmed === "*" || trimmed === "0.0.0.0" || trimmed === "::" || trimmed === "[::]") return "wildcard";
-  const family = teamIo().isIP(trimmed);
+  const family = io.isIP(trimmed);
   if (family === 4) return v4Allowed(trimmed) ? "allowed" : "public";
   if (family === 6) return v6Allowed(trimmed) ? "allowed" : "public";
   return "public";
@@ -66,16 +66,17 @@ export type TeamLookupFn = (host: string, opts: { all: true; verbatim: true }) =
  * sein — löst ein Name auf mehrere Adressen auf, von denen eine öffentlich
  * ist, gilt das als Rebinding und wird abgelehnt (ADR-0118 §3). */
 export async function resolveTeamAddress(
+  io: TeamIo,
   host: string,
   port: number,
-  lookupFn: TeamLookupFn = (h) => teamIo().lookupAll(h),
+  lookupFn: TeamLookupFn = (h) => io.lookupAll(h),
 ): Promise<ResolvedTeamAddress | RejectedTeamAddress> {
   const trimmed = host.trim();
   if (trimmed === "") return { error: "unresolvable", message: "Leere Adresse" };
-  const literal = checkTeamAddressLiteral(trimmed);
+  const literal = checkTeamAddressLiteral(io, trimmed);
   if (literal === "wildcard") return { error: "wildcard", message: `Wildcard-Adresse ${trimmed} ist als Wähl-Ziel verboten` };
   if (literal === "allowed") return { address: trimmed };
-  const family = teamIo().isIP(trimmed);
+  const family = io.isIP(trimmed);
   if (family !== 0) return { error: "public_address", message: `Öffentliche Adresse ${trimmed} ist als Team-Ziel verboten` };
   let results: { address: string; family: number }[];
   try {
@@ -85,7 +86,7 @@ export async function resolveTeamAddress(
   }
   if (results.length === 0) return { error: "unresolvable", message: `Name ${trimmed} löst nicht auf` };
   for (const r of results) {
-    if (checkTeamAddressLiteral(r.address) !== "allowed") {
+    if (checkTeamAddressLiteral(io, r.address) !== "allowed") {
       return { error: "rebinding", message: `Name ${trimmed} löst auch auf ${r.address} auf — Rebinding-Schutz greift (ADR-0118 §3), Port ${port}` };
     }
   }
@@ -96,17 +97,18 @@ export async function resolveTeamAddress(
  *  Hostnames werden aufgelöst und jede Adresse geprüft. Wirft mit klarem
  *  Grund, damit main den Start verweigert (ADR-0118 §3). */
 export async function teamListenBindAddress(
+  io: TeamIo,
   address: string,
   port: number,
   lookupFn?: TeamLookupFn,
 ): Promise<string> {
   const trimmed = address.trim();
-  const literal = checkTeamAddressLiteral(trimmed);
+  const literal = checkTeamAddressLiteral(io, trimmed);
   if (literal === "wildcard") {
     throw new Error(`team.listen: Wildcard-Adresse "${trimmed}" ist verboten — Start verweigert (ADR-0118 §3)`);
   }
   if (literal === "public") {
-    const resolved = await resolveTeamAddress(trimmed, port, lookupFn);
+    const resolved = await resolveTeamAddress(io, trimmed, port, lookupFn);
     if ("error" in resolved) throw new Error(`team.listen: ${resolved.message} — Start verweigert (ADR-0118 §3)`);
     return resolved.address;
   }
