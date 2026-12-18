@@ -6,8 +6,9 @@ import type { TestHub } from "../support/hub.ts";
  * EPIC-P117 T117.15 (ADR-0155 §4): „Hier weiterarbeiten“ — die Führung geht aus dem Kartenmenü
  * von A an eine neue Session B und als Rückkehr wieder zu A. Die nativen IDs bleiben, wer führt
  * steht in der Session, und die Rückverweise Quelle ↔ Ziel sind klickbar.
+ * T117.20: dieselben Fälle laufen im Projekt tablet und desktop (Tags im Suitennamen).
  */
-test.describe("Hier weiterarbeiten — Führung wechseln und zurückkehren (EPIC-P117 T117.15)", () => {
+test.describe("Hier weiterarbeiten — Führung wechseln und zurückkehren (EPIC-P117 T117.15) @tablet @desktop", () => {
   // Die Attrappe meldet eine native Identität (wie jeder Resume-fähige Adapter) — nur so ist messbar, dass sie bleibt.
   test.use({ hubOptions: { interruptedDummy: { resume: true } } });
   const TITEL = "Wanderstab Führung";
