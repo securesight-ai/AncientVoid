@@ -37,6 +37,9 @@ jobs:
   prepare:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # BUG-0419: prepare zieht ci/full-suite per Fast-Forward nach, wenn pipeline-sync hinterherläuft.
+    permissions:
+      contents: write
     outputs:
       sha: ${{ steps.sync.outputs.sha }}
     steps:
