@@ -36,6 +36,7 @@ import { wireRuns } from "./runs.ts";
 
 import { namedPathsOfText, relativeHint, writtenPathsOfToolUse } from "../features/artifacts/infrastructure/collect.ts";
 import { resolveSkillChain, withSkillChain } from "../features/skills/infrastructure/skill-chain.ts";
+import { createSqliteCheckoutLeases, createSqliteManifestApprovals, createSqliteServiceRows, createSqliteWorkspaceJournal } from "../features/workspace/index.ts";
 
 /**
  * EPIC-P106 T106.4 Teil 3b (Weg B1): was die Bindung fertig braucht.
@@ -82,13 +83,13 @@ export function createSessionCollaborators(bind: SessionCollaboratorBindings): S
  */
 function createWorkspaceCollaborators(bind: SessionCollaboratorBindings): SessionCollaborators["workspace"] {
   const io = defaultWorkspaceIo();
-  const services = new ServiceSupervisor(bind.db, bind.events, bind.events.directory(), io);
-  const manifestApprovals = new ManifestApprovalStore(bind.db);
+  const services = new ServiceSupervisor(createSqliteServiceRows(bind.db), bind.events, bind.events.directory(), io);
+  const manifestApprovals = new ManifestApprovalStore(createSqliteManifestApprovals(bind.db));
   return {
-    runtime: new WorkspaceRuntime(bind.db, bind.events, services, io),
+    runtime: new WorkspaceRuntime(createSqliteWorkspaceJournal(bind.db), bind.events, services, io),
     services,
     manifestApprovals,
-    checkoutLeases: new CheckoutLeaseStore(bind.db),
+    checkoutLeases: new CheckoutLeaseStore(createSqliteCheckoutLeases(bind.db)),
     mainSyncEngine: () => new MainSyncEngine({ io }),
     resolveManifest: (p, b) => resolveManifest(p, b, io),
     gateManifest: (resolved, project, baseSha) => gateManifest(resolved, project, baseSha, manifestApprovals),

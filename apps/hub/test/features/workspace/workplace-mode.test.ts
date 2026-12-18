@@ -13,7 +13,7 @@ import { WorktreeManager } from "../../../src/features/workspace/infrastructure/
 import { canonicalCheckout, CheckoutLeaseStore } from "../../../src/features/workspace/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
-import { defaultWorkspaceIo } from "../../../src/features/workspace/index.ts";
+import { createSqliteCheckoutLeases, defaultWorkspaceIo } from "../../../src/features/workspace/index.ts";
 const io = defaultWorkspaceIo();
 
 const execFileAsync = promisify(execFile);
@@ -253,7 +253,7 @@ describe("EPIC-P38: Arbeitsort", () => {
 describe("CheckoutLeaseStore: holders nennt nur lebendige Mit-Schreiber (PR-Review, ADR-0081)", () => {
   it("filtert tote Sessions heraus — sonst erzwingt die Preview Überschreib-Bestätigung ohne Gegenüber", () => {
     const db = new HubDatabase(":memory:");
-    const store = new CheckoutLeaseStore(db);
+    const store = new CheckoutLeaseStore(createSqliteCheckoutLeases(db));
     store.acquire("co-x", "ses-alt", () => false); // toter Vorbesitzer: Lease wird übernommen
     store.addTenant("co-x", "ses-tot");
     expect(store.holders("co-x")).toEqual(["ses-alt", "ses-tot"]); // ohne Filter: alle Zeilen

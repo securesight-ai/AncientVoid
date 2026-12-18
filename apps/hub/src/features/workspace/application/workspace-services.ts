@@ -1,7 +1,7 @@
 import { join } from "node:path";
 import type { WorkspaceFailure, WorkspaceManifest, WorkspaceService, WorkspaceServiceState } from "@ancientvoid/contracts";
 import { WORKSPACE_LOGS_TAIL_CHARS, WORKSPACE_OWNERSHIP_ENV, WORKSPACE_SERVICE_PORT_ENV, spawnArgv } from "@ancientvoid/contracts";
-import type { WorkspaceBlobStore, WorkspaceDb, WorkspaceEmit, WorkspaceIo } from "./ports.ts";
+import type { ServiceRow, ServiceRowRepository, WorkspaceBlobStore, WorkspaceEmit, WorkspaceIo } from "./ports.ts";
 
 /**
  * EPIC-P29 T29.4 / ADR-0051 §4: verwaltete Services eines Workspaces.
@@ -40,30 +40,18 @@ export interface ServiceOutcome {
   failure?: WorkspaceFailure;
 }
 
-interface ServiceRow {
-  session_id: string;
-  service_id: string;
-  pid: number;
-  argv: string;
-  port: number | null;
-  readiness_path: string | null;
-  state: string;
-  started_at: string;
-  updated_at: string;
-}
-
 export class ServiceSupervisor {
-  private readonly db: WorkspaceDb;
+  private readonly rows: ServiceRowRepository;
   private readonly store: WorkspaceBlobStore;
   private readonly baseDir: string;
   private readonly io: WorkspaceIo;
 
   /**
-   * Signatur bleibt `(db, store, baseDir)` (Regel-6: `new ServiceSupervisor(...)`).
+   * Signatur bleibt `(rows, store, baseDir)` (Regel-6: `new ServiceSupervisor(...)`).
    * Io optional — Defaults setzt die Feature-Tür (`index.ts`).
    */
-  constructor(db: WorkspaceDb, store: WorkspaceBlobStore, baseDir: string, io: WorkspaceIo) {
-    this.db = db;
+  constructor(rows: ServiceRowRepository, store: WorkspaceBlobStore, baseDir: string, io: WorkspaceIo) {
+    this.rows = rows;
     this.store = store;
     this.baseDir = baseDir;
     this.io = io;
@@ -87,10 +75,10 @@ export class ServiceSupervisor {
     for (const row of this.list(sessionId)) {
       const alive = await this.isOwnedAlive(row);
       if (alive) {
-        process.kill(row.pid, "SIGTERM");
+        this.io.signalProcess(row.pid, "SIGTERM");
         const exited = await this.waitExit(row.pid, STOP_GRACE_MS);
         if (!exited) {
-          if (await this.isOwnedAlive(row)) process.kill(row.pid, "SIGKILL"); // noch immer nachweisbar unseres
+          if (await this.isOwnedAlive(row)) this.io.signalProcess(row.pid, "SIGKILL"); // noch immer nachweisbar unseres
           await this.waitExit(row.pid, 2_000);
         }
         stopped += 1;
@@ -134,9 +122,7 @@ export class ServiceSupervisor {
   }
 
   list(sessionId: string): ServiceRow[] {
-    return this.db
-      .prepare("SELECT * FROM workspace_services WHERE session_id = ? ORDER BY service_id")
-      .all(sessionId) as unknown as ServiceRow[];
+    return this.rows.list(sessionId);
   }
 
   /** Genau ein registrierter Service (T29.6: Proxy-Ziel — Port aus der Zeile, nie aus einem Request). */
@@ -274,12 +260,7 @@ export class ServiceSupervisor {
   }
 
   private alive(pid: number): boolean {
-    try {
-      process.kill(pid, 0);
-      return true;
-    } catch {
-      return false;
-    }
+    return this.io.processAlive(pid);
   }
 
   /** Eigentumsnachweis: pid lebt, argv stimmt, Umgebungsmarker stimmt (Linux /proc). */
@@ -311,20 +292,11 @@ export class ServiceSupervisor {
   }
 
   private persistRow(sessionId: string, serviceId: string, pid: number, argv: readonly string[], port: number, readinessPath: string | null, state: WorkspaceServiceState | string): void {
-    const now = new Date().toISOString();
-    this.db
-      .prepare(
-        `INSERT INTO workspace_services (session_id, service_id, pid, argv, port, readiness_path, state, started_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT(session_id, service_id) DO UPDATE SET pid = excluded.pid, argv = excluded.argv, port = excluded.port, readiness_path = excluded.readiness_path, state = excluded.state, updated_at = excluded.updated_at`,
-      )
-      .run(sessionId, serviceId, pid, JSON.stringify(argv), port, readinessPath, state, now, now);
+    this.rows.persist({ sessionId, serviceId, pid, argv: JSON.stringify(argv), port, readinessPath, state, at: new Date().toISOString() });
   }
 
   private setServiceState(sessionId: string, serviceId: string, state: WorkspaceServiceState | string): void {
-    this.db
-      .prepare("UPDATE workspace_services SET state = ?, updated_at = ? WHERE session_id = ? AND service_id = ?")
-      .run(state, new Date().toISOString(), sessionId, serviceId);
+    this.rows.setState(sessionId, serviceId, state, new Date().toISOString());
   }
 
   private async logFileFor(sessionId: string, serviceId: string): Promise<string> {

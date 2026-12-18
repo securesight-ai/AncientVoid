@@ -93,4 +93,85 @@ export interface WorkspaceIo {
   isLoopbackFree(port: number): Promise<boolean>;
   /** HTTP-Status für Readiness-Probes — Name absichtlich nicht `fetch` (N6). */
   httpGet(url: string, init?: { signal?: AbortSignal }): Promise<{ status: number }>;
+  /** Lebt der Prozess? (Signal 0) */
+  processAlive(pid: number): boolean;
+  /** Schickt ein Signal an einen Prozess; Aufrufer prüft vorher den Eigentumsnachweis. */
+  signalProcess(pid: number, signal: NodeJS.Signals): void;
+}
+
+/** Zeile der Checkout-Lease (Tombstone: `sessionId === ""`, Generation zählt monoton weiter). */
+interface CheckoutLeaseRow {
+  checkoutId: string;
+  sessionId: string;
+  generation: number;
+  acquiredAt: string;
+}
+
+/** Ablage der Checkout-Leases und Mit-Nutzer (ADR-0057 §3, ADR-0081). */
+export interface CheckoutLeaseRepository {
+  find(checkoutId: string): CheckoutLeaseRow | null;
+  upsert(row: CheckoutLeaseRow): void;
+  /** Gibt die Lease der Session frei (Tombstone) und löscht ihre Mit-Nutzerschaften. */
+  releaseSession(sessionId: string): void;
+  tenantsOf(checkoutId: string, exceptSessionId: string): string[];
+  addTenant(checkoutId: string, sessionId: string, acquiredAt: string): void;
+  isTenant(checkoutId: string, sessionId: string): boolean;
+}
+
+export interface ManifestApprovalInput {
+  project: string;
+  manifestHash: string;
+  baseSha: string;
+  approvedBy: string;
+}
+
+export interface ManifestApprovalRecord extends ManifestApprovalInput {
+  approvedAt: string;
+}
+
+/** Ablage der Hash-Freigaben je Projekt (ADR-0051 §2). */
+export interface ManifestApprovalRepository {
+  isApproved(project: string, manifestHash: string): boolean;
+  upsert(record: ManifestApprovalRecord): void;
+  list(project: string): ManifestApprovalRecord[];
+}
+
+export interface JournalRow {
+  id: string;
+  session_id: string;
+  kind: string;
+  state: string;
+  manifest_hash: string;
+  step: string | null;
+  actor: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/** Setup-/Teardown-Journal (ADR-0051 §3). */
+export interface WorkspaceJournalRepository {
+  insertDispatching(row: { id: string; sessionId: string; kind: string; manifestHash: string; actor: string | null; at: string }): void;
+  mark(id: string, state: "done" | "failed", step: string | null, at: string): void;
+  dispatching(sessionId: string): JournalRow[];
+  markUncertain(id: string, at: string): void;
+  list(sessionId: string): JournalRow[];
+}
+
+export interface ServiceRow {
+  session_id: string;
+  service_id: string;
+  pid: number;
+  argv: string;
+  port: number | null;
+  readiness_path: string | null;
+  state: string;
+  started_at: string;
+  updated_at: string;
+}
+
+/** Registrierte Workspace-Dienste (ADR-0051 §4). */
+export interface ServiceRowRepository {
+  list(sessionId: string): ServiceRow[];
+  persist(row: { sessionId: string; serviceId: string; pid: number; argv: string; port: number; readinessPath: string | null; state: string; at: string }): void;
+  setState(sessionId: string, serviceId: string, state: string, at: string): void;
 }

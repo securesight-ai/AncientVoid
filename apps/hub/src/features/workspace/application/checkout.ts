@@ -1,5 +1,5 @@
 import type { WorkspaceBaseline } from "@ancientvoid/contracts";
-import type { WorkspaceDb, WorkspaceIo } from "./ports.ts";
+import type { CheckoutLeaseRepository, WorkspaceIo } from "./ports.ts";
 
 const MAX_DIRTY = 200;
 
@@ -57,17 +57,15 @@ export interface CheckoutLease {
  * geteilt. Externe Editoren/CLIs sind damit nicht gesperrt (nur AV-intern).
  */
 export class CheckoutLeaseStore {
-  private readonly db: WorkspaceDb;
+  private readonly repo: CheckoutLeaseRepository;
 
-  constructor(db: WorkspaceDb) {
-    this.db = db;
+  constructor(repo: CheckoutLeaseRepository) {
+    this.repo = repo;
   }
 
   get(checkoutId: string): CheckoutLease | null {
-    const row = this.db.prepare("SELECT * FROM checkout_leases WHERE checkout_id = ?").get(checkoutId) as
-      | { checkout_id: string; session_id: string; generation: number; acquired_at: string }
-      | undefined;
-    return row && row.session_id !== "" ? { checkoutId: row.checkout_id, sessionId: row.session_id, generation: row.generation, acquiredAt: row.acquired_at } : null;
+    const row = this.repo.find(checkoutId);
+    return row && row.sessionId !== "" ? row : null;
   }
 
   /** `isActive` entscheidet, ob der bisherige Eigentümer noch schreiben darf (Recovery vor Freigabe). */
@@ -78,14 +76,8 @@ export class CheckoutLeaseStore {
   ): { ok: true; generation: number } | { ok: false; ownerSessionId: string } {
     const held = this.get(checkoutId);
     if (held && held.sessionId !== sessionId && isActive(held.sessionId)) return { ok: false, ownerSessionId: held.sessionId };
-    const raw = this.db.prepare("SELECT generation FROM checkout_leases WHERE checkout_id = ?").get(checkoutId) as { generation: number } | undefined;
-    const generation = (raw?.generation ?? 0) + 1;
-    this.db
-      .prepare(
-        `INSERT INTO checkout_leases (checkout_id, session_id, generation, acquired_at) VALUES (?, ?, ?, ?)
-         ON CONFLICT(checkout_id) DO UPDATE SET session_id = excluded.session_id, generation = excluded.generation, acquired_at = excluded.acquired_at`,
-      )
-      .run(checkoutId, sessionId, generation, new Date().toISOString());
+    const generation = (this.repo.find(checkoutId)?.generation ?? 0) + 1;
+    this.repo.upsert({ checkoutId, sessionId, generation, acquiredAt: new Date().toISOString() });
     return { ok: true, generation };
   }
 
@@ -93,8 +85,7 @@ export class CheckoutLeaseStore {
    * Die Zeile bleibt als Tombstone, damit die Generation monoton weiterzählt.
    * ADR-0081: Mit-Nutzerschaft (Nicht-Git-Ordner) endet mit derselben Session. */
   release(sessionId: string): void {
-    this.db.prepare("UPDATE checkout_leases SET session_id = '' WHERE session_id = ?").run(sessionId);
-    this.db.prepare("DELETE FROM checkout_tenants WHERE session_id = ?").run(sessionId);
+    this.repo.releaseSession(sessionId);
   }
 
   /** ADR-0081: wer schreibt hier noch mit? Primärer Lease-Inhaber + Mit-Nutzer,
@@ -104,24 +95,17 @@ export class CheckoutLeaseStore {
     const out: string[] = [];
     const primary = this.get(checkoutId);
     if (primary && primary.sessionId !== exceptSessionId && isActive(primary.sessionId)) out.push(primary.sessionId);
-    const rows = this.db
-      .prepare("SELECT session_id FROM checkout_tenants WHERE checkout_id = ? AND session_id <> ?")
-      .all(checkoutId, exceptSessionId ?? "") as { session_id: string }[];
-    for (const r of rows) if (r.session_id !== primary?.sessionId && isActive(r.session_id)) out.push(r.session_id);
+    for (const id of this.repo.tenantsOf(checkoutId, exceptSessionId ?? "")) if (id !== primary?.sessionId && isActive(id)) out.push(id);
     return out;
   }
 
   /** ADR-0081: Mit-Nutzerschaft eines Nicht-Git-Ordners — ausdrückliche Bestätigung
    * muss der Aufrufer getragen haben; der Store prüft das nicht erneut. */
   addTenant(checkoutId: string, sessionId: string): void {
-    this.db
-      .prepare("INSERT INTO checkout_tenants (checkout_id, session_id, acquired_at) VALUES (?, ?, ?) ON CONFLICT(checkout_id, session_id) DO NOTHING")
-      .run(checkoutId, sessionId, new Date().toISOString());
+    this.repo.addTenant(checkoutId, sessionId, new Date().toISOString());
   }
 
   isTenant(checkoutId: string, sessionId: string): boolean {
-    return this.db
-      .prepare("SELECT 1 AS hit FROM checkout_tenants WHERE checkout_id = ? AND session_id = ?")
-      .get(checkoutId, sessionId) !== undefined;
+    return this.repo.isTenant(checkoutId, sessionId);
   }
 }
