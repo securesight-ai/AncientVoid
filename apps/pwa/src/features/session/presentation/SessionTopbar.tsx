@@ -55,13 +55,11 @@ export function SessionTopbar(props: { pc: { open: boolean } }) {
           <div class="session-top-titlerow">
             {record.handoverFrom && (
               <a
-                class="session-handover-mark"
                 href={sessionHash(record.handoverFrom, remoteHost(record.hostId))}
                 aria-label={tSession("session.lead_open_source")}
-                title={tSession("session.lead_open_source")}
                 data-tip={tSession("session.lead_open_source")}
               >
-                ↪
+                <span class="session-handover-mark" title={t("session.handover_badge")}>↪</span>
               </a>
             )}
             <LiveStatus sessionId={session.id} status={status} />
