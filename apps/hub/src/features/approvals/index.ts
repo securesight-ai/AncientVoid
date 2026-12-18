@@ -4,6 +4,8 @@ import { OperationStore } from "./application/operation-store.ts";
 import type { ApprovalsApi, OperationsApi } from "./application/api.ts";
 import type { Hasher } from "./application/hasher.ts";
 import type { Ids } from "./application/ids.ts";
+import { createSqliteApprovalRepository } from "./infrastructure/sqlite-approval-repository.ts";
+import { createSqliteOperationRepository } from "./infrastructure/sqlite-operation-repository.ts";
 import type { ApprovalsDb, SecureFiles } from "./application/ports.ts";
 import { nodeApprovalsHasher, nodeApprovalsIds } from "./infrastructure/crypto.ts";
 import { nodeSecureFiles } from "./infrastructure/secure-files.ts";
@@ -31,20 +33,20 @@ export function defaultApprovalsCrypto(): { ids: Ids; hasher: Hasher } {
 
 /** Test-/Script-Fabrik: ApprovalService mit node:crypto hinter den Ports. */
 export function createApprovalService(db: ApprovalsDb, timeoutMs?: number): ApprovalService {
-  return new ApprovalService(db, timeoutMs, nodeApprovalsIds(), nodeApprovalsHasher());
+  return new ApprovalService(createSqliteApprovalRepository(db), timeoutMs, nodeApprovalsIds(), nodeApprovalsHasher());
 }
 
 /** Test-/Script-Fabrik: OperationStore mit node:crypto hinter dem Hasher-Port. */
 export function createOperationStore(db: ApprovalsDb): OperationStore {
-  return new OperationStore(db, nodeApprovalsHasher());
+  return new OperationStore(createSqliteOperationRepository(db), nodeApprovalsHasher());
 }
 
 export function createApprovalsFeature(ports: ApprovalsPorts): ApprovalsBundle {
   const ids = ports.ids;
   const hasher = ports.hasher;
   return {
-    approvals: new ApprovalService(ports.db, undefined, ids, hasher),
-    operations: new OperationStore(ports.db, hasher),
+    approvals: new ApprovalService(createSqliteApprovalRepository(ports.db), undefined, ids, hasher),
+    operations: new OperationStore(createSqliteOperationRepository(ports.db), hasher),
   };
 }
 

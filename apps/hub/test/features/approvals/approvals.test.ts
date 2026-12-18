@@ -1,3 +1,5 @@
+import { createSqliteApprovalRepository } from "../../../src/features/approvals/infrastructure/sqlite-approval-repository.ts";
+import { createSqliteOperationRepository } from "../../../src/features/approvals/infrastructure/sqlite-operation-repository.ts";
 import { describe, expect, it } from "vitest";
 import { HubDatabase } from "../../../src/composition/db.ts";
 import { createHmac } from "node:crypto";
@@ -140,8 +142,8 @@ it("T112.124: two instances keep their ID generators and hashers separate", () =
     const ids = { newId: () => tag };
     const hasher = { sha256Hex: () => tag, hmacSha256Hex: () => tag };
     return {
-      approvals: new ApprovalService(db, undefined, ids, hasher),
-      operations: new OperationStore(db, hasher),
+      approvals: new ApprovalService(createSqliteApprovalRepository(db), undefined, ids, hasher),
+      operations: new OperationStore(createSqliteOperationRepository(db), hasher),
     };
   }
   try {
