@@ -17,6 +17,9 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createSessionManager } from "../../support/session-manager.ts";
 import { waitFor } from "./session-manager.support.ts";
+import { defaultWorkspaceIo } from "../../../src/features/workspace/index.ts";
+
+const io = defaultWorkspaceIo();
 
 const execFileAsync = promisify(execFile);
 const hasProc = existsSync("/proc/self/environ");
@@ -77,7 +80,7 @@ async function fixture(extra: { logger?: HubLogger; terminateSessionProcesses?: 
 
   const registry = new AdapterRegistry();
   registry.register("dummy", createDummy, { eventsPerSecond: 1, autoStopAfterEvents: 1 });
-  const worktrees = new WorktreeManager(dirs.worktreesOut);
+  const worktrees = new WorktreeManager(dirs.worktreesOut, io);
   const manager = createSessionManager({
     db: new HubDatabase(":memory:"),
     events: new EventStore(dirs.dir),

@@ -1,5 +1,4 @@
 import { MAX_MAIN_SYNC_FILES } from "@ancientvoid/contracts";
-import { workspaceIo } from "./io-defaults.ts";
 import type { WorkspaceIo } from "./ports.ts";
 
 /** Messung: wie weit liegt der Session-Branch hinter/vor dem Hauptbranch, ist der Worktree sauber. */
@@ -38,11 +37,11 @@ export class MainSyncEngine {
 
   /**
    * `now` bleibt im deps-Objekt (Regel-6: `new MainSyncEngine()` / `{ now }`).
-   * Io optional — Defaults setzt die Feature-Tür (`index.ts`).
+   * Io ist Pflicht (T112.124).
    */
-  constructor(deps: { now?: () => Date; io?: WorkspaceIo } = {}) {
+  constructor(deps: { now?: () => Date; io: WorkspaceIo }) {
     this.now = deps.now ?? (() => new Date());
-    this.io = deps.io ?? workspaceIo();
+    this.io = deps.io;
   }
 
   private async git(cwd: string, ...args: string[]): Promise<{ stdout: string; stderr: string }> {

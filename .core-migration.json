@@ -179,7 +179,11 @@
     "packages/core/test/modules/workspace/worktree-hygiene.test.ts",
     "packages/core/test/modules/workspace/worktree.test.ts",
     "packages/core/test/platform/db.test.ts",
-    "packages/core/test/modules/dark-factory/factory.test.ts"
+    "packages/core/test/modules/dark-factory/factory.test.ts",
+    "packages/core/test/modules/workspace/include-copy.test.ts",
+    "packages/core/test/modules/workspace/manifest-resolver.test.ts",
+    "packages/core/test/modules/workspace/workspace-runtime.test.ts",
+    "packages/core/test/modules/workspace/workspace-services.test.ts"
   ],
   "modules": [
     {

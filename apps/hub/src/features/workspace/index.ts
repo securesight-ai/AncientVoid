@@ -1,11 +1,10 @@
 /**
  * EPIC-P106 T106.41 (PR 3/3) — Workspace-Feature: Projekte, Main-Sync, Worktree/Checkout/Runtime.
  * D4: genau ein Parameter, Felder Pflicht. index exportiert nur Composition-Bedarf.
- * EPIC-P112 T112.21: WorkspaceIo-Defaults (node:* hinter Ports).
+ * EPIC-P112 T112.21: WorkspaceIo als Parameter (node:* hinter Ports).
  */
 import type { FastifyInstance } from "fastify";
 import type { MainSyncSettingsApi, WorkspaceApi, WorkspaceProjectsApi } from "./application/api.ts";
-import { setWorkspaceIoDefaults } from "./application/io-defaults.ts";
 import type { MainSyncSettingsService } from "./application/main-sync-settings.ts";
 import type { WorkspaceIo } from "./application/ports.ts";
 import {
@@ -21,12 +20,10 @@ import { registerWorkspaceRoutes } from "./presentation/workspace.routes.ts";
 import type { WorkspaceRouteDeps } from "./presentation/route-deps.ts";
 import { createPreviewTicketCodec } from "./infrastructure/preview-tickets.ts";
 
-/** Feature-Tür bindet node:*-Defaults, bevor Klassen ohne explizite Ports gebaut werden. */
+/** Node-Implementierung des I/O-Ports; die Composition reicht sie durch. */
 export function defaultWorkspaceIo(): WorkspaceIo {
   return createNodeWorkspaceIo();
 }
-
-setWorkspaceIoDefaults(defaultWorkspaceIo());
 
 /** D4: Deps-Typ im selben File wie die Fabrik; mainSync null = Settings-Routen 501. */
 export interface WorkspaceDeps {
@@ -37,13 +34,14 @@ export interface WorkspaceDeps {
 
 export interface WorkspaceFeature {
   api: WorkspaceApi;
+  /** Das durchgereichte I/O — Konsumenten der Composition bauen WorktreeManager u. a. damit. */
+  io: WorkspaceIo;
   registerProjectRoutes(app: FastifyInstance, ctx: WorkspaceRouteDeps): void;
   registerMainSyncRoutes(app: FastifyInstance, ctx: WorkspaceRouteDeps): void;
 }
 
 /** D4: genau ein Parameter. */
 export function createWorkspaceFeature(deps: WorkspaceDeps): WorkspaceFeature {
-  setWorkspaceIoDefaults(deps.io);
   const projects: WorkspaceProjectsApi = {
     discoverProjects,
     isProjectPathAllowed,
@@ -54,6 +52,7 @@ export function createWorkspaceFeature(deps: WorkspaceDeps): WorkspaceFeature {
   const api: WorkspaceApi = { ...projects, mainSync };
   return {
     api,
+    io: deps.io,
     registerProjectRoutes(app, ctx) {
       registerWorkspaceRoutes(app, ctx, createPreviewTicketCodec(), projects);
       registerProjectCreateRoute(app, ctx, projects);

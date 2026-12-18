@@ -13,6 +13,9 @@ import { HubDatabase } from "../../../src/composition/db.ts";
 import { WorktreeManager } from "../../../src/features/workspace/infrastructure/worktree.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
+import { defaultWorkspaceIo } from "../../../src/features/workspace/index.ts";
+
+const io = defaultWorkspaceIo();
 
 const execFileAsync = promisify(execFile);
 
@@ -63,7 +66,7 @@ describe("EPIC-P29: altes Verhalten ohne ancientvoid.workspace.json", () => {
       },
       async stop() {},
     }));
-    const worktrees = new WorktreeManager(outDir);
+    const worktrees = new WorktreeManager(outDir, io);
     const manager = createSessionManager(
       {
         db: new HubDatabase(":memory:"),
@@ -83,7 +86,7 @@ describe("EPIC-P29: altes Verhalten ohne ancientvoid.workspace.json", () => {
     const { manager, seen } = managerWithWorktrees(outDir, eventsDir);
     try {
       const record = await manager.create({ adapter: "p29-fixture", project: repoDir });
-      const wtPath = new WorktreeManager(outDir).pathFor(record.id);
+      const wtPath = new WorktreeManager(outDir, io).pathFor(record.id);
       expect(seen.workdir).toBe(wtPath);
       expect(record.worktreeSha).not.toBeNull();
 

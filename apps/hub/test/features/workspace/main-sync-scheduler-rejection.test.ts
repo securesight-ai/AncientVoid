@@ -7,6 +7,9 @@ import type { EventLog, SessionCollaborators } from "../../../src/features/sessi
 import type { LiveSession } from "../../../src/features/sessions/domain/session-state.ts";
 import { MainSyncScheduler, WorktreeManager, type MainSyncSchedulerNotice } from "../../../src/features/workspace/index.ts";
 import { execFileAsync, mkProject, advanceOrigin, settings, countingFetch, fakeCandidate } from "./main-sync-scheduler.support.ts";
+import { defaultWorkspaceIo } from "../../../src/features/workspace/index.ts";
+
+const io = defaultWorkspaceIo();
 
 function listenUnhandled(): { seen: unknown[]; stop: () => void } {
   const seen: unknown[] = [];
@@ -51,7 +54,7 @@ describe("BUG-0401: MainSyncScheduler — ein ablehnender Takt beendet den Hub n
     const warnings: { message: string; fields?: Record<string, unknown> }[] = [];
     let broken = true;
     const clock = { value: Date.parse("2026-12-16T12:00:00Z") };
-    const scheduler = new MainSyncScheduler({
+    const scheduler = new MainSyncScheduler({ io,
       settingsFor: () => {
         if (broken) throw new Error("boom: settingsFor");
         return settings({ checkIntervalMin: 5 });
@@ -86,7 +89,7 @@ describe("BUG-0401: MainSyncScheduler — ein ablehnender Takt beendet den Hub n
     const counter = { calls: 0 };
     const warnings: { message: string; fields?: Record<string, unknown> }[] = [];
     let broken = true;
-    const scheduler = new MainSyncScheduler({
+    const scheduler = new MainSyncScheduler({ io,
       settingsFor: () => settings({ checkIntervalMin: 5 }),
       candidates: () => {
         if (broken) throw new Error("boom: candidates");
@@ -116,7 +119,7 @@ describe("BUG-0401: MainSyncScheduler — ein ablehnender Takt beendet den Hub n
   it("BUG-0401 b — Session zwischen candidates() und apply() nicht mehr live: kein Merge, keine Meldung, keine unbehandelte Ablehnung", async () => {
     const { repo, origin } = await mkProject(base, "bug0401b");
     await advanceOrigin(origin, base, "bug0401b", "neuer-stand");
-    const wt = new WorktreeManager(join(out, "bug0401b"));
+    const wt = new WorktreeManager(join(out, "bug0401b"), io);
     const created = await wt.create("bug0401b-session", repo);
     const sessionId = "s-bug0401b";
     const session = { record: { id: sessionId, project: repo, workspaceMode: "worktree", status: "idle" }, workdir: created!.path, worktreeIsolated: true, activities: new Map() } as unknown as LiveSession;
@@ -131,7 +134,7 @@ describe("BUG-0401: MainSyncScheduler — ein ablehnender Takt beendet den Hub n
     });
     const notices: MainSyncSchedulerNotice[] = [];
     const atLookup = signal();
-    const scheduler = new MainSyncScheduler({
+    const scheduler = new MainSyncScheduler({ io,
       settingsFor: () => settings({ checkIntervalMin: 5, behindAction: "auto", autoMerge: "clean-only" }),
       candidates: () => mainSync.candidates(),
       apply: async (id) => {
@@ -163,13 +166,13 @@ describe("BUG-0401: MainSyncScheduler — ein ablehnender Takt beendet den Hub n
   it("BUG-0401 — apply lehnt für eine weiter lebende Session ab: eine failed-Meldung mit Session und Fehler, nächster Takt läuft", async () => {
     const { repo, origin } = await mkProject(base, "bug0401err");
     await advanceOrigin(origin, base, "bug0401err", "neuer-stand");
-    const wt = new WorktreeManager(join(out, "bug0401err"));
+    const wt = new WorktreeManager(join(out, "bug0401err"), io);
     const created = await wt.create("bug0401err-session", repo);
     const notices: MainSyncSchedulerNotice[] = [];
     const clock = { value: Date.parse("2026-12-16T12:00:00Z") };
     let applyCalls = 0;
     const atApply = signal();
-    const scheduler = new MainSyncScheduler({
+    const scheduler = new MainSyncScheduler({ io,
       settingsFor: () => settings({ checkIntervalMin: 5, behindAction: "auto", autoMerge: "clean-only" }),
       candidates: () => [fakeCandidate("s1", repo, created!.path, true)],
       apply: async () => {

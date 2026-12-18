@@ -16,6 +16,9 @@ import { createHubApp } from "../../../src/composition/app.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { hubAppDeps } from "../../support/hub-app-deps.ts";
+import { defaultWorkspaceIo } from "../../../src/features/workspace/index.ts";
+
+const io = defaultWorkspaceIo();
 
 
 const execFileAsync = promisify(execFile);
@@ -79,7 +82,7 @@ describe("main-sync session routes", () => {
                                     events: new EventStore(dir),
                                     adapters: registry,
                                     workers: new ProcessRunner(),
-                                    workplace: new WorktreeManager(join(dir, "wt")),
+                                    workplace: new WorktreeManager(join(dir, "wt"), io),
                                   });
     app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false } }));
     human = tokens.issue("pixel").token;

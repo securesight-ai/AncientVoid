@@ -19,6 +19,9 @@ import type { AutomationDefinition, SwarmStart } from "@ancientvoid/contracts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { hubAppDeps } from "../../support/hub-app-deps.ts";
+import { defaultWorkspaceIo } from "../../../src/features/workspace/index.ts";
+
+const io = defaultWorkspaceIo();
 
 
 const prompt = "Ermittle das Ergebnis.";
@@ -55,7 +58,7 @@ describe("P41 real execution owners", () => {
                                     events: store,
                                     adapters: registry,
                                     workers: new ProcessRunner(),
-                                    workplace: new WorktreeManager(join(root, "worktrees")),
+                                    workplace: new WorktreeManager(join(root, "worktrees"), io),
                                   });
     const tokens = new TokenService(db); token = tokens.issue("test-device").token;
     runtime = createHubSwarm({ sessions, dataDir: root, io: defaultSwarmIo() }); await runtime.ready;
