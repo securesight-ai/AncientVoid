@@ -1,3 +1,4 @@
+import { createSqliteStatisticsStore } from "../../../src/features/statistics/infrastructure/sqlite-statistics-store.ts";
 import { deriveTurnMetrics } from "../../../src/features/runs/application/derive.ts";
 import { describe, expect, it } from "vitest";
 import { NormalizedEvent, Swarm } from "@ancientvoid/contracts";
@@ -73,7 +74,7 @@ describe("P56 T56.2 Statistik-Rollup", () => {
   it("schreibt Fakten in den Cache und liefert dieselben Aggregate wie die direkte Ableitung (AC-P56-2)", async () => {
     const db = new HubDatabase(":memory:");
     const events = journal("s1");
-    const rollup = new StatisticsRollup(db, {
+    const rollup = new StatisticsRollup(createSqliteStatisticsStore(db), {
       records: () => [ref("s1", events.length)],
       events: async () => events,
       swarms: () => [swarm("team1", "2026-11-17T10:00:00.000Z")],
@@ -104,7 +105,7 @@ describe("P56 T56.2 Statistik-Rollup", () => {
       events: async id => (id === "s1" ? s1 : s2),
       swarms: () => [],
     };
-    const rollup = new StatisticsRollup(db, source, deriveTurnMetrics);
+    const rollup = new StatisticsRollup(createSqliteStatisticsStore(db), source, deriveTurnMetrics);
     expect(await rollup.run()).toMatchObject({ sessionsUpdated: 2 });
 
     // Nichts verändert: kein Update.
@@ -128,7 +129,7 @@ describe("P56 T56.2 Statistik-Rollup", () => {
   it("ist deterministisch: rebuild liefert dieselben Zahlen wie der inkrementelle Lauf", async () => {
     const db = new HubDatabase(":memory:");
     const events = journal("s1");
-    const rollup = new StatisticsRollup(db, {
+    const rollup = new StatisticsRollup(createSqliteStatisticsStore(db), {
       records: () => [ref("s1", events.length, { model: null })],
       events: async () => events,
       swarms: () => [swarm("team1", "2026-11-17T10:00:00.000Z")],
@@ -143,7 +144,7 @@ describe("P56 T56.2 Statistik-Rollup", () => {
 
   it("bleibt ehrlich ohne jede Quelle: leere Leseseite statt erfundener Zahlen", async () => {
     const db = new HubDatabase(":memory:");
-    const rollup = new StatisticsRollup(db, { records: () => [], events: async () => [], swarms: () => [] }, deriveTurnMetrics);
+    const rollup = new StatisticsRollup(createSqliteStatisticsStore(db), { records: () => [], events: async () => [], swarms: () => [] }, deriveTurnMetrics);
     expect(await rollup.run()).toEqual({ sessionsUpdated: 0, sessionsRemoved: 0, swarmsUpdated: 0 });
     expect(rollup.sessionStatistics()).toEqual([]);
     expect(rollup.gateWaitStatistics()).toBeNull();
@@ -158,7 +159,7 @@ describe("P56 T56.2 Statistik-Rollup", () => {
     const a = journal("s1");
     // s2 ohne Gate-Events — so unterscheidet der Gate-Schnitt die Projekte.
     const b = journal("s2").filter(e => e.type !== "gate");
-    const rollup = new StatisticsRollup(db, {
+    const rollup = new StatisticsRollup(createSqliteStatisticsStore(db), {
       records: () => [
         ref("s1", a.length, { project: "/repo/eins", hostId: "host-a", createdAt: "2026-11-10T09:00:00.000Z" }),
         ref("s2", b.length, { project: "/repo/zwei", hostId: "host-b", createdAt: "2026-11-16T09:00:00.000Z" }),
@@ -201,7 +202,7 @@ describe("P56 T56.2 Statistik-Rollup", () => {
     const db = openDb();
     const eins = swarm("team1", "2026-11-17T10:00:00.000Z");
     const zwei = { ...swarm("team2", "2026-11-17T10:00:00.000Z"), project: "/repo/zwei", createdAt: "2026-11-16T08:00:00.000Z" };
-    const rollup = new StatisticsRollup(db, { records: () => [], events: async () => [], swarms: () => [eins, zwei] }, deriveTurnMetrics);
+    const rollup = new StatisticsRollup(createSqliteStatisticsStore(db), { records: () => [], events: async () => [], swarms: () => [eins, zwei] }, deriveTurnMetrics);
     await rollup.run();
     expect(rollup.swarmTaskStatistics()).toMatchObject({ swarms: 2, tasks: 2 });
     expect(rollup.swarmTaskStatistics({ project: "p" })).toMatchObject({ swarms: 1, tasks: 1 });
@@ -214,7 +215,7 @@ describe("P56 T56.2 Statistik-Rollup", () => {
   it("T56.3: Zeilen ohne Dimensionen (Stand vor Migration 37) werden einmal neu abgeleitet", async () => {
     const db = openDb();
     const events = journal("s1");
-    const rollup = new StatisticsRollup(db, {
+    const rollup = new StatisticsRollup(createSqliteStatisticsStore(db), {
       records: () => [ref("s1", events.length, { project: "/repo/neu" })],
       events: async () => events,
       swarms: () => [],
@@ -233,7 +234,7 @@ describe("P56 T56.2 Statistik-Rollup", () => {
   it("T56.3: updatedAt meldet das Rollup-Alter aus den Fakten", async () => {
     const db = openDb();
     const events = journal("s1");
-    const rollup = new StatisticsRollup(db, {
+    const rollup = new StatisticsRollup(createSqliteStatisticsStore(db), {
       records: () => [ref("s1", events.length)],
       events: async () => events,
       swarms: () => [],
@@ -253,7 +254,7 @@ describe("P56 T56.2 Statistik-Rollup", () => {
     const records = Array.from({ length: 10 }, (_, i) => ref(`short-${i}`, short.length, { model: null }));
     records.push(ref("s-long", long.length, { model: null }));
     const journals = new Map(records.map((r, i) => [r.id, i === 10 ? long : short] as const));
-    const rollup = new StatisticsRollup(db, {
+    const rollup = new StatisticsRollup(createSqliteStatisticsStore(db), {
       records: () => records,
       events: async id => journals.get(id)!,
       swarms: () => [],
@@ -272,7 +273,7 @@ describe("P56 T56.2 Statistik-Rollup", () => {
 
     // Klein-n: 3 Sessions der Gruppe reichen für keine Anomalie-Aussage.
     const three = records.slice(0, 3);
-    const rollup2 = new StatisticsRollup(db, {
+    const rollup2 = new StatisticsRollup(createSqliteStatisticsStore(db), {
       records: () => three,
       events: async id => journals.get(id as string)!,
       swarms: () => [],
