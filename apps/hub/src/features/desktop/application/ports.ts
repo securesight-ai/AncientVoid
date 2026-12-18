@@ -24,3 +24,16 @@ export interface DesktopIo {
   /** Hex of `byteCount` cryptographically random bytes (action ids: `d_${…}`). */
   randomHex(byteCount: number): string;
 }
+
+/** Fachlicher Speicher der Desktop-Aufträge: Zustand als JSON, Klartext getrennt und nur bis zur Abholung. */
+export interface DesktopActionRepository {
+  insert(id: string, companion: string, createdAt: string, state: string, text: string | null): void;
+  /** Aufträge eines Companions in Anlegereihenfolge. */
+  forCompanion(companion: string): { state: string; text: string | null }[];
+  state(id: string): string | undefined;
+  recentStates(limit: number): string[];
+  allStates(): string[];
+  saveState(id: string, state: string): void;
+  /** Der Klartext wird nur gebraucht, bis der Companion ihn hat. */
+  clearText(id: string): void;
+}

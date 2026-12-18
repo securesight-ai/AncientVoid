@@ -1,6 +1,6 @@
 import { credentialTarget, type CompanionState, type DeliveredDesktopAction, type DesktopAction, type DesktopActionRequest, type DesktopInputMode, type DesktopResult } from "@ancientvoid/contracts";
 import type { DesktopFacade, DesktopOptions } from "./api.ts";
-import type { DesktopDb, DesktopIo } from "./ports.ts";
+import type { DesktopActionRepository, DesktopIo } from "./ports.ts";
 
 /**
  * EPIC-P11 (ADR-0031): the hub's side of the desktop companion. Companions
@@ -24,15 +24,15 @@ function actionFromState(state: string): DesktopAction {
 }
 
 export class DesktopService implements DesktopFacade {
-  private readonly db: DesktopDb;
+  private readonly actions: DesktopActionRepository;
   private readonly io: DesktopIo;
   private readonly states = new Map<string, Omit<CompanionState, "online">>();
   private readonly waiters = new Map<string, Waiter>();
   private readonly cancels = new Map<string, Set<string>>();
   private readonly opts: Required<Omit<DesktopOptions, "now">> & { now: () => number };
 
-  constructor(db: DesktopDb, opts: DesktopOptions, io: DesktopIo) {
-    this.db = db;
+  constructor(actions: DesktopActionRepository, opts: DesktopOptions, io: DesktopIo) {
+    this.actions = actions;
     this.io = io;
     this.opts = { onlineMs: opts.onlineMs ?? 15_000, pickupMs: opts.pickupMs ?? 10_000, reportMs: opts.reportMs ?? 120_000, now: opts.now ?? Date.now };
     // AC-P11-5: whatever was open when the hub stopped is not run again.
@@ -73,7 +73,7 @@ export class DesktopService implements DesktopFacade {
 
   private take(name: string): { actions: DeliveredDesktopAction[]; cancel: string[] } {
     this.expire();
-    const rows = this.db.prepare("SELECT state, text FROM desktop_actions WHERE companion = ? ORDER BY created_at").all(name) as { state: string; text: string | null }[];
+    const rows = this.actions.forCompanion(name);
     const actions: DeliveredDesktopAction[] = [];
     for (const r of rows) {
       const a = actionFromState(r.state);
@@ -98,7 +98,7 @@ export class DesktopService implements DesktopFacade {
     if (!a || a.companion !== name || FINAL.has(a.status)) return a;
     const next = this.update(id, { status: r.status, detail: r.detail, typedChars: r.typedChars });
     // The text is only needed until the companion has it; never kept after.
-    if (r.status !== "running") this.db.prepare("UPDATE desktop_actions SET text = NULL WHERE id = ?").run(id);
+    if (r.status !== "running") this.actions.clearText(id);
     return next;
   }
 
@@ -145,7 +145,7 @@ export class DesktopService implements DesktopFacade {
       createdAt: at,
       updatedAt: at,
     };
-    this.db.prepare("INSERT INTO desktop_actions (id, companion, created_at, state, text) VALUES (?, ?, ?, ?, ?)").run(action.id, action.companion, at, JSON.stringify(action), req.text ?? null);
+    this.actions.insert(action.id, action.companion, at, JSON.stringify(action), req.text ?? null);
     this.wake(c.name);
     return action;
   }
@@ -154,7 +154,7 @@ export class DesktopService implements DesktopFacade {
     const a = this.get(id);
     if (!a || FINAL.has(a.status)) return a;
     if (a.status === "pending") {
-      this.db.prepare("UPDATE desktop_actions SET text = NULL WHERE id = ?").run(id);
+      this.actions.clearText(id);
       return this.update(id, { status: "cancelled", detail: "Vor dem Abholen abgebrochen." });
     }
     // Delivered/running: the companion stops between two chunks and reports.
@@ -166,17 +166,17 @@ export class DesktopService implements DesktopFacade {
   }
 
   get(id: string): DesktopAction | undefined {
-    const row = this.db.prepare("SELECT state FROM desktop_actions WHERE id = ?").get(id) as { state: string } | undefined;
-    return row ? actionFromState(row.state) : undefined;
+    const state = this.actions.state(id);
+    return state === undefined ? undefined : actionFromState(state);
   }
 
   list(limit = 30): DesktopAction[] {
     this.expire();
-    return (this.db.prepare("SELECT state FROM desktop_actions ORDER BY created_at DESC LIMIT ?").all(limit) as { state: string }[]).map((r) => actionFromState(r.state));
+    return this.actions.recentStates(limit).map(actionFromState);
   }
 
   private all(): DesktopAction[] {
-    return (this.db.prepare("SELECT state FROM desktop_actions").all() as { state: string }[]).map((r) => actionFromState(r.state));
+    return this.actions.allStates().map(actionFromState);
   }
 
   /** Stale requests expire; delivered ones without a report become uncertain. */
@@ -185,10 +185,10 @@ export class DesktopService implements DesktopFacade {
     for (const a of this.all()) {
       const age = now - Date.parse(a.updatedAt);
       if (a.status === "pending" && age > this.opts.pickupMs) {
-        this.db.prepare("UPDATE desktop_actions SET text = NULL WHERE id = ?").run(a.id);
+        this.actions.clearText(a.id);
         this.update(a.id, { status: "expired", detail: "Der Companion hat den Auftrag nicht rechtzeitig abgeholt — nichts getippt." });
       } else if ((a.status === "delivered" || a.status === "running") && age > this.opts.reportMs) {
-        this.db.prepare("UPDATE desktop_actions SET text = NULL WHERE id = ?").run(a.id);
+        this.actions.clearText(a.id);
         this.update(a.id, { status: "uncertain", detail: "Keine Rückmeldung vom Companion — ob getippt wurde, ist unbekannt." });
       }
     }
@@ -198,7 +198,7 @@ export class DesktopService implements DesktopFacade {
     const a = this.get(id);
     if (!a) return undefined;
     const next = { ...a, ...patch, updatedAt: this.iso() };
-    this.db.prepare("UPDATE desktop_actions SET state = ? WHERE id = ?").run(JSON.stringify(next), id);
+    this.actions.saveState(id, JSON.stringify(next));
     return next;
   }
 }
