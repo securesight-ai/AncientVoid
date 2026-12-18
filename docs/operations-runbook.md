@@ -153,12 +153,21 @@ ANCIENTVOID_URL=http://127.0.0.1:7373 ANCIENTVOID_TOKEN=<device-token> \
   node apps/hubctl/src/cli.ts health
 ANCIENTVOID_URL=http://127.0.0.1:7373 ANCIENTVOID_TOKEN=<device-token> \
   node apps/hubctl/src/cli.ts adapters
+
+# Netz-Zustand der Hosts — dafür gibt es keinen hubctl-Befehl (ADR-0154)
+curl -s -H "Authorization: Bearer <device-token>" http://127.0.0.1:7373/api/netz/state
 ```
 
 `health` muss Datenbank und EventStore als gesund melden. `adapters` muss die
 konfigurierten Adapter und deren Fähigkeiten ausgeben. Bei einem Fleet-Peer
 zusätzlich `/api/fleet` prüfen; ein unerreichbarer oder inkompatibler Peer ist
 kein erfolgreicher Installationsnachweis.
+
+**Netz-Zustand (ADR-0154):** `GET /api/netz/state` liefert je Host Ampel, Platten-
+und Swap-Belegung, Backups und Alarme mit „seit wann“ — gerechnet aus den
+Messwerten der Sammler, der Hub misst dafür nicht selbst. Ist `fehlendeQuellen`
+nicht leer, ist der Bericht unvollständig, nicht beruhigend: Ein Backup ohne
+Stempel zeigt `lastOk: null`, nicht „läuft“.
 
 **Speicher-Wächter (BUG-0074/0075):** `/api/health` meldet unter `checks.memory` den Heap-Füllstand
 des Hub-Prozesses. Ab 60 % des V8-Heap-Limits steht `status: "degraded"` mit Klartext, ab 80 % ist die
@@ -254,6 +263,10 @@ Adapter mit belegtem Resume-Pfad deklarieren ihn (`capabilities().resume`).
 | codex | `codex resume <session-id>` |
 | opencode | `opencode --session <session-id>` |
 | hermes | `hermes --resume <session-id>` |
+| copilot | `copilot --resume <session-id>` |
+| cursor | `cursor-agent --resume <session-id>` (oder der registrierte `command`) |
+| pi | `pi --session <session-id>` |
+| acp (Presets maki, omp, opencode) | `<preset> --resume <session-id>`, opencode mit `--session` |
 
 Die `<session-id>` ist die Provider-Session-ID (bei claude z. B. über den
 „PC offen"-Hinweis der PWA oder `claude agents` erfahrbar). Adapter ohne
@@ -267,11 +280,13 @@ aktive Provider-Züge vorher im Hub; ein geplanter Stop lässt tmux-Worker
 absichtlich weiterlaufen.
 
 1. Hub sauber stoppen (`scripts/hub.sh stop` oder
-   `systemctl --user stop ancientvoid-hub`). Jeder Stopp-Schritt hat eine Frist:
-   `http`, `db` und `teamListener` je 2 s, `sessions` 10 s (BUG-0374, BUG-0376,
-   BUG-0398). Hängt einer, steht im Log „… nicht innerhalb der Frist geschlossen —
-   der Stopp geht weiter“, und der Hub endet trotzdem geordnet. Ein zweites Signal
-   (SIGINT nach SIGTERM) startet keinen zweiten Stopp.
+   `systemctl --user stop ancientvoid-hub`) — aber nicht, während eine Session auf
+   `stopping` steht (siehe Schritt 5, BUG-0418). Befristet sind `http` und
+   `teamListener` mit je 2 s und `sessions` mit 10 s (BUG-0374, BUG-0376, BUG-0398);
+   `db` und die übrigen Schritte warten unbefristet. Hängt ein befristeter Schritt,
+   steht im Log „… nicht innerhalb der Frist geschlossen — der Stopp geht weiter“,
+   und der Hub endet trotzdem geordnet. Ein zweites Signal (SIGINT nach SIGTERM)
+   startet keinen zweiten Stopp.
 2. Mit [`backup-restore.md`](backup-restore.md) ein verschlüsseltes Backup
    erstellen und dessen Schlüssel separat sichern.
 3. Auf den geprüften Commit aktualisieren (`git fetch`, dann den gewünschten
@@ -279,8 +294,12 @@ absichtlich weiterlaufen.
    `scripts/fleet-deploy.sh` den Code und startet den User-Service neu.
 4. `npm ci`, PWA-Build und `npm run gate` auf dem neuen Stand ausführen.
 5. Hub starten; Migrationen laufen beim Öffnen der Datenbank vor Annahme neuer
-   Anfragen. `/api/health`, `/api/adapters`, die Session-Recovery und jeden
-   Fleet-Peer prüfen.
+   Anfragen, gelaufene stehen in `_migrations`. `/api/health`, `/api/adapters`,
+   die Session-Recovery und jeden Fleet-Peer prüfen. Die Wiederaufnahme lässt
+   Archivierte in Ruhe — erst aus dem Archiv holen, dann reparieren oder fortsetzen
+   (BUG-0408). Steht eine Session weiter auf `stopping`, endete der Hub während
+   ihres Stopps: Sie lässt sich über den Hub weder fortsetzen noch löschen
+   (BUG-0418, offen).
 6. Auslieferung belegen, nicht annehmen: `curl -s http://127.0.0.1:7373/version.json`
    muss `sha` = ausgecheckter HEAD und `dirty: false` zeigen — sonst läuft der
    alte Stand, egal was `git log` sagt. Den Neustart mit Rückfallpfad fahren
@@ -316,3 +335,24 @@ Funktionen erwartest. Die PWA wird aus demselben Commit wie die Hub-API gebaut
 und ausgeliefert; ein unabhängiger PWA-/API-Kompatibilitätsvertrag ist nicht
 implementiert. Ein grüner lokaler Gate-Lauf ersetzt keine echte
 Provider-, Handy-, WAN- oder Wiederherstellungsabnahme.
+
+## Review 18.12.2026 (Drift-Prüfung)
+
+Gemeldet waren 101 Commits in `apps/hub/` und `scripts/hub.sh` seit dem 16.12.; PR #1418
+hatte sie bereits abgearbeitet — beim Prüfen stand der Zähler bei 14 von 100 (`main`
+29b2af68a, `check:context` grün). Geprüft und für gültig befunden (Pfade ab
+`apps/hub/src/`): Die 14 sind allein T112.124 (I/O als Pflichtparameter), ohne
+`main.ts`, `scripts/hub.sh` oder Migration; Stopp-Fristen und zweites Signal
+(`composition/lifecycle.ts:37`, `:54`, `boot-lifecycle.ts:17`); Migrationen im
+DB-Konstruktor vor dem Listen (`composition/db.ts:25`; Stand 45, nächste freie ID 46);
+`hubctl worktrees`/`workers` und Speicher-Wächter weiter wie beschrieben.
+
+- Korrigiert, Schritt 1: befristet sind nur `http`, `teamListener` und `sessions` —
+  `db` und die übrigen Schritte nicht (`lifecycle.ts:64`, `boot-lifecycle.ts:81-104`).
+- Ergänzt: Schritt 5 um BUG-0418 und BUG-0408 (`features/sessions/application/
+  session-recover-one.ts:144`, `session-halt.ts:209`); Fortsetzung um copilot, cursor,
+  pi und die ACP-Presets (`packages/adapters/acp/src/index.ts:66`); Diagnose um
+  `GET /api/netz/state` (ADR-0154).
+- Offen: BUG-0418 bis zum Fix. `secondOpinionTimeoutMinutes` steht nur in ADR-0155
+  (:178), nicht im Code; die Neustart-Fälle der Einmalwahl gehören zum offenen
+  EPIC-P117 (ADR „vorgeschlagen“) — beides nicht aufgenommen.
