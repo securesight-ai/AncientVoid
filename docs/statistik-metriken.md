@@ -12,6 +12,9 @@ T56.1a definiert und prüft Verteilungen für vorhandene `TurnMetric`-Werte:
 Dauer, Tokenmenge, fehlgeschlagene Züge und geschätzte Token-Züge je Adapter
 und aufgezeichneter Modell-ID. `deriveTurnMetrics` rekonstruiert die Eingabe
 aus `NormalizedEvent`; die vorhandene Tabelle `turn_metrics` ist ein Cache.
+Seit EPIC-P117 T117.16 (ADR-0155 §6) trägt jede Messung außerdem die
+Modellquelle und die übertragenen Bytes ihres Zuges — aus dem Journal, das
+Modell eines Zuges nie aus dem aktuellen Record.
 Das ist noch keine Statistik-Seite, Rollup-Engine oder vollständige Session-
 Erfolgsquote. P30/P31 bleiben On hold. T56.5 und AC-P56-6 bleiben gesperrt.
 
@@ -99,6 +102,8 @@ und Unbelegtes als unbekannt führen. Die Normalisierung
 | Züge / Zugdauer | Anzahl; ms-Verteilung | `deriveTurnMetrics`, in T56.1a implementiert |
 | Session-Endgrund | Anzahl/Quote je belegtem Grund | T56.1b: `completed`/`error`/`interrupted`/`stopped` (letzter terminaler Marker); `stalled`/`context_exhausted` nicht belegt → unbekannt |
 | Tokens pro Zug | Token-Verteilung + Herkunft/Abdeckung | `TurnMetric.tokens/tokensSource`, in T56.1a implementiert |
+| Modellquelle je Zug | `requested` / `reported` / `unknown` je Zug | `TurnMetric.modelSource`, EPIC-P117 T117.16: aus dem Journal; Zeilen von davor ohne Feld. Eine Kostenschätzung ohne Datenbasis bleibt aus |
+| Übertragene Bytes je Zug | UTF-8 von ausgeliefertem Prompt plus Antworten des Zuges | `TurnMetric.bytes`, EPIC-P117 T117.16; `null` = kein Text im Journal oder ein ausgelagerter Text (K5) nicht lesbar. Denken, Werkzeug-Ausgaben und Anhänge zählen nicht |
 | Input-/Output-Tokens | getrennte Token-Verteilungen | Adapter-Payloads teils vorhanden; nicht über alle Provider kanonisch belegt |
 | Cache-Read/-Write | getrennte Token-Verteilungen; Cache-Quote | nur explizit gemeldete Werte; fehlend ist unbekannt |
 | Kontext-Peak | größter belegter Füllstand / belegtes Fenster | ohne Fenstergröße keine Prozentzahl |
