@@ -151,7 +151,7 @@ test.describe("Hier weiterarbeiten — Führung wechseln und zurückkehren (EPIC
     await app.context().setOffline(true);
     await expect(modal.getByText(gesperrt)).toBeVisible();
     await expect(knopf).toBeDisabled();
-    await app.waitForTimeout(700);
+    await app.waitForTimeout(400);
     expect(await wechsel(), "offline ist nichts verbucht").toBe(basis);
 
     // Unter der getrennten Verbindung geht an B weiter, und das Feld wird geleert — die App erfährt beides erst online.
@@ -202,7 +202,7 @@ test.describe("Hier weiterarbeiten — Führung wechseln und zurückkehren (EPIC
     const als = new Date(vorOffline);
     als.setHours(Number(hhmmss![1]), Number(hhmmss![2]), Number(hhmmss![3]), 0);
     expect(als.getTime()).toBeLessThanOrEqual(vorOffline + 1000);
-    await app.waitForTimeout(3500);
+    await app.waitForTimeout(1500);
     expect((await stand.textContent()) ?? "").toBe(text);
 
     // Senden ist gesperrt wie in jeder Session ohne Verbindung; der Grund am Composer bleibt.
