@@ -240,7 +240,7 @@ export function registerTerminalRoutes(
       ptyReady,
       pendingResize: null,
       pendingRepaint: false,
-      size: null,
+      size: { cols, rows },
       resizing: false,
     };
     sessions.set(session.id, session);
@@ -290,7 +290,13 @@ export function registerTerminalRoutes(
       if (!frame || session.socket !== browser || !session.child.stdin.writable) return;
       if (frame.t === "i") session.child.stdin.write(frame.d);
       // Resize ohne node-pty: best effort per /proc + stty (Nachtrag 2026-11-28).
-      else if (frame.t === "r") void resize(session, frame.cols, frame.rows);
+      else if (frame.t === "r") {
+        // BUG-0336: xterm kann beim Schrumpfen Zeilen des Alt-Bildschirms verlieren und danach wieder die alte
+        // Größe melden — der Hub sah nur die letzte. Jedes r-Frame muss die Anwendung zum Neuzeichnen bringen,
+        // auch wenn die Größe schon gilt (sonst bleibt TIOCSWINSZ ohne Änderung und ohne SIGWINCH).
+        const current = session.pendingResize ?? session.size;
+        void resize(session, frame.cols, frame.rows, current?.cols === frame.cols && current.rows === frame.rows);
+      }
     });
     browser.on("close", (code) => {
       if (session.socket !== browser) return;

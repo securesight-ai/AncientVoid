@@ -155,6 +155,44 @@ describe("terminal routes (ADR-0087) — Größe, Neuzeichnen, UTF-8", () => {
     }
   }, 30_000);
 
+  it("BUG-0336: ein r-Frame mit der geltenden Größe löst trotzdem zwei SIGWINCH aus (Reihe kurz weg, wieder her)", async () => {
+    const sizes: [number, number][] = [];
+    const real = pty.resizePty;
+    const stty = vi.spyOn(pty, "resizePty").mockImplementation(async (io, slave, cols, rows, run) => {
+      sizes.push([cols, rows]);
+      return run ? real(io, slave, cols, rows, run) : real(io, slave, cols, rows);
+    });
+    await app.listen({ host: "127.0.0.1", port: 0 });
+    const address = app.addresses()[0] as { address: string; port: number };
+    const base = `http://${address.address}:${address.port}`;
+    try {
+      const res = await fetch(`${base}/api/terminals/hub/ticket`, {
+        method: "POST",
+        headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+        body: "{}",
+      });
+      const { ticket } = (await res.json()) as { ticket: string };
+      const ws = new WebSocket(`${base.replace("http", "ws")}/api/terminals/hub/stream?ticket=${encodeURIComponent(ticket)}&cols=80&rows=24`);
+      const frames: { t: string; d?: string }[] = [];
+      ws.on("message", (raw) => frames.push(JSON.parse(String(raw)) as { t: string; d?: string }));
+      await new Promise((done, fail) => {
+        ws.once("open", done);
+        ws.once("error", fail);
+      });
+      await until(() => Boolean(frames.find((f) => f.t === "s")), "Sitzungs-id");
+      ws.send(JSON.stringify({ t: "i", d: "stty size\n" }));
+      await until(() => frames.filter((f) => f.t === "o").map((f) => f.d).join("").includes("24 80"), "Anfangsgröße");
+      expect(sizes).toEqual([]);
+      ws.send(JSON.stringify({ t: "r", cols: 80, rows: 24 }));
+      await until(() => sizes.length >= 3, "Größe plus zwei Stör-SIGWINCH", 15_000);
+      expect(sizes).toEqual([[80, 24], [80, 23], [80, 24]]);
+      ws.close(4000, "beenden");
+      await once(ws, "close");
+    } finally {
+      stty.mockRestore();
+    }
+  }, 30_000);
+
   it("ohne terminals[]: leere Liste", async () => {
     await sessions.shutdown();
     await app.close();
