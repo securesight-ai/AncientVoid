@@ -10,7 +10,7 @@ import { turnTokenStats, sessionContext } from "../domain/run-stats.ts";
 import { contextText } from "./run-stats-text.ts";
 import { backgroundActivities } from "../domain/background-activities.ts";
 import { currentProviderFailure } from "../domain/handover.ts";
-import { leadOf } from "../domain/lead.ts";
+import { lastKnownAt, leadOf } from "../domain/lead.ts";
 import { sessionLoops } from "../application/frame.ts";
 import { lastAssistantQuestion } from "./QuickConfirm.tsx";
 import { workspaceKindOf } from "../application/workspace-kind.ts";
@@ -42,6 +42,8 @@ function deriveSessionTailView(m: SessionTailModel) {
   const providerFailure = observerOnly ? null : currentProviderFailure(events);
   // EPIC-P117 T117.15: die Führung aus dem Verlauf (führt, wechselt, abgegeben, gesperrt).
   const lead = leadOf(events, record);
+  // EPIC-P117 T117.21: die Zeit des jüngsten bekannten Ereignisses — offline der Zeitstempel des gezeigten Stands.
+  const standVon = lastKnownAt(events);
   let factoryLink: { role?: string; partner?: string } | null = null;
   for (const e of events) {
     const p = e.payload as {
@@ -132,6 +134,7 @@ function deriveSessionTailView(m: SessionTailModel) {
     activeBackground,
     providerFailure,
     lead,
+    standVon,
     factoryLink,
     isLoop,
     loopView,

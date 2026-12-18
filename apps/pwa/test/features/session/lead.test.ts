@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { leadChain, leadOf, leadQuiet } from "../../../src/features/session/domain/lead.ts";
+import { lastKnownAt, leadChain, leadOf, leadQuiet } from "../../../src/features/session/domain/lead.ts";
 import type { SessionEvent } from "../../../src/features/session/domain/session-event.ts";
 
 /**
@@ -39,6 +39,14 @@ describe("leadOf — die Führung aus dem Verlauf (ADR-0155 §4)", () => {
   it("abgeschnittene und unbekannte Führungs-Ereignisse sind unlesbar — die Führung bleibt unklar, wird nicht geraten", () => {
     expect(lead(ev("session.lead_moved", { truncated: true }))).toMatchObject({ unreadable: 1, state: "leading" });
     expect(lead(ev("session.lead_moved", { requestId: "r", to: "b" }), ev("session.lead_unbekannt", { requestId: "r" }))).toMatchObject({ unreadable: 1 });
+  });
+});
+
+describe("lastKnownAt — die Zeit des jüngsten bekannten Ereignisses (EPIC-P117 T117.21, ADR-0155 §5)", () => {
+  it("ist die Hub-Zeit des letzten Ereignisses, nicht die Uhr des Geräts; ohne lesbares Ereignis gibt es keinen Stand", () => {
+    expect(lastKnownAt([{ ts: "2026-12-17T10:00:00.000Z" }, { ts: "2026-12-17T10:05:00.000Z" }])).toBe("2026-12-17T10:05:00.000Z");
+    expect(lastKnownAt([])).toBeNull();
+    expect(lastKnownAt([{ ts: "vorhin" }])).toBeNull();
   });
 });
 

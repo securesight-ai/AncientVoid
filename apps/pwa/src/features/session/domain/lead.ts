@@ -63,6 +63,15 @@ export function leadOf(events: readonly SessionEvent[], record: Pick<SessionReco
   return { state, movedTo, unreadable, linked };
 }
 
+/**
+ * EPIC-P117 T117.21 (ADR-0155 §5): die Hub-Zeit des jüngsten bekannten Ereignisses — offline der Zeitstempel des
+ * gezeigten Stands (K10). Sie gehört zum Stand, nicht zur Uhr des Geräts, und steht ohne Verbindung still.
+ */
+export function lastKnownAt(events: readonly Pick<SessionEvent, "ts">[]): string | null {
+  const ts = events.at(-1)?.ts;
+  return typeof ts === "string" && Number.isFinite(Date.parse(ts)) ? ts : null;
+}
+
 /** Die Kette einer Session: alles, was über `handoverFrom` mit ihr verbunden ist, in beide Richtungen (ADR-0155 §4). */
 export function leadChain(sourceId: string, all: readonly Pick<SessionRecord, "id" | "handoverFrom">[]): Set<string> {
   const chain = new Set([sourceId]);

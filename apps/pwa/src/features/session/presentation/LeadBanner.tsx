@@ -1,4 +1,5 @@
 import { useState } from "preact/hooks";
+import { fmtTime } from "../../../shared/i18n/format.ts";
 import { remoteHost } from "../../../shared/session/host.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { sessionHash } from "../application/frame.ts";
@@ -11,9 +12,11 @@ import { tSession } from "../i18n.ts";
  * EPIC-P117 T117.15 (ADR-0155 §4): die Führung im Kopf der Session — führt, wechselt, abgegeben
  * (Ziel als Link) oder „Status unklar“ mit „Führung zurückholen“. Rückverweise Quelle ↔ Ziel sind
  * klickbar. Eine Session ohne Führungskette zeigt nichts.
+ * EPIC-P117 T117.21 (ADR-0155 §5): ohne Verbindung steht der letzte bekannte Stand mit seiner Zeit da, und das
+ * Zurückholen ist wie jeder Versand gesperrt.
  */
 export function LeadBanner() {
-  const { lead, record, session, api } = useViewModel();
+  const { lead, record, session, api, online, standVon } = useViewModel();
   const host = remoteHost(session.hostId);
   const missing = useLeadMissing(lead, api);
   const [error, setError] = useState<string | null>(null);
@@ -44,8 +47,15 @@ export function LeadBanner() {
           {tSession("session.lead_open_source")}
         </a>
       )}
+      {!online && (
+        <span class="dim" data-testid="lead-offline">
+          {standVon
+            ? tSession("session.lead_saved_state_of", { time: fmtTime(standVon, { hour: "2-digit", minute: "2-digit", second: "2-digit" }) })
+            : tSession("session.lead_offline_unknown")}
+        </span>
+      )}
       {unclear && (
-        <Button disabled={busy} onClick={() => void reclaim()} class={busy ? "busy" : undefined}>
+        <Button disabled={busy || !online} onClick={() => void reclaim()} class={busy ? "busy" : undefined}>
           {tSession("session.lead_reclaim")}
         </Button>
       )}
