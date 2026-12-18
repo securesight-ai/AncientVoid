@@ -9,6 +9,9 @@ interface Row {
   turn: number;
   adapter: string;
   model: string | null;
+  /** EPIC-P117 T117.16: null on rows derived before the model source was recorded. */
+  model_source: TurnMetric["modelSource"] | null;
+  bytes: number | null;
   started_at: string;
   ended_at: string;
   duration_ms: number;
@@ -25,6 +28,9 @@ const toMetric = (r: Row): TurnMetric => ({
   turn: r.turn,
   adapter: r.adapter,
   model: r.model,
+  // A row written since T117.16 always names the source; its `bytes: null` means unknown.
+  // Rows from before carry neither field — "nicht vorhanden", not a guess.
+  ...(r.model_source !== null ? { modelSource: r.model_source, bytes: r.bytes } : {}),
   startedAt: r.started_at,
   endedAt: r.ended_at,
   durationMs: r.duration_ms,
@@ -51,10 +57,10 @@ export class TurnMetricStore implements TurnMetricStoreApi {
   replaceSession(sessionId: string, turns: readonly TurnMetric[]): void {
     this.db.prepare("DELETE FROM turn_metrics WHERE session_id = ?").run(sessionId);
     const insert = this.db.prepare(
-      "INSERT INTO turn_metrics (session_id, turn, adapter, model, started_at, ended_at, duration_ms, tokens, tokens_source, cost_usd, events, tool_calls, outcome) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO turn_metrics (session_id, turn, adapter, model, model_source, bytes, started_at, ended_at, duration_ms, tokens, tokens_source, cost_usd, events, tool_calls, outcome) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
     );
     for (const t of turns) {
-      insert.run(t.sessionId, t.turn, t.adapter, t.model, t.startedAt, t.endedAt, t.durationMs, t.tokens, t.tokensSource, t.costUsd, t.events, t.toolCalls, t.outcome);
+      insert.run(t.sessionId, t.turn, t.adapter, t.model, t.modelSource ?? null, t.bytes ?? null, t.startedAt, t.endedAt, t.durationMs, t.tokens, t.tokensSource, t.costUsd, t.events, t.toolCalls, t.outcome);
     }
   }
 
