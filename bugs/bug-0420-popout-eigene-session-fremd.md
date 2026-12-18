@@ -6,7 +6,7 @@ severity: S3
 area: pwa
 instance: dev
 commit: "e8d608bcd"
-forge: ""
+forge: "https://github.com/securesight-ai/AncientVoid/issues/1442"
 epic: "EPIC-P117"
 created: 2026-12-18
 reporter: "Abschluss EPIC-P117 (Agent); Fund aus T117.12"
@@ -144,5 +144,5 @@ Stelle entscheidet.
 ## Handoff
 
 - [ ] Datei im Index [`README.md`](README.md)
-- [ ] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
+- [x] GitHub-Issue angelegt ([#1442](https://github.com/securesight-ai/AncientVoid/issues/1442), URL in `forge:`)
 - [ ] offen lassen — kein Fix in diesem Lauf; `bugfix` übernimmt
