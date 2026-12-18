@@ -254,8 +254,11 @@ Stand 18.12.2026 nach Merge von #1440 (`main` `d2f459fcc`). Häkchen nur, wo der
   [P000](EPIC-000-testsuite-fuer-menschen.md) verschieben und hier vermerken. — 18.12.2026:
   T000.62–T000.65 in P000, Vermerk an T117.17.
 - [ ] Defekt-PRs mit Fixes-Verweis, Issues gesichtet, #1342 aktualisiert, Retro, Index und Status
-  abgeglichen, `npm run check:epics` grün. — Retro, Index und Status stehen, `check:epics` grün;
-  die Sichtung der Issues und der Kommentar in #1342 folgen im Abschluss-PR.
+  abgeglichen, `npm run check:epics` grün. — Bis auf den Fixes-Verweis erfüllt (18.12.2026): Retro,
+  Index und Status stehen, `check:epics` grün, #1342 hat den Stand als Kommentar, die Issues sind
+  gesichtet (#1374 und #1394 geschlossen, #1442, #1444 und #1445 offen). #1393 trägt
+  `Fixes #1374`; #1432 (BUG-0418) trägt keinen Fixes-Verweis, das Issue war deshalb offen
+  geblieben. Abschluss-PR #1447.
 
 ## Retro
 
