@@ -1,4 +1,4 @@
-import { terminalIo } from "./io-defaults.ts";
+import type { TerminalIo } from "./ports.ts";
 
 /**
  * ADR-0087 Nachtrag 2026-11-28: PTY-Resize ohne natives Modul. `script`
@@ -10,18 +10,18 @@ import { terminalIo } from "./io-defaults.ts";
  * EPIC-P112 T112.32: /proc + stty hinter TerminalIo.
  */
 
-async function readChildren(pid: number): Promise<string[]> {
+async function readChildren(io: TerminalIo, pid: number): Promise<string[]> {
   try {
-    const raw = await terminalIo().readFileUtf8(`/proc/${pid}/task/${pid}/children`);
+    const raw = await io.readFileUtf8(`/proc/${pid}/task/${pid}/children`);
     return raw.split(/\s+/).filter(Boolean);
   } catch {
     return [];
   }
 }
 
-async function readFd0(pid: string): Promise<string | null> {
+async function readFd0(io: TerminalIo, pid: string): Promise<string | null> {
   try {
-    return await terminalIo().readlink(`/proc/${pid}/fd/0`);
+    return await io.readlink(`/proc/${pid}/fd/0`);
   } catch {
     return null;
   }
@@ -32,9 +32,10 @@ async function readFd0(pid: string): Promise<string | null> {
  * der wirklich ein /dev/pts-N ist; Pipes (ssh-Ziele) geben null.
  */
 export async function ptySlavePath(
+  io: TerminalIo,
   pid: number,
-  children: (pid: number) => Promise<string[]> = readChildren,
-  fd0: (pid: string) => Promise<string | null> = readFd0,
+  children: (pid: number) => Promise<string[]> = (p) => readChildren(io, p),
+  fd0: (pid: string) => Promise<string | null> = (p) => readFd0(io, p),
 ): Promise<string | null> {
   for (const child of await children(pid)) {
     const link = await fd0(child);
@@ -45,10 +46,11 @@ export async function ptySlavePath(
 
 /** Fenstergröße des PTY setzen — SIGWINCH inklusive. */
 export async function resizePty(
+  io: TerminalIo,
   slave: string,
   cols: number,
   rows: number,
-  run: (args: string[]) => Promise<boolean> = (args) => terminalIo().run("stty", args),
+  run: (args: string[]) => Promise<boolean> = (args) => io.run("stty", args),
 ): Promise<boolean> {
   return run(["-F", slave, "rows", String(rows), "cols", String(cols)]);
 }

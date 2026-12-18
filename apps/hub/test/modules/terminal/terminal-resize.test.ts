@@ -101,9 +101,9 @@ describe("terminal routes (ADR-0087) — Größe, Neuzeichnen, UTF-8", () => {
     // komplett neu zeichnen; eine unveränderte Größe schickt keins.
     const sizes: [number, number][] = [];
     const real = pty.resizePty;
-    const stty = vi.spyOn(pty, "resizePty").mockImplementation(async (slave, cols, rows, run) => {
+    const stty = vi.spyOn(pty, "resizePty").mockImplementation(async (io, slave, cols, rows, run) => {
       sizes.push([cols, rows]);
-      return run ? real(slave, cols, rows, run) : real(slave, cols, rows);
+      return run ? real(io, slave, cols, rows, run) : real(io, slave, cols, rows);
     });
     await app.listen({ host: "127.0.0.1", port: 0 });
     const address = app.addresses()[0] as { address: string; port: number };
