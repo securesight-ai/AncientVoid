@@ -25,9 +25,11 @@ export function useSecondOpinionOnline(): boolean {
 }
 
 const SECOND_OPINION_META_LEER: SecondOpinionMeta = { fetchedAt: null, error: null, unknown: 0, unreadable: 0 };
+/** Dieselbe Referenz je Aufruf: `useSyncExternalStore` wertet eine neue als Wechsel und rendert endlos — Zeilen ohne `sessionRef` (Popout, fremder Host) fror das ein. */
+const SECOND_OPINION_LINKS_LEER: readonly SecondOpinionLinkDto[] = [];
 
 const OHNE: SecondOpinionStand = {
-  getLinks: () => [],
+  getLinks: () => SECOND_OPINION_LINKS_LEER,
   getMeta: () => SECOND_OPINION_META_LEER,
   subscribe: () => () => undefined,
   refresh: async () => undefined,
