@@ -252,6 +252,25 @@ Passwörter, Token und Schlüssel hält der Vermittler unter eigenem Konto; Agen
 [`zugaenge-vermittler.md`](zugaenge-vermittler.md). Antwortet der Vermittler nicht, ist das ein
 Betriebsfehler, den ein Mensch behebt — nicht durch direkten Zugriff auf die Zugangsdatei umgehen.
 
+## Zweitmeinung eines Auftrags (EPIC-P117, ADR-0155)
+
+Eine Zweitmeinung ist eine **technische Einmal-Session** in einem leeren Verzeichnis
+(`<dataDir>/second-opinion/<requestId>/`, ohne Git, ohne Arbeitsbaum); sie nimmt genau einen Auftrag und
+wird nach dem Endzustand freigegeben. Im Betrieb heißt das:
+
+- **Ziel-Verzeichnisse** unter `<dataDir>/second-opinion/` verschwinden mit `fertig`, `fehlgeschlagen` oder
+  `abgebrochen`; ein nach einem Absturz leeres Verzeichnis stört nicht und verschwindet mit dem nächsten Entfernen.
+- **Frist:** `secondOpinionTimeoutMinutes` (Standard 10) in der Konfiguration — ohne Ergebnis endet der Auftrag
+  `fehlgeschlagen { reason: "timeout" }`.
+- **Nach einem Neustart** gleicht der Hub die Aufträge beim Start aus (nur die Journale der Ziele und ihrer
+  Quellen): die Quelle bleibt lauffähig, ein unterbrochenes Ziel wird nie fortgesetzt.
+  Nachsehen: `GET /api/sessions/<id>/second-opinion` (Zustand, Grund, Ergebnis-Verweis).
+- **Nur Adapter mit `isolatedReview`** (Claude in der gemessenen Form, der Dummy) sind Ziele — die Fähigkeit
+  steht in `docs/harness-matrix.md`; ohne sie bleibt der Auftrag gesperrt.
+
+Review 2026-12-17 (Drift `apps/hub/`, `scripts/hub.sh`): Einmalwahl und Zweitmeinung fügen Routen, ein
+Konfigurationsfeld und technische Ziele hinzu; Löschen, Update und Rollback sind unverändert.
+
 ## Session außerhalb des Hubs fortsetzen (ADR-0036)
 
 Adapter mit belegtem Resume-Pfad deklarieren ihn (`capabilities().resume`).

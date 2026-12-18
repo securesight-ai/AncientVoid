@@ -15,6 +15,7 @@ import type {
   SteerInput,
   WorkplaceStatus,
 } from "../domain/session-dto.ts";
+import type { SecondOpinionPreviewDto, SecondOpinionProjectionDto, SecondOpinionSendDto, SecondOpinionStand, SecondOpinionWunsch } from "../domain/second-opinion-dto.ts";
 import type {
   CreateReviewNoteBody,
   DiffHunk,
@@ -135,6 +136,13 @@ export interface SessionClient {
     id: string,
     body: { adapter: string; model?: string; prompt: string },
   ): Promise<SessionRecord>;
+  /** EPIC-P117 T117.12 (ADR-0155 §3): die Zweitmeinung — lesen, vorschauen, senden, abbrechen. */
+  secondOpinionLinks(id: string): Promise<SecondOpinionProjectionDto>;
+  secondOpinionPreview(id: string, body: SecondOpinionWunsch): Promise<SecondOpinionPreviewDto>;
+  secondOpinionSend(id: string, body: SecondOpinionWunsch & { consent: string }): Promise<SecondOpinionSendDto>;
+  secondOpinionAbort(id: string, requestId: string): Promise<SecondOpinionSendDto>;
+  /** Der beobachtbare Stand der Aufträge einer Quelle — frisch gehalten, solange einer offen ist; offline der letzte Stand (K10). */
+  secondOpinionStand(id: string): SecondOpinionStand;
   /** EPIC-P117 T117.15: „Hier weiterarbeiten“ — der fünf stufige Führungswechsel (ADR-0155 §4), `lead: true`. */
   handoverLead(
     id: string,

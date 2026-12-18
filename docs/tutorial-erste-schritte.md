@@ -11,7 +11,9 @@ Stop-Knopf heißt „Stop“, nicht „Stopp“). Der Erststart führt vom Setup
 zur ersten Session mit dem eingebauten Übungsagenten. Titel und ursprünglicher
 Auftrag lassen sich durch Antippen im Sitzungskopf vollständig lesen. In der
 Übersicht bleiben die Karten unverändert; verfügbare VCS-Kürzel sitzen unten
-links und öffnen die Session-Registerkarte oder die externe Forge.
+links und öffnen die Session-Registerkarte oder die externe Forge; die Einmalwahl im Composer (T117.6)
+und die Zweitmeinung an Antwort und Diff (T117.12) sind Aktionen in der laufenden Sitzung und ändern den
+Erststart nicht).
 
 Ziel: Du hast einen laufenden Hub, dein Handy zeigt ihn an, und du hast von
 dort aus eine Nachricht an eine laufende Agent-Session geschickt. Wir nehmen

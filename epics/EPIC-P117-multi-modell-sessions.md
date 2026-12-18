@@ -164,7 +164,7 @@ Ein übersprungener Fall bleibt offen.
 - [x] **T117.9** Nach 8, Freigabe (K5/K7, AC5/6). Vorschau und Versand serverseitig an §3.3 binden. `review-consent.integration.test.ts` zählt null Aufrufe bei geänderter Revision, Zielwechsel, Secret oder widerrufenem Zugriff. Umgesetzt 17.12.2026: PR #1392.
 - [x] **T117.10** Nach 9, isoliertes Ziel (K8, AC6). Für einen belegten Adapter ausführbare Werkzeuge und Arbeitsbaumzugriff technisch ausschließen. `review-isolation.integration.test.ts` prüft Schreibversuch auf eine Testdatei, Lesefalle außerhalb der Auswahl und gesperrten Adapter. Umgesetzt 17.12.2026: PR #1407.
 - [x] **T117.11** Nach 10, Review-Lebenszyklus (K7/K8, AC4/7). Lesenden Auftrag starten, Ergebnis referenzieren und nur diesen Auftrag abbrechen. `review-session.integration.test.ts` prüft Quelle, Timeout und verspätetes Ergebnis. Keine Übergabe auslösen. Umgesetzt 17.12.2026: PR #1411.
-- [ ] **T117.12** Nach 11, PWA (K2/K10, AC3/7). Aktion an Nachricht und Diff, Vorschau, Blindwahl, Abbruch, Herkunft und Ergebnis implementieren. `second-opinion.spec.ts` prüft beide Einstiege, Reload und veralteten Diff.
+- [x] **T117.12** Nach 11, PWA (K2/K10, AC3/7). Aktion an Nachricht und Diff, Vorschau, Blindwahl, Abbruch, Herkunft und Ergebnis implementieren. `second-opinion.spec.ts` prüft beide Einstiege, Reload und veralteten Diff. Umgesetzt 18.12.2026: PR #1440.
 
 ### C — Übergabe und Rückkehr
 

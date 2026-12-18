@@ -16,6 +16,10 @@ import { useReviewOutbox } from "./use-review-outbox.ts";
 import { codeHash } from "../domain/session-link.ts";
 import { addSource } from "../application/shell-kit.ts";
 import { tSession } from "../i18n.ts";
+import { useSecondOpinionLinks } from "../application/use-second-opinion.ts";
+import { secondOpinionAtDiff } from "../domain/second-opinion-dto.ts";
+import { SecondOpinionAction } from "./SecondOpinionAction.tsx";
+import { SecondOpinionCard } from "./SecondOpinionCard.tsx";
 
 /**
  * EPIC-P36 / ADR-0055: Review-Notizen um die bestehende Diff-Ansicht.
@@ -43,6 +47,8 @@ export function DiffReview({ diff, session }: { diff: SessionDiffResult | null; 
   const [sessions, setSessions] = useState<SessionRecord[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const online = typeof navigator === "undefined" ? true : navigator.onLine;
+  const secondOpinions = useSecondOpinionLinks(session.id);
+  const diffStand = diff?.headSha ? { baseRef: diff.baseRef, headSha: diff.headSha } : null;
 
   const refresh = useCallback(async () => {
     try {
@@ -181,7 +187,13 @@ export function DiffReview({ diff, session }: { diff: SessionDiffResult | null; 
         )}
       </div>
 
+      {/* EPIC-P117 T117.12: Zweitmeinung zu diesem Diff-Stand — die Taste und die Karten ihrer Aufträge. */}
+      <SecondOpinionAction sessionId={session.id} kind="diff" subject={diffStand} disabledReason={tSession("session.so_no_diff")} />
+
       <DiffPane diff={diff} sessionId={session.id} review={hooks} />
+      {secondOpinionAtDiff(secondOpinions).map((link) => (
+        <SecondOpinionCard key={link.requestId} sessionId={session.id} requestId={link.requestId} />
+      ))}
 
       <section class="review-panel">
         <h3>

@@ -27,6 +27,8 @@ import type {
   SteerInput,
   WorkplaceStatus,
 } from "../domain/session-dto.ts";
+import type { SecondOpinionPreviewDto, SecondOpinionProjectionDto, SecondOpinionSendDto, SecondOpinionWunsch } from "../domain/second-opinion-dto.ts";
+import { secondOpinionStand } from "./second-opinion-store.ts";
 import type {
   CreateReviewNoteBody,
   DiffHunk,
@@ -65,7 +67,7 @@ function approvalDecided(r: ApprovalRequest): ApprovalRequest {
 /** Feature-eigene Session-HTTP-Methoden (T101.25, erweitert T112.104). */
 export function createSessionHttpClient(hostId?: string | null): SessionClient {
   const P = prefixFor(hostId);
-  return {
+  const client: SessionClient = {
 /** EPIC-P67 T67.8: Messung + Probelauf je Session (K10-Stand: lastSyncedAt offline lesbar). */
 mainSyncCheck: (sessionId: string) =>
   api<MainSyncCheckDto>(P(`/api/sessions/${encodeURIComponent(sessionId)}/main-sync`)),
@@ -175,6 +177,15 @@ sessionPc: (id: string) => api<PcState>(P(`/api/sessions/${id}/pc`)),
 handoverDraft: (id: string) =>
   api<{ prompt: string; adapter: string; model: string | null; reason: { category: string; title: string; detail: string } | null }>(P(`/api/sessions/${id}/handover`)),
 handover: (id: string, body: { adapter: string; model?: string; prompt: string }) => api<SessionRecord>(P(`/api/sessions/${id}/handover`), { method: "POST", body: JSON.stringify(body) }),
+/** EPIC-P117 T117.12 (ADR-0155 §3): Aufträge der Zweitmeinung — der Abbruch trägt einen leeren JSON-Körper (Fastify weist Content-Type ohne Körper ab). */
+secondOpinionLinks: (id: string) => api<SecondOpinionProjectionDto>(P(`/api/sessions/${id}/second-opinion`)),
+secondOpinionPreview: (id: string, body: SecondOpinionWunsch) =>
+  api<SecondOpinionPreviewDto>(P(`/api/sessions/${id}/second-opinion/preview`), { method: "POST", body: JSON.stringify(body) }),
+secondOpinionSend: (id: string, body: SecondOpinionWunsch & { consent: string }) =>
+  api<SecondOpinionSendDto>(P(`/api/sessions/${id}/second-opinion`), { method: "POST", body: JSON.stringify(body) }),
+secondOpinionAbort: (id: string, requestId: string) =>
+  api<SecondOpinionSendDto>(P(`/api/sessions/${id}/second-opinion/${encodeURIComponent(requestId)}/abort`), { method: "POST", body: "{}" }),
+secondOpinionStand: (id: string) => secondOpinionStand(id, () => client.secondOpinionLinks(id)),
 /** EPIC-P117 T117.15: der Führungsweg derselben Route — `lead: true` mit Auftrags-ID; die Antwort nennt die Session, die jetzt führt. */
 handoverLead: (id: string, body: { requestId: string; target: LeadTarget; prompt: string }) =>
   api<{ requestId: string; from: string; to: string; state: "arrived" }>(P(`/api/sessions/${id}/handover`), {
@@ -315,6 +326,7 @@ workspaceRetry: (id: string) =>
 workspacePreviewTicket: (id: string, serviceId: string) =>
   api<WorkspacePreviewTicket>(P(`/api/sessions/${id}/workspace/services/${encodeURIComponent(serviceId)}/preview-ticket`), { method: "POST", body: "{}" }),
 /** Die Proxy-Basis für iframes: Ticket statt Bearer (ADR-0051 §6). */
-workspaceProxyBase: (id: string, serviceId: string) => P(`/api/sessions/${id}/workspace/services/${encodeURIComponent(serviceId)}/proxy`)
+workspaceProxyBase: (id: string, serviceId: string) => P(`/api/sessions/${id}/workspace/services/${encodeURIComponent(serviceId)}/proxy`),
   };
+  return client;
 }

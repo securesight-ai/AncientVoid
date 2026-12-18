@@ -48,6 +48,28 @@ const flag = (name) => {
   const i = argv.indexOf(name);
   return i >= 0 ? argv[i + 1] : undefined;
 };
+// EPIC-P117 T117.12 (ADR-0155 §3): the isolated second opinion — the prompt as an argument in the
+// measured form (`--tools "" … --permission-mode dontAsk`, T117.10). The stand-in answers with the init
+// line of the measurement (no tools, no MCP servers, dontAsk, built-in plugins only), one answer and one
+// result, and ends with the turn like the real one-shot process.
+if (argv.includes("--tools")) {
+  const soModel = flag("--model") ?? "claude-sonnet-5";
+  const soSession = randomUUID();
+  const text = `Zweitmeinung (Stub): Die Antwort der Quelle ist schlüssig — geprüft ohne Werkzeuge und ohne Arbeitsbaum.`;
+  // SO_TRAEGE in der Auswahl (die Antwort der Quelle trägt es): das Ziel braucht 60 s — der Auftrag bleibt offen.
+  if (String(argv[argv.indexOf("-p") + 1]).includes("SO_TRAEGE")) await new Promise((r) => setTimeout(r, 60_000));
+  process.stdout.write(
+    [
+      { type: "system", subtype: "init", cwd: process.cwd(), session_id: soSession, tools: [], mcp_servers: [], model: soModel, permissionMode: "dontAsk", claude_code_version: "2.1.351", plugins: [{ name: "cc-plugin-agents-md", path: "builtin", source: "cc-plugin-agents-md@builtin" }] },
+      { type: "assistant", message: { model: soModel, id: `msg_${randomUUID()}`, role: "assistant", content: [{ type: "text", text }] }, session_id: soSession },
+      { type: "result", subtype: "success", is_error: false, result: text, session_id: soSession, duration_ms: 5, num_turns: 1, total_cost_usd: 0, usage: { input_tokens: 3, output_tokens: 6 } },
+    ]
+      .map((line) => `${JSON.stringify(line)}\n`)
+      .join(""),
+  );
+  process.exit(0);
+}
+
 // ADR-0155 §2 (EPIC-P117): the one-turn process — `--resume <id> --model B <prompt>` — carries
 // its prompt as an argument and has no `--input-format`; it answers once and ends with the turn.
 const oneShot = flag("--input-format") === undefined;

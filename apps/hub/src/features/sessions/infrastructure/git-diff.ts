@@ -15,6 +15,14 @@ export interface CommitMeta {
   subject: string;
 }
 
+/** HEAD des Arbeitsorts — der Stand, den der Bezug einer Zweitmeinung mit `headSha` nennt (ADR-0155 §1). Ohne Commit gibt es keinen (Wurf). */
+export async function gitHeadSha(workdir: string): Promise<string> {
+  const { stdout } = await execFileAsync("git", ["-C", workdir, "rev-parse", "--verify", "HEAD"], { timeout: 5000 });
+  const sha = stdout.trim();
+  if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error(`kein Commit im Arbeitsort ${workdir}`);
+  return sha;
+}
+
 /** `git log baseRef..HEAD` als Metadaten-Liste, ältester zuerst. Schlägt in
  * einem Repo ohne jeden Commit fehl — Aufrufer fängt das (hier: über den
  * gemeinsamen try/catch in getSessionDiff). */

@@ -38,13 +38,15 @@ export function createHttp(deps: HttpDeps): Http {
       const body = (await res.json().catch(() => ({}))) as {
         error?: string;
         detail?: string;
+        /** EPIC-P117: Satz des Hubs für die Oberfläche (etwa der Grund einer veralteten Freigabe). */
+        message?: string;
         code?: string;
       };
       // EPIC-P61 / ADR-0101: strukturierter code -> Katalogschlüssel error.<code>;
       // unbekannter Code zeigt den Hub-Text unverändert.
       throw Object.assign(
         new Error(errorText(body.code, body.error ?? body.detail ?? `${res.status} ${res.statusText}`)),
-        { status: res.status, code: body.code },
+        { status: res.status, code: body.code, error: body.error, detail: body.message ?? body.detail },
       );
     }
     return res;
