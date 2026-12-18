@@ -1,7 +1,7 @@
 ---
 id: BUG-0336
 slug: terminal-r-frame-ohne-groessenwechsel
-status: open
+status: done
 severity: S3
 area: hub
 instance: dev
@@ -69,3 +69,7 @@ identisch mit dem Repaint-Nachtrag (BUG-0332) und wird damit vereinfacht:
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
 - [ ] `bugfix` oder offen lassen
+
+## Behoben
+
+Jedes `r`-Frame mit der geltenden Größe löst jetzt das Neuzeichnen aus (Reihe kurz weg, wieder her: zwei SIGWINCH), `session.size` startet mit der Anfangsgröße. Test: `terminal-resize.test.ts` (BUG-0336).

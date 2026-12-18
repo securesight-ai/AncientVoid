@@ -5,6 +5,7 @@ import {
   createLongPress,
   effectiveZoom,
   needsZoomFix,
+  runKeepingFocus,
   toLayoutPoint,
 } from "../../../src/features/terminal/presentation/terminal-pointer.ts";
 
@@ -93,5 +94,35 @@ describe("createLongPress", () => {
   it("Standard: 450 ms Haltdauer, 10 px Slop", () => {
     expect(LONG_PRESS_MS).toBe(450);
     expect(TOUCH_SLOP_PX).toBe(10);
+  });
+});
+
+/** BUG-0335: die Auswahl-Geste darf den Fokus nicht ändern (keine Bildschirmtastatur, kein Resize). */
+describe("runKeepingFocus", () => {
+  const field = () => ({ focus: vi.fn(), blur: vi.fn() });
+
+  it("stellt den vorherigen Fokus wieder her, wenn xterm die Textarea fokussiert", () => {
+    const input = field();
+    const textarea = field();
+    const doc = { activeElement: input as unknown, body: {} };
+    runKeepingFocus(doc, () => { doc.activeElement = textarea; });
+    expect(input.focus).toHaveBeenCalledWith({ preventScroll: true });
+    expect(textarea.blur).not.toHaveBeenCalled();
+  });
+
+  it("nimmt der Textarea den Fokus, wenn vorher nichts (der body) fokussiert war", () => {
+    const body = {};
+    const textarea = field();
+    const doc = { activeElement: body as unknown, body };
+    runKeepingFocus(doc, () => { doc.activeElement = textarea; });
+    expect(textarea.blur).toHaveBeenCalledTimes(1);
+  });
+
+  it("lässt einen unveränderten Fokus in Ruhe", () => {
+    const textarea = field();
+    const doc = { activeElement: textarea as unknown, body: {} };
+    runKeepingFocus(doc, () => undefined);
+    expect(textarea.focus).not.toHaveBeenCalled();
+    expect(textarea.blur).not.toHaveBeenCalled();
   });
 });

@@ -123,6 +123,25 @@ export interface TerminalPointerTarget {
   selectMode?: () => boolean;
 }
 
+interface FocusLike {
+  focus?: (options?: { preventScroll?: boolean }) => void;
+  blur?: () => void;
+}
+
+/**
+ * BUG-0335: xterm fokussiert seine Textarea bei *jedem* mousedown — auch beim synthetischen der
+ * Auswahl-Geste. Am Handy öffnet das die Tastatur, `fit()` ändert die Zeilen, und xterm löscht die
+ * Auswahl. Die Geste führt `run` aus und stellt den Fokus danach so wieder her, wie er vorher war.
+ */
+export function runKeepingFocus(doc: { activeElement: unknown; body?: unknown }, run: () => void): void {
+  const before = doc.activeElement as FocusLike | null;
+  run();
+  const after = doc.activeElement as FocusLike | null;
+  if (after === before) return;
+  if (before && before !== doc.body && typeof before.focus === "function") before.focus({ preventScroll: true });
+  else after?.blur?.();
+}
+
 /** Ereignisse, deren Koordinaten xterm in Zellen umrechnet. */
 const MOUSE_TYPES = ["mousedown", "mousemove", "mouseup", "auxclick", "contextmenu"] as const;
 
@@ -218,7 +237,7 @@ export function installTerminalPointer({ host, screen, mouseTracking, selectMode
     active = true;
     forced = mouseTracking?.() ?? false;
     last = p;
-    fire("mousedown", screen, p, { detail: 2, button: 0, buttons: 1, shiftKey: forced, altKey: forced });
+    runKeepingFocus(doc, () => fire("mousedown", screen, p, { detail: 2, button: 0, buttons: 1, shiftKey: forced, altKey: forced }));
   };
   const gesture = createLongPress(begin);
   const touchPoint = (ev: TouchEvent): Point | null => {
