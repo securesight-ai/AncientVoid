@@ -15,7 +15,7 @@ import { mkdtempSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { HubDatabase } from "../apps/hub/src/composition/db.ts";
-import { MediaJobs, defaultMediaIo } from "../apps/hub/src/features/media/index.ts";
+import { MediaJobs, createSqliteMediaJobs, defaultMediaIo } from "../apps/hub/src/features/media/index.ts";
 import { wireAttachments } from "../apps/hub/src/composition/attachments.ts";
 
 const out = process.argv[2] ?? join(tmpdir(), "messlauf-media.json");
@@ -34,7 +34,7 @@ const TOO_LONG = "https://www.youtube.com/watch?v=gEroPpvQyNc";
 const root = mkdtempSync(join(tmpdir(), "ancientvoid-messlauf-media-"));
 const db = new HubDatabase(join(root, "hub.db"));
 const attachments = wireAttachments({ db, dataDir: join(root, "attachments"), extractOptions: () => ({}) });
-const media = new MediaJobs(db, {
+const media = new MediaJobs(createSqliteMediaJobs(db), {
   dir: join(root, "media"),
   attachments,
   stt: { url: STT_URL, timeoutMs: 15 * 60_000 },
