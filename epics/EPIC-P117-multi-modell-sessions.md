@@ -174,7 +174,7 @@ Ein übersprungener Fall bleibt offen.
 
 ### D — Wirkung und Routing
 
-- [ ] **T117.16** Nach 6, 12 und 15, P56-Auswertung (K5/K7, AC9). Je technischer Zug einmal Modellquelle, Tokens, Dauer und übertragene Bytes ausweisen. `session-usage-links.test.ts` prüft Spiegelung, fehlende Werte und Replay. Keine Kostenschätzung ohne Datenbasis.
+- [x] **T117.16** Nach 6, 12 und 15, P56-Auswertung (K5/K7, AC9). Je technischer Zug einmal Modellquelle, Tokens, Dauer und übertragene Bytes ausweisen. `session-usage-links.test.ts` prüft Spiegelung, fehlende Werte und Replay. Keine Kostenschätzung ohne Datenbasis. Umgesetzt 18.12.2026: PR #1441.
 - [ ] **T117.17** Nach 16, P90-Vergleich (K7/K8, AC10). Vergleich aus §5 durchführen und datierten Bericht in docs/ verlinken. Lokale Aufbereitung aus P89 nur bei vorhandenem Modell als eigene Variante ausweisen.
 - [ ] **T117.18** Nach 17 und verfügbarer P102-Entscheidungsfunktion (K7, AC11). Empfehlung mit Grund, Kontingent und manueller Übersteuerung anbieten. `session-routing.test.ts` prüft abwesenden Router und verbotene Ziele. Kein zweiter Router.
 - [ ] **T117.19** Nach 18 und positiver Auswertung (K7/K8, AC11). Opt-in nur für freigegebene native Einzelzüge. `session-routing.spec.ts` prüft Standard „Manuell“, Empfehlung, Opt-in, Widerruf und erschöpftes Kontingent. Anbieterwechsel bleibt bestätigungspflichtig.
