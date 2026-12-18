@@ -17,6 +17,17 @@ import { createSessionManager } from "../../../../../apps/hub/test/support/sessi
  * Bewiesen wird hier beides: (1) die Frames kommen beim Client an, (2) sie werden
  * NICHT persistiert — der Block bleibt das einzige dauerhafte Ereignis (K5/K7).
  */
+/** BUG-0367: auf den Zustand warten statt ein festes Zeitfenster zu reißen — unter Last kommen Frames später. */
+async function until(check: () => boolean | Promise<boolean>, label: string): Promise<void> {
+  const stop = Date.now() + 10_000;
+  while (!(await check())) {
+    if (Date.now() > stop) throw new Error(`timeout: ${label}`);
+    await new Promise((r) => setTimeout(r, 20));
+  }
+}
+const streamFrames = (sent: unknown[]) =>
+  sent.filter((m) => (m as { type?: string }).type === "stream").flatMap((m) => (m as { frames: { text: string; stream: string; final: boolean }[] }).frames);
+
 function fakeSocket() {
   const sent: unknown[] = [];
   const handlers = new Map<string, ((...args: unknown[]) => void)[]>();
@@ -61,7 +72,7 @@ describe("Live-Frames im Hub (BUG-0178, ADR-0083)", () => {
     try {
       const { socket, sent } = fakeSocket();
       createTailHandler(sessions)(socket, { params: { id: record.id } });
-      await new Promise((r) => setTimeout(r, 600));
+      await until(() => streamFrames(sent).some((f) => f.stream === "assistant" && f.final), "finaler Assistenten-Frame");
       const frameMsgs = sent.filter((m) => (m as { type?: string }).type === "stream") as {
         sessionId: string;
         frames: { text: string; seq: number; final: boolean; stream: string }[];
@@ -81,7 +92,7 @@ describe("Live-Frames im Hub (BUG-0178, ADR-0083)", () => {
     try {
       const { socket, sent } = fakeSocket();
       createTailHandler(sessions)(socket, { params: { id: record.id } });
-      await new Promise((r) => setTimeout(r, 600));
+      await until(async () => streamFrames(sent).length > 0 && (await sessions.tail(record.id, 0, 200)).some((e) => e.type === "assistant"), "Frames und gespeicherter Block");
       const stored = await sessions.tail(record.id, 0, 200);
       const assistant = stored.filter((e) => e.type === "assistant");
       expect(assistant.length).toBeGreaterThan(0);
@@ -106,7 +117,7 @@ describe("Live-Frames im Hub (BUG-0178, ADR-0083)", () => {
     try {
       const { socket, sent } = fakeSocket();
       createTailHandler(sessions)(socket, { params: { id: record.id } });
-      await new Promise((r) => setTimeout(r, 600));
+      await until(async () => streamFrames(sent).length > 0 && (await sessions.tail(record.id, 0, 200)).some((e) => e.type === "assistant"), "gute Frames und gespeicherter Block");
       const all = sent
         .filter((m) => (m as { type?: string }).type === "stream")
         .flatMap((m) => (m as { frames: { text: string; stream: string; turnId: string }[] }).frames);
@@ -124,7 +135,8 @@ describe("Live-Frames im Hub (BUG-0178, ADR-0083)", () => {
     try {
       const { socket, sent } = fakeSocket();
       createTailHandler(sessions)(socket, { params: { id: record.id } });
-      await new Promise((r) => setTimeout(r, 600));
+      await until(async () => (await sessions.tail(record.id, 0, 200)).some((e) => e.type === "assistant"), "Lauf beendet");
+      await new Promise((r) => setTimeout(r, 200)); // Negativ: Abwesenheit lässt sich nur mit einer Frist belegen
       expect(sent.some((m) => (m as { type?: string }).type === "stream")).toBe(false);
       expect(sent.some((m) => (m as { type?: string }).type === "events")).toBe(true);
     } finally {
