@@ -1,7 +1,7 @@
 import { secretGuard, ToolAssessment, type ApprovalClass, type ApprovalRequest, type ApprovalStatus } from "@ancientvoid/contracts";
 import type { Hasher } from "./hasher.ts";
 import type { Ids } from "./ids.ts";
-import type { ApprovalsDb } from "./ports.ts";
+import type { ApprovalRecord, ApprovalRepository } from "./ports.ts";
 import type { DecideResult, ApprovalDecisionListener } from "./decision-types.ts";
 import type { ApprovalsApi } from "./api.ts";
 
@@ -15,60 +15,42 @@ import type { ApprovalsApi } from "./api.ts";
 
 const DEFAULT_TIMEOUT_MS = 60_000; // EPIC-P2 §5 AC-P2-6: "60 s konfigurierbar"
 
-interface ApprovalRow {
-  id: string;
-  session_id: string;
-  class: string;
-  action: string;
-  summary: string;
-  created_at: string;
-  timeout_at: string;
-  status: string;
-  reason_required: number;
-  reason: string | null;
-  decided_at: string | null;
-  decided_by_label: string | null;
-  signature: string | null;
-  payload_hash?: string | null;
-  assessment?: string | null;
-}
-
 function parseAssessment(raw: string | null | undefined): ToolAssessment | null {
   if (!raw) return null;
   const parsed = ToolAssessment.safeParse(JSON.parse(raw));
   return parsed.success ? parsed.data : null;
 }
 
-function rowToRequest(row: ApprovalRow): ApprovalRequest {
+function rowToRequest(row: ApprovalRecord): ApprovalRequest {
   return {
     id: row.id,
-    sessionId: row.session_id,
+    sessionId: row.sessionId,
     class: row.class as ApprovalClass,
     action: row.action,
     summary: row.summary,
-    createdAt: row.created_at,
-    timeoutAt: row.timeout_at,
+    createdAt: row.createdAt,
+    timeoutAt: row.timeoutAt,
     status: row.status as ApprovalStatus,
-    reasonRequired: row.reason_required === 1,
+    reasonRequired: row.reasonRequired,
     reason: row.reason,
-    decidedAt: row.decided_at,
-    decidedByLabel: row.decided_by_label,
+    decidedAt: row.decidedAt,
+    decidedByLabel: row.decidedByLabel,
     signature: row.signature,
-    payloadHash: row.payload_hash ?? null,
+    payloadHash: row.payloadHash,
     assessment: parseAssessment(row.assessment),
   };
 }
 
 /** EPIC-P101 T101.19: Rückweg sessions ← approvals (Abonnement statt Route-Callback). */
 export class ApprovalService implements ApprovalsApi {
-  private readonly db: ApprovalsDb;
+  private readonly repo: ApprovalRepository;
   private readonly ids: Ids;
   private readonly hasher: Hasher;
   private readonly timeoutMs: number;
   private readonly decisionListeners: ApprovalDecisionListener[] = [];
 
-  constructor(db: ApprovalsDb, timeoutMs: number = DEFAULT_TIMEOUT_MS, ids: Ids, hasher: Hasher) {
-    this.db = db;
+  constructor(repo: ApprovalRepository, timeoutMs: number = DEFAULT_TIMEOUT_MS, ids: Ids, hasher: Hasher) {
+    this.repo = repo;
     this.ids = ids;
     this.hasher = hasher;
     this.timeoutMs = timeoutMs;
@@ -120,71 +102,45 @@ export class ApprovalService implements ApprovalsApi {
     assessment: ToolAssessment | null = null,
   ): ApprovalRequest {
     const now = new Date();
-    const row: ApprovalRow = {
+    const row: ApprovalRecord = {
       id: this.ids.newId(),
-      session_id: sessionId,
+      sessionId,
       class: cls,
       action,
       summary: secretGuard.redact(summary),
-      created_at: now.toISOString(),
-      timeout_at: new Date(now.getTime() + timeoutMs).toISOString(),
+      createdAt: now.toISOString(),
+      timeoutAt: new Date(now.getTime() + timeoutMs).toISOString(),
       status: "pending",
-      reason_required: cls === "destructive" || reasonRequired ? 1 : 0,
+      reasonRequired: cls === "destructive" || reasonRequired,
       reason: null,
-      decided_at: null,
-      decided_by_label: null,
+      decidedAt: null,
+      decidedByLabel: null,
       signature: null,
+      payloadHash: null,
       assessment: assessment ? JSON.stringify(assessment) : null,
     };
-    this.db
-      .prepare(
-        `INSERT INTO approvals (id, session_id, class, action, summary, created_at, timeout_at, status, reason_required, reason, decided_at, decided_by_label, signature, assessment)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .run(
-        row.id,
-        row.session_id,
-        row.class,
-        row.action,
-        row.summary,
-        row.created_at,
-        row.timeout_at,
-        row.status,
-        row.reason_required,
-        row.reason,
-        row.decided_at,
-        row.decided_by_label,
-        row.signature,
-        row.assessment ?? null,
-      );
+    this.repo.insert(row);
     return rowToRequest(row);
   }
 
   /** Fail-closed timeout: reads never return a stale "pending" past its
    * deadline — the transition to `timed_out` is applied (and persisted)
    * before the value is ever handed back, not left for a caller to notice. */
-  private resolveIfExpired(row: ApprovalRow): ApprovalRow {
+  private resolveIfExpired(row: ApprovalRecord): ApprovalRecord {
     if (row.status !== "pending") return row;
-    if (new Date(row.timeout_at).getTime() > Date.now()) return row;
-    this.db
-      .prepare("UPDATE approvals SET status = 'timed_out', decided_at = ? WHERE id = ?")
-      .run(new Date().toISOString(), row.id);
-    return { ...row, status: "timed_out", decided_at: new Date().toISOString() };
+    if (new Date(row.timeoutAt).getTime() > Date.now()) return row;
+    const at = new Date().toISOString();
+    this.repo.markTimedOut(row.id, at);
+    return { ...row, status: "timed_out", decidedAt: at };
   }
 
   get(id: string): ApprovalRequest | undefined {
-    const row = this.db.prepare("SELECT * FROM approvals WHERE id = ?").get(id) as unknown as ApprovalRow | undefined;
-    if (!row) return undefined;
-    return rowToRequest(this.resolveIfExpired(row));
+    const row = this.repo.find(id);
+    return row && rowToRequest(this.resolveIfExpired(row));
   }
 
   list(status?: ApprovalStatus): ApprovalRequest[] {
-    const rows = (
-      status
-        ? (this.db.prepare("SELECT * FROM approvals WHERE status = ? ORDER BY created_at DESC").all(status) as unknown as ApprovalRow[])
-        : (this.db.prepare("SELECT * FROM approvals ORDER BY created_at DESC").all() as unknown as ApprovalRow[])
-    ).map((r) => this.resolveIfExpired(r));
-    return rows.map(rowToRequest);
+    return this.repo.list(status).map((r) => rowToRequest(this.resolveIfExpired(r)));
   }
 
   /** Optional periodic hygiene (see ADR-0007) — the lazy check in
@@ -192,7 +148,7 @@ export class ApprovalService implements ApprovalsApi {
    * this just avoids a request that's never read again sitting stale in
    * the table forever. */
   sweepExpired(): number {
-    const pending = this.db.prepare("SELECT * FROM approvals WHERE status = 'pending'").all() as unknown as ApprovalRow[];
+    const pending = this.repo.pending();
     let swept = 0;
     for (const row of pending) {
       const resolved = this.resolveIfExpired(row);
@@ -240,11 +196,7 @@ export class ApprovalService implements ApprovalsApi {
       rawDeviceToken,
       ApprovalService.canonicalPayload(id, current.sessionId, decision, finalReason, decidedAt, current.payloadHash ?? null),
     );
-    this.db
-      .prepare(
-        "UPDATE approvals SET status = ?, reason = ?, decided_at = ?, decided_by_label = ?, signature = ? WHERE id = ?",
-      )
-      .run(status, finalReason, decidedAt, deviceLabel, signature, id);
+    this.repo.decide(id, { status, reason: finalReason, decidedAt, decidedByLabel: deviceLabel, signature });
     const request = this.get(id)!;
     this.emitDecision(request, deviceLabel);
     return { ok: true, request };
@@ -280,11 +232,7 @@ export class ApprovalService implements ApprovalsApi {
     const decidedAt = new Date().toISOString();
     const status: ApprovalStatus = decision === "approve" ? "approved" : "rejected";
     const finalReason = reason?.trim() ? reason.trim() : null;
-    this.db
-      .prepare(
-        "UPDATE approvals SET status = ?, reason = ?, decided_at = ?, decided_by_label = ?, signature = ? WHERE id = ?",
-      )
-      .run(status, finalReason, decidedAt, deviceLabel, verifiedAssertionFingerprint, id);
+    this.repo.decide(id, { status, reason: finalReason, decidedAt, decidedByLabel: deviceLabel, signature: verifiedAssertionFingerprint });
     const request = this.get(id)!;
     this.emitDecision(request, deviceLabel);
     return { ok: true, request };
