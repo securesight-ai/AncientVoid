@@ -53,7 +53,7 @@ function clampInt(raw: string | undefined, fallback: number, max: number): numbe
 /** Local project search over qmd (T3.8) plus the hub-wide session-text
  * search (Nachschärfe 2026-11-22). */
 export function registerSearchRoutes(app: FastifyInstance, ctx: SearchRouteDeps): void {
-  const { deps, projectRoots, indexingInFlight } = ctx;
+  const { deps, projectRoots, indexingInFlight, io } = ctx;
 
   // T3.8 (EPIC-P3 §3 "Sprachsuche"): read-class, no approval needed — a
   // search never changes anything. All three routes validate `project`
@@ -61,30 +61,30 @@ export function registerSearchRoutes(app: FastifyInstance, ctx: SearchRouteDeps)
   app.get("/api/search/status", async (req, reply) => {
     const { project } = req.query as { project?: string };
     if (!project) return reply.code(400).send({ error: "project query param required" });
-    if (!(await isProjectPathAllowed(project, projectRoots))) {
+    if (!(await isProjectPathAllowed(project, projectRoots, io))) {
       return reply.code(422).send({ error: "project path is outside the configured projectRoots" });
     }
-    return indexStatus(project);
+    return indexStatus(project, io);
   });
 
 
   app.get("/api/search", async (req, reply) => {
     const { project, q } = req.query as { project?: string; q?: string };
     if (!project || !q) return reply.code(400).send({ error: "project and q query params required" });
-    if (!(await isProjectPathAllowed(project, projectRoots))) {
+    if (!(await isProjectPathAllowed(project, projectRoots, io))) {
       return reply.code(422).send({ error: "project path is outside the configured projectRoots" });
     }
     // BUG (Suche, 2026-11-22): ohne qmd war die Suchansicht bisher tot (501).
     // Die Dokumente liegen im Projekt — der lokale Durchlauf findet sie auch
     // ohne CLI, und `engine:"local"` sagt ehrlich, welche Stufe geantwortet hat.
     const excludeRelDirs = deps.dataDir ? [relativeDataDir(project, deps.dataDir)].filter((d): d is string => d !== undefined) : [];
-    if (!(await isQmdAvailable())) {
-      return { status: "ready", engine: "local", results: await searchProjectLocal(project, q, 8, excludeRelDirs) };
+    if (!(await isQmdAvailable(io))) {
+      return { status: "ready", engine: "local", results: await searchProjectLocal(project, q, 8, excludeRelDirs, io) };
     }
-    const status = await indexStatus(project);
+    const status = await indexStatus(project, io);
     if (!status.indexed) {
       if (!indexingInFlight.has(project)) {
-        const job = ensureIndexed(project).finally(() => indexingInFlight.delete(project));
+        const job = ensureIndexed(project, io).finally(() => indexingInFlight.delete(project));
         indexingInFlight.set(project, job);
         job.catch((err) => req.log.error({ err, project }, "search index build failed"));
       }
@@ -94,7 +94,7 @@ export function registerSearchRoutes(app: FastifyInstance, ctx: SearchRouteDeps)
       // BUG-0014: exclude the hub's own dataDir (worktree copies of every
       // real markdown file) when it happens to live inside the searched
       // project — a real, ordinary setup, not a contrived edge case.
-      const results = await searchProject(project, q, 5, excludeRelDirs);
+      const results = await searchProject(project, q, 5, excludeRelDirs, io);
       return { status: "ready", engine: "qmd", results };
     } catch (err) {
       return reply.code(500).send({ error: err instanceof Error ? err.message : "search failed" });
@@ -109,7 +109,7 @@ export function registerSearchRoutes(app: FastifyInstance, ctx: SearchRouteDeps)
     const q = p.q?.trim() ?? "";
     if (!q) return reply.code(400).send({ error: "q query param required" });
     if (q.length > TranscriptQueryLimits.maxChars) return reply.code(400).send({ error: `q is longer than ${TranscriptQueryLimits.maxChars} characters` });
-    if ((p.project || p.projectUnder) && !(await isProjectPathAllowed(p.project ?? p.projectUnder!, projectRoots))) {
+    if ((p.project || p.projectUnder) && !(await isProjectPathAllowed(p.project ?? p.projectUnder!, projectRoots, io))) {
       return reply.code(422).send({ error: "project path is outside the configured projectRoots" });
     }
     if (!deps.search) return reply.code(501).send({ error: "session-text search is not wired on this hub" });
@@ -142,7 +142,7 @@ export function registerSearchRoutes(app: FastifyInstance, ctx: SearchRouteDeps)
     // verschiedene Wünsche, die die PWA unabhängig schaltet. Beide müssen
     // natürlich innerhalb der projectRoots liegen.
     for (const path of [p.project, p.sessionProject]) {
-      if (path && !(await isProjectPathAllowed(path, projectRoots))) {
+      if (path && !(await isProjectPathAllowed(path, projectRoots, io))) {
         return reply.code(422).send({ error: "project path is outside the configured projectRoots" });
       }
     }
@@ -194,14 +194,14 @@ export function registerSearchRoutes(app: FastifyInstance, ctx: SearchRouteDeps)
         // finden, an dem man gerade nicht arbeitet. qmd indexiert pro Projekt
         // und müsste für jedes erst gebaut werden; deshalb bewusst der lokale
         // Markdown-Durchlauf, dafür mit ehrlicher Projekt-Zuordnung.
-        const { projects } = await discoverProjects(projectRoots);
+        const { projects } = await discoverProjects(projectRoots, io);
         const scanned = projects.slice(0, DOC_PROJECT_CAP);
         docProjects = scanned.map((pr) => pr.path);
         docTruncated = projects.length > scanned.length;
         const deadline = Date.now() + DOC_TIME_BUDGET_MS;
         for (const pr of scanned) {
           const excl = deps.dataDir ? [relativeDataDir(pr.path, deps.dataDir)].filter((d): d is string => d !== undefined) : [];
-          for (const hit of await searchProjectLocal(pr.path, q, limit, excl)) docs.push({ ...hit, project: pr.path });
+          for (const hit of await searchProjectLocal(pr.path, q, limit, excl, io)) docs.push({ ...hit, project: pr.path });
           if (Date.now() > deadline) {
             docTruncated = true;
             break;
@@ -215,22 +215,22 @@ export function registerSearchRoutes(app: FastifyInstance, ctx: SearchRouteDeps)
         docStatus = "unavailable";
       } else {
         const excludeRelDirs = deps.dataDir ? [relativeDataDir(project, deps.dataDir)].filter((d): d is string => d !== undefined) : [];
-        if (!(await isQmdAvailable())) {
-          docs = await searchProjectLocal(project, q, limit, excludeRelDirs);
+        if (!(await isQmdAvailable(io))) {
+          docs = await searchProjectLocal(project, q, limit, excludeRelDirs, io);
           docEngine = "local";
           docStatus = "ready";
         } else {
-          const status = await indexStatus(project);
+          const status = await indexStatus(project, io);
           if (!status.indexed) {
             if (!indexingInFlight.has(project)) {
-              const job = ensureIndexed(project).finally(() => indexingInFlight.delete(project));
+              const job = ensureIndexed(project, io).finally(() => indexingInFlight.delete(project));
               indexingInFlight.set(project, job);
               job.catch((err) => req.log.error({ err, project }, "search index build failed"));
             }
             docStatus = "indexing";
           } else {
             try {
-              docs = await searchProject(project, q, limit, excludeRelDirs);
+              docs = await searchProject(project, q, limit, excludeRelDirs, io);
               docEngine = "qmd";
               docStatus = "ready";
             } catch (err) {
@@ -289,10 +289,10 @@ export function registerSearchRoutes(app: FastifyInstance, ctx: SearchRouteDeps)
   app.get("/api/search/file", async (req, reply) => {
     const { project, path } = req.query as { project?: string; path?: string };
     if (!project || !path) return reply.code(400).send({ error: "project and path query params required" });
-    if (!(await isProjectPathAllowed(project, projectRoots))) {
+    if (!(await isProjectPathAllowed(project, projectRoots, io))) {
       return reply.code(422).send({ error: "project path is outside the configured projectRoots" });
     }
-    const file = await readProjectFile(project, path);
+    const file = await readProjectFile(project, path, io);
     if (!file) return reply.code(404).send({ error: "file not found, not a regular file, or outside the project" });
     return file;
   });
@@ -302,12 +302,12 @@ export function registerSearchRoutes(app: FastifyInstance, ctx: SearchRouteDeps)
   app.get("/api/search/docs", async (req, reply) => {
     const { project } = req.query as { project?: string };
     if (!project) return reply.code(400).send({ error: "project query param required" });
-    if (!(await isProjectPathAllowed(project, projectRoots))) {
+    if (!(await isProjectPathAllowed(project, projectRoots, io))) {
       return reply.code(422).send({ error: "project path is outside the configured projectRoots" });
     }
     // BUG-0014: gleiche dataDir-Aussparung wie die Suche — Worktree-Kopien
     // sind keine eigenen Dokumente.
     const excludeRelDirs = deps.dataDir ? [relativeDataDir(project, deps.dataDir)].filter((d): d is string => d !== undefined) : [];
-    return { docs: await listProjectDocs(project, excludeRelDirs) };
+    return { docs: await listProjectDocs(project, excludeRelDirs, io) };
   });
 }

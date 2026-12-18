@@ -5,13 +5,13 @@ import { join } from "node:path";
 import type { NormalizedEvent } from "@ancientvoid/contracts";
 import { HubDatabase } from "../../../src/composition/db.ts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
-import { SessionTextIndex } from "../../../src/features/search/index.ts";
+import { SessionTextIndex, defaultSearchIo } from "../../../src/features/search/index.ts";
 
 /** Gemeinsamer Zustand der Testläufe (je Test frisch, siehe installFixture). */
 export const fx = { dir: "", db: undefined as unknown as HubDatabase, store: undefined as unknown as EventStore };
 
 export function idx(opts?: { fts?: boolean }): SessionTextIndex {
-  return new SessionTextIndex(fx.db, fx.dir, opts);
+  return new SessionTextIndex(fx.db, fx.dir, { ...opts, io: defaultSearchIo() });
 }
 
 export function addSessionRow(id: string, project: string, title: string | null, archived = false): void {
