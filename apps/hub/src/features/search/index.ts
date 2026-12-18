@@ -2,6 +2,7 @@
  * EPIC-P112 T112.23 — öffentliche Tür von search (D4).
  * I/O kommt als Parameter (node:* hinter Ports).
  */
+import { createSqliteTranscriptStore } from "./infrastructure/sqlite-transcript-store.ts";
 import type { SearchDb, SearchIo } from "./application/ports.ts";
 import { SessionTextIndex } from "./application/session-text-index.ts";
 import { createNodeSearchIo } from "./infrastructure/node-io.ts";
@@ -25,7 +26,7 @@ export interface SearchFeature {
 
 /** D4: genau ein Parameter. */
 export function createSearchFeature(deps: SearchDeps): SearchFeature {
-  return { index: new SessionTextIndex(deps.db, deps.dataDir, { io: deps.io }) };
+  return { index: new SessionTextIndex(createSqliteTranscriptStore(deps.db), deps.dataDir, { io: deps.io }) };
 }
 
 export type { SearchDb, SearchIo } from "./application/ports.ts";
