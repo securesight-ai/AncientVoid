@@ -18,7 +18,7 @@ test.describe("Desktop (T8.5, AC-P8-6)", () => {
   });
 
   test("Icon-Leisten, klickbare Kürzel und kein Fenster-Scroll (P21)", async ({ app, hub }) => {
-    // Mit einer geänderten Datei, damit „Änderungen“ in der Leiste steht (Kleinkram-Regel 2).
+    // Mit einer geänderten Datei, damit „Änderungen“ seine Zahl trägt (seit EPIC-P119 T119.1 steht der Reiter auch ohne).
     const first = await hub.createSession({ adapter: "opencode", prompt: "Erste Aufgabe: Lege eine DATEI an" });
     await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${first}`)).body.status === "idle", "Zug fertig");
     await hub.createSession({ adapter: "opencode", project: hub.beta, prompt: "Zweite Aufgabe" });
@@ -35,9 +35,9 @@ test.describe("Desktop (T8.5, AC-P8-6)", () => {
     await expect(app.getByRole("button", { name: "Projektansicht", exact: true })).toBeVisible();
 
     // EPIC-P43 T43.6: die Ansichten stehen im Kachelkopf (Griff, Titel, Zustand, Reiter, rechts Herauslösen) —
-    // Chat, Änderungen, Befehle und „Mehr“ (Verlauf, Bericht, Datei, Graph, GitLab, Suche; Umgebung nur mit Workspace).
+    // Chat, Änderungen, Git, Suche, Befehle und „Mehr“ (Bericht, Graph, GitLab, Geräte; Umgebung nur mit Workspace; EPIC-P119 T119.1).
     const tabs = app.locator(".tile .session-topbar .tile-tabs");
-    await expect(tabs.getByRole("button")).toHaveCount(4);
+    await expect(tabs.getByRole("button")).toHaveCount(6);
     const head = app.locator(".tile .session-topbar").first();
     const [tabBox, headBox, titleBox, detachBox] = await Promise.all([
       tabs.boundingBox(),

@@ -136,12 +136,12 @@ Zusätzliche Chat-Regressionen (angehefteter Auftrag, große Denktexte und Werkz
 | S01 | Chat mit angepinntem letztem Auftrag (Klick springt zur Nachricht), aufklappbaren Denktexten und Werkzeugschritten | Reiter „Chat“ | T43.4 / K2, K7, K10 | inventar |
 | S02 | Verlauf mit Filter Überwachen/Debuggen | Chat → Auge → „Debuggen“ (am PC zusätzlich „Steuerung einblenden“) | T43.4 | inventar |
 | S03 | Bericht | „Mehr“ → „Bericht“; auch unter dem Diff in „Änderungen“ | T43.5 | inventar |
-| S04 | Diff | Reiter „Änderungen“ (mit Zahl der Dateien); ohne Änderungen „Mehr“ → „Änderungen“ mit Satz und „Zum Chat“ | T43.5 | inventar |
+| S04 | Diff | Reiter „Änderungen“ (immer sichtbar, mit Zahl der Dateien); ohne Änderungen Satz und „Zum Chat“ — Nutzerentscheid 19.12.2026 (EPIC-P119 T119.1) | T43.5, P119 T119.1 | inventar |
 | S05 | Repo-Graph | „Mehr“ → „Graph“ | T43.4 | inventar |
-| S06 | Datei | „Mehr“ → „Datei“ — Code-Fläche der Session als eigene Karte; der Dateibaum hängt am Reiter „Befehle“ | T43.5 | inventar |
 | S07 | GitLab | „Mehr“ → „GitLab“ | T43.4 | inventar |
-| S08 | Suche | „Mehr“ → „Suche“ | T43.4 | inventar |
-| S09 | Code | Reiter „Dateien“ | T43.5 | inventar |
+| S08 | Suche | Reiter „Suche“ — seit EPIC-P119 T119.1 immer sichtbar | T43.4, P119 T119.1 | inventar |
+| S91 | Git-Graph der Session | Reiter „Git“ — seit EPIC-P119 T119.1 immer sichtbar | P119 T119.1 | inventar |
+| S09 | Code (Befehle, Dateibaum) | Reiter „Befehle“ mit Terminal-Symbol; die frühere Ansicht „Mehr“ → „Datei“ ist darin aufgegangen (Nutzerentscheid 19.12.2026, EPIC-P119 T119.1) | T43.5, P119 T119.1 | inventar |
 | S10 | Umgebung-Reiter für Workspace-Laufzeit oder eine am PC offene Sitzung | „Mehr“ → „Umgebung“ | T43.4, Umgebungs-Fix 2026-11-24 | inventar |
 | S11 | Zurück zur Übersicht (Handy/Tablet) | „←“ im Kopf; ab 700 px Dock „Start“ | — | inventar |
 | S12 | Stop | Handy über „Steuern“, PC im Kopf | T43.4 | inventar |
@@ -160,7 +160,7 @@ Zusätzliche Chat-Regressionen (angehefteter Auftrag, große Denktexte und Werkz
 | S28 | Modus und Modell | über dem Composer | T43.4 | inventar |
 | S30 | Steuerung ein- und ausblenden | „▾“/„▴“ | T43.4 | inventar |
 | S31 | Kopieren je Ereignis | Taste am Ereignis | T43.5 | inventar |
-| S32 | Dateibaum | Reiter „Dateien“ → „Dateibaum“; ohne Session globales „Mehr“ → „Dateibaum“ (PC: Leiste) | T43.5 | inventar |
+| S32 | Dateibaum | Reiter „Befehle“ → „Dateibaum“; ohne Session globales „Mehr“ → „Dateibaum“ (PC: Leiste) | T43.5 | inventar |
 | S73 | Epic-Statuspunkte im Dateibaum | EPIC-*.md tragen einen Statuspunkt (grün abgeschlossen · amber Code/Exit offen · blau in Umsetzung · grau offen/gesperrt), Tooltip = Statuszeile der Datei | Nutzerwunsch 14.11.2026 | spec:dateibaum-epic-status.spec.ts |
 | S33 | Browser-Arbeitsplatz | „Mehr“ → „Browser“ | T43.4 | inventar |
 | S34 | Graph in eigenes Fenster (nur PC) | Reiter „Graph“ → „⧉ Eigenes Fenster“ | T43.7 | inventar |
@@ -183,7 +183,7 @@ Zusätzliche Chat-Regressionen (angehefteter Auftrag, große Denktexte und Werkz
 | S51 | Lokale Spracherkennung; ist die eigene Erkennung nicht erreichbar, meldet der Hub das ehrlich und die App nimmt beim nächsten Drücken die Browser-Erkennung | Composer → Mikrofon | BUG-0214 | spec:stt-ausfall-rueckfall.spec.ts |
 | S52 | „Neu seit deinem letzten Besuch“ | Chat, nach Abwesenheit | — | spec:qol.spec.ts |
 | S53 | Markieren kopiert in die Zwischenablage | Chat | — | spec:selection-copy.spec.ts |
-| S54 | Dateien ansehen (Quelltext, Markdown, Bild, Diagnosen) | Dateibaum bzw. Reiter „Datei“ | T43.5 | spec:file-viewers.spec.ts |
+| S54 | Dateien ansehen (Quelltext, Markdown, Bild, Diagnosen) | Dateibaum bzw. Ansicht „Befehle“ | T43.5 | spec:file-viewers.spec.ts |
 | S55 | Browser bedienen, Element anmerken, Testfall | Browser-Arbeitsplatz | — | spec:browser-workspace.spec.ts |
 | S56 | Umgebung starten, Vorschau, Aktionen | „Mehr“ → „Umgebung“ | — | spec:workspace-runtime.spec.ts |
 | S57 | GitLab: MR, Pipeline, Review | „Mehr“ → „GitLab“ | — | spec:forge-review.spec.ts |
@@ -236,7 +236,7 @@ Nur ab 1280 px Breite.
 | P07 | Kachel leeren | Kachelkopf „×“ | — | inventar |
 | P08 | Hub-Status (Verbindung, Flotte, Zähler, fokussierte Kachel) | Nyx im Kopf | T43.7 | inventar |
 | P09 | Werkzeugseite: eigenes Fenster und Schließen | Kopf der Werkzeugseite | T43.7 | inventar |
-| P10 | Ansichten im Kachelkopf | Kopf der Kachel: Griff, Titel, Zustand, Reiter, rechts Herauslösen („Änderungen“ nur mit Änderungen) | T43.6 | inventar |
+| P10 | Ansichten im Kachelkopf | Kopf der Kachel: Griff, Titel, Zustand, Reiter (Chat, Änderungen, Git, Suche, Befehle, „Mehr“ — EPIC-P119 T119.1), rechts Herauslösen | T43.6, P119 T119.1 | inventar |
 | P11 | Weitere Kachel öffnen | Strg-Klick in der Liste | — | inventar |
 | P12 | Eigene Fenster: Session, Werkzeugseite, Graph, Datei, Notiz, Browser, Android-Geräte; Zurückholen | „⧉“ an der jeweiligen Ansicht | T43.7 | spec:windows.spec.ts |
 | P17 | Herauslösen: Änderungen, Dateien, Bericht, GitLab, Suche, Umgebung, Warteschlange als eigenes Fenster; Platzhalter mit „Fenster zeigen“/„Zurückholen“; Zähler „⧉ n Fenster“ (nur PC) | „⧉ Herauslösen“ im Kopf der Ansicht | T43.7 | spec:herausloesen.spec.ts |
