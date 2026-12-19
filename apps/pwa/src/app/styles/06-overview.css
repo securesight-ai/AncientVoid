@@ -223,9 +223,11 @@
 
 /* EPIC-P86 T86.7 (Nutzerwunsch 26.11.2026): Nummer der Kachel, in der diese
  * Session rechts offen ist — Zuordnung Liste ↔ Fenster, dieselbe Nummer wie
- * .tile-no am Fensterrand. */
+ * .tile-no am Fensterrand. EPIC-P119 T119.4: rechts oben in der Ecke der Karte
+ * (Titelzeile, vor dem Zustand); der Außensteg drückt sie an den Zustand. */
 .card-tile-no {
   flex: 0 0 auto;
+  margin-left: auto;
   align-self: center;
   font: 600 var(--text-xs) var(--font-mono);
   line-height: 1;
