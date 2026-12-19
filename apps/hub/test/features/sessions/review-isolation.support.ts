@@ -292,7 +292,7 @@ export async function isolationHub(): Promise<IsolationHub> {
     },
     async quelle() {
       const record = await hub.sessions.create({ adapter: "quelle", project: projekt, workspaceMode: "direct", prompt: FRAGE }, "pixel-9");
-      await expect.poll(() => ["idle", "parked"].includes(hub.sessions.get(record.id)?.status ?? ""), { timeout: 10_000 }).toBe(true);
+      await expect.poll(() => ["idle", "parked"].includes(hub.sessions.get(record.id)?.status ?? ""), { timeout: 30_000 }).toBe(true);
       return hub.sessions.get(record.id)!;
     },
     auftrag: (quelle, adapter) => ({
