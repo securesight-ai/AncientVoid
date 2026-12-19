@@ -157,14 +157,19 @@ test.describe("Modus und Modell", () => {
   });
 });
 
-test("OpenCode Modellwechsel im nächsten Zug behält die Session", async ({ app, hub }) => {
-  const id = await hub.createSession({ adapter: "opencode", prompt: "Hallo" });
-  await hub.until(async () => (await hub.events(id)).some(e => e.type === "assistant"), "erste Antwort");
-  await app.goto(`${hub.origin}/#/sessions/${id}`);
-  const model = "opencode/big-pickle";
-  await app.getByLabel("Modell", { exact: true }).selectOption(model);
-  await hub.until(async () => (await hub.events(id)).some(e => e.payload.kind === "session.configured" && e.payload.model === model), "Modell gespeichert");
-  await app.getByPlaceholder("Antworten…").fill("PRUEFE_MODELL");
-  await app.getByRole("button", { name: "Senden" }).click();
-  await hub.until(async () => (await hub.events(id)).some(e => e.type === "assistant" && e.summary.includes(model) && e.summary.includes("(fortgesetzt)")), "neues Modell mit --session");
-});
+for (const [adapter, model] of [["opencode", "opencode/big-pickle"], ["pi", "evo/qwen-e2e"]] as const) {
+  test(`${adapter} Modellwechsel im nächsten Zug behält die Session`, async ({ app, hub }) => {
+    const id = await hub.createSession({ adapter, model: "e2e/initial", prompt: "Hallo" });
+    await hub.until(async () => (await hub.events(id)).some(e => e.type === "assistant"), "erste Antwort");
+    await app.goto(`${hub.origin}/#/sessions/${id}`);
+    const select = app.getByLabel("Modell", { exact: true });
+    await expect(select).toHaveValue("e2e/initial");
+    await select.selectOption(model);
+    await hub.until(async () => (await hub.events(id)).some(e => e.payload.kind === "session.configured" && e.payload.model === model), "Modell gespeichert");
+    await app.reload();
+    await expect(select).toHaveValue(model);
+    await app.getByPlaceholder("Antworten…").fill("PRUEFE_MODELL");
+    await app.getByRole("button", { name: "Senden" }).click();
+    await hub.until(async () => (await hub.events(id)).some(e => e.type === "assistant" && e.summary.includes(model) && e.summary.includes("(fortgesetzt)")), "neues Modell mit bestehender Session");
+  });
+}

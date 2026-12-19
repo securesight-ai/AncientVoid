@@ -89,7 +89,7 @@ const long = prompt.includes("LANG") ? `\n\n${"Ein langer Absatz, der den Chat f
 const md = prompt.includes("MARKDOWN")
   ? "\n\n## Stand\n\n- **Fix:** eins\n- `code` zwei\n\n| Feld | Wert |\n|---|---|\n| Commit | `43f43d0` |\n\n```text\n**nicht fett**\n```\n\n[böse](javascript:alert(1)) <img src=x onerror=alert(1)>"
   : "";
-update({ type: "text_end", contentIndex: 1, content: `Antwort auf: ${prompt} · pi · notiz.txt hat 2 Zeilen.${long}${md}` });
+update({ type: "text_end", contentIndex: 1, content: prompt === "PRUEFE_MODELL" ? `${argv[argv.indexOf("--model") + 1]} ${argv.includes("--continue") || argv.includes("--session") ? "(fortgesetzt)" : ""}` : `Antwort auf: ${prompt} · pi · notiz.txt hat 2 Zeilen.${long}${md}` });
 const fill = prompt.includes("KONTEXT-FEHLER") ? Math.ceil(131072 * 0.7)
   : prompt.includes("KONTEXT-WARN") ? 65536
   : prompt.includes("KONTEXT-GRUEN") ? Math.ceil(131072 * 0.4) : null;
