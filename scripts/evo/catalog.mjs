@@ -37,6 +37,17 @@ export const models = new Map([
         "8550cacbb313e343263de526873a3b2300da712b92e7600be4e3b1301c7381a3",
     },
   ],
+  [
+    "inkling-2-mini",
+    {
+      context: 16384,
+      limit: 22,
+      port: 18345,
+      path: "/srv/android/models/unsloth/Inkling-2-Mini-GGUF/Inkling-2-Mini-UD-Q4_K_M.gguf",
+      sha256:
+        "78fcedcf93c5d1bfe83e225513b71392bb52259be0eaa5f8899c856a2e5834ae",
+    },
+  ],
 ]);
 export const ids = [...models.keys()];
 export const baseURL = "http://127.0.0.1:18340/v1";
