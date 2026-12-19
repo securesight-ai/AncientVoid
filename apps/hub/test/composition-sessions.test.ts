@@ -80,6 +80,12 @@ describe("wireSessions + createHubApp (T101.19/T101.22)", () => {
       notifier: () => undefined,
       sessionRules: { enabled: false, settings: { get: () => null, set: () => undefined } },
     });
+    expect(Object.values(sessions).every((value) => typeof value === "function")).toBe(true);
+    for (const key of ["host", "live", "db", "rules", "flow", "steerUC", "queueFlowUC"]) {
+      expect(sessions).not.toHaveProperty(key);
+    }
+    const { list } = sessions;
+    expect(list()).toEqual([]);
     const tokens = new TokenService(db);
     const apply = vi.spyOn(sessions, "applyApprovedSteer").mockResolvedValue({ ok: true });
     const app = await createHubApp(hubAppDeps({

@@ -4,7 +4,7 @@
  * liest sie für die Statistik-Seite (Journal bleibt Wahrheit, K7).
  */
 import { type HubDatabase } from "./db.ts";
-import type { SessionsService as SessionManager } from "../features/sessions/application/sessions-service.ts";
+import type { SessionsApi as SessionManager } from "../features/sessions/application/api.ts";
 import { StatisticsService } from "../features/statistics/presentation/statistics.service.ts";
 import type { HubSwarm } from "../features/statistics/presentation/hub-swarm.ts";
 import { wireRuns } from "./runs.ts";

@@ -1,6 +1,6 @@
 /**
  * EPIC-P106 T106.4 (Kai, Weg A): Tests bauen den SessionManager hierüber statt mit
- * `new SessionManager(...)`. Die Funktionen anderer core-Module bindet diese Test-Hilfe
+ * `createSessionsService(...)`. Die Funktionen anderer core-Module bindet diese Test-Hilfe
  * selbst an die echten Implementierungen — wie `apps/hub/src/composition/session-collaborators.ts`
  * im Hub (Tests dürfen composition/ nicht importieren, D3). Vollständig hält beide Bindungen
  * das gemeinsame Interface `SessionCollaborators`. Ein Test kann `collaborators` überschreiben,
@@ -16,7 +16,8 @@ import { AccessNotices } from "../../src/features/access/application/access-noti
 import { accessHint } from "../../src/features/access/domain/access-hint.ts";
 import { secretHold } from "../../src/features/access/domain/secret-hold.ts";
 import type { HubDatabase } from "../../src/composition/db.ts";
-import { SessionsService as SessionManager } from "../../src/features/sessions/application/sessions-service.ts";
+import type { SessionsService as SessionManager } from "../../src/features/sessions/application/sessions-service.ts";
+import { createSessionsService } from "../../src/composition/sessions-service.ts";
 import type {
   EventLog,
   OperationsJournal,
@@ -124,7 +125,7 @@ export type TestSessionManagerOptions = Omit<SessionManagerOptions, "collaborato
 export function createSessionManager(opts: TestSessionManagerOptions): SessionManager {
   // Dieselbe OperationStore-Instanz für sessions und seine Injektion (T74.6/ADR-0019).
   const { operations } = hubApprovals(opts.db as HubDatabase);
-  return new SessionManager({
+  return createSessionsService({
     ...opts,
     // T106.63/64: Infra nur aus composition/Tests — Default wie wireSessions.
     repo: opts.repo ?? new SqliteSessionRepository(opts.db),

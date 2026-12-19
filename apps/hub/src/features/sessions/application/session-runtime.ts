@@ -11,6 +11,7 @@ import type {
   ActivityReport, WsStreamFrames,
 } from "@ancientvoid/contracts";
 import { isLoopAdapter } from "@ancientvoid/contracts";
+import type { SessionApprovals } from "./session-approvals.ts";
 import type { ApprovalFlow, AgentActionKind } from "./approval-flow.ts";
 import type { BudgetGuard } from "../domain/budget-guard.ts";
 import type { ToolPermissions } from "./tool-permissions.ts";
@@ -61,6 +62,11 @@ export type { AdapterUsageSnapshot } from "./session-queries.ts";
 
 /** Hooks die die Fassade nach dem Kernel-Bau bindet (kein extends, T112.52). */
 export interface SessionRuntimeHost {
+  readonly events: SessionEvents;
+  readonly approvals: SessionApprovals;
+  readonly steerUC: SessionSteer;
+  readonly queueFlow: SessionQueueFlow;
+  runHeartbeat(): Promise<void>;
   automaticResume(session: LiveSession): Promise<Ack>;
   dispatchDigest(session: LiveSession): void;
   inferenzEndpoint(session: LiveSession): string | null;
@@ -86,13 +92,11 @@ export interface SessionRuntimeHost {
   gebeInferenzFrei(session: LiveSession): void;
 }
 
-/** Session records, worker context and event projection — concrete, Host nach Bindung. */
 export class SessionRuntime {
-  /** Gesetzt von createSessionsService nach UC-Verdrahtung. */
-  host!: SessionRuntimeHost;
+  private readonly host: SessionRuntimeHost;
   emitUC!: SessionEmit;
   turnUC!: SessionTurn;
-  eventsUC!: SessionEvents;
+  get eventsUC(): SessionEvents { return this.host.events; }
   rules!: SessionRules;
 
   automaticResume(session: LiveSession): Promise<Ack> { return this.host.automaticResume(session); }
@@ -177,8 +181,8 @@ export class SessionRuntime {
     refusal: (session, options) => this.leadRefusal(session, options),
   };
   activityTracker!: SessionActivities;
-  steerUC!: SessionSteer;
-  queueFlowUC!: SessionQueueFlow;
+  get steerUC(): SessionSteer { return this.host.steerUC; }
+  get queueFlowUC(): SessionQueueFlow { return this.host.queueFlow; }
   live!: Map<string, LiveSession>;
   usageByAdapter!: Map<string, AdapterUsageSnapshot>;
   queries!: SessionQueries;
@@ -231,13 +235,11 @@ export class SessionRuntime {
   get heartbeatRunning(): boolean { return this.laufzeit.heartbeatRunning; }
   set heartbeatRunning(value: boolean) { this.laufzeit.heartbeatRunning = value; }
 
-  /** Felder setzt `bootstrapSessionRuntime` (kein Import-Zyklus Kernel↔Bootstrap). */
-  constructor(_opts?: SessionsOptions) {}
-
-  /** Exposed for tests — overridden by createSessionsService with SessionHeartbeat. */
-  async runHeartbeatImpl(): Promise<void> {
-    /* bound in createSessionsService */
+  constructor(host: SessionRuntimeHost) {
+    this.host = host;
   }
+
+  runHeartbeatImpl(): Promise<void> { return this.host.runHeartbeat(); }
 
   subscribe(sessionId: string, cb: (events: NormalizedEvent[]) => void): () => void {
     return this.eventsUC.subscribe(sessionId, cb);
@@ -260,17 +262,17 @@ export class SessionRuntime {
   }
   require(sessionId: string): SessionRecord { return this.queries.require(sessionId); }
   get notificationListeners(): Array<(n: HubNotification) => unknown> { return this.notificationsUC.listeners; }
-  onNotification(listener: (n: HubNotification) => unknown): void { this.notificationsUC.onNotification(listener); }
+  onNotification(listener: (n: HubNotification) => unknown): void { this.eventsUC.onNotification(listener); }
   notifications(afterId = 0, limit = 50) { return this.notificationsUC.notifications(afterId, limit); }
   pushNotification(sessionId: string, draft: NotificationDraft, action?: NotificationAction | null) {
-    return this.notificationsUC.pushNotification(sessionId, draft, action);
+    return this.eventsUC.pushNotification(sessionId, draft, action);
   }
-  pushHubNotification(draft: NotificationDraft): HubNotification { return this.notificationsUC.pushHubNotification(draft); }
+  pushHubNotification(draft: NotificationDraft): HubNotification { return this.eventsUC.pushHubNotification(draft); }
   storeNotification(sessionId: string, draft: NotificationDraft, action?: NotificationAction | null): HubNotification {
     return this.notificationsUC.storeNotification(sessionId, draft, action);
   }
   applyApprovedSteer(approvalId: string, decidedByLabel?: string): Promise<Ack> {
-    return this.flow.applyApprovedSteer(approvalId, decidedByLabel);
+    return this.host.approvals.applyApprovedSteer(approvalId, decidedByLabel);
   }
   requestBudgetTopUp(sessionId: string, newBudgetUsd: number, reason?: string, actor?: string) {
     return this.flow.requestBudgetTopUp(sessionId, newBudgetUsd, reason, actor);
@@ -299,18 +301,18 @@ export class SessionRuntime {
     return this.emitUC.appendCold(record, kind, payload);
   }
   requestAgentAction(kind: AgentActionKind, sessionId: string | null, payload: Record<string, unknown>, actor: string) {
-    return this.flow.requestAgentAction(kind, sessionId, payload, actor);
+    return this.host.approvals.requestAgentAction(kind, sessionId, payload, actor);
   }
-  applyApproved(approvalId: string, decidedByLabel?: string): Promise<Ack> { return this.flow.applyApproved(approvalId, decidedByLabel); }
+  applyApproved(approvalId: string, decidedByLabel?: string): Promise<Ack> { return this.host.approvals.applyApproved(approvalId, decidedByLabel); }
   requestToolPermission(sessionId: string, req: ToolPermissionRequest) {
-    return this.tools ? this.tools.request(sessionId, req) : Promise.resolve({ ok: false as const, detail: "tool permissions not enabled" });
+    return this.host.approvals.requestToolPermission(sessionId, req);
   }
-  answerToolQuestion(id: string, answers: Record<string, string>): boolean { return this.tools?.answerQuestion(id, answers) ?? false; }
+  answerToolQuestion(id: string, answers: Record<string, string>): boolean { return this.host.approvals.answerToolQuestion(id, answers); }
   pollToolPermission(sessionId: string, id: string): Promise<ToolPermissionPoll | undefined> {
-    return this.tools ? this.tools.poll(sessionId, id) : Promise.resolve(undefined);
+    return this.host.approvals.pollToolPermission(sessionId, id);
   }
   applyBudgetTopUp(sessionId: string, newBudgetUsd: number, actor?: string): Promise<Ack> {
-    return this.budget.applyBudgetTopUp(sessionId, newBudgetUsd, actor);
+    return this.host.approvals.applyBudgetTopUp(sessionId, newBudgetUsd, actor);
   }
   async tail(sessionId: string, afterSeq: number, limit?: number) { return this.queries.tail(sessionId, afterSeq, limit); }
   async sessionOrigin(record: SessionRecord) { return this.metricsUC.sessionOrigin(record); }

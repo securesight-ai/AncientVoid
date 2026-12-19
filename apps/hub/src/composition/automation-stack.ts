@@ -5,7 +5,7 @@
 import { resolve } from "node:path";
 import { hostname } from "node:os";
 import { toHostId } from "@ancientvoid/contracts";
-import type { SessionsService } from "../features/sessions/application/sessions-service.ts";
+import type { SessionsApi } from "../features/sessions/application/api.ts";
 import type { HubConfig } from "./config.ts";
 import { wireSwarm } from "./swarm.ts";
 import { wireAutomations } from "./automations.ts";
@@ -18,7 +18,7 @@ type Log = { info(message: string): void };
 export interface AutomationStackInput {
   config: Pick<HubConfig, "hostId" | "projectRoots">;
   dataDir: string;
-  sessions: SessionsService;
+  sessions: SessionsApi;
   darkFactory: ReturnType<typeof wireDarkFactory>;
   loops: Awaited<ReturnType<typeof wireLoops>>;
   logger: Log;

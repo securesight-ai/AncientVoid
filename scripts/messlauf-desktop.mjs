@@ -18,7 +18,7 @@ import { AdapterRegistry } from "../apps/hub/src/composition/adapter-registry.ts
 import { DesktopService } from "../apps/hub/src/features/desktop/application/desktop.service.ts";
 import { defaultDesktopIo } from "../apps/hub/src/features/desktop/index.ts";
 import { createOperationStore } from "../apps/hub/src/features/approvals/index.ts";
-import { SessionsService as SessionManager } from "../apps/hub/src/features/sessions/application/sessions-service.ts";
+import { createSessionsService } from "../apps/hub/src/composition/sessions-service.ts";
 import { HubDatabase } from "../apps/hub/src/composition/db.ts";
 import { EventStore } from "../apps/hub/src/features/sessions/infrastructure/eventstore.ts";
 import { ProcessRunner } from "../packages/workers/src/index.ts";
@@ -130,7 +130,7 @@ const tokens = wireIdentity(db).tokens;
 const registry = new AdapterRegistry();
 const events = new EventStore(join(dir, ".data"));
 // BUG-0361: die Bindung (eine OperationStore pro Lauf) kommt von außen.
-const sessions = new SessionManager({ ...sessionIoPorts(events.directory()), collaborators: createSessionCollaborators({ db: db, events: events, operations: createOperationStore(db) }),
+const sessions = createSessionsService({ ...sessionIoPorts(events.directory()), collaborators: createSessionCollaborators({ db: db, events: events, operations: createOperationStore(db) }),
                                       db: db,
                                       queue: createSessionQueue(db), redactEvent, repo: new SqliteSessionRepository(db),
                                       events: events,

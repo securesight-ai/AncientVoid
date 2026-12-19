@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { SecondOpinionKind, SecondOpinionSubject } from "@ancientvoid/contracts";
-import type { SessionsService } from "../application/sessions-service.ts";
+import type { SessionsApi } from "../application/api.ts";
 import { SecondOpinionRefused } from "../application/second-opinion.ts";
 import { isSecretHeld, sendHold } from "./secret-hold.ts";
 
@@ -56,7 +56,7 @@ function antwort(reply: FastifyReply, err: unknown): FastifyReply {
   throw err;
 }
 
-export function registerSecondOpinionRoutes(app: FastifyInstance, api: SessionsService): void {
+export function registerSecondOpinionRoutes(app: FastifyInstance, api: SessionsApi): void {
   // T117.11: die Aufträge der Quelle — Policy `read` (Lesen). Das Ergebnis selbst liest der Blob-Weg der Quelle (`GET …/blobs/:hash`).
   app.get("/api/sessions/:id/second-opinion", async (req, reply) => {
     const { id } = req.params as { id: string };
