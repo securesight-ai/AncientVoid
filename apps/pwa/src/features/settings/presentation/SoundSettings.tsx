@@ -1,10 +1,11 @@
 import { useState } from "preact/hooks";
 import type { SoundCategory, SoundSettingsState } from "../application/ports.ts";
-import { settingsSound } from "../application/frame.ts";
 import { Select, Switch } from "../../../shared/ui/index.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { SettingRow, SettingsSection } from "./parts.tsx";
 import { tSettings } from "../i18n.ts";
+import { useSettingsFrame } from "../application/frame-context.ts";
+
 
 /**
  * EPIC-P65 T65.3: Einstellungen-Section „Töne“ — Master, je Kategorie an/aus,
@@ -22,7 +23,8 @@ const LABELS: Record<SoundCategory, string> = {
 const ORDER: SoundCategory[] = ["error", "action", "done", "info"];
 
 export function SoundSettings() {
-  const sound = settingsSound();
+  const settingsFrame = useSettingsFrame();
+  const sound = settingsFrame.sound;
   const [settings, setSettings] = useState<SoundSettingsState>(() => sound.loadSoundSettings());
 
   const save = (next: SoundSettingsState) => {

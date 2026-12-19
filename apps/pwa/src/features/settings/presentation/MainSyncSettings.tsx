@@ -3,9 +3,10 @@ import { useEffect, useState } from "preact/hooks";
 import { SettingRow, SettingsSection } from "./parts.tsx";
 import { Segmented, Select } from "../../../shared/ui/index.ts";
 import type { MainSyncSettings as MainSyncSettingsDto } from "@ancientvoid/contracts";
-import { settingsApi } from "../application/frame.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { tSettings } from "../i18n.ts";
+import { useSettingsFrame } from "../application/frame-context.ts";
+
 
 /**
  * EPIC-P67 T67.7 / ADR-0088: „Main-Synchronisation“ — globale Einstellungen
@@ -31,6 +32,7 @@ function numberOptions(values: readonly number[], current: number, label: (v: nu
 }
 
 export function MainSyncSettings() {
+  const settingsFrame = useSettingsFrame();
   const [state, setState] = useState<State | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -38,11 +40,11 @@ export function MainSyncSettings() {
   const [addPath, setAddPath] = useState("");
 
   useEffect(() => {
-    settingsApi()
+    settingsFrame.api
       .mainSyncSettings()
       .then((s) => setState({ global: s.global.value, projects: s.projects.value }))
       .catch(() => setState(null));
-    settingsApi()
+    settingsFrame.api
       .projects()
       .then((p) => setProjects(p.projects.filter((x) => x.isGit !== false).map((x) => ({ path: x.path, name: x.name }))))
       .catch(() => setProjects([]));
@@ -52,7 +54,7 @@ export function MainSyncSettings() {
     setBusy(true);
     setMessage(null);
     try {
-      const saved = await settingsApi().saveMainSyncSettings({ global: { ...next.global, onlyWhenIdle: true }, projects: next.projects });
+      const saved = await settingsFrame.api.saveMainSyncSettings({ global: { ...next.global, onlyWhenIdle: true }, projects: next.projects });
       setState({ global: saved.global.value, projects: saved.projects.value });
       setMessage({ ok: true, text: "Gespeichert." });
     } catch (err) {

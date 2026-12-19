@@ -1,13 +1,15 @@
 import { useEffect, useState } from "preact/hooks";
 import { startRegistration } from "@simplewebauthn/browser";
 import type { PublicKeyCredentialCreationOptionsJSON } from "@simplewebauthn/browser";
-import { settingsApi } from "../application/frame.ts";
 import { SettingRow, SettingsSection } from "./parts.tsx";
 import { Button } from "../../../shared/ui/index.ts";
 import { tSettings } from "../i18n.ts";
+import { useSettingsFrame } from "../application/frame-context.ts";
+
 
 /** Gruppe „Sicherheit & Verbindung“: Passkey, Geräte-Token, Adresse, Projekte. */
 export function SecuritySettings({ onSwitchToken }: { onSwitchToken: () => void }) {
+  const settingsFrame = useSettingsFrame();
   const [projectCount, setProjectCount] = useState<number | null>(null);
   // T2.5: null = unknown/loading, undefined = webauthn not configured on
   // this hub (501) — kept distinct from "false" (configured, not
@@ -18,7 +20,7 @@ export function SecuritySettings({ onSwitchToken }: { onSwitchToken: () => void 
 
   useEffect(() => {
     let alive = true;
-    settingsApi()
+    settingsFrame.api
       .projects()
       .then((res) => {
         if (alive) setProjectCount(res.projects.length);
@@ -26,7 +28,7 @@ export function SecuritySettings({ onSwitchToken }: { onSwitchToken: () => void 
       .catch(() => {
         if (alive) setProjectCount(null);
       });
-    settingsApi()
+    settingsFrame.api
       .webauthnStatus()
       .then((res) => alive && setPasskey(res.registered))
       .catch(() => alive && setPasskey(undefined));
@@ -39,9 +41,9 @@ export function SecuritySettings({ onSwitchToken }: { onSwitchToken: () => void 
     setPasskeyBusy(true);
     setPasskeyError("");
     try {
-      const options = (await settingsApi().webauthnRegisterOptions()) as PublicKeyCredentialCreationOptionsJSON;
+      const options = (await settingsFrame.api.webauthnRegisterOptions()) as PublicKeyCredentialCreationOptionsJSON;
       const attestation = await startRegistration({ optionsJSON: options });
-      const result = await settingsApi().webauthnRegisterVerify(attestation);
+      const result = await settingsFrame.api.webauthnRegisterVerify(attestation);
       setPasskey(result.ok);
     } catch (err) {
       setPasskeyError(err instanceof Error ? err.message : "Passkey-Registrierung fehlgeschlagen");
@@ -65,7 +67,7 @@ export function SecuritySettings({ onSwitchToken }: { onSwitchToken: () => void 
       </SettingRow>
       {passkeyError && <div class="reply-error">{passkeyError}</div>}
       <SettingRow label={tSettings("settings.device_token")}>
-        <span class="dim">{settingsApi().currentToken() ? "•••• aktiv" : "kein Token"}</span>
+        <span class="dim">{settingsFrame.api.currentToken() ? "•••• aktiv" : "kein Token"}</span>
         <Button onClick={onSwitchToken}>
           {tSettings("settings.change_device_token")}
         </Button>

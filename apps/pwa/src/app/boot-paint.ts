@@ -4,7 +4,7 @@
 import { applyTheme, getTheme } from "./theme.ts";
 import { applyLanguage } from "../shared/i18n/index.ts";
 import { initAppearance } from "./appearance.ts";
-import { initPresentation } from "../features/settings/infrastructure/presets.ts";
+import { presets } from "./presets.ts";
 import { applyPinchZoom, pinchZoomAllowed } from "./zoom.ts";
 import { applyCtxMotion, applyScale, ctxMotionOn } from "./ui-scale.ts";
 import { getScale, installScaleShortcuts } from "./ui-scale.ts";
@@ -32,7 +32,7 @@ export function bootPaint(deps: BootPaintDeps): void {
   applyLanguage();
   // EPIC-P34 T34.4: Akzentfarbe, Schrift und Größe dieses Geräts, ebenfalls vor dem ersten Paint.
   initAppearance();
-  initPresentation();
+  presets.initPresentation();
   applyPinchZoom(pinchZoomAllowed());
   // EPIC-P20: UI scale (Ctrl+wheel, Ctrl +/−/0) and the context-bar shimmer, before the first paint.
   applyScale(getScale());

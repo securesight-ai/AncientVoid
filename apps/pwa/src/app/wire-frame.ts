@@ -384,7 +384,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
       renderVcsRail: (props) => h(vcs.VcsRail, props),
     },
   }));
-  wireSettingsFeature({
+  use(wireSettingsFeature({
     openPopout: popout,
     asWindowTarget,
     copyText: opts.copyText,
@@ -392,6 +392,6 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     settingsPushDevice: opts.settingsPushDevice,
     shortcutHintsOn: opts.shortcutHintsOn,
     applyShortcutHints: opts.applyShortcutHints,
-  });
+  }));
   return (wired = { Providers: compose() });
 }

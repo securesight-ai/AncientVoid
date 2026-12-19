@@ -1,4 +1,5 @@
-import { clampWindow, getPreset, type WindowGeometry } from "../../features/settings/infrastructure/presets.ts";
+import { clampWindow, type WindowGeometry } from "../../features/settings/infrastructure/presets.ts";
+import { presets } from "../presets.ts";
 import { useEffect, useState } from "preact/hooks";
 import { dropFeatures, type DropPoint } from "./drag.ts";
 import { applyWindowMessage, parseWindowMessage, popoutUrl, pruneWindows, targetKey, WINDOW_CHANNEL, windowFor, windowName, type WindowMessage, type WindowRegistry, type WindowTarget } from "./protocol.ts";
@@ -110,7 +111,7 @@ export function openPopout(target: WindowTarget, drop?: DropPoint, placement?: W
       if (msg.type === "hello" && targetKey(msg.target) === key) finish("opened");
     });
     const timer = setTimeout(() => finish("blocked"), HELLO_WAIT_MS);
-    const geometry = clampWindow(placement ?? getPreset().layout.window, { width: screen.availWidth, height: screen.availHeight });
+    const geometry = clampWindow(placement ?? presets.getPreset().layout.window, { width: screen.availWidth, height: screen.availHeight });
     const features = (placement || target.kind === "browser") ? `popup,noopener,noreferrer,width=${geometry.width},height=${geometry.height},left=${geometry.left},top=${geometry.top}` : dropFeatures(drop);
     window.open(popoutUrl(target), windowName(target), features);
   }).finally(() => {
@@ -137,5 +138,5 @@ export function windowGeometry(target: WindowTarget): WindowGeometry {
     const g = JSON.parse(localStorage.getItem(`ancientvoid.window-geometry.${targetKey(target)}`) ?? "null") as WindowGeometry | null;
     if (g && [g.left, g.top, g.width, g.height].every(Number.isFinite) && g.width >= 280 && g.height >= 280) return g;
   } catch { /* Ein alter Geometrieeintrag ist kein Fensterverlust. */ }
-  return getPreset().layout.window;
+  return presets.getPreset().layout.window;
 }
