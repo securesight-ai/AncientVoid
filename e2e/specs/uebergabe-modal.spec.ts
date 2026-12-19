@@ -116,4 +116,17 @@ test.describe("Rückverweis auf eine gelöschte Quelle", () => {
     await expect(note).toHaveCount(0);
     await expect(app).toHaveURL(/#\/$/);
   });
+
+  test("meldet „konnte nicht geladen werden“ mit „Erneut versuchen“, wenn der Hub die Session nicht liefert", async ({ app, hub }) => {
+    const id = await hub.createSession({ adapter: "dummy", prompt: "Nicht ladbar", workspaceMode: "direct" });
+    await app.route(`**/api/sessions/${id}`, (route) => route.abort("connectionreset"), { times: 1 });
+    await app.goto(`${hub.origin}/#/sessions/${id}`);
+
+    const note = app.getByTestId("missing-session-note");
+    await expect(note).toBeVisible();
+    // Kein 404: die Session existert — eine gelöschte würde die Oberfläche hier behaupten.
+    await expect(note).toContainText("konnte nicht geladen werden");
+    await expect(note).not.toContainText("gibt es nicht mehr");
+    await expect(note.getByRole("button", { name: "Erneut versuchen" })).toBeVisible();
+  });
 });

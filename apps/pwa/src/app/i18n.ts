@@ -34,8 +34,7 @@ const de = {
   "app.resize_tile_height": "Kachelhöhe ändern",
   "app.resize_tile_width": "Kachelbreite ändern",
   "app.session_gone": "Diese Session gibt es nicht mehr oder sie ist nicht erreichbar.",
-  "app.session_unreachable":
-    "Diese Session ist gerade nicht ladbar — der Hub antwortet nicht.",
+  "app.session_unreachable": "Diese Session konnte nicht geladen werden.",
   "app.shelf_empty": "Ablage öffnen, noch leer",
   "app.shelf_none": "Zwischenablage-Ablage — noch nichts kopiert",
   "app.shelf_open_n": "Ablage öffnen, {n} Einträge",
@@ -163,8 +162,7 @@ const en: Record<keyof typeof de, string> = {
   "app.resize_tile_height": "Resize tile height",
   "app.resize_tile_width": "Resize tile width",
   "app.session_gone": "This session no longer exists or is not reachable.",
-  "app.session_unreachable":
-    "This session cannot be loaded right now — the hub is not responding.",
+  "app.session_unreachable": "This session could not be loaded.",
   "app.shelf_empty": "Open clipboard shelf — empty",
   "app.shelf_none": "Clipboard shelf — nothing copied yet",
   "app.shelf_open_n": "Open clipboard shelf, {n} entries",

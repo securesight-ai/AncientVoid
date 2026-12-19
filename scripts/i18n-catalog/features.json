@@ -352,9 +352,9 @@
     },
     {
       "key": "app.session_unreachable",
-      "match": "Diese Session ist gerade nicht ladbar — der Hub antwortet nicht.",
-      "de": "Diese Session ist gerade nicht ladbar — der Hub antwortet nicht.",
-      "en": "This session cannot be loaded right now — the hub is not responding."
+      "match": "Diese Session konnte nicht geladen werden.",
+      "de": "Diese Session konnte nicht geladen werden.",
+      "en": "This session could not be loaded."
     },
     {
       "key": "app.shelf_empty",
