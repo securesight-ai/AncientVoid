@@ -4,7 +4,7 @@ import {
   verlaufBlättern,
   type BlätterRichtung,
 } from "../domain/prompt-history.ts";
-import { leseVerlauf } from "./frame.ts";
+import { useComposerFrame } from "./frame-context.ts";
 
 /** ADR-0104: Prompt-Verlauf für ein Composer-Feld. */
 export function usePromptHistory(opts: {
@@ -14,14 +14,15 @@ export function usePromptHistory(opts: {
   onChange: (v: string) => void;
   inputRef: { current: HTMLTextAreaElement | null };
 }) {
+  const composerFrame = useComposerFrame();
   const { historyScope, historyTick, value, onChange, inputRef } = opts;
-  const [verlauf, setVerlauf] = useState<string[]>(() => (historyScope ? leseVerlauf(historyScope) : []));
+  const [verlauf, setVerlauf] = useState<string[]>(() => (historyScope ? composerFrame.stores.leseVerlauf(historyScope) : []));
   const [verlaufIndex, setVerlaufIndex] = useState(-1);
   const [verlaufOffen, setVerlaufOffen] = useState(false);
   const entwurfRef = useRef("");
 
   useEffect(() => {
-    setVerlauf(historyScope ? leseVerlauf(historyScope) : []);
+    setVerlauf(historyScope ? composerFrame.stores.leseVerlauf(historyScope) : []);
     setVerlaufIndex(-1);
     entwurfRef.current = "";
   }, [historyScope, historyTick]);

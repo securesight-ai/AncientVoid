@@ -3,11 +3,7 @@ import type { AccessFinding, AccessInventory, AccessProblem, AccessState } from 
 import { resolveNotificationTitle, t } from "../../../shared/i18n/index.ts";
 import { fmtDateTime } from "../../../shared/i18n/format.ts";
 import { Button } from "../../../shared/ui/index.ts";
-import {
-  accessApi,
-  accessCopyPath,
-  accessSessionHash,
-} from "../application/frame.ts";
+import { useAccessFrame } from "../application/frame-context.ts";
 import type { AccessNotice } from "../application/ports.ts";
 import { SettingsSection } from "./settings-ui.tsx";
 import { tAccess, type AccessI18nKey } from "../i18n.ts";
@@ -58,7 +54,8 @@ function limit(state: AccessState | null): string {
  * found and what is still open. Names, paths and modes only — never a value.
  */
 export function AccessSettings() {
-  const api = accessApi();
+  const accessFrame = useAccessFrame();
+  const api = accessFrame.api;
   const [file, setFile] = useState<Loaded<AccessState>>(empty);
   const [inventory, setInventory] = useState<Loaded<AccessInventory>>(empty);
   const [notices, setNotices] = useState<AccessNotice[]>([]);
@@ -139,7 +136,7 @@ export function AccessSettings() {
               <span class="setting-title">{tAccess("access.file")}</span>
               <code class="access-path" data-testid="access-file-path">{state.path}</code>
               <span class="dim setting-hint">{broker ? tAccess("access.broker_file_hint") : tAccess("access.file_hint")}</span>
-              <Button onClick={() => void accessCopyPath(state.path).then(setCopied)}>{copied ? t("session.copied") : tAccess("access.copy_path")}</Button>
+              <Button onClick={() => void accessFrame.copy.copyPath(state.path).then(setCopied)}>{copied ? t("session.copied") : tAccess("access.copy_path")}</Button>
             </div>
             {state.problems.length > 0 && (
               <ul class="access-problems">
@@ -202,7 +199,7 @@ export function AccessSettings() {
             <ul class="access-problems">
               {open.map((n) => (
                 <li key={n.id}>
-                  <a href={n.sessionId ? accessSessionHash(n.sessionId) : ACCESS_HASH}>{resolveNotificationTitle(n)}</a>
+                  <a href={n.sessionId ? accessFrame.shell.sessionHash(n.sessionId) : ACCESS_HASH}>{resolveNotificationTitle(n)}</a>
                   {n.detail && <span class="dim access-names">{n.detail}</span>}
                 </li>
               ))}

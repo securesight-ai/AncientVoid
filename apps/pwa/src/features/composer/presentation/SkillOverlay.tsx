@@ -1,14 +1,8 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { Sheet, Button } from "../../../shared/ui/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import { composerShell } from "../application/frame.ts";
+import { useComposerFrame } from "../application/frame-context.ts";
 import type { ComposerClient, ComposerSkillOrAgent } from "../application/ports.ts";
-import {
-  loadSelectedWorkflow,
-  rememberedSkill,
-  saveSelectedSkill,
-  saveSelectedWorkflow,
-} from "../application/frame.ts";
 import { tComposer } from "../i18n.ts";
 
 export type SelectedSkill = { kind: "skill" | "agent"; name: string };
@@ -36,6 +30,7 @@ export function SkillPicker({
   onChange: (s: SelectedSkill | null) => void;
   api: ComposerClient;
 }) {
+  const composerFrame = useComposerFrame();
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<ComposerSkillOrAgent[] | null>(null);
   const [error, setError] = useState("");
@@ -74,20 +69,20 @@ export function SkillPicker({
     if (item.kind !== "skill" && item.kind !== "agent") return; // "workflow" never populated, see api.ts
     const next: SelectedSkill = { kind: item.kind, name: item.name };
     onChange(next);
-    saveSelectedSkill(project, next);
+    composerFrame.stores.saveSelectedSkill(project, next);
     setOpen(false);
   };
 
   const clear = () => {
     onChange(null);
-    saveSelectedSkill(project, null);
+    composerFrame.stores.saveSelectedSkill(project, null);
     setOpen(false);
   };
 
   // EPIC-P51 T51.6: Esc schließt, Fokus rein/Tab-Falle/zurück auf den Auslöser.
   useEffect(() => {
     if (!open) return;
-    return composerShell().registerShortcut("skillpicker.close", (e) => {
+    return composerFrame.shell.registerShortcut("skillpicker.close", (e) => {
       e.preventDefault();
       setOpen(false);
     });

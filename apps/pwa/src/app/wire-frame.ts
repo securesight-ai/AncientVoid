@@ -165,11 +165,11 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     });
 
   const stt = use(wireSttFeature({ push: (text, origin) => opts.clipboard.shelf.pushShelf(text, origin as never) }));
-  const clipboard = createClipboardFeature({
+  const clipboard = use(createClipboardFeature({
     ...opts.clipboard,
     paste: stt,
     recognize: stt,
-  });
+  }));
   const attachments = use(wireAttachmentsFeature());
   const discovery = use(wireDiscoveryFeature({ copyId: opts.discoveryCopyId }));
   const approvals = use(wireApprovalsFeature());
@@ -193,7 +193,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     );
   }
 
-  const composer = createComposerFeature({
+  const composer = use(createComposerFeature({
     http: appHttp,
     shell: {
       registerField: (id, field) => registerField(id, field),
@@ -213,7 +213,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
         }),
       renderShelfButton: () => h(ComposerShelfButton, { open: opts.openClipboardShelf }),
     },
-  });
+  }));
 
   const code = use(wireCodeFeature({ openContent }));
   const forge = use(wireForgeFeature());
@@ -297,7 +297,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
   use(createFleetFeature({ api: createFleetHttpClient(appHttp) }));
   use(createPentestFeature({ api: createPentestHttpClient(appHttp) }));
   createTeamFeature({ api: createTeamHttpClient(appHttp) });
-  wireAccessFeature({ copyPath: opts.accessCopyPath });
+  use(wireAccessFeature({ copyPath: opts.accessCopyPath }));
   createDesktopFeature({ api: createDesktopHttpClient(appHttp) });
   const vcs = createVcsFeature({
     api: createVcsHttpClient(appHttp),

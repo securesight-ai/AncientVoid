@@ -25,15 +25,9 @@ import {
   pushShelfImage,
   readShelf,
 } from "../../src/app/clipboard-shelf.ts";
-import {
-  bindIngestShelf,
-  einordnung,
-  ingestEnabled,
-  readOnce,
-  setIngestEnabled,
-} from "../../src/features/clipboard/infrastructure/ingest.ts";
+import { createIngest, einordnung } from "../../src/features/clipboard/infrastructure/ingest.ts";
 
-bindIngestShelf({ pushShelf, pushShelfImage });
+const { ingestEnabled, readOnce, setIngestEnabled } = createIngest({ pushShelf, pushShelfImage });
 
 /** Ein Clipboard-Stueck, wie der Browser es liefert — ohne echtes Clipboard. */
 const stueck = (typen: string[], inhalte: Record<string, Blob>) => ({

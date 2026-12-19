@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import type { SecretHold } from "@ancientvoid/contracts";
 import { t } from "../../../shared/i18n/index.ts";
 import { Button, Modal } from "../../../shared/ui/index.ts";
-import { accessCopyPath, accessOnSecretHold } from "../application/frame.ts";
+import { useAccessFrame } from "../application/frame-context.ts";
 import { tAccess } from "../i18n.ts";
 
 /**
@@ -10,6 +10,7 @@ import { tAccess } from "../i18n.ts";
  * draft stays. "Send anyway" is the second, deliberate action.
  */
 export function SecretHoldDialog() {
+  const accessFrame = useAccessFrame();
   const [held, setHeld] = useState<SecretHold | null>(null);
   const [copied, setCopied] = useState(false);
   const answer = useRef<((send: boolean) => void) | null>(null);
@@ -23,7 +24,7 @@ export function SecretHoldDialog() {
 
   useEffect(
     () =>
-      accessOnSecretHold(
+      accessFrame.secretHold.onSecretHold(
         (next) =>
           new Promise<boolean>((resolve) => {
             // A second hold replaces the first, which counts as "do not send".
@@ -44,7 +45,7 @@ export function SecretHoldDialog() {
         <Button class="ui-modal-cancel" onClick={() => settle(false)}>
           {tAccess("access.held_back")}
         </Button>
-        <Button onClick={() => void accessCopyPath(held.path).then(setCopied)}>{copied ? t("session.copied") : tAccess("access.copy_path")}</Button>
+        <Button onClick={() => void accessFrame.copy.copyPath(held.path).then(setCopied)}>{copied ? t("session.copied") : tAccess("access.copy_path")}</Button>
         <Button variant="danger" onClick={() => settle(true)}>
           {tAccess("access.held_send")}
         </Button>
