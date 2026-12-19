@@ -24,8 +24,6 @@
   "apps/pwa/src/features/attachments/application/frame.ts Nachinjektion wireAttachments wired 2d516b21276860ba",
   "apps/pwa/src/features/automations/application/frame.ts Modulvariable - wired 9b5aff6377f85e4e",
   "apps/pwa/src/features/automations/application/frame.ts Nachinjektion wireAutomations wired 2d516b21276860ba",
-  "apps/pwa/src/features/browser/application/frame.ts Modulvariable - wired ea3f39f1b22141ff",
-  "apps/pwa/src/features/browser/application/frame.ts Nachinjektion wireBrowser wired 2d516b21276860ba",
   "apps/pwa/src/features/clipboard/application/frame.ts Modulvariable - wired b9465ef80c8eeec6",
   "apps/pwa/src/features/clipboard/application/frame.ts Nachinjektion wireClipboard wired ef3ed6070ef44979",
   "apps/pwa/src/features/clipboard/infrastructure/ingest.ts Nachinjektion bindIngestShelf shelf bddea5e7349725dd",

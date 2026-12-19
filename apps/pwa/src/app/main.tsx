@@ -38,7 +38,7 @@ import {
 import { installLinkPolicy } from "./link-policy.ts";
 import { copyImageIntoSystem, copyIntoShelf } from "./clipboard-copy.ts";
 import { clipboardShelfPort, openClipboardShelf } from "./clipboard-shelf.ts";
-wirePwaFrame({
+const { Providers } = wirePwaFrame({
   copyText: (text) => copyIntoShelf(text, "text"), accessCopyPath: (text) => copyIntoShelf(text, "eintrag"), discoveryCopyId: (text) => copyIntoShelf(text, "kennung"),
   registerShortcut, hostApi, openClipboardShelf,
   clipboard: { shelf: clipboardShelfPort, copy: { copyImageIntoSystem } },
@@ -259,7 +259,7 @@ if (shared) {
 }
 
 // EPIC-P34 T34.10: `/?window=1` ist ein eigenes Fenster — nur die schlanke Hülle, nie das Hauptfenster.
-render(isPopoutWindow() ? <PopoutShell /> : <Main />, document.getElementById("app")!);
+render(<Providers>{isPopoutWindow() ? <PopoutShell /> : <Main />}</Providers>, document.getElementById("app")!);
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {

@@ -11,7 +11,6 @@ import { createForgeFeature } from "../../src/features/forge/index.ts";
 import { forgeApi, forgeShell } from "../../src/features/forge/application/frame.ts";
 import type { ForgeApiPort } from "../../src/features/forge/application/ports.ts";
 import { createBrowserFeature } from "../../src/features/browser/index.ts";
-import { browserApi, openPopout as openBrowserPopout } from "../../src/features/browser/application/frame.ts";
 import type { BrowserClient } from "../../src/features/browser/application/ports.ts";
 import { createSwarmFeature } from "../../src/features/swarm/index.ts";
 import { swarmApi, swarmShell } from "../../src/features/swarm/application/frame.ts";
@@ -170,7 +169,7 @@ describe("P101 T101.11/T101.15 feature frames", () => {
       },
     } as unknown as BrowserClient;
     const seen: unknown[] = [];
-    createBrowserFeature({
+    const browser = createBrowserFeature({
       api,
       shell: {
         browserHash: () => "#",
@@ -185,8 +184,8 @@ describe("P101 T101.11/T101.15 feature frames", () => {
       getHubStatus: () => ({ sessions: [] }),
       subscribeHubStatus: () => () => undefined,
     });
-    expect(browserApi()).toBe(api);
-    await expect(openBrowserPopout({ kind: "browser", sessionId: "s1" })).resolves.toBe("opened");
+    expect(browser.frame.api).toBe(api);
+    await expect(browser.frame.openPopout({ kind: "browser", sessionId: "s1" })).resolves.toBe("opened");
     expect(seen).toEqual([{ kind: "browser", sessionId: "s1" }]);
   });
 

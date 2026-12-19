@@ -1,5 +1,7 @@
 import type { BrowserClient, BrowserHubStatus, BrowserShell, OpenContentRef, PopoutResult, PopoutTarget } from "./application/ports.ts";
-import { resetBrowser, wireBrowser } from "./application/frame.ts";
+import { h, type ComponentChildren, type VNode } from "preact";
+import type { BrowserFrame } from "./application/frame.ts";
+import { BrowserFrameContext } from "./presentation/frame-context.ts";
 import { BrowserLayer } from "./presentation/BrowserLayer.tsx";
 import { BrowserPanel } from "./presentation/BrowserPanel.tsx";
 
@@ -16,17 +18,20 @@ export interface BrowserFeatureDeps {
 export interface BrowserFeature {
   BrowserLayer: typeof BrowserLayer;
   BrowserPanel: typeof BrowserPanel;
+  /** Setzt den Frame dieser App-Instanz für alle Browser-Komponenten darunter. */
+  Provider: (props: { children?: ComponentChildren }) => VNode;
+  frame: BrowserFrame;
 }
 
 export function createBrowserFeature(deps: BrowserFeatureDeps): BrowserFeature {
-  resetBrowser();
-  wireBrowser({
+  const frame: BrowserFrame = {
     api: deps.api,
     shell: deps.shell,
     openContent: deps.openContent,
     openPopout: deps.openPopout,
     getHubStatus: deps.getHubStatus,
     subscribeHubStatus: deps.subscribeHubStatus,
-  });
-  return { BrowserLayer, BrowserPanel };
+  };
+  const Provider = ({ children }: { children?: ComponentChildren }) => h(BrowserFrameContext.Provider, { value: frame }, children) as VNode;
+  return { BrowserLayer, BrowserPanel, Provider, frame };
 }
