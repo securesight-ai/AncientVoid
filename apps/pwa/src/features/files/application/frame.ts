@@ -3,13 +3,13 @@ import type { FilesApi, FilesStateStore } from "./ports.ts";
 import type { FilesBasket } from "./basket.ts";
 import type { FilesOpenRequests } from "./open-requests.ts";
 
-export type OpenContentRef = {
+type OpenContentRef = {
   sessionId: string;
   hostId?: string;
   content?: Record<string, unknown> & { kind: string };
 };
-export type PopoutTarget = Record<string, unknown> & { kind: string };
-export type PopoutResult = "opened" | "focused" | "blocked";
+type PopoutTarget = Record<string, unknown> & { kind: string };
+type PopoutResult = "opened" | "focused" | "blocked";
 export type DropPoint = { left: number; top: number };
 /** Was die Dateiansichten vom Hub-Stand lesen. */
 export type HubStatus = {
