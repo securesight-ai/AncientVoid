@@ -8933,15 +8933,6 @@
       "en": "1 file"
     },
     {
-      "key": "session.file_tab",
-      "match": "Datei",
-      "de": "Datei",
-      "en": "File",
-      "only": [
-        "SessionTail.tsx"
-      ]
-    },
-    {
       "key": "session.file_tree_shortcut",
       "match": "Dateibaum (Strg+Umschalt+E)",
       "de": "Dateibaum (Strg+Umschalt+E)",
