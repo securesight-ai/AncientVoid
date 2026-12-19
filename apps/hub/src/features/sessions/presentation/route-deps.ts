@@ -1,7 +1,7 @@
 import type { FastifyRequest } from "fastify";
 import type { PromptAttachment, SessionRecord } from "@ancientvoid/contracts";
 import type { SessionDiff, SessionsDb } from "../application/ports.ts";
-import type { SessionsService } from "../application/sessions-service.ts";
+import type { SessionsApi } from "../application/api.ts";
 
 /**
  * T106.67: schmales Deps-Interface der Sessions-HTTP-Fläche statt RouteContext (P112 N5).
@@ -20,7 +20,7 @@ export interface SessionsRouteDeps {
       set(key: string, value: string): void;
     };
   };
-  sessions: SessionsService;
+  sessions: SessionsApi;
   projectRoots: readonly string[];
   hostId: string;
   catalogRootFor: (project: string) => Promise<string | undefined>;

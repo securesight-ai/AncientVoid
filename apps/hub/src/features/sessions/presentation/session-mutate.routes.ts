@@ -7,12 +7,12 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { DraftStore } from "../application/draft-store.ts";
 import type { DraftRepository } from "../application/ports.ts";
-import type { SessionsService } from "../application/sessions-service.ts";
+import type { SessionsApi } from "../application/api.ts";
 import type { SessionsRouteDeps } from "./route-deps.ts";
 
 export function registerSessionMutateRoutes(
   app: FastifyInstance,
-  api: SessionsService,
+  api: SessionsApi,
   ctx: SessionsRouteDeps,
   draftRepo: DraftRepository,
 ): void {

@@ -4,14 +4,14 @@
  * (mit Aktionsknopf im ask-Modus) und gehen über die Sessions an Web-Push.
  */
 import { sessionMainSyncPath, type HubLogger } from "@ancientvoid/contracts";
-import type { SessionsService } from "../features/sessions/application/sessions-service.ts";
+import type { SessionsApi } from "../features/sessions/application/api.ts";
 import { MainSyncScheduler, defaultWorkspaceIo, type MainSyncSettingsService } from "./workspace.ts";
 import { wireNotifications } from "./notifications.ts";
 
 type Notice = Parameters<ConstructorParameters<typeof MainSyncScheduler>[0]["notice"]>[0];
 
 export interface MainSyncWiring {
-  sessions: SessionsService;
+  sessions: SessionsApi;
   service: MainSyncSettingsService;
   logger: Pick<HubLogger, "warn">;
 }

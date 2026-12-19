@@ -1,17 +1,19 @@
 import type {
-  Ack,
+  Ack, ProgressFileProjects, SessionRulesView,
   MainSyncApplyResult,
   MainSyncCheckResult,
   SessionRecord,
   WorkspaceStatus,
 } from "@ancientvoid/contracts";
 import type { QueuedPrompt } from "../domain/session-queue.ts";
-import type { SessionWorkspaceGroup } from "./session-workspace-group.ts";
+import type { MainSyncKandidat } from "./workspace-ports.ts";
 import type { SessionRuntime } from "./session-runtime.ts";
 
 export type SessionsService = SessionRuntime & SessionsFacade;
 
 export interface SessionsFacade {
+  sessionRulesView(): SessionRulesView | null;
+  setProgressProjects(projects: ProgressFileProjects): void;
   resume(sessionId: string, actor?: string): Promise<Ack>;
   repair(sessionId: string, actor?: string): Promise<Ack>;
   park(sessionId: string, actor?: string): Promise<Ack>;
@@ -30,14 +32,14 @@ export interface SessionsFacade {
   ): Promise<Ack>;
   mainSyncApply(sessionId: string, opts?: { skipFetch?: boolean; conflictStrategy?: "abort" | "favor-session" }): Promise<MainSyncApplyResult>;
   mainSyncCheck(sessionId: string): Promise<MainSyncCheckResult>;
-  mainSyncCandidates(): ReturnType<SessionWorkspaceGroup["mainSyncUC"]["candidates"]>;
-  workspaceService(sessionId: string, serviceId: string): ReturnType<SessionWorkspaceGroup["workplaceUC"]["workspaceService"]>;
-  workspaceServiceLogs(sessionId: string, serviceId: string): ReturnType<SessionWorkspaceGroup["workplaceUC"]["workspaceServiceLogs"]>;
+  mainSyncCandidates(): MainSyncKandidat[];
+  workspaceService(sessionId: string, serviceId: string): { serviceId: string; state: string; port: number | null; pid: number | null; } | null;
+  workspaceServiceLogs(sessionId: string, serviceId: string): Promise<{ serviceId: string; tail: string; truncated: boolean; updatedAt: string; } | null>;
   workspaceStatus(sessionId: string): Promise<WorkspaceStatus | null>;
-  workplacePreview(project: string): ReturnType<SessionWorkspaceGroup["workplaceUC"]["workplacePreview"]>;
-  workplaceStatus(sessionId: string): ReturnType<SessionWorkspaceGroup["workplaceUC"]["workplaceStatus"]>;
+  workplacePreview(project: string): Promise<{ checkoutId: string; isGit: boolean; worktreePossible: boolean; branch: string | null; head: string | null; dirty: string[]; dirtyTruncated: boolean; heldBy: string | null; holders: string[]; }>;
+  workplaceStatus(sessionId: string): Promise<{ mode: SessionRecord["workspaceMode"]; baseline: SessionRecord["workspaceBaseline"]; path: string; drift: { headMoved: boolean; branchChanged: boolean; head: string | null; branch: string | null; } | null; leaseGeneration: number | null; } | undefined>;
   retryWorkspaceSetup(sessionId: string, actor?: string): Promise<Ack>;
-  applyToProject(sessionId: string, actor?: string): ReturnType<SessionWorkspaceGroup["workplaceUC"]["applyToProject"]>;
+  applyToProject(sessionId: string, actor?: string): Promise<{ ok: true; into: string; commit: string; files: number; } | { ok: false; detail: string; }>;
   refreshMirror(sessionId: string): Promise<void>;
   suggestFocus(sessionId: string, actor?: string): Promise<SessionRecord>;
   recoverAll(): Promise<{ recovered: number; failed: number; reaped: string[]; uncontrolled: number }>;

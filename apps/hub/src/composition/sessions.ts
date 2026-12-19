@@ -1,3 +1,4 @@
+import { publicSessions } from "./sessions-api.ts";
 /** EPIC-P101 T101.19–22 — Composition für sessions (ADR-0146 §3.8): Ports → API. */
 import type { AttachmentApi } from "../features/attachments/application/api.ts";
 import { fileURLToPath } from "node:url";
@@ -93,7 +94,7 @@ export function wireSessions(input: WireSessionsInput): WiredSessions {
   // sessions, knowledge und scan bekommen dieselbe Instanz (ihr Gedächtnis trägt die
   // Einmal-Garantie einer freigegebenen Operation, T74.6/ADR-0019).
   const operations = input.operations;
-  const api = createSessionsService({
+  const api = publicSessions(createSessionsService({
     db: input.db,
     events: input.events,
     adapters: input.adapters,
@@ -124,7 +125,7 @@ export function wireSessions(input: WireSessionsInput): WiredSessions {
     ...sessionIoPorts(input.events.directory()),
     // EPIC-P117 T117.9: Häfen der Zweitmeinung, Schlüssel der Freigabe je Hub-Lauf; die Ziel-Verzeichnisse (T117.10) unter der Ablage.
     secondOpinion: wireSecondOpinion(input.events.directory(), (msg, fields) => (input.observability.logger ?? console).warn(msg, fields)),
-  });
+  }));
   // onDecision → applyApprovedSteer verdrahtet createHubApp (auch Tests ohne wireSessions).
   return { api, feature: bindSessionsFeature(api), operations };
 }
