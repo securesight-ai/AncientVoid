@@ -36,4 +36,4 @@ Nur im CI-Lauf gesehen; Integrationstest, über PWA oder `hubctl` nicht erreichb
 
 ## Eingrenzung
 
-Die Frist von 10 s in `quelle()` ist unter voller Parallel-Last (760 Testdateien) zu knapp, ein Produktfehler ist nicht erkennbar. Fix im Test: 30 s, wie bei BUG-0423.
+Die Fristen von 8–10 s in `quelle()`, `zugende()` und dem Neustart-Poll ist unter voller Parallel-Last (760 Testdateien) zu knapp, ein Produktfehler ist nicht erkennbar. Fix im Test: überall 30 s, wie bei BUG-0423.

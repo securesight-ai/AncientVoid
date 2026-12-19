@@ -301,7 +301,7 @@ export async function isolationHub(): Promise<IsolationHub> {
     }),
     zielVerzeichnis: (requestId) => join(dir, "second-opinion", requestId),
     async zugende(sessionId) {
-      await expect.poll(() => ["idle", "error", "interrupted"].includes(hub.sessions.get(sessionId)?.status ?? ""), { timeout: 10_000 }).toBe(true);
+      await expect.poll(() => ["idle", "error", "interrupted"].includes(hub.sessions.get(sessionId)?.status ?? ""), { timeout: 30_000 }).toBe(true);
     },
     async neuGestartet() {
       await hub.app.close().catch(() => undefined);

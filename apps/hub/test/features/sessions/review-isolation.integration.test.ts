@@ -159,7 +159,7 @@ describe("Isoliertes Ziel der Zweitmeinung (EPIC-P117 T117.10, ADR-0155 §3, AC-
 
       // Der Hub stirbt, während das Ziel arbeitet, und steht wieder auf: kein adapter.recover, keine Wiederaufnahme.
       await hub.neuGestartet();
-      await expect.poll(async () => (await journal(hub, id)).some((event) => event.payload.kind === "session.recovery_blocked"), { timeout: 8_000 }).toBe(true);
+      await expect.poll(async () => (await journal(hub, id)).some((event) => event.payload.kind === "session.recovery_blocked"), { timeout: 30_000 }).toBe(true);
       expect(hub.sessions.get(id)?.status).toBe("interrupted");
       expect(hub.aufrufe.recovers).toEqual([]);
       expect(zustellungen(), "nach dem Neustart").toBe(vorher);
