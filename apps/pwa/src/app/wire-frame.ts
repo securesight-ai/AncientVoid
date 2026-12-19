@@ -280,8 +280,8 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     renderKnowledge: () => h(KnowledgePanel, {}),
     copyText: opts.copyText,
   }));
-  createStatusFeature({ api: createStatusHttpClient(appHttp) });
-  createFabricFeature({ api: createFabricHttpClient(appHttp) });
+  use(createStatusFeature({ api: createStatusHttpClient(appHttp) }));
+  use(createFabricFeature({ api: createFabricHttpClient(appHttp) }));
   const evaluation = use(createEvaluationFeature({
     api: createEvaluationHttpClient(appHttp),
     shell: { sessionHash },
@@ -293,13 +293,13 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
   }));
   use(createFleetFeature({ api: createFleetHttpClient(appHttp) }));
   use(createPentestFeature({ api: createPentestHttpClient(appHttp) }));
-  createTeamFeature({ api: createTeamHttpClient(appHttp) });
+  use(createTeamFeature({ api: createTeamHttpClient(appHttp) }));
   use(wireAccessFeature({ copyPath: opts.accessCopyPath }));
-  createDesktopFeature({ api: createDesktopHttpClient(appHttp) });
-  const vcs = createVcsFeature({
+  use(createDesktopFeature({ api: createDesktopHttpClient(appHttp) }));
+  const vcs = use(createVcsFeature({
     api: createVcsHttpClient(appHttp),
     hashes: { forge: forgeHash, git: gitHash },
-  });
+  }));
   use(wireBrowserFeature({
     openContent,
     openPopout: popout,

@@ -1,13 +1,6 @@
 [
-  "apps/pwa/src/features/desktop/presentation/DesktopPage.tsx Nachinjektion setDesktopApi desktopApi 50bc868340cc89ef",
-  "apps/pwa/src/features/fabric/presentation/FabricPane.tsx Nachinjektion setFabricApi fabricApi efc1f66337b13102",
   "apps/pwa/src/features/settings/application/frame.ts Modulvariable - wired c06a57f014fbfaa2",
   "apps/pwa/src/features/settings/application/frame.ts Nachinjektion wireSettingsFrame wired ef3ed6070ef44979",
   "apps/pwa/src/features/settings/application/layout-restore.ts Modulspeicher subscribeRestoreLayout listeners.add 462ba51eb8fc331c",
-  "apps/pwa/src/features/settings/application/layout-restore.ts Modulspeicher subscribeRestoreLayout listeners.delete ed7e128f06b6f366",
-  "apps/pwa/src/features/status/presentation/StatusPage.tsx Nachinjektion setStatusApi statusApi 5690d241181d87f1",
-  "apps/pwa/src/features/team/presentation/TeamPairingSettings.tsx Nachinjektion setTeamApi teamApi c8d828e3f9d85efc",
-  "apps/pwa/src/features/vcs/presentation/VcsRail.tsx Nachinjektion setVcsDeps vcsApi 1ff6353c8667123c",
-  "apps/pwa/src/features/vcs/presentation/VcsRail.tsx Nachinjektion setVcsDeps vcsHashes ee25f1e8d6a696a1",
-  "apps/pwa/src/features/vcs/presentation/VcsRail.tsx Setter - setVcsDeps 5cb4b00ea5b9cb38"
+  "apps/pwa/src/features/settings/application/layout-restore.ts Modulspeicher subscribeRestoreLayout listeners.delete ed7e128f06b6f366"
 ]

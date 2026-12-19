@@ -1,21 +1,10 @@
 import { t } from "../../../shared/i18n/index.ts";
+import { useFabricFrame } from "../application/frame-context.ts";
 import { useCallback, useEffect, useState } from "preact/hooks";
 import type { FabricProjectSummary, FabricProjectView } from "@ancientvoid/contracts";
 import { Button, ConfirmDialog } from "../../../shared/ui/index.ts";
 import type { FabricClient } from "../application/ports.ts";
 import { tFabric } from "../i18n.ts";
-
-let fabricApi: FabricClient | null = null;
-
-/** Wird von createFabricFeature / wire gesetzt. */
-export function setFabricApi(api: FabricClient): void {
-  fabricApi = api;
-}
-
-function api(): FabricClient {
-  if (!fabricApi) throw new Error("fabric: API nicht verdrahtet");
-  return fabricApi;
-}
 
 /**
  * EPIC-P96 T96.11 / AC-P96-11: Fabric-Projekte — DAG, Budget, Evidence, Blocker,
@@ -23,7 +12,8 @@ function api(): FabricClient {
  */
 
 export function FabricPane() {
-  const client = api();
+  const { api } = useFabricFrame();
+  const client = api;
   const [projects, setProjects] = useState<FabricProjectSummary[]>([]);
   const [selected, setSelected] = useState<FabricProjectView | null>(null);
   const [error, setError] = useState<string | null>(null);
