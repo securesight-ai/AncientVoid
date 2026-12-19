@@ -7,32 +7,8 @@ import { setTimeout as delay } from "node:timers/promises";
 import { pipeline } from "node:stream/promises";
 import { plan } from "./pool.mjs";
 
-const models = new Map([
-  [
-    "gemma-4-12b",
-    {
-      limit: 14,
-      port: 18341,
-      path: "/srv/securesight.ai/securesight.ai/custom-rag/data/models/llm/gemma-4-12B-it-qat-UD-Q4_K_XL.gguf",
-    },
-  ],
-  [
-    "ministral-3-14b",
-    {
-      limit: 17,
-      port: 18342,
-      path: "/srv/android/models/aria/aria-ministral3-14b-Q5_K_M.gguf",
-    },
-  ],
-  [
-    "qwen4-35b",
-    {
-      limit: 41,
-      port: 18343,
-      path: "/srv/android/models/unsloth/Qwen4-35B-A3B-GGUF/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
-    },
-  ],
-]);
+import { models } from "./catalog.mjs";
+
 const pool = new Map();
 const base = (port) => "http://127.0.0.1:" + port;
 function gib(file, key) {
@@ -57,11 +33,13 @@ async function acquire(id) {
   }
   // A manually started Qwen owns 8082. Never stop it or start a duplicate.
   if (id === "qwen4-35b") {
-    const response = await globalThis.fetch(base(8082) + "/v1/models", {
-      signal: globalThis.AbortSignal.timeout(3000),
-    }).catch((e) => {
-      if (e.cause?.code !== "ECONNREFUSED") throw e;
-    });
+    const response = await globalThis
+      .fetch(base(8082) + "/v1/models", {
+        signal: globalThis.AbortSignal.timeout(3000),
+      })
+      .catch((e) => {
+        if (e.cause?.code !== "ECONNREFUSED") throw e;
+      });
     if (response) {
       if (!(await response.json()).data?.some((m) => m.id === cfg.path))
         throw Error("Anderes Modell auf 8082");
@@ -78,9 +56,12 @@ async function acquire(id) {
     resident,
     running,
     cfg.limit,
+    readFileSync("/proc/pressure/memory", "utf8"),
   );
   if (!victims)
-    throw Error("Evo: RAM-Budget erschöpft. Aktive Modelle bleiben geladen.");
+    throw Error(
+      "Evo: Anhaltender Speicherdruck oder RAM-Budget erschöpft. Aktive Modelle bleiben geladen.",
+    );
   for (const victim of victims) await stop(victim);
   if (victims.length) return acquire(id);
   const dir = process.env.HOME + "/tools/llama-b13517";
@@ -101,7 +82,11 @@ async function acquire(id) {
       "--load-mode",
       "none",
       "-c",
-      "16384",
+      String(cfg.context),
+      "--no-context-shift",
+      "--no-webui",
+      "--cache-ram",
+      "512",
       "-np",
       "1",
       "--jinja",
@@ -121,10 +106,12 @@ async function acquire(id) {
   try {
     for (let i = 0; i < 240 && pool.has(id); i++) {
       await delay(500);
-      const r = await globalThis.fetch(worker.url + "/v1/models", {
-        headers: { Authorization: "Bearer " + key },
-        signal: globalThis.AbortSignal.timeout(1500),
-      }).catch(() => null);
+      const r = await globalThis
+        .fetch(worker.url + "/v1/models", {
+          headers: { Authorization: "Bearer " + key },
+          signal: globalThis.AbortSignal.timeout(1500),
+        })
+        .catch(() => null);
       if (r?.ok && (await r.json()).data?.some((m) => m.id === id))
         return worker;
     }
@@ -160,16 +147,19 @@ createServer(async (req, res) => {
     for await (const part of req) body += part;
     const { model } = JSON.parse(body);
     if (!models.has(model)) throw Error("Unbekanntes Evo-Modell");
-    worker = await exclusive(() => acquire(model));
+    worker = await exclusive(() => (res.destroyed ? null : acquire(model)));
     if (res.destroyed) return;
     const headers = { "Content-Type": "application/json" };
     if (worker.key) headers.Authorization = "Bearer " + worker.key;
-    const upstream = await globalThis.fetch(worker.url + "/v1/chat/completions", {
-      method: "POST",
-      headers,
-      body,
-      signal: globalThis.AbortSignal.timeout(900000),
-    });
+    const upstream = await globalThis.fetch(
+      worker.url + "/v1/chat/completions",
+      {
+        method: "POST",
+        headers,
+        body,
+        signal: globalThis.AbortSignal.timeout(900000),
+      },
+    );
     res.writeHead(upstream.status, {
       "Content-Type": upstream.headers.get("content-type"),
     });

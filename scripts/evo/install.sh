@@ -10,7 +10,20 @@ if [[ -e "$oc" || -e "$pi" ]]; then
   echo "Vorhandene Provider-Dateien prüfen. Keine Dateien überschrieben." >&2
   exit 1
 fi
-tar cf - server.mjs pool.mjs ancientvoid-models.service | av-zugang ssh evo '
+# Refuse to advertise missing weights or a changed Muse revision.
+node --input-type=module -e '
+  import {models} from "./catalog.mjs";
+  for(const {path,sha256} of models.values())
+    console.log((sha256 ?? "-")+" "+path);
+' | av-zugang ssh evo '
+  set -e
+  while read -r digest path; do
+    test -s "$path" || { echo "Gewichte fehlen: $path" >&2; exit 1; }
+    if test "$digest" != "-"; then
+      echo "$digest  $path" | sha256sum -c -
+    fi
+  done'
+tar cf - catalog.mjs server.mjs pool.mjs ancientvoid-models.service | av-zugang ssh evo '
   set -e
   mkdir -p ~/.local/lib/ancientvoid-models ~/.config/systemd/user
   cd ~/.local/lib/ancientvoid-models

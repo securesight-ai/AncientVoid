@@ -1,0 +1,36 @@
+import { execFileSync } from "node:child_process";
+import { fileURLToPath, URL } from "node:url";
+import { expect, test } from "vitest";
+import { ids, models } from "./catalog.mjs";
+import pi from "./pi.mjs";
+
+test("Pi und OpenCode bieten dieselben startbaren Textmodelle an", () => {
+  const script = fileURLToPath(new URL("./opencode.mjs", import.meta.url));
+  const oc = JSON.parse(
+    execFileSync(process.execPath, [script], { encoding: "utf8" }),
+  ).provider["av-evo"];
+  let provider;
+  pi({
+    registerProvider: (name, value) => {
+      expect(name).toBe("av-evo");
+      provider = value;
+    },
+  });
+  expect(ids).toContain("muse-glimmer-1.5-30b-uncensored");
+  expect(ids).toEqual([...models.keys()]);
+  expect(Object.keys(oc.models)).toEqual(ids);
+  expect(provider.models.map((m) => m.id)).toEqual(ids);
+  expect(new Set([...models.values()].map((m) => m.port)).size).toBe(
+    ids.length,
+  );
+  for (const { id, contextWindow, maxTokens } of provider.models) {
+    const model = models.get(id);
+    expect(model.path).toMatch(/\.gguf$/);
+    expect(model.limit).toBeLessThanOrEqual(44);
+    expect(oc.models[id].limit).toEqual({
+      context: model.context,
+      output: maxTokens,
+    });
+    expect(contextWindow).toBe(model.context);
+  }
+});

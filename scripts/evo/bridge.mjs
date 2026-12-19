@@ -3,7 +3,7 @@ import { createServer } from "node:http";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { json } from "node:stream/consumers";
-import { ids } from "./catalog.mjs";
+import { ids, apiKey } from "./catalog.mjs";
 
 const remote =
   "curl -q -sSNi --max-time 1100 --unix-socket $XDG_RUNTIME_DIR/ancientvoid-models/api.sock --data-binary @- http://localhost/";
@@ -11,18 +11,16 @@ createServer(async (req, res) => {
   if (
     req.headers.origin ||
     req.headers.host !== "127.0.0.1:18340" ||
-    req.headers.authorization !== "Bearer ancientvoid-local"
+    req.headers.authorization !== "Bearer " + apiKey
   )
     return res.writeHead(403).end();
   if (req.url === "/v1/models")
-    return res
-      .writeHead(200, { "content-type": "application/json" })
-      .end(
-        JSON.stringify({
-          object: "list",
-          data: ids.map((id) => ({ id, object: "model" })),
-        }),
-      );
+    return res.writeHead(200, { "content-type": "application/json" }).end(
+      JSON.stringify({
+        object: "list",
+        data: ids.map((id) => ({ id, object: "model" })),
+      }),
+    );
   if (req.method !== "POST" || req.url !== "/v1/chat/completions")
     return res.writeHead(404).end();
   let child;
@@ -67,13 +65,11 @@ createServer(async (req, res) => {
   } catch {
     if (res.headersSent) res.destroy();
     else
-      res
-        .writeHead(502, { "Content-Type": "application/json" })
-        .end(
-          JSON.stringify({
-            error: { message: "Evo über Vermittler nicht erreichbar" },
-          }),
-        );
+      res.writeHead(502, { "Content-Type": "application/json" }).end(
+        JSON.stringify({
+          error: { message: "Evo über Vermittler nicht erreichbar" },
+        }),
+      );
   } finally {
     child?.kill();
   }
