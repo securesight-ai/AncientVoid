@@ -1,7 +1,7 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { BrowserAction, BrowserPick, BrowserStatus } from "@ancientvoid/contracts";
-import { browserApi, browserShell, openWorkspaceContent } from "../application/frame.ts";
+import { useBrowserFrame } from "../application/frame-context.ts";
 import { toViewportPoint } from "../domain/model.ts";
 import { Button, Chip, EmptyState } from "../../../shared/ui/index.ts";
 import { tBrowser } from "../i18n.ts";
@@ -23,7 +23,7 @@ export function BrowserViewport({
   onStatus: (s: BrowserStatus) => void;
   onError: (m: string) => void;
 }) {
-  const api = browserApi();
+  const { api } = useBrowserFrame();
   const [frame, setFrame] = useState<{ url: string; at: Date } | null>(null);
   const [mode, setMode] = useState<"operate" | "pick">("operate");
   const [pick, setPick] = useState<BrowserPick | null>(null);
@@ -182,8 +182,7 @@ function PickCard({
   hostId: string | null;
   onDone: () => void;
 }) {
-  const api = browserApi();
-  const shell = browserShell();
+  const { api, shell, openContent: openWorkspaceContent } = useBrowserFrame();
   const [note, setNote] = useState("");
   const [shot, setShot] = useState(true);
   const [preview, setPreview] = useState<string | null>(null);

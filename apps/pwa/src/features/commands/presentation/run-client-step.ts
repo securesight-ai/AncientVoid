@@ -1,11 +1,10 @@
 import type { CommandsListPage } from "../domain/list-page.ts";
-import { commandsShell } from "../application/frame.ts";
+import type { CommandsShell } from "../application/ports.ts";
 import { deviceSession } from "../../../shared/session/device.ts";
 import { tCommands } from "../i18n.ts";
 
 /** Client-Schritt — Navigation und Felder leben in der App, nicht auf dem Hub. */
-export function runClientStep(c: Record<string, string | number | boolean | null>): string {
-  const shell = commandsShell();
+export function runClientStep(shell: CommandsShell, c: Record<string, string | number | boolean | null>): string {
   const op = String(c.op);
   if (op === "nav.open") {
     location.hash = shell.pageHash(String(c.page ?? "dashboard") as CommandsListPage);

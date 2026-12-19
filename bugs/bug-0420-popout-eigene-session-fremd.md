@@ -1,7 +1,7 @@
 ---
 id: BUG-0420
 slug: popout-eigene-session-fremd
-status: open
+status: done
 severity: S3
 area: pwa
 instance: dev
@@ -143,6 +143,10 @@ Stelle entscheidet.
 
 ## Handoff
 
-- [ ] Datei im Index [`README.md`](README.md)
+- [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt ([#1442](https://github.com/securesight-ai/AncientVoid/issues/1442), URL in `forge:`)
-- [ ] offen lassen — kein Fix in diesem Lauf; `bugfix` übernimmt
+- [x] behoben (19.12.2026), siehe Abschnitt „Fix“
+
+## Fix
+
+`PopoutShell` lernt den eigenen Hub über `learnSelfHostId` (neu in `shared/session/host.ts`), bevor die Session geladen wird; danach gilt die eigene Id nicht mehr als fremder Rechner. Tests: `apps/pwa/test/shared/session-host.test.ts` und im E2E `windows.spec.ts` (keine Anfrage der eigenen Session unter `/api/hosts/`) — ohne Fix rot (15 Anfragen über den Flotten-Pfad).

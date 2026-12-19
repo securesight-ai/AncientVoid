@@ -14,7 +14,7 @@ export type SessionsService = SessionRuntime & SessionsFacade;
 export interface SessionsFacade {
   sessionRulesView(): SessionRulesView | null;
   setProgressProjects(projects: ProgressFileProjects): void;
-  resume(sessionId: string, actor?: string): Promise<Ack>;
+  resume(sessionId: string, actor?: string, releaseWriter?: boolean): Promise<Ack>;
   repair(sessionId: string, actor?: string): Promise<Ack>;
   park(sessionId: string, actor?: string): Promise<Ack>;
   delete(sessionId: string, actor?: string): Promise<Ack>;

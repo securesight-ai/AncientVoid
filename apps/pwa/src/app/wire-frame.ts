@@ -12,6 +12,7 @@ import { wireNotificationsFeature } from "./wire-notifications.ts";
 import { wireFilesFeature } from "./wire-files.ts";
 import { wireNewSessionFeature } from "./wire-new-session.ts";
 import { wireBrowserFeature } from "./wire-browser.ts";
+import { providerCollector, type FrameProvider } from "./frame-providers.ts";
 import { wireApprovalsFeature } from "./wire-approvals.ts";
 import { wireCodeFeature } from "./wire-code.ts";
 import { wireCommandsFeature } from "./wire-commands.ts";
@@ -114,7 +115,7 @@ function asWindowTarget(target: Record<string, unknown> & { kind: string }): Win
   return target as WindowTarget;
 }
 
-let done = false;
+let wired: { Providers: FrameProvider } | null = null;
 
 export type WirePwaFrameOptions = {
   /** Vault-Kopieren: Ablage bleibt in main (shared/clipboard schon dort verdrahtet). */
@@ -141,12 +142,11 @@ export type WirePwaFrameOptions = {
 };
 
 /** Einmal vor dem ersten Feature-Render aufrufen. */
-export function wirePwaFrame(opts: WirePwaFrameOptions): void {
-  if (done) return;
-  const search = wireSearchFeature();
-  const { KnowledgePanel } = wireKnowledgeFeature();
-  done = true;
-
+export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvider } {
+  if (wired) return wired;
+  const { use, compose } = providerCollector();
+  const search = use(wireSearchFeature());
+  const { KnowledgePanel } = use(wireKnowledgeFeature());
   const openContent = (ref: { sessionId: string; hostId?: string; content?: unknown }) =>
     openWorkspaceContent(asTileRef(ref));
   const popout = (target: Record<string, unknown> & { kind: string }, drop?: { left: number; top: number }, placement?: Parameters<typeof openPopout>[2]) =>
@@ -164,15 +164,15 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
       class: props.class,
     });
 
-  const stt = wireSttFeature({ push: (text, origin) => opts.clipboard.shelf.pushShelf(text, origin as never) });
+  const stt = use(wireSttFeature({ push: (text, origin) => opts.clipboard.shelf.pushShelf(text, origin as never) }));
   const clipboard = createClipboardFeature({
     ...opts.clipboard,
     paste: stt,
     recognize: stt,
   });
-  const attachments = wireAttachmentsFeature();
-  const discovery = wireDiscoveryFeature({ copyId: opts.discoveryCopyId });
-  const approvals = wireApprovalsFeature();
+  const attachments = use(wireAttachmentsFeature());
+  const discovery = use(wireDiscoveryFeature({ copyId: opts.discoveryCopyId }));
+  const approvals = use(wireApprovalsFeature());
 
   function ComposerShelfButton(props: { open: () => void }) {
     const shelfCount = clipboard.useShelfCount();
@@ -215,9 +215,9 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
     },
   });
 
-  const code = wireCodeFeature({ openContent });
-  const forge = wireForgeFeature();
-  wireSwarmFeature();
+  const code = use(wireCodeFeature({ openContent }));
+  const forge = use(wireForgeFeature());
+  use(wireSwarmFeature());
 
   wireSessionFrame({
     openContent,
@@ -249,7 +249,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
     },
     forge: { ForgePanel: (props) => h(forge.ForgePanel, props) },
     search: { SearchPane: (props) => h(search.SearchPane, props) },
-    ...wireSessionKits(),
+    ...wireSessionKits(use),
     approvals: {
       ApprovalCard: (props) =>
         h(approvals.ApprovalCard, {
@@ -285,17 +285,17 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
   });
   createStatusFeature({ api: createStatusHttpClient(appHttp) });
   createFabricFeature({ api: createFabricHttpClient(appHttp) });
-  const evaluation = createEvaluationFeature({
+  const evaluation = use(createEvaluationFeature({
     api: createEvaluationHttpClient(appHttp),
     shell: { sessionHash },
-  });
+  }));
   setStatisticsEvaluationTab(() => h(evaluation.EvaluationPage, {}));
-  createReleaseNotesFeature({
+  use(createReleaseNotesFeature({
     api: createReleaseNotesHttpClient(appHttp),
     renderMarkdown: (props) => h(Markdown, props),
-  });
-  createFleetFeature({ api: createFleetHttpClient(appHttp) });
-  createPentestFeature({ api: createPentestHttpClient(appHttp) });
+  }));
+  use(createFleetFeature({ api: createFleetHttpClient(appHttp) }));
+  use(createPentestFeature({ api: createPentestHttpClient(appHttp) }));
   createTeamFeature({ api: createTeamHttpClient(appHttp) });
   wireAccessFeature({ copyPath: opts.accessCopyPath });
   createDesktopFeature({ api: createDesktopHttpClient(appHttp) });
@@ -303,29 +303,29 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
     api: createVcsHttpClient(appHttp),
     hashes: { forge: forgeHash, git: gitHash },
   });
-  wireBrowserFeature({
+  use(wireBrowserFeature({
     openContent,
     openPopout: popout,
     getHubStatus: hub.getHubStatus,
     subscribeHubStatus: hub.subscribeHubStatus,
-  });
-  wireNotificationsFeature({ sound: opts.settingsSound, registerShortcut: opts.registerShortcut });
-  wireDevicesFeature({ openPopout: popout, getHubStatus: hub.getHubStatus });
-  wireNyxFeature({
+  }));
+  use(wireNotificationsFeature({ sound: opts.settingsSound, registerShortcut: opts.registerShortcut }));
+  use(wireDevicesFeature({ openPopout: popout, getHubStatus: hub.getHubStatus }));
+  use(wireNyxFeature({
     registerShortcut: opts.registerShortcut,
     sessionHash,
     openPopout: popout,
     DetachButton: (props) => Detach(props),
     approvals,
-  });
-  wireCommandsFeature({
+  }));
+  use(wireCommandsFeature({
     openContent,
     setOverviewFilter: requestOverviewFilter,
     requestCodeSearch,
-  });
-  wirePageFeatures();
+  }));
+  wirePageFeatures(use);
   wireAutomationsFeature({ getHubStatus: hub.getHubStatus, subscribeHubStatus: hub.subscribeHubStatus });
-  wireNewSessionFeature({
+  use(wireNewSessionFeature({
     getHubStatus: hub.getHubStatus,
     subscribeHubStatus: hub.subscribeHubStatus,
     composer: {
@@ -335,7 +335,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
       loadSelectedWorkflow: composer.loadSelectedWorkflow,
       rememberedSkill: composer.rememberedSkill,
     },
-  });
+  }));
   createOverviewFeature({
     api: createOverviewHttpClient(appHttp),
     hashes: {
@@ -396,4 +396,5 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
     shortcutHintsOn: opts.shortcutHintsOn,
     applyShortcutHints: opts.applyShortcutHints,
   });
+  return (wired = { Providers: compose() });
 }

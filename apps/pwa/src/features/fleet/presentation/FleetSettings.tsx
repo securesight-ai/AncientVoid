@@ -1,6 +1,6 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import { fleetApi } from "../application/frame.ts";
+import { useFleetFrame } from "../application/frame-context.ts";
 import type { FleetPeer } from "../application/ports.ts";
 import { InviteQr, QrScanner } from "./InviteQr.tsx";
 import { pairLink, parsePairLink } from "../domain/pair-link.ts";
@@ -13,6 +13,7 @@ import { tFleet } from "../i18n.ts";
  * code; here, enter its address and the code. Tokens stay on the hubs.
  */
 export function FleetSettings() {
+  const fleetFrame = useFleetFrame();
   const [self, setSelf] = useState<string | null>(null);
   const [peers, setPeers] = useState<FleetPeer[] | null>(null);
   const [invite, setInvite] = useState<{ code: string; expiresAt: string } | null>(null);
@@ -24,13 +25,13 @@ export function FleetSettings() {
   const [scanning, setScanning] = useState(false);
 
   const reload = () =>
-    fleetApi()
+    fleetFrame.api
       .fleetPeers()
       .then(setPeers)
       .catch(() => setPeers([]));
 
   useEffect(() => {
-    fleetApi()
+    fleetFrame.api
       .fleetHello()
       .then((h) => setSelf(h.hostId))
       .catch(() => setSelf(null));
@@ -39,7 +40,7 @@ export function FleetSettings() {
 
   const createInvite = async () => {
     try {
-      setInvite(await fleetApi().fleetInvite());
+      setInvite(await fleetFrame.api.fleetInvite());
     } catch (err) {
       setMessage({ ok: false, text: err instanceof Error ? err.message : "Code fehlgeschlagen" });
     }
@@ -49,7 +50,7 @@ export function FleetSettings() {
     setBusy(true);
     setMessage(null);
     try {
-      const peer = await fleetApi().fleetAddPeer(url.trim(), code.trim());
+      const peer = await fleetFrame.api.fleetAddPeer(url.trim(), code.trim());
       setMessage({ ok: true, text: `Verbunden mit ${peer.hostId}.` });
       setUrl("");
       setCode("");
@@ -75,7 +76,7 @@ export function FleetSettings() {
 
   const removePeer = async (hostId: string) => {
     try {
-      await fleetApi().fleetRemovePeer(hostId);
+      await fleetFrame.api.fleetRemovePeer(hostId);
       setConfirmRemove(null);
       await reload();
     } catch (err) {

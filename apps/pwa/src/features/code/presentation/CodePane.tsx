@@ -1,5 +1,5 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { codeApi, codeShell, openWorkspaceContent } from "../application/frame.ts";
+import { useCodeFrame } from "../application/frame-context.ts";
 import type { CodeFile, CodeSearchResult, CodeTarget } from "../application/ports.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { Button } from "../../../shared/ui/index.ts";
@@ -27,10 +27,11 @@ export function CodePane({
   onOpenDiff: () => void;
   active?: boolean;
 }) {
+  const codeFrame = useCodeFrame();
   const activeRef = useRef(active);
   activeRef.current = active;
-  const api = codeApi().forHost(hostId);
-  const shell = codeShell();
+  const api = codeFrame.api.forHost(hostId);
+  const shell = codeFrame.shell;
   const [query, setQuery] = useState("");
   const [mode, setMode] = useState<"text" | "symbol">("symbol");
   const [result, setResult] = useState<CodeSearchResult | null>(null);
@@ -63,7 +64,7 @@ export function CodePane({
   const openFile = async (path: string, at: number | null, initialLoad = false) => {
     if (
       !initialLoad &&
-      openWorkspaceContent({
+      codeFrame.openContent({
         sessionId,
         ...(hostId ? { hostId } : {}),
         content: { kind: "session", tab: "code", code: { path, line: at } },

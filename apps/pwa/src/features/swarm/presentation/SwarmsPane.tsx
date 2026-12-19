@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { Swarm } from "@ancientvoid/contracts";
 import { Button, Card, ConfirmDialog } from "../../../shared/ui/index.ts";
-import { swarmApi, swarmCache } from "../application/frame.ts";
+import type { SwarmFrame } from "../application/frame.ts";
+import { useSwarmFrame } from "../application/frame-context.ts";
 import type { SwarmAdapterInfo, SwarmProject } from "../application/ports.ts";
 import { ago } from "../domain/ago.ts";
 import { swarmDisplay } from "../domain/status.ts";
@@ -17,8 +18,9 @@ import { tSwarm } from "../i18n.ts";
  * mit Zeitstempel offline.
  */
 export function SwarmsPane({ initialHash = location.hash }: { initialHash?: string }) {
+  const swarmFrame = useSwarmFrame();
   const host = new URLSearchParams(initialHash.split("?")[1] ?? "").get("host");
-  const api = useMemo(() => swarmApi().forHost(host), [host]);
+  const api = useMemo(() => swarmFrame.api.forHost(host), [host]);
   return <SwarmsHostPane key={host ?? "self"} api={api} initialHash={initialHash} />;
 }
 
@@ -26,9 +28,10 @@ function SwarmsHostPane({
   api,
   initialHash,
 }: {
-  api: ReturnType<ReturnType<typeof swarmApi>["forHost"]>;
+  api: ReturnType<SwarmFrame["api"]["forHost"]>;
   initialHash: string;
 }) {
+  const swarmFrame = useSwarmFrame();
   const [swarms, setSwarms] = useState<Swarm[] | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(() => new URLSearchParams(initialHash.split("?")[1] ?? "").get("swarm"));
   const [adapters, setAdapters] = useState<SwarmAdapterInfo[]>([]);
@@ -56,7 +59,7 @@ function SwarmsHostPane({
   useEffect(() => {
     let alive = true;
     let timer: ReturnType<typeof setInterval> | undefined;
-    const cache = swarmCache();
+    const cache = swarmFrame.cache;
     void cache.key(api.swarmsScope).then((key) => {
       if (!alive) return;
       // K10: gespeicherter Stand sofort zeigen, dann online auffrischen.
@@ -122,7 +125,7 @@ function SwarmsHostPane({
       const fetchedAt = new Date().toISOString();
       setAt(fetchedAt);
       setSwarms(list);
-      void swarmCache().key(api.swarmsScope).then((key) => swarmCache().write(key, { at: fetchedAt, list })).catch(() => {});
+      void swarmFrame.cache.key(api.swarmsScope).then((key) => swarmFrame.cache.write(key, { at: fetchedAt, list })).catch(() => {});
     } catch {
       // Der nächste Poll-Tick übernimmt es.
     }

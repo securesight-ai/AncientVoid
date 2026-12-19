@@ -3,24 +3,17 @@ import { h } from "preact";
 import { openWorkspaceContent, vaultApi, wireVaultFrame } from "../../src/features/vault/application/frame.ts";
 import type { VaultClient } from "../../src/features/vault/application/ports.ts";
 import { createCodeFeature } from "../../src/features/code/index.ts";
-import { openWorkspaceContent as openCodeContent } from "../../src/features/code/application/frame.ts";
 import { createDiscoveryFeature } from "../../src/features/discovery/index.ts";
-import { discoveryApi, discoveryCopy } from "../../src/features/discovery/application/frame.ts";
 import type { DiscoveryClient } from "../../src/features/discovery/application/ports.ts";
 import { createForgeFeature } from "../../src/features/forge/index.ts";
-import { forgeApi, forgeShell } from "../../src/features/forge/application/frame.ts";
 import type { ForgeApiPort } from "../../src/features/forge/application/ports.ts";
 import { createBrowserFeature } from "../../src/features/browser/index.ts";
-import { browserApi, openPopout as openBrowserPopout } from "../../src/features/browser/application/frame.ts";
 import type { BrowserClient } from "../../src/features/browser/application/ports.ts";
 import { createSwarmFeature } from "../../src/features/swarm/index.ts";
-import { swarmApi, swarmShell } from "../../src/features/swarm/application/frame.ts";
 import type { SwarmApiPort } from "../../src/features/swarm/application/ports.ts";
 import { createCommandsFeature } from "../../src/features/commands/index.ts";
-import { commandsApi, commandsShell } from "../../src/features/commands/application/frame.ts";
 import type { CommandsClient, CommandsShell } from "../../src/features/commands/application/ports.ts";
 import { createApprovalsFeature } from "../../src/features/approvals/index.ts";
-import { approvalsApi } from "../../src/features/approvals/application/frame.ts";
 import type { ApprovalsClient } from "../../src/features/approvals/application/ports.ts";
 
 function fakeApi(): VaultClient {
@@ -75,7 +68,7 @@ describe("P101 T101.11/T101.15 feature frames", () => {
   });
 
   it("code frame openContent is injectable", () => {
-    createCodeFeature({
+    const code = createCodeFeature({
       api: {
         forHost: () => ({
           codeSearch: async () => ({ identity: { kind: "session", sessionId: null, root: "", branch: null, head: null, base: null }, engine: "ripgrep", matches: [], truncated: false }),
@@ -99,15 +92,15 @@ describe("P101 T101.11/T101.15 feature frames", () => {
       },
       openContent: () => false,
     });
-    expect(openCodeContent({ sessionId: "s1", content: { kind: "session", tab: "code" } })).toBe(false);
+    expect(code.frame.openContent({ sessionId: "s1", content: { kind: "session", tab: "code" } })).toBe(false);
   });
 
   it("discovery api and copy are injectable", () => {
     const api = fakeDiscoveryApi();
     const copy = { copyId: async () => true };
-    createDiscoveryFeature({ api, copy });
-    expect(discoveryApi()).toBe(api);
-    expect(discoveryCopy()).toBe(copy);
+    const discovery = createDiscoveryFeature({ api, copy });
+    expect(discovery.frame.api).toBe(api);
+    expect(discovery.frame.copy).toBe(copy);
   });
 
   it("forge api and shell are injectable", () => {
@@ -158,9 +151,9 @@ describe("P101 T101.11/T101.15 feature frames", () => {
       sessionHash: () => "#/forge",
       addSource: () => undefined,
     };
-    createForgeFeature({ api, shell });
-    expect(forgeApi()).toBe(api);
-    expect(forgeShell()).toBe(shell);
+    const forge = createForgeFeature({ api, shell });
+    expect(forge.frame.api).toBe(api);
+    expect(forge.frame.shell).toBe(shell);
   });
 
   it("browser api and popout are injectable", async () => {
@@ -170,7 +163,7 @@ describe("P101 T101.11/T101.15 feature frames", () => {
       },
     } as unknown as BrowserClient;
     const seen: unknown[] = [];
-    createBrowserFeature({
+    const browser = createBrowserFeature({
       api,
       shell: {
         browserHash: () => "#",
@@ -185,8 +178,8 @@ describe("P101 T101.11/T101.15 feature frames", () => {
       getHubStatus: () => ({ sessions: [] }),
       subscribeHubStatus: () => () => undefined,
     });
-    expect(browserApi()).toBe(api);
-    await expect(openBrowserPopout({ kind: "browser", sessionId: "s1" })).resolves.toBe("opened");
+    expect(browser.frame.api).toBe(api);
+    await expect(browser.frame.openPopout({ kind: "browser", sessionId: "s1" })).resolves.toBe("opened");
     expect(seen).toEqual([{ kind: "browser", sessionId: "s1" }]);
   });
 
@@ -218,9 +211,9 @@ describe("P101 T101.11/T101.15 feature frames", () => {
       write: () => undefined,
     };
     const shell = { sessionHash: () => "#/session" };
-    createSwarmFeature({ api, cache, shell });
-    expect(swarmApi()).toBe(api);
-    expect(swarmShell()).toBe(shell);
+    const swarm = createSwarmFeature({ api, cache, shell });
+    expect(swarm.frame.api).toBe(api);
+    expect(swarm.frame.shell).toBe(shell);
   });
 
   it("commands api and shell are injectable", () => {
@@ -258,9 +251,9 @@ describe("P101 T101.11/T101.15 feature frames", () => {
       setOverviewFilter: () => undefined,
       requestCodeSearch: () => undefined,
     };
-    createCommandsFeature({ api, shell });
-    expect(commandsApi()).toBe(api);
-    expect(commandsShell()).toBe(shell);
+    const commands = createCommandsFeature({ api, shell });
+    expect(commands.frame.api).toBe(api);
+    expect(commands.frame.shell).toBe(shell);
   });
 
   it("approvals api is injectable", () => {
@@ -282,7 +275,7 @@ describe("P101 T101.11/T101.15 feature frames", () => {
         stop: () => undefined,
       },
     };
-    createApprovalsFeature({ api, tts });
-    expect(approvalsApi()).toBe(api);
+    const approvals = createApprovalsFeature({ api, tts });
+    expect(approvals.frame.api).toBe(api);
   });
 });

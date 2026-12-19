@@ -2,7 +2,7 @@ import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import type { BrowserStatus, BrowserViewportName } from "@ancientvoid/contracts";
 import { remoteHost } from "../../../shared/session/host.ts";
-import { browserApi, openPopout } from "../application/frame.ts";
+import { useBrowserFrame } from "../application/frame-context.ts";
 import { Button, Chip, EmptyState } from "../../../shared/ui/index.ts";
 import { BrowserTests } from "./BrowserTests.tsx";
 import { BrowserViewport } from "./BrowserViewport.tsx";
@@ -21,7 +21,7 @@ export function BrowserPanel({
   hostId: string | null;
   onClose: () => void;
 }) {
-  const api = browserApi();
+  const { api, openPopout } = useBrowserFrame();
   const [status, setStatus] = useState<BrowserStatus | null>(null);
   const [error, setError] = useState("");
   const [tab, setTab] = useState<Tab>("view");

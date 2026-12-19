@@ -108,7 +108,7 @@ export interface SessionClient {
   applyToProject(
     id: string,
   ): Promise<{ ok: boolean; into?: string; commit?: string; files?: number; detail?: string }>;
-  resumeSession(id: string): Promise<{ ok: boolean; detail?: string }>;
+  resumeSession(id: string, releaseWriter?: boolean): Promise<{ ok: boolean; detail?: string }>;
   repairSession(id: string): Promise<{ ok: boolean; detail?: string }>;
   saveSessionArtifact(
     sessionId: string,

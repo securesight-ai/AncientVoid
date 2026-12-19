@@ -1,5 +1,7 @@
 import type { AttachmentsApiPort, AttachmentsFileViewerPort } from "./application/ports.ts";
-import { resetAttachments, wireAttachments } from "./application/frame.ts";
+import { h, type ComponentChildren, type VNode } from "preact";
+import type { AttachmentsFrame } from "./application/frame.ts";
+import { AttachmentsFrameContext } from "./application/frame-context.ts";
 import { AttachmentChips } from "./presentation/AttachmentChips.tsx";
 import { AttachmentPicker } from "./presentation/AttachmentPicker.tsx";
 import { AttachmentRouteView } from "./presentation/AttachmentRouteView.tsx";
@@ -16,13 +18,16 @@ export interface AttachmentsFeature {
   AttachmentChips: typeof AttachmentChips;
   AttachmentRouteView: typeof AttachmentRouteView;
   LightboxShell: typeof LightboxShell;
+  /** Setzt den Frame dieser App-Instanz für alle Komponenten des Moduls darunter. */
+  Provider: (props: { children?: ComponentChildren }) => VNode;
+  frame: AttachmentsFrame;
 }
 
 export function createAttachmentsFeature(deps: AttachmentsFeatureDeps): AttachmentsFeature {
-  resetAttachments();
-  wireAttachments({
+  const frame: AttachmentsFrame = {
     api: deps.api,
     renderFileViewer: deps.renderFileViewer,
-  });
-  return { AttachmentPicker, AttachmentChips, AttachmentRouteView, LightboxShell };
+  };
+  const Provider = ({ children }: { children?: ComponentChildren }) => h(AttachmentsFrameContext.Provider, { value: frame }, children) as VNode;
+  return { AttachmentPicker, AttachmentChips, AttachmentRouteView, LightboxShell, Provider, frame };
 }

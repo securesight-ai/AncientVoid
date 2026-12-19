@@ -1,5 +1,7 @@
 import type { NewSessionApiPort, NewSessionDraftPort, NewSessionIntakePort, NewSessionKit, NewSessionShell } from "./application/ports.ts";
-import { resetNewSession, wireNewSession } from "./application/frame.ts";
+import { h, type ComponentChildren, type VNode } from "preact";
+import type { NewSessionFrame } from "./application/frame.ts";
+import { NewSessionFrameContext } from "./application/frame-context.ts";
 import { CreateSession } from "./presentation/CreateSession.tsx";
 import { NewSessionModal } from "./presentation/NewSessionModal.tsx";
 
@@ -15,10 +17,13 @@ export interface NewSessionFeatureDeps {
 export interface NewSessionFeature {
   CreateSession: typeof CreateSession;
   NewSessionModal: typeof NewSessionModal;
+  /** Setzt den Frame dieser App-Instanz für alle Komponenten des Moduls darunter. */
+  Provider: (props: { children?: ComponentChildren }) => VNode;
+  frame: NewSessionFrame;
 }
 
 export function createNewSessionFeature(deps: NewSessionFeatureDeps): NewSessionFeature {
-  resetNewSession();
-  wireNewSession({ api: deps.api, drafts: deps.drafts, intake: deps.intake, kit: deps.kit, shell: deps.shell });
-  return { CreateSession, NewSessionModal };
+  const frame: NewSessionFrame = { api: deps.api, drafts: deps.drafts, intake: deps.intake, kit: deps.kit, shell: deps.shell };
+  const Provider = ({ children }: { children?: ComponentChildren }) => h(NewSessionFrameContext.Provider, { value: frame }, children) as VNode;
+  return { CreateSession, NewSessionModal, Provider, frame };
 }

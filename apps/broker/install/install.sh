@@ -82,12 +82,13 @@ install -d -m 0750 -o root -g "$ACCOUNT" "$CONF" "$CONF/keys"
 [ -e "$CONF/known_hosts" ] || : > "$CONF/known_hosts"
 printf '%s\n' "$user" > "$CONF/user"
 # Whatever was put here by hand gets the owner and mode the broker needs.
-find "$CONF" -type d -exec chown root:"$ACCOUNT" {} + -exec chmod 0750 {} +
-find "$CONF" -type f -exec chown root:"$ACCOUNT" {} + -exec chmod 0640 {} +
+find "$CONF" -path "$CONF/mobile" -prune -o -type d -exec chown root:"$ACCOUNT" {} + -exec chmod 0750 {} +
+find "$CONF" -path "$CONF/mobile" -prune -o -type f -exec chown root:"$ACCOUNT" {} + -exec chmod 0640 {} +
 
 install -d -m 0755 "$(dirname "$UNIT")"
 sed "s/@UID@/$uid/g" "$here/ancientvoid-broker.service" > "$UNIT"
 chmod 0644 "$UNIT"
+install -m 0644 -o root -g root "$here/ancientvoid-enrollment.service" "$(dirname "$UNIT")/"
 
 if [ "$service" = 1 ]; then
   systemctl daemon-reload

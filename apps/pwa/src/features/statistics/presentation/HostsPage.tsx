@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { COMPONENT_POWER_KEY, HOST_METRIC_RANGES, type HostMetricPoint, type HostMetricRange, type HostMetricsDetail, type HostMetricsHistory, type HostMetricsHost, type HostMetricsReport } from "@ancientvoid/contracts";
-import { statisticsFrame } from "../application/frame.ts";
+import { useStatisticsFrame } from "../application/frame-context.ts";
 import { fmtDateTime, fmtNumber, fmtTime } from "../../../shared/i18n/format.ts";
 import { formatMetricAge } from "./metric-format.ts";
 import { AreaChart, Meter, ShareBars, Sparkline, TrendChip, type ChartTone } from "../../../shared/ui/charts/index.tsx";
@@ -52,6 +52,7 @@ function hostFromHash(): string | null {
 }
 
 export function HostsPage() {
+  const statisticsFrame = useStatisticsFrame();
   const [selected, setSelected] = useState<string | null>(hostFromHash);
   useEffect(() => {
     const sync = () => {
@@ -62,18 +63,19 @@ export function HostsPage() {
   }, []);
   const go = (id: string | null) => {
     setSelected(id);
-    const base = statisticsFrame().hashes.hosts;
+    const base = statisticsFrame.hashes.hosts;
     location.hash = id === null ? base : `${base}/${encodeURIComponent(id)}`;
   };
   return selected === null ? <Overview onOpen={go} /> : <Detail key={selected} id={selected} onBack={() => go(null)} />;
 }
 
 function Overview({ onOpen }: { onOpen: (id: string) => void }) {
+  const statisticsFrame = useStatisticsFrame();
   const [range, setRange] = useState<HostMetricRange>("24h");
-  const { data: report, stale } = usePoll<HostMetricsReport>(() => statisticsFrame().api.hostMetrics(), POLL_MS, []);
+  const { data: report, stale } = usePoll<HostMetricsReport>(() => statisticsFrame.api.hostMetrics(), POLL_MS, []);
   const ids = report?.hosts.map((h) => h.id).join("\n") ?? "";
   const { data: histories } = usePoll<(HostMetricsHistory | null)[]>(
-    () => Promise.all(ids === "" ? [] : ids.split("\n").map((id) => statisticsFrame().api.hostMetricsHistory(id, range).catch(() => null))),
+    () => Promise.all(ids === "" ? [] : ids.split("\n").map((id) => statisticsFrame.api.hostMetricsHistory(id, range).catch(() => null))),
     HISTORY_POLL_MS,
     [ids, range],
   );
@@ -201,15 +203,16 @@ function HostCard({ host, onOpen }: { host: HostMetricsHost; onOpen: () => void 
 }
 
 function Detail({ id, onBack }: { id: string; onBack: () => void }) {
+  const statisticsFrame = useStatisticsFrame();
   const [range, setRange] = useState<HostMetricRange>("24h");
   const [metric, setMetric] = useState<HostMetricPoint | null>(null);
   const [query, setQuery] = useState("");
-  const { data, stale } = usePoll<HostMetricsDetail>(() => statisticsFrame().api.hostMetricsDetail(id), POLL_MS, [id]);
+  const { data, stale } = usePoll<HostMetricsDetail>(() => statisticsFrame.api.hostMetricsDetail(id), POLL_MS, [id]);
   // Ein Host ohne jede Watt-Quelle (NAS) zeigt statt einer leeren Leistungskurve seine erste Temperatur.
   const noPower = data !== null && data.host.summary !== null && data.host.summary.watts === null && data.host.summary.wattMissing.length === 0;
   const shown = metric ?? (noPower ? (data.sample?.points.find((p) => p.group === "temperature" && p.value !== null) ?? null) : null);
   const key = shown?.key ?? COMPONENT_POWER_KEY;
-  const { data: history } = usePoll<HostMetricsHistory>(() => statisticsFrame().api.hostMetricsHistory(id, range, key), HISTORY_POLL_MS, [id, range, key]);
+  const { data: history } = usePoll<HostMetricsHistory>(() => statisticsFrame.api.hostMetricsHistory(id, range, key), HISTORY_POLL_MS, [id, range, key]);
   const back = <Button variant="subtle" onClick={onBack}>‹ {tStatistics("statistics.back")}</Button>;
   if (!data) return <div class="status-page hosts">{back}<EmptyState text={stale ? tStatistics("statistics.hosts.failed", { error: id }) : tStatistics("statistics.loading")} /></div>;
   const { host, sample } = data;

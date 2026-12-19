@@ -2,7 +2,7 @@ import { t } from "../../../shared/i18n/index.ts";
 import type { InferenceAskResult, InferenceModelStatus } from "@ancientvoid/contracts";
 import { useEffect, useState } from "preact/hooks";
 import { Card } from "../../../shared/ui/index.ts";
-import { statisticsFrame } from "../application/frame.ts";
+import { useStatisticsFrame } from "../application/frame-context.ts";
 import { tStatistics } from "../i18n.ts";
 
 /**
@@ -11,6 +11,7 @@ import { tStatistics } from "../i18n.ts";
  * Ohne Anbindung nennt der Kasten den Weg zu den Einstellungen (fail loud).
  */
 export function ModellFrage() {
+  const statisticsFrame = useStatisticsFrame();
   const [status, setStatus] = useState<InferenceModelStatus | null>(null);
   const [frage, setFrage] = useState("");
   const [busy, setBusy] = useState(false);
@@ -18,7 +19,7 @@ export function ModellFrage() {
   const [fehler, setFehler] = useState<string | null>(null);
 
   useEffect(() => {
-    void statisticsFrame().api.inferenceModelStatus().then(setStatus).catch(() => setStatus(null));
+    void statisticsFrame.api.inferenceModelStatus().then(setStatus).catch(() => setStatus(null));
   }, [antwort]);
 
   const stellen = async () => {
@@ -27,7 +28,7 @@ export function ModellFrage() {
     setBusy(true);
     setFehler(null);
     try {
-      setAntwort(await statisticsFrame().api.inferenceAsk(text));
+      setAntwort(await statisticsFrame.api.inferenceAsk(text));
     } catch (err) {
       setFehler(err instanceof Error ? err.message : "Fragen fehlgeschlagen");
     } finally {

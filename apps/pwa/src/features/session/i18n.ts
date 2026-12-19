@@ -17,6 +17,7 @@ const de = {
     "Der Zugang {name} in {path} fehlt. Erklär mir in kurzen Schritten, was ich tun soll: woher ich den Wert bekomme, wie ich ihn dort eintrage und wie wir prüfen, dass er ankommt. Frag mich nie nach dem Wert selbst.",
   "session.access_check": "Den Eintrag {name} in dieser Datei prüfen:",
   "session.access_enter": "Trage {name} von Hand in diese Datei ein:",
+  "session.access_entry": "Zugang sicher hinterlegen",
   "session.access_failed": "Zugang scheiterte",
   "session.access_key_file":
     "Ein privater Schlüssel gehört in eine eigene Datei, nicht in den Chat.",
@@ -256,6 +257,7 @@ const de = {
   "session.never_ask": "Nie fragen",
   "session.new_since_last_visit": "neu seit deinem letzten Besuch",
   "session.new_since_last_visit_cap": "Neu seit deinem letzten Besuch",
+  "session.new_since_last_visit_short": "{n} neu",
   "session.new_title": "Neuer Titel",
   "session.next": "Weiter",
   "session.no_messages": "keine Nachrichten",
@@ -513,6 +515,10 @@ const de = {
   "session.workplace_unproven": "Für diese ältere Session ist der Arbeitsort nicht belegt",
   "session.workplace_unsettled": "Arbeitsort ungeklärt",
   "session.works_in_project_folder": "Arbeitet direkt im Projektordner",
+  "session.writer_confirm": "Alten Worker prüfen, beenden und fortsetzen",
+  "session.writer_repair": "Session reparieren",
+  "session.writer_warning":
+    "Ein alter Codex-Prozess kann noch auf eine Freigabe warten. Beim Beenden geht sein offener Zug verloren. Der Verlauf bleibt erhalten.",
   "session.you_suffix": "Du{suffix}",
 } as const;
 
@@ -525,6 +531,7 @@ const en: Record<keyof typeof de, string> = {
     "The access {name} in {path} is missing. Explain in a few steps what I should do: where to get the value, how to enter it there, and how we check that it arrives. Never ask me for the value itself.",
   "session.access_check": "Check the entry {name} in this file:",
   "session.access_enter": "Enter {name} into this file by hand:",
+  "session.access_entry": "Save credential securely",
   "session.access_failed": "Access failed",
   "session.access_key_file": "A private key belongs in a file of its own, not in the chat.",
   "session.access_needed": "Access missing",
@@ -759,6 +766,7 @@ const en: Record<keyof typeof de, string> = {
   "session.never_ask": "Never ask",
   "session.new_since_last_visit": "new since your last visit",
   "session.new_since_last_visit_cap": "New since your last visit",
+  "session.new_since_last_visit_short": "{n} new",
   "session.new_title": "New title",
   "session.next": "Continue",
   "session.no_messages": "no messages",
@@ -1013,6 +1021,10 @@ const en: Record<keyof typeof de, string> = {
   "session.workplace_unproven": "For this older session the workplace is not proven",
   "session.workplace_unsettled": "Workplace unsettled",
   "session.works_in_project_folder": "Works directly in the project folder",
+  "session.writer_confirm": "Check and stop old worker, then resume",
+  "session.writer_repair": "Repair session",
+  "session.writer_warning":
+    "An old Codex process may still be awaiting approval. Stopping it loses its pending turn. History is preserved.",
   "session.you_suffix": "You{suffix}",
 };
 

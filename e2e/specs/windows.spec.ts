@@ -33,6 +33,10 @@ test.describe("Eigene Fenster (EPIC-P34)", () => {
     expect(popup.url()).toContain("window=1");
     expect(popup.url()).not.toMatch(/token/i);
     await expect(popup.locator(".session-topbar")).toBeVisible();
+    // BUG-0420: die eigene Session bleibt im Fenster die eigene — keine Anfrage über den Flotten-Pfad.
+    await popup.waitForLoadState("networkidle");
+    const viaFleet = await popup.evaluate(() => performance.getEntriesByType("resource").map((e) => new URL(e.name).pathname).filter((p) => p.startsWith("/api/hosts/")));
+    expect(viaFleet).toEqual([]);
     // Schlanke Hülle: weder Dock noch Liste noch Kachel-Tasten.
     await expect(popup.locator(".dock, .split-list, .tile-bar")).toHaveCount(0);
     // BUG-0103: ganze Fensterfläche, nicht die 680-px-Handyspalte.

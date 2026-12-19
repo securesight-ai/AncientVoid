@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { t } from "../../../shared/i18n/index.ts";
-import { notificationsFrame } from "../application/frame.ts";
+import { useNotificationsFrame } from "../application/frame-context.ts";
 import { useNotificationFeed } from "../application/use-notification-feed.ts";
 import type { FleetNotification } from "../domain/merge.ts";
 import { SECTION_KEYS, defaultExpanded, sectionOf, type SectionKey } from "../domain/sections.ts";
@@ -14,8 +14,9 @@ import { tNotifications } from "../i18n.ts";
  * EPIC-P64 T64.4: `flow` — am PC mit sichtbarer Liste sitzt die Glocke als
  * Flusselement im Kopf der Listenspalte (App-Topbar), nicht als Overlay. */
 export function NotificationCenter({ corner = false, flow = false }: { corner?: boolean; flow?: boolean }) {
+  const notificationsFrame = useNotificationsFrame();
   const [open, setOpen] = useState(false);
-  const [read, setRead] = useState(() => notificationsFrame().marks.read());
+  const [read, setRead] = useState(() => notificationsFrame.marks.read());
   /** Nutzerwunsch 2026-11-18: einklappbare Abschnitte — Vorgabe beim Öffnen
    * (und bei Neuankünften im offenen Panel): nur Ungesehenes steht offen. */
   const [expanded, setExpanded] = useState<Record<SectionKey, boolean>>({ errors: true, questions: true, done: true, rest: true });
@@ -28,11 +29,11 @@ export function NotificationCenter({ corner = false, flow = false }: { corner?: 
   const openRef = useRef(false);
   const { items, toasts, setToasts, pendingApprovals, refreshPending, runAction } = useNotificationFeed(openRef);
   /** T65.4: Master-Schalter am Panel — persistiert wie die Tone-Einstellungen. */
-  const [soundMuted, setSoundMuted] = useState(() => notificationsFrame().sound.isMuted());
+  const [soundMuted, setSoundMuted] = useState(() => notificationsFrame.sound.isMuted());
   const toggleSoundMaster = () => {
     const next = !soundMuted;
     setSoundMuted(next);
-    notificationsFrame().sound.setMuted(next);
+    notificationsFrame.sound.setMuted(next);
   };
   const closePanel = () => {
     openRef.current = false;
@@ -59,7 +60,7 @@ export function NotificationCenter({ corner = false, flow = false }: { corner?: 
   }, [items, open, read, pendingApprovals]);
   useEffect(() => {
     if (!open) return;
-    return notificationsFrame().shell.registerShortcut("notifications.close", (e) => {
+    return notificationsFrame.shell.registerShortcut("notifications.close", (e) => {
       e.preventDefault();
       closePanel();
     });
@@ -110,13 +111,13 @@ export function NotificationCenter({ corner = false, flow = false }: { corner?: 
     setExpanded(defaultExpanded(items, read, pendingApprovals));
     const marks = { ...read };
     for (const n of items) marks[n.hostId ?? ""] = Math.max(marks[n.hostId ?? ""] ?? 0, n.id);
-    notificationsFrame().marks.save(marks);
+    notificationsFrame.marks.save(marks);
     setRead(marks);
   };
 
   const goTo = (sessionId: string | null, hostId: string | null, kind: string | null) => {
     closePanel();
-    if (sessionId) location.hash = notificationsFrame().shell.sessionHash(sessionId, hostId);
+    if (sessionId) location.hash = notificationsFrame.shell.sessionHash(sessionId, hostId);
     // EPIC-P97: a message about this hub's machine belongs to its access view.
     else if (!hostId && kind?.startsWith("access.")) location.hash = "#/einstellungen/zugaenge";
   };

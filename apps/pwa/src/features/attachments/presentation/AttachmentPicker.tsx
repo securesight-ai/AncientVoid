@@ -2,7 +2,7 @@ import { Button } from "../../../shared/ui/index.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { onExternalAttach } from "../../../shared/session/attach-external.ts";
 import type { AttachmentRecord, AttachmentRef } from "../application/ports.ts";
-import { attachmentsApi } from "../application/frame.ts";
+import { useAttachmentsFrame } from "../application/frame-context.ts";
 import { extractionGrund, extractionKurz } from "../domain/extraction.ts";
 import { size } from "../domain/size.ts";
 import { AttachmentThumb } from "./AttachmentThumb.tsx";
@@ -23,6 +23,7 @@ export function AttachmentPicker({
   disabled?: boolean;
   hostId?: string | null;
 }) {
+  const attachmentsFrame = useAttachmentsFrame();
   const input = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState<Item[]>([]);
   const [vorschau, setVorschau] = useState<AttachmentRef | null>(null);
@@ -33,7 +34,7 @@ export function AttachmentPicker({
   useEffect(() => {
     if (!attachments.some((a) => a.extraction.status === "pending")) return;
     const timer = setTimeout(() => {
-      const api = attachmentsApi().forHost(hostId);
+      const api = attachmentsFrame.api.forHost(hostId);
       void Promise.all(
         latest.current.map((a) =>
           a.extraction.status === "pending" ? api.attachment(a.id).catch(() => a) : a,
@@ -45,7 +46,7 @@ export function AttachmentPicker({
 
   const pick = async (dateien: File[]) => {
     if (dateien.length === 0) return;
-    const api = attachmentsApi().forHost(hostId);
+    const api = attachmentsFrame.api.forHost(hostId);
     for (const file of dateien) {
       const key = `${file.name}-${file.size}-${Date.now()}`;
       setUploading((u) => [...u, { id: key, name: file.name, uploading: true }]);

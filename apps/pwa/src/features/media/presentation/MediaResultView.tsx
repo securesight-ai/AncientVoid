@@ -5,7 +5,7 @@ import { createPortal } from "preact/compat";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { Button, Card } from "../../../shared/ui/index.ts";
 import { remoteHost } from "../../../shared/session/host.ts";
-import { mediaFrame } from "../application/frame.ts";
+import { useMediaFrame } from "../application/frame-context.ts";
 import { NEW_SESSION_HASH, sessionHash, type HandOverTarget } from "../domain/hand-over-target.ts";
 import { projectName } from "../domain/project-name.ts";
 import { tMedia } from "../i18n.ts";
@@ -16,10 +16,11 @@ import { tMedia } from "../i18n.ts";
  * (MediaAnalysePage.tsx); HTTP läuft über das Feature (ADR-0146).
  */
 function Frame({ jobId, file, alt }: { jobId: string; file: string; alt: string }) {
+  const mediaFrame = useMediaFrame();
   const [src, setSrc] = useState<string | null>(null);
   useEffect(() => {
     let url: string | null = null;
-    void mediaFrame().media
+    void mediaFrame.media
       .frameUrl(jobId, file)
       .then((u) => {
         url = u;
@@ -34,6 +35,7 @@ function Frame({ jobId, file, alt }: { jobId: string; file: string; alt: string 
 }
 
 export function ResultView({ job, result, sessions }: { job: MediaJob; result: MediaResult; sessions: HandOverTarget[] }) {
+  const mediaFrame = useMediaFrame();
   const [focus, setFocus] = useState<number | null>(null);
   const [focusFrameIndex, setFocusFrameIndex] = useState<number | null>(null);
   // Esc gehört dem Vollbild allein: der Capture-Listener läuft vor der
@@ -65,8 +67,8 @@ export function ResultView({ job, result, sessions }: { job: MediaJob; result: M
   };
   const use = async () => {
     if (!job.resultAttachmentId) return;
-    const record = await mediaFrame().media.attachment(job.resultAttachmentId);
-    mediaFrame().handOver(target, record);
+    const record = await mediaFrame.media.attachment(job.resultAttachmentId);
+    mediaFrame.handOver(target, record);
     location.hash = target === "new" ? NEW_SESSION_HASH : sessionHash(target);
   };
   const Stamp = ({ ms }: { ms: number }) => (

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import type { MediaTab } from "@ancientvoid/contracts";
-import { mediaFrame } from "../application/frame.ts";
+import { useMediaFrame } from "../application/frame-context.ts";
 import { EmptyState } from "../../../shared/ui/index.ts";
 import { MediaTabBar } from "./MediaTabBar.tsx";
 import { PlayerTab } from "./PlayerTab.tsx";
@@ -17,10 +17,11 @@ import { tMedia } from "../i18n.ts";
  * lässt die URL unbewegt.
  */
 export function MediaPage() {
+  const mediaFrame = useMediaFrame();
   const [tabs, setTabs] = useState<MediaTab[]>([]);
   const [tab, setTab] = useState(() => tabFromHash());
   useEffect(() => {
-    void mediaFrame().player
+    void mediaFrame.player
       .tabs()
       .then((x) => setTabs(Array.isArray(x) ? x : []))
       .catch(() => setTabs([]));

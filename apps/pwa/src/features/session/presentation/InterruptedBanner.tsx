@@ -46,7 +46,7 @@ export function InterruptedBanner({ events, since, nativeResume, onResume, onArc
   since: string;
   /** true = Adapter deklariert hub-Resume; false = Weitermachen nutzt Prompt-Fallback. */
   nativeResume: boolean;
-  onResume: () => Promise<void>;
+  onResume: (release?: boolean) => Promise<void>;
   onArchive: () => Promise<void>;
   failed?: boolean;
   onStop?: () => Promise<void>;
@@ -59,7 +59,9 @@ export function InterruptedBanner({ events, since, nativeResume, onResume, onArc
   const [error, setError] = useState<string | null>(null);
   const event = [...events].reverse().find(e => e.payload.kind === "session.interrupted");
   const boundary = [...events].reverse().find(e => e.payload.kind === "session.prompt")?.seq ?? 0;
-  const blocked = [...events].reverse().find(e => e.seq > boundary && (e.payload.kind === "session.recovery_blocked" || e.payload.kind === "session.recovery_failed" || e.payload.kind === "session.start_failed" || e.payload.kind === "provider.error" || e.type === "error"));
+  const blocked = [...events].reverse().find(e => e.seq > boundary && (e.payload.kind === "session.recovery_blocked" || e.payload.kind === "session.recovery_failed" || e.payload.kind === "session.resume_failed" || e.payload.kind === "session.start_failed" || e.payload.kind === "provider.error" || e.type === "error"));
+  const writer = blocked && String(blocked.payload.detail ?? blocked.payload.error ?? blocked.summary).includes("already has an active writer");
+  const [confirmWriter, setConfirmWriter] = useState(false);
   const reason = String(event?.payload.reason ?? tSession("session.interruption_detected"));
   const at = typeof event?.payload.since === "string" ? event.payload.since : since;
   const isLimit = event?.payload.limit === true || (failed && limitFailure(events));
@@ -78,7 +80,13 @@ export function InterruptedBanner({ events, since, nativeResume, onResume, onArc
     {!failed && !nativeResume && <p>{tSession("session.no_native_resume")}</p>}
     {isLimit && autoResumeOnLimit && <p class="dim" role="status">{tSession("session.auto_resumes_when_free")}{resumesAt ? <> {tSession("session.at_earliest_from")} <time dateTime={resumesAt}>{fmtTime(resumesAt)}</time></> : ""}.</p>}
     <div class="row">
-      {!failed && <Button disabled={busy} onClick={() => void act(onResume)}>{tSession("session.continue")}</Button>}
+      {writer && !confirmWriter && <Button disabled={busy} onClick={() => setConfirmWriter(true)}>{tSession("session.writer_repair")}</Button>}
+      {writer && confirmWriter && <>
+        <p>{tSession("session.writer_warning")}</p>
+        <Button disabled={busy} onClick={() => void act(() => onResume(true))}>{tSession("session.writer_confirm")}</Button>
+        <Button disabled={busy} onClick={() => setConfirmWriter(false)}>{t("common.cancel")}</Button>
+      </>}
+      {!failed && !writer && <Button disabled={busy} onClick={() => void act(onResume)}>{tSession("session.continue")}</Button>}
       {isLimit && onAutoResumeLimit && !autoResumeOnLimit && <Button disabled={busy} onClick={() => void act(() => onAutoResumeLimit(true))}>{tSession("session.auto_continue_after_limit")}</Button>}
       {isLimit && onAutoResumeLimit && autoResumeOnLimit && <Button disabled={busy} onClick={() => void act(() => onAutoResumeLimit(false))}>{tSession("session.automation_off")}</Button>}
       {onStop && <Button disabled={busy} onClick={() => void act(onStop)}>{t("common.cancel")}</Button>}

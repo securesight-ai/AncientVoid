@@ -27,6 +27,23 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
     turnModel, setTurnModel,
   } = v;
 
+  const modelOnly = features?.modelSwitch && !features.permissionModes?.length && features.turnModel !== "restart";
+  const configure = !controlsFolded && !observerOnly && (
+    <SessionConfigure
+      session={record}
+      features={features}
+      api={api}
+      onChanged={(patch: Record<string, unknown>) => setRecord((prev: Record<string, unknown>) => ({ ...prev, ...patch }))}
+      turnModel={turnModel}
+      onTurnModel={setTurnModel}
+      online={online}
+    />
+  );
+
+  // EPIC-P119 T119.2: steht der Composer, teilt sich die Steuerung eine Zeile mit dem Verlaufsknopf
+  // (links die Wahlen, rechts „Verlauf“) — statt einer eigenen Zeile darunter. Ohne Composer bleibt sie, wo sie war.
+  const composerDa = showReply;
+
   return !tile?.only ? (
     <div class="dock-stack" ref={dockRef}>
       <div class="chat-dock-head">
@@ -46,6 +63,7 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
             </svg>
           </button>
         )}
+        {modelOnly && !composerDa && configure}
         <button
           class="dock-toggle"
           type="button"
@@ -79,17 +97,7 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
         />
       )}
       <SessionApprovals sessionId={session.id} api={api} />
-      {!controlsFolded && !observerOnly && (
-        <SessionConfigure
-          session={record}
-          features={features}
-          api={api}
-          onChanged={(patch: Record<string, unknown>) => setRecord((prev: Record<string, unknown>) => ({ ...prev, ...patch }))}
-          turnModel={turnModel}
-          onTurnModel={setTurnModel}
-          online={online}
-        />
-      )}
+      {!modelOnly && !composerDa && configure}
       {controlsFolded && turnModel && (
         <div class="composer-actions" data-testid="turn-model-prepared">
           <span class="badge waiting">{tSession("session.turn_model_prepared", { model: turnModel })}</span>
@@ -150,6 +158,7 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
               onAttachmentsChange={setReplyAttachments}
               hostId={session.hostId}
               sourceTarget={session.id}
+              historyLead={configure}
               extraActions={
                 <>
                   {running ? (

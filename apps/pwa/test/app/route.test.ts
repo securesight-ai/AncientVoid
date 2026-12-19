@@ -12,6 +12,7 @@ import {
   redirectLegacyStatHash,
   sessionAttachmentHash,
   sessionHash,
+  sessionLoadFailure,
   type ListPage,
 } from "../../src/app/route.ts";
 
@@ -171,5 +172,14 @@ describe("Anhang-Route (Bild-Link aus einer Agent-Nachricht)", () => {
     expect(parseAppHash("#/sessions/s1/git")).toEqual({ view: "tail", sessionId: "s1", tab: "git" });
     expect(parseAppHash("#/sessions/s1/forge")).toEqual({ view: "tail", sessionId: "s1", tab: "forge" });
     expect(parseAppHash("#/hosts/h2/sessions/s1/forge")).toEqual({ view: "tail", hostId: "h2", sessionId: "s1", tab: "forge" });
+  });
+});
+
+describe("Fehlschlag einer Session-Adresse (BUG-0426)", () => {
+  it("404 heißt gelöscht, alles andere heißt nicht erreichbar — nie stumm Übersicht", () => {
+    expect(sessionLoadFailure(Object.assign(new Error("Session nicht gefunden"), { status: 404 }))).toBe("gone");
+    expect(sessionLoadFailure(Object.assign(new Error("Serverfehler"), { status: 500 }))).toBe("unreachable");
+    expect(sessionLoadFailure(new TypeError("fetch failed"))).toBe("unreachable");
+    expect(sessionLoadFailure(undefined)).toBe("unreachable");
   });
 });

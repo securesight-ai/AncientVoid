@@ -1,15 +1,16 @@
 import { useEffect, useState } from "preact/hooks";
-import { attachmentsApi } from "../application/frame.ts";
+import { useAttachmentsFrame } from "../application/frame-context.ts";
 
 /** Holt die Bytes als Objekt-URL — der Token bleibt im Header, niemals in der URL. */
 export function useObjectUrl(
   attachmentId: string,
   hostId?: string | null,
 ): { url: string | null; fehlgeschlagen: boolean } {
+  const attachmentsFrame = useAttachmentsFrame();
   const [url, setUrl] = useState<string | null>(null);
   const [fehlgeschlagen, setFehlgeschlagen] = useState(false);
   useEffect(() => {
-    const api = attachmentsApi().forHost(hostId);
+    const api = attachmentsFrame.api.forHost(hostId);
     let revoke: string | null = null;
     let lebt = true;
     setUrl(null);

@@ -44,6 +44,32 @@ test.describe("Kleine Hilfen (T8.6)", () => {
     await expect(app.locator(".session-card .new-badge")).toHaveCount(0);
   });
 
+  test("EPIC-P119 T119.3: der Sprung steht rechts neben der Zusammenfassung der Run-Leiste — eine Zeile weniger", async ({ app, hub }) => {
+    const id = await hub.createSession({ adapter: "opencode", prompt: "Erster Zug" });
+    await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "idle");
+    await app.goto(`${hub.origin}/#/sessions/${id}`);
+    await app.getByRole("button", { name: "Chat" }).click();
+    await expect(app.locator(".tail-scroll").getByText(/Antwort auf: Erster Zug/)).toBeVisible();
+    await seenMarked(app, hub, id);
+    await app.getByLabel("Zur Übersicht").click();
+    await hub.api(`/api/sessions/${id}/steer`, { body: { kind: "prompt", text: "Zweiter Zug vom PC" } });
+    await expect(app.locator(".session-card .new-badge")).toHaveText("neu", { timeout: 10_000 });
+    await app.locator(".session-open").click();
+
+    const sprung = app.locator(".new-jump");
+    await expect(sprung).toBeVisible({ timeout: 15_000 });
+    // Kurzform in der Zeile; der ganze Satz bleibt Name und Tooltip.
+    await expect(sprung).toHaveText(/neu$/);
+    await expect(sprung).toHaveAccessibleName(/neu seit deinem letzten Besuch/);
+    const [s, z, l] = await Promise.all([sprung.boundingBox(), app.locator(".run-summary").boundingBox(), app.locator(".run-strip").boundingBox()]);
+    expect(z).not.toBeNull();
+    // Dieselbe Zeile: die Flächen von Sprung und Zusammenfassung überlappen sich senkrecht …
+    expect(s!.y).toBeLessThan(z!.y + z!.height);
+    expect(z!.y).toBeLessThan(s!.y + s!.height);
+    // … und der Sprung beginnt erst rechts von der Leiste.
+    expect(s!.x).toBeGreaterThanOrEqual(l!.x + l!.width);
+  });
+
   test("eine Antwort, die nicht ankam, geht mit „Erneut versuchen“ genau einmal", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "opencode", prompt: "Start" });
     await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "idle");

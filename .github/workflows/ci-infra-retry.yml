@@ -1,0 +1,31 @@
+# Einmaliger Neustart bei reinem Infrastruktur-Ausfall (docs/ci-runbook.md §3). Auslöser ist das
+# Ende des ci-Workflows; scripts/ci-infra-retry.mjs prüft das Log und startet nur dann die roten
+# Jobs neu, wenn ein Runner-/Netzmuster vorliegt und kein Test-, Lint- oder Check-Fehler. Der
+# Neustart beendet den ci-Lauf erneut, und der Wächter (automerge.yml) prüft dann von vorn.
+# Der Code kommt von main, nicht vom PR. Actions per SHA.
+name: ci-infra-retry
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+permissions:
+  actions: write
+  contents: read
+jobs:
+  retry:
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt == 1 && github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: node scripts/ci-infra-retry.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}

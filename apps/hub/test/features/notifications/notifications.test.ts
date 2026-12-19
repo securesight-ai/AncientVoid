@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -17,6 +17,10 @@ import { EventStore } from "../../../src/features/sessions/infrastructure/events
 import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
+
+// BUG-0366/BUG-0423: Echte Worker-Läufe mit je bis zu zwei waitFor (je 15 s) — das Test-Budget der Datei
+// deckt den Ablauf, sonst reißt das globale 15-s-Limit zuerst und meldet nur „Test timed out“.
+vi.setConfig({ testTimeout: 60_000 });
 
 /** One worker per turn; "LIMIT" makes the provider fail with a quota error. */
 function provider(): Adapter {
@@ -170,7 +174,7 @@ describe("Fehler benennen erst beim Abbruch (Nutzerfund 2026-11-15)", () => {
       await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
     // BUG-0366: echter Worker-Lauf, zwei waitFor (je bis 15 s) — das Test-Budget deckt den Ablauf.
-  }, 60_000);
+  });
 });
 
 describe("Loop-Benachrichtigungen (EPIC-P19, AC-P19-2)", () => {

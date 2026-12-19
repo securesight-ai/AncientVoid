@@ -66,6 +66,7 @@ export interface SessionsOptions {
   events: EventLog;
   adapters: AdapterPort;
   workers: WorkerPort;
+  releaseWriter?: ((id: string, native: string, cwd: string) => Promise<string | null>) | undefined;
   /** T106.63: Pflicht in Production/Tests — SqliteSessionRepository aus features/.../infrastructure. */
   repo?: SessionRepository | undefined;
   /** T112.125: Pflicht in Production/Tests — createSqliteNotifications aus features/.../infrastructure. */

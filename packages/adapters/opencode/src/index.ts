@@ -91,6 +91,7 @@ const OpencodeSessionArgs = z
   .optional();
 
 interface SessionMeta {
+  switchedModel?: string;
   resumeSessionId?: string;
   healthy: boolean;
 }
@@ -109,15 +110,12 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
     return { prompt: promptWithAttachments(prompt, attachments, native), files: (attachments ?? []).filter((a) => native.has(a.id)).map((a) => a.path) };
   }
 
-  /** `agent`/`model` only on the initial (non-resume) spawn — same
-   * reasoning as adapter-claude's buildArgs: whether either still applies
-   * across a `--session`-continued run is unverified, so neither is
-   * re-added on continuation. */
+  // Only an explicit switch overrides the native session on continuation.
   function buildArgs(prompt: string, resumeSessionId?: string, agent?: string, model?: string, files: string[] = []): string[] {
     const args = [cfg.command, "run", prompt, "--format", "json", ...files.flatMap((f) => ["-f", f])];
     if (resumeSessionId) args.push("--session", resumeSessionId);
     if (agent && !resumeSessionId) args.push("--agent", agent);
-    if (model && !resumeSessionId) args.push("--model", model);
+    if (model) args.push("--model", model);
     return [...args, ...cfg.extraArgs];
   }
 
@@ -195,7 +193,7 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
         // ADR-0140: ein Zug ohne Menschen für Loops — live belegt 01.12.2026 (opencode 2.4.3): `--auto`
         // nimmt alles an, was nicht ausdrücklich verweigert ist; Datei anlegen und committen ohne Rückfrage.
         headless: { argv: [cfg.command, "run", "--auto", "{prompt}"], model: ["--model", "{model}"] },
-        features: { followUp: true, interrupt: true, toolGate: cfg.extraArgs.includes("--auto") ? "bypass" : "allowlist", questions: false, modelChoice: "start", modelSwitch: false, permissionModes: [], skills: true, agents: true, images: true, files: true, contextFork: false } };
+        features: { followUp: true, interrupt: true, toolGate: cfg.extraArgs.includes("--auto") ? "bypass" : "allowlist", questions: false, modelChoice: "start", modelSwitch: true, permissionModes: [], skills: true, agents: true, images: true, files: true, contextFork: false } };
     },
 
     /** ADR-0018: `opencode models` lists every model the configured
@@ -248,7 +246,7 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
       }
       // Config-Env plus die Env des Session-Starts (SessionSpec.env gewinnt, wie ACP/pi).
       const spawnEnv = { ...env, ...spec.env };
-      const proc = await ctx.spawnWorker(buildArgs(w.prompt, resumeSessionId, agent, model, w.files), Object.keys(spawnEnv).length > 0 ? { env: spawnEnv } : undefined);
+      const proc = await ctx.spawnWorker(buildArgs(w.prompt, resumeSessionId, agent, resumeSessionId ? spec.model : model, w.files), Object.keys(spawnEnv).length > 0 ? { env: spawnEnv } : undefined);
       attach(ctx.sessionId, proc, ctx, meta);
       const handle: SessionHandle = {
         sessionId: ctx.sessionId,
@@ -262,7 +260,7 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
       switch (input.kind) {
         case "prompt": {
           const w = withFiles(input.text, input.attachments);
-          const proc = await ctx.spawnWorker(buildArgs(w.prompt, meta?.resumeSessionId, undefined, undefined, w.files), Object.keys(env).length > 0 ? { env } : undefined);
+          const proc = await ctx.spawnWorker(buildArgs(w.prompt, meta?.resumeSessionId, undefined, meta?.switchedModel, w.files), Object.keys(env).length > 0 ? { env } : undefined);
           attach(handle.sessionId, proc, ctx, meta ?? { healthy: true });
           return { ok: true };
         }
@@ -274,7 +272,9 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
           return { ok: true };
         }
         case "configure":
-          return { ok: false, detail: "opencode: Modus und Modell lassen sich in dieser Session nicht wechseln" };
+          if (!meta || !input.model?.trim() || input.permissionMode !== undefined) return { ok: false, detail: "opencode: Modell fehlt oder Modus unzulässig" };
+          meta.switchedModel = input.model;
+          return { ok: true };
         case "resume":
           return { ok: false, detail: "opencode: resume needs a prompt — steer with kind: 'prompt' instead" };
       }
@@ -292,7 +292,7 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
       const native = ctx.nativeSessionId ?? undefined;
       const proc = (await ctx.adoptWorker?.()) ?? null;
       if (!proc && !native) return null;
-      const meta: SessionMeta = { healthy: true, ...(native ? { resumeSessionId: native } : {}) };
+      const meta: SessionMeta = { healthy: true, ...(ctx.model ? { switchedModel: ctx.model } : {}), ...(native ? { resumeSessionId: native } : {}) };
       if (proc) attach(sessionId, proc, ctx, meta);
       else sessions.set(sessionId, meta);
       return { sessionId, ...(proc?.pid !== undefined ? { pid: proc.pid } : {}) };

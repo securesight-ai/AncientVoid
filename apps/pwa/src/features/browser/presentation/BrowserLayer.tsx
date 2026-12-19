@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import { browserShell, getHubStatus } from "../application/frame.ts";
+import { useBrowserFrame } from "../application/frame-context.ts";
 import { projectName } from "../domain/project-name.ts";
 import { BrowserPanel } from "./BrowserPanel.tsx";
 
@@ -9,9 +9,10 @@ import { BrowserPanel } from "./BrowserPanel.tsx";
  * Bild mit Zeitstempel sichtbar, die Eingabe ist gesperrt.
  */
 export function BrowserLayer({ focusedSessionId }: { focusedSessionId: string | null }) {
+  const { shell, getHubStatus } = useBrowserFrame();
   const [open, setOpen] = useState(false);
   // EPIC-P43: geöffnet aus „Mehr“ der Session (keine Randlasche mehr über dem Inhalt).
-  useEffect(() => browserShell().onLayerOpen(() => setOpen(true)), []);
+  useEffect(() => shell.onLayerOpen(() => setOpen(true)), []);
   const session = focusedSessionId ? getHubStatus().sessions.find((s) => s.id === focusedSessionId) : undefined;
   return (
     <>

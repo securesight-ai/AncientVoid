@@ -1,14 +1,15 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import type { ActionDefinition, ActionRun } from "../application/ports.ts";
-import { codeApi } from "../application/frame.ts";
+import { useCodeFrame } from "../application/frame-context.ts";
 import { KIND_TEXT, STATUS_TEXT } from "../domain/labels.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { tCode } from "../i18n.ts";
 
 /** Befehle des Repos nach Quelle gruppiert, je mit „Ausführen“. */
 export function ActionsPanel({ sessionId, hostId }: { sessionId: string; hostId: string | null }) {
-  const api = codeApi().forHost(hostId);
+  const codeFrame = useCodeFrame();
+  const api = codeFrame.api.forHost(hostId);
   const [actions, setActions] = useState<ActionDefinition[] | null>(null);
   const [runs, setRuns] = useState<ActionRun[]>([]);
   const [params, setParams] = useState<Record<string, Record<string, string>>>({});

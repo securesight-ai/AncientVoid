@@ -122,7 +122,7 @@ export function wireSessions(input: WireSessionsInput): WiredSessions {
     artifacts,
     tokens: input.tokens,
     access, leadMove: INTERNAL_LEAD_MOVE, // EPIC-P117 T117.14: der fünf stufige Führungswechsel (ADR-0155 §4)
-    ...sessionIoPorts(input.events.directory()),
+    ...sessionIoPorts(input.events.directory(), artifactStorage?.dataDir),
     // EPIC-P117 T117.9: Häfen der Zweitmeinung, Schlüssel der Freigabe je Hub-Lauf; die Ziel-Verzeichnisse (T117.10) unter der Ablage.
     secondOpinion: wireSecondOpinion(input.events.directory(), (msg, fields) => (input.observability.logger ?? console).warn(msg, fields)),
   }));

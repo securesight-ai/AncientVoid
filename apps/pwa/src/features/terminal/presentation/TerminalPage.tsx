@@ -4,7 +4,7 @@ import type { FitAddon } from "@xterm/addon-fit";
 import { SearchAddon } from "@xterm/addon-search";
 import type { TerminalTarget } from "@ancientvoid/contracts";
 import { Button, EmptyState } from "../../../shared/ui/index.ts";
-import { terminalFrame } from "../application/frame.ts";
+import { useTerminalFrame } from "../application/frame-context.ts";
 import type { TerminalStream } from "../application/ports.ts";
 import { TerminalKeys } from "./TerminalKeys.tsx";
 import { TerminalSearch } from "./TerminalSearch.tsx";
@@ -18,7 +18,8 @@ import { tTerminal } from "../i18n.ts";
  * Ohne Config: Hinweis. Mit Ziel: xterm + Ticket-WebSocket.
  */
 export function TerminalPage() {
-  const ports = terminalFrame();
+  const terminalFrame = useTerminalFrame();
+  const ports = terminalFrame;
   const [targets, setTargets] = useState<TerminalTarget[] | null>(null);
   const [selected, setSelected] = useState<string>("");
   const [error, setError] = useState<string | null>(null);

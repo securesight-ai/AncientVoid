@@ -16,7 +16,7 @@ export function wireSessionDelivery(rt: SessionRuntime, opts: SessionsOptions, p
   // EPIC-P117 T117.10 (ADR-0155 §3): der Wächter der Einmal-Session — an jedem Zustellort derselbe.
   const once = onceSessionOf((id) => rt.store.replay(id));
   const resume: SessionResume = new SessionResume({
-    open, registry: rt.registry, interruption: rt.interruption,
+    open, registry: rt.registry, interruption: rt.interruption, releaseWriter: opts.releaseWriter,
     steerQueue: rt.steerQueue, isShuttingDown: () => rt.shuttingDown,
     get: (id) => rt.get(id), persist: (r) => rt.persist(r), once,
     setStatus: (s, st) => rt.setStatus(s, st),

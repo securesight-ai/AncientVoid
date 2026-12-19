@@ -1,11 +1,12 @@
 import { useState } from "preact/hooks";
 import type { ComponentSearchResult, DesignPlan } from "@ancientvoid/contracts";
-import { mockupsFrame } from "../application/frame.ts";
+import { useMockupsFrame } from "../application/frame-context.ts";
 import { mockupTarget } from "../domain/model.ts";
 import { message } from "./message.ts";
 import { tMockups } from "../i18n.ts";
 
 export function ComponentsPanel({ project, plan }: { project: string; plan: DesignPlan }) {
+  const mockupsFrame = useMockupsFrame();
   const [text, setText] = useState("");
   const [res, setRes] = useState<ComponentSearchResult | null>(null);
   const [error, setError] = useState("");
@@ -14,7 +15,7 @@ export function ComponentsPanel({ project, plan }: { project: string; plan: Desi
     e.preventDefault();
     setBusy(true);
     setError("");
-    mockupsFrame().api
+    mockupsFrame.api
       .mockupComponents(mockupTarget(project), text)
       .then((r) => setRes(r))
       .catch((err: unknown) => setError(message(err)))

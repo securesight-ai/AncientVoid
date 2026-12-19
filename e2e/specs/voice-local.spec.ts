@@ -174,6 +174,9 @@ test.describe("Lokale Spracherkennung (T10.2)", () => {
     await app.getByPlaceholder("Antworten…").click();
     await app.locator('[data-testid=nyx-fab]').click();
     await expect(app.getByTestId("nyx-fab")).toHaveClass(/recording/);
+    // BUG-0421: der Hinweis hängt nicht an einem späteren Ereignis — wer beim Start schon gesperrt
+    // ist (oder dessen Ereignis vor dem Anhängen des Listeners kam), sieht ihn trotzdem.
+    await expect(app.getByText(/Bildschirm gesperrt — Aufnahme läuft weiter/)).toBeVisible();
     expect(received.length).toBe(before);
     await app.evaluate(() => {
       const track = (globalThis as unknown as { __testMicTrack: MediaStreamTrack }).__testMicTrack;

@@ -54,7 +54,7 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     setArchived: (id, ar) => workspace.archiveUC.setArchived(id, ar),
     setMeta: (id, m) => workspace.archiveUC.setMeta(id, m),
     setAutoResumeOnLimit: (id, on, a) => workspace.archiveUC.setAutoResumeOnLimit(id, on, a),
-    resume: (id, a) => resume.resume(id, a),
+    resume: (id, a, release) => resume.resume(id, a, release),
     repair: (id, a) => resume.repair(id, a),
     park: (id, a) => halt.park(id, a),
     stop: (id, a) => halt.stop(id, a),
@@ -86,7 +86,7 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
   const facade: SessionsFacade = {
     sessionRulesView: () => rt.rules.view(),
     setProgressProjects: (projects) => rt.rules.setProjects(projects),
-    resume: (id, a) => lifecycleUC.resume.execute(id, a),
+    resume: (id, a, release) => lifecycleUC.resume.execute(id, a, release),
     repair: (id, a) => lifecycleUC.repair.execute(id, a),
     park: (id, a) => lifecycleUC.park.execute(id, a),
     delete: (id, a) => lifecycleUC.delete.execute(id, a),

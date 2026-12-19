@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import type { PlayerStateResponse } from "@ancientvoid/contracts";
-import { mediaFrame } from "../application/frame.ts";
+import { useMediaFrame } from "../application/frame-context.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { tMedia } from "../i18n.ts";
 import { VolumeGlyph } from "./VolumeGlyph.tsx";
@@ -94,10 +94,11 @@ export function MiniPlayerBar({ visible, playing, title, allowed, onToggle, onVo
 
 /** Container: Status vom Hub, Live-Update über den SSE-Kanal, pollender Fallback. */
 export function MiniPlayer() {
+  const mediaFrame = useMediaFrame();
   const [view, setView] = useState<PlayerStateResponse | null>(null);
   const [volumeOpen, setVolumeOpen] = useState(false);
   const refresh = () => {
-    void mediaFrame().player
+    void mediaFrame.player
       .status()
       .then(setView)
       .catch(() => undefined);
@@ -105,7 +106,7 @@ export function MiniPlayer() {
   useEffect(() => {
     refresh();
     const timer = setInterval(refresh, 5000);
-    const unsubscribe = mediaFrame().player.onEvents(refresh);
+    const unsubscribe = mediaFrame.player.onEvents(refresh);
     return () => {
       clearInterval(timer);
       unsubscribe();
@@ -121,8 +122,8 @@ export function MiniPlayer() {
       playing={snapshot.state === "playing"}
       title={artist ? `${title} — ${artist}` : title}
       allowed={allowed}
-      onToggle={() => void mediaFrame().player.call("toggle").then(refresh).catch(() => undefined)}
-      onVolume={(delta) => void mediaFrame().player.call("volume.adjust", { value: delta }).then(refresh).catch(() => undefined)}
+      onToggle={() => void mediaFrame.player.call("toggle").then(refresh).catch(() => undefined)}
+      onVolume={(delta) => void mediaFrame.player.call("volume.adjust", { value: delta }).then(refresh).catch(() => undefined)}
       onOpen={() => {
         window.location.hash = "#/medien/player";
       }}

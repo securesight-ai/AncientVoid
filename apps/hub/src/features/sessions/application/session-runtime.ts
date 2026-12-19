@@ -235,9 +235,7 @@ export class SessionRuntime {
   get heartbeatRunning(): boolean { return this.laufzeit.heartbeatRunning; }
   set heartbeatRunning(value: boolean) { this.laufzeit.heartbeatRunning = value; }
 
-  constructor(host: SessionRuntimeHost) {
-    this.host = host;
-  }
+  constructor(host: SessionRuntimeHost) { this.host = host; }
 
   runHeartbeatImpl(): Promise<void> { return this.host.runHeartbeat(); }
 

@@ -2,7 +2,7 @@ import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import type { ReleaseNotesDetail, ReleaseNotesEntry, ReleaseNotesListReport } from "@ancientvoid/contracts";
 import { EmptyState } from "../../../shared/ui/index.ts";
-import { releaseNotesApi, releaseNotesMarkdown } from "../application/frame.ts";
+import { useReleaseNotesFrame } from "../application/frame-context.ts";
 import { notationLine, statsLine } from "../domain/release-notes-model.ts";
 import { tReleaseNotes } from "../i18n.ts";
 
@@ -19,7 +19,8 @@ function formatDate(iso: string): string {
  * PRs nur bis zum Branch-Punkt — Regelfall ist die Projekt-Wahl.
  */
 export function ReleaseNotesPage() {
-  const api = releaseNotesApi();
+  const releaseNotesFrame = useReleaseNotesFrame();
+  const api = releaseNotesFrame.api;
   const [project, setProject] = useState<string | null>(null);
   const [projects, setProjects] = useState<{ name: string; path: string }[]>([]);
   const [report, setReport] = useState<ReleaseNotesListReport | null>(null);
@@ -128,12 +129,13 @@ export function ReleaseNotesPage() {
 }
 
 function PrDetail({ detail }: { detail: ReleaseNotesDetail | string | undefined }) {
+  const releaseNotesFrame = useReleaseNotesFrame();
   if (detail === undefined) return <div class="rn-detail"><p class="rn-wait">{t("common.loading_short")}</p></div>;
   if (typeof detail === "string") return <div class="rn-detail"><p class="rn-wait">{detail}</p></div>;
   return (
     <div class="rn-detail" data-testid="rn-detail">
       <h3>{tReleaseNotes("release-notes.why")}</h3>
-      {detail.body ? releaseNotesMarkdown({ text: detail.body }) : <p class="rn-nobody">{tReleaseNotes("release-notes.no_pr_desc")}</p>}
+      {detail.body ? releaseNotesFrame.renderMarkdown({ text: detail.body }) : <p class="rn-nobody">{tReleaseNotes("release-notes.no_pr_desc")}</p>}
       {detail.bodyTruncated && <p class="rn-truncated">{tReleaseNotes("release-notes.desc_truncated")}</p>}
       <h3>
         {tReleaseNotes("release-notes.what")} {detail.commits.length}
@@ -148,7 +150,7 @@ function PrDetail({ detail }: { detail: ReleaseNotesDetail | string | undefined 
               <span class="rn-date">{formatDate(c.date)}</span>
             </span>
             <span class="rn-summary">{c.notation.summary}</span>
-            {c.body && releaseNotesMarkdown({ class: "rn-commit-body", text: c.body })}
+            {c.body && releaseNotesFrame.renderMarkdown({ class: "rn-commit-body", text: c.body })}
             {c.bodyTruncated && <p class="rn-truncated">{tReleaseNotes("release-notes.commit_desc_truncated")}</p>}
           </li>
         ))}

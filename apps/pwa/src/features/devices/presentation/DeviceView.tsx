@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { devicesApi } from "../application/frame.ts";
+import { useDevicesFrame } from "../application/frame-context.ts";
 import type { DevicesClient } from "../application/ports.ts";
 import { toDevicePoint } from "../domain/device-model.ts";
 import { Button, Chip } from "../../../shared/ui/index.ts";
 import { tDevices } from "../i18n.ts";
 
 export function DeviceView({ serial, generation, online, busy, onError }: { serial: string; generation: number | null; online: boolean; busy: boolean; onError: (m: string) => void }) {
+  const devicesFrame = useDevicesFrame();
   const [frame, setFrame] = useState<{ url: string; seq: number; geometryVersion: number; width: number; height: number; at: Date } | null>(null);
   const [typed, setTyped] = useState("");
   const [url, setUrl] = useState("");
@@ -19,7 +20,7 @@ export function DeviceView({ serial, generation, online, busy, onError }: { seri
     const tick = async () => {
       if (!alive || document.visibilityState !== "visible" || !navigator.onLine) return;
       try {
-        const f = await devicesApi().deviceFrame(serial);
+        const f = await devicesFrame.api.deviceFrame(serial);
         if (!alive) { if (f) URL.revokeObjectURL(f.url); return; }
         if (f) {
           if (last) URL.revokeObjectURL(last);
@@ -35,7 +36,7 @@ export function DeviceView({ serial, generation, online, busy, onError }: { seri
 
   const act = (action: Parameters<DevicesClient["deviceAction"]>[3], geoVersion: number) => {
     if (generation === null) { onError("Zuerst die Steuerung (Lease) holen."); return; }
-    void devicesApi().deviceAction(serial, generation, geoVersion, action).catch((err) => {
+    void devicesFrame.api.deviceAction(serial, generation, geoVersion, action).catch((err) => {
       const msg = err instanceof Error ? err.message : "Aktion fehlgeschlagen";
       onError(msg.includes(tDevices("devices.generation")) || msg.includes("veraltet") ? `${msg} — Bild aktualisiert sich gleich; erneut versuchen.` : msg);
     });
@@ -74,7 +75,7 @@ export function DeviceView({ serial, generation, online, busy, onError }: { seri
       </form>
       <details class="device-install">
         <summary class="dim">{tDevices("devices.install_apk")}</summary>
-        <form class="browser-type" onSubmit={(e) => { e.preventDefault(); if (apk && generation !== null) void devicesApi().deviceInstall(serial, generation, apk.trim()).catch((err) => onError(err instanceof Error ? err.message : "Installation fehlgeschlagen")).finally(() => setApk("")); }}>
+        <form class="browser-type" onSubmit={(e) => { e.preventDefault(); if (apk && generation !== null) void devicesFrame.api.deviceInstall(serial, generation, apk.trim()).catch((err) => onError(err instanceof Error ? err.message : "Installation fehlgeschlagen")).finally(() => setApk("")); }}>
           <input aria-label={tDevices("devices.attachment_id")} placeholder={tDevices("devices.attachment_id_session")} value={apk} disabled={!online || generation === null} maxLength={64} onInput={(e) => setApk((e.target as HTMLInputElement).value)} />
           <Button type="submit" disabled={!online || !apk || generation === null}>{tDevices("devices.install")}</Button>
         </form>

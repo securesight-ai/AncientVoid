@@ -23,7 +23,7 @@ export interface HubOptions {
   runner?: "process" | "tmux";
   /** EPIC-P97: watch the hub's own empty `home` and the project roots for new accesses. */
   accessWatch?: boolean;
-  interruptedDummy?: { resume: boolean; auto?: boolean; failResume?: boolean };
+  interruptedDummy?: { resume: boolean; auto?: boolean; failResume?: boolean | "writer" };
   /** ADR-0076 Nachtrag: der Dummy stirbt im ersten Zug am Kontingent —
    * Suite für die Limit-Wiederaufnahme (e2e/specs/limit-auto-resume.spec.ts). */
   limitDummy?: boolean;

@@ -1,6 +1,7 @@
 import { sttLocale } from "../../../shared/i18n/index.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { sttFrame } from "../application/frame.ts";
+import { useSttFrame } from "../application/frame-context.ts";
+import { type SttFrame } from "../application/frame.ts";
 import { grund as ablehnungsGrund, titelDesKnopfs, waehlePfad, type SttFaehigkeiten, type SttModus } from "../application/mode.ts";
 import type { ContinuousSttHandle, SttRecorder } from "../application/ports.ts";
 import { tStt } from "../i18n.ts";
@@ -17,8 +18,7 @@ const FEEDBACK_HIDE_MS = 10_000;
 const MAX_DICTATION_MS = 15 * 60_000;
 
 /** Was dieses Geraet gerade an Erkennung koennte (ADR-0094). */
-function ableitbar(status: { available: boolean }): SttFaehigkeiten {
-  const { engine } = sttFrame();
+function ableitbar(engine: SttFrame["engine"], status: { available: boolean }): SttFaehigkeiten {
   return {
     lokalVerfuegbar: status.available,
     aufnahmeMoeglich: engine.recordingSupported(),
@@ -33,7 +33,8 @@ type WakeLockSentinelLike = { release(): Promise<void>; addEventListener?(type: 
  * sonst durchgehende Browser-Erkennung mit Wort-für-Wort-Vorschau.
  */
 export function usePushToTalk() {
-  const { engine, mode, paste, replays, registerShortcut } = sttFrame();
+  const sttFrame = useSttFrame();
+  const { engine, mode, paste, replays, registerShortcut } = sttFrame;
   const [localStt, setLocalStt] = useState<{ available: boolean; engine?: string; streaming?: boolean }>({ available: false });
   // ADR-0094: pro Geraet waehlbar, welche Quelle drankommt — und die Wahl lebt
   // weiter, solange die App offen ist (andere Offnungen hoeren sofort mit).
@@ -144,6 +145,9 @@ export function usePushToTalk() {
       setError(tStt("stt.mic_lost"));
     };
     document.addEventListener("visibilitychange", notice);
+    // BUG-0421: Effekte laufen erst nach dem Zeichnen — ein Sperren davor (oder schon beim Start)
+    // sendet kein weiteres Ereignis. Der Stand beim Anhängen zählt deshalb mit.
+    if (document.visibilityState === "hidden") notice();
     const track = recorder.current?.track();
     track?.addEventListener("ended", lost);
     return () => {
@@ -184,7 +188,7 @@ export function usePushToTalk() {
       const fresh = await engine.refreshSttStatus().catch(() => ({ available: false as const }));
       setLocalStt(fresh);
       const grund = err instanceof Error ? err.message : tStt("stt.recognition_failed");
-      const faehigkeiten = ableitbar(localStt);
+      const faehigkeiten = ableitbar(engine, localStt);
       setError(
         fresh.available
           ? grund
@@ -252,7 +256,7 @@ export function usePushToTalk() {
   }, [active]);
 
   const toggle = async () => {
-    const faehigkeiten = ableitbar(localStt);
+    const faehigkeiten = ableitbar(engine, localStt);
     const pfad = waehlePfad(modus, faehigkeiten);
     if (pfad === "kein") {
       // ADR-0094: kein stiller Ausweichpfad — die App sagt, woran es liegt.
@@ -292,7 +296,7 @@ export function usePushToTalk() {
     void toggle();
   }), [toggle]);
 
-  const faehigkeiten = ableitbar(localStt);
+  const faehigkeiten = ableitbar(engine, localStt);
   const pfad = waehlePfad(modus, faehigkeiten);
   const supported = pfad !== "kein";
   const title = pfad === "kein" ? ablehnungsGrund(modus, faehigkeiten) : titelDesKnopfs(pfad, localStt.engine);

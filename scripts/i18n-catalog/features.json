@@ -351,6 +351,12 @@
       "en": "This session no longer exists or is not reachable."
     },
     {
+      "key": "app.session_unreachable",
+      "match": "Diese Session konnte nicht geladen werden.",
+      "de": "Diese Session konnte nicht geladen werden.",
+      "en": "This session could not be loaded."
+    },
+    {
       "key": "app.shelf_empty",
       "match": "Ablage öffnen, noch leer",
       "de": "Ablage öffnen, noch leer",
@@ -8065,6 +8071,11 @@
       "en": "Enter {name} into this file by hand:"
     },
     {
+      "key": "session.access_entry",
+      "de": "Zugang sicher hinterlegen",
+      "en": "Save credential securely"
+    },
+    {
       "key": "session.access_failed",
       "de": "Zugang scheiterte",
       "en": "Access failed"
@@ -8625,6 +8636,21 @@
       "params": {
         "fmt.format(windowTokens)": "n"
       }
+    },
+    {
+      "key": "session.writer_repair",
+      "de": "Session reparieren",
+      "en": "Repair session"
+    },
+    {
+      "key": "session.writer_warning",
+      "de": "Ein alter Codex-Prozess kann noch auf eine Freigabe warten. Beim Beenden geht sein offener Zug verloren. Der Verlauf bleibt erhalten.",
+      "en": "An old Codex process may still be awaiting approval. Stopping it loses its pending turn. History is preserved."
+    },
+    {
+      "key": "session.writer_confirm",
+      "de": "Alten Worker prüfen, beenden und fortsetzen",
+      "en": "Check and stop old worker, then resume"
     },
     {
       "key": "session.continue",
@@ -9507,6 +9533,12 @@
       "match": "Neu seit deinem letzten Besuch",
       "de": "Neu seit deinem letzten Besuch",
       "en": "New since your last visit"
+    },
+    {
+      "key": "session.new_since_last_visit_short",
+      "match": "{n} neu",
+      "de": "{n} neu",
+      "en": "{n} new"
     },
     {
       "key": "session.new_title",

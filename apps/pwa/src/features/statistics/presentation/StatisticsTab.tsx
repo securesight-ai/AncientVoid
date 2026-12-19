@@ -2,7 +2,8 @@ import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { ShareBars } from "../../../shared/ui/charts/index.tsx";
 import { Button, Card, EmptyState, Segmented, Select } from "../../../shared/ui/index.ts";
-import { statisticsFrame } from "../application/frame.ts";
+import { useStatisticsFrame } from "../application/frame-context.ts";
+import { type StatisticsFrame } from "../application/frame.ts";
 import { statisticsCsv } from "../domain/csv.ts";
 import { DEFAULT_OPEN, parseStatistikState, sinceOf, type Period, type StatistikState } from "../domain/state.ts";
 import { CompareBody } from "./CompareBody.tsx";
@@ -16,14 +17,15 @@ import { tStatistics } from "../i18n.ts";
 
 const STORAGE_KEY = "ancientvoid.statistik.v1";
 
-const write = (state: StatistikState) => statisticsFrame().store.write(STORAGE_KEY, JSON.stringify(state));
+const write = (frame: StatisticsFrame, state: StatistikState) => frame.store.write(STORAGE_KEY, JSON.stringify(state));
 
-function exportCsv(report: Parameters<typeof statisticsCsv>[0], doneLabel: string): void {
-  statisticsFrame().download(`statistik-export-${new Date().toISOString().slice(0, 10)}.csv`, statisticsCsv(report, doneLabel), "text/csv;charset=utf-8");
+function exportCsv(frame: StatisticsFrame, report: Parameters<typeof statisticsCsv>[0], doneLabel: string): void {
+  frame.download(`statistik-export-${new Date().toISOString().slice(0, 10)}.csv`, statisticsCsv(report, doneLabel), "text/csv;charset=utf-8");
 }
 
 export function StatisticsTab() {
-  const initial = useMemo(() => parseStatistikState(statisticsFrame().store.read(STORAGE_KEY)), []);
+  const statisticsFrame = useStatisticsFrame();
+  const initial = useMemo(() => parseStatistikState(statisticsFrame.store.read(STORAGE_KEY)), []);
   const [period, setPeriod] = useState<Period>(initial.filter.period);
   const [project, setProject] = useState(initial.filter.project);
   const [host, setHost] = useState(initial.filter.host);
@@ -35,7 +37,7 @@ export function StatisticsTab() {
   // gleicht ab, darf aber nicht der einzige Schreiber sein — BUG-0269: gewinnt ein
   // sofortiges Reload die Race gegen den Effect, war die letzte Auswahl nie gespeichert.
   useEffect(() => {
-    write({ collapsed, filter: { period, project, host, harness } });
+    write(statisticsFrame, { collapsed, filter: { period, project, host, harness } });
   }, [collapsed, period, project, host, harness]);
 
   /** BUG-0269: synchron mit der Änderung festschreiben — ein Reload im selben Tick findet den Schnitt. */
@@ -44,7 +46,7 @@ export function StatisticsTab() {
     if (patch.project !== undefined) setProject(patch.project);
     if (patch.host !== undefined) setHost(patch.host);
     if (patch.harness !== undefined) setHarness(patch.harness);
-    write({ collapsed, filter: { period: patch.period ?? period, project: patch.project ?? project, host: patch.host ?? host, harness: patch.harness ?? harness } });
+    write(statisticsFrame, { collapsed, filter: { period: patch.period ?? period, project: patch.project ?? project, host: patch.host ?? host, harness: patch.harness ?? harness } });
   };
 
   const { report, ai, error } = useStatistics(project, host, harness, since);
@@ -105,7 +107,7 @@ export function StatisticsTab() {
         <p>
           {tStatistics("statistics.rollup")} {report.updatedAt === null ? "noch kein Lauf" : new Date(report.updatedAt).toLocaleString("de-DE")} {tStatistics("statistics.numbers_describe")}
         </p>
-        <Button variant="subtle" onClick={() => exportCsv(report, tStatistics("statistics.done"))}>
+        <Button variant="subtle" onClick={() => exportCsv(statisticsFrame, report, tStatistics("statistics.done"))}>
           {tStatistics("statistics.download_csv")}
         </Button>
       </Section>

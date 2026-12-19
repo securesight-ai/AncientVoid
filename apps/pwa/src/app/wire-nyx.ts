@@ -16,9 +16,9 @@ export function wireNyxFeature(opts: {
   openPopout: (target: PopoutTarget) => Promise<PopoutResult>;
   DetachButton: (props: NyxDetachProps) => ComponentChildren;
   approvals: ApprovalsFeature;
-}): void {
+}): ReturnType<typeof createNyxFeature> {
   const { CardDecision, QuestionForm } = opts.approvals;
-  createNyxFeature({
+  return createNyxFeature({
     api: createNyxHttpClient(appHttp),
     shell: {
       sessionHash: opts.sessionHash,

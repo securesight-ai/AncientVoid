@@ -1,5 +1,5 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { commandsApi, commandsShell, openWorkspaceContent } from "../application/frame.ts";
+import { useCommandsFrame } from "../application/frame-context.ts";
 import { runClientStep } from "./run-client-step.ts";
 import type { CommandPlan, CommandsFieldId, StepResult } from "../application/ports.ts";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
@@ -34,8 +34,7 @@ export function CommandBar({
   active = true,
   onClose,
 }: { embedded?: boolean; active?: boolean; onClose?: () => void } = {}) {
-  const api = commandsApi();
-  const shell = commandsShell();
+  const { api, shell } = useCommandsFrame();
   const [open, setOpen] = useState(embedded);
   const [text, setText] = useState("");
   const [plan, setPlan] = useState<CommandPlan | null>(null);
@@ -109,12 +108,12 @@ export function CommandBar({
     if (target.kind === "quelle") shell.jumpToSource(target);
     else if (target.kind === "statusnotiz") {
       deviceSession.set("ancientvoid.open-status-note", target.sessionId);
-      runClientStep({ op: "session.open", sessionId: target.sessionId, hostId: target.hostId });
+      runClientStep(shell, { op: "session.open", sessionId: target.sessionId, hostId: target.hostId });
       shell.requestOpenStatusNote();
     } else if (target.kind === "session")
-      runClientStep({ op: "session.open", sessionId: target.sessionId, hostId: target.hostId });
+      runClientStep(shell, { op: "session.open", sessionId: target.sessionId, hostId: target.hostId });
     else if (target.kind === "datei")
-      runClientStep({
+      runClientStep(shell, {
         op: "code.search",
         sessionId: target.sessionId,
         hostId: target.hostId,
@@ -138,7 +137,7 @@ export function CommandBar({
         onClose?.();
       });
     }
-    const openGrid = () => openWorkspaceContent({ sessionId: "", content: { kind: "search" } });
+    const openGrid = () => shell.openContent({ sessionId: "", content: { kind: "search" } });
     const openIt = () => {
       if (!openGrid()) setOpen(true);
     };
@@ -205,7 +204,7 @@ export function CommandBar({
         return;
       }
       const res = await api.commandExecute(p.id, shell.commandContext());
-      for (const r of res.results) if (r.client) r.detail = runClientStep(r.client) || r.detail;
+      for (const r of res.results) if (r.client) r.detail = runClientStep(shell, r.client) || r.detail;
       setResults(res.results);
       if (!embedded && res.results.every((r) => r.ok) && p.steps.every((s) => s.risk === "read"))
         setOpen(false);

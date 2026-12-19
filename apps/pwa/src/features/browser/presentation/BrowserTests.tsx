@@ -1,13 +1,13 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import type { BrowserTestRun } from "@ancientvoid/contracts";
-import { browserApi } from "../application/frame.ts";
+import { useBrowserFrame } from "../application/frame-context.ts";
 import { EXAMPLE_TEST, TEST_STATE_LABEL, parseTestCase } from "../domain/model.ts";
 import { Button, Chip } from "../../../shared/ui/index.ts";
 import { tBrowser } from "../i18n.ts";
 
 export function BrowserTests({ sessionId, online }: { sessionId: string; online: boolean }) {
-  const api = browserApi();
+  const { api } = useBrowserFrame();
   const [runs, setRuns] = useState<BrowserTestRun[]>([]);
   const [text, setText] = useState(EXAMPLE_TEST);
   const [error, setError] = useState("");
