@@ -12,6 +12,7 @@ import { wireNotificationsFeature } from "./wire-notifications.ts";
 import { wireFilesFeature } from "./wire-files.ts";
 import { wireNewSessionFeature } from "./wire-new-session.ts";
 import { wireBrowserFeature } from "./wire-browser.ts";
+import { composeProviders, type FrameProvider } from "./frame-providers.ts";
 import { wireApprovalsFeature } from "./wire-approvals.ts";
 import { wireCodeFeature } from "./wire-code.ts";
 import { wireCommandsFeature } from "./wire-commands.ts";
@@ -114,7 +115,7 @@ function asWindowTarget(target: Record<string, unknown> & { kind: string }): Win
   return target as WindowTarget;
 }
 
-let done = false;
+let wired: { Providers: FrameProvider } | null = null;
 
 export type WirePwaFrameOptions = {
   /** Vault-Kopieren: Ablage bleibt in main (shared/clipboard schon dort verdrahtet). */
@@ -141,12 +142,11 @@ export type WirePwaFrameOptions = {
 };
 
 /** Einmal vor dem ersten Feature-Render aufrufen. */
-export function wirePwaFrame(opts: WirePwaFrameOptions): void {
-  if (done) return;
+export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvider } {
+  if (wired) return wired;
+  const providers: FrameProvider[] = [];
   const search = wireSearchFeature();
   const { KnowledgePanel } = wireKnowledgeFeature();
-  done = true;
-
   const openContent = (ref: { sessionId: string; hostId?: string; content?: unknown }) =>
     openWorkspaceContent(asTileRef(ref));
   const popout = (target: Record<string, unknown> & { kind: string }, drop?: { left: number; top: number }, placement?: Parameters<typeof openPopout>[2]) =>
@@ -303,12 +303,12 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
     api: createVcsHttpClient(appHttp),
     hashes: { forge: forgeHash, git: gitHash },
   });
-  wireBrowserFeature({
+  providers.push(wireBrowserFeature({
     openContent,
     openPopout: popout,
     getHubStatus: hub.getHubStatus,
     subscribeHubStatus: hub.subscribeHubStatus,
-  });
+  }).Provider);
   wireNotificationsFeature({ sound: opts.settingsSound, registerShortcut: opts.registerShortcut });
   wireDevicesFeature({ openPopout: popout, getHubStatus: hub.getHubStatus });
   wireNyxFeature({
@@ -396,4 +396,5 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): void {
     shortcutHintsOn: opts.shortcutHintsOn,
     applyShortcutHints: opts.applyShortcutHints,
   });
+  return (wired = { Providers: composeProviders(providers) });
 }
