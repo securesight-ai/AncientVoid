@@ -6,7 +6,7 @@
 import { randomUUID } from "node:crypto";
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { SecondOpinionEvent } from "@ancientvoid/contracts";
 import { ZIELANTWORT, erwarteAuftraege, lebensHub, type LebensHub } from "./review-session.support.ts";
 
@@ -77,8 +77,9 @@ describe("Review-Lebenszyklus der Zweitmeinung (EPIC-P117 T117.11, ADR-0155 §3,
       hub.feuertTimers();
       const [link] = await erwarteAuftraege(hub, quelle.id, (links) => links[0]?.state === "fehlgeschlagen");
       expect(link.reason).toBe("timeout");
-      expect(hub.aufrufe.stops).toContain("ziel");
-      expect((await hub.sessions.get(link.targetSessionId!))?.status).toBe("stopped");
+      // BUG-0424: `fehlgeschlagen` ist schon getragen, das Ziel wird erst danach stillgelegt — darauf warten.
+      await vi.waitFor(() => expect(hub.aufrufe.stops).toContain("ziel"));
+      await vi.waitFor(async () => expect((await hub.sessions.get(link.targetSessionId!))?.status).toBe("stopped"));
       await promptAnDieQuelle(hub, quelle.id, "Nach dem Timeout weiter");
     } finally {
       await hub.close();
