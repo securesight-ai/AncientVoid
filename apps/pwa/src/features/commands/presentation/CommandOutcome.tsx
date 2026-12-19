@@ -1,7 +1,7 @@
 import { t, type I18nKey } from "../../../shared/i18n/index.ts";
 import { Button, Chip } from "../../../shared/ui/index.ts";
 import type { CommandPlan, CommandsFieldId, StepResult } from "../application/ports.ts";
-import { commandsShell } from "../application/frame.ts";
+import { useCommandsFrame } from "../application/frame-context.ts";
 import { tCommands } from "../i18n.ts";
 
 const RISK_TEXT = {
@@ -39,6 +39,7 @@ export function CommandOutcome(props: {
   onExample: (ex: string) => void;
   examples: readonly I18nKey[];
 }) {
+  const commandsFrame = useCommandsFrame();
   const {
     plan,
     message,
@@ -53,7 +54,7 @@ export function CommandOutcome(props: {
     onExample,
     examples,
   } = props;
-  const shell = commandsShell();
+  const shell = commandsFrame.shell;
   const writes = plan && plan.steps.some((s) => s.risk !== "read");
 
   return (

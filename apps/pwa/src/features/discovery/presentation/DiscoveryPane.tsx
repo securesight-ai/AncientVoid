@@ -1,6 +1,6 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import { discoveryApi } from "../application/frame.ts";
+import { useDiscoveryFrame } from "../application/frame-context.ts";
 import type { DiscoveredSession, DiscoveryOpenedSession } from "../application/ports.ts";
 import {
   adapterCounts,
@@ -28,7 +28,8 @@ const KPI: { state: DiscoveryState; label: string }[] = [
  * project, collapsible — the newest project is expanded, the rest folded.
  */
 export function DiscoveryPane({ onOpen }: { onOpen: (session: DiscoveryOpenedSession) => void }) {
-  const api = discoveryApi();
+  const discoveryFrame = useDiscoveryFrame();
+  const api = discoveryFrame.api;
   const [items, setItems] = useState<DiscoveredSession[] | null>(null);
   const [cursor, setCursor] = useState<number | null>(null);
   const [error, setError] = useState("");

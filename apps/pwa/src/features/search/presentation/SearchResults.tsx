@@ -1,5 +1,5 @@
 import { Button } from "../../../shared/ui/index.ts";
-import { searchFrame } from "../application/frame.ts";
+import { useSearchFrame } from "../application/frame-context.ts";
 import { hitsLabel, roleLabel } from "../application/labels.ts";
 import type { useSearch } from "../application/use-search.ts";
 import { hubStatusLine } from "../domain/hits.ts";
@@ -21,6 +21,7 @@ interface Props {
 }
 
 export function SearchResults({ search, sessionId, onJumpToSeq, onView }: Props) {
+  const searchFrame = useSearchFrame();
   const { query, scope, crossHub, status, res, loaded, errorMsg, hidden, bothEmpty, groups, indexLine, request, type, includeHidden } = search;
   return (
     <>
@@ -96,7 +97,7 @@ export function SearchResults({ search, sessionId, onJumpToSeq, onView }: Props)
               currentSessionId={sessionId}
               onJumpToSeq={onJumpToSeq}
               onOpenSession={(id, hubUrl) =>
-                hubUrl ? window.open(`${hubUrl}/#/sessions/${id}`, "_blank", "noopener") : (window.location.hash = searchFrame().shell.sessionHash(id))
+                hubUrl ? window.open(`${hubUrl}/#/sessions/${id}`, "_blank", "noopener") : (window.location.hash = searchFrame.shell.sessionHash(id))
               }
             />
           )}

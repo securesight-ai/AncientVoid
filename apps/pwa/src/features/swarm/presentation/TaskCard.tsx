@@ -1,13 +1,14 @@
 import type { Swarm } from "@ancientvoid/contracts";
-import { swarmShell } from "../application/frame.ts";
+import { useSwarmFrame } from "../application/frame-context.ts";
 import { label, swarmDisplay, taskTone } from "../domain/status.ts";
 import { StatusDot } from "./StatusDot.tsx";
 import { tSwarm } from "../i18n.ts";
 
 export function TaskCard({ task, swarmTitle }: { task: Swarm["tasks"][number]; swarmTitle: string }) {
+  const swarmFrame = useSwarmFrame();
   const current = task.dispatches[task.dispatches.length - 1];
   const disp = swarmDisplay(task.status);
-  const shell = swarmShell();
+  const shell = swarmFrame.shell;
   return (
     <div class={`card swarm-task-card st-${taskTone(task.status)}`} data-testid="swarm-task-card" data-task={task.id}>
       <div class="row">

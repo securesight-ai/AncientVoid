@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import type { Terminal } from "@xterm/xterm";
 import type { FitAddon } from "@xterm/addon-fit";
 import { TERMINAL_CLOSE_END } from "@ancientvoid/contracts";
-import { terminalFrame } from "../application/frame.ts";
+import { useTerminalFrame } from "../application/frame-context.ts";
 import { encodeSpecialKey, NO_MODS, transformInput, type KeyModifiers, type SpecialKey } from "../domain/terminal-keys.ts";
 import type { TerminalStream } from "../application/ports.ts";
 import { isSocketOpen } from "../domain/terminal-socket.ts";
@@ -23,7 +23,8 @@ interface Args {
 
 /** Verbinden, Beenden, Tasten und Wiederanhängen an die letzte Hub-Sitzung. */
 export function useTerminalConnection({ termRef, fitRef, wsRef, setError, setSelected, onReconnect }: Args) {
-  const ports = terminalFrame();
+  const terminalFrame = useTerminalFrame();
+  const ports = terminalFrame;
   const [state, setState] = useState<ConnState>("idle");
   // ADR-0087 Nachtrag 2026-11-28: Sticky-Modifikatoren der Tastenleiste —
   // State fürs Rendern, Ref für die onData-Bearbeitung im gemounteten Effekt.

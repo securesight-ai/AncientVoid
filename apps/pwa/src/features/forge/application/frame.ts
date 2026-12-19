@@ -1,31 +1,7 @@
-/** P112 T112.82 — injizierte API-/Shell-Ports für forge. */
+/** P112 T112.126 — Frame des Moduls forge: injizierte Ports. Die Instanz entsteht in `createForgeFeature` und
+ * erreicht die Komponenten über den Context der Präsentation (je App-Instanz, kein Modulzustand). */
 import type { ForgeApiPort, ForgeShell } from "./ports.ts";
-
 export type ForgeFrame = {
   api: ForgeApiPort;
   shell: ForgeShell;
 };
-
-let wired: ForgeFrame | null = null;
-
-export function wireForge(frame: ForgeFrame): void {
-  if (wired) throw new Error("forge already wired");
-  wired = frame;
-}
-
-export function resetForge(): void {
-  wired = null;
-}
-
-function requireFrame(): ForgeFrame {
-  if (!wired) throw new Error("forge not wired");
-  return wired;
-}
-
-export function forgeApi(): ForgeApiPort {
-  return requireFrame().api;
-}
-
-export function forgeShell(): ForgeShell {
-  return requireFrame().shell;
-}

@@ -1,18 +1,19 @@
 import { useEffect, useState } from "preact/hooks";
 import type { AvdDescriptor } from "@ancientvoid/contracts";
 import { DEVICE_AVD_PROFILES, DEVICE_DEFAULT_IMAGE, DEVICE_DEFAULT_PROFILE } from "@ancientvoid/contracts";
-import { devicesApi } from "../application/frame.ts";
+import { useDevicesFrame } from "../application/frame-context.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { tDevices } from "../i18n.ts";
 
 /** In-App-Setup (2026-11-24): neuen AVD anlegen — Name, installiertes Image, Geräteprofil. */
 export function CreateAvd({ busy, online, created, onCreated, onError }: { busy: boolean; online: boolean; created: string | null; onCreated: (name: string) => void; onError: (m: string) => void }) {
+  const devicesFrame = useDevicesFrame();
   const [name, setName] = useState("");
   const [image, setImage] = useState(DEVICE_DEFAULT_IMAGE);
   const [profile, setProfile] = useState<string>(DEVICE_DEFAULT_PROFILE);
   const [images, setImages] = useState<string[]>([]);
   useEffect(() => {
-    void devicesApi()
+    void devicesFrame.api
       .deviceImages()
       .then((r) => {
         setImages(r.images);
@@ -28,7 +29,7 @@ export function CreateAvd({ busy, online, created, onCreated, onError }: { busy:
           e.preventDefault();
           const trimmed = name.trim();
           if (!trimmed) return;
-          void devicesApi()
+          void devicesFrame.api
             .deviceCreateAvd({ name: trimmed, image, profile })
             .then((avd: AvdDescriptor) => {
               setName("");

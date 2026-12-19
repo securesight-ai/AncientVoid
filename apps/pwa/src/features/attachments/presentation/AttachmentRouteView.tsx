@@ -1,7 +1,7 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import type { AttachmentRef } from "../application/ports.ts";
-import { attachmentsApi } from "../application/frame.ts";
+import { useAttachmentsFrame } from "../application/frame-context.ts";
 import { AttachmentFileView } from "./AttachmentFileView.tsx";
 import { ImageLightbox } from "./ImageLightbox.tsx";
 import { LightboxShell } from "./LightboxShell.tsx";
@@ -21,9 +21,10 @@ export function AttachmentRouteView({
   onClose: () => void;
   hostId?: string | null;
 }) {
+  const attachmentsFrame = useAttachmentsFrame();
   const [ref, setRef] = useState<AttachmentRef | "fehler" | null>(null);
   useEffect(() => {
-    const api = attachmentsApi().forHost(hostId);
+    const api = attachmentsFrame.api.forHost(hostId);
     let lebt = true;
     void api.attachment(attachmentId).then(
       (a) => {

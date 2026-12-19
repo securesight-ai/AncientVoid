@@ -3,7 +3,7 @@ import { useState } from "preact/hooks";
 import { startAuthentication } from "@simplewebauthn/browser";
 import type { PublicKeyCredentialRequestOptionsJSON } from "@simplewebauthn/browser";
 import { Button, Card } from "../../../shared/ui/index.ts";
-import { approvalsApi } from "../application/frame.ts";
+import { useApprovalsFrame } from "../application/frame-context.ts";
 import type { ApprovalRequest, ApprovalsClient } from "../application/ports.ts";
 import { toolInputText } from "../domain/tool-input.ts";
 import { AssessmentBadge } from "./AssessmentBadge.tsx";
@@ -36,7 +36,8 @@ export function ApprovalCard({
   onDecided: () => void;
   api?: ApprovalsClient;
 }) {
-  const client = api ?? approvalsApi();
+  const approvalsFrame = useApprovalsFrame();
+  const client = api ?? approvalsFrame.api;
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

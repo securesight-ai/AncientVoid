@@ -1,5 +1,7 @@
 import type { NotificationSoundPort, NotificationsApiPort, NotificationsShell, ReadMarksPort } from "./application/ports.ts";
-import { resetNotifications, wireNotifications } from "./application/frame.ts";
+import { h, type ComponentChildren, type VNode } from "preact";
+import type { NotificationsFrame } from "./application/frame.ts";
+import { NotificationsFrameContext } from "./application/frame-context.ts";
 import { NotificationCenter } from "./presentation/NotificationCenter.tsx";
 
 /** D4: genau ein Parameter, alle Felder Pflicht. */
@@ -12,10 +14,13 @@ export interface NotificationsFeatureDeps {
 
 export interface NotificationsFeature {
   NotificationCenter: typeof NotificationCenter;
+  /** Setzt den Frame dieser App-Instanz für alle Komponenten des Moduls darunter. */
+  Provider: (props: { children?: ComponentChildren }) => VNode;
+  frame: NotificationsFrame;
 }
 
 export function createNotificationsFeature(deps: NotificationsFeatureDeps): NotificationsFeature {
-  resetNotifications();
-  wireNotifications({ api: deps.api, marks: deps.marks, sound: deps.sound, shell: deps.shell });
-  return { NotificationCenter };
+  const frame: NotificationsFrame = { api: deps.api, marks: deps.marks, sound: deps.sound, shell: deps.shell };
+  const Provider = ({ children }: { children?: ComponentChildren }) => h(NotificationsFrameContext.Provider, { value: frame }, children) as VNode;
+  return { NotificationCenter, Provider, frame };
 }

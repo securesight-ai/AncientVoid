@@ -1,5 +1,7 @@
 import type { CodeApiPort, CodeShell, OpenContentRef } from "./application/ports.ts";
-import { resetCode, wireCode } from "./application/frame.ts";
+import { h, type ComponentChildren, type VNode } from "preact";
+import type { CodeFrame } from "./application/frame.ts";
+import { CodeFrameContext } from "./application/frame-context.ts";
 import { CodePane } from "./presentation/CodePane.tsx";
 
 /** D4: genau ein Parameter, alle Felder Pflicht. */
@@ -11,14 +13,17 @@ export interface CodeFeatureDeps {
 
 export interface CodeFeature {
   CodePane: typeof CodePane;
+  /** Setzt den Frame dieser App-Instanz für alle Komponenten des Moduls darunter. */
+  Provider: (props: { children?: ComponentChildren }) => VNode;
+  frame: CodeFrame;
 }
 
 export function createCodeFeature(deps: CodeFeatureDeps): CodeFeature {
-  resetCode();
-  wireCode({
+  const frame: CodeFrame = {
     api: deps.api,
     shell: deps.shell,
     openContent: deps.openContent,
-  });
-  return { CodePane };
+  };
+  const Provider = ({ children }: { children?: ComponentChildren }) => h(CodeFrameContext.Provider, { value: frame }, children) as VNode;
+  return { CodePane, Provider, frame };
 }

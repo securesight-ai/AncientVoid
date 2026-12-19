@@ -1,7 +1,7 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { BrowserAction, BrowserPick, BrowserStatus } from "@ancientvoid/contracts";
-import { useBrowserFrame } from "./frame-context.ts";
+import { useBrowserFrame } from "../application/frame-context.ts";
 import { toViewportPoint } from "../domain/model.ts";
 import { Button, Chip, EmptyState } from "../../../shared/ui/index.ts";
 import { tBrowser } from "../i18n.ts";

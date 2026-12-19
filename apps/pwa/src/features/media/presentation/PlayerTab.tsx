@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { PlayerStateResponse } from "@ancientvoid/contracts";
-import { mediaFrame } from "../application/frame.ts";
+import { useMediaFrame } from "../application/frame-context.ts";
 import { Button, Card } from "../../../shared/ui/index.ts";
 import { tMedia, type MediaI18nKey } from "../i18n.ts";
 
@@ -59,11 +59,12 @@ export function PlayerPanel({ status, queue, onCall }: { status: PlayerStateResp
 
 /** T104.6: Visualizer opt-in — standardmäßig aus (Strom), an dann Bänder vom visstream-SSE. */
 function Visualizer() {
+  const mediaFrame = useMediaFrame();
   const [on, setOn] = useState(false);
   const canvas = useRef<HTMLCanvasElement | null>(null);
   useEffect(() => {
     if (!on) return;
-    return mediaFrame().player.onVisstream((data) => {
+    return mediaFrame.player.onVisstream((data) => {
       const c = canvas.current;
       const ctx = c?.getContext("2d");
       if (!c || !ctx) return;
@@ -92,14 +93,15 @@ function Visualizer() {
 }
 
 export function PlayerTab() {
+  const mediaFrame = useMediaFrame();
   const [view, setView] = useState<PlayerStateResponse>({ status: { status: "starting", capabilities: [], device: "ok" }, snapshot: null });
   const [queue, setQueue] = useState<{ title: string }[]>([]);
   const refresh = () => {
-    void mediaFrame().player
+    void mediaFrame.player
       .status()
       .then(setView)
       .catch(() => undefined);
-    void mediaFrame().player
+    void mediaFrame.player
       .call("queue.list")
       .then((res) => {
         const items = ((res.result as { items?: { title: string }[] } | undefined)?.items ?? []).map((x) => ({ title: x.title ?? "" }));
@@ -110,12 +112,12 @@ export function PlayerTab() {
   useEffect(() => {
     refresh();
     const timer = setInterval(refresh, 2000);
-    const unsubscribe = mediaFrame().player.onEvents(refresh);
+    const unsubscribe = mediaFrame.player.onEvents(refresh);
     return () => {
       clearInterval(timer);
       unsubscribe();
     };
   }, []);
-  const call = (op: string, params: Record<string, unknown> = {}) => void mediaFrame().player.call(op, params).then(refresh).catch(() => undefined);
+  const call = (op: string, params: Record<string, unknown> = {}) => void mediaFrame.player.call(op, params).then(refresh).catch(() => undefined);
   return <PlayerPanel status={view.status} queue={queue} onCall={call} />;
 }

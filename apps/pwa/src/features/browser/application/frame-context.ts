@@ -1,6 +1,6 @@
 import { createContext } from "preact";
 import { useContext } from "preact/hooks";
-import type { BrowserFrame } from "../application/frame.ts";
+import type { BrowserFrame } from "./frame.ts";
 
 /** Die Verdrahtung dieser App-Instanz; gesetzt vom Provider, den `createBrowserFeature` liefert. */
 export const BrowserFrameContext = createContext<BrowserFrame | null>(null);

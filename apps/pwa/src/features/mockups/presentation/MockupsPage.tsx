@@ -2,7 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import type { MockupSetSummary, MockupWorktree } from "@ancientvoid/contracts";
 import { t } from "../../../shared/i18n/index.ts";
 import { EmptyState } from "../../../shared/ui/index.ts";
-import { mockupsFrame } from "../application/frame.ts";
+import { useMockupsFrame } from "../application/frame-context.ts";
 import { SESSION_TARGET_PREFIX, mockupTarget, targetFromHash } from "../domain/model.ts";
 import { message } from "./message.ts";
 import { worktreeLabel } from "./worktree-label.ts";
@@ -16,7 +16,8 @@ const REFRESH_MS = 30_000;
  * Liste der Sätze aus `docs/mockups/`, darunter der Betrachter mit echten Geräte-Breiten.
  */
 export function MockupsPage() {
-  const [project, setProject] = useState<string | null>(() => targetFromHash(location.hash) ?? mockupsFrame().device.loadProject());
+  const mockupsFrame = useMockupsFrame();
+  const [project, setProject] = useState<string | null>(() => targetFromHash(location.hash) ?? mockupsFrame.device.loadProject());
   const [projects, setProjects] = useState<{ name: string; path: string }[]>([]);
   /** Stände des Projekts (Haupt-Checkout + Worktrees mit Entwürfen); `stand` null = Haupt-Checkout. */
   const [worktrees, setWorktrees] = useState<MockupWorktree[]>([]);
@@ -30,7 +31,7 @@ export function MockupsPage() {
 
   useEffect(() => {
     let alive = true;
-    mockupsFrame().api
+    mockupsFrame.api
       .projects()
       .then((r) => alive && setProjects(r.projects.map((p) => ({ name: p.name, path: p.path }))))
       .catch(() => undefined);
@@ -44,7 +45,7 @@ export function MockupsPage() {
     setWorktrees([]);
     if (!project || project.startsWith(SESSION_TARGET_PREFIX)) return;
     let alive = true;
-    mockupsFrame().api
+    mockupsFrame.api
       .mockupWorktrees(project)
       .then((r) => alive && setWorktrees(r.worktrees))
       .catch(() => undefined);
@@ -57,7 +58,7 @@ export function MockupsPage() {
     if (!source) return;
     let alive = true;
     const load = (): void => {
-      mockupsFrame().api
+      mockupsFrame.api
         .mockups(mockupTarget(source))
         .then((r) => {
           if (!alive) return;
@@ -79,7 +80,7 @@ export function MockupsPage() {
 
   const choose = (path: string | null): void => {
     setProject(path);
-    mockupsFrame().device.saveProject(path);
+    mockupsFrame.device.saveProject(path);
     setOpen(null);
   };
   const label = (path: string): string => projects.find((p) => p.path === path)?.name ?? path;

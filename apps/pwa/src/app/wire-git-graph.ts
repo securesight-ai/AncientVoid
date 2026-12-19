@@ -7,10 +7,11 @@ import { createGitGraphApiFor } from "../features/git-graph/infrastructure/api.t
 import { appHttp } from "../shared/session/http.ts";
 // Ebenen-Meldung (bestehende Baseline-Kante).
 import { openLayer } from "./layers.ts";
+import type { FrameUse } from "./frame-providers.ts";
 import type { SessionGitGraphKit } from "../features/session/application/frame.ts";
 
 /** Einmal aus wirePwaFrame; liefert das Kit für die Session-Fläche. */
-export function wireGitGraphFeature(): SessionGitGraphKit {
-  const feature = createGitGraphFeature({ apiFor: createGitGraphApiFor(appHttp), openFiles: () => openLayer("files") });
+export function wireGitGraphFeature(use: FrameUse): SessionGitGraphKit {
+  const feature = use(createGitGraphFeature({ apiFor: createGitGraphApiFor(appHttp), openFiles: () => openLayer("files") }));
   return { GitGraphPane: (props) => h(feature.GitGraphPane, props) };
 }

@@ -2,7 +2,7 @@ import { t } from "../../../shared/i18n/index.ts";
 import { remoteHost } from "../../../shared/session/host.ts";
 import { newInputId } from "../../../shared/session/device.ts";
 import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
-import { forgeApi, forgeShell } from "../application/frame.ts";
+import { useForgeFrame } from "../application/frame-context.ts";
 import type {
   DraftMrPlan,
   ForgeIssueSummary,
@@ -26,9 +26,10 @@ export function ForgePanel({
   session: ForgeSessionRef;
   onOpenSession: (id: string) => void;
 }) {
+  const forgeFrame = useForgeFrame();
   const hostId = remoteHost(session.hostId);
-  const api = useMemo(() => forgeApi().forHost(hostId), [hostId]);
-  const shell = forgeShell();
+  const api = useMemo(() => forgeFrame.api.forHost(hostId), [hostId]);
+  const shell = forgeFrame.shell;
   const [overview, setOverview] = useState<ForgeOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [linkUrl, setLinkUrl] = useState("");

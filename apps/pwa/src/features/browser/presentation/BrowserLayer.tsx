@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import { useBrowserFrame } from "./frame-context.ts";
+import { useBrowserFrame } from "../application/frame-context.ts";
 import { projectName } from "../domain/project-name.ts";
 import { BrowserPanel } from "./BrowserPanel.tsx";
 

@@ -2,7 +2,7 @@ import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import type { BrowserStatus, BrowserViewportName } from "@ancientvoid/contracts";
 import { remoteHost } from "../../../shared/session/host.ts";
-import { useBrowserFrame } from "./frame-context.ts";
+import { useBrowserFrame } from "../application/frame-context.ts";
 import { Button, Chip, EmptyState } from "../../../shared/ui/index.ts";
 import { BrowserTests } from "./BrowserTests.tsx";
 import { BrowserViewport } from "./BrowserViewport.tsx";

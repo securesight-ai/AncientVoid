@@ -2,7 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import type { KnowledgeAuthKind, KnowledgeSourceView } from "@ancientvoid/contracts";
 import { t } from "../../../shared/i18n/index.ts";
 import { Button } from "../../../shared/ui/index.ts";
-import { knowledgeFrame } from "../application/frame.ts";
+import { useKnowledgeFrame } from "../application/frame-context.ts";
 import { statusText } from "../domain/status-text.ts";
 import { SettingsSection } from "./settings-ui.tsx";
 import { tKnowledge } from "../i18n.ts";
@@ -16,6 +16,7 @@ import { tKnowledge } from "../i18n.ts";
  */
 
 export function KnowledgeSettings() {
+  const knowledgeFrame = useKnowledgeFrame();
   const [sources, setSources] = useState<KnowledgeSourceView[] | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -30,7 +31,7 @@ export function KnowledgeSettings() {
 
 
   const reload = () =>
-    knowledgeFrame()
+    knowledgeFrame
       .api.knowledgeSources()
       .then((r) => setSources(r.sources))
       .catch(() => setSources(null));
@@ -74,15 +75,15 @@ export function KnowledgeSettings() {
         ...(dropSecret ? { secret: null } : secret.trim() ? { secret: secret.trim() } : {}),
         ...(edit ? { tools: edit.tools } : {}),
       };
-      if (edit) await knowledgeFrame().api.updateKnowledgeSource(edit.id, body);
-      else await knowledgeFrame().api.addKnowledgeSource(body);
+      if (edit) await knowledgeFrame.api.updateKnowledgeSource(edit.id, body);
+      else await knowledgeFrame.api.addKnowledgeSource(body);
       setMessage({ ok: true, text: edit ? "Quelle geändert." : "Quelle angelegt — jetzt „Prüfen“." });
       resetForm();
     });
 
   const probe = (s: KnowledgeSourceView) =>
     run(async () => {
-      const r = await knowledgeFrame().api.probeKnowledgeSource(s.id);
+      const r = await knowledgeFrame.api.probeKnowledgeSource(s.id);
       setMessage({ ok: true, text: `${s.label}: ${r.overview.summary}` });
     });
 
@@ -115,7 +116,7 @@ export function KnowledgeSettings() {
                 <Button disabled={busy} onClick={() => startEdit(s)}>
                   {tKnowledge("knowledge.edit")}
                 </Button>
-                <Button disabled={busy} aria-label={`${s.label} löschen`} variant="danger" onClick={() => void run(async () => (await knowledgeFrame().api.removeKnowledgeSource(s.id), setMessage({ ok: true, text: "Quelle gelöscht." })))}>
+                <Button disabled={busy} aria-label={`${s.label} löschen`} variant="danger" onClick={() => void run(async () => (await knowledgeFrame.api.removeKnowledgeSource(s.id), setMessage({ ok: true, text: "Quelle gelöscht." })))}>
                   {t("common.delete")}
                 </Button>
               </div>
@@ -169,7 +170,7 @@ export function KnowledgeSettings() {
 
       {(sources ?? []).length > 0 && (
         <div class="row" style="gap: 8px">
-          <Button onClick={() => (location.hash = knowledgeFrame().shell.vaultKnowledgeHash())} variant="primary">
+          <Button onClick={() => (location.hash = knowledgeFrame.shell.vaultKnowledgeHash())} variant="primary">
             {tKnowledge("knowledge.use_in_notes")}
           </Button>
         </div>

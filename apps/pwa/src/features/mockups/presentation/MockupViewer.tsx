@@ -1,7 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import type { DesignPlan, MockupFidelity, MockupScreen, MockupSetSummary } from "@ancientvoid/contracts";
 import { EmptyState } from "../../../shared/ui/index.ts";
-import { mockupsFrame } from "../application/frame.ts";
+import { useMockupsFrame } from "../application/frame-context.ts";
 import { mockupTarget, CUSTOM_DEVICE, clampWidth, oriented, variantsOf, screenFile, fidelitiesOf, defaultVariant, renderPath, nextScreen, flowTrigger, readCheckReport, parseFindingKey } from "../domain/model.ts";
 import type { MockupMode, MockupScheme, CheckReport } from "../domain/model.ts";
 import { message } from "./message.ts";
@@ -12,6 +12,7 @@ import { NotesPanel } from "./NotesPanel.tsx";
 import { tMockups, tMockupsDynamic } from "../i18n.ts";
 
 export function MockupViewer({ project, summary, onBack }: { project: string; summary: MockupSetSummary; onBack: () => void }) {
+  const mockupsFrame = useMockupsFrame();
   const [plan, setPlan] = useState<DesignPlan | null>(null);
   const [report, setReport] = useState<CheckReport | null>(null);
   const [problem, setProblem] = useState("");
@@ -32,7 +33,7 @@ export function MockupViewer({ project, summary, onBack }: { project: string; su
   useEffect(() => {
     if (summary.status === "single") return;
     let alive = true;
-    mockupsFrame().api
+    mockupsFrame.api
       .mockup(summary.id, mockupTarget(project))
       .then(({ data: r }) => {
         if (!alive) return;
@@ -104,7 +105,7 @@ export function MockupViewer({ project, summary, onBack }: { project: string; su
   const decide = (): void => {
     if (!screen) return;
     setNote("");
-    mockupsFrame().api
+    mockupsFrame.api
       .mockupDecide(summary.id, mockupTarget(project), { variants: { [screen.id]: variant } })
       .then(() => {
         setNote(tMockups("mockups.decide_saved"));
