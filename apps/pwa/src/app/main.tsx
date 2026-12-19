@@ -24,6 +24,7 @@ import {
 import { CommandBar } from "../features/commands/index.ts";
 import { pageHash } from "./route.ts";
 import { sessionHash } from "./route.ts";
+import { MissingSessionNote } from "./MissingSessionNote.tsx";
 import { AttachmentRouteView } from "../features/attachments/presentation/AttachmentRouteView.tsx";
 import { registerShortcut } from "./shortcut-registry.ts";
 import { CheatSheet } from "./CheatSheet.tsx";
@@ -169,6 +170,9 @@ function Main() {
             {t("common.close")}
           </button>
         </div>
+      )}
+      {route.view === "list" && route.missing && (
+        <MissingSessionNote reason={route.missing.reason} onClose={() => (location.hash = "#/")} />
       )}
       {wide ? (
         // T8.5 (AC-P8-6): from 1280 px list and session side by side.

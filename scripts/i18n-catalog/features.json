@@ -351,6 +351,12 @@
       "en": "This session no longer exists or is not reachable."
     },
     {
+      "key": "app.session_unreachable",
+      "match": "Diese Session konnte nicht geladen werden.",
+      "de": "Diese Session konnte nicht geladen werden.",
+      "en": "This session could not be loaded."
+    },
+    {
       "key": "app.shelf_empty",
       "match": "Ablage öffnen, noch leer",
       "de": "Ablage öffnen, noch leer",

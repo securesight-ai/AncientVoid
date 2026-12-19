@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Page } from "./Dock.tsx";
 import { peekView, popView, rememberView } from "./nav-history.ts";
-import { parseAppHash, redirectLegacyRunHash, redirectLegacyStatHash, type CodeTarget, type TailTab } from "./route.ts";
+import { parseAppHash, redirectLegacyRunHash, redirectLegacyStatHash, sessionLoadFailure, type CodeTarget, type SessionLoadFailure, type TailTab } from "./route.ts";
 import { openWorkspaceContent } from "./workspace/open-content.ts";
 
 /** Ansicht der App: Seite (Liste) oder Sitzung (Tail). `S` ist der Sitzungstyp, den die
  * Hub-API liefert — die Route selbst liest von ihr nur die Id. */
 export type RouteState<S extends { id: string } = { id: string }> =
-  { view: "list"; page: Page; vaultFile?: string; vaultTab?: "wissen"; statTab?: "hosts" | "metriken" | "inferenz" | "evaluation" } | { view: "tail"; session: S; code?: CodeTarget; tab?: TailTab; file?: string; seq?: number };
+  { view: "list"; page: Page; vaultFile?: string; vaultTab?: "wissen"; statTab?: "hosts" | "metriken" | "inferenz" | "evaluation"; missing?: { sessionId: string; reason: SessionLoadFailure } } | { view: "tail"; session: S; code?: CodeTarget; tab?: TailTab; file?: string; seq?: number };
 
 /** Adresse → Ansicht: `hashchange` (und einmalig nach dem Token-Gate) setzt die Ansicht,
  * ein Anhang-Deep-Link liegt über der Seite davor (Navigations-Historie). */
@@ -95,7 +95,10 @@ export function useHashRoute<S extends { id: string }>(deps: {
         .then((session) =>
           setRoute({ view: "tail", session, ...(parsed.code ? { code: parsed.code } : {}), ...(parsed.tab ? { tab: parsed.tab } : {}), ...(parsed.file ? { file: parsed.file } : {}), ...(parsed.seq !== undefined ? { seq: parsed.seq } : {}) }),
         )
-        .catch(() => setRoute({ view: "list", page: "dashboard" }));
+        .catch((err: unknown) => {
+          // BUG-0426: kein stummer Wechsel — die Übersicht sagt, warum die Adresse nicht öffnete.
+          setRoute({ view: "list", page: "dashboard", missing: { sessionId: parsed.sessionId, reason: sessionLoadFailure(err) } });
+        });
     };
     openFromHash();
     window.addEventListener("hashchange", openFromHash);
