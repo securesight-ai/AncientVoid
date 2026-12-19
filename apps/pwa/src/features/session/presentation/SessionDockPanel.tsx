@@ -27,6 +27,19 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
     turnModel, setTurnModel,
   } = v;
 
+  const modelOnly = features?.modelSwitch && !features.permissionModes?.length && features.turnModel !== "restart";
+  const configure = !controlsFolded && !observerOnly && (
+    <SessionConfigure
+      session={record}
+      features={features}
+      api={api}
+      onChanged={(patch: Record<string, unknown>) => setRecord((prev: Record<string, unknown>) => ({ ...prev, ...patch }))}
+      turnModel={turnModel}
+      onTurnModel={setTurnModel}
+      online={online}
+    />
+  );
+
   return !tile?.only ? (
     <div class="dock-stack" ref={dockRef}>
       <div class="chat-dock-head">
@@ -46,6 +59,7 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
             </svg>
           </button>
         )}
+        {modelOnly && configure}
         <button
           class="dock-toggle"
           type="button"
@@ -79,17 +93,7 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
         />
       )}
       <SessionApprovals sessionId={session.id} api={api} />
-      {!controlsFolded && !observerOnly && (
-        <SessionConfigure
-          session={record}
-          features={features}
-          api={api}
-          onChanged={(patch: Record<string, unknown>) => setRecord((prev: Record<string, unknown>) => ({ ...prev, ...patch }))}
-          turnModel={turnModel}
-          onTurnModel={setTurnModel}
-          online={online}
-        />
-      )}
+      {!modelOnly && configure}
       {controlsFolded && turnModel && (
         <div class="composer-actions" data-testid="turn-model-prepared">
           <span class="badge waiting">{tSession("session.turn_model_prepared", { model: turnModel })}</span>
