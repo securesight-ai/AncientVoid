@@ -1,7 +1,7 @@
 import { t } from "../../shared/i18n/index.ts";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { getToken } from "../../shared/session/token.ts";
-import { remoteHost } from "../../shared/session/host.ts";
+import { learnSelfHostId, remoteHost } from "../../shared/session/host.ts";
 import { hostApi, hubApi, type SessionRecord } from "../api.ts";
 import type { AdapterUsage, FleetHost } from "../api.ts";
 import { parseAppHash, type ToolPageId, TOOL_PAGE_IDS } from "../route.ts";
@@ -123,8 +123,10 @@ export function PopoutShell() {
 
   useEffect(() => {
     if (!target || !("sessionId" in target) || !target.sessionId) return;
-    hostApi(target.hostId)
-      .session(target.sessionId)
+    const sessionId = target.sessionId;
+    // BUG-0420: erst den eigenen Hub kennenlernen, sonst gilt seine Session im Fenster als fremd.
+    void learnSelfHostId(() => hubApi.fleetHello())
+      .then(() => hostApi(target.hostId).session(sessionId))
       .then((s) => {
         setSession(s);
         const label = s.title ?? projectName(s.project) ?? t("common.session_cap");
