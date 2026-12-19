@@ -191,6 +191,14 @@ gültig befunden:
   If–then je offenem Epic.
 - Der Vergleichslauf nach T98.5 bleibt auf ~28.12.2026 angesetzt.
 
+## Stichprobe vom 19.12.2026
+
+[EPIC-P117](../epics/EPIC-P117-multi-modell-sessions.md) trennt bei PM117-2 zwei Störfälle. AC-P117-2 prüft
+doppelte Zustellung bei Wiederholung auf zwei Geräten. AC-P117-4 prüft den
+Absturz zwischen Versand und Bestätigung. Für beide Fälle nennt das Epic
+eigene Tests. Bei mehreren Fehlerpfaden pro Risiko bleibt deshalb jeder
+Pfad einzeln prüfbar.
+
 ## Verweise
 
 - Skill-Vorlage: [`.claude/skills/epic-creation/SKILL.md`](../.claude/skills/epic-creation/SKILL.md)
