@@ -27,6 +27,14 @@ export class SessionInterruption {
     });
   }
 
+  async writerConflict(id: string, native: string): Promise<boolean> {
+    const event = (await this.host.replay(id)).findLast(e =>
+      ["session.prompt", "session.resumed", "session.start_failed", "session.resume_failed", "provider.error"].includes(String(e.payload.kind))
+    );
+    const message = event?.payload.detail ?? event?.payload.error ?? event?.summary;
+    return typeof message === "string" && message.includes("thread " + native + " already has an active writer");
+  }
+
   settled(id: string): Promise<void> { return this.pending.get(id) ?? Promise.resolve(); }
 
   /** Complete a journal boundary if the hub died between status and turn_end. */

@@ -513,6 +513,10 @@ const de = {
   "session.workplace_unproven": "Für diese ältere Session ist der Arbeitsort nicht belegt",
   "session.workplace_unsettled": "Arbeitsort ungeklärt",
   "session.works_in_project_folder": "Arbeitet direkt im Projektordner",
+  "session.writer_confirm": "Alten Worker prüfen, beenden und fortsetzen",
+  "session.writer_repair": "Session reparieren",
+  "session.writer_warning":
+    "Ein alter Codex-Prozess kann noch auf eine Freigabe warten. Beim Beenden geht sein offener Zug verloren. Der Verlauf bleibt erhalten.",
   "session.you_suffix": "Du{suffix}",
 } as const;
 
@@ -1013,6 +1017,10 @@ const en: Record<keyof typeof de, string> = {
   "session.workplace_unproven": "For this older session the workplace is not proven",
   "session.workplace_unsettled": "Workplace unsettled",
   "session.works_in_project_folder": "Works directly in the project folder",
+  "session.writer_confirm": "Check and stop old worker, then resume",
+  "session.writer_repair": "Repair session",
+  "session.writer_warning":
+    "An old Codex process may still be awaiting approval. Stopping it loses its pending turn. History is preserved.",
   "session.you_suffix": "You{suffix}",
 };
 

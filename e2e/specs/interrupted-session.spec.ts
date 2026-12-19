@@ -79,3 +79,20 @@ test.describe("P27 explizites Auto-Resume", () => {
     expect((await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status).toBe("working");
   });
 });
+
+test.describe("BUG-0422 Writer-Konflikt", () => {
+  test.use({ hubOptions: { dummyAutoStop: 0, interruptedDummy: { resume: true, failResume: "writer" } } });
+
+  test("Reparatur braucht eine bewusste Bestätigung und schützt andere Adapter @desktop", async ({ app, hub }) => {
+    const id = await hub.createSession({ adapter: "dummy", prompt: "Writer-Test" });
+    await app.goto(`${hub.origin}/#/sessions/${id}`);
+    await hub.api(`/api/sessions/${id}/steer`, { body: { kind: "prompt", text: "P27: worker transport lost" } });
+    await app.getByRole("button", { name: "Weitermachen", exact: true }).click();
+    await app.getByRole("button", { name: "Session reparieren", exact: true }).click();
+    await expect(app.getByText(/offener Zug verloren/)).toBeVisible();
+    const request = app.waitForRequest(req => req.url().endsWith("/resume"));
+    await app.getByRole("button", { name: /Alten Worker prüfen/ }).click();
+    expect((await request).postDataJSON()).toEqual({ releaseWriter: true });
+    await expect(app.getByText(/Writer-Reparatur derzeit/)).toBeVisible();
+  });
+});

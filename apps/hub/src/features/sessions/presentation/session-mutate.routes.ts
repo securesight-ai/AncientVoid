@@ -30,7 +30,9 @@ export function registerSessionMutateRoutes(
   app.post("/api/sessions/:id/resume", async (req, reply) => {
     const { id } = req.params as { id: string };
     if (!api.get(id)) return reply.code(404).send({ ok: false, detail: "unknown session" });
-    const ack = await api.resume(id, callerLabel(req) ?? undefined);
+    const release = (req.body as { releaseWriter?: unknown } | null)?.releaseWriter === true;
+    if (release && req.policy?.decision === "approve") return reply.code(403).send({ error: "Reparatur braucht einen Menschen" });
+    const ack = await api.resume(id, callerLabel(req) ?? undefined, release);
     return ack.ok ? ack : reply.code(422).send(ack);
   });
 

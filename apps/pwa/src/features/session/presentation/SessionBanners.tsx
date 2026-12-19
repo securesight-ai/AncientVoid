@@ -57,8 +57,8 @@ export function SessionBanners() {
           }}
           onStop={async () => { await stop(); }}
           onHandover={() => setRecoveryHandover(true)}
-          onResume={async () => {
-            const ack = await api.resumeSession(session.id);
+          onResume={async (release) => {
+            const ack = await api.resumeSession(session.id, release);
             if (!ack.ok) throw new Error(ack.detail ?? tSession("session.resume_failed"));
             const updated = await api.session(session.id);
             setStatus(updated.status);

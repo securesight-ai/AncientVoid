@@ -8627,6 +8627,21 @@
       }
     },
     {
+      "key": "session.writer_repair",
+      "de": "Session reparieren",
+      "en": "Repair session"
+    },
+    {
+      "key": "session.writer_warning",
+      "de": "Ein alter Codex-Prozess kann noch auf eine Freigabe warten. Beim Beenden geht sein offener Zug verloren. Der Verlauf bleibt erhalten.",
+      "en": "An old Codex process may still be awaiting approval. Stopping it loses its pending turn. History is preserved."
+    },
+    {
+      "key": "session.writer_confirm",
+      "de": "Alten Worker prüfen, beenden und fortsetzen",
+      "en": "Check and stop old worker, then resume"
+    },
+    {
       "key": "session.continue",
       "match": "Weitermachen",
       "de": "Weitermachen",

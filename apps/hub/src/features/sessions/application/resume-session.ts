@@ -25,6 +25,7 @@ import { TECHNICAL_TARGET_DETAILS } from "../domain/technical-target.ts";
 import type { LeadGuard } from "./lead-guard.ts";
 
 export interface SessionResumeDeps {
+  releaseWriter?: ((id: string, native: string, cwd: string) => Promise<string | null>) | undefined;
   open: SessionOpen;
   registry: AdapterPort;
   interruption: SessionInterruption;
@@ -75,9 +76,9 @@ export class SessionResume {
   }
 
   /** ADR-0044: serialize native resume with every other session input. */
-  resume(sessionId: string, actor?: string): Promise<Ack> {
+  resume(sessionId: string, actor?: string, release = false): Promise<Ack> {
     const previous = this.deps.steerQueue.get(sessionId) ?? Promise.resolve();
-    const run = previous.then(() => this.resumeNow(sessionId, actor));
+    const run = previous.then(() => this.resumeNow(sessionId, actor, release));
     const settled = run.then(
       () => undefined,
       () => undefined,
@@ -141,7 +142,7 @@ export class SessionResume {
     return run;
   }
 
-  async resumeNow(sessionId: string, actor?: string): Promise<Ack> {
+  async resumeNow(sessionId: string, actor?: string, release = false): Promise<Ack> {
     if (actorKind(actor) !== "human" && actorKind(actor) !== "fleet")
       return {
         ok: false,
@@ -150,7 +151,7 @@ export class SessionResume {
     await this.deps.interruption.settled(sessionId);
     const session = this.deps.open.openStopped(sessionId);
     if (session && (await this.deps.once(session))) return { ok: false, detail: TECHNICAL_TARGET_DETAILS.einmalSession };
-    if (!session || session.record.status !== "interrupted")
+    if (!session || (session.record.status !== "interrupted" && !(release && session.record.status === "error")))
       return { ok: false, detail: "Session ist nicht unterbrochen." };
     const leadBlocked = await this.deps.lead.guard(session);
     if (leadBlocked) return { ok: false, detail: leadBlocked };
@@ -158,37 +159,32 @@ export class SessionResume {
       ?.capabilities.resume;
     // ADR-0044: natives hub-Resume nur mit Deklaration; sonst Prompt-Fallback
     // (Mensch tippt Weitermachen → Fortsetzungsnachricht, ggf. mit native id).
-    if (!declaration?.hub || declaration.ref !== "native") {
-      const detail =
-        "Adapter ohne natives Hub-Resume — fortsetzen mit Fortsetzungsnachricht.";
-      await this.deps.emitSystem(session, "session.resume_fallback", {
-        detail,
-        adapter: session.record.adapter,
-      });
-      await this.deps.emitPrompt(
-        session,
-        "Bitte setze die unterbrochene Arbeit fort.",
-        actor,
-      );
-      return this.deps.open.continueStopped(
-        session,
-        { kind: "prompt", text: "Bitte setze die unterbrochene Arbeit fort." },
-        actor,
-      );
+    if (release) {
+      const native = session.record.nativeSessionId;
+      if (actorKind(actor) !== "human" || session.record.archived || session.record.adapter !== "codex" ||
+          !native || !declaration?.hub || declaration.ref !== "native" || !this.deps.releaseWriter ||
+          session.activities.size || this.deps.isShuttingDown() || !(await this.deps.interruption.writerConflict(sessionId, native)))
+        return { ok: false, detail: "Writer-Reparatur derzeit nicht möglich." };
+      if (session.record.nativeSessionId !== native || session.record.archived || !["error","interrupted"].includes(session.record.status))
+        return { ok: false, detail: "Zustand inzwischen geändert." };
+      const detail = await this.deps.releaseWriter(sessionId, native, session.workdir);
+      if (detail) return { ok: false, detail };
+      if (this.deps.isShuttingDown() || session.record.archived || !["error","interrupted"].includes(session.record.status))
+        return { ok: false, detail: "Zustand inzwischen geändert." };
+      const text = "Setze die unterbrochene Arbeit fort. Prüfe zuerst den Stand und vermeide doppelte Aktionen.";
+      await this.deps.emitSystem(session, "session.resumed", { actor, nativeSessionId: native });
+      await this.deps.emitPrompt(session, text, actor);
+      return this.deps.open.continueStopped(session, { kind: "prompt", text }, actor);
     }
     const native = session.record.nativeSessionId;
-    if (!native) {
-      // Hub sagt „kann native“, ID fehlt trotzdem: ehrlich fallbacken statt Button-Tot.
+    if (!declaration?.hub || declaration.ref !== "native" || !native) {
       await this.deps.emitSystem(session, "session.resume_fallback", {
-        detail:
-          "Provider-Session unbekannt — fortsetzen mit Fortsetzungsnachricht.",
+        detail: !declaration?.hub || declaration.ref !== "native"
+          ? "Adapter ohne natives Hub-Resume — fortsetzen mit Fortsetzungsnachricht."
+          : "Provider-Session unbekannt — fortsetzen mit Fortsetzungsnachricht.",
         adapter: session.record.adapter,
       });
-      await this.deps.emitPrompt(
-        session,
-        "Bitte setze die unterbrochene Arbeit fort.",
-        actor,
-      );
+      await this.deps.emitPrompt(session, "Bitte setze die unterbrochene Arbeit fort.", actor);
       return this.deps.open.continueStopped(
         session,
         { kind: "prompt", text: "Bitte setze die unterbrochene Arbeit fort." },
@@ -269,6 +265,10 @@ export class SessionResume {
         return { ok: false, detail: "Fortsetzung wurde beendet." };
       const detail = err instanceof Error ? err.message : String(err);
       await this.deps.emitSystem(session, "session.resume_failed", { detail });
+      if (detail.includes("already has an active writer")) {
+        await this.deps.setStatus(session, "error");
+        return { ok: false, detail };
+      }
       if (classifyProviderError(detail).category !== "unknown") {
         await this.deps.emitEvents(session, [
           providerErrorEvent(session.record.adapter, detail),
@@ -282,11 +282,7 @@ export class SessionResume {
         cause: detail,
         adapter: session.record.adapter,
       });
-      await this.deps.emitPrompt(
-        session,
-        "Bitte setze die unterbrochene Arbeit fort.",
-        actor,
-      );
+      await this.deps.emitPrompt(session, "Bitte setze die unterbrochene Arbeit fort.", actor);
       return this.deps.open.continueStopped(
         session,
         { kind: "prompt", text: "Bitte setze die unterbrochene Arbeit fort." },
