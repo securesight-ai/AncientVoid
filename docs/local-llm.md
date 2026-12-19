@@ -270,6 +270,10 @@ Prozesse. Halogen und ein bereits laufendes passendes Qwen4 auf Port
 Ein abgebrochener Download gehört erst nach vollständiger Installation
 und Speicherprüfung in den Katalog.
 
+Start, Bereitschaft, Stopp und jede Meldung von llama-server stehen im
+Journal des Dienstes (`av-zugang ssh evo 'journalctl --user -u ancientvoid-models -n 50'`).
+Ein gescheiterter Start zeigt die letzten zwei Meldungen des Ladens im Chat.
+
 Betrieb prüfen mit `systemctl --user status ancientvoid-evo`,
 `av-zugang ssh evo 'systemctl --user status ancientvoid-models'`,
 `pi --list-models` und `opencode models`.

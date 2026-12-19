@@ -11,6 +11,14 @@ import { models } from "./catalog.mjs";
 
 const pool = new Map();
 const base = (port) => "http://127.0.0.1:" + port;
+// The service reads the real procfs; tests supply their own memory numbers.
+const proc = process.env.PROCFS ?? "/proc";
+// systemd keeps stderr: this is the only place a start, a stop or a loader
+// error becomes visible.
+const log = (event, id, text) =>
+  process.stderr.write(
+    `${new Date().toISOString()} evo ${event} ${id}${text ? " " + text : ""}\n`,
+  );
 function gib(file, key) {
   const line = readFileSync(file, "utf8")
     .split("\n")
@@ -19,6 +27,7 @@ function gib(file, key) {
 }
 async function stop(worker) {
   if (worker.child.kill()) {
+    log("stop", worker.id);
     const timer = setTimeout(() => worker.child.kill("SIGKILL"), 5000);
     await worker.done;
     clearTimeout(timer);
@@ -48,15 +57,15 @@ async function acquire(id) {
   }
   const running = [...pool.values()];
   const resident = running.reduce(
-    (sum, w) => sum + gib("/proc/" + w.child.pid + "/status", "RssAnon"),
+    (sum, w) => sum + gib(proc + "/" + w.child.pid + "/status", "RssAnon"),
     0,
   );
   const victims = plan(
-    gib("/proc/meminfo", "MemAvailable"),
+    gib(proc + "/meminfo", "MemAvailable"),
     resident,
     running,
     cfg.limit,
-    readFileSync("/proc/pressure/memory", "utf8"),
+    readFileSync(proc + "/pressure/memory", "utf8"),
   );
   if (!victims)
     throw Error(
@@ -95,11 +104,28 @@ async function acquire(id) {
     ],
     {
       env: { ...process.env, LD_LIBRARY_PATH: dir, LLAMA_API_KEY: key },
-      stdio: "ignore",
+      stdio: ["ignore", "ignore", "pipe"],
     },
   );
-  worker = { ...cfg, url: base(cfg.port), busy: 1, child, key };
+  // Keep what llama.cpp says: the journal gets every line, a failed start
+  // returns the last ones to the chat instead of a bare "failed".
+  const lines = [];
+  let rest = "";
+  child.stderr.setEncoding("utf8");
+  child.stderr.on("data", (part) => {
+    rest += part;
+    for (let at = rest.indexOf("\n"); at >= 0; at = rest.indexOf("\n")) {
+      const line = rest.slice(0, at);
+      rest = rest.slice(at + 1);
+      lines.push(line);
+      if (lines.length > 12) lines.shift();
+      log("llama", id, line);
+    }
+  });
+  const began = Date.now();
+  worker = { ...cfg, id, url: base(cfg.port), busy: 1, child, key };
   pool.set(id, worker);
+  log("start", id, "pid " + child.pid);
   worker.done = once(child, "close")
     .catch(() => {})
     .finally(() => pool.delete(id));
@@ -112,10 +138,19 @@ async function acquire(id) {
           signal: globalThis.AbortSignal.timeout(1500),
         })
         .catch(() => null);
-      if (r?.ok && (await r.json()).data?.some((m) => m.id === id))
+      if (r?.ok && (await r.json()).data?.some((m) => m.id === id)) {
+        log("ready", id, Date.now() - began + " ms");
         return worker;
+      }
     }
-    throw Error("Evo: Start fehlgeschlagen für " + id);
+    throw Error(
+      lines.length
+        ? "Evo: Start fehlgeschlagen für " +
+            id +
+            ": " +
+            lines.slice(-2).join(" | ").slice(-300)
+        : "Evo: Start fehlgeschlagen für " + id + " ohne Meldung von llama-server",
+    );
   } catch (e) {
     await stop(worker);
     throw e;
