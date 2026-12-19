@@ -194,6 +194,11 @@ gh run rerun <run-id> --failed     # nur fehlgeschlagene Jobs wiederholen
 gh run rerun <run-id>              # kompletter Lauf
 ```
 
+**Automatisch (19.12.2026):** `ci-infra-retry.yml` startet die roten Jobs eines PR-Laufs
+**einmal** neu, wenn das Log nur Infrastruktur zeigt (HTTP 5xx beim Checkout, Runner-Shutdown,
+Verbindungsabbruch, Netzfehler bei `npm`) und keinen Test-, Lint- oder Check-Fehler
+(`scripts/ci-infra-retry.mjs`, Test daneben). Alles andere bleibt rot und braucht den Fix.
+
 Produktfehler werden nie durch Wiederholen grün. Zeitkritische Tests, die
 nur auf langsameren Runnern rot werden, sind Bugs (Vorbild BUG-0092), keine
 Flakes zum Wegklicken.
