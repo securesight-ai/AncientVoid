@@ -40,7 +40,7 @@ import { onceSessionOf } from "./once-session.ts";
 export type SessionsService = SessionRuntime & SessionsFacade;
 
 interface SessionsFacade {
-  resume(sessionId: string, actor?: string): Promise<Ack>;
+  resume(sessionId: string, actor?: string, releaseWriter?: boolean): Promise<Ack>;
   repair(sessionId: string, actor?: string): Promise<Ack>;
   park(sessionId: string, actor?: string): Promise<Ack>;
   delete(sessionId: string, actor?: string): Promise<Ack>;
@@ -167,7 +167,7 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
   // EPIC-P117 T117.10 (ADR-0155 §3): der Wächter der Einmal-Session — an jedem Zustellort derselbe.
   const once = onceSessionOf((id) => rt.store.replay(id));
   uc.resume = new SessionResume({
-    open: uc.open, registry: rt.registry, interruption: rt.interruption,
+    open: uc.open, registry: rt.registry, interruption: rt.interruption, releaseWriter: opts.releaseWriter,
     steerQueue: rt.steerQueue, isShuttingDown: () => rt.shuttingDown,
     get: (id) => rt.get(id), persist: (r) => rt.persist(r), once,
     setStatus: (s, st) => rt.setStatus(s, st),
@@ -277,7 +277,7 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     setArchived: (id, ar) => uc.workspace.archiveUC.setArchived(id, ar),
     setMeta: (id, m) => uc.workspace.archiveUC.setMeta(id, m),
     setAutoResumeOnLimit: (id, on, a) => uc.workspace.archiveUC.setAutoResumeOnLimit(id, on, a),
-    resume: (id, a) => uc.resume.resume(id, a),
+    resume: (id, a, release) => uc.resume.resume(id, a, release),
     repair: (id, a) => uc.resume.repair(id, a),
     park: (id, a) => uc.halt.park(id, a),
     stop: (id, a) => uc.halt.stop(id, a),
@@ -343,7 +343,7 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
   rt.runHeartbeatImpl = () => heartbeatUC.run();
 
   const facade: SessionsFacade = {
-    resume: (id, a) => lifecycleUC.resume.execute(id, a),
+    resume: (id, a, release) => lifecycleUC.resume.execute(id, a, release),
     repair: (id, a) => lifecycleUC.repair.execute(id, a),
     park: (id, a) => lifecycleUC.park.execute(id, a),
     delete: (id, a) => lifecycleUC.delete.execute(id, a),

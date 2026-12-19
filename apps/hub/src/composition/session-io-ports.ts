@@ -2,6 +2,7 @@
  * EPIC-P112 T112.52 — I/O-Ports für SessionsService (composition/Scripts/Tests).
  * Application importiert keine Infra; hier bündeln wir session-fs für alle Aufrufer.
  */
+import { releaseCodexWriter } from "../features/sessions/infrastructure/codex-writer.ts";
 import { sha256Hex } from "../features/sessions/infrastructure/content-hash.ts";
 import { createSessionInputs } from "../features/sessions/infrastructure/sqlite-session-inputs.ts";
 import {
@@ -12,7 +13,8 @@ import {
 import { terminateSessionWorktreeProcesses } from "@ancientvoid/workers";
 import type { SessionInputs, SessionsDb } from "../features/sessions/application/ports.ts";
 
-export function sessionIoPorts(eventsDirectory: string): {
+export function sessionIoPorts(eventsDirectory: string, dataDir?: string): {
+  releaseWriter: ((id: string, native: string, cwd: string) => Promise<string | null>) | undefined;
   pathExists: typeof hubPathExists;
   createId: () => string;
   purgeSessionFiles: (sessionId: string) => Promise<void>;
@@ -22,6 +24,7 @@ export function sessionIoPorts(eventsDirectory: string): {
   sessionInputs: (db: SessionsDb) => SessionInputs;
 } {
   return {
+    releaseWriter: dataDir ? (id, native, cwd) => releaseCodexWriter(dataDir, id, native, cwd) : undefined,
     pathExists: hubPathExists,
     sha256Hex,
     sessionInputs: createSessionInputs,

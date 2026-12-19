@@ -171,7 +171,7 @@ Zusätzliche Chat-Regressionen (angehefteter Auftrag, große Denktexte und Werkz
 | S39 | Rückfrage des Agenten mit Optionen beantworten | Session, bei offener Frage | T43.8 | spec:harness.spec.ts |
 | S40 | Ja/Nein-Rückfrage ohne Tippen | über dem Composer | T43.4 | spec:quick-confirm.spec.ts |
 | S41 | Übergabe an einen anderen Adapter bei Provider-Ausfall | Leiste über dem Composer | — | spec:harness.spec.ts |
-| S42 | Unterbrochene Session fortsetzen oder archivieren | Banner „unterbrochen“ | — | spec:interrupted-session.spec.ts |
+| S42 | Unterbrochene Session fortsetzen oder archivieren | Banner „unterbrochen“, bei Writer-Konflikt „Session reparieren“ | — | spec:interrupted-session.spec.ts |
 | S43 | Fortsetzung am PC und Host-Befehle | „Mehr“ → „Umgebung“, Bericht | — | spec:pc-offen.spec.ts |
 | S44 | Ins Projekt übernehmen | Bericht bzw. Code | T43.5 | spec:deeplink.spec.ts |
 | S45 | Arbeitsort Worktree/Projekt direkt | Neue Session, Abzeichen im Kopf | — | spec:session-workspace-mode.spec.ts |

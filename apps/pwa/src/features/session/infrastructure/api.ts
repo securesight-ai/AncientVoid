@@ -144,8 +144,8 @@ applyToProject: async (id: string): Promise<{ ok: boolean; into?: string; commit
     detail?: string;
   };
 },
-resumeSession: (id: string) =>
-  api<{ ok: boolean; detail?: string }>(P(`/api/sessions/${id}/resume`), { method: "POST", body: "{}" }),
+resumeSession: (id: string, releaseWriter = false) =>
+  api<{ ok: boolean; detail?: string }>(P(`/api/sessions/${id}/resume`), { method: "POST", body: JSON.stringify({ releaseWriter }) }),
 /** BUG-0126 (ADR-0070): tote Native-Bindung droppen, Kontext aus dem Verlauf neu aufbauen. */
 repairSession: (id: string) =>
   api<{ ok: boolean; detail?: string }>(P(`/api/sessions/${id}/repair`), { method: "POST", body: "{}" }),

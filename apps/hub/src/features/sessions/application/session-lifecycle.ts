@@ -13,7 +13,7 @@ export interface SessionLifecycleHost {
   setArchived(sessionId: string, archived: boolean): SessionRecord;
   setMeta(sessionId: string, meta: { title?: string | null; pinned?: boolean }): Promise<SessionRecord>;
   setAutoResumeOnLimit(sessionId: string, on: boolean, actor?: string): Promise<SessionRecord>;
-  resume(sessionId: string, actor?: string): Promise<Ack>;
+  resume(sessionId: string, actor?: string, release?: boolean): Promise<Ack>;
   repair(sessionId: string, actor?: string): Promise<Ack>;
   park(sessionId: string, actor?: string): Promise<Ack>;
   stop(sessionId: string, actor?: string): Promise<Ack>;
@@ -34,8 +34,8 @@ export class ResumeSession {
   constructor(host: SessionLifecycleHost) {
     this.host = host;
   }
-  execute(sessionId: string, actor?: string): Promise<Ack> {
-    return this.host.resume(sessionId, actor);
+  execute(sessionId: string, actor?: string, release?: boolean): Promise<Ack> {
+    return this.host.resume(sessionId, actor, release);
   }
 }
 
