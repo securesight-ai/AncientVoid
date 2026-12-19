@@ -23,10 +23,11 @@ interface DiagnosticsPorts {
 
 /** D4: genau ein Pflicht-Parameter. */
 export function createDiagnosticsFeature(ports: DiagnosticsPorts): DiagnosticsApi {
+  const tscLocks = new Map<string, Promise<unknown>>();
   return {
     // Die Verfahren bleiben freie Funktionen; hier werden sie an die Häfen gebunden.
-    runDiagnostics: (root, path, opts) => runDiagnostics(ports.code, root, path, { ...opts, io: ports.io }),
-    tscProjectDiagnostics: (root, tsconfigs, opts) => tscProjectDiagnostics(root, tsconfigs, { ...opts, io: ports.io }),
+    runDiagnostics: (root, path, opts) => runDiagnostics(ports.code, root, path, { ...opts, io: ports.io, tscLocks }),
+    tscProjectDiagnostics: (root, tsconfigs, opts) => tscProjectDiagnostics(root, tsconfigs, { ...opts, io: ports.io, tscLocks }),
     trust: new ProjectTrustStore(ports.db),
   };
 }

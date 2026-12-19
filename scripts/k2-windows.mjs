@@ -29,7 +29,7 @@ const DURATION_S = Number(process.argv[2] ?? 600);
 const LAG_BUDGET_MS = 200;
 
 const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
-const { SessionsService: SessionManager } = await import("../apps/hub/src/features/sessions/application/sessions-service.ts");
+const { createSessionsService } = await import("../apps/hub/src/composition/sessions-service.ts");
 const { createOperationStore } = await import("../apps/hub/src/features/approvals/index.ts");
 const { HubDatabase } = await import(join(repoRoot, "apps/hub/src/composition/db.ts"));
 const { AdapterRegistry } = await import(join(repoRoot, "apps/hub/src/composition/adapter-registry.ts"));
@@ -45,7 +45,7 @@ const store = new EventStore(dir);
 const registry = new AdapterRegistry();
 const operations = createOperationStore(db); // BUG-0361: die Bindung kommt von außen, auch im Messlauf
 registry.register("dummy", createAdapter, { eventsPerSecond: RATE, autoStopAfterEvents: 0, giantEvery: 0 });
-const sessions = new SessionManager({ ...sessionIoPorts(store.directory()), collaborators: createSessionCollaborators({ db: db, events: store, operations: operations }), db: db, queue: createSessionQueue(db), redactEvent, repo: new SqliteSessionRepository(db), events: store, adapters: registry, workers: new ProcessRunner() });
+const sessions = createSessionsService({ ...sessionIoPorts(store.directory()), collaborators: createSessionCollaborators({ db: db, events: store, operations: operations }), db: db, queue: createSessionQueue(db), redactEvent, repo: new SqliteSessionRepository(db), events: store, adapters: registry, workers: new ProcessRunner() });
 const { wireIdentity } = await import(join(repoRoot, "apps/hub/src/composition/identity.ts"));
 const tokens = wireIdentity(db).tokens;
 const { token } = tokens.issue("k2-windows");

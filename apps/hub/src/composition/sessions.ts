@@ -15,10 +15,8 @@ import type { HubDatabase } from "./db.ts";
 import { redactEvent } from "../features/sessions/infrastructure/eventstore.ts";
 import { sessionIoPorts } from "./session-io-ports.ts";
 import { wireSecondOpinion } from "./second-opinion.ts";
-import {
-  createSessionsService, INTERNAL_LEAD_MOVE,
-  type SessionsApi,
-} from "../features/sessions/application/api.ts";
+import { createSessionsService } from "./sessions-service.ts";
+import { INTERNAL_LEAD_MOVE, type SessionsApi } from "../features/sessions/application/api.ts";
 import type { SessionsObservability, SessionsOptions } from "../features/sessions/application/sessions-options.ts";
 import type { ToolGate } from "../features/sessions/application/tool-permissions.ts";
 import { createSessionQueue } from "../features/sessions/infrastructure/sqlite-session-queue.ts";
