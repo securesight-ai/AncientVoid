@@ -114,6 +114,14 @@ Nachinjektion (`enable*`/`inject*`/`set*Deps`), kein Service-Locator, keine
 Decorators/Container. Details: EPIC-P101 §3.8. Der frühere Routen-Kontext
 (`RouteDeps`) ist mit T106.67 gelöscht.
 
+**PWA (EPIC-P112 T112.126):** Die Verdrahtung eines Features liegt nicht in einer
+Modulvariablen, sondern in einem Preact-Context. `create<F>Feature(deps)` baut den
+`<F>Frame` und liefert `Provider` und `frame`; `app/wire-frame.ts` sammelt die
+Provider (`app/frame-providers.ts`) und setzt sie einmal an der App-Wurzel
+(`main.tsx`). Komponenten und Hooks lesen den Frame über `use<F>Frame()`
+(`application/frame-context.ts`). Ergebnis: je App-Instanz eigener Zustand, kein
+Modulspeicher, keine Nachinjektion.
+
 ## Pakete & Abhängigkeitsrichtung
 
 ```
