@@ -22,6 +22,7 @@ export function Composer({
   adapter,
   project,
   extraActions,
+  historyLead,
   onUseRecommendation,
   attachments,
   onAttachmentsChange,
@@ -42,6 +43,8 @@ export function Composer({
   adapter: string;
   project: string;
   extraActions?: ComponentChildren;
+  /** EPIC-P119 T119.2: Fläche links vom Verlaufsknopf — der Aufrufer teilt ihr eine Zeile mit dem Verlauf. */
+  historyLead?: ComponentChildren;
   onUseRecommendation?: (item: { kind: "skill" | "agent"; name: string }) => void;
   attachments?: ComposerAttachment[];
   onAttachmentsChange?: (next: ComposerAttachment[]) => void;
@@ -85,6 +88,7 @@ export function Composer({
       adapter={adapter}
       project={project}
       extraActions={extraActions}
+      historyLead={historyLead}
       attachments={attachments}
       onAttachmentsChange={onAttachmentsChange}
       hostId={hostId}
