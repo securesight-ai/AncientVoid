@@ -138,3 +138,26 @@ test.describe("Zugangs-Vermittler (EPIC-P97 T97.10)", () => {
     await expect(app.getByTestId("access-settings")).toContainText("Der Vermittler antwortet nicht");
   });
 });
+
+test("Zugangseingabe bleibt außerhalb des Chat-Dokuments", async ({ app, hub }) => {
+  const id = await hub.createSession({ adapter: "dummy", prompt: "Zugänge" });
+  const origin = process.env.VITE_AV_ENTRY_ORIGIN;
+  if (origin) await app.route(origin + "/", route => route.fulfill({
+    contentType: "text/html; charset=utf-8", body: '<input type="password" aria-label="Schlüssel">',
+  }));
+  await app.goto(`${hub.origin}/#/sessions/${id}`);
+  await app.getByRole("button", { name: "Chat", exact: true }).click();
+  const entry = app.getByText("Zugang sicher hinterlegen", { exact: true });
+  await expect(app.locator('iframe[title="Zugang sicher hinterlegen"]')).toHaveCount(0);
+  if (!origin) {
+    await expect(entry).toHaveCount(0);
+    return;
+  }
+  await entry.click();
+  const frame = app.frameLocator('iframe[title="Zugang sicher hinterlegen"]');
+  await frame.getByLabel("Schlüssel").fill("test-only-value");
+  await expect(app.locator(".composer-input")).toHaveValue("");
+  await entry.click();
+  await expect(app.locator('iframe[title="Zugang sicher hinterlegen"]')).toHaveCount(0);
+  expect(JSON.stringify(await hub.events(id))).not.toContain("test-only-value");
+});

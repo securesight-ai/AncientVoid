@@ -1,0 +1,22 @@
+[Unit]
+Description=AncientVoid mobile enrollment (mutual TLS)
+After=network-online.target
+
+[Service]
+User=av-broker
+Group=av-broker
+EnvironmentFile=/etc/ancientvoid-broker/entry.conf
+ExecStart=/usr/bin/node /usr/local/lib/ancientvoid-broker/src/enrollment-server.ts
+ReadWritePaths=/etc/ancientvoid-broker/mobile
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+UMask=0077
+LimitCORE=0
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

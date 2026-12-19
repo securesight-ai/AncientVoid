@@ -8065,6 +8065,11 @@
       "en": "Enter {name} into this file by hand:"
     },
     {
+      "key": "session.access_entry",
+      "de": "Zugang sicher hinterlegen",
+      "en": "Save credential securely"
+    },
+    {
       "key": "session.access_failed",
       "de": "Zugang scheiterte",
       "en": "Access failed"
