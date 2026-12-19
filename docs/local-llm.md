@@ -259,10 +259,16 @@ Der Vermittler überträgt Prompts per SSH zum privaten Unix-Socket.
 Der Evo serialisiert Starts. Die Aufnahme rechnet mit 16 GiB Reserve.
 Bei anhaltendem Speicherdruck (Linux PSI `full` über 10 und 60 Sekunden
 jeweils mindestens 10 %) steigt die Reserve auf 32 GiB. Für Gemma,
-Ministral, Muse und Qwen4 gelten Planwerte von 14, 17, 24 und 41 GiB.
+Ministral, Muse, Qwen4 und Inkling 2 Mini gelten Planwerte von 14, 17, 24,
+41 und 22 GiB.
 Der Katalog gilt für Text bei 16.384 Token und einem Slot je Modell.
 Die [Muse-Gewichte](https://huggingface.co/AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF/tree/9404f0a7cfe2da1b79946fd72bbce2d03fbf6dc0)
-sind Q4_K_M. Der Installer prüft ihre SHA-256 vor der Registrierung.
+sind Q4_K_M, die [Inkling-2-Mini-Gewichte](https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/tree/8078d149286eec7193795413b9e0643da6d11fa1)
+UD-Q4_K_M von Unsloth. Der Installer prüft beide SHA-256 vor der
+Registrierung. Inkling 2 Mini antwortet erst mit einem Reasoning-Teil; eine
+knappe Ausgabegrenzung lässt die sichtbare Antwort leer. Auf der CPU lud es
+am 19.12. nach 11 s und schrieb 12,7 tok/s bei einer Spitze von 19,5 GiB
+(ein Lauf, die Maschine war nicht in Ruhe).
 Zusammen begrenzt systemd die verwalteten Prozesse auf 44 GiB ohne Swap.
 Nach fünf Minuten Leerlauf oder bei Platzbedarf enden eigene unbenutzte
 Prozesse. Halogen und ein bereits laufendes passendes Qwen4 auf Port

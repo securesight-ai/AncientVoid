@@ -17,6 +17,7 @@ test("Pi und OpenCode bieten dieselben startbaren Textmodelle an", () => {
     },
   });
   expect(ids).toContain("muse-glimmer-1.5-30b-uncensored");
+  expect(ids).toContain("inkling-2-mini");
   expect(ids).toEqual([...models.keys()]);
   expect(Object.keys(oc.models)).toEqual(ids);
   expect(provider.models.map((m) => m.id)).toEqual(ids);
