@@ -458,6 +458,10 @@ Story-Sektion. **offen (beauftragt 03.12.2026)**; Quer-Epic auf P43/Activity
 
 [P118 — Zustand der lokalen Modelle](EPIC-P118-lokale-modelle-zustand.md) · Der Modellpool des Evo in der App sichtbar: verfügbar, lädt, aktiv, wartet oder gesperrt, mit Grund und Uhrzeit, auf der Inferenz-Seite und am gewählten Modell im Dock. **Planungsentwurf** (19.12.2026, neun Karten): Pool-Dienst, Brücke und Inferenz-Tracker liefern den Zustand aus einer Quelle. Grundlage ist [#1475](https://github.com/securesight-ai/AncientVoid/pull/1475); Umsetzung beginnt mit dem Go der Entwicklerin.
 
+## Nutzerauftrag vom 19.12.2026 — Session-Oberfläche: Platz, Reiter, Browser, Pläne
+
+[P119 — Session-Oberfläche: Platz, Reiter, Browser und Pläne](EPIC-P119-session-oberflaeche-platz-reiter-browser.md) · Reiter Chat, Änderungen, Git, Suche und Befehle immer sichtbar („Datei“ und „Browser“ fallen als Menüeinträge weg), eine Zeile über dem Eingabefeld, der Sprung „neu seit deinem letzten Besuch“ rechts vom Kontext, die Kachel-Nummer rechts oben auf der Karte, der Browser öffnet von selbst bei dem Befehl, der einen Dienst startet, und wird am Handy ein eigenes Fenster; Führungsbanner nur bei „Hier weiterarbeiten“; Pläne auch für op-basierte ToDo-Werkzeuge (pi, omp) und eine pi-Extension `todowrite`. **In Umsetzung** (19.12.2026, zehn Karten, neun mit Code): Vorarbeit [#1478](https://github.com/securesight-ai/AncientVoid/pull/1478) (BUG-0426). [#1480](https://github.com/securesight-ai/AncientVoid/issues/1480).
+
 ## Reihenfolge & Gating
 
 Reihenfolge: **P0 → P1 → P1.5 → P1.6 → P2 → P3 → P4 → P4.5 → P5 → P6 → P7 → P8 → P9 → P10 → P10.5 → P11 → P12 → P13 → P14 → P15 → P16 → P17 → P18 → P19 → P21 → P22 → P23 → P24 → P26** (P13/P14/P17/P18/P19 unabhängig: Adaptermuster aus P3, Worktree-Hygiene bzw. Laufzeit-Robustheit auf bestehendem P5/P7/P15-Code; P16 ist die Handy-Liste, kein Start vor geklärter P12-Abnahme).
