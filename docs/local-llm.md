@@ -235,3 +235,45 @@ Bewusst manuell auf dem Peer (User `securesight` / laufender Hub-Prozess):
 Der Hub-Prozess braucht Leserecht auf `halogen.log`; sonst bleiben Tokens/s
 „nicht gemeldet“, Queue aus `/health` trotzdem sichtbar. Kein Halogen-
 Dienstneustart nötig.
+
+## Evo über den Vermittler (P7 T7.5, P15 T15.2)
+
+Auf dem Hub-Rechner richtet `bash scripts/evo/install.sh` einmalig den
+Pi-Provider, die OpenCode-Ergänzung und zwei systemd-Benutzerdienste ein.
+Voraussetzungen sind ein funktionierendes `av-zugang ssh evo`, Node 22.18+,
+curl, die GGUF-Pfade aus [catalog.mjs](../scripts/evo/catalog.mjs) und
+`~/tools/llama-b13517` auf dem Evo. Vorhandene opencode.jsonc oder
+Pi-Erweiterungen gleichen Namens bleiben unangetastet. Dann den Provider
+aus `node scripts/evo/opencode.mjs` in die vorhandene Konfiguration übernehmen.
+
+In der App Pi oder OpenCode wählen und unter Modell nach `av-evo/` suchen.
+Der Hub hält den Katalog bis zu zehn Minuten vor. In der Session zwischen
+zwei Zügen wechseln. Erst die Anfrage lädt das Modell. Dieselbe Auswahl
+gilt für weitere Züge. Die CLI braucht bei langen Systemprompts auf CPU
+teils mehrere Minuten. Die Registrierung gilt für den Benutzer des Hubs.
+
+Die [Brücke](../scripts/evo/bridge.mjs) lauscht nur auf Loopback. Die
+Provider-Kennung ist öffentlich, kein Zugangsschutz gegenüber lokalen
+Benutzern. Nur auf einem vertrauenswürdigen Hub-Rechner betreiben.
+Der Vermittler überträgt Prompts per SSH zum privaten Unix-Socket.
+Der Evo serialisiert Starts. Die Aufnahme rechnet mit 16 GiB Reserve.
+Bei anhaltendem Speicherdruck (Linux PSI `full` über 10 und 60 Sekunden
+jeweils mindestens 10 %) steigt die Reserve auf 32 GiB. Für Gemma,
+Ministral, Muse und Qwen4 gelten Planwerte von 14, 17, 24 und 41 GiB.
+Der Katalog gilt für Text bei 16.384 Token und einem Slot je Modell.
+Die [Muse-Gewichte](https://huggingface.co/AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF/tree/9404f0a7cfe2da1b79946fd72bbce2d03fbf6dc0)
+sind Q4_K_M. Der Installer prüft ihre SHA-256 vor der Registrierung.
+Zusammen begrenzt systemd die verwalteten Prozesse auf 44 GiB ohne Swap.
+Nach fünf Minuten Leerlauf oder bei Platzbedarf enden eigene unbenutzte
+Prozesse. Halogen und ein bereits laufendes passendes Qwen4 auf Port
+8082 liegen außerhalb des Limits. Der Dienst beendet sie nie.
+Ein abgebrochener Download gehört erst nach vollständiger Installation
+und Speicherprüfung in den Katalog.
+
+Start, Bereitschaft, Stopp und jede Meldung von llama-server stehen im
+Journal des Dienstes (`av-zugang ssh evo 'journalctl --user -u ancientvoid-models -n 50'`).
+Ein gescheiterter Start zeigt die letzten zwei Meldungen des Ladens im Chat.
+
+Betrieb prüfen mit `systemctl --user status ancientvoid-evo`,
+`av-zugang ssh evo 'systemctl --user status ancientvoid-models'`,
+`pi --list-models` und `opencode models`.

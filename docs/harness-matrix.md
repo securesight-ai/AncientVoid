@@ -25,9 +25,9 @@ Deklarationen. Live-Belege stehen bei den jeweiligen Adapterpfaden.
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | claude | 2.1.280 | ✓ | ✓ | native | ✓ | ✓ | ✓ | ✓ | ✓ | — | ✓ | ✓ | auto, manual, plan, acceptEdits, dontAsk, bypassPermissions | ✓ | ✓ | `/clear:both`, `/compact:both` |
 | codex | 0.156.1 `app-server` | ✓ | ✓ | native | ✓ | ✓ | — | ✓ | ✓ | — | — | nein | — | — | — | `/compact:steer` |
-| opencode | 1.18.32 | ✓ | ✓ | allowlist | — | ✓ | ✓ | ✓ | ✓ | — | — | nein | — | ✓ | — | — |
+| opencode | 1.18.32 | ✓ | ✓ | allowlist | — | ✓ | ✓ | ✓ | ✓ | — | ✓ | nein | — | ✓ | — | — |
 | copilot | 1.0.88 | ✓ | ✓ | bypass | — | ✓ | ✓ | — | — | — | — | nein | — | — | — | — |
-| pi | pi coding agent 1.4.0 (`pi -p`), 2026-10-26 | ✓ | ✓ | bypass | — | ✓ | — | — | — | — | — | nein | — | — | — | `/compact:steer` |
+| pi | pi coding agent 1.4.0 (`pi -p`), 2026-10-26 | ✓ | ✓ | bypass | — | ✓ | — | — | — | — | ✓ | nein | — | — | — | `/compact:steer` |
 | aider | 0.86.2 | — | ✓ | bypass | — | ✓ | — | — | — | — | — | nein | — | — | — | `/clear:start`, `/reset:start`, `/add:start`, `/tokens:start` |
 | hermes | hermes-agent venv, 03.10.2026 | ✓ | ✓ | bypass | — | ✓ | — | — | — | — | — | nein | — | — | — | — |
 | cursor-clip | Cursor state.vscdb | — | — | none | — | — | — | — | — | — | — | nein | — | — | — | — |

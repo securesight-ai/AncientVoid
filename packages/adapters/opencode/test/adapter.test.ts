@@ -327,3 +327,17 @@ describe("opencode attachments (T7.10)", () => {
     expect(cmd[2]).toContain("# Hallo");
   });
 });
+
+it("Modellwechsel behält die native OpenCode-Session", async () => {
+  const commands: string[][] = [];
+  const ctx = makeRecordingContext({ spawnWorker: async (cmd) => {
+    commands.push(cmd);
+    return fakeOpencodeProcess(loadFixture("trivial-read.jsonl"));
+  } });
+  const adapter = createAdapter();
+  const handle = await adapter.start({ adapter: "opencode", project: "/tmp", prompt: "go" }, ctx);
+  await waitFor(() => ctx.events.some(e => e.type === "assistant"));
+  expect((await adapter.steer(handle, { kind: "configure", model: "av-evo/gemma-4-12b" }, ctx)).ok).toBe(true);
+  await adapter.steer(handle, { kind: "prompt", text: "next" }, ctx);
+  expect(commands[1]).toEqual(expect.arrayContaining(["--session", "--model", "av-evo/gemma-4-12b"]));
+});

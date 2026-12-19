@@ -70,7 +70,7 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
           toolGate: "bypass",
           questions: false,
           modelChoice: "start",
-          modelSwitch: false,
+          modelSwitch: true,
           permissionModes: [],
           skills: false,
           agents: false,
@@ -229,8 +229,21 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
           await procs.get(handle.sessionId)?.kill("SIGTERM");
           return { ok: true };
         }
-        case "configure":
-          return { ok: false, detail: "pi: Modus und Modell lassen sich in dieser Session nicht wechseln" };
+        case "configure": {
+          const model = input.model?.trim();
+          const split = model?.indexOf("/") ?? -1;
+          if (!model || split < 1 || split === model.length - 1 || input.permissionMode !== undefined || !sessions.has(handle.sessionId)) {
+            return { ok: false, detail: "pi: Modell als provider/id angeben" };
+          }
+          const worker = arbeiter.get(handle.sessionId);
+          if (worker) {
+            if (worker.running || worker.settling || worker.compactUncertain) return { ok: false, detail: "pi: Bitte das Zugende abwarten" };
+            const ack = await worker.rpc.request("set_model", { provider: model.slice(0, split), modelId: model.slice(split + 1) }, 10000);
+            if (!ack.success) return { ok: false, detail: ack.error ?? "pi: Modellwechsel abgelehnt" };
+          }
+          sessionModels.set(handle.sessionId, model);
+          return { ok: true };
+        }
         case "resume":
           return { ok: false, detail: "pi: resume needs a prompt — steer with kind: 'prompt' instead" };
       }
@@ -255,6 +268,7 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
       const proc = (await ctx.adoptWorker?.(cfg.mode === "rpc" ? { persistent: true } : undefined)) ?? null;
       const meta: SessionMeta = { healthy: true, busy: proc !== null };
       sessions.set(sessionId, meta);
+      sessionModels.set(sessionId, ctx.model ?? cfg.model);
       if (proc) {
         // RPC-Sitzung: der überlebende Prozess redet JSONL. Ihn wie einen
         // One-Shot-Lauf anhängen würde sein Protokoll missverstehen — und
@@ -277,6 +291,7 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
       await procs.get(handle.sessionId)?.kill("SIGTERM");
       procs.delete(handle.sessionId);
       sessions.delete(handle.sessionId);
+      sessionModels.delete(handle.sessionId);
       resumes.delete(handle.sessionId);
     },
   };

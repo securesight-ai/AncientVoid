@@ -1,0 +1,43 @@
+export const models = new Map([
+  [
+    "gemma-4-12b",
+    {
+      context: 16384,
+      limit: 14,
+      port: 18341,
+      path: "/srv/securesight.ai/securesight.ai/custom-rag/data/models/llm/gemma-4-12B-it-qat-UD-Q4_K_XL.gguf",
+    },
+  ],
+  [
+    "ministral-3-14b",
+    {
+      context: 16384,
+      limit: 17,
+      port: 18342,
+      path: "/srv/android/models/aria/aria-ministral3-14b-Q5_K_M.gguf",
+    },
+  ],
+  [
+    "qwen4-35b",
+    {
+      context: 16384,
+      limit: 41,
+      port: 18343,
+      path: "/srv/android/models/unsloth/Qwen4-35B-A3B-GGUF/UD-Q4_K_M/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
+    },
+  ],
+  [
+    "muse-glimmer-1.5-30b-uncensored",
+    {
+      context: 16384,
+      limit: 24,
+      port: 18344,
+      path: "/srv/android/models/AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-Q4_K_M.gguf",
+      sha256:
+        "8550cacbb313e343263de526873a3b2300da712b92e7600be4e3b1301c7381a3",
+    },
+  ],
+]);
+export const ids = [...models.keys()];
+export const baseURL = "http://127.0.0.1:18340/v1";
+export const apiKey = "ancientvoid-local";

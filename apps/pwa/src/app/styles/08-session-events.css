@@ -704,3 +704,17 @@
   font: inherit;
   font-size: var(--text-sm);
 }
+
+/* Die einzelne Modellwahl teilt sich die Kopfzeile mit den Dock-Schaltern. */
+.chat-dock-head .session-configure {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.chat-dock-head .session-configure label,
+.chat-dock-head .session-configure select {
+  min-width: 0;
+}
+.chat-dock-head .session-configure + .dock-toggle {
+  flex: 0 0 44px;
+}
