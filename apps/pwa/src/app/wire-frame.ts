@@ -74,7 +74,6 @@ import { Button } from "../shared/ui/index.ts";
 import { remoteHost } from "../shared/session/host.ts";
 import { getHubStatus, publishHubStatus, subscribeHubStatus } from "./shell/hub-status.ts";
 import { fileHash, forgeHash, gitHash, graphHash, pageHash, sessionHash, vaultFileHash, vaultKnowledgeHash } from "./route.ts";
-import { requestFilesOpenPath, requestFilesOpenRoot } from "../features/files/application/open-requests.ts";
 import { requestOverviewFilter } from "../features/overview/application/filter.ts";
 import { requestCodeSearch } from "../features/session/application/code-search-request.ts";
 import { DetachButton } from "./windows/DetachButton.tsx";
@@ -219,6 +218,15 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
   const forge = use(wireForgeFeature());
   use(wireSwarmFeature());
 
+  const files = use(wireFilesFeature({
+    openContent,
+    openPopout: popout,
+    canDetach,
+    pointerOutside,
+    getHubStatus: hub.getHubStatus,
+    subscribeHubStatus: hub.subscribeHubStatus,
+  }));
+
   wireSessionFrame({
     openContent,
     openPopout: popout,
@@ -230,7 +238,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     viewLabel: VIEW_LABEL,
     DetachButton: Detach,
     PhoneWindowMenuItem: (props) => h(PhoneWindowMenuItem, props),
-    openFilesPath: requestFilesOpenPath,
+    openFilesPath: files.requestOpenPath,
     sessionHash,
     fileHash,
     composer: {
@@ -259,15 +267,6 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
         }),
     },
     ...hub,
-  });
-
-  wireFilesFeature({
-    openContent,
-    openPopout: popout,
-    canDetach,
-    pointerOutside,
-    getHubStatus: hub.getHubStatus,
-    subscribeHubStatus: hub.subscribeHubStatus,
   });
 
   use(createVaultFeature({
@@ -383,7 +382,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     frame: {
       useOpenWindows,
       targetKey: (t) => targetKey(asWindowTarget(t)),
-      openFilesRoot: requestFilesOpenRoot,
+      openFilesRoot: files.requestOpenRoot,
       renderVcsRail: (props) => h(vcs.VcsRail, props),
     },
   });

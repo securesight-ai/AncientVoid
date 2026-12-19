@@ -1,5 +1,10 @@
+import type { ComponentChildren, VNode } from "preact";
+import { h } from "preact";
 import type { Http } from "../../shared/session/http.ts";
-import { resetFilesFrame, wireFilesFrame, type FilesShell } from "./application/frame.ts";
+import type { FilesFrame, FilesShell } from "./application/frame.ts";
+import { FilesFrameContext } from "./application/frame-context.ts";
+import { createBasket } from "./application/basket.ts";
+import { createOpenRequests, type FilesOpenPath, type FilesOpenRoot } from "./application/open-requests.ts";
 import { formatBytes } from "./domain/files-model.ts";
 import { createFilesApiFor } from "./infrastructure/api.ts";
 import { loadFilesState, saveFilesState } from "./infrastructure/state-store.ts";
@@ -24,11 +29,18 @@ export interface FilesFeatureDeps {
 export interface FilesFeature {
   FileViewer: typeof FileViewer;
   formatBytes: (n: number) => string;
+  /** Dateibaum auf einem Projektordner öffnen (z. B. aus der Projekt-Ansicht). */
+  requestOpenRoot: (detail: FilesOpenRoot) => void;
+  /** Datei einer Session öffnen (z. B. aus dem Git-Graph). */
+  requestOpenPath: (detail: FilesOpenPath) => void;
+  /** Setzt den Frame dieser App-Instanz für alle Komponenten des Moduls darunter. */
+  Provider: (props: { children?: ComponentChildren }) => VNode;
+  frame: FilesFrame;
 }
 
 export function createFilesFeature(deps: FilesFeatureDeps): FilesFeature {
-  resetFilesFrame();
-  wireFilesFrame({
+  const openRequests = createOpenRequests();
+  const frame: FilesFrame = {
     openContent: deps.openContent,
     openPopout: deps.openPopout,
     canDetach: deps.canDetach,
@@ -42,6 +54,9 @@ export function createFilesFeature(deps: FilesFeatureDeps): FilesFeature {
     addCodeSource: deps.addCodeSource,
     apiFor: createFilesApiFor(deps.http),
     state: { load: loadFilesState, save: saveFilesState },
-  });
-  return { FileViewer, formatBytes };
+    basket: createBasket(),
+    openRequests,
+  };
+  const Provider = ({ children }: { children?: ComponentChildren }) => h(FilesFrameContext.Provider, { value: frame }, children) as VNode;
+  return { FileViewer, formatBytes, requestOpenRoot: openRequests.requestOpenRoot, requestOpenPath: openRequests.requestOpenPath, Provider, frame };
 }

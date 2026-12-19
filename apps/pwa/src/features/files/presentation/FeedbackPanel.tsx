@@ -1,7 +1,6 @@
 import { useState } from "preact/hooks";
 import type { FilesApi } from "../application/ports.ts";
-import { basket } from "../application/basket.ts";
-import { filesFrame } from "../application/frame.ts";
+import { useFilesFrame } from "../application/frame-context.ts";
 import { useBasket } from "./use-basket.ts";
 import { Button, Chip } from "../../../shared/ui/index.ts";
 import { tFiles } from "../i18n.ts";
@@ -14,6 +13,7 @@ import { tFiles } from "../i18n.ts";
  * sichtbare Vorschau dort, Senden bleibt die bewusste Handlung des Menschen.
  */
 export function FeedbackPanel({ api, sessionId }: { api: FilesApi; sessionId: string | null }) {
+  const filesFrame = useFilesFrame();
   const items = useBasket();
   const [preview, setPreview] = useState<{ prompt: string; stale: { path: string; reason: string | null }[] } | null>(null);
   const [status, setStatus] = useState("");
@@ -37,15 +37,15 @@ export function FeedbackPanel({ api, sessionId }: { api: FilesApi; sessionId: st
   const toComposer = () => {
     for (const it of items) {
       const label = `${it.path}:${it.startLine}${it.endLine !== it.startLine ? `–${it.endLine}` : ""}`;
-      filesFrame().addCodeSource(sessionId, {
+      filesFrame.addCodeSource(sessionId, {
         id: `code:${label}:${it.startLine}`,
         label,
-        excerpt: [it.note.trim(), `[Stand ${it.revision.slice(0, 8)}]`, basket.excerpt(it), it.diagnostic?.message].filter(Boolean).join("\n"),
+        excerpt: [it.note.trim(), `[Stand ${it.revision.slice(0, 8)}]`, filesFrame.basket.excerpt(it), it.diagnostic?.message].filter(Boolean).join("\n"),
         path: it.path,
         line: it.startLine,
       });
     }
-    basket.clear();
+    filesFrame.basket.clear();
     setPreview(null);
     setStatus("In den Composer übernommen — dort prüfen und mit dem nächsten Absenden mitgeben.");
   };
@@ -53,7 +53,7 @@ export function FeedbackPanel({ api, sessionId }: { api: FilesApi; sessionId: st
     setBusy(true);
     try {
       await api.fileFeedbackSend(sessionId, items, crypto.randomUUID());
-      basket.clear();
+      filesFrame.basket.clear();
       setPreview(null);
       setStatus("Gesendet.");
     } catch (err) {
@@ -71,7 +71,7 @@ export function FeedbackPanel({ api, sessionId }: { api: FilesApi; sessionId: st
           <li key={`${it.path}:${it.startLine}:${it.endLine}`}>
             <span class="mono">{it.path}:{it.startLine}{it.endLine !== it.startLine ? `–${it.endLine}` : ""}</span>
             <input class="file-find" placeholder={tFiles("files.note")} aria-label={`Anmerkung zu ${it.path} Zeile ${it.startLine}`} maxLength={2000} value={it.note} onInput={(e) => { it.note = (e.target as HTMLInputElement).value; setPreview(null); }} />
-            <Chip aria-label={tFiles("files.remove_finding")} onClick={() => { basket.remove(k); setPreview(null); }}>×</Chip>
+            <Chip aria-label={tFiles("files.remove_finding")} onClick={() => { filesFrame.basket.remove(k); setPreview(null); }}>×</Chip>
           </li>
         ))}
       </ul>

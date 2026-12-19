@@ -1,10 +1,9 @@
 import { useEffect, useState } from "preact/hooks";
 import { remoteHost } from "../../../shared/session/host.ts";
-import { filesFrame, getHubStatus, openWorkspaceContent } from "../application/frame.ts";
+import { useFilesFrame } from "../application/frame-context.ts";
 import { useHubStatus } from "./use-hub-status.ts";
 import { FilesSidebar, type FocusedSession } from "./FilesSidebar.tsx";
 import { rootKey, type FilesState } from "../domain/files-model.ts";
-import { subscribeFilesOpenPath, subscribeFilesOpenRoot } from "../application/open-requests.ts";
 
 /**
  * EPIC-P46 T46.4: Einstieg der rechten Sidebar. Desktop: dritte Spalte (Strg+Umschalt+E), Touch: Drawer;
@@ -14,7 +13,8 @@ import { subscribeFilesOpenPath, subscribeFilesOpenRoot } from "../application/o
  * der Tastatur-Toggle bleibt dem Hauptfenster vorbehalten.
  */
 export function FilesLayer({ wide, focusedSessionId, windowed = false }: { wide: boolean; focusedSessionId: string | null; windowed?: boolean }) {
-  const { state: store, apiFor, onFilesLayerOpen, onToggleShortcut, projectName } = filesFrame();
+  const filesFrame = useFilesFrame();
+  const { state: store, apiFor, onFilesLayerOpen, onToggleShortcut, projectName, getHubStatus, openContent: openWorkspaceContent } = filesFrame;
   const [state, setState] = useState<FilesState>(() => (windowed ? { ...store.load(), open: true } : store.load()));
   const hubStatus = useHubStatus();
   const reachableHosts = hubStatus.hosts.filter((h) => remoteHost(h.hostId) && h.state === "reachable").map((h) => `${h.hostId}:${h.label ?? ""}`).join(",");
@@ -50,7 +50,7 @@ export function FilesLayer({ wide, focusedSessionId, windowed = false }: { wide:
   // EPIC-P47 T47.2: Karte der Projekt-Ansicht pins diesen Root und öffnet die Sidebar.
   useEffect(
     () =>
-      subscribeFilesOpenRoot((detail) => {
+      filesFrame.openRequests.subscribeOpenRoot((detail) => {
         if (detail.kind !== "project") return;
         setState((s) => {
           const next = { ...s, open: true, root: { kind: "project" as const, path: detail.path, label: detail.label } };
@@ -64,7 +64,7 @@ export function FilesLayer({ wide, focusedSessionId, windowed = false }: { wide:
   // ADR-0071 / BUG-0191: Git-Graph Datei-Klick → Session-Root + Datei (optional @ sha).
   useEffect(
     () =>
-      subscribeFilesOpenPath((detail) => {
+      filesFrame.openRequests.subscribeOpenPath((detail) => {
         if (!detail.sessionId || !detail.path) return;
         if (openWorkspaceContent({ sessionId: detail.sessionId, ...(detail.hostId ? { hostId: detail.hostId } : {}), content: { kind: "file", target: `session=${encodeURIComponent(detail.sessionId)}`, path: detail.path, ...(detail.sha ? { sha: detail.sha } : {}) } })) return;
         const session = getHubStatus().sessions.find((s) => s.id === detail.sessionId);
