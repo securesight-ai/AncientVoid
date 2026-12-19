@@ -2,12 +2,13 @@ import { useEffect, useState } from "preact/hooks";
 import { evaluationTable } from "@ancientvoid/contracts";
 import type { EvalLaunchList, EvalSeriesList, EvalSeriesSummary } from "@ancientvoid/contracts";
 import { Button, Card, EmptyState, Select } from "../../../shared/ui/index.ts";
-import { evaluationApi, evaluationSessionHash } from "../application/frame.ts";
+import { useEvaluationFrame } from "../application/frame-context.ts";
 import { tEvaluation, tEvaluationDynamic } from "../i18n.ts";
 
 type Comparison = NonNullable<EvalSeriesSummary["comparison"]>;
 
 function ComparisonResults({ comparison }: { comparison: Comparison }) {
+  const evaluationFrame = useEvaluationFrame();
   return (
     <section aria-label={tEvaluation("evaluation.comparison")}>
       <h3>{tEvaluation("evaluation.comparison")}</h3>
@@ -39,7 +40,7 @@ function ComparisonResults({ comparison }: { comparison: Comparison }) {
                     <td>{check.reference}/{task.pairs}</td>
                     <td>{check.candidate}/{task.pairs}</td>
                     <td>{check.evidence.map((id, index) => (
-                      <div key={id}><a href={evaluationSessionHash(id)}>{tEvaluation("evaluation.runEvidence", { n: index + 1 })}</a></div>
+                      <div key={id}><a href={evaluationFrame.shell.sessionHash(id)}>{tEvaluation("evaluation.runEvidence", { n: index + 1 })}</a></div>
                     ))}</td>
                   </tr>
                 ))}</tbody>
@@ -77,7 +78,8 @@ function ComparisonResults({ comparison }: { comparison: Comparison }) {
 }
 
 export function EvaluationPage() {
-  const api = evaluationApi();
+  const evaluationFrame = useEvaluationFrame();
+  const api = evaluationFrame.api;
   const [list, setList] = useState<EvalSeriesList | null>(null);
   const [projectNames, setProjectNames] = useState<Record<string, string>>({});
   const [repo, setRepo] = useState("");

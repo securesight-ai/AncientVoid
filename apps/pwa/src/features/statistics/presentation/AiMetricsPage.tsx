@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import type { AiMetricsReport } from "@ancientvoid/contracts";
-import { statisticsFrame } from "../application/frame.ts";
+import { useStatisticsFrame } from "../application/frame-context.ts";
 import { Card, EmptyState } from "../../../shared/ui/index.ts";
 import { MetricSource } from "./MetricSource.tsx";
 import { tStatistics } from "../i18n.ts";
@@ -17,6 +17,7 @@ import { tStatistics } from "../i18n.ts";
 const REFRESH_FALLBACK_MS = 10_000;
 
 export function AiMetricsPage() {
+  const statisticsFrame = useStatisticsFrame();
   const [report, setReport] = useState<AiMetricsReport | null>(null);
   const [stale, setStale] = useState(false);
   const [, setTick] = useState(0);
@@ -28,7 +29,7 @@ export function AiMetricsPage() {
     };
     const poll = async () => {
       try {
-        const res = await statisticsFrame().api.aimetrics();
+        const res = await statisticsFrame.api.aimetrics();
         if (!alive) return;
         setReport(res);
         setStale(false);

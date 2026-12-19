@@ -3,7 +3,7 @@ import { createPortal } from "preact/compat";
 import { useLayoutEffect } from "preact/hooks";
 import { Button } from "../../../shared/ui/index.ts";
 import type { AttachmentRef } from "../application/ports.ts";
-import { renderAttachmentFileViewer } from "../application/frame.ts";
+import { useAttachmentsFrame } from "../application/frame-context.ts";
 import { size } from "../domain/size.ts";
 import { useOverlayFocus } from "./use-overlay-focus.ts";
 
@@ -21,6 +21,7 @@ export function AttachmentFileView({
   onClose: () => void;
   hostId?: string | null;
 }) {
+  const attachmentsFrame = useAttachmentsFrame();
   const { ref } = useOverlayFocus<HTMLDivElement>(true);
   useLayoutEffect(() => {
     const zu = (e: KeyboardEvent) => {
@@ -53,7 +54,7 @@ export function AttachmentFileView({
         </span>
       </div>
       <div class="attachment-lightbox-stage">
-        {renderAttachmentFileViewer({
+        {attachmentsFrame.renderFileViewer({
           target: `attachment=${attachment.id}`,
           path: attachment.id,
           displayName: attachment.name,

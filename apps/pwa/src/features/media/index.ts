@@ -1,5 +1,7 @@
 import type { HandOver, MediaApiPort, PlayerApiPort } from "./application/ports.ts";
-import { resetMedia, wireMedia } from "./application/frame.ts";
+import { h, type ComponentChildren, type VNode } from "preact";
+import type { MediaFrame } from "./application/frame.ts";
+import { MediaFrameContext } from "./application/frame-context.ts";
 import { MediaAnalysePage } from "./presentation/MediaAnalysePage.tsx";
 import { MediaPage } from "./presentation/MediaPage.tsx";
 import { MiniPlayer } from "./presentation/MiniPlayer.tsx";
@@ -15,10 +17,13 @@ export interface MediaFeature {
   MediaPage: typeof MediaPage;
   MediaAnalysePage: typeof MediaAnalysePage;
   MiniPlayer: typeof MiniPlayer;
+  /** Setzt den Frame dieser App-Instanz für alle Komponenten des Moduls darunter. */
+  Provider: (props: { children?: ComponentChildren }) => VNode;
+  frame: MediaFrame;
 }
 
 export function createMediaFeature(deps: MediaFeatureDeps): MediaFeature {
-  resetMedia();
-  wireMedia({ media: deps.media, player: deps.player, handOver: deps.handOver });
-  return { MediaPage, MediaAnalysePage, MiniPlayer };
+  const frame: MediaFrame = { media: deps.media, player: deps.player, handOver: deps.handOver };
+  const Provider = ({ children }: { children?: ComponentChildren }) => h(MediaFrameContext.Provider, { value: frame }, children) as VNode;
+  return { MediaPage, MediaAnalysePage, MiniPlayer, Provider, frame };
 }

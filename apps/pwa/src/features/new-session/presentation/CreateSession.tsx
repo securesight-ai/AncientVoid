@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { LoopInfo, LoopSpec } from "@ancientvoid/contracts";
 import { Button, Card } from "../../../shared/ui/index.ts";
-import { newSessionFrame } from "../application/frame.ts";
+import { useNewSessionFrame } from "../application/frame-context.ts";
 import { initialAdapter } from "../application/start.ts";
 import { startSession } from "../application/submit.ts";
 import type { CreatedSession, NewSessionAdapter, NewSessionAttachment, NewSessionHost, NewSessionSelectedSkill, OnboardDraft } from "../application/ports.ts";
@@ -23,7 +23,7 @@ export function CreateSession<S extends CreatedSession>({
   hosts: NewSessionHost[];
   onCreated: (s: S) => void;
 }) {
-  const frame = newSessionFrame();
+  const frame = useNewSessionFrame();
   const { drafts, intake, kit } = frame;
   const { Composer, SkillPicker, LoopPicker, HostScope } = kit;
   // EPIC-P6: a session starts on exactly the chosen host.
@@ -131,6 +131,7 @@ export function CreateSession<S extends CreatedSession>({
     setError("");
     try {
       const started = await startSession(
+        frame,
         { api, adapter, project, prompt, loop, loopInfo, onboard, modelChoice, model: catalog.model, skill, mode, workplace, confirmDirty, confirmShared, attachmentIds: attachments.map((a) => a.id) },
         {
           setOnboardNote,

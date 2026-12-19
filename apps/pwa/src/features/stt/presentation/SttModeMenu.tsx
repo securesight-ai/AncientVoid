@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { sttFrame } from "../application/frame.ts";
+import { useSttFrame } from "../application/frame-context.ts";
 import { grund, modusHinweis, waehlePfad, type SttFaehigkeiten, type SttModus } from "../application/mode.ts";
 import { tStt } from "../i18n.ts";
 
@@ -15,7 +15,8 @@ const OPTIONEN: { wert: SttModus; knopf: string; label: string }[] = [
 ];
 
 export function SttModeMenu({ onClose }: { onClose: () => void }) {
-  const { engine, mode } = sttFrame();
+  const sttFrame = useSttFrame();
+  const { engine, mode } = sttFrame;
   const [modus, setModus] = useState<SttModus>(() => mode.liesstModus());
   const [status, setStatus] = useState<{ available: boolean; engine?: string }>({ available: false });
   const feld = useRef<HTMLDivElement | null>(null);

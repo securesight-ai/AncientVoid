@@ -2,7 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import type { KnowledgeHit, KnowledgeOverview, KnowledgeSourceView } from "@ancientvoid/contracts";
 import { t } from "../../../shared/i18n/index.ts";
 import { Button, EmptyState } from "../../../shared/ui/index.ts";
-import { knowledgeFrame } from "../application/frame.ts";
+import { useKnowledgeFrame } from "../application/frame-context.ts";
 import { useOnline } from "../application/use-online.ts";
 import type { KnowledgeSnapshot } from "../application/ports.ts";
 import { ago } from "../domain/ago.ts";
@@ -19,6 +19,7 @@ import { tKnowledge } from "../i18n.ts";
  */
 
 export function KnowledgePanel() {
+  const knowledgeFrame = useKnowledgeFrame();
   const [sources, setSources] = useState<KnowledgeSourceView[] | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [overview, setOverview] = useState<KnowledgeOverview | null>(null);
@@ -40,7 +41,7 @@ export function KnowledgePanel() {
   const [pending, setPending] = useState<PendingAdd[]>([]);
 
   /** K10: gespeicherten Stand sofort zeigen, dann frisch versuchen. */
-  const snapshot = knowledgeFrame().cache.read();
+  const snapshot = knowledgeFrame.cache.read();
   useEffect(() => {
     if (snapshot) {
       setSources(snapshot.sources);
@@ -58,17 +59,17 @@ export function KnowledgePanel() {
       ...(next.overview !== undefined ? { overview: next.overview } : overview ? { overview } : {}),
       ...(next.query !== undefined || next.hits !== undefined ? { query: next.query, hits: next.hits } : {}),
     };
-    knowledgeFrame().cache.write(merged);
+    knowledgeFrame.cache.write(merged);
     setCachedAt(merged.at);
   };
 
   const reload = () => {
-    knowledgeFrame()
+    knowledgeFrame
       .api.knowledgeSources()
       .then((r) => {
         setSources(r.sources);
         setCachedAt(new Date().toISOString());
-        knowledgeFrame().cache.write({ at: new Date().toISOString(), sources: r.sources });
+        knowledgeFrame.cache.write({ at: new Date().toISOString(), sources: r.sources });
         void reloadPending();
       })
       .catch(() => {
@@ -77,7 +78,7 @@ export function KnowledgePanel() {
   };
 
   const reloadPending = () => {
-    knowledgeFrame()
+    knowledgeFrame
       .api.pendingApprovals()
       .then((list) => setPending(list.filter((a) => a.action === "knowledge.add").map((a) => ({ id: a.id, summary: a.summary, timeoutAt: a.timeoutAt }))))
       .catch(() => undefined);
@@ -107,7 +108,7 @@ export function KnowledgePanel() {
       setHits(null);
       setDoc(null);
       setGraph(null);
-      const res = await knowledgeFrame().api.probeKnowledgeSource(id);
+      const res = await knowledgeFrame.api.probeKnowledgeSource(id);
       setOverview(res.overview);
       setSources((prev) => (prev ? prev.map((s) => (s.id === id ? res.source : s)) : prev));
       persist({ overview: res.overview });
@@ -118,7 +119,7 @@ export function KnowledgePanel() {
       if (!activeId) return;
       const parsedTopK = Number.parseInt(topK, 10);
       const parsedMin = Number.parseFloat(minScore);
-      const res = await knowledgeFrame().api.searchKnowledge(activeId, {
+      const res = await knowledgeFrame.api.searchKnowledge(activeId, {
         q: query,
         ...(Number.isFinite(parsedTopK) ? { topK: parsedTopK } : {}),
         ...(fusion ? { fusion } : {}),
@@ -134,7 +135,7 @@ export function KnowledgePanel() {
   const open = (ref: string) =>
     run(async () => {
       if (!activeId) return;
-      const res = await knowledgeFrame().api.readKnowledge(activeId, ref);
+      const res = await knowledgeFrame.api.readKnowledge(activeId, ref);
       setDoc({ ...res.document });
       setGraph(null);
       setSources((prev) => (prev ? prev.map((s) => (s.id === activeId ? res.source : s)) : prev));
@@ -143,7 +144,7 @@ export function KnowledgePanel() {
   const neighbors = (ref: string) =>
     run(async () => {
       if (!activeId) return;
-      const res = await knowledgeFrame().api.graphKnowledge(activeId, ref);
+      const res = await knowledgeFrame.api.graphKnowledge(activeId, ref);
       setGraph({ nodes: res.graph.nodes, edges: res.graph.edges, truncated: res.graph.truncated });
       setSources((prev) => (prev ? prev.map((s) => (s.id === activeId ? res.source : s)) : prev));
     });
@@ -151,7 +152,7 @@ export function KnowledgePanel() {
   const submitAdd = () =>
     run(async () => {
       if (!activeId || !addText.trim()) return;
-      const res = await knowledgeFrame().api.addKnowledge(activeId, { text: addText.trim(), ...(addRef.trim() ? { ref: addRef.trim() } : {}) });
+      const res = await knowledgeFrame.api.addKnowledge(activeId, { text: addText.trim(), ...(addRef.trim() ? { ref: addRef.trim() } : {}) });
       setAddText("");
       setAddRef("");
       setMessage({ ok: true, text: `Zur Freigabe vorgemerkt — ${res.detail}` });
@@ -160,7 +161,7 @@ export function KnowledgePanel() {
 
   const decide = (id: string, decision: "approve" | "reject") =>
     run(async () => {
-      await knowledgeFrame().api.decideApproval(id, decision);
+      await knowledgeFrame.api.decideApproval(id, decision);
       reloadPending();
       setMessage({ ok: decision === "approve", text: decision === "approve" ? "Freigegeben und geschrieben." : "Abgelehnt." });
     });

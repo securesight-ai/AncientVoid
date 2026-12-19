@@ -1,7 +1,7 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useState } from "preact/hooks";
 import { Button } from "../../../shared/ui/index.ts";
-import { approvalsApi } from "../application/frame.ts";
+import { useApprovalsFrame } from "../application/frame-context.ts";
 import type { ApprovalRequest, ApprovalsClient } from "../application/ports.ts";
 import { toolInputText } from "../domain/tool-input.ts";
 import { AssessmentBadge } from "./AssessmentBadge.tsx";
@@ -24,7 +24,8 @@ export function CardDecision({
   onDecided: () => void;
   api?: ApprovalsClient;
 }) {
-  const client = api ?? approvalsApi();
+  const approvalsFrame = useApprovalsFrame();
+  const client = api ?? approvalsFrame.api;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const decide = async (decision: "approve" | "reject") => {

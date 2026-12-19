@@ -1,6 +1,6 @@
 import type { LoopInfo, LoopSpec } from "@ancientvoid/contracts";
 import { harnessExtras } from "./start.ts";
-import { newSessionFrame } from "./frame.ts";
+import type { NewSessionFrame } from "./frame.ts";
 import type { CreatedSession, NewSessionClient, NewSessionSelectedSkill, NewSessionSource, OnboardDraft } from "./ports.ts";
 import { tNewSession } from "../i18n.ts";
 
@@ -30,10 +30,11 @@ export interface StartResult {
 
 /** Startet die Session; `null` = Einrichtung unvollständig, es wurde nichts gestartet. */
 export async function startSession(
+  frame: NewSessionFrame,
   ctx: StartRequest,
   ui: { setOnboardNote: (note: string) => void; onboarded: (loop: LoopSpec) => void },
 ): Promise<StartResult | null> {
-  const { kit, intake } = newSessionFrame();
+  const { kit, intake } = frame;
   const { adapter, project, prompt, loop, loopInfo, onboard, modelChoice, model, skill, mode, workplace, confirmDirty, confirmShared, attachmentIds } = ctx;
 
   const withWorkflow = (text: string): string => {

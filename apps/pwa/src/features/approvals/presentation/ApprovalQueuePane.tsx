@@ -1,7 +1,7 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import { EmptyState } from "../../../shared/ui/index.ts";
-import { approvalsApi } from "../application/frame.ts";
+import { useApprovalsFrame } from "../application/frame-context.ts";
 import type { ApprovalRequest } from "../application/ports.ts";
 import { ApprovalCard } from "./ApprovalCard.tsx";
 import { tApprovals } from "../i18n.ts";
@@ -11,11 +11,12 @@ import { tApprovals } from "../i18n.ts";
  * Gruppierung zeitbasiert: offen vs. kürzlich entschieden vs. älter.
  */
 export function ApprovalQueuePane() {
+  const approvalsFrame = useApprovalsFrame();
   const [items, setItems] = useState<ApprovalRequest[] | null>(null);
   const [unsupported, setUnsupported] = useState(false);
 
   const reload = () => {
-    approvalsApi()
+    approvalsFrame.api
       .approvals()
       .then((res) => setItems(res))
       .catch((err) => {

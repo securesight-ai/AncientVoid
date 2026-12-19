@@ -1,7 +1,7 @@
 import type { SessionStatistics, StatisticsReport } from "@ancientvoid/contracts";
 import { useEffect, useState } from "preact/hooks";
 import { Segmented } from "../../../shared/ui/index.ts";
-import { statisticsFrame } from "../application/frame.ts";
+import { useStatisticsFrame } from "../application/frame-context.ts";
 import { sinceOf, type Period } from "../domain/state.ts";
 import { formatCount, formatMs, PERIOD_OPTIONS } from "./stat-format.tsx";
 import { tStatistics } from "../i18n.ts";
@@ -11,12 +11,13 @@ import { tStatistics } from "../i18n.ts";
  * nebeneinander — für Plugin-An/aus- oder Modellwechsel-Betrachtung (P55).
  */
 export function CompareBody({ report, project, host, harness, periodA }: { report: StatisticsReport; project: string; host: string; harness: string; periodA: Period }) {
+  const statisticsFrame = useStatisticsFrame();
   const [periodB, setPeriodB] = useState<Period>(periodA === "all" ? "7d" : "all");
   const [other, setOther] = useState<StatisticsReport | null>(null);
   useEffect(() => {
     let alive = true;
     setOther(null);
-    statisticsFrame().api
+    statisticsFrame.api
       .statistics({
         ...(project ? { project } : {}),
         ...(host ? { host } : {}),

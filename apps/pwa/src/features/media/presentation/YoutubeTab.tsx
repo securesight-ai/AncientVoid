@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import type { PlayerPasteRecord } from "@ancientvoid/contracts";
-import { mediaFrame } from "../application/frame.ts";
+import { useMediaFrame } from "../application/frame-context.ts";
 import { Button, Card, Chip } from "../../../shared/ui/index.ts";
 import { tMedia } from "../i18n.ts";
 
@@ -30,12 +30,13 @@ export function PasteHistory({ records }: { records: PlayerPasteRecord[] }) {
 }
 
 export function YoutubeTab() {
+  const mediaFrame = useMediaFrame();
   const [records, setRecords] = useState<PlayerPasteRecord[]>([]);
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
-    void mediaFrame().player
+    void mediaFrame.player
       .pastes()
       .then((x) => setRecords(Array.isArray(x) ? x : []))
       .catch(() => undefined);
@@ -46,7 +47,7 @@ export function YoutubeTab() {
     setBusy(true);
     setError("");
     try {
-      const res = await mediaFrame().player.paste(url.trim());
+      const res = await mediaFrame.player.paste(url.trim());
       setRecords((r) => [res.record, ...r]);
       if (!res.ok) setError(res.record.detail ?? tMedia("media.not_available"));
       setUrl("");

@@ -4,7 +4,7 @@
  */
 import { useEffect, useRef, useState } from "preact/hooks";
 import { t, resolveNotificationTitle } from "../../../shared/i18n/index.ts";
-import { notificationsFrame } from "./frame.ts";
+import { useNotificationsFrame } from "./frame-context.ts";
 import { applyNotificationPage, type FleetNotification } from "../domain/merge.ts";
 import { soundCategoryOf } from "../domain/sound-category.ts";
 import { APPROVAL_KINDS, hasApprovalCandidates } from "../domain/urgency.ts";
@@ -19,6 +19,7 @@ const PEERS_REFRESH_MS = 60_000;
 
 /** `panelOpen`: bei offenem Panel wird die Pending-Menge immer verfeinert. */
 export function useNotificationFeed(panelOpen: { current: boolean }) {
+  const notificationsFrame = useNotificationsFrame();
   const [items, setItems] = useState<FleetNotification[]>([]);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [pendingApprovals, setPendingApprovals] = useState<ReadonlySet<string>>(new Set());
@@ -61,20 +62,20 @@ export function useNotificationFeed(panelOpen: { current: boolean }) {
         // Premortem P8-2: an approval decided meanwhile (e.g. a peer's
         // notification that arrived late) is no toast any more.
         if (APPROVAL_KINDS.has(n.kind))
-          void notificationsFrame()
+          void notificationsFrame
             .api.forHost(hostId)
             .pendingApprovals()
             .then((pending) => {
               const istPending = pending.some((a) => a.sessionId === n.sessionId);
               if (istPending) show();
               const cat = soundCategoryOf({ ...n, pending: istPending });
-              if (cat) void notificationsFrame().sound.playCategory(cat);
+              if (cat) void notificationsFrame.sound.playCategory(cat);
             })
             .catch(show);
         else {
           if (n.kind !== "session.turn_end") show();
           const cat = soundCategoryOf({ ...n, pending: false });
-          if (cat) void notificationsFrame().sound.playCategory(cat);
+          if (cat) void notificationsFrame.sound.playCategory(cat);
         }
       }
     }
@@ -96,8 +97,8 @@ export function useNotificationFeed(panelOpen: { current: boolean }) {
       for (const a of list) next.add(`${hostId ?? ""}#${a.sessionId}`);
     };
     void Promise.all([
-      notificationsFrame().api.forHost(null).pendingApprovals().then(collect(null)).catch(() => undefined),
-      ...peers.current.map((h) => notificationsFrame().api.forHost(h).pendingApprovals().then(collect(h)).catch(() => undefined)),
+      notificationsFrame.api.forHost(null).pendingApprovals().then(collect(null)).catch(() => undefined),
+      ...peers.current.map((h) => notificationsFrame.api.forHost(h).pendingApprovals().then(collect(h)).catch(() => undefined)),
     ]).then(() =>
       setPendingApprovals((prev) => (prev.size === next.size && [...next].every((k) => prev.has(k)) ? prev : next)),
     );
@@ -106,7 +107,7 @@ export function useNotificationFeed(panelOpen: { current: boolean }) {
   useEffect(() => {
     let alive = true;
     const loadPeers = () =>
-      notificationsFrame()
+      notificationsFrame
         .api.peerHostIds()
         .then((list) => (peers.current = list))
         .catch(() => undefined);
@@ -120,7 +121,7 @@ export function useNotificationFeed(panelOpen: { current: boolean }) {
       polling = true;
       try {
         try {
-          const page = await notificationsFrame().api.forHost(null).notifications(lastIds.current[""] ?? 0);
+          const page = await notificationsFrame.api.forHost(null).notifications(lastIds.current[""] ?? 0);
           if (!alive) return;
           if (page.cachedAt) {
             // BUG-0226: der Service Worker spielt offline die zuletzt gespeicherte
@@ -146,7 +147,7 @@ export function useNotificationFeed(panelOpen: { current: boolean }) {
         // that is away stays quiet here — the overview shows its state.
         await Promise.all(
           peers.current.map((hostId) =>
-            notificationsFrame().api.forHost(hostId)
+            notificationsFrame.api.forHost(hostId)
               .notifications(lastIds.current[hostId] ?? 0)
               .then((page) => alive && take(hostId, page))
               .catch(() => undefined),
@@ -179,7 +180,7 @@ export function useNotificationFeed(panelOpen: { current: boolean }) {
     try {
       // EPIC-P67 T67.6: derselbe Endpunkt wie das Session-Menü — auf dem
       // Host der Benachrichtigung (Fleet-Hosts haben eigene Sessions).
-      await notificationsFrame().api.forHost(n.hostId).runNotificationAction(n.action.path);
+      await notificationsFrame.api.forHost(n.hostId).runNotificationAction(n.action.path);
       onDone(n);
     } catch {
       // Fail loud (AGENTS.md): ein gescheiterter Aktionsruf darf nicht nur den

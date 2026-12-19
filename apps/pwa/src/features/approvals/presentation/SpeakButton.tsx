@@ -1,7 +1,7 @@
 /** Kopie aus shared/SpeakButton.tsx (EPIC-P112 T112.83) — TTS über application/frame. */
 import { t, type I18nKey } from "../../../shared/i18n/index.ts";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { approvalsTts } from "../application/frame.ts";
+import { useApprovalsFrame } from "../application/frame-context.ts";
 import type { ApprovalsTtsStatus } from "../application/ports.ts";
 import { tApprovals } from "../i18n.ts";
 
@@ -18,11 +18,12 @@ type Phase = "idle" | "loading" | "playing" | "error";
  * Der Tipp ist die Autoplay-Geste; ein zweiter Tipp stoppt.
  */
 export function SpeakButton({ text, class: cls }: { text: string; class?: string }) {
+  const approvalsFrame = useApprovalsFrame();
   const [phase, setPhase] = useState<Phase>("idle");
   const [blocked, setBlocked] = useState<I18nKey | null>(null);
   const [error, setError] = useState<string | null>(null);
   const run = useRef(0);
-  const tts = approvalsTts();
+  const tts = approvalsFrame.tts;
   const truncated = useMemo(() => tts.clipToTtsCap(text).truncated, [text, tts]);
 
   useEffect(() => {

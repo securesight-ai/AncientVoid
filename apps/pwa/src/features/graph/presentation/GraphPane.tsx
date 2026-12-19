@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { graphFrame } from "../application/frame.ts";
+import { useGraphFrame } from "../application/frame-context.ts";
 import { galaxyLayout } from "../domain/galaxy-layout.ts";
 import { categoriesOf, neighborsOf, searchFiles } from "../domain/galaxy-query.ts";
 import { buildGeometry, countNodes, hitBoxes, type MapFocus } from "../domain/geometry.ts";
@@ -21,7 +21,8 @@ import { useMapRenderer } from "./use-map-renderer.ts";
  * einmal pro Datenstand berechnet; ohne Motion gibt es genau ein statisches Bild. */
 
 export function GraphPane({ target, hostId = null, onOpenFile, onFullscreen }: { target: string; hostId?: string | null; onOpenFile: (path: string) => void; onFullscreen?: (full: boolean) => void }) {
-  const { apiFor, views, motionAllowed } = graphFrame();
+  const graphFrame = useGraphFrame();
+  const { apiFor, views, motionAllowed } = graphFrame;
   const api = useMemo(() => apiFor(hostId), [hostId]);
   const { report, loadErr, diag, diagErr, checking, runCheck } = useGraphData(api, target);
   const { colorsTick, motionOn, narrow } = useGraphEnv(motionAllowed);

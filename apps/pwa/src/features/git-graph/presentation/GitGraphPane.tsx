@@ -2,7 +2,7 @@ import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { createPortal } from "preact/compat";
 import type { GitGraphReport } from "@ancientvoid/contracts";
-import { gitGraphFrame } from "../application/frame.ts";
+import { useGitGraphFrame } from "../application/frame-context.ts";
 import { Button, Sheet } from "../../../shared/ui/index.ts";
 import { GIT_LANE_COLORS, layoutGitGraph } from "../domain/layout.ts";
 import { CheckpointDetails } from "./CheckpointDetails.tsx";
@@ -55,7 +55,8 @@ export function GitGraphPane({
   /** P101 T101.12: injiziert von Session (kein Feature→files-Import). */
   onOpenPath?: (path: string, sha: string) => void;
 }) {
-  const api = useMemo(() => gitGraphFrame().apiFor(hostId), [hostId]);
+  const gitGraphFrame = useGitGraphFrame();
+  const api = useMemo(() => gitGraphFrame.apiFor(hostId), [hostId]);
   const [report, setReport] = useState<GitGraphReport | null>(null);
   const [error, setError] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -95,7 +96,7 @@ export function GitGraphPane({
 
   const openInExplorer = (path: string, sha: string) => {
     if (!sessionId) return;
-    gitGraphFrame().openFiles();
+    gitGraphFrame.openFiles();
     onOpenPath?.(path, sha);
   };
 

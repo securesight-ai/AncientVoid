@@ -1,7 +1,7 @@
 import { t } from "../../../shared/i18n/index.ts";
 import type { Swarm } from "@ancientvoid/contracts";
 import { Button, Card } from "../../../shared/ui/index.ts";
-import { swarmShell } from "../application/frame.ts";
+import { useSwarmFrame } from "../application/frame-context.ts";
 import { label, swarmDisplay, swarmEnded } from "../domain/status.ts";
 import { StatusDot } from "./StatusDot.tsx";
 import { TaskCard } from "./TaskCard.tsx";
@@ -18,7 +18,8 @@ interface SwarmDetailProps {
 }
 
 export function SwarmDetail({ swarm, onAnswer, onCancel, onArchive, onDelete, busy, offline }: SwarmDetailProps) {
-  const shell = swarmShell();
+  const swarmFrame = useSwarmFrame();
+  const shell = swarmFrame.shell;
   const done = swarm.tasks.filter((task) => task.status === "done").length;
   const openGates = swarm.gates.filter((g) => !g.answeredAt);
   const progress = swarm.tasks.length === 0 ? 0 : done / swarm.tasks.length;

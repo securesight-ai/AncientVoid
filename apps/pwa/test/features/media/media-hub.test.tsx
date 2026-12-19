@@ -13,6 +13,8 @@ vi.mock("preact/hooks", () => ({
   useLayoutEffect: () => undefined,
   useCallback: <T,>(v: T) => v,
   useMemo: <T,>(v: () => T) => v(),
+  // Der Frame des Medien-Moduls (Context): die Bausteine hier brauchen seine Ports nicht.
+  useContext: () => ({ media: {}, player: {}, handOver: () => undefined }),
 }));
 
 // Dynamisch: vi.mock wird gehoistet, die Imports müssen danach landen (Muster modal.test.tsx).

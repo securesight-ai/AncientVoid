@@ -3,7 +3,7 @@ import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { clampFabPos, fabBreakpoint, hasStoredFabPos, initialFabPos, isKeyboardResize, loadFabPos, onUiZoomChange, saveFabPos, stableFrame, uiZoom, type FabPos } from "./fab-position.ts";
 import { useFabClearance } from "./use-fab-clearance.ts";
-import { sttFrame } from "../application/frame.ts";
+import { useSttFrame } from "../application/frame-context.ts";
 import { usePushToTalk } from "./use-push-to-talk.ts";
 import { SttModeMenu } from "./SttModeMenu.tsx";
 import { tStt } from "../i18n.ts";
@@ -27,6 +27,7 @@ export type NyxFabSprite = (props: { state: "question" | "quiet"; size?: number 
 
 /** Globaler Nyx-FAB: Speech-to-Text in die fokussierte Eingabe (+ Zwischenablage). */
 export function NyxFab({ renderSprite }: { renderSprite: NyxFabSprite }) {
+  const sttFrame = useSttFrame();
   const stt = usePushToTalk();
   const [bp, setBp] = useState(() => fabBreakpoint());
   const [pos, setPos] = useState<FabPos>(initialFabPos);
@@ -49,7 +50,7 @@ export function NyxFab({ renderSprite }: { renderSprite: NyxFabSprite }) {
   // ausgewichen wird nur der automatisch gewaehlten Platzierung (BUG-0199).
   const userPlaced = useRef(false);
 
-  useEffect(() => sttFrame().paste.installFocusTracker(), []);
+  useEffect(() => sttFrame.paste.installFocusTracker(), []);
 
   useEffect(() => {
     // Ohne eigene Platzierung folgt der FAB der Dock-Oberkante (BUG-0138): beim Laden, Seitenwechsel,
@@ -116,7 +117,7 @@ export function NyxFab({ renderSprite }: { renderSprite: NyxFabSprite }) {
       // Auf einem Gerat ohne jedes Mikro und ohne Browser-Erkennung fragt das Menue
       // nach nichts Sinnvollem. Aber: die Gerate-Faehigkeit zaehlt, nicht die gerade
       // gewaehlte Quelle — sonst sperrt eine "lokal"-Wahl bei krankem Hub den Weg zurueck.
-      const { engine } = sttFrame();
+      const { engine } = sttFrame;
       if (!engine.recordingSupported() && !engine.speechRecognitionSupported()) return;
       if (halten.current) halten.current.ausgeloest = true;
       drag.current = null;

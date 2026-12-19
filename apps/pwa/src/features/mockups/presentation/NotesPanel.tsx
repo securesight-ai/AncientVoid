@@ -1,6 +1,6 @@
 import { useState } from "preact/hooks";
 import type { MockupScreen } from "@ancientvoid/contracts";
-import { mockupsFrame } from "../application/frame.ts";
+import { useMockupsFrame } from "../application/frame-context.ts";
 import { addNote, notesPrompt } from "../domain/model.ts";
 import type { MockupNote } from "../domain/model.ts";
 import { message } from "./message.ts";
@@ -8,6 +8,7 @@ import { tMockups } from "../i18n.ts";
 
 /** Anmerkungen sammeln, Vorschau des Sendetextes zeigen, an die verknüpfte Session schicken. */
 export function NotesPanel({ setId, title, session, screen, variant, width }: { setId: string; title: string; session: string | null; screen: MockupScreen; variant: string; width: number }) {
+  const mockupsFrame = useMockupsFrame();
   const [notes, setNotes] = useState<MockupNote[]>([]);
   const [draft, setDraft] = useState("");
   const [status, setStatus] = useState("");
@@ -22,7 +23,7 @@ export function NotesPanel({ setId, title, session, screen, variant, width }: { 
   const send = (): void => {
     if (!session) return;
     setBusy(true);
-    mockupsFrame()
+    mockupsFrame
       .sendPrompt(session, prompt)
       .then((ack) => {
         if (ack.ok === false) throw new Error(ack.detail ?? "abgelehnt");
@@ -33,7 +34,7 @@ export function NotesPanel({ setId, title, session, screen, variant, width }: { 
       .finally(() => setBusy(false));
   };
   const copy = (): void => {
-    mockupsFrame().device.copy(prompt);
+    mockupsFrame.device.copy(prompt);
   };
 
   return (
