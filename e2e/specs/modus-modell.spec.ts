@@ -156,3 +156,15 @@ test.describe("Modus und Modell", () => {
     await expect(app.getByRole("combobox", { name: "Adapter", exact: true })).toHaveValue("pi");
   });
 });
+
+test("OpenCode Modellwechsel im nächsten Zug behält die Session", async ({ app, hub }) => {
+  const id = await hub.createSession({ adapter: "opencode", prompt: "Hallo" });
+  await hub.until(async () => (await hub.events(id)).some(e => e.type === "assistant"), "erste Antwort");
+  await app.goto(`${hub.origin}/#/sessions/${id}`);
+  const model = "opencode/big-pickle";
+  await app.getByLabel("Modell", { exact: true }).selectOption(model);
+  await hub.until(async () => (await hub.events(id)).some(e => e.payload.kind === "session.configured" && e.payload.model === model), "Modell gespeichert");
+  await app.getByPlaceholder("Antworten…").fill("PRUEFE_MODELL");
+  await app.getByRole("button", { name: "Senden" }).click();
+  await hub.until(async () => (await hub.events(id)).some(e => e.type === "assistant" && e.summary.includes(model) && e.summary.includes("(fortgesetzt)")), "neues Modell mit --session");
+});

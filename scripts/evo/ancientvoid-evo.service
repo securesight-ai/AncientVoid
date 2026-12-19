@@ -1,0 +1,8 @@
+[Unit]
+Description=AncientVoid Evo adapter bridge
+[Service]
+ExecStart=/usr/bin/node %h/.local/lib/ancientvoid-evo/bridge.mjs
+Restart=on-failure
+MemoryMax=512M
+[Install]
+WantedBy=default.target

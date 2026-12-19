@@ -235,3 +235,36 @@ Bewusst manuell auf dem Peer (User `securesight` / laufender Hub-Prozess):
 Der Hub-Prozess braucht Leserecht auf `halogen.log`; sonst bleiben Tokens/s
 „nicht gemeldet“, Queue aus `/health` trotzdem sichtbar. Kein Halogen-
 Dienstneustart nötig.
+
+## Evo über den Vermittler (P7 T7.5, P15 T15.2)
+
+Auf dem Hub-Rechner richtet `bash scripts/evo/install.sh` einmalig den
+Pi-Provider, die OpenCode-Ergänzung und zwei systemd-Benutzerdienste ein.
+Voraussetzungen sind ein funktionierendes `av-zugang ssh evo`, Node 22.18+,
+curl, die GGUF-Pfade aus [server.mjs](../scripts/evo/server.mjs) und
+`~/tools/llama-b13517` auf dem Evo. Vorhandene opencode.jsonc oder
+Pi-Erweiterungen gleichen Namens bleiben unangetastet. Dann den Provider
+aus `node scripts/evo/opencode.mjs` in die vorhandene Konfiguration übernehmen.
+
+In der App Pi oder OpenCode wählen und unter Modell nach `av-evo/` suchen.
+Der Hub hält den Katalog bis zu zehn Minuten vor. In der Session zwischen
+zwei Zügen wechseln. Erst die Anfrage lädt das Modell. Dieselbe Auswahl
+gilt für weitere Züge. Die CLI braucht bei langen Systemprompts auf CPU
+teils mehrere Minuten. Die Registrierung gilt für den Benutzer des Hubs.
+
+Die [Brücke](../scripts/evo/bridge.mjs) lauscht nur auf Loopback. Die
+Provider-Kennung ist öffentlich, kein Zugangsschutz gegenüber lokalen
+Benutzern. Nur auf einem vertrauenswürdigen Hub-Rechner betreiben.
+Der Vermittler überträgt Prompts per SSH zum privaten Unix-Socket.
+Der Evo serialisiert Starts, hält 16 GiB frei bei der Aufnahme und
+reserviert für Gemma, Ministral und Qwen4 jeweils 14, 17 und 41 GiB.
+Zusammen begrenzt systemd die verwalteten Prozesse auf 44 GiB ohne Swap.
+Nach fünf Minuten Leerlauf oder bei Platzbedarf enden eigene unbenutzte
+Prozesse. Halogen und ein bereits laufendes passendes Qwen4 auf Port
+8082 liegen außerhalb des Limits. Der Dienst beendet sie nie.
+Ein abgebrochener Download gehört erst nach vollständiger Installation
+und Speicherprüfung in den Katalog.
+
+Betrieb prüfen mit `systemctl --user status ancientvoid-evo`,
+`av-zugang ssh evo 'systemctl --user status ancientvoid-models'`,
+`pi --list-models` und `opencode models`.

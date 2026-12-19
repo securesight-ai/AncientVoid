@@ -22,7 +22,7 @@ type Fake = WorkerProcess & {
   gesendet: Record<string, unknown>[];
 };
 
-const BEANTWORDET = new Set(["get_state", "get_session_stats", "abort", "compact", "prompt", "steer"]);
+const BEANTWORDET = new Set(["set_model", "get_state", "get_session_stats", "abort", "compact", "prompt", "steer"]);
 
 function piProzess(): Fake {
   let stdout: ((chunk: string) => void) | undefined;
@@ -236,4 +236,23 @@ describe("pi im RPC-Modus — ein Prozess, Lenken mitten im Zug", () => {
     expect(einzug.midTurnInput).toBe(false);
     expect(einzug.promptDelivery).toBe("next-turn");
   });
+});
+
+it("Modellwechsel erreicht den laufenden RPC-Prozess zwischen Zügen", async () => {
+  const { adapter, ctx, prozesse } = sitzung("rpc");
+  const handle = await adapter.start({ adapter: "pi", project: "/tmp", prompt: "go" }, ctx);
+  const change = { kind: "configure", model: "av-evo/gemma-4-12b" } as const;
+  expect((await adapter.steer(handle, change, ctx)).ok).toBe(false);
+  prozesse[0]!.ereignis({ type: "agent_settled" });
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  expect((await adapter.steer(handle, change, ctx)).ok).toBe(true);
+  expect(prozesse[0]!.gesendet).toContainEqual(expect.objectContaining({ type: "set_model", provider: "av-evo", modelId: "gemma-4-12b" }));
+});
+
+it("Modellwechsel vor dem ersten Prompt erreicht den neuen Prozess", async () => {
+  const { adapter, ctx, gestartet } = sitzung("rpc");
+  const handle = await adapter.start({ adapter: "pi", project: "/tmp" }, ctx);
+  await adapter.steer(handle, { kind: "configure", model: "av-evo/qwen4-35b" }, ctx);
+  await adapter.steer(handle, { kind: "prompt", text: "go" }, ctx);
+  expect(gestartet[0]).toContain("av-evo/qwen4-35b");
 });
