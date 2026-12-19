@@ -1,3 +1,4 @@
+import type { ComponentChildren } from "preact";
 import { verlaufKurz } from "../domain/prompt-history.ts";
 import { tComposer } from "../i18n.ts";
 
@@ -7,8 +8,10 @@ export function ComposerHistory(props: {
   verlaufOffen: boolean;
   setVerlaufOffen: (v: boolean | ((o: boolean) => boolean)) => void;
   eintragNehmen: (eintrag: string) => void;
+  /** EPIC-P119 T119.2: was links vom Verlaufsknopf in derselben Zeile steht (etwa die Modus-/Modellwahl des Aufrufers). */
+  lead?: ComponentChildren;
 }) {
-  const { verlauf, verlaufIndex, verlaufOffen, setVerlaufOffen, eintragNehmen } = props;
+  const { verlauf, verlaufIndex, verlaufOffen, setVerlaufOffen, eintragNehmen, lead } = props;
   return (
     <div class="composer-history" data-testid="composer-history">
       {verlaufOffen ? (
@@ -45,6 +48,7 @@ export function ComposerHistory(props: {
         </div>
       ) : null}
       <div class="composer-history-bar">
+        {lead}
         <button
           type="button"
           class="history-toggle"

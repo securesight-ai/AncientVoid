@@ -25,6 +25,7 @@ export type ComposerViewModel = {
   adapter: string;
   project: string;
   extraActions?: ComponentChildren;
+  historyLead?: ComponentChildren;
   attachments?: ComposerAttachment[];
   onAttachmentsChange?: (next: ComposerAttachment[]) => void;
   hostId?: string | null;
@@ -140,6 +141,7 @@ export function ComposerView(m: ComposerViewModel) {
           verlaufOffen={m.verlaufOffen}
           setVerlaufOffen={m.setVerlaufOffen}
           eintragNehmen={m.eintragNehmen}
+          lead={m.historyLead}
         />
       ) : null}
       <textarea

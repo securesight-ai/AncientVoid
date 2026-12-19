@@ -76,9 +76,10 @@ export function SessionConfigure({
     <div class="session-configure">
       {modes.length > 0 && (
         <label>
-          {t("common.mode")}
+          <span class="lb">{t("common.mode")}</span>
           <select
             aria-label={t("common.mode")}
+            title={session.permissionMode ? (MODE_LABEL[session.permissionMode] ?? session.permissionMode) : t("common.mode")}
             disabled={busy}
             value={session.permissionMode ?? ""}
             onChange={(e) => void change({ permissionMode: (e.target as HTMLSelectElement).value })}
@@ -94,9 +95,9 @@ export function SessionConfigure({
       )}
       {canModel && (
         <label>
-          {t("common.model")}
+          <span class="lb">{t("common.model")}</span>
           {models.length > 0 ? (
-            <select aria-label={t("common.model")} disabled={busy} value={current} onChange={(e) => void change({ model: (e.target as HTMLSelectElement).value })}>
+            <select aria-label={t("common.model")} title={current || t("common.standard")} disabled={busy} value={current} onChange={(e) => void change({ model: (e.target as HTMLSelectElement).value })}>
               {!current && <option value="">{t("common.standard")}</option>}
               {current && !known && <option value={current}>{current}</option>}
               {models.map((m) => (
@@ -112,7 +113,7 @@ export function SessionConfigure({
       )}
       {once && (
         <label>
-          {tSession("session.turn_model_label")}
+          <span class="lb">{tSession("session.turn_model_label")}</span>
           <select
             aria-label={tSession("session.turn_model_label")}
             title={tSession("session.turn_model_hint")}

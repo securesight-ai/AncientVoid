@@ -40,6 +40,10 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
     />
   );
 
+  // EPIC-P119 T119.2: steht der Composer, teilt sich die Steuerung eine Zeile mit dem Verlaufsknopf
+  // (links die Wahlen, rechts „Verlauf“) — statt einer eigenen Zeile darunter. Ohne Composer bleibt sie, wo sie war.
+  const composerDa = showReply;
+
   return !tile?.only ? (
     <div class="dock-stack" ref={dockRef}>
       <div class="chat-dock-head">
@@ -59,7 +63,7 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
             </svg>
           </button>
         )}
-        {modelOnly && configure}
+        {modelOnly && !composerDa && configure}
         <button
           class="dock-toggle"
           type="button"
@@ -93,7 +97,7 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
         />
       )}
       <SessionApprovals sessionId={session.id} api={api} />
-      {!modelOnly && configure}
+      {!modelOnly && !composerDa && configure}
       {controlsFolded && turnModel && (
         <div class="composer-actions" data-testid="turn-model-prepared">
           <span class="badge waiting">{tSession("session.turn_model_prepared", { model: turnModel })}</span>
@@ -154,6 +158,7 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
               onAttachmentsChange={setReplyAttachments}
               hostId={session.hostId}
               sourceTarget={session.id}
+              historyLead={configure}
               extraActions={
                 <>
                   {running ? (
