@@ -144,6 +144,9 @@ export function usePushToTalk() {
       setError(tStt("stt.mic_lost"));
     };
     document.addEventListener("visibilitychange", notice);
+    // BUG-0421: Effekte laufen erst nach dem Zeichnen — ein Sperren davor (oder schon beim Start)
+    // sendet kein weiteres Ereignis. Der Stand beim Anhängen zählt deshalb mit.
+    if (document.visibilityState === "hidden") notice();
     const track = recorder.current?.track();
     track?.addEventListener("ended", lost);
     return () => {

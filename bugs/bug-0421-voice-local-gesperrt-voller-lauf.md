@@ -1,7 +1,7 @@
 ---
 id: BUG-0421
 slug: voice-local-gesperrt-voller-lauf
-status: open
+status: done
 severity: S3
 area: tests
 instance: dev
@@ -121,6 +121,10 @@ kein Code dieses Epics liegt im Pfad der Spracherkennung.
 
 ## Handoff
 
-- [ ] Datei im Index [`README.md`](README.md)
+- [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt ([#1445](https://github.com/securesight-ai/AncientVoid/issues/1445), URL in `forge:`)
-- [ ] offen lassen — kein Fix in diesem Lauf; `bugfix` übernimmt
+- [x] behoben (19.12.2026), siehe Abschnitt „Fix“
+
+## Fix
+
+Ursache: Der Listener auf `visibilitychange` hängt in einem Effekt, der nach dem Zeichnen läuft. Sperrt der Bildschirm davor (im vollen Lauf unter Last: das Ereignis vor dem Anhängen) oder schon beim Start, kommt kein weiteres Ereignis, und die Meldung bleibt aus. `use-push-to-talk.ts` prüft den Stand jetzt beim Anhängen mit. Test: `voice-local.spec.ts` „Bei schon verborgenem Dokument…“ erwartet die Meldung — ohne Fix rot, mit Fix 6/6 grün (`--repeat-each=3`, beide Fälle). Die Ursache ist aus dem Code und dem Zeitablauf abgeleitet; der Originalausfall im vollen Lauf wurde nicht erneut erzeugt.
