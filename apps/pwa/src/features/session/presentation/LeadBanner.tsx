@@ -12,6 +12,8 @@ import { tSession } from "../i18n.ts";
  * EPIC-P117 T117.15 (ADR-0155 §4): die Führung im Kopf der Session — führt, wechselt, abgegeben
  * (Ziel als Link) oder „Status unklar“ mit „Führung zurückholen“. Rückverweise Quelle ↔ Ziel sind
  * klickbar. Eine Session ohne Führungskette zeigt nichts.
+ * EPIC-P119 T119.5: auch eine einfache Übergabe („Übergeben…“, nur `handoverFrom`) zeigt hier nichts —
+ * sie führt, ohne je eine Führung übergeben zu bekommen; der ↪-Verweis im Kopf genügt.
  * EPIC-P117 T117.21 (ADR-0155 §5): ohne Verbindung steht der letzte bekannte Stand mit seiner Zeit da, und das
  * Zurückholen ist wie jeder Versand gesperrt.
  */
@@ -21,7 +23,7 @@ export function LeadBanner() {
   const missing = useLeadMissing(lead, api);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  if (lead.state === "leading" && !lead.linked) return null;
+  if (lead.state === "leading" && !lead.chain) return null;
   const unclear = missing || lead.unreadable > 0;
   const reclaim = async () => {
     setBusy(true);
