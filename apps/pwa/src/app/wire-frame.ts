@@ -311,13 +311,13 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
   }));
   use(wireNotificationsFeature({ sound: opts.settingsSound, registerShortcut: opts.registerShortcut }));
   use(wireDevicesFeature({ openPopout: popout, getHubStatus: hub.getHubStatus }));
-  wireNyxFeature({
+  use(wireNyxFeature({
     registerShortcut: opts.registerShortcut,
     sessionHash,
     openPopout: popout,
     DetachButton: (props) => Detach(props),
     approvals,
-  });
+  }));
   use(wireCommandsFeature({
     openContent,
     setOverviewFilter: requestOverviewFilter,
@@ -325,7 +325,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
   }));
   wirePageFeatures(use);
   wireAutomationsFeature({ getHubStatus: hub.getHubStatus, subscribeHubStatus: hub.subscribeHubStatus });
-  wireNewSessionFeature({
+  use(wireNewSessionFeature({
     getHubStatus: hub.getHubStatus,
     subscribeHubStatus: hub.subscribeHubStatus,
     composer: {
@@ -335,7 +335,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
       loadSelectedWorkflow: composer.loadSelectedWorkflow,
       rememberedSkill: composer.rememberedSkill,
     },
-  });
+  }));
   createOverviewFeature({
     api: createOverviewHttpClient(appHttp),
     hashes: {

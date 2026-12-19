@@ -5,8 +5,8 @@ import { createPortal } from "preact/compat";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { remoteHost } from "../../../shared/session/host.ts";
 import { decidableOnCard } from "../domain/decidable.ts";
-import { DetachButton, nyxApi, nyxApprovalsUi, nyxShell, openPopout } from "../application/frame.ts";
-import type { NyxApproval, NyxSession } from "../application/ports.ts";
+import { useNyxFrame } from "../application/frame-context.ts";
+import type { NyxApproval, NyxSession, NyxShell } from "../application/ports.ts";
 import { nyxSentence } from "../application/nyx-sentence.ts";
 import { NYX_SPRITE, nyxSummary, type NyxState, type NyxSummary } from "../domain/nyx-state.ts";
 import { projectName } from "../domain/project-name.ts";
@@ -49,8 +49,8 @@ export function NyxSprite({ state, size = 32 }: { state: NyxState; size?: number
 
 /** Wohin der Weg in die Session führt: im Hauptfenster der Hash, im eigenen Fenster ein Session-Fenster. */
 type OpenSession = (sessionId: string, hostId: string | null) => void;
-const openInApp: OpenSession = (sessionId, hostId) => {
-  location.hash = nyxShell().sessionHash(sessionId, hostId);
+const openInApp = (shell: NyxShell, sessionId: string, hostId: string | null): void => {
+  location.hash = shell.sessionHash(sessionId, hostId);
 };
 
 const sessionName = (s: NyxSession | undefined, req: NyxApproval) =>
@@ -58,16 +58,17 @@ const sessionName = (s: NyxSession | undefined, req: NyxApproval) =>
 
 /** Eine wartende Anfrage im Blatt: Frage mit Optionen, entscheidbare Freigabe — oder der Weg in die Session. */
 function NyxItem({ req, session, onDone, onOpen }: { req: NyxApproval; session: NyxSession | undefined; onDone: () => void; onOpen: OpenSession }) {
+  const nyxFrame = useNyxFrame();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const ui = nyxApprovalsUi();
+  const ui = nyxFrame.approvalsUi;
   const open = () => onOpen(req.sessionId, remoteHost(session?.hostId));
   const answer = async (decision: "approve" | "reject", answers?: Record<string, string>) => {
     setBusy(true);
     setError("");
     try {
       // Derselbe Weg wie Freigaben-Seite und Session (P21) — kein zweiter Antwortweg.
-      await nyxApi().decideApproval(req.id, decision, undefined, answers);
+      await nyxFrame.api.decideApproval(req.id, decision, undefined, answers);
       onDone();
     } catch (err) {
       setError(err instanceof Error ? err.message : tNyx("nyx.answer_failed"));
@@ -147,13 +148,14 @@ function NyxPanel({ online, sessions, approvals, onChanged, onOpen, actions, chi
  * Freigaben und Fragen über alle Sessions. Nyx' Satz ist eine feste Vorlage (nyx-state.ts), nie Agenten-Text.
  */
 export function NyxButton({ online, sessions, approvals, onChanged, details }: { details?: (close: () => void) => ComponentChildren; online: boolean; sessions: readonly NyxSession[]; approvals: readonly NyxApproval[]; onChanged: () => void }) {
+  const nyxFrame = useNyxFrame();
   const [open, setOpen] = useState(false);
   const { summary, sentence, queue } = useNyx(online, sessions, approvals);
   const button = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
     // Fokus rein/zurück übernimmt Sheet (useOverlayFocus). Esc: Registry + Sheet.
-    const off = nyxShell().registerShortcut("nyx.close", (e) => {
+    const off = nyxFrame.shell.registerShortcut("nyx.close", (e) => {
       e.preventDefault();
       setOpen(false);
     });
@@ -177,14 +179,14 @@ export function NyxButton({ online, sessions, approvals, onChanged, details }: {
               onChanged={onChanged}
               onOpen={(id, host) => {
                 setOpen(false);
-                openInApp(id, host);
+                openInApp(nyxFrame.shell, id, host);
               }}
               actions={
                 <>
                   <Button aria-label={t("common.close")} title={t("common.close")} onClick={() => setOpen(false)}>
                     ✕
                   </Button>
-                  <DetachButton target={{ kind: "nyx" }} label={tNyx("nyx.nyx")} onDetached={() => setOpen(false)} />
+                  <nyxFrame.DetachButton target={{ kind: "nyx" }} label={tNyx("nyx.nyx")} onDetached={() => setOpen(false)} />
                 </>
               }
             />
@@ -197,13 +199,14 @@ export function NyxButton({ online, sessions, approvals, onChanged, details }: {
 
 /** Nyx als eigenes Fenster: lädt Sessions und Freigaben selbst; der Weg in die Session öffnet ein Session-Fenster. */
 export function NyxWindow() {
+  const nyxFrame = useNyxFrame();
   const [sessions, setSessions] = useState<NyxSession[]>([]);
   const [approvals, setApprovals] = useState<NyxApproval[]>([]);
   const [online, setOnline] = useState(true);
   const [tick, setTick] = useState(0);
   useEffect(() => {
     let alive = true;
-    const client = nyxApi();
+    const client = nyxFrame.api;
     const load = async () => {
       try {
         const [fleet, pending] = await Promise.all([
@@ -232,7 +235,7 @@ export function NyxWindow() {
         sessions={sessions}
         approvals={approvals}
         onChanged={() => setTick((n) => n + 1)}
-        onOpen={(sessionId, hostId) => void openPopout({ kind: "session", sessionId, ...(hostId ? { hostId } : {}) })}
+        onOpen={(sessionId, hostId) => void nyxFrame.openPopout({ kind: "session", sessionId, ...(hostId ? { hostId } : {}) })}
       />
     </div>
   );

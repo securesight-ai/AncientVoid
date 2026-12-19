@@ -1,5 +1,6 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { newSessionFrame, useHubStatus } from "../application/frame.ts";
+import { useNewSessionFrame } from "../application/frame-context.ts";
+import { useHubStatus } from "../application/use-hub-status.ts";
 import { Sheet } from "../../../shared/ui/index.ts";
 import { CreateSession } from "./CreateSession.tsx";
 
@@ -13,9 +14,10 @@ import { CreateSession } from "./CreateSession.tsx";
  * der Seiten-Flow (App rendert CreateSession selbst).
  */
 export function NewSessionModal({ open, popView }: { open: boolean; popView: () => string | null | undefined }) {
+  const newSessionFrame = useNewSessionFrame();
   const hub = useHubStatus();
   const close = () => {
-    const { shell } = newSessionFrame();
+    const { shell } = newSessionFrame;
     location.hash = popView() ?? shell.dashboardHash();
   };
   return (
@@ -31,7 +33,7 @@ export function NewSessionModal({ open, popView }: { open: boolean; popView: () 
         adapters={hub.adapters}
         hosts={hub.hosts}
         onCreated={(session) => {
-          location.hash = newSessionFrame().shell.sessionHash(session.id, session.hostId);
+          location.hash = newSessionFrame.shell.sessionHash(session.id, session.hostId);
         }}
       />
     </Sheet>

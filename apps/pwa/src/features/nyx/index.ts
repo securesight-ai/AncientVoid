@@ -1,4 +1,3 @@
-import type { ComponentChildren } from "preact";
 import type {
   NyxApprovalsUi,
   NyxClient,
@@ -7,7 +6,9 @@ import type {
   PopoutResult,
   PopoutTarget,
 } from "./application/ports.ts";
-import { resetNyx, wireNyx } from "./application/frame.ts";
+import { h, type ComponentChildren, type VNode } from "preact";
+import type { NyxFrame } from "./application/frame.ts";
+import { NyxFrameContext } from "./application/frame-context.ts";
 import { NyxButton, NyxSprite, NyxWindow } from "./presentation/Nyx.tsx";
 
 /** D4: genau ein Parameter, alle Felder Pflicht. */
@@ -23,16 +24,19 @@ export interface NyxFeature {
   NyxButton: typeof NyxButton;
   NyxWindow: typeof NyxWindow;
   NyxSprite: typeof NyxSprite;
+  /** Setzt den Frame dieser App-Instanz für alle Komponenten des Moduls darunter. */
+  Provider: (props: { children?: ComponentChildren }) => VNode;
+  frame: NyxFrame;
 }
 
 export function createNyxFeature(deps: NyxFeatureDeps): NyxFeature {
-  resetNyx();
-  wireNyx({
+  const frame: NyxFrame = {
     api: deps.api,
     shell: deps.shell,
     approvalsUi: deps.approvalsUi,
     openPopout: deps.openPopout,
     DetachButton: deps.DetachButton,
-  });
-  return { NyxButton, NyxWindow, NyxSprite };
+  };
+  const Provider = ({ children }: { children?: ComponentChildren }) => h(NyxFrameContext.Provider, { value: frame }, children) as VNode;
+  return { NyxButton, NyxWindow, NyxSprite, Provider, frame };
 }
