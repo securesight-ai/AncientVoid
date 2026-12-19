@@ -1,11 +1,6 @@
 [
   "apps/pwa/src/features/desktop/presentation/DesktopPage.tsx Nachinjektion setDesktopApi desktopApi 50bc868340cc89ef",
   "apps/pwa/src/features/fabric/presentation/FabricPane.tsx Nachinjektion setFabricApi fabricApi efc1f66337b13102",
-  "apps/pwa/src/features/overview/application/filter.ts Modulspeicher subscribeOverviewFilter listeners.add 462ba51eb8fc331c",
-  "apps/pwa/src/features/overview/application/filter.ts Modulspeicher subscribeOverviewFilter listeners.delete ed7e128f06b6f366",
-  "apps/pwa/src/features/overview/application/frame.ts Modulvariable - fieldRegistrar c0dfa4ce7a644054",
-  "apps/pwa/src/features/overview/application/frame.ts Modulvariable - wired b406e38d7de5b50b",
-  "apps/pwa/src/features/overview/application/frame.ts Nachinjektion bindOverviewRegisterField fieldRegistrar bf544c16102961e7",
   "apps/pwa/src/features/session/application/code-search-request.ts Modulspeicher subscribeCodeSearch listeners.add 462ba51eb8fc331c",
   "apps/pwa/src/features/session/application/code-search-request.ts Modulspeicher subscribeCodeSearch listeners.delete ed7e128f06b6f366",
   "apps/pwa/src/features/session/application/event-blobs.ts Modulspeicher fetchEventBlob caches.set 7f2a6da81c2839a5",

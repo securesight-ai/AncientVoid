@@ -74,7 +74,6 @@ import { Button } from "../shared/ui/index.ts";
 import { remoteHost } from "../shared/session/host.ts";
 import { getHubStatus, publishHubStatus, subscribeHubStatus } from "./shell/hub-status.ts";
 import { fileHash, forgeHash, gitHash, graphHash, pageHash, sessionHash, vaultFileHash, vaultKnowledgeHash } from "./route.ts";
-import { requestOverviewFilter } from "../features/overview/application/filter.ts";
 import { requestCodeSearch } from "../features/session/application/code-search-request.ts";
 import { DetachButton } from "./windows/DetachButton.tsx";
 import { PhoneWindowMenuItem } from "./windows/PhoneWindows.tsx";
@@ -319,7 +318,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
   }));
   use(wireCommandsFeature({
     openContent,
-    setOverviewFilter: requestOverviewFilter,
+    setOverviewFilter: (filter) => overview.setFilter(filter),
     requestCodeSearch,
   }));
   wirePageFeatures(use);
@@ -335,7 +334,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
       rememberedSkill: composer.rememberedSkill,
     },
   }));
-  createOverviewFeature({
+  const overview = use(createOverviewFeature({
     api: createOverviewHttpClient(appHttp),
     hashes: {
       graph: graphHash,
@@ -348,9 +347,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
       subscribe: subscribeFirstApproval,
     },
     shell: {
-      registerField: () => {
-        throw new Error("overview registerField not bound — App muss bindOverviewRegisterField aufrufen");
-      },
+      registerField: (id, field) => registerField(id as "session_filter", field),
       registerShortcut: opts.registerShortcut,
       seen: { key: seenKey, init: initSeen, isUnseen },
       sessionPlan: (session) => {
@@ -385,7 +382,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
       openFilesRoot: files.requestOpenRoot,
       renderVcsRail: (props) => h(vcs.VcsRail, props),
     },
-  });
+  }));
   wireSettingsFeature({
     openPopout: popout,
     asWindowTarget,
