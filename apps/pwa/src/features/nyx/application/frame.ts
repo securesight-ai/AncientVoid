@@ -9,7 +9,6 @@ import type {
   PopoutResult,
   PopoutTarget,
 } from "./ports.ts";
-export type { PopoutResult, PopoutTarget } from "./ports.ts";
 export type NyxFrame = {
   api: NyxClient;
   shell: NyxShell;

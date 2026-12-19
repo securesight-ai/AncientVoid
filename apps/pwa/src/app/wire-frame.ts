@@ -164,7 +164,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
       class: props.class,
     });
 
-  const stt = wireSttFeature({ push: (text, origin) => opts.clipboard.shelf.pushShelf(text, origin as never) });
+  const stt = use(wireSttFeature({ push: (text, origin) => opts.clipboard.shelf.pushShelf(text, origin as never) }));
   const clipboard = createClipboardFeature({
     ...opts.clipboard,
     paste: stt,

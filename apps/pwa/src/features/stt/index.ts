@@ -1,5 +1,7 @@
-import { resetStt, wireStt, type SttFrame } from "./application/frame.ts";
-import { discardReplay, reRecognize } from "./application/replay.ts";
+import { h, type ComponentChildren, type VNode } from "preact";
+import type { SttFrame } from "./application/frame.ts";
+import { SttFrameContext } from "./application/frame-context.ts";
+import { createReplayActions, type ReplayActions } from "./application/replay.ts";
 import { NyxFab } from "./presentation/NyxFab.tsx";
 
 /** D4: genau ein Parameter, alle Felder Pflicht. */
@@ -14,12 +16,15 @@ export interface SttFeatureDeps {
 export interface SttFeature {
   NyxFab: typeof NyxFab;
   pasteTranscript: SttFrame["paste"]["pasteTranscript"];
-  reRecognize: typeof reRecognize;
-  discardReplay: typeof discardReplay;
+  reRecognize: ReplayActions["reRecognize"];
+  discardReplay: ReplayActions["discardReplay"];
+  /** Setzt den Frame dieser App-Instanz für die Komponenten des Moduls darunter. */
+  Provider: (props: { children?: ComponentChildren }) => VNode;
+  frame: SttFrame;
 }
 
 export function createSttFeature(deps: SttFeatureDeps): SttFeature {
-  resetStt();
-  wireStt({ engine: deps.engine, mode: deps.mode, paste: deps.paste, replays: deps.replays, registerShortcut: deps.registerShortcut });
-  return { NyxFab, pasteTranscript: deps.paste.pasteTranscript, reRecognize, discardReplay };
+  const frame: SttFrame = { engine: deps.engine, mode: deps.mode, paste: deps.paste, replays: deps.replays, registerShortcut: deps.registerShortcut };
+  const Provider = ({ children }: { children?: ComponentChildren }) => h(SttFrameContext.Provider, { value: frame }, children) as VNode;
+  return { NyxFab, pasteTranscript: deps.paste.pasteTranscript, ...createReplayActions(frame), Provider, frame };
 }
