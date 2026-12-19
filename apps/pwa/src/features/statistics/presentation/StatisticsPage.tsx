@@ -1,5 +1,6 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { statisticsFrame } from "../application/frame.ts";
+import type { StatisticsFrame } from "../application/frame.ts";
+import { useStatisticsFrame } from "../application/frame-context.ts";
 import { AiMetricsPage } from "./AiMetricsPage.tsx";
 import { HostsPage } from "./HostsPage.tsx";
 import { InferencePage } from "./InferencePage.tsx";
@@ -19,7 +20,7 @@ import { tStatistics } from "../i18n.ts";
 /** BUG-0257: Reiter der einen Analyse-Seite — URL ist der Zustand (route.ts). */
 export type StatTab = "statistik" | "hosts" | "metriken" | "inferenz" | "evaluation";
 
-const statTabs = (hashes: ReturnType<typeof statisticsFrame>["hashes"]): readonly { id: StatTab; label: string; hash: string }[] => [
+const statTabs = (hashes: StatisticsFrame["hashes"]): readonly { id: StatTab; label: string; hash: string }[] => [
   { id: "statistik", label: t("dock.statistics"), hash: hashes.statistik },
   { id: "hosts", label: tStatistics("statistics.tab"), hash: hashes.hosts },
   { id: "metriken", label: t("dock.aimetrics"), hash: hashes.metriken },
@@ -34,7 +35,8 @@ const statTabs = (hashes: ReturnType<typeof statisticsFrame>["hashes"]): readonl
  * (`#/statistik/<tab>`), Altlinks leitet route.ts um.
  */
 export function StatisticsPage({ tab = "statistik" }: { tab?: StatTab }) {
-  const { hashes, evaluationTab } = statisticsFrame();
+  const statisticsFrame = useStatisticsFrame();
+  const { hashes, evaluationTab } = statisticsFrame;
   return (
     <>
       <div class="stat-tabs" role="tablist" aria-label={t("dock.statisticsTitle")}>

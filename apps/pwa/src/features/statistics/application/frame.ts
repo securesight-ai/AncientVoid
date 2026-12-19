@@ -1,6 +1,7 @@
+/** P112 T112.126 — Frame des Moduls statistics: injizierte Ports. Die Instanz entsteht in `createStatisticsFeature` und
+ * erreicht die Komponenten über den Context der Präsentation (je App-Instanz, kein Modulzustand). */
 import type { ComponentChildren } from "preact";
 import type { StatisticsApi, StatisticsStore } from "./ports.ts";
-
 export interface StatisticsFrame {
   api: StatisticsApi;
   store: StatisticsStore;
@@ -10,19 +11,4 @@ export interface StatisticsFrame {
   evaluationTab: () => ComponentChildren;
   /** Text als Datei anbieten. */
   download: (name: string, text: string, type: string) => void;
-}
-
-let frame: StatisticsFrame | null = null;
-
-export function wireStatistics(next: StatisticsFrame): void {
-  frame = next;
-}
-
-export function resetStatistics(): void {
-  frame = null;
-}
-
-export function statisticsFrame(): StatisticsFrame {
-  if (!frame) throw new Error("Statistik-Feature ist nicht verdrahtet");
-  return frame;
 }

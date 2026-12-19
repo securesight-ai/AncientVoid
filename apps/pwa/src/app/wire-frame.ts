@@ -285,17 +285,17 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
   });
   createStatusFeature({ api: createStatusHttpClient(appHttp) });
   createFabricFeature({ api: createFabricHttpClient(appHttp) });
-  const evaluation = createEvaluationFeature({
+  const evaluation = use(createEvaluationFeature({
     api: createEvaluationHttpClient(appHttp),
     shell: { sessionHash },
-  });
+  }));
   setStatisticsEvaluationTab(() => h(evaluation.EvaluationPage, {}));
-  createReleaseNotesFeature({
+  use(createReleaseNotesFeature({
     api: createReleaseNotesHttpClient(appHttp),
     renderMarkdown: (props) => h(Markdown, props),
-  });
-  createFleetFeature({ api: createFleetHttpClient(appHttp) });
-  createPentestFeature({ api: createPentestHttpClient(appHttp) });
+  }));
+  use(createFleetFeature({ api: createFleetHttpClient(appHttp) }));
+  use(createPentestFeature({ api: createPentestHttpClient(appHttp) }));
   createTeamFeature({ api: createTeamHttpClient(appHttp) });
   wireAccessFeature({ copyPath: opts.accessCopyPath });
   createDesktopFeature({ api: createDesktopHttpClient(appHttp) });
