@@ -777,6 +777,7 @@ Die Zahlen beziehen sich auf `acacf772` und dienen der Planung.
 - **AC-P112-11** Im Hub gibt es weder `io-defaults.ts` noch `crypto-defaults.ts`. In `application/` verbleiben weder `.prepare(` noch `process.kill`.
 - **AC-P112-12** Öffentliche SessionsApi ohne Interna und späte Bindungen, K7/K8 mit Messbelegen innerhalb der bisherigen Grenzen. Entscheidung zur PWA dokumentiert.
 - **AC-P112-13** Zwei aufeinanderfolgende erfolgreiche Nightly-Läufe auf main mit Links und Commit-IDs belegt.
+  Beleg (18.12.2026, beide `schedule` auf `main`, success): [Lauf 10:46](https://github.com/securesight-ai/AncientVoid/actions/runs/50279213642) bei `4cf39f86`, [Lauf 20:46](https://github.com/securesight-ai/AncientVoid/actions/runs/50385093836) bei `cad9cd8d`.
 
 ## 6. Premortem
 
