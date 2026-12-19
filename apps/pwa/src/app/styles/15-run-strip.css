@@ -10,6 +10,21 @@
   font-size: var(--text-sm);
   container-type: inline-size;
 }
+/* EPIC-P119 T119.3: Sprung „neu“ und Run-Leiste teilen sich eine Zeile — die Leiste schrumpft
+ * und bricht ihre Chips um, der Sprung bleibt ganz und steht oben rechts. Ohne Sprung steht
+ * die Leiste allein; im niedrigen Querformat gilt 50-short-viewport.css. */
+.run-strip-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.run-strip-row > .run-strip {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.run-strip-row > .chip.new-jump {
+  flex: none;
+}
 .run-details + .status-line {
   margin-top: 4px;
 }

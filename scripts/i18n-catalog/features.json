@@ -9529,6 +9529,12 @@
       "en": "New since your last visit"
     },
     {
+      "key": "session.new_since_last_visit_short",
+      "match": "{n} neu",
+      "de": "{n} neu",
+      "en": "{n} new"
+    },
+    {
       "key": "session.new_title",
       "match": "Neuer Titel",
       "de": "Neuer Titel",
