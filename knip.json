@@ -55,6 +55,7 @@
     "apps/broker": {
       "entry": [
         "src/main.ts",
+        "src/enrollment-server.ts",
         "src/client.ts"
       ]
     },

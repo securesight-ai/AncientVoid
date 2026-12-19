@@ -110,7 +110,7 @@ export class Broker {
 
   private async load(): Promise<void> {
     const marks = await Promise.all(
-      [secretsFile(this.options.configDir), rulesFile(this.options.configDir)].map((path) =>
+      [this.options.configDir + "/mobile", secretsFile(this.options.configDir), rulesFile(this.options.configDir)].map((path) =>
         stat(path).then((s) => `${s.mtimeMs}:${s.size}:${s.ino}`, () => "-"),
       ),
     );

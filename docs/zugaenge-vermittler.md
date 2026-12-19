@@ -209,3 +209,41 @@ av-zugang umzug ~/projekt/.env  # dieselbe Frage für andere alte Dateien
   `journalctl -u ancientvoid-broker.service`. Der Aufruf geht nur unter dem beim
   Installieren genannten Konto.
 - `Problem:`-Zeilen nennen Regel oder Zeilennummer, nie einen Wert.
+
+## Optionale Eingabe im Chat (P97)
+
+Das Formular läuft auf einem getrennten HTTPS-Host. Es zeigt nur fehlende
+Namen bereits geprüfter Regeln. Es erstellt keine Ziele oder sudo-Regeln.
+Ein vorhandener Schlüssel wird nie überschrieben. Nach dem Speichern übernimmt
+der Vermittler den Eintrag beim nächsten Prüfzyklus. Im Chat die Arbeit gezielt
+fortsetzen. Keine automatische Wiederholung von Befehlen.
+
+Einmalig durch die Administration aus der geprüften Root-Kopie einrichten.
+Die normale Installation aktualisiert die Unit, aktiviert sie aber nicht.
+
+1. Separaten Hostnamen im privaten Netz mit eigenem TLS-Zertifikat und Port
+   über 1023 bereitstellen. Unter `/etc/ancientvoid-broker` liegen `entry.key`,
+   `entry.pem` (inklusive Kette) und `devices-ca.pem` (eigene CA nur für
+   berechtigte Geräte), root:av-broker, 0640. Dem Handy ein Client-Zertifikat
+   dieser CA provisionieren. Der CA-Schlüssel bleibt offline.
+2. In `entry.conf` im selben Ordner zwei Zeilen setzen, etwa
+   `AV_ENTRY_ORIGIN=https://eingabe.example.org:8443` und
+   `AV_HUB_ORIGIN=https://hub.example.org`. Keine Pfade oder abschließenden
+   Schrägstriche. Den Dienst direkt auf der privaten Adresse betreiben.
+3. Als Administrator `install -d -o av-broker -g av-broker -m 0700 /etc/ancientvoid-broker/mobile`
+   und nach Aktualisierung des Vermittlers
+   `systemctl enable --now ancientvoid-enrollment.service` ausführen.
+4. Die PWA mit `VITE_AV_ENTRY_ORIGIN` gleich der Eingabe-Origin bauen. Im
+   lokalen Chat „Zugang sicher hinterlegen“ aufklappen. Nur das eingebettete
+   Formular verwenden. Bei abgewiesenem Zertifikat die Gerätefreigabe prüfen.
+5. Zum Widerruf eines Wertes die entsprechende Datei in `mobile/` als
+   Administrator entfernen. Ein Wert in `secrets.env` hat Vorrang. Beim
+   Entfernen der Regel auch die mobile Datei entfernen, sonst würde die
+   Wiederverwendung desselben Namens den Zugang erneut aktivieren.
+   Bei Geräteverlust den Eingabedienst stoppen und die Geräte-CA wechseln.
+
+Der Hub erhält keinen Schreibzugriff auf den Vermittler. Die Eingabe ist eine
+Erweiterung der in ADR-0139 verworfenen Weboberfläche mit eigener
+Geräteauthentifizierung. Der Dienst akzeptiert nur gegenseitig authentisiertes
+TLS und Formulare seiner eigenen Origin. Die PWA muss vertrauenswürdig sein,
+da eine manipulierte Seite das Formular nachahmen könnte.

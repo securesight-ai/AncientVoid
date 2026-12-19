@@ -266,6 +266,11 @@ export function parseRules(source: string): { rules: Rules; problems: string[] }
 export const secretsFile = (directory: string): string => join(directory, "secrets.env");
 export const rulesFile = (directory: string): string => join(directory, "rules.json");
 
+export function ruleSecrets(rules: Rules): string[] {
+  return [...new Set([...rules.http.values(), ...rules.postgres.values(), ...rules.ssh.values()]
+    .flatMap(rule => rule.secret ? [rule.secret] : []))];
+}
+
 export async function readConfig(directory: string): Promise<BrokerConfig> {
   const problems: string[] = [];
   const read = async (path: string): Promise<string | null> => {
@@ -281,5 +286,15 @@ export async function readConfig(directory: string): Promise<BrokerConfig> {
   for (const line of badLines) problems.push(`secrets.env Zeile ${line} ist kein NAME=wert`);
   const parsed = ruleText === null ? { rules: parseRules("{}").rules, problems: [] } : parseRules(ruleText);
   const secrets = new Map([...entries].filter(([, value]) => value !== ""));
+  for (const name of ruleSecrets(parsed.rules)) {
+    if (secrets.has(name)) continue;
+    try {
+      const value = await readFile(join(directory, "mobile", name), "utf8");
+      if (value.trim() && value.length <= 4096 && !/[\r\n\0]/.test(value)) secrets.set(name, value);
+      else problems.push("Ungültiger mobiler Wert für " + name);
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== "ENOENT") problems.push("Mobiler Wert nicht lesbar für " + name);
+    }
+  }
   return { directory, secrets, rules: parsed.rules, problems: [...problems, ...parsed.problems] };
 }

@@ -17,6 +17,7 @@ const de = {
     "Der Zugang {name} in {path} fehlt. Erklär mir in kurzen Schritten, was ich tun soll: woher ich den Wert bekomme, wie ich ihn dort eintrage und wie wir prüfen, dass er ankommt. Frag mich nie nach dem Wert selbst.",
   "session.access_check": "Den Eintrag {name} in dieser Datei prüfen:",
   "session.access_enter": "Trage {name} von Hand in diese Datei ein:",
+  "session.access_entry": "Zugang sicher hinterlegen",
   "session.access_failed": "Zugang scheiterte",
   "session.access_key_file":
     "Ein privater Schlüssel gehört in eine eigene Datei, nicht in den Chat.",
@@ -529,6 +530,7 @@ const en: Record<keyof typeof de, string> = {
     "The access {name} in {path} is missing. Explain in a few steps what I should do: where to get the value, how to enter it there, and how we check that it arrives. Never ask me for the value itself.",
   "session.access_check": "Check the entry {name} in this file:",
   "session.access_enter": "Enter {name} into this file by hand:",
+  "session.access_entry": "Save credential securely",
   "session.access_failed": "Access failed",
   "session.access_key_file": "A private key belongs in a file of its own, not in the chat.",
   "session.access_needed": "Access missing",
