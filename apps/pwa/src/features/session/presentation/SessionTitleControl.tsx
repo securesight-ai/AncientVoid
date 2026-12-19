@@ -1,13 +1,19 @@
 
 
 import { t } from "../../../shared/i18n/index.ts";
+
 import { projectName } from "../domain/project-name.ts";
-import { touchField } from "../application/shell-kit.ts";
+
 import { Button } from "../../../shared/ui/index.ts";
+
 import { useViewModel } from "./use-view-model.ts";
+
 import { tSession } from "../i18n.ts";
+import { useSessionFrame } from "../application/frame-context.ts";
+
 
 export function SessionTitleControl() {
+  const sessionFrame = useSessionFrame();
   const {
     session,
     record,
@@ -30,7 +36,7 @@ export function SessionTitleControl() {
         aria-label={tSession("session.new_title")}
         value={titleDraft}
         maxLength={80}
-        onFocus={() => touchField("session_title")}
+        onFocus={() => sessionFrame.shell.touchField("session_title")}
         onInput={(e) => setTitleDraft((e.target as HTMLInputElement).value)}
       />
       <Button type="submit" variant="primary">

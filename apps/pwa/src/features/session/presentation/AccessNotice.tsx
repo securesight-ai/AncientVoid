@@ -1,9 +1,11 @@
 import { type NormalizedEvent } from "../../../shared/session/ws.ts";
 import { accessInstructionPrompt, accessPurposeLabel } from "./access-instruction.ts";
 import type { AccessKind } from "@ancientvoid/contracts";
-import { sessionDevice, openNewSession } from "../application/frame.ts";
 import { CopyButton } from "./CopyButton.tsx";
 import { tSession } from "../i18n.ts";
+import type { SessionFrame } from "../application/frame.ts";
+import { useSessionFrame } from "../application/frame-context.ts";
+
 
 interface Access {
   kind: "access.needed" | "access.secret_seen";
@@ -26,14 +28,15 @@ export function accessNoticeOf(event: NormalizedEvent): Access | null {
 
 /** Der Anleitungsknopf: dasselbe Prefill wie die Suche — Formular öffnet
  * vorbefüllt, den Start betätigt der Mensch selbst. */
-function askAgentForInstructions(notice: Access, project: string | undefined): void {
-  sessionDevice().preselectPrompt(accessInstructionPrompt(notice));
-  if (project) sessionDevice().preselectProject(project);
-  openNewSession();
+function askAgentForInstructions(sessionFrame: SessionFrame, notice: Access, project: string | undefined): void {
+  sessionFrame.device.preselectPrompt(accessInstructionPrompt(notice));
+  if (project) sessionFrame.device.preselectProject(project);
+  sessionFrame.openNewSession();
 }
 
 /** EPIC-P97: where to enter the access by hand — path and entry name, never a value. */
 export function AccessNotice({ event, notice, time, project }: { event: NormalizedEvent; notice: Access; time: string; project?: string }) {
+  const sessionFrame = useSessionFrame();
   const keyFile = notice.name === "PRIVATE_KEY";
   const purpose = accessPurposeLabel(notice.access);
   const title =
@@ -61,7 +64,7 @@ export function AccessNotice({ event, notice, time, project }: { event: Normaliz
           <CopyButton text={notice.path} />
         </>
       )}
-      <button type="button" class="link-btn access-ask" onClick={() => askAgentForInstructions(notice, project)}>
+      <button type="button" class="link-btn access-ask" onClick={() => askAgentForInstructions(sessionFrame, notice, project)}>
         {tSession("session.access_ask")}
       </button>
     </div>

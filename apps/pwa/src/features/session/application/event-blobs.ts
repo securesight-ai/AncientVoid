@@ -3,12 +3,14 @@ import { isOffloaded, withBlobPayload } from "../domain/event-text.ts";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import type { SessionClient } from "./ports.ts";
 
-const caches = new WeakMap<object, Map<string, Promise<string>>>();
+/** Der Abruf-Speicher gehört dem Client (je App-Instanz, nie dem Modul). */
+const BLOB_CACHE = Symbol("eventBlobCache");
+type WithBlobCache = { [BLOB_CACHE]?: Map<string, Promise<string>> };
 
 /** Blob-Abruf über SessionClient.eventBlob; gleiche Refs teilen eine Anfrage. */
 export function fetchEventBlob(api: Pick<SessionClient, "eventBlob">, event: NormalizedEvent): Promise<string> {
-  let cache = caches.get(api);
-  if (!cache) caches.set(api, (cache = new Map()));
+  const holder = api as WithBlobCache;
+  const cache = (holder[BLOB_CACHE] ??= new Map());
   const key = `${event.sessionId}:${event.blobRef}`;
   const hit = cache.get(key);
   if (hit) return hit;

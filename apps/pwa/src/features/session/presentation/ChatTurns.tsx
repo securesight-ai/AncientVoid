@@ -12,8 +12,9 @@ import { toolImageHits, type SessionRef } from "../domain/tool-image.ts";
 import { ArtifactCards } from "./Artifacts.tsx";
 import { fileHash } from "../domain/session-link.ts";
 import type { FileLinkContext } from "../../../shared/ui/index.ts";
-import { sessionDevice } from "../application/frame.ts";
 import { tSession } from "../i18n.ts";
+import { useSessionFrame } from "../application/frame-context.ts";
+
 
 /**
  * EPIC-P43 T43.4: der Chat in Zügen (turns.ts). Laufende Arbeit steht offen, der laufende Schritt
@@ -72,11 +73,12 @@ export function ChatTurns({
   /** EPIC-P92: Ergebnis im Datei-Tab öffnen (ohne Pfad: nur den Tab — „+N weitere"). */
   onOpenFile?: (path?: string) => void;
 }) {
-  const [choices, setChoices] = useState(() => sessionDevice().readTurnFolds(sessionId));
+  const sessionFrame = useSessionFrame();
+  const [choices, setChoices] = useState(() => sessionFrame.device.readTurnFolds(sessionId));
   const toggle = (key: string, open: boolean) => {
     setChoices((prev) => {
       const next = { ...prev, [key]: open };
-      sessionDevice().writeTurnFolds(sessionId, next);
+      sessionFrame.device.writeTurnFolds(sessionId, next);
       return next;
     });
   };

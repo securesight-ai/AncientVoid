@@ -9,7 +9,6 @@ import { createNewSessionHttpClient } from "../features/new-session/infrastructu
 import { createNewSessionDrafts } from "../features/new-session/infrastructure/prefill.ts";
 import type { NewSessionHubStatus, NewSessionKit } from "../features/new-session/application/ports.ts";
 import { loopsFeature } from "./wire-loops.ts";
-import { takeHandOver } from "../features/session/application/frame.ts";
 import { consumeSources, sourcesBlock, sourcesOf } from "./sources.ts";
 import { pageHash, sessionHash } from "./route.ts";
 import { takeShareInbox } from "./share-inbox.ts";
@@ -25,6 +24,7 @@ function HostScope({ children }: Parameters<NewSessionKit["HostScope"]>[0]) {
 /** Einmal aus wirePwaFrame. */
 export function wireNewSessionFeature(opts: {
   getHubStatus: () => NewSessionHubStatus;
+  takeHandOver: NonNullable<Parameters<typeof createNewSessionFeature>[0]["intake"]>["takeHandOver"];
   subscribeHubStatus: (fn: () => void) => () => void;
   composer: Pick<NewSessionKit, "Composer" | "SkillPicker" | "createHttpClient" | "loadSelectedWorkflow" | "rememberedSkill">;
 }): ReturnType<typeof createNewSessionFeature> {
@@ -32,7 +32,7 @@ export function wireNewSessionFeature(opts: {
     api: createNewSessionHttpClient(appHttp),
     drafts: createNewSessionDrafts(),
     intake: {
-      takeHandOver,
+      takeHandOver: opts.takeHandOver,
       takeShareInbox,
       sourcesOf,
       consumeSources: (target, submitted) => consumeSources(target, submitted as Parameters<typeof consumeSources>[1]),

@@ -1,26 +1,27 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { readStatusNote, saveStatusNote, subscribeOpenStatusNote, subscribeStatusNotes } from "../application/status-notes.ts";
-import { sessionDevice } from "../application/frame.ts";
 import { tSession } from "../i18n.ts";
+import { useSessionFrame } from "../application/frame-context.ts";
+
 
 /** Persönliche Arbeitsnotiz; getrennt vom belegten Laufzeitstatus, gerätelokal wie Entwürfe. */
 export function StatusNote({ sessionId }: { sessionId: string }) {
-  const [text, setText] = useState(() => readStatusNote(sessionId));
+  const sessionFrame = useSessionFrame();
+  const [text, setText] = useState(() => sessionFrame.statusNotes.read(sessionId));
   const panel = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLTextAreaElement>(null);
   const [error, setError] = useState("");
   useEffect(() => {
-    const sync = () => setText(readStatusNote(sessionId));
+    const sync = () => setText(sessionFrame.statusNotes.read(sessionId));
     sync();
     const open = () => {
-      if (!sessionDevice().takeOpenStatusNote(sessionId)) return;
+      if (!sessionFrame.device.takeOpenStatusNote(sessionId)) return;
       const menu = panel.current?.closest<HTMLDetailsElement>(".session-menu");
       if (menu) menu.open = true;
       input.current?.focus();
     };
     open();
-    const offOpen = subscribeOpenStatusNote(open);
-    const offNotes = subscribeStatusNotes(sync);
+    const offOpen = sessionFrame.statusNotes.subscribeOpen(open);
+    const offNotes = sessionFrame.statusNotes.subscribe(sync);
     window.addEventListener("storage", sync);
     return () => {
       offOpen();
@@ -33,7 +34,7 @@ export function StatusNote({ sessionId }: { sessionId: string }) {
     <label>{tSession("session.fachliche_statusnotiz")}<textarea ref={input} aria-label={tSession("session.fachliche_statusnotiz")} maxLength={400} rows={2} value={text} onInput={e => {
       const next = e.currentTarget.value;
       setText(next);
-      try { saveStatusNote(sessionId, next); setError(""); } catch { setError(tSession("session.note_save_failed")); }
+      try { sessionFrame.statusNotes.save(sessionId, next); setError(""); } catch { setError(tSession("session.note_save_failed")); }
     }} /></label>
     <span class="dim">{tSession("session.own_note_not_sent")}</span>
     {error && <p role="alert">{error}</p>}

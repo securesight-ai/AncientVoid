@@ -17,7 +17,7 @@ import { wireApprovalsFeature } from "./wire-approvals.ts";
 import { wireCodeFeature } from "./wire-code.ts";
 import { wireCommandsFeature } from "./wire-commands.ts";
 import { wireNyxFeature } from "./wire-nyx.ts";
-import { wireSessionFrame } from "../features/session/application/frame.ts";
+import { createSessionFeature } from "../features/session/index.ts";
 import type {
   PushDevicePort,
   SoundPort,
@@ -74,7 +74,6 @@ import { Button } from "../shared/ui/index.ts";
 import { remoteHost } from "../shared/session/host.ts";
 import { getHubStatus, publishHubStatus, subscribeHubStatus } from "./shell/hub-status.ts";
 import { fileHash, forgeHash, gitHash, graphHash, pageHash, sessionHash, vaultFileHash, vaultKnowledgeHash } from "./route.ts";
-import { requestCodeSearch } from "../features/session/application/code-search-request.ts";
 import { DetachButton } from "./windows/DetachButton.tsx";
 import { PhoneWindowMenuItem } from "./windows/PhoneWindows.tsx";
 import { pointerOutside } from "./windows/drag.ts";
@@ -226,7 +225,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     subscribeHubStatus: hub.subscribeHubStatus,
   }));
 
-  wireSessionFrame({
+  const session = use(createSessionFeature({
     openContent,
     openPopout: popout,
     postWindowMessage: (msg) => postWindowMessage(msg as Parameters<typeof postWindowMessage>[0]),
@@ -266,7 +265,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
         }),
     },
     ...hub,
-  });
+  }));
 
   use(createVaultFeature({
     api: createVaultHttpClient(appHttp),
@@ -319,11 +318,13 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
   use(wireCommandsFeature({
     openContent,
     setOverviewFilter: (filter) => overview.setFilter(filter),
-    requestCodeSearch,
+    requestCodeSearch: session.requestCodeSearch,
+    statusNotes: session.statusNotes,
   }));
   wirePageFeatures(use);
   use(wireAutomationsFeature({ getHubStatus: hub.getHubStatus, subscribeHubStatus: hub.subscribeHubStatus }));
   use(wireNewSessionFeature({
+    takeHandOver: session.frame.device.takeHandOver,
     getHubStatus: hub.getHubStatus,
     subscribeHubStatus: hub.subscribeHubStatus,
     composer: {
