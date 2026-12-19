@@ -109,6 +109,14 @@ export function redirectLegacyStatHash(hash: string): string | null {
   return hit ? `#/statistik/${hit[1]}` : null;
 }
 
+/** BUG-0426: warum eine Session-Adresse nicht öffnete — 404 heißt gelöscht, alles andere
+ * (Netz, Hub aus) heißt nicht erreichbar. Die Übersicht sagt es, statt stumm zu wechseln. */
+export type SessionLoadFailure = "gone" | "unreachable";
+
+export function sessionLoadFailure(err: unknown): SessionLoadFailure {
+  return typeof err === "object" && err !== null && (err as { status?: unknown }).status === 404 ? "gone" : "unreachable";
+}
+
 export type AppRoute =
   | { view: "list"; page: ListPage; vaultFile?: string; vaultTab?: "wissen"; statTab?: "hosts" | "metriken" | "inferenz" | "evaluation" }
   | { view: "tail"; sessionId: string; hostId?: string; code?: CodeTarget; tab?: TailTab; file?: string; browser?: true; attachment?: string; seq?: number }

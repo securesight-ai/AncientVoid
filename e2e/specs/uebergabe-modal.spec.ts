@@ -83,3 +83,37 @@ test.describe("Übergabe-Modal aus der Karte", () => {
     await expect(app.locator(".session-live").first()).toBeVisible();
   });
 });
+
+/**
+ * BUG-0426: „Quell-Session öffnen“ nach einer Übergabe führt auf die Quelle. Ist die Quelle
+ * gelöscht, darf das nicht stumm in der Übersicht enden (vorher: Adresse der toten Session,
+ * nichts zu sehen) — die Übersicht sagt es und bietet den Weg zurück.
+ */
+test.describe("Rückverweis auf eine gelöschte Quelle", () => {
+  test("meldet die gelöschte Session statt sie zu verschweigen, „Zur Übersicht“ räumt die Meldung weg", async ({ app, hub }) => {
+    const quelle = await hub.createSession({ adapter: "dummy", prompt: "Wanderstab ohne Quelle", workspaceMode: "direct" });
+    const card = app.locator(".session-card").filter({ hasText: "Wanderstab ohne Quelle" }).first();
+    await expect(card).toBeVisible();
+    await card.locator(".row-menu-btn").click();
+    await card.getByRole("menuitem", { name: "Übergeben…" }).click();
+    const modal = app.getByRole("dialog", { name: "Session übergeben" });
+    await modal.getByLabel("Ziel-Provider").selectOption("opencode");
+    await modal.getByRole("button", { name: "Übergeben", exact: true }).click();
+    await expect(modal).toBeHidden();
+    expect((await hub.api(`/api/sessions/${quelle}`, { method: "DELETE", body: {} })).status).toBe(204);
+
+    await app.reload();
+    const link = app.getByTestId("lead-banner").getByRole("link", { name: /Quell-Session/ });
+    await expect(link).toHaveAttribute("href", new RegExp(`#/sessions/${quelle}`), { timeout: 15_000 });
+    await link.click();
+
+    const note = app.getByTestId("missing-session-note");
+    await expect(note).toBeVisible();
+    await expect(note).toContainText("gibt es nicht mehr");
+    // Die Adresse zeigt weiterhin auf die angeforderte Session — die Meldung erklärt, warum dort nichts ist.
+    await expect(app).toHaveURL(new RegExp(`#/sessions/${quelle}`));
+    await note.getByRole("button", { name: "Zur Übersicht" }).click();
+    await expect(note).toHaveCount(0);
+    await expect(app).toHaveURL(/#\/$/);
+  });
+});
