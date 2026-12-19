@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import type { ActionDefinition, AutomationInfo, AutomationSchedule, AutomationTarget, Swarm } from "@ancientvoid/contracts";
 import { sha256Hex } from "../application/sha256.ts";
 import { Button } from "../../../shared/ui/index.ts";
-import { useClient } from "../application/frame.ts";
+import { useClient } from "../application/frame-context.ts";
 import { tAutomations } from "../i18n.ts";
 
 const TZ_SUGGESTIONS = ["Europe/Berlin", "Europe/London", "UTC", "America/New_York"];

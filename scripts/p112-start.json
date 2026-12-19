@@ -18,8 +18,6 @@
   "apps/pwa/src/features/access/application/frame.ts Modulvariable - copy 289216eb0dfb242a",
   "apps/pwa/src/features/access/application/frame.ts Modulvariable - secretHold a7b617120fe227de",
   "apps/pwa/src/features/access/application/frame.ts Modulvariable - shell 035bf988ebdc2924",
-  "apps/pwa/src/features/automations/application/frame.ts Modulvariable - wired 9b5aff6377f85e4e",
-  "apps/pwa/src/features/automations/application/frame.ts Nachinjektion wireAutomations wired 2d516b21276860ba",
   "apps/pwa/src/features/clipboard/application/frame.ts Modulvariable - wired b9465ef80c8eeec6",
   "apps/pwa/src/features/clipboard/application/frame.ts Nachinjektion wireClipboard wired ef3ed6070ef44979",
   "apps/pwa/src/features/clipboard/infrastructure/ingest.ts Nachinjektion bindIngestShelf shelf bddea5e7349725dd",
@@ -61,8 +59,6 @@
   "apps/pwa/src/features/settings/application/layout-restore.ts Modulspeicher subscribeRestoreLayout listeners.delete ed7e128f06b6f366",
   "apps/pwa/src/features/status/presentation/StatusPage.tsx Nachinjektion setStatusApi statusApi 5690d241181d87f1",
   "apps/pwa/src/features/team/presentation/TeamPairingSettings.tsx Nachinjektion setTeamApi teamApi c8d828e3f9d85efc",
-  "apps/pwa/src/features/vault/application/frame.ts Modulvariable - wired 4853770f55c261be",
-  "apps/pwa/src/features/vault/application/frame.ts Nachinjektion wireVaultFrame wired 2d516b21276860ba",
   "apps/pwa/src/features/vcs/presentation/VcsRail.tsx Nachinjektion setVcsDeps vcsApi 1ff6353c8667123c",
   "apps/pwa/src/features/vcs/presentation/VcsRail.tsx Nachinjektion setVcsDeps vcsHashes ee25f1e8d6a696a1",
   "apps/pwa/src/features/vcs/presentation/VcsRail.tsx Setter - setVcsDeps 5cb4b00ea5b9cb38"

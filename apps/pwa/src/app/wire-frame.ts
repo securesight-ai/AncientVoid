@@ -270,7 +270,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     subscribeHubStatus: hub.subscribeHubStatus,
   });
 
-  createVaultFeature({
+  use(createVaultFeature({
     api: createVaultHttpClient(appHttp),
     openContent,
     openPopout: popout,
@@ -282,7 +282,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     renderFileViewer: (props) => h(FileViewer, { compact: true, target: "vault=1", path: props.path }),
     renderKnowledge: () => h(KnowledgePanel, {}),
     copyText: opts.copyText,
-  });
+  }));
   createStatusFeature({ api: createStatusHttpClient(appHttp) });
   createFabricFeature({ api: createFabricHttpClient(appHttp) });
   const evaluation = use(createEvaluationFeature({
@@ -324,7 +324,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     requestCodeSearch,
   }));
   wirePageFeatures(use);
-  wireAutomationsFeature({ getHubStatus: hub.getHubStatus, subscribeHubStatus: hub.subscribeHubStatus });
+  use(wireAutomationsFeature({ getHubStatus: hub.getHubStatus, subscribeHubStatus: hub.subscribeHubStatus }));
   use(wireNewSessionFeature({
     getHubStatus: hub.getHubStatus,
     subscribeHubStatus: hub.subscribeHubStatus,

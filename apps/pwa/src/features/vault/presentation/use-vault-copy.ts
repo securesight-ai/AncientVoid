@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { vaultApi, vaultCopyText } from "../application/frame.ts";
+import { useVaultFrame } from "../application/frame-context.ts";
 import { tv } from "../i18n.ts";
 
 /** Wie lange die Kopier-Taste ihre Rückmeldung zeigt (wie die Chat-Kopiertaste). */
@@ -12,6 +12,7 @@ type CopyState = "" | "ok" | "fail" | "large" | "binary";
  * was noch nicht gespeichert ist); in der Ansicht liest der Hub die Datei. Binärdateien und
  * alles über 1 MiB (`VaultRead.text === null`) sagen das ehrlich, statt Müll zu kopieren. */
 export function useVaultCopy(editMode: boolean, textRef: { current: string }, onError: (message: string) => void) {
+  const vaultFrame = useVaultFrame();
   const [state, setState] = useState<CopyState>("");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => {
@@ -27,7 +28,7 @@ export function useVaultCopy(editMode: boolean, textRef: { current: string }, on
     if (editMode) body = textRef.current;
     else {
       try {
-        const api = vaultApi();
+        const api = vaultFrame.api;
         const meta = await api.fileMeta(path);
         if (meta.family !== "text") return flash("binary");
         const read = await api.read(path);
@@ -38,7 +39,7 @@ export function useVaultCopy(editMode: boolean, textRef: { current: string }, on
         return;
       }
     }
-    flash((await vaultCopyText(body)) ? "ok" : "fail");
+    flash((await vaultFrame.copyText(body)) ? "ok" : "fail");
   };
   const label =
     state === "ok" ? tv("vault.copied")

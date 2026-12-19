@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import { openWorkspaceContent, renderVaultKnowledge, vaultHashes } from "../application/frame.ts";
+import { useVaultFrame } from "../application/frame-context.ts";
 import { tv } from "../i18n.ts";
 import { VaultPane } from "./VaultPane.tsx";
 
@@ -16,10 +16,11 @@ export function VaultTabs({
   initialTab?: "notizen" | "wissen";
 }) {
   const [tab, setTab] = useState<"notizen" | "wissen">(initialTab);
-  const hashes = vaultHashes();
+  const vaultFrame = useVaultFrame();
+  const { hashes } = vaultFrame;
   const switchTo = (next: "notizen" | "wissen") => {
     if (
-      openWorkspaceContent({
+      vaultFrame.openContent({
         sessionId: "",
         content: {
           kind: "page",
@@ -56,7 +57,7 @@ export function VaultTabs({
           {tv("vault.knowledge")}
         </button>
       </nav>
-      {tab === "wissen" ? renderVaultKnowledge() : <VaultPane {...(initialFile ? { initialFile } : {})} />}
+      {tab === "wissen" ? vaultFrame.renderKnowledge() : <VaultPane {...(initialFile ? { initialFile } : {})} />}
     </div>
   );
 }
