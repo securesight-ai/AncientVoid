@@ -475,6 +475,13 @@ wählbar im Startformular und lauffähig in den Sessions — ohne `pi /login` au
 dem Host. Alternativ bleibt `pi auth login zai` (OAuth/Key in
 `~/.pi/agent/auth.json`) oder ein Provider-Eintrag in `models.json`.
 
+**Plan-Werkzeug `todowrite` (EPIC-P119 T119.9):** pi bringt kein Batch-Todo mit.
+`bash packages/adapters/pi/install-todowrite.sh` legt die Extension nach
+`~/.pi/agent/extensions/ancientvoid-todowrite.ts` (wie `ancientvoid-evo`).
+Sie meldet `{ todos: [{ content, status }] }` im Aufruf und in `details`.
+Die Laufleiste liest zusätzlich das op-basierte `todo` von pi und omp
+(T119.8): `details.todos`, `details.phases` oder die gelesene Liste.
+
 ## Modellanbindung je Harness (Nutzerentscheid 27.11.2026)
 
 claude, cursor und codex laufen bewusst auf ihren Standard-Modellen (Abonnement-

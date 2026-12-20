@@ -84,6 +84,10 @@ Deklarationen. Live-Belege stehen bei den jeweiligen Adapterpfaden.
   `--auto` macht daraus `bypass`.
 - **copilot:** läuft im Skriptbetrieb nur mit `--allow-all-tools`
   (`test/fixtures/tool-*.jsonl`).
+- **pi:** One-shot `pi -p --mode json` und optional RPC. Planfortschritt liest
+  Batch-`todowrite` und das op-basierte `todo` (T119.8). Die Extension
+  `todowrite` installiert `packages/adapters/pi/install-todowrite.sh` nach
+  `~/.pi/agent/extensions/` (T119.9).
 - **aider:** Folgeprompt nicht verdrahtet (`steer(prompt)` lehnt ab), `--yes-always`.
 - **dummy:** Einmalzug (ADR-0155): nur `turnModel: true` meldet `restart`; Beleg
   `packages/adapters/dummy/test/turn-model.test.ts` (A/B/A, Fehler im Zug, Hub-Weg
