@@ -8,6 +8,7 @@ import { Button, Chip } from "../../shared/ui/index.ts";
 import { MiniPlayer } from "../../features/media/presentation/MiniPlayer.tsx";
 import { watchMiniSpace } from "../mini-space.ts";
 import { tApp } from "../i18n.ts";
+import { parseAppHash, sessionHash } from "../route.ts";
 
 /** Tiles below this height start with the controls folded (P18 premortem 3). */
 const COMPACT_TILE_PX = 800;
@@ -187,7 +188,14 @@ export function TileWorkspace({
             active={i === ws.focus}
             compact={compact && !(ws.layout === "1+2" && i === 0)}
             onFocus={() => ref?.content?.kind !== "search" && i !== ws.focus && onChange(focusTile(ws, i))}
-            onClose={() => onChange(closeTile(ws, i))}
+            onClose={() => {
+              onChange(closeTile(ws, i));
+              // EPIC-P119 T119.7: schließt die Browser-Kachel, fällt die Adresse auf die Session zurück.
+              if (ref?.content?.kind === "browser") {
+                const route = parseAppHash(location.hash || "#/");
+                if (route.view === "tail" && route.browser) location.hash = sessionHash(route.sessionId, route.hostId);
+              }
+            }}
             {...(onPopout ? { onPopout: (drop?: DropPoint) => onPopout(i, drop) } : {})}
             onNavigate={onNavigate}
           />

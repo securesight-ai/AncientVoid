@@ -58,4 +58,6 @@ export interface BrowserShell {
   browserHash(sessionId: string, hostId?: string | null): string;
   onLayerOpen(cb: () => void): () => void;
   addSource(target: string, ref: BrowserSourceRef): void;
+  /** EPIC-P119 T119.7: am Handy legt ⧉ den Browser als Fenster ab, nicht als Popout. */
+  pinPhoneWindow(): void;
 }

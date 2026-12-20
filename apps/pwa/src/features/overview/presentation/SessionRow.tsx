@@ -127,6 +127,12 @@ export function SessionRow({
               ↪
             </span>
           )}
+          {/* EPIC-P119 T119.4: die Kachel-Nummer steht rechts oben in der Ecke, vor dem Zustand. */}
+          {tileNo !== undefined && (
+            <span class="card-tile-no" title={t("common.tile_no", { n: tileNo })} data-testid="card-tile-no">
+              {tileNo}
+            </span>
+          )}
           <StatusDot status={session.status} question={question} unseen={unseen} />
         </div>
         {session.originIntent && session.originIntent !== focus && (
@@ -152,11 +158,6 @@ export function SessionRow({
           </div>
         ) : null}
         <div class="session-activity">
-          {tileNo !== undefined && (
-            <span class="card-tile-no" title={t("common.tile_no", { n: tileNo })} data-testid="card-tile-no">
-              {tileNo}
-            </span>
-          )}
           <span class="session-activity-text">{session.lastActivity?.text ?? t("common.nothing_yet")}</span>
           <span class="dim session-ago">
             {unseen && <span class="badge new-badge">{t("common.new")}</span>} {ago(session.lastActivity?.at ?? session.updatedAt)}
