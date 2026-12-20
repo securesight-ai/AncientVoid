@@ -1,7 +1,6 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport, StreamableHTTPError } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { ErrorCode, McpError } from "@modelcontextprotocol/sdk/types.js";
-import { HUB_VERSION } from "../../../shared/hub-version.ts";
 import type { z } from "zod";
 import {
   KNOWLEDGE_CONTENT_MAX_CHARS,
@@ -106,7 +105,7 @@ export function createMcpKnowledgeSource(cfg: McpSourceConfig): KnowledgeSource 
   /** Eine Frist für den ganzen Aufruf (Verbinden + alle Schritte), nicht je MCP-Anfrage. */
   async function withClient<T>(fn: (client: Client, opts: { timeout: number; signal: AbortSignal }) => Promise<T>): Promise<T> {
     const opts = { timeout: timeoutMs, signal: AbortSignal.timeout(timeoutMs) };
-    const client = new Client({ name: "ancientvoid-hub", version: HUB_VERSION });
+    const client = new Client({ name: "ancientvoid-hub", version: "0.1.0" });
     const transport = new StreamableHTTPClientTransport(new URL(cfg.url), {
       // redirect "error": ein Umweg darf das Geheimnis nicht zu einem anderen Host tragen.
       requestInit: { headers: authHeaders(cfg.auth, cfg.secret), redirect: "error" },

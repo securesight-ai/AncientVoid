@@ -2,7 +2,6 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { FleetApi, FleetHttpJson, FleetTokens } from "../application/ports.ts";
 import { peerView } from "../domain/peer.ts";
-import { HUB_VERSION } from "../../../shared/hub-version.ts";
 import { FLEET_PROTOCOL_VERSION, FLEET_TOKEN_PREFIX, HOST_ID_PATTERN, type FleetHello, type FleetHostView, type SessionRecord } from "@ancientvoid/contracts";
 import { extractToken } from "../../../shared/session/auth.ts";
 
@@ -30,7 +29,7 @@ function normalizePeerUrl(raw: string): string | null {
  * pairs with other hubs by redeeming theirs. Peer tokens never leave the
  * server.
  */
-export function registerFleetRoutes(app: FastifyInstance, deps: { fleet: FleetApi; httpJson: FleetHttpJson; tokens: FleetTokens; hostId: string; hostLabel: string }): void {
+export function registerFleetRoutes(app: FastifyInstance, deps: { fleet: FleetApi; httpJson: FleetHttpJson; tokens: FleetTokens; hostId: string; hostLabel: string; hubVersion: string }): void {
   const { httpJson } = deps;
   let window = { start: Date.now(), failures: 0 };
 
@@ -48,7 +47,7 @@ export function registerFleetRoutes(app: FastifyInstance, deps: { fleet: FleetAp
       window.failures += 1;
       return reply.code(422).send({ error: result.error });
     }
-    return { token: result.token, hello: hello(deps.hostId) };
+    return { token: result.token, hello: hello(deps.hostId, deps.hubVersion) };
   });
 
   app.post("/api/fleet/peers", async (req, reply) => {
@@ -163,6 +162,6 @@ export function registerFleetRoutes(app: FastifyInstance, deps: { fleet: FleetAp
   });
 }
 
-function hello(hostId: string): FleetHello {
-  return { hostId, protocolVersion: FLEET_PROTOCOL_VERSION, hubVersion: HUB_VERSION, serverTime: new Date().toISOString() };
+function hello(hostId: string, hubVersion: string): FleetHello {
+  return { hostId, protocolVersion: FLEET_PROTOCOL_VERSION, hubVersion, serverTime: new Date().toISOString() };
 }
