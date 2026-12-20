@@ -56,8 +56,9 @@ const nav = async (c: Ctx, name: string) => {
   if (!(await dock(c, name).isVisible())) await c.tap(dock(c, "Mehr"));
   await c.tap(dock(c, name));
 };
-/** EPIC-P43 T43.4: Chat, Änderungen, Befehle sind Reiter (Änderungen trägt eine Zahl); der Rest liegt unter „Mehr“. */
-const tab = (c: Ctx, name: string) => c.s.locator(".subtabs-wrap").getByRole("button", { name: new RegExp(`^${name}`) });
+/** EPIC-P43 T43.4: Chat, Änderungen, Befehle sind Reiter (Änderungen trägt eine Zahl); seit EPIC-P119 T119.1 auch Git und
+ * Suche, immer. Wortgrenze statt Präfix: „Git“ darf nicht „GitLab“ treffen. */
+const tab = (c: Ctx, name: string) => c.s.locator(".subtabs-wrap").getByRole("button", { name: new RegExp(`^${name}(?:\\s|\\d|$)`) });
 const more = async (c: Ctx, name: string) => {
   await c.tap(c.s.locator('.subtabs-wrap [aria-haspopup="menu"]'));
   await c.tap(c.s.getByRole("menu", { name: "Weitere Ansichten" }).getByRole("menuitem", { name, exact: true }));
@@ -170,24 +171,12 @@ const SESSION: Entry[] = [
   { id: "S01", name: "Reiter Chat", from: "session", reach: async (c) => { await c.tap(tab(c, "Chat")); await expect(c.s.locator(".tail-scroll").getByText(/Antwort auf: Inventar-Aufgabe/)).toBeVisible(); } },
   { id: "S02", name: "Chat: Stream mit Überwachen/Debuggen", from: "session", reach: async (c) => { await c.tap(c.s.getByTestId("chat-stream-toggle")); await controls(c); await c.tap(c.s.locator(".dock-filter-bar").getByRole("button", { name: "Debuggen" })); await expect(c.s.locator(".dock-filter-bar .chip.active")).toHaveText("Debuggen"); }, max: 5 },
   { id: "S03", name: "Mehr: Bericht", from: "session", reach: async (c) => { await more(c, "Bericht"); await expect(card(c).locator(".kv-list").first()).toContainText("Dauer"); } },
-  {
-    id: "S04",
-    name: "Reiter Änderungen (Diff und Bericht) — ohne Änderungen unter „Mehr“",
-    from: "session",
-    reach: async (c) => {
-      // Ohne Änderungen rückt der Reiter unter „Mehr“, sobald der Diff geladen ist (Kleinkram-Regel 2) — erst die Leiste ruhig werden lassen.
-      const changes = tab(c, "Änderungen");
-      let last = -1;
-      await expect.poll(async () => { const n = await changes.count(); const calm = n === last; last = n; return calm; }, { intervals: [600] }).toBe(true);
-      if (last > 0) await c.tap(changes);
-      else await more(c, "Änderungen");
-      await expect(card(c).locator("[data-testid=diff-review], .ui-empty").first()).toBeVisible();
-    },
-  },
+  { id: "S04", name: "Reiter Änderungen (Diff und Bericht) — immer sichtbar, auch ohne Änderungen", from: "session", reach: async (c) => { await c.tap(tab(c, "Änderungen")); await expect(card(c).locator("[data-testid=diff-review], .ui-empty").first()).toBeVisible(); } },
   { id: "S05", name: "Mehr: Graph", from: "session", reach: async (c) => { await more(c, "Graph"); await expect(card(c).locator(".graph-pane")).toBeVisible(); } },
-  { id: "S06", name: "Mehr: Datei", from: "session", reach: async (c) => { await more(c, "Datei"); await expect(card(c).locator(".code-pane")).toBeVisible(); } },
   { id: "S07", name: "Mehr: GitLab", from: "session", reach: async (c) => { await more(c, "GitLab"); await expect(card(c).locator(".forge-panel")).toBeVisible(); } },
-  { id: "S08", name: "Mehr: Suche", from: "session", reach: async (c) => { await more(c, "Suche"); await expect(card(c).locator(".search-pane")).toBeVisible(); } },
+  { id: "S08", name: "Reiter Suche", from: "session", reach: async (c) => { await c.tap(tab(c, "Suche")); await expect(card(c).locator(".search-pane")).toBeVisible(); } },
+  // EPIC-P119 T119.1 (Nutzerwunsch 19.12.2026): „Git“ und „Suche“ stehen immer in der Leiste; „Datei“ (S06) ist in „Befehle“ aufgegangen.
+  { id: "S91", name: "Reiter Git (Git-Graph)", from: "session", reach: async (c) => { await c.tap(tab(c, "Git")); await expect(card(c).locator(".git-graph-pane")).toBeVisible(); } },
   { id: "S09", name: "Reiter Befehle (Code)", from: "session", reach: async (c) => { await c.tap(tab(c, "Befehle")); await expect(card(c).locator(".code-pane")).toBeVisible(); } },
   { id: "S10", name: "Umgebung nur mit Workspace — ohne bleibt der Eintrag weg (Kleinkram-Regel 2)", from: "session", reach: async (c) => { await c.tap(c.s.locator('.subtabs-wrap [aria-haspopup="menu"]')); await expect(c.s.getByRole("menu", { name: "Weitere Ansichten" }).getByRole("menuitem", { name: "Umgebung", exact: true })).toHaveCount(0); } },
   { id: "S11", name: "Zurück zur Übersicht", forms: TOUCH, from: "session", reach: async (c) => { if (c.wide) await c.tap(dock(c, "Start")); else await c.tap(c.s.getByRole("button", { name: "Zur Übersicht" })); await expect(c.page.locator(".dashboard")).toBeVisible(); } },
@@ -226,9 +215,10 @@ const DESKTOP: Entry[] = [
   { id: "P08", name: "Hub-Status", forms: PC, from: "session", reach: async (c) => { await c.tap(c.page.locator(".nyx-button")); const bar = c.page.getByRole("status", { name: "Hub-Status" }); await expect(bar).toContainText("verbunden"); await expect(bar.locator(".status-focus")).toContainText("Inventar-Aufgabe"); } },
   { id: "P09", name: "Werkzeugseite in der Detailspalte: eigenes Fenster und Schließen", forms: PC, from: "#/einstellungen", reach: async (c) => { const pane = c.page.locator(".tool-pane"); await expect(pane.getByRole("button", { name: "In eigenem Fenster öffnen" })).toBeVisible(); await c.tap(pane.locator(".tool-pane-close")); await expect(pane).toHaveCount(0); } },
   { id: "P10", name: "Ansichten im Kachelkopf", forms: PC, from: "session", reach: async (c) => {
-      // Chat, Befehle und „Mehr“ immer; „Änderungen“ nur mit Änderungen (Kleinkram-Regel 2).
+      // EPIC-P119 T119.1: Chat, Änderungen, Git, Suche, Befehle und „Mehr“ stehen immer im Kachelkopf.
       const rail = c.s.locator(".session-topbar .tile-tabs");
-      for (const name of [/^Chat/, /^Befehle/]) await expect(rail.getByRole("button", { name })).toBeVisible();
+      for (const name of [/^Chat/, /^Änderungen/, /^Git$/, /^Suche$/, /^Befehle/]) await expect(rail.getByRole("button", { name })).toBeVisible();
+      await expect(rail.getByRole("button")).toHaveCount(6);
       await expect(rail.locator('[aria-haspopup="menu"]')).toBeVisible();
     },
   },
