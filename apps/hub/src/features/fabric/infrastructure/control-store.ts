@@ -14,7 +14,7 @@ interface ControlLine {
   state: FabricControlState;
 }
 
-const empty = (): FabricControlState => ({ admission: null, mergeQueue: [], evidence: [], capture: null });
+const empty = (): FabricControlState => ({ admission: null, mergeQueue: [], evidence: [], intentDigest: null, capture: null });
 
 export class FabricControlFileStore implements FabricControlStore {
   readonly root: string;
