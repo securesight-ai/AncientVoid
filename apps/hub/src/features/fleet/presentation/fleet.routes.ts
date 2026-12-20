@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { FleetApi, FleetHttpJson, FleetTokens } from "../application/ports.ts";
 import { peerView } from "../domain/peer.ts";
+import { HUB_VERSION } from "../../../shared/hub-version.ts";
 import { FLEET_PROTOCOL_VERSION, FLEET_TOKEN_PREFIX, HOST_ID_PATTERN, type FleetHello, type FleetHostView, type SessionRecord } from "@ancientvoid/contracts";
 import { extractToken } from "../../../shared/session/auth.ts";
 
@@ -163,5 +164,5 @@ export function registerFleetRoutes(app: FastifyInstance, deps: { fleet: FleetAp
 }
 
 function hello(hostId: string): FleetHello {
-  return { hostId, protocolVersion: FLEET_PROTOCOL_VERSION, hubVersion: "0.1.0", serverTime: new Date().toISOString() };
+  return { hostId, protocolVersion: FLEET_PROTOCOL_VERSION, hubVersion: HUB_VERSION, serverTime: new Date().toISOString() };
 }

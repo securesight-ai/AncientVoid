@@ -2,10 +2,9 @@ import type { FastifyInstance } from "fastify";
 import { FLEET_PROTOCOL_VERSION } from "@ancientvoid/contracts";
 import type { FleetHello, HubHealthReport, HubHealthSessions, HubMetrics } from "@ancientvoid/contracts";
 import type { SystemIo } from "../application/ports.ts";
+import { HUB_VERSION } from "../../../shared/hub-version.ts";
 import { deploymentIdentity } from "./deployment.ts";
 
-/** Reported to other hubs in /api/fleet/hello. */
-const HUB_VERSION = "0.1.0";
 
 /**
  * Health, readiness, metrics and the fleet hello (ADR-0010, ADR-0017).
