@@ -542,6 +542,14 @@
   padding: 8px 10px;
 }
 
+/* EPIC-P114 T114.5: Sitzungsregeln — der Wortlaut als Liste; auf dem Handy bricht jede Zeile um. */
+.session-rules-list {
+  padding-left: 1.25em;
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
 /* EPIC-P74 (ADR-0096): Wissensquellen — Fehlerdetails dürfen umbrechen, Treffer sind Knöpfe in Eintragsoptik. */
 .knowledge-status {
   white-space: normal;

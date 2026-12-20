@@ -4,6 +4,7 @@
 import {
   compactionSettingsPath,
   promptEnhancerSettingsPath,
+  sessionRulesSettingsPath,
   type CompactionSettings,
   type EndpointEntryView,
   type EndpointKind,
@@ -13,6 +14,7 @@ import {
   type ModelOption,
   type PromptEnhancerPreferences,
   type PromptEnhancerSettings,
+  type SessionRulesView,
   type TtsSettingsPatch,
   type TtsSettingsView,
   type VoidWardenConnectionView,
@@ -99,6 +101,9 @@ export function createSettingsHttpClient({ api, token }: Http): SettingsClient {
     compactionSettings: () => api<CompactionSettings>(compactionSettingsPath),
     setCompactionSettings: (settings) =>
       api<CompactionSettings>(compactionSettingsPath, { method: "PUT", body: JSON.stringify(settings) }),
+    sessionRules: () => api<SessionRulesView>(sessionRulesSettingsPath),
+    saveSessionRules: (body) =>
+      api<SessionRulesView>(sessionRulesSettingsPath, { method: "PUT", body: JSON.stringify(body) }),
     ttsSettings: () => api<{ tts: TtsSettingsView }>("/api/settings/tts"),
     setTtsSettings: (patch: TtsSettingsPatch) =>
       api<{ tts: TtsSettingsView }>("/api/settings/tts", { method: "PUT", body: JSON.stringify(patch) }),

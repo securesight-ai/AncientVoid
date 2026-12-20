@@ -8,6 +8,8 @@ import type {
   ModelOption,
   PromptEnhancerPreferences,
   PromptEnhancerSettings,
+  SessionRulesUpdate,
+  SessionRulesView,
   TtsSettingsPatch,
   TtsSettingsView,
   VoidWardenConnectionView,
@@ -43,6 +45,8 @@ export interface SettingsClient extends ConnectionsClient {
   projects(): Promise<{ projects: { name: string; path: string; isGit?: boolean }[] }>;
   compactionSettings(): Promise<CompactionSettings>;
   setCompactionSettings(settings: CompactionSettings): Promise<CompactionSettings>;
+  sessionRules(): Promise<SessionRulesView>;
+  saveSessionRules(body: SessionRulesUpdate): Promise<SessionRulesView>;
   ttsSettings(): Promise<{ tts: TtsSettingsView }>;
   setTtsSettings(patch: TtsSettingsPatch): Promise<{ tts: TtsSettingsView }>;
   push(): Promise<PushStateView>;

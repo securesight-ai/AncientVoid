@@ -76,13 +76,14 @@ liest der Hub nicht aus.
 
 Eingeschaltet gibt der Hub jeder Session fünf kurze Regeln mit: Belege nennen,
 Ungeprüftes offen sagen, nichts erfinden. Sie kommen mit der ersten Nachricht und
-erneut, wenn der Anbieter den Kontext verdichtet hat. Den Wortlaut zeigt
-`GET /api/settings/session-rules` und
+erneut, wenn der Anbieter den Kontext verdichtet hat. Den Wortlaut zeigt die PWA
+unter Einstellungen → Sitzungsregeln, dazu `GET /api/settings/session-rules` und
 [ADR-0153](adr/0153-sitzungsregeln-und-fortschrittsdatei.md).
 
 Unabhängig davon kann jedes Projekt eine Fortschrittsdatei mit frei gewähltem
-Pfad führen. Sie wird über `PUT /api/settings/session-rules` gesetzt, nicht in
-dieser Datei.
+Pfad führen. Sie wird in der PWA am selben Ort gesetzt, am Handy und am PC, oder
+über `PUT /api/settings/session-rules`; nicht in dieser Datei. Einträge werden
+dort ausgeschaltet, nicht gelöscht.
 
 ## Zweitmeinung (`secondOpinionTimeoutMinutes`)
 
