@@ -12,6 +12,18 @@ test.describe("3D-Tiefe", () => {
     // Tiefe ohne Zoom: das Blatt steigt kurz auf, die Hinterlegung defokussiert.
     await expect(sheet).toHaveCSS("animation-name", "depth3d-rise");
     await expect(app.locator(".ui-sheet-backdrop")).toHaveCSS("backdrop-filter", /blur\(16px\)/);
+
+    // Aus heißt flach: kein Aufstieg, keine Unschärfe (AC-P86-1, zweiter Satz).
+    await app.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+    await app.evaluate(() => localStorage.setItem("ancientvoid.depth3d", "0"));
+    await app.reload();
+    await expect(app.locator("html")).toHaveAttribute("data-ctx-3d", "off");
+    await app.getByRole("button", { name: "Mehr", exact: true }).click();
+    await expect(sheet).toBeVisible();
+    await expect(sheet).toHaveCSS("animation-name", "none");
+    await expect(sheet).toHaveCSS("transform", "none");
+    await expect(app.locator(".ui-sheet-backdrop")).toHaveCSS("backdrop-filter", "none");
   });
 
   test("T86.4: Session-Ansicht fliegt beim Öffnen ein; Karten kommen dem Druck entgegen", async ({ app, hub }) => {
@@ -54,14 +66,6 @@ test.describe("3D-Tiefe", () => {
     await toggle.click();
     await app.reload();
     await expect(app.locator("html")).toHaveAttribute("data-ctx-3d", "off");
-    // Aus heißt flach: kein Aufstieg, keine Unschärfe (AC-P86-1, zweiter Satz).
-    await app.getByRole("button", { name: "Mehr", exact: true }).click();
-    const sheet = app.getByRole("dialog", { name: "Mehr" });
-    await expect(sheet).toBeVisible();
-    await expect(sheet).toHaveCSS("animation-name", "none");
-    await expect(app.locator(".ui-sheet-backdrop")).toHaveCSS("backdrop-filter", "none");
-    await app.keyboard.press("Escape");
-    await expect(sheet).toHaveCount(0);
     await toggle.click();
     await expect(app.locator("html")).toHaveAttribute("data-ctx-3d", "on");
   });
