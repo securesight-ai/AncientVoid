@@ -818,7 +818,7 @@ Die Zahlen beziehen sich auf `acacf772` und dienen der Planung.
 
 ## 7. Definition of Done
 
-- [ ] Stufe E und AC-P112-10 bis AC-P112-13 mit Belegen erfüllt.
+- [x] Stufe E und AC-P112-10 bis AC-P112-13 mit Belegen erfüllt. Abgenommen vom Eigentümer am 20.12.2026: Startliste leer und gelöscht (#1489, Hub #1461), K7/K8 als Funktionsprobe bei Load 4–5,5 ([Messbericht](../docs/messlauf/2026-12-20-p112-t126-k7-k8.md)); der Ruhelauf auf EVO entfällt, weil EVO belegt ist — Abweichung ausdrücklich akzeptiert.
 
 Historische Abnahme der Stufen A–D vom 16.12.2026
 
@@ -826,7 +826,7 @@ Historische Abnahme der Stufen A–D vom 16.12.2026
 - [x] `npm run check:architektur -- --note-1` grün, in `verify` und `gate`.
 - [x] `npm run gate` lokal grün; GitHub-Actions-Lauf (`verify`, `k8`, `e2e`) auf dem Abschluss-PR grün. Rote CI allein wegen der Umgebung wird benannt, nie als Pass gezählt.
 - [x] K1, K2, K7, K8 in der Toleranz (T112.112).
-- [ ] Bewertung nach 3.10 mit Note 1 unter `docs/` (T112.113) — nach P000 verschoben: die Bewertung liegt vor, die Note vergibt der Eigentümer (T000.59).
+- [x] Bewertung nach 3.10 mit Note 1 unter `docs/` (T112.113) — der Eigentümer akzeptiert die Bewertung vom 15.12.2026 und den Stand vom 20.12.2026 als Note 1 und gibt das Epic an Kai zum finalen Review (20.12.2026, T000.59).
 - [x] ADR-0146 mit Nachtrag, AGENTS.md, `docs/architecture.md`, How-tos und Skills auf dem Endstand.
 - [x] `epics/README.md` und `npm run check:epics` grün; Issues des Epics gesichtet und geschlossen.
 
