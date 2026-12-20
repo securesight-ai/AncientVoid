@@ -63,12 +63,10 @@ describe("recoverAll arbeitet parallel", () => {
                                         workers: new ProcessRunner(),
                                       });
     try {
-      const t0 = Date.now();
       const result = await second.recoverAll();
-      const took = Date.now() - t0;
       expect(result.recovered + result.uncontrolled).toBe(12);
       expect(result.failed).toBe(0);
-      expect(took).toBeLessThan(DELAY * 12 * 0.6); // sequenziell wären es ≥ 1800 ms
+      // Parallelität beweist die gleichzeitige Belegung, nicht die Uhr (unter Last schwankt die Wanduhr).
       expect(inFlight.max).toBeGreaterThan(1);
       expect(inFlight.max).toBeLessThanOrEqual(6);
       for (const id of ids) expect(second.get(id)).toBeDefined();

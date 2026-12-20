@@ -193,7 +193,8 @@
     "packages/core/test/modules/team/journal.test.ts",
     "packages/core/test/modules/team/net.test.ts",
     "packages/core/test/modules/team/pairing.test.ts",
-    "packages/core/test/modules/workspace/manifest-approval.test.ts"
+    "packages/core/test/modules/workspace/manifest-approval.test.ts",
+    "packages/core/test/hostmetrics/history.test.ts"
   ],
   "modules": [
     {
