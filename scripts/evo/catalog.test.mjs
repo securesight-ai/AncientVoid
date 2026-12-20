@@ -27,6 +27,7 @@ test("Pi und OpenCode bieten dieselben startbaren Textmodelle an", () => {
   );
   for (const { id, contextWindow, maxTokens } of provider.models) {
     const model = models.get(id);
+    expect(model.seconds).toBeGreaterThan(0);
     expect(model.path).toMatch(/\.gguf$/);
     expect(model.limit).toBeLessThanOrEqual(id === "nemochonk-nano-95b-a7b" ? 60 : 44);
     expect(oc.models[id].limit).toEqual({

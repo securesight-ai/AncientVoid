@@ -263,7 +263,9 @@ Der Hub hält den Katalog bis zu zehn Minuten vor. In der Session zwischen
 zwei Zügen wechseln. Die Auswahl im Formular, an der Eingabe oder für einen einzelnen Zug startet
 das Laden über `POST /api/inference/evo`. Die Anzeige zeigt den letzten
 Ausschnitt der Startmeldungen und eine Zeitschätzung ab Ladebeginn.
-„Bereit“ erfordert die Modellbestätigung. Bei einem Fehler kann man den Start
+Als Richtwert dient der letzte erfolgreiche Ladevorgang dieses Modells
+seit Dienststart, davor der Messwert aus dem Katalog. „Bereit“ erfordert
+die Modellbestätigung. Bei einem Fehler kann man den Start
 wiederholen. Auch ohne Vorladen fordert der erste Chat das Modell an. Dieselbe Auswahl
 gilt für weitere Züge. Die CLI braucht bei langen Systemprompts auf CPU
 teils mehrere Minuten. Die Registrierung gilt für den Benutzer des Hubs.

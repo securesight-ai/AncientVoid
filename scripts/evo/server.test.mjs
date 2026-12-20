@@ -108,7 +108,7 @@ beforeAll(() => {
 afterEach(async () => {
   // SIGTERM ends the pool alone. Production leaves the rest to systemd's
   // KillMode; here the stand-in must go, or it keeps the model's port.
-  const pid = journal?.match(/evo start \S+ pid (\d+)/)?.[1];
+  const pid = [...(journal ?? "").matchAll(/evo start \S+ pid (\d+)/g)].at(-1)?.[1];
   if (pid) {
     try {
       process.kill(Number(pid), "SIGTERM");
@@ -160,8 +160,22 @@ test("Ein nicht im Katalog stehendes Modell startet nichts", async () => {
 test("Vorwärmen streamt Loader und Bereitschaft ohne Chat", async () => {
   await start("serve");
   const { text } = await ask("nemochonk-nano-95b-a7b", "/warm");
-  const events = text.trim().split("\n").map(line => JSON.parse(line));
-  expect(events).toContainEqual({line:"load_tensors: loading model tensors"});
-  expect(events.at(-1)).toEqual({ready:true});
+  const events = text.trim().split("\n").map((line) => JSON.parse(line));
+  expect(events).toContainEqual({ line: "load_tensors: loading model tensors" });
+  expect(events.at(-1)).toEqual({ ready: true });
   expect(text).not.toContain("key");
+});
+
+test("Schätzung nutzt den letzten bestätigten Start desselben Modells", async () => {
+  await start("serve");
+  const model = "gemma-4-12b";
+  const first = await ask(model, "/warm");
+  expect(first.text).toContain('"seconds":6');
+  const cached = await ask(model, "/warm");
+  expect(cached.text).not.toContain("seconds");
+  const ms = Number(journal.match(/evo ready gemma-4-12b (\d+) ms/)[1]);
+  process.kill(Number(journal.match(/evo start \S+ pid (\d+)/)[1]), "SIGTERM");
+  await expect.poll(async () => (await ask(model, "/warm")).text, { timeout: 10_000 }).toContain(
+    '"seconds":' + Math.ceil(ms / 1000),
+  );
 });

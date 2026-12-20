@@ -10,6 +10,8 @@ import { plan } from "./pool.mjs";
 import { models } from "./catalog.mjs";
 
 const pool = new Map();
+// Cold starts only. A cache hit or a failed load must not shorten the estimate.
+const loadSeconds = new Map();
 const base = (port) => "http://127.0.0.1:" + port;
 // The service reads the real procfs; tests supply their own memory numbers.
 const proc = process.env.PROCFS ?? "/proc";
@@ -76,7 +78,7 @@ async function acquire(id, report = () => {}) {
     await stop(victim);
   }
   if (victims.length) return acquire(id, report);
-  report({ seconds: cfg.seconds ?? Math.ceil(cfg.limit * 0.8) });
+  report({ seconds: loadSeconds.get(id) ?? cfg.seconds });
   const dir = process.env.HOME + "/tools/llama-b13517";
   const key = randomUUID();
   const child = spawn(
@@ -146,7 +148,9 @@ async function acquire(id, report = () => {}) {
         .catch(() => null);
       if (r?.ok && (await r.json()).data?.some((m) => m.id === id)) {
         report = () => {};
-        log("ready", id, Date.now() - began + " ms");
+        const ms = Date.now() - began;
+        loadSeconds.set(id, Math.ceil(ms / 1000));
+        log("ready", id, ms + " ms");
         return worker;
       }
     }
