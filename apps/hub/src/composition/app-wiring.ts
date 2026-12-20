@@ -40,7 +40,7 @@ export async function deriveWiring(app: FastifyInstance, deps: LiveDeps) {
     (deps.settings && deps.approvals && deps.operations
       ? wireKnowledge({ settings: deps.settings, approvals: deps.approvals, operations: deps.operations }).api
       : undefined);
-  const routeDeps = { ...depsWithoutMainSync, ...(knowledge ? { knowledge } : {}), probeRunner: wireHarness(deps.probeRunner ? { probeRunner: deps.probeRunner } : undefined).probeRunner, projectRoots, diagnostics, trust: deps.trust ?? diagnostics.trust, fleet: fleet.api, commands: wireCommands(deps.inferenzPforte), skills: wireSkills(projectRoots), collectHealth: (input: Parameters<ReturnType<typeof wireObservability>["collectHealth"]>[0]) => wireObservability().collectHealth(input) };
+  const routeDeps = { ...depsWithoutMainSync, ...(knowledge ? { knowledge } : {}), probeRunner: wireHarness(deps.probeRunner ? { probeRunner: deps.probeRunner } : undefined).probeRunner, projectRoots, diagnostics, trust: deps.trust ?? diagnostics.trust, fleet: fleet.api, commands: wireCommands(deps.inferenzPforte), skills: wireSkills(projectRoots, { sessions: deps.session, settings: deps.settings ?? null }), collectHealth: (input: Parameters<ReturnType<typeof wireObservability>["collectHealth"]>[0]) => wireObservability().collectHealth(input) };
   const sessionsFeature = bindSessionsFeature(deps.session);
   const sessions = deps.session;
   const sessionAuth = deps.sessionAuth ?? sessionAuthFrom(deps.tokens);
