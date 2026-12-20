@@ -1,6 +1,6 @@
 # EPIC-P120 — TikTok und Instagram in der Videoanalyse
 
-**Status:** Planungsentwurf · **Phase:** P120 · **Dauer:** 2–3 Karten nach Anbieterprüfung
+**Status:** Planungsentwurf · **Tracker:** [#1495](https://github.com/securesight-ai/AncientVoid/issues/1495) · **Phase:** P120 · **Dauer:** 2–3 Karten nach Anbieterprüfung
 **Abhängigkeit:** Start nach grünen Exit-Kriterien von [P119 §7](EPIC-P119-session-oberflaeche-platz-reiter-browser.md#7-definition-of-done). Grundlage ist [P10.5](EPIC-P10.5-media-video-analysis.md).
 
 Vorprüfung am 20.12.2026. Von vier offenen PRs berührt #1489 die Einstellungen. Die Sessionliste lieferte HTTP 401. Vor Umsetzung Startcheck wiederholen.
