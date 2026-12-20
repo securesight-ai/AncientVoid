@@ -59,4 +59,26 @@ test.describe("Fenster am Handy", () => {
     await page.reload();
     await expect(page.getByRole("button", { name: /Offene Fenster \(1\)/ })).toBeVisible();
   });
+
+  test("Browser wird eigenes Fenster; Schließen führt zur Session zurück (AC-P119-5)", async ({ app: page, hub }) => {
+    const sessionId = await hub.createSession({ adapter: "dummy", prompt: "Browser-Fenster" });
+    await page.goto(`${hub.origin}/#/sessions/${sessionId}/browser`);
+    await expect(page.getByTestId("browser-panel")).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`#/sessions/${sessionId}/browser$`));
+
+    // ⧉ am Browser-Kopf: das Session-Menü liegt unter dem Arbeitsplatz.
+    await page.getByRole("button", { name: "Browser in eigenes Fenster" }).click();
+    await page.getByRole("button", { name: "Browser schließen" }).click();
+    await expect(page.getByTestId("browser-panel")).toHaveCount(0);
+    await expect(page).toHaveURL(new RegExp(`#/sessions/${sessionId}$`));
+
+    await swipe(page, ".dock-stack", 0, -200);
+    const switcher = page.getByRole("dialog", { name: "Fenster" });
+    await expect(switcher).toBeVisible();
+    await expect(switcher.locator(".pw-card")).toHaveCount(2);
+    // Die Session-Karte trägt den Auftragstitel „Browser-Fenster“; die Art steht auf der Fensterkarte.
+    const browserCard = switcher.locator(".pw-card:not(.main)");
+    await expect(browserCard.locator(".pw-card-kind")).toHaveText("Browser");
+    await expect(browserCard).toContainText("Browser-Fenster");
+  });
 });

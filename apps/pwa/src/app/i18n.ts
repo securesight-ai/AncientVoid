@@ -118,6 +118,7 @@ const de = {
     "Noch keine Fenster. Lege eine Ansicht mit ⧉ oben ab — dann wechselst du mit einem Wisch auf der unteren Leiste.",
   "windows.hint":
     "Unten seitlich wischen wechselt · hochwischen zeigt alle · Karte hochschieben schließt",
+  "windows.kind_browser": "Browser",
   "windows.kind_page": "Seite",
   "windows.kind_session": "Session",
   "windows.kind_swarm": "Swarm",
@@ -247,6 +248,7 @@ const en: Record<keyof typeof de, string> = {
     "No windows yet. Keep a view with ⧉ at the top — then switch with a swipe on the bottom bar.",
   "windows.hint":
     "Swipe sideways at the bottom to switch · swipe up to see all · push a card up to close",
+  "windows.kind_browser": "Browser",
   "windows.kind_page": "Page",
   "windows.kind_session": "Session",
   "windows.kind_swarm": "Swarm",
