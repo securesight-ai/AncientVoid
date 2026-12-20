@@ -185,6 +185,9 @@ Typen: `user | assistant | thinking | tool_use | tool_result | gate | error | sy
   `system`-Event mit Hinweis (`adapter.degraded`-Muster), **niemals droppen**.
 - Reasoning → `thinking` (komplett in Blob, Anker im Stream).
 - Der Hub erzwingt K5 (Payload ≤ 4 KB) mechanisch — trotzdem bewusst emit-ten.
+- Beigaben aus einem Provider-Ergebnis (`details` am `tool_result`) reisen nur,
+  wenn das Ereignis mit ihnen unter der Grenze bleibt — sonst läge ein sonst
+  passendes Ergebnis nur noch als Anker vor (EPIC-P119, `adapter-pi/src/k5.ts`).
 
 ## Kontingent-Fähigkeit (`usage`, ADR-0004)
 
