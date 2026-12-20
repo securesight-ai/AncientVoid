@@ -162,7 +162,7 @@ Zusätzliche Chat-Regressionen (angehefteter Auftrag, große Denktexte und Werkz
 | S31 | Kopieren je Ereignis | Taste am Ereignis | T43.5 | inventar |
 | S32 | Dateibaum | Reiter „Befehle“ → „Dateibaum“; ohne Session globales „Mehr“ → „Dateibaum“ (PC: Leiste) | T43.5 | inventar |
 | S73 | Epic-Statuspunkte im Dateibaum | EPIC-*.md tragen einen Statuspunkt (grün abgeschlossen · amber Code/Exit offen · blau in Umsetzung · grau offen/gesperrt), Tooltip = Statuszeile der Datei | Nutzerwunsch 14.11.2026 | spec:dateibaum-epic-status.spec.ts |
-| S33 | Browser-Arbeitsplatz | „Mehr“ → „Browser“ | T43.4 | inventar |
+| S33 | Browser-Arbeitsplatz | Adresse `#/sessions/<id>/browser` (Befehl mit Loopback-Adresse oder ⧉) | T43.4, T119.6 | inventar |
 | S34 | Graph in eigenes Fenster (nur PC) | Reiter „Graph“ → „⧉ Eigenes Fenster“ | T43.7 | inventar |
 | S35 | Pause und „Weiter“ | Handy über „Steuern“, PC im Kopf, während ein Zug läuft | T43.4 | spec:pause-queue.spec.ts |
 | S36 | Vormerken, Zustellung wählen (Uhr „am Zugende“ / Blitz „lenken“, Chip rechts vom Hauptknopf), Warteschlange nachträglich ändern (✎ Text, ↑↓ Reihe), „Jetzt senden“, Streichen | Composer, während ein Zug läuft | T43.4 | spec:pause-queue.spec.ts |

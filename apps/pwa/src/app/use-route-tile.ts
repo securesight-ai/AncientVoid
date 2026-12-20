@@ -15,6 +15,13 @@ export function useRouteTile(deps: { latest: WorkspaceLive; wide: boolean; route
     const current = latest.current.ws;
     let ref: TileRef;
     if (route.view === "tail") {
+      // EPIC-P119 T119.6: `#/sessions/<id>/browser` öffnet den Arbeitsplatz als Kachel (Menüeintrag entfällt).
+      if (route.browser) {
+        let ws = openInNewTile(current, tileRefOf(route.session));
+        ws = openInNewTile(ws, { ...tileRefOf(route.session), content: { kind: "browser" } });
+        latest.current.changeWorkspace(ws);
+        return;
+      }
       const deep = !!(route.tab || route.code || route.seq !== undefined);
       ref = { ...tileRefOf(route.session), ...(deep ? { content: { kind: "session" as const, tab: route.code ? "code" as const : route.tab ?? "chat", ...(route.file ? { file: route.file } : {}), ...(route.code ? { code: route.code } : {}), ...(route.seq !== undefined ? { seq: route.seq, seqAt: Date.now() } : {}) } } : {}) };
       // Listen-/Session-Wechsel: schon offene Karte fokussieren, statt Tab-Default als neue Kachel.

@@ -7,7 +7,7 @@ import { useMedia } from "./use-media.ts";
 import { popView } from "./nav-history.ts";
 import { TooltipLayer } from "./Tooltip.tsx";
 import { render } from "preact";
-import { useEffect } from "preact/hooks";
+import { useEffect, useRef } from "preact/hooks";
 import { App } from "./App.tsx";
 import { SessionTail } from "../features/session/presentation/SessionTail.tsx";
 import { getToken, setToken } from "../shared/session/token.ts";
@@ -64,6 +64,7 @@ import { RestoreBar } from "./windows/RestoreBar.tsx";
 import { PopoutShell } from "./windows/PopoutShell.tsx";
 import { isPopoutWindow } from "./windows/windows.ts";
 import { openPopout } from "./windows/windows.ts";
+import { openLayer } from "./layers.ts";
 import { forgetDetached } from "./workspace/tiles.ts";
 import { visibleTiles } from "./workspace/tiles.ts";
 import { tileWindowTarget } from "./windows/protocol.ts";
@@ -109,6 +110,13 @@ function Main() {
   const { popoutNotice, retryPopout, popoutTile, setPopoutNotice, blockedNotice } = usePopoutWindows(latest);
   const openFromList = useOpenFromList<SessionRecord>({ ws, changeWorkspace, setRoute });
   useRouteTile({ latest, wide, route });
+  const browserHashOpen = useRef(false);
+  // EPIC-P119 T119.6: am Handy öffnet `#/sessions/<id>/browser` den Layer, sobald die Adresse ihn trägt.
+  useEffect(() => {
+    const want = !wide && route.view === "tail" && Boolean(route.browser);
+    if (want && !browserHashOpen.current) openLayer("browser");
+    browserHashOpen.current = want;
+  }, [wide, route]);
 
   // EPIC-P23 T23.1: a deep link or a reload on a session counts as "worked in last", too.
   useEffect(() => {

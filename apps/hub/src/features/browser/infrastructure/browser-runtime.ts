@@ -9,7 +9,7 @@ import {
   BROWSER_VIEWPORTS,
 } from "@ancientvoid/contracts";
 import type { BrowserLogEntry, BrowserViewportName } from "@ancientvoid/contracts";
-import { allowedOriginSet, checkUrl, checkWebSocketUrl } from "../domain/target-guard.ts";
+import { allowedOriginSet, announcedActionPorts, checkUrl, checkWebSocketUrl, type ActionOutputView } from "../domain/target-guard.ts";
 import type { ActiveTest, BrowserServiceOptions, Live } from "./browser-models.ts";
 import { chromiumLaunchOptions, clip, now } from "./browser-models.ts";
 
@@ -26,6 +26,9 @@ export abstract class BrowserRuntime {
   protected readonly launcher: () => Promise<Browser>;
   protected readonly isActive: (sessionId: string) => boolean;
   protected readonly headless: boolean;
+  protected readonly hubPort: number;
+  /** EPIC-P119 T119.6 (ADR-0156): die Befehle der Session — gesetzt von der Composition, sonst null. */
+  protected actionRuns: ActionOutputView | null = null;
   protected browser: Browser | null = null;
   protected launching: Promise<Browser> | null = null;
   protected unavailable: string | null = null;
@@ -42,6 +45,7 @@ export abstract class BrowserRuntime {
     this.maxContexts = opts.maxContexts ?? BROWSER_MAX_CONTEXTS;
     this.isActive = opts.isActive ?? (() => true);
     this.headless = opts.headless ?? true;
+    this.hubPort = opts.hubPort ?? 0;
     this.launcher = opts.launcher ?? (() => this.launchChromium());
   }
 
@@ -178,8 +182,20 @@ export abstract class BrowserRuntime {
     return context;
   }
 
+  /** EPIC-P119 T119.6 (ADR-0156): der Dienst folgt den Befehlen der Session — die Ausgabe eines laufenden Befehls erweitert ihre erlaubten Ports. */
+  followActions(runs: ActionOutputView): void {
+    this.actionRuns = runs;
+  }
+
+  /** Ports, die laufende Befehle der Session nennen; ohne angebundenen Runner gelten sie als keine. */
+  private announcedPortsFor(sessionId: string): number[] {
+    if (!this.actionRuns) return [];
+    return announcedActionPorts(this.actionRuns.list(sessionId), this.hubPort);
+  }
+
   protected async refreshAllowed(sessionId: string, l?: Live): Promise<Set<string>> {
-    const set = allowedOriginSet(await this.portsFor(sessionId).catch(() => []), this.extra);
+    const workspace = await this.portsFor(sessionId).catch(() => []);
+    const set = allowedOriginSet([...workspace, ...this.announcedPortsFor(sessionId)], this.extra);
     if (l) {
       l.allowed.clear();
       for (const o of set) l.allowed.add(o);

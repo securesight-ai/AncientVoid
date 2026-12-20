@@ -7,11 +7,11 @@ test("Browser und Geräte öffnen Karten mit festem Sessionbezug @desktop @table
   await enableAutoTiling(app);
   const first = app.locator('.tile[data-tile="1"]');
   await expect(first.locator(".session-top-title")).toHaveText("Gebundene Werkzeuge");
-  for (const [i, name] of ["Browser", "Geräte"].entries()) {
-    await first.locator(".subtabs-more-wrap > button").click();
-    await first.getByRole("menuitem", { name, exact: true }).click();
-    await expect(app.locator(".tile")).toHaveCount(i + 2);
-  }
+  await app.evaluate((sid) => { location.hash = `#/sessions/${sid}/browser`; }, id);
+  await expect(app.locator(".tile")).toHaveCount(2);
+  await first.locator(".subtabs-more-wrap > button").click();
+  await first.getByRole("menuitem", { name: "Geräte", exact: true }).click();
+  await expect(app.locator(".tile")).toHaveCount(3);
   await expect(app.locator(".tile").getByTestId("browser-panel")).toHaveCount(1);
   await expect(app.locator(".tile").getByTestId("device-panel")).toHaveCount(1);
   await hub.createSession({ adapter: "opencode", prompt: "Andere Session" });

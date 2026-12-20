@@ -183,7 +183,7 @@ export async function sessionTab(scope: Page | Locator, name: string): Promise<v
 
 /**
  * EPIC-P43 (Kleinkram-Regel 6): Dateibaum, Browser und Geräte haben keine Randlaschen mehr. In einer Session
- * öffnet der Reiter „Befehle“ den Dateibaum und „Mehr“ Browser und Geräte; ohne Session das globale „Mehr“.
+ * öffnet der Reiter „Befehle“ den Dateibaum, die Adresse `…/browser` den Browser und „Mehr“ die Geräte; ohne Session das globale „Mehr“.
  */
 export async function openLayer(page: Page, name: "Dateibaum" | "Browser" | "Geräte"): Promise<void> {
   const bar = page.locator(".subtabs-wrap").first();
@@ -196,6 +196,18 @@ export async function openLayer(page: Page, name: "Dateibaum" | "Browser" | "Ger
   if (name === "Dateibaum") {
     await sessionTab(page, "Befehle");
     await page.getByRole("button", { name: "Dateibaum öffnen" }).first().click();
+    return;
+  }
+  if (name === "Browser") {
+    await page.evaluate(() => {
+      const hash = location.hash;
+      const hosted = /^#\/hosts\/([^/?#]+)\/sessions\/([^/?#]+)/.exec(hash);
+      const local = /^#\/sessions\/([^/?#]+)/.exec(hash);
+      if (hosted) location.hash = `#/hosts/${hosted[1]}/sessions/${hosted[2]}/browser`;
+      else if (local) location.hash = `#/sessions/${local[1]}/browser`;
+      else throw new Error("keine Session für den Browser");
+    });
+    await expect(page.getByTestId("browser-panel")).toBeVisible();
     return;
   }
   await bar.locator('[aria-haspopup="menu"]').click();

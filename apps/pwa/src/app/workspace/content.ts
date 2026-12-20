@@ -1,4 +1,4 @@
-import { codeHash, fileHash, projectFileHash, sessionHash, pageHash, PAGE_SLUG, type CodeTarget, type ListPage } from "../route.ts";
+import { browserHash, codeHash, fileHash, projectFileHash, sessionHash, pageHash, PAGE_SLUG, type CodeTarget, type ListPage } from "../route.ts";
 
 const SESSION_TABS = ["chat", "verlauf", "bericht", "diff", "graph", "git", "datei", "forge", "suche", "code", "umgebung"] as const;
 type SessionTab = (typeof SESSION_TABS)[number];
@@ -46,6 +46,7 @@ export function contentHash(ref: TileRef | null | undefined): string {
   if (content?.kind === "page") return content.hash ?? pageHash(content.page);
   // EPIC-P46 T46.8: Karten von Dateien aus Projekt-Wurzeln (ohne Session dahinter) — die Route rekonstruiert sie direkt.
   if (content?.kind === "file" && !ref.sessionId && content.target.startsWith("project=")) return projectFileHash(decodeURIComponent(content.target.slice("project=".length)), content.path, ref.hostId);
+  if (content?.kind === "browser" && ref.sessionId) return browserHash(ref.sessionId, ref.hostId);
   if (content && content.kind !== "session") return "#/";
   if (content?.kind === "session") {
     if (content.code) return codeHash(ref.sessionId, content.code.path, content.code.line, ref.hostId);

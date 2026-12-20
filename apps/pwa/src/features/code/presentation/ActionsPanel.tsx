@@ -2,21 +2,26 @@ import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import type { ActionDefinition, ActionRun } from "../application/ports.ts";
 import { useCodeFrame } from "../application/frame-context.ts";
+import { loopbackFromOutput } from "../domain/loopback.ts";
 import { KIND_TEXT, STATUS_TEXT } from "../domain/labels.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { tCode } from "../i18n.ts";
 
+/** Überlebt das Unmounten der Kachel: sonst öffnet derselbe Lauf nach „Browser schließen“ erneut (AC-P119-3). */
+const autoOpenedRuns = new Set<string>();
+
 /** Befehle des Repos nach Quelle gruppiert, je mit „Ausführen“. */
-export function ActionsPanel({ sessionId, hostId }: { sessionId: string; hostId: string | null }) {
+export function ActionsPanel({ sessionId, hostId, active = true }: { sessionId: string; hostId: string | null; active?: boolean }) {
   const codeFrame = useCodeFrame();
   const api = codeFrame.api.forHost(hostId);
+  const shell = codeFrame.shell;
+  const local = hostId === null;
   const [actions, setActions] = useState<ActionDefinition[] | null>(null);
   const [runs, setRuns] = useState<ActionRun[]>([]);
   const [params, setParams] = useState<Record<string, Record<string, string>>>({});
   const [error, setError] = useState("");
   const [open, setOpen] = useState<string | null>(null);
   const [filter, setFilter] = useState("");
-
   const load = async () => {
     try {
       const r = await api.sessionActions(sessionId);
@@ -37,6 +42,19 @@ export function ActionsPanel({ sessionId, hostId }: { sessionId: string; hostId:
     const timer = setInterval(() => void load(), 1000);
     return () => clearInterval(timer);
   }, [running]);
+
+  // EPIC-P119 T119.6 (AC-P119-3/4): genau einmal je Lauf, nie bei einem Antwortentwurf, nie für eine fremde Session.
+  useEffect(() => {
+    if (!active || !local) return;
+    for (const run of runs) {
+      if (run.status !== "running" || autoOpenedRuns.has(run.id)) continue;
+      const url = loopbackFromOutput(run.output);
+      if (!url) continue;
+      autoOpenedRuns.add(run.id);
+      if (shell.replyDraft(sessionId).trim()) continue;
+      shell.openBrowser(sessionId, url);
+    }
+  }, [runs, active, local, sessionId, shell]);
 
   const run = async (a: ActionDefinition) => {
     setError("");
@@ -89,6 +107,8 @@ export function ActionsPanel({ sessionId, hostId }: { sessionId: string; hostId:
           <h4 class="action-source dim">{source}</h4>
           {list.map((a) => {
             const last = runs.find((r) => r.actionId === a.id);
+            const live = runningRun(a.id);
+            const browserUrl = local && live ? loopbackFromOutput(live.output) : null;
             return (
               <div key={a.id} class="action-row">
                 <div class="action-main">
@@ -106,8 +126,8 @@ export function ActionsPanel({ sessionId, hostId }: { sessionId: string; hostId:
                       {last.exitCode !== null && last.status !== "succeeded" ? ` · Code ${last.exitCode}` : ""}
                     </Button>
                   )}
-                  {runningRun(a.id) ? (
-                    <Button aria-label={`${a.label} stoppen`} onClick={() => void stop(runningRun(a.id)!)} variant="danger">
+                  {live ? (
+                    <Button aria-label={`${a.label} stoppen`} onClick={() => void stop(live)} variant="danger">
                       {tCode("code.stop")}
                     </Button>
                   ) : (
@@ -122,6 +142,11 @@ export function ActionsPanel({ sessionId, hostId }: { sessionId: string; hostId:
                       onClick={() => void run(a)}
                     >
                       {t("code.run")}
+                    </Button>
+                  )}
+                  {browserUrl && (
+                    <Button aria-label={`${a.label}: ${tCode("code.open_in_browser")}`} onClick={() => shell.openBrowser(sessionId, browserUrl)}>
+                      {tCode("code.open_in_browser")}
                     </Button>
                   )}
                 </div>

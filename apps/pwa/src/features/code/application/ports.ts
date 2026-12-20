@@ -94,4 +94,8 @@ export interface CodeShell {
   sessionHash(sessionId: string, hostId?: string | null): string;
   registerField(id: string, field: { get: () => string; set: (v: string) => void }): () => void;
   touchField(id: string): void;
+  /** EPIC-P119 T119.6: Arbeitsplatz öffnen; url null lässt die Adressleiste leer. */
+  openBrowser(sessionId: string, url: string | null): void;
+  /** Antwortentwurf dieser Session — bei Text kein automatisches Öffnen (AC-P119-4). */
+  replyDraft(sessionId: string): string;
 }
