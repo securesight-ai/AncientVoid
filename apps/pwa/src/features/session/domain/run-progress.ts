@@ -1,4 +1,5 @@
 import type { SessionEvent } from "./session-event.ts";
+import { planSnapshots, type PlanTodo } from "./plan-todos.ts";
 
 /**
  * How far the current turn is — only from the agent's own plan. An LLM turn
@@ -32,17 +33,10 @@ export interface RunProgress {
   todos: TodoItem[];
 }
 
-// 2026-10-25: broadened — Claude (TodoWrite), OpenCode (todowrite), and the
-// common snake/kevel variants (todo_write, todo-write, todoUpdate) all carry
-// the same { todos: [{ status, content }] } shape.
-const TODO_TOOL = /^(todo[_-]?write|todo[_-]?update|update[_-]?todos?)$/i;
+const SKIP_STATUS = new Set(["cancelled", "abandoned"]);
 
-function todosOf(event: SessionEvent): { status?: unknown; content?: unknown }[] | null {
-  if (event.type !== "tool_use") return null;
-  const payload = event.payload as { tool?: unknown; name?: unknown; input?: { todos?: unknown } };
-  const tool = typeof payload.tool === "string" ? payload.tool : typeof payload.name === "string" ? payload.name : "";
-  if (!TODO_TOOL.test(tool) || !Array.isArray(payload.input?.todos)) return null;
-  return payload.input.todos as { status?: unknown }[];
+function countedOf(todos: PlanTodo[]): PlanTodo[] {
+  return todos.filter((t) => !SKIP_STATUS.has(String(t.status)));
 }
 
 /** Finished-turn durations across the WHOLE session (prompt → turn_end),
@@ -84,19 +78,19 @@ export function runProgress(events: readonly SessionEvent[], status: string, now
   const elapsedMs = Math.max(0, now - startedAt);
   // Every todo snapshot with its own timestamp — the ETA below measures
   // plan velocity from these pairs, never from `now` (BUG-0062).
-  const todoEvents = turn.filter(todosOf);
-  const snapshots = todoEvents
-    .map((e) => {
-      const counted = todosOf(e)!.filter((t) => t.status !== "cancelled");
+  const plan = planSnapshots(turn);
+  const snapshots = plan
+    .map((s) => {
+      const counted = countedOf(s.todos);
       return {
-        ts: Date.parse(e.ts),
+        ts: s.ts,
         done: counted.filter((t) => t.status === "completed").length,
         total: counted.length,
       };
     })
     .filter((s) => s.total > 0);
   const last = snapshots.at(-1);
-  const lastTodos = todoEvents.at(-1) ? todosOf(todoEvents.at(-1)!) : null;
+  const lastTodos = plan.at(-1)?.todos ?? null;
   if (status === "waiting_approval" && !lastTodos?.length) return null;
   const turnDurations = turnDurationsMs(events);
   if (!last)
@@ -145,7 +139,7 @@ export function runProgress(events: readonly SessionEvent[], status: string, now
     // 2026-10-25: full plan entries for the click-to-expand detail — the agent's
     // own words, not just counts (transparency request).
     todos: (lastTodos ?? []).map((t) => ({
-      text: typeof t.content === "string" && t.content ? t.content : "(ohne Beschreibung)",
+      text: typeof t.content === "string" && t.content ? t.content : typeof t.text === "string" && t.text ? t.text : "(ohne Beschreibung)",
       status: typeof t.status === "string" ? t.status : "unknown",
     })),
   };

@@ -1,4 +1,4 @@
-import type { EmittedEvent } from "@ancientvoid/contracts";
+import { MAX_EVENT_PAYLOAD_BYTES, type EmittedEvent } from "@ancientvoid/contracts";
 
 /**
  * ACP `session/update` → NormalizedEvents (schema: @agentclientprotocol/sdk
@@ -95,6 +95,30 @@ function toolResultText(update: SessionUpdate): string {
     parts.push(typeof update.rawOutput === "string" ? update.rawOutput : JSON.stringify(update.rawOutput));
   }
   return parts.join("\n");
+}
+
+/** T119.8: omp legt den Plan in `rawOutput.details`, nicht in den Ergebnistext. */
+function toolResultDetails(raw: unknown): Record<string, unknown> | undefined {
+  let value = raw;
+  if (typeof raw === "string") {
+    try {
+      value = JSON.parse(raw) as unknown;
+    } catch {
+      return undefined;
+    }
+  }
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const details = (value as { details?: unknown }).details;
+  if (!details || typeof details !== "object" || Array.isArray(details)) return undefined;
+  return details as Record<string, unknown>;
+}
+
+/** T119.8: `details` ist Beigabe. Hebt sie das tool_result über K5, lagert der EventStore das
+ * ganze Ergebnis aus — `edit` meldet Diff und Patch in `details`, der Text selbst ist kurz. */
+function withDetails(payload: Record<string, unknown>, details: Record<string, unknown> | undefined): Record<string, unknown> {
+  if (!details) return payload;
+  const mitDetails = { ...payload, details };
+  return JSON.stringify(mitDetails).length <= MAX_EVENT_PAYLOAD_BYTES ? mitDetails : payload;
 }
 
 function toolUseEvent(id: string | undefined, pending: PendingTool): EmittedEvent {
@@ -267,15 +291,19 @@ export class UpdateMapper {
     if (!terminal) return out;
 
     const content = toolResultText(update);
+    const details = toolResultDetails(update.rawOutput);
     out.push({
       type: "tool_result",
       summary: summarize(content) || (update.status === "failed" ? "Tool-Fehler" : "Tool fertig"),
-      payload: {
-        toolUseId: id,
-        name: id ? this.toolNames.get(id) : undefined,
-        isError: update.status === "failed" || NONZERO_EXIT.test(content),
-        content,
-      },
+      payload: withDetails(
+        {
+          toolUseId: id,
+          name: id ? this.toolNames.get(id) : undefined,
+          isError: update.status === "failed" || NONZERO_EXIT.test(content),
+          content,
+        },
+        details,
+      ),
     });
     if (id) this.pendingTools.delete(id);
     return out;

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { MAX_EVENT_PAYLOAD_BYTES } from "@ancientvoid/contracts";
 import { makeRecordingContext } from "@ancientvoid/adapter-testkit";
 import { createAdapter } from "../src/index.ts";
 import { transcriptEvents } from "../src/transcript.ts";
@@ -39,6 +40,26 @@ describe("pi: Session aus der Datei übernehmen (ADR-0041)", () => {
     expect(events[0]!.payload).toEqual({ text: "Liste die Dateien" });
     expect(events[2]!.payload).toMatchObject({ id: "c1", name: "bash", input: { command: "ls" } });
     expect(events[3]!.payload).toMatchObject({ toolUseId: "c1", isError: false, content: "a.ts\nb.ts" });
+  });
+
+  it("T119.8: übernommene toolResult-Zeilen behalten details", () => {
+    const adopted =
+      line({ type: "session", version: 3, id: ID, cwd: "/work/app" }) +
+      msg({ role: "assistant", content: [{ type: "toolCall", id: "c2", name: "todo", arguments: { action: "list" } }] }) +
+      msg({ role: "toolResult", toolCallId: "c2", toolName: "todo", isError: false, content: [{ type: "text", text: "ok" }], details: { todos: [{ text: "A", done: false }] } });
+    const result = transcriptEvents(adopted).find((e) => e.type === "tool_result");
+    expect(result?.payload).toMatchObject({ details: { todos: [{ text: "A", done: false }] } });
+  });
+
+  it("T119.8: ein übernommenes edit-Ergebnis bleibt trotz großem Diff unter K5", () => {
+    const text = "Die Datei ist geändert.";
+    const adopted =
+      line({ type: "session", version: 3, id: ID, cwd: "/work/app" }) +
+      msg({ role: "toolResult", toolCallId: "c3", toolName: "edit", isError: false, content: [{ type: "text", text }], details: { diff: "-alt\n+neu", firstChangedLine: 1, patch: "@@ -1 +1 @@\n".repeat(400) } });
+    expect(JSON.stringify({ toolUseId: "c3", isError: false, content: text }).length).toBeLessThanOrEqual(MAX_EVENT_PAYLOAD_BYTES);
+    const payload = transcriptEvents(adopted).find((e) => e.type === "tool_result")!.payload;
+    expect(JSON.stringify(payload).length).toBeLessThanOrEqual(MAX_EVENT_PAYLOAD_BYTES);
+    expect(payload).toMatchObject({ toolUseId: "c3", isError: false, content: text });
   });
 
   it("der Stream meldet die native Session-ID, damit der Hub sie kennt (Dedupe, Recovery)", () => {

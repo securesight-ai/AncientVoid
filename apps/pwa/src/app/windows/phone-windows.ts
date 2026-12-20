@@ -7,7 +7,7 @@ import { parseAppHash } from "../route.ts";
  *
  * Ein Fenster ist eine Ansicht mit eigener Adresse (Hash). Was „dieselbe Ansicht“ ist, entscheidet
  * `subjectOf`: der Reiterwechsel in einer Session oder ein Unterreiter einer Seite bleibt im Fenster,
- * eine andere Session oder Seite nicht.
+ * eine andere Session, der Browser derselben Session oder eine andere Seite nicht.
  */
 
 interface PhoneWindow {
@@ -36,6 +36,7 @@ export function subjectOf(hash: string): string {
   const swarm = /^#\/swarms\?(?:.*&)?swarm=([^&]+)/.exec(hash);
   if (swarm?.[1]) return `swarm:${swarm[1]}`;
   const route = parseAppHash(hash || "#/");
+  if (route.view === "tail" && route.browser) return `browser:${route.hostId ?? ""}:${route.sessionId}`;
   if (route.view === "tail") return `session:${route.hostId ?? ""}:${route.sessionId}`;
   if (route.view === "list") return `page:${route.page}`;
   if (route.view === "projectfile") return `file:${route.hostId ?? ""}:${route.projectPath}:${route.file}`;

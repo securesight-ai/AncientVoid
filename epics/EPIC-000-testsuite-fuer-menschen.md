@@ -530,12 +530,13 @@ Entscheidungstore bleiben offen), Doku-Pflege.
 
 - [ ] **T000.66 — P119 Session-Oberfläche am eigenen Gerät.**
   (Herkunft: [EPIC-P119](EPIC-P119-session-oberflaeche-platz-reiter-browser.md)
-  T119.1–T119.7, AC-P119-1/2/5; PR #1478) Handy und PC: die fünf Reiter ohne
-  Menü erreichbar und lesbar, eine Zeile über dem Eingabefeld, der Sprung rechts
-  neben dem Kontext, die Kachel-Nummer rechts oben auf der Karte, der Browser
-  nach einem gestarteten Frontend von selbst offen und per ⧉ ein eigenes
-  Fenster; bei einer laufenden pi-Arbeit Plan und Fortschritt. Beleg: Datum,
-  Geräte, Urteil.
+  T119.1–T119.9, AC-P119-1/2/5/7; PR #1478, #1505) Handy und PC: die fünf Reiter
+  ohne Menü erreichbar und lesbar, eine Zeile über dem Eingabefeld, der Sprung
+  rechts neben dem Kontext, die Kachel-Nummer rechts oben auf der Karte, der
+  Browser nach einem gestarteten Frontend von selbst offen und per ⧉ ein eigenes
+  Fenster; bei einer laufenden pi-Arbeit Plan und Fortschritt (dafür vorher
+  `bash packages/adapters/pi/install-todowrite.sh` im Haupt-Checkout). Beleg:
+  Datum, Geräte, Urteil.
 
 ## 5. Acceptance Criteria
 

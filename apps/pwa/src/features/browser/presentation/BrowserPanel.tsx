@@ -21,7 +21,7 @@ export function BrowserPanel({
   hostId: string | null;
   onClose: () => void;
 }) {
-  const { api, openPopout } = useBrowserFrame();
+  const { api, openPopout, shell } = useBrowserFrame();
   const [status, setStatus] = useState<BrowserStatus | null>(null);
   const [error, setError] = useState("");
   const [tab, setTab] = useState<Tab>("view");
@@ -81,13 +81,18 @@ export function BrowserPanel({
         <Chip
           aria-label={tBrowser("browser.browser_own_window")}
           title={t("session.in_own_window")}
-          onClick={() =>
+          onClick={() => {
+            // Dieselbe Grenze wie PhoneWindows: darunter ist ⧉ das Handy-Fenster.
+            if (matchMedia("(max-width: 699px), (max-height: 520px)").matches) {
+              shell.pinPhoneWindow();
+              return;
+            }
             void openPopout({
               kind: "browser",
               sessionId,
               ...(remoteHost(hostId) ? { hostId: remoteHost(hostId)! } : {}),
-            })
-          }
+            });
+          }}
         >
           ⧉
         </Chip>

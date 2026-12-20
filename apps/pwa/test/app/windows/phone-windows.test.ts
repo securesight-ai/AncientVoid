@@ -8,6 +8,9 @@ describe("Fenster am Handy — Modell", () => {
     expect(subjectOf("#/sessions/abc")).toBe(subjectOf("#/sessions/abc/graph"));
     expect(subjectOf("#/sessions/abc/seq/12")).toBe(subjectOf("#/sessions/abc"));
     expect(subjectOf("#/sessions/abc")).not.toBe(subjectOf("#/sessions/xyz"));
+    // EPIC-P119 T119.7: der Browser ist ein eigenes Fenster, nicht die Session.
+    expect(subjectOf("#/sessions/abc/browser")).not.toBe(subjectOf("#/sessions/abc"));
+    expect(subjectOf("#/sessions/abc/browser")).not.toBe(subjectOf("#/hosts/h1/sessions/abc/browser"));
     expect(subjectOf("#/statistik/metriken")).toBe(subjectOf("#/statistik"));
     expect(subjectOf("#/swarms?swarm=s1")).not.toBe(subjectOf("#/swarms?swarm=s2"));
     expect(subjectOf("#/swarms?swarm=s1")).not.toBe(subjectOf("#/swarms"));
@@ -18,6 +21,16 @@ describe("Fenster am Handy — Modell", () => {
     expect(s.windows.map((w) => w.hash)).toEqual(["#/sessions/abc"]);
     expect(s.active).toBe("w1");
     expect(s.mainHash).toBe("#/");
+  });
+
+  it("pin: Browser bleibt eigenes Fenster, die Session bleibt Hauptfenster", () => {
+    let s = pin(at("#/sessions/abc"), "#/sessions/abc/browser", "w1", 1);
+    expect(s.windows.map((w) => w.hash)).toEqual(["#/sessions/abc/browser"]);
+    expect(s.active).toBe("w1");
+    expect(s.mainHash).toBe("#/sessions/abc");
+    s = followHash(s, "#/sessions/abc");
+    expect(s.active).toBeNull();
+    expect(hashOf(s, "w1")).toBe("#/sessions/abc/browser");
   });
 
   it("pin: dieselbe Ansicht ein zweites Mal öffnet kein zweites Fenster", () => {

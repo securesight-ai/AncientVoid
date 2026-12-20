@@ -185,6 +185,9 @@ Typen: `user | assistant | thinking | tool_use | tool_result | gate | error | sy
   `system`-Event mit Hinweis (`adapter.degraded`-Muster), **niemals droppen**.
 - Reasoning → `thinking` (komplett in Blob, Anker im Stream).
 - Der Hub erzwingt K5 (Payload ≤ 4 KB) mechanisch — trotzdem bewusst emit-ten.
+- Beigaben aus einem Provider-Ergebnis (`details` am `tool_result`) reisen nur,
+  wenn das Ereignis mit ihnen unter der Grenze bleibt — sonst läge ein sonst
+  passendes Ergebnis nur noch als Anker vor (EPIC-P119, `adapter-pi/src/k5.ts`).
 
 ## Kontingent-Fähigkeit (`usage`, ADR-0004)
 
@@ -474,6 +477,13 @@ Damit listet `pi --list-models` die zai-Modelle von selbst (GLM-4.7 … GLM-5.4)
 wählbar im Startformular und lauffähig in den Sessions — ohne `pi /login` auf
 dem Host. Alternativ bleibt `pi auth login zai` (OAuth/Key in
 `~/.pi/agent/auth.json`) oder ein Provider-Eintrag in `models.json`.
+
+**Plan-Werkzeug `todowrite` (EPIC-P119 T119.9):** pi bringt kein Batch-Todo mit.
+`bash packages/adapters/pi/install-todowrite.sh` legt die Extension nach
+`~/.pi/agent/extensions/ancientvoid-todowrite.ts` (wie `ancientvoid-evo`).
+Sie meldet `{ todos: [{ content, status }] }` im Aufruf und in `details`.
+Die Laufleiste liest zusätzlich das op-basierte `todo` von pi und omp
+(T119.8): `details.todos`, `details.phases` oder die gelesene Liste.
 
 ## Modellanbindung je Harness (Nutzerentscheid 27.11.2026)
 

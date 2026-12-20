@@ -15228,6 +15228,11 @@
       "en": "Page"
     },
     {
+      "key": "windows.kind_browser",
+      "de": "Browser",
+      "en": "Browser"
+    },
+    {
       "key": "windows.kind_session",
       "de": "Session",
       "en": "Session"

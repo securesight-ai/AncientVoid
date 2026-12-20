@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { MAX_EVENT_PAYLOAD_BYTES } from "@ancientvoid/contracts";
 import { UpdateMapper, resolveRawInput } from "../src/normalize.ts";
 
 describe("ACP-Textreihenfolge", () => {
@@ -64,6 +65,40 @@ describe("BUG-0247/0248 — Shell-command kommt oft erst im tool_call_update", (
     });
     expect(done.map((e) => e.type)).toEqual(["tool_result"]);
     expect(done[0]?.payload).toMatchObject({ toolUseId: "call_1", isError: false });
+  });
+
+  it("T119.8: rawOutput.details landet im tool_result, damit omp-todo lesbar bleibt", () => {
+    const mapper = new UpdateMapper("omp");
+    mapper.map({ sessionUpdate: "tool_call", toolCallId: "todo_1", name: "todo", title: "todo", status: "pending", rawInput: { op: "view" } });
+    const done = mapper.map({
+      sessionUpdate: "tool_call_update",
+      toolCallId: "todo_1",
+      name: "todo",
+      status: "completed",
+      content: [{ type: "content", content: { type: "text", text: "Overall: 0/1 done, 1 open." } }],
+      rawOutput: { content: [{ type: "text", text: "Overall: 0/1 done, 1 open." }], details: { op: "view", phases: [{ name: "Todos", tasks: [{ content: "A", status: "pending" }] }] } },
+    });
+    expect(done.find((e) => e.type === "tool_result")?.payload).toMatchObject({
+      toolUseId: "todo_1",
+      details: { phases: [{ tasks: [{ content: "A", status: "pending" }] }] },
+    });
+  });
+
+  it("T119.8: ein großes rawOutput.details lagert das Ergebnis nicht aus (K5)", () => {
+    const mapper = new UpdateMapper("omp");
+    const text = "Die Datei ist geändert.";
+    const done = mapper.map({
+      sessionUpdate: "tool_call_update",
+      toolCallId: "edit_1",
+      name: "edit",
+      status: "completed",
+      content: [{ type: "content", content: { type: "text", text } }],
+      rawOutput: { content: [{ type: "text", text }], details: { diff: "-alt\n+neu", firstChangedLine: 1, patch: "@@ -1 +1 @@\n".repeat(400) } },
+    });
+    expect(JSON.stringify({ toolUseId: "edit_1", name: "edit", isError: false, content: text }).length).toBeLessThanOrEqual(MAX_EVENT_PAYLOAD_BYTES);
+    const payload = done.find((e) => e.type === "tool_result")!.payload;
+    expect(JSON.stringify(payload).length).toBeLessThanOrEqual(MAX_EVENT_PAYLOAD_BYTES);
+    expect(payload).toMatchObject({ toolUseId: "edit_1", isError: false, content: text });
   });
 
   it("maki ACP: bash ohne rawInput wartet; Update mit command emittiert tool_use (kein title→command)", () => {
