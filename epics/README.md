@@ -509,3 +509,5 @@ K1 Approve-Latenz < 5 s · K2 Tail ohne Frame-Lag bei 30 Events/s · K3 Diff-Pay
 K4 MCP-Gateway < 1.000 Tokens statisch · K5 Adapter-Events ≤ 4 KB unchunked
 K6 Sprach-Transkript ≤ 1,5 s · K7 State-Restore 100 % in < 3 s · K8 20 parallele Sessions ohne Verlust
 K9 Cursor-Breakage sichtbar < 60 s · K10 PWA-Offline mit Zeitstempel
+
+[P120 — TikTok und Instagram in der Videoanalyse](EPIC-P120-videoquellen.md) · Planungsentwurf für Kontoanbindung und autorisierten Videoabruf nach P119.
