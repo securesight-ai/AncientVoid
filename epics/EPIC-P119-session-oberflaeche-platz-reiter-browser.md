@@ -1,6 +1,6 @@
 # EPIC-P119 — Session-Oberfläche: Platz, Reiter, Browser und Pläne
 
-**Status:** In Umsetzung (Nutzerauftrag 19.12.2026; Tracker [#1480](https://github.com/securesight-ai/AncientVoid/issues/1480)). Die Aufgaben sind je ein PR gegen `main`. · **Phase:** P119 · **Dauer:** 2–3 Karten
+**Status:** Abgeschlossen (20.12.2026; Menschen-Abnahme nach P000 verschoben, T000.66; Nutzerauftrag 19.12.2026; Tracker [#1480](https://github.com/securesight-ai/AncientVoid/issues/1480)). Die Aufgaben waren je ein PR gegen `main`. · **Phase:** P119 · **Dauer:** 2–3 Karten
 **Abhängigkeit:** fachlich keine offene. P119 baut auf gelieferten Teilen auf: Reiter und „Mehr“ ([P43](EPIC-P43-ux-next-level.md)), Modus und Modell über der Eingabe ([P15](EPIC-P15-session-steuerung.md)), Run-Leiste ([P20](EPIC-P20-oberflaeche-feinschliff.md)), Browser-Arbeitsplatz ([P39](EPIC-P39-browser-testarbeitsplatz.md)), Führung ([P117](EPIC-P117-multi-modell-sessions.md)). [P118](EPIC-P118-lokale-modelle-zustand.md) ist ein unabhängiger Entwurf.
 
 Startcheck am 19.12.2026 auf origin/main `df3995f0b`:
@@ -116,7 +116,7 @@ als unlesbar und lässt den vorherigen Stand stehen. Die pi-Extension
 - [x] **T119.7** Browser als Fenster am Handy (K9, AC5). Route, Fenster-Subjekt, Fensterkarte; `fenster.spec.ts`. Beleg: https://github.com/securesight-ai/AncientVoid/pull/1499 @3513f2ea1cd36665c787beb502f99f119502b370
 - [x] **T119.8** Pläne für op-basierte Werkzeuge (K9, AC7). Faltung in `run-progress`, Unit-Tests mit pi- und omp-Formen. Beleg: https://github.com/securesight-ai/AncientVoid/pull/1505 @a3e9b72e2ccfbb2679631035ae6d409187f90329
 - [x] **T119.9** pi-Extension `todowrite` (Erreichbarkeit, AC7). Extension im Adapter-Paket, Installation wie `ancientvoid-evo`, Eintrag in der Adapter-Matrix. Beleg: https://github.com/securesight-ai/AncientVoid/pull/1505 @a3e9b72e2ccfbb2679631035ae6d409187f90329
-- [ ] **T119.10** Menschen-Abnahme am eigenen Gerät (K2). Nach P000 verschoben (T000.66).
+- [ ] **T119.10** Menschen-Abnahme am eigenen Gerät (K2). → nach P000 verschoben (T000.66).
 
 Reihenfolge: T119.1–T119.5 sind voneinander unabhängig. T119.6 vor T119.7.
 T119.8 und T119.9 sind ein eigener PR nach dem Rest.
@@ -151,3 +151,54 @@ grün, die CI-Läufe `verify` und `e2e-pr` auf dem letzten PR grün, rote Läufe
 allein wegen der Umgebung benannt und nie als Pass gezählt. `check:i18n`,
 `check:context`, `check:epics` grün; Texte in de und en aus dem Katalog.
 Menschen-Abnahmen liegen in [P000](EPIC-000-testsuite-fuer-menschen.md).
+
+## Retro (20.12.2026)
+
+46 Commits vom 19. bis 20.12.2026, neun Aufgaben mit Code in je einem PR gegen
+`main`. Die Menschen-Abnahme am eigenen Gerät liegt in
+[P000](EPIC-000-testsuite-fuer-menschen.md) (T000.66).
+
+| AC | Beleg |
+|---|---|
+| AC-P119-1 — eine Zeile über dem Eingabefeld | `e2e/specs/composer-kopfzeile.spec.ts`, [#1484](https://github.com/securesight-ai/AncientVoid/pull/1484) |
+| AC-P119-2 — Sprung rechts vom Kontext | `e2e/specs/qol.spec.ts` („EPIC-P119 T119.3: …“), [#1483](https://github.com/securesight-ai/AncientVoid/pull/1483) |
+| AC-P119-3 — Browser öffnet genau einmal bei Loopback | `apps/pwa/test/features/code/loopback.test.ts`, `e2e/specs/browser-aus-befehlen.spec.ts`, [#1492](https://github.com/securesight-ai/AncientVoid/pull/1492) |
+| AC-P119-4 — ein Entwurf hält den Browser zurück | `e2e/specs/browser-aus-befehlen.spec.ts` („ein Antwortentwurf hält das automatische Öffnen zurück“), [#1492](https://github.com/securesight-ai/AncientVoid/pull/1492) |
+| AC-P119-5 — Browser als eigenes Fenster am Handy | `e2e/specs/fenster.spec.ts` (AC-P119-5), `apps/pwa/test/app/windows/phone-windows.test.ts`, [#1499](https://github.com/securesight-ai/AncientVoid/pull/1499) |
+| AC-P119-6 — Führungsbanner nur bei Führungskette | `apps/pwa/test/features/session/lead.test.ts` (T119.5), `e2e/specs/uebergabe-modal.spec.ts`, [#1485](https://github.com/securesight-ai/AncientVoid/pull/1485) |
+| AC-P119-7 — Pläne aus op-basierten Werkzeugen | `apps/pwa/test/features/session/run-progress.test.ts` (vier Tests T119.8), [#1505](https://github.com/securesight-ai/AncientVoid/pull/1505) |
+| AC-P119-8 — fünf Ansichten ohne Menü | `e2e/specs/funktionsinventar.spec.ts`, `e2e/specs/kleinkram.spec.ts` (T119.1), [#1488](https://github.com/securesight-ai/AncientVoid/pull/1488) |
+| AC-P119-9 — Kachel-Nummer rechts oben | `e2e/specs/workspace-tiles.spec.ts` (Geometrie ab Zeile 55), [#1486](https://github.com/securesight-ai/AncientVoid/pull/1486) |
+
+Alle Specs liefen grün in `e2e-pr` auf dem letzten Code-PR
+([Lauf 50643901126](https://github.com/securesight-ai/AncientVoid/actions/runs/50643901126)),
+dort auch `verify` mit `check:i18n`, `check:context` und `check:epics`. Das
+lokale `npm run gate` lief nicht (breite Läufe nur auf Auftrag, 16.11.2026);
+die volle Suite fährt `nightly` auf `ci/full-suite`.
+
+**Premortem:** PM119-2, PM119-3, PM119-4 und PM119-5 traten nicht ein — ihre
+Belege stehen oben. PM119-1 ist an den Tippflächen der Specs gemessen und wird
+am eigenen Gerät erst mit T000.66 entschieden. PM119-6 ist
+Planungsunsicherheit: Ob ein pi-Modell `todowrite` aufruft, hat hier niemand
+gemessen.
+
+**Erkenntnisse:**
+
+1. Eine Beigabe aus einem Provider-Ergebnis kann fremde Ereignisse über K5
+   heben. Der Adapter reichte `details` für jedes Werkzeug mit; `edit` meldet
+   dort Diff und Patch. Von 1737 `edit`-Ergebnissen aus 164 lokalen
+   pi-Sitzungen (60 Tage) wären 369 ausgelagert worden — sichtbar erst an
+   echten Sitzungsdateien, nicht an den Test-Daten des PR. Beleg: `7b23f82ea`
+   und die drei Tests „… bleibt unter K5“ in `packages/adapters/pi/test` und
+   `packages/adapters/acp/test/normalize.test.ts`; die Regel steht seitdem in
+   [`docs/adapters.md`](../docs/adapters.md).
+2. Den Browser-Popout prüft nur das Desktop-Projekt: Am Handy legt ⧉ den
+   Browser als App-Fenster ab, nicht als zweites Page. Beleg: `ec1b59448`,
+   Handy-Seite in `e2e/specs/fenster.spec.ts`.
+
+**Action Items:**
+
+- AI-P119-1: Aufrufquote von `todowrite` im pi-Arm auswerten (PM119-6) —
+  zurück als: Auswertung der Laufdiagnose je Lauf in
+  [P84](EPIC-P84-ai-arbeit-evaluation-benchmark.md) (T84.9) an der Kernserie
+  T84.6, sobald die Extension auf dem Bench-Rechner liegt.
