@@ -116,9 +116,10 @@ test.describe("Browser-Arbeitsplatz (EPIC-P39)", () => {
   });
 
   test("Browser-Panel als eigenes Fenster herauslösbar @desktop", async ({ app, hub, context }, testInfo) => {
-    // Eigene Fenster sind ein Desktop-Konzept (ADR-0053): Android-Chrome öffnet Tabs statt
-    // Fenster — das Fensterprotokoll (BroadcastChannel gleicher Origin) greift dort nicht.
-    test.skip(testInfo.project.name === "phone", "Popout-Fenster sind Desktop; auf dem Handy öffnet Chrome Tabs.");
+    // Eigene Fenster sind ein Desktop-Konzept (ADR-0053). Am Handy legt ⧉ den
+    // Browser als eigenes App-Fenster ab (T119.7); das mobile Projekt läuft mit
+    // Pixel-7-Breite, deshalb darf der Popout-Test dort nicht auf ein neues Page warten.
+    test.skip(testInfo.project.name !== "desktop", "Popout-Fenster sind Desktop; am Handy legt ⧉ den Browser als Fenster ab.");
     const id = await openBrowser(app, hub);
     const popupP = context.waitForEvent("page");
     await app.getByRole("button", { name: "Browser in eigenes Fenster" }).click();
