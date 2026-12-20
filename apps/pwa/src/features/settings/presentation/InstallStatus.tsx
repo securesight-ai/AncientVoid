@@ -1,9 +1,10 @@
 import { useEffect, useState } from "preact/hooks";
-import { settingsDevice } from "../application/frame.ts";
 import type { OrientationTarget } from "../application/ports.ts";
 import { SettingRow } from "./parts.tsx";
 import { Button } from "../../../shared/ui/index.ts";
 import { tSettings } from "../i18n.ts";
+import { useSettingsFrame } from "../application/frame-context.ts";
+
 
 /**
  * BUG-0186: der installierte Stand ist auf dem Handy ablesbar. Wer dreht und es dreht
@@ -13,7 +14,8 @@ import { tSettings } from "../i18n.ts";
  * Neuanlegen des Startsymbols erneut.
  */
 export function InstallStatus() {
-  const device = settingsDevice();
+  const settingsFrame = useSettingsFrame();
+  const device = settingsFrame.device;
   const [lines, setLines] = useState<string[] | null>(null);
   const [check, setCheck] = useState(0);
   const [lockMsg, setLockMsg] = useState<string | null>(null);

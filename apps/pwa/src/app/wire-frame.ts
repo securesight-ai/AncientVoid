@@ -17,7 +17,7 @@ import { wireApprovalsFeature } from "./wire-approvals.ts";
 import { wireCodeFeature } from "./wire-code.ts";
 import { wireCommandsFeature } from "./wire-commands.ts";
 import { wireNyxFeature } from "./wire-nyx.ts";
-import { wireSessionFrame } from "../features/session/application/frame.ts";
+import { createSessionFeature } from "../features/session/index.ts";
 import type {
   PushDevicePort,
   SoundPort,
@@ -74,8 +74,6 @@ import { Button } from "../shared/ui/index.ts";
 import { remoteHost } from "../shared/session/host.ts";
 import { getHubStatus, publishHubStatus, subscribeHubStatus } from "./shell/hub-status.ts";
 import { fileHash, forgeHash, gitHash, graphHash, pageHash, sessionHash, vaultFileHash, vaultKnowledgeHash } from "./route.ts";
-import { requestOverviewFilter } from "../features/overview/application/filter.ts";
-import { requestCodeSearch } from "../features/session/application/code-search-request.ts";
 import { DetachButton } from "./windows/DetachButton.tsx";
 import { PhoneWindowMenuItem } from "./windows/PhoneWindows.tsx";
 import { pointerOutside } from "./windows/drag.ts";
@@ -227,7 +225,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     subscribeHubStatus: hub.subscribeHubStatus,
   }));
 
-  wireSessionFrame({
+  const session = use(createSessionFeature({
     openContent,
     openPopout: popout,
     postWindowMessage: (msg) => postWindowMessage(msg as Parameters<typeof postWindowMessage>[0]),
@@ -267,7 +265,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
         }),
     },
     ...hub,
-  });
+  }));
 
   use(createVaultFeature({
     api: createVaultHttpClient(appHttp),
@@ -282,8 +280,8 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     renderKnowledge: () => h(KnowledgePanel, {}),
     copyText: opts.copyText,
   }));
-  createStatusFeature({ api: createStatusHttpClient(appHttp) });
-  createFabricFeature({ api: createFabricHttpClient(appHttp) });
+  use(createStatusFeature({ api: createStatusHttpClient(appHttp) }));
+  use(createFabricFeature({ api: createFabricHttpClient(appHttp) }));
   const evaluation = use(createEvaluationFeature({
     api: createEvaluationHttpClient(appHttp),
     shell: { sessionHash },
@@ -295,13 +293,13 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
   }));
   use(createFleetFeature({ api: createFleetHttpClient(appHttp) }));
   use(createPentestFeature({ api: createPentestHttpClient(appHttp) }));
-  createTeamFeature({ api: createTeamHttpClient(appHttp) });
+  use(createTeamFeature({ api: createTeamHttpClient(appHttp) }));
   use(wireAccessFeature({ copyPath: opts.accessCopyPath }));
-  createDesktopFeature({ api: createDesktopHttpClient(appHttp) });
-  const vcs = createVcsFeature({
+  use(createDesktopFeature({ api: createDesktopHttpClient(appHttp) }));
+  const vcs = use(createVcsFeature({
     api: createVcsHttpClient(appHttp),
     hashes: { forge: forgeHash, git: gitHash },
-  });
+  }));
   use(wireBrowserFeature({
     openContent,
     openPopout: popout,
@@ -319,12 +317,14 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
   }));
   use(wireCommandsFeature({
     openContent,
-    setOverviewFilter: requestOverviewFilter,
-    requestCodeSearch,
+    setOverviewFilter: (filter) => overview.setFilter(filter),
+    requestCodeSearch: session.requestCodeSearch,
+    statusNotes: session.statusNotes,
   }));
   wirePageFeatures(use);
   use(wireAutomationsFeature({ getHubStatus: hub.getHubStatus, subscribeHubStatus: hub.subscribeHubStatus }));
   use(wireNewSessionFeature({
+    takeHandOver: session.frame.device.takeHandOver,
     getHubStatus: hub.getHubStatus,
     subscribeHubStatus: hub.subscribeHubStatus,
     composer: {
@@ -335,7 +335,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
       rememberedSkill: composer.rememberedSkill,
     },
   }));
-  createOverviewFeature({
+  const overview = use(createOverviewFeature({
     api: createOverviewHttpClient(appHttp),
     hashes: {
       graph: graphHash,
@@ -348,9 +348,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
       subscribe: subscribeFirstApproval,
     },
     shell: {
-      registerField: () => {
-        throw new Error("overview registerField not bound — App muss bindOverviewRegisterField aufrufen");
-      },
+      registerField: (id, field) => registerField(id as "session_filter", field),
       registerShortcut: opts.registerShortcut,
       seen: { key: seenKey, init: initSeen, isUnseen },
       sessionPlan: (session) => {
@@ -385,8 +383,8 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
       openFilesRoot: files.requestOpenRoot,
       renderVcsRail: (props) => h(vcs.VcsRail, props),
     },
-  });
-  wireSettingsFeature({
+  }));
+  use(wireSettingsFeature({
     openPopout: popout,
     asWindowTarget,
     copyText: opts.copyText,
@@ -394,6 +392,6 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     settingsPushDevice: opts.settingsPushDevice,
     shortcutHintsOn: opts.shortcutHintsOn,
     applyShortcutHints: opts.applyShortcutHints,
-  });
+  }));
   return (wired = { Providers: compose() });
 }

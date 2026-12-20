@@ -1,7 +1,7 @@
 import { createContext } from "preact";
 import { useContext } from "preact/hooks";
-import { sessionApiFor } from "./frame.ts";
 import type { SessionAwareApi } from "./ports.ts";
+import { useSessionFrame } from "./frame-context.ts";
 
 /**
  * EPIC-P6: which host a view talks to. SessionTailView liefert den host-gebundenen
@@ -12,5 +12,6 @@ import type { SessionAwareApi } from "./ports.ts";
 export const ApiContext = createContext<SessionAwareApi | null>(null);
 
 export function useApi(): SessionAwareApi {
-  return useContext(ApiContext) ?? sessionApiFor(null);
+  const sessionFrame = useSessionFrame();
+  return useContext(ApiContext) ?? sessionFrame.sessionApiFor(null);
 }

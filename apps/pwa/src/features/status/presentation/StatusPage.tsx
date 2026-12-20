@@ -1,4 +1,5 @@
 import { t } from "../../../shared/i18n/index.ts";
+import { useStatusFrame } from "../application/frame-context.ts";
 import { useEffect, useState } from "preact/hooks";
 import type { DeploymentIdentity, HarnessInventoryEntry } from "@ancientvoid/contracts";
 import { featureChipKeys, toolGateKey } from "../domain/harness-features.ts";
@@ -6,18 +7,6 @@ import { formatWindow } from "../application/format-window.ts";
 import type { StatusAdapterInfo, StatusAdapterUsage, StatusClient } from "../application/ports.ts";
 import { tStatus } from "../i18n.ts";
 import { Card, EmptyState } from "../../../shared/ui/index.ts";
-
-let statusApi: StatusClient | null = null;
-
-/** Wird von createStatusFeature / wire gesetzt. */
-export function setStatusApi(api: StatusClient): void {
-  statusApi = api;
-}
-
-function api(): StatusClient {
-  if (!statusApi) throw new Error("status: API nicht verdrahtet");
-  return statusApi;
-}
 
 /**
  * Real user feedback (2026-09-19): the Dashboard used to open with 7-8
@@ -35,6 +24,7 @@ export function StatusPage({
   adapters: StatusAdapterInfo[];
   usage: Record<string, StatusAdapterUsage>;
 }) {
+  const { api } = useStatusFrame();
   if (adapters.length === 0) return <EmptyState text={t("common.loading")} />;
   return (
     <div class="status-page">
@@ -48,10 +38,11 @@ export function StatusPage({
 }
 
 function DeploymentCard() {
+  const { api } = useStatusFrame();
   const [deployment, setDeployment] = useState<DeploymentIdentity | null>(null);
   useEffect(() => {
     let alive = true;
-    void api()
+    void api
       .health()
       .then((health) => {
         if (alive) setDeployment(health.deployment ?? null);
@@ -92,10 +83,11 @@ const SUPPORT_LABEL: Record<HarnessInventoryEntry["discovery"], string> = {
 /** T5.1 / ADR-0012: which harness is installed and what the hub can honestly
  * do with it — probed versions, never guessed. */
 function InventoryCard() {
+  const { api } = useStatusFrame();
   const [items, setItems] = useState<HarnessInventoryEntry[] | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
-    api()
+    api
       .inventory()
       .then((res) => setItems(res.items))
       .catch((err) =>

@@ -1,15 +1,17 @@
-import { sessionHash, openWorkspaceContent, sessionDevice } from "./frame.ts";
 import { remoteHost } from "../../../shared/session/host.ts";
+
 import { type SessionDiffResult } from "../domain/diff-dto.ts";
-import { registerShortcut, subscribeSourceJump } from "./shell-kit.ts";
+
 import { useEffect, useState } from "preact/hooks";
 
-import { subscribeCodeSearch } from "./code-search-request.ts";
 import type { SessionTab } from "../domain/session-tab.ts";
 import { type FilterPreset } from "../domain/event-filter.ts";
+
 import { SHORT_VIEWPORT_PX, READING_TABS } from "./tail-constants.ts";
+
 import type { TileContext } from "./tile-context.ts";
 import type { SessionAwareApi } from "./ports.ts";
+import { useSessionFrame } from "./frame-context.ts";
 
 type Api = SessionAwareApi;
 
@@ -29,6 +31,7 @@ export function useSessionPanes(opts: {
   activeRef: { current: boolean };
   setUsage: (u: import("../domain/hub-dto.ts").AdapterUsage | null) => void;
 }) {
+  const sessionFrame = useSessionFrame();
   const {
     api,
     sessionId,
@@ -49,7 +52,7 @@ export function useSessionPanes(opts: {
   const [runOpen, setRunOpen] = useState(false);
   const [controlsHidden, setControlsHidden] = useState(() => {
     if (tile) return tile.compact;
-    return sessionDevice().loadControlsHidden() ?? window.innerHeight < SHORT_VIEWPORT_PX;
+    return sessionFrame.device.loadControlsHidden() ?? window.innerHeight < SHORT_VIEWPORT_PX;
   });
   const compactTile = tile?.compact;
   useEffect(() => {
@@ -70,7 +73,7 @@ export function useSessionPanes(opts: {
               ? "forge"
               : initialFile
                 ? "datei"
-                : sessionDevice().loadFilter() === "lesen"
+                : sessionFrame.device.loadFilter() === "lesen"
                   ? "chat"
                   : "verlauf"),
   );
@@ -91,7 +94,7 @@ export function useSessionPanes(opts: {
 
   useEffect(() => {
     if (!moreOpen) return;
-    const off = registerShortcut("sessiontabs.more-close", (e) => {
+    const off = sessionFrame.shell.registerShortcut("sessiontabs.more-close", (e) => {
       e.preventDefault();
       setMoreOpen(false);
     });
@@ -108,7 +111,7 @@ export function useSessionPanes(opts: {
 
   const selectTab = (tab: SessionTab) => {
     if (
-      openWorkspaceContent({
+      sessionFrame.openContent({
         sessionId,
         ...(remoteHost(hostId) ? { hostId: remoteHost(hostId)! } : {}),
         content: { kind: "session", tab },
@@ -123,21 +126,21 @@ export function useSessionPanes(opts: {
   useEffect(() => {
     const jump = () => {
       try {
-        const pending = sessionDevice().readSourceView();
+        const pending = sessionFrame.device.readSourceView();
         if (
-          pending?.hash !== sessionHash(sessionId, remoteHost(hostId)) ||
+          pending?.hash !== sessionFrame.sessionHash(sessionId, remoteHost(hostId)) ||
           pending.view !== "forge"
         )
           return;
         if (tile && !activeRef.current) return;
-        sessionDevice().clearSourceView();
+        sessionFrame.device.clearSourceView();
         selectTab("forge");
       } catch {
-        sessionDevice().clearSourceView();
+        sessionFrame.device.clearSourceView();
       }
     };
     jump();
-    return subscribeSourceJump(jump);
+    return sessionFrame.shell.subscribeSourceJump(jump);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId, hostId]);
 
@@ -150,12 +153,12 @@ export function useSessionPanes(opts: {
 
   useEffect(() => {
     const check = () => {
-      const pending = sessionDevice().readPendingCodeSearch();
+      const pending = sessionFrame.device.readPendingCodeSearch();
       if (pending?.sessionId === sessionId && (!tile || activeRef.current))
         selectTab("code");
     };
     check();
-    return subscribeCodeSearch(check);
+    return sessionFrame.codeSearch.subscribe(check);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sessionId]);
 
@@ -194,7 +197,7 @@ export function useSessionPanes(opts: {
       return;
     }
     setControlsHidden((hidden) => {
-      if (!tile) sessionDevice().saveControlsHidden(!hidden);
+      if (!tile) sessionFrame.device.saveControlsHidden(!hidden);
       return !hidden;
     });
   };

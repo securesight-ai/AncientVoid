@@ -1,8 +1,8 @@
 import { type HarnessFeatures } from "../domain/hub-dto.ts";
-import { copyIntoShelf } from "./shell-kit.ts";
 import { useEffect, useState } from "preact/hooks";
 import type { RefObject } from "preact";
 import type { SessionAwareApi } from "./ports.ts";
+import { useSessionFrame } from "./frame-context.ts";
 
 type Api = SessionAwareApi;
 
@@ -21,6 +21,7 @@ export function useRecovery(
   hostNames: Map<string, string>;
   copyFlash: boolean;
 } {
+  const sessionFrame = useSessionFrame();
   const [recoveryHandover, setRecoveryHandover] = useState(false);
   const [copyFlash, setCopyFlash] = useState(false);
   const [hostNames, setHostNames] = useState<Map<string, string>>(new Map());
@@ -42,7 +43,7 @@ export function useRecovery(
       // BUG-0107: transient abgelehntes writeText wurde still geschluckt — der Flash ist
       // der Beleg fürs Kopieren, ein Einzel-Retry gehört dazu. ADR-0090: ohne Clipboard-API
       // bleibt die Auswahl trotzdem eine Stufe in der Ablage — nie still verloren.
-      void copyIntoShelf(text, "markierung").then((ok) => {
+      void sessionFrame.shell.copyIntoShelf(text, "markierung").then((ok) => {
         if (!ok) return;
         setCopyFlash(true);
         window.clearTimeout(flashTimer);

@@ -7,11 +7,7 @@ import { createCommandsHttpClient } from "../features/commands/infrastructure/ap
 import { commandContext, currentField, field, getHere } from "./command-context.ts";
 import { jumpToSource, sourcesOf, subscribeSources } from "./sources.ts";
 import { registerShortcut } from "./shortcut-registry.ts";
-import {
-  readStatusNote,
-  requestOpenStatusNote,
-  subscribeStatusNotes,
-} from "../features/session/application/status-notes.ts";
+import type { StatusNotesStore } from "../features/session/application/status-notes.ts";
 import { remoteHost } from "../shared/session/host.ts";
 import { preselectProject } from "../features/new-session/infrastructure/prefill.ts";
 import { pageHash, sessionHash, type ListPage } from "./route.ts";
@@ -28,6 +24,7 @@ export function wireCommandsFeature(opts: {
   }) => boolean;
   setOverviewFilter: (filter: string) => void;
   requestCodeSearch: () => void;
+  statusNotes: StatusNotesStore;
 }): ReturnType<typeof createCommandsFeature> {
   return createCommandsFeature({
     api: http,
@@ -51,9 +48,9 @@ export function wireCommandsFeature(opts: {
         })),
       jumpToSource,
       subscribeSources: (fn) => subscribeSources(() => fn()),
-      readStatusNote,
-      requestOpenStatusNote,
-      subscribeStatusNotes,
+      readStatusNote: opts.statusNotes.read,
+      requestOpenStatusNote: opts.statusNotes.requestOpen,
+      subscribeStatusNotes: opts.statusNotes.subscribe,
       registerShortcut,
       preselectProject,
       openContent: opts.openContent,

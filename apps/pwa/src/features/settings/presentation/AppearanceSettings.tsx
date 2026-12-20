@@ -1,27 +1,23 @@
 import { useEffect, useState } from "preact/hooks";
 import type { Theme } from "../domain/appearance-math.ts";
-import {
-  applyTheme,
-  getTheme,
-  settingsUi,
-  subscribeTheme,
-  themeKey,
-} from "../application/frame.ts";
 import { AccentSetting } from "./AccentPicker.tsx";
 import { LanguageSettingRow } from "./LanguageSettings.tsx";
 import { VcsColorSettings } from "./VcsColorSettings.tsx";
 import { SettingRow, SettingsSection, Segmented, Switch } from "./parts.tsx";
 import { Button } from "../../../shared/ui/index.ts";
 import { tSettings } from "../i18n.ts";
+import { useSettingsFrame } from "../application/frame-context.ts";
+
 
 /** Gruppe „Darstellung“: Theme, Zoom, Bewegung. Akzent und Schrift kommen mit T34.5/T34.6 hierher. */
 export function AppearanceSettings() {
-  const ui = settingsUi();
-  const [theme, setThemeState] = useState<Theme>(getTheme());
+  const settingsFrame = useSettingsFrame();
+  const ui = settingsFrame.ui;
+  const [theme, setThemeState] = useState<Theme>(settingsFrame.theme.getTheme());
   useEffect(() => {
-    const sync = () => setThemeState(getTheme());
-    const storage = (e: StorageEvent) => { if (e.key === themeKey() || e.key === null) sync(); };
-    const offTheme = subscribeTheme(() => sync());
+    const sync = () => setThemeState(settingsFrame.theme.getTheme());
+    const storage = (e: StorageEvent) => { if (e.key === settingsFrame.theme.THEME_KEY || e.key === null) sync(); };
+    const offTheme = settingsFrame.theme.subscribeTheme(() => sync());
     window.addEventListener("storage", storage);
     return () => { offTheme(); window.removeEventListener("storage", storage); };
   }, []);
@@ -45,7 +41,7 @@ export function AppearanceSettings() {
             { value: "light", label: "Hell" },
           ]}
           onChange={(next) => {
-            applyTheme(next);
+            settingsFrame.theme.applyTheme(next);
             setThemeState(next);
           }}
         />

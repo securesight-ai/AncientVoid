@@ -1,10 +1,11 @@
 import type { ComponentChildren } from "preact";
-import { sessionDevice } from "../application/frame.ts";
 import { LiveStream } from "./LiveStream.tsx";
 import { PendingOwnChat } from "./PendingOwnChat.tsx";
 import { useViewModel } from "./use-view-model.ts";
 import { SessionTabPanels } from "./SessionTabPanels.tsx";
 import { tSession } from "../i18n.ts";
+import { useSessionFrame } from "../application/frame-context.ts";
+
 
 export function SessionScrollArea(props: {
   pc: { open: boolean };
@@ -14,6 +15,7 @@ export function SessionScrollArea(props: {
   detachHead: ComponentChildren;
   diffWarning: ComponentChildren;
 }) {
+  const sessionFrame = useSessionFrame();
   const v = useViewModel();
   const {
     session, activeTab, events, olderNote, loadOlder, tailRef, stickRef, awayRef,
@@ -56,7 +58,7 @@ export function SessionScrollArea(props: {
           if (el.scrollTop <= 24 && events.length > 0 && events[0]!.seq > 1)
             void loadOlder();
         }
-        sessionDevice().writeTailScroll(session.id, activeTab, stickRef.current ? 0 : el.scrollTop);
+        sessionFrame.device.writeTailScroll(session.id, activeTab, stickRef.current ? 0 : el.scrollTop);
       }}
       style={`overflow-y: auto; max-height: ${tailMaxHeight !== null ? `calc(${tailMaxHeight}px / var(--ui-zoom, 1))` : "60vh"}`}
     >

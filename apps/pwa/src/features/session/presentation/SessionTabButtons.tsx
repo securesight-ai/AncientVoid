@@ -1,13 +1,15 @@
 
 import { t } from "../../../shared/i18n/index.ts";
+
 import { remoteHost } from "../../../shared/session/host.ts";
+
 import { TabIcon, type TabIconName } from "./TabIcon.tsx";
-import { openLayer } from "../application/shell-kit.ts";
-import { sessionHash } from "../application/frame.ts";
-import { openWorkspaceContent } from "../application/frame.ts";
 
 import { useViewModel } from "./use-view-model.ts";
+
 import { tSession } from "../i18n.ts";
+import { useSessionFrame } from "../application/frame-context.ts";
+
 
 /**
  * EPIC-P119 T119.1 (Nutzerauftrag 19.12.2026): Chat, Änderungen, Git, Suche und Befehle stehen immer in
@@ -16,6 +18,7 @@ import { tSession } from "../i18n.ts";
  * Die frühere Ansicht „Datei“ aus „Mehr“ ist in „Befehle“ aufgegangen (der Dateibaum öffnet dort).
  */
 export function SessionTabButtons(props: { pc: { open: boolean } }) {
+  const sessionFrame = useSessionFrame();
   const v = useViewModel();
   const {
     session,
@@ -54,7 +57,7 @@ export function SessionTabButtons(props: { pc: { open: boolean } }) {
       tabs: ["git"],
       show: () => {
         setActiveTab("git");
-        location.hash = `${sessionHash(session.id, remoteHost(session.hostId))}/git`;
+        location.hash = `${sessionFrame.sessionHash(session.id, remoteHost(session.hostId))}/git`;
       },
     },
     { label: tSession("session.search"), icon: "suche", tabs: ["suche"], show: showSucheTab },
@@ -69,7 +72,7 @@ export function SessionTabButtons(props: { pc: { open: boolean } }) {
       icon: "forge",
       show: () => {
         setActiveTab("forge");
-        location.hash = `${sessionHash(session.id, remoteHost(session.hostId))}/forge`;
+        location.hash = `${sessionFrame.sessionHash(session.id, remoteHost(session.hostId))}/forge`;
       },
     },
     ...(workspacePossible || props.pc.open || activeTab === "umgebung"
@@ -93,7 +96,7 @@ export function SessionTabButtons(props: { pc: { open: boolean } }) {
             onClick={() => {
               setMoreOpen(false);
               if (
-                !openWorkspaceContent({
+                !sessionFrame.openContent({
                   sessionId: session.id,
                   ...(remoteHost(session.hostId)
                     ? { hostId: remoteHost(session.hostId)! }
@@ -138,7 +141,7 @@ export function SessionTabButtons(props: { pc: { open: boolean } }) {
                 onClick={() => {
                   setMoreOpen(false);
                   if (
-                    !openWorkspaceContent({
+                    !sessionFrame.openContent({
                       sessionId: session.id,
                       ...(remoteHost(session.hostId)
                         ? { hostId: remoteHost(session.hostId)! }
@@ -153,7 +156,7 @@ export function SessionTabButtons(props: { pc: { open: boolean } }) {
                 <span>{item.label}</span>
               </button>
             ))}
-            <button type="button" role="menuitem" onClick={() => { setMoreOpen(false); openLayer("devices"); }}>
+            <button type="button" role="menuitem" onClick={() => { setMoreOpen(false); sessionFrame.shell.openLayer("devices"); }}>
               <TabIcon name="geraete" />
               <span>{t("session.devices")}</span>
             </button>

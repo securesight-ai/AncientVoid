@@ -1,10 +1,11 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import type { InferenceModelStatus } from "@ancientvoid/contracts";
-import { settingsApi } from "../application/frame.ts";
 import { SettingRow, SettingsSection } from "./parts.tsx";
 import { Button } from "../../../shared/ui/index.ts";
 import { tSettings } from "../i18n.ts";
+import { useSettingsFrame } from "../application/frame-context.ts";
+
 
 /**
  * BUG-0258: manuelle Anbindung des Inferenz-Modells (OpenAI-kompatibel, z. B.
@@ -13,6 +14,7 @@ import { tSettings } from "../i18n.ts";
  * nie einen Token ins Formular, nur den Pfad zur Schlüsseldatei.
  */
 export function InferenceSettings() {
+  const settingsFrame = useSettingsFrame();
   const [status, setStatus] = useState<InferenceModelStatus | null>(null);
   const [url, setUrl] = useState("");
   const [model, setModel] = useState("");
@@ -20,7 +22,7 @@ export function InferenceSettings() {
   const [saving, setSaving] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
-  const reload = () => void settingsApi().inferenceModelStatus().then((s) => {
+  const reload = () => void settingsFrame.api.inferenceModelStatus().then((s) => {
     setStatus(s);
     setUrl(s.url ?? "");
     setModel(s.model ?? "");
@@ -32,7 +34,7 @@ export function InferenceSettings() {
     setSaving(true);
     setNote(null);
     try {
-      await settingsApi().inferenceModelSet({
+      await settingsFrame.api.inferenceModelSet({
         url: url.trim() || null,
         model: model.trim() || null,
         ...(apiKeyFile.trim() ? { apiKeyFile: apiKeyFile.trim() } : {}),

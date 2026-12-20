@@ -1,8 +1,9 @@
 import { type SessionRecord } from "../domain/session-dto.ts";
-import { getHere, registerField, setHere } from "./shell-kit.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { SessionAwareApi } from "./ports.ts";
 import { tSession } from "../i18n.ts";
+import { useSessionFrame } from "./frame-context.ts";
+
 
 
 type Api = SessionAwareApi;
@@ -18,6 +19,7 @@ export function useSessionMeta(opts: {
   tile?: { active?: boolean } | undefined;
   wsStatusRef: { current: { status: string; at: number } | null };
 }) {
+  const sessionFrame = useSessionFrame();
   const {
     api,
     session,
@@ -75,7 +77,7 @@ export function useSessionMeta(opts: {
 
   useEffect(() => {
     if (!ownsHere) return;
-    setHere({
+    sessionFrame.shell.setHere({
       page: "session",
       sessionId: session.id,
       hostId: session.hostId ?? null,
@@ -86,8 +88,8 @@ export function useSessionMeta(opts: {
   useEffect(() => {
     if (!ownsHere) return;
     return () => {
-      if (getHere().sessionId === session.id)
-        setHere({
+      if (sessionFrame.shell.getHere().sessionId === session.id)
+        sessionFrame.shell.setHere({
           page: "dashboard",
           sessionId: null,
           hostId: null,
@@ -99,7 +101,7 @@ export function useSessionMeta(opts: {
   useEffect(
     () =>
       renaming
-        ? registerField("session_title", {
+        ? sessionFrame.shell.registerField("session_title", {
             get: () => titleRef.current,
             set: setTitleDraft,
           })

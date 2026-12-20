@@ -7,7 +7,7 @@ import {
   type Appearance,
   type Theme,
 } from "../domain/appearance-math.ts";
-import { applyTheme, getAppearance, getTheme, setAppearance, subscribeTheme } from "../application/frame.ts";
+import type { AppearanceStore, ThemeStore } from "../application/ports.ts";
 
 /** Lokal kopiert (P101 T101.11) — settings importiert nicht aus app/workspace. */
 const LAYOUTS = ["1", "2v", "3v", "2h", "1+2", "2x2"] as const;
@@ -34,16 +34,6 @@ function parsePresetWindowTarget(raw: unknown): WindowTarget | null {
 }
 
 const PRESET_KEY = "ancientvoid.presentation.v1";
-
-const presetListeners = new Set<() => void>();
-
-/** P101 T101.12: Modul-lokal statt window-CustomEvent. */
-export function subscribePreset(fn: () => void): () => void {
-  presetListeners.add(fn);
-  return () => {
-    presetListeners.delete(fn);
-  };
-}
 
 export interface WindowGeometry { left: number; top: number; width: number; height: number }
 interface WindowPlacement { target: WindowTarget; geometry: WindowGeometry }
@@ -139,32 +129,47 @@ export function surfaceForTheme(surface: string | null, theme: Theme): string | 
   const fg = theme === "dark" ? "#7b8391" : "#666d7d";
   return surface && contrastRatio(fg, surface) >= 4.5 ? surface : null;
 }
-export function getPreset(): DevicePreset {
-  const raw = localStorage.getItem(PRESET_KEY);
-  if (!raw) return { ...defaultPreset(), theme: getTheme(), appearance: getAppearance() };
-  try { const stored = parsePreset(raw); return { ...stored, theme: getTheme(), appearance: getAppearance(), surface: surfaceForTheme(stored.surface, getTheme()) }; }
-  catch { return { ...defaultPreset(), theme: getTheme(), appearance: getAppearance() }; }
-}
-function applyPresentation(p: DevicePreset): void {
-  const root = document.documentElement;
-  root.dataset.density = p.density;
-  root.dataset.chatWidth = p.chatWidth;
-  root.style.setProperty("--code-scale", String(p.codeScale));
-  root.style.setProperty("--radius", `${p.radius}px`);
-  root.style.setProperty("--preset-border", `${p.border}px`);
-  if (p.surface) root.style.setProperty("--bg-elev", p.surface); else root.style.removeProperty("--bg-elev");
-  root.style.setProperty("--device-background", p.background ? `url("${p.background}")` : "none");
-}
-export function setPreset(p: DevicePreset): void {
-  const safe = parsePreset(JSON.stringify(p));
-  localStorage.setItem(PRESET_KEY, JSON.stringify(safe));
-  applyTheme(safe.theme);
-  setAppearance(safe.appearance);
-  applyPresentation(safe);
-  for (const fn of presetListeners) fn();
-}
-export function initPresentation(): void {
-  applyPresentation(getPreset());
-  subscribeTheme(() => applyPresentation(getPreset()));
-  window.addEventListener("storage", e => { if (e.key === PRESET_KEY || e.key === "ancientvoid.theme" || e.key === null) applyPresentation(getPreset()); });
+/** Gerätevorgaben lesen/setzen: Theme und Aussehen kommen als Ports, die Abonnenten gehören der Instanz. */
+export function createPresets(deps: { theme: Pick<ThemeStore, "getTheme" | "applyTheme" | "subscribeTheme">; appearance: Pick<AppearanceStore, "getAppearance" | "setAppearance"> }) {
+  const presetListeners = new Set<() => void>();
+
+  /** P101 T101.12: instanz-lokal statt window-CustomEvent. */
+  function subscribePreset(fn: () => void): () => void {
+    presetListeners.add(fn);
+    return () => {
+      presetListeners.delete(fn);
+    };
+  }
+
+  function getPreset(): DevicePreset {
+    const raw = localStorage.getItem(PRESET_KEY);
+    if (!raw) return { ...defaultPreset(), theme: deps.theme.getTheme(), appearance: deps.appearance.getAppearance() };
+    try { const stored = parsePreset(raw); return { ...stored, theme: deps.theme.getTheme(), appearance: deps.appearance.getAppearance(), surface: surfaceForTheme(stored.surface, deps.theme.getTheme()) }; }
+    catch { return { ...defaultPreset(), theme: deps.theme.getTheme(), appearance: deps.appearance.getAppearance() }; }
+  }
+  function applyPresentation(p: DevicePreset): void {
+    const root = document.documentElement;
+    root.dataset.density = p.density;
+    root.dataset.chatWidth = p.chatWidth;
+    root.style.setProperty("--code-scale", String(p.codeScale));
+    root.style.setProperty("--radius", `${p.radius}px`);
+    root.style.setProperty("--preset-border", `${p.border}px`);
+    if (p.surface) root.style.setProperty("--bg-elev", p.surface); else root.style.removeProperty("--bg-elev");
+    root.style.setProperty("--device-background", p.background ? `url("${p.background}")` : "none");
+  }
+  function setPreset(p: DevicePreset): void {
+    const safe = parsePreset(JSON.stringify(p));
+    localStorage.setItem(PRESET_KEY, JSON.stringify(safe));
+    deps.theme.applyTheme(safe.theme);
+    deps.appearance.setAppearance(safe.appearance);
+    applyPresentation(safe);
+    for (const fn of presetListeners) fn();
+  }
+  function initPresentation(): void {
+    applyPresentation(getPreset());
+    deps.theme.subscribeTheme(() => applyPresentation(getPreset()));
+    window.addEventListener("storage", e => { if (e.key === PRESET_KEY || e.key === "ancientvoid.theme" || e.key === null) applyPresentation(getPreset()); });
+  }
+
+  return { getPreset, setPreset, subscribePreset, initPresentation };
 }

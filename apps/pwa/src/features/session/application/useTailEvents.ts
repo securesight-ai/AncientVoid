@@ -1,32 +1,41 @@
 import { remoteHost } from "../../../shared/session/host.ts";
-import { getSeen, markSeen, seenKey } from "./frame.ts";
+
 import { type SessionRecord } from "../domain/session-dto.ts";
+
 import { type NormalizedEvent } from "../../../shared/session/ws.ts";
+
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
+
 import type { RefObject } from "preact";
 
 import {
   lastUserPrompt,
   useRecoveredPrompt,
 } from "./last-prompt.ts";
+
 import { useChatEvents } from "./event-blobs.ts";
+
 import { showActorSuffix } from "../domain/actor-display.ts";
+
 import { chatItemsForTab } from "./chat-items.ts";
+
 import { type FilterPreset, FILTERS, toolIdOf } from "../domain/event-filter.ts";
+
 import type { LiveText } from "../domain/live-frames.ts";
-import {
-  leseVerlauf,
-  verlaufAuffrischen,
-} from "./composer-facade.ts";
 import { BACKGROUND_ROWS } from "./tail-constants.ts";
+
 import { escapeForRegExp } from "./escape-for-regexp.ts";
+
 import { openTailConnection } from "./tail-connection.ts";
+
 import { useTailScrollJump } from "./useTailScrollJump.ts";
+
 import type { TileContext } from "./tile-context.ts";
 import type { SessionTab } from "../domain/session-tab.ts";
 import type { OwnTurnChoice } from "../domain/turns.ts";
 import type { SessionAwareApi, TailCache } from "./ports.ts";
-import { sessionDevice, sessionTailToken } from "./frame.ts";
+import { useSessionFrame } from "./frame-context.ts";
+import { seenKey } from "./../domain/seen-key.ts";
 
 export function useTailEvents(opts: {
   api: SessionAwareApi;
@@ -42,6 +51,7 @@ export function useTailEvents(opts: {
   initialSeq?: number;
   seqAt?: number;
 }) {
+  const sessionFrame = useSessionFrame();
   const { api, tailCache, session, tile, activeTab, setActiveTab, hashTick, setHashTick, menuRef, wsStatusRef, initialSeq, seqAt } = opts;
 
   const [events, setEvents] = useState<NormalizedEvent[]>([]);
@@ -54,7 +64,7 @@ export function useTailEvents(opts: {
   const [conn, setConn] = useState<
     "connecting" | "live" | "reconnecting" | "closed"
   >("connecting");
-  const [filter, setFilter] = useState<FilterPreset>(() => sessionDevice().loadFilter());
+  const [filter, setFilter] = useState<FilterPreset>(() => sessionFrame.device.loadFilter());
   const [status, setStatus] = useState(session.status);
   const [expanded, setExpanded] = useState<Set<number>>(new Set());
   const [olderNote, setOlderNote] = useState<
@@ -65,7 +75,7 @@ export function useTailEvents(opts: {
   const [lastVerlaufFilter, setLastVerlaufFilter] = useState<
     Exclude<FilterPreset, "lesen">
   >(() => {
-    const stored = sessionDevice().loadFilter();
+    const stored = sessionFrame.device.loadFilter();
     return stored === "lesen" ? "ueberwachen" : stored;
   });
   // ADR-0104: Prompt-Verlauf dieses Geräts je Sitzung. Der Ring lebt im lokalen
@@ -98,7 +108,7 @@ export function useTailEvents(opts: {
   const flushRef = useRef<number | null>(null);
   const activeRef = useRef(tile?.active ?? true);
   activeRef.current = tile?.active ?? true;
-  const seenAt = useRef(getSeen(seenKey(session.hostId ?? "", session.id)));
+  const seenAt = useRef(sessionFrame.device.getSeen(seenKey(session.hostId ?? "", session.id)));
   const jumpedSeqRef = useRef<number | string | null>(null);
   const jumpHoldUntilRef = useRef(0);
   const pendingSeqRef = useRef<number | null>(
@@ -140,7 +150,7 @@ export function useTailEvents(opts: {
     const last = events.at(-1)?.seq;
     if (last === undefined) return;
     const t = setTimeout(
-      () => markSeen(seenKey(session.hostId ?? "", session.id), last),
+      () => sessionFrame.device.markSeen(seenKey(session.hostId ?? "", session.id), last),
       1500,
     );
     return () => clearTimeout(t);
@@ -148,14 +158,14 @@ export function useTailEvents(opts: {
   const fromCache = events.length === 0 && cached !== null;
 
   useLayoutEffect(() => {
-    sessionDevice().saveFilter(filter);
+    sessionFrame.device.saveFilter(filter);
     if (filter !== "lesen") setLastVerlaufFilter(filter);
   }, [filter]);
 
   useEffect(() => {
     if (events.length === 0) return;
-    if (leseVerlauf(session.id).length > 0) return;
-    if (verlaufAuffrischen(session.id, events).length > 0) {
+    if (sessionFrame.composer.leseVerlauf(session.id).length > 0) return;
+    if (sessionFrame.composer.verlaufAuffrischen(session.id, events).length > 0) {
       setPromptVerlaufTick((n) => n + 1);
       return;
     }
@@ -167,7 +177,7 @@ export function useTailEvents(opts: {
         for (let seite = 0; seite < 3; seite++) {
           const von = Math.max(0, letzteSeq - 2000 * (seite + 1));
           const ereignisse = await api.events(session.id, von, 2000);
-          if (verlaufAuffrischen(session.id, ereignisse).length > 0) {
+          if (sessionFrame.composer.verlaufAuffrischen(session.id, ereignisse).length > 0) {
             setPromptVerlaufTick((n) => n + 1);
             return;
           }
@@ -181,7 +191,8 @@ export function useTailEvents(opts: {
 
   useEffect(() => {
     return openTailConnection({
-      token: sessionTailToken(),
+      token: sessionFrame.tailToken(),
+      frame: sessionFrame,
       sessionId: session.id,
       hostId: session.hostId,
       refs: {

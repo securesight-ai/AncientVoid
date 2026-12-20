@@ -1,13 +1,20 @@
 
 
+import type { SessionFrame } from "./frame.ts";
 import { remoteHost } from "../../../shared/session/host.ts";
+
 import { connectTail, type NormalizedEvent, type TailConnection } from "../../../shared/session/ws.ts";
-import { getHubStatus, publishHubStatus } from "./frame.ts";
+
 import { statusHintFromBatch } from "../domain/status-from-events.ts";
+
 import { liveZuwachs, type LiveText } from "../domain/live-frames.ts";
+
 import { tailWindow } from "./last-prompt.ts";
+
 import { tailGapEvent } from "../domain/tail-gap.ts";
+
 import { BACKGROUND_FLUSH_MS, TAIL_ROWS } from "./tail-constants.ts";
+
 
 export type TailConnectionRefs = {
   pendingRef: { current: NormalizedEvent[] };
@@ -29,12 +36,15 @@ export function openTailConnection(opts: {
   sessionId: string;
   hostId?: string | null;
   token: string;
+  /** Verdrahtung dieser App-Instanz (Hub-Stand). */
+  frame: SessionFrame;
   refs: TailConnectionRefs;
   setEvents: (fn: (prev: NormalizedEvent[]) => NormalizedEvent[]) => void;
   setStatus: (s: string) => void;
   setLiveText: (fn: (p: LiveText) => LiveText) => void;
   setConn: (s: "connecting" | "live" | "reconnecting" | "closed") => void;
 }): () => void {
+  const sessionFrame = opts.frame;
   const { sessionId, hostId, token, refs, setEvents, setStatus, setLiveText, setConn } = opts;
   const base = window.location.origin;
   refs.connRef.current = connectTail({
@@ -68,8 +78,8 @@ export function openTailConnection(opts: {
           refs.wsStatusRef.current = { status: hint, at: Date.now() };
           setStatus(hint);
           const host = remoteHost(hostId);
-          const hub = getHubStatus();
-          publishHubStatus({
+          const hub = sessionFrame.getHubStatus();
+          sessionFrame.publishHubStatus({
             sessions: hub.sessions.map((s) =>
               s.id === sessionId && remoteHost(s.hostId) === host
                 ? { ...s, status: hint as typeof s.status }

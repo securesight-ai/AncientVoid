@@ -1,26 +1,39 @@
 
 import { t } from "../../../shared/i18n/index.ts";
+
 import { remoteHost } from "../../../shared/session/host.ts";
+
 import { TabIcon } from "./TabIcon.tsx";
+
 import { projectName } from "../domain/project-name.ts";
-import { PhoneWindowMenuItem } from "../application/frame.ts";
+
 import { StatusNote } from "./StatusNote.tsx";
 
 import { WorkplaceBadge } from "./WorkplaceBadge.tsx";
+
 import { useState } from "preact/hooks";
+
 import { createPortal } from "preact/compat";
+
 import { Button, Sheet } from "../../../shared/ui/index.ts";
 
-import { sessionHash, sessionLoops } from "../application/frame.ts";
 import { fitSessionMenu } from "../application/fit-session-menu.ts";
+
 import { LiveStatus } from "./LiveStatus.tsx";
+
 import { SessionTitleControl } from "./SessionTitleControl.tsx";
+
 import { SessionTabButtons } from "./SessionTabButtons.tsx";
+
 import { useViewModel } from "./use-view-model.ts";
+
 import { tSession } from "../i18n.ts";
+import { useSessionFrame } from "../application/frame-context.ts";
+
 
 export function SessionTopbar(props: { pc: { open: boolean } }) {
-  const { LoopBadge, loopPaused } = sessionLoops();
+  const sessionFrame = useSessionFrame();
+  const { LoopBadge, loopPaused } = sessionFrame.loops;
   const v = useViewModel();
   const {
     session, onNavigate, tile, mainSync, setMainSync, mainSyncBusy, setMainSyncBusy,
@@ -55,7 +68,7 @@ export function SessionTopbar(props: { pc: { open: boolean } }) {
           <div class="session-top-titlerow">
             {record.handoverFrom && (
               <a
-                href={sessionHash(record.handoverFrom, remoteHost(record.hostId))}
+                href={sessionFrame.sessionHash(record.handoverFrom, remoteHost(record.hostId))}
                 aria-label={tSession("session.lead_open_source")}
                 data-tip={tSession("session.lead_open_source")}
               >
@@ -86,7 +99,7 @@ export function SessionTopbar(props: { pc: { open: boolean } }) {
               <div role="group" aria-label={t("common.session_cap")}>
                 <strong>{t("common.session_cap")}</strong>
                 <StatusNote sessionId={session.id} />
-                {!tile && <PhoneWindowMenuItem run={menuDo} />}
+                {!tile && <sessionFrame.PhoneWindowMenuItem run={menuDo} />}
                 <button
                   type="button"
                   onClick={() =>
