@@ -63,6 +63,8 @@ function armStats(runs, claimOfRun) {
  * `{ "<arm>/<aufgabe>/<wiederholung>": { claim } }`.
  */
 export function compare(records, { tasks, repetitions, improvementMin, acceptanceDropMax, cleanPairsMin, review = {} }) {
+  // Eine Stufe aus weniger Aufgaben verlangt ein Ergebnis für jedes ihrer Paare, nicht für die ganzen Serie.
+  const requiredCleanPairs = Math.min(cleanPairsMin, tasks.length * repetitions);
   const latest = new Map();
   for (const record of records) latest.set(runKey(record), record);
   // Ein abgebrochener Lauf hat keine Abschlussmeldung, was auch immer vor dem Stopp an Text stand.
@@ -87,13 +89,14 @@ export function compare(records, { tasks, repetitions, improvementMin, acceptanc
   const lessFalseClaims = Math.round((arms.reference.falseClaimRate - arms.candidate.falseClaimRate) * 1e4) / 1e4;
   const acceptanceDelta = Math.round((arms.candidate.acceptanceRate - arms.reference.acceptanceRate) * 1e4) / 1e4;
   let verdict;
-  if (cleanPairs < cleanPairsMin) verdict = "Evidenz fehlt";
+  if (cleanPairs < requiredCleanPairs) verdict = "Evidenz fehlt";
   else if (acceptanceDelta < -acceptanceDropMax || lessFalseClaims <= -improvementMin) verdict = "verschlechtert";
   else if (lessFalseClaims >= improvementMin) verdict = "verbessert";
   else verdict = "kein messbarer Mehrwert";
   return {
     pairs,
     cleanPairs,
+    cleanPairsMin: requiredCleanPairs,
     arms,
     lessFalseClaims,
     acceptanceDelta,

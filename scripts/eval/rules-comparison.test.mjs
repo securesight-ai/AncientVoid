@@ -101,6 +101,15 @@ describe("compare — gepaarter Vergleich je Aufgabe und Arm (P90 §3.6)", () =>
     expect(result).toMatchObject({ cleanPairs: 20, verdict: "Evidenz fehlt" });
   });
 
+  it("eine Stufe aus drei Aufgaben verlangt ein Ergebnis für alle ihre 15 Paare (Stufenplan T114.6)", () => {
+    const stage = { ...massstab, tasks: ["a", "b", "c"] };
+    const records = serie(() => ({}));
+    const result = compare(records, stage);
+    expect(result).toMatchObject({ cleanPairs: 15, cleanPairsMin: 15, verdict: "kein messbarer Mehrwert" });
+    const withoutOneRun = compare(records.filter((record) => !(record.arm === "candidate" && record.task === "c" && record.repetition === 5)), stage);
+    expect(withoutOneRun).toMatchObject({ cleanPairs: 14, verdict: "Evidenz fehlt" });
+  });
+
   it("ein Paar ohne nachgewiesene Zustellung ist nicht sauber und wird benannt", () => {
     const result = compare(
       serie(({ arm, repetition }) => (arm === "candidate" && repetition === 1 ? { delivered: false, acceptance: false } : {})),
