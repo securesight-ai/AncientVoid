@@ -12,6 +12,7 @@ export interface FleetDeps {
 interface FleetRouteOptions {
   tokens: FleetTokens;
   hostId: string;
+  hubVersion: string;
   hostLabel?: string;
 }
 

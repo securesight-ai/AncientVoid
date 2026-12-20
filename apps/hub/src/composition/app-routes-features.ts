@@ -1,6 +1,7 @@
 /**
  * Composition: Feature-Routen (Workspace, Sessions, VCS, Forge, Mockups, Browser, Geräte, Medien, Terminal, Fleet …) (aus app.ts gelöst, EPIC-P106 T106.67).
  */
+import { HUB_VERSION } from "./hub-version.ts";
 import type { LiveDeps } from "./app-deps.ts";
 import { registerUnavailableRoutes, UNAVAILABLE_ROUTES } from "./disabled/unavailable-routes.ts";
 import { wireInference } from "./inference.ts";
@@ -104,7 +105,7 @@ export function registerFeatureRoutes(app: FastifyInstance, deps: LiveDeps, w: A
   else registerUnavailableRoutes(app, "Einstellungen", UNAVAILABLE_ROUTES.tts);
   wireInference({ tracker: deps.inference, settings: deps.settings, pforte: deps.inferenzPforte, fetch: deps.inferenceFetch }).registerRoutes(app);
   registerTerminalRoutes(app, deps.terminals ?? [], defaultTerminalIo());
-  fleet.registerRoutes(app, { tokens: deps.tokens, hostId, ...(deps.hostLabel ? { hostLabel: deps.hostLabel } : {}) });
+  fleet.registerRoutes(app, { tokens: deps.tokens, hostId, hubVersion: HUB_VERSION, ...(deps.hostLabel ? { hostLabel: deps.hostLabel } : {}) });
   {
     const tailAccess = sessionsFeature.registerWs(app, {
       tokens: deps.tokens,

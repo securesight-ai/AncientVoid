@@ -4,8 +4,6 @@ import type { FleetHello, HubHealthReport, HubHealthSessions, HubMetrics } from 
 import type { SystemIo } from "../application/ports.ts";
 import { deploymentIdentity } from "./deployment.ts";
 
-/** Reported to other hubs in /api/fleet/hello. */
-const HUB_VERSION = "0.1.0";
 
 /**
  * Health, readiness, metrics and the fleet hello (ADR-0010, ADR-0017).
@@ -16,6 +14,8 @@ export interface SystemRouteDeps {
   /** Datei-/Prozess-I/O dieser Instanz — die Composition reicht `createNodeSystemIo()` durch. */
   io: SystemIo;
   hostId: string;
+  /** Version dieses Hubs (EPIC-P116 T116.2: eine Quelle, aus package.json in der Composition gelesen). */
+  hubVersion: string;
   hostLabel: string | undefined;
   startedAt: number;
   pwaDir: string | undefined;
@@ -44,7 +44,7 @@ export function registerSystemRoutes(app: FastifyInstance, deps: SystemRouteDeps
     hostId,
     ...(hostLabel ? { label: hostLabel } : {}),
     protocolVersion: FLEET_PROTOCOL_VERSION,
-    hubVersion: HUB_VERSION,
+    hubVersion: deps.hubVersion,
     serverTime: new Date().toISOString(),
   }));
 
