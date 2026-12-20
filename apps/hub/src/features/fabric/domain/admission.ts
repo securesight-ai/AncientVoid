@@ -13,7 +13,7 @@ import {
   type FactoryContract,
   type RootProjectGrant,
 } from "@ancientvoid/contracts";
-import { FabricBudgetLedger, poolForRole, type BudgetRolePool } from "./budget-ledger.ts";
+import { FabricBudgetLedger, poolForRole, type BudgetReservation, type BudgetRolePool } from "./budget-ledger.ts";
 import { intersectOwnership, pathCoveredBy } from "./ownership.ts";
 
 /**
@@ -111,14 +111,46 @@ function attenuateBuilderOwnership(ownership: FabricOwnership): FabricOwnership 
  * In-Memory Capability-Broker + Budget-Ledger für ein Fabric-Projekt.
  * Persistenz folgt in T96.4; hier: deterministische Admission/Revocation.
  */
+/** K7 (T96.16): der dauerhafte Stand des Brokers — Root, Child-Grants, Budget-Reservierungen. */
+export interface AdmissionSnapshot {
+  root: RootProjectGrant;
+  grants: ChildGrantT[];
+  reservations: BudgetReservation[];
+}
+
 export class FabricAdmission {
   readonly ledger: FabricBudgetLedger;
   private readonly grants = new Map<string, ChildGrantT>();
   private root: RootProjectGrant;
+  private persist: ((snapshot: AdmissionSnapshot) => void) | null = null;
 
   constructor(root: RootProjectGrant) {
     this.root = root;
     this.ledger = new FabricBudgetLedger(root.budget);
+  }
+
+  snapshot(): AdmissionSnapshot {
+    return structuredClone({ root: this.root, grants: [...this.grants.values()], reservations: [...this.ledger.reservations()] });
+  }
+
+  /** Stellt den Broker nach einem Hub-Neustart aus dem Snapshot wieder her (Grants und Budget bleiben gebucht). */
+  static restore(snapshot: AdmissionSnapshot): FabricAdmission {
+    const admission = new FabricAdmission(structuredClone(snapshot.root));
+    for (const grant of snapshot.grants) admission.grants.set(grant.id, structuredClone(grant));
+    admission.ledger.restore(snapshot.reservations);
+    return admission;
+  }
+
+  /**
+   * Append-before-effect: `persist` läuft, bevor `admitChild` den Grant herausgibt, und nach jedem Widerruf.
+   * Wirft `persist` bei einer Zulassung, wird sie zurückgenommen — kein Grant ohne gebuchtes Budget im Journal.
+   */
+  setPersist(persist: ((snapshot: AdmissionSnapshot) => void) | null): void {
+    this.persist = persist;
+  }
+
+  private save(): void {
+    this.persist?.(this.snapshot());
   }
 
   rootGrant(): RootProjectGrant {
@@ -156,6 +188,12 @@ export class FabricAdmission {
 
   /** Root oder Child widerrufen; Children propagieren; Budget freigeben. */
   revoke(grantId: string, at: string): string[] {
+    const revoked = this.revokeInMemory(grantId, at);
+    if (revoked.length > 0) this.save();
+    return revoked;
+  }
+
+  private revokeInMemory(grantId: string, at: string): string[] {
     const revoked: string[] = [];
     if (grantId === this.root.id) {
       this.root = { ...this.root, revokedAt: at };
@@ -277,6 +315,13 @@ export class FabricAdmission {
     });
 
     this.grants.set(grant.id, grant);
+    try {
+      this.save();
+    } catch (error) {
+      this.grants.delete(grant.id);
+      this.ledger.release(grant.id);
+      throw error;
+    }
     return { ok: true, grant, pool };
   }
 }

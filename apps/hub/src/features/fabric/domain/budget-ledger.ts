@@ -171,6 +171,12 @@ export class FabricBudgetLedger {
     };
   }
 
+  /** K7: Reservierungen aus dem Snapshot zurückspielen (Hub-Neustart) — kein Doppel-Ausgeben. */
+  restore(reservations: readonly BudgetReservation[]): void {
+    this.byGrant.clear();
+    for (const r of reservations) this.byGrant.set(r.grantId, structuredClone(r));
+  }
+
   /** Freigabe bei Cancel/Revocation — Budget kehrt in den Pool zurück. */
   release(grantId: string): boolean {
     return this.byGrant.delete(grantId);

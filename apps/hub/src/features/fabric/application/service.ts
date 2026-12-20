@@ -8,7 +8,7 @@ import type { FabricEvidenceRef } from "../domain/evidence-index.ts";
 import { buildFabricProjectView, toFabricProjectSummary } from "../domain/observability.ts";
 import { FabricProjectRuntime, type FabricProjectRecord } from "../domain/project-runtime.ts";
 import type { FabricControlResult } from "./api.ts";
-import type { FabricClock, FabricEntire, FabricLog, FabricStore } from "./ports.ts";
+import type { FabricClock, FabricControlStore, FabricEntire, FabricLog, FabricStore } from "./ports.ts";
 
 /**
  * EPIC-P96 T96.11: Hub-seitige Fabric-Observability + Soft-Stop/Resume.
@@ -22,11 +22,14 @@ export interface FabricServiceOptions {
   entire?: FabricEntire | null;
   clock?: FabricClock;
   log?: FabricLog;
+  /** T96.16: Evidence-/Capture-Status überleben den Neustart; ohne Store bleiben sie im Speicher. */
+  control?: FabricControlStore;
 }
 
 export class FabricService {
   private readonly store: FabricStore;
   private readonly evidenceByProject = new Map<string, FabricEvidenceRef[]>();
+  private readonly control: FabricControlStore | null;
   private entire: FabricEntire | null = null;
   private captureByProject = new Map<
     string,
@@ -35,6 +38,7 @@ export class FabricService {
 
   constructor(store: FabricStore, opts: FabricServiceOptions = {}) {
     this.store = store;
+    this.control = opts.control ?? null;
     if (opts.entire) this.entire = opts.entire;
     // clock/log: Composition darf sie schon reichen (T106.55 Producer); hier noch ungenutzt.
     void opts.clock;
@@ -51,6 +55,11 @@ export class FabricService {
     status: { captureStatus: CaptureStatus; syncStatus: SyncStatus; note?: string | null },
   ): void {
     this.captureByProject.set(projectId, status);
+    this.control?.update(projectId, { capture: status }, this.nowIso());
+  }
+
+  private nowIso(): string {
+    return new Date().toISOString();
   }
 
   /** Test-/Admission-Hilfe: Record schreiben. */
@@ -60,6 +69,7 @@ export class FabricService {
 
   setEvidence(projectId: string, entries: readonly FabricEvidenceRef[]): void {
     this.evidenceByProject.set(projectId, [...entries]);
+    this.control?.update(projectId, { evidence: [...entries] }, this.nowIso());
   }
 
   list(): FabricProjectSummary[] {
@@ -74,11 +84,12 @@ export class FabricService {
   view(projectId: string): FabricProjectViewT | null {
     const record = this.store.load(projectId);
     if (!record) return null;
-    const capture = this.captureByProject.get(projectId);
+    const saved = this.control?.load(projectId);
+    const capture = this.captureByProject.get(projectId) ?? saved?.capture ?? undefined;
     const entireAdapter = this.entire?.adapterStatus ?? "deferred";
     return buildFabricProjectView({
       record,
-      evidence: this.evidenceByProject.get(projectId) ?? [],
+      evidence: this.evidenceByProject.get(projectId) ?? saved?.evidence ?? [],
       entireAdapter,
       ...(capture?.captureStatus !== undefined ? { captureStatus: capture.captureStatus } : {}),
       ...(capture?.syncStatus !== undefined ? { syncStatus: capture.syncStatus } : {}),

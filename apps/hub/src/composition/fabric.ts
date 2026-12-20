@@ -5,13 +5,15 @@
 import { resolve } from "node:path";
 import { createFabricFeature, type FabricFeature } from "../features/fabric/index.ts";
 import { FabricService } from "../features/fabric/application/service.ts";
+import { FabricControlFileStore } from "../features/fabric/infrastructure/control-store.ts";
 import { FabricProjectStore } from "../features/fabric/infrastructure/store.ts";
 
 export type { FabricService };
 
 /** Persistenter Fabric-Dienst unter `<dataDir>/fabric` (K7). */
 export function wireFabricService(input: { dataDir: string }): FabricService {
-  return new FabricService(new FabricProjectStore(resolve(input.dataDir, "fabric")));
+  const root = resolve(input.dataDir, "fabric");
+  return new FabricService(new FabricProjectStore(root), { control: new FabricControlFileStore(root) });
 }
 
 /** Composition Root: Feature mit Dienst oder ohne (dann 501). */
