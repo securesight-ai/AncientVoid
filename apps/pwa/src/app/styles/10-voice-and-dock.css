@@ -391,11 +391,14 @@
   .area-links a[aria-current], .dock-item.active { outline: 2px solid Highlight; outline-offset: -3px; }
 }
 
+/* Kopf-Tasten gleich hoch (ui-compact.spec). Am Handy bleibt --target (44 px) die Untergrenze —
+ * Tipp-Ziele unter 44 px brechen AC-P8-5 und AC-P43-6 (layout.spec, breiten.spec); am Desktop mit
+ * Maus ist --target 30 px, dort gelten 34 px. */
 .session-topbar .session-top-actions > button,
 .session-topbar .session-top-actions > .session-menu > summary {
   box-sizing: border-box;
-  height: 34px;
-  min-height: 34px;
+  height: max(34px, var(--target));
+  min-height: max(34px, var(--target));
   padding-block: 0;
 }
 .event .summary.folded-preview {
