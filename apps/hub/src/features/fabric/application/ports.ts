@@ -1,3 +1,6 @@
+import type { CaptureStatus, MergeQueueEntry, SyncStatus } from "@ancientvoid/contracts";
+import type { AdmissionSnapshot } from "../domain/admission.ts";
+import type { FabricEvidenceRef } from "../domain/evidence-index.ts";
 import type { FabricProjectRecord } from "../domain/project-runtime.ts";
 
 /**
@@ -13,6 +16,21 @@ export interface FabricStore {
   listProjectIds(): string[];
   put(record: FabricProjectRecord): void;
   reopen(): FabricStore;
+}
+
+/** K7 (T96.16): Steuerzustand je Projekt, der einen Hub-Neustart überleben muss. */
+export interface FabricControlState {
+  admission: AdmissionSnapshot | null;
+  mergeQueue: MergeQueueEntry[];
+  evidence: FabricEvidenceRef[];
+  capture: { captureStatus: CaptureStatus; syncStatus: SyncStatus; note?: string | null } | null;
+}
+
+export interface FabricControlStore {
+  readonly root: string;
+  load(projectId: string): FabricControlState;
+  update(projectId: string, patch: Partial<FabricControlState>, at: string): void;
+  reopen(): FabricControlStore;
 }
 
 /**

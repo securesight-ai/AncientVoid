@@ -34,6 +34,16 @@ function slugId(prefix: string, raw: string): string {
 
 export class FabricMergeQueue {
   private entries: MergeQueueEntryT[] = [];
+  private persist: ((entries: MergeQueueEntryT[]) => void) | null = null;
+
+  /** K7 (T96.16): läuft nach jeder Änderung, bevor der Aufrufer handelt; ein Wurf macht die Änderung nicht rückgängig. */
+  setPersist(persist: ((entries: MergeQueueEntryT[]) => void) | null): void {
+    this.persist = persist;
+  }
+
+  private save(): void {
+    this.persist?.(this.snapshot());
+  }
 
   snapshot(): MergeQueueEntryT[] {
     return structuredClone(this.entries);
@@ -82,6 +92,12 @@ export class FabricMergeQueue {
       createdAt: input.at,
     });
     this.entries.push(entry);
+    try {
+      this.save();
+    } catch (error) {
+      this.entries.pop();
+      throw error;
+    }
     return { ok: true, entry, created: true };
   }
 
@@ -117,6 +133,7 @@ export class FabricMergeQueue {
 
     if (input.observedTipSha !== entry.expectedBaseSha) {
       entry.status = "cas_failed";
+      this.save();
       return {
         ok: false,
         reason: "cas_mismatch",
@@ -128,6 +145,7 @@ export class FabricMergeQueue {
     entry.status = "merged";
     entry.mergedAt = input.at;
     entry.finalSha = input.finalSha;
+    this.save();
     return { ok: true, entry };
   }
 
@@ -136,6 +154,7 @@ export class FabricMergeQueue {
     if (!entry) return false;
     if (entry.status === "merged") return false;
     entry.status = "cancelled";
+    this.save();
     return true;
   }
 
@@ -144,6 +163,7 @@ export class FabricMergeQueue {
     if (!entry) return false;
     if (entry.status === "merged") return false;
     entry.status = "rejected";
+    this.save();
     return true;
   }
 }
