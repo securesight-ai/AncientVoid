@@ -108,7 +108,7 @@ als unlesbar und lässt den vorherigen Stand stehen. Die pi-Extension
 ## 4. Aufgaben (Checkliste T119.m)
 
 - [ ] **T119.1** Reiterleiste (K2, AC1/AC8). Fünf Haupteinträge, „Datei“ ohne Menüeintrag, Icon-Knöpfe am Handy; `e2e/support/fixtures.ts`, `funktionsinventar.spec.ts`, `layout*.spec.ts` und `docs/funktionsinventar.md` im selben PR.
-- [ ] **T119.2** Eine Zeile über dem Eingabefeld (K2, AC1). `SessionConfigure`, Verlaufsknopf, CSS; Geometrie in einer Spec für 390 × 844 und 1440 × 900.
+- [x] **T119.2** Eine Zeile über dem Eingabefeld (K2, AC1). `SessionConfigure`, Verlaufsknopf, CSS; Geometrie in einer Spec für 390 × 844 und 1440 × 900. Beleg: https://github.com/securesight-ai/AncientVoid/pull/1484 @b69958255720e0feaf74f4ef38734d999e2cff25
 - [ ] **T119.3** Sprung rechts vom Kontext (K2, AC2). `SessionRunStrip`, CSS; `qol.spec.ts` und Geometrie.
 - [ ] **T119.4** Kachel-Nummer in die Ecke (K9, AC9). `SessionRow`, Geometrie in der Spec zu Kachel-Nummern.
 - [ ] **T119.5** Führung nur bei Führungskette (K9, AC6). `lead.ts`, `LeadBanner`; Unit-Test und Spec.
