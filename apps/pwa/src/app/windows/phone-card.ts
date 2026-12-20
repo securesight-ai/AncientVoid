@@ -42,8 +42,8 @@ export function describe(hash: string, hub: Pick<HubStatus, "sessions" | "questi
     const s = hub.sessions.find((x) => x.id === route.sessionId);
     const call = s ? s.status === "waiting_approval" || hub.questionSessions.includes(s.id) : false;
     return {
-      icon: route.tab === "graph" ? "graph" : route.tab === "datei" ? "datei" : "chat",
-      kind: tApp("windows.kind_session"),
+      icon: route.browser ? "browser" : route.tab === "graph" ? "graph" : route.tab === "datei" ? "datei" : "chat",
+      kind: route.browser ? tApp("windows.kind_browser") : tApp("windows.kind_session"),
       title: s ? s.title ?? projectName(s.project) : route.sessionId.slice(0, 8),
       state: call ? tApp("windows.your_turn") : s ? statusLabel(s.status) : null,
       call,

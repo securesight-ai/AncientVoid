@@ -8,6 +8,7 @@ import type { BrowserHubStatus, OpenContentRef, PopoutResult, PopoutTarget } fro
 import { addSource } from "./sources.ts";
 import { onLayerOpen } from "./layers.ts";
 import { browserHash } from "./route.ts";
+import { pinCurrent } from "./windows/phone-windows-store.ts";
 import { appHttp } from "../shared/session/http.ts";
 
 const http = createBrowserHttpClient(appHttp);
@@ -25,6 +26,7 @@ export function wireBrowserFeature(opts: {
       browserHash,
       onLayerOpen: (cb) => onLayerOpen("browser", cb),
       addSource,
+      pinPhoneWindow: pinCurrent,
     },
     openContent: opts.openContent,
     openPopout: opts.openPopout,

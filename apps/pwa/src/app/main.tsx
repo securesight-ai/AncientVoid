@@ -250,7 +250,15 @@ function Main() {
         </PhoneWindowStage>
       )}
       {!wide && <FilesLayer wide={false} focusedSessionId={route.view === "tail" ? route.session.id : null} />}
-      {!wide && <BrowserLayer focusedSessionId={route.view === "tail" ? route.session.id : null} />}
+      {!wide && (
+        <BrowserLayer
+          focusedSessionId={route.view === "tail" ? route.session.id : null}
+          hashOpen={route.view === "tail" && Boolean(route.browser)}
+          onCloseHash={() => {
+            if (route.view === "tail" && route.browser) location.hash = sessionHash(route.session.id, remoteHost(route.session.hostId));
+          }}
+        />
+      )}
       {!wide && <DeviceLayer focusedSessionId={route.view === "tail" ? route.session.id : null} />}
       {/* BUG-0291: „Neue Session“ am PC/Tablet als Modal über allem (Route #/neu);
        * am Handy rendert App die Seite selbst. */}

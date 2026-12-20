@@ -6,7 +6,7 @@ import { createCodeHttpClient } from "../features/code/infrastructure/api.ts";
 import { createBrowserHttpClient } from "../features/browser/infrastructure/api.ts";
 import { field, registerField, touchField } from "./command-context.ts";
 import { openLayer } from "./layers.ts";
-import { codeHash, sessionHash } from "./route.ts";
+import { browserHash, codeHash, parseAppHash, sessionHash } from "./route.ts";
 import { appHttp } from "../shared/session/http.ts";
 
 const http = createCodeHttpClient(appHttp);
@@ -39,6 +39,11 @@ export function wireCodeFeature(opts: {
       registerField: (id, fieldHandle) => registerField(id as never, fieldHandle),
       touchField: (id) => touchField(id as never),
       openBrowser: (sessionId, url) => {
+        // EPIC-P119 T119.7: der Arbeitsplatz steht in der Adresse, damit ⧉ ihn ablegen kann.
+        const route = parseAppHash(location.hash || "#/");
+        const hostId = route.view === "tail" && route.sessionId === sessionId ? route.hostId : undefined;
+        const next = browserHash(sessionId, hostId);
+        if (location.hash !== next) location.hash = next;
         openLayer("browser");
         if (url) void browserHttp.browserOpen(sessionId, url).catch(() => undefined);
       },

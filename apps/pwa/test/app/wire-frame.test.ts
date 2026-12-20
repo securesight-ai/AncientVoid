@@ -171,6 +171,7 @@ describe("P101 T101.11/T101.15 feature frames", () => {
         browserHash: () => "#",
         onLayerOpen: () => () => undefined,
         addSource: () => undefined,
+        pinPhoneWindow: () => undefined,
       },
       openContent: () => true,
       openPopout: async (target) => {
