@@ -494,3 +494,19 @@
 .composer.compact .composer-more {
   display: none;
 }
+
+.evo-start {
+  flex: 1 0 100%;
+  grid-column: 1 / -1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+}
+.evo-start progress { width: 100%; }
+.evo-start pre {
+  margin: 0;
+  white-space: pre-wrap;
+  max-height: 7em;
+  overflow: auto;
+  font-size: 0.8rem;
+}

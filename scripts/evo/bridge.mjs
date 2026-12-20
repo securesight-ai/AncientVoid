@@ -21,13 +21,14 @@ createServer(async (req, res) => {
         data: ids.map((id) => ({ id, object: "model" })),
       }),
     );
-  if (req.method !== "POST" || req.url !== "/v1/chat/completions")
+  const warm = req.url === "/v1/warm";
+  if (req.method !== "POST" || (!warm && req.url !== "/v1/chat/completions"))
     return res.writeHead(404).end();
   let child;
   try {
     const body = await json(req);
     if (!ids.includes(body.model)) return res.writeHead(400).end();
-    child = spawn("/usr/local/bin/av-zugang", ["ssh", "evo", remote], {
+    child = spawn("/usr/local/bin/av-zugang", ["ssh", "evo", warm ? remote + "warm" : remote], {
       stdio: ["pipe", "pipe", "inherit"],
     });
     const done = once(child, "close").catch(() => [1]);

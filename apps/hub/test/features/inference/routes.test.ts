@@ -136,3 +136,22 @@ describe("GET /api/inference/* (EPIC-P79)", () => {
     expect(res.statusCode).toBe(400);
   });
 });
+
+it("Evo akzeptiert nur Modell-IDs und streamt die feste lokale Brücke", async () => {
+  const { default: fastify } = await import("fastify");
+  const { registerInferenceRoutes } = await import("../../../src/features/inference/presentation/inference.routes.ts");
+  const server = fastify();
+  const output = '{"seconds":49}\n{"ready":true}\n';
+  registerInferenceRoutes(server, {
+    tracker: null, settings: null, pforte: null, readKey: () => { throw Error(); },
+    fetch: async (url, init) => {
+      expect(url).toBe("http://127.0.0.1:18340/v1/warm");
+      expect(init?.body).toBe('{"model":"nemochonk-nano-95b-a7b"}');
+      return new Response(output, { headers: { "content-type": "application/x-ndjson" } });
+    },
+  });
+  const start = (model: string) => server.inject({method:"POST",url:"/api/inference/evo",payload:{model}});
+  expect((await start("../bad")).statusCode).toBe(400);
+  expect((await start("nemochonk-nano-95b-a7b")).body).toBe(output);
+  await server.close();
+});

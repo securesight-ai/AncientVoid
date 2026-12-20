@@ -8,7 +8,7 @@ export function plan(available, resident, running, needed, pressure) {
   // Host PSI also includes unrelated kernel work. Keep an extra 16 GiB
   // under sustained stalls even when MemAvailable counts mapped files.
   const reserve = Number(full[1]) >= 10 && Number(full[2]) >= 10 ? 32 : 16;
-  let budget = Math.min(44, available + resident - reserve);
+  let budget = Math.min(needed === 60 ? 60 : 44, available + resident - reserve);
   for (const worker of running) budget -= worker.limit;
   const victims = [];
   for (const worker of running) {

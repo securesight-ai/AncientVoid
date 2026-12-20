@@ -18,6 +18,7 @@ test("Pi und OpenCode bieten dieselben startbaren Textmodelle an", () => {
   });
   expect(ids).toContain("muse-glimmer-1.5-30b-uncensored");
   expect(ids).toContain("inkling-2-mini");
+  expect(ids).toContain("nemochonk-nano-95b-a7b");
   expect(ids).toEqual([...models.keys()]);
   expect(Object.keys(oc.models)).toEqual(ids);
   expect(provider.models.map((m) => m.id)).toEqual(ids);
@@ -26,8 +27,9 @@ test("Pi und OpenCode bieten dieselben startbaren Textmodelle an", () => {
   );
   for (const { id, contextWindow, maxTokens } of provider.models) {
     const model = models.get(id);
+    expect(model.seconds).toBeGreaterThan(0);
     expect(model.path).toMatch(/\.gguf$/);
-    expect(model.limit).toBeLessThanOrEqual(44);
+    expect(model.limit).toBeLessThanOrEqual(id === "nemochonk-nano-95b-a7b" ? 60 : 44);
     expect(oc.models[id].limit).toEqual({
       context: model.context,
       output: maxTokens,

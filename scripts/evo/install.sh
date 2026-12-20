@@ -19,6 +19,9 @@ node --input-type=module -e '
   set -e
   while read -r digest path; do
     test -s "$path" || { echo "Gewichte fehlen: $path" >&2; exit 1; }
+    if [[ "$path" == *-00001-of-00002.gguf ]]; then
+      test -s "${path%-00001-of-00002.gguf}-00002-of-00002.gguf" || { echo "Zweiter Teil fehlt: $path" >&2; exit 1; }
+    fi
     if test "$digest" != "-"; then
       echo "$digest  $path" | sha256sum -c -
     fi
