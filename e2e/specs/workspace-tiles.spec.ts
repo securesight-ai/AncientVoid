@@ -52,6 +52,30 @@ test.describe("Desktop-Workspace (EPIC-P18)", () => {
     for (const [n, name] of ["Eins", "Zwei", "Drei", "Vier"].entries()) {
       await expect(card(app, `Aufgabe ${name}`).locator(".card-tile-no")).toHaveText(String(n + 1));
     }
+    // EPIC-P119 T119.4: die Nummer steht rechts oben in der Ecke der Karte — in der Titelzeile zwischen
+    // Titel und Zustand, nicht mehr vor dem Aktivitätstext.
+    for (const name of ["Eins", "Zwei", "Drei", "Vier"]) {
+      const open = card(app, `Aufgabe ${name}`);
+      const [nr, titel, zustand, aktivitaet] = await Promise.all([
+        open.locator(".card-tile-no").boundingBox(),
+        open.locator(".session-title").boundingBox(),
+        open.locator(".row > .status").boundingBox(),
+        open.locator(".session-activity").boundingBox(),
+      ]);
+      expect(nr).not.toBeNull();
+      expect(titel).not.toBeNull();
+      expect(zustand).not.toBeNull();
+      expect(aktivitaet).not.toBeNull();
+      // senkrecht in der Titelzeile (Toleranz 4 px für den größeren Chip) …
+      expect(nr!.y).toBeGreaterThanOrEqual(titel!.y - 4);
+      expect(nr!.y + nr!.height).toBeLessThanOrEqual(titel!.y + titel!.height + 4);
+      // … nicht in der Aktivitätszeile, …
+      expect(nr!.y + nr!.height).toBeLessThanOrEqual(aktivitaet!.y);
+      // … rechts: hinter dem Titel und vor dem Zustand am rechten Rand.
+      expect(nr!.x).toBeGreaterThanOrEqual(titel!.x + titel!.width);
+      expect(nr!.x + nr!.width).toBeLessThanOrEqual(zustand!.x + 1);
+      expect(zustand!.x + zustand!.width).toBeGreaterThanOrEqual((await open.boundingBox())!.x + (await open.boundingBox())!.width - 1);
+    }
     // Der Titel öffnet seit P90 die Sitzungsdetails; den Zustand zeigt weiter der Kachelkopf.
     const head = tile(app, 1).locator(".session-topbar");
     await expect(head.locator(".session-top-heading .session-top-title")).toHaveText("Aufgabe Eins");

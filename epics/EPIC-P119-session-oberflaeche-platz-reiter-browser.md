@@ -107,11 +107,11 @@ als unlesbar und lässt den vorherigen Stand stehen. Die pi-Extension
 
 ## 4. Aufgaben (Checkliste T119.m)
 
-- [ ] **T119.1** Reiterleiste (K2, AC1/AC8). Fünf Haupteinträge, „Datei“ ohne Menüeintrag, Icon-Knöpfe am Handy; `e2e/support/fixtures.ts`, `funktionsinventar.spec.ts`, `layout*.spec.ts` und `docs/funktionsinventar.md` im selben PR.
-- [ ] **T119.2** Eine Zeile über dem Eingabefeld (K2, AC1). `SessionConfigure`, Verlaufsknopf, CSS; Geometrie in einer Spec für 390 × 844 und 1440 × 900.
+- [x] **T119.1** Reiterleiste (K2, AC1/AC8). Fünf Haupteinträge, „Datei“ ohne Menüeintrag, Icon-Knöpfe am Handy; `e2e/support/fixtures.ts`, `funktionsinventar.spec.ts`, `layout*.spec.ts` und `docs/funktionsinventar.md` im selben PR. Beleg: https://github.com/securesight-ai/AncientVoid/pull/1488 @11a4427492c1e932ac19c51f5552529148e01176
+- [x] **T119.2** Eine Zeile über dem Eingabefeld (K2, AC1). `SessionConfigure`, Verlaufsknopf, CSS; Geometrie in einer Spec für 390 × 844 und 1440 × 900. Beleg: https://github.com/securesight-ai/AncientVoid/pull/1484 @b69958255720e0feaf74f4ef38734d999e2cff25
 - [x] **T119.3** Sprung rechts vom Kontext (K2, AC2). `SessionRunStrip`, CSS; `qol.spec.ts` und Geometrie. Beleg: https://github.com/securesight-ai/AncientVoid/pull/1483 @d31586c6c211383398a727b3642cc564fad676e2
 - [ ] **T119.4** Kachel-Nummer in die Ecke (K9, AC9). `SessionRow`, Geometrie in der Spec zu Kachel-Nummern.
-- [ ] **T119.5** Führung nur bei Führungskette (K9, AC6). `lead.ts`, `LeadBanner`; Unit-Test und Spec.
+- [x] **T119.5** Führung nur bei Führungskette (K9, AC6). `lead.ts`, `LeadBanner`; Unit-Test und Spec. Beleg: https://github.com/securesight-ai/AncientVoid/pull/1485 @f6720d73b30e228a1d98c2427f736c3bf27699cb
 - [ ] **T119.6** Browser aus Befehlen (K2/K9, AC3/AC4/AC8). Menüeintrag weg, Adress-Erkennung als reine Funktion mit Test, automatisches Öffnen, Knopf am laufenden Befehl; Spec mit einem Stand-in-Befehl, der eine Adresse ausgibt.
 - [ ] **T119.7** Browser als Fenster am Handy (K9, AC5). Route, Fenster-Subjekt, Fensterkarte; `fenster.spec.ts`.
 - [ ] **T119.8** Pläne für op-basierte Werkzeuge (K9, AC7). Faltung in `run-progress`, Unit-Tests mit pi- und omp-Formen.
