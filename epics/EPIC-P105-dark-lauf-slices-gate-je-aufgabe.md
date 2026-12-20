@@ -41,7 +41,7 @@ Ein bestehender Test darf in einem Slice nur **wachsen**: Löschung, `it.skip`/`
 - [x] **T105.4** `Deps=Mensch` im Startvertrag und Endzustand „wartet auf Mensch“. → AC-P105-4 Beleg: https://github.com/securesight-ai/AncientVoid/pull/755 @8e994d31025ace2649725102ff02ffbcefa4489e
 - [x] **T105.5** Behavior-Wächter für bestehende Tests (3.4). → AC-P105-5 Beleg: https://github.com/securesight-ai/AncientVoid/pull/755 @8e994d31025ace2649725102ff02ffbcefa4489e
 - [x] **T105.6** Review-Rolle je Slice mit Kriterien der Aufgabe; Review-Prompt ist Code im Wächter-Pfad. → AC-P105-6 Umgesetzt 16.12.2026: PR #1361
-- [ ] **T105.7** Skill/Doku: Loop-Handbuch (wann Dark, was vorab stehen muss), ADR-Nachtrag. → AC-P105-7
+- [x] **T105.7** Skill/Doku: Loop-Handbuch (wann Dark, was vorab stehen muss), ADR-Nachtrag. → AC-P105-7 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1515 @790fec16ca130e4c6883eb6913323277018cc55f
 
 ## 5. Acceptance Criteria
 
