@@ -43,20 +43,60 @@ test.describe("Kleinkram-Regeln (EPIC-P43 T43.5)", () => {
     await expect(app.locator(".kv-row").filter({ hasText: "Kontingent" })).toContainText(/unbekannt|keine Meldung/);
   });
 
-  test("Regel 2: leere Reiter rücken unter „Mehr“ und sagen in einem Satz, was fehlt — mit einer Aktion", async ({ app, hub }) => {
+  test("Regel 2: ein Reiter ohne Inhalt sagt in einem Satz, was fehlt — mit einer Aktion", async ({ app, hub }) => {
     await idleSession(app, hub, "Nur lesen");
     const bar = app.locator(".subtabs-wrap").first();
-    await expect(bar.getByRole("button", { name: /^Änderungen/ })).toHaveCount(0);
+    // EPIC-P119 T119.1 (Nutzerwunsch 19.12.2026): „Änderungen“ steht immer in der Leiste — ohne Diff mit Satz und Aktion.
+    await expect(bar.getByRole("button", { name: /^Änderungen/ })).toHaveCount(1);
     await sessionTab(app, "Änderungen");
     const empty = app.locator(".ui-empty").first();
     await expect(empty).toContainText("noch nichts geändert");
     await empty.getByRole("button", { name: "Zum Chat" }).click();
     await expect(bar.getByRole("button", { name: /^Chat/ })).toHaveAttribute("aria-current", "page");
 
-    await sessionTab(app, "Datei");
-    // „Datei“ öffnet den Dateibaum von selbst; die Fläche zeigt den Editor statt eines Knopfes.
+    // „Datei“ ist kein Menüpunkt mehr: der Dateibaum hängt am Reiter „Befehle“ und öffnet dort von selbst.
+    await bar.locator('[aria-haspopup="menu"]').click();
+    const menu = bar.getByRole("menu", { name: "Weitere Ansichten" });
+    await expect(menu.getByRole("menuitem", { name: "Datei", exact: true })).toHaveCount(0);
+    await app.keyboard.press("Escape");
+    await sessionTab(app, "Befehle");
+    await app.getByRole("button", { name: "Dateibaum öffnen" }).first().click();
     await expect(app.getByTestId("files-sidebar")).toBeVisible();
     await expect(app.locator(".code-pane").first()).toBeVisible();
+  });
+
+  test("EPIC-P119 T119.1: Chat, Änderungen, Git, Suche und Befehle stehen immer in der Leiste — am Handy als Icons in einer Reihe", async ({ app, hub }) => {
+    await idleSession(app, hub, "Nur lesen");
+    const bar = app.locator(".subtabs-wrap").first();
+    const knoepfe = bar.getByRole("button");
+    // Fünf Ansichten und „Mehr“ — ohne Diff, ohne Workspace, ohne PC-offene Session.
+    await expect(knoepfe).toHaveCount(6);
+    for (const name of [/^Chat$/, /^Änderungen$/, /^Git$/, /^Suche$/, /^Befehle$/]) await expect(bar.getByRole("button", { name })).toBeVisible();
+    // Jeder Weg führt wirklich zur Ansicht.
+    for (const [name, flaeche] of [["Git", ".git-graph-pane"], ["Suche", ".search-pane"]] as const) {
+      await sessionTab(app, name);
+      await expect(app.locator(flaeche).first()).toBeVisible();
+    }
+    // Am Handy Icons in einer Reihe: jedes sichtbar, das Wort auf 1 px gefaltet (Name bleibt), Tippfläche ≥ 44 × 44 px.
+    const geist = await knoepfe.evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        const wort = el.querySelector(".lb");
+        const icon = el.querySelector(".tab-icon");
+        return {
+          top: Math.round(r.top), h: Math.round(r.height), w: Math.round(r.width),
+          wortBreite: wort ? Math.round(wort.getBoundingClientRect().width) : null,
+          icon: icon ? getComputedStyle(icon).display : null,
+        };
+      }),
+    );
+    expect(geist.map((k) => k.top)).toEqual(geist.map(() => geist[0]!.top));
+    for (const k of geist) {
+      expect(k.icon, `Icon ${JSON.stringify(k)}`).not.toBe("none");
+      expect(k.wortBreite, `Wort ${JSON.stringify(k)}`).toBeLessThanOrEqual(1);
+      expect(k.h, `Höhe ${JSON.stringify(k)}`).toBeGreaterThanOrEqual(44);
+      expect(k.w, `Breite ${JSON.stringify(k)}`).toBeGreaterThanOrEqual(44);
+    }
   });
 
   test("Regel 3: Zeilenaktionen beim Überfahren, Fokus oder langem Drücken — und im Menü der Zeile", async ({ app, hub }) => {

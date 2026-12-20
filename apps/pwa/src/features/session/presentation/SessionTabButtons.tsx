@@ -9,6 +9,12 @@ import { openWorkspaceContent } from "../application/frame.ts";
 import { useViewModel } from "./use-view-model.ts";
 import { tSession } from "../i18n.ts";
 
+/**
+ * EPIC-P119 T119.1 (Nutzerauftrag 19.12.2026): Chat, Änderungen, Git, Suche und Befehle stehen immer in
+ * der Leiste; „Änderungen“ auch ohne Diff (die Fläche sagt dann in einem Satz, was fehlt). „Mehr“ führt
+ * Bericht, Graph, GitLab, Geräte und — nur mit Workspace oder am PC geöffneter Session — Umgebung.
+ * Die frühere Ansicht „Datei“ aus „Mehr“ ist in „Befehle“ aufgegangen (der Dateibaum öffnet dort).
+ */
 export function SessionTabButtons(props: { pc: { open: boolean } }) {
   const v = useViewModel();
   const {
@@ -23,7 +29,6 @@ export function SessionTabButtons(props: { pc: { open: boolean } }) {
     showSucheTab,
     showCodeTab,
     showUmgebungTab,
-    noChanges,
     changed,
     workspacePossible,
   } = v;
@@ -36,48 +41,28 @@ export function SessionTabButtons(props: { pc: { open: boolean } }) {
     count?: number;
   }[] = [
     { label: tSession("session.chat_tab"), icon: "chat", tabs: ["chat", "verlauf"], show: showChatTab },
-    ...(noChanges
-      ? []
-      : [
-          {
-            label: tSession("session.changes"),
-            icon: "diff" as TabIconName,
-            tabs: ["diff", "bericht"] as Tab[],
-            show: showDiffTab,
-            count: changed?.files ?? 0,
-          },
-        ]),
     {
-      label: t("session.commands"),
-      icon: "datei",
-      tabs: ["code", "datei"],
-      show: showCodeTab,
+      label: tSession("session.changes"),
+      icon: "diff" as TabIconName,
+      tabs: ["diff", "bericht"] as Tab[],
+      show: showDiffTab,
+      count: changed?.files ?? 0,
     },
-  ];
-  const MORE: { id: Tab; label: string; icon: TabIconName; show: () => void }[] = [
-    ...(noChanges
-      ? [{ id: "diff" as Tab, label: tSession("session.changes"), icon: "diff" as TabIconName, show: showDiffTab }]
-      : []),
-    { id: "bericht", label: tSession("session.report"), icon: "bericht", show: showBerichtTab },
     {
-      id: "datei",
-      label: tSession("session.file_tab"),
-      icon: "datei",
-      show: () => {
-        setActiveTab("datei");
-        openLayer("files");
-      },
-    },
-    { id: "graph", label: tSession("session.graph_tab"), icon: "graph", show: () => setActiveTab("graph") },
-    {
-      id: "git",
       label: tSession("session.git_tab"),
       icon: "git",
+      tabs: ["git"],
       show: () => {
         setActiveTab("git");
         location.hash = `${sessionHash(session.id, remoteHost(session.hostId))}/git`;
       },
     },
+    { label: tSession("session.search"), icon: "suche", tabs: ["suche"], show: showSucheTab },
+    { label: t("session.commands"), icon: "terminal", tabs: ["code", "datei"], show: showCodeTab },
+  ];
+  const MORE: { id: Tab; label: string; icon: TabIconName; show: () => void }[] = [
+    { id: "bericht", label: tSession("session.report"), icon: "bericht", show: showBerichtTab },
+    { id: "graph", label: tSession("session.graph_tab"), icon: "graph", show: () => setActiveTab("graph") },
     {
       id: "forge",
       label: tSession("session.gitlab_tab"),
@@ -87,7 +72,6 @@ export function SessionTabButtons(props: { pc: { open: boolean } }) {
         location.hash = `${sessionHash(session.id, remoteHost(session.hostId))}/forge`;
       },
     },
-    { id: "suche", label: tSession("session.search"), icon: "suche", show: showSucheTab },
     ...(workspacePossible || props.pc.open || activeTab === "umgebung"
       ? [{ id: "umgebung" as Tab, label: tSession("session.environment"), icon: "umgebung" as TabIconName, show: showUmgebungTab }]
       : []),
