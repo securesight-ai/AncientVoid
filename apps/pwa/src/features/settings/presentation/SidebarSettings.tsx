@@ -1,30 +1,32 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import { loadSidebar, saveSidebar, sidebarEntries, subscribeSidebar, sidebarKey } from "../application/frame.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { SettingRow, SettingsSection, Switch } from "./parts.tsx";
 import { tSettings } from "../i18n.ts";
+import { useSettingsFrame } from "../application/frame-context.ts";
+
 
 export function SidebarSettings() {
-  const [prefs, setPrefs] = useState(loadSidebar);
+  const settingsFrame = useSettingsFrame();
+  const [prefs, setPrefs] = useState(settingsFrame.window.loadSidebar);
   useEffect(() => {
-    const sync = () => setPrefs(loadSidebar());
-    const key = sidebarKey();
+    const sync = () => setPrefs(settingsFrame.window.loadSidebar());
+    const key = settingsFrame.window.SIDEBAR_KEY;
     const storage = (e: StorageEvent) => {
       if (e.key === key || e.key === null) sync();
     };
-    const off = subscribeSidebar(sync);
+    const off = settingsFrame.window.subscribeSidebar(sync);
     window.addEventListener("storage", storage);
     return () => {
       off();
       window.removeEventListener("storage", storage);
     };
   }, []);
-  const entries = sidebarEntries();
+  const entries = settingsFrame.window.SIDEBAR_ENTRIES;
   const move = (index: number, by: number) => {
     const order = [...prefs.order];
     [order[index], order[index + by]] = [order[index + by]!, order[index]!];
-    saveSidebar({ ...prefs, order });
+    settingsFrame.window.saveSidebar({ ...prefs, order });
   };
   return (
     <SettingsSection title={t("shell.sidebar")} testid="sidebar-settings">
@@ -48,7 +50,7 @@ export function SidebarSettings() {
               label={`${entry.label} anzeigen`}
               checked={!prefs.hidden.includes(id)}
               onChange={(show) =>
-                saveSidebar({
+                settingsFrame.window.saveSidebar({
                   ...prefs,
                   hidden: show ? prefs.hidden.filter((x) => x !== id) : [...prefs.hidden, id],
                 })
@@ -57,7 +59,7 @@ export function SidebarSettings() {
           </SettingRow>
         );
       })}
-      <Button onClick={() => saveSidebar({ order: entries.map((e) => e.id), hidden: [], minimized: false })}>
+      <Button onClick={() => settingsFrame.window.saveSidebar({ order: entries.map((e) => e.id), hidden: [], minimized: false })}>
         {tSettings("settings.reset_sidebar")}
       </Button>
     </SettingsSection>

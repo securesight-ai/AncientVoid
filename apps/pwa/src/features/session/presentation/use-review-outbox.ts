@@ -1,17 +1,19 @@
 /** AC-P36-5: offline geparkte Review-Mutationen — lokal mit Zeitstempel, bis sie ankommen. */
 import { useCallback, useEffect, useState } from "preact/hooks";
 import { t } from "../../../shared/i18n/index.ts";
-import { sessionDevice } from "../application/frame.ts";
 import type { ReviewOutboxEntry, SessionAwareApi } from "../application/ports.ts";
 import { newInputId } from "../../../shared/session/device.ts";
+import { useSessionFrame } from "../application/frame-context.ts";
+
 
 export function useReviewOutbox({ api, sessionId, refresh, setError }: { api: SessionAwareApi; sessionId: string; refresh: () => Promise<void>; setError: (message: string) => void }) {
-  const [outbox, setOutbox] = useState<ReviewOutboxEntry[]>(() => sessionDevice().readReviewOutbox(sessionId));
+  const sessionFrame = useSessionFrame();
+  const [outbox, setOutbox] = useState<ReviewOutboxEntry[]>(() => sessionFrame.device.readReviewOutbox(sessionId));
 
   /** Offline-geparkte Mutationen nachziehen — mit Zeitstempel sichtbar. */
   const flushOutbox = useCallback(async () => {
     if (!navigator.onLine) return;
-    const entries = sessionDevice().readReviewOutbox(sessionId);
+    const entries = sessionFrame.device.readReviewOutbox(sessionId);
     const remaining: ReviewOutboxEntry[] = [];
     for (const entry of entries) {
       try {
@@ -23,7 +25,7 @@ export function useReviewOutbox({ api, sessionId, refresh, setError }: { api: Se
         remaining.push(entry); // nächster Versuch, Eintrag bleibt sichtbar
       }
     }
-    sessionDevice().writeReviewOutbox(sessionId, remaining);
+    sessionFrame.device.writeReviewOutbox(sessionId, remaining);
     setOutbox(remaining);
     if (entries.length !== remaining.length) void refresh();
   }, [api, refresh, sessionId]);
@@ -37,8 +39,8 @@ export function useReviewOutbox({ api, sessionId, refresh, setError }: { api: Se
 
   const enqueue = (entry: Omit<ReviewOutboxEntry, "id" | "queuedAt">): void => {
     const full: ReviewOutboxEntry = { ...entry, id: newInputId(), queuedAt: new Date().toISOString() };
-    const next = [...sessionDevice().readReviewOutbox(sessionId), full];
-    sessionDevice().writeReviewOutbox(sessionId, next);
+    const next = [...sessionFrame.device.readReviewOutbox(sessionId), full];
+    sessionFrame.device.writeReviewOutbox(sessionId, next);
     setOutbox(next);
   };
 

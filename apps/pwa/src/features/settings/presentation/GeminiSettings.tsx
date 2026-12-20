@@ -1,10 +1,11 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import { SettingRow, SettingsSection } from "./parts.tsx";
-import { settingsApi } from "../application/frame.ts";
 import { CompactionSetting } from "./CompactionSetting.tsx";
 import { Button } from "../../../shared/ui/index.ts";
 import { tSettings } from "../i18n.ts";
+import { useSettingsFrame } from "../application/frame-context.ts";
+
 
 /**
  * T7.10: the Gemini key for reading images and scans the local OCR can't.
@@ -12,6 +13,7 @@ import { tSettings } from "../i18n.ts";
  * go to Google only with a key, and only when local tools found no text.
  */
 export function GeminiSettings() {
+  const settingsFrame = useSettingsFrame();
   const [state, setState] = useState<{ configured: boolean; model: string } | null>(null);
   const [key, setKey] = useState("");
   const [model, setModel] = useState("");
@@ -19,7 +21,7 @@ export function GeminiSettings() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    settingsApi()
+    settingsFrame.api
       .settings()
       .then((s) => {
         setState(s.gemini);
@@ -32,7 +34,7 @@ export function GeminiSettings() {
     setBusy(true);
     setMessage(null);
     try {
-      const s = await settingsApi().setGemini(body);
+      const s = await settingsFrame.api.setGemini(body);
       setState(s.gemini);
       setKey("");
       setMessage({ ok: true, text: body.apiKey === null ? "Schlüssel entfernt." : "Gespeichert." });

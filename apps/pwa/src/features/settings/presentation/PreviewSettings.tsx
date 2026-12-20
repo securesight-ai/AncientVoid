@@ -1,21 +1,23 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import { DEFAULT_APPEARANCE, isDefaultAppearance } from "../domain/appearance-math.ts";
-import { getAppearance, setAppearance, subscribeAppearance } from "../application/frame.ts";
 import { StatusDot } from "./StatusDot.tsx";
 import { SettingsSection } from "./parts.tsx";
 import { Button } from "../../../shared/ui/index.ts";
 import { tSettings } from "../i18n.ts";
+import { useSettingsFrame } from "../application/frame-context.ts";
+
 
 /**
  * Gruppe „Vorschau“: ein kleiner Chat mit den echten Klassen der Oberfläche — Akzent, Oberflächen- und
  * Codeschrift, Status-Farben —, damit jede Änderung ohne Seitenwechsel zu sehen ist.
  */
 export function PreviewSettings() {
-  const [custom, setCustom] = useState(!isDefaultAppearance(getAppearance()));
+  const settingsFrame = useSettingsFrame();
+  const [custom, setCustom] = useState(!isDefaultAppearance(settingsFrame.appearance.getAppearance()));
   useEffect(() => {
-    const sync = () => setCustom(!isDefaultAppearance(getAppearance()));
-    return subscribeAppearance(() => sync());
+    const sync = () => setCustom(!isDefaultAppearance(settingsFrame.appearance.getAppearance()));
+    return settingsFrame.appearance.subscribeAppearance(() => sync());
   }, []);
   return (
     <SettingsSection title={tSettings("settings.preview")} class="settings-preview">
@@ -44,7 +46,7 @@ export function PreviewSettings() {
           <span class="dim setting-hint">{tSettings("settings.accent_fonts")}</span>
         </div>
         <div class="setting-control">
-          <Button disabled={!custom} onClick={() => setAppearance(DEFAULT_APPEARANCE)}>
+          <Button disabled={!custom} onClick={() => settingsFrame.appearance.setAppearance(DEFAULT_APPEARANCE)}>
             {tSettings("settings.reset")}
           </Button>
         </div>

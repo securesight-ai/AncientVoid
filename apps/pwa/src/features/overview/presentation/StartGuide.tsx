@@ -1,7 +1,7 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import { Button, Card } from "../../../shared/ui/index.ts";
-import { overviewApi, overviewFirstRun } from "../application/frame.ts";
+import { useOverviewFrame } from "../application/frame-context.ts";
 import type { OverviewSession } from "../application/ports.ts";
 import { tOverview } from "../i18n.ts";
 
@@ -9,21 +9,22 @@ import { tOverview } from "../i18n.ts";
  * EPIC-P57 T57.9 (AC-P57-7): der Leerzustand eines frischen Hubs ist die Onboarding-Fläche.
  */
 export function StartGuide({ probeAvailable, onOpen }: { probeAvailable: boolean; onOpen: (session: OverviewSession) => void }) {
+  const overviewFrame = useOverviewFrame();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  useEffect(() => overviewFirstRun().arm(), []);
+  useEffect(() => overviewFrame.firstRun.arm(), []);
 
   const startProbe = async () => {
     setBusy(true);
     setError("");
     try {
-      const { projects } = await overviewApi().projects();
+      const { projects } = await overviewFrame.api.projects();
       const project = projects[0]?.path;
       if (!project) {
         setError(tOverview("overview.no_project"));
         return;
       }
-      onOpen(await overviewApi().createSession({ adapter: "dummy", project }));
+      onOpen(await overviewFrame.api.createSession({ adapter: "dummy", project }));
     } catch (err) {
       setError(err instanceof Error ? tOverview("overview.probe_failed_detail", { message: err.message }) : tOverview("overview.probe_failed"));
     } finally {
@@ -54,7 +55,8 @@ export function StartGuide({ probeAvailable, onOpen }: { probeAvailable: boolean
 
 /** Einmaliges, schließbares Erfolgssignal nach der ersten entschiedenen Freigabe dieses Geräts. */
 export function FirstSuccessSignal() {
-  const firstRun = overviewFirstRun();
+  const overviewFrame = useOverviewFrame();
+  const firstRun = overviewFrame.firstRun;
   const [shown, setShown] = useState(firstRun.signalPending);
   useEffect(() => firstRun.subscribe(() => setShown(firstRun.signalPending())), [firstRun]);
   if (!shown) return null;

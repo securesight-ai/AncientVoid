@@ -1,24 +1,39 @@
 import { t } from "../../../shared/i18n/index.ts";
+
 import { projectName } from "../domain/project-name.ts";
+
 import { useMemo } from "preact/hooks";
 
 import { estimateText, formatMinutes, quotaSummary, runSummary } from "./run-progress-text.ts";
+
 import { runProgress } from "../domain/run-progress.ts";
+
 import { statusLineParts } from "./StatusLine.tsx";
+
 import { changeSummary } from "./ChangesHead.tsx";
+
 import { turnTokenStats, sessionContext } from "../domain/run-stats.ts";
+
 import { contextText } from "./run-stats-text.ts";
+
 import { backgroundActivities } from "../domain/background-activities.ts";
+
 import { currentProviderFailure } from "../domain/handover.ts";
+
 import { lastKnownAt, leadOf } from "../domain/lead.ts";
-import { sessionLoops } from "../application/frame.ts";
+
 import { lastAssistantQuestion } from "./QuickConfirm.tsx";
+
 import { workspaceKindOf } from "../application/workspace-kind.ts";
+
 import type { SessionTailModel } from "../application/session-tail-model.ts";
 import { tSession } from "../i18n.ts";
+import type { SessionFrame } from "../application/frame.ts";
+import { useSessionFrame } from "../application/frame-context.ts";
+
 
 /** Pure derived view fields from the SessionTail model (no new state). */
-function deriveSessionTailView(m: SessionTailModel) {
+function deriveSessionTailView(m: SessionTailModel, sessionFrame: SessionFrame) {
   const {
     events,
     shownEvents,
@@ -60,7 +75,7 @@ function deriveSessionTailView(m: SessionTailModel) {
     }
   }
   const isLoop = session.adapter.startsWith("loop:");
-  const loopView = isLoop ? sessionLoops().deriveLoopView(events) : null;
+  const loopView = isLoop ? sessionFrame.loops.deriveLoopView(events) : null;
   let workspaceSeq = 0;
   for (const e of events) {
     const kind = (e.payload as { kind?: unknown }).kind;
@@ -166,7 +181,8 @@ function deriveSessionTailView(m: SessionTailModel) {
 }
 
 export function useSessionTailDerived(m: SessionTailModel) {
-  return useMemo(() => deriveSessionTailView(m), [
+  const sessionFrame = useSessionFrame();
+  return useMemo(() => deriveSessionTailView(m, sessionFrame), [sessionFrame,
     m.events,
     m.shownEvents,
     m.status,

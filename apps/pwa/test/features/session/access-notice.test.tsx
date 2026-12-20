@@ -4,7 +4,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { setLanguageSetting } from "../../../src/shared/i18n/index.ts";
 import type { NormalizedEvent } from "../../../src/shared/session/ws.ts";
 
+// Der Frame kommt über den Context; die Hook-Attrappe liefert ihn aus dieser Ablage.
+const frame = vi.hoisted(() => ({ current: null as unknown }));
+
 vi.mock("preact/hooks", () => ({
+  useContext: () => frame.current,
   useEffect: () => undefined,
   useRef: <T,>(v: T) => ({ current: v }),
   useState: <T,>(v: T) => [v, () => undefined] as const,
@@ -16,10 +20,9 @@ vi.mock("preact/hooks", () => ({
 // Dynamisch: vi.mock wird gehoistet, der Import muss danach landen (Muster modal.test.tsx).
 const { AccessNotice, accessNoticeOf } = await import("../../../src/features/session/presentation/AccessNotice.tsx");
 // Ablage und Navigation kommen seit T112.102f über den Frame (app/ verdrahtet sie).
-const { wireSessionFrame } = await import("../../../src/features/session/application/frame.ts");
 const { sessionDeviceStore } = await import("../../../src/features/session/infrastructure/device-store.ts");
 const { pageHash } = await import("../../../src/app/route.ts");
-wireSessionFrame({ device: sessionDeviceStore, openNewSession: () => void (location.hash = pageHash("new")) } as unknown as Parameters<typeof wireSessionFrame>[0]);
+frame.current = { device: sessionDeviceStore, openNewSession: () => void (location.hash = pageHash("new")) };
 
 type Node = { type?: unknown; props?: Record<string, unknown> } | null | undefined;
 

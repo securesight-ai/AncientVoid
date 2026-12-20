@@ -1,21 +1,11 @@
-import { sessionFiles, sessionGitGraph, sessionGraph } from "../application/frame.ts";
 import { t } from "../../../shared/i18n/index.ts";
+
 import { remoteHost } from "../../../shared/session/host.ts";
-import { openLayer } from "../application/shell-kit.ts";
+
 import type { ComponentChildren } from "preact";
 
-import {
-  openWorkspaceContent,
-  openPopout,
-  postWindowMessage,
-  viewLabelOf,
-  openFilesPath,
-  sessionCode,
-  sessionForge, sessionSearch,
-} from "../application/frame.ts";
-import { sessionHash, fileHash } from "../application/frame.ts";
-
 import { Button } from "../../../shared/ui/index.ts";
+
 import { ChangesHead } from "./ChangesHead.tsx";
 
 import { DiffReview } from "./DiffReview.tsx";
@@ -23,10 +13,16 @@ import { DiffReview } from "./DiffReview.tsx";
 import { ReportPane } from "./ReportPane.tsx";
 
 import { PcOpenNotice } from "./PcOpenNotice.tsx";
+
 import { WorkspaceRuntimePane } from "./WorkspaceRuntimePane.tsx";
+
 import { useViewModel } from "./use-view-model.ts";
+
 import { SessionChatList } from "./SessionChatList.tsx";
+
 import { tSession } from "../i18n.ts";
+import { useSessionFrame } from "../application/frame-context.ts";
+
 
 export function SessionTabPanels(props: {
   pc: { open: boolean };
@@ -36,8 +32,9 @@ export function SessionTabPanels(props: {
   detachHead: ComponentChildren;
   diffWarning: ComponentChildren;
 }) {
-  const { GraphPane } = sessionGraph();
-  const { FileViewer } = sessionFiles();
+  const sessionFrame = useSessionFrame();
+  const { GraphPane } = sessionFrame.graph;
+  const { FileViewer } = sessionFrame.files;
   const v = useViewModel();
   const {
     session, tile, initialCode, activeTab, setActiveTab,
@@ -47,19 +44,19 @@ export function SessionTabPanels(props: {
     noChanges,
   } = v;
   const { viewWindow, viewKind, detach, detachHead, diffWarning } = props;
-  const CodePane = sessionCode().CodePane;
-  const ForgePanel = sessionForge().ForgePanel;
-  const SearchPane = sessionSearch().SearchPane;
+  const CodePane = sessionFrame.code.CodePane;
+  const ForgePanel = sessionFrame.forge.ForgePanel;
+  const SearchPane = sessionFrame.search.SearchPane;
 
   if (viewWindow && viewKind) {
     return (
       <div class="ui-empty detached-placeholder">
-        <p>{viewLabelOf(viewKind as never)} {tSession("session.runs_in_own_window")}</p>
+        <p>{sessionFrame.viewLabel[viewKind as never]} {tSession("session.runs_in_own_window")}</p>
         <div class="row">
-          <Button onClick={() => postWindowMessage({ type: "focus", id: viewWindow.id })}>
+          <Button onClick={() => sessionFrame.postWindowMessage({ type: "focus", id: viewWindow.id })}>
             {tSession("session.show_window")}
           </Button>
-          <Button onClick={() => postWindowMessage({ type: "recall", id: viewWindow.id })}>
+          <Button onClick={() => sessionFrame.postWindowMessage({ type: "recall", id: viewWindow.id })}>
             {t("common.unarchive")}
           </Button>
         </div>
@@ -98,7 +95,7 @@ export function SessionTabPanels(props: {
     return (
       <>
         {detachHead}
-        <ForgePanel session={session} onOpenSession={(id: string) => { location.hash = sessionHash(id, remoteHost(session.hostId)); }} />
+        <ForgePanel session={session} onOpenSession={(id: string) => { location.hash = sessionFrame.sessionHash(id, remoteHost(session.hostId)); }} />
       </>
     );
   }
@@ -106,7 +103,7 @@ export function SessionTabPanels(props: {
     return (
       <>
         <div class="graph-pane-tools">
-          <Button aria-label={tSession("session.graph_in_own_window")} title={t("session.in_own_window")} onClick={() => void openPopout({ kind: "graph", sessionId: session.id, ...(remoteHost(session.hostId) ? { hostId: remoteHost(session.hostId)! } : {}) })}>
+          <Button aria-label={tSession("session.graph_in_own_window")} title={t("session.in_own_window")} onClick={() => void sessionFrame.openPopout({ kind: "graph", sessionId: session.id, ...(remoteHost(session.hostId) ? { hostId: remoteHost(session.hostId)! } : {}) })}>
             {tSession("session.own_window")}
           </Button>
         </div>
@@ -115,23 +112,23 @@ export function SessionTabPanels(props: {
           hostId={remoteHost(session.hostId) ?? null}
           onFullscreen={setGraphFull}
           onOpenFile={(path: string) => {
-            if (openWorkspaceContent({ sessionId: session.id, ...(remoteHost(session.hostId) ? { hostId: remoteHost(session.hostId)! } : {}), content: { kind: "session", tab: "datei", file: path } })) return;
+            if (sessionFrame.openContent({ sessionId: session.id, ...(remoteHost(session.hostId) ? { hostId: remoteHost(session.hostId)! } : {}), content: { kind: "session", tab: "datei", file: path } })) return;
             setOpenFile(path); setOpenFileRendered(false); setActiveTab("datei");
-            if (matchMedia("(min-width: 700px)").matches) openLayer("files");
-            location.hash = fileHash(session.id, path, remoteHost(session.hostId));
+            if (matchMedia("(min-width: 700px)").matches) sessionFrame.shell.openLayer("files");
+            location.hash = sessionFrame.fileHash(session.id, path, remoteHost(session.hostId));
           }}
         />
       </>
     );
   }
   if (activeTab === "git") {
-    const { GitGraphPane } = sessionGitGraph();
+    const { GitGraphPane } = sessionFrame.gitGraph;
     return (
       <GitGraphPane
         target={`session=${encodeURIComponent(session.id)}`}
         hostId={remoteHost(session.hostId) ?? null}
         sessionId={session.id}
-        onOpenPath={(path: string, sha?: string) => openFilesPath({ sessionId: session.id, path, hostId: remoteHost(session.hostId) ?? null, sha })}
+        onOpenPath={(path: string, sha?: string) => sessionFrame.openFilesPath({ sessionId: session.id, path, hostId: remoteHost(session.hostId) ?? null, sha })}
       />
     );
   }
@@ -140,7 +137,7 @@ export function SessionTabPanels(props: {
       <>
         {openFile && (
           <div class="graph-pane-tools">
-            <Button aria-label={tSession("session.file_in_own_window")} title={t("session.in_own_window")} onClick={() => void openPopout({ kind: "file", sessionId: session.id, path: openFile, ...(remoteHost(session.hostId) ? { hostId: remoteHost(session.hostId)! } : {}) })}>
+            <Button aria-label={tSession("session.file_in_own_window")} title={t("session.in_own_window")} onClick={() => void sessionFrame.openPopout({ kind: "file", sessionId: session.id, path: openFile, ...(remoteHost(session.hostId) ? { hostId: remoteHost(session.hostId)! } : {}) })}>
               {tSession("session.own_window")}
             </Button>
           </div>
@@ -165,7 +162,7 @@ export function SessionTabPanels(props: {
     return (
       <>
         <div class="view-head">
-          <Button aria-label={t("common.open_file_tree")} title={tSession("session.file_tree_shortcut")} onClick={() => openLayer("files")}>{t("session.file_tree")}</Button>
+          <Button aria-label={t("common.open_file_tree")} title={tSession("session.file_tree_shortcut")} onClick={() => sessionFrame.shell.openLayer("files")}>{t("session.file_tree")}</Button>
           {detach}
         </div>
         <CodePane active={tile?.active ?? true} sessionId={session.id} hostId={remoteHost(session.hostId) ?? null} {...(initialCode ? { initial: initialCode } : {})} onOpenDiff={showDiffTab} />

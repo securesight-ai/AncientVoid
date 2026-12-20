@@ -1,7 +1,7 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { Card, EmptyState } from "../../../shared/ui/index.ts";
 import type { OverviewProject, OverviewSession } from "../application/ports.ts";
-import { openFilesRoot } from "../application/frame.ts";
+import { useOverviewFrame } from "../application/frame-context.ts";
 
 export function ProjectsView({
   projects,
@@ -12,6 +12,7 @@ export function ProjectsView({
   warning: string;
   sessions: OverviewSession[];
 }) {
+  const overviewFrame = useOverviewFrame();
   if (warning) {
     return (
       <div class="reply-error" role="alert">
@@ -30,7 +31,7 @@ export function ProjectsView({
         const n = sessions.filter((s) => s.archived !== true && s.project === p.path).length;
         return (
           <Card key={p.path} class="project-card">
-            <button class="session-open" type="button" onClick={() => openFilesRoot({ kind: "project", path: p.path, label: p.name })}>
+            <button class="session-open" type="button" onClick={() => overviewFrame.openFilesRoot({ kind: "project", path: p.path, label: p.name })}>
               <div class="row">
                 <strong class="session-title">{p.name}</strong>
                 {n > 0 && (

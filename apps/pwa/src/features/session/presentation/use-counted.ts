@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { sessionMotion } from "../application/frame.ts";
+import { useSessionFrame } from "../application/frame-context.ts";
+
 
 /**
  * EPIC-P43 T43.2 „Zählen“: eine Zahl, die live ist (Tokens, Kosten, Laufzeit), läuft auf ihren neuen
@@ -7,11 +8,12 @@ import { sessionMotion } from "../application/frame.ts";
  * der Wert ändert — kein Dauer-Timer (K2).
  */
 export function useCounted(target: number): number {
+  const sessionFrame = useSessionFrame();
   const [shown, setShown] = useState(target);
   const current = useRef(target);
   useEffect(() => {
     if (current.current === target) return;
-    if (!sessionMotion().allowed() || !Number.isFinite(target)) {
+    if (!sessionFrame.motion.allowed() || !Number.isFinite(target)) {
       current.current = target;
       setShown(target);
       return;
@@ -19,7 +21,7 @@ export function useCounted(target: number): number {
     let frame = 0;
     let last = performance.now();
     const tick = (now: number) => {
-      current.current = sessionMotion().step(current.current, target, now - last);
+      current.current = sessionFrame.motion.step(current.current, target, now - last);
       last = now;
       setShown(current.current);
       if (current.current !== target) frame = requestAnimationFrame(tick);

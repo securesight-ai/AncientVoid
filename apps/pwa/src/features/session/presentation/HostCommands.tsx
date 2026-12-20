@@ -4,8 +4,9 @@ import { sessionHash } from "../domain/session-link.ts";
 import { useSessionApi } from "../application/use-session-api.ts";
 import { projectName } from "../domain/project-name.ts";
 import { Button, Card } from "../../../shared/ui/index.ts";
-import { copyIntoShelf } from "../application/shell-kit.ts";
 import { tSession } from "../i18n.ts";
+import { useSessionFrame } from "../application/frame-context.ts";
+
 
 /**
  * Real user request (2026-09-19): "same session on the phone and my
@@ -28,10 +29,11 @@ import { tSession } from "../i18n.ts";
  */
 /** Copy button that says whether the copy really happened. */
 function CopyButton({ text }: { text: string }) {
+  const sessionFrame = useSessionFrame();
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   const copy = async () => {
     // ADR-0090: copied commands stay one level down in the local shelf.
-    const ok = await copyIntoShelf(text, "befehl");
+    const ok = await sessionFrame.shell.copyIntoShelf(text, "befehl");
     setState(ok ? "copied" : "failed");
     setTimeout(() => setState("idle"), 1500);
   };
@@ -214,10 +216,11 @@ export function ContinueCard({
 }
 
 export function AttachCmdRow({ cmd }: { cmd: string }) {
+  const sessionFrame = useSessionFrame();
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     // ADR-0090: ohne Clipboard-API bleibt der Befehl in der Ablage — nie ein toter Endpunkt.
-    const ok = await copyIntoShelf(cmd, "befehl");
+    const ok = await sessionFrame.shell.copyIntoShelf(cmd, "befehl");
     if (ok) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);

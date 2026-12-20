@@ -6,18 +6,19 @@ import { type NormalizedEvent } from "../../../shared/session/ws.ts";
 import { visibleEventText } from "../domain/event-text.ts";
 import { isEmptyThinking, toolIdOf } from "../domain/event-filter.ts";
 import { Markdown, type FileLinkContext } from "../../../shared/ui/index.ts";
-import { sessionAttachments, type SessionAttachmentRef } from "../application/frame.ts";
+import type { SessionAttachmentRef } from "../application/frame.ts";
 import { toolImageHits, type SessionRef } from "../domain/tool-image.ts";
 import { EventDetail, eventDetail } from "./EventDetail.tsx";
 import { AccessNotice, accessNoticeOf } from "./AccessNotice.tsx";
 import { CopyButton } from "./CopyButton.tsx";
 import { ToolImageScan, ToolImageView } from "./ToolImages.tsx";
-import { SpeakButton } from "../application/frame.ts";
 import { tSession } from "../i18n.ts";
 import { useSecondOpinionLinks } from "../application/use-second-opinion.ts";
 import { secondOpinionAtMessage } from "../domain/second-opinion-dto.ts";
 import { SecondOpinionAction } from "./SecondOpinionAction.tsx";
 import { SecondOpinionCard } from "./SecondOpinionCard.tsx";
+import { useSessionFrame } from "../application/frame-context.ts";
+
 
 function toolAnchor(toolId: string, side: "use" | "result"): string {
   return `tool-${side}-${toolId}`;
@@ -66,6 +67,7 @@ function EventRowView({
   /** EPIC-P117: die Wahl war getroffen, aber das Echo des Hubs fehlt — sie gilt als nicht angewendet. */
   turnModelUnconfirmed?: boolean;
 }) {
+  const sessionFrame = useSessionFrame();
   const { event, state: fullText } = useFullEvent(rowEvent, useSessionApi());
   const time = stampLabel(event.ts);
   const blobNote = event.blobRef ? " ⛁" : "";
@@ -242,11 +244,11 @@ function EventRowView({
         </div>
       )}
       {prompt && Array.isArray((event.payload as { attachments?: unknown }).attachments) &&
-        sessionAttachments().renderChips({ refs: (event.payload as { attachments: SessionAttachmentRef[] }).attachments, hostId })}
+        sessionFrame.attachments.renderChips({ refs: (event.payload as { attachments: SessionAttachmentRef[] }).attachments, hostId })}
       {typeof errorDetail === "string" && <div class="dim">{errorDetail}</div>}
       {(event.type === "assistant" || prompt) && <CopyButton text={visibleEventText(event)} />}
       {/* EPIC-P75: Antworten am Lauf-Ende sind hörbar — voller sichtbarer Text, am Cap sichtbar gekürzt. */}
-      {event.type === "assistant" && <SpeakButton text={visible} />}
+      {event.type === "assistant" && <sessionFrame.SpeakButton text={visible} />}
       {/* EPIC-P117 T117.12: Zweitmeinung an dieser Antwort — die Taste und die Karten ihrer Aufträge. */}
       {event.type === "assistant" && sessionRef && <SecondOpinionAction sessionId={sessionRef.id} kind="message" subject={{ seq: event.seq }} />}
       {event.type === "assistant" &&

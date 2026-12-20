@@ -3,7 +3,6 @@ import { createPortal } from "preact/compat";
 import type { LeadTarget } from "@ancientvoid/contracts";
 import { t } from "../../../shared/i18n/index.ts";
 import { Button, Sheet } from "../../../shared/ui/index.ts";
-import { sessionApiFor } from "../application/frame.ts";
 import { leadOrderId } from "../application/lead-order-id.ts";
 import { useOnline } from "../application/use-online.ts";
 import type { SessionAwareApi } from "../application/ports.ts";
@@ -11,6 +10,8 @@ import { type AdapterInfo } from "../domain/hub-dto.ts";
 import { leadChain } from "../domain/lead.ts";
 import { type SessionRecord } from "../domain/session-dto.ts";
 import { tSession } from "../i18n.ts";
+import { useSessionFrame } from "../application/frame-context.ts";
+
 
 type LeadHandoverApi = Pick<SessionAwareApi, "handoverDraft" | "handoverLead" | "adapters" | "adapterModels" | "sessions">;
 
@@ -26,6 +27,7 @@ const titel = (s: SessionRecord) => s.focus?.text ?? s.title ?? s.adapter;
  * die Sperre statt eines Netzfehlers; ein offline gewähltes Ziel wirkt nicht. Online lädt es nach.
  */
 export function LeadHandoverModal({ session, onClose, onMoved }: { session: SessionRecord; onClose: () => void; onMoved: (targetId: string) => void }) {
+  const sessionFrame = useSessionFrame();
   return createPortal(
     <Sheet open onClose={onClose} label={tSession("session.lead_title")} variant="modal" testid="lead-handover-modal" class="new-session-modal">
       <div class="new-session-modal-head">
@@ -34,7 +36,7 @@ export function LeadHandoverModal({ session, onClose, onMoved }: { session: Sess
           ×
         </button>
       </div>
-      <LeadHandoverForm session={session} api={sessionApiFor(session.hostId)} onCancel={onClose} onMoved={onMoved} />
+      <LeadHandoverForm session={session} api={sessionFrame.sessionApiFor(session.hostId)} onCancel={onClose} onMoved={onMoved} />
     </Sheet>,
     document.body,
   );

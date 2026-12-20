@@ -1,15 +1,20 @@
 import { remoteHost } from "../../../shared/session/host.ts";
+
 import { type NormalizedEvent } from "../../../shared/session/ws.ts";
+
 import type { RefObject } from "preact";
 import { useEffect, useLayoutEffect } from "preact/hooks";
-import { sessionHash, sessionDevice } from "./frame.ts";
 
 import { escapeForRegExp } from "./escape-for-regexp.ts";
+
 import { fitSessionMenu } from "./fit-session-menu.ts";
+
 import { loadOlderEvents } from "./tail-load-older.ts";
+
 import type { SessionTab } from "../domain/session-tab.ts";
 import type { LiveText } from "../domain/live-frames.ts";
 import type { SessionAwareApi } from "./ports.ts";
+import { useSessionFrame } from "./frame-context.ts";
 
 type Api = SessionAwareApi;
 type OlderNote = "mehr" | "laden" | "ende" | "fehler";
@@ -54,6 +59,7 @@ export function useTailScrollJump(opts: {
   jumpedSeqRef: { current: number | string | null };
   tailMaxHeight: number | null;
 }) {
+  const sessionFrame = useSessionFrame();
   const o = opts;
 
   const resolveSeqNode = (seq: number): HTMLElement | null => {
@@ -129,14 +135,14 @@ export function useTailScrollJump(opts: {
         history.replaceState(
           null,
           "",
-          sessionHash(o.sessionId, remoteHost(o.hostId)),
+          sessionFrame.sessionHash(o.sessionId, remoteHost(o.hostId)),
         );
       }
     })();
   };
 
   useEffect(() => {
-    const saved = sessionDevice().readTailScroll(o.sessionId, o.activeTab);
+    const saved = sessionFrame.device.readTailScroll(o.sessionId, o.activeTab);
     o.stickRef.current = saved === null;
     o.awayRef.current = false;
     o.jumpSeqRef.current = null;

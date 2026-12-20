@@ -1,28 +1,10 @@
 import type { VcsSurface } from "@ancientvoid/contracts";
+import { useVcsFrame } from "../application/frame-context.ts";
 import { VCS_LABEL_KEY } from "../domain/labels.ts";
 import { useVcsSurfaces } from "../application/use-vcs-surfaces.ts";
 import type { VcsClient, VcsHashes, VcsSession } from "../application/ports.ts";
 import { t, tVcs } from "../i18n.ts";
 import { openVcsSurface } from "./open-surface.ts";
-
-let vcsApi: VcsClient | null = null;
-let vcsHashes: VcsHashes | null = null;
-
-/** Wird von createVcsFeature gesetzt. */
-export function setVcsDeps(api: VcsClient, hashes: VcsHashes): void {
-  vcsApi = api;
-  vcsHashes = hashes;
-}
-
-function requireApi(): VcsClient {
-  if (!vcsApi) throw new Error("vcs: API nicht verdrahtet");
-  return vcsApi;
-}
-
-function requireHashes(): VcsHashes {
-  if (!vcsHashes) throw new Error("vcs: Hashes nicht verdrahtet");
-  return vcsHashes;
-}
 
 function fill(template: string, params: Record<string, string>): string {
   return template.replace(/\{(\w+)\}/g, (_, key: string) => params[key] ?? "");
@@ -30,7 +12,8 @@ function fill(template: string, params: Record<string, string>): string {
 
 /** WF3-Kürzel links unten auf der Session-Karte — nur verfügbare Provider. */
 export function VcsRail({ session, name }: { session: VcsSession; name: string }) {
-  const surfaces = useVcsSurfaces(session, requireApi());
+  const { api } = useVcsFrame();
+  const surfaces = useVcsSurfaces(session, api);
   if (surfaces.length === 0) return null;
   return (
     <div class="vcs-rail" role="group" aria-label={fill(tVcs("vcs.rail_label"), { name })}>
@@ -42,6 +25,7 @@ export function VcsRail({ session, name }: { session: VcsSession; name: string }
 }
 
 function VcsChip({ surface, session, name }: { surface: VcsSurface; session: VcsSession; name: string }) {
+  const { hashes } = useVcsFrame();
   const label = t(VCS_LABEL_KEY[surface.id]);
   return (
     <button
@@ -51,7 +35,7 @@ function VcsChip({ surface, session, name }: { surface: VcsSurface; session: Vcs
       data-testid={`vcs-chip-${surface.id}`}
       aria-label={fill(tVcs("vcs.open_for"), { provider: label, name })}
       title={label}
-      onClick={() => openVcsSurface(surface, session, requireHashes())}
+      onClick={() => openVcsSurface(surface, session, hashes)}
     >
       {surface.abbrev}
     </button>

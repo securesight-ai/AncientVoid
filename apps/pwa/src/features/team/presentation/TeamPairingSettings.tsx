@@ -1,20 +1,9 @@
 import { useEffect, useState } from "preact/hooks";
+import { useTeamFrame } from "../application/frame-context.ts";
 import type { TeamClient, TeamPairingStatus, TeamPeerPin } from "../application/ports.ts";
 import { SettingRow, SettingsSection } from "./settings-ui.tsx";
 import { Button } from "../../../shared/ui/index.ts";
 import { tTeam } from "../i18n.ts";
-
-let teamApi: TeamClient | null = null;
-
-/** Wird von createTeamFeature gesetzt. */
-export function setTeamApi(api: TeamClient): void {
-  teamApi = api;
-}
-
-function api(): TeamClient {
-  if (!teamApi) throw new Error("team: API nicht verdrahtet");
-  return teamApi;
-}
 
 /**
  * EPIC-P83 T83.3 (V6, ADR-0118 §7): Team-Kopplung in den Einstellungen —
@@ -22,6 +11,7 @@ function api(): TeamClient {
  * bis dahin reicht die Bestätigung per Knopf (wie hubctl team confirm).
  */
 export function TeamPairingSettings() {
+  const { api } = useTeamFrame();
   const [status, setStatus] = useState<TeamPairingStatus | null>(null);
   const [pins, setPins] = useState<TeamPeerPin[]>([]);
   const [inviteIn, setInviteIn] = useState("");
@@ -32,7 +22,7 @@ export function TeamPairingSettings() {
 
   const reload = async () => {
     try {
-      const [s, p] = await Promise.all([api().pairingStatus(), api().pins()]);
+      const [s, p] = await Promise.all([api.pairingStatus(), api.pins()]);
       setStatus(s);
       setPins(p);
       setAvailable(s.configured !== false);
@@ -52,9 +42,9 @@ export function TeamPairingSettings() {
     setBusy(true);
     setMessage(null);
     try {
-      const opened = await api().invite("Team");
+      const opened = await api.invite("Team");
       setMessage({ ok: true, text: tTeam("team.invite_created") });
-      setStatus(await api().pairingStatus());
+      setStatus(await api.pairingStatus());
       void opened;
     } catch (err) {
       setMessage({ ok: false, text: err instanceof Error ? err.message : tTeam("team.invite_failed") });
@@ -67,7 +57,7 @@ export function TeamPairingSettings() {
     setBusy(true);
     setMessage(null);
     try {
-      await api().join(inviteIn.trim(), "Mein Hub");
+      await api.join(inviteIn.trim(), "Mein Hub");
       setMessage({ ok: true, text: tTeam("team.joined") });
       setInviteIn("");
       await reload();
@@ -83,8 +73,8 @@ export function TeamPairingSettings() {
     setMessage(null);
     try {
       // Einladende Seite hat inviteText; Beitretende nicht.
-      if (status?.inviteText) await api().confirmCodeB(codeIn.trim());
-      else await api().confirmCodeA(codeIn.trim());
+      if (status?.inviteText) await api.confirmCodeB(codeIn.trim());
+      else await api.confirmCodeA(codeIn.trim());
       setCodeIn("");
       setMessage({ ok: true, text: tTeam("team.code_ok") });
       await reload();
