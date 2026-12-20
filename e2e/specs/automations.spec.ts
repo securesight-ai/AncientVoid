@@ -160,6 +160,7 @@ test.describe("Automationen (EPIC-P41)", () => {
     await expect(app.getByTestId("automation-detail")).toContainText(`Skript git-status · ${hub.alpha}`);
 
     // Temporäre Session starten — normale Session, kein Automations-Claim; Navigation in die Session.
+    await app.locator(".automation-once summary").click();
     const card = app.getByTestId("automation-tempsession");
     await expect(card).toBeVisible();
     await card.getByLabel("Harness", { exact: true }).fill("dummy");

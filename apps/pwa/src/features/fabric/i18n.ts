@@ -21,10 +21,12 @@ const de = {
   "fabric.empty": "Noch keine Fabric-Projekte.",
   "fabric.evidence_line":
     "Evidence: {total} (bestanden {pass} / fehlgeschlagen {fail} / veraltet {stale})",
+  "fabric.explain":
+    "Sobald der Hub ein Fabric-Projekt verwaltet, erscheinen hier Aufgaben, Blocker und das verbleibende Zeitbudget.",
   "fabric.paused": "pausiert",
   "fabric.resume": "Fortsetzen",
   "fabric.stop": "Stop",
-  "fabric.subtitle": "DAG · Budget · Evidence · Capture",
+  "fabric.subtitle": "Projekt auswählen und Fortschritt prüfen",
   "fabric.title": "Fabric",
 } as const;
 
@@ -40,10 +42,12 @@ const en: Record<keyof typeof de, string> = {
   "fabric.dag": "DAG",
   "fabric.empty": "No fabric projects yet.",
   "fabric.evidence_line": "Evidence: {total} (pass {pass} / fail {fail} / stale {stale})",
+  "fabric.explain":
+    "When the hub manages a Fabric project, its tasks, blockers and remaining time appear here.",
   "fabric.paused": "paused",
   "fabric.resume": "Resume",
   "fabric.stop": "Stop",
-  "fabric.subtitle": "DAG · Budget · Evidence · Capture",
+  "fabric.subtitle": "Select a project to inspect progress",
   "fabric.title": "Fabric",
 };
 

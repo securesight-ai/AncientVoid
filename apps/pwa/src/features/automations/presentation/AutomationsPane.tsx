@@ -16,7 +16,7 @@ export function AutomationsPane() {
   const automationsFrame = useAutomationsFrame();
   const { hosts } = useHubStatus();
   const api = useMemo(() => automationsFrame.api.forHost(host), [host]);
-  return <div>
+  return <div class="automation-workspace">
     <label>{tAutomations("automations.execution_host")}<select value={host ?? ""} onChange={e => setHost(e.currentTarget.value || null)}>
       <option value="">{tAutomations("automations.this_host")}</option>{hosts.filter(h => !h.self).map(h => <option key={h.hostId} value={h.hostId}>{h.label ?? h.hostId} · {h.state}</option>)}
     </select></label>
@@ -101,20 +101,22 @@ function AutomationsHostPane({ host }: { host: string | null }) {
     finally { setBusy(false); }
   };
 
-  return <div class="swarms-pane" data-testid="automations-pane">
+  return <div class="swarms-pane automations-pane" data-testid="automations-pane">
     <div class="swarms-list">
-      <div class="swarms-list-head"><h3>{t("common.automations")}</h3><Button disabled={offline || busy} onClick={() => { setShowNew(value => !value); setEditing(null); }}>{showNew ? "Abbrechen" : "Neue Automation"}</Button></div>
+      <div class="swarms-list-head"><h3>{t("common.automations")}</h3><Button variant={showNew ? "subtle" : "primary"} disabled={offline || busy} onClick={() => { setShowNew(value => !value); setEditing(null); }}>{showNew ? "Abbrechen" : "Neue Automation"}</Button></div>
       {at && <p>{t("app.data_from")} <time data-testid="automations-asof" dateTime={at}>{new Date(at).toLocaleString("de-DE")}</time></p>}
       {offline && <p role="status" data-testid="automations-offline">{tAutomations("automations.offline_locked")}</p>}
       {readError && <div class="files-error" role="alert">{readError}</div>}
       {error && <div class="files-error" role="alert" data-testid="automations-error">{error}</div>}
       {(showNew || editing) && <AutomationForm key={editing?.definition.id ?? "new"} adapters={adapters.map(a => a.id)} projects={projects.map(p => p.path)} swarms={swarms} editing={editing} disabled={offline}
         onSaved={() => { setShowNew(false); setEditing(null); void refresh().catch(err => setError(String(err))); }} onCancel={() => { setShowNew(false); setEditing(null); }} />}
-      {/* Nutzerfinding: spontaner Lauf ohne Plan — normale Session, kein Automations-Claim (ADR-0080). */}
-      <TempSessionCard adapters={adapters} projects={projects} disabled={offline} />
-      <ExternalJobsSection offline={offline} cacheKey={cacheKey} />
+      <details class="automation-once">
+        <summary>{tAutomations("automations.start_temp_session")}</summary>
+        <TempSessionCard adapters={adapters} projects={projects} disabled={offline} />
+      </details>
       <AutomationList automations={automations} selectedId={selectedId} busy={busy} offline={offline} readError={readError}
         onSelect={setSelectedId} onPerform={(info, action) => void perform(info, action)} onEdit={(info) => { setEditing(info); setShowNew(false); }} />
+      <ExternalJobsSection offline={offline} cacheKey={cacheKey} />
     </div>
     {selected && <AutomationDetail info={selected} offline={offline} cacheKey={cacheKey} host={host} />}
   </div>;

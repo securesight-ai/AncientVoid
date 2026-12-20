@@ -846,6 +846,11 @@
       "en": "Action"
     },
     {
+      "key": "automations.advanced",
+      "de": "Vorprüfung und Laufgrenzen",
+      "en": "Precheck and run limits"
+    },
+    {
       "key": "automations.as_of",
       "match": "Stand:",
       "de": "Stand:",
@@ -1211,6 +1216,11 @@
       "match": "Ziel:",
       "de": "Ziel:",
       "en": "Target: "
+    },
+    {
+      "key": "automations.task",
+      "de": "Aufgabe",
+      "en": "Task"
     },
     {
       "key": "automations.this_host",
@@ -3643,6 +3653,11 @@
       "en": "Evidence: {total} (pass {pass} / fail {fail} / stale {stale})"
     },
     {
+      "key": "fabric.explain",
+      "de": "Sobald der Hub ein Fabric-Projekt verwaltet, erscheinen hier Aufgaben, Blocker und das verbleibende Zeitbudget.",
+      "en": "When the hub manages a Fabric project, its tasks, blockers and remaining time appear here."
+    },
+    {
       "key": "fabric.paused",
       "de": "pausiert",
       "en": "paused"
@@ -3659,8 +3674,8 @@
     },
     {
       "key": "fabric.subtitle",
-      "de": "DAG · Budget · Evidence · Capture",
-      "en": "DAG · Budget · Evidence · Capture"
+      "de": "Projekt auswählen und Fortschritt prüfen",
+      "en": "Select a project to inspect progress"
     },
     {
       "key": "fabric.title",
