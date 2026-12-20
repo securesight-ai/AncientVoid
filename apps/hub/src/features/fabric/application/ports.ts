@@ -39,7 +39,7 @@ export interface FabricControlStore {
  * T96.14 S2: was das Anlegen vom Hub braucht — Not-Aus, Allowlist, Basis-SHA aus dem Repo.
  * Gebunden in `composition/fabric.ts` an `darkFactory` (Config `darkFactory.enabled`/`projects`).
  */
-export type FabricTargetResolution =
+type FabricTargetResolution =
   | { ok: true; repo: string; baseSha: string }
   | { ok: false; code: "project_not_allowed" | "base_unresolved"; reason: string };
 
