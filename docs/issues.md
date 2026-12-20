@@ -16,6 +16,26 @@ dieser Standard ist der Weg dorthin. CI-seitige Details: [`ci-runbook.md`](ci-ru
 | Feature/Epic | `epic-creation` + Tracker-Issue mit `enhancement`-Label und `EPIC-Pn`-Bezug im Titel; die Epic-Statuszeile führt die Issue-Nummer (Muster: EPIC-P61 ↔ #6) |
 | Fremd-Report | `.github/ISSUE_TEMPLATE/` (bug_report.md, feature_request.md) → Triage |
 
+## Labels (GitHub und GitLab)
+
+Eine Taxonomie, zwei Foren — Quelle ist `scripts/forge-labels.mjs`; Git/Markdown
+bleibt SSOT (`severity:`/`area:` im Frontmatter der Bug-Akte).
+
+| Gruppe | GitHub | GitLab | Herkunft |
+|---|---|---|---|
+| Typ | `bug`, `enhancement`, `type: epic`, `type: ci-bug` | gleiche Namen, `type::epic` | Anlage-Klasse (s. o.) |
+| Schweregrad | `severity: S1`…`S4` | `severity::S1`… (exklusiv) | Akte `severity:` |
+| Bereich | `area: pwa`, `area: core`, … | `area::pwa`, … | Akte `area:` (mehrere möglich) |
+| Steuerung | `session`, `automerge` | — | Bridge / finish-gate |
+
+- `node scripts/forge-labels.mjs defs [--apply]` legt fehlende Label-Definitionen an
+  und gleicht Farben an (Trockenlauf ohne `--apply`).
+- `node scripts/forge-labels.mjs bugs [--apply]` zieht Labels an Issues nach, deren
+  Titel `BUG-NNNN` trägt — **nur hinzufügen, nie entfernen**.
+- Zugang über den Vermittler: `FORGE_GITHUB_API=$(av-zugang url github-api)`,
+  `FORGE_GITLAB_API=$(av-zugang url gitlab-api)`; `--forge=github|gitlab` schränkt ein.
+- Neue Bug-Issues: `gh issue create --label bug --label "severity: S2" --label "area: pwa"`.
+
 ## Pflicht-Zuordnung und Triage
 
 Jede offene Issue gehört zu genau einer Klasse und trägt — außer CI-Bugs und
