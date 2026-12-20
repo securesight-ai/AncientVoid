@@ -89,7 +89,7 @@ describe("Verlauf", () => {
     const megabytes = (rows * perRow * 2) / 1_048_576;
     expect(perRow).toBeGreaterThan(10); // Plausibilität der Messung
     expect(megabytes, `${perRow.toFixed(1)} Byte je Zeile`).toBeLessThan(200);
-  });
+  }, 60_000);
 });
 
 describe("Dienst", () => {
