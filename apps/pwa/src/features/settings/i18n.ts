@@ -52,6 +52,7 @@ const de = {
   "settings.default_surface": "Standardfläche",
   "settings.density": "Dichte",
   "settings.depth3d": "3D-Tiefe",
+  "settings.depth_hint": "Schatten, Lichtkanten und Hervorhebungen ohne Zoom",
   "settings.device_token": "Geräte-Token",
   "settings.diff_example":
     "- clearTimeout(handle);\n+ await flush();\n+ clearTimeout(handle);",
@@ -289,6 +290,7 @@ const en: Record<keyof typeof de, string> = {
   "settings.default_surface": "Default surface",
   "settings.density": "Density",
   "settings.depth3d": "3D depth",
+  "settings.depth_hint": "Shadows, highlights and glow without zoom",
   "settings.device_token": "Device token",
   "settings.diff_example":
     "- clearTimeout(handle);\\n+ await flush();\\n+ clearTimeout(handle);",

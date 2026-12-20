@@ -11415,6 +11415,11 @@
       "en": "3D depth"
     },
     {
+      "key": "settings.depth_hint",
+      "de": "Schatten, Lichtkanten und Hervorhebungen ohne Zoom",
+      "en": "Shadows, highlights and glow without zoom"
+    },
+    {
       "key": "settings.device_token",
       "match": "Geräte-Token",
       "de": "Geräte-Token",

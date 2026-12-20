@@ -7,8 +7,6 @@ import { Sheet } from "../shared/ui/index.ts";
 import { TabIcon } from "./TabIcon.tsx";
 import { openLayer } from "./layers.ts";
 import { registerShortcut } from "./shortcut-registry.ts";
-import { DEPTH3D_KEY, depth3dAllowed, subscribeDepth3d } from "./depth3d.ts";
-import { toggleDepth3d } from "./depth3d.ts";
 export type { ListPage as Page } from "./route.ts";
 import type { ListPage as Page } from "./route.ts";
 import { tApp } from "./i18n.ts";
@@ -38,19 +36,6 @@ export function GlobalDock({ active, onNavigate, onSessions }: {
       setMore(false);
     });
   }, [more]);
-  // EPIC-P86 T86.2: 3D-Schalter im „Mehr“-Blatt; der Zustand ist der
-  // effektive (Kaskade: Bewegung/reduced-motion schlagen 3D) und folgt
-  // Änderungen von anderen Flächen und Tabs.
-  const [depth3d, setDepth3d] = useState(depth3dAllowed);
-  useEffect(() => {
-    const sync = () => setDepth3d(depth3dAllowed());
-    const obs = new MutationObserver(sync);
-    obs.observe(document.documentElement, { attributes: true, attributeFilter: ["data-ctx-3d", "data-ctx-motion"] });
-    const storage = (e: StorageEvent) => { if (e.key === DEPTH3D_KEY || e.key === null) sync(); };
-    const off = subscribeDepth3d(() => sync());
-    window.addEventListener("storage", storage);
-    return () => { obs.disconnect(); off(); window.removeEventListener("storage", storage); };
-  }, []);
   const go = (page: Page) => {
     setMore(false);
     onNavigate(page);
@@ -105,11 +90,6 @@ export function GlobalDock({ active, onNavigate, onSessions }: {
             <button class="more-item" type="button" onClick={() => { setMore(false); openLayer("files"); }}>
               <TabIcon name="baum" />
               <span>{tApp("dock.filetree")}</span>
-            </button>
-            {/* EPIC-P86 T86.2: 3D-Tiefe im „Mehr“-Blatt; am PC liegt der Schalter in der Sidebar. */}
-            <button class={`more-item ${depth3d ? "active" : ""}`} type="button" aria-pressed={depth3d} onClick={() => toggleDepth3d()}>
-              <TabIcon name="tiefe" />
-              <span>{tApp("dock.depth3d")}</span>
             </button>
         </Sheet>
       )}

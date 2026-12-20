@@ -1,37 +1,21 @@
-/* EPIC-P86 T86.3 (+ Nutzerfeedback 26.11.2026): die Tiefenebene — „herausgelöst“.
- *
- * Solange ein Fenster offen ist, weicht der Hintergrund zurück: Er wird kleiner
- * (scale), unscharf und dunkler (backdrop-filter auf der Hinterlegung). Das
- * Fenster selbst schwebt persistend davor (translateZ + Schatten) und fliegt
- * beim Öffnen aus der Tiefe ein. Die fokussierte Kachel hebt sich räumlich ab,
- * ihr Rand glüht im Puls. CSS-3D, bewusst ohne three.js; Vorbild ist die
- * securesight-Keynote (Hybrid: scharfes HTML vorne, Tiefe dahinter), nicht
- * ihr Umfang.
- *
- * Regeln wie 36-motion.css: animiert werden nur transform/opacity (K2), die
- * Unschärfe ist ein Zustand, keine Bewegung. Flüge sind Einmal-Animationen —
- * jede Fläche mountet erst im geöffneten Zustand. Kaskade (app/depth3d.ts):
- * data-ctx-3d="off" und data-ctx-motion="off" schalten die Ebene komplett ab;
- * prefers-reduced-motion lässt sie flach (kein Transform, keine Animation —
- * die Unschärfe bleibt, sie ist kein Bewegungsreiz). */
-
+/* P86: Tiefe durch Lichtkanten und Schatten. Die Geometrie bleibt beim Öffnen stabil. */
 :root {
-  --depth3d-dist: 1100px;
-  --depth3d-time: 300ms;
-  --depth3d-lift: 50px;      /* wie nah ein offenes Fenster schwebt */
-  --depth3d-recede: 0.97;    /* der Hintergrund weicht so weit zurück */
-  --depth3d-shadow: 0 28px 90px 18px color-mix(in srgb, black 55%, transparent);
+  --depth3d-time: 180ms;
+  --depth3d-shadow: 0 24px 70px #0006, inset 0 1px 0 #ffffff18;
 }
 
-/* ── Hintergrund weicht zurück, solange ein Fenster mit Hinterlegung offen ist ──
- * Die Inhaltsflächen sind die direkten Kinder von #app (Übersicht .app-page,
- * Session .session-live, PC-Arbeitsplatz .split); Dock, Layer und Blätter
- * liegen daneben und bleiben scharf. */
-:root:not([data-ctx-3d="off"]):not([data-ctx-motion="off"]) body:has(.window-backdrop) #app > .app-page,
-:root:not([data-ctx-3d="off"]):not([data-ctx-motion="off"]) body:has(.window-backdrop) #app > .session-live,
-:root:not([data-ctx-3d="off"]):not([data-ctx-motion="off"]) body:has(.window-backdrop) #app > .split {
-  transform: scale(var(--depth3d-recede));
-  transition: transform 320ms var(--ease-out);
+:root[data-ctx-3d="on"] :is(.ui-card, .swarm-row, .fabric-list li, .automation-form, .session-card) {
+  background-image: linear-gradient(160deg, color-mix(in srgb, var(--accent) 5%, transparent), transparent 55%);
+  box-shadow: inset 0 1px 0 #ffffff12, 0 4px 12px #0002;
+}
+:root[data-ctx-3d="on"] :is(.nyx-button[data-nyx="working"], .notif-bell.urgency-done) {
+  filter: drop-shadow(0 0 6px var(--accent));
+}
+:root[data-ctx-3d="on"] :is(.nyx-button[data-nyx="approval"], .nyx-button[data-nyx="question"], .notif-bell.urgency-action) {
+  filter: drop-shadow(0 0 8px var(--call));
+}
+:root[data-ctx-3d="on"] :is(.nyx-button[data-nyx="error"], .notif-bell.urgency-error) {
+  filter: drop-shadow(0 0 9px var(--err));
 }
 
 /* ── Hinterlegung: Hintergrund defokussieren und abdunkeln ── */
@@ -40,19 +24,16 @@
   animation: depth3d-veil var(--depth3d-time) linear 1;
 }
 
-/* ── Blatt von unten: schwebt vor dem Hintergrund, fliegt aus der Tiefe ein ── */
+/* ── Blatt von unten: kurzer Versatz ohne Größenänderung ── */
 :root:not([data-ctx-3d="off"]):not([data-ctx-motion="off"]) .ui-sheet:not(.ui-sheet--modal) {
-  transform: perspective(var(--depth3d-dist)) translateZ(var(--depth3d-lift));
+  transform: none;
   box-shadow: var(--depth3d-shadow);
   animation: depth3d-rise var(--depth3d-time) var(--ease-out) 1;
 }
 
-/* ── Benachrichtigungs-Panel (Nutzerwunsch 27.11.2026): ein Fenster wie das
- *    Neue-Session-Modal — schwebt vor dem zurückweichenden Hintergrund,
- *    fliegt von oben aus der Tiefe ein. Anker bleibt die eigene Position
- *    (oben rechts / Fluss / Ecke), deshalb eigener Drop-Flug. ── */
+/* Benachrichtigungen behalten beim Öffnen ihren Anker. */
 :root:not([data-ctx-3d="off"]):not([data-ctx-motion="off"]) .notif-panel {
-  transform: perspective(var(--depth3d-dist)) translateZ(var(--depth3d-lift));
+  transform: none;
   box-shadow: var(--depth3d-shadow);
   animation: depth3d-drop var(--depth3d-time) var(--ease-out) 1;
 }
@@ -62,7 +43,7 @@
  *    der Kachel — kein Fenster, kein Flug. ── */
 :root:not([data-ctx-3d="off"]):not([data-ctx-motion="off"]) .ui-sheet--modal,
 :root:not([data-ctx-3d="off"]):not([data-ctx-motion="off"]) .command-sheet:not(.command-card) {
-  transform: translate(-50%, -50%) perspective(var(--depth3d-dist)) translateZ(var(--depth3d-lift));
+  transform: translate(-50%, -50%);
   box-shadow: var(--depth3d-shadow);
   animation: depth3d-approach var(--depth3d-time) var(--ease-out) 1;
 }
@@ -110,11 +91,7 @@
   animation: none;
 }
 
-/* ── Ansicht öffnet sich als Fenster (T86.4, Nutzerauftrag 27.11.2026):
- *    die Session-Ansicht am Handy (Karte → Detail) und die Bildvorschau
- *    fliegen einmal aus der Tiefe ein. Ende exakt an der natürlichen
- *    Position (transform none) — danach bleibt der Text scharf; kein
- *    Dauer-Transform auf Textflächen (Nutzerfund 26.11.2026). ── */
+/* Session und Bildvorschau ohne Zoom einblenden. */
 :root:not([data-ctx-3d="off"]):not([data-ctx-motion="off"]) #app > .session-live,
 :root:not([data-ctx-3d="off"]):not([data-ctx-motion="off"]) .attachment-lightbox {
   animation: depth3d-enter 320ms var(--ease-out) 1;
@@ -133,21 +110,14 @@
   transform: perspective(900px) translateZ(14px);
 }
 
-/* ── Sofort-Feedback (Nutzerfund 26.11.2026): Einschalten pulst offene
- *    Flächen kurz heran — ein Wechsel ohne sichtbare Reaktion wirkt wie ein
- *    toter Schalter. Die Klasse setzt app/depth3d.ts nur zur Laufzeit (nicht
- *    beim Boot) und nur, wenn die Kaskade Bewegung erlaubt; Ausschalten
- *    bleibt bewegungslos. ── */
+/* Beim Einschalten leuchtet der Fensterrand kurz auf. */
 :root.depth3d-kick:not([data-ctx-3d="off"]):not([data-ctx-motion="off"]) .ui-sheet:not(.ui-sheet--modal),
 :root.depth3d-kick:not([data-ctx-3d="off"]):not([data-ctx-motion="off"]) .browser-panel,
 :root.depth3d-kick:not([data-ctx-3d="off"]):not([data-ctx-motion="off"]) .notif-panel,
-:root.depth3d-kick:not([data-ctx-3d="off"]):not([data-ctx-motion="off"]) .files-sidebar.drawer {
-  animation: depth3d-pulse 240ms var(--ease-out) 1;
-}
-
+:root.depth3d-kick:not([data-ctx-3d="off"]):not([data-ctx-motion="off"]) .files-sidebar.drawer,
 :root.depth3d-kick:not([data-ctx-3d="off"]):not([data-ctx-motion="off"]) .ui-sheet--modal,
 :root.depth3d-kick:not([data-ctx-3d="off"]):not([data-ctx-motion="off"]) .command-sheet:not(.command-card) {
-  animation: depth3d-pulse-modal 240ms var(--ease-out) 1;
+  animation: depth3d-pulse 240ms var(--ease-out) 1;
 }
 
 @keyframes depth3d-veil {
@@ -155,31 +125,31 @@
 }
 
 @keyframes depth3d-drop {
-  from { transform: perspective(var(--depth3d-dist)) translateZ(-140px) translateY(-3%); opacity: 0; }
+  from { transform: translateY(-3%); opacity: 0; }
   55% { opacity: 1; }
-  to { transform: perspective(var(--depth3d-dist)) translateZ(var(--depth3d-lift)); opacity: 1; }
+  to { transform: none; opacity: 1; }
 }
 
 @keyframes depth3d-rise {
-  from { transform: perspective(var(--depth3d-dist)) translateZ(-160px) translateY(4%); opacity: 0; }
+  from { transform: translateY(4%); opacity: 0; }
   55% { opacity: 1; }
-  to { transform: perspective(var(--depth3d-dist)) translateZ(var(--depth3d-lift)); opacity: 1; }
+  to { transform: none; opacity: 1; }
 }
 
 @keyframes depth3d-approach {
-  from { transform: translate(-50%, -50%) perspective(var(--depth3d-dist)) translateZ(-140px) scale(0.96); opacity: 0; }
+  from { transform: translate(-50%, -50%); opacity: 0; }
   55% { opacity: 1; }
-  to { transform: translate(-50%, -50%) perspective(var(--depth3d-dist)) translateZ(var(--depth3d-lift)); opacity: 1; }
+  to { transform: translate(-50%, -50%); opacity: 1; }
 }
 
 @keyframes depth3d-enter {
-  from { transform: perspective(var(--depth3d-dist)) translateZ(-140px) scale(0.985); opacity: 0; }
+  from { transform: none; opacity: 0; }
   55% { opacity: 1; }
   to { transform: none; opacity: 1; }
 }
 
 @keyframes depth3d-side {
-  from { transform: perspective(var(--depth3d-dist)) translateZ(-140px) translateX(5%); opacity: 0; }
+  from { transform: translateX(5%); opacity: 0; }
   55% { opacity: 1; }
   to { transform: none; opacity: 1; }
 }
@@ -198,13 +168,7 @@
 }
 
 @keyframes depth3d-pulse {
-  0%, 100% { transform: perspective(var(--depth3d-dist)) translateZ(var(--depth3d-lift)); }
-  45% { transform: perspective(var(--depth3d-dist)) translateZ(calc(var(--depth3d-lift) + 34px)); }
-}
-
-@keyframes depth3d-pulse-modal {
-  0%, 100% { transform: translate(-50%, -50%) perspective(var(--depth3d-dist)) translateZ(var(--depth3d-lift)); }
-  45% { transform: translate(-50%, -50%) perspective(var(--depth3d-dist)) translateZ(calc(var(--depth3d-lift) + 34px)); }
+  45% { box-shadow: var(--depth3d-shadow), 0 0 16px var(--accent); }
 }
 
 /* Systemvorgabe schlägt jeden Schalter (Kaskade §3.2 des Epics): keine

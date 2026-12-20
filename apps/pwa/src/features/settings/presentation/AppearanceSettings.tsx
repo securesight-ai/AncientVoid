@@ -79,7 +79,7 @@ export function AppearanceSettings() {
         />
       </SettingRow>
       {/* EPIC-P86 T86.1: Tiefenebene — Fenster/Blätter fliegen beim Öffnen ein Stück heran. */}
-      <SettingRow label={tSettings("settings.depth3d")} hint="Fenster und Blätter fliegen beim Öffnen ein Stück heran; „Bewegung reduzieren“ des Systems schaltet es immer ab">
+      <SettingRow label={tSettings("settings.depth3d")} hint={tSettings("settings.depth_hint")}>
         <Switch
           label={tSettings("settings.depth3d")}
           checked={depth3d}
