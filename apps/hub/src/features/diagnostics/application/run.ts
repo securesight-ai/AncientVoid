@@ -14,7 +14,7 @@ export interface DiagnosticsOptions {
 }
 
 /** Was die Verfahren brauchen: die Optionen der Aufrufer plus das I/O dieser Instanz (von der Feature-Fabrik gebunden). */
-export type RunOptions = DiagnosticsOptions & { io: DiagnosticsIo };
+export type RunOptions = DiagnosticsOptions & { io: DiagnosticsIo; tscLocks?: Map<string, Promise<unknown>> };
 
 const base = (path: string, revision: string, language: string, started: number): Pick<DiagnosticsResult, "path" | "revision" | "language" | "checkedAt" | "durationMs" | "otherFiles" | "truncated"> => ({
   path,
@@ -101,7 +101,6 @@ async function findUp(io: DiagnosticsIo, from: string, root: string, rel: string
   }
 }
 
-const tscLocks = new Map<string, Promise<unknown>>();
 const TSC_LINE = /^(.+?)\((\d+),(\d+)\): (error|warning|info) (TS\d+): (.*)$/;
 
 /** tsc-Ausgabe → Diagnosen je Datei (Pfade relativ zur Root) + Liste der im Programm enthaltenen Dateien. */
@@ -146,6 +145,7 @@ async function tscDiagnostics(io: DiagnosticsIo, root: string, realFile: string,
   if (!bin) return { state: "not_configured", detail: "Das Projekt hat kein lokales TypeScript (node_modules/.bin/tsc); AncientVoid installiert nichts nach." };
   if (!opts.trusted) return { state: "untrusted", provider: "tsc (Projekt)", scope: "types", detail: "Projekt nicht freigegeben: tsc stammt aus dem Projekt und wird erst nach ausdrücklicher Freigabe gestartet." };
   const cwd = dirname(tsconfig);
+  const tscLocks = opts.tscLocks ?? new Map<string, Promise<unknown>>();
   const prior = tscLocks.get(tsconfig) ?? Promise.resolve();
   const job = prior.catch(() => undefined).then(async () => {
     let stdout = "";
@@ -182,7 +182,11 @@ async function tscDiagnostics(io: DiagnosticsIo, root: string, realFile: string,
     };
   });
   tscLocks.set(tsconfig, job);
-  return job;
+  try {
+    return await job;
+  } finally {
+    if (tscLocks.get(tsconfig) === job) tscLocks.delete(tsconfig);
+  }
 }
 
 /** EPIC-P48 (ADR-0062 §4): tsc einmal pro tsconfig für den ganzen Graph —
@@ -202,6 +206,7 @@ export async function tscProjectDiagnostics(
   let ran = false;
   let sawTimeout = false;
   let sawFailure = false;
+  const tscLocks = opts.tscLocks ?? new Map<string, Promise<unknown>>();
   for (const rel of tsconfigs) {
     const abs = resolve(realRoot, rel);
     const bin = await findUp(io, dirname(abs), realRoot, join("node_modules", ".bin", "tsc"));
@@ -234,7 +239,9 @@ export async function tscProjectDiagnostics(
       return timedOut ? { state: "timeout" as const, stdout } : { state: "ok" as const, stdout };
     });
     tscLocks.set(abs, job);
-    const res = await job;
+    const res = await job.finally(() => {
+      if (tscLocks.get(abs) === job) tscLocks.delete(abs);
+    });
     if (res.state === "failed") {
       sawFailure = true;
       continue;

@@ -10,7 +10,7 @@ import type { PushFacade } from "../features/push/application/api.ts";
 import type { HubDatabase } from "./db.ts";
 import type { SettingsStore } from "../features/sessions/infrastructure/settings-store.ts";
 import type { AdapterRegistry } from "./adapter-registry.ts";
-import type { SessionsService } from "../features/sessions/application/sessions-service.ts";
+import type { SessionsApi } from "../features/sessions/application/api.ts";
 import type { MainSyncSettingsService } from "../features/workspace/application/main-sync-settings.ts";
 import type { DarkFactory } from "../features/dark-factory/application/factory.ts";
 import type { DarkTriggers } from "../features/dark-factory/application/triggers.ts";
@@ -74,7 +74,7 @@ export interface AppDepsCore {
   /** EPIC-P96 T96.11: Fabric-Observability — ohne Angabe 501. */
   fabric: FabricService;
   /** EPIC-P101 T101.22 / T106.64: Sessions-API (Composition); Routen via bindSessionsFeature. */
-  session: SessionsService;
+  session: SessionsApi;
   /** EPIC-P101 T101.21: Auth-Port (E2); Default in createRouteContext. */
   sessionAuth?: SessionAuth;
   tokens: TokenServiceApi;

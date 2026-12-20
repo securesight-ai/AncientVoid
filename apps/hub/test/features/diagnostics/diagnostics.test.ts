@@ -13,6 +13,31 @@ const code = { languageOf, resolveFile };
 const io = defaultDiagnosticsIo();
 
 describe("diagnostics (ADR-0058 §9)", () => {
+  it("serialisiert tsc nur innerhalb derselben Hub-Instanz", async () => {
+    const started: string[] = [];
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => { release = resolve; });
+    const feature = (name: string) => createDiagnosticsFeature({
+      code, db: { prepare: () => ({ get: () => undefined, run: () => ({ changes: 0 }), all: () => [] }) } as never,
+      io: { ...io, realpath: async (path) => path, exists: async () => true,
+        execFile: async () => {
+          started.push(name);
+          await gate;
+          return { stdout: "", stderr: "" };
+        },
+      },
+    });
+    const first = feature("A");
+    const run = (api: typeof first) => api.tscProjectDiagnostics("/project", ["tsconfig.json"], { trusted: true });
+    const jobs = [run(first), run(first), run(feature("B"))];
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    const concurrent = [...started];
+    release();
+    await Promise.all(jobs);
+    expect(concurrent).toEqual(["A", "B"]);
+    expect(started).toEqual(["A", "B", "A"]);
+  });
+
   it("zwei Instanzen lesen über ihr eigenes I/O", async () => {
     const withText = (text: string) =>
       createDiagnosticsFeature({ code, db: { prepare: () => ({ get: () => undefined, run: () => ({ changes: 0 }), all: () => [] }) } as never, io: { ...io, readFileUtf8: async () => text } });

@@ -20,7 +20,8 @@ import type { FastifyInstance } from "fastify";
 import { HubDatabase } from "../apps/hub/src/composition/db.ts";
 import { AdapterRegistry } from "../apps/hub/src/composition/adapter-registry.ts";
 import { EventStore, redactEvent } from "../apps/hub/src/features/sessions/infrastructure/eventstore.ts";
-import { SessionsService as SessionManager } from "../apps/hub/src/features/sessions/application/sessions-service.ts";
+import type { SessionsService as SessionManager } from "../apps/hub/src/features/sessions/application/sessions-service.ts";
+import { createSessionsService } from "../apps/hub/src/composition/sessions-service.ts";
 import { MediaJobs, createSqliteMediaJobs, defaultMediaIo } from "../apps/hub/src/features/media/index.ts";
 import { createOperationStore } from "../apps/hub/src/features/approvals/index.ts";
 import { wireAttachments } from "../apps/hub/src/composition/attachments.ts";
@@ -146,7 +147,7 @@ async function main() {
   mkdirSync(eventsDir, { recursive: true });
   const events = new EventStore(eventsDir);
   const operations = createOperationStore(db);
-  const sessions = new SessionManager({ ...sessionIoPorts(events.directory()), collaborators: createSessionCollaborators({ db, events, operations }),
+  const sessions = createSessionsService({ ...sessionIoPorts(events.directory()), collaborators: createSessionCollaborators({ db, events, operations }),
                                         db: db,
                                         repo: new SqliteSessionRepository(db),
                                         queue: createSessionQueue(db),

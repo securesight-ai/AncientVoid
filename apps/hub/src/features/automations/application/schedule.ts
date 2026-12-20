@@ -79,21 +79,15 @@ function scheduleToFields(schedule: AutomationSchedule): CronFields | null {
   return { minute, hour, dom, month, dow };
 }
 
-const FORMATTERS = new Map<string, Intl.DateTimeFormat>();
 function formatter(tz: string): Intl.DateTimeFormat {
-  let f = FORMATTERS.get(tz);
-  if (!f) {
-    f = new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", calendar: "gregory", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
-    FORMATTERS.set(tz, f);
-  }
-  return f;
+  return new Intl.DateTimeFormat("en-US", { timeZone: tz, hourCycle: "h23", calendar: "gregory", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }
 
 type WallParts = { y: number; mo: number; d: number; h: number; mi: number };
 
 /** Die lokale Wandzeit eines UTC-Moments in der Zone (kanonische Richtung). */
-function localParts(epochMs: number, tz: string): WallParts {
-  const parts = formatter(tz).formatToParts(new Date(epochMs));
+function localParts(epochMs: number, zone: Intl.DateTimeFormat): WallParts {
+  const parts = zone.formatToParts(new Date(epochMs));
   const val = (t: string): number => Number(parts.find((p) => p.type === t)!.value);
   return { y: val("year"), mo: val("month"), d: val("day"), h: val("hour") % 24, mi: val("minute") };
 }
@@ -108,8 +102,8 @@ function sameWall(a: WallParts, b: WallParts): boolean {
   return a.y === b.y && a.mo === b.mo && a.d === b.d && a.h === b.h && a.mi === b.mi;
 }
 
-function offsetMinutesAt(epochMs: number, tz: string): number {
-  const p = localParts(epochMs, tz);
+function offsetMinutesAt(epochMs: number, zone: Intl.DateTimeFormat): number {
+  const p = localParts(epochMs, zone);
   return Math.round((Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi) - epochMs) / 60_000);
 }
 
@@ -118,17 +112,21 @@ function offsetMinutesAt(epochMs: number, tz: string): number {
  * einer (normal) oder zwei (Herbst-Falle — der Aufrufer nimmt den ersten, ADR-0064).
  */
 export function wallToUtcInstants(wallMs: number, tz: string): number[] {
+  return resolveWallTime(wallMs, formatter(tz));
+}
+
+function resolveWallTime(wallMs: number, zone: Intl.DateTimeFormat): number[] {
   const expected = pseudoParts(wallMs);
   const found = new Set<number>();
   for (const probe of [wallMs, wallMs - 26 * 3_600_000, wallMs + 26 * 3_600_000]) {
-    const instant = wallMs - offsetMinutesAt(probe, tz) * 60_000;
-    if (sameWall(localParts(instant, tz), expected)) found.add(instant);
+    const instant = wallMs - offsetMinutesAt(probe, zone) * 60_000;
+    if (sameWall(localParts(instant, zone), expected)) found.add(instant);
   }
   return [...found].sort((a, b) => a - b);
 }
 
-function offsetSuffix(epochMs: number, tz: string): string {
-  const min = offsetMinutesAt(epochMs, tz);
+function offsetSuffix(epochMs: number, zone: Intl.DateTimeFormat): string {
+  const min = offsetMinutesAt(epochMs, zone);
   const sign = min < 0 ? "-" : "+";
   const abs = Math.abs(min);
   return `${sign}${String(Math.floor(abs / 60)).padStart(2, "0")}:${String(abs % 60).padStart(2, "0")}`;
@@ -146,11 +144,11 @@ export function nextOccurrences(schedule: AutomationSchedule, fromUtcIso: string
   if (!Number.isInteger(count) || count < 1 || count > AUTOMATION_LIMITS.preview) return [];
   const fields = scheduleToFields(schedule);
   if (!fields) return [];
-  const tz = schedule.timezone;
+  const zone = formatter(schedule.timezone);
   const fromMs = Date.parse(fromUtcIso);
   if (!Number.isFinite(fromMs)) return [];
   const out: number[] = [];
-  const start = localParts(fromMs, tz);
+  const start = localParts(fromMs, zone);
   let dayMs = Date.UTC(start.y, start.mo - 1, start.d);
   for (let scanned = 0; scanned <= AUTOMATION_LIMITS.calendarDays && out.length < count; scanned++, dayMs += 86_400_000) {
     const dayDate = new Date(dayMs);
@@ -169,7 +167,7 @@ export function nextOccurrences(schedule: AutomationSchedule, fromUtcIso: string
         if (scanned === 0 && h * 60 + m < start.h * 60 + start.mi) continue;
         if (out.length >= count) break;
         const wallMs = Date.UTC(y, mo - 1, d, h, m);
-        const instants = wallToUtcInstants(wallMs, tz);
+        const instants = resolveWallTime(wallMs, zone);
         if (instants.length === 0) continue; // ungültige Lokalzeit: Überspringen (ADR-0064)
         const instant = instants[0]!; // doppelte Lokalzeit: genau einmal, die frühere
         if (instant > fromMs && !out.includes(instant)) out.push(instant);
@@ -180,8 +178,8 @@ export function nextOccurrences(schedule: AutomationSchedule, fromUtcIso: string
     .sort((a, b) => a - b)
     .slice(0, count)
     .map((ms) => {
-      const p = localParts(ms, tz);
-      return { utc: new Date(ms).toISOString(), local: `${p.y}-${pad(p.mo)}-${pad(p.d)}T${pad(p.h)}:${pad(p.mi)}${offsetSuffix(ms, tz)}` };
+      const p = localParts(ms, zone);
+      return { utc: new Date(ms).toISOString(), local: `${p.y}-${pad(p.mo)}-${pad(p.d)}T${pad(p.h)}:${pad(p.mi)}${offsetSuffix(ms, zone)}` };
     });
 }
 
@@ -190,10 +188,10 @@ export function previousOccurrence(schedule: AutomationSchedule, untilUtcIso: st
   const fields = scheduleToFields(schedule);
   const until = Date.parse(untilUtcIso);
   if (!fields || !Number.isFinite(until)) return null;
-  const tz = schedule.timezone;
-  const start = localParts(until, tz);
+  const zone = formatter(schedule.timezone);
+  const start = localParts(until, zone);
   let dayMs = Date.UTC(start.y, start.mo - 1, start.d);
-  const repeated = offsetMinutesAt(until - 26 * 3_600_000, tz) > offsetMinutesAt(until, tz);
+  const repeated = offsetMinutesAt(until - 26 * 3_600_000, zone) > offsetMinutesAt(until, zone);
   for (let day = 0; day <= AUTOMATION_LIMITS.calendarDays; day++, dayMs -= 86_400_000) {
     const date = new Date(dayMs);
     const d = date.getUTCDate();
@@ -204,7 +202,7 @@ export function previousOccurrence(schedule: AutomationSchedule, untilUtcIso: st
     if (!fields.month.includes(date.getUTCMonth() + 1) || !(domRestricted && dowRestricted ? dom || dow : dom && dow)) continue;
     for (const h of [...fields.hour].reverse()) for (const m of [...fields.minute].reverse()) {
       if (day === 0 && !repeated && h * 60 + m > start.h * 60 + start.mi) continue;
-      const instant = wallToUtcInstants(dayMs + (h * 60 + m) * 60_000, tz)[0];
+      const instant = resolveWallTime(dayMs + (h * 60 + m) * 60_000, zone)[0];
       if (instant !== undefined && instant <= until) return new Date(instant).toISOString();
     }
   }

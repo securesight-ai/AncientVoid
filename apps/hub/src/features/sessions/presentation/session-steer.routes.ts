@@ -4,7 +4,7 @@
 import { ToolPermissionRequest, type PromptAttachment, type SteerInput } from "@ancientvoid/contracts";
 import type { FastifyInstance } from "fastify";
 import type { PcLiveLookup } from "../application/ports.ts";
-import type { SessionsService } from "../application/sessions-service.ts";
+import type { SessionsApi } from "../application/api.ts";
 import { allowsSecrets, sendHold } from "./secret-hold.ts";
 import { internalArgsRefusal } from "../domain/technical-target.ts";
 import { QueueEditRequest, SteerBody } from "./route-bodies.ts";
@@ -12,7 +12,7 @@ import type { SessionsRouteDeps } from "./route-deps.ts";
 
 export function registerSessionSteerRoutes(
   app: FastifyInstance,
-  api: SessionsService,
+  api: SessionsApi,
   ctx: SessionsRouteDeps,
   pcLive: PcLiveLookup | undefined,
   resolveAttachments: (ids: string[]) => Promise<PromptAttachment[]>,
