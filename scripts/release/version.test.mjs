@@ -22,7 +22,7 @@ describe("next() — Tabelle (AC-P116-1/2)", () => {
   });
   it("gleiche Eingabe, gleiche Ausgabe (deterministisch)", () => {
     const input = { base: "v0.1.0", commits: [c("^ F pwa: a", 1), c("^ B hub: b", 2)] };
-    expect(next(input)).toEqual(next(structuredClone(input)));
+    expect(next(input)).toEqual(next(JSON.parse(JSON.stringify(input))));
   });
   it("Commit ohne Notation oder „@“ bricht ab und nennt den Commit (AC-P116-9)", () => {
     expect(() => next({ base: "v1.0.0", commits: [c("Merge branch x", 7)] })).toThrow(/777777777.*ohne Notation.*Merge branch x/);
