@@ -82,6 +82,18 @@ afterEach(async () => {
   await Promise.all(dirs.splice(0).map((d) => rm(d, { recursive: true, force: true })));
 });
 
+it("öffnet nur feste Sender und kodiert die Titelsuche als einen Parameter", async () => {
+  const transport = new FakeTransport();
+  const bridge = new PlayerBridge({ io: defaultPlayerIo(), transport, dataDir: await dataDir() });
+  await bridge.refresh();
+  expect((await bridge.playSource({ station: "dronezone" })).ok).toBe(true);
+  expect((await bridge.playSource({ query: "A&B #1" })).ok).toBe(true);
+  expect(transport.okSent).toEqual([
+    ["open", "cliamp://play?url=https%3A%2F%2Fice5.somafm.com%2Fdronezone-128-mp3"],
+    ["open", "cliamp://play?provider=ytmusic&q=A%26B%20%231"],
+  ]);
+});
+
 describe("PlayerBridge — I/O pro Instanz (T112.124)", () => {
   it("zwei Bridges lesen ihre Paste-Liste über ihr eigenes I/O", async () => {
     const line = (url: string) => JSON.stringify({ id: "3fd1285c-17c6-48eb-9c17-00ad603f7656", url, at: "2026-12-17T10:00:00.000Z", ok: true });

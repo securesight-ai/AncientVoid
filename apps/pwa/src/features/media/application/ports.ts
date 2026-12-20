@@ -1,5 +1,5 @@
 /** Port-Typen für media (T112.91). */
-import type { AttachmentRecord, MediaJob, MediaResult, MediaTab, PlayerPasteRecord, PlayerStateResponse } from "@ancientvoid/contracts";
+import type { AttachmentRecord, MediaJob, MediaResult, MediaTab, PlayerPasteRecord, PlayerSource, PlayerStateResponse } from "@ancientvoid/contracts";
 
 /** Antwort von `GET /api/media`: was dieser Hub lokal kann. */
 export interface MediaInfo {
@@ -17,6 +17,7 @@ export interface PlayerApiPort {
   tabs(): Promise<MediaTab[]>;
   status(): Promise<PlayerStateResponse>;
   call(op: string, params?: Record<string, unknown>): Promise<{ ok: boolean; result?: unknown }>;
+  playSource(source: PlayerSource): Promise<{ ok: boolean }>;
   paste(url: string): Promise<{ ok: boolean; record: PlayerPasteRecord }>;
   pastes(): Promise<PlayerPasteRecord[]>;
   /** Player-Ereignisse (SSE); gibt die Abmeldung zurück. Ohne SSE-Unterstützung ein No-op. */

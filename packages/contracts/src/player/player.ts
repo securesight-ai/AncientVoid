@@ -202,3 +202,14 @@ export const PlayerPasteRecordSchema = z.object({
   detail: z.string().max(300).optional(),
 });
 export type PlayerPasteRecord = z.infer<typeof PlayerPasteRecordSchema>;
+
+export const PLAYER_STATIONS = {
+  groovesalad: "SomaFM · Groove Salad",
+  dronezone: "SomaFM · Drone Zone",
+} as const;
+
+export const PlayerSourceSchema = z.union([
+  z.strictObject({ station: z.enum(["groovesalad", "dronezone"]) }),
+  z.strictObject({ query: z.string().trim().min(1).max(160).regex(/^[^\p{Cc}\p{Cs}]+$/u) }),
+]);
+export type PlayerSource = z.infer<typeof PlayerSourceSchema>;

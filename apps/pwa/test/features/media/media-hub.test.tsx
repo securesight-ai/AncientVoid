@@ -124,6 +124,7 @@ describe("Medien-Hub: Reiter und Karten (P104)", () => {
     expect(tabs.length).toBe(MEDIA_TAB_REGISTRY.length);
     expect(tabs.filter((n) => n.props["aria-selected"] === true).length).toBe(1);
     expect(texts(bar).join(" ")).toContain(tMedia("media.tab_player"));
+    expect(texts(bar).join(" ")).toContain("YouTube");
     expect(texts(bar).join(" ")).toContain(tMedia("media.tab_games"));
   });
 
@@ -156,13 +157,20 @@ describe("Medien-Hub: Reiter und Karten (P104)", () => {
     expect(texts(GamesTab({})).join(" ")).toContain(tMedia("media.games_placeholder"));
   });
 
+  it("zeigt den wechselnden Streamtitel statt des statischen Sendernamens", () => {
+    const panel = PlayerPanel({ status: { status: "running", capabilities: [], device: "ok" },
+      snapshot: { track: { station: "Radio", title: "Radio", stream_title: "Nova" } }, queue: [], onCall: () => undefined });
+    expect(texts(panel).join(" ")).toContain("Radio — Nova");
+  });
+
   it("PlayerPanel: was cliamp nicht meldet, wird abgeblendet und nie blind gesendet (PM104-4)", () => {
     setLanguageSetting("de");
-    const panel = PlayerPanel({ status: { status: "running", capabilities: ["play", "volume"], device: "none" }, queue: [], onCall: () => undefined });
+    const panel = PlayerPanel({ status: { status: "running", capabilities: ["play", "volume"], device: "none" }, snapshot: { track: { title: "Orbit", artist: "Nova" } }, queue: [], onCall: () => undefined });
     const gated = walk(panel).filter((n) => (n as Node).props?.title === tMedia("media.not_supported")) as { props: Record<string, unknown> }[];
     expect(gated.length).toBeGreaterThan(0);
     expect(gated.every((b) => b.props["disabled"] === true)).toBe(true);
     expect(texts(panel).join(" ")).toContain(tMedia("media.no_audio_out"));
+    expect(texts(panel).join(" ")).toContain("Nova — Orbit");
   });
 
   it("Paste-Historie: Einträge bleiben sichtbar (K7), Fehler mit Grund", () => {

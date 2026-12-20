@@ -1,5 +1,5 @@
 import type { FastifyInstance, FastifyReply } from "fastify";
-import { MEDIA_TAB_REGISTRY, PlayerCallRequestSchema, PlayerPasteRequestSchema, mediaTabRegistryProblems, type PlayerEvent } from "@ancientvoid/contracts";
+import { PlayerSourceSchema, MEDIA_TAB_REGISTRY, PlayerCallRequestSchema, PlayerPasteRequestSchema, mediaTabRegistryProblems, type PlayerEvent } from "@ancientvoid/contracts";
 import type { PlayerBridge } from "../application/api.ts";
 
 /**
@@ -26,6 +26,14 @@ export function registerPlayerRoutes(app: FastifyInstance, deps: PlayerRouteDeps
     const res = await deps.bridge.call(body.data.op, body.data.params ?? {});
     if (!res.ok) return reply.code(422).send({ error: res.error });
     return { ok: true, result: res.result };
+  });
+
+  app.post("/api/player/source", async (req, reply) => {
+    const source = PlayerSourceSchema.safeParse(req.body);
+    if (!source.success) return reply.code(400).send({ error: "Ungültiger Sender oder Suchbegriff" });
+    const res = await deps.bridge.playSource(source.data);
+    if (!res.ok) return reply.code(422).send({ error: res.error });
+    return { ok: true };
   });
 
   app.post("/api/player/paste", async (req, reply) => {

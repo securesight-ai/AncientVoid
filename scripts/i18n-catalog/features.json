@@ -5992,6 +5992,11 @@
       "en": "Nothing is playing"
     },
     {
+      "key": "media.radio",
+      "de": "Radio",
+      "en": "Radio"
+    },
+    {
       "key": "media.now_playing",
       "de": "Läuft gerade",
       "en": "Now playing"
@@ -6052,6 +6057,21 @@
       "en": "Queue is empty"
     },
     {
+      "key": "media.search_play",
+      "de": "Suchen und abspielen",
+      "en": "Search and play"
+    },
+    {
+      "key": "media.search_title",
+      "de": "Titel oder Interpret · YouTube Music",
+      "en": "Title or artist · YouTube Music"
+    },
+    {
+      "key": "media.source_help",
+      "de": "YouTube-Link einfügen oder eine lokale Video- oder Audiodatei wählen.",
+      "en": "Paste a YouTube link or select a local video or audio file."
+    },
+    {
       "key": "media.summary_unloadable",
       "match": "Zusammenfassung nicht ladbar:",
       "de": "Zusammenfassung nicht ladbar:",
@@ -6071,6 +6091,11 @@
       "key": "media.tab_streaming",
       "de": "Streaming",
       "en": "Streaming"
+    },
+    {
+      "key": "media.tab_youtube",
+      "de": "YouTube",
+      "en": "YouTube"
     },
     {
       "key": "media.target_session",
@@ -6162,8 +6187,8 @@
     {
       "key": "media.youtube_link",
       "match": "YouTube- oder Video-Link",
-      "de": "YouTube- oder Video-Link",
-      "en": "YouTube or video link"
+      "de": "YouTube-Link",
+      "en": "YouTube link"
     },
     {
       "key": "mockups.back",
