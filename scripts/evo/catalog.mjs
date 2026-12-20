@@ -48,6 +48,16 @@ export const models = new Map([
         "78fcedcf93c5d1bfe83e225513b71392bb52259be0eaa5f8899c856a2e5834ae",
     },
   ],
+  [
+    "nemochonk-nano-95b-a7b",
+    {
+      context: 16384,
+      limit: 60,
+      port: 18346,
+      path: "/srv/android/models/unsloth/NemoChonk-Nano-95B-A7B-Preview-GGUF/UD-Q4_K_XL/NemoChonk-Nano-95B-A7B-Preview-UD-Q4_K_XL-00001-of-00002.gguf",
+      seconds: 49,
+    },
+  ],
 ]);
 export const ids = [...models.keys()];
 export const baseURL = "http://127.0.0.1:18340/v1";

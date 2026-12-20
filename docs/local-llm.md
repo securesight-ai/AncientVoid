@@ -236,6 +236,18 @@ Der Hub-Prozess braucht Leserecht auf `halogen.log`; sonst bleiben Tokens/s
 „nicht gemeldet“, Queue aus `/health` trotzdem sichtbar. Kein Halogen-
 Dienstneustart nötig.
 
+**Halogen-Image auf dem Evo wechseln (20.12.2026):** Auf dem EVO-X2 läuft
+Flash-Next Uncensored als Container `halogen-flash-uncensored` unter
+securesights Unit `halogen-uncensored-server.service`. Das Image steht im
+Skript des Eigentümers (`/srv/android/models/davenetdev/start-halogen-uncensored.sh`,
+Vorgabe 0.18.2). Ein Drop-in der Unit (`image.conf` mit `HALOGEN_IMAGE`)
+überschreibt es, seit dem 20.12.2026 auf 0.23.9.
+`/srv/android/ancientvoid-gen/halogen-image-wechsel.sh` bündelt `status`,
+`testen`, `uebernehmen` und `zurueck`; ausführen als securesight, über den
+Vermittler `av-zugang ssh evo-securesight`. Der Start der Unit beendet alle
+`llama-server`, auch die des Modellpools; der Pool lädt bei der nächsten
+Anfrage neu.
+
 ## Evo über den Vermittler (P7 T7.5, P15 T15.2)
 
 Auf dem Hub-Rechner richtet `bash scripts/evo/install.sh` einmalig den
@@ -248,7 +260,11 @@ aus `node scripts/evo/opencode.mjs` in die vorhandene Konfiguration übernehmen.
 
 In der App Pi oder OpenCode wählen und unter Modell nach `av-evo/` suchen.
 Der Hub hält den Katalog bis zu zehn Minuten vor. In der Session zwischen
-zwei Zügen wechseln. Erst die Anfrage lädt das Modell. Dieselbe Auswahl
+zwei Zügen wechseln. Die Auswahl im Formular, an der Eingabe oder für einen einzelnen Zug startet
+das Laden über `POST /api/inference/evo`. Die Anzeige zeigt den letzten
+Ausschnitt der Startmeldungen und eine Zeitschätzung ab Ladebeginn.
+„Bereit“ erfordert die Modellbestätigung. Bei einem Fehler kann man den Start
+wiederholen. Auch ohne Vorladen fordert der erste Chat das Modell an. Dieselbe Auswahl
 gilt für weitere Züge. Die CLI braucht bei langen Systemprompts auf CPU
 teils mehrere Minuten. Die Registrierung gilt für den Benutzer des Hubs.
 
@@ -269,7 +285,12 @@ Registrierung. Inkling 2 Mini antwortet erst mit einem Reasoning-Teil; eine
 knappe Ausgabegrenzung lässt die sichtbare Antwort leer. Auf der CPU lud es
 am 19.12. nach 11 s und schrieb 12,7 tok/s bei einer Spitze von 19,5 GiB
 (ein Lauf, die Maschine war nicht in Ruhe).
-Zusammen begrenzt systemd die verwalteten Prozesse auf 44 GiB ohne Swap.
+Der Pool vergibt zusammen 44 GiB für kleinere Modelle. Eine Ausnahme ist
+`av-evo/nemochonk-nano-95b-a7b` (Preview UD-Q4_K_XL, CPU). Es belegt
+den Pool allein mit 60 GiB Planwert ([Messung mit 54,2 GiB und 49 s](messlauf/2026-12-19-llamacpp-cpu-vulkan-evo.md)).
+Dafür müssen nach dem Entladen freier Worker mindestens 76 GiB verfügbar
+sein, unter anhaltendem Speicherdruck 92 GiB. systemd begrenzt den Dienst
+einschließlich Nebenkosten auf 64 GiB ohne Swap.
 Nach fünf Minuten Leerlauf oder bei Platzbedarf enden eigene unbenutzte
 Prozesse. Halogen und ein bereits laufendes passendes Qwen4 auf Port
 8082 liegen außerhalb des Limits. Der Dienst beendet sie nie.

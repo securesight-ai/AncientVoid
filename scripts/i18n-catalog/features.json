@@ -10950,6 +10950,36 @@
       "en": "Durable choice"
     },
     {
+      "key": "session.evo_ready",
+      "de": "Bereit",
+      "en": "Ready"
+    },
+    {
+      "key": "session.evo_wait",
+      "de": "Warte auf Evo …",
+      "en": "Waiting for Evo …"
+    },
+    {
+      "key": "session.evo_time",
+      "de": "Noch ca. {n} s",
+      "en": "About {n} s left"
+    },
+    {
+      "key": "session.evo_long",
+      "de": "Lädt weiter …",
+      "en": "Still loading …"
+    },
+    {
+      "key": "session.evo_failed",
+      "de": "Keine Startbestätigung",
+      "en": "Start unconfirmed"
+    },
+    {
+      "key": "session.evo_retry",
+      "de": "Erneut starten",
+      "en": "Retry"
+    },
+    {
       "key": "session.turn_model_hint",
       "de": "Gilt für die nächste Nachricht aus der Eingabe — danach wieder die dauerhafte Wahl.",
       "en": "Applies to the next message you send — afterwards the durable choice again."

@@ -1,6 +1,8 @@
 /**
  * P112 T112.92 — Verdrahtung des Neue-Session-Formulars (aus wire-frame ausgegliedert).
  */
+import { EvoStart } from "../features/session/presentation/EvoStart.tsx";
+import { createSessionHttpClient } from "../features/session/infrastructure/api.ts";
 import { h } from "preact";
 import { createNewSessionFeature } from "../features/new-session/index.ts";
 import { createNewSessionHttpClient } from "../features/new-session/infrastructure/api.ts";
@@ -39,6 +41,7 @@ export function wireNewSessionFeature(opts: {
     kit: {
       ...opts.composer,
       HostScope,
+      EvoStart: ({ hostId, model }) => h(EvoStart, { model, api: createSessionHttpClient(appHttp, hostId) }),
       LoopPicker: (props) => h(loopsFeature.LoopPicker, props as unknown as Parameters<typeof loopsFeature.LoopPicker>[0]),
       applyLoopSpec: (current, next) => loopsFeature.applyLoopSpec(current, next as Parameters<typeof loopsFeature.applyLoopSpec>[1]),
       isOnboarding: loopsFeature.isOnboarding,

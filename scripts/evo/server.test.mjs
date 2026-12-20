@@ -19,6 +19,7 @@ import { afterAll, afterEach, beforeAll, expect, test } from "vitest";
 const standIn = (mode) => `#!${process.execPath}
 import { createServer } from "node:http";
 const arg = (name) => process.argv[process.argv.indexOf(name) + 1];
+console.error("load_tensors: loading model tensors");
 if (${JSON.stringify(mode)} === "abort") {
   console.error("llama_model_loader: unknown architecture: 'inkling2'");
   console.error("llama_model_load: error loading model");
@@ -71,12 +72,12 @@ async function start(mode) {
   }
 }
 
-function ask(model) {
+function ask(model, path = "/") {
   return new Promise((resolve, reject) => {
     const req = request(
       {
         socketPath: socket,
-        path: "/",
+        path,
         method: "POST",
         headers: { "content-type": "application/json" },
       },
@@ -154,4 +155,13 @@ test("Ein nicht im Katalog stehendes Modell startet nichts", async () => {
     "Unbekanntes Evo-Modell",
   );
   expect(journal).not.toContain("evo start");
+});
+
+test("Vorwärmen streamt Loader und Bereitschaft ohne Chat", async () => {
+  await start("serve");
+  const { text } = await ask("nemochonk-nano-95b-a7b", "/warm");
+  const events = text.trim().split("\n").map(line => JSON.parse(line));
+  expect(events).toContainEqual({line:"load_tensors: loading model tensors"});
+  expect(events.at(-1)).toEqual({ready:true});
+  expect(text).not.toContain("key");
 });

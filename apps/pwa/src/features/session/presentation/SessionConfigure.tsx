@@ -1,3 +1,4 @@
+import { EvoStart } from "./EvoStart.tsx";
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import { type HarnessFeatures } from "../domain/hub-dto.ts";
@@ -43,6 +44,7 @@ export function SessionConfigure({
   const canModel = features?.modelSwitch === true;
   const canTurnModel = features?.turnModel === "restart";
   const [models, setModels] = useState<{ id: string; label?: string }[]>([]);
+  const [warm, setWarm] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -66,7 +68,10 @@ export function SessionConfigure({
     setError("");
     const ack = await api.steer(session.id, { kind: "configure", ...patch }).catch((err: unknown) => ({ ok: false, detail: err instanceof Error ? err.message : t("common.change_failed") }));
     setBusy(false);
-    if (ack.ok) onChanged(patch);
+    if (ack.ok) {
+      onChanged(patch);
+      if (patch.model !== undefined) setWarm(patch.model);
+    }
     else setError(ack.detail ?? tSession("session.change_not_possible"));
   };
 
@@ -119,7 +124,7 @@ export function SessionConfigure({
             title={tSession("session.turn_model_hint")}
             disabled={!online}
             value={turnModel}
-            onChange={(e) => onTurnModel((e.target as HTMLSelectElement).value)}
+            onChange={(e) => { onTurnModel(e.currentTarget.value); setWarm(e.currentTarget.value); }}
           >
             <option value="">{tSession("session.turn_model_default")}</option>
             {turnModel && !models.some((m) => m.id === turnModel) && <option value={turnModel}>{turnModel}</option>}
@@ -131,6 +136,7 @@ export function SessionConfigure({
           </select>
         </label>
       )}
+      {warm.startsWith("av-evo/") && <EvoStart key={warm} model={warm} api={api} />}
       {error && <div class="reply-error">{error}</div>}
     </div>
   );

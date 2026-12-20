@@ -160,6 +160,7 @@ export interface SessionClient {
   adapters(): Promise<AdapterInfo[]>;
   /** ADR-0018: null when the adapter has no catalog (free text then);
    * defaultModel is the registration's configured model. */
+  warmEvo(model: string, signal: AbortSignal): Promise<Response>;
   adapterModels(id: string): Promise<{
     models: ModelOption[] | null;
     defaultModel: string | null;

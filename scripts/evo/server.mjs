@@ -33,7 +33,7 @@ async function stop(worker) {
     clearTimeout(timer);
   }
 }
-async function acquire(id) {
+async function acquire(id, report = () => {}) {
   const cfg = models.get(id);
   let worker = pool.get(id);
   if (worker) {
@@ -71,8 +71,12 @@ async function acquire(id) {
     throw Error(
       "Evo: Anhaltender Speicherdruck oder RAM-Budget erschöpft. Aktive Modelle bleiben geladen.",
     );
-  for (const victim of victims) await stop(victim);
-  if (victims.length) return acquire(id);
+  for (const victim of victims) {
+    report({ line: "Stopp: " + victim.id });
+    await stop(victim);
+  }
+  if (victims.length) return acquire(id, report);
+  report({ seconds: cfg.seconds ?? Math.ceil(cfg.limit * 0.8) });
   const dir = process.env.HOME + "/tools/llama-b13517";
   const key = randomUUID();
   const child = spawn(
@@ -117,9 +121,11 @@ async function acquire(id) {
     for (let at = rest.indexOf("\n"); at >= 0; at = rest.indexOf("\n")) {
       const line = rest.slice(0, at);
       rest = rest.slice(at + 1);
-      lines.push(line);
+      if (/^(load_tensors|llama_model_load|llama_context|[\d.]+ I srv\s+(load_model: loading model|server_run_i: model loaded)|main: (loading|model loaded))/.test(line))
+        report({ line: line.replaceAll(key, "[…]").slice(0, 240) });
+      lines.push(line.replaceAll(key, "[…]"));
       if (lines.length > 12) lines.shift();
-      log("llama", id, line);
+      log("llama", id, line.replaceAll(key, "[…]"));
     }
   });
   const began = Date.now();
@@ -139,6 +145,7 @@ async function acquire(id) {
         })
         .catch(() => null);
       if (r?.ok && (await r.json()).data?.some((m) => m.id === id)) {
+        report = () => {};
         log("ready", id, Date.now() - began + " ms");
         return worker;
       }
@@ -176,13 +183,29 @@ const socket = process.env.RUNTIME_DIRECTORY + "/api.sock";
 rmSync(socket, { force: true });
 createServer(async (req, res) => {
   let worker;
+  const warm = req.url === "/warm";
+  const send = (event) => {
+    if (!res.destroyed && !res.writableEnded) res.write(JSON.stringify(event) + "\n");
+  };
   try {
     let body = "";
     req.setEncoding("utf8");
     for await (const part of req) body += part;
     const { model } = JSON.parse(body);
     if (!models.has(model)) throw Error("Unbekanntes Evo-Modell");
-    worker = await exclusive(() => (res.destroyed ? null : acquire(model)));
+    if (warm) {
+      res.writeHead(200, { "Content-Type": "application/x-ndjson" });
+      send({ line: "Warte auf Speicherprüfung" });
+    }
+    worker = await exclusive(() => {
+      if (res.destroyed) return null;
+      if (warm) send({ line: "Prüfe RAM und laufende Modelle" });
+      return acquire(model, warm ? send : undefined);
+    });
+    if (warm) {
+      if (worker) send({ ready: true });
+      return res.end();
+    }
     if (res.destroyed) return;
     const headers = { "Content-Type": "application/json" };
     if (worker.key) headers.Authorization = "Bearer " + worker.key;
@@ -200,6 +223,10 @@ createServer(async (req, res) => {
     });
     await pipeline(upstream.body, res);
   } catch (e) {
+    if (warm && res.headersSent) {
+      send({ error: e.message });
+      return res.end();
+    }
     if (!res.headersSent)
       res
         .writeHead(503, { "Content-Type": "application/json" })

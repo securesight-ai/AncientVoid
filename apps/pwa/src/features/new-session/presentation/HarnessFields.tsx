@@ -11,6 +11,7 @@ interface Props {
   loop: { id: string } | null;
   adapters: NewSessionAdapter[];
   adapter: string;
+  onPickModel: (id: string) => void;
   pickAdapter: (id: string) => void;
   replacedDriver: string | null;
   mode: string;
@@ -19,7 +20,7 @@ interface Props {
 }
 
 /** Adapter, Modus und Modell — bei Loops nur für den Factory-Treiber. */
-export function HarnessFields({ api, loop, adapters, adapter, pickAdapter, replacedDriver, mode, setMode, catalog: state }: Props) {
+export function HarnessFields({ api, loop, adapters, adapter, onPickModel, pickAdapter, replacedDriver, mode, setMode, catalog: state }: Props) {
   const { model, setModel, catalog, defaultModel, customIds, catalogError, refreshCatalog, modelChoice } = state;
   const [customOpen, setCustomOpen] = useState(false);
   const features = adapters.find((a) => a.id === adapter)?.capabilities.features;
@@ -62,7 +63,7 @@ export function HarnessFields({ api, loop, adapters, adapter, pickAdapter, repla
         <label>
           {loop ? tNewSession("newsession.driver_model") : t("common.model")}
           {catalog && catalog.length > 0 ? (
-            <select value={model} onChange={(e) => setModel((e.target as HTMLSelectElement).value)}>
+            <select value={model} onChange={(e) => { setModel(e.currentTarget.value); onPickModel(e.currentTarget.value); }}>
               <option value="">{t("session.harness_default")}</option>
               {catalog.map((m) => (
                 <option key={m.id} value={m.id}>

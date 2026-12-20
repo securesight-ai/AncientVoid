@@ -412,6 +412,7 @@ POST /api/hosts/:hostId/*
 POST /api/hosts/:hostId/attachments
 POST /api/hosts/:hostId/events/:id/tail-ticket
 POST /api/inference/ask
+POST /api/inference/evo
 POST /api/knowledge/sources
 POST /api/knowledge/sources/:id/add
 POST /api/knowledge/sources/:id/graph

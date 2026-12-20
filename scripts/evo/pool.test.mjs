@@ -25,3 +25,10 @@ test("pressure blocks a new model even with free page cache, but allows a short 
   ).toEqual([]);
   expect(plan(51, 0, [], 24, "invalid")).toBeNull();
 });
+
+test("NemoChonk needs its own slot and the host reserve", () => {
+  const idle = { limit: 14, busy: 0 };
+  expect(plan(75, 0, [], 60, calm)).toBeNull();
+  expect(plan(80, 14, [idle], 60, calm)).toEqual([idle]);
+  expect(plan(95, 14, [{ ...idle, busy: 1 }], 60, calm)).toBeNull();
+});
