@@ -1,7 +1,6 @@
 /**
  * Composition: Kern-Routen (System, Prompts, Identität, Freigaben, Suche, Code, Loops, Kommandos …) (aus app.ts gelöst, EPIC-P106 T106.67).
  */
-import { HUB_VERSION } from "./hub-version.ts";
 import type { LiveDeps } from "./app-deps.ts";
 import type { FastifyInstance } from "fastify";
 import { registerSystemRoutes, type SystemRouteDeps } from "../features/system/index.ts";
@@ -38,9 +37,8 @@ import { gitSessionDiff } from "../features/sessions/infrastructure/session-diff
 export function registerCoreRoutes(app: FastifyInstance, deps: LiveDeps, w: AppWiring): void {
   const { routeDeps, workspace, hostId, projectRoots, sessions, callerLabel, sessionCtx, startedAt, loops, webauthnRoutes, isProjectPathAllowed, projectTarget, indexingInFlight, knowledge, skills } = w;
   registerSystemRoutes(app, {
-    io: wireSystem().io,
+    ...wireSystem(),
     hostId: hostId,
-    hubVersion: HUB_VERSION,
     hostLabel: routeDeps.hostLabel,
     startedAt: startedAt,
     pwaDir: routeDeps.pwaDir,

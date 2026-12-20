@@ -11,7 +11,7 @@ describe("Hub-Version: eine Quelle (EPIC-P116 T116.2, AC-P116-3)", () => {
   });
   it("die Routen bekommen die Version gereicht und führen keine eigene Zahl", () => {
     for (const f of ["features/system/presentation/system.routes.ts", "features/fleet/presentation/fleet.routes.ts"]) expect(source(f)).not.toMatch(/["']\d+\.\d+\.\d+["']/);
-    expect(source("composition/app-routes-core.ts")).toMatch(/hubVersion: HUB_VERSION/);
+    expect(source("composition/system.ts")).toMatch(/hubVersion: HUB_VERSION/);
     expect(source("composition/app-routes-features.ts")).toMatch(/hubVersion: HUB_VERSION/);
   });
 });
