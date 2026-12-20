@@ -7,7 +7,7 @@
  * Infrastructure importiert ihre Typen von hier (Schichtenregel: application -> infra ist verboten,
  * infra -> application ist erlaubt).
  */
-import type { PromptRecommendation, SkillOrAgent } from "@ancientvoid/contracts";
+import type { PromptRecommendation, SkillOrAgent, SkillSuggestionsView } from "@ancientvoid/contracts";
 
 /** EPIC-P68: one skill, agent or workflow file with its content hash. */
 export interface ProjectArtifact {
@@ -50,4 +50,8 @@ export interface SkillsApi {
   ): Promise<{ path: string; hash: string }>;
   resolveSkillChain(projectPath: string, skillName: string): Promise<ResolvedSkillChain | null>;
   withSkillChain(prompt: string, block: string): string;
+  /** EPIC-P114 T114.8: Vorschläge je Projekt, aus den Journalen berechnet; abgelehnte fehlen. */
+  suggestionsFor(projectPath: string): Promise<SkillSuggestionsView>;
+  /** Merkt die Ablehnung dauerhaft (K7); false = dieser Hub hat keinen Einstellungsspeicher. */
+  dismissSuggestion(projectPath: string, id: string): Promise<{ dismissed: boolean }>;
 }

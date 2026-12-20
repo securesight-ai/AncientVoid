@@ -28,6 +28,7 @@ import { registerDesktopRoutes } from "../features/desktop/presentation/desktop.
 import { wireBrowser } from "./browser.ts";
 import { wireDevices } from "./devices.ts";
 import { wireFabric } from "./fabric.ts";
+import { registerSkillSuggestionRoutes } from "../features/skills/index.ts";
 import { wireHostMetrics } from "./hostmetrics.ts";
 import { wireAiMetrics } from "./aimetrics.ts";
 import { wireReleaseNotes } from "./release-notes.ts";
@@ -39,8 +40,9 @@ import type { RouteDepsVon } from "./route-deps.ts";
 import type { SessionsFeature } from "../features/sessions/index.ts";
 
 export function registerFeatureRoutes(app: FastifyInstance, deps: LiveDeps, w: AppWiring): void {
-  const { routeDeps, workspace, fleet, hostId, projectRoots, projectIgnore, sessions, sessionsFeature, callerLabel, loops, withAttachCmd, skills, projectTarget } = w;
+  const { routeDeps, workspace, fleet, hostId, projectRoots, projectIgnore, sessions, sessionsFeature, callerLabel, loops, withAttachCmd, skills, projectTarget, isProjectPathAllowed } = w;
   workspace.registerProjectRoutes(app, { projectRoots, projectIgnore, sessions, callerLabel });
+  registerSkillSuggestionRoutes(app, { skills, projectRoots, isProjectPathAllowed });
   workspace.registerMainSyncRoutes(app, { projectRoots, sessions, callerLabel });
   // T112.116: an den `deps:`-Stellen nur der Ausschnitt, den das Feature deklariert — nie der ganze Sack.
   const sessionsDeps: RouteDepsVon<SessionsFeature["registerRoutes"]> = { db: deps.db, ...(deps.attachments ? { attachments: deps.attachments } : {}), ...(deps.settings ? { settings: deps.settings } : {}) };

@@ -81,6 +81,7 @@ export * from "./inference/index.ts";
 export * from "./statistics/statistics.ts";
 export * from "./terminal/terminal.ts";
 export * from "./prompts/prompts.ts";
+export * from "./skills/suggestions.ts";
 export * from "./release-notes/release-notes.ts";
 export * from "./search/search.ts";
 export * from "./scan/scan.ts";

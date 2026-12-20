@@ -55,6 +55,26 @@ können als Regel-Kandidaten erscheinen; **globale** Lernsätze und alle mit
 als Skill-/Policy-Diff. `skipsMandatoryGates: true` wird verworfen (Q11).
 Separate Human-/ADR-Freigabe bleibt Pflicht für globale Regeln (Q22).
 
+## Vorschläge im Hub (EPIC-P114 T114.8)
+
+Die Erkennung liegt im Hub-Feature `skills`
+(`apps/hub/src/features/skills/domain/command-sequences.ts`): Befehle aus dem
+Journal lesen, normalisieren, Folgen finden. `scripts/skill-runs.mjs` liest nur
+die Dateien und ruft dieselben Funktionen.
+
+- `GET /api/skills/suggestions?project=<pfad>` listet die Vorschläge eines
+  Projekts: ausgewertet sind seine jüngsten 40 Sessions, eine Folge zählt ab drei
+  Treffern in zwei Sessions, geliefert werden höchstens fünf. Die Befehle sind
+  normalisiert (Pfade, Zahlen und Strings sind Platzhalter) und geschwärzt.
+- Passt ein vorhandener Skill nach Name oder Beschreibung, trägt der Vorschlag
+  `action: "extend"` und dessen Namen, sonst `action: "create"`.
+- `POST /api/skills/suggestions/dismiss` mit `{ project, id }` lehnt ab. Die
+  Ablehnung steht im Einstellungsspeicher (`skills.dismissedSuggestions`) und
+  überlebt einen Neustart; alles andere ist aus den Journalen neu berechenbar.
+  Der Hub schreibt keine Skills: Anlegen geht über einen Auftrag an eine Session.
+- Beide Wege sind Menschenfläche (Policy `settings.manage`) und nehmen nur
+  Projekte innerhalb der `projectRoots`.
+
 ## Startregeln und Muster
 
 Regelkatalog: `.claude/skills/_shared/skill-checks.json` (`forbid`/`require`/

@@ -171,6 +171,7 @@ GET /api/settings/session-rules
 GET /api/settings/tts
 GET /api/skills
 GET /api/skills/artifact
+GET /api/skills/suggestions
 GET /api/statistics
 GET /api/stt
 GET /api/swarms
@@ -338,6 +339,7 @@ HEAD /api/settings/session-rules
 HEAD /api/settings/tts
 HEAD /api/skills
 HEAD /api/skills/artifact
+HEAD /api/skills/suggestions
 HEAD /api/statistics
 HEAD /api/stt
 HEAD /api/swarms
@@ -482,6 +484,7 @@ POST /api/sessions/:id/workspace/services/:serviceId/proxy
 POST /api/sessions/:id/workspace/services/:serviceId/proxy/*
 POST /api/skills
 POST /api/skills/revise
+POST /api/skills/suggestions/dismiss
 POST /api/stt
 POST /api/swarms
 POST /api/swarms/:id/answer

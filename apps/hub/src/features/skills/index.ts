@@ -10,16 +10,22 @@
 import { resolve, sep } from "node:path";
 import type { SkillOrAgent } from "@ancientvoid/contracts";
 import type { SkillsApi } from "./application/api.ts";
+import type { SuggestionsDeps } from "./application/suggestions.ts";
 
 export type { SkillsApi } from "./application/api.ts";
 import { recommendForPrompt } from "./domain/recommend.ts";
+import { createSuggestions } from "./application/suggestions.ts";
 import { ensureBaseSkills } from "./infrastructure/base-skills.ts";
+import { suggestionId } from "./infrastructure/suggestion-ids.ts";
 import { readProjectArtifact, updateProjectArtifact, writeProjectArtifact } from "./infrastructure/artifacts.ts";
 import { resolveSkillChain, withSkillChain } from "./infrastructure/skill-chain.ts";
 import { scanProjectSkills } from "./infrastructure/scan.ts";
 
-/** Was `skills` von außen braucht: die konfigurierten Projekt-Wurzeln des Hub. */
-export interface SkillsPorts {
+/**
+ * Was `skills` von außen braucht: die konfigurierten Projekt-Wurzeln des Hub und, seit EPIC-P114 T114.8,
+ * der Zugang zu Sessions, Journalen, Einstellungsspeicher und Schwärzung für die Skill-Vorschläge.
+ */
+export interface SkillsPorts extends Pick<SuggestionsDeps, "sessions" | "events" | "settings" | "redact"> {
   projectRoots: readonly string[];
 }
 
@@ -46,6 +52,8 @@ export function createSkillsFeature(ports: SkillsPorts): SkillsApi {
     return scanProjectSkills(projectPath, root && root !== resolve(projectPath) ? { baseRoot: root } : undefined);
   }
 
+  const suggestions = createSuggestions({ skillsFor, sessions: ports.sessions, events: ports.events, settings: ports.settings, redact: ports.redact, idOf: suggestionId });
+
   return {
     scanProjectSkills,
     ensureBaseSkills,
@@ -57,5 +65,9 @@ export function createSkillsFeature(ports: SkillsPorts): SkillsApi {
     updateProjectArtifact,
     resolveSkillChain,
     withSkillChain,
+    suggestionsFor: (projectPath) => suggestions.suggestionsFor(projectPath),
+    dismissSuggestion: async (projectPath, id) => ({ dismissed: suggestions.dismiss(projectPath, id) }),
   };
 }
+
+export { registerSkillSuggestionRoutes } from "./presentation/suggestions.routes.ts";

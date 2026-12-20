@@ -20,6 +20,9 @@ export function operationOf(method: string, url: string, body: unknown): PolicyO
   // Verbindungs-Registry (VoidWarden-Tokens, Endpoint-Schlüssel-Hinweise):
   // ebenfalls eine Menschenfläche — Lesen wie Schreiben (Muster Vault).
   if (path.startsWith("/api/connections")) return "settings.manage";
+  // EPIC-P114 T114.8: Skill-Vorschläge sind eine Menschenfläche — Lesen wie Ablehnen (Muster Vault).
+  // Die Befehle stammen aus den Journalen, die Ablehnung ist die Entscheidung eines Menschen.
+  if (path.startsWith("/api/skills/suggestions")) return "settings.manage";
   // EPIC-P74 (ADR-0096 + Nachtrag T74.7): Verwaltung der Quellen (Geheimnisse,
   // fremder Text) bleibt Menschenfläche; Befragen (Liste/Prüfen/Suchen/Lesen/
   // Graph) dürfen Agenten über die gateway-mcp-Meta-Tools (knowledge.read).

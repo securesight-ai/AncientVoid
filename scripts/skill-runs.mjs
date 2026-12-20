@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // EPIC-P72 T72.6/T72.8: Run-Extraktor und Sequenz-Mining ueber events.jsonl +
 // turn_metrics. Deterministisch, ohne Modellaufruf (ADR-0100).
+// EPIC-P114 T114.8: Befehle lesen, normalisieren und Folgen finden liegt im Hub-Feature
+// `skills`; dieses Skript liest nur die Dateien und nutzt dieselbe Stelle.
 // Aufruf: node scripts/skill-runs.mjs extract [--root <data-dir>] [--project <p>] [--since <ISO>] [--json]
 //         node scripts/skill-runs.mjs mine [--root <data-dir>] [--project <p>] [--since <ISO>] [--json]
 // Exit 0 ok / 1 Befund / 2 Fehler.
@@ -10,22 +12,19 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { fileURLToPath } from "node:url";
 import { dirname } from "node:path";
+import {
+  classifyResult,
+  commandRun,
+  mineSequences,
+  normalizeCommand,
+  signature,
+  signatureParts,
+  toolName,
+} from "../apps/hub/src/features/skills/domain/command-sequences.ts";
+
+export { classifyResult, mineSequences, normalizeCommand, signature, signatureParts };
 
 const REPO_ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
-
-// Shell-Namen-Tabelle (Spec T72.6): diese Namen (in jeder Gross-/Kleinschreibung)
-// gelten als Shell-Tools; Shell-Formate ausserhalb der Tabelle -> unknownShape.
-const SHELL_TOOLS = new Set(["bash", "shell", "sh", "exec", "exec_command"]);
-const SHELL_IN_TABLE = new Set(["bash", "shell"]);
-// Ablehnung/Blockade: Praefix-Klassen auf der ERSTEN Zeile des tool_result.
-const EXIT_RE = /\bexit(?:ed)?\s+(?:with\s+)?code:?\s+(\d+)\b/i;
-const PREFIX_CLASSES = [
-  [/^permission\b.*\bdenied\b/i, "permission-denied"],
-  [/^blocked:/i, "blocked"],
-  [/^keine freigabe innerhalb/i, "approval-timeout"],
-];
-// Lesebefehle fuer Mining (T72.8): zaehlen nicht als Folge.
-const READ_CMDS = [/^ls\b/, /^cat\b/, /^sed -n\b/, /^grep\b/, /^git status\b/, /^git log\b/, /^git diff\b/];
 
 function parseArgs(argv) {
   const args = { _: [] };
@@ -37,29 +36,6 @@ function parseArgs(argv) {
     } else args._.push(argv[i]);
   }
   return args;
-}
-
-function toolName(payload) {
-  if (typeof payload?.name === "string") return payload.name;
-  if (typeof payload?.tool === "string") return payload.tool; // opencode-Normalizer
-  return null;
-}
-
-function firstLine(text) {
-  return String(text ?? "").split("\n", 1)[0] ?? "";
-}
-
-// Nur die erste Zeile gegen die fuenf belegten Exit-Formate; nur die Zahl wird uebernommen.
-export function classifyResult(firstLineText, isError) {
-  const line = firstLine(firstLineText);
-  const exitMatch = line.match(EXIT_RE);
-  if (exitMatch) {
-    const exit = Number(exitMatch[1]);
-    return { error: exit === 0 ? null : "exit-nonzero", exit };
-  }
-  for (const [re, cls] of PREFIX_CLASSES) if (re.test(line)) return { error: cls, exit: null };
-  if (isError) return { error: "error", exit: null };
-  return { error: null, exit: null };
 }
 
 function resolvePayload(event, root, sessionId, unparsed) {
@@ -86,21 +62,15 @@ export function extractRuns(root, { project = null, since = null, sessionIds = n
     if (!existsSync(file)) continue;
     const lines = readFileSync(file, "utf8").split("\n").filter((l) => l.trim());
     if (since && lines[0] && String(JSON.parse(lines[0]).ts ?? "") < since) continue;
-    const unparsed = { shellWithoutCommand: 0, blobMissing: 0, unknownShape: 0 };
-    const run = {
-      sessionId, adapter: null, project: null,
-      skills: { chain: [], invoked: [] },
-      commands: [], prompts: [], cost: null, unparsed,
-    };
-    const resultsByCall = new Map();
-    const pending = []; // {seq, cmd, callId}
+    const blobs = { blobMissing: 0 };
+    const events = [];
+    const run = { skills: { chain: [], invoked: [] }, prompts: [] };
     for (const line of lines) {
       let event; try { event = JSON.parse(line); } catch { continue; }
       if (event.type === "stream_event") continue; // uebersprungen (Spec)
-      const payload = resolvePayload(event, root, sessionId, unparsed);
+      const payload = resolvePayload(event, root, sessionId, blobs);
+      events.push({ seq: event.seq, ts: event.ts, type: event.type, payload });
       if (payload?.kind === "session.created") {
-        run.adapter = payload.adapter ?? null;
-        run.project = payload.project ?? null;
         if (typeof payload.args?.skill === "string" && !run.skills.chain.includes(payload.args.skill)) run.skills.chain.push(payload.args.skill);
       } else if (payload?.kind === "session.skill_chain") {
         for (const n of payload.names ?? []) if (!run.skills.chain.includes(n)) run.skills.chain.push(n);
@@ -113,30 +83,22 @@ export function extractRuns(root, { project = null, since = null, sessionIds = n
           const path = payload?.input?.path ?? payload?.input?.file_path ?? payload?.input?.filePath;
           const match = typeof path === "string" && /(?:^|\/)(?:\.claude|\.agents|\.pi|\.opencode)\/skills\/([a-zA-Z0-9_-]+)\/SKILL\.md$/.exec(path);
           if (match && !run.skills.invoked.includes(match[1])) run.skills.invoked.push(match[1]);
-        } else if (name && SHELL_IN_TABLE.has(name.toLowerCase())) {
-          const cmd = payload?.input?.command;
-          if (typeof cmd === "string" && cmd.trim()) pending.push({ seq: event.seq, cmd, callId: payload.id ?? null });
-          else unparsed.shellWithoutCommand++; // maki/opencode-Luecke (BUG-0247/0248)
-        } else if (name && SHELL_TOOLS.has(name.toLowerCase())) {
-          unparsed.unknownShape++; // Shell-Form ausserhalb der Tabelle
         }
       } else if (event.type === "user") {
         const text = payload?.text ?? event.summary;
         if (typeof text === "string" && text) run.prompts.push(text);
-      } else if (event.type === "tool_result") {
-        const id = payload?.toolUseId;
-        if (id) resultsByCall.set(id, { text: payload?.content ?? payload?.output ?? payload?.error, isError: Boolean(payload?.isError) });
       }
     }
-    if (project && run.project !== project && !(run.project ?? "").endsWith("/" + project)) continue;
-    pending.sort((a, b) => a.seq - b.seq);
-    run.commands = pending.map((c) => {
-      const res = c.callId ? resultsByCall.get(c.callId) : null;
-      const { error, exit } = classifyResult(res?.text, res?.isError);
-      return { seq: c.seq, cmd: c.cmd, error, exit };
+    const { commands, adapter, project: runProject, unparsed } = commandRun(events, sessionId);
+    if (project && runProject !== project && !(runProject ?? "").endsWith("/" + project)) continue;
+    runs.push({
+      sessionId, adapter, project: runProject,
+      skills: run.skills,
+      commands: commands.map(({ seq, cmd, error, exit }) => ({ seq, cmd, error, exit })),
+      prompts: run.prompts,
+      cost: turnMetrics?.(sessionId) ?? null,
+      unparsed: { ...unparsed, blobMissing: blobs.blobMissing },
     });
-    run.cost = turnMetrics?.(sessionId) ?? null;
-    runs.push(run);
   }
   return runs;
 }
@@ -192,73 +154,6 @@ export function evaluateRuns(runs, catalog) {
   }
   hits.sort((a, b) => a.ruleId.localeCompare(b.ruleId) || a.sessionId.localeCompare(b.sessionId) || a.seq - b.seq);
   return hits;
-}
-
-// --- T72.8: Signatur-Normalisierung + Mining ---------------------------------
-
-// Pfade, UUIDs, Zahlen, Quoted-Strings -> Platzhalter; Pipes/&& in Einzelbefehle.
-export function normalizeCommand(cmd) {
-  return String(cmd)
-    .split(/\s*(?:\|\||&&|\|)\s*/)
-    .filter((part) => part.trim())
-    .map((part) =>
-      part
-        .replace(/(["'])(?:[^"'\\]|\\.)*\1/g, "<str>")
-        .replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, "<uuid>")
-        .replace(/\b[\w.@-]+(?:\/[\w.@-]+)+\b/g, "<path>")
-        .replace(/(?:\/|\.\/|~\/)[\w./@-]+/g, "<path>")
-        .replace(/\b\d+\b/g, "<n>")
-        .replace(/\s+/g, " ")
-        .trim(),
-    )
-    .join(" | ");
-}
-
-export function signature(cmd, error) {
-  return normalizeCommand(cmd) + "#" + (error ?? "ok");
-}
-
-// Pipes/&& zerlegen: jeder Teil-Schritt ist ein Signatur-Element der Folge.
-export function signatureParts(cmd, error) {
-  const cls = error ?? "ok";
-  const parts = String(cmd).split(/\s*(?:\|\||&&|\|)\s*/).filter((p) => p.trim());
-  return (parts.length ? parts : [String(cmd).trim()]).map((p) => normalizeCommand(p) + "#" + cls);
-}
-
-export function mineSequences(runs, { minHits = 3, minSessions = 2 } = {}) {
-  const seqs = runs.map((run) => ({
-    sessionId: run.sessionId,
-    sigs: run.commands
-      .flatMap((c) => signatureParts(c.cmd, c.error))
-      .filter((s) => !READ_CMDS.some((re) => re.test(s.split("#")[0]))),
-  }));
-  const costBySession = new Map(runs.map((r) => [r.sessionId, r.cost?.usd ?? 0]));
-  const counts = new Map();
-  for (const { sessionId, sigs } of seqs) {
-    for (let n = 2; n <= 4; n++) {
-      for (let i = 0; i + n <= sigs.length; i++) {
-        const gram = sigs.slice(i, i + n).join(" ; ");
-        if (!counts.has(gram)) counts.set(gram, { sessions: new Set(), hits: 0 });
-        counts.get(gram).sessions.add(sessionId);
-        counts.get(gram).hits++;
-      }
-    }
-  }
-  const candidates = [];
-  for (const [gram, v] of counts) {
-    if (v.hits < minHits || v.sessions.size < minSessions) continue;
-    const avgCost = [...v.sessions].reduce((s, id) => s + (costBySession.get(id) ?? 0), 0) / v.sessions.size;
-    candidates.push({ gram, hits: v.hits, sessions: [...v.sessions].sort(), score: Math.round(v.hits * avgCost * 1e6) / 1e6, suggestion: suggestScriptName(gram) });
-  }
-  candidates.sort((a, b) => b.score - a.score || b.hits - a.hits || (a.gram < b.gram ? -1 : 1));
-  return candidates;
-}
-
-// Deterministischer Skriptname-Vorschlag aus dem ersten Befehl der Folge.
-function suggestScriptName(gram) {
-  const words = gram.split(" ; ")[0].replace(/#\S+/g, "").replace(/[#<>()]/g, "").replace(/&{1,2}/g, " ").split(/[\s./-]+/).filter((w) => w && !/^\d+$/.test(w));
-  const slug = words.slice(0, 2).join("-").toLowerCase().replace(/[^a-z0-9-]/g, "");
-  return `scripts/${slug || "run"}.mjs`;
 }
 
 // --- CLI ----------------------------------------------------------------------
