@@ -12405,6 +12405,76 @@
       "en": "Hub status"
     },
     {
+      "key": "skill-suggestions.create",
+      "de": "Anlegen",
+      "en": "Create"
+    },
+    {
+      "key": "skill-suggestions.dismiss",
+      "de": "Nicht mehr vorschlagen",
+      "en": "Don't suggest again"
+    },
+    {
+      "key": "skill-suggestions.dismiss_failed",
+      "de": "Ablehnen fehlgeschlagen.",
+      "en": "Dismissing failed."
+    },
+    {
+      "key": "skill-suggestions.extend",
+      "de": "Ergänzen",
+      "en": "Extend"
+    },
+    {
+      "key": "skill-suggestions.frequency",
+      "de": "mindestens {hits}-mal in {sessions} Sessions",
+      "en": "at least {hits} times in {sessions} sessions"
+    },
+    {
+      "key": "skill-suggestions.last_seen",
+      "de": "Zuletzt gelaufen",
+      "en": "Last run"
+    },
+    {
+      "key": "skill-suggestions.less",
+      "de": "Weniger",
+      "en": "Less"
+    },
+    {
+      "key": "skill-suggestions.order_create",
+      "de": "Leg einen Skill für einen wiederkehrenden Ablauf an.\n\nAblauf (mindestens {hits}-mal in {sessions} Sessions):\n{steps}\n\nSchaue zuerst, ob es im Projekt dafür schon etwas gibt. Lege den Skill dann im Skill-Ordner des Projekts an: Name, Beschreibung, wann er hilft, und die Schritte.",
+      "en": "Create a skill for a recurring procedure.\n\nProcedure (at least {hits} times in {sessions} sessions):\n{steps}\n\nFirst check whether the project already has something for it. Then create the skill in the project's skill folder: name, description, when it helps, and the steps."
+    },
+    {
+      "key": "skill-suggestions.order_extend",
+      "de": "Ergänze den Skill „{skill}“ um einen wiederkehrenden Ablauf.\n\nAblauf (mindestens {hits}-mal in {sessions} Sessions):\n{steps}\n\nSchaue, was der Skill schon deckt, und ergänze nur das Fehlende.",
+      "en": "Extend the skill “{skill}” with a recurring procedure.\n\nProcedure (at least {hits} times in {sessions} sessions):\n{steps}\n\nCheck what the skill already covers and add only what is missing."
+    },
+    {
+      "key": "skill-suggestions.script_name",
+      "de": "Vorgeschlagener Name",
+      "en": "Suggested name"
+    },
+    {
+      "key": "skill-suggestions.skill",
+      "de": "Passt zum Skill",
+      "en": "Matches the skill"
+    },
+    {
+      "key": "skill-suggestions.title",
+      "de": "Skill-Vorschlag",
+      "en": "Skill suggestion"
+    },
+    {
+      "key": "skill-suggestions.unreachable",
+      "de": "Skill-Vorschläge nicht ladbar.",
+      "en": "Skill suggestions could not be loaded."
+    },
+    {
+      "key": "skill-suggestions.view",
+      "de": "Ansehen",
+      "en": "View"
+    },
+    {
       "key": "statistics.ab_explain",
       "match": "A ist der obige Zeitraum, B dieser Vergleichszeitraum — gleiche Projekt-/Host-/Harness-Wahl. Beschreibender Vergleich, kein Rang.",
       "de": "A ist der obige Zeitraum, B dieser Vergleichszeitraum — gleiche Projekt-/Host-/Harness-Wahl. Beschreibender Vergleich, kein Rang.",

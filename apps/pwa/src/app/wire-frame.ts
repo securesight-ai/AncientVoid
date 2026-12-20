@@ -17,6 +17,7 @@ import { wireApprovalsFeature } from "./wire-approvals.ts";
 import { wireCodeFeature } from "./wire-code.ts";
 import { wireCommandsFeature } from "./wire-commands.ts";
 import { wireNyxFeature } from "./wire-nyx.ts";
+import { wireSkillSuggestions } from "./wire-skill-suggestions.ts";
 import { createSessionFeature } from "../features/session/index.ts";
 import type {
   PushDevicePort,
@@ -306,6 +307,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     getHubStatus: hub.getHubStatus,
     subscribeHubStatus: hub.subscribeHubStatus,
   }));
+  const skillSuggestions = wireSkillSuggestions(use);
   use(wireNotificationsFeature({ sound: opts.settingsSound, registerShortcut: opts.registerShortcut }));
   use(wireDevicesFeature({ openPopout: popout, getHubStatus: hub.getHubStatus }));
   use(wireNyxFeature({
@@ -378,6 +380,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
         h(approvals.CardDecision, { req: props.req as never, onDecided: props.onDecided }),
     },
     frame: {
+      renderSkillSuggestions: skillSuggestions.render,
       useOpenWindows,
       targetKey: (t) => targetKey(asWindowTarget(t)),
       openFilesRoot: files.requestOpenRoot,

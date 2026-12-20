@@ -49,6 +49,7 @@ export function ProjectsView({
                 <span class="session-activity-text dim">{t("common.open_file_tree")}</span>
               </div>
             </button>
+            {n > 0 && overviewFrame.renderSkillSuggestions({ path: p.path })}
           </Card>
         );
       })}

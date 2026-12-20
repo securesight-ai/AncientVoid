@@ -419,6 +419,12 @@ Settings views — see [page:settings](#pagesettings--settings). Spec: [settings
 
 App shell: dock, layout, frame — the parts every page shares. Spec: [layout.spec.ts](../../e2e/specs/layout.spec.ts)
 
+### feature:skill-suggestions
+
+Skill suggestion card per project in the overview's Projects tab: a recurring command
+sequence and how often it ran. Anlegen opens New Session with a prepared order; the hub
+writes no skills. At most one new card per project and day. Spec: [skill-suggestions.spec.ts](../../e2e/specs/skill-suggestions.spec.ts)
+
 ### feature:status
 
 The status line shows only measured values; the unknown moves to the report. Spec: [zustandssprache.spec.ts](../../e2e/specs/zustandssprache.spec.ts)

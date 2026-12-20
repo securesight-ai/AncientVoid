@@ -99,6 +99,7 @@ Regeln:
 | feature:session | Session chat, steering, turns, tabs and lead handover (continue working here) | session |
 | feature:settings | Settings views and choices | settings-layout |
 | feature:shell | App shell: dock, layout, frame | layout |
+| feature:skill-suggestions | Skill suggestion card per project in the overview: recurring command sequence, open a prepared order in New Session, dismiss for good | skill-suggestions |
 | feature:status | Status line language (measured vs unknown) | zustandssprache |
 | feature:statistics | One analysis page: metrics hub (system, AI server, sessions/turns/tools) plus inference token/tempo adapters with request history and percentiles | statistik |
 | feature:stt | Speech-to-text dictation | voice-local |
