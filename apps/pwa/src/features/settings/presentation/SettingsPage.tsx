@@ -9,6 +9,7 @@ import { DevicesSettings } from "./DevicesSettings.tsx";
 import { FontSettings } from "./FontSettings.tsx";
 import { GeminiSettings } from "./GeminiSettings.tsx";
 import { MainSyncSettings } from "./MainSyncSettings.tsx";
+import { SessionRulesSettings } from "./SessionRulesSettings.tsx";
 import { PreviewSettings } from "./PreviewSettings.tsx";
 import { PushSettings } from "./PushSettings.tsx";
 import { SecuritySettings } from "./SecuritySettings.tsx";
@@ -62,6 +63,7 @@ export function SettingsPage({
           <ConnectionsSettings />
           {knowledge}
           <MainSyncSettings />
+          <SessionRulesSettings />
           <GeminiSettings />
           <InferenceSettings />
           <PromptEnhancerSettings />
