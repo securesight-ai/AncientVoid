@@ -4,6 +4,7 @@
 //   node scripts/forge-labels.mjs defs  [--apply]          Label-Definitionen anlegen/angleichen
 //   node scripts/forge-labels.mjs bugs  [--apply]          Issue-Labels nachziehen (BUG → severity/area aus bugs/*.md, EPIC → type: epic)
 //   node scripts/forge-labels.mjs issue --number N         Labels aus dem Formular-Body (env ISSUE_BODY; Workflow issue-labels.yml)
+//   node scripts/forge-labels.mjs prs   [--apply]          alle bestehenden PRs nachlabeln (risk/intent aus dem Titel)
 //   node scripts/forge-labels.mjs pr --number N --title T   PR-Labels risk/intent aus dem Titel (Workflow pr-labels.yml)
 //
 // Ohne --apply nur Trockenlauf. Es werden nur Labels HINZUGEFÜGT, nie entfernt (Handpflege bleibt).
@@ -52,7 +53,12 @@ export function planDefs(existing, wanted) {
 // ---- Forge-Clients (Basis-URL und Token per Umgebung; über den Vermittler: av-zugang url github-api / gitlab-api) ----
 export function githubClient({ api = process.env.FORGE_GITHUB_API ?? "https://api.github.com", repo = process.env.FORGE_GITHUB_REPO ?? "securesight-ai/AncientVoid", token = process.env.GH_TOKEN ?? "", fetchImpl = globalThis.fetch } = {}) {
   const call = async (method, path, body) => {
-    const res = await fetchImpl(`${api}/repos/${repo}${path}`, { method, headers: { accept: "application/vnd.github+json", ...(token ? { authorization: `Bearer ${token}` } : {}), "content-type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}) });
+    let res;
+    for (let versuch = 0; ; versuch++) { // 5xx sind bei GitHub meist kurz: drei Wiederholungen mit Pause
+      res = await fetchImpl(`${api}/repos/${repo}${path}`, { method, headers: { accept: "application/vnd.github+json", ...(token ? { authorization: `Bearer ${token}` } : {}), "content-type": "application/json" }, ...(body ? { body: JSON.stringify(body) } : {}) });
+      if (res.status < 500 || versuch >= 3) break;
+      await new Promise((r) => setTimeout(r, 2000 * (versuch + 1)));
+    }
     if (!res.ok) throw new Error(`GitHub ${method} ${path}: ${res.status}`);
     return res.status === 204 ? null : res.json();
   };
@@ -62,6 +68,7 @@ export function githubClient({ api = process.env.FORGE_GITHUB_API ?? "https://ap
     create: (l) => call("POST", "/labels", { name: l.name, color: l.color, description: l.description }),
     update: (l) => call("PATCH", `/labels/${encodeURIComponent(l.name)}`, { color: l.color, description: l.description }),
     async issues() { const all = []; for (let p = 1; ; p++) { const page = await call("GET", `/issues?state=all&per_page=100&page=${p}`); all.push(...page.filter((i) => !i.pull_request)); if (page.length < 100) return all; } },
+    async pulls() { const all = []; for (let p = 1; ; p++) { const page = await call("GET", `/pulls?state=all&per_page=100&page=${p}`); all.push(...page); if (page.length < 100) return all; } },
     issueLabels: (i) => i.labels.map((l) => l.name),
     addLabels: (i, labels) => call("POST", `/issues/${i.number}/labels`, { labels }),
     number: (i) => i.number,
@@ -125,8 +132,26 @@ export async function labelIssueForm(client, number, body) {
   return add;
 }
 
+/** Bestehende PRs nachlabeln; nur fehlende Labels, PRs ohne Notation bleiben unberührt. */
+export async function syncPrLabels(client, { apply = false, pauseMs = 0 } = {}) {
+  const changes = [];
+  for (const pr of await client.pulls()) {
+    const have = new Set(client.issueLabels(pr).map((l) => l.toLowerCase()));
+    const add = labelsForPrTitle(pr.title).filter((l) => !have.has(l.toLowerCase()));
+    if (!add.length) continue;
+    changes.push({ number: pr.number, add });
+    if (apply) { await client.addLabels(pr, add); if (pauseMs) await new Promise((r) => setTimeout(r, pauseMs)); }
+  }
+  return changes;
+}
+
 async function main() {
   const [cmd, ...flags] = process.argv.slice(2);
+  if (cmd === "prs") {
+    const ch = await syncPrLabels(githubClient(), { apply: flags.includes("--apply"), pauseMs: 1500 });
+    console.log(`github: ${ch.length} PRs bekommen Labels${flags.includes("--apply") ? "" : " (Trockenlauf)"}`);
+    return;
+  }
   if (cmd === "issue") {
     const number = Number(flags[flags.indexOf("--number") + 1]);
     if (!Number.isInteger(number) || number < 1) { console.error("Aufruf: forge-labels.mjs issue --number N (Body in ISSUE_BODY)"); process.exit(2); }

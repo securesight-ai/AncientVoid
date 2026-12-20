@@ -1,0 +1,20 @@
+# Release-Notes von GitHub („Generate release notes“) nach Absicht gruppiert — aus den PR-Labels `intent: …`
+# (pr-labels.yml, docs/commit-notation.md). Ergänzt die Notes aus buildReleaseNotes (EPIC-P116 T116.5), ersetzt sie nicht.
+changelog:
+  exclude:
+    labels:
+      - "intent: automatisch"
+      - dependencies
+  categories:
+    - title: "Neu"
+      labels: ["intent: feature"]
+    - title: "Behoben"
+      labels: ["intent: bugfix"]
+    - title: "Umbau (Verhalten unverändert)"
+      labels: ["intent: refactoring"]
+    - title: "Doku und Entscheidungen"
+      labels: ["intent: docs"]
+    - title: "Tests und Tooling"
+      labels: ["intent: tests", "intent: tooling"]
+    - title: "Sonstiges"
+      labels: ["*"]
