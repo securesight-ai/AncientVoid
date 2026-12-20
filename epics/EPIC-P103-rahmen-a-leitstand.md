@@ -6,6 +6,13 @@ Quelle: Nutzerauftrag 04.12.2026 — „Was ist aus unseren Entwürfen geworden 
 Swarms, die Fabric-Icons und die verbesserte Menüführung? Das UI sieht noch alt aus."
 Befund am selben Tag: entschieden, aber nicht umgesetzt.
 
+**Nachtrag 20.12.2026 (Nutzerauftrag, [#1496](https://github.com/securesight-ai/AncientVoid/pull/1496)):**
+Die Automationen-Seite ist vor der `lo`-Freigabe neu gegliedert (Abschnitte Aufgabe,
+Zeitplan und Details; einmalige Sessions aufklappbar), ebenso Swarms (Fortschritt je
+Swarm) und Fabric (Projektkarten). Das weicht von §3 ab: Die temporäre Session bleibt,
+„Externe Jobs“ stehen offen, das Anlegen läuft in einem Formular. T103.13–T103.15 bleiben
+offen und greifen von diesem Stand aus.
+
 | Entwurf | Entscheidung | Stand im Code |
 |---|---|---|
 | Icons Swarm/Fabric ([`2026-12-02_swarm-automationen`](../docs/mockups/2026-12-02_swarm-automationen)) | Swarm = S1 Wabe, Fabric = F1 Pyramide (03.12.) | **fehlt** — beide nutzen `teams` |

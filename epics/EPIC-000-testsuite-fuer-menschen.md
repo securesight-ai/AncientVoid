@@ -538,6 +538,16 @@ Entscheidungstore bleiben offen), Doku-Pflege.
   `bash packages/adapters/pi/install-todowrite.sh` im Haupt-Checkout). Beleg:
   Datum, Geräte, Urteil.
 
+- [ ] **T000.67 — Bedienungsauftrag 20.12.2026 am eigenen Gerät und am echten cliamp.**
+  (Herkunft: Nutzerauftrag 20.12.2026 in der [Epics-Übersicht](README.md), PR #1496;
+  Nachträge in P86, P103, P104, P51) Handy und PC: Die Knöpfe im Sessionkopf sind gleich
+  hoch und gut zu treffen, der Verbindungspunkt erscheint nur bei Problemen, die Taste
+  neben dem Auge klappt die neueste Chatnachricht ein; Automationen, Swarms und Fabric
+  lassen sich ohne Erklärung bedienen. Im Player einen SomaFM-Sender starten und über die
+  Titelsuche einen Treffer von YouTube Music abspielen — am echten Daemon, nicht an der
+  Attrappe. 3D in den Einstellungen aus- und wieder einschalten, ohne Zoom beim Öffnen.
+  Beleg: Datum, Geräte, Urteil.
+
 ## 5. Acceptance Criteria
 
 * **AC-P000-1:** Jedes migrierte Epic, dessen einziger Rest eine
