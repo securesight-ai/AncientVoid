@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DEPTH3D_KEY, applyDepth3d, depth3dAllowed, depth3dOn, subscribeDepth3d, toggleDepth3d } from "../../src/app/depth3d.ts";
+import { DEPTH3D_KEY, applyDepth3d, depth3dOn, subscribeDepth3d } from "../../src/app/depth3d.ts";
 
 /**
  * EPIC-P86 T86.1: Ablage und Kaskade der Tiefenebene. Das Muster ist das
@@ -78,14 +78,6 @@ describe("depth3dOn / applyDepth3d (EPIC-P86, AC-P86-2)", () => {
     expect(localStorage.getItem(DEPTH3D_KEY)).toBeNull();
     expect(dom.attrs.get("data-ctx-3d")).toBe("on");
   });
-
-  it("toggleDepth3d dreht den eigenen Schalter", () => {
-    fakeDom();
-    toggleDepth3d();
-    expect(depth3dOn()).toBe(false);
-    toggleDepth3d();
-    expect(depth3dOn()).toBe(true);
-  });
 });
 
 describe("Kick — Sofort-Feedback beim Einschalten (Nutzerfund 26.11.2026: Toggle ohne sichtbare Reaktion)", () => {
@@ -116,21 +108,5 @@ describe("Kick — Sofort-Feedback beim Einschalten (Nutzerfund 26.11.2026: Togg
     applyDepth3d(false);
     applyDepth3d(true);
     expect(reduced.classes.has("depth3d-kick")).toBe(false);
-  });
-});
-
-describe("depth3dAllowed — Kaskade prefers-reduced-motion > Bewegung > 3D (AC-P86-3)", () => {
-  it("an nur, wenn der eigene Schalter an und Bewegung erlaubt ist", () => {
-    fakeDom();
-    expect(depth3dAllowed()).toBe(true);
-
-    fakeDom({ stored: "0" });
-    expect(depth3dAllowed()).toBe(false);
-
-    fakeDom({ ctxMotion: "off" });
-    expect(depth3dAllowed()).toBe(false);
-
-    fakeDom({ reduced: true });
-    expect(depth3dAllowed()).toBe(false);
   });
 });

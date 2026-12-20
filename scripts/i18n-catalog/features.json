@@ -3179,11 +3179,6 @@
       "en": "Automations (schedules)"
     },
     {
-      "key": "dock.depth3d",
-      "de": "3D-Tiefe",
-      "en": "3D depth"
-    },
-    {
       "key": "dock.fabric",
       "de": "Fabric",
       "en": "Fabric"
@@ -14447,11 +14442,6 @@
       "key": "swarm.coordinator_session",
       "de": "Koordinator-Session",
       "en": "Coordinator session"
-    },
-    {
-      "key": "swarm.create_swarm",
-      "de": "Neuen Swarm anlegen",
-      "en": "Create new swarm"
     },
     {
       "key": "swarm.delete",

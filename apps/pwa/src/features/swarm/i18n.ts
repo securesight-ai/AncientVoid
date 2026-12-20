@@ -20,7 +20,6 @@ const de = {
   "swarm.changes_locked": ", Änderungen gesperrt.",
   "swarm.coordinator": "Koordinator",
   "swarm.coordinator_session": "Koordinator-Session",
-  "swarm.create_swarm": "Neuen Swarm anlegen",
   "swarm.delete": "Löschen",
   "swarm.delete_q":
     "Diesen Swarm endgültig löschen? Plan, Aufgaben und Ergebnisse gehen verloren; die Sessions der Agenten bleiben.",
@@ -63,7 +62,6 @@ const en: Record<keyof typeof de, string> = {
   "swarm.changes_locked": ", changes locked.",
   "swarm.coordinator": "Coordinator ",
   "swarm.coordinator_session": "Coordinator session",
-  "swarm.create_swarm": "Create new swarm",
   "swarm.delete": "Delete",
   "swarm.delete_q":
     "Delete this swarm for good? Plan, tasks and results are lost; the agents' sessions stay.",

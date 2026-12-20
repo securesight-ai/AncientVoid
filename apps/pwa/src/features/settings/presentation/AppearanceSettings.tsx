@@ -74,7 +74,7 @@ export function AppearanceSettings() {
           }}
         />
       </SettingRow>
-      {/* EPIC-P86 T86.1: Tiefenebene — Fenster/Blätter fliegen beim Öffnen ein Stück heran. */}
+      {/* EPIC-P86 T86.1: Tiefenebene — Lichtkanten, Schatten, Unschärfe der Hinterlegung (kein Zoom). */}
       <SettingRow label={tSettings("settings.depth3d")} hint={tSettings("settings.depth_hint")}>
         <Switch
           label={tSettings("settings.depth3d")}

@@ -1,14 +1,13 @@
 /**
- * EPIC-P86 T86.1: die Tiefenebene der Oberfläche — Blätter und Fenster
- * fliegen beim Öffnen ein Stück auf den Betrachter zu (CSS-3D, ohne
- * three.js; die Flüge selbst liegen in styles/61-depth3d.css).
+ * EPIC-P86 T86.1: die Tiefenebene der Oberfläche — Lichtkanten und Schatten,
+ * Unschärfe der Hinterlegung (CSS in styles/61-depth3d.css). Seit dem
+ * Nutzerauftrag vom 20.12.2026 ohne Zoom und ohne Einflug.
  *
  * Ablage und Benachrichtigung folgen dem ctxMotion-Muster (ui-scale.ts): an ist der
  * Default, localStorage hält nur das explizite „0“, jede Änderung setzt das
  * Attribut am Wurzelelement und meldet es den Abonnenten. Kaskade:
  * prefers-reduced-motion > Bewegung (ctxMotion) > 3D (hier) — die CSS-Seite
- * wertet alle drei selbst aus; `depth3dAllowed()` ist der effektive Zustand
- * für Schalter, die ihn anzeigen (Sidebar, Dock, Einstellungen).
+ * wertet alle drei selbst aus. Geschaltet wird nur in den Einstellungen.
  */
 import { motionAllowed } from "./motion.ts";
 
@@ -55,11 +54,3 @@ export function applyDepth3d(on: boolean): void {
   }
 }
 
-export function toggleDepth3d(): void {
-  applyDepth3d(!depth3dOn());
-}
-
-/** Effektiver Zustand: der Flug läuft nur, wenn auch Bewegung erlaubt ist. */
-export function depth3dAllowed(): boolean {
-  return depth3dOn() && motionAllowed();
-}
