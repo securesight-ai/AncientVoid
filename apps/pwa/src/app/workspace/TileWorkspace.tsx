@@ -157,13 +157,13 @@ export function TileWorkspace({
         <MiniPlayer />
         {/* Dieselben Aktionen wie die Tastenkürzel, damit sie auch per Tipp gehen (Tablet, Touch). */}
         <div class="tile-actions" role="group" aria-label={tApp("app.tile_actions")}>
-          <Chip title={`Fokus auf die vorige Kachel (${comboLabel("workspace.tile-1")}–4 wählt direkt)`} data-shortcut="workspace.tile-1" disabled={count < 2} onClick={() => onChange(focusTile(ws, (ws.focus + count - 1) % count))}>
+          <Chip title={`Fokus auf die vorige Kachel (${comboLabel("workspace.tile-1")}–4 wählt direkt)`} data-shortcut={`workspace.tile-${(ws.focus + count - 1) % count + 1}`} disabled={count < 2} onClick={() => onChange(focusTile(ws, (ws.focus + count - 1) % count))}>
             {tApp("app.focus_left")}
           </Chip>
-          <Chip title={`Fokus auf die nächste Kachel (${comboLabel("workspace.tile-1")}–4 wählt direkt)`} data-shortcut="workspace.tile-1" disabled={count < 2} onClick={() => onChange(focusTile(ws, (ws.focus + 1) % count))}>
+          <Chip title={`Fokus auf die nächste Kachel (${comboLabel("workspace.tile-1")}–4 wählt direkt)`} data-shortcut={`workspace.tile-${(ws.focus + 1) % count + 1}`} disabled={count < 2} onClick={() => onChange(focusTile(ws, (ws.focus + 1) % count))}>
             {tApp("app.focus_right")}
           </Chip>
-          <Chip title={`Kachel mit der nächsten tauschen (${comboLabel("workspace.tile-swap-1")}–4)`} data-shortcut="workspace.tile-swap-1" disabled={count < 2} onClick={() => onChange(swapWith(ws, (ws.focus + 1) % count))}>
+          <Chip title={`Kachel mit der nächsten tauschen (${comboLabel("workspace.tile-swap-1")}–4)`} data-shortcut={`workspace.tile-swap-${(ws.focus + 1) % count + 1}`} disabled={count < 2} onClick={() => onChange(swapWith(ws, (ws.focus + 1) % count))}>
             {tApp("app.swap")}
           </Chip>
           <Chip title={`Nächstes Layout (${comboLabel("app.layout")})`} data-shortcut="app.layout" onClick={() => onChange(cycleLayout(ws, 1))}>

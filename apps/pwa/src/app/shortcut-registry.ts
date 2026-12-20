@@ -148,8 +148,14 @@ export function matchesCombo(info: ShortcutInfo, e: KeyboardEvent): boolean {
   return norm === (main.length === 1 ? main.toLowerCase() : main);
 }
 
+const learned = new Set<string>();
+
+export function shortcutUsed(id: string): boolean {
+  return learned.has(id);
+}
+
 function onKeydown(e: KeyboardEvent) {
-  if (e.defaultPrevented) return;
+  if (e.defaultPrevented || e.isComposing) return;
   const regs = [...active.values()];
   const text = isTextEntry(e.target);
   // Overlay/Modal zuerst: preventDefault beendet die Kette — geschichtetes
@@ -160,7 +166,10 @@ function onKeydown(e: KeyboardEvent) {
       if (!matchesCombo(r.info, e)) continue;
       if (text && !r.info.inInput && !(e.ctrlKey || e.metaKey || e.altKey)) continue;
       r.handler(e);
-      if (e.defaultPrevented) return;
+      if (e.defaultPrevented) {
+        learned.add(r.info.id);
+        return;
+      }
     }
   }
 }

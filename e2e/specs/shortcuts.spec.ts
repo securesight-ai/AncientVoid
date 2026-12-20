@@ -164,6 +164,17 @@ test.describe("Shortcut-Hinweis-Pill und Setting (EPIC-P51 T51.8)", () => {
     await expect(pill).toHaveText("Strg+K");
     await app.keyboard.press("Escape"); // CommandBar schließen
     await expect(pill).toBeHidden({ timeout: 6000 });
+    for (let click = 2; click <= 3; click++) {
+      await app.locator(".command-open").click();
+      await expect(app.locator(".command-sheet input")).toBeFocused();
+      await expect(pill).toHaveCount(0);
+      await app.keyboard.press("Escape");
+    }
+    await app.keyboard.press("Control+k");
+    await expect(app.locator(".command-sheet input")).toBeFocused();
+    await app.keyboard.press("Escape");
+    await app.locator(".command-open").click();
+    await expect(pill).toHaveCount(0);
   });
 
   test("Klick ohne Kürzel bleibt still", async ({ app, hub }) => {

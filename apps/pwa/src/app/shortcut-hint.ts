@@ -1,4 +1,4 @@
-import { shortcut } from "./shortcut-registry.ts";
+import { shortcut, shortcutUsed } from "./shortcut-registry.ts";
 
 /**
  * EPIC-P51 T51.8: Lernende Kürzel-Hinweise — klickt der Mensch auf ein
@@ -21,6 +21,8 @@ export function applyShortcutHints(on: boolean): void {
 }
 
 export function installShortcutHints(): () => void {
+  // Zuerst direkt, dann mit Abstand. Bereits benutzte Kürzel ruhen bis zum Reload.
+  const clicks = new Map<string, number>();
   let pill: HTMLDivElement | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
   const hide = () => {
@@ -33,6 +35,10 @@ export function installShortcutHints(): () => void {
     if (!(trigger instanceof Element)) return;
     const info = shortcut(trigger.getAttribute("data-shortcut") ?? "");
     if (!info) return; // Aktion ohne Kürzel: still (Nutzerentscheid 11.11.2026)
+    if (shortcutUsed(info.id) || trigger.matches(":disabled, [aria-disabled=true]")) return;
+    const count = (clicks.get(info.id) ?? 0) + 1;
+    clicks.set(info.id, count);
+    if (![1, 4, 10].includes(count)) return;
     hide();
     if (timer) clearTimeout(timer);
     pill = document.createElement("div");
