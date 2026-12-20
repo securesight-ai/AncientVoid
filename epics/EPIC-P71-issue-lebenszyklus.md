@@ -64,8 +64,8 @@ Umzug HTTP 404, kein Redirect), und es existiert kein Epic↔Issue-Inventar
 | CI-Fehler | `nightly-bugs.yml` → `reportFailures`: pro fehlgeschlagenem `nightly`/`pipeline-sync`-Job eine Issue, Marker-Dedup, Update bei Wiederholung | Runbook §7, `scripts/ci-pipeline.mjs:61–102` |
 | Feature/Epic | `epic-creation` + Tracker-Issue mit `enhancement`-Label und `EPIC-Pn`-Bezug im Titel; Epic führt die Issue-Nummer in der Statuszeile (Muster: EPIC-P61 ↔ #6) | `#6`, `EPIC-P61-…md` Zeile 3 |
 
-Manuelle Fremd-Reports laufen über `.github/ISSUE_TEMPLATE/` (bug_report.md,
-feature_request.md; `blank_issues_enabled: false`) in die Triage.
+Manuelle Fremd-Reports laufen über `.github/ISSUE_TEMPLATE/` (Formulare bug_report.yml,
+feature_request.yml; `blank_issues_enabled: false`) in die Triage.
 
 ### 3.2 Pflicht-Zuordnung und Triage-Schritt
 

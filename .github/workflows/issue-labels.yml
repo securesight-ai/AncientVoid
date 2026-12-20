@@ -1,0 +1,27 @@
+# Issue-Formular → Labels `severity: …` / `area: …` (GitHub setzt Dropdown-Werte nicht selbst als Labels).
+# Nur hinzufügen. Der Body ist untrusted: er geht per env in das Skript, das nur Whitelist-Werte übernimmt.
+# Konvention im Repo: Actions per SHA.
+name: issue-labels
+on:
+  issues:
+    types: [opened, edited]
+permissions:
+  contents: read
+  issues: write
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: node scripts/forge-labels.mjs issue --number "$ISSUE_NUMBER"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORGE_GITHUB_REPO: ${{ github.repository }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          ISSUE_BODY: ${{ github.event.issue.body }}

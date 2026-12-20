@@ -38,3 +38,15 @@ export function labelsForPrTitle(title) {
   if (m[2] in INTENTS) labels.push(labelName("github", "intent", INTENTS[m[2]]));
   return labels;
 }
+
+/** Soll-Labels aus einem Issue-Formular (.github/ISSUE_TEMPLATE/*.yml): GitHub rendert Dropdowns als
+ *  `### Severity` / `### Area` + Wert. Body ist untrusted — nur Whitelist-Werte werden Labels. */
+export function labelsForIssueForm(body) {
+  const section = (name) => String(body ?? "").replace(/\r\n/g, "\n").match(new RegExp(`^### ${name}\\n\\n([^\\n]+)`, "m"))?.[1].trim();
+  const labels = [];
+  const severity = section("Severity");
+  if (severity && severity in SEVERITIES) labels.push(labelName("github", "severity", severity));
+  const area = section("Area");
+  if (area && AREAS.includes(area)) labels.push(labelName("github", "area", area));
+  return labels;
+}

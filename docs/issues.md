@@ -14,7 +14,7 @@ dieser Standard ist der Weg dorthin. CI-seitige Details: [`ci-runbook.md`](ci-ru
 | Produkt-Defekt | Skill `bug-report`: `bugs/bug-NNNN-slug.md` (SSOT) + `gh issue create --label bug` + `forge:`-Rückverweis in Datei und Indexzeile |
 | CI-Fehler | `nightly-bugs.yml` → `reportFailures`: für `nightly` ein Lauf-Ticket je rotem Lauf (`CI-Bug: nightly`, Marker-Dedup, Spec-Liste aus den JUnit-Artefakten, Zähler der roten Läufe in Folge, Kommentar bei geänderter Spec-Liste); für `pipeline-sync` eine Issue je fehlgeschlagenem Job (Titelpräfix `CI-Bug:`) — automatisch |
 | Feature/Epic | `epic-creation` + Tracker-Issue mit `enhancement`-Label und `EPIC-Pn`-Bezug im Titel; die Epic-Statuszeile führt die Issue-Nummer (Muster: EPIC-P61 ↔ #6) |
-| Fremd-Report | `.github/ISSUE_TEMPLATE/` (bug_report.md, feature_request.md) → Triage |
+| Fremd-Report | `.github/ISSUE_TEMPLATE/` (Formulare bug_report.yml, feature_request.yml) → Triage |
 
 ## Labels (GitHub und GitLab)
 
@@ -38,6 +38,9 @@ bleibt SSOT (`severity:`/`area:` im Frontmatter der Bug-Akte).
   **nur hinzufügen, nie entfernen**.
 - PR-Labels setzt `pr-labels.yml` beim Öffnen/Umbenennen aus dem Titel (`risk`, `intent`);
   ein Titel ohne Notation bleibt ohne Label. `automerge` bleibt davon unberührt.
+- Issue-Formulare (`bug_report.yml`, `feature_request.yml`) fragen Schweregrad und Bereich ab;
+  `issue-labels.yml` setzt daraus `severity: …`/`area: …` (Whitelist, nur hinzufügen), auch beim Bearbeiten.
+  GitLab kennt keine Formulare; sein Archiv bekommt Labels über `forge-labels.mjs bugs`.
 - Tracker-Audit Klasse **h**: offene `BUG-`/`EPIC-`-Issue ohne Soll-Label (Behebung: `bugs --apply`).
 - Zugang über den Vermittler: `FORGE_GITHUB_API=$(av-zugang url github-api)`,
   `FORGE_GITLAB_API=$(av-zugang url gitlab-api)`; `--forge=github|gitlab` schränkt ein.
