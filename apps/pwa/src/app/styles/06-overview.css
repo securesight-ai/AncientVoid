@@ -338,6 +338,45 @@
   flex-shrink: 0;
 }
 
+/* EPIC-P114 T114.9: Skill-Vorschlag unter dem Projekt — eine Karte, Schritte brechen um, Knöpfe wickeln. */
+.skill-suggestion {
+  display: grid;
+  gap: 6px;
+  margin: 6px 0 2px;
+  padding: 8px 10px;
+  border: 1px solid var(--bg-chip);
+  border-radius: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.skill-suggestion-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.skill-suggestion-steps {
+  margin: 0;
+  padding-left: 1.25em;
+  display: grid;
+  gap: 2px;
+}
+.skill-suggestion-details {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 10px;
+}
+.skill-suggestion-details dd {
+  margin: 0;
+}
+.skill-suggestion-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 /* EPIC-P48: Icon-Knopf (Repo-Graph) links in den Karten-Aktionen. */
 .session-card-actions .graph-open {
   display: inline-flex;

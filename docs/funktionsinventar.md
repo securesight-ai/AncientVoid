@@ -123,6 +123,7 @@ Werkzeugseiten füllen die Detailspalte.
 | G84 | Dark Fabric: Projektliste mit Phase/Topologie/Blockern; Detail mit DAG, Budget (Laufzeit/Reserve), Evidence-Zählern, Capture/Sync-Status; Soft-Stop, Resume und Cancel mit Bestätigung; LoopPanel der Session unverändert | Dock „Agenten“ → „Fabric“ | EPIC-P96 / ADR-0143 | spec:fabric.spec.ts |
 | G85 | Analyse: Fähigkeits-Chips der Medien-Analyse (Transkript, Zusammenfassung …) — seit #775 eine eigene Seite neben dem Medien-Hub, der die Registry-Reiter führt | Dock „Mehr“ → „Analyse“; PC: Leiste | EPIC-P104 / ADR-0147 | inventar |
 | G86 | Sitzungsregeln: Wortlaut und Schalter des Betreibers lesen; Fortschrittsdatei je Projekt führen (Dateiname, ein/aus; ein ungültiger Name bleibt im Gerät) | Einstellungen → Sitzungsregeln | EPIC-P114 / ADR-0153 | spec:session-rules-settings.spec.ts |
+| G87 | Skill-Vorschlag je Projekt: wiederkehrende Befehlsfolge mit Häufigkeit und Sessions in der Projektkarte; Ansehen, Anlegen (öffnet Neue Session mit vorbereitetem Auftrag, schreibt keine Datei), Nicht mehr vorschlagen; höchstens eine neue Karte je Projekt und Tag | Übersicht → Projekte → Karte im Projekt | EPIC-P114 | spec:skill-suggestions.spec.ts |
 
 ## Session
 

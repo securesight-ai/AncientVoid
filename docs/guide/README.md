@@ -50,12 +50,10 @@ Spec: [session.spec.ts](../../e2e/specs/session.spec.ts)
 
 `#/einstellungen`. Appearance (accent color, fonts, presets), branding,
 providers and language — per device where it makes sense, shared where the
-hub owns it. The keyboard shortcut cheat sheet (`?`) is reachable from here.
-Session rules (wording, the operator's switch) and the per-project progress
-file sit under Settings → Sitzungsregeln:
-[session-rules-settings.spec.ts](../../e2e/specs/session-rules-settings.spec.ts)
+hub owns it. Session rules and the per-project progress file sit under
+Sitzungsregeln; the keyboard cheat sheet (`?`) is reachable from here.
 
-Spec: [settings-layout.spec.ts](../../e2e/specs/settings-layout.spec.ts)
+Spec: [settings-layout.spec.ts](../../e2e/specs/settings-layout.spec.ts), [session-rules-settings.spec.ts](../../e2e/specs/session-rules-settings.spec.ts)
 
 ### page:approvals — Approvals
 
@@ -421,6 +419,11 @@ Settings views — see [page:settings](#pagesettings--settings). Spec: [settings
 ### feature:shell
 
 App shell: dock, layout, frame — the parts every page shares. Spec: [layout.spec.ts](../../e2e/specs/layout.spec.ts)
+
+### feature:skill-suggestions
+
+Skill suggestion card per project in the overview's Projects tab: a recurring command
+sequence and how often it ran. Anlegen opens New Session with a prepared order; the hub writes no skills. At most one new card per project and day. Spec: [skill-suggestions.spec.ts](../../e2e/specs/skill-suggestions.spec.ts)
 
 ### feature:status
 
