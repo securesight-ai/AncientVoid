@@ -47,6 +47,8 @@ export interface FabricCreateGate {
   /** Frisch gelesen (Not-Aus ohne Neustart). */
   enabled(): boolean;
   policyRef(): string;
+  /** T96.14 S4: Takt des Ticks (aus `darkFactory.triggerPollSeconds`). */
+  tickSeconds(): number;
   resolveTarget(project: string, targetRef: string): Promise<FabricTargetResolution>;
 }
 

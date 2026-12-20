@@ -38,6 +38,7 @@ const intent = (extra: object = {}) => ({
 const gate = (over: Partial<FabricCreateGate> = {}): FabricCreateGate => ({
   enabled: () => true,
   policyRef: () => "fabric-v1",
+  tickSeconds: () => 30,
   resolveTarget: async () => ({ ok: true, repo: "/srv/demo", baseSha: sha }),
   ...over,
 });
