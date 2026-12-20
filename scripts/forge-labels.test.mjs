@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { definitions, labelName, labelIssueForm, labelPr, labelsForBug, labelsForIssueForm, labelsForIssueTitle, labelsForPrTitle, planDefs, syncBugLabels } from "./forge-labels.mjs";
+import { definitions, labelName, labelIssueForm, labelPr, syncPrLabels, labelsForBug, labelsForIssueForm, labelsForIssueTitle, labelsForPrTitle, planDefs, syncBugLabels } from "./forge-labels.mjs";
 
 describe("forge-labels", () => {
   it("schreibt Scoped Labels je Forge unterschiedlich, gleiche Definition", () => {
@@ -58,5 +58,14 @@ describe("forge-labels", () => {
     await labelIssueForm({ addLabels: async (i, l) => calls.push([i.number, l]) }, 3, "### Area\n\nhub");
     await labelIssueForm({ addLabels: async () => calls.push("never") }, 4, "nichts");
     expect(calls).toEqual([[3, ["area: hub"]]]);
+  });
+  it("zieht PR-Labels nach: nur Fehlendes, ohne Notation nichts", async () => {
+    const added = [];
+    const client = { issueLabels: (p) => p.labels, addLabels: async (p, l) => added.push([p.number, l]),
+      pulls: async () => [{ number: 1, title: "^ F pwa: a", labels: ["automerge"] }, { number: 2, title: "^ F pwa: b", labels: ["risk: verified", "intent: feature"] }, { number: 3, title: "Bump x", labels: [] }] };
+    expect(await syncPrLabels(client)).toEqual([{ number: 1, add: ["risk: verified", "intent: feature"] }]);
+    expect(added).toEqual([]);
+    await syncPrLabels(client, { apply: true });
+    expect(added).toEqual([[1, ["risk: verified", "intent: feature"]]]);
   });
 });

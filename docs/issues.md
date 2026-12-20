@@ -41,6 +41,8 @@ bleibt SSOT (`severity:`/`area:` im Frontmatter der Bug-Akte).
 - Issue-Formulare (`bug_report.yml`, `feature_request.yml`) fragen Schweregrad und Bereich ab;
   `issue-labels.yml` setzt daraus `severity: …`/`area: …` (Whitelist, nur hinzufügen), auch beim Bearbeiten.
   GitLab kennt keine Formulare; sein Archiv bekommt Labels über `forge-labels.mjs bugs`.
+- `node scripts/forge-labels.mjs prs [--apply]` zieht die PR-Labels für bestehende PRs nach
+  (einmalig am 20.12.2026 gelaufen); `.github/release.yml` gruppiert GitHubs Release-Notes nach `intent:`.
 - Tracker-Audit Klasse **h**: offene `BUG-`/`EPIC-`-Issue ohne Soll-Label (Behebung: `bugs --apply`).
 - Zugang über den Vermittler: `FORGE_GITHUB_API=$(av-zugang url github-api)`,
   `FORGE_GITLAB_API=$(av-zugang url gitlab-api)`; `--forge=github|gitlab` schränkt ein.

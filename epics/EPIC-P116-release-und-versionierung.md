@@ -166,6 +166,9 @@ nicht.
 - [ ] **T116.5** Release-Notes als Datei: Skript, das `buildReleaseNotes` für
   einen Tag-Bereich ausführt; Vergleich mit der Ansicht in der PWA (Test).
   → AC-P116-5
+  Vorarbeit 20.12.2026 (Label-Taxonomie, [docs/issues.md](../docs/issues.md) §Labels): PRs tragen
+  `intent: …`/`risk: …` aus dem Titel, `.github/release.yml` gruppiert GitHubs
+  Release-Notes danach; der Vergleich mit `buildReleaseNotes` ist Teil dieser Aufgabe.
 - [ ] **T116.6** Build-Artefakt in CI: Workflow baut PWA und Hub-Paket, lädt
   sie mit Manifest hoch (keine Veröffentlichung). `.github/**` braucht die
   Kreuzsichtung nach `AGENTS.md`. → AC-P116-4
