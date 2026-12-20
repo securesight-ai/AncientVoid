@@ -6,6 +6,12 @@
 Berührung sind der Strukturumbau aus EPIC-P112 (Feature-Schichten, Texte je Eigentümer, `app/main.tsx` in Hooks);
 Tokens, Bausteine und Verbote sind unverändert, die Ratchet-Tests laufen grün in `verify`.
 
+**Prüfung 2026-12-20:** Drift-Review (103 von 100 Commits in `apps/pwa/src/`). Seit der letzten
+Berührung: EPIC-P119 (Reiterleiste, eine Zeile über dem Eingabefeld, Kachel-Nummer) und der
+Bedienungsauftrag vom 20.12.2026 (PR #1496). Zwei Regeln in §2 sind neu: die Höhe der Tasten im
+Session-Kopf und die Tiefenebene ohne Zoom. Tokens, Bausteine und Verbote sind sonst unverändert,
+die Ratchet-Tests laufen grün in `verify`.
+
 Lebender Vertrag für jede UI-Aufgabe. Herkunft (P1.6/P43/P34/P52):
 [`2026-11-16_design-system-herkunft.md`](2026-11-16_design-system-herkunft.md).
 Tokens stehen in `apps/pwa/src/app/styles/00-tokens.css`; Bausteine in
@@ -207,6 +213,17 @@ liefert die größere Taste den vertikalen Freiraum. Der Dock-Innenabstand
 berücksichtigt das, damit die Lesefläche bei 390 × 844 mindestens die
 halbe Höhe behält. `e2e/specs/breiten.spec.ts` und
 `e2e/specs/layout.spec.ts` prüfen beide Schwellen.
+
+Die Tasten des Session-Kopfs sind gleich hoch: `max(34px, var(--target))` —
+am Handy 44 px, am Desktop mit Maus 34 px (`10-voice-and-dock.css`). Unter
+die Tipp-Ziele am Handy zu fallen, brechen dieselben beiden Specs.
+
+Die Tiefenebene zoomt nichts mehr: Blätter steigen kurz auf, die
+Hinterlegung defokussiert, der Hintergrund bleibt in seiner Größe.
+Lichtkante und Schatten der Karten sind zwei Token in `61-depth3d.css`
+(`--depth3d-card-image`, `--depth3d-card-shadow`). Die Regel jeder Karte
+steht in ihrer eigenen Datei und trägt `:where(…)`, damit ihr Zustand —
+aktiv, Hover, erhöht — über der Kante bleibt.
 
 Der Tiefeneinflug von Dateien- und Browser-Seitenfenstern endet an ihrer
 natürlichen Position. So bleiben die Fensterkanten auch bei verändertem
