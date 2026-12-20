@@ -118,3 +118,19 @@ Umbau bestehender Installationen.
 Ist-Analyse [docs/2026-12-02_T96.1-ist-analyse-dark-fabric.md](../2026-12-02_T96.1-ist-analyse-dark-fabric.md);
 Gates: `check:epics`, `check:ids`, `check:context`, gezielter Lauf
 `packages/contracts/test/approvals/policy.test.ts`.
+
+## Nachtrag 20.12.2026 — Anlegen über die API (EPIC-P96 T96.14)
+
+Konzept und Slice-Plan: [T96.14](../2026-12-20_T96.14-fabric-laufzeit-konzept.md).
+
+1. **Neue Operation `fabric.create`** (additiv zu §3): `POST /api/fabric/projects` legt ein Fabric-Projekt an.
+   Nur der Mensch darf es; `fleet`, `agent`, `bridge`, `companion`, `display` bleiben `deny`
+   (`packages/contracts/src/approvals/policy.ts`, belegt in `policy.test.ts`).
+   Stop/Resume/Cancel bleiben `fabric.control`, Lesen `fabric.read`. `AUTOMATION_GRANT` und
+   öffentliches `loops.start` bleiben unverändert.
+2. **Auftrag `FabricProjectIntent`** (`packages/contracts/src/fabric/intent.ts`): Der Client liefert nie `baseSha`,
+   Projekt-ID oder `policyRef` — das Schema lehnt sie ab; der Hub liest die Basis aus dem Repo
+   und leitet die ID aus dem `Idempotency-Key` ab.
+3. **Auswertbarkeit ist Teil der Entscheidung:** Der Auftrag kann ein `measurement`-Label tragen;
+   Zeiten, Versuche, Tokens und Kosten je Task und Projekt werden als Ereignisse im K7-Journal
+   geführt (Konzept §10). Fehlende Provider-Werte bleiben `null`, nie geschätzt.
