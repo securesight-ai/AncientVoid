@@ -49,7 +49,7 @@ describe("disabled (T112.116)", () => {
     const app = await createHubApp(hubAppDeps({ db, session: sessions, tokens, registry, store, auth: { tokens, enforceTailnetIdentity: false } }));
     try {
       const headers = { authorization: `Bearer ${tokens.issue("t").token}` };
-      for (const [method, url] of [["GET", "/api/push"], ["GET", "/api/desktop"], ["GET", "/api/media"], ["GET", "/api/player"], ["POST", "/api/local-files/bytes"], ["GET", "/api/attachments/x"]] as const) {
+      for (const [method, url] of [["GET", "/api/push"], ["GET", "/api/desktop"], ["GET", "/api/media"], ["GET", "/api/player"], ["POST", "/api/player/source"], ["POST", "/api/local-files/bytes"], ["GET", "/api/attachments/x"]] as const) {
         const res = await app.inject({ method, url, headers });
         expect(res.statusCode, `${method} ${url}`).toBe(501);
         expect(res.json()).toMatchObject({ error: expect.stringContaining("nicht eingerichtet") });

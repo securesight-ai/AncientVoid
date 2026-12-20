@@ -17,7 +17,7 @@ export const UNAVAILABLE_ROUTES = {
   localFiles: [["POST", "/api/local-files/bytes"]],
   desktop: [["POST", "/api/desktop/companion/state"], ["GET", "/api/desktop/companion/next"], ["POST", "/api/desktop/companion/actions/:id/result"], ["GET", "/api/desktop"], ["POST", "/api/desktop/actions"], ["GET", "/api/desktop/actions/:id"], ["POST", "/api/desktop/actions/:id/cancel"]],
   media: [["GET", "/api/media"], ["GET", "/api/media/jobs"], ["POST", "/api/media/jobs"], ["GET", "/api/media/jobs/:id"], ["GET", "/api/media/jobs/:id/result"], ["GET", "/api/media/jobs/:id/frames/:file"], ["POST", "/api/media/jobs/:id/cancel"], ["DELETE", "/api/media/jobs/:id"]],
-  player: [["GET", "/api/player/tabs"], ["GET", "/api/player"], ["POST", "/api/player/call"], ["POST", "/api/player/paste"], ["GET", "/api/player/pastes"], ["GET", "/api/player/events"], ["GET", "/api/player/visstream"]],
+  player: [["GET", "/api/player/tabs"], ["GET", "/api/player"], ["POST", "/api/player/call"], ["POST", "/api/player/paste"], ["POST", "/api/player/source"], ["GET", "/api/player/pastes"], ["GET", "/api/player/events"], ["GET", "/api/player/visstream"]],
   push: [["GET", "/api/push"], ["PUT", "/api/push/enabled"], ["POST", "/api/push/subscriptions"], ["DELETE", "/api/push/subscriptions"], ["POST", "/api/push/test"]],
   tts: [["GET", "/api/tts"], ["POST", "/api/tts"], ["GET", "/api/settings/tts"], ["PUT", "/api/settings/tts"]],
   netz: [["GET", "/api/netz/state"]],
