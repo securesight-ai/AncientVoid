@@ -222,6 +222,35 @@ Profil: T91.8, nur mit Go und Budget.
   - **Neu starten** am selben Ziel: „früherer Lauf am Ziel“ auf
     `weiterführen` (Vorgabe) oder `neu beginnen` (`ralph/<Ziel>-2`).
 
+#### Dark in Slices: wann, was vorab stehen muss (EPIC-P105, ADR-0129 Nachträge 04./16.12.2026)
+
+**Wann Dark:** Das Ziel ist ein Epic (oder eine Bug-Akte) mit abgegrenzten Aufgaben,
+Abnahmekriterien und ohne offene Menschen-Entscheidung. Alles andere (Entwurf, offenes
+„Menschliches Go“, ADR im Status Vorschlag) startet nicht.
+
+**Was vorab stehen muss (Mensch, im Basis-Stand, nie im Lauf-Branch):**
+
+- `.ralph-gates.json` mit `perTask` (voller Unit-Lauf, Lint, Typecheck, `check:*`); ist die Basis schon rot, meldet der Start das.
+- Je Aufgabe, die auf eine Menschen-Freigabe wartet: `Deps=Mensch:<was>` in der Aufgabenzeile.
+  Beleg ist ein akzeptiertes `ADR-nnnn` oder der Vermerk `freigegeben:` in der Zeile.
+- Ausnahmen für Wächter-Dateien oder einen bewusst geänderten Test: `.ralph-guard-allow.json` (je Ziel, Pfadmuster).
+- Start-Bestätigung (`defined=true`); der Start ist kein Go.
+
+**Ablauf:** Der Lauf arbeitet eine Aufgabe nach der anderen. Je erledigter Aufgabe:
+Gate je Aufgabe (rot ⇒ Aufgabe wieder offen, nach drei Versuchen `blocked`), Branch
+`<Laufzweig>/<Aufgabe>`, PR gegen den Slice davor (der erste gegen die Basis), eigene
+Review mit Diff und Kriterien nur dieser Aufgabe. Der Hub merged die Slices in Reihenfolge
+nach grüner Review und CI (Merge-Commit, kein Squash über Slices). Ändert die nächste
+Aufgabe Dateien eines noch offenen Slices, wartet der Lauf bis zu dessen Merge.
+Das Diff-Limit (`maxDiffLines`, Vorgabe 20.000) gilt je Slice, nicht je Lauf.
+
+**Endzustände:** `blocked` (Gate/Wächter/Limit, mit Grund), „wartet auf Mensch“ (erste
+gesperrte Aufgabe, nach dem Merge der freien Slices; kein Fehler), angehalten (`loop.hold`, s. o.).
+
+**Menschliche Schritte:** Gesperrte Aufgabe freigeben (ADR akzeptieren oder `freigegeben:` setzen)
+und den Lauf mit „Weiter“ fortsetzen; Slices eines `blocked`-Laufs, die stehen bleiben, schließen;
+Testfreigaben und Wächter-Ausnahmen eintragen.
+
 #### Start per Automation
 
 Eine Automation mit Ziel `loop` startet `ralph-hub` in `dark` ohne Menschen.
