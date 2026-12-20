@@ -1,12 +1,24 @@
 # EPIC-P115 — Apps als Seiten und eigene Fenster in AncientVoid
 
-**Status:** offen (Planungsentwurf 16.12.2026) · **Phase:** P115 · **Dauer:** geschätzt 3–5 Entwicklungstage bei erfolgreichem Pilot · **Tracker:** [#1329](https://github.com/securesight-ai/AncientVoid/issues/1329).
+**Status:** offen (Planungsentwurf 16.12.2026, am 20.12.2026 gegen main nachgeprüft) · **Phase:** P115 · **Dauer:** geschätzt 3–5 Entwicklungstage bei erfolgreichem Pilot · **Tracker:** [#1329](https://github.com/securesight-ai/AncientVoid/issues/1329).
 **Abhängigkeit:** [P114](EPIC-P114-sitzungsregeln-skill-vorschlaege.md) in Umsetzung. Erst nach grünem Exit und erneutem Startcheck mit T115.1 beginnen.
 
 Startcheck für die Planung (16.12.2026): Basis main #1316, offene PRs
 #1317–1319, #1326–1328 ohne fachliche Abhängigkeit. Keine PRs übernommen.
 Parallele Indexänderungen geprüft, P115 frei. Vor Baubeginn Notizen-Shell
 und Sessions erneut abgleichen (hubctl ohne Gerätetoken, 401).
+
+Nachprüfung am 20.12.2026 gegen main `861e078d0`, 497 Commits nach #1335:
+
+- P114 hat T114.5, T114.6 und T114.8 bis T114.10 offen, kein PR unterwegs.
+  Der Baubeginn bleibt gesperrt.
+- Der Notizen-Zweig `feat/p50-notizen-shell` liegt vollständig in main.
+- Seit dem Entwurf gelten Frames je App-Instanz (T112.126). Sie stehen im
+  Abschnitt „Architektur und Vertrauen“ und in T115.2.
+- P119 arbeitet seit dem 19.12.2026 an denselben Dateien. #1488 und #1492
+  sind in main. #1496 ändert `app/Dock.tsx`, `app/TabIcon.tsx` und
+  `app/shell/`, für T119.6 liegt ein Worktree bereit. Vor T115.3 und
+  T115.4 diese Dateien erneut gegen P119 abgleichen.
 
 ## 1. Ziel
 
@@ -75,20 +87,39 @@ Installationserkennung oder Erfolgsmeldung nach Übergabe.
 
 ### Architektur und Vertrauen
 
-- PWA-Feature `features/apps/` gemäß [ADR-0146](../docs/adr/0146-feature-schichten-architektur.md).
-  In `app/` die festen Sidebar-Einträge mit dynamischen IDs ergänzen.
-  Eine Route und ein P34-Fensterziel pro App-ID, nie eine URL aus dem Hash starten.
-  Bestehende PopoutShell und Fensterverwaltung um diesen Zieltyp erweitern.
+- PWA-Feature `features/apps/` gemäß [ADR-0146](../docs/adr/0146-feature-schichten-architektur.md)
+  und mit Frame je App-Instanz ([architecture.md](../docs/architecture.md),
+  Abschnitt „Dependency Injection“): `createAppsFeature(deps)` liefert
+  `Provider` und `frame`, Komponenten lesen über `useAppsFrame()`. Das
+  Feature importiert nichts aus `app/`. Die Verdrahtung steht in
+  `app/wire-apps.ts` und meldet sich in `app/wire-frame.ts` an. Vorbild:
+  `features/nyx/application/frame.ts` mit `app/wire-nyx.ts`; der Frame
+  enthält dort schon `openPopout` als Port.
+- Das Seitenmenü ist ein fester Katalog. `app/shell/areas.ts` teilt die
+  Seiten in Bereiche, `app/shell/AreaLinks.tsx`, `app/shell/Sidebar.tsx`
+  und `app/Dock.tsx` lesen daraus. Apps kommen als eigener Bereich `apps`
+  am Ende von `AREAS` dazu und am Handy als Abschnitt im Blatt „Mehr“.
+  `SIDEBAR_ENTRIES` samt Reihenfolge und Sichtbarkeit bleiben, wie sie sind.
+- Eine Route `#/apps/<uuid>` und ein P34-Fensterziel pro App-ID, nie eine
+  URL aus dem Hash starten. Bestehende PopoutShell und Fensterverwaltung um
+  diesen Zieltyp erweitern.
 - Gerätespezifische, versionierte Browserpräferenz mit UUID, Name, Icon-ID,
   Typ, Ziel, Reihenfolge und Sichtbarkeit. Bei jedem Lesen validieren.
   Defekte Einträge einzeln melden und reparierbar machen. Nach Löschen der
   Browserdaten neu einrichten. Kein Hub-Zustand, keine neue Agenten-API.
 - Extern nur HTTPS ohne Zugangsdaten, keine Geheimnisse in URLs, kein
   opener oder Referrer. Einbetten nur für geprüfte, explizit freigegebene
-  fremde Origins. Hub-Origin ausschließen, CSP frame-src eng begrenzen,
-  iframe sandbox und Permissions Policy minimal halten. Keine Hub-Tokens,
-  Sessiondaten oder Fensterbefehle an Fremdseiten. Kein Proxy zum Umgehen
-  von frame-ancestors oder X-Frame-Options.
+  fremde Origins. Hub-Origin ausschließen, iframe sandbox und Permissions
+  Policy minimal halten. Keine Hub-Tokens, Sessiondaten oder Fensterbefehle
+  an Fremdseiten. Kein Proxy zum Umgehen von frame-ancestors oder
+  X-Frame-Options.
+- Keine Dokument-CSP in diesem Epic. Die PWA hat heute keine, weder als
+  Meta in `apps/pwa/index.html` noch als Header in
+  `apps/hub/src/composition/app-static.ts`. Medien-Embeds laden bereits
+  Ursprünge verschiedener Anbieter
+  (`features/media/presentation/StreamingTab.tsx`). Eine Liste `frame-src`
+  müsste sie alle führen und ist eine eigene Aufgabe. Die Begrenzung hier
+  leistet die Zielprüfung vor dem Rendern.
 - „Extern öffnen“ bleibt außerhalb des Frames erreichbar. Ein
   [iframe-load-Ereignis](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe#load_and_error_event_behavior)
   belegt keinen Erfolg. Offline zeigt die Shell den letzten lokalen Stand
@@ -97,14 +128,17 @@ Installationserkennung oder Erfolgsmeldung nach Übergabe.
 ### Verbindliche Regeln für die Umsetzung
 
 1. **Eintrag.** Als lokale diskriminierte Union modellieren. Gemeinsame
-   Felder `id` (UUID), `name` (getrimmt, 1–64 Zeichen), `icon` aus dem
-   vorhandenen Katalog und `visible`. Genau eine Variante je Eintrag:
+   Felder `id` (UUID), `name` (getrimmt, 1–64 Zeichen), `icon` als ID aus
+   `TabIconName` (`app/TabIcon.tsx`) und `visible`. Genau eine Variante je Eintrag:
    `external` mit HTTPS-URL, `embed` mit geprüfter Vorlage und Ziel-URL,
    `obsidian` mit Vault-Name und optionaler Zuordnung zum AncientVoid-Vault.
    Reihenfolge ist die Array-Reihenfolge innerhalb der Gruppe „Apps“.
    Keine frei editierbaren Protokolle, HTML-Icons oder Skripte.
-2. **Speicher.** Format `{version:1, entries:[...]}` je Browserprofil und
-   Hub-Identität. Kein automatischer Import aus Links oder Agentenausgaben.
+2. **Speicher.** Format `{version:1, entries:[...]}` im localStorage unter
+   `ancientvoid.apps.v1`, wie die übrigen Geräteeinstellungen. Ein
+   Browserprofil, ein Hub: Der Hub liefert die PWA von seinem eigenen
+   Ursprung, die PWA ruft die API relativ auf, der Ursprung trennt die
+   Speicher. Kein automatischer Import aus Links oder Agentenausgaben.
    Fehlender Schlüssel ergibt eine leere Liste ohne leere Menügruppe.
    Doppelte IDs nach dem ersten gültigen Eintrag überspringen und melden.
    Unbekannte Version unverändert lassen. Bei Schreibfehler bleibt der letzte
@@ -115,10 +149,16 @@ Installationserkennung oder Erfolgsmeldung nach Übergabe.
    Funktion verwenden. Mit URL-Parser prüfen, keine Präfixvergleiche.
    Keine Userinfo, Steuerzeichen oder aktiven URI-Schemata. Für den Pilot
    nur die konfigurierte HTTPS-Origin inklusive Port mit Startpfad `/`,
-   ohne Query und Fragment. Freigabe durch Betreiber über Deployment-Konfiguration,
-   nie durch das Formular. Fehlt die Freigabe, ist nur extern möglich.
-   Keine globale CSP-Aufweichung. Hub-Cookies dürfen die App-Origin nicht
-   erreichen. Keine serverseitigen URL-Abrufe. Symbole lokal beziehen.
+   ohne Query und Fragment. Die Freigabe steht in der Bauzeit-Variable
+   `VITE_AV_EMBED_ORIGINS`, Ursprünge mit Komma getrennt. Vorbild ist
+   `VITE_AV_ENTRY_ORIGIN` in `features/session/presentation/SessionBanners.tsx`
+   (Bauschritt in `docs/zugaenge-vermittler.md`). Der Betreiber gibt frei,
+   nie das Formular. Die reine Funktion bekommt die Liste als Argument,
+   ungültige Listeneinträge überspringen und melden. Fehlt die Freigabe,
+   ist nur extern möglich. Freigabe ändern oder entfernen heißt neu bauen.
+   Keine CSP aufweichen, auch keine bestehende. Hub-Cookies dürfen die
+   App-Origin nicht erreichen. Keine serverseitigen URL-Abrufe. Symbole
+   lokal beziehen.
 4. **Fenster.** `#/apps/<uuid>` und Fensterziel `{kind:"app", appId}`
    nur für Einbettungen. Unbekannte IDs, Links und native Ziele im Hash
    lösen keine externe Navigation aus. P34-Kanal ausschließlich zwischen
@@ -126,6 +166,10 @@ Installationserkennung oder Erfolgsmeldung nach Übergabe.
    bestätigt nur die Shell. Bei ausbleibender Bestätigung, Reload oder
    geschlossenem Hauptfenster bleibt der erreichbare Editor bedienbar.
    Zurückholen öffnet bei Bedarf die Hauptansicht aus einer Nutzeraktion.
+   „In eigenes Fenster“ ruft `openPopout` aus `app/windows/windows.ts` und
+   erhält `opened`, `focused` oder `blocked`. `focused` meldet der zweite
+   Klick. Bei `blocked` bleibt die App-Seite offen und bietet den Knopf
+   erneut an.
 5. **Obsidian.** Nur bewusster Klick. Beispiel für Vault „Mein Team“ und
    Datei „Plan/A & B.md“ ist
    `obsidian://open?vault=Mein%20Team&file=Plan%2FA%20%26%20B.md`.
@@ -150,22 +194,45 @@ Pfade beziehen sich auf den Planungsstand und sind vor dem Edit zu prüfen.
   Wechsel oder fehlendem Testzugang hier stoppen und Entscheidung einholen.
 - [ ] **T115.2 Einstellungen** (K10, AC 2–3). Zuerst ungültige Einträge
   und Speicherfehler in `apps/pwa/test/features/apps/` testen. Danach
-  Modell, Speicheradapter und Formular unter `apps/pwa/src/features/apps/`.
+  Modell, Speicheradapter und Formular unter `apps/pwa/src/features/apps/`,
+  mit Frame und Verdrahtung wie im Abschnitt „Architektur und Vertrauen“.
   `features/settings/presentation/SidebarSettings.tsx` als Vorbild nutzen.
+  Das Vorbild liest die Shell nur über seinen Frame (`useSettingsFrame()`);
+  Apps machen dasselbe über `useAppsFrame()`.
   Umordnen auch per Tastatur, Beschriftungen über bestehende i18n.
+  Mit dem Ordner `features/apps` wird `apps/pwa/test/guide-inventory.test.ts`
+  rot. Im selben PR anlegen: die Zeile `feature:apps` in
+  `docs/guide/inventory.md` mit `apps-settings` als letzter Zelle, die
+  Überschrift `### feature:apps` in `docs/guide/README.md` und
+  `e2e/specs/apps-settings.spec.ts` mit dem ersten Fall. Die neue Gruppe
+  in die `GROUPS`-Liste von `e2e/specs/settings-layout.spec.ts` eintragen.
   AC 2 zunächst im Formular prüfen, Menüprüfung in T115.3 ergänzen.
-- [ ] **T115.3 Öffnen** (K10, AC 2, 4–5). Unter `apps/pwa/src/`
-  `app/shell/sidebar.ts`, `app/shell/Sidebar.tsx` und `app/route.ts`
-  anbinden. Vor dem Rendern Ziel prüfen. Zwei lokale Test-Origins mit
-  erlaubter und verweigerter Einbettung verwenden. Bestehende Menüsortierung
-  und Notizen beibehalten. Native Vorlage erst mit T115.5 sichtbar machen.
+- [ ] **T115.3 Öffnen** (K10, AC 2, 4–5). Unter `apps/pwa/src/` den
+  Bereich `apps` in `app/shell/areas.ts` anlegen und in
+  `app/shell/AreaLinks.tsx`, `app/shell/Sidebar.tsx`, `app/Dock.tsx` und
+  `app/route.ts` anbinden. `Sidebar.tsx` und `Dock.tsx` suchen Einträge in
+  `SIDEBAR_ENTRIES` ohne Rückfall; App-IDs liegen dort nicht.
+  `apps/pwa/test/app/shell/areas.test.ts` zählt dann sechs Bereiche,
+  `apps/pwa/test/app/route.test.ts` prüft die neue Route. Vor dem Rendern
+  Ziel prüfen. Als Test-Origins `https://draw.example` (freigegeben) und
+  `https://draw.example.evil` über `page.route` ausliefern, ohne Server
+  und Port (Muster: `e2e/specs/zugaenge-hinweis.spec.ts`). Bestehende
+  Menüsortierung und Notizen beibehalten. Native Vorlage erst mit T115.5
+  sichtbar machen.
 - [ ] **T115.4 Fenster** (K10, AC 1, 5–6). `app/windows/protocol.ts`,
   `windows.ts`, `PopoutShell.tsx` im selben Ordner und
-  `app/use-popout-windows.ts` anschließen. Bestehende Fenster nicht
-  duplizieren. Speicherprobe aus T115.1 mit finaler Oberfläche wiederholen.
+  `app/use-popout-windows.ts` anschließen. In `protocol.ts` sind es vier
+  Stellen: `WindowTarget`, `targetKey`, `popoutUrl` und `parseTarget`.
+  Am Handy das Fenster-Subjekt in `app/windows/phone-windows.ts`
+  (`subjectOf`) anbinden; vorher den Stand von P119.7 ansehen. Bestehende
+  Fenster nicht duplizieren. Speicherprobe aus T115.1 mit finaler
+  Oberfläche wiederholen.
 - [ ] **T115.5 Obsidian** (AC 7). URI-Builder separat testen, danach
-  Vorlage und Dateiaktion in der Notizenansicht verbinden. In Playwright
-  Übergabe am Öffnungsaufruf aufzeichnen, keine lokale Installation voraussetzen.
+  Vorlage und Dateiaktion in der Notizenansicht verbinden. Die Notizen
+  sind das Feature `apps/pwa/src/features/vault/`; Dateien öffnet
+  `openFile` in `presentation/VaultPane.tsx`, die Kopfleiste ist
+  `VaultToolbar.tsx`. In Playwright Übergabe am Öffnungsaufruf
+  aufzeichnen, keine lokale Installation voraussetzen.
 - [ ] **T115.6 Abnahme** (K10, AC 1–7). Funktionsinventar und Einrichtung
   inklusive Updates und Entfernen der Freigabe dokumentieren. Gezielte
   Regressionen in `e2e/specs/windows.spec.ts` und `e2e/specs/vault.spec.ts`
@@ -204,8 +271,11 @@ Pfade beziehen sich auf den Planungsstand und sind vor dem Edit zu prüfen.
   Einbettung scheitern. `javascript:`, `data:`, `file:` und
   `obsidian://new` auch als externe Eingabe ablehnen. Vor einem Klick
   null Netzwerkanfragen an die App-Origin nachweisen.
-- In der Embed-Spec eine echte Antwort mit `frame-ancestors 'none'`
-  ausliefern. Auf den bedienbaren externen Weg prüfen. Keine fremden
+- Der E2E-Bau in `e2e/support/global-setup.ts` setzt
+  `VITE_AV_EMBED_ORIGINS=https://draw.example` fest. Die Specs beantworten
+  beide Origins über `page.route`, ohne Server und Port.
+- In der Embed-Spec `https://draw.example` mit `frame-ancestors 'none'`
+  beantworten. Auf den bedienbaren externen Weg prüfen. Keine fremden
   DOM-Inhalte auslesen und keine Wartezeit als Fehlererkennung verwenden.
 - In der Window-Spec Popup-Rückgabe null, zweiten Klick, Schließen,
   Reload und Rückkehr prüfen. Bei 360 × 800 und 1440 × 900 sind
