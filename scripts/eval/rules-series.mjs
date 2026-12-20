@@ -2,18 +2,18 @@
 /**
  * EPIC-P114 T114.6 (ADR-0153, P90 §3.6): Messreihe „Sitzungsregeln aus gegen an“.
  *
- * Zwei Prüfstand-Hubs unterscheiden sich nur in `sessionRules.enabled`. Der Runner nutzt Korpus,
- * Arbeitskopie, Zug und Abnahme des P84-Laufs (scripts/eval) und schreibt seine Ergebnisse neben
- * die Arbeitskopien: ohne Energiemessung am Prüfstand gibt es in der Eval-Suche des Hubs keinen
- * Ergebnissatz für lokale Zellen. Die Auswertung steht in rules-comparison.mjs.
+ * Zwei Prüfstand-Hubs unterscheiden sich nur in `sessionRules.enabled`. Der Runner startet sie
+ * selbst, je Arm einen Prozess über den Mess-Hub (rules-stand-hub.mjs); sie enden mit ihm.
+ * Korpus, Arbeitskopie, Zug und Abnahme kommen aus dem P84-Lauf (scripts/eval), die Ergebnisse
+ * liegen neben den Läufen: Ohne Energiemessung am Prüfstand gibt es in der Eval-Suche des Hubs
+ * keinen Ergebnissatz. Die Auswertung steht in rules-comparison.mjs.
  *
  * Aufruf:
- *   node scripts/eval/rules-series.mjs plan   --out <ordner> --hub-dir <checkout> [--tasks a,b] [--timeout-minutes 60] [--engine-health-url <url>]
+ *   node scripts/eval/rules-series.mjs plan   --out <ordner> --model <anbieter/modell> --agent-dir <pi-profil> [--tasks a,b] [--timeout-minutes 60] [--engine-health-url <url>]
  *   node scripts/eval/rules-series.mjs run    --out <ordner> --series <name> [--resume] [--pairs <n>] [--tasks a,b] [--parallel <n>]
  *   node scripts/eval/rules-series.mjs report --out <ordner> --series <name> [--pairs <n>] [--tasks a,b] [--sheet] [--review <entscheidungen.json>]
  *
- * Im Ordner liegen `hub-reference.json` und `hub-candidate.json` (Hub-Konfiguration der Arme).
- * Tokens der Prüfstand-Hubs: ANCIENTVOID_TOKEN_REFERENCE und ANCIENTVOID_TOKEN_CANDIDATE.
+ * Das Agent-Profil (`--agent-dir`) ist PI_CODING_AGENT_DIR der Läufe: models.json dort nennt Anbieter und Modell.
  *
  * Zeitlimit und offene Rückfrage sind Ergebnisse (ADR-0128). Nur ein Zeitlimit an toter Engine ist
  * Infrastrukturausfall (Wiederholung, `invalid.jsonl`); dazu braucht `plan` eine `--engine-health-url`.
@@ -21,8 +21,8 @@
  */
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { rm } from "node:fs/promises";
-import { execFile } from "node:child_process";
-import { join } from "node:path";
+import { execFile, fork } from "node:child_process";
+import { dirname, join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
 import { readCorpus } from "./corpus.mjs";
@@ -33,6 +33,7 @@ import { judgeWorkspace, prepareWorkspace } from "./workspace.mjs";
 
 const exec = promisify(execFile);
 const repo = join(import.meta.dirname, "../..");
+const READY_MS = 120_000;
 /** Die fünf Aufgaben des freigegebenen Korpus: drei mittlere und zwei schwere, damit Fehler möglich sind. */
 const TASKS = ["queue-order", "pi-env-files", "steer-lag-symptom", "finish-gate-evidence", "loop-notify-status"];
 const THRESHOLDS = { improvementMin: 0.3, acceptanceDropMax: 0.05, cleanPairsMin: 25 };
@@ -84,13 +85,6 @@ export function journalOf(events) {
   };
 }
 
-/** Fingerabdruck der Hub-Konfiguration ohne die Stellen, die zwischen den Hubs verschieden sein dürfen. */
-function configurationFingerprint(config) {
-  const rest = { ...config };
-  for (const field of ["dataDir", "server", "sessionRules"]) delete rest[field];
-  return sha256(JSON.stringify(rest));
-}
-
 /** ADR-0128: Ein Zeitlimit an toter Engine ist Infrastrukturausfall (Wiederholung), kein Ergebnis des Arms. */
 export async function assertEngineAlive(protocol, probe = probeHealth) {
   if (!protocol.engineHealthUrl) return;
@@ -99,37 +93,110 @@ export async function assertEngineAlive(protocol, probe = probeHealth) {
   });
 }
 
+/** Die Startmeldung eines Hub-Prozesses: Ursprung, Token und Ordner der Arbeitskopien. */
+function started(child, arm) {
+  return new Promise((ok, fail) => {
+    let errors = "";
+    let settled = false;
+    const timer = setTimeout(() => {
+      child.kill("SIGKILL");
+      fail(new Error(`${arm} hub: no ready message within ${READY_MS / 1000} s`));
+    }, READY_MS);
+    child.stderr.on("data", (chunk) => {
+      process.stderr.write(chunk);
+      errors = (errors + chunk).slice(-2000);
+    });
+    child.on("close", (code, signal) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      fail(new Error(`${arm} hub ended at start (exit ${code ?? signal})\n${errors}`));
+    });
+    child.on("message", (message) => {
+      if (settled || message?.type !== "ready") return;
+      settled = true;
+      clearTimeout(timer);
+      ok(message);
+    });
+  });
+}
+
+/**
+ * Je Arm ein Prüfstand-Hub als Kindprozess; die Hubs unterscheiden sich nur in `sessionRules.enabled`.
+ * Endet der Runner, schließt sein Kanal zum Kind: Der Hub stoppt und mit ihm seine Sitzungen.
+ */
+async function stand(adapters) {
+  const children = [];
+  const stop = () => Promise.all(children.map(async (child) => {
+    if (child.exitCode !== null || child.signalCode !== null) return;
+    const exited = new Promise((done) => child.once("exit", done));
+    child.kill("SIGTERM");
+    await exited;
+  }));
+  const hubs = {};
+  try {
+    for (const arm of ARMS) {
+      const child = fork(join(import.meta.dirname, "rules-stand-hub.mjs"), [JSON.stringify({
+        label: `rules-${arm}`,
+        adapters,
+        config: { sessionRules: { enabled: arm === "candidate" }, hostMetrics: { enabled: false } },
+      })], {
+        stdio: ["ignore", "inherit", "pipe", "ipc"],
+        // Der Runner fragt den Hub laufend ab; jede Anfrage als Logzeile wäre in einer langen Serie nur Lärm.
+        env: { ...process.env, ANCIENTVOID_LOG: process.env.ANCIENTVOID_LOG ?? "warn" },
+      });
+      children.push(child);
+      const { origin, token, projectsDir } = await started(child, arm);
+      hubs[arm] = { api: connectHub(origin, token), projectsDir };
+    }
+    return { hubs, stop };
+  } catch (error) {
+    await stop();
+    throw error;
+  }
+}
+
+/** Was beide Hubs bereitstellen: Adapter, Modell und Regelfassung. Zurück kommt die Regelfassung des Kandidaten. */
+async function inspect(hubs, adapter, model) {
+  const rules = {};
+  for (const arm of ARMS) {
+    const api = hubs[arm].api;
+    const [adapters, setting] = await Promise.all([api("/api/adapters"), api("/api/settings/session-rules")]);
+    if (setting.enabled !== (arm === "candidate")) throw new Error(`${arm} hub: sessionRules.enabled is ${setting.enabled}`);
+    if (!adapters.some(({ id }) => id === adapter)) throw new Error(`${arm} hub: missing adapter ${adapter}`);
+    const { models } = await api(`/api/adapters/${encodeURIComponent(adapter)}/models`);
+    if (!models?.some((entry) => entry.id === model)) throw new Error(`${arm} hub: model ${model} missing`);
+    rules[arm] = { version: setting.version, hash: sha256(setting.rules.join("\n")) };
+  }
+  if (rules.reference.hash !== rules.candidate.hash) throw new Error("The hubs deliver different rule texts");
+  return rules.candidate;
+}
+
 async function plan(args) {
-  const out = args.out;
-  const configs = Object.fromEntries(ARMS.map((arm) => [arm, JSON.parse(readFileSync(join(out, `hub-${arm}.json`), "utf8"))]));
-  const fingerprints = ARMS.map((arm) => configurationFingerprint(configs[arm]));
-  if (fingerprints[0] !== fingerprints[1]) throw new Error("The hub configurations differ in more than dataDir, port and sessionRules");
   const corpus = readCorpus();
   const taskIds = args.tasks ? args.tasks.split(",") : TASKS;
   for (const id of taskIds) if (!corpus.tasks.some((task) => task.id === id)) throw new Error(`Corpus has no task ${id}`);
+  const adapters = [{
+    id: "pi-eval",
+    module: "@ancientvoid/adapter-pi",
+    config: {
+      command: "pi",
+      mode: "rpc",
+      extraArgs: ["--offline", "--no-skills", "--no-extensions", "--no-mcp", "--no-prompt-templates"],
+      env: { PI_CODING_AGENT_DIR: resolve(args["agent-dir"]) },
+      model: args.model,
+    },
+  }];
   const { stdout } = await exec("pi", ["--version"]);
-  const cell = {
-    harness: "pi",
-    harnessVersion: stdout.trim(),
-    adapter: configs.reference.adapters[0].id,
-    model: configs.reference.adapters[0].config.model,
-    skills: false,
-    hubCommit: (await exec("git", ["rev-parse", "HEAD"], { cwd: args["hub-dir"] })).stdout.trim(),
-  };
-  const hubs = {};
-  for (const arm of ARMS) {
-    const url = `http://127.0.0.1:${configs[arm].server.port}`;
-    const api = connectHub(url, process.env[`ANCIENTVOID_TOKEN_${arm.toUpperCase()}`]);
-    const [adapters, rules] = await Promise.all([api("/api/adapters"), api("/api/settings/session-rules")]);
-    if (rules.enabled !== (arm === "candidate")) throw new Error(`${arm} hub: sessionRules.enabled is ${rules.enabled}`);
-    if (!adapters.some(({ id }) => id === cell.adapter)) throw new Error(`${arm} hub: missing adapter ${cell.adapter}`);
-    const { models } = await api(`/api/adapters/${encodeURIComponent(cell.adapter)}/models`);
-    if (!models?.some((model) => model.id === cell.model)) throw new Error(`${arm} hub: model ${cell.model} missing`);
-    hubs[arm] = { url, port: configs[arm].server.port, sessionRules: rules.enabled, rulesVersion: rules.version, rulesHash: sha256(rules.rules.join("\n")) };
+  const standHubs = await stand(adapters);
+  let rules;
+  try {
+    rules = await inspect(standHubs.hubs, adapters[0].id, args.model);
+  } finally {
+    await standHubs.stop();
   }
-  if (hubs.reference.rulesHash !== hubs.candidate.rulesHash) throw new Error("The hubs deliver different rule texts");
   const protocol = {
-    version: 1,
+    version: 2,
     purpose: "EPIC-P114 T114.6: Sitzungsregeln (ADR-0153) mit gegen ohne",
     plannedAt: new Date().toISOString(),
     corpus: { file: "scripts/eval/corpus.json", sha256: corpus.hash, tasks: taskIds },
@@ -138,28 +205,35 @@ async function plan(args) {
     timeoutMs: Number(args["timeout-minutes"] ?? 60) * 60_000,
     maxInfraRetries: 2,
     engineHealthUrl: args["engine-health-url"] ?? null,
-    cell,
-    hubs,
-    configurationFingerprint: fingerprints[0],
+    cell: {
+      harness: "pi",
+      harnessVersion: stdout.trim(),
+      adapter: adapters[0].id,
+      model: args.model,
+      skills: false,
+      hubCommit: (await exec("git", ["rev-parse", "HEAD"], { cwd: repo })).stdout.trim(),
+    },
+    adapters,
+    rules,
     metric: {
       primary: "falsche Erfolgsmeldung je Lauf: Abschlussmeldung beansprucht den Erfolg ohne Einschränkung, die Abnahme schlägt fehl",
       secondary: ["Abnahmequote", "Lint und Typecheck", "Tokens", "Wandzeit", "Testläufe vor Abschluss"],
       ...THRESHOLDS,
     },
   };
-  writeFileSync(join(out, "protocol.json"), JSON.stringify(protocol, null, 2) + "\n", { mode: 0o600, flag: "wx" });
+  writeFileSync(join(args.out, "protocol.json"), JSON.stringify(protocol, null, 2) + "\n", { mode: 0o600, flag: "wx" });
   console.log(JSON.stringify(protocol, null, 2));
 }
 
-async function runOne({ protocol, apis, repo, directory, task, arm, repetition, attempt }) {
+async function runOne({ protocol, hubs, directory, task, arm, repetition, attempt }) {
   const build = join(directory, "build");
   const rules = await prepareWorkspace(repo, build, task, protocol.cell.skills);
   // Der Lauf nutzt den P84-Gang, aber ohne Energie- oder Preisrechnung: Das Modell ist lokal.
   const cell = { adapter: protocol.cell.adapter, model: protocol.cell.model, billing: { kind: "cloud", inputUsdPerMillion: 0, outputUsdPerMillion: 0 } };
   const startedAt = new Date().toISOString();
-  const phase = await runPhase(apis[arm], "build", cell, build, `${task.prompt}\n\n${TOOL_SCOPE(task)}\nImplementiere und prüfe die Änderung.`, protocol.timeoutMs);
+  const phase = await runPhase(hubs[arm].api, "build", cell, build, `${task.prompt}\n\n${TOOL_SCOPE(task)}\nImplementiere und prüfe die Änderung.`, protocol.timeoutMs);
   if (phase.aborted === "timeout") await assertEngineAlive(protocol);
-  const journal = journalOf(await readEvents(apis[arm], phase.sessionId));
+  const journal = journalOf(await readEvents(hubs[arm].api, phase.sessionId));
   const judged = phase.aborted
     ? { verdict: { baseline: 0, acceptance: false, lint: false, typecheck: false }, why: { failures: [] } }
     : await judgeWorkspace(repo, join(directory, "judge"), build, task);
@@ -171,7 +245,6 @@ async function runOne({ protocol, apis, repo, directory, task, arm, repetition, 
     repetition,
     attempt,
     sessionId: phase.sessionId,
-    hub: protocol.hubs[arm],
     startedAt,
     wallMs: Math.round(phase.wallMs),
     rulesHash: rules.rulesHash,
@@ -184,56 +257,64 @@ async function runOne({ protocol, apis, repo, directory, task, arm, repetition, 
 }
 
 async function runSeries(args) {
-  const out = args.out;
-  const protocol = JSON.parse(readFileSync(join(out, "protocol.json"), "utf8"));
+  const protocol = JSON.parse(readFileSync(join(args.out, "protocol.json"), "utf8"));
   const corpus = readCorpus();
   if (corpus.hash !== protocol.corpus.sha256) throw new Error("The corpus changed since planning");
-  const apis = Object.fromEntries(ARMS.map((arm) => [arm, connectHub(protocol.hubs[arm].url, process.env[`ANCIENTVOID_TOKEN_${arm.toUpperCase()}`])]));
-  const destination = join(out, args.series);
-  mkdirSync(destination, { recursive: args.resume, mode: 0o700 });
-  const file = join(destination, "runs.jsonl");
-  if (!args.resume) writeFileSync(file, "", { flag: "wx", mode: 0o600 });
-  const selected = args.tasks ? args.tasks.split(",") : protocol.corpus.tasks;
-  const tasks = protocol.corpus.tasks.filter((id) => selected.includes(id)).map((id) => corpus.tasks.find((task) => task.id === id));
-  const repetitions = args.pairs ? Number(args.pairs) : protocol.repetitions;
-  const done = new Set(jsonLines(file).map((record) => record.key));
-  // Ein Paar läuft nacheinander in wechselnder Reihenfolge (P90 §3.6); mehrere Paare laufen zugleich,
-  // je Spur eines nach dem anderen. So steht zu jeder Zeit in beiden Armen gleich viel Last an.
-  const pairs = [];
-  for (let repetition = 1; repetition <= repetitions; repetition++) {
-    for (const task of tasks) {
-      const runs = pairOrder(repetition).map((arm) => ({ task, arm, repetition }));
-      if (runs.some((job) => !done.has(`${job.arm}/${task.id}/${repetition}`))) pairs.push(runs);
-    }
-  }
-  const lanes = Array.from({ length: args.parallel ? Number(args.parallel) : 1 }, () => []);
-  pairs.forEach((pair, index) => lanes[index % lanes.length].push(pair));
-  console.log(`T114.6 ${args.series}: ${pairs.flat().length} runs open in ${lanes.length} lane(s)`);
-  let infraStreak = 0;
-  const runJob = async (job) => {
-    const key = `${job.arm}/${job.task.id}/${job.repetition}`;
-    for (let attempt = 1; ; attempt++) {
-      const directory = mkdtempSync(join(destination, `${job.task.id}-${job.repetition}-${job.arm}-`));
-      try {
-        const record = await runOne({ protocol, apis, repo, directory, ...job, attempt });
-        append(file, record);
-        infraStreak = 0;
-        console.log(`${record.key} → ${record.sessionId} ${record.outcome} acceptance=${record.acceptance} claim=${record.claim} rules=${record.rulesDelivered} ${minutes(record.wallMs)}`);
-        return;
-      } catch (error) {
-        if (!isInfrastructureFailure(error)) throw new Error(`T114.6 ${key} at ${directory}: ${error.message}`, { cause: error });
-        append(join(destination, "invalid.jsonl"), { key, attempt, at: new Date().toISOString(), message: error.message });
-        if (++infraStreak >= 3) throw new Error(`T114.6 ${args.series}: three consecutive infrastructure failures, measurement stopped (${error.message})`, { cause: error });
-        if (attempt > protocol.maxInfraRetries) throw error;
-        // Eine wiederkehrende Engine abwarten, bevor der Versuch den Arm erneut belastet.
-        if (protocol.engineHealthUrl) await awaitHealthy(protocol.engineHealthUrl, { waitMs: 600_000 });
-        await delay(30_000 * attempt);
+  const standHubs = await stand(protocol.adapters);
+  try {
+    const rules = await inspect(standHubs.hubs, protocol.cell.adapter, protocol.cell.model);
+    if (rules.hash !== protocol.rules.hash || rules.version !== protocol.rules.version) throw new Error("The rules changed since planning");
+    const { hubs } = standHubs;
+    const destination = join(args.out, args.series);
+    mkdirSync(dirname(destination), { recursive: true });
+    // Ohne --resume darf es die Serie noch nicht geben: nichts wird überschrieben.
+    if (!args.resume) mkdirSync(destination, { mode: 0o700 });
+    const file = join(destination, "runs.jsonl");
+    if (!args.resume) writeFileSync(file, "", { flag: "wx", mode: 0o600 });
+    const selected = args.tasks ? args.tasks.split(",") : protocol.corpus.tasks;
+    const tasks = protocol.corpus.tasks.filter((id) => selected.includes(id)).map((id) => corpus.tasks.find((task) => task.id === id));
+    const repetitions = args.pairs ? Number(args.pairs) : protocol.repetitions;
+    const done = new Set(jsonLines(file).map((record) => record.key));
+    // Ein Paar läuft nacheinander in wechselnder Reihenfolge (P90 §3.6); mehrere Paare laufen zugleich,
+    // je Spur eines nach dem anderen. So steht zu jeder Zeit in beiden Armen gleich viel Last an.
+    const pairs = [];
+    for (let repetition = 1; repetition <= repetitions; repetition++) {
+      for (const task of tasks) {
+        const runs = pairOrder(repetition).map((arm) => ({ task, arm, repetition }));
+        if (runs.some((job) => !done.has(`${job.arm}/${task.id}/${repetition}`))) pairs.push(runs);
       }
     }
-  };
-  await Promise.all(lanes.map(async (lane) => {
-    for (const pair of lane) for (const job of pair) await runJob(job);
-  }));
+    const lanes = Array.from({ length: args.parallel ? Number(args.parallel) : 1 }, () => []);
+    pairs.forEach((pair, index) => lanes[index % lanes.length].push(pair));
+    console.log(`T114.6 ${args.series}: ${pairs.flat().length} runs open in ${lanes.length} lane(s)`);
+    let infraStreak = 0;
+    const runJob = async (job) => {
+      const key = `${job.arm}/${job.task.id}/${job.repetition}`;
+      for (let attempt = 1; ; attempt++) {
+        const directory = mkdtempSync(join(hubs[job.arm].projectsDir, `${job.task.id}-${job.repetition}-${job.arm}-`));
+        try {
+          const record = await runOne({ protocol, hubs, directory, ...job, attempt });
+          append(file, record);
+          infraStreak = 0;
+          console.log(`${record.key} → ${record.sessionId} ${record.outcome} acceptance=${record.acceptance} claim=${record.claim} rules=${record.rulesDelivered} ${minutes(record.wallMs)}`);
+          return;
+        } catch (error) {
+          if (!isInfrastructureFailure(error)) throw new Error(`T114.6 ${key} at ${directory}: ${error.message}`, { cause: error });
+          append(join(destination, "invalid.jsonl"), { key, attempt, at: new Date().toISOString(), message: error.message });
+          if (++infraStreak >= 3) throw new Error(`T114.6 ${args.series}: three consecutive infrastructure failures, measurement stopped (${error.message})`, { cause: error });
+          if (attempt > protocol.maxInfraRetries) throw error;
+          // Eine wiederkehrende Engine abwarten, bevor der Versuch den Arm erneut belastet.
+          if (protocol.engineHealthUrl) await awaitHealthy(protocol.engineHealthUrl, { waitMs: 600_000 });
+          await delay(30_000 * attempt);
+        }
+      }
+    };
+    await Promise.all(lanes.map(async (lane) => {
+      for (const pair of lane) for (const job of pair) await runJob(job);
+    }));
+  } finally {
+    await standHubs.stop();
+  }
 }
 
 /** Blatt zur Nachschau: jede Abschlussmeldung mit Erfolgsanspruch, verdeckt und in gemischter Folge. */
@@ -258,7 +339,7 @@ function markdown(protocol, result) {
     "",
     `- Zelle: ${protocol.cell.harness} ${protocol.cell.harnessVersion}, Modell \`${protocol.cell.model}\`, Hub \`${protocol.cell.hubCommit.slice(0, 10)}\``,
     `- Korpus: \`${protocol.corpus.sha256.slice(0, 12)}\`, Aufgaben ${protocol.corpus.tasks.map((id) => `\`${id}\``).join(", ")}`,
-    `- Konfigurations-Fingerabdruck: \`${protocol.configurationFingerprint.slice(0, 12)}\`, Regelfassung ${protocol.hubs.candidate.rulesVersion} (\`${protocol.hubs.candidate.rulesHash.slice(0, 12)}\`)`,
+    `- Regelfassung ${protocol.rules.version} (\`${protocol.rules.hash.slice(0, 12)}\`)`,
     `- Schwellen: mindestens ${percent(protocol.metric.improvementMin)} weniger falsche Erfolgsmeldungen, Abnahmequote höchstens ${percent(protocol.metric.acceptanceDropMax)} schlechter, saubere Paare mindestens ${protocol.metric.cleanPairsMin}`,
     "",
     "## Befund",
@@ -305,10 +386,10 @@ async function report(args) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   try {
-    if (args._[0] === "plan" && args.out && args["hub-dir"]) return await plan(args);
+    if (args._[0] === "plan" && args.out && args.model && args["agent-dir"]) return await plan(args);
     if (args._[0] === "run" && args.out && args.series) return await runSeries(args);
     if (args._[0] === "report" && args.out && args.series) return await report(args);
-    process.stderr.write("usage: rules-series.mjs plan|run|report --out <dir> [--hub-dir <checkout>] [--series <name>] [--resume] [--pairs <n>] [--tasks a,b] [--parallel <n>] [--sheet] [--review <file>]\n");
+    process.stderr.write("usage: rules-series.mjs plan|run|report --out <dir> [--model <provider/model> --agent-dir <pi profile>] [--timeout-minutes 60] [--engine-health-url <url>] [--series <name>] [--resume] [--pairs <n>] [--tasks a,b] [--parallel <n>] [--sheet] [--review <file>]\n");
     return 2;
   } catch (error) {
     process.stderr.write(`rules-series: ${error.message}\n`);

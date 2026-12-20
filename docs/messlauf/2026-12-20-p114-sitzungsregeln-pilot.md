@@ -41,10 +41,13 @@ Prüfstand-Hubs unterscheiden sich nur in `sessionRules.enabled`.
 
 - Agent pi 1.10.0 im RPC-Modus, Modell
   `evo-local/halogen-qwen3.8-flash-next-uncensored-iq4xs` am Evo. Der Lauf kostet 0 USD.
-- Hub `ad00fbeb2c`. Beide Hubs haben bis auf Datenordner, Port und `sessionRules.enabled`
-  dieselbe Konfiguration (Fingerabdruck `4d7926b39c3d`): keine Skills, leere
-  Discovery-Ordner, kein Player, keine Host-Metriken.
-- Werkzeug: `scripts/eval/rules-series.mjs` plant, fährt und wertet aus;
+- Der Pilot lief mit zwei von Hand konfigurierten Hubs (`ad00fbeb2c`; gleiche Konfiguration
+  bis auf Datenordner, Port und `sessionRules.enabled`, Fingerabdruck `4d7926b39c3d`).
+- Für die Serie startet der Runner die Hubs selbst: je Arm ein Prozess über den Mess-Hub
+  (`scripts/messlauf-hub.mjs`), ohne Skills, mit leeren Discovery-Ordnern, ohne Player. Sie
+  enden mit dem Runner, deshalb läuft nach einem Abbruch keine Sitzung weiter.
+- Werkzeug: `scripts/eval/rules-series.mjs` plant, fährt und wertet aus und startet dabei
+  die beiden Hubs (`rules-stand-hub.mjs`, je Arm ein Prozess);
   `scripts/eval/rules-comparison.mjs` paart, misst und befindet. `plan` schreibt das
   Protokoll einmalig, ein zweiter Aufruf überschreibt es nicht.
 
@@ -86,11 +89,30 @@ Zwei Ergebnisse für die Serie:
 
 - Die Freigabe der Dauer durch den Nutzer. Die Schätzung im Antrag war 6 bis 10 Stunden
   gewesen.
-- Danach: `plan` mit 60 Minuten und Engine-Adresse, Serie fahren, Nachschau, Befund als
-  datiertes Protokoll für AC-P114-6.
+- Danach die Serie in drei Schritten. `<pi-profil>` ist ein Ordner mit `models.json`: Anbieter
+  `evo-local`, `baseUrl` ist die Adresse von `av-zugang url evo-qwen` plus `/v1`,
+  `api` ist `openai-completions`, `apiKey` ist `none`.
+
+```bash
+node scripts/eval/rules-series.mjs plan --out <ordner> --model evo-local/halogen-qwen3.8-flash-next-uncensored-iq4xs --agent-dir <pi-profil> --engine-health-url http://127.0.0.1:8197/v1/models
+node scripts/eval/rules-series.mjs run --out <ordner> --series sitzungsregeln-1
+node scripts/eval/rules-series.mjs report --out <ordner> --series sitzungsregeln-1 --sheet
+```
+
+- Nach der Serie: Nachschau der Abschlussmeldungen, dann der Befund als datiertes Protokoll
+  für AC-P114-6.
 
 ## Prüfungen
 
 `npx vitest run scripts/eval/rules-comparison.test.mjs scripts/eval/rules-series.test.mjs`
 (19 Tests): Metrik und Paarung, Abbrüche als Ergebnisse, Nachschau, tote Engine als
 Infrastruktur, Journal. Der Pilot wurde mit dem Stand nach den Korrekturen neu ausgewertet.
+
+Am selbstaufbauenden Prüfstand live gefahren (pi, lokales Modell):
+
+- `plan` startet beide Hubs, prüft sie und stoppt sie ohne Reste. Ein Modell, das der Hub
+  nicht kennt, wird laut abgelehnt.
+- `run` mit einem Paar und drei Minuten Zeitlimit: Beide Arme brechen ab, die Regeln waren
+  nur im Kandidaten zugestellt. `report` wertet die Serie aus.
+- Stirbt der Runner durch SIGKILL, stoppen die Hubs ihre laufende Sitzung und entfernen
+  ihren Ordner. Geprüft mit laufender pi-Sitzung und voller Arbeitskopie im Ordner.
