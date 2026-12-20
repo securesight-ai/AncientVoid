@@ -137,7 +137,7 @@ test.describe("?-Kürzelübersicht (EPIC-P51 T51.7, aus T43.6 gezogen)", () => {
     const title = sheet.getByText("Tastatur-Kürzel", { exact: true });
     await expect(close).toBeVisible();
     await expect(title).toBeVisible();
-    // Der Einflug aus der Tiefe (EPIC-P86) skaliert das Blatt — erst am Ende messen.
+    // Die Öffnungs-Animation (EPIC-P86) verschiebt das Blatt kurz — erst am Ende messen.
     await settled(sheet);
     const [s, c, t] = (await Promise.all([sheet.boundingBox(), close.boundingBox(), title.boundingBox()])) as [DOMBox, DOMBox, DOMBox];
     // Rechts oben in der Ecke: die Taste endet am Innenrand des Blatts (Abstand = Blatt-Padding).
@@ -150,7 +150,7 @@ test.describe("?-Kürzelübersicht (EPIC-P51 T51.7, aus T43.6 gezogen)", () => {
 
 type DOMBox = { x: number; y: number; width: number; height: number };
 
-/** Wartet, bis die Einflug-Animation (EPIC-P86) des Elements beendet ist — kein Sleep. */
+/** Wartet, bis die Öffnungs-Animation (EPIC-P86) des Elements beendet ist — kein Sleep. */
 async function settled(el: Locator): Promise<void> {
   await el.evaluate((node) => Promise.all(node.getAnimations().map((a) => a.finished)));
 }

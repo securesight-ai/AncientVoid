@@ -28,6 +28,7 @@ test("eine Lücke, die kein Resync schließt, steht als Systemzeile im Chat", as
   await expect.poll(() => resyncs, { timeout: 30_000 }).toBe(5);
   await expect(app.locator(".tail-scroll").getByText("Block 6")).toBeVisible({ timeout: 30_000 });
   await expect(app.locator(".tail-scroll").getByText("Verlauf unvollständig: 1 Ereignis fehlt (#4)")).toHaveCount(1);
-  await expect(app.locator(".conn-dot")).toHaveClass(/live/);
+  // Die Verbindung steht am Kopf (der Punkt erscheint nur noch als Warnung, wenn sie nicht live ist).
+  await expect(app.locator(".session-topbar")).toHaveAttribute("data-connection", "live");
   expect(resyncs).toBe(5);
 });
