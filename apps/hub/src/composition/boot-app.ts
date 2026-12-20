@@ -1,6 +1,7 @@
 /**
  * Composition: Die App (aus legacy.ts gelöst, EPIC-P106 T106.67).
  */
+import { wireFabricCreateGate } from "./fabric.ts";
 import { wireDesktop } from "./desktop.ts";
 import { hostname } from "node:os";
 import { toHostId } from "@ancientvoid/contracts";
@@ -24,6 +25,8 @@ export async function bootApp(rt: Runtime, p: Platform, s: SessionStack, v: Serv
   const { config, dataDir, metrics, startedAt } = rt;
   const { sttConfig, discovery, access, db, store, identity, runner, registry, fabric, approvals, operations, settings, vault, mainSyncService, inferenzPforte, assistantModel, push, attachments } = p;
   const { sessions, darkFactory, loops } = s;
+  // T96.14 S2: Not-Aus/Allowlist/Basis des Anlegens kommen aus der Dark Factory (entsteht nach dem Fabric-Dienst).
+  fabric.setCreateGate(wireFabricCreateGate({ darkFactory }));
   const { mc, media, accessWatch, player, browser, devices, team, swarm, automations, darkTriggers, externalJobs, ghTokenFile, hostMetrics, aimetrics, inference, scan, transcript } = v;
   return await createHubApp({
     access,

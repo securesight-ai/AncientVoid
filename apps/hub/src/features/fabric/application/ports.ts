@@ -23,6 +23,8 @@ export interface FabricControlState {
   admission: AdmissionSnapshot | null;
   mergeQueue: MergeQueueEntry[];
   evidence: FabricEvidenceRef[];
+  /** T96.14: Digest des Anlege-Auftrags — gleicher Idempotency-Key + anderer Auftrag ⇒ 409. */
+  intentDigest: string | null;
   capture: { captureStatus: CaptureStatus; syncStatus: SyncStatus; note?: string | null } | null;
 }
 
@@ -31,6 +33,21 @@ export interface FabricControlStore {
   load(projectId: string): FabricControlState;
   update(projectId: string, patch: Partial<FabricControlState>, at: string): void;
   reopen(): FabricControlStore;
+}
+
+/**
+ * T96.14 S2: was das Anlegen vom Hub braucht — Not-Aus, Allowlist, Basis-SHA aus dem Repo.
+ * Gebunden in `composition/fabric.ts` an `darkFactory` (Config `darkFactory.enabled`/`projects`).
+ */
+type FabricTargetResolution =
+  | { ok: true; repo: string; baseSha: string }
+  | { ok: false; code: "project_not_allowed" | "base_unresolved"; reason: string };
+
+export interface FabricCreateGate {
+  /** Frisch gelesen (Not-Aus ohne Neustart). */
+  enabled(): boolean;
+  policyRef(): string;
+  resolveTarget(project: string, targetRef: string): Promise<FabricTargetResolution>;
 }
 
 /**

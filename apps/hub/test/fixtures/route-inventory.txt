@@ -401,6 +401,7 @@ POST /api/diagnostics/run
 POST /api/diagnostics/trust
 POST /api/evaluation/runs
 POST /api/events/:id/tail-ticket
+POST /api/fabric/projects
 POST /api/fabric/projects/:id/cancel
 POST /api/fabric/projects/:id/resume
 POST /api/fabric/projects/:id/stop
