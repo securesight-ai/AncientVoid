@@ -11,6 +11,11 @@ test.describe("Chat in Zügen (EPIC-P43 T43.4)", () => {
     await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant"), "Antwort");
     await app.goto(`${hub.origin}/#/sessions/${id}`);
     const eye = app.getByTestId("chat-stream-toggle").first();
+    const fold = app.getByTestId("chat-last-toggle").first();
+    await fold.click();
+    await expect(app.locator(".event.assistant").last()).toHaveAttribute("data-folded", "true");
+    await fold.click();
+    await expect(app.locator(".event.assistant").last()).not.toHaveAttribute("data-folded", "true");
     await expect(eye).toHaveAttribute("aria-pressed", "false");
     await eye.click();
     await expect(eye).toHaveAttribute("aria-pressed", "true");

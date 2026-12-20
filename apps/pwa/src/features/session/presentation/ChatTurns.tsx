@@ -45,6 +45,7 @@ export function itemLastSeq(item: ChatItem): number {
 export function ChatTurns({
   sessionId,
   items,
+  foldLatest = false,
   expanded,
   onToggleExpand,
   onJump,
@@ -56,6 +57,7 @@ export function ChatTurns({
   onOpenFile,
 }: {
   sessionId: string;
+  foldLatest?: boolean;
   items: ChatItem[];
   expanded: ReadonlySet<number>;
   onToggleExpand: (seq: number) => void;
@@ -142,7 +144,7 @@ export function ChatTurns({
             </div>
           )}
           {item.kind === "event" ? (
-            <EventRow inspectTurn={item.event.seq === latestMessage && prompt !== null ? inspectTurn : undefined}
+            <EventRow folded={foldLatest && item.event.seq === latestMessage} inspectTurn={item.event.seq === latestMessage && prompt !== null ? inspectTurn : undefined}
               inspecting={inspecting && item.event.seq === latestMessage}
               event={item.event} expanded={expanded.has(item.event.seq) || (inspecting && item.event.seq >= inspected && item.event.type === "thinking")} onToggleExpand={() => onToggleExpand(item.event.seq)} toolResult={undefined} onJump={onJump} sessionRef={sessionRef} showActor={multiActor} fileLinks={fileLinks} hostId={hostId ?? null} turnModel={item.turnModel?.state === "applied" ? item.turnModel.model : undefined} turnModelUnconfirmed={item.turnModel?.state === "unconfirmed"} />
           ) : item.kind === "artifacts" ? (

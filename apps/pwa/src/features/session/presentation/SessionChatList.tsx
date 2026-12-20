@@ -30,7 +30,7 @@ export function SessionChatList() {
           : tSession("session.no_messages")}
       </div>
     ) : (
-      <ChatTurns
+      <ChatTurns foldLatest={v.foldLatest}
         key={session.id}
         sessionId={session.id}
         sessionRef={sessionRef}

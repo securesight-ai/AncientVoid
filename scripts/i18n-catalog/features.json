@@ -8678,6 +8678,11 @@
       }
     },
     {
+      "key": "session.fold_latest",
+      "de": "Letzte Nachricht automatisch einklappen",
+      "en": "Automatically collapse latest message"
+    },
+    {
       "key": "session.writer_repair",
       "de": "Session reparieren",
       "en": "Repair session"

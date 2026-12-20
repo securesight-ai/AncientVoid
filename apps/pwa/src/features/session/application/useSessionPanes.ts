@@ -74,6 +74,7 @@ export function useSessionPanes(opts: {
                   ? "chat"
                   : "verlauf"),
   );
+  const [foldLatest, setFoldLatest] = useState(false);
   const [graphFull, setGraphFull] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [openFile, setOpenFile] = useState<string | null>(initialFile ?? null);
@@ -223,6 +224,7 @@ export function useSessionPanes(opts: {
     hashTick,
     setHashTick,
     controlsHidden,
+    foldLatest, setFoldLatest,
     controlsFolded,
     toggleControls,
     readingTab,

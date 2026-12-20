@@ -32,6 +32,7 @@ function onCardClick(ev: { target: EventTarget | null }, toggle: () => void) {
 function EventRowView({
   event: rowEvent,
   inspectTurn,
+  folded,
   inspecting,
   expanded,
   onToggleExpand,
@@ -45,6 +46,7 @@ function EventRowView({
   turnModelUnconfirmed = false,
 }: {
   event: NormalizedEvent;
+  folded?: boolean;
   inspecting?: boolean;
   inspectTurn?: (() => void) | undefined;
   expanded: boolean;
@@ -212,7 +214,7 @@ function EventRowView({
   const klappbar = !inspectTurn && eventDetail(event) !== visible;
   const klapp = klappbar ? (expanded ? " expanded" : "") : " no-detail";
   return (
-    <div class={`event ${event.type}${prompt ? " own" : ""}${providerError ? " provider-error" : ""}${klapp}`} data-seq={event.seq} onClick={inspectTurn || klappbar ? (ev) => onCardClick(ev, inspectTurn ?? onToggleExpand) : undefined}>
+    <div class={`event ${event.type}${prompt ? " own" : ""}${providerError ? " provider-error" : ""}${klapp}`} data-folded={folded ? "true" : undefined} data-seq={event.seq} onClick={inspectTurn || klappbar ? (ev) => onCardClick(ev, inspectTurn ?? onToggleExpand) : undefined}>
       <div class="meta">
         <span title={prompt && typeof device === "string" && device ? device : undefined}>
           {prompt ? tSession("session.you_suffix", { "suffix": showActor && typeof device === "string" && device ? ` · ${device}` : "" }) : `#${event.seq} · ${event.type}`}
@@ -230,7 +232,7 @@ function EventRowView({
           {tSession("session.turn_model_unconfirmed")}
         </div>
       )}
-      {event.type === "assistant" ? (
+      {folded ? <div class="summary folded-preview">{visible}</div> : event.type === "assistant" ? (
         <Markdown class="summary prose" text={visible} fileLinks={fileLinks} />
       ) : (
         <div class="summary prose">{visible}</div>
@@ -275,5 +277,5 @@ function copyText(event: NormalizedEvent): string {
  * purpose: they are recreated each render but do the same for this row. */
 export const EventRow = memo(
   EventRowView,
-  (a, b) => a.inspecting === b.inspecting && a.inspectTurn === b.inspectTurn && a.event === b.event && a.expanded === b.expanded && a.toolResult === b.toolResult && a.sessionRef === b.sessionRef && a.showActor === b.showActor && a.turnModel === b.turnModel && a.turnModelUnconfirmed === b.turnModelUnconfirmed,
+  (a, b) => a.folded === b.folded && a.inspecting === b.inspecting && a.inspectTurn === b.inspectTurn && a.event === b.event && a.expanded === b.expanded && a.toolResult === b.toolResult && a.sessionRef === b.sessionRef && a.showActor === b.showActor && a.turnModel === b.turnModel && a.turnModelUnconfirmed === b.turnModelUnconfirmed,
 );

@@ -390,3 +390,17 @@
 @media (forced-colors: active) {
   .area-links a[aria-current], .dock-item.active { outline: 2px solid Highlight; outline-offset: -3px; }
 }
+
+.session-topbar .session-top-actions > button,
+.session-topbar .session-top-actions > .session-menu > summary {
+  box-sizing: border-box;
+  height: 34px;
+  min-height: 34px;
+  padding-block: 0;
+}
+.event .summary.folded-preview {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
