@@ -12047,6 +12047,96 @@
       "en": "Saved on this device. Import contains only appearance and window sizes."
     },
     {
+      "key": "settings.progress_file_choose",
+      "de": "Projekt wählen…",
+      "en": "Choose project…"
+    },
+    {
+      "key": "settings.progress_file_invalid",
+      "de": "„{path}“ ist kein gültiger Dateiname: relativ, ohne Leer- und Sonderzeichen, ohne „..“ und ohne „.git“.",
+      "en": "“{path}” is not a valid file name: relative, without spaces or special characters, without “..” or “.git”."
+    },
+    {
+      "key": "settings.progress_file_keep",
+      "de": "Fortschrittsdatei führen",
+      "en": "Keep a progress file"
+    },
+    {
+      "key": "settings.progress_file_name",
+      "de": "Dateiname",
+      "en": "File name"
+    },
+    {
+      "key": "settings.progress_file_name_hint",
+      "de": "Relativ zum Projektordner. Der Hub liest und schreibt die Datei nie selbst.",
+      "en": "Relative to the project folder. The hub never reads or writes the file itself."
+    },
+    {
+      "key": "settings.progress_file_note",
+      "de": "Geeignet für Projekte mit einer Session zur Zeit und ohne eigene Aufgabenverwaltung. Bei mehreren parallelen Worktrees führt eine eingecheckte Datei zu Konflikten.",
+      "en": "Suited to projects with one session at a time and no task management of their own. With several parallel worktrees, a committed file leads to conflicts."
+    },
+    {
+      "key": "settings.progress_file_off_note",
+      "de": "Einträge werden ausgeschaltet, nicht gelöscht. Ein ausgeschalteter Eintrag bleibt gespeichert, damit laufende Sessions erfahren, dass die Datei nicht mehr geführt wird.",
+      "en": "Entries are switched off, not deleted. A switched-off entry stays stored so that running sessions learn that the file is no longer kept."
+    },
+    {
+      "key": "settings.progress_file_projects",
+      "de": "Fortschrittsdatei je Projekt",
+      "en": "Progress file per project"
+    },
+    {
+      "key": "settings.session_rules",
+      "de": "Sitzungsregeln",
+      "en": "Session rules"
+    },
+    {
+      "key": "settings.session_rules_note",
+      "de": "Der Hub hängt diese Regeln an die erste Nachricht einer Session und nach einer Verdichtung erneut an. Sie lenken den Agenten, sie erzwingen nichts: Belege prüfen weiterhin Tests und Menschen.",
+      "en": "The hub appends these rules to a session’s first message and again after a compaction. They steer the agent, they do not enforce anything: evidence is still checked by tests and people."
+    },
+    {
+      "key": "settings.session_rules_off",
+      "de": "aus",
+      "en": "off"
+    },
+    {
+      "key": "settings.session_rules_on",
+      "de": "an",
+      "en": "on"
+    },
+    {
+      "key": "settings.session_rules_saved",
+      "de": "Gespeichert.",
+      "en": "Saved."
+    },
+    {
+      "key": "settings.session_rules_switch",
+      "de": "Regeln zustellen",
+      "en": "Deliver rules"
+    },
+    {
+      "key": "settings.session_rules_switch_hint",
+      "de": "Diesen Schalter setzt der Betreiber in der Hub-Konfiguration (sessionRules.enabled).",
+      "en": "The operator sets this switch in the hub configuration (sessionRules.enabled)."
+    },
+    {
+      "key": "settings.session_rules_unreadable",
+      "de": "Gespeicherte Einträge waren nicht lesbar und gelten nicht: {projects}. Neu hinzufügen und speichern.",
+      "en": "Stored entries were unreadable and do not apply: {projects}. Add them again and save."
+    },
+    {
+      "key": "settings.session_rules_unreadable_all",
+      "de": "Der gespeicherte Stand war nicht lesbar und gilt nicht. Projekte neu hinzufügen und speichern.",
+      "en": "The stored state was unreadable and does not apply. Add projects again and save."
+    },
+    {
+      "key": "settings.session_rules_version",
+      "de": "Fassung {version}",
+      "en": "Version {version}"
+    },
+    {
       "key": "settings.security_connection",
       "match": "Sicherheit & Verbindung",
       "de": "Sicherheit & Verbindung",

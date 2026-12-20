@@ -151,6 +151,18 @@ const de = {
   "settings.preset_status": "Preset-Status",
   "settings.presets": "Vorgaben",
   "settings.preview": "Vorschau",
+  "settings.progress_file_choose": "Projekt wählen…",
+  "settings.progress_file_invalid":
+    "„{path}“ ist kein gültiger Dateiname: relativ, ohne Leer- und Sonderzeichen, ohne „..“ und ohne „.git“.",
+  "settings.progress_file_keep": "Fortschrittsdatei führen",
+  "settings.progress_file_name": "Dateiname",
+  "settings.progress_file_name_hint":
+    "Relativ zum Projektordner. Der Hub liest und schreibt die Datei nie selbst.",
+  "settings.progress_file_note":
+    "Geeignet für Projekte mit einer Session zur Zeit und ohne eigene Aufgabenverwaltung. Bei mehreren parallelen Worktrees führt eine eingecheckte Datei zu Konflikten.",
+  "settings.progress_file_off_note":
+    "Einträge werden ausgeschaltet, nicht gelöscht. Ein ausgeschalteter Eintrag bleibt gespeichert, damit laufende Sessions erfahren, dass die Datei nicht mehr geführt wird.",
+  "settings.progress_file_projects": "Fortschrittsdatei je Projekt",
   "settings.project_overrides": "Projekt-Überschreibungen",
   "settings.project_roots": "Projekt-Wurzeln",
   "settings.push_note":
@@ -182,6 +194,20 @@ const de = {
   "settings.security_connection": "Sicherheit & Verbindung",
   "settings.send_test": "Test senden",
   "settings.services": "Dienste",
+  "settings.session_rules": "Sitzungsregeln",
+  "settings.session_rules_note":
+    "Der Hub hängt diese Regeln an die erste Nachricht einer Session und nach einer Verdichtung erneut an. Sie lenken den Agenten, sie erzwingen nichts: Belege prüfen weiterhin Tests und Menschen.",
+  "settings.session_rules_off": "aus",
+  "settings.session_rules_on": "an",
+  "settings.session_rules_saved": "Gespeichert.",
+  "settings.session_rules_switch": "Regeln zustellen",
+  "settings.session_rules_switch_hint":
+    "Diesen Schalter setzt der Betreiber in der Hub-Konfiguration (sessionRules.enabled).",
+  "settings.session_rules_unreadable":
+    "Gespeicherte Einträge waren nicht lesbar und gelten nicht: {projects}. Neu hinzufügen und speichern.",
+  "settings.session_rules_unreadable_all":
+    "Der gespeicherte Stand war nicht lesbar und gilt nicht. Projekte neu hinzufügen und speichern.",
+  "settings.session_rules_version": "Fassung {version}",
   "settings.settings.error": "Speichern fehlgeschlagen.",
   "settings.settings.keyfile": "Schlüsseldatei (Pfad, nie der Schlüssel selbst)",
   "settings.settings.keyfile_placeholder": "Pfad zur Schlüsseldatei",
@@ -388,6 +414,18 @@ const en: Record<keyof typeof de, string> = {
   "settings.preset_status": "Preset status",
   "settings.presets": "Presets",
   "settings.preview": "Preview",
+  "settings.progress_file_choose": "Choose project…",
+  "settings.progress_file_invalid":
+    "“{path}” is not a valid file name: relative, without spaces or special characters, without “..” or “.git”.",
+  "settings.progress_file_keep": "Keep a progress file",
+  "settings.progress_file_name": "File name",
+  "settings.progress_file_name_hint":
+    "Relative to the project folder. The hub never reads or writes the file itself.",
+  "settings.progress_file_note":
+    "Suited to projects with one session at a time and no task management of their own. With several parallel worktrees, a committed file leads to conflicts.",
+  "settings.progress_file_off_note":
+    "Entries are switched off, not deleted. A switched-off entry stays stored so that running sessions learn that the file is no longer kept.",
+  "settings.progress_file_projects": "Progress file per project",
   "settings.project_overrides": "Project overrides",
   "settings.project_roots": "Project roots",
   "settings.push_note":
@@ -419,6 +457,20 @@ const en: Record<keyof typeof de, string> = {
   "settings.security_connection": "Security & connection",
   "settings.send_test": "Send test",
   "settings.services": "Services",
+  "settings.session_rules": "Session rules",
+  "settings.session_rules_note":
+    "The hub appends these rules to a session’s first message and again after a compaction. They steer the agent, they do not enforce anything: evidence is still checked by tests and people.",
+  "settings.session_rules_off": "off",
+  "settings.session_rules_on": "on",
+  "settings.session_rules_saved": "Saved.",
+  "settings.session_rules_switch": "Deliver rules",
+  "settings.session_rules_switch_hint":
+    "The operator sets this switch in the hub configuration (sessionRules.enabled).",
+  "settings.session_rules_unreadable":
+    "Stored entries were unreadable and do not apply: {projects}. Add them again and save.",
+  "settings.session_rules_unreadable_all":
+    "The stored state was unreadable and does not apply. Add projects again and save.",
+  "settings.session_rules_version": "Version {version}",
   "settings.settings.error": "Saving failed.",
   "settings.settings.keyfile": "Key file (path, never the key itself)",
   "settings.settings.keyfile_placeholder": "Path to the key file",

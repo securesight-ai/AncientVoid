@@ -51,6 +51,9 @@ Spec: [session.spec.ts](../../e2e/specs/session.spec.ts)
 `#/einstellungen`. Appearance (accent color, fonts, presets), branding,
 providers and language — per device where it makes sense, shared where the
 hub owns it. The keyboard shortcut cheat sheet (`?`) is reachable from here.
+Session rules (wording, the operator's switch) and the per-project progress
+file sit under Settings → Sitzungsregeln:
+[session-rules-settings.spec.ts](../../e2e/specs/session-rules-settings.spec.ts)
 
 Spec: [settings-layout.spec.ts](../../e2e/specs/settings-layout.spec.ts)
 
