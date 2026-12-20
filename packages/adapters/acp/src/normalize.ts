@@ -1,4 +1,4 @@
-import type { EmittedEvent } from "@ancientvoid/contracts";
+import { MAX_EVENT_PAYLOAD_BYTES, type EmittedEvent } from "@ancientvoid/contracts";
 
 /**
  * ACP `session/update` → NormalizedEvents (schema: @agentclientprotocol/sdk
@@ -111,6 +111,14 @@ function toolResultDetails(raw: unknown): Record<string, unknown> | undefined {
   const details = (value as { details?: unknown }).details;
   if (!details || typeof details !== "object" || Array.isArray(details)) return undefined;
   return details as Record<string, unknown>;
+}
+
+/** T119.8: `details` ist Beigabe. Hebt sie das tool_result über K5, lagert der EventStore das
+ * ganze Ergebnis aus — `edit` meldet Diff und Patch in `details`, der Text selbst ist kurz. */
+function withDetails(payload: Record<string, unknown>, details: Record<string, unknown> | undefined): Record<string, unknown> {
+  if (!details) return payload;
+  const mitDetails = { ...payload, details };
+  return JSON.stringify(mitDetails).length <= MAX_EVENT_PAYLOAD_BYTES ? mitDetails : payload;
 }
 
 function toolUseEvent(id: string | undefined, pending: PendingTool): EmittedEvent {
@@ -287,13 +295,15 @@ export class UpdateMapper {
     out.push({
       type: "tool_result",
       summary: summarize(content) || (update.status === "failed" ? "Tool-Fehler" : "Tool fertig"),
-      payload: {
-        toolUseId: id,
-        name: id ? this.toolNames.get(id) : undefined,
-        isError: update.status === "failed" || NONZERO_EXIT.test(content),
-        content,
-        ...(details ? { details } : {}),
-      },
+      payload: withDetails(
+        {
+          toolUseId: id,
+          name: id ? this.toolNames.get(id) : undefined,
+          isError: update.status === "failed" || NONZERO_EXIT.test(content),
+          content,
+        },
+        details,
+      ),
     });
     if (id) this.pendingTools.delete(id);
     return out;

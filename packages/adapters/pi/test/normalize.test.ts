@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { MAX_EVENT_PAYLOAD_BYTES } from "@ancientvoid/contracts";
 import { createPiStream } from "../src/normalize.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -64,6 +65,22 @@ describe("pi --mode json stream (BUG-0065)", () => {
       type: "tool_result",
       payload: { toolUseId: "c2", content: "ok", details: { todos: [{ text: "A", done: true }] } },
     });
+  });
+
+  it("T119.8: ein edit-Ergebnis mit großem Diff bleibt unter K5 — details sind Beigabe", () => {
+    // Form aus echten pi-1.10.0-Dateien: `edit` meldet Diff und Patch in `details`, der Text ist kurz.
+    const text = "Die Datei ist geändert.";
+    const line = JSON.stringify({
+      type: "tool_execution_end",
+      toolCallId: "c3",
+      toolName: "edit",
+      result: { content: [{ type: "text", text }], details: { diff: "-alt\n+neu", firstChangedLine: 1, patch: "@@ -1 +1 @@\n".repeat(400) } },
+      isError: false,
+    });
+    expect(JSON.stringify({ toolUseId: "c3", isError: false, content: text }).length).toBeLessThanOrEqual(MAX_EVENT_PAYLOAD_BYTES);
+    const payload = run([line + "\n"])[0]!.payload;
+    expect(JSON.stringify(payload).length).toBeLessThanOrEqual(MAX_EVENT_PAYLOAD_BYTES);
+    expect(payload).toMatchObject({ toolUseId: "c3", isError: false, content: text });
   });
 
   it("fail loud: unbekannte Typen und kaputte Zeilen werden sichtbar, nicht verworfen", () => {
