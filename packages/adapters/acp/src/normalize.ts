@@ -97,6 +97,22 @@ function toolResultText(update: SessionUpdate): string {
   return parts.join("\n");
 }
 
+/** T119.8: omp legt den Plan in `rawOutput.details`, nicht in den Ergebnistext. */
+function toolResultDetails(raw: unknown): Record<string, unknown> | undefined {
+  let value = raw;
+  if (typeof raw === "string") {
+    try {
+      value = JSON.parse(raw) as unknown;
+    } catch {
+      return undefined;
+    }
+  }
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
+  const details = (value as { details?: unknown }).details;
+  if (!details || typeof details !== "object" || Array.isArray(details)) return undefined;
+  return details as Record<string, unknown>;
+}
+
 function toolUseEvent(id: string | undefined, pending: PendingTool): EmittedEvent {
   const { name, kind, input, title } = pending;
   return {
@@ -267,6 +283,7 @@ export class UpdateMapper {
     if (!terminal) return out;
 
     const content = toolResultText(update);
+    const details = toolResultDetails(update.rawOutput);
     out.push({
       type: "tool_result",
       summary: summarize(content) || (update.status === "failed" ? "Tool-Fehler" : "Tool fertig"),
@@ -275,6 +292,7 @@ export class UpdateMapper {
         name: id ? this.toolNames.get(id) : undefined,
         isError: update.status === "failed" || NONZERO_EXIT.test(content),
         content,
+        ...(details ? { details } : {}),
       },
     });
     if (id) this.pendingTools.delete(id);

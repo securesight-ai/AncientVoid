@@ -66,6 +66,23 @@ describe("BUG-0247/0248 — Shell-command kommt oft erst im tool_call_update", (
     expect(done[0]?.payload).toMatchObject({ toolUseId: "call_1", isError: false });
   });
 
+  it("T119.8: rawOutput.details landet im tool_result, damit omp-todo lesbar bleibt", () => {
+    const mapper = new UpdateMapper("omp");
+    mapper.map({ sessionUpdate: "tool_call", toolCallId: "todo_1", name: "todo", title: "todo", status: "pending", rawInput: { op: "view" } });
+    const done = mapper.map({
+      sessionUpdate: "tool_call_update",
+      toolCallId: "todo_1",
+      name: "todo",
+      status: "completed",
+      content: [{ type: "content", content: { type: "text", text: "Overall: 0/1 done, 1 open." } }],
+      rawOutput: { content: [{ type: "text", text: "Overall: 0/1 done, 1 open." }], details: { op: "view", phases: [{ name: "Todos", tasks: [{ content: "A", status: "pending" }] }] } },
+    });
+    expect(done.find((e) => e.type === "tool_result")?.payload).toMatchObject({
+      toolUseId: "todo_1",
+      details: { phases: [{ tasks: [{ content: "A", status: "pending" }] }] },
+    });
+  });
+
   it("maki ACP: bash ohne rawInput wartet; Update mit command emittiert tool_use (kein title→command)", () => {
     const mapper = new UpdateMapper("maki");
     expect(

@@ -41,6 +41,15 @@ describe("pi: Session aus der Datei übernehmen (ADR-0041)", () => {
     expect(events[3]!.payload).toMatchObject({ toolUseId: "c1", isError: false, content: "a.ts\nb.ts" });
   });
 
+  it("T119.8: übernommene toolResult-Zeilen behalten details", () => {
+    const adopted =
+      line({ type: "session", version: 3, id: ID, cwd: "/work/app" }) +
+      msg({ role: "assistant", content: [{ type: "toolCall", id: "c2", name: "todo", arguments: { action: "list" } }] }) +
+      msg({ role: "toolResult", toolCallId: "c2", toolName: "todo", isError: false, content: [{ type: "text", text: "ok" }], details: { todos: [{ text: "A", done: false }] } });
+    const result = transcriptEvents(adopted).find((e) => e.type === "tool_result");
+    expect(result?.payload).toMatchObject({ details: { todos: [{ text: "A", done: false }] } });
+  });
+
   it("der Stream meldet die native Session-ID, damit der Hub sie kennt (Dedupe, Recovery)", () => {
     const events = createPiStream().push(line({ type: "session", id: ID, cwd: "/x" }));
     expect(events[0]!.payload).toMatchObject({ kind: "pi.session", nativeSessionId: ID });

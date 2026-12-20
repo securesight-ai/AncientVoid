@@ -53,7 +53,7 @@ export function transcriptEvents(raw: string): EmittedEvent[] {
   const out: EmittedEvent[] = [];
   for (const line of raw.split("\n")) {
     if (!line.startsWith("{")) continue;
-    let entry: { type?: unknown; message?: { role?: unknown; content?: unknown; toolCallId?: unknown; isError?: unknown } };
+    let entry: { type?: unknown; message?: { role?: unknown; content?: unknown; toolCallId?: unknown; isError?: unknown; details?: unknown } };
     try {
       entry = JSON.parse(line);
     } catch {
@@ -83,7 +83,8 @@ export function transcriptEvents(raw: string): EmittedEvent[] {
     } else if (m.role === "toolResult") {
       const content = blocksText(m.content);
       const isError = m.isError === true;
-      out.push({ type: "tool_result", summary: summarize(content) || (isError ? "tool error" : "tool result"), payload: { toolUseId: m.toolCallId, isError, content } });
+      const details = m.details && typeof m.details === "object" && !Array.isArray(m.details) ? (m.details as Record<string, unknown>) : undefined;
+      out.push({ type: "tool_result", summary: summarize(content) || (isError ? "tool error" : "tool result"), payload: { toolUseId: m.toolCallId, isError, content, ...(details ? { details } : {}) } });
     }
   }
   return out;

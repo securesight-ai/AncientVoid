@@ -52,6 +52,20 @@ describe("pi --mode json stream (BUG-0065)", () => {
     expect(run([line + "\n"])[0]).toMatchObject({ type: "tool_result", payload: { toolUseId: "c1", isError: true, content: "boom" } });
   });
 
+  it("T119.8: tool_execution_end reicht details des Ergebnisses weiter", () => {
+    const line = JSON.stringify({
+      type: "tool_execution_end",
+      toolCallId: "c2",
+      toolName: "todo",
+      result: { content: [{ type: "text", text: "ok" }], details: { todos: [{ text: "A", done: true }] } },
+      isError: false,
+    });
+    expect(run([line + "\n"])[0]).toMatchObject({
+      type: "tool_result",
+      payload: { toolUseId: "c2", content: "ok", details: { todos: [{ text: "A", done: true }] } },
+    });
+  });
+
   it("fail loud: unbekannte Typen und kaputte Zeilen werden sichtbar, nicht verworfen", () => {
     const events = run(['{"type":"brand_new_thing"}\n', "das ist kein json\n"]);
     expect(events).toHaveLength(2);

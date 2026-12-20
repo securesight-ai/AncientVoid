@@ -94,6 +94,90 @@ describe("runProgress", () => {
     });
   });
 
+  it("T119.8: liest den omp-Plan aus details.phases des todo-Ergebnisses", () => {
+    const events = [
+      ev(1, 0, "user", { kind: "session.prompt", text: "los" }),
+      ev(2, 5, "tool_use", { id: "t1", name: "todo", input: { op: "init", items: ["A", "B"] } }),
+      ev(3, 6, "tool_result", {
+        toolUseId: "t1",
+        name: "todo",
+        content: "Remaining items (2):\n  - A [in_progress] (Todos)\nOverall: 0/2 done, 2 open.",
+        details: { op: "init", phases: [{ name: "Todos", tasks: [{ content: "A", status: "in_progress" }, { content: "B", status: "pending" }] }] },
+      }),
+      ev(4, 20, "tool_use", { id: "t2", name: "todo", input: { op: "done", task: "A" } }),
+      ev(5, 21, "tool_result", {
+        toolUseId: "t2",
+        name: "todo",
+        content: "Overall: 1/2 done, 1 open.",
+        details: { op: "done", phases: [{ name: "Todos", tasks: [{ content: "A", status: "completed" }, { content: "B", status: "in_progress" }] }] },
+      }),
+    ];
+    expect(runProgress(events, "working", Date.parse(at(21)))).toMatchObject({
+      source: "todos",
+      done: 1,
+      total: 2,
+      percent: 50,
+      todos: [{ text: "A", status: "completed" }, { text: "B", status: "in_progress" }],
+    });
+  });
+
+  it("T119.8: liest die pi-Form details.todos mit text/done", () => {
+    const events = [
+      ev(1, 0, "user", { kind: "session.prompt", text: "los" }),
+      ev(2, 4, "tool_use", { id: "p1", name: "todo", input: { action: "add", text: "Lesen" } }),
+      ev(3, 5, "tool_result", {
+        toolUseId: "p1",
+        content: "Added todo #1: Lesen",
+        details: { action: "add", todos: [{ id: 1, text: "Lesen", done: false }, { id: 2, text: "Schreiben", done: true }] },
+      }),
+    ];
+    expect(runProgress(events, "working", Date.parse(at(5)))).toMatchObject({
+      done: 1,
+      total: 2,
+      todos: [{ text: "Lesen", status: "pending" }, { text: "Schreiben", status: "completed" }],
+    });
+  });
+
+  it("T119.8: die gelesene omp-Liste im Ergebnistext reicht ohne details", () => {
+    const content = [
+      "Remaining items (1):",
+      "  - B [pending] (Todos)",
+      "Overall: 1/2 done, 1 open.",
+      "  Todos:",
+      "    - [X] A",
+      "    - [ ] B (in progress)",
+    ].join("\n");
+    const events = [
+      ev(1, 0, "user", { kind: "session.prompt", text: "los" }),
+      ev(2, 4, "tool_use", { id: "t1", name: "todo", input: { op: "done", task: "A" } }),
+      ev(3, 5, "tool_result", { toolUseId: "t1", name: "todo", content }),
+    ];
+    expect(runProgress(events, "working", Date.parse(at(5)))).toMatchObject({
+      done: 1,
+      total: 2,
+      todos: [{ text: "A", status: "completed" }, { text: "B", status: "in_progress" }],
+    });
+  });
+
+  it("T119.8: ein abgeschnittenes oder unlesbares Ergebnis lässt den vorigen Stand stehen", () => {
+    const events = [
+      ev(1, 0, "user", { kind: "session.prompt", text: "los" }),
+      ev(2, 5, "tool_use", { id: "t1", name: "todo", input: { op: "init", items: ["A", "B"] } }),
+      ev(3, 6, "tool_result", {
+        toolUseId: "t1",
+        details: { phases: [{ name: "Todos", tasks: [{ content: "A", status: "completed" }, { content: "B", status: "pending" }] }] },
+      }),
+      ev(4, 10, "tool_use", { id: "t2", name: "todo", input: { op: "done", task: "B" } }),
+      ev(5, 11, "tool_result", { toolUseId: "t2", truncated: true, preview: "{\"phases\":[{\"tasks\":[{\"content\":\"A\"" }),
+      ev(6, 12, "tool_result", { toolUseId: "t2", content: "Remaining items (1):\n  - B [pending] (Todos)\nOverall: 1/2 done, 1 open." }),
+    ];
+    expect(runProgress(events, "working", Date.parse(at(12)))).toMatchObject({
+      done: 1,
+      total: 2,
+      todos: [{ text: "A", status: "completed" }, { text: "B", status: "pending" }],
+    });
+  });
+
   it("only counts the plan of the current turn", () => {
     const events = [
       ev(1, 0, "user", { kind: "session.prompt", text: "a" }),
