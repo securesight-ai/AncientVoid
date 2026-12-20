@@ -1,5 +1,6 @@
 import { providerErrorEvent, type EmittedEvent } from "@ancientvoid/contracts";
 import type { LivePump } from "@ancientvoid/contracts"; // ADR-0083
+import { withDetails } from "./k5.ts";
 
 /**
  * BUG-0065: maps `pi -p --mode json` (pi 1.4.0, docs/json.md) to events.
@@ -55,6 +56,14 @@ function asString(v: unknown, max = 4000): string {
   } catch {
     return String(v).slice(0, max);
   }
+}
+
+/** T119.8: der Planstand von todo/todowrite liegt oft in `result.details`. */
+function resultDetails(result: unknown): Record<string, unknown> | undefined {
+  if (!result || typeof result !== "object" || Array.isArray(result)) return undefined;
+  const details = (result as { details?: unknown }).details;
+  if (!details || typeof details !== "object" || Array.isArray(details)) return undefined;
+  return details as Record<string, unknown>;
 }
 
 /** Tool results are `{content: [{type:"text", text}]}`; join the text parts. */
@@ -130,7 +139,8 @@ function normalize(rec: Record_, live?: LivePump): EmittedEvent[] {
     case "tool_execution_end": {
       const content = resultText(rec.result);
       const isError = rec.isError === true;
-      return [{ type: "tool_result", summary: summarize(content) || (isError ? "tool error" : "tool result"), payload: { toolUseId: rec.toolCallId, isError, content } }];
+      const details = resultDetails(rec.result);
+      return [{ type: "tool_result", summary: summarize(content) || (isError ? "tool error" : "tool result"), payload: withDetails({ toolUseId: rec.toolCallId, isError, content }, details) }];
     }
     case "queue_update": {
       // Lenken mitten im Zug (BUG-0261-Fix): pi meldet die vorgemerkten Meldungen.

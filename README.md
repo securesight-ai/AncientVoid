@@ -134,7 +134,7 @@ questions, model choice, attachments) is listed in the
 | `codex` | CLI (`app-server` JSON-RPC) | ✓ | ✓ | ~ | ✓ | ✓ | proven | `codex resume <id>` |
 | `opencode` | CLI (`--format json`) | ✓ | ✓ | ✓ | ✓ | — | proven | `opencode --session <id>` |
 | `copilot` | CLI (`--output-format json`) | — | ✓ | — | ✓ | — | proven (Copilot CLI 1.0.86, live captures) | — |
-| `pi` | CLI (`pi -p`, JSON events) | ✓ | ✓ | — | ✓ | — | proven (headless `pi -p` live) | — |
+| `pi` | CLI (`pi -p`, JSON events) | ✓ | ✓ | — | ✓ | — | proven (headless `pi -p` live); Plan über `todowrite`-Extension | — |
 | `cursor` | CLI (`cursor-agent`, stream-json) | ✓ | ✓ | — | ✓ | — | built (capabilities live-checked) | `cursor-agent --resume <id>` |
 | `hermes` | CLI (`chat -q`, plaintext) | — | ✓ | — | ✓ | — | built + smoke (resume live-verified) | `hermes --resume <id>` |
 | `aider` | CLI (`--message`, plaintext) | — | ✓ | — | ✓ | — | built, unproven (no real LLM turn yet) | — |
