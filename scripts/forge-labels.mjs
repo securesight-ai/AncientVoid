@@ -3,6 +3,7 @@
 //
 //   node scripts/forge-labels.mjs defs  [--apply]          Label-Definitionen anlegen/angleichen
 //   node scripts/forge-labels.mjs bugs  [--apply]          Issue-Labels nachziehen (BUG → severity/area aus bugs/*.md, EPIC → type: epic)
+//   node scripts/forge-labels.mjs issue --number N         Labels aus dem Formular-Body (env ISSUE_BODY; Workflow issue-labels.yml)
 //   node scripts/forge-labels.mjs pr --number N --title T   PR-Labels risk/intent aus dem Titel (Workflow pr-labels.yml)
 //
 // Ohne --apply nur Trockenlauf. Es werden nur Labels HINZUGEFÜGT, nie entfernt (Handpflege bleibt).
@@ -14,9 +15,9 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseFrontmatter } from "./issue-audit.mjs";
-import { AREAS, INTENTS, RISK_NAMES, SEVERITIES, SEVERITY_COLORS, TYPES, labelName, labelsForBug, labelsForIssueTitle, labelsForPrTitle } from "./forge-label-rules.mjs";
+import { AREAS, INTENTS, RISK_NAMES, SEVERITIES, SEVERITY_COLORS, TYPES, labelName, labelsForBug, labelsForIssueForm, labelsForIssueTitle, labelsForPrTitle } from "./forge-label-rules.mjs";
 
-export { labelName, labelsForBug, labelsForIssueTitle, labelsForPrTitle };
+export { labelName, labelsForBug, labelsForIssueForm, labelsForIssueTitle, labelsForPrTitle };
 
 // Altlabels bleiben unverändert (Templates, Bridge, Automerge hängen daran).
 const LEGACY = [["bug", "d73a4a", "Something isn't working"], ["enhancement", "a2eeef", "New feature or request"], ["session", "5319e7", "Issue-Session-Bridge (ADR-0094)"], ["automerge", "0e8a16", "Merge nur über finish-gate"]];
@@ -117,8 +118,21 @@ export async function labelPr(client, number, title) {
   return add;
 }
 
+/** Formular-Labels setzen (nur hinzufügen). */
+export async function labelIssueForm(client, number, body) {
+  const add = labelsForIssueForm(body);
+  if (add.length) await client.addLabels({ number }, add);
+  return add;
+}
+
 async function main() {
   const [cmd, ...flags] = process.argv.slice(2);
+  if (cmd === "issue") {
+    const number = Number(flags[flags.indexOf("--number") + 1]);
+    if (!Number.isInteger(number) || number < 1) { console.error("Aufruf: forge-labels.mjs issue --number N (Body in ISSUE_BODY)"); process.exit(2); }
+    console.log(`Issue #${number}: ${(await labelIssueForm(githubClient(), number, process.env.ISSUE_BODY ?? "")).join(", ") || "keine Formularwerte"}`);
+    return;
+  }
   if (cmd === "pr") {
     const arg = (n) => flags[flags.indexOf(n) + 1];
     const number = Number(arg("--number"));

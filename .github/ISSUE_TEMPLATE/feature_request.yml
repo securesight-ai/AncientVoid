@@ -1,0 +1,56 @@
+name: Feature request
+description: Propose a new capability or an improvement
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: Feature requests are welcome. Scope is kept deliberately small — please explain the problem first, the solution second.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What can't you do today, or what is painful? Who is affected (phone, desktop, operator, adapter author)?
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: What should happen instead? UI sketch, command or config example welcome.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other ways to solve it, including "a custom adapter / loop connector / config option".
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - pwa
+        - core
+        - server
+        - adapters
+        - e2e
+        - hub
+        - workers
+        - tests
+        - ops
+        - ci
+        - workspace
+        - scripts
+        - loops
+        - hubctl
+  - type: textarea
+    id: fit
+    attributes:
+      label: Fit with the project
+      description: Which quality bar (PRD §9, K1–K10) or epic in epics/ does this relate to? Does it touch contracts (@ancientvoid/contracts), security (auth, approvals, exposure) or the adapter boundary?
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution
+      options:
+        - label: I would like to contribute it myself (see CONTRIBUTING.md)

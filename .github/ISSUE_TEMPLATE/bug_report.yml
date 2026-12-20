@@ -1,0 +1,91 @@
+name: Bug report
+description: Something in AncientVoid does not work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Security vulnerability?** Do NOT use this form — report it privately, see SECURITY.md.
+        Before posting: remove tokens, hostnames, tailnet names, IPs, home paths and personal data from everything you paste.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: One or two sentences — what is broken?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Via PWA (which view/button) or hubctl (exact command). A minimal hub.config.json excerpt helps.
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      description: Your estimate — triage may change it (S1 = data loss/security/outage, S2 = core feature broken, S3 = workaround exists, S4 = cosmetic).
+      options:
+        - S1
+        - S2
+        - S3
+        - S4
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Where does it show up? Pick the closest.
+      options:
+        - pwa
+        - core
+        - server
+        - adapters
+        - e2e
+        - hub
+        - workers
+        - tests
+        - ops
+        - ci
+        - workspace
+        - scripts
+        - loops
+        - hubctl
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      value: |
+        - AncientVoid commit (`git rev-parse --short HEAD`):
+        - Node version (`node --version`):
+        - OS / distribution (+ desktop environment for the companion):
+        - Install route: `./setup.sh` / manual / fleet host
+        - Adapter(s) and harness CLI version(s) involved:
+        - Phone / browser (for PWA issues):
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant hub log lines, hubctl output or browser console — redacted. Never attach raw data/ contents (JSONL, SQLite, blobs) or full agent transcripts.
+      render: text
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Screenshots (redacted), frequency, regression since commit X, …

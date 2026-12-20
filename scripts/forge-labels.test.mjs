@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { definitions, labelName, labelPr, labelsForBug, labelsForIssueTitle, labelsForPrTitle, planDefs, syncBugLabels } from "./forge-labels.mjs";
+import { definitions, labelName, labelIssueForm, labelPr, labelsForBug, labelsForIssueForm, labelsForIssueTitle, labelsForPrTitle, planDefs, syncBugLabels } from "./forge-labels.mjs";
 
 describe("forge-labels", () => {
   it("schreibt Scoped Labels je Forge unterschiedlich, gleiche Definition", () => {
@@ -47,5 +47,16 @@ describe("forge-labels", () => {
     expect(await labelPr(client, 5, "x")).toEqual([]);
     await labelPr(client, 6, "! B hub: y");
     expect(calls).toEqual([[6, ["risk: risky", "intent: bugfix"]]]);
+  });
+  it("liest Severity/Area aus dem Formular-Body, nur Whitelist-Werte", async () => {
+    expect(labelsForIssueForm("### Summary\n\nx\n\n### Severity\n\nS2\n\n### Area\n\npwa\n\n### Logs\n\n")).toEqual(["severity: S2", "area: pwa"]);
+    expect(labelsForIssueForm("### Severity\r\n\r\nS1\r\n\r\n### Area\r\n\r\n_No response_")).toEqual(["severity: S1"]);
+    expect(labelsForIssueForm("### Severity\n\nS9\n\n### Area\n\nevil, label")).toEqual([]);
+    expect(labelsForIssueForm("Freitext mit ### Severity\n\nS1 mitten im Satz")).toEqual([]);
+    expect(labelsForIssueForm(undefined)).toEqual([]);
+    const calls = [];
+    await labelIssueForm({ addLabels: async (i, l) => calls.push([i.number, l]) }, 3, "### Area\n\nhub");
+    await labelIssueForm({ addLabels: async () => calls.push("never") }, 4, "nichts");
+    expect(calls).toEqual([[3, ["area: hub"]]]);
   });
 });
