@@ -113,7 +113,7 @@ als unlesbar und lässt den vorherigen Stand stehen. Die pi-Extension
 - [x] **T119.4** Kachel-Nummer in die Ecke (K9, AC9). `SessionRow`, Geometrie in der Spec zu Kachel-Nummern. Beleg: https://github.com/securesight-ai/AncientVoid/pull/1486 @75c995460d5310c34e182048f2ac7a7e23111a3d
 - [x] **T119.5** Führung nur bei Führungskette (K9, AC6). `lead.ts`, `LeadBanner`; Unit-Test und Spec. Beleg: https://github.com/securesight-ai/AncientVoid/pull/1485 @f6720d73b30e228a1d98c2427f736c3bf27699cb
 - [x] **T119.6** Browser aus Befehlen (K2/K9, AC3/AC4/AC8). Menüeintrag weg, Adress-Erkennung als reine Funktion mit Test, automatisches Öffnen, Knopf am laufenden Befehl; Spec mit einem Stand-in-Befehl, der eine Adresse ausgibt. Beleg: https://github.com/securesight-ai/AncientVoid/pull/1492 @aed441aee4741e16d395795ac19779f3c8858f86
-- [ ] **T119.7** Browser als Fenster am Handy (K9, AC5). Route, Fenster-Subjekt, Fensterkarte; `fenster.spec.ts`.
+- [x] **T119.7** Browser als Fenster am Handy (K9, AC5). Route, Fenster-Subjekt, Fensterkarte; `fenster.spec.ts`. Beleg: https://github.com/securesight-ai/AncientVoid/pull/1499 @3513f2ea1cd36665c787beb502f99f119502b370
 - [ ] **T119.8** Pläne für op-basierte Werkzeuge (K9, AC7). Faltung in `run-progress`, Unit-Tests mit pi- und omp-Formen.
 - [ ] **T119.9** pi-Extension `todowrite` (Erreichbarkeit, AC7). Extension im Adapter-Paket, Installation wie `ancientvoid-evo`, Eintrag in der Adapter-Matrix.
 - [ ] **T119.10** Menschen-Abnahme am eigenen Gerät (K2). Nach P000 verschoben (T000.66).
