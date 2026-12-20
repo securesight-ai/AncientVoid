@@ -81,11 +81,16 @@ test.describe("Übergabe-Modal aus der Karte", () => {
     // Das Modal ist zu, die neue Session ist offen.
     await expect(modal).toBeHidden();
     await expect(app.locator(".session-live").first()).toBeVisible();
+    // EPIC-P119 T119.5: eine einfache Übergabe ist keine Führung — kein Banner „Führung: führt.“,
+    // der Quellverweis steht als ↪ im Kopf der Session.
+    await expect(app.getByTestId("lead-banner")).toHaveCount(0);
+    const rueckverweis = app.getByRole("link", { name: "Quell-Session öffnen" });
+    await expect(rueckverweis).toHaveAttribute("href", new RegExp(`#/sessions/${id}`), { timeout: 15_000 });
   });
 });
 
 /**
- * BUG-0426: „Quell-Session öffnen“ nach einer Übergabe führt auf die Quelle. Ist die Quelle
+ * BUG-0426: „Quell-Session öffnen“ (↪ im Kopf) nach einer Übergabe führt auf die Quelle. Ist die Quelle
  * gelöscht, darf das nicht stumm in der Übersicht enden (vorher: Adresse der toten Session,
  * nichts zu sehen) — die Übersicht sagt es und bietet den Weg zurück.
  */
@@ -103,7 +108,9 @@ test.describe("Rückverweis auf eine gelöschte Quelle", () => {
     expect((await hub.api(`/api/sessions/${quelle}`, { method: "DELETE", body: {} })).status).toBe(204);
 
     await app.reload();
-    const link = app.getByTestId("lead-banner").getByRole("link", { name: /Quell-Session/ });
+    // EPIC-P119 T119.5: der Rückverweis einer einfachen Übergabe ist der ↪ im Kopf, nicht das Führungsbanner.
+    await expect(app.getByTestId("lead-banner")).toHaveCount(0);
+    const link = app.getByRole("link", { name: "Quell-Session öffnen" });
     await expect(link).toHaveAttribute("href", new RegExp(`#/sessions/${quelle}`), { timeout: 15_000 });
     await link.click();
 

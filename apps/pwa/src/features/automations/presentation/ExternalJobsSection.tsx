@@ -1,4 +1,4 @@
-import { automationsFrame, useClient } from "../application/frame.ts";
+import { useAutomationsFrame, useClient } from "../application/frame-context.ts";
 import { useEffect, useState } from "preact/hooks";
 import type { ExternalJobInfo, ExternalJobsResponse } from "@ancientvoid/contracts";
 import { tAutomations } from "../i18n.ts";
@@ -25,6 +25,7 @@ const SOURCE_LABEL: Record<ExternalJobInfo["source"], string> = {
 
 export function ExternalJobsSection({ offline, cacheKey }: { offline: boolean; cacheKey: string }) {
   const api = useClient();
+  const automationsFrame = useAutomationsFrame();
   const [data, setData] = useState<ExternalJobsResponse | null>(null);
   const [readError, setReadError] = useState("");
 
@@ -40,8 +41,8 @@ export function ExternalJobsSection({ offline, cacheKey }: { offline: boolean; c
         setData(fresh);
         setReadError("");
         // Offline-Kopie am bestehenden Automations-Snapshot (K10, Version v2).
-        const cached = cacheKey ? automationsFrame().cache.read(cacheKey) : null;
-        if (cacheKey) automationsFrame().cache.write(cacheKey, { at: cached?.at ?? fresh.atUtc, list: cached?.list ?? [], histories: cached?.histories ?? [], external: fresh });
+        const cached = cacheKey ? automationsFrame.cache.read(cacheKey) : null;
+        if (cacheKey) automationsFrame.cache.write(cacheKey, { at: cached?.at ?? fresh.atUtc, list: cached?.list ?? [], histories: cached?.histories ?? [], external: fresh });
       } catch (err) {
         if (alive) setReadError(err instanceof Error ? err.message : "Abruf fehlgeschlagen");
       } finally {
@@ -50,7 +51,7 @@ export function ExternalJobsSection({ offline, cacheKey }: { offline: boolean; c
     };
     // Offline: gespeicherten Stand zeigen, nicht gegen einen toten Host pollsen.
     if (offline && cacheKey) {
-      const cached = automationsFrame().cache.read(cacheKey);
+      const cached = automationsFrame.cache.read(cacheKey);
       if (cached?.external) setData(cached.external);
       return () => { alive = false; };
     }

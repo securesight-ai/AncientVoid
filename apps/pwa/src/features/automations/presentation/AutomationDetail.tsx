@@ -3,11 +3,12 @@ import { useEffect, useState } from "preact/hooks";
 import type { AutomationHistoryEntry, AutomationInfo, SwarmStart } from "@ancientvoid/contracts";
 import { outcomeLabel, REASON_LABEL, scheduleText, STATE_LABEL } from "../domain/labels.ts";
 import { Button } from "../../../shared/ui/index.ts";
-import { automationsFrame, useClient } from "../application/frame.ts";
+import { useAutomationsFrame, useClient } from "../application/frame-context.ts";
 import { tAutomations } from "../i18n.ts";
 
 export function AutomationDetail({ info, offline, cacheKey, host }: { info: AutomationInfo; offline: boolean; cacheKey: string; host: string | null }) {
   const api = useClient();
+  const automationsFrame = useAutomationsFrame();
   const [history, setHistory] = useState<AutomationHistoryEntry[] | null>(null);
   /** Abrufzeitpunkt der angezeigten Einträge; gesetzt nur, solange sie aus der Offlinekopie stammen. */
   const [cachedAt, setCachedAt] = useState<string | null>(null);
@@ -33,14 +34,14 @@ export function AutomationDetail({ info, offline, cacheKey, host }: { info: Auto
   }, [api, definition.id, definition.generation, offline]);
   useEffect(() => {
     let alive = true;
-    const cached = cacheKey ? automationsFrame().cache.read(cacheKey)?.histories.find(h => h.id === definition.id) : undefined;
+    const cached = cacheKey ? automationsFrame.cache.read(cacheKey)?.histories.find(h => h.id === definition.id) : undefined;
     setHistory(cached?.entries ?? null); setCachedAt(cached?.at ?? null); setError("");
     if (offline) { if (!cached) setError("Für diesen Plan ist kein Offline-Verlauf gespeichert."); return; }
     void api.automationHistory(definition.id).then(entries => {
       if (!alive) return;
       setHistory(entries); setCachedAt(null);
-      const snapshot = automationsFrame().cache.read(cacheKey);
-      if (snapshot) automationsFrame().cache.write(cacheKey, { ...snapshot, histories: [...snapshot.histories.filter(h => h.id !== definition.id), { id: definition.id, at: new Date().toISOString(), entries: entries.slice(0, 100) }] });
+      const snapshot = automationsFrame.cache.read(cacheKey);
+      if (snapshot) automationsFrame.cache.write(cacheKey, { ...snapshot, histories: [...snapshot.histories.filter(h => h.id !== definition.id), { id: definition.id, at: new Date().toISOString(), entries: entries.slice(0, 100) }] });
     }).catch(err => { if (alive) setError(err instanceof Error ? err.message : "Verlauf nicht lesbar"); });
     return () => { alive = false; };
   }, [api, definition.id, definition.generation, info.lastOccurrence?.utc, info.lastOccurrence?.state, info.lastOccurrence?.outcome, offline, cacheKey]);
@@ -68,7 +69,7 @@ export function AutomationDetail({ info, offline, cacheKey, host }: { info: Auto
         {entry.outcome && <>{tAutomations("automations.result")} {outcomeLabel(entry.outcome)} · </>}
         {entry.detail && <p>{entry.detail}</p>}
         {entry.missedThroughUtc && <p>{tAutomations("automations.missed_until")} {entry.missedThroughUtc}</p>}
-        {entry.sessionId && <a href={automationsFrame().shell.sessionHash(entry.sessionId, automationsFrame().shell.remoteHost(host))}>{tAutomations("automations.session_arrow")}</a>}
+        {entry.sessionId && <a href={automationsFrame.shell.sessionHash(entry.sessionId, automationsFrame.shell.remoteHost(host))}>{tAutomations("automations.session_arrow")}</a>}
         {entry.swarmId && <a href={`#/swarms?swarm=${encodeURIComponent(entry.swarmId)}${host ? `&host=${encodeURIComponent(host)}` : ""}`}>{tAutomations("automations.swarm_arrow")}</a>}
       </div>
       {/* ADR-0072: ohne Referenz gibt es keinen Abgleich — nur ein Mensch kann den Plan wieder freigeben. */}

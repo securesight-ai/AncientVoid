@@ -14,8 +14,17 @@ const lead = (...events: SessionEvent[]) => leadOf(events, { handoverFrom: null 
 describe("leadOf — die Führung aus dem Verlauf (ADR-0155 §4)", () => {
   it("ohne Führungs-Ereignis führt die Session selbst und gehört zu keiner Kette", () => {
     expect(lead(ev("session.created", { adapter: "dummy" }), ev("user", { kind: "session.prompt", text: "los" }))).toEqual({
-      state: "leading", movedTo: null, unreadable: 0, linked: false,
+      state: "leading", movedTo: null, unreadable: 0, linked: false, chain: false,
     });
+  });
+
+  it("EPIC-P119 T119.5: eine einfache Übergabe verknüpft, ist aber keine Führungskette — die Kette tragen nur Führungs-Ereignisse oder eine Geburt mit Führung", () => {
+    const uebergabe = leadOf([ev("session.created", { adapter: "pi" }), ev("session.handover_in", { fromSessionId: "q", adapter: "pi" })], { handoverFrom: "q" });
+    expect(uebergabe).toEqual({ state: "leading", movedTo: null, unreadable: 0, linked: true, chain: false });
+    expect(lead(ev("session.created", { adapter: "dummy", lead: { requestId: "r" } }))).toMatchObject({ state: "locked", chain: true });
+    expect(lead(ev("session.lead_arrived", { requestId: "r", from: "q" }))).toMatchObject({ state: "leading", chain: true });
+    // Auch ein unlesbares Führungs-Ereignis belegt die Kette — der Stand bleibt unklar, die Kette verschwindet nicht.
+    expect(lead(ev("session.lead_moved", { truncated: true }))).toMatchObject({ unreadable: 1, chain: true });
   });
 
   it("ein frisch angelegtes Ziel ist gesperrt, bis die Führung ankommt — dann führt es und bleibt verknüpft", () => {

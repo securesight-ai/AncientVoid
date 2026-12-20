@@ -1,7 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import type { VaultBrowse, VaultState } from "@ancientvoid/contracts";
 import { Button } from "../../../shared/ui/index.ts";
-import { vaultApi } from "../application/frame.ts";
+import { useVaultFrame } from "../application/frame-context.ts";
 import { tv } from "../i18n.ts";
 
 /** Serverseitiger Verzeichnis-Browser zur Root-Wahl (ADR-0063 §2). */
@@ -18,7 +18,7 @@ export function VaultPicker({
   const [busy, setBusy] = useState(false);
   const [manualPath, setManualPath] = useState("");
   const [applying, setApplying] = useState(false);
-  const api = vaultApi();
+  const { api } = useVaultFrame();
 
   useEffect(() => {
     api

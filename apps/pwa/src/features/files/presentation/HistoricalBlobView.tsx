@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import type { CodeFile } from "@ancientvoid/contracts";
-import { filesFrame } from "../application/frame.ts";
+import { useFilesFrame } from "../application/frame-context.ts";
 import { tFiles } from "../i18n.ts";
 
 /**
@@ -18,7 +18,8 @@ export function HistoricalBlobView({
   sha: string;
   hostId?: string | null;
 }) {
-  const api = filesFrame().apiFor(hostId);
+  const filesFrame = useFilesFrame();
+  const api = filesFrame.apiFor(hostId);
   const [file, setFile] = useState<CodeFile | null>(null);
   const [error, setError] = useState("");
 

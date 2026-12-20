@@ -1,18 +1,19 @@
 import { useEffect, useState } from "preact/hooks";
-import { clipboardReplay, clipboardShelf } from "./frame.ts";
+import { useClipboardFrame } from "./frame-context.ts";
 
 /** Ablage-Einträge dieses Geräts (Stufen und Sprachnachrichten) — für Knöpfe ausserhalb des Blatts (Composer). */
 export function useShelfCount(): number {
-  const [count, setCount] = useState(() => clipboardShelf().visibleShelf().length);
+  const clipboardFrame = useClipboardFrame();
+  const [count, setCount] = useState(() => clipboardFrame.shelf.visibleShelf().length);
   useEffect(() => {
     // Sprachnachrichten zählen mit: ihre Zahl am Knopf sagt, dass etwas wartet (ADR-0092-Nachtrag).
     const on = () => {
-      const stufen = clipboardShelf().visibleShelf().length;
-      void clipboardReplay().listRecordings().then((r) => setCount(stufen + r.length));
+      const stufen = clipboardFrame.shelf.visibleShelf().length;
+      void clipboardFrame.replay.listRecordings().then((r) => setCount(stufen + r.length));
     };
     on();
-    const offShelf = clipboardShelf().subscribeShelf(on);
-    const offReplay = clipboardReplay().subscribeReplay(on);
+    const offShelf = clipboardFrame.shelf.subscribeShelf(on);
+    const offReplay = clipboardFrame.replay.subscribeReplay(on);
     return () => {
       offShelf();
       offReplay();
