@@ -1,22 +1,30 @@
 
 
 import { useState } from "preact/hooks";
+
 import { fmtDateTime } from "../../../shared/i18n/format.ts";
+
 import { remoteHost } from "../../../shared/session/host.ts";
-import { sessionHash } from "../application/frame.ts";
+
 import { InterruptedBanner } from "./InterruptedBanner.tsx";
+
 import { LeadBanner } from "./LeadBanner.tsx";
+
 import { RecoveryHandover } from "./RecoveryHandover.tsx";
 
-import { sessionLoops } from "../application/frame.ts";
 import { PinnedPrompt } from "./PinnedPrompt.tsx";
+
 import { useViewModel } from "./use-view-model.ts";
+
 import { tSession } from "../i18n.ts";
+import { useSessionFrame } from "../application/frame-context.ts";
+
 
 const entry = import.meta.env.VITE_AV_ENTRY_ORIGIN as string | undefined;
 
 export function SessionBanners() {
-  const { LoopPanel } = sessionLoops();
+  const sessionFrame = useSessionFrame();
+  const { LoopPanel } = sessionFrame.loops;
   const [showEntry, setShowEntry] = useState(false);
   const v = useViewModel();
   const {
@@ -42,7 +50,7 @@ export function SessionBanners() {
         <div>
           {tSession("session.factory_dash")}{" "}
           {factoryLink.role === "driver" ? tSession("session.driver_chat") : tSession("session.observer_progress")} ·{" "}
-          <a href={sessionHash(factoryLink.partner, remoteHost(session.hostId))}>
+          <a href={sessionFrame.sessionHash(factoryLink.partner, remoteHost(session.hostId))}>
             {factoryLink.role === "driver" ? tSession("session.open_progress") : tSession("session.open_driver_chat")}
           </a>
         </div>
@@ -91,7 +99,7 @@ export function SessionBanners() {
           api={api}
           onClose={() => setRecoveryHandover(false)}
           onHandedOver={(created: { id: string }) => {
-            location.hash = sessionHash(created.id, remoteHost(session.hostId));
+            location.hash = sessionFrame.sessionHash(created.id, remoteHost(session.hostId));
           }}
         />
       )}

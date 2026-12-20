@@ -92,19 +92,21 @@ test.describe("Chat in Zügen (EPIC-P43 T43.4)", () => {
     await expect(live.locator(".kv-list").first()).toContainText("Kontingent");
   });
 
-  test("vier Reiter: Änderungen zeigt Diff und Bericht, der Rest liegt unter „Mehr“ @tablet @desktop", async ({ app, hub }) => {
-    // Mit einer geänderten Datei — ohne rückt „Änderungen“ unter „Mehr“ (Kleinkram-Regel 2, kleinkram.spec.ts).
+  test("sechs Reiter: Chat, Änderungen, Git, Suche, Befehle und „Mehr“ — der Rest liegt unter „Mehr“ @tablet @desktop", async ({ app, hub }) => {
+    // Mit einer geänderten Datei — seit EPIC-P119 T119.1 steht „Änderungen“ auch ohne im Reiter (kleinkram.spec.ts).
     const id = await hub.createSession({ adapter: "opencode", prompt: "Reiter: Lege eine DATEI an" });
     await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "Zug fertig");
     await app.goto(`${hub.origin}/#/sessions/${id}`);
     const bar = app.locator(".subtabs-wrap").first();
-    await expect(bar.getByRole("button")).toHaveCount(4);
+    await expect(bar.getByRole("button")).toHaveCount(6);
     await sessionTab(app, "Änderungen");
     await expect(app.locator(".changes-report .kv-list").first()).toContainText("Dauer");
 
     await bar.locator('[aria-haspopup="menu"]').click();
     const menu = bar.getByRole("menu", { name: "Weitere Ansichten" });
-    await expect(menu.getByRole("menuitem")).toHaveText(["Bericht", "Datei", "Graph", "Git", "GitLab", "Suche", "Browser", "Geräte"]);
+    // „Datei“, „Git“ und „Suche“ sind keine Menüpunkte mehr (EPIC-P119 T119.1); „Browser“ folgt dem Befehl (T119.6).
+    await expect(menu.getByRole("menuitem")).toHaveText(["Bericht", "Graph", "GitLab", "Geräte"]);
+    await expect(menu.getByRole("menuitem", { name: "Browser", exact: true })).toHaveCount(0);
     await menu.getByRole("menuitem", { name: "Graph" }).click();
     await expect(menu).toHaveCount(0);
     await expect(bar.locator('[aria-haspopup="menu"]')).toHaveText("Graph");

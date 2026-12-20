@@ -14,12 +14,13 @@ import { ReviewNoteCard } from "./ReviewNoteCard.tsx";
 import { ReviewSendDialog } from "./ReviewSendDialog.tsx";
 import { useReviewOutbox } from "./use-review-outbox.ts";
 import { codeHash } from "../domain/session-link.ts";
-import { addSource } from "../application/shell-kit.ts";
 import { tSession } from "../i18n.ts";
 import { useSecondOpinionLinks } from "../application/use-second-opinion.ts";
 import { secondOpinionAtDiff } from "../domain/second-opinion-dto.ts";
 import { SecondOpinionAction } from "./SecondOpinionAction.tsx";
 import { SecondOpinionCard } from "./SecondOpinionCard.tsx";
+import { useSessionFrame } from "../application/frame-context.ts";
+
 
 /**
  * EPIC-P36 / ADR-0055: Review-Notizen um die bestehende Diff-Ansicht.
@@ -31,6 +32,7 @@ import { SecondOpinionCard } from "./SecondOpinionCard.tsx";
 const EXCERPT_MAX = 400;
 
 export function DiffReview({ diff, session }: { diff: SessionDiffResult | null; session: SessionRecord }) {
+  const sessionFrame = useSessionFrame();
   const api = useSessionApi();
   const [notes, setNotes] = useState<ReviewNoteView[]>([]);
   const [skippedLines, setSkippedLines] = useState(0);
@@ -240,7 +242,7 @@ export function DiffReview({ diff, session }: { diff: SessionDiffResult | null; 
                 // EPIC-P43.5 T43.5-1: Reviewnotizen als Quellenchips dieser Session —
                 // Vorschau im Composer, bewusstes Senden, excerpt wie die Notiz.
                 for (const n of selectedNotes) {
-                  addSource(session.id, {
+                  sessionFrame.shell.addSource(session.id, {
                     id: `review:${n.id}`,
                     kind: "review",
                     label: `${n.anchor.path}:${n.anchor.startLine}${n.anchor.endLine !== n.anchor.startLine ? `–${n.anchor.endLine}` : ""}`,

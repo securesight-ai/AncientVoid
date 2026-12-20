@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { type AttachmentRecord, type SessionDraft } from "../domain/session-dto.ts";
-import { sessionDevice } from "./frame.ts";
 import type { LocalDraft, SessionAwareApi } from "./ports.ts";
+import { useSessionFrame } from "./frame-context.ts";
 
 /**
  * T8.4 (ADR-0025): the reply field of a session survives navigation,
@@ -39,6 +39,7 @@ export function useDraft(opts: {
   /** EPIC-P10.5: handed over from elsewhere (a video result) — merged in once the draft is loaded. */
   pending?: AttachmentRecord[];
 }): { conflict: SessionDraft | null; takeTheirs: () => void; keepMine: () => void; clear: () => Promise<void>; state: "saved" | "local" | "saving" | "idle" } {
+  const sessionFrame = useSessionFrame();
   const { api, sessionId } = opts;
   const key = draftKey(opts.hostKey, sessionId);
   const revision = useRef(0);
@@ -57,7 +58,7 @@ export function useDraft(opts: {
 
   // Open: local copy at once (offline, reload), then the hub's.
   useEffect(() => {
-    const local = sessionDevice().readDraft(key);
+    const local = sessionFrame.device.readDraft(key);
     if (local?.text) opts.setText(local.text);
     if (local) revision.current = local.revision;
     let alive = true;
@@ -92,7 +93,7 @@ export function useDraft(opts: {
       if (res.ok) {
         revision.current = res.draft.revision;
         synced.current = res.draft.text;
-        sessionDevice().writeDraft(key, { text, attachmentIds, revision: res.draft.revision, dirty: false });
+        sessionFrame.device.writeDraft(key, { text, attachmentIds, revision: res.draft.revision, dirty: false });
         setState(text ? "saved" : "idle");
       } else {
         setConflict(res.current);
@@ -111,10 +112,10 @@ export function useDraft(opts: {
     if (opts.text === synced.current && attachmentIds.length === 0 && state !== "local") {
       // Back to what the hub has: the local copy must say so too, or an
       // older unsent text comes back after a reload.
-      sessionDevice().writeDraft(key, { text: opts.text, attachmentIds, revision: revision.current, dirty: false });
+      sessionFrame.device.writeDraft(key, { text: opts.text, attachmentIds, revision: revision.current, dirty: false });
       return;
     }
-    sessionDevice().writeDraft(key, { text: opts.text, attachmentIds, revision: revision.current, dirty: true });
+    sessionFrame.device.writeDraft(key, { text: opts.text, attachmentIds, revision: revision.current, dirty: true });
     if (conflict) return;
     const t = setTimeout(() => void push(opts.text, attachmentIds), SAVE_DELAY_MS);
     return () => clearTimeout(t);
@@ -132,7 +133,7 @@ export function useDraft(opts: {
             synced.current = server.text;
             opts.setText(server.text);
             void restoreAttachments(server.attachmentIds);
-            sessionDevice().writeDraft(key, { text: server.text, attachmentIds: server.attachmentIds, revision: server.revision, dirty: false });
+            sessionFrame.device.writeDraft(key, { text: server.text, attachmentIds: server.attachmentIds, revision: server.revision, dirty: false });
           }
         })
         .catch(() => undefined);
@@ -149,7 +150,7 @@ export function useDraft(opts: {
       synced.current = conflict.text;
       opts.setText(conflict.text);
       void restoreAttachments(conflict.attachmentIds);
-      sessionDevice().writeDraft(key, { text: conflict.text, attachmentIds: conflict.attachmentIds, revision: conflict.revision, dirty: false });
+      sessionFrame.device.writeDraft(key, { text: conflict.text, attachmentIds: conflict.attachmentIds, revision: conflict.revision, dirty: false });
       setConflict(null);
     },
     keepMine: () => {
@@ -161,7 +162,7 @@ export function useDraft(opts: {
     /** After a successful send: empty here and on the hub. */
     clear: async () => {
       synced.current = "";
-      sessionDevice().removeDraft(key);
+      sessionFrame.device.removeDraft(key);
       await api
         .saveDraft(sessionId, "", [], revision.current)
         .then((res) => {

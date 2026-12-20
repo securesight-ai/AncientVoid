@@ -1,13 +1,14 @@
 /**
  * P112 T112.92 — Verdrahtung des Neue-Session-Formulars (aus wire-frame ausgegliedert).
  */
+import { EvoStart } from "../features/session/presentation/EvoStart.tsx";
+import { createSessionHttpClient } from "../features/session/infrastructure/api.ts";
 import { h } from "preact";
 import { createNewSessionFeature } from "../features/new-session/index.ts";
 import { createNewSessionHttpClient } from "../features/new-session/infrastructure/api.ts";
 import { createNewSessionDrafts } from "../features/new-session/infrastructure/prefill.ts";
 import type { NewSessionHubStatus, NewSessionKit } from "../features/new-session/application/ports.ts";
 import { loopsFeature } from "./wire-loops.ts";
-import { takeHandOver } from "../features/session/application/frame.ts";
 import { consumeSources, sourcesBlock, sourcesOf } from "./sources.ts";
 import { pageHash, sessionHash } from "./route.ts";
 import { takeShareInbox } from "./share-inbox.ts";
@@ -23,6 +24,7 @@ function HostScope({ children }: Parameters<NewSessionKit["HostScope"]>[0]) {
 /** Einmal aus wirePwaFrame. */
 export function wireNewSessionFeature(opts: {
   getHubStatus: () => NewSessionHubStatus;
+  takeHandOver: NonNullable<Parameters<typeof createNewSessionFeature>[0]["intake"]>["takeHandOver"];
   subscribeHubStatus: (fn: () => void) => () => void;
   composer: Pick<NewSessionKit, "Composer" | "SkillPicker" | "createHttpClient" | "loadSelectedWorkflow" | "rememberedSkill">;
 }): ReturnType<typeof createNewSessionFeature> {
@@ -30,7 +32,7 @@ export function wireNewSessionFeature(opts: {
     api: createNewSessionHttpClient(appHttp),
     drafts: createNewSessionDrafts(),
     intake: {
-      takeHandOver,
+      takeHandOver: opts.takeHandOver,
       takeShareInbox,
       sourcesOf,
       consumeSources: (target, submitted) => consumeSources(target, submitted as Parameters<typeof consumeSources>[1]),
@@ -39,6 +41,7 @@ export function wireNewSessionFeature(opts: {
     kit: {
       ...opts.composer,
       HostScope,
+      EvoStart: ({ hostId, model }) => h(EvoStart, { model, api: createSessionHttpClient(appHttp, hostId) }),
       LoopPicker: (props) => h(loopsFeature.LoopPicker, props as unknown as Parameters<typeof loopsFeature.LoopPicker>[0]),
       applyLoopSpec: (current, next) => loopsFeature.applyLoopSpec(current, next as Parameters<typeof loopsFeature.applyLoopSpec>[1]),
       isOnboarding: loopsFeature.isOnboarding,

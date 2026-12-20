@@ -1,21 +1,32 @@
 
 import { t } from "../../../shared/i18n/index.ts";
+
 import { remoteHost } from "../../../shared/session/host.ts";
-import { sessionHash } from "../application/frame.ts";
+
 import { HandoverBar } from "./Handover.tsx";
 
-import { Composer } from "../application/composer-facade.ts";
 import { SessionConfigure } from "./SessionConfigure.tsx";
+
 import { QueueList } from "./QueueList.tsx";
+
 import { QuickConfirm } from "./QuickConfirm.tsx";
+
 import { SessionApprovals } from "./SessionApprovals.tsx";
+
 import { Button, Chip } from "../../../shared/ui/index.ts";
+
 import { FILTERS } from "../domain/event-filter.ts";
+
 import { BoltGlyph, WaitGlyph } from "./DeliveryGlyphs.tsx";
+
 import { useViewModel } from "./use-view-model.ts";
+
 import { tSession } from "../i18n.ts";
+import { useSessionFrame } from "../application/frame-context.ts";
+
 
 export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { open: boolean } }) {
+  const sessionFrame = useSessionFrame();
   const v = useViewModel();
   const {
     session, tile, api, record, setRecord, features, status, setStatus,
@@ -40,6 +51,10 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
     />
   );
 
+  // EPIC-P119 T119.2: steht der Composer, teilt sich die Steuerung eine Zeile mit dem Verlaufsknopf
+  // (links die Wahlen, rechts „Verlauf“) — statt einer eigenen Zeile darunter. Ohne Composer bleibt sie, wo sie war.
+  const composerDa = showReply;
+
   return !tile?.only ? (
     <div class="dock-stack" ref={dockRef}>
       <div class="chat-dock-head">
@@ -59,7 +74,7 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
             </svg>
           </button>
         )}
-        {modelOnly && configure}
+        {modelOnly && !composerDa && configure}
         <button
           class="dock-toggle"
           type="button"
@@ -83,7 +98,7 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
           session={record}
           api={api}
           onHandedOver={(created: { id: string }) => {
-            location.hash = sessionHash(created.id, remoteHost(session.hostId));
+            location.hash = sessionFrame.sessionHash(created.id, remoteHost(session.hostId));
           }}
           onRepaired={async () => {
             const updated = await api.session(session.id);
@@ -93,7 +108,7 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
         />
       )}
       <SessionApprovals sessionId={session.id} api={api} />
-      {!modelOnly && configure}
+      {!modelOnly && !composerDa && configure}
       {controlsFolded && turnModel && (
         <div class="composer-actions" data-testid="turn-model-prepared">
           <span class="badge waiting">{tSession("session.turn_model_prepared", { model: turnModel })}</span>
@@ -132,7 +147,7 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
             <QuickConfirm disabled={replyBusy || !online} onAnswer={(text: string) => void sendText(text)} />
           )}
           {showReply && (
-            <Composer
+            <sessionFrame.composer.Composer
               value={reply}
               onChange={setReply}
               fieldId="reply"
@@ -154,6 +169,7 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
               onAttachmentsChange={setReplyAttachments}
               hostId={session.hostId}
               sourceTarget={session.id}
+              historyLead={configure}
               extraActions={
                 <>
                   {running ? (

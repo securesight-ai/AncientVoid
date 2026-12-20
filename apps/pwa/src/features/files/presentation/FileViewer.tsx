@@ -1,7 +1,7 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import { FILE_EDIT_MAX_BYTES, type DiagnosticsResult, type FileMeta } from "@ancientvoid/contracts";
-import { filesFrame } from "../application/frame.ts";
+import { useFilesFrame } from "../application/frame-context.ts";
 import { metaSummary } from "../domain/files-model.ts";
 import { DiagnosticsPanel } from "./DiagnosticsPanel.tsx";
 import { FeedbackPanel } from "./FeedbackPanel.tsx";
@@ -41,8 +41,9 @@ export function FileViewer({
   /** EPIC-P92: Ergebnis-Karten öffnen einen Bericht gerendert statt im Quelltext (gilt nur, wenn die Datei eine gerenderte Ansicht hat). */
   initialMode?: "rendered";
 }) {
+  const filesFrame = useFilesFrame();
   const angezeigt = displayName ?? path;
-  const api = filesFrame().apiFor(hostId);
+  const api = filesFrame.apiFor(hostId);
   const [meta, setMeta] = useState<FileMeta | null>(null);
   const [error, setError] = useState("");
   const [stale, setStale] = useState(false);

@@ -64,7 +64,7 @@ function approvalDecided(r: ApprovalRequest): ApprovalRequest {
 }
 
 /** Feature-eigene Session-HTTP-Methoden (T101.25, erweitert T112.104). */
-export function createSessionHttpClient({ api, token }: Http, hostId?: string | null): SessionClient {
+export function createSessionHttpClient({ api, token, apiResponse }: Http, hostId?: string | null): SessionClient {
   const P = prefixFor(hostId);
   const client: SessionClient = {
 /** EPIC-P67 T67.8: Messung + Probelauf je Session (K10-Stand: lastSyncedAt offline lesbar). */
@@ -271,6 +271,9 @@ fleet: () => api<{ self: string; hosts: FleetHost[]; sessions: SessionRecord[] }
 adapters: () => api<AdapterInfo[]>(P("/api/adapters")),
 /** ADR-0018: null when the adapter has no catalog (free text then);
  * defaultModel is the registration's configured model. */
+warmEvo: async (model, signal) => remoteHost(hostId) ? null : apiResponse("/api/inference/evo", {
+  method: "POST", body: JSON.stringify({ model }), signal,
+}),
 adapterModels: (id: string) => api<{ models: ModelOption[] | null; defaultModel: string | null; customIds?: string[]; catalogError?: string }>(P(`/api/adapters/${encodeURIComponent(id)}/models`)),
 adapterUsage: (id: string) => api<AdapterUsage>(P(`/api/adapters/${id}/usage`)),
 /** T1.5-8: one prompt-enhance call. */

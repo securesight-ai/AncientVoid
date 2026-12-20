@@ -1,10 +1,11 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import type { PushStateView } from "../application/ports.ts";
-import { settingsApi, settingsPushDevice } from "../application/frame.ts";
 import { SettingRow, SettingsSection, Switch } from "./parts.tsx";
 import { Button } from "../../../shared/ui/index.ts";
 import { tSettings } from "../i18n.ts";
+import { useSettingsFrame } from "../application/frame-context.ts";
+
 
 const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const minutes = (v: string) => {
@@ -18,14 +19,15 @@ const when = (iso: string | null) => (iso ? new Date(iso).toLocaleString("de-DE"
  * inbox (bell) stays the complete list. Delivery status per device visible.
  */
 export function PushSettings() {
+  const settingsFrame = useSettingsFrame();
   const [state, setState] = useState<PushStateView | null>(null);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
-  const [prefs, setPrefs] = useState(() => settingsPushDevice().readPrefs());
-  const support = settingsPushDevice().pushSupport();
+  const [prefs, setPrefs] = useState(() => settingsFrame.pushDevice.readPrefs());
+  const support = settingsFrame.pushDevice.pushSupport();
 
   const load = () =>
-    settingsApi()
+    settingsFrame.api
       .push()
       .then(setState)
       .catch((err) => setError(err instanceof Error ? err.message : "Push-Status nicht ladbar"));
@@ -48,7 +50,7 @@ export function PushSettings() {
   const mine = state?.subscriptions.filter((s) => s.mine && !s.gone) ?? [];
   const save = (p: typeof prefs) => {
     setPrefs(p);
-    settingsPushDevice().writePrefs(p);
+    settingsFrame.pushDevice.writePrefs(p);
   };
 
   return (
@@ -60,7 +62,7 @@ export function PushSettings() {
       {info && <div class="dim">{info}</div>}
       {state && (
         <SettingRow label={tSettings("settings.push_on_hub")} hint="aus, bis du es einschaltest">
-          <Switch label={tSettings("settings.allow_push")} checked={state.enabled} onChange={(next) => void run(() => settingsApi().setPushEnabled(next))} />
+          <Switch label={tSettings("settings.allow_push")} checked={state.enabled} onChange={(next) => void run(() => settingsFrame.api.setPushEnabled(next))} />
         </SettingRow>
       )}
       {state?.enabled && (
@@ -70,18 +72,18 @@ export function PushSettings() {
           {support === "ok" && (
             <div class="row" style="gap: 8px; flex-wrap: wrap; justify-content: flex-start">
               {mine.length === 0 ? (
-                <Button onClick={() => void run(() => settingsPushDevice().subscribeThisDevice(state.publicKey!), "Dieses Gerät bekommt jetzt Push.")} variant="primary">
+                <Button onClick={() => void run(() => settingsFrame.pushDevice.subscribeThisDevice(state.publicKey!), "Dieses Gerät bekommt jetzt Push.")} variant="primary">
                   {tSettings("settings.turn_on_device")}
                 </Button>
               ) : (
                 <>
                   <Button onClick={() => void run(async () => {
-                    const r = await settingsApi().pushTest();
+                    const r = await settingsFrame.api.pushTest();
                     if (r.sent === 0) throw new Error(r.errors[0] ?? "Nicht zugestellt.");
                   }, "Test gesendet — kommt er an?")}>
                     {tSettings("settings.send_test")}
                   </Button>
-                  <Button onClick={() => void run(() => settingsPushDevice().unsubscribeThisDevice(), "Push auf diesem Gerät aus.")}>
+                  <Button onClick={() => void run(() => settingsFrame.pushDevice.unsubscribeThisDevice(), "Push auf diesem Gerät aus.")}>
                     {tSettings("settings.off_on_device")}
                   </Button>
                 </>
@@ -104,7 +106,7 @@ export function PushSettings() {
             </span>
           </SettingRow>
           {mine.length > 0 && support === "ok" && (
-            <Button onClick={() => void run(() => settingsPushDevice().subscribeThisDevice(state.publicKey!), "Einstellungen übernommen.")}>
+            <Button onClick={() => void run(() => settingsFrame.pushDevice.subscribeThisDevice(state.publicKey!), "Einstellungen übernommen.")}>
               {tSettings("settings.apply_for_device")}
             </Button>
           )}

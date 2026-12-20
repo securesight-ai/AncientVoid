@@ -2,13 +2,14 @@ import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import type { EndpointEntryView, EndpointKind, VoidWardenConnectionView } from "@ancientvoid/contracts";
 import { ago } from "../domain/ago.ts";
-import { settingsApi, settingsCopy } from "../application/frame.ts";
 import { endpointStatusText, vwStatusText } from "../domain/connection-status.ts";
 import { KIND_LABEL } from "../application/endpoint-labels.ts";
 import { ForgeGithubGroup } from "./ForgeGithubGroup.tsx";
 import { SettingsSection } from "./parts.tsx";
 import { Button } from "../../../shared/ui/index.ts";
 import { tSettings } from "../i18n.ts";
+import { useSettingsFrame } from "../application/frame-context.ts";
+
 
 /**
  * Verbindungs-Registry (Optionen): VoidWarden-Instanzen und Modell-/Tool-
@@ -20,7 +21,8 @@ import { tSettings } from "../i18n.ts";
  */
 
 export function ConnectionsSettings() {
-  const hubApi = settingsApi();
+  const settingsFrame = useSettingsFrame();
+  const hubApi = settingsFrame.api;
   const [voidwarden, setVoidwarden] = useState<VoidWardenConnectionView[] | null>(null);
   const [endpoints, setEndpoints] = useState<EndpointEntryView[] | null>(null);
   /** EPIC-P73 (ADR-0094): GitHub-Token-Status (write-only) + Eingabe. */
@@ -78,7 +80,7 @@ export function ConnectionsSettings() {
 
   const copyToken = (token: string) => {
     // ADR-0090: ein Token ist kein Ablage-Stoff — die Zwischenablage ja, die Ablage nein.
-    void settingsCopy().copyText(token).then((ok) =>
+    void settingsFrame.copy.copyText(token).then((ok) =>
       setMessage(ok ? { ok: true, text: "Token kopiert." } : { ok: false, text: "Kopieren nicht erlaubt — bitte von Hand markieren." }),
     );
   };

@@ -12,18 +12,12 @@ import {
   type Hsv,
   type Theme,
 } from "../domain/appearance-math.ts";
-import {
-  getAppearance,
-  getTheme,
-  previewAppearance,
-  setAppearance,
-  subscribeAppearance,
-  subscribeTheme,
-} from "../application/frame.ts";
 import { SettingRow } from "./parts.tsx";
 import { Button } from "../../../shared/ui/index.ts";
 import { deviceLocal } from "../../../shared/session/device.ts";
 import { tSettings } from "../i18n.ts";
+import { useSettingsFrame } from "../application/frame-context.ts";
+
 /** EPIC-P34 T34.5: Akzent wie in GIMP; live-Vorschau, Speichern erst mit „Übernehmen“. */
 const RECENT_KEY = "ancientvoid.accentRecent";
 const RECENT_MAX = 6;
@@ -50,16 +44,17 @@ const themeLabel = (t: Theme) => (t === "dark" ? "Dunkel" : "Hell");
 
 /** Die Zeile in „Darstellung“: zeigt die aktuelle Farbe und öffnet den Wähler. */
 export function AccentSetting() {
-  const [appearance, setAppearanceState] = useState<Appearance>(getAppearance());
-  const [theme, setTheme] = useState<Theme>(getTheme());
+  const settingsFrame = useSettingsFrame();
+  const [appearance, setAppearanceState] = useState<Appearance>(settingsFrame.appearance.getAppearance());
+  const [theme, setTheme] = useState<Theme>(settingsFrame.theme.getTheme());
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const sync = () => {
-      setAppearanceState(getAppearance());
-      setTheme(getTheme());
+      setAppearanceState(settingsFrame.appearance.getAppearance());
+      setTheme(settingsFrame.theme.getTheme());
     };
-    const offAppearance = subscribeAppearance(() => sync());
-    const offTheme = subscribeTheme(() => sync());
+    const offAppearance = settingsFrame.appearance.subscribeAppearance(() => sync());
+    const offTheme = settingsFrame.theme.subscribeTheme(() => sync());
     return () => {
       offAppearance();
       offTheme();
@@ -78,6 +73,7 @@ export function AccentSetting() {
 }
 
 function AccentDialog({ theme, original, onClose }: { theme: Theme; original: Appearance; onClose: () => void }) {
+  const settingsFrame = useSettingsFrame();
   const ref = useRef<HTMLDialogElement>(null);
   const start = original.accent[theme] ?? DEFAULT_ACCENT[theme];
   const [hsv, setHsv] = useState<Hsv>(() => hexToHsv(start));
@@ -93,7 +89,7 @@ function AccentDialog({ theme, original, onClose }: { theme: Theme; original: Ap
   // Live: die Seite zeigt immer, was gerade gewählt ist.
   useEffect(() => {
     if (hex === null) return;
-    previewAppearance({ ...original, accent: { ...original.accent, [theme]: useDefault ? null : hex } });
+    settingsFrame.appearance.previewAppearance({ ...original, accent: { ...original.accent, [theme]: useDefault ? null : hex } });
   }, [hex, useDefault]);
 
   const close = () => {
@@ -101,12 +97,12 @@ function AccentDialog({ theme, original, onClose }: { theme: Theme; original: Ap
     onClose();
   };
   const cancel = () => {
-    previewAppearance(original);
+    settingsFrame.appearance.previewAppearance(original);
     close();
   };
   const apply = () => {
     if (hex === null) return;
-    setAppearance({ ...original, accent: { ...original.accent, [theme]: useDefault ? null : hex } });
+    settingsFrame.appearance.setAppearance({ ...original, accent: { ...original.accent, [theme]: useDefault ? null : hex } });
     if (!useDefault) pushRecent(hex);
     close();
   };

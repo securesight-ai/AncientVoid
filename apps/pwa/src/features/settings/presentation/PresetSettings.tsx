@@ -1,20 +1,12 @@
 import { t } from "../../../shared/i18n/index.ts";
-import {
-  getOpenWindows,
-  openPopout,
-  windowGeometry,
-  tileFractions,
-  parseWorkspace,
-  settingsPresets,
-  subscribeAppearance,
-} from "../application/frame.ts";
 import { useEffect, useState } from "preact/hooks";
-import { requestRestoreLayout } from "../application/layout-restore.ts";
 import type { DevicePresetView as DevicePreset } from "../application/ports.ts";
 import { SettingRow, SettingsSection } from "./parts.tsx";
 import { Button } from "../../../shared/ui/index.ts";
 import { deviceLocal } from "../../../shared/session/device.ts";
 import { tSettings } from "../i18n.ts";
+import { useSettingsFrame } from "../application/frame-context.ts";
+
 
 const SAVED = "ancientvoid.named-presets.v1";
 function savedPresets(parsePreset: (raw: string) => DevicePreset): Record<string, DevicePreset> {
@@ -29,7 +21,8 @@ function savedPresets(parsePreset: (raw: string) => DevicePreset): Record<string
 
 /** Gerätelokal; exportiert nur freigegebene Darstellungs- und Geometriefelder. */
 export function PresetSettings() {
-  const presets = settingsPresets();
+  const settingsFrame = useSettingsFrame();
+  const presets = settingsFrame.presets;
   const { defaultPreset, getPreset, parsePreset, setPreset, subscribePreset } = presets;
   const [p, update] = useState(getPreset);
   const [message, setMessage] = useState("");
@@ -38,7 +31,7 @@ export function PresetSettings() {
   const [json, setJson] = useState("");
   useEffect(() => {
     const sync = () => update(getPreset());
-    const offs = [subscribePreset(sync), subscribeAppearance(() => sync())];
+    const offs = [subscribePreset(sync), settingsFrame.appearance.subscribeAppearance(() => sync())];
     // Theme ohne features→app/theme-Import: data-theme am Wurzelelement.
     const mo = new MutationObserver(sync);
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
@@ -48,12 +41,12 @@ export function PresetSettings() {
   const change = (patch: Partial<DevicePreset>) => attempt(() => setPreset({ ...p, ...patch }));
   const store = (next: Record<string, DevicePreset>) => { deviceLocal.set(SAVED, JSON.stringify(next)); setSaved(next); };
   const capture = (): DevicePreset => {
-    const ws = parseWorkspace(deviceLocal.get("ancientvoid.workspace"));
-    return { ...p, windows: Object.values(getOpenWindows()).slice(0, 12).map(w => ({ target: w.target, geometry: windowGeometry(w.target) })), layout: { ...p.layout, kind: ws.layout, ...tileFractions(ws) } };
+    const ws = settingsFrame.window.parseWorkspace(deviceLocal.get("ancientvoid.workspace"));
+    return { ...p, windows: Object.values(settingsFrame.window.getOpenWindows()).slice(0, 12).map(w => ({ target: w.target, geometry: settingsFrame.window.windowGeometry(w.target) })), layout: { ...p.layout, kind: ws.layout, ...settingsFrame.window.tileFractions(ws) } };
   };
   const restoreLayout = (next: DevicePreset) => {
     // Nur die Anordnung ändern: belegte Kacheln und ihre Verbindungen bleiben erhalten.
-    requestRestoreLayout(next.layout);
+    settingsFrame.layoutRestore.request(next.layout);
   };
   return <SettingsSection title={tSettings("settings.appearance_layout_presets")}>
     <p class="settings-intro dim">{tSettings("settings.saved_on_device")}</p>
@@ -81,7 +74,7 @@ export function PresetSettings() {
     {Object.entries(saved).map(([title, preset]) => <div class="preset-actions" key={title}><span>{title}</span><Button aria-label={`Preset anwenden: ${title}`} onClick={() => attempt(() => { setPreset(preset); restoreLayout(preset); })}>{tSettings("settings.apply")}</Button><Button aria-label={`Preset löschen: ${title}`} onClick={() => attempt(() => store(Object.fromEntries(Object.entries(saved).filter(([k]) => k !== title))))}>{t("common.delete")}</Button></div>)}
     <p class="dim">{tSettings("settings.phone_preset")}</p>
     <Button onClick={() => change({ layout: { ...p.layout, window: { left: 0, top: 0, width: 390, height: 844 } } })}>{tSettings("settings.browser_preset_phone")}</Button>
-    {(p.windows ?? []).map((w, i) => <Button key={i} onClick={() => { void openPopout(w.target, undefined, w.geometry).then(result => setMessage(result === "blocked" ? "Fenster blockiert — bitte Pop-ups für diese Seite erlauben." : "Fenster wiederhergestellt.")); }}>{t("common.windows")} {i + 1} {tSettings("settings.restore_open")}{w.target.kind})</Button>)}
+    {(p.windows ?? []).map((w, i) => <Button key={i} onClick={() => { void settingsFrame.window.openPopout(w.target, undefined, w.geometry).then(result => setMessage(result === "blocked" ? "Fenster blockiert — bitte Pop-ups für diese Seite erlauben." : "Fenster wiederhergestellt.")); }}>{t("common.windows")} {i + 1} {tSettings("settings.restore_open")}{w.target.kind})</Button>)}
     <label>{tSettings("settings.preset_json")}<textarea aria-label={tSettings("settings.preset_json")} rows={5} value={json} onInput={e => setJson(e.currentTarget.value)} /></label>
     <div class="preset-actions"><Button onClick={() => attempt(() => setJson(JSON.stringify(parsePreset(JSON.stringify(capture())), null, 2)))}>{tSettings("settings.export_preset")}</Button>
     <Button disabled={!json.trim()} onClick={() => attempt(() => { const next = parsePreset(json); setPreset(next); restoreLayout(next); })}>{tSettings("settings.import_preset")}</Button></div>

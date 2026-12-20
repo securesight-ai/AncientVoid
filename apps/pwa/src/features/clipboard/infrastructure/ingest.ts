@@ -6,7 +6,7 @@
  * Was kopiert wurde, während die App zu war, kann kein Web-Feature nachholen; das steht
  * auch im Ablageblatt.
  *
- * Shelf-Push kommt über bindIngestShelf (kein Import von shared/clipboard-shelf).
+ * Shelf-Push kommt über `createIngest(shelf)` (kein Import von shared/clipboard-shelf).
  */
 import { MAX_IMAGE_BYTES, saveImage } from "./images.ts";
 import type { ClipboardShelfPort } from "../application/ports.ts";
@@ -16,44 +16,14 @@ const SCHALTER_SCHLUESSEL = "ancientvoid.clipboard-ingest.v1";
 const MIN_ABSTAND_MS = 3_000;
 const BILD_TYPEN = ["image/png", "image/jpeg"] as const;
 
-const listeners = new Set<() => void>();
-
 type IngestShelf = Pick<ClipboardShelfPort, "pushShelf" | "pushShelfImage">;
-let shelf: IngestShelf | null = null;
 
-/** Einmal aus createClipboardFeature — Ablage bleibt injiziert. */
-export function bindIngestShelf(next: IngestShelf): void {
-  shelf = next;
-}
-
-function requireShelf(): IngestShelf {
-  if (!shelf) throw new Error("clipboard ingest: shelf nicht gebunden");
-  return shelf;
-}
-
-/** P101 T101.12: Modul-lokal statt window-Event. */
-export function subscribeIngest(fn: () => void): () => void {
-  listeners.add(fn);
-  return () => {
-    listeners.delete(fn);
-  };
-}
-
-export function ingestEnabled(): boolean {
+function ingestEnabled(): boolean {
   try {
     return localStorage.getItem(SCHALTER_SCHLUESSEL) !== "aus";
   } catch {
     return true;
   }
-}
-
-export function setIngestEnabled(an: boolean): void {
-  try {
-    localStorage.setItem(SCHALTER_SCHLUESSEL, an ? "an" : "aus");
-  } catch {
-    // Privater Modus: der Schalter gilt fuer diese Sitzung.
-  }
-  for (const fn of listeners) fn();
 }
 
 /** Ein Ablage-Stueck, wie der Browser es liefert (testbar, ohne echtes Clipboard). */
@@ -83,53 +53,8 @@ async function abmessen(blob: Blob): Promise<{ width: number; height: number }> 
   }
 }
 
-let zuletztGesehen = 0;
-
-/**
- * Einen Blick ins Clipboard tun. `lesen` ist der Einstiegspunkt — im Test ein
- * kuenstliches Clipboard, sonst das echte. Rueckgabe zaehlt, was angekommen ist.
- */
-export async function readOnce(
-  lesen: () => Promise<readonly ClipboardStueck[]> = () => navigator.clipboard.read(),
-): Promise<{ texte: number; bilder: number; uebersprungen: number }> {
-  if (!ingestEnabled()) return { texte: 0, bilder: 0, uebersprungen: 0 };
-  const ablage = requireShelf();
-  let texte = 0;
-  let bilder = 0;
-  let uebersprungen = 0;
-  const stuecke = await lesen();
-  for (const stueck of stuecke) {
-    const plan = einordnung(stueck);
-    if (!plan) {
-      uebersprungen += 1;
-      continue;
-    }
-    if (plan.art === "bild") {
-      const blob = await stueck.getType(plan.typ);
-      if (!blob.size || blob.size > MAX_IMAGE_BYTES) {
-        uebersprungen += 1;
-        continue;
-      }
-      const masse = await abmessen(blob);
-      const bild = await saveImage({ blob, mime: plan.typ, width: masse.width, height: masse.height });
-      if (bild.ignored) {
-        uebersprungen += 1;
-        continue;
-      }
-      ablage.pushShelfImage({ asset: bild.id, mime: plan.typ, bytes: blob.size, width: masse.width, height: masse.height });
-      bilder += 1;
-      continue;
-    }
-    const blob = await stueck.getType("text/plain");
-    const text = await blob.text();
-    if (ablage.pushShelf(text, "andere-app")) texte += 1;
-    else uebersprungen += 1;
-  }
-  return { texte, bilder, uebersprungen };
-}
-
 /** Wie der Browser zur Erlaubnis steht — fuer den ehrlichen Hinweis im Blatt. */
-export async function erlaubnisLage(): Promise<"erlaubt" | "verweigert" | "weiss nicht"> {
+async function erlaubnisLage(): Promise<"erlaubt" | "verweigert" | "weiss nicht"> {
   try {
     const abfrage = await navigator.permissions?.query?.({ name: "clipboard-read" as PermissionName });
     if (!abfrage) return "weiss nicht";
@@ -139,22 +64,92 @@ export async function erlaubnisLage(): Promise<"erlaubt" | "verweigert" | "weiss
   }
 }
 
-/** Beim Wiederkommen hinschauen — spaetestens alle drei Sekunden, nie dauernd. */
-export function installClipboardIngest(): () => void {
-  if (typeof window === "undefined" || typeof navigator?.clipboard?.read !== "function") return () => undefined;
-  const schauen = () => {
-    const jetzt = Date.now();
-    if (jetzt - zuletztGesehen < MIN_ABSTAND_MS) return;
-    zuletztGesehen = jetzt;
-    void readOnce().catch(() => undefined);
-  };
-  const aufSichtbarkeit = () => {
-    if (document.visibilityState === "visible") schauen();
-  };
-  window.addEventListener("focus", schauen);
-  document.addEventListener("visibilitychange", aufSichtbarkeit);
-  return () => {
-    window.removeEventListener("focus", schauen);
-    document.removeEventListener("visibilitychange", aufSichtbarkeit);
-  };
+/** Je App-Instanz: Abonnenten, Blick-Takt und Ablage gehören dem Rückgabewert, nicht dem Modul. */
+export function createIngest(shelf: IngestShelf) {
+  const listeners = new Set<() => void>();
+  let zuletztGesehen = 0;
+
+  /** P101 T101.12: instanz-lokal statt window-Event. */
+  function subscribeIngest(fn: () => void): () => void {
+    listeners.add(fn);
+    return () => {
+      listeners.delete(fn);
+    };
+  }
+
+  function setIngestEnabled(an: boolean): void {
+    try {
+      localStorage.setItem(SCHALTER_SCHLUESSEL, an ? "an" : "aus");
+    } catch {
+      // Privater Modus: der Schalter gilt fuer diese Sitzung.
+    }
+    for (const fn of listeners) fn();
+  }
+
+
+  /**
+   * Einen Blick ins Clipboard tun. `lesen` ist der Einstiegspunkt — im Test ein
+   * kuenstliches Clipboard, sonst das echte. Rueckgabe zaehlt, was angekommen ist.
+   */
+  async function readOnce(
+    lesen: () => Promise<readonly ClipboardStueck[]> = () => navigator.clipboard.read(),
+  ): Promise<{ texte: number; bilder: number; uebersprungen: number }> {
+    if (!ingestEnabled()) return { texte: 0, bilder: 0, uebersprungen: 0 };
+    const ablage = shelf;
+    let texte = 0;
+    let bilder = 0;
+    let uebersprungen = 0;
+    const stuecke = await lesen();
+    for (const stueck of stuecke) {
+      const plan = einordnung(stueck);
+      if (!plan) {
+        uebersprungen += 1;
+        continue;
+      }
+      if (plan.art === "bild") {
+        const blob = await stueck.getType(plan.typ);
+        if (!blob.size || blob.size > MAX_IMAGE_BYTES) {
+          uebersprungen += 1;
+          continue;
+        }
+        const masse = await abmessen(blob);
+        const bild = await saveImage({ blob, mime: plan.typ, width: masse.width, height: masse.height });
+        if (bild.ignored) {
+          uebersprungen += 1;
+          continue;
+        }
+        ablage.pushShelfImage({ asset: bild.id, mime: plan.typ, bytes: blob.size, width: masse.width, height: masse.height });
+        bilder += 1;
+        continue;
+      }
+      const blob = await stueck.getType("text/plain");
+      const text = await blob.text();
+      if (ablage.pushShelf(text, "andere-app")) texte += 1;
+      else uebersprungen += 1;
+    }
+    return { texte, bilder, uebersprungen };
+  }
+
+
+  /** Beim Wiederkommen hinschauen — spaetestens alle drei Sekunden, nie dauernd. */
+  function installClipboardIngest(): () => void {
+    if (typeof window === "undefined" || typeof navigator?.clipboard?.read !== "function") return () => undefined;
+    const schauen = () => {
+      const jetzt = Date.now();
+      if (jetzt - zuletztGesehen < MIN_ABSTAND_MS) return;
+      zuletztGesehen = jetzt;
+      void readOnce().catch(() => undefined);
+    };
+    const aufSichtbarkeit = () => {
+      if (document.visibilityState === "visible") schauen();
+    };
+    window.addEventListener("focus", schauen);
+    document.addEventListener("visibilitychange", aufSichtbarkeit);
+    return () => {
+      window.removeEventListener("focus", schauen);
+      document.removeEventListener("visibilitychange", aufSichtbarkeit);
+    };
+  }
+
+  return { subscribeIngest, ingestEnabled, setIngestEnabled, erlaubnisLage, installClipboardIngest, readOnce };
 }

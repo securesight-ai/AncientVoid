@@ -1,7 +1,7 @@
 import { FILE_EDIT_MAX_BYTES, type FileMeta } from "@ancientvoid/contracts";
 import { useEffect, useState } from "preact/hooks";
 import { t } from "../../../shared/i18n/index.ts";
-import { filesFrame } from "../application/frame.ts";
+import { useFilesFrame } from "../application/frame-context.ts";
 import { Button, EmptyState } from "../../../shared/ui/index.ts";
 import { tFiles } from "../i18n.ts";
 
@@ -9,12 +9,13 @@ export function TextFileEditor({ target, path, meta, online, onCancel, onSaved }
   target: string; path: string; meta: FileMeta; online: boolean;
   onCancel: () => void; onSaved: () => void;
 }) {
+  const filesFrame = useFilesFrame();
   const [original, setOriginal] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const dirty = original !== null && text !== original;
-  const api = filesFrame().apiFor(null);
+  const api = filesFrame.apiFor(null);
 
   useEffect(() => {
     let alive = true;

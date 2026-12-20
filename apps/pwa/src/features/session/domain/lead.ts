@@ -20,6 +20,12 @@ export interface LeadView {
   readonly unreadable: number;
   /** Die Session gehört zu einer Kette: sie hat schon einmal geführt übergeben oder bekommen. */
   readonly linked: boolean;
+  /**
+   * EPIC-P119 T119.5: die Session führt im Sinne von ADR-0155 — sie wurde mit Führung geboren oder hat
+   * Führungs-Ereignisse. Eine einfache Übergabe (`handoverFrom`) verknüpft, ist aber keine Führung;
+   * das Banner „Führung“ gehört nur zu einer Kette.
+   */
+  readonly chain: boolean;
 }
 
 const NEXT: Record<string, LeadState> = {
@@ -35,6 +41,7 @@ export function leadOf(events: readonly SessionEvent[], record: Pick<SessionReco
   let movedTo: string | null = null;
   let unreadable = 0;
   let linked = record.handoverFrom != null;
+  let chain = false;
   for (const event of events) {
     if (event.type !== "system") continue;
     const kind = event.payload.kind;
@@ -43,10 +50,12 @@ export function leadOf(events: readonly SessionEvent[], record: Pick<SessionReco
       if (event.payload.lead != null) {
         state = "locked";
         linked = true;
+        chain = true;
       }
       continue;
     }
     if (!kind.startsWith("session.lead_")) continue;
+    chain = true;
     if (event.payload.truncated === true) {
       unreadable += 1;
       continue;
@@ -60,7 +69,7 @@ export function leadOf(events: readonly SessionEvent[], record: Pick<SessionReco
     linked = true;
     if (next === "moved") movedTo = typeof event.payload.to === "string" ? event.payload.to : null;
   }
-  return { state, movedTo, unreadable, linked };
+  return { state, movedTo, unreadable, linked, chain };
 }
 
 /**

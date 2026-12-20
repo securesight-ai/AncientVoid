@@ -1,12 +1,8 @@
-import type { ComponentChild } from "preact";
+import type { ComponentChild, ComponentChildren, VNode } from "preact";
+import { h } from "preact";
 import type { VaultClient } from "./application/ports.ts";
-import {
-  wireVaultFrame,
-  type OpenContentRef,
-  type PopoutResult,
-  type PopoutTarget,
-  type VaultHashes,
-} from "./application/frame.ts";
+import type { OpenContentRef, PopoutResult, PopoutTarget, VaultFrame, VaultHashes } from "./application/frame.ts";
+import { VaultFrameContext } from "./application/frame-context.ts";
 import { VaultPane } from "./presentation/VaultPane.tsx";
 import { VaultTabs } from "./presentation/VaultTabs.tsx";
 
@@ -24,10 +20,13 @@ export interface VaultFeatureDeps {
 export interface VaultFeature {
   VaultPane: typeof VaultPane;
   VaultTabs: typeof VaultTabs;
+  /** Setzt den Frame dieser App-Instanz für alle Komponenten des Moduls darunter. */
+  Provider: (props: { children?: ComponentChildren }) => VNode;
+  frame: VaultFrame;
 }
 
 export function createVaultFeature(deps: VaultFeatureDeps): VaultFeature {
-  wireVaultFrame({
+  const frame: VaultFrame = {
     openContent: deps.openContent,
     openPopout: deps.openPopout,
     api: deps.api,
@@ -35,6 +34,7 @@ export function createVaultFeature(deps: VaultFeatureDeps): VaultFeature {
     renderFileViewer: deps.renderFileViewer,
     renderKnowledge: deps.renderKnowledge,
     copyText: deps.copyText,
-  });
-  return { VaultPane, VaultTabs };
+  };
+  const Provider = ({ children }: { children?: ComponentChildren }) => h(VaultFrameContext.Provider, { value: frame }, children) as VNode;
+  return { VaultPane, VaultTabs, Provider, frame };
 }

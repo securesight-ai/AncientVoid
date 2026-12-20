@@ -49,3 +49,12 @@ export interface InferenceAskResult {
   tokens: { prompt: number | null; completion: number | null } | null;
   ms: number;
 }
+
+export const EvoWarmInput = z.object({ model: z.string().regex(/^[a-z0-9][a-z0-9.-]{0,99}$/) }).strict();
+/** Eine NDJSON-Zeile je Phase, Abschluss ausschließlich über ready oder error. */
+export const EvoWarmEvent = z.union([
+  z.object({ line: z.string().max(512) }),
+  z.object({ seconds: z.number().positive() }),
+  z.object({ ready: z.literal(true) }),
+  z.object({ error: z.string() }),
+]);

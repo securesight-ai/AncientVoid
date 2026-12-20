@@ -1,20 +1,9 @@
 import { t } from "../../../shared/i18n/index.ts";
+import { useDesktopFrame } from "../application/frame-context.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { CompanionState, DesktopAction, DesktopClient } from "../application/ports.ts";
 import { tDesktop } from "../i18n.ts";
 import { Button, Card, EmptyState } from "../../../shared/ui/index.ts";
-
-let desktopApi: DesktopClient | null = null;
-
-/** Wird von createDesktopFeature / wire gesetzt. */
-export function setDesktopApi(api: DesktopClient): void {
-  desktopApi = api;
-}
-
-function api(): DesktopClient {
-  if (!desktopApi) throw new Error("desktop: API nicht verdrahtet");
-  return desktopApi;
-}
 
 /**
  * EPIC-P11 (ADR-0031): type on the PC from the phone. The page shows which
@@ -41,6 +30,7 @@ const KEYS: { key: string; label: string }[] = [
 ];
 
 export function DesktopPage() {
+  const { api } = useDesktopFrame();
   const [companions, setCompanions] = useState<CompanionState[] | null>(null);
   const [actions, setActions] = useState<DesktopAction[]>([]);
   const [chosen, setChosen] = useState<string | null>(null);
@@ -54,7 +44,7 @@ export function DesktopPage() {
   useEffect(() => {
     let alive = true;
     const tick = () =>
-      api()
+      api
         .state()
         .then((d) => {
           if (!alive) return;
@@ -89,7 +79,7 @@ export function DesktopPage() {
     setError("");
     try {
       // The target is the window shown right now — nothing else.
-      const a = await api().action({
+      const a = await api.action({
         companion: c.name,
         kind,
         ...(kind === "key"
@@ -211,7 +201,7 @@ export function DesktopPage() {
               {a.kind === "key" ? `Taste ${a.key}` : `${a.textLength} Zeichen`} → {a.target.app}
               {a.detail && <div class="dim">{a.detail}</div>}
               {(a.status === "running" || a.status === "delivered" || a.status === "pending") && (
-                <Button onClick={() => void api().cancel(a.id)} class="subtle">
+                <Button onClick={() => void api.cancel(a.id)} class="subtle">
                   {t("common.cancel")}
                 </Button>
               )}

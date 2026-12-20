@@ -1,14 +1,17 @@
-/** P101 T101.12: Übersichtsfilter ohne globale CustomEvents. */
+/** P101 T101.12: Übersichtsfilter ohne globale CustomEvents — je App-Instanz. */
 
-const listeners = new Set<(filter: string) => void>();
-
-export function subscribeOverviewFilter(fn: (filter: string) => void): () => void {
-  listeners.add(fn);
-  return () => {
-    listeners.delete(fn);
+export function createOverviewFilter() {
+  const listeners = new Set<(filter: string) => void>();
+  return {
+    subscribe(fn: (filter: string) => void): () => void {
+      listeners.add(fn);
+      return () => {
+        listeners.delete(fn);
+      };
+    },
+    request(filter: string): void {
+      for (const fn of listeners) fn(filter);
+    },
   };
 }
-
-export function requestOverviewFilter(filter: string): void {
-  for (const fn of listeners) fn(filter);
-}
+export type OverviewFilterBus = ReturnType<typeof createOverviewFilter>;

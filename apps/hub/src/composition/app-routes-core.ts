@@ -91,7 +91,7 @@ export function registerCoreRoutes(app: FastifyInstance, deps: LiveDeps, w: AppW
   });
   const codeDeps: RouteDepsVon<typeof registerCodeRoutes> = { diagnostics: routeDeps.diagnostics, trust: routeDeps.trust, ...(deps.dataDir ? { dataDir: deps.dataDir } : {}), ...(deps.attachments ? { attachments: deps.attachments } : {}), ...(deps.settings ? { settings: deps.settings } : {}), ...(deps.actions ? { actions: deps.actions } : {}) };
   registerCodeRoutes(app, {
-    io: defaultCodeIo(), sessionDiff: gitSessionDiff,
+    io: defaultCodeIo(), sessionDiff: gitSessionDiff, ...w.actionFollow,
     deps: codeDeps,
     projectRoots: projectRoots,
     sessions,

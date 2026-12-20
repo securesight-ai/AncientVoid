@@ -1,13 +1,13 @@
 import { languageEntry, t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import type { SttFaehigkeiten, SttModus } from "../application/ports.ts";
-import { settingsApi, settingsStt } from "../application/frame.ts";
 import { SettingRow, SettingsSection } from "./parts.tsx";
 import type { TtsSettingsView } from "@ancientvoid/contracts";
-import { settingsTts } from "../application/frame.ts";
 import type { TtsStatus } from "../application/ports.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { tSettings } from "../i18n.ts";
+import { useSettingsFrame } from "../application/frame-context.ts";
+
 
 /**
  * ADR-0095 (Nachtrag): die Quelle der Spracheingabe — lokal am Hub oder über den
@@ -22,21 +22,22 @@ const OPTIONEN: { wert: SttModus; knopf: string; label: string }[] = [
 ];
 
 export function VoiceSettings() {
-  const [modus, setModus] = useState<SttModus>(() => settingsStt().liesstModus());
+  const settingsFrame = useSettingsFrame();
+  const [modus, setModus] = useState<SttModus>(() => settingsFrame.stt.liesstModus());
   const [status, setStatus] = useState<{ available: boolean; engine?: string }>({ available: false });
 
   useEffect(() => {
-    void settingsStt().sttStatus().then(setStatus);
-    const horcht = () => setModus(settingsStt().liesstModus());
-    return settingsStt().subscribeSttModus(horcht);
+    void settingsFrame.stt.sttStatus().then(setStatus);
+    const horcht = () => setModus(settingsFrame.stt.liesstModus());
+    return settingsFrame.stt.subscribeSttModus(horcht);
   }, []);
 
   const faehigkeiten: SttFaehigkeiten = {
     lokalVerfuegbar: status.available,
-    aufnahmeMoeglich: settingsStt().recordingSupported(),
-    browserFaehig: settingsStt().speechRecognitionSupported(),
+    aufnahmeMoeglich: settingsFrame.stt.recordingSupported(),
+    browserFaehig: settingsFrame.stt.speechRecognitionSupported(),
   };
-  const pfad = settingsStt().waehlePfad(modus, faehigkeiten);
+  const pfad = settingsFrame.stt.waehlePfad(modus, faehigkeiten);
 
   return (
     <>
@@ -50,7 +51,7 @@ export function VoiceSettings() {
                 data-testid={o.knopf}
                 class={o.wert === modus ? "active" : ""}
                 aria-pressed={o.wert === modus}
-                onClick={() => setModus(settingsStt().setzeModus(o.wert))}
+                onClick={() => setModus(settingsFrame.stt.setzeModus(o.wert))}
               >
                 {o.label}
               </button>
@@ -58,7 +59,7 @@ export function VoiceSettings() {
           </span>
         </SettingRow>
         <div class="stt-modus-note" data-testid="stt-modus-s-note">
-          {pfad === "kein" ? settingsStt().grund(modus, faehigkeiten) : settingsStt().modusHinweis(modus, faehigkeiten, status.engine)}
+          {pfad === "kein" ? settingsFrame.stt.grund(modus, faehigkeiten) : settingsFrame.stt.modusHinweis(modus, faehigkeiten, status.engine)}
         </div>
       </SettingsSection>
       <TtsSettingsSection />
@@ -72,6 +73,7 @@ export function VoiceSettings() {
  * und Autoplay-Geste in einem; die Verfügbarkeit kommt aus der echten Hub-Probe.
  */
 function TtsSettingsSection() {
+  const settingsFrame = useSettingsFrame();
   const [saved, setSaved] = useState<TtsSettingsView | null>(null);
   const [url, setUrl] = useState("");
   const [engine, setEngine] = useState("");
@@ -84,7 +86,7 @@ function TtsSettingsSection() {
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
-    void settingsApi()
+    void settingsFrame.api
       .ttsSettings()
       .then((s) => {
         setSaved(s.tts);
@@ -95,7 +97,7 @@ function TtsSettingsSection() {
         setTimeoutMs(String(s.tts.timeoutMs));
       })
       .catch(() => setSaved(null));
-    void settingsTts().refreshTtsStatus().then(setStatus);
+    void settingsFrame.tts.refreshTtsStatus().then(setStatus);
   }, []);
 
   const dirty =
@@ -109,7 +111,7 @@ function TtsSettingsSection() {
     setBusy(true);
     setMessage(null);
     try {
-      const res = await settingsApi().setTtsSettings({
+      const res = await settingsFrame.api.setTtsSettings({
         url: url.trim() || null,
         engine: engine.trim() || null,
         language,
@@ -123,7 +125,7 @@ function TtsSettingsSection() {
       setSpeed(String(res.tts.speed));
       setTimeoutMs(String(res.tts.timeoutMs));
       setMessage({ ok: true, text: tSettings("tts.saved") });
-      setStatus(await settingsTts().refreshTtsStatus());
+      setStatus(await settingsFrame.tts.refreshTtsStatus());
     } catch (err) {
       setMessage({ ok: false, text: err instanceof Error ? err.message : tSettings("tts.save_failed") });
     } finally {
@@ -135,12 +137,12 @@ function TtsSettingsSection() {
     setProbiert(true);
     setMessage(null);
     try {
-      const handle = await settingsTts().ttsPlayer.speak(tSettings("tts.probe_text"));
+      const handle = await settingsFrame.tts.ttsPlayer.speak(tSettings("tts.probe_text"));
       await handle.ended;
       setMessage({ ok: true, text: tSettings("tts.probe_done") });
     } catch (err) {
       setMessage({ ok: false, text: err instanceof Error ? err.message : t("tts.error") });
-      setStatus(await settingsTts().refreshTtsStatus());
+      setStatus(await settingsFrame.tts.refreshTtsStatus());
     } finally {
       setProbiert(false);
     }
@@ -150,7 +152,7 @@ function TtsSettingsSection() {
     ? "…"
     : status.available
       ? `${tSettings("tts.status_ok")}${status.engine ? ` · ${status.engine}` : ""}`
-      : `${t(status.checkedMsAgo === undefined ? "tts.reason_unconfigured" : "tts.reason_unreachable")}${status.checkedMsAgo === undefined ? "" : ` · ${tSettings(settingsTts().checkedAgo(status.checkedMsAgo).key, { n: settingsTts().checkedAgo(status.checkedMsAgo).n })}`}`;
+      : `${t(status.checkedMsAgo === undefined ? "tts.reason_unconfigured" : "tts.reason_unreachable")}${status.checkedMsAgo === undefined ? "" : ` · ${tSettings(settingsFrame.tts.checkedAgo(status.checkedMsAgo).key, { n: settingsFrame.tts.checkedAgo(status.checkedMsAgo).n })}`}`;
 
   return (
     <SettingsSection title={tSettings("settings.tts")} testid="settings-tts">

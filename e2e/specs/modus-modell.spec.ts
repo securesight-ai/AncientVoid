@@ -173,3 +173,23 @@ for (const [adapter, model] of [["opencode", "opencode/big-pickle"], ["pi", "evo
     await hub.until(async () => (await hub.events(id)).some(e => e.type === "assistant" && e.summary.includes(model) && e.summary.includes("(fortgesetzt)")), "neues Modell mit bestehender Session");
   });
 }
+
+test("Evo zeigt Loader, Fehler und Bereitschaft nach erneutem Start", async ({ app, hub }) => {
+  const model = "av-evo/nemochonk-nano-95b-a7b";
+  const id = await hub.createSession({ adapter: "claude", prompt: "Hallo" });
+  await hub.until(async () => (await hub.events(id)).some(e => e.type === "assistant"), "erste Antwort");
+  await app.route("**/api/adapters/claude/models", route => route.fulfill({ json: { models: [{ id: model }] } }));
+  let attempts = 0;
+  await app.route("**/api/inference/evo", route => {
+    expect(route.request().postDataJSON()).toEqual({ model: "nemochonk-nano-95b-a7b" });
+    return route.fulfill({ contentType: "application/x-ndjson",
+      body: '{"seconds":49}\n{"line":"load_tensors: loading"}\n' + (++attempts === 1 ? '{"error":"RAM-Budget"}\n' : '{"ready":true}\n') });
+  });
+  await app.goto(hub.origin + "/#/sessions/" + id);
+  await app.getByLabel("Modell", { exact: true }).selectOption(model);
+  await expect(app.getByText("load_tensors: loading")).toBeVisible();
+  await expect(app.getByText(/RAM-Budget/)).toBeVisible();
+  await app.getByRole("button", { name: "Erneut starten" }).click();
+  await expect(app.getByRole("progressbar", { name: model })).toBeVisible();
+  await expect(app.getByText(model + " · Bereit")).toBeVisible();
+});

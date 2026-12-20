@@ -180,7 +180,7 @@ export function CodePane({
           </div>
         </div>
       )}
-      <ActionsPanel sessionId={sessionId} hostId={hostId} />
+      <ActionsPanel sessionId={sessionId} hostId={hostId} active={active} />
     </div>
   );
 }

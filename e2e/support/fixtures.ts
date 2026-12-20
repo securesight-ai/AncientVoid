@@ -160,41 +160,30 @@ export async function openQuiet(page: Page): Promise<void> {
 }
 
 /**
- * EPIC-P43 T43.4: eine Ansicht der Session öffnen. Chat, Änderungen (früher „Diff“) und Befehle (früher
- * „Code“/„Dateien“) sind Reiter; der Verlauf liegt im Chat. Bericht, Datei, Graph, GitLab, Suche und Umgebung liegen unter „Mehr“.
+ * EPIC-P43 T43.4: eine Ansicht der Session öffnen. Chat, Änderungen (früher „Diff“), Git, Suche und Befehle
+ * (früher „Code“/„Dateien“) sind Reiter — seit EPIC-P119 T119.1 immer, auch „Änderungen“ ohne Diff; der
+ * Verlauf liegt im Chat. Bericht, Graph, GitLab, Geräte und Umgebung liegen unter „Mehr“.
  */
 export async function sessionTab(scope: Page | Locator, name: string): Promise<void> {
   const bar = scope.locator(".subtabs-wrap").first();
   const main = ({ Diff: "Änderungen", Code: "Befehle", Dateien: "Befehle" } as Record<string, string>)[name] ?? name;
-  const direct = bar.getByRole("button", { name: new RegExp(`^${main}`) });
+  // Wortgrenze statt Präfix: „Git“ darf nicht „GitLab“ treffen; „Änderungen“ trägt die Zahl der Dateien.
+  const direct = bar.getByRole("button", { name: new RegExp(`^${main}(?:\\s|\\d|$)`) });
   if (main === "Verlauf") {
     const eye = scope.getByTestId("chat-stream-toggle").first();
     if (!(await eye.isVisible())) await bar.getByRole("button", { name: "Chat" }).click();
     if ((await eye.getAttribute("aria-pressed")) !== "true") await eye.click();
     return;
   }
-  if (main === "Chat" || main === "Befehle") return direct.click();
+  if (main === "Chat" || main === "Befehle" || main === "Änderungen" || main === "Git" || main === "Suche") return direct.click();
   const menu = bar.getByRole("menu", { name: "Weitere Ansichten" });
-  if (main === "Änderungen") {
-    // Kleinkram-Regel 2 (T43.5): ohne Änderungen rückt „Änderungen“ unter „Mehr“ — und zurück, sobald der
-    // nachgeladene Diff eine Datei zeigt. Deshalb wiederholen, bis einer der beiden Wege greift.
-    const item = menu.getByRole("menuitem", { name: main, exact: true });
-    await expect(async () => {
-      // Ein offenes Blatt „Mehr“ ohne den Eintrag deckt die Reiter ab: erst schließen.
-      if ((await menu.isVisible()) && !(await item.isVisible())) await bar.page().keyboard.press("Escape");
-      if (await direct.isVisible()) return direct.click({ timeout: 2_000 });
-      if (!(await menu.isVisible())) await bar.locator('[aria-haspopup="menu"]').click({ timeout: 2_000 });
-      await item.click({ timeout: 2_000 });
-    }).toPass({ timeout: 20_000 });
-    return;
-  }
   if (!(await menu.isVisible())) await bar.locator('[aria-haspopup="menu"]').click();
   await menu.getByRole("menuitem", { name: main, exact: true }).click();
 }
 
 /**
  * EPIC-P43 (Kleinkram-Regel 6): Dateibaum, Browser und Geräte haben keine Randlaschen mehr. In einer Session
- * öffnet der Reiter „Befehle“ den Dateibaum und „Mehr“ Browser und Geräte; ohne Session das globale „Mehr“.
+ * öffnet der Reiter „Befehle“ den Dateibaum, die Adresse `…/browser` den Browser und „Mehr“ die Geräte; ohne Session das globale „Mehr“.
  */
 export async function openLayer(page: Page, name: "Dateibaum" | "Browser" | "Geräte"): Promise<void> {
   const bar = page.locator(".subtabs-wrap").first();
@@ -207,6 +196,18 @@ export async function openLayer(page: Page, name: "Dateibaum" | "Browser" | "Ger
   if (name === "Dateibaum") {
     await sessionTab(page, "Befehle");
     await page.getByRole("button", { name: "Dateibaum öffnen" }).first().click();
+    return;
+  }
+  if (name === "Browser") {
+    await page.evaluate(() => {
+      const hash = location.hash;
+      const hosted = /^#\/hosts\/([^/?#]+)\/sessions\/([^/?#]+)/.exec(hash);
+      const local = /^#\/sessions\/([^/?#]+)/.exec(hash);
+      if (hosted) location.hash = `#/hosts/${hosted[1]}/sessions/${hosted[2]}/browser`;
+      else if (local) location.hash = `#/sessions/${local[1]}/browser`;
+      else throw new Error("keine Session für den Browser");
+    });
+    await expect(page.getByTestId("browser-panel")).toBeVisible();
     return;
   }
   await bar.locator('[aria-haspopup="menu"]').click();

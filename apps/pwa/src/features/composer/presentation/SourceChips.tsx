@@ -1,5 +1,5 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { composerShell } from "../application/frame.ts";
+import { useComposerFrame } from "../application/frame-context.ts";
 import type { ComposerSourceRef } from "../application/ports.ts";
 import { tComposer } from "../i18n.ts";
 
@@ -7,7 +7,8 @@ import { tComposer } from "../i18n.ts";
  * EPIC-P43.5 T43.5-1: sichtbare Quellenchips über dem Eingabefeld.
  */
 export function SourceChips({ target }: { target: string }) {
-  const sources = composerShell().useSources(target);
+  const composerFrame = useComposerFrame();
+  const sources = composerFrame.shell.useSources(target);
   if (sources.length === 0) return null;
   return (
     <div class="source-chips" data-testid="source-chips">
@@ -19,7 +20,7 @@ export function SourceChips({ target }: { target: string }) {
 }
 
 function Chip({ source, index, target }: { source: ComposerSourceRef; index: number; target: string }) {
-  const shell = composerShell();
+  const shell = useComposerFrame().shell;
   return (
     <span class={`source-chip kind-${source.kind}`} data-kind={source.kind}>
       <span class="source-chip-label" title={source.excerpt ?? source.label}>
@@ -39,7 +40,7 @@ function Chip({ source, index, target }: { source: ComposerSourceRef; index: num
 
 /** Mitgesendet-Antworttext: identisch zum Block im Prompt (Vorschau-Pflicht). */
 export function SourcePreviewNote({ target }: { target: string }) {
-  const shell = composerShell();
+  const shell = useComposerFrame().shell;
   const sources = shell.useSources(target);
   if (sources.length === 0) return null;
   return (

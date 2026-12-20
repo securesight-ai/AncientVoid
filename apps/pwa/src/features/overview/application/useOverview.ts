@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { t } from "../../../shared/i18n/index.ts";
 import type { LastSession } from "../../../shared/session/current.ts";
-import { overviewApi, overviewPrefs, overviewRemoteHost, overviewSeen, overviewShell, useOpenWindows, targetKey } from "./frame.ts";
-import { subscribeOverviewFilter } from "./filter.ts";
+import { useOverviewFrame } from "./frame-context.ts";
+import { remoteHost } from "../../../shared/session/host.ts";
 import { compareByActivity, sessionsForOverview } from "./session-list.ts";
 import { compareQueue, pendingFor, quietOpen, SECTION_ORDER, SECTION_TITLE, sectionOf, type Section } from "./queue.ts";
 import { totalCostText } from "../domain/metrics.ts";
@@ -10,7 +10,7 @@ import { projectName } from "../domain/project-name.ts";
 import { filterWithHits, hitKey, hitsBySession, type ContentHit } from "../domain/content-hits.ts";
 import { formatUsd, todayKey, hostLabel } from "../domain/format.ts";
 import { matchesSession } from "../domain/match.ts";
-import type { OverviewApproval, OverviewHost, OverviewProject, OverviewSession } from "./ports.ts";
+import type { OverviewApproval, OverviewHost, OverviewProject, OverviewSession, OverviewShell } from "./ports.ts";
 
 /** Deeplink `#/gefunden` (entspricht app/route FOUND_HASH_ALIAS; kein Feature→app-Import). */
 const FOUND_HASH_ALIAS = "#/gefunden";
@@ -24,13 +24,12 @@ export const OVERVIEW_VIEW_TITLE: Record<(typeof OVERVIEW_VIEWS)[number], string
   hosts: t("common.hosts"),
 };
 
-function section(s: OverviewSession): Section {
-  const seen = overviewSeen();
+function section(seen: OverviewShell["seen"], s: OverviewSession): Section {
   return sectionOf(s, seen.isUnseen(seen.key(s.hostId ?? "", s.id), s.lastSeq));
 }
 
-function sessionKey(s: OverviewSession): string {
-  return overviewSeen().key(s.hostId ?? "", s.id);
+function sessionKey(seen: OverviewShell["seen"], s: OverviewSession): string {
+  return seen.key(s.hostId ?? "", s.id);
 }
 
 export type OverviewProps = {
@@ -46,6 +45,7 @@ export type OverviewProps = {
 };
 
 export function useOverview(props: OverviewProps) {
+  const overviewFrame = useOverviewFrame();
   const {
     sessions,
     hosts = [],
@@ -57,8 +57,8 @@ export function useOverview(props: OverviewProps) {
     probeAvailable = false,
     tileNos,
   } = props;
-  const api = overviewApi();
-  const windowKeys = new Set(Object.values(useOpenWindows()).map((e) => targetKey(e.target)));
+  const api = overviewFrame.api;
+  const windowKeys = new Set(Object.values(overviewFrame.useOpenWindows()).map((e) => overviewFrame.targetKey(e.target)));
   const hasSessions = sessions.length > 0;
   useEffect(() => {
     document.querySelector(".session-card[aria-current]")?.scrollIntoView?.({ block: "nearest" });
@@ -75,14 +75,14 @@ export function useOverview(props: OverviewProps) {
   const [contentTotal, setContentTotal] = useState<number | null>(null);
   const contentSeq = useRef(0);
   const [allRecent, setAllRecent] = useState(false);
-  const [statusFilter, setStatusFilter] = useState(() => overviewPrefs().statusFilter());
-  useEffect(() => subscribeOverviewFilter((filter) => setStatusFilter(String(filter ?? "all"))), []);
+  const [statusFilter, setStatusFilter] = useState(() => overviewFrame.prefs.statusFilter());
+  useEffect(() => overviewFrame.filter.subscribe((filter) => setStatusFilter(String(filter ?? "all"))), []);
   const [view, setView] = useState<OverviewView>(() => {
-    const v = overviewPrefs().view();
+    const v = overviewFrame.prefs.view();
     return v === "projects" || v === "hosts" || v === "discovery" ? v : "sessions";
   });
   const setOverviewView = (v: OverviewView) => {
-    overviewPrefs().setView(v);
+    overviewFrame.prefs.setView(v);
     setView(v);
   };
   useEffect(() => {
@@ -141,9 +141,9 @@ export function useOverview(props: OverviewProps) {
 
   const queryRef = useRef(query);
   queryRef.current = query;
-  useEffect(() => overviewShell().registerField("session_filter", { get: () => queryRef.current, set: setQuery }), []);
+  useEffect(() => overviewFrame.shell.registerField("session_filter", { get: () => queryRef.current, set: setQuery }), []);
   useEffect(() => {
-    const seen = overviewSeen();
+    const seen = overviewFrame.shell.seen;
     seen.init(sessions.map((s) => ({ key: seen.key(s.hostId ?? "", s.id), lastSeq: s.lastSeq })));
   }, []);
 
@@ -158,7 +158,7 @@ export function useOverview(props: OverviewProps) {
     });
   }, [sessions]);
   const withOverride = useMemo(
-    () => sessions.filter((s) => !deleted.has(sessionKey(s))).map((s) => (override[s.id] ? { ...s, ...override[s.id] } : s)),
+    () => sessions.filter((s) => !deleted.has(sessionKey(overviewFrame.shell.seen, s))).map((s) => (override[s.id] ? { ...s, ...override[s.id] } : s)),
     [sessions, override, deleted],
   );
   const visible = useMemo(() => {
@@ -169,24 +169,24 @@ export function useOverview(props: OverviewProps) {
         (statusFilter === "waiting"
           ? sectionOf(s) === "braucht" /* i18n-ignore: Daten-Key */
           : statusFilter === "active"
-            ? section(s) === "aktiv" /* i18n-ignore: Daten-Key */ || section(s) === "braucht" /* i18n-ignore: Daten-Key */
+            ? section(overviewFrame.shell.seen, s) === "aktiv" /* i18n-ignore: Daten-Key */ || section(overviewFrame.shell.seen, s) === "braucht" /* i18n-ignore: Daten-Key */
             : true),
       );
     return filterWithHits(base, (x) => matchesSession(x, query.trim()), contentHits);
   }, [withOverride, showArchived, query, statusFilter, hostFilter, contentHits]);
   const sorted = useMemo(() => [...visible].sort(compareByActivity), [visible]);
-  const selectedVisible = sorted.filter((s) => selected.has(sessionKey(s)));
+  const selectedVisible = sorted.filter((s) => selected.has(sessionKey(overviewFrame.shell.seen, s)));
   const [decided, setDecided] = useState<Set<string>>(new Set());
   const open = useMemo(() => approvals.filter((a) => !decided.has(a.id)), [approvals, decided]);
   const sections = useMemo(() => {
     const out: Record<Section, OverviewSession[]> = { braucht: [], aktiv: [], pins: [], zuletzt: [] };
-    for (const s of sorted) out[showArchived ? "zuletzt" /* i18n-ignore: Daten-Key */ : section(s)].push(s);
-    out.braucht.sort(compareQueue((s) => (overviewRemoteHost(s.hostId) ? null : (pendingFor(open, s.id)?.timeoutAt ?? null))));
+    for (const s of sorted) out[showArchived ? "zuletzt" /* i18n-ignore: Daten-Key */ : section(overviewFrame.shell.seen, s)].push(s);
+    out.braucht.sort(compareQueue((s) => (remoteHost(s.hostId) ? null : (pendingFor(open, s.id)?.timeoutAt ?? null))));
     return out;
   }, [sorted, showArchived, open]);
-  const [quietChoice, setQuietChoiceState] = useState<boolean | null>(() => overviewPrefs().quietChoice());
+  const [quietChoice, setQuietChoiceState] = useState<boolean | null>(() => overviewFrame.prefs.quietChoice());
   const setQuietChoice = (open: boolean) => {
-    overviewPrefs().setQuietChoice(open);
+    overviewFrame.prefs.setQuietChoice(open);
     setQuietChoiceState(open);
   };
   const counts = { braucht: sections.braucht.length, aktiv: sections.aktiv.length, pins: sections.pins.length, zuletzt: sections.zuletzt.length };
@@ -234,7 +234,7 @@ export function useOverview(props: OverviewProps) {
     const failures: string[] = [];
     try {
       for (const s of targets) {
-        const key = sessionKey(s);
+        const key = sessionKey(overviewFrame.shell.seen, s);
         try {
           await api.forHost(s.hostId).deleteSession(s.id);
           setDeleted((prev) => new Set(prev).add(key));
@@ -307,11 +307,11 @@ export function useOverview(props: OverviewProps) {
     setDeleteAsk,
     removeConfirmed,
     RECENT_LIMIT,
-    sessionKey,
+    sessionKey: (s: OverviewSession) => sessionKey(overviewFrame.shell.seen, s),
     SECTION_ORDER,
     SECTION_TITLE,
     hitKey,
-    remoteHost: overviewRemoteHost,
+    remoteHost: remoteHost,
     hostLabel,
   };
 }

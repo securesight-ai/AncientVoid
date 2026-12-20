@@ -1,7 +1,7 @@
 /**
  * EPIC-P43 (Kleinkram-Regel 6, „Nichts liegt über dem Inhalt“): Dateibaum, Browser-Arbeitsplatz und
  * Android-Geräte haben keine Randlaschen mehr. Geöffnet werden sie aus den Ansichten heraus — Reiter
- * „Befehle“, Menü „Mehr“ der Session, globales „Mehr“ —, die Ebenen selbst bleiben in main.tsx.
+ * „Befehle“ (Browser folgt einem laufenden Befehl oder der Adresse `…/browser`), Menü „Mehr“ der Session, globales „Mehr“ —, die Ebenen selbst bleiben in main.tsx.
  * (Die frühere globale Git-Struktur-Ebene ist entfernt — der Session-Tab „Git“ bleibt der Weg.)
  */
 export type LayerKind = "files" | "browser" | "devices";

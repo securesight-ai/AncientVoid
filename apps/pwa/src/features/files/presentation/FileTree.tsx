@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { TreeEntry, TreeListing } from "@ancientvoid/contracts";
 import { Button } from "../../../shared/ui/index.ts";
-import { filesFrame } from "../application/frame.ts";
+import { useFilesFrame } from "../application/frame-context.ts";
 import { tFiles } from "../i18n.ts";
 
 const GIT_MARK: Record<NonNullable<TreeEntry["git"]>, string> = { modified: "M", added: "A", deleted: "D", untracked: "U", ignored: "I", conflict: "!" };
@@ -17,13 +17,14 @@ const EPIC_DOT_LABEL: Record<NonNullable<TreeEntry["epic"]>, string> = {
 
 /** Kinder eines geöffneten Ordners, seitenweise nachgeladen — nie rekursiv (ADR-0058 §2). */
 export function Folder({ hostId, target, path, depth, showIgnored, onOpenFile, activePath }: { hostId: string | null; target: string; path: string; depth: number; showIgnored: boolean; onOpenFile: (path: string) => void; activePath: string | null }) {
+  const filesFrame = useFilesFrame();
   const [pages, setPages] = useState<TreeListing[]>([]);
   const child = activePath?.split("/").slice(0, depth + 1).join("/");
   const [open, setOpen] = useState(() => new Set(child && child !== activePath ? [child] : []));
   const selected = useRef<HTMLButtonElement>(null);
   const revealed = useRef(false);
   const [error, setError] = useState("");
-  const api = filesFrame().apiFor(hostId);
+  const api = filesFrame.apiFor(hostId);
   const load = (offset: number, fresh: boolean) =>
     api
       .codeTree(target, path, offset, showIgnored)

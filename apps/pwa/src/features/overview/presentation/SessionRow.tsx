@@ -1,15 +1,6 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import {
-  overviewHashes,
-  overviewRemoteHost,
-  overviewSeen,
-  overviewShell,
-  renderCardDecision,
-  renderHandover,
-  renderLeadHandover,
-  renderVcsRail,
-} from "../application/frame.ts";
+import { useOverviewFrame } from "../application/frame-context.ts";
 import type { OverviewApproval, OverviewHost, OverviewSession } from "../application/ports.ts";
 import { metricView } from "../domain/metrics.ts";
 import { ago } from "../domain/ago.ts";
@@ -20,6 +11,7 @@ import type { ContentHit } from "../domain/content-hits.ts";
 import { StatusDot } from "./StatusDot.tsx";
 import { TabIcon } from "./TabIcon.tsx";
 import { tOverview } from "../i18n.ts";
+import { remoteHost } from "../../../shared/session/host.ts";
 
 export function SessionRow({
   session,
@@ -52,14 +44,15 @@ export function SessionRow({
   onDelete: (s: OverviewSession) => void;
   selection?: { checked: boolean; disabled: boolean; toggle: (checked: boolean) => void };
 }) {
+  const overviewFrame = useOverviewFrame();
   const waiting = session.status === "waiting_approval";
   const glow = session.status === "working" ? "st-working" : waiting ? "st-waiting" : "";
-  const seen = overviewSeen();
+  const seen = overviewFrame.shell.seen;
   const unseen = seen.isUnseen(seen.key(session.hostId ?? "", session.id), session.lastSeq);
   const project = projectName(session.project);
   const question = (approval?.tool?.questions?.length ?? 0) > 0;
   const plan = useMemo(
-    () => (session.status === "working" ? overviewShell().sessionPlan(session) : null),
+    () => (session.status === "working" ? overviewFrame.shell.sessionPlan(session) : null),
     [session],
   );
   const [actionsOpen, setActionsOpen] = useState(false);
@@ -67,7 +60,7 @@ export function SessionRow({
   const cardRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!menuOpen && !actionsOpen) return;
-    const off = overviewShell().registerShortcut("overview.menu-close", (e) => {
+    const off = overviewFrame.shell.registerShortcut("overview.menu-close", (e) => {
       e.preventDefault();
       setMenuOpen(false);
       setActionsOpen(false);
@@ -89,9 +82,9 @@ export function SessionRow({
   const name = focus ?? project;
   const [handoverOpen, setHandoverOpen] = useState(false);
   const [leadOpen, setLeadOpen] = useState(false);
-  const hashes = overviewHashes();
+  const hashes = overviewFrame.hashes;
   const actions: { label: string; run: () => void; danger?: boolean; pressed?: boolean }[] = [
-    { label: t("common.repo_graph"), run: () => (location.hash = hashes.graph(session.id, overviewRemoteHost(session.hostId))) },
+    { label: t("common.repo_graph"), run: () => (location.hash = hashes.graph(session.id, remoteHost(session.hostId))) },
     { label: session.pinned ? t("common.detach") : t("common.pin"), run: () => void onPin(session), pressed: session.pinned === true },
     ...(!session.archived ? [{ label: t("common.handover_progress"), run: () => setHandoverOpen(true) }] : []),
     // EPIC-P117 T117.15: „Hier weiterarbeiten…“ nur an einer ruhigen Session — ob sie führt, entscheidet der Hub (ADR-0155 §4).
@@ -190,16 +183,16 @@ export function SessionRow({
           </span>
         </label>
       )}
-      {approval && decidableOnCard(approval) && renderCardDecision({ req: approval, onDecided: () => onDecided(approval.id) })}
+      {approval && decidableOnCard(approval) && overviewFrame.shell.renderCardDecision({ req: approval, onDecided: () => onDecided(approval.id) })}
       <div class="session-card-actions">
-        {renderVcsRail({ session, name })}
+        {overviewFrame.renderVcsRail({ session, name })}
         <div class="session-card-actions-end">
           <button
             class="link-btn graph-open row-action"
             type="button"
             aria-label={t("common.open_repo_graph", { name })}
             title={t("common.repo_graph")}
-            onClick={() => (location.hash = hashes.graph(session.id, overviewRemoteHost(session.hostId)))}
+            onClick={() => (location.hash = hashes.graph(session.id, remoteHost(session.hostId)))}
           >
             <TabIcon name="graph" />
           </button>
@@ -240,7 +233,7 @@ export function SessionRow({
         </div>
       </div>
       {handoverOpen &&
-        renderHandover({
+        overviewFrame.shell.renderHandover({
           session,
           onClose: () => setHandoverOpen(false),
           onHandedOver: (created) => {
@@ -249,12 +242,12 @@ export function SessionRow({
           },
         })}
       {leadOpen &&
-        renderLeadHandover({
+        overviewFrame.shell.renderLeadHandover({
           session,
           onClose: () => setLeadOpen(false),
           onMoved: (targetId) => {
             setLeadOpen(false);
-            location.hash = hashes.session(targetId, overviewRemoteHost(session.hostId));
+            location.hash = hashes.session(targetId, remoteHost(session.hostId));
           },
         })}
     </div>

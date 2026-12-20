@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { h } from "preact";
-import { openWorkspaceContent, vaultApi, wireVaultFrame } from "../../src/features/vault/application/frame.ts";
+import { createVaultFeature } from "../../src/features/vault/index.ts";
 import type { VaultClient } from "../../src/features/vault/application/ports.ts";
 import { createCodeFeature } from "../../src/features/code/index.ts";
 import { createDiscoveryFeature } from "../../src/features/discovery/index.ts";
@@ -46,7 +46,7 @@ describe("P101 T101.11/T101.15 feature frames", () => {
   it("vault frame openContent and api are injectable", () => {
     const seen: unknown[] = [];
     const api = fakeApi();
-    wireVaultFrame({
+    const { frame } = createVaultFeature({
       openContent: (ref) => {
         seen.push(ref);
         return true;
@@ -62,9 +62,9 @@ describe("P101 T101.11/T101.15 feature frames", () => {
       renderKnowledge: () => h("div", { "data-testid": "knowledge" }),
       copyText: async () => true,
     });
-    expect(openWorkspaceContent({ sessionId: "", content: { kind: "search" } })).toBe(true);
+    expect(frame.openContent({ sessionId: "", content: { kind: "search" } })).toBe(true);
     expect(seen).toEqual([{ sessionId: "", content: { kind: "search" } }]);
-    expect(vaultApi()).toBe(api);
+    expect(frame.api).toBe(api);
   });
 
   it("code frame openContent is injectable", () => {
@@ -89,6 +89,8 @@ describe("P101 T101.11/T101.15 feature frames", () => {
         sessionHash: () => "#",
         registerField: () => () => undefined,
         touchField: () => undefined,
+        openBrowser: () => undefined,
+        replyDraft: () => "",
       },
       openContent: () => false,
     });

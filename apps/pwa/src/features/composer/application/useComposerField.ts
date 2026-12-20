@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { ComposerClient, ComposerFieldId } from "./ports.ts";
-import { composerShell } from "./frame.ts";
+import { useComposerFrame } from "./frame-context.ts";
 
 /** Feld-Zustand: Expand, Touch, Auto-Grow, Bildpfade, command-context. */
 export function useComposerField(opts: {
@@ -9,13 +9,14 @@ export function useComposerField(opts: {
   onChange: (v: string) => void;
   fieldId?: ComposerFieldId;
 }) {
+  const composerFrame = useComposerFrame();
   const { api, value, onChange, fieldId } = opts;
   const valueRef = useRef(value);
   valueRef.current = value;
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
   const handle = useMemo(() => ({ get: () => valueRef.current, set: (t: string) => onChangeRef.current(t) }), []);
-  useEffect(() => (fieldId ? composerShell().registerField(fieldId, handle) : undefined), [fieldId, handle]);
+  useEffect(() => (fieldId ? composerFrame.shell.registerField(fieldId, handle) : undefined), [fieldId, handle]);
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const [expanded, setExpanded] = useState(false);
@@ -40,7 +41,7 @@ export function useComposerField(opts: {
     setPfadHinweis("");
     for (const pfad of pfade) {
       try {
-        composerShell().requestAttach(await api.localImageFile(pfad));
+        composerFrame.shell.requestAttach(await api.localImageFile(pfad));
       } catch (fehler) {
         setPfadHinweis(fehler instanceof Error ? fehler.message : "Bild nicht abrufbar");
       }

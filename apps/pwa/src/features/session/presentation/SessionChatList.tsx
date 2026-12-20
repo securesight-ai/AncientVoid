@@ -1,20 +1,27 @@
 import { dayLabel, needsDaySeparator } from "../../../shared/i18n/day-label.ts";
+
 import { remoteHost } from "../../../shared/session/host.ts";
-import { openLayer } from "../application/shell-kit.ts";
+
 import { Fragment } from "preact";
 
-import { openWorkspaceContent } from "../application/frame.ts";
-import { fileHash } from "../application/frame.ts";
-
 import { ChatTurns, itemFirstSeq, itemLastSeq } from "./ChatTurns.tsx";
+
 import { turnsClosedBetween } from "../domain/run-stats.ts";
+
 import { turnStatsText } from "./run-stats-text.ts";
+
 import { toolIdOf } from "../domain/event-filter.ts";
+
 import { EventRow } from "./EventRow.tsx";
+
 import { useViewModel } from "./use-view-model.ts";
+
 import { tSession } from "../i18n.ts";
+import { useSessionFrame } from "../application/frame-context.ts";
+
 
 export function SessionChatList() {
+  const sessionFrame = useSessionFrame();
   const v = useViewModel();
   const {
     session, sessionRef, activeTab, setActiveTab, setOpenFile, setOpenFileRendered,
@@ -36,14 +43,14 @@ export function SessionChatList() {
         sessionRef={sessionRef}
         hostId={remoteHost(session.hostId) ?? null}
         onOpenFile={(path?: string) => {
-          if (path && openWorkspaceContent({ sessionId: session.id, ...(remoteHost(session.hostId) ? { hostId: remoteHost(session.hostId)! } : {}), content: { kind: "session", tab: "datei", file: path } })) return;
+          if (path && sessionFrame.openContent({ sessionId: session.id, ...(remoteHost(session.hostId) ? { hostId: remoteHost(session.hostId)! } : {}), content: { kind: "session", tab: "datei", file: path } })) return;
           if (path) {
             setOpenFile(path);
             setOpenFileRendered(true);
           }
           setActiveTab("datei");
-          if (matchMedia("(min-width: 700px)").matches) openLayer("files");
-          if (path) location.hash = fileHash(session.id, path, remoteHost(session.hostId));
+          if (matchMedia("(min-width: 700px)").matches) sessionFrame.shell.openLayer("files");
+          if (path) location.hash = sessionFrame.fileHash(session.id, path, remoteHost(session.hostId));
         }}
         items={chatItems}
         expanded={expanded}
@@ -107,14 +114,14 @@ export function SessionChatList() {
               showActor={chatMultiActor}
               fileLinks={{
                 sessionId: session.id,
-                hrefFor: (path: string) => fileHash(session.id, path, remoteHost(session.hostId) ?? undefined),
+                hrefFor: (path: string) => sessionFrame.fileHash(session.id, path, remoteHost(session.hostId) ?? undefined),
                 onOpen: (path: string) => {
-                  if (openWorkspaceContent({ sessionId: session.id, ...(remoteHost(session.hostId) ? { hostId: remoteHost(session.hostId)! } : {}), content: { kind: "session", tab: "datei", file: path } })) return;
+                  if (sessionFrame.openContent({ sessionId: session.id, ...(remoteHost(session.hostId) ? { hostId: remoteHost(session.hostId)! } : {}), content: { kind: "session", tab: "datei", file: path } })) return;
                   setOpenFile(path);
                   setOpenFileRendered(false);
                   setActiveTab("datei");
-                  if (matchMedia("(min-width: 700px)").matches) openLayer("files");
-                  location.hash = fileHash(session.id, path, remoteHost(session.hostId));
+                  if (matchMedia("(min-width: 700px)").matches) sessionFrame.shell.openLayer("files");
+                  location.hash = sessionFrame.fileHash(session.id, path, remoteHost(session.hostId));
                 },
               }}
               toolResult={e.type === "tool_use" ? toolResultByToolId.get(toolIdOf(e as never) ?? "") : undefined}

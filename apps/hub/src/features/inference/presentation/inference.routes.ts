@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import {
+  EvoWarmInput,
   INFERENCE_ANSWER_MAX_CHARS,
   InferenceAskInput,
   InferenceModelSettingsPatch,
@@ -30,6 +31,20 @@ export interface InferenceRouteDeps {
 /** Quellen und Momentaufnahme gibt es immer; Pfortenlage, Anbindung und Frage nur mit Einstellungen. */
 export function registerInferenceRoutes(app: FastifyInstance, deps: InferenceRouteDeps): void {
   registerInferenceTempoRoutes(app, deps.tracker);
+  app.post("/api/inference/evo", async (req, reply) => {
+    const input = EvoWarmInput.safeParse(req.body);
+    if (!input.success) return reply.code(400).send({ error: "Ungültiges Evo-Modell" });
+    const res = await deps.fetch("http://127.0.0.1:18340/v1/warm", {
+      method: "POST",
+      headers: { authorization: "Bearer ancientvoid-local", "content-type": "application/json" },
+      redirect: "error",
+      signal: AbortSignal.timeout(300_000),
+      body: JSON.stringify(input.data),
+    }).catch(() => null);
+    if (!res?.ok || !res.body || !res.headers.get("content-type")?.startsWith("application/x-ndjson"))
+      return reply.code(503).send({ error: "Evo-Brücke oder Modell nicht verfügbar" });
+    return reply.header("Cache-Control", "no-store").type("application/x-ndjson").send(res.body);
+  });
   if (deps.settings) registerInferenceModelRoutes(app, { settings: deps.settings, fetch: deps.fetch, readKey: deps.readKey, pforte: deps.pforte });
 }
 

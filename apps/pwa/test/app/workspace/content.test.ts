@@ -17,6 +17,7 @@ describe("Karten-Ziele", () => {
     // Tabs ohne rekonstruierbare Route (Bericht/Diff/…) → Adresszeile `#/` (BUG-0249:
     // ContinueCard darf deshalb nicht location.href lesen).
     expect(contentHash({ sessionId: "a", content: { kind: "session", tab: "bericht" } })).toBe("#/");
+    expect(contentHash({ sessionId: "a", content: { kind: "browser" } })).toBe("#/sessions/a/browser");
   });
   it("lässt Handy und Popouts ihren Ablauf behalten; nur ein vorhandenes Grid übernimmt", () => {
     const ref = { sessionId: "a" };

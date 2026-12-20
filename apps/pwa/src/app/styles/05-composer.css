@@ -147,12 +147,63 @@
   min-width: 0;
 }
 
+/* EPIC-P119 T119.2: reicht der Aufrufer eine Fläche links vom Verlaufsknopf (Modus-, Modell- und
+ * Einmalwahl der Session), teilen beide sich eine Zeile. Die Fläche bricht nur für eine Fehlerzeile
+ * um, die Auswahlen stehen in einer Reihe. */
 .composer-history-bar {
   display: flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: 8px;
+}
+.composer-history-bar .session-configure {
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  padding: 0;
+}
+.composer-history-bar .session-configure .reply-error {
+  flex: 1 0 100%;
+  grid-column: 1 / -1;
+}
+/* Tippfläche wie der Verlaufsknopf daneben (Design-System: --target), ohne die Zeile zu wachsen. */
+.composer-history-bar .session-configure select {
+  min-height: var(--target);
+}
+/* Handy: die Beschriftung tritt als Name zurück (aria-label). Ein Raster statt Flex verteilt die
+ * eine Zeile nach Inhalt — breite Werte bekommen mehr Platz, schmale weniger; Flex bräche um
+ * (wrap) oder quetschte gleichmäßig. */
+@media (max-width: 699px) {
+  .composer-history-bar .session-configure {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(0, max-content));
+  }
+  .composer-history-bar .session-configure label {
+    min-width: 0;
+  }
+  .composer-history-bar .session-configure .lb {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+  .composer-history-bar .session-configure select {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+  }
 }
 
 .composer-history .history-toggle {
+  flex: none;
+  white-space: nowrap;
   min-height: var(--target);
   border: 0;
   border-radius: 6px;
@@ -442,4 +493,20 @@
 
 .composer.compact .composer-more {
   display: none;
+}
+
+.evo-start {
+  flex: 1 0 100%;
+  grid-column: 1 / -1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+}
+.evo-start progress { width: 100%; }
+.evo-start pre {
+  margin: 0;
+  white-space: pre-wrap;
+  max-height: 7em;
+  overflow: auto;
+  font-size: 0.8rem;
 }

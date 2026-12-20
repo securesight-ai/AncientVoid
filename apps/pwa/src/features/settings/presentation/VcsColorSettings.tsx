@@ -2,10 +2,11 @@ import { t, type I18nKey } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import { VCS_ABBREV, VCS_PROVIDER_IDS, type VcsProviderId } from "@ancientvoid/contracts";
 import { DEFAULT_VCS_COLORS, normalizeHex, type Appearance } from "../domain/appearance-math.ts";
-import { getAppearance, setAppearance, subscribeAppearance } from "../application/frame.ts";
 import { SettingRow } from "./parts.tsx";
 import { Button } from "../../../shared/ui/index.ts";
 import { tSettings } from "../i18n.ts";
+import { useSettingsFrame } from "../application/frame-context.ts";
+
 
 // Kopie aus features/vcs/domain/labels.ts (EPIC-P112 T112.65)
 const VCS_LABEL_KEY: Record<VcsProviderId, I18nKey> = {
@@ -17,14 +18,15 @@ const VCS_LABEL_KEY: Record<VcsProviderId, I18nKey> = {
 
 /** ADR-0138: dezente Farben der VCS-Kürzel — Gerätevorliebe unter Darstellung. */
 export function VcsColorSettings() {
-  const [appearance, setState] = useState<Appearance>(getAppearance());
+  const settingsFrame = useSettingsFrame();
+  const [appearance, setState] = useState<Appearance>(settingsFrame.appearance.getAppearance());
   useEffect(() => {
-    const sync = () => setState(getAppearance());
-    return subscribeAppearance(() => sync());
+    const sync = () => setState(settingsFrame.appearance.getAppearance());
+    return settingsFrame.appearance.subscribeAppearance(() => sync());
   }, []);
 
   const setColor = (id: VcsProviderId, hex: string | null) => {
-    setAppearance({ ...appearance, vcsColors: { ...appearance.vcsColors, [id]: hex } });
+    settingsFrame.appearance.setAppearance({ ...appearance, vcsColors: { ...appearance.vcsColors, [id]: hex } });
   };
 
   return (

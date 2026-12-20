@@ -4,7 +4,7 @@
  */
 import { homedir } from "node:os";
 import { resolve } from "node:path";
-import type { SessionsService } from "../features/sessions/application/sessions-service.ts";
+import type { SessionsApi } from "../features/sessions/application/api.ts";
 import { ExternalJobsService } from "../features/automations/presentation/external-jobs.ts";
 import type { SettingsStore } from "../features/sessions/infrastructure/settings-store.ts";
 import type { HubConfig } from "./config.ts";
@@ -22,7 +22,7 @@ type Approvals = ReturnType<typeof wireApprovals>;
 export interface IntegrationsInput {
   config: HubConfig;
   dataDir: string;
-  sessions: SessionsService;
+  sessions: SessionsApi;
   approvals: Approvals["approvals"];
   operations: Approvals["operations"];
   settings: SettingsStore;

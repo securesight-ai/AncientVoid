@@ -1,8 +1,9 @@
 import { useEffect, useState } from "preact/hooks";
-import { filesFrame, type HubStatus } from "../application/frame.ts";
+import type { HubStatus } from "../application/frame.ts";
+import { useFilesFrame } from "../application/frame-context.ts";
 
 export function useHubStatus(everyMs = 1000): HubStatus {
-  const frame = filesFrame();
+  const frame = useFilesFrame();
   const [snapshot, setSnapshot] = useState(frame.getHubStatus);
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;

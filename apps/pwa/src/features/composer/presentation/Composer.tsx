@@ -3,7 +3,7 @@ import type { ComponentChildren } from "preact";
 import type { PromptRecommendation } from "@ancientvoid/contracts";
 import type { ComposerAttachment, ComposerFieldId } from "../application/ports.ts";
 import type { SlashCommand } from "../application/slash.ts";
-import { createComposerClient } from "../application/frame.ts";
+import { useComposerFrame } from "../application/frame-context.ts";
 import { useComposerField } from "../application/useComposerField.ts";
 import { usePromptHistory } from "../application/usePromptHistory.ts";
 import { useSlash } from "../application/useSlash.ts";
@@ -22,6 +22,7 @@ export function Composer({
   adapter,
   project,
   extraActions,
+  historyLead,
   onUseRecommendation,
   attachments,
   onAttachmentsChange,
@@ -42,6 +43,8 @@ export function Composer({
   adapter: string;
   project: string;
   extraActions?: ComponentChildren;
+  /** EPIC-P119 T119.2: Fläche links vom Verlaufsknopf — der Aufrufer teilt ihr eine Zeile mit dem Verlauf. */
+  historyLead?: ComponentChildren;
   onUseRecommendation?: (item: { kind: "skill" | "agent"; name: string }) => void;
   attachments?: ComposerAttachment[];
   onAttachmentsChange?: (next: ComposerAttachment[]) => void;
@@ -55,7 +58,8 @@ export function Composer({
   historyScope?: string;
   historyTick?: number;
 }) {
-  const api = useMemo(() => createComposerClient(), []);
+  const composerFrame = useComposerFrame();
+  const api = useMemo(() => composerFrame.createClient(), [composerFrame]);
   const field = useComposerField({ api, value, onChange, fieldId });
   const history = usePromptHistory({
     historyScope,
@@ -85,6 +89,7 @@ export function Composer({
       adapter={adapter}
       project={project}
       extraActions={extraActions}
+      historyLead={historyLead}
       attachments={attachments}
       onAttachmentsChange={onAttachmentsChange}
       hostId={hostId}

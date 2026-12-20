@@ -52,7 +52,7 @@ const repoRoot = join(here, "..");
 // install chromium` first) on a machine without a system install.
 const CHROMIUM_PATH = "/usr/bin/chromium";
 
-const { SessionsService: SessionManager } = await import("../apps/hub/src/features/sessions/application/sessions-service.ts");
+const { createSessionsService } = await import("../apps/hub/src/composition/sessions-service.ts");
 const { createApprovalService } = await import("../apps/hub/src/features/approvals/index.ts");
 const { createOperationStore } = await import("../apps/hub/src/features/approvals/index.ts");
 const { HubDatabase } = await import("../apps/hub/src/composition/db.ts");
@@ -70,7 +70,7 @@ const registry = new AdapterRegistry();
 registry.register("dummy", createAdapter, { autoStopAfterEvents: 0 });
 const approvals = createApprovalService(db, 120_000);
 const operations = createOperationStore(db); // BUG-0361: die Bindung kommt von außen, auch im Messlauf
-const sessions = new SessionManager({ ...sessionIoPorts(store.directory()), collaborators: createSessionCollaborators({ db: db, events: store, operations: operations }), db: db, queue: createSessionQueue(db), redactEvent, repo: new SqliteSessionRepository(db), events: store, adapters: registry, workers: new ProcessRunner() });
+const sessions = createSessionsService({ ...sessionIoPorts(store.directory()), collaborators: createSessionCollaborators({ db: db, events: store, operations: operations }), db: db, queue: createSessionQueue(db), redactEvent, repo: new SqliteSessionRepository(db), events: store, adapters: registry, workers: new ProcessRunner() });
 const { wireIdentity, wireWebAuthn } = await import(join(repoRoot, "apps/hub/src/composition/identity.ts"));
 const identity = wireIdentity(db);
 const tokens = identity.tokens;

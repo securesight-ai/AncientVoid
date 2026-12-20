@@ -25,7 +25,8 @@ export function CreateSession<S extends CreatedSession>({
 }) {
   const frame = useNewSessionFrame();
   const { drafts, intake, kit } = frame;
-  const { Composer, SkillPicker, LoopPicker, HostScope } = kit;
+  const [warm, setWarm] = useState("");
+  const { EvoStart, Composer, SkillPicker, LoopPicker, HostScope } = kit;
   // EPIC-P6: a session starts on exactly the chosen host.
   const selfHost = hosts.find((h) => h.self)?.hostId ?? null;
   // T8.4: start where you last started — host, harness, project — and
@@ -100,6 +101,7 @@ export function CreateSession<S extends CreatedSession>({
   const modes = features?.permissionModes ?? [];
   const [mode, setMode] = useState("");
   useEffect(() => setMode(""), [adapter]);
+  useEffect(() => setWarm(""), [host, adapter]);
   const catalog = useModelCatalog(api, adapter, modelChoice);
 
   // T1.5-10: the last skill/agent chosen FOR THIS PROJECT is always the
@@ -166,9 +168,10 @@ export function CreateSession<S extends CreatedSession>({
       <div class="new-session-col">
       <LoopPicker hostId={remote ? host : null} value={loop} confirmed={loopConfirmed} onConfirmed={setLoopConfirmed} onChange={(next: unknown, info: LoopInfo | null) => { setLoop((current) => kit.applyLoopSpec(current, next)); setLoopInfo(info); setOnboard(EMPTY_ONBOARD); }} onboard={onboard} onOnboard={setOnboard} reload={loopReload} initial={last.loop ?? null} project={project} modelChoice={(agentId: string) => adapters.find((a) => a.id === agentId)?.capabilities.features?.modelChoice === "start"} />
       {(!loop || loop.id === "securesight-factory") && (
-        <HarnessFields api={api} loop={loop} adapters={adapters} adapter={adapter} replacedDriver={replacedDriver} mode={mode} setMode={setMode} catalog={catalog}
+        <HarnessFields api={api} loop={loop} adapters={adapters} adapter={adapter} replacedDriver={replacedDriver} mode={mode} setMode={setMode} catalog={catalog} onPickModel={setWarm}
           pickAdapter={(id) => { setReplacedDriver(null); setAdapter(id); }} />
       )}
+      {warm.startsWith("av-evo/") && warm === catalog.model && <EvoStart key={warm} hostId={remote ? host : null} model={warm} />}
       </div>
       <div class="new-session-span">
       <label>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import type { DiagnosticsResult, FileMeta, ProjectTrust } from "@ancientvoid/contracts";
 import type { FilesApi } from "../application/ports.ts";
-import { basket } from "../application/basket.ts";
+import { useFilesFrame } from "../application/frame-context.ts";
 import { Button, Chip } from "../../../shared/ui/index.ts";
 import { tFiles } from "../i18n.ts";
 
@@ -20,6 +20,7 @@ const STATE_LABEL: Record<DiagnosticsResult["state"], string> = {
  * Ergebnis gilt nur für die Revision, für die es erzeugt wurde.
  */
 export function DiagnosticsPanel({ api, target, meta, result, onResult, onJump, onFeedbackAdded }: { api: FilesApi; target: string; meta: FileMeta; result: DiagnosticsResult | null; onResult: (r: DiagnosticsResult | null) => void; onJump: (line: number, column: number) => void; onFeedbackAdded?: () => void }) {
+  const filesFrame = useFilesFrame();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [trust, setTrust] = useState<ProjectTrust | null>(null);
@@ -79,7 +80,7 @@ export function DiagnosticsPanel({ api, target, meta, result, onResult, onJump, 
                 <Chip
                   disabled={stale}
                   onClick={() => {
-                    basket.add({ path: meta.path, revision: meta.revision, startLine: d.line, endLine: d.endLine ?? d.line, note: "", diagnostic: { code: d.code, message: d.message, source: d.source } });
+                    filesFrame.basket.add({ path: meta.path, revision: meta.revision, startLine: d.line, endLine: d.endLine ?? d.line, note: "", diagnostic: { code: d.code, message: d.message, source: d.source } });
                     onFeedbackAdded?.();
                   }}
                 >

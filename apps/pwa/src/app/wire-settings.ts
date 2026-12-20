@@ -34,13 +34,8 @@ import {
 import { sendOrientationReport } from "../features/settings/infrastructure/device-report.ts";
 import { lockOrientation } from "../features/settings/infrastructure/orientation-lock.ts";
 import { checkedAgo, createTtsService } from "../features/settings/infrastructure/tts.ts";
-import {
-  defaultPreset,
-  getPreset,
-  parsePreset,
-  setPreset,
-  subscribePreset,
-} from "../features/settings/infrastructure/presets.ts";
+import { defaultPreset, parsePreset } from "../features/settings/infrastructure/presets.ts";
+import { presets } from "./presets.ts";
 import {
   grund,
   liesstModus,
@@ -85,10 +80,10 @@ export type WireSettingsOpts = {
   applyShortcutHints: (on: boolean) => void;
 };
 
-export function wireSettingsFeature(opts: WireSettingsOpts): void {
+export function wireSettingsFeature(opts: WireSettingsOpts): ReturnType<typeof createSettingsFeature> {
   const { refreshTtsStatus, ttsPlayer } = createTtsService(appHttp);
   const sttStatus = createSttStatus(appHttp);
-  createSettingsFeature({
+  return createSettingsFeature({
     window: {
       openPopout: opts.openPopout,
       getOpenWindows,
@@ -161,10 +156,10 @@ export function wireSettingsFeature(opts: WireSettingsOpts): void {
     },
     presets: {
       defaultPreset,
-      getPreset,
+      getPreset: presets.getPreset,
       parsePreset,
-      setPreset: (p) => setPreset(p as Parameters<typeof setPreset>[0]),
-      subscribePreset,
+      setPreset: (p) => presets.setPreset(p as Parameters<typeof presets.setPreset>[0]),
+      subscribePreset: presets.subscribePreset,
     },
   });
 }

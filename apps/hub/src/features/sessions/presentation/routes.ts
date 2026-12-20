@@ -7,7 +7,7 @@ import { ActivityReport, LOOP_ARG, loopAdapterId } from "@ancientvoid/contracts"
 import type { FastifyInstance } from "fastify";
 import { allowsSecrets, isSecretHeld, sendHold } from "./secret-hold.ts";
 import type { PcLiveLookup, ProjectPathGuard } from "../application/ports.ts";
-import type { SessionsService } from "../application/sessions-service.ts";
+import type { SessionsApi } from "../application/api.ts";
 import { CreateSessionBody } from "./route-bodies.ts";
 import { internalArgsRefusal } from "../domain/technical-target.ts";
 import type { SessionsRouteDeps } from "./route-deps.ts";
@@ -19,7 +19,7 @@ type EnsureProjectDir = (projectPath: string, roots: readonly string[]) => Promi
 /** Session lifecycle, events, steering, diff and budget. T106.67: SessionsRouteDeps statt RouteContext. */
 export function registerSessionsRoutes(
   app: FastifyInstance,
-  api: SessionsService,
+  api: SessionsApi,
   ctx: SessionsRouteDeps,
   pcLive: PcLiveLookup | undefined,
   projectPolicy: { isProjectPathAllowed: ProjectPathGuard; ensureProjectDir: EnsureProjectDir; drafts: DraftRepository },

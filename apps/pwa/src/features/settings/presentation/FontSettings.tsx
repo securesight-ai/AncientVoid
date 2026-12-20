@@ -7,16 +7,18 @@ import {
   FONT_SCALE_STEP,
   type FontId,
 } from "../domain/appearance-math.ts";
-import { getAppearance, setAppearance, subscribeAppearance } from "../application/frame.ts";
 import { SettingRow, SettingsSection } from "./parts.tsx";
 import { Button } from "../../../shared/ui/index.ts";
 import { tSettings } from "../i18n.ts";
+import { useSettingsFrame } from "../application/frame-context.ts";
+
 
 function useAppearance() {
-  const [appearance, setState] = useState(getAppearance());
+  const settingsFrame = useSettingsFrame();
+  const [appearance, setState] = useState(settingsFrame.appearance.getAppearance());
   useEffect(() => {
-    const sync = () => setState(getAppearance());
-    return subscribeAppearance(() => sync());
+    const sync = () => setState(settingsFrame.appearance.getAppearance());
+    return settingsFrame.appearance.subscribeAppearance(() => sync());
   }, []);
   return appearance;
 }
@@ -39,6 +41,7 @@ function FontChoices({ label, value, onPick, monoOnly }: { label: string; value:
 
 /** Gruppe „Schrift“: Oberflächenschrift, Codeschrift (nur Festbreite) und Textgröße. */
 export function FontSettings() {
+  const settingsFrame = useSettingsFrame();
   const a = useAppearance();
   const pct = Math.round(a.fontScale * 100);
   return (
@@ -46,24 +49,24 @@ export function FontSettings() {
       <p class="settings-intro dim">{tSettings("settings.ui_font_note")}</p>
       <div class="font-block">
         <span class="setting-title">{tSettings("settings.interface")}</span>
-        <FontChoices label={tSettings("settings.font_ui")} value={a.fontUi} onPick={(fontUi) => setAppearance({ ...a, fontUi })} />
+        <FontChoices label={tSettings("settings.font_ui")} value={a.fontUi} onPick={(fontUi) => settingsFrame.appearance.setAppearance({ ...a, fontUi })} />
       </div>
       <div class="font-block">
         <span class="setting-title">{tSettings("settings.code_diff")}</span>
-        <FontChoices label={tSettings("settings.font_code")} value={a.fontCode} monoOnly onPick={(fontCode) => setAppearance({ ...a, fontCode })} />
+        <FontChoices label={tSettings("settings.font_code")} value={a.fontCode} monoOnly onPick={(fontCode) => settingsFrame.appearance.setAppearance({ ...a, fontCode })} />
       </div>
       <SettingRow label={tSettings("settings.font_size")} hint="nur Text — der Zoom skaliert die ganze Oberfläche">
         <span class="scale-control">
-          <Button aria-label={tSettings("settings.decrease_font")} title={tSettings("settings.decrease_font")} disabled={a.fontScale <= FONT_SCALE_MIN} onClick={() => setAppearance({ ...a, fontScale: clampFontScale(a.fontScale - FONT_SCALE_STEP) })}>
+          <Button aria-label={tSettings("settings.decrease_font")} title={tSettings("settings.decrease_font")} disabled={a.fontScale <= FONT_SCALE_MIN} onClick={() => settingsFrame.appearance.setAppearance({ ...a, fontScale: clampFontScale(a.fontScale - FONT_SCALE_STEP) })}>
             −
           </Button>
           <span class="font-scale-value mono" aria-live="polite">
             {pct} %
           </span>
-          <Button aria-label={tSettings("settings.increase_font")} title={tSettings("settings.increase_font")} disabled={a.fontScale >= FONT_SCALE_MAX} onClick={() => setAppearance({ ...a, fontScale: clampFontScale(a.fontScale + FONT_SCALE_STEP) })}>
+          <Button aria-label={tSettings("settings.increase_font")} title={tSettings("settings.increase_font")} disabled={a.fontScale >= FONT_SCALE_MAX} onClick={() => settingsFrame.appearance.setAppearance({ ...a, fontScale: clampFontScale(a.fontScale + FONT_SCALE_STEP) })}>
             +
           </Button>
-          <Button aria-label={tSettings("settings.reset_font")} disabled={a.fontScale === 1} onClick={() => setAppearance({ ...a, fontScale: 1 })}>
+          <Button aria-label={tSettings("settings.reset_font")} disabled={a.fontScale === 1} onClick={() => settingsFrame.appearance.setAppearance({ ...a, fontScale: 1 })}>
             100 %
           </Button>
         </span>

@@ -2,7 +2,7 @@ import type { ComponentChildren, RefObject } from "preact";
 import type { PromptRecommendation } from "@ancientvoid/contracts";
 import { Button } from "../../../shared/ui/index.ts";
 import { imageFilesFrom, imagePathsFrom } from "../domain/paste-images.ts";
-import { composerShell } from "../application/frame.ts";
+import { useComposerFrame } from "../application/frame-context.ts";
 import { applySuggestion, type SlashCommand } from "../application/slash.ts";
 import type {
   ComposerAttachment,
@@ -25,6 +25,7 @@ export type ComposerViewModel = {
   adapter: string;
   project: string;
   extraActions?: ComponentChildren;
+  historyLead?: ComponentChildren;
   attachments?: ComposerAttachment[];
   onAttachmentsChange?: (next: ComposerAttachment[]) => void;
   hostId?: string | null;
@@ -67,6 +68,7 @@ export type ComposerViewModel = {
 };
 
 export function ComposerView(m: ComposerViewModel) {
+  const composerFrame = useComposerFrame();
   const {
     value,
     onChange,
@@ -106,7 +108,7 @@ export function ComposerView(m: ComposerViewModel) {
         const bilder = imageFilesFrom(e.clipboardData);
         if (bilder.length > 0) {
           e.preventDefault();
-          for (const bild of bilder) composerShell().requestAttach(bild);
+          for (const bild of bilder) composerFrame.shell.requestAttach(bild);
           return;
         }
         const pfade = imagePathsFrom(e.clipboardData);
@@ -124,7 +126,7 @@ export function ComposerView(m: ComposerViewModel) {
         const bilder = imageFilesFrom(e.dataTransfer);
         if (bilder.length > 0) {
           e.preventDefault();
-          for (const bild of bilder) composerShell().requestAttach(bild);
+          for (const bild of bilder) composerFrame.shell.requestAttach(bild);
           return;
         }
         const pfade = imagePathsFrom(e.dataTransfer);
@@ -140,6 +142,7 @@ export function ComposerView(m: ComposerViewModel) {
           verlaufOffen={m.verlaufOffen}
           setVerlaufOffen={m.setVerlaufOffen}
           eintragNehmen={m.eintragNehmen}
+          lead={m.historyLead}
         />
       ) : null}
       <textarea
@@ -152,8 +155,8 @@ export function ComposerView(m: ComposerViewModel) {
         rows={2}
         onFocus={() => {
           if (!fieldId) return;
-          composerShell().registerField(fieldId, handle);
-          composerShell().touchField(fieldId);
+          composerFrame.shell.registerField(fieldId, handle);
+          composerFrame.shell.touchField(fieldId);
         }}
         onKeyDown={(e) => {
           if (suggestions.length > 0) {

@@ -148,6 +148,7 @@ export interface NewSessionKit {
   SkillPicker: (props: Record<string, unknown>) => ComponentChildren;
   LoopPicker: (props: Record<string, unknown>) => ComponentChildren;
   /** Stellt Teilbäumen den API-Kontext des gewählten Hosts bereit. */
+  EvoStart: (props: { hostId: string | null; model: string }) => ComponentChildren;
   HostScope: (props: { hostId: string | null; children?: ComponentChildren }) => ComponentChildren;
   createHttpClient(): unknown;
   loadSelectedWorkflow(project: string): string | null;

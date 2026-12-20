@@ -3,14 +3,7 @@ import type { VaultFile, VaultState } from "@ancientvoid/contracts";
 import { Button, EmptyState } from "../../../shared/ui/index.ts";
 import { filterNotes } from "../domain/filter-notes.ts";
 import { formatBytes } from "../domain/format-bytes.ts";
-import {
-  openPopout,
-  openWorkspaceContent,
-  renderVaultFileViewer,
-  vaultApi,
-  vaultCopyText,
-  vaultHashes,
-} from "../application/frame.ts";
+import { useVaultFrame } from "../application/frame-context.ts";
 import { tv } from "../i18n.ts";
 import { VaultNoteList } from "./VaultNoteList.tsx";
 import { VaultPicker } from "./VaultPicker.tsx";
@@ -24,8 +17,8 @@ const AUTOSAVE_MS = 600;
  * Suche nach Dateiname; Markdown mit debounced Auto-Save (kein manueller Speichern-Button).
  */
 export function VaultPane({ initialFile = null }: { initialFile?: string | null }) {
-  const api = vaultApi();
-  const hashes = vaultHashes();
+  const vaultFrame = useVaultFrame();
+  const { api, hashes } = vaultFrame;
   const [state, setState] = useState<VaultState | null>(null);
   const [loadError, setLoadError] = useState("");
   const [files, setFiles] = useState<VaultFile[] | null>(null);
@@ -101,7 +94,7 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
   };
 
   const openFile = (path: string, edit = false) => void leaveEditor(() => {
-    if (!edit && openWorkspaceContent({ sessionId: "", content: { kind: "page", page: "vault", vaultFile: path, hash: hashes.vaultFile(path) } })) return;
+    if (!edit && vaultFrame.openContent({ sessionId: "", content: { kind: "page", page: "vault", vaultFile: path, hash: hashes.vaultFile(path) } })) return;
     selectedRef.current = path;
     setSelected(path);
     setEditMode(false);
@@ -118,7 +111,7 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
     setEditMode(false);
     setEditorError("");
     const hash = hashes.pageVault();
-    if (!openWorkspaceContent({ sessionId: "", content: { kind: "page", page: "vault", hash } })) location.hash = hash;
+    if (!vaultFrame.openContent({ sessionId: "", content: { kind: "page", page: "vault", hash } })) location.hash = hash;
   });
 
   const enterEdit = (path: string) => {
@@ -250,7 +243,7 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
             <div class="vault-file-head">
               <Button class="vault-back" size="sm" variant="subtle" onClick={showList} disabled={leaving || (editMode && dirty && !online)}>{tv("vault.back_to_list")}</Button>
               <strong class="vault-file-name" title={selected}>{selected.split("/").pop()}</strong>
-              <Button title={tv("vault.file_in_own_window")} aria-label={tv("vault.file_in_own_window")} onClick={() => void openPopout({ kind: "vault", path: selected })}>
+              <Button title={tv("vault.file_in_own_window")} aria-label={tv("vault.file_in_own_window")} onClick={() => void vaultFrame.openPopout({ kind: "vault", path: selected })}>
                 <span aria-hidden="true">⧉</span><span class="vault-popout-text">{tv("vault.own_window")}</span>
               </Button>
               <span class="vault-file-actions">
@@ -282,7 +275,7 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
                 </div>
               </div>
             ) : (
-              renderVaultFileViewer({ path: selected })
+              vaultFrame.renderFileViewer({ path: selected })
             )}
           </div>
         )}

@@ -1,10 +1,11 @@
 import type { ArtifactRef } from "@ancientvoid/contracts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { SessionAwareApi } from "../application/ports.ts";
-import { sessionApiFor, sessionAttachments, sessionFiles } from "../application/frame.ts";
 import type { ArtifactsItem } from "../domain/turns.ts";
 import { sessionAttachmentHash } from "../domain/session-link.ts";
 import { tSession } from "../i18n.ts";
+import { useSessionFrame } from "../application/frame-context.ts";
+
 
 /**
  * EPIC-P92 (ADR-0130): Die Ergebnisse eines Zugs als Karten unter der Antwort — Glyphe oder
@@ -63,6 +64,7 @@ function istWeg(err: unknown): boolean {
 }
 
 function ArtifactCard({ api, artifact, target, sessionId, saveError, onOpen }: { api: SessionAwareApi; artifact: ArtifactRef; target: string; sessionId: string; saveError?: string; onOpen: (artifact: ArtifactRef, url: string | null) => void }) {
+  const sessionFrame = useSessionFrame();
   const root = useRef<HTMLDivElement>(null);
   const [stand, setStand] = useState<Ladestand>({ status: "idle" });
   const [busy, setBusy] = useState(false);
@@ -174,7 +176,7 @@ function ArtifactCard({ api, artifact, target, sessionId, saveError, onOpen }: {
       <span class="artifact-card-name" title={artifact.path}>
         {artifact.name}
       </span>
-      <span class="artifact-card-meta dim">{sessionFiles().formatBytes(stand.bytes ?? artifact.bytes)}</span>
+      <span class="artifact-card-meta dim">{sessionFrame.files.formatBytes(stand.bytes ?? artifact.bytes)}</span>
       {weg ? <span class="artifact-card-note">{tSession("session.artifacts_missing")}</span> : null}
       {offline && !weg ? <span class="artifact-card-note dim">{tSession("session.artifacts_offline")}</span> : null}
       {stand.status === "error" ? <span class="artifact-card-note">{tSession("session.artifacts_failed")}</span> : null}
@@ -201,9 +203,10 @@ function ArtifactCard({ api, artifact, target, sessionId, saveError, onOpen }: {
 }
 
 function ArtifactLightbox({ artifact, url, onClose }: { artifact: ArtifactRef; url: string; onClose: () => void }) {
-  return sessionAttachments().renderLightbox({
+  const sessionFrame = useSessionFrame();
+  return sessionFrame.attachments.renderLightbox({
     title: artifact.name,
-    meta: sessionFiles().formatBytes(artifact.bytes),
+    meta: sessionFrame.files.formatBytes(artifact.bytes),
     onClose,
     download: { href: url, name: artifact.name },
     children: <img src={url} alt={artifact.name} data-testid="artifact-lightbox-img" />,
@@ -212,7 +215,8 @@ function ArtifactLightbox({ artifact, url, onClose }: { artifact: ArtifactRef; u
 
 /** Die Zeile „Ergebnisse" unter der Antwort. `onOpenFile` öffnet den Datei-Tab der Session (ohne Pfad: nur den Tab). */
 export function ArtifactCards({ item, sessionId, hostId, onOpenFile }: { item: ArtifactsItem; sessionId: string; hostId?: string | null; onOpenFile?: (path?: string) => void }) {
-  const api = sessionApiFor(hostId);
+  const sessionFrame = useSessionFrame();
+  const api = sessionFrame.sessionApiFor(hostId);
   const target = `session=${encodeURIComponent(sessionId)}`;
   const [offen, setOffen] = useState<{ artifact: ArtifactRef; url: string } | null>(null);
   const oeffnen = (artifact: ArtifactRef, url: string | null) => {
