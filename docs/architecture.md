@@ -66,7 +66,7 @@ Die Messgrößen N1–N20 erreichten am 15.12. ihre Zielwerte (siehe
 `node scripts/check-architektur.mjs --status`; `npm run check:architektur-note1` bricht, sobald eine Größe das Ziel verfehlt.
 
 Seit P112 T112.123 prüft `npm run check:architektur` in `verify` zusätzlich
-die [Startliste](../scripts/p112-start.json). Die TypeScript-Prüfung in
+die Verstöße gegen die Anwendungsgrenzen; die frühere Startliste ist seit T112.126 leer und gelöscht, jeder neue Fund bricht. Die TypeScript-Prüfung in
 `scripts/check-application.mjs` erfasst im Hub und in der PWA in `application/`
 Modulvariablen, direkte Schreibzugriffe auf konstante Modulspeicher, SQL über
 `prepare` und Prozesssignale über `process.kill`. Sie erkennt auch freie Setter,
