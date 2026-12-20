@@ -2,7 +2,8 @@
 // Label-Taxonomie für GitHub UND GitLab aus einer Quelle (docs/issues.md §Labels).
 //
 //   node scripts/forge-labels.mjs defs  [--apply]          Label-Definitionen anlegen/angleichen
-//   node scripts/forge-labels.mjs bugs  [--apply]          Issue-Labels aus bugs/*.md (severity, area) nachziehen
+//   node scripts/forge-labels.mjs bugs  [--apply]          Issue-Labels nachziehen (BUG → severity/area aus bugs/*.md, EPIC → type: epic)
+//   node scripts/forge-labels.mjs pr --number N --title T   PR-Labels risk/intent aus dem Titel (Workflow pr-labels.yml)
 //
 // Ohne --apply nur Trockenlauf. Es werden nur Labels HINZUGEFÜGT, nie entfernt (Handpflege bleibt).
 // Git/Markdown ist SSOT: severity/area kommen aus dem Frontmatter der Bug-Akte.
@@ -13,37 +14,26 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseFrontmatter } from "./issue-audit.mjs";
+import { AREAS, INTENTS, RISK_NAMES, SEVERITIES, SEVERITY_COLORS, TYPES, labelName, labelsForBug, labelsForIssueTitle, labelsForPrTitle } from "./forge-label-rules.mjs";
 
-const GROUPS = {
-  type: { color: "1d76db", values: { bug: "Produkt-Defekt", enhancement: "Neue Fähigkeit oder Verbesserung", epic: "Epic-Phase (EPIC-Pn)", "ci-bug": "Fehler der CI/Nightly-Läufe" } },
-  severity: { color: "d93f0b", values: { S1: "Datenverlust/Sicherheit/Totalausfall", S2: "Kernfunktion gestört", S3: "Einschränkung mit Umweg", S4: "Kosmetik" } },
-  area: { color: "0e8a16", values: Object.fromEntries(["pwa", "core", "server", "adapters", "e2e", "hub", "workers", "tests", "ops", "ci", "workspace", "scripts", "loops", "hubctl"].map((a) => [a, `Bereich ${a}`])) },
-};
-const SEVERITY_COLORS = { S1: "b60205", S2: "d93f0b", S3: "fbca04", S4: "c5def5" };
+export { labelName, labelsForBug, labelsForIssueTitle, labelsForPrTitle };
+
 // Altlabels bleiben unverändert (Templates, Bridge, Automerge hängen daran).
 const LEGACY = [["bug", "d73a4a", "Something isn't working"], ["enhancement", "a2eeef", "New feature or request"], ["session", "5319e7", "Issue-Session-Bridge (ADR-0094)"], ["automerge", "0e8a16", "Merge nur über finish-gate"]];
 
-/** Name je Forge. */
-export const labelName = (forge, group, value) => `${group}${forge === "gitlab" ? "::" : ": "}${value}`;
+const RISK_COLORS = { safe: "0e8a16", verified: "1d76db", risky: "d93f0b" };
 
-/** Alle Soll-Labels als { name, color, description } je Forge. */
+/** Alle Soll-Labels als { name, color, description } je Forge (PR-Labels `risk`/`intent` nur GitHub: GitLab-MRs sind seit 16.11. nicht mehr in Gebrauch). */
 export function definitions(forge) {
   const out = LEGACY.map(([name, color, description]) => ({ name, color, description }));
-  for (const [group, { color, values }] of Object.entries(GROUPS)) {
-    if (group === "type") continue; // bug/enhancement bleiben flach; epic/ci-bug/documentation unten
-    for (const [value, description] of Object.entries(values)) out.push({ name: labelName(forge, group, value), color: group === "severity" ? SEVERITY_COLORS[value] : color, description });
+  for (const [value, description] of Object.entries(SEVERITIES)) out.push({ name: labelName(forge, "severity", value), color: SEVERITY_COLORS[value], description });
+  for (const area of AREAS) out.push({ name: labelName(forge, "area", area), color: "0e8a16", description: `Bereich ${area}` });
+  for (const [value, description] of Object.entries(TYPES)) out.push({ name: labelName(forge, "type", value), color: "1d76db", description });
+  if (forge === "github") {
+    for (const name of Object.values(RISK_NAMES)) out.push({ name: labelName(forge, "risk", name), color: RISK_COLORS[name], description: "Risiko-Stufe des PR-Titels (Commit-Notation)" });
+    for (const name of Object.values(INTENTS)) out.push({ name: labelName(forge, "intent", name), color: "c5def5", description: "Absicht des PR-Titels (Commit-Notation)" });
   }
-  for (const [value, description] of Object.entries(GROUPS.type.values)) if (!out.some((l) => l.name === value)) out.push({ name: labelName(forge, "type", value), color: GROUPS.type.color, description });
   return out;
-}
-
-/** Soll-Labels einer Bug-Akte (nur Gruppen, die es gibt; unbekannte Werte werden ignoriert). */
-export function labelsForBug(frontmatter, forge = "github") {
-  const labels = ["bug"];
-  const severity = String(frontmatter?.severity ?? "").trim().toUpperCase();
-  if (severity in SEVERITY_COLORS) labels.push(labelName(forge, "severity", severity));
-  for (const area of String(frontmatter?.area ?? "").split(",").map((a) => a.trim())) if (area in GROUPS.area.values) labels.push(labelName(forge, "area", area));
-  return labels;
 }
 
 /** Plan: fehlende bzw. abweichende Definitionen. */
@@ -106,16 +96,13 @@ export function readBugs(dir) {
   return readdirSync(dir).filter((f) => /^bug-\d+/.test(f)).map((f) => ({ nummer: Number(f.match(/^bug-(\d+)/)[1]), frontmatter: parseFrontmatter(readFileSync(join(dir, f), "utf8")) })).filter((b) => b.frontmatter);
 }
 
-/** Issues ↔ Akten: Zuordnung über BUG-NNNN im Titel; ergänzt nur fehlende Labels. */
+/** Issues: BUG-NNNN → Akte, EPIC-Pn → Epic (Titel); ergänzt nur fehlende Labels. */
 export async function syncBugLabels(client, bugs, { apply = false } = {}) {
-  const byNr = new Map(bugs.map((b) => [b.nummer, b]));
+  const akten = new Map(bugs.map((b) => [b.nummer, b.frontmatter]));
   const changes = [];
   for (const issue of await client.issues()) {
-    const m = String(issue.title).match(/BUG-(\d{4})/);
-    const bug = m && byNr.get(Number(m[1]));
-    if (!bug) continue;
     const have = new Set(client.issueLabels(issue).map((l) => l.toLowerCase()));
-    const missing = labelsForBug(bug.frontmatter, client.forge).filter((l) => !have.has(l.toLowerCase()));
+    const missing = labelsForIssueTitle(issue.title, akten, client.forge).filter((l) => !have.has(l.toLowerCase()));
     if (!missing.length) continue;
     changes.push({ number: client.number(issue), add: missing });
     if (apply) await client.addLabels(issue, missing);
@@ -123,8 +110,22 @@ export async function syncBugLabels(client, bugs, { apply = false } = {}) {
   return changes;
 }
 
+/** PR-Labels aus dem Titel setzen (nur hinzufügen; Titel ohne Notation → nichts). */
+export async function labelPr(client, number, title) {
+  const add = labelsForPrTitle(title);
+  if (add.length) await client.addLabels({ number }, add);
+  return add;
+}
+
 async function main() {
   const [cmd, ...flags] = process.argv.slice(2);
+  if (cmd === "pr") {
+    const arg = (n) => flags[flags.indexOf(n) + 1];
+    const number = Number(arg("--number"));
+    if (!Number.isInteger(number) || number < 1) { console.error("Aufruf: forge-labels.mjs pr --number N --title T"); process.exit(2); }
+    console.log(`PR #${number}: ${(await labelPr(githubClient(), number, arg("--title") ?? "")).join(", ") || "keine Notation im Titel"}`);
+    return;
+  }
   const apply = flags.includes("--apply");
   const root = dirname(dirname(fileURLToPath(import.meta.url)));
   const only = flags.find((f) => f.startsWith("--forge="))?.slice(8);

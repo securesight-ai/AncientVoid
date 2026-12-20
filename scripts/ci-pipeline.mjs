@@ -238,7 +238,7 @@ async function upsertRunTicket(api, run, failures, reportDir) {
   ].join("\n");
   const issues = await listAll(api, "issues?state=open&labels=bug", openBugs);
   const existing = issues.find((issue) => issue.body?.includes(markerOf(RUN_KEY)));
-  if (!existing) return (await api("POST", "issues", { title: `CI-Bug: ${RUN_KEY}`, labels: ["bug"], body: `${block}\n` })).number;
+  if (!existing) return (await api("POST", "issues", { title: `CI-Bug: ${RUN_KEY}`, labels: ["bug", "type: ci-bug"], body: `${block}\n` })).number;
   if (existing.body.includes(occurrence)) {
     // Eine erneute Zustellung kann Berichte ergänzen, etwa nach einem Downloadfehler.
     // Bereits belegte Befunde bleiben erhalten, wenn ein Artefakt inzwischen fehlt.
@@ -282,7 +282,7 @@ export async function reportFailures(api, run, { reportDir } = {}) {
       if (!existing.body.includes(occurrence)) await api("PATCH", `issues/${existing.number}`, { body: replaceBlock(existing.body, body) });
       numbers.push(existing.number);
     } else {
-      const issue = await api("POST", "issues", { title: `CI-Bug: ${run.name} / ${job.name}`, labels: ["bug"], body });
+      const issue = await api("POST", "issues", { title: `CI-Bug: ${run.name} / ${job.name}`, labels: ["bug", "type: ci-bug"], body });
       numbers.push(issue.number);
     }
   }

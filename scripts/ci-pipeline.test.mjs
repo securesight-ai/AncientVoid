@@ -139,7 +139,7 @@ describe("nightly Lauf-Ticket (EPIC-P94 T94.3)", () => {
     expect(await reportFailures(api, run, { reportDir: noReports() })).toEqual([17]);
     const issue = api.mock.calls[3][2];
     expect(issue.title).toBe("CI-Bug: nightly");
-    expect(issue.labels).toEqual(["bug"]);
+    expect(issue.labels).toEqual(["bug", "type: ci-bug"]);
     const [before, block, ...after] = issue.body.split(marker);
     expect(block).toContain(endMarker);
     expect(issue.body.startsWith(marker)).toBe(true);

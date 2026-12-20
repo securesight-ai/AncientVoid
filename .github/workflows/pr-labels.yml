@@ -1,0 +1,29 @@
+# PR-Labels `risk: …` und `intent: …` aus dem Titel (docs/commit-notation.md, docs/issues.md §Labels).
+# Nur hinzufügen. Der Titel ist untrusted: er geht per env in das Skript, das ihn nur per Regex liest.
+# Konvention im Repo: Actions per SHA.
+name: pr-labels
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, reopened]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  label:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: node scripts/forge-labels.mjs pr --number "$PR_NUMBER" --title "$PR_TITLE"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORGE_GITHUB_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_TITLE: ${{ github.event.pull_request.title }}

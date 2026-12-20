@@ -269,6 +269,19 @@ describe("Klasse g — offene Issue ohne Stand älter als 14 Tage", () => {
   });
 });
 
+describe("Klasse h — offene Issue ohne Soll-Label", () => {
+  const mitAkte = { "0007": "---\nid: BUG-0007\nslug: x\nstatus: open\nseverity: S2\narea: pwa\nforge: \"\"\ncreated: 2026-11-20\n---\n\n# BUG-0007 — x\n" };
+  const label = (...namen) => namen.map((name) => ({ name }));
+  it("meldet fehlende severity/area-Labels einer Bug-Issue und fehlendes type: epic", async () => {
+    const { report } = await audit({ bugs: mitAkte, epics: { P72: epic("P72", "in Umsetzung", { tracker: "9" }) }, issues: [issue(5, "open", "BUG-0007 Titel", { labels: label("bug") }), issue(9, "open", "EPIC-P72: x", { labels: label("enhancement") })] });
+    expect(funde(report, "h").map((f) => `${f.schluessel}: ${f.detail.split("fehlt: ")[1]}`)).toEqual(["#5: severity: S2, area: pwa", "#9: type: epic"]);
+  });
+  it("schweigt bei vollständigen Labels, geschlossenen Issues und Issues ohne Akte", async () => {
+    const { report } = await audit({ bugs: mitAkte, issues: [issue(5, "open", "BUG-0007 Titel", { labels: label("bug", "severity: S2", "area: pwa") }), issue(6, "closed", "BUG-0007 alt", { labels: [] }), issue(8, "open", "Frage", { labels: [] })] });
+    expect(funde(report, "h")).toEqual([]);
+  });
+});
+
 describe("Altbestand und unlesbare Akten", () => {
   it("liest Status und Forge der Akten ohne Frontmatter aus der Indexzeile — Altbestand bei done wird nicht gemeldet", async () => {
     const readme = `| ID | Titel | Status | Schwere | Bereich | Forge |\n|---|---|---|---|---|---|\n${indexZeile("0177", "done", "—")}\n${indexZeile("0180", "done", `[#40](${PULL(40)})`)}\n${indexZeile("0195", "done", `[#126](${ISSUE(126)})`)}\n${indexZeile("0202", "open", "—")}\n`;
@@ -308,11 +321,11 @@ describe("Ausnahmen aus docs/issues.md", () => {
     expect(funde(report, "Ausnahme")).toEqual([{ klasse: "Ausnahme", schluessel: "EPIC-P72", detail: "Ausnahme mit Klasse a ist nie zulässig — ein abgeschlossenes Epic verliert sein Tracker-Issue automatisch" }]);
   });
   it("meldet veraltete, unlesbare und unbegründete Ausnahmen; eine fehlende Tabelle heißt null Ausnahmen", async () => {
-    const { report } = await audit({ ausnahmen: abschnitt(["| #999 | g | begründet |", "| EPIC-P72 | h | falsche Klasse |", "| foo | g | falscher Schlüssel |", "| BUG-0170 | e |   |"]) });
+    const { report } = await audit({ ausnahmen: abschnitt(["| #999 | g | begründet |", "| EPIC-P72 | z | falsche Klasse |", "| foo | g | falscher Schlüssel |", "| BUG-0170 | e |   |"]) });
     expect(funde(report, "Ausnahme").map((f) => `${f.schluessel}: ${f.detail}`)).toEqual([
       "#999: Ausnahme veraltet: kein aktueller Fund der Klasse g",
       "BUG-0170: Ausnahme ohne Begründung",
-      "EPIC-P72: Ausnahme unlesbar (Klasse „h“)",
+      "EPIC-P72: Ausnahme unlesbar (Klasse „z“)",
       "foo: Ausnahme unlesbar (Schlüssel „foo“)",
     ]);
     expect(report.ausnahmen).toEqual([{ schluessel: "#999", klasse: "g", begruendung: "begründet", angewendet: false }]);
