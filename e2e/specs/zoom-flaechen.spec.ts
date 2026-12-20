@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { test, expect, openFromOverview, openLayer, sessionTab } from "../support/fixtures.ts";
+import { test, expect, openFromOverview, openLayer } from "../support/fixtures.ts";
 import type { TestHub } from "../support/hub.ts";
 
 /**
@@ -292,7 +292,7 @@ test.describe("Zoom-robuste Flächen (EPIC-P50)", () => {
     const found = await sweep(
       app,
       async () => {
-        if ((await app.getByTestId("browser-panel").count()) === 0) await sessionTab(app, "Browser");
+        if ((await app.getByTestId("browser-panel").count()) === 0) await openLayer(app, "Browser");
         await expect(app.getByTestId("browser-panel")).toBeVisible();
         await expect(app.getByTestId("browser-panel")).toHaveCSS("transform", "none");
       },

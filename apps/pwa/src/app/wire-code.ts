@@ -3,11 +3,25 @@
  */
 import { createCodeFeature } from "../features/code/index.ts";
 import { createCodeHttpClient } from "../features/code/infrastructure/api.ts";
-import { registerField, touchField } from "./command-context.ts";
+import { createBrowserHttpClient } from "../features/browser/infrastructure/api.ts";
+import { field, registerField, touchField } from "./command-context.ts";
+import { openLayer } from "./layers.ts";
 import { codeHash, sessionHash } from "./route.ts";
 import { appHttp } from "../shared/session/http.ts";
 
 const http = createCodeHttpClient(appHttp);
+const browserHttp = createBrowserHttpClient(appHttp);
+
+function replyDraft(sessionId: string): string {
+  const live = field("reply")?.get();
+  if (live !== undefined) return live;
+  try {
+    const stored = JSON.parse(localStorage.getItem(`ancientvoid.draft.local.${sessionId}`) ?? "null") as { text?: unknown } | null;
+    return stored && typeof stored.text === "string" ? stored.text : "";
+  } catch {
+    return "";
+  }
+}
 
 /** Einmal aus wirePwaFrame; liefert CodePane für SessionCodeKit. */
 export function wireCodeFeature(opts: {
@@ -22,8 +36,13 @@ export function wireCodeFeature(opts: {
     shell: {
       codeHash,
       sessionHash,
-      registerField: (id, field) => registerField(id as never, field),
+      registerField: (id, fieldHandle) => registerField(id as never, fieldHandle),
       touchField: (id) => touchField(id as never),
+      openBrowser: (sessionId, url) => {
+        openLayer("browser");
+        if (url) void browserHttp.browserOpen(sessionId, url).catch(() => undefined);
+      },
+      replyDraft,
     },
     openContent: opts.openContent,
   });

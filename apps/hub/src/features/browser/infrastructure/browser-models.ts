@@ -11,6 +11,8 @@ export interface BrowserServiceOptions {
   extraOrigins?: string[];
   /** Ports der laufenden, registrierten Workspace-Services einer Session. */
   portsFor: (sessionId: string) => Promise<number[]>;
+  /** EPIC-P119 T119.6 (ADR-0156): der eigene Port des Hubs — ein Befehl, der ihn nennt, öffnet ihn nicht. Ohne Angabe: nichts ausgeschlossen (nur Tests). */
+  hubPort?: number;
   maxContexts?: number;
   /** Ownership-Cleanup: Contexts beendeter/archivierter/gelöschter Sessions werden vom Reaper geschlossen. */
   isActive?: (sessionId: string) => boolean;

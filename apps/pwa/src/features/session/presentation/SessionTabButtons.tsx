@@ -153,10 +153,6 @@ export function SessionTabButtons(props: { pc: { open: boolean } }) {
                 <span>{item.label}</span>
               </button>
             ))}
-            <button type="button" role="menuitem" onClick={() => { setMoreOpen(false); openLayer("browser"); }}>
-              <TabIcon name="browser" />
-              <span>{t("session.browser")}</span>
-            </button>
             <button type="button" role="menuitem" onClick={() => { setMoreOpen(false); openLayer("devices"); }}>
               <TabIcon name="geraete" />
               <span>{t("session.devices")}</span>

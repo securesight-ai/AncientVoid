@@ -32,9 +32,9 @@ export async function bootServices(rt: Runtime, p: Platform, s: SessionStack) {
   const player = wirePlayer({ config: config.player, dataDir, log: (level, message) => (level === "warn" ? logger.warn(message) : logger.info(message)) });
   await recoverSessions(sessions, logger);
 
-  // EPIC-P39 / ADR-0059: Browser-Arbeitsplatz. Ziele = Loopback-Ports der laufenden Workspace-Services der Session
-  // plus config.browserOrigins; Contexts beendeter/archivierter Sessions räumt der Dienst selbst ab.
-  const browser = wireBrowserService({ dataDir, extraOrigins: config.browserOrigins, headless: config.browserHeadless, sessions });
+  // EPIC-P39 / ADR-0059, EPIC-P119 T119.6 / ADR-0156: Ziele = Loopback-Ports der Workspace-Services und laufender Befehle
+  // plus config.browserOrigins; der eigene Hub-Port bleibt zu. Contexts beendeter Sessions räumt der Dienst selbst ab.
+  const browser = wireBrowserService({ dataDir, extraOrigins: config.browserOrigins, headless: config.browserHeadless, hubPort: config.server.port, sessions });
 
   // EPIC-P42 / ADR-0067: Android-Testgeräte. AV-eigene Emulatoren laufen mit Ownership-Marker und überleben einen
   // Hub-Neustart (Adoption nur mit belegtem Eigentum); ohne SDK/KVM meldet der Dienst ehrlich „nicht verfügbar“.

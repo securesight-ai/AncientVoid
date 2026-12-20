@@ -15,6 +15,8 @@ import type { SessionDiff } from "../application/session-diff-port.ts";
  * routes.ts reicht Felder aus dem bestehenden ctx durch.
  */
 export interface CodeRouteDeps {
+  /** EPIC-P119 T119.6 (ADR-0156): die Composition reicht hier die Lese-Sicht der Befehle an den Browser-Dienst weiter. */
+  followActions?: (runs: { list(sessionId: string): readonly { status: string; output: string }[] }) => void;
   /** Datei-I/O dieser Instanz — die Composition reicht `createNodeCodeIo()` durch. */
   io: CodeIo;
   /** P112 T112.11: Session-Diff aus sessions, gebunden in composition. */
