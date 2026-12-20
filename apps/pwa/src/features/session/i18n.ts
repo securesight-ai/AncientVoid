@@ -152,6 +152,8 @@ const de = {
   "session.evo_failed": "Keine Startbestätigung",
   "session.evo_long": "Lädt weiter …",
   "session.evo_ready": "Bereit",
+  "session.evo_remote":
+    "Über die Flotte lädt Evo bei der ersten Anfrage. Für die Startanzeige den Ziel-Hub direkt öffnen.",
   "session.evo_retry": "Erneut starten",
   "session.evo_time": "Noch ca. {n} s",
   "session.evo_wait": "Warte auf Evo …",
@@ -669,6 +671,8 @@ const en: Record<keyof typeof de, string> = {
   "session.evo_failed": "Start unconfirmed",
   "session.evo_long": "Still loading …",
   "session.evo_ready": "Ready",
+  "session.evo_remote":
+    "Over the fleet, Evo loads on the first request. Open the target hub directly for live startup progress.",
   "session.evo_retry": "Retry",
   "session.evo_time": "About {n} s left",
   "session.evo_wait": "Waiting for Evo …",

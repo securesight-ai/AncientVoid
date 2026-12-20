@@ -4,6 +4,7 @@ import type { SessionClient } from "../application/ports.ts";
 import { tSession } from "../i18n.ts";
 
 export function EvoStart({ model, api }: { model: string; api: Pick<SessionClient, "warmEvo"> }) {
+  const [remote, setRemote] = useState(false);
   const [lines, setLines] = useState<string[]>([]);
   const [seconds, setSeconds] = useState(0);
   const [elapsed, setElapsed] = useState(0);
@@ -22,6 +23,8 @@ export function EvoStart({ model, api }: { model: string; api: Pick<SessionClien
     let timer: ReturnType<typeof setInterval> | undefined;
     async function run() {
       const response = await api.warmEvo(model.slice("av-evo/".length), signal);
+      if (signal.aborted) return;
+      if (!response) return setRemote(true);
       const reader = response.body?.pipeThrough(new TextDecoderStream()).getReader();
       if (!reader) throw Error(tSession("session.evo_failed"));
       let pending = "";
@@ -51,6 +54,7 @@ export function EvoStart({ model, api }: { model: string; api: Pick<SessionClien
     return () => { controller.abort(); clearInterval(timer); };
   }, [model, attempt]);
 
+  if (remote) return <div class="evo-start" role="status">{tSession("session.evo_remote")}</div>;
   const status = ready ? tSession("session.evo_ready") : !seconds ? tSession("session.evo_wait")
     : elapsed < seconds ? tSession("session.evo_time", { n: seconds - elapsed }) : tSession("session.evo_long");
   return (

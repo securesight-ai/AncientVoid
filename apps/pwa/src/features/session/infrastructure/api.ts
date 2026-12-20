@@ -271,7 +271,7 @@ fleet: () => api<{ self: string; hosts: FleetHost[]; sessions: SessionRecord[] }
 adapters: () => api<AdapterInfo[]>(P("/api/adapters")),
 /** ADR-0018: null when the adapter has no catalog (free text then);
  * defaultModel is the registration's configured model. */
-warmEvo: (model, signal) => apiResponse(P("/api/inference/evo"), {
+warmEvo: async (model, signal) => remoteHost(hostId) ? null : apiResponse("/api/inference/evo", {
   method: "POST", body: JSON.stringify({ model }), signal,
 }),
 adapterModels: (id: string) => api<{ models: ModelOption[] | null; defaultModel: string | null; customIds?: string[]; catalogError?: string }>(P(`/api/adapters/${encodeURIComponent(id)}/models`)),

@@ -100,6 +100,7 @@ describe("Session-HTTP eines Hosts (T112.104)", () => {
       "suggestFocus",
       "toolImageBlobUrl",
       "updateReviewNote",
+      "warmEvo",
       "webauthnAssertOptions",
       "workplace",
       "workspacePreviewTicket",
@@ -108,6 +109,27 @@ describe("Session-HTTP eines Hosts (T112.104)", () => {
       "workspaceServiceLogs",
       "workspaceStatus",
     ]);
+  });
+
+  it("Evo startet am eigenen Hub und reicht den Stream unverändert durch", async () => {
+    const response = new Response('{"seconds":49}\n{"ready":true}\n');
+    const fetchMock = vi.fn(async () => response);
+    vi.stubGlobal("fetch", fetchMock);
+    const api = createSessionHttpClient(appHttp);
+    const { signal } = new AbortController();
+    expect(await api.warmEvo("nemochonk-nano-95b-a7b", signal)).toBe(response);
+    expect(calls(fetchMock)).toEqual([
+      ["/api/inference/evo", "POST", '{"model":"nemochonk-nano-95b-a7b"}', "Bearer test-token"],
+    ]);
+    expect(fetchMock).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ signal }));
+  });
+
+  it("kein Vorladen über Fleet oder ersatzweise auf dem falschen Host", async () => {
+    const fetchMock = vi.fn(async () => json({}));
+    vi.stubGlobal("fetch", fetchMock);
+    const api = createSessionHttpClient(appHttp, "peer 1");
+    expect(await api.warmEvo("gemma-4-12b", new AbortController().signal)).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("Flotte, Adapter, Anhänge und Code-Metadaten: GET mit Token im Header, auf dem Host", async () => {

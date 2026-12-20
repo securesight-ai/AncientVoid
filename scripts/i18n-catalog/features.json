@@ -10950,6 +10950,11 @@
       "en": "Durable choice"
     },
     {
+      "key": "session.evo_remote",
+      "de": "Über die Flotte lädt Evo bei der ersten Anfrage. Für die Startanzeige den Ziel-Hub direkt öffnen.",
+      "en": "Over the fleet, Evo loads on the first request. Open the target hub directly for live startup progress."
+    },
+    {
       "key": "session.evo_ready",
       "de": "Bereit",
       "en": "Ready"

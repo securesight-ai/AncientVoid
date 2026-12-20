@@ -266,7 +266,9 @@ Ausschnitt der Startmeldungen und eine Zeitschätzung ab Ladebeginn.
 Als Richtwert dient der letzte erfolgreiche Ladevorgang dieses Modells
 seit Dienststart, davor der Messwert aus dem Katalog. „Bereit“ erfordert
 die Modellbestätigung. Bei einem Fehler kann man den Start
-wiederholen. Auch ohne Vorladen fordert der erste Chat das Modell an. Dieselbe Auswahl
+wiederholen. Auch ohne Vorladen fordert der erste Chat das Modell an.
+Das gilt auch für gekoppelte Hubs über Fleet. Für die Startanzeige den Hub
+mit der Evo-Brücke direkt öffnen (ADR-0017). Dieselbe Auswahl
 gilt für weitere Züge. Die CLI braucht bei langen Systemprompts auf CPU
 teils mehrere Minuten. Die Registrierung gilt für den Benutzer des Hubs.
 

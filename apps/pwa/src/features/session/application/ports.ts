@@ -160,7 +160,8 @@ export interface SessionClient {
   adapters(): Promise<AdapterInfo[]>;
   /** ADR-0018: null when the adapter has no catalog (free text then);
    * defaultModel is the registration's configured model. */
-  warmEvo(model: string, signal: AbortSignal): Promise<Response>;
+  /** null bei Fleet-Peers: ADR-0017 gibt Inferenz nicht frei. */
+  warmEvo(model: string, signal: AbortSignal): Promise<Response | null>;
   adapterModels(id: string): Promise<{
     models: ModelOption[] | null;
     defaultModel: string | null;
