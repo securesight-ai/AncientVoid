@@ -18,6 +18,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { githubApi } from "./ci-pipeline.mjs";
+import { labelsForIssueTitle } from "./forge-label-rules.mjs";
 import { scanEpicsDir } from "./epic-status.mjs";
 
 export const DRIFT_TITLE = "Tracker-Drift (automatisch)";
@@ -35,6 +36,7 @@ const KLASSEN = {
   e: "offene Akte ohne Issue",
   f: "Epic-Statuszeile ohne Tracker-Nummer",
   g: "offene Issue ohne Stand älter als 14 Tage",
+  h: "offene Issue ohne Soll-Label (severity/area/type)",
 };
 const REIHENFOLGE = [...Object.keys(KLASSEN), "unlesbar", "Ausnahme"];
 const OFFEN = new Set(["open", "in-progress"]);
@@ -130,7 +132,7 @@ function liesAkten(bugsDir, bugsReadme, repository) {
     const nurIndex = Boolean(frontmatter && !frontmatter.forge && zeile?.[5] && zeile[5] !== "—");
     const forge = forgeArt(frontmatter ? (nurIndex ? zeile[5] : (frontmatter.forge ?? "")) : (zeile?.[5] ?? ""), repository);
     const alt = !frontmatter || (frontmatter.created !== undefined && frontmatter.created < UMZUG);
-    return { datei, id: `BUG-${String(nummer).padStart(4, "0")}`, nummer, status, forge, alt, quelle, nurIndex, lesbar: OFFEN.has(status) || GESCHLOSSEN.has(status) };
+    return { frontmatter, datei, id: `BUG-${String(nummer).padStart(4, "0")}`, nummer, status, forge, alt, quelle, nurIndex, lesbar: OFFEN.has(status) || GESCHLOSSEN.has(status) };
   });
 }
 
@@ -296,10 +298,19 @@ export async function runAudit(api, { bugsDir, bugsReadme, epicsDir, issuesDoc, 
     else if (stand.zeit < schwelle) findings.push({ klasse: "g", schluessel: `#${issue.number}`, detail: `„${issue.title}“ — ${stand.herkunft} ${new Date(stand.zeit).toISOString()}, Schwelle ${new Date(schwelle).toISOString()}` });
   }
 
+  // h — Label-Drift (docs/issues.md §Labels): Soll aus Akte (BUG) bzw. Titel (EPIC); Behebung: node scripts/forge-labels.mjs bugs --apply.
+  const aktenFm = new Map(akten.filter((a) => a.frontmatter).map((a) => [a.nummer, a.frontmatter]));
+  for (const issue of relevant) {
+    if (issue.state !== "open") continue;
+    const have = new Set((issue.labels ?? []).map((l) => String(l.name ?? l).toLowerCase()));
+    const missing = labelsForIssueTitle(issue.title, aktenFm).filter((l) => !have.has(l.toLowerCase()));
+    if (missing.length) findings.push({ klasse: "h", schluessel: `#${issue.number}`, detail: `„${issue.title}“ — fehlt: ${missing.join(", ")}` });
+  }
+
   // Dokumentierte Ausnahmen: nehmen den Fund aus der Zählung; was nicht greift, ist selbst ein Fund (Ratsche nur nach unten).
   const ausnahmen = [];
   for (const row of parseExceptions(existsSync(issuesDoc) ? readFileSync(issuesDoc, "utf8") : "")) {
-    const unlesbar = !AUSNAHME_SCHLUESSEL.test(row.schluessel) ? `Ausnahme unlesbar (Schlüssel „${row.schluessel}“)` : !/^[a-g]$/.test(row.klasse) ? `Ausnahme unlesbar (Klasse „${row.klasse}“)` : !row.begruendung ? "Ausnahme ohne Begründung" : null;
+    const unlesbar = !AUSNAHME_SCHLUESSEL.test(row.schluessel) ? `Ausnahme unlesbar (Schlüssel „${row.schluessel}“)` : !/^[a-h]$/.test(row.klasse) ? `Ausnahme unlesbar (Klasse „${row.klasse}“)` : !row.begruendung ? "Ausnahme ohne Begründung" : null;
     if (row.klasse === "a") findings.push({ klasse: "Ausnahme", schluessel: row.schluessel, detail: "Ausnahme mit Klasse a ist nie zulässig — ein abgeschlossenes Epic verliert sein Tracker-Issue automatisch" });
     else if (unlesbar) findings.push({ klasse: "Ausnahme", schluessel: row.schluessel || "?", detail: unlesbar });
     else {

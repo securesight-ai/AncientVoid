@@ -27,11 +27,18 @@ bleibt SSOT (`severity:`/`area:` im Frontmatter der Bug-Akte).
 | Schweregrad | `severity: S1`…`S4` | `severity::S1`… (exklusiv) | Akte `severity:` |
 | Bereich | `area: pwa`, `area: core`, … | `area::pwa`, … | Akte `area:` (mehrere möglich) |
 | Steuerung | `session`, `automerge` | — | Bridge / finish-gate |
+| PR: Risiko | `risk: safe` (`.`), `risk: verified` (`^`), `risk: risky` (`!`) | — (MRs nicht mehr in Gebrauch) | PR-Titel, [Commit-Notation](commit-notation.md) |
+| PR: Absicht | `intent: feature` (`F`), `bugfix` (`B`), `refactoring`, `docs`, `tests`, `tooling`, `automatisch` | — | PR-Titel |
 
 - `node scripts/forge-labels.mjs defs [--apply]` legt fehlende Label-Definitionen an
   und gleicht Farben an (Trockenlauf ohne `--apply`).
-- `node scripts/forge-labels.mjs bugs [--apply]` zieht Labels an Issues nach, deren
-  Titel `BUG-NNNN` trägt — **nur hinzufügen, nie entfernen**.
+- `node scripts/forge-labels.mjs bugs [--apply]` zieht Labels an Issues nach: `BUG-NNNN`
+  im Titel → `severity`/`area` der Akte, `EPIC-Pn` → `enhancement` + `type: epic`;
+  CI-Bug-Tickets (`nightly-bugs`) bekommen `type: ci-bug` bei der Anlage —
+  **nur hinzufügen, nie entfernen**.
+- PR-Labels setzt `pr-labels.yml` beim Öffnen/Umbenennen aus dem Titel (`risk`, `intent`);
+  ein Titel ohne Notation bleibt ohne Label. `automerge` bleibt davon unberührt.
+- Tracker-Audit Klasse **h**: offene `BUG-`/`EPIC-`-Issue ohne Soll-Label (Behebung: `bugs --apply`).
 - Zugang über den Vermittler: `FORGE_GITHUB_API=$(av-zugang url github-api)`,
   `FORGE_GITLAB_API=$(av-zugang url gitlab-api)`; `--forge=github|gitlab` schränkt ein.
 - Neue Bug-Issues: `gh issue create --label bug --label "severity: S2" --label "area: pwa"`.
