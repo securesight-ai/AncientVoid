@@ -12,6 +12,16 @@ import { standIn } from "../support/stand-in.ts";
 test.use({ hubOptions: { playerCommand: standIn("cliamp") } });
 
 test.describe("Medien-Hub (P104)", () => {
+  test("Radio und Titelsuche zeigen den aktuellen Titel und die Warteschlange", async ({ app }) => {
+    await dockGo(app, "Medien");
+    await app.getByRole("button", { name: /Drone Zone/ }).click();
+    await expect(app.locator(".media-player strong").first()).toContainText("128-mp3");
+    await app.getByRole("searchbox", { name: /YouTube Music/ }).fill("Nova Orbit");
+    await app.getByRole("button", { name: "Suchen und abspielen" }).click();
+    await expect(app.locator(".media-player strong").first()).toContainText("Nova Orbit");
+    await expect(app.locator(".media-queue li")).toHaveCount(2);
+  });
+
   test("die Tab-Leiste rendert die Registry, der aktive Reiter folgt der URL", async ({ app }) => {
     await dockGo(app, "Medien");
     const tabs = app.getByRole("tab");

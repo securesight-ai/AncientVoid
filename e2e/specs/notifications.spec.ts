@@ -127,10 +127,11 @@ test.describe("Fehler und Benachrichtigungen (ADR-0015)", () => {
     await app.getByRole("button", { name: /Benachrichtigungen/ }).click();
     const panel = app.locator(".notif-panel");
     await expect(panel).toBeVisible();
-    // Wie beim Sheet-Baustein: Hintergrund defokussiert, Panel schwebt davor.
+    // Wie beim Sheet-Baustein: Hintergrund defokussiert, Panel liegt davor. Der Hintergrund wird
+    // nicht mehr verkleinert und das Panel hat keinen Dauerversatz (3d-tiefe.spec: kein Fensterzoom).
     await expect(app.locator(".notif-backdrop")).toHaveCSS("backdrop-filter", /blur\(16px\)/);
-    await expect(panel).toHaveCSS("transform", /matrix/);
-    await expect(app.locator("#app > .app-page")).toHaveCSS("transform", /matrix/); // Hintergrund weicht zurück
+    await expect(panel).toHaveCSS("transform", "none");
+    await expect(app.locator("#app > .app-page")).toHaveCSS("transform", "none");
     await app.locator(".notif-backdrop").click({ position: { x: 8, y: 8 } });
     await expect(panel).toHaveCount(0);
   });

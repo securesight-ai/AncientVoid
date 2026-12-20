@@ -431,6 +431,7 @@ POST /api/models/custom
 POST /api/pentest/scan
 POST /api/player/call
 POST /api/player/paste
+POST /api/player/source
 POST /api/projects
 POST /api/prompt-enhance
 POST /api/prompt-optimizer/feedback

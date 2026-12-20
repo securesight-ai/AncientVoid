@@ -130,11 +130,15 @@ export function MediaAnalysePage({ sessions }: { sessions: HandOverTarget[] }) {
     <div class="media-page">
       <form class="ui-card media-form" onSubmit={(e) => void submitUrl(e)}>
         <h2>{tMedia("media.analyze_video")}</h2>
+        <div class="dim">{tMedia("media.source_help")}</div>
         <div class="row" style="gap: 8px; flex-wrap: wrap">
           <input class="media-url" type="url" inputMode="url" placeholder={tMedia("media.youtube_link")} aria-label={tMedia("media.video_link")} value={url} onInput={(e) => setUrl((e.target as HTMLInputElement).value)} />
           <Button type="submit" disabled={busy || !url.trim() || info?.tools.ytDlp === false} variant="primary">
             {busy ? "…" : "Analysieren"}
           </Button>
+        </div>
+        <div class="media-upload">
+          <span>{tMedia("media.video_file")}</span>
           <input ref={fileInput} type="file" accept="video/*,audio/*" hidden aria-label={tMedia("media.video_file")} onChange={(e) => void pickFile((e.target as HTMLInputElement).files)} />
           <Button disabled={busy} onClick={() => fileInput.current?.click()}>
             {tMedia("media.choose_file")}

@@ -97,7 +97,6 @@ export function wireSettingsFeature(opts: WireSettingsOpts): ReturnType<typeof c
         label: e.label,
         icon: e.icon,
         ...(e.page ? { page: e.page } : {}),
-        ...(e.action ? { action: e.action } : {}),
       })),
       SIDEBAR_KEY,
       parseSidebar,

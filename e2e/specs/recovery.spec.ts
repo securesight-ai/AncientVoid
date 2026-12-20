@@ -8,15 +8,15 @@ test.describe("Hub-Neustart (AC-P5-3, K7, BUG-0018)", () => {
       const id = await hub.createSession({ adapter: "dummy" });
       await app.goto(`${hub.origin}/#/sessions/${id}`);
       await sessionTab(app, "Verlauf");
-      await expect(app.locator(".session-topbar .conn-dot.live")).toBeVisible();
+      await expect(app.locator(".session-topbar[data-connection=live]")).toBeVisible();
       await hub.until(async () => (await hub.events(id)).length >= 12, "some events");
       const before = await hub.events(id);
 
       await hub.kill("SIGKILL");
-      await expect(app.locator(".session-topbar .conn-dot.live")).toHaveCount(0);
+      await expect(app.locator(".session-topbar[data-connection=live]")).toHaveCount(0);
       const restartMs = await hub.restart();
       info.annotations.push({ type: "restart-ms (inkl. Node-Start)", description: String(restartMs) });
-      await expect(app.locator(".session-topbar .conn-dot.live")).toBeVisible({ timeout: 20_000 });
+      await expect(app.locator(".session-topbar[data-connection=live]")).toBeVisible({ timeout: 20_000 });
 
       const after = await hub.events(id);
       expect(after.slice(0, before.length).map((e) => [e.seq, e.type, e.summary])).toEqual(

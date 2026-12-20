@@ -3,6 +3,15 @@
 **Status:** abgeschlossen 02.12.2026 (Stufe-1-Code + K2-Messung; Stufe 2 entfallen) — Live-Abnahme nach P000 verschoben (T000.40) · **Phase:** P86 · **Dauer:** 1–2 Agenten-Wochen (Stufe 1) · **Tracker:** [#565](https://github.com/securesight-ai/AncientVoid/issues/565)
 **Abhängigkeit:** keine blockierende (Quer-Epic, Muster P80/P85); P30/P31 bleiben On hold und unberührt. Sichtabnahme auf echtem Handy → [P000](EPIC-000-testsuite-fuer-menschen.md).
 
+**Nachtrag 20.12.2026 (Nutzerauftrag, [#1496](https://github.com/securesight-ai/AncientVoid/pull/1496)):**
+Der 3D-Schalter liegt nur noch in den Einstellungen und ist dort standardmäßig an. Die
+Einträge in Sidebar und Dock (T86.2), der Einflug der Blätter und Fenster und das
+Zurückweichen des Hintergrunds sind weg — AC-P86-1 und AC-P86-2 gelten in diesem Umfang
+nicht mehr, AC-P86-3 ist mit den Flügen entfallen. Tiefe zeigen jetzt Lichtkante und
+Schatten an den Karten, die Unschärfe der Hinterlegung und das Glühen von Nyx-Status und
+Glocke; die Kaskade mit reduzierter Bewegung wertet weiter das CSS aus. Belege:
+`e2e/specs/3d-tiefe.spec.ts`, Nachtrag in der [Epics-Übersicht](README.md).
+
 ## 1. Ziel
 
 Nutzerwunsch 26.11.2026: Die App soll lebendiger wirken — ein fokussiertes

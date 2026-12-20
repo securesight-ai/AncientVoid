@@ -78,7 +78,7 @@ export function FabricPane() {
 
   return (
     <section class="fabric-pane" data-testid="fabric-pane" aria-label={tFabric("fabric.title")}>
-      <header class="row" style="gap: 0.75rem; align-items: baseline; margin-bottom: 0.75rem">
+      <header class="fabric-head">
         <h2 style="margin: 0">{tFabric("fabric.title")}</h2>
         <span class="dim">{tFabric("fabric.subtitle")}</span>
         <Button disabled={busy} onClick={() => void refresh()}>
@@ -91,20 +91,21 @@ export function FabricPane() {
         </div>
       )}
       {projects.length === 0 ? (
-        <p class="dim" data-testid="fabric-empty">
-          {tFabric("fabric.empty")}
-        </p>
+        <div class="ui-card fabric-empty" data-testid="fabric-empty">
+          <h3>{tFabric("fabric.empty")}</h3>
+          <p class="dim">{tFabric("fabric.explain")}</p>
+        </div>
       ) : (
         <ul class="fabric-list" data-testid="fabric-list">
           {projects.map((p) => (
             <li key={p.projectId}>
-              <button type="button" class="link-btn" disabled={busy} onClick={() => void open(p.projectId)} data-testid={`fabric-project-${p.projectId}`}>
+              <button type="button" class="link-btn" aria-pressed={selectedId === p.projectId} disabled={busy} onClick={() => void open(p.projectId)} data-testid={`fabric-project-${p.projectId}`}>
                 {p.projectId}
-              </button>{" "}
-              <span class="dim">
+                <span class="dim">
                 {p.phase} · {p.topology}
                 {p.paused ? ` · ${tFabric("fabric.paused")}` : ""} · {tFabric("fabric.blockers_n", { n: p.blockerCount })}
-              </span>
+                </span>
+              </button>
             </li>
           ))}
         </ul>

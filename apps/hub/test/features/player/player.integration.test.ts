@@ -83,6 +83,12 @@ describe("player routes (T104.7)", () => {
       headers: { authorization: `Bearer ${token}`, "content-type": "application/json", ...init?.headers },
     });
 
+  it("weist freie Stream-Adressen und leere Suchbegriffe ab", async () => {
+    for (const body of [{ station: "https://example.com" }, { query: " " }, { station: "dronezone", query: "x" }]) {
+      expect((await api("/api/player/source", { method: "POST", body: JSON.stringify(body) })).status).toBe(400);
+    }
+  });
+
   it("liefert die Registry und den Status — ohne cliamp sichtbar, nie blind", async () => {
     const tabs = await (await api("/api/player/tabs")).json();
     expect((tabs as { id: string }[]).map((t) => t.id)).toEqual(["player", "youtube", "streaming", "games"]);

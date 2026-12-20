@@ -74,6 +74,15 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
             </svg>
           </button>
         )}
+        {activeTab === "chat" && (
+          <button type="button" class="chat-stream-toggle" data-testid="chat-last-toggle"
+            aria-label={tSession("session.fold_latest")} title={tSession("session.fold_latest")}
+            aria-pressed={v.foldLatest} onClick={() => v.setFoldLatest(!v.foldLatest)}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d={v.foldLatest ? "M6 9l6-6 6 6M6 15l6 6 6-6" : "M6 3l6 6 6-6M6 21l6-6 6 6"} />
+            </svg>
+          </button>
+        )}
         {modelOnly && !composerDa && configure}
         <button
           class="dock-toggle"

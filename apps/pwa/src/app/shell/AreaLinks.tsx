@@ -37,7 +37,6 @@ export const pageLabels = {
 export function areaEntries(area: Area, prefs: SidebarPreferences): string[] {
   const ids = new Set<string>(pagesOf(area));
   if (area === "sessions") ids.add("search").add("projects").add("new");
-  if (area === "system") ids.add("depth3d");
   return prefs.order.filter((id) => ids.has(id) && !prefs.hidden.includes(id));
 }
 

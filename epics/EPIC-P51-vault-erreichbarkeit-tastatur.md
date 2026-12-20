@@ -281,6 +281,11 @@ Je Aufgabe ein Branch/Commit auf der Epic-Kette; Evidenz je Task:
 
 ## 5. Acceptance Criteria (AC-P51-k) — Beleglage (14.11.2026)
 
+> **Nachtrag 20.12.2026 ([#1496](https://github.com/securesight-ai/AncientVoid/pull/1496)):**
+> AC-P51-6 gilt nicht mehr wörtlich. Der Hinweis kommt beim 1., 4. und 10. Klick auf
+> dieselbe Aktion; hat der Mensch das Kürzel schon benutzt, ruht er bis zum Reload
+> (`apps/pwa/test/app/shortcut-hint.test.ts`, `e2e/specs/shortcuts.spec.ts`).
+
 - **AC-P51-1:** 🟢 Core/Integration seit T51.1/T51.2 (21 Tests inkl. Agenten-403, Guards); Picker-Seite E2E `vault.spec.ts` „Pfad-Eingabe: Ordner außerhalb der Startpunkte wird Vault-Root" (echtes `mkdtemp`-Verzeichnis). Live-Abnahme am Gerät folgt mit Jan.
 - **AC-P51-2:** 🟢 E2E „Ordner-Symlink erscheint im Picker und führt zum Ziel"; Zyklus/Cap/Guards Unit seit T51.2; Ablehnungs-Klartext E2E „Ablehnung mit Klartext-Grund statt stiller 422".
 - **AC-P51-3:** 🟢 E2E `notifications.spec.ts` „Glocke im Fenstereck am PC": Glocke+Panel in der Ecke bei Liste offen/eingeklappt und Zoom 130 % (alle vier Kanten); Handy unverändert (bestehende mobile Specs grün); Zoom-Matrix `zoom-flaechen.spec.ts` grün; P50-Nicht-Scrollen bei sichtbarem Toast neu belegt.

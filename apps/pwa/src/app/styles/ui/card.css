@@ -9,6 +9,8 @@
   padding: 12px 14px;
   margin: 10px 0;
 }
+/* Lichtkante der Tiefenebene (61-depth3d.css); :where hält --elevated und Zustände oben. */
+:where(:root[data-ctx-3d="on"]) .ui-card { background-image: var(--depth3d-card-image); box-shadow: var(--depth3d-card-shadow); }
 
 .ui-card--flush {
   padding: 0;

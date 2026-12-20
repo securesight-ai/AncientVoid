@@ -31,7 +31,6 @@ export function TempSessionCard({ adapters, projects, disabled }: { adapters: { 
     }
   };
   return <form class="automation-form automation-tempsession" data-testid="automation-tempsession" onSubmit={(e) => { e.preventDefault(); void start(); }}>
-    <h4>{tAutomations("automations.start_temp_session")}</h4>
     {error && <div class="files-error" role="alert">{error}</div>}
     <div class="form-grid">
       <label>{t("status.harness")}

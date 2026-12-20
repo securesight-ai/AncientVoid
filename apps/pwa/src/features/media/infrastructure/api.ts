@@ -4,7 +4,7 @@
  * `shared/api.ts`: diese Methoden sind von dort herausgelöst. Typen und Helfer kommen aus
  * `@ancientvoid/contracts`, HTTP mit Auth aus dem allowlisteten `shared/session`.
  */
-import type { AttachmentRecord, MediaJob, MediaResult, MediaTab, PlayerPasteRecord, PlayerStateResponse } from "@ancientvoid/contracts";
+import type { AttachmentRecord, MediaJob, MediaResult, MediaTab, PlayerPasteRecord, PlayerSource, PlayerStateResponse } from "@ancientvoid/contracts";
 import type { Http } from "../../../shared/session/http.ts";
 import type { MediaApiPort, MediaInfo, PlayerApiPort } from "../application/ports.ts";
 
@@ -14,6 +14,7 @@ export const createPlayerApi = ({ api, token }: Http): PlayerApiPort => ({
   status: () => api<PlayerStateResponse>("/api/player"),
   call: (op: string, params: Record<string, unknown> = {}) =>
     api<{ ok: boolean; result?: unknown }>("/api/player/call", { method: "POST", body: JSON.stringify({ op, params }) }),
+  playSource: (source: PlayerSource) => api<{ ok: boolean }>("/api/player/source", { method: "POST", body: JSON.stringify(source) }),
   paste: (url: string) => api<{ ok: boolean; record: PlayerPasteRecord }>("/api/player/paste", { method: "POST", body: JSON.stringify({ url }) }),
   pastes: () => api<PlayerPasteRecord[]>("/api/player/pastes"),
   onEvents: (listener) => subscribeSse(`/api/player/events?token=${encodeURIComponent(token())}`, "player", () => listener()),

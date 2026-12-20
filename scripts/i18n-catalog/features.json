@@ -846,6 +846,11 @@
       "en": "Action"
     },
     {
+      "key": "automations.advanced",
+      "de": "Vorprüfung und Laufgrenzen",
+      "en": "Precheck and run limits"
+    },
+    {
       "key": "automations.as_of",
       "match": "Stand:",
       "de": "Stand:",
@@ -1211,6 +1216,11 @@
       "match": "Ziel:",
       "de": "Ziel:",
       "en": "Target: "
+    },
+    {
+      "key": "automations.task",
+      "de": "Aufgabe",
+      "en": "Task"
     },
     {
       "key": "automations.this_host",
@@ -3169,11 +3179,6 @@
       "en": "Automations (schedules)"
     },
     {
-      "key": "dock.depth3d",
-      "de": "3D-Tiefe",
-      "en": "3D depth"
-    },
-    {
       "key": "dock.fabric",
       "de": "Fabric",
       "en": "Fabric"
@@ -3649,6 +3654,11 @@
       "en": "Evidence: {total} (pass {pass} / fail {fail} / stale {stale})"
     },
     {
+      "key": "fabric.explain",
+      "de": "Sobald der Hub ein Fabric-Projekt verwaltet, erscheinen hier Aufgaben, Blocker und das verbleibende Zeitbudget.",
+      "en": "When the hub manages a Fabric project, its tasks, blockers and remaining time appear here."
+    },
+    {
       "key": "fabric.paused",
       "de": "pausiert",
       "en": "paused"
@@ -3665,8 +3675,8 @@
     },
     {
       "key": "fabric.subtitle",
-      "de": "DAG · Budget · Evidence · Capture",
-      "en": "DAG · Budget · Evidence · Capture"
+      "de": "Projekt auswählen und Fortschritt prüfen",
+      "en": "Select a project to inspect progress"
     },
     {
       "key": "fabric.title",
@@ -5983,6 +5993,11 @@
       "en": "Nothing is playing"
     },
     {
+      "key": "media.radio",
+      "de": "Radio",
+      "en": "Radio"
+    },
+    {
       "key": "media.now_playing",
       "de": "Läuft gerade",
       "en": "Now playing"
@@ -6043,6 +6058,21 @@
       "en": "Queue is empty"
     },
     {
+      "key": "media.search_play",
+      "de": "Suchen und abspielen",
+      "en": "Search and play"
+    },
+    {
+      "key": "media.search_title",
+      "de": "Titel oder Interpret · YouTube Music",
+      "en": "Title or artist · YouTube Music"
+    },
+    {
+      "key": "media.source_help",
+      "de": "YouTube-Link einfügen oder eine lokale Video- oder Audiodatei wählen.",
+      "en": "Paste a YouTube link or select a local video or audio file."
+    },
+    {
       "key": "media.summary_unloadable",
       "match": "Zusammenfassung nicht ladbar:",
       "de": "Zusammenfassung nicht ladbar:",
@@ -6062,6 +6092,11 @@
       "key": "media.tab_streaming",
       "de": "Streaming",
       "en": "Streaming"
+    },
+    {
+      "key": "media.tab_youtube",
+      "de": "YouTube",
+      "en": "YouTube"
     },
     {
       "key": "media.target_session",
@@ -6153,8 +6188,8 @@
     {
       "key": "media.youtube_link",
       "match": "YouTube- oder Video-Link",
-      "de": "YouTube- oder Video-Link",
-      "en": "YouTube or video link"
+      "de": "YouTube-Link",
+      "en": "YouTube link"
     },
     {
       "key": "mockups.back",
@@ -8642,6 +8677,11 @@
       "params": {
         "fmt.format(windowTokens)": "n"
       }
+    },
+    {
+      "key": "session.fold_latest",
+      "de": "Letzte Nachricht automatisch einklappen",
+      "en": "Automatically collapse latest message"
     },
     {
       "key": "session.writer_repair",
@@ -11374,6 +11414,11 @@
       "key": "settings.depth3d",
       "de": "3D-Tiefe",
       "en": "3D depth"
+    },
+    {
+      "key": "settings.depth_hint",
+      "de": "Schatten, Lichtkanten und Hervorhebungen ohne Zoom",
+      "en": "Shadows, highlights and glow without zoom"
     },
     {
       "key": "settings.device_token",
@@ -14487,11 +14532,6 @@
       "key": "swarm.coordinator_session",
       "de": "Koordinator-Session",
       "en": "Coordinator session"
-    },
-    {
-      "key": "swarm.create_swarm",
-      "de": "Neuen Swarm anlegen",
-      "en": "Create new swarm"
     },
     {
       "key": "swarm.delete",

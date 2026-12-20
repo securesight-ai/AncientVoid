@@ -123,53 +123,59 @@ export function AutomationForm({ adapters, projects, swarms, editing, disabled, 
     <form key={existing?.id ?? "new"} class="automation-form" data-testid="automation-form" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
       <h4>{existing ? `„${existing.label}" bearbeiten` : "Neue Automation"}</h4>
       {error && <div class="files-error" role="alert">{error}</div>}
-      <label>{tAutomations("automations.label")}
-        <input value={label} onInput={(e) => setLabel(e.currentTarget.value)} maxlength={80} placeholder={tAutomations("automations.morning_briefing")} required />
-      </label>
-      <label>{tAutomations("automations.automation_type")}<select value={targetKind} onChange={e => setTargetKind(e.currentTarget.value as "session" | "swarm" | "script")}><option value="session">{tAutomations("automations.cron_session_trigger")}</option><option value="swarm">{tAutomations("automations.service_agent_swarm")}</option><option value="script">{tAutomations("automations.script_start")}</option></select></label>
-      {targetKind === "swarm" ? <label>{tAutomations("automations.swarm_template")}<select value={templateId} onChange={e => setTemplateId(e.currentTarget.value)} required><option value="">{tAutomations("automations.choose_existing_swarm")}</option>{swarms.filter(swarm => swarm.tasks.length > 0).map(swarm => <option key={swarm.id} value={swarm.id}>{swarm.title}</option>)}</select></label> : targetKind === "script" ? <>
-      <label>{t("newsession.project")}
-        <input list="automation-projects" value={project} onInput={(e) => setProject(e.currentTarget.value)} placeholder={tAutomations("automations.path_to_repo")} required />
-      </label>
-      <label>{tAutomations("automations.action")}
-        <select value={actionId} onChange={e => setActionId(e.currentTarget.value)} required disabled={!project.trim() || actionsLoading}>
-          <option value="">{actionsLoading ? "lade Aktionen…" : project.trim() ? "Registrierte Aktion wählen" : "zuerst Projekt angeben"}</option>
-          {(actions ?? []).map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
-        </select>
-      </label>
-      {actionsError && <div class="files-error" role="alert">{actionsError}</div>}
-      {!actionsError && !actionsLoading && actions?.length === 0 && project.trim() && <p class="swarm-meta">{tAutomations("automations.no_registered_actions")}</p>}
-      <p class="swarm-meta">{tAutomations("automations.script_start_desc")}</p>
-      </> : <>
-      <div class="form-grid">
-        <label>{t("status.harness")}
-          <input list="automation-adapters" value={harness} onInput={(e) => setHarness(e.currentTarget.value)} placeholder={tAutomations("automations.dummy")} required />
+      <fieldset>
+        <legend>{tAutomations("automations.task")}</legend>
+        <label>{tAutomations("automations.label")}
+          <input value={label} onInput={(e) => setLabel(e.currentTarget.value)} maxlength={80} placeholder={tAutomations("automations.morning_briefing")} required />
         </label>
-        <datalist id="automation-adapters">{adapters.map((a) => <option key={a} value={a} />)}</datalist>
-        <label>{tAutomations("automations.model_optional")}
-          <input value={model} onInput={(e) => setModel(e.currentTarget.value)} />
+        <label>{tAutomations("automations.automation_type")}<select value={targetKind} onChange={e => setTargetKind(e.currentTarget.value as "session" | "swarm" | "script")}><option value="session">{tAutomations("automations.cron_session_trigger")}</option><option value="swarm">{tAutomations("automations.service_agent_swarm")}</option><option value="script">{tAutomations("automations.script_start")}</option></select></label>
+        {targetKind === "swarm" ? <label>{tAutomations("automations.swarm_template")}<select value={templateId} onChange={e => setTemplateId(e.currentTarget.value)} required><option value="">{tAutomations("automations.choose_existing_swarm")}</option>{swarms.filter(swarm => swarm.tasks.length > 0).map(swarm => <option key={swarm.id} value={swarm.id}>{swarm.title}</option>)}</select></label> : targetKind === "script" ? <>
+        <label>{t("newsession.project")}
+          <input list="automation-projects" value={project} onInput={(e) => setProject(e.currentTarget.value)} placeholder={tAutomations("automations.path_to_repo")} required />
         </label>
-      </div>
-      <label>{t("newsession.project")}
-        <input list="automation-projects" value={project} onInput={(e) => setProject(e.currentTarget.value)} placeholder={tAutomations("automations.path_to_repo")} required />
-      </label>
-      <div class="form-grid">
-        <label>{t("newsession.workplace")}
-          <select value={workdir} onChange={(e) => setWorkdir(e.currentTarget.value as "worktree" | "direct")}>
-            <option value="worktree">{tAutomations("automations.worktree_default")}</option>
-            <option value="direct">{tAutomations("automations.direct_checkout")}</option>
+        <label>{tAutomations("automations.action")}
+          <select value={actionId} onChange={e => setActionId(e.currentTarget.value)} required disabled={!project.trim() || actionsLoading}>
+            <option value="">{actionsLoading ? "lade Aktionen…" : project.trim() ? "Registrierte Aktion wählen" : "zuerst Projekt angeben"}</option>
+            {(actions ?? []).map(a => <option key={a.id} value={a.id}>{a.label}</option>)}
           </select>
         </label>
+        {actionsError && <div class="files-error" role="alert">{actionsError}</div>}
+        {!actionsError && !actionsLoading && actions?.length === 0 && project.trim() && <p class="swarm-meta">{tAutomations("automations.no_registered_actions")}</p>}
+        <p class="swarm-meta">{tAutomations("automations.script_start_desc")}</p>
+        </> : <>
+        <div class="form-grid">
+          <label>{t("status.harness")}
+            <input list="automation-adapters" value={harness} onInput={(e) => setHarness(e.currentTarget.value)} placeholder={tAutomations("automations.dummy")} required />
+          </label>
+          <datalist id="automation-adapters">{adapters.map((a) => <option key={a} value={a} />)}</datalist>
+          <label>{tAutomations("automations.model_optional")}
+            <input value={model} onInput={(e) => setModel(e.currentTarget.value)} />
+          </label>
+        </div>
+        <label>{t("newsession.project")}
+          <input list="automation-projects" value={project} onInput={(e) => setProject(e.currentTarget.value)} placeholder={tAutomations("automations.path_to_repo")} required />
+        </label>
+        <div class="form-grid">
+          <label>{t("newsession.workplace")}
+            <select value={workdir} onChange={(e) => setWorkdir(e.currentTarget.value as "worktree" | "direct")}>
+              <option value="worktree">{tAutomations("automations.worktree_default")}</option>
+              <option value="direct">{tAutomations("automations.direct_checkout")}</option>
+            </select>
+          </label>
 
-      </div>
-      </>}
-      <datalist id="automation-projects">{projects.map((p) => <option key={p} value={p} />)}</datalist>
+        </div>
+        </>}
+        <datalist id="automation-projects">{projects.map((p) => <option key={p} value={p} />)}</datalist>
+        {targetKind === "session" && <label>{tAutomations("automations.prompt_keep")}
+          <textarea rows={4} value={promptText} onInput={(e) => setPromptText(e.currentTarget.value)} placeholder={tAutomations("automations.what_run_should")} required={!existing} />
+        </label>}
+      </fieldset>
+      <fieldset>
+        <legend>{tAutomations("automations.schedule")}</legend>
         <label>{tAutomations("automations.time_zone")}
           <input list="automation-timezones" value={timezone} onInput={(e) => setTimezone(e.currentTarget.value)} />
         </label>
         <datalist id="automation-timezones">{TZ_SUGGESTIONS.map((tz) => <option key={tz} value={tz} />)}</datalist>
-      <fieldset>
-        <legend>{tAutomations("automations.schedule")}</legend>
         <div class="form-grid">
           <label>{tAutomations("automations.type")}
             <select value={scheduleKind} onChange={(e) => setScheduleKind(e.currentTarget.value as "preset" | "cron")}>
@@ -201,23 +207,23 @@ export function AutomationForm({ adapters, projects, swarms, editing, disabled, 
         </div>
       </fieldset>
       {scheduleKind === "preset" && preset === "weekly" && <fieldset><legend>{tAutomations("automations.weekdays")}</legend>{["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"].map((day, index) => <label key={day}><input type="checkbox" checked={weekdays.includes(index)} onChange={() => setWeekdays(days => days.includes(index) ? days.filter(d => d !== index) : [...days, index].sort())} />{day}</label>)}</fieldset>}
-      <div class="form-grid">
-        <label>{tAutomations("automations.precheck_action")}
-          <input value={precheckActionId} onInput={(e) => setPrecheckActionId(e.currentTarget.value)} placeholder={tAutomations("automations.git_status")} />
-        </label>
-        <label>{tAutomations("automations.max_parallel")}
-          <input type="number" min={1} max={4} value={maxParallel} onInput={(e) => setMaxParallel(Number(e.currentTarget.value) || 1)} />
-        </label>
-        <label>{tAutomations("automations.catchup_window")}
-          <input type="number" min={0} max={1440} value={missedGraceMinutes} onInput={(e) => setMissedGraceMinutes(Number(e.currentTarget.value) || 0)} />
-        </label>
-      </div>
-      {targetKind === "session" && <label>{tAutomations("automations.prompt_keep")}
-        <textarea rows={4} value={promptText} onInput={(e) => setPromptText(e.currentTarget.value)} placeholder={tAutomations("automations.what_run_should")} required={!existing} />
-      </label>}
+      <details>
+        <summary>{tAutomations("automations.advanced")}</summary>
+        <div class="form-grid">
+          <label>{tAutomations("automations.precheck_action")}
+            <input value={precheckActionId} onInput={(e) => setPrecheckActionId(e.currentTarget.value)} placeholder={tAutomations("automations.git_status")} />
+          </label>
+          <label>{tAutomations("automations.max_parallel")}
+            <input type="number" min={1} max={4} value={maxParallel} onInput={(e) => setMaxParallel(Number(e.currentTarget.value) || 1)} />
+          </label>
+          <label>{tAutomations("automations.catchup_window")}
+            <input type="number" min={0} max={1440} value={missedGraceMinutes} onInput={(e) => setMissedGraceMinutes(Number(e.currentTarget.value) || 0)} />
+          </label>
+        </div>
+      </details>
       <p class="swarm-meta">{tAutomations("automations.new_disabled")}</p>
       <div class="automation-form-actions">
-        <Button type="submit" disabled={busy || disabled}>{existing ? "Speichern" : "Anlegen"}</Button>
+        <Button variant="primary" type="submit" disabled={busy || disabled}>{existing ? "Speichern" : "Anlegen"}</Button>
         <Button onClick={onCancel}>{t("common.cancel")}</Button>
       </div>
     </form>

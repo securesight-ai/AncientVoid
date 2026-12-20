@@ -28,6 +28,8 @@
   border-radius: var(--radius);
   min-width: 0;
 }
+/* Lichtkante der Tiefenebene (61-depth3d.css); die Hover- und Fokusfarbe bleibt oben. */
+:where(:root[data-ctx-3d="on"]) .fabric-list li { background-image: var(--depth3d-card-image); box-shadow: var(--depth3d-card-shadow); }
 
 .fabric-detail {
   display: flex;
@@ -49,3 +51,33 @@
   margin: 4px 0 0;
   padding-left: 18px;
 }
+
+.fabric-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.fabric-head > * { margin: 0; }
+.fabric-head .dim { flex: 1 1 220px; }
+.fabric-pane .fabric-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; }
+.fabric-list li { padding: 0; }
+.fabric-list .link-btn {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  padding: 16px;
+  text-align: left;
+  font-weight: 600;
+  color: var(--fg);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.fabric-list .dim { font-size: var(--text-sm); font-weight: 400; }
+.fabric-list li:is(:hover, :focus-within, :has([aria-pressed=true])) {
+  border-color: var(--accent);
+  background-color: color-mix(in srgb, var(--accent) 10%, var(--bg-elev));
+}
+.fabric-detail > :is(p, h3, h4) { margin: 0; overflow-wrap: anywhere; }
+.fabric-detail .row { flex-wrap: wrap; }
+.fabric-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.fabric-head h2 { font-size: var(--text-lg); }
+.fabric-head .dim { grid-row: 2; grid-column: 1 / -1; font-size: var(--text-sm); }
+.fabric-empty { padding: 18px; }
+.fabric-empty h3 { margin: 0; }
+.fabric-empty p { max-width: 56ch; line-height: 1.5; margin-bottom: 0; }

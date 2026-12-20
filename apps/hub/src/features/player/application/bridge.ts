@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { cliampPlayUri, MEDIA_TAB_REGISTRY, MAX_EVENT_BYTES, PlayerCallRequestSchema, PlayerEventSchema, PlayerPasteRecordSchema, PlayerPasteRequestSchema, mediaTabRegistryProblems, type MediaTab, type PlayerEvent, type PlayerPasteRecord, type PlayerStateResponse } from "@ancientvoid/contracts";
+import { type PlayerSource, cliampPlayUri, MEDIA_TAB_REGISTRY, MAX_EVENT_BYTES, PlayerCallRequestSchema, PlayerEventSchema, PlayerPasteRecordSchema, PlayerPasteRequestSchema, mediaTabRegistryProblems, type MediaTab, type PlayerEvent, type PlayerPasteRecord, type PlayerStateResponse } from "@ancientvoid/contracts";
 import type { PlayerIo } from "./ports.ts";
 import type { CliampTransport } from "./transport.ts";
 
@@ -106,6 +106,7 @@ export class PlayerBridge {
     if (!this.capabilities.has(op)) return { ok: false, error: `cliamp meldet die Operation „${op}“ nicht — nichts gesendet (PM104-4).` };
     if (this.statusCache.device === "none" && NEEDS_DEVICE.has(op)) return { ok: false, error: "kein Audioausgang erreichbar — Befehl nicht gesendet." };
     const args = ["remote", "call", op];
+    if (op === "queue.list" || op === "runtime.queue.list") args.push("--wait");
     if (Object.keys(params).length) args.push("--params", JSON.stringify(params));
     const res = await this.safeJson(args);
     const job = (res as { job?: { state?: string; result?: unknown } } | null)?.job;
@@ -121,26 +122,32 @@ export class PlayerBridge {
     if (!parsed.success) {
       return this.recordPaste(rawUrl, false, "nur YouTube-Links (https) landen bei cliamp — Deezer/Spotify bitte im Streaming-Tab").then((record) => ({ ok: false, record }));
     }
-    const uri = cliampPlayUri(parsed.data.url);
+    const result = await this.openAndPlay(cliampPlayUri(parsed.data.url));
+    const record = await this.recordPaste(parsed.data.url, result.ok, result.error);
+    return { ok: result.ok, record };
+  }
+
+  async playSource(source: PlayerSource) {
+    if (!this.capabilities.has("play") || this.statusCache.device === "none") {
+      return { ok: false, error: "Wiedergabe nicht verfügbar" };
+    }
+    const params = "station" in source
+      ? "url=" + encodeURIComponent(`https://ice5.somafm.com/${source.station}-128-mp3`)
+      : "provider=ytmusic&q=" + encodeURIComponent(source.query);
+    return this.openAndPlay("cliamp://play?" + params);
+  }
+
+  private async openAndPlay(uri: string): Promise<{ ok: boolean; error?: string }> {
     try {
       await this.deps.transport.ok(["open", uri]);
     } catch (err) {
-      const record = await this.recordPaste(parsed.data.url, false, String(err).slice(0, 300));
-      return { ok: false, record };
+      return { ok: false, error: String(err).slice(0, 300) };
     }
-    // BUG-0351: `open` wird im Daemon asynchron verarbeitet — ein sofortiges play träfe
-    // die noch leere Liste und verpufft. Erst den Ladezustand abwarten, dann starten.
+    // BUG-0351: open lädt asynchron. Ein sofortiges play träfe die leere Liste.
     if (!(await this.waitForLoad())) {
-      const record = await this.recordPaste(parsed.data.url, false, "Medium wurde nicht geladen — Start nicht gesendet (BUG-0351).")
-      return { ok: false, record };
+      return { ok: false, error: "Medium wurde nicht geladen — Start nicht gesendet (BUG-0351)." };
     }
-    const started = await this.call("play", {});
-    if (!started.ok) {
-      const record = await this.recordPaste(parsed.data.url, false, `gelanden, Start aber gegatet: ${started.error}`);
-      return { ok: false, record };
-    }
-    const record = await this.recordPaste(parsed.data.url, true);
-    return { ok: true, record };
+    return this.call("play", {});
   }
 
   /** Die Historie ist die JSONL-Datei — K7: beim nächsten Blick ist sie noch da. */

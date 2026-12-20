@@ -1,3 +1,4 @@
+import { playerTitle } from "../domain/player-title.ts";
 import { useEffect, useState } from "preact/hooks";
 import type { PlayerStateResponse } from "@ancientvoid/contracts";
 import { useMediaFrame } from "../application/frame-context.ts";
@@ -112,15 +113,14 @@ export function MiniPlayer() {
       unsubscribe();
     };
   }, []);
-  const snapshot = view?.snapshot as { state?: string; track?: { title?: string; artist?: string } } | null;
-  if (view?.status.status !== "running" || !snapshot?.track?.title) return null;
+  const title = playerTitle(view?.snapshot ?? null);
+  if (view?.status.status !== "running" || !title) return null;
   const allowed = (op: string) => view.status.capabilities.includes(op);
-  const { title, artist } = snapshot.track;
   return (
     <MiniPlayerBar
       visible
-      playing={snapshot.state === "playing"}
-      title={artist ? `${title} — ${artist}` : title}
+      playing={view.snapshot?.state === "playing"}
+      title={title}
       allowed={allowed}
       onToggle={() => void mediaFrame.player.call("toggle").then(refresh).catch(() => undefined)}
       onVolume={(delta) => void mediaFrame.player.call("volume.adjust", { value: delta }).then(refresh).catch(() => undefined)}

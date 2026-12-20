@@ -203,8 +203,8 @@ test.describe("Entire-Trails neben Git", () => {
     await expect(band.getByTestId("trail-entry")).toHaveCount(3);
     await expect(band.getByTestId("trail-entry").first()).toContainText("dark: Fehler behoben");
 
-    // Gemessen wird nach dem Einflug. Die Tiefenebene (61-depth3d.css) vergrößert jedes Blatt leicht
-    // über den Rand hinaus; deshalb zählt, ob Inhalt und Bedienelemente im Bild liegen.
+    // Gemessen wird nach der Öffnungs-Animation: Die Tiefenebene (61-depth3d.css) verschiebt jedes
+    // Blatt kurz; deshalb zählt, ob Inhalt und Bedienelemente im Bild liegen.
     await sheet.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished)));
     const geometry = await app.evaluate(() => {
       const box = (el: Element) => {

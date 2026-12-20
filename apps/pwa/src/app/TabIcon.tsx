@@ -12,7 +12,8 @@ const PATHS = {
   neu: "M12 5v14M5 12h14",
   entdeckt: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM15.5 8.5l-2 5-5 2 2-5z",
   medien: "M4 6h16v12H4zM10 9.5v5l4.5-2.5z",
-  einstellungen: "M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6",
+  einstellungen: "M10 2h4l.5 2.5 2 .8 2.1-1.4 2.8 2.8L20 9l.7 1.5L23 11v3l-2.5.5-.8 2 1.4 2.1-2.8 2.8-2.1-1.4-1.7.6L14 23h-4l-.5-2.5-2-.8-2.1 1.4-2.8-2.8L4 16.2l-.7-1.7L1 14v-3l2.5-.5.8-2L3 6.4l2.8-2.8L8 5l1.5-.5Z M15.5 12.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0",
+  regler: "M4 7h10M18 7h2M4 17h2M10 17h10M16 4v6M8 14v6",
   forge: "M7 4v10M7 14a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM17 10a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zm0 0v1c0 3-2 4-5 4H9",
   graph: "M5 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM12 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM19 17a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM6.5 15.5L10.5 10M14 8.5l3.5 5M7 19h10",
   git: "M6 4v16M6 8h6l4 4v8M10 12h4",
@@ -27,7 +28,6 @@ const PATHS = {
   geraete: "M8 3h8v18H8zM11 18h2",
   terminal: "M4 5h16v14H4zM7 9l3 3-3 3M12 15h5",
   entwuerfe: "M4 4h16v16H4zM4 9h16M9 9v11",
-  tiefe: "M12 3l9 4.5-9 4.5-9-4.5zM3 13l9 4.5 9-4.5M3 17l9 4.5 9-4.5",
 } as const;
 
 export type TabIconName = keyof typeof PATHS;

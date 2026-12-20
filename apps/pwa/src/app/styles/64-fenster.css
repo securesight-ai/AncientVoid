@@ -48,8 +48,8 @@
 /* ─── Bühne: der Inhalt gleitet aus der Wischrichtung herein ─── */
 :root[data-pw-dir="next"] #app > :is(.app-page, .session-live) { animation: pw-in-next var(--motion-base) var(--ease-out); }
 :root[data-pw-dir="prev"] #app > :is(.app-page, .session-live) { animation: pw-in-prev var(--motion-base) var(--ease-out); }
-@keyframes pw-in-next { from { transform: translateX(22%) scale(0.97); opacity: 0.35; } to { transform: none; opacity: 1; } }
-@keyframes pw-in-prev { from { transform: translateX(-22%) scale(0.97); opacity: 0.35; } to { transform: none; opacity: 1; } }
+@keyframes pw-in-next { from { transform: translateX(22%); opacity: 0.35; } to { transform: none; opacity: 1; } }
+@keyframes pw-in-prev { from { transform: translateX(-22%); opacity: 0.35; } to { transform: none; opacity: 1; } }
 
 /* ─── Wechsler: alle Fenster als Karten ─── */
 .pw-switcher {

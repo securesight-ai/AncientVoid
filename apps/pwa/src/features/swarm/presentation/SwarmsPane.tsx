@@ -202,7 +202,7 @@ function SwarmsHostPane({
       <div class="swarms-list">
         <div class="swarms-list-head">
           <h3>{tSwarm("swarm.swarms")}</h3>
-          <Button disabled={offline || busy} onClick={() => setShowNew((v) => !v)}>{showNew ? "Abbrechen" : tSwarm("swarm.new_swarm")}</Button>
+          <Button variant={showNew ? "subtle" : "primary"} disabled={offline || busy} onClick={() => setShowNew((v) => !v)}>{showNew ? "Abbrechen" : tSwarm("swarm.new_swarm")}</Button>
         </div>
         {at && !offline && <p class="dim">{tSwarm("swarm.as_of")} {ago(at)}</p>}
         {offline && (
@@ -237,7 +237,6 @@ function SwarmsHostPane({
           <Card data-testid="swarms-empty">
             <h3>{tSwarm("swarm.no_swarms")}</h3>
             <p class="dim">{tSwarm("swarm.swarm_explain")}</p>
-            <Button disabled={offline} onClick={() => setShowNew(true)} variant="primary">{tSwarm("swarm.create_swarm")}</Button>
           </Card>
         ) : (
           <ul >
@@ -246,12 +245,13 @@ function SwarmsHostPane({
               const done = swarm.tasks.filter((task) => task.status === "done").length;
               return (
                 <li key={swarm.id}>
-                  <button type="button" class={`card swarm-row ${swarm.id === selectedId ? "active" : ""}`} data-testid="swarm-row" onClick={() => setSelectedId(swarm.id)}>
+                  <button type="button" aria-pressed={swarm.id === selectedId} class={`card swarm-row ${swarm.id === selectedId ? "active" : ""}`} data-testid="swarm-row" onClick={() => setSelectedId(swarm.id)}>
                     <span class="row">
                       <strong class="session-title">{swarm.title}</strong>
                       <StatusDot {...swarmDisplay(swarm.status)} label={false} />
                     </span>
                     <span class="session-where dim">{swarm.project || "—"} · {done}/{swarm.tasks.length} {tSwarm("swarm.done_frag")} {swarm.frame.adapters.join(", ")}</span>
+                    {swarm.tasks.length > 0 && <progress aria-label={tSwarm("swarm.done_frag")} value={done} max={swarm.tasks.length} />}
                     <span class="session-ago dim">{ago(swarm.createdAt)}</span>
                   </button>
                 </li>

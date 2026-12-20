@@ -53,7 +53,7 @@ export function SessionTopbar(props: { pc: { open: boolean } }) {
   </>;
 
   return (
-    <div class={`topbar session-topbar${tile ? " tile-top" : ""}`}>
+    <div data-connection={conn} class={`topbar session-topbar${tile ? " tile-top" : ""}`}>
       <div class="session-top-actions">
         {tile?.head?.start}
         <Button
@@ -232,7 +232,7 @@ export function SessionTopbar(props: { pc: { open: boolean } }) {
             </div>
           </details>
         )}
-        <div class={`conn-dot ${conn}`} title={conn} />
+        {conn !== "live" && <div class={`conn-dot ${conn}`} title={conn} />}
         {tile?.head?.end}
       </div>
       {renaming && <SessionTitleControl />}

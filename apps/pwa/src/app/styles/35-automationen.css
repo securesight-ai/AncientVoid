@@ -1,24 +1,105 @@
 /* EPIC-P41 (ADR-0064): Automationen — Liste, Editor, Vorschau, Verlauf. */
 
-.automation-row-main { display: grid; grid-template-columns: 1fr auto; gap: 2px 6px; text-align: left; padding: 0; background: none; border: 0; cursor: pointer; color: inherit; min-width: 0; }
-.automation-row-actions { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; }
 
-.automation-form { display: flex; flex-direction: column; gap: 8px; padding: 10px; background: var(--bg-chip); border-radius: var(--radius-sm); }
 .automation-form h4 { margin: 0; }
 .automation-form label { display: flex; flex-direction: column; gap: 3px; font-size: var(--text-sm); }
-.automation-form fieldset { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
-.automation-form legend { font-size: var(--text-sm); padding: 0; }
-.automation-form-actions { display: flex; gap: 6px; }
 
 .automation-occurrences { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: var(--text-sm); }
 
 /* ADR-0080: spontaner Lauf ohne Plan — eigene Karte über der Liste, gleiche Form-Sprache. */
-.automation-tempsession { background: var(--bg-chip); }
-.automation-tempsession h4 { margin: 0; }
 .automation-tempsession textarea { resize: vertical; }
 
 /* EPIC-P73 (ADR-0094): externe Auto-Jobs — GitHub-Actions-Läufe und Issue-Bridge
  * als eigene Sektion unter der Automationen-Liste (nur Ansehen und Verlinken). */
-.automation-external { display: flex; flex-direction: column; gap: 6px; padding: 10px 0 0; }
 .automation-external-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: var(--text-sm); }
 .automation-external-list li { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; min-width: 0; }
+
+.automations-pane .swarms-list > p { color: var(--fg-dim); }
+.automation-once { border: 1px solid var(--border); border-radius: var(--radius); }
+.automation-once summary { cursor: pointer; padding: 12px 14px; font-weight: 600; }
+.automation-once summary:hover { color: var(--accent); }
+.automation-form :is(input:not([type=checkbox]), select, textarea) {
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 38px;
+}
+.automation-form :is(fieldset, label, .form-grid) { min-width: 0; gap: 8px; }
+.automation-row-main .swarm-row-meta { grid-column: 1 / -1; overflow-wrap: anywhere; }
+.automation-occurrences li, .automation-external-list li { padding: 8px; background: var(--bg-chip); border-radius: var(--radius-sm); }
+.automation-workspace > label { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 4px 4px 14px; color: var(--fg-dim); }
+.automation-form summary { cursor: pointer; font-size: var(--text-sm); padding-block: 8px; }
+.automation-form .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+.automation-row-main [data-enabled=true] { color: var(--ok); }
+.automation-row-actions .ui-button { flex: 1 1 auto; }
+
+.automation-row-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 6px 10px;
+  text-align: left;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  color: inherit;
+  min-width: 0;
+  font: inherit;
+  align-items: center;
+}
+
+.automation-row-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+
+.automation-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  background: var(--bg-elev);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
+/* Lichtkante der Tiefenebene (61-depth3d.css). */
+:where(:root[data-ctx-3d="on"]) .automation-form { background-image: var(--depth3d-card-image); box-shadow: var(--depth3d-card-shadow); }
+
+.automation-form fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+
+.automation-form legend {
+  font-size: var(--text-sm);
+  padding: 0;
+  font-weight: 600;
+  padding-right: 10px;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.automation-form-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.automation-external {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 10px 0 0;
+  margin-top: 6px;
+  border-top: 1px solid var(--border);
+}

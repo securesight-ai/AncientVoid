@@ -1,5 +1,6 @@
+import { playerTitle } from "../domain/player-title.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
-import type { PlayerStateResponse } from "@ancientvoid/contracts";
+import { PLAYER_STATIONS, type PlayerSource, type PlayerStateResponse } from "@ancientvoid/contracts";
 import { useMediaFrame } from "../application/frame-context.ts";
 import { Button, Card } from "../../../shared/ui/index.ts";
 import { tMedia, type MediaI18nKey } from "../i18n.ts";
@@ -18,7 +19,8 @@ const TRANSPORT: { op: string; key: MediaI18nKey }[] = [
   { op: "next", key: "media.transport_next" },
 ];
 
-export function PlayerPanel({ status, queue, onCall }: { status: PlayerStateResponse["status"]; queue: { title: string }[]; onCall: (op: string, params?: Record<string, unknown>) => void }) {
+export function PlayerPanel({ status, snapshot, queue, onCall }: { snapshot?: PlayerStateResponse["snapshot"]; status: PlayerStateResponse["status"]; queue: { title: string }[]; onCall: (op: string, params?: Record<string, unknown>) => void }) {
+  const title = playerTitle(snapshot ?? null);
   const running = status.status === "running";
   const allowed = (op: string) => running && status.capabilities.includes(op);
   return (
@@ -28,6 +30,10 @@ export function PlayerPanel({ status, queue, onCall }: { status: PlayerStateResp
         {status.device === "none" && <span class="reply-error"> · {tMedia("media.no_audio_out")}</span>}
       </div>
       {status.detail && <div class="dim">{status.detail}</div>}
+      <Card>
+        <h3>{tMedia("media.now_playing")}</h3>
+        <strong aria-live="polite">{title || tMedia("media.nothing_playing")}</strong>
+      </Card>
       <div class="row media-transport" style="gap: 8px; flex-wrap: wrap">
         {TRANSPORT.map((b) => (
           <Button key={b.op} disabled={!allowed(b.op)} title={allowed(b.op) ? undefined : tMedia("media.not_supported")} class={allowed(b.op) ? undefined : "dim"} onClick={() => onCall(b.op)}>
@@ -39,10 +45,7 @@ export function PlayerPanel({ status, queue, onCall }: { status: PlayerStateResp
           <input type="range" min="0" max="100" disabled={!allowed("volume")} onChange={(e) => onCall("volume", { value: Number((e.target as HTMLInputElement).value) })} />
         </label>
       </div>
-      <Card>
-        <h3>{tMedia("media.now_playing")}</h3>
-        <div class="dim">{tMedia("media.nothing_playing")}</div>
-      </Card>
+      <Sources disabled={!allowed("play") || status.device === "none"} />
       <Visualizer />
       <Card>
         <h3>{tMedia("media.queue")}</h3>
@@ -55,6 +58,37 @@ export function PlayerPanel({ status, queue, onCall }: { status: PlayerStateResp
       </Card>
     </div>
   );
+}
+
+function Sources({ disabled }: { disabled: boolean }) {
+  const { player } = useMediaFrame();
+  const [query, setQuery] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const play = async (source: PlayerSource) => {
+    if (busy || disabled) return;
+    setBusy(true);
+    setError("");
+    try {
+      await player.playSource(source);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : tMedia("media.not_available"));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return <Card>
+    <h3>{tMedia("media.radio")}</h3>
+    <div class="media-sources">
+      {(Object.keys(PLAYER_STATIONS) as (keyof typeof PLAYER_STATIONS)[]).map(station =>
+        <Button key={station} disabled={disabled || busy} onClick={() => void play({ station })}>{PLAYER_STATIONS[station]}</Button>)}
+    </div>
+    <form class="media-sources" onSubmit={e => { e.preventDefault(); if (query.trim()) void play({ query: query.trim() }); }}>
+      <input type="search" class="media-url" maxLength={160} value={query} aria-label={tMedia("media.search_title")} placeholder={tMedia("media.search_title")} onInput={e => setQuery(e.currentTarget.value)} />
+      <Button type="submit" disabled={disabled || busy || !query.trim()}>{busy ? "…" : tMedia("media.search_play")}</Button>
+    </form>
+    {error && <div role="alert" class="reply-error">{error}</div>}
+  </Card>;
 }
 
 /** T104.6: Visualizer opt-in — standardmäßig aus (Strom), an dann Bänder vom visstream-SSE. */
@@ -96,18 +130,25 @@ export function PlayerTab() {
   const mediaFrame = useMediaFrame();
   const [view, setView] = useState<PlayerStateResponse>({ status: { status: "starting", capabilities: [], device: "ok" }, snapshot: null });
   const [queue, setQueue] = useState<{ title: string }[]>([]);
+  const [error, setError] = useState("");
+  const pending = useRef(false);
+  const [readError, setReadError] = useState("");
   const refresh = () => {
+    if (pending.current) return;
+    pending.current = true;
     void mediaFrame.player
       .status()
-      .then(setView)
-      .catch(() => undefined);
-    void mediaFrame.player
-      .call("queue.list")
-      .then((res) => {
-        const items = ((res.result as { items?: { title: string }[] } | undefined)?.items ?? []).map((x) => ({ title: x.title ?? "" }));
-        setQueue(items);
+      .then(async next => {
+        setView(next);
+        if (!next.status.capabilities.includes("queue.list")) return setQueue([]);
+        const res = await mediaFrame.player.call("queue.list");
+        const result = res.result as { tracks?: { title: string }[]; items?: { title: string }[] } | undefined;
+        const items = result?.tracks ?? result?.items;
+        if (Array.isArray(items)) setQueue(items);
       })
-      .catch(() => undefined);
+      .then(() => setReadError(""))
+      .catch(err => setReadError(String(err)))
+      .finally(() => { pending.current = false; });
   };
   useEffect(() => {
     refresh();
@@ -118,6 +159,14 @@ export function PlayerTab() {
       unsubscribe();
     };
   }, []);
-  const call = (op: string, params: Record<string, unknown> = {}) => void mediaFrame.player.call(op, params).then(refresh).catch(() => undefined);
-  return <PlayerPanel status={view.status} queue={queue} onCall={call} />;
+  const call = (op: string, params: Record<string, unknown> = {}) => {
+    setError("");
+    void mediaFrame.player.call(op, params).then(refresh).catch(err => setError(String(err)));
+  };
+  return (
+    <>
+      {(error || readError) && <div role="alert" class="reply-error">{error || readError}</div>}
+      <PlayerPanel snapshot={view.snapshot} status={view.status} queue={queue} onCall={call} />
+    </>
+  );
 }

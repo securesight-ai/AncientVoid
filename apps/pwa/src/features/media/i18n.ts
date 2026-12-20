@@ -51,10 +51,15 @@ const de = {
   "media.player_unavailable": "Player nicht verfügbar",
   "media.queue": "Warteschlange",
   "media.queue_empty": "Warteschlange leer",
+  "media.radio": "Radio",
+  "media.search_play": "Suchen und abspielen",
+  "media.search_title": "Titel oder Interpret · YouTube Music",
+  "media.source_help": "YouTube-Link einfügen oder eine lokale Video- oder Audiodatei wählen.",
   "media.summary_unloadable": "Zusammenfassung nicht ladbar:",
   "media.tab_games": "Spiele",
   "media.tab_player": "Player",
   "media.tab_streaming": "Streaming",
+  "media.tab_youtube": "YouTube",
   "media.target_session": "Ziel-Session",
   "media.text_in_image": "Text im Bild:",
   "media.transcript": "Transkript",
@@ -71,7 +76,7 @@ const de = {
   "media.volume": "Lautstärke",
   "media.volume_down": "leiser",
   "media.volume_up": "lauter",
-  "media.youtube_link": "YouTube- oder Video-Link",
+  "media.youtube_link": "YouTube-Link",
 } as const;
 
 const en: Record<keyof typeof de, string> = {
@@ -117,10 +122,15 @@ const en: Record<keyof typeof de, string> = {
   "media.player_unavailable": "Player unavailable",
   "media.queue": "Queue",
   "media.queue_empty": "Queue is empty",
+  "media.radio": "Radio",
+  "media.search_play": "Search and play",
+  "media.search_title": "Title or artist · YouTube Music",
+  "media.source_help": "Paste a YouTube link or select a local video or audio file.",
   "media.summary_unloadable": "Summary not loadable: ",
   "media.tab_games": "Games",
   "media.tab_player": "Player",
   "media.tab_streaming": "Streaming",
+  "media.tab_youtube": "YouTube",
   "media.target_session": "Target session",
   "media.text_in_image": "Text in image: ",
   "media.transcript": "Transcript ",
@@ -137,7 +147,7 @@ const en: Record<keyof typeof de, string> = {
   "media.volume": "Volume",
   "media.volume_down": "volume down",
   "media.volume_up": "volume up",
-  "media.youtube_link": "YouTube or video link",
+  "media.youtube_link": "YouTube link",
 };
 
 const catalogs = { de, en };

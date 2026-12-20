@@ -2,6 +2,13 @@
 
 **Status:** in Umsetzung (Zweig `feat/epic-p104-medien-hub`, 04.12.2026; Gate/CI und P000-Geräteabnahme ausstehend) · **Phase:** P104 · **Dauer:** 2–3 Agenten-Wochen · **Abhängigkeit:** [P101](EPIC-P101-architektur-feature-schichten.md) gelandet (Feature-Schichten + Grenzregeln; Zweig `ralph/EPIC-P101` in Umsetzung) — wie [P103](EPIC-P103-rahmen-a-leitstand.md). P10.5 bleibt unverändert als Tab erhalten. P30/P31 bleiben On hold. · **Tracker:** [#798](https://github.com/securesight-ai/AncientVoid/issues/798).
 
+**Nachtrag 20.12.2026 (Nutzerauftrag, [#1496](https://github.com/securesight-ai/AncientVoid/pull/1496)):**
+Streamauswahl und Titelsuche haben jetzt eine eigene Fläche: zwei feste SomaFM-Sender und
+die Suche über den YouTube-Music-Provider (`POST /api/player/source`,
+`PlayerSourceSchema`). §2 („kein Pflichtfeature“, „ohne eigene UIs“) gilt dafür nicht mehr.
+Der Player zeigt außerdem den laufenden Titel (`queue.list --wait`). Die Wiedergabe am
+echten cliamp ist nicht automatisch belegt — Abnahme in P000 (T000.67).
+
 Startvermerk (04.12.2026): offener PR #742 (`feat/ralph-waechter-startvertrag`) und die
  parallelen Worktrees betreffen andere Bereiche; einzige Überschneidung ist P101 selbst
  (baut `apps/pwa/src/features/*` um, including `media/`) — darum Start nach P101-Landung.
