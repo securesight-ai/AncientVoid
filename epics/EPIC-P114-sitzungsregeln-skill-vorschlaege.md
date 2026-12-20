@@ -169,7 +169,7 @@ Je Aufgabe ein Zweig und ein PR. Start, sobald dieses Epic in `main` ist.
 **Skill-Vorschläge**
 - [x] **T114.7** [PR #1301](https://github.com/securesight-ai/AncientVoid/pull/1301). Skill-Scan um `.agents/skills` erweitern, Symlinks nicht doppelt zeigen. → AC-P114-2
 - [x] **T114.8** [PR #1511](https://github.com/securesight-ai/AncientVoid/pull/1511). Erkennung in das Hub-Feature `skills` ziehen, Route für Liste und Ablehnung, Schwärzung, Abgleich mit vorhandenen Skills. K7. → AC-P114-7, AC-P114-8
-- [ ] **T114.9** Vorschlagskarte in der PWA mit vorbereitetem Auftrag. E2E-Spec für Handy und Desktop. → AC-P114-8
+- [x] **T114.9** [PR #1513](https://github.com/securesight-ai/AncientVoid/pull/1513). Vorschlagskarte in der PWA mit vorbereitetem Auftrag. E2E-Spec für Handy und Desktop. → AC-P114-8
 
 **Ausblick**
 - [ ] **T114.10** Abgeleiteten Projektstand nach §3.4 an drei echten Projekten von Hand zusammenstellen und gegen den tatsächlichen Stand halten. Ergebnis und Empfehlung hier eintragen, kein Produktcode. → AC-P114-9
