@@ -109,8 +109,9 @@ test.describe("Chat in Zügen (EPIC-P43 T43.4)", () => {
 
     await bar.locator('[aria-haspopup="menu"]').click();
     const menu = bar.getByRole("menu", { name: "Weitere Ansichten" });
-    // „Datei“, „Git“ und „Suche“ sind keine Menüpunkte mehr (EPIC-P119 T119.1).
-    await expect(menu.getByRole("menuitem")).toHaveText(["Bericht", "Graph", "GitLab", "Browser", "Geräte"]);
+    // „Datei“, „Git“ und „Suche“ sind keine Menüpunkte mehr (EPIC-P119 T119.1); „Browser“ folgt dem Befehl (T119.6).
+    await expect(menu.getByRole("menuitem")).toHaveText(["Bericht", "Graph", "GitLab", "Geräte"]);
+    await expect(menu.getByRole("menuitem", { name: "Browser", exact: true })).toHaveCount(0);
     await menu.getByRole("menuitem", { name: "Graph" }).click();
     await expect(menu).toHaveCount(0);
     await expect(bar.locator('[aria-haspopup="menu"]')).toHaveText("Graph");

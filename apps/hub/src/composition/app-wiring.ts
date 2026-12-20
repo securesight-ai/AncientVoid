@@ -58,9 +58,15 @@ export async function deriveWiring(app: FastifyInstance, deps: LiveDeps) {
   // ohne das startete jede schnelle Folgesuche ihr eigenes `qmd embed`.
   const indexingInFlight = new Map<string, Promise<void>>();
   const { skills } = routeDeps;
+  // EPIC-P119 T119.6 (ADR-0156): der Browser-Arbeitsplatz folgt den Befehlen der Code-Routen (Ports in ihrer Ausgabe).
+  const browserDienst = deps.browser;
+  const actionFollow =
+    browserDienst && typeof browserDienst.followActions === "function"
+      ? { followActions: (runs: { list(sessionId: string): readonly { status: string; output: string }[] }) => browserDienst.followActions(runs) }
+      : {};
   // T112.14: Kanal bereitstellen (Routen folgen in P108); knip braucht die Tür am Boot-Pfad.
   const voiceCapture = wireVoiceCapture();
-  return { routeDeps, workspace, fleet, hostId, projectRoots, projectIgnore, sessions, sessionsFeature, callerLabel, sessionCtx, startedAt, loops, webauthnRoutes, withAttachCmd, isProjectPathAllowed, projectTarget, indexingInFlight, knowledge, skills, voiceCapture };
+  return { routeDeps, workspace, fleet, hostId, projectRoots, projectIgnore, sessions, sessionsFeature, callerLabel, sessionCtx, startedAt, loops, webauthnRoutes, withAttachCmd, isProjectPathAllowed, projectTarget, indexingInFlight, knowledge, skills, voiceCapture, actionFollow };
 }
 
 export type AppWiring = Awaited<ReturnType<typeof deriveWiring>>;

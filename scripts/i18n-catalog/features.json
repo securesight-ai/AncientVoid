@@ -1763,6 +1763,12 @@
       "en": "Stop"
     },
     {
+      "key": "code.open_in_browser",
+      "match": "Im Browser öffnen",
+      "de": "Im Browser öffnen",
+      "en": "Open in browser"
+    },
+    {
       "key": "code.symbol",
       "match": "Symbol",
       "de": "Symbol",

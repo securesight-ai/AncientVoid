@@ -89,6 +89,8 @@ describe("P101 T101.11/T101.15 feature frames", () => {
         sessionHash: () => "#",
         registerField: () => () => undefined,
         touchField: () => undefined,
+        openBrowser: () => undefined,
+        replyDraft: () => "",
       },
       openContent: () => false,
     });

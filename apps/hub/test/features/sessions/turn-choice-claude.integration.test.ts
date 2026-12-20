@@ -141,6 +141,8 @@ describe("Einmalwahl am Claude-Adapter durch den Hub (ADR-0155 §2, EPIC-P117 T1
 
       f.spawned[2]!.proc.pushLines(RESULT);
       await waitFor(() => f.manager.get(id)?.status === "idle");
+      // Der Status steht vor dem letzten Journaleintrag: auf den dritten Zugabschluss warten, nicht sofort lesen.
+      await waitFor(async () => (await f.kinds(id)).filter((kind) => kind === "session.turn_end").length === 3);
       expect((await f.kinds(id)).filter((kind) => kind === "session.turn_end")).toHaveLength(3);
     } finally {
       await f.close();

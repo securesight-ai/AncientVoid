@@ -58,3 +58,36 @@ export function resolveTarget(input: string, allowed: Set<string>): GuardResult 
 export function checkWebSocketUrl(raw: string, allowed: Set<string>): GuardResult {
   return checkUrl(raw.replace(/^ws(s?):/i, "http$1:"), allowed);
 }
+
+/** Lesbare Sicht auf die Befehle einer Session — der Browser-Dienst kennt nur Status und Ausgabe. */
+export interface ActionOutputView {
+  list(sessionId: string): readonly { status: string; output: string }[];
+}
+
+const LOOPBACK_URL = /(?<![\w/:.-])https?:\/\/(?:127\.0\.0\.1|0\.0\.0\.0|localhost|\[::1\]):(\d{1,5})(?!\d)/gi;
+
+/**
+ * EPIC-P119 T119.6 (ADR-0156): Loopback-Ports, die ein Befehl der Session in seiner Ausgabe nennt
+ * („http://localhost:5173/“, „http://0.0.0.0:4173“). Nur Loopback-Literale mit Port, in der Reihenfolge
+ * des Auftretens, ohne Doppelte; eine Adresse, die nur im Pfad einer fremden URL steht (Dokumentations-
+ * Link), zählt nicht. Der eigene Port des Hubs zählt nie — die Hub-URL bleibt unerreichbar.
+ */
+export function announcedPorts(text: string, hubPort: number): number[] {
+  const ports: number[] = [];
+  for (const match of text.matchAll(LOOPBACK_URL)) {
+    const port = Number(match[1]);
+    if (!Number.isInteger(port) || port < 1 || port > 65_535 || port === hubPort || ports.includes(port)) continue;
+    ports.push(port);
+  }
+  return ports;
+}
+
+/** Ports aller **laufenden** Befehle einer Session — ein beendeter Befehl meldet nichts mehr. */
+export function announcedActionPorts(runs: readonly { status: string; output: string }[], hubPort: number): number[] {
+  const ports: number[] = [];
+  for (const run of runs) {
+    if (run.status !== "running") continue;
+    for (const port of announcedPorts(run.output, hubPort)) if (!ports.includes(port)) ports.push(port);
+  }
+  return ports;
+}
