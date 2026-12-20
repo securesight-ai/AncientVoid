@@ -152,10 +152,11 @@ export function isPlayerUrl(raw: string): boolean {
 export const PlayerPasteRequestSchema = z.object({ url: z.url().refine(isPlayerUrl, "nur YouTube-Links (https) landen bei cliamp" ) });
 export type PlayerPasteRequest = z.infer<typeof PlayerPasteRequestSchema>;
 
-/** Die cliamp://-URI für einen Paste — Der Link, den `cliamp open` versteht. cliamp
- * kennt als URI-Parameter nur `url` (2.4.1; Praxis 04.12.: ein separates `list=`
- * im Query lehnt es mit „unknown cliamp URI parameter" ab) — Video-Parameter wie
- * list/index reisen daher kodiert im url-Wert mit. */
+/** Die cliamp://-URI für einen Paste — der Link, den `cliamp open` versteht. Für einen
+ * Paste reist alles im `url`-Wert: ein separates `list=` im Query lehnt cliamp 2.4.1 mit
+ * „unknown cliamp URI parameter" ab (Praxis 04.12.) — Video-Parameter wie list/index
+ * reisen daher kodiert mit. Sender und Titelsuche baut die Hub-Brücke mit `provider`/`q`
+ * (`PlayerSourceSchema`, `bridge.playSource`). */
 export function cliampPlayUri(raw: string): string {
   const url = new URL(raw);
   if (url.hostname === "youtu.be") {
