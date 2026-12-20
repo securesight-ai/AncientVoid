@@ -163,12 +163,12 @@ Je Aufgabe ein Zweig und ein PR. Start, sobald dieses Epic in `main` ist.
 **Regeln und Projekteinstellung**
 - [x] **T114.3** [PR #1300](https://github.com/securesight-ai/AncientVoid/pull/1300). ADR-0153 und Verträge: Regelfassung, Projekteinstellung mit Pfadprüfung, gemeinsame Erkennung „Kompaktierung beendet“. ADR-Akzeptanz durch einen Menschen. K5. → AC-P114-3, AC-P114-5
 - [x] **T114.4** [PR #1300](https://github.com/securesight-ai/AncientVoid/pull/1300). Zustellung im Hub samt Nachweis-Ereignis, Wiederholung nach Kompaktierung und Wiederherstellung nach Neustart. K5, K7. → AC-P114-3, AC-P114-4
-- [ ] **T114.5** Einstellungen in der PWA: Regeltext lesen, Fortschrittsdatei je Projekt, Hinweis auf Worktrees. E2E-Spec für Handy und Desktop. → AC-P114-5
+- [x] **T114.5** [PR #1510](https://github.com/securesight-ai/AncientVoid/pull/1510). Einstellungen in der PWA: Regeltext lesen, Fortschrittsdatei je Projekt, Hinweis auf Worktrees. E2E-Spec für Handy und Desktop. → AC-P114-5
 - [ ] **T114.6** Vergleich nach P90 §3.6 mit und ohne Regeln, mindestens fünf Paare je Aufgabe. Vorab Korpus, Metrik und Kostenrahmen festlegen und vom Nutzer freigeben lassen. Danach Standard entscheiden. → AC-P114-6
 
 **Skill-Vorschläge**
 - [x] **T114.7** [PR #1301](https://github.com/securesight-ai/AncientVoid/pull/1301). Skill-Scan um `.agents/skills` erweitern, Symlinks nicht doppelt zeigen. → AC-P114-2
-- [ ] **T114.8** Erkennung in das Hub-Feature `skills` ziehen, Route für Liste und Ablehnung, Schwärzung, Abgleich mit vorhandenen Skills. K7. → AC-P114-7, AC-P114-8
+- [x] **T114.8** [PR #1511](https://github.com/securesight-ai/AncientVoid/pull/1511). Erkennung in das Hub-Feature `skills` ziehen, Route für Liste und Ablehnung, Schwärzung, Abgleich mit vorhandenen Skills. K7. → AC-P114-7, AC-P114-8
 - [ ] **T114.9** Vorschlagskarte in der PWA mit vorbereitetem Auftrag. E2E-Spec für Handy und Desktop. → AC-P114-8
 
 **Ausblick**
