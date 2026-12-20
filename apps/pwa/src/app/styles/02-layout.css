@@ -223,6 +223,8 @@ a {
   /* P43.5-Preset-Eingang --preset-border (früher 48-presets.css). */
   border-width: var(--preset-border);
 }
+/* Lichtkante der Tiefenebene (61-depth3d.css); die Karten-Zustände in 03-session-cards bleiben oben. */
+:where(:root[data-ctx-3d="on"]) .session-card { background-image: var(--depth3d-card-image); box-shadow: var(--depth3d-card-shadow); }
 
 .session-open {
   display: block;

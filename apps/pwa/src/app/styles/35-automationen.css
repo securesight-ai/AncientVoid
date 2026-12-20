@@ -66,6 +66,8 @@
   border-radius: var(--radius-sm);
   border: 1px solid var(--border);
 }
+/* Lichtkante der Tiefenebene (61-depth3d.css). */
+:where(:root[data-ctx-3d="on"]) .automation-form { background-image: var(--depth3d-card-image); box-shadow: var(--depth3d-card-shadow); }
 
 .automation-form fieldset {
   border: 0;

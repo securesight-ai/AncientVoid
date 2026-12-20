@@ -10,6 +10,8 @@
 
 /* Listenzeile als Karte (P43: Karte statt Tabellenzeile); Auswahl über Akzentkante. */
 .swarm-row { display: flex; flex-direction: column; gap: 3px; text-align: left; width: 100%; padding: 10px 12px; margin: 0; background: var(--bg-elev); border: 1px solid var(--bg-chip); border-radius: var(--radius); cursor: pointer; color: inherit; }
+/* Lichtkante der Tiefenebene (61-depth3d.css); die Akzentkante der Auswahl bleibt oben. */
+:where(:root[data-ctx-3d="on"]) .swarm-row { background-image: var(--depth3d-card-image); box-shadow: var(--depth3d-card-shadow); }
 .swarm-row .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .swarm-row.active { border-color: var(--fg); box-shadow: inset 3px 0 0 var(--fg); }
 .swarm-row-title { font-weight: 600; overflow-wrap: anywhere; }

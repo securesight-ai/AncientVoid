@@ -9,7 +9,9 @@ test.describe("3D-Tiefe", () => {
     await expect(sheet.getByRole("button", { name: "3D-Tiefe" })).toHaveCount(0);
     await expect(sheet).toHaveCSS("transform", "none");
     await expect(app.locator("#app > .app-page")).toHaveCSS("transform", "none");
-    await expect(app.locator(".ui-sheet-backdrop")).toHaveCSS("backdrop-filter", /blur/);
+    // Tiefe ohne Zoom: das Blatt steigt kurz auf, die Hinterlegung defokussiert.
+    await expect(sheet).toHaveCSS("animation-name", "depth3d-rise");
+    await expect(app.locator(".ui-sheet-backdrop")).toHaveCSS("backdrop-filter", /blur\(16px\)/);
   });
 
   test("T86.4: Session-Ansicht fliegt beim Öffnen ein; Karten kommen dem Druck entgegen", async ({ app, hub }) => {
@@ -17,6 +19,8 @@ test.describe("3D-Tiefe", () => {
     await hub.createSession({ adapter: "opencode", prompt: "Tiefenflug" });
     const card = app.locator(".session-card").filter({ hasText: "Tiefenflug" });
     await expect(card).toBeVisible();
+    // Tiefe an: die Karte trägt die Lichtkante (ihre Regel steht bei ihr, 02-layout.css).
+    await expect(card).toHaveCSS("background-image", /linear-gradient/);
 
     // Press-Tiefe (Dock-Taste): gehaltener Druck hebt, Loslassen federt zurück.
     const mehr = app.getByRole("button", { name: "Mehr", exact: true });
@@ -50,6 +54,14 @@ test.describe("3D-Tiefe", () => {
     await toggle.click();
     await app.reload();
     await expect(app.locator("html")).toHaveAttribute("data-ctx-3d", "off");
+    // Aus heißt flach: kein Aufstieg, keine Unschärfe (AC-P86-1, zweiter Satz).
+    await app.getByRole("button", { name: "Mehr", exact: true }).click();
+    const sheet = app.getByRole("dialog", { name: "Mehr" });
+    await expect(sheet).toBeVisible();
+    await expect(sheet).toHaveCSS("animation-name", "none");
+    await expect(app.locator(".ui-sheet-backdrop")).toHaveCSS("backdrop-filter", "none");
+    await app.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
     await toggle.click();
     await expect(app.locator("html")).toHaveAttribute("data-ctx-3d", "on");
   });

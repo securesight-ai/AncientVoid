@@ -28,6 +28,8 @@
   border-radius: var(--radius);
   min-width: 0;
 }
+/* Lichtkante der Tiefenebene (61-depth3d.css); die Hover- und Fokusfarbe bleibt oben. */
+:where(:root[data-ctx-3d="on"]) .fabric-list li { background-image: var(--depth3d-card-image); box-shadow: var(--depth3d-card-shadow); }
 
 .fabric-detail {
   display: flex;

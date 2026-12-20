@@ -1,12 +1,17 @@
 /* P86: Tiefe durch Lichtkanten und Schatten. Die Geometrie bleibt beim Öffnen stabil. */
 :root {
   --depth3d-time: 180ms;
-  --depth3d-shadow: 0 24px 70px #0006, inset 0 1px 0 #ffffff18;
+  --depth3d-shadow: 0 24px 70px color-mix(in srgb, black 40%, transparent), inset 0 1px 0 color-mix(in srgb, white 9%, transparent);
+  /* Lichtkante und Schatten der Karten. Ihre Regeln stehen bei jeder Karte (ui/card, 02-layout,
+   * 34-swarms, 35-automationen, 62-fabric): so bleibt der Zustand der Karte — aktiv, Fokus, erhöht —
+   * über der Kante, und jede Klasse hat weiter eine Datei (AC-P63-3). */
+  --depth3d-card-image: none;
+  --depth3d-card-shadow: none;
 }
 
-:root[data-ctx-3d="on"] :is(.ui-card, .swarm-row, .fabric-list li, .automation-form, .session-card) {
-  background-image: linear-gradient(160deg, color-mix(in srgb, var(--accent) 5%, transparent), transparent 55%);
-  box-shadow: inset 0 1px 0 #ffffff12, 0 4px 12px #0002;
+:root[data-ctx-3d="on"] {
+  --depth3d-card-image: linear-gradient(160deg, color-mix(in srgb, var(--accent) 5%, transparent), transparent 55%);
+  --depth3d-card-shadow: inset 0 1px 0 color-mix(in srgb, white 7%, transparent), 0 4px 12px color-mix(in srgb, black 13%, transparent);
 }
 :root[data-ctx-3d="on"] :is(.nyx-button[data-nyx="working"], .notif-bell.urgency-done) {
   filter: drop-shadow(0 0 6px var(--accent));
