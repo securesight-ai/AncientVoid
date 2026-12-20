@@ -44,6 +44,20 @@ describe("pi todowrite extension (T119.9)", () => {
     expect(bad.details.todos).toEqual([{ content: "A", status: "completed" }]);
   });
 
+  it("ein unbekannter Status ist ein Lesefehler, nicht heimlich pending", async () => {
+    const tool = load();
+    await tool.execute!("c1", { todos: [{ content: "A", status: "completed" }] });
+    const bad = await tool.execute!("c2", { todos: [{ content: "A", status: "done" }] });
+    expect(bad.isError).toBe(true);
+    expect(bad.details.todos).toEqual([{ content: "A", status: "completed" }]);
+  });
+
+  it("ohne Status ist ein Eintrag offen", async () => {
+    const tool = load();
+    const out = await tool.execute!("c1", { todos: [{ content: "A" }] });
+    expect(out.details.todos).toEqual([{ content: "A", status: "pending" }]);
+  });
+
   it("das Installationsskript legt die Extension unter PI_CODING_AGENT_DIR ab", () => {
     const root = mkdtempSync(join(tmpdir(), "pi-todowrite-"));
     try {

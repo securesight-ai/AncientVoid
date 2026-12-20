@@ -18,8 +18,14 @@ function asTodos(value: unknown): TodoRow[] | null {
     if (!item || typeof item !== "object") return null;
     const row = item as { content?: unknown; status?: unknown };
     if (typeof row.content !== "string" || !row.content.trim()) return null;
-    const status = typeof row.status === "string" && STATUSES.has(row.status) ? row.status : "pending";
-    todos.push({ content: row.content, status });
+    // Ohne Status ist der Eintrag offen. Ein unbekannter Status wäre heimlich „pending“
+    // und ließe die Laufleiste hinter dem Plan des Modells zurückfallen.
+    if (row.status === undefined) {
+      todos.push({ content: row.content, status: "pending" });
+      continue;
+    }
+    if (typeof row.status !== "string" || !STATUSES.has(row.status)) return null;
+    todos.push({ content: row.content, status: row.status });
   }
   return todos;
 }
@@ -54,7 +60,7 @@ export default function (pi: { registerTool: (tool: Record<string, unknown>) => 
       const next = asTodos(params.todos);
       if (!next) {
         return {
-          content: [{ type: "text", text: "Error: todos must be [{ content, status }]" }],
+          content: [{ type: "text", text: "Error: todos must be [{ content, status }] with status pending, in_progress, completed, cancelled or abandoned" }],
           details: { todos: [...todos], error: "invalid todos" },
           isError: true,
         };
