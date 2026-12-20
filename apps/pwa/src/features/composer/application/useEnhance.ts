@@ -1,7 +1,7 @@
 import { useState } from "preact/hooks";
 import type { PromptRecommendation } from "@ancientvoid/contracts";
 import { isEnhanceSupported, recommendationPrefix } from "../domain/enhance-support.ts";
-import { saveSelectedSkill, saveSelectedWorkflow } from "./frame.ts";
+import { useComposerFrame } from "./frame-context.ts";
 import type { ComposerClient, EnhancePreview } from "./ports.ts";
 import { tComposer } from "../i18n.ts";
 
@@ -15,6 +15,7 @@ export function useEnhance(opts: {
   adapterEnhance?: boolean;
   onUseRecommendation?: (item: { kind: "skill" | "agent"; name: string }) => void;
 }) {
+  const composerFrame = useComposerFrame();
   const { api, adapter, project, value, onChange, adapterEnhance, onUseRecommendation } = opts;
   const enhanceSupported = isEnhanceSupported(adapter, adapterEnhance);
   const [enhancing, setEnhancing] = useState(false);
@@ -104,14 +105,14 @@ export function useEnhance(opts: {
       ) {
         onChange(base);
         onUseRecommendation({ kind: recommendation.kind, name: recommendation.name });
-        if (persist) saveSelectedSkill(project, { kind: recommendation.kind, name: recommendation.name });
+        if (persist) composerFrame.stores.saveSelectedSkill(project, { kind: recommendation.kind, name: recommendation.name });
       } else {
         const line = recommendationPrefix(recommendation.kind, recommendation.name);
         onChange(base.startsWith(line) ? base : `${line}${base}`);
         if (persist && (recommendation.kind === "skill" || recommendation.kind === "agent")) {
-          saveSelectedSkill(project, { kind: recommendation.kind, name: recommendation.name });
+          composerFrame.stores.saveSelectedSkill(project, { kind: recommendation.kind, name: recommendation.name });
         }
-        if (persist && recommendation.kind === "workflow") saveSelectedWorkflow(project, recommendation.name);
+        if (persist && recommendation.kind === "workflow") composerFrame.stores.saveSelectedWorkflow(project, recommendation.name);
       }
       if (preview) logFeedback("accepted");
       setPreview(null);

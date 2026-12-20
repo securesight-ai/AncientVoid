@@ -74,7 +74,6 @@ import { Button } from "../shared/ui/index.ts";
 import { remoteHost } from "../shared/session/host.ts";
 import { getHubStatus, publishHubStatus, subscribeHubStatus } from "./shell/hub-status.ts";
 import { fileHash, forgeHash, gitHash, graphHash, pageHash, sessionHash, vaultFileHash, vaultKnowledgeHash } from "./route.ts";
-import { requestFilesOpenPath, requestFilesOpenRoot } from "../features/files/application/open-requests.ts";
 import { requestOverviewFilter } from "../features/overview/application/filter.ts";
 import { requestCodeSearch } from "../features/session/application/code-search-request.ts";
 import { DetachButton } from "./windows/DetachButton.tsx";
@@ -165,11 +164,11 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     });
 
   const stt = use(wireSttFeature({ push: (text, origin) => opts.clipboard.shelf.pushShelf(text, origin as never) }));
-  const clipboard = createClipboardFeature({
+  const clipboard = use(createClipboardFeature({
     ...opts.clipboard,
     paste: stt,
     recognize: stt,
-  });
+  }));
   const attachments = use(wireAttachmentsFeature());
   const discovery = use(wireDiscoveryFeature({ copyId: opts.discoveryCopyId }));
   const approvals = use(wireApprovalsFeature());
@@ -193,7 +192,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     );
   }
 
-  const composer = createComposerFeature({
+  const composer = use(createComposerFeature({
     http: appHttp,
     shell: {
       registerField: (id, field) => registerField(id, field),
@@ -213,11 +212,20 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
         }),
       renderShelfButton: () => h(ComposerShelfButton, { open: opts.openClipboardShelf }),
     },
-  });
+  }));
 
   const code = use(wireCodeFeature({ openContent }));
   const forge = use(wireForgeFeature());
   use(wireSwarmFeature());
+
+  const files = use(wireFilesFeature({
+    openContent,
+    openPopout: popout,
+    canDetach,
+    pointerOutside,
+    getHubStatus: hub.getHubStatus,
+    subscribeHubStatus: hub.subscribeHubStatus,
+  }));
 
   wireSessionFrame({
     openContent,
@@ -230,7 +238,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     viewLabel: VIEW_LABEL,
     DetachButton: Detach,
     PhoneWindowMenuItem: (props) => h(PhoneWindowMenuItem, props),
-    openFilesPath: requestFilesOpenPath,
+    openFilesPath: files.requestOpenPath,
     sessionHash,
     fileHash,
     composer: {
@@ -261,16 +269,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     ...hub,
   });
 
-  wireFilesFeature({
-    openContent,
-    openPopout: popout,
-    canDetach,
-    pointerOutside,
-    getHubStatus: hub.getHubStatus,
-    subscribeHubStatus: hub.subscribeHubStatus,
-  });
-
-  createVaultFeature({
+  use(createVaultFeature({
     api: createVaultHttpClient(appHttp),
     openContent,
     openPopout: popout,
@@ -282,7 +281,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     renderFileViewer: (props) => h(FileViewer, { compact: true, target: "vault=1", path: props.path }),
     renderKnowledge: () => h(KnowledgePanel, {}),
     copyText: opts.copyText,
-  });
+  }));
   createStatusFeature({ api: createStatusHttpClient(appHttp) });
   createFabricFeature({ api: createFabricHttpClient(appHttp) });
   const evaluation = use(createEvaluationFeature({
@@ -297,7 +296,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
   use(createFleetFeature({ api: createFleetHttpClient(appHttp) }));
   use(createPentestFeature({ api: createPentestHttpClient(appHttp) }));
   createTeamFeature({ api: createTeamHttpClient(appHttp) });
-  wireAccessFeature({ copyPath: opts.accessCopyPath });
+  use(wireAccessFeature({ copyPath: opts.accessCopyPath }));
   createDesktopFeature({ api: createDesktopHttpClient(appHttp) });
   const vcs = createVcsFeature({
     api: createVcsHttpClient(appHttp),
@@ -324,7 +323,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     requestCodeSearch,
   }));
   wirePageFeatures(use);
-  wireAutomationsFeature({ getHubStatus: hub.getHubStatus, subscribeHubStatus: hub.subscribeHubStatus });
+  use(wireAutomationsFeature({ getHubStatus: hub.getHubStatus, subscribeHubStatus: hub.subscribeHubStatus }));
   use(wireNewSessionFeature({
     getHubStatus: hub.getHubStatus,
     subscribeHubStatus: hub.subscribeHubStatus,
@@ -383,7 +382,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     frame: {
       useOpenWindows,
       targetKey: (t) => targetKey(asWindowTarget(t)),
-      openFilesRoot: requestFilesOpenRoot,
+      openFilesRoot: files.requestOpenRoot,
       renderVcsRail: (props) => h(vcs.VcsRail, props),
     },
   });

@@ -1,11 +1,12 @@
 import { useEffect, useState } from "preact/hooks";
 import { t } from "../../../shared/i18n/index.ts";
 import { Button } from "../../../shared/ui/index.ts";
-import { automationsFrame, useClient } from "../application/frame.ts";
+import { useAutomationsFrame, useClient } from "../application/frame-context.ts";
 import { tAutomations } from "../i18n.ts";
 
 export function TempSessionCard({ adapters, projects, disabled }: { adapters: { id: string }[]; projects: { path: string }[]; disabled: boolean }) {
   const api = useClient();
+  const automationsFrame = useAutomationsFrame();
   const [harness, setHarness] = useState("");
   const [project, setProject] = useState("");
   const [prompt, setPrompt] = useState("");
@@ -22,7 +23,7 @@ export function TempSessionCard({ adapters, projects, disabled }: { adapters: { 
     setBusy(true);
     try {
       const record = await api.createSession({ adapter: harness, project: project.trim(), prompt });
-      location.hash = automationsFrame().shell.sessionHash(record.id, automationsFrame().shell.remoteHost(record.hostId));
+      location.hash = automationsFrame.shell.sessionHash(record.id, automationsFrame.shell.remoteHost(record.hostId));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Session-Start fehlgeschlagen");
     } finally {

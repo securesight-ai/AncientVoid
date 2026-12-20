@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { DiagnosticsResult, FileMeta } from "@ancientvoid/contracts";
 import type { FilesApi } from "../application/ports.ts";
 import { highlightLines } from "./highlight.ts";
-import { basket } from "../application/basket.ts";
+import { useFilesFrame } from "../application/frame-context.ts";
 import { FEEDBACK_MAX_LINES, HIGHLIGHT_MAX_CHARS, HLJS_LANGUAGES } from "../domain/render-model.ts";
 import { TEXT_PAGE_BYTES } from "../domain/files-model.ts";
 import { Button, EmptyState } from "../../../shared/ui/index.ts";
@@ -23,6 +23,7 @@ export interface Jump {
  * `compact` (P49): Werkzeuge auf Abruf, Blättern nur bei mehreren Abschnitten.
  */
 export function SourceView({ api, target, meta, onStale, diagnostics, jump, onFeedbackAdded, compact = false, toolsOpen = false }: { api: FilesApi; target: string; meta: FileMeta; onStale: () => void; diagnostics: DiagnosticsResult | null; jump: Jump | null; onFeedbackAdded?: () => void; compact?: boolean; toolsOpen?: boolean }) {
+  const filesFrame = useFilesFrame();
   const [page, setPage] = useState<{ offset: number; length: number; text: string; nextOffset: number | null; startLine: number | null } | null>(null);
   const [trail, setTrail] = useState<number[]>([]);
   const [at, setAt] = useState(meta.bomBytes);
@@ -167,7 +168,7 @@ export function SourceView({ api, target, meta, onStale, diagnostics, jump, onFe
   const addFeedback = (withDiagnostic?: boolean) => {
     if (!selRange) return;
     const diag = withDiagnostic ? diagnostics?.diagnostics.find((d) => d.path === meta.path && d.line >= selRange.from && d.line <= selRange.to) : undefined;
-    basket.add({
+    filesFrame.basket.add({
       path: meta.path,
       revision: meta.revision,
       startLine: selRange.from,

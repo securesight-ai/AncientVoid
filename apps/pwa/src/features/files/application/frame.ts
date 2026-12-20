@@ -1,13 +1,15 @@
 import type { SessionSource } from "../domain/source-filter.ts";
 import type { FilesApi, FilesStateStore } from "./ports.ts";
+import type { FilesBasket } from "./basket.ts";
+import type { FilesOpenRequests } from "./open-requests.ts";
 
-export type OpenContentRef = {
+type OpenContentRef = {
   sessionId: string;
   hostId?: string;
   content?: Record<string, unknown> & { kind: string };
 };
-export type PopoutTarget = Record<string, unknown> & { kind: string };
-export type PopoutResult = "opened" | "focused" | "blocked";
+type PopoutTarget = Record<string, unknown> & { kind: string };
+type PopoutResult = "opened" | "focused" | "blocked";
 export type DropPoint = { left: number; top: number };
 /** Was die Dateiansichten vom Hub-Stand lesen. */
 export type HubStatus = {
@@ -33,35 +35,6 @@ export type FilesShell = {
 export type FilesFrame = FilesShell & {
   apiFor: (hostId: string | null | undefined) => FilesApi;
   state: FilesStateStore;
+  basket: FilesBasket;
+  openRequests: FilesOpenRequests;
 };
-
-let wired: FilesFrame | null = null;
-
-export function wireFilesFrame(frame: FilesFrame): void {
-  wired = frame;
-}
-
-export function resetFilesFrame(): void {
-  wired = null;
-}
-
-export function filesFrame(): FilesFrame {
-  if (!wired) throw new Error("files frame not wired");
-  return wired;
-}
-
-export function openWorkspaceContent(ref: OpenContentRef): boolean {
-  return filesFrame().openContent(ref);
-}
-export function openPopout(target: PopoutTarget, drop?: DropPoint): Promise<PopoutResult> {
-  return filesFrame().openPopout(target, drop);
-}
-export function canDetach(): boolean {
-  return filesFrame().canDetach();
-}
-export function pointerOutside(x: number, y: number, view: { width: number; height: number }): boolean {
-  return filesFrame().pointerOutside(x, y, view);
-}
-export function getHubStatus(): HubStatus {
-  return wired?.getHubStatus() ?? { sessions: [], hosts: [] };
-}

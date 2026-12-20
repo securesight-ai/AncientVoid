@@ -4,16 +4,7 @@ import { Sheet } from "../../../shared/ui/Sheet.tsx";
 import { Button, EmptyState, Switch } from "../../../shared/ui/index.ts";
 import { ago } from "../domain/ago.ts";
 import type { ReplaySummary, ShelfEntry } from "../application/ports.ts";
-import {
-  clipboardAttach,
-  clipboardCopy,
-  clipboardImages,
-  clipboardIngest,
-  clipboardPaste,
-  clipboardRecognize,
-  clipboardReplay,
-  clipboardShelf,
-} from "../application/frame.ts";
+import { useClipboardFrame } from "../application/frame-context.ts";
 import { ShelfGlyph } from "./ShelfGlyph.tsx";
 import { ShelfThumb } from "./ShelfThumb.tsx";
 import { ShelfVoiceList } from "./ShelfVoice.tsx";
@@ -25,8 +16,8 @@ import { tClipboard } from "../i18n.ts";
  * Ende ist keine Deko, er ist die Zusage des Designs.
  */
 export function ClipboardShelf() {
-  const shelf = clipboardShelf();
-  const ingest = clipboardIngest();
+  const clipboardFrame = useClipboardFrame();
+  const { shelf, ingest } = clipboardFrame;
   const [open, setOpen] = useState(false);
   const [entries, setEntries] = useState<ShelfEntry[]>(() => shelf.visibleShelf());
   const [aufnahmen, setAufnahmen] = useState<ReplaySummary[]>([]);
@@ -39,7 +30,7 @@ export function ClipboardShelf() {
   const [armed, setArmed] = useState(false);
 
   const sync = () => setEntries(shelf.visibleShelf());
-  const syncVoice = () => void clipboardReplay().listRecordings().then(setAufnahmen);
+  const syncVoice = () => void clipboardFrame.replay.listRecordings().then(setAufnahmen);
   // Das Blatt ist appweit montiert — hier hoert die App auf, beim Wiederkommen
   // ins System-Clipboard zu schauen (ADR-0093).
   useEffect(() => ingest.installClipboardIngest(), []);
@@ -68,7 +59,7 @@ export function ClipboardShelf() {
     };
   }, []);
   useEffect(() => {
-    const off = clipboardReplay().subscribeReplay(syncVoice);
+    const off = clipboardFrame.replay.subscribeReplay(syncVoice);
     syncVoice();
     return off;
   }, []);
@@ -80,7 +71,7 @@ export function ClipboardShelf() {
 
   const insert = async (entry: ShelfEntry) => {
     shelf.useShelf(entry.id);
-    const where = await clipboardPaste().pasteTranscript(entry.text, { shelve: false });
+    const where = await clipboardFrame.paste.pasteTranscript(entry.text, { shelve: false });
     if (where === "nowhere") {
       const ok = await copyBack(entry);
       setNote(ok ? "kein Feld fokussiert — in die Zwischenablage geholt" : "weder Feld noch Zwischenablage — Text hier ablesen");
@@ -105,7 +96,7 @@ export function ClipboardShelf() {
   const remove = (entry: ShelfEntry) => {
     shelf.dropShelf(entry.id);
     // ADR-0093: zu einer Bild-Stufe gehört auch ihre Rohpixelf — „entfernen“ meint weg.
-    if (entry.asset) void clipboardImages().dropImage(entry.asset);
+    if (entry.asset) void clipboardFrame.images.dropImage(entry.asset);
     sync();
   };
 
@@ -113,14 +104,14 @@ export function ClipboardShelf() {
   // wie die Bueroeklammer (Hochladen, Lese-Status im Anhaenger-Chip).
   const anhaengen = async (entry: ShelfEntry): Promise<void> => {
     if (!entry.asset) return;
-    const bild = await clipboardImages().getImage(entry.asset);
+    const bild = await clipboardFrame.images.getImage(entry.asset);
     if (!bild) {
       setNote("Bild ist nicht mehr da — die Stufe zeigt ins Leere.");
       remove(entry);
       return;
     }
     const name = `screenshot-${new Date(bild.at).toISOString().replace(/[:.]/g, "-")}.${bild.mime === "image/jpeg" ? "jpg" : "png"}`;
-    clipboardAttach().requestAttach(new File([bild.blob], name, { type: bild.mime }));
+    clipboardFrame.attach.requestAttach(new File([bild.blob], name, { type: bild.mime }));
     shelf.useShelf(entry.id);
     setNote("angehängt — der Anhang wird gelesen (OCR), danach kann er im Chat verwendet werden");
     sync();
@@ -128,13 +119,13 @@ export function ClipboardShelf() {
 
   const bildZurueck = async (entry: ShelfEntry): Promise<void> => {
     if (!entry.asset) return;
-    const bild = await clipboardImages().getImage(entry.asset);
+    const bild = await clipboardFrame.images.getImage(entry.asset);
     if (!bild) {
       setNote("Bild ist nicht mehr da.");
       remove(entry);
       return;
     }
-    const geklappt = await clipboardCopy().copyImageIntoSystem(bild.blob, bild.mime);
+    const geklappt = await clipboardFrame.copy.copyImageIntoSystem(bild.blob, bild.mime);
     if (geklappt) {
       shelf.useShelf(entry.id);
       setNote("Bild in die Zwischenablage zurückgeholt");
@@ -159,14 +150,14 @@ export function ClipboardShelf() {
   const voiceNeu = async (aufnahme: ReplaySummary) => {
     setVoiceBusy(true);
     try {
-      setNote((await clipboardRecognize().reRecognize(aufnahme)).note);
+      setNote((await clipboardFrame.recognize.reRecognize(aufnahme)).note);
     } finally {
       setVoiceBusy(false);
       syncVoice();
     }
   };
   const voiceWeg = async (aufnahme: ReplaySummary) => {
-    await clipboardRecognize().discardReplay(aufnahme);
+    await clipboardFrame.recognize.discardReplay(aufnahme);
     syncVoice();
   };
 

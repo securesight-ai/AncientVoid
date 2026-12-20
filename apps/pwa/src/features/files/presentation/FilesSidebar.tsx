@@ -1,5 +1,6 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { filesFrame, openWorkspaceContent, openPopout, pointerOutside, canDetach, type DropPoint } from "../application/frame.ts";
+import type { DropPoint } from "../application/frame.ts";
+import { useFilesFrame } from "../application/frame-context.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { TreeListing } from "@ancientvoid/contracts";
 import { remoteHost } from "../../../shared/session/host.ts";
@@ -42,6 +43,7 @@ export function FilesSidebar({
   /** BUG-0128: im Dateibaum-Fenster füllt die Seitenleiste die Fläche; ✕ schließt das Fenster. */
   windowed?: boolean;
 }) {
+  const filesFrame = useFilesFrame();
   const [identity, setIdentity] = useState<TreeListing["identity"] | null>(null);
   const root = state.root;
   const rKey = root ? rootKey(root) : "";
@@ -62,21 +64,21 @@ export function FilesSidebar({
 
   const update = (patch: Partial<FilesState>) => {
     const next = { ...state, ...patch };
-    filesFrame().state.save(next);
+    filesFrame.state.save(next);
     onChange(next);
   };
 
   useEffect(() => {
     if (!root) return setIdentity(null);
     let alive = true;
-    filesFrame().apiFor(root.hostId).codeTree(rootTarget(root), "", 0, false).then((l) => alive && setIdentity(l.identity)).catch(() => alive && setIdentity(null));
+    filesFrame.apiFor(root.hostId).codeTree(rootTarget(root), "", 0, false).then((l) => alive && setIdentity(l.identity)).catch(() => alive && setIdentity(null));
     return () => {
       alive = false;
     };
   }, [rKey]);
 
   const openFile = (path: string) => {
-    if (root && openWorkspaceContent({ sessionId: root.kind === "session" ? root.id : "", ...(root.hostId ? { hostId: root.hostId } : {}), content: { kind: "file", target: rootTarget(root), path } })) {
+    if (root && filesFrame.openContent({ sessionId: root.kind === "session" ? root.id : "", ...(root.hostId ? { hostId: root.hostId } : {}), content: { kind: "file", target: rootTarget(root), path } })) {
       setLastSelection({ rootKey: rKey, path });
       return;
     }
@@ -98,7 +100,7 @@ export function FilesSidebar({
   const [dragOut, setDragOut] = useState(false);
   const [popoutBlocked, setPopoutBlocked] = useState(false);
   const detachTree = async (drop?: DropPoint) => {
-    const result = await openPopout({ kind: "filetree" }, drop);
+    const result = await filesFrame.openPopout({ kind: "filetree" }, drop);
     if (result === "blocked") setPopoutBlocked(true);
     else {
       setPopoutBlocked(false);
@@ -107,10 +109,10 @@ export function FilesSidebar({
   };
   // EPIC-P34 T34.11-Muster: am Griff (oder am Datei-Tab) aus dem Fenster ziehen; der Zeiger bleibt erfasst.
   const startGrip = (e: PointerEvent) => {
-    if (!canDetach() || e.button !== 0) return;
+    if (!filesFrame.canDetach() || e.button !== 0) return;
     const grip = e.currentTarget as HTMLElement;
     grip.setPointerCapture(e.pointerId);
-    const outside = (ev: PointerEvent) => pointerOutside(ev.clientX, ev.clientY, { width: window.innerWidth, height: window.innerHeight });
+    const outside = (ev: PointerEvent) => filesFrame.pointerOutside(ev.clientX, ev.clientY, { width: window.innerWidth, height: window.innerHeight });
     const move = (ev: PointerEvent) => setDragOut(outside(ev));
     const end = (ev: PointerEvent, drop: boolean) => {
       grip.removeEventListener("pointermove", move);
@@ -150,7 +152,7 @@ export function FilesSidebar({
     >
       {!mobile && !windowed && <div class="files-resize" role="separator" aria-orientation="vertical" aria-label={tFiles("files.resize_width")} onPointerDown={startResize as never} />}
       <header class="files-head">
-        {!windowed && canDetach() && (
+        {!windowed && filesFrame.canDetach() && (
           <span class={`files-grip${dragOut ? " dragging" : ""}`} aria-hidden="true" title={tFiles("files.drag_out_tree")} onPointerDown={startGrip}>
             ⠿{dragOut ? " Loslassen bündelt Baum und Dateien in einem Fenster" : ""}
           </span>
@@ -165,7 +167,7 @@ export function FilesSidebar({
             setView("tree");
           }}
         />
-        {!windowed && canDetach() && (
+        {!windowed && filesFrame.canDetach() && (
           <button
             type="button"
             class="files-detach"
@@ -186,7 +188,7 @@ export function FilesSidebar({
       )}
       {identity && (
         <div class="files-identity dim" title={identity.root} data-tip={identity.root} data-testid="files-identity">
-          {identity.kind === "session" ? "Worktree der Session" : "Projektordner"} · {filesFrame().projectTail(identity.root, 2)}
+          {identity.kind === "session" ? "Worktree der Session" : "Projektordner"} · {filesFrame.projectTail(identity.root, 2)}
           {identity.branch ? ` · ${identity.branch}` : ""}
         </div>
       )}
@@ -210,7 +212,7 @@ export function FilesSidebar({
                     {tab.path.split("/").pop()}
                     {tab.sha ? ` @${tab.sha.slice(0, 7)}` : ""}
                   </Chip>
-                  {!windowed && canDetach() && (
+                  {!windowed && filesFrame.canDetach() && (
                     <button
                       type="button"
                       class="files-tab-popout"

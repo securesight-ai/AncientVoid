@@ -6,15 +6,16 @@ import { AutomationDetail } from "./AutomationDetail.tsx";
 import { ExternalJobsSection } from "./ExternalJobsSection.tsx";
 import { AutomationList } from "./AutomationList.tsx";
 import { TempSessionCard } from "./TempSessionCard.tsx";
-import { ClientContext, automationsFrame, useClient, useHubStatus } from "../application/frame.ts";
+import { ClientContext, useAutomationsFrame, useClient, useHubStatus } from "../application/frame-context.ts";
 import { REASON_LABEL, STATE_LABEL } from "../domain/labels.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { tAutomations } from "../i18n.ts";
 
 export function AutomationsPane() {
   const [host, setHost] = useState<string | null>(null);
+  const automationsFrame = useAutomationsFrame();
   const { hosts } = useHubStatus();
-  const api = useMemo(() => automationsFrame().api.forHost(host), [host]);
+  const api = useMemo(() => automationsFrame.api.forHost(host), [host]);
   return <div>
     <label>{tAutomations("automations.execution_host")}<select value={host ?? ""} onChange={e => setHost(e.currentTarget.value || null)}>
       <option value="">{tAutomations("automations.this_host")}</option>{hosts.filter(h => !h.self).map(h => <option key={h.hostId} value={h.hostId}>{h.label ?? h.hostId} · {h.state}</option>)}
@@ -24,6 +25,7 @@ export function AutomationsPane() {
 }
 
 function AutomationsHostPane({ host }: { host: string | null }) {
+  const automationsFrame = useAutomationsFrame();
   const api = useClient();
   const [automations, setAutomations] = useState<AutomationInfo[] | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -49,10 +51,10 @@ function AutomationsHostPane({ host }: { host: string | null }) {
   useEffect(() => {
     let alive = true;
     let timer: ReturnType<typeof setInterval> | undefined;
-    void automationsFrame().cache.key(api.automationsScope).then(key => {
+    void automationsFrame.cache.key(api.automationsScope).then(key => {
       if (!alive) return;
       setCacheKey(key);
-      const cached = automationsFrame().cache.read(key);
+      const cached = automationsFrame.cache.read(key);
       if (cached) { setAutomations(cached.list); setAt(cached.at); }
       let pending = false;
       const tick = async () => {
@@ -63,7 +65,7 @@ function AutomationsHostPane({ host }: { host: string | null }) {
           if (!alive) return;
           const fetchedAt = new Date().toISOString();
           setAutomations(list); setAt(fetchedAt); setOnline(true); setReadError("");
-          automationsFrame().cache.write(key, { at: fetchedAt, list, histories: automationsFrame().cache.read(key)?.histories ?? [] });
+          automationsFrame.cache.write(key, { at: fetchedAt, list, histories: automationsFrame.cache.read(key)?.histories ?? [] });
         } catch (err) {
           if (alive) { setOnline(false); setReadError(err instanceof Error ? err.message : "Abruf fehlgeschlagen"); }
         } finally { pending = false; }

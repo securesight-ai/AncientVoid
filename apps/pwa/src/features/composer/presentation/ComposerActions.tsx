@@ -1,7 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { Button } from "../../../shared/ui/index.ts";
 import type { ComposerAttachment } from "../application/ports.ts";
-import { renderAttachmentPicker, renderShelfButton } from "../application/frame.ts";
+import { useComposerFrame } from "../application/frame-context.ts";
 import { SourceChips, SourcePreviewNote } from "./SourceChips.tsx";
 import { WandGlyph } from "./WandGlyph.tsx";
 import { tComposer } from "../i18n.ts";
@@ -22,6 +22,7 @@ export function ComposerActions(props: {
   enhance: () => void;
   extraActions?: ComponentChildren;
 }) {
+  const composerFrame = useComposerFrame();
   const {
     value,
     project,
@@ -46,7 +47,7 @@ export function ComposerActions(props: {
       <div class="composer-actions">
         {attachments && onAttachmentsChange && (
           <span class="composer-attachments">
-            {renderAttachmentPicker({
+            {composerFrame.shell.renderAttachmentPicker({
               attachments,
               onChange: onAttachmentsChange,
               ...(disabled !== undefined ? { disabled } : {}),
@@ -54,7 +55,7 @@ export function ComposerActions(props: {
             })}
           </span>
         )}
-        {renderShelfButton({ ...(disabled !== undefined ? { disabled } : {}) })}
+        {composerFrame.shell.renderShelfButton({ ...(disabled !== undefined ? { disabled } : {}) })}
         {value !== "" && (
           <Button
             icon

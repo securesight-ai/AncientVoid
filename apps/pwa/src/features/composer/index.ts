@@ -1,5 +1,8 @@
+import type { ComponentChildren, VNode } from "preact";
+import { h } from "preact";
 import type { ComposerClient, ComposerShell } from "./application/ports.ts";
-import { resetComposerShell, wireComposerShell } from "./application/frame.ts";
+import type { ComposerFrame } from "./application/frame.ts";
+import { ComposerFrameContext } from "./application/frame-context.ts";
 import type { Http } from "../../shared/session/http.ts";
 import { createComposerHttpClient } from "./infrastructure/api.ts";
 import {
@@ -32,19 +35,26 @@ export interface ComposerFeature {
   leseVerlauf: typeof leseVerlauf;
   verlaufAuffrischen: typeof verlaufAuffrischen;
   verlaufErweitern: typeof verlaufErweitern;
+  /** Setzt den Frame dieser App-Instanz für alle Komponenten des Moduls darunter. */
+  Provider: (props: { children?: ComponentChildren }) => VNode;
+  frame: ComposerFrame;
 }
 
 export function createComposerFeature(deps: ComposerFeatureDeps): ComposerFeature {
-  resetComposerShell();
-  wireComposerShell(deps.shell, () => createComposerHttpClient(deps.http), {
-    leseVerlauf,
-    verlaufAuffrischen: (sessionId, ereignisse) => verlaufAuffrischen(sessionId, ereignisse as never),
-    verlaufErweitern,
-    loadSelectedWorkflow,
-    rememberedSkill,
-    saveSelectedSkill,
-    saveSelectedWorkflow,
-  });
+  const frame: ComposerFrame = {
+    shell: deps.shell,
+    createClient: () => createComposerHttpClient(deps.http),
+    stores: {
+      leseVerlauf,
+      verlaufAuffrischen: (sessionId, ereignisse) => verlaufAuffrischen(sessionId, ereignisse as never),
+      verlaufErweitern,
+      loadSelectedWorkflow,
+      rememberedSkill,
+      saveSelectedSkill,
+      saveSelectedWorkflow,
+    },
+  };
+  const Provider = ({ children }: { children?: ComponentChildren }) => h(ComposerFrameContext.Provider, { value: frame }, children) as VNode;
   return {
     Composer,
     SkillPicker,
@@ -55,5 +65,7 @@ export function createComposerFeature(deps: ComposerFeatureDeps): ComposerFeatur
     leseVerlauf,
     verlaufAuffrischen,
     verlaufErweitern,
+    Provider,
+    frame,
   };
 }

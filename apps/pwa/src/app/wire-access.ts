@@ -10,8 +10,8 @@ import { appHttp } from "../shared/session/http.ts";
 
 export function wireAccessFeature(opts: {
   copyPath: (text: string) => Promise<boolean>;
-}): void {
-  createAccessFeature({
+}): ReturnType<typeof createAccessFeature> {
+  return createAccessFeature({
     api: createAccessHttpClient(appHttp),
     copy: { copyPath: opts.copyPath },
     shell: { sessionHash },
