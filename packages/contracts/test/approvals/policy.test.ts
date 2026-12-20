@@ -196,4 +196,14 @@ describe("policy table — Dark Fabric Child-Admission (EPIC-P96 T96.3, ADR-0143
     expect(policyFor("fabric.control", "agent:mcp")).toBe("deny");
     expect(policyFor("fabric.control", "bridge:s1")).toBe("deny");
   });
+
+  it("fabric.create: nur der Mensch legt ein Fabric-Projekt an (T96.14, PM96-1)", () => {
+    expect(policyFor("fabric.create", "handy")).toBe("allow");
+    for (const label of ["agent:mcp", "bridge:s1", "fleet:host", "companion:x", "display:wall"]) {
+      expect(policyFor("fabric.create", label), label).toBe("deny");
+    }
+    // Öffentliches loops.start und die interne Child-Admission bleiben unberührt.
+    expect(policyFor("loops.start", "agent:mcp")).toBe("deny");
+    expect(POLICY_OPERATIONS.filter((op) => fabricChildPolicyFor(op, { fabricEnabled: true, parentActive: true, projectAllowed: true }) === "allow")).toEqual(["fabric.childAdmit"]);
+  });
 });

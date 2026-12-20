@@ -41,7 +41,11 @@ export function operationOf(method: string, url: string, body: unknown): PolicyO
   // Lesen ist eine eigene Operation mit dem Allow-Set des bisherigen generischen `read`.
   if (path.startsWith("/api/swarms")) return method === "GET" || method === "HEAD" ? "swarm.read" : "swarm.manage";
   // EPIC-P96 T96.11: Fabric-Observability — Lesen breit, Stop/Resume/Cancel nur Mensch.
-  if (path.startsWith("/api/fabric")) return method === "GET" || method === "HEAD" ? "fabric.read" : "fabric.control";
+  // T96.14: Anlegen (`POST /api/fabric/projects`) ist eine eigene Operation, ebenfalls nur Mensch.
+  if (path.startsWith("/api/fabric")) {
+    if (method === "GET" || method === "HEAD") return "fabric.read";
+    return method === "POST" && path.replace(/\/+$/, "") === "/api/fabric/projects" ? "fabric.create" : "fabric.control";
+  }
 
   // EPIC-P75 (ADR-0097): Sprachausgabe — Status wie Synthese sind die Fläche
   // eines Menschen; Agenten/Flotte/Displays beschallen den Dienst nicht.

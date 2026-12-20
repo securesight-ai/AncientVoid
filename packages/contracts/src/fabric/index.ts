@@ -21,6 +21,7 @@ export {
 } from "./common.ts";
 
 export { ProjectSpec, ProjectTarget } from "./project.ts";
+export { FabricMeasurementLabel, FabricProjectIntent, IntentFactory, IntentTask } from "./intent.ts";
 export { Evidence, EvidenceResult } from "./evidence.ts";
 export {
   FactoryContract,
