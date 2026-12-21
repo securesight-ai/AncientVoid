@@ -23,7 +23,7 @@ export interface StatsSessions {
 }
 
 /** Die Swarm-Liste hinter den Task-Statistiken. */
-export interface StatsSwarmStore {
+interface StatsSwarmStore {
   list(): Swarm[];
 }
 
