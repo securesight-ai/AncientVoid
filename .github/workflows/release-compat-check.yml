@@ -1,0 +1,38 @@
+# EPIC-P116 — Verträglichkeit von Hand prüfen (VoidWarden und Echoes), ohne Tag und ohne Kanal zu ändern.
+# Nutzt wie release-promote das Secret ECHOES_READ_TOKEN (nur lesen); zeigt, ob Echoes wirklich gelesen werden kann.
+# Konvention im Repo: Actions per SHA.
+name: release-compat-check
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: "Commit mit gebautem Artefakt release-<sha> (Pflicht)"
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  compat:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SHA: ${{ inputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Artefakt holen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::sha muss 40 Hex-Zeichen haben"; exit 1; }
+          run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=release-$SHA&per_page=1" --jq '[.artifacts[]|select(.expired==false)][0].workflow_run.id')"
+          [ -n "$run_id" ] && [ "$run_id" != null ] || { echo "::error::kein Artefakt release-$SHA"; exit 1; }
+          gh run download "$run_id" -n "release-$SHA" -D release-in
+      - name: Verträglichkeit (mit Lesezugriff auf Echoes)
+        env:
+          GH_TOKEN: ${{ secrets.ECHOES_READ_TOKEN || github.token }}
+        run: node scripts/release/compat.mjs --manifest release-in/manifest.json --remote --out compat.json | tee -a "$GITHUB_STEP_SUMMARY"
