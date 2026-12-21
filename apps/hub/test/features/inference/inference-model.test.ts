@@ -36,9 +36,12 @@ describe("Inference-Modell-Routen (BUG-0258)", () => {
   const KEY = "e2e-geheimer-inferenz-key";
   const calls: Array<{ method: string; url: string; auth?: string; body?: unknown }> = [];
   let upstream: { status: number; json: unknown } = { status: 200, json: chatJson("angebunden") };
+  /** BUG-0436: der Dienst ist nicht einmal erreichbar (keine Verbindung, keine Antwort). */
+  let netError: Error | null = null;
 
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), "ancientvoid-inference-"));
+    netError = null;
     keyPath = join(dir, "evox2.key");
     await writeFile(keyPath, KEY, "utf8");
     const db = new HubDatabase(":memory:");
@@ -53,6 +56,7 @@ describe("Inference-Modell-Routen (BUG-0258)", () => {
                                   });
     calls.length = 0;
     const inferenceFetch = (async (url: string | URL, init: RequestInit = {}) => {
+      if (netError) throw netError;
       const headers = init.headers as Record<string, string> | undefined;
       calls.push({ method: init.method ?? "GET", url: String(url), ...(headers?.authorization ? { auth: headers.authorization } : {}), ...(init.body ? { body: JSON.parse(String(init.body)) } : {}) });
       return new Response(upstream.status === 200 ? JSON.stringify(upstream.json) : "{}", { status: upstream.status, headers: { "content-type": "application/json" } });
@@ -119,6 +123,32 @@ describe("Inference-Modell-Routen (BUG-0258)", () => {
     res = await app.inject({ method: "POST", url: "/api/inference/ask", headers: { authorization: `Bearer ${human}`, "content-type": "application/json" }, body: JSON.stringify({ text: "?" }) });
     expect(res.statusCode).toBe(502);
     expect(res.json().error).toContain("ohne Text");
+  });
+
+  it("BUG-0436: belegter Dienst und fehlende Verbindung sagen in einem Satz, was los ist", async () => {
+    const headers = { authorization: `Bearer ${human}`, "content-type": "application/json" };
+    await app.inject({ method: "PUT", url: "/api/settings/inference", headers, body: JSON.stringify({ url: "http://100.64.0.10:8100/v1", model: "halogen-qwen" }) });
+    // Belegt: der Dienst antwortet, aber mit 5xx — erreichbar, nur keine freie Kapazität.
+    upstream = { status: 502, json: {} };
+    let status = (await app.inject({ method: "GET", url: "/api/settings/inference", headers })).json();
+    expect(status.probe).toMatchObject({ ok: false });
+    expect(status.probe.detail).toBe("Modell auf 100.64.0.10:8100 meldet HTTP 502 — belegt oder überlastet; das Modell ist gerade nicht nutzbar.");
+    let res = await app.inject({ method: "POST", url: "/api/inference/ask", headers, body: JSON.stringify({ text: "?" }) });
+    expect(res.statusCode).toBe(502);
+    expect(res.json().error).toMatch(/meldet HTTP 502 — belegt oder überlastet; die Frage ist gerade nicht möglich\.$/);
+    expect(res.json().error).not.toMatch(/nicht erreichbar|fetch failed/);
+    // Weg: keine Verbindung, keine Antwort.
+    netError = new TypeError("fetch failed");
+    status = (await app.inject({ method: "GET", url: "/api/settings/inference", headers })).json();
+    expect(status.probe.detail).toMatch(/ist nicht erreichbar — keine Verbindung oder keine Antwort; das Modell ist gerade nicht nutzbar\.$/);
+    res = await app.inject({ method: "POST", url: "/api/inference/ask", headers, body: JSON.stringify({ text: "?" }) });
+    expect(res.statusCode).toBe(502);
+    expect(res.json().error).toMatch(/ist nicht erreichbar — keine Verbindung oder keine Antwort; die Frage ist gerade nicht möglich\.$/);
+    // Abweisend: 4xx ist ein Schlüssel- oder Modellproblem, kein Ausfall.
+    upstream = { status: 401, json: {} };
+    netError = null;
+    res = await app.inject({ method: "POST", url: "/api/inference/ask", headers, body: JSON.stringify({ text: "?" }) });
+    expect(res.json().error).toMatch(/lehnt den Schlüssel ab \(HTTP 401\); die Frage ist gerade nicht möglich\.$/);
   });
 
   it("ungültige Eingaben: PUT 400, Frage ohne Text 400", async () => {
