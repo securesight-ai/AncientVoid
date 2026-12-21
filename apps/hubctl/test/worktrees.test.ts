@@ -10,9 +10,9 @@ import { HubDatabase } from "../../hub/src/composition/db.ts";
 import { WorktreeManager, pruneWorktrees, scanWorktrees } from "../../hub/src/features/workspace/index.ts";
 import { TmuxRunner } from "@ancientvoid/workers";
 import { cwdInside, runWorktrees } from "../src/worktrees.ts";
-import { defaultWorkspaceIo } from "../../hub/src/features/workspace/index.ts";
+import { createNodeWorkspaceIo } from "../../hub/src/features/workspace/index.ts";
 
-const io = defaultWorkspaceIo();
+const io = createNodeWorkspaceIo(process.env);
 
 const kit = { createWorktrees: (root: string) => new WorktreeManager(root, io), pruneWorktrees, scanWorktrees, openDb: (path: string) => new HubDatabase(path) };
 

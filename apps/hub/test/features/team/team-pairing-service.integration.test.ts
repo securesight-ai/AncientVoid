@@ -6,7 +6,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { loadOrCreateTeamIdentity } from "../../../src/features/team/application/identity.ts";
 import type { TeamTlsMaterial } from "../../../src/features/team/application/link.ts";
-import { TeamPairingService } from "../../../src/features/team/presentation/team-pairing-service.ts";
+import { TeamPairingService } from "../../../src/features/team/application/pairing-flow.ts";
+import { createNodeTeamClock } from "../../../src/features/team/infrastructure/node-io.ts";
+import { createNodeTeamPins } from "../../../src/features/team/infrastructure/team-pins.ts";
 
 const io = defaultTeamIo();
 
@@ -39,8 +41,8 @@ describe("EPIC-P83 T83.3 — Kopplungsdienst (AC-P83-2)", () => {
   });
 
   it("vollständige Kopplung: Einladung → Beitritt → Codes → beide Bestätigungen → Pin gespeichert", async () => {
-    const serviceA = new TeamPairingService({ io, dataDir: join(root, "a"), material: a, pairPort: 0, transport: pairingTransport });
-    const serviceB = new TeamPairingService({ io, dataDir: join(root, "b"), material: b, pairPort: 0, transport: pairingTransport });
+    const serviceA = new TeamPairingService({ io, pins: createNodeTeamPins(join(root, "a")), clock: createNodeTeamClock(), material: a, pairPort: 0, transport: pairingTransport });
+    const serviceB = new TeamPairingService({ io, pins: createNodeTeamPins(join(root, "b")), clock: createNodeTeamClock(), material: b, pairPort: 0, transport: pairingTransport });
     // 1. A legt die Einladung an (Text; das Fenster öffnet den Kopplungsserver).
     const { inviteText, joined } = await serviceA.openInvitation("Nordlicht");
     expect(inviteText.startsWith("avteam1.")).toBe(true);
@@ -78,8 +80,8 @@ describe("EPIC-P83 T83.3 — Kopplungsdienst (AC-P83-2)", () => {
   });
 
   it("fehlender Faktor: dreimal falscher Code B schließt die Eingabe ab — kein Pin", async () => {
-    const serviceA = new TeamPairingService({ io, dataDir: join(root, "a2"), material: a, pairPort: 0, transport: pairingTransport });
-    const serviceB = new TeamPairingService({ io, dataDir: join(root, "b2"), material: b, pairPort: 0, transport: pairingTransport });
+    const serviceA = new TeamPairingService({ io, pins: createNodeTeamPins(join(root, "a2")), clock: createNodeTeamClock(), material: a, pairPort: 0, transport: pairingTransport });
+    const serviceB = new TeamPairingService({ io, pins: createNodeTeamPins(join(root, "b2")), clock: createNodeTeamClock(), material: b, pairPort: 0, transport: pairingTransport });
     const { inviteText, joined } = await serviceA.openInvitation("Test");
     expect((await serviceB.joinFromInvite(inviteText, "B")).ok).toBe(true);
     await joined;

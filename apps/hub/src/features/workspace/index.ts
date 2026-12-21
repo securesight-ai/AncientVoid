@@ -2,6 +2,8 @@
  * EPIC-P106 T106.41 (PR 3/3) — Workspace-Feature: Projekte, Main-Sync, Worktree/Checkout/Runtime.
  * D4: genau ein Parameter, Felder Pflicht. index exportiert nur Composition-Bedarf.
  * EPIC-P112 T112.21: WorkspaceIo als Parameter (node:* hinter Ports).
+ * EPIC-P112 T112.133: Die Prozessumgebung hängt am WorkspaceIo (Pflichtfeld `env`);
+ * gelesen wird sie nur in composition/workspace.ts.
  */
 import type { FastifyInstance } from "fastify";
 import type { MainSyncSettingsApi, WorkspaceApi, WorkspaceProjectsApi } from "./application/api.ts";
@@ -13,22 +15,16 @@ import {
   ensureProjectDir,
   isProjectPathAllowed,
 } from "./infrastructure/projects.ts";
-import { createNodeWorkspaceIo } from "./infrastructure/node-io.ts";
 import { registerMainSyncSettingsRoutes } from "./presentation/main-sync.routes.ts";
 import { registerProjectCreateRoute } from "./presentation/project-create.routes.ts";
 import { registerWorkspaceRoutes } from "./presentation/workspace.routes.ts";
 import type { WorkspaceRouteDeps } from "./presentation/route-deps.ts";
 import { createPreviewTicketCodec } from "./infrastructure/preview-tickets.ts";
 
-/** Node-Implementierung des I/O-Ports; die Composition reicht sie durch. */
-export function defaultWorkspaceIo(): WorkspaceIo {
-  return createNodeWorkspaceIo();
-}
-
 /** D4: Deps-Typ im selben File wie die Fabrik; mainSync null = Settings-Routen 501. */
 export interface WorkspaceDeps {
   mainSync: MainSyncSettingsService | null;
-  /** Datei-/Prozess-I/O — infrastructure liefert `createNodeWorkspaceIo()`. */
+  /** Datei-/Prozess-I/O samt Prozessumgebung — infrastructure liefert `createNodeWorkspaceIo(env)`. */
   io: WorkspaceIo;
 }
 
@@ -81,6 +77,8 @@ export {
   originRemoteUrl,
 } from "./application/main-sync-git.ts";
 export { WorktreeManager } from "./infrastructure/worktree.ts";
+/** Node-Implementierung des I/O-Ports für eine Prozessumgebung — die Composition reicht sie durch. */
+export { createNodeWorkspaceIo } from "./infrastructure/node-io.ts";
 export {
   canonicalCheckout,
   checkoutState,

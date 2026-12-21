@@ -13,6 +13,6 @@ export interface WirePromptsInput {
   io?: PromptsIo;
 }
 
-export function wirePrompts(input: WirePromptsInput = {}): { io: PromptsIo } {
-  return createPromptsFeature({ io: input.io ?? defaultPromptsIo() });
+export function wirePrompts(input: WirePromptsInput = {}): { io: PromptsIo; env: NodeJS.ProcessEnv } {
+  return createPromptsFeature({ io: input.io ?? defaultPromptsIo(), env: process.env });
 }

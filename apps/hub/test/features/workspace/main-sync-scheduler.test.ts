@@ -9,9 +9,9 @@ import { MainSyncScheduler, WorktreeManager, type MainSyncSchedulerNotice } from
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { execFileAsync, commit, mkProject, advanceOrigin, settings, countingFetch, fakeCandidate, idleAdapter } from "./main-sync-scheduler.support.ts";
-import { defaultWorkspaceIo } from "../../../src/features/workspace/index.ts";
+import { createNodeWorkspaceIo } from "../../../src/features/workspace/index.ts";
 
-const io = defaultWorkspaceIo();
+const io = createNodeWorkspaceIo(process.env);
 describe("EPIC-P67 T67.5 — MainSyncScheduler: Takt, Modi, Entprellen", () => {
   let base: string;
   let out: string;

@@ -36,7 +36,7 @@ import {
   checkoutState,
   CheckoutLeaseStore,
   classifyFetchError,
-  defaultWorkspaceIo,
+  createNodeWorkspaceIo,
   fetchMainBranch,
   gateManifest,
   MainSyncEngine,
@@ -62,7 +62,7 @@ import {
  * (Lease-Generation, Setup-Journal, OperationStore-Gedächtnis).
  */
 function testWorkspaceCollaborators(db: HubDatabase, events: EventLog): SessionCollaborators["workspace"] {
-  const io = defaultWorkspaceIo();
+  const io = createNodeWorkspaceIo(process.env);
   const services = new ServiceSupervisor(createSqliteServiceRows(db), events, events.directory(), io);
   const manifestApprovals = new ManifestApprovalStore(createSqliteManifestApprovals(db));
   return {

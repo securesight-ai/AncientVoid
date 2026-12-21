@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import type { SessionsService as SessionManager } from "../../../src/features/sessions/application/sessions-service.ts";
-import { createSwarmSessionPort } from "../../../src/features/swarm/presentation/index.ts";
+import { createSwarmSessionPort } from "../../../src/features/swarm/infrastructure/swarm-session-port.ts";
 
 // Koordinator-Pläne > 4 KiB lagert der EventStore als Blob aus; der Port muss den Volltext liefern,
 // sonst endet jeder längere Plan als plan_unreadable (Swarm „AncientVoid-Homepage“, 02.12.).
