@@ -413,8 +413,8 @@ Entscheidungstore bleiben offen), Doku-Pflege.
 - [ ] **T000.55 — P103 Rahmen A und Leitstand am Gerät.**
   (Herkunft: [EPIC-P103](EPIC-P103-rahmen-a-leitstand.md))
   Handy, Tablet und PC: Handy-Dock Start · Dateibaum · ＋ · Terminal · Mehr
-  (Nutzerentscheid 21.12.2026), Mehr-Sheet in den Gruppen Sessions · Agenten ·
-  Wissen · System · Konto, Status-Pille geöffnet (Verbindung, Flotte, Freigaben, Glocke),
+  (Nutzerentscheid 21.12.2026), Mehr-Sheet in den Gruppen Agenten ·
+  Wissen · System · Konto (ohne Sessions-Knopf), Status-Pille geöffnet (Verbindung, Flotte, Freigaben, Glocke),
   Session-Kopf in drei Zeilen mit „Steuern“-Blatt und Menü in Gruppen; Swarm
   mit offener Rückfrage aus der Übersicht beantworten; Automation anlegen und
   aktivieren. Beleg: Datum, Geräte, Urteil.
