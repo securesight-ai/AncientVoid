@@ -15,7 +15,7 @@ import type { SessionKernelPorts } from "./session-kernel-ports.ts";
 export function wireSessionProjection(k: SessionKernelPorts, calls: SessionKernelCalls, host: SessionRuntimeHost, control: SessionKernelControl, opts: SessionsOptions) {
   const { store, repo, logger, metrics, collaborators, artifacts } = k;
   const { live, usageByAdapter } = k.state;
-  const { get, list, persist, emitSystem, emitEvents, setStatus } = calls;
+  const { get, list, require, persist, emitSystem, emitEvents, setStatus } = calls;
 
   const queries = new SessionQueries({
     repo, live, store, usageByAdapter,
@@ -44,7 +44,11 @@ export function wireSessionProjection(k: SessionKernelPorts, calls: SessionKerne
     openStopped: calls.openStopped,
   });
   const artifactsUC = new SessionArtifacts({ artifacts, live, store, collaborators, get, emitSystem, workdirOf: calls.workdirOf, appendCold: calls.appendCold });
-  const titlesUC = new SessionTitles({ titleModel: opts.aiTitles ?? undefined, store, persist, emitSystem, loggerWarn: (msg, fields) => logger.warn(msg, fields) });
+  const titlesUC = new SessionTitles({
+    titleModel: opts.aiTitles ?? undefined, store, persist, emitSystem, loggerWarn: (msg, fields) => logger.warn(msg, fields),
+    require, live: (sessionId) => live.get(sessionId), openStopped: (sessionId) => host.openStopped(sessionId),
+    chainWork: (sessionId, work) => host.queueFlow.chainWork(sessionId, work),
+  });
 
   const emitUC = new SessionEmit({
     store, repo, logger, metrics, usageByAdapter, artifacts, notificationsUC, artifactsUC, titlesUC,

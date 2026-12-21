@@ -285,7 +285,6 @@ export class SessionRuntime {
   }
   makeContext(session: LiveSession): AdapterContext { return this.parts.turnUC.makeContext(session); }
   emitEvents(session: LiveSession, emitted: EmittedEvent[]): Promise<void> { return this.parts.emitUC.emitEvents(session, emitted); }
-  async requestFocusTitle(sessionId: string): Promise<string | null> { return this.parts.titlesUC.requestFocusTitle(sessionId); }
   emitMainSyncBaseEvent(session: LiveSession, base: WorktreeBasis): Promise<void> {
     return this.parts.emitUC.emitMainSyncBaseEvent(session, base);
   }
