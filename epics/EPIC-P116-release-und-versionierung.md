@@ -82,6 +82,13 @@ dieselbe Datei (kopiert, nicht geteilt; Regel 7 in `AGENTS.md`):
 3. Echoes erlaubt Conventional Commits oder die Haus-Notation
    (`AGENTS.md:31`); ein Mapper liest beide.
 
+Verfeinerung 21.12.2026 (Beleg: erster Probelauf gegen `v0.1.0`): Eine Wächter-Datei, die nur
+Zeilen **hinzubekommt**, hebt mindestens Minor; verliert sie Zeilen (Entfernen, Umbenennen,
+geänderter Feldtyp), hebt sie Major. Ohne diese Unterscheidung wäre jeder Release ein Major,
+weil die Verträge laufend additiv wachsen. Die Prüfung ist bewusst konservativ: ein
+Kommentar, der wegfällt, zählt auch als Verlust. `release:version` nennt je Wächter-Datei,
+warum.
+
 Die Parser dafür gibt es: `features/release-notes/domain/notation.ts:5` in
 AncientVoid und `check:commits` in allen drei Repos.
 
