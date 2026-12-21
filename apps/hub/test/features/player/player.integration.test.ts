@@ -33,6 +33,9 @@ class FakeTransport implements CliampTransport {
     if (args[0] === "device" && args[1] === "list") return "* attrappe\n";
     throw new Error(`unbekannter Attrappen-Zweig: ${args.join(" ")}`);
   }
+  startDaemon(): void {
+    throw new Error("startDaemon ist aus (startDaemon: false) — die Brücke darf den Daemon nicht starten.");
+  }
   readonly okSent: string[][] = [];
   private lineCb: ((line: string) => void) | null = null;
   async stream(_args: string[], onLine: (line: string) => void): Promise<void> {

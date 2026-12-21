@@ -67,10 +67,16 @@ export function baseTag(explicit) {
   return tag;
 }
 
+/** Geänderte Wächter-Dateien zwischen zwei Ständen mit der Zahl entfernter Zeilen (für next() und die Verträglichkeitsprüfung). */
+export function guardChanges(from, to = "HEAD") {
+  return git("diff", "--numstat", `${from}..${to}`).split("\n").filter(Boolean)
+    .map((l) => { const [, deleted, ...name] = l.split("\t"); return { file: name.join("\t"), deleted: deleted === "-" ? 1 : Number(deleted) }; })
+    .filter((g) => GUARDS.some((re) => re.test(g.file)));
+}
+
 export function readRange(base) {
   const commits = git("log", "--first-parent", "--format=%H%x1f%s", `${base}..HEAD`).split("\n").filter(Boolean).map((l) => { const [sha, subject] = l.split("\x1f"); return { sha, subject }; });
-  const guards = git("diff", "--numstat", `${base}..HEAD`).split("\n").filter(Boolean).map((l) => { const [added, deleted, ...name] = l.split("\t"); return { file: name.join("\t"), added, deleted: deleted === "-" ? 1 : Number(deleted) }; }).filter((g) => GUARDS.some((re) => re.test(g.file))).map(({ file, deleted }) => ({ file, deleted }));
-  return { commits, guards };
+  return { commits, guards: guardChanges(base) };
 }
 
 function main() {

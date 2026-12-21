@@ -61,6 +61,21 @@ function streamProcess(
   });
 }
 
+/** BUG-0429: der Daemon überlebt den Hub wie die Worker (`keepWorkers`) — ohne Pipe, ohne eigenes Handle. */
+function startProcess(file: string, args: readonly string[], onExit: (code: number | null) => void): void {
+  const child = spawn(file, [...args], { stdio: "ignore" });
+  // Spawn-Fehler (nicht installiert) und Ende können beide kommen — gemeldet wird einmal.
+  let reported = false;
+  const report = (code: number | null) => {
+    if (reported) return;
+    reported = true;
+    onExit(code);
+  };
+  child.once("error", () => report(null));
+  child.once("exit", (code) => report(code));
+  child.unref();
+}
+
 export function createNodePlayerIo(): PlayerIo {
   return {
     readFileUtf8: (path) => readFile(path, "utf8"),
@@ -69,5 +84,6 @@ export function createNodePlayerIo(): PlayerIo {
     },
     runProcess,
     streamProcess,
+    startProcess,
   };
 }
