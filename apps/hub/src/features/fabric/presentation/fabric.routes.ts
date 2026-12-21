@@ -48,6 +48,15 @@ export function registerFabricRoutes(app: FastifyInstance, service: FabricApi | 
     return view;
   });
 
+  // T96.14 S6m: Messspur-Rollup (Zeit, Versuche, Kosten/Tokens nur wo gemeldet — sonst null).
+  app.get("/api/fabric/projects/:id/metrics", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!service?.metrics) return reply.code(501).send({ error: "Fabric ist auf diesem Hub nicht eingerichtet." });
+    const { id } = req.params as { id: string };
+    const metrics = service.metrics(id);
+    if (!metrics) return reply.code(404).send({ error: "Fabric-Projekt unbekannt." });
+    return { projectId: id, ...metrics };
+  });
+
   app.post("/api/fabric/projects/:id/stop", async (req: FastifyRequest, reply: FastifyReply) => {
     if (!service) return reply.code(501).send({ error: "Fabric ist auf diesem Hub nicht eingerichtet." });
     const { id } = req.params as { id: string };

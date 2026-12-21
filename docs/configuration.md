@@ -201,7 +201,7 @@ arbeitet dann ohne Menschen bis zum Merge. Ohne diesen Abschnitt ist alles aus.
 - Journal der Läufe: `<dataDir>/dark/`. Ist es beschädigt, startet und merged
   nichts, bis ein Mensch es repariert; `GET /api/dark-factory` nennt die Zeile.
 - **Fabric (ADR-0143):** Projektzustand/DAG unter Fabric-Store; API
-  `/api/fabric`, CLI `hubctl fabric`. Child-Admission und `fabric.childAdmit`
+  `/api/fabric` (Anlegen `POST /api/fabric/projects` mit `Idempotency-Key`, Messspur `GET /api/fabric/projects/:id/metrics`), CLI `hubctl fabric create|metrics|list|status|stop|resume|cancel`. Child-Admission und `fabric.childAdmit`
   bleiben eng (kein öffentliches `loops.start` für Agent/Bridge).
 - Nur auf POSIX-Hosts; das Projekt braucht `gh` mit Anmeldung und `origin`.
   Auf dem Ziel-Repo bleibt Branch-Protection Pflicht.

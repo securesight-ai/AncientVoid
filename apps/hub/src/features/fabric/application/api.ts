@@ -1,3 +1,4 @@
+import type { ProjectMetrics } from "../domain/metrics.ts";
 import type {
   CaptureStatus,
   FabricProjectIntent,
@@ -27,6 +28,7 @@ export interface FabricApi {
   stop(projectId: string, at: string): FabricControlResult;
   resume(projectId: string, at: string): FabricControlResult;
   cancel(projectId: string, at: string): FabricControlResult;
+  metrics?(projectId: string): ProjectMetrics | null;
   create?(input: { intent: FabricProjectIntent; idempotencyKey: string; at: string }): Promise<FabricCreateResult>;
   setCaptureSync?(
     projectId: string,

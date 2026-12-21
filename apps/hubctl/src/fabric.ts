@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import type { FabricProjectSummary, FabricProjectView } from "@ancientvoid/contracts";
 import { api } from "./api.ts";
 import { t } from "./i18n/index.ts";
@@ -51,8 +53,39 @@ export function formatFabricStatus(view: FabricProjectView): string[] {
   return lines;
 }
 
+interface FabricMetricsBody {
+  projectId: string;
+  tasks: { taskId: string; attempts: number; queueMs: number | null; runMs: number | null; outcome: string | null; costUsd: number | null; tokensEst: number | null }[];
+  totals: { tasks: number; attempts: number; verified: number; runMs: number | null; costUsd: number | null; tokensEst: number | null; humanInterventions: number; dispatchFailures: number };
+}
+
+const known = (v: number | null, unit = ""): string => (v === null ? "—" : `${v}${unit}`);
+
+/** Rein, für Tests: Messspur. Unbekannte Werte erscheinen als „—“, nie als 0. */
+export function formatFabricMetrics(m: FabricMetricsBody): string[] {
+  const t = m.totals;
+  const lines = [
+    `${m.projectId}  tasks=${t.tasks} verified=${t.verified} attempts=${t.attempts} run=${known(t.runMs, "ms")} cost=${known(t.costUsd, "$")} tokens~=${known(t.tokensEst)} human=${t.humanInterventions} dispatch-fehler=${t.dispatchFailures}`,
+  ];
+  for (const k of m.tasks) {
+    lines.push(`  ${k.taskId}  ${k.outcome ?? "offen"}  attempts=${k.attempts} queue=${known(k.queueMs, "ms")} run=${known(k.runMs, "ms")} cost=${known(k.costUsd, "$")} tokens~=${known(k.tokensEst)}`);
+  }
+  return lines;
+}
+
 export async function runFabric(args: string[]): Promise<void> {
   const [sub, id] = args;
+  if (sub === "create") {
+    // hubctl fabric create <auftrag.json> [idempotency-key] — der Hub bestimmt ID und Basis-SHA, nie der Client.
+    const [, file, keyArg] = args;
+    if (!file || args.length > 3) usage();
+    const intent: unknown = JSON.parse(readFileSync(file, "utf8"));
+    const key = keyArg ?? `hubctl-${randomUUID()}`;
+    const view = await api<FabricProjectView>("/api/fabric/projects", { method: "POST", body: JSON.stringify(intent), headers: { "idempotency-key": key } });
+    console.log(`idempotency-key: ${key}`);
+    for (const line of formatFabricStatus(view)) console.log(line);
+    return;
+  }
   if (!sub || args.length > 2) usage();
 
   if (sub === "list") {
@@ -67,6 +100,12 @@ export async function runFabric(args: string[]): Promise<void> {
   if (sub === "status" || sub === "show") {
     const view = await api<FabricProjectView>(`/api/fabric/projects/${encodeURIComponent(id)}`);
     for (const line of formatFabricStatus(view)) console.log(line);
+    return;
+  }
+
+  if (sub === "metrics") {
+    const body = await api<FabricMetricsBody>(`/api/fabric/projects/${encodeURIComponent(id)}/metrics`);
+    for (const line of formatFabricMetrics(body)) console.log(line);
     return;
   }
 

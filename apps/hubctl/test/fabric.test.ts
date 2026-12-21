@@ -75,3 +75,17 @@ describe("hubctl fabric formatters (T96.11)", () => {
     expect(lines.some((l) => l.includes("factory factory-a"))).toBe(true);
   });
 });
+
+describe("formatFabricMetrics (T96.14 S6m)", () => {
+  it("unbekannte Werte erscheinen als —, nie als 0", async () => {
+    const { formatFabricMetrics } = await import("../src/fabric.ts");
+    const lines = formatFabricMetrics({
+      projectId: "project-demo",
+      tasks: [{ taskId: "t1", attempts: 1, queueMs: 0, runMs: 300000, outcome: "verified", costUsd: null, tokensEst: null }],
+      totals: { tasks: 1, attempts: 1, verified: 1, runMs: 300000, costUsd: null, tokensEst: null, humanInterventions: 0, dispatchFailures: 0 },
+    });
+    expect(lines[0]).toContain("cost=— tokens~=—");
+    expect(lines[1]).toContain("run=300000ms");
+    expect(lines[1]).toContain("cost=—");
+  });
+});
