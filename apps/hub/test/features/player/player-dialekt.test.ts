@@ -43,7 +43,7 @@ class DaemonTransport implements CliampTransport {
   readonly antwort2 = { version: 2, id: "cliamp", ok: true, snapshot: { state: "stopped", track: { title: "attrappe" } } };
   private lineCb: ((line: string) => void) | null = null;
 
-  async json(args: string[]): Promise<unknown> {
+  async json(args: string[], _opts?: { timeoutMs?: number; stdin?: string }): Promise<unknown> {
     this.jsonAufrufe.push(args);
     if (this.tot) throw new Error(NICHT_UNTER_WEGS);
     if (args[1] === "capabilities") return this.protokoll === 3 ? faehigkeiten : { version: 2, ok: true, result: [{ name: "play" }, { name: "queue.list" }] };
@@ -57,14 +57,14 @@ class DaemonTransport implements CliampTransport {
     if (this.tot) throw new Error(NICHT_UNTER_WEGS);
   }
 
-  async text(args: string[]): Promise<string> {
+  async text(args: string[], _opts?: { timeoutMs?: number }): Promise<string> {
     if (args[0] === "device" && args[1] === "list") return "* default\n";
     throw new Error(`unbekannter Attrappen-Zweig: ${args.join(" ")}`);
   }
 
-  startDaemon(): void {}
+  startDaemon(_onExit: (code: number | null) => void): void {}
 
-  async stream(args: string[], onLine: (line: string) => void): Promise<void> {
+  async stream(args: string[], onLine: (line: string) => void, _signal?: AbortSignal): Promise<void> {
     this.stromThemen.push(args);
     this.lineCb = onLine;
     await new Promise<void>(() => undefined);
@@ -263,6 +263,20 @@ describe("Mundart-Transport: cliamp 3 unter den Namen von 2.4.1 (BUG-0437)", () 
     // Und zurück (etwa nach einem Pin auf 2.4.1): der nächste Zustand sagt es.
     t.protokoll = 2;
     expect(await bridge.state()).toBe(t.antwort2.snapshot);
+    bridge.stop();
+  });
+
+  it("ein Protokoll, das niemand hier spricht, bleibt sichtbar — die Lehre aus diesem Fehler", async () => {
+    // Ein künftiges cliamp 4: die Antworten haben weder `snapshot` und `result` noch die Gruppen von 3.
+    class FremdTransport extends DaemonTransport {
+      override async json(args: string[], opts?: { timeoutMs?: number; stdin?: string }): Promise<unknown> {
+        if (args[1] === "capabilities") return { protocol: 4, methods: [{ name: "wiedergabe.start" }], topics: [] };
+        if (args[1] === "state") return { wiedergabe: { zustand: "halt" } };
+        return super.json(args, opts);
+      }
+    }
+    const bridge = await brücke(mitCliampDialekt(new FremdTransport()));
+    expect(bridge.status()).toMatchObject({ status: "running", capabilities: [], detail: "cliamp antwortet, meldet aber keine Operation — die Brücke kennt die Gestalt seiner Antworten nicht." });
     bridge.stop();
   });
 

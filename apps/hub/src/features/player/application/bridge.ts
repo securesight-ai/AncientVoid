@@ -74,7 +74,15 @@ export class PlayerBridge {
     this.capabilities.clear();
     for (const c of (caps as { result?: { name: string }[] }).result ?? []) this.capabilities.add(c.name);
     const device = await this.checkDevice();
-    this.statusCache = { status: "running", capabilities: [...this.capabilities], device };
+    // BUG-0437: cliamp antwortete in Protokoll 3, und „running“ ohne eine einzige Operation war das stille
+    // Bild. Meldet ein antwortendes cliamp nichts, was die Brücke kennt, sagt sie das — auch für ein Protokoll 4.
+    const leer = this.capabilities.size === 0;
+    this.statusCache = {
+      status: "running",
+      capabilities: [...this.capabilities],
+      device,
+      ...(leer ? { detail: "cliamp antwortet, meldet aber keine Operation — die Brücke kennt die Gestalt seiner Antworten nicht." } : {}),
+    };
     return this.statusCache;
   }
 

@@ -153,6 +153,20 @@ describe("PlayerBridge — Störfälle (P104 Premortem)", () => {
     bridge.stop();
   });
 
+  it("BUG-0437: meldet ein antwortendes cliamp keine einzige Operation, bleibt das sichtbar — nicht „running“ ohne alles", async () => {
+    const t = new FakeTransport();
+    t.capabilities = []; // ein Protokoll, das die Brücke nicht kennt, sieht von außen so aus
+    const bridge = new PlayerBridge({ io: defaultPlayerIo(), transport: t, dataDir: await dataDir() });
+    await bridge.start();
+    expect(bridge.status()).toEqual({
+      status: "running",
+      capabilities: [],
+      device: "none",
+      detail: "cliamp antwortet, meldet aber keine Operation — die Brücke kennt die Gestalt seiner Antworten nicht.",
+    });
+    bridge.stop();
+  });
+
   it("AC-P104-3: leere Geräteliste → „kein Audioausgang“, der Abspielbefehl endet sichtbar im Fehler", async () => {
     const t = new FakeTransport();
     t.deviceListText = "";
