@@ -19,6 +19,8 @@ export interface PlayerBridgeDeps {
   onEvent?: (event: PlayerEvent) => void;
   startDaemon?: boolean;
   restartDelayMs?: number;
+  /** BUG-0429: wie lange die Brücke nach dem Start auf die Antwort des Daemons wartet. */
+  daemonWaitMs?: number;
   loadPollMs?: number;
   loadWaitMs?: number;
   /** Datei-I/O — infrastructure liefert `createNodePlayerIo()`. */
@@ -210,23 +212,54 @@ export class PlayerBridge {
   }
 
   /** AC-P104-1: einmal mit Backoff, der zweite Fehlversuch bleibt sichtbar — kein Endlos-Neustart. */
-  private async restartDaemonOnce(_why: string): Promise<boolean> {
+  private async restartDaemonOnce(why: string): Promise<boolean> {
     if (this.deps.startDaemon === false) {
       this.statusCache = { status: "unavailable", capabilities: [], device: "ok", detail: "Daemon-Start nicht freigeschaltet — cliamp läuft nicht." };
       return false;
     }
     await new Promise((r) => setTimeout(r, this.deps.restartDelayMs ?? 1000));
-    try {
-      await this.deps.transport.ok(["--daemon"]);
-    } catch (err) {
-      this.deps.log?.("warn", `cliamp-Neustart (Daemon) fehlgeschlagen: ${String(err).slice(0, 200)}`);
-    }
-    if (await this.probe()) {
-      await this.refresh();
-      return true;
-    }
+    if (await this.startDaemon(why)) return true;
     this.statusCache = { status: "unavailable", capabilities: [], device: "ok", detail: `cliamp nicht erreichbar — ein Neustart mit Backoff, zweiter Fehlversuch: sichtbar.` };
     return false;
+  }
+
+  /**
+   * BUG-0429 (Issue #1551): `cliamp --daemon` ist der Daemon selbst und beendet sich nicht — gestartet
+   * heißt hier: er antwortet auf `remote state`. Endet der Prozess vor der Antwort (nicht installiert,
+   * Exit ≠ 0), ist das ein Fehlstart und wird sofort sichtbar; Exit 0 ohne Antwort wartet bis zur Frist.
+   */
+  private async startDaemon(why: string): Promise<boolean> {
+    let exit: number | null | undefined;
+    let up = false;
+    try {
+      this.deps.transport.startDaemon((code) => {
+        exit ??= code;
+        if (up && code !== 0) this.deps.log?.("warn", `cliamp-Daemon endete (${why}) mit Exit ${code ?? "Fehler"}.`);
+      });
+    } catch (err) {
+      this.deps.log?.("warn", `cliamp-Neustart (Daemon) fehlgeschlagen (${why}): ${String(err).slice(0, 200)}`);
+      return false;
+    }
+    const waitMs = this.deps.daemonWaitMs ?? 10_000;
+    if (!(await this.waitUntilUp(() => exit, waitMs))) {
+      const reason = exit === undefined ? `keine Antwort innerhalb von ${Math.round(waitMs / 1000)} s` : `Prozess endete mit Exit ${exit ?? "Fehler"}`;
+      this.deps.log?.("warn", `cliamp-Neustart (Daemon) fehlgeschlagen (${why}): ${reason}`);
+      return false;
+    }
+    up = true;
+    await this.refresh();
+    return true;
+  }
+
+  /** Wartet, bis der Daemon antwortet — oder gibt auf: Fehlstart (Prozess endete vor der Antwort) oder Frist abgelaufen. */
+  private async waitUntilUp(exit: () => number | null | undefined, waitMs: number): Promise<boolean> {
+    const deadline = Date.now() + waitMs;
+    while (!(await this.probe())) {
+      const code = exit();
+      if ((code !== undefined && code !== 0) || Date.now() >= deadline) return false;
+      await new Promise((r) => setTimeout(r, 200));
+    }
+    return true;
   }
 
   private startPump(): void {

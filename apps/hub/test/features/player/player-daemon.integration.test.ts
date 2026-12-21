@@ -3,7 +3,7 @@
 // neu auf; scheitert auch der zweite Versuch, bleibt der Player sichtbar
 // „nicht verfügbar", und kein Ereignis geht still verloren (PM104-1, K7).
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -15,9 +15,20 @@ const daemon = fileURLToPath(new URL("../../fixtures/cliamp-daemon.mjs", import.
 describe("player bridge daemon supervision (AC-P104-1)", () => {
   let dir = "";
   let stateFile = "";
+  /** pid des Vordergrund-Attrappendaemons (BUG-0429) — der überlebt `bridge.stop()`, also räumen wir ihn ab. */
+  let foregroundPid = 0;
 
   afterEach(async () => {
     delete process.env.AV_TEST_CLIAMP_STATE;
+    delete process.env.AV_TEST_CLIAMP_FOREGROUND;
+    if (foregroundPid) {
+      try {
+        process.kill(foregroundPid, "SIGKILL");
+      } catch {
+        /* schon beendet */
+      }
+      foregroundPid = 0;
+    }
     if (dir) await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
@@ -52,4 +63,34 @@ describe("player bridge daemon supervision (AC-P104-1)", () => {
     expect(bridge.status().detail).toBeTruthy();
     bridge.stop();
   });
+
+  // BUG-0429 (Issue #1551): `cliamp --daemon` ist der Daemon selbst und beendet sich nicht (cliamp 2.4.1:
+  // „run headless, serving IPC"). Die Brücke darf nicht auf seinen Exit warten — sonst greift nach 10 s
+  // die Frist und killt den laufenden Daemon. Die Attrappe bleibt hier wie das echte cliamp im Vordergrund.
+  it("BUG-0429: `--daemon` bleibt im Vordergrund — die Brücke wartet auf die Antwort, nicht auf den Exit", async () => {
+    dir = await mkdtemp(join(tmpdir(), "ancientvoid-bug0429-"));
+    stateFile = join(dir, "cliamp-state.json");
+    process.env.AV_TEST_CLIAMP_STATE = stateFile;
+    process.env.AV_TEST_CLIAMP_FOREGROUND = "1";
+    const warnings: string[] = [];
+    const bridge = new PlayerBridge({
+      io: defaultPlayerIo(),
+      transport: createCliampTransport(daemon, defaultPlayerIo()),
+      dataDir: dir,
+      restartDelayMs: 100,
+      log: (level, msg) => {
+        if (level === "warn") warnings.push(msg);
+      },
+    });
+    await bridge.start();
+    expect(bridge.status().status).toBe("running");
+    // Der Daemon lebt noch: die Brücke hat ihn nicht als „zu langsam“ erschlagen. (Der Status allein
+    // beweist das nicht — in der Attrappe ist „erreichbar“ eine Datei, die ein Kill nicht entfernt.)
+    const { pid } = JSON.parse(await readFile(stateFile, "utf8")) as { pid: number };
+    expect(pid).toBeGreaterThan(0);
+    expect(() => process.kill(pid, 0)).not.toThrow();
+    foregroundPid = pid;
+    expect(warnings).toEqual([]);
+    bridge.stop();
+  }, 30_000);
 });
