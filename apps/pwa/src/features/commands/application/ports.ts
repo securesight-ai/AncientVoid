@@ -2,6 +2,15 @@
 
 import type { CommandsListPage } from "../domain/list-page.ts";
 
+/** Kopie aus app/workspace/content.ts (EPIC-P112 T112.146): Kachelinhalt, wie das Raster ihn oeffnet. */
+type OpenContent =
+  | { kind: "page"; page: "settings" | "media" | "analyse" | "pc" | "status" | "vault" | "swarms" | "fabric" | "automationen" | "statistics" | "terminal" | "releasenotes" | "pentest" | "mockups"; vaultFile?: string; vaultTab?: "wissen"; statTab?: "hosts" | "metriken" | "inferenz" | "evaluation"; hash?: string }
+  | { kind: "session"; tab: "chat" | "verlauf" | "bericht" | "diff" | "graph" | "git" | "datei" | "forge" | "suche" | "code" | "umgebung"; file?: string; code?: { path: string; line: number | null }; seq?: number; seqAt?: number }
+  | { kind: "file"; target: string; path: string; sha?: string }
+  | { kind: "search" }
+  | { kind: "browser" }
+  | { kind: "devices" };
+
 export type CommandsFieldId =
   | "reply"
   | "new_prompt"
@@ -75,7 +84,7 @@ export interface CommandsClient {
 export type OpenContentRef = {
   sessionId: string;
   hostId?: string;
-  content?: Record<string, unknown> & { kind: string };
+  content?: OpenContent;
 };
 
 /** Port: Route/Kontext/Quellen/Shortcuts — kein Feature→app-/shared-Import außer Allowlist. */

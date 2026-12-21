@@ -3,12 +3,34 @@ import type { FilesApi, FilesStateStore } from "./ports.ts";
 import type { FilesBasket } from "./basket.ts";
 import type { FilesOpenRequests } from "./open-requests.ts";
 
+/** Kopie aus app/workspace/content.ts (EPIC-P112 T112.146): Kachelinhalt, wie das Raster ihn oeffnet. */
+type OpenContent =
+  | { kind: "page"; page: "settings" | "media" | "analyse" | "pc" | "status" | "vault" | "swarms" | "fabric" | "automationen" | "statistics" | "terminal" | "releasenotes" | "pentest" | "mockups"; vaultFile?: string; vaultTab?: "wissen"; statTab?: "hosts" | "metriken" | "inferenz" | "evaluation"; hash?: string }
+  | { kind: "session"; tab: "chat" | "verlauf" | "bericht" | "diff" | "graph" | "git" | "datei" | "forge" | "suche" | "code" | "umgebung"; file?: string; code?: { path: string; line: number | null }; seq?: number; seqAt?: number }
+  | { kind: "file"; target: string; path: string; sha?: string }
+  | { kind: "search" }
+  | { kind: "browser" }
+  | { kind: "devices" };
+
 type OpenContentRef = {
   sessionId: string;
   hostId?: string;
-  content?: Record<string, unknown> & { kind: string };
+  content?: OpenContent;
 };
-type PopoutTarget = Record<string, unknown> & { kind: string };
+/** Kopie aus app/windows/protocol.ts (EPIC-P112 T112.146): Fensterziel, wie die Fensterliste es fuehrt. */
+type PopoutTarget =
+  | { kind: "session"; sessionId: string; hostId?: string }
+  | { kind: "changes" | "files" | "report" | "forge" | "search" | "environment"; sessionId: string; hostId?: string }
+  | { kind: "queue" }
+  | { kind: "nyx" }
+  | { kind: "tool"; page: "settings" | "media" | "analyse" | "pc" | "status" | "vault" | "swarms" | "fabric" | "automationen" | "statistics" | "terminal" | "releasenotes" | "pentest" | "mockups" }
+  | { kind: "graph"; sessionId: string; hostId?: string }
+  | { kind: "file"; sessionId?: string; project?: string; path: string; hostId?: string }
+  | { kind: "vault"; path?: string }
+  | { kind: "browser"; sessionId: string; hostId?: string }
+  | { kind: "device" }
+  | { kind: "filetree" };
+
 type PopoutResult = "opened" | "focused" | "blocked";
 export type DropPoint = { left: number; top: number };
 /** Was die Dateiansichten vom Hub-Stand lesen. */
