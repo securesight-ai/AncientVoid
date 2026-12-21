@@ -8,7 +8,7 @@ name: ci
 
 # Das freie Runner-Kontingent gehört den Release-Zweigen (Eigentümer, 21.12.2026): die volle CI samt e2e läuft auf
 # `release/**` (Push und PR dorthin); für PRs nach main bleibt nur das schlanke Gate. Dauerläufe auf main sind aus
-# (release-artifact: nur noch Release-Zweige und von Hand, pipeline-sync: stündlich).
+# (release-artifact: nur noch Release-Zweige und von Hand, pipeline-sync bleibt, ein kleiner Takt).
 on:
   push:
     branches: ["release/**"]
