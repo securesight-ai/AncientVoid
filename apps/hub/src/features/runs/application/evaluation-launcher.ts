@@ -46,6 +46,8 @@ async function interruptions(io: RunsIo, scratch: string, series: string): Promi
 }
 
 export interface EvaluationLauncherDeps {
+  /** Datenverzeichnis des Hubs — Presets, Journale und Logs liegen unter `<dataDir>/evaluation`. */
+  dataDir: string;
   /** Datei- und Prozess-I/O dieser Instanz. */
   io: RunsIo;
   /** Umgebung des Messlauf-Runners; der Launcher ergänzt sie um Ursprung und Token des Presets. */
@@ -56,8 +58,8 @@ export interface EvaluationLauncherDeps {
 }
 
 /** Ein Launcher je Hub-Instanz: der Kindprozess, der aktive Lauf und der Start-Schutz leben im Aufruf, nie im Modul. */
-export function createEvaluationLauncher(dataDir: string, deps: EvaluationLauncherDeps): RunsLauncher {
-  const { io, env, clock, ids, log } = deps;
+export function createEvaluationLauncher(deps: EvaluationLauncherDeps): RunsLauncher {
+  const { dataDir, io, env, clock, ids, log } = deps;
   const directory = io.join(dataDir, "evaluation");
   let child: RunsChild | null = null;
   let active: string | null = null;

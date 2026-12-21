@@ -21,8 +21,8 @@ describe("EvaluationLauncher (T112.124)", () => {
   it("zwei Instanzen lesen jeweils ihr eigenes Verzeichnis über ihr eigenes I/O", async () => {
     const one = counted();
     const two = counted();
-    const a = createEvaluationLauncher("/daten/eins", { ...quiet, io: one.io });
-    const b = createEvaluationLauncher("/daten/zwei", { ...quiet, io: two.io });
+    const a = createEvaluationLauncher({ ...quiet, dataDir: "/daten/eins", io: one.io });
+    const b = createEvaluationLauncher({ ...quiet, dataDir: "/daten/zwei", io: two.io });
     expect(await a.list()).toEqual({ presets: [], runs: [] });
     expect(one.dirs).toEqual(["/daten/eins/evaluation"]);
     expect(two.dirs).toEqual([]);
@@ -80,8 +80,8 @@ describe("EvaluationLauncher.start (T112.142)", () => {
       appended, log,
       spawned: () => spawned,
       emit: (event: "error" | "close", value: unknown) => { (listeners[event] as (value: unknown) => void)?.(value); },
-      launcher: () => createEvaluationLauncher("/daten", {
-        io, env: { PATH: "/bin" },
+      launcher: () => createEvaluationLauncher({
+        dataDir: "/daten", io, env: { PATH: "/bin" },
         clock: { nowMs: () => 1_700_000_000_000, nowIso: () => "2023-11-14T22:13:20.000Z" },
         ids: { newId: () => "0123456789abcdef" },
         log: (message, error) => { log.push([message, error]); },
