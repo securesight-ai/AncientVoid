@@ -12,6 +12,7 @@ import {
   type InferenceGateSnapshot,
 } from "@ancientvoid/contracts";
 import type { InferenceGateView, InferenceKeyReader, InferenceSettings, InferenceSources } from "../application/ports.ts";
+import { DienstAntwortFehler, dienstSatz, dienstZustand, hostOf, type ModellDienstZustand } from "../domain/modell-dienst.ts";
 
 const SnapshotQuery = z.object({
   id: z.string().min(1).max(80),
@@ -104,15 +105,21 @@ function registerInferenceModelRoutes(app: FastifyInstance, deps: { settings: In
     const v = view();
     if (!v.url || !v.model) return { bound: false, url: v.url, model: v.model, probe: null };
     let probe: { ok: boolean; detail?: string };
+    // BUG-0436: Die Probe sagt in einem Satz, was los ist — belegt (5xx), abweisend (4xx) oder
+    // nicht erreichbar — statt „HTTP 502“ oder „fetch failed“. Die Karte zeigt diesen Satz.
+    // Der Modellname steht in der Karte schon davor — hier stört er nur.
+    const url: string = v.url;
+    const satz = (zustand: ModellDienstZustand) => dienstSatz("Modell", null, hostOf(url), zustand, "das Modell ist gerade nicht nutzbar");
     try {
       const res = await doFetch(new URL("models", `${v.url.replace(/\/$/, "")}/`).href, {
         headers: { ...(v.apiKeyFile ? { authorization: `Bearer ${await deps.readKey(v.apiKeyFile) ?? ""}` } : {}) },
         signal: AbortSignal.timeout(2_000),
       });
-      probe = res.ok ? { ok: true } : { ok: false, detail: `HTTP ${res.status}` };
+      probe = res.ok ? { ok: true } : { ok: false, detail: satz({ art: "antwortet", status: res.status }) };
     } catch (err) {
-      const detail = err instanceof Error ? err.message.split("\n")[0] : "Dienst nicht erreichbar";
-      probe = detail ? { ok: false, detail } : { ok: false };
+      const zustand = dienstZustand(err);
+      const detail = zustand ? satz(zustand) : err instanceof Error ? err.message.split("\n")[0] : "";
+      probe = { ok: false, ...(detail ? { detail } : {}) };
     }
     return { bound: true, url: v.url, model: v.model, probe };
   });
@@ -141,14 +148,17 @@ function registerInferenceModelRoutes(app: FastifyInstance, deps: { settings: In
         body: JSON.stringify({ model: v.model, messages: [{ role: "user", content: body.data.text }], max_tokens: 1024, stream: false }),
         signal: AbortSignal.timeout(120_000),
       });
-      if (!res.ok) throw new Error(`Modell HTTP ${res.status}`);
+      if (!res.ok) throw new DienstAntwortFehler(res.status);
       const json = z.object({ choices: z.array(z.object({ message: z.object({ content: z.union([z.string(), z.null()]) }) })).min(1), usage: z.object({ prompt_tokens: z.number().nullable().optional(), completion_tokens: z.number().nullable().optional() }).nullish() }).parse(await res.json());
       const answer = (json.choices[0]?.message.content ?? "").slice(0, INFERENCE_ANSWER_MAX_CHARS);
       if (!answer.trim()) throw new Error("Modell antwortete ohne Text");
       return { model: v.model, answer, tokens: json.usage ? { prompt: json.usage.prompt_tokens ?? null, completion: json.usage.completion_tokens ?? null } : null, ms: Date.now() - started };
     } catch (err) {
       const reason = err instanceof Error ? (err.message.split("\n")[0] ?? "").slice(0, 120) : "Fehler";
-      return reply.code(502).send({ error: `Inferenz nicht erreichbar (${reason})` });
+      // BUG-0436: Ein Ausfall des Dienstes bekommt den Satz (belegt, abweisend oder nicht erreichbar) —
+      // „Inferenz nicht erreichbar“ war falsch, solange der Dienst nur 502 meldete. Alles andere bleibt der Grund.
+      const zustand = dienstZustand(err);
+      return reply.code(502).send({ error: zustand ? dienstSatz("Modell", v.model, hostOf(v.url), zustand, "die Frage ist gerade nicht möglich") : `Frage nicht möglich: ${reason}` });
     }
   });
 }

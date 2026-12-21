@@ -120,3 +120,35 @@ it("Tracker: Raten entstehen erst über den zweiten Poll derselben Quelle", asyn
   assert.ok((snap.totals?.window?.prefillTokS ?? 0) > 0, "zweiter Poll: Rate aus Zähler-Delta");
   assert.ok((snap.live?.decodeTokS ?? 0) > 0, "Gemeldete Gegenwerte bleiben sichtbar");
 });
+
+it("Tracker: BUG-0436 — eine Warnung je Zustandswechsel statt je Abruf, und der Satz sagt, was los ist", async () => {
+  const a = attrappen();
+  let erreichbar = false;
+  const warnungen: string[] = [];
+  const infos: string[] = [];
+  const tracker = createInferenceTracker(
+    {
+      ...a.deps,
+      httpGet: async () => (erreichbar ? { status: 200, ok: true, text: async () => llm1 } : { status: 404, ok: false, text: async () => "" }),
+      logger: { info: (m) => infos.push(m), warn: (m) => warnungen.push(m), error() {} },
+    },
+    [{ id: "weg", kind: "llamacpp", url: "http://tot/elsewhere", label: "evox2 · halogen" }],
+    { storeFile: "r.jsonl", windowHours: 24 },
+  );
+  for (let i = 0; i < 5; i++) await tracker.tickNow();
+  const status = tracker.sources().quellen[0]!.status;
+  assert.equal(status.ok, false);
+  assert.match(status.error, /^Modell-Dienst „evox2 · halogen“ auf tot antwortet mit HTTP 404; Messwerte sind gerade nicht verfügbar\.$/, `Satz statt roher Meldung: ${JSON.stringify(status)}`);
+  assert.equal(warnungen.length, 1, `eine Warnung nach fünf Fehlabrufen erwartet, erhalten: ${JSON.stringify(warnungen)}`);
+  assert.ok(warnungen[0]!.includes(status.error), "die Warnung trägt denselben Satz wie die Quellenliste");
+
+  erreichbar = true;
+  await tracker.tickNow();
+  assert.equal(tracker.sources().quellen[0]!.status.ok, true);
+  assert.ok(infos.some((m) => m.includes("wieder erreichbar")), `Comeback gemeldet: ${JSON.stringify(infos)}`);
+
+  erreichbar = false;
+  await tracker.tickNow();
+  await tracker.tickNow();
+  assert.equal(warnungen.length, 2, "der zweite Ausfall wird erneut einmal gemeldet");
+});

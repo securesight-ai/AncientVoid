@@ -5,6 +5,7 @@ import type { DeltaBook } from "../domain/prom.ts";
 import { assertStrataShape, strataReading } from "../domain/strata.ts";
 import { createRequestStore, type RequestStore } from "./store.ts";
 import { perfOf } from "../domain/perf.ts";
+import { DienstAntwortFehler, dienstSatz, dienstZustand, hostOf } from "../domain/modell-dienst.ts";
 
 /**
  * EPIC-P79 T79.2: Tracker — pollt die konfigurierten Engines, hält den
@@ -54,11 +55,15 @@ type Quelle = {
   reading: EngineReading | null;
   sampledAt: string | null;
   status: { ok: true } | { ok: false; error: string };
+  /** Abrufe in Folge ohne Antwort des Dienstes — die Warnung kommt zum Wechsel, nicht je Abruf. */
+  fehlerSeit: number;
 };
 
 const HISTORY_LIMIT = 120;
 const REQUEST_LIMIT = 12;
 const HINWEIS_LIMIT = 8;
+/** BUG-0436: Erinnerung an einen Ausfall im Journal alle fünf Minuten (bei 2 s Takt), nicht je Abruf. */
+const ERINNERUNG_TAKTE = 150;
 
 export function createInferenceTracker(
   deps: InferenceTrackerDeps,
@@ -84,6 +89,7 @@ export function createInferenceTracker(
     reading: null,
     sampledAt: null,
     status: { ok: true },
+    fehlerSeit: 0,
   }));
   let timer: ReturnType<typeof setInterval> | null = null;
 
@@ -102,7 +108,7 @@ export function createInferenceTracker(
         setTimeout(() => verwerf(new Error(`${url}: keine Antwort in ${timeoutMs} ms`)), timeoutMs).unref?.();
       });
       const res = await Promise.race([deps.httpGet(url, { headers }), frist]);
-      if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
+      if (!res.ok) throw new DienstAntwortFehler(res.status);
       return res.text();
     };
     if (q.kind === "strata") {
@@ -148,13 +154,24 @@ export function createInferenceTracker(
           q.reading = reading;
           q.sampledAt = deps.now().toISOString();
           q.status = { ok: true };
+          if (q.fehlerSeit > 0) deps.logger.info(`inference: ${q.id} — wieder erreichbar`);
+          q.fehlerSeit = 0;
           if (reading.features.perRequest && reading.requests.length) {
             // Quellename an jeder Zeile: Perzentile und Protokoll bleiben pro Engine.
             await store.add(reading.requests.map((r) => ({ ...r, source: q.id })));
           }
         } catch (err) {
-          q.status = { ok: false, error: err instanceof Error ? err.message : String(err) };
-          deps.logger.warn(`inference: ${q.id} — ${q.status.error}`);
+          // BUG-0436: ein Satz statt „fetch failed“ — und eine Warnung zum Zustandswechsel (dann alle
+          // fünf Minuten eine Erinnerung) statt eine je Abruf; die Liste führt den Satz jederzeit.
+          const zustand = dienstZustand(err);
+          const folge = "Messwerte sind gerade nicht verfügbar";
+          const grund = err instanceof Error ? err.message : String(err);
+          q.status = {
+            ok: false,
+            error: zustand ? dienstSatz("Modell-Dienst", q.label, hostOf(q.url), zustand, folge) : `Modell-Dienst „${q.label}“ auf ${hostOf(q.url)}: ${grund} — ${folge}`,
+          };
+          q.fehlerSeit += 1;
+          if (q.fehlerSeit === 1 || q.fehlerSeit % ERINNERUNG_TAKTE === 0) deps.logger.warn(`inference: ${q.id} — ${q.status.error}`);
         }
       }
     },
