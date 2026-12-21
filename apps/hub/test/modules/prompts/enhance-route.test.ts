@@ -43,7 +43,7 @@ async function setup(chat: (body: { messages: { role: string; content: string }[
     registry,
     auth: { tokens, enforceTailnetIdentity: false },
     projectRoots: [root],
-    assistantModel: { url: "http://127.0.0.1:9/v1", model: "qwen3-coder", fetch: fakeFetch },
+    assistantModel: { url: "http://127.0.0.1:9/v1", model: "qwen3-coder" }, promptsFetch: fakeFetch,
   }));
   cleanups.push(async () => {
     await app.close().catch(() => undefined);

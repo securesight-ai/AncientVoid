@@ -77,7 +77,10 @@ export interface PromptsRouteDeps {
   io: PromptsIo;
   /** Prozessumgebung der CLI-One-Shots — die Composition reicht sie aus dem Feature durch. */
   env: NodeJS.ProcessEnv;
-  assistantModel: LocalRewriteModel | undefined;
+  /** Netzfunktion des lokalen Modells (enhance, Skill-Urteil) — gebunden in der Composition. */
+  fetch: typeof fetch;
+  /** Modell-Ort und Schlüssel; die Netzfunktion kommt als eigene Abhängigkeit (`fetch`). */
+  assistantModel: Pick<LocalRewriteModel, "url" | "model" | "apiKey"> | undefined;
   registry: PromptsAdapterRegistry;
   settings: { get(key: string): string | null | undefined; set(key: string, value: string): void } | undefined;
   dataDir: string | undefined;
@@ -119,6 +122,7 @@ export function registerPromptsRoutes(app: FastifyInstance, deps: PromptsRouteDe
     registry,
     settings: settingsStore,
     dataDir,
+    fetch,
     assistantModel,
     catalogRootFor,
   } = deps;
@@ -130,7 +134,7 @@ export function registerPromptsRoutes(app: FastifyInstance, deps: PromptsRouteDe
         url: assistantModel.url,
         model: assistantModel.model,
         ...(assistantModel.apiKey ? { apiKey: assistantModel.apiKey } : {}),
-        ...(assistantModel.fetch ? { fetch: assistantModel.fetch } : {}),
+        fetch,
       }
     : undefined;
   const registrationOf = (adapter: string) => {

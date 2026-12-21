@@ -59,7 +59,7 @@ describe("text commands (T9.2/T9.3)", () => {
       const { messages } = JSON.parse(String(init?.body)) as { messages: { content: string }[] };
       return new Response(JSON.stringify({ choices: [{ message: { content: `KORRIGIERT: ${messages[1]!.content}` } }] }), { status: 200 });
     }) as unknown as typeof fetch;
-    app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry, approvals, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], assistantModel: { url: "http://llm/v1", model: "lokal", fetch: fetchFake } }));
+    app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry, approvals, auth: { tokens, enforceTailnetIdentity: false }, projectRoots: [dir], assistantModel: { url: "http://llm/v1", model: "lokal", fetch: fetchFake }, promptsFetch: fetchFake }));
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:mcp").token;
     kiosk = tokens.issue("companion:fixture", [KIOSK_COMPANION_CAPABILITY]).token;

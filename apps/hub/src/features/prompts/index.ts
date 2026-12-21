@@ -16,11 +16,13 @@ export interface PromptsFeatureDeps {
   io: PromptsIo;
   /** Prozessumgebung der CLI-One-Shots (dsh, pi) — die Composition bindet die Prozessumgebung. */
   env: NodeJS.ProcessEnv;
+  /** Netzfunktion des lokalen Modells — die Composition bindet die globale `fetch`. */
+  fetch: typeof fetch;
 }
 
 /** D4: genau ein Parameter. */
-export function createPromptsFeature(deps: PromptsFeatureDeps): { io: PromptsIo; env: NodeJS.ProcessEnv } {
-  return { io: deps.io, env: deps.env };
+export function createPromptsFeature(deps: PromptsFeatureDeps): PromptsFeatureDeps {
+  return { io: deps.io, env: deps.env, fetch: deps.fetch };
 }
 
 export type { PromptsIo } from "./application/ports.ts";

@@ -50,7 +50,7 @@ export function registerCoreRoutes(app: FastifyInstance, deps: LiveDeps, w: AppW
     collectHealth: routeDeps.collectHealth as SystemRouteDeps["collectHealth"],
   });
   registerPromptsRoutes(app, {
-    ...wirePrompts(),
+    ...wirePrompts({ ...(routeDeps.promptsFetch ? { fetch: routeDeps.promptsFetch } : {}) }),
     assistantModel: routeDeps.assistantModel,
     registry: routeDeps.registry,
     settings: routeDeps.settings,

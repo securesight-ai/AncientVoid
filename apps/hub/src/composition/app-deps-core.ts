@@ -94,6 +94,8 @@ export interface AppDepsCore {
   /** EPIC-P75: fetch für die TTS-Routen; BUG-0258: fetch für die Inferenz-Modell-Routen — Tests injizieren hier einen Attrappen-Dienst. */
   ttsFetch?: typeof fetch;
   inferenceFetch?: typeof fetch;
+  /** T112.150: fetch des lokalen Modells der prompts-Routen (Enhance, Skill-Urteil) — Tests injizieren hier eine Attrappe; Production bindet `wirePrompts` die globale Funktion. */
+  promptsFetch?: typeof fetch;
   inference: InferenceTracker; // EPIC-P79 / ADR-0125 Token-Tempo
   /** BUG-0272 (ADR-0116): Pforte pro Modell-Endpoint — nur gesetzt, wenn
    * `inference.gate` konfiguriert ist. Die Route zeigt, wer auf Strata wartet. */
