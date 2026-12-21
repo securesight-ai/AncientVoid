@@ -88,13 +88,18 @@ export async function applyVariant(directory, path, { contents, mode }) {
   await snapshotWorkspace(directory);
 }
 
-async function gate(directory, command) {
+/**
+ * Lint oder Typecheck in der Arbeitskopie. Jeder Exit-Code des Werkzeugs ist ein Urteil: tsc 6
+ * endet mit 2, eslint mit 1. Ein Zeitlimit oder ein Werkzeug, das gar nicht startet, ist keins —
+ * dann bricht das Gate ab, statt ein stilles Urteil zu fällen.
+ */
+export async function gate(directory, command, timeoutMs = 180_000) {
   try {
-    await run("npm", ["run", command], { cwd: directory, timeout: 180_000, maxBuffer: 8 * 1024 * 1024 });
+    await run("npm", ["run", command], { cwd: directory, timeout: timeoutMs, maxBuffer: 8 * 1024 * 1024 });
     return { ok: true, output: "" };
   } catch (error) {
     const output = `${error.stdout ?? ""}${error.stderr ?? ""}`.replaceAll(directory, "<workspace>").slice(-2000);
-    if (error.code === 1 && !error.killed) return { ok: false, output };
+    if (typeof error.code === "number" && !error.killed) return { ok: false, output };
     throw error;
   }
 }

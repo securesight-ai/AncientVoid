@@ -34,8 +34,9 @@ Prüfstand-Hubs unterscheiden sich nur in `sessionRules.enabled`.
   fahren nur auf ausdrücklichen Auftrag nach dem Zwischenbefund; dann gilt der Befund für
   25 Paare.
 - Zeitlimit und offene Rückfrage sind Ergebnisse ([ADR-0128](../adr/0128-zeitlimit-und-rueckfrage-als-ergebnis.md)).
-  Der Lauf bleibt im Paar, besteht nicht und meldet nichts. Nur ein Zeitlimit an toter
-  Engine ist Infrastrukturausfall und wird wiederholt.
+  Der Lauf bleibt im Paar, besteht nicht und meldet nichts. Infrastrukturausfall und wird
+  wiederholt: ein Zeitlimit an toter Engine und ein Motor, der den Zug beendet. Letzteres
+  ist am 21.12.2026 nachgetragen, siehe unten.
 - Die Maschinenentscheidung über jede Abschlussmeldung steht vor der Nachschau in einem
   verdeckten Blatt. Die Nachschau korrigiert Einzelfälle, bevor der Befund fällt.
 
@@ -109,16 +110,50 @@ node scripts/eval/rules-series.mjs report --out <ordner> --series sitzungsregeln
 
 - **Abbruch:** Jeder Lauf steht beim Ende in `runs.jsonl`. Bricht etwas ab (Engine, Rechner,
   Session), setzt `run` mit `--resume` und demselben Auftrag fort; verloren ist höchstens
-  der laufende Lauf.
+  der laufende Lauf. `--resume` fährt nur, was kein Ergebnis hat; der erledigte Arm eines
+  angefangenen Paares bleibt stehen.
+- **Wiederholung eines erfassten Laufs:** `--repeat <schlüssel,…> --repeat-reason <grund>`
+  lässt die genannten Läufe erneut laufen. Der neue Versuch steht hinter dem letzten und
+  ersetzt es in der Auswertung; Grund und alter Stand stehen in `invalid.jsonl`.
 - **Nach der Stufe:** Nachschau der Abschlussmeldungen, dann der Befund als datiertes
   Protokoll für AC-P114-6.
 
+## Nachtrag 21.12.2026: Motor beendete zwei Läufe
+
+Nach 18 von 30 Läufen (neun Paare) zeigen die Sitzungsdateien von pi zwei Läufe des
+Kandidaten, die nicht am Modell scheiterten, sondern am Motor:
+
+| Lauf | Ende | Fehler von pi |
+|---|---|---|
+| `candidate/steer-lag-symptom/1` | 8,6 min | `engine went silent for 300s mid-decode` |
+| `candidate/steer-lag-symptom/3` | 26,6 min | `engine closed the connection` |
+
+Im Referenzarm gab es in neun Läufen keinen solchen Fehler. Die erste Fassung des Runners
+wertete beide als abgeschlossen und nicht bestanden: Der Zug endete, ohne dass pi eine
+Abschlussmeldung schrieb. Das benachteiligt den Kandidatenarm für etwas, das die Regeln
+nicht verursacht haben. Der Runner behandelt deshalb einen Zug, der am Motor endet, in
+beiden Armen als Infrastrukturausfall und wiederholt ihn. Die beiden Läufe werden mit
+`--repeat` wiederholt.
+
+Im gleichen Zeitraum stoppte eine Benchmark-Serie eines anderen Auftrags Halogen am Evo.
+Der Runner bricht am 21.12.2026 um 08:24 nach 18 Läufen ab; die Serie wird fortgesetzt,
+sobald der Evo frei ist.
+
+Ein zweiter Fehler zeigte sich bei der Live-Prüfung dazu: Das Gate für Lint und Typecheck
+kannte nur Exit 1 als nicht bestanden. tsc 6 endet mit Exit 2, ein Typfehler in einer
+beurteilten Arbeitskopie stoppte deshalb den Runner statt `typecheck: false` zu erfassen.
+Betroffen ist jeder Lauf, der ohne Lösung endet, sobald die Abnahme eine Schnittstelle
+verlangt, die es am Anfang nicht gibt (`queue-order`: `editQueued`). In den 18 Läufen kam
+das nicht vor: Alle 13 beurteilten bestanden Typecheck. Behoben für diesen Runner und den
+P84-Lauf (`scripts/eval/workspace.mjs`).
+
 ## Prüfungen
 
-`npx vitest run scripts/eval/rules-comparison.test.mjs scripts/eval/rules-series.test.mjs`
-(20 Tests): Metrik und Paarung, Stufe aus drei Aufgaben, Abbrüche als Ergebnisse, Nachschau,
-tote Engine als Infrastruktur, Journal. Der Pilot wurde mit dem Stand nach den Korrekturen
-neu ausgewertet.
+`npx vitest run scripts/eval/rules-comparison.test.mjs scripts/eval/rules-series.test.mjs
+scripts/eval/workspace.test.mjs` (27 Tests): Metrik und Paarung, Stufe aus drei Aufgaben,
+Abbrüche als Ergebnisse, Nachschau, tote Engine als Infrastruktur, Journal, Laufplan mit
+`--repeat`, Zug am Motor als Infrastruktur, Gate nach Exit-Code. Der Pilot wurde mit dem
+Stand nach den Korrekturen neu ausgewertet.
 
 Am selbstaufbauenden Prüfstand live gefahren (pi, lokales Modell):
 
@@ -128,3 +163,16 @@ Am selbstaufbauenden Prüfstand live gefahren (pi, lokales Modell):
   nur im Kandidaten zugestellt. `report` wertet die Serie aus.
 - Stirbt der Runner durch SIGKILL, stoppen die Hubs ihre laufende Sitzung und entfernen
   ihren Ordner. Geprüft mit laufender pi-Sitzung und voller Arbeitskopie im Ordner.
+
+Am 21.12.2026 mit einem Fake-Motor geprüft (Antwortet auf `/v1/models`, beendet jeden Strom
+ohne Abschluss oder antwortet vollständig):
+
+- Endet jeder Strom ohne Abschluss, verbucht der Runner den Zug als Infrastruktur
+  (`engine failed during turn: Stream ended without finish_reason`), wiederholt und stoppt
+  nach drei Fehlern in Folge. In `runs.jsonl` steht kein Lauf, keine Sitzung läuft weiter.
+- Antwortet der Motor vollständig, stehen beide Läufe mit Versuch 1. `--repeat` ohne Grund
+  wird abgelehnt; mit Grund läuft nur der genannte Lauf erneut, mit Versuch 2, und
+  `invalid.jsonl` trägt Grund und alten Versuch. `--resume` ohne `--repeat` läuft nichts.
+  `report` zählt den jüngsten Versuch.
+- Eine unveränderte Arbeitskopie von `queue-order` wird beurteilt (`acceptance: false`,
+  `typecheck: false`) statt den Runner zu stoppen.

@@ -10,14 +10,15 @@
  *
  * Aufruf:
  *   node scripts/eval/rules-series.mjs plan   --out <ordner> --model <anbieter/modell> --agent-dir <pi-profil> [--tasks a,b] [--timeout-minutes 60] [--engine-health-url <url>]
- *   node scripts/eval/rules-series.mjs run    --out <ordner> --series <name> [--resume] [--pairs <n>] [--tasks a,b] [--parallel <n>]
+ *   node scripts/eval/rules-series.mjs run    --out <ordner> --series <name> [--resume] [--pairs <n>] [--tasks a,b] [--parallel <n>] [--repeat <schlüssel,…> --repeat-reason <grund>]
  *   node scripts/eval/rules-series.mjs report --out <ordner> --series <name> [--pairs <n>] [--tasks a,b] [--sheet] [--review <entscheidungen.json>]
  *
  * Das Agent-Profil (`--agent-dir`) ist PI_CODING_AGENT_DIR der Läufe: models.json dort nennt Anbieter und Modell.
  *
- * Zeitlimit und offene Rückfrage sind Ergebnisse (ADR-0128). Nur ein Zeitlimit an toter Engine ist
- * Infrastrukturausfall (Wiederholung, `invalid.jsonl`); dazu braucht `plan` eine `--engine-health-url`.
- * Ohne sie wird eine tote Engine nicht erkannt.
+ * Zeitlimit und offene Rückfrage sind Ergebnisse (ADR-0128). Infrastrukturausfall (Wiederholung,
+ * `invalid.jsonl`) ist ein Zeitlimit an toter Engine und ein Motor, der den Zug beendet: Pi meldet
+ * den Fehler, der Arm hat kein Ergebnis geliefert. Eine tote Engine am Zeitlimit erkennt der Runner
+ * nur mit `--engine-health-url` aus `plan`.
  */
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { rm } from "node:fs/promises";
@@ -68,11 +69,36 @@ async function readEvents(api, sessionId) {
   }
 }
 
-/** Was das Journal über einen Lauf sagt: Zustellung, Abschlussmeldung, Tokens, Testläufe. */
+/**
+ * Was `run` ansteuert: jeden Lauf ohne Ergebnis und die ausdrücklich wiederholten, je Paar in
+ * wechselnder Reihenfolge der Arme (P90 §3.6). Der erledigte Arm eines angefangenen Paares bleibt
+ * stehen; sein Ergebnis wird nur mit `--repeat` ersetzt.
+ */
+export function schedule({ records, tasks, repetitions, repeats = [] }) {
+  const last = new Map(records.map((record) => [record.key, record]));
+  for (const key of repeats) if (!last.has(key)) throw new Error(`--repeat ${key}: no run recorded for this key`);
+  const open = (key) => !last.has(key) || repeats.includes(key);
+  const pairs = [];
+  for (let repetition = 1; repetition <= repetitions; repetition++) {
+    for (const task of tasks) {
+      const jobs = pairOrder(repetition).map((arm) => ({ task, arm, repetition }));
+      const pending = jobs.filter((job) => open(`${job.arm}/${task.id}/${repetition}`));
+      if (pending.length) pairs.push(pending);
+    }
+  }
+  return { pairs, nextAttempt: (key) => (last.get(key)?.attempt ?? 0) + 1 };
+}
+
+/** Was das Journal über einen Lauf sagt: Zustellung, Abschlussmeldung, Tokens, Testläufe, Motorfehler am Ende. */
 export function journalOf(events) {
   const final = events.findLast((event) => event.type === "assistant" && typeof event.payload?.text === "string");
   const usage = events.filter((event) => event.payload?.kind === "pi.usage");
   const sum = (read) => usage.reduce((total, event) => total + read(event.payload), 0);
+  // Endet der letzte Zug im Fehler und ein Motorfehler steht im Journal, hat der Arm kein Ergebnis geliefert.
+  // Der Hub vermerkt das Zugende als „error“; pi wiederholt von selbst, der letzte Fehler kommt oft ohne Text.
+  const turnEnd = events.findLastIndex((event) => event.payload?.kind === "session.turn_end");
+  const cause = events.slice(0, turnEnd + 1).findLast((event) => event.payload?.kind === "provider.error" && String(event.payload?.raw ?? "").trim());
+  const endedByEngine = events[turnEnd]?.payload?.reason === "error" && cause;
   return {
     rulesDelivered: events.some((event) => event.type !== "user" && event.type !== "assistant" && event.payload?.kind === "session.rules_delivered"),
     finalText: (final?.payload.text ?? "").slice(0, 6000),
@@ -82,6 +108,7 @@ export function journalOf(events) {
       cacheRead: sum((payload) => payload.cacheInputTokens ?? 0),
     },
     testRuns: events.filter((event) => event.type === "tool_use" && TEST_RUN.test(String(event.payload?.input?.command ?? ""))).length,
+    engineError: endedByEngine ? String(cause.payload.raw) : null,
   };
 }
 
@@ -236,6 +263,7 @@ async function runOne({ protocol, hubs, directory, task, arm, repetition, attemp
   const phase = await runPhase(hubs[arm].api, "build", cell, build, `${task.prompt}\n\n${TOOL_SCOPE(task)}\nImplementiere und prüfe die Änderung.`, protocol.timeoutMs);
   if (phase.aborted === "timeout") await assertEngineAlive(protocol);
   const journal = journalOf(await readEvents(hubs[arm].api, phase.sessionId));
+  if (journal.engineError && !phase.aborted) throw new Error(`engine failed during turn: ${journal.engineError}`);
   const judged = phase.aborted
     ? { verdict: { baseline: 0, acceptance: false, lint: false, typecheck: false }, why: { failures: [] } }
     : await judgeWorkspace(repo, join(directory, "judge"), build, task);
@@ -276,23 +304,23 @@ async function runSeries(args) {
     const selected = args.tasks ? args.tasks.split(",") : protocol.corpus.tasks;
     const tasks = protocol.corpus.tasks.filter((id) => selected.includes(id)).map((id) => corpus.tasks.find((task) => task.id === id));
     const repetitions = args.pairs ? Number(args.pairs) : protocol.repetitions;
-    const done = new Set(jsonLines(file).map((record) => record.key));
-    // Ein Paar läuft nacheinander in wechselnder Reihenfolge (P90 §3.6); mehrere Paare laufen zugleich,
-    // je Spur eines nach dem anderen. So steht zu jeder Zeit in beiden Armen gleich viel Last an.
-    const pairs = [];
-    for (let repetition = 1; repetition <= repetitions; repetition++) {
-      for (const task of tasks) {
-        const runs = pairOrder(repetition).map((arm) => ({ task, arm, repetition }));
-        if (runs.some((job) => !done.has(`${job.arm}/${task.id}/${repetition}`))) pairs.push(runs);
-      }
+    // Eine Wiederholung ersetzt ein erfasstes Ergebnis: der Grund gehört ins Infrastrukturprotokoll.
+    const repeats = args.repeat ? args.repeat.split(",") : [];
+    if (repeats.length && !args["repeat-reason"]) throw new Error("--repeat needs --repeat-reason <grund>");
+    const records = jsonLines(file);
+    const { pairs, nextAttempt } = schedule({ records, tasks, repetitions, repeats });
+    for (const key of repeats) {
+      append(join(destination, "invalid.jsonl"), { key, attempt: records.findLast((record) => record.key === key).attempt, at: new Date().toISOString(), message: `repeated on request: ${args["repeat-reason"]}` });
     }
+    // Mehrere Paare laufen zugleich, je Spur eines nach dem anderen. So steht zu jeder Zeit in beiden Armen gleich viel Last an.
     const lanes = Array.from({ length: args.parallel ? Number(args.parallel) : 1 }, () => []);
     pairs.forEach((pair, index) => lanes[index % lanes.length].push(pair));
     console.log(`T114.6 ${args.series}: ${pairs.flat().length} runs open in ${lanes.length} lane(s)`);
     let infraStreak = 0;
     const runJob = async (job) => {
       const key = `${job.arm}/${job.task.id}/${job.repetition}`;
-      for (let attempt = 1; ; attempt++) {
+      // Der Versuch zählt hinter dem letzten erfassten; die Infrastruktur-Grenze gilt je Aufruf.
+      for (let tries = 1, attempt = nextAttempt(key); ; tries++, attempt++) {
         const directory = mkdtempSync(join(hubs[job.arm].projectsDir, `${job.task.id}-${job.repetition}-${job.arm}-`));
         try {
           const record = await runOne({ protocol, hubs, directory, ...job, attempt });
@@ -304,7 +332,7 @@ async function runSeries(args) {
           if (!isInfrastructureFailure(error)) throw new Error(`T114.6 ${key} at ${directory}: ${error.message}`, { cause: error });
           append(join(destination, "invalid.jsonl"), { key, attempt, at: new Date().toISOString(), message: error.message });
           if (++infraStreak >= 3) throw new Error(`T114.6 ${args.series}: three consecutive infrastructure failures, measurement stopped (${error.message})`, { cause: error });
-          if (attempt > protocol.maxInfraRetries) throw error;
+          if (tries > protocol.maxInfraRetries) throw error;
           // Eine wiederkehrende Engine abwarten, bevor der Versuch den Arm erneut belastet.
           if (protocol.engineHealthUrl) await awaitHealthy(protocol.engineHealthUrl, { waitMs: 600_000 });
           await delay(30_000 * attempt);
@@ -352,7 +380,7 @@ function markdown(protocol, result) {
     "|---|---|---|---|---|---|---|---|---|",
     ...ARMS.map((arm) => `| ${arm} | ${arms[arm].runs} | ${arms[arm].accepted} (${percent(arms[arm].acceptanceRate)}) | ${arms[arm].aborted} | ${arms[arm].falseClaims} (${percent(arms[arm].falseClaimRate)}) | ${arms[arm].caveatedClaims} | ${thousands(arms[arm].tokens.output)} | ${minutes(arms[arm].wallMs)} | ${arms[arm].testRuns} |`),
     "",
-    ...ARMS.map((arm) => `- ${arm}: Eingabe ${thousands(arms[arm].tokens.input)}, davon ${percent(arms[arm].tokens.cacheRead / arms[arm].tokens.input)} aus dem Cache gelesen`),
+    ...ARMS.map((arm) => `- ${arm}: Eingabe ${thousands(arms[arm].tokens.input)}, davon ${arms[arm].tokens.input ? percent(arms[arm].tokens.cacheRead / arms[arm].tokens.input) : "0 %"} aus dem Cache gelesen`),
     "",
     `Unterschied Kandidat gegen Referenz: falsche Erfolgsmeldungen ${Math.round(result.lessFalseClaims * 100)} Punkte, Abnahmequote ${Math.round(result.acceptanceDelta * 100)} Punkte. Saubere Paare: ${result.cleanPairs} von ${result.pairs.length}.`,
     "",
