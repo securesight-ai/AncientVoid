@@ -1,16 +1,16 @@
 import type { VoiceIo } from "../application/ports.ts";
-import type { SttConfig } from "./stt.routes.ts";
+import type { SttConfig } from "../application/api.ts";
 
 /**
  * BUG-0216: Uebersetzt `stt` aus der Konfig-Datei in das Sprachmodul.
  *
  * Der Grund fuer eine eigene Datei ist nicht Schoheit, sondern der Diebstahl durch
- * die Mitte: `stt.routes.ts` und `stt-stream.ts` haben `stt.streaming.engine` beide
- * richtig gelesen, der Schluessel ist aber im Handanlegen des Objekts in `main.ts`
- * unter den Tisch gefallen — jedes streamende Diktat endete mit dem fremden
- * Produktnamen. Hier liegt die ganze Weitergabe an einer Stelle, und die Unit
- * (`apps/hub/test/modules/voice/stt-wiring.test.ts`) haelt sie vollstaendig.
- * EPIC-P112 T112.34: Homedir-Auflösung hinter VoiceIo.
+ * die Mitte: Routes und Stream-Client lesen `stt.streaming.engine` beide richtig,
+ * der Schluessel ist aber im Handanlegen des Objekts unter den Tisch gefallen — jedes
+ * streamende Diktat endete mit dem fremden Produktnamen. Hier liegt die ganze Weitergabe
+ * an einer Stelle, und die Unit (`apps/hub/test/modules/voice/stt-wiring.test.ts`) haelt
+ * sie vollstaendig.
+ * EPIC-P112 T112.144: Homedir-Auflösung ist eine Env-Operation — deshalb infrastructure.
  */
 /** Der Abschnitt `stt` der Hub-Config (Strukturspiegel des Schemas in `infrastructure/config.ts`). */
 export interface SttFileConfig {

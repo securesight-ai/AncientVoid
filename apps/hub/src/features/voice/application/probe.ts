@@ -3,6 +3,7 @@
  * BUG-0214: `available:true` entsteht aus einer echten Probe, nie aus der Konfiguration —
  * kurz gecacht, damit ein toter Dienst nicht jedes Drücken bremst.
  */
+import { sttHealthUrl } from "../domain/stt.ts";
 import type { Clock, VoiceHttp } from "./ports.ts";
 
 export interface ProbeDeps {
@@ -13,6 +14,33 @@ export interface ProbeDeps {
 export interface ProbeResult {
   ok: boolean;
   ageMs: number;
+}
+
+/** STT: festes Ziel; jede Antwort des `/health`-Pfads zählt. */
+export function makeSttProbe(cfg: { url: string } & ProbeDeps, ttlMs = 4_000, timeoutMs = 1_200): () => Promise<ProbeResult> {
+  const target = sttHealthUrl(cfg.url);
+  let cache: { at: number; ok: boolean } | null = null;
+  let inflight: Promise<ProbeResult> | null = null;
+  return async (): Promise<ProbeResult> => {
+    const now = cfg.clock.nowMs();
+    if (cache && now - cache.at < ttlMs) return { ok: cache.ok, ageMs: now - cache.at };
+    if (inflight) return inflight;
+    inflight = (async () => {
+      let ok = true;
+      if (target) {
+        try {
+          await cfg.http(target, { signal: AbortSignal.timeout(timeoutMs) });
+        } catch {
+          ok = false; // kein Aufbau, keine Antwort: die Erkennung ist nicht da
+        }
+      }
+      const at = cfg.clock.nowMs();
+      cache = { at, ok };
+      inflight = null;
+      return { ok, ageMs: 0 };
+    })();
+    return inflight;
+  };
 }
 
 interface TtsProbeResult extends ProbeResult {

@@ -1,14 +1,14 @@
 /**
  * EPIC-P112 T112.34/T112.144 — hier und nur hier spricht voice mit
  * node:child_process, node:fs, node:os und node:path (Homedir-Auflösung)
- * sowie mit dem globalen fetch und der Uhr.
+ * sowie mit dem globalen fetch, der Uhr und den Timern.
  */
 import { execFile as execFileCb } from "node:child_process";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { promisify } from "node:util";
-import type { Clock, VoiceExecOpts, VoiceHttp, VoiceIo } from "../application/ports.ts";
+import type { Clock, Timers, VoiceExecOpts, VoiceHttp, VoiceIo } from "../application/ports.ts";
 
 const run = promisify(execFileCb);
 
@@ -42,4 +42,11 @@ export function createNodeVoiceHttp(): VoiceHttp {
 
 export function createSystemClock(): Clock {
   return { nowMs: () => Date.now() };
+}
+
+export function createNodeTimers(): Timers {
+  return {
+    set: (fn, ms) => setTimeout(fn, ms),
+    clear: (handle) => clearTimeout(handle),
+  };
 }
