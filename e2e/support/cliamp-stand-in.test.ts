@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { once } from "node:events";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -60,4 +61,52 @@ describe("cliamp-Attrappe: Zustandsdatei", () => {
     expect(changes, "ohne beobachtete Schreibvorgänge misst dieser Test nichts").toBeGreaterThanOrEqual(15);
     expect(invalid, "ungültige Lesungen (leer, halb oder fehlend) während des Neuschreibens").toBe(0);
   }, 20_000);
+});
+
+/**
+ * BUG-0435: Der Ereignis-Strom `remote events` schreibt nur bei einer Zustandsänderung. Fällt sein
+ * Leser weg (der Test-Hub), gibt es keinen Schreibversuch und damit keine gebrochene Pipe — der
+ * Prozess lief weiter. Gemessen 550 Waisen in einem Worktree nach einem Tag Medien-E2E.
+ */
+describe("cliamp-Attrappe: Ereignis-Strom", () => {
+  let dir = "";
+
+  afterEach(() => {
+    if (dir) rmSync(dir, { recursive: true, force: true });
+  });
+
+  const lebt = (pid: number): boolean => {
+    try {
+      process.kill(pid, 0);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  it("endet, wenn sein Leser weg ist (BUG-0435)", async () => {
+    dir = mkdtempSync(join(tmpdir(), "ancientvoid-cliamp-strom-"));
+    const state = join(dir, "cliamp-state.json");
+    writeFileSync(state, JSON.stringify({ state: "stopped", queue: [] }));
+    // Ein Helfer spielt den Hub: Er startet den Strom und liest dessen Ausgabe.
+    const helper = spawn(
+      process.execPath,
+      [
+        "--input-type=module",
+        "-e",
+        'import { spawn } from "node:child_process";\nconst child = spawn(process.argv[1], ["remote", "events"], { env: process.env, stdio: ["ignore", "pipe", "ignore"] });\nchild.stdout.resume();\nconsole.log(child.pid);\nsetInterval(() => undefined, 1000);',
+        standIn("cliamp"),
+      ],
+      { env: { ...process.env, AV_CLIAMP_STATE: state }, stdio: ["ignore", "pipe", "ignore"] },
+    );
+    const [zeile] = await once(helper.stdout, "data");
+    const pid = Number(zeile.toString().trim());
+    await new Promise((resolve) => setTimeout(resolve, 300)); // der Strom läuft
+    expect(lebt(pid), "der Strom muss erst einmal laufen").toBe(true);
+    helper.kill("SIGKILL"); // der Hub stirbt hart — nichts bringt den Strom mehr zu Ende
+    const deadline = Date.now() + 5000;
+    while (lebt(pid) && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 100));
+    if (lebt(pid)) process.kill(pid, "SIGKILL"); // im roten Fall kein zweiter Waisen
+    expect(lebt(pid), "die Attrappe läuft nach dem Tod ihres Lesers weiter").toBe(false);
+  }, 15_000);
 });

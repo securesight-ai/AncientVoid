@@ -1,7 +1,7 @@
 ---
 id: BUG-0435
 slug: e2e-cliamp-attrappe-ueberlebt-hub
-status: open
+status: done
 severity: S3
 area: e2e
 instance: dev
@@ -95,11 +95,19 @@ Nur Testseite.
 Elternprozess wechselt — der Leser ist dann weg. Ein Test, der den Helfer
 hart beendet, hält das fest.
 
-**Workaround:** Prozesse nach exaktem Skriptpfad beenden — nie nach
-Prozessnamen (`node`), der eigene Agent läuft auf Node.
+**Workaround (bis zum Fix):** Prozesse nach exaktem Skriptpfad beenden —
+nie nach Prozessnamen (`node`), der eigene Agent läuft auf Node.
+
+**Behoben mit [PR #1586](https://github.com/securesight-ai/AncientVoid/pull/1586):** Die
+Attrappe merkt sich beim Start ihren Elternprozess und beendet den Strom,
+sobald er wechselt — der Leser ist dann weg. Test: Ein Helfer spielt den
+Hub, startet den Strom und wird hart beendet; ohne Fix lief die Attrappe
+nach 5 s weiter, mit Fix endet sie innerhalb des 200-ms-Takts. Gemessen am
+E2E: `media-hub` (4 Tests) hinterließ vorher 2 Waisen, `media-mini` +
+`ui-compact` (28 Tests) hinterließen vorher je Test eine — mit Fix 0.
 
 ## Handoff
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`) — [#1585](https://github.com/securesight-ai/AncientVoid/issues/1585)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix` — [PR #1586](https://github.com/securesight-ai/AncientVoid/pull/1586)
