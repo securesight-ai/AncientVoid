@@ -15507,6 +15507,31 @@
       "key": "session.side_cron",
       "de": "Cron",
       "en": "Cron"
+    },
+    {
+      "key": "session.side_section",
+      "de": "Nebenläufe",
+      "en": "Side runs"
+    },
+    {
+      "key": "session.side_since",
+      "de": "seit {when}",
+      "en": "since {when}"
+    },
+    {
+      "key": "session.side_next",
+      "de": "nächster Lauf {when}",
+      "en": "next run {when}"
+    },
+    {
+      "key": "session.side_running",
+      "de": "läuft",
+      "en": "running"
+    },
+    {
+      "key": "session.side_unknown_kind",
+      "de": "unbekannte Art: {kind}",
+      "en": "unknown kind: {kind}"
     }
   ]
 }

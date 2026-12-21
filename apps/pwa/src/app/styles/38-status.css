@@ -202,3 +202,43 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* EPIC-P100 T100.5: Sektion „Nebenläufe“ im Session-Kopf. */
+.side-stories {
+  padding: 4px 12px;
+  font-size: var(--text-sm);
+}
+
+.side-stories summary {
+  cursor: pointer;
+  color: var(--fg-dim);
+  font-weight: 600;
+}
+
+.side-stories ul {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+}
+
+.side-stories li {
+  flex-wrap: wrap;
+}
+
+.side-story-kind {
+  font-weight: 600;
+}
+
+.side-story-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--fg);
+  font-weight: 400;
+}
+
+.side-story-when {
+  font-weight: 400;
+}
