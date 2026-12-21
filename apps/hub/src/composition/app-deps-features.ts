@@ -1,4 +1,4 @@
-import type { ReviewStore } from "../features/reviews/application/api.ts";
+import type { ReviewsFeature } from "../features/reviews/index.ts";
 /**
  * Eingabe der App-Fabrik `createHubApp` (EPIC-P106 T106.67: aus app.ts gelöst, damit die Routen-Registrierung
  * sie ohne Rückimport kennt). Jedes Feld gehört einem Feature; die Fabrik leitet nichts daraus ab, was sie
@@ -34,7 +34,7 @@ export interface AppDepsFeatures {
   loops?: LoopRegistry;
   /** EPIC-P36: Review-Notizen (Journal+Snapshot, ADR-0055). Ohne Angabe
    * bleiben die Review-Routen aus (501-Muster wie Approvals/WebAuthn). */
-  reviews: ReviewStore;
+  reviews: ReviewsFeature;
   /** EPIC-P46 (ADR-0058 §9): Projekt-Freigaben für Diagnose-Prüfer. */
   trust: ProjectTrustPort;
   /** EPIC-P106 T106.43: die Diagnoseverfahren, an die Häfen der Composition gebunden. */

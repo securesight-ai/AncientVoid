@@ -3,24 +3,19 @@ import { z } from "zod";
 import type { Ack, PromptAttachment, ReviewNote, ReviewNoteView, SteerInput } from "@ancientvoid/contracts";
 import { CreateReviewNoteInput, REVIEW_NOTE_MAX_CHARS, SetReviewNoteStatusInput, SendReviewFeedbackInput } from "@ancientvoid/contracts";
 import { composeFeedbackPackage, composeFeedbackPrompt, promptNeedsAttachment } from "../application/api.ts";
-import type { ReviewStore } from "../application/review-store.ts";
-import type { SessionDiff, SessionDiffResult } from "../application/session-diff-types.ts";
-import { validateNote } from "./validate.ts";
+import type { ReviewsFeature } from "../index.ts";
 
 /**
  * EPIC-P36 / ADR-0055: Review-Notizen zur Diff-Ansicht. Kanonischer Zustand
- * liegt im ReviewStore (Journal+Snapshot, K7); diese Routen validieren,
- * falten Status und versenden gesammelt über den bestehenden Steer-Pfad
+ * liegt im ReviewStore (Journal+Snapshot, K7); diese Routen falten
+ * Status und versenden gesammelt über den bestehenden Steer-Pfad
  * (Operations-ID = Steer-inputId, kein zweites Queue-System).
  * T106.67: schmales Deps-Interface statt RouteContext (P112 N5).
  */
 
 export interface ReviewsRouteDeps {
-  /** Aktueller HEAD eines Workdir (null: kein Repo/kein Commit) — die Composition bindet `ReviewsIo.gitHeadSha`. */
-  headSha(workdir: string): Promise<string | null>;
-  /** P112 T112.11: Session-Diff aus sessions, gebunden in composition. */
-  sessionDiff: SessionDiff;
-  reviews: ReviewStore | undefined;
+  /** Journal + Anker-Urteile (inkl. Diff-/HEAD-Cache) — die Composition bindet `createReviewsFeature`. */
+  reviews: ReviewsFeature | undefined;
   attachments:
     | {
         save(bytes: Uint8Array, name: string, mimeType: string): Promise<{ id: string }>;
@@ -45,57 +40,25 @@ const UpdateReviewNoteInput = z.object({ text: z.string().min(1).max(REVIEW_NOTE
 /** Ohne konfigurierte Anhänge darf der Inline-Prompt nicht unbegrenzt wachsen. */
 const SEND_INLINE_HARD_CAP_CHARS = 30_000;
 
-/** Diff + HEAD kurz cachen — Notizliste validiert sonst bei jedem Poll doppelt gegen git. */
-const DIFF_CACHE_TTL_MS = 5_000;
-const diffCache = new Map<string, { at: number; diff: SessionDiffResult; head: string | null }>();
-
-/** Nur für Tests: Diff/HEAD-Cache verwerfen, wenn das Repo unter dem Hub
- * weg geändert wurde (Produktion toleriert 5 s, Tests nicht). */
-export function resetDiffCacheForTests(): void {
-  diffCache.clear();
-}
-
-async function diffContextFor(
-  sessionDiff: SessionDiff,
-  sessions: ReviewsRouteDeps["sessions"],
-  headSha: ReviewsRouteDeps["headSha"],
-  id: string,
-): Promise<{ diff: SessionDiffResult; head: string | null } | null> {
-  const record = sessions.get(id);
-  if (!record) return null;
-  const cached = diffCache.get(id);
-  if (cached && Date.now() - cached.at < DIFF_CACHE_TTL_MS) return cached;
-  const workdir = sessions.workdirOf(id) ?? record.project;
-  const [diff, head] = await Promise.all([sessionDiff.diff(workdir, record.worktreeSha), headSha(workdir)]);
-  const entry = { at: Date.now(), diff, head };
-  if (diffCache.size > 100) diffCache.clear();
-  diffCache.set(id, entry);
-  return entry;
-}
-
 export function registerReviewsRoutes(app: FastifyInstance, deps: ReviewsRouteDeps): void {
-  const { reviews, attachments: attachmentStore, callerLabel, sessions, sessionDiff, headSha } = deps;
+  const { reviews, attachments: attachmentStore, callerLabel, sessions } = deps;
   if (!reviews) {
     // Gleiches Muster wie Approvals/WebAuthn: ohne Store keine Halbfabrikate.
     app.get("/api/sessions/:id/reviews", async () => ({ error: "Reviews sind auf diesem Hub nicht eingerichtet." }));
     return;
   }
 
-  const viewsFor = async (id: string): Promise<ReviewNoteView[]> => {
-    const context = await diffContextFor(sessionDiff, sessions, headSha, id);
-    return reviews.list(id).map((note) => {
-      if (!context || context.diff.error) {
-        return { ...note, anchorState: "unclear", staleReason: context ? `Diff nicht bestimmbar: ${context.diff.error}` : "Session unbekannt" };
-      }
-      const verdict = validateNote(note, context.diff, context.head);
-      return { ...note, ...verdict };
-    });
+  const workdirOf = (id: string): string => {
+    const record = sessions.get(id);
+    return (record && (sessions.workdirOf(id) ?? record.project)) ?? "";
   };
+  const viewsFor = (id: string): Promise<ReviewNoteView[]> =>
+    reviews.anchorViews(id, workdirOf(id), sessions.get(id)?.worktreeSha, reviews.store.list(id));
 
   app.get("/api/sessions/:id/reviews", async (req, reply) => {
     const { id } = req.params as { id: string };
     if (!sessions.get(id)) return reply.code(404).send({ error: "unknown session" });
-    return { items: await viewsFor(id), journalSkippedLines: reviews.recoveryReport(id).skippedLines };
+    return { items: await viewsFor(id), journalSkippedLines: reviews.store.recoveryReport(id).skippedLines };
   });
 
   app.post("/api/sessions/:id/reviews", async (req, reply) => {
@@ -108,10 +71,9 @@ export function registerReviewsRoutes(app: FastifyInstance, deps: ReviewsRouteDe
     // headSha ergänzt der Hub (ADR-0055 §1): die Identität des uncommitteten
     // Rests ist Server-Wissen, die PWA kennt nur baseRef.
     if (input.basis.scope.kind === "uncommitted" && (input.basis.headSha === null || input.basis.headSha === undefined)) {
-      const context = await diffContextFor(sessionDiff, sessions, headSha, id);
-      input.basis.headSha = context?.head ?? null;
+      input.basis.headSha = (await reviews.diffContext(id, workdirOf(id), sessions.get(id)?.worktreeSha)).head;
     }
-    const note = reviews.create(id, input);
+    const note = reviews.store.create(id, input);
     return reply.code(201).send({ note });
   });
 
@@ -120,7 +82,7 @@ export function registerReviewsRoutes(app: FastifyInstance, deps: ReviewsRouteDe
     const { id, noteId } = req.params as { id: string; noteId: string };
     const parsed = UpdateReviewNoteInput.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: "invalid review note", issues: parsed.error.issues });
-    const note = reviews.updateText(id, noteId, parsed.data.text);
+    const note = reviews.store.updateText(id, noteId, parsed.data.text);
     if (!note) return reply.code(404).send({ error: "unknown review note" });
     return { note };
   });
@@ -128,7 +90,7 @@ export function registerReviewsRoutes(app: FastifyInstance, deps: ReviewsRouteDe
   app.delete("/api/sessions/:id/reviews/:noteId", async (req, reply) => {
     if (req.policy?.decision === "approve") return reply.code(403).send({ error: "Review-Notizen sind menschliche Eingaben." });
     const { id, noteId } = req.params as { id: string; noteId: string };
-    const removed = reviews.delete(id, noteId);
+    const removed = reviews.store.delete(id, noteId);
     return removed ? reply.code(200).send({ ok: true }) : reply.code(404).send({ error: "unknown review note" });
   });
 
@@ -137,7 +99,7 @@ export function registerReviewsRoutes(app: FastifyInstance, deps: ReviewsRouteDe
     const { id, noteId } = req.params as { id: string; noteId: string };
     const parsed = SetReviewNoteStatusInput.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: "invalid status", issues: parsed.error.issues });
-    const note = reviews.setStatus(id, noteId, parsed.data.status);
+    const note = reviews.store.setStatus(id, noteId, parsed.data.status);
     if (!note) return reply.code(404).send({ error: "unknown review note" });
     return { note };
   });
@@ -151,7 +113,7 @@ export function registerReviewsRoutes(app: FastifyInstance, deps: ReviewsRouteDe
     const parsed = z.object({ noteIds: z.array(z.string().uuid()).min(1) }).safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: "invalid preview input", issues: parsed.error.issues });
     const selected = parsed.data.noteIds
-      .map((nid) => reviews.get(id, nid))
+      .map((nid) => reviews.store.get(id, nid))
       .filter((n): n is ReviewNote => Boolean(n));
     if (selected.length === 0) return reply.code(404).send({ error: "unknown review notes" });
     return { prompt: composeFeedbackPrompt(selected), needsAttachment: promptNeedsAttachment(selected) };
@@ -168,8 +130,8 @@ export function registerReviewsRoutes(app: FastifyInstance, deps: ReviewsRouteDe
     const target = targetSessionId ?? id;
     if (!sessions.get(target)) return reply.code(404).send({ ok: false, detail: "Empfänger-Session unbekannt" });
 
-    const selected: ReviewNote[] = noteIds.map((nid) => reviews.get(id, nid)).filter((n): n is ReviewNote => Boolean(n));
-    const missing = noteIds.filter((nid) => !reviews.get(id, nid));
+    const selected: ReviewNote[] = noteIds.map((nid) => reviews.store.get(id, nid)).filter((n): n is ReviewNote => Boolean(n));
+    const missing = noteIds.filter((nid) => !reviews.store.get(id, nid));
     if (missing.length > 0) return reply.code(422).send({ ok: false, detail: `Unbekannte Notizen: ${missing.join(", ")}` });
 
     // Veraltete Anker nicht versenden — der Bezug wäre nicht mehr nachvollziehbar (AC-P36-2).
@@ -178,7 +140,7 @@ export function registerReviewsRoutes(app: FastifyInstance, deps: ReviewsRouteDe
     if (stale.length > 0) {
       const detail = `Veraltete Anker zuerst neu verankern oder entfernen: ${stale.map((s) => `${s.anchor.path} (${s.staleReason})`).join("; ")}`;
       // Auch der abgewiesene Versand ist ein Befund an der Notiz (AC-P36-5).
-      reviews.recordSend(id, { operationId, noteIds, ok: false, detail });
+      reviews.store.recordSend(id, { operationId, noteIds, ok: false, detail });
       return reply.code(422).send({ ok: false, detail });
     }
 
@@ -217,10 +179,10 @@ export function registerReviewsRoutes(app: FastifyInstance, deps: ReviewsRouteDe
       );
     } catch (err) {
       const detail = err instanceof Error ? err.message : "Versandfehler";
-      reviews.recordSend(id, { operationId, noteIds, ok: false, detail });
+      reviews.store.recordSend(id, { operationId, noteIds, ok: false, detail });
       return reply.code(422).send({ ok: false, detail });
     }
-    reviews.recordSend(id, { operationId, noteIds, ok: ack.ok, detail: "detail" in ack && typeof ack.detail === "string" ? ack.detail : null });
+    reviews.store.recordSend(id, { operationId, noteIds, ok: ack.ok, detail: "detail" in ack && typeof ack.detail === "string" ? ack.detail : null });
     if (!ack.ok) {
       // Notizen bleiben Entwurf mit Ursache (AC-P36-5) — nie still, nie doppelt blind retryen.
       return reply.code(422).send({ ok: false, detail: ack.detail ?? "Versand fehlgeschlagen" });
