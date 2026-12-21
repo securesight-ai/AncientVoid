@@ -11,6 +11,7 @@ interface FabricSessions {
     actor: string,
     opts?: { allowSecrets?: boolean },
   ): Promise<{ id: string; status: string }>;
+  stop?(sessionId: string, actor?: string): Promise<unknown>;
 }
 
 /**
@@ -26,6 +27,9 @@ export function wireFabricDispatcher(input: {
   const { darkFactory, sessions } = input;
   return {
     busy: (repo) => darkFactory.busy(repo),
+    async stop(sessionId) {
+      await sessions.stop?.(sessionId, "fabric:cancel");
+    },
     async start(req) {
       const settings = darkFactory.settings();
       if (!settings.ok || !settings.config.enabled) return { ok: false, retry: true, code: "fabric_off", reason: "Dark Factory ist aus" };

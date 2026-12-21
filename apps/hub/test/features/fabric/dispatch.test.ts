@@ -36,8 +36,12 @@ class FakeDispatcher implements FabricDispatcher {
   calls: FabricDispatchRequest[] = [];
   isBusy = false;
   next: FabricDispatchStart | (() => never) = { ok: true, sessionId: "session-1" };
+  stopped: string[] = [];
   busy(): boolean {
     return this.isBusy;
+  }
+  async stop(sessionId: string): Promise<void> {
+    this.stopped.push(sessionId);
   }
   async start(request: FabricDispatchRequest): Promise<FabricDispatchStart> {
     this.calls.push(request);
@@ -187,6 +191,36 @@ describe("Dispatch", () => {
   });
 });
 
+describe("Cancel (S8)", () => {
+  it("widerruft Root- und Child-Grant, gibt das Budget frei und stoppt den offenen Lauf — auch nach Neustart nur einmal", async () => {
+    const { service, dispatcher, control, dir } = make();
+    const id = await created(service);
+    await service.runCycle(at);
+    const grantId = dispatcher.calls[0]!.grantId;
+    expect(service.cancel(id, later).ok).toBe(true);
+    await Promise.resolve();
+    expect(dispatcher.stopped).toEqual(["session-1"]);
+    const { admission } = service.runtimeOf(id)!;
+    expect(admission.rootGrant().revokedAt).not.toBeNull();
+    expect(admission.child(grantId)!.revokedAt).not.toBeNull();
+    expect(Object.values(control.load(id).dispatches).every((d) => d.settledAt !== undefined)).toBe(true);
+    const again = make(dir);
+    again.service.cancel(id, later);
+    expect(again.dispatcher.stopped).toEqual([]);
+    expect(dispatcher.calls).toHaveLength(1);
+  });
+
+  it("ein werfender Stop verhindert den Cancel nicht", async () => {
+    const { service, dispatcher } = make();
+    dispatcher.stop = async () => {
+      throw new Error("boom");
+    };
+    const id = await created(service);
+    await service.runCycle(at);
+    expect(service.cancel(id, later).ok).toBe(true);
+  });
+});
+
 describe("Ergebnis zurück (S6)", () => {
   it("offener Lauf: Lease wird erneuert, nichts endet", async () => {
     const { service, dir } = make();
@@ -269,5 +303,20 @@ describe("Startvertrag (S5b)", () => {
     expect(service.contractFor("FAB-00000000000000000000-task-main")).toBeNull();
     service.stop(id, later);
     expect(service.contractFor(target)).toBeNull();
+  });
+});
+
+describe("Messspur-Rollup (S6m)", () => {
+  it("Rollup über Tasks; unbekannte Summen bleiben null, nie 0; Route unbekannt → null", async () => {
+    const { service, probe, dispatcher } = make();
+    expect(service.metrics("project-unbekannt")).toBeNull();
+    const id = await created(service);
+    await service.runCycle(at);
+    probe.results.set("session-1", { result: "merged" } as never);
+    await service.runCycle(later);
+    const m = service.metrics(id)!;
+    expect(dispatcher.calls).toHaveLength(1);
+    expect(m.totals).toMatchObject({ tasks: 1, attempts: 1, verified: 1, costUsd: null, tokensEst: null, humanInterventions: 0 });
+    expect(m.totals.runMs).toBe(300_000);
   });
 });

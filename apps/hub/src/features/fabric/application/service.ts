@@ -9,6 +9,7 @@ import type { FabricEvidenceRef } from "../domain/evidence-index.ts";
 import { buildFabricProjectView, toFabricProjectSummary } from "../domain/observability.ts";
 import { FabricProjectRuntime, type FabricProjectRecord } from "../domain/project-runtime.ts";
 import { FabricAdmission } from "../domain/admission.ts";
+import { projectMetricsFrom, type ProjectMetrics } from "../domain/metrics.ts";
 import { parseFabricTarget, renderFabricContract } from "../domain/contract-text.ts";
 import { buildPlanFromIntent, buildRootGrant, canonicalJson } from "../domain/intent-plan.ts";
 import { FabricMergeQueue } from "../domain/merge-queue.ts";
@@ -16,7 +17,7 @@ import { reconcileFabricProject } from "../domain/reconciler.ts";
 import { bindControl, restoreAdmission, restoreMergeQueue } from "./control-binding.ts";
 import { createFabricProjectRecord } from "../domain/project-record.ts";
 import type { FabricControlResult, FabricCreateResult } from "./api.ts";
-import { dispatchProject, settleProject, type DispatchSummary, type FabricDispatcher, type FabricRunProbe } from "./dispatch.ts";
+import { dispatchProject, settleProject, cancelDispatches, type DispatchSummary, type FabricDispatcher, type FabricRunProbe } from "./dispatch.ts";
 import type { FabricClock, FabricControlStore, FabricCreateGate, FabricEntire, FabricHash, FabricLog, FabricStore } from "./ports.ts";
 
 /**
@@ -339,7 +340,20 @@ export class FabricService {
     }
     runtime.cancel(at);
     this.store.put(runtime.snapshot());
+    if (this.control) {
+      try {
+        cancelDispatches({ control: this.control, admissionOf: (p) => this.runtimeOf(p)?.admission ?? null, dispatcher: this.dispatcher }, projectId, at);
+      } catch (err) {
+        this.log?.warn("fabric.cancel Kaskade", { projectId, error: err instanceof Error ? err.message : String(err) });
+      }
+    }
     return { ok: true, view: this.view(projectId)! };
+  }
+
+  /** T96.14 S6m: Kennzahlen aus der Messspur; `null`: Projekt unbekannt. */
+  metrics(projectId: string): ProjectMetrics | null {
+    if (!this.control || !this.store.load(projectId)) return null;
+    return projectMetricsFrom(this.control.metrics(projectId));
   }
 
   get root(): string {

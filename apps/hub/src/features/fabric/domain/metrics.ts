@@ -74,3 +74,35 @@ export function taskMetricsFrom(events: readonly MetricEvent[]): TaskMetrics[] {
     };
   });
 }
+
+export interface ProjectMetrics {
+  tasks: TaskMetrics[];
+  totals: {
+    tasks: number;
+    attempts: number;
+    verified: number;
+    runMs: number | null;
+    costUsd: number | null;
+    tokensEst: number | null;
+    humanInterventions: number;
+    dispatchFailures: number;
+  };
+}
+
+/** Rollup über das ganze Projekt — exakt aus den Ereignissen reproduzierbar; unbekannte Summen bleiben `null`. */
+export function projectMetricsFrom(events: readonly MetricEvent[]): ProjectMetrics {
+  const tasks = taskMetricsFrom(events);
+  return {
+    tasks,
+    totals: {
+      tasks: tasks.length,
+      attempts: tasks.reduce((a, t) => a + t.attempts, 0),
+      verified: tasks.filter((t) => t.outcome === "verified").length,
+      runMs: sumOrNull(tasks.map((t) => t.runMs)),
+      costUsd: sumOrNull(tasks.map((t) => t.costUsd)),
+      tokensEst: sumOrNull(tasks.map((t) => t.tokensEst)),
+      humanInterventions: events.filter((e) => e.type === "human.intervention").length,
+      dispatchFailures: tasks.reduce((a, t) => a + t.dispatchFailures, 0),
+    },
+  };
+}

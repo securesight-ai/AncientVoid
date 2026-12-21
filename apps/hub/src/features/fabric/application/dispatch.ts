@@ -35,6 +35,8 @@ export interface FabricDispatcher {
   /** Läuft im Repo gerade etwas, das keinen zweiten Lauf zulässt (Dark: ein offener Lauf je Projekt)? */
   busy(repo: string): boolean;
   start(request: FabricDispatchRequest): Promise<FabricDispatchStart>;
+  /** Cancel: den offenen Dark-Lauf beenden (best effort, Fehler werden geschluckt). */
+  stop?(sessionId: string): Promise<void>;
 }
 
 /** Was die Fabric vom Stand eines Dark-Laufs wissen will (Composition bindet `DarkFactory.outcome` und den Session-Record). */
@@ -242,4 +244,23 @@ export function settleProject(deps: FabricDispatchDeps, projectId: string, at: s
     summary.settled += 1;
   }
   return summary;
+}
+
+/**
+ * T96.14 S8: Cancel. Der Root-Grant wird widerrufen (propagiert auf alle Children, Budget frei), offene Dispatches
+ * werden geschlossen und ihre Läufe gestoppt. Reihenfolge: erst Grants (kein neuer Dispatch kann zulassen), dann Stop.
+ */
+export function cancelDispatches(
+  deps: Pick<FabricDispatchDeps, "control" | "admissionOf"> & { dispatcher: FabricDispatcher | null },
+  projectId: string,
+  at: string,
+): string[] {
+  const admission = deps.admissionOf(projectId);
+  admission?.revoke(admission.rootGrant().id, at);
+  const dispatches = deps.control.load(projectId).dispatches;
+  const open = Object.entries(dispatches).filter(([, d]) => d.settledAt === undefined);
+  if (open.length === 0) return [];
+  deps.control.update(projectId, { dispatches: Object.fromEntries(Object.entries(dispatches).map(([k, d]) => [k, d.settledAt === undefined ? { ...d, settledAt: at } : d])) }, at);
+  for (const [, d] of open) void deps.dispatcher?.stop?.(d.sessionId).catch(() => undefined);
+  return open.map(([, d]) => d.sessionId);
 }

@@ -72,6 +72,7 @@ GET /api/evaluation/series/:series
 GET /api/events/:id/tail
 GET /api/fabric/projects
 GET /api/fabric/projects/:id
+GET /api/fabric/projects/:id/metrics
 GET /api/fleet
 GET /api/fleet/hello
 GET /api/fleet/peers
@@ -240,6 +241,7 @@ HEAD /api/evaluation/series/:series
 HEAD /api/events/:id/tail
 HEAD /api/fabric/projects
 HEAD /api/fabric/projects/:id
+HEAD /api/fabric/projects/:id/metrics
 HEAD /api/fleet
 HEAD /api/fleet/hello
 HEAD /api/fleet/peers
