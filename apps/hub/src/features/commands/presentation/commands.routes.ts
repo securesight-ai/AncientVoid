@@ -197,7 +197,7 @@ export function registerCommandRoutes(app: FastifyInstance, deps: CommandsRouteD
     if (!model) return reply.code(501).send({ error: "Kein lokales Modell konfiguriert (assistant/gatekeeper.model) — Text bleibt unverändert." });
     const started = Date.now();
     try {
-            const text = await commands.transformText(model, body.data.transform, body.data.text);
+      const text = await commands.transformText(model, body.data.transform, body.data.text);
       return { text, model: model.model, provider: "lokal", latencyMs: Date.now() - started };
     } catch (err) {
       return reply.code(502).send({ error: `Lokales Modell nicht erreichbar (${err instanceof Error ? err.message.slice(0, 80) : "Fehler"}) — Text bleibt unverändert.` });

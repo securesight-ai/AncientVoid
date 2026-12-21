@@ -9,7 +9,7 @@
 
 /**
  * Hintergrund-Anfrage durch die Modell-Pforte — genau der Aufruf, den `model.ts` für den
- \* Planer und die Text-Umformung tut. Die Pforte selbst sieht `commands` nie: sie gehört der Composition und
+ * Planer und die Text-Umformung tut. Die Pforte selbst sieht `commands` nie: sie gehört der Composition und
  * wird dort festgehalten (`composition/commands.ts`). Ein Modell kann also nicht an der Pforte
  * vorbei laufen, indem jemand eine eigene Konfiguration baut (BUG-0272).
  */
