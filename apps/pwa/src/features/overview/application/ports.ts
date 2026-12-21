@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import type { SessionTextHit } from "@ancientvoid/contracts";
+import type { SessionTextHit, SideStatus } from "@ancientvoid/contracts";
 
 /** Schmale Session-Sicht für Übersicht — kein shared/api. */
 export interface OverviewSession {
@@ -26,6 +26,8 @@ export interface OverviewSession {
   focus?: { text: string } | null;
   originIntent?: string | null;
   handoverFrom?: string | null;
+  /** EPIC-P100 / ADR-0157: Nebenstatus neben dem Hauptstatus. */
+  sideStatus?: SideStatus;
 }
 
 export interface OverviewApproval {
