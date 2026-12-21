@@ -10,7 +10,7 @@
  * Features (features/<f>/infrastructure/api.ts).
  */
 import type { RewriteEngine, SkippedEngine } from "@ancientvoid/contracts";
-import type { SessionActivity, SessionRecord as SessionContract } from "@ancientvoid/contracts";
+import type { SideStatus, SessionActivity, SessionRecord as SessionContract } from "@ancientvoid/contracts";
 import { errorText } from "../shared/i18n/index.ts";
 import { clientId } from "../shared/session/device.ts";
 import { remoteHost } from "../shared/session/host.ts";
@@ -27,6 +27,8 @@ export interface SessionRecord extends Pick<SessionContract, "originIntent" | "f
   status: string;
   /** Detailed session response, backed by the Hub's activity register. */
   openActivities?: SessionActivity[];
+  /** EPIC-P100 / ADR-0157: Nebenstatus (abgeleitet, fehlt auf älteren Hubs). */
+  sideStatus?: SideStatus;
   createdAt: string;
   model: string | null;
   /** ADR-0033: the permission mode the session runs in; absent on older hubs. */

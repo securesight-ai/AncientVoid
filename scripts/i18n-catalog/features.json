@@ -15452,6 +15452,61 @@
       "key": "windows.your_turn",
       "de": "Du bist dran",
       "en": "Your turn"
+    },
+    {
+      "key": "overview.side_background",
+      "de": "Background Task",
+      "en": "Background task"
+    },
+    {
+      "key": "overview.side_subagents",
+      "de": "Sub-Agents",
+      "en": "Sub-agents"
+    },
+    {
+      "key": "overview.side_cron",
+      "de": "Cron",
+      "en": "Cron"
+    },
+    {
+      "key": "overview.side_section",
+      "de": "Nebenläufe",
+      "en": "Side runs"
+    },
+    {
+      "key": "overview.side_since",
+      "de": "seit {when}",
+      "en": "since {when}"
+    },
+    {
+      "key": "overview.side_next",
+      "de": "nächster Lauf {when}",
+      "en": "next run {when}"
+    },
+    {
+      "key": "overview.side_running",
+      "de": "läuft",
+      "en": "running"
+    },
+    {
+      "key": "overview.side_unknown_kind",
+      "de": "unbekannte Art: {kind}",
+      "en": "unknown kind: {kind}"
+    },
+    {
+      "key": "session.side_background",
+      "de": "Background Task",
+      "en": "Background task"
+    },
+    {
+      "key": "session.side_subagents",
+      "de": "Sub-Agents",
+      "en": "Sub-agents"
+    },
+    {
+      "key": "session.side_cron",
+      "de": "Cron",
+      "en": "Cron"
     }
   ]
 }

@@ -38,7 +38,7 @@ const THEMES = {
 };
 
 /** Farben, die als Text auf --bg und --bg-elev stehen. */
-const TEXT = ["--fg", "--fg-dim", "--fg-faint", "--accent", "--call", "--info", "--err", "--code-keyword", "--code-string", "--code-number", "--code-title", "--code-type"];
+const TEXT = ["--fg", "--fg-dim", "--fg-faint", "--accent", "--call", "--info", "--side-background", "--side-subagents", "--side-cron", "--err", "--code-keyword", "--code-string", "--code-number", "--code-title", "--code-type"];
 /** Fläche und ihre Schriftfarbe. */
 const INK: [string, string][] = [["--accent", "--accent-ink"], ["--call", "--call-ink"], ["--info", "--info-ink"]];
 
