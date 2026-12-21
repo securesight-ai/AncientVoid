@@ -137,12 +137,14 @@ Workflow. `scripts/ci-pipeline.test.mjs` hält das Recht fest (ohne Fix rot:
 `expected undefined to be 'write'`); `docs/issues.md` nennt die Regel nun
 ausdrücklich auch für den Wächter.
 
-**Lebennachweis:** #1578 selbst wurde noch von der alten Workflow-Datei
-gemergt — der Wächter läuft als `workflow_run` in der Fassung von `main` —,
-und #1572 blieb offen: der Fehler ein letztes Mal. Erster Merge mit dem
-neuen Recht ist der PR, der diese Zeilen nachzieht; er trägt `Fixes #1572`
-erneut. Geht #1572 von selbst zu, stimmt die Erklärung. Tut er es nicht,
-wird der Fall wieder aufgerissen.
+**Lebennachweis (21.12.2026):** #1578 selbst wurde noch von der alten
+Workflow-Datei gemergt — der Wächter läuft als `workflow_run` in der Fassung
+von `main` — und ließ #1572 beim Merge um 13:05:15Z offen: der Fehler ein
+letztes Mal. Erster Merge mit dem neuen Recht war [PR #1579](https://github.com/securesight-ai/AncientVoid/pull/1579)
+(dieser Nachzug, trug `Fixes #1572` erneut): vom Wächter gemergt 13:15:33Z,
+#1572 geschlossen 13:15:35Z durch `github-actions[bot]`, Grund `COMPLETED`
+— zwei Sekunden nach dem Merge, von selbst. Damit ist die Erklärung
+bestätigt: Dem Wächter-Token fehlte das Schreibrecht auf Issues.
 
 ## Handoff
 
