@@ -78,6 +78,13 @@ Segment oben im Bereich wechselt sie. Am Handy-Dock stehen **Start · Sessions �
 ＋ · Agenten · Mehr**; das Mehr-Sheet zeigt Wissen, System und Konto in
 denselben Gruppen.
 
+**Nachtrag 21.12.2026 (Nutzerentscheid):** Das Handy-Dock zeigt **Start ·
+Dateibaum · ＋ · Terminal · Mehr**. Sessions und Agenten sind ins Mehr-Sheet
+gewandert, das nun alle fünf Bereiche in Katalogordnung führt (Sessions ·
+Agenten · Wissen · System · Konto); was direkt im Dock steht, wiederholt das
+Blatt nicht. Die PC-Leiste ist unverändert. Specs `dock-visibility.spec.ts`,
+`navigation.spec.ts`, `terminal.spec.ts`.
+
 ### 3.2 Kopf und Status-Pille
 
 Kopf: Marke · Suche/Befehl (Strg K; am Handy die Lupe) · **eine Status-Pille**
@@ -236,6 +243,9 @@ Stand 16.12.2026, lokal geprüft. Merge und CI je PR nachhalten.
   fünf Bereiche in derselben Reihenfolge, alle aus einem Katalog.
 - **AC-P103-2:** Am Handy hat das Dock fünf Ziele (Start · Sessions · ＋ ·
   Agenten · Mehr); „Neue Session“ steht je Breite genau einmal.
+  *Nachtrag 21.12.2026:* fünf Ziele bleiben — Start · Dateibaum · ＋ ·
+  Terminal · Mehr (§3.1); die fünf Bereiche in Katalogordnung zeigt am Handy
+  seitdem das Mehr-Sheet, im Dock nur noch Start.
 - **AC-P103-3:** Der Hub-Zustand steht an genau einer Stelle (Status-Pille);
   die PC-Statusleiste ist entfernt, ihr Inhalt ist in der geöffneten Pille.
 - **AC-P103-4:** Swarms und Fabric haben verschiedene Icons in Leiste, Dock und

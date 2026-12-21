@@ -17,16 +17,16 @@ test.use({
   },
 });
 
+/** Nutzerentscheid 21.12.2026: „Terminal“ steht am Handy direkt im Dock (vorher: Dock „Mehr“ → „Terminal“). */
 async function openTerminal(page: Page): Promise<void> {
   await page.setViewportSize({ width: 412, height: 850 });
   await page.reload();
-  await page.getByRole("button", { name: /Mehr/ }).first().click();
-  await page.getByRole("dialog", { name: "Mehr" }).getByRole("button", { name: "Terminal" }).click();
+  await page.locator(".dock").getByRole("button", { name: "Terminal", exact: true }).click();
   await expect(page).toHaveURL(/#\/terminal$/);
 }
 
 test.describe("Terminal-Tab (ADR-0087)", () => {
-  test("Dock „Mehr“ → „Terminal“ erreicht die Seite mit Ziel", async ({ app }) => {
+  test("Dock „Terminal“ erreicht die Seite mit Ziel", async ({ app }) => {
     await openTerminal(app);
     await expect(app.getByTestId("terminal-page")).toBeVisible();
     await expect(app.getByLabel("Terminal-Ziel")).toContainText("Hub-Host");

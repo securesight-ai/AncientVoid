@@ -11,7 +11,16 @@ export type { ListPage as Page } from "./route.ts";
 import type { ListPage as Page } from "./route.ts";
 import { tApp } from "./i18n.ts";
 
-const MORE = ["knowledge", "system", "account"] as const;
+/**
+ * Nutzerentscheid 21.12.2026: Am Handy stehen Start · Dateibaum · ＋ · Terminal · Mehr in der
+ * Leiste (vorher T103.4: Start · Sessions · ＋ · Agenten · Mehr). Alles Übrige liegt einen Tipp
+ * weiter im Blatt „Mehr“, in Katalogordnung; am PC (Leiste links, 21-icon-rail.css) stehen die
+ * Ziele weiterhin einzeln, dort gibt es kein „Mehr“. „approvals“ wird aus der Übersicht erreicht.
+ * `active` hebt nie etwas hervor, solange eine Seite offen ist, die kein Dock-Ziel ist.
+ */
+const MORE = ["agents", "knowledge", "system", "account"] as const;
+/** Ziele, die am Handy direkt in der Leiste stehen — im Blatt nicht noch einmal. */
+const IN_DOCK: readonly Page[] = ["terminal"];
 
 export function GlobalDock({ active, onNavigate, onSessions }: {
   active: Page | null;
@@ -19,7 +28,6 @@ export function GlobalDock({ active, onNavigate, onSessions }: {
   onSessions: () => void;
 }) {
   const prefs = useSidebar();
-  const agents = pagesOf("agents").filter((id) => !prefs.hidden.includes(id));
   const [desktop, setDesktop] = useState(() => matchMedia("(min-width: 700px)").matches);
   useEffect(() => {
     const mq = matchMedia("(min-width: 700px)");
@@ -40,7 +48,7 @@ export function GlobalDock({ active, onNavigate, onSessions }: {
     setMore(false);
     onNavigate(page);
   };
-  const inMore = MORE.some((area) => pagesOf(area).some((p) => p === active));
+  const inMore = MORE.some((area) => pagesOf(area).some((p) => p === active && !IN_DOCK.includes(p)));
   // EPIC-P51 T51.6: Roving-Navigation — Pfeiltasten bewegen den Fokus durchs
   // Dock (PC: Leiste links ↑/↓, Handy: Leiste unten ←/→; beide Achsen wirken).
   const dockRef = useRef<HTMLElement>(null);
@@ -60,22 +68,32 @@ export function GlobalDock({ active, onNavigate, onSessions }: {
       <button class={`dock-item ${active === "dashboard" ? "active" : ""}`} type="button" title={tApp("dock.start")} onClick={() => go("dashboard")}>
         <TabIcon name="uebersicht" /><span class="lb">{tApp("dock.start")}</span>
       </button>
-      <button class="dock-item" type="button" aria-haspopup="dialog" onClick={onSessions}>
-        <TabIcon name="chat" /><span class="lb">{areaLabels.sessions}</span>
+      {/* Ohne offene Session: Dateibaum über alle Projekte (früher die Randlasche „Dateien“, dann im Blatt „Mehr“). */}
+      <button class="dock-item" type="button" title={tApp("dock.filetree")} onClick={() => { setMore(false); openLayer("files"); }}>
+        <TabIcon name="baum" /><span class="lb">{tApp("dock.filetree")}</span>
       </button>
       <button class={`dock-item dock-main ${active === "new" ? "active" : ""}`} type="button" title={tApp("dock.newSession")} aria-label={tApp("dock.newSession")} onClick={() => go("new")}>
         <TabIcon name="neu" />
       </button>
-      <button class={`dock-item ${pagesOf("agents").some((id) => id === active) ? "active" : ""}`} type="button" title={areaLabels.agents} disabled={!agents.length} onClick={() => go(agents[0]!)}>
-        <TabIcon name="swarms" /><span class="lb">{areaLabels.agents}</span>
+      <button class={`dock-item ${active === "terminal" ? "active" : ""}`} type="button" title={tApp("dock.terminal")} onClick={() => go("terminal")}>
+        <TabIcon name="terminal" /><span class="lb">{tApp("dock.terminal")}</span>
       </button>
       <button class={`dock-item dock-more ${inMore ? "active" : ""}`} type="button" title={tApp("dock.more")} aria-haspopup="dialog" aria-expanded={more} onClick={() => setMore((on) => !on)}>
         <TabIcon name="mehr" /><span class="lb">{tApp("dock.more")}</span>
       </button>
       {more && (
         <Sheet open onClose={() => setMore(false)} label={tApp("dock.more")} class="more-sheet">
+            {/* Sessions ist die nach Projekt gruppierte Liste (kein Routenziel); der Picker öffnet als
+                eigenes Blatt — das Mehr-Blatt schließt zuerst, damit nie zwei Blätter übereinanderstehen. */}
+            <section class="more-area">
+              <h3>{areaLabels.sessions}</h3>
+              <button class="more-item" type="button" aria-haspopup="dialog" onClick={() => { setMore(false); onSessions(); }}>
+                <TabIcon name="chat" />
+                <span>{areaLabels.sessions}</span>
+              </button>
+            </section>
             {MORE.map((area) => {
-              const pages = pagesOf(area).filter((p) => p === "settings" || !prefs.hidden.includes(p));
+              const pages = pagesOf(area).filter((p) => !IN_DOCK.includes(p) && (p === "settings" || !prefs.hidden.includes(p)));
               return pages.length > 0 && <section key={area} class="more-area">
                 <h3>{areaLabels[area]}</h3>
                 {pages.map((page) => (
@@ -86,11 +104,6 @@ export function GlobalDock({ active, onNavigate, onSessions }: {
                 ))}
               </section>;
             })}
-            {/* Ohne offene Session: Dateibaum über alle Projekte (früher die Randlasche „Dateien“). */}
-            <button class="more-item" type="button" onClick={() => { setMore(false); openLayer("files"); }}>
-              <TabIcon name="baum" />
-              <span>{tApp("dock.filetree")}</span>
-            </button>
         </Sheet>
       )}
     </nav>

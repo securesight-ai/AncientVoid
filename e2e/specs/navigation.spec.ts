@@ -53,12 +53,13 @@ test.describe("Navigation, Status und Einstellungen (P1.6)", () => {
 
   // EPIC-P34 T34.1 (AC-P34-1): Voice außerhalb einer Session entfällt, Medien rückt ins Dock, PC in die Einstellungen.
   // Das Voice-Sheet in der Session deckt weiter workspace.spec.ts ab („Sprache“).
-  // P103: Am Handy liegen Swarms, Fabric und Automationen im Bereich Agenten.
+  // Nutzerentscheid 21.12.2026: Am Handy stehen Start · Dateibaum · ＋ · Terminal · Mehr im Dock; Sessions und
+  // Agenten (Swarms, Fabric, Automationen) liegen mit Wissen, System und Konto im Mehr-Blatt.
   // EPIC-P104 (#775): Die Analyse ist eine eigene Seite (#/analyse, eigener Dock-Eintrag); der Medien-Hub
   // führt die Registry-Reiter. Die Fähigkeits-Chips (.media-caps) stehen seitdem auf der Analyse.
   test("AC-P34-1: das Dock führt Medien statt Voice, die Kopfzeile nur Befehl und Status @desktop", async ({ app, isMobile }) => {
     const labels = isMobile
-      ? ["Start", "Sessions", "Agenten", "Mehr"]
+      ? ["Start", "Dateibaum", "Terminal", "Mehr"]
       : ["Start", "Suchen", "Projektansicht", "Session", "Swarms", "Fabric", "Automationen", "Medien", "Analyse", "Notizen", "Entwürfe", "Statistik", "Terminal", "Release-Notes", "Pentest", "Provider-Status", "Am PC eintippen"];
     await expect(app.locator(".dock .lb")).toHaveText(labels);
     await expect(app.locator(".dock").getByRole("button", { name: "Voice" })).toHaveCount(0);

@@ -11,7 +11,8 @@ test.describe("Dock bleibt bedienbar", () => {
     const dock = app.locator(".dock");
     for (const width of [412, 320]) {
       await app.setViewportSize({ width, height: 850 });
-      await expect(dock.getByRole("button")).toHaveText(["Start", "Sessions", "", "Agenten", "Mehr"]);
+      // Nutzerentscheid 21.12.2026: Start · Dateibaum · ＋ · Terminal · Mehr (vorher T103.4: Sessions und Agenten direkt).
+      await expect(dock.getByRole("button")).toHaveText(["Start", "Dateibaum", "", "Terminal", "Mehr"]);
       const size = await dock.evaluate((el) => ({ width: el.clientWidth, content: el.scrollWidth }));
       expect(size.content, `${width} px: das Dock scrollt nicht`).toBeLessThanOrEqual(size.width + 1);
       for (const button of await dock.getByRole("button").all()) {
@@ -30,8 +31,11 @@ test.describe("Dock bleibt bedienbar", () => {
     }
     await dock.getByRole("button", { name: "Mehr", exact: true }).click();
     const sheet = app.getByRole("dialog", { name: "Mehr" });
-    // EPIC-P104 (#775): „Analyse“ ist ein eigener Dock-Eintrag neben „Medien“.
-    await expect(sheet.getByRole("button")).toHaveText(["Notizen", "Medien", "Analyse", "Entwürfe", "Statistik", "Terminal", "Pentest", "Release-Notes", "Provider-Status", "Am PC eintippen", "Einstellungen", "Dateibaum"]);
+    // EPIC-P104 (#775): „Analyse“ ist ein eigener Eintrag neben „Medien“. Das Blatt folgt der
+    // Katalogordnung (Sessions · Agenten · Wissen · System · Konto); Dateibaum und Terminal stehen
+    // seit dem 21.12.2026 direkt im Dock und hier nicht noch einmal.
+    await expect(sheet.getByRole("heading")).toHaveText(["Sessions", "Agenten", "Wissen", "System", "Konto"]);
+    await expect(sheet.getByRole("button")).toHaveText(["Sessions", "Swarms", "Fabric", "Automationen", "Notizen", "Medien", "Analyse", "Entwürfe", "Statistik", "Pentest", "Release-Notes", "Provider-Status", "Am PC eintippen", "Einstellungen"]);
     await sheet.getByRole("button", { name: "Einstellungen" }).click();
     await expect(app).toHaveURL(/#\/einstellungen$/);
     await expect(sheet).toHaveCount(0);
@@ -90,16 +94,42 @@ test("Swarms und Fabric haben verschiedene Zeichen im Dock @desktop", async ({ a
   expect(swarm).not.toEqual(fabric);
 });
 
-test("Sessions öffnet die Projektgruppe und Agenten wechselt zur Unterseite", async ({ app, hub }) => {
+test("Dateibaum und Terminal stehen direkt im Dock (Nutzerentscheid 21.12.2026)", async ({ app }) => {
+  const dock = app.locator(".dock");
+  const terminal = dock.getByRole("button", { name: "Terminal", exact: true });
+  await terminal.click();
+  await expect(app).toHaveURL(/#\/terminal$/);
+  await expect(terminal).toHaveClass(/active/);
+  // Terminal ist ein Dock-Ziel — „Mehr“ hebt es nicht mehr mit hervor.
+  await expect(dock.getByRole("button", { name: "Mehr", exact: true })).not.toHaveClass(/active/);
+  // Ohne Session: Dateibaum über alle Projekte (früher im globalen „Mehr“).
+  await dock.getByRole("button", { name: "Dateibaum", exact: true }).click();
+  await expect(app.getByTestId("files-sidebar")).toBeVisible();
+});
+
+test("Mehr öffnet Agenten und die Projektgruppe; jede Wahl schließt das Blatt", async ({ app, hub }) => {
   const id = await hub.createSession({ adapter: "opencode", prompt: "Projektgruppe öffnen" });
   await app.reload();
   const dock = app.locator(".dock");
-  await dock.getByRole("button", { name: "Agenten" }).click();
-  await app.getByRole("link", { name: "Automationen", exact: true }).click();
+  const mehr = dock.getByRole("button", { name: "Mehr", exact: true });
+  const sheet = app.getByRole("dialog", { name: "Mehr" });
+  await mehr.click();
+  await sheet.getByRole("button", { name: "Automationen", exact: true }).click();
   await expect(app.getByTestId("automations-pane")).toBeVisible();
-  await dock.getByRole("button", { name: "Sessions", exact: true }).click();
-  const sheet = app.getByRole("dialog", { name: "Sessions" });
-  await expect(sheet.getByRole("heading", { name: /alpha/ })).toBeVisible();
-  await sheet.getByRole("button", { name: /Projektgruppe öffnen/ }).click();
+  await expect(sheet).toHaveCount(0);
+  await expect(mehr).toHaveClass(/active/);
+  // Der Picker öffnet als eigenes Blatt — nie über dem Mehr-Blatt; Esc gibt den Fokus an „Mehr“ zurück.
+  await mehr.click();
+  await sheet.getByRole("button", { name: "Sessions", exact: true }).click();
+  await expect(sheet).toHaveCount(0);
+  const picker = app.getByRole("dialog", { name: "Sessions" });
+  await expect(picker.getByRole("heading", { name: /alpha/ })).toBeVisible();
+  await expect(picker.getByRole("button").first()).toBeFocused();
+  await app.keyboard.press("Escape");
+  await expect(picker).toHaveCount(0);
+  await expect(mehr).toBeFocused();
+  await mehr.click();
+  await sheet.getByRole("button", { name: "Sessions", exact: true }).click();
+  await picker.getByRole("button", { name: /Projektgruppe öffnen/ }).click();
   await expect(app).toHaveURL(new RegExp(`/sessions/${id}$`));
 });
