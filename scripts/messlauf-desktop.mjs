@@ -23,6 +23,7 @@ import { EventStore } from "../apps/hub/src/features/sessions/infrastructure/eve
 import { ProcessRunner } from "../packages/workers/src/index.ts";
 import { createHubApp } from "../apps/hub/src/composition/app.ts";
 import { bindSessionsFeature } from "../apps/hub/src/composition/sessions.ts";
+import { hubAppDeps } from "../apps/hub/test/support/hub-app-deps.ts";
 import { Companion, SwayBackend, WtypeInput, atspiRole, exec } from "../apps/companion/src/companion.ts";
 import { sendControl, serveControl } from "../apps/companion/src/control.ts";
 import { wireIdentity } from "../apps/hub/src/composition/identity.ts";
@@ -126,7 +127,7 @@ const registry = new AdapterRegistry();
 const events = new EventStore(join(dir, ".data"));
 // BUG-0361: die Bindung (eine OperationStore pro Lauf) kommt von außen.
 const sessions = createBareSessions({ db, events, adapters: registry, workers: new ProcessRunner(), operations: createOperationStore(db) });
-const app = await createHubApp({ db, session: sessions, sessionsFeature: bindSessionsFeature(sessions), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, desktop: new DesktopService(db, {}, defaultDesktopIo()) });
+const app = await createHubApp(hubAppDeps({ db, session: sessions, sessionsFeature: bindSessionsFeature(sessions), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, desktop: new DesktopService(db, {}, defaultDesktopIo()) }));
 app.log.level = "warn";
 await app.listen({ port: 0, host: "127.0.0.1" });
 const hub = `http://127.0.0.1:${app.server.address().port}`;
