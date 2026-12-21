@@ -47,8 +47,9 @@ export class ServiceSupervisor {
   private readonly io: WorkspaceIo;
 
   /**
-   * Signatur bleibt `(rows, store, baseDir)` (Regel-6: `new ServiceSupervisor(...)`).
-   * Io optional — Defaults setzt die Feature-Tür (`index.ts`).
+   * Signatur `(rows, store, baseDir, io)` — `new ServiceSupervisor(...)` wird überall so aufgerufen.
+   * `io` ist Pflicht: Datei-, Prozess- und Umgebungszugriff kommen aus dem WorkspaceIo-Port,
+   * den die Composition bindet (T112.21, T112.133); Defaults gibt es keine.
    */
   constructor(rows: ServiceRowRepository, store: WorkspaceBlobStore, baseDir: string, io: WorkspaceIo) {
     this.rows = rows;
@@ -165,7 +166,7 @@ export class ServiceSupervisor {
     const start = spawnArgv(argv[0]!, argv.slice(1));
     const child = this.io.spawnDetached(start.file, start.args, {
       cwd: ctx.worktreePath,
-      env: { ...process.env, [WORKSPACE_OWNERSHIP_ENV]: ctx.sessionId, [WORKSPACE_SERVICE_PORT_ENV]: String(port) },
+      env: { ...this.io.env, [WORKSPACE_OWNERSHIP_ENV]: ctx.sessionId, [WORKSPACE_SERVICE_PORT_ENV]: String(port) },
       stdoutFd: logFd ? logFd.fd : "ignore",
       stderrFd: logFd ? logFd.fd : "ignore",
       ...(start.shell ? { shell: true } : {}),

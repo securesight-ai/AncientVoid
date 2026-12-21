@@ -8,9 +8,9 @@ import { promisify } from "node:util";
 import { WorktreeManager } from "../../../src/features/workspace/infrastructure/worktree.ts";
 import { pruneWorktrees, scanWorktrees } from "../../../src/features/workspace/infrastructure/worktree-hygiene.ts";
 import type { WorktreeSessionRow } from "../../../src/features/workspace/domain/worktree-types.ts";
-import { defaultWorkspaceIo } from "../../../src/features/workspace/index.ts";
+import { createNodeWorkspaceIo } from "../../../src/features/workspace/index.ts";
 
-const io = defaultWorkspaceIo();
+const io = createNodeWorkspaceIo(process.env);
 
 const git = promisify(execFile);
 
