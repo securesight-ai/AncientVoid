@@ -51,7 +51,6 @@ export function createNodeWorkspaceIo(env: NodeJS.ProcessEnv): WorkspaceIo {
       });
       return { pid: child.pid, unref: () => child.unref() };
     },
-    spawnGit,
     realpath: (p) => realpath(p),
     lstat: async (p) => {
       const info = await lstat(p);

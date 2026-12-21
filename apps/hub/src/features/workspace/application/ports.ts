@@ -81,8 +81,6 @@ export interface WorkspaceIo {
       shell?: boolean;
     },
   ): WorkspaceSpawned;
-  /** git spawn für Projekt-Anlegen (presentation ohne child_process). */
-  spawnGit(args: readonly string[], cwd: string): Promise<{ code: number; stderr: string }>;
   realpath(path: string): Promise<string>;
   lstat(path: string): Promise<{ size: number; isFile(): boolean; isSymbolicLink(): boolean }>;
   stat(path: string): Promise<{ size: number }>;
