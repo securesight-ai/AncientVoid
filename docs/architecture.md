@@ -2,15 +2,15 @@
 
 **Art:** erklaerung
 
-Stand: 2026-12-15. Zielbild und Durchsetzung:
+Stand: 2026-12-21. Zielbild und Durchsetzung:
 [ADR-0146](adr/0146-feature-schichten-architektur.md) (Feature-Schichten,
 akzeptiert; ersetzt [ADR-0020](adr/0020-modular-monolith-structure.md)).
 Umbau: [EPIC-P101](../epics/EPIC-P101-architektur-feature-schichten.md), Backend aus
 `packages/core` (seit T106.67 gelöscht): [EPIC-P106](../epics/EPIC-P106-backend-umzug-aus-core.md).
-Weg zur Note 1 (Zielstruktur §3.4, Messlatte N1–N20, `check:architektur`; Endstand: [Bewertung 15.12.](2026-12-15_architektur-bewertung.md)):
+Weg zur Note 1 (Zielstruktur §3.4, Messlatte N1–N25, `check:architektur`; Endstand: [Bewertung 15.12.](2026-12-15_architektur-bewertung.md)):
 [EPIC-P112](../epics/EPIC-P112-architektur-note-1.md).
 Feature anlegen: [`howto-feature-anlegen.md`](howto-feature-anlegen.md).
-Abweichungen = ADR-Pflicht. Messlatten K1–K10: PRD §9; Architektur-Note: N1–N20.
+Abweichungen = ADR-Pflicht. Messlatten K1–K10: PRD §9; Architektur-Note: N1–N25.
 
 ## Topologie
 
@@ -39,7 +39,7 @@ apps/hub/src/                         Backend (Name bleibt: Betriebspfade)
     domain/                           Regeln, Zustände — rein, kein I/O
     application/                      Use Cases + Ports
     infrastructure/                   DB/FS/JSONL/tmux — implementiert Ports
-    presentation/                     HTTP, WS, hubctl-Befehle
+    presentation/                     HTTP, WS, hubctl-Befehle — nur Übersetzung
     config.ts · index.ts              Schema; öffentlich nur application-API
   shared/                             nur .shared-allowlist.json (logging, session)
   # kein platform/, modules/, route-context.ts (P112 §3.4 / N8)
@@ -81,15 +81,44 @@ Einträge entfernen und zuletzt die Datei löschen. Die Prüfung misst auch
 identische Treffer einzeln. Eine neue Zeile in der Liste gibt keine neue
 Fundstelle frei. Bei einem Fehlalarm den Fall mit Test zur Entscheidung vorlegen.
 
+Seit P112 Stufe F (T112.148, Nachprüfung vom 21.12.2026) misst derselbe Scanner
+fünf weitere Größen. Drei haben das Ziel 0: `application/` und `domain/` lesen
+keine Prozessumgebung (N21), Hub-`presentation/` hat keine Klasse außer
+Fehlerklassen und keinen Modulzustand (N22), und an den PWA-Nähten gibt es keine
+Typ-Umgehung `as never`/`as unknown` (N24). Zwei Bestände dürfen nur sinken:
+I/O, das Hub-`presentation/` selbst treibt (N23), und Aufrufe des HTTP-Clients
+aus PWA-`presentation/` (N25). Ihr Höchstwert ist der Stand bei Einführung; gegen
+die Merge-Basis sperrt die Klinke jeden Zuwachs.
+
 ### Schichtregeln
 
 | Schicht | darf | darf nicht |
 |---|---|---|
-| presentation | application desselben Features | infrastructure, fremde Features, I/O (N19) |
-| application | domain, `shared/*` (Allowlist) | infrastructure, presentation, andere Features, `node:*`, `fetch` |
+| presentation | application desselben Features | infrastructure, fremde Features, I/O (N19); Hub: keine Klasse außer Fehlerklassen, kein Modulzustand (N22), kein neues I/O (N23); PWA: keine Typ-Umgehung (N24), kein direkter Client-Aufruf (N25) |
+| application | domain, `shared/*` (Allowlist) | infrastructure, presentation, andere Features, `node:*`, `fetch`, `process.env` (N21) |
 | domain | domain desselben Features, `contracts`-Typen | alles andere; Uhr/Zufall injiziert |
 | infrastructure | Ports, domain, `shared/*` | presentation |
 | Composition | alles | nur `composition/` + `main.ts` bzw. `app/` |
+
+**Umgebung (N21):** `process.env` liest im Hub nur `composition/` und
+`infrastructure/`. Ein Use Case bekommt die Umgebung als Abhängigkeit
+(Pflichtfeld der Deps oder des Ports, das er bedient); `composition/<f>.ts`
+bindet `process.env`. Vorgabepfade, die von der Umgebung abhängen, liegen in
+`infrastructure/`.
+
+**Hub-`presentation/` (N22, N23):** Routen, WS und hubctl-Befehle übersetzen
+nur. Zustand, Klassen und Abläufe gehören in `application/`, Regeln in
+`domain/`, I/O in `infrastructure/`. Ein Objekt, das den App-Rahmen
+(`FastifyInstance`) im Konstruktor bekommt, ist Transport und darf eine Klasse
+sein. Der Bestand an Routen, die selbst I/O treiben, ist mit N23 gesichert und
+sinkt nur: Wer eine dieser Dateien anfasst, zieht den Aufruf in einen Use Case.
+
+**PWA: Laden und Speichern über Hooks (N24, N25).** An den Nähten (`app/`,
+`presentation/`) gibt es keine Typ-Umgehung `as never` oder `as unknown`: Ist
+ein Port zu weit, bekommt er den genauen Typ. `presentation/` zeigt und ruft
+Hooks der `application/` auf; den HTTP-Client (`api` im Frame) ruft sie nicht
+selbst. Der Bestand ist mit N25 gesichert und sinkt nur: Wer eine Komponente
+anfasst, zieht ihre Aktionen in einen Hook in `application/`.
 
 Zwischen Features **keine Importe** (auch keine Typen). Verbindung nur in der
 Composition Root: Frontend über Routen und injizierte Callbacks aus `app/`
@@ -163,7 +192,7 @@ Datenverlust (Snapshot `apps/hub/test/fixtures/db-schema.sql`).
 |---|---|
 | Editor | Grenzregeln (`eslint-plugin-boundaries` / `no-restricted-imports`); kein `eslint-disable` dafür |
 | pre-push | lint, typecheck, `check:arch`, `check:di` |
-| Gate / CI | dazu `check:feature-cycles`, `check:shared-allowlist`, `check:max-lines`, `check:core-migration` (Inventar, Regeln je Modul, Sperrklinke gegen main), `check:architektur` (N1–N20, nie schlechter als main), Sperrklinken |
+| Gate / CI | dazu `check:feature-cycles`, `check:shared-allowlist`, `check:max-lines`, `check:core-migration` (Inventar, Regeln je Modul, Sperrklinke gegen main), `check:architektur` (N1–N25, nie schlechter als main; N23 und N25 mit Höchstwert), Sperrklinken |
 | Review | Selbst-Merge nach grünem `verify`; ein Reviewer ist der eigene Agent (Ruleset `main-gate`, kein CODEOWNERS mehr) |
 
 Es gibt keine Baselines mehr (T112.110): `.dependency-cruiser-known-violations.json`,
