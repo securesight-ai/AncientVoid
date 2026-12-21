@@ -2,6 +2,7 @@
  * EPIC-P112 T112.36 — Composition verdrahtet die system-Tür (D4).
  * I/O hinter SystemIo; Production: defaultSystemIo().
  */
+import { HUB_VERSION } from "./hub-version.ts";
 import {
   createSystemFeature,
   defaultSystemIo,
@@ -13,6 +14,6 @@ export interface WireSystemInput {
   io?: SystemIo;
 }
 
-export function wireSystem(input: WireSystemInput = {}): { io: SystemIo } {
-  return createSystemFeature({ io: input.io ?? defaultSystemIo() });
+export function wireSystem(input: WireSystemInput = {}): { io: SystemIo; hubVersion: string } {
+  return { ...createSystemFeature({ io: input.io ?? defaultSystemIo() }), hubVersion: HUB_VERSION };
 }
