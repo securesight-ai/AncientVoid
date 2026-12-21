@@ -67,10 +67,10 @@ export interface SessionsOptions {
   adapters: AdapterPort;
   workers: WorkerPort;
   releaseWriter?: ((id: string, native: string, cwd: string) => Promise<string | null>) | undefined;
-  /** T106.63: Pflicht in Production/Tests — SqliteSessionRepository aus features/.../infrastructure. */
-  repo?: SessionRepository | undefined;
-  /** T112.125: Pflicht in Production/Tests — createSqliteNotifications aus features/.../infrastructure. */
-  notifications?: NotificationRepository | undefined;
+  /** T106.63: SqliteSessionRepository aus features/.../infrastructure. */
+  repo: SessionRepository;
+  /** T112.125: createSqliteNotifications aus features/.../infrastructure. */
+  notifications: NotificationRepository;
   clock?: Clock | undefined;
   heartbeatIntervalMs?: number | undefined;
   workplace?: Workplace | null | undefined;
@@ -104,31 +104,29 @@ export interface SessionsOptions {
   /** EPIC-P106 T106.4: was sessions von anderen core-Modulen braucht (gebunden in der Composition). */
   collaborators: SessionCollaborators;
   /** T106.64: Queue aus infrastructure, gebunden in composition. */
-  queue?: SessionQueue;
+  queue: SessionQueue;
   access?: { file: { state(): AccessState }; command?: string } | null | undefined;
   /** T106.64: Event-Redaktion (Composition bindet platform.redactEvent). */
   redactEvent?: EventRedactor | undefined;
   /** T106.64: AdapterContext-Fabrik — sonst Default in SessionRuntime. */
   makeContext?: AdapterContextFactory | undefined;
   /** T112.52: Datei-Ports — Composition/Tests injizieren (application-ohne-io). */
-  pathExists?: ((path: string) => boolean) | undefined;
+  pathExists: (path: string) => boolean;
   createId?: (() => string) | undefined;
-  purgeSessionFiles?: ((sessionId: string) => Promise<void>) | undefined;
+  purgeSessionFiles: (sessionId: string) => Promise<void>;
   /** BUG-0385: beendet Prozesse mit Session-Marker im Worktree — Composition bindet @ancientvoid/workers. */
-  terminateSessionProcesses?: ((sessionId: string, worktreePath: string) => Promise<number[]>) | undefined;
+  terminateSessionProcesses: (sessionId: string, worktreePath: string) => Promise<number[]>;
   /** Native Session-ID aus Worker-Log (Fallback wenn Events keine haben). */
-  readNativeIdFromWorkerLog?:
-    | ((dataDir: string, sessionId: string) => Promise<string | undefined>)
-    | undefined;
+  readNativeIdFromWorkerLog: (dataDir: string, sessionId: string) => Promise<string | undefined>;
   /**
    * EPIC-P117 T117.13/T117.14 (ADR-0155 §4): der fünf stufige Führungswechsel. `INTERNAL_LEAD_MOVE` wählt die
    * Umsetzung im Feature (so bindet die Composition sie); ein eigener Port ersetzt sie (Tests); fehlt beides, antwortet der Hub laut 501.
    */
   leadMove?: LeadMovePort | typeof INTERNAL_LEAD_MOVE | null | undefined;
   /** EPIC-P117 T117.4: SHA-256 (Hex) über UTF-8 — der Hash einer Auftrags-ID (ADR-0155 §2). Composition/Tests injizieren. */
-  sha256Hex?: ((content: string) => string) | undefined;
+  sha256Hex: (content: string) => string;
   /** EPIC-P117 T117.4: die Auftrags-IDs einer Session (`session_inputs`) an dieser Datenbank — Composition/Tests injizieren. */
-  sessionInputs?: ((db: SessionsDb) => SessionInputs) | undefined;
+  sessionInputs: (db: SessionsDb) => SessionInputs;
   /** EPIC-P117 T117.9: Häfen der Zweitmeinung (Signieren, Hashen, Diff-Stand, Zielstart) — Composition bindet sie; ohne sie antworten ihre Routen 501. */
   secondOpinion?: SecondOpinionPorts | undefined;
   /** EPIC-P117 T117.11: Zeitgeber der Frist eines Auftrags — Tests injizieren, sonst die des Knotens. */

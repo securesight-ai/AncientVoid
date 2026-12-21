@@ -22,11 +22,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawn } from "node:child_process";
-import { createSessionCollaborators } from "../apps/hub/src/composition/session-collaborators.ts";
-import { sessionIoPorts } from "../apps/hub/src/composition/session-io-ports.ts";
-import { SqliteSessionRepository } from "../apps/hub/src/features/sessions/infrastructure/sqlite-session-repository.ts";
-import { createSessionQueue } from "../apps/hub/src/features/sessions/infrastructure/sqlite-session-queue.ts";
-import { redactEvent } from "../apps/hub/src/features/sessions/infrastructure/eventstore.ts";
+import { createBareSessions } from "./bare-sessions.ts";
 
 const args = process.argv.slice(2);
 const flag = (name, def) => {
@@ -39,7 +35,6 @@ const RATE = flag("rate", 5);
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, "..");
 
-const { createSessionsService } = await import("../apps/hub/src/composition/sessions-service.ts");
 const { createOperationStore } = await import("../apps/hub/src/features/approvals/index.ts");
 const { HubDatabase } = await import("../apps/hub/src/composition/db.ts");
 const { EventStore } = await import("../apps/hub/src/features/sessions/infrastructure/eventstore.ts");
@@ -56,7 +51,7 @@ const store = new EventStore(dir);
 const registry = new AdapterRegistry();
 const operations = createOperationStore(db); // BUG-0361: die Bindung kommt von außen, auch im Messlauf
 registry.register("dummy", createAdapter, { eventsPerSecond: RATE, autoStopAfterEvents: EVENTS });
-const sessions = createSessionsService({ ...sessionIoPorts(store.directory()), collaborators: createSessionCollaborators({ db: db, events: store, operations: operations }), db: db, queue: createSessionQueue(db), redactEvent, repo: new SqliteSessionRepository(db), events: store, adapters: registry, workers: new ProcessRunner() });
+const sessions = createBareSessions({ db, events: store, adapters: registry, workers: new ProcessRunner(), operations });
 const { wireIdentity } = await import(join(repoRoot, "apps/hub/src/composition/identity.ts"));
 const tokens = wireIdentity(db).tokens;
 const { token } = tokens.issue("messlauf-hubctl-latency");
