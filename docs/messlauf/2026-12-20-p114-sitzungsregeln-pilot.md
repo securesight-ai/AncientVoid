@@ -27,11 +27,12 @@ Prüfstand-Hubs unterscheiden sich nur in `sessionRules.enabled`.
   Regeln Standard aus.
 - Jede ausgewertete Stufe verlangt ein Ergebnis für jedes ihrer Paare, sonst lautet der
   Befund „Evidenz fehlt“.
-- **Stufenplan** (festgelegt vor dem ersten Lauf der Serie, 20.12.2026): Die Serie fährt in
-  Stufen von je einer Aufgabe, in der Reihenfolge der Liste. Nach drei Aufgaben
-  (`queue-order`, `pi-env-files`, `steer-lag-symptom`; 15 Paare, 30 Läufe) wird ausgewertet,
-  mit denselben Schwellen. Die vierte und fünfte Aufgabe fahren nur auf ausdrücklichen
-  Auftrag nach dem Zwischenbefund; dann gilt der Befund für 25 Paare.
+- **Stufenplan** (festgelegt vor dem ersten Lauf der Serie, 20.12.2026): Die erste Stufe sind
+  drei Aufgaben (`queue-order`, `pi-env-files`, `steer-lag-symptom`; 15 Paare, 30 Läufe),
+  ausgewertet mit denselben Schwellen. Der Runner fährt sie in fünf Runden, je Runde die drei
+  Aufgaben einmal; die Reihenfolge der Arme wechselt je Paar. Die vierte und fünfte Aufgabe
+  fahren nur auf ausdrücklichen Auftrag nach dem Zwischenbefund; dann gilt der Befund für
+  25 Paare.
 - Zeitlimit und offene Rückfrage sind Ergebnisse ([ADR-0128](../adr/0128-zeitlimit-und-rueckfrage-als-ergebnis.md)).
   Der Lauf bleibt im Paar, besteht nicht und meldet nichts. Nur ein Zeitlimit an toter
   Engine ist Infrastrukturausfall und wird wiederholt.
@@ -96,7 +97,9 @@ Zwei Ergebnisse für die Serie:
 `<pi-profil>` ist ein Ordner mit `models.json`: Anbieter `evo-local`, `baseUrl` ist die
 Adresse von `av-zugang url evo-qwen` plus `/v1`, `api` ist `openai-completions`, `apiKey`
 ist `none`. Runner und Prüfstand-Hubs laufen aus einem eingefrorenen Checkout, der während
-der Serie niemand verändert.
+der Serie niemand verändert. Der Evo gehört während der Stufe allein der Reihe: Läuft neben
+ihr ein anderer Auftrag auf der Grafik, werden die Läufe langsamer und reißen öfter am
+Zeitlimit.
 
 ```bash
 node scripts/eval/rules-series.mjs plan --out <ordner> --model evo-local/halogen-qwen3.8-flash-next-uncensored-iq4xs --agent-dir <pi-profil> --engine-health-url http://127.0.0.1:8197/v1/models
