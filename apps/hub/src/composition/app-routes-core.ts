@@ -24,7 +24,6 @@ import { wireFactory } from "./factory.ts";
 import { registerCommandRoutes } from "../features/commands/presentation/commands.routes.ts";
 import { registerKnowledgeRoutes } from "../features/knowledge/presentation/knowledge.routes.ts";
 import { registerScanRoutes } from "../features/scan/index.ts";
-import { defaultReviewsIo } from "../features/reviews/index.ts";
 import { registerReviewsRoutes } from "../features/reviews/presentation/reviews.routes.ts";
 import { defaultAutomationsIo } from "../features/automations/index.ts";
 import { registerAutomationsRoutes } from "../features/automations/presentation/automations.routes.ts";
@@ -128,8 +127,6 @@ export function registerCoreRoutes(app: FastifyInstance, deps: LiveDeps, w: AppW
     hostId: hostId,
   });
   registerReviewsRoutes(app, {
-    headSha: (workdir) => defaultReviewsIo().gitHeadSha(workdir),
-    sessionDiff: gitSessionDiff,
     reviews: routeDeps.reviews,
     attachments: routeDeps.attachments,
     sessions,
