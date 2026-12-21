@@ -89,9 +89,9 @@ Nebenstatus sind **zusätzliche** Signale. Beispiel: Session idle, aber
 
 ## 4. Aufgaben (Checkliste T100.m)
 
-- [ ] **T100.1** ADR: Nebenstatus-Projektion (Felder, Quellen, TTL, Farben-
+- [x] **T100.1** ADR: Nebenstatus-Projektion (Felder, Quellen, TTL, Farben- Beleg: https://github.com/securesight-ai/AncientVoid/pull/1543 @1ee0123935f06ce22c507dd6cac543351883edf1
   Tokens); Contracts-first; ADR-Index. Messlatte: Contracts-first.
-- [ ] **T100.2** Contracts + Core: Typen/Aggregation; Unit-Tests rot-dann-grün
+- [x] **T100.2** Contracts + Core: Typen/Aggregation; Unit-Tests rot-dann-grün Beleg: https://github.com/securesight-ai/AncientVoid/pull/1543 @1ee0123935f06ce22c507dd6cac543351883edf1
   (Subagent, Background running/expired, Cron geplant/laufend, Kombi).
 - [ ] **T100.3** Hub-API: Nebenstatus in Session-Liste/Detail bzw. schlanker
   Endpoint; Recovery nach Neustart (K7).
