@@ -3,9 +3,11 @@ import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defaultSearchIo } from "../../../src/features/search/index.ts";
-import { queryTerms, searchProjectLocal } from "../../../src/features/search/presentation/search.ts";
+import { createProjectDocs } from "../../../src/features/search/infrastructure/project-docs.ts";
+import { queryTerms } from "../../../src/features/search/domain/doc-score.ts";
+import { searchProjectLocal } from "../../../src/features/search/application/project-docs-search.ts";
 
-const io = defaultSearchIo();
+const docs = createProjectDocs(defaultSearchIo());
 
 /**
  * Suche (Nachschärfe 2026-11-22): der Markdown-Durchlauf ohne qmd. Bisher war
@@ -41,7 +43,7 @@ describe("queryTerms", () => {
 
 describe("searchProjectLocal — Markdown ohne qmd", () => {
   it("findet das Dokument, in dem alle Begriffe stecken", async () => {
-    const hits = await searchProjectLocal(dir, "tmux worker", 8, [], io);
+    const hits = await searchProjectLocal(dir, "tmux worker", 8, [], docs);
     expect(hits.map((h) => h.file)).toContain("docs/adr/0002-tmux.md");
     const hit = hits.find((h) => h.file === "docs/adr/0002-tmux.md")!;
     expect(hit.title).toBe("tmux als Worker");
@@ -51,20 +53,20 @@ describe("searchProjectLocal — Markdown ohne qmd", () => {
   });
 
   it("blättert node_modules nicht an und liest kein Textfile an", async () => {
-    const hits = await searchProjectLocal(dir, "tmux", 8, [], io);
+    const hits = await searchProjectLocal(dir, "tmux", 8, [], docs);
     expect(hits.some((h) => h.file.startsWith("node_modules/"))).toBe(false);
     expect(hits.some((h) => h.file.endsWith(".txt"))).toBe(false);
     expect(hits.length).toBeGreaterThan(0);
   });
 
   it("ein Volltreffer steht vor einem Streifschuss", async () => {
-    const hits = await searchProjectLocal(dir, "tmux hub-prozess", 8, [], io);
+    const hits = await searchProjectLocal(dir, "tmux hub-prozess", 8, [], docs);
     expect(hits[0]?.file).toBe("docs/adr/0002-tmux.md");
   });
 
   it("nichts gefunden ist eine leere Liste, kein Fehler", async () => {
-    expect(await searchProjectLocal(dir, "Phantombegriff Trübvolimatratze", 8, [], io)).toEqual([]);
-    expect(await searchProjectLocal(dir, "a", 8, [], io)).toEqual([]);
-    expect(await searchProjectLocal("/gibt/es/nicht", "tmux", 8, [], io)).toEqual([]);
+    expect(await searchProjectLocal(dir, "Phantombegriff Trübvolimatratze", 8, [], docs)).toEqual([]);
+    expect(await searchProjectLocal(dir, "a", 8, [], docs)).toEqual([]);
+    expect(await searchProjectLocal("/gibt/es/nicht", "tmux", 8, [], docs)).toEqual([]);
   });
 });
