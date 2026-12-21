@@ -1,8 +1,6 @@
-import { readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
 import type { Page } from "@playwright/test";
 import { test, expect } from "../support/fixtures.ts";
-import { standIn } from "../support/stand-in.ts";
+import { patchCliampState, standIn } from "../support/stand-in.ts";
 
 test.use({ hubOptions: { playerCommand: standIn("cliamp") } });
 
@@ -113,11 +111,17 @@ function pruefe(s: Stand, seite: string, treffer: boolean, w: number, h: number,
 
 async function spielt(page: Page, hub: { root: string }) {
   await page.getByLabel("YouTube-URL einfügen").fill("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
-  await page.getByLabel("YouTube-URL einfügen").press("Enter");
+  // BUG-0433: erst die Antwort der Paste abwarten. Der Hub erledigt in diesem Aufruf `open` und den
+  // Startjob, und die Attrappe schreibt dabei ihre vorher gelesene Kopie des Zustands zurück. Wer
+  // vorher in die Datei schreibt, verliert seine Zeile an dieses Zurückschreiben — der Mini blieb
+  // dann trotz frisch geschriebener Datei beim alten Titel stehen.
+  const [paste] = await Promise.all([
+    page.waitForResponse((res) => res.request().method() === "POST" && res.url().includes("/api/player/paste")),
+    page.getByLabel("YouTube-URL einfügen").press("Enter"),
+  ]);
+  expect(paste.ok(), "Paste vom Hub angenommen").toBe(true);
   await expect(page.getByTestId("media-mini")).toBeAttached({ timeout: 10_000 });
-  const statePath = join(hub.root, "cliamp-state.json");
-  const state = JSON.parse(await readFile(statePath, "utf8")) as Record<string, unknown>;
-  await writeFile(statePath, JSON.stringify({ ...state, state: "playing", track: { title: TITLE, artist: "Testinterpret" } }));
+  await patchCliampState(hub, { state: "playing", track: { title: TITLE, artist: "Testinterpret" } });
   await expect(page.locator(".media-mini-title")).toHaveText(new RegExp(TITLE.slice(0, 12)), { timeout: 10_000 });
 }
 
