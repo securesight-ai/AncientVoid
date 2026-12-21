@@ -3,7 +3,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { epicFileOf, gitSource, lockedTasks, materializeVirtualTarget, readinessProblems, registerVirtualTarget, taskIds, virtualTargetText } from "../src/guard.ts";
+import { epicFileOf, gitSource, lockedTasks, readinessProblems, taskIds } from "../src/guard.ts";
+import { materializeVirtualTarget, registerVirtualTarget, virtualTargetText } from "../src/virtual-target.ts";
 
 /** EPIC-P96 T96.14 S5b (ADR-0129 Nachtrag 21.12.2026): der Startvertrag eines Fabric-Tasks kommt vom Hub, nicht aus main. */
 const dirs: string[] = [];
