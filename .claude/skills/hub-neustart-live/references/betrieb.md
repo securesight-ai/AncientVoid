@@ -70,6 +70,21 @@ obwohl kein Zug läuft. Nur Kinder **außer** `script` zählen
 diese Sitzungen (K7, flüchtig): herdrs Panes hält der herdr-Server, einmal
 neu verbinden holt sie zurück — im Bericht sagen.
 
+**cliamp ist kein Zug (21.12.2026, Folge von BUG-0429 / PR #1556):** Seit der
+Hub den cliamp-Daemon selbst startet und der Daemon den Hub überlebt, sind
+`cliamp --daemon` und der Ereignis-Pump `cliamp remote events …` dauerhafte
+Kinder des Hubs (`comm` = `cliamp`). Der Leer-Test zählt sie nicht mit —
+sonst wartet er fünf Minuten und bricht ohne Neustart ab (gemessen beim
+Rollout von PR #1581, zweiter Lauf dann in 30 s):
+
+```bash
+case "$(ps -o comm= -p "$c")" in script|cliamp) ;; *) busy=1 ;; esac
+```
+
+Der Neustart beendet den Daemon nicht. Der neue Hub findet ihn über
+`remote state` und hängt nur den Pump neu an — im Journal steht dann keine
+`cliamp`-Zeile, `hubctl player status` meldet `running`.
+
 ## Was hier verboten ist
 
 - `pkill node` / `killall node`: der Pi-Prozess läuft auf Node — man schießt sich selbst ab.
