@@ -1,6 +1,6 @@
 {
   "name": "ancientvoid",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "AncientVoid. Local-first, vendor-neutral hub to supervise and steer coding agents from mobile.",
   "type": "module",
@@ -40,6 +40,7 @@
     "loadtest": "node scripts/loadtest.mjs",
     "release:version": "node scripts/release/version.mjs",
     "release:notes": "node scripts/release/notes.mjs",
+    "release:prepare": "node scripts/release/prepare.mjs",
     "release:compat": "node scripts/release/compat.mjs",
     "release:channels": "node scripts/release/channels.mjs",
     "messlauf:eval": "node scripts/messlauf-eval.mjs",

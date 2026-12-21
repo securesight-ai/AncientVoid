@@ -215,6 +215,8 @@ Stand 21.12.2026 (Go des Eigentümers; Stufe 1 und 2 siehe oben):
 - T116.3: Basis-Tag `v0.1.0` auf `e7705887` gesetzt — dem Stand, den der Hub am 21.12. auslieferte (`version.json`: `dirty: false`).
   `release:version` rechnet seither gegen ihn; durch eine verlorene Zeile in `packages/contracts/src/fabric/observability.ts`
   (geänderter Feldtyp) liefert es 1.0.0 (Verfeinerung der Wächter-Regel: [PR #1555](https://github.com/securesight-ai/AncientVoid/pull/1555)).
+- Entscheidung 21.12.2026 (Eigentümer): **1.0.0 ist der Startpunkt.** `release:prepare` setzt die Version im Wurzel-`package.json`
+  (+ Lockfile), `release-promote` prüft sie vor `beta`; `v1.0.0-rc.1` zeigte noch auf 0.1.0 und wird durch `rc.2` ersetzt.
 - T116.10: `scripts/release/compat.mjs` prüft VoidWarden (Pin, Wächter-Dateien) und Echoes (Tour-Protokoll) und schreibt
   `compat.json`; Echoes ohne Lesezugriff ist „nicht geprüft“. Offen: der nächtliche Demo-Import zieht noch nicht ins Echoes-Repo.
 - T116.11 abgehakt (`preview` durch `release-artifact`, `beta` durch `release-promote`, Rollback-Skript).
