@@ -25,7 +25,7 @@ function replyDraft(sessionId: string): string {
   const live = field("reply")?.get();
   if (live !== undefined) return live;
   try {
-    const stored: unknown = JSON.parse(localStorage.getItem(`ancientvoid.draft.local.`) ?? "null");
+    const stored: unknown = JSON.parse(localStorage.getItem(`ancientvoid.draft.local.${sessionId}`) ?? "null");
     return typeof stored === "object" && stored !== null && "text" in stored && typeof stored.text === "string" ? stored.text : "";
   } catch {
     return "";
