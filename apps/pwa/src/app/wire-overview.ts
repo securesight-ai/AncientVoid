@@ -56,7 +56,7 @@ export function wireOverviewFeature(opts: WireOverviewOpts): OverviewFeature {
       subscribe: subscribeFirstApproval,
     },
     shell: {
-      registerField: (id, field) => registerField(id as "session_filter", field),
+      registerField: (id, field) => registerField(id, field),
       registerShortcut: opts.registerShortcut,
       seen: { key: seenKey, init: initSeen, isUnseen },
       sessionPlan: (session) => {

@@ -10,7 +10,7 @@ import { registerShortcut } from "./shortcut-registry.ts";
 import type { StatusNotesStore } from "../features/session/application/status-notes.ts";
 import { remoteHost } from "../shared/session/host.ts";
 import { preselectProject } from "../features/new-session/infrastructure/prefill.ts";
-import { pageHash, sessionHash, type ListPage } from "./route.ts";
+import { pageHash, sessionHash } from "./route.ts";
 import { appHttp } from "../shared/session/http.ts";
 
 const http = createCommandsHttpClient(appHttp);
@@ -29,12 +29,12 @@ export function wireCommandsFeature(opts: {
   return createCommandsFeature({
     api: http,
     shell: {
-      pageHash: (page) => pageHash(page as ListPage),
+      pageHash: (page) => pageHash(page),
       sessionHash,
       remoteHost,
       commandContext,
       currentField,
-      field: (id) => field(id as never),
+      field: (id) => field(id),
       getHere: () => {
         const h = getHere();
         return { sessionId: h.sessionId, hostId: h.hostId };

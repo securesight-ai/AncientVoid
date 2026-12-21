@@ -92,8 +92,9 @@ export interface CodeApiPort {
 export interface CodeShell {
   codeHash(sessionId: string, path: string, line: number | null, hostId?: string | null): string;
   sessionHash(sessionId: string, hostId?: string | null): string;
-  registerField(id: string, field: { get: () => string; set: (v: string) => void }): () => void;
-  touchField(id: string): void;
+  /** code hat genau ein Textfeld: die Code-Suche. */
+  registerField(id: "code_query", field: { get: () => string; set: (v: string) => void }): () => void;
+  touchField(id: "code_query"): void;
   /** EPIC-P119 T119.6: Arbeitsplatz öffnen; url null lässt die Adressleiste leer. */
   openBrowser(sessionId: string, url: string | null): void;
   /** Antwortentwurf dieser Session — bei Text kein automatisches Öffnen (AC-P119-4). */

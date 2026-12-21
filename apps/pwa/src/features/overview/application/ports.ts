@@ -117,7 +117,8 @@ export interface OverviewDisplay {
 }
 
 export interface OverviewShell {
-  registerField: (id: string, field: { get: () => string; set: (v: string) => void }) => () => void;
+  /** Die Übersicht hat genau ein Textfeld: den Statusfilter. */
+  registerField: (id: "session_filter", field: { get: () => string; set: (v: string) => void }) => () => void;
   registerShortcut: (id: string, handler: (e: KeyboardEvent) => void) => () => void;
   sessionPlan: (session: OverviewSession) => OverviewPlan;
   seen: OverviewSeen;
