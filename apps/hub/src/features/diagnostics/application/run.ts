@@ -13,8 +13,16 @@ export interface DiagnosticsOptions {
   trusted: boolean;
 }
 
-/** Was die Verfahren brauchen: die Optionen der Aufrufer plus das I/O dieser Instanz (von der Feature-Fabrik gebunden). */
-export type RunOptions = DiagnosticsOptions & { io: DiagnosticsIo; tscLocks?: Map<string, Promise<unknown>> };
+/** Was die Verfahren brauchen: die Optionen der Aufrufer plus I/O und Umgebung dieser Instanz (von der Feature-Fabrik gebunden). */
+export type RunOptions = DiagnosticsOptions & { io: DiagnosticsIo; env: NodeJS.ProcessEnv; tscLocks?: Map<string, Promise<unknown>> };
+
+/** Bewusst minimale tsc-Umgebung: nur diese vier Variablen, damit Projekt-Hooks nichts vom Hub erben. */
+const tscEnv = (env: NodeJS.ProcessEnv) => ({
+  PATH: env.PATH ?? "",
+  HOME: env.HOME ?? "",
+  LANG: "C.UTF-8",
+  NODE_OPTIONS: "--max-old-space-size=2048",
+});
 
 const base = (path: string, revision: string, language: string, started: number): Pick<DiagnosticsResult, "path" | "revision" | "language" | "checkedAt" | "durationMs" | "otherFiles" | "truncated"> => ({
   path,
@@ -155,7 +163,7 @@ async function tscDiagnostics(io: DiagnosticsIo, root: string, realFile: string,
         cwd,
         timeout: TSC_TIMEOUT_MS,
         maxBuffer: 64 * 1024 * 1024,
-        env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", LANG: "C.UTF-8", NODE_OPTIONS: "--max-old-space-size=2048" },
+        env: tscEnv(opts.env),
       })).stdout;
     } catch (err) {
       const failure = err as { stdout?: string; killed?: boolean; code?: unknown; signal?: string };
@@ -228,7 +236,7 @@ export async function tscProjectDiagnostics(
           cwd,
           timeout: TSC_TIMEOUT_MS,
           maxBuffer: 64 * 1024 * 1024,
-          env: { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", LANG: "C.UTF-8", NODE_OPTIONS: "--max-old-space-size=2048" },
+          env: tscEnv(opts.env),
         })).stdout;
       } catch (err) {
         const failure = err as { stdout?: string; killed?: boolean; signal?: string };
