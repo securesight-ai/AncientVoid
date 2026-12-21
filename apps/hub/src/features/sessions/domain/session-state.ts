@@ -22,10 +22,11 @@ export const WRITER_LEASE_MS = 30_000;
 export function foldActivities(events: readonly NormalizedEvent[]): Map<string, SessionActivity> {
   const open = new Map<string, SessionActivity>();
   for (const e of events) {
-    const p = e.payload as { kind?: string; id?: string; source?: string; label?: string; startedAt?: string };
+    const p = e.payload as { kind?: string; id?: string; source?: string; activityKind?: string; label?: string; startedAt?: string };
     if (p?.kind === "session.activity_begin" && typeof p.id === "string") {
       open.set(p.id, {
         id: p.id,
+        ...(typeof p.activityKind === "string" ? { kind: p.activityKind } : {}),
         source: typeof p.source === "string" ? p.source : "external",
         label: typeof p.label === "string" ? p.label : "",
         startedAt: typeof p.startedAt === "string" ? p.startedAt : new Date(e.ts).toISOString(),

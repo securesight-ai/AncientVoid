@@ -3,6 +3,7 @@ export * from "./sessions/metrics.ts";
 export * from "./sessions/draft.ts";
 export * from "./sessions/session.ts";
 export * from "./sessions/activity.ts";
+export * from "./sessions/side-status.ts";
 export * from "./sessions/session-rules.ts";
 export * from "./sessions/second-opinion.ts";
 export * from "./sessions/technical.ts";

@@ -215,6 +215,8 @@ export type SessionRecord = z.infer<typeof SessionRecord>;
  * Idle gibt es erst, wenn keine Aktivität mehr offen ist. */
 export interface SessionActivity {
   id: string;
+  /** EPIC-P100: Art laut Bericht (`tool|agent|job`); fehlt bei Einträgen von vor ADR-0157. */
+  kind?: string;
   source: string;
   label: string;
   startedAt: string;
