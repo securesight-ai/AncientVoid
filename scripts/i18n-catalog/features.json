@@ -9885,6 +9885,16 @@
       "en": "Controls"
     },
     {
+      "key": "session.cost_session",
+      "de": "Kosten dieser Sitzung: {cost} $ (Token × Preisliste)",
+      "en": "Cost of this session: ${cost} (tokens × price list)"
+    },
+    {
+      "key": "session.cost_short",
+      "de": "{cost} $",
+      "en": "${cost}"
+    },
+    {
       "key": "session.danger",
       "de": "Gefahr",
       "en": "Danger"

@@ -248,6 +248,21 @@ describe("quotaSummary", () => {
     });
   });
 
+  it("Token-Abrechnung: ohne Kontingent stehen die Sitzungskosten kurz im selben Platz, mit Tooltip", () => {
+    const s = quotaSummary({ supported: false, quota: null }, [], { usd: 0.0421, estimated: true });
+    expect(s).toMatchObject({ text: "≈ 0,04 $", short: "≈ 0,04 $", level: "ok" });
+    expect(s.hint).toBe("Kosten dieser Sitzung: ≈ 0,0421 $ (Token × Preisliste)");
+    expect(quotaSummary(null, [], { usd: 0.003, estimated: false }).text).toBe("< 0,01 $");
+    expect(quotaSummary(null, [], { usd: 12.5, estimated: false }).text).toBe("12,50 $");
+  });
+
+  it("Kontingent hat Vorrang vor Kosten; ohne beides schweigt die Anzeige", () => {
+    const usage = { supported: true, quota: { windows: [{ id: "five_hour", utilization: 0.5, resetsAt: "2026-09-23T14:00:00Z" }] } };
+    expect(quotaSummary(usage, [], { usd: 3, estimated: false }).short).toBe("5h: 50 % frei");
+    expect(quotaSummary(null, [], { usd: 0, estimated: true }).level).toBe("none");
+    expect(quotaSummary(null, [], null).level).toBe("none");
+  });
+
   it("BUG-0375: rechnet z.ais englische Kontingentmeldung ohne Code 1308 in die Ortszeit", () => {
     const raw = 'Internal error: Usage limit reached for 5 hour. Your limit will reset at 2026-12-11 06:04:18: {"service":"session","errorName":"provider.quota","status":429}';
     const events = [ev(1, 0, "system", { kind: "provider.error", category: "quota", window: "5 h", resetAt: "2026-12-11 06:04:18", raw })];

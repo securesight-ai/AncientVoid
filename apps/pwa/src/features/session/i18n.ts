@@ -115,6 +115,8 @@ const de = {
     "Am Desktop weiterarbeiten — dieselbe Session, nicht eine Kopie. Funktioniert\n        sicher, während der Agent gerade aktiv einen Zug ausführt; dazwischen evtl.\n        „session not found\", falls gerade kein Prozess läuft:",
   "session.continue_on_other_device": "Weiterarbeiten auf einem anderen Gerät",
   "session.control": "Steuern",
+  "session.cost_session": "Kosten dieser Sitzung: {cost} $ (Token × Preisliste)",
+  "session.cost_short": "{cost} $",
   "session.danger": "Gefahr",
   "session.delete_failed": "Löschen fehlgeschlagen",
   "session.delete_forever_q":
@@ -642,6 +644,8 @@ const en: Record<keyof typeof de, string> = {
     "Continue on the desktop — the same session, not a copy. Works\n        safely while the agent is actively running a turn; in between possibly\n        \"session not found\", if no process is running just then:",
   "session.continue_on_other_device": "Continue on another device",
   "session.control": "Controls",
+  "session.cost_session": "Cost of this session: ${cost} (tokens × price list)",
+  "session.cost_short": "${cost}",
   "session.danger": "Danger",
   "session.delete_failed": "Delete failed",
   "session.delete_forever_q":

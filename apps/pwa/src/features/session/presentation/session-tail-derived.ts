@@ -91,7 +91,11 @@ function deriveSessionTailView(m: SessionTailModel, sessionFrame: SessionFrame) 
         !kind.startsWith("workspace.main_sync_")
       );
     });
-  const quota = quotaSummary(quotaUsage, events);
+  const quota = quotaSummary(
+    quotaUsage,
+    events,
+    record.costUsd > 0 ? { usd: record.costUsd, estimated: record.metrics?.cost !== "native" } : null,
+  );
   const tokenStats = turnTokenStats(shownEvents);
   const tokensKnown =
     (record.metrics?.tokens ?? "unknown") !== "unknown" || record.tokensEst > 0;
