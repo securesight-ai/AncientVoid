@@ -61,7 +61,6 @@ export function createHubLauncher(deps: HubAutomationDeps, signal: AbortControll
   const launcher: AutomationLauncher = {
     async template(id) {
       await deps.swarm?.ready;
-      await deps.swarm?.ready;
       const source = deps.swarm?.store.get(id);
       if (!source || source.tasks.length === 0) return null;
       return SwarmStart.parse({ title: source.title, goal: source.goal, project: source.project, frame: source.frame,

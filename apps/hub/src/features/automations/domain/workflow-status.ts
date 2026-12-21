@@ -1,6 +1,6 @@
 import type { ExternalJobInfo } from "@ancientvoid/contracts";
 
-/** Sicht auf einen Workflow-Lauf, wie die Actions-Quelle ihn liefert. */
+// Regel 7: Typkopier statt Querkante — das Original liegt seit T106.21 in features/issues.
 export interface WorkflowRunView {
   workflow: string;
   runName: string;

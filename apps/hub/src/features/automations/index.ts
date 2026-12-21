@@ -50,6 +50,5 @@ export { AutomationService } from "./application/service.ts";
 export { nextOccurrences } from "./application/schedule.ts";
 export { createHubAutomationService } from "./application/hub-service.ts";
 export { mapLaunchFailure } from "./domain/launch-failure.ts";
-export type { HubSwarm, ExternalJobsClock, ExternalJobsSources } from "./application/ports.ts";
+export type { HubSwarm, ExternalJobsClock } from "./application/ports.ts";
 export { ExternalJobsService } from "./application/external-jobs.ts";
-export { workflowStatus } from "./domain/workflow-status.ts";
