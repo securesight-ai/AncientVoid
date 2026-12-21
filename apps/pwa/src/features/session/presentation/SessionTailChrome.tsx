@@ -1,6 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { t } from "../../../shared/i18n/index.ts";
 import { useViewModel } from "./use-view-model.ts";
+import { SessionSideStories } from "./SideStories.tsx";
 import { SessionTopbar } from "./SessionTopbar.tsx";
 import { SessionRunStrip } from "./SessionRunStrip.tsx";
 import { SessionBanners } from "./SessionBanners.tsx";
@@ -31,6 +32,7 @@ export function SessionTailChrome(props: {
         )}
         <div>
           <SessionTopbar pc={props.pc} />
+          <SessionSideStories />
           <SessionRunStrip />
           <SessionBanners />
           <SessionScrollArea
