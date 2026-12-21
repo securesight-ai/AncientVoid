@@ -3,7 +3,7 @@
  * sie ohne Rückimport kennt). Jedes Feld gehört einem Feature; die Fabrik leitet nichts daraus ab, was sie
  * nicht selbst braucht.
  */
-import type { HubSwarm } from "../features/swarm/presentation/index.ts";
+import type { HubSwarm } from "../features/swarm/index.ts";
 import type { Pforte } from "../features/inference/application/pforte.ts";
 import type { InferenceTracker } from "../features/inference/application/tracker.ts";
 import type { PushFacade } from "../features/push/application/api.ts";
