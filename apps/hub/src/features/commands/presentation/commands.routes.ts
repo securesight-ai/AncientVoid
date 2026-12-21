@@ -16,7 +16,7 @@ import type { SessionContext } from "../../../shared/session/index.ts";
 export interface CommandsRouteDeps {
   /** Local model for plans the rules do not know, and for text edits. */
   model: PlannerModelConfig | undefined;
-  /** EPIC-P106 T106.20: die API mit gebundenem Modell-Tor — verdrahtet in composition/commands.ts. */
+  /** EPIC-P106 T106.20: die API mit gebundenem Modell-Tor — verdrahtet in composition/commands.ts. T112.150: `model.fetch` ist dort gebunden. */
   commands: CommandsApi;
   session: SessionContext;
   approvals: { list(status?: "pending" | "approved" | "rejected"): readonly unknown[] } | undefined;
@@ -36,14 +36,6 @@ interface StoredPlan {
   device: string | null;
   results: StepResult[] | null;
 }
-
-const TRANSFORM_PROMPT: Record<(typeof TRANSFORMS)[number], string> = {
-  correct: "Korrigiere Rechtschreibung, Grammatik und Tippfehler. Ändere nichts am Inhalt oder Ton.",
-  shorten: "Kürze den Text deutlich, ohne Inhalt zu verlieren. Gleiche Sprache.",
-  translate_en: "Translate the text to English. Keep code, names and formatting.",
-  translate_de: "Übersetze den Text ins Deutsche. Code, Namen und Formatierung bleiben.",
-  improve: "Formuliere den Text klarer und präziser als Auftrag an einen Coding-Agenten. Gleiche Sprache, kein neuer Inhalt.",
-};
 
 export function registerCommandRoutes(app: FastifyInstance, deps: CommandsRouteDeps): void {
   const { callerLabel, hostId: selfHost, session, approvals, commands, model } = deps;
@@ -205,25 +197,7 @@ export function registerCommandRoutes(app: FastifyInstance, deps: CommandsRouteD
     if (!model) return reply.code(501).send({ error: "Kein lokales Modell konfiguriert (assistant/gatekeeper.model) — Text bleibt unverändert." });
     const started = Date.now();
     try {
-      const res = await commands.hintergrundAnfrage(model.model, model.url, "text", "Text umformulieren", () =>
-        (model.fetch ?? fetch)(`${model.url.replace(/\/$/, "")}/chat/completions`, {
-          method: "POST",
-          signal: AbortSignal.timeout(model.timeoutMs ?? 30_000),
-          headers: { "content-type": "application/json", ...(model.apiKey ? { authorization: `Bearer ${model.apiKey}` } : {}) },
-          body: JSON.stringify({
-            model: model.model,
-            temperature: 0.2,
-            max_tokens: 2000,
-            messages: [
-              { role: "system", content: `${TRANSFORM_PROMPT[body.data.transform]} Antworte nur mit dem neuen Text, ohne Einleitung.` },
-              { role: "user", content: body.data.text },
-            ],
-          }),
-        }));
-      if (!res.ok) throw new Error(`Modell ${res.status}`);
-      const out = (await res.json()) as { choices?: { message?: { content?: string } }[] };
-      const text = (out.choices?.[0]?.message?.content ?? "").trim();
-      if (!text) throw new Error("leere Antwort");
+            const text = await commands.transformText(model, body.data.transform, body.data.text);
       return { text, model: model.model, provider: "lokal", latencyMs: Date.now() - started };
     } catch (err) {
       return reply.code(502).send({ error: `Lokales Modell nicht erreichbar (${err instanceof Error ? err.message.slice(0, 80) : "Fehler"}) — Text bleibt unverändert.` });
