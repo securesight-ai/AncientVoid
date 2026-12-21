@@ -1,7 +1,5 @@
-import { readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
 import { test, expect, dockGo } from "../support/fixtures.ts";
-import { standIn } from "../support/stand-in.ts";
+import { patchCliampState, standIn } from "../support/stand-in.ts";
 
 /**
  * EPIC-P104 (ADR-0147): der Medien-Hub gegen die cliamp-Attrappe — Reiter aus der
@@ -115,9 +113,7 @@ test.describe("Medien-Hub (P104)", () => {
     await expect.poll(async () => Math.round((await bar.boundingBox())!.height), "Leistenhöhe bei 1688 px").toBe(Math.round(hoeheOhne[klamm]!));
     await expect(bar.locator(".tile-keys")).toBeHidden();
     // Die Attrappe meldet, was in ihrer State-Datei steht: kein Titel mehr, kein Medium.
-    const statePath = join(hub.root, "cliamp-state.json");
-    const state = JSON.parse(await readFile(statePath, "utf8")) as Record<string, unknown>;
-    await writeFile(statePath, JSON.stringify({ ...state, state: "stopped", track: null }));
+    await patchCliampState(hub, { state: "stopped", track: null });
     await expect(mini).toHaveCount(0, { timeout: 10_000 });
     await expect(bar.locator(".tile-keys")).toBeVisible();
     expect(Math.round((await bar.boundingBox())!.height), "Leistenhöhe nach dem Medium").toBe(Math.round(hoeheOhne[klamm]!));

@@ -1,7 +1,7 @@
 ---
 id: BUG-0433
 slug: media-mini-flakt-attrappen-zustand
-status: open
+status: done
 severity: S4
 area: e2e
 instance: dev
@@ -43,8 +43,8 @@ Kein Adapter beteiligt.
 **Ergebnis:** In drei Messläufen (243 Tests) dreimal rot, immer 915×412 —
 zweimal Bild 2, einmal Bild 1.
 
-**Häufigkeit:** manchmal — gemessen 3 von 243 vor dem Fix, 0 von 162 mit
-dem Fix (zweiter Messlauf mit Fix siehe PR).
+**Häufigkeit:** manchmal — vor dem Fix 3 von 243; mit dem Fix 0 von 324
+(zwei Messläufe `--repeat-each=6`, Projekt desktop) und `media-hub` 6 von 6.
 
 ### Was genau passiert (an der Trace des roten Laufs belegt)
 
@@ -122,8 +122,19 @@ Nur Testseite — kein Produktcode.
 - `e2e/specs/media-hub.spec.ts:118–120` — schreibt dieselbe Datei (weit
   nach der Paste, gleiche latente Falle).
 
+**Behoben mit [PR #1571](https://github.com/securesight-ai/AncientVoid/pull/1571):** Nur Testseite.
+`spielt()` wartet auf die Antwort der Paste, bevor sie die Datei anfasst —
+dann hat der Hub `open` und den Startjob erledigt, und niemand schreibt
+mehr nebenher. Die Attrappe schreibt atomar (Nachbardatei, dann
+umbenennen); beide Specs gehen über `patchCliampState()` in
+`e2e/support/stand-in.ts`. Regressionstest
+`e2e/support/cliamp-stand-in.test.ts` hält das Schreiben fest: mit
+`writeFileSync(STATE)` rot (15 und 12 ungültige Lesungen), mit dem Fix
+grün. Messung mit dem Fix: 0 von 324 in `media-mini`, 6 von 6 in
+`media-hub`.
+
 ## Handoff
 
 - [x] Datei im Index [`README.md`](README.md)
-- [ ] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
-- [ ] `bugfix` oder offen lassen
+- [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`) — [#1570](https://github.com/securesight-ai/AncientVoid/issues/1570)
+- [x] `bugfix` — [PR #1571](https://github.com/securesight-ai/AncientVoid/pull/1571)
