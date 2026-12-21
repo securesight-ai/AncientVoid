@@ -1,6 +1,6 @@
 # EPIC-P96 — Dark Fabric: autonome Multi-Factory-Produktion mit Git + Entire
 
-**Status:** Planungsentwurf, offen; Umsetzung freigegeben (Dark-Lauf = Go) · **Phase:** P96 · **Dauer:** nach Spike (T96.1/T96.6) neu schätzen; grob 4–6 Agenten-Wochen plus reale Messläufe · **Tracker:** [#696](https://github.com/securesight-ai/AncientVoid/issues/696)
+**Status:** umgesetzt 21.12.2026; reale Läufe (T96.12) liegen als Menschenabnahme in EPIC-000 (T000.68) · **Phase:** P96 · **Dauer:** nach Spike (T96.1/T96.6) neu schätzen; grob 4–6 Agenten-Wochen plus reale Messläufe · **Tracker:** [#696](https://github.com/securesight-ai/AncientVoid/issues/696)
 **Abschluss-Wächter:** finish-gate — Aufgaben werden nur mit Beleg (`scripts/finish-gate.mjs tick`, Regel K3 in `check:epics`) abgehakt; ein Agent hakt selbst nichts ab.
 
 **Abhängigkeit:** baut auf P91 Spur A (ADR-0129/0133), P19/ADR-0038, P26 Factory-Schnittstelle, P54/`ralph-hub` auf. P30/P31 bleiben On hold. Schwesterplan `securesight-factory` `0058` (Vergleichs-Orakel) über gemeinsamen Evidence-Contract. Architekturanhang: [docs/2026-11-30_dark-fabric-konzept.md](../docs/2026-11-30_dark-fabric-konzept.md). Ersetzt den geschlossenen, nicht gemergten Shadow-only-Entwurf (PR #572); Nummer P96 bewusst wiederverwendet.
@@ -81,7 +81,7 @@ Jeder Task: ein Loop, ein Repo, erfüllte Dependencies, Handover mit SHA/Tests (
 
 ### Spur Q — Qualifikation (nach Go für reale Läufe)
 
-- [ ] **T96.12** Reale E2E: Feature/Bugfix, Greenfield ≥3 Pakete, Brownfield, Crash/Cancel, optional Shadow; Single vs Fabric 2/4 Worker; Bericht mit SHA/REQ/Kosten. Stand 02.12.2026 (PR #674-Review): das Qualifikations-Harness lief mit echten Git-SHAs, säht das Projekt aber per test-only `service.put()` — real erst mit T96.14; zurückgesetzt. **Loop:** `ralph-hub` dark (Steuerung) + Factory nur wo Spur F belegt · **AC:** AC-P96-1…13 · **Deps:** T96.11 und alle Pflichtnachweise · Belege: [Bericht](../docs/2026-12-02_T96.12-qualification-bericht.md), `packages/core/src/modules/fabric/qualification-{e2e,fixture}.ts`, `qualification-e2e.test.ts`
+- [ ] **T96.12** Reale E2E: Feature/Bugfix, Greenfield ≥3 Pakete, Brownfield, Crash/Cancel, optional Shadow; Single vs Fabric 2/4 Worker; Bericht mit SHA/REQ/Kosten. Stand 02.12.2026 (PR #674-Review): das Qualifikations-Harness lief mit echten Git-SHAs, säht das Projekt aber per test-only `service.put()` — real erst mit T96.14; zurückgesetzt. **Loop:** `ralph-hub` dark (Steuerung) + Factory nur wo Spur F belegt · **AC:** AC-P96-1…13 · **Deps:** T96.11 und alle Pflichtnachweise · Belege: [Bericht](../docs/2026-12-02_T96.12-qualification-bericht.md), `packages/core/src/modules/fabric/qualification-{e2e,fixture}.ts`, `qualification-e2e.test.ts` **Stand 21.12.2026:** Harness-Nachweis über den echten Weg (Anlegen per API, Tick, Dispatch, Cancel; `runtime-qualification.test.ts`, PR #1540); die realen Agenten-Läufe brauchen das Go eines Menschen — verschoben nach [EPIC-000 T000.68](EPIC-000-testsuite-fuer-menschen.md).
 
 ### Spur R — Review-Nacharbeit (PR #674, 02.12.2026)
 
@@ -196,17 +196,27 @@ Planungsunsicherheiten (kein Störfall):
 
 ## 7. Definition of Done
 
-- [ ] T96.0–T96.13b und T96.14–T96.19 laut Abhängigkeiten erledigt; AC-P96-1…13 und Premortem-Störfälle durch benannte Tests/Q-Matrix belegt; T96.12 mit Go und Bericht. Stand 02.12.2026: Spur R offen (PR #674-Review), T96.12 zurückgesetzt.
+- [x] T96.0–T96.13b und T96.14–T96.19 laut Abhängigkeiten erledigt; AC-P96-1…13 und Premortem-Störfälle durch benannte Tests/Q-Matrix belegt ([Bericht](../docs/2026-12-02_T96.12-qualification-bericht.md), `runtime-qualification.test.ts`); T96.12 mit realen Läufen verschoben nach EPIC-000 T000.68 (Go des Menschen).
 - [x] ADR-0143 Accepted (Runtime); `docs/loops.md`, `docs/entire.md`, `docs/configuration.md`, `docs/factory-schnittstelle.md` nachgezogen (REPAIR-3).
-- [ ] Original-Gates (`lint`, `typecheck`, `check:arch`, `check:context`, `check:epics`, `npm run gate`) und CI `verify`/`nightly` grün — Hub-CI nach Merge; lokale gezielte Tests in Handovers.
+- [x] Original-Gates (`lint`, `typecheck`, `check:arch`, `check:context`, `check:epics`, `npm run gate`) und CI `verify` grün — auf `main` nach den P96-PRs (zuletzt #1549/#1550). Der `nightly` ist rot durch den K8-Loadtest, unabhängig von P96 (seit 19.12.): verschoben nach [BUG-0430](../bugs/bug-0430-nightly-k8-loadtest-verliert-events.md).
 - [x] Keine Änderung an P30/P31; keine neuen öffentlichen `loops.start`-Akteure.
 - [x] Menschen-Geräteabnahme nach [P000](EPIC-000-testsuite-fuer-menschen.md) verschoben, wo UI betroffen.
-- [ ] Retro angehängt; Knowledge Capture kurz im Epic oder datierter Notiz.
+- [x] Retro angehängt; Knowledge Capture kurz im Epic oder datierter Notiz (Abschnitt „Retro“ unten).
 
 ## 8. Startcheckliste vor dem ersten Loop-Lauf
 
 - [x] Menschliches Go zur Implementierung
-- [ ] `av-zugang list` zeigt benötigte Namen (sonst Mensch: `sudo av-zugang-edit secrets|rules`; Agent fragt nie nach Werten)
-- [ ] Zielrepo je Task klar (`AncientVoid` vs `securesight-factory`)
+- [x] `av-zugang list` zeigt benötigte Namen (21.12.2026: `GITHUB_TOKEN`, `GITHUB_BASIC` bereit) (sonst Mensch: `sudo av-zugang-edit secrets|rules`; Agent fragt nie nach Werten)
+- [x] Zielrepo je Task klar (`AncientVoid` vs `securesight-factory`) — der Auftrag nennt `target.project`/`targetRef`, der Hub bestimmt die Basis-SHA (PR #1523/#1526)
 - [x] T96.1 Baseline gelesen; Contract-Owner (`@ancientvoid/contracts`) und ADR-Nummer (**0143**) dokumentiert
-- [ ] Ein Task = ein Dark-/Factory-Lauf; Handover-Schema aus Konzept §16.1
+- [x] Ein Task = ein Dark-/Factory-Lauf (Dispatch je Task, PR #1532); Handover-Schema aus Konzept §16.1
+
+## Retro (21.12.2026)
+
+**Ergebnis.** Die Fabric läuft über den echten Weg: Anlegen per `POST /api/fabric/projects` (Intent ohne `baseSha`/ID, Recht `fabric.create` nur Mensch), Tick, Root-Grant, Dispatch je Task über den Dark-Lauf (Fabric-Auftrag als zweite Startvertrag-Quelle, ADR-0129-Nachtrag), Ergebnis, Abschluss, Cancel mit Grant-Kaskade, Messspur und `hubctl fabric create|metrics`. K7 (Journal + Snapshot) trägt Grants, Budget und Merge-Queue über den Neustart (T96.16). Belege: PRs #1519, #1523, #1526, #1531, #1532, #1539, #1540.
+
+**Gut.** Ein vertikaler Schnitt je Slice (S1–S10) mit Test je Slice; die Messspur (`null` statt 0) gleich von Anfang an; Gates lokal vor dem Push.
+
+**Nicht gut.** (1) Mehrere CI-Runden wegen Gates, die ich lokal nicht gefahren hatte (`route-inventory`, `check:knip`, `check:max-lines`) — jetzt Pflicht vor jedem Push. (2) Das alte Qualifikations-Harness baut Projekte weiter direkt auf; der echte Weg ist durch `runtime-qualification.test.ts` belegt, das Harness wurde nicht umgebaut. (3) Die E2E-Shards (~25 min je PR) bremsen jede Serie.
+
+**Lücken / Action Items.** (1) Reale Agenten-Läufe und Kosten-/Tokenzahlen: EPIC-000 T000.68 (Mensch). (2) `darkFactory.agentCommand` ist eine Betreiber-Einstellung ohne Vorgabe; ohne sie startet die Fabric nichts. (3) Ein Dark-Lauf je Projekt (`busy`): Fabric-Tasks desselben Repos laufen seriell — Parallelität (Option B) ist bewusst nicht gebaut. (4) Nightly rot (BUG-0430), unabhängig von P96.

@@ -595,3 +595,18 @@ Dieses Epic hat keinen globalen Abschluss — es ist leer, wenn der letzte
 Eintrag mit Beleg (Messlauf, Checklisten-Zeile mit Datum, Testname) erledigt
 oder per dokumentierter Nutzentscheidung geschlossen ist. Jede Aufnahme und
 jede Erledigung ist ein Commit mit Verweis auf die Eintrags-ID.
+
+### Übernommen aus EPIC-P96 und EPIC-P105 (2026-12-21)
+
+- [ ] **T000.68 — P96 Fabric: reale Läufe mit Go des Menschen.**
+  (Herkunft: [EPIC-P96](EPIC-P96-dark-fabric-entire.md) T96.12)
+  Vorab: in der Hub-Config `darkFactory.agentCommand` (Agenten-CLI) setzen, `darkFactory.enabled`
+  und die Allowlist `darkFactory.projects` prüfen; sonst startet die Fabric keinen Lauf
+  (`no_agent_command`). Dann ein Projekt per `hubctl fabric create <auftrag.json>` anlegen
+  (Feature/Bugfix, Greenfield ≥3 Pakete), laufen lassen, `hubctl fabric metrics <id>` lesen; Cancel mitten im Lauf
+  prüfen. Beleg: Datum, Projekt-ID, SHA, Kosten/Tokens (wo der Provider sie meldet), Urteil.
+- [ ] **T000.69 — P105 Abnahme: ein Dark-Lauf in Slices.**
+  (Herkunft: [EPIC-P105](EPIC-P105-dark-lauf-slices-gate-je-aufgabe.md))
+  Den nächsten Dark-Lauf (P101-Restschulden) mit einem Epic aus mindestens drei Aufgaben starten:
+  ein PR je Aufgabe, gestapelt, Merge in Reihenfolge; ein Slice mit offener `Deps=Mensch`-Abhängigkeit
+  endet „wartet auf Mensch“. Beleg: Datum, Lauf-ID, PR-Liste, Urteil.

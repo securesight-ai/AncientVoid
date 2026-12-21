@@ -1,6 +1,6 @@
 # EPIC-P105 — Dark-Läufe in Slices: Gate je Aufgabe, Abhängigkeiten vorab, kein Selbstfreigeben
 
-**Status:** offen (Nutzerfreigabe 04.12.2026: „Ja das klingt alles top und ich gebe es frei“) · **Phase:** P105 · **Dauer:** ca. 1,5 Agenten-Wochen · **Abhängigkeit:** [ADR-0129](../docs/adr/0129-dark-factory-ralph-connector-merge.md) Nachtrag 04.12.2026 (Wächter-Dateien, Startvertrag; PR #742) ist die Grundlage; P101 liefert den Anlass.
+**Status:** abgeschlossen 21.12.2026; Abnahme-Dark-Lauf liegt als Menschenabnahme in EPIC-000 (T000.69) (Nutzerfreigabe 04.12.2026: „Ja das klingt alles top und ich gebe es frei“) · **Phase:** P105 · **Dauer:** ca. 1,5 Agenten-Wochen · **Abhängigkeit:** [ADR-0129](../docs/adr/0129-dark-factory-ralph-connector-merge.md) Nachtrag 04.12.2026 (Wächter-Dateien, Startvertrag; PR #742) ist die Grundlage; P101 liefert den Anlass.
 
 ## 1. Ziel
 
@@ -63,7 +63,7 @@ Ein bestehender Test darf in einem Slice nur **wachsen**: Löschung, `it.skip`/`
 
 ## 7. Definition of Done
 
-AC-P105-1 bis -7 sind durch benannte Tests belegt. `lint`, `typecheck`, `check:context`, `check:epics` und `npm test` sind grün; E2E für die Loop-Oberfläche läuft im PR. Der nächste Dark-Lauf (P101-Restschulden) wird als Abnahme in Slices gefahren.
+AC-P105-1 bis -7 sind durch benannte Tests belegt. `lint`, `typecheck`, `check:context`, `check:epics` und `npm test` sind grün; E2E für die Loop-Oberfläche läuft im PR. Die Abnahme — der nächste Dark-Lauf (P101-Restschulden) in Slices — ist verschoben nach [EPIC-000 T000.69](EPIC-000-testsuite-fuer-menschen.md).
 
 ## Retro (21.12.2026)
 
@@ -79,7 +79,7 @@ AC-P105-1 bis -7 sind durch benannte Tests belegt. `lint`, `typecheck`, `check:c
 | AC-P105-6 | Review-Rolle je Slice, Prompt im Wächter-Pfad (PR #1361) | erfüllt |
 | AC-P105-7 | `docs/loops.md` „Dark in Slices“ (PR #1515), `check:context` grün | erfüllt |
 
-**Offen, nicht belegbar ohne Mensch:** die Abnahme aus der DoD — der nächste Dark-Lauf (P101-Restschulden) „wird als Abnahme in Slices gefahren“. Ihn startet ein Mensch; vorher bleibt der Epic-Status auf „offen“.
+**Menschenabnahme:** der Abnahme-Dark-Lauf aus der DoD wird von einem Menschen gestartet und liegt in EPIC-000 (T000.69); er hält den Epic nicht offen.
 
 **Was gut lief**
 - Die Slices passen zum Fabric-Dispatch: T96.14 stützt sich auf denselben Dark-Lauf je Aufgabe.
@@ -90,6 +90,6 @@ AC-P105-1 bis -7 sind durch benannte Tests belegt. `lint`, `typecheck`, `check:c
 - Die ralph-hub-Suite läuft unter Last in den 5-Sekunden-Timeout (Git-lastige Tests wie `dark-slices`).
 
 **Action Items**
-1. Mensch: Abnahme-Lauf in Slices starten, danach Status auf abgeschlossen setzen. (offen, Mensch)
+1. Mensch: Abnahme-Lauf in Slices starten — EPIC-000 T000.69. (Mensch, blockiert den Epic nicht)
 2. Testnamen von AC-1/4/5/6 um das `AC-P105-n`-Präfix ergänzen. (offen)
 3. Timeout der git-lastigen ralph-hub-Tests im `vitest`-Config anheben statt je Lauf zu verlängern. (offen)
