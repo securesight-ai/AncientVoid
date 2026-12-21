@@ -3,13 +3,13 @@
   "channels": {
     "preview": {
       "current": {
-        "tag": "main@f9627cc66e74",
-        "sha": "f9627cc66e74ba8754952889fa2d768d9be41d0b",
+        "tag": "main@08e03de9c17f",
+        "sha": "08e03de9c17f2596776cec5b2dfa14f1fa753947",
         "version": "0.1.0",
-        "manifestSha256": "8c0a512409faf0924e182a0ee39b2b4572d4f9fd57ffcfbe782cef785dbe3836",
+        "manifestSha256": "9c95880c966e70398226ed88159b71b0c3abdd29441098096c8e2eb96e64298a",
         "dbSchemaSha256": "3dd426d6280eb15f2d9fc1400e5721cb5fe7481d9d37d2d137aa79c9768faffb",
-        "at": "2026-12-21T07:01:02.252Z",
-        "by": "SiLenTTz",
+        "at": "2026-12-21T07:07:45.752Z",
+        "by": "KaiFelixBennett",
         "reason": "Artefakt für main gebaut"
       },
       "history": [
@@ -31,6 +31,16 @@
           "dbSchemaSha256": "3dd426d6280eb15f2d9fc1400e5721cb5fe7481d9d37d2d137aa79c9768faffb",
           "at": "2026-12-21T07:01:02.252Z",
           "by": "SiLenTTz",
+          "reason": "Artefakt für main gebaut"
+        },
+        {
+          "tag": "main@08e03de9c17f",
+          "sha": "08e03de9c17f2596776cec5b2dfa14f1fa753947",
+          "version": "0.1.0",
+          "manifestSha256": "9c95880c966e70398226ed88159b71b0c3abdd29441098096c8e2eb96e64298a",
+          "dbSchemaSha256": "3dd426d6280eb15f2d9fc1400e5721cb5fe7481d9d37d2d137aa79c9768faffb",
+          "at": "2026-12-21T07:07:45.752Z",
+          "by": "KaiFelixBennett",
           "reason": "Artefakt für main gebaut"
         }
       ]
