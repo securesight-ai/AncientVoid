@@ -29,8 +29,8 @@ export function wireNyxFeature(opts: {
     openPopout: opts.openPopout,
     DetachButton: opts.DetachButton,
     approvalsUi: {
-      renderCardDecision: (props) => h(CardDecision, { req: props.req as never, onDecided: props.onDecided }),
-      renderQuestionForm: (props) => h(QuestionForm, props as never),
+      renderCardDecision: (props) => h(CardDecision, { req: props.req, onDecided: props.onDecided }),
+      renderQuestionForm: (props) => h(QuestionForm, props),
     },
   });
 }

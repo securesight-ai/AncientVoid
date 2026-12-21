@@ -246,9 +246,9 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     approvals: {
       ApprovalCard: (props) =>
         h(approvals.ApprovalCard, {
-          req: props.req as never,
+          req: props.req,
           onDecided: props.onDecided,
-          api: props.api as never,
+          api: props.api,
         }),
     },
     ...hub,

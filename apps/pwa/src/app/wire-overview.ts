@@ -83,7 +83,7 @@ export function wireOverviewFeature(opts: WireOverviewOpts): OverviewFeature {
           onMoved: props.onMoved,
         }),
       renderCardDecision: (props) =>
-        h(opts.approvals.CardDecision, { req: props.req as never, onDecided: props.onDecided }),
+        h(opts.approvals.CardDecision, { req: props.req, onDecided: props.onDecided }),
     },
     display: sessionDisplay,
     frame: {

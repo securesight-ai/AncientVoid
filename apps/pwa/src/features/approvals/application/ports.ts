@@ -44,6 +44,9 @@ export interface ApprovalRequest {
   assessment?: ToolAssessment | null;
 }
 
+/** Was die Entscheidung auf der Karte liest — overview und nyx reichen ihre Sicht einer Freigabe durch. */
+export type CardDecisionRequest = Pick<ApprovalRequest, "id" | "tool" | "summary" | "timeoutAt" | "assessment">;
+
 /** Port: Hub-HTTP für Freigaben (T112.83). */
 export interface ApprovalsClient {
   approvals(status?: ApprovalStatus): Promise<ApprovalRequest[]>;

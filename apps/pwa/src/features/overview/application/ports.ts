@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import type { SessionTextHit, SideStatus } from "@ancientvoid/contracts";
+import type { SessionTextHit, SideStatus, ToolAssessment, ToolQuestion } from "@ancientvoid/contracts";
 
 /** Schmale Session-Sicht für Übersicht — kein shared/api. */
 export interface OverviewSession {
@@ -30,6 +30,7 @@ export interface OverviewSession {
   sideStatus?: SideStatus;
 }
 
+/** Freigabe mit den Feldern, die die Karte und das Frageformular aus approvals lesen. */
 export interface OverviewApproval {
   id: string;
   sessionId: string;
@@ -37,7 +38,9 @@ export interface OverviewApproval {
   status: "pending" | "approved" | "rejected" | "timed_out";
   timeoutAt: string;
   reasonRequired: boolean;
-  tool?: { name: string; input: string; questions?: unknown[] };
+  summary: string;
+  tool?: { name: string; input: string; questions?: ToolQuestion[] };
+  assessment?: ToolAssessment | null;
 }
 
 export interface OverviewHost {

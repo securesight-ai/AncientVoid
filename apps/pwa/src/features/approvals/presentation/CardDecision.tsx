@@ -2,7 +2,7 @@ import { t } from "../../../shared/i18n/index.ts";
 import { useState } from "preact/hooks";
 import { Button } from "../../../shared/ui/index.ts";
 import { useApprovalsFrame } from "../application/frame-context.ts";
-import type { ApprovalRequest, ApprovalsClient } from "../application/ports.ts";
+import type { ApprovalsClient, CardDecisionRequest } from "../application/ports.ts";
 import { toolInputText } from "../domain/tool-input.ts";
 import { AssessmentBadge } from "./AssessmentBadge.tsx";
 import { tApprovals } from "../i18n.ts";
@@ -20,7 +20,7 @@ export function CardDecision({
   onDecided,
   api,
 }: {
-  req: ApprovalRequest;
+  req: CardDecisionRequest;
   onDecided: () => void;
   api?: ApprovalsClient;
 }) {

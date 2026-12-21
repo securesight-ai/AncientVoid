@@ -1,4 +1,5 @@
 import type { ComponentChildren } from "preact";
+import type { ToolAssessment, ToolQuestion } from "@ancientvoid/contracts";
 import type { NyxDisplayStateOf } from "../domain/nyx-state.ts";
 
 /** Schmale Session-Sicht für Nyx — kein shared/api. */
@@ -11,13 +12,7 @@ export interface NyxSession {
   hostId?: string;
 }
 
-interface NyxToolQuestion {
-  question: string;
-  options: { label: string }[];
-  multiSelect?: boolean;
-  required?: boolean;
-}
-
+/** Freigabe mit den Feldern, die die Karte und das Frageformular aus approvals lesen. */
 export interface NyxApproval {
   id: string;
   sessionId: string;
@@ -25,7 +20,9 @@ export interface NyxApproval {
   status: "pending" | "approved" | "rejected" | "timed_out";
   timeoutAt: string;
   reasonRequired: boolean;
-  tool?: { name?: string; input?: string; questions?: NyxToolQuestion[] };
+  summary: string;
+  tool?: { name: string; input: string; questions?: ToolQuestion[] };
+  assessment?: ToolAssessment | null;
 }
 
 /** Port: Hub-HTTP ohne shared/api (T112.77). */
@@ -56,7 +53,7 @@ export interface NyxShell {
 export interface NyxApprovalsUi {
   renderCardDecision(props: { req: NyxApproval; onDecided: () => void }): ComponentChildren;
   renderQuestionForm(props: {
-    questions: NyxToolQuestion[];
+    questions: ToolQuestion[];
     busy: boolean;
     preselect?: boolean;
     oneTap?: boolean;
