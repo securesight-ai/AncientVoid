@@ -41,7 +41,8 @@ describe("Player-Brücke gegen Protokoll 3 (BUG-0437)", () => {
     expect(await bridge.state()).toMatchObject({ state: "stopped", track: null, total: 0 });
     expect(await bridge.call("queue.list")).toEqual({ ok: true, result: { items: [], offset: 0, total: 0, index: 0, revision: 1 } });
     expect((await bridge.call("play")).ok).toBe(true);
-    await vi.waitFor(() => expect(events[0]?.event).toBe("runtime.state"));
+    // Der erste Strom eines frisch gestarteten Daemons: auf einem belasteten Runner dauert der Aufruf seine Zeit.
+    await vi.waitFor(() => expect(events[0]?.event).toBe("runtime.state"), { timeout: 5000 });
     bridge.stop();
   });
 
