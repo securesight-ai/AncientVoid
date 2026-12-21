@@ -74,7 +74,7 @@ async function setup(piCommand: string): Promise<Setup> {
     registry,
     auth: { tokens, enforceTailnetIdentity: false },
     projectRoots: [root],
-    assistantModel: { url: "http://127.0.0.1:9/v1", model: "qwen3-coder" }, promptsFetch: fakeFetch,
+    assistantModel: { url: "http://127.0.0.1:9/v1", model: "qwen3-coder", fetch: fakeFetch },
     knowledge: {
       list: () => knowledge.sources.map((source) => ({ id: source.id, label: source.label, url: "http://m", auth: "none", hasSecret: false, tools: { search: true }, createdAt: new Date().toISOString(), status: "ok" })),
       search: async () => ({ ok: true, result: { hits: knowledge.hits.map((hit) => ({ ref: "r", ...hit })), truncated: false } }),
