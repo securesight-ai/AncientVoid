@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { isInfrastructureFailure } from "./protocol.mjs";
-import { assertEngineAlive, journalOf } from "./rules-series.mjs";
+import { assertEngineAlive, journalOf, schedule } from "./rules-series.mjs";
 
 const event = (seq, type, payload) => ({ seq, type, payload });
 
@@ -45,6 +45,30 @@ describe("journalOf — was das Journal über einen Lauf sagt (EPIC-P114 T114.6)
       event(3, "tool_result", { content: "…session.rules_delivered…" }),
     ]);
     expect(journal).toEqual({ rulesDelivered: false, finalText: "", tokens: { input: 0, output: 0, cacheRead: 0 }, testRuns: 0, engineError: null });
+  });
+});
+
+describe("schedule — was `run` ansteuert (EPIC-P114 T114.6)", () => {
+  const tasks = [{ id: "a" }, { id: "b" }];
+  const keys = (pairs) => pairs.flat().map((job) => `${job.arm}/${job.task.id}/${job.repetition}`);
+
+  it("ohne erfasste Läufe sind alle Paare offen, in wechselnder Reihenfolge der Arme", () => {
+    const { pairs, nextAttempt } = schedule({ records: [], tasks, repetitions: 2 });
+    expect(keys(pairs)).toEqual(["reference/a/1", "candidate/a/1", "reference/b/1", "candidate/b/1", "candidate/a/2", "reference/a/2", "candidate/b/2", "reference/b/2"]);
+    expect(nextAttempt("reference/a/1")).toBe(1);
+  });
+
+  it("beim Fortsetzen läuft nur, was kein Ergebnis hat; der erledigte Arm eines Paares bleibt stehen", () => {
+    const records = ["reference/a/1", "candidate/a/1", "reference/b/1"].map((key) => ({ key, attempt: 1 }));
+    expect(keys(schedule({ records, tasks: [tasks[1]], repetitions: 1 }).pairs)).toEqual(["candidate/b/1"]);
+  });
+
+  it("--repeat läuft erfasste Läufe erneut, der Versuch setzt hinter den letzten; Unbekanntes wird abgelehnt", () => {
+    const records = [{ key: "reference/a/1", attempt: 3 }, { key: "candidate/a/1", attempt: 1 }];
+    const { pairs, nextAttempt } = schedule({ records, tasks: [tasks[0]], repetitions: 1, repeats: ["reference/a/1"] });
+    expect(keys(pairs)).toEqual(["reference/a/1"]);
+    expect(nextAttempt("reference/a/1")).toBe(4);
+    expect(() => schedule({ records, tasks: [tasks[0]], repetitions: 1, repeats: ["candidate/a/9"] })).toThrow("--repeat candidate/a/9: no run recorded for this key");
   });
 });
 
