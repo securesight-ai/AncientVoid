@@ -55,7 +55,6 @@ export type {
 } from "./application/api.ts";
 export { relativeDataDir } from "./application/relative-data-dir.ts";
 export { searchPeers } from "./application/hub-fanout.ts";
-export { isQmdAvailable, removeIndex } from "./infrastructure/qmd-search.ts";
 export type { SearchDb, SearchIo } from "./application/ports.ts";
 export {
   SessionTextIndex,

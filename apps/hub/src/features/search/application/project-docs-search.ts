@@ -15,8 +15,8 @@ import type { ProjectDocs } from "./ports.ts";
 export async function searchProjectLocal(
   projectPath: string,
   query: string,
-  limit = 8,
-  excludeRelDirs: readonly string[] = [],
+  limit: number,
+  excludeRelDirs: readonly string[],
   docs: ProjectDocs,
 ): Promise<SearchResult[]> {
   const terms = queryTerms(query);

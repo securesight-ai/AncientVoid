@@ -82,9 +82,9 @@ export async function indexStatus(projectPath: string, io: SearchIo): Promise<In
 
 /** Idempotent. First call for a project creates the qmd collection and
  * embeds it (can take real minutes for a large repo — this is why the
- * search route below reports "indexing" rather than blocking on it, see
- * routes.ts). Every later call is cheap (embed no-ops when every content
- * hash already has a vector, verified live: ~0.5s). */
+ * search route reports "indexing" rather than blocking on it, see
+ * presentation/search.routes.ts). Every later call is cheap (embed no-ops
+ * when every content hash already has a vector, verified live: ~0.5s). */
 export async function ensureIndexed(projectPath: string, io: SearchIo): Promise<void> {
   const name = collectionNameFor(projectPath, io);
   if (!(await collectionExists(name, io))) {
@@ -95,14 +95,13 @@ export async function ensureIndexed(projectPath: string, io: SearchIo): Promise<
 
 /** Real, verified: an explicit `lex:`+`vec:` typed query document takes
  * the hybrid (keyword + semantic) path without qmd's own auto-expansion
- * step (which is what makes plain `qmd query <text>` take 17-30s+ — see
- * this file's doc comment). `--no-rerank` skips the LLM reranker for the
- * same reason.
+ * step (which is what makes plain `qmd query <text>` take 17-30s+).
+ * `--no-rerank` skips the LLM reranker for the same reason.
  *
  * `excludeRelDirs` (BUG-0014): project-relative dirs to drop from qmd's
  * own results — real requirement since qmd has neither an ignore flag
- * nor .gitignore awareness (see top doc comment). Requests more raw hits
- * than `limit` from qmd so filtering some out still leaves a full page. */
+ * nor .gitignore awareness. Requests more raw hits than `limit` from qmd
+ * so filtering some out still leaves a full page. */
 export async function searchProject(
   projectPath: string,
   query: string,

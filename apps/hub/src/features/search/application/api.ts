@@ -5,7 +5,7 @@ import type { SearchResult } from "../domain/search-result.ts";
 export interface ProjectSearch {
   qmd: QmdIndex;
   docs: ProjectDocs;
-  searchLocal(projectPath: string, query: string, limit?: number, excludeRelDirs?: readonly string[]): Promise<SearchResult[]>;
+  searchLocal(projectPath: string, query: string, limit: number, excludeRelDirs: readonly string[]): Promise<SearchResult[]>;
 }
 
 export type { PeerGetJson, PeerLike, ProjectDoc, ProjectDocs, ProjectFile, QmdIndex } from "./ports.ts";
