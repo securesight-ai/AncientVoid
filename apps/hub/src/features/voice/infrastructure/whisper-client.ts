@@ -4,9 +4,9 @@
  * server on our own hardware — no audio leaves the tailnet.
  */
 import { join } from "node:path";
-import type { VoiceHttp, VoiceIo, WhisperClient, WhisperRequest } from "../application/ports.ts";
+import type { Clock, VoiceHttp, VoiceIo, WhisperClient, WhisperRequest } from "../application/ports.ts";
 
-export function createWhisperClient(deps: { io: VoiceIo; http: VoiceHttp }): WhisperClient {
+export function createWhisperClient(deps: { io: VoiceIo; http: VoiceHttp; clock: Clock }): WhisperClient {
   return {
     async toWav(audio, mime) {
       if (mime.includes("wav") && audio.subarray(0, 4).toString() === "RIFF") return audio;
@@ -22,7 +22,7 @@ export function createWhisperClient(deps: { io: VoiceIo; http: VoiceHttp }): Whi
       }
     },
     async transcribe(wav, request: WhisperRequest) {
-      const boundary = `----ancientvoid${Date.now()}`;
+      const boundary = `----ancientvoid${deps.clock.nowMs()}`;
       const field = (name: string, value: string) => `--${boundary}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`;
       const multipart = Buffer.concat([
         Buffer.from(

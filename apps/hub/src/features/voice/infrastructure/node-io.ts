@@ -1,7 +1,7 @@
 /**
  * EPIC-P112 T112.34/T112.144 — hier und nur hier spricht voice mit
- * node:child_process, node:fs, node:os und node:path (Homedir-Auflösung)
- * sowie mit dem globalen fetch, der Uhr und den Timern.
+ * node:child_process, node:fs, node:os, dem globalen fetch, der Uhr und den
+ * Timern; node:path liest daneben nur whisper-client.ts (Temporärdateien).
  */
 import { execFile as execFileCb } from "node:child_process";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";

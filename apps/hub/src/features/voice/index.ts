@@ -44,7 +44,7 @@ export interface VoiceFeatureDeps {
 
 /** D4: genau ein Parameter — die Fabrik bindet die Ports an Clients und Use Cases. */
 export function createVoiceFeature(deps: VoiceFeatureDeps): VoiceFeature {
-  const whisper = createWhisperClient({ io: deps.io, http: deps.http });
+  const whisper = createWhisperClient({ io: deps.io, http: deps.http, clock: deps.clock });
   const tts = createTtsClient({ http: deps.http });
   const stream = createSttStreamClient({ io: deps.io, timers: deps.timers });
   const shared = { http: deps.http, clock: deps.clock, timers: deps.timers };

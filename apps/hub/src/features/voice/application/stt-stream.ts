@@ -29,7 +29,8 @@ export type SttStreamCommand =
   | { type: "unknown" };
 
 interface SttStreamSession {
-  receive(command: SttStreamCommand): void;
+  /** `read` dekodiert den Rahmen erst, wenn die Sitzung ihn verarbeitet — Reihenfolge fertig → offen → Inhalt. */
+  receive(read: () => SttStreamCommand): void;
   /** Die PWA hat die Verbindung geschlossen. */
   close(): void;
 }
@@ -73,9 +74,10 @@ class Dictation implements SttStreamSession {
     });
   }
 
-  receive(command: SttStreamCommand): void {
+  receive(read: () => SttStreamCommand): void {
     if (this.finished) return;
     if (!this.upstream.isOpen()) return this.fail(NOT_READY);
+    const command = read();
     switch (command.type) {
       case "audio":
         return this.forward(command.chunk);

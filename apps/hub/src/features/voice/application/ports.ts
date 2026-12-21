@@ -66,7 +66,6 @@ export interface TtsClient {
 
 /** Einstellungen der Sprachausgabe — Struktur des SettingsStore, kein Fremd-Import. */
 export interface TtsSettings {
-  get(key: string): string | null;
   set(key: string, value: string | null): void;
   ttsView(): TtsSettingsView;
 }

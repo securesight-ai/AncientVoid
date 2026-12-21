@@ -78,7 +78,7 @@ export function registerSttStreamRoutes(app: FastifyInstance, sessions: SttStrea
       browser.close(1013, "too many STT streams");
       return;
     }
-    browser.on("message", (raw, isBinary) => session.receive(isBinary ? audioCommand(raw) : textCommand(raw)));
+    browser.on("message", (raw, isBinary) => session.receive(() => (isBinary ? audioCommand(raw) : textCommand(raw))));
     browser.on("close", () => session.close());
   });
 }

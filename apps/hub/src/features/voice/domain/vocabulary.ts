@@ -2,7 +2,10 @@
  * EPIC-P112 T112.144: Wortschatz der Spracherkennung — rein, kein node:path (domain-rein).
  */
 
-/** Letzter Pfadbestandteil wie `path.win32.basename`: ein Laufwerksbuchstabe ist Wurzel, kein Name. */
+/**
+ * Letzter Pfadbestandteil wie `path.win32.basename`: ein Laufwerksbuchstabe ist Wurzel, kein Name.
+ * Algorithmus 1:1 aus Node.js `lib/path.js` (`win32.basename`), MIT-Lizenz, © Node.js Contributors.
+ */
 function baseName(path: string): string {
   let start = 0;
   let end = -1;
