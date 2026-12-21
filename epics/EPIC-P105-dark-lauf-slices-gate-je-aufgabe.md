@@ -64,3 +64,32 @@ Ein bestehender Test darf in einem Slice nur **wachsen**: Löschung, `it.skip`/`
 ## 7. Definition of Done
 
 AC-P105-1 bis -7 sind durch benannte Tests belegt. `lint`, `typecheck`, `check:context`, `check:epics` und `npm test` sind grün; E2E für die Loop-Oberfläche läuft im PR. Der nächste Dark-Lauf (P101-Restschulden) wird als Abnahme in Slices gefahren.
+
+## Retro (21.12.2026)
+
+**Stand gegen die ACs** (Belege: Tests in `packages/loops/ralph-hub/test/`, PRs #755, #1359, #1360, #1361, #1515, #1516, #1521):
+
+| AC | Beleg | Urteil |
+|---|---|---|
+| AC-P105-1 | `slice-verify` im Connector (PR #755); Lauf endet an der roten Aufgabe | erfüllt |
+| AC-P105-2 | `ralph-hub.dark-slices.test.ts` „Zweig und PR je Aufgabe, gestapelt, Merge in Reihenfolge“ (PR #1359) | erfüllt |
+| AC-P105-3 | `ralph-hub.dark-slices.test.ts` „Diff-Limit je Slice“ (60 000 Zeilen über drei Slices laufen durch; PR #1360) | erfüllt |
+| AC-P105-4 | `ralph-hub.guard.test.ts` „T105.4: Deps=Mensch …“, `ralph-hub.dark.test.ts` „wartet auf Mensch“ | erfüllt |
+| AC-P105-5 | `ralph-hub.guard.test.ts` „Behavior-Wächter: Tests werden nie schwächer“ | erfüllt |
+| AC-P105-6 | Review-Rolle je Slice, Prompt im Wächter-Pfad (PR #1361) | erfüllt |
+| AC-P105-7 | `docs/loops.md` „Dark in Slices“ (PR #1515), `check:context` grün | erfüllt |
+
+**Offen, nicht belegbar ohne Mensch:** die Abnahme aus der DoD — der nächste Dark-Lauf (P101-Restschulden) „wird als Abnahme in Slices gefahren“. Ihn startet ein Mensch; vorher bleibt der Epic-Status auf „offen“.
+
+**Was gut lief**
+- Die Slices passen zum Fabric-Dispatch: T96.14 stützt sich auf denselben Dark-Lauf je Aufgabe.
+- Die Wächter-Dateien haben sich bewährt — der Behavior-Wächter fängt `skip`/`only`/`skipIf`/`runIf`.
+
+**Was nicht gut lief**
+- Die ACs sind nur teilweise per `AC-P105-n` im Testnamen markiert (AC-1, 4, 5, 6 stehen unter anderen Namen) — der Beleg ist so nur über diese Tabelle auffindbar.
+- Die ralph-hub-Suite läuft unter Last in den 5-Sekunden-Timeout (Git-lastige Tests wie `dark-slices`).
+
+**Action Items**
+1. Mensch: Abnahme-Lauf in Slices starten, danach Status auf abgeschlossen setzen. (offen, Mensch)
+2. Testnamen von AC-1/4/5/6 um das `AC-P105-n`-Präfix ergänzen. (offen)
+3. Timeout der git-lastigen ralph-hub-Tests im `vitest`-Config anheben statt je Lauf zu verlängern. (offen)
