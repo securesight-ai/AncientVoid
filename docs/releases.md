@@ -10,7 +10,7 @@ nutzt, schaut auf den Kanal.
 
 | Kanal | Bedeutung | Wer setzt ihn | Voraussetzung |
 |---|---|---|---|
-| `preview` | letzter `main`-Stand mit gebautem Artefakt | automatisch (`release-artifact.yml`) | zwei gleiche Bauten (Hash-Vergleich) |
+| `preview` | letzter Stand eines Release-Zweigs mit gebautem Artefakt | automatisch bei Push auf `release/**` (`release-artifact.yml`) | zwei gleiche Bauten (Hash-Vergleich) |
 | `beta` | Kandidat `vX.Y.Z-rc.N` | Dispatch `release-promote` (`beta`) | grüne Verträglichkeit der drei Repos |
 | `stable` | Freigabe `vX.Y.Z` mit GitHub Release | Dispatch `release-promote` (`stable`) + **Freigabe im Environment `release-stable`** | derselbe Digest lief als `beta`, Verträglichkeit grün |
 
@@ -47,7 +47,7 @@ Passt ein Paar nicht, wechselt kein Zeiger — auch wenn die Einzelbauten grün 
 
 ## Ablauf
 
-1. Merge nach `main` → `release-artifact` baut, vergleicht zwei Bauten, lädt `release-<sha>` hoch, setzt `preview`.
+1. Release-Zweig schneiden (`git push origin main:release/X.Y`; Pflicht-Checks: volle CI samt e2e) → `release-artifact` baut, vergleicht zwei Bauten, lädt `release-<sha>` hoch, setzt `preview`. Das freie Runner-Kontingent gehört den Release-Zweigen (Eigentümer, 21.12.2026): auf `main` laufen weder Takt noch Artefaktbau; PRs nach `main` behalten nur das schlanke Gate.
 2. Kandidat: Actions → `release-promote` → `beta` (leer = Stand von `preview`). Legt `vX.Y.Z-rc.N` an.
 3. Freigabe: `release-promote` → `stable`, `version: X.Y.Z`. Der Lauf wartet auf die Freigabe der benannten Person im
    Environment `release-stable`; erst danach entstehen Tag, Kanalzeiger und GitHub Release (Notes aus den Merge-Commits, Manifest, Hub-Paket).

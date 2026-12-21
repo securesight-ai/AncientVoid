@@ -1,14 +1,14 @@
-# EPIC-P116 T116.6 — Build-Artefakt je main-Stand: PWA zweimal bauen (Bäume müssen gleich sein), Hub-Quellpaket,
+# EPIC-P116 T116.6 — Build-Artefakt je Release-Zweig-Stand: PWA zweimal bauen (Bäume müssen gleich sein), Hub-Quellpaket,
 # manifest.json mit SHA-256 je Datei. Setzt danach den Kanal `preview` (nur Zeiger; kein Tag, kein Release).
 # PM116-6: Merges der Auto-Merge-Workflows (GITHUB_TOKEN) lösen kein push aus — der Takt holt sie nach;
 # je Commit entsteht höchstens ein Artefakt (Namensprüfung unten).
 # Konvention im Repo: Actions per SHA.
 name: release-artifact
+# Seit 21.12.2026 nur noch für Release-Zweige (freies Runner-Kontingent): Push auf `release/**` und von Hand;
+# kein Takt und kein Lauf je main-Merge mehr. `preview` zeigt damit auf den letzten Release-Zweig-Stand.
 on:
   push:
-    branches: [main]
-  schedule:
-    - cron: "11-59/20 * * * *"
+    branches: ["release/**"]
   workflow_dispatch:
 permissions:
   contents: write # nur für den Zeiger `preview` auf dem Zweig release-channels (nie main)
@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: main
+          ref: ${{ github.ref }}
           persist-credentials: false
       - id: sha
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -56,4 +56,4 @@ jobs:
           RELEASE_CHANNELS_REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
           RELEASE_ACTOR: ${{ github.actor }}
           SHA: ${{ steps.sha.outputs.sha }}
-        run: node scripts/release/channels.mjs set preview --tag "main@${SHA:0:12}" --manifest release-out/manifest.json --reason "Artefakt für main gebaut" --apply
+        run: node scripts/release/channels.mjs set preview --tag "${GITHUB_REF_NAME//\//-}@${SHA:0:12}" --manifest release-out/manifest.json --reason "Artefakt für ${GITHUB_REF_NAME} gebaut" --apply
