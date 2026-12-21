@@ -15,9 +15,10 @@
  *
  * Das Agent-Profil (`--agent-dir`) ist PI_CODING_AGENT_DIR der Läufe: models.json dort nennt Anbieter und Modell.
  *
- * Zeitlimit und offene Rückfrage sind Ergebnisse (ADR-0128). Nur ein Zeitlimit an toter Engine ist
- * Infrastrukturausfall (Wiederholung, `invalid.jsonl`); dazu braucht `plan` eine `--engine-health-url`.
- * Ohne sie wird eine tote Engine nicht erkannt.
+ * Zeitlimit und offene Rückfrage sind Ergebnisse (ADR-0128). Infrastrukturausfall (Wiederholung,
+ * `invalid.jsonl`) ist ein Zeitlimit an toter Engine und ein Motor, der den Zug beendet: Pi meldet
+ * den Fehler, der Arm hat kein Ergebnis geliefert. Eine tote Engine am Zeitlimit erkennt der Runner
+ * nur mit `--engine-health-url` aus `plan`.
  */
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { rm } from "node:fs/promises";
@@ -73,6 +74,11 @@ export function journalOf(events) {
   const final = events.findLast((event) => event.type === "assistant" && typeof event.payload?.text === "string");
   const usage = events.filter((event) => event.payload?.kind === "pi.usage");
   const sum = (read) => usage.reduce((total, event) => total + read(event.payload), 0);
+  // Endet der letzte Zug im Fehler und ein Motorfehler steht im Journal, hat der Arm kein Ergebnis geliefert.
+  // Der Hub vermerkt das Zugende als „error“; pi wiederholt von selbst, der letzte Fehler kommt oft ohne Text.
+  const turnEnd = events.findLastIndex((event) => event.payload?.kind === "session.turn_end");
+  const cause = events.slice(0, turnEnd + 1).findLast((event) => event.payload?.kind === "provider.error" && String(event.payload?.raw ?? "").trim());
+  const endedByEngine = events[turnEnd]?.payload?.reason === "error" && cause;
   return {
     rulesDelivered: events.some((event) => event.type !== "user" && event.type !== "assistant" && event.payload?.kind === "session.rules_delivered"),
     finalText: (final?.payload.text ?? "").slice(0, 6000),
@@ -82,6 +88,7 @@ export function journalOf(events) {
       cacheRead: sum((payload) => payload.cacheInputTokens ?? 0),
     },
     testRuns: events.filter((event) => event.type === "tool_use" && TEST_RUN.test(String(event.payload?.input?.command ?? ""))).length,
+    engineError: endedByEngine ? String(cause.payload.raw) : null,
   };
 }
 
@@ -236,6 +243,7 @@ async function runOne({ protocol, hubs, directory, task, arm, repetition, attemp
   const phase = await runPhase(hubs[arm].api, "build", cell, build, `${task.prompt}\n\n${TOOL_SCOPE(task)}\nImplementiere und prüfe die Änderung.`, protocol.timeoutMs);
   if (phase.aborted === "timeout") await assertEngineAlive(protocol);
   const journal = journalOf(await readEvents(hubs[arm].api, phase.sessionId));
+  if (journal.engineError && !phase.aborted) throw new Error(`engine failed during turn: ${journal.engineError}`);
   const judged = phase.aborted
     ? { verdict: { baseline: 0, acceptance: false, lint: false, typecheck: false }, why: { failures: [] } }
     : await judgeWorkspace(repo, join(directory, "judge"), build, task);
