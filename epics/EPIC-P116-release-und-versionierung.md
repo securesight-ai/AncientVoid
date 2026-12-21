@@ -175,6 +175,21 @@ nicht.
 
 **Stufe 2 — Geschwister (nach Go für das jeweilige Repo)**
 
+Stand 21.12.2026 (Go des Eigentümers für alle drei Repos; Kästchen bleiben offen, bis der Rest steht —
+`finish-gate tick` belegt nur PRs dieses Repos):
+
+- T116.7 Echoes: `release:version` mit Mapper für beide Notationen gemergt
+  ([echoes-of-the-void#110](https://github.com/securesight-ai/echoes-of-the-void/pull/110)). Offen:
+  Kanalzeiger für `deploy:preview` (Stufe 3). `builtAt` entfällt: Echoes erzeugt keinen Bauzeitstempel.
+- T116.8 VoidWarden: `check:versions` (Workspace- und Protokollversion) und SW-Stempel aus dem Commit gemergt
+  ([VoidWarden#22](https://github.com/securesight-ai/VoidWarden/pull/22)); PlatformIO-Pin in
+  `firmware/platformio.version`. Offen: `@ancientvoid/contracts` als versionierte Tarball-Datei (braucht den ersten
+  Tag aus T116.3); Entscheidung, ob die Firmware-Build-Version aus `package.json` kommen soll.
+- T116.9 VoidWarden: CI mit `verify`, `firmware`, `gate` gemergt
+  ([VoidWarden#21](https://github.com/securesight-ai/VoidWarden/pull/21)). Offen: `gate` als Required Check im
+  Branch-Schutz (Einstellung des Admins). Der AncientVoid-Nachbar ist über `.ancientvoid-pin` festgenagelt.
+- T116.10 (`compat.json`) wartet auf den ersten Tag und das erste Release-Artefakt: die Digests kommen daher.
+
 - [ ] **T116.7** Echoes: Mapper für beide Notationen, Tag-Basis, `builtAt` aus
   dem Commit; `deploy:preview` zieht den Kanalzeiger statt eines Handaufrufs.
 - [ ] **T116.8** VoidWarden: Versionen aus einer Quelle (`package.json`,
