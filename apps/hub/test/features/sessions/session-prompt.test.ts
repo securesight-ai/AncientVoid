@@ -42,7 +42,8 @@ describe("promptForAdapter", () => {
   it("lässt den Eingang, wo der Adapter Bilder oder Dateien nimmt", () => {
     expect(promptForAdapter(input, basicFeatures({ images: true }))).toBe(input);
     expect(promptForAdapter(input, basicFeatures({ files: true }))).toBe(input);
-    expect(promptForAdapter({ text: "Nur Text" }, undefined)).toEqual({ text: "Nur Text" });
+    const plain = { text: "Nur Text" };
+    expect(promptForAdapter(plain, undefined)).toBe(plain);
   });
 
   it("faltet die Anhänge in den Text, wo der Adapter keins von beiden nimmt", () => {
@@ -93,6 +94,14 @@ describe("SessionPrompt", () => {
     expect(asked).toBe(0);
   });
 
+  it("ein Fehler beim Lesen des Ursprungs stoppt den Auftrag: nichts geht ins Journal", async () => {
+    const { prompt, emitted } = build(async () => { throw new Error("Journal defekt"); });
+    const s = session();
+    await expect(prompt.emit(s, "Karte überarbeiten", "pc")).rejects.toThrow("Journal defekt");
+    expect(emitted).toEqual([]);
+    expect(s.titlePrompt).toBeUndefined();
+  });
+
   it("gibt den Eingang in der Form, die der Adapter der Session nimmt", () => {
     const seen: string[] = [];
     const { prompt } = build(async () => null, (adapter) => { seen.push(adapter); return basicFeatures(); });
@@ -122,6 +131,27 @@ describe("SessionTitles.suggestFocus", () => {
     });
     return { titles, record, log };
   }
+
+  it("fragt das Modell außerhalb der Kette; Ereignis und Persistenz laufen in ihr", async () => {
+    const log: string[] = [];
+    const live = session();
+    const titles = new SessionTitles({
+      titleModel: {
+        url: "http://m", model: "x",
+        fetch: (async () => { log.push("model"); return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: "Login reparieren" } }] }) }; }) as unknown as typeof fetch,
+      },
+      store: { replay: async () => [{ type: "user", payload: { text: "Baue das Login" } }] } as unknown as EventLog,
+      persist: () => { log.push("persist"); },
+      emitSystem: async (_s, kind) => { log.push(kind); },
+      loggerWarn: () => undefined,
+      require: () => live.record,
+      live: () => live,
+      openStopped: () => undefined,
+      chainWork: (_id, work) => { log.push("chain"); return work(); },
+    });
+    await titles.suggestFocus("s1", "pc");
+    expect(log).toEqual(["model", "chain", "session.focus", "persist"]);
+  });
 
   it("setzt den Vorschlag des Modells in der Kette: erst das Ereignis, dann die Persistenz", async () => {
     const live = session();

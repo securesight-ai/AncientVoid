@@ -1,6 +1,6 @@
 /**
  * EPIC-P112 T112.143 — der Prompt-Eingang als reine Regel: was vom Auftrag im Journal steht und wann
- * Anhänge in den Text fallen. Titel und Ursprung der Session fragen ein Modell und bleiben außerhalb.
+ * Anhänge in den Text fallen. Titel und Ursprung der Session kommen aus dem Text oder dem Journal (session-state.ts).
  */
 import { promptWithAttachments, type EmittedEvent, type HarnessFeatures, type PromptAttachment } from "@ancientvoid/contracts";
 
