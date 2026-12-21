@@ -210,7 +210,7 @@ Stand 21.12.2026 (Go des Eigentümers für alle drei Repos; Kästchen bleiben of
 
 **Stufe 3 — Kanäle (nach Go für stable: M1)**
 
-- [ ] **T116.11** Zeiger `preview` und `beta` als Teil des Build-Workflows;
+- [x] **T116.11** Zeiger `preview` und `beta` als Teil des Build-Workflows; Beleg: https://github.com/securesight-ai/AncientVoid/pull/1557 @1743565d14569f688e4e04a4b57e565ce75e05a4
   Rollback-Skript (Zeiger zurück, Anzeige des Grundes).
 - [ ] **T116.12** `stable` über Environment `release-stable`; Runbook-Abschnitt
   „Ausliefern über einen Kanal“ ersetzt die Schritte von Hand; Rollback-Probe
