@@ -7,6 +7,7 @@ import { resolve } from "node:path";
 import { defaultDarkFactoryIo, type DarkFactory, type DarkFactoryIo } from "../features/dark-factory/index.ts";
 import type { FabricCreateGate, FabricHash } from "../features/fabric/application/ports.ts";
 import { createFabricFeature, type FabricFeature } from "../features/fabric/index.ts";
+import { FabricTicker } from "../features/fabric/application/ticker.ts";
 import { FabricService } from "../features/fabric/application/service.ts";
 import { FabricControlFileStore } from "../features/fabric/infrastructure/control-store.ts";
 import { FabricProjectStore } from "../features/fabric/infrastructure/store.ts";
@@ -33,6 +34,10 @@ export function wireFabricCreateGate(input: { darkFactory: Pick<DarkFactory, "se
       return settings.ok && settings.config.enabled;
     },
     policyRef: () => "fabric-v1",
+    tickSeconds: () => {
+      const settings = input.darkFactory.settings();
+      return settings.ok ? settings.config.triggerPollSeconds : 60;
+    },
     async resolveTarget(project, targetRef) {
       if (!input.darkFactory.allowsProject(project)) {
         return { ok: false, code: "project_not_allowed", reason: "Projekt steht nicht in darkFactory.projects" };
@@ -63,6 +68,15 @@ export function wireFabricCreateGate(input: { darkFactory: Pick<DarkFactory, "se
 export function wireFabricService(input: { dataDir: string }): FabricService {
   const root = resolve(input.dataDir, "fabric");
   return new FabricService(new FabricProjectStore(root), { control: new FabricControlFileStore(root), hash: sha256Hash });
+}
+
+/** T96.14 S4: der Takt, der die Fabric-Projekte reconciled — gestartet/gestoppt im Hub-Lebenszyklus. */
+export function wireFabricTicker(input: { fabric: FabricService; log?: (line: string) => void }): FabricTicker {
+  return new FabricTicker({
+    run: (at) => input.fabric.tickAll(at),
+    seconds: () => input.fabric.tickSeconds(),
+    ...(input.log ? { log: input.log } : {}),
+  });
 }
 
 /** Composition Root: Feature mit Dienst oder ohne (dann 501). */

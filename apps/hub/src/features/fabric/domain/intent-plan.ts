@@ -2,6 +2,7 @@ import {
   FABRIC_SCHEMA_VERSION,
   FactoryContract,
   ProjectSpec,
+  RootProjectGrant,
   TaskSpec,
   type FabricProjectIntent,
   type FactoryContract as FactoryContractT,
@@ -87,6 +88,36 @@ export function buildPlanFromIntent(intent: FabricProjectIntent, hub: IntentHubF
     TaskSpec.parse({ ...t, schemaVersion: FABRIC_SCHEMA_VERSION, projectId: hub.projectId, planRevision: 1 }),
   );
   return { project, factories, tasks, planRevision: 1 };
+}
+
+/**
+ * T96.14 S3: der Root-Grant eines neuen Projekts — Wurzel aller Child-Grants (Schnittmengen, nie Vereinigung).
+ * Die Capabilities sind die Obergrenze; Builder bekommen davon nie Merge oder Secrets (Broker, PM96-1).
+ */
+export function buildRootGrant(project: ProjectSpecT, at: string): RootProjectGrant {
+  return RootProjectGrant.parse({
+    schemaVersion: FABRIC_SCHEMA_VERSION,
+    id: `grant-root-${project.id.slice("project-".length)}`.slice(0, 64),
+    projectId: project.id,
+    role: "root",
+    capabilities: [
+      "task.execute",
+      "task.read",
+      "evidence.produce",
+      "workspace.write",
+      "git.commit.taskref",
+      "recovery.retry",
+      "integration.merge",
+      "policy.read",
+      "verification.run",
+    ],
+    ownership: { write: ["**"], read: ["**"], resources: [] },
+    budget: project.budget,
+    target: { repo: project.target.repo, targetRef: project.target.targetRef, baseSha: project.target.baseSha },
+    policyRef: project.policyRef,
+    issuedAt: at,
+    revokedAt: null,
+  });
 }
 
 /** Kanonisches JSON (Schlüssel sortiert) — gleiche Aufträge ergeben denselben Digest-Eingang. */

@@ -8,6 +8,7 @@ import type { FastifyInstance } from "fastify";
 import type { Platform, Runtime } from "./boot-platform.ts";
 import type { SessionStack } from "./boot-sessions.ts";
 import type { Services } from "./boot-services.ts";
+import { wireFabricTicker } from "./fabric.ts";
 
 /**
  * Frist für den Stopp der Sessions (BUG-0398): je Session `adapter.stop` (SIGTERM/SIGKILL — Millisekunden),
@@ -39,7 +40,8 @@ export function sessionsStop(
 
 export function bootLifecycle(rt: Runtime, p: Platform, s: SessionStack, v: Services, app: FastifyInstance) {
   const { config, dataDir, logger } = rt;
-  const { accessFile, access, db, runner } = p;
+  const { accessFile, access, db, runner, fabric } = p;
+  const fabricTicker = wireFabricTicker({ fabric, log: (line) => logger.info(line) });
   const { media, accessWatch, player, browser, team, automationStart, automationStop, integrationStart, integrationStop, transcriptSearch, mainSyncScheduler } = v;
   const listen = config.server.host === "127.0.0.1" && process.env.ANCIENTVOID_EXPOSE === "1"
     ? "0.0.0.0"
@@ -55,6 +57,7 @@ export function bootLifecycle(rt: Runtime, p: Platform, s: SessionStack, v: Serv
       },
     },
     ...automationStart,
+    { name: "fabricTicker", start: () => { fabricTicker.start(); } },
     ...integrationStart,
     { name: "accessWatch", start: () => { accessWatch?.start(); } },
     {
@@ -97,6 +100,7 @@ export function bootLifecycle(rt: Runtime, p: Platform, s: SessionStack, v: Serv
     { name: "mainSyncScheduler", stop: () => { mainSyncScheduler.stop(); } },
     ...integrationStop,
     ...automationStop,
+    { name: "fabricTicker", stop: () => { fabricTicker.stop(); } },
     { name: "accessWatch", stop: () => { accessWatch?.stop(); } },
     { name: "accessFile", stop: () => { accessFile.stop(); } },
     { name: "access", stop: () => { access.stop(); } },

@@ -8,7 +8,11 @@ import type {
 import type { FabricEvidenceRef } from "../domain/evidence-index.ts";
 import { buildFabricProjectView, toFabricProjectSummary } from "../domain/observability.ts";
 import { FabricProjectRuntime, type FabricProjectRecord } from "../domain/project-runtime.ts";
-import { buildPlanFromIntent, canonicalJson } from "../domain/intent-plan.ts";
+import { FabricAdmission } from "../domain/admission.ts";
+import { buildPlanFromIntent, buildRootGrant, canonicalJson } from "../domain/intent-plan.ts";
+import { FabricMergeQueue } from "../domain/merge-queue.ts";
+import { reconcileFabricProject } from "../domain/reconciler.ts";
+import { bindControl, restoreAdmission, restoreMergeQueue } from "./control-binding.ts";
 import { createFabricProjectRecord } from "../domain/project-record.ts";
 import type { FabricControlResult, FabricCreateResult } from "./api.ts";
 import type { FabricClock, FabricControlStore, FabricCreateGate, FabricEntire, FabricHash, FabricLog, FabricStore } from "./ports.ts";
@@ -39,6 +43,7 @@ export class FabricService {
   private readonly hash: FabricHash | null;
   private createGate: FabricCreateGate | null;
   private readonly log: FabricLog | null;
+  private readonly runtimes = new Map<string, { admission: FabricAdmission; queue: FabricMergeQueue }>();
   /** Gleichzeitige Anlegen mit gleichem Key teilen sich einen Lauf (kein Doppelschreiben). */
   private readonly creating = new Map<string, { digest: string; run: Promise<FabricCreateResult> }>();
   private entire: FabricEntire | null = null;
@@ -112,10 +117,71 @@ export class FabricService {
     } catch (err) {
       return refuse("plan_invalid", err instanceof Error ? err.message.slice(0, 300) : "Plan ungültig");
     }
-    this.control?.update(projectId, { intentDigest: digest }, input.at);
+    // Ein Journal-Schreiben für Digest und Root-Grant (append-before-effect), dann der Record.
+    const admission = new FabricAdmission(buildRootGrant(record.project, input.at));
+    this.control?.update(projectId, { intentDigest: digest, admission: admission.snapshot() }, input.at);
+    this.runtimes.set(projectId, this.bind(projectId, admission, new FabricMergeQueue()));
     this.store.put(record);
     this.log?.info("fabric.create", { projectId, factories: record.factories.length, tasks: record.tasks.length });
     return { ok: true, view: this.view(projectId)!, created: true };
+  }
+
+  private bind(projectId: string, admission: FabricAdmission, queue: FabricMergeQueue): { admission: FabricAdmission; queue: FabricMergeQueue } {
+    if (this.control) bindControl({ control: this.control, projectId, now: () => this.nowIso() }, { admission, queue });
+    return { admission, queue };
+  }
+
+  /**
+   * T96.14 S3: Broker und Merge-Queue eines Projekts — nach einem Neustart aus dem Steuer-Journal wiederhergestellt
+   * (Grants und Budget bleiben gebucht). `null`: das Projekt kennt keinen Root-Grant (Altbestand aus Tests).
+   */
+  runtimeOf(projectId: string): { admission: FabricAdmission; queue: FabricMergeQueue } | null {
+    const cached = this.runtimes.get(projectId);
+    if (cached) return cached;
+    if (!this.control) return null;
+    const admission = restoreAdmission(this.control, projectId);
+    if (!admission) return null;
+    const queue = new FabricMergeQueue();
+    restoreMergeQueue(this.control, projectId, queue);
+    const bound = this.bind(projectId, admission, queue);
+    this.runtimes.set(projectId, bound);
+    return bound;
+  }
+
+  /** T96.14 S4: Takt aus der Config; 0 oder Unsinn fällt auf 60 s zurück. */
+  tickSeconds(): number {
+    const seconds = this.createGate?.tickSeconds() ?? 60;
+    return Number.isFinite(seconds) && seconds >= 1 ? seconds : 60;
+  }
+
+  /**
+   * T96.14 S4: ein deterministischer Tick für ein Projekt (kein LLM). Bei Not-Aus passiert nichts.
+   * Ein Fehler eines Projekts wird gemeldet, nie geworfen — andere Projekte laufen weiter.
+   */
+  tick(projectId: string, at: string): { ok: true; promoted: number; persisted: boolean } | { ok: false; reason: string } {
+    if (!(this.createGate?.enabled() ?? false)) return { ok: false, reason: "fabric_off" };
+    try {
+      const record = this.store.load(projectId);
+      if (!record) return { ok: false, reason: "not_found" };
+      const result = reconcileFabricProject(new FabricProjectRuntime(record), at, { store: this.store });
+      return { ok: true, promoted: result.promotedReady.length + result.promotedFactories.length, persisted: result.persisted };
+    } catch (err) {
+      this.log?.error("fabric.tick fehlgeschlagen", { projectId, error: err instanceof Error ? err.message : String(err) });
+      return { ok: false, reason: "error" };
+    }
+  }
+
+  tickAll(at: string): { projects: number; promoted: number; errors: number } {
+    let promoted = 0;
+    let errors = 0;
+    const ids = this.store.listProjectIds();
+    for (const id of ids) {
+      const result = this.tick(id, at);
+      if (result.ok) promoted += result.promoted;
+      else if (result.reason === "error") errors += 1;
+      else if (result.reason === "fabric_off") break;
+    }
+    return { projects: ids.length, promoted, errors };
   }
 
   /** T96.13a: Entire-Hafen anbinden (Probe-Status → View). */
