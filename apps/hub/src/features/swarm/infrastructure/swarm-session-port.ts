@@ -1,13 +1,6 @@
-import { BLOB_HASH_PREFIX } from "@ancientvoid/contracts";
-import { SwarmCoordinator, type SwarmSessionPort } from "../application/coordinator.ts";
-import type { SwarmIo, SwarmSessionsPort } from "../application/ports.ts";
-import { SwarmStore } from "../application/store.ts";
-
-export interface HubSwarm {
-  store: SwarmStore;
-  coordinator: SwarmCoordinator;
-  ready: Promise<void>;
-}
+import type { SwarmSessionPort } from "../application/coordinator.ts";
+import type { SwarmSessionsPort } from "../application/ports.ts";
+import { assistantText, blobHashFromRef, unpackAssistantBlob } from "../domain/assistant-text.ts";
 
 /** Sitzungs-Port des Koordinators; eigene Funktion, damit `lastAssistant` ohne Hub-Schleife prüfbar ist. */
 export function createSwarmSessionPort(deps: { sessions: SwarmSessionsPort }): SwarmSessionPort {
@@ -47,9 +40,7 @@ export function createSwarmSessionPort(deps: { sessions: SwarmSessionsPort }): S
       // ohne Nachladen sah der Koordinator nur die 300-Zeichen-Summary, und jeder
       // längere Plan endete als plan_unreadable.
       const fromBlob = typeof raw === "string" ? null : await readBlobText(deps.sessions, sessionId, lastEvent.blobRef);
-      // Nicht jeder Harness schreibt payload.text (dummy: n/adapter) — die
-      // Event-Summary ist die ehrliche Ergebnisvorschau, nie erfunden.
-      const last = typeof raw === "string" ? raw : (fromBlob ?? lastEvent.summary ?? "(Assistant-Antwort ohne Text)");
+      const last = assistantText(raw, fromBlob, lastEvent.summary);
       return { text: last, bytes: Buffer.byteLength(last, "utf8"), blobRef: null };
     },
     async writeBlob(sessionId, text) {
@@ -59,23 +50,11 @@ export function createSwarmSessionPort(deps: { sessions: SwarmSessionsPort }): S
 }
 
 async function readBlobText(sessions: SwarmSessionsPort, sessionId: string, blobRef: string | null | undefined): Promise<string | null> {
-  const hash = blobRef?.startsWith(BLOB_HASH_PREFIX) ? blobRef.slice(BLOB_HASH_PREFIX.length) : null;
-  if (!hash || !/^[a-f0-9]{64}$/.test(hash)) return null;
+  const hash = blobHashFromRef(blobRef);
+  if (!hash) return null;
   try {
-    const text = (JSON.parse((await sessions.readBlob(sessionId, hash)).toString("utf8")) as { text?: unknown }).text;
-    return typeof text === "string" ? text : null;
+    return unpackAssistantBlob((await sessions.readBlob(sessionId, hash)).toString("utf8"));
   } catch {
     return null;
   }
-}
-
-/** P40/P41 teilen einen Ausführungseigentümer (ADR-0065); Run→Team→Swarm (ADR-0077/0123). */
-export function createHubSwarm(deps: { sessions: SwarmSessionsPort; dataDir?: string; io: SwarmIo }): HubSwarm {
-  const { io } = deps;
-  const port = createSwarmSessionPort(deps);
-
-  const store = new SwarmStore(deps.dataDir ?? ".", io);
-  const coordinator = new SwarmCoordinator(store, port, { pollMs: 2000, io });
-  const ready = store.init().then(() => coordinator.recover()).then(() => coordinator.startLoop());
-  return { store, coordinator, ready };
 }

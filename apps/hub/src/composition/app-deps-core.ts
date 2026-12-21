@@ -3,7 +3,7 @@
  * sie ohne Rückimport kennt). Jedes Feld gehört einem Feature; die Fabrik leitet nichts daraus ab, was sie
  * nicht selbst braucht.
  */
-import type { HubSwarm } from "../features/swarm/presentation/index.ts";
+import type { HubSwarm } from "../features/swarm/index.ts";
 import type { Pforte } from "../features/inference/application/pforte.ts";
 import type { InferenceTracker } from "../features/inference/application/tracker.ts";
 import type { PushFacade } from "../features/push/application/api.ts";
@@ -22,7 +22,7 @@ import type { AttachmentApi } from "../features/attachments/application/api.ts";
 import type { DesktopFacade } from "../features/desktop/application/api.ts";
 import type { AccessInventorySource, AccessStateSource } from "../features/access/application/ports.ts";
 import type { SessionAuth } from "../shared/session/index.ts";
-import type { TeamPairingService } from "../features/team/presentation/team-pairing-service.ts";
+import type { TeamPairingService } from "../features/team/index.ts";
 import type { ScanService } from "../features/scan/index.ts";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { AuthOptions } from "../shared/session/auth.ts";

@@ -14,11 +14,13 @@ export function defaultPromptsIo(): PromptsIo {
 export interface PromptsFeatureDeps {
   /** Datei-/Prozess-I/O — infrastructure liefert `createNodePromptsIo()`. */
   io: PromptsIo;
+  /** Prozessumgebung der CLI-One-Shots (dsh, pi) — die Composition bindet die Prozessumgebung. */
+  env: NodeJS.ProcessEnv;
 }
 
 /** D4: genau ein Parameter. */
-export function createPromptsFeature(deps: PromptsFeatureDeps): { io: PromptsIo } {
-  return { io: deps.io };
+export function createPromptsFeature(deps: PromptsFeatureDeps): { io: PromptsIo; env: NodeJS.ProcessEnv } {
+  return { io: deps.io, env: deps.env };
 }
 
 export type { PromptsIo } from "./application/ports.ts";

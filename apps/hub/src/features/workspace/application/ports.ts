@@ -64,6 +64,11 @@ interface WorkspaceSpawned {
  * infrastructure bindet node:* und HTTP (P112 T112.21).
  */
 export interface WorkspaceIo {
+  /**
+   * Die Umgebung des Hub-Prozesses — gebunden in composition/workspace.ts (T112.133).
+   * Basis der Umgebung, die git fetch und Service-Spawns bekommen; das Feature liest selbst keine Umgebung.
+   */
+  readonly env: NodeJS.ProcessEnv;
   execFile(file: string, args: readonly string[], opts?: WorkspaceExecOpts): Promise<{ stdout: string; stderr: string }>;
   spawnDetached(
     file: string,
@@ -76,8 +81,6 @@ export interface WorkspaceIo {
       shell?: boolean;
     },
   ): WorkspaceSpawned;
-  /** git spawn für Projekt-Anlegen (presentation ohne child_process). */
-  spawnGit(args: readonly string[], cwd: string): Promise<{ code: number; stderr: string }>;
   realpath(path: string): Promise<string>;
   lstat(path: string): Promise<{ size: number; isFile(): boolean; isSymbolicLink(): boolean }>;
   stat(path: string): Promise<{ size: number }>;
