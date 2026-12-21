@@ -1,11 +1,8 @@
 import type { ExternalJobInfo, ExternalJobsResponse } from "@ancientvoid/contracts";
 import { workflowStatus } from "../domain/workflow-status.ts";
-import type { WorkflowRunView } from "../domain/workflow-status.ts";
 
 export { workflowStatus };
 import type { ExternalJobsClock, ExternalJobsSources } from "./ports.ts";
-
-export type { WorkflowRunView };
 
 /**
  * ADR-0094 (EPIC-P73): Anzeige der automatischen Jobs, die außerhalb des
