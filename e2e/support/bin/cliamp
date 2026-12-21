@@ -3,12 +3,22 @@
 // state, capabilities, call, events, open — without a real daemon or audio.
 // State lives in AV_CLIAMP_STATE (JSON); `open` appends to its queue, the
 // events stream watches the file and emits NDJSON on change. Deterministic.
+// BUG-0437 (Issue #1594): with AV_CLIAMP_PROTO=3 the same stand-in speaks
+// protocol 3 as cliamp 3.1.0 does — the state file keeps its shape, only the
+// answers change: groups instead of a snapshot, results without the job
+// envelope, errors as JSON on stderr, `open` plays itself (the play verb is
+// `queue.add` with play). Source: docs/upgrading-ipc-v3.md in bjarneo/cliamp.
 import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 
 const STATE = process.env.AV_CLIAMP_STATE ?? join(homedir(), `.cliamp-e2e-state-${process.ppid}.json`);
 const argv = process.argv.slice(2);
+const PROTOKOLL_3 = process.env.AV_CLIAMP_PROTO === "3";
+/** The stand-in's v2 operation → its name in protocol 3 (cliamp's method map). */
+const METHODE_3 = { play: "player.play", pause: "player.pause", stop: "player.stop", toggle: "player.toggle", next: "player.next", prev: "player.prev", seek: "player.seek", speed: "player.speed", volume: "player.volume", "volume.adjust": "player.volume", device: "device.list", "queue.list": "queue.list" };
+const THEMEN_3 = ["state", "player", "queue", "settings", "job"];
+const UMBENANNT_3 = { "runtime.state": "state", "runtime.playback": "player", "runtime.playlist": "queue", "runtime.settings": "settings", "runtime.job": "job" };
 
 function state() {
   try {
@@ -38,8 +48,26 @@ function job(op, result) {
   process.exit(0);
 }
 
+/** The state of protocol 3 — one group each for player, track, queue and settings (ipc/types.go). */
+function zustand3(s) {
+  const queue = s.queue ?? [];
+  const titel = (q, index) => ({ path: q.path ?? "", title: q.title, index, ...(q.artist ? { artist: q.artist } : {}) });
+  return {
+    revision: 1,
+    player: { state: s.state ?? "stopped", position: 0, duration: 0, seekable: false, buffering: false, detached: false },
+    track: s.track ? titel(s.track, Math.max(0, queue.indexOf(s.track))) : null,
+    queue: { revision: 1, index: queue.length ? 0 : -1, length: queue.length, play_next: 0, shuffle: false, repeat: "off", ...(queue[0] ? { current: titel(queue[0], 0) } : {}) },
+    settings: { volume: 0, muted: false, speed: 1, mono: false, eq: { preset: "Flat", bands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }, visualizer: "Bars", theme: { name: "Attrappe" } },
+  };
+}
+/** A failed call: the error object as JSON on stderr, exit 1. */
+function fehler3(code, message) {
+  console.error(JSON.stringify({ code, message }));
+  process.exit(1);
+}
+
 if (argv[0] === "--version") {
-  console.log("2.4.1-e2e");
+  console.log(PROTOKOLL_3 ? "3.1.0-e2e" : "2.4.1-e2e");
   process.exit(0);
 } else if (argv[0] === "--daemon") {
   if (process.env.AV_CLIAMP_DAEMON_FAILS === "1" && !existsSync(STATE)) process.exit(1);
@@ -62,18 +90,57 @@ if (argv[0] === "open") {
   if (playlist) s.queue.push({ title: `E2E Playlist-Eintrag 2 ${playlist}`, path: playlist });
   // Der Mini-Player (Nutzerauftrag 04.12.) liest den aktuellen Titel aus dem Snapshot.
   s.track = s.queue[s.queue.length - 1];
-  // Treu nach Praxis: `open` ladet nur — der Start kommt als eigener Job (Praxis 04.12.).
-  save(s);
-  console.log(JSON.stringify(envelope()));
+  if (PROTOKOLL_3) {
+    // `play` makes the target the thing that is playing now — and `open` waits for the result.
+    s.state = "playing";
+    save(s);
+  } else {
+    // Treu nach Praxis: `open` ladet nur — der Start kommt als eigener Job (Praxis 04.12.).
+    save(s);
+    console.log(JSON.stringify(envelope()));
+  }
 } else if (argv[0] === "device" && argv[1] === "list") {
   for (const d of s.devices ?? []) console.log(`* ${d.name}`);
   process.exit(0);
 } else if (argv[0] === "remote" && argv[1] === "state") {
-  console.log(JSON.stringify(envelope({ snapshot: s })));
+  console.log(JSON.stringify(PROTOKOLL_3 ? zustand3(s) : envelope({ snapshot: s })));
 } else if (argv[0] === "remote" && argv[1] === "capabilities") {
-  console.log(JSON.stringify(envelope({ result: (s.caps ?? []).map((name) => ({ name })) })));
+  console.log(
+    JSON.stringify(
+      PROTOKOLL_3
+        ? { protocol: 3, app: "cliamp", version: "v3.1.0-e2e", mode: "headless", methods: [...new Set((s.caps ?? []).map((name) => METHODE_3[name] ?? name))].map((name) => ({ name, description: "", params: [] })), topics: THEMEN_3 }
+        : envelope({ result: (s.caps ?? []).map((name) => ({ name })) }),
+    ),
+  );
 } else if (argv[0] === "remote" && argv[1] === "call") {
   const op = argv[2] ?? "";
+  if (PROTOKOLL_3) {
+    // `remote call` waits for the result, so `--wait` is gone; an error is JSON on stderr with exit 1.
+    if (argv.includes("--wait")) {
+      console.error("flag provided but not defined: -wait");
+      process.exit(2);
+    }
+    if (op === "toggle") fehler3("unknown_method", 'unknown method "toggle": cliamp 3 uses player.toggle');
+    if (![...new Set((s.caps ?? []).map((name) => METHODE_3[name] ?? name))].includes(op)) fehler3("unknown_method", `unknown method ${JSON.stringify(op)}: call capabilities for the list of methods`);
+    const params = argv.includes("--params") ? JSON.parse(argv[argv.indexOf("--params") + 1] ?? "{}") : {};
+    // Was zuletzt auf der Leitung lag — die Specs lesen es aus der Zustandsdatei (lastCall).
+    s.lastCall = { methode: op, params };
+    if (op === "player.toggle") s.state = s.state === "playing" ? "paused" : "playing";
+    if (op === "player.play") s.state = "playing";
+    if (op === "player.pause") s.state = "paused";
+    if (op === "player.stop") s.state = "stopped";
+    save(s);
+    let result = { state: zustand3(s) };
+    if (op === "queue.list") {
+      // A page of the queue: offset, at most `limit` items, and where the next page starts.
+      const offset = Number(params.offset ?? 0);
+      const seite = params.limit ? s.queue.slice(offset, offset + Number(params.limit)) : s.queue.slice(offset);
+      result = { items: seite.map((q, i) => ({ path: q.path, title: q.title, index: offset + i })), offset, total: s.queue.length, ...(offset + seite.length < s.queue.length ? { next_offset: offset + seite.length } : {}), index: 0, revision: 1 };
+    }
+    if (op === "device.list") result = { items: (s.devices ?? []).map((d) => ({ name: d.name, active: false })) };
+    console.log(JSON.stringify(result));
+    process.exit(0);
+  }
   if (!(s.caps ?? []).includes(op)) {
     console.error(`cliamp-e2e: unbekannte Operation: ${op}`);
     process.exit(1);
@@ -94,17 +161,34 @@ if (argv[0] === "open") {
   }
   process.exit(1);
 } else if (argv[0] === "remote" && argv[1] === "events") {
+  let themen = argv.slice(2);
+  if (PROTOKOLL_3) {
+    // The default topic is `state`; a topic of version 2 fails and names its replacement.
+    if (!themen.length) themen = ["state"];
+    for (const thema of themen) {
+      if (UMBENANNT_3[thema]) {
+        console.error(`unknown topic ${JSON.stringify(thema)}: cliamp 3 uses ${UMBENANNT_3[thema]}`);
+        process.exit(1);
+      }
+      if (!THEMEN_3.includes(thema)) {
+        console.error(`unknown topic ${JSON.stringify(thema)}: the topics are ${THEMEN_3.join(", ")} and plugin.<id>.<event>`);
+        process.exit(1);
+      }
+    }
+  }
   let seq = 0;
   let last = readFileSync(STATE, "utf8");
   // BUG-0435: Der Strom endet mit seinem Leser. Er schreibt nur bei einer Zustandsänderung —
   // fällt der Hub weg, gibt es keinen Schreibversuch, der die Pipe bricht. Also den Elternprozess
   // beobachten: Wechselt er, ist der Leser weg (das echte cliamp beendet sich dann ebenfalls).
   const leser = process.ppid;
-  const emit = (retained) => {
+  // In 3 every event carries the whole state; on subscribe the server sends the last event of each topic.
+  const emit = (event, data, retained) => {
     seq += 1;
-    console.log(JSON.stringify({ event: "runtime.state", seq, time: Math.floor(Date.now() / 1000), retained, data: { state: s.state, queue: s.queue } }));
+    console.log(PROTOKOLL_3 ? JSON.stringify({ version: 3, event, seq, time_ms: Date.now(), retained, data }) : JSON.stringify({ event, seq, time: Math.floor(Date.now() / 1000), retained, data }));
   };
-  emit(true);
+  if (PROTOKOLL_3) for (const thema of themen) emit(thema, zustand3(s), true);
+  else emit("runtime.state", { state: s.state, queue: s.queue }, true);
   setInterval(() => {
     if (process.ppid !== leser) process.exit(0);
     let now;
@@ -115,7 +199,8 @@ if (argv[0] === "open") {
     }
     if (now !== last) {
       last = now;
-      emit(false);
+      if (PROTOKOLL_3) emit("player", zustand3(JSON.parse(now)), false);
+      else emit("runtime.state", { state: s.state, queue: s.queue }, false);
     }
   }, 200);
   process.on("SIGTERM", () => process.exit(0));

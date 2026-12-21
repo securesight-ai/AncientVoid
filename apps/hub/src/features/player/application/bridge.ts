@@ -5,7 +5,8 @@ import type { CliampTransport } from "./transport.ts";
 
 /**
  * EPIC-P104 (ADR-0147): die cliamp-Brücke. cliamp ist eine externe, versionierte
- * Abhängigkeit (v2-IPC, live beobachtet an cliamp 2.4.1) — der Daemon gehört cliamp,
+ * Abhängigkeit — die Brücke spricht die Namen, die 2.4.1 hatte; was der Daemon
+ * wirklich spricht (2 oder 3, BUG-0437), übersetzt der Transport. Der Daemon gehört cliamp,
  * wir beaufsichtigen ihn nur: ein Neustart mit Backoff, der zweite Fehlversuch macht
  * sichtbar. Alles Große bleibt im REST-Pfad (K5), die Ndjson-Pumpe kürzt sichtbare
  * Platzhalter statt still zu verwerfen.
