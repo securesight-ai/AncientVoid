@@ -16,7 +16,7 @@ import type { DarkFactory } from "../features/dark-factory/application/factory.t
 import type { DarkTriggers } from "../features/dark-factory/application/triggers.ts";
 import type { AutomationService } from "../features/automations/application/service.ts";
 import type { KnowledgeService } from "../features/knowledge/application/knowledge.service.ts";
-import type { ExternalJobsService } from "../features/automations/presentation/external-jobs.ts";
+import type { ExternalJobsService } from "../features/automations/application/external-jobs.ts";
 import type { TokenServiceApi } from "../features/identity/application/api.ts";
 import type { AttachmentApi } from "../features/attachments/application/api.ts";
 import type { DesktopFacade } from "../features/desktop/application/api.ts";
