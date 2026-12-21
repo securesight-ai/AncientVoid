@@ -150,26 +150,26 @@ nicht.
 
 **Stufe 1 — Grundlagen in AncientVoid (nach Go für AncientVoid)**
 
-- [ ] **T116.1** `scripts/release/version.mjs`: reine Funktion `next()` nach 3.2
+- [x] **T116.1** `scripts/release/version.mjs`: reine Funktion `next()` nach 3.2 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1530 @a08270863283e1fffdd6a2f08739756be95cac39
   mit Tabellentests (rot-dann-grün); `npm run release:version -- --dry-run`
   zeigt die nächste Version und die auslösenden Merge-Commits. · K7 (kein neuer
   Zustand)
-- [ ] **T116.2** Eine Versionsquelle: `HUB_VERSION` in `system.routes.ts` und
+- [x] **T116.2** Eine Versionsquelle: `HUB_VERSION` in `system.routes.ts` und Beleg: https://github.com/securesight-ai/AncientVoid/pull/1530 @a08270863283e1fffdd6a2f08739756be95cac39
   `fleet.routes.ts` wird aus `package.json` gelesen; Test, der beide Stellen
   gegen `package.json` hält. Spec `fleet.spec.ts`.
 - [ ] **T116.3** Ersten Tag festsetzen: `v0.1.0` auf dem freigegebenen Stand
   (Mensch: Tag setzen). Danach läuft `release:version --dry-run` gegen ihn.
   · Deps=Mensch:M0
-- [ ] **T116.4** `builtAt` in `version.json` und `demo-manifest.json` aus dem
+- [x] **T116.4** `builtAt` in `version.json` und `demo-manifest.json` aus dem Beleg: https://github.com/securesight-ai/AncientVoid/pull/1530 @a08270863283e1fffdd6a2f08739756be95cac39
   Commit-Datum; zwei Bauten desselben Commits ergeben gleiche Dateien (Test
   vergleicht Hashes). Spec `demo.spec.ts`.
-- [ ] **T116.5** Release-Notes als Datei: Skript, das `buildReleaseNotes` für
+- [x] **T116.5** Release-Notes als Datei: Skript, das `buildReleaseNotes` für Beleg: https://github.com/securesight-ai/AncientVoid/pull/1530 @a08270863283e1fffdd6a2f08739756be95cac39
   einen Tag-Bereich ausführt; Vergleich mit der Ansicht in der PWA (Test).
   → AC-P116-5
   Vorarbeit 20.12.2026 (Label-Taxonomie, [docs/issues.md](../docs/issues.md) §Labels): PRs tragen
   `intent: …`/`risk: …` aus dem Titel, `.github/release.yml` gruppiert GitHubs
   Release-Notes danach; der Vergleich mit `buildReleaseNotes` ist Teil dieser Aufgabe.
-- [ ] **T116.6** Build-Artefakt in CI: Workflow baut PWA und Hub-Paket, lädt
+- [x] **T116.6** Build-Artefakt in CI: Workflow baut PWA und Hub-Paket, lädt Beleg: https://github.com/securesight-ai/AncientVoid/pull/1530 @a08270863283e1fffdd6a2f08739756be95cac39
   sie mit Manifest hoch (keine Veröffentlichung). `.github/**` braucht die
   Kreuzsichtung nach `AGENTS.md`. → AC-P116-4
 
