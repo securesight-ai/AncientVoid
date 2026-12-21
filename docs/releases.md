@@ -26,6 +26,10 @@ Der Zustand steht in `channels.json` auf dem Zweig `release-channels` (nur Anfü
   Zeilen heben mindestens Minor, verlorene Zeilen heben Major (vor 1.0: 0.x → 1.0.0).
 - Ein Commit ohne Notation oder mit `@` bricht ab und wird genannt.
 
+**Startpunkt ist 1.0.0** (Entscheidung des Eigentümers, 21.12.2026): das erste `stable` heißt `v1.0.0`, `v0.1.0` ist nur der Basis-Tag, gegen den gerechnet wird.
+
+Die Versionsnummer wird nie von Hand gesetzt: `npm run release:prepare -- --apply` schreibt die berechnete Version in das Wurzel-`package.json` und `package-lock.json` (Release-PR, Notation `. e release: …`); `--check` ist das Tor vor `beta` in `release-promote` und bricht ab, wenn der Quellstand eine andere Version trägt. Die Workspace-Pakete behalten ihre interne Version.
+
 Die Version im Hub (`/api/health`, Fleet-Hello) kommt aus dem Wurzel-`package.json`. Der Bauzeitpunkt in `version.json` und
 `demo-manifest.json` kommt aus dem Commit-Datum (oder `SOURCE_DATE_EPOCH`), damit zwei Bauten gleich sind.
 

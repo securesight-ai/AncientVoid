@@ -80,6 +80,9 @@ jobs:
           GH_TOKEN: ${{ secrets.ECHOES_READ_TOKEN || github.token }}
           ACCEPT: ${{ inputs.accept_unverified }}
         run: node ../tools/scripts/release/compat.mjs --manifest ../release-in/manifest.json --remote ${ACCEPT:+--accept-unverified "$ACCEPT"} --out ../compat.json
+      - name: Version im Quellstand = berechnete Version
+        working-directory: subject
+        run: node ../tools/scripts/release/prepare.mjs --check
       - name: Kandidaten-Tag und Kanal beta
         working-directory: subject
         env:
