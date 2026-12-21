@@ -37,7 +37,7 @@
     "@ancientvoid/adapter-testkit": "0.1.0",
     "@ancientvoid/loop-securesight-factory": "0.1.0",
     "@types/web-push": "^3.6.4",
-    "fast-check": "^4.11.0",
+    "fast-check": "^5.0.1",
     "fflate": "^0.8.3"
   }
 }
