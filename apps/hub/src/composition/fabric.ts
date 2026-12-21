@@ -73,7 +73,7 @@ export function wireFabricService(input: { dataDir: string }): FabricService {
 /** T96.14 S4: der Takt, der die Fabric-Projekte reconciled — gestartet/gestoppt im Hub-Lebenszyklus. */
 export function wireFabricTicker(input: { fabric: FabricService; log?: (line: string) => void }): FabricTicker {
   return new FabricTicker({
-    run: (at) => input.fabric.tickAll(at),
+    run: (at) => input.fabric.runCycle(at),
     seconds: () => input.fabric.tickSeconds(),
     ...(input.log ? { log: input.log } : {}),
   });

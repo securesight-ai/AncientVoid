@@ -1,6 +1,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, truncateSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { FabricControlState, FabricControlStore } from "../application/ports.ts";
+import type { MetricEvent } from "../domain/metrics.ts";
 
 /**
  * EPIC-P96 T96.16 / K7: der Steuerzustand eines Fabric-Projekts (Grants, Budget-Reservierungen, Merge-Queue,
@@ -14,7 +15,7 @@ interface ControlLine {
   state: FabricControlState;
 }
 
-const empty = (): FabricControlState => ({ admission: null, mergeQueue: [], evidence: [], intentDigest: null, capture: null });
+const empty = (): FabricControlState => ({ admission: null, mergeQueue: [], evidence: [], intentDigest: null, dispatches: {}, capture: null });
 
 export class FabricControlFileStore implements FabricControlStore {
   readonly root: string;
@@ -88,6 +89,28 @@ export class FabricControlFileStore implements FabricControlStore {
     writeFileSync(tmp, JSON.stringify({ appliedSeq: seq, state }), { mode: 0o600, flush: true });
     renameSync(tmp, resolve(dir, "control.json"));
     this.cache.set(projectId, { seq, state: structuredClone(state) });
+  }
+
+  appendMetric(projectId: string, event: MetricEvent): void {
+    const dir = this.dir(projectId);
+    mkdirSync(dir, { recursive: true, mode: 0o700 });
+    appendFileSync(resolve(dir, "metrics.jsonl"), `${JSON.stringify(event)}\n`, { mode: 0o600, flush: true });
+  }
+
+  /** Alle Ereignisse in Reihenfolge; eine halb geschriebene Schlusszeile zählt nicht. */
+  metrics(projectId: string): MetricEvent[] {
+    const path = resolve(this.dir(projectId), "metrics.jsonl");
+    if (!existsSync(path)) return [];
+    const out: MetricEvent[] = [];
+    for (const line of readFileSync(path, "utf8").split("\n")) {
+      if (!line.trim()) continue;
+      try {
+        out.push(JSON.parse(line) as MetricEvent);
+      } catch {
+        /* halb geschriebene Schlusszeile */
+      }
+    }
+    return out;
   }
 
   /** Frischer Store auf demselben Root (Restart-Simulation). */

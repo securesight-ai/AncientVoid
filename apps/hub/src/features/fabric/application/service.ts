@@ -15,6 +15,7 @@ import { reconcileFabricProject } from "../domain/reconciler.ts";
 import { bindControl, restoreAdmission, restoreMergeQueue } from "./control-binding.ts";
 import { createFabricProjectRecord } from "../domain/project-record.ts";
 import type { FabricControlResult, FabricCreateResult } from "./api.ts";
+import { dispatchProject, type DispatchSummary, type FabricDispatcher } from "./dispatch.ts";
 import type { FabricClock, FabricControlStore, FabricCreateGate, FabricEntire, FabricHash, FabricLog, FabricStore } from "./ports.ts";
 
 /**
@@ -43,6 +44,7 @@ export class FabricService {
   private readonly hash: FabricHash | null;
   private createGate: FabricCreateGate | null;
   private readonly log: FabricLog | null;
+  private dispatcher: FabricDispatcher | null = null;
   private readonly runtimes = new Map<string, { admission: FabricAdmission; queue: FabricMergeQueue }>();
   /** Gleichzeitige Anlegen mit gleichem Key teilen sich einen Lauf (kein Doppelschreiben). */
   private readonly creating = new Map<string, { digest: string; run: Promise<FabricCreateResult> }>();
@@ -146,6 +148,33 @@ export class FabricService {
     const bound = this.bind(projectId, admission, queue);
     this.runtimes.set(projectId, bound);
     return bound;
+  }
+
+  /** T96.14 S5: Ausführung binden (Composition: Dark-Lauf). Ohne Dispatcher bleibt es bei bereiten Tasks. */
+  setDispatcher(dispatcher: FabricDispatcher | null): void {
+    this.dispatcher = dispatcher;
+  }
+
+  /** Ein Zyklus des Tickers: erst reconcile aller Projekte (sync), dann Dispatch (async). */
+  async runCycle(at: string): Promise<{ projects: number; promoted: number; errors: number; started: number }> {
+    const reconciled = this.tickAll(at);
+    const total: DispatchSummary = { started: 0, waiting: 0, refused: 0 };
+    const dispatcher = this.dispatcher;
+    if (dispatcher && this.control) {
+      for (const id of this.store.listProjectIds()) {
+        try {
+          const one = await dispatchProject(
+            { store: this.store, control: this.control, dispatcher, admissionOf: (p) => this.runtimeOf(p)?.admission ?? null, enabled: () => this.createGate?.enabled() ?? false, log: this.log },
+            id,
+            at,
+          );
+          total.started += one.started;
+        } catch (err) {
+          this.log?.error("fabric.dispatch fehlgeschlagen", { projectId: id, error: err instanceof Error ? err.message : String(err) });
+        }
+      }
+    }
+    return { ...reconciled, started: total.started };
   }
 
   /** T96.14 S4: Takt aus der Config; 0 oder Unsinn fällt auf 60 s zurück. */

@@ -1,6 +1,7 @@
 import type { CaptureStatus, MergeQueueEntry, SyncStatus } from "@ancientvoid/contracts";
 import type { AdmissionSnapshot } from "../domain/admission.ts";
 import type { FabricEvidenceRef } from "../domain/evidence-index.ts";
+import type { MetricEvent } from "../domain/metrics.ts";
 import type { FabricProjectRecord } from "../domain/project-runtime.ts";
 
 /**
@@ -25,6 +26,8 @@ export interface FabricControlState {
   evidence: FabricEvidenceRef[];
   /** T96.14: Digest des Anlege-Auftrags — gleicher Idempotency-Key + anderer Auftrag ⇒ 409. */
   intentDigest: string | null;
+  /** T96.14 S5: Dispatch-Schlüssel (Outbox-Key) → gestartete Session; heilt einen Absturz zwischen Start und Vermerk. */
+  dispatches: Record<string, { sessionId: string; at: string }>;
   capture: { captureStatus: CaptureStatus; syncStatus: SyncStatus; note?: string | null } | null;
 }
 
@@ -32,6 +35,9 @@ export interface FabricControlStore {
   readonly root: string;
   load(projectId: string): FabricControlState;
   update(projectId: string, patch: Partial<FabricControlState>, at: string): void;
+  /** T96.14 S6m: Messereignis anhängen (eigene Datei, append-only — bläht den Snapshot nicht auf). */
+  appendMetric(projectId: string, event: MetricEvent): void;
+  metrics(projectId: string): MetricEvent[];
   reopen(): FabricControlStore;
 }
 
