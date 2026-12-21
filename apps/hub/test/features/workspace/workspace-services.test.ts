@@ -10,10 +10,10 @@ import { HubDatabase } from "../../../src/composition/db.ts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { ServiceSupervisor } from "../../../src/features/workspace/index.ts";
 import type { WorkspaceEmit } from "../../../src/features/workspace/application/ports.ts";
-import { defaultWorkspaceIo } from "../../../src/features/workspace/index.ts";
+import { createNodeWorkspaceIo } from "../../../src/features/workspace/index.ts";
 import { createSqliteServiceRows } from "../../../src/features/workspace/infrastructure/sqlite-workspace-stores.ts";
 
-const io = defaultWorkspaceIo();
+const io = createNodeWorkspaceIo(process.env);
 
 /** Echter Mini-HTTP-Service: antwortet mit `body`, hört auf den Hub-Port (Loopback). */
 const httpService = (body: string): string[] => [

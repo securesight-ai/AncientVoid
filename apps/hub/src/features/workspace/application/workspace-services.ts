@@ -165,7 +165,7 @@ export class ServiceSupervisor {
     const start = spawnArgv(argv[0]!, argv.slice(1));
     const child = this.io.spawnDetached(start.file, start.args, {
       cwd: ctx.worktreePath,
-      env: { ...process.env, [WORKSPACE_OWNERSHIP_ENV]: ctx.sessionId, [WORKSPACE_SERVICE_PORT_ENV]: String(port) },
+      env: { ...this.io.env, [WORKSPACE_OWNERSHIP_ENV]: ctx.sessionId, [WORKSPACE_SERVICE_PORT_ENV]: String(port) },
       stdoutFd: logFd ? logFd.fd : "ignore",
       stderrFd: logFd ? logFd.fd : "ignore",
       ...(start.shell ? { shell: true } : {}),

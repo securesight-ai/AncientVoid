@@ -32,7 +32,7 @@ export async function fetchMainBranch(projectPath: string, branch: string, timeo
     {
       timeout: timeoutSec * 1000,
       killSignal: "SIGKILL",
-      env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
+      env: { ...io.env, GIT_TERMINAL_PROMPT: "0" },
     },
   );
 }

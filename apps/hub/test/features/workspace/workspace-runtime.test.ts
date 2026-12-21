@@ -7,10 +7,10 @@ import { HubDatabase } from "../../../src/composition/db.ts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { WorkspaceRuntime, foldWorkspaceState, ServiceSupervisor } from "../../../src/features/workspace/index.ts";
 import type { WorkspaceEmit } from "../../../src/features/workspace/application/ports.ts";
-import { defaultWorkspaceIo } from "../../../src/features/workspace/index.ts";
+import { createNodeWorkspaceIo } from "../../../src/features/workspace/index.ts";
 import { createSqliteServiceRows, createSqliteWorkspaceJournal } from "../../../src/features/workspace/infrastructure/sqlite-workspace-stores.ts";
 
-const io = defaultWorkspaceIo();
+const io = createNodeWorkspaceIo(process.env);
 
 function collector(): { events: { kind: WorkspaceEventKind; payload: Record<string, unknown> }[]; emit: WorkspaceEmit } {
   const events: { kind: WorkspaceEventKind; payload: Record<string, unknown> }[] = [];

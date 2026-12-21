@@ -13,8 +13,8 @@ import { WorktreeManager } from "../../../src/features/workspace/infrastructure/
 import { canonicalCheckout, CheckoutLeaseStore } from "../../../src/features/workspace/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
-import { createSqliteCheckoutLeases, defaultWorkspaceIo } from "../../../src/features/workspace/index.ts";
-const io = defaultWorkspaceIo();
+import { createSqliteCheckoutLeases, createNodeWorkspaceIo } from "../../../src/features/workspace/index.ts";
+const io = createNodeWorkspaceIo(process.env);
 
 const execFileAsync = promisify(execFile);
 
