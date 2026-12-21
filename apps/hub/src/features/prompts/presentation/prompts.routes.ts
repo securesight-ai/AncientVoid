@@ -6,7 +6,8 @@ import type { PromptsIo } from "../application/ports.ts";
 import { projectContext } from "../application/project-context.ts";
 import { repoFacts } from "../application/repo-facts.ts";
 import { appendOptimizerFeedback } from "../application/optimizer-feedback.ts";
-import { applyVerdict, judgeRecommendation } from "./skill-judge.ts";
+import { judgeRecommendation } from "../application/skill-judge.ts";
+import { applyVerdict } from "../domain/skill-verdict.ts";
 import { z } from "zod";
 /** Pfadprüfung aus workspace, gebunden in composition (P112 T112.10: Port lokal, features-isoliert). */
 type ProjectPathGuard = (projectPath: string, roots: readonly string[]) => Promise<boolean>;
