@@ -87,14 +87,14 @@
     },
     "beta": {
       "current": {
-        "tag": "v1.0.0-rc.1",
-        "sha": "1743565d14569f688e4e04a4b57e565ce75e05a4",
-        "version": "0.1.0",
-        "manifestSha256": "e4bf743b56313d135664ac989c28137d1a436d97c831a1674ebd130d479945c3",
+        "tag": "v1.0.0-rc.2",
+        "sha": "a23502aa3f8233fa92e4de06db70bfd70e5a4b9d",
+        "version": "1.0.0",
+        "manifestSha256": "9a556d0a93087aa5d0243c0d9c3f7f30d35bfdb7633a6f278ba3d0f9e7a8bb1a",
         "dbSchemaSha256": "3dd426d6280eb15f2d9fc1400e5721cb5fe7481d9d37d2d137aa79c9768faffb",
-        "at": "2026-12-21T06:51:27.317Z",
+        "at": "2026-12-21T10:21:38.193Z",
         "by": "SiLenTTz",
-        "reason": "Kandidat v1.0.0-rc.1"
+        "reason": "Kandidat v1.0.0-rc.2"
       },
       "history": [
         {
@@ -106,6 +106,16 @@
           "at": "2026-12-21T06:51:27.317Z",
           "by": "SiLenTTz",
           "reason": "Kandidat v1.0.0-rc.1"
+        },
+        {
+          "tag": "v1.0.0-rc.2",
+          "sha": "a23502aa3f8233fa92e4de06db70bfd70e5a4b9d",
+          "version": "1.0.0",
+          "manifestSha256": "9a556d0a93087aa5d0243c0d9c3f7f30d35bfdb7633a6f278ba3d0f9e7a8bb1a",
+          "dbSchemaSha256": "3dd426d6280eb15f2d9fc1400e5721cb5fe7481d9d37d2d137aa79c9768faffb",
+          "at": "2026-12-21T10:21:38.193Z",
+          "by": "SiLenTTz",
+          "reason": "Kandidat v1.0.0-rc.2"
         }
       ]
     },
