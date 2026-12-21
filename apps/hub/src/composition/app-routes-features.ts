@@ -58,7 +58,7 @@ export function registerFeatureRoutes(app: FastifyInstance, deps: LiveDeps, w: A
   wireMockups().registerRoutes(app, { projectRoots, sessions });
   {
     const connections = routeDeps.settings ? wireConnections({ settings: routeDeps.settings }) : null;
-    if (connections) connections.registerRoutes(app, { deps: { tokens: deps.tokens, ...(deps.forgeTokens ? { forgeTokens: deps.forgeTokens } : {}) } });
+    if (connections) connections.registerRoutes(app, { deps: { tokens: deps.tokens, forgeTokens: deps.forgeTokens } });
     else registerUnwiredConnectionRoutes(app);
     registerHarnessRoutes(app, { deps: { registry: deps.registry, probeRunner: routeDeps.probeRunner }, sessions },
       connections ? { models: connections.api.models, pi: connections.api } : {});

@@ -6,7 +6,9 @@
  * `composition/disabled/` — das laute Null-Objekt. Aus der App wird nie still eine Route-Gruppe ausgelassen.
  *
  * T112.134: Auch die übrigen Felder sind Pflicht, außer „nicht konfiguriert“ ist ein echter Zustand (steht
- * am Feld). Kein Feld, das niemand setzt; kein Default in der Fabrik, der eine fehlende Verdrahtung versteckt.
+ * am Feld) oder eine Test-Schnittstelle, die die Produktion nie setzt (`ttsFetch`, `inferenceFetch`, `probeRunner`,
+ * `logStream` — steht am Feld). Kein Feld, das niemand setzt; kein Default in der Fabrik, der eine fehlende
+ * Verdrahtung versteckt.
  */
 import type { AppDepsCore } from "./app-deps-core.ts";
 import type { AppDepsFeatures } from "./app-deps-features.ts";
