@@ -74,10 +74,11 @@ export interface AppDepsFeatures {
   workerRunnerKind: string;
   /** ADR-0010: EventStore probe for /api/health and /api/ready. */
   store: { probe(): Promise<void> };
-  /** Bleibt optional (T112.134): fehlend heißt „kein Zähler“ — die System-Route meldet einen leeren
-   * Schnappschuss, die Sessions zählen nicht; ein frischer Zähler hätte andere Wirkung. `boot-app` setzt
-   * immer den Zähler der Laufzeit. */
-  metrics?: HubMetrics;
+  /** T112.134: Pflicht — `bootRuntime` baut den Zähler immer, `boot-app` reicht ihn durch; fehlend ist nie ein
+   * Produktionszustand und würde eine gerissene Leitung verstecken (leerer Schnappschuss). Wer ohne Zähler
+   * prüft, übergibt `disabled("metrics")`: `liveDeps` wirft es vor jedem Leser weg — dieselbe Wirkung wie
+   * früher das fehlende Feld. */
+  metrics: HubMetrics;
   /** T112.134: Pflicht — `boot-app` übergibt den Start der Laufzeit, der Test-Builder `Date.now()`. */
   startedAt: number;
   /** T112.134: Pflicht, `[]` statt fehlend. */
