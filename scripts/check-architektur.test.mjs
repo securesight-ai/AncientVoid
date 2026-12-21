@@ -487,13 +487,13 @@ describe("N19 — presentation ohne I/O (T112.118)", () => {
     expect(ratchetProblems(base, m)).toEqual([]);
   });
 
-  it("note-1 nennt N19 bei einem Treffer; parseArgs nimmt N19 an und weist N26 ab", () => {
+  it("note-1 nennt N19 bei einem Treffer; parseArgs nimmt N19 an und weist N27 ab", () => {
     const bad = note1Problems(measure(treeOf({ ...CLEAN, [HUB_PRES]: 'import { request } from "node:https";\n' })));
     expect(bad.filter((p) => p.startsWith("N19:"))).toEqual(["N19: Ist=1 (Hub 1, PWA 0) Ziel=0"]);
     expect(note1Problems(measure(treeOf(CLEAN))).some((p) => p.startsWith("N19:"))).toBe(false);
 
     expect(parseArgs(["--metric", "N19", "--scope", "hub/demo"])).toMatchObject({ mode: "metric", metric: "N19", scope: "hub/demo" });
-    expect(parseArgs(["--metric", "N26"]).error).toMatch(/ungültig/);
+    expect(parseArgs(["--metric", "N27"]).error).toMatch(/ungültig/);
   });
 
   it("CLI: --metric N19 --json nennt den Eintrag; --note-1 und --status --json enthalten N19", () => {
@@ -712,10 +712,11 @@ describe("CLI-Modi", () => {
     // T112.148: N21 bis N25 stehen in der Tabelle; N23 und N25 mit Höchstwert
     expect(r.stdout).toMatch(/^\s*[·✓] N21: \d+ \(Hub \d+, PWA \d+\) → 0$/m);
     expect(r.stdout).toMatch(/^\s*[·✓] N25: \d+ → sinkt nie \(höchstens \d+\)$/m);
+    expect(r.stdout).toMatch(/^\s*[·✓] N26: \d+ → sinkt nie \(höchstens \d+\)$/m);
   });
 });
 
-describe("N21 bis N25 — Nachprüfung vom 21.12.2026 (T112.148)", () => {
+describe("N21 bis N26 — Nachprüfung vom 21.12.2026 (T112.148)", () => {
   const HUB_APP = "apps/hub/src/features/demo/application/run.ts";
   const HUB_DOM = "apps/hub/src/features/demo/domain/d.ts";
   const HUB_PRES = "apps/hub/src/features/demo/presentation/r.ts";
@@ -860,11 +861,39 @@ describe("N21 bis N25 — Nachprüfung vom 21.12.2026 (T112.148)", () => {
     expect(only(note1Problems({ ...base, N25: { id: "N25", value: 358, entries: [] } }), "N25")).toEqual(["N25: Ist=358 Ziel=sinkt nie (höchstens 357)"]);
   });
 
-  it("parseArgs nimmt N21 bis N25 an und weist N26 ab; --note-1 --json und --metric N25 führen sie", () => {
-    for (const id of ["N21", "N22", "N23", "N24", "N25"]) {
+  it("N26: das globale fetch als Wert in Hub-Features zählt je Funktion — nicht Aufruf, Typ, Eigenschaft oder lokale Bindung", () => {
+    const OTHER_PRES_FILE = "apps/hub/src/features/other/presentation/o.ts";
+    const m = withFiles({
+      ...OTHER,
+      [OTHER_PRES_FILE]: "export const r = (cfg: { fetch?: typeof fetch }) => (cfg.fetch ?? fetch)('/a');\n",
+      [HUB_APP]: [
+        "export const a = (cfg: { fetch?: typeof fetch }) => (cfg.fetch ?? fetch)('/a');",
+        "export const b = () => { const doFetch = cfg.fetch ?? fetch; return doFetch; };",
+        "export const c = () => ({ fetch });",
+        "export const d = (fetch: typeof globalThis.fetch) => wrap(fetch);",
+        "export const e = () => fetch('/direct');",
+        "const cfg = { fetch: undefined as typeof fetch | undefined };",
+      ].join("\n"),
+      "apps/hub/src/features/other/application/o.ts": 'import { fetch } from "./io.ts";\nexport const local = () => wrap(fetch);\n',
+      "apps/hub/src/features/other/infrastructure/i.ts": "export const f = () => { const g = fetch; return g; };\n",
+      [PWA_APP]: "export const use = () => { const g = fetch; return g; };\n",
+    });
+    expect(m.N26.value).toBe(4);
+    expect(m.N26.entries).toEqual([{ path: HUB_APP, count: 3 }, { path: OTHER_PRES_FILE, count: 1 }]);
+    expect(atTarget(m.N26)).toBe(true);
+    expect(metricProblems(m, "N26", "hub/demo")).toEqual([]);
+    expect(only(note1Problems(m), "N26")).toEqual([]);
+    const base = withFiles({});
+    expect(ratchetProblems(m, base).filter((p) => p.startsWith("N26"))).toEqual(["N26: 4 > 0 auf Basis"]);
+    expect(ratchetProblems(base, m).filter((p) => p.startsWith("N26"))).toEqual([]);
+    expect(only(note1Problems({ ...base, N26: { id: "N26", value: 15, entries: [] } }), "N26")).toEqual(["N26: Ist=15 Ziel=sinkt nie (höchstens 14)"]);
+  });
+
+  it("parseArgs nimmt N21 bis N26 an und weist N27 ab; --note-1 --json und --metric N25 führen sie", () => {
+    for (const id of ["N21", "N22", "N23", "N24", "N25", "N26"]) {
       expect(parseArgs(["--metric", id]), id).toMatchObject({ mode: "metric", metric: id });
     }
-    expect(parseArgs(["--metric", "N26"]).error).toMatch(/ungültig/);
+    expect(parseArgs(["--metric", "N27"]).error).toMatch(/ungültig/);
 
     const log = vi.spyOn(console, "log").mockImplementation(() => {});
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -880,7 +909,7 @@ describe("N21 bis N25 — Nachprüfung vom 21.12.2026 (T112.148)", () => {
     const lines = log.mock.calls.map((c) => String(c[0]));
     log.mockRestore();
     expect(codes).toEqual([0, 0]);
-    for (const id of ["N21", "N22", "N23", "N24", "N25"]) {
+    for (const id of ["N21", "N22", "N23", "N24", "N25", "N26"]) {
       expect(JSON.parse(lines[0]).metrics[id], id).toMatchObject({ id });
     }
     expect(JSON.parse(lines[1])).toMatchObject({ ok: true, metric: "N25" });

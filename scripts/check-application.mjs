@@ -48,12 +48,13 @@ function isClientBase(node) {
   return !!node && ((ts.isIdentifier(node) && CLIENT.has(node.text)) || (ts.isPropertyAccessExpression(node) && CLIENT.has(node.name.text)));
 }
 
-function scan(file, source, hits, io, client) {
+function scan(file, source, hits, io, client, fetches) {
   const layer = FEATURE_LAYER.exec(file)?.[2];
   const app = file.includes("/application/");
   const wiring = app || file.includes("/composition/") || file.endsWith("/index.ts");
   const pure = app || layer === "domain";
   const hubPres = file.startsWith("apps/hub/src/") && layer === "presentation";
+  const hubFeature = file.startsWith("apps/hub/src/") && layer !== undefined;
   // Die Regeln vor T112.148 gelten weiter nur unter features/ und composition/; aus app/ zählt nur N24.
   const core = /^apps\/(hub|pwa)\/src\/(?:features|composition)\//.test(file);
   const pwaSeam = PWA_SEAM.test(file);
@@ -97,13 +98,31 @@ function scan(file, source, hits, io, client) {
   }
   // Nur bei Modulvariablen binden. So bleibt ein gleichnamiger Parameter lokal.
   let checker;
-  function moduleBinding(id, declarations) {
-    if (!declarations.size || !ts.isIdentifier(id)) return false;
+  // Ohne Bibliothek und ohne Auflösung: globale Namen haben kein Symbol, lokale ein Wert-Symbol.
+  function typeChecker() {
     checker ??= ts.createProgram([file], { noLib: true, noResolve: true }, {
       ...ts.createCompilerHost({}), getSourceFile: (name) => name === file ? sf : undefined,
     }).getTypeChecker();
-    const decl = checker.getSymbolAtLocation(id)?.valueDeclaration;
+    return checker;
+  }
+  function moduleBinding(id, declarations) {
+    if (!declarations.size || !ts.isIdentifier(id)) return false;
+    const decl = typeChecker().getSymbolAtLocation(id)?.valueDeclaration;
     return declarations.has(decl) || (decl && ts.isBindingElement(decl) && declarations.has(decl.parent.parent));
+  }
+
+  /**
+   * N26: `fetch` als Wert des globalen Objekts — Rückfall (`cfg.fetch ?? fetch`), Alias, Kurzform.
+   * Nicht gemeint: der direkte Aufruf (N6, N23), ein Typ (`typeof fetch`, auch rechts von
+   * `globalThis.`), ein Name, eine Eigenschaft (`cfg.fetch`) oder eine lokale Bindung
+   * gleichen Namens — ein Import heißt `fetch`, löst das Programm hier aber nicht auf.
+   */
+  function globalFetch(node) {
+    const p = node.parent;
+    if (ts.isShorthandPropertyAssignment(p)) return true;
+    if (ts.isCallExpression(p) && p.expression === node) return false;
+    if (p.name === node || p.propertyName === node || ts.isTypeNode(p) || ts.isQualifiedName(p) || imported.has("fetch")) return false;
+    return !typeChecker().getSymbolAtLocation(node)?.valueDeclaration;
   }
   function report(rule, node) {
     const owner = ts.findAncestor(node.parent, (p) =>
@@ -118,14 +137,19 @@ function scan(file, source, hits, io, client) {
   }
   /** Bestand mit Höchstwert: `Pfad⇥Regel⇥Funktion⇥Ziel`; Client-Aufrufe zählen einzeln, I/O je Fundstelle. */
   function hold(rule, node) {
-    const owner = ts.findAncestor(node.parent, (p) => (ts.isFunctionLike(p) || ts.isVariableDeclaration(p)) && !!p.name);
+    // Eigentümer ist die Funktion (auch der Pfeil hinter einer `const`), nicht die Zeile `const res = await …`.
+    const owner = ts.findAncestor(node.parent, (p) => (ts.isFunctionLike(p) ||
+      (ts.isVariableDeclaration(p) && p.initializer && (ts.isArrowFunction(p.initializer) || ts.isFunctionExpression(p.initializer)))) && !!p.name);
     const target = ts.isCallExpression(node) || ts.isNewExpression(node) ? node.expression.getText(sf) : node.getText(sf);
     const entry = [file, rule, owner?.name.getText(sf) ?? "-", target].join("\t");
     if (rule === "Client") client.push(entry);
+    else if (rule === "fetch-Wert") fetches.add(entry);
     else io.add(entry);
   }
   function visit(node) {
     if (pure && envRead(node, processes)) report("Umgebung", node);
+    // N26: Netz über einen Port — das globale `fetch` als Wert umgeht die Bindung in composition/.
+    if (hubFeature && ts.isIdentifier(node) && node.text === "fetch" && globalFetch(node)) hold("fetch-Wert", node);
     // N22: Zustand und Klassen haben in presentation/ nichts verloren; Transport nimmt den App-Rahmen im Konstruktor.
     if (hubPres && (ts.isClassDeclaration(node) || ts.isClassExpression(node)) && !isErrorClass(node) && !takesAppFrame(node)) report("Klasse", node);
     // N24: `as never` und `as unknown` schalten den Compiler an der Naht aus.
@@ -183,11 +207,12 @@ function scanned(tree) {
     const hits = [];
     const io = new Set();
     const client = [];
+    const fetches = new Set();
     for (const path of tree.paths) {
       if (!/^apps\/(?:hub\/src\/(?:features|composition)|pwa\/src\/(?:features|composition|app))\/.*\.tsx?$/.test(path)) continue;
-      scan(path, tree.text(path), hits, io, client);
+      scan(path, tree.text(path), hits, io, client, fetches);
     }
-    result = { hits: hits.sort(), held: { io: [...io].sort(), client: client.sort() } };
+    result = { hits: hits.sort(), held: { io: [...io].sort(), client: client.sort(), fetch: [...fetches].sort() } };
     cache.set(tree, result);
   }
   return result;
@@ -198,9 +223,10 @@ export function findings(tree) {
 }
 
 /**
- * Bestände mit Höchstwert (N23, N25), je Eintrag `Pfad⇥Regel⇥Funktion⇥Ziel`:
+ * Bestände mit Höchstwert (N23, N25, N26), je Eintrag `Pfad⇥Regel⇥Funktion⇥Ziel`:
  * `io` sind die I/O-Fundstellen in Hub-`presentation/` (eine je Stelle),
- * `client` die Aufrufe des HTTP-Clients in PWA-`presentation/` (einer je Aufruf).
+ * `client` die Aufrufe des HTTP-Clients in PWA-`presentation/` (einer je Aufruf),
+ * `fetch` das globale `fetch` als Wert in Hub-`application/`, `domain/` und `presentation/` (eine je Funktion).
  */
 export function heldFindings(tree) {
   return scanned(tree).held;
