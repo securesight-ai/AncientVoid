@@ -43,18 +43,8 @@ export function createProjectSearch(io: SearchIo): ProjectSearch {
   };
 }
 
-export type {
-  PeerGetJson,
-  PeerLike,
-  ProjectDoc,
-  ProjectDocs,
-  ProjectFile,
-  ProjectSearch,
-  QmdIndex,
-  SearchResult,
-} from "./application/api.ts";
+export type { ProjectSearch } from "./application/api.ts";
 export { relativeDataDir } from "./application/relative-data-dir.ts";
-export { searchPeers } from "./application/hub-fanout.ts";
 export type { SearchDb, SearchIo } from "./application/ports.ts";
 export {
   SessionTextIndex,

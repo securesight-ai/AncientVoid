@@ -70,7 +70,7 @@ async function docTitle(absPath: string, io: SearchIo): Promise<string | null> {
  * aus, wenn es im Projekt liegt (BUG-0014: Worktree-Kopien), und liest pro
  * Datei nur die ersten Zeilen für den Titel.
  */
-export async function listProjectDocs(projectPath: string, excludeRelDirs: readonly string[] = [], io: SearchIo): Promise<ProjectDoc[]> {
+async function listProjectDocs(projectPath: string, excludeRelDirs: readonly string[] = [], io: SearchIo): Promise<ProjectDoc[]> {
   const realProject = await io.realpath(projectPath).catch(() => null);
   if (!realProject) return [];
   const excluded = new Set(excludeRelDirs);

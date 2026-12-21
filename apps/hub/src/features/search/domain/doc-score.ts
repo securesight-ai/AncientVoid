@@ -16,7 +16,7 @@ export function queryTerms(q: string): string[] {
     .filter((t) => t.length > 1);
 }
 
-export function docTitleOf(content: string): string | null {
+function docTitleOf(content: string): string | null {
   const heading = /^#\s+(.+?)\s*$/m.exec(content);
   return heading ? heading[1]! : null;
 }

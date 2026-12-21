@@ -7,6 +7,3 @@ export interface ProjectSearch {
   docs: ProjectDocs;
   searchLocal(projectPath: string, query: string, limit: number, excludeRelDirs: readonly string[]): Promise<SearchResult[]>;
 }
-
-export type { PeerGetJson, PeerLike, ProjectDoc, ProjectDocs, ProjectFile, QmdIndex } from "./ports.ts";
-export type { SearchResult } from "../domain/search-result.ts";

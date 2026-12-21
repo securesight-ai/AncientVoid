@@ -3,7 +3,7 @@ import type { SearchResult } from "./search-result.ts";
 /** True when `relFile` (already `./`-stripped, forward-slash-separated)
  * lies inside one of `excludeRelDirs` — an exact segment match, so
  * excluding `"data"` correctly leaves a real `data-model.md` alone. */
-export function isUnderExcludedDir(relFile: string, excludeRelDirs: readonly string[]): boolean {
+function isUnderExcludedDir(relFile: string, excludeRelDirs: readonly string[]): boolean {
   return excludeRelDirs.some((dir) => relFile === dir || relFile.startsWith(`${dir}/`));
 }
 
