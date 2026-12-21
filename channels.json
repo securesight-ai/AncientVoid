@@ -3,13 +3,13 @@
   "channels": {
     "preview": {
       "current": {
-        "tag": "main@31fc5b11b5ed",
-        "sha": "31fc5b11b5ed4525b660e764f0c15eb68ef5530f",
+        "tag": "main@f63330d81dcc",
+        "sha": "f63330d81dcc6524b9d419c84f2e222e9dd91f7f",
         "version": "1.0.0",
-        "manifestSha256": "2ed5476abef85eb116600a3c71a3be201663b95da304623a11a5602f19d7230e",
+        "manifestSha256": "4bd361d035b6216a82c64cb37608189db18b1eeffc97f98583d91818dc6c5bed",
         "dbSchemaSha256": "3dd426d6280eb15f2d9fc1400e5721cb5fe7481d9d37d2d137aa79c9768faffb",
-        "at": "2026-12-21T12:31:49.306Z",
-        "by": "SiLenTTz",
+        "at": "2026-12-21T14:59:56.746Z",
+        "by": "github-actions",
         "reason": "Artefakt für main gebaut"
       },
       "history": [
@@ -101,6 +101,16 @@
           "dbSchemaSha256": "3dd426d6280eb15f2d9fc1400e5721cb5fe7481d9d37d2d137aa79c9768faffb",
           "at": "2026-12-21T12:31:49.306Z",
           "by": "SiLenTTz",
+          "reason": "Artefakt für main gebaut"
+        },
+        {
+          "tag": "main@f63330d81dcc",
+          "sha": "f63330d81dcc6524b9d419c84f2e222e9dd91f7f",
+          "version": "1.0.0",
+          "manifestSha256": "4bd361d035b6216a82c64cb37608189db18b1eeffc97f98583d91818dc6c5bed",
+          "dbSchemaSha256": "3dd426d6280eb15f2d9fc1400e5721cb5fe7481d9d37d2d137aa79c9768faffb",
+          "at": "2026-12-21T14:59:56.746Z",
+          "by": "github-actions",
           "reason": "Artefakt für main gebaut"
         }
       ]
