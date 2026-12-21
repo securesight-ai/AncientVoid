@@ -235,11 +235,26 @@ describe("media jobs (EPIC-P10.5)", () => {
     await media.idle();
     const done = media.get(job.id)!;
     expect(done.status).toBe("done");
-    expect(done.steps.summarize).toMatchObject({ status: "failed", detail: expect.stringMatching(/Modell 503/) });
+    expect(done.steps.summarize).toMatchObject({ status: "failed", detail: "Modell „qwen“ auf llm meldet HTTP 503 — belegt oder überlastet; dieser Schritt ist gerade nicht möglich. — Ergebnis ohne Zusammenfassung gespeichert." });
     const r = (await media.result(job.id))!;
     expect(r.summary).toBeNull();
     expect(r.chapters.length).toBeGreaterThan(0);
     expect(r.notes.join(" ")).toMatch(/Zusammenfassung fehlgeschlagen/);
     expect(done.resultAttachmentId).not.toBeNull();
+  }, 60_000);
+
+  it.skipIf(!hasMediaTools)("BUG-0436: a service that cannot be reached says so — for the summary and for the frame descriptions", async () => {
+    const upload = await attachments.save(new Uint8Array(await readFile(FIXTURE)), "slides.mp4", "video/mp4");
+    const weg = (async () => {
+      throw new TypeError("fetch failed");
+    }) as unknown as typeof fetch;
+    const media = service({ summaryModel: { url: "http://llm/v1", model: "qwen", fetch: weg }, vision: { url: "http://vl/v1", model: "vl", fetch: weg } });
+    const job = await media.create({ attachmentId: upload.id, allowCloud: false, language: "auto" });
+    await media.idle();
+    const done = media.get(job.id)!;
+    expect(done.status).toBe("done");
+    expect(done.steps.summarize).toMatchObject({ status: "failed", detail: "Modell „qwen“ auf llm ist nicht erreichbar — keine Verbindung oder keine Antwort; dieser Schritt ist gerade nicht möglich. — Ergebnis ohne Zusammenfassung gespeichert." });
+    // Der Schritt bleibt erledigt (OCR lief), aber der Grund steht am Ende — nicht nur die Zahl.
+    expect(done.steps.vision).toMatchObject({ status: "done", detail: expect.stringMatching(/\d+ Beschreibungen fehlgeschlagen \(Bildmodell „vl“ auf vl ist nicht erreichbar — keine Verbindung oder keine Antwort; dieser Schritt ist gerade nicht möglich\.\)$/) });
   }, 60_000);
 });

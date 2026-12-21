@@ -1,5 +1,6 @@
 import type { TranscriptSegment } from "@ancientvoid/contracts";
 import { parseTimestamp } from "@ancientvoid/contracts";
+import { DienstAntwortFehler, dienstSatz, dienstZustand, type ModellDienstZustand } from "../domain/modell-dienst.ts";
 import { hintergrundAnfrage, type MediaPforte } from "./ports.ts";
 
 /**
@@ -40,6 +41,32 @@ export function hostOf(url: string): string {
 
 export const GEMINI_HOST = "generativelanguage.googleapis.com";
 
+/** BUG-0436: Ein Modell-Dienst lieferte nicht — der Auftrag zeigt diesen Satz als Grund des Schritts. */
+class ModellDienstFehler extends Error {
+  constructor(dienst: string, name: string | null, host: string, zustand: ModellDienstZustand) {
+    super(dienstSatz(dienst, name, host, zustand, "dieser Schritt ist gerade nicht möglich"));
+    this.name = "ModellDienstFehler";
+  }
+}
+
+/**
+ * Der Abruf an einen Modell-Dienst. Antwortet er nicht erfolgreich, wird daraus ein Satz
+ * (Dienst, Ziel, Zustand) statt „Modell 503“ oder „fetch failed“. Ein Abbruch des Auftrags
+ * bleibt ein Abbruch — er ist kein Ausfall des Dienstes.
+ */
+async function modellAbruf(cfg: { url: string }, dienst: string, name: string | null, signal: AbortSignal | undefined, aufrufen: () => Promise<Response>): Promise<Response> {
+  try {
+    const res = await aufrufen();
+    if (!res.ok) throw new DienstAntwortFehler(res.status);
+    return res;
+  } catch (err) {
+    if (signal?.aborted) throw err;
+    const zustand = dienstZustand(err);
+    if (zustand) throw new ModellDienstFehler(dienst, name, hostOf(cfg.url), zustand);
+    throw err;
+  }
+}
+
 /** whisper-server with timestamps (`verbose_json`); `offsetMs` shifts a chunk into place. */
 export async function whisperSegments(server: WhisperServer, wav: Uint8Array, language: string, offsetMs: number, signal?: AbortSignal): Promise<{ segments: TranscriptSegment[]; language: string | null }> {
   const boundary = `----ancientvoidmedia${Date.now()}`;
@@ -50,8 +77,8 @@ export async function whisperSegments(server: WhisperServer, wav: Uint8Array, la
     Buffer.from(`\r\n--${boundary}--\r\n`),
   ]);
   const timeout = AbortSignal.timeout(server.timeoutMs ?? 600_000);
-  const res = await (server.fetch ?? fetch)(server.url, { method: "POST", body, headers: { "content-type": `multipart/form-data; boundary=${boundary}` }, signal: signal ? AbortSignal.any([signal, timeout]) : timeout });
-  if (!res.ok) throw new Error(`Spracherkennung ${res.status}`);
+  const res = await modellAbruf(server, "Spracherkennung", null, signal, () =>
+    (server.fetch ?? fetch)(server.url, { method: "POST", body, headers: { "content-type": `multipart/form-data; boundary=${boundary}` }, signal: signal ? AbortSignal.any([signal, timeout]) : timeout }));
   const out = (await res.json()) as { segments?: { start: number; end: number; text: string }[]; text?: string; detected_language?: string; language?: string };
   const segments = (out.segments ?? []).map((s) => ({ startMs: Math.round(s.start * 1000) + offsetMs, endMs: Math.round(s.end * 1000) + offsetMs, text: s.text.trim() })).filter((s) => s.text && !/^\[.*\]$/.test(s.text));
   return { segments, language: out.detected_language ?? out.language ?? null };
@@ -64,8 +91,9 @@ function withTimeout(ms: number, signal?: AbortSignal): AbortSignal {
 
 /** One JSON answer from an OpenAI-compatible chat model (llama.cpp: schema-constrained). */
 export async function chatJson<T>(cfg: OpenAiModel, system: string, user: string, schema: object, maxTokens: number, signal?: AbortSignal): Promise<T> {
-  const res = await hintergrundAnfrage(cfg.pforte, cfg.model, cfg.url, "analyse", "Analyse", () =>
-    (cfg.fetch ?? fetch)(`${cfg.url.replace(/\/$/, "")}/chat/completions`, {
+  const res = await modellAbruf(cfg, "Modell", cfg.model, signal, () =>
+    hintergrundAnfrage(cfg.pforte, cfg.model, cfg.url, "analyse", "Analyse", () =>
+      (cfg.fetch ?? fetch)(`${cfg.url.replace(/\/$/, "")}/chat/completions`, {
       method: "POST",
       signal: withTimeout(cfg.timeoutMs ?? 300_000, signal),
       headers: { "content-type": "application/json", ...(cfg.apiKey ? { authorization: `Bearer ${cfg.apiKey}` } : {}) },
@@ -79,8 +107,7 @@ export async function chatJson<T>(cfg: OpenAiModel, system: string, user: string
           { role: "user", content: user },
         ],
       }),
-    }));
-  if (!res.ok) throw new Error(`Modell ${res.status}`);
+    })));
   const body = (await res.json()) as { choices?: { message?: { content?: string } }[] };
   return parseJsonAnswer<T>(body.choices?.[0]?.message?.content ?? "");
 }
@@ -103,8 +130,9 @@ const FRAME_PROMPT =
 
 /** A local vision model behind an OpenAI-compatible API (llama.cpp with mmproj). */
 export async function describeFrameOpenAi(cfg: OpenAiModel, jpeg: Uint8Array, signal?: AbortSignal): Promise<FrameReading> {
-  const res = await hintergrundAnfrage(cfg.pforte, cfg.model, cfg.url, "bild", "Standbild beschreiben", () =>
-    (cfg.fetch ?? fetch)(`${cfg.url.replace(/\/$/, "")}/chat/completions`, {
+  const res = await modellAbruf(cfg, "Bildmodell", cfg.model, signal, () =>
+    hintergrundAnfrage(cfg.pforte, cfg.model, cfg.url, "bild", "Standbild beschreiben", () =>
+      (cfg.fetch ?? fetch)(`${cfg.url.replace(/\/$/, "")}/chat/completions`, {
       method: "POST",
       signal: withTimeout(cfg.timeoutMs ?? 120_000, signal),
       headers: { "content-type": "application/json", ...(cfg.apiKey ? { authorization: `Bearer ${cfg.apiKey}` } : {}) },
@@ -122,8 +150,7 @@ export async function describeFrameOpenAi(cfg: OpenAiModel, jpeg: Uint8Array, si
           },
         ],
       }),
-    }));
-  if (!res.ok) throw new Error(`Bildmodell ${res.status}`);
+    })));
   const body = (await res.json()) as { choices?: { message?: { content?: string } }[] };
   return readingOf(body.choices?.[0]?.message?.content ?? "");
 }

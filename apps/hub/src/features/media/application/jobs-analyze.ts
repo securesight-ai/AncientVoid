@@ -46,6 +46,8 @@ export async function visionStep(ctx: MediaStepCtx, job: MediaJob, signal: Abort
   const tesseract = await ctx.run("tesseract", ["--version"], { timeoutMs: 10_000 }).then(() => true, () => false);
   const out: Pick<KeyFrame, "index" | "description" | "ocr" | "via">[] = [];
   let failures = 0;
+  // BUG-0436: der Grund der letzten fehlgeschlagenen Beschreibung — eine Zahl allein sagt nicht, ob der Dienst weg oder belegt war.
+  let letzterGrund: string | null = null;
   for (const [i, f] of frames.entries()) {
     const path = join(ctx.jobDir(job.id), "frames", f.file);
     let ocr: string | null = null;
@@ -61,6 +63,7 @@ export async function visionStep(ctx: MediaStepCtx, job: MediaJob, signal: Abort
       } catch (err) {
         if (signal.aborted) throw err;
         failures++;
+        letzterGrund = err instanceof Error ? err.message : String(err);
       }
     }
     const via = [ocr ? "tesseract" : null, reading.description ? (model?.kind === "local" ? `${ctx.opts.vision!.model} (lokal)` : `Gemini (${gemini?.model})`) : null].filter(Boolean).join(" + ") || null;
@@ -70,7 +73,7 @@ export async function visionStep(ctx: MediaStepCtx, job: MediaJob, signal: Abort
   await ctx.writeJson(job.id, "vision.json", out);
   const described = out.filter((o) => o.description).length;
   const read = out.filter((o) => o.ocr).length;
-  const why = model ? (failures ? ` · ${failures} Beschreibungen fehlgeschlagen` : "") : " · keine Bildbeschreibung (kein lokales Bildmodell; Cloud nicht erlaubt oder kein Gemini-Schlüssel)";
+  const why = model ? (failures ? ` · ${failures} Beschreibungen fehlgeschlagen${letzterGrund ? ` (${letzterGrund})` : ""}` : "") : " · keine Bildbeschreibung (kein lokales Bildmodell; Cloud nicht erlaubt oder kein Gemini-Schlüssel)";
   return { detail: `${read} mit Text, ${described} beschrieben${why}`, via: out.find((o) => o.via)?.via ?? (tesseract ? "tesseract" : null) };
 }
 
