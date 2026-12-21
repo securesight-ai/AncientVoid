@@ -27,7 +27,7 @@ export interface FabricControlState {
   /** T96.14: Digest des Anlege-Auftrags — gleicher Idempotency-Key + anderer Auftrag ⇒ 409. */
   intentDigest: string | null;
   /** T96.14 S5: Dispatch-Schlüssel (Outbox-Key) → gestartete Session; heilt einen Absturz zwischen Start und Vermerk. */
-  dispatches: Record<string, { sessionId: string; at: string }>;
+  dispatches: Record<string, { sessionId: string; at: string; taskId: string; fencingToken: number; grantId: string; leaseId: string; settledAt?: string }>;
   capture: { captureStatus: CaptureStatus; syncStatus: SyncStatus; note?: string | null } | null;
 }
 

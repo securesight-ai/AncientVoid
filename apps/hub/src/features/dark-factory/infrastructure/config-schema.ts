@@ -30,5 +30,10 @@ export const DarkFactoryConfig = z.strictObject({
    * Migrationspfad Q21 — kein stiller Bruch bestehender Installationen.
    */
   merge: z.boolean().optional(),
+  /**
+   * EPIC-P96 T96.14: die Agenten-CLI, mit der Fabric-Tasks als Dark-Läufe starten (`{prompt}` oder letztes Argument).
+   * Betreiber-Einstellung — nie Teil eines API-Auftrags. Ohne sie startet die Fabric keinen Task.
+   */
+  agentCommand: z.string().min(1).max(500).optional(),
 });
 export type DarkFactoryConfig = z.infer<typeof DarkFactoryConfig>;

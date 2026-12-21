@@ -39,6 +39,7 @@ Felder von `hub.config.json`; Erklärung und Beispiele: [`configuration.md`](con
 | `darkFactory.triggerPollSeconds` | integer | 60 |
 | `darkFactory.promotion` | "auto" \\| "shadowed" \\| "ask" | — |
 | `darkFactory.merge` | boolean | — |
+| `darkFactory.agentCommand` | string | — |
 | `workerRunner` | "tmux" \\| "process" | "tmux" |
 | `projectRoots` | array<string> | [] |
 | `projectIgnore` | array<string> | [] |

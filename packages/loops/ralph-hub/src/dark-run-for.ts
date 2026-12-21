@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DarkRun } from "./dark.ts";
 import { readState } from "./state.ts";
-import { gitSource, readinessProblems } from "./guard.ts";
+import { gitSource, readinessProblems, virtualTargetText } from "./guard.ts";
 import { composeCriteria, epicTasks, hasTargetFile, plannedCriteria, reviewCriteria } from "./plan.ts";
 import { END_STATES, s, strings, workDirOf, note, save } from "./run.ts";
 import type { Run, LoopEnv } from "./run.ts";
@@ -52,7 +52,7 @@ export const darkRunFor = (run: Run, fresh: boolean, env: LoopEnv): DarkRun => {
       const doc = readState(run.stateFile);
       return doc.ok ? strings(doc.value.tasks_done) : [];
     },
-    hasAssignment: (basePaths) => Boolean(run.goal?.trim()) || inheritedRequirement(run) !== null || hasTargetFile(basePaths, run.target),
+    hasAssignment: (basePaths) => Boolean(run.goal?.trim()) || inheritedRequirement(run) !== null || hasTargetFile(basePaths, run.target) || virtualTargetText(run.target) !== null,
     branchReady: (continued) => branchReady(run, continued),
     proposedCriteria: () => {
       const cursor = run.darkCursor!;

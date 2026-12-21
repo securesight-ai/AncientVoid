@@ -1,4 +1,5 @@
 import type { FactoryContract, TaskSpec } from "@ancientvoid/contracts";
+import type { LoopDarkOutcome } from "@ancientvoid/contracts";
 import type { FabricAdmission } from "../domain/admission.ts";
 import { FabricProjectRuntime } from "../domain/project-runtime.ts";
 import type { FabricControlStore, FabricLog, FabricStore } from "./ports.ts";
@@ -36,10 +37,18 @@ export interface FabricDispatcher {
   start(request: FabricDispatchRequest): Promise<FabricDispatchStart>;
 }
 
+/** Was die Fabric vom Stand eines Dark-Laufs wissen will (Composition bindet `DarkFactory.outcome` und den Session-Record). */
+export interface FabricRunProbe {
+  outcome(sessionId: string): LoopDarkOutcome | "open" | null;
+  /** Aus dem Session-Record des Providers; `null` je Wert, wo nichts gemeldet wurde — nie geschätzt oder auf 0 gesetzt. */
+  usage(sessionId: string): { costUsd: number | null; tokensEst: number | null };
+}
+
 export interface FabricDispatchDeps {
   store: FabricStore;
   control: FabricControlStore;
   dispatcher: FabricDispatcher;
+  probe?: FabricRunProbe | null;
   admissionOf(projectId: string): FabricAdmission | null;
   enabled(): boolean;
   log: FabricLog | null;
@@ -95,7 +104,8 @@ export async function dispatchProject(deps: FabricDispatchDeps, projectId: strin
       continue;
     }
 
-    const ttlMs = Math.max(1, factory.budget.maxRuntimeMinutes) * 60_000;
+    // Mindestens 15 Minuten: der Takt erneuert die Lease, solange der Lauf offen ist (settleProject).
+    const ttlMs = Math.max(15, factory.budget.maxRuntimeMinutes) * 60_000;
     const leased = runtime.acquireLease({ taskId, holderId: `fabric:${claimKey}`.slice(0, 120), ttlMs, at });
     if (!leased.ok) {
       summary.waiting += 1;
@@ -154,7 +164,7 @@ export async function dispatchProject(deps: FabricDispatchDeps, projectId: strin
       break;
     }
     // Erst das Steuerjournal, dann der Vermerk im Record.
-    deps.control.update(projectId, { dispatches: { ...deps.control.load(projectId).dispatches, [claimKey]: { sessionId: started.sessionId, at } } }, at);
+    deps.control.update(projectId, { dispatches: { ...deps.control.load(projectId).dispatches, [claimKey]: { sessionId: started.sessionId, at, taskId, fencingToken: leased.lease.fencingToken, grantId, leaseId: leased.lease.id } } }, at);
     rt.markOutboxDispatched(entry.id, at);
     rt.setTaskStatus(taskId, "running", at);
     deps.store.put(rt.snapshot());
@@ -164,3 +174,72 @@ export async function dispatchProject(deps: FabricDispatchDeps, projectId: strin
   return summary;
 }
 
+
+export interface SettleSummary {
+  settled: number;
+  renewed: number;
+}
+
+/**
+ * T96.14 S6: das Ergebnis der Dark-Läufe zurückholen. Offen ⇒ Lease erneuern. Beendet ⇒ Task `succeeded` (gemergt/Shadow)
+ * oder `failed` (blockiert), Lease und Grant frei (Budget zurück), Messereignis mit den vom Provider gemeldeten Werten.
+ * Ein Lauf, den der Hub nicht kennt, wird nicht geraten: die Lease läuft ab, der Reconciler übernimmt (K7).
+ * Das Projekt endet `completed`/`shadowed`, wenn alle Tasks `succeeded` sind, und `blocked`, sobald einer `failed` ist.
+ */
+export function settleProject(deps: FabricDispatchDeps, projectId: string, at: string): SettleSummary {
+  const summary: SettleSummary = { settled: 0, renewed: 0 };
+  const probe = deps.probe;
+  if (!probe) return summary;
+  const open = Object.entries(deps.control.load(projectId).dispatches).filter(([, d]) => d.settledAt === undefined);
+  for (const [claimKey, d] of open) {
+    const record = deps.store.load(projectId);
+    if (!record) return summary;
+    const rt = new FabricProjectRuntime(record);
+    const node = record.tasks.find((t) => t.spec.id === d.taskId);
+    const lease = record.leases.find((l) => l.id === d.leaseId);
+    const close = () => deps.control.update(projectId, { dispatches: { ...deps.control.load(projectId).dispatches, [claimKey]: { ...d, settledAt: at } } }, at);
+    if (!node || !lease || lease.revokedAt !== null || node.lastFencingToken !== d.fencingToken || node.status !== "running") {
+      close();
+      continue;
+    }
+    const outcome = probe.outcome(d.sessionId);
+    if (outcome === null) continue;
+    if (outcome === "open") {
+      // Heartbeat: die Lease lebt, solange der Lauf offen ist.
+      if (rt.renewLease(lease.id, new Date(Date.parse(at) + Math.max(15, record.project.budget.maxRuntimeMinutes) * 60_000).toISOString(), at)) {
+        deps.store.put(rt.snapshot());
+        summary.renewed += 1;
+      }
+      continue;
+    }
+    const delivered = outcome.result === "merged" || outcome.result === "shadowed";
+    const next = delivered ? "succeeded" : "failed";
+    rt.revokeLease(lease.id, at, next);
+    deps.admissionOf(projectId)?.revoke(d.grantId, at);
+    const tasks = rt.snapshot().tasks;
+    if (tasks.every((t) => t.status === "succeeded")) {
+      rt.setPhase(tasks.length > 0 && outcome.result === "shadowed" ? "shadowed" : "completed", at);
+    } else if (!delivered) {
+      rt.setPhase("blocked", at);
+    }
+    deps.store.put(rt.snapshot());
+    const usage = probe.usage(d.sessionId);
+    deps.control.appendMetric(projectId, {
+      type: "task.ended",
+      at,
+      taskId: d.taskId,
+      attempt: record.leases.filter((l) => l.taskId === d.taskId).findIndex((l) => l.id === d.leaseId) + 1,
+      sessionId: d.sessionId,
+      outcome: delivered ? "verified" : "blocked",
+      costUsd: usage.costUsd,
+      tokensIn: null,
+      tokensOut: null,
+      tokensEst: usage.tokensEst,
+      repairs: null,
+      blockerCode: outcome.result === "blocked" ? outcome.gate : null,
+    });
+    close();
+    summary.settled += 1;
+  }
+  return summary;
+}

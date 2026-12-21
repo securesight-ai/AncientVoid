@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { FABRIC_SCHEMA_VERSION, FabricProjectIntent } from "@ancientvoid/contracts";
-import type { FabricDispatchRequest, FabricDispatchStart, FabricDispatcher } from "../../../src/features/fabric/application/dispatch.ts";
+import type { FabricDispatchRequest, FabricDispatchStart, FabricDispatcher, FabricRunProbe } from "../../../src/features/fabric/application/dispatch.ts";
 import type { FabricCreateGate } from "../../../src/features/fabric/application/ports.ts";
 import { FabricService } from "../../../src/features/fabric/application/service.ts";
 import { taskMetricsFrom } from "../../../src/features/fabric/domain/metrics.ts";
@@ -46,14 +46,27 @@ class FakeDispatcher implements FabricDispatcher {
   }
 }
 
+class FakeProbe implements FabricRunProbe {
+  results = new Map<string, ReturnType<FabricRunProbe["outcome"]>>();
+  cost: number | null = null;
+  outcome(sessionId: string) {
+    return this.results.get(sessionId) ?? "open";
+  }
+  usage() {
+    return { costUsd: this.cost, tokensEst: null };
+  }
+}
+
 function make(dir = mkdtempSync(join(tmpdir(), "fabric-dispatch-"))) {
   dirs.push(dir);
   const gate: FabricCreateGate = { enabled: () => true, policyRef: () => "fabric-v1", tickSeconds: () => 5, resolveTarget: async () => ({ ok: true, repo: "/srv/demo", baseSha: "a".repeat(40) }) };
   const control = new FabricControlFileStore(dir);
   const service = new FabricService(new FabricProjectStore(dir), { control, hash, createGate: gate });
   const dispatcher = new FakeDispatcher();
+  const probe = new FakeProbe();
   service.setDispatcher(dispatcher);
-  return { service, dispatcher, dir, control };
+  service.setRunProbe(probe);
+  return { service, dispatcher, dir, control, probe };
 }
 const twoTasks = () => {
   const f = { blueprint: "backend", objective: "x", requirements: ["REQ-AUTH-001"], ownership: { write: ["src/**"] }, deliverables: ["i"], verification: { required: ["u"] }, budget: { ...budget, completionReserveMinutes: 0 } };
@@ -169,7 +182,92 @@ describe("Dispatch", () => {
     await service.runCycle(at);
     const events = control.metrics(id);
     expect(events).toEqual([expect.objectContaining({ type: "task.dispatched", taskId: "task-main", attempt: 1, sessionId: "session-1" })]);
-    const [m] = taskMetricsFrom([{ type: "task.ready", at, taskId: "task-main" }, ...events, { type: "task.ended", at: later, taskId: "task-main", attempt: 1, sessionId: "session-1", outcome: "verified", costUsd: null, tokensIn: null, tokensOut: null, repairs: null, blockerCode: null }]);
+    const [m] = taskMetricsFrom([{ type: "task.ready", at, taskId: "task-main" }, ...events, { type: "task.ended", at: later, taskId: "task-main", attempt: 1, sessionId: "session-1", outcome: "verified", costUsd: null, tokensIn: null, tokensOut: null, tokensEst: null, repairs: null, blockerCode: null }]);
     expect(m).toMatchObject({ attempts: 1, queueMs: 0, runMs: 300_000, outcome: "verified", costUsd: null, tokensIn: null });
+  });
+});
+
+describe("Ergebnis zurück (S6)", () => {
+  it("offener Lauf: Lease wird erneuert, nichts endet", async () => {
+    const { service, dir } = make();
+    const id = await created(service);
+    await service.runCycle(at);
+    const before = new FabricProjectStore(dir).load(id)!.leases[0]!.expiresAt;
+    const cycle = await service.runCycle("2026-12-21T10:30:00.000Z");
+    expect(cycle.settled).toBe(0);
+    expect(new FabricProjectStore(dir).load(id)!.leases[0]!.expiresAt > before).toBe(true);
+    expect(service.view(id)!.phase).toBe("executing");
+  });
+
+  it("gemergt: Task succeeded, Projekt completed, Grant frei, Kosten aus dem Provider, Ende steht in der Messspur", async () => {
+    const { service, dispatcher, probe, control, dir } = make();
+    const id = await created(service);
+    await service.runCycle(at);
+    probe.results.set("session-1", { result: "merged", prUrl: "https://example.test/pr/1" });
+    probe.cost = 1.25;
+    const cycle = await service.runCycle(later);
+    expect(cycle.settled).toBe(1);
+    const record = new FabricProjectStore(dir).load(id)!;
+    expect(record.tasks[0]!.status).toBe("succeeded");
+    expect(record.phase).toBe("completed");
+    expect(service.runtimeOf(id)!.admission.ledger.reservations()).toEqual([]);
+    const ended = control.metrics(id).find((e) => e.type === "task.ended");
+    expect(ended).toMatchObject({ outcome: "verified", costUsd: 1.25, tokensIn: null, tokensEst: null, attempt: 1 });
+    // erledigt: kein zweiter Start, kein zweites Ende
+    await service.runCycle("2026-12-21T11:00:00.000Z");
+    expect(dispatcher.calls).toHaveLength(1);
+    expect(control.metrics(id).filter((e) => e.type === "task.ended")).toHaveLength(1);
+  });
+
+  it("blockiert: Task failed, Projekt blocked mit Gate als Blockercode; keine Wiederholung auf eigene Faust", async () => {
+    const { service, dispatcher, probe, control } = make();
+    const id = await created(service);
+    await service.runCycle(at);
+    probe.results.set("session-1", { result: "blocked", gate: "ci", reason: "CI rot" });
+    await service.runCycle(later);
+    expect(service.view(id)!.phase).toBe("blocked");
+    expect(control.metrics(id).find((e) => e.type === "task.ended")).toMatchObject({ outcome: "blocked", blockerCode: "ci" });
+    await service.runCycle("2026-12-21T11:00:00.000Z");
+    expect(dispatcher.calls).toHaveLength(1);
+  });
+
+  it("Folgetask startet erst, wenn sein Vorgänger gemergt ist", async () => {
+    const { service, dispatcher, probe } = make();
+    await created(service, twoTasks());
+    await service.runCycle(at);
+    expect(dispatcher.calls.map((c) => c.task.id)).toEqual(["task-a"]);
+    probe.results.set("session-1", { result: "merged", prUrl: "https://example.test/pr/1" });
+    dispatcher.next = { ok: true, sessionId: "session-2" };
+    await service.runCycle(later);
+    expect(dispatcher.calls.map((c) => c.task.id)).toEqual(["task-a", "task-b"]);
+  });
+
+  it("unbekannter Lauf (null): nichts wird geraten, die Lease läuft später ab", async () => {
+    const { service, probe } = make();
+    const id = await created(service);
+    await service.runCycle(at);
+    probe.results.set("session-1", null);
+    expect((await service.runCycle(later)).settled).toBe(0);
+    expect(service.view(id)!.phase).toBe("executing");
+  });
+});
+
+describe("Startvertrag (S5b)", () => {
+  it("contractFor liefert den Vertrag nur für einen Task mit aktiver Lease", async () => {
+    const { service } = make();
+    const id = await created(service);
+    const { fabricTarget } = await import("../../../src/features/fabric/domain/contract-text.ts");
+    const target = fabricTarget(id, "task-main");
+    expect(service.contractFor(target)).toBeNull();
+    await service.runCycle(at);
+    const text = service.contractFor(target)!;
+    expect(text).toContain("## Aufgaben");
+    expect(text).toContain("- [ ] **task-main**");
+    expect(text).toContain("## Akzeptanzkriterien");
+    expect(text).not.toMatch(/Menschliches Go|Planungsentwurf/);
+    expect(service.contractFor("EPIC-P96")).toBeNull();
+    expect(service.contractFor("FAB-00000000000000000000-task-main")).toBeNull();
+    service.stop(id, later);
+    expect(service.contractFor(target)).toBeNull();
   });
 });

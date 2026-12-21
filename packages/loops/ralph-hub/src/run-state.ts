@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { type DarkFeedback } from "./dark.ts";
 import { readState } from "./state.ts";
-import { baseSource, gitSource, lockedTasks, taskIds, type Source, workableTasks } from "./guard.ts";
+import { baseSource, gitSource, lockedTasks, materializeVirtualTarget, taskIds, type Source, workableTasks } from "./guard.ts";
 import { epicTasks, readRequirement } from "./plan.ts";
 import { s, strings, workDirOf } from "./run.ts";
 import type { Run } from "./run.ts";
@@ -60,6 +60,8 @@ export const inheritedRequirement = (run: Run): string | null => {
 /** ADR-0133: Der Branch steht — Tasks und Auftrag kommen von dort, ein neuer Lauf beginnt mit frischem State. */
 export const branchReady = (run: Run, continued: boolean): void => {
   const cursor = run.darkCursor!;
+  // Fabric-Task: der Vertrag liegt im Worktree, wo die fs-Leser (Kriterien, Auftrag) ihn erwarten.
+  materializeVirtualTarget(workDirOf(run), run.target);
   cursor.tasks = darkTasks(baseOf(run), run.target);
   const requirement = inheritedRequirement(run) ?? readRequirement(workDirOf(run), run.target, run.goal);
   if (requirement) cursor.requirement = requirement;

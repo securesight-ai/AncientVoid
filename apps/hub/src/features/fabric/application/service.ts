@@ -9,13 +9,14 @@ import type { FabricEvidenceRef } from "../domain/evidence-index.ts";
 import { buildFabricProjectView, toFabricProjectSummary } from "../domain/observability.ts";
 import { FabricProjectRuntime, type FabricProjectRecord } from "../domain/project-runtime.ts";
 import { FabricAdmission } from "../domain/admission.ts";
+import { parseFabricTarget, renderFabricContract } from "../domain/contract-text.ts";
 import { buildPlanFromIntent, buildRootGrant, canonicalJson } from "../domain/intent-plan.ts";
 import { FabricMergeQueue } from "../domain/merge-queue.ts";
 import { reconcileFabricProject } from "../domain/reconciler.ts";
 import { bindControl, restoreAdmission, restoreMergeQueue } from "./control-binding.ts";
 import { createFabricProjectRecord } from "../domain/project-record.ts";
 import type { FabricControlResult, FabricCreateResult } from "./api.ts";
-import { dispatchProject, type DispatchSummary, type FabricDispatcher } from "./dispatch.ts";
+import { dispatchProject, settleProject, type DispatchSummary, type FabricDispatcher, type FabricRunProbe } from "./dispatch.ts";
 import type { FabricClock, FabricControlStore, FabricCreateGate, FabricEntire, FabricHash, FabricLog, FabricStore } from "./ports.ts";
 
 /**
@@ -45,6 +46,7 @@ export class FabricService {
   private createGate: FabricCreateGate | null;
   private readonly log: FabricLog | null;
   private dispatcher: FabricDispatcher | null = null;
+  private probe: FabricRunProbe | null = null;
   private readonly runtimes = new Map<string, { admission: FabricAdmission; queue: FabricMergeQueue }>();
   /** Gleichzeitige Anlegen mit gleichem Key teilen sich einen Lauf (kein Doppelschreiben). */
   private readonly creating = new Map<string, { digest: string; run: Promise<FabricCreateResult> }>();
@@ -150,31 +152,71 @@ export class FabricService {
     return bound;
   }
 
+  /**
+   * T96.14 S5b: der Startvertrag eines Fabric-Tasks für den Dark-Connector — nur für einen Task, der gerade
+   * eine aktive Lease trägt (dispatcht), in einem Projekt, das weder pausiert noch beendet ist. Sonst `null`.
+   */
+  contractFor(target: string): string | null {
+    const parsed = parseFabricTarget(target);
+    if (!parsed) return null;
+    const record = this.store.load(parsed.projectId);
+    if (!record || record.cancelledAt || record.pausedAt !== null || new FabricProjectRuntime(record).isTerminal()) return null;
+    const node = record.tasks.find((t) => t.spec.id === parsed.taskId);
+    if (!node || (node.status !== "leased" && node.status !== "running")) return null;
+    const factory = record.factories.find((f) => f.contract.id === node.spec.factoryId)?.contract;
+    const digest = this.control?.load(parsed.projectId).intentDigest ?? null;
+    if (!factory || !digest) return null;
+    return renderFabricContract({ project: record.project, factory, task: node.spec, target, digest });
+  }
+
   /** T96.14 S5: Ausführung binden (Composition: Dark-Lauf). Ohne Dispatcher bleibt es bei bereiten Tasks. */
   setDispatcher(dispatcher: FabricDispatcher | null): void {
     this.dispatcher = dispatcher;
   }
 
-  /** Ein Zyklus des Tickers: erst reconcile aller Projekte (sync), dann Dispatch (async). */
-  async runCycle(at: string): Promise<{ projects: number; promoted: number; errors: number; started: number }> {
+  private dispatchDeps() {
+    return {
+      store: this.store,
+      control: this.control!,
+      dispatcher: this.dispatcher!,
+      probe: this.probe,
+      admissionOf: (p: string) => this.runtimeOf(p)?.admission ?? null,
+      enabled: () => this.createGate?.enabled() ?? false,
+      log: this.log,
+    };
+  }
+
+  /** T96.14 S6: Stand der Dark-Läufe (Ergebnis und Kosten) binden. */
+  setRunProbe(probe: FabricRunProbe | null): void {
+    this.probe = probe;
+  }
+
+  /** Ein Zyklus des Tickers: Ergebnisse holen, reconcile aller Projekte (sync), dann Dispatch (async). */
+  async runCycle(at: string): Promise<{ projects: number; promoted: number; errors: number; started: number; settled: number }> {
+    let settled = 0;
+    if (this.control && this.probe && this.createGate?.enabled()) {
+      for (const id of this.store.listProjectIds()) {
+        try {
+          settled += settleProject(this.dispatchDeps(), id, at).settled;
+        } catch (err) {
+          this.log?.error("fabric.settle fehlgeschlagen", { projectId: id, error: err instanceof Error ? err.message : String(err) });
+        }
+      }
+    }
     const reconciled = this.tickAll(at);
     const total: DispatchSummary = { started: 0, waiting: 0, refused: 0 };
     const dispatcher = this.dispatcher;
     if (dispatcher && this.control) {
       for (const id of this.store.listProjectIds()) {
         try {
-          const one = await dispatchProject(
-            { store: this.store, control: this.control, dispatcher, admissionOf: (p) => this.runtimeOf(p)?.admission ?? null, enabled: () => this.createGate?.enabled() ?? false, log: this.log },
-            id,
-            at,
-          );
+          const one = await dispatchProject(this.dispatchDeps(), id, at);
           total.started += one.started;
         } catch (err) {
           this.log?.error("fabric.dispatch fehlgeschlagen", { projectId: id, error: err instanceof Error ? err.message : String(err) });
         }
       }
     }
-    return { ...reconciled, started: total.started };
+    return { ...reconciled, started: total.started, settled };
   }
 
   /** T96.14 S4: Takt aus der Config; 0 oder Unsinn fällt auf 60 s zurück. */

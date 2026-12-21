@@ -20,6 +20,8 @@ export type MetricEvent =
       costUsd: number | null;
       tokensIn: number | null;
       tokensOut: number | null;
+      /** Summe der geschätzten Tokens der Session (ADR-0006) — eine Schätzung, kein Zähler des Providers; `null`: nicht gemeldet. */
+      tokensEst: number | null;
       repairs: number | null;
       blockerCode: string | null;
     }
@@ -36,6 +38,7 @@ export interface TaskMetrics {
   costUsd: number | null;
   tokensIn: number | null;
   tokensOut: number | null;
+  tokensEst: number | null;
   dispatchFailures: number;
 }
 
@@ -66,6 +69,7 @@ export function taskMetricsFrom(events: readonly MetricEvent[]): TaskMetrics[] {
       costUsd: sumOrNull(ended.map((e) => e.costUsd)),
       tokensIn: sumOrNull(ended.map((e) => e.tokensIn)),
       tokensOut: sumOrNull(ended.map((e) => e.tokensOut)),
+      tokensEst: sumOrNull(ended.map((e) => e.tokensEst)),
       dispatchFailures: own.filter((e) => e.type === "task.dispatch_failed").length,
     };
   });

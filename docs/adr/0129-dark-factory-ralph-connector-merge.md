@@ -300,3 +300,21 @@ genug für einen Menschen.
 Grenzen: Ein Fortführen nimmt noch offene Slices des früheren Laufs in einen Slice
 auf (ein Diff-Limit über ihre Summe). Das Tageslimit `maxMergesPerDay` zählt jeden
 Slice: ein Epic mit mehr Aufgaben als das Limit endet `blocked` am Merge.
+
+## Nachtrag 21.12.2026: Fabric-Auftrag als zweite Startvertrag-Quelle (EPIC-P96 T96.14)
+
+Der Startvertrag verlangte bisher eine Epic-/Bug-Datei im Basis-Stand. Die Fabric
+(ADR-0143) liefert Aufgaben, die nie als Datei auf `main` stehen. Entscheidung:
+
+1. **Zweite Quelle.** `LoopDarkGate.contract(target)` liefert dem Dark-Lauf einen
+   Vertragstext im Epic-Format für Ziele der Form `FAB-<projekt>-<aufgabe>`. Der Text
+   kommt **nur vom Hub** (`DarkFactory.setContractSource`), nie aus Start-Optionen oder
+   dem Anforderungstext. Die echte Datei im Basis-Stand gewinnt immer.
+2. **Gültigkeit.** Der Hub gibt einen Vertrag nur für Aufgaben im Status `leased`/`running`
+   eines nicht pausierten, nicht beendeten Projekts heraus; sonst `null` → Start abgelehnt.
+3. **Wächter.** Der Vertrag liegt als virtuelle Datei im Worktree (`info/exclude`), zählt
+   nicht zum Diff und nicht zu den Wächter-Dateien.
+4. **Betreiber-Kommando.** Die Agenten-CLI kommt aus `darkFactory.agentCommand`
+   (Betreiber-Einstellung), nicht aus dem API-Auftrag.
+5. **Ein Lauf je Projekt** (`busy`) bleibt: Fabric-Aufgaben desselben Repos laufen seriell.
+   Dark-Läufe mergen ihre PRs selbst; die Fabric übernimmt das Ergebnis (merged/blocked).
