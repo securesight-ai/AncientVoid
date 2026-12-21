@@ -6,6 +6,7 @@ import type { FastifyInstance } from "fastify";
 import type { HubMetrics } from "@ancientvoid/contracts";
 import type { SessionsApi } from "./application/api.ts";
 import type { PcLiveLookup, ProjectPathGuard } from "./application/ports.ts";
+import type { SideAutomationsLookup } from "./presentation/side-status.ts";
 import { registerCompactionSettingsRoutes } from "./presentation/compaction.routes.ts";
 import { registerHandoverRoutes } from "./presentation/handover.routes.ts";
 import { registerSessionsRoutes } from "./presentation/routes.ts";
@@ -24,7 +25,7 @@ export interface SessionsDeps {
 
 export interface SessionsFeature {
   api: SessionsApi;
-  registerRoutes(app: FastifyInstance, ctx: SessionsRouteDeps, opts?: { pcLive?: PcLiveLookup }): void;
+  registerRoutes(app: FastifyInstance, ctx: SessionsRouteDeps, opts?: { pcLive?: PcLiveLookup; sideAutomations?: SideAutomationsLookup }): void;
   registerWs(
     app: FastifyInstance,
     opts: { tokens: ConstructorParameters<typeof TailAccess>[1]; metrics?: HubMetrics },
@@ -37,7 +38,7 @@ export function createSessionsFeature(deps: SessionsDeps): SessionsFeature {
   return {
     api,
     registerRoutes(app, ctx, opts) {
-      registerSessionsRoutes(app, api, ctx, opts?.pcLive, {
+      registerSessionsRoutes(app, api, ctx, opts?.pcLive, opts?.sideAutomations, {
         isProjectPathAllowed: deps.isProjectPathAllowed,
         ensureProjectDir: deps.ensureProjectDir,
         drafts: createSqliteDrafts(ctx.deps.db),
