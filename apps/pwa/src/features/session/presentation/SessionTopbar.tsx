@@ -20,6 +20,7 @@ import { Button, Sheet } from "../../../shared/ui/index.ts";
 import { fitSessionMenu } from "../application/fit-session-menu.ts";
 
 import { LiveStatus } from "./LiveStatus.tsx";
+import { SideMarks } from "./SideMarks.tsx";
 
 import { SessionTitleControl } from "./SessionTitleControl.tsx";
 
@@ -76,6 +77,7 @@ export function SessionTopbar(props: { pc: { open: boolean } }) {
               </a>
             )}
             <LiveStatus sessionId={session.id} status={status} />
+            <SideMarks side={record.sideStatus} />
           </div>
           {!renaming && <SessionTitleControl />}
         </div>

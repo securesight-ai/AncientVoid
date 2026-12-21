@@ -78,6 +78,7 @@ Drei Schichten: **Primitiv** (nur Hex/rgb, nur in `00-tokens.css`) →
 | `--orange-400` | primitiv | `#ff9e64` |
 | `--orange-700` | primitiv | `#a04b0a` |
 | `--blue-400` | primitiv | `#7aa2f7` |
+| `--blue-700` | primitiv | `#1d5fb4` |
 | `--data-blue-400` | primitiv | `#3987e5` |
 | `--data-blue-600` | primitiv | `#2a78d6` |
 | `--data-orange-400` | primitiv | `#d95926` |
@@ -111,6 +112,9 @@ Drei Schichten: **Primitiv** (nur Hex/rgb, nur in `00-tokens.css`) →
 | `--vcs-github` | semantik | `var(--vcs-github-400)` |
 | `--vcs-entire` | semantik | `var(--vcs-entire-400)` |
 | `--info` | semantik | `var(--cyan-400)` |
+| `--side-background` | semantik | `var(--orange-400)` |
+| `--side-subagents` | semantik | `var(--blue-400)` |
+| `--side-cron` | semantik | `var(--violet-300)` |
 | `--info-ink` | semantik | `var(--cyan-ink)` |
 | `--ok` | semantik | `var(--mint-400)` |
 | `--warn` | semantik | `var(--gold-400)` |

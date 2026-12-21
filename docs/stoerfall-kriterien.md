@@ -204,3 +204,21 @@ Pfad einzeln prüfbar.
 - Skill-Vorlage: [`.claude/skills/epic-creation/SKILL.md`](../.claude/skills/epic-creation/SKILL.md)
 - Arbeitsregel: [`AGENTS.md`](../AGENTS.md) (Zeile „Neue Phase")
 - Epic: [`EPIC-P98`](../epics/EPIC-P98-ears-stoerfall-kriterien.md)
+
+## Review 21.12.2026 (Drift-Prüfung)
+
+`main` stand bei 40 von 40 (Commits in `epics/` und im `epic-creation`-Skill seit
+letzter Berührung); `check:context` war auf dem Merge-Ref von PR #1548 rot (41 von 40).
+Geprüft und für gültig befunden:
+
+- Die fünf Muster und der Satzbau sind unverändert. Der `epic-creation`-Skill hat
+  seit dem 17.12. keinen Commit; die Vorlage verlangt weiter Premortem-ID, If–then mit
+  `← PMn-k` und Beweis oder die Einordnung „Planungsunsicherheit, kein Störfall“.
+- Die Drift kommt aus `epics/`: Belege und Statuszeilen (EPIC-P119, P96, P105, P100,
+  DoD-Nachträge) und die neuen Störfall-ACs von EPIC-P100 (AC-P100-7…11, je mit
+  `← PM100-k`). Sie folgen der Paarung Premortem ↔ Akzeptanz; keine neue Kategorie —
+  die Fälle (Fremdeingabe, Stale-Register, Rechtegrenze) stehen schon oben.
+- Zählerstand als Zwischenstand (nicht der Vergleichslauf): 238 If–then-ACs in 44
+  Dateien, 41 Dateien mit Premortem-IDs, 40 offene Epics → ≈ 6,0 If–then je offenem
+  Epic (Basis 0,35; nach Nachrüstung 5,16). Der Vergleich nach T98.5 bleibt auf
+  ~28.12.2026 angesetzt — diese Zeile ist keine Vorab-Auswertung.

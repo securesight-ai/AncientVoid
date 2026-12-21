@@ -73,6 +73,7 @@
   --orange-400: #ff9e64;
   --orange-700: #a04b0a;
   --blue-400: #7aa2f7;
+  --blue-700: #1d5fb4;
   /* Daten (EPIC-P81): auf Farbfehlsichtigkeit und Kontrast geprüft, je Thema eigene Stufe */
   --data-blue-400: #3987e5;
   --data-blue-600: #2a78d6;
@@ -112,6 +113,10 @@
   --vcs-github: var(--vcs-github-400);
   --vcs-entire: var(--vcs-entire-400);
   --info: var(--cyan-400);
+  /* EPIC-P100 / ADR-0157: Nebenstatus — eigene Töne, nicht Arbeit/Fehler/Freigabe (PM100-2). */
+  --side-background: var(--orange-400);
+  --side-subagents: var(--blue-400);
+  --side-cron: var(--violet-300);
   --info-ink: var(--cyan-ink);
   --ok: var(--mint-400);
   --warn: var(--gold-400);
@@ -227,6 +232,9 @@
   --vcs-github: var(--vcs-github-700);
   --vcs-entire: var(--vcs-entire-700);
   --info: var(--cyan-700);
+  --side-background: var(--orange-700);
+  --side-subagents: var(--blue-700);
+  --side-cron: var(--void-violet-700);
   --info-ink: var(--paper);
   /* EPIC-P43 AC-P43-4 / AI-P43-2: ≥ 4,5:1 auf --bg und --bg-elev. */
   --ok: var(--mint-700);

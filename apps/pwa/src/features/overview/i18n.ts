@@ -24,6 +24,14 @@ const de = {
     "Kein Projekt gefunden. Lege über „＋“ ein Projekt an oder trage projectRoots in hub.config.json ein.",
   "overview.probe_failed": "Probe-Session nicht gestartet.",
   "overview.probe_failed_detail": "Probe-Session nicht gestartet: {message}",
+  "overview.side_background": "Background Task",
+  "overview.side_cron": "Cron",
+  "overview.side_next": "nächster Lauf {when}",
+  "overview.side_running": "läuft",
+  "overview.side_section": "Nebenläufe",
+  "overview.side_since": "seit {when}",
+  "overview.side_subagents": "Sub-Agents",
+  "overview.side_unknown_kind": "unbekannte Art: {kind}",
   "overview.step_create":
     "Lege über „＋“ deine erste Session an: Projekt und Provider wählen, Auftrag eingeben, starten.",
   "overview.step_probe":
@@ -46,6 +54,14 @@ const en: Record<keyof typeof de, string> = {
     "No project found. Create one via “＋” or add projectRoots to hub.config.json.",
   "overview.probe_failed": "Probe session not started.",
   "overview.probe_failed_detail": "Probe session not started: {message}",
+  "overview.side_background": "Background task",
+  "overview.side_cron": "Cron",
+  "overview.side_next": "next run {when}",
+  "overview.side_running": "running",
+  "overview.side_section": "Side runs",
+  "overview.side_since": "since {when}",
+  "overview.side_subagents": "Sub-agents",
+  "overview.side_unknown_kind": "unknown kind: {kind}",
   "overview.step_create":
     "Create your first session via “＋”: choose project and provider, enter the order, start.",
   "overview.step_probe":
