@@ -33,7 +33,7 @@ export async function wireGatekeeper(input: WireGatekeeperInput): Promise<Gateke
   const { gatekeeper } = createGatekeeperFeature({
     config: {
       enabled: config.enabled,
-      model: config.model ? { url: config.model.url, model: config.model.model, ...(apiKey ? { apiKey } : {}) } : null,
+      model: config.model ? { url: config.model.url, model: config.model.model, ...(apiKey ? { apiKey } : {}), fetch } : null,
       ...(config.timeoutMs !== undefined ? { timeoutMs: config.timeoutMs } : {}),
       ...(config.minConfidence !== undefined ? { minConfidence: config.minConfidence } : {}),
     },
