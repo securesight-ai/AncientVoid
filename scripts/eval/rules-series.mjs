@@ -221,6 +221,8 @@ async function plan(args) {
       ...THRESHOLDS,
     },
   };
+  // Ein neuer Ordner für eine neue Serie ist der Normalfall; nur das Protokoll selbst darf nicht überschrieben werden.
+  mkdirSync(args.out, { recursive: true, mode: 0o700 });
   writeFileSync(join(args.out, "protocol.json"), JSON.stringify(protocol, null, 2) + "\n", { mode: 0o600, flag: "wx" });
   console.log(JSON.stringify(protocol, null, 2));
 }
