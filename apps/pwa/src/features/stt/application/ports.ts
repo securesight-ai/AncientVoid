@@ -40,12 +40,12 @@ export interface LocalTranscript {
 export type PasteResult = "pasted" | "clipboard-only" | "nowhere";
 export interface PasteOptions {
   shelve?: boolean;
-  origin?: string;
+  origin?: "diktat";
 }
 
-/** Mehrstufige Ablage der App. */
+/** Mehrstufige Ablage der App. Spracheingaben landen dort nur als Diktat. */
 export interface SttShelf {
-  push(text: string, origin: string): unknown;
+  push(text: string, origin: "diktat"): unknown;
 }
 
 interface SttStatus {

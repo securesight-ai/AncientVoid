@@ -1,11 +1,15 @@
-import { displayState, type DisplayState } from "./display-state.ts";
-
 /**
  * EPIC-P43 T43.8: der Gesamtzustand der kleinen Nyx — Priorität wie VoidWarden `spec.md` §5.1, in der PWA
  * nachgebaut (keine Laufzeitabhängigkeit): offline > Freigabe > Frage > Fehler > arbeitet > ruhig.
  * Ein fertiger Zug ist für Nyx ruhig (bei VoidWarden ist „success“ nur ein kurzer Übergang).
  */
 export type NyxState = "offline" | "approval" | "question" | "error" | "working" | "quiet";
+
+/** Der Anzeigezustand einer Session, wie Nyx ihn liest — die Regel besitzt session (Port `display`). */
+type NyxDisplayState = "working" | "approval" | "question" | "done" | "error" | "quiet";
+
+/** Für Nyx genügt Hub-Status plus „ist eine Rückfrage“; ungelesene Züge zählen nicht. */
+export type NyxDisplayStateOf = (input: { status: string; question?: boolean }) => NyxDisplayState;
 
 const NYX_PRIORITY: readonly NyxState[] = ["offline", "approval", "question", "error", "working", "quiet"];
 
@@ -34,9 +38,9 @@ export interface NyxSummary {
   count: number;
 }
 
-const fromDisplay = (s: DisplayState): NyxState => (s === "done" ? "quiet" : s);
+const fromDisplay = (s: NyxDisplayState): NyxState => (s === "done" ? "quiet" : s);
 
-export function nyxSummary({ online, sessions, pendingApprovals, questionSessions }: NyxInput): NyxSummary {
+export function nyxSummary({ online, sessions, pendingApprovals, questionSessions }: NyxInput, displayState: NyxDisplayStateOf): NyxSummary {
   if (!online) return { state: "offline", count: 0 };
   const questions = new Set(questionSessions);
   const states = sessions.filter((s) => !s.archived).map((s) => fromDisplay(displayState({ status: s.status, question: questions.has(s.id) })));

@@ -48,20 +48,9 @@ import { createDesktopFeature } from "../features/desktop/index.ts";
 import { createDesktopHttpClient } from "../features/desktop/infrastructure/api.ts";
 import { createVcsFeature } from "../features/vcs/index.ts";
 import { createVcsHttpClient } from "../features/vcs/infrastructure/api.ts";
-import { createOverviewFeature } from "../features/overview/index.ts";
-import { createOverviewHttpClient } from "../features/overview/infrastructure/api.ts";
-import { initSeen, isUnseen, seenKey } from "../features/overview/infrastructure/seen.ts";
-import {
-  armFirstRun,
-  dismissFirstSignal,
-  firstSignalPending,
-  subscribeFirstApproval,
-} from "../features/overview/infrastructure/first-run.ts";
+import { wireOverviewFeature } from "./wire-overview.ts";
 import { createComposerFeature } from "../features/composer/index.ts";
-import { HandoverModal, type HandoverApi } from "../features/session/presentation/Handover.tsx";
-import { LeadHandoverModal } from "../features/session/presentation/LeadHandover.tsx";
-import { loadTail } from "../features/session/infrastructure/tail-cache.ts";
-import { runProgress } from "../features/session/domain/run-progress.ts";
+import type { HandoverApi } from "../features/session/presentation/Handover.tsx";
 import { wireAttachmentsFeature } from "./wire-attachments.ts";
 import { wireDiscoveryFeature } from "./wire-discovery.ts";
 import { wireForgeFeature } from "./wire-forge.ts";
@@ -72,16 +61,14 @@ import { wireSttFeature } from "./wire-stt.ts";
 import { jumpToSource, removeSource, sourcesBlock, useSources, type SourceRef } from "./sources.ts";
 import { registerField, touchField } from "./command-context.ts";
 import { Button } from "../shared/ui/index.ts";
-import { remoteHost } from "../shared/session/host.ts";
 import { getHubStatus, publishHubStatus, subscribeHubStatus } from "./shell/hub-status.ts";
-import { fileHash, forgeHash, gitHash, graphHash, pageHash, sessionHash, vaultFileHash, vaultKnowledgeHash } from "./route.ts";
+import { fileHash, forgeHash, gitHash, pageHash, sessionHash, vaultFileHash, vaultKnowledgeHash } from "./route.ts";
 import { DetachButton } from "./windows/DetachButton.tsx";
 import { PhoneWindowMenuItem } from "./windows/PhoneWindows.tsx";
 import { pointerOutside } from "./windows/drag.ts";
 import { canDetach } from "./windows/DetachButton.tsx";
 import {
   VIEW_LABEL,
-  targetKey,
   viewKindOfTab,
   windowFor,
   type WindowTarget,
@@ -162,7 +149,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
       class: props.class,
     });
 
-  const stt = use(wireSttFeature({ push: (text, origin) => opts.clipboard.shelf.pushShelf(text, origin as never) }));
+  const stt = use(wireSttFeature({ push: (text, origin) => opts.clipboard.shelf.pushShelf(text, origin) }));
   const clipboard = use(createClipboardFeature({
     ...opts.clipboard,
     paste: stt,
@@ -204,8 +191,8 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
       sourcesBlock: (sources) => sourcesBlock(sources as SourceRef[]),
       renderAttachmentPicker: (props) =>
         h(attachments.AttachmentPicker, {
-          attachments: props.attachments as never,
-          onChange: props.onChange as never,
+          attachments: props.attachments,
+          onChange: props.onChange,
           disabled: props.disabled,
           hostId: props.hostId,
         }),
@@ -241,10 +228,9 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     sessionHash,
     fileHash,
     composer: {
-      Composer: (props) => h(composer.Composer, props as never),
+      Composer: (props) => h(composer.Composer, props),
       leseVerlauf: composer.leseVerlauf,
-      verlaufAuffrischen: (sessionId, ereignisse) =>
-        composer.verlaufAuffrischen(sessionId, ereignisse as never),
+      verlaufAuffrischen: composer.verlaufAuffrischen,
       verlaufErweitern: composer.verlaufErweitern,
     },
     attachments: {
@@ -260,9 +246,9 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     approvals: {
       ApprovalCard: (props) =>
         h(approvals.ApprovalCard, {
-          req: props.req as never,
+          req: props.req,
           onDecided: props.onDecided,
-          api: props.api as never,
+          api: props.api,
         }),
     },
     ...hub,
@@ -330,62 +316,22 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     getHubStatus: hub.getHubStatus,
     subscribeHubStatus: hub.subscribeHubStatus,
     composer: {
-      Composer: (props) => h(composer.Composer, props as never),
-      SkillPicker: (props) => h(composer.SkillPicker, props as never),
+      Composer: (props) => h(composer.Composer, props),
+      SkillPicker: (props) => h(composer.SkillPicker, props),
       createHttpClient: composer.createHttpClient,
       loadSelectedWorkflow: composer.loadSelectedWorkflow,
       rememberedSkill: composer.rememberedSkill,
     },
   }));
-  const overview = use(createOverviewFeature({
-    api: createOverviewHttpClient(appHttp),
-    hashes: {
-      graph: graphHash,
-      session: sessionHash,
-    },
-    firstRun: {
-      arm: armFirstRun,
-      dismissSignal: dismissFirstSignal,
-      signalPending: firstSignalPending,
-      subscribe: subscribeFirstApproval,
-    },
-    shell: {
-      registerField: (id, field) => registerField(id as "session_filter", field),
-      registerShortcut: opts.registerShortcut,
-      seen: { key: seenKey, init: initSeen, isUnseen },
-      sessionPlan: (session) => {
-        const tail = loadTail(remoteHost(session.hostId) ?? "local", session.id);
-        if (!tail || (tail.events.at(-1)?.seq ?? 0) < session.lastSeq) return null;
-        const progress = runProgress(tail.events, session.status);
-        return progress && progress.source === "todos" && progress.total > 0
-          ? { done: progress.done, total: progress.total }
-          : null;
-      },
-      renderDiscovery: (props) => h(discovery.DiscoveryPane, { onOpen: props.onOpen as never }),
-      renderHandover: (props) =>
-        h(HandoverModal, {
-          session: props.session as never,
-          api: opts.hostApi(props.session.hostId),
-          onClose: props.onClose,
-          onHandedOver: props.onHandedOver as never,
-        }),
-      // EPIC-P117 T117.15: „Hier weiterarbeiten…“ — das Modul holt sich die Session-HTTP des Hosts selbst.
-      renderLeadHandover: (props) =>
-        h(LeadHandoverModal, {
-          session: props.session as never,
-          onClose: props.onClose,
-          onMoved: props.onMoved,
-        }),
-      renderCardDecision: (props) =>
-        h(approvals.CardDecision, { req: props.req as never, onDecided: props.onDecided }),
-    },
-    frame: {
-      renderSkillSuggestions: skillSuggestions.render,
-      useOpenWindows,
-      targetKey: (t) => targetKey(asWindowTarget(t)),
-      openFilesRoot: files.requestOpenRoot,
-      renderVcsRail: (props) => h(vcs.VcsRail, props),
-    },
+  const overview = use(wireOverviewFeature({
+    registerShortcut: opts.registerShortcut,
+    asWindowTarget,
+    hostApi: opts.hostApi,
+    renderSkillSuggestions: skillSuggestions.render,
+    openFilesRoot: files.requestOpenRoot,
+    discovery,
+    approvals,
+    vcs,
   }));
   use(wireSettingsFeature({
     openPopout: popout,

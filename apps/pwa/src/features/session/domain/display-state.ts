@@ -1,4 +1,3 @@
-// Kopie aus shared/display-state.ts (EPIC-P112 T112.103)
 import { statusLabel } from "./status-label.ts";
 
 /**
@@ -12,6 +11,9 @@ import { statusLabel } from "./status-label.ts";
  *   done      fertig, dein Zug          --call   Ring         Einrasten
  *   error     Fehler / unterbrochen     --err    Quadrat      kurzes Rütteln
  *   quiet     ruhig                     --fg-faint Punkt      keine
+ *
+ * session ist der einzige Eigentümer dieser Regel. Andere Features und app/ bekommen sie als Port
+ * (`sessionDisplay`), damit ein neuer Zustand oder Status an der Verdrahtung den Compiler passiert.
  */
 export type DisplayState = "working" | "approval" | "question" | "done" | "error" | "quiet";
 
@@ -53,3 +55,21 @@ export function displayLabel(input: DisplayInput): string {
   if (state === "done") return "fertig";
   return statusLabel(input.status);
 }
+
+/** „Du bist dran“: Freigabe, Frage, fertiger Zug, Fehler und Unterbrechung. */
+export function needsYou(state: DisplayState): boolean {
+  return state === "approval" || state === "question" || state === "done" || state === "error";
+}
+
+/**
+ * Gesamtzustand über mehrere Sessions, Priorität wie VoidWarden `spec.md` §5.1:
+ * Freigabe > Frage > Fehler > arbeitet > fertig > ruhig. (Offline steht darüber und kommt von der Verbindung.)
+ */
+const PRIORITY: readonly DisplayState[] = ["approval", "question", "error", "working", "done", "quiet"];
+
+export function overallState(states: readonly DisplayState[]): DisplayState {
+  return PRIORITY.find((p) => states.includes(p)) ?? "quiet";
+}
+
+/** Die Regel als Port-Wert: app/ bindet ihn in die Ports der Features, die den Zustand nur anzeigen. */
+export const sessionDisplay = { state: displayState, label: displayLabel, needsYou };

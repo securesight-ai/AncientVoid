@@ -1,4 +1,4 @@
-import { displayLabel, displayState, type DisplayInput } from "./display-state.ts";
+import { displayLabel, displayState, type DisplayInput } from "../features/session/domain/display-state.ts";
 
 /**
  * EPIC-P43 T43.2: der eine Baustein für Session-Zustand — Farbe, Form und Bewegung zusammen

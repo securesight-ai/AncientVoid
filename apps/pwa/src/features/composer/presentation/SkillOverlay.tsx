@@ -28,7 +28,7 @@ export function SkillPicker({
   supported: boolean;
   selection: SelectedSkill | null;
   onChange: (s: SelectedSkill | null) => void;
-  api: ComposerClient;
+  api: Pick<ComposerClient, "skills">;
 }) {
   const composerFrame = useComposerFrame();
   const [open, setOpen] = useState(false);

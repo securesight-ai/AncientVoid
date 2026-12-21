@@ -1,16 +1,18 @@
 import type { ComponentChildren } from "preact";
 import type { PromptRecommendation, RewriteEngine, SkillArtifact, SkippedEngine } from "@ancientvoid/contracts";
+import type { PromptEreignis } from "../domain/prompt-history.ts";
 
 export type ComposerFieldId = "reply" | "new_prompt" | "session_title" | "code_query" | "session_filter";
 
+/** Hub-Anhang, wie die Anhang-Auswahl ihn liefert — Feature-eigene Kopie (kein Feature→Feature-Import). */
 export interface ComposerAttachment {
   id: string;
   name: string;
   mimeType: string;
   bytes: number;
-  kind: string;
-  createdAt?: string;
-  extraction?: unknown;
+  kind: "image" | "pdf" | "office" | "text" | "audio" | "video" | "other";
+  createdAt: string;
+  extraction: { status: "pending" | "done" | "failed" | "none"; method: string | null; chars: number; error: string | null };
 }
 
 export interface ComposerSkillOrAgent {
@@ -120,7 +122,7 @@ export interface ComposerShell {
 /** Geräte-Stores (localStorage) — Infrastructure, injiziert über Frame. */
 export interface ComposerStores {
   leseVerlauf: (sessionId: string) => string[];
-  verlaufAuffrischen: (sessionId: string, ereignisse: readonly unknown[]) => string[];
+  verlaufAuffrischen: (sessionId: string, ereignisse: readonly PromptEreignis[]) => string[];
   verlaufErweitern: (sessionId: string, text: string) => string[];
   loadSelectedWorkflow: (project: string) => string | null;
   rememberedSkill: (

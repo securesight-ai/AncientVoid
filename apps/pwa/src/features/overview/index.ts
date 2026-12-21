@@ -1,6 +1,6 @@
 import type { ComponentChildren, VNode } from "preact";
 import { h } from "preact";
-import type { OverviewClient, OverviewFirstRun, OverviewHashes, OverviewShell } from "./application/ports.ts";
+import type { OverviewClient, OverviewDisplay, OverviewFirstRun, OverviewHashes, OverviewShell } from "./application/ports.ts";
 import type { OverviewFrame } from "./application/frame.ts";
 import { OverviewFrameContext } from "./application/frame-context.ts";
 import { createOverviewFilter } from "./application/filter.ts";
@@ -13,7 +13,9 @@ export interface OverviewFeatureDeps {
   hashes: OverviewHashes;
   firstRun: OverviewFirstRun;
   shell: OverviewShell;
-  frame: Omit<OverviewFrame, "api" | "hashes" | "firstRun" | "shell" | "prefs" | "filter">;
+  /** Port: Anzeigezustand einer Session — die Regel besitzt session. */
+  display: OverviewDisplay;
+  frame: Omit<OverviewFrame, "api" | "hashes" | "firstRun" | "shell" | "display" | "prefs" | "filter">;
 }
 
 export interface OverviewFeature {
@@ -33,6 +35,7 @@ export function createOverviewFeature(deps: OverviewFeatureDeps): OverviewFeatur
     hashes: deps.hashes,
     firstRun: deps.firstRun,
     shell: deps.shell,
+    display: deps.display,
     prefs: createOverviewPrefs(),
     filter,
   };

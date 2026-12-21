@@ -18,6 +18,9 @@ type LeadHandoverApi = Pick<SessionAwareApi, "handoverDraft" | "handoverLead" | 
 const text = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const titel = (s: SessionRecord) => s.focus?.text ?? s.title ?? s.adapter;
 
+/** Was „Hier weiterarbeiten“ von der Quelle liest — die Übersicht reicht ihre Session-Sicht durch (kein Feature→Feature-Import). */
+type LeadHandoverSource = Pick<SessionRecord, "id" | "adapter" | "hostId">;
+
 /**
  * EPIC-P117 T117.15 (ADR-0155 §4): „Hier weiterarbeiten“ aus dem Kartenmenü — dasselbe zentrierte Modal
  * wie die Übergabe (BUG-0291, Body-Portal). Die Quelle gibt die Führung ab: Ziel ist eine neue Session
@@ -26,7 +29,7 @@ const titel = (s: SessionRecord) => s.focus?.text ?? s.title ?? s.adapter;
  * EPIC-P117 T117.21 (ADR-0155 §5): ohne Verbindung lädt das Formular nichts und der Versand ist gesperrt — es sagt
  * die Sperre statt eines Netzfehlers; ein offline gewähltes Ziel wirkt nicht. Online lädt es nach.
  */
-export function LeadHandoverModal({ session, onClose, onMoved }: { session: SessionRecord; onClose: () => void; onMoved: (targetId: string) => void }) {
+export function LeadHandoverModal({ session, onClose, onMoved }: { session: LeadHandoverSource; onClose: () => void; onMoved: (targetId: string) => void }) {
   const sessionFrame = useSessionFrame();
   return createPortal(
     <Sheet open onClose={onClose} label={tSession("session.lead_title")} variant="modal" testid="lead-handover-modal" class="new-session-modal">
@@ -42,7 +45,7 @@ export function LeadHandoverModal({ session, onClose, onMoved }: { session: Sess
   );
 }
 
-function LeadHandoverForm({ session, api, onCancel, onMoved }: { session: SessionRecord; api: LeadHandoverApi; onCancel: () => void; onMoved: (targetId: string) => void }) {
+function LeadHandoverForm({ session, api, onCancel, onMoved }: { session: LeadHandoverSource; api: LeadHandoverApi; onCancel: () => void; onMoved: (targetId: string) => void }) {
   const [kind, setKind] = useState<"new" | "existing">("new");
   const [adapters, setAdapters] = useState<AdapterInfo[]>([]);
   const [adapter, setAdapter] = useState(session.adapter);

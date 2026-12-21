@@ -6,7 +6,7 @@ import { parseAppHash, type ListPage } from "../route.ts";
 import { useHubStatus, type HubStatus } from "../shell/hub-status.ts";
 import { TITLES } from "../shell/ToolPane.tsx";
 import { projectName } from "../project-name.ts";
-import { statusLabel } from "../status.ts";
+import { statusLabel } from "../../features/session/domain/status-label.ts";
 import { isPopoutWindow } from "./windows.ts";
 import { closeAllWindows, closeWindow, cycle, followAddress, pinCurrent, setSwitcherOpen, snapshotOf, switchTo, useWindows, type SwitchDir } from "./phone-windows-store.ts";
 import { describe } from "./phone-card.ts";

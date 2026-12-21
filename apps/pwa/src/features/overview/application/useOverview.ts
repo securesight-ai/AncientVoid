@@ -11,7 +11,7 @@ import { projectName } from "../domain/project-name.ts";
 import { filterWithHits, hitKey, hitsBySession, type ContentHit } from "../domain/content-hits.ts";
 import { formatUsd, todayKey, hostLabel } from "../domain/format.ts";
 import { matchesSession } from "../domain/match.ts";
-import type { OverviewApproval, OverviewHost, OverviewProject, OverviewSession, OverviewShell } from "./ports.ts";
+import type { OverviewApproval, OverviewDisplay, OverviewHost, OverviewProject, OverviewSession, OverviewShell } from "./ports.ts";
 
 /** Deeplink `#/gefunden` (entspricht app/route FOUND_HASH_ALIAS; kein Feature→app-Import). */
 const FOUND_HASH_ALIAS = "#/gefunden";
@@ -25,8 +25,8 @@ export const OVERVIEW_VIEW_TITLE: Record<(typeof OVERVIEW_VIEWS)[number], string
   hosts: t("common.hosts"),
 };
 
-function section(seen: OverviewShell["seen"], s: OverviewSession): Section {
-  return sectionOf(s, seen.isUnseen(seen.key(s.hostId ?? "", s.id), s.lastSeq));
+function section(display: OverviewDisplay, seen: OverviewShell["seen"], s: OverviewSession): Section {
+  return sectionOf(display, s, seen.isUnseen(seen.key(s.hostId ?? "", s.id), s.lastSeq));
 }
 
 function sessionKey(seen: OverviewShell["seen"], s: OverviewSession): string {
@@ -168,9 +168,10 @@ export function useOverview(props: OverviewProps) {
       .filter((s) =>
         showArchived ||
         (statusFilter === "waiting"
-          ? sectionOf(s) === "braucht" /* i18n-ignore: Daten-Key */
+          ? sectionOf(overviewFrame.display, s) === "braucht" /* i18n-ignore: Daten-Key */
           : statusFilter === "active"
-            ? section(overviewFrame.shell.seen, s) === "aktiv" /* i18n-ignore: Daten-Key */ || section(overviewFrame.shell.seen, s) === "braucht" /* i18n-ignore: Daten-Key */
+            ? section(overviewFrame.display, overviewFrame.shell.seen, s) === "aktiv" /* i18n-ignore: Daten-Key */ ||
+              section(overviewFrame.display, overviewFrame.shell.seen, s) === "braucht" /* i18n-ignore: Daten-Key */
             : true),
       );
     return filterWithHits(base, (x) => matchesSession(x, query.trim()), contentHits);
@@ -181,7 +182,7 @@ export function useOverview(props: OverviewProps) {
   const open = useMemo(() => approvals.filter((a) => !decided.has(a.id)), [approvals, decided]);
   const sections = useMemo(() => {
     const out: Record<Section, OverviewSession[]> = { braucht: [], aktiv: [], pins: [], zuletzt: [] };
-    for (const s of sorted) out[showArchived ? "zuletzt" /* i18n-ignore: Daten-Key */ : section(overviewFrame.shell.seen, s)].push(s);
+    for (const s of sorted) out[showArchived ? "zuletzt" /* i18n-ignore: Daten-Key */ : section(overviewFrame.display, overviewFrame.shell.seen, s)].push(s);
     out.braucht.sort(compareQueue((s) => (remoteHost(s.hostId) ? null : (pendingFor(open, s.id)?.timeoutAt ?? null))));
     return out;
   }, [sorted, showArchived, open]);

@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import type { SessionTextHit, SideStatus } from "@ancientvoid/contracts";
+import type { SessionTextHit, SideStatus, ToolAssessment, ToolQuestion } from "@ancientvoid/contracts";
 
 /** Schmale Session-Sicht für Übersicht — kein shared/api. */
 export interface OverviewSession {
@@ -30,6 +30,7 @@ export interface OverviewSession {
   sideStatus?: SideStatus;
 }
 
+/** Freigabe mit den Feldern, die die Karte und das Frageformular aus approvals lesen. */
 export interface OverviewApproval {
   id: string;
   sessionId: string;
@@ -37,7 +38,9 @@ export interface OverviewApproval {
   status: "pending" | "approved" | "rejected" | "timed_out";
   timeoutAt: string;
   reasonRequired: boolean;
-  tool?: { name: string; input: string; questions?: unknown[] };
+  summary: string;
+  tool?: { name: string; input: string; questions?: ToolQuestion[] };
+  assessment?: ToolAssessment | null;
 }
 
 export interface OverviewHost {
@@ -100,8 +103,25 @@ interface OverviewSeen {
   isUnseen: (key: string, lastSeq: number) => boolean;
 }
 
+/** Der Anzeigezustand einer Session, wie die Übersicht ihn liest — die Regel besitzt session. */
+type OverviewDisplayState = "working" | "approval" | "question" | "done" | "error" | "quiet";
+
+export interface OverviewDisplayInput {
+  status: string;
+  question?: boolean;
+  unseen?: boolean;
+}
+
+/** Port: die Statusregel ohne Feature→session-Import; app/ bindet den Eigentümer. */
+export interface OverviewDisplay {
+  state(input: OverviewDisplayInput): OverviewDisplayState;
+  label(input: OverviewDisplayInput): string;
+  needsYou(state: OverviewDisplayState): boolean;
+}
+
 export interface OverviewShell {
-  registerField: (id: string, field: { get: () => string; set: (v: string) => void }) => () => void;
+  /** Die Übersicht hat genau ein Textfeld: den Statusfilter. */
+  registerField: (id: "session_filter", field: { get: () => string; set: (v: string) => void }) => () => void;
   registerShortcut: (id: string, handler: (e: KeyboardEvent) => void) => () => void;
   sessionPlan: (session: OverviewSession) => OverviewPlan;
   seen: OverviewSeen;

@@ -36,8 +36,8 @@ export function wireCodeFeature(opts: {
     shell: {
       codeHash,
       sessionHash,
-      registerField: (id, fieldHandle) => registerField(id as never, fieldHandle),
-      touchField: (id) => touchField(id as never),
+      registerField: (id, fieldHandle) => registerField(id, fieldHandle),
+      touchField: (id) => touchField(id),
       openBrowser: (sessionId, url) => {
         // EPIC-P119 T119.7: der Arbeitsplatz steht in der Adresse, damit ⧉ ihn ablegen kann.
         const route = parseAppHash(location.hash || "#/");

@@ -5,6 +5,7 @@ import type {
   PresetPort,
   PushDevicePort,
   SettingsClient,
+  SettingsDisplay,
   SoundPort,
   SttPort,
   ThemeStore,
@@ -22,6 +23,8 @@ import { SettingsPage } from "./presentation/SettingsPage.tsx";
 export interface SettingsFeatureDeps {
   window: SettingsWindowFrame;
   api: SettingsClient;
+  /** Port: Anzeigezustand einer Session — die Regel besitzt session. */
+  display: SettingsDisplay;
   appearance: AppearanceStore;
   theme: ThemeStore;
   ui: UiShell;
@@ -45,6 +48,7 @@ export function createSettingsFeature(deps: SettingsFeatureDeps): SettingsFeatur
   const frame: SettingsFrame = {
     window: deps.window,
     api: deps.api,
+    display: deps.display,
     appearance: deps.appearance,
     theme: deps.theme,
     ui: deps.ui,
