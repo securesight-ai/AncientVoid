@@ -83,6 +83,7 @@ import {
 import { openWorkspaceContent } from "./workspace/open-content.ts";
 import { wireAccessFeature } from "./wire-access.ts";
 import type { OpenContentRef } from "../features/session/application/frame.ts";
+import type { WorkspaceContent } from "./workspace/content.ts";
 import { tApp } from "./i18n.ts";
 import { appHttp } from "../shared/session/http.ts";
 
@@ -124,7 +125,8 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
   const { use, compose } = providerCollector();
   const search = use(wireSearchFeature());
   const { KnowledgePanel } = use(wireKnowledgeFeature());
-  const openContent = (ref: OpenContentRef) => openWorkspaceContent(ref);
+  /** Jede Kachel, die ein Fachfeature oeffnen will: die Sicht der Session oder der Kachelinhalt des Rasters. */
+  const openContent = (ref: OpenContentRef | { sessionId: string; hostId?: string; content?: WorkspaceContent }) => openWorkspaceContent(ref);
   const popout = (target: WindowTarget, drop?: { left: number; top: number }, placement?: Parameters<typeof openPopout>[2]) =>
     openPopout(target, drop, placement);
   const Detach = (props: {

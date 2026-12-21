@@ -18,7 +18,7 @@ type Layout = (typeof LAYOUTS)[number];
 const TOOL_PAGES = ["settings", "media", "pc", "status", "vault", "swarms", "fabric", "automationen", "statistics", "terminal", "releasenotes", "pentest", "mockups"] as const;
 const VIEW_KINDS = ["changes", "files", "report", "forge", "search", "environment"] as const;
 const text = (v: unknown): v is string => typeof v === "string" && v.length > 0;
-const oneOf = <T extends string>(v: unknown, xs: readonly T[]): v is T => (xs as readonly string[]).includes(v as string);
+const oneOf = <T extends string>(v: unknown, xs: readonly T[]): v is T => xs.some((x) => x === v);
 
 /** Zielform aus app/windows/protocol.ts; der Preset-Speicher nimmt die Teilmenge ohne "analyse" an. */
 type PresetWindowTarget =

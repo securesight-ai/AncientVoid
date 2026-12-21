@@ -24,7 +24,7 @@ import { runProgress } from "../features/session/domain/run-progress.ts";
 import { sessionDisplay } from "../features/session/domain/display-state.ts";
 import { registerField } from "./command-context.ts";
 import { graphHash, sessionHash } from "./route.ts";
-import { targetKey, type WindowTarget } from "./windows/protocol.ts";
+import { targetKey } from "./windows/protocol.ts";
 import { useOpenWindows } from "./windows/windows.ts";
 import { remoteHost } from "../shared/session/host.ts";
 import { appHttp } from "../shared/session/http.ts";

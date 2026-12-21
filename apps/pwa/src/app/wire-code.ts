@@ -1,6 +1,7 @@
 /**
  * P112 T112.79 — Code-Verdrahtung aus wire-frame ausgegliedert (max-lines).
  */
+import type { WorkspaceContent } from "./workspace/content.ts";
 import { createCodeFeature } from "../features/code/index.ts";
 import { createCodeHttpClient } from "../features/code/infrastructure/api.ts";
 import { createBrowserHttpClient } from "../features/browser/infrastructure/api.ts";
@@ -9,19 +10,12 @@ import { openLayer } from "./layers.ts";
 import { browserHash, codeHash, parseAppHash, sessionHash } from "./route.ts";
 import { appHttp } from "../shared/session/http.ts";
 
-/** Kopie aus app/workspace/content.ts (EPIC-P112 T112.146): Kachelinhalt, wie das Raster ihn oeffnet. */
-export type OpenContent =
-  | { kind: "page"; page: "settings" | "media" | "analyse" | "pc" | "status" | "vault" | "swarms" | "fabric" | "automationen" | "statistics" | "terminal" | "releasenotes" | "pentest" | "mockups"; vaultFile?: string; vaultTab?: "wissen"; statTab?: "hosts" | "metriken" | "inferenz" | "evaluation"; hash?: string }
-  | { kind: "session"; tab: "chat" | "verlauf" | "bericht" | "diff" | "graph" | "git" | "datei" | "forge" | "suche" | "code" | "umgebung"; file?: string; code?: { path: string; line: number | null }; seq?: number; seqAt?: number }
-  | { kind: "file"; target: string; path: string; sha?: string }
-  | { kind: "search" }
-  | { kind: "browser" }
-  | { kind: "devices" };
 
 const http = createCodeHttpClient(appHttp);
 const browserHttp = createBrowserHttpClient(appHttp);
 
-function replyDraft(sessionId: string): string {
+/** Entwurf der Session aus dem lokalen Speicher, unter demselben Schluessel, unter dem die Session ihn schreibt. */
+export function replyDraft(sessionId: string): string {
   const live = field("reply")?.get();
   if (live !== undefined) return live;
   try {
@@ -37,7 +31,7 @@ export function wireCodeFeature(opts: {
   openContent: (ref: {
     sessionId: string;
     hostId?: string;
-    content?: OpenContent;
+    content?: WorkspaceContent;
   }) => boolean;
 }): ReturnType<typeof createCodeFeature> {
   return createCodeFeature({

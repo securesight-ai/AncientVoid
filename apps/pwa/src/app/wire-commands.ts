@@ -2,6 +2,7 @@
  * P112 T112.84 — Commands-Verdrahtung aus wire-frame ausgegliedert (max-lines).
  * Nicht-allowlisted shared / StatusNote (bestehende Baseline-Kanten).
  */
+import type { WorkspaceContent } from "./workspace/content.ts";
 import { createCommandsFeature } from "../features/commands/index.ts";
 import { createCommandsHttpClient } from "../features/commands/infrastructure/api.ts";
 import { commandContext, currentField, field, getHere } from "./command-context.ts";
@@ -13,14 +14,6 @@ import { preselectProject } from "../features/new-session/infrastructure/prefill
 import { pageHash, sessionHash } from "./route.ts";
 import { appHttp } from "../shared/session/http.ts";
 
-/** Kopie aus app/workspace/content.ts (EPIC-P112 T112.146): Kachelinhalt, wie das Raster ihn oeffnet. */
-export type OpenContent =
-  | { kind: "page"; page: "settings" | "media" | "analyse" | "pc" | "status" | "vault" | "swarms" | "fabric" | "automationen" | "statistics" | "terminal" | "releasenotes" | "pentest" | "mockups"; vaultFile?: string; vaultTab?: "wissen"; statTab?: "hosts" | "metriken" | "inferenz" | "evaluation"; hash?: string }
-  | { kind: "session"; tab: "chat" | "verlauf" | "bericht" | "diff" | "graph" | "git" | "datei" | "forge" | "suche" | "code" | "umgebung"; file?: string; code?: { path: string; line: number | null }; seq?: number; seqAt?: number }
-  | { kind: "file"; target: string; path: string; sha?: string }
-  | { kind: "search" }
-  | { kind: "browser" }
-  | { kind: "devices" };
 
 const http = createCommandsHttpClient(appHttp);
 
@@ -29,7 +22,7 @@ export function wireCommandsFeature(opts: {
   openContent: (ref: {
     sessionId: string;
     hostId?: string;
-    content?: OpenContent;
+    content?: WorkspaceContent;
   }) => boolean;
   setOverviewFilter: (filter: string) => void;
   requestCodeSearch: () => void;
