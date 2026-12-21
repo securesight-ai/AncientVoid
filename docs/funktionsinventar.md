@@ -62,7 +62,7 @@ Werkzeugseiten füllen die Detailspalte.
 | G23 | Auftrag in Worten per Tastatur (nur PC) | Strg+K | T43.6 | inventar |
 | G24 | Umschalter Projekte | Start → „Projekte“ | — | inventar |
 | G25 | Umschalter Hosts | Start → „Hosts“ | — | inventar |
-| G26 | Archiv | Start → Chip „Archiv“ | T43.3 | inventar |
+| G26 | Archiv | Start → Chip „Archiv“; wird das Archiv leer (letztes Stück gelöscht oder zurückgeholt), zeigt die Übersicht wieder die aktiven Sessions | T43.3, Nutzerentscheid 21.12.2026 | inventar |
 | G27 | Sessions filtern (ab fünf Sessions) | Start → Filterfeld | T43.3 | inventar |
 | G28 | Session öffnen | Start → Karte | — | inventar |
 | G29 | Karte: Repo-Graph | Start → Symbol an der Karte (Maus: beim Überfahren) oder „⋯“ → „Repo-Graph“ | T43.3 | inventar |

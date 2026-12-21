@@ -157,7 +157,10 @@ const GLOBAL: Entry[] = [
       await expect(card.getByRole("menuitem", { name: "Löschen" })).toBeVisible();
       await card.locator(".row-menu-btn").click();
       await cardDo(c, card, "Zurückholen");
-      await expect(card).toHaveCount(0);
+      // Nutzerentscheid 21.12.2026: das letzte Archiv-Stück zurückgeholt — die Übersicht zeigt
+      // wieder die aktiven Sessions (früher: manuell über den Chip „Aktive“).
+      await expect(card).toBeVisible();
+      await expect(c.page.locator(".dashboard-summary").getByRole("button", { name: /^Archiv$/ })).toBeVisible();
     },
     // Drei Funktionen in einem Eintrag; auf Touch je zwei Tipps über „⋯“.
     max: 5,

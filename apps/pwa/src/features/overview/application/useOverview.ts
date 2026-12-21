@@ -4,6 +4,7 @@ import type { LastSession } from "../../../shared/session/current.ts";
 import { useOverviewFrame } from "./frame-context.ts";
 import { remoteHost } from "../../../shared/session/host.ts";
 import { compareByActivity, sessionsForOverview } from "./session-list.ts";
+import { leavesEmptyArchive } from "../domain/archive-view.ts";
 import { compareQueue, pendingFor, quietOpen, SECTION_ORDER, SECTION_TITLE, sectionOf, type Section } from "./queue.ts";
 import { totalCostText } from "../domain/metrics.ts";
 import { projectName } from "../domain/project-name.ts";
@@ -204,6 +205,18 @@ export function useOverview(props: OverviewProps) {
   const today = useMemo(() => sessions.filter((s) => s.createdAt.slice(0, 10) === todayKey()), [sessions]);
   const todayCost = today.some((s) => s.metrics && s.metrics.cost !== "unknown") ? totalCostText(today, formatUsd) : null;
   const archivedCount = withOverride.filter((s) => s.archived === true).length;
+  // Nutzerentscheid 21.12.2026 (Regel: leavesEmptyArchive). `archivedSeen` hält den Stand des
+  // vorigen Renders — nur der Wechsel von „etwas“ zu „nichts“ schaltet um, nicht das Öffnen
+  // eines leeren Archivs. Die Auswahl wird wie beim Chip-Klick geleert.
+  const archivedSeen = useRef(archivedCount);
+  useEffect(() => {
+    const before = archivedSeen.current;
+    archivedSeen.current = archivedCount;
+    if (leavesEmptyArchive(showArchived, before, archivedCount)) {
+      setSelected(new Set());
+      setShowArchived(false);
+    }
+  }, [archivedCount, showArchived]);
 
   const change = async (session: OverviewSession, patch: Partial<OverviewSession>, call: () => Promise<unknown>) => {
     setOverride((prev) => ({ ...prev, [session.id]: { ...prev[session.id], ...patch } }));
