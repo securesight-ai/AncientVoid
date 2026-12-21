@@ -1,5 +1,5 @@
 # EPIC-P116 T116.6 — Build-Artefakt je main-Stand: PWA zweimal bauen (Bäume müssen gleich sein), Hub-Quellpaket,
-# manifest.json mit SHA-256 je Datei. Veröffentlicht NICHTS (kein Tag, kein Release, kein Zeiger).
+# manifest.json mit SHA-256 je Datei. Setzt danach den Kanal `preview` (nur Zeiger; kein Tag, kein Release).
 # PM116-6: Merges der Auto-Merge-Workflows (GITHUB_TOKEN) lösen kein push aus — der Takt holt sie nach;
 # je Commit entsteht höchstens ein Artefakt (Namensprüfung unten).
 # Konvention im Repo: Actions per SHA.
@@ -11,7 +11,7 @@ on:
     - cron: "11-59/20 * * * *"
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write # nur für den Zeiger `preview` auf dem Zweig release-channels (nie main)
   actions: read
 concurrency:
   group: release-artifact
@@ -49,3 +49,11 @@ jobs:
           path: release-out
           retention-days: 30
           if-no-files-found: error
+      - name: Kanal preview auf diesen Stand setzen
+        if: steps.exists.outputs.vorhanden == '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_CHANNELS_REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+          RELEASE_ACTOR: ${{ github.actor }}
+          SHA: ${{ steps.sha.outputs.sha }}
+        run: node scripts/release/channels.mjs set preview --tag "main@${SHA:0:12}" --manifest release-out/manifest.json --reason "Artefakt für main gebaut" --apply
