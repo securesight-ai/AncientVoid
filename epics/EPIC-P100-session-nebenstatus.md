@@ -93,7 +93,7 @@ Nebenstatus sind **zusätzliche** Signale. Beispiel: Session idle, aber
   Tokens); Contracts-first; ADR-Index. Messlatte: Contracts-first.
 - [ ] **T100.2** Contracts + Core: Typen/Aggregation; Unit-Tests rot-dann-grün
   (Subagent, Background running/expired, Cron geplant/laufend, Kombi).
-- [ ] **T100.3** Hub-API: Nebenstatus in Session-Liste/Detail bzw. schlanker
+- [x] **T100.3** Hub-API: Nebenstatus in Session-Liste/Detail bzw. schlanker Beleg: https://github.com/securesight-ai/AncientVoid/pull/1545 @59d1e9ed36863902c25b9d02b1a75fdd2e5b320c
   Endpoint; Recovery nach Neustart (K7).
 - [ ] **T100.4** PWA: drei farbige Neben-Status an Karte und Kopf; Tokens;
   i18n; nicht „bereit“ ersetzen.
