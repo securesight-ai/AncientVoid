@@ -149,6 +149,22 @@ export async function recoverOneSession(
       }
       if (record.status === "interrupted") {
         await deps.interruption.repair(session);
+        // ADR-0050 Regel 2 gilt auch hier (BUG-0428): Ein Zug kann enden, ohne dass der
+        // persistente Worker endet (Limit-Fehler). Lebt er noch, nimmt ihn der Adapter an —
+        // sonst entfernt der Aufräumschritt in recoverAll() ihn beim Start. Danach ist die
+        // Lage wie vor dem Neustart: die Wiederaufnahme oder ein Prompt trifft den Worker.
+        if (record.persistentWorker && !session.technical && registered?.adapter.recover) {
+          const alive = (await deps.runner.list()).some((w) => w.sessionId === record.id);
+          if (alive) {
+            try {
+              session.handle = await registered.adapter.recover(record.id, lastSeq, deps.makeContext(session));
+            } catch (err) {
+              // Wie ohne Worker weiter: steuerbar, nativ beim nächsten Prompt — der Fehler steht im Journal.
+              await deps.emitSystem(session, "session.recovery_failed", { reason: err instanceof Error ? err.message : String(err) });
+            }
+          }
+          if (session.handle) keepWorkers.push(record.id);
+        }
         // BUG-0408: die automatische Wiederaufnahme lässt Archivierte in Ruhe.
         if (!record.archived && (deps.autoResumeInterrupted || record.autoResumeOnLimit))
           deps.recovery.schedule(session);
