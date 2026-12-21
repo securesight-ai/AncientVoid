@@ -69,7 +69,10 @@ verwalteten Blocks ein (EPIC-P94 §3.2).
 - **`Fixes #<nr>` im PR-Body ist Pflicht für jeden PR, der einen Defekt mit
   Tracker-Issue behebt — auch Epic-Task-PRs** (Wurzel von #84: der Fix lief
   über T63.2, nicht über einen `bugfix`-PR, darum blieb die Issue offen).
-  GitHub schließt die Issue erst mit Merge des PR.
+  GitHub schließt die Issue erst mit Merge des PR. Das gilt auch, wenn der
+  `automerge`-Wächter merged: sein Workflow braucht dafür `issues: write` —
+  ohne dieses Recht blieb die Issue nach dem Merge ohne Meldung offen
+  (BUG-0434, fünfmal gesehen; `scripts/ci-pipeline.test.mjs` hält das Recht fest).
 - **Closing-Keywords nur im Fix-PR (EPIC-P94 §3.5):** `Fixes`/`Closes`/`Resolves #n`
   trägt nur der PR, der den Defekt behebt. Planungs-, Doku- und Vorbereitungs-PRs
   verweisen ohne Keyword (`#440`, nicht `Closes #440`) — sonst schließt GitHub die
