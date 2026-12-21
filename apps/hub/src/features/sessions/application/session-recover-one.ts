@@ -152,7 +152,7 @@ export async function recoverOneSession(
         // ADR-0050 Regel 2 gilt auch hier (BUG-0428): Ein Zug kann enden, ohne dass der
         // persistente Worker endet (Limit-Fehler). Lebt er noch, nimmt ihn der Adapter an —
         // sonst entfernt der Aufräumschritt in recoverAll() ihn beim Start. Danach ist die
-        // Lage wie vor dem Neustart: die Wiederaufnahme oder ein Prompt trifft den Worker.
+        // Lage wie vor dem Neustart.
         if (record.persistentWorker && !session.technical && registered?.adapter.recover) {
           const alive = (await deps.runner.list()).some((w) => w.sessionId === record.id);
           if (alive) {

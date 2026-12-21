@@ -26,7 +26,8 @@ startet ein neuer Prozess und setzt nativ fort.
 
 Der Worker überlebt den Neustart (ADR-0014, ADR-0050 Regel 2: ein persistenter Worker
 wird beim Start übernommen). Der Wiederanlauf nimmt ihn an, der Aufräumschritt lässt ihn
-in Ruhe, und die Wiederaufnahme oder der nächste Prompt trifft denselben Prozess.
+in Ruhe, und die Sitzung ist danach steuerbar wie vor dem Neustart. Das native Fortsetzen
+(„Weiter“, Wiederaufnahme) startet dabei wie ohne Neustart einen neuen Prozess.
 
 ## Repro
 
