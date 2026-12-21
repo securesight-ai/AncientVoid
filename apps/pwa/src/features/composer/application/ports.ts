@@ -93,9 +93,10 @@ export type EnhancePreview = {
   skipped?: SkippedEngine[];
 };
 
+/** Quelle, wie die Ablage sie kennt: Code-Stelle, Review, Test oder CI. */
 export interface ComposerSourceRef {
   id: string;
-  kind: string;
+  kind: "code" | "review" | "test" | "forge";
   label: string;
   excerpt: string | null;
   hash: string | null;

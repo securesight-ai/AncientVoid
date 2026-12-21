@@ -31,7 +31,6 @@ import { appHttp } from "../shared/session/http.ts";
 
 export type WireOverviewOpts = {
   registerShortcut: OverviewShell["registerShortcut"];
-  asWindowTarget: (target: Record<string, unknown> & { kind: string }) => WindowTarget;
   /** Übergabe-Modal aus der Übersicht: die Session-HTTP des Hosts (app/api.ts). */
   hostApi: (hostId: string | null | undefined) => HandoverApi;
   renderSkillSuggestions: OverviewFrame["renderSkillSuggestions"];
@@ -89,7 +88,7 @@ export function wireOverviewFeature(opts: WireOverviewOpts): OverviewFeature {
     frame: {
       renderSkillSuggestions: opts.renderSkillSuggestions,
       useOpenWindows,
-      targetKey: (t) => targetKey(opts.asWindowTarget(t)),
+      targetKey,
       openFilesRoot: opts.openFilesRoot,
       renderVcsRail: (props) => h(opts.vcs.VcsRail, props),
     },

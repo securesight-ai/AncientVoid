@@ -1,4 +1,5 @@
 /** Kopie aus shared/device-report.ts (EPIC-P112 T112.72). */
+import type { OrientationReportHow } from "../application/ports.ts";
 import { gatherDeviceStatus, type DeviceStatus } from "./device-status.ts";
 declare const __BUILD_SHA__: string | undefined;
 const BUILD_SHA = typeof __BUILD_SHA__ === "string" && __BUILD_SHA__.length > 0 ? __BUILD_SHA__ : "unbekannt";
@@ -9,7 +10,6 @@ const BUILD_SHA = typeof __BUILD_SHA__ === "string" && __BUILD_SHA__.length > 0 
  * der Bericht geht von selbst mit, und auf dem Rechner steht eine Zeile mit Winkel,
  * Anzeigemodus, Manifest und Fenstergröße.
  */
-export type ReportHow = "gelockt" | "entsperrt" | "abgewiesen" | "keine-api" | "nicht-versucht";
 
 const DISPLAY_MODE: Record<DeviceStatus["displayMode"], "standalone" | "browser" | undefined> = {
   "installiert (eigenes Fenster)": "standalone",
@@ -18,7 +18,7 @@ const DISPLAY_MODE: Record<DeviceStatus["displayMode"], "standalone" | "browser"
 };
 
 /** Der korperbegrenzte Bericht aus gesammeltem Stand + Ausrichter-Ergebnis. */
-export function orientationReportBody(status: DeviceStatus, how: ReportHow, detail: string) {
+export function orientationReportBody(status: DeviceStatus, how: OrientationReportHow, detail: string) {
   const win = typeof window !== "undefined" ? window : undefined;
   const nav = typeof navigator !== "undefined" ? navigator : undefined;
   return {
@@ -49,7 +49,7 @@ function readAngle(): number {
  * Nutzererscheinung — die Anzeige bleibt, wie sie war, und die Funktion der App ändert
  * sich nicht. Der Aufrufer wartet nicht darauf.
  */
-export async function sendOrientationReport(readToken: () => string, how: ReportHow, detail: string, status?: DeviceStatus): Promise<boolean> {
+export async function sendOrientationReport(readToken: () => string, how: OrientationReportHow, detail: string, status?: DeviceStatus): Promise<boolean> {
   try {
     const s = status ?? (await gatherDeviceStatus());
     const token = readToken();

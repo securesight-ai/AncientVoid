@@ -58,7 +58,7 @@ import { wireSwarmFeature } from "./wire-swarm.ts";
 import { createClipboardFeature } from "../features/clipboard/index.ts";
 import type { ClipboardCopyPort, ClipboardShelfPort } from "../features/clipboard/application/ports.ts";
 import { wireSttFeature } from "./wire-stt.ts";
-import { jumpToSource, removeSource, sourcesBlock, useSources, type SourceRef } from "./sources.ts";
+import { jumpToSource, removeSource, sourcesBlock, useSources } from "./sources.ts";
 import { registerField, touchField } from "./command-context.ts";
 import { Button } from "../shared/ui/index.ts";
 import { getHubStatus, publishHubStatus, subscribeHubStatus } from "./shell/hub-status.ts";
@@ -81,8 +81,8 @@ import {
   windowGeometry,
 } from "./windows/windows.ts";
 import { openWorkspaceContent } from "./workspace/open-content.ts";
-import type { TileRef } from "./workspace/tiles.ts";
 import { wireAccessFeature } from "./wire-access.ts";
+import type { OpenContentRef } from "../features/session/application/frame.ts";
 import { tApp } from "./i18n.ts";
 import { appHttp } from "../shared/session/http.ts";
 
@@ -91,14 +91,6 @@ const hub = {
   publishHubStatus,
   subscribeHubStatus,
 };
-
-function asTileRef(ref: { sessionId: string; hostId?: string; content?: unknown }): TileRef {
-  return ref as TileRef;
-}
-
-function asWindowTarget(target: Record<string, unknown> & { kind: string }): WindowTarget {
-  return target as WindowTarget;
-}
 
 let wired: { Providers: FrameProvider } | null = null;
 
@@ -132,18 +124,17 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
   const { use, compose } = providerCollector();
   const search = use(wireSearchFeature());
   const { KnowledgePanel } = use(wireKnowledgeFeature());
-  const openContent = (ref: { sessionId: string; hostId?: string; content?: unknown }) =>
-    openWorkspaceContent(asTileRef(ref));
-  const popout = (target: Record<string, unknown> & { kind: string }, drop?: { left: number; top: number }, placement?: Parameters<typeof openPopout>[2]) =>
-    openPopout(asWindowTarget(target), drop, placement);
+  const openContent = (ref: OpenContentRef) => openWorkspaceContent(ref);
+  const popout = (target: WindowTarget, drop?: { left: number; top: number }, placement?: Parameters<typeof openPopout>[2]) =>
+    openPopout(target, drop, placement);
   const Detach = (props: {
-    target: Record<string, unknown> & { kind: string };
+    target: WindowTarget;
     label: string;
     onDetached?: () => void;
     class?: string;
   }) =>
     h(DetachButton, {
-      target: asWindowTarget(props.target),
+      target: props.target,
       label: props.label,
       onDetached: props.onDetached,
       class: props.class,
@@ -185,10 +176,10 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
       touchField: (id) => touchField(id),
       registerShortcut: opts.registerShortcut,
       requestAttach: clipboard.requestAttach,
-      useSources: (target) => useSources(target) as ReturnType<typeof useSources>,
-      jumpToSource: (source) => jumpToSource(source as SourceRef),
+      useSources,
+      jumpToSource,
       removeSource,
-      sourcesBlock: (sources) => sourcesBlock(sources as SourceRef[]),
+      sourcesBlock,
       renderAttachmentPicker: (props) =>
         h(attachments.AttachmentPicker, {
           attachments: props.attachments,
@@ -216,10 +207,10 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
   const session = use(createSessionFeature({
     openContent,
     openPopout: popout,
-    postWindowMessage: (msg) => postWindowMessage(msg as Parameters<typeof postWindowMessage>[0]),
+    postWindowMessage,
     useOpenWindows,
     windowFor: (registry, target) =>
-      windowFor(registry as Parameters<typeof windowFor>[0], asWindowTarget(target)) ?? undefined,
+      windowFor(registry, target) ?? undefined,
     viewKindOfTab,
     viewLabel: VIEW_LABEL,
     DetachButton: Detach,
@@ -325,7 +316,6 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
   }));
   const overview = use(wireOverviewFeature({
     registerShortcut: opts.registerShortcut,
-    asWindowTarget,
     hostApi: opts.hostApi,
     renderSkillSuggestions: skillSuggestions.render,
     openFilesRoot: files.requestOpenRoot,
@@ -335,7 +325,6 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
   }));
   use(wireSettingsFeature({
     openPopout: popout,
-    asWindowTarget,
     copyText: opts.copyText,
     settingsSound: opts.settingsSound,
     settingsPushDevice: opts.settingsPushDevice,
