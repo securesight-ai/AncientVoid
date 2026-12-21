@@ -17,6 +17,12 @@ export interface CliampTransport {
   text(args: string[], opts?: { timeoutMs?: number }): Promise<string>;
   /** Longlaufender Ndjson-Strom; löst aus, wenn das Kind endet (Supervisor-Pfad). */
   stream(args: string[], onLine: (line: string) => void, signal: AbortSignal): Promise<void>;
+  /**
+   * BUG-0429 (Issue #1551): startet `--daemon` als langlaufenden Prozess. `--daemon` ist der Daemon
+   * selbst („run headless, serving IPC") und beendet sich nicht — `ok()` wartete auf seinen Exit und
+   * erschlug ihn nach der Frist. `onExit` meldet das Ende (`null`: nicht gestartet).
+   */
+  startDaemon(onExit: (code: number | null) => void): void;
 }
 
 const DEFAULT_TIMEOUT_MS = 10_000;
@@ -46,6 +52,10 @@ export function createCliampTransport(command: string, io: PlayerIo): CliampTran
     stream(args, onLine, signal) {
       const argv = spawnArgv(command, args);
       return io.streamProcess(argv.file, argv.args, onLine, signal);
+    },
+    startDaemon(onExit) {
+      const argv = spawnArgv(command, ["--daemon"]);
+      io.startProcess(argv.file, argv.args, onExit);
     },
   };
 }
