@@ -5,6 +5,7 @@
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
+import type { PlannerModelConfig } from "../features/commands/application/model.ts";
 import type { HubConfig } from "./config.ts";
 import {
   createMediaFeature,
@@ -22,7 +23,8 @@ export interface MediaWiring {
   stt: HubConfig["stt"];
   dataDir: string;
   attachments: MediaJobsOptions["attachments"];
-  assistantModel: MediaJobsOptions["summaryModel"];
+  /** Lokales Modell (commands-Planner-Konfiguration); die Netzfunktion bindet wireMedia. */
+  assistantModel: PlannerModelConfig | undefined;
   settings: MediaSettings;
   tessdataDir: string | undefined;
   log: NonNullable<MediaJobsOptions["log"]>;
@@ -43,10 +45,13 @@ export async function wireMedia(deps: MediaWiring): Promise<MediaJobs | undefine
     options: {
       dir: resolve(deps.dataDir, "media"),
       attachments: deps.attachments,
-      ...(deps.stt ? { stt: { url: deps.stt.url, timeoutMs: 15 * 60_000 } } : {}),
-      ...(deps.assistantModel ? { summaryModel: { ...deps.assistantModel, timeoutMs: 10 * 60_000 } } : {}),
-      ...(deps.mc.vision ? { vision: { url: deps.mc.vision.url, model: deps.mc.vision.model, ...(visionKey ? { apiKey: visionKey } : {}) } } : {}),
-      gemini: () => deps.settings.gemini(),
+      ...(deps.stt ? { stt: { url: deps.stt.url, fetch, timeoutMs: 15 * 60_000 } } : {}),
+      ...(deps.assistantModel ? { summaryModel: { ...deps.assistantModel, fetch: deps.assistantModel.fetch ?? fetch, timeoutMs: 10 * 60_000 } } : {}),
+      ...(deps.mc.vision ? { vision: { url: deps.mc.vision.url, fetch, model: deps.mc.vision.model, ...(visionKey ? { apiKey: visionKey } : {}) } } : {}),
+      gemini: () => {
+        const g = deps.settings.gemini();
+        return g ? { ...g, fetch } : undefined;
+      },
       ytDlp: deps.mc.ytDlp,
       keepSource: deps.mc.keepSource,
       limits: { maxDurationSec: deps.mc.maxDurationSec, maxBytes: deps.mc.maxBytes, maxFrames: deps.mc.maxFrames },
