@@ -190,11 +190,13 @@ describe("Führungswechsel — fünf Schritte, genau ein Schreiber (EPIC-P117 T1
       raw.prepare("DELETE FROM sessions WHERE id = ?").run(a);
       raw.close();
       await t.restart();
-      await t.settle();
-      expect(t.starts(control)).toBe(2); // die automatische Wiederaufnahme ist an und möglich
+      // BUG-0432: auf beide Ergebnisse warten statt auf eine feste Frist — unter Last dauert der Versuch länger als `settle()`.
+      await expect.poll(() => t.starts(control), { timeout: 10_000 }).toBe(2); // die automatische Wiederaufnahme ist an und möglich
+      await expect
+        .poll(async () => t.last(await t.events(target), "session.recovery_blocked")?.payload, { timeout: 10_000 })
+        .toMatchObject({ detail: expect.stringMatching(/wechselt gerade/) });
       expect(t.starts(target)).toBe(1);
       expect(t.last(await t.events(target), "session.lead_arrived")).toBeUndefined();
-      expect(t.last(await t.events(target), "session.recovery_blocked")?.payload).toMatchObject({ detail: expect.stringMatching(/wechselt gerade/) });
       expect((await t.prompt(target)).ok).toBe(false);
     } finally {
       await t.done();
