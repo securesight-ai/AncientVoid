@@ -150,7 +150,7 @@ export function FilesSidebar({
       aria-label={t("session.file_tree")}
       data-testid="files-sidebar"
     >
-      {!mobile && !windowed && <div class="files-resize" role="separator" aria-orientation="vertical" aria-label={tFiles("files.resize_width")} onPointerDown={startResize as never} />}
+      {!mobile && !windowed && <div class="files-resize" role="separator" aria-orientation="vertical" aria-label={tFiles("files.resize_width")} onPointerDown={startResize} />}
       <header class="files-head">
         {!windowed && filesFrame.canDetach() && (
           <span class={`files-grip${dragOut ? " dragging" : ""}`} aria-hidden="true" title={tFiles("files.drag_out_tree")} onPointerDown={startGrip}>

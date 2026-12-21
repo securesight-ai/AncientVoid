@@ -28,7 +28,7 @@ const PRESETS: Record<Theme, string[]> = {
 
 function readRecent(): string[] {
   try {
-    const raw = JSON.parse(deviceLocal.get(RECENT_KEY) ?? "[]") as unknown;
+    const raw: unknown = JSON.parse(deviceLocal.get(RECENT_KEY) ?? "[]");
     return Array.isArray(raw) ? raw.flatMap((v) => (typeof v === "string" ? [normalizeHex(v)].filter((h): h is string => h !== null) : [])).slice(0, RECENT_MAX) : [];
   } catch {
     return [];

@@ -5,12 +5,13 @@ import { useViewModel } from "./use-view-model.ts";
 import { SessionTabPanels } from "./SessionTabPanels.tsx";
 import { tSession } from "../i18n.ts";
 import { useSessionFrame } from "../application/frame-context.ts";
+import type { SessionViewKind } from "../application/frame.ts";
 
 
 export function SessionScrollArea(props: {
   pc: { open: boolean };
   viewWindow: { id: string } | null | undefined;
-  viewKind: string | null;
+  viewKind: SessionViewKind | null;
   detach: ComponentChildren;
   detachHead: ComponentChildren;
   diffWarning: ComponentChildren;

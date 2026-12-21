@@ -2,6 +2,8 @@ import { dayLabel, needsDaySeparator } from "../../../shared/i18n/day-label.ts";
 
 import { remoteHost } from "../../../shared/session/host.ts";
 
+import type { NormalizedEvent } from "../../../shared/session/ws.ts";
+
 import { Fragment } from "preact";
 
 import { ChatTurns, itemFirstSeq, itemLastSeq } from "./ChatTurns.tsx";
@@ -58,10 +60,10 @@ export function SessionChatList() {
         onJump={jumpTo}
         firstNewSeq={firstNew?.seq ?? null}
         onOpenVerlauf={showVerlaufTab}
-        after={(item: { kind: string; event?: { seq: number } }, next: unknown) => {
+        after={(item, next) => {
           if (item.kind !== "event" && item.kind !== "work") return null;
-          const last = item.kind === "event" ? item.event!.seq : itemLastSeq(item as never);
-          const closed = turnsClosedBetween(tokenStats.turns, last, next ? itemFirstSeq(next as never) : null);
+          const last = item.kind === "event" ? item.event.seq : itemLastSeq(item);
+          const closed = turnsClosedBetween(tokenStats.turns, last, next ? itemFirstSeq(next) : null);
           if (closed.length === 0) return null;
           return (
             <div class="turn-stats dim">
@@ -92,7 +94,7 @@ export function SessionChatList() {
           {hiddenOlder} {tSession("session.older_entries")}
         </div>
       )}
-      {visible.map((e: { seq: number; ts: string; type: string }, i: number) => {
+      {visible.map((e: NormalizedEvent, i: number) => {
         const closed = turnsClosedBetween(tokenStats.turns, e.seq, visible[i + 1]?.seq ?? null);
         return (
           <Fragment key={e.seq}>
@@ -107,7 +109,7 @@ export function SessionChatList() {
               </div>
             )}
             <EventRow
-              event={e as never}
+              event={e}
               expanded={expanded.has(e.seq)}
               onToggleExpand={() => toggleExpanded(e.seq)}
               sessionRef={sessionRef}
@@ -124,7 +126,7 @@ export function SessionChatList() {
                   location.hash = sessionFrame.fileHash(session.id, path, remoteHost(session.hostId));
                 },
               }}
-              toolResult={e.type === "tool_use" ? toolResultByToolId.get(toolIdOf(e as never) ?? "") : undefined}
+              toolResult={e.type === "tool_use" ? toolResultByToolId.get(toolIdOf(e) ?? "") : undefined}
               onJump={jumpTo}
             />
             {closed.length > 0 && (
