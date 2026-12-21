@@ -218,7 +218,10 @@ Stand 21.12.2026 (Go des Eigentümers; Stufe 1 und 2 siehe oben):
 - Entscheidung 21.12.2026 (Eigentümer): **1.0.0 ist der Startpunkt.** `release:prepare` setzt die Version im Wurzel-`package.json`
   (+ Lockfile), `release-promote` prüft sie vor `beta`; `v1.0.0-rc.1` zeigte noch auf 0.1.0 und wird durch `rc.2` ersetzt.
 - T116.10: `scripts/release/compat.mjs` prüft VoidWarden (Pin, Wächter-Dateien) und Echoes (Tour-Protokoll) und schreibt
-  `compat.json`; Echoes ohne Lesezugriff ist „nicht geprüft“. Offen: der nächtliche Demo-Import zieht noch nicht ins Echoes-Repo.
+  `compat.json`; Echoes ohne Lesezugriff ist „nicht geprüft“. Der nächtliche Demo-Import liegt schon im Echoes-Repo
+  (`tools/demo/nightly.mjs`, Vorlage `tools/demo/systemd/`); er war seit dem 21.12. mit rotem Gate blockiert (neue Funktionen ohne Akt,
+  Touren gegen die neue Oberfläche). Echoes-PR #111 hebt den Pin auf `a23502aa` (= `v1.0.0-rc.2`), Akt-Schnitt und Touren nachgezogen,
+  lokale Gates und Live-Lauf grün. Offen: Hinweistexte der Touren A03-G64, A04-G20/G32 und A05-P10 nennen die alte Oberfläche (Stimme neu aufnehmen).
 - T116.11 abgehakt (`preview` durch `release-artifact`, `beta` durch `release-promote`, Rollback-Skript).
   Live belegt: `preview` = `main@1743565d1456`, `beta` = `v1.0.0-rc.1` (Verträglichkeit grün, Echoes ausdrücklich angenommen,
   weil das Secret `ECHOES_READ_TOKEN` fehlt).
