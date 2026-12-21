@@ -33,7 +33,8 @@ export function parseVersion(text) {
 }
 
 /** `commits`: [{ sha, subject }] seit der Basis, `guardFiles`: geänderte Wächter-Dateien. */
-export function next({ base, commits, guardFiles = [] }) {
+/** `guards`: [{ file, deleted }] — geänderte Wächter-Dateien mit der Zahl entfernter Zeilen. */
+export function next({ base, commits, guards = [] }) {
   const v = parseVersion(base);
   let level = "none";
   const causes = [];
@@ -44,7 +45,11 @@ export function next({ base, commits, guardFiles = [] }) {
     const l = LEVEL[n.intent];
     if (l) { causes.push({ sha: c.sha, subject: c.subject, level: l }); if (RANK[l] > RANK[level]) level = l; }
   }
-  if (guardFiles.length) { level = "major"; causes.push(...guardFiles.map((f) => ({ sha: null, subject: `Wächter-Datei geändert: ${f}`, level: "major" }))); }
+  for (const g of guards) {
+    const l = g.deleted > 0 ? "major" : "minor";
+    causes.push({ sha: null, subject: g.deleted > 0 ? `Wächter-Datei verliert ${g.deleted} Zeile(n): ${g.file}` : `Wächter-Datei additiv erweitert: ${g.file}`, level: l });
+    if (RANK[l] > RANK[level]) level = l;
+  }
   const out = level === "major" ? { major: v.major + 1, minor: 0, patch: 0 } : level === "minor" ? { ...v, minor: v.minor + 1, patch: 0 } : level === "patch" ? { ...v, patch: v.patch + 1 } : v;
   return { version: `${out.major}.${out.minor}.${out.patch}`, level, causes };
 }
@@ -64,8 +69,8 @@ export function baseTag(explicit) {
 
 export function readRange(base) {
   const commits = git("log", "--first-parent", "--format=%H%x1f%s", `${base}..HEAD`).split("\n").filter(Boolean).map((l) => { const [sha, subject] = l.split("\x1f"); return { sha, subject }; });
-  const guardFiles = git("diff", "--name-only", `${base}..HEAD`).split("\n").filter((f) => GUARDS.some((g) => g.test(f)));
-  return { commits, guardFiles };
+  const guards = git("diff", "--numstat", `${base}..HEAD`).split("\n").filter(Boolean).map((l) => { const [added, deleted, ...name] = l.split("\t"); return { file: name.join("\t"), added, deleted: deleted === "-" ? 1 : Number(deleted) }; }).filter((g) => GUARDS.some((re) => re.test(g.file))).map(({ file, deleted }) => ({ file, deleted }));
+  return { commits, guards };
 }
 
 function main() {

@@ -14,11 +14,15 @@ describe("next() — Tabelle (AC-P116-1/2)", () => {
   ])("%s", (_n, subjects, version, level) => {
     expect(next({ base: "v1.2.3", commits: subjects.map(c) })).toMatchObject({ version, level });
   });
-  it("Wächter-Datei hebt Major, auch ohne F/B", () => {
-    expect(next({ base: "v1.2.3", commits: [c(". d adr: y")], guardFiles: ["packages/contracts/src/a.ts"] })).toMatchObject({ version: "2.0.0", level: "major" });
+  it("Wächter-Datei, die Zeilen verliert, hebt Major, auch ohne F/B", () => {
+    expect(next({ base: "v1.2.3", commits: [c(". d adr: y")], guards: [{ file: "packages/contracts/src/a.ts", deleted: 2 }] })).toMatchObject({ version: "2.0.0", level: "major" });
   });
-  it("Wächter vor 1.0: 0.x → 1.0.0", () => {
-    expect(next({ base: "0.4.2", commits: [], guardFiles: ["x"] }).version).toBe("1.0.0");
+  it("Wächter-Datei nur mit hinzugefügten Zeilen hebt mindestens Minor, nie Major", () => {
+    expect(next({ base: "v1.2.3", commits: [c(". d adr: y")], guards: [{ file: "x", deleted: 0 }] })).toMatchObject({ version: "1.3.0", level: "minor" });
+    expect(next({ base: "v1.2.3", commits: [c("^ B hub: z")], guards: [{ file: "x", deleted: 0 }] }).level).toBe("minor");
+  });
+  it("Wächter vor 1.0: 0.x → 1.0.0 bei inkompatibler Änderung", () => {
+    expect(next({ base: "0.4.2", commits: [], guards: [{ file: "x", deleted: 1 }] }).version).toBe("1.0.0");
   });
   it("gleiche Eingabe, gleiche Ausgabe (deterministisch)", () => {
     const input = { base: "v0.1.0", commits: [c("^ F pwa: a", 1), c("^ B hub: b", 2)] };
