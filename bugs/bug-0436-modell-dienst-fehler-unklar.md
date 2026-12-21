@@ -1,7 +1,7 @@
 ---
 id: BUG-0436
 slug: modell-dienst-fehler-unklar
-status: open
+status: done
 severity: S3
 area: hub
 instance: dev
@@ -117,8 +117,21 @@ Die Spracheingabe ist nicht betroffen: Sie prüft die Erreichbarkeit
 (BUG-0214) und sagt im Fehlerfall „Spracherkennung nicht erreichbar …
 bitte tippen."
 
+**Behoben mit [PR #1589](https://github.com/securesight-ai/AncientVoid/pull/1589)**
+(gemergt als `f1ca9b1f1`, im Rollout am 21.12.2026 um 20:19Z live): Ein Satz
+aus Dienst, Ziel und Zustand — belegt (HTTP 5xx), abweisend (HTTP 4xx,
+Schlüssel) oder nicht erreichbar — mit der Folge. Die Modell-Frage nennt
+ihn in Probe und Fehler, der Medien-Auftrag im Schritt (bei den
+Bildbeschreibungen der Grund hinter der Zahl), der Tracker in der
+Quellenliste; das Journal warnt nur zum Zustandswechsel, erinnert alle
+fünf Minuten und meldet das Comeback. Am Live-Hub belegt (Evo belegt):
+`Modell „halogen-qwen3.8-…“ auf 100.65.133.28:8100 meldet HTTP 502 —
+belegt oder überlastet; die Frage ist gerade nicht möglich.` — und genau
+eine Inferenz-Warnung seit dem Start statt eine je 2 s. Tests:
+`inference-model`, `inference-tracker`, `media-jobs` — ohne Fix rot.
+
 ## Handoff
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`) — [1588](https://github.com/securesight-ai/AncientVoid/issues/1588)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix` — [PR #1589](https://github.com/securesight-ai/AncientVoid/pull/1589)
