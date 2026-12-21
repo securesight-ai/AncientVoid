@@ -1,11 +1,11 @@
 ---
 id: BUG-0429
 slug: hub-killt-eigenen-cliamp-daemon
-status: open
+status: done
 severity: S3
 area: hub
 instance: dev
-commit: "e7705887a"
+commit: "5cd78fd1f"
 forge: "https://github.com/securesight-ai/AncientVoid/issues/1551"
 epic: "EPIC-P104"
 created: 2026-12-21
@@ -129,13 +129,23 @@ Danach: `probe()` → falsch, Warnung; `startPump()` → die Pumpe endet sofort
 wird nicht erneut aufgerufen. Die Brücke bleibt `unavailable` bis zum nächsten
 Hub-Start — ein späterer `refresh()` ohne Pumpe gibt es nicht.
 
-**Workaround (aus dem Code abgeleitet, am Live-Hub nicht verifiziert):**
+**Workaround (bis zum Fix; aus dem Code abgeleitet, am Live-Hub nicht verifiziert):**
 `cliamp --daemon` manuell im Hintergrund starten, bevor der Hub startet —
 dann greift `probe()` am Anfang von `start()`, und die Brücke läuft ohne
 Neustartversuch hoch.
+
+**Behoben mit [PR #1556](https://github.com/securesight-ai/AncientVoid/pull/1556):** Die
+Brücke startet `--daemon` über das neue `transport.startDaemon()` ohne Endabwartung
+(stdio lose, `unref`) und wartet bis zu 10 s auf die Antwort von `remote state`. Ein
+Fehlstart (nicht installiert, Exit ≠ 0) ist sofort sichtbar, ein späterer Absturz wird
+geloggt; die Pumpe bleibt der Supervisor (ein Neustart mit Backoff, AC-P104-1). Der
+gestartete Daemon überlebt den Hub wie die Worker. Test: ein Fixture-Daemon, der wie
+cliamp 2.4.1 im Vordergrund bleibt (ohne Fix nach 10 s `kill ESRCH`). Am Live-Hub nach
+dem Rollout am 21.12.2026 (07:02Z): `cliamp --daemon` läuft als Kind des Hub, keine
+Warnung im Journal, `hubctl player status` → `status=running`.
 
 ## Handoff
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`) — [#1551](https://github.com/securesight-ai/AncientVoid/issues/1551)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix` — [PR #1556](https://github.com/securesight-ai/AncientVoid/pull/1556), gemergt als `23e16b80b`
