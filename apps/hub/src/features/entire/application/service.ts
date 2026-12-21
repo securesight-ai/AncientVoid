@@ -38,6 +38,8 @@ export interface EntireDeps {
   log?: (line: string) => void;
   /** Datei-/Prozess-I/O dieser Instanz — infrastructure liefert `createNodeEntireIo()`. */
   io: EntireIo;
+  /** Prozessumgebung der CLI-Aufrufe; gebunden in composition. */
+  env: NodeJS.ProcessEnv;
 }
 
 export interface EntireRepo {
@@ -213,7 +215,7 @@ export class EntireService {
         timeout,
         killSignal: "SIGKILL",
         maxBuffer: 4 * 1024 * 1024,
-        env: { ...process.env, NO_COLOR: "1", GIT_TERMINAL_PROMPT: "0" },
+        env: { ...this.deps.env, NO_COLOR: "1", GIT_TERMINAL_PROMPT: "0" },
       });
       stdout = out.stdout;
     } catch (err) {
