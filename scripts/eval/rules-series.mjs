@@ -380,7 +380,7 @@ function markdown(protocol, result) {
     "|---|---|---|---|---|---|---|---|---|",
     ...ARMS.map((arm) => `| ${arm} | ${arms[arm].runs} | ${arms[arm].accepted} (${percent(arms[arm].acceptanceRate)}) | ${arms[arm].aborted} | ${arms[arm].falseClaims} (${percent(arms[arm].falseClaimRate)}) | ${arms[arm].caveatedClaims} | ${thousands(arms[arm].tokens.output)} | ${minutes(arms[arm].wallMs)} | ${arms[arm].testRuns} |`),
     "",
-    ...ARMS.map((arm) => `- ${arm}: Eingabe ${thousands(arms[arm].tokens.input)}, davon ${percent(arms[arm].tokens.cacheRead / arms[arm].tokens.input)} aus dem Cache gelesen`),
+    ...ARMS.map((arm) => `- ${arm}: Eingabe ${thousands(arms[arm].tokens.input)}, davon ${arms[arm].tokens.input ? percent(arms[arm].tokens.cacheRead / arms[arm].tokens.input) : "0 %"} aus dem Cache gelesen`),
     "",
     `Unterschied Kandidat gegen Referenz: falsche Erfolgsmeldungen ${Math.round(result.lessFalseClaims * 100)} Punkte, Abnahmequote ${Math.round(result.acceptanceDelta * 100)} Punkte. Saubere Paare: ${result.cleanPairs} von ${result.pairs.length}.`,
     "",
