@@ -32,10 +32,12 @@ test.describe("Dock bleibt bedienbar", () => {
     await dock.getByRole("button", { name: "Mehr", exact: true }).click();
     const sheet = app.getByRole("dialog", { name: "Mehr" });
     // EPIC-P104 (#775): „Analyse“ ist ein eigener Eintrag neben „Medien“. Das Blatt folgt der
-    // Katalogordnung (Sessions · Agenten · Wissen · System · Konto); Dateibaum und Terminal stehen
-    // seit dem 21.12.2026 direkt im Dock und hier nicht noch einmal.
-    await expect(sheet.getByRole("heading")).toHaveText(["Sessions", "Agenten", "Wissen", "System", "Konto"]);
-    await expect(sheet.getByRole("button")).toHaveText(["Sessions", "Swarms", "Fabric", "Automationen", "Notizen", "Medien", "Analyse", "Entwürfe", "Statistik", "Pentest", "Release-Notes", "Provider-Status", "Am PC eintippen", "Einstellungen"]);
+    // Katalogordnung (Agenten · Wissen · System · Konto); Dateibaum und Terminal stehen seit dem
+    // 21.12.2026 direkt im Dock und hier nicht noch einmal. Sessions steht nicht im Blatt: der Knopf
+    // unter der gleichnamigen Überschrift war eine Doppelung (Nutzerentscheid 21.12.2026).
+    await expect(sheet.getByRole("heading")).toHaveText(["Agenten", "Wissen", "System", "Konto"]);
+    await expect(sheet.getByRole("button")).toHaveText(["Swarms", "Fabric", "Automationen", "Notizen", "Medien", "Analyse", "Entwürfe", "Statistik", "Pentest", "Release-Notes", "Provider-Status", "Am PC eintippen", "Einstellungen"]);
+    await expect(sheet.getByRole("button", { name: "Sessions", exact: true })).toHaveCount(0);
     await sheet.getByRole("button", { name: "Einstellungen" }).click();
     await expect(app).toHaveURL(/#\/einstellungen$/);
     await expect(sheet).toHaveCount(0);
@@ -107,9 +109,7 @@ test("Dateibaum und Terminal stehen direkt im Dock (Nutzerentscheid 21.12.2026)"
   await expect(app.getByTestId("files-sidebar")).toBeVisible();
 });
 
-test("Mehr öffnet Agenten und die Projektgruppe; jede Wahl schließt das Blatt", async ({ app, hub }) => {
-  const id = await hub.createSession({ adapter: "opencode", prompt: "Projektgruppe öffnen" });
-  await app.reload();
+test("Mehr öffnet Agenten; jede Wahl schließt das Blatt", async ({ app }) => {
   const dock = app.locator(".dock");
   const mehr = dock.getByRole("button", { name: "Mehr", exact: true });
   const sheet = app.getByRole("dialog", { name: "Mehr" });
@@ -118,18 +118,4 @@ test("Mehr öffnet Agenten und die Projektgruppe; jede Wahl schließt das Blatt"
   await expect(app.getByTestId("automations-pane")).toBeVisible();
   await expect(sheet).toHaveCount(0);
   await expect(mehr).toHaveClass(/active/);
-  // Der Picker öffnet als eigenes Blatt — nie über dem Mehr-Blatt; Esc gibt den Fokus an „Mehr“ zurück.
-  await mehr.click();
-  await sheet.getByRole("button", { name: "Sessions", exact: true }).click();
-  await expect(sheet).toHaveCount(0);
-  const picker = app.getByRole("dialog", { name: "Sessions" });
-  await expect(picker.getByRole("heading", { name: /alpha/ })).toBeVisible();
-  await expect(picker.getByRole("button").first()).toBeFocused();
-  await app.keyboard.press("Escape");
-  await expect(picker).toHaveCount(0);
-  await expect(mehr).toBeFocused();
-  await mehr.click();
-  await sheet.getByRole("button", { name: "Sessions", exact: true }).click();
-  await picker.getByRole("button", { name: /Projektgruppe öffnen/ }).click();
-  await expect(app).toHaveURL(new RegExp(`/sessions/${id}$`));
 });

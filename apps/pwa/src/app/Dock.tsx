@@ -13,9 +13,13 @@ import { tApp } from "./i18n.ts";
 
 /**
  * Nutzerentscheid 21.12.2026: Am Handy stehen Start · Dateibaum · ＋ · Terminal · Mehr in der
- * Leiste (vorher T103.4: Start · Sessions · ＋ · Agenten · Mehr). Alles Übrige liegt einen Tipp
- * weiter im Blatt „Mehr“, in Katalogordnung; am PC (Leiste links, 21-icon-rail.css) stehen die
- * Ziele weiterhin einzeln, dort gibt es kein „Mehr“. „approvals“ wird aus der Übersicht erreicht.
+ * Leiste (vorher T103.4: Start · Sessions · ＋ · Agenten · Mehr). Agenten, Wissen, System und
+ * Konto liegen einen Tipp weiter im Blatt „Mehr“, in Katalogordnung. Die nach Projekt gruppierte
+ * Liste „Sessions“ steht am Handy nirgends mehr — ihr Knopf unter der gleichnamigen Überschrift
+ * im Blatt war eine Doppelung (zweiter Nutzerentscheid 21.12.2026); am Handy bleiben die Sessions
+ * über die Übersicht (Start) mit ihrem Filterfeld erreichbar, am PC steht der Knopf in der Leiste.
+ * Am PC (Leiste links, 21-icon-rail.css) stehen
+ * die Ziele weiterhin einzeln, dort gibt es kein „Mehr“. „approvals“ wird aus der Übersicht erreicht.
  * `active` hebt nie etwas hervor, solange eine Seite offen ist, die kein Dock-Ziel ist.
  */
 const MORE = ["agents", "knowledge", "system", "account"] as const;
@@ -83,15 +87,6 @@ export function GlobalDock({ active, onNavigate, onSessions }: {
       </button>
       {more && (
         <Sheet open onClose={() => setMore(false)} label={tApp("dock.more")} class="more-sheet">
-            {/* Sessions ist die nach Projekt gruppierte Liste (kein Routenziel); der Picker öffnet als
-                eigenes Blatt — das Mehr-Blatt schließt zuerst, damit nie zwei Blätter übereinanderstehen. */}
-            <section class="more-area">
-              <h3>{areaLabels.sessions}</h3>
-              <button class="more-item" type="button" aria-haspopup="dialog" onClick={() => { setMore(false); onSessions(); }}>
-                <TabIcon name="chat" />
-                <span>{areaLabels.sessions}</span>
-              </button>
-            </section>
             {MORE.map((area) => {
               const pages = pagesOf(area).filter((p) => !IN_DOCK.includes(p) && (p === "settings" || !prefs.hidden.includes(p)));
               return pages.length > 0 && <section key={area} class="more-area">

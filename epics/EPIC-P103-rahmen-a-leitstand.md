@@ -85,6 +85,13 @@ Agenten · Wissen · System · Konto); was direkt im Dock steht, wiederholt das
 Blatt nicht. Die PC-Leiste ist unverändert. Specs `dock-visibility.spec.ts`,
 `navigation.spec.ts`, `terminal.spec.ts`.
 
+**Zweiter Nachtrag 21.12.2026 (Nutzerentscheid):** Der Sessions-Knopf steht
+nicht mehr im Mehr-Blatt — unter der gleichnamigen Gruppen-Überschrift war er
+eine Doppelung. Das Blatt führt am Handy vier Bereiche (Agenten · Wissen ·
+System · Konto). Die nach Projekt gruppierte Liste „Sessions“ bleibt in der
+PC-Leiste; am Handy sind die Sessions über die Übersicht (Start) mit ihrem
+Filterfeld erreichbar.
+
 ### 3.2 Kopf und Status-Pille
 
 Kopf: Marke · Suche/Befehl (Strg K; am Handy die Lupe) · **eine Status-Pille**
@@ -245,7 +252,8 @@ Stand 16.12.2026, lokal geprüft. Merge und CI je PR nachhalten.
   Agenten · Mehr); „Neue Session“ steht je Breite genau einmal.
   *Nachtrag 21.12.2026:* fünf Ziele bleiben — Start · Dateibaum · ＋ ·
   Terminal · Mehr (§3.1); die fünf Bereiche in Katalogordnung zeigt am Handy
-  seitdem das Mehr-Sheet, im Dock nur noch Start.
+  seitdem das Mehr-Sheet, im Dock nur noch Start. Zweiter Nachtrag: „Sessions“
+  entfällt im Blatt, das vier Bereiche führt (§3.1).
 - **AC-P103-3:** Der Hub-Zustand steht an genau einer Stelle (Status-Pille);
   die PC-Statusleiste ist entfernt, ihr Inhalt ist in der geöffneten Pille.
 - **AC-P103-4:** Swarms und Fabric haben verschiedene Icons in Leiste, Dock und
