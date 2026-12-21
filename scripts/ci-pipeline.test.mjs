@@ -505,6 +505,12 @@ describe("workflow routing and permissions", () => {
     expect(workflow("pipeline-sync").jobs.sync.permissions).toEqual({ contents: "write" });
     expect(workflow("nightly-bugs").on.workflow_run.workflows).toContain("pipeline-sync");
   });
+  it("merges through the automerge gate with write access to issues (BUG-0434)", () => {
+    // GitHub closes a linked issue as the account that merges. The gate merges with GITHUB_TOKEN;
+    // without `issues: write` the closing silently does not happen — seen five times (#1322, #1344,
+    // #1533, #1551, #1570), while every merge by a user account closed the issue within two seconds.
+    expect(workflow("automerge").permissions["issues"]).toBe("write");
+  });
   it("runs the close step on green runs from trusted main code within the serialized group", () => {
     const bugs = workflow("nightly-bugs");
     expect(bugs.concurrency.group).toBe("nightly-bugs");

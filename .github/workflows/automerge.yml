@@ -21,6 +21,9 @@ permissions:
   contents: write
   pull-requests: write
   checks: read
+  # BUG-0434: GitHub schließt eine verknüpfte Issue („Fixes #n“) als das Konto, das merged. Dem
+  # Wächter-Token fehlte dieses Recht — fünf Issues blieben nach dem Merge offen, ohne Meldung.
+  issues: write
 concurrency:
   group: automerge-${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha }}
   cancel-in-progress: false
