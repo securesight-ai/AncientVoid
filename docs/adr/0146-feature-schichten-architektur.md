@@ -213,3 +213,16 @@ prüfbar macht:
   (BUG-0405: Entwürfe, Tail-Kopien, Review-Ausgang, API-Cache).
 - Nicht Teil dieses Nachtrags: `app/api.ts` (`hubApi`) bleibt der Sammelpunkt der App-Ebene und
   nutzt den Zugang der App.
+
+## Nachtrag 21.12.2026 (EPIC-P112 T112.128: Bausteine im Konstruktor)
+
+Ein Objekt ist nach seinem Konstruktor vollständig. `check:architektur` meldet deshalb in `application/`,
+`composition/` und den Feature-Türen zusätzlich:
+
+- **Nachfüllfeld:** eine Klasseneigenschaft mit `!` (`queries!: SessionQueries`). Der Compiler glaubt dann an einen
+  Wert, den erst jemand nachträgt.
+- **Nachinjektion** auch dann, wenn eine importierte Klasse zugewiesen wird (`rt.queries = new SessionQueries(…)`).
+  Eingebaute Klassen wie `Date`, `Map` oder `AbortController` sind Daten und bleiben erlaubt.
+
+Brauchen sich zwei Bausteine gegenseitig, bekommt einer den anderen als Funktion, die ihn erst beim Aufruf liest
+(`composition/session-kernel-calls.ts`). Ein Zugriff während des Aufbaus scheitert sofort.

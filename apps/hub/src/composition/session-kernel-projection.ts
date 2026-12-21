@@ -1,0 +1,80 @@
+/** EPIC-P112 T112.128 — Abfragen, Ereignisstrom, Meldungen, Artefakte, Titel und der Zug des Sessions-Kerns. */
+import { SessionArtifacts } from "../features/sessions/application/session-artifacts.ts";
+import { SessionEmit } from "../features/sessions/application/session-emit.ts";
+import { SessionMetrics } from "../features/sessions/application/session-metrics.ts";
+import { SessionNotifications } from "../features/sessions/application/session-notifications.ts";
+import { SessionQueries } from "../features/sessions/application/session-queries.ts";
+import type { SessionRuntimeHost } from "../features/sessions/application/session-runtime.ts";
+import { SessionTitles } from "../features/sessions/application/session-titles.ts";
+import { SessionTurn } from "../features/sessions/application/session-turn.ts";
+import type { SessionsOptions } from "../features/sessions/application/sessions-options.ts";
+import type { SessionKernelCalls } from "./session-kernel-calls.ts";
+import type { SessionKernelControl } from "./session-kernel-control.ts";
+import type { SessionKernelPorts } from "./session-kernel-ports.ts";
+
+export function wireSessionProjection(k: SessionKernelPorts, calls: SessionKernelCalls, host: SessionRuntimeHost, control: SessionKernelControl, opts: SessionsOptions) {
+  const { store, repo, logger, metrics, collaborators, artifacts } = k;
+  const { live, usageByAdapter } = k.state;
+  const { get, list, persist, emitSystem, emitEvents, setStatus } = calls;
+
+  const queries = new SessionQueries({
+    repo, live, store, usageByAdapter,
+    runner: k.runner,
+    worktrees: k.worktrees,
+    turnMetricStore: k.turnMetricStore,
+    runs: collaborators.runs,
+    discovery: collaborators.discovery,
+    pathExists: opts.pathExists,
+  });
+  const notificationsUC = new SessionNotifications({
+    notifications: k.notifications,
+    collaborators, logger, store, emitSystem,
+    sessionExists: (sessionId) => get(sessionId) !== undefined,
+    signale: k.state.signale,
+    reportingSinks: opts.reportingSinks ?? [],
+    sessionSummary: opts.sessionSummary,
+  });
+  if (opts.notifier) {
+    const n = opts.notifier;
+    notificationsUC.onNotification(typeof n === "function" ? n : (msg) => n.notify(msg));
+  }
+  const metricsUC = new SessionMetrics({
+    repo, store, live, collaborators, list, get, emitSystem,
+    recordingEvaluations: k.state.recordingEvaluations,
+    openStopped: calls.openStopped,
+  });
+  const artifactsUC = new SessionArtifacts({ artifacts, live, store, collaborators, get, emitSystem, workdirOf: calls.workdirOf, appendCold: calls.appendCold });
+  const titlesUC = new SessionTitles({ titleModel: opts.aiTitles ?? undefined, store, persist, emitSystem, loggerWarn: (msg, fields) => logger.warn(msg, fields) });
+
+  const emitUC = new SessionEmit({
+    store, repo, logger, metrics, usageByAdapter, artifacts, notificationsUC, artifactsUC, titlesUC,
+    rules: control.rules,
+    budget: control.budget,
+    redactEvent: k.redactEvent,
+    accessNotices: k.access && collaborators.access.notices({ file: k.access.file, told: (sessionId, kind, name) => k.notifications.told(sessionId, kind, name) }),
+    operationStore: k.operationStore,
+    workspaceApprovals: k.workspaceApprovals,
+    approvals: k.approvals,
+    recordTurnMetrics: (sessionId) => queries.recordTurnMetrics(sessionId),
+    failWorkspace: (session, manifestHash, baseSha, failure) => host.failWorkspace(session, manifestHash, baseSha, failure),
+    gebeInferenzFrei: (session) => host.gebeInferenzFrei(session),
+    scheduleDrain: (id) => host.scheduleDrain(id),
+  });
+  const turnUC = new SessionTurn({
+    logger, store, persist, emitEvents, emitSystem, setStatus,
+    runner: k.runner,
+    tools: control.tools,
+    automaticCompaction: k.automaticCompaction,
+    injectedMakeContext: opts.makeContext,
+    shuttingDown: () => k.state.shuttingDown,
+    activityTracker: control.activityTracker,
+    interruption: control.interruption,
+    handleEmitFailure: (session, event, err) => emitUC.handleEmitFailure(session, event, err),
+    publishFrame: (session, frame) => host.events.publishFrame(session, frame),
+    canDrain: (session) => host.canDrain(session),
+    scheduleDrain: (id) => host.scheduleDrain(id),
+    getSteerUC: () => host.steerUC,
+  });
+
+  return { queries, notificationsUC, metricsUC, artifactsUC, titlesUC, emitUC, turnUC };
+}

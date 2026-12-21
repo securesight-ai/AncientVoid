@@ -7,9 +7,9 @@ import { SessionEvents } from "../features/sessions/application/session-events.t
 import { SessionLifecycle } from "../features/sessions/application/session-lifecycle.ts";
 import { SessionRecoveryOps } from "../features/sessions/application/recover-sessions.ts";
 import { SessionSteering } from "../features/sessions/application/steer-session.ts";
-import { SessionRuntime, type SessionRuntimeHost } from "../features/sessions/application/session-runtime.ts";
-import { bootstrapSessionRuntime } from "../features/sessions/application/session-runtime-bootstrap.ts";
+import type { SessionRuntimeHost } from "../features/sessions/application/session-runtime.ts";
 import { actorKind } from "@ancientvoid/contracts";
+import { buildSessionKernel } from "./session-kernel.ts";
 import { wireSessionWorkspace } from "./session-workspace.ts";
 import { wireSessionDelivery } from "./session-delivery.ts";
 
@@ -21,7 +21,7 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     get queueFlow() { return queueFlow; },
     runHeartbeat: () => heartbeatUC.run(),
     automaticResume: (s) => resume.automaticResume(s),
-    dispatchDigest: (s) => rt.notificationsUC.dispatchDigest(s),
+    dispatchDigest: (s) => projection.notificationsUC.dispatchDigest(s),
     inferenzEndpoint: (s) => queueFlow.inferenzEndpoint(s),
     scheduleDrain: (id) => queueFlow.scheduleDrain(id),
     parkFor: (s, r, a) => halt.parkFor(s, r as SessionRecordContract["parkReason"], a),
@@ -41,12 +41,12 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     canDrain: (s) => queueFlow.canDrain(s),
     gebeInferenzFrei: (s) => queueFlow.gebeInferenzFrei(s),
   };
-  const rt = new SessionRuntime(host);
-  bootstrapSessionRuntime(rt, opts);
+  const kernel = buildSessionKernel(host, opts);
+  const { rt, k, control, projection } = kernel;
 
-  const ports = wireSessionWorkspace(rt, opts);
+  const ports = wireSessionWorkspace(kernel, opts);
   const { workspace, open, halt } = ports;
-  const { resume, recoverUC, heartbeatUC, steer, queueFlow } = wireSessionDelivery(rt, opts, ports);
+  const { resume, recoverUC, heartbeatUC, steer, queueFlow } = wireSessionDelivery(kernel, opts, ports);
   const lifecycleUC = new SessionLifecycle({
     create: (s, a, o) => workspace.startUC.create(s, a, o),
     delete: (id, a) => workspace.archiveUC.delete(id, a),
@@ -66,16 +66,16 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     unqueue: (id, qid, a) => queueFlow.unqueue(id, qid, a),
     editQueued: (id, qid, p, a, o) => queueFlow.editQueued(id, qid, p, a, o),
   });
-  const approvalsUC = new SessionApprovals({ flow: rt.flow, budget: rt.budget, tools: () => rt.tools });
+  const approvalsUC = new SessionApprovals({ flow: control.flow, budget: control.budget, tools: () => control.tools });
   const eventsUC = new SessionEvents({
     openStopped: (id) => open.openStopped(id),
-    liveGet: (id) => rt.live.get(id),
+    liveGet: (id) => k.state.live.get(id),
     sessionExists: (id) => rt.get(id) !== undefined,
     emitEvents: (s, e) => rt.emitEvents(s, e),
     storeNotification: (id, d, a) => rt.storeNotification(id, d, a),
-    logger: rt.logger, metrics: rt.metrics,
-    frameSubscribers: rt.frameSubscribers,
-    notificationListeners: rt.notificationListeners,
+    logger: k.logger, metrics: k.metrics,
+    frameSubscribers: k.state.frameSubscribers,
+    notificationListeners: projection.notificationsUC.listeners,
   });
   const recoveryUC = new SessionRecoveryOps({
     recoverAll: () => recoverUC.recoverAll(),
@@ -84,8 +84,8 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
   });
 
   const facade: SessionsFacade = {
-    sessionRulesView: () => rt.rules.view(),
-    setProgressProjects: (projects) => rt.rules.setProjects(projects),
+    sessionRulesView: () => control.rules.view(),
+    setProgressProjects: (projects) => control.rules.setProjects(projects),
     resume: (id, a, release) => lifecycleUC.resume.execute(id, a, release),
     repair: (id, a) => lifecycleUC.repair.execute(id, a),
     park: (id, a) => lifecycleUC.park.execute(id, a),
@@ -118,7 +118,7 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
       const title = await rt.requestFocusTitle(sessionId);
       if (!title) throw new Error("Kein Fokusvorschlag verfügbar");
       return queueFlow.chainWork(sessionId, async () => {
-        const live = rt.live.get(sessionId) ?? open.openStopped(sessionId);
+        const live = k.state.live.get(sessionId) ?? open.openStopped(sessionId);
         const record = live?.record ?? rt.require(sessionId);
         if (JSON.stringify(record.focus ?? null) !== currentFocus) {
           throw new Error("Der Fokus wurde während der Anfrage geändert.");

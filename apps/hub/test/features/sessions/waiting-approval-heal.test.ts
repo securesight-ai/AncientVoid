@@ -46,7 +46,6 @@ const waitFor = async (check: () => boolean, ms = 3000) => {
   }
   throw new Error("waitFor");
 };
-type Internals = { live: Map<string, { record: { status: string } }> };
 
 describe("BUG-0048 waiting_approval ohne offene Freigabe", () => {
   it("geht bei Aktivität des Providers zurück auf working", async () => {
@@ -61,7 +60,7 @@ describe("BUG-0048 waiting_approval ohne offene Freigabe", () => {
                                         });
     try {
       const rec = await sessions.create({ adapter: "talky", project: dir });
-      (sessions as unknown as Internals).live.get(rec.id)!.record.status = "waiting_approval"; // wie nach einem Neustart mitten in einer Freigabe
+      sessions.openStopped(rec.id)!.record.status = "waiting_approval"; // wie nach einem Neustart mitten in einer Freigabe
       ctxs.get(rec.id)!.emit({ type: "assistant", summary: "weiter gehts", payload: { text: "weiter gehts" } });
       await waitFor(() => sessions.get(rec.id)?.status === "working");
     } finally {
@@ -83,7 +82,7 @@ describe("BUG-0048 waiting_approval ohne offene Freigabe", () => {
     });
     try {
       const rec = await sessions.create({ adapter: "talky", project: dir });
-      const asked = await (sessions as unknown as { tools: { request(id: string, r: unknown): Promise<{ ok: boolean }> } }).tools.request(rec.id, { toolName: "Bash", input: { command: "ls" } });
+      const asked = await sessions.requestToolPermission(rec.id, { toolName: "Bash", input: { command: "ls" } });
       expect(asked.ok).toBe(true);
       expect(sessions.get(rec.id)?.status).toBe("waiting_approval");
       ctxs.get(rec.id)!.emit({ type: "assistant", summary: "parallele Ausgabe", payload: { text: "parallele Ausgabe" } });
@@ -107,7 +106,7 @@ describe("BUG-0048 waiting_approval ohne offene Freigabe", () => {
                                     workers: new ProcessRunner(),
                                   });
     const rec = await s1.create({ adapter: "talky", project: dir });
-    (s1 as unknown as Internals).live.get(rec.id)!.record.status = "waiting_approval";
+    s1.openStopped(rec.id)!.record.status = "waiting_approval";
     await s1.setMeta(rec.id, { pinned: false }); // schreibt den Zustand in die Datenbank
     await s1.shutdown({ keepWorkers: true });
 
