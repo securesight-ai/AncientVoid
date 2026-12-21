@@ -210,6 +210,20 @@ Stand 21.12.2026 (Go des Eigentümers für alle drei Repos; Kästchen bleiben of
 
 **Stufe 3 — Kanäle (nach Go für stable: M1)**
 
+Stand 21.12.2026 (Go des Eigentümers; Stufe 1 und 2 siehe oben):
+
+- T116.3: Basis-Tag `v0.1.0` auf `e7705887` gesetzt — dem Stand, den der Hub am 21.12. auslieferte (`version.json`: `dirty: false`).
+  `release:version` rechnet seither gegen ihn; durch eine verlorene Zeile in `packages/contracts/src/fabric/observability.ts`
+  (geänderter Feldtyp) liefert es 1.0.0 (Verfeinerung der Wächter-Regel: [PR #1555](https://github.com/securesight-ai/AncientVoid/pull/1555)).
+- T116.10: `scripts/release/compat.mjs` prüft VoidWarden (Pin, Wächter-Dateien) und Echoes (Tour-Protokoll) und schreibt
+  `compat.json`; Echoes ohne Lesezugriff ist „nicht geprüft“. Offen: der nächtliche Demo-Import zieht noch nicht ins Echoes-Repo.
+- T116.11 abgehakt (`preview` durch `release-artifact`, `beta` durch `release-promote`, Rollback-Skript).
+  Live belegt: `preview` = `main@1743565d1456`, `beta` = `v1.0.0-rc.1` (Verträglichkeit grün, Echoes ausdrücklich angenommen,
+  weil das Secret `ECHOES_READ_TOKEN` fehlt).
+- T116.12: Environment `release-stable` (Freigeber `SiLenTTz`, nur `main`) und der `stable`-Pfad stehen; ein Lauf wartet auf die Freigabe,
+  `stable` zeigt unverändert auf nichts (AC-P116-8 belegt, solange die Freigabe fehlt). Offen: Rollback-Probe am Wegwerf-Hub.
+- T116.13/T116.14: erste gemeinsame Beförderung und Retro stehen nach der Freigabe aus.
+
 - [x] **T116.11** Zeiger `preview` und `beta` als Teil des Build-Workflows; Beleg: https://github.com/securesight-ai/AncientVoid/pull/1557 @1743565d14569f688e4e04a4b57e565ce75e05a4
   Rollback-Skript (Zeiger zurück, Anzeige des Grundes).
 - [ ] **T116.12** `stable` über Environment `release-stable`; Runbook-Abschnitt
