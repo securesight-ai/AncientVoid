@@ -22,7 +22,7 @@ import type { AttachmentApi } from "../features/attachments/application/api.ts";
 import type { DesktopFacade } from "../features/desktop/application/api.ts";
 import type { AccessInventorySource, AccessStateSource } from "../features/access/application/ports.ts";
 import type { SessionAuth } from "../shared/session/index.ts";
-import type { TeamPairingService } from "../features/team/presentation/team-pairing-service.ts";
+import type { TeamPairingService } from "../features/team/index.ts";
 import type { ScanService } from "../features/scan/index.ts";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import type { AuthOptions } from "../shared/session/auth.ts";

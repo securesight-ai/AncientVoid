@@ -23,7 +23,7 @@ import {
 } from "node:fs";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
-import type { TeamIo, TeamKey } from "../application/ports.ts";
+import type { TeamClock, TeamIo, TeamKey } from "../application/ports.ts";
 
 function asBuffer(data: Uint8Array | string): Buffer {
   return typeof data === "string" ? Buffer.from(data, "utf8") : Buffer.from(data);
@@ -78,4 +78,8 @@ export function createNodeTeamIo(): TeamIo {
     },
     lookupAll: (host) => lookup(host, { all: true, verbatim: true }),
   };
+}
+
+export function createNodeTeamClock(): TeamClock {
+  return { now: Date.now, sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)) };
 }

@@ -1,3 +1,4 @@
+import type { TeamPeerPin } from "@ancientvoid/contracts";
 import type { KeyObject } from "node:crypto";
 
 // EPIC-P112 T112.26: node:crypto/fs/net/dns hinter TeamIo (infrastructure).
@@ -37,4 +38,21 @@ export interface TeamIo {
 
   isIP(host: string): 0 | 4 | 6;
   lookupAll(host: string): Promise<{ address: string; family: number }[]>;
+}
+
+/** Pin-Datei `data/teams/pins.json` (K7: atomar via tmp+rename); die Regel, wann gepinnt wird, bleibt im Ablauf. */
+export interface TeamPinsFile {
+  v: 1;
+  teams: { teamId: string; label: string; members: TeamPeerPin[] }[];
+}
+
+export interface TeamPins {
+  read(): TeamPinsFile;
+  write(file: TeamPinsFile): void;
+}
+
+/** Wanduhr und Timer — der Ablauf bleibt ohne echte Zeit prüfbar. */
+export interface TeamClock {
+  now(): number;
+  sleep(ms: number): Promise<void>;
 }
