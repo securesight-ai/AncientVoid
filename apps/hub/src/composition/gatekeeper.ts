@@ -46,11 +46,11 @@ export async function wireGatekeeper(input: WireGatekeeperInput): Promise<Gateke
 export async function wireAssistantModel(input: {
   assistant: { url: string; model: string; apiKeyFile?: string | undefined } | undefined;
   pforte: ModellPforte | null;
-}): Promise<{ url: string; model: string; apiKey?: string; pforte?: ModellPforte } | undefined> {
+}): Promise<{ url: string; model: string; apiKey?: string; fetch: typeof fetch; pforte?: ModellPforte } | undefined> {
   const { assistant, pforte } = input;
   if (!assistant) return undefined;
   const apiKey = assistant.apiKeyFile
     ? (await readFile(resolve(assistant.apiKeyFile.replace(/^~(?=\/)/, homedir())), "utf8").catch(() => "")).split("\n")[0]?.trim()
     : undefined;
-  return { url: assistant.url, model: assistant.model, ...(apiKey ? { apiKey } : {}), ...(pforte ? { pforte } : {}) };
+  return { url: assistant.url, model: assistant.model, fetch: (input, init) => fetch(input, init), ...(apiKey ? { apiKey } : {}), ...(pforte ? { pforte } : {}) };
 }
