@@ -1,6 +1,7 @@
 /**
  * Composition: Feature-Routen (Workspace, Sessions, VCS, Forge, Mockups, Browser, Geräte, Medien, Terminal, Fleet …) (aus app.ts gelöst, EPIC-P106 T106.67).
  */
+import { sideAutomationsFor } from "./side-status-automations.ts";
 import { HUB_VERSION } from "./hub-version.ts";
 import type { LiveDeps } from "./app-deps.ts";
 import { registerUnavailableRoutes, UNAVAILABLE_ROUTES } from "./disabled/unavailable-routes.ts";
@@ -47,7 +48,7 @@ export function registerFeatureRoutes(app: FastifyInstance, deps: LiveDeps, w: A
   workspace.registerMainSyncRoutes(app, { projectRoots, sessions, callerLabel });
   // T112.116: an den `deps:`-Stellen nur der Ausschnitt, den das Feature deklariert — nie der ganze Sack.
   const sessionsDeps: RouteDepsVon<SessionsFeature["registerRoutes"]> = { db: deps.db, ...(deps.attachments ? { attachments: deps.attachments } : {}), ...(deps.settings ? { settings: deps.settings } : {}) };
-  sessionsFeature.registerRoutes(app, { sessionDiff: gitSessionDiff, deps: sessionsDeps, sessions, projectRoots, hostId, catalogRootFor: skills.catalogRootFor, callerLabel, withAttachCmd, loops }, deps.claudeLive ? { pcLive: deps.claudeLive } : {});
+  sessionsFeature.registerRoutes(app, { sessionDiff: gitSessionDiff, deps: sessionsDeps, sessions, projectRoots, hostId, catalogRootFor: skills.catalogRootFor, callerLabel, withAttachCmd, loops }, { ...(deps.claudeLive ? { pcLive: deps.claudeLive } : {}), sideAutomations: sideAutomationsFor(() => deps.automations?.list() ?? []) });
   wireVcs().registerRoutes(app, {
     projectTarget,
     forgeLinked: (sessionId) => Boolean(routeDeps.forge?.store.getLink(sessionId)),

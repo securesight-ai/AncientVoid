@@ -13,6 +13,7 @@ import { internalArgsRefusal } from "../domain/technical-target.ts";
 import type { SessionsRouteDeps } from "./route-deps.ts";
 import { registerSessionMutateRoutes } from "./session-mutate.routes.ts";
 import { registerSessionSteerRoutes } from "./session-steer.routes.ts";
+import { sideStatusOf, type SideAutomationsLookup } from "./side-status.ts";
 
 type EnsureProjectDir = (projectPath: string, roots: readonly string[]) => Promise<{ created: boolean; path: string }>;
 
@@ -22,6 +23,7 @@ export function registerSessionsRoutes(
   api: SessionsApi,
   ctx: SessionsRouteDeps,
   pcLive: PcLiveLookup | undefined,
+  sideAutomations: SideAutomationsLookup | undefined,
   projectPolicy: { isProjectPathAllowed: ProjectPathGuard; ensureProjectDir: EnsureProjectDir; drafts: DraftRepository },
 ): void {
   const { isProjectPathAllowed, ensureProjectDir } = projectPolicy;
@@ -32,7 +34,10 @@ export function registerSessionsRoutes(
   }
   const { projectRoots, hostId, catalogRootFor, callerLabel, withAttachCmd, sessionDiff } = ctx;
 
-  app.get("/api/sessions", async () => Promise.all(api.list().map((session) => withAttachCmd(session))));
+  app.get("/api/sessions", async () => {
+    const all = api.list();
+    return Promise.all(all.map(async (session) => ({ ...(await withAttachCmd(session)), sideStatus: sideStatusOf(api, session, sideAutomations, all) })));
+  });
   app.post("/api/sessions/:id/activity", async (req, reply) => {
     const parsed = ActivityReport.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: "invalid activity" });
@@ -51,7 +56,7 @@ export function registerSessionsRoutes(
     const session = api.get(id);
     if (!session) return reply.code(404).send({ error: "unknown session" });
     const originIntent = await api.sessionOrigin(session);
-    return { ...(await withAttachCmd(session)), originIntent, openActivities: api.openActivities(id) };
+    return { ...(await withAttachCmd(session)), originIntent, openActivities: api.openActivities(id), sideStatus: sideStatusOf(api, session, sideAutomations, api.list()) };
   });
 
   app.post("/api/sessions", async (req, reply) => {

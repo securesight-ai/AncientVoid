@@ -124,3 +124,121 @@
 .session-card .row > .status {
   flex: none;
 }
+
+/* EPIC-P100 T100.4 / ADR-0157: Nebenstatus. Ergänzen den Hauptstatus, ersetzen ihn nie.
+ * Farbe, Form und Wort tragen je allein (P43, AC-P100-6):
+ *   background  --side-background  Raute            Task im Hintergrund
+ *   subagents   --side-subagents   Dreieck          Kind-Agenten
+ *   cron        --side-cron        offenes Quadrat  geplant */
+.side-marks {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  min-width: 0;
+}
+
+.side {
+  --side-color: var(--fg-faint);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--side-color);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.side-background {
+  --side-color: var(--side-background);
+}
+
+.side-subagents {
+  --side-color: var(--side-subagents);
+}
+
+.side-cron {
+  --side-color: var(--side-cron);
+}
+
+.side-mark {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  background: currentColor;
+}
+
+.side-background .side-mark {
+  transform: rotate(45deg) scale(0.85);
+}
+
+.side-subagents .side-mark {
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.side-cron .side-mark {
+  background: transparent;
+  border: 2px solid currentColor;
+  box-sizing: border-box;
+}
+
+@media (forced-colors: active) {
+  .side {
+    color: CanvasText;
+  }
+
+  .side-mark {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+
+  .side-cron .side-mark {
+    background: Canvas;
+    border-color: CanvasText;
+  }
+}
+
+.side-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* EPIC-P100 T100.5: Sektion „Nebenläufe“ im Session-Kopf. */
+.side-stories {
+  padding: 4px 12px;
+  font-size: var(--text-sm);
+}
+
+.side-stories summary {
+  cursor: pointer;
+  color: var(--fg-dim);
+  font-weight: 600;
+}
+
+.side-stories ul {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 4px;
+}
+
+.side-stories li {
+  flex-wrap: wrap;
+}
+
+.side-story-kind {
+  font-weight: 600;
+}
+
+.side-story-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--fg);
+  font-weight: 400;
+}
+
+.side-story-when {
+  font-weight: 400;
+}

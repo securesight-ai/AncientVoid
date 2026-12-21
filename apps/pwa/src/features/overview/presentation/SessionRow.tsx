@@ -9,6 +9,7 @@ import { decidableOnCard } from "../application/queue.ts";
 import { formatUsd, hostLabel } from "../domain/format.ts";
 import type { ContentHit } from "../domain/content-hits.ts";
 import { StatusDot } from "./StatusDot.tsx";
+import { SideMarks } from "./SideMarks.tsx";
 import { TabIcon } from "./TabIcon.tsx";
 import { tOverview } from "../i18n.ts";
 import { remoteHost } from "../../../shared/session/host.ts";
@@ -135,6 +136,7 @@ export function SessionRow({
           )}
           <StatusDot status={session.status} question={question} unseen={unseen} />
         </div>
+        <SideMarks side={session.sideStatus} />
         {session.originIntent && session.originIntent !== focus && (
           <div class="dim session-origin" title={session.originIntent}>
             {t("session.origin_intent", { text: session.originIntent })}
