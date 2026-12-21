@@ -34,9 +34,11 @@ export class SessionActivities {
         known.lastSeenAt = new Date().toISOString();
         return;
       }
-      const entry = { id, source, label: activity.label?.trim() || activity.id, startedAt: new Date().toISOString() };
+      const entry = { id, kind: activity.kind, source, label: activity.label?.trim() || activity.id, startedAt: new Date().toISOString() };
       session.activities.set(id, entry);
-      await this.host.emit(session, "session.activity_begin", { ...entry });
+      // Payload-`kind` ist die Ereignisart — die Art der Aktivität reist als `activityKind` (ADR-0157).
+      const { kind, ...rest } = entry;
+      await this.host.emit(session, "session.activity_begin", { ...rest, ...(kind ? { activityKind: kind } : {}) });
       if (session.record.status === "idle" || session.record.status === "error") await this.host.working(session);
       return;
     }
