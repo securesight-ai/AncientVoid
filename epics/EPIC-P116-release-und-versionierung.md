@@ -225,6 +225,9 @@ Stand 21.12.2026 (Go des Eigentümers; Stufe 1 und 2 siehe oben):
 - T116.11 abgehakt (`preview` durch `release-artifact`, `beta` durch `release-promote`, Rollback-Skript).
   Live belegt: `preview` = `main@1743565d1456`, `beta` = `v1.0.0-rc.1` (Verträglichkeit grün, Echoes ausdrücklich angenommen,
   weil das Secret `ECHOES_READ_TOKEN` fehlt).
+- 21.12.2026 abends: **`v1.0.0` ist stabil** (Freigabe im Environment `release-stable` nach ausdrücklichem Auftrag des Eigentümers; `stable` zeigt auf `v1.0.0`,
+  GitHub Release mit Manifest, `compat.json`, Hub-Paket). CI nur noch auf `release/**` (AncientVoid, VoidWarden; Ruleset `release-gate`), PR-Gate nach main und `nightly` bleiben.
+  VoidWarden: Pin `a23502aa`, README aktuell, `release-gate` verlangt `gate`, `main` gegen Löschen/Force-Push geschützt. Offen: Rollback-Probe (T116.12), Tarball (T116.8), Retro (T116.14).
 - T116.12: Environment `release-stable` (Freigeber `SiLenTTz`, nur `main`) und der `stable`-Pfad stehen; ein Lauf wartet auf die Freigabe,
   `stable` zeigt unverändert auf nichts (AC-P116-8 belegt, solange die Freigabe fehlt). Offen: Rollback-Probe am Wegwerf-Hub.
 - T116.13/T116.14: erste gemeinsame Beförderung und Retro stehen nach der Freigabe aus.
