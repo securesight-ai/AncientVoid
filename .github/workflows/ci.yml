@@ -99,7 +99,19 @@ jobs:
             echo "::endgroup::"
           done
           wait "$apt_pid" || { fehler=1; echo "::error::apt: System-Werkzeuge (tmux, ffmpeg, pdftotext, tesseract) nicht installierbar"; }
-          npm run test:fast -- --reporter=junit --reporter=default --outputFile=test-results/vitest-junit.xml > test-results/fast-tests.log 2>&1 &
+          # Abgespeckt bei normalen PRs nach main (Eigentümer, 21.12.2026): nur die Tests, die von geänderten Dateien
+          # erreichbar sind (`vitest --changed`; Änderung an package.json/Lockfile/Vitest-Config löst die ganze Suite aus).
+          # Alle Guards, Typecheck, Lint und Build laufen weiter. Die volle schnelle Suite läuft auf release/** und im
+          # `nightly`; ein PR, der sie braucht, trägt das Label `ci-voll`.
+          scope=""
+          if [ "${{ github.event_name }}" = pull_request ] && [ "${{ github.base_ref }}" = main ] \
+             && [ "${{ contains(github.event.pull_request.labels.*.name, 'ci-voll') }}" != true ]; then
+            scope="--changed origin/main --passWithNoTests"
+            echo "Testumfang: nur geänderte Bereiche ($scope)"
+          else
+            echo "Testumfang: volle schnelle Suite"
+          fi
+          npm run test:fast -- $scope --reporter=junit --reporter=default --outputFile=test-results/vitest-junit.xml > test-results/fast-tests.log 2>&1 &
           tests=$!
           echo "::group::pwa-build"
           npm -w @ancientvoid/pwa run build || { fehler=1; echo "::error::pwa-build ist rot"; }

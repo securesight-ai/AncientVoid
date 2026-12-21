@@ -341,3 +341,6 @@ Implementierung und Negativfälle stehen in `scripts/ci-pipeline.mjs` und
 Historische Fehler lassen sich per `gh workflow run nightly-bugs.yml -f run_id=<ID>`
 nacherfassen (z. B. nach einem Reporter-Ausfall). Es werden nur fehlgeschlagene
 `nightly`-/`pipeline-sync`-Läufe ausgewertet, keine PR-Workflows.
+
+## Abgespeckte PR-CI (seit 21.12.2026)
+PRs nach `main` fahren im Check `verify` alle Guards, Typecheck, Lint und den Build, aber nur die Tests, die von geänderten Dateien erreichbar sind (`vitest --changed origin/main`; geänderte `package.json`, Lockfile oder Vitest-Config lösen die ganze Suite aus). Die volle schnelle Suite läuft auf `release/**` und im `nightly`. Braucht ein PR sie trotzdem (Querschnitts-Umbau): Label `ci-voll` setzen und den Lauf neu starten.
