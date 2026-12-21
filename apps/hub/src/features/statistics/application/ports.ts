@@ -27,6 +27,17 @@ export interface StatsSwarmStore {
   list(): Swarm[];
 }
 
+// ADR-0002: eigene Hafen-Form der Flaeche, kein fremdes Feature-Import.
+export interface HubSwarm {
+  store: StatsSwarmStore;
+  ready: Promise<void>;
+}
+
+/** Uhr des Berichts-Caches (EPIC-P112 T112.138). */
+export interface StatsClock {
+  nowMs(): number;
+}
+
 import type { GateWaitInterval } from "./gate-wait.ts";
 
 /** Schnitt der Leseseite: ISO-Zeitstempel grenzen über `createdAt` ein. */
