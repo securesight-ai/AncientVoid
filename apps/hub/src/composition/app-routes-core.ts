@@ -8,7 +8,7 @@ import { registerPromptsRoutes } from "../features/prompts/index.ts";
 import { wireSystem } from "./system.ts";
 import { wirePrompts } from "./prompts.ts";
 import { registerDiscoveryRoutes } from "../features/discovery/presentation/discovery.routes.ts";
-import { defaultRunsIo, registerRunsRoutes } from "../features/runs/index.ts";
+import { wireRunsLauncher } from "./runs.ts";
 import { registerNotificationsRoutes } from "../features/notifications/presentation/notifications.routes.ts";
 import { registerIdentityRoutes } from "../features/identity/presentation/identity.routes.ts";
 import { registerApprovalsRoutes } from "../features/approvals/presentation/approvals.routes.ts";
@@ -65,7 +65,7 @@ export function registerCoreRoutes(app: FastifyInstance, deps: LiveDeps, w: AppW
   // Sessions/Handover/Compaction: features/sessions via sessionsFeature (T101.22)
   registerDiscoveryRoutes(app, { sessions, discoverySources: routeDeps.discoverySources });
   registerNotificationsRoutes(app, { sessions });
-  registerRunsRoutes(app, { sessions, dataDir: routeDeps.dataDir, io: defaultRunsIo() });
+  wireRunsLauncher({ dataDir: routeDeps.dataDir, log: (message, error) => app.log.error({ err: error }, message) }).registerRoutes(app, { sessions });
   registerIdentityRoutes(app, {
     tokens: routeDeps.tokens,
     callerLabel: callerLabel,
