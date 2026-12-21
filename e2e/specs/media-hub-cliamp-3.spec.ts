@@ -9,8 +9,10 @@ import { readCliampState, standIn } from "../support/stand-in.ts";
  */
 test.use({ hubOptions: { playerCommand: standIn("cliamp"), playerProtocol: 3 } });
 
-/** Was zuletzt auf der Leitung lag — die Attrappe schreibt es in ihre Zustandsdatei. */
-const letzterRuf = (hub: { root: string }) => readCliampState(hub).then((s) => s.lastCall);
+/** Ob ein Ruf auf der Leitung lag. Die Attrappe merkt sich die letzten acht: die Oberfläche ruft alle 2 s queue.list, eine einzige Zelle wäre gleich überschrieben. */
+async function rufGesehen(hub: { root: string }, ruf: unknown): Promise<void> {
+  await expect.poll(async () => (await readCliampState(hub)).rufe ?? []).toContainEqual(ruf);
+}
 
 test.describe("Medien-Hub gegen cliamp im Protokoll 3 (BUG-0437)", () => {
   test("Radio und Titelsuche zeigen Titel und Warteschlange; die Knöpfe sind frei, weil cliamp 3 die Methoden meldet", async ({ app, hub }) => {
@@ -30,10 +32,10 @@ test.describe("Medien-Hub gegen cliamp im Protokoll 3 (BUG-0437)", () => {
     await expect(app.locator(".media-player-status")).not.toContainText("kein Audioausgang");
     // Was die Knöpfe senden, sind die Methoden von 3 — `open` hat selbst gespielt (queue.add mit play).
     await transport.getByRole("button", { name: "Pause" }).click();
-    await expect.poll(() => letzterRuf(hub)).toEqual({ methode: "player.pause", params: {} });
+    await rufGesehen(hub, { methode: "player.pause", params: {} });
     await transport.locator("input[type=range]").fill("42");
     // Der Regler: sein Wert geht als dB — unter dem Namen, den cliamp 3 nimmt.
-    await expect.poll(() => letzterRuf(hub)).toEqual({ methode: "player.volume", params: { db: 42 } });
+    await rufGesehen(hub, { methode: "player.volume", params: { db: 42 } });
   });
 
   test("AC-P104-5 in 3: Paste — `open` spielt selbst, die Warteschlange erscheint live, der Mini-Schalter geht über player.toggle @desktop", async ({ app, hub }, info) => {
@@ -54,7 +56,7 @@ test.describe("Medien-Hub gegen cliamp im Protokoll 3 (BUG-0437)", () => {
     await expect(mini.getByRole("button", { name: "Pause" })).toBeVisible({ timeout: 10_000 });
     await mini.getByRole("button", { name: "Pause" }).click();
     await expect(mini.getByRole("button", { name: "Wiedergabe" })).toBeVisible({ timeout: 10_000 });
-    expect(await letzterRuf(hub)).toEqual({ methode: "player.toggle", params: {} });
+    await rufGesehen(hub, { methode: "player.toggle", params: {} });
     await app.getByRole("tab", { name: "Player" }).click();
     await expect(app.getByRole("listitem").filter({ hasText: "E2E Video" })).toBeVisible({ timeout: 10_000 });
   });

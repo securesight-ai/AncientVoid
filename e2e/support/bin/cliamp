@@ -123,8 +123,10 @@ if (argv[0] === "open") {
     if (op === "toggle") fehler3("unknown_method", 'unknown method "toggle": cliamp 3 uses player.toggle');
     if (![...new Set((s.caps ?? []).map((name) => METHODE_3[name] ?? name))].includes(op)) fehler3("unknown_method", `unknown method ${JSON.stringify(op)}: call capabilities for the list of methods`);
     const params = argv.includes("--params") ? JSON.parse(argv[argv.indexOf("--params") + 1] ?? "{}") : {};
-    // Was zuletzt auf der Leitung lag — die Specs lesen es aus der Zustandsdatei (lastCall).
+    // Was auf der Leitung lag — die Specs lesen es aus der Zustandsdatei: lastCall und die letzten acht.
+    // Ein Ring, weil die Oberfläche alle 2 s queue.list aufruft und eine einzige Zelle gleich überschreibt.
     s.lastCall = { methode: op, params };
+    s.rufe = [...(s.rufe ?? []), s.lastCall].slice(-8);
     if (op === "player.toggle") s.state = s.state === "playing" ? "paused" : "playing";
     if (op === "player.play") s.state = "playing";
     if (op === "player.pause") s.state = "paused";
