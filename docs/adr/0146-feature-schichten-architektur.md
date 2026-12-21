@@ -226,3 +226,32 @@ Ein Objekt ist nach seinem Konstruktor vollständig. `check:architektur` meldet 
 
 Brauchen sich zwei Bausteine gegenseitig, bekommt einer den anderen als Funktion, die ihn erst beim Aufruf liest
 (`composition/session-kernel-calls.ts`). Ein Zugriff während des Aufbaus scheitert sofort.
+
+## Nachtrag 21.12.2026 (EPIC-P112 T112.148: Nachprüfung — Umgebung, Zustand, Nähten, Clients)
+
+Die Nachprüfung vom 21.12.2026 fand vier Lücken, die keine Messgröße erfasste. Der Scanner
+`scripts/check-application.mjs` meldet sie jetzt; `check:architektur` führt sie als N21 bis N25:
+
+- **Umgebung (N21, Ziel 0):** `application/` und `domain/` lesen keine Prozessumgebung — kein
+  `process.env`, kein `import.meta.env`, kein Import von `env` aus `node:process`. Die Umgebung
+  ist eine Abhängigkeit: Pflichtfeld der Deps oder des Ports, das der Use Case bedient;
+  `composition/` bindet `process.env`. Vorgabepfade, die von ihr abhängen, liegen in
+  `infrastructure/`.
+- **Zustand (N22, Ziel 0):** Hub-`presentation/` hat keine Klasse außer Fehlerklassen (Name oder
+  Basis endet auf `Error`) und keinen Modulzustand (`let`, Schreibzugriff auf Modulspeicher).
+  Ein Objekt, das den App-Rahmen (`FastifyInstance`) im Konstruktor bekommt, ist Transport und
+  darf eine Klasse sein.
+- **I/O in presentation (N23, sinkt nie):** kein neuer Eintrag „treibt I/O“ in Hub-`presentation/`
+  — Import eines `*Io`-Ports aus `application/ports.ts`, globales `fetch(`, `process.env`,
+  `app.inject(`, `new WebSocket(`. Der Bestand bleibt, bis die Datei ohnehin angefasst wird.
+- **Typ-Umgehungen (N24, Ziel 0):** in `apps/pwa/src/app/**` und PWA-`presentation/` gibt es
+  kein `as never`, `as unknown` oder `<never>`. Ist ein Port weiter als nötig, bekommt er den
+  genauen Typ.
+- **Client-Aufrufe (N25, sinkt nie):** PWA-`presentation/` ruft den HTTP-Client nicht selbst auf;
+  Laden und Speichern liegen in Hooks der `application/`. Wer eine Komponente anfasst, zieht ihre
+  Aktionen in einen Hook.
+
+Höchstwerte statt Null: N23 und N25 sind Bestände, deren Abbau fachliche Umbauten an Routen und
+Komponenten bräuchte. Sie sind am Ziel, solange sie höchstens den Stand bei Einführung haben; gegen
+die Merge-Basis sperrt die Klinke jeden Zuwachs. Ein Abbau braucht keinen Eintrag an einer
+Baseline — es gibt weiterhin keine.
