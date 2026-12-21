@@ -1,14 +1,11 @@
 import type { ExternalJobInfo, ExternalJobsResponse } from "@ancientvoid/contracts";
-// Regel 7: Typkopier statt Querkante — das Original liegt seit T106.21 in features/issues.
-interface WorkflowRunView {
-  workflow: string;
-  runName: string;
-  status: string;
-  conclusion: string | null;
-  event: string;
-  url: string;
-  atUtc: string;
-}
+import { workflowStatus } from "../domain/workflow-status.ts";
+import type { WorkflowRunView } from "../domain/workflow-status.ts";
+
+export { workflowStatus };
+import type { ExternalJobsClock, ExternalJobsSources } from "./ports.ts";
+
+export type { WorkflowRunView };
 
 /**
  * ADR-0094 (EPIC-P73): Anzeige der automatischen Jobs, die außerhalb des
@@ -18,33 +15,13 @@ interface WorkflowRunView {
  * ForgeService.cached): ein Cache beweist niemals aktuellen Erfolg.
  */
 
-export interface ExternalJobsDeps {
-  actions?: { listLatestWorkflowRuns(): Promise<WorkflowRunView[]> };
-  bridge?: { jobs(): ExternalJobInfo[] };
-  now?: () => Date;
+export interface ExternalJobsDeps extends ExternalJobsSources {
+  clock: ExternalJobsClock;
   ttlMs?: number;
 }
 
 const ACTIONS_TTL_MS = 60_000;
 const JOBS_CAP = 100;
-
-export function workflowStatus(run: Pick<WorkflowRunView, "status" | "conclusion">): ExternalJobInfo["status"] {
-  if (run.status === "in_progress") return "running";
-  if (run.status === "queued" || run.status === "waiting" || run.status === "pending") return "queued";
-  if (run.status !== "completed") return "unknown";
-  switch (run.conclusion) {
-    case "success":
-      return "succeeded";
-    case "failure":
-      return "failed";
-    case "cancelled":
-      return "cancelled";
-    case "skipped":
-      return "skipped";
-    default:
-      return "unknown";
-  }
-}
 
 export class ExternalJobsService {
   private readonly deps: ExternalJobsDeps;
@@ -57,7 +34,7 @@ export class ExternalJobsService {
   }
 
   async list(): Promise<ExternalJobsResponse> {
-    const now = this.deps.now?.() ?? new Date();
+    const now = this.deps.clock.now();
     const ttl = this.deps.ttlMs ?? ACTIONS_TTL_MS;
     if (!this.cache || now.getTime() - this.cache.fetchedAt > ttl) await this.refresh();
     const bridgeJobs = this.deps.bridge?.jobs() ?? [];
@@ -72,7 +49,7 @@ export class ExternalJobsService {
   private async refresh(): Promise<void> {
     if (!this.deps.actions) {
       // Nie konfiguriert ist kein Fehler: ehrlich leer, kein staleError.
-      this.cache = { fetchedAt: (this.deps.now?.() ?? new Date()).getTime(), jobs: [] };
+      this.cache = { fetchedAt: this.deps.clock.now().getTime(), jobs: [] };
       this.staleError = null;
       return;
     }
@@ -81,7 +58,7 @@ export class ExternalJobsService {
       try {
         const runs = await this.deps.actions!.listLatestWorkflowRuns();
         this.cache = {
-          fetchedAt: (this.deps.now?.() ?? new Date()).getTime(),
+          fetchedAt: this.deps.clock.now().getTime(),
           jobs: runs.map((run) => ({
             source: "github-actions" as const,
             name: run.workflow.slice(0, 120),
@@ -95,7 +72,7 @@ export class ExternalJobsService {
       } catch (err) {
         // Letzte gute Liste bleibt; Fehlerklasse sichtbar (fail loud, K10).
         this.staleError = `github-actions: ${err instanceof Error ? err.message : String(err)}`.slice(0, 500);
-        this.cache ??= { fetchedAt: (this.deps.now?.() ?? new Date()).getTime(), jobs: [] };
+        this.cache ??= { fetchedAt: this.deps.clock.now().getTime(), jobs: [] };
       }
     })().finally(() => {
       this.refreshing = null;
