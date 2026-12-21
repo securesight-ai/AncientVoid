@@ -17,6 +17,7 @@
  *
  *   node scripts/loadtest.mjs [--sessions 20] [--rate 30] [--seconds 10]
  */
+import { evaluateLoad } from "./loadtest-result.mjs";
 import { startMesslaufHub } from "./messlauf-hub.mjs";
 
 const args = process.argv.slice(2);
@@ -32,7 +33,7 @@ const hub = await startMesslaufHub({
   label: "loadtest",
   adapters: [{ id: "dummy", module: "@ancientvoid/adapter-dummy", config: { eventsPerSecond: RATE } }],
 });
-let failures = 0;
+let verdict;
 try {
   console.log(`K8 loadtest: ${SESSIONS} sessions × ${RATE} ev/s × ${SECONDS}s`);
 
@@ -48,21 +49,19 @@ try {
 
   const expectedPerSession = Math.floor(RATE * SECONDS * 0.9); // 10% scheduling tolerance
   let persistedTotal = 0;
+  const measured = [];
   for (const id of ids) {
     const events = await hub.allEvents(id);
     const persisted = events.length;
     persistedTotal += persisted;
     // Seqs start at 1 and never skip: a gap is a lost event.
     const gaps = events.filter((e, i) => e.seq !== i + 1).length;
+    measured.push({ persisted, gaps });
     if (persisted < expectedPerSession || gaps > 0) {
-      failures++;
       console.error(`  ✗ ${id.slice(0, 8)}: persisted=${persisted} expected≥${expectedPerSession} gaps=${gaps}`);
     }
   }
-  if (persistedTotal < liveTotal) {
-    failures++;
-    console.error(`  ✗ stored ${persistedTotal} events, hub counted ${liveTotal} appended`);
-  }
+  verdict = evaluateLoad(measured, { expected: expectedPerSession, stored: persistedTotal, appended: liveTotal });
 
   console.log(
     `done: ${liveTotal} events in ${elapsed.toFixed(1)}s → ${(liveTotal / elapsed).toFixed(0)} ev/s aggregate, rss=${(process.memoryUsage().rss / 1e6).toFixed(0)} MB`,
@@ -71,8 +70,8 @@ try {
   await hub.stop();
 }
 
-if (failures > 0) {
-  console.error(`K8 FAILED: ${failures} of ${SESSIONS + 1} checks lost events (${SESSIONS} sessions + total)`);
+if (!verdict.pass) {
+  console.error(`K8 FAILED: ${verdict.reasons.join("; ")}`);
   process.exit(1);
 }
 console.log("K8 PASSED: no session lost events");
