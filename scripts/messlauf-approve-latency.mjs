@@ -30,11 +30,7 @@ import { tmpdir } from "node:os";
 import { join, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "playwright";
-import { createSessionCollaborators } from "../apps/hub/src/composition/session-collaborators.ts";
-import { sessionIoPorts } from "../apps/hub/src/composition/session-io-ports.ts";
-import { SqliteSessionRepository } from "../apps/hub/src/features/sessions/infrastructure/sqlite-session-repository.ts";
-import { createSessionQueue } from "../apps/hub/src/features/sessions/infrastructure/sqlite-session-queue.ts";
-import { redactEvent } from "../apps/hub/src/features/sessions/infrastructure/eventstore.ts";
+import { createBareSessions } from "./bare-sessions.ts";
 
 const args = process.argv.slice(2);
 const flag = (name, def) => {
@@ -52,7 +48,6 @@ const repoRoot = join(here, "..");
 // install chromium` first) on a machine without a system install.
 const CHROMIUM_PATH = "/usr/bin/chromium";
 
-const { createSessionsService } = await import("../apps/hub/src/composition/sessions-service.ts");
 const { createApprovalService } = await import("../apps/hub/src/features/approvals/index.ts");
 const { createOperationStore } = await import("../apps/hub/src/features/approvals/index.ts");
 const { HubDatabase } = await import("../apps/hub/src/composition/db.ts");
@@ -70,7 +65,7 @@ const registry = new AdapterRegistry();
 registry.register("dummy", createAdapter, { autoStopAfterEvents: 0 });
 const approvals = createApprovalService(db, 120_000);
 const operations = createOperationStore(db); // BUG-0361: die Bindung kommt von außen, auch im Messlauf
-const sessions = createSessionsService({ ...sessionIoPorts(store.directory()), collaborators: createSessionCollaborators({ db: db, events: store, operations: operations }), db: db, queue: createSessionQueue(db), redactEvent, repo: new SqliteSessionRepository(db), events: store, adapters: registry, workers: new ProcessRunner() });
+const sessions = createBareSessions({ db, events: store, adapters: registry, workers: new ProcessRunner(), operations });
 const { wireIdentity, wireWebAuthn } = await import(join(repoRoot, "apps/hub/src/composition/identity.ts"));
 const identity = wireIdentity(db);
 const tokens = identity.tokens;

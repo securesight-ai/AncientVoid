@@ -113,7 +113,10 @@ export function testSessionCollaborators(
   };
 }
 
-export type TestSessionManagerOptions = Omit<SessionManagerOptions, "collaborators" | "db"> & {
+/** Diese Häfen bindet die Test-Hilfe selbst; ein Test reicht nur nach, was er austauschen will. */
+type GebundeneHaefen = "repo" | "notifications" | "queue" | "pathExists" | "purgeSessionFiles" | "terminateSessionProcesses" | "readNativeIdFromWorkerLog" | "sha256Hex" | "sessionInputs";
+
+export type TestSessionManagerOptions = Omit<SessionManagerOptions, "collaborators" | "db" | GebundeneHaefen> & Partial<Pick<SessionManagerOptions, GebundeneHaefen>> & {
   db: HubDatabase;
   collaborators?: SessionManagerOptions["collaborators"];
   /** Die realen artifacts-Helfer aus dem Feature — für Tests, die ihr Verhalten prüfen (T106.17). */

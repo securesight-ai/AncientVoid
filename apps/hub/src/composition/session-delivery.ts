@@ -59,7 +59,6 @@ export function wireSessionDelivery(rt: SessionRuntime, opts: SessionsOptions, p
   });
 
   // EPIC-P117 T117.4 (ADR-0155 §2): Prüfung, Auftrags-ID und Ablauf der Einmalwahl; `queueFlow`/`halt` ruft sie erst zur Laufzeit.
-  if (!opts.sha256Hex || !opts.sessionInputs) throw new Error("SessionsOptions.sha256Hex/sessionInputs fehlen — wireSessions / createSessionManager setzen session-io-ports");
   const inputs = opts.sessionInputs(rt.db);
   const turnChoice = new TurnChoice({
     inputs, store: rt.store, registry: rt.registry, queue: rt.queue, sha256Hex: opts.sha256Hex,

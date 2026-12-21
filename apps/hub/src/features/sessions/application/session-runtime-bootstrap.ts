@@ -124,7 +124,6 @@ export function bootstrapSessionRuntime(rt: SessionRuntime, opts: SessionsOption
   });
   rt.defaultPermissionMode = opts.defaultPermissionMode ?? null;
   rt.mainSyncSettings = opts.mainSyncSettings ?? undefined;
-  if (!opts.queue) throw new Error("SessionsOptions.queue fehlt — wireSessions / createSessionManager setzen createSessionQueue");
   rt.queue = opts.queue;
   rt.pforte = opts.pforte ?? undefined;
   rt.pforte?.setzeWeckruf((schluessel) => {
@@ -137,17 +136,8 @@ export function bootstrapSessionRuntime(rt: SessionRuntime, opts: SessionsOption
   rt.mirrorDataDir = mirrorDataDir;
   rt.db = db;
   rt.runner = runner;
-  if (!opts.repo) {
-    throw new Error("SessionsOptions.repo fehlt — wireSessions / createSessionManager setzen SqliteSessionRepository");
-  }
   rt.repo = opts.repo;
-  if (!opts.notifications) {
-    throw new Error("SessionsOptions.notifications fehlt — wireSessions / createSessionManager setzen createSqliteNotifications");
-  }
   rt.notificationRepo = opts.notifications;
-  if (!opts.pathExists) {
-    throw new Error("SessionsOptions.pathExists fehlt — wireSessions / createSessionManager setzen session-fs");
-  }
   const createId = opts.createId ?? (() => crypto.randomUUID());
   rt.queries = new SessionQueries({
     repo: rt.repo,
