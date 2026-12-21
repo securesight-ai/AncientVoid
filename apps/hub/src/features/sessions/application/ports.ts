@@ -76,6 +76,8 @@ export interface SessionRepository {
   list(): SessionRecord[];
   get(sessionId: string): SessionRecord | undefined;
   persist(record: SessionRecord): void;
+  /** Wie `persist`, für den Ereignisstrom: übersteht einen Absturz des Hubs, wartet aber nicht bei jedem Ereignis auf die Platte. */
+  persistProgress(record: SessionRecord): void;
   /** Die Session-Zeile selbst löschen (nach dem Aufräumen der Begleitzeilen). */
   remove(sessionId: string): void;
   /** SQL-Zeilen, die sonst nach dem Löschen als Orphans wachsen (Dienste, Entwürfe, Statistik …). */
