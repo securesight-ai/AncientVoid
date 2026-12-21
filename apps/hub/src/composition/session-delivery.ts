@@ -6,73 +6,73 @@ import { SessionHeartbeat } from "../features/sessions/application/session-heart
 import { TurnChoice } from "../features/sessions/application/turn-choice.ts";
 import { SessionResume } from "../features/sessions/application/resume-session.ts";
 import { onceSessionOf } from "../features/sessions/application/once-session.ts";
-import type { SessionRuntime } from "../features/sessions/application/session-runtime.ts";
 import type { Ack } from "@ancientvoid/contracts";
 import type { LiveSession } from "../features/sessions/domain/session-state.ts";
+import type { SessionKernel } from "./session-kernel.ts";
 import type { wireSessionWorkspace } from "./session-workspace.ts";
 
-export function wireSessionDelivery(rt: SessionRuntime, opts: SessionsOptions, ports: ReturnType<typeof wireSessionWorkspace>) {
+export function wireSessionDelivery({ rt, k, calls, control, lead, projection, secondOpinion }: SessionKernel, opts: SessionsOptions, ports: ReturnType<typeof wireSessionWorkspace>) {
   const { open, workspace, halt, emitPrompt, withAttachments, createId } = ports;
   // EPIC-P117 T117.10 (ADR-0155 §3): der Wächter der Einmal-Session — an jedem Zustellort derselbe.
-  const once = onceSessionOf((id) => rt.store.replay(id));
+  const once = onceSessionOf((id) => k.store.replay(id));
   const resume: SessionResume = new SessionResume({
-    open, registry: rt.registry, interruption: rt.interruption, releaseWriter: opts.releaseWriter,
-    steerQueue: rt.steerQueue, isShuttingDown: () => rt.shuttingDown,
-    get: (id) => rt.get(id), persist: (r) => rt.persist(r), once,
-    setStatus: (s, st) => rt.setStatus(s, st),
-    emitSystem: (s, k, p) => rt.emitSystem(s, k, p),
-    emitEvents: (s, e) => rt.emitEvents(s, e),
+    open, registry: k.registry, interruption: control.interruption, releaseWriter: opts.releaseWriter,
+    steerQueue: k.state.steerQueue, isShuttingDown: () => k.state.shuttingDown,
+    get: calls.get, persist: calls.persist, once,
+    setStatus: calls.setStatus,
+    emitSystem: calls.emitSystem,
+    emitEvents: calls.emitEvents,
     emitPrompt, workspaceBlocked: (s): string | null => workspace.workplaceUC.workspaceBlocked(s),
     claimDirectCheckout: (s) => workspace.workplaceUC.claimDirectCheckout(s),
-    makeContext: (s) => rt.makeContext(s),
+    makeContext: calls.makeContext,
     submitAndWait: (s, m, f, a, k, sub): Promise<Ack> => steer.submitAndWait(s, m, f, a, k, sub),
-    handoverDraft: (id) => rt.handoverDraft(id), rules: rt.rules,
-    lead: rt.leadGuard, // EPIC-P117 T117.14
+    handoverDraft: (id) => rt.handoverDraft(id), rules: control.rules,
+    lead: control.lead, // EPIC-P117 T117.14
   });
 
   const recoverUC = new SessionRecover({
-    live: rt.live, queue: rt.queue, uncertainQueue: rt.uncertainQueue, store: rt.store,
-    registry: rt.registry, worktrees: rt.worktrees, workspaceServices: rt.workspaceServices,
-    collaborators: rt.collaborators, workspaces: rt.workspaces, interruption: rt.interruption,
-    recovery: rt.recovery, autoResumeInterrupted: rt.autoResumeInterrupted,
-    metrics: rt.metrics, logger: rt.logger, recoveryBudgetMs: rt.recoveryBudgetMs,
-    runner: rt.runner, flow: rt.flow, makeContext: (s) => rt.makeContext(s),
-    setStatus: (s, st) => rt.setStatus(s, st),
-    emitSystem: (s, k, p) => rt.emitSystem(s, k, p), list: () => rt.list(),
-    hasSeenInput: (id, iid) => rt.hasSeenInput(id, iid),
-    dropOrphanedTools: (s) => rt.dropOrphanedTools(s),
-    healWaitingApproval: (s, r) => rt.healWaitingApproval(s, r),
+    live: k.state.live, queue: k.queue, uncertainQueue: k.state.uncertainQueue, store: k.store,
+    registry: k.registry, worktrees: k.worktrees, workspaceServices: k.workspaceServices,
+    collaborators: k.collaborators, workspaces: k.workspaces, interruption: control.interruption,
+    recovery: control.recovery, autoResumeInterrupted: k.autoResumeInterrupted,
+    metrics: k.metrics, logger: k.logger, recoveryBudgetMs: k.recoveryBudgetMs,
+    runner: k.runner, flow: control.flow, makeContext: calls.makeContext,
+    setStatus: calls.setStatus,
+    emitSystem: calls.emitSystem, list: calls.list,
+    hasSeenInput: (id, iid) => steer.hasSeenInput(id, iid),
+    dropOrphanedTools: (s) => projection.turnUC.dropOrphanedTools(s),
+    healWaitingApproval: (s, r) => projection.emitUC.healWaitingApproval(s, r),
     endActivity: (id, aid, c) => rt.endActivity(id, aid, c),
-    scheduleDrain: (id) => queueFlow.scheduleDrain(id), secondOpinionAusgleich: () => rt.secondOpinionLifeUC?.recover() ?? Promise.resolve(), // EPIC-P117 T117.11
-    persist: (r) => rt.persist(r), leadRecover: (records) => rt.leadRecoverUC.reconcile(records), // EPIC-P117 T117.14
+    scheduleDrain: (id) => queueFlow.scheduleDrain(id), secondOpinionAusgleich: () => secondOpinion?.life?.recover() ?? Promise.resolve(), // EPIC-P117 T117.11
+    persist: calls.persist, leadRecover: (records) => lead.leadRecoverUC.reconcile(records), // EPIC-P117 T117.14
   });
 
   const heartbeatUC = new SessionHeartbeat({
-    live: rt.live, activityTracker: rt.activityTracker,
-    autoResumeInterrupted: rt.autoResumeInterrupted, recovery: rt.recovery,
-    interruption: rt.interruption, logger: rt.logger,
-    isShuttingDown: () => rt.shuttingDown,
-    isHeartbeatRunning: () => rt.heartbeatRunning,
-    setHeartbeatRunning: (v) => { rt.heartbeatRunning = v; },
-    setStatus: (s, st) => rt.setStatus(s, st),
-    emitSystem: (s, k, p) => rt.emitSystem(s, k, p),
+    live: k.state.live, activityTracker: control.activityTracker,
+    autoResumeInterrupted: k.autoResumeInterrupted, recovery: control.recovery,
+    interruption: control.interruption, logger: k.logger,
+    isShuttingDown: () => k.state.shuttingDown,
+    isHeartbeatRunning: () => k.state.heartbeatRunning,
+    setHeartbeatRunning: (v) => { k.state.heartbeatRunning = v; },
+    setStatus: calls.setStatus,
+    emitSystem: calls.emitSystem,
   });
 
   // EPIC-P117 T117.4 (ADR-0155 §2): Prüfung, Auftrags-ID und Ablauf der Einmalwahl; `queueFlow`/`halt` ruft sie erst zur Laufzeit.
-  const inputs = opts.sessionInputs(rt.db);
+  const { inputs } = k;
   const turnChoice = new TurnChoice({
-    inputs, store: rt.store, registry: rt.registry, queue: rt.queue, sha256Hex: opts.sha256Hex,
-    inferenzVoll: (s) => queueFlow.inferenzVoll(s), emitSystem: (s, k, p) => rt.emitSystem(s, k, p),
+    inputs, store: k.store, registry: k.registry, queue: k.queue, sha256Hex: opts.sha256Hex,
+    inferenzVoll: (s) => queueFlow.inferenzVoll(s), emitSystem: calls.emitSystem,
     stop: (id, a) => halt.stopNow(id, a),
   });
 
   const steer: SessionSteer = new SessionSteer({
-    live: rt.live, registry: rt.registry, queue: rt.queue, flow: rt.flow,
-    interruption: rt.interruption, activityTracker: rt.activityTracker,
-    collaborators: rt.collaborators, turnChoice, inputs, steerQueue: rt.steerQueue,
-    inFlightInputs: rt.inFlightInputs, steerWaitMs: rt.steerWaitMs,
-    shuttingDown: () => rt.shuttingDown, secretHold: (p) => rt.secretHold(p),
-    get: (id) => rt.get(id), openStopped: (id): LiveSession | undefined => open.openStopped(id), once,
+    live: k.state.live, registry: k.registry, queue: k.queue, flow: control.flow,
+    interruption: control.interruption, activityTracker: control.activityTracker,
+    collaborators: k.collaborators, turnChoice, inputs, steerQueue: k.state.steerQueue,
+    inFlightInputs: k.state.inFlightInputs, steerWaitMs: k.steerWaitMs,
+    shuttingDown: () => k.state.shuttingDown, secretHold: calls.secretHold,
+    get: calls.get, openStopped: (id): LiveSession | undefined => open.openStopped(id), once,
     workspaceBlocked: (s): string | null => workspace.workplaceUC.workspaceBlocked(s),
     resumeNow: (id, a): Promise<Ack> => resume.resumeNow(id, a),
     stopImpl: (id, a) => halt.stopNow(id, a), parkImpl: (id, a) => halt.park(id, a), // steerNow läuft in der Kette
@@ -83,24 +83,24 @@ export function wireSessionDelivery(rt: SessionRuntime, opts: SessionsOptions, p
     reserviereInferenz: (s) => queueFlow.reserviereInferenz(s),
     gebeInferenzFrei: (s) => queueFlow.gebeInferenzFrei(s),
     promptWithSkill: (s, t) => open.promptWithSkill(s, t),
-    emitPrompt, emitSystem: (s, k, p) => rt.emitSystem(s, k, p),
-    withAttachments, withAccessHint: (s, o, p) => rt.withAccessHint(s, o, p), rules: rt.rules,
+    emitPrompt, emitSystem: calls.emitSystem,
+    withAttachments, withAccessHint: calls.withAccessHint, rules: control.rules,
     claimDirectCheckout: (s) => workspace.workplaceUC.claimDirectCheckout(s),
     ensureWorkdir: async (s) => { await open.ensureWorkdir(s); },
     continueStopped: (s, i, a, m, launch) => open.continueStopped(s, i, a, m, launch),
-    makeContext: (s) => rt.makeContext(s), setStatus: (s, st) => rt.setStatus(s, st),
-    persist: (r) => rt.persist(r), lead: rt.leadGuard, // EPIC-P117 T117.14
-    loggerError: (m, f) => rt.logger.error(m, f), createId,
+    makeContext: calls.makeContext, setStatus: calls.setStatus,
+    persist: calls.persist, lead: control.lead, // EPIC-P117 T117.14
+    loggerError: (m, f) => k.logger.error(m, f), createId,
   });
 
   const queueFlow: SessionQueueFlow = new SessionQueueFlow({
-    live: rt.live, registry: rt.registry, queue: rt.queue,
-    uncertainQueue: rt.uncertainQueue, draining: rt.draining, steerQueue: rt.steerQueue,
-    pforte: rt.pforte, logger: rt.logger, secretHold: (p) => rt.secretHold(p),
-    hasSeenInput: (id, iid) => rt.hasSeenInput(id, iid),
+    live: k.state.live, registry: k.registry, queue: k.queue,
+    uncertainQueue: k.state.uncertainQueue, draining: k.state.draining, steerQueue: k.state.steerQueue,
+    pforte: k.pforte, logger: k.logger, secretHold: calls.secretHold,
+    hasSeenInput: (id, iid) => steer.hasSeenInput(id, iid),
     steerNow: (id, i, a, m) => steer.steerNow(id, i, a, m),
-    emitSystem: (s, k, p) => rt.emitSystem(s, k, p),
-    setStatus: (s, st) => rt.setStatus(s, st),
+    emitSystem: calls.emitSystem,
+    setStatus: calls.setStatus,
   });
 
   return { resume, recoverUC, heartbeatUC, steer, queueFlow };

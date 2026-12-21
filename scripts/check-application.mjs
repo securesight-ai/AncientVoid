@@ -22,7 +22,13 @@ function scan(file, source, hits) {
   const constants = new Set();
   const signals = new Set();
   const processes = new Set(["process"]);
+  const imported = new Set();
   for (const statement of sf.statements) {
+    if (ts.isImportDeclaration(statement)) {
+      const clause = statement.importClause;
+      const named = clause?.namedBindings && ts.isNamedImports(clause.namedBindings) ? clause.namedBindings.elements : [];
+      for (const binding of [clause, ...named]) if (binding?.name) imported.add(binding.name.text);
+    }
     if (ts.isImportDeclaration(statement) && ["node:process", "process"].includes(statement.moduleSpecifier.text)) {
       const clause = statement.importClause;
       if (clause?.name) processes.add(clause.name.text);
@@ -68,6 +74,9 @@ function scan(file, source, hits) {
       (ts.isArrowFunction(node.initializer) || ts.isFunctionExpression(node.initializer)))) &&
       node.name && (wiring || /Deps$/.test(node.name.getText(sf))) && setter.test(node.name.getText(sf))) report("Setter", node);
 
+    // T112.128: ein Feld mit `!` verspricht dem Compiler einen Wert, den erst jemand nachträgt.
+    if (wiring && ts.isPropertyDeclaration(node) && node.exclamationToken) report("Nachfüllfeld", node);
+
     if (ts.isBinaryExpression(node) && ts.isAssignmentOperator(node.operatorToken.kind)) {
       const { left, right } = node;
       const key = member(left);
@@ -77,7 +86,9 @@ function scan(file, source, hits) {
       const callback = fromParameter && /^(cb|callback|handler|listener|deps|host|port|client|api|io)$/i.test(right.text);
       if ((fromParameter && moduleBinding(left, globals)) || (wiring && key && !(fn && ts.isConstructorDeclaration(fn) &&
         left.expression.kind === ts.SyntaxKind.ThisKeyword) &&
-        (callback || port.test(key) || ts.isArrowFunction(right) || ts.isFunctionExpression(right)))) {
+        (callback || port.test(key) || ts.isArrowFunction(right) || ts.isFunctionExpression(right) ||
+          // `rt.queries = new SessionQueries(…)`; eingebaute Klassen (Date, Map, AbortController) sind Daten.
+          (ts.isNewExpression(right) && ts.isIdentifier(right.expression) && imported.has(right.expression.text))))) {
         report("Nachinjektion", node);
       }
     }

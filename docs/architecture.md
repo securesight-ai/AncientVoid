@@ -141,6 +141,8 @@ sehen nur `AdapterContext`.
 
 - **EventStore:** `events.jsonl` append-only; K5 (> 4 KB → Blob); gebatchtes
   fsync; `replay()` überspringt torn Zeilen.
+  Die Session-Zeile in SQLite folgt im Ereignisstrom demselben Takt (100 ms, BUG-0430);
+  Statuswechsel, Kosten und alle anderen Tabellen sichert jeder Commit voll.
 - **Sessions:** Statusmaschine idle→…→stopped/error; jede Änderung als
   System-Event + Snapshot; `recoverAll()` (K7, Ziel < 3 s).
 - **WorkerRunner:** tmux default, process-Fallback; Adapter nur über Registry.

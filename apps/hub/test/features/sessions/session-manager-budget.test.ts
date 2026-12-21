@@ -104,7 +104,7 @@ describe("SessionManager — Epic-Läufe, Budget, Fail-closed", () => {
       const running = await manager.create({ adapter: "wt-arch", project: repoDir });
       await idle(running.id);
       const runningPath = worktrees.pathFor(running.id);
-      (manager as unknown as { live: Map<string, { record: { status: string } }> }).live.get(running.id)!.record.status = "working";
+      manager.openStopped(running.id)!.record.status = "working";
       await manager.archive(running.id, true);
       expect(existsSync(runningPath)).toBe(true);
 

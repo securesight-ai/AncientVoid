@@ -13,6 +13,13 @@ const SIDECAR_TABLES = [
   "turn_metrics", "session_stat_facts", "gate_wait_facts", "tool_stat_facts", "recovery_facts", "checkout_tenants",
 ] as const;
 
+/**
+ * BUG-0430: im WAL-Modus wartet jeder Commit mit `synchronous = FULL` auf die Platte — im Hauptthread. Der Fortschritt
+ * eines Ereignisstroms folgt deshalb dem Takt des Journals (`FSYNC_INTERVAL_MS` in `eventstore.ts`): es ist die Quelle
+ * der Wahrheit und auch nicht öfter gesichert.
+ */
+const PROGRESS_SYNC_MS = 100;
+
 function persistRecord(db: SessionsDb, record: SessionRecord): void {
   db
     .prepare(
@@ -110,9 +117,12 @@ function persistRecord(db: SessionsDb, record: SessionRecord): void {
 
 export class SqliteSessionRepository implements SessionRepository {
   private readonly db: SessionsDb;
+  private readonly now: () => number;
+  private syncedAt = 0;
 
-  constructor(db: SessionsDb) {
+  constructor(db: SessionsDb, now: () => number = () => performance.now()) {
     this.db = db;
+    this.now = now;
   }
 
   list(): SessionRecord[] {
@@ -132,6 +142,22 @@ export class SqliteSessionRepository implements SessionRepository {
 
   persist(record: SessionRecord): void {
     persistRecord(this.db, record);
+  }
+
+  persistProgress(record: SessionRecord): void {
+    const now = this.now();
+    if (now - this.syncedAt >= PROGRESS_SYNC_MS) {
+      // Ein voll gesicherter Commit bringt alle davor geschriebenen Zeilen mit auf die Platte.
+      this.persist(record);
+      this.syncedAt = now;
+      return;
+    }
+    this.db.prepare("PRAGMA synchronous = NORMAL").run();
+    try {
+      persistRecord(this.db, record);
+    } finally {
+      this.db.prepare("PRAGMA synchronous = FULL").run();
+    }
   }
 
   remove(sessionId: string): void {

@@ -166,7 +166,9 @@ export class SessionEmit {
     this.deps.metrics?.inc("events_appended", enforced.length);
     this.deps.rules.note(session, events);
     if (session.lead !== undefined) session.lead = foldLeadStand(session.lead, enforced); // EPIC-P117 T117.14: die Führung folgt dem Journal
-    this.persist(session.record);
+    // BUG-0430: Kosten rechnet der Wiederanlauf nicht aus dem Journal nach, sie sind sofort gesichert.
+    if (sawCost) this.persist(session.record);
+    else this.deps.repo.persistProgress(session.record);
     for (const sub of session.subscribers) {
       try {
         sub(enforced);

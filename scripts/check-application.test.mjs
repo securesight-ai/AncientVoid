@@ -17,6 +17,9 @@ it.each([
   ["rt.host = host;", "class A { constructor(h) { this.host = h; } }"],
   ["runtime['onSave'] = callback;", "record.title = title;"],
   ["rt.start = () => uc.run();", "const rt = { start: () => uc.run() };"],
+  ["class Kern { queries!: Queries; }", "class Kern { readonly queries: Queries; constructor(q) { this.queries = q; } }"],
+  ['import { Queries } from "./q.ts"; rt.queries = new Queries(db);', "session.abort = new AbortController(); session.seen = new Set();"],
+  ['import Queries from "./q.ts"; rt.queries = new Queries(db);', 'import { Queries } from "./q.ts"; const rt = { queries: new Queries(db) };'],
 ])("sperrt %s", (bad, good) => {
   expect(scan(bad)).not.toHaveLength(0);
   expect(scan(good)).toEqual([]);
