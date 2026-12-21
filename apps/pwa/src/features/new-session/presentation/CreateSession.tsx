@@ -166,7 +166,7 @@ export function CreateSession<S extends CreatedSession>({
       <ProjectColumn hosts={hosts} host={host} setHost={setHost} projects={projectState} />
       </div>
       <div class="new-session-col">
-      <LoopPicker hostId={remote ? host : null} value={loop} confirmed={loopConfirmed} onConfirmed={setLoopConfirmed} onChange={(next: unknown, info: LoopInfo | null) => { setLoop((current) => kit.applyLoopSpec(current, next)); setLoopInfo(info); setOnboard(EMPTY_ONBOARD); }} onboard={onboard} onOnboard={setOnboard} reload={loopReload} initial={last.loop ?? null} project={project} modelChoice={(agentId: string) => adapters.find((a) => a.id === agentId)?.capabilities.features?.modelChoice === "start"} />
+      <LoopPicker hostId={remote ? host : null} value={loop} confirmed={loopConfirmed} onConfirmed={setLoopConfirmed} onChange={(next, info) => { setLoop((current) => kit.applyLoopSpec(current, next)); setLoopInfo(info); setOnboard(EMPTY_ONBOARD); }} onboard={onboard} onOnboard={setOnboard} reload={loopReload} initial={last.loop ?? null} project={project} modelChoice={(agentId: string) => adapters.find((a) => a.id === agentId)?.capabilities.features?.modelChoice === "start"} />
       {(!loop || loop.id === "securesight-factory") && (
         <HarnessFields api={api} loop={loop} adapters={adapters} adapter={adapter} replacedDriver={replacedDriver} mode={mode} setMode={setMode} catalog={catalog} onPickModel={setWarm}
           pickAdapter={(id) => { setReplacedDriver(null); setAdapter(id); }} />
@@ -188,7 +188,7 @@ export function CreateSession<S extends CreatedSession>({
           commandScope="start"
           onUseRecommendation={setSkill}
           attachments={attachments}
-          onAttachmentsChange={setAttachments as (next: NewSessionAttachment[]) => void}
+          onAttachmentsChange={setAttachments}
           hostId={host} sourceTarget="new"
           onSubmit={busy || !project || loopBlock ? undefined : () => void submit()}
         />

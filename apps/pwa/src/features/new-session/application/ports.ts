@@ -121,9 +121,15 @@ export interface NewSessionSource {
   id: string;
 }
 
-/** Anhang, wie ihn der Composer führt — das Formular liest nur die Kennung. */
+/** Anhang, wie ihn der Composer führt — Feature-eigene Kopie; das Formular liest nur die Kennung. */
 export interface NewSessionAttachment {
   id: string;
+  name: string;
+  mimeType: string;
+  bytes: number;
+  kind: "image" | "pdf" | "office" | "text" | "audio" | "video" | "other";
+  createdAt: string;
+  extraction: { status: "pending" | "done" | "failed" | "none"; method: string | null; chars: number; error: string | null };
 }
 
 /** Übergaben von außen (Medien, Share-Ziel) und die Quellenchips. */
@@ -137,23 +143,75 @@ export interface NewSessionIntakePort {
 
 export type NewSessionSelectedSkill = { kind: "skill" | "agent"; name: string };
 
+/** Skill oder Agent, wie die Skill-Wahl ihn liest. */
+interface NewSessionSkillOrAgent {
+  kind: "skill" | "agent" | "workflow";
+  name: string;
+  description: string;
+}
+
+/** Der Ausschnitt des Composer-Clients, den die Skill-Wahl braucht — Feature-eigene Kopie. */
+interface NewSessionSkillClient {
+  skills(project: string): Promise<{ items: NewSessionSkillOrAgent[] }>;
+}
+
+/** Ein Loop-Stand oder eine Änderung darauf — auch als Funktion auf den aktuellen Stand (BUG-0337). */
+type LoopSpecPatch = LoopSpec | null | ((prev: LoopSpec | null) => LoopSpec | null);
+
+/** Was das Formular der Loop-Wahl mitgibt; den Client ergänzt die Wahl je Host selbst. */
+interface NewSessionLoopPickerProps {
+  hostId: string | null;
+  value: LoopSpec | null;
+  confirmed: boolean;
+  onChange: (next: LoopSpecPatch, info: LoopInfo | null) => void;
+  onConfirmed: (yes: boolean) => void;
+  onboard: OnboardDraft;
+  onOnboard: (next: OnboardDraft) => void;
+  reload?: number;
+  initial?: LoopSpec | null;
+  project?: string;
+  modelChoice?: (adapterId: string) => boolean;
+}
+
 export interface OnboardDraft {
   values: Record<string, string>;
   secret: string;
 }
 
-/** T112.67: Composer und Loop-Wahl ohne Feature→Feature-Import. */
+/** T112.67: Composer und Loop-Wahl ohne Feature→Feature-Import — jeweils genau die Eigenschaften, die das Formular setzt. */
 export interface NewSessionKit {
-  Composer: (props: Record<string, unknown>) => ComponentChildren;
-  SkillPicker: (props: Record<string, unknown>) => ComponentChildren;
-  LoopPicker: (props: Record<string, unknown>) => ComponentChildren;
+  Composer: (props: {
+    value: string;
+    onChange: (v: string) => void;
+    fieldId: "new_prompt";
+    placeholder: string;
+    adapter: string;
+    project: string;
+    adapterEnhance: boolean | undefined;
+    commands: NewSessionAdapter["capabilities"]["commands"];
+    commandScope: "start";
+    onUseRecommendation: (item: NewSessionSelectedSkill) => void;
+    attachments: NewSessionAttachment[];
+    onAttachmentsChange: (next: NewSessionAttachment[]) => void;
+    hostId: string | null;
+    sourceTarget: string;
+    onSubmit?: (() => void) | undefined;
+  }) => ComponentChildren;
+  SkillPicker: (props: {
+    project: string;
+    supported: boolean;
+    selection: NewSessionSelectedSkill | null;
+    onChange: (s: NewSessionSelectedSkill | null) => void;
+    api: NewSessionSkillClient;
+  }) => ComponentChildren;
+  LoopPicker: (props: NewSessionLoopPickerProps) => ComponentChildren;
   /** Stellt Teilbäumen den API-Kontext des gewählten Hosts bereit. */
   EvoStart: (props: { hostId: string | null; model: string }) => ComponentChildren;
   HostScope: (props: { hostId: string | null; children?: ComponentChildren }) => ComponentChildren;
-  createHttpClient(): unknown;
+  createHttpClient(): NewSessionSkillClient;
   loadSelectedWorkflow(project: string): string | null;
   rememberedSkill(project: string, features: { skills?: boolean; agents?: boolean } | undefined): NewSessionSelectedSkill | null;
-  applyLoopSpec(current: LoopSpec | null, next: unknown): LoopSpec | null;
+  applyLoopSpec(current: LoopSpec | null, next: LoopSpecPatch): LoopSpec | null;
   isOnboarding(info: LoopInfo | null, spec: LoopSpec | null): boolean;
   loopBlocker(info: LoopInfo | null, spec: LoopSpec | null, confirmed: boolean, onboard: OnboardDraft): string | null;
 }

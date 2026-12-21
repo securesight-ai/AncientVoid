@@ -4,3 +4,6 @@ export type SlashCommand = {
   description: string;
   scope: "start" | "steer" | "both";
 };
+
+/** Ereignis, aus dem der Composer den Prompt-Verlauf füllt: er liest nur Typ und Payload. */
+export type PromptEreignis = { type: string; payload?: unknown };

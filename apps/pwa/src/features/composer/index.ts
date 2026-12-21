@@ -46,7 +46,7 @@ export function createComposerFeature(deps: ComposerFeatureDeps): ComposerFeatur
     createClient: () => createComposerHttpClient(deps.http),
     stores: {
       leseVerlauf,
-      verlaufAuffrischen: (sessionId, ereignisse) => verlaufAuffrischen(sessionId, ereignisse as never),
+      verlaufAuffrischen,
       verlaufErweitern,
       loadSelectedWorkflow,
       rememberedSkill,

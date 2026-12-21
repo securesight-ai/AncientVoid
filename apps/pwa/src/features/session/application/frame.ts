@@ -5,9 +5,10 @@
 import type { NormalizedEvent } from "@ancientvoid/contracts";
 import type { ComponentChildren, FunctionComponent } from "preact";
 import type { SessionTab } from "../domain/session-tab.ts";
-import type { SessionRecord } from "../domain/session-dto.ts";
+import type { AttachmentRecord, SessionRecord } from "../domain/session-dto.ts";
 import type { AdapterInfo, AdapterUsage, ApprovalRequest, FleetHost } from "../domain/hub-dto.ts";
 import type { SessionAwareApi, SessionDeviceStore, SessionShellKit } from "./ports.ts";
+import type { PromptEreignis, SlashCommand } from "./composer-facade.ts";
 import type { CodeSearchBus } from "./code-search-request.ts";
 import type { StatusNotesStore } from "./status-notes.ts";
 
@@ -47,11 +48,31 @@ type FilesOpenPath = {
   sha?: string;
 };
 
-/** T112.67: Composer ohne Feature→Feature-Import. */
+/** T112.67: Composer ohne Feature→Feature-Import — genau die Eigenschaften, die die Antwortfläche setzt. */
 type SessionComposerKit = {
-  Composer: (props: Record<string, unknown>) => ComponentChildren;
+  Composer: (props: {
+    value: string;
+    onChange: (v: string) => void;
+    fieldId: "reply";
+    historyScope: string;
+    historyTick: number;
+    placeholder: string;
+    disabled: boolean;
+    adapter: string;
+    project: string;
+    adapterEnhance: boolean | undefined;
+    commands: readonly SlashCommand[] | undefined;
+    commandScope: "steer";
+    onSubmit?: () => void;
+    attachments: AttachmentRecord[];
+    onAttachmentsChange: (next: AttachmentRecord[]) => void;
+    hostId?: string | null;
+    sourceTarget: string;
+    historyLead: ComponentChildren;
+    extraActions: ComponentChildren;
+  }) => ComponentChildren;
   leseVerlauf: (sessionId: string) => string[];
-  verlaufAuffrischen: (sessionId: string, ereignisse: readonly unknown[]) => string[];
+  verlaufAuffrischen: (sessionId: string, ereignisse: readonly PromptEreignis[]) => string[];
   verlaufErweitern: (sessionId: string, text: string) => string[];
 };
 

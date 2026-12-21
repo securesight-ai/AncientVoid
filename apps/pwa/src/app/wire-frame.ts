@@ -191,8 +191,8 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
       sourcesBlock: (sources) => sourcesBlock(sources as SourceRef[]),
       renderAttachmentPicker: (props) =>
         h(attachments.AttachmentPicker, {
-          attachments: props.attachments as never,
-          onChange: props.onChange as never,
+          attachments: props.attachments,
+          onChange: props.onChange,
           disabled: props.disabled,
           hostId: props.hostId,
         }),
@@ -228,10 +228,9 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     sessionHash,
     fileHash,
     composer: {
-      Composer: (props) => h(composer.Composer, props as never),
+      Composer: (props) => h(composer.Composer, props),
       leseVerlauf: composer.leseVerlauf,
-      verlaufAuffrischen: (sessionId, ereignisse) =>
-        composer.verlaufAuffrischen(sessionId, ereignisse as never),
+      verlaufAuffrischen: composer.verlaufAuffrischen,
       verlaufErweitern: composer.verlaufErweitern,
     },
     attachments: {
@@ -317,8 +316,8 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     getHubStatus: hub.getHubStatus,
     subscribeHubStatus: hub.subscribeHubStatus,
     composer: {
-      Composer: (props) => h(composer.Composer, props as never),
-      SkillPicker: (props) => h(composer.SkillPicker, props as never),
+      Composer: (props) => h(composer.Composer, props),
+      SkillPicker: (props) => h(composer.SkillPicker, props),
       createHttpClient: composer.createHttpClient,
       loadSelectedWorkflow: composer.loadSelectedWorkflow,
       rememberedSkill: composer.rememberedSkill,
