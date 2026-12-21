@@ -298,8 +298,13 @@ export class FabricService {
     const saved = this.control?.load(projectId);
     const capture = this.captureByProject.get(projectId) ?? saved?.capture ?? undefined;
     const entireAdapter = this.entire?.adapterStatus ?? "deferred";
+    // T96.17: echte Quellen — Rest-Budget aus dem Ledger, menschliche Eingriffe und Laufzeit aus der Messspur.
+    const ledger = this.runtimeOf(projectId)?.admission.ledger;
+    const totals = this.control ? projectMetricsFrom(this.control.metrics(projectId)).totals : null;
     return buildFabricProjectView({
       record,
+      ...(ledger ? { budgetLedger: ledger } : {}),
+      ...(totals ? { humanInterventions: totals.humanInterventions, estimatedCostMinutes: totals.runMs === null ? null : Math.ceil(totals.runMs / 60_000) } : {}),
       evidence: this.evidenceByProject.get(projectId) ?? saved?.evidence ?? [],
       entireAdapter,
       ...(capture?.captureStatus !== undefined ? { captureStatus: capture.captureStatus } : {}),
@@ -315,6 +320,7 @@ export class FabricService {
     const paused = runtime.pause(at);
     if (!paused.ok) return { ok: false, reason: paused.reason, code: "rejected" };
     this.store.put(runtime.snapshot());
+    this.humanAction(projectId, "stop", at);
     return { ok: true, view: this.view(projectId)! };
   }
 
@@ -325,6 +331,7 @@ export class FabricService {
     const resumed = runtime.resume(at);
     if (!resumed.ok) return { ok: false, reason: resumed.reason, code: "rejected" };
     this.store.put(runtime.snapshot());
+    this.humanAction(projectId, "resume", at);
     return { ok: true, view: this.view(projectId)! };
   }
 
@@ -340,6 +347,7 @@ export class FabricService {
     }
     runtime.cancel(at);
     this.store.put(runtime.snapshot());
+    this.humanAction(projectId, "cancel", at);
     if (this.control) {
       try {
         cancelDispatches({ control: this.control, admissionOf: (p) => this.runtimeOf(p)?.admission ?? null, dispatcher: this.dispatcher }, projectId, at);
@@ -354,6 +362,15 @@ export class FabricService {
   metrics(projectId: string): ProjectMetrics | null {
     if (!this.control || !this.store.load(projectId)) return null;
     return projectMetricsFrom(this.control.metrics(projectId));
+  }
+
+  /** T96.17: jede Steuerung durch einen Menschen (Stop/Resume/Cancel) ist ein Eingriff in der Messspur. */
+  private humanAction(projectId: string, kind: string, at: string): void {
+    try {
+      this.control?.appendMetric(projectId, { type: "human.intervention", at, taskId: null, kind });
+    } catch {
+      /* Messen darf nie steuern */
+    }
   }
 
   get root(): string {

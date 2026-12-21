@@ -49,10 +49,16 @@ export const FabricBlocker = z
   .strict();
 export type FabricBlocker = z.infer<typeof FabricBlocker>;
 
+/** Rest-Budget: kann bis auf 0 sinken (alles vergeben), anders als der Deckel (T96.17). */
+const FabricBudgetRemaining = FabricBudget.extend({
+  maxActiveAgents: z.number().int().min(0).max(32),
+  maxRuntimeMinutes: z.number().int().min(0).max(10_080),
+}).strict();
+
 export const FabricBudgetView = z
   .object({
     root: FabricBudget,
-    remainingSpendable: FabricBudget.nullable().default(null),
+    remainingSpendable: FabricBudgetRemaining.nullable().default(null),
     remainingReserveMinutes: z.number().int().min(0).max(1_440).nullable().default(null),
     activeReservations: z.number().int().min(0).max(256).default(0),
   })

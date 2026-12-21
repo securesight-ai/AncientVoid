@@ -320,3 +320,21 @@ describe("Messspur-Rollup (S6m)", () => {
     expect(m.totals.runMs).toBe(300_000);
   });
 });
+
+describe("Echte Kennzahlen in der Ansicht (T96.17)", () => {
+  it("Budgetzeile zeigt den Rest, Eingriffe und Laufzeit kommen aus der Messspur", async () => {
+    const { service, probe } = make();
+    const id = await created(service);
+    expect(service.view(id)!.completion).toMatchObject({ humanInterventions: 0, estimatedCostMinutes: null });
+    await service.runCycle(at);
+    const during = service.view(id)!;
+    expect(during.budget.remainingSpendable!.maxActiveAgents).toBeLessThan(during.budget.root.maxActiveAgents);
+    expect(during.budget.activeReservations).toBe(1);
+    service.stop(id, at);
+    service.resume(id, at);
+    probe.results.set("session-1", { result: "merged" } as never);
+    await service.runCycle(later);
+    const done = service.view(id)!;
+    expect(done.completion).toMatchObject({ humanInterventions: 2, estimatedCostMinutes: 5 });
+  });
+});
