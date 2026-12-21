@@ -11,10 +11,10 @@ import {
   indexStatus,
   ensureIndexed,
   searchProject,
-  readProjectFile,
-  relativeDataDir,
   removeIndex,
-} from "../../../src/features/search/presentation/search.ts";
+} from "../../../src/features/search/infrastructure/qmd-search.ts";
+import { readProjectFile } from "../../../src/features/search/infrastructure/project-docs.ts";
+import { relativeDataDir } from "../../../src/features/search/application/relative-data-dir.ts";
 
 /**
  * T3.8 (EPIC-P3 §3 "Sprachsuche"). Like ADR-0002's tmux caveat, `qmd`

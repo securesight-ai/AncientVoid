@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { SearchIo } from "../../../src/features/search/index.ts";
 import { defaultSearchIo } from "../../../src/features/search/index.ts";
-import { readProjectFile } from "../../../src/features/search/presentation/search.ts";
+import { readProjectFile } from "../../../src/features/search/infrastructure/project-docs.ts";
 import { isProjectPathAllowed } from "../../../src/features/search/application/project-policy.ts";
 
 /** T112.124: I/O ist Parameter — zwei Aufrufe mit verschiedenem I/O beeinflussen sich nicht. */
