@@ -112,7 +112,8 @@ export function statusPill(page: Page) {
 
 /**
  * EPIC-P43 T43.3: ein Ziel der globalen Navigation öffnen. Am PC steht jedes Ziel in der Leiste,
- * am Handy und Tablet liegen Entdeckt, Medien, Notizen, Automationen und Einstellungen unter „Mehr“.
+ * am Handy und Tablet liegen Sessions, Agenten, Wissen, System und Konto unter „Mehr“; Start,
+ * Dateibaum und Terminal stehen dort direkt im Dock (Nutzerentscheid 21.12.2026).
  */
 export async function dockGo(page: Page, name: string): Promise<void> {
   const dock = page.locator(".dock");
@@ -183,11 +184,12 @@ export async function sessionTab(scope: Page | Locator, name: string): Promise<v
 
 /**
  * EPIC-P43 (Kleinkram-Regel 6): Dateibaum, Browser und Geräte haben keine Randlaschen mehr. In einer Session
- * öffnet der Reiter „Befehle“ den Dateibaum, die Adresse `…/browser` den Browser und „Mehr“ die Geräte; ohne Session das globale „Mehr“.
+ * öffnet der Reiter „Befehle“ den Dateibaum, die Adresse `…/browser` den Browser und „Mehr“ die Geräte; ohne
+ * Session der Dock-Knopf „Dateibaum“ (PC: „Projektansicht“).
  */
 export async function openLayer(page: Page, name: "Dateibaum" | "Browser" | "Geräte"): Promise<void> {
   const bar = page.locator(".subtabs-wrap").first();
-  // Browser und Geräte gehören immer zu einer Session; der Dateibaum geht auch ohne (globales „Mehr“).
+  // Browser und Geräte gehören immer zu einer Session; der Dateibaum geht auch ohne (Dock „Dateibaum“).
   const inSession = await bar
     .waitFor({ timeout: name === "Dateibaum" ? 3_000 : 15_000 })
     .then(() => true)

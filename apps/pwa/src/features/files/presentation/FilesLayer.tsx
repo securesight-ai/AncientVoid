@@ -7,7 +7,7 @@ import { rootKey, type FilesState } from "../domain/files-model.ts";
 
 /**
  * EPIC-P46 T46.4: Einstieg der rechten Sidebar. Desktop: dritte Spalte (Strg+Umschalt+E), Touch: Drawer;
- * geöffnet über den Reiter „Dateien“ bzw. das globale „Mehr“ (EPIC-P43). Der Zustand (Breite, Root, Tabs) ist gerätelokal; die Root folgt der fokussierten Kachel
+ * geöffnet über den Reiter „Dateien“ bzw. am Handy den Dock-Knopf „Dateibaum“ (EPIC-P43). Der Zustand (Breite, Root, Tabs) ist gerätelokal; die Root folgt der fokussierten Kachel
  * nur, wenn noch keine gewählt ist — danach bleibt sie sichtbar gepinnt.
  * BUG-0128: `windowed` — die Seitenleiste füllt als Dateibaum-Fenster die ganze Fläche; ✕ schließt das Fenster,
  * der Tastatur-Toggle bleibt dem Hauptfenster vorbehalten.
@@ -34,7 +34,7 @@ export function FilesLayer({ wide, focusedSessionId, windowed = false }: { wide:
     return off;
   }, [windowed]);
 
-  // EPIC-P43: geöffnet wird aus dem Reiter „Dateien“ oder dem globalen „Mehr“ (keine Randlasche mehr).
+  // EPIC-P43: geöffnet wird aus dem Reiter „Dateien“ oder am Handy über den Dock-Knopf „Dateibaum“ (keine Randlasche mehr).
   useEffect(
     () =>
       onFilesLayerOpen(() =>

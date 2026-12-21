@@ -46,13 +46,10 @@ const PC: readonly Form[] = ["desktop"];
 const TOUCH: readonly Form[] = ["mobile", "tablet"];
 
 const dock = (c: Ctx, name: string) => c.page.locator(".dock").getByRole("button", { name, exact: true });
-/** EPIC-P43 T43.3: Ziele, die am Handy/Tablet unter „Mehr“ liegen; am PC stehen sie einzeln in der Leiste. */
+/** EPIC-P43 T43.3: ein Ziel der globalen Navigation öffnen. Am PC steht jedes Ziel in der Leiste,
+ * am Handy und Tablet liegen Sessions, Agenten, Wissen, System und Konto unter „Mehr“
+ * (Nutzerentscheid 21.12.2026: Start, Dateibaum und Terminal stehen dort direkt im Dock). */
 const nav = async (c: Ctx, name: string) => {
-  if (["Swarms", "Automationen", "Fabric"].includes(name) && await dock(c, "Agenten").isVisible()) {
-    await c.tap(dock(c, "Agenten"));
-    if (name !== "Swarms") await c.tap(c.page.locator(".area-links").getByRole("link", { name, exact: true }));
-    return;
-  }
   if (!(await dock(c, name).isVisible())) await c.tap(dock(c, "Mehr"));
   await c.tap(dock(c, name));
 };
