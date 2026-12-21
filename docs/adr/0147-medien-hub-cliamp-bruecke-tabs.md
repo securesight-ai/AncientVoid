@@ -75,3 +75,40 @@ Login kann dem Browser wie dem Daemon abhandenkommen.
   `mediaEmbedUrl` aus dem Nutzer-Link); die Startseite ist bei beiden Anbietern kein
   Embed (XFO/CSP). Die Registry trägt dafür nur `externalUrl`, das `embedUrl` wird
   zur Laufzeit gefüllt (Punkt 6 präzisiert).
+
+## Nachtrag (21.12.2026): cliamp 3 spricht Protokoll 3 — die Brücke übersetzt (BUG-0437)
+
+Am Hub-Rechner wurde cliamp von 2.4.1 auf 3.1.0 aktualisiert (pacman). Protokoll 3 ist
+ein Bruch: `play` heißt `player.play`, `volume.adjust {value}` heißt `player.volume {delta}`,
+der Zustand liegt in den Gruppen `player`/`track`/`queue`/`settings`, `remote call` wartet auf
+das Ergebnis (kein Job-Umschlag mehr, `--wait` gibt es nicht), die Themen heißen
+`state`/`player`/`queue`/`settings`/`job`, und `cliamp open 'cliamp://play?…'` spielt selbst
+(`queue.add` mit `play`) und wartet auf das Laden. Die Brücke meldete darauf „running“ ohne
+Fähigkeiten und ohne Zustand — sie las Antworten, die so nicht mehr kamen.
+
+- **Der Vertrag bleibt, die Gestalt ändert sich am Transport.** `PLAYER_CONTROL_OPS`, das
+  Ereignis-Schema und die Oberfläche sind unverändert; `createCliampTransport` legt den
+  Mundart-Transport `mitCliampDialekt` (`features/player/application/dialekt.ts`) um den
+  Prozess. Er übersetzt in beide Richtungen nach den Karten von cliamp selbst
+  (`docs/upgrading-ipc-v3.md` in `bjarneo/cliamp`: Method Map, State Map, Topic Map). Ein
+  Contract-Bruch wäre der teurere Weg gewesen — jeder Verbraucher des Kontroll-Fensters
+  (PWA, Kiosk) hätte die zweite Sprache lernen müssen.
+- **Die Version steht in der Antwort, nicht in einer Konfiguration.** Der Transport liest sie
+  aus der Gestalt von `remote state` und `remote capabilities` (`snapshot` = 2, `player`/`queue`
+  = 3) — ohne zusätzlichen Aufruf, und nach einem Update des Daemons gleich in der nächsten
+  Antwort. Flotten-Rechner auf 2.4.1 brauchen nichts; was er nicht kennt, reicht er unverändert
+  durch und scheitert am gleichen Grund wie zuvor.
+- **Die Ergänzung von 04.12. („`cliamp open` lädt nur“) gilt für 2.4.1.** In 3 spielt `open`
+  selbst; der explizite Start der Brücke ist dort „Fortsetzen“ und bleibt ohne Wirkung
+  (`player.play` bei laufender Wiedergabe). Weil `open` in 3 auf das Laden wartet (yt-dlp
+  braucht seine Sekunden), gilt für den Aufruf eine Frist von 60 s statt 10 s.
+- **Fail loud bis zum Grund.** `remote call` meldet einen Fehler als `{code, message}` auf
+  stderr; der Satz der Brücke heißt jetzt „cliamp-Befehl fehlgeschlagen: <op> — <code>:
+  <message>“ statt „antwortet nicht“.
+- **Grenzen:** `queue.list` ist in 3 seitenweise (standardmäßig 100, höchstens 500); ohne
+  Vorgabe fragt der Transport die größte Seite. Ein Protokoll 4 kennt der Transport nicht —
+  es reicht durch wie 2, und der Fehler bleibt sichtbar.
+
+Beleg: echte Aufnahmen von 3.1.0 in `apps/hub/test/fixtures/cliamp-v3/`, die Tests gegen sie
+(`player-dialekt.test.ts`, `player-dialekt.integration.test.ts`) und die Spec
+`e2e/specs/media-hub-cliamp-3.spec.ts`.
