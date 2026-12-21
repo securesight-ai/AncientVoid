@@ -1,0 +1,51 @@
+# EPIC-P116 T116.6 — Build-Artefakt je main-Stand: PWA zweimal bauen (Bäume müssen gleich sein), Hub-Quellpaket,
+# manifest.json mit SHA-256 je Datei. Veröffentlicht NICHTS (kein Tag, kein Release, kein Zeiger).
+# PM116-6: Merges der Auto-Merge-Workflows (GITHUB_TOKEN) lösen kein push aus — der Takt holt sie nach;
+# je Commit entsteht höchstens ein Artefakt (Namensprüfung unten).
+# Konvention im Repo: Actions per SHA.
+name: release-artifact
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "11-59/20 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: release-artifact
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - id: sha
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - id: exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: release-${{ steps.sha.outputs.sha }}
+        run: |
+          n=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$NAME&per_page=1" --jq '[.artifacts[] | select(.expired == false)] | length')
+          echo "vorhanden=$n" >> "$GITHUB_OUTPUT"
+      - if: steps.exists.outputs.vorhanden == '0'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - if: steps.exists.outputs.vorhanden == '0'
+        run: npm ci
+      - if: steps.exists.outputs.vorhanden == '0'
+        run: node scripts/release/artifact.mjs --out release-out
+      - if: steps.exists.outputs.vorhanden == '0'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ steps.sha.outputs.sha }}
+          path: release-out
+          retention-days: 30
+          if-no-files-found: error

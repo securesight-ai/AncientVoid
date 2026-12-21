@@ -38,6 +38,8 @@
     "setup": "./setup.sh",
     "gateway-mcp": "node apps/gateway-mcp/src/main.ts",
     "loadtest": "node scripts/loadtest.mjs",
+    "release:version": "node scripts/release/version.mjs",
+    "release:notes": "node scripts/release/notes.mjs",
     "messlauf:eval": "node scripts/messlauf-eval.mjs",
     "messlauf:hubctl-latency": "node scripts/messlauf-hubctl-latency.mjs",
     "messlauf:approve-latency": "node scripts/messlauf-approve-latency.mjs",
