@@ -1,11 +1,11 @@
 ---
 id: BUG-0428
 slug: unterbrochene-sitzung-verliert-worker
-status: in-progress
+status: done
 severity: S2
 area: hub
 instance: dev
-commit: "5d8b041ab"
+commit: "8d6443f56"
 forge: "https://github.com/securesight-ai/AncientVoid/issues/1533"
 epic: ""
 created: 2026-12-21
@@ -80,6 +80,13 @@ Hub-Protokoll des letzten Neustarts (20.12.2026, 15:53 Uhr), Auszug:
 `record.status === "interrupted"`: Er ruft `interruption.repair()`, plant die Wiederaufnahme
 und kehrt zurück — vor `adapter.recover()`. Die Sitzung landet damit nicht in `keepWorkers`,
 und `reapOrphans(keepWorkers)` in `session-recover.ts` entfernt ihren Worker.
+
+**Behoben mit [PR #1534](https://github.com/securesight-ai/AncientVoid/pull/1534):** Führt die
+unterbrochene Sitzung einen persistenten Worker und lebt er noch, nimmt ihn der Adapter beim
+Start an. Ohne Worker bleibt es beim bisherigen Weg; scheitert die Übernahme, bleibt die Sitzung
+steuerbar, und `session.recovery_failed` steht im Journal. Grenze: Das native Fortsetzen
+(„Weiter“) startet danach wie ohne Neustart einen neuen Prozess — der Fix hält den Worker über
+den Neustart, nicht darüber hinaus.
 
 ## Handoff
 
