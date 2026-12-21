@@ -105,11 +105,14 @@ function main() {
     if (cmd === "show") { console.log(JSON.stringify(Object.fromEntries(CHANNELS.map((c) => [c, ctx.state.channels[c].current])), null, 2)); return; }
     if (cmd === "set") {
       const manifest = readFileSync(flag("--manifest"), "utf8");
-      const compat = flag("--compat") ? JSON.parse(readFileSync(flag("--compat"), "utf8")) : null;
+      const compatDoc = flag("--compat") ? JSON.parse(readFileSync(flag("--compat"), "utf8")) : null;
+      const compat = compatDoc ? (compatDoc.result ?? compatDoc) : null; // compat.json trägt den Befund unter `result`
       const entry = entryFromManifest(manifest, { tag: flag("--tag"), at, by, reason: flag("--reason") ?? "Befoerderung" });
+      const before = ctx.state;
       ctx.state = setChannel(ctx.state, a1, entry, { compat });
       console.log(`${a1} → ${entry.tag} (${entry.sha.slice(0, 12)}, Manifest ${entry.manifestSha256.slice(0, 12)})`);
-      if (args.includes("--apply")) saveState(ctx, `${a1}: ${entry.tag} — ${entry.reason}`);
+      if (ctx.state === before) console.log("Unverändert — der Kanal zeigt schon dorthin.");
+      else if (args.includes("--apply")) saveState(ctx, `${a1}: ${entry.tag} — ${entry.reason}`);
       else console.log("Trockenlauf — mit --apply schreiben.");
       return;
     }
