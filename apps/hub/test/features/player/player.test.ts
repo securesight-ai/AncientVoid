@@ -36,7 +36,7 @@ class FakeTransport implements CliampTransport {
       const loaded = !this.opened || this.loadAfterPolls <= 0 || this.stateAfterOpen >= this.loadAfterPolls;
       return { version: 2, ok: true, snapshot: loaded ? { state: "stopped", track: { title: "attrappe" } } : { state: "stopped" } };
     }
-    if (args[1] === "call") return { version: 2, ok: true, job: { state: "queued", operation: args[2] } };
+    if (args[1] === "call") return { version: 2, ok: true, job: this.jobFehler === undefined ? { state: "queued", operation: args[2] } : { state: "failed", operation: args[2], error: this.jobFehler } };
     throw new Error(`unbekannter Attrappen-Zweig: ${args.join(" ")}`);
   }
 
@@ -55,6 +55,8 @@ class FakeTransport implements CliampTransport {
     if (!this.alive) throw new Error("connect:ENOENT");
   }
 
+  /** Ein Auftrag, der fehlschlägt: `error`, wie cliamp ihn meldet — ein Text oder `{code, message}`. */
+  jobFehler: unknown = undefined;
   daemonStarts = 0;
   /** BUG-0429: der Start wird nicht abgewartet — ein Daemon, der nicht antwortet, endet hier mit Exit 1. */
   startError: Error | null = null;
@@ -235,6 +237,19 @@ describe("PlayerBridge — Störfälle (P104 Premortem)", () => {
     expect(t.okSent.some((a) => a[0] === "open")).toBe(true);
     const hist = await bridge.pastes();
     expect(hist.at(-1)).toMatchObject({ ok: false });
+  });
+
+  it("ein Auftrag, der fehlschlägt, nennt den Grund — einen Text oder {code, message}; ohne bleibt der Satz beim Namen", async () => {
+    const t = new FakeTransport();
+    const bridge = new PlayerBridge({ io: defaultPlayerIo(), transport: t, dataDir: await dataDir() });
+    await bridge.start();
+    t.jobFehler = { code: "failed", message: "yt-dlp: ERROR: Sign in to confirm you’re not a bot" };
+    expect(await bridge.call("play")).toEqual({ ok: false, error: "cliamp-Befehl fehlgeschlagen: play — yt-dlp: ERROR: Sign in to confirm you’re not a bot" });
+    t.jobFehler = "kein Audioausgang";
+    expect(await bridge.call("play")).toEqual({ ok: false, error: "cliamp-Befehl fehlgeschlagen: play — kein Audioausgang" });
+    t.jobFehler = { code: "failed" };
+    expect(await bridge.call("play")).toEqual({ ok: false, error: "cliamp-Befehl fehlgeschlagen: play" });
+    bridge.stop();
   });
 
   it("BUG-0352: cliamp antwortet unter Last leer — die Brücke hält den letzten bekannten Zustand, der Mini-Player flackert nicht", async () => {
