@@ -36,7 +36,7 @@ export function setChannel(state, channel, entry, { compat = null } = {}) {
   if (!HEX64.test(entry.manifestSha256 ?? "")) throw new Error("Eintrag ohne gültigen Manifest-Digest (64 Hex)");
   if (!entry.reason) throw new Error("Eintrag ohne Grund");
   const slot = state.channels[channel];
-  if (channel === "preview" && !/^main@[0-9a-f]{12}$/.test(entry.tag)) throw new Error(`preview-Tag muss main@<sha12> sein, nicht „${entry.tag}“`);
+  if (channel === "preview" && !/^[a-z0-9.-]+@[0-9a-f]{12}$/.test(entry.tag)) throw new Error(`preview-Tag muss <zweig>@<sha12> sein (main@…, release-1.0@…), nicht „${entry.tag}“`);
   if (channel === "beta" && !/^v\d+\.\d+\.\d+-rc\.\d+$/.test(entry.tag)) throw new Error(`beta braucht einen Kandidaten-Tag vX.Y.Z-rc.N, nicht „${entry.tag}“`);
   if (channel === "stable" && !/^v\d+\.\d+\.\d+$/.test(entry.tag)) throw new Error(`stable braucht einen Freigabe-Tag vX.Y.Z, nicht „${entry.tag}“`);
   if (channel !== "preview") {
