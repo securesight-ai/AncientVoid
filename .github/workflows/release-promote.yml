@@ -1,0 +1,157 @@
+# EPIC-P116 T116.11/T116.12 — Kandidat (beta) und Freigabe (stable). Befördert den bereits gebauten Digest, baut nie neu.
+# beta: legt den Tag vX.Y.Z-rc.N am Commit an, den `preview` gerade zeigt (oder `sha`), nach grüner Verträglichkeitsprüfung.
+# stable: nur über das GitHub Environment `release-stable` (benannte Person muss freigeben, AC-P116-8); legt vX.Y.Z und das
+#         GitHub Release mit Notes und Artefakten an.
+# Die Prüfung liest Echoes (privat) mit dem optionalen Secret ECHOES_READ_TOKEN; fehlt es, ist Echoes „nicht geprüft“
+# und braucht die ausdrückliche Annahme `accept_unverified: echoes` (sichtbar im Lauf).
+# Konvention im Repo: Actions per SHA.
+name: release-promote
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: beta oder stable
+        type: choice
+        options: [beta, stable]
+        required: true
+      sha:
+        description: "beta: Commit (leer = was `preview` zeigt). stable: leer lassen"
+        required: false
+        default: ""
+      version:
+        description: "stable: Version ohne v (z. B. 0.2.0); sie muss als vX.Y.Z-rc.N in beta gelaufen sein"
+        required: false
+        default: ""
+      accept_unverified:
+        description: "Nicht lesbare Gegenstellen ausdrücklich annehmen (z. B. echoes)"
+        required: false
+        default: ""
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: release-promote
+  cancel-in-progress: false
+jobs:
+  beta:
+    if: inputs.channel == 'beta'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_CHANNELS_REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      RELEASE_ACTOR: ${{ github.actor }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          path: tools
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Commit bestimmen
+        id: sha
+        env:
+          INPUT_SHA: ${{ inputs.sha }}
+        run: |
+          sha="$INPUT_SHA"
+          if [ -z "$sha" ]; then sha="$(node tools/scripts/release/channels.mjs show | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const j=JSON.parse(s);process.stdout.write(j.preview?.sha??"")})')"; fi
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::kein gültiger Commit (sha angeben oder preview setzen)"; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+        working-directory: .
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.sha.outputs.sha }}
+          path: subject
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: true
+      - name: Artefakt zu diesem Commit holen
+        env:
+          SHA: ${{ steps.sha.outputs.sha }}
+        run: |
+          run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=release-$SHA&per_page=1" --jq '[.artifacts[]|select(.expired==false)][0].workflow_run.id')"
+          [ -n "$run_id" ] && [ "$run_id" != null ] || { echo "::error::kein (nicht abgelaufenes) Artefakt release-$SHA — release-artifact erneut laufen lassen"; exit 1; }
+          gh run download "$run_id" -n "release-$SHA" -D release-in --repo "$GITHUB_REPOSITORY"
+      - name: Verträglichkeit
+        working-directory: subject
+        env:
+          GH_TOKEN: ${{ secrets.ECHOES_READ_TOKEN || github.token }}
+          ACCEPT: ${{ inputs.accept_unverified }}
+        run: node ../tools/scripts/release/compat.mjs --manifest ../release-in/manifest.json --remote ${ACCEPT:+--accept-unverified "$ACCEPT"} --out ../compat.json
+      - name: Kandidaten-Tag und Kanal beta
+        working-directory: subject
+        env:
+          SHA: ${{ steps.sha.outputs.sha }}
+        run: |
+          version="$(node ../tools/scripts/release/version.mjs --json | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>process.stdout.write(JSON.parse(s).version))')"
+          n=$(git tag --list "v${version}-rc.*" | wc -l)
+          tag="v${version}-rc.$((n + 1))"
+          node ../tools/scripts/release/channels.mjs set beta --tag "$tag" --manifest ../release-in/manifest.json --compat ../compat.json --reason "Kandidat $tag" --apply
+          git -c user.name="$GITHUB_ACTOR" -c user.email="$GITHUB_ACTOR@users.noreply.github.com" tag -a "$tag" "$SHA" -m "$tag — Release-Kandidat (Digest aus release-artifact)"
+          git push origin "$tag"
+          echo "### beta → $tag ($SHA)" >> "$GITHUB_STEP_SUMMARY"
+  stable:
+    if: inputs.channel == 'stable'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: release-stable
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_CHANNELS_REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+      RELEASE_ACTOR: ${{ github.actor }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          path: tools
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Kandidat aus beta bestimmen
+        id: rc
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::version muss X.Y.Z sein"; exit 1; }
+          show="$(node tools/scripts/release/channels.mjs show)"
+          tag="$(echo "$show" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>process.stdout.write(JSON.parse(s).beta?.tag??""))')"
+          sha="$(echo "$show" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>process.stdout.write(JSON.parse(s).beta?.sha??""))')"
+          [[ "$tag" == "v${VERSION}-rc."* ]] || { echo "::error::beta zeigt $tag, erwartet v${VERSION}-rc.N"; exit 1; }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.rc.outputs.sha }}
+          path: subject
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: true
+      - name: Artefakt holen
+        env:
+          SHA: ${{ steps.rc.outputs.sha }}
+        run: |
+          run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=release-$SHA&per_page=1" --jq '[.artifacts[]|select(.expired==false)][0].workflow_run.id')"
+          [ -n "$run_id" ] && [ "$run_id" != null ] || { echo "::error::Artefakt release-$SHA abgelaufen — nicht neu bauen: beta mit demselben Commit wiederholen"; exit 1; }
+          gh run download "$run_id" -n "release-$SHA" -D release-in --repo "$GITHUB_REPOSITORY"
+      - name: Verträglichkeit
+        working-directory: subject
+        env:
+          GH_TOKEN: ${{ secrets.ECHOES_READ_TOKEN || github.token }}
+          ACCEPT: ${{ inputs.accept_unverified }}
+        run: node ../tools/scripts/release/compat.mjs --manifest ../release-in/manifest.json --remote ${ACCEPT:+--accept-unverified "$ACCEPT"} --out ../compat.json
+      - name: Kanal stable, Tag und GitHub Release
+        working-directory: subject
+        env:
+          SHA: ${{ steps.rc.outputs.sha }}
+        run: |
+          tag="v${VERSION}"
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            [ "$(git rev-parse "$tag^{commit}")" = "$SHA" ] || { echo "::error::Tag $tag existiert und zeigt auf einen anderen Commit"; exit 1; }
+          fi
+          prev="$(git tag --list 'v[0-9]*' | grep -v -- '-rc\.' | grep -vx "$tag" | sort -V | tail -1)"
+          node ../tools/scripts/release/channels.mjs set stable --tag "$tag" --manifest ../release-in/manifest.json --compat ../compat.json --reason "Freigabe $tag" --apply
+          git rev-parse -q --verify "refs/tags/$tag" >/dev/null || { git -c user.name="$GITHUB_ACTOR" -c user.email="$GITHUB_ACTOR@users.noreply.github.com" tag -a "$tag" "$SHA" -m "$tag — Freigabe"; git push origin "$tag"; }
+          node ../tools/scripts/release/notes.mjs "$prev" "$tag" --repo "$GITHUB_REPOSITORY" > ../notes.md
+          gh release create "$tag" --verify-tag --title "$tag" --notes-file ../notes.md --latest ../release-in/manifest.json ../compat.json ../release-in/ancientvoid-hub-*.tar.gz
+          echo "### stable → $tag ($SHA), Basis der Notes: $prev" >> "$GITHUB_STEP_SUMMARY"

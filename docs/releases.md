@@ -1,0 +1,59 @@
+# Releases und Versionierung: was läuft auf welchem Kanal
+
+**Art:** referenz
+
+Standard für Freigaben von AncientVoid (EPIC-P116). `main` bleibt der einzige Entwicklungszweig; eine Freigabe ist ein
+Tag, der aus Git entsteht, ein Artefakt, das genau einmal gebaut wird, und ein Zeiger auf beides. Wer wissen will, was er
+nutzt, schaut auf den Kanal.
+
+## Kanäle
+
+| Kanal | Bedeutung | Wer setzt ihn | Voraussetzung |
+|---|---|---|---|
+| `preview` | letzter `main`-Stand mit gebautem Artefakt | automatisch (`release-artifact.yml`) | zwei gleiche Bauten (Hash-Vergleich) |
+| `beta` | Kandidat `vX.Y.Z-rc.N` | Dispatch `release-promote` (`beta`) | grüne Verträglichkeit der drei Repos |
+| `stable` | Freigabe `vX.Y.Z` mit GitHub Release | Dispatch `release-promote` (`stable`) + **Freigabe im Environment `release-stable`** | derselbe Digest lief als `beta`, Verträglichkeit grün |
+
+Der Zustand steht in `channels.json` auf dem Zweig `release-channels` (nur Anfügen, jeder Wechsel ein Commit):
+`node scripts/release/channels.mjs show`. Ein Kanal zeigt auf Tag, Commit, Manifest-Digest und DB-Schema.
+
+## Version aus Git
+
+`npm run release:version -- --dry-run` rechnet ab dem höchsten `vX.Y.Z`-Tag auf `main` (kein Raten, kein von Hand gesetzter Wert):
+
+- `F` hebt Minor, `B` hebt Patch; `r d t e a m` heben nichts.
+- Wächter-Dateien (`packages/contracts/src/**`, `apps/hub/test/fixtures/route-inventory.txt`, `db-schema.sql`): nur hinzugefügte
+  Zeilen heben mindestens Minor, verlorene Zeilen heben Major (vor 1.0: 0.x → 1.0.0).
+- Ein Commit ohne Notation oder mit `@` bricht ab und wird genannt.
+
+Die Version im Hub (`/api/health`, Fleet-Hello) kommt aus dem Wurzel-`package.json`. Der Bauzeitpunkt in `version.json` und
+`demo-manifest.json` kommt aus dem Commit-Datum (oder `SOURCE_DATE_EPOCH`), damit zwei Bauten gleich sind.
+
+## Verträglichkeit der drei Repos
+
+`node scripts/release/compat.mjs --manifest <manifest.json> --remote` prüft vor jedem Wechsel auf `beta`/`stable`:
+
+- **VoidWarden:** der Commit in seiner `.ancientvoid-pin` ist ein Vorfahre des Kandidaten, und seither verliert keine Wächter-Datei Zeilen.
+- **Echoes:** das Tour-Protokoll des eingebetteten Demo-Bündels (`content/app-demos/ancientvoid.json`) gleicht dem des Kandidaten.
+- Echoes ist privat: ohne das Secret `ECHOES_READ_TOKEN` gilt es als „nicht geprüft“ und braucht `accept_unverified: echoes`.
+
+Passt ein Paar nicht, wechselt kein Zeiger — auch wenn die Einzelbauten grün sind.
+
+## Ablauf
+
+1. Merge nach `main` → `release-artifact` baut, vergleicht zwei Bauten, lädt `release-<sha>` hoch, setzt `preview`.
+2. Kandidat: Actions → `release-promote` → `beta` (leer = Stand von `preview`). Legt `vX.Y.Z-rc.N` an.
+3. Freigabe: `release-promote` → `stable`, `version: X.Y.Z`. Der Lauf wartet auf die Freigabe der benannten Person im
+   Environment `release-stable`; erst danach entstehen Tag, Kanalzeiger und GitHub Release (Notes aus den Merge-Commits, Manifest, Hub-Paket).
+
+Die Artefakte bleiben 30 Tage. Ist `release-<sha>` abgelaufen, wird nicht neu gebaut: `beta` mit demselben Commit wiederholen.
+
+## Rollback
+
+`node scripts/release/channels.mjs rollback <kanal> --reason "…" [--backup <Angabe>] --apply` setzt den Zeiger auf den vorigen Stand
+zurück, ohne Neubau. Unterscheidet sich das DB-Schema der beiden Stände, braucht es `--backup` (Sicherung aus dem Runbook): die
+Datenbank migriert nur vorwärts. Auf dem Hub folgt die Auslieferung des Standes nach [`ci-runbook.md`](ci-runbook.md) und `scripts/fleet-deploy.sh`.
+
+## Hotfix
+
+Zweig `hotfix/X.Y.Z` vom letzten stabilen Tag, PR in `release/X.Y` (nur für die Dauer des Hotfixes), danach PR nach `main`.
