@@ -3,7 +3,7 @@
  */
 import type { ReviewNote, ReviewNoteView } from "@ancientvoid/contracts";
 import { ReviewStore } from "./application/review-store.ts";
-import { createReviewViews, type DiffContext, type ReviewViews } from "./application/review-views.ts";
+import { createReviewViews, type DiffContext } from "./application/review-views.ts";
 import type { Clock } from "./domain/clock.ts";
 import type { ReviewsIo, SessionDiff } from "./application/ports.ts";
 import { createNodeReviewsIo } from "./infrastructure/node-io.ts";
@@ -28,14 +28,14 @@ export interface ReviewsFeature {
   store: ReviewStore;
   /** Diff-/HEAD-Kontext je Session (5 s gecacht). */
   diffContext(sessionId: string, workdir: string, baseSha: string | null | undefined): Promise<DiffContext>;
-  /** Notizen mit Anker-Urteil (ADR-0055 §2). */
-  anchorViews(sessionId: string, workdir: string, baseSha: string | null | undefined, notes: readonly ReviewNote[]): Promise<ReviewNoteView[]>;
+  /** Notizen mit Anker-Urteil gegen einen Diff-Kontext (ADR-0055 §2). */
+  anchorViews(notes: readonly ReviewNote[], context: DiffContext): ReviewNoteView[];
   resetDiffCacheForTests(): void;
 }
 
 export function createReviewsFeature(ports: ReviewsPorts): ReviewsFeature {
   const store = new ReviewStore(ports.dataDir, ports.io);
-  const views: ReviewViews = createReviewViews({
+  const views = createReviewViews({
     sessionDiff: ports.sessionDiff,
     headSha: (workdir) => ports.io.gitHeadSha(workdir),
     clock: ports.clock,
@@ -43,4 +43,4 @@ export function createReviewsFeature(ports: ReviewsPorts): ReviewsFeature {
   return { store, diffContext: views.diffContextFor, anchorViews: views.anchorViews, resetDiffCacheForTests: views.resetDiffCacheForTests };
 }
 
-export type { ReviewsIo, SessionDiff } from "./application/ports.ts";
+export type { ReviewsIo } from "./application/ports.ts";

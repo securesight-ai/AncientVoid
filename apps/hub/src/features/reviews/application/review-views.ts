@@ -12,6 +12,20 @@ export interface DiffContext {
   head: string | null;
 }
 
+interface CacheEntry extends DiffContext {
+  at: number;
+}
+
+/** Anker-Urteil je Notiz gegen einen Diff-Kontext; ist der Diff nicht bestimmbar, bleibt alles `unclear`. */
+function anchorViews(notes: readonly ReviewNote[], context: DiffContext): ReviewNoteView[] {
+  if (context.diff.error) {
+    const staleReason = `Diff nicht bestimmbar: ${context.diff.error}`;
+    return notes.map((note) => ({ ...note, anchorState: "unclear", staleReason }));
+  }
+  return notes.map((note) => ({ ...note, ...validateNote(note, context.diff, context.head) }));
+}
+
+/** Diff-/HEAD-Kontext je Session (5 s TTL, ~100 Einträge) — die Uhr kommt als Port. */
 export interface ReviewViewsDeps {
   sessionDiff: SessionDiff;
   /** Aktueller HEAD eines Workdir (null: kein Repo/kein Commit). */
@@ -19,13 +33,9 @@ export interface ReviewViewsDeps {
   clock: Clock;
 }
 
-interface CacheEntry extends DiffContext {
-  at: number;
-}
-
 /**
  * Diff-/HEAD-Kontext je Session (5 s TTL, höchstens ~100 Einträge) und daraus
- * die Anker-Urteile. Zustand gehört zur Instanz, nicht zum Modul.
+ * die Anker-Urteile. Der Cache gehört zur Instanz, nicht zum Modul.
  */
 export function createReviewViews(deps: ReviewViewsDeps) {
   const { sessionDiff, headSha, clock } = deps;
@@ -41,22 +51,6 @@ export function createReviewViews(deps: ReviewViewsDeps) {
     return entry;
   }
 
-  /** Anker-Urteile für die Notizen einer Session; ist der Diff nicht bestimmbar, bleibt alles `unclear`. */
-  async function anchorViews(
-    sessionId: string,
-    workdir: string,
-    baseSha: string | null | undefined,
-    notes: readonly ReviewNote[],
-  ): Promise<ReviewNoteView[]> {
-    const context = await diffContextFor(sessionId, workdir, baseSha);
-    return notes.map((note) => {
-      if (context.diff.error) {
-        return { ...note, anchorState: "unclear", staleReason: `Diff nicht bestimmbar: ${context.diff.error}` };
-      }
-      return { ...note, ...validateNote(note, context.diff, context.head) };
-    });
-  }
-
   return {
     diffContextFor,
     anchorViews,
@@ -66,5 +60,3 @@ export function createReviewViews(deps: ReviewViewsDeps) {
     },
   };
 }
-
-export type ReviewViews = ReturnType<typeof createReviewViews>;

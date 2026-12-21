@@ -13,6 +13,12 @@ import type { ReviewsFeature } from "../index.ts";
  * T106.67: schmales Deps-Interface statt RouteContext (P112 N5).
  */
 
+/** Session-Record, soweit die Routen ihn lesen. */
+interface ReviewSessionRecord {
+  project: string;
+  worktreeSha: string | null;
+}
+
 export interface ReviewsRouteDeps {
   /** Journal + Anker-Urteile (inkl. Diff-/HEAD-Cache) — die Composition bindet `createReviewsFeature`. */
   reviews: ReviewsFeature | undefined;
@@ -23,7 +29,7 @@ export interface ReviewsRouteDeps {
       }
     | undefined;
   sessions: {
-    get(id: string): { project: string; worktreeSha: string | null } | undefined;
+    get(id: string): ReviewSessionRecord | undefined;
     workdirOf(id: string): string | undefined;
     steer(
       sessionId: string,
@@ -48,30 +54,32 @@ export function registerReviewsRoutes(app: FastifyInstance, deps: ReviewsRouteDe
     return;
   }
 
-  const workdirOf = (id: string): string => {
-    const record = sessions.get(id);
-    return (record && (sessions.workdirOf(id) ?? record.project)) ?? "";
+  // Notizen erst nach dem Diff lesen (Reihenfolge wie vor T112.136): liest man sie vorher,
+  // ändert ein nebenläufiger Write die Antwortmenge.
+  const viewsFor = async (id: string, record: ReviewSessionRecord): Promise<ReviewNoteView[]> => {
+    const context = await reviews.diffContext(id, sessions.workdirOf(id) ?? record.project, record.worktreeSha);
+    return reviews.anchorViews(reviews.store.list(id), context);
   };
-  const viewsFor = (id: string): Promise<ReviewNoteView[]> =>
-    reviews.anchorViews(id, workdirOf(id), sessions.get(id)?.worktreeSha, reviews.store.list(id));
 
   app.get("/api/sessions/:id/reviews", async (req, reply) => {
     const { id } = req.params as { id: string };
-    if (!sessions.get(id)) return reply.code(404).send({ error: "unknown session" });
-    return { items: await viewsFor(id), journalSkippedLines: reviews.store.recoveryReport(id).skippedLines };
+    const record = sessions.get(id);
+    if (!record) return reply.code(404).send({ error: "unknown session" });
+    return { items: await viewsFor(id, record), journalSkippedLines: reviews.store.recoveryReport(id).skippedLines };
   });
 
   app.post("/api/sessions/:id/reviews", async (req, reply) => {
     if (req.policy?.decision === "approve") return reply.code(403).send({ error: "Review-Notizen sind menschliche Eingaben." });
     const { id } = req.params as { id: string };
-    if (!sessions.get(id)) return reply.code(404).send({ error: "unknown session" });
+    const record = sessions.get(id);
+    if (!record) return reply.code(404).send({ error: "unknown session" });
     const parsed = CreateReviewNoteInput.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: "invalid review note", issues: parsed.error.issues });
     const input = parsed.data;
     // headSha ergänzt der Hub (ADR-0055 §1): die Identität des uncommitteten
     // Rests ist Server-Wissen, die PWA kennt nur baseRef.
     if (input.basis.scope.kind === "uncommitted" && (input.basis.headSha === null || input.basis.headSha === undefined)) {
-      input.basis.headSha = (await reviews.diffContext(id, workdirOf(id), sessions.get(id)?.worktreeSha)).head;
+      input.basis.headSha = (await reviews.diffContext(id, sessions.workdirOf(id) ?? record.project, record.worktreeSha)).head;
     }
     const note = reviews.store.create(id, input);
     return reply.code(201).send({ note });
@@ -122,7 +130,8 @@ export function registerReviewsRoutes(app: FastifyInstance, deps: ReviewsRouteDe
   app.post("/api/sessions/:id/reviews/send", async (req, reply) => {
     if (req.policy?.decision === "approve") return reply.code(403).send({ error: "Review-Feedback versendet ein Mensch." });
     const { id } = req.params as { id: string };
-    if (!sessions.get(id)) return reply.code(404).send({ error: "unknown session" });
+    const record = sessions.get(id);
+    if (!record) return reply.code(404).send({ error: "unknown session" });
     const parsed = SendReviewFeedbackInput.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: "invalid send input", issues: parsed.error.issues });
     const { noteIds, targetSessionId, operationId } = parsed.data;
@@ -135,7 +144,7 @@ export function registerReviewsRoutes(app: FastifyInstance, deps: ReviewsRouteDe
     if (missing.length > 0) return reply.code(422).send({ ok: false, detail: `Unbekannte Notizen: ${missing.join(", ")}` });
 
     // Veraltete Anker nicht versenden — der Bezug wäre nicht mehr nachvollziehbar (AC-P36-2).
-    const views = await viewsFor(id);
+    const views = await viewsFor(id, record);
     const stale = views.filter((v) => v.anchorState === "stale" && noteIds.includes(v.id));
     if (stale.length > 0) {
       const detail = `Veraltete Anker zuerst neu verankern oder entfernen: ${stale.map((s) => `${s.anchor.path} (${s.staleReason})`).join("; ")}`;
