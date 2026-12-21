@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
-import type { TeamPairingService } from "./team-pairing-service.ts";
+import type { TeamPairingService } from "../application/pairing-flow.ts";
 
 /**
  * EPIC-P83 T83.3 (Feinkonzept §1.1/§2.1, ADR-0118 §7): Kopplungs-Routen.

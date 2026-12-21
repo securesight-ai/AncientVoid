@@ -1,13 +1,12 @@
-import { join } from "node:path";
+import type { TeamInviteData, TeamPeerPin } from "@ancientvoid/contracts";
 import {
   checkCode, newPairingWindow, pairingComplete, parseTeamInviteText, teamInviteHash,
   type PairingWindow,
-} from "../application/pairing.ts";
-import type { TeamIo } from "../application/ports.ts";
-import { spkiSha256Hex } from "../application/identity.ts";
-import type { TeamTlsMaterial } from "../application/link.ts";
-import type { TeamInviteData, TeamPeerPin } from "@ancientvoid/contracts";
-import type { PairingServerHandle, PairingSocket, PairingTransport } from "../application/pairing-transport.ts";
+} from "./pairing.ts";
+import { spkiSha256Hex } from "./identity.ts";
+import type { TeamTlsMaterial } from "./link.ts";
+import type { TeamClock, TeamIo, TeamPins } from "./ports.ts";
+import type { PairingServerHandle, PairingSocket, PairingTransport } from "./pairing-transport.ts";
 
 /**
  * EPIC-P83 T83.3 (ADR-0118 §7): Kopplungs-Dienst des Hubs — Fenster,
@@ -17,13 +16,9 @@ import type { PairingServerHandle, PairingSocket, PairingTransport } from "../ap
  * alleinigen Quelle). Erst nach BEIDEN Bestätigungen wird gepinnt.
  * B signalisiert seine Code-Bestätigung per Confirm-Frame auf der
  * Pairing-Verbindung (nie den Code selbst).
- * EPIC-P112 T112.26: fs/crypto hinter TeamIo.
+ * EPIC-P112 T112.26: crypto hinter TeamIo. T112.135: Pin-Datei, Wanduhr und
+ * Timer hinter TeamPins/TeamClock — der Ablauf hat kein I/O mehr.
  */
-
-interface TeamsFile {
-  v: 1;
-  teams: { teamId: string; label: string; members: TeamPeerPin[] }[];
-}
 
 export interface PairingStatus {
   teamId: string;
@@ -43,7 +38,8 @@ function makeSignal(): { promise: Promise<void>; resolve: () => void } {
 }
 
 export class TeamPairingService {
-  private readonly dataDir: string;
+  private readonly pinStore: TeamPins;
+  private readonly clock: TeamClock;
   private readonly material: TeamTlsMaterial;
   private readonly ownSpki: string;
   private readonly pairPort: number;
@@ -67,10 +63,11 @@ export class TeamPairingService {
   private readonly transport: PairingTransport;
   private readonly io: TeamIo;
 
-  constructor(opts: { io: TeamIo; dataDir: string; material: TeamTlsMaterial; pairPort: number; inviteAddress?: string; transport: PairingTransport }) {
+  constructor(opts: { io: TeamIo; pins: TeamPins; clock: TeamClock; material: TeamTlsMaterial; pairPort: number; inviteAddress?: string; transport: PairingTransport }) {
     this.io = opts.io;
     this.transport = opts.transport;
-    this.dataDir = opts.dataDir;
+    this.pinStore = opts.pins;
+    this.clock = opts.clock;
     this.material = opts.material;
     this.ownSpki = spkiSha256Hex(opts.io, opts.material.publicKey);
     this.pairPort = opts.pairPort;
@@ -88,7 +85,7 @@ export class TeamPairingService {
     const { io } = this;
     const teamId = io.randomUUID();
     const secret = io.randomBytesBase64Url(16);
-    const expiresAt = new Date(Date.now() + 10 * 60_000);
+    const expiresAt = new Date(this.clock.now() + 10 * 60_000);
     this.window = newPairingWindow(teamId, teamInviteHash(io, teamId, secret), expiresAt);
     this.inviteText = null;
     this.codes = null;
@@ -162,7 +159,7 @@ export class TeamPairingService {
     if (this.window.aTypedOk && !this.window.bTypedOk && this.bConfirmedSignal !== null) {
       const timedOut = await Promise.race([
         this.bConfirmedSignal.promise.then(() => false),
-        new Promise<boolean>((resolve) => setTimeout(() => resolve(true), timeoutMs)),
+        this.clock.sleep(timeoutMs).then(() => true),
       ]);
       if (this.completedOk) return { ok: true, error: null };
       if (timedOut && this.window !== null && !this.window.bTypedOk) {
@@ -183,13 +180,13 @@ export class TeamPairingService {
       address: null,
       port: null,
       state: "disconnected",
-      pinnedAt: new Date().toISOString(),
+      pinnedAt: new Date(this.clock.now()).toISOString(),
     };
-    const teams = this.readTeams();
+    const teams = this.pinStore.read();
     const team = teams.teams.find((t) => t.teamId === this.window?.teamId);
     if (team) team.members.push(pin);
     else teams.teams.push({ teamId: this.window.teamId, label: this.teamLabel || this.window.teamId, members: [pin] });
-    this.writeTeams(teams);
+    this.pinStore.write(teams);
     this.window = null;
     void this.close();
     return { ok: true, error: null };
@@ -219,7 +216,7 @@ export class TeamPairingService {
     this.lastError = null;
     const invite = parseTeamInviteText(inviteText);
     if (invite === null) return { ok: false, error: "Einladung unlesbar (Präfix avteam1. fehlt oder Form kaputt)" };
-    if (new Date(invite.expiresAt).getTime() <= Date.now()) return { ok: false, error: "Einladung abgelaufen" };
+    if (new Date(invite.expiresAt).getTime() <= this.clock.now()) return { ok: false, error: "Einladung abgelaufen" };
     const result = await this.transport.joinOverPairing({
       invite,
       material: this.material,
@@ -261,7 +258,7 @@ export class TeamPairingService {
   }
 
   pins(): TeamPeerPin[] {
-    return this.readTeams().teams.flatMap((t) => t.members);
+    return this.pinStore.read().teams.flatMap((t) => t.members);
   }
 
   async close(): Promise<void> {
@@ -273,28 +270,5 @@ export class TeamPairingService {
       await this.server.close();
       this.server = null;
     }
-  }
-
-  private readTeams(): TeamsFile {
-    const { io } = this;
-    const path = join(this.dataDir, "teams", "pins.json");
-    if (!io.existsSync(path)) return { v: 1, teams: [] };
-    try {
-      const raw = JSON.parse(io.readFileSyncUtf8(path)) as TeamsFile;
-      return raw.v === 1 ? raw : { v: 1, teams: [] };
-    } catch {
-      // Kaputte Datei: leer starten — Kopplung ist wiederholbar (fail loud im Status).
-      return { v: 1, teams: [] };
-    }
-  }
-
-  private writeTeams(teams: TeamsFile): void {
-    const { io } = this;
-    const dir = join(this.dataDir, "teams");
-    io.mkdirSync(dir, { recursive: true });
-    const path = join(dir, "pins.json");
-    const tmp = join(dir, `.pins-${io.randomUUID()}.tmp`);
-    io.writeFileSync(tmp, JSON.stringify(teams));
-    io.renameSync(tmp, path);
   }
 }
