@@ -712,7 +712,7 @@ describe("CLI-Modi", () => {
     // T112.148: N21 bis N25 stehen in der Tabelle; N23 und N25 mit Höchstwert
     expect(r.stdout).toMatch(/^\s*[·✓] N21: \d+ \(Hub \d+, PWA \d+\) → 0$/m);
     expect(r.stdout).toMatch(/^\s*[·✓] N25: \d+ → sinkt nie \(höchstens \d+\)$/m);
-    expect(r.stdout).toMatch(/^\s*[·✓] N26: \d+ → sinkt nie \(höchstens \d+\)$/m);
+    expect(r.stdout).toMatch(/^\s*[·✓] N26: \d+ → 0$/m);
   });
 });
 
@@ -861,7 +861,7 @@ describe("N21 bis N26 — Nachprüfung vom 21.12.2026 (T112.148)", () => {
     expect(only(note1Problems({ ...base, N25: { id: "N25", value: 358, entries: [] } }), "N25")).toEqual(["N25: Ist=358 Ziel=sinkt nie (höchstens 357)"]);
   });
 
-  it("N26: das globale fetch als Wert in Hub-Features zählt je Funktion — nicht Aufruf, Typ, Eigenschaft oder lokale Bindung", () => {
+  it("N26: das globale fetch als Wert in Hub-Features zählt je Funktion — nicht Aufruf, Typ, Eigenschaft oder lokale Bindung; Ziel 0", () => {
     const OTHER_PRES_FILE = "apps/hub/src/features/other/presentation/o.ts";
     const m = withFiles({
       ...OTHER,
@@ -879,14 +879,25 @@ describe("N21 bis N26 — Nachprüfung vom 21.12.2026 (T112.148)", () => {
       [PWA_APP]: "export const use = () => { const g = fetch; return g; };\n",
     });
     expect(m.N26.value).toBe(4);
-    expect(m.N26.entries).toEqual([{ path: HUB_APP, count: 3 }, { path: OTHER_PRES_FILE, count: 1 }]);
-    expect(atTarget(m.N26)).toBe(true);
-    expect(metricProblems(m, "N26", "hub/demo")).toEqual([]);
-    expect(only(note1Problems(m), "N26")).toEqual([]);
+    expect(m.N26.entries).toEqual([
+      `${HUB_APP} fetch-Wert a fetch`,
+      `${HUB_APP} fetch-Wert b fetch`,
+      `${HUB_APP} fetch-Wert c fetch`,
+      `${OTHER_PRES_FILE} fetch-Wert r fetch`,
+    ]);
+    expect(atTarget(m.N26)).toBe(false);
+    expect(metricProblems(m, "N26", "hub/demo")).toEqual(["N26@hub/demo: Ist=3 Ziel=0"]);
+    expect(metricProblems(m, "N26", "hub/other")).toEqual(["N26@hub/other: Ist=1 Ziel=0"]);
+    expect(metricProblems(m, "N26", "pwa/vault")).toEqual([]);
+    expect(only(note1Problems(m), "N26")).toEqual(["N26: Ist=4 Ziel=0"]);
     const base = withFiles({});
-    expect(ratchetProblems(m, base).filter((p) => p.startsWith("N26"))).toEqual(["N26: 4 > 0 auf Basis"]);
+    expect(atTarget(base.N26)).toBe(true);
+    expect(only(note1Problems(base), "N26")).toEqual([]);
+    expect(ratchetProblems(m, base).filter((p) => p.startsWith("N26"))).toEqual([
+      `N26: 4 neue Einträge (z. B. ${HUB_APP} fetch-Wert a fetch, ${HUB_APP} fetch-Wert b fetch, ${HUB_APP} fetch-Wert c fetch)`,
+      "N26: 4 > 0 auf Basis",
+    ]);
     expect(ratchetProblems(base, m).filter((p) => p.startsWith("N26"))).toEqual([]);
-    expect(only(note1Problems({ ...base, N26: { id: "N26", value: 15, entries: [] } }), "N26")).toEqual(["N26: Ist=15 Ziel=sinkt nie (höchstens 14)"]);
   });
 
   it("parseArgs nimmt N21 bis N26 an und weist N27 ab; --note-1 --json und --metric N25 führen sie", () => {

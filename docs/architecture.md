@@ -82,13 +82,13 @@ identische Treffer einzeln. Eine neue Zeile in der Liste gibt keine neue
 Fundstelle frei. Bei einem Fehlalarm den Fall mit Test zur Entscheidung vorlegen.
 
 Seit P112 Stufe F (T112.148, Nachprüfung vom 21.12.2026) misst derselbe Scanner
-sechs weitere Größen. Drei haben das Ziel 0: `application/` und `domain/` lesen
+sechs weitere Größen. Vier haben das Ziel 0: `application/` und `domain/` lesen
 keine Prozessumgebung (N21), Hub-`presentation/` hat keine Klasse außer
-Fehlerklassen und keinen Modulzustand (N22), und an den PWA-Nähten gibt es keine
-Typ-Umgehung `as never`/`as unknown` (N24). Drei Bestände dürfen nur sinken:
-I/O, das Hub-`presentation/` selbst treibt (N23), Aufrufe des HTTP-Clients aus
-PWA-`presentation/` (N25) und das globale `fetch` als Wert in Hub-Features (N26,
-T112.150 baut den Bestand ab). Ihr Höchstwert ist der Stand bei Einführung; gegen
+Fehlerklassen und keinen Modulzustand (N22), an den PWA-Nähten gibt es keine
+Typ-Umgehung `as never`/`as unknown` (N24), und das globale `fetch` wird in
+Hub-Features nicht als Wert gereicht (N26). Zwei Bestände dürfen nur sinken:
+I/O, das Hub-`presentation/` selbst treibt (N23), und Aufrufe des HTTP-Clients aus
+PWA-`presentation/` (N25). Ihr Höchstwert ist der Stand bei Einführung; gegen
 die Merge-Basis sperrt die Klinke jeden Zuwachs.
 
 ### Schichtregeln
@@ -199,7 +199,7 @@ Datenverlust (Snapshot `apps/hub/test/fixtures/db-schema.sql`).
 |---|---|
 | Editor | Grenzregeln (`eslint-plugin-boundaries` / `no-restricted-imports`); kein `eslint-disable` dafür |
 | pre-push | lint, typecheck, `check:arch`, `check:di` |
-| Gate / CI | dazu `check:feature-cycles`, `check:shared-allowlist`, `check:max-lines`, `check:core-migration` (Inventar, Regeln je Modul, Sperrklinke gegen main), `check:architektur` (N1–N26, nie schlechter als main; N23, N25 und N26 mit Höchstwert), Sperrklinken |
+| Gate / CI | dazu `check:feature-cycles`, `check:shared-allowlist`, `check:max-lines`, `check:core-migration` (Inventar, Regeln je Modul, Sperrklinke gegen main), `check:architektur` (N1–N26, nie schlechter als main; N23 und N25 mit Höchstwert), Sperrklinken |
 | Review | Selbst-Merge nach grünem `verify`; ein Reviewer ist der eigene Agent (Ruleset `main-gate`, kein CODEOWNERS mehr) |
 
 Es gibt keine Baselines mehr (T112.110): `.dependency-cruiser-known-violations.json`,

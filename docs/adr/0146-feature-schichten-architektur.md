@@ -250,14 +250,14 @@ Die Nachprüfung vom 21.12.2026 fand vier Lücken, die keine Messgröße erfasst
 - **Client-Aufrufe (N25, sinkt nie):** PWA-`presentation/` ruft den HTTP-Client nicht selbst auf;
   Laden und Speichern liegen in Hooks der `application/`. Wer eine Komponente anfasst, zieht ihre
   Aktionen in einen Hook.
-- **Netz hinter Ports (N26, sinkt nie):** in Hub-`application/`, `domain/` und `presentation/`
+- **Netz hinter Ports (N26, Ziel 0):** in Hub-`application/`, `domain/` und `presentation/`
   wird das globale `fetch` nicht als Wert gereicht — kein Rückfall `cfg.fetch ?? fetch`, kein
   Alias, keine Kurzform `{ fetch }`. Die Netzfunktion ist eine Abhängigkeit der
   Modell-Konfiguration, gebunden in `composition/`; `infrastructure/` darf sie verwenden. Der
   direkte Aufruf `fetch(…)` zählt schon N6 und N23.
 
-Höchstwerte statt Null: N23, N25 und N26 sind Bestände, deren Abbau fachliche Umbauten an Routen
-und Komponenten bräuchte. Sie sind am Ziel, solange sie höchstens den Stand bei Einführung haben;
-gegen die Merge-Basis sperrt die Klinke jeden Zuwachs. Ein Abbau braucht keinen Eintrag an einer
-Baseline — es gibt weiterhin keine. N26 baut EPIC-P112 T112.150 ab; danach wird daraus die
-Nullregel.
+Höchstwerte statt Null: N23 und N25 sind Bestände, deren Abbau fachliche Umbauten an Routen und
+Komponenten bräuchte. Sie sind am Ziel, solange sie höchstens den Stand bei Einführung haben; gegen
+die Merge-Basis sperrt die Klinke jeden Zuwachs. Ein Abbau braucht keinen Eintrag an einer
+Baseline — es gibt weiterhin keine. N26 hatte bei der Einführung 14 Fundstellen; EPIC-P112 T112.150
+baut sie ab, deshalb gilt dort 0.

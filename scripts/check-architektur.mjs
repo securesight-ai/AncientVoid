@@ -17,8 +17,8 @@
  * in Hub-`presentation/` (N22), I/O in Hub-`presentation/` (N23), Typ-Umgehungen
  * an den PWA-Nähten (N24), Client-Aufrufe in PWA-`presentation/` (N25), das globale
  * `fetch` als Wert in Hub-Features — Rückfall `cfg.fetch ?? fetch`, Alias, Kurzform (N26).
- * N23, N25 und N26 haben einen Höchstwert statt 0: der Stand bei Einführung, gemessen
- * auf `0536168f9`; sinken dürfen sie immer.
+ * N23 und N25 haben einen Höchstwert statt 0: der Stand bei Einführung, gemessen auf
+ * `0536168f9`; sinken dürfen sie immer.
  *
  * Aufruf: npm run check:architektur -- [modus] [--root ORDNER] [--ref REV]
  *   (ohne)              keine Messgröße schlechter als auf dem Ref; Listen ohne neue Einträge
@@ -148,16 +148,16 @@ const TARGETS = Object.freeze({
   N18: "floor",
   N19: 0,
   N20: 0,
-  // T112.148 (Stufe F): N23, N25 und N26 haben einen Höchstwert — den Stand bei Einführung; sinken dürfen sie immer.
+  // T112.148 (Stufe F): N23 und N25 haben einen Höchstwert — den Stand bei Einführung; sinken dürfen sie immer.
   N21: 0,
   N22: 0,
   N23: { max: 30 },
   N24: 0,
   N25: { max: 357 },
-  N26: { max: 14 },
+  N26: 0,
 });
 
-const LIST_IDS = new Set(["N6", "N7", "N8", "N9", "N10", "N11", "N15", "N16", "N19", "N20", "N21", "N22", "N23", "N24"]);
+const LIST_IDS = new Set(["N6", "N7", "N8", "N9", "N10", "N11", "N15", "N16", "N19", "N20", "N21", "N22", "N23", "N24", "N26"]);
 /** Regeln aus check-application.mjs je Messgröße; die ersten vier Wörter einer Fundstelle sind Pfad, Regel, Funktion, Ziel. */
 const RULES_OF = { N21: ["Umgebung"], N22: ["Klasse", "Modulvariable", "Modulspeicher"], N24: ["Typumgehung"] };
 const USAGE =
@@ -1453,7 +1453,7 @@ export function measure(tree, { n10 } = {}) {
     metrics.N24 = { id: "N24", value: casts.length, entries: casts };
   }
 
-  // N23, N25, N26 (T112.148): Bestände mit Höchstwert; N25 zählt je Feature und N26 je Datei, damit der Status ohne Riesenliste liest.
+  // N23, N25 (T112.148): Bestände mit Höchstwert; N25 zählt je Feature, damit der Status ohne Riesenliste liest. N26: das globale fetch als Wert, je Funktion.
   {
     const held = heldFindings(tree);
     const io = held.io.map((e) => e.replaceAll("\t", " "));
@@ -1468,9 +1468,8 @@ export function measure(tree, { n10 } = {}) {
       .sort((a, b) => b[1] - a[1] || byText(a[0], b[0]))
       .map(([f, n]) => ({ path: `${PWA_FEATURES}/${f}/presentation`, count: n }));
     metrics.N25 = { id: "N25", value: held.client.length, entries };
-    const perFile = new Map();
-    for (const use of held.fetch) perFile.set(use.split("\t")[0], (perFile.get(use.split("\t")[0]) ?? 0) + 1);
-    metrics.N26 = { id: "N26", value: held.fetch.length, entries: [...perFile].sort(([a], [b]) => byText(a, b)).map(([path, count]) => ({ path, count })) };
+    const fetches = held.fetch.map((e) => e.replaceAll("\t", " "));
+    metrics.N26 = { id: "N26", value: fetches.length, entries: fetches };
   }
 
   return metrics;
@@ -1622,10 +1621,10 @@ export function metricProblems(metrics, id, scope) {
   if (m.pending) return [`${id} ausstehend: ${m.detail ?? "pending"}`];
     let entries = m.entries ?? [];
     if (scope) entries = filterEntries(entries, scope);
-    // N25 und N26: der Höchstwert gilt für die ganze App; der Scope zeigt den Anteil eines Features daran.
-    if (scope && (id === "N25" || id === "N26")) {
+    // N25: der Höchstwert gilt für die ganze PWA; der Scope zeigt den Anteil eines Features daran.
+    if (scope && id === "N25") {
       const part = entries.reduce((a, e) => a + (e.count ?? 0), 0);
-      return part <= TARGETS[id].max ? [] : [`${id}@${scope}: Ist=${part} Ziel=${formatZiel(id)}`];
+      return part <= TARGETS.N25.max ? [] : [`N25@${scope}: Ist=${part} Ziel=${formatZiel(id)}`];
     }
     if (scope && LIST_IDS.has(id)) {
     const scoped = { ...m, value: entries.length, entries };

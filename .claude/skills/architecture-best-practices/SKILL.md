@@ -47,7 +47,7 @@ bezahlt sind. Kein Workflow; eine Referenz, die andere Skills anwenden.
   in `domain/`. `application/` liest keine Prozessumgebung; sie kommt als
   Abhängigkeit aus `composition/` (N21). Das globale `fetch` wird nicht als Wert
   gereicht (`cfg.fetch ?? fetch`): Netzfunktion ist Pflicht der Konfiguration,
-  gebunden in `composition/` (N26, sinkt nie).
+  gebunden in `composition/` (N26).
 - ✅ PWA: an den Nähten (`app/`, `presentation/`) keine Typ-Umgehung `as never`
   / `as unknown` — Ports tragen genaue Typen (N24). `presentation/` ruft den
   HTTP-Client nicht selbst, sondern Hooks der `application/`; wer eine
