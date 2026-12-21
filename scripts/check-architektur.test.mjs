@@ -487,13 +487,13 @@ describe("N19 — presentation ohne I/O (T112.118)", () => {
     expect(ratchetProblems(base, m)).toEqual([]);
   });
 
-  it("note-1 nennt N19 bei einem Treffer; parseArgs nimmt N19 an und weist N21 ab", () => {
+  it("note-1 nennt N19 bei einem Treffer; parseArgs nimmt N19 an und weist N26 ab", () => {
     const bad = note1Problems(measure(treeOf({ ...CLEAN, [HUB_PRES]: 'import { request } from "node:https";\n' })));
     expect(bad.filter((p) => p.startsWith("N19:"))).toEqual(["N19: Ist=1 (Hub 1, PWA 0) Ziel=0"]);
     expect(note1Problems(measure(treeOf(CLEAN))).some((p) => p.startsWith("N19:"))).toBe(false);
 
     expect(parseArgs(["--metric", "N19", "--scope", "hub/demo"])).toMatchObject({ mode: "metric", metric: "N19", scope: "hub/demo" });
-    expect(parseArgs(["--metric", "N21"]).error).toMatch(/ungültig/);
+    expect(parseArgs(["--metric", "N26"]).error).toMatch(/ungültig/);
   });
 
   it("CLI: --metric N19 --json nennt den Eintrag; --note-1 und --status --json enthalten N19", () => {
@@ -709,5 +709,180 @@ describe("CLI-Modi", () => {
     expect(r.stdout).toMatch(/N8:/);
     // T112.118: N19 steht in der Tabelle, mit Hub- und PWA-Anteil
     expect(r.stdout).toMatch(/^\s*[·✓] N19: \d+ \(Hub \d+, PWA \d+\) → 0$/m);
+    // T112.148: N21 bis N25 stehen in der Tabelle; N23 und N25 mit Höchstwert
+    expect(r.stdout).toMatch(/^\s*[·✓] N21: \d+ \(Hub \d+, PWA \d+\) → 0$/m);
+    expect(r.stdout).toMatch(/^\s*[·✓] N25: \d+ → sinkt nie \(höchstens \d+\)$/m);
+  });
+});
+
+describe("N21 bis N25 — Nachprüfung vom 21.12.2026 (T112.148)", () => {
+  const HUB_APP = "apps/hub/src/features/demo/application/run.ts";
+  const HUB_DOM = "apps/hub/src/features/demo/domain/d.ts";
+  const HUB_PRES = "apps/hub/src/features/demo/presentation/r.ts";
+  const OTHER_PRES = "apps/hub/src/features/other/presentation/o.ts";
+  const OTHER = {
+    "apps/hub/src/features/other/index.ts": "export function createOtherFeature() { return {}; }\n",
+    "apps/hub/src/composition/other.ts": "export {};\n",
+  };
+  const PWA_APP = "apps/pwa/src/features/vault/application/use.ts";
+  const PWA_INFRA = "apps/pwa/src/features/vault/infrastructure/api.ts";
+  const PWA_PRES = "apps/pwa/src/features/vault/presentation/V.tsx";
+  const withFiles = (files) => measure(treeOf({ ...CLEAN, ...files }));
+  const only = (problems, id) => problems.filter((p) => p.startsWith(`${id}:`) || p.startsWith(`${id}@`));
+
+  it("N21: Umgebung in application/ und domain/ zählt je Datei, im Hub und in der PWA", () => {
+    const m = withFiles({
+      ...OTHER,
+      [HUB_APP]: "export const home = () => process.env.HOME;\nexport const path = () => process.env.PATH;\n",
+      [HUB_DOM]: "export const x = () => process.env['X'];\n",
+      "apps/hub/src/features/other/application/o.ts": 'import { env } from "node:process";\nexport const e = () => env.PATH;\n',
+      [PWA_APP]: "export const base = () => import.meta.env.BASE_URL;\n",
+      "apps/hub/src/features/demo/infrastructure/i.ts": "export const home = () => process.env.HOME ?? '';\n",
+      "apps/hub/src/composition/demo.ts": "export const wireDemo = () => ({ env: process.env });\n",
+    });
+    expect(m.N21.value).toBe(4);
+    expect(m.N21.hub).toBe(3);
+    expect(m.N21.pwa).toBe(1);
+    expect(m.N21.entries).toEqual([HUB_APP, HUB_DOM, "apps/hub/src/features/other/application/o.ts", PWA_APP]);
+    expect(atTarget(m.N21)).toBe(false);
+    expect(metricProblems(m, "N21", "hub/demo")).toEqual(["N21@hub/demo: Ist=2 (Hub 2, PWA 0) Ziel=0"]);
+    expect(metricProblems(m, "N21", "pwa/vault")).toEqual(["N21@pwa/vault: Ist=1 (Hub 0, PWA 1) Ziel=0"]);
+    expect(metricProblems(m, "N21", "hub/vault")).toEqual([]);
+    expect(only(note1Problems(m), "N21")).toEqual(["N21: Ist=4 (Hub 3, PWA 1) Ziel=0"]);
+
+    const clean = withFiles({
+      [HUB_APP]: '// process.env steht nur im Kommentar\nconst text = "process.env";\nexport const home = (config: { env: Record<string, string> }) => config.env.HOME;\n',
+    });
+    expect(clean.N21.value).toBe(0);
+    expect(atTarget(clean.N21)).toBe(true);
+    expect(ratchetProblems(m, clean).filter((p) => p.startsWith("N21"))).toEqual([
+      "N21: 4 neue Einträge (z. B. apps/hub/src/features/demo/application/run.ts, apps/hub/src/features/demo/domain/d.ts, apps/hub/src/features/other/application/o.ts)",
+      "N21: 4 > 0 auf Basis",
+    ]);
+    expect(ratchetProblems(clean, m).filter((p) => p.startsWith("N21"))).toEqual([]);
+  });
+
+  it("N22: Klasse ohne App-Rahmen, Modul-let und Modulspeicher in Hub-presentation/ zählen; Error, Transport und closure-Zustand nicht", () => {
+    const m = withFiles({
+      ...OTHER,
+      [HUB_PRES]: "const cache = new Map<string, number>();\nlet ready = false;\nexport class Service { constructor(io: Io) { this.io = io; } }\nexport const make = () => class Cache { run() {} };\nexport function reset() { cache.clear(); ready = true; }\nexport class Failure extends Error {}\nexport class Transport { constructor(app: FastifyInstance) { void app; } }\n",
+      [OTHER_PRES]: "export function register() { let plans = 0; return () => { plans += 1; return plans; }; }\n",
+    });
+    expect(m.N22.value).toBe(4);
+    expect(m.N22.entries).toEqual([
+      `${HUB_PRES} Klasse - Service`,
+      `${HUB_PRES} Klasse make Cache`,
+      `${HUB_PRES} Modulspeicher reset cache.clear`,
+      `${HUB_PRES} Modulvariable - ready`,
+    ]);
+    expect(atTarget(m.N22)).toBe(false);
+    expect(metricProblems(m, "N22", "hub/other")).toEqual([]);
+    expect(metricProblems(m, "N22", "hub/demo")).toEqual(["N22@hub/demo: Ist=4 Ziel=0"]);
+    expect(only(note1Problems(m), "N22")).toEqual(["N22: Ist=4 Ziel=0"]);
+    const clean = withFiles({});
+    expect(ratchetProblems(m, clean).filter((p) => p.startsWith("N22"))).toEqual([
+      "N22: 4 neue Einträge (z. B. apps/hub/src/features/demo/presentation/r.ts Klasse - Service, apps/hub/src/features/demo/presentation/r.ts Klasse make Cache, apps/hub/src/features/demo/presentation/r.ts Modulspeicher reset cache.clear)",
+      "N22: 4 > 0 auf Basis",
+    ]);
+    expect(ratchetProblems(clean, m).filter((p) => p.startsWith("N22"))).toEqual([]);
+  });
+
+  it("N23: I/O in Hub-presentation/ ist eine Liste mit Höchstwert — am Ziel bis dahin, Klinke gegen neue Einträge", () => {
+    const port = 'import type { SearchIo } from "../application/ports.ts";\n';
+    const m = withFiles({
+      ...OTHER,
+      [HUB_PRES]: port + 'export async function r(io: SearchIo, app: FastifyInstance) {\n  await fetch("https://x");\n  await app.inject({ method: "GET", url: "/a" });\n  return io.fetch("x");\n}\n',
+      [OTHER_PRES]: 'export const open = () => new WebSocket("wss://x");\nexport const env = () => process.env.HOME;\n',
+    });
+    expect(m.N23.value).toBe(5);
+    expect(m.N23.entries).toEqual([
+      `${HUB_PRES} Io-Port - SearchIo`,
+      `${HUB_PRES} Selbstaufruf r app.inject`,
+      `${HUB_PRES} fetch r fetch`,
+      `${OTHER_PRES} Umgebung env process.env`,
+      `${OTHER_PRES} WebSocket open WebSocket`,
+    ]);
+    expect(atTarget(m.N23)).toBe(true);
+    expect(note1Problems(m).some((p) => p.startsWith("N23:"))).toBe(false);
+    expect(metricProblems(m, "N23", "hub/other")).toEqual([]);
+    const base = withFiles({ [HUB_PRES]: port });
+    expect(ratchetProblems(m, base).filter((p) => p.startsWith("N23"))).toEqual([
+      `N23: 4 neue Einträge (z. B. ${HUB_PRES} Selbstaufruf r app.inject, ${HUB_PRES} fetch r fetch, ${OTHER_PRES} Umgebung env process.env)`,
+      "N23: 5 > 1 auf Basis",
+    ]);
+    // Weniger ist immer in Ordnung; über dem Höchstwert ist note-1 rot.
+    expect(ratchetProblems(base, m).filter((p) => p.startsWith("N23"))).toEqual([]);
+    expect(only(note1Problems({ ...base, N23: { id: "N23", value: 31, entries: [] } }), "N23")).toEqual(["N23: Ist=31 Ziel=sinkt nie (höchstens 30)"]);
+  });
+
+  it("N24: Typ-Umgehungen an den PWA-Nähten (app/ und presentation/) zählen; infrastructure und `as <Typ>` nicht", () => {
+    const m = withFiles({
+      [PWA_PRES]: "export const V = (p: P) => <div style={s as never} onClick={p.onClick as never} />;\n",
+      "apps/pwa/src/app/audio.ts": "export const a = new AudioContext() as unknown as AudioLike;\n",
+      [PWA_INFRA]: "export const w = window as unknown as { speech?: unknown };\nexport const api = {};\n",
+      [PWA_APP]: "export const use = <T,>(v: T) => v as T;\n",
+    });
+    expect(m.N24.value).toBe(3);
+    expect(m.N24.entries).toEqual([
+      "apps/pwa/src/app/audio.ts Typumgehung a unknown",
+      `${PWA_PRES} Typumgehung V never`,
+      `${PWA_PRES} Typumgehung V never`,
+    ]);
+    expect(atTarget(m.N24)).toBe(false);
+    expect(metricProblems(m, "N24", "pwa/vault")).toEqual(["N24@pwa/vault: Ist=2 Ziel=0"]);
+    expect(only(note1Problems(m), "N24")).toEqual(["N24: Ist=3 Ziel=0"]);
+    const clean = withFiles({ [PWA_PRES]: "export const V = (p: P) => <div style={s} onClick={p.onClick} />;\n" });
+    expect(clean.N24.value).toBe(0);
+    expect(ratchetProblems(m, clean).filter((p) => p.startsWith("N24"))).toEqual([
+      "N24: 3 neue Einträge (z. B. apps/pwa/src/app/audio.ts Typumgehung a unknown, apps/pwa/src/features/vault/presentation/V.tsx Typumgehung V never, apps/pwa/src/features/vault/presentation/V.tsx Typumgehung V never)",
+      "N24: 3 > 0 auf Basis",
+    ]);
+  });
+
+  it("N25: Client-Aufrufe in PWA-presentation/ zählen je Aufruf und je Feature; Höchstwert statt 0", () => {
+    const m = withFiles({
+      [PWA_PRES]: "export const V = () => {\n  const { api } = useVaultFrame();\n  const client = api.forHost(1);\n  api.load();\n  client.save(1);\n  void hooks.load();\n};\n",
+      "apps/pwa/src/features/other/presentation/O.tsx": "export const O = (api: Api) => api.ping();\n",
+      "apps/pwa/src/features/other/index.ts": "export function createOtherFeature() { return {}; }\n",
+      [PWA_APP]: "export const use = (api: Api) => api.load();\n",
+    });
+    expect(m.N25.value).toBe(4);
+    expect(m.N25.entries).toEqual([
+      { path: "apps/pwa/src/features/vault/presentation", count: 3 },
+      { path: "apps/pwa/src/features/other/presentation", count: 1 },
+    ]);
+    expect(atTarget(m.N25)).toBe(true);
+    expect(metricProblems(m, "N25", "pwa/vault")).toEqual([]);
+    expect(only(note1Problems(m), "N25")).toEqual([]);
+    const base = withFiles({});
+    expect(ratchetProblems(m, base).filter((p) => p.startsWith("N25"))).toEqual(["N25: 4 > 0 auf Basis"]);
+    expect(ratchetProblems(base, m).filter((p) => p.startsWith("N25"))).toEqual([]);
+    expect(only(note1Problems({ ...base, N25: { id: "N25", value: 358, entries: [] } }), "N25")).toEqual(["N25: Ist=358 Ziel=sinkt nie (höchstens 357)"]);
+  });
+
+  it("parseArgs nimmt N21 bis N25 an und weist N26 ab; --note-1 --json und --metric N25 führen sie", () => {
+    for (const id of ["N21", "N22", "N23", "N24", "N25"]) {
+      expect(parseArgs(["--metric", id]), id).toMatchObject({ mode: "metric", metric: id });
+    }
+    expect(parseArgs(["--metric", "N26"]).error).toMatch(/ungültig/);
+
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    let codes;
+    try {
+      codes = [
+        run(["--note-1", "--json"], { tree: treeOf(CLEAN), n10: { value: 0, entries: [] } }),
+        run(["--metric", "N25", "--json"], { tree: treeOf(CLEAN), n10: { value: 0, entries: [] } }),
+      ];
+    } finally {
+      error.mockRestore();
+    }
+    const lines = log.mock.calls.map((c) => String(c[0]));
+    log.mockRestore();
+    expect(codes).toEqual([0, 0]);
+    for (const id of ["N21", "N22", "N23", "N24", "N25"]) {
+      expect(JSON.parse(lines[0]).metrics[id], id).toMatchObject({ id });
+    }
+    expect(JSON.parse(lines[1])).toMatchObject({ ok: true, metric: "N25" });
   });
 });
