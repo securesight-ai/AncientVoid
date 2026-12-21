@@ -1,11 +1,11 @@
 ---
 id: BUG-0434
 slug: issues-nach-waechter-merge-offen
-status: open
+status: done
 severity: S3
 area: ci
 instance: dev
-commit: "4de7fbe92"
+commit: "942efb7f9"
 forge: "https://github.com/securesight-ai/AncientVoid/issues/1572"
 epic: ""
 created: 2026-12-21
@@ -119,19 +119,33 @@ verknüpfte Issue als das Konto, das den PR merged. Dem Workflow-Token fehlt
 das Schreibrecht auf Issues, also unterbleibt das Schließen ohne Meldung.
 Dafür sprechen der Vergleich (Bot 0 von 5, Nutzer 3 von 3) und die
 GitHub-Regel, dass jede nicht gelistete Berechtigung auf `none` steht.
-Nicht belegt ist ein Merge mit zusätzlichem `issues: write` — genau das wäre
-der Nachweis.
+Zum Zeitpunkt der Akte nicht belegt: ein Merge mit zusätzlichem
+`issues: write` — genau das wäre der Nachweis.
 
 **Fix-Richtung (für `bugfix`):** `issues: write` im Workflow — oder der
 Wächter schließt die verknüpften Issues nach dem Merge selbst und meldet,
 wenn das scheitert (Fail loud). `.github/**` braucht die Kreuzfreigabe
 durch die andere Seite ([`AGENTS.md`](../AGENTS.md)).
 
-**Workaround:** Issue nach dem Merge von Hand schließen, mit Beleg-Kommentar
-(PR, Merge-Commit, Fix-Commit) — so bei allen fünf Fällen geschehen.
+**Workaround (bis zum Fix):** Issue nach dem Merge von Hand schließen, mit
+Beleg-Kommentar (PR, Merge-Commit, Fix-Commit) — so bei allen fünf Fällen
+geschehen.
+
+**Behoben mit [PR #1578](https://github.com/securesight-ai/AncientVoid/pull/1578)**
+(Fix-Commit `942efb7f9`, gemergt als `d95c941b`): `issues: write` am
+Workflow. `scripts/ci-pipeline.test.mjs` hält das Recht fest (ohne Fix rot:
+`expected undefined to be 'write'`); `docs/issues.md` nennt die Regel nun
+ausdrücklich auch für den Wächter.
+
+**Lebennachweis:** #1578 selbst wurde noch von der alten Workflow-Datei
+gemergt — der Wächter läuft als `workflow_run` in der Fassung von `main` —,
+und #1572 blieb offen: der Fehler ein letztes Mal. Erster Merge mit dem
+neuen Recht ist der PR, der diese Zeilen nachzieht; er trägt `Fixes #1572`
+erneut. Geht #1572 von selbst zu, stimmt die Erklärung. Tut er es nicht,
+wird der Fall wieder aufgerissen.
 
 ## Handoff
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`) — [#1572](https://github.com/securesight-ai/AncientVoid/issues/1572)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix` — [PR #1578](https://github.com/securesight-ai/AncientVoid/pull/1578)
