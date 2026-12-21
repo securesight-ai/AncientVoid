@@ -34,8 +34,6 @@ export interface TeamIo {
   readFileSync(path: string): Uint8Array;
   readFileSyncUtf8(path: string): string;
   writeFileSync(path: string, data: string | Uint8Array, opts?: { mode?: number }): void;
-  renameSync(from: string, to: string): void;
-
   isIP(host: string): 0 | 4 | 6;
   lookupAll(host: string): Promise<{ address: string; family: number }[]>;
 }

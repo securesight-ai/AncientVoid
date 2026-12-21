@@ -17,7 +17,6 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
-  renameSync,
   statSync,
   writeFileSync,
 } from "node:fs";
@@ -71,7 +70,6 @@ export function createNodeTeamIo(): TeamIo {
     writeFileSync: (path, data, opts) => {
       writeFileSync(path, data, opts);
     },
-    renameSync,
     isIP: (host) => {
       const kind = isIP(host);
       return kind === 4 || kind === 6 ? kind : 0;
