@@ -1,8 +1,7 @@
 import type { FastifyInstance } from "fastify";
+import { TtsQueue, TtsQueueFullError } from "../application/tts-queue.ts";
 import { z } from "zod";
 import {
-  TTS_MAX_CONCURRENT,
-  TTS_MAX_QUEUE_WAITING,
   TTS_MAX_TEXT_BYTES,
   TTS_TIMEOUT_MS,
   type TtsStatusResponse,
@@ -18,36 +17,6 @@ interface SettingsStore {
 /** Hivemind `/tts` speaks `"German"|"English"` — our settings say `de`/`en`. */
 function ttsUpstreamLanguage(language: "de" | "en"): "German" | "English" {
   return language === "en" ? "English" : "German";
-}
-
-class TtsQueueFullError extends Error {
-  constructor() {
-    super("TTS-Wartebereich voll");
-  }
-}
-
-/**
- * EPIC-P75 (ADR-0097 §6): die Hivemind-Box teilt sich mit VoidWarden und dem
- * Telegram-Setup — der Hub serialisiert Synthesen (FIFO) statt sie zu stampeden.
- * Über den Wartebereich hinaus wird sofort 429, nichts wartet heimlich ewig.
- */
-class TtsQueue {
-  private active = 0;
-  private waiting: Array<() => void> = [];
-  run<T>(job: () => Promise<T>): Promise<T> {
-    if (this.active >= TTS_MAX_CONCURRENT && this.waiting.length >= TTS_MAX_QUEUE_WAITING) return Promise.reject(new TtsQueueFullError());
-    return new Promise<T>((resolve, reject) => {
-      const start = () => {
-        this.active += 1;
-        job().then(resolve, reject).finally(() => {
-          this.active -= 1;
-          this.waiting.shift()?.();
-        });
-      };
-      if (this.active < TTS_MAX_CONCURRENT) start();
-      else this.waiting.push(start);
-    });
-  }
 }
 
 /**
