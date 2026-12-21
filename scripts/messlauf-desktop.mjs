@@ -18,7 +18,6 @@ import { AdapterRegistry } from "../apps/hub/src/composition/adapter-registry.ts
 import { DesktopService } from "../apps/hub/src/features/desktop/application/desktop.service.ts";
 import { defaultDesktopIo } from "../apps/hub/src/features/desktop/index.ts";
 import { createOperationStore } from "../apps/hub/src/features/approvals/index.ts";
-import { createSessionsService } from "../apps/hub/src/composition/sessions-service.ts";
 import { HubDatabase } from "../apps/hub/src/composition/db.ts";
 import { EventStore } from "../apps/hub/src/features/sessions/infrastructure/eventstore.ts";
 import { ProcessRunner } from "../packages/workers/src/index.ts";
@@ -26,12 +25,8 @@ import { createHubApp } from "../apps/hub/src/composition/app.ts";
 import { bindSessionsFeature } from "../apps/hub/src/composition/sessions.ts";
 import { Companion, SwayBackend, WtypeInput, atspiRole, exec } from "../apps/companion/src/companion.ts";
 import { sendControl, serveControl } from "../apps/companion/src/control.ts";
-import { createSessionCollaborators } from "../apps/hub/src/composition/session-collaborators.ts";
-import { sessionIoPorts } from "../apps/hub/src/composition/session-io-ports.ts";
-import { SqliteSessionRepository } from "../apps/hub/src/features/sessions/infrastructure/sqlite-session-repository.ts";
-import { createSessionQueue } from "../apps/hub/src/features/sessions/infrastructure/sqlite-session-queue.ts";
-import { redactEvent } from "../apps/hub/src/features/sessions/infrastructure/eventstore.ts";
 import { wireIdentity } from "../apps/hub/src/composition/identity.ts";
+import { createBareSessions } from "./bare-sessions.ts";
 
 const out = process.argv[2] ?? join(tmpdir(), "messlauf-desktop.json");
 const LAB = process.env.ANCIENTVOID_SWAY_LAB ?? join(homedir(), "ancientvoid-companion-lab");
@@ -130,13 +125,7 @@ const tokens = wireIdentity(db).tokens;
 const registry = new AdapterRegistry();
 const events = new EventStore(join(dir, ".data"));
 // BUG-0361: die Bindung (eine OperationStore pro Lauf) kommt von außen.
-const sessions = createSessionsService({ ...sessionIoPorts(events.directory()), collaborators: createSessionCollaborators({ db: db, events: events, operations: createOperationStore(db) }),
-                                      db: db,
-                                      queue: createSessionQueue(db), redactEvent, repo: new SqliteSessionRepository(db),
-                                      events: events,
-                                      adapters: registry,
-                                      workers: new ProcessRunner(),
-                                    });
+const sessions = createBareSessions({ db, events, adapters: registry, workers: new ProcessRunner(), operations: createOperationStore(db) });
 const app = await createHubApp({ db, session: sessions, sessionsFeature: bindSessionsFeature(sessions), tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, desktop: new DesktopService(db, {}, defaultDesktopIo()) });
 app.log.level = "warn";
 await app.listen({ port: 0, host: "127.0.0.1" });

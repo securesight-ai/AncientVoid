@@ -3,7 +3,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { PlayerBridge, type CliampTransport, defaultPlayerIo } from "../../../src/features/player/index.ts";
 
 type Json = Record<string, unknown>;
@@ -53,6 +53,15 @@ class FakeTransport implements CliampTransport {
     this.order.push(`ok ${args.join(" ")}`);
     if (args[0] === "open") this.opened = true;
     if (!this.alive) throw new Error("connect:ENOENT");
+  }
+
+  daemonStarts = 0;
+  /** BUG-0429: der Start wird nicht abgewartet — ein Daemon, der nicht antwortet, endet hier mit Exit 1. */
+  startError: Error | null = null;
+  startDaemon(onExit: (code: number | null) => void): void {
+    this.daemonStarts += 1;
+    if (this.startError) throw this.startError;
+    if (!this.alive) onExit(1);
   }
 
   async stream(_args: string[], onLine: (line: string) => void): Promise<void> {
@@ -125,8 +134,22 @@ describe("PlayerBridge — Störfälle (P104 Premortem)", () => {
     await new Promise((r) => setTimeout(r, 300));
     expect(bridge.status().status).toBe("unavailable");
     expect(bridge.status().detail).toContain("Neustart");
-    expect(t.okSent.some((a) => a[0] === "--daemon")).toBe(true);
+    expect(t.daemonStarts).toBe(2);
   }, 10_000);
+
+  it("BUG-0429: wirft der Daemon-Start selbst, bleibt das sichtbar — auch aus der Pumpe, ohne unbehandelte Ablehnung", async () => {
+    const t = new FakeTransport();
+    t.alive = false;
+    t.startError = new Error("spawn EINVAL");
+    const warnings: string[] = [];
+    const bridge = new PlayerBridge({ io: defaultPlayerIo(), transport: t, dataDir: await dataDir(), restartDelayMs: 10, log: (level, msg) => warnings.push(msg) });
+    await bridge.start();
+    t.closeStream(); // die Pumpe endet → zweiter Versuch aus dem Supervisor-Pfad
+    await vi.waitFor(() => expect(t.daemonStarts).toBe(2));
+    expect(bridge.status().status).toBe("unavailable");
+    expect(warnings.filter((w) => w.includes("spawn EINVAL"))).toHaveLength(2);
+    bridge.stop();
+  });
 
   it("AC-P104-3: leere Geräteliste → „kein Audioausgang“, der Abspielbefehl endet sichtbar im Fehler", async () => {
     const t = new FakeTransport();

@@ -19,9 +19,8 @@ import { join, resolve } from "node:path";
 import type { FastifyInstance } from "fastify";
 import { HubDatabase } from "../apps/hub/src/composition/db.ts";
 import { AdapterRegistry } from "../apps/hub/src/composition/adapter-registry.ts";
-import { EventStore, redactEvent } from "../apps/hub/src/features/sessions/infrastructure/eventstore.ts";
+import { EventStore } from "../apps/hub/src/features/sessions/infrastructure/eventstore.ts";
 import type { SessionsService as SessionManager } from "../apps/hub/src/features/sessions/application/sessions-service.ts";
-import { createSessionsService } from "../apps/hub/src/composition/sessions-service.ts";
 import { MediaJobs, createSqliteMediaJobs, defaultMediaIo } from "../apps/hub/src/features/media/index.ts";
 import { createOperationStore } from "../apps/hub/src/features/approvals/index.ts";
 import { wireAttachments } from "../apps/hub/src/composition/attachments.ts";
@@ -30,10 +29,7 @@ import { FleetStore } from "../apps/hub/src/features/fleet/infrastructure/fleet-
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createHubApp } from "../apps/hub/src/composition/app.ts";
-import { createSessionCollaborators } from "../apps/hub/src/composition/session-collaborators.ts";
-import { sessionIoPorts } from "../apps/hub/src/composition/session-io-ports.ts";
-import { SqliteSessionRepository } from "../apps/hub/src/features/sessions/infrastructure/sqlite-session-repository.ts";
-import { createSessionQueue } from "../apps/hub/src/features/sessions/infrastructure/sqlite-session-queue.ts";
+import { createBareSessions } from "./bare-sessions.ts";
 import { hubAppDeps } from "../apps/hub/test/support/hub-app-deps.ts";
 
 /** BUG-0183: `apps/pwa/dist` ist das Bündel, das ein laufender Hub am Handy servt.
@@ -147,15 +143,7 @@ async function main() {
   mkdirSync(eventsDir, { recursive: true });
   const events = new EventStore(eventsDir);
   const operations = createOperationStore(db);
-  const sessions = createSessionsService({ ...sessionIoPorts(events.directory()), collaborators: createSessionCollaborators({ db, events, operations }),
-                                        db: db,
-                                        repo: new SqliteSessionRepository(db),
-                                        queue: createSessionQueue(db),
-                                        redactEvent,
-                                        events,
-                                        adapters: registry,
-                                        workers: new ProcessRunner(),
-                                      });
+  const sessions = createBareSessions({ db, events, adapters: registry, workers: new ProcessRunner(), operations });
   const tokens = wireIdentity(db).tokens;
   const { token } = tokens.issue("demo-camera");
   const fleet = new FleetStore(db, tokens);

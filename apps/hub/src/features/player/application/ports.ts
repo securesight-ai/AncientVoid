@@ -23,4 +23,10 @@ export interface PlayerIo {
     onLine: (line: string) => void,
     signal: AbortSignal,
   ): Promise<void>;
+  /**
+   * BUG-0429 (Issue #1551): startet ein langlaufendes Programm, auf dessen Ende der Hub nicht wartet —
+   * `--daemon` ist der Daemon selbst. `onExit` meldet das Ende genau einmal, solange der Hub läuft
+   * (`null`: nicht gestartet). stdio bleibt unverbunden, und der Prozess hält den Hub nicht offen.
+   */
+  startProcess(file: string, args: readonly string[], onExit: (code: number | null) => void): void;
 }

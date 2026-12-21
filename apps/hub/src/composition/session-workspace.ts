@@ -12,16 +12,8 @@ import { SessionWorkspaceGroup } from "../features/sessions/application/session-
 import type { SessionRuntime } from "../features/sessions/application/session-runtime.ts";
 
 export function wireSessionWorkspace(rt: SessionRuntime, opts: SessionsOptions) {
-  if (!opts.pathExists || !opts.purgeSessionFiles || !opts.readNativeIdFromWorkerLog || !opts.terminateSessionProcesses) {
-    throw new Error(
-      "SessionsOptions.pathExists/purgeSessionFiles/readNativeIdFromWorkerLog/terminateSessionProcesses fehlen — wireSessions / createSessionManager setzen session-fs",
-    );
-  }
-  const terminateSessionProcesses = opts.terminateSessionProcesses;
-  const pathExists = opts.pathExists;
+  const { pathExists, purgeSessionFiles, readNativeIdFromWorkerLog, terminateSessionProcesses } = opts;
   const createId = opts.createId ?? (() => crypto.randomUUID());
-  const purgeSessionFiles = opts.purgeSessionFiles;
-  const readNativeIdFromWorkerLog = opts.readNativeIdFromWorkerLog;
 
   const workspace: SessionWorkspaceGroup = new SessionWorkspaceGroup({
     live: rt.live, store: rt.store, registry: rt.registry, repo: rt.repo,
