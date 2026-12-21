@@ -28,6 +28,8 @@ Der Zustand steht in `channels.json` auf dem Zweig `release-channels` (nur Anfü
 
 **Startpunkt ist 1.0.0** (Entscheidung des Eigentümers, 21.12.2026): das erste `stable` heißt `v1.0.0`, `v0.1.0` ist nur der Basis-Tag, gegen den gerechnet wird.
 
+**Tags laufen in allen drei Repos gleich** (Eigentümer, 21.12.2026): Gibt AncientVoid `vX.Y.Z` oder `vX.Y.Z-rc.N` frei, tragen Echoes (Commit mit dem passenden Demo-Pin) und VoidWarden (Commit, der den AncientVoid-Stand pinnt) dasselbe Tag. `compat.json` im Release sagt, welche Stände zusammengehören. Stand: Echoes `v1.0.0-rc.2` ↔ AncientVoid `v1.0.0-rc.2` (`a23502aa`); VoidWarden trägt `v1.0.0` auf seinem Pin `91defee9` — beim ersten `stable` nachziehen, falls sich der Pin ändert.
+
 Die Versionsnummer wird nie von Hand gesetzt: `npm run release:prepare -- --apply` schreibt die berechnete Version in das Wurzel-`package.json` und `package-lock.json` (Release-PR, Notation `. e release: …`); `--check` ist das Tor vor `beta` in `release-promote` und bricht ab, wenn der Quellstand eine andere Version trägt. Die Workspace-Pakete behalten ihre interne Version.
 
 Die Version im Hub (`/api/health`, Fleet-Hello) kommt aus dem Wurzel-`package.json`. Der Bauzeitpunkt in `version.json` und
