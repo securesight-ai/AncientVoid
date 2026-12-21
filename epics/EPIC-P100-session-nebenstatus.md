@@ -95,11 +95,11 @@ Nebenstatus sind **zusätzliche** Signale. Beispiel: Session idle, aber
   (Subagent, Background running/expired, Cron geplant/laufend, Kombi).
 - [ ] **T100.3** Hub-API: Nebenstatus in Session-Liste/Detail bzw. schlanker
   Endpoint; Recovery nach Neustart (K7).
-- [ ] **T100.4** PWA: drei farbige Neben-Status an Karte und Kopf; Tokens;
+- [x] **T100.4** PWA: drei farbige Neben-Status an Karte und Kopf; Tokens; Beleg: https://github.com/securesight-ai/AncientVoid/pull/1547 @e068b980e2cc0fba42aba693771f780b326b3d6b
   i18n; nicht „bereit“ ersetzen.
-- [ ] **T100.5** PWA: einklappbare Sektion Stories; E2E-Spec
+- [x] **T100.5** PWA: einklappbare Sektion Stories; E2E-Spec Beleg: https://github.com/securesight-ai/AncientVoid/pull/1547 @e068b980e2cc0fba42aba693771f780b326b3d6b
   `e2e/specs/session-side-status.spec.ts` (rot-dann-grün).
-- [ ] **T100.6** `docs/funktionsinventar.md` + Kurznotiz Einstellungen/Guide
+- [x] **T100.6** `docs/funktionsinventar.md` + Kurznotiz Einstellungen/Guide Beleg: https://github.com/securesight-ai/AncientVoid/pull/1547 @e068b980e2cc0fba42aba693771f780b326b3d6b
   falls nötig; Epic-Abschluss. Geräteabnahme → [T000.54](EPIC-000-testsuite-fuer-menschen.md).
 
 ## 5. Acceptance Criteria (AC-P100-k)
