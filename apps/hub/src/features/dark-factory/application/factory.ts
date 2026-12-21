@@ -63,6 +63,8 @@ export class DarkFactory {
     if (this.ledger.broken) deps.log?.(`dark factory gesperrt: ${this.ledger.broken}`);
   }
 
+  private contractSource: ((target: string) => string | null) | null = null;
+
   settings(): DarkSettings {
     return readDarkSettings(this.deps.configPath, this.deps.configSchema, this.io);
   }
@@ -101,8 +103,14 @@ export class DarkFactory {
     return this.ledger.refusals().findLast((r) => r.sessionId === sessionId) ?? null;
   }
 
+  /** T96.14: Quelle der Fabric-Startverträge (später gebunden — Fabric entsteht vor der Dark Factory, kennt sie aber nicht). */
+  setContractSource(source: ((target: string) => string | null) | null): void {
+    this.contractSource = source;
+  }
+
   gateFor(sessionId: string): LoopDarkGate {
     return {
+      contract: (target) => this.contractSource?.(target) ?? null,
       admit: async (run) => this.admit(sessionId, canonicalProject(run.project, this.io), run.target),
       check: async () => this.verdict(sessionId),
       authorizeMerge: async (pr) => this.authorizeMerge(sessionId, pr),

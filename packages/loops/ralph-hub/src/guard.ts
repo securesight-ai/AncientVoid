@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { withVirtual } from "./virtual-target.ts";
 
 /**
  * Wächter-Dateien: Was einem Lauf den Weg zum Merge freigibt oder ihn prüft,
@@ -146,7 +147,7 @@ export interface Source {
   list(dir: string): string[];
 }
 
-const fsSource = (workdir: string): Source => ({
+const fsSource = (workdir: string): Source => withVirtual({
   read: (path) => {
     try {
       return readFileSync(join(workdir, path), "utf8");
@@ -157,7 +158,7 @@ const fsSource = (workdir: string): Source => ({
   list: (dir) => (existsSync(join(workdir, dir)) ? readdirSync(join(workdir, dir)) : []),
 });
 
-export const gitSource = (workdir: string, ref: string): Source => ({
+export const gitSource = (workdir: string, ref: string): Source => withVirtual({
   read: (path) => {
     try {
       return execFileSync("git", ["show", `${ref}:${path}`], { cwd: workdir, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"], maxBuffer: 16 << 20 });

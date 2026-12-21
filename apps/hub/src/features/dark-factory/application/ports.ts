@@ -60,6 +60,8 @@ export interface DarkFactoryConfig {
   triggerPollSeconds: number;
   promotion?: FabricPromotion | undefined;
   merge?: boolean | undefined;
+  /** EPIC-P96 T96.14: Agenten-CLI für Fabric-Tasks (Betreiber-Einstellung). */
+  agentCommand?: string | undefined;
 }
 
 /** Port Config: der `darkFactory`-Abschnitt gehört dem Hub-Config-Schema (core/platform). */

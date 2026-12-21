@@ -195,6 +195,12 @@ export interface LoopDarkGate {
    */
   authorizeMerge(pr?: { number: number; url: string }): Promise<LoopDarkVerdict>;
   settle(outcome: LoopDarkOutcome): void;
+  /**
+   * EPIC-P96 T96.14 (ADR-0129 Nachtrag 21.12.2026): der Startvertrag eines Fabric-Tasks als Epic-Text.
+   * Nur der Hub kennt ihn (Auftrag per authentifiziertem POST angelegt, Task mit aktiver Lease); der Connector
+   * nimmt nie einen Text aus Start-Optionen. `null`: das Ziel ist kein Fabric-Task — dann gilt die Epic-/Bug-Datei im Basis-Stand.
+   */
+  contract?(target: string): string | null;
   /** ADR-0133: Branch und eingefrorene Abnahmekriterien dieses Laufs festhalten. */
   record?(state: LoopDarkBranch): void;
   /**

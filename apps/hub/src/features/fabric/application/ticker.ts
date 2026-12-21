@@ -4,7 +4,7 @@
  */
 export interface FabricTickerDeps {
   /** Ein Durchgang über alle Projekte; wirft nie (Fehler zählt der Dienst). */
-  run(at: string): { projects: number; promoted: number; errors: number };
+  run(at: string): Promise<{ projects: number; promoted: number; errors: number; started?: number }>;
   seconds(): number;
   log?: (line: string) => void;
 }
@@ -31,11 +31,11 @@ export class FabricTicker {
   }
 
   /** Ein Durchgang jetzt (Tests, Neustart-Nachholen); fängt jeden Fehler. */
-  runOnce(): void {
+  async runOnce(): Promise<void> {
     try {
-      const result = this.deps.run(new Date().toISOString());
-      if (result.promoted > 0 || result.errors > 0) {
-        this.deps.log?.(`fabric tick: ${result.projects} Projekt(e), ${result.promoted} bereit, ${result.errors} Fehler`);
+      const result = await this.deps.run(new Date().toISOString());
+      if (result.promoted > 0 || result.errors > 0 || (result.started ?? 0) > 0) {
+        this.deps.log?.(`fabric tick: ${result.projects} Projekt(e), ${result.promoted} bereit, ${result.started ?? 0} gestartet, ${result.errors} Fehler`);
       }
     } catch (err) {
       this.deps.log?.(`fabric tick gescheitert: ${err instanceof Error ? err.message : String(err)}`);
@@ -44,9 +44,11 @@ export class FabricTicker {
 
   private step(): void {
     if (this.stopped) return;
-    this.runOnce();
-    if (this.stopped) return;
-    this.timer = setTimeout(() => this.step(), Math.max(1, this.deps.seconds()) * 1_000);
-    this.timer.unref?.();
+    void this.runOnce().then(() => {
+      if (this.stopped) return;
+      // Nach dem Ende des Durchgangs: nie überlappend.
+      this.timer = setTimeout(() => this.step(), Math.max(1, this.deps.seconds()) * 1_000);
+      this.timer.unref?.();
+    });
   }
 }

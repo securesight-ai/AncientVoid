@@ -4,6 +4,7 @@ import { LOOP_DARK_MODE, type Ack, type AdapterContext, type HealthReport, type 
 import { reviewFileName, type DarkCursor } from "./dark.ts";
 import { buildCapabilities } from "./capabilities.ts";
 import { baseSource, readinessProblems } from "./guard.ts";
+import { registerVirtualTarget } from "./virtual-target.ts";
 import { listTargets } from "./plan.ts";
 import { materializePstack, parseProfile, pstackFingerprint, PSTACK_PROFILE } from "./pstack.ts";
 import { TARGET_PATTERN, RUN_KEY, n, note, save, closeRun } from "./run.ts";
@@ -77,6 +78,9 @@ export function createLoopConnector(config: Readonly<Record<string, unknown>> = 
       }
       if (dark) {
         if (role !== "work") throw new Error("Betriebsart dark gilt nur für den Arbeitslauf");
+        // T96.14: ein Fabric-Task bringt seinen Startvertrag vom Hub (nie aus den Start-Optionen).
+        const contract = io.dark?.contract?.(target) ?? null;
+        if (contract !== null) registerVirtualTarget(target, contract);
         if (!io.dark) throw new Error("dark braucht die Bremsen des Hubs (ADR-0129) — dieser Start hat keine");
         if (process.platform === "win32") throw new Error("dark läuft nur auf POSIX-Hosts (sh)");
         // Startvertrag: nur auf Ziele, die ein Mensch festgelegt und abgesegnet hat — und das bestätigt er ausdrücklich.

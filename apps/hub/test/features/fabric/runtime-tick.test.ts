@@ -107,20 +107,21 @@ describe("S4: Tick", () => {
 });
 
 describe("FabricTicker", () => {
-  it("läuft sofort, dann im Takt, nie überlappend; stop hält an; ein Wurf beendet ihn nicht", () => {
+  it("läuft sofort, dann im Takt, nie überlappend; stop hält an; ein Wurf beendet ihn nicht", async () => {
     vi.useFakeTimers();
-    const run = vi.fn<(at: string) => { projects: number; promoted: number; errors: number }>().mockImplementationOnce(() => {
-      throw new Error("boom");
-    }).mockReturnValue({ projects: 0, promoted: 0, errors: 0 });
+    const run = vi.fn<(at: string) => Promise<{ projects: number; promoted: number; errors: number }>>()
+      .mockRejectedValueOnce(new Error("boom"))
+      .mockResolvedValue({ projects: 0, promoted: 0, errors: 0 });
     const lines: string[] = [];
     const ticker = new FabricTicker({ run, seconds: () => 5, log: (l) => lines.push(l) });
     ticker.start();
     ticker.start();
+    await vi.advanceTimersByTimeAsync(0);
     expect(run).toHaveBeenCalledTimes(1);
-    vi.advanceTimersByTime(5_000);
+    await vi.advanceTimersByTimeAsync(5_000);
     expect(run).toHaveBeenCalledTimes(2);
     ticker.stop();
-    vi.advanceTimersByTime(60_000);
+    await vi.advanceTimersByTimeAsync(60_000);
     expect(run).toHaveBeenCalledTimes(2);
     expect(lines.join("\n")).toContain("gescheitert: boom");
   });

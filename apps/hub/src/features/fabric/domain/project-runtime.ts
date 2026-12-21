@@ -232,6 +232,15 @@ export class FabricProjectRuntime {
     this.record.updatedAt = at;
   }
 
+  /** Heartbeat (T96.14 S6): die Frist einer aktiven Lease verlängern — nur nach vorn, nie für eine widerrufene. */
+  renewLease(leaseId: string, expiresAt: string, at: string): boolean {
+    const lease = this.record.leases.find((l) => l.id === leaseId);
+    if (!lease || lease.revokedAt || Date.parse(expiresAt) <= Date.parse(lease.expiresAt)) return false;
+    lease.expiresAt = expiresAt;
+    this.record.updatedAt = at;
+    return true;
+  }
+
   /** Abgelaufene Leases widerrufen (Reconciler). */
   recoverExpiredLeases(at: string): string[] {
     const recovered: string[] = [];

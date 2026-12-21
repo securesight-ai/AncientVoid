@@ -182,6 +182,7 @@ arbeitet dann ohne Menschen bis zum Merge. Ohne diesen Abschnitt ist alles aus.
 |---|---|---|
 | `enabled` | `false` | **Not-Aus.** `false`: kein neuer Lauf, kein Push, kein Merge, kein Entire-Trail; laufende Läufe enden `blocked` |
 | `projects` | `[]` | Allowlist für Automationen und Auslöser (Ordnerpfade). Menschen starten `dark` auch außerhalb |
+| `agentCommand` | — | Agenten-CLI für Läufe, die die Fabric startet ([ADR-0129](adr/0129-dark-factory-ralph-connector-merge.md), Nachtrag Fabric-Auftrag). Betreiber-Einstellung, nie Teil eines API-Auftrags; ohne sie startet die Fabric keinen Lauf (`no_agent_command`) |
 | `maxRunsPerDay` | `3` | zugelassene Läufe je UTC-Tag |
 | `maxMergesPerDay` | `3` | Merge-Freigaben je UTC-Tag |
 | `maxDiffLines` | `800` | gilt je Slice, also je Aufgabe eines Dark-Laufs (EPIC-P105), nicht über den ganzen Lauf: ein größerer Slice endet am Gate `verify`; Schema max `100000` |
