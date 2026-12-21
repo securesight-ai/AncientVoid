@@ -67,18 +67,18 @@ export function wireOverviewFeature(opts: WireOverviewOpts): OverviewFeature {
           ? { done: progress.done, total: progress.total }
           : null;
       },
-      renderDiscovery: (props) => h(opts.discovery.DiscoveryPane, { onOpen: props.onOpen as never }),
+      renderDiscovery: (props) => h(opts.discovery.DiscoveryPane, { onOpen: props.onOpen }),
       renderHandover: (props) =>
         h(HandoverModal, {
-          session: props.session as never,
+          session: props.session,
           api: opts.hostApi(props.session.hostId),
           onClose: props.onClose,
-          onHandedOver: props.onHandedOver as never,
+          onHandedOver: props.onHandedOver,
         }),
-      // EPIC-P117 T117.15: „Hier weiterarbeiten…“ — das Modul holt sich die Session-HTTP des Hosts selbst.
-      renderLeadHandover: (props) =>
-        h(LeadHandoverModal, {
-          session: props.session as never,
+        // EPIC-P117 T117.15: „Hier weiterarbeiten…“ — das Modul holt sich die Session-HTTP des Hosts selbst.
+        renderLeadHandover: (props) =>
+          h(LeadHandoverModal, {
+            session: props.session,
           onClose: props.onClose,
           onMoved: props.onMoved,
         }),

@@ -59,6 +59,9 @@ export function HandoverBar({ failure, session, api, onHandedOver, onRepaired }:
   );
 }
 
+/** Was die Übergabe von der Quelle liest — die Übersicht reicht ihre Session-Sicht durch (kein Feature→Feature-Import). */
+export type HandoverSource = Pick<SessionRecord, "id" | "adapter" | "project">;
+
 /**
  * Übergabe aus der Übersichtskarte (ADR-0039): dasselbe zentrierte Modal wie
  * „Neue Session“ (BUG-0291) — Titel + ✕, Hinterlegung über dem ganzen
@@ -68,7 +71,7 @@ export function HandoverBar({ failure, session, api, onHandedOver, onRepaired }:
  * Stapelzusammenhang unter dem Dock ein — Klicks auf die Knöpfe gingen an
  * den Dock, die Hinterlegung deckte nur die App-Spalte.
  */
-export function HandoverModal({ session, api, onClose, onHandedOver }: { session: SessionRecord; api: HandoverApi; onClose: () => void; onHandedOver: (created: SessionRecord) => void }) {
+export function HandoverModal({ session, api, onClose, onHandedOver }: { session: HandoverSource; api: HandoverApi; onClose: () => void; onHandedOver: (created: SessionRecord) => void }) {
   return createPortal(
     <Sheet open onClose={onClose} label={t("common.handover")} variant="modal" testid="handover-modal" class="new-session-modal">
       <div class="new-session-modal-head">
@@ -86,7 +89,7 @@ export function HandoverModal({ session, api, onClose, onHandedOver }: { session
   );
 }
 
-export function HandoverForm({ session, api, onCancel, onHandedOver }: { session: SessionRecord; api: HandoverApi; onCancel: () => void; onHandedOver: (created: SessionRecord) => void }) {
+export function HandoverForm({ session, api, onCancel, onHandedOver }: { session: HandoverSource; api: HandoverApi; onCancel: () => void; onHandedOver: (created: SessionRecord) => void }) {
   const [adapters, setAdapters] = useState<AdapterInfo[]>([]);
   const [target, setTarget] = useState("");
   const [model, setModel] = useState("");
