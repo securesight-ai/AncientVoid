@@ -1,6 +1,6 @@
 # EPIC-P100 — Session-Nebenstatus: Sub-Agents, Background-Task, Cron
 
-**Status:** offen (Planungsentwurf, beauftragt 03.12.2026) · **Phase:** P100 · **Dauer:** 1–2 Agenten-Wochen · **Abhängigkeit:** keine blockierende (Quer-Epic); baut auf Session-Karten/StatusDot (P43), Activity-Register ([ADR-0074](../docs/adr/0074-session-activity.md) / [ADR-0076](../docs/adr/0076-activity-report.md), `hubctl activity`) und Automationen (P41) auf. P30/P31 bleiben On hold. · **Tracker:** [#723](https://github.com/securesight-ai/AncientVoid/issues/723).
+**Status:** abgeschlossen 21.12.2026 (beauftragt 03.12.2026); Geräteabnahme liegt als Menschenabnahme in EPIC-000 (T000.54) · **Phase:** P100 · **Dauer:** 1–2 Agenten-Wochen · **Abhängigkeit:** keine blockierende (Quer-Epic); baut auf Session-Karten/StatusDot (P43), Activity-Register ([ADR-0074](../docs/adr/0074-session-activity.md) / [ADR-0076](../docs/adr/0076-activity-report.md), `hubctl activity`) und Automationen (P41) auf. P30/P31 bleiben On hold. · **Tracker:** [#723](https://github.com/securesight-ai/AncientVoid/issues/723).
 
 Quelle: Nutzerauftrag 03.12.2026 — Session-Karten zeigen „bereit“, obwohl
 Hintergrundprozesse für die Wiederaufnahme laufen oder Cronjobs für spätere
@@ -146,3 +146,19 @@ Name), Lint und Typecheck grün; lokale Gates und GitHub `verify` auf dem
 Abschluss-PR grün. Neue UI mit Spec in `e2e/specs/`; Eintrag
 Funktionsinventar; ADR geschrieben und indexiert; Tracker mit `Fixes #`;
 K5/K7/K10 wo einschlägig. Geräteabnahme nach P000 T000.54 verschoben.
+
+## Abschluss (21.12.2026)
+
+Belege: ADR-0157 und Projektion (PR #1543), Hub-API (PR #1545), PWA mit Sektion, E2E und Inventar (PR #1547).
+
+| AC | Beleg |
+|---|---|
+| AC-P100-1, -2, -3 | `packages/contracts/test/sessions/side-status.test.ts`; `apps/hub/test/features/sessions/side-status.test.ts` |
+| AC-P100-4 | `e2e/specs/session-side-status.spec.ts` (zwei Jobs → Sektion zugeklappt, aufgeklappt mit Labels) |
+| AC-P100-5, -10 | `side-status.test.ts` „abgelaufener Job … Herzschlag“ (TTL-Konstante aus ADR-0074/0076) |
+| AC-P100-6, -8 | `apps/pwa/test/app/tokens.test.ts` (Kontrast ≥ 4,5:1, beide Themes), Form je Art in `38-status.css`, `forced-colors`-Regel; `apps/pwa/test/features/side-marks.test.ts` |
+| AC-P100-7 | `side-status.test.ts` „idle + background“: Hauptstatus bleibt, Nebenstatus kommt hinzu |
+| AC-P100-9 | `side-marks.test.ts` „eine Marke je Art — nicht je Story“; Sektion ab zwei Stories zugeklappt |
+| AC-P100-11 | `apps/hub/test/features/sessions/side-status.test.ts` „Cron nur mit Bezug“ |
+
+Nicht gebaut: ein E2E mit einem echten Subagent-Lauf — `subagents` und `cron` sind auf Unit-Ebene belegt, die Spec fährt den Background-Pfad. Menschenabnahme: [T000.54](EPIC-000-testsuite-fuer-menschen.md).

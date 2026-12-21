@@ -395,7 +395,7 @@ eigenes Go.
 
 ## Nutzerauftrag vom 01.12.2026 — Dark Fabric (autonome Multi-Factory)
 
-[P96](EPIC-P96-dark-fabric-entire.md) liefert Fabric-Admission, Contracts, DAG/Reconciler, Child-Broker, Evidence, Shadow, Fingerprints und Git+Entire-Provenance; Spur F (Orakel/0058) via Factory-Harness-Emission. Abarbeitung `ralph-hub` dark + Factory-Poll. Architekturanhang: [docs/2026-11-30_dark-fabric-konzept.md](../docs/2026-11-30_dark-fabric-konzept.md). **Umsetzung fertig (Dark-Lauf)**; Tasks T96.0–T96.13b + T96.12 + REPAIR-1…3 ([ADR-0143](../docs/adr/0143-dark-fabric.md) Accepted, [Bericht](../docs/2026-12-02_T96.12-qualification-bericht.md), Docs nachgezogen); CI-Gate/`gate` und Retro offen bis Hub-Merge. Nummer wiederverwendet nach PR #572. Quer-Epic auf P91/P19/P26.
+[P96](EPIC-P96-dark-fabric-entire.md) liefert Fabric-Admission, Contracts, DAG/Reconciler, Child-Broker, Evidence, Shadow, Fingerprints und Git+Entire-Provenance; Spur F (Orakel/0058) via Factory-Harness-Emission. Abarbeitung `ralph-hub` dark + Factory-Poll. Architekturanhang: [docs/2026-11-30_dark-fabric-konzept.md](../docs/2026-11-30_dark-fabric-konzept.md). **Umsetzung fertig (Dark-Lauf)**; Tasks T96.0–T96.13b + T96.12 + REPAIR-1…3 ([ADR-0143](../docs/adr/0143-dark-fabric.md) Accepted, [Bericht](../docs/2026-12-02_T96.12-qualification-bericht.md), Docs nachgezogen); T96.14–T96.17 über den echten Weg (API, Tick, Dispatch, Cancel, Messspur) umgesetzt, **abgeschlossen 21.12.2026**; reale Agenten-Läufe als Menschenabnahme in EPIC-000 (T000.68). Nummer wiederverwendet nach PR #572. Quer-Epic auf P91/P19/P26.
 
 ## Nutzerauftrag vom 01.12.2026 — Zugänge nutzen, ohne sie preiszugeben
 [P97](EPIC-P97-zugaenge-nutzbar-nicht-lesbar.md): ein fester Ort für `sudo`, SSH, API-Schlüssel und Datenbanken, dessen Pfad der Chat nennt; neue Zugänge werden erkannt und gemeldet (Stufe 1), danach ein Vermittler unter eigenem Konto, damit Agenten die Werte nicht lesen können (Stufe 2, nach Nutzerfreigabe).
@@ -418,7 +418,7 @@ unberührt.
 [P100](EPIC-P100-session-nebenstatus.md) ergänzt Session-Karten um drei farbige
 Nebenstatus (Sub-Agents, Background Task, Cron), wenn die Session „bereit“
 wirkt, aber parallele Arbeit oder geplante Validierung hängt; plus einklappbare
-Story-Sektion. **offen (beauftragt 03.12.2026)**; Quer-Epic auf P43/Activity
+Story-Sektion. **abgeschlossen 21.12.2026**; Quer-Epic auf P43/Activity
 (ADR-0074/0076) und P41; Geräteabnahme → P000/T000.54. Geschätzt 1–2 Agenten-Wochen.
 
 ## Nutzerauftrag vom 03.12.2026 — Architektur: Features mit vier Schichten
@@ -431,7 +431,7 @@ Story-Sektion. **offen (beauftragt 03.12.2026)**; Quer-Epic auf P43/Activity
 ## Nutzerauftrag vom 04.12.2026 — Rahmen A und Leitstand
 [P103](EPIC-P103-rahmen-a-leitstand.md) setzt die entschieden Entwürfe in die PWA um: Icons Wabe/Pyramide, Rahmen A (fünf Bereiche aus einem Katalog, Kopf mit Status-Pille, Dock Start · Sessions · ＋ · Agenten · Mehr), Session-Kopf A mit Menü in Gruppen und der Leitstand für Swarms & Automationen. **offen (beauftragt 04.12.2026)**; startet nach Landung von P101, Swarms/Automationen nach `lo`-Freigabe (#739); E10 „keine Funktion geht verloren“ als Messlatte; Geräteabnahme → P000/T000.55. Geschätzt 2–3 Agenten-Wochen.
 
-[P105](EPIC-P105-dark-lauf-slices-gate-je-aufgabe.md): Dark-Läufe liefern kleine, einzeln prüfbare Slices (ein PR je Aufgabe, gestapelt) mit vollem Gate je Aufgabe, Vorab-Abhängigkeiten (`Deps=Mensch`) und einem Behavior-Wächter für bestehende Tests. Anlass: der P101-Lauf mit 319.000 Zeilen in einem Stück.
+[P105](EPIC-P105-dark-lauf-slices-gate-je-aufgabe.md): Dark-Läufe liefern kleine, einzeln prüfbare Slices (ein PR je Aufgabe, gestapelt) mit vollem Gate je Aufgabe, Vorab-Abhängigkeiten (`Deps=Mensch`) und einem Behavior-Wächter für bestehende Tests. Anlass: der P101-Lauf mit 319.000 Zeilen in einem Stück. **Abgeschlossen 21.12.2026**; Abnahme-Dark-Lauf als Menschenabnahme in EPIC-000 (T000.69).
 
 ## Nutzerauftrag vom 04.12.2026 — Medien-Hub: cliamp-Player, Tabs, YouTube-Paste
 [P104](EPIC-P104-medien-hub-player-tabs.md): Seite „Medien“ wird Tab-Hub (Registry) — Analyse (P10.5) bleibt; neu Player (der vorhandene cliamp v2.4.1 via `--daemon` + v2-IPC), YouTube-URL-Paste (`cliamp://play?url=…`) und Streaming (Deezer/Spotify-Embed, Spotify auch via cliamp-Provider); Games nur Anmeldpunkt. Start nach P101, ADR nötig. **in Umsetzung (04.12.2026, Zweig `feat/epic-p104-medien-hub`; Gate/CI ausstehend)**; 2–3 Agenten-Wochen; Geräteabnahme → P000 (T000.56).
