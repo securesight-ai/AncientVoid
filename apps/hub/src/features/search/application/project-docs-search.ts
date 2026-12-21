@@ -23,7 +23,7 @@ export async function searchProjectLocal(
   if (!terms.length) return [];
   const scored: SearchResult[] = [];
   for await (const doc of docs.markdowns(projectPath, excludeRelDirs)) {
-    if (scored.length >= LOCAL_DOC_MAX_HITS) continue;
+    if (scored.length >= LOCAL_DOC_MAX_HITS) break;
     const hit = scoreDoc(doc.content, terms, doc.path);
     if (hit) scored.push(hit);
   }

@@ -4,8 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defaultSearchIo } from "../../../src/features/search/index.ts";
 import { createProjectDocs } from "../../../src/features/search/infrastructure/project-docs.ts";
-import { queryTerms } from "../../../src/features/search/domain/doc-score.ts";
+import { LOCAL_DOC_MAX_HITS, queryTerms } from "../../../src/features/search/domain/doc-score.ts";
 import { searchProjectLocal } from "../../../src/features/search/application/project-docs-search.ts";
+import type { ProjectDocs, SearchIo } from "../../../src/features/search/application/ports.ts";
 
 const docs = createProjectDocs(defaultSearchIo());
 
@@ -68,5 +69,46 @@ describe("searchProjectLocal — Markdown ohne qmd", () => {
     expect(await searchProjectLocal(dir, "Phantombegriff Trübvolimatratze", 8, [], docs)).toEqual([]);
     expect(await searchProjectLocal(dir, "a", 8, [], docs)).toEqual([]);
     expect(await searchProjectLocal("/gibt/es/nicht", "tmux", 8, [], docs)).toEqual([]);
+  });
+});
+
+/** Zählt je Dokument, das der Port ausliefert — `total` Dateien, jede trifft. */
+function countingDocs(total: number, delivered: string[]): ProjectDocs {
+  return {
+    list: async () => [],
+    read: async () => null,
+    markdowns: async function* () {
+      for (let i = 0; i < total; i++) {
+        delivered.push(String(i));
+        yield { path: `d${i}.md`, content: "tmux" };
+      }
+    },
+  };
+}
+
+describe("searchProjectLocal — Lesegrenze", () => {
+  it("liest nach 200 Treffern keine weitere Datei", async () => {
+    const delivered: string[] = [];
+    const hits = await searchProjectLocal("/p", "tmux", 500, [], countingDocs(260, delivered));
+    expect(hits).toHaveLength(LOCAL_DOC_MAX_HITS);
+    // Ein Zug mehr als die Grenze ist der, der merkt, dass sie erreicht ist.
+    expect(delivered.length).toBeLessThanOrEqual(LOCAL_DOC_MAX_HITS + 1);
+  });
+
+  it("stoppt auch den echten Walk statt nur die Wertung", async () => {
+    const many = await mkdtemp(join(tmpdir(), "ancientvoid-docs-limit-"));
+    try {
+      await Promise.all(
+        Array.from({ length: LOCAL_DOC_MAX_HITS + 50 }, (_, i) => writeFile(join(many, `d${String(i).padStart(4, "0")}.md`), "tmux\n", "utf8")),
+      );
+      const base = defaultSearchIo();
+      const read: string[] = [];
+      const counting: SearchIo = { ...base, readFileUtf8: async (p) => (read.push(p), base.readFileUtf8(p)) };
+      const hits = await searchProjectLocal(many, "tmux", 500, [], createProjectDocs(counting));
+      expect(hits).toHaveLength(LOCAL_DOC_MAX_HITS);
+      expect(read.length).toBeLessThanOrEqual(LOCAL_DOC_MAX_HITS + 1);
+    } finally {
+      await rm(many, { recursive: true, force: true });
+    }
   });
 });
