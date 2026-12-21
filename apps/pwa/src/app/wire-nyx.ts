@@ -4,6 +4,7 @@
 import { h, type ComponentChildren } from "preact";
 import type { ApprovalsFeature } from "../features/approvals/index.ts";
 import { createNyxFeature } from "../features/nyx/index.ts";
+import { sessionDisplay } from "../features/session/domain/display-state.ts";
 import { createNyxHttpClient } from "../features/nyx/infrastructure/api.ts";
 import type { NyxDetachProps, PopoutResult, PopoutTarget } from "../features/nyx/application/ports.ts";
 import { NyxSprite } from "../features/nyx/presentation/Nyx.tsx";
@@ -24,6 +25,7 @@ export function wireNyxFeature(opts: {
       sessionHash: opts.sessionHash,
       registerShortcut: opts.registerShortcut,
     },
+    display: sessionDisplay,
     openPopout: opts.openPopout,
     DetachButton: opts.DetachButton,
     approvalsUi: {

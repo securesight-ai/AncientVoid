@@ -100,6 +100,22 @@ interface OverviewSeen {
   isUnseen: (key: string, lastSeq: number) => boolean;
 }
 
+/** Der Anzeigezustand einer Session, wie die Übersicht ihn liest — die Regel besitzt session. */
+type OverviewDisplayState = "working" | "approval" | "question" | "done" | "error" | "quiet";
+
+export interface OverviewDisplayInput {
+  status: string;
+  question?: boolean;
+  unseen?: boolean;
+}
+
+/** Port: die Statusregel ohne Feature→session-Import; app/ bindet den Eigentümer. */
+export interface OverviewDisplay {
+  state(input: OverviewDisplayInput): OverviewDisplayState;
+  label(input: OverviewDisplayInput): string;
+  needsYou(state: OverviewDisplayState): boolean;
+}
+
 export interface OverviewShell {
   registerField: (id: string, field: { get: () => string; set: (v: string) => void }) => () => void;
   registerShortcut: (id: string, handler: (e: KeyboardEvent) => void) => () => void;

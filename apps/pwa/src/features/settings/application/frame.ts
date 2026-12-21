@@ -6,6 +6,7 @@ import type {
   PresetPort,
   PushDevicePort,
   SettingsClient,
+  SettingsDisplay,
   SoundPort,
   SttPort,
   ThemeStore,
@@ -50,6 +51,8 @@ export type SettingsWindowFrame = {
 export type SettingsFrame = {
   window: SettingsWindowFrame;
   api: SettingsClient;
+  /** Port: Anzeigezustand einer Session — die Regel besitzt session. */
+  display: SettingsDisplay;
   appearance: AppearanceStore;
   theme: ThemeStore;
   ui: UiShell;

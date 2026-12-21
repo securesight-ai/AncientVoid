@@ -11,6 +11,7 @@ import { createBrowserFeature } from "../../src/features/browser/index.ts";
 import type { BrowserClient } from "../../src/features/browser/application/ports.ts";
 import { createSwarmFeature } from "../../src/features/swarm/index.ts";
 import type { SwarmApiPort } from "../../src/features/swarm/application/ports.ts";
+import { sessionDisplay } from "../../src/features/session/domain/display-state.ts";
 import { createCommandsFeature } from "../../src/features/commands/index.ts";
 import type { CommandsClient, CommandsShell } from "../../src/features/commands/application/ports.ts";
 import { createApprovalsFeature } from "../../src/features/approvals/index.ts";
@@ -214,9 +215,10 @@ describe("P101 T101.11/T101.15 feature frames", () => {
       write: () => undefined,
     };
     const shell = { sessionHash: () => "#/session" };
-    const swarm = createSwarmFeature({ api, cache, shell });
+    const swarm = createSwarmFeature({ api, cache, shell, display: sessionDisplay });
     expect(swarm.frame.api).toBe(api);
     expect(swarm.frame.shell).toBe(shell);
+    expect(swarm.frame.display).toBe(sessionDisplay);
   });
 
   it("commands api and shell are injectable", () => {

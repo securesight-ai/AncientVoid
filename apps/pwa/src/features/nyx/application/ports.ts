@@ -1,4 +1,5 @@
 import type { ComponentChildren } from "preact";
+import type { NyxDisplayStateOf } from "../domain/nyx-state.ts";
 
 /** Schmale Session-Sicht für Nyx — kein shared/api. */
 export interface NyxSession {
@@ -38,6 +39,11 @@ export interface NyxClient {
     reason?: string,
     answers?: Record<string, string>,
   ): Promise<unknown>;
+}
+
+/** Port: Anzeigezustand ohne Feature→session-Import; app/ bindet den Eigentümer. */
+export interface NyxDisplay {
+  state: NyxDisplayStateOf;
 }
 
 /** Port: Route/Shortcuts aus app (kein Feature→app-Import). */

@@ -144,6 +144,21 @@ export interface UiShell {
   applyPinchZoom(allowed: boolean): void;
 }
 
+/** Der Anzeigezustand einer Session, wie die Vorschau ihn zeigt — die Regel besitzt session. */
+type SettingsDisplayState = "working" | "approval" | "question" | "done" | "error" | "quiet";
+
+export interface SettingsDisplayInput {
+  status: string;
+  question?: boolean;
+  unseen?: boolean;
+}
+
+/** Port: Anzeigezustand ohne Feature→session-Import; app/ bindet den Eigentümer. */
+export interface SettingsDisplay {
+  state(input: SettingsDisplayInput): SettingsDisplayState;
+  label(input: SettingsDisplayInput): string;
+}
+
 export type SoundCategory = "error" | "action" | "done" | "info";
 
 export interface SoundSettingsState {

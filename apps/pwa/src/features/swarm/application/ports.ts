@@ -1,5 +1,6 @@
 /** Port-Typen für swarm (T112.85) — kein shared/api-Import. */
 import type { Swarm, SwarmStart } from "@ancientvoid/contracts";
+import type { SwarmDisplayInput } from "../domain/status.ts";
 
 /** Adapter-Felder, die die Swarm-UI braucht. */
 export interface SwarmAdapterInfo {
@@ -33,6 +34,15 @@ export interface SwarmClient {
 /** Port: Host-Routing ohne shared/api. */
 export interface SwarmApiPort {
   forHost(hostId?: string | null): SwarmClient;
+}
+
+/** Der Anzeigezustand, auf den die Swarm-Status gehoben werden — die Regel besitzt session. */
+type SwarmDisplayState = "working" | "approval" | "question" | "done" | "error" | "quiet";
+
+/** Port: Anzeigezustand ohne Feature→session-Import; app/ bindet den Eigentümer. */
+export interface SwarmDisplay {
+  state(input: SwarmDisplayInput): SwarmDisplayState;
+  label(input: SwarmDisplayInput): string;
 }
 
 /** Port: K10-Offlinekopie (localStorage hinter infrastructure). */

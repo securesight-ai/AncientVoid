@@ -106,13 +106,17 @@ function NyxItem({ req, session, onDone, onOpen }: { req: NyxApproval; session: 
 }
 
 function useNyx(online: boolean, sessions: readonly NyxSession[], approvals: readonly NyxApproval[]) {
+  const { display } = useNyxFrame();
   const pending = approvals.filter((a) => a.status === "pending");
-  const summary: NyxSummary = nyxSummary({
-    online,
-    sessions,
-    pendingApprovals: pending.length,
-    questionSessions: pending.filter((a) => (a.tool?.questions?.length ?? 0) > 0).map((a) => a.sessionId),
-  });
+  const summary: NyxSummary = nyxSummary(
+    {
+      online,
+      sessions,
+      pendingApprovals: pending.length,
+      questionSessions: pending.filter((a) => (a.tool?.questions?.length ?? 0) > 0).map((a) => a.sessionId),
+    },
+    display.state,
+  );
   // Was zuerst abläuft, steht oben.
   const queue = [...pending].sort((a, b) => a.timeoutAt.localeCompare(b.timeoutAt));
   return { summary, sentence: nyxSentence(summary), queue };

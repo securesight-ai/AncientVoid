@@ -2,6 +2,7 @@ import type {
   NyxApprovalsUi,
   NyxClient,
   NyxDetachProps,
+  NyxDisplay,
   NyxShell,
   PopoutResult,
   PopoutTarget,
@@ -15,6 +16,8 @@ import { NyxButton, NyxSprite, NyxWindow } from "./presentation/Nyx.tsx";
 export interface NyxFeatureDeps {
   api: NyxClient;
   shell: NyxShell;
+  /** Port: Anzeigezustand — die Regel besitzt session. */
+  display: NyxDisplay;
   approvalsUi: NyxApprovalsUi;
   openPopout: (target: PopoutTarget) => Promise<PopoutResult>;
   DetachButton: (props: NyxDetachProps) => ComponentChildren;
@@ -33,6 +36,7 @@ export function createNyxFeature(deps: NyxFeatureDeps): NyxFeature {
   const frame: NyxFrame = {
     api: deps.api,
     shell: deps.shell,
+    display: deps.display,
     approvalsUi: deps.approvalsUi,
     openPopout: deps.openPopout,
     DetachButton: deps.DetachButton,

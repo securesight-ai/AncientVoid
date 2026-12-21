@@ -1,4 +1,4 @@
-import type { SwarmApiPort, SwarmCachePort, SwarmShell } from "./application/ports.ts";
+import type { SwarmApiPort, SwarmCachePort, SwarmDisplay, SwarmShell } from "./application/ports.ts";
 import { h, type ComponentChildren, type VNode } from "preact";
 import type { SwarmFrame } from "./application/frame.ts";
 import { SwarmFrameContext } from "./application/frame-context.ts";
@@ -9,6 +9,8 @@ export interface SwarmFeatureDeps {
   api: SwarmApiPort;
   cache: SwarmCachePort;
   shell: SwarmShell;
+  /** Port: Anzeigezustand — die Regel besitzt session. */
+  display: SwarmDisplay;
 }
 
 export interface SwarmFeature {
@@ -23,6 +25,7 @@ export function createSwarmFeature(deps: SwarmFeatureDeps): SwarmFeature {
     api: deps.api,
     cache: deps.cache,
     shell: deps.shell,
+    display: deps.display,
   };
   const Provider = ({ children }: { children?: ComponentChildren }) => h(SwarmFrameContext.Provider, { value: frame }, children) as VNode;
   return { SwarmsPane, Provider, frame };

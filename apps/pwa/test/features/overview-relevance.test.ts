@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { OverviewApproval as ApprovalRequest, OverviewSession as SessionRecord } from "../../src/features/overview/application/ports.ts";
 import { compareByActivity, lastActivityAt } from "../../src/features/overview/application/session-list.ts";
-import { compareQueue, decidableOnCard, pendingFor, quietOpen, sectionOf } from "../../src/features/overview/application/queue.ts";
+import { compareQueue, decidableOnCard, pendingFor, quietOpen, sectionOf as sectionOfWith } from "../../src/features/overview/application/queue.ts";
+import { sessionDisplay } from "../../src/features/session/domain/display-state.ts";
+
+/** Die Statusregel besitzt session; im Betrieb erreicht sie die Übersicht über ihren Port `display`. */
+const sectionOf = (s: SessionRecord, unseen?: boolean) => sectionOfWith(sessionDisplay, s, unseen);
 
 const NOW = Date.parse("2026-10-09T12:00:00.000Z");
 const ago = (ms: number) => new Date(NOW - ms).toISOString();

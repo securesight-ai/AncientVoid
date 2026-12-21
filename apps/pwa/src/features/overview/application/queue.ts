@@ -1,19 +1,18 @@
-import { displayState, needsYou } from "../domain/display-state.ts";
-import type { OverviewApproval, OverviewSession } from "./ports.ts";
+import type { OverviewApproval, OverviewDisplay, OverviewSession } from "./ports.ts";
 import { compareByActivity } from "./session-list.ts";
 
 /**
  * EPIC-P43 T43.3: der Start als Warteschlange. Die Gruppe einer Session folgt ihrem Anzeigezustand
- * (domain/display-state.ts), nicht mehr der Zeit seit der letzten Aktivität.
+ * (Port `display`, Regel bei session), nicht mehr der Zeit seit der letzten Aktivität.
  */
 export type Section = "braucht" | "aktiv" | "pins" | "zuletzt";
 
 export const SECTION_ORDER: readonly Section[] = ["braucht", "aktiv", "pins", "zuletzt"];
 export const SECTION_TITLE: Record<Section, string> = { braucht: "Du bist dran", aktiv: "Arbeitet", pins: "Angeheftet", zuletzt: "Ruhig" };
 
-export function sectionOf(s: Pick<OverviewSession, "status" | "pinned">, unseen = false): Section {
-  const state = displayState({ status: s.status, unseen });
-  if (needsYou(state)) return "braucht";
+export function sectionOf(display: OverviewDisplay, s: Pick<OverviewSession, "status" | "pinned">, unseen = false): Section {
+  const state = display.state({ status: s.status, unseen });
+  if (display.needsYou(state)) return "braucht";
   if (state === "working") return "aktiv";
   return s.pinned ? "pins" : "zuletzt";
 }

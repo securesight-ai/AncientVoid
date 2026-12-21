@@ -1,7 +1,7 @@
 import { t } from "../../shared/i18n/index.ts";
 import { remoteHost } from "../../shared/session/host.ts";
 import { StatusDot } from "../StatusDot.tsx";
-import { displayLabel } from "../display-state.ts";
+import { displayLabel } from "../../features/session/domain/display-state.ts";
 import type { TileRef } from "../workspace/tiles.ts";
 import { useHubStatus } from "./hub-status.ts";
 import { useOpenWindows } from "../windows/windows.ts";

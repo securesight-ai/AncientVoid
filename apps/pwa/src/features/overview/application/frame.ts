@@ -1,6 +1,7 @@
 import type { ComponentChildren } from "preact";
 import type {
   OverviewClient,
+  OverviewDisplay,
   OverviewFirstRun,
   OverviewHashes,
   OverviewPrefs,
@@ -28,6 +29,8 @@ export type OverviewFrame = {
   hashes: OverviewHashes;
   firstRun: OverviewFirstRun;
   shell: OverviewShell;
+  /** Port: Anzeigezustand einer Session — die Regel besitzt session. */
+  display: OverviewDisplay;
   prefs: OverviewPrefs;
   filter: OverviewFilterBus;
 };

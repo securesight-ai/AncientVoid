@@ -5,6 +5,7 @@ import type {
   NyxApprovalsUi,
   NyxClient,
   NyxDetachProps,
+  NyxDisplay,
   NyxShell,
   PopoutResult,
   PopoutTarget,
@@ -12,6 +13,8 @@ import type {
 export type NyxFrame = {
   api: NyxClient;
   shell: NyxShell;
+  /** Port: Anzeigezustand — die Regel besitzt session. */
+  display: NyxDisplay;
   approvalsUi: NyxApprovalsUi;
   openPopout: (target: PopoutTarget) => Promise<PopoutResult>;
   DetachButton: (props: NyxDetachProps) => ComponentChildren;

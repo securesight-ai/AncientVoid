@@ -22,6 +22,7 @@ import {
 import { applyDepth3d, depth3dOn, subscribeDepth3d } from "./depth3d.ts";
 import { applyPinchZoom, pinchZoomAllowed } from "./zoom.ts";
 import { createSettingsFeature } from "../features/settings/index.ts";
+import { sessionDisplay } from "../features/session/domain/display-state.ts";
 import { createSettingsHttpClient } from "../features/settings/infrastructure/api.ts";
 import type {
   PushDevicePort,
@@ -103,6 +104,7 @@ export function wireSettingsFeature(opts: WireSettingsOpts): ReturnType<typeof c
       subscribeSidebar,
     },
     api: createSettingsHttpClient(appHttp),
+    display: sessionDisplay,
     appearance: { getAppearance, setAppearance, subscribeAppearance, previewAppearance },
     theme: { THEME_KEY, getTheme, applyTheme, subscribeTheme },
     ui: {

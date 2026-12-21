@@ -1,8 +1,14 @@
 import type { Swarm } from "@ancientvoid/contracts";
-import type { DisplayInput } from "./display-state.ts";
+
+/** Eingabe der Statusregel (Port `display`, Regel bei session): ein Session-Status plus die zwei Gerätebeobachtungen. */
+export interface SwarmDisplayInput {
+  status: string;
+  question?: boolean;
+  unseen?: boolean;
+}
 
 /** Swarm-/Task-Status auf den P43-Anzeigezustand heben (Contract bleibt roh in data-status). */
-export function swarmDisplay(status: string): DisplayInput {
+export function swarmDisplay(status: string): SwarmDisplayInput {
   switch (status) {
     case "planning":
     case "running":

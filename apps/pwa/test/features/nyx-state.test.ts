@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nyxSentence } from "../../src/features/nyx/application/nyx-sentence.ts";
-import { isYesNo, nyxSummary, recommendedOption, type NyxInput } from "../../src/features/nyx/domain/nyx-state.ts";
+import { isYesNo, nyxSummary as nyxSummaryOf, recommendedOption, type NyxInput } from "../../src/features/nyx/domain/nyx-state.ts";
+import { sessionDisplay } from "../../src/features/session/domain/display-state.ts";
 import { setLanguageSetting } from "../../src/shared/i18n/index.ts";
+
+/** Die Statusregel besitzt session; im Betrieb erreicht sie Nyx über ihren Port `display`. */
+const nyxSummary = (input: NyxInput) => nyxSummaryOf(input, sessionDisplay.state);
 
 function fakeStorage() {
   const store = new Map<string, string>();

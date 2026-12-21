@@ -3,7 +3,7 @@ import { parseAppHash, type ListPage } from "../route.ts";
 import type { HubStatus } from "../shell/hub-status.ts";
 import { TITLES } from "../shell/ToolPane.tsx";
 import { projectName } from "../project-name.ts";
-import { statusLabel } from "../status.ts";
+import { statusLabel } from "../../features/session/domain/status-label.ts";
 import { subjectOf } from "./phone-windows.ts";
 import { tApp } from "../i18n.ts";
 
