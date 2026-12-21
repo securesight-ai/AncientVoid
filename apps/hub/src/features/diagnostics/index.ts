@@ -19,6 +19,8 @@ interface DiagnosticsPorts {
   db: TrustDb;
   /** Datei-/Prozess-I/O — infrastructure liefert `createNodeDiagnosticsIo()`. */
   io: DiagnosticsIo;
+  /** Prozessumgebung des Hubs; tsc bekommt daraus nur PATH und HOME (siehe RunOptions). */
+  env: NodeJS.ProcessEnv;
 }
 
 /** D4: genau ein Pflicht-Parameter. */
@@ -26,8 +28,8 @@ export function createDiagnosticsFeature(ports: DiagnosticsPorts): DiagnosticsAp
   const tscLocks = new Map<string, Promise<unknown>>();
   return {
     // Die Verfahren bleiben freie Funktionen; hier werden sie an die Häfen gebunden.
-    runDiagnostics: (root, path, opts) => runDiagnostics(ports.code, root, path, { ...opts, io: ports.io, tscLocks }),
-    tscProjectDiagnostics: (root, tsconfigs, opts) => tscProjectDiagnostics(root, tsconfigs, { ...opts, io: ports.io, tscLocks }),
+    runDiagnostics: (root, path, opts) => runDiagnostics(ports.code, root, path, { ...opts, io: ports.io, env: ports.env, tscLocks }),
+    tscProjectDiagnostics: (root, tsconfigs, opts) => tscProjectDiagnostics(root, tsconfigs, { ...opts, io: ports.io, env: ports.env, tscLocks }),
     trust: new ProjectTrustStore(ports.db),
   };
 }
