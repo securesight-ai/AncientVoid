@@ -12,8 +12,10 @@ test.describe("Archiv (P5 §9)", () => {
     await app.getByRole("button", { name: "Archiv (1)" }).click();
     await expect(card).toHaveCount(1);
     await cardAction(card, "Zurückholen");
-    await app.getByRole("button", { name: "Aktive" }).click();
+    // Nutzerentscheid 21.12.2026: das letzte Archiv-Stück zurückgeholt — die Übersicht zeigt von
+    // selbst die aktiven Sessions; der Chip steht wieder auf „Archiv“.
     await expect(card).toHaveCount(1);
+    await expect(app.getByRole("button", { name: /^Archiv$/ })).toBeVisible();
   });
 
   test("Löschen im Archiv räumt archivierte Sessions weg — mit Rückfrage", async ({ app, hub }) => {
@@ -31,6 +33,36 @@ test.describe("Archiv (P5 §9)", () => {
     await expect(card).toHaveCount(0);
     await hub.until(async () => !(await hub.sessions()).some((s) => s.id === id), "archiv delete");
     expect((await hub.api(`/api/sessions/${id}/events`)).status).toBe(404);
+  });
+
+  // Nutzerentscheid 21.12.2026: Wer im Archiv das letzte Stück löscht, bleibt nicht auf einer
+  // leeren Liste stehen — die Übersicht zeigt dann wieder die aktiven Sessions.
+  test("Wird das Archiv leer, zeigt die Übersicht wieder die aktiven Sessions @tablet @desktop", async ({ app, hub }) => {
+    await hub.createSession({ adapter: "dummy" });
+    for (const title of ["Alt A", "Alt B"]) {
+      const id = await hub.createSession({ adapter: "dummy" });
+      await hub.api(`/api/sessions/${id}/stop`, { body: {} });
+      await hub.api(`/api/sessions/${id}/meta`, { body: { title } });
+      await hub.api(`/api/sessions/${id}/archive`, { body: { archived: true } });
+    }
+    await app.getByRole("button", { name: "Archiv (2)" }).click();
+    for (const [title, left] of [["Alt A", 1], ["Alt B", 0]] as const) {
+      const card = app.locator(".session-card").filter({ hasText: title });
+      await expect(card).toBeVisible();
+      await cardAction(card, "Löschen");
+      await app.getByTestId("modal").getByRole("button", { name: "Löschen" }).click();
+      await expect(card).toHaveCount(0);
+      if (left > 0) {
+        // Noch ein Stück im Archiv: die Ansicht bleibt dort.
+        await expect(app.locator(".session-card")).toHaveCount(1);
+        await expect(app.getByRole("button", { name: "Aktive" })).toBeVisible();
+      }
+    }
+    // Das Archiv ist leer: die Übersicht steht von selbst bei den aktiven Sessions.
+    await expect(app.locator(".session-card")).toHaveCount(1);
+    await expect(app.getByRole("button", { name: /^Archiv$/ })).toBeVisible();
+    await expect(app.getByText("nichts archiviert")).toHaveCount(0);
+    expect(await hub.sessions()).toHaveLength(1);
   });
 
   test("eine archivierte Session mit laufendem Adapter lässt sich löschen @desktop", async ({ app, hub }) => {
@@ -79,7 +111,10 @@ test.describe("Archiv (P5 §9)", () => {
     await app.getByRole("button", { name: "Alle sichtbaren auswählen" }).click();
     await app.getByRole("button", { name: "1 Session löschen" }).click();
     await app.getByTestId("modal").getByRole("button", { name: "Löschen" }).click();
-    await expect(app.locator(".session-card")).toHaveCount(0);
+    // Nutzerentscheid 21.12.2026: das letzte Archiv-Stück weg — die Übersicht zeigt wieder die
+    // aktiven Sessions, statt auf der leeren Archiv-Liste zu stehen.
+    await expect(app.locator(".session-card")).toHaveCount(2);
+    await expect(app.getByRole("button", { name: /^Archiv$/ })).toBeVisible();
     expect((await hub.sessions()).map((s) => s.id).sort()).toEqual(active);
   });
 
