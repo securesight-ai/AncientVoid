@@ -139,7 +139,7 @@ export function volumeGain(volume: number): number {
 /** Minimaler Schnitt durch die WebAudio-Teile, die der Spieler benutzt —
  * Tests injizieren eine Attrappe, der Browser liefert `AudioContext` ungewandelt
  * (strukturgleich). `connect` ist als Methode deklariert: Der echte Knoten nimmt
- * nur `AudioNode`, die Attrappe jedes Objekt — als Methode passt beides. */
+ * ein `AudioNode` oder `AudioParam`, die Attrappe jedes Objekt — als Methode passt beides. */
 interface AudioLike {
   state: string;
   currentTime: number;
