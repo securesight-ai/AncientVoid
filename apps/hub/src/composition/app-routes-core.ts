@@ -97,7 +97,7 @@ export function registerCoreRoutes(app: FastifyInstance, deps: LiveDeps, w: AppW
     sessions,
     callerLabel: callerLabel,
   });
-  registerEntireRoutes(app, { dataDir: routeDeps.dataDir, projectTarget });
+  registerEntireRoutes(app, { dataDir: routeDeps.dataDir, projectTarget, env: process.env });
   registerSwarmRoutes(app, { sessions, dataDir: routeDeps.dataDir, swarm: routeDeps.swarm });
   registerTeamPairingRoutes(app, { teamPairing: routeDeps.teamPairing });
   registerLoopsRoutes(app, {
