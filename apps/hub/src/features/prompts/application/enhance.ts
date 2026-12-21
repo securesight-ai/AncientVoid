@@ -130,7 +130,7 @@ export interface RewriteOptions {
   local?: LocalRewriteModel;
   registration?: Registration;
   preferred?: { id: string; registration?: Registration; model?: string };
-  /** Spawnt die CLIs — production: `createCliOneShot(io)`; Tests injizieren einen Doppelgänger. */
+  /** Spawnt die CLIs — production: `createCliOneShot(io, env)`; Tests injizieren einen Doppelgänger. */
   runOneShot: OneShotRunner;
 }
 
