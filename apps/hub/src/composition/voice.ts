@@ -1,18 +1,28 @@
 /**
- * EPIC-P112 T112.34 — Composition verdrahtet die voice-Tür (D4).
- * I/O hinter VoiceIo; Production: defaultVoiceIo().
+ * EPIC-P112 T112.144 — Composition verdrahtet die voice-Tür (D4).
+ * I/O, HTTP und Uhr als Ports; Production: die Bindungen der Tür.
  */
 import {
   createVoiceFeature,
+  defaultClock,
+  defaultVoiceHttp,
   defaultVoiceIo,
+  type VoiceFeature,
+  type VoiceHttp,
   type VoiceIo,
 } from "../features/voice/index.ts";
 
 export interface WireVoiceInput {
   /** Tests können den Port überschreiben; Production: defaultVoiceIo(). */
-  io?: VoiceIo;
+  io?: VoiceIo | undefined;
+  /** HTTP für den TTS-Dienst — Tests injizieren hier ihren Attrappen-Dienst. */
+  http?: VoiceHttp | undefined;
 }
 
-export function wireVoice(input: WireVoiceInput = {}): { io: VoiceIo } {
-  return createVoiceFeature({ io: input.io ?? defaultVoiceIo() });
+export function wireVoice(input: WireVoiceInput = {}): VoiceFeature {
+  return createVoiceFeature({
+    io: input.io ?? defaultVoiceIo(),
+    http: input.http ?? defaultVoiceHttp(),
+    clock: defaultClock(),
+  });
 }

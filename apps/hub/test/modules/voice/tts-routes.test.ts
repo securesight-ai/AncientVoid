@@ -12,7 +12,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import type { FastifyInstance } from "fastify";
 import { TTS_MAX_TEXT_BYTES } from "@ancientvoid/contracts";
 import { createHubApp } from "../../../src/composition/app.ts";
-import { makeTtsProbe } from "../../../src/features/voice/index.ts";
+import { defaultClock, makeTtsProbe } from "../../../src/features/voice/index.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { hubAppDeps } from "../../support/hub-app-deps.ts";
@@ -140,9 +140,10 @@ describe("TTS proxy routes (T75.2/T75.3)", () => {
 
   it("die Auskunft entsteht aus einer Probe — toter Port heißt available:false mit checkedMsAgo (AC-P75-4)", async () => {
     const dead = makeTtsProbe(() => "http://127.0.0.1:9/tts", {
-      fetch: (async () => {
+      http: (async () => {
         throw new TypeError("fetch failed");
       }) as typeof fetch,
+      clock: defaultClock(),
     });
     expect((await dead.check()).ok).toBe(false);
     expect((await dead.check()).configured).toBe(true);
