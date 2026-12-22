@@ -206,8 +206,14 @@ export interface CopyPort {
 
 export type OrientationTarget = "any" | "portrait" | "landscape" | "portrait-primary" | "landscape-primary";
 
+/** Ausgang einer Ausrichtungs-Sperre, wie der Bericht ihn nennt. */
+export type OrientationReportHow = "gelockt" | "entsperrt" | "abgewiesen" | "keine-api" | "nicht-versucht";
+
+/** Wie das Geraet gerade laeuft, wie die Diagnose es erhebt. */
+type DeviceDisplayMode = "installiert (eigenes Fenster)" | "Browser-Tab" | "unbekannt";
+
 interface DeviceStatusView {
-  displayMode: string;
+  displayMode: DeviceDisplayMode;
   windowOrientation: string;
   windowAngle: number | null;
   landscape: boolean;
@@ -219,8 +225,8 @@ interface DeviceStatusView {
 export interface DevicePort {
   gatherDeviceStatus(): Promise<DeviceStatusView>;
   deviceStatusLines(status: DeviceStatusView): string[];
-  sendOrientationReport(how: string, detail: string, status?: DeviceStatusView): Promise<boolean>;
-  lockOrientation(target: OrientationTarget): Promise<{ ok: boolean; detail: string; how: string }>;
+  sendOrientationReport(how: OrientationReportHow, detail: string, status?: DeviceStatusView): Promise<boolean>;
+  lockOrientation(target: OrientationTarget): Promise<{ ok: boolean; detail: string; how: OrientationReportHow }>;
 }
 
 export type TtsStatus = {
@@ -240,10 +246,24 @@ export interface TtsPort {
   };
 }
 
+// Kopie aus app/windows/protocol.ts (EPIC-P112 T112.146): Fensterziel, wie die Fensterliste es fuehrt.
+export type SettingsWindowTarget =
+  | { kind: "session"; sessionId: string; hostId?: string }
+  | { kind: "changes" | "files" | "report" | "forge" | "search" | "environment"; sessionId: string; hostId?: string }
+  | { kind: "queue" }
+  | { kind: "nyx" }
+  | { kind: "tool"; page: "settings" | "media" | "analyse" | "pc" | "status" | "vault" | "swarms" | "fabric" | "automationen" | "statistics" | "terminal" | "releasenotes" | "pentest" | "mockups" }
+  | { kind: "graph"; sessionId: string; hostId?: string }
+  | { kind: "file"; sessionId?: string; project?: string; path: string; hostId?: string }
+  | { kind: "vault"; path?: string }
+  | { kind: "browser"; sessionId: string; hostId?: string }
+  | { kind: "device" }
+  | { kind: "filetree" };
+
 /** Gerät-Preset (strukturell, ohne infrastructure-Import). */
 export interface DevicePresetView {
   version: 1;
-  windows?: { target: Record<string, unknown> & { kind: string }; geometry: { left: number; top: number; width: number; height: number } }[];
+  windows?: { target: SettingsWindowTarget; geometry: { left: number; top: number; width: number; height: number } }[];
   theme: "dark" | "light";
   appearance: import("../domain/appearance-math.ts").Appearance;
   codeScale: number;

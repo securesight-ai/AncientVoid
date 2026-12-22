@@ -1,0 +1,113 @@
+{
+  "items": [
+    {
+      "path": "https://radio.cliamp.stream/lofi/stream",
+      "title": "Lofi",
+      "index": 0,
+      "stream": true,
+      "live": true
+    },
+    {
+      "path": "https://radio.cliamp.stream/meditative/stream",
+      "title": "Meditative",
+      "index": 1,
+      "stream": true,
+      "live": true
+    },
+    {
+      "path": "https://radio.cliamp.stream/synthwave/stream",
+      "title": "Synthwave",
+      "index": 2,
+      "stream": true,
+      "live": true
+    },
+    {
+      "path": "https://radio.cliamp.stream/edm/stream",
+      "title": "EDM",
+      "index": 3,
+      "stream": true,
+      "live": true
+    },
+    {
+      "path": "https://radio.cliamp.stream/omarchy/stream",
+      "title": "Omarchy",
+      "index": 4,
+      "stream": true,
+      "live": true
+    },
+    {
+      "path": "https://radio.cliamp.stream/chiptune/stream",
+      "title": "Chiptunes",
+      "index": 5,
+      "stream": true,
+      "live": true
+    },
+    {
+      "path": "https://radio.cliamp.stream/amiga/stream",
+      "title": "Amiga",
+      "index": 6,
+      "stream": true,
+      "live": true
+    },
+    {
+      "path": "https://radio.cliamp.stream/ncs/stream",
+      "title": "NCS",
+      "index": 7,
+      "stream": true,
+      "live": true
+    },
+    {
+      "path": "https://radio.cliamp.stream/ncs-house/stream",
+      "title": "NCS House",
+      "index": 8,
+      "stream": true,
+      "live": true
+    },
+    {
+      "path": "https://radio.cliamp.stream/ncs-dubstep/stream",
+      "title": "NCS Dubstep",
+      "index": 9,
+      "stream": true,
+      "live": true
+    },
+    {
+      "path": "https://radio.cliamp.stream/ncs-dnb/stream",
+      "title": "NCS Drum \u0026 Bass",
+      "index": 10,
+      "stream": true,
+      "live": true
+    },
+    {
+      "path": "https://radio.cliamp.stream/ncs-trap/stream",
+      "title": "NCS Trap",
+      "index": 11,
+      "stream": true,
+      "live": true
+    },
+    {
+      "path": "https://radio.cliamp.stream/ncs-phonk/stream",
+      "title": "NCS Phonk",
+      "index": 12,
+      "stream": true,
+      "live": true
+    },
+    {
+      "path": "https://radio.cliamp.stream/ncs-pop/stream",
+      "title": "NCS Pop",
+      "index": 13,
+      "stream": true,
+      "live": true
+    },
+    {
+      "path": "https://radio.cliamp.stream/ncs-chill/stream",
+      "title": "NCS Chill",
+      "index": 14,
+      "stream": true,
+      "live": true
+    }
+  ],
+  "offset": 0,
+  "total": 15,
+  "index": 0,
+  "revision": 1
+}

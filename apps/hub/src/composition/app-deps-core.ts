@@ -93,8 +93,8 @@ export interface AppDepsCore {
   projectIgnore: string[];
   /** T8.3: Web Push (optional — off unless a person enables it). */
   push: PushFacade;
-  /** T10.2: local speech-to-text (ADR-0028). */
-  stt?: SttConfig;
+  /** T10.2: local speech-to-text (ADR-0028); `fetch` ist die Test-Attrappe — composition bindet sie als VoiceHttp. */
+  stt?: SttConfig & { fetch?: typeof fetch };
   /** Bleibt optional (T112.134): Test-Schnittstelle — nur Tests injizieren hier einen Attrappen-`fetch` für die
    * TTS-Routen (EPIC-P75); fehlend nimmt die Route die globale `fetch`. */
   ttsFetch?: typeof fetch;

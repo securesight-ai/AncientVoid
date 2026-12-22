@@ -50,6 +50,8 @@ export interface HubOptions {
   dummyCycleTypes?: boolean;
   /** EPIC-P104 (ADR-0147): Attrappen-CLI für die cliamp-Brücke (standIn("cliamp")). */
   playerCommand?: string;
+  /** BUG-0437: lässt die Attrappe Protokoll 3 sprechen (AV_CLIAMP_PROTO) — cliamp 3.1.0 statt 2.4.1. */
+  playerProtocol?: 2 | 3;
   /** EPIC-P6: this hub's host id in the fleet. */
   hostId?: string;
   /** 2026-10-26: readable fleet label (config hostLabel) — two hubs on one
@@ -427,7 +429,7 @@ export class TestHub {
       // ADR-0060: „Endpunkt anlegen“ schreibt in pi's models.json — nie in die echte des Nutzers.
       PI_CODING_AGENT_DIR: join(this.root, "pi-agent"),
       // EPIC-P104: die cliamp-Attrappe state ihre Daten hierher (nie in echte Config).
-      ...(this.options.playerCommand ? { AV_CLIAMP_STATE: join(this.root, "cliamp-state.json") } : {}),
+      ...(this.options.playerCommand ? { AV_CLIAMP_STATE: join(this.root, "cliamp-state.json"), ...(this.options.playerProtocol ? { AV_CLIAMP_PROTO: String(this.options.playerProtocol) } : {}) } : {}),
       ...(this.options.timeZone ? { TZ: this.options.timeZone } : {}),
     };
     delete env.TMUX;

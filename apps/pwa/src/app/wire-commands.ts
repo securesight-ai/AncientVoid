@@ -2,6 +2,7 @@
  * P112 T112.84 — Commands-Verdrahtung aus wire-frame ausgegliedert (max-lines).
  * Nicht-allowlisted shared / StatusNote (bestehende Baseline-Kanten).
  */
+import type { WorkspaceContent } from "./workspace/content.ts";
 import { createCommandsFeature } from "../features/commands/index.ts";
 import { createCommandsHttpClient } from "../features/commands/infrastructure/api.ts";
 import { commandContext, currentField, field, getHere } from "./command-context.ts";
@@ -13,6 +14,7 @@ import { preselectProject } from "../features/new-session/infrastructure/prefill
 import { pageHash, sessionHash } from "./route.ts";
 import { appHttp } from "../shared/session/http.ts";
 
+
 const http = createCommandsHttpClient(appHttp);
 
 /** Einmal aus wirePwaFrame; liefert CommandBar für App/Workspace. */
@@ -20,7 +22,7 @@ export function wireCommandsFeature(opts: {
   openContent: (ref: {
     sessionId: string;
     hostId?: string;
-    content?: Record<string, unknown> & { kind: string };
+    content?: WorkspaceContent;
   }) => boolean;
   setOverviewFilter: (filter: string) => void;
   requestCodeSearch: () => void;

@@ -137,16 +137,18 @@ export function volumeGain(volume: number): number {
 }
 
 /** Minimaler Schnitt durch die WebAudio-Teile, die der Spieler benutzt —
- * Tests injizieren eine Attrappe, der Browser liefert die echten Typen. */
+ * Tests injizieren eine Attrappe, der Browser liefert `AudioContext` ungewandelt
+ * (strukturgleich). `connect` ist als Methode deklariert: Der echte Knoten nimmt
+ * ein `AudioNode` oder `AudioParam`, die Attrappe jedes Objekt — als Methode passt beides. */
 interface AudioLike {
   state: string;
   currentTime: number;
-  destination: unknown;
+  destination: object;
   resume?: () => Promise<void>;
   createOscillator: () => {
     type: string;
     frequency: { value: number };
-    connect: (dest: unknown) => void;
+    connect(dest: object): void;
     start: (when: number) => void;
     stop: (when: number) => void;
   };
@@ -157,7 +159,7 @@ interface AudioLike {
       linearRampToValueAtTime: (v: number, t: number) => void;
       exponentialRampToValueAtTime: (v: number, t: number) => void;
     };
-    connect: (dest: unknown) => void;
+    connect(dest: object): void;
   };
 }
 
@@ -198,7 +200,7 @@ export interface SoundPlayerDeps {
 export function createSoundPlayer(deps: SoundPlayerDeps = {}): SoundPlayer {
   const getSettings = deps.settings ?? loadSoundSettings;
   const now = deps.now ?? (() => Date.now());
-  const audioContext = deps.audioContext ?? (() => (typeof window !== "undefined" ? new AudioContext() as unknown as AudioLike : null));
+  const audioContext = deps.audioContext ?? (() => (typeof window !== "undefined" ? new AudioContext() : null));
   const events = deps.events ?? (typeof window !== "undefined" ? window : null);
   const vibrate = deps.vibrate ?? ((ms: number) => {
     // Best effort (AC-P65-5): wo die API fehlt, ist das kein Fehler.

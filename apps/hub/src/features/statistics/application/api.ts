@@ -3,8 +3,6 @@
  */
 import type { RollupSource, StatisticsRollup } from "./rollup.ts";
 
-export type { RollupSource, StatisticsFilter, StatisticsRollup } from "./rollup.ts";
-
 export interface StatisticsApi {
   createRollup(source: RollupSource): StatisticsRollup;
 }

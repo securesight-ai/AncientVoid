@@ -7,27 +7,37 @@ import {
   type Appearance,
   type Theme,
 } from "../domain/appearance-math.ts";
-import type { AppearanceStore, ThemeStore } from "../application/ports.ts";
+import type { AppearanceStore, DevicePresetView, ThemeStore } from "../application/ports.ts";
 
 /** Lokal kopiert (P101 T101.11) — settings importiert nicht aus app/workspace. */
 const LAYOUTS = ["1", "2v", "3v", "2h", "1+2", "2x2"] as const;
 type Layout = (typeof LAYOUTS)[number];
 
-/** Structural window target for device presets (validated without windows/protocol). */
-type WindowTarget = Record<string, unknown> & { kind: string };
 
 /** Kopie der Seitenliste und der Zielprüfung aus app/windows (P101: Kopie je Feature statt Import). Weicht das Original ab, schlägt presets.test.ts an. */
-const TOOL_PAGES = ["settings", "media", "pc", "status", "vault", "swarms", "fabric", "automationen", "statistics", "terminal", "releasenotes", "pentest", "mockups"];
-const VIEW_KINDS = ["changes", "files", "report", "forge", "search", "environment"];
+const TOOL_PAGES = ["settings", "media", "pc", "status", "vault", "swarms", "fabric", "automationen", "statistics", "terminal", "releasenotes", "pentest", "mockups"] as const;
+const VIEW_KINDS = ["changes", "files", "report", "forge", "search", "environment"] as const;
 const text = (v: unknown): v is string => typeof v === "string" && v.length > 0;
+const oneOf = <T extends string>(v: unknown, xs: readonly T[]): v is T => xs.some((x) => x === v);
 
-function parsePresetWindowTarget(raw: unknown): WindowTarget | null {
+/** Zielform aus app/windows/protocol.ts; der Preset-Speicher nimmt die Teilmenge ohne "analyse" an. */
+type PresetWindowTarget =
+  | { kind: "tool"; page: (typeof TOOL_PAGES)[number] }
+  | { kind: "session" | (typeof VIEW_KINDS)[number] | "graph" | "browser"; sessionId: string; hostId?: string }
+  | { kind: "file"; sessionId?: string; project?: string; path: string; hostId?: string }
+  | { kind: "vault"; path?: string }
+  | { kind: "filetree" | "device" | "queue" | "nyx" };
+
+function parsePresetWindowTarget(raw: unknown): PresetWindowTarget | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const t = raw as Record<string, unknown>;
   const host = text(t.hostId) ? { hostId: t.hostId } : {};
-  if (t.kind === "tool") return TOOL_PAGES.includes(t.page as string) ? { kind: "tool", page: t.page as string } : null;
-  if ((t.kind === "session" || t.kind === "graph" || t.kind === "browser" || VIEW_KINDS.includes(t.kind as string)) && text(t.sessionId)) return { kind: t.kind as string, sessionId: t.sessionId, ...host };
-  if (t.kind === "file" && text(t.path) && (text(t.sessionId) || text(t.project))) return text(t.project) ? { kind: "file", project: t.project, path: t.path, ...host } : { kind: "file", sessionId: t.sessionId as string, path: t.path, ...host };
+  if (t.kind === "tool") return oneOf(t.page, TOOL_PAGES) ? { kind: "tool", page: t.page } : null;
+  if ((t.kind === "session" || t.kind === "graph" || t.kind === "browser" || oneOf(t.kind, VIEW_KINDS)) && text(t.sessionId)) return { kind: t.kind, sessionId: t.sessionId, ...host };
+  if (t.kind === "file" && text(t.path) && (text(t.sessionId) || text(t.project))) {
+    if (text(t.project)) return { kind: "file", project: t.project, path: t.path, ...host };
+    if (text(t.sessionId)) return { kind: "file", sessionId: t.sessionId, path: t.path, ...host };
+  }
   if (t.kind === "vault") return text(t.path) ? { kind: "vault", path: t.path } : { kind: "vault" };
   if (t.kind === "filetree" || t.kind === "device" || t.kind === "queue" || t.kind === "nyx") return { kind: t.kind };
   return null;
@@ -36,7 +46,7 @@ function parsePresetWindowTarget(raw: unknown): WindowTarget | null {
 const PRESET_KEY = "ancientvoid.presentation.v1";
 
 export interface WindowGeometry { left: number; top: number; width: number; height: number }
-interface WindowPlacement { target: WindowTarget; geometry: WindowGeometry }
+interface WindowPlacement { target: PresetWindowTarget; geometry: WindowGeometry }
 export interface DevicePreset {
   version: 1;
   windows?: WindowPlacement[];
@@ -157,7 +167,8 @@ export function createPresets(deps: { theme: Pick<ThemeStore, "getTheme" | "appl
     if (p.surface) root.style.setProperty("--bg-elev", p.surface); else root.style.removeProperty("--bg-elev");
     root.style.setProperty("--device-background", p.background ? `url("${p.background}")` : "none");
   }
-  function setPreset(p: DevicePreset): void {
+  /** Nimmt die Sicht des Frames entgegen und prueft sie beim Lesen (ungueltige Ziele wirft `parsePreset`). */
+  function setPreset(p: DevicePresetView): void {
     const safe = parsePreset(JSON.stringify(p));
     localStorage.setItem(PRESET_KEY, JSON.stringify(safe));
     deps.theme.applyTheme(safe.theme);

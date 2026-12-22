@@ -93,8 +93,9 @@ export interface NewSessionClient {
   createSession(body: CreateSessionBody): Promise<CreatedSession>;
   workspacePreview(project: string): Promise<WorkspacePreview>;
   customModels(): Promise<{ items: CustomModel[] }>;
-  addCustomModel(body: { id: string; label?: string; adapters: string[] }): Promise<unknown>;
-  removeCustomModel(id: string): Promise<unknown>;
+  /** Erfolgsform des Hub (`harness.routes.ts`); ein Fehler kommt als Status mit `{ error }`. */
+  addCustomModel(body: { id: string; label?: string; adapters: string[] }): Promise<{ ok: true; model: CustomModel }>;
+  removeCustomModel(id: string): Promise<{ ok: true }>;
   addPiProvider(adapterId: string, body: PiProviderBody): Promise<{ created: boolean }>;
 }
 
@@ -117,8 +118,14 @@ export interface NewSessionDraftPort {
   writePrompt(prompt: string): void;
 }
 
+/** Quelle, wie die Ablage der Sitzung sie kennt (EPIC-P112 T112.146) — das Formular reicht sie beim Absenden zurueck. */
 export interface NewSessionSource {
   id: string;
+  kind: "code" | "review" | "test" | "forge";
+  label: string;
+  excerpt: string | null;
+  hash: string | null;
+  view?: "forge";
 }
 
 /** Anhang, wie ihn der Composer führt — Feature-eigene Kopie; das Formular liest nur die Kennung. */
