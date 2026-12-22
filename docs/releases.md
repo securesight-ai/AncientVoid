@@ -60,7 +60,7 @@ Die Artefakte bleiben 30 Tage. Ist `release-<sha>` abgelaufen, wird nicht neu ge
 
 ## Verträge als Datei
 
-Jedes Artefakt enthält `ancientvoid-contracts-<version>.tgz` (`@ancientvoid/contracts`, nur `src/`, byte-gleich bei jedem Bau; im Manifest als `contractsPackage`). Das stable-Release hängt es an. VoidWarden stellt seine Abhängigkeit vom Nachbar-Checkout (`file:../AncientVoid/…`) auf diese Release-Datei um, sobald ein Release sie trägt (ab dem nächsten nach `v1.0.0`).
+Jedes Artefakt enthält `ancientvoid-contracts-<version>.tgz` (`@ancientvoid/contracts`, **gebaut**: `dist/*.js` und `*.d.ts`, keine Tests, byte-gleich bei jedem Bau; im Manifest als `contractsPackage`). Das stable-Release hängt es an. Gebaut, weil Node unter `node_modules` keine TypeScript-Typen entfernt: das Tarball von `v1.1.0` trug nur `.ts`-Quellen und ließ sich von VoidWarden nicht laden (`ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING`), den Fehler zeigte erst der Probelauf in VoidWarden; ab dieser Fassung belegt ein Test das Laden unter `node_modules`. VoidWarden stellt seine Abhängigkeit vom Nachbar-Checkout (`file:../AncientVoid/…`) auf diese Release-Datei um, sobald ein Release das gebaute Tarball trägt (erstes: `v1.2.0`).
 
 ## Rollback
 
