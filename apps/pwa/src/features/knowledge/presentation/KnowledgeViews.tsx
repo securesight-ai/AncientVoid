@@ -1,27 +1,7 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { Button } from "../../../shared/ui/index.ts";
+import type { KnowledgeDocument, KnowledgeNeighbors, PendingAdd } from "../domain/types.ts";
 import { tKnowledge } from "../i18n.ts";
-
-export interface KnowledgeDocument {
-  ref: string;
-  title?: string;
-  content: string;
-  outlinks?: string[];
-  backlinks?: string[];
-  truncated: boolean;
-}
-
-export interface KnowledgeNeighbors {
-  nodes: { ref: string; title?: string }[];
-  edges: { from: string; to: string }[];
-  truncated: boolean;
-}
-
-export interface PendingAdd {
-  id: string;
-  summary: string;
-  timeoutAt: string;
-}
 
 export function KnowledgeDocView({ doc, canGraph, busy, onNeighbors, onOpen }: { doc: KnowledgeDocument; canGraph: boolean; busy: boolean; onNeighbors: (ref: string) => void; onOpen: (ref: string) => void }) {
   return (
