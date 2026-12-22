@@ -1,6 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { Chip } from "../../../shared/ui/index.ts";
 import type { FilesApi } from "../application/ports.ts";
+import { useRawUrl } from "../application/use-file-loaders.ts";
 import { resolveImageSrc } from "../domain/image-src.ts";
 import type { MdBlock, MdInline } from "../domain/render-model.ts";
 import { tFiles } from "../i18n.ts";
@@ -15,31 +16,9 @@ const Inline = ({ items }: { items: MdInline[] }) => (
 
 /** Ein relatives Bild lädt Bytes und Anzeige erst beim Einhängen (Blob, wird freigegeben). */
 function MdImage({ api, target, baseDir, src, alt }: { api: FilesApi; target: string; baseDir: string; src: string; alt: string }) {
-  const [url, setUrl] = useState<string | null>(null);
-  const [fehler, setFehler] = useState(false);
   const pfad = resolveImageSrc(baseDir, src);
-  useEffect(() => {
-    if (!pfad) {
-      setFehler(true);
-      return;
-    }
-    let lebt = true;
-    let gemacht = "";
-    api
-      .codeRawUrl(target, pfad, "")
-      .then((u) => {
-        gemacht = u;
-        if (lebt) setUrl(u);
-        else URL.revokeObjectURL(u);
-      })
-      .catch(() => {
-        if (lebt) setFehler(true);
-      });
-    return () => {
-      lebt = false;
-      if (gemacht) URL.revokeObjectURL(gemacht);
-    };
-  }, [api, target, pfad]);
+  const { url, error } = useRawUrl(api, target, pfad || null, "", "Bild nicht ladbar", [api]);
+  const fehler = !pfad || error !== "";
   if (fehler) return <span class="dim md-img-fehlt">[{alt || src}]</span>;
   return url ? <img class="nb-img md-img" src={url} alt={alt} loading="lazy" decoding="async" data-testid="md-img" /> : <span class="dim">…</span>;
 }

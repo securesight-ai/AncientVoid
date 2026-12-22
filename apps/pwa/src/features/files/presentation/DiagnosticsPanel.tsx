@@ -1,7 +1,7 @@
-import { useEffect, useState } from "preact/hooks";
-import type { DiagnosticsResult, FileMeta, ProjectTrust } from "@ancientvoid/contracts";
+import type { DiagnosticsResult, FileMeta } from "@ancientvoid/contracts";
 import type { FilesApi } from "../application/ports.ts";
 import { useFilesFrame } from "../application/frame-context.ts";
+import { useDiagnostics } from "../application/use-file-review.ts";
 import { Button, Chip } from "../../../shared/ui/index.ts";
 import { tFiles } from "../i18n.ts";
 
@@ -21,32 +21,7 @@ const STATE_LABEL: Record<DiagnosticsResult["state"], string> = {
  */
 export function DiagnosticsPanel({ api, target, meta, result, onResult, onJump, onFeedbackAdded }: { api: FilesApi; target: string; meta: FileMeta; result: DiagnosticsResult | null; onResult: (r: DiagnosticsResult | null) => void; onJump: (line: number, column: number) => void; onFeedbackAdded?: () => void }) {
   const filesFrame = useFilesFrame();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [trust, setTrust] = useState<ProjectTrust | null>(null);
-  useEffect(() => {
-    api.diagnosticsTrust(target).then(setTrust).catch(() => setTrust(null));
-  }, [target]);
-
-  const run = async () => {
-    setBusy(true);
-    setError("");
-    try {
-      onResult(await api.diagnosticsRun(target, meta.path));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Prüfung fehlgeschlagen");
-    } finally {
-      setBusy(false);
-    }
-  };
-  const setTrusted = async (trusted: boolean) => {
-    try {
-      setTrust(await api.diagnosticsSetTrust(target, trusted));
-      onResult(null);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Freigabe fehlgeschlagen");
-    }
-  };
+  const { busy, error, trust, run, setTrusted } = useDiagnostics(api, target, meta, onResult);
 
   const stale = result !== null && result.revision !== meta.revision;
   return (

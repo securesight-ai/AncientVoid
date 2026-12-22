@@ -1,32 +1,20 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { useEffect, useState } from "preact/hooks";
 import type { FileMeta } from "@ancientvoid/contracts";
 import { EmptyState } from "../../../shared/ui/index.ts";
 import type { FilesApi } from "../application/ports.ts";
+import { useArchiveListing, useOfficeDocument, useRawUrl } from "../application/use-file-loaders.ts";
 import { formatBytes } from "../domain/files-model.ts";
 import { tFiles } from "../i18n.ts";
 
 export function SvgView({ api, target, meta }: { api: FilesApi; target: string; meta: FileMeta }) {
-  const [url, setUrl] = useState<string | null>(null);
-  const [error, setError] = useState("");
-  useEffect(() => {
-    let alive = true;
-    let made: string | null = null;
-    api.codeRawUrl(target, meta.path, meta.revision).then((u) => { made = u; if (alive) setUrl(u); else URL.revokeObjectURL(u); }).catch((e) => alive && setError(e instanceof Error ? e.message : "Vorschau fehlgeschlagen"));
-    return () => { alive = false; if (made) URL.revokeObjectURL(made); };
-  }, [target, meta.path, meta.revision]);
+  const { url, error } = useRawUrl(api, target, meta.path, meta.revision);
   if (error) return <div class="files-error" role="alert">{error}</div>;
   // <img> führt keine Skripte aus, auch nicht in SVG.
   return url ? <img class="file-media" src={url} alt={meta.path} data-testid="svg-view" /> : <EmptyState text={t("common.loading")} />;
 }
 
 export function ArchiveView({ api, target, meta }: { api: FilesApi; target: string; meta: FileMeta }) {
-  const [res, setRes] = useState<Awaited<ReturnType<FilesApi["codeArchive"]>> | { error: string } | null>(null);
-  useEffect(() => {
-    let alive = true;
-    api.codeArchive(target, meta.path).then((r) => alive && setRes(r)).catch((e) => alive && setRes({ error: e instanceof Error ? e.message : "Archiv nicht lesbar" }));
-    return () => { alive = false; };
-  }, [target, meta.path, meta.revision]);
+  const res = useArchiveListing(api, target, meta);
   if (!res) return <EmptyState text={t("common.loading")} />;
   if ("error" in res) return <div class="files-error" role="status">{res.error} {tFiles("files.hex_original_quote")}</div>;
   return (
@@ -40,12 +28,7 @@ export function ArchiveView({ api, target, meta }: { api: FilesApi; target: stri
 }
 
 export function OfficeView({ api, target, meta }: { api: FilesApi; target: string; meta: FileMeta }) {
-  const [res, setRes] = useState<Awaited<ReturnType<FilesApi["codeOffice"]>> | { error: string } | null>(null);
-  useEffect(() => {
-    let alive = true;
-    api.codeOffice(target, meta.path).then((r) => alive && setRes(r)).catch((e) => alive && setRes({ error: e instanceof Error ? e.message : "Dokument nicht lesbar" }));
-    return () => { alive = false; };
-  }, [target, meta.path, meta.revision]);
+  const res = useOfficeDocument(api, target, meta);
   if (!res) return <EmptyState text={t("common.loading")} />;
   if ("error" in res) return <div class="files-error" role="status">{res.error} {tFiles("files.hex_original_quote")}</div>;
   return (

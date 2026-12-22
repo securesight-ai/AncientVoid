@@ -5,7 +5,7 @@ import type { FilesApi } from "../application/ports.ts";
 import { highlightLines } from "./highlight.ts";
 import { useFilesFrame } from "../application/frame-context.ts";
 import { FEEDBACK_MAX_LINES, HIGHLIGHT_MAX_CHARS, HLJS_LANGUAGES } from "../domain/render-model.ts";
-import { TEXT_PAGE_BYTES } from "../domain/files-model.ts";
+import { findInFile, locateLine, readFailure, useSourcePage } from "../application/use-source-pages.ts";
 import { Button, EmptyState } from "../../../shared/ui/index.ts";
 import { tFiles } from "../i18n.ts";
 
@@ -24,10 +24,8 @@ export interface Jump {
  */
 export function SourceView({ api, target, meta, onStale, diagnostics, jump, onFeedbackAdded, compact = false, toolsOpen = false }: { api: FilesApi; target: string; meta: FileMeta; onStale: () => void; diagnostics: DiagnosticsResult | null; jump: Jump | null; onFeedbackAdded?: () => void; compact?: boolean; toolsOpen?: boolean }) {
   const filesFrame = useFilesFrame();
-  const [page, setPage] = useState<{ offset: number; length: number; text: string; nextOffset: number | null; startLine: number | null } | null>(null);
   const [trail, setTrail] = useState<number[]>([]);
   const [at, setAt] = useState(meta.bomBytes);
-  const [error, setError] = useState("");
   const [wrap, setWrap] = useState(true);
   const [colored, setColored] = useState<string[] | null>(null);
   const [focus, setFocus] = useState<{ line: number; column?: number; length?: number } | null>(null);
@@ -36,49 +34,11 @@ export function SourceView({ api, target, meta, onStale, diagnostics, jump, onFe
   const [query, setQuery] = useState("");
   const [cs, setCs] = useState(false);
   const [findNote, setFindNote] = useState("");
-  // EPIC-P46 T46.8: Offline-Bereichsstatus — geladene Bereiche bleiben sichtbar, ein offline ausgefallenes
-  // Nachladen wird gemeldet und nach dem Reconnect automatisch nachgeholt.
-  const [offlineNote, setOfflineNote] = useState("");
-  const pendingOffline = useRef(false);
-  const [retry, setRetry] = useState(0);
-  useEffect(() => {
-    const on = () => {
-      if (!pendingOffline.current) return;
-      pendingOffline.current = false;
-      setOfflineNote("");
-      setRetry((n) => n + 1);
-    };
-    window.addEventListener("online", on);
-    return () => window.removeEventListener("online", on);
-  }, []);
   const lastFind = useRef<{ line: number } | null>(null);
   const body = useRef<HTMLDivElement>(null);
 
-  const fail = (err: unknown): string => {
-    const message = err instanceof Error ? err.message : "Lesen fehlgeschlagen";
-    if (/geändert/.test(message)) onStale();
-    return message;
-  };
-
-  useEffect(() => {
-    let alive = true;
-    setError("");
-    api
-      .codeRange(target, meta.path, { offset: at, length: TEXT_PAGE_BYTES, rev: meta.revision, as: "text", encoding: meta.encoding })
-      .then((r) => alive && setPage({ offset: r.offset, length: r.length, text: r.text ?? "", nextOffset: r.nextOffset, startLine: r.startLine }))
-      .catch((err) => {
-        if (!alive) return;
-        if (typeof navigator !== "undefined" && !navigator.onLine) {
-          pendingOffline.current = true;
-          setOfflineNote("Offline — dieser Bereich ist noch nicht geladen; er folgt automatisch nach dem Reconnect.");
-          return;
-        }
-        setError(fail(err));
-      });
-    return () => {
-      alive = false;
-    };
-  }, [target, meta.path, meta.revision, at, retry]);
+  const fail = (err: unknown) => readFailure(err, onStale);
+  const { page, error, offlineNote } = useSourcePage(api, target, meta, at, onStale);
 
   const lines = useMemo(() => {
     if (!page) return [];
@@ -100,7 +60,7 @@ export function SourceView({ api, target, meta, onStale, diagnostics, jump, onFe
   const jumpTo = async (line: number, extra: { column?: number; length?: number } = {}) => {
     setFindNote("");
     try {
-      const res = await api.codeLine(target, meta.path, line, meta.revision);
+      const res = await locateLine(api, target, meta, line);
       setTrail((t) => [...t, at]);
       setAt(res.offset);
       setFocus({ line: res.line, ...extra });
@@ -128,7 +88,7 @@ export function SourceView({ api, target, meta, onStale, diagnostics, jump, onFe
     try {
       let startByte = meta.bomBytes;
       if (from === "next" && lastFind.current) {
-        const nl = await api.codeLine(target, meta.path, lastFind.current.line + 1, meta.revision).catch(() => null);
+        const nl = await locateLine(api, target, meta, lastFind.current.line + 1).catch(() => null);
         if (!nl) {
           setFindNote("Kein weiterer Treffer (Dateiende).");
           lastFind.current = null;
@@ -136,7 +96,7 @@ export function SourceView({ api, target, meta, onStale, diagnostics, jump, onFe
         }
         startByte = nl.offset;
       }
-      const res = await api.codeFind(target, meta.path, query, startByte, meta.revision, cs);
+      const res = await findInFile(api, target, meta, query, startByte, cs);
       if (!res.found) {
         setFindNote(`Kein ${from === "next" ? "weiterer " : ""}Treffer in der ganzen Datei.`);
         lastFind.current = null;

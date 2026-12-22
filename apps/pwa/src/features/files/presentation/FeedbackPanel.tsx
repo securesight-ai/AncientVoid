@@ -1,6 +1,6 @@
-import { useState } from "preact/hooks";
 import type { FilesApi } from "../application/ports.ts";
 import { useFilesFrame } from "../application/frame-context.ts";
+import { useFeedbackSend } from "../application/use-file-review.ts";
 import { useBasket } from "./use-basket.ts";
 import { Button, Chip } from "../../../shared/ui/index.ts";
 import { tFiles } from "../i18n.ts";
@@ -15,23 +15,9 @@ import { tFiles } from "../i18n.ts";
 export function FeedbackPanel({ api, sessionId }: { api: FilesApi; sessionId: string | null }) {
   const filesFrame = useFilesFrame();
   const items = useBasket();
-  const [preview, setPreview] = useState<{ prompt: string; stale: { path: string; reason: string | null }[] } | null>(null);
-  const [status, setStatus] = useState("");
-  const [busy, setBusy] = useState(false);
+  const { preview, setPreview, status, setStatus, busy, doPreview, send } = useFeedbackSend(api, sessionId, items, () => filesFrame.basket.clear());
   if (items.length === 0) return null;
   if (!sessionId) return <div class="dim file-note" data-testid="feedback-panel">{items.length} {tFiles("files.findings_need_session")}</div>;
-
-  const doPreview = async () => {
-    setBusy(true);
-    setStatus("");
-    try {
-      setPreview(await api.fileFeedbackPreview(sessionId, items));
-    } catch (err) {
-      setStatus(err instanceof Error ? err.message : "Vorschau fehlgeschlagen");
-    } finally {
-      setBusy(false);
-    }
-  };
 
   /** T43.5-1: Befunde als Quellenchips — jedes Item eine Quelle mit Sprung zur Stelle. */
   const toComposer = () => {
@@ -49,20 +35,6 @@ export function FeedbackPanel({ api, sessionId }: { api: FilesApi; sessionId: st
     setPreview(null);
     setStatus("In den Composer übernommen — dort prüfen und mit dem nächsten Absenden mitgeben.");
   };
-  const send = async () => {
-    setBusy(true);
-    try {
-      await api.fileFeedbackSend(sessionId, items, crypto.randomUUID());
-      filesFrame.basket.clear();
-      setPreview(null);
-      setStatus("Gesendet.");
-    } catch (err) {
-      setStatus(err instanceof Error ? err.message : "Senden fehlgeschlagen");
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
     <div class="feedback-panel" data-testid="feedback-panel">
       <strong>{tFiles("files.feedback_open")}{items.length})</strong>

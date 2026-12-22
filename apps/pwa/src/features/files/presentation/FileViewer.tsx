@@ -1,7 +1,8 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import { FILE_EDIT_MAX_BYTES, type DiagnosticsResult, type FileMeta } from "@ancientvoid/contracts";
+import { FILE_EDIT_MAX_BYTES, type DiagnosticsResult } from "@ancientvoid/contracts";
 import { useFilesFrame } from "../application/frame-context.ts";
+import { useFileMeta } from "../application/use-file-meta.ts";
 import { metaSummary } from "../domain/files-model.ts";
 import { DiagnosticsPanel } from "./DiagnosticsPanel.tsx";
 import { FeedbackPanel } from "./FeedbackPanel.tsx";
@@ -44,8 +45,6 @@ export function FileViewer({
   const filesFrame = useFilesFrame();
   const angezeigt = displayName ?? path;
   const api = filesFrame.apiFor(hostId);
-  const [meta, setMeta] = useState<FileMeta | null>(null);
-  const [error, setError] = useState("");
   const [stale, setStale] = useState(false);
   const [mode, setMode] = useState<Mode>("source");
   const [editing, setEditing] = useState(false);
@@ -67,28 +66,16 @@ export function FileViewer({
     };
   }, []);
 
-  useEffect(() => {
-    let alive = true;
-    setMeta(null);
-    setError("");
+  const { meta, error, clear } = useFileMeta(api, target, path, [target, path, reload, hostId, displayName, initialMode], () => {
     setStale(false);
     setDiag(null);
     setFind(false);
     setEditing(false);
-    api
-      .codeMeta(target, path)
-      .then((m) => {
-        if (!alive) return;
-        setMeta(m);
-        const kind = renderKindOf(m, displayName);
-        if (kind && (kind === "markdown" || initialMode === "rendered" || m.family !== "text")) setMode("rendered");
-        else setMode(m.family === "text" ? "source" : m.family === "binary" ? "hex" : "preview");
-      })
-      .catch((err) => alive && setError(err instanceof Error ? err.message : "Datei nicht lesbar"));
-    return () => {
-      alive = false;
-    };
-  }, [target, path, reload, hostId, displayName, initialMode]);
+  }, (m) => {
+    const kind = renderKindOf(m, displayName);
+    if (kind && (kind === "markdown" || initialMode === "rendered" || m.family !== "text")) setMode("rendered");
+    else setMode(m.family === "text" ? "source" : m.family === "binary" ? "hex" : "preview");
+  });
 
   const markStale = () => {
     setStale(true);
@@ -96,7 +83,7 @@ export function FileViewer({
   };
 
   const reloadFile = () => {
-    setMeta(null);
+    clear();
     setEditing(false);
     setReload((n) => n + 1);
   };

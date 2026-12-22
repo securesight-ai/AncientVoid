@@ -1,18 +1,12 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { useEffect, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
 import type { FileMeta } from "@ancientvoid/contracts";
 import { Button, Chip, EmptyState } from "../../../shared/ui/index.ts";
 import type { FilesApi } from "../application/ports.ts";
-import { BLOB_MAX_BYTES, HEX_PAGE_BYTES, formatBytes, hexRows } from "../domain/files-model.ts";
+import { BLOB_MAX_BYTES, HEX_PAGE_BYTES, formatBytes } from "../domain/files-model.ts";
+import { downloadFile, useRawUrl } from "../application/use-file-loaders.ts";
+import { useHexPage } from "../application/use-source-pages.ts";
 import { tFiles } from "../i18n.ts";
-
-function useRevisionGuard(onStale: () => void) {
-  return (err: unknown): string => {
-    const message = err instanceof Error ? err.message : "Lesen fehlgeschlagen";
-    if (/geändert/.test(message)) onStale();
-    return message;
-  };
-}
 
 function Pager({ offset, length, total, hasPrev, hasNext, onPrev, onNext, onJump }: { offset: number; length: number; total: number; hasPrev: boolean; hasNext: boolean; onPrev: () => void; onNext: () => void; onJump: (byte: number) => void }) {
   const [jump, setJump] = useState("");
@@ -41,25 +35,7 @@ function Pager({ offset, length, total, hasPrev, hasNext, onPrev, onNext, onJump
 
 export function HexPages({ api, target, meta, onStale }: { api: FilesApi; target: string; meta: FileMeta; onStale: () => void }) {
   const [at, setAt] = useState(0);
-  const [rows, setRows] = useState<{ offset: string; hex: string; ascii: string }[] | null>(null);
-  const [len, setLen] = useState(0);
-  const [error, setError] = useState("");
-  const guard = useRevisionGuard(onStale);
-  useEffect(() => {
-    let alive = true;
-    setError("");
-    api
-      .codeRange(target, meta.path, { offset: at, length: HEX_PAGE_BYTES, rev: meta.revision, as: "bytes" })
-      .then((r) => {
-        if (!alive) return;
-        setLen(r.length);
-        setRows(hexRows(r.base64 ?? "", r.offset));
-      })
-      .catch((err) => alive && setError(guard(err)));
-    return () => {
-      alive = false;
-    };
-  }, [target, meta.path, meta.revision, at]);
+  const { rows, len, error } = useHexPage(api, target, meta, at, onStale);
   if (error) return <div class="files-error" role="alert">{error}</div>;
   if (meta.bytes === 0) return <EmptyState text={tFiles("files.empty_file")} />;
   if (!rows) return <EmptyState text={t("common.loading")} />;
@@ -82,26 +58,8 @@ export function HexPages({ api, target, meta, onStale }: { api: FilesApi; target
 
 export function MediaPreview({ api, target, meta, onUnplayable }: { api: FilesApi; target: string; meta: FileMeta; onUnplayable: () => void }) {
   const [playError, setPlayError] = useState(false);
-  const [url, setUrl] = useState<string | null>(null);
-  const [error, setError] = useState("");
   const tooBig = meta.bytes > BLOB_MAX_BYTES;
-  useEffect(() => {
-    if (tooBig) return;
-    let alive = true;
-    let made: string | null = null;
-    api
-      .codeRawUrl(target, meta.path, meta.revision)
-      .then((u) => {
-        made = u;
-        if (alive) setUrl(u);
-        else URL.revokeObjectURL(u);
-      })
-      .catch((err) => alive && setError(err instanceof Error ? err.message : "Vorschau fehlgeschlagen"));
-    return () => {
-      alive = false;
-      if (made) URL.revokeObjectURL(made);
-    };
-  }, [target, meta.path, meta.revision]);
+  const { url, error } = useRawUrl(api, target, tooBig ? null : meta.path, meta.revision);
   if (tooBig) return <div class="files-error" role="status">{formatBytes(meta.bytes)} {tFiles("files.too_large_preview")} {formatBytes(BLOB_MAX_BYTES)}{tFiles("files.hex_reads_to2")}</div>;
   if (error) return <div class="files-error" role="alert">{error} {tFiles("files.hex_original")}</div>;
   if (!url) return <EmptyState text={t("common.loading")} />;
@@ -133,12 +91,7 @@ export function DownloadButton({ api, target, meta, name }: { api: FilesApi; tar
       onClick={async () => {
         setBusy(true);
         try {
-          const url = await api.codeRawUrl(target, meta.path, meta.revision);
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = name;
-          a.click();
-          setTimeout(() => URL.revokeObjectURL(url), 10_000);
+          await downloadFile(api, target, meta, name);
         } finally {
           setBusy(false);
         }

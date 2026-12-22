@@ -1,9 +1,8 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { useEffect, useState } from "preact/hooks";
 import type { FileMeta } from "@ancientvoid/contracts";
 import { EmptyState } from "../../../shared/ui/index.ts";
 import type { FilesApi } from "../application/ports.ts";
-import { formatBytes } from "../domain/files-model.ts";
+import { useWholeText } from "../application/use-file-loaders.ts";
 import type { RenderKind } from "../domain/render-kind.ts";
 import { CSV_MAX_BYTES, guessDelimiter, jsonNodes, parseDelimited, parseMarkdown, parseNotebook } from "../domain/render-model.ts";
 import { ArchiveView, OfficeView, SvgView } from "./binary-views.tsx";
@@ -15,39 +14,6 @@ import { tFiles } from "../i18n.ts";
  * EPIC-P46 T46.6 (ADR-0058 §8): strukturierte Ansichten. Dateiinhalt wird nie als HTML interpretiert — Preact
  * erzeugt nur Text-Knoten; SVG läuft passiv als <img>, HTML in einem Sandbox-iframe ohne Rechte.
  */
-/** Ganze Textdatei laden (Abschnitt für Abschnitt), mit Obergrenze — sonst ehrliche Meldung statt Teil-Ansicht. */
-function useWholeText(api: FilesApi, target: string, meta: FileMeta, maxBytes: number, onStale: () => void) {
-  const [state, setState] = useState<{ text: string } | { error: string } | null>(null);
-  useEffect(() => {
-    let alive = true;
-    setState(null);
-    if (meta.bytes > maxBytes) {
-      setState({ error: `${formatBytes(meta.bytes)} sind für diese Ansicht zu groß (Grenze ${formatBytes(maxBytes)}). „Text“ liest die Datei abschnittsweise.` });
-      return;
-    }
-    (async () => {
-      let text = "";
-      let offset = meta.bomBytes;
-      for (let guard = 0; guard < 100; guard++) {
-        const r = await api.codeRange(target, meta.path, { offset, rev: meta.revision, as: "text", encoding: meta.encoding });
-        text += r.text ?? "";
-        if (r.nextOffset === null) break;
-        offset = r.nextOffset;
-      }
-      if (alive) setState({ text });
-    })().catch((err) => {
-      if (!alive) return;
-      const message = err instanceof Error ? err.message : "Lesen fehlgeschlagen";
-      if (/geändert/.test(message)) onStale();
-      setState({ error: message });
-    });
-    return () => {
-      alive = false;
-    };
-  }, [target, meta.path, meta.revision]);
-  return state;
-}
-
 const MAX_TEXT_VIEW = 4 * 1024 * 1024;
 
 export function RenderedView({ api, target, meta, kind, onStale }: { api: FilesApi; target: string; meta: FileMeta; kind: RenderKind; onStale: () => void }) {

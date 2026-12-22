@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import type { TreeEntry, TreeListing } from "@ancientvoid/contracts";
+import type { TreeEntry } from "@ancientvoid/contracts";
 import { Button } from "../../../shared/ui/index.ts";
 import { useFilesFrame } from "../application/frame-context.ts";
+import { useFolderListing } from "../application/use-folder-listing.ts";
 import { tFiles } from "../i18n.ts";
 
 const GIT_MARK: Record<NonNullable<TreeEntry["git"]>, string> = { modified: "M", added: "A", deleted: "D", untracked: "U", ignored: "I", conflict: "!" };
@@ -18,32 +19,11 @@ const EPIC_DOT_LABEL: Record<NonNullable<TreeEntry["epic"]>, string> = {
 /** Kinder eines geöffneten Ordners, seitenweise nachgeladen — nie rekursiv (ADR-0058 §2). */
 export function Folder({ hostId, target, path, depth, showIgnored, onOpenFile, activePath }: { hostId: string | null; target: string; path: string; depth: number; showIgnored: boolean; onOpenFile: (path: string) => void; activePath: string | null }) {
   const filesFrame = useFilesFrame();
-  const [pages, setPages] = useState<TreeListing[]>([]);
+  const { pages, error, load } = useFolderListing(filesFrame.apiFor(hostId), target, path, showIgnored);
   const child = activePath?.split("/").slice(0, depth + 1).join("/");
   const [open, setOpen] = useState(() => new Set(child && child !== activePath ? [child] : []));
   const selected = useRef<HTMLButtonElement>(null);
   const revealed = useRef(false);
-  const [error, setError] = useState("");
-  const api = filesFrame.apiFor(hostId);
-  const load = (offset: number, fresh: boolean) =>
-    api
-      .codeTree(target, path, offset, showIgnored)
-      .then((l) => {
-        setError("");
-        setPages((prev) => (fresh ? [l] : [...prev, l]));
-      })
-      .catch((err) => setError(err instanceof Error ? err.message : "Ordner nicht lesbar"));
-  useEffect(() => {
-    setPages([]);
-    void load(0, true);
-  }, [target, path, showIgnored]);
-  // Agentenänderungen: gezielte Revalidierung des geöffneten Ordners (ADR-0058 §2), ohne Watch-Abhängigkeit.
-  useEffect(() => {
-    const timer = setInterval(() => {
-      if (document.visibilityState === "visible" && pages.length <= 1) void load(0, true);
-    }, 5000);
-    return () => clearInterval(timer);
-  }, [target, path, showIgnored, pages.length]);
   const last = pages[pages.length - 1];
   const entries = pages.flatMap((p) => p.entries);
   // Nur beim Rücksprung öffnen. Nachladen und Polling dürfen den Fokus nicht zurückholen.
