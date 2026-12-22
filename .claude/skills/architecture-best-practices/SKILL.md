@@ -50,8 +50,8 @@ bezahlt sind. Kein Workflow; eine Referenz, die andere Skills anwenden.
   gebunden in `composition/` (N26).
 - ✅ PWA: an den Nähten (`app/`, `presentation/`) keine Typ-Umgehung `as never`
   / `as unknown` — Ports tragen genaue Typen (N24). `presentation/` ruft den
-  HTTP-Client nicht selbst, sondern Hooks der `application/`; wer eine
-  Komponente anfasst, zieht ihre Aktionen in einen Hook (N25, sinkt nie).
+  HTTP-Client nicht selbst, sondern Hooks der `application/` (N25 ist 0,
+  die Klinke hält es dort).
 
 ## Phasen/Prozess
 

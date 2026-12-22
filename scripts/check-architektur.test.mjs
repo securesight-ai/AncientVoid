@@ -840,7 +840,7 @@ describe("N21 bis N26 — Nachprüfung vom 21.12.2026 (T112.148)", () => {
     ]);
   });
 
-  it("N25: Client-Aufrufe in PWA-presentation/ zählen je Aufruf und je Feature; Höchstwert statt 0", () => {
+  it("N25: Client-Aufrufe in PWA-presentation/ zählen je Aufruf und je Feature; seit dem 22.12. Nullregel", () => {
     const m = withFiles({
       [PWA_PRES]: "export const V = () => {\n  const { api } = useVaultFrame();\n  const client = api.forHost(1);\n  api.load();\n  client.save(1);\n  void hooks.load();\n};\n",
       "apps/pwa/src/features/other/presentation/O.tsx": "export const O = (api: Api) => api.ping();\n",
@@ -852,13 +852,13 @@ describe("N21 bis N26 — Nachprüfung vom 21.12.2026 (T112.148)", () => {
       { path: "apps/pwa/src/features/vault/presentation", count: 3 },
       { path: "apps/pwa/src/features/other/presentation", count: 1 },
     ]);
-    expect(atTarget(m.N25)).toBe(true);
-    expect(metricProblems(m, "N25", "pwa/vault")).toEqual([]);
-    expect(only(note1Problems(m), "N25")).toEqual([]);
+    expect(atTarget(m.N25)).toBe(false);
+    expect(metricProblems(m, "N25", "pwa/vault")).toEqual(["N25@pwa/vault: Ist=3 Ziel=sinkt nie (höchstens 0)"]);
+    expect(only(note1Problems(m), "N25")).toEqual(["N25: Ist=4 Ziel=sinkt nie (höchstens 0)"]);
     const base = withFiles({});
     expect(ratchetProblems(m, base).filter((p) => p.startsWith("N25"))).toEqual(["N25: 4 > 0 auf Basis"]);
     expect(ratchetProblems(base, m).filter((p) => p.startsWith("N25"))).toEqual([]);
-    expect(only(note1Problems({ ...base, N25: { id: "N25", value: 358, entries: [] } }), "N25")).toEqual(["N25: Ist=358 Ziel=sinkt nie (höchstens 357)"]);
+    expect(only(note1Problems(base), "N25")).toEqual([]);
   });
 
   it("N26: das globale fetch als Wert in Hub-Features zählt je Funktion — nicht Aufruf, Typ, Eigenschaft oder lokale Bindung; Ziel 0", () => {

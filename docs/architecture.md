@@ -86,10 +86,10 @@ sechs weitere Größen. Vier haben das Ziel 0: `application/` und `domain/` lese
 keine Prozessumgebung (N21), Hub-`presentation/` hat keine Klasse außer
 Fehlerklassen und keinen Modulzustand (N22), an den PWA-Nähten gibt es keine
 Typ-Umgehung `as never`/`as unknown` (N24), und das globale `fetch` wird in
-Hub-Features nicht als Wert gereicht (N26). Zwei Bestände dürfen nur sinken:
-I/O, das Hub-`presentation/` selbst treibt (N23), und Aufrufe des HTTP-Clients aus
-PWA-`presentation/` (N25). Ihr Höchstwert ist der Stand bei Einführung; gegen
-die Merge-Basis sperrt die Klinke jeden Zuwachs.
+Hub-Features nicht als Wert gereicht (N26). Ein Bestand darf nur sinken: I/O,
+das Hub-`presentation/` selbst treibt (N23); sein Höchstwert ist der Stand bei
+Einführung, gegen die Merge-Basis sperrt die Klinke jeden Zuwachs. Aufrufe des
+HTTP-Clients aus PWA-`presentation/` (N25) stehen seit dem 22.12. auf 0.
 
 ### Schichtregeln
 
@@ -124,8 +124,8 @@ sinkt nur: Wer eine dieser Dateien anfasst, zieht den Aufruf in einen Use Case.
 `presentation/`) gibt es keine Typ-Umgehung `as never` oder `as unknown`: Ist
 ein Port zu weit, bekommt er den genauen Typ. `presentation/` zeigt und ruft
 Hooks der `application/` auf; den HTTP-Client (`api` im Frame) ruft sie nicht
-selbst. Der Bestand ist mit N25 gesichert und sinkt nur: Wer eine Komponente
-anfasst, zieht ihre Aktionen in einen Hook in `application/`.
+selbst; N25 ist 0 und die Klinke hält es dort. Neue Aktionen einer Komponente
+gehören in einen Hook in `application/`.
 
 Zwischen Features **keine Importe** (auch keine Typen). Verbindung nur in der
 Composition Root: Frontend über Routen und injizierte Callbacks aus `app/`
