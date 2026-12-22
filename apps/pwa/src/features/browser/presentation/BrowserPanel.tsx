@@ -3,6 +3,7 @@ import { useEffect, useState } from "preact/hooks";
 import type { BrowserStatus, BrowserViewportName } from "@ancientvoid/contracts";
 import { remoteHost } from "../../../shared/session/host.ts";
 import { useBrowserFrame } from "../application/frame-context.ts";
+import { useBrowserPanel } from "../application/use-browser-panel.ts";
 import { Button, Chip, EmptyState } from "../../../shared/ui/index.ts";
 import { BrowserTests } from "./BrowserTests.tsx";
 import { BrowserViewport } from "./BrowserViewport.tsx";
@@ -21,53 +22,10 @@ export function BrowserPanel({
   hostId: string | null;
   onClose: () => void;
 }) {
-  const { api, openPopout, shell } = useBrowserFrame();
-  const [status, setStatus] = useState<BrowserStatus | null>(null);
-  const [error, setError] = useState("");
+  const { openPopout, shell } = useBrowserFrame();
   const [tab, setTab] = useState<Tab>("view");
-  const [busy, setBusy] = useState(false);
-  const [online, setOnline] = useState(navigator.onLine);
   const remote = Boolean(remoteHost(hostId));
-
-  useEffect(() => {
-    const on = () => setOnline(true);
-    const off = () => setOnline(false);
-    window.addEventListener("online", on);
-    window.addEventListener("offline", off);
-    return () => {
-      window.removeEventListener("online", on);
-      window.removeEventListener("offline", off);
-    };
-  }, []);
-
-  const refresh = () => {
-    if (!sessionId || remote) return Promise.resolve();
-    return api
-      .browserStatus(sessionId)
-      .then(setStatus)
-      .catch((err) => setError(err instanceof Error ? err.message : "Status nicht lesbar"));
-  };
-  useEffect(() => {
-    void refresh();
-    if (!sessionId || remote) return;
-    const timer = setInterval(() => {
-      if (document.visibilityState === "visible" && navigator.onLine) void refresh();
-    }, 2000);
-    return () => clearInterval(timer);
-  }, [sessionId, remote]);
-
-  const run = async (fn: () => Promise<BrowserStatus>) => {
-    setBusy(true);
-    setError("");
-    try {
-      setStatus(await fn());
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Aktion fehlgeschlagen");
-      void refresh();
-    } finally {
-      setBusy(false);
-    }
-  };
+  const { status, setStatus, error, setError, busy, online, start, navigate, act, close } = useBrowserPanel(sessionId, remote);
 
   const head = (
     <div class="browser-head">
@@ -142,33 +100,29 @@ export function BrowserPanel({
         <UrlBar
           status={status}
           disabled={busy || !online}
-          onOpen={(url) => run(() => api.browserOpen(sessionId, url || undefined))}
-          onNavigate={(url) =>
-            run(() =>
-              isOpen ? api.browserAction(sessionId, { type: "navigate", url }) : api.browserOpen(sessionId, url),
-            )
-          }
+          onOpen={(url) => start(url || undefined)}
+          onNavigate={navigate}
         />
         {isOpen && (
           <>
             <Chip
               disabled={busy || !online || !status.canBack}
               aria-label={tBrowser("browser.back")}
-              onClick={() => run(() => api.browserAction(sessionId, { type: "back" }))}
+              onClick={() => act({ type: "back" })}
             >
               ‹
             </Chip>
             <Chip
               disabled={busy || !online || !status.canForward}
               aria-label={tBrowser("browser.forward")}
-              onClick={() => run(() => api.browserAction(sessionId, { type: "forward" }))}
+              onClick={() => act({ type: "forward" })}
             >
               ›
             </Chip>
             <Chip
               disabled={busy || !online}
               aria-label={tBrowser("browser.reload")}
-              onClick={() => run(() => api.browserAction(sessionId, { type: "reload" }))}
+              onClick={() => act({ type: "reload" })}
             >
               ↻
             </Chip>
@@ -178,21 +132,14 @@ export function BrowserPanel({
                 aria-label={tBrowser("browser.window_size")}
                 value={status.viewport}
                 disabled={busy || !online}
-                onChange={(e) =>
-                  run(() =>
-                    api.browserAction(sessionId, {
-                      type: "viewport",
-                      preset: (e.target as HTMLSelectElement).value as BrowserViewportName,
-                    }),
-                  )
-                }
+                onChange={(e) => act({ type: "viewport", preset: (e.target as HTMLSelectElement).value as BrowserViewportName })}
               >
                 <option value="desktop">{tBrowser("browser.desktop_size")}</option>
                 <option value="tablet">{tBrowser("browser.tablet_size")}</option>
                 <option value="phone">{tBrowser("browser.narrow_size")}</option>
               </select>
             </label>
-            <Chip onClick={() => run(() => api.browserClose(sessionId))}>{t("common.close")}</Chip>
+            <Chip onClick={() => close()}>{t("common.close")}</Chip>
           </>
         )}
       </div>
