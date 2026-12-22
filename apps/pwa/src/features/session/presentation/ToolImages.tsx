@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { useSessionApi } from "../application/use-session-api.ts";
+import { useToolImageUrl } from "../application/use-session-actions.ts";
 import { bildpfad } from "../domain/tool-image.ts";
 import type { ToolImageRef } from "../domain/tool-image.ts";
 import { tSession } from "../i18n.ts";
@@ -89,38 +89,9 @@ export function ToolImageScan({ bilder, nichtGezeigt = 0 }: { bilder: ToolImageR
 
 /** Bildvorschau zu einem gelesenen Bild — Bytes vom Hub, Token im Header. */
 export function ToolImageView({ image, nachLaden }: { image: ToolImageRef; nachLaden?: () => void }) {
-  const api = useSessionApi();
-  const [url, setUrl] = useState("");
-  const [fehler, setFehler] = useState("");
+  const { url, fehler } = useToolImageUrl(image.target, image.path, nachLaden, tSession("session.tool_image_missing"));
   const [kaputt, setKaputt] = useState(false);
-  useEffect(() => {
-    let lebt = true;
-    let objectUrl = "";
-    setUrl("");
-    setFehler("");
-    setKaputt(false);
-    api
-      .toolImageBlobUrl(image.target, image.path)
-      .then((u) => {
-        objectUrl = u;
-        if (lebt) {
-          setUrl(u);
-          // Byte für Byte wächst der Block erst jetzt — neu einhängen, sonst steht
-          // die Bildunterschrift wieder unter dem Eingabefeld.
-          nachLaden?.();
-        } else URL.revokeObjectURL(u);
-      })
-      .catch(() => {
-        if (lebt) {
-          setFehler(tSession("session.tool_image_missing"));
-          nachLaden?.();
-        }
-      });
-    return () => {
-      lebt = false;
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
-    };
-  }, [api, image.target, image.path]);
+  useEffect(() => setKaputt(false), [image.target, image.path]);
   return (
     <div class="tool-image">
       {url && !kaputt ? (

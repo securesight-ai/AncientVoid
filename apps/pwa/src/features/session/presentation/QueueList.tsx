@@ -1,7 +1,8 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { useEffect, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
 import { type QueuedPrompt } from "../domain/session-dto.ts";
 import type { SessionAwareApi } from "../application/ports.ts";
+import { useQueuedPrompts } from "../application/use-queue.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { queueOrder } from "../domain/pending-own.ts";
 import { tSession } from "../i18n.ts";
@@ -24,32 +25,17 @@ export function sendNowPossible(working: boolean, steerable: boolean): boolean {
   return !working || steerable;
 }
 
+/** Gleicher Inhalt, gleiche Referenz: die Liste zeichnet nicht neu, wenn sich nichts geändert hat. */
+const keepIfSame = (prev: QueuedPrompt[], list: QueuedPrompt[]) =>
+  prev.length === list.length && prev.every((p, i) => p.id === list[i]!.id && p.delivery === list[i]!.delivery) ? prev : list;
+
 export function QueueList({ sessionId, api, refreshKey, working = false, steerable = true }: { sessionId: string; api: SessionAwareApi; refreshKey: number; working?: boolean; steerable?: boolean }) {
-  const [items, setItems] = useState<QueuedPrompt[]>([]);
+  const { items, setItems, reload, actions } = useQueuedPrompts(api, sessionId, refreshKey, keepIfSame);
   const [error, setError] = useState("");
   /** Fehlgeschlagene Aktion nachschlagen — der Nutzer sieht den Grund und kann
    * dieselbe Aktion erneut auslosen, statt ratlos vor derselben Zeile zu sitzen. */
   const [retry, setRetry] = useState<null | (() => void)>(null);
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
-  useEffect(() => {
-    let alive = true;
-    const load = () =>
-      api
-        .sessionQueue(sessionId)
-        .then((list) =>
-          alive &&
-          setItems((prev) =>
-            prev.length === list.length && prev.every((p, i) => p.id === list[i]!.id && p.delivery === list[i]!.delivery) ? prev : list,
-          ),
-        )
-        .catch(() => undefined); // ein Fehlschlag lässt die Liste stehen (BUG-0045)
-    void load();
-    const timer = setInterval(load, 2500);
-    return () => {
-      alive = false;
-      clearInterval(timer);
-    };
-  }, [sessionId, api, refreshKey]);
   if (items.length === 0) return null;
   const sorted = queueOrder(items);
   /** Ein aelterer Hub (vor Migration 35) liefert keine Position — dann sind Text-
@@ -60,7 +46,7 @@ export function QueueList({ sessionId, api, refreshKey, working = false, steerab
     setError("");
     setRetry(null);
     setItems((prev) => prev.filter((i) => i.id !== item.id));
-    void api.removeQueued(sessionId, item.id).catch((err: unknown) => {
+    void actions.remove(item.id).catch((err: unknown) => {
       // 404 = schon weg (gesendet oder anderswo gestrichen) — alles andere ehrlich zurückstellen.
       if ((err as { status?: unknown })?.status === 404) return;
       setItems((prev) => (prev.some((i) => i.id === item.id) ? prev : [...prev, item].sort((a, b) => a.createdAt.localeCompare(b.createdAt))));
@@ -71,8 +57,8 @@ export function QueueList({ sessionId, api, refreshKey, working = false, steerab
   const sendNow = (item: QueuedPrompt) => {
     setError("");
     setRetry(null);
-    void api
-      .sendQueuedNow(sessionId, item.id)
+    void actions
+      .sendNow(item.id)
       .then(() => setItems((prev) => prev.filter((i) => i.id !== item.id)))
       // 422 trägt den Ablehnungsgrund (Error-Message); der Hub hat die Nachricht dann wieder vorgemerkt.
       .catch((err) => {
@@ -101,10 +87,10 @@ export function QueueList({ sessionId, api, refreshKey, working = false, steerab
     next.splice(idx, 1);
     next.splice(to, 0, item);
     replace(next.map((q, i) => ({ ...q, position: i })));
-    void api.editQueued(sessionId, item.id, { move: where }).catch(() => {
+    void actions.edit(item.id, { move: where }).catch(() => {
       setError(tSession("session.requeue_failed"));
       setRetry(() => () => move(item, where));
-      void api.sessionQueue(sessionId).then((list) => replace(list)).catch(() => undefined);
+      reload();
     });
   };
   /** ADR-0085: Text nachträglich ändern. */
@@ -118,10 +104,10 @@ export function QueueList({ sessionId, api, refreshKey, working = false, steerab
     setError("");
     setRetry(null);
     replace(items.map((q) => (q.id === bearbeitet.id ? { ...q, text } : q)));
-    void api.editQueued(sessionId, bearbeitet.id, { text }).catch(() => {
+    void actions.edit(bearbeitet.id, { text }).catch(() => {
       setError(tSession("session.change_failed_kept"));
       setRetry(() => () => saveEdit({ id: bearbeitet.id, text }));
-      void api.sessionQueue(sessionId).then((list) => replace(list)).catch(() => undefined);
+      reload();
     });
   };
   return (

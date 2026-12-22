@@ -1,9 +1,11 @@
 import { EvoWarmEvent } from "@ancientvoid/contracts";
 import { useEffect, useState } from "preact/hooks";
 import type { SessionClient } from "../application/ports.ts";
+import { useWarmEvo } from "../application/use-session-actions.ts";
 import { tSession } from "../i18n.ts";
 
 export function EvoStart({ model, api }: { model: string; api: Pick<SessionClient, "warmEvo"> }) {
+  const warmEvo = useWarmEvo(api);
   const [remote, setRemote] = useState(false);
   const [lines, setLines] = useState<string[]>([]);
   const [seconds, setSeconds] = useState(0);
@@ -22,7 +24,7 @@ export function EvoStart({ model, api }: { model: string; api: Pick<SessionClien
     setError("");
     let timer: ReturnType<typeof setInterval> | undefined;
     async function run() {
-      const response = await api.warmEvo(model.slice("av-evo/".length), signal);
+      const response = await warmEvo(model.slice("av-evo/".length), signal);
       if (signal.aborted) return;
       if (!response) return setRemote(true);
       const reader = response.body?.pipeThrough(new TextDecoderStream()).getReader();

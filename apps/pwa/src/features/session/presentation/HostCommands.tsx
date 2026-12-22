@@ -1,7 +1,7 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useState } from "preact/hooks";
 import { sessionHash } from "../domain/session-link.ts";
-import { useSessionApi } from "../application/use-session-api.ts";
+import { useOwnSessionActions } from "../application/use-session-actions.ts";
 import { projectName } from "../domain/project-name.ts";
 import { Button, Card } from "../../../shared/ui/index.ts";
 import { tSession } from "../i18n.ts";
@@ -105,7 +105,7 @@ export function ApplyToProject({
   project: string;
   primary?: boolean;
 }) {
-  const api = useSessionApi();
+  const actions = useOwnSessionActions();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
@@ -114,7 +114,7 @@ export function ApplyToProject({
   const apply = async () => {
     setBusy(true);
     try {
-      const r = await api.applyToProject(sessionId);
+      const r = await actions.applyToProject(sessionId);
       setResult(
         r.ok
           ? { ok: true, text: tSession("session.taken_over", { "files": r.files, "into": r.into, "commit": r.commit }) }

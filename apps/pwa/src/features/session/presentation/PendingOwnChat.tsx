@@ -1,7 +1,7 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { useEffect, useState } from "preact/hooks";
-import { type QueuedPrompt } from "../domain/session-dto.ts";
+import { useState } from "preact/hooks";
 import type { SessionAwareApi } from "../application/ports.ts";
+import { useQueuedPrompts } from "../application/use-queue.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { pendingOwnRows } from "../domain/pending-own.ts";
 import { tSession } from "../i18n.ts";
@@ -15,35 +15,15 @@ import { tSession } from "../i18n.ts";
  * Hub führt die Reihe (ADR-0085).
  */
 export function PendingOwnChat({ sessionId, api, refreshKey }: { sessionId: string; api: SessionAwareApi; refreshKey: number }) {
-  const [items, setItems] = useState<QueuedPrompt[]>([]);
+  const { items, setItems, reload, actions } = useQueuedPrompts(api, sessionId, refreshKey);
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
   const [error, setError] = useState("");
-  useEffect(() => {
-    let alive = true;
-    const load = () =>
-      api
-        .sessionQueue(sessionId)
-        .then((list) => alive && setItems(list))
-        .catch(() => undefined); // ein Fehlschlag lässt die Ansicht stehen (BUG-0045), der nächste Takt holt nach
-    void load();
-    const timer = setInterval(load, 2500);
-    return () => {
-      alive = false;
-      clearInterval(timer);
-    };
-  }, [sessionId, api, refreshKey]);
   const rows = pendingOwnRows(items);
   if (rows.length === 0) return null;
-  const reload = () => {
-    void api
-      .sessionQueue(sessionId)
-      .then((list) => setItems(list))
-      .catch(() => undefined);
-  };
   const remove = (id: string) => {
     setError("");
     setItems((prev) => prev.filter((i) => i.id !== id));
-    void api.removeQueued(sessionId, id).catch(() => {
+    void actions.remove(id).catch(() => {
       reload();
       setError(tSession("session.remove_failed_kept"));
     });
@@ -55,7 +35,7 @@ export function PendingOwnChat({ sessionId, api, refreshKey }: { sessionId: stri
     if (!original || text === "" || text === original.text) return;
     setError("");
     setItems((prev) => prev.map((q) => (q.id === id ? { ...q, text } : q)));
-    void api.editQueued(sessionId, id, { text }).catch(() => {
+    void actions.edit(id, { text }).catch(() => {
       reload();
       setError(tSession("session.change_failed_kept"));
     });

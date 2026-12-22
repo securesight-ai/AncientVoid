@@ -29,7 +29,7 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
   const sessionFrame = useSessionFrame();
   const v = useViewModel();
   const {
-    session, tile, api, record, setRecord, features, status, setStatus,
+    session, tile, api, record, setRecord, refreshRecord, features, status,
     dockRef, controlsFolded, toggleControls, observerOnly, providerFailure,
     showReply, reply, setReply, replyBusy, replyError, replyAttachments, setReplyAttachments,
     midTurnInput, delivery, chooseDelivery, leaseHeld, online, adapterEnhance,
@@ -109,11 +109,7 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
           onHandedOver={(created: { id: string }) => {
             location.hash = sessionFrame.sessionHash(created.id, remoteHost(session.hostId));
           }}
-          onRepaired={async () => {
-            const updated = await api.session(session.id);
-            setStatus(updated.status);
-            setRecord(updated);
-          }}
+          onRepaired={refreshRecord}
         />
       )}
       <SessionApprovals sessionId={session.id} api={api} />

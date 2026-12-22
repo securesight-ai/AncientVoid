@@ -28,7 +28,7 @@ export function SessionBanners() {
   const [showEntry, setShowEntry] = useState(false);
   const v = useViewModel();
   const {
-    session, api, events, status, setStatus, record, setRecord, setArchived,
+    session, api, events, status, record, refreshRecord, setAutoResumeOnLimit, resumeSession, archiveAndLeave,
     leaveArchived, stop, adapterResume, recoveryHandover, setRecoveryHandover,
     factoryLink, loopView, observerOnly, activeBackground, setReplyError,
     activeTab, lastPrompt, stickRef, awayRef, userInputAt, tailRef,
@@ -70,26 +70,11 @@ export function SessionBanners() {
           since={record.updatedAt}
           nativeResume={adapterResume?.hub === true}
           autoResumeOnLimit={record.autoResumeOnLimit === true}
-          onAutoResumeLimit={async (on: boolean) => {
-            const updated = await api.setSessionMeta(session.id, { autoResumeOnLimit: on });
-            setStatus(updated.status);
-            setRecord(updated);
-          }}
+          onAutoResumeLimit={setAutoResumeOnLimit}
           onStop={async () => { await stop(); }}
           onHandover={() => setRecoveryHandover(true)}
-          onResume={async (release) => {
-            const ack = await api.resumeSession(session.id, release);
-            if (!ack.ok) throw new Error(ack.detail ?? tSession("session.resume_failed"));
-            const updated = await api.session(session.id);
-            setStatus(updated.status);
-            setRecord(updated);
-          }}
-          onArchive={async () => {
-            const updated = await api.setArchived(session.id, true);
-            setArchived(updated.archived === true);
-            setStatus(updated.status);
-            leaveArchived();
-          }}
+          onResume={resumeSession}
+          onArchive={archiveAndLeave}
         />
         );
       })()}

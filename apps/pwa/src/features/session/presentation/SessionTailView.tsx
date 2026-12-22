@@ -8,7 +8,7 @@ import { type SessionAwareApi } from "../application/ports.ts";
 
 import type { PopoutTarget as WindowTarget } from "../application/frame.ts";
 
-import { usePcState } from "./PcOpenNotice.tsx";
+import { usePcState } from "../application/use-pc-state.ts";
 
 import { useSessionTailModel } from "../application/session-tail-model.ts";
 

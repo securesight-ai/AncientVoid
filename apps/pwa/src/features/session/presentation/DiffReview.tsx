@@ -12,6 +12,7 @@ import { pickedExcerpt } from "./review-excerpt.ts";
 import { sideLabel } from "./review-labels.ts";
 import { ReviewNoteCard } from "./ReviewNoteCard.tsx";
 import { ReviewSendDialog } from "./ReviewSendDialog.tsx";
+import { useReviewActions } from "../application/use-review-actions.ts";
 import { useReviewOutbox } from "../application/use-review-outbox.ts";
 import { codeHash } from "../domain/session-link.ts";
 import { tSession } from "../i18n.ts";
@@ -34,6 +35,7 @@ const EXCERPT_MAX = 400;
 export function DiffReview({ diff, session }: { diff: SessionDiffResult | null; session: SessionRecord }) {
   const sessionFrame = useSessionFrame();
   const api = useSessionApi();
+  const review = useReviewActions(api, session.id);
   const [notes, setNotes] = useState<ReviewNoteView[]>([]);
   const [skippedLines, setSkippedLines] = useState(0);
   const [pickEnabled, setPickEnabled] = useState(false);
@@ -54,14 +56,14 @@ export function DiffReview({ diff, session }: { diff: SessionDiffResult | null; 
 
   const refresh = useCallback(async () => {
     try {
-      const res = await api.sessionReviews(session.id);
+      const res = await review.list();
       setNotes(res.items);
       setSkippedLines(res.journalSkippedLines ?? 0);
       setError(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : tSession("session.notes_unreachable"));
     }
-  }, [api, session.id]);
+  }, [review]);
 
   useEffect(() => {
     void refresh();
@@ -103,7 +105,7 @@ export function DiffReview({ diff, session }: { diff: SessionDiffResult | null; 
       anchor: { path: picked.path, side: picked.side, startLine: picked.start, endLine: picked.end, excerpt },
       text: pendingText.trim(),
     };
-    void mutate(() => api.createReviewNote(session.id, body), { kind: "create", body });
+    void mutate(() => review.create(body), { kind: "create", body });
     setPendingText("");
     setPicked(null);
     setPickEnabled(false);
@@ -119,7 +121,7 @@ export function DiffReview({ diff, session }: { diff: SessionDiffResult | null; 
     setSendError(null);
     setSendPreview(null);
     try {
-      const [preview, list] = await Promise.all([api.previewReviewFeedback(session.id, [...selected]), api.sessions()]);
+      const [preview, list] = await review.previewSend([...selected]);
       setSendPreview(preview.prompt);
       setSessions(list);
     } catch (err) {
@@ -135,7 +137,7 @@ export function DiffReview({ diff, session }: { diff: SessionDiffResult | null; 
     setSendBusy(true);
     setSendError(null);
     try {
-      const res = await api.sendReviewFeedback(session.id, {
+      const res = await review.send({
         noteIds: [...selected],
         targetSessionId: targetSessionId === session.id ? undefined : targetSessionId,
         operationId,
@@ -224,9 +226,9 @@ export function DiffReview({ diff, session }: { diff: SessionDiffResult | null; 
               else next.delete(note.id);
               setSelected(next);
             }}
-            onStatus={(status) => void mutate(() => api.setReviewNoteStatus(session.id, note.id, status), { kind: "status", noteId: note.id, status })}
+            onStatus={(status) => void mutate(() => review.setStatus(note.id, status), { kind: "status", noteId: note.id, status })}
             onEdit={() => setEditNote({ id: note.id, text: note.text })}
-            onDelete={() => void mutate(() => api.deleteReviewNote(session.id, note.id), { kind: "delete", noteId: note.id })}
+            onDelete={() => void mutate(() => review.remove(note.id), { kind: "delete", noteId: note.id })}
           />
         ))}
 
@@ -281,7 +283,7 @@ export function DiffReview({ diff, session }: { diff: SessionDiffResult | null; 
           onSubmit={(text) => {
             const target = editNote;
             setEditNote(null);
-            if (target) void mutate(() => api.updateReviewNote(session.id, target.id, text), { kind: "update", noteId: target.id, text });
+            if (target) void mutate(() => review.update(target.id, text), { kind: "update", noteId: target.id, text });
           }}
           title={tSession("session.edit_note")}
           value={editNote.text}

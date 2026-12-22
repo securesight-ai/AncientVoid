@@ -169,7 +169,46 @@ export function useSessionMeta(opts: {
     }
   };
 
+  /** Den Stand der Sitzung neu lesen (nach Reparatur oder Fortsetzen). */
+  const refreshRecord = async () => {
+    const updated = await api.session(session.id);
+    setStatus(updated.status);
+    setRecord(updated);
+  };
+
+  const setAutoResumeOnLimit = async (on: boolean) => {
+    const updated = await api.setSessionMeta(session.id, { autoResumeOnLimit: on });
+    setStatus(updated.status);
+    setRecord(updated);
+  };
+
+  const resumeSession = async (release?: boolean) => {
+    const ack = await api.resumeSession(session.id, release);
+    if (!ack.ok) throw new Error(ack.detail ?? tSession("session.resume_failed"));
+    await refreshRecord();
+  };
+
+  /** Aus dem Unterbrechungs-Banner archivieren und die Ansicht verlassen. */
+  const archiveAndLeave = async () => {
+    const updated = await api.setArchived(session.id, true);
+    setArchived(updated.archived === true);
+    setStatus(updated.status);
+    leaveArchived();
+  };
+
+  const deleteSession = () => {
+    void api
+      .deleteSession(session.id)
+      .then(leaveArchived)
+      .catch((err: unknown) => setReplyError(err instanceof Error ? err.message : tSession("session.delete_failed")));
+  };
+
   return {
+    refreshRecord,
+    setAutoResumeOnLimit,
+    resumeSession,
+    archiveAndLeave,
+    deleteSession,
     record,
     setRecord,
     pinned,
