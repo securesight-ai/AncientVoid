@@ -1,26 +1,14 @@
-import { useEffect, useState } from "preact/hooks";
-import type { AvdDescriptor } from "@ancientvoid/contracts";
+import { useState } from "preact/hooks";
 import { DEVICE_AVD_PROFILES, DEVICE_DEFAULT_IMAGE, DEVICE_DEFAULT_PROFILE } from "@ancientvoid/contracts";
-import { useDevicesActions } from "../application/use-devices-actions.ts";
+import { useCreateAvd } from "../application/use-create-avd.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { tDevices } from "../i18n.ts";
 
 /** In-App-Setup (2026-11-24): neuen AVD anlegen — Name, installiertes Image, Geräteprofil. */
 export function CreateAvd({ busy, online, created, onCreated, onError }: { busy: boolean; online: boolean; created: string | null; onCreated: (name: string) => void; onError: (m: string) => void }) {
-  const devices = useDevicesActions();
   const [name, setName] = useState("");
-  const [image, setImage] = useState(DEVICE_DEFAULT_IMAGE);
   const [profile, setProfile] = useState<string>(DEVICE_DEFAULT_PROFILE);
-  const [images, setImages] = useState<string[]>([]);
-  useEffect(() => {
-    void devices
-      .deviceImages()
-      .then((r) => {
-        setImages(r.images);
-        if (r.images.length > 0 && !r.images.includes(DEVICE_DEFAULT_IMAGE)) setImage(r.images[0]!);
-      })
-      .catch(() => undefined);
-  }, []);
+  const { image, setImage, images, create } = useCreateAvd(onCreated, onError);
   return (
     <div data-testid="device-avd-create">
       <form
@@ -29,13 +17,7 @@ export function CreateAvd({ busy, online, created, onCreated, onError }: { busy:
           e.preventDefault();
           const trimmed = name.trim();
           if (!trimmed) return;
-          void devices
-            .deviceCreateAvd({ name: trimmed, image, profile })
-            .then((avd: AvdDescriptor) => {
-              setName("");
-              onCreated(avd.name);
-            })
-            .catch((err) => onError(err instanceof Error ? err.message : "AVD-Anlage fehlgeschlagen"));
+          create({ name: trimmed, image, profile }, () => setName(""));
         }}
       >
         <input aria-label={tDevices("devices.avd_name")} placeholder={tDevices("devices.avd_name")} value={name} disabled={!online || busy} maxLength={32} data-testid="device-avd-name" onInput={(e) => setName((e.target as HTMLInputElement).value)} />
