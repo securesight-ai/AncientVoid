@@ -803,7 +803,7 @@ Typ-Umgehungen an den PWA-Nähten. Der vierte Mangel ist mit
 weg). Die Zahlen beziehen sich auf `653b8c2fc`. Ein PR je Zeile, ein Feature je PR.
 
 - [x] **T112.129** `diagnostics`: `process.env.PATH` und `HOME` in `application/run.ts` (zweimal). Umgebung als Pflichtfeld der Feature-Deps, `composition/diagnostics.ts` bindet `process.env`. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1608 @4c21de88b260d7ab595612c235c383ff655105dc
-- [ ] **T112.130** `discovery`: `defaultOpencodeDataDir` liest vier Umgebungsvariablen in `application/opencode-mirror.ts`. Die Funktion zieht nach `infrastructure/`, die Tür exportiert sie weiter. → AC-P112-14
+- [x] **T112.130** `discovery`: `defaultOpencodeDataDir` liest vier Umgebungsvariablen in `application/opencode-mirror.ts`. Die Funktion zieht nach `infrastructure/`, die Tür exportiert sie weiter. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1597 @788dfff50b7fd76523adc2c515a845a571b100dc
 - [x] **T112.131** `entire`: `process.env` in `application/service.ts`. Umgebung als Pflichtfeld der Feature-Deps. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1598 @93847f998ddf7b2cf3b1b65feeee5ee61f44e18b
 - [ ] **T112.132** `prompts`: `process.env` zweimal in `application/enhance-cli.ts`. Umgebung als Pflichtfeld, als Parameter bis zu den Einmal-Läufen. → AC-P112-14
 - [x] **T112.133** `workspace`: `process.env` in `application/main-sync-git.ts` und `workspace-services.ts`. Umgebung als Pflichtfeld der Feature-Deps. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1601 @f243a50b2b392fb02b7e2b14c75562e92fa8fccf
