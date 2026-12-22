@@ -10,7 +10,7 @@ import { tSession } from "../i18n.ts";
 export function SessionDialogs() {
   const v = useViewModel();
   const {
-    session, api, record, title, titleModalOpen, setTitleModalOpen,
+    session, api, record, deleteSession, title, titleModalOpen, setTitleModalOpen,
     mainSync, mainSyncModalOpen, setMainSyncModalOpen, refreshMainSync,
     deleteAsk, setDeleteAsk, leaveArchived, setReplyError,
     isLoop, harnessLabel, modelLabel, shownModel, loopView, hostLabel, quota,
@@ -66,12 +66,7 @@ export function SessionDialogs() {
         onClose={() => setDeleteAsk(false)}
         onConfirm={() => {
           setDeleteAsk(false);
-          void api
-            .deleteSession(session.id)
-            .then(leaveArchived)
-            .catch((err: unknown) =>
-              setReplyError(err instanceof Error ? err.message : tSession("session.delete_failed")),
-            );
+          deleteSession();
         }}
         title={t("common.delete")}
         body={tSession("session.delete_forever_q")}

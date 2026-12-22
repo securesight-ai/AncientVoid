@@ -45,5 +45,11 @@ export function useSecondOpinionCalls() {
     preview: (sessionId: string, wunsch: SecondOpinionWunsch) => api.secondOpinionPreview(sessionId, wunsch),
     send: (sessionId: string, body: SecondOpinionWunsch & { consent: string }) => api.secondOpinionSend(sessionId, body),
     refresh: (sessionId: string) => api.secondOpinionStand(sessionId).refresh(),
+    /** Einen Auftrag abbrechen und danach den Stand der Quelle neu lesen. */
+    abort: async (sessionId: string, requestId: string) => {
+      await api.secondOpinionAbort(sessionId, requestId);
+      void api.secondOpinionStand(sessionId).refresh();
+    },
+    readBlob: (sessionId: string, blobRef: string) => api.eventBlob(sessionId, blobRef),
   }), [api]);
 }

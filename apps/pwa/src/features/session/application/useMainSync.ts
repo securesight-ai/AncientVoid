@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { type MainSyncCheckDto } from "../domain/session-dto.ts";
+import { type MainSyncApplyDto, type MainSyncCheckDto } from "../domain/session-dto.ts";
 import type { SessionAwareApi } from "./ports.ts";
+import { tSession } from "../i18n.ts";
 
 type Api = SessionAwareApi;
 
@@ -53,7 +54,48 @@ export function useMainSync(api: Api, sessionId: string, tileActive: boolean) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tileActive]);
 
+  /** „Main prüfen“: Trockenlauf, Ergebnis als Satz (ADR-0102). */
+  const checkMainSyncNow = async () => {
+    setMainSyncBusy(true);
+    setMainSyncResult(null);
+    try {
+      const check = await api.mainSyncCheck(sessionId);
+      setMainSync(check);
+      setMainSyncResult(
+        check.behind === 0
+          ? tSession("session.up_to_date", { branch: check.branch })
+          : check.conflicts && check.conflicts.length > 0
+            ? tSession("session.conflict_in_session", { behind: check.behind, branch: check.branch, conflicts: check.conflicts.join(", ") })
+            : tSession("session.dry_run_clean", { behind: check.behind, branch: check.branch }),
+      );
+    } catch {
+      setMainSyncResult(tSession("session.check_failed"));
+    } finally {
+      setMainSyncBusy(false);
+    }
+  };
+
+  /** „Main einmischen“: der Ausgang als Satz, danach der Stand neu. */
+  const applyMainSyncNow = async () => {
+    setMainSyncBusy(true);
+    setMainSyncResult(null);
+    try {
+      const result = await api.mainSyncApply(sessionId);
+      if (result.outcome === "applied") setMainSyncResult(tSession("session.merged_into_main", { to: result.to }));
+      else if (result.outcome === "conflict") setMainSyncResult(tSession("session.conflict_nothing", { files: (result.files ?? []).join(", ") }));
+      else if (result.outcome === "failed") setMainSyncResult(tSession("session.failed_reason", { reason: result.reason }));
+      else setMainSyncResult(tSession("session.skipped_detail", { reason: result.reason, detail: result.detail ? `: ${result.detail}` : "" }));
+      setMainSync(await api.mainSyncCheck(sessionId));
+    } catch {
+      setMainSyncResult(tSession("session.merge_failed"));
+    } finally {
+      setMainSyncBusy(false);
+    }
+  };
+
   return {
+    checkMainSyncNow,
+    applyMainSyncNow,
     mainSync,
     setMainSync,
     mainSyncBusy,
@@ -64,4 +106,68 @@ export function useMainSync(api: Api, sessionId: string, tileActive: boolean) {
     setMainSyncModalOpen,
     refreshMainSync,
   };
+}
+
+/** Der API-Ausschnitt, den das Modal braucht — erfüllt von hostApi/ApiContext. */
+export interface MainSyncApi {
+  mainSyncCheck: (sessionId: string) => Promise<MainSyncCheckDto>;
+  mainSyncApply: (sessionId: string, opts?: { conflictStrategy?: "abort" | "favor-session" }) => Promise<MainSyncApplyDto>;
+}
+
+type MainSyncPhase = "checking" | "merging" | "done";
+
+/**
+ * ADR-0102: der Ablauf des Main-Sync-Modals — prüfen, bei Rückstand mischen (`favor-session`), Ergebnis.
+ * Er gehört zum Öffnen des Modals und zum erneuten Versuch (`run`); Fehler bleiben sichtbar (fail loud).
+ */
+export function useMainSyncRun({ api, open, sessionId, initial, run, onDone }: {
+  api: MainSyncApi;
+  open: boolean;
+  sessionId: string;
+  initial: MainSyncCheckDto | null;
+  run: number;
+  onDone: () => void;
+}) {
+  const [phase, setPhase] = useState<MainSyncPhase>("checking");
+  const [check, setCheck] = useState<MainSyncCheckDto | null>(initial);
+  const [result, setResult] = useState<MainSyncApplyDto | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    setPhase("checking");
+    setResult(null);
+    setError(null);
+    const step = async () => {
+      try {
+        const current = await api.mainSyncCheck(sessionId);
+        if (!alive) return;
+        setCheck(current);
+        if (current.behind === 0) {
+          setPhase("done");
+          onDone();
+          return;
+        }
+        setPhase("merging");
+        const applied = await api.mainSyncApply(sessionId, { conflictStrategy: "favor-session" });
+        if (!alive) return;
+        setResult(applied);
+        setPhase("done");
+        onDone();
+      } catch (err) {
+        if (!alive) return;
+        setError(err instanceof Error ? err.message : tSession("session.merge_failed"));
+        setPhase("done");
+      }
+    };
+    void step();
+    return () => {
+      alive = false;
+    };
+    // Der Ablauf gehört zum Öffnen des Modals und zum erneuten Versuch —
+    // initial/onDone sind Anzeige-Refresh, keine Auslöser.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, sessionId, run]);
+  return { phase, check, result, error };
 }

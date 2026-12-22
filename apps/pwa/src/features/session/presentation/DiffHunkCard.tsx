@@ -1,6 +1,6 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useMemo, useState } from "preact/hooks";
-import { useSessionApi } from "../application/use-session-api.ts";
+import { useOwnSessionActions } from "../application/use-session-actions.ts";
 import { type DiffHunk } from "../domain/diff-dto.ts";
 import { isOneSided, mapHunkLines, pairHunkLines, type MappedDiffLine } from "../domain/diff-lines.ts";
 import { wordDiff, wordMarksFor, type WordSeg } from "../domain/word-diff.ts";
@@ -52,7 +52,7 @@ export function HunkCard({
   commit?: string;
   review?: ReviewHooks;
 }) {
-  const api = useSessionApi();
+  const actions = useOwnSessionActions();
   const [expanded, setExpanded] = useState<DiffHunk | null>(null);
   const [loading, setLoading] = useState(false);
   const active = expanded ?? hunk;
@@ -66,8 +66,7 @@ export function HunkCard({
   const onExpand = async () => {
     setLoading(true);
     try {
-      const res = await api.sessionDiffHunk(sessionId, path, commit);
-      const full = res.hunks[index];
+      const full = await actions.loadHunk(sessionId, path, commit, index);
       if (full) setExpanded(full);
     } catch {
       // stays collapsed — a failed expand is a no-op, not a crash

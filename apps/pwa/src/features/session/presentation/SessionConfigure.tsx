@@ -1,3 +1,4 @@
+import { useAdapterModels, useSessionActions } from "../application/use-session-actions.ts";
 import { EvoStart } from "./EvoStart.tsx";
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
@@ -43,22 +44,12 @@ export function SessionConfigure({
   const modes = features?.permissionModes ?? [];
   const canModel = features?.modelSwitch === true;
   const canTurnModel = features?.turnModel === "restart";
-  const [models, setModels] = useState<{ id: string; label?: string }[]>([]);
+  const models = useAdapterModels(api, session.adapter, canModel || canTurnModel);
+  const actions = useSessionActions(api);
   const [warm, setWarm] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    if (!canModel && !canTurnModel) return;
-    let alive = true;
-    api
-      .adapterModels(session.adapter)
-      .then((res) => alive && setModels((prev) => (res.models && res.models.length > 0 ? res.models : prev)))
-      .catch(() => undefined); // BUG-0049: a failed read keeps the list — the select must not turn into plain text and back
-    return () => {
-      alive = false;
-    };
-  }, [canModel, canTurnModel, session.adapter, api]);
 
   const once = canTurnModel && models.length > 0;
   if (modes.length === 0 && !canModel && !once) return null;
@@ -66,7 +57,7 @@ export function SessionConfigure({
   const change = async (patch: { model?: string; permissionMode?: string }) => {
     setBusy(true);
     setError("");
-    const ack = await api.steer(session.id, { kind: "configure", ...patch }).catch((err: unknown) => ({ ok: false, detail: err instanceof Error ? err.message : t("common.change_failed") }));
+    const ack = await actions.configure(session.id, patch).catch((err: unknown) => ({ ok: false, detail: err instanceof Error ? err.message : t("common.change_failed") }));
     setBusy(false);
     if (ack.ok) {
       onChanged(patch);

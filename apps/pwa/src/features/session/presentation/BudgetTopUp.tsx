@@ -1,6 +1,6 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useState } from "preact/hooks";
-import { useSessionApi } from "../application/use-session-api.ts";
+import { useOwnSessionActions } from "../application/use-session-actions.ts";
 import { Button, Card } from "../../../shared/ui/index.ts";
 import { tSession } from "../i18n.ts";
 
@@ -20,7 +20,7 @@ import { tSession } from "../i18n.ts";
  * an approval (still pending) or applied it immediately.
  */
 export function BudgetTopUp({ sessionId, currentBudgetUsd }: { sessionId: string; currentBudgetUsd: number | null }) {
-  const api = useSessionApi();
+  const actions = useOwnSessionActions();
   const [amount, setAmount] = useState(String(((currentBudgetUsd ?? 1) * 2).toFixed(2)));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -31,7 +31,7 @@ export function BudgetTopUp({ sessionId, currentBudgetUsd }: { sessionId: string
     setBusy(true);
     setMessage("");
     try {
-      await api.requestBudgetTopUp(sessionId, value);
+      await actions.requestBudgetTopUp(sessionId, value);
       setMessage(tSession("session.budget_topped_up"));
     } catch (err) {
       // A pending-approval response (422) throws here (see api.ts) — the

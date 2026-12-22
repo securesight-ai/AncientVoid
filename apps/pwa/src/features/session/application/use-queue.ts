@@ -15,7 +15,7 @@ export function queueActions(api: SessionAwareApi, sessionId: string) {
   };
 }
 
-export type QueueActions = ReturnType<typeof queueActions>;
+
 
 /**
  * Die vorgemerkten Nachrichten, alle 2,5 s vom Hub geholt. Ein Fehlschlag lässt die Liste stehen

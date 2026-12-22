@@ -2,6 +2,7 @@ import { useState } from "preact/hooks";
 import { fmtTime } from "../../../shared/i18n/format.ts";
 import { remoteHost } from "../../../shared/session/host.ts";
 import { Button } from "../../../shared/ui/index.ts";
+import { useSessionActions } from "../application/use-session-actions.ts";
 import { useLeadMissing } from "../application/use-lead-check.ts";
 import { useViewModel } from "./use-view-model.ts";
 import { leadText } from "./lead-text.ts";
@@ -23,6 +24,7 @@ export function LeadBanner() {
   const { lead, record, session, api, online, standVon } = useViewModel();
   const host = remoteHost(session.hostId);
   const missing = useLeadMissing(lead, api);
+  const actions = useSessionActions(api);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   if (lead.state === "leading" && !lead.chain) return null;
@@ -31,7 +33,7 @@ export function LeadBanner() {
     setBusy(true);
     setError(null);
     try {
-      await api.handoverReclaim(session.id);
+      await actions.reclaimLead(session.id);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {

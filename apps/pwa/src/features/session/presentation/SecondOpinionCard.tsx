@@ -1,9 +1,8 @@
 import { useState } from "preact/hooks";
 import { fmtTime } from "../../../shared/i18n/format.ts";
 import { secondOpinionOpen, type SecondOpinionLinkDto, type SecondOpinionState } from "../domain/second-opinion-dto.ts";
-import { useSecondOpinionLinks, useSecondOpinionMeta } from "../application/use-second-opinion.ts";
+import { useSecondOpinionCalls, useSecondOpinionLinks, useSecondOpinionMeta } from "../application/use-second-opinion.ts";
 import { useOnline } from "../application/use-online.ts";
-import { useSessionApi } from "../application/use-session-api.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { tSession } from "../i18n.ts";
 
@@ -14,7 +13,7 @@ import { tSession } from "../i18n.ts";
  * nie eine Anweisung, deshalb ohne Markdown. Offline steht der letzte Stand mit Zeitstempel (K10).
  */
 export function SecondOpinionCard({ sessionId, requestId }: { sessionId: string; requestId: string }) {
-  const api = useSessionApi();
+  const calls = useSecondOpinionCalls();
   const online = useOnline();
   const link = useSecondOpinionLinks(sessionId).find((l) => l.requestId === requestId);
   const meta = useSecondOpinionMeta(sessionId);
@@ -29,8 +28,7 @@ export function SecondOpinionCard({ sessionId, requestId }: { sessionId: string;
     setBusy(true);
     setError(null);
     try {
-      await api.secondOpinionAbort(sessionId, requestId);
-      void api.secondOpinionStand(sessionId).refresh();
+      await calls.abort(sessionId, requestId);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -43,7 +41,7 @@ export function SecondOpinionCard({ sessionId, requestId }: { sessionId: string;
     if (show === "open") return setShow("");
     setShow("loading");
     try {
-      setText(await api.eventBlob(sessionId, link.result?.blobRef ?? ""));
+      setText(await calls.readBlob(sessionId, link.result?.blobRef ?? ""));
       setShow("open");
     } catch (err) {
       setShow("");

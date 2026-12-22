@@ -37,8 +37,8 @@ export function SessionTopbar(props: { pc: { open: boolean } }) {
   const { LoopBadge, loopPaused } = sessionFrame.loops;
   const v = useViewModel();
   const {
-    session, onNavigate, tile, mainSync, setMainSync, mainSyncBusy, setMainSyncBusy,
-    mainSyncResult, setMainSyncResult, setMainSyncModalOpen, api,
+    session, onNavigate, tile, mainSync, mainSyncBusy,
+    mainSyncResult, setMainSyncModalOpen, checkMainSyncNow, applyMainSyncNow,
     record, pinned, archived, setRenaming, setTitleDraft, setDeleteAsk, suggestingFocus,
     renaming, menuRef, menuDo, togglePin, toggleArchive, suggestFocus, setRecord,
     features, observerOnly, status, conn, pause, stop, loopView, shownModel, hostLabel, title,
@@ -136,34 +136,7 @@ export function SessionTopbar(props: { pc: { open: boolean } }) {
                   <button
                     type="button"
                     disabled={mainSyncBusy}
-                    onClick={() =>
-                      void (async () => {
-                        setMainSyncBusy(true);
-                        setMainSyncResult(null);
-                        try {
-                          const check = await api.mainSyncCheck(session.id);
-                          setMainSync(check);
-                          setMainSyncResult(
-                            check.behind === 0
-                              ? tSession("session.up_to_date", { branch: check.branch })
-                              : check.conflicts && check.conflicts.length > 0
-                                ? tSession("session.conflict_in_session", {
-                                    behind: check.behind,
-                                    branch: check.branch,
-                                    conflicts: check.conflicts.join(", "),
-                                  })
-                                : tSession("session.dry_run_clean", {
-                                    behind: check.behind,
-                                    branch: check.branch,
-                                  }),
-                          );
-                        } catch {
-                          setMainSyncResult(tSession("session.check_failed"));
-                        } finally {
-                          setMainSyncBusy(false);
-                        }
-                      })()
-                    }
+                    onClick={() => void checkMainSyncNow()}
                   >
                     {tSession("session.check_main")}
                   </button>
@@ -175,37 +148,7 @@ export function SessionTopbar(props: { pc: { open: boolean } }) {
                         mainSync.conflicts === null &&
                         !mainSyncResult)
                     }
-                    onClick={() =>
-                      void (async () => {
-                        setMainSyncBusy(true);
-                        setMainSyncResult(null);
-                        try {
-                          const result = await api.mainSyncApply(session.id);
-                          if (result.outcome === "applied")
-                            setMainSyncResult(tSession("session.merged_into_main", { to: result.to }));
-                          else if (result.outcome === "conflict")
-                            setMainSyncResult(
-                              tSession("session.conflict_nothing", {
-                                files: (result.files ?? []).join(", "),
-                              }),
-                            );
-                          else if (result.outcome === "failed")
-                            setMainSyncResult(tSession("session.failed_reason", { reason: result.reason }));
-                          else
-                            setMainSyncResult(
-                              tSession("session.skipped_detail", {
-                                reason: result.reason,
-                                detail: result.detail ? `: ${result.detail}` : "",
-                              }),
-                            );
-                          setMainSync(await api.mainSyncCheck(session.id));
-                        } catch {
-                          setMainSyncResult(tSession("session.merge_failed"));
-                        } finally {
-                          setMainSyncBusy(false);
-                        }
-                      })()
-                    }
+                    onClick={() => void applyMainSyncNow()}
                   >
                     {tSession("session.merge_main")}
                   </button>

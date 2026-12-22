@@ -9,7 +9,7 @@ export type HandoverApi = Pick<
 export type LeadHandoverApi = Pick<SessionAwareApi, "handoverDraft" | "handoverLead" | "adapters" | "adapterModels" | "sessions">;
 
 /** Die Aufrufe der Übergabe (EPIC-P21): die Formulare rufen nur diese, nie den Client. */
-export function handoverCalls(api: HandoverApi) {
+function handoverCalls(api: HandoverApi) {
   return {
     repair: (sessionId: string) => api.repairSession(sessionId),
     draft: (sessionId: string) => api.handoverDraft(sessionId),
@@ -21,7 +21,7 @@ export function handoverCalls(api: HandoverApi) {
 }
 
 /** Die Aufrufe von „Hier weiterarbeiten“ (EPIC-P117 T117.15). */
-export function leadHandoverCalls(api: LeadHandoverApi) {
+function leadHandoverCalls(api: LeadHandoverApi) {
   return {
     draft: (sessionId: string) => api.handoverDraft(sessionId),
     adapters: () => api.adapters(),
