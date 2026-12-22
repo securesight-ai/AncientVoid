@@ -98,6 +98,47 @@ Worktree oder mit anderer `ANCIENTVOID_CONFIG` wird die Steuerung verweigert;
 isolierte Test-Hubs ausdrücklich mit `HUB_LOCAL=1` betreiben (BUG-0156).
 `logs` liest weiterhin das Journal. Nie zwei Hubs auf einem Port.
 
+### Arbeitsordner unter /var/tmp aufräumen (täglich)
+
+Agenten legen Arbeitsordner als `/var/tmp/av-*` an (Git-Worktrees, Screenshots, Logs). Der Hub
+kennt sie nicht, `hubctl worktrees prune` räumt nur `data/worktrees`. Ohne Aufräumen laufen die
+Ordner voll (einmal 15 GB). `hubctl worktrees scratch` entfernt nur, was älter als 3 Tage ist,
+in dem kein Prozess läuft und das keine eigene Arbeit hat (Worktree: sauber und in `origin/main`
+aufgegangen; Ordner: kein eigenes Git-Repo). Probelauf: ohne `--apply`.
+
+```ini
+# ~/.config/systemd/user/ancientvoid-scratch-prune.service  (Pfade anpassen)
+[Unit]
+Description=AncientVoid: alte av-*-Arbeitsordner unter /var/tmp entfernen
+
+[Service]
+Type=oneshot
+WorkingDirectory=/pfad/zum/AncientVoid
+Environment=PATH=%h/.local/share/mise/shims:%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/.local/share/mise/shims/node apps/hubctl/src/cli.ts worktrees scratch --apply
+Nice=10
+IOSchedulingClass=idle
+```
+
+```ini
+# ~/.config/systemd/user/ancientvoid-scratch-prune.timer
+[Unit]
+Description=AncientVoid: av-*-Arbeitsordner täglich aufräumen
+
+[Timer]
+OnCalendar=*-*-* 04:30
+RandomizedDelaySec=15min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+```
+
+```sh
+systemctl --user daemon-reload
+systemctl --user enable --now ancientvoid-scratch-prune.timer
+```
+
 Vor Auslieferung vollständiges Gate und aktiven Session-Stand prüfen;
 danach Checkout aktualisieren, PWA neu bauen und den Hub geordnet neu starten.
 `/api/health` und `/api/ready` melden unter `deployment` laufenden Hub-SHA,
