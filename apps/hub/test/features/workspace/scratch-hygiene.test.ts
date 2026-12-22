@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { WorktreeManager } from "../../../src/features/workspace/infrastructure/worktree.ts";
 import { pruneScratch, scanScratch } from "../../../src/features/workspace/infrastructure/scratch-hygiene.ts";
-import { defaultWorkspaceIo } from "../../../src/features/workspace/index.ts";
+import { defaultWorkspaceIo } from "../../../src/composition/workspace.ts";
 
 const git = promisify(execFile);
 const DAY = 86_400_000;

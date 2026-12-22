@@ -5,8 +5,8 @@ import { scanNamed, type NamedScan } from "./worktree-hygiene.ts";
 import type { WorktreeManager } from "./worktree.ts";
 
 /** Agenten legen Arbeitsordner unter /var/tmp/av-* an; niemand räumt sie sonst ab. */
-export const SCRATCH_PREFIX = "av-";
-export const SCRATCH_MIN_AGE_MS = 3 * 24 * 3600 * 1000;
+const SCRATCH_PREFIX = "av-";
+const SCRATCH_MIN_AGE_MS = 3 * 24 * 3600 * 1000;
 const WALK_BUDGET = 50_000;
 
 interface Probe {

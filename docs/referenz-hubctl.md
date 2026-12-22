@@ -32,6 +32,7 @@ Usage:
   hubctl workers prune                    remove orphaned ancientvoid workers (local)
   hubctl worktrees [--db <hub.db>]        session and named worktrees with state and size (local, EPIC-P14)
   hubctl worktrees prune [--apply] [--db <hub.db>]   clean worktrees of ended/archived sessions and merged named ones; dry run without --apply
+  hubctl worktrees scratch [--apply] [--root /var/tmp] [--min-age-days 3]   av-* work folders under /var/tmp: remove only old, clean, unused ones; dry run without --apply
   hubctl workspace <sessionId>                      workspace phase/services (EPIC-P29)
   hubctl workspace logs <sessionId> <serviceId>     service logs (truncated tail)
   hubctl workspace retry <sessionId>                manual retry after failed setup
