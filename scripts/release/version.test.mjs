@@ -58,3 +58,15 @@ describe("renderNotes — jeder Commit genau einmal, nach Absicht (AC-P116-5)", 
     for (const x of commits) expect(md.split(x.sha.slice(0, 9)).length - 1).toBe(1);
   });
 });
+
+describe("Korrekturliste für Merge-Titel ohne Notation (applyOverrides)", () => {
+  it("ersetzt den Titel nur für den genannten SHA und braucht Notation und Begründung", async () => {
+    const { applyOverrides } = await import("./version.mjs");
+    const a = c("pwa: ohne Notation (#9)", 1), b = c("^ F pwa: Neu", 2);
+    const ok = { [a.sha]: { subject: "^ r pwa: ohne Notation (#9)", reason: "Titel verfehlt" } };
+    expect(applyOverrides([a, b], ok).map((x) => x.subject)).toEqual(["^ r pwa: ohne Notation (#9)", "^ F pwa: Neu"]);
+    expect(() => applyOverrides([a], { [a.sha]: { subject: "kaputt", reason: "x" } })).toThrow(/ungültig/);
+    expect(() => applyOverrides([a], { [a.sha]: { subject: "^ r pwa: x", reason: " " } })).toThrow(/ungültig/);
+    expect(() => next({ base: "v1.0.0", commits: applyOverrides([a], ok) })).not.toThrow();
+  });
+});
