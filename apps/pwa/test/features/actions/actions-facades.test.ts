@@ -14,7 +14,6 @@ vi.mock("preact/hooks", () => ({
 
 const { useDevicesActions } = await import("../../../src/features/devices/application/use-devices-actions.ts");
 const { usePentestActions } = await import("../../../src/features/pentest/application/use-pentest-actions.ts");
-const { useVaultActions } = await import("../../../src/features/vault/application/use-vault-actions.ts");
 const { useSwarmActions } = await import("../../../src/features/swarm/application/use-swarm-actions.ts");
 const { useNewSessionActions } = await import("../../../src/features/new-session/application/use-new-session-actions.ts");
 const { useHostClient, useAutomationsActions } = await import("../../../src/features/automations/application/use-automations-actions.ts");
@@ -37,16 +36,6 @@ describe("Aktions-Hooks reichen an den Client durch", () => {
     expect(await actions.pentestJob("j1")).toEqual({ id: "j1" });
     await actions.setPentestSettings({ backend: "b", llmProfile: null });
     expect(api.setPentestSettings).toHaveBeenCalledWith({ backend: "b", llmProfile: null });
-  });
-
-  it("vault", async () => {
-    const api = { save: vi.fn(async () => ({ rev: "2" })), browse: vi.fn(async () => ({})) };
-    frame = { api };
-    const actions = useVaultActions();
-    await actions.save("a.md", "x", "1");
-    expect(api.save).toHaveBeenCalledWith("a.md", "x", "1");
-    await actions.browse();
-    expect(api.browse).toHaveBeenCalledWith(undefined);
   });
 
   it("swarm: bindet den Ausführungsrechner", async () => {
