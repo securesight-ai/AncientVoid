@@ -1,6 +1,6 @@
 # EPIC-P112 — Architektur auf Note 1: innen sauber geschnitten, ohne Service-Locator, Frontend in Schichten
 
-**Status:** wieder offen seit 17.12.2026 · [Neubewertung](https://claude.ai/artifact/VSHTWDdjvuMwz2FDLBW1WD) auf `acacf772` ergibt Note 2. Die [Abschlussprüfung vom 16.12.](../docs/messlauf/2026-12-16-p112-abschlusspruefung.md) belegt Stufen A–D. Die bisherigen Kennzahlen erfassen globales I/O, SQL und späte Verdrahtung nur teilweise. Stufe E ergänzt die Abnahme. T000.59 bleibt in [P000](EPIC-000-testsuite-fuer-menschen.md). · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
+**Status:** wieder offen seit 17.12.2026 · [Neubewertung](https://claude.ai/artifact/VSHTWDdjvuMwz2FDLBW1WD) auf `acacf772` ergibt Note 2. Die [Abschlussprüfung vom 16.12.](../docs/messlauf/2026-12-16-p112-abschlusspruefung.md) belegt Stufen A–D. Die bisherigen Kennzahlen erfassen globales I/O, SQL und späte Verdrahtung nur teilweise. Stufe E ergänzt die Abnahme. Stufe F arbeitet die Nachprüfung vom 21.12.2026 ab. T000.59 bleibt in [P000](EPIC-000-testsuite-fuer-menschen.md). · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
 
 **Abschluss-Wächter:** finish-gate
 
@@ -60,6 +60,11 @@ verbindlich; weichen sie ab, gleicht ein Mensch bei M2 ab.
 | N18 | Tests und `expect` in `apps/*/test` | Stand T112.1 | sinkt nie |
 | N19 | Dateien mit I/O in `features/*/presentation/` (Hub: Wertimport aus der I/O-Liste von N6; PWA: `fetch`, `WebSocket`, `EventSource`, Storage, `indexedDB` als Bezeichner). Hinzugekommen 14.12. (T112.118) | 6 Hub, 4 PWA | 0 |
 | N20 | Dateien in `apps/hubctl/src`, die aus `apps/hub/src/features/*/*` etwas außer `index.ts` importieren oder — außer `cli.ts` — aus `apps/hub/src/composition/`. Hinzugekommen 14.12. (T112.115, dort zuerst „N5:hubctl“ genannt) | 6 | 0 |
+| N21 | Dateien in `features/*/{application,domain}/` (Hub und PWA), die die Prozessumgebung lesen (`process.env`, `import.meta.env`, Wertimport von `env` aus `node:process`). Hinzugekommen 21.12. (Stufe F) | 6 Hub, 0 PWA | 0 |
+| N22 | Einträge „Zustand“ in Hub-`features/*/presentation/`: `class` (außer Namen auf `Error` und außer der Konstruktor nimmt `FastifyInstance`), Modul-`let`/`var`, Schreibzugriff auf Modulspeicher. Hinzugekommen 21.12. (Stufe F) | 7 | 0 |
+| N23 | Einträge „treibt I/O“ in Hub-`features/*/presentation/`: Import eines Namens auf `Io` aus `application/ports.ts`, globales `fetch(`, `process.env`, `app.inject(`, `new WebSocket(`. Hinzugekommen 21.12. (Stufe F) | 30 | sinkt nie |
+| N24 | Typ-Umgehungen in `apps/pwa/src/app/**` und `apps/pwa/src/features/*/presentation/` (`as never`, `as unknown`, `<never>`). Hinzugekommen 21.12. (Stufe F) | 10 | 0 |
+| N25 | Aufrufe des HTTP-Clients in PWA-`features/*/presentation/` (`api.x(…)`, `client.x(…)`, Kette auf `.api`). Hinzugekommen 21.12. (Stufe F) | 357 in 115 Dateien | sinkt nie |
 
 **Messlatten:** K1, K2, K7 und K8 bleiben in der Toleranz aus P101 T101.2:
 K1 p95 ≤ 100 ms; K2 p95 ≤ 50 ms und bei Load < 2 kein Frame über 200 ms,
@@ -173,6 +178,30 @@ Ein Skript `scripts/check-architektur.mjs` ohne Abhängigkeiten, mit
 - **N17** aus `check:feature-cycles` und den `no-circular`-Einträgen von N15.
 - **N18** Testdateien, Tests und Prüfungen in `apps/*/test` und
   `packages/*/test` nach der Zählregel aus P106 3.2.
+- **N21** Dateien unter `apps/{hub,pwa}/src/features/*/{application,domain}/`
+  mit Lesezugriff auf die Prozessumgebung: `process.env` (auch
+  `process["env"]` und als Spread), `import.meta.env` oder ein Wertimport von
+  `env` aus `node:process`. Zählt der TypeScript-Scanner in
+  `scripts/check-application.mjs`.
+- **N22** Einträge in Hub-`features/*/presentation/`: jede `class` außer Namen
+  auf `Error` und außer Klassen, deren Konstruktor den App-Rahmen
+  (`FastifyInstance`) nimmt — das ist Transport —, dazu Modul-`let`/`var` und
+  Schreibzugriff auf Modulspeicher (gleiche Erkennung wie `Modulvariable` und
+  `Modulspeicher` dort).
+- **N23** Einträge in Hub-`features/*/presentation/`, die I/O treiben: Import
+  eines Namens auf `Io` aus `application/ports.ts` (je Datei und Name ein
+  Eintrag), globales `fetch(`, `process.env`, `app.inject(`, `new WebSocket(`.
+  Ziel „sinkt nie“: höchstens der Wert bei Einführung und nie mehr als auf der
+  Merge-Basis. Wer eine der Dateien abbaut, lässt den Eintrag weg.
+- **N24** Typ-Umgehungen in `apps/pwa/src/app/**` und
+  `apps/pwa/src/features/*/presentation/**`: `as never`, `as unknown` (auch in
+  der Kette `as unknown as`), `<never>`. Browser-Schnittstellen in
+  `infrastructure/` zählen nicht.
+- **N25** Aufrufe des HTTP-Clients in `apps/pwa/src/features/*/presentation/`
+  (`*.ts`, `*.tsx`): jeder Aufruf `x.m(…)`, bei dem `x` ein Bezeichner `api`,
+  `client` oder `http` oder eine Kette auf `.api` ist (`sessionFrame.api`,
+  `ports.api`). Ziel „sinkt nie“ wie bei N23. Wer eine Komponente anfasst, zieht
+  ihre Aktionen in einen Hook in `application/`.
 
 Alle Messgrößen haben einen Fixture-Test, der rot ist, bevor die Zählung
 stimmt. Der Status druckt jede Zahl mit ihren Einträgen, damit niemand raten muss.
@@ -520,6 +549,7 @@ als Vertretung wie M0/M1). Je Zeile nach Merge mit Beleg nachziehen.
 | 14.12.2026 | Architektur-Review Stand 14.12. (#1217). T112.102g (#1218) und T112.120 (#1220) lagen gestapelt unter T112.103 (#1221); der Wächter merged #1221 (`6adc1f750`), die beiden anderen wurden geschlossen, ihre Commits sind in `main`. Beleg T112.120: #1224 |
 | 14.12.2026 | Abend: Rest in Parallelsitzungen — T112.103 (`app/main.tsx` teilen), T112.104 mit T112.102g (Rest von `shared/`), N14-Texte je Feature, T112.116, T112.118/.119. `finish-gate tick` ist defekt (#1225): Belege bis zur Reparatur von Hand aus `origin/main` gesetzt |
 | 15.12.2026 | Alle sieben Parallelsitzungen am 14.12. am Nutzungslimit abgebrochen, nichts davon gemergt; Zwischenstände als `@`-Commits auf ihren Zweigen gesichert (N19, #1225, T112.117, T112.103, T112.104, N14) und am 15.12. fortgesetzt. Importzyklus-Fix als #1234 offen; Draft #1223 (T112.116, zwei von drei Schritten) |
+| 21.12.2026 | Nachprüfung Kai: Note 2 auf `55cd53e` (vier Mängel). Mangel 3 erledigt mit #1591 @653b8c2fc44652dba05a979b932efd109a8f8dce (Statusregel bei session, Nähte der PWA typgeprüft). T112.128 gemergt (#1567). Stufe F T112.129–.149 angelegt (Nutzerauftrag 21.12.2026) |
 
 ## 4. Aufgaben
 
@@ -760,7 +790,45 @@ Die Zahlen beziehen sich auf `acacf772` und dienen der Planung.
 - [x] **T112.125** SQL hinter fachlichen Repository-Ports in `infrastructure/` implementieren (137 Aufrufe in 22 Dateien). Erst statistics (23), approvals (20), search (20), dann die übrigen 74 Aufrufe. Transaktionsgrenzen und Fehlerverhalten mit SQLite prüfen. Prozesssignale in workspace über einen Infrastruktur-Port senden, Eigentümerprüfung erhalten. → AC-P112-11 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1454 @06174769eef46b211f9a7937a55a6d16c06396c1
 - [x] **T112.126** sessions über eine eigenständige `SessionsApi` ohne interne Typen anbieten. Verdrahtung nach `composition/`, Rückwege über Abonnements beim Aufbau binden. Verbleibende globale Zustände je Instanz kapseln, Startliste löschen, danach K7 und K8 neu messen. → AC-P112-10/12 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1489 @6392d1599d19f9daec3bfc0e5cdb83ecd5e668c1
 - [x] **T112.127** PWA-Vorschlag (39 von 41 Features laut Bewertung) mit den Maintainern für ADR-0146 klären. Nur zustandslose Clients je App-Instanz zulassen, Isolation bei Konto- und Hub-Wechsel sowie in Tests belegen. Bis zur Entscheidung gelten die bisherigen Regeln. → AC-P112-12 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1449 @395df2bea712bf65c25cfce5d5cbd1d77f61ff06
-- [ ] **T112.128** Sessions-Kern im Konstruktor bauen (Nachprüfung vom 21.12.2026). `SessionRuntime` bekommt seine Bausteine im Konstruktor statt 63 nachgetragener Felder, der Zusammenbau zieht aus `application/` nach `composition/`. Der Prüfer meldet Felder mit `!` und zugewiesene Use Cases (`rt.queries = new …`). Verhalten unverändert: Sessions-Tests, K1, K2, K7 und K8. → AC-P112-10/12
+- [x] **T112.128** Sessions-Kern im Konstruktor bauen (Nachprüfung vom 21.12.2026). `SessionRuntime` bekommt seine Bausteine im Konstruktor statt 63 nachgetragener Felder, der Zusammenbau zieht aus `application/` nach `composition/`. Der Prüfer meldet Felder mit `!` und zugewiesene Use Cases (`rt.queries = new …`). Verhalten unverändert: Sessions-Tests, K1, K2, K7 und K8. → AC-P112-10/12 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1567 @558cd53ed7bf1bb7df8f32ad5343f7a6bae3088a
+
+### Stufe F — Nachprüfung vom 21.12.2026 (vier Mängel)
+
+Kais Review auf `55cd53e`: Elf Hub-Dateien mit Fachlogik in `presentation/`
+(1.708 Zeilen in acht Features), drei sessions-Stücke in `composition/`, eine
+dünne PWA-`application/` (357 Client-Aufrufe in 115 von 325 Dateien) und
+Typ-Umgehungen an den PWA-Nähten. Der vierte Mangel ist mit
+[#1591](https://github.com/securesight-ai/AncientVoid/pull/1591) erledigt
+(`display-state.ts` hat einen Eigentümer, 20 Umgehungen in `app/wire-*.ts` sind
+weg). Die Zahlen beziehen sich auf `653b8c2fc`. Ein PR je Zeile, ein Feature je PR.
+
+- [x] **T112.129** `diagnostics`: `process.env.PATH` und `HOME` in `application/run.ts` (zweimal). Umgebung als Pflichtfeld der Feature-Deps, `composition/diagnostics.ts` bindet `process.env`. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1608 @4c21de88b260d7ab595612c235c383ff655105dc
+- [x] **T112.130** `discovery`: `defaultOpencodeDataDir` liest vier Umgebungsvariablen in `application/opencode-mirror.ts`. Die Funktion zieht nach `infrastructure/`, die Tür exportiert sie weiter. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1597 @788dfff50b7fd76523adc2c515a845a571b100dc
+- [x] **T112.131** `entire`: `process.env` in `application/service.ts`. Umgebung als Pflichtfeld der Feature-Deps. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1598 @93847f998ddf7b2cf3b1b65feeee5ee61f44e18b
+- [x] **T112.132** `prompts`: `process.env` zweimal in `application/enhance-cli.ts`. Umgebung als Pflichtfeld, als Parameter bis zu den Einmal-Läufen. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1600 @068225c789c782f46401e311cc7fd96fbeea6d63
+- [x] **T112.133** `workspace`: `process.env` in `application/main-sync-git.ts` und `workspace-services.ts`. Umgebung als Pflichtfeld der Feature-Deps. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1601 @f243a50b2b392fb02b7e2b14c75562e92fa8fccf
+- [x] **T112.134** `HubAppDeps`: 25 von 66 Feldern sind optional. Die acht nie gesetzten fallen weg, die in der Produktion immer gesetzten werden Pflicht; der Test-Builder liefert ihre Werte. Verhalten unverändert. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1612 @e3734e33f9e3c56253ca55cc7cae65f11335da99
+- [x] **T112.135** `team`: `team-pairing-service.ts` (fährt die Kopplung zweier Hubs) nach `application/`, die Pin-Datei nach `infrastructure/`. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1603 @4204fbf3e7509c9da8047b1293e8cda530031321
+- [x] **T112.136** `reviews`: `validate.ts` (prüft Anker) nach `domain/`; der Modul-Cache `diffCache` aus `reviews.routes.ts` nach `application/`. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1604 @fd550ac18128a22ca0a9ede7646d2fbe1c10f348
+- [x] **T112.137** `automations`: `automations-service.ts` und `external-jobs.ts` nach `application/`, Regeln für Fehlertext und Status nach `domain/`. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1605 @d24274e65521fe17f48866661c98d4e79844c7b9
+- [ ] **T112.138** `statistics`: `statistics.service.ts` nach `application/`; Sessions und Uhr kommen als Port. → AC-P112-14
+- [x] **T112.139** `swarm`: `swarm-service.ts` — die Port-Implementierung nach `infrastructure/`, der Zusammenbau in Tür und Composition. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1607 @132dd923b82e767f08c3e9bf67083f952602851c
+- [x] **T112.140** `prompts`: `skill-judge.ts` nach `application/`, die Regel des Urteils nach `domain/`. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1615 @7c50b7f030a162fea8865cb83bce25966472aac1
+- [x] **T112.141** `search`: `qmd-search.ts` nach `infrastructure/`, `project-docs.ts` in Regel, I/O und Use Case, `hub-fanout.ts` nach `application/`. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1602 @060213d15c737870a681f4a6cf0ddf0937a37d57
+- [x] **T112.142** `runs`: `evaluation-launcher.ts` nach `application/`, die Schemata nach `domain/`. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1610 @e5df9ad4c2dca18eaf79ec83ad005831284d9ed2
+- [ ] **T112.143** `sessions`: `emitPrompt` und `withAttachments` aus `composition/session-workspace.ts`, `suggestFocus` aus `composition/sessions-service.ts` nach `application/`. → AC-P112-14
+- [ ] **T112.144** `voice`: `TtsQueue` nach `application/`; die Upstream-Clients aus `stt-stream.ts`, `stt.routes.ts` und `tts.routes.ts` nach `infrastructure/`. → AC-P112-14
+- [ ] **T112.145** PWA: die zehn Typ-Umgehungen in `app/` und `presentation/` (`as never`, `as unknown as`) durch genaue Typen ersetzen (session, files, git-graph, stt, app). → AC-P112-14
+- [ ] **T112.146** PWA: die 18 Zusicherungen `as <Typ>` in `app/wire-*.ts` durch genaue Port-Typen ersetzen. → AC-P112-14
+- [x] **T112.147** PWA: Hooks mit Client-Aufrufen aus `presentation/` nach `application/` ziehen (attachments, session, statistics, terminal, vault). → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1613 @12eb5dc8b64a1fadc33561080775f118376c0800
+- [ ] **T112.148** N21 bis N25 in `check:architektur`: Zählregeln aus 3.2, Fixture-Test je Messgröße, Sperrklinke, Teil von `--note-1` (N23 und N25 mit dem Höchstwert bei Einführung). · Metrik=N21 · Metrik=N22 · Metrik=N23 · Metrik=N24 · Metrik=N25 → AC-P112-14
+- [x] **T112.149** Doku und Skills auf den Endstand der Stufe F: `docs/architecture.md`, das How-to für PWA-Features, Skill `architecture-best-practices`, `AGENTS.md` (N1–N25). → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1609 @d487c8c97a33c8093e1d0e89fdab6d3f691715dd
+
+Nicht in dieser Stufe: Use Cases in Routen-Dateien (zehn Dateien, 2 750 Zeilen)
+und I/O-Adapter in `presentation/` (13 Dateien, 1 024 Zeilen) bleiben, wo sie
+sind. N22 und N23 halten den Stand; abgebaut wird, wenn die Datei ohnehin
+angefasst wird. Die PWA-`presentation/` ruft den Client weiter direkt (N25);
+auch dort gilt: wer eine Komponente anfasst, zieht ihre Aktionen in einen Hook.
 
 ## 5. Abnahmekriterien (AC)
 
@@ -779,6 +847,7 @@ Die Zahlen beziehen sich auf `acacf772` und dienen der Planung.
 - **AC-P112-12** Öffentliche SessionsApi ohne Interna und späte Bindungen, K7/K8 mit Messbelegen innerhalb der bisherigen Grenzen. Entscheidung zur PWA dokumentiert.
 - **AC-P112-13** Zwei aufeinanderfolgende erfolgreiche Nightly-Läufe auf main mit Links und Commit-IDs belegt.
   Beleg (18.12.2026, beide `schedule` auf `main`, success): [Lauf 10:46](https://github.com/securesight-ai/AncientVoid/actions/runs/50279213642) bei `4cf39f86`, [Lauf 20:46](https://github.com/securesight-ai/AncientVoid/actions/runs/50385093836) bei `cad9cd8d`.
+- **AC-P112-14** Nachprüfung vom 21.12.2026: N21, N22 und N24 sind 0; N23 und N25 sind nie höher als auf der Merge-Basis und höchstens der Wert bei Einführung (T112.148). Keine der elf Hub-Dateien der Nachprüfung und keiner der drei sessions-Stücke liegt noch in `presentation/` oder `composition/`. Verhalten unverändert: N18 sinkt nie, E2E grün.
 
 ## 6. Premortem
 

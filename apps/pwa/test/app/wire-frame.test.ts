@@ -1,5 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { h } from "preact";
+import { replyDraft } from "../../src/app/wire-code.ts";
 import { createVaultFeature } from "../../src/features/vault/index.ts";
 import type { VaultClient } from "../../src/features/vault/application/ports.ts";
 import { createCodeFeature } from "../../src/features/code/index.ts";
@@ -282,5 +283,21 @@ describe("P101 T101.11/T101.15 feature frames", () => {
     };
     const approvals = createApprovalsFeature({ api, tts });
     expect(approvals.frame.api).toBe(api);
+  });
+});
+
+/** T112.146: der lokale Antwort-Entwurf wird unter dem Schluessel der Session gelesen (draft.ts: `ancientvoid.draft.local.<id>`). */
+describe("replyDraft (T112.146)", () => {
+  const store = new Map<string, string>();
+  it("liefert den gespeicherten Entwurf nur fuer die eigene Session", () => {
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => store.get(k) ?? null,
+      setItem: (k: string, v: string) => void store.set(k, v),
+    });
+    store.set("ancientvoid.draft.local.s1", JSON.stringify({ text: " eigener Entwurf " }));
+    store.set("ancientvoid.draft.local.s3", "{ kaputt");
+    expect(replyDraft("s1")).toBe(" eigener Entwurf ");
+    expect(replyDraft("s2")).toBe("");
+    expect(replyDraft("s3")).toBe("");
   });
 });

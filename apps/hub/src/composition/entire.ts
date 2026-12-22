@@ -23,5 +23,6 @@ export function wireEntire(input: WireEntireInput): EntireService {
     root: resolve(input.dataDir, "entire-cwd"),
     log: (line) => input.logger.warn(line),
     io: input.io ?? defaultEntireIo(),
+    env: process.env,
   });
 }

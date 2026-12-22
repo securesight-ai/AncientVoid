@@ -48,7 +48,8 @@ export interface LocalRewriteModel {
   url: string;
   model: string;
   apiKey?: string | undefined;
-  fetch?: typeof fetch;
+  /** Netzfunktion — in der Composition gebunden (N26, ADR-0146 Nachtrag). */
+  fetch: typeof fetch;
   /** Whole call; default 45s. */
   timeoutMs?: number;
 }
@@ -67,7 +68,7 @@ export async function localModelState(cfg: LocalRewriteModel): Promise<"free" | 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), SLOTS_TIMEOUT_MS);
   try {
-    const res = await (cfg.fetch ?? fetch)(`${base}/slots`, {
+    const res = await cfg.fetch(`${base}/slots`, {
       signal: controller.signal,
       headers: cfg.apiKey ? { authorization: `Bearer ${cfg.apiKey}` } : {},
     });
@@ -92,7 +93,7 @@ export async function localOneShot(cfg: LocalRewriteModel, task: RewriteTask): P
   try {
     let res: Response;
     try {
-      res = await (cfg.fetch ?? fetch)(`${cfg.url.replace(/\/+$/, "")}/chat/completions`, {
+      res = await cfg.fetch(`${cfg.url.replace(/\/+$/, "")}/chat/completions`, {
         method: "POST",
         signal: controller.signal,
         headers: { "content-type": "application/json", ...(cfg.apiKey ? { authorization: `Bearer ${cfg.apiKey}` } : {}) },
@@ -130,7 +131,7 @@ export interface RewriteOptions {
   local?: LocalRewriteModel;
   registration?: Registration;
   preferred?: { id: string; registration?: Registration; model?: string };
-  /** Spawnt die CLIs — production: `createCliOneShot(io)`; Tests injizieren einen Doppelgänger. */
+  /** Spawnt die CLIs — production: `createCliOneShot(io, env)`; Tests injizieren einen Doppelgänger. */
   runOneShot: OneShotRunner;
 }
 

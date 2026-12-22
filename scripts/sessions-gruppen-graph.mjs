@@ -106,6 +106,8 @@ export const METHOD_TO_GROUP = {
   requestFocusTitle: "A",
   maybeTitleWithModel: "A",
   suggestFocus: "A",
+  emitPrompt: "A",
+  withAttachments: "A",
   // W
   resolveWorkplace: "W",
   holdsCheckout: "W",
@@ -171,8 +173,6 @@ export const METHOD_TO_GROUP = {
   repair: "L",
   openStopped: "L",
   continueStopped: "L",
-  emitPrompt: "L",
-  withAttachments: "L",
   automaticResume: "L",
   bindWorker: "L",
   // S

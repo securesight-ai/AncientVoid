@@ -1,4 +1,6 @@
 import type { ComponentChildren } from "preact";
+
+type ToolPageId = "settings" | "media" | "analyse" | "pc" | "status" | "vault" | "swarms" | "fabric" | "automationen" | "statistics" | "terminal" | "releasenotes" | "pentest" | "mockups";
 import type {
   OverviewClient,
   OverviewDisplay,
@@ -10,7 +12,19 @@ import type {
 import type { OverviewFilterBus } from "./filter.ts";
 
 /** P101 T101.11 — injizierte Fenster-Callbacks für overview. */
-type PopoutTarget = Record<string, unknown> & { kind: string };
+// Kopie aus app/windows/protocol.ts (EPIC-P112 T112.146): Fensterziel, wie die Fensterliste es fuehrt.
+type PopoutTarget =
+  | { kind: "session"; sessionId: string; hostId?: string }
+  | { kind: "changes" | "files" | "report" | "forge" | "search" | "environment"; sessionId: string; hostId?: string }
+  | { kind: "queue" }
+  | { kind: "nyx" }
+  | { kind: "tool"; page: ToolPageId }
+  | { kind: "graph"; sessionId: string; hostId?: string }
+  | { kind: "file"; sessionId?: string; project?: string; path: string; hostId?: string }
+  | { kind: "vault"; path?: string }
+  | { kind: "browser"; sessionId: string; hostId?: string }
+  | { kind: "device" }
+  | { kind: "filetree" };
 type FilesOpenRoot = { kind: "project"; path: string; label: string };
 
 type OverviewVcsRailProps = {

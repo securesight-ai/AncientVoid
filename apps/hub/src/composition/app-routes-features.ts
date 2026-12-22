@@ -58,7 +58,7 @@ export function registerFeatureRoutes(app: FastifyInstance, deps: LiveDeps, w: A
   wireMockups().registerRoutes(app, { projectRoots, sessions });
   {
     const connections = routeDeps.settings ? wireConnections({ settings: routeDeps.settings }) : null;
-    if (connections) connections.registerRoutes(app, { deps: { tokens: deps.tokens, ...(deps.forgeTokens ? { forgeTokens: deps.forgeTokens } : {}) } });
+    if (connections) connections.registerRoutes(app, { deps: { tokens: deps.tokens, forgeTokens: deps.forgeTokens } });
     else registerUnwiredConnectionRoutes(app);
     registerHarnessRoutes(app, { deps: { registry: deps.registry, probeRunner: routeDeps.probeRunner }, sessions },
       connections ? { models: connections.api.models, pi: connections.api } : {});
@@ -101,11 +101,11 @@ export function registerFeatureRoutes(app: FastifyInstance, deps: LiveDeps, w: A
   else registerUnavailableRoutes(app, "Medien-Analyse", UNAVAILABLE_ROUTES.media);
   if (deps.player) registerPlayerRoutes(app, deps.player);
   else registerUnavailableRoutes(app, "Medien-Hub", UNAVAILABLE_ROUTES.player);
-  registerSttRoutes(app, deps.stt, wireVoice().io, async () => (await workspace.api.discoverProjects(projectRoots, projectIgnore)).projects.map((p) => p.path));
-  if (deps.settings) registerTtsRoutes(app, { settings: deps.settings, ...(deps.ttsFetch ? { fetch: deps.ttsFetch } : {}) });
+  registerSttRoutes(app, wireVoice({ http: deps.stt?.fetch }).stt(deps.stt, async () => (await workspace.api.discoverProjects(projectRoots, projectIgnore)).projects.map((p) => p.path)));
+  if (deps.settings) registerTtsRoutes(app, { settings: deps.settings, tts: wireVoice({ http: deps.ttsFetch }).tts(deps.settings) });
   else registerUnavailableRoutes(app, "Einstellungen", UNAVAILABLE_ROUTES.tts);
   wireInference({ tracker: deps.inference, settings: deps.settings, pforte: deps.inferenzPforte, fetch: deps.inferenceFetch }).registerRoutes(app);
-  registerTerminalRoutes(app, deps.terminals ?? [], defaultTerminalIo());
+  registerTerminalRoutes(app, deps.terminals, defaultTerminalIo());
   fleet.registerRoutes(app, { tokens: deps.tokens, hostId, hubVersion: HUB_VERSION, ...(deps.hostLabel ? { hostLabel: deps.hostLabel } : {}) });
   {
     const tailAccess = sessionsFeature.registerWs(app, {

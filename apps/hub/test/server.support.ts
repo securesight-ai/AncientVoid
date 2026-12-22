@@ -1,5 +1,6 @@
 import { it } from "vitest";
-import { defaultSearchIo, isQmdAvailable } from "../src/features/search/index.ts";
+import { defaultSearchIo } from "../src/features/search/index.ts";
+import { isQmdAvailable } from "../src/features/search/infrastructure/qmd-search.ts";
 
 // T3.8: real HTTP routes, real `qmd`, gated the same way as
 // apps/hub/test/search.test.ts's own tests — see that file's doc

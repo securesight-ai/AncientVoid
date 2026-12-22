@@ -1,13 +1,14 @@
 /**
- * EPIC-P112 T112.34 — hier und nur hier spricht voice mit
- * node:child_process, node:fs, node:os und node:path (Homedir-Auflösung).
+ * EPIC-P112 T112.34/T112.144 — hier und nur hier spricht voice mit
+ * node:child_process, node:fs, node:os, dem globalen fetch, der Uhr und den
+ * Timern; node:path liest daneben nur whisper-client.ts (Temporärdateien).
  */
 import { execFile as execFileCb } from "node:child_process";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { promisify } from "node:util";
-import type { VoiceExecOpts, VoiceIo } from "../application/ports.ts";
+import type { Clock, Timers, VoiceExecOpts, VoiceHttp, VoiceIo } from "../application/ports.ts";
 
 const run = promisify(execFileCb);
 
@@ -32,5 +33,20 @@ export function createNodeVoiceIo(): VoiceIo {
       };
     },
     resolveHomePath: (path) => resolve(path.replace(/^~(?=\/)/, homedir())),
+  };
+}
+
+export function createNodeVoiceHttp(): VoiceHttp {
+  return (url, init) => fetch(url, init);
+}
+
+export function createSystemClock(): Clock {
+  return { nowMs: () => Date.now() };
+}
+
+export function createNodeTimers(): Timers {
+  return {
+    set: (fn, ms) => setTimeout(fn, ms),
+    clear: (handle) => clearTimeout(handle),
   };
 }

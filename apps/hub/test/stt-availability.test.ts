@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { makeSttProbe, sttHealthUrl } from "../src/features/voice/index.ts";
+import { defaultClock, makeSttProbe, sttHealthUrl } from "../src/features/voice/index.ts";
 
 /** BUG-0214: „verfügbar“ darf keine Behauptung aus der Konfiguration sein. */
 describe("Erreichbarkeit der eigenen Spracherkennung (BUG-0214)", () => {
@@ -14,9 +14,10 @@ describe("Erreichbarkeit der eigenen Spracherkennung (BUG-0214)", () => {
   it("gilt als nicht erreichbar, wenn der Dienst nicht antwortet", async () => {
     const probe = makeSttProbe({
       url: "http://127.0.0.1:9/inference",
-      fetch: (async () => {
+      http: (async () => {
         throw new TypeError("fetch failed");
       }) as typeof fetch,
+      clock: defaultClock(),
     });
     const first = await probe();
     expect(first.ok).toBe(false);
@@ -26,7 +27,8 @@ describe("Erreichbarkeit der eigenen Spracherkennung (BUG-0214)", () => {
   it("gilt als erreichbar, wenn irgendwas antwortet — auch 404 ohne /health-Pfad", async () => {
     const probe = makeSttProbe({
       url: "http://127.0.0.1:8094/inference",
-      fetch: (async () => new Response("not found", { status: 404 })) as unknown as typeof fetch,
+      http: (async () => new Response("not found", { status: 404 })) as unknown as typeof fetch,
+      clock: defaultClock(),
     });
     expect((await probe()).ok).toBe(true);
   });
@@ -35,10 +37,11 @@ describe("Erreichbarkeit der eigenen Spracherkennung (BUG-0214)", () => {
     let anrufe = 0;
     const probe = makeSttProbe({
       url: "http://127.0.0.1:9/inference",
-      fetch: (async () => {
+      http: (async () => {
         anrufe += 1;
         throw new TypeError("fetch failed");
       }) as typeof fetch,
+      clock: defaultClock(),
     }, 60_000);
     await probe();
     const zweite = await probe();

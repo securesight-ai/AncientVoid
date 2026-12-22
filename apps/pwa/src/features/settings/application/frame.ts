@@ -12,10 +12,10 @@ import type {
   ThemeStore,
   TtsPort,
   UiShell,
+  SettingsWindowTarget,
 } from "./ports.ts";
 import type { LayoutRestoreBus } from "./layout-restore.ts";
 
-type PopoutTarget = Record<string, unknown> & { kind: string };
 type PopoutResult = "opened" | "focused" | "blocked";
 type WindowGeometry = { left: number; top: number; width: number; height: number };
 type Layout = "1" | "2v" | "3v" | "2h" | "1+2" | "2x2";
@@ -29,9 +29,9 @@ type SidebarEntry = {
 };
 
 export type SettingsWindowFrame = {
-  openPopout: (target: PopoutTarget, drop?: undefined, placement?: WindowGeometry) => Promise<PopoutResult>;
-  getOpenWindows: () => Record<string, { id: string; target: PopoutTarget; lastSeen: number }>;
-  windowGeometry: (target: PopoutTarget) => WindowGeometry;
+  openPopout: (target: SettingsWindowTarget, drop?: undefined, placement?: WindowGeometry) => Promise<PopoutResult>;
+  getOpenWindows: () => Record<string, { id: string; target: SettingsWindowTarget; lastSeen: number }>;
+  windowGeometry: (target: SettingsWindowTarget) => WindowGeometry;
   parseWorkspace: (raw: string | null) => {
     layout: Layout;
     sizes?: { col?: number; row?: number; col2?: number };

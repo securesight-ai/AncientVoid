@@ -24,14 +24,13 @@ import { runProgress } from "../features/session/domain/run-progress.ts";
 import { sessionDisplay } from "../features/session/domain/display-state.ts";
 import { registerField } from "./command-context.ts";
 import { graphHash, sessionHash } from "./route.ts";
-import { targetKey, type WindowTarget } from "./windows/protocol.ts";
+import { targetKey } from "./windows/protocol.ts";
 import { useOpenWindows } from "./windows/windows.ts";
 import { remoteHost } from "../shared/session/host.ts";
 import { appHttp } from "../shared/session/http.ts";
 
 export type WireOverviewOpts = {
   registerShortcut: OverviewShell["registerShortcut"];
-  asWindowTarget: (target: Record<string, unknown> & { kind: string }) => WindowTarget;
   /** Übergabe-Modal aus der Übersicht: die Session-HTTP des Hosts (app/api.ts). */
   hostApi: (hostId: string | null | undefined) => HandoverApi;
   renderSkillSuggestions: OverviewFrame["renderSkillSuggestions"];
@@ -89,7 +88,7 @@ export function wireOverviewFeature(opts: WireOverviewOpts): OverviewFeature {
     frame: {
       renderSkillSuggestions: opts.renderSkillSuggestions,
       useOpenWindows,
-      targetKey: (t) => targetKey(opts.asWindowTarget(t)),
+      targetKey,
       openFilesRoot: opts.openFilesRoot,
       renderVcsRail: (props) => h(opts.vcs.VcsRail, props),
     },

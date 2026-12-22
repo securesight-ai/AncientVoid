@@ -5,7 +5,8 @@ import type { CliampTransport } from "./transport.ts";
 
 /**
  * EPIC-P104 (ADR-0147): die cliamp-Brücke. cliamp ist eine externe, versionierte
- * Abhängigkeit (v2-IPC, live beobachtet an cliamp 2.4.1) — der Daemon gehört cliamp,
+ * Abhängigkeit — die Brücke spricht die Namen, die 2.4.1 hatte; was der Daemon
+ * wirklich spricht (2 oder 3, BUG-0437), übersetzt der Transport. Der Daemon gehört cliamp,
  * wir beaufsichtigen ihn nur: ein Neustart mit Backoff, der zweite Fehlversuch macht
  * sichtbar. Alles Große bleibt im REST-Pfad (K5), die Ndjson-Pumpe kürzt sichtbare
  * Platzhalter statt still zu verwerfen.
@@ -73,7 +74,15 @@ export class PlayerBridge {
     this.capabilities.clear();
     for (const c of (caps as { result?: { name: string }[] }).result ?? []) this.capabilities.add(c.name);
     const device = await this.checkDevice();
-    this.statusCache = { status: "running", capabilities: [...this.capabilities], device };
+    // BUG-0437: cliamp antwortete in Protokoll 3, und „running“ ohne eine einzige Operation war das stille
+    // Bild. Meldet ein antwortendes cliamp nichts, was die Brücke kennt, sagt sie das — auch für ein Protokoll 4.
+    const leer = this.capabilities.size === 0;
+    this.statusCache = {
+      status: "running",
+      capabilities: [...this.capabilities],
+      device,
+      ...(leer ? { detail: "cliamp antwortet, meldet aber keine Operation — die Brücke kennt die Gestalt seiner Antworten nicht." } : {}),
+    };
     return this.statusCache;
   }
 
@@ -111,9 +120,13 @@ export class PlayerBridge {
     if (op === "queue.list" || op === "runtime.queue.list") args.push("--wait");
     if (Object.keys(params).length) args.push("--params", JSON.stringify(params));
     const res = await this.safeJson(args);
-    const job = (res as { job?: { state?: string; result?: unknown } } | null)?.job;
+    const job = (res as { job?: { state?: string; result?: unknown; error?: unknown } } | null)?.job;
     if (!job) return { ok: false, error: "cliamp antwortet nicht auf den Befehl." };
-    if (job.state === "failed") return { ok: false, error: `cliamp-Befehl fehlgeschlagen: ${op}` };
+    if (job.state === "failed") {
+      // Fail loud: was cliamp zum Scheitern gesagt hat, steht im Satz — nicht nur der Name.
+      const grund = fehlerText(job.error);
+      return { ok: false, error: `cliamp-Befehl fehlgeschlagen: ${op}${grund ? ` — ${grund}` : ""}` };
+    }
     return { ok: true, result: job.result ?? { state: job.state } };
   }
 
@@ -303,4 +316,11 @@ function safeJsonParse(line: string): unknown {
   } catch {
     return null;
   }
+}
+
+/** Der Fehler eines gescheiterten Auftrags: ein Text oder `{code, message}` — fehlt er, bleibt der Satz beim Namen. */
+function fehlerText(error: unknown): string {
+  if (typeof error === "string") return error;
+  if (error && typeof error === "object" && typeof (error as { message?: unknown }).message === "string") return (error as { message: string }).message;
+  return "";
 }

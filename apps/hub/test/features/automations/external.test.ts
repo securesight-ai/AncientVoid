@@ -9,7 +9,7 @@ import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import type { ExternalJobInfo } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/composition/app.ts";
-import { ExternalJobsService, workflowStatus } from "../../../src/features/automations/presentation/external-jobs.ts";
+import { ExternalJobsService, workflowStatus } from "../../../src/features/automations/application/external-jobs.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { hubAppDeps } from "../../support/hub-app-deps.ts";
@@ -66,7 +66,7 @@ describe("external jobs endpoint (EPIC-P73, ADR-0094)", () => {
       },
       bridge: { jobs: () => bridgeJobs },
       ttlMs: 60_000,
-      now: () => new Date((virtualTime += 120_000)), // je Anfrage über der TTL
+      clock: { now: () => new Date((virtualTime += 120_000)) }, // je Anfrage über der TTL
     });
     app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry: new AdapterRegistry(), auth: { tokens, enforceTailnetIdentity: false }, store, dataDir: dir, externalJobs }));
     await app.listen({ port: 0, host: "127.0.0.1" });

@@ -42,6 +42,14 @@ bezahlt sind. Kein Workflow; eine Referenz, die andere Skills anwenden.
   müssen grün bleiben.
 - ❌ Dateien über `max-lines` wachsen lassen (400 `.ts` / 300 `.tsx`;
   Composition ≤ 150, `main.ts` ≤ 200): vorher nach Schicht/Verantwortung teilen.
+- ✅ Hub-`presentation/` übersetzt nur: keine Klasse außer Fehlerklassen, kein
+  Modulzustand (N22), kein neues I/O (N23). Abläufe in `application/`, Regeln
+  in `domain/`. `application/` liest keine Prozessumgebung; sie kommt als
+  Abhängigkeit aus `composition/` (N21).
+- ✅ PWA: an den Nähten (`app/`, `presentation/`) keine Typ-Umgehung `as never`
+  / `as unknown` — Ports tragen genaue Typen (N24). `presentation/` ruft den
+  HTTP-Client nicht selbst, sondern Hooks der `application/`; wer eine
+  Komponente anfasst, zieht ihre Aktionen in einen Hook (N25, sinkt nie).
 
 ## Phasen/Prozess
 
@@ -83,13 +91,13 @@ Anti-Pattern.
 | domain | reine Regeln — kein I/O, keine Uhr |
 | application | Use Cases + Ports (`ports.ts`) |
 | infrastructure | Port-Implementierungen |
-| presentation | HTTP/WS/CLI bzw. UI-Komponenten |
+| presentation | HTTP/WS/CLI (nur Übersetzung) bzw. UI-Komponenten (rufen Hooks der application auf) |
 | Composition | bindet Ports; Features importieren sich nicht |
 
 Zwischen Features keine Importe. Frontend: Routen + Callbacks aus `app/`.
 Backend: Port beim Verbraucher, Bindung in `composition/<f>.ts`.
 `create<F>Feature(deps)` — ein Parameter, Pflichtfelder; keine
-Nachinjektion. Messlatte N1–N20 und Note 1:
+Nachinjektion. Messlatte N1–N25 und Note 1:
 [`EPIC-P112`](../../../epics/EPIC-P112-architektur-note-1.md).
 Erklärung: [`docs/architecture.md`](../../../docs/architecture.md).
 

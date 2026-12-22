@@ -25,7 +25,7 @@ export async function askTitleModel(cfg: TitleModelConfig, prompt: string, answe
   const timer = setTimeout(() => controller.abort(), cfg.timeoutMs ?? 15_000);
   try {
     const res = await hintergrundAnfrage(cfg.pforte, cfg.model, cfg.url, "titel", "Sitzungstitel", () =>
-      (cfg.fetch ?? fetch)(`${cfg.url.replace(/\/$/, "")}/chat/completions`, {
+      cfg.fetch(`${cfg.url.replace(/\/$/, "")}/chat/completions`, {
         method: "POST",
         signal: controller.signal,
         headers: { "content-type": "application/json", ...(cfg.apiKey ? { authorization: `Bearer ${cfg.apiKey}` } : {}) },
