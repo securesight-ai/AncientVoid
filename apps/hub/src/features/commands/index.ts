@@ -8,6 +8,7 @@
  */
 import type { CommandsApi } from "./application/api.ts";
 import { planCommand as planCommandMitTor } from "./application/plan.ts";
+import { transformText as transformTextMitTor } from "./application/model.ts";
 import type { ModellTor } from "./application/ports.ts";
 import { newPlanId } from "./infrastructure/ids.ts";
 
@@ -22,7 +23,7 @@ export interface CommandsPorts {
 export function createCommandsFeature(ports: CommandsPorts): CommandsApi {
   return {
     planCommand: (text, context, data, opts = {}) => planCommandMitTor(text, context, data, { ...opts, tor: ports.tor }),
-    hintergrundAnfrage: (modell, url, inhaber, warum, ausführen) => ports.tor.hintergrundAnfrage(modell, url, inhaber, warum, ausführen),
+    transformText: (model, transform, text) => transformTextMitTor(model, transform, text, ports.tor),
     newPlanId,
   };
 }

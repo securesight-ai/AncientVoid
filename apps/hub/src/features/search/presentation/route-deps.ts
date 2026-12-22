@@ -1,6 +1,6 @@
-import type { SearchIo } from "../application/ports.ts";
+import type { PeerGetJson, PeerLike, SearchIo } from "../application/ports.ts";
+import type { ProjectSearch } from "../application/api.ts";
 import type { SessionTextIndex } from "../application/session-text-index.ts";
-import type { PeerGetJson, PeerLike } from "./hub-fanout.ts";
 
 /**
  * T106.67: schmales Deps-Interface statt RouteContext (P112 N5).
@@ -12,6 +12,8 @@ export interface SearchRouteDeps {
     search?: { transcript: SessionTextIndex };
     fleet?: { peers(): PeerLike[] };
   };
+  /** qmd + lokale Dokumentsuche mit gebundenem I/O (T112.141). */
+  projectSearch: ProjectSearch;
   peerGetJson: PeerGetJson;
   projectRoots: readonly string[];
   indexingInFlight: Map<string, Promise<void>>;
