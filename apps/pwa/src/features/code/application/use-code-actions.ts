@@ -3,9 +3,6 @@ import { useCodeFrame } from "./frame-context.ts";
 import type { ActionDefinition, ActionRun } from "./ports.ts";
 import { loopbackFromOutput } from "../domain/loopback.ts";
 
-/** Überlebt das Unmounten der Kachel: sonst öffnet derselbe Lauf nach „Browser schließen“ erneut (AC-P119-3). */
-const autoOpenedRuns = new Set<string>();
-
 /** Befehle der Session laden, starten, stoppen; solange einer läuft, im Sekundentakt nachladen. */
 export function useCodeActions(sessionId: string, hostId: string | null, active: boolean) {
   const codeFrame = useCodeFrame();
@@ -43,10 +40,10 @@ export function useCodeActions(sessionId: string, hostId: string | null, active:
   useEffect(() => {
     if (!active || !local) return;
     for (const run of runs) {
-      if (run.status !== "running" || autoOpenedRuns.has(run.id)) continue;
+      if (run.status !== "running" || codeFrame.autoOpenedRuns.has(run.id)) continue;
       const url = loopbackFromOutput(run.output);
       if (!url) continue;
-      autoOpenedRuns.add(run.id);
+      codeFrame.autoOpenedRuns.add(run.id);
       if (shell.replyDraft(sessionId).trim()) continue;
       shell.openBrowser(sessionId, url);
     }

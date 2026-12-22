@@ -23,6 +23,7 @@ export function createCodeFeature(deps: CodeFeatureDeps): CodeFeature {
     api: deps.api,
     shell: deps.shell,
     openContent: deps.openContent,
+    autoOpenedRuns: new Set(),
   };
   const Provider = ({ children }: { children?: ComponentChildren }) => h(CodeFrameContext.Provider, { value: frame }, children) as VNode;
   return { CodePane, Provider, frame };
