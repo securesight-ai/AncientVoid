@@ -1,41 +1,10 @@
-import { useState } from "preact/hooks";
 import type { MockupScreen } from "@ancientvoid/contracts";
-import { useMockupsFrame } from "../application/frame-context.ts";
-import { addNote, notesPrompt } from "../domain/model.ts";
-import type { MockupNote } from "../domain/model.ts";
-import { message } from "../application/message.ts";
+import { useMockupNotes } from "../application/use-mockup-notes.ts";
 import { tMockups } from "../i18n.ts";
 
 /** Anmerkungen sammeln, Vorschau des Sendetextes zeigen, an die verknüpfte Session schicken. */
 export function NotesPanel({ setId, title, session, screen, variant, width }: { setId: string; title: string; session: string | null; screen: MockupScreen; variant: string; width: number }) {
-  const mockupsFrame = useMockupsFrame();
-  const [notes, setNotes] = useState<MockupNote[]>([]);
-  const [draft, setDraft] = useState("");
-  const [status, setStatus] = useState("");
-  const [busy, setBusy] = useState(false);
-  const prompt = notesPrompt(setId, title, notes);
-
-  const add = (): void => {
-    setNotes((cur) => addNote(cur, { screenId: screen.id, screenTitle: screen.title, variant, width, text: draft }));
-    setDraft("");
-    setStatus("");
-  };
-  const send = (): void => {
-    if (!session) return;
-    setBusy(true);
-    mockupsFrame
-      .sendPrompt(session, prompt)
-      .then((ack) => {
-        if (ack.ok === false) throw new Error(ack.detail ?? "abgelehnt");
-        setNotes([]);
-        setStatus(tMockups("mockups.notes_sent"));
-      })
-      .catch((e: unknown) => setStatus(tMockups("mockups.notes_error", { error: message(e) })))
-      .finally(() => setBusy(false));
-  };
-  const copy = (): void => {
-    mockupsFrame.device.copy(prompt);
-  };
+  const { notes, draft, setDraft, status, busy, prompt, add, remove, send, copy } = useMockupNotes(setId, title, session, screen, variant, width);
 
   return (
     <section class="mk-notes" data-testid="mk-notes" aria-label={tMockups("mockups.notes")}>
@@ -59,7 +28,7 @@ export function NotesPanel({ setId, title, session, screen, variant, width }: { 
                 <span>
                   <em>{tMockups("mockups.note_context", { screen: n.screenTitle, variant: n.variant.toUpperCase(), width: n.width })}</em> — {n.text}
                 </span>
-                <button type="button" class="mk-chip" aria-label={tMockups("mockups.note_remove")} onClick={() => setNotes(notes.filter((_, k) => k !== i))}>
+                <button type="button" class="mk-chip" aria-label={tMockups("mockups.note_remove")} onClick={() => remove(i)}>
                   ×
                 </button>
               </li>

@@ -2,6 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import type { ComponentSearchResult, DesignPlan, MockupSetSummary, MockupWorktree } from "@ancientvoid/contracts";
 import { useMockupsFrame } from "./frame-context.ts";
 import { message } from "./message.ts";
+import { tMockups } from "../i18n.ts";
 import { mockupTarget, readCheckReport } from "../domain/model.ts";
 import type { CheckReport } from "../domain/model.ts";
 
@@ -108,11 +109,22 @@ export function useMockupSet(
   return { plan, report, problem };
 }
 
-/** Die gewählte Variante eines Screens als Entscheidung festhalten; wirft bei Ablehnung. */
-export function useMockupDecide(): (setId: string, project: string, screenId: string, variant: string) => Promise<unknown> {
+/** Die gewählte Variante eines Screens als Entscheidung festhalten; `note` trägt Erfolg oder Ablehnung,
+ * `onSaved` läuft nach dem Speichern (die Ansicht lädt den Satz neu). */
+export function useMockupDecide(onSaved: () => void) {
   const { api } = useMockupsFrame();
-  return (setId, project, screenId, variant) =>
-    api.mockupDecide(setId, mockupTarget(project), { variants: { [screenId]: variant } });
+  const [note, setNote] = useState("");
+  const decide = (setId: string, project: string, screenId: string, variant: string): void => {
+    setNote("");
+    api
+      .mockupDecide(setId, mockupTarget(project), { variants: { [screenId]: variant } })
+      .then(() => {
+        setNote(tMockups("mockups.decide_saved"));
+        onSaved();
+      })
+      .catch((e: unknown) => setNote(tMockups("mockups.decide_error", { error: message(e) })));
+  };
+  return { note, decide };
 }
 
 /** Komponentensuche eines Projekts. */
