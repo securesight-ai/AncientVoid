@@ -12,7 +12,7 @@ type Api = Pick<NewSessionClient, "customModels" | "addCustomModel" | "removeCus
  * einen Provider in pi's models.json — der Schlüssel steht als $UMGEBUNGSVARIABLE, nie im Klartext
  * im Hub.
  */
-export function CustomModelDialog({ adapter, canEndpoint, api, onClose, onChanged }: { adapter: string; canEndpoint: boolean; api: Api; onClose: () => void; onChanged: (pick?: string) => void }) {
+export function CustomModelDialog({ adapter, canEndpoint, hub, onClose, onChanged }: { adapter: string; canEndpoint: boolean; hub: Api; onClose: () => void; onChanged: (pick?: string) => void }) {
   const [tab, setTab] = useState<"model" | "endpoint">("model");
   const [items, setItems] = useState<CustomModel[]>([]);
   const [busy, setBusy] = useState(false);
@@ -32,7 +32,7 @@ export function CustomModelDialog({ adapter, canEndpoint, api, onClose, onChange
   const [reasoning, setReasoning] = useState(false);
   const [replace, setReplace] = useState(false);
 
-  const reload = () => api.customModels().then((r) => setItems(r.items)).catch(() => undefined);
+  const reload = () => hub.customModels().then((r) => setItems(r.items)).catch(() => undefined);
   useEffect(() => void reload(), []);
 
   const run = async (work: () => Promise<void>) => {
@@ -50,7 +50,7 @@ export function CustomModelDialog({ adapter, canEndpoint, api, onClose, onChange
 
   const saveModel = () =>
     run(async () => {
-      await api.addCustomModel({ id: id.trim(), ...(label.trim() ? { label: label.trim() } : {}), adapters: everywhere ? [] : [adapter] });
+      await hub.addCustomModel({ id: id.trim(), ...(label.trim() ? { label: label.trim() } : {}), adapters: everywhere ? [] : [adapter] });
       onChanged(id.trim());
       setId("");
       setLabel("");
@@ -61,7 +61,7 @@ export function CustomModelDialog({ adapter, canEndpoint, api, onClose, onChange
   const saveEndpoint = () =>
     run(async () => {
       const ctx = Number(context);
-      const res = await api.addPiProvider(adapter, {
+      const res = await hub.addPiProvider(adapter, {
         name: name.trim(),
         baseUrl: baseUrl.trim(),
         api: apiKind,
@@ -175,7 +175,7 @@ export function CustomModelDialog({ adapter, canEndpoint, api, onClose, onChange
                   {m.id}
                   <span class="dim"> {m.adapters.length === 0 ? tNewSession("newsession.all_paren") : `(${m.adapters.join(", ")})`}</span>
                 </span>
-                <Button aria-label={tNewSession("newsession.remove_entry", { "id": m.id })} disabled={busy} onClick={() => void run(async () => (await api.removeCustomModel(m.id), onChanged(), reload()))}>
+                <Button aria-label={tNewSession("newsession.remove_entry", { "id": m.id })} disabled={busy} onClick={() => void run(async () => (await hub.removeCustomModel(m.id), onChanged(), reload()))}>
                   ✕
                 </Button>
               </div>

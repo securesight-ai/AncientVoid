@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import type { NewSessionClient, NewSessionModel } from "../application/ports.ts";
+import type { NewSessionClient, NewSessionModel } from "./ports.ts";
 
 /** ADR-0018/0060: Modellkatalog des Harness, inklusive eigener Modelle. */
 export function useModelCatalog(api: NewSessionClient, adapter: string, modelChoice: boolean) {

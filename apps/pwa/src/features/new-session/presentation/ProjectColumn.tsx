@@ -1,6 +1,6 @@
 import { t } from "../../../shared/i18n/index.ts";
 import type { NewSessionHost } from "../application/ports.ts";
-import type { useProjects } from "./use-projects.ts";
+import type { useProjects } from "../application/use-projects.ts";
 import { groupProjects, projectLabel } from "../application/project-groups.ts";
 import type { NewSessionProject } from "../application/ports.ts";
 import { tNewSession } from "../i18n.ts";

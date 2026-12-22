@@ -15,7 +15,7 @@ interface Api {
  * getrennt (eigenes Feld darunter) und wird hier ausdrücklich nicht versprochen.
  */
 export function WorkplaceChoice({
-  api,
+  hub,
   project,
   mode,
   onMode,
@@ -25,7 +25,7 @@ export function WorkplaceChoice({
   onConfirmShared,
   onBlockedChange,
 }: {
-  api: Api;
+  hub: Api;
   project: string;
   mode: WorkplaceMode;
   onMode: (mode: WorkplaceMode) => void;
@@ -45,7 +45,7 @@ export function WorkplaceChoice({
     setFailure("");
     if (!project) return;
     let alive = true;
-    api
+    hub
       .workspacePreview(project)
       .then((p) => {
         if (!alive) return;
@@ -57,7 +57,7 @@ export function WorkplaceChoice({
     return () => {
       alive = false;
     };
-  }, [project, api]);
+  }, [project, hub]);
 
   const direct = mode === "direct";
   const dirty = preview?.dirty ?? [];
