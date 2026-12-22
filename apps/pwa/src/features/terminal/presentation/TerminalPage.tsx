@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import type { Terminal } from "@xterm/xterm";
 import type { FitAddon } from "@xterm/addon-fit";
 import { SearchAddon } from "@xterm/addon-search";
-import type { TerminalTarget } from "@ancientvoid/contracts";
 import { Button, EmptyState } from "../../../shared/ui/index.ts";
 import { useTerminalFrame } from "../application/frame-context.ts";
 import type { TerminalStream } from "../application/ports.ts";
 import { TerminalKeys } from "./TerminalKeys.tsx";
 import { TerminalSearch } from "./TerminalSearch.tsx";
 import { TerminalToolbar } from "./TerminalToolbar.tsx";
+import { useTerminalTargets } from "../application/use-terminal-targets.ts";
 import { useTerminalConnection } from "../application/use-terminal-connection.ts";
 import { useXterm } from "./use-xterm.ts";
 import { tTerminal } from "../i18n.ts";
@@ -20,7 +20,6 @@ import { tTerminal } from "../i18n.ts";
 export function TerminalPage() {
   const terminalFrame = useTerminalFrame();
   const ports = terminalFrame;
-  const [targets, setTargets] = useState<TerminalTarget[] | null>(null);
   const [selected, setSelected] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
   const [hasSelection, setHasSelection] = useState(false);
@@ -59,28 +58,7 @@ export function TerminalPage() {
     },
   });
 
-  useEffect(() => {
-    let alive = true;
-    void ports.api.terminals()
-      .then((list) => {
-        if (!alive) return;
-        setTargets(list.terminals);
-        const last = ports.last.read();
-        const resume = last && list.terminals.some((t) => t.id === last.target) ? last : null;
-        if (resume) {
-          setSelected(resume.target);
-          void connectRef.current(resume.target);
-        } else if (list.terminals[0]) setSelected(list.terminals[0].id);
-      })
-      .catch((err: unknown) => {
-        if (!alive) return;
-        setTargets([]);
-        setError(err instanceof Error ? err.message : "Liste nicht ladbar");
-      });
-    return () => {
-      alive = false;
-    };
-  }, []);
+  const targets = useTerminalTargets({ setSelected, setError, connectRef });
 
   useXterm({ hostRef, pageRef, termRef, searchRef, fitRef, wsRef, selectModeRef, clipRef }, setHasSelection, setScrolledBack);
 

@@ -3,6 +3,7 @@ import { useEffect, useState } from "preact/hooks";
 import { Button, Card } from "../../../shared/ui/index.ts";
 import { useOverviewFrame } from "../application/frame-context.ts";
 import type { OverviewSession } from "../application/ports.ts";
+import { useStartProbe } from "../application/use-start-probe.ts";
 import { tOverview } from "../i18n.ts";
 
 /**
@@ -10,27 +11,8 @@ import { tOverview } from "../i18n.ts";
  */
 export function StartGuide({ probeAvailable, onOpen }: { probeAvailable: boolean; onOpen: (session: OverviewSession) => void }) {
   const overviewFrame = useOverviewFrame();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const { busy, error, startProbe } = useStartProbe(onOpen);
   useEffect(() => overviewFrame.firstRun.arm(), []);
-
-  const startProbe = async () => {
-    setBusy(true);
-    setError("");
-    try {
-      const { projects } = await overviewFrame.api.projects();
-      const project = projects[0]?.path;
-      if (!project) {
-        setError(tOverview("overview.no_project"));
-        return;
-      }
-      onOpen(await overviewFrame.api.createSession({ adapter: "dummy", project }));
-    } catch (err) {
-      setError(err instanceof Error ? tOverview("overview.probe_failed_detail", { message: err.message }) : tOverview("overview.probe_failed"));
-    } finally {
-      setBusy(false);
-    }
-  };
 
   return (
     <Card aria-label={t("common.first_steps")}>
