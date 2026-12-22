@@ -57,6 +57,25 @@ export function packContracts({ repoRoot = ".", version, out }) {
   } finally { rmSync(tmp, { recursive: true, force: true }); }
 }
 
+/**
+ * Hub-Paket: Quelle aus `git archive` + gebaute PWA (`apps/pwa/dist`) + `release.json` (Stand ohne `.git`, vom Hub gelesen).
+ * Byte-gleich bei jedem Bau: sortierte Einträge, fester Zeitstempel (Commit), feste Besitzer und Rechte, `gzip -n`.
+ */
+export function packHub({ repoRoot = ".", sha, version, builtAt, pwaDir }) {
+  const tmp = mkdtempSync(join(tmpdir(), "av-hub-"));
+  try {
+    const stage = join(tmp, "stage");
+    mkdirSync(stage, { recursive: true });
+    const src = execFileSync("git", ["archive", "--format=tar", "--prefix=ancientvoid/", "HEAD"], { cwd: repoRoot, maxBuffer: 1 << 30 });
+    execFileSync("tar", ["-x", "-C", stage], { input: src, maxBuffer: 1 << 30 });
+    writeFileSync(join(stage, "ancientvoid", "release.json"), JSON.stringify({ sha, version, dirty: false, builtAt }, null, 2) + "\n");
+    cpSync(pwaDir, join(stage, "ancientvoid", "apps/pwa/dist"), { recursive: true });
+    const epoch = Math.floor(new Date(builtAt).getTime() / 1000);
+    const tar = execFileSync("tar", ["--sort=name", `--mtime=@${epoch}`, "--owner=0", "--group=0", "--numeric-owner", "--mode=u+rw,go=u-w", "--format=gnu", "-C", stage, "-cf", "-", "ancientvoid"], { maxBuffer: 1 << 30 });
+    return execFileSync("gzip", ["-n", "-9"], { input: tar, maxBuffer: 1 << 30 });
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
+}
+
 const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], ...opts });
 
 function main() {
@@ -75,8 +94,7 @@ function main() {
     mkdirSync(join(out, "pwa"), { recursive: true });
     cpSync(trees[0].dir, join(out, "pwa"), { recursive: true });
     const hubFile = `ancientvoid-hub-${sha.slice(0, 12)}.tar.gz`;
-    const tar = execFileSync("git", ["archive", "--format=tar", "--prefix=ancientvoid/", "HEAD"], { maxBuffer: 1 << 30 });
-    const gz = execFileSync("gzip", ["-n", "-9"], { input: tar, maxBuffer: 1 << 30 }); // -n: kein Zeitstempel im Kopf
+    const gz = packHub({ sha, version, builtAt, pwaDir: trees[0].dir });
     writeFileSync(join(out, hubFile), gz);
     const contractsPackage = packContracts({ version, out });
     writeFileSync(join(out, "manifest.json"), buildManifest({ contractsPackage, sha, version, builtAt, pwaFiles: trees[0].files, hub: { file: hubFile, sha256: sha256(gz) }, contracts: contractFacts((p) => readFileSync(p)) }));

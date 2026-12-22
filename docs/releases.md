@@ -54,6 +54,10 @@ Passt ein Paar nicht, wechselt kein Zeiger — auch wenn die Einzelbauten grün 
 
 Die Artefakte bleiben 30 Tage. Ist `release-<sha>` abgelaufen, wird nicht neu gebaut: `beta` mit demselben Commit wiederholen.
 
+## Hub-Paket
+
+`ancientvoid-hub-<sha12>.tar.gz` ist selbsttragend: Quelle (`git archive`), gebaute PWA unter `apps/pwa/dist` und `release.json` (`sha`, `version`, `dirty`, `builtAt`). Entpacken, `npm ci`, `node apps/hub/src/main.ts` — `/api/health` zeigt `deployment.runtimeSha` und `pwaSha` auch ohne `.git`. Das Paket ist byte-gleich bei jedem Bau (sortierte Einträge, Commit-Zeit, feste Besitzer und Rechte).
+
 ## Verträge als Datei
 
 Jedes Artefakt enthält `ancientvoid-contracts-<version>.tgz` (`@ancientvoid/contracts`, nur `src/`, byte-gleich bei jedem Bau; im Manifest als `contractsPackage`). Das stable-Release hängt es an. VoidWarden stellt seine Abhängigkeit vom Nachbar-Checkout (`file:../AncientVoid/…`) auf diese Release-Datei um, sobald ein Release sie trägt (ab dem nächsten nach `v1.0.0`).

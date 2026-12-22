@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { buildManifest, contractFacts, diffTrees, hashTree } from "./artifact.mjs";
+import { buildManifest, contractFacts, diffTrees, hashTree, sha256 } from "./artifact.mjs";
 
 const root = mkdtempSync(join(tmpdir(), "artifact-test-"));
 afterAll(() => rmSync(root, { recursive: true, force: true }));
@@ -54,5 +54,26 @@ describe("contracts-Tarball (EPIC-P116 T116.8)", () => {
     const input = { sha: "a".repeat(40), version: "1.0.0", builtAt: "2026-12-22T00:00:00.000Z", pwaFiles: {}, hub: { file: "h", sha256: "x" }, contracts: {} };
     expect(buildManifest(input)).not.toContain("contractsPackage");
     expect(buildManifest({ ...input, contractsPackage: { file: "c.tgz", sha256: "y" } })).toContain('"contractsPackage"');
+  });
+});
+
+describe("Hub-Paket mit Stand und PWA (EPIC-P116)", () => {
+  it("trägt release.json und die PWA und ist byte-gleich bei jedem Bau", async () => {
+    const { packHub } = await import("./artifact.mjs");
+    const { execFileSync } = await import("node:child_process");
+    const repo = join(root, "repo"); mkdirSync(repo, { recursive: true });
+    const git = (...a) => execFileSync("git", a, { cwd: repo, encoding: "utf8" });
+    git("init", "-q"); writeFileSync(join(repo, "package.json"), "{}\n"); git("add", "."); git("-c", "user.name=t", "-c", "user.email=t@x.invalid", "commit", "-qm", "x");
+    const pwa = tree("pwa-in", { "index.html": "<html>", "assets/a.js": "1" });
+    const input = { repoRoot: repo, sha: "d".repeat(40), version: "1.2.3", builtAt: "2026-12-22T00:00:00.000Z", pwaDir: pwa };
+    const a = packHub(input);
+    const old = process.umask(0o002); // andere Rechtemaske darf nichts ändern
+    let b; try { b = packHub(input); } finally { process.umask(old); }
+    expect(sha256(a)).toBe(sha256(b));
+    writeFileSync(join(root, "p.tgz"), a);
+    const list = execFileSync("tar", ["-tzf", join(root, "p.tgz")], { encoding: "utf8" }).split("\n");
+    expect(list).toEqual(expect.arrayContaining(["ancientvoid/release.json", "ancientvoid/apps/pwa/dist/index.html", "ancientvoid/package.json"]));
+    const rel = JSON.parse(execFileSync("tar", ["-xzOf", join(root, "p.tgz"), "ancientvoid/release.json"], { encoding: "utf8" }));
+    expect(rel).toMatchObject({ sha: "d".repeat(40), version: "1.2.3", dirty: false });
   });
 });

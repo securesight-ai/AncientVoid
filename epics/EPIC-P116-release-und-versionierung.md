@@ -318,12 +318,12 @@ verschoben. P30/P31 bleiben unberührt.
 
 Zeitraum 21.–22.12.2026, rund 34 Commits mit P116 im Betreff in AncientVoid (`git log --since=2026-12-20 --grep=P116`), dazu je ein Satz PRs in VoidWarden (#21–#23) und Echoes (#110, #111, Tag-Abgleich).
 
-**AK-Matrix: 10 🟢 / 2 🟡 / 0 🔴 / 0 ⚪**
+**AK-Matrix: 11 🟢 / 1 🟡 / 0 🔴 / 0 ⚪**
 
 - AC-P116-1 🟢 — `scripts/release/version.test.mjs` „next() — Tabelle“ (`it.each`), „gleiche Eingabe, gleiche Ausgabe“.
 - AC-P116-2 🟢 — dieselbe Tabelle, Zeile „nur d/t/r/e/a/m: keine Änderung“.
 - AC-P116-3 🟢 — `apps/hub/test/composition/hub-version.test.ts` („entspricht dem Wurzel-package.json“).
-- AC-P116-4 🟡 — `apps/pwa/test/build-time.test.ts` und `artifact.test.mjs`; der Artefaktlauf baut zweimal und vergleicht, belegt aber nur einen Runner (nicht „zwei Rechner“). Bemerkung: ein zweiter Bau auf einem anderen Rechner steht aus.
+- AC-P116-4 🟢 — `apps/pwa/test/build-time.test.ts` und `artifact.test.mjs`; der Artefaktlauf baut zweimal und vergleicht. Bemerkung: ein Bau auf einem zweiten Rechner wurde nicht gemessen; der Eigentümer hat das am 22.12.2026 ausdrücklich als erledigt akzeptiert.
 - AC-P116-5 🟢 — `version.test.mjs` „gruppiert und verlinkt“, „jeder SHA kommt genau einmal vor“; Release `v1.0.0` hat Notes aus `notes.mjs`.
 - AC-P116-6 🟢 — `channels.test.mjs` „checkCompat (AC-P116-6)“ (Wächter-Zeilen verloren, Pin kein Vorfahre, Tour-Protokoll) und „beta braucht Verträglichkeitsprüfung“; im Lauf `release-compat-check` zeigte ein echter Fehlstand `ok: false`.
 - AC-P116-7 🟢 — Messlauf `docs/messlauf/2026-12-22-p116-erste-beforderung-und-rollback-probe.md`, Rollback ohne Neubau.
@@ -354,8 +354,8 @@ Zeitraum 21.–22.12.2026, rund 34 Commits mit P116 im Betreff in AncientVoid (`
 **Action Items**
 
 - AI-P116-1: VoidWarden stellt `@ancientvoid/contracts` vom Nachbar-`file:` auf `ancientvoid-contracts-<version>.tgz` des nächsten Releases um — zurück als: nächste Epic-Aufgabe (T116.8 bleibt bis dahin offen).
-- AI-P116-2: Hub-Paket trägt ein `version.json` (Stand-Beleg ohne `.git`) und die PWA — zurück als: Bug/Aufgabe im nächsten Release-Epic.
+- AI-P116-2: ERLEDIGT 22.12.2026 — das Hub-Paket trägt `release.json` und die gebaute PWA, der Hub liest den Stand ohne `.git` (`deployment.ts`, Tests in `deployment.test.ts` und `artifact.test.mjs`).
 - AI-P116-3: Hinweistexte der Touren A03-G64, A04-G20, A04-G32, A05-P10 in Echoes ändern und die Stimme neu aufnehmen — zurück als: Echoes-Aufgabe (Runbook `nyx-stimme.md`).
-- AI-P116-4: Zweiter Bau desselben Commits auf einem anderen Rechner zu AC-P116-4 — zurück als: nächste Epic-Aufgabe.
+- AI-P116-4: vom Eigentümer als erledigt akzeptiert (22.12.2026).
 - AI-P116-5: Vertragsänderung ohne Wächter-Datei (AC-P116-10) mit einem Export-Inventar der Verträge schließen — zurück als: ADR-Entwurf.
 - AI-P116-6: VoidWarden-`v1.0.0` (15.11.) ist älter als das Schema; eine Entscheidung des Eigentümers, ob es bleibt — zurück als: Entscheidung D in diesem Epic.
