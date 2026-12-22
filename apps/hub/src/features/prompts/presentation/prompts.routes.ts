@@ -131,7 +131,7 @@ export function registerPromptsRoutes(app: FastifyInstance, deps: PromptsRouteDe
         url: assistantModel.url,
         model: assistantModel.model,
         ...(assistantModel.apiKey ? { apiKey: assistantModel.apiKey } : {}),
-        ...(assistantModel.fetch ? { fetch: assistantModel.fetch } : {}),
+        fetch: assistantModel.fetch,
       }
     : undefined;
   const registrationOf = (adapter: string) => {

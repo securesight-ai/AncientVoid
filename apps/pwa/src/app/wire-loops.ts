@@ -9,15 +9,11 @@ import type { SessionLoopsKit } from "../features/session/application/frame.ts";
 
 export const loopsFeature = createLoopsFeature({ http: appHttp, catalogFor: hostApi });
 
-type PanelProps = Parameters<typeof loopsFeature.LoopPanel>[0];
-type LoopView = PanelProps["view"];
-
-/** Die Session kennt nur den Ausschnitt der Loop-Sicht, den sie selbst liest; hier ist die volle wieder da. */
 export function wireLoopsFeature(): SessionLoopsKit {
   return {
     deriveLoopView: loopsFeature.deriveLoopView,
-    loopPaused: (view, status) => loopsFeature.loopPaused(view as LoopView, status),
-    LoopBadge: (props) => h(loopsFeature.LoopBadge, { ...props, view: props.view as LoopView }),
-    LoopPanel: (props) => h(loopsFeature.LoopPanel, props as PanelProps),
+    loopPaused: loopsFeature.loopPaused,
+    LoopBadge: (props) => h(loopsFeature.LoopBadge, props),
+    LoopPanel: (props) => h(loopsFeature.LoopPanel, props),
   };
 }

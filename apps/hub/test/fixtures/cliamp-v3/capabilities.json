@@ -1,0 +1,1187 @@
+{
+  "protocol": 3,
+  "app": "cliamp",
+  "version": "v3.1.0",
+  "mode": "headless",
+  "methods": [
+    {
+      "name": "app.quit",
+      "description": "Save the resume position and quit cliamp.",
+      "params": null
+    },
+    {
+      "name": "capabilities",
+      "description": "List the methods, the event topics and the version of the server.",
+      "params": null
+    },
+    {
+      "name": "device.list",
+      "description": "List the audio output devices.",
+      "params": null,
+      "long": true
+    },
+    {
+      "name": "device.set",
+      "description": "Switch the audio output device and save it in the config.",
+      "params": [
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "description": "Name of the device, from device.list."
+        }
+      ],
+      "returns_state": true,
+      "long": true
+    },
+    {
+      "name": "eq.band",
+      "description": "Set the gain of one band. The equalizer then uses the Custom preset.",
+      "params": [
+        {
+          "name": "band",
+          "type": "integer",
+          "required": true,
+          "description": "Band from 0 to 9.",
+          "min": 0,
+          "max": 9
+        },
+        {
+          "name": "gain",
+          "type": "number",
+          "required": true,
+          "description": "Gain in dB.",
+          "min": -12,
+          "max": 12
+        }
+      ],
+      "returns_state": true
+    },
+    {
+      "name": "eq.get",
+      "description": "Read the equalizer, its band frequencies and its presets.",
+      "params": null
+    },
+    {
+      "name": "eq.set",
+      "description": "Select a preset, or set the gain of all 10 bands.",
+      "params": [
+        {
+          "name": "preset",
+          "type": "string",
+          "description": "Name of a preset from eq.get, or Custom for the saved custom curve."
+        },
+        {
+          "name": "bands",
+          "type": "number[]",
+          "description": "Gain of each band in dB, from -12 to 12.",
+          "min": -12,
+          "max": 12,
+          "items": 10
+        }
+      ],
+      "one_of": [
+        "preset",
+        "bands"
+      ],
+      "returns_state": true
+    },
+    {
+      "name": "events.subscribe",
+      "description": "Add topics to the event stream of this connection. The retained event of each new topic follows the response.",
+      "params": [
+        {
+          "name": "topics",
+          "type": "string[]",
+          "required": true,
+          "description": "Topics such as state, player, queue, settings, job or plugin.\u003cid\u003e.\u003ctopic\u003e.",
+          "max_items": 32
+        }
+      ]
+    },
+    {
+      "name": "events.unsubscribe",
+      "description": "Remove topics from the event stream of this connection. Without topics, remove all.",
+      "params": [
+        {
+          "name": "topics",
+          "type": "string[]",
+          "description": "Topics to remove.",
+          "max_items": 32
+        }
+      ]
+    },
+    {
+      "name": "history.clear",
+      "description": "Remove all entries from the history.",
+      "params": null,
+      "long": true
+    },
+    {
+      "name": "history.list",
+      "description": "List the tracks that played, the newest first.",
+      "params": [
+        {
+          "name": "limit",
+          "type": "integer",
+          "description": "Most entries. The default is 50.",
+          "min": 1,
+          "max": 500
+        }
+      ],
+      "long": true
+    },
+    {
+      "name": "job.cancel",
+      "description": "Cancel a job that has not ended.",
+      "params": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "ID of the job."
+        }
+      ]
+    },
+    {
+      "name": "job.get",
+      "description": "Read a job.",
+      "params": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "ID of the job."
+        }
+      ]
+    },
+    {
+      "name": "job.list",
+      "description": "List the jobs that the server keeps, the newest first.",
+      "params": null
+    },
+    {
+      "name": "job.wait",
+      "description": "Wait until a job ends or the timeout passes, then read the job.",
+      "params": [
+        {
+          "name": "id",
+          "type": "string",
+          "required": true,
+          "description": "ID of the job."
+        },
+        {
+          "name": "timeout",
+          "type": "number",
+          "description": "Most seconds to wait. The default is 30.",
+          "min": 0,
+          "max": 600
+        }
+      ],
+      "long": true
+    },
+    {
+      "name": "lyrics.get",
+      "description": "Find the lyrics of the track that plays.",
+      "params": null,
+      "long": true
+    },
+    {
+      "name": "player.mono",
+      "description": "Turn mono output on or off.",
+      "params": [
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "description": "true turns it on and false turns it off. Without it the method toggles."
+        }
+      ],
+      "returns_state": true
+    },
+    {
+      "name": "player.mute",
+      "description": "Mute or unmute the output.",
+      "params": [
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "description": "true turns it on and false turns it off. Without it the method toggles."
+        }
+      ],
+      "returns_state": true
+    },
+    {
+      "name": "player.next",
+      "description": "Play the next track.",
+      "params": null,
+      "returns_state": true
+    },
+    {
+      "name": "player.pause",
+      "description": "Pause playback.",
+      "params": null,
+      "returns_state": true
+    },
+    {
+      "name": "player.play",
+      "description": "Start or resume playback.",
+      "params": null,
+      "returns_state": true
+    },
+    {
+      "name": "player.prev",
+      "description": "Play the previous track, or restart the track after its first seconds.",
+      "params": null,
+      "returns_state": true
+    },
+    {
+      "name": "player.seek",
+      "description": "Seek in the track that plays.",
+      "params": [
+        {
+          "name": "position",
+          "type": "number",
+          "description": "Position in seconds from the start.",
+          "min": 0,
+          "max": 9223372036
+        },
+        {
+          "name": "delta",
+          "type": "number",
+          "description": "Seconds to move forward, or back when negative.",
+          "min": -9223372036,
+          "max": 9223372036
+        },
+        {
+          "name": "percent",
+          "type": "number",
+          "description": "Position as a percent of the duration.",
+          "min": 0,
+          "max": 100
+        }
+      ],
+      "one_of": [
+        "position",
+        "delta",
+        "percent"
+      ],
+      "returns_state": true
+    },
+    {
+      "name": "player.speed",
+      "description": "Set or change the playback speed.",
+      "params": [
+        {
+          "name": "ratio",
+          "type": "number",
+          "description": "Speed ratio. 1 is normal speed.",
+          "min": 0.25,
+          "max": 2
+        },
+        {
+          "name": "delta",
+          "type": "number",
+          "description": "Ratio to add, or to remove when negative.",
+          "min": -2,
+          "max": 2
+        }
+      ],
+      "one_of": [
+        "ratio",
+        "delta"
+      ],
+      "returns_state": true
+    },
+    {
+      "name": "player.stop",
+      "description": "Stop playback.",
+      "params": null,
+      "returns_state": true
+    },
+    {
+      "name": "player.toggle",
+      "description": "Pause or resume playback.",
+      "params": null,
+      "returns_state": true
+    },
+    {
+      "name": "player.volume",
+      "description": "Set or change the volume. This also unmutes.",
+      "params": [
+        {
+          "name": "db",
+          "type": "number",
+          "description": "Volume in dB. The player keeps it from the configured floor to +6.",
+          "min": -90,
+          "max": 6
+        },
+        {
+          "name": "delta",
+          "type": "number",
+          "description": "dB to add, or to remove when negative.",
+          "min": -96,
+          "max": 96
+        }
+      ],
+      "one_of": [
+        "db",
+        "delta"
+      ],
+      "returns_state": true
+    },
+    {
+      "name": "playlist.add",
+      "description": "Add tracks to a saved playlist. A track that the playlist has is skipped.",
+      "params": [
+        {
+          "name": "provider",
+          "type": "string",
+          "description": "Key of a provider that can save playlists. The default is local."
+        },
+        {
+          "name": "playlist",
+          "type": "string",
+          "required": true,
+          "description": "ID of the playlist."
+        },
+        {
+          "name": "tracks",
+          "type": "track[]",
+          "required": true,
+          "description": "The tracks."
+        }
+      ],
+      "long": true
+    },
+    {
+      "name": "playlist.create",
+      "description": "Create a saved playlist.",
+      "params": [
+        {
+          "name": "provider",
+          "type": "string",
+          "description": "Key of a provider that can save playlists. The default is local."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "description": "Name of the playlist."
+        }
+      ],
+      "long": true
+    },
+    {
+      "name": "playlist.delete",
+      "description": "Delete a saved playlist.",
+      "params": [
+        {
+          "name": "provider",
+          "type": "string",
+          "description": "Key of a provider that can save playlists. The default is local."
+        },
+        {
+          "name": "playlist",
+          "type": "string",
+          "required": true,
+          "description": "ID of the playlist."
+        }
+      ],
+      "long": true
+    },
+    {
+      "name": "playlist.remove",
+      "description": "Remove the track at an index of a saved playlist.",
+      "params": [
+        {
+          "name": "provider",
+          "type": "string",
+          "description": "Key of a provider that can save playlists. The default is local."
+        },
+        {
+          "name": "playlist",
+          "type": "string",
+          "required": true,
+          "description": "ID of the playlist."
+        },
+        {
+          "name": "index",
+          "type": "integer",
+          "required": true,
+          "description": "Index in the playlist, from 0.",
+          "min": 0
+        }
+      ],
+      "long": true
+    },
+    {
+      "name": "playlist.rename",
+      "description": "Rename a saved playlist.",
+      "params": [
+        {
+          "name": "provider",
+          "type": "string",
+          "description": "Key of a provider that can save playlists. The default is local."
+        },
+        {
+          "name": "playlist",
+          "type": "string",
+          "required": true,
+          "description": "ID of the playlist."
+        },
+        {
+          "name": "name",
+          "type": "string",
+          "required": true,
+          "description": "New name."
+        }
+      ],
+      "long": true
+    },
+    {
+      "name": "playlist.replace",
+      "description": "Replace the tracks of a saved playlist, in order.",
+      "params": [
+        {
+          "name": "provider",
+          "type": "string",
+          "description": "Key of a provider that can save playlists. The default is local."
+        },
+        {
+          "name": "playlist",
+          "type": "string",
+          "required": true,
+          "description": "ID of the playlist."
+        },
+        {
+          "name": "tracks",
+          "type": "track[]",
+          "required": true,
+          "description": "The tracks."
+        }
+      ],
+      "long": true
+    },
+    {
+      "name": "playnext.add",
+      "description": "Add a track of the queue to the end of the play-next order.",
+      "params": [
+        {
+          "name": "index",
+          "type": "integer",
+          "required": true,
+          "description": "Index of the track in the queue, from 0.",
+          "min": 0
+        },
+        {
+          "name": "if_revision",
+          "type": "integer",
+          "description": "Refuse the edit with conflict when the queue revision is not this value.",
+          "min": 0
+        }
+      ],
+      "returns_state": true
+    },
+    {
+      "name": "playnext.clear",
+      "description": "Remove all entries from the play-next order.",
+      "params": [
+        {
+          "name": "if_revision",
+          "type": "integer",
+          "description": "Refuse the edit with conflict when the queue revision is not this value.",
+          "min": 0
+        }
+      ],
+      "returns_state": true
+    },
+    {
+      "name": "playnext.list",
+      "description": "List the play-next order.",
+      "params": [
+        {
+          "name": "offset",
+          "type": "integer",
+          "description": "Index of the first item of the page. The default is 0.",
+          "min": 0
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "description": "Most items on the page. The default depends on the method.",
+          "min": 1,
+          "max": 500
+        }
+      ]
+    },
+    {
+      "name": "playnext.move",
+      "description": "Move an entry of the play-next order to a new position.",
+      "params": [
+        {
+          "name": "from",
+          "type": "integer",
+          "required": true,
+          "description": "Position of the entry, from 0.",
+          "min": 0
+        },
+        {
+          "name": "to",
+          "type": "integer",
+          "required": true,
+          "description": "New position of the entry, from 0.",
+          "min": 0
+        },
+        {
+          "name": "if_revision",
+          "type": "integer",
+          "description": "Refuse the edit with conflict when the queue revision is not this value.",
+          "min": 0
+        }
+      ],
+      "returns_state": true
+    },
+    {
+      "name": "playnext.remove",
+      "description": "Remove an entry from the play-next order.",
+      "params": [
+        {
+          "name": "index",
+          "type": "integer",
+          "required": true,
+          "description": "Position in the play-next order, from 0.",
+          "min": 0
+        },
+        {
+          "name": "if_revision",
+          "type": "integer",
+          "description": "Refuse the edit with conflict when the queue revision is not this value.",
+          "min": 0
+        }
+      ],
+      "returns_state": true
+    },
+    {
+      "name": "plugin.call",
+      "description": "Run a plugin command.",
+      "params": [
+        {
+          "name": "plugin",
+          "type": "string",
+          "required": true,
+          "description": "ID of the plugin."
+        },
+        {
+          "name": "command",
+          "type": "string",
+          "required": true,
+          "description": "Name of the command."
+        },
+        {
+          "name": "args",
+          "type": "string[]",
+          "description": "Arguments of the command.",
+          "max_items": 64
+        }
+      ],
+      "long": true
+    },
+    {
+      "name": "plugin.list",
+      "description": "List the plugin commands that plugin.call accepts.",
+      "params": null
+    },
+    {
+      "name": "plugin.reload",
+      "description": "Load the approved code of the active plugins again.",
+      "params": [
+        {
+          "name": "plugin",
+          "type": "string",
+          "description": "ID of one plugin. The default reloads all."
+        }
+      ],
+      "long": true
+    },
+    {
+      "name": "provider.album_tracks",
+      "description": "List the tracks of an album.",
+      "params": [
+        {
+          "name": "provider",
+          "type": "string",
+          "required": true,
+          "description": "Key of the provider, from provider.list."
+        },
+        {
+          "name": "album",
+          "type": "string",
+          "required": true,
+          "description": "ID of the album."
+        },
+        {
+          "name": "offset",
+          "type": "integer",
+          "description": "Index of the first item of the page. The default is 0.",
+          "min": 0
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "description": "Most items on the page. The default depends on the method.",
+          "min": 1,
+          "max": 500
+        }
+      ],
+      "long": true
+    },
+    {
+      "name": "provider.albums",
+      "description": "List the albums of a provider.",
+      "params": [
+        {
+          "name": "provider",
+          "type": "string",
+          "required": true,
+          "description": "Key of the provider, from provider.list."
+        },
+        {
+          "name": "sort",
+          "type": "string",
+          "description": "Sort order, from the sorts of the result. The default is the provider default."
+        },
+        {
+          "name": "offset",
+          "type": "integer",
+          "description": "Index of the first item of the page. The default is 0.",
+          "min": 0
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "description": "Most items on the page. The default depends on the method.",
+          "min": 1,
+          "max": 500
+        }
+      ],
+      "long": true
+    },
+    {
+      "name": "provider.artist_albums",
+      "description": "List the albums of an artist.",
+      "params": [
+        {
+          "name": "provider",
+          "type": "string",
+          "required": true,
+          "description": "Key of the provider, from provider.list."
+        },
+        {
+          "name": "artist",
+          "type": "string",
+          "required": true,
+          "description": "ID of the artist."
+        },
+        {
+          "name": "offset",
+          "type": "integer",
+          "description": "Index of the first item of the page. The default is 0.",
+          "min": 0
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "description": "Most items on the page. The default depends on the method.",
+          "min": 1,
+          "max": 500
+        }
+      ],
+      "long": true
+    },
+    {
+      "name": "provider.artists",
+      "description": "List the artists of a provider.",
+      "params": [
+        {
+          "name": "provider",
+          "type": "string",
+          "required": true,
+          "description": "Key of the provider, from provider.list."
+        },
+        {
+          "name": "offset",
+          "type": "integer",
+          "description": "Index of the first item of the page. The default is 0.",
+          "min": 0
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "description": "Most items on the page. The default depends on the method.",
+          "min": 1,
+          "max": 500
+        }
+      ],
+      "long": true
+    },
+    {
+      "name": "provider.catalog",
+      "description": "Load a page of the catalog of a provider, then list its playlists.",
+      "params": [
+        {
+          "name": "provider",
+          "type": "string",
+          "required": true,
+          "description": "Key of the provider, from provider.list."
+        },
+        {
+          "name": "offset",
+          "type": "integer",
+          "description": "Index of the first item of the page. The default is 0.",
+          "min": 0
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "description": "Most items on the page. The default depends on the method.",
+          "min": 1,
+          "max": 500
+        }
+      ],
+      "long": true
+    },
+    {
+      "name": "provider.favorite",
+      "description": "Add a playlist of a provider to the favorites, or remove it.",
+      "params": [
+        {
+          "name": "provider",
+          "type": "string",
+          "required": true,
+          "description": "Key of the provider, from provider.list."
+        },
+        {
+          "name": "playlist",
+          "type": "string",
+          "required": true,
+          "description": "ID of the playlist."
+        }
+      ],
+      "long": true
+    },
+    {
+      "name": "provider.list",
+      "description": "List the providers and what each one can do.",
+      "params": null
+    },
+    {
+      "name": "provider.playlists",
+      "description": "List the playlists of a provider.",
+      "params": [
+        {
+          "name": "provider",
+          "type": "string",
+          "required": true,
+          "description": "Key of the provider, from provider.list."
+        },
+        {
+          "name": "offset",
+          "type": "integer",
+          "description": "Index of the first item of the page. The default is 0.",
+          "min": 0
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "description": "Most items on the page. The default depends on the method.",
+          "min": 1,
+          "max": 500
+        }
+      ],
+      "long": true
+    },
+    {
+      "name": "provider.related",
+      "description": "List the tracks that a provider relates to a track, such as a song radio. The queue does not change.",
+      "params": [
+        {
+          "name": "provider",
+          "type": "string",
+          "required": true,
+          "description": "Key of the provider, from provider.list."
+        },
+        {
+          "name": "track",
+          "type": "track",
+          "required": true,
+          "description": "The seed track, as a provider list returns it."
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "description": "Most tracks in the result. The default is 25.",
+          "min": 1,
+          "max": 100
+        }
+      ],
+      "long": true
+    },
+    {
+      "name": "provider.search",
+      "description": "Search the tracks of a provider.",
+      "params": [
+        {
+          "name": "provider",
+          "type": "string",
+          "required": true,
+          "description": "Key of the provider, from provider.list."
+        },
+        {
+          "name": "query",
+          "type": "string",
+          "required": true,
+          "description": "Search text."
+        },
+        {
+          "name": "offset",
+          "type": "integer",
+          "description": "Index of the first item of the page. The default is 0.",
+          "min": 0
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "description": "Most matches on the page. The default is 25.",
+          "min": 1,
+          "max": 100
+        }
+      ],
+      "long": true
+    },
+    {
+      "name": "provider.tracks",
+      "description": "List the tracks of a playlist.",
+      "params": [
+        {
+          "name": "provider",
+          "type": "string",
+          "required": true,
+          "description": "Key of the provider, from provider.list."
+        },
+        {
+          "name": "playlist",
+          "type": "string",
+          "required": true,
+          "description": "ID of the playlist."
+        },
+        {
+          "name": "offset",
+          "type": "integer",
+          "description": "Index of the first item of the page. The default is 0.",
+          "min": 0
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "description": "Most items on the page. The default depends on the method.",
+          "min": 1,
+          "max": 500
+        }
+      ],
+      "long": true
+    },
+    {
+      "name": "queue.add",
+      "description": "Add files, folders, playlists, URLs or tracks to the queue. Paths, folders, playlist files, feeds and URLs resolve as on the command line.",
+      "params": [
+        {
+          "name": "paths",
+          "type": "string[]",
+          "description": "Absolute paths, globs, playlist files, URLs or plugin URIs."
+        },
+        {
+          "name": "tracks",
+          "type": "track[]",
+          "description": "Tracks as a provider list returns them. They are added as described."
+        },
+        {
+          "name": "next",
+          "type": "boolean",
+          "description": "Add the tracks after the current track, to play next. The default adds them at the end."
+        },
+        {
+          "name": "play",
+          "type": "boolean",
+          "description": "Play the first added track now."
+        },
+        {
+          "name": "play_if_stopped",
+          "type": "boolean",
+          "description": "Play the first added track only if the player is stopped and no track is loading. An explicit play takes precedence."
+        },
+        {
+          "name": "if_revision",
+          "type": "integer",
+          "description": "Refuse the edit with conflict when the queue revision is not this value.",
+          "min": 0
+        }
+      ],
+      "one_of": [
+        "paths",
+        "tracks"
+      ],
+      "returns_state": true,
+      "long": true
+    },
+    {
+      "name": "queue.clear",
+      "description": "Stop playback and remove all tracks from the queue.",
+      "params": [
+        {
+          "name": "if_revision",
+          "type": "integer",
+          "description": "Refuse the edit with conflict when the queue revision is not this value.",
+          "min": 0
+        }
+      ],
+      "returns_state": true
+    },
+    {
+      "name": "queue.list",
+      "description": "List the tracks of the queue.",
+      "params": [
+        {
+          "name": "offset",
+          "type": "integer",
+          "description": "Index of the first item of the page. The default is 0.",
+          "min": 0
+        },
+        {
+          "name": "limit",
+          "type": "integer",
+          "description": "Most items on the page. The default depends on the method.",
+          "min": 1,
+          "max": 500
+        }
+      ]
+    },
+    {
+      "name": "queue.load",
+      "description": "Replace the queue with a playlist or an album of a provider, and play it.",
+      "params": [
+        {
+          "name": "provider",
+          "type": "string",
+          "description": "Key of the provider. The default is local."
+        },
+        {
+          "name": "playlist",
+          "type": "string",
+          "description": "ID of the playlist."
+        },
+        {
+          "name": "album",
+          "type": "string",
+          "description": "ID of the album."
+        },
+        {
+          "name": "index",
+          "type": "integer",
+          "description": "Index of the track to play first. The default is 0.",
+          "min": 0
+        }
+      ],
+      "one_of": [
+        "playlist",
+        "album"
+      ],
+      "returns_state": true,
+      "long": true
+    },
+    {
+      "name": "queue.move",
+      "description": "Move a track to a new index. The tracks between the two indexes move by one.",
+      "params": [
+        {
+          "name": "from",
+          "type": "integer",
+          "required": true,
+          "description": "Index of the track, from 0.",
+          "min": 0
+        },
+        {
+          "name": "to",
+          "type": "integer",
+          "required": true,
+          "description": "New index of the track, from 0.",
+          "min": 0
+        },
+        {
+          "name": "if_revision",
+          "type": "integer",
+          "description": "Refuse the edit with conflict when the queue revision is not this value.",
+          "min": 0
+        }
+      ],
+      "returns_state": true
+    },
+    {
+      "name": "queue.play",
+      "description": "Play the track at an index of the queue.",
+      "params": [
+        {
+          "name": "index",
+          "type": "integer",
+          "required": true,
+          "description": "Index in the queue, from 0.",
+          "min": 0
+        },
+        {
+          "name": "if_revision",
+          "type": "integer",
+          "description": "Refuse the edit with conflict when the queue revision is not this value.",
+          "min": 0
+        }
+      ],
+      "returns_state": true
+    },
+    {
+      "name": "queue.remove",
+      "description": "Remove the track at an index of the queue.",
+      "params": [
+        {
+          "name": "index",
+          "type": "integer",
+          "required": true,
+          "description": "Index in the queue, from 0.",
+          "min": 0
+        },
+        {
+          "name": "if_revision",
+          "type": "integer",
+          "description": "Refuse the edit with conflict when the queue revision is not this value.",
+          "min": 0
+        }
+      ],
+      "returns_state": true
+    },
+    {
+      "name": "queue.repeat",
+      "description": "Set the repeat mode. Without a mode, go to the next mode.",
+      "params": [
+        {
+          "name": "mode",
+          "type": "string",
+          "description": "off, all or one.",
+          "enum": [
+            "off",
+            "all",
+            "one"
+          ]
+        }
+      ],
+      "returns_state": true
+    },
+    {
+      "name": "queue.reverse",
+      "description": "Reverse the order of the queue.",
+      "params": [
+        {
+          "name": "if_revision",
+          "type": "integer",
+          "description": "Refuse the edit with conflict when the queue revision is not this value.",
+          "min": 0
+        }
+      ],
+      "returns_state": true
+    },
+    {
+      "name": "queue.shuffle",
+      "description": "Turn shuffle on or off.",
+      "params": [
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "description": "true turns it on and false turns it off. Without it the method toggles."
+        }
+      ],
+      "returns_state": true
+    },
+    {
+      "name": "sleep.set",
+      "description": "Set the sleep timer, which stops playback when it ends.",
+      "params": [
+        {
+          "name": "minutes",
+          "type": "integer",
+          "required": true,
+          "description": "Minutes from now. 0 turns the timer off.",
+          "min": 0,
+          "max": 1440
+        }
+      ],
+      "returns_state": true
+    },
+    {
+      "name": "spectrum.get",
+      "description": "Read the visualizer bands.",
+      "params": null
+    },
+    {
+      "name": "state.get",
+      "description": "Read the runtime state.",
+      "params": null
+    },
+    {
+      "name": "track.favorite",
+      "description": "Add a track to the favorites or remove it.",
+      "params": [
+        {
+          "name": "track",
+          "type": "track",
+          "description": "The track. The default is the track that plays."
+        },
+        {
+          "name": "enabled",
+          "type": "boolean",
+          "description": "true turns it on and false turns it off. Without it the method toggles."
+        }
+      ],
+      "returns_state": true
+    },
+    {
+      "name": "track.rate",
+      "description": "Rate a track on a provider that keeps ratings.",
+      "params": [
+        {
+          "name": "rating",
+          "type": "integer",
+          "required": true,
+          "description": "Stars from 1 to 5, or 0 to remove the rating.",
+          "min": 0,
+          "max": 5
+        },
+        {
+          "name": "track",
+          "type": "track",
+          "description": "The track. The default is the track that plays."
+        }
+      ],
+      "returns_state": true,
+      "long": true
+    },
+    {
+      "name": "track.save",
+      "description": "Download the track that plays to the download directory.",
+      "params": null,
+      "long": true
+    }
+  ],
+  "topics": [
+    "state",
+    "player",
+    "queue",
+    "settings",
+    "job"
+  ]
+}

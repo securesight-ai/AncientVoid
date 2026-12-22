@@ -3,11 +3,14 @@ import { Button } from "../shared/ui/index.ts";
 import { t } from "../shared/i18n/index.ts";
 import { classifyGateError, gateMessage, lastHubContact } from "./token-gate.ts";
 import { tApp } from "./i18n.ts";
+import type { AdapterInfo } from "./api.ts";
 
 export type TokenGateDeps = {
   getToken: () => string;
   setToken: (token: string) => void;
-  verifyToken: () => Promise<unknown>;
+  /** Der geschützte Aufruf, den main.tsx reicht (`adapters()`): ein falsches Token scheitert
+   * hier — das Ergebnis selbst liest das Tor nicht. */
+  verifyToken: () => Promise<AdapterInfo[]>;
 };
 
 export function TokenGate({

@@ -28,6 +28,13 @@ function ableitbar(engine: SttFrame["engine"], status: { available: boolean }): 
 
 type WakeLockSentinelLike = { release(): Promise<void>; addEventListener?(type: string, cb: () => void): void };
 
+/** `navigator` mit dem Wach-Riegel, soweit der Riegel ihn braucht: Die DOM-Bibliothek
+ * nennt `wakeLock` immer vorhanden, ältere Browser liefern es nicht — hier ist es
+ * ehrlich optional. */
+interface WakeLockNavigator {
+  wakeLock?: { request?(type: "screen"): Promise<WakeLockSentinelLike> };
+}
+
 /**
  * Push-to-talk: nochmal tippen stoppt. Lokal (Hub/whisper) wenn konfiguriert,
  * sonst durchgehende Browser-Erkennung mit Wort-für-Wort-Vorschau.
@@ -101,7 +108,7 @@ export function usePushToTalk() {
       void w?.release().catch(() => undefined);
       return;
     }
-    const nav = navigator as unknown as { wakeLock?: { request?(type: "screen"): Promise<WakeLockSentinelLike> } };
+    const nav: WakeLockNavigator = navigator;
     void nav.wakeLock?.request?.("screen")
       .then((s) => {
         if (active) wake.current = s;

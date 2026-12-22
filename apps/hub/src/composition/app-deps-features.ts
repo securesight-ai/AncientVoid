@@ -12,7 +12,7 @@ import type { ForgeServiceApi } from "../features/forge/application/ports.ts";
 import type { DiagnosticsApi, ProjectTrustPort } from "../features/diagnostics/application/api.ts";
 import type { PlannerModelConfig } from "../features/commands/application/model.ts";
 import type { ProbeRunner } from "../features/harness/application/api.ts";
-import type { StatisticsService } from "../features/statistics/presentation/statistics.service.ts";
+import type { StatisticsService } from "../features/statistics/application/statistics-report.ts";
 import type { HubMetrics, DiscoverySource } from "@ancientvoid/contracts";
 import type { RelyingPartiesConfig, WebAuthnStoreApi } from "../features/identity/application/api.ts";
 import type { ClaudeLiveApi } from "../features/discovery/application/api.ts";

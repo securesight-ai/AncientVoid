@@ -1,3 +1,12 @@
+
+/** Kopie aus app/workspace/content.ts (EPIC-P112 T112.146): Kachelinhalt, wie das Raster ihn oeffnet. */
+type OpenContent =
+  | { kind: "page"; page: "new" | "approvals" | "settings" | "media" | "analyse" | "pc" | "status" | "vault" | "swarms" | "fabric" | "automationen" | "statistics" | "terminal" | "releasenotes" | "pentest" | "mockups"; vaultFile?: string; vaultTab?: "wissen"; statTab?: "hosts" | "metriken" | "inferenz" | "evaluation"; hash?: string }
+  | { kind: "session"; tab: "chat" | "verlauf" | "bericht" | "diff" | "graph" | "git" | "datei" | "forge" | "suche" | "code" | "umgebung"; file?: string; code?: { path: string; line: number | null }; seq?: number; seqAt?: number }
+  | { kind: "file"; target: string; path: string; sha?: string }
+  | { kind: "search" }
+  | { kind: "browser" }
+  | { kind: "devices" };
 /** Port-Typen für code (T112.79) — kein shared/api-Import. */
 
 export interface WorkspaceIdentity {
@@ -71,7 +80,7 @@ export type CodeTarget = {
 export type OpenContentRef = {
   sessionId: string;
   hostId?: string;
-  content?: Record<string, unknown> & { kind: string };
+  content?: OpenContent;
 };
 
 /** Port: Hub-HTTP für Code-Suche/-Viewer/-Actions. */

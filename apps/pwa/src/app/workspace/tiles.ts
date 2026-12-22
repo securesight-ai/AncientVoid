@@ -225,7 +225,7 @@ const MAX_TILE_SHARE = 0.8;
 
 /** Wirksame Anteile inklusive Layout-Default („1+2“ startet 1.35:1, „3v“ drittelgleich).
  * col2 ist die zweite Spaltengrenze des Dreispalters und bleibt immer ein Stück rechts von col. */
-export function tileFractions(ws: Workspace): { col: number; row: number; col2: number } {
+export function tileFractions(ws: Pick<Workspace, "layout" | "sizes">): { col: number; row: number; col2: number } {
   const clamp = (v: number | undefined, d: number) =>
     typeof v === "number" && Number.isFinite(v) ? Math.min(MAX_TILE_SHARE, Math.max(MIN_TILE_SHARE, v)) : d;
   const col = clamp(ws.sizes?.col, ws.layout === "1+2" ? 0.575 : ws.layout === "3v" ? 1 / 3 : 0.5);

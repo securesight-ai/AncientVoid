@@ -1,6 +1,6 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
-import type { StatisticsService } from "./statistics.service.ts";
+import type { StatisticsService } from "../application/statistics-report.ts";
 
 /**
  * EPIC-P56 T56.3: Les-API der Statistik-Seite — nur Aggregate aus dem

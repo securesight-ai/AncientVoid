@@ -8,7 +8,7 @@ interface Args {
   pos: FabPos;
   posRef: Ref<FabPos>;
   frame: Ref<{ w: number; h: number }>;
-  drag: Ref<unknown>;
+  drag: Ref<object | null>;
   userPlaced: Ref<boolean>;
   setAusweg: (next: ((prev: { base: FabPos; pos: FabPos } | null) => { base: FabPos; pos: FabPos } | null) | null) => void;
   setVerdeckt: (hidden: boolean) => void;

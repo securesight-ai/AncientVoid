@@ -62,7 +62,20 @@ export interface NyxApprovalsUi {
   }): ComponentChildren;
 }
 
-export type PopoutTarget = Record<string, unknown> & { kind: string };
+/** Kopie aus app/windows/protocol.ts (EPIC-P112 T112.146): Fensterziel, wie die Fensterliste es fuehrt. */
+export type PopoutTarget =
+  | { kind: "session"; sessionId: string; hostId?: string }
+  | { kind: "changes" | "files" | "report" | "forge" | "search" | "environment"; sessionId: string; hostId?: string }
+  | { kind: "queue" }
+  | { kind: "nyx" }
+  | { kind: "tool"; page: "settings" | "media" | "analyse" | "pc" | "status" | "vault" | "swarms" | "fabric" | "automationen" | "statistics" | "terminal" | "releasenotes" | "pentest" | "mockups" }
+  | { kind: "graph"; sessionId: string; hostId?: string }
+  | { kind: "file"; sessionId?: string; project?: string; path: string; hostId?: string }
+  | { kind: "vault"; path?: string }
+  | { kind: "browser"; sessionId: string; hostId?: string }
+  | { kind: "device" }
+  | { kind: "filetree" };
+
 export type PopoutResult = "opened" | "focused" | "blocked";
 
 export type NyxDetachProps = {

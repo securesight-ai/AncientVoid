@@ -35,8 +35,8 @@ export function wireNewSessionFeature(opts: {
       takeHandOver: opts.takeHandOver,
       takeShareInbox,
       sourcesOf,
-      consumeSources: (target, submitted) => consumeSources(target, submitted as Parameters<typeof consumeSources>[1]),
-      sourcesBlock: (sources) => sourcesBlock(sources as Parameters<typeof sourcesBlock>[0]),
+      consumeSources,
+      sourcesBlock,
     },
     kit: {
       ...opts.composer,
