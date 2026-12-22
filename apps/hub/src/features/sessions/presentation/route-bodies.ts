@@ -43,7 +43,7 @@ export const SteerBody = z.intersection(
     z.object({ kind: z.literal("stop") }),
     z.object({ kind: z.literal("park") }),
     z.object({ kind: z.literal("resume") }),
-    z.object({ kind: z.literal("configure"), model: z.string().min(1).max(200).optional(), permissionMode: z.string().min(1).max(60).optional() }),
+    z.object({ kind: z.literal("configure"), model: z.string().min(1).max(200).optional(), permissionMode: z.string().min(1).max(60).optional(), effort: z.string().min(1).max(16).nullable().optional() }),
   ]),
   z.object({
     inputId: z.string().min(1).optional(),

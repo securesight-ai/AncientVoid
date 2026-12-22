@@ -43,7 +43,7 @@ for (const [form, breite, hoehe, beschriftung, minHoehe] of [
   test.describe(`Composer-Kopfzeile am ${form} (EPIC-P119 T119.2)`, () => {
     test.use({ viewport: { width: breite, height: hoehe } });
 
-    test("Modus, Modell, Einmalwahl und Verlauf teilen sich eine Zeile über dem Eingabefeld", async ({ app, hub }) => {
+    test("Modus, Modell, Effort, Einmalwahl und Verlauf teilen sich eine Zeile über dem Eingabefeld", async ({ app, hub }) => {
       const id = await sessionMitAllenWahlen(hub);
       await app.goto(`${hub.origin}/#/sessions/${id}`);
       await expect(app.getByLabel("Modus")).toBeVisible();
@@ -52,7 +52,7 @@ for (const [form, breite, hoehe, beschriftung, minHoehe] of [
       await expect(app.getByTestId("composer-history-toggle")).toContainText(/Verlauf · 1/);
 
       const { felder, verlauf, eingabe, composer } = await kopfzeile(app);
-      expect(felder).toHaveLength(3);
+      expect(felder).toHaveLength(4); // Modus, Modell, Effort (ADR-0158), Einmalwahl
       expect(verlauf).not.toBeNull();
       expect(eingabe).not.toBeNull();
       expect(composer).not.toBeNull();

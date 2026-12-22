@@ -43,6 +43,8 @@ export const ClaudeSessionArgs = z
     forkSession: z.boolean().optional(),
     /** ADR-0033: one of PERMISSION_MODES. */
     permissionMode: z.string().min(1).optional(),
+    /** ADR-0158: Effort-Stufe der Session (`--effort`); die Form prüft der Hub-Vertrag, die Stufen je Modell der Katalog. */
+    effort: z.string().regex(/^[a-z]{1,16}$/).optional(),
     /** ADR-0155 §3 (EPIC-P117 T117.10): das isolierte Ziel einer Zweitmeinung — streng, genau der Auftrag und die Quelle.
      * Der Start wird die gemessene Einmalform (`isolated.ts`), kein Streaming-Prozess. */
     secondOpinion: SecondOpinionArgs.optional(),
@@ -71,6 +73,8 @@ export interface SessionMeta {
   /** ADR-0033: reapplied to every turn, changeable through `configure`. */
   permissionMode?: string | undefined;
   model?: string | undefined;
+  /** ADR-0158: the effort level (`--effort`); undefined = the CLI default. */
+  effort?: string | undefined;
   /** ADR-0040: the next turn forks the resumed session; cleared once it ran. */
   forkNext?: boolean | undefined;
   healthy: boolean;

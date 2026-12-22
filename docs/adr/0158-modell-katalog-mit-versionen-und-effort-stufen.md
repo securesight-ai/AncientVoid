@@ -1,6 +1,6 @@
 # ADR-0158 — Modell-Katalog mit Versionen und Effort-Stufen
 
-Status: vorgeschlagen (22.12.2026) · Bezug: [EPIC-P122](../../epics/EPIC-P122-modell-katalog-und-effort.md), ADR-0018, ADR-0054, ADR-0155.
+Status: angenommen und umgesetzt (22.12.2026, EPIC-P122) · Bezug: [EPIC-P122](../../epics/EPIC-P122-modell-katalog-und-effort.md), ADR-0018, ADR-0054, ADR-0155.
 
 ## Kontext
 
@@ -20,11 +20,16 @@ Stufen (Opus 4.6 und Sonnet 4.6 ohne `xhigh`, Haiku 4.5 ohne Stufen). `ModelOpti
    `efforts?: string[]` (die für dieses Modell erlaubten Stufen) und `defaultEffort?: string`.
    Fehlt `efforts`, zeigt die PWA keine Auswahl („unbekannt ≠ keine Stufen“ gilt nur für die Anzeige,
    der Adapter reicht dann nichts durch).
-3. **Wahl:** Der Wert reist mit dem Start (`SessionSpec`) und mit der Einmalwahl pro Nachricht
-   (ADR-0155) als `effort`. Der Claude-Adapter setzt `--effort <stufe>` und lässt es weg, wenn nichts
-   gewählt ist (CLI-Standard gilt). Der Hub prüft die Stufe gegen den Katalog des Adapters und lehnt
-   unbekannte Stufen mit klarer Meldung ab, statt sie durchzureichen.
-4. **Journal:** Die gewählte Stufe steht im Session-Meta und in `session.turn_model` — was gewählt
+3. **Wahl je Session:** Der Wert reist beim Start als `args.effort` und danach über `configure`
+   (`effort: null` = zurück auf den Standard). Der Hub hält ihn im Session-Record (Spalte `effort`)
+   und reicht ihn bei Wieder-Öffnen, Fortsetzen, Übergabe und Recovery wieder durch. Der
+   Claude-Adapter setzt `--effort <stufe>` und lässt es weg, wenn nichts gewählt ist (CLI-Standard
+   gilt). `--effort` gilt je Prozess: `configure` wirkt ab dem nächsten Prozess-Start, der Ack sagt es.
+   Der Hub prüft Stufe und Modell gemeinsam gegen den Katalog (auch bei einem Modellwechsel mit
+   gesetzter Stufe) und lehnt Unpassendes vor jedem Spawn ab. **Nicht Teil dieser Umsetzung:** die
+   Einmalwahl der Stufe pro Nachricht (ADR-0155) — sie braucht eine eigene Messung am
+   Neustart-Pfad; die CLI warnt bei unbekannten Stufen nur („ignoring it“), deshalb prüft der Hub.
+4. **Journal:** Die gewählte Stufe steht im Session-Record und in `session.configured` — was gewählt
    wurde, ist nicht das, was lief (Leitsatz ADR-0155).
 5. **Quelle der Stufen:** zunächst feste Tabelle im Adapter, gepflegt wie die Modellliste. Ein Abruf
    aus dem CLI-Katalog ist ein Folgeschritt, sobald dessen Format als stabil belegt ist.

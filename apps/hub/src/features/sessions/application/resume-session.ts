@@ -231,6 +231,7 @@ export class SessionResume {
             ...(session.record.permissionMode
               ? { permissionMode: session.record.permissionMode }
               : {}),
+            ...(session.record.effort ? { effort: session.record.effort } : {}),
           },
         },
         this.deps.makeContext(session),

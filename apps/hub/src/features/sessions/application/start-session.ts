@@ -17,6 +17,7 @@ import { isCompactionCommand, emptyMetricCounters, metricsState, DEFAULT_HOST_ID
 import { type LiveSession, type SessionCreateOptions, originFromPrompt, sessionTitle, readSkillName } from "../domain/session-state.ts";
 import { createLeadStand } from "../domain/session-links.ts";
 import type { LeadGuard, LeadGuardContext } from "./lead-guard.ts";
+import { refuseEffort } from "./effort-catalog.ts";
 import { internalArgsRefusal } from "../domain/technical-target.ts";
 import type { AdapterPort, EventLog, GeheimnisGehalten, SessionCollaborators } from "./ports.ts";
 import type { CheckoutLeases, Workplace, WorktreeBasis } from "./workspace-ports.ts";
@@ -91,6 +92,13 @@ export class SessionStart {
     const parsed = permissionMode ? { ...requested, args: { ...requested.args, permissionMode } } : requested;
     const refused = this.deps.collaborators.harness.refuseSpec(registered.capabilities.features, parsed.adapter, parsed);
     if (refused) throw new Error(refused);
+    // ADR-0158: die Stufe gegen den Katalog des gewählten (oder des Standard-)Modells — vor jedem Spawn.
+    const askedEffort = (parsed.args as { effort?: unknown } | undefined)?.effort;
+    const effort = typeof askedEffort === "string" && askedEffort ? askedEffort : null;
+    if (effort) {
+      const notOffered = await refuseEffort(registered.adapter, parsed.model ?? defaultModelOf(registered) ?? null, effort);
+      if (notOffered) throw new Error(notOffered);
+    }
     const adoptsInPlace = parsed.adoptNativeSessionId !== undefined && parsed.adoptFork !== true;
     // ADR-0057: Arbeitsort-Wahl vor Spawn prüfen — nicht unterstützte Kombinationen scheitern hier, nicht mitten im Start.
     const id = this.deps.createId();
@@ -111,6 +119,7 @@ export class SessionStart {
       // the UI honestly says "Standardmodell" instead of guessing.
       model: parsed.model ?? defaultModelOf(registered) ?? null,
       permissionMode,
+      effort,
       status: prepared ? "stopped" : "starting",
       createdAt: now,
       budgetUsd: parsed.budgetUsd ?? null,

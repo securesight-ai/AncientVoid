@@ -7,9 +7,12 @@ import type { SessionMetricsState } from "@ancientvoid/contracts";
 import type { SessionRepository, SessionsDb } from "../application/ports.ts";
 import { rowToRecord, type SessionRow } from "../application/session-row.ts";
 
+/** Eine Session samt ihrer Effort-Stufe (ADR-0158, Nebentabelle). */
+const SELECT_RECORDS = "SELECT s.*, e.effort FROM sessions s LEFT JOIN session_efforts e ON e.session_id = s.id";
+
 /** Zeilen mit `session_id`, die mit der Session verschwinden. */
 const SIDECAR_TABLES = [
-  "workspace_services", "workspace_operations", "notifications", "drafts", "session_inputs", "approvals", "operations",
+  "session_efforts", "workspace_services", "workspace_operations", "notifications", "drafts", "session_inputs", "approvals", "operations",
   "turn_metrics", "session_stat_facts", "gate_wait_facts", "tool_stat_facts", "recovery_facts", "checkout_tenants",
 ] as const;
 
@@ -111,6 +114,9 @@ function persistRecord(db: SessionsDb, record: SessionRecord): void {
       record.focus ? JSON.stringify(record.focus) : null,
       record.handoverFrom ?? null,
     );
+  // ADR-0158: keine Stufe gewählt = keine Zeile.
+  if (record.effort) db.prepare("INSERT INTO session_efforts (session_id, effort) VALUES (?, ?) ON CONFLICT(session_id) DO UPDATE SET effort = excluded.effort").run(record.id, record.effort);
+  else db.prepare("DELETE FROM session_efforts WHERE session_id = ?").run(record.id);
 }
 
 
@@ -128,14 +134,14 @@ export class SqliteSessionRepository implements SessionRepository {
   list(): SessionRecord[] {
     return (
       this.db
-        .prepare("SELECT * FROM sessions ORDER BY created_at DESC")
+        .prepare(`${SELECT_RECORDS} ORDER BY s.created_at DESC`)
         .all() as unknown as SessionRow[]
     ).map(rowToRecord);
   }
 
   get(sessionId: string): SessionRecord | undefined {
     const row = this.db
-      .prepare("SELECT * FROM sessions WHERE id = ?")
+      .prepare(`${SELECT_RECORDS} WHERE s.id = ?`)
       .get(sessionId) as unknown as SessionRow | undefined;
     return row ? rowToRecord(row) : undefined;
   }

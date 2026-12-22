@@ -83,6 +83,8 @@ if ((!oneShot && flag("--input-format") !== "stream-json") || flag("--output-for
 const sessionId = flag("--resume") ?? randomUUID();
 let model = flag("--model") ?? "claude-sonnet-5";
 let permissionMode = flag("--permission-mode") ?? "default";
+// ADR-0158: `--effort` — the stand-in reports it so the E2E proves the choice reached the process.
+const effort = flag("--effort");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const emit = (line) => process.stdout.write(`${JSON.stringify(line)}\n`);
 // Like the real CLI, every assistant message carries the usage of its request (the context fill).
@@ -211,7 +213,7 @@ async function answer(prompt) {
     tail = answer.behavior === "allow" ? ` · Gewählt: ${Object.values(answer.updatedInput.answers ?? {}).join(", ")}` : ` · keine Antwort: ${answer.message}`;
   }
 
-  if (prompt.includes("PRUEFE_EINSTELLUNGEN")) tail = ` · Modus ${permissionMode}`;
+  if (prompt.includes("PRUEFE_EINSTELLUNGEN")) tail = ` · Modus ${permissionMode}${effort ? ` · Effort ${effort}` : ""}`;
   const text = prompt.includes("JANEIN")
     ? "Soll ich die Änderung committen?"
     : `Antwort auf: ${prompt.split("\n").pop()} · Claude ${model}${tail}`;

@@ -35,6 +35,9 @@ export interface HarnessFeatures {
    * turn; absent or `none` = off, and `refuseSteer` refuses such a prompt.
    * Never implied by `modelSwitch`. */
   turnModel?: "none" | "restart";
+  /** ADR-0158 (EPIC-P122): the session's effort level is choosable (`args.effort` at start, `configure`).
+   * Which levels a model offers stands in its `ModelOption.efforts`. Absent = off. */
+  effortChoice?: boolean;
   /** ADR-0033: permission modes the session can run in, provider-specific
    * names (claude: auto, manual, plan …). Empty: no selectable mode. */
   permissionModes: readonly string[];
@@ -74,6 +77,27 @@ export function basicFeatures(overrides: Partial<HarnessFeatures> = {}): Harness
 export interface ModelOption {
   id: string;
   label?: string;
+  /** ADR-0158: the effort levels this model accepts, weakest first. Absent = the model has none to choose. */
+  efforts?: readonly string[];
+  /** ADR-0158: the level the provider uses when none is chosen (display only — never sent). */
+  defaultEffort?: string;
+}
+
+/**
+ * ADR-0158: welche Effort-Stufen die Auswahl anbietet. Mit gewähltem Modell zählt allein dessen Eintrag im
+ * Katalog; ohne Wahl (Standardmodell des Anbieters) die Stufen, die irgendein Modell des Katalogs kennt —
+ * der Hub prüft vor dem Start noch einmal gegen das Modell, das tatsächlich läuft.
+ */
+export function effortsFor(models: readonly Pick<ModelOption, "id" | "efforts">[], modelId: string | null | undefined): string[] {
+  if (modelId) return [...(models.find((m) => m.id === modelId)?.efforts ?? [])];
+  const seen = new Set<string>();
+  for (const m of models) for (const e of m.efforts ?? []) seen.add(e);
+  return [...seen];
+}
+
+/** ADR-0158: der Standard des Anbieters — nur zur Anzeige, er wird nie gesendet. */
+export function defaultEffortOf(models: readonly Pick<ModelOption, "id" | "defaultEffort">[], modelId: string | null | undefined): string | undefined {
+  return (modelId ? models.find((m) => m.id === modelId) : models.find((m) => m.defaultEffort))?.defaultEffort;
 }
 
 /**
@@ -209,7 +233,7 @@ export type SteerKind = "prompt" | "stop" | "park" | "resume" | "configure";
 
 export const SteerInput = {
   prompt: (text: string, model?: string) => ({ kind: "prompt", text, ...(model !== undefined ? { model } : {}) }) as const,
-  configure: (change: { model?: string; permissionMode?: string }) => ({ kind: "configure", ...change }) as const,
+  configure: (change: { model?: string; permissionMode?: string; effort?: string | null }) => ({ kind: "configure", ...change }) as const,
   stop: () => ({ kind: "stop" }) as const,
   park: () => ({ kind: "park" }) as const,
   resume: () => ({ kind: "resume" }) as const,
@@ -221,8 +245,8 @@ export type SteerInput =
   | { kind: "stop" }
   | { kind: "park" }
   | { kind: "resume" }
-  /** ADR-0033: change model and/or permission mode; applied at the latest on the next turn. */
-  | { kind: "configure"; model?: string; permissionMode?: string };
+  /** ADR-0033/ADR-0158: change model, permission mode and/or effort (`null` = back to the provider default); applied at the latest on the next turn. */
+  | { kind: "configure"; model?: string; permissionMode?: string; effort?: string | null };
 
 export interface Ack {
   ok: boolean;
@@ -311,6 +335,8 @@ export interface AdapterContext {
   /** ADR-0061: the session's model as the hub last recorded it (`session.configured`; null = none chosen).
    * Lets an adapter that restarts its agent (wake, recover) keep the session's model instead of its default. */
   readonly model?: string | null;
+  /** ADR-0158: the session's effort level as the hub last recorded it (null = none chosen). */
+  readonly effort?: string | null;
   /** ADR-0018 §3 / T7.2: an MCP config that starts the hub's permission
    * bridge for this session, and the tool name to pass as
    * `--permission-prompt-tool`. Absent when the hub offers no bridge. */

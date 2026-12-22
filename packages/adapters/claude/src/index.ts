@@ -4,6 +4,7 @@ import { ClaudeConfig, ClaudeSessionArgs, PERMISSION_MODES, bypassesPermissions 
 import type { ClaudeCore, LiveClaude, SessionMeta } from "./config.ts";
 import { createRuntime } from "./runtime.ts";
 import { importTranscript } from "./transcript.ts";
+import { claudeCatalog, effortArgs } from "./catalog.ts";
 import { buildIsolatedArgs, isolatedSpawnRefusal } from "./isolated.ts";
 import { EINMALZUG_LAEUFT, assertOneTurn, goneWithin, oneTurnRequest, settleSpawn } from "./one-turn.ts";
 
@@ -73,7 +74,7 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
           interrupt: true,
           toolGate: bypassesPermissions(cfg.extraArgs) ? "bypass" : askHub ? "native" : "allowlist",
           questions: askHub,
-          modelChoice: "start", modelSwitch: true, permissionModes: PERMISSION_MODES,
+          modelChoice: "start", modelSwitch: true, effortChoice: true, permissionModes: PERMISSION_MODES,
           // ADR-0155 §2 (T117.5): live belegt an Claude Code 2.1.351 (17.12.2026) — `--resume <id> --model B`
           // läuft auf B; der nächste normale Start benennt die dauerhafte Wahl wieder ausdrücklich, weil die CLI
           // das Modell der letzten Zug behält. Ohne dauerhafte Wahl lehnt der Adapter den Einmalzug ab (one-turn.ts).
@@ -94,20 +95,7 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
      * aus der Konfiguration schlägt die Aliase. */
     async models(): Promise<ModelOption[]> {
       if (cfg.modelsCommand) return modelsFromCommand(cfg.modelsCommand);
-      return [
-        { id: "fable", label: "Fable" },
-        { id: "opus", label: "Opus" },
-        { id: "sonnet", label: "Sonnet" },
-        { id: "haiku", label: "Haiku" },
-        // Feste Versionen (Modellkatalog von Claude Code 2.1.353, 22.12.2026) — die Aliase folgen der
-        // neuesten Version, diese Einträge halten eine Version fest.
-        { id: "claude-fable-5-2", label: "Fable 5.2" },
-        { id: "claude-opus-5-6", label: "Opus 5.6" },
-        { id: "claude-opus-5-5", label: "Opus 5.5" },
-        { id: "claude-sonnet-5-6", label: "Sonnet 5.6" },
-        { id: "claude-sonnet-5-5", label: "Sonnet 5.5" },
-        { id: "claude-haiku-5-5", label: "Haiku 5.5" },
-      ];
+      return claudeCatalog();
     },
 
     async start(spec: SessionSpec, ctx: AdapterContext): Promise<SessionHandle> {
@@ -125,8 +113,9 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
         throw new Error(`Claude kann „${resumeSessionId}" nicht fortsetzen — keine Session-ID (UUID). Subagent-Verläufe gehören zu ihrer Haupt-Session.`);
       }
       const permissionMode = args.success ? (args.data?.permissionMode ?? cfg.permissionMode) : cfg.permissionMode;
+      const effort = args.success ? args.data?.effort : undefined;
       const forkNext = Boolean(resumeSessionId && args.success && args.data?.forkSession);
-      const meta: SessionMeta = { healthy: true, degraded: false, skill, permissionMode, model: spec.model, forkNext, ...(resumeSessionId ? { resumeSessionId } : {}) };
+      const meta: SessionMeta = { healthy: true, degraded: false, skill, permissionMode, model: spec.model, effort, forkNext, ...(resumeSessionId ? { resumeSessionId } : {}) };
       const att = withAttachments(spec.prompt ?? "", spec.attachments);
       if (secondOpinion) {
         // ADR-0155 §3 (T117.10): der isolierte Einmalzug in der gemessenen Form — kein Streaming-Prozess, keine
@@ -166,7 +155,7 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
         // Zug (kein stdin-Kanal, nicht persistent: der Hub meldet das Zugende über den Exit, kein Kill).
         // `meta.model` bleibt die dauerhafte Wahl: der nächste normale Prompt startet wieder mit ihr.
         const proc = await ctx.spawnWorker(
-          buildArgs(resumeSessionId, undefined, oneTurn.turnModel, [...(await permissionArgs(ctx)), ...dirs], permissionMode, true, false, Boolean(ctx.stream), text),
+          buildArgs(resumeSessionId, undefined, oneTurn.turnModel, [...(await permissionArgs(ctx)), ...effortArgs(effort), ...dirs], permissionMode, true, false, Boolean(ctx.stream), text),
           workerEnv(spec.env),
         );
         attach(ctx.sessionId, proc, ctx, meta, true);
@@ -177,7 +166,7 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
       // ADR-0098: ein persistenter Streaming-Prozess; der Prompt geht als
       // NDJSON-Zeile auf den stdin-Kanal, nicht ins Argv.
       const proc = await ctx.spawnWorker(
-        buildArgs(resumeSessionId, agentPersona, spec.model, [...(await permissionArgs(ctx)), ...dirs], permissionMode, true, forkNext, Boolean(ctx.stream)),
+        buildArgs(resumeSessionId, agentPersona, spec.model, [...(await permissionArgs(ctx)), ...effortArgs(effort), ...dirs], permissionMode, true, forkNext, Boolean(ctx.stream)),
         { stdin: "pipe", persistent: true, ...workerEnv(spec.env) },
       );
       attach(ctx.sessionId, proc, ctx, meta);
@@ -230,7 +219,7 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
           const fork = meta?.forkNext === true;
           if (meta) meta.forkNext = false;
           const proc = await ctx.spawnWorker(
-            buildArgs(meta?.resumeSessionId, undefined, meta?.model, [...(await permissionArgs(ctx)), ...att.dirs.flatMap((d) => ["--add-dir", d])], meta?.permissionMode, true, fork, Boolean(ctx.stream)),
+            buildArgs(meta?.resumeSessionId, undefined, meta?.model, [...(await permissionArgs(ctx)), ...effortArgs(meta?.effort), ...att.dirs.flatMap((d) => ["--add-dir", d])], meta?.permissionMode, true, fork, Boolean(ctx.stream)),
             { stdin: "pipe", persistent: true, ...workerEnv(undefined) },
           );
           attach(handle.sessionId, proc, ctx, meta ?? { healthy: true, degraded: false });
@@ -267,6 +256,11 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
           }
           if (input.permissionMode !== undefined) meta.permissionMode = input.permissionMode;
           if (input.model !== undefined) meta.model = input.model;
+          if (input.effort !== undefined) {
+            // ADR-0158: `--effort` gilt je Prozess und ist im laufenden nicht änderbar — die Wahl gilt ab dem nächsten Prozess-Start.
+            meta.effort = input.effort ?? undefined;
+            if (live && !live.oneTurn) return { ok: true, detail: "Die Effort-Stufe gilt ab dem nächsten Prozess-Start der Session (nach Parken oder Stoppen)." };
+          }
           return { ok: true };
         }
         case "resume":
@@ -295,7 +289,7 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
       const native = ctx.nativeSessionId ?? undefined;
       const proc = (await ctx.adoptWorker?.({ persistent: true })) ?? null;
       if (!proc && !native) return null;
-      const meta: SessionMeta = { healthy: true, degraded: false, model: ctx.model ?? undefined, ...(native ? { resumeSessionId: native } : {}) };
+      const meta: SessionMeta = { healthy: true, degraded: false, model: ctx.model ?? undefined, effort: ctx.effort ?? undefined, ...(native ? { resumeSessionId: native } : {}) };
       if (proc) attach(sessionId, proc, ctx, meta);
       else sessions.set(sessionId, meta);
       return { sessionId, ...(proc?.pid !== undefined ? { pid: proc.pid } : {}) };

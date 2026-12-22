@@ -10,6 +10,7 @@ export interface NewSessionAdapter {
     features?: {
       modelChoice?: string;
       permissionModes?: readonly string[];
+      effortChoice?: boolean;
       toolGate?: string;
       followUp?: boolean;
       skills?: boolean;
@@ -41,6 +42,10 @@ export interface NewSessionProject {
 export interface NewSessionModel {
   id: string;
   label?: string;
+  /** ADR-0158: Effort-Stufen, die dieses Modell kennt (schwächste zuerst); fehlt = keine wählbar. */
+  efforts?: readonly string[];
+  /** ADR-0158: Standard des Anbieters — nur Anzeige. */
+  defaultEffort?: string;
 }
 
 export interface CustomModel {
@@ -76,7 +81,7 @@ export interface CreateSessionBody {
   loop?: LoopSpec;
   prompt?: string;
   model?: string;
-  args?: { skill?: string; agent?: string; permissionMode?: string };
+  args?: { skill?: string; agent?: string; permissionMode?: string; effort?: string };
   workspaceMode?: "worktree" | "direct";
   confirmDirty?: boolean;
   confirmSharedFolder?: boolean;

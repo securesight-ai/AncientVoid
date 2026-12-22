@@ -15,7 +15,7 @@ export function useSessionConfigure(api: SessionAwareApi, session: SessionRecord
   const [warm, setWarm] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const change = async (patch: { model?: string; permissionMode?: string }): Promise<void> => {
+  const change = async (patch: { model?: string; permissionMode?: string; effort?: string | null }): Promise<void> => {
     setBusy(true);
     setError("");
     const ack = await api.steer(session.id, { kind: "configure", ...patch }).catch((err: unknown) => ({ ok: false, detail: err instanceof Error ? err.message : t("common.change_failed") }));

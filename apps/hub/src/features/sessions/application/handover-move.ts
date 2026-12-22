@@ -49,7 +49,9 @@ function startSpec(record: SessionRecord, prompt: string): SessionSpec {
     project: record.project,
     prompt,
     ...(record.model ? { model: record.model } : {}),
-    ...(record.permissionMode ? { args: { permissionMode: record.permissionMode } } : {}),
+    ...(record.permissionMode || record.effort
+      ? { args: { ...(record.permissionMode ? { permissionMode: record.permissionMode } : {}), ...(record.effort ? { effort: record.effort } : {}) } }
+      : {}),
   };
 }
 

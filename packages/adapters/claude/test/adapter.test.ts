@@ -54,17 +54,18 @@ describe("claude adapter — lifecycle against a real captured stream", () => {
   });
 
   it("EPIC-P35 T35.7/ADR-0054: modelsCommand schlägt die dokumentierten Aliase; ohne Config bleiben sie", async () => {
-    expect(await createAdapter().models!()).toEqual([
-      { id: "fable", label: "Fable" },
-      { id: "opus", label: "Opus" },
-      { id: "sonnet", label: "Sonnet" },
-      { id: "haiku", label: "Haiku" },
-      { id: "claude-fable-5-2", label: "Fable 5.2" },
-      { id: "claude-opus-5-6", label: "Opus 5.6" },
-      { id: "claude-opus-5-5", label: "Opus 5.5" },
-      { id: "claude-sonnet-5-6", label: "Sonnet 5.6" },
-      { id: "claude-sonnet-5-5", label: "Sonnet 5.5" },
-      { id: "claude-haiku-5-5", label: "Haiku 5.5" },
+    const eingebaut = await createAdapter().models!();
+    expect(eingebaut.map((m) => [m.id, m.label])).toEqual([
+      ["fable", "Fable"],
+      ["opus", "Opus"],
+      ["sonnet", "Sonnet"],
+      ["haiku", "Haiku"],
+      ["claude-fable-5-2", "Fable 5.2"],
+      ["claude-opus-5-6", "Opus 5.6"],
+      ["claude-opus-5-5", "Opus 5.5"],
+      ["claude-sonnet-5-6", "Sonnet 5.6"],
+      ["claude-sonnet-5-5", "Sonnet 5.5"],
+      ["claude-haiku-5-5", "Haiku 5.5"],
     ]);
     const configured = createAdapter({ modelsCommand: ["printf", "zai/glm-5.3\tGLM 5.3\nclaude-fable"] });
     expect(await configured.models!()).toEqual([

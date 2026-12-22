@@ -16,6 +16,7 @@ export interface StartRequest {
   model: string;
   skill: NewSessionSelectedSkill | null;
   mode: string;
+  effort: string;
   attachmentIds: string[];
   workplace: "worktree" | "direct";
   confirmDirty: boolean;
@@ -35,7 +36,7 @@ export async function startSession(
   ui: { setOnboardNote: (note: string) => void; onboarded: (loop: LoopSpec) => void },
 ): Promise<StartResult | null> {
   const { kit, intake } = frame;
-  const { adapter, project, prompt, loop, loopInfo, onboard, modelChoice, model, skill, mode, workplace, confirmDirty, confirmShared, attachmentIds } = ctx;
+  const { adapter, project, prompt, loop, loopInfo, onboard, modelChoice, model, skill, mode, effort, workplace, confirmDirty, confirmShared, attachmentIds } = ctx;
 
   const withWorkflow = (text: string): string => {
     if (skill || !project) return text;
@@ -85,7 +86,7 @@ export async function startSession(
         ...(startLoop ? { loop: startLoop } : { adapter }),
         project,
         ...(prompt ? { prompt: withSources(withWorkflow(prompt)) } : {}),
-        ...harnessExtras(startLoop, { modelChoice, model, skill, mode }),
+        ...harnessExtras(startLoop, { modelChoice, model, skill, mode, effort }),
         ...(attachmentIds.length > 0 ? { attachmentIds } : {}),
         // Loops arbeiten immer im Projekt des Loop-Systems — dort gibt es keine Arbeitsort-Wahl.
         ...(startLoop ? {} : { workspaceMode: workplace, ...(workplace === "direct" && confirmDirty ? { confirmDirty: true } : {}), ...(workplace === "direct" && confirmShared ? { confirmSharedFolder: true } : {}) }),

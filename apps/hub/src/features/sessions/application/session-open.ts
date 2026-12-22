@@ -356,6 +356,7 @@ export class SessionOpen {
             ...(session.record.permissionMode
               ? { permissionMode: session.record.permissionMode }
               : {}),
+            ...(session.record.effort ? { effort: session.record.effort } : {}),
             ...(session.skillName && !session.skillByHub ? { skill: session.skillName } : {}),
             ...(native ? { resumeSessionId: native } : {}),
             // ADR-0155 §2: der Einmal-Prozess — `record.model` oben bleibt die dauerhafte Wahl.

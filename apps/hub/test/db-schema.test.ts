@@ -64,6 +64,11 @@ describe("DB-Schema-Snapshot (EPIC-P106 T106.2)", () => {
         // Die Datentabellen behalten ihre Zeilen — auch die, deren Schlüssel sich ändert (ADR-0150: rp_id).
         const danach = rowCounts(db);
         delete danach._migrations;
+        // Tabellen, die erst nach dem Freezen dazukamen (session_efforts, ADR-0158), entstehen leer.
+        for (const neu of Object.keys(danach).filter((name) => !(name in vorher))) {
+          expect(danach[neu], neu).toBe(0);
+          delete danach[neu];
+        }
         expect(danach).toEqual(vorher);
         expect(db.prepare("SELECT device_label, rp_id FROM webauthn_credentials").all()).toEqual([
           { device_label: "pk-webauthn_credentials", rp_id: "" },

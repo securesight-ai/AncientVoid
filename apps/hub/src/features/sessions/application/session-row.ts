@@ -9,6 +9,7 @@ export interface SessionRow {
   worktree_sha: string | null;
   model: string | null;
   permission_mode: string | null;
+  effort: string | null;
   status: string;
   created_at: string;
   budget_usd: number | null;
@@ -73,6 +74,7 @@ export function rowToRecord(row: SessionRow): SessionRecord {
     workspaceBaseline: row.workspace_baseline ? (JSON.parse(row.workspace_baseline) as SessionRecord["workspaceBaseline"]) : null,
     model: row.model,
     permissionMode: row.permission_mode ?? null,
+    effort: row.effort ?? null,
     status: row.status as SessionRecord["status"],
     createdAt: row.created_at,
     budgetUsd: row.budget_usd,

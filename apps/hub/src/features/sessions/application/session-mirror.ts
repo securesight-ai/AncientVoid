@@ -43,6 +43,7 @@ export class SessionMirror {
       workspaceBaseline: null,
       model: null,
       permissionMode: null,
+      effort: null,
       status: "idle",
       createdAt: now,
       budgetUsd: null,

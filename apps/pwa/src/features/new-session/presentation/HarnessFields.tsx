@@ -1,10 +1,11 @@
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { t } from "../../../shared/i18n/index.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import type { NewSessionAdapter, NewSessionClient } from "../application/ports.ts";
 import { CustomModelDialog } from "./CustomModelDialog.tsx";
 import type { useModelCatalog } from "../application/use-model-catalog.ts";
 import { tNewSession } from "../i18n.ts";
+import { defaultEffortOf, effortsFor } from "@ancientvoid/contracts";
 
 interface Props {
   hub: NewSessionClient;
@@ -16,15 +17,22 @@ interface Props {
   replacedDriver: string | null;
   mode: string;
   setMode: (mode: string) => void;
+  effort: string;
+  setEffort: (effort: string) => void;
   catalog: ReturnType<typeof useModelCatalog>;
 }
 
 /** Adapter, Modus und Modell — bei Loops nur für den Factory-Treiber. */
-export function HarnessFields({ hub, loop, adapters, adapter, onPickModel, pickAdapter, replacedDriver, mode, setMode, catalog: state }: Props) {
+export function HarnessFields({ hub, loop, adapters, adapter, onPickModel, pickAdapter, replacedDriver, mode, setMode, effort, setEffort, catalog: state }: Props) {
   const { model, setModel, catalog, defaultModel, customIds, catalogError, refreshCatalog, modelChoice } = state;
   const [customOpen, setCustomOpen] = useState(false);
   const features = adapters.find((a) => a.id === adapter)?.capabilities.features;
   const modes = features?.permissionModes ?? [];
+  const efforts = !loop && features?.effortChoice === true && modelChoice ? effortsFor(catalog ?? [], model || defaultModel) : [];
+  // Wechselt das Modell auf eines, das die gewählte Stufe nicht kennt, fällt die Wahl auf den Standard zurück.
+  useEffect(() => {
+    if (effort && !efforts.includes(effort)) setEffort("");
+  }, [effort, efforts.join(",")]);
   return (
     <>
       <label>
@@ -83,6 +91,19 @@ export function HarnessFields({ hub, loop, adapters, adapter, onPickModel, pickA
               spellcheck={false}
             />
           )}
+        </label>
+      )}
+      {efforts.length > 0 && (
+        <label>
+          {t("common.effort")}
+          <select aria-label={t("common.effort")} title={t("common.effort_hint")} value={effort} onChange={(e) => setEffort((e.target as HTMLSelectElement).value)}>
+            <option value="">{defaultEffortOf(catalog ?? [], model || defaultModel) ? `${t("common.standard")} (${defaultEffortOf(catalog ?? [], model || defaultModel)})` : t("common.standard")}</option>
+            {efforts.map((e) => (
+              <option key={e} value={e}>
+                {e}
+              </option>
+            ))}
+          </select>
         </label>
       )}
       {modelChoice && catalogError && (
