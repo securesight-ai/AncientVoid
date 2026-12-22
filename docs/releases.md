@@ -54,6 +54,10 @@ Passt ein Paar nicht, wechselt kein Zeiger — auch wenn die Einzelbauten grün 
 
 Die Artefakte bleiben 30 Tage. Ist `release-<sha>` abgelaufen, wird nicht neu gebaut: `beta` mit demselben Commit wiederholen.
 
+## Verträge als Datei
+
+Jedes Artefakt enthält `ancientvoid-contracts-<version>.tgz` (`@ancientvoid/contracts`, nur `src/`, byte-gleich bei jedem Bau; im Manifest als `contractsPackage`). Das stable-Release hängt es an. VoidWarden stellt seine Abhängigkeit vom Nachbar-Checkout (`file:../AncientVoid/…`) auf diese Release-Datei um, sobald ein Release sie trägt (ab dem nächsten nach `v1.0.0`).
+
 ## Rollback
 
 `node scripts/release/channels.mjs rollback <kanal> --reason "…" [--backup <Angabe>] --apply` setzt den Zeiger auf den vorigen Stand
