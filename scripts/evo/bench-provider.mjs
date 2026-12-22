@@ -9,7 +9,7 @@ export default function (pi) {
       {
         id: process.env.BENCH_MODEL,
         name: "Bench " + process.env.BENCH_MODEL,
-        reasoning: false,
+        reasoning: true,
         input: ["text"],
         cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
         contextWindow: Number(process.env.BENCH_CONTEXT ?? 16384),

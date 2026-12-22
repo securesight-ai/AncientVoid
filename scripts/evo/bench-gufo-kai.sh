@@ -4,7 +4,7 @@ set -u
 OUT=$1; PRD=$2; ID=$3; M=$4; DR=${5:-}; export GUFO_DIR=${6:-/srv/android/ancientvoid-gen/deepseek-1214}
 D=$(cd "$(dirname "$0")" && pwd); mkdir -p "$OUT/$ID"
 av-zugang ssh evo "cat > ~/av-bench/serie/gufo-lauf.sh" < "$D/gufo-lauf.sh" 2>/dev/null
-r=$(av-zugang ssh evo "GUFO_DIR=$GUFO_DIR CTX=262144 bash ~/av-bench/serie/gufo-lauf.sh start '$ID' '$M' '$DR'" 2>&1 | grep -E 'READY|FEHLER|ABGEST|ZEITLIMIT' | tail -1); echo "$ID $r" | tee -a "$OUT/serie.log"
+r=$(av-zugang ssh evo "GUFO_DIR=$GUFO_DIR GUFO_ARGS='${GUFO_ARGS:-}' CTX=262144 bash ~/av-bench/serie/gufo-lauf.sh start '$ID' '$M' '$DR'" 2>&1 | grep -E 'READY|FEHLER|ABGEST|ZEITLIMIT' | tail -1); echo "$ID $r" | tee -a "$OUT/serie.log"
 grep -q READY <<<"$r" || exit 1
 ssh -N -L 127.0.0.1:18400:127.0.0.1:18400 -o ExitOnForwardFailure=yes -o BatchMode=yes evo & TUN=$!
 trap 'kill $TUN 2>/dev/null' EXIT; sleep 2
