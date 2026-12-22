@@ -94,7 +94,9 @@ function deriveSessionTailView(m: SessionTailModel, sessionFrame: SessionFrame) 
   const quota = quotaSummary(
     quotaUsage,
     events,
-    record.costUsd > 0 ? { usd: record.costUsd, estimated: record.metrics?.cost !== "native" } : null,
+    // Nur geschätzte Kosten (Preisliste des Adapters = ausdrücklich eingerichtete Token-Abrechnung): ein vom
+    // Provider gemeldeter Betrag (opencode u. a.) sagt bei Abo-Tarifen nichts über den Verbrauch.
+    record.costUsd > 0 && record.metrics?.cost === "estimated" ? { usd: record.costUsd, estimated: true } : null,
   );
   const tokenStats = turnTokenStats(shownEvents);
   const tokensKnown =
