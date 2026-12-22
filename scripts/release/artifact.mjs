@@ -4,7 +4,7 @@
 //   node scripts/release/artifact.mjs --out <verzeichnis>
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -26,8 +26,8 @@ export function diffTrees(a, b) {
 }
 
 /** Kein Wanduhr-Feld: dieselben Eingaben ergeben byte-gleiche Manifeste. */
-export function buildManifest({ sha, version, builtAt, pwaFiles, hub, contracts }) {
-  return JSON.stringify({ schemaVersion: 1, sha, version, builtAt, contracts, pwa: { files: pwaFiles }, hub }, null, 2) + "\n";
+export function buildManifest({ sha, version, builtAt, pwaFiles, hub, contracts, contractsPackage }) {
+  return JSON.stringify({ schemaVersion: 1, sha, version, builtAt, contracts, ...(contractsPackage ? { contractsPackage } : {}), pwa: { files: pwaFiles }, hub }, null, 2) + "\n";
 }
 
 /** Wächter-Fakten, die die Verträglichkeitsprüfung (compat.mjs) braucht: DB-Schema, Routeninventar, Tour-Protokoll. */
@@ -35,6 +35,26 @@ export function contractFacts(read) {
   const tour = /tourProtocol:\s*(\d+)/.exec(read("apps/pwa/vite.config.ts"))?.[1];
   if (!tour) throw new Error("tourProtocol in apps/pwa/vite.config.ts nicht gefunden");
   return { dbSchemaSha256: sha256(read("apps/hub/test/fixtures/db-schema.sql")), routeInventorySha256: sha256(read("apps/hub/test/fixtures/route-inventory.txt")), tourProtocol: Number(tour) };
+}
+
+/**
+ * T116.8 — `@ancientvoid/contracts` als versionierte Datei (statt `file:../AncientVoid/…` in VoidWarden): ein Tarball mit der
+ * Release-Version, nur `src/` ohne Tests, deterministisch (npm setzt feste Zeitstempel). Gibt { file, sha256 } zurück.
+ */
+export function packContracts({ repoRoot = ".", version, out }) {
+  const tmp = mkdtempSync(join(tmpdir(), "av-contracts-"));
+  try {
+    const src = join(repoRoot, "packages/contracts");
+    const stage = join(tmp, "contracts");
+    cpSync(join(src, "src"), join(stage, "src"), { recursive: true, filter: (p) => !/\.test\.ts$/.test(p) });
+    const pkg = JSON.parse(readFileSync(join(src, "package.json"), "utf8"));
+    writeFileSync(join(stage, "package.json"), JSON.stringify({ ...pkg, version, files: ["src"] }, null, 2) + "\n");
+    mkdirSync(out, { recursive: true });
+    const packed = execFileSync("npm", ["pack", "--silent", "--pack-destination", out], { cwd: stage, encoding: "utf8" }).trim().split("\n").at(-1);
+    const file = `ancientvoid-contracts-${version}.tgz`;
+    if (packed !== file) renameSync(join(out, packed), join(out, file));
+    return { file, sha256: sha256(readFileSync(join(out, file))) };
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
 }
 
 const run = (cmd, args, opts = {}) => execFileSync(cmd, args, { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], ...opts });
@@ -58,7 +78,8 @@ function main() {
     const tar = execFileSync("git", ["archive", "--format=tar", "--prefix=ancientvoid/", "HEAD"], { maxBuffer: 1 << 30 });
     const gz = execFileSync("gzip", ["-n", "-9"], { input: tar, maxBuffer: 1 << 30 }); // -n: kein Zeitstempel im Kopf
     writeFileSync(join(out, hubFile), gz);
-    writeFileSync(join(out, "manifest.json"), buildManifest({ sha, version, builtAt, pwaFiles: trees[0].files, hub: { file: hubFile, sha256: sha256(gz) }, contracts: contractFacts((p) => readFileSync(p)) }));
+    const contractsPackage = packContracts({ version, out });
+    writeFileSync(join(out, "manifest.json"), buildManifest({ contractsPackage, sha, version, builtAt, pwaFiles: trees[0].files, hub: { file: hubFile, sha256: sha256(gz) }, contracts: contractFacts((p) => readFileSync(p)) }));
     console.log(`Artefakt ${version} @ ${sha.slice(0, 12)}: ${Object.keys(trees[0].files).length} PWA-Dateien, ${hubFile}`);
   } finally { rmSync(tmp, { recursive: true, force: true }); }
 }

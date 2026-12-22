@@ -156,5 +156,5 @@ jobs:
           node ../tools/scripts/release/channels.mjs set stable --tag "$tag" --manifest ../release-in/manifest.json --compat ../compat.json --reason "Freigabe $tag" --apply
           git rev-parse -q --verify "refs/tags/$tag" >/dev/null || { git -c user.name="$GITHUB_ACTOR" -c user.email="$GITHUB_ACTOR@users.noreply.github.com" tag -a "$tag" "$SHA" -m "$tag — Freigabe"; git push origin "$tag"; }
           node ../tools/scripts/release/notes.mjs "$prev" "$tag" --repo "$GITHUB_REPOSITORY" > ../notes.md
-          gh release create "$tag" --verify-tag --title "$tag" --notes-file ../notes.md --latest ../release-in/manifest.json ../compat.json ../release-in/ancientvoid-hub-*.tar.gz
+          gh release create "$tag" --verify-tag --title "$tag" --notes-file ../notes.md --latest ../release-in/manifest.json ../compat.json ../release-in/ancientvoid-hub-*.tar.gz ../release-in/ancientvoid-contracts-*.tgz
           echo "### stable → $tag ($SHA), Basis der Notes: $prev" >> "$GITHUB_STEP_SUMMARY"
