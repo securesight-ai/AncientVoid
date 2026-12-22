@@ -8,7 +8,8 @@ import { EventStore } from "../src/features/sessions/infrastructure/eventstore.t
 import { AdapterRegistry } from "../src/composition/adapter-registry.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../src/composition/app.ts";
-import { defaultSearchIo, removeIndex } from "../src/features/search/index.ts";
+import { defaultSearchIo } from "../src/features/search/index.ts";
+import { removeIndex } from "../src/features/search/infrastructure/qmd-search.ts";
 import { createSessionManager } from "./support/session-manager.ts";
 import { wireIdentity } from "../src/composition/identity.ts";
 import { itQmd } from "./server.support.ts";

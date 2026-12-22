@@ -811,25 +811,25 @@ Typ-Umgehungen an den PWA-Nähten. Der vierte Mangel ist mit
 (`display-state.ts` hat einen Eigentümer, 20 Umgehungen in `app/wire-*.ts` sind
 weg). Die Zahlen beziehen sich auf `653b8c2fc`. Ein PR je Zeile, ein Feature je PR.
 
-- [ ] **T112.129** `diagnostics`: `process.env.PATH` und `HOME` in `application/run.ts` (zweimal). Umgebung als Pflichtfeld der Feature-Deps, `composition/diagnostics.ts` bindet `process.env`. → AC-P112-14
-- [ ] **T112.130** `discovery`: `defaultOpencodeDataDir` liest vier Umgebungsvariablen in `application/opencode-mirror.ts`. Die Funktion zieht nach `infrastructure/`, die Tür exportiert sie weiter. → AC-P112-14
-- [ ] **T112.131** `entire`: `process.env` in `application/service.ts`. Umgebung als Pflichtfeld der Feature-Deps. → AC-P112-14
-- [ ] **T112.132** `prompts`: `process.env` zweimal in `application/enhance-cli.ts`. Umgebung als Pflichtfeld, als Parameter bis zu den Einmal-Läufen. → AC-P112-14
-- [ ] **T112.133** `workspace`: `process.env` in `application/main-sync-git.ts` und `workspace-services.ts`. Umgebung als Pflichtfeld der Feature-Deps. → AC-P112-14
-- [ ] **T112.134** `HubAppDeps`: 25 von 66 Feldern sind optional. Die acht nie gesetzten fallen weg, die in der Produktion immer gesetzten werden Pflicht; der Test-Builder liefert ihre Werte. Verhalten unverändert. → AC-P112-14
-- [ ] **T112.135** `team`: `team-pairing-service.ts` (fährt die Kopplung zweier Hubs) nach `application/`, die Pin-Datei nach `infrastructure/`. → AC-P112-14
-- [ ] **T112.136** `reviews`: `validate.ts` (prüft Anker) nach `domain/`; der Modul-Cache `diffCache` aus `reviews.routes.ts` nach `application/`. → AC-P112-14
-- [ ] **T112.137** `automations`: `automations-service.ts` und `external-jobs.ts` nach `application/`, Regeln für Fehlertext und Status nach `domain/`. → AC-P112-14
+- [x] **T112.129** `diagnostics`: `process.env.PATH` und `HOME` in `application/run.ts` (zweimal). Umgebung als Pflichtfeld der Feature-Deps, `composition/diagnostics.ts` bindet `process.env`. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1608 @4c21de88b260d7ab595612c235c383ff655105dc
+- [x] **T112.130** `discovery`: `defaultOpencodeDataDir` liest vier Umgebungsvariablen in `application/opencode-mirror.ts`. Die Funktion zieht nach `infrastructure/`, die Tür exportiert sie weiter. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1597 @788dfff50b7fd76523adc2c515a845a571b100dc
+- [x] **T112.131** `entire`: `process.env` in `application/service.ts`. Umgebung als Pflichtfeld der Feature-Deps. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1598 @93847f998ddf7b2cf3b1b65feeee5ee61f44e18b
+- [x] **T112.132** `prompts`: `process.env` zweimal in `application/enhance-cli.ts`. Umgebung als Pflichtfeld, als Parameter bis zu den Einmal-Läufen. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1600 @068225c789c782f46401e311cc7fd96fbeea6d63
+- [x] **T112.133** `workspace`: `process.env` in `application/main-sync-git.ts` und `workspace-services.ts`. Umgebung als Pflichtfeld der Feature-Deps. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1601 @f243a50b2b392fb02b7e2b14c75562e92fa8fccf
+- [x] **T112.134** `HubAppDeps`: 25 von 66 Feldern sind optional. Die acht nie gesetzten fallen weg, die in der Produktion immer gesetzten werden Pflicht; der Test-Builder liefert ihre Werte. Verhalten unverändert. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1612 @e3734e33f9e3c56253ca55cc7cae65f11335da99
+- [x] **T112.135** `team`: `team-pairing-service.ts` (fährt die Kopplung zweier Hubs) nach `application/`, die Pin-Datei nach `infrastructure/`. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1603 @4204fbf3e7509c9da8047b1293e8cda530031321
+- [x] **T112.136** `reviews`: `validate.ts` (prüft Anker) nach `domain/`; der Modul-Cache `diffCache` aus `reviews.routes.ts` nach `application/`. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1604 @fd550ac18128a22ca0a9ede7646d2fbe1c10f348
+- [x] **T112.137** `automations`: `automations-service.ts` und `external-jobs.ts` nach `application/`, Regeln für Fehlertext und Status nach `domain/`. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1605 @d24274e65521fe17f48866661c98d4e79844c7b9
 - [ ] **T112.138** `statistics`: `statistics.service.ts` nach `application/`; Sessions und Uhr kommen als Port. → AC-P112-14
-- [ ] **T112.139** `swarm`: `swarm-service.ts` — die Port-Implementierung nach `infrastructure/`, der Zusammenbau in Tür und Composition. → AC-P112-14
-- [ ] **T112.140** `prompts`: `skill-judge.ts` nach `application/`, die Regel des Urteils nach `domain/`. → AC-P112-14
-- [ ] **T112.141** `search`: `qmd-search.ts` nach `infrastructure/`, `project-docs.ts` in Regel, I/O und Use Case, `hub-fanout.ts` nach `application/`. → AC-P112-14
-- [ ] **T112.142** `runs`: `evaluation-launcher.ts` nach `application/`, die Schemata nach `domain/`. → AC-P112-14
+- [x] **T112.139** `swarm`: `swarm-service.ts` — die Port-Implementierung nach `infrastructure/`, der Zusammenbau in Tür und Composition. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1607 @132dd923b82e767f08c3e9bf67083f952602851c
+- [x] **T112.140** `prompts`: `skill-judge.ts` nach `application/`, die Regel des Urteils nach `domain/`. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1615 @7c50b7f030a162fea8865cb83bce25966472aac1
+- [x] **T112.141** `search`: `qmd-search.ts` nach `infrastructure/`, `project-docs.ts` in Regel, I/O und Use Case, `hub-fanout.ts` nach `application/`. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1602 @060213d15c737870a681f4a6cf0ddf0937a37d57
+- [x] **T112.142** `runs`: `evaluation-launcher.ts` nach `application/`, die Schemata nach `domain/`. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1610 @e5df9ad4c2dca18eaf79ec83ad005831284d9ed2
 - [ ] **T112.143** `sessions`: `emitPrompt` und `withAttachments` aus `composition/session-workspace.ts`, `suggestFocus` aus `composition/sessions-service.ts` nach `application/`. → AC-P112-14
 - [ ] **T112.144** `voice`: `TtsQueue` nach `application/`; die Upstream-Clients aus `stt-stream.ts`, `stt.routes.ts` und `tts.routes.ts` nach `infrastructure/`. → AC-P112-14
 - [ ] **T112.145** PWA: die zehn Typ-Umgehungen in `app/` und `presentation/` (`as never`, `as unknown as`) durch genaue Typen ersetzen (session, files, git-graph, stt, app). → AC-P112-14
 - [ ] **T112.146** PWA: die 18 Zusicherungen `as <Typ>` in `app/wire-*.ts` durch genaue Port-Typen ersetzen. → AC-P112-14
-- [ ] **T112.147** PWA: Hooks mit Client-Aufrufen aus `presentation/` nach `application/` ziehen (attachments, session, statistics, terminal, vault). → AC-P112-14
+- [x] **T112.147** PWA: Hooks mit Client-Aufrufen aus `presentation/` nach `application/` ziehen (attachments, session, statistics, terminal, vault). → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1613 @12eb5dc8b64a1fadc33561080775f118376c0800
 - [ ] **T112.148** N21 bis N26 in `check:architektur`: Zählregeln aus 3.2, Fixture-Test je Messgröße, Sperrklinke, Teil von `--note-1` (N23 und N25 mit dem Höchstwert bei Einführung). · Metrik=N21 · Metrik=N22 · Metrik=N23 · Metrik=N24 · Metrik=N25 · Metrik=N26 → AC-P112-14
 - [ ] **T112.149** Doku und Skills auf den Endstand der Stufe F: `docs/architecture.md`, das How-to für PWA-Features, Skill `architecture-best-practices`, `AGENTS.md` (N1–N26). → AC-P112-14
 - [ ] **T112.150** Hub: das globale `fetch` als Wert hinter Ports — 14 Fundstellen in acht Dateien: `commands` (2), `gatekeeper` (1), `media` (4), `prompts` (2), `sessions` (1), `voice` (3, entfällt mit T112.144). `fetch` wird Pflicht der Modell-Konfiguration, gebunden in `composition/`; ein Feature je PR. N26 ist 0. Verhalten unverändert. → AC-P112-14

@@ -1,6 +1,6 @@
 import type { AttachmentRef } from "../application/ports.ts";
 import { size } from "../domain/size.ts";
-import { useObjectUrl } from "./use-object-url.ts";
+import { useObjectUrl } from "../application/use-object-url.ts";
 import { tAttachments } from "../i18n.ts";
 
 /**

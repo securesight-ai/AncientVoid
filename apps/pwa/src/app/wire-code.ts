@@ -1,6 +1,7 @@
 /**
  * P112 T112.79 — Code-Verdrahtung aus wire-frame ausgegliedert (max-lines).
  */
+import type { WorkspaceContent } from "./workspace/content.ts";
 import { createCodeFeature } from "../features/code/index.ts";
 import { createCodeHttpClient } from "../features/code/infrastructure/api.ts";
 import { createBrowserHttpClient } from "../features/browser/infrastructure/api.ts";
@@ -9,15 +10,17 @@ import { openLayer } from "./layers.ts";
 import { browserHash, codeHash, parseAppHash, sessionHash } from "./route.ts";
 import { appHttp } from "../shared/session/http.ts";
 
+
 const http = createCodeHttpClient(appHttp);
 const browserHttp = createBrowserHttpClient(appHttp);
 
-function replyDraft(sessionId: string): string {
+/** Entwurf der Session aus dem lokalen Speicher, unter demselben Schluessel, unter dem die Session ihn schreibt. */
+export function replyDraft(sessionId: string): string {
   const live = field("reply")?.get();
   if (live !== undefined) return live;
   try {
-    const stored = JSON.parse(localStorage.getItem(`ancientvoid.draft.local.${sessionId}`) ?? "null") as { text?: unknown } | null;
-    return stored && typeof stored.text === "string" ? stored.text : "";
+    const stored: unknown = JSON.parse(localStorage.getItem(`ancientvoid.draft.local.${sessionId}`) ?? "null");
+    return typeof stored === "object" && stored !== null && "text" in stored && typeof stored.text === "string" ? stored.text : "";
   } catch {
     return "";
   }
@@ -28,7 +31,7 @@ export function wireCodeFeature(opts: {
   openContent: (ref: {
     sessionId: string;
     hostId?: string;
-    content?: Record<string, unknown> & { kind: string };
+    content?: WorkspaceContent;
   }) => boolean;
 }): ReturnType<typeof createCodeFeature> {
   return createCodeFeature({

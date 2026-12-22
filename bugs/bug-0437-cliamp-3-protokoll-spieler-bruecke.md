@@ -1,7 +1,7 @@
 ---
 id: BUG-0437
 slug: cliamp-3-protokoll-spieler-bruecke
-status: open
+status: done
 severity: S2
 area: hub
 instance: dev
@@ -90,32 +90,54 @@ $ cliamp remote call toggle
 | Integration | `apps/hub/test/features/player/player-daemon.integration.test.ts` (Fixture `test/fixtures/cliamp-daemon.mjs`) | grün — bildet das v2-IPC nach |
 | E2E | `e2e/support/bin/cliamp` | grün — bildet das v2-IPC nach |
 
-**Lücke:** Kein Test spricht das echte Protokoll der installierten
-Version. Ein Fix gehört mit einer Attrappe für Protokoll 3 (Fixture und
-E2E) und einem Test, der ohne die Umstellung rot ist.
+**Lücke:** Kein Test sprach das echte Protokoll der installierten Version.
+Mit dem Fix: echte Aufnahmen von 3.1.0 unter `apps/hub/test/fixtures/cliamp-v3/`
+und beide Attrappen mit einem Schalter für Protokoll 3.
+
+| Ring | Befehl / Datei | Stand |
+|---|---|---|
+| Einheit | `apps/hub/test/features/player/player-dialekt.test.ts` — Fähigkeiten, Zustand, 27 Befehle, Fehlergrund, Ereignisse, `open`, Durchreichen für 2, Versionswechsel | rot ohne Fix (Import), grün |
+| Integration | `apps/hub/test/features/player/player-dialekt.integration.test.ts` — echter Spawn gegen die Attrappe in 3 | **rot ohne Fix:** `running`, `capabilities: []`, `device: none` — der Live-Befund |
+| E2E | `e2e/specs/media-hub-cliamp-3.spec.ts` — Oberfläche gegen die Attrappe in 3 | grün (Handy, Desktop) |
+| E2E | `e2e/specs/media-hub.spec.ts`, `media-mini.spec.ts` — dieselbe Attrappe in 2 | unverändert grün |
 
 ## Eingrenzung
 
-`apps/hub/src/features/player` ist auf das v2-IPC gebaut
+`apps/hub/src/features/player` war auf das v2-IPC gebaut
 ([ADR-0147](../docs/adr/0147-medien-hub-cliamp-bruecke-tabs.md): „v2-IPC,
-live beobachtet an cliamp 2.4.1“): `application/bridge.ts` (state,
+live beobachtet an cliamp 2.4.1“) — ohne Übersetzung dazwischen: `application/bridge.ts` (state,
 capabilities, call, events), `application/transport.ts`,
 `packages/contracts/src/player/player.ts` (`PLAYER_CONTROL_OPS`,
 `PlayerEventSchema`), `features/media/presentation/PlayerTab.tsx` und der
 Mini-Player in der PWA. cliamp 3.1.0 ändert Zustand, Fähigkeiten, Methoden-
 und Themennamen; der v3-Client versteht einen v2-Daemon nicht und umgekehrt.
 
-**Nicht behoben — es braucht eine Entscheidung:**
+**Ursache:** `application/bridge.ts` liest Schlüssel und Namen, die Protokoll 3
+nicht mehr hat — `caps.result` (Zeile 74), `res.snapshot` (83), `res.job`
+(114) und die Themen `runtime.state`/`runtime.job` (281). Ohne `result`
+bleibt die Fähigkeitenmenge leer; ohne die Fähigkeit `device` meldet
+`checkDevice` „none“; ohne `snapshot` gibt es keinen Zustand. Der v2-Client
+des alten Daemons verstand den v3-Client nicht und umgekehrt.
 
-1. Brücke auf Protokoll 3 umstellen (Contract `PLAYER_CONTROL_OPS`, Event-
-   Schema, ADR-0147 nachziehen, Attrappen für v3) oder
-2. cliamp am Hub-Rechner auf 2.4.1 festhalten (Pin), bis 1. gemacht ist.
+**Behoben mit [PR #1619](https://github.com/securesight-ai/AncientVoid/pull/1619):**
+Der Transport spricht beide Versionen. `createCliampTransport` legt
+`mitCliampDialekt` (`application/dialekt.ts`) um den Prozess; er übersetzt
+in beide Richtungen nach den Karten von cliamp selbst (`docs/upgrading-ipc-v3.md`
+in `bjarneo/cliamp`: Method Map, State Map, Topic Map). Vertrag
+(`PLAYER_CONTROL_OPS`), Ereignis-Schema und Oberfläche sind unverändert.
+Welche Version der Daemon spricht, liest der Transport aus der Gestalt der
+Antwort — nach einem Update des Daemons gleich in der nächsten. Was cliamp
+ablehnt, steht jetzt im Satz („cliamp-Befehl fehlgeschlagen: … — <code>:
+<message>“). Damit ist auch die Entscheidung getroffen: weder Pin noch
+Contract-Bruch. Nachtrag in [ADR-0147](../docs/adr/0147-medien-hub-cliamp-bruecke-tabs.md).
 
-Bis dahin ist der Player am Hub nicht nutzbar. Spracheingabe, Modell-Frage
-und Medien-Analyse sind nicht betroffen.
+**Grenzen:** `queue.list` ist in 3 seitenweise (standardmäßig 100); ohne
+Vorgabe fragt der Transport die größte Seite (500). `open` wartet in 3 auf
+das Laden — Frist 60 s. Ein Protokoll 4 kennt der Transport nicht; es
+reicht durch wie 2 und scheitert sichtbar.
 
 ## Handoff
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`) — [1594](https://github.com/securesight-ai/AncientVoid/issues/1594)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix` — [PR #1619](https://github.com/securesight-ai/AncientVoid/pull/1619)

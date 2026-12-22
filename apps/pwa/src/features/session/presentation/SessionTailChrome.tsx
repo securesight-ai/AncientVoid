@@ -8,11 +8,12 @@ import { SessionBanners } from "./SessionBanners.tsx";
 import { SessionScrollArea } from "./SessionScrollArea.tsx";
 import { SessionDockPanel } from "./SessionDockPanel.tsx";
 import { SessionDialogs } from "./SessionDialogs.tsx";
+import type { SessionViewKind } from "../application/frame.ts";
 
 export function SessionTailChrome(props: {
   pc: { open: boolean };
   viewWindow: { id: string } | null | undefined;
-  viewKind: string | null;
+  viewKind: SessionViewKind | null;
   detach: ComponentChildren;
   detachHead: ComponentChildren;
   diffWarning: ComponentChildren;

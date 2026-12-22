@@ -2,7 +2,15 @@
 
 **Art:** tutorial
 
-Stand 2026-12-20 (Nachreview: seit dem 17.12. wurde `app/` auf je Instanz verdrahtete Frames umgestellt — `main.tsx` rendert die Provider einmal an der Wurzel, am Ablauf des Erststarts ändert das nichts; `erststart.spec.ts` läuft grün, `setup.sh` und das Tailscale-Skript sind unverändert). Stand 2026-12-17 (Review der beobachteten Bereiche: `setup.sh`, `hubctl`, `apps/pwa/src/app/`,
+Stand 2026-12-22 (Review nach Stufe F der Architecture Note 1: `setup.sh` und das Tailscale-Skript sind
+unverändert, `hubctl` hat nur `fabric create` und `fabric metrics` dazubekommen — `token`, `adapters` und
+`sessions` laufen wie beschrieben, `tutorial-schritte.test.ts` führt die Befehle gegen einen echten Hub. Die
+Commits an `app/` seit dem 21.12. sind Typen und Verdrahtung ohne Laufzeitunterschied, je Datei als erzeugtes
+JavaScript gegen die Merge-Basis verglichen; davor lagen drei Umbauten der Oberfläche, die den Erststart
+berühren: das Handy-Dock (`8e1f9d9e2`), Nebenstatus an Karte und Kopf (`486d73769`) und die einklappbare
+Sektion Nebenläufe (`d176cdc4f`). Korrigiert: die neue Session heißt in der Leiste am Handy „＋“, und den
+Dock-Griff zum Wechseln offener Fenster gibt es nicht mehr. `erststart.spec.ts` läuft grün; am Gerät nicht
+nachgesehen.) Stand 2026-12-20 (Nachreview: seit dem 17.12. wurde `app/` auf je Instanz verdrahtete Frames umgestellt — `main.tsx` rendert die Provider einmal an der Wurzel, am Ablauf des Erststarts ändert das nichts; `erststart.spec.ts` läuft grün, `setup.sh` und das Tailscale-Skript sind unverändert). Stand 2026-12-17 (Review der beobachteten Bereiche: `setup.sh`, `hubctl`, `apps/pwa/src/app/`,
 Tailscale-Skript — Ablauf hält: `setup.sh` und das Tailscale-Skript sind unverändert, `hubctl` hat nur
 `worktrees` dazubekommen (`token revoke` bleibt), `app/main.tsx` ist in Hooks zerlegt, T117.15 verdrahtet
 in `app/wire-frame.ts` nur das Modul „Hier weiterarbeiten“; der Erststart ist per `erststart.spec.ts`
@@ -94,8 +102,8 @@ Danach findest du in „Neue Session“ dein Repo als Projekt.
 
 Öffne `http://127.0.0.1:7373`, trage unter **Device-Token** dein Token ein und
 tippe **Verbinden**. Die Übersicht zeigt den Einstieg für den Erststart. Tippe
-auf **Probe-Session (dummy)** — oder unten im Dock auf **Neue Session** (es öffnet
-sich ein Fenster), wähle
+auf **Probe-Session (dummy)** — oder in der Leiste auf **Neue Session** (am Rechner
+links, am Handy unten in der Mitte als „＋“; es öffnet sich ein Fenster), wähle
 den Adapter `dummy` und dein Projekt und tippe **Starten**. Die Session
 startet auf dem aktuellen `origin/main` und erscheint in der Übersicht; sie
 füllt sich mit Ereignissen.
@@ -150,7 +158,7 @@ Seite davor. Die Übersicht steht sofort — die eigenen Sitzungen kommen
 zuerst, die Sitzungen anderer Rechner des Verbunds einen Moment später,
 weil der Hub dafür jeden Partner befragen muss. (Am 01.12.2026 geprüft:
 `history.length` wächst beim Öffnen einer Sitzung um eins,
-`history.back()` landet auf der Übersicht; Dock-Griff bleibt sticky;
+`history.back()` landet auf der Übersicht;
 VCS-Kürzel nur wenn Forge/Repo greifbar.)
 
 ## Weiter

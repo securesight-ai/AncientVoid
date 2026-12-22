@@ -1,7 +1,7 @@
 import type { TerminalTarget } from "@ancientvoid/contracts";
 import { t } from "../../../shared/i18n/index.ts";
 import { Button } from "../../../shared/ui/index.ts";
-import type { ConnState } from "./use-terminal-connection.ts";
+import type { ConnState } from "../application/use-terminal-connection.ts";
 import { tTerminal } from "../i18n.ts";
 
 interface Props {

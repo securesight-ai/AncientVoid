@@ -1,20 +1,20 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { execFile, spawn } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { execFileSync } from "node:child_process";
 import { HubDatabase } from "../../hub/src/composition/db.ts";
-import { WorktreeManager, pruneWorktrees, scanWorktrees } from "../../hub/src/features/workspace/index.ts";
+import { WorktreeManager, pruneScratch, pruneWorktrees, scanScratch, scanWorktrees } from "../../hub/src/features/workspace/index.ts";
 import { TmuxRunner } from "@ancientvoid/workers";
 import { cwdInside, runWorktrees } from "../src/worktrees.ts";
 import { createNodeWorkspaceIo } from "../../hub/src/features/workspace/index.ts";
 
 const io = createNodeWorkspaceIo(process.env);
 
-const kit = { createWorktrees: (root: string) => new WorktreeManager(root, io), pruneWorktrees, scanWorktrees, openDb: (path: string) => new HubDatabase(path) };
+const kit = { createWorktrees: (root: string) => new WorktreeManager(root, io), pruneScratch, pruneWorktrees, scanScratch, scanWorktrees, openDb: (path: string) => new HubDatabase(path) };
 
 // Ausgabe-Assertions sind sprachfest — Sprache hier pinnen (EPIC-P61 T61.8).
 process.env.AV_LANG = "de";
@@ -207,5 +207,28 @@ describe("hubctl worktrees (EPIC-P14 T14.2/T14.3)", () => {
       child.kill();
       await new Promise((r) => child.once("exit", r));
     }
+  });
+  it("scratch: Trockenlauf listet, --apply entfernt nur alte unbenutzte av-*-Einträge", async () => {
+    const root = await mkdtemp(join(tmpdir(), "av-hubctl-scratch-"));
+    dirs.push(root);
+    const old = new Date(Date.now() - 10 * 86_400_000);
+    await writeFile(join(root, "av-alt.log"), "x");
+    await utimes(join(root, "av-alt.log"), old, old);
+    await writeFile(join(root, "av-neu.log"), "x");
+    await writeFile(join(root, "fremd.log"), "x");
+    await utimes(join(root, "fremd.log"), old, old);
+
+    const out: string[] = [];
+    await runWorktrees(["scratch", "--root", root], (t) => out.push(t), kit);
+    expect(out.join("\n")).toMatch(/av-alt\.log.*entfernbar/);
+    expect(out.join("\n")).toMatch(/av-neu\.log.*zu jung/);
+    expect(out.join("\n")).not.toContain("fremd.log");
+    expect(out.join("\n")).toContain("Trockenlauf");
+    expect(existsSync(join(root, "av-alt.log"))).toBe(true);
+
+    await runWorktrees(["scratch", "--apply", "--root", root], () => {}, kit);
+    expect(existsSync(join(root, "av-alt.log"))).toBe(false);
+    expect(existsSync(join(root, "av-neu.log"))).toBe(true);
+    expect(existsSync(join(root, "fremd.log"))).toBe(true);
   });
 });

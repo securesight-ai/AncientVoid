@@ -1,0 +1,52 @@
+{
+  "revision": 2,
+  "player": {
+    "state": "stopped",
+    "position": 0,
+    "duration": 0,
+    "seekable": false,
+    "buffering": false,
+    "detached": false
+  },
+  "track": null,
+  "queue": {
+    "revision": 1,
+    "index": 0,
+    "length": 15,
+    "play_next": 0,
+    "shuffle": false,
+    "repeat": "off",
+    "current": {
+      "path": "https://radio.cliamp.stream/lofi/stream",
+      "title": "Lofi",
+      "index": 0,
+      "stream": true,
+      "live": true
+    }
+  },
+  "settings": {
+    "volume": 0,
+    "muted": false,
+    "speed": 1,
+    "mono": false,
+    "eq": {
+      "preset": "Flat",
+      "bands": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "visualizer": "Bars",
+    "theme": {
+      "name": "Default - Terminal colors"
+    }
+  }
+}

@@ -8,7 +8,6 @@ import { SessionLifecycle } from "../features/sessions/application/session-lifec
 import { SessionRecoveryOps } from "../features/sessions/application/recover-sessions.ts";
 import { SessionSteering } from "../features/sessions/application/steer-session.ts";
 import type { SessionRuntimeHost } from "../features/sessions/application/session-runtime.ts";
-import { actorKind } from "@ancientvoid/contracts";
 import { buildSessionKernel } from "./session-kernel.ts";
 import { wireSessionWorkspace } from "./session-workspace.ts";
 import { wireSessionDelivery } from "./session-delivery.ts";
@@ -109,26 +108,7 @@ export function createSessionsService(opts: SessionsOptions): SessionsService {
     retryWorkspaceSetup: (id, a) => workspace.workplaceUC.retryWorkspaceSetup(id, a),
     applyToProject: (id, a) => workspace.workplaceUC.applyToProject(id, a),
     refreshMirror: (id) => workspace.mirrorUC.refresh(id),
-    async suggestFocus(sessionId, actor) {
-      if (actorKind(actor) !== "human" && actorKind(actor) !== "fleet") {
-        throw new Error("Nur Menschen dürfen einen Fokus vorschlagen lassen.");
-      }
-      const original = rt.require(sessionId);
-      const currentFocus = JSON.stringify(original.focus ?? null);
-      const title = await rt.requestFocusTitle(sessionId);
-      if (!title) throw new Error("Kein Fokusvorschlag verfügbar");
-      return queueFlow.chainWork(sessionId, async () => {
-        const live = k.state.live.get(sessionId) ?? open.openStopped(sessionId);
-        const record = live?.record ?? rt.require(sessionId);
-        if (JSON.stringify(record.focus ?? null) !== currentFocus) {
-          throw new Error("Der Fokus wurde während der Anfrage geändert.");
-        }
-        record.focus = { text: title, source: "model", setAt: new Date().toISOString() };
-        if (live) await rt.emitSystem(live, "session.focus", { focus: record.focus });
-        rt.persist(record);
-        return record;
-      });
-    },
+    suggestFocus: (sessionId, actor) => projection.titlesUC.suggestFocus(sessionId, actor),
     recoverAll: () => recoveryUC.recover.execute(),
     shutdown: (o) => recoveryUC.shutdown.execute(o),
     runHeartbeat: () => recoveryUC.heartbeat.execute(),

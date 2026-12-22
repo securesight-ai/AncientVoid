@@ -34,3 +34,25 @@ describe("Build-Artefakt (EPIC-P116 T116.6, AC-P116-4)", () => {
     expect(() => contractFacts((p) => (p.endsWith("vite.config.ts") ? "nichts" : "x"))).toThrow(/tourProtocol/);
   });
 });
+
+describe("contracts-Tarball (EPIC-P116 T116.8)", () => {
+  it("trägt die Release-Version, nur src ohne Tests, und ist byte-gleich bei jedem Bau", async () => {
+    const { packContracts } = await import("./artifact.mjs");
+    const { execFileSync } = await import("node:child_process");
+    const a = packContracts({ version: "9.8.7", out: join(root, "pack-a") });
+    const b = packContracts({ version: "9.8.7", out: join(root, "pack-b") });
+    expect(a.file).toBe("ancientvoid-contracts-9.8.7.tgz");
+    expect(a.sha256).toBe(b.sha256);
+    const list = execFileSync("tar", ["-tzf", join(root, "pack-a", a.file)], { encoding: "utf8" }).split("\n").filter(Boolean);
+    expect(list).toContain("package/package.json");
+    expect(list.some((f) => f.startsWith("package/src/"))).toBe(true);
+    expect(list.some((f) => /\.test\.ts$/.test(f) || f.includes("/test/"))).toBe(false);
+    const pkg = JSON.parse(execFileSync("tar", ["-xzOf", join(root, "pack-a", a.file), "package/package.json"], { encoding: "utf8" }));
+    expect(pkg.version).toBe("9.8.7");
+  });
+  it("das Manifest nennt den Tarball nur, wenn es einen gibt", () => {
+    const input = { sha: "a".repeat(40), version: "1.0.0", builtAt: "2026-12-22T00:00:00.000Z", pwaFiles: {}, hub: { file: "h", sha256: "x" }, contracts: {} };
+    expect(buildManifest(input)).not.toContain("contractsPackage");
+    expect(buildManifest({ ...input, contractsPackage: { file: "c.tgz", sha256: "y" } })).toContain('"contractsPackage"');
+  });
+});

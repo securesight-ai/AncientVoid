@@ -18,10 +18,12 @@ export interface EntirePorts {
   log: (line: string) => void;
   /** Datei-/Prozess-I/O — infrastructure liefert `createNodeEntireIo()`. */
   io: EntireIo;
+  /** Prozessumgebung der CLI-Aufrufe. */
+  env: NodeJS.ProcessEnv;
 }
 
 export function createEntireFeature(ports: EntirePorts): EntireService {
-  return new EntireService({ root: ports.root, log: ports.log, io: ports.io });
+  return new EntireService({ root: ports.root, log: ports.log, io: ports.io, env: ports.env });
 }
 
 export type { EntireIo } from "./application/ports.ts";

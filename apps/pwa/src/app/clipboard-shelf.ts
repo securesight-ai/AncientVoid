@@ -77,10 +77,10 @@ function load(): ShelfEntry[] {
   if (entries) return entries;
   try {
     const raw = localStorage.getItem(KEY);
-    const parsed = raw ? (JSON.parse(raw) as unknown) : [];
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
     entries = Array.isArray(parsed)
       ? parsed
-          .filter((e): e is ShelfEntry => !!e && typeof e === "object" && typeof (e as ShelfEntry).text === "string" && typeof (e as ShelfEntry).id === "string")
+          .filter((e): e is ShelfEntry => !!e && typeof e === "object" && typeof e.text === "string" && typeof e.id === "string")
           .slice(0, SHELF_MAX)
       : [];
   } catch {

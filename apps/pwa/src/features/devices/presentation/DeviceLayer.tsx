@@ -111,7 +111,7 @@ export function DevicePanel({ sessionId, label, hostId, onClose }: { sessionId: 
   const owned = (status?.devices ?? []).filter((d) => d.owned && d.instance);
   const lease = status?.leases.find((l) => l.serial === selected) ?? null;
 
-  const startOrStop = async (fn: () => Promise<unknown>) => {
+  const startOrStop = async <T,>(fn: () => Promise<T>) => {
     await run(fn);
     void refresh();
   };

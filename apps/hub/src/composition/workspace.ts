@@ -55,6 +55,8 @@ export {
   MainSyncScheduler,
   WorktreeManager,
   projectTarget,
+  pruneScratch,
   pruneWorktrees,
+  scanScratch,
   scanWorktrees,
 } from "../features/workspace/index.ts";
