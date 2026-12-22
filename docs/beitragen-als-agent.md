@@ -30,3 +30,7 @@ Agenten folgen [`AGENTS.md`](../AGENTS.md) und
 - Coverage-Zahl: `npm run test:coverage`.
 - Hub-Neustart und Worker: Wiederanlauf ist K7-gesichert; Details zu
   Unterbrechungen in [`epics/EPIC-P27-interrupted-sessions.md`](../epics/EPIC-P27-interrupted-sessions.md).
+
+## 3. Release und Versionen
+
+Versionen werden nie von Hand gesetzt: `npm run release:version -- --dry-run` rechnet sie aus Git, `npm run release:prepare -- --apply` schreibt sie in das Wurzel-`package.json`. Ein Release läuft über einen Zweig `release/X.Y` (volle CI), dann Actions → `release-promote` (`beta`, danach `stable` mit Freigabe im Environment `release-stable` — die Freigabe setzt der Mensch). Tags laufen in AncientVoid, Echoes und VoidWarden gleich. Alles Weitere: [`docs/releases.md`](releases.md).
