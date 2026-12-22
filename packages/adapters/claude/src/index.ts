@@ -99,6 +99,14 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
         { id: "opus", label: "Opus" },
         { id: "sonnet", label: "Sonnet" },
         { id: "haiku", label: "Haiku" },
+        // Feste Versionen (Modellkatalog von Claude Code 2.1.353, 22.12.2026) — die Aliase folgen der
+        // neuesten Version, diese Einträge halten eine Version fest.
+        { id: "claude-fable-5-2", label: "Fable 5.2" },
+        { id: "claude-opus-5-6", label: "Opus 5.6" },
+        { id: "claude-opus-5-5", label: "Opus 5.5" },
+        { id: "claude-sonnet-5-6", label: "Sonnet 5.6" },
+        { id: "claude-sonnet-5-5", label: "Sonnet 5.5" },
+        { id: "claude-haiku-5-5", label: "Haiku 5.5" },
       ];
     },
 
