@@ -38,3 +38,4 @@ export { PlayerBridge };
 export type { PlayerIo } from "./application/ports.ts";
 export type { CliampTransport } from "./application/transport.ts";
 export { createCliampTransport } from "./application/transport.ts";
+export { mitCliampDialekt } from "./application/dialekt.ts";

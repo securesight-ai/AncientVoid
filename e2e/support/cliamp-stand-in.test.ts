@@ -1,4 +1,4 @@
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { once } from "node:events";
 import { tmpdir } from "node:os";
@@ -109,4 +109,72 @@ describe("cliamp-Attrappe: Ereignis-Strom", () => {
     if (lebt(pid)) process.kill(pid, "SIGKILL"); // im roten Fall kein zweiter Waisen
     expect(lebt(pid), "die Attrappe läuft nach dem Tod ihres Lesers weiter").toBe(false);
   }, 15_000);
+});
+
+/**
+ * BUG-0437: Mit AV_CLIAMP_PROTO=3 antwortet dieselbe Attrappe wie cliamp 3.1.0 — die Gestalt nach
+ * den Aufnahmen in apps/hub/test/fixtures/cliamp-v3 und docs/upgrading-ipc-v3.md (bjarneo/cliamp).
+ * Die Spec media-hub-cliamp-3.spec.ts steht auf diesen Antworten.
+ */
+describe("cliamp-Attrappe: Protokoll 3", () => {
+  let dir = "";
+
+  afterEach(() => {
+    if (dir) rmSync(dir, { recursive: true, force: true });
+  });
+
+  const rufen = (state: string, ...args: string[]) =>
+    spawnSync(standIn("cliamp"), args, { env: { ...process.env, AV_CLIAMP_STATE: state, AV_CLIAMP_PROTO: "3" }, encoding: "utf8" });
+  /** Die Antwort als Form: was die Prüfungen unten lesen; der Rest bleibt unbenannt. */
+  type Antwort = Record<string, unknown> & { player?: { state?: string }; track?: { title?: string; index?: number }; queue?: Record<string, unknown>; state?: Antwort; items?: unknown[] };
+  const json = (out: { stdout: string }): Antwort => JSON.parse(out.stdout) as Antwort;
+
+  it("antwortet in der Gestalt von cliamp 3.1.0 — Gruppen statt Umschlag, Fehler als JSON auf stderr, `open` spielt selbst", () => {
+    dir = mkdtempSync(join(tmpdir(), "ancientvoid-cliamp-v3-"));
+    const state = join(dir, "cliamp-state.json");
+    expect(rufen(state, "--version").stdout.trim()).toBe("3.1.0-e2e");
+    expect(rufen(state, "--daemon").status).toBe(0);
+    const zustand = json(rufen(state, "remote", "state"));
+    expect(Object.keys(zustand)).toEqual(["revision", "player", "track", "queue", "settings"]);
+    expect(zustand.player).toEqual({ state: "stopped", position: 0, duration: 0, seekable: false, buffering: false, detached: false });
+    expect(zustand.track).toBeNull();
+    expect(Object.keys(zustand.queue!)).toEqual(["revision", "index", "length", "play_next", "shuffle", "repeat"]);
+    expect(json(rufen(state, "remote", "capabilities"))).toMatchObject({ protocol: 3, mode: "headless", topics: ["state", "player", "queue", "settings", "job"] });
+    // `cliamp://play?url=` ist `queue.add` mit play: geladen und spielend, nichts auf stdout.
+    const offen = rufen(state, "open", "cliamp://play?url=https%3A%2F%2Fexample.com%2Fs.mp3");
+    expect(offen.status).toBe(0);
+    expect(offen.stdout).toBe("");
+    expect(json(rufen(state, "remote", "state"))).toMatchObject({ player: { state: "playing" }, track: { title: expect.stringMatching(/^E2E Video/), index: 0 } });
+    expect(json(rufen(state, "remote", "call", "player.pause")).state?.player?.state).toBe("paused");
+    const seite = json(rufen(state, "remote", "call", "queue.list", "--params", JSON.stringify({ limit: 500 })));
+    expect(seite).toMatchObject({ offset: 0, total: 1, index: 0, revision: 1 });
+    expect(seite.items).toHaveLength(1);
+    expect(seite.next_offset).toBeUndefined();
+    // Ein Name aus Version 2 scheitert, wie cliamp es sagt — und ein v2-Thema ebenfalls.
+    const alt = rufen(state, "remote", "call", "toggle");
+    expect(alt.status).toBe(1);
+    expect(JSON.parse(alt.stderr)).toEqual({ code: "unknown_method", message: 'unknown method "toggle": cliamp 3 uses player.toggle' });
+    expect(rufen(state, "remote", "call", "queue.list", "--wait").status).toBe(2);
+    const strom = rufen(state, "remote", "events", "runtime.state");
+    expect(strom.status).toBe(1);
+    expect(strom.stderr.trim()).toBe('unknown topic "runtime.state": cliamp 3 uses state');
+  });
+
+  it("der Strom beginnt mit den zurückgehaltenen Ereignissen je Thema — der ganze Zustand in jedem, wie cliamp 3 sie schickt", async () => {
+    dir = mkdtempSync(join(tmpdir(), "ancientvoid-cliamp-v3-strom-"));
+    const state = join(dir, "cliamp-state.json");
+    writeFileSync(state, JSON.stringify({ state: "stopped", queue: [], devices: [{ name: "Attrappe" }] }));
+    const kind = spawn(standIn("cliamp"), ["remote", "events", "state", "job"], { env: { ...process.env, AV_CLIAMP_STATE: state, AV_CLIAMP_PROTO: "3" }, stdio: ["ignore", "pipe", "ignore"] });
+    let text = "";
+    kind.stdout.on("data", (chunk: Buffer) => {
+      text += chunk.toString();
+    });
+    const deadline = Date.now() + 5000;
+    while (text.trim().split("\n").length < 2 && Date.now() < deadline) await new Promise((resolve) => setTimeout(resolve, 20));
+    kind.kill();
+    const ereignisse = text.trim().split("\n").map((line) => JSON.parse(line) as Record<string, unknown>);
+    expect(ereignisse.map((e) => Object.keys(e))).toEqual([["version", "event", "seq", "time_ms", "retained", "data"], ["version", "event", "seq", "time_ms", "retained", "data"]]);
+    expect(ereignisse.map((e) => [e.event, e.seq, e.retained])).toEqual([["state", 1, true], ["job", 2, true]]);
+    expect((ereignisse[1]!.data as { player: { state: string } }).player.state).toBe("stopped");
+  });
 });
