@@ -222,3 +222,15 @@ Geprüft und für gültig befunden:
   Dateien, 41 Dateien mit Premortem-IDs, 40 offene Epics → ≈ 6,0 If–then je offenem
   Epic (Basis 0,35; nach Nachrüstung 5,16). Der Vergleich nach T98.5 bleibt auf
   ~28.12.2026 angesetzt — diese Zeile ist keine Vorab-Auswertung.
+
+## Review 22.12.2026 (Drift-Prüfung)
+
+`main` stand bei 46 von 40 (Commits in `epics/` und im `epic-creation`-Skill seit letzter
+Berührung); `check:context` war auf jedem PR-Merge-Ref rot. Geprüft und für gültig befunden:
+
+- Die fünf Muster und der Satzbau sind unverändert. Der `epic-creation`-Skill hat seit dem
+  letzten Review keinen Commit.
+- Die Drift kommt aus `epics/`: Belegzeilen „nach Merge von PR #…“ zu EPIC-P112 (T112.129–149),
+  Stände von EPIC-P116 und P114, der Abschluss von EPIC-P96, P100 und P105 und die Aufgaben
+  der Nachprüfung vom 21.12. (Stufe F). Kein Commit fügt eine If–then-Zeile (`AC-Pn-k`) hinzu
+  oder ändert die Paarung Premortem ↔ Akzeptanz; keine neue Störfall-Kategorie.
