@@ -3,7 +3,7 @@
  * Composition, die sessions-Hafen `runs` — halten sich an diese Typen, nie an die
  * Implementierungsdateien.
  */
-import type { RunEstimate, TurnMetric } from "@ancientvoid/contracts";
+import type { EvalLaunch, EvalLaunchList, RunEstimate, TurnMetric } from "@ancientvoid/contracts";
 import type { deriveTurnMetrics } from "./derive.ts";
 import type { estimateRun } from "./estimate.ts";
 import type { evalRunValues, summariseSeries } from "./evaluation-summary.ts";
@@ -21,6 +21,16 @@ export interface TurnMetricStoreApi {
   estimate(adapter: string, model: string | null, sessionId?: string): RunEstimate;
   /** Per adapter+model: counts and typical duration, for the status/report views. */
   summary(): { adapter: string; model: string | null; turns: number; medianMs: number | null }[];
+}
+
+/**
+ * EPIC-P112 T112.142: der Eval-Launcher der Routen — Presets und Journale lesen, einen
+ * Messlauf starten. `null` aus `start` heißt: Preset unbekannt.
+ */
+export interface RunsLauncher {
+  list(): Promise<EvalLaunchList>;
+  start(presetId: string): Promise<EvalLaunch | null>;
+  close(): void;
 }
 
 export interface RunsApi {

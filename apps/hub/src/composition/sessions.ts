@@ -22,7 +22,7 @@ import type { SessionsObservability, SessionsOptions } from "../features/session
 import type { ToolGate } from "../features/sessions/application/tool-permissions.ts";
 import { createSessionQueue } from "../features/sessions/infrastructure/sqlite-session-queue.ts";
 import { type WorktreeManager } from "../features/workspace/index.ts";
-import { relativeDataDir } from "../features/search/presentation/search.ts";
+import { relativeDataDir } from "../features/search/index.ts";
 import type { Pforte } from "../features/inference/index.ts";
 import { createSessionsFeature, type SessionsFeature } from "../features/sessions/index.ts";
 import { SqliteSessionRepository } from "../features/sessions/infrastructure/sqlite-session-repository.ts";

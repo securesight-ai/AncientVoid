@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import type { Terminal } from "@xterm/xterm";
 import type { FitAddon } from "@xterm/addon-fit";
 import { TERMINAL_CLOSE_END } from "@ancientvoid/contracts";
-import { useTerminalFrame } from "../application/frame-context.ts";
+import { useTerminalFrame } from "./frame-context.ts";
 import { encodeSpecialKey, NO_MODS, transformInput, type KeyModifiers, type SpecialKey } from "../domain/terminal-keys.ts";
-import type { TerminalStream } from "../application/ports.ts";
+import type { TerminalStream } from "./ports.ts";
 import { isSocketOpen } from "../domain/terminal-socket.ts";
 
 type Ref<T> = { current: T };
