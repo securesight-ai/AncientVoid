@@ -3,7 +3,7 @@ import { readdir, readlink, realpath } from "node:fs/promises";
 import { promisify } from "node:util";
 import { dirname, join, resolve, sep } from "node:path";
 import { DEFAULT_SERVER, discoverTmuxServers, listServerWorkers } from "@ancientvoid/workers";
-import type { PruneResult, WorktreeEntry, WorktreeSessionRow } from "../../hub/src/features/workspace/index.ts";
+import type { PruneResult, ScratchEntry, WorktreeEntry, WorktreeSessionRow } from "../../hub/src/features/workspace/index.ts";
 import { t } from "./i18n/index.ts";
 
 const execFileAsync = promisify(execFile);
@@ -21,6 +21,10 @@ export interface WorktreesKit {
   pruneWorktrees: (...args: any[]) => Promise<PruneResult>;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   scanWorktrees: (...args: any[]) => Promise<WorktreeEntry[]>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  scanScratch: (...args: any[]) => Promise<ScratchEntry[]>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  pruneScratch: (...args: any[]) => Promise<PruneResult>;
 }
 
 /** T17.6/ADR-0037: a live ancientvoid worker carrying this session's @ancientvoid_session
@@ -107,6 +111,41 @@ function line(e: WorktreeEntry): string {
   return `${e.sessionId.slice(0, 8)}  ${e.status.padEnd(16)} ${marker} ${tail}  ${e.project}`;
 }
 
+function scratchNote(e: ScratchEntry): string {
+  switch (e.reason) {
+    case "removable": return t("scratch_grund_removable");
+    case "young": return t("scratch_grund_young");
+    case "in-use": return t("scratch_grund_in_use");
+    case "work": return t("scratch_grund_work");
+    case "unknown": return t("scratch_grund_unknown");
+    case "foreign": return t("scratch_grund_foreign");
+    case "nested-git": return t("scratch_grund_nested_git");
+  }
+}
+
+const days = (ms: number): string => `${Math.floor(ms / 86_400_000)} d`;
+
+/** `hubctl worktrees scratch [--apply] [--root /var/tmp] [--min-age-days 3]`: Arbeitsordner `av-*`, die Agenten dort anlegen. */
+async function runScratch(args: string[], print: (text: string) => void, kit: WorktreesKit): Promise<void> {
+  const arg = (flag: string, fallback: string): string => args[args.indexOf(flag) + 1] && args.includes(flag) ? args[args.indexOf(flag) + 1]! : fallback;
+  const root = arg("--root", "/var/tmp");
+  const minAgeMs = Number(arg("--min-age-days", "3")) * 86_400_000;
+  if (!Number.isFinite(minAgeMs) || minAgeMs < 0) throw new Error(t("scratch_alter_ungueltig"));
+  const worktrees = kit.createWorktrees(root);
+  const opts = { minAgeMs, inUse: (path: string) => cwdInside(path) };
+  const entries = await kit.scanScratch(root, worktrees, opts);
+  if (entries.length === 0) return void print(t("scratch_leer", { root }));
+  for (const e of entries) print(`${e.name.padEnd(36)} ${e.kind.padEnd(8)} ${mib(e.sizeBytes).padStart(10)} ${days(e.ageMs).padStart(5)}  ${scratchNote(e)}`);
+  const free = entries.filter((e) => e.prunable);
+  print(t("scratch_summary", { n: entries.length, m: mib(entries.reduce((sum, e) => sum + e.sizeBytes, 0)), p: free.length, m2: mib(free.reduce((sum, e) => sum + e.sizeBytes, 0)) }));
+  const apply = args.includes("--apply");
+  const result = await kit.pruneScratch(root, worktrees, entries, opts, apply);
+  for (const path of result.removed) print(t("prune_removed", { verb: apply ? t("verb_removed") : t("verb_would_remove"), path }));
+  for (const f of result.failed) print(t("wt_error", { path: f.path, err: f.error }));
+  for (const path of result.branchKept) print(t("wt_branch_bleibt", { path }));
+  if (!apply && result.removed.length > 0) print(t("trockenlauf"));
+}
+
 /** `hubctl worktrees [prune [--apply]] [--db <hub.db>]`. Local, like `workers`:
  * the worktrees live on this machine, next to the database. */
 export async function runWorktrees(
@@ -115,6 +154,7 @@ export async function runWorktrees(
   kit: WorktreesKit,
 ): Promise<void> {
   const { createWorktrees, pruneWorktrees, scanWorktrees, openDb } = kit;
+  if (args[0] === "scratch") return runScratch(args, print, kit);
   const dbIdx = args.indexOf("--db");
   const dbPath = dbIdx >= 0 ? (args[dbIdx + 1] ?? "data/hub.db") : "data/hub.db";
   const sub = args[0] && !args[0].startsWith("--") ? args[0] : "list";

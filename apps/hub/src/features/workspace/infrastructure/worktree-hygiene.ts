@@ -18,7 +18,7 @@ function prunable(row: WorktreeSessionRow, state: WorktreeState, inUse: boolean)
 }
 
 /** Was `hubctl worktrees` über einen Ordner unter der Basis ohne Session-Zeile weiß (BUG-0386). */
-interface NamedScan {
+export interface NamedScan {
   state: WorktreeState;
   branch: string | null;
   foreign: WorktreeForeign | null;
@@ -32,7 +32,7 @@ const git = (cwd: string, args: string[]) => execFileAsync("git", ["-C", cwd, ..
  * (`git cherry` erkennt aufgenommene Patches auch nach Rebase). Lässt sich
  * das nicht prüfen (kein Git, kein Remote-Ref), bleibt der Ordner: `unknown`.
  */
-async function scanNamed(path: string, worktrees: WorktreeManager): Promise<NamedScan> {
+export async function scanNamed(path: string, worktrees: WorktreeManager): Promise<NamedScan> {
   const gitDir = await git(path, ["rev-parse", "--path-format=absolute", "--git-dir"]).catch(() => null);
   if (gitDir === null) return { state: "unknown", branch: null, foreign: "no-git" };
   const commonDir = await git(path, ["rev-parse", "--path-format=absolute", "--git-common-dir"]);

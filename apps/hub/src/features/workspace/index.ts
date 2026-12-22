@@ -94,4 +94,5 @@ export { ServiceSupervisor } from "./application/workspace-services.ts";
 export { createSqliteCheckoutLeases, createSqliteManifestApprovals, createSqliteWorkspaceJournal, createSqliteServiceRows } from "./infrastructure/sqlite-workspace-stores.ts";
 export { copyIncludedFiles } from "./application/include-copy.ts";
 export { pruneWorktrees, scanWorktrees } from "./infrastructure/worktree-hygiene.ts";
-export type { PruneResult, WorktreeEntry, WorktreeSessionRow } from "./domain/worktree-types.ts";
+export { pruneScratch, scanScratch } from "./infrastructure/scratch-hygiene.ts";
+export type { PruneResult, ScratchEntry, WorktreeEntry, WorktreeSessionRow } from "./domain/worktree-types.ts";

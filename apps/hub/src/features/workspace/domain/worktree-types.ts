@@ -42,3 +42,20 @@ export interface PruneResult {
   branchKept: string[];
   failed: { path: string; error: string }[];
 }
+
+/** Warum ein `av-*`-Eintrag im Scratch-Verzeichnis bleibt oder geht. */
+export type ScratchReason = "removable" | "young" | "in-use" | "work" | "unknown" | "foreign" | "nested-git";
+
+/** Ein `av-*`-Eintrag direkt unter dem Scratch-Verzeichnis (z. B. /var/tmp), den Agenten dort angelegt haben. */
+export interface ScratchEntry {
+  name: string;
+  path: string;
+  kind: "worktree" | "dir" | "file";
+  sizeBytes: number;
+  ageMs: number;
+  state: WorktreeState;
+  branch: string | null;
+  inUse: boolean;
+  reason: ScratchReason;
+  prunable: boolean;
+}
