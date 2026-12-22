@@ -205,7 +205,7 @@ Stand 21.12.2026 (Go des Eigentümers für alle drei Repos; Kästchen bleiben of
   versionierte Datei.
 - [ ] **T116.9** VoidWarden: CI nach dem Vorbild von AncientVoid (`verify`,
   `gate`), damit „grün“ dort eine Maschine hat.
-- [ ] **T116.10** `compat.json` und Prüfung vor dem Zeigerwechsel nach 3.6;
+- [x] **T116.10** `compat.json` und Prüfung vor dem Zeigerwechsel nach 3.6; Beleg: https://github.com/securesight-ai/AncientVoid/pull/1557 @1743565d14569f688e4e04a4b57e565ce75e05a4
   Demo-Import der Nacht zieht ins Echoes-Repo.
 
 **Stufe 3 — Kanäle (nach Go für stable: M1)**
