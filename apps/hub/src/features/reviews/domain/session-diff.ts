@@ -14,7 +14,6 @@ export interface DiffHunk {
   body: string;
   collapsed: boolean;
 }
-
 export interface SessionDiffFile {
   path: string;
   additions: number;
@@ -22,7 +21,6 @@ export interface SessionDiffFile {
   binary: boolean;
   hunks: DiffHunk[];
 }
-
 interface DiffCommit {
   sha: string;
   shortSha: string;
@@ -32,7 +30,6 @@ interface DiffCommit {
   files: SessionDiffFile[];
   oversize?: { files: number | null; changedLines: number | null };
 }
-
 export interface SessionDiffResult {
   baseline?: {
     dirtyAtStart: string[];
@@ -47,9 +44,4 @@ export interface SessionDiffResult {
   truncated: boolean;
   baseRef: string;
   error?: string;
-}
-
-/** Port: composition bindet `gitSessionDiff` aus sessions. */
-export interface SessionDiff {
-  diff(projectPath: string, worktreeBaseSha?: string | null): Promise<SessionDiffResult>;
 }

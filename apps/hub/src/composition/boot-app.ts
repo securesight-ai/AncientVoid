@@ -17,6 +17,7 @@ import { disabled } from "./disabled/unavailable.ts";
 import { wireForge } from "./forge.ts";
 import { wireDiagnostics } from "./diagnostics.ts";
 import { wireNetz } from "./netz.ts";
+import { wireFleet } from "./fleet.ts";
 
 import type { Platform, Runtime } from "./boot-platform.ts";
 import type { SessionStack } from "./boot-sessions.ts";
@@ -85,6 +86,7 @@ export async function bootApp(rt: Runtime, p: Platform, s: SessionStack, v: Serv
     claudeLive: discovery.claudeLive,
     hostId: config.hostId ?? toHostId(hostname()),
     hostLabel: config.hostLabel ?? hostname(),
+    fleet: wireFleet({ db, tokens: identity.tokens }).api,
     automations,
     darkFactory,
     darkTriggers,

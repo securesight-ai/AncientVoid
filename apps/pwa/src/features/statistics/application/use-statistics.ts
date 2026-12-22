@@ -1,6 +1,6 @@
 import type { AiMetricsReport, StatisticsReport } from "@ancientvoid/contracts";
 import { useEffect, useState } from "preact/hooks";
-import { useStatisticsFrame } from "../application/frame-context.ts";
+import { useStatisticsFrame } from "./frame-context.ts";
 
 /** Report zum Schnitt und die Metrik-Quellen im Takt. */
 export function useStatistics(project: string, host: string, harness: string, since: string | undefined) {

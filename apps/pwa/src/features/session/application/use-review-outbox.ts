@@ -1,9 +1,9 @@
 /** AC-P36-5: offline geparkte Review-Mutationen — lokal mit Zeitstempel, bis sie ankommen. */
 import { useCallback, useEffect, useState } from "preact/hooks";
 import { t } from "../../../shared/i18n/index.ts";
-import type { ReviewOutboxEntry, SessionAwareApi } from "../application/ports.ts";
+import type { ReviewOutboxEntry, SessionAwareApi } from "./ports.ts";
 import { newInputId } from "../../../shared/session/device.ts";
-import { useSessionFrame } from "../application/frame-context.ts";
+import { useSessionFrame } from "./frame-context.ts";
 
 
 export function useReviewOutbox({ api, sessionId, refresh, setError }: { api: SessionAwareApi; sessionId: string; refresh: () => Promise<void>; setError: (message: string) => void }) {

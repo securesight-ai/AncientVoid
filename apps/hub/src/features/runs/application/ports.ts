@@ -1,7 +1,8 @@
 /**
  * Nähte des runs-Features (EPIC-P106 T106.47). Die Composition erfüllt sie mit dem
  * Hub-Datenbankgriff; das Feature kennt weder `HubDatabase` noch `EventStore`.
- * EPIC-P112 T112.35: Datei-/Prozess-I/O hinter RunsIo — presentation kennt nur diesen Griff.
+ * EPIC-P112 T112.35: Datei-/Prozess-I/O hinter RunsIo. Seit T112.142 kennt application diesen
+ * Griff, presentation gar keinen.
  */
 import type { NormalizedEvent } from "@ancientvoid/contracts";
 
@@ -22,13 +23,13 @@ export interface RunsEventLog {
   readBlob(sessionId: string, hash: string): Promise<Buffer>;
 }
 
-/** Exklusiv geöffnete Log-Datei (wx) — fd für Kind-stdio, ohne node:fs in presentation. */
+/** Exklusiv geöffnete Log-Datei (wx) — fd für Kind-stdio, ohne node:fs im Use Case. */
 export interface RunsLogHandle {
   readonly fd: number;
   close(): Promise<void>;
 }
 
-/** Kindprozess hinter spawnNode — ohne node:child_process-Typen in presentation. */
+/** Kindprozess hinter spawnNode — ohne node:child_process-Typen im Use Case. */
 export interface RunsChild {
   readonly connected: boolean;
   disconnect(): void;
@@ -42,9 +43,23 @@ export interface RunsSpawnNodeOpts {
   env: NodeJS.ProcessEnv;
 }
 
+/** Uhr des Eval-Launchers — kein `Date` im Use Case (Vorlage sessions/domain/clock.ts). */
+export interface Clock {
+  nowMs(): number;
+  nowIso(): string;
+}
+
+/** Zufall für Serienamen — kein `node:crypto` in application. */
+export interface Ids {
+  newId(): string;
+}
+
+/** Fehlerkanal des Launchers: der Runner startet nicht, das Journal lässt sich nicht nachtragen. */
+export type RunsLog = (message: string, error: unknown) => void;
+
 /**
  * Hafen für Eval-Presets, Journale und den Messlauf-Runner —
- * application/presentation kennen nur diesen Griff; infrastructure bindet node:*.
+ * application kennt nur diesen Griff; infrastructure bindet node:*.
  */
 export interface RunsIo {
   join(...parts: string[]): string;
