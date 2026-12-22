@@ -1,7 +1,6 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { useStatusFrame } from "../application/frame-context.ts";
-import { useEffect, useState } from "preact/hooks";
-import type { DeploymentIdentity, HarnessInventoryEntry } from "@ancientvoid/contracts";
+import type { HarnessInventoryEntry } from "@ancientvoid/contracts";
+import { useDeployment, useHarnessInventory } from "../application/use-status-data.ts";
 import { featureChipKeys, toolGateKey } from "../domain/harness-features.ts";
 import { formatWindow } from "../application/format-window.ts";
 import type { StatusAdapterInfo, StatusAdapterUsage, StatusClient } from "../application/ports.ts";
@@ -24,7 +23,6 @@ export function StatusPage({
   adapters: StatusAdapterInfo[];
   usage: Record<string, StatusAdapterUsage>;
 }) {
-  const { api } = useStatusFrame();
   if (adapters.length === 0) return <EmptyState text={t("common.loading")} />;
   return (
     <div class="status-page">
@@ -38,20 +36,7 @@ export function StatusPage({
 }
 
 function DeploymentCard() {
-  const { api } = useStatusFrame();
-  const [deployment, setDeployment] = useState<DeploymentIdentity | null>(null);
-  useEffect(() => {
-    let alive = true;
-    void api
-      .health()
-      .then((health) => {
-        if (alive) setDeployment(health.deployment ?? null);
-      })
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, []);
+  const deployment = useDeployment();
   if (!deployment) return null;
   const short = (sha: string | null) => sha?.slice(0, 8) ?? t("status.unknown");
   return (
@@ -83,17 +68,7 @@ const SUPPORT_LABEL: Record<HarnessInventoryEntry["discovery"], string> = {
 /** T5.1 / ADR-0012: which harness is installed and what the hub can honestly
  * do with it — probed versions, never guessed. */
 function InventoryCard() {
-  const { api } = useStatusFrame();
-  const [items, setItems] = useState<HarnessInventoryEntry[] | null>(null);
-  const [error, setError] = useState("");
-  useEffect(() => {
-    api
-      .inventory()
-      .then((res) => setItems(res.items))
-      .catch((err) =>
-        setError(err instanceof Error ? err.message : tStatus("status.inventory_unreachable")),
-      );
-  }, []);
+  const { items, error } = useHarnessInventory();
   return (
     <Card>
       <div class="provider-card-head">
