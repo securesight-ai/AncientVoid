@@ -1,7 +1,7 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useState } from "preact/hooks";
 import { Button } from "../../../shared/ui/index.ts";
-import { sendFactoryCommand, useDriverStatus } from "../application/use-loop-session.ts";
+import { useDriverStatus, useFactoryCommand } from "../application/use-loop-session.ts";
 import type { FactoryCommandBody, LoopSessionApi, LoopsClient } from "../application/ports.ts";
 import type { LoopView } from "../domain/loop-view.ts";
 import { tLoops } from "../i18n.ts";
@@ -32,19 +32,10 @@ export function FactoryBlock({
   const driverEnded = driverStatus !== null && ["stopped", "error", "interrupted"].includes(driverStatus);
   const [modus, setModus] = useState<"a" | "b">("b");
   const [provider, setProvider] = useState<"anthropic" | "zai">("anthropic");
-  const [busy, setBusy] = useState(false);
-  const command = async (body: FactoryCommandBody, question?: string) => {
-    if (question) {
-      onAsk(question, () => void doCommand(body));
-      return;
-    }
-    await doCommand(body);
-  };
-  const doCommand = async (body: FactoryCommandBody) => {
-    setBusy(true);
-    const ack = await sendFactoryCommand(client, sessionId, body);
-    setBusy(false);
-    if (!ack.ok) onError(ack.detail ?? "Der Befehl wurde abgelehnt.");
+  const { busy, run: doCommand } = useFactoryCommand(client, sessionId, onError);
+  const command = (body: FactoryCommandBody, question?: string): void => {
+    if (question) onAsk(question, () => void doCommand(body));
+    else void doCommand(body);
   };
   return (
         <div class="loop-factory" aria-label={tLoops("loops.factory_project")}>
@@ -83,10 +74,10 @@ export function FactoryBlock({
             </div>
           )}
           <div class="loop-controls">
-            <Button disabled={busy} onClick={() => void command({ command: "resume" })}>
+            <Button disabled={busy} onClick={() => command({ command: "resume" })}>
               {tLoops("loops.resume")}
             </Button>
-            <Button disabled={busy} onClick={() => void command({ command: "end_run" }, "Lauf beenden? Treiber und Beobachter werden gestoppt.")}>
+            <Button disabled={busy} onClick={() => command({ command: "end_run" }, "Lauf beenden? Treiber und Beobachter werden gestoppt.")}>
               {tLoops("loops.end_run")}
             </Button>
             <label>
@@ -106,7 +97,7 @@ export function FactoryBlock({
             <Button
               disabled={busy}
               onClick={() =>
-                void command(
+                command(
                   { command: "set_mode", modus, provider, ...(modus === "a" ? { confirm: true } : {}) },
                   modus === "a" ? "Betriebsart „a“ merged automatisch, ohne dass ein Mensch freigibt. Wirklich wechseln?" : undefined,
                 )

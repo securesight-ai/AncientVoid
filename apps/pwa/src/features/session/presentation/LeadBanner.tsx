@@ -1,9 +1,7 @@
-import { useState } from "preact/hooks";
 import { fmtTime } from "../../../shared/i18n/format.ts";
 import { remoteHost } from "../../../shared/session/host.ts";
 import { Button } from "../../../shared/ui/index.ts";
-import { useSessionActions } from "../application/use-session-actions.ts";
-import { useLeadMissing } from "../application/use-lead-check.ts";
+import { useLeadMissing, useLeadReclaim } from "../application/use-lead-check.ts";
 import { useViewModel } from "./use-view-model.ts";
 import { leadText } from "./lead-text.ts";
 import { tSession } from "../i18n.ts";
@@ -24,22 +22,9 @@ export function LeadBanner() {
   const { lead, record, session, api, online, standVon } = useViewModel();
   const host = remoteHost(session.hostId);
   const missing = useLeadMissing(lead, api);
-  const actions = useSessionActions(api);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const { busy, error, reclaim } = useLeadReclaim(api, session.id);
   if (lead.state === "leading" && !lead.chain) return null;
   const unclear = missing || lead.unreadable > 0;
-  const reclaim = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      await actions.reclaimLead(session.id);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  };
   return (
     <div class="lead-banner" data-testid="lead-banner" role="status">
       <span>{leadText(lead, unclear)}</span>{" "}

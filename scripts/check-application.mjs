@@ -15,6 +15,7 @@ const mutations = new Set(["set", "add", "delete", "clear", "push", "pop", "shif
 const port = /^(?:host|deps|ports|client|io|callback|on[A-Z]\w*)$/;
 const FEATURE_LAYER = /^apps\/(hub|pwa)\/src\/features\/[^/]+\/(domain|application|presentation)\//;
 const PWA_SEAM = /^apps\/pwa\/src\/(?:app\/|features\/[^/]+\/presentation\/)/;
+const PWA_PRESENTATION = /^apps\/pwa\/src\/features\/[^/]+\/presentation\//;
 const CLIENT = new Set(["api", "client", "http"]);
 const cache = new WeakMap();
 
@@ -140,7 +141,7 @@ function scan(file, source, hits, io, client, fetches) {
     // Eigentümer ist die Funktion (auch der Pfeil hinter einer `const`), nicht die Zeile `const res = await …`.
     const owner = ts.findAncestor(node.parent, (p) => (ts.isFunctionLike(p) ||
       (ts.isVariableDeclaration(p) && p.initializer && (ts.isArrowFunction(p.initializer) || ts.isFunctionExpression(p.initializer)))) && !!p.name);
-    const target = ts.isCallExpression(node) || ts.isNewExpression(node) ? node.expression.getText(sf) : node.getText(sf);
+    const target = ts.isAwaitExpression(node) ? "await" : ts.isCallExpression(node) || ts.isNewExpression(node) ? node.expression.getText(sf) : node.getText(sf);
     const entry = [file, rule, owner?.name.getText(sf) ?? "-", target].join("\t");
     if (rule === "Client") client.push(entry);
     else if (rule === "fetch-Wert") fetches.add(entry);
@@ -158,6 +159,9 @@ function scan(file, source, hits, io, client, fetches) {
       if (envRead(node, processes)) hold("Umgebung", node);
       if (ts.isNewExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === "WebSocket") hold("WebSocket", node);
     }
+    // N25 (voller Sinn): Ablaufsteuerung — `await`, `.then(`, `.catch(` — gehört in einen Hook der application/.
+    if (PWA_PRESENTATION.test(file) && (ts.isAwaitExpression(node) ||
+      (ts.isCallExpression(node) && ["then", "catch"].includes(member(node.expression))))) hold("Client", node);
     if (ts.isCallExpression(node)) {
       const callee = node.expression;
       if (stateful && mutations.has(member(callee)) && moduleBinding(callee.expression, constants)) report("Modulspeicher", node);

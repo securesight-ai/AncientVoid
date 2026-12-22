@@ -1,6 +1,7 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect } from "preact/hooks";
 import type { WorkspacePreview } from "../application/ports.ts";
+import { useWorkspacePreview } from "../application/use-workspace-preview.ts";
 import { tNewSession } from "../i18n.ts";
 
 export type WorkplaceMode = "worktree" | "direct";
@@ -37,27 +38,7 @@ export function WorkplaceChoice({
   /** Start ist blockiert (Checkout belegt, Dirty unbestätigt, Vorschau fehlt) — Grund steht in der Karte. */
   onBlockedChange: (blocked: boolean) => void;
 }) {
-  const [preview, setPreview] = useState<WorkspacePreview | null>(null);
-  const [failure, setFailure] = useState("");
-
-  useEffect(() => {
-    setPreview(null);
-    setFailure("");
-    if (!project) return;
-    let alive = true;
-    hub
-      .workspacePreview(project)
-      .then((p) => {
-        if (!alive) return;
-        setPreview(p);
-        // Kein Git: der ehrliche Weg ist „Projekt direkt“ — vorbelegen statt scheitern lassen.
-        if (!p.worktreePossible) onMode("direct");
-      })
-      .catch((err) => alive && setFailure(err instanceof Error ? err.message : tNewSession("newsession.preview_unavailable")));
-    return () => {
-      alive = false;
-    };
-  }, [project, hub]);
+  const { preview, failure } = useWorkspacePreview(hub, project, () => onMode("direct"));
 
   const direct = mode === "direct";
   const dirty = preview?.dirty ?? [];

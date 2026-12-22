@@ -1,6 +1,6 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useDesktopState } from "../application/use-desktop-state.ts";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
 import type { DesktopAction } from "../application/ports.ts";
 import { tDesktop } from "../i18n.ts";
 import { Button, Card, EmptyState } from "../../../shared/ui/index.ts";
@@ -30,47 +30,30 @@ const KEYS: { key: string; label: string }[] = [
 ];
 
 export function DesktopPage() {
-  const { companions, actions, error, setError, submit, cancel } = useDesktopState();
   const [chosen, setChosen] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [inputMode, setInputMode] = useState<"keystroke" | "targeted-paste">("keystroke");
-  const [busy, setBusy] = useState(false);
   // BUG-0047: the typed text is cleared only once the PC has really typed it.
-  const sent = useRef<{ id: string; text: string } | null>(null);
-
-  useEffect(() => {
-    const s = sent.current;
-    const a = s ? actions.find((x) => x.id === s.id) : undefined;
-    if (!s || !a) return;
-    if (a.status === "done") setText((current) => (current === s.text ? "" : current));
-    // Refused, failed, expired …: the person's text stays so nothing has to be typed again.
-    if (["done", "failed", "refused", "cancelled", "expired", "uncertain"].includes(a.status)) sent.current = null;
-  }, [actions]);
+  const { companions, actions, error, busy, send: sendAction, cancel } = useDesktopState((typed) => setText((current) => (current === typed ? "" : current)));
 
   const c = companions?.find((x) => x.name === chosen) ?? companions?.find((x) => x.online) ?? companions?.[0] ?? null;
   const ready = Boolean(c?.online && c.focus && !c.locked && !c.paused && !c.blocked);
   const textNeedsTargetedPaste = c?.backend === "hyprland" && inputMode !== "targeted-paste";
 
-  const send = async (kind: "insert" | "replace" | "key", key?: string) => {
+  const send = (kind: "insert" | "replace" | "key", key?: string) => {
     if (!c?.focus) return;
-    setBusy(true);
-    setError("");
-    try {
-      // The target is the window shown right now — nothing else.
-      const a = await submit({
+    // The target is the window shown right now — nothing else.
+    void sendAction(
+      {
         companion: c.name,
         kind,
         ...(kind === "key"
           ? { key: key! }
           : { text, inputMode: c.backend === "hyprland" ? inputMode : "keystroke" }),
         target: { id: c.focus.id, revision: c.focus.revision },
-      });
-      if (kind !== "key") sent.current = { id: a.id, text };
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "abgelehnt");
-    } finally {
-      setBusy(false);
-    }
+      },
+      text,
+    );
   };
 
   if (companions === null) return <EmptyState text={t("common.loading_short")} />;
@@ -147,14 +130,14 @@ export function DesktopPage() {
         <div class="row" style="gap: 8px; flex-wrap: wrap">
           <Button
             disabled={!ready || busy || !text.trim() || textNeedsTargetedPaste}
-            onClick={() => void send("insert")}
+            onClick={() => send("insert")}
             variant="primary"
           >
             {tDesktop("desktop.type")}
           </Button>
           <Button
             disabled={!ready || busy || !text.trim() || textNeedsTargetedPaste}
-            onClick={() => void send("replace")}
+            onClick={() => send("replace")}
             title={tDesktop("desktop.select_replace")}
           >
             {tDesktop("desktop.replace")}
@@ -162,7 +145,7 @@ export function DesktopPage() {
         </div>
         <div class="row" style="gap: 6px; flex-wrap: wrap">
           {KEYS.map((k) => (
-            <Button key={k.key} disabled={!ready || busy} onClick={() => void send("key", k.key)} class="subtle">
+            <Button key={k.key} disabled={!ready || busy} onClick={() => send("key", k.key)} class="subtle">
               {k.label}
             </Button>
           ))}

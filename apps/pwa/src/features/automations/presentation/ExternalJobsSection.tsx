@@ -1,7 +1,5 @@
-import { useAutomationsFrame } from "../application/frame-context.ts";
-import { useAutomationsActions } from "../application/use-automations-actions.ts";
-import { useEffect, useState } from "preact/hooks";
-import type { ExternalJobInfo, ExternalJobsResponse } from "@ancientvoid/contracts";
+import { useExternalJobs } from "../application/use-external-jobs.ts";
+import type { ExternalJobInfo } from "@ancientvoid/contracts";
 import { tAutomations } from "../i18n.ts";
 
 /** EPIC-P73 (ADR-0094): Anzeige der Auto-Jobs außerhalb des Hub-Schedulers —
@@ -25,41 +23,7 @@ const SOURCE_LABEL: Record<ExternalJobInfo["source"], string> = {
 };
 
 export function ExternalJobsSection({ offline, cacheKey }: { offline: boolean; cacheKey: string }) {
-  const hub = useAutomationsActions();
-  const automationsFrame = useAutomationsFrame();
-  const [data, setData] = useState<ExternalJobsResponse | null>(null);
-  const [readError, setReadError] = useState("");
-
-  useEffect(() => {
-    let alive = true;
-    let pending = false;
-    const tick = async () => {
-      if (pending || !alive) return;
-      pending = true;
-      try {
-        const fresh = await hub.externalJobs();
-        if (!alive) return;
-        setData(fresh);
-        setReadError("");
-        // Offline-Kopie am bestehenden Automations-Snapshot (K10, Version v2).
-        const cached = cacheKey ? automationsFrame.cache.read(cacheKey) : null;
-        if (cacheKey) automationsFrame.cache.write(cacheKey, { at: cached?.at ?? fresh.atUtc, list: cached?.list ?? [], histories: cached?.histories ?? [], external: fresh });
-      } catch (err) {
-        if (alive) setReadError(err instanceof Error ? err.message : "Abruf fehlgeschlagen");
-      } finally {
-        pending = false;
-      }
-    };
-    // Offline: gespeicherten Stand zeigen, nicht gegen einen toten Host pollsen.
-    if (offline && cacheKey) {
-      const cached = automationsFrame.cache.read(cacheKey);
-      if (cached?.external) setData(cached.external);
-      return () => { alive = false; };
-    }
-    void tick();
-    const timer = setInterval(tick, 30_000);
-    return () => { alive = false; clearInterval(timer); };
-  }, [hub, offline, cacheKey]);
+  const { data, readError } = useExternalJobs(offline, cacheKey);
 
   const jobs = data?.jobs ?? [];
   return <section class="automation-external" data-testid="external-jobs-section">

@@ -1,13 +1,11 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { useEffect, useRef, useState } from "preact/hooks";
-import type { MediaJob, MediaResult } from "@ancientvoid/contracts";
+import { useRef } from "preact/hooks";
+import type { MediaJob } from "@ancientvoid/contracts";
 import { formatTimestamp, MEDIA_STEP_LABELS, MEDIA_STEPS } from "@ancientvoid/contracts";
-import type { MediaInfo } from "../application/ports.ts";
-import { useMediaFrame } from "../application/frame-context.ts";
+import { useMediaAnalyse } from "../application/use-media-analyse.ts";
 import type { HandOverTarget } from "../domain/hand-over-target.ts";
 import { ResultView } from "./MediaResultView.tsx";
 import { Button } from "../../../shared/ui/index.ts";
-import { deviceSession } from "../../../shared/session/device.ts";
 import { tMedia } from "../i18n.ts";
 
 /**
@@ -16,7 +14,6 @@ import { tMedia } from "../i18n.ts";
  * summary out — and one tap hands the result to a session.
  */
 const STATUS_TEXT: Record<MediaJob["status"], string> = { queued: "wartet", running: "läuft", done: "fertig", failed: "fehlgeschlagen", cancelled: "abgebrochen" };
-const SELECTED = "ancientvoid.mediaJob";
 
 const STEP_ICON: Record<string, string> = { pending: "·", running: "…", done: "✓", skipped: "–", failed: "✗" };
 function StepList({ job }: { job: MediaJob }) {
@@ -39,96 +36,16 @@ function StepList({ job }: { job: MediaJob }) {
 }
 
 export function MediaAnalysePage({ sessions }: { sessions: HandOverTarget[] }) {
-  const mediaFrame = useMediaFrame();
-  const [info, setInfo] = useState<MediaInfo | null>(null);
-  const [jobs, setJobs] = useState<MediaJob[]>([]);
-  const [url, setUrl] = useState("");
-  const [allowCloud, setAllowCloud] = useState(false);
-  const [language, setLanguage] = useState("auto");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [selected, setSelected] = useState<string | null>(() => deviceSession.get(SELECTED));
-  const [result, setResult] = useState<MediaResult | null>(null);
-  const [resultError, setResultError] = useState("");
+  const { info, jobs, url, setUrl, allowCloud, setAllowCloud, language, setLanguage, busy, error, selected, setSelected, result, resultError, submitUrl, pickFile, cancel, remove } = useMediaAnalyse();
   const fileInput = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    void mediaFrame.media.info().then(setInfo).catch((err: unknown) => setError(err instanceof Error ? err.message : "Medien nicht verfügbar"));
-  }, []);
-  // Poll: steps move while a job runs; the list is small and local.
-  useEffect(() => {
-    let alive = true;
-    const tick = () =>
-      mediaFrame.media
-        .jobs()
-        .then((list) => alive && setJobs(list))
-        .catch(() => undefined);
-    void tick();
-    const timer = setInterval(() => void tick(), 2000);
-    return () => {
-      alive = false;
-      clearInterval(timer);
-    };
-  }, []);
-
-  const current = jobs.find((j) => j.id === selected) ?? null;
-  useEffect(() => {
-    if (selected) deviceSession.set(SELECTED, selected);
-    setResult(null);
-    setResultError("");
-  }, [selected]);
-  // Ein fehlgeschlagener Result-Fetch darf die Zusammenfassung des letzten
-  // Steps nicht dauerhaft verschlucken: das 2-s-Poll liefert jedes Mal eine
-  // frische current-Identität und retryt, bis das Resultat für den Job steht.
-  useEffect(() => {
-    if (!current || current.status !== "done") return;
-    if (result?.jobId === current.id) return;
-    void mediaFrame.media
-      .result(current.id)
-      .then((r) => {
-        setResult(r);
-        setResultError("");
-      })
-      .catch((err: unknown) => setResultError(err instanceof Error ? err.message : "Zusammenfassung nicht verfügbar"));
-  }, [current, result]);
-
-  const started = (job: MediaJob) => {
-    setJobs((j) => [job, ...j.filter((x) => x.id !== job.id)]);
-    setSelected(job.id);
-    setUrl("");
-  };
-  const submitUrl = async (e: Event) => {
-    e.preventDefault();
-    if (!url.trim()) return;
-    setBusy(true);
-    setError("");
-    try {
-      started(await mediaFrame.media.create({ url: url.trim(), allowCloud, language }));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Start fehlgeschlagen");
-    } finally {
-      setBusy(false);
-    }
-  };
-  const pickFile = async (files: FileList | null) => {
-    const file = files?.[0];
-    if (!file) return;
-    setBusy(true);
-    setError("");
-    try {
-      started(await mediaFrame.media.upload(file, allowCloud, language));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Upload fehlgeschlagen");
-    } finally {
-      setBusy(false);
-      if (fileInput.current) fileInput.current.value = "";
-    }
+  const resetFileInput = () => {
+    if (fileInput.current) fileInput.current.value = "";
   };
 
   const can = (ok: boolean, text: string) => <span class={`chip ${ok ? "ok" : "subtle"}`}>{ok ? "✓" : "✗"} {text}</span>;
   return (
     <div class="media-page">
-      <form class="ui-card media-form" onSubmit={(e) => void submitUrl(e)}>
+      <form class="ui-card media-form" onSubmit={(e) => { e.preventDefault(); void submitUrl(); }}>
         <h2>{tMedia("media.analyze_video")}</h2>
         <div class="dim">{tMedia("media.source_help")}</div>
         <div class="row" style="gap: 8px; flex-wrap: wrap">
@@ -139,7 +56,7 @@ export function MediaAnalysePage({ sessions }: { sessions: HandOverTarget[] }) {
         </div>
         <div class="media-upload">
           <span>{tMedia("media.video_file")}</span>
-          <input ref={fileInput} type="file" accept="video/*,audio/*" hidden aria-label={tMedia("media.video_file")} onChange={(e) => void pickFile((e.target as HTMLInputElement).files)} />
+          <input ref={fileInput} type="file" accept="video/*,audio/*" hidden aria-label={tMedia("media.video_file")} onChange={(e) => void pickFile((e.target as HTMLInputElement).files, resetFileInput)} />
           <Button disabled={busy} onClick={() => fileInput.current?.click()}>
             {tMedia("media.choose_file")}
           </Button>
@@ -185,18 +102,13 @@ export function MediaAnalysePage({ sessions }: { sessions: HandOverTarget[] }) {
                   </div>
                   <div class="row" style="gap: 8px">
                     {(j.status === "running" || j.status === "queued") && (
-                      <Button onClick={() => void mediaFrame.media.cancel(j.id).then((x) => setJobs((all) => all.map((y) => (y.id === x.id ? x : y))))}>
+                      <Button onClick={() => cancel(j.id)}>
                         {t("common.cancel")}
                       </Button>
                     )}
                     {j.status !== "running" && j.status !== "queued" && (
                       <Button
-                        onClick={() =>
-                          void mediaFrame.media.remove(j.id).then(() => {
-                            setJobs((all) => all.filter((y) => y.id !== j.id));
-                            setSelected(null);
-                          })
-                        }
+                        onClick={() => remove(j.id)}
                        class="subtle">
                         {t("common.delete")}
                       </Button>

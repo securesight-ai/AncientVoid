@@ -2,6 +2,7 @@ import { t } from "../../../shared/i18n/index.ts";
 import { useState } from "preact/hooks";
 import type { Swarm } from "@ancientvoid/contracts";
 import { Button } from "../../../shared/ui/index.ts";
+import { useNewSwarm } from "../application/use-new-swarm.ts";
 import type { SwarmAdapterInfo, SwarmClient, SwarmProject } from "../application/ports.ts";
 import { tSwarm } from "../i18n.ts";
 
@@ -26,47 +27,15 @@ export function NewSwarmForm({
   const [maxParallel, setMaxParallel] = useState(2);
   /** ADR-0077 (T60.8): Modell-Allowlist — Komma-getrennt; leer = nur Adapter-Standardmodelle. */
   const [modelsText, setModelsText] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const { error, busy, start } = useNewSwarm(hub, onCreated);
 
   const toggle = (id: string) => {
     setSelected((prev) => (prev.includes(id) ? prev.filter((a) => a !== id) : [...prev, id]));
   };
 
-  const start = async () => {
-    setError("");
-    if (!title.trim() || !goal.trim() || selected.length === 0) {
-      setError("Titel, Ziel und mindestens ein Adapter sind nötig.");
-      return;
-    }
-    const models = modelsText.split(",").map((m) => m.trim()).filter((m) => m.length > 0);
-    setBusy(true);
-    try {
-      const swarm = await hub.swarmStart({
-        title: title.trim(),
-        goal: goal.trim(),
-        project,
-        frame: {
-          adapters: selected,
-          coordinatorAdapter: coordinatorAdapter.trim() || null,
-          models,
-          maxTasks: 8,
-          maxDispatchesPerTask: 2,
-          maxParallel,
-        },
-        plan: null,
-      });
-      onCreated(swarm);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Start fehlgeschlagen");
-    } finally {
-      setBusy(false);
-    }
-  };
-
   /** Schrittfolge nach dem „Neue Session"-Muster (T60.5): Ziel → Projekt → Rahmen → Start. */
   return (
-    <form class="ui-card form-grid swarm-new" data-testid="swarm-new" onSubmit={(e) => { e.preventDefault(); void start(); }}>
+    <form class="ui-card form-grid swarm-new" data-testid="swarm-new" onSubmit={(e) => { e.preventDefault(); void start({ title, goal, project, adapters: selected, coordinatorAdapter, maxParallel, modelsText }); }}>
       <h3>{tSwarm("swarm.new_swarm")}</h3>
       <label>{tSwarm("swarm.title")} <input value={title} onInput={(e) => setTitle((e.target as HTMLInputElement).value)} /></label>
       <label>{t("newsession.target")} <textarea rows={3} value={goal} onInput={(e) => setGoal((e.target as HTMLTextAreaElement).value)} /></label>

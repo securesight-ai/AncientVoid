@@ -31,7 +31,7 @@ export function BrowserViewport({
   const isOpen = status?.state === "open";
   const { frame, act, pickAt, downloadScreenshot } = useBrowserViewport(sessionId, isOpen, onStatus, onError);
 
-  const onImageClick = async (e: MouseEvent) => {
+  const onImageClick = (e: MouseEvent) => {
     const el = img.current;
     if (!el || !online) return;
     const rect = el.getBoundingClientRect();
@@ -40,10 +40,8 @@ export function BrowserViewport({
       height: el.naturalHeight,
     });
     if (!point) return;
-    if (mode === "pick") {
-      const picked = await pickAt(point.x, point.y);
-      if (picked) setPick(picked);
-    } else await act({ type: "click", x: point.x, y: point.y });
+    if (mode === "pick") void pickAt(point.x, point.y, setPick);
+    else void act({ type: "click", x: point.x, y: point.y });
   };
 
   if (!isOpen) return <EmptyState data-testid="browser-closed" text={tBrowser("browser.browser_closed")} />;

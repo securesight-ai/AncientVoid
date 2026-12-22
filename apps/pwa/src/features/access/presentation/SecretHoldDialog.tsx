@@ -3,6 +3,7 @@ import type { SecretHold } from "@ancientvoid/contracts";
 import { t } from "../../../shared/i18n/index.ts";
 import { Button, Modal } from "../../../shared/ui/index.ts";
 import { useAccessFrame } from "../application/frame-context.ts";
+import { useCopyPath } from "../application/use-copy-path.ts";
 import { tAccess } from "../i18n.ts";
 
 /**
@@ -12,14 +13,14 @@ import { tAccess } from "../i18n.ts";
 export function SecretHoldDialog() {
   const accessFrame = useAccessFrame();
   const [held, setHeld] = useState<SecretHold | null>(null);
-  const [copied, setCopied] = useState(false);
+  const { copied, copy, reset } = useCopyPath();
   const answer = useRef<((send: boolean) => void) | null>(null);
 
   const settle = (send: boolean) => {
     answer.current?.(send);
     answer.current = null;
     setHeld(null);
-    setCopied(false);
+    reset();
   };
 
   useEffect(
@@ -45,7 +46,7 @@ export function SecretHoldDialog() {
         <Button class="ui-modal-cancel" onClick={() => settle(false)}>
           {tAccess("access.held_back")}
         </Button>
-        <Button onClick={() => void accessFrame.copy.copyPath(held.path).then(setCopied)}>{copied ? t("session.copied") : tAccess("access.copy_path")}</Button>
+        <Button onClick={() => copy(held.path)}>{copied ? t("session.copied") : tAccess("access.copy_path")}</Button>
         <Button variant="danger" onClick={() => settle(true)}>
           {tAccess("access.held_send")}
         </Button>

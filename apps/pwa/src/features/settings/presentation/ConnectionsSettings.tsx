@@ -1,5 +1,5 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { useEffect, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
 import type { EndpointEntryView, EndpointKind, VoidWardenConnectionView } from "@ancientvoid/contracts";
 import { ago } from "../domain/ago.ts";
 import { endpointStatusText, vwStatusText } from "../domain/connection-status.ts";
@@ -8,7 +8,7 @@ import { ForgeGithubGroup } from "./ForgeGithubGroup.tsx";
 import { SettingsSection } from "./parts.tsx";
 import { Button } from "../../../shared/ui/index.ts";
 import { tSettings } from "../i18n.ts";
-import { useSettingsFrame } from "../application/frame-context.ts";
+import { useConnections } from "../application/use-connections.ts";
 
 
 /**
@@ -21,16 +21,8 @@ import { useSettingsFrame } from "../application/frame-context.ts";
  */
 
 export function ConnectionsSettings() {
-  const settingsFrame = useSettingsFrame();
-  const hubApi = settingsFrame.api;
-  const [voidwarden, setVoidwarden] = useState<VoidWardenConnectionView[] | null>(null);
-  const [endpoints, setEndpoints] = useState<EndpointEntryView[] | null>(null);
-  /** EPIC-P73 (ADR-0094): GitHub-Token-Status (write-only) + Eingabe. */
-  const [forgeGithub, setForgeGithub] = useState<{ tokenFile: string | null; present: boolean } | null>(null);
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  const [busy, setBusy] = useState(false);
-  /** Einmalig sichtbares Token nach Anlegen/Erneuern — nach dem Verlassen weg. */
-  const [issued, setIssued] = useState<{ name: string; token: string } | null>(null);
+  const conn = useConnections();
+  const { voidwarden, endpoints, forgeGithub, message, busy, issued, clearIssued } = conn;
 
   // VoidWarden-Formular
   const [vwEdit, setVwEdit] = useState<VoidWardenConnectionView | null>(null);
@@ -47,84 +39,32 @@ export function ConnectionsSettings() {
   const [epDropKey, setEpDropKey] = useState(false);
   const [epModels, setEpModels] = useState("");
 
-  const reload = () =>
-    hubApi
-      .connections()
-      .then((c) => {
-        setVoidwarden(c.voidwarden);
-        setEndpoints(c.endpoints);
-        setForgeGithub(c.forge?.github ?? null);
-      })
-      .catch(() => {
-        setVoidwarden(null);
-        setEndpoints(null);
-      });
-
-  useEffect(() => {
-    void reload();
-  }, []);
-
-  const run = async (work: () => Promise<void>): Promise<boolean> => {
-    setBusy(true);
-    setMessage(null);
-    try {
-      await work();
-      return true;
-    } catch (err) {
-      setMessage({ ok: false, text: err instanceof Error ? err.message : "fehlgeschlagen" });
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const copyToken = (token: string) => {
-    // ADR-0090: ein Token ist kein Ablage-Stoff — die Zwischenablage ja, die Ablage nein.
-    void settingsFrame.copy.copyText(token).then((ok) =>
-      setMessage(ok ? { ok: true, text: "Token kopiert." } : { ok: false, text: "Kopieren nicht erlaubt — bitte von Hand markieren." }),
-    );
-  };
+  const resetVw = () => (setVwEdit(null), setVwName(""), setVwEndpoint(""), setVwRotate(false));
+  const resetEp = () => (setEpEdit(null), setEpName(""), setEpKind("llm"), setEpUrl(""), setEpKey(""), setEpDropKey(false), setEpModels(""));
 
   const saveVoidWarden = () =>
-    run(async () => {
-      const body = { name: vwName.trim(), ...(vwEndpoint.trim() ? { endpoint: vwEndpoint.trim() } : {}), ...(vwEdit && vwRotate ? { rotate: true } : {}) };
-      const res = vwEdit ? await hubApi.updateVoidWarden(vwEdit.id, body) : await hubApi.addVoidWarden(body);
-      if (res.token) setIssued({ name: res.connection.name, token: res.token });
-      setMessage({ ok: true, text: vwEdit ? "Verbindung gespeichert." : "Verbindung angelegt." });
-      setVwEdit(null);
-      setVwName("");
-      setVwEndpoint("");
-      setVwRotate(false);
-      await reload();
-    });
+    conn.saveVoidWarden(
+      vwEdit,
+      { name: vwName.trim(), ...(vwEndpoint.trim() ? { endpoint: vwEndpoint.trim() } : {}), ...(vwEdit && vwRotate ? { rotate: true } : {}) },
+      resetVw,
+    );
 
   const editVoidWarden = (c: VoidWardenConnectionView) => {
-    setIssued(null);
+    clearIssued();
     setVwEdit(c);
     setVwName(c.name);
     setVwEndpoint(c.endpoint ?? "");
     setVwRotate(false);
   };
 
-  const saveEndpoint = () =>
-    run(async () => {
-      const models = epModels.split(",").map((m) => m.trim()).filter((m) => m.length > 0);
-      const key: { apiKey?: string | null } = epDropKey ? { apiKey: null } : epKey.trim() ? { apiKey: epKey.trim() } : {};
-      const body = { name: epName.trim(), kind: epKind, baseUrl: epUrl.trim(), models, ...key };
-      await (epEdit ? hubApi.updateEndpoint(epEdit.id, body) : hubApi.addEndpoint(body));
-      setMessage({ ok: true, text: epEdit ? "Endpoint gespeichert." : "Endpoint angelegt." });
-      setEpEdit(null);
-      setEpName("");
-      setEpKind("llm");
-      setEpUrl("");
-      setEpKey("");
-      setEpDropKey(false);
-      setEpModels("");
-      await reload();
-    });
+  const saveEndpoint = () => {
+    const models = epModels.split(",").map((m) => m.trim()).filter((m) => m.length > 0);
+    const key: { apiKey?: string | null } = epDropKey ? { apiKey: null } : epKey.trim() ? { apiKey: epKey.trim() } : {};
+    return conn.saveEndpoint(epEdit, { name: epName.trim(), kind: epKind, baseUrl: epUrl.trim(), models, ...key }, resetEp);
+  };
 
   const editEndpoint = (e: EndpointEntryView) => {
-    setIssued(null);
+    clearIssued();
     setEpEdit(e);
     setEpName(e.name);
     setEpKind(e.kind);
@@ -133,20 +73,6 @@ export function ConnectionsSettings() {
     setEpDropKey(false);
     setEpModels(e.models.join(", "));
   };
-
-  const probe = (e: EndpointEntryView) =>
-    run(async () => {
-      const res = await hubApi.probeEndpoint(e.id);
-      setEndpoints((prev) => (prev ? prev.map((x) => (x.id === e.id ? res.endpoint : x)) : prev));
-      setMessage(res.endpoint.probe?.ok ? { ok: true, text: `„${e.name}“ antwortet (HTTP ${res.endpoint.probe.httpStatus}).` } : { ok: false, text: `„${e.name}“ nicht erreichbar.` });
-    });
-
-  const saveGitHubToken = (token: string) =>
-    run(async () => {
-      const res = await hubApi.connectionSetGitHubToken(token);
-      setMessage({ ok: true, text: `GitHub-Token gespeichert (${res.tokenFile}) — die Issue-Bridge übernimmt ihn mit dem nächsten Poll.` });
-      await reload();
-    });
 
   return (
     <SettingsSection title={tSettings("settings.connections")} testid="connections-settings">
@@ -167,7 +93,7 @@ export function ConnectionsSettings() {
                 <Button disabled={busy} onClick={() => editVoidWarden(c)}>
                   {tSettings("settings.edit")}
                 </Button>
-                <Button disabled={busy} aria-label={`${c.name} löschen`} onClick={() => void run(async () => (await hubApi.removeVoidWarden(c.id), setMessage({ ok: true, text: "Verbindung gelöscht, Token zurückgezogen." }), reload()))} variant="danger">
+                <Button disabled={busy} aria-label={`${c.name} löschen`} onClick={() => void conn.removeVoidWarden(c.id)} variant="danger">
                   {t("common.delete")}
                 </Button>
               </div>
@@ -195,7 +121,7 @@ export function ConnectionsSettings() {
             {vwEdit ? "Ändern" : "Verbindung anlegen"}
           </Button>
           {vwEdit && (
-            <Button onClick={() => (setVwEdit(null), setVwName(""), setVwEndpoint(""), setVwRotate(false))}>
+            <Button onClick={resetVw}>
               {t("common.cancel")}
             </Button>
           )}
@@ -206,7 +132,7 @@ export function ConnectionsSettings() {
             <div class="connection-token-title">{tSettings("settings.token_for")}{issued.name}{tSettings("settings.once_shown")}</div>
             <div class="mono connection-token-value">{issued.token}</div>
             <div class="dim">{tSettings("settings.copy_to_voidwarden")}</div>
-            <Button onClick={() => copyToken(issued.token)}>
+            <Button onClick={() => conn.copyToken(issued.token)}>
               {t("session.copy")}
             </Button>
           </div>
@@ -231,13 +157,13 @@ export function ConnectionsSettings() {
                 {e.hasKey ? " · Schlüssel hinterlegt ✓" : ""}
               </div>
               <div class="row connection-actions">
-                <Button disabled={busy} onClick={() => void probe(e)}>
+                <Button disabled={busy} onClick={() => void conn.probe(e)}>
                   {tSettings("settings.check")}
                 </Button>
                 <Button disabled={busy} onClick={() => editEndpoint(e)}>
                   {tSettings("settings.edit")}
                 </Button>
-                <Button disabled={busy} aria-label={`${e.name} löschen`} onClick={() => void run(async () => (await hubApi.removeEndpoint(e.id), setMessage({ ok: true, text: "Endpoint gelöscht." }), reload()))} variant="danger">
+                <Button disabled={busy} aria-label={`${e.name} löschen`} onClick={() => void conn.removeEndpoint(e.id)} variant="danger">
                   {t("common.delete")}
                 </Button>
               </div>
@@ -282,7 +208,7 @@ export function ConnectionsSettings() {
             {epEdit ? "Ändern" : "Endpoint anlegen"}
           </Button>
           {epEdit && (
-            <Button onClick={() => (setEpEdit(null), setEpName(""), setEpKind("llm"), setEpUrl(""), setEpKey(""), setEpDropKey(false), setEpModels(""))}>
+            <Button onClick={resetEp}>
               {t("common.cancel")}
             </Button>
           )}
@@ -290,7 +216,7 @@ export function ConnectionsSettings() {
         <div class="dim settings-intro">{tSettings("settings.key_hash")}</div>
       </div>
 
-      <ForgeGithubGroup forgeGithub={forgeGithub} busy={busy} onSave={saveGitHubToken} />
+      <ForgeGithubGroup forgeGithub={forgeGithub} busy={busy} onSave={conn.saveGitHubToken} />
 
       {message && <div class={message.ok ? "fleet-message ok" : "fleet-message reply-error"}>{message.text}</div>}
     </SettingsSection>

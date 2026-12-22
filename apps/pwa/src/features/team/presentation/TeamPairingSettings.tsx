@@ -14,12 +14,8 @@ export function TeamPairingSettings() {
   const [inviteIn, setInviteIn] = useState("");
   const [codeIn, setCodeIn] = useState("");
 
-  const joinTeam = async () => {
-    if (await join(inviteIn)) setInviteIn("");
-  };
-  const confirmCode = async () => {
-    if (await confirm(codeIn)) setCodeIn("");
-  };
+  const joinTeam = () => void join(inviteIn, () => setInviteIn(""));
+  const confirmCode = () => void confirm(codeIn, () => setCodeIn(""));
 
   return (
     <SettingsSection title={tTeam("team.pairing_title")}>
@@ -64,7 +60,7 @@ export function TeamPairingSettings() {
               placeholder={tTeam("team.join_placeholder")}
               data-testid="team-join-input"
             />
-            <Button disabled={busy || !inviteIn.trim()} onClick={() => void joinTeam()} data-testid="team-join-btn">
+            <Button disabled={busy || !inviteIn.trim()} onClick={joinTeam} data-testid="team-join-btn">
               {tTeam("team.join")}
             </Button>
           </SettingRow>
@@ -79,7 +75,7 @@ export function TeamPairingSettings() {
             />
             <Button
               disabled={busy || !/^\d{8}$/.test(codeIn.trim())}
-              onClick={() => void confirmCode()}
+              onClick={confirmCode}
               data-testid="team-confirm-btn"
             >
               {tTeam("team.confirm")}

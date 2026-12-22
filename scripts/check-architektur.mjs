@@ -17,7 +17,8 @@
  * in Hub-`presentation/` (N22), I/O in Hub-`presentation/` (N23), Typ-Umgehungen
  * an den PWA-Nähten (N24), Client-Aufrufe in PWA-`presentation/` (N25), das globale
  * `fetch` als Wert in Hub-Features — Rückfall `cfg.fetch ?? fetch`, Alias, Kurzform (N26).
- * N23 hat einen Höchstwert statt 0 (N25 ist seit dem 22.12. 0): der Stand bei Einführung, gemessen auf
+ * N23 und N25 haben einen Höchstwert statt 0: N25 zählt Client-Aufrufe sowie `await`, `.then(` und `.catch(` in PWA-`presentation/`;
+ * der Stand (23.12.: neun Browser-API-Fälle: dynamische Importe, Kamera) bzw. bei Einführung, gemessen auf
  * `0536168f9`; sinken dürfen sie immer.
  *
  * Aufruf: npm run check:architektur -- [modus] [--root ORDNER] [--ref REV]
@@ -153,7 +154,7 @@ const TARGETS = Object.freeze({
   N22: 0,
   N23: { max: 30 },
   N24: 0,
-  N25: { max: 0 },
+  N25: { max: 9 },
   N26: 0,
 });
 

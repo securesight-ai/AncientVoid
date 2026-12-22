@@ -1,51 +1,18 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { useEffect, useState } from "preact/hooks";
-import type { AutomationHistoryEntry, AutomationInfo, SwarmStart } from "@ancientvoid/contracts";
+import { useState } from "preact/hooks";
+import type { AutomationInfo } from "@ancientvoid/contracts";
 import { outcomeLabel, REASON_LABEL, scheduleText, STATE_LABEL } from "../domain/labels.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { useAutomationsFrame } from "../application/frame-context.ts";
-import { useAutomationsActions } from "../application/use-automations-actions.ts";
+import { useAutomationDetail } from "../application/use-automation-detail.ts";
 import { tAutomations } from "../i18n.ts";
 
 export function AutomationDetail({ info, offline, cacheKey, host }: { info: AutomationInfo; offline: boolean; cacheKey: string; host: string | null }) {
-  const hub = useAutomationsActions();
   const automationsFrame = useAutomationsFrame();
-  const [history, setHistory] = useState<AutomationHistoryEntry[] | null>(null);
-  /** Abrufzeitpunkt der angezeigten Einträge; gesetzt nur, solange sie aus der Offlinekopie stammen. */
-  const [cachedAt, setCachedAt] = useState<string | null>(null);
-  const [error, setError] = useState("");
+  const { history, cachedAt, error, template, templateError, resolveError, clearResolveError, resolve } = useAutomationDetail(info, offline, cacheKey);
   const definition = info.definition;
-  const [template, setTemplate] = useState<SwarmStart | null>(null);
-  const [templateError, setTemplateError] = useState("");
   const [resolving, setResolving] = useState<string | null>(null);
   const [note, setNote] = useState("");
-  const [resolveError, setResolveError] = useState("");
-  const resolve = async (claimKey: string) => {
-    setResolveError("");
-    try {
-      await hub.automationResolve(definition.id, claimKey, note.trim());
-      setResolving(null); setNote("");
-      setHistory(await hub.automationHistory(definition.id));
-    } catch (err) { setResolveError(err instanceof Error ? err.message : "Aufgeben fehlgeschlagen"); }
-  };
-  useEffect(() => {
-    let alive = true; setTemplate(null); setTemplateError("");
-    if (definition.target.kind === "swarm" && !offline) void hub.automationTemplate(definition.id).then(value => { if (alive) setTemplate(value); }).catch(err => { if (alive) setTemplateError(String(err)); });
-    return () => { alive = false; };
-  }, [hub, definition.id, definition.generation, offline]);
-  useEffect(() => {
-    let alive = true;
-    const cached = cacheKey ? automationsFrame.cache.read(cacheKey)?.histories.find(h => h.id === definition.id) : undefined;
-    setHistory(cached?.entries ?? null); setCachedAt(cached?.at ?? null); setError("");
-    if (offline) { if (!cached) setError("Für diesen Plan ist kein Offline-Verlauf gespeichert."); return; }
-    void hub.automationHistory(definition.id).then(entries => {
-      if (!alive) return;
-      setHistory(entries); setCachedAt(null);
-      const snapshot = automationsFrame.cache.read(cacheKey);
-      if (snapshot) automationsFrame.cache.write(cacheKey, { ...snapshot, histories: [...snapshot.histories.filter(h => h.id !== definition.id), { id: definition.id, at: new Date().toISOString(), entries: entries.slice(0, 100) }] });
-    }).catch(err => { if (alive) setError(err instanceof Error ? err.message : "Verlauf nicht lesbar"); });
-    return () => { alive = false; };
-  }, [hub, definition.id, definition.generation, info.lastOccurrence?.utc, info.lastOccurrence?.state, info.lastOccurrence?.outcome, offline, cacheKey]);
   const target = definition.target;
   return <div class="swarm-detail" data-testid="automation-detail">
     <h3>{definition.label}</h3>
@@ -75,13 +42,13 @@ export function AutomationDetail({ info, offline, cacheKey, host }: { info: Auto
       </div>
       {/* ADR-0072: ohne Referenz gibt es keinen Abgleich — nur ein Mensch kann den Plan wieder freigeben. */}
       {entry.state === "unknown" && !entry.sessionId && !entry.swarmId && (resolving === entry.claimKey
-        ? <form  onSubmit={e => { e.preventDefault(); void resolve(entry.claimKey); }}>
+        ? <form  onSubmit={e => { e.preventDefault(); void resolve(entry.claimKey, note, () => { setResolving(null); setNote(""); }); }}>
           <label>{tAutomations("automations.abandon_note")}<input value={note} maxLength={300} required onInput={e => setNote(e.currentTarget.value)} /></label>
           <Button type="submit" disabled={offline || !note.trim()}>{tAutomations("automations.close_abandoned")}</Button>
-          <Button onClick={() => { setResolving(null); setNote(""); setResolveError(""); }}>{t("common.cancel")}</Button>
+          <Button onClick={() => { setResolving(null); setNote(""); clearResolveError(); }}>{t("common.cancel")}</Button>
           {resolveError && <div class="files-error" role="alert">{resolveError}</div>}
         </form>
-        : <Button disabled={offline} onClick={() => { setResolving(entry.claimKey); setNote(""); setResolveError(""); }}>{tAutomations("automations.abandon_ab")}</Button>)}
+        : <Button disabled={offline} onClick={() => { setResolving(entry.claimKey); setNote(""); clearResolveError(); }}>{tAutomations("automations.abandon_ab")}</Button>)}
     </li>)}</ul>}
   </div>;
 }

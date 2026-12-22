@@ -1,8 +1,6 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { fmtTime } from "../../../shared/i18n/format.ts";
-import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
-import { useSessionApi } from "../application/use-session-api.ts";
-import { newInputId } from "../../../shared/session/device.ts";
+import { useMemo, useState } from "preact/hooks";
 import { type ReviewNoteView, type SessionDiffResult } from "../domain/diff-dto.ts";
 import { type SessionRecord } from "../domain/session-dto.ts";
 import { Button, PromptDialog } from "../../../shared/ui/index.ts";
@@ -12,8 +10,7 @@ import { pickedExcerpt } from "./review-excerpt.ts";
 import { sideLabel } from "./review-labels.ts";
 import { ReviewNoteCard } from "./ReviewNoteCard.tsx";
 import { ReviewSendDialog } from "./ReviewSendDialog.tsx";
-import { useReviewActions } from "../application/use-review-actions.ts";
-import { useReviewOutbox } from "../application/use-review-outbox.ts";
+import { useDiffReview } from "../application/use-diff-review.ts";
 import { codeHash } from "../domain/session-link.ts";
 import { tSession } from "../i18n.ts";
 import { useSecondOpinionLinks } from "../application/use-second-opinion.ts";
@@ -34,48 +31,17 @@ const EXCERPT_MAX = 400;
 
 export function DiffReview({ diff, session }: { diff: SessionDiffResult | null; session: SessionRecord }) {
   const sessionFrame = useSessionFrame();
-  const api = useSessionApi();
-  const review = useReviewActions(api, session.id);
-  const [notes, setNotes] = useState<ReviewNoteView[]>([]);
-  const [skippedLines, setSkippedLines] = useState(0);
+  const {
+    notes, skippedLines, error, outbox, noteCount, sendable, selectedNotes, selected, setSelected,
+    createNote, updateNote, removeNote, setNoteStatus,
+    sendOpen, setSendOpen, sendPreview, sendBusy, sendError, sessions, targetSessionId, setTargetSessionId, openSend, send,
+  } = useDiffReview(session.id, diff);
   const [pickEnabled, setPickEnabled] = useState(false);
   const [picked, setPicked] = useState<ReviewHooks["picked"]>(null);
   const [pendingText, setPendingText] = useState("");
-  const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [sendOpen, setSendOpen] = useState(false);
-  const [sendPreview, setSendPreview] = useState<string | null>(null);
-  const [sendBusy, setSendBusy] = useState(false);
-  const [sendError, setSendError] = useState<string | null>(null);
-  const [operationId] = useState(() => newInputId());
-  const [targetSessionId, setTargetSessionId] = useState<string>(session.id);
-  const [sessions, setSessions] = useState<SessionRecord[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const online = typeof navigator === "undefined" ? true : navigator.onLine;
   const secondOpinions = useSecondOpinionLinks(session.id);
   const diffStand = diff?.headSha ? { baseRef: diff.baseRef, headSha: diff.headSha } : null;
-
-  const refresh = useCallback(async () => {
-    try {
-      const res = await review.list();
-      setNotes(res.items);
-      setSkippedLines(res.journalSkippedLines ?? 0);
-      setError(null);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : tSession("session.notes_unreachable"));
-    }
-  }, [review]);
-
-  useEffect(() => {
-    void refresh();
-  }, [refresh]);
-
-  /** EPIC-P36: Ändert sich der Diff (Tab-Wechsel/Neuladen), werden die Anker
-   * aller Notizen gegen den neuen Stand bewertet — veraltete bleiben sichtbar. */
-  useEffect(() => {
-    if (diff !== null) void refresh();
-  }, [diff, refresh]);
-
-  const { outbox, mutate } = useReviewOutbox({ api, sessionId: session.id, refresh, setError });
 
   const onLinePick = (pick: LinePick): void => {
     if (!picked || picked.path !== pick.path || picked.commit !== pick.commit) {
@@ -97,65 +63,17 @@ export function DiffReview({ diff, session }: { diff: SessionDiffResult | null; 
     return picked.commit ? { kind: "commit", sha: picked.commit } : { kind: "uncommitted" };
   }, [picked]);
 
-  const createNote = (): void => {
+  const startNote = (): void => {
     if (!picked || !scopeOfPicked || !diff || !pendingText.trim()) return;
     const excerpt = (pickedExcerpt(diff, picked) ?? "").slice(0, EXCERPT_MAX);
-    const body = {
+    createNote({
       basis: { baseRef: diff.baseRef, scope: scopeOfPicked },
       anchor: { path: picked.path, side: picked.side, startLine: picked.start, endLine: picked.end, excerpt },
       text: pendingText.trim(),
-    };
-    void mutate(() => review.create(body), { kind: "create", body });
+    });
     setPendingText("");
     setPicked(null);
     setPickEnabled(false);
-  };
-
-  const noteCount = useCallback((path: string) => notes.filter((n) => n.anchor.path === path).length, [notes]);
-
-  const sendable = useMemo(() => notes.filter((n) => n.status === "draft" && n.anchorState !== "stale"), [notes]);
-  const selectedNotes = useMemo(() => sendable.filter((n) => selected.has(n.id)), [sendable, selected]);
-
-  const openSend = async (): Promise<void> => {
-    setSendOpen(true);
-    setSendError(null);
-    setSendPreview(null);
-    try {
-      const [preview, list] = await review.previewSend([...selected]);
-      setSendPreview(preview.prompt);
-      setSessions(list);
-    } catch (err) {
-      setSendError(err instanceof Error ? err.message : tSession("session.preview_failed"));
-    }
-  };
-
-  const send = async (): Promise<void> => {
-    if (!navigator.onLine) {
-      setSendError(tSession("session.offline_send_later"));
-      return;
-    }
-    setSendBusy(true);
-    setSendError(null);
-    try {
-      const res = await review.send({
-        noteIds: [...selected],
-        targetSessionId: targetSessionId === session.id ? undefined : targetSessionId,
-        operationId,
-      });
-      if (res.ok) {
-        setSendOpen(false);
-        setSelected(new Set());
-        await refresh();
-      } else {
-        // Ursache sichtbar; dieselbe Operations-ID macht Retry sicher (AC-P36-2/5)
-        setSendError(res.detail ?? tSession("session.send_rejected"));
-        await refresh();
-      }
-    } catch {
-      setSendError(tSession("session.delivery_unclear"));
-    } finally {
-      setSendBusy(false);
-    }
   };
 
   const hooks: ReviewHooks = { pickEnabled, picked, onLinePick: pickEnabled ? onLinePick : undefined, noteCount };
@@ -184,7 +102,7 @@ export function DiffReview({ diff, session }: { diff: SessionDiffResult | null; 
               maxLength={4000}
               onInput={(e) => setPendingText((e.target as HTMLInputElement).value)}
             />
-            <button class="review-save-btn" disabled={!pendingText.trim()} onClick={createNote}>
+            <button class="review-save-btn" disabled={!pendingText.trim()} onClick={startNote}>
               {t("common.save_lower")}
             </button>
           </span>
@@ -226,9 +144,9 @@ export function DiffReview({ diff, session }: { diff: SessionDiffResult | null; 
               else next.delete(note.id);
               setSelected(next);
             }}
-            onStatus={(status) => void mutate(() => review.setStatus(note.id, status), { kind: "status", noteId: note.id, status })}
+            onStatus={(status) => setNoteStatus(note.id, status)}
             onEdit={() => setEditNote({ id: note.id, text: note.text })}
-            onDelete={() => void mutate(() => review.remove(note.id), { kind: "delete", noteId: note.id })}
+            onDelete={() => removeNote(note.id)}
           />
         ))}
 
@@ -283,7 +201,7 @@ export function DiffReview({ diff, session }: { diff: SessionDiffResult | null; 
           onSubmit={(text) => {
             const target = editNote;
             setEditNote(null);
-            if (target) void mutate(() => review.update(target.id, text), { kind: "update", noteId: target.id, text });
+            if (target) updateNote(target.id, text);
           }}
           title={tSession("session.edit_note")}
           value={editNote.text}

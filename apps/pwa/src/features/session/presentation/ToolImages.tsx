@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { useToolImageUrl } from "../application/use-session-actions.ts";
+import { useToolImageUrl } from "../application/use-session-data.ts";
 import { bildpfad } from "../domain/tool-image.ts";
 import type { ToolImageRef } from "../domain/tool-image.ts";
 import { tSession } from "../i18n.ts";

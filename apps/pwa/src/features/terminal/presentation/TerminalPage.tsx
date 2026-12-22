@@ -10,6 +10,7 @@ import { TerminalSearch } from "./TerminalSearch.tsx";
 import { TerminalToolbar } from "./TerminalToolbar.tsx";
 import { useTerminalTargets } from "../application/use-terminal-targets.ts";
 import { useTerminalConnection } from "../application/use-terminal-connection.ts";
+import { useTerminalClipboard } from "../application/use-terminal-clipboard.ts";
 import { useXterm } from "./use-xterm.ts";
 import { tTerminal } from "../i18n.ts";
 
@@ -62,31 +63,7 @@ export function TerminalPage() {
 
   useXterm({ hostRef, pageRef, termRef, searchRef, fitRef, wsRef, selectModeRef, clipRef }, setHasSelection, setScrolledBack);
 
-  /** Toolbar-Weg fürs Einfügen (Handy ohne Tastatur); Shortcut nimmt den nativen Pfad. */
-  const pasteFromClipboard = () => {
-    const term = termRef.current;
-    const read = ports.clipboard.read;
-    if (!term || !read) {
-      setError(tTerminal("terminal.clipboard_unsupported"));
-      return;
-    }
-    read()
-      .then((text) => {
-        if (text) term.paste(text);
-      })
-      .catch(() => setError(tTerminal("terminal.clipboard_denied")));
-  };
-
-  const copySelection = () => {
-    const selection = termRef.current?.getSelection() ?? "";
-    if (!selection) {
-      setError(tTerminal("terminal.copy_empty"));
-      return;
-    }
-    setError(null);
-    leaveSelectMode();
-    ports.clipboard.copy(selection);
-  };
+  const { paste: pasteFromClipboard, copy: copySelection } = useTerminalClipboard({ termRef, setError, leaveSelectMode });
 
   clipRef.current = { paste: pasteFromClipboard, copy: copySelection };
 

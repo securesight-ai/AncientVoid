@@ -1,7 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { type ApprovalRequest } from "../domain/hub-dto.ts";
 import { type SessionAwareApi } from "../application/ports.ts";
-import { usePendingApprovals } from "../application/use-session-actions.ts";
+import { usePendingApprovals } from "../application/use-session-data.ts";
 import { useSessionFrame } from "../application/frame-context.ts";
 
 

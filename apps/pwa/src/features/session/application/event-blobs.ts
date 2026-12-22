@@ -1,5 +1,6 @@
 import { type NormalizedEvent } from "../../../shared/session/ws.ts";
-import { isOffloaded, withBlobPayload } from "../domain/event-text.ts";
+import { eventDetail, isOffloaded, withBlobPayload } from "../domain/event-text.ts";
+import { tSession } from "../i18n.ts";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import type { SessionClient } from "./ports.ts";
 
@@ -75,4 +76,27 @@ export function useChatEvents(events: NormalizedEvent[], api: Pick<SessionClient
     failed: needed.some((e) => loaded.get(keyOf(e)) === null),
     retry: () => setLoaded((prev) => new Map([...prev].filter(([, value]) => value !== null))),
   };
+}
+
+/**
+ * Der volle Inhalt eines ausgelagerten Ereignisses: `null`, solange nichts geladen ist (die Zeile zeigt die
+ * Kurzfassung). Ein Fehlschlag steht als Text da; beim Unmount oder Wechsel des Ereignisses wird die Antwort verworfen.
+ */
+export function useEventBlobText(event: NormalizedEvent, api: Pick<SessionClient, "eventBlob">): string | null {
+  const [blob, setBlob] = useState<string | null>(null);
+  useEffect(() => {
+    if (!event.blobRef) return;
+    let alive = true;
+    fetchEventBlob(api, event)
+      .then((text) => {
+        if (alive) setBlob(isOffloaded(event) ? eventDetail(withBlobPayload(event, text)) : text);
+      })
+      .catch(() => {
+        if (alive) setBlob(tSession("session.details_load_failed"));
+      });
+    return () => {
+      alive = false;
+    };
+  }, [api, event.blobRef, event.sessionId]);
+  return blob;
 }

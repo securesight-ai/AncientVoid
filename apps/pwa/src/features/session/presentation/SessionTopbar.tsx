@@ -118,9 +118,7 @@ export function SessionTopbar(props: { pc: { open: boolean } }) {
                   disabled={suggestingFocus}
                   onClick={() =>
                     menuDo(() => {
-                      void suggestFocus().then((updated: unknown) => {
-                        if (updated) setRecord(updated);
-                      });
+                      void suggestFocus(setRecord);
                     })
                   }
                 >

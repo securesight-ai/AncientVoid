@@ -1,26 +1,11 @@
-import { useEffect, useState } from "preact/hooks";
 import type { ShelfEntry } from "../application/ports.ts";
 import { useClipboardFrame } from "../application/frame-context.ts";
+import { useShelfThumb } from "../application/use-shelf-thumb.ts";
 
 /** echtes Vorschaubild aus dem Blob — Objekt-URL, beim Verschwinden zurueckgegeben */
 export function ShelfThumb({ entry }: { entry: ShelfEntry }) {
   const clipboardFrame = useClipboardFrame();
-  const [quelle, setQuelle] = useState("");
-  useEffect(() => {
-    let lebt = true;
-    let url = "";
-    if (entry.asset) {
-      void clipboardFrame.images.getImage(entry.asset).then((bild) => {
-        if (!lebt || !bild) return;
-        url = URL.createObjectURL(bild.blob);
-        setQuelle(url);
-      });
-    }
-    return () => {
-      lebt = false;
-      if (url) URL.revokeObjectURL(url);
-    };
-  }, [entry.asset]);
+  const quelle = useShelfThumb(entry);
   return quelle ? (
     <img class="shelf-thumb" data-testid="shelf-thumb" src={quelle} alt={clipboardFrame.shelf.imageCaption(entry)} />
   ) : (

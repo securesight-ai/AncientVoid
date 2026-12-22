@@ -1,4 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
+import type { SteerInput } from "@ancientvoid/contracts";
 import type { FactoryCommandBody, LoopSessionApi, LoopsClient } from "./ports.ts";
 
 const DRIVER_POLL_MS = 5000;
@@ -20,10 +21,26 @@ export function useDriverStatus(api: Pick<LoopSessionApi, "session">, driverId: 
   return driverStatus;
 }
 
-/** Ein Befehl an den Loop; die Antwort des Connectors (`ok`/`detail`) kommt unverändert zurück. */
-export const steerLoop = (api: Pick<LoopSessionApi, "steer">, sessionId: string, input: Parameters<LoopSessionApi["steer"]>[1]) =>
-  api.steer(sessionId, input);
+/** Befehle an den Loop (Parken, Fortsetzen, Betriebsart): die Antwort des Connectors und jeder Fehler gehen als Text an `onError`. */
+export function useLoopSteer(api: Pick<LoopSessionApi, "steer">, sessionId: string, onError: (message: string) => void) {
+  return async (input: SteerInput): Promise<void> => {
+    try {
+      const ack = await api.steer(sessionId, input);
+      if (!ack.ok) onError(ack.detail ?? "Der Loop hat den Befehl abgelehnt.");
+    } catch (err) {
+      onError(err instanceof Error ? err.message : "Befehl fehlgeschlagen.");
+    }
+  };
+}
 
-/** Ein Factory-Befehl (Wiederaufnehmen, Lauf beenden, Betriebsart). */
-export const sendFactoryCommand = (client: Pick<LoopsClient, "factoryCommand">, sessionId: string, body: FactoryCommandBody) =>
-  client.factoryCommand(sessionId, body);
+/** Factory-Befehle (Wiederaufnehmen, Lauf beenden, Betriebsart) mit `busy`; eine Ablehnung geht als Text an `onError`. */
+export function useFactoryCommand(client: Pick<LoopsClient, "factoryCommand">, sessionId: string, onError: (message: string) => void) {
+  const [busy, setBusy] = useState(false);
+  const run = async (body: FactoryCommandBody): Promise<void> => {
+    setBusy(true);
+    const ack = await client.factoryCommand(sessionId, body);
+    setBusy(false);
+    if (!ack.ok) onError(ack.detail ?? "Der Befehl wurde abgelehnt.");
+  };
+  return { busy, run };
+}
