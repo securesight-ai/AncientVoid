@@ -1,6 +1,4 @@
-import { useEffect, useState } from "preact/hooks";
-import type { AiMetricsReport } from "@ancientvoid/contracts";
-import { useStatisticsFrame } from "../application/frame-context.ts";
+import { useAiMetrics } from "../application/use-ai-metrics.ts";
 import { Card, EmptyState } from "../../../shared/ui/index.ts";
 import { MetricSource } from "./MetricSource.tsx";
 import { tStatistics } from "../i18n.ts";
@@ -14,39 +12,8 @@ import { tStatistics } from "../i18n.ts";
  * (metric-format.ts).
  */
 
-const REFRESH_FALLBACK_MS = 10_000;
-
 export function AiMetricsPage() {
-  const statisticsFrame = useStatisticsFrame();
-  const [report, setReport] = useState<AiMetricsReport | null>(null);
-  const [stale, setStale] = useState(false);
-  const [, setTick] = useState(0);
-  useEffect(() => {
-    let alive = true;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const schedule = (ms: number) => {
-      timer = setTimeout(poll, ms);
-    };
-    const poll = async () => {
-      try {
-        const res = await statisticsFrame.api.aimetrics();
-        if (!alive) return;
-        setReport(res);
-        setStale(false);
-        schedule(Math.max(2, res.intervalSec) * 1000);
-      } catch {
-        if (!alive) return;
-        setStale(true);
-        schedule(REFRESH_FALLBACK_MS);
-      }
-      if (alive) setTick((t) => t + 1);
-    };
-    void poll();
-    return () => {
-      alive = false;
-      if (timer) clearTimeout(timer);
-    };
-  }, []);
+  const { report, stale } = useAiMetrics();
   if (!report) return <EmptyState text={stale ? "keine Daten — der Hub meldet nicht" : "lädt …"} />;
   if (report.sources.length === 0) return <EmptyState text={tStatistics("statistics.no_sources2")} />;
   return (

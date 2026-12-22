@@ -1,6 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
-import { COMPONENT_POWER_KEY, HOST_METRIC_RANGES, type HostMetricPoint, type HostMetricRange, type HostMetricsDetail, type HostMetricsHistory, type HostMetricsHost, type HostMetricsReport } from "@ancientvoid/contracts";
+import { COMPONENT_POWER_KEY, HOST_METRIC_RANGES, type HostMetricPoint, type HostMetricRange, type HostMetricsHistory, type HostMetricsHost } from "@ancientvoid/contracts";
 import { useStatisticsFrame } from "../application/frame-context.ts";
+import { useHostDetail, useHostHistory, useHostOverview } from "../application/use-host-metrics.ts";
 import { fmtDateTime, fmtNumber, fmtTime } from "../../../shared/i18n/format.ts";
 import { formatMetricAge } from "./metric-format.ts";
 import { AreaChart, Meter, ShareBars, Sparkline, TrendChip, type ChartTone } from "../../../shared/ui/charts/index.tsx";
@@ -13,38 +14,11 @@ import { tStatistics, tStatisticsDynamic } from "../i18n.ts";
  * EPIC-P81 T81.10 (ADR-0117): alle Werte aller Hosts. Der Aufbau folgt powermeter
  * (MIT): große Live-Zahl, Kurve, Anteile, Gerätezeilen, Detailseite.
  */
-const POLL_MS = 5_000;
-const HISTORY_POLL_MS = 60_000;
 const DETAIL = /^#\/statistik\/hosts\/([^/?]+)/;
 
 const tone = (domain: string): ChartTone => (domain.startsWith("cpu-package") ? "cpu" : domain.startsWith("gpu") ? "gpu" : "other");
 const watts = (v: number) => formatHostValue(v, "W");
 const when = (range: HostMetricRange) => (ts: number) => (range === "1h" || range === "24h" ? fmtTime(ts) : fmtDateTime(ts, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }));
-
-/** Abfrage im Takt; bei Ausfall bleibt der letzte Stand stehen (K10). */
-function usePoll<T>(load: () => Promise<T>, ms: number, deps: readonly unknown[]): { data: T | null; stale: boolean } {
-  const [state, setState] = useState<{ data: T | null; stale: boolean }>({ data: null, stale: false });
-  useEffect(() => {
-    let alive = true;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    setState({ data: null, stale: false });
-    const tick = async () => {
-      try {
-        const data = await load();
-        if (alive) setState({ data, stale: false });
-      } catch {
-        if (alive) setState((s) => ({ ...s, stale: true }));
-      }
-      if (alive) timer = setTimeout(tick, ms);
-    };
-    void tick();
-    return () => {
-      alive = false;
-      clearTimeout(timer);
-    };
-  }, deps);
-  return state;
-}
 
 function hostFromHash(): string | null {
   const hit = DETAIL.exec(location.hash)?.[1];
@@ -70,15 +44,8 @@ export function HostsPage() {
 }
 
 function Overview({ onOpen }: { onOpen: (id: string) => void }) {
-  const statisticsFrame = useStatisticsFrame();
   const [range, setRange] = useState<HostMetricRange>("24h");
-  const { data: report, stale } = usePoll<HostMetricsReport>(() => statisticsFrame.api.hostMetrics(), POLL_MS, []);
-  const ids = report?.hosts.map((h) => h.id).join("\n") ?? "";
-  const { data: histories } = usePoll<(HostMetricsHistory | null)[]>(
-    () => Promise.all(ids === "" ? [] : ids.split("\n").map((id) => statisticsFrame.api.hostMetricsHistory(id, range).catch(() => null))),
-    HISTORY_POLL_MS,
-    [ids, range],
-  );
+  const { report, stale, histories } = useHostOverview(range);
   if (!report) return <EmptyState text={stale ? tStatistics("statistics.empty") : tStatistics("statistics.loading")} />;
   if (report.hosts.length === 0) return <EmptyState text={tStatistics("statistics.empty")} />;
   const total = totalPower(report.hosts);
@@ -203,16 +170,15 @@ function HostCard({ host, onOpen }: { host: HostMetricsHost; onOpen: () => void 
 }
 
 function Detail({ id, onBack }: { id: string; onBack: () => void }) {
-  const statisticsFrame = useStatisticsFrame();
   const [range, setRange] = useState<HostMetricRange>("24h");
   const [metric, setMetric] = useState<HostMetricPoint | null>(null);
   const [query, setQuery] = useState("");
-  const { data, stale } = usePoll<HostMetricsDetail>(() => statisticsFrame.api.hostMetricsDetail(id), POLL_MS, [id]);
+  const { data, stale } = useHostDetail(id);
   // Ein Host ohne jede Watt-Quelle (NAS) zeigt statt einer leeren Leistungskurve seine erste Temperatur.
   const noPower = data !== null && data.host.summary !== null && data.host.summary.watts === null && data.host.summary.wattMissing.length === 0;
   const shown = metric ?? (noPower ? (data.sample?.points.find((p) => p.group === "temperature" && p.value !== null) ?? null) : null);
   const key = shown?.key ?? COMPONENT_POWER_KEY;
-  const { data: history } = usePoll<HostMetricsHistory>(() => statisticsFrame.api.hostMetricsHistory(id, range, key), HISTORY_POLL_MS, [id, range, key]);
+  const history = useHostHistory(id, range, key);
   const back = <Button variant="subtle" onClick={onBack}>‹ {tStatistics("statistics.back")}</Button>;
   if (!data) return <div class="status-page hosts">{back}<EmptyState text={stale ? tStatistics("statistics.hosts.failed", { error: id }) : tStatistics("statistics.loading")} /></div>;
   const { host, sample } = data;
