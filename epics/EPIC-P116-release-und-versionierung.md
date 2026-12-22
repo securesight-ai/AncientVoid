@@ -230,7 +230,8 @@ Stand 21.12.2026 (Go des Eigentümers; Stufe 1 und 2 siehe oben):
   VoidWarden: Pin `a23502aa`, README aktuell, `release-gate` verlangt `gate`, `main` gegen Löschen/Force-Push geschützt. Offen: Rollback-Probe (T116.12), Tarball (T116.8), Retro (T116.14).
 - T116.12: Environment `release-stable` (Freigeber `SiLenTTz`, nur `main`) und der `stable`-Pfad stehen; ein Lauf wartet auf die Freigabe,
   `stable` zeigt unverändert auf nichts (AC-P116-8 belegt, solange die Freigabe fehlt). Offen: Rollback-Probe am Wegwerf-Hub.
-- T116.13/T116.14: erste gemeinsame Beförderung und Retro stehen nach der Freigabe aus.
+- 22.12.2026: Beförderung und Rollback-Probe gemessen — [`docs/messlauf/2026-12-22-p116-erste-beforderung-und-rollback-probe.md`](../docs/messlauf/2026-12-22-p116-erste-beforderung-und-rollback-probe.md). `contracts` kommt als Tarball in Artefakt und Release (PR #1655); VoidWarden stellt um, sobald ein Release ihn trägt (T116.8 bleibt bis dahin offen).
+- T116.14: Retro und Guide-Eintrag stehen aus.
 
 - [x] **T116.11** Zeiger `preview` und `beta` als Teil des Build-Workflows; Beleg: https://github.com/securesight-ai/AncientVoid/pull/1557 @1743565d14569f688e4e04a4b57e565ce75e05a4
   Rollback-Skript (Zeiger zurück, Anzeige des Grundes).
