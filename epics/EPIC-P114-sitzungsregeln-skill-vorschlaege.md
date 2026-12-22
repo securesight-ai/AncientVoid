@@ -173,8 +173,39 @@ Je Aufgabe ein Zweig und ein PR. Start, sobald dieses Epic in `main` ist.
 - [x] **T114.9** [PR #1513](https://github.com/securesight-ai/AncientVoid/pull/1513). Vorschlagskarte in der PWA mit vorbereitetem Auftrag. E2E-Spec für Handy und Desktop. → AC-P114-8
 
 **Ausblick**
-- [ ] **T114.10** Abgeleiteten Projektstand nach §3.4 an drei echten Projekten von Hand zusammenstellen und gegen den tatsächlichen Stand halten. Ergebnis und Empfehlung hier eintragen, kein Produktcode. → AC-P114-9
-  - Stand 21.12.2026: gesperrt. Dafür ist Lesezugang auf den laufenden Hub nötig; im Vermittler ist keiner eingerichtet.
+- [x] **T114.10** Abgeleiteten Projektstand nach §3.4 an drei echten Projekten von Hand zusammenstellen und gegen den tatsächlichen Stand halten. Ergebnis und Empfehlung hier eintragen, kein Produktcode. → AC-P114-9
+  - Ergebnis 22.12.2026: **nicht bauen**, nicht aus den Feldern, die der Hub
+    heute führt. Von Hand zusammengestellt wurde der Stand nur aus
+    Sitzungs- und Freigabeliste des laufenden Hubs: neun Sessions in vier
+    Projekten. Drei Projekte mit acht Sessions wurden am selben Abend gegen
+    Git und Forge gehalten; das vierte (eine Session ohne Worktree) nur
+    gesichtet. Ein Projekt hat ein lokales Forge, sein PR-Stand blieb
+    ungeprüft.
+  - Was stimmt: welche Session arbeitet, wartet, geparkt oder beendet ist;
+    wo ihr Worktree liegt und von welchem Commit er startete; welche
+    Freigaben offen und welche Rückfragen verfallen sind.
+  - Was nicht stimmt:
+    - „Wartet auf dich“ heißt nicht „offen“. Von fünf Sessions mit diesem
+      Vermerk war bei zweien die Arbeit schon gemergt, bei einer davon
+      28 Sekunden vor dem letzten Zug.
+    - Der Titel nennt nicht die Arbeit. Bei drei von neun Sessions passt er
+      nicht mehr oder war nie ein Thema.
+    - „Projekt“ ist der Ordner des Worktrees, nicht das Ziel der Arbeit. Eine
+      Session zu einem fremden Repo lief unter diesem Projekt.
+    - `worktreeSha` ist der Startpunkt. Spitze, ungemergte Commits und
+      nicht committete Änderungen fehlen; in einem Projekt lagen neun
+      Commits nur im Sitzungszweig.
+    - `updatedAt` ist keine Aktivität. Bei fünf von neun Sessions weicht es
+      von der letzten Aktivität ab, bei einer um neun Tage.
+    - `costUsd` 0 heißt nicht kostenlos. Fünf Sessions zeigen 0, weil ihr
+      Adapter nichts meldet.
+    - Der Worktree-Verweis kann ins Leere zeigen. Eine wartende Session nannte
+      einen Ordner, den es nicht mehr gibt; die Ursache ist offen.
+  - Empfehlung: „aus“ und „Datei“ bleiben die zwei Wahlen, Entscheidungen und
+    Gründe bleiben in Epic, ADR und PR. Ein abgeleiteter Stand müsste drei
+    Quellen zusätzlich lesen: den Worktree per Git, den PR-Stand per Forge
+    und einen Aufgabenbezug je Session. Das ist ein eigener Vorschlag mit
+    eigener Messlatte, nicht Teil dieses Epics.
 
 ## 5. Acceptance Criteria
 
