@@ -12,19 +12,48 @@ import type { PromptEreignis, SlashCommand } from "./composer-facade.ts";
 import type { CodeSearchBus } from "./code-search-request.ts";
 import type { StatusNotesStore } from "./status-notes.ts";
 
-type OpenContentRef = {
+export type OpenContentRef = {
   sessionId: string;
   hostId?: string;
   content?:
     | { kind: "session"; tab: SessionTab; file?: string; code?: { path: string; line: number | null }; seq?: number; seqAt?: number }
-    | { kind: "page"; page: string; vaultFile?: string; vaultTab?: "wissen"; hash?: string }
+    | { kind: "page"; page: SessionToolPageId; vaultFile?: string; vaultTab?: "wissen"; hash?: string }
     | { kind: "file"; target: string; path: string; sha?: string }
     | { kind: "search" }
     | { kind: "browser" }
     | { kind: "devices" };
 };
 
-export type PopoutTarget = Record<string, unknown> & { kind: string };
+// Kopie aus app/route.ts (EPIC-P112 T112.146): die Seiten, die ein Werkzeug-Fenster zeigen kann.
+type SessionToolPageId = "settings" | "media" | "analyse" | "pc" | "status" | "vault" | "swarms" | "fabric" | "automationen" | "statistics" | "terminal" | "releasenotes" | "pentest" | "mockups";
+// Kopie aus app/windows/protocol.ts (EPIC-P112 T112.146): Fensterziel, wie die Fensterliste es führt.
+// Die Session reicht die Liste zwischen `useOpenWindows` und `windowFor` durch — beide Seiten müssen dieselbe Union sehen.
+export type PopoutTarget =
+  | { kind: "session"; sessionId: string; hostId?: string }
+  | { kind: SessionViewKind; sessionId: string; hostId?: string }
+  | { kind: "queue" }
+  | { kind: "nyx" }
+  | { kind: "tool"; page: SessionToolPageId }
+  | { kind: "graph"; sessionId: string; hostId?: string }
+  | { kind: "file"; sessionId?: string; project?: string; path: string; hostId?: string }
+  | { kind: "vault"; path?: string }
+  | { kind: "browser"; sessionId: string; hostId?: string }
+  | { kind: "device" }
+  | { kind: "filetree" };
+
+/** Ein offenes Fenster, wie die Fensterliste es kennt. */
+interface OpenWindow {
+  id: string;
+  target: PopoutTarget;
+  lastSeen: number;
+}
+
+/** Was die Sessionfläche einem Fenster sagt: komm nach vorn, komm zurück. */
+interface SessionWindowMessage {
+  type: "focus" | "recall";
+  id: string;
+}
+
 type PopoutResult = "opened" | "focused" | "blocked";
 
 export type HubStatus = {
@@ -39,7 +68,7 @@ export type HubStatus = {
   usage: Record<string, AdapterUsage>;
 };
 
-type SessionViewKind = "changes" | "files" | "report" | "forge" | "search" | "environment";
+export type SessionViewKind = "changes" | "files" | "report" | "forge" | "search" | "environment";
 
 type FilesOpenPath = {
   sessionId: string;
@@ -119,10 +148,56 @@ type SessionSearchKit = {
 };
 
 /** T112.94: Git-Graph ohne Feature→git-graph-Import. */
-/** Der Ausschnitt der Loop-Sicht, den die Session selbst liest (Rest bleibt beim Loop-Feature). */
+// Kopie aus features/loops/domain/loop-view.ts (EPIC-P112 T112.146): die Session reicht die Sicht an
+// Badge, Panel und Pause-Regel zurück; gelesen werden selbst nur `mode` und `line`.
+interface SessionLoopGate {
+  name: string;
+  state: string;
+  detail?: string;
+}
+
+interface SessionLoopTask {
+  id: string;
+  text: string;
+  status: "open" | "current" | "done";
+}
+
+type SessionLoopLiveState = "starting" | "working" | "checking" | "review" | "ci" | "merge" | "gate" | "waiting" | "blocked" | "done";
+
+interface SessionLoopLive {
+  state: SessionLoopLiveState;
+  since: string;
+  beat: string;
+  running: boolean;
+  turn: number | null;
+  maxTurns: number | null;
+  exit: number | null;
+  repair: { attempt: number; of: number | null; gate: string } | null;
+  gate: string | null;
+  reason: string | null;
+  prUrl: string | null;
+}
+
 interface SessionLoopView {
-  readonly mode: string | null;
   readonly line: string | null;
+  readonly mode: string | null;
+  readonly activity: string | null;
+  readonly paused: boolean;
+  readonly progress: { done: number; total: number; phase: string | null; step: string | null; source: string | null } | null;
+  readonly tasks: SessionLoopTask[];
+  readonly gate: SessionLoopGate | null;
+  readonly gates: SessionLoopGate[];
+  readonly live: SessionLoopLive | null;
+  readonly lastDone: { task: string; text: string } | null;
+  readonly hold: string | null;
+  readonly broken: string[];
+  readonly stats: { completed: number; inProgress: number } | null;
+  readonly report: { text: string | null; blob: string | null; counts: Record<string, number> } | null;
+  readonly notices: { level: string; reason: string; at: string; fundstelle?: string }[];
+  readonly intake: { status: string | null; ready: boolean; next: string | null } | null;
+  readonly lauf: { task: string | null; phase: string | null } | null;
+  readonly lastCommand: string | null;
+  readonly orchestrator: { userGates: Record<string, boolean>; note: string | null } | null;
 }
 
 export type SessionLoopsKit = {
@@ -135,7 +210,7 @@ export type SessionLoopsKit = {
     view: SessionLoopView;
     sessionStatus?: string;
     disabled: boolean;
-    api: unknown;
+    api: SessionAwareApi;
     onError: (message: string) => void;
     factory?: { role: string; partner: string } | null;
     hostId?: string | null;
@@ -180,12 +255,9 @@ type SessionApprovalsKit = {
 export type SessionFrame = {
   openContent: (ref: OpenContentRef) => boolean;
   openPopout: (target: PopoutTarget, drop?: { left: number; top: number }) => Promise<PopoutResult>;
-  postWindowMessage: (msg: { type: string; id: string; target?: PopoutTarget }) => void;
-  useOpenWindows: () => Record<string, { id: string; target: PopoutTarget; lastSeen: number }>;
-  windowFor: (
-    registry: Record<string, { id: string; target: PopoutTarget; lastSeen: number }>,
-    target: PopoutTarget,
-  ) => { id: string; target: PopoutTarget; lastSeen: number } | undefined;
+  postWindowMessage: (msg: SessionWindowMessage) => void;
+  useOpenWindows: () => Record<string, OpenWindow>;
+  windowFor: (registry: Record<string, OpenWindow>, target: PopoutTarget) => OpenWindow | undefined;
   viewKindOfTab: (tab: string) => SessionViewKind | null;
   viewLabel: Record<SessionViewKind, string>;
   DetachButton: (props: { target: PopoutTarget; label: string; onDetached?: () => void; class?: string }) => ComponentChildren;

@@ -20,7 +20,7 @@ export type BootPaintDeps = {
     inAppNavigieren: (hash: string) => void;
     rueckmeldung: (url: string) => void;
   }) => void;
-  copyIntoShelf: (text: string, kind: "text") => Promise<unknown>;
+  copyIntoShelf: (text: string, kind: "text") => Promise<boolean>;
   openClipboardShelf: () => void;
 };
 

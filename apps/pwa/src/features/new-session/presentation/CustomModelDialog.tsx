@@ -1,15 +1,10 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import type { CustomModel, PiProviderBody } from "../application/ports.ts";
+import type { CustomModel, NewSessionClient, PiProviderBody } from "../application/ports.ts";
 import { Sheet, Button } from "../../../shared/ui/index.ts";
 import { tNewSession } from "../i18n.ts";
 
-type Api = {
-  customModels: () => Promise<{ items: CustomModel[] }>;
-  addCustomModel: (body: { id: string; label?: string; adapters: string[] }) => Promise<unknown>;
-  removeCustomModel: (id: string) => Promise<unknown>;
-  addPiProvider: (adapterId: string, body: PiProviderBody) => Promise<{ created: boolean }>;
-};
+type Api = Pick<NewSessionClient, "customModels" | "addCustomModel" | "removeCustomModel" | "addPiProvider">;
 
 /**
  * ADR-0060: eigene Modelle und Endpunkte, direkt am Modell-Dropdown. „Modell“ trägt eine Id ins

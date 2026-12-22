@@ -1,3 +1,4 @@
+import { systemClock } from "../../../src/features/sessions/application/system-clock.ts";
 import { createStatisticsFeature } from "../../../src/features/statistics/index.ts";
 import { deriveTurnMetrics } from "../../../src/features/runs/application/derive.ts";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -13,7 +14,7 @@ import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { StatisticsReport } from "@ancientvoid/contracts";
 import type { FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/composition/app.ts";
-import { StatisticsService } from "../../../src/features/statistics/presentation/statistics.service.ts";
+import { StatisticsService } from "../../../src/features/statistics/application/statistics-report.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { hubAppDeps } from "../../support/hub-app-deps.ts";
@@ -45,7 +46,7 @@ describe("GET /api/statistics (EPIC-P56)", () => {
       db, tokens,
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
-      ...(withService ? { statistics: new StatisticsService(sessions, undefined, createStatisticsFeature({ db, deriveTurns: deriveTurnMetrics })) } : {}),
+      ...(withService ? { statistics: new StatisticsService(sessions, undefined, createStatisticsFeature({ db, deriveTurns: deriveTurnMetrics }), systemClock) } : {}),
     }));
   }
 

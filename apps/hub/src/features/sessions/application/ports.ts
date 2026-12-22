@@ -224,7 +224,8 @@ export interface TitleModelConfig {
   url: string;
   model: string;
   apiKey?: string | undefined;
-  fetch?: typeof fetch;
+  /** Die Netzfunktion — gebunden in `composition/` (T112.150, N26), nie der globale `fetch`. */
+  fetch: typeof fetch;
   timeoutMs?: number;
   pforte?: InferenzPforte | undefined;
 }

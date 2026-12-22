@@ -22,12 +22,13 @@ import { SessionChatList } from "./SessionChatList.tsx";
 
 import { tSession } from "../i18n.ts";
 import { useSessionFrame } from "../application/frame-context.ts";
+import type { SessionViewKind } from "../application/frame.ts";
 
 
 export function SessionTabPanels(props: {
   pc: { open: boolean };
   viewWindow: { id: string } | null | undefined;
-  viewKind: string | null;
+  viewKind: SessionViewKind | null;
   detach: ComponentChildren;
   detachHead: ComponentChildren;
   diffWarning: ComponentChildren;
@@ -51,7 +52,7 @@ export function SessionTabPanels(props: {
   if (viewWindow && viewKind) {
     return (
       <div class="ui-empty detached-placeholder">
-        <p>{sessionFrame.viewLabel[viewKind as never]} {tSession("session.runs_in_own_window")}</p>
+        <p>{sessionFrame.viewLabel[viewKind]} {tSession("session.runs_in_own_window")}</p>
         <div class="row">
           <Button onClick={() => sessionFrame.postWindowMessage({ type: "focus", id: viewWindow.id })}>
             {tSession("session.show_window")}

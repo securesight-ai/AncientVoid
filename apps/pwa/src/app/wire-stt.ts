@@ -30,6 +30,6 @@ export function wireSttFeature(shelf: SttShelf): ReturnType<typeof createSttFeat
     mode: { liesstModus, setzeModus, subscribeSttModus },
     paste: createPasteTarget(shelf),
     replays: { saveRecording, getRecording, dropRecording },
-    registerShortcut: (id, handler) => registerShortcut(id as Parameters<typeof registerShortcut>[0], handler),
+    registerShortcut,
   });
 }

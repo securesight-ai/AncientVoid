@@ -69,11 +69,10 @@ import { appHttp } from "../shared/session/http.ts";
 
 export type WireSettingsOpts = {
   openPopout: (
-    target: Record<string, unknown> & { kind: string },
+    target: WindowTarget,
     drop?: { left: number; top: number },
     placement?: Parameters<typeof openPopout>[2],
   ) => ReturnType<typeof openPopout>;
-  asWindowTarget: (target: Record<string, unknown> & { kind: string }) => WindowTarget;
   copyText: (text: string) => Promise<boolean>;
   settingsSound: SoundPort;
   settingsPushDevice: PushDevicePort;
@@ -88,9 +87,9 @@ export function wireSettingsFeature(opts: WireSettingsOpts): ReturnType<typeof c
     window: {
       openPopout: opts.openPopout,
       getOpenWindows,
-      windowGeometry: (t) => windowGeometry(opts.asWindowTarget(t)),
+      windowGeometry,
       parseWorkspace: (raw) => parseWorkspace(raw),
-      tileFractions: (ws) => tileFractions(ws as Parameters<typeof tileFractions>[0]),
+      tileFractions,
       loadSidebar,
       saveSidebar,
       SIDEBAR_ENTRIES: SIDEBAR_ENTRIES.map((e) => ({
@@ -140,13 +139,13 @@ export function wireSettingsFeature(opts: WireSettingsOpts): ReturnType<typeof c
     copy: { copyText: opts.copyText },
     device: {
       gatherDeviceStatus,
-      deviceStatusLines: (status) => deviceStatusLines(status as Parameters<typeof deviceStatusLines>[0]),
+      deviceStatusLines,
       sendOrientationReport: (how, detail, status) =>
         sendOrientationReport(
           appHttp.token,
-          how as Parameters<typeof sendOrientationReport>[1],
+          how,
           detail,
-          status as Parameters<typeof sendOrientationReport>[3],
+          status,
         ),
       lockOrientation,
     },
@@ -159,7 +158,7 @@ export function wireSettingsFeature(opts: WireSettingsOpts): ReturnType<typeof c
       defaultPreset,
       getPreset: presets.getPreset,
       parsePreset,
-      setPreset: (p) => presets.setPreset(p as Parameters<typeof presets.setPreset>[0]),
+      setPreset: presets.setPreset,
       subscribePreset: presets.subscribePreset,
     },
   });

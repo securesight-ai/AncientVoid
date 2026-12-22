@@ -35,7 +35,7 @@ export function PushSettings() {
     void load();
   }, []);
 
-  const run = async (fn: () => Promise<unknown>, ok?: string) => {
+  const run = async <T,>(fn: () => Promise<T>, ok?: string) => {
     setError("");
     setInfo("");
     try {

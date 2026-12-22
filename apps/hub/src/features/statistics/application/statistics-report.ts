@@ -1,7 +1,7 @@
 import type { NormalizedEvent, StatisticsReport } from "@ancientvoid/contracts";
-import type { StatsSessions } from "../application/ports.ts";
-import type { RollupSource, StatisticsApi, StatisticsFilter, StatisticsRollup } from "../index.ts";
-import type { HubSwarm } from "./hub-swarm.ts";
+import type { HubSwarm, StatsClock, StatsSessions } from "./ports.ts";
+import type { StatisticsApi } from "./api.ts";
+import type { RollupSource, StatisticsFilter, StatisticsRollup } from "./rollup.ts";
 
 /**
  * EPIC-P56 T56.3: Der Rollup-Job als Hub-Dienst. Journal und Swarm-Record
@@ -26,11 +26,13 @@ async function replayAll(sessions: StatsSessions, sessionId: string): Promise<No
 }
 
 export class StatisticsService {
+  private readonly clock: StatsClock;
   private readonly rollup: StatisticsRollup;
   private lastRunAt = 0;
   private inFlight: Promise<void> | null = null;
 
-  constructor(sessions: StatsSessions, swarm: HubSwarm | undefined, statistics: StatisticsApi) {
+  constructor(sessions: StatsSessions, swarm: HubSwarm | undefined, statistics: StatisticsApi, clock: StatsClock) {
+    this.clock = clock;
     const source: RollupSource = {
       records: () =>
         sessions.list().map(r => ({
@@ -52,12 +54,12 @@ export class StatisticsService {
   /** Ein inkrementeller Lauf, wenn der Cache älter als REFRESH_MS ist (oder nie lief). */
   private async ensureFresh(): Promise<void> {
     if (this.inFlight) return this.inFlight;
-    if (Date.now() - this.lastRunAt < REFRESH_MS) return;
+    if (this.clock.nowMs() - this.lastRunAt < REFRESH_MS) return;
     const run = this.rollup.run();
     this.inFlight = (async () => {
       try {
         await run;
-        this.lastRunAt = Date.now();
+        this.lastRunAt = this.clock.nowMs();
       } finally {
         this.inFlight = null;
       }

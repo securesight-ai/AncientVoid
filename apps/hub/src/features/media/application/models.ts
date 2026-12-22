@@ -12,7 +12,7 @@ export interface OpenAiModel {
   url: string;
   model: string;
   apiKey?: string | undefined;
-  fetch?: typeof fetch;
+  fetch: typeof fetch;
   timeoutMs?: number;
   /** BUG-0272 Rest: Zusammenfassen/Bildbeschrieb läuft als Hintergrund durch die Modell-Pforte. */
   pforte?: MediaPforte | undefined;
@@ -21,13 +21,13 @@ export interface OpenAiModel {
 export interface GeminiModel {
   apiKey: string;
   model: string;
-  fetch?: typeof fetch;
+  fetch: typeof fetch;
 }
 
 export interface WhisperServer {
   /** whisper-server `/inference` URL. */
   url: string;
-  fetch?: typeof fetch;
+  fetch: typeof fetch;
   timeoutMs?: number;
 }
 
@@ -78,7 +78,7 @@ export async function whisperSegments(server: WhisperServer, wav: Uint8Array, la
   ]);
   const timeout = AbortSignal.timeout(server.timeoutMs ?? 600_000);
   const res = await modellAbruf(server, "Spracherkennung", null, signal, () =>
-    (server.fetch ?? fetch)(server.url, { method: "POST", body, headers: { "content-type": `multipart/form-data; boundary=${boundary}` }, signal: signal ? AbortSignal.any([signal, timeout]) : timeout }));
+    server.fetch(server.url, { method: "POST", body, headers: { "content-type": `multipart/form-data; boundary=${boundary}` }, signal: signal ? AbortSignal.any([signal, timeout]) : timeout }));
   const out = (await res.json()) as { segments?: { start: number; end: number; text: string }[]; text?: string; detected_language?: string; language?: string };
   const segments = (out.segments ?? []).map((s) => ({ startMs: Math.round(s.start * 1000) + offsetMs, endMs: Math.round(s.end * 1000) + offsetMs, text: s.text.trim() })).filter((s) => s.text && !/^\[.*\]$/.test(s.text));
   return { segments, language: out.detected_language ?? out.language ?? null };
@@ -93,7 +93,7 @@ function withTimeout(ms: number, signal?: AbortSignal): AbortSignal {
 export async function chatJson<T>(cfg: OpenAiModel, system: string, user: string, schema: object, maxTokens: number, signal?: AbortSignal): Promise<T> {
   const res = await modellAbruf(cfg, "Modell", cfg.model, signal, () =>
     hintergrundAnfrage(cfg.pforte, cfg.model, cfg.url, "analyse", "Analyse", () =>
-      (cfg.fetch ?? fetch)(`${cfg.url.replace(/\/$/, "")}/chat/completions`, {
+      cfg.fetch(`${cfg.url.replace(/\/$/, "")}/chat/completions`, {
       method: "POST",
       signal: withTimeout(cfg.timeoutMs ?? 300_000, signal),
       headers: { "content-type": "application/json", ...(cfg.apiKey ? { authorization: `Bearer ${cfg.apiKey}` } : {}) },
@@ -132,7 +132,7 @@ const FRAME_PROMPT =
 export async function describeFrameOpenAi(cfg: OpenAiModel, jpeg: Uint8Array, signal?: AbortSignal): Promise<FrameReading> {
   const res = await modellAbruf(cfg, "Bildmodell", cfg.model, signal, () =>
     hintergrundAnfrage(cfg.pforte, cfg.model, cfg.url, "bild", "Standbild beschreiben", () =>
-      (cfg.fetch ?? fetch)(`${cfg.url.replace(/\/$/, "")}/chat/completions`, {
+      cfg.fetch(`${cfg.url.replace(/\/$/, "")}/chat/completions`, {
       method: "POST",
       signal: withTimeout(cfg.timeoutMs ?? 120_000, signal),
       headers: { "content-type": "application/json", ...(cfg.apiKey ? { authorization: `Bearer ${cfg.apiKey}` } : {}) },
@@ -166,7 +166,7 @@ function readingOf(text: string): FrameReading {
 }
 
 async function gemini(cfg: GeminiModel, parts: object[], json: boolean, signal?: AbortSignal, timeoutMs = 300_000): Promise<string> {
-  const res = await (cfg.fetch ?? fetch)(`https://${GEMINI_HOST}/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent`, {
+  const res = await cfg.fetch(`https://${GEMINI_HOST}/v1beta/models/${encodeURIComponent(cfg.model)}:generateContent`, {
     method: "POST",
     signal: withTimeout(timeoutMs, signal),
     headers: { "content-type": "application/json", "x-goog-api-key": cfg.apiKey },

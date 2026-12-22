@@ -1,12 +1,13 @@
 import { useEffect, useState } from "preact/hooks";
 import { classifyGateError, gateMessage, lastHubContact } from "./token-gate.ts";
 import { tApp } from "./i18n.ts";
+import type { AppApi } from "./api.ts";
 
 /** Was der Start von außerhalb liest. main.tsx reicht alles herein, was an `shared/api.ts`
  * und `shared/push.ts` hängt: diese Module sind nur dort baseline, neue Dateien unter app/
  * dürfen sie nicht importieren (Grenzregel `shared-nur-ausnahmeliste`, EPIC-P112). */
 type AppBootDeps = {
-  hubApi: { adapters: () => Promise<unknown>; fleetHello: () => Promise<{ hostId: string }> };
+  hubApi: Pick<AppApi, "adapters" | "fleetHello">;
   resyncPush: () => Promise<void>;
   getToken: () => string;
   isAuthError: (err: unknown) => boolean;

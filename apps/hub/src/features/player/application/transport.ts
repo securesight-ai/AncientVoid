@@ -1,5 +1,6 @@
 import { spawnArgv } from "@ancientvoid/contracts";
-import type { PlayerIo } from "./ports.ts";
+import type { CliampTransport, PlayerIo } from "./ports.ts";
+import { mitCliampDialekt } from "./dialekt.ts";
 
 /**
  * EPIC-P104 (ADR-0147): der Transport der cliamp-Brücke. Der/cliamp-Daemon ist eine
@@ -7,28 +8,15 @@ import type { PlayerIo } from "./ports.ts";
  * im Test eine Attrappe, im Leben den Prozess. Kein Shell, nur argv (spawnArgv,
  * BUG-0179); longlaufende Ndjson-Pumpen laufen als beobachtete Kinder.
  * EPIC-P112 T112.27: Spawn hinter PlayerIo (kein node:child_process in application).
+ * BUG-0437 (Issue #1594): cliamp 3 spricht Protokoll 3 — der Transport antwortet der Brücke
+ * weiter in der Gestalt von 2.4.1 und übersetzt dazwischen (`mitCliampDialekt`).
  */
-export interface CliampTransport {
-  /** Einmaliger Aufruf, antwortet mit parsbarem json (remote state|capabilities|call). */
-  json(args: string[], opts?: { timeoutMs?: number; stdin?: string }): Promise<unknown>;
-  /** Einmaliger Aufruf, dessen Erfolg am Exit-Code hängt und dessen Stdtext Text ist (open, --daemon, device list). */
-  ok(args: string[], opts?: { timeoutMs?: number }): Promise<void>;
-  /** Einmaliger Aufruf, der Text auf stdout liefert und am Exit-Code hängt (device list — der remote-call-Zweig ist ein Setter, kein List). */
-  text(args: string[], opts?: { timeoutMs?: number }): Promise<string>;
-  /** Longlaufender Ndjson-Strom; löst aus, wenn das Kind endet (Supervisor-Pfad). */
-  stream(args: string[], onLine: (line: string) => void, signal: AbortSignal): Promise<void>;
-  /**
-   * BUG-0429 (Issue #1551): startet `--daemon` als langlaufenden Prozess. `--daemon` ist der Daemon
-   * selbst („run headless, serving IPC") und beendet sich nicht — `ok()` wartete auf seinen Exit und
-   * erschlug ihn nach der Frist. `onExit` meldet das Ende (`null`: nicht gestartet).
-   */
-  startDaemon(onExit: (code: number | null) => void): void;
-}
+export type { CliampTransport } from "./ports.ts";
 
 const DEFAULT_TIMEOUT_MS = 10_000;
 
 export function createCliampTransport(command: string, io: PlayerIo): CliampTransport {
-  return {
+  return mitCliampDialekt({
     async json(args, opts) {
       const argv = spawnArgv(command, args);
       const res = await io.runProcess(argv.file, argv.args, {
@@ -57,5 +45,5 @@ export function createCliampTransport(command: string, io: PlayerIo): CliampTran
       const argv = spawnArgv(command, ["--daemon"]);
       io.startProcess(argv.file, argv.args, onExit);
     },
-  };
+  });
 }

@@ -1,3 +1,4 @@
+import type { LanguageFn } from "highlight.js";
 import { HIGHLIGHT_MAX_CHARS, HLJS_LANGUAGES, splitHighlighted } from "../domain/render-model.ts";
 
 /** EPIC-P46 T46.7 (ADR-0058 §7): highlight.js lazy und nur mit den gebrauchten Sprachen — kein Monaco im Hauptbündel. */
@@ -5,7 +6,7 @@ type Hljs = typeof import("highlight.js/lib/core").default;
 let core: Promise<Hljs> | null = null;
 const registered = new Set<string>();
 
-const loaders: Record<string, () => Promise<{ default: (hljs: never) => unknown }>> = {
+const loaders: Record<string, () => Promise<{ default: LanguageFn }>> = {
   typescript: () => import("highlight.js/lib/languages/typescript"),
   javascript: () => import("highlight.js/lib/languages/javascript"),
   python: () => import("highlight.js/lib/languages/python"),
@@ -31,7 +32,7 @@ export async function highlightLines(text: string, language: string): Promise<st
     const hljs = await core;
     if (!registered.has(name)) {
       const mod = await loaders[name]!();
-      hljs.registerLanguage(name, mod.default as never);
+      hljs.registerLanguage(name, mod.default);
       registered.add(name);
     }
     return splitHighlighted(hljs.highlight(text, { language: name, ignoreIllegals: true }).value);
