@@ -1,10 +1,9 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { useEffect, useState } from "preact/hooks";
 import type { PromptRecommendation } from "@ancientvoid/contracts";
 import { Button } from "../../../shared/ui/index.ts";
-import type { ComposerClient, ComposerSkillArtifact } from "../application/ports.ts";
-import { skillArtifactCalls } from "../application/skill-artifact-calls.ts";
-import { ARTIFACT_NAME, engineLabel, newArtifactDraft, renameDraft, skippedNote } from "../domain/engine-label.ts";
+import type { ComposerClient } from "../application/ports.ts";
+import { useSkillRecommend } from "../application/use-skill-recommend.ts";
+import { ARTIFACT_NAME } from "../domain/engine-label.ts";
 import { tComposer } from "../i18n.ts";
 
 /**
@@ -39,99 +38,12 @@ export function SkillRecommendCard({
   onUse: (persist: boolean, next: PromptRecommendation) => void;
   api: ComposerClient;
 }) {
-  const calls = skillArtifactCalls(api, project);
-  const [current, setCurrent] = useState<PromptRecommendation>(recommendation);
-  const [artifact, setArtifact] = useState<ComposerSkillArtifact | null>(null);
-  const [loadError, setLoadError] = useState("");
-  const [editing, setEditing] = useState(recommendation.mode === "create");
-  const [draft, setDraft] = useState(recommendation.draft ?? "");
-  const [revising, setRevising] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [status, setStatus] = useState("");
-  const [cardError, setCardError] = useState("");
-
-  const existing = current.mode !== "create";
-  const load = async () => {
-    setLoadError("");
-    try {
-      const next = await calls.load(current.kind, current.name);
-      setArtifact(next);
-      return next;
-    } catch (err) {
-      setLoadError(err instanceof Error ? err.message : tComposer("composer.file_unreadable"));
-      return null;
-    }
-  };
-  useEffect(() => {
-    if (existing) void load();
-  }, [current.kind, current.name, current.mode]);
+  const { current, artifact, loadError, editing, setEditing, draft, setDraft, revising, saving, status, cardError, existing, startEdit, revise, save, createInstead, rename } = useSkillRecommend(recommendation, project, adapter, prompt, api);
 
   const readOnly = artifact?.layer === "base" || current.layer === "base";
   const kindLabel = current.kind === "agent" ? t("common.kind_agent") : current.kind === "workflow" ? tComposer("composer.workflow") : t("common.kind_skill");
   const heading =
     current.mode === "match" ? tComposer("composer.recommend_kind", { "kind": kindLabel }) : current.mode === "update" ? tComposer("composer.suggestion_adjust", { "kind": kindLabel }) : tComposer("composer.suggestion_create", { "kind": kindLabel });
-
-  const startEdit = () => {
-    if (!artifact) return;
-    setDraft(artifact.content);
-    setStatus("");
-    setCardError("");
-    setEditing(true);
-  };
-
-  const revise = async () => {
-    setCardError("");
-    setRevising(true);
-    try {
-      const result = await calls.revise(current.kind, current.name, prompt, adapter);
-      if (artifact && result.baseHash !== artifact.hash) {
-        await load();
-        setEditing(false);
-        setCardError(tComposer("composer.file_changed"));
-        return;
-      }
-      setDraft(result.draft);
-      const skipped = skippedNote(result.skipped);
-      setStatus(tComposer("composer.suggestion_engine", { "engine": engineLabel(result.engine), "skipped": skipped ? ` — ${skipped}` : "" }));
-    } catch (err) {
-      setCardError(err instanceof Error ? err.message : tComposer("composer.suggest_failed"));
-    } finally {
-      setRevising(false);
-    }
-  };
-
-  const save = async () => {
-    if (!artifact) return;
-    setCardError("");
-    setSaving(true);
-    try {
-      const saved = await calls.save(current.kind, current.name, draft, artifact.hash);
-      setArtifact({ ...artifact, content: draft.endsWith("\n") ? draft : `${draft}\n`, hash: saved.hash });
-      setStatus(tComposer("composer.saved_path", { "path": saved.path }));
-      setEditing(false);
-    } catch (err) {
-      const conflict = (err as { status?: number }).status === 409;
-      setCardError(conflict ? tComposer("composer.file_changed") : err instanceof Error ? err.message : tComposer("composer.save_failed"));
-      if (conflict) {
-        await load();
-        setEditing(false);
-      }
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  /** Premortem 5: the near-duplicate guess may be wrong — a new file stays possible. */
-  const createInstead = () => {
-    // A taken name answers 409 on create; the field stays editable.
-    const name = `${current.name}-2`;
-    const next: PromptRecommendation = { mode: "create", kind: current.kind, name, description: current.description, reason: tComposer("composer.new_instead"), draft: null };
-    setCurrent(next);
-    setArtifact(null);
-    setDraft(newArtifactDraft(current.kind, name, current.description, prompt));
-    setStatus("");
-    setEditing(true);
-  };
 
   const nameValid = ARTIFACT_NAME.test(current.name);
   const use = (persist: boolean) => onUse(persist, current.mode === "create" ? { ...current, draft } : current);
@@ -149,8 +61,7 @@ export function SkillRecommendCard({
             aria-invalid={nameValid ? undefined : true}
             onInput={(e) => {
               const name = (e.currentTarget as HTMLInputElement).value.trim();
-              setCurrent({ ...current, name });
-              setDraft((d) => renameDraft(d, name));
+              rename(name);
             }}
           />
         </label>
