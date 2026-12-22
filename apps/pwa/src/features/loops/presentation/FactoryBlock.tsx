@@ -1,6 +1,7 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { useEffect, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
 import { Button } from "../../../shared/ui/index.ts";
+import { sendFactoryCommand, useDriverStatus } from "../application/use-loop-session.ts";
 import type { FactoryCommandBody, LoopSessionApi, LoopsClient } from "../application/ports.ts";
 import type { LoopView } from "../domain/loop-view.ts";
 import { tLoops } from "../i18n.ts";
@@ -27,18 +28,7 @@ export function FactoryBlock({
 }) {
   // Treiber-Status wird gelesen, nicht geraten: endet nur der Treiber, darf der Beobachter nicht „läuft“ zeigen.
   const driverId = factory.role === "observer" ? factory.partner : null;
-  const [driverStatus, setDriverStatus] = useState<string | null>(null);
-  useEffect(() => {
-    if (!driverId) return;
-    let live = true;
-    const read = () => api.session(driverId).then((r) => live && setDriverStatus(r.status)).catch(() => live && setDriverStatus(null));
-    void read();
-    const timer = setInterval(() => void read(), 5000);
-    return () => {
-      live = false;
-      clearInterval(timer);
-    };
-  }, [api, driverId]);
+  const driverStatus = useDriverStatus(api, driverId);
   const driverEnded = driverStatus !== null && ["stopped", "error", "interrupted"].includes(driverStatus);
   const [modus, setModus] = useState<"a" | "b">("b");
   const [provider, setProvider] = useState<"anthropic" | "zai">("anthropic");
@@ -52,7 +42,7 @@ export function FactoryBlock({
   };
   const doCommand = async (body: FactoryCommandBody) => {
     setBusy(true);
-    const ack = await client.factoryCommand(sessionId, body);
+    const ack = await sendFactoryCommand(client, sessionId, body);
     setBusy(false);
     if (!ack.ok) onError(ack.detail ?? "Der Befehl wurde abgelehnt.");
   };

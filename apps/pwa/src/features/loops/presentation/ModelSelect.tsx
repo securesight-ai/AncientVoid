@@ -1,6 +1,7 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { ModelOption } from "@ancientvoid/contracts";
+import { useModelCatalog } from "../application/use-loop-catalog.ts";
 import type { LoopCatalog } from "../application/ports.ts";
 
 /**
@@ -9,19 +10,7 @@ import type { LoopCatalog } from "../application/ports.ts";
  * Wahl fährt. Ohne Katalog freier Text; lädt der Katalog nicht, bleibt es beim Feld.
  */
 export function ModelSelect({ api, adapterId, label, value, onChange }: { api: LoopCatalog; adapterId: string; label: string; value: string; onChange: (next: string) => void }) {
-  const [catalog, setCatalog] = useState<{ adapterId: string; models: ModelOption[] | null; defaultModel: string | null; customIds: string[] } | null>(null);
-  useEffect(() => {
-    let alive = true;
-    api
-      .adapterModels(adapterId)
-      .then((res) => {
-        if (alive) setCatalog({ adapterId, models: res.models, defaultModel: res.defaultModel, customIds: res.customIds ?? [] });
-      })
-      .catch(() => alive && setCatalog({ adapterId, models: null, defaultModel: null, customIds: [] }));
-    return () => {
-      alive = false;
-    };
-  }, [api, adapterId]);
+  const catalog = useModelCatalog(api, adapterId);
   // Einmal je Agent: der Default kommt nur, wenn nichts gewählt ist — „Standard des Harness“ bleibt leer.
   const prefilled = useRef<string | null>(null);
   useEffect(() => {

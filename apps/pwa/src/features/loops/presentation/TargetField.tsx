@@ -1,7 +1,7 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { useEffect, useState } from "preact/hooks";
-import type { LoopTarget } from "@ancientvoid/contracts";
+import { useState } from "preact/hooks";
 import { Segmented } from "../../../shared/ui/index.ts";
+import { useLoopTargets } from "../application/use-loop-catalog.ts";
 import type { LoopsClient } from "../application/ports.ts";
 import { filterTargets } from "../domain/targets.ts";
 import { tLoops } from "../i18n.ts";
@@ -12,18 +12,7 @@ export function TargetField({ api, loopId, project, label, value, placeholder, o
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState("");
-  const [state, setState] = useState<{ project: string; targets: LoopTarget[]; error?: string } | null>(null);
-  useEffect(() => {
-    if (!open || !project) return;
-    let alive = true;
-    api
-      .loopTargets(loopId, project)
-      .then((targets) => alive && setState({ project, targets }))
-      .catch((err) => alive && setState({ project, targets: [], error: err instanceof Error ? err.message : String(err) }));
-    return () => {
-      alive = false;
-    };
-  }, [api, loopId, project, open]);
+  const state = useLoopTargets(api, loopId, project, open);
   const current = state?.project === project ? state : null;
   const shown = filterTargets(current?.targets ?? [], query, kind);
   const kinds = [...new Set((current?.targets ?? []).map((t) => t.kind))];
