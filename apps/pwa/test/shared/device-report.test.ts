@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { ClientReportBody } from "@ancientvoid/contracts";
 
-import { orientationReportBody, type ReportHow } from "../../src/features/settings/infrastructure/device-report.ts";
+import { orientationReportBody } from "../../src/features/settings/infrastructure/device-report.ts";
+import type { OrientationReportHow } from "../../src/features/settings/application/ports.ts";
 import type { DeviceStatus } from "../../src/features/settings/infrastructure/device-status.ts";
 
 /** BUG-0186: der Selbstbericht muss dem Vertrag standhalten, sonst lehnt der Hub ihn ab. */
@@ -38,7 +39,7 @@ describe("Geräte-Selbstbericht (BUG-0186)", () => {
   });
 
   it("kurzt einen langen Text auf die Vertragsgrenze, statt ihn abzurutschen", () => {
-    const body = orientationReportBody(stand, "keine-api" as ReportHow, "x".repeat(400));
+    const body = orientationReportBody(stand, "keine-api", "x".repeat(400));
     expect(body.detail.length).toBeLessThanOrEqual(200);
     expect(ClientReportBody.safeParse(body).success).toBe(true);
   });

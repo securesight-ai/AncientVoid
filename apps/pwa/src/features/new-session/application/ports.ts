@@ -118,8 +118,14 @@ export interface NewSessionDraftPort {
   writePrompt(prompt: string): void;
 }
 
+/** Quelle, wie die Ablage der Sitzung sie kennt (EPIC-P112 T112.146) — das Formular reicht sie beim Absenden zurueck. */
 export interface NewSessionSource {
   id: string;
+  kind: "code" | "review" | "test" | "forge";
+  label: string;
+  excerpt: string | null;
+  hash: string | null;
+  view?: "forge";
 }
 
 /** Anhang, wie ihn der Composer führt — Feature-eigene Kopie; das Formular liest nur die Kennung. */
