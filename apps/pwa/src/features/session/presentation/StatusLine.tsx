@@ -87,7 +87,7 @@ export function StatusLine(input: StatusLineInput) {
       )}
       {base.windowKnown && <ContextBar fill={fill} windowTokens={windowTokens} />}
       {base.outputLimit !== null && <span>{base.outputLimit}</span>}
-      {base.quotaKnown && <span class={`run-quota ${quota.level}`}>{quota.text}</span>}
+      {base.quotaKnown && <span class={`run-quota ${quota.level}`} title={quota.hint}>{quota.text}</span>}
     </div>
   );
 }

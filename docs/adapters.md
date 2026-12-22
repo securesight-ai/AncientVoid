@@ -87,6 +87,26 @@ und fragt am Handy. Die Modellliste (alle Provider und Modelle von dsh) holt der
 (das jeweils neueste Modell — am 30.11.2026 von 5.3 auf 5.4 gehoben; der Hub liest die Config nur beim Start).
 Weitere Provider: dort ergänzen, den Schlüssel in `~/.dsh/.env` ablegen; sie erscheinen ohne Codeänderung.
 
+**DeepSeek-API (Token-Abrechnung):** DeepSeek rechnet pro Token ab, nicht über ein Kontingent. Der Provider
+`deepseek-api` steht im selben Block (`baseURL: http://127.0.0.1:17394/v1`, Modelle `deepseek-flash`,
+`deepseek-v4-pro`). Der Schlüssel liegt beim [Zugangs-Vermittler](zugaenge-vermittler.md) unter
+`DEEPSEEK_API_KEY`; die Regel `deepseek-api` (Port 17394, `upstream` `https://api.deepseek.com`, `header`
+`authorization`, `value` `Bearer {secret}`) hängt ihn an. `apiKeyEnv` zeigt nur auf einen Platzhalter in
+`~/.dsh/.env`. Die Adapter-Config bekommt eine Preisliste, dann schätzt der Hub die Kosten je Zug:
+
+```json
+{ "id": "deepseek", "module": "@ancientvoid/adapter-acp", "config": { "preset": "dsh", "model": "deepseek-api/deepseek-flash",
+  "pricing": { "deepseek-flash": { "input": 0.15, "output": 0.6, "cacheRead": 0.003, "peak": { "factor": 2, "hoursUtc": [[1, 4], [6, 10]] } } } } }
+```
+
+Preise sind USD je 1 Mio. Token; der Schlüssel ist ein Teilstring der Modell-ID (der längste gewinnt, `"*"` gilt
+für jedes Modell). `peak` verdoppelt den Preis Mo–Fr in den UTC-Stunden (Stand 22.12.2026 laut
+api-docs.deepseek.com/quick_start/pricing — bei Preisänderung hier nachziehen). Mit `pricing` meldet der
+Adapter `cost: true`, jeder `acp.turn_end` trägt `costUsd` mit `costSource: "estimated"`. Die PWA zeigt die
+Sitzungskosten (`≈ 0,04 $`) in der Statuszeile an der Stelle der Kontingent-Prozente; ein echtes Kontingent
+(`usage: true`) hat Vorrang. Annahme: dsh meldet `inputTokens` ohne Cache-Anteil (wie opencode/omp) — am
+echten Lauf prüfen, sonst werden die Kosten zu hoch geschätzt.
+
 **Nicht über dsh nutzbar:** Claude, Codex, Cursor und Copilot laufen über Abonnements ohne API-Schlüssel.
 Sie sind im Hub eigene Adapter (`claude`, `codex`, `cursor`, `copilot`) und am Handy wie am PC verfügbar,
 aber nicht als Provider in `dst`.

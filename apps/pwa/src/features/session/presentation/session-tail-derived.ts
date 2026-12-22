@@ -91,7 +91,13 @@ function deriveSessionTailView(m: SessionTailModel, sessionFrame: SessionFrame) 
         !kind.startsWith("workspace.main_sync_")
       );
     });
-  const quota = quotaSummary(quotaUsage, events);
+  const quota = quotaSummary(
+    quotaUsage,
+    events,
+    // Nur geschätzte Kosten (Preisliste des Adapters = ausdrücklich eingerichtete Token-Abrechnung): ein vom
+    // Provider gemeldeter Betrag (opencode u. a.) sagt bei Abo-Tarifen nichts über den Verbrauch.
+    record.costUsd > 0 && record.metrics?.cost === "estimated" ? { usd: record.costUsd, estimated: true } : null,
+  );
   const tokenStats = turnTokenStats(shownEvents);
   const tokensKnown =
     (record.metrics?.tokens ?? "unknown") !== "unknown" || record.tokensEst > 0;

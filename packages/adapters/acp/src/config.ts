@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ModelPrice } from "./pricing.ts";
 import { promptWithAttachments, type PromptAttachment, type SlashCommand, type WorkerProcess } from "@ancientvoid/contracts";
 import type { JsonRpcConnection as AcpConnection } from "@ancientvoid/adapter-jsonrpc";
 import type { UpdateMapper } from "./normalize.ts";
@@ -131,6 +132,9 @@ export const AcpConfig = z.object({
   /** Model catalog for the start form: a command printing one
    * `provider/model` per line. Derived for opencode (`opencode models`). */
   modelsCommand: z.array(z.string().min(1)).min(1).optional(),
+  /** Token-Abrechnung (Provider ohne Abo-Kontingent, z. B. DeepSeek): USD je 1 Mio. Token, Teilstring-Schlüssel
+   * über Modell-ID. Gesetzt → der Adapter schätzt `costUsd` je Zug (`costSource: "estimated"`). */
+  pricing: z.record(z.string().min(1), ModelPrice).default({}),
 });
 
 export const PROTOCOL_VERSION = 1;
@@ -205,6 +209,8 @@ export interface AgentSession {
   onConfig: (() => void) | null;
   /** BUG-0032: every runTurn bump; a stale turn's late answers are ignored. */
   turnSeq: number;
+  /** Zuletzt gewähltes Modell — Grundlage des Preises (`cfg.pricing`). */
+  model?: string;
   /** BUG-0036: session/load re-notifies the whole history — map+emit stay
    * off until the load answered; the hub's tail already has it all. */
   replay: boolean;

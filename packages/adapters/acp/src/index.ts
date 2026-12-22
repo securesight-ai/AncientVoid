@@ -38,7 +38,7 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
         promptDelivery: "next-turn",
         reasoning: true,
         tools: true,
-        cost: false,
+        cost: Object.keys(cfg.pricing).length > 0,
         steer: true,
         usage: false,
         ...(cfg.contextWindowTokens !== undefined ? { contextWindowTokens: cfg.contextWindowTokens } : {}),

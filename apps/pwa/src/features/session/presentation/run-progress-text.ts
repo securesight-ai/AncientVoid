@@ -1,6 +1,6 @@
 /** Die Zeilen zu Laufzeit, Schätzung und Kontingent; Messung in `domain/run-progress.ts`. */
 import { providerQuotaResetTime, type RunEstimate, type UsageQuota } from "@ancientvoid/contracts";
-import { fmtTime, fmtDateTime } from "../../../shared/i18n/format.ts";
+import { fmtTime, fmtDateTime, fmtNumber } from "../../../shared/i18n/format.ts";
 import { contextLevel } from "../domain/run-stats.ts";
 import type { RunProgress } from "../domain/run-progress.ts";
 import type { SessionEvent } from "../domain/session-event.ts";
@@ -90,6 +90,8 @@ export interface QuotaSummary {
   /** Kurzform ohne Reset-Zeit — für die Zusammenfassungszeile. */
   short: string;
   level: "ok" | "warn" | "err" | "none";
+  /** Ausführlicher Text als Tooltip, wenn `text` bewusst kurz bleibt. */
+  hint?: string;
 }
 
 /**
@@ -97,7 +99,11 @@ export interface QuotaSummary {
  * order: the adapter's own usage report (ADR-0004), else the provider's
  * limit error in this session (ADR-0015). Nothing known is said as such.
  */
-export function quotaSummary(usage: { supported: boolean; quota: UsageQuota | null } | null, events: readonly SessionEvent[]): QuotaSummary {
+export function quotaSummary(
+  usage: { supported: boolean; quota: UsageQuota | null } | null,
+  events: readonly SessionEvent[],
+  cost: SessionCost | null = null,
+): QuotaSummary {
   const quota: UsageQuota | null = usage?.supported ? usage.quota : null;
   if (quota && quota.windows.length > 0) {
     const windows = [...quota.windows].sort((a, b) => b.utilization - a.utilization);
@@ -130,5 +136,25 @@ export function quotaSummary(usage: { supported: boolean; quota: UsageQuota | nu
       level: "err",
     };
   }
+  // Token-Abrechnung statt Abo-Kontingent (DeepSeek u. a.): die Sitzungskosten stehen im selben Platz wie
+  // sonst die Prozentanzeige — kurz, ohne Fenster. Nur, wenn der Adapter wirklich Kosten gemeldet hat.
+  if (cost && cost.usd > 0) {
+    const approx = cost.estimated ? "≈ " : "";
+    const two = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
+    const shown = cost.usd < 0.01 ? `< ${fmtNumber(0.01, two)}` : `${approx}${fmtNumber(cost.usd, two)}`;
+    const short = tSession("session.cost_short", { cost: shown });
+    return {
+      text: short,
+      short,
+      hint: tSession("session.cost_session", { cost: `${approx}${fmtNumber(cost.usd, { minimumFractionDigits: 2, maximumFractionDigits: 4 })}` }),
+      level: "ok",
+    };
+  }
   return { text: tSession("session.quota_none"), short: "", level: "none" };
+}
+
+/** Kosten dieser Sitzung in USD; `estimated`: aus Token und Preisliste des Adapters, nicht vom Provider gemeldet. */
+export interface SessionCost {
+  usd: number;
+  estimated: boolean;
 }

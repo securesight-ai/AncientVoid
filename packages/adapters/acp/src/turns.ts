@@ -2,6 +2,7 @@ import { contentFromAnswers, fieldsFromSchema } from "./elicitation.ts";
 import { providerErrorEvent, type AdapterContext, type PromptAttachment } from "@ancientvoid/contracts";
 import { RpcError } from "@ancientvoid/adapter-jsonrpc";
 import { resolveContextWindow } from "@ancientvoid/models";
+import { priceFor, turnCostUsd } from "./pricing.ts";
 import type { UpdateMapper} from "./normalize.ts";
 import { resolveRawInput } from "./normalize.ts";
 import { KIND_LABEL, LIVE_FLUSH_MS, MODEL_WAIT_MS, pickModel, promptBlocks } from "./config.ts";
@@ -127,6 +128,7 @@ export function createTurns(k: AcpCore) {
     // ADR-0032: the window of THIS model — config table first, then the
     // curated one; rides the event so the PWA needs no adapter roundtrip.
     const window = resolveContextWindow(model, set.value, cfg.contextWindows);
+    state.model = set.value;
     ctx.emit({
       type: "system",
       summary: `${label} · ${model}`,
@@ -194,6 +196,7 @@ export function createTurns(k: AcpCore) {
         const thought = r.usage?.thoughtTokens ?? 0;
         const separateThought = inTok !== undefined && outTok !== undefined && total !== undefined && total >= inTok + outTok + thought + cached;
         const output = outTok !== undefined && separateThought ? outTok + thought : outTok;
+        const cost = turnCostUsd(priceFor(cfg.pricing, state.model ?? cfg.model), { ...(inTok !== undefined ? { input: inTok } : {}), ...(output !== undefined ? { output } : {}), ...(cached > 0 ? { cacheRead: cached } : {}) }, new Date());
         ctx.emit({
           type: "system",
           summary: `${label}: Zug beendet (${r.stopReason ?? "?"})`,
@@ -204,6 +207,7 @@ export function createTurns(k: AcpCore) {
             ...(cached > 0 ? { cacheInputTokens: cached } : {}),
           },
           ...(total !== undefined ? { tokensEst: total } : {}),
+          ...(cost !== null ? { costUsd: cost, costSource: "estimated" as const } : {}),
         });
         if (r.stopReason === "refusal") {
           // maki-Brücke: ein mit "/" beginnender Prompt wird dort per run_command
