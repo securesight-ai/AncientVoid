@@ -1,7 +1,6 @@
 import { playerTitle } from "../domain/player-title.ts";
-import { useEffect, useState } from "preact/hooks";
-import type { PlayerStateResponse } from "@ancientvoid/contracts";
-import { useMediaFrame } from "../application/frame-context.ts";
+import { useState } from "preact/hooks";
+import { useMiniPlayer } from "../application/use-mini-player.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { tMedia } from "../i18n.ts";
 import { VolumeGlyph } from "./VolumeGlyph.tsx";
@@ -95,24 +94,8 @@ export function MiniPlayerBar({ visible, playing, title, allowed, onToggle, onVo
 
 /** Container: Status vom Hub, Live-Update über den SSE-Kanal, pollender Fallback. */
 export function MiniPlayer() {
-  const mediaFrame = useMediaFrame();
-  const [view, setView] = useState<PlayerStateResponse | null>(null);
+  const { view, toggle, adjustVolume } = useMiniPlayer();
   const [volumeOpen, setVolumeOpen] = useState(false);
-  const refresh = () => {
-    void mediaFrame.player
-      .status()
-      .then(setView)
-      .catch(() => undefined);
-  };
-  useEffect(() => {
-    refresh();
-    const timer = setInterval(refresh, 5000);
-    const unsubscribe = mediaFrame.player.onEvents(refresh);
-    return () => {
-      clearInterval(timer);
-      unsubscribe();
-    };
-  }, []);
   const title = playerTitle(view?.snapshot ?? null);
   if (view?.status.status !== "running" || !title) return null;
   const allowed = (op: string) => view.status.capabilities.includes(op);
@@ -122,8 +105,8 @@ export function MiniPlayer() {
       playing={view.snapshot?.state === "playing"}
       title={title}
       allowed={allowed}
-      onToggle={() => void mediaFrame.player.call("toggle").then(refresh).catch(() => undefined)}
-      onVolume={(delta) => void mediaFrame.player.call("volume.adjust", { value: delta }).then(refresh).catch(() => undefined)}
+      onToggle={toggle}
+      onVolume={adjustVolume}
       onOpen={() => {
         window.location.hash = "#/medien/player";
       }}

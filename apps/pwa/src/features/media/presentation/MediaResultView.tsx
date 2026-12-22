@@ -5,8 +5,9 @@ import { createPortal } from "preact/compat";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { Button, Card } from "../../../shared/ui/index.ts";
 import { remoteHost } from "../../../shared/session/host.ts";
-import { useMediaFrame } from "../application/frame-context.ts";
-import { NEW_SESSION_HASH, sessionHash, type HandOverTarget } from "../domain/hand-over-target.ts";
+import { useFrameUrl } from "../application/use-frame-url.ts";
+import { useHandOver } from "../application/use-hand-over.ts";
+import type { HandOverTarget } from "../domain/hand-over-target.ts";
 import { projectName } from "../domain/project-name.ts";
 import { tMedia } from "../i18n.ts";
 
@@ -16,26 +17,12 @@ import { tMedia } from "../i18n.ts";
  * (MediaAnalysePage.tsx); HTTP läuft über das Feature (ADR-0146).
  */
 function Frame({ jobId, file, alt }: { jobId: string; file: string; alt: string }) {
-  const mediaFrame = useMediaFrame();
-  const [src, setSrc] = useState<string | null>(null);
-  useEffect(() => {
-    let url: string | null = null;
-    void mediaFrame.media
-      .frameUrl(jobId, file)
-      .then((u) => {
-        url = u;
-        setSrc(u);
-      })
-      .catch(() => setSrc(null));
-    return () => {
-      if (url) URL.revokeObjectURL(url);
-    };
-  }, [jobId, file]);
+  const src = useFrameUrl(jobId, file);
   return src ? <img class="media-frame-img" src={src} alt={alt} loading="lazy" /> : <span class="media-frame-img placeholder">{tMedia("media.image_loading")}</span>;
 }
 
 export function ResultView({ job, result, sessions }: { job: MediaJob; result: MediaResult; sessions: HandOverTarget[] }) {
-  const mediaFrame = useMediaFrame();
+  const handOver = useHandOver(job.resultAttachmentId);
   const [focus, setFocus] = useState<number | null>(null);
   const [focusFrameIndex, setFocusFrameIndex] = useState<number | null>(null);
   // Esc gehört dem Vollbild allein: der Capture-Listener läuft vor der
@@ -65,12 +52,6 @@ export function ResultView({ job, result, sessions }: { job: MediaJob; result: M
     setFocus(result.transcript.length ? idx : null);
     setTimeout(() => transcript.current?.querySelector(".media-line.focus")?.scrollIntoView({ block: "center", behavior: "smooth" }), 0);
   };
-  const use = async () => {
-    if (!job.resultAttachmentId) return;
-    const record = await mediaFrame.media.attachment(job.resultAttachmentId);
-    mediaFrame.handOver(target, record);
-    location.hash = target === "new" ? NEW_SESSION_HASH : sessionHash(target);
-  };
   const Stamp = ({ ms }: { ms: number }) => (
     <button type="button" class="media-stamp" onClick={() => jump(ms)} title={result.url ? "Im Video öffnen" : "Im Transkript zeigen"}>
       {formatTimestamp(ms)}
@@ -95,7 +76,7 @@ export function ResultView({ job, result, sessions }: { job: MediaJob; result: M
               </option>
             ))}
           </select>
-          <Button disabled={!job.resultAttachmentId} onClick={() => void use()} variant="primary">
+          <Button disabled={!job.resultAttachmentId} onClick={() => void handOver(target)} variant="primary">
             {tMedia("media.use_in_session")}
           </Button>
         </div>
