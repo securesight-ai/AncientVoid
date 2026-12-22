@@ -44,7 +44,7 @@ export function useReviewOutbox({ api, sessionId, refresh, setError }: { api: Se
     setOutbox(next);
   };
 
-  const mutate = async (run: () => Promise<unknown>, fallback: Omit<ReviewOutboxEntry, "id" | "queuedAt">): Promise<void> => {
+  const mutate = async <T>(run: () => Promise<T>, fallback: Omit<ReviewOutboxEntry, "id" | "queuedAt">): Promise<void> => {
     try {
       await run();
       await refresh();

@@ -93,8 +93,9 @@ export interface NewSessionClient {
   createSession(body: CreateSessionBody): Promise<CreatedSession>;
   workspacePreview(project: string): Promise<WorkspacePreview>;
   customModels(): Promise<{ items: CustomModel[] }>;
-  addCustomModel(body: { id: string; label?: string; adapters: string[] }): Promise<unknown>;
-  removeCustomModel(id: string): Promise<unknown>;
+  /** Erfolgsform des Hub (`harness.routes.ts`); ein Fehler kommt als Status mit `{ error }`. */
+  addCustomModel(body: { id: string; label?: string; adapters: string[] }): Promise<{ ok: true; model: CustomModel }>;
+  removeCustomModel(id: string): Promise<{ ok: true }>;
   addPiProvider(adapterId: string, body: PiProviderBody): Promise<{ created: boolean }>;
 }
 

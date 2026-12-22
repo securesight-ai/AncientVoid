@@ -39,7 +39,7 @@ export type HubStatus = {
   usage: Record<string, AdapterUsage>;
 };
 
-type SessionViewKind = "changes" | "files" | "report" | "forge" | "search" | "environment";
+export type SessionViewKind = "changes" | "files" | "report" | "forge" | "search" | "environment";
 
 type FilesOpenPath = {
   sessionId: string;

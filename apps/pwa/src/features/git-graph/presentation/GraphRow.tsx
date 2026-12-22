@@ -103,7 +103,7 @@ export function GraphRow({ row, graphW, bySha, isHead, open, onToggle, entries, 
                   class={`git-graph-ref${c.remoteOnly ? " remote" : ""}${c.session ? " session" : ""}`}
                   key={c.label}
                   title={c.title}
-                  style={{ "--lane": lineColor } as never}
+                  style={{ "--lane": lineColor }}
                 >
                   {c.label}
                   {c.withRemote && <span class="git-graph-sync" aria-label={tGitGraph("git-graph.remote_in_sync")}> ⇄</span>}
