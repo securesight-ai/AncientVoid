@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { useVaultFrame } from "../application/frame-context.ts";
+import { useVaultFrame } from "./frame-context.ts";
 import { tv } from "../i18n.ts";
 
 /** Wie lange die Kopier-Taste ihre Rückmeldung zeigt (wie die Chat-Kopiertaste). */

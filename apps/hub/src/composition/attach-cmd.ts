@@ -7,18 +7,18 @@
  * beendete Session hat keinen Pane mehr, ein `process`-Runner hat nie einen. Seit ADR-0013 heißt `working`
  * wirklich „ein Zug läuft“.
  */
-import { DEFAULT_HOST_ID, type SessionRecord } from "@ancientvoid/contracts";
+import { type SessionRecord } from "@ancientvoid/contracts";
 import { TMUX_PREFIX } from "@ancientvoid/workers";
 import { nativeOpenCommand } from "../features/harness/application/api.ts";
 import type { SessionContext } from "../shared/session/index.ts";
 
 export interface AttachCmdInput {
   sessionCtx: Pick<SessionContext, "workdirOf" | "hasLiveWorker">;
-  hostId?: string | undefined;
-  workerRunnerKind?: string | undefined;
+  hostId: string;
+  workerRunnerKind: string;
 }
 
-export function wireAttachCmd({ sessionCtx, hostId = DEFAULT_HOST_ID, workerRunnerKind }: AttachCmdInput) {
+export function wireAttachCmd({ sessionCtx, hostId, workerRunnerKind }: AttachCmdInput) {
   return async function withAttachCmd<T extends SessionRecord>(
     session: T,
   ): Promise<T & { attachCmd?: string; openCmd?: string; worktree?: { path: string; branch: string } }> {

@@ -2,7 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { SwarmStart, type SecretHoldReport } from "@ancientvoid/contracts";
 import { SwarmError } from "../application/coordinator.ts";
-import type { HubSwarm } from "./index.ts";
+import type { HubSwarm } from "../application/api.ts";
 import { allowsSecrets, sendHold } from "./secret-hold.ts";
 import type { SwarmSessionsPort } from "../application/ports.ts";
 

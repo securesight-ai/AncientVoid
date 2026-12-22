@@ -9,7 +9,7 @@ import { VaultNoteList } from "./VaultNoteList.tsx";
 import { VaultPicker } from "./VaultPicker.tsx";
 import { VaultToolbar } from "./VaultToolbar.tsx";
 import { useOnline } from "./use-online.ts";
-import { useVaultCopy } from "./use-vault-copy.ts";
+import { useVaultCopy } from "../application/use-vault-copy.ts";
 
 const AUTOSAVE_MS = 600;
 /**

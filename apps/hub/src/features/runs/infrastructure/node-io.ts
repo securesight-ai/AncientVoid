@@ -1,12 +1,13 @@
 /**
  * EPIC-P112 T112.35 — hier und nur hier spricht runs mit
- * node:child_process, node:fs, node:path und node:url.
+ * node:child_process, node:fs, node:path, node:url und (T112.142) node:crypto.
  */
 import { spawn, type ChildProcess } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { appendFile, mkdir, open, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { RunsChild, RunsIo, RunsLogHandle, RunsSpawnNodeOpts } from "../application/ports.ts";
+import type { Clock, Ids, RunsChild, RunsIo, RunsLogHandle, RunsSpawnNodeOpts } from "../application/ports.ts";
 
 const runner = fileURLToPath(new URL("../../../../../../scripts/messlauf-eval.mjs", import.meta.url));
 
@@ -55,4 +56,13 @@ export function createNodeRunsIo(): RunsIo {
       );
     },
   };
+}
+
+/** EPIC-P112 T112.142: Wanduhr und UUID-Quelle des Launchers — Use Case und Regeln lesen keine globale Zeit und kein globales Zufall. */
+export function createNodeClock(): Clock {
+  return { nowMs: () => Date.now(), nowIso: () => new Date().toISOString() };
+}
+
+export function createNodeIds(): Ids {
+  return { newId: () => randomUUID() };
 }

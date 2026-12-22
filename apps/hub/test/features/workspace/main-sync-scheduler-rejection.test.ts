@@ -7,9 +7,9 @@ import type { EventLog, SessionCollaborators } from "../../../src/features/sessi
 import type { LiveSession } from "../../../src/features/sessions/domain/session-state.ts";
 import { MainSyncScheduler, WorktreeManager, type MainSyncSchedulerNotice } from "../../../src/features/workspace/index.ts";
 import { execFileAsync, mkProject, advanceOrigin, settings, countingFetch, fakeCandidate } from "./main-sync-scheduler.support.ts";
-import { defaultWorkspaceIo } from "../../../src/features/workspace/index.ts";
+import { createNodeWorkspaceIo } from "../../../src/features/workspace/index.ts";
 
-const io = defaultWorkspaceIo();
+const io = createNodeWorkspaceIo(process.env);
 
 function listenUnhandled(): { seen: unknown[]; stop: () => void } {
   const seen: unknown[] = [];

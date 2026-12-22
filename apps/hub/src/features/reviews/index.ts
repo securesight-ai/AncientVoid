@@ -1,8 +1,11 @@
 /**
  * EPIC-P106 T106.76: öffentliche Tür des reviews-Features — nur für Hub-Komposition und Routen.
  */
-import type { ReviewsIo } from "./application/ports.ts";
+import type { ReviewNote, ReviewNoteView } from "@ancientvoid/contracts";
 import { ReviewStore } from "./application/review-store.ts";
+import { createReviewViews, type DiffContext } from "./application/review-views.ts";
+import type { Clock } from "./domain/clock.ts";
+import type { ReviewsIo, SessionDiff } from "./application/ports.ts";
 import { createNodeReviewsIo } from "./infrastructure/node-io.ts";
 
 export function defaultReviewsIo(): ReviewsIo {
@@ -15,10 +18,29 @@ export interface ReviewsPorts {
   dataDir: string;
   /** Datei-/Crypto-/Git-I/O — infrastructure liefert `createNodeReviewsIo()`. */
   io: ReviewsIo;
+  /** Port: composition bindet `gitSessionDiff` aus sessions. */
+  sessionDiff: SessionDiff;
+  clock: Clock;
 }
 
-export function createReviewsFeature(ports: ReviewsPorts): ReviewStore {
-  return new ReviewStore(ports.dataDir, ports.io);
+export interface ReviewsFeature {
+  /** Kanonischer Zustand (Journal + Snapshot, K7). */
+  store: ReviewStore;
+  /** Diff-/HEAD-Kontext je Session (5 s gecacht). */
+  diffContext(sessionId: string, workdir: string, baseSha: string | null | undefined): Promise<DiffContext>;
+  /** Notizen mit Anker-Urteil gegen einen Diff-Kontext (ADR-0055 §2). */
+  anchorViews(notes: readonly ReviewNote[], context: DiffContext): ReviewNoteView[];
+  resetDiffCacheForTests(): void;
+}
+
+export function createReviewsFeature(ports: ReviewsPorts): ReviewsFeature {
+  const store = new ReviewStore(ports.dataDir, ports.io);
+  const views = createReviewViews({
+    sessionDiff: ports.sessionDiff,
+    headSha: (workdir) => ports.io.gitHeadSha(workdir),
+    clock: ports.clock,
+  });
+  return { store, diffContext: views.diffContextFor, anchorViews: views.anchorViews, resetDiffCacheForTests: views.resetDiffCacheForTests };
 }
 
 export type { ReviewsIo } from "./application/ports.ts";

@@ -6,7 +6,8 @@ import type { PromptsIo } from "../application/ports.ts";
 import { projectContext } from "../application/project-context.ts";
 import { repoFacts } from "../application/repo-facts.ts";
 import { appendOptimizerFeedback } from "../application/optimizer-feedback.ts";
-import { applyVerdict, judgeRecommendation } from "./skill-judge.ts";
+import { judgeRecommendation } from "../application/skill-judge.ts";
+import { applyVerdict } from "../domain/skill-verdict.ts";
 import { z } from "zod";
 /** Pfadprüfung aus workspace, gebunden in composition (P112 T112.10: Port lokal, features-isoliert). */
 type ProjectPathGuard = (projectPath: string, roots: readonly string[]) => Promise<boolean>;
@@ -75,6 +76,8 @@ const ARTIFACT_ERRORS: Record<string, number> = {
 export interface PromptsRouteDeps {
   /** Datei-/Prozess-I/O dieser Instanz — die Composition reicht `createNodePromptsIo()` durch. */
   io: PromptsIo;
+  /** Prozessumgebung der CLI-One-Shots — die Composition reicht sie aus dem Feature durch. */
+  env: NodeJS.ProcessEnv;
   assistantModel: LocalRewriteModel | undefined;
   registry: PromptsAdapterRegistry;
   settings: { get(key: string): string | null | undefined; set(key: string, value: string): void } | undefined;
@@ -107,7 +110,7 @@ export interface PromptsRouteDeps {
 }
 
 export function registerPromptsRoutes(app: FastifyInstance, deps: PromptsRouteDeps): void {
-  const oneShot = createCliOneShot(deps.io);
+  const oneShot = createCliOneShot(deps.io, deps.env);
   const {
     io,
     isProjectPathAllowed,
