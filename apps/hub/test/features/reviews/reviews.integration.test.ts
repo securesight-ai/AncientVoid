@@ -12,8 +12,9 @@ import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createHubApp } from "../../../src/composition/app.ts";
 import { createReviewsFeature, defaultReviewsIo } from "../../../src/features/reviews/index.ts";
-import { resetDiffCacheForTests } from "../../../src/features/reviews/presentation/reviews.routes.ts";
+import { systemClock } from "../../../src/features/sessions/application/system-clock.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
+import { gitSessionDiff } from "../../../src/features/sessions/infrastructure/session-diff.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { hubAppDeps } from "../../support/hub-app-deps.ts";
 
@@ -69,6 +70,7 @@ describe("reviews routes (integration)", () => {
   let token: string;
   let sessionId: string;
   let headSha: string;
+  let reviews: ReturnType<typeof createReviewsFeature>;
 
   async function buildApp(): Promise<FastifyInstance> {
     // SQLite hier dateibasiert: recoverAll() listet die Session-Records aus
@@ -90,7 +92,12 @@ describe("reviews routes (integration)", () => {
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       store,
-      reviews: createReviewsFeature({ dataDir: join(hubDir, "reviews"), io: defaultReviewsIo() }),
+      reviews: (reviews = createReviewsFeature({
+        dataDir: join(hubDir, "reviews"),
+        io: defaultReviewsIo(),
+        sessionDiff: gitSessionDiff,
+        clock: systemClock,
+      })),
       projectRoots: [join(repo, "..")],
     }));
     await built.listen({ port: 0, host: "127.0.0.1" });
@@ -199,7 +206,7 @@ describe("reviews routes (integration)", () => {
   it("veralteter Anker wird sichtbar und nicht versendet (AC-P36-3)", async () => {
     // Inhalt am Anker ändern (uncommittet): Ausschnitt stimmt nicht mehr
     await writeFile(join(repo, "src-app.ts"), ["line1", "line2", "line3", "line4", "line5", "völlig anders"].join("\n") + "\n");
-    resetDiffCacheForTests();
+    reviews.resetDiffCacheForTests();
     const create = await app.inject({
       method: "POST",
       url: `/api/sessions/${sessionId}/reviews`,

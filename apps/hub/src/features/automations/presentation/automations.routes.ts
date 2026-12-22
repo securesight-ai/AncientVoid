@@ -10,11 +10,10 @@ import {
   type ExternalJobsResponse,
   type SecretHoldReport,
 } from "@ancientvoid/contracts";
-import { BUILTIN_ACTIONS, detectedActions } from "../application/action-catalog.ts";
+import { BUILTIN_ACTIONS, detectedActions, resolveAutomationAction } from "../application/action-catalog.ts";
 import { isProjectPathAllowed } from "../application/project-policy.ts";
 import type { AutomationService } from "../application/service.ts";
 import { allowsSecrets, sendHold } from "./secret-hold.ts";
-import { resolveAutomationAction } from "./automations-service.ts";
 import type { AutomationsIo } from "../application/ports.ts";
 
 /**

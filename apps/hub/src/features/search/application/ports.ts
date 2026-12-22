@@ -1,9 +1,11 @@
-import type { TranscriptRole } from "@ancientvoid/contracts";
-import type { FtsRow, IndexedLine } from "./fts-query.ts";
-import type { SessionTextSearchOptions, StateRow } from "./session-text-types.ts";
 // ADR-0146 (Regel 7): Spiegel der Plattform-Form — das Feature importiert nicht nach `core`,
 // die Komposition reicht die echte Implementierung durch dieselbe Form ins Feature.
 // EPIC-P112 T112.23: node:fs/crypto/child_process hinter SearchIo (infrastructure).
+// EPIC-P112 T112.141: Qmd-Index, Projektdokumente und Peer-GET als fachliche Ports.
+import type { TranscriptRole } from "@ancientvoid/contracts";
+import type { SearchResult } from "../domain/search-result.ts";
+import type { FtsRow, IndexedLine } from "./fts-query.ts";
+import type { SessionTextSearchOptions, StateRow } from "./session-text-types.ts";
 
 /** Minimale DB-Oberfläche (HubDatabase-kompatibel). */
 export interface SearchDb {
@@ -61,6 +63,52 @@ export interface SearchIo {
   ): Promise<{ stdout: string; stderr: string }>;
 }
 
+/** qmd-Projektindex (T3.8): Prozess, Env und Verfügbarkeits-Cache liegen in infrastructure. */
+export interface QmdIndex {
+  isAvailable(): Promise<boolean>;
+  indexStatus(projectPath: string): Promise<{ qmdAvailable: boolean; indexed: boolean }>;
+  /** Idempotent; der erste Aufruf baut die Collection (kann Minuten dauern). */
+  ensureIndexed(projectPath: string): Promise<void>;
+  search(projectPath: string, query: string, limit?: number, excludeRelDirs?: readonly string[]): Promise<SearchResult[]>;
+}
+
+export interface ProjectDoc {
+  path: string;
+  /** Erste `# `-Überschrift der Datei — ehrlich null, wenn keine existiert. */
+  title: string | null;
+  bytes: number;
+}
+
+export interface ProjectFile {
+  path: string;
+  content: string;
+  lineCount: number;
+}
+
+/** Markdown-Dokumente eines Projekts, wie der lokale Durchlauf sie liest. */
+export interface ProjectMarkdown {
+  /** Projektrelativer Pfad mit Schrägstrichen. */
+  path: string;
+  content: string;
+}
+
+/** Lese-Zugriff auf die Markdown-Dokumente eines Projekts (kein qmd nötig). */
+export interface ProjectDocs {
+  list(projectPath: string, excludeRelDirs?: readonly string[]): Promise<ProjectDoc[]>;
+  /** null bei Pfad außerhalb des Projekts, fehlender Datei oder über 1 MB. */
+  read(projectPath: string, relativePath: string): Promise<ProjectFile | null>;
+  /** Nur lesbare Markdown-Dateien bis 512 KB, in Walk-Reihenfolge. */
+  markdowns(projectPath: string, excludeRelDirs?: readonly string[]): AsyncIterable<ProjectMarkdown>;
+}
+
+/** Ein GET gegen einen Peer-Hub (HTTP liegt in infrastructure, wird injiziert). */
+export type PeerGetJson = (peer: { url: string; token: string }, pathWithQuery: string, timeoutMs?: number) => Promise<{ status: number; json: unknown } | { status: number; json: null; note: string }>;
+
+export interface PeerLike {
+  hostId: string;
+  url: string;
+  token: string;
+}
 /** Eine Scan-Trefferzeile (Teilwort-Stufe, Text noch ungekürzt). */
 export interface ScanRow {
   session_id: string;

@@ -57,6 +57,7 @@ const { ProcessRunner } = await import("../packages/workers/src/process.ts");
 const { createAdapter } = await import("../packages/adapters/dummy/src/index.ts");
 const { createHubApp } = await import("../apps/hub/src/composition/app.ts");
 const { bindSessionsFeature } = await import("../apps/hub/src/composition/sessions.ts");
+const { hubAppDeps } = await import("../apps/hub/test/support/hub-app-deps.ts");
 
 const dir = await mkdtemp(join(tmpdir(), "ancientvoid-messlauf-approve-"));
 const db = new HubDatabase(":memory:");
@@ -74,14 +75,14 @@ const { token } = tokens.issue("messlauf-device");
 
 const PORT = 7391;
 const ORIGIN = `http://localhost:${PORT}`;
-const app = await createHubApp({ db, session: sessions, sessionsFeature: bindSessionsFeature(sessions),
+const app = await createHubApp(hubAppDeps({ db, session: sessions, sessionsFeature: bindSessionsFeature(sessions),
   tokens,
   registry,
   auth: { tokens, enforceTailnetIdentity: false },
   approvals,
   webauthn: wireWebAuthn(webauthnStore, { rpId: "localhost", rpName: "AncientVoid messlauf", origin: ORIGIN }, []),
   pwaDir: resolve(repoRoot, "apps/pwa/dist"),
-});
+}));
 await app.listen({ port: PORT, host: "127.0.0.1" });
 console.log(`hub listening on ${ORIGIN}`);
 

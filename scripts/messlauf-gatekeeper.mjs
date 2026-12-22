@@ -18,7 +18,7 @@ const url = process.argv[2] ?? process.env.LLAMA_URL ?? "http://100.64.0.10:8081
 const model = process.argv[3] ?? "qwen3-coder";
 const apiKey = process.env.LLAMA_KEY;
 const set = JSON.parse(readFileSync(resolve(import.meta.dirname, "../apps/hub/test/fixtures/gatekeeper-set.json"), "utf8"));
-const cfg = { url, model, ...(apiKey ? { apiKey } : {}) };
+const cfg = { url, model, ...(apiKey ? { apiKey } : {}), fetch: globalThis.fetch };
 
 const rows = [];
 for (const r of set) {

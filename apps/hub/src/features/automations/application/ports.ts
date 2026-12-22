@@ -1,4 +1,5 @@
-import type { LoopDarkOutcome, NormalizedEvent, SessionRecord } from "@ancientvoid/contracts";
+import type { ExternalJobInfo, LoopDarkOutcome, NormalizedEvent, SessionRecord, Swarm, SwarmStart } from "@ancientvoid/contracts";
+import type { WorkflowRunView } from "../domain/workflow-status.ts";
 
 // ADR-0146 (Regel 7): Spiegel der Plattform-Formen — das Feature importiert nicht nach `core`,
 // die Komposition reicht die echten Implementierungen durch dieselben Formen ins Feature.
@@ -59,4 +60,30 @@ export interface AutomationsIo {
     deadlineMs: number,
     signal: AbortSignal,
   ): Promise<number | "timeout" | "spawn_error">;
+}
+
+/** Regel 7: Strukturkopie der Swarm-Fläche, die der Launcher braucht (Original features/swarm). */
+interface SwarmStorePort {
+  get(id: string): Swarm | undefined;
+}
+
+interface SwarmCoordinatorPort {
+  start(input: SwarmStart, actor: string): Promise<Swarm>;
+}
+
+export interface HubSwarm {
+  store: SwarmStorePort;
+  coordinator: SwarmCoordinatorPort;
+  ready: Promise<void>;
+}
+
+/** Wanduhr für den TTL-Cache der externen Jobs (kein `new Date()` in application). */
+export interface ExternalJobsClock {
+  now(): Date;
+}
+
+/** Quellen der externen Jobs; fehlt eine Quelle, bleibt die Liste ehrlich leer. */
+export interface ExternalJobsSources {
+  actions?: { listLatestWorkflowRuns(): Promise<WorkflowRunView[]> };
+  bridge?: { jobs(): ExternalJobInfo[] };
 }
