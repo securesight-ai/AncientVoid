@@ -1,8 +1,6 @@
 import { t } from "../../../shared/i18n/index.ts";
-import type { InferenceAskResult, InferenceModelStatus } from "@ancientvoid/contracts";
-import { useEffect, useState } from "preact/hooks";
 import { Card } from "../../../shared/ui/index.ts";
-import { useStatisticsFrame } from "../application/frame-context.ts";
+import { useModellFrage } from "../application/use-modell-frage.ts";
 import { tStatistics } from "../i18n.ts";
 
 /**
@@ -11,30 +9,7 @@ import { tStatistics } from "../i18n.ts";
  * Ohne Anbindung nennt der Kasten den Weg zu den Einstellungen (fail loud).
  */
 export function ModellFrage() {
-  const statisticsFrame = useStatisticsFrame();
-  const [status, setStatus] = useState<InferenceModelStatus | null>(null);
-  const [frage, setFrage] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [antwort, setAntwort] = useState<InferenceAskResult | null>(null);
-  const [fehler, setFehler] = useState<string | null>(null);
-
-  useEffect(() => {
-    void statisticsFrame.api.inferenceModelStatus().then(setStatus).catch(() => setStatus(null));
-  }, [antwort]);
-
-  const stellen = async () => {
-    const text = frage.trim();
-    if (!text || busy) return;
-    setBusy(true);
-    setFehler(null);
-    try {
-      setAntwort(await statisticsFrame.api.inferenceAsk(text));
-    } catch (err) {
-      setFehler(err instanceof Error ? err.message : "Fragen fehlgeschlagen");
-    } finally {
-      setBusy(false);
-    }
-  };
+  const { status, frage, setFrage, busy, antwort, fehler, stellen } = useModellFrage();
 
   return (
     <Card aria-label={tStatistics("statistics.ask.title")} class="inference-ask">

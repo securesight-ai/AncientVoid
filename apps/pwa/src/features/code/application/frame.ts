@@ -5,4 +5,6 @@ export type CodeFrame = {
   api: CodeApiPort;
   shell: CodeShell;
   openContent: (ref: OpenContentRef) => boolean;
+  /** Läufe, für die der Browser schon aufging; lebt mit der App-Instanz, nicht mit der Kachel (AC-P119-3). */
+  autoOpenedRuns: Set<string>;
 };

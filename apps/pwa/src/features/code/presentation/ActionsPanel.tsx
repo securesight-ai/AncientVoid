@@ -1,82 +1,15 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { useEffect, useMemo, useState } from "preact/hooks";
-import type { ActionDefinition, ActionRun } from "../application/ports.ts";
-import { useCodeFrame } from "../application/frame-context.ts";
+import { useMemo } from "preact/hooks";
+import type { ActionDefinition } from "../application/ports.ts";
+import { useCodeActions } from "../application/use-code-actions.ts";
 import { loopbackFromOutput } from "../domain/loopback.ts";
 import { KIND_TEXT, STATUS_TEXT } from "../domain/labels.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { tCode } from "../i18n.ts";
 
-/** Überlebt das Unmounten der Kachel: sonst öffnet derselbe Lauf nach „Browser schließen“ erneut (AC-P119-3). */
-const autoOpenedRuns = new Set<string>();
-
 /** Befehle des Repos nach Quelle gruppiert, je mit „Ausführen“. */
 export function ActionsPanel({ sessionId, hostId, active = true }: { sessionId: string; hostId: string | null; active?: boolean }) {
-  const codeFrame = useCodeFrame();
-  const api = codeFrame.api.forHost(hostId);
-  const shell = codeFrame.shell;
-  const local = hostId === null;
-  const [actions, setActions] = useState<ActionDefinition[] | null>(null);
-  const [runs, setRuns] = useState<ActionRun[]>([]);
-  const [params, setParams] = useState<Record<string, Record<string, string>>>({});
-  const [error, setError] = useState("");
-  const [open, setOpen] = useState<string | null>(null);
-  const [filter, setFilter] = useState("");
-  const load = async () => {
-    try {
-      const r = await api.sessionActions(sessionId);
-      setActions(r.actions);
-      setRuns(r.runs);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Befehle nicht ladbar");
-    }
-  };
-  useEffect(() => {
-    void load();
-  }, [sessionId, hostId]);
-
-  const running = runs.some((r) => r.status === "running");
-  const runningRun = (actionId: string) => runs.find((r) => r.actionId === actionId && r.status === "running");
-  useEffect(() => {
-    if (!running) return;
-    const timer = setInterval(() => void load(), 1000);
-    return () => clearInterval(timer);
-  }, [running]);
-
-  // EPIC-P119 T119.6 (AC-P119-3/4): genau einmal je Lauf, nie bei einem Antwortentwurf, nie für eine fremde Session.
-  useEffect(() => {
-    if (!active || !local) return;
-    for (const run of runs) {
-      if (run.status !== "running" || autoOpenedRuns.has(run.id)) continue;
-      const url = loopbackFromOutput(run.output);
-      if (!url) continue;
-      autoOpenedRuns.add(run.id);
-      if (shell.replyDraft(sessionId).trim()) continue;
-      shell.openBrowser(sessionId, url);
-    }
-  }, [runs, active, local, sessionId, shell]);
-
-  const run = async (a: ActionDefinition) => {
-    setError("");
-    try {
-      const started = await api.runAction(sessionId, a.id, params[a.id] ?? {});
-      setRuns((prev) => [started, ...prev]);
-      setOpen(a.id);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Befehl nicht gestartet");
-    }
-  };
-
-  const stop = async (r: ActionRun) => {
-    setError("");
-    try {
-      await api.stopAction(sessionId, r.id);
-      await load();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Befehl nicht gestoppt");
-    }
-  };
-
+  const { actions, runs, params, setParams, error, open, setOpen, filter, setFilter, local, shell, runningRun, run, stop } = useCodeActions(sessionId, hostId, active);
   const groups = useMemo(() => {
     const needle = filter.trim().toLowerCase();
     const by = new Map<string, ActionDefinition[]>();

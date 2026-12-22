@@ -1,7 +1,8 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { useEffect, useRef, useState } from "preact/hooks";
-import type { BrowserAction, BrowserPick, BrowserStatus } from "@ancientvoid/contracts";
-import { useBrowserFrame } from "../application/frame-context.ts";
+import { useRef, useState } from "preact/hooks";
+import type { BrowserPick, BrowserStatus } from "@ancientvoid/contracts";
+import { useBrowserPick } from "../application/use-browser-pick.ts";
+import { useBrowserViewport } from "../application/use-browser-viewport.ts";
 import { toViewportPoint } from "../domain/model.ts";
 import { Button, Chip, EmptyState } from "../../../shared/ui/index.ts";
 import { tBrowser } from "../i18n.ts";
@@ -23,52 +24,12 @@ export function BrowserViewport({
   onStatus: (s: BrowserStatus) => void;
   onError: (m: string) => void;
 }) {
-  const { api } = useBrowserFrame();
-  const [frame, setFrame] = useState<{ url: string; at: Date } | null>(null);
   const [mode, setMode] = useState<"operate" | "pick">("operate");
   const [pick, setPick] = useState<BrowserPick | null>(null);
   const [typed, setTyped] = useState("");
   const img = useRef<HTMLImageElement>(null);
   const isOpen = status?.state === "open";
-
-  useEffect(() => {
-    if (!isOpen) {
-      setFrame(null);
-      return;
-    }
-    let alive = true;
-    let last: string | null = null;
-    const tick = async () => {
-      if (!alive || document.visibilityState !== "visible" || !navigator.onLine) return;
-      try {
-        const url = await api.browserFrame(sessionId);
-        if (!alive) {
-          if (url) URL.revokeObjectURL(url);
-          return;
-        }
-        if (url) {
-          if (last) URL.revokeObjectURL(last);
-          last = url;
-          setFrame({ url, at: new Date() });
-        }
-      } catch {
-        /* nächster Tick; Offline-Zustand zeigt das letzte Bild */
-      }
-    };
-    void tick();
-    const timer = setInterval(tick, 500);
-    return () => {
-      alive = false;
-      clearInterval(timer);
-      if (last) URL.revokeObjectURL(last);
-    };
-  }, [sessionId, isOpen]);
-
-  const act = (action: BrowserAction) =>
-    api
-      .browserAction(sessionId, action)
-      .then(onStatus)
-      .catch((err) => onError(err instanceof Error ? err.message : "Aktion fehlgeschlagen"));
+  const { frame, act, pickAt, downloadScreenshot } = useBrowserViewport(sessionId, isOpen, onStatus, onError);
 
   const onImageClick = async (e: MouseEvent) => {
     const el = img.current;
@@ -80,11 +41,8 @@ export function BrowserViewport({
     });
     if (!point) return;
     if (mode === "pick") {
-      try {
-        setPick(await api.browserPick(sessionId, point.x, point.y));
-      } catch (err) {
-        onError(err instanceof Error ? err.message : "Auswahl fehlgeschlagen");
-      }
+      const picked = await pickAt(point.x, point.y);
+      if (picked) setPick(picked);
     } else await act({ type: "click", x: point.x, y: point.y });
   };
 
@@ -113,14 +71,7 @@ export function BrowserViewport({
         ))}
         <Chip
           disabled={!frame}
-          onClick={async () => {
-            const u = await api.browserBlobUrl(`/api/sessions/${sessionId}/browser/screenshot`);
-            const a = document.createElement("a");
-            a.href = u;
-            a.download = "browser.png";
-            a.click();
-            setTimeout(() => URL.revokeObjectURL(u), 10_000);
-          }}
+          onClick={() => void downloadScreenshot()}
         >
           {tBrowser("browser.screenshot")}
         </Chip>
@@ -182,12 +133,7 @@ function PickCard({
   hostId: string | null;
   onDone: () => void;
 }) {
-  const { api, shell, openContent: openWorkspaceContent } = useBrowserFrame();
-  const [note, setNote] = useState("");
-  const [shot, setShot] = useState(true);
-  const [preview, setPreview] = useState<string | null>(null);
-  const [msg, setMsg] = useState("");
-  const input = { pick, note, includeScreenshot: shot };
+  const { note, shot, preview, msg, changeNote, changeShot, showPreview, send, toComposer } = useBrowserPick(sessionId, pick, hostId, onDone);
   return (
     <div class="browser-pick" data-testid="browser-pick">
       <div>
@@ -214,64 +160,33 @@ function PickCard({
         placeholder={tBrowser("browser.what_change")}
         maxLength={2000}
         value={note}
-        onInput={(e) => {
-          setNote((e.target as HTMLInputElement).value);
-          setPreview(null);
-        }}
+        onInput={(e) => changeNote((e.target as HTMLInputElement).value)}
       />
       <label class="dim">
         <input
           type="checkbox"
           checked={shot}
-          onChange={(e) => {
-            setShot((e.target as HTMLInputElement).checked);
-            setPreview(null);
-          }}
+          onChange={(e) => changeShot((e.target as HTMLInputElement).checked)}
         />{" "}
         {tBrowser("browser.attach_element_screenshot")}
       </label>
       <div class="file-tools">
         <Button
           data-testid="browser-feedback-preview"
-          onClick={() =>
-            api
-              .browserFeedbackPreview(sessionId, input)
-              .then((r) => setPreview(r.prompt))
-              .catch((e) => setMsg(e instanceof Error ? e.message : "Vorschau fehlgeschlagen"))
-          }
+          onClick={() => void showPreview()}
         >
           {tBrowser("browser.preview")}
         </Button>
         <Button
           data-testid="browser-pick-to-composer"
-          onClick={() => {
-            // EPIC-P43.5 T43.5-1: Befund als Quellenchip — Vorschau im Composer, bewusstes Senden.
-            shell.addSource(sessionId, {
-              id: `test:${pick.selector}`,
-              kind: "test",
-              label: `Browser-Element <${pick.tag}> ${pick.selector}`,
-              excerpt: note.trim() || pick.text || null,
-              hash: shell.browserHash(sessionId),
-            });
-            setMsg("Als Quelle im Composer — dort prüfen und mit dem nächsten Absenden mitgeben.");
-            onDone();
-            openWorkspaceContent({ sessionId, ...(hostId ? { hostId } : {}), content: { kind: "session", tab: "chat" } });
-          }}
+          onClick={toComposer}
         >
           {tBrowser("browser.into_composer")}
         </Button>
         <Button
           data-testid="browser-feedback-send"
           disabled={!preview}
-          onClick={() =>
-            api
-              .browserFeedbackSend(sessionId, { ...input, operationId: crypto.randomUUID() })
-              .then(() => {
-                setMsg("Gesendet.");
-                onDone();
-              })
-              .catch((e) => setMsg(e instanceof Error ? e.message : "Senden fehlgeschlagen"))
-          }
+          onClick={() => void send()}
         >
           {tBrowser("browser.send_session")}
         </Button>

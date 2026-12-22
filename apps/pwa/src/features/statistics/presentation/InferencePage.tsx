@@ -1,8 +1,6 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { useEffect, useState } from "preact/hooks";
-import type { InferenceSnapshot, InferenceSourceList } from "@ancientvoid/contracts";
 import { Chip, EmptyState } from "../../../shared/ui/index.ts";
-import { useStatisticsFrame } from "../application/frame-context.ts";
+import { useInference } from "../application/use-inference.ts";
 import { alter, anteil, dauer, tempo, zahl } from "../domain/inference-format.ts";
 import { EngineCard, HistoryCard, LiveCard, TotalsCard } from "./inference-cards.tsx";
 import { Hero } from "./inference-parts.tsx";
@@ -29,61 +27,8 @@ const FENSTER = [
   { h: 72, key: "72h" },
 ] as const;
 
-const QUELLEN_KEY = "ancientvoid.inference.quelle";
-const FENSTER_KEY = "ancientvoid.inference.fenster";
-const POLL_MS = 2_000;
 export function InferencePage() {
-  const statisticsFrame = useStatisticsFrame();
-  const [quellen, setQuellen] = useState<InferenceSourceList | null>(null);
-  const [snap, setSnap] = useState<InferenceSnapshot | null>(null);
-  const [auswahl, setAuswahl] = useState<string>(() => statisticsFrame.store.read(QUELLEN_KEY) ?? "");
-  const [fensterH, setFensterH] = useState<number>(() => Number(statisticsFrame.store.read(FENSTER_KEY) ?? "24") || 24);
-  const [stale, setStale] = useState(false);
-
-  useEffect(() => {
-    let lebt = true;
-    const tick = async () => {
-      try {
-        const liste = await statisticsFrame.api.inferenceSources();
-        if (!lebt) return;
-        setQuellen(liste);
-        const id = liste.quellen.find((q) => q.id === auswahl)?.id ?? liste.quellen[0]?.id ?? "";
-        if (id && id !== auswahl) {
-          setAuswahl(id);
-          statisticsFrame.store.write(QUELLEN_KEY, id);
-        }
-      } catch {
-        if (lebt) setStale(true);
-      }
-    };
-    void tick();
-    const timer = setInterval(tick, 10_000);
-    return () => {
-      lebt = false;
-      clearInterval(timer);
-    };
-  }, [auswahl]);
-
-  useEffect(() => {
-    if (!auswahl) return;
-    let lebt = true;
-    const poll = async () => {
-      try {
-        const s = await statisticsFrame.api.inferenceSnapshot(auswahl, fensterH);
-        if (!lebt) return;
-        setSnap(s);
-        setStale(false);
-      } catch {
-        if (lebt) setStale(true);
-      }
-    };
-    void poll();
-    const timer = setInterval(poll, POLL_MS);
-    return () => {
-      lebt = false;
-      clearInterval(timer);
-    };
-  }, [auswahl, fensterH]);
+  const { quellen, snap, auswahl, fensterH, stale, selectQuelle, selectFenster } = useInference();
 
   if (!quellen) return (
     <div class="inference status-page">
@@ -111,10 +56,7 @@ export function InferencePage() {
             <Chip
               active={q.id === auswahl}
               tone={q.status.ok ? undefined : "err"}
-              onClick={() => {
-                setAuswahl(q.id);
-                statisticsFrame.store.write(QUELLEN_KEY, q.id);
-              }}
+              onClick={() => selectQuelle(q.id)}
             >
               {q.label}
               {q.status.ok ? "" : " ✕"}
@@ -126,10 +68,7 @@ export function InferencePage() {
             <Chip
               active={fensterH === f.h}
               title={tStatistics("statistics.fenster.hint")}
-              onClick={() => {
-                setFensterH(f.h);
-                statisticsFrame.store.write(FENSTER_KEY, String(f.h));
-              }}
+              onClick={() => selectFenster(f.h)}
             >
               {tStatisticsDynamic(`statistics.fenster.${f.key}`)}
             </Chip>

@@ -1,6 +1,6 @@
 import type { GraphDiagnosis, GraphReport } from "@ancientvoid/contracts";
 import { useEffect, useState } from "preact/hooks";
-import type { GraphApi } from "../application/ports.ts";
+import type { GraphApi } from "./ports.ts";
 
 /** Graph laden und auf Wunsch prüfen. */
 export function useGraphData(api: GraphApi, target: string) {

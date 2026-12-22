@@ -1,43 +1,11 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { useEffect, useState } from "preact/hooks";
-import type { BrowserTestRun } from "@ancientvoid/contracts";
-import { useBrowserFrame } from "../application/frame-context.ts";
-import { EXAMPLE_TEST, TEST_STATE_LABEL, parseTestCase } from "../domain/model.ts";
+import { useBrowserTests } from "../application/use-browser-tests.ts";
+import { TEST_STATE_LABEL } from "../domain/model.ts";
 import { Button, Chip } from "../../../shared/ui/index.ts";
 import { tBrowser } from "../i18n.ts";
 
 export function BrowserTests({ sessionId, online }: { sessionId: string; online: boolean }) {
-  const { api } = useBrowserFrame();
-  const [runs, setRuns] = useState<BrowserTestRun[]>([]);
-  const [text, setText] = useState(EXAMPLE_TEST);
-  const [error, setError] = useState("");
-  const [artifact, setArtifact] = useState<{ runId: string; url: string } | null>(null);
-  const load = () => api.browserTests(sessionId).then((r) => setRuns(r.runs)).catch(() => undefined);
-  useEffect(() => {
-    void load();
-    const timer = setInterval(() => {
-      if (navigator.onLine) void load();
-    }, 1500);
-    return () => clearInterval(timer);
-  }, [sessionId]);
-  useEffect(
-    () => () => {
-      if (artifact) URL.revokeObjectURL(artifact.url);
-    },
-    [artifact],
-  );
-
-  const start = async () => {
-    const parsed = parseTestCase(text);
-    if (!parsed.ok) return setError(parsed.error);
-    setError("");
-    try {
-      await api.browserRunTest(sessionId, parsed.test);
-      void load();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Start fehlgeschlagen");
-    }
-  };
+  const { runs, text, setText, error, artifact, start, abort, showArtifact } = useBrowserTests(sessionId);
   return (
     <div data-testid="browser-tests">
       <div class="dim file-note">{tBrowser("browser.registered_steps")}</div>
@@ -63,7 +31,7 @@ export function BrowserTests({ sessionId, online }: { sessionId: string; online:
             <strong>{r.name}</strong> · <span class={`run-${r.state}`}>{TEST_STATE_LABEL[r.state]}</span>{" "}
             <span class="dim">({r.viewport})</span>
             {r.state === "running" && (
-              <Chip onClick={() => api.browserAbortTest(sessionId, r.id).then(load)}>{t("common.cancel")}</Chip>
+              <Chip onClick={() => abort(r.id)}>{t("common.cancel")}</Chip>
             )}
             {r.note && <div class="dim">{r.note}</div>}
             <ol class="dim">
@@ -76,12 +44,7 @@ export function BrowserTests({ sessionId, online }: { sessionId: string; online:
             </ol>
             {r.artifact && (
               <Chip
-                onClick={async () =>
-                  setArtifact({
-                    runId: r.id,
-                    url: await api.browserBlobUrl(`/api/sessions/${sessionId}/browser/tests/${r.id}/artifact`),
-                  })
-                }
+                onClick={() => showArtifact(r.id)}
               >
                 {tBrowser("browser.screenshot")}
               </Chip>
