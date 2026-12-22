@@ -21,15 +21,14 @@ import { MainSyncSettingsService, WorktreeManager, defaultWorkspaceIo } from "./
 import { wireAdapterRegistry, wireWorkerRunner } from "./workers.ts";
 import { wireInferencePforte } from "./inference.ts";
 import { wireAttachments } from "./attachments.ts";
-import { wireVoice } from "./voice.ts";
-import { sttModuleConfig } from "../features/voice/index.ts";
+import { defaultVoiceIo, sttModuleConfig } from "../features/voice/index.ts";
 
 export type Runtime = Awaited<ReturnType<typeof bootRuntime>>;
 export type Platform = Awaited<ReturnType<typeof bootPlatform>>;
 
 export async function bootPlatform(rt: Runtime) {
   const { configPath, config, dataDir, logger, metrics } = rt;
-  const sttConfig = sttModuleConfig(config.stt, wireVoice().io);
+  const sttConfig = sttModuleConfig(config.stt, defaultVoiceIo());
   const discovery = wireDiscovery(config);
 
   // EPIC-P97 (ADR-0137): read before anything is written, so recovery already redacts stored values.
