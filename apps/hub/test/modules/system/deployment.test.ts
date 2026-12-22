@@ -47,3 +47,23 @@ it("zwei Identitäten lesen Revision und Uhr über ihr eigenes I/O (T112.124)", 
   expect(two().runtimeSha).toBe("b".repeat(40));
   expect(one().runtimeSha).toBe("a".repeat(40));
 });
+
+describe("Release-Paket ohne .git (EPIC-P116)", () => {
+  it("nimmt Stand und Sauberkeit aus release.json und belegt Übereinstimmung mit der PWA", () => {
+    const root = mkdtempSync(join(tmpdir(), "av-paket-"));
+    const sha = "c".repeat(40);
+    try {
+      mkdirSync(join(root, "dist"));
+      writeFileSync(join(root, "release.json"), JSON.stringify({ sha, dirty: false }));
+      writeFileSync(join(root, "dist", "version.json"), JSON.stringify({ sha, dirty: false, builtAt: "2026-12-22T00:00:00.000Z" }));
+      expect(deploymentIdentity(root, join(root, "dist"), defaultSystemIo())()).toMatchObject({ runtimeSha: sha, checkoutSha: sha, pwaSha: sha, consistent: true });
+    } finally { rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); }
+  });
+  it("ein ungültiges release.json bleibt unbekannt, nie „aktuell“", () => {
+    const root = mkdtempSync(join(tmpdir(), "av-paket-"));
+    try {
+      writeFileSync(join(root, "release.json"), JSON.stringify({ sha: "nope" }));
+      expect(deploymentIdentity(root, undefined, defaultSystemIo())()).toMatchObject({ runtimeSha: null, consistent: null });
+    } finally { rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); }
+  });
+});

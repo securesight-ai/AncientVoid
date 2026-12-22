@@ -1,13 +1,26 @@
 import type { DeploymentIdentity } from "@ancientvoid/contracts";
 import type { SystemIo } from "../application/ports.ts";
 
+/**
+ * EPIC-P116: Ein Hub, der aus dem Release-Paket läuft, hat kein `.git`. Das Paket trägt dafür `release.json`
+ * (`{ sha, dirty }`, vom Artefaktbau geschrieben) an der Wurzel — nur ein Rückfall, wenn git nichts liefert.
+ */
+function packaged(root: string, io: SystemIo): { sha: string | null; dirty: boolean | null } {
+  try {
+    const m = JSON.parse(io.readFileUtf8(io.resolve(root, "release.json"))) as { sha?: unknown; dirty?: unknown };
+    return { sha: typeof m.sha === "string" && /^[a-f0-9]{40}$/.test(m.sha) ? m.sha : null, dirty: typeof m.dirty === "boolean" ? m.dirty : null };
+  } catch {
+    return { sha: null, dirty: null };
+  }
+}
+
 function revision(root: string, io: SystemIo): string | null {
-  return io.execGit(root, ["rev-parse", "HEAD"]);
+  return io.execGit(root, ["rev-parse", "HEAD"]) ?? packaged(root, io).sha;
 }
 
 function dirty(root: string, io: SystemIo): boolean | null {
   const out = io.execGit(root, ["status", "--porcelain", "--untracked-files=no"]);
-  if (out === null) return null;
+  if (out === null) return packaged(root, io).dirty;
   return out.length > 0;
 }
 
