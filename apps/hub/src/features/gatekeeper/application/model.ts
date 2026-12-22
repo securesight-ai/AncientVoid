@@ -13,7 +13,8 @@ export interface GatekeeperModelConfig {
   url: string;
   apiKey?: string | undefined;
   model: string;
-  fetch?: typeof fetch;
+  /** Die Netzfunktion — Pflicht, in der Composition gebunden (T112.150, N26). */
+  fetch: typeof fetch;
   /** BUG-0272 Rest: Labeln läuft als Hintergrund durch die Modell-Pforte —
    * es wartet hinter laufenden Zügen, statt sie im KV zu verdrängen. */
   pforte?: ModellPforte | undefined;
@@ -128,9 +129,8 @@ export function valueConfidence(tokens: TokenLogprob[], valueStart: number, allo
 
 export async function askGatekeeperModel(cfg: GatekeeperModelConfig, toolName: string, input: Record<string, unknown>, workdir: string | null, signal?: AbortSignal): Promise<ModelVerdict> {
   const started = Date.now();
-  const doFetch = cfg.fetch ?? fetch;
   const res = await durchlassenHintergrund(cfg.pforte, cfg.model, cfg.url, "gatekeeper", "Werkzeug labeln", () =>
-    doFetch(`${cfg.url.replace(/\/$/, "")}/chat/completions`, {
+    cfg.fetch(`${cfg.url.replace(/\/$/, "")}/chat/completions`, {
       method: "POST",
       headers: { "content-type": "application/json", ...(cfg.apiKey ? { authorization: `Bearer ${cfg.apiKey}` } : {}) },
       body: JSON.stringify({

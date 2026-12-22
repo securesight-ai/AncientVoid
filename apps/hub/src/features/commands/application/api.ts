@@ -7,10 +7,9 @@
  * `composition/` und `main.ts` importieren dürfen, Verbraucher wie `route-context.ts` brauchen
  * den Typ trotzdem.
  */
-import type { CommandContext } from "@ancientvoid/contracts";
+import type { TRANSFORMS, CommandContext } from "@ancientvoid/contracts";
 import type { Intent } from "../domain/parse.ts";
 import type { PlannerModelConfig } from "./model.ts";
-import type { ModellTor } from "./ports.ts";
 import type { Planned } from "./plan.ts";
 import type { ResolveData } from "./resolve.ts";
 
@@ -22,8 +21,8 @@ export interface CommandsApi {
     data: ResolveData,
     opts?: { model?: PlannerModelConfig | undefined; answers?: Record<string, string>; intent?: Intent },
   ): Promise<Planned>;
-  /** Modell-Anfrage der Transform-Route — läuft über dieselbe Pforte wie der Planer. */
-  hintergrundAnfrage: ModellTor["hintergrundAnfrage"];
+  /** T112.150: die Umformung eines Texts durch das lokale Modell — dieselbe Pforte wie der Planer; wirft bei Fehler. */
+  transformText(model: PlannerModelConfig, transform: (typeof TRANSFORMS)[number], text: string): Promise<string>;
   /** Frische Plan-Id (UUID) — Zufall bleibt außerhalb von `presentation/`. */
   newPlanId(): string;
 }

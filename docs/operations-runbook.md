@@ -175,6 +175,12 @@ Stufe `critical`. Der Hub schreibt Stufenwechsel (`hub heap ok → warn`) ins Lo
 dauerhaft steigender Wert ist ein Leck: Hub neu starten (Worker überleben, `KillMode=process`) und den
 Verlauf in der Bug-Datei festhalten.
 
+**Player „nicht verfügbar“ (BUG-0429):** bei `player.startDaemon: true` (Standard) startet der Hub den
+cliamp-Daemon selbst — ohne Endabwartung, dann bis zu 10 s auf die Antwort von `remote state`. Ein
+Fehlstart (nicht installiert, Exit ≠ 0) steht sofort mit seiner Meldung im Journal, ein späterer
+Absturz wird geloggt; die Pumpe bleibt der Supervisor. Der gestartete Daemon überlebt den Hub wie die
+Worker. Nachsehen: `hubctl player status` → `status=running`.
+
 ### Provider-Fehler im Chat lesen (ADR-0015, ADR-0115)
 
 Ein `provider.error` ist keine rohe CLI-Zeile, sondern zentral klassifiziert
@@ -223,7 +229,9 @@ legt einen fehlenden Worktree am selben Pfad neu an, mit dem aktuellen
 Projekt-HEAD als Basis. Session-Worktrees verschwinden per `git worktree remove`
 und `branch -D` im jeweiligen Projekt-Repo, benannte nur per `git worktree
 remove` ohne `--force` und `branch -d`; eigene Klone, Haupt-Checkouts und
-gesperrte Ordner werden nur gelistet. Nie `rm -rf`.
+gesperrte Ordner werden nur gelistet. Nie `rm -rf`. Scheitert das Löschen eines
+Branches, steht die Meldung von Git mit Pfad unter den Fehlern (`FEHLER <pfad>:
+<meldung>`) statt pauschal „nicht in HEAD gemergt“ (BUG-0413).
 
 **Restprozesse ohne tmux-Session** (BUG-0034, BUG-0387). tmux 3.8 legt jedes
 Pane in einen eigenen systemd-Scope `tmux-spawn-<uuid>.scope`; was sich aus einem
@@ -299,8 +307,7 @@ aktive Provider-Züge vorher im Hub; ein geplanter Stop lässt tmux-Worker
 absichtlich weiterlaufen.
 
 1. Hub sauber stoppen (`scripts/hub.sh stop` oder
-   `systemctl --user stop ancientvoid-hub`) — aber nicht, während eine Session auf
-   `stopping` steht (siehe Schritt 5, BUG-0418). Befristet sind `http` und
+   `systemctl --user stop ancientvoid-hub`). Befristet sind `http` und
    `teamListener` mit je 2 s und `sessions` mit 10 s (BUG-0374, BUG-0376, BUG-0398);
    `db` und die übrigen Schritte warten unbefristet. Hängt ein befristeter Schritt,
    steht im Log „… nicht innerhalb der Frist geschlossen — der Stopp geht weiter“,
@@ -316,9 +323,14 @@ absichtlich weiterlaufen.
    Anfragen, gelaufene stehen in `_migrations`. `/api/health`, `/api/adapters`,
    die Session-Recovery und jeden Fleet-Peer prüfen. Die Wiederaufnahme lässt
    Archivierte in Ruhe — erst aus dem Archiv holen, dann reparieren oder fortsetzen
-   (BUG-0408). Steht eine Session weiter auf `stopping`, endete der Hub während
-   ihres Stopps: Sie lässt sich über den Hub weder fortsetzen noch löschen
-   (BUG-0418, offen).
+   (BUG-0408). Der Wiederanlauf beendet auch einen abgebrochenen Stopp: Stand eine
+   Session auf `stopping`, als der Hub endete, ist sie nach dem Neustart nicht länger
+   `stopping` und lässt sich fortsetzen, stoppen und löschen (BUG-0418). Lebt der
+   Worker einer unterbrochenen Session noch, nimmt ihn der Adapter beim Start an;
+   scheitert das, bleibt die Session steuerbar und `session.recovery_failed` steht im
+   Journal (BUG-0428). Die Grenze: Das native „Weiter“ startet danach wie ohne
+   Neustart einen neuen Prozess — gehalten wird der Worker über den Neustart, nicht
+   darüber hinaus.
 6. Auslieferung belegen, nicht annehmen: `curl -s http://127.0.0.1:7373/version.json`
    muss `sha` = ausgecheckter HEAD und `dirty: false` zeigen — sonst läuft der
    alte Stand, egal was `git log` sagt. Den Neustart mit Rückfallpfad fahren
@@ -335,10 +347,22 @@ ist, zeigt weiter `npm run gate`; dass nichts mehr auf `packages/core` zeigt, pr
 stumme Peers (HTTP-App und Team-Listener, BUG-0374/BUG-0376); danach geht der Stopp weiter
 und meldet die Frist als Warnung im Log.
 
+**Haltbarkeit (BUG-0430):** Statuswechsel, Ereignisse mit Kosten und alle übrigen Tabellen sind voll
+gesichert; der Fortschritt einer Session (letzte Aktivität, geschätzte Tokens) höchstens alle 100 ms
+(`features/sessions/infrastructure/sqlite-session-repository.ts:21`). Ein Absturz oder `kill -9`
+verliert weiterhin nichts. Fällt der Strom aus, kann die Session-Zeile um die Ereignisse seit der
+letzten vollen Sicherung zurückliegen — dieses Fenster hatte das Journal schon vorher.
+
 Seit ADR-0150 führt die Passkey-Tabelle die rpId (Migration 44); vorhandene Passkeys bleiben
 und gehören zur bisherigen Adresse. Die Migration läuft nur vorwärts: Ein Stand vor ADR-0150
 kann in der umgestellten Tabelle keinen Passkey speichern — die Rückkehr läuft über das
 Vor-Update-Backup, wie oben beschrieben.
+
+Welcher Commit „geprüft“ ist, zeigen die Kanäle `preview`, `beta` und `stable`: je Tag, Commit,
+Artefakt-Digest und DB-Schema ([`releases.md`](releases.md), `node scripts/release/channels.mjs show`).
+`channels.mjs rollback <kanal> … --apply` setzt nur diesen Zeiger zurück und baut nicht neu.
+Unterscheidet sich das DB-Schema der beiden Stände, verlangt der Befehl `--backup` — gemeint ist die
+Sicherung aus Schritt 2, denn die Datenbank migriert nur vorwärts.
 
 SQLite-Migrationen sind vorwärtsgerichtet; automatische `down`-Migrationen
 gibt es nicht. Für eine Rückkehr stoppe den neuen Hub, checke den vorherigen
@@ -375,3 +399,28 @@ DB-Konstruktor vor dem Listen (`composition/db.ts:25`; Stand 45, nächste freie 
 - Offen: BUG-0418 bis zum Fix. `secondOpinionTimeoutMinutes` steht nur in ADR-0155
   (:178), nicht im Code; die Neustart-Fälle der Einmalwahl gehören zum offenen
   EPIC-P117 (ADR „vorgeschlagen“) — beides nicht aufgenommen.
+
+## Review 21.12.2026 (Drift-Prüfung)
+
+Gemeldet waren 102 Commits in `apps/hub/` und `scripts/hub.sh` seit dem 18.12., erstmals rot in PR #1622
+und #1623; auf `main` stand der Zähler bei 118 (`12eb5dc8b`). Es sind die Architecture Note 1 (EPIC-P112),
+Fabric (EPIC-P96) und die Bugfixes vom 18. bis 21.12. Geprüft und für gültig befunden: `scripts/hub.sh`,
+`apps/hub/src/main.ts`, `composition/lifecycle.ts` und `scripts/fleet-deploy.sh` sind seit dem 18.12.
+unverändert; die Stopp-Fristen sind weiter 2 s für `http` und `teamListener`
+(`composition/lifecycle.ts:54`), 10 s für `sessions` (`composition/boot-lifecycle.ts:18`), und ein
+zweites Signal startet keinen zweiten Stopp (`lifecycle.ts:43`); Speicher-Wächter 60 %/80 %
+(`features/observability/infrastructure/memory.ts:5`); `/api/netz/state`, `/version.json` und die
+Fortsetzungstabelle — `aider`, `claude-clip` und `cursor-clip` haben keinen Resume-Pfad.
+
+- Korrigiert, Schritt 1 und 5: BUG-0418 ist behoben — der Wiederanlauf beendet einen abgebrochenen
+  Stopp. Schritt 5 zusätzlich um die Übernahme lebender Worker unterbrochener Sessions (BUG-0428).
+- Ergänzt: Kanäle und Kanal-Rollback aus [`releases.md`](releases.md); Haltbarkeit des
+  Session-Fortschritts (BUG-0430); Diagnose um den cliamp-Daemon (BUG-0429); Aufräumen um die
+  Fehlermeldung von `branch -d` (BUG-0413).
+- Erledigt aus dem Review vom 18.12.: `secondOpinionTimeoutMinutes` steht im Code
+  (`composition/config-base.ts:109`, Standard 10). Migration 46 (`turn_metrics`: Modellquelle und Bytes
+  je Zug) ist die einzige neue; nächste freie ID 47.
+- Für den Betrieb ohne Handlung: Fabric schreibt Lease, Grant und Budget ins Journal, bevor der
+  Dispatcher startet (`features/fabric/application/dispatch.ts:10`); `/api/player/source` meldet bei
+  abgeschaltetem Spieler 501 statt 404.
+- Offen: nichts aus diesem Review.
