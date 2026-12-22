@@ -1,9 +1,7 @@
-import { useEffect, useRef, useState } from "preact/hooks";
-import type { Swarm } from "@ancientvoid/contracts";
+import { useState } from "preact/hooks";
 import { Button, Card, ConfirmDialog } from "../../../shared/ui/index.ts";
-import { useSwarmActions } from "../application/use-swarm-actions.ts";
-import { useSwarmFrame } from "../application/frame-context.ts";
-import type { SwarmAdapterInfo, SwarmClient, SwarmProject } from "../application/ports.ts";
+import { useSwarmClient, useSwarms } from "../application/use-swarms.ts";
+import type { SwarmClient } from "../application/ports.ts";
 import { ago } from "../domain/ago.ts";
 import { swarmDisplay } from "../domain/status.ts";
 import { NewSwarmForm } from "./NewSwarmForm.tsx";
@@ -19,7 +17,7 @@ import { tSwarm } from "../i18n.ts";
  */
 export function SwarmsPane({ initialHash = location.hash }: { initialHash?: string }) {
     const host = new URLSearchParams(initialHash.split("?")[1] ?? "").get("host");
-  const hub = useSwarmActions(host);
+  const hub = useSwarmClient(host);
   return <SwarmsHostPane key={host ?? "self"} hub={hub} initialHash={initialHash} />;
 }
 
@@ -30,170 +28,31 @@ function SwarmsHostPane({
   hub: SwarmClient;
   initialHash: string;
 }) {
-  const swarmFrame = useSwarmFrame();
-  const [swarms, setSwarms] = useState<Swarm[] | null>(null);
+  const { swarms, adapters, projects, error, busy, at, offline, refresh, answer, stop, archive, remove } = useSwarms(hub);
   const [selectedId, setSelectedId] = useState<string | null>(() => new URLSearchParams(initialHash.split("?")[1] ?? "").get("swarm"));
-  const [adapters, setAdapters] = useState<SwarmAdapterInfo[]>([]);
-  const [projects, setProjects] = useState<SwarmProject[]>([]);
   const [showNew, setShowNew] = useState(false);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  /** K10: letzter erfolgreicher Stand + Offline-Erkennung (Navigator + zwei fehlgeschlagene Polls). */
-  const [at, setAt] = useState("");
-  const [online, setOnline] = useState(navigator.onLine);
-  const failedPolls = useRef(0);
-  const [hostDown, setHostDown] = useState(false);
-  const offline = !online || hostDown;
-
-  useEffect(() => {
-    const update = () => setOnline(navigator.onLine);
-    window.addEventListener("online", update);
-    window.addEventListener("offline", update);
-    return () => {
-      window.removeEventListener("online", update);
-      window.removeEventListener("offline", update);
-    };
-  }, []);
-
-  useEffect(() => {
-    let alive = true;
-    let timer: ReturnType<typeof setInterval> | undefined;
-    const cache = swarmFrame.cache;
-    void cache.key(hub.swarmsScope).then((key) => {
-      if (!alive) return;
-      // K10: gespeicherter Stand sofort zeigen, dann online auffrischen.
-      const cached = cache.read(key);
-      if (cached) {
-        setSwarms(cached.list);
-        setAt(cached.at);
-      }
-      let pending = false;
-      const tick = async () => {
-        if (pending || !alive) return;
-        pending = true;
-        try {
-          const list = await hub.swarmList();
-          if (!alive) return;
-          failedPolls.current = 0;
-          setHostDown(false);
-          setSwarms(list);
-          const fetchedAt = new Date().toISOString();
-          setAt(fetchedAt);
-          setError("");
-          cache.write(key, { at: fetchedAt, list });
-        } catch (err) {
-          if (!alive) return;
-          // BUG-0045-Muster: erst der zweite Fehlversuch in Folge gilt als Ausfall.
-          failedPolls.current++;
-          if (failedPolls.current >= 2) setHostDown(true);
-          setError(err instanceof Error ? err.message : "Abruf fehlgeschlagen");
-        } finally {
-          pending = false;
-        }
-      };
-      void tick();
-      timer = setInterval(tick, 3000);
-    }).catch((err) => {
-      if (alive) setError(String(err));
-    });
-    return () => {
-      alive = false;
-      clearInterval(timer);
-    };
-  }, [hub]);
-
-  useEffect(() => {
-    let alive = true;
-    void hub.adapters().then((a) => alive && setAdapters(a)).catch(() => {});
-    void hub.projects().then((p) => alive && setProjects(p.projects)).catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [hub]);
-
   const selected = swarms?.find((swarm) => swarm.id === selectedId) ?? null;
   const [showArchive, setShowArchive] = useState(false);
   const archivedCount = swarms?.filter((s) => s.archived).length ?? 0;
   const visible = swarms?.filter((s) => Boolean(s.archived) === showArchive) ?? null;
-
-  const refresh = async () => {
-    try {
-      const list = await hub.swarmList();
-      failedPolls.current = 0;
-      setHostDown(false);
-      const fetchedAt = new Date().toISOString();
-      setAt(fetchedAt);
-      setSwarms(list);
-      void swarmFrame.cache.key(hub.swarmsScope).then((key) => swarmFrame.cache.write(key, { at: fetchedAt, list })).catch(() => {});
-    } catch {
-      // Der nächste Poll-Tick übernimmt es.
-    }
-  };
-
-  const answer = async (gateId: string, answerLabel: string) => {
-    if (!selected) return;
-    setBusy(true);
-    try {
-      const swarm = await hub.swarmAnswer(selected.id, gateId, answerLabel);
-      setSwarms((prev) => (prev ? prev.map((row) => (row.id === swarm.id ? swarm : row)) : prev));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Antwort fehlgeschlagen");
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const [stopAsk, setStopAsk] = useState(false);
+  const [deleteAsk, setDeleteAsk] = useState(false);
   const cancel = () => {
     if (!selected) return;
     setStopAsk(true);
   };
-  const stopSwarm = async () => {
+  const stopSwarm = () => {
     setStopAsk(false);
-    if (!selected) return;
-    setBusy(true);
-    try {
-      const swarm = await hub.swarmCancel(selected.id, "Vom Nutzer gestoppt");
-      setSwarms((prev) => (prev ? prev.map((row) => (row.id === swarm.id ? swarm : row)) : prev));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Abbruch fehlgeschlagen");
-    } finally {
-      setBusy(false);
-    }
+    if (selected) void stop(selected.id);
   };
-
-  const archive = async () => {
+  const toggleArchive = () => {
     if (!selected) return;
-    const archived = !selected.archived;
-    setBusy(true);
-    try {
-      const swarm = await hub.swarmArchive(selected.id, archived);
-      setSwarms((prev) => (prev ? prev.map((row) => (row.id === swarm.id ? swarm : row)) : prev));
-      // Archiviert verschwindet er aus der aktiven Liste — die Auswahl folgt nicht ins Archiv.
-      if (archived !== showArchive) setSelectedId(null);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Archivieren fehlgeschlagen");
-    } finally {
-      setBusy(false);
-    }
+    // Archiviert verschwindet er aus der aktiven Liste — die Auswahl folgt nicht ins Archiv.
+    void archive(selected.id, !selected.archived, (archived) => { if (archived !== showArchive) setSelectedId(null); });
   };
-
-  const [deleteAsk, setDeleteAsk] = useState(false);
-  const deleteSwarm = async () => {
+  const deleteSwarm = () => {
     setDeleteAsk(false);
-    if (!selected) return;
-    const id = selected.id;
-    setBusy(true);
-    try {
-      await hub.swarmDelete(id);
-      setSelectedId(null);
-      setSwarms((prev) => (prev ? prev.filter((row) => row.id !== id) : prev));
-      void refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Löschen fehlgeschlagen");
-    } finally {
-      setBusy(false);
-    }
+    if (selected) void remove(selected.id, () => setSelectedId(null));
   };
 
   return (
@@ -260,12 +119,12 @@ function SwarmsHostPane({
         )}
       </div>
       {selected && (
-        <SwarmDetail swarm={selected} onAnswer={answer} onCancel={cancel} onArchive={() => void archive()} onDelete={() => setDeleteAsk(true)} busy={busy} offline={offline} />
+        <SwarmDetail swarm={selected} onAnswer={(gateId, label) => void answer(selected.id, gateId, label)} onCancel={cancel} onArchive={toggleArchive} onDelete={() => setDeleteAsk(true)} busy={busy} offline={offline} />
       )}
       <ConfirmDialog
         open={deleteAsk}
         onClose={() => setDeleteAsk(false)}
-        onConfirm={() => void deleteSwarm()}
+        onConfirm={deleteSwarm}
         title={tSwarm("swarm.delete")}
         body={tSwarm("swarm.delete_q")}
         danger
@@ -274,7 +133,7 @@ function SwarmsHostPane({
       <ConfirmDialog
         open={stopAsk}
         onClose={() => setStopAsk(false)}
-        onConfirm={() => void stopSwarm()}
+        onConfirm={stopSwarm}
         title={tSwarm("swarm.stop_swarm")}
         body={tSwarm("swarm.stop_swarm_q")}
         danger
