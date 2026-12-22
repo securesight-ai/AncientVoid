@@ -1,8 +1,9 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useMemo, useState } from "preact/hooks";
-import type { ReleaseNotesDetail, ReleaseNotesEntry, ReleaseNotesListReport } from "@ancientvoid/contracts";
+import type { ReleaseNotesDetail, ReleaseNotesEntry } from "@ancientvoid/contracts";
 import { EmptyState } from "../../../shared/ui/index.ts";
 import { useReleaseNotesFrame } from "../application/frame-context.ts";
+import { useReleaseNotes } from "../application/use-release-notes.ts";
 import { notationLine, statsLine } from "../domain/release-notes-model.ts";
 import { tReleaseNotes } from "../i18n.ts";
 
@@ -19,53 +20,17 @@ function formatDate(iso: string): string {
  * PRs nur bis zum Branch-Punkt — Regelfall ist die Projekt-Wahl.
  */
 export function ReleaseNotesPage() {
-  const releaseNotesFrame = useReleaseNotesFrame();
-  const api = releaseNotesFrame.api;
   const [project, setProject] = useState<string | null>(null);
-  const [projects, setProjects] = useState<{ name: string; path: string }[]>([]);
-  const [report, setReport] = useState<ReleaseNotesListReport | null>(null);
-  const [error, setError] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
-  /** mergeSha → Detail (lazy geladen) oder Fehlerzeile. */
-  const [details, setDetails] = useState<Map<string, ReleaseNotesDetail | string>>(new Map());
-
+  const { projects, report, error, details, loadDetail } = useReleaseNotes(project);
   useEffect(() => {
-    let alive = true;
-    api
-      .projects()
-      .then((r) => alive && setProjects(r.projects.map((p) => ({ name: p.name, path: p.path }))))
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, [api]);
-
-  useEffect(() => {
-    if (!project) return;
-    let alive = true;
-    setReport(null);
-    setError("");
-    setExpanded(null);
-    api
-      .releaseNotes(`project=${encodeURIComponent(project)}`)
-      .then((r) => alive && setReport(r))
-      .catch((e: unknown) => alive && setError(e instanceof Error ? e.message : String(e)));
-    return () => {
-      alive = false;
-    };
-  }, [api, project]);
+    if (project) setExpanded(null);
+  }, [project]);
 
   const toggle = (entry: ReleaseNotesEntry): void => {
     const sha = entry.mergeSha;
     setExpanded((cur) => (cur === sha ? null : sha));
-    if (details.has(sha) || !project) return;
-    setDetails((cur) => new Map(cur).set(sha, t("common.loading_short")));
-    api
-      .releaseNotesDetail(`project=${encodeURIComponent(project)}`, sha)
-      .then((d) => setDetails((cur) => new Map(cur).set(sha, d)))
-      .catch((e: unknown) =>
-        setDetails((cur) => new Map(cur).set(sha, `Detail nicht ladbar: ${e instanceof Error ? e.message : String(e)}`)),
-      );
+    loadDetail(sha);
   };
 
   const label = useMemo(() => (path: string) => projects.find((p) => p.path === path)?.name ?? path, [projects]);
