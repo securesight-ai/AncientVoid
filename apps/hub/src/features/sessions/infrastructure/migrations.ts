@@ -239,4 +239,17 @@ export const sessionsMigrations: ReadonlyArray<{ readonly id: number; readonly n
       ALTER TABLE session_inputs ADD COLUMN state TEXT NOT NULL DEFAULT 'accepted';
     `,
   },
+  {
+    id: 47,
+    name: "session-efforts",
+    // EPIC-P122 (ADR-0158): die Effort-Stufe einer Session; keine Zeile = Standard des Anbieters. Eigene Tabelle statt
+    // einer Spalte an `sessions`: eine geänderte CREATE-Zeile im Schema-Snapshot zählt als verlorene Zeile und
+    // höbe die Hauptversion (docs/releases.md) — eine neue Tabelle ist rein additiv.
+    sql: `
+      CREATE TABLE session_efforts (
+        session_id TEXT PRIMARY KEY,
+        effort TEXT NOT NULL
+      );
+    `,
+  },
 ];

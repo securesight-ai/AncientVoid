@@ -20,6 +20,11 @@ export function refuseSpec(features: HarnessFeatures, adapter: string, spec: Pic
   if (spec.attachments?.length && !features.followUp && !features.interrupt) return `${adapter} beobachtet nur — Anhänge kommen dort nicht an.`;
   const mode = (spec.args as { permissionMode?: unknown } | undefined)?.permissionMode;
   if (typeof mode === "string" && mode && !features.permissionModes.includes(mode)) return `${adapter} kennt den Modus „${mode}“ nicht.`;
+  const effort = (spec.args as { effort?: unknown } | undefined)?.effort;
+  if (typeof effort === "string" && effort) {
+    if (!features.effortChoice) return `${adapter} kann keine Effort-Stufe wählen.`;
+    if (!validEffort(effort)) return UNGUELTIGE_EFFORT;
+  }
   const agent = (spec.args as { agent?: unknown } | undefined)?.agent;
   if (typeof agent === "string" && agent && !features.agents) return `${adapter} kennt keine Agenten.`;
   return null;
@@ -39,6 +44,12 @@ function validTurnModel(model: string): boolean {
   return true;
 }
 
+/** ADR-0158: eine Stufe ist ein kurzes Wort aus Kleinbuchstaben — die Katalogprüfung (welche Stufe welches Modell kennt) macht der Hub. */
+const UNGUELTIGE_EFFORT = "Die Effort-Stufe ist ungültig — erlaubt sind 1 bis 16 Kleinbuchstaben.";
+export function validEffort(effort: string): boolean {
+  return /^[a-z]{1,16}$/.test(effort);
+}
+
 export function refuseSteer(features: HarnessFeatures, adapter: string, input: SteerInput): string | null {
   if (input.kind === "prompt" && !features.followUp) return `${adapter} nimmt keine weiteren Eingaben an.`;
   if (input.kind === "prompt" && input.model !== undefined) {
@@ -47,7 +58,11 @@ export function refuseSteer(features: HarnessFeatures, adapter: string, input: S
   }
   if (input.kind === "park" && !features.interrupt) return `${adapter} kann einen laufenden Zug nicht anhalten.`;
   if (input.kind === "configure") {
-    if (input.model === undefined && input.permissionMode === undefined) return "Nichts zu ändern.";
+    if (input.model === undefined && input.permissionMode === undefined && input.effort === undefined) return "Nichts zu ändern.";
+    if (input.effort !== undefined && input.effort !== null) {
+      if (!features.effortChoice) return `${adapter} kann keine Effort-Stufe wählen.`;
+      if (!validEffort(input.effort)) return UNGUELTIGE_EFFORT;
+    }
     if (input.model !== undefined && !features.modelSwitch) return `${adapter} kann das Modell nach dem Start nicht wechseln.`;
     if (input.permissionMode !== undefined && !features.permissionModes.includes(input.permissionMode))
       return `${adapter} kennt den Modus „${input.permissionMode}“ nicht.`;

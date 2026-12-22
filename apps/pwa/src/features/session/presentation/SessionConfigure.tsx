@@ -5,6 +5,7 @@ import { type HarnessFeatures } from "../domain/hub-dto.ts";
 import { type SessionRecord } from "../domain/session-dto.ts";
 import type { SessionAwareApi } from "../application/ports.ts";
 import { tSession } from "../i18n.ts";
+import { defaultEffortOf, effortsFor } from "@ancientvoid/contracts";
 
 /** ADR-0033: Namen, wie die Oberfläche sie zeigt; unbekannte Modi erscheinen unverändert. */
 const MODE_LABEL: Record<string, string> = {
@@ -45,7 +46,9 @@ export function SessionConfigure({
   const canTurnModel = features?.turnModel === "restart";
   const { models, warm, setWarm, busy, error, change } = useSessionConfigure(api, session, canModel || canTurnModel, onChanged);
   const once = canTurnModel && models.length > 0;
-  if (modes.length === 0 && !canModel && !once) return null;
+  const canEffort = features?.effortChoice === true;
+  const efforts = canEffort ? effortsFor(models, session.model) : [];
+  if (modes.length === 0 && !canModel && !once && efforts.length === 0) return null;
 
   const current = session.model ?? "";
   const known = models.some((m) => m.id === current);
@@ -86,6 +89,29 @@ export function SessionConfigure({
           ) : (
             <span class="dim">{current || t("common.standard")}</span>
           )}
+        </label>
+      )}
+      {efforts.length > 0 && (
+        <label>
+          <span class="lb">{t("common.effort")}</span>
+          <select
+            aria-label={t("common.effort")}
+            title={t("common.effort_hint")}
+            disabled={busy}
+            value={session.effort ?? ""}
+            onChange={(e) => {
+              const v = (e.target as HTMLSelectElement).value;
+              void change({ effort: v === "" ? null : v });
+            }}
+          >
+            <option value="">{defaultEffortOf(models, session.model) ? `${t("common.standard")} (${defaultEffortOf(models, session.model)})` : t("common.standard")}</option>
+            {session.effort && !efforts.includes(session.effort) && <option value={session.effort}>{session.effort}</option>}
+            {efforts.map((e) => (
+              <option key={e} value={e}>
+                {e}
+              </option>
+            ))}
+          </select>
         </label>
       )}
       {once && (

@@ -29,11 +29,13 @@ export async function createProjectOnHost(
  */
 export function harnessExtras(
   loop: LoopSpec | null,
-  pick: { modelChoice: boolean; model: string; skill: NewSessionSelectedSkill | null; mode: string },
+  pick: { modelChoice: boolean; model: string; skill: NewSessionSelectedSkill | null; mode: string; effort: string },
 ): Pick<CreateSessionBody, "model" | "args"> {
   if (loop) return {};
   return {
     ...(pick.modelChoice && pick.model.trim() ? { model: pick.model.trim() } : {}),
-    ...(pick.skill || pick.mode ? { args: { ...(pick.skill ? { [pick.skill.kind]: pick.skill.name } : {}), ...(pick.mode ? { permissionMode: pick.mode } : {}) } } : {}),
+    ...(pick.skill || pick.mode || pick.effort
+      ? { args: { ...(pick.skill ? { [pick.skill.kind]: pick.skill.name } : {}), ...(pick.mode ? { permissionMode: pick.mode } : {}), ...(pick.effort ? { effort: pick.effort } : {}) } }
+      : {}),
   };
 }

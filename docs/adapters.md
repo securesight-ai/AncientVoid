@@ -467,6 +467,17 @@ Startformular; `envFiles` hält Schlüssel aus der Config draußen. Der Eintrag
 erscheint wie jeder Adapter, mit den ehrlichen Fähigkeiten des Protokolls
 (ohne Beleg deklariert ACP kein hub-Resume — oben nachlesen).
 
+**Modelle mit Version und Effort-Stufe (claude, EPIC-P122, ADR-0158)** — der
+eingebaute Katalog steht in `packages/adapters/claude/src/catalog.ts`: die Aliase
+(`opus`, `sonnet` … folgen der neuesten Version) und feste IDs (`claude-opus-5-6` …),
+je Modell mit den Effort-Stufen (`low` bis `max`). Ein neues Modell ist **ein
+Eintrag dort** plus eine Zeile im Test `adapter.test.ts`; Hub und PWA lesen den
+Katalog. Die Stufe gilt je Session (`args.effort` beim Start, `configure` danach,
+`null` = Standard der CLI) und geht als `--effort` an den Prozess — sie wirkt ab dem
+nächsten Prozess-Start, ein laufender Prozess behält seine. Eine Stufe, die das Modell
+nicht kennt, lehnt der Hub vor dem Start ab. Mit `modelsCommand` gibt es keine
+Stufen (die Liste kennt nur Ids).
+
 **2. Modell-Katalog ohne Code** — `modelsCommand` (ADR-0054) für claude,
 codex, pi, copilot, hermes und opencode: ein Kommando, das ein Modell pro
 Zeile druckt (`provider/modell` oder nackte Id, optionales Label nach Tab):

@@ -54,6 +54,8 @@ export const de = {
   "common.device_token": "Device-Token",
   "common.duration": "Dauer",
   "common.edit_lower": "bearbeiten",
+  "common.effort": "Effort",
+  "common.effort_hint": "Denktiefe der KI — gilt ab dem nächsten Prozess-Start der Session",
   "common.errors_dot": "Fehler ·",
   "common.factory_observer": "Factory-Beobachter · {project}",
   "common.filter_sessions": "Sessions filtern",

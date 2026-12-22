@@ -1,15 +1,7 @@
 /**
  * EPIC-P112 T112.51 — Gruppe S (Steuerung), ohne extends.
  */
-import type {
-  Ack,
-  ActivityReport,
-  AdapterContext,
-  PromptAttachment,
-  SessionRecord,
-  SessionStatus,
-  SteerInput,
-} from "@ancientvoid/contracts";
+import type { Ack, ActivityReport, AdapterContext, PromptAttachment, SessionRecord, SessionStatus, SteerInput } from "@ancientvoid/contracts";
 import { isCompactionCommand, actorKind } from "@ancientvoid/contracts";
 import {
   WRITER_LEASE_MS,
@@ -28,6 +20,7 @@ import { launchContext, unlessLocked, type LeadGuard, type LeadGuardContext } fr
 import { isTurnChoice, steerEntryRefusal } from "../domain/turn-choice.ts";
 import { TECHNICAL_TARGET_DETAILS } from "../domain/technical-target.ts";
 import type { TurnChoice } from "./turn-choice.ts";
+import { refuseConfigureEffort } from "./effort-catalog.ts";
 
 export interface SessionSteerDeps {
   live: Map<string, LiveSession>;
@@ -204,6 +197,10 @@ export class SessionSteer {
     const features = this.deps.registry.get(session.record.adapter)?.capabilities.features;
     const refused = features ? this.deps.collaborators.harness.refuseSteer(features, session.record.adapter, input) : null;
     if (refused) return { ok: false, detail: refused };
+    if (input.kind === "configure") {
+      const notOffered = await refuseConfigureEffort(this.deps.registry.get(session.record.adapter)?.adapter, session.record, input);
+      if (notOffered) return { ok: false, detail: notOffered };
+    }
     if (input.kind === "stop") {
       if (session.record.status === "stopped") return { ok: true };
       return this.deps.stopImpl(sessionId, actor);
@@ -324,11 +321,13 @@ export class SessionSteer {
     }
     if (input.model !== undefined) session.record.model = input.model;
     if (input.permissionMode !== undefined) session.record.permissionMode = input.permissionMode;
+    if (input.effort !== undefined) session.record.effort = input.effort;
     session.record.updatedAt = new Date().toISOString();
     this.deps.persist(session.record);
     await this.deps.emitSystem(session, "session.configured", {
       model: session.record.model,
       permissionMode: session.record.permissionMode,
+      effort: session.record.effort,
       actor: actor ?? null,
     });
     return { ok: true };

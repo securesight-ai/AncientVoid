@@ -245,7 +245,7 @@ createSession: (body: {
   prompt?: string;
   model?: string;
   budgetUsd?: number | null;
-  args?: { skill?: string; agent?: string; permissionMode?: string };
+  args?: { skill?: string; agent?: string; permissionMode?: string; effort?: string };
   /** ADR-0057: Arbeitsort; ohne Angabe eigener Worktree. */
   workspaceMode?: "worktree" | "direct";
   confirmDirty?: boolean;

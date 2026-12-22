@@ -45,7 +45,7 @@ export interface SessionClient {
     prompt?: string;
     model?: string;
     budgetUsd?: number | null;
-    args?: { skill?: string; agent?: string; permissionMode?: string };
+    args?: { skill?: string; agent?: string; permissionMode?: string; effort?: string };
     workspaceMode?: "worktree" | "direct";
     confirmDirty?: boolean;
     confirmSharedFolder?: boolean;

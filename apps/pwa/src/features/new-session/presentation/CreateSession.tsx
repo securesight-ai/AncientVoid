@@ -96,6 +96,9 @@ export function CreateSession<S extends CreatedSession>({
   const modes = features?.permissionModes ?? [];
   const [mode, setMode] = useState("");
   useEffect(() => setMode(""), [adapter]);
+  // ADR-0158: leer = Standard des Anbieters; gesendet wird nur eine ausdrückliche Wahl.
+  const [effort, setEffort] = useState("");
+  useEffect(() => setEffort(""), [adapter]);
   useEffect(() => setWarm(""), [host, adapter]);
   const catalog = useModelCatalog(hub, adapter, modelChoice);
 
@@ -123,7 +126,7 @@ export function CreateSession<S extends CreatedSession>({
 
   const submit = () =>
     runSubmit(
-      { api: hub, adapter, project, prompt, loop, loopInfo, onboard, modelChoice, model: catalog.model, skill, mode, workplace, confirmDirty, confirmShared, attachmentIds: attachments.map((a) => a.id) },
+      { api: hub, adapter, project, prompt, loop, loopInfo, onboard, modelChoice, model: catalog.model, skill, mode, effort, workplace, confirmDirty, confirmShared, attachmentIds: attachments.map((a) => a.id) },
       {
         onboarded: (next) => {
           setLoop(next);
@@ -149,7 +152,7 @@ export function CreateSession<S extends CreatedSession>({
       <div class="new-session-col">
       <LoopPicker hostId={remote ? host : null} value={loop} confirmed={loopConfirmed} onConfirmed={setLoopConfirmed} onChange={(next, info) => { setLoop((current) => kit.applyLoopSpec(current, next)); setLoopInfo(info); setOnboard(EMPTY_ONBOARD); }} onboard={onboard} onOnboard={setOnboard} reload={loopReload} initial={last.loop ?? null} project={project} modelChoice={(agentId: string) => adapters.find((a) => a.id === agentId)?.capabilities.features?.modelChoice === "start"} />
       {(!loop || loop.id === "securesight-factory") && (
-        <HarnessFields hub={hub} loop={loop} adapters={adapters} adapter={adapter} replacedDriver={replacedDriver} mode={mode} setMode={setMode} catalog={catalog} onPickModel={setWarm}
+        <HarnessFields hub={hub} loop={loop} adapters={adapters} adapter={adapter} replacedDriver={replacedDriver} mode={mode} setMode={setMode} effort={effort} setEffort={setEffort} catalog={catalog} onPickModel={setWarm}
           pickAdapter={(id) => { setReplacedDriver(null); setAdapter(id); }} />
       )}
       {warm.startsWith("av-evo/") && warm === catalog.model && <EvoStart key={warm} hostId={remote ? host : null} model={warm} />}

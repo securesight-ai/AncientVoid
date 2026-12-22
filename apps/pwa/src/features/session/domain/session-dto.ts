@@ -23,6 +23,7 @@ export interface SessionRecord extends Pick<SessionContract, "originIntent" | "f
   model: string | null;
   /** ADR-0033: the permission mode the session runs in; absent on older hubs. */
   permissionMode?: string | null;
+  effort?: string | null;
   /** ADR-0011: wer die Session führt; `mirror` = nur beobachtet (kein Arbeitsort). */
   controlMode?: "observed" | "managed" | "controllable" | "mirror";
   /** ADR-0057: belegter Arbeitsort; `unknown` = Altdaten ohne Beleg, fehlt auf älteren Hubs. */
@@ -128,7 +129,7 @@ export type SteerInput =
   | { kind: "stop" }
   | { kind: "park" }
   | { kind: "resume" }
-  | { kind: "configure"; model?: string; permissionMode?: string };
+  | { kind: "configure"; model?: string; permissionMode?: string; effort?: string | null };
 
 /** EPIC-P15 T15.4 */
 export interface PcState {

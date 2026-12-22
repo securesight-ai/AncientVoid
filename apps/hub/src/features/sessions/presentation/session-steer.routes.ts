@@ -65,7 +65,7 @@ export function registerSessionSteerRoutes(
         return reply.code(422).send({ ok: false, detail: err instanceof Error ? err.message : "Anhang fehlt" });
       }
     } else if (raw.kind === "configure") {
-      input = { kind: "configure", ...(raw.model !== undefined ? { model: raw.model } : {}), ...(raw.permissionMode !== undefined ? { permissionMode: raw.permissionMode } : {}) };
+      input = { kind: "configure", ...(raw.model !== undefined ? { model: raw.model } : {}), ...(raw.permissionMode !== undefined ? { permissionMode: raw.permissionMode } : {}), ...(raw.effort !== undefined ? { effort: raw.effort } : {}) };
     } else input = raw;
     if (req.policy?.decision === "approve") {
       if (!api.get(id)) return reply.code(404).send({ ok: false, detail: "unknown session" });

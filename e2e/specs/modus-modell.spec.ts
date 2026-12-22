@@ -39,6 +39,30 @@ test.describe("Modus und Modell", () => {
     expect(await inits(hub, id)).toHaveLength(before);
   });
 
+  /** EPIC-P122 / ADR-0158: Versionen im Dropdown und die Effort-Stufe — gewählt beim Start, sichtbar in der App, wirksam im Prozess. */
+  test("neue Modelle mit Version und die Effort-Stufe der Session (EPIC-P122)", async ({ app, hub }) => {
+    const id = await hub.createSession({ adapter: "claude", prompt: "Hallo", model: "claude-opus-5-6", args: { effort: "high" } });
+    await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant"), "erste Antwort");
+    await open(app, hub.origin, id);
+    expect(await app.getByLabel("Modell").locator("option").allTextContents()).toEqual(expect.arrayContaining(["Opus 5.6", "Sonnet 5.6", "Fable 5.2", "Haiku 5.5"]));
+    await expect(app.getByLabel("Effort")).toHaveValue("high");
+    await expect(app.getByLabel("Effort").locator("option")).toContainText(["Standard (medium)", "low", "medium", "high", "xhigh", "max"]);
+
+    await app.getByPlaceholder("Antworten…").fill("PRUEFE_EINSTELLUNGEN");
+    await app.getByRole("button", { name: "Senden" }).click();
+    await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant" && e.summary.includes("Effort high")), "Stufe im Prozess");
+
+    // Zurück auf den Standard: das Journal hält die Wahl fest, die Auswahl zeigt „Standard“.
+    await app.getByLabel("Effort").selectOption("");
+    await expect.poll(async () => (await hub.events(id)).some((e) => e.payload.kind === "session.configured" && e.payload.effort === null)).toBe(true);
+    await app.reload();
+    await expect(app.getByLabel("Effort")).toHaveValue("");
+  });
+
+  test("eine Stufe, die das Modell nicht kennt, startet nichts (AC-P122-3)", async ({ hub }) => {
+    await expect(hub.createSession({ adapter: "claude", prompt: "Hallo", model: "claude-opus-5-6", args: { effort: "ultra" } })).rejects.toThrow(/Effort/);
+  });
+
   test("der Wechsel überlebt das Neuladen der Seite (AC-P15-3)", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "claude", prompt: "Hallo" });
     await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant"), "erste Antwort");

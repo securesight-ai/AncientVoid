@@ -73,6 +73,8 @@ export interface HarnessFeatures {
   modelSwitch?: boolean;
   /** EPIC-P117 (ADR-0155 §2): a model for exactly one turn, bound by a restart. Absent or "none" = off — the choice is not offered. */
   turnModel?: "none" | "restart";
+  /** ADR-0158: die Effort-Stufe ist wählbar (Stufen je Modell im Katalog). */
+  effortChoice?: boolean;
   /** ADR-0033: selectable permission modes, provider-specific names. */
   permissionModes?: readonly string[];
   skills: boolean;
@@ -97,6 +99,10 @@ export interface AdapterInfo {
 export interface ModelOption {
   id: string;
   label?: string;
+  /** ADR-0158: Effort-Stufen, die dieses Modell kennt (schwächste zuerst); fehlt = keine wählbar. */
+  efforts?: readonly string[];
+  /** ADR-0158: Standard des Anbieters — nur Anzeige. */
+  defaultEffort?: string;
 }
 
 interface UsageWindow {
