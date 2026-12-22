@@ -814,7 +814,7 @@ weg). Die Zahlen beziehen sich auf `653b8c2fc`. Ein PR je Zeile, ein Feature je 
 - [ ] **T112.138** `statistics`: `statistics.service.ts` nach `application/`; Sessions und Uhr kommen als Port. → AC-P112-14
 - [x] **T112.139** `swarm`: `swarm-service.ts` — die Port-Implementierung nach `infrastructure/`, der Zusammenbau in Tür und Composition. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1607 @132dd923b82e767f08c3e9bf67083f952602851c
 - [x] **T112.140** `prompts`: `skill-judge.ts` nach `application/`, die Regel des Urteils nach `domain/`. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1615 @7c50b7f030a162fea8865cb83bce25966472aac1
-- [ ] **T112.141** `search`: `qmd-search.ts` nach `infrastructure/`, `project-docs.ts` in Regel, I/O und Use Case, `hub-fanout.ts` nach `application/`. → AC-P112-14
+- [x] **T112.141** `search`: `qmd-search.ts` nach `infrastructure/`, `project-docs.ts` in Regel, I/O und Use Case, `hub-fanout.ts` nach `application/`. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1602 @060213d15c737870a681f4a6cf0ddf0937a37d57
 - [x] **T112.142** `runs`: `evaluation-launcher.ts` nach `application/`, die Schemata nach `domain/`. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1610 @e5df9ad4c2dca18eaf79ec83ad005831284d9ed2
 - [ ] **T112.143** `sessions`: `emitPrompt` und `withAttachments` aus `composition/session-workspace.ts`, `suggestFocus` aus `composition/sessions-service.ts` nach `application/`. → AC-P112-14
 - [ ] **T112.144** `voice`: `TtsQueue` nach `application/`; die Upstream-Clients aus `stt-stream.ts`, `stt.routes.ts` und `tts.routes.ts` nach `infrastructure/`. → AC-P112-14
