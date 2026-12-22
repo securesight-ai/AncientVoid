@@ -1,6 +1,5 @@
-import { useEffect, useState } from "preact/hooks";
-import { useTeamFrame } from "../application/frame-context.ts";
-import type { TeamClient, TeamPairingStatus, TeamPeerPin } from "../application/ports.ts";
+import { useState } from "preact/hooks";
+import { useTeamPairing } from "../application/use-team-pairing.ts";
 import { SettingRow, SettingsSection } from "./settings-ui.tsx";
 import { Button } from "../../../shared/ui/index.ts";
 import { tTeam } from "../i18n.ts";
@@ -11,78 +10,15 @@ import { tTeam } from "../i18n.ts";
  * bis dahin reicht die Bestätigung per Knopf (wie hubctl team confirm).
  */
 export function TeamPairingSettings() {
-  const { api } = useTeamFrame();
-  const [status, setStatus] = useState<TeamPairingStatus | null>(null);
-  const [pins, setPins] = useState<TeamPeerPin[]>([]);
+  const { status, pins, busy, message, available, invite, join, confirm } = useTeamPairing();
   const [inviteIn, setInviteIn] = useState("");
   const [codeIn, setCodeIn] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  const [available, setAvailable] = useState(true);
 
-  const reload = async () => {
-    try {
-      const [s, p] = await Promise.all([api.pairingStatus(), api.pins()]);
-      setStatus(s);
-      setPins(p);
-      setAvailable(s.configured !== false);
-    } catch {
-      setStatus(null);
-      setAvailable(false);
-    }
+  const joinTeam = async () => {
+    if (await join(inviteIn)) setInviteIn("");
   };
-
-  useEffect(() => {
-    void reload();
-    const id = setInterval(() => void reload(), 2_000);
-    return () => clearInterval(id);
-  }, []);
-
-  const invite = async () => {
-    setBusy(true);
-    setMessage(null);
-    try {
-      const opened = await api.invite("Team");
-      setMessage({ ok: true, text: tTeam("team.invite_created") });
-      setStatus(await api.pairingStatus());
-      void opened;
-    } catch (err) {
-      setMessage({ ok: false, text: err instanceof Error ? err.message : tTeam("team.invite_failed") });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const join = async () => {
-    setBusy(true);
-    setMessage(null);
-    try {
-      await api.join(inviteIn.trim(), "Mein Hub");
-      setMessage({ ok: true, text: tTeam("team.joined") });
-      setInviteIn("");
-      await reload();
-    } catch (err) {
-      setMessage({ ok: false, text: err instanceof Error ? err.message : tTeam("team.join_failed") });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const confirm = async () => {
-    setBusy(true);
-    setMessage(null);
-    try {
-      // Einladende Seite hat inviteText; Beitretende nicht.
-      if (status?.inviteText) await api.confirmCodeB(codeIn.trim());
-      else await api.confirmCodeA(codeIn.trim());
-      setCodeIn("");
-      setMessage({ ok: true, text: tTeam("team.code_ok") });
-      await reload();
-    } catch (err) {
-      setMessage({ ok: false, text: err instanceof Error ? err.message : tTeam("team.code_failed") });
-    } finally {
-      setBusy(false);
-    }
+  const confirmCode = async () => {
+    if (await confirm(codeIn)) setCodeIn("");
   };
 
   return (
@@ -128,7 +64,7 @@ export function TeamPairingSettings() {
               placeholder={tTeam("team.join_placeholder")}
               data-testid="team-join-input"
             />
-            <Button disabled={busy || !inviteIn.trim()} onClick={() => void join()} data-testid="team-join-btn">
+            <Button disabled={busy || !inviteIn.trim()} onClick={() => void joinTeam()} data-testid="team-join-btn">
               {tTeam("team.join")}
             </Button>
           </SettingRow>
@@ -143,7 +79,7 @@ export function TeamPairingSettings() {
             />
             <Button
               disabled={busy || !/^\d{8}$/.test(codeIn.trim())}
-              onClick={() => void confirm()}
+              onClick={() => void confirmCode()}
               data-testid="team-confirm-btn"
             >
               {tTeam("team.confirm")}
