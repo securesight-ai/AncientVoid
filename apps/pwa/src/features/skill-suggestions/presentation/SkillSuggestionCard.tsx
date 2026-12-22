@@ -1,9 +1,8 @@
-import type { SkillSuggestion } from "@ancientvoid/contracts";
-import { useEffect, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
 import { fmtDateTime } from "../../../shared/i18n/format.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { useSkillSuggestionsFrame } from "../application/frame-context.ts";
-import { localDay, noteShown, pickSuggestion } from "../domain/suggestions.ts";
+import { useSkillSuggestion } from "../application/use-skill-suggestion.ts";
 import { tSkillSuggestions } from "../i18n.ts";
 
 const stepsText = (commands: readonly string[]): string => commands.map((command, i) => `${i + 1}. ${command}`).join("\n");
@@ -15,47 +14,9 @@ const stepsText = (commands: readonly string[]): string => commands.map((command
  * wieder (PM114-7); „Nicht mehr vorschlagen“ meldet die Ablehnung an den Hub.
  */
 export function SkillSuggestionCard({ project }: { project: string }) {
-  const { api, shell, shown } = useSkillSuggestionsFrame();
-  const [suggestion, setSuggestion] = useState<SkillSuggestion | null>(null);
+  const { shell } = useSkillSuggestionsFrame();
+  const { suggestion, dismissed, busy, failure, dismiss } = useSkillSuggestion(project);
   const [open, setOpen] = useState(false);
-  const [dismissed, setDismissed] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [failure, setFailure] = useState<"load" | "dismiss" | null>(null);
-
-  useEffect(() => {
-    let alive = true;
-    void api
-      .list(project)
-      .then((view) => {
-        if (!alive) return;
-        const today = localDay(new Date());
-        const memory = shown.read();
-        const next = pickSuggestion(view.suggestions, memory, project, today);
-        if (!next) return;
-        shown.write(noteShown(memory, project, next.id, today));
-        setSuggestion(next);
-      })
-      .catch(() => {
-        if (alive) setFailure("load");
-      });
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  const dismiss = async () => {
-    if (!suggestion) return;
-    setBusy(true);
-    setFailure(null);
-    try {
-      await api.dismiss(project, suggestion.id);
-      setDismissed(true);
-    } catch {
-      setFailure("dismiss");
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const order = () => {
     if (!suggestion) return;

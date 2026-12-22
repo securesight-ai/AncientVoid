@@ -1,35 +1,12 @@
-import { useEffect, useMemo, useState } from "preact/hooks";
+import { useMemo } from "preact/hooks";
 import { EmptyState } from "../../../shared/ui/index.ts";
-import { useMockupsFrame } from "../application/frame-context.ts";
-import { mediaBreakpoints, activeBreakpoints, applyScheme, applyFontFactor, mockupTarget } from "../domain/model.ts";
-import { message } from "./message.ts";
+import { useMockupRender } from "../application/use-mockups.ts";
+import { mediaBreakpoints, activeBreakpoints, applyScheme, applyFontFactor } from "../domain/model.ts";
 import type { PaneSpec, StageProps } from "./stage-types.ts";
 import { tMockups } from "../i18n.ts";
 
 export function MockupPane({ pane, scale, real, p }: { pane: PaneSpec; scale: number; real: boolean; p: StageProps }) {
-  const mockupsFrame = useMockupsFrame();
-  const [html, setHtml] = useState<string | null>(null);
-  const [error, setError] = useState("");
-  const [unresolved, setUnresolved] = useState(0);
-  const [cachedAt, setCachedAt] = useState<string | null>(null);
-
-  useEffect(() => {
-    let alive = true;
-    setHtml(null);
-    setError("");
-    mockupsFrame.api
-      .mockupRender(p.setId, mockupTarget(p.project), pane.path)
-      .then((r) => {
-        if (!alive) return;
-        setHtml(r.html);
-        setUnresolved(r.unresolved);
-        setCachedAt(r.cachedAt);
-      })
-      .catch((e: unknown) => alive && setError(message(e)));
-    return () => {
-      alive = false;
-    };
-  }, [p.project, p.setId, pane.path]);
+  const { html, error, unresolved, cachedAt } = useMockupRender(p.setId, p.project, pane.path);
 
   const doc = useMemo(() => (html === null ? null : applyFontFactor(applyScheme(html, p.scheme), p.fontPct)), [html, p.scheme, p.fontPct]);
   const limits = useMemo(() => (html === null ? [] : mediaBreakpoints(html)), [html]);

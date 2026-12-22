@@ -1,7 +1,6 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { useEffect, useState } from "preact/hooks";
-import { useFleetFrame } from "../application/frame-context.ts";
-import type { FleetPeer } from "../application/ports.ts";
+import { useState } from "preact/hooks";
+import { useFleetPeers } from "../application/use-fleet-peers.ts";
 import { InviteQr, QrScanner } from "./InviteQr.tsx";
 import { pairLink, parsePairLink } from "../domain/pair-link.ts";
 import { SettingRow, SettingsSection } from "./settings-ui.tsx";
@@ -13,53 +12,20 @@ import { tFleet } from "../i18n.ts";
  * code; here, enter its address and the code. Tokens stay on the hubs.
  */
 export function FleetSettings() {
-  const fleetFrame = useFleetFrame();
-  const [self, setSelf] = useState<string | null>(null);
-  const [peers, setPeers] = useState<FleetPeer[] | null>(null);
-  const [invite, setInvite] = useState<{ code: string; expiresAt: string } | null>(null);
+  const { self, peers, invite, busy, message, setMessage, createInvite, addPeer, removePeer } = useFleetPeers();
   const [url, setUrl] = useState("");
   const [code, setCode] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
 
-  const reload = () =>
-    fleetFrame.api
-      .fleetPeers()
-      .then(setPeers)
-      .catch(() => setPeers([]));
-
-  useEffect(() => {
-    fleetFrame.api
-      .fleetHello()
-      .then((h) => setSelf(h.hostId))
-      .catch(() => setSelf(null));
-    void reload();
-  }, []);
-
-  const createInvite = async () => {
-    try {
-      setInvite(await fleetFrame.api.fleetInvite());
-    } catch (err) {
-      setMessage({ ok: false, text: err instanceof Error ? err.message : "Code fehlgeschlagen" });
-    }
-  };
-
-  const addPeer = async () => {
-    setBusy(true);
-    setMessage(null);
-    try {
-      const peer = await fleetFrame.api.fleetAddPeer(url.trim(), code.trim());
-      setMessage({ ok: true, text: `Verbunden mit ${peer.hostId}.` });
+  const connect = async () => {
+    if (await addPeer(url, code)) {
       setUrl("");
       setCode("");
-      await reload();
-    } catch (err) {
-      setMessage({ ok: false, text: err instanceof Error ? err.message : "Verbinden fehlgeschlagen" });
-    } finally {
-      setBusy(false);
     }
+  };
+  const remove = async (hostId: string) => {
+    if (await removePeer(hostId)) setConfirmRemove(null);
   };
 
   const onScan = (text: string) => {
@@ -72,16 +38,6 @@ export function FleetSettings() {
     setUrl(link.url);
     setCode(link.code);
     setMessage({ ok: true, text: `Einladung von ${link.url} gelesen — jetzt verbinden.` });
-  };
-
-  const removePeer = async (hostId: string) => {
-    try {
-      await fleetFrame.api.fleetRemovePeer(hostId);
-      setConfirmRemove(null);
-      await reload();
-    } catch (err) {
-      setMessage({ ok: false, text: err instanceof Error ? err.message : "Entfernen fehlgeschlagen" });
-    }
   };
 
   return (
@@ -99,7 +55,7 @@ export function FleetSettings() {
               </span>
               {confirmRemove === p.hostId ? (
                 <span class="row setting-control" style="gap: 6px">
-                  <Button onClick={() => void removePeer(p.hostId)} variant="danger">
+                  <Button onClick={() => void remove(p.hostId)} variant="danger">
                     {tFleet("fleet.really_remove")}
                   </Button>
                   <Button onClick={() => setConfirmRemove(null)}>
@@ -130,7 +86,7 @@ export function FleetSettings() {
         {tFleet("fleet.code_from_other")}
         <input value={code} onInput={(e) => setCode((e.target as HTMLInputElement).value)} placeholder={tFleet("fleet.code_placeholder")} autocapitalize="characters" autocorrect="off" spellcheck={false} />
       </label>
-      <Button disabled={busy || !url.trim() || !code.trim()} onClick={() => void addPeer()} variant="primary" class={busy ? "busy" : undefined}>
+      <Button disabled={busy || !url.trim() || !code.trim()} onClick={() => void connect()} variant="primary" class={busy ? "busy" : undefined}>
         {busy ? "lädt…" : "Host verbinden"}
       </Button>
       {message && <div class={message.ok ? "fleet-message ok" : "fleet-message reply-error"}>{message.text}</div>}

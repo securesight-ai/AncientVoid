@@ -1,15 +1,12 @@
 import { Button } from "../../../shared/ui/index.ts";
-import { useEffect, useRef, useState } from "preact/hooks";
-import { onExternalAttach } from "../../../shared/session/attach-external.ts";
+import { useState } from "preact/hooks";
 import type { AttachmentRecord, AttachmentRef } from "../application/ports.ts";
-import { useAttachmentsFrame } from "../application/frame-context.ts";
+import { useAttachmentPicker } from "../application/use-attachment-picker.ts";
 import { extractionGrund, extractionKurz } from "../domain/extraction.ts";
 import { size } from "../domain/size.ts";
 import { AttachmentThumb } from "./AttachmentThumb.tsx";
 import { ImageLightbox } from "./ImageLightbox.tsx";
 import { tAttachments } from "../i18n.ts";
-
-type Item = AttachmentRecord | { id: string; name: string; uploading: true; error?: string };
 
 /** The paperclip: pick, upload, watch the extraction, remove. */
 export function AttachmentPicker({
@@ -23,51 +20,8 @@ export function AttachmentPicker({
   disabled?: boolean;
   hostId?: string | null;
 }) {
-  const attachmentsFrame = useAttachmentsFrame();
-  const input = useRef<HTMLInputElement>(null);
-  const [uploading, setUploading] = useState<Item[]>([]);
   const [vorschau, setVorschau] = useState<AttachmentRef | null>(null);
-  const latest = useRef(attachments);
-  latest.current = attachments;
-
-  // Poll until every extraction is settled.
-  useEffect(() => {
-    if (!attachments.some((a) => a.extraction.status === "pending")) return;
-    const timer = setTimeout(() => {
-      const api = attachmentsFrame.api.forHost(hostId);
-      void Promise.all(
-        latest.current.map((a) =>
-          a.extraction.status === "pending" ? api.attachment(a.id).catch(() => a) : a,
-        ),
-      ).then(onChange);
-    }, 1000);
-    return () => clearTimeout(timer);
-  }, [attachments, onChange, hostId]);
-
-  const pick = async (dateien: File[]) => {
-    if (dateien.length === 0) return;
-    const api = attachmentsFrame.api.forHost(hostId);
-    for (const file of dateien) {
-      const key = `${file.name}-${file.size}-${Date.now()}`;
-      setUploading((u) => [...u, { id: key, name: file.name, uploading: true }]);
-      try {
-        const record = await api.uploadAttachment(file);
-        if (!latest.current.some((a) => a.id === record.id)) onChange([...latest.current, record]);
-        setUploading((u) => u.filter((x) => x.id !== key));
-      } catch (err) {
-        setUploading((u) =>
-          u.map((x) => (x.id === key ? { ...x, error: err instanceof Error ? err.message : "Upload fehlgeschlagen" } : x)),
-        );
-      }
-    }
-    if (input.current) input.current.value = "";
-  };
-
-  // ADR-0093: auch ein Bild aus der Ablage nimmt denselben Weg (Hochladen, Lese-Status).
-  useEffect(() => {
-    if (disabled) return;
-    return onExternalAttach((datei) => void pick([datei]));
-  }, [disabled]);
+  const { input, uploading, setUploading, pick } = useAttachmentPicker(attachments, onChange, disabled, hostId);
 
   return (
     <>

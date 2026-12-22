@@ -1,9 +1,7 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { useFabricFrame } from "../application/frame-context.ts";
-import { useCallback, useEffect, useState } from "preact/hooks";
-import type { FabricProjectSummary, FabricProjectView } from "@ancientvoid/contracts";
+import { useFabric } from "../application/use-fabric.ts";
+import { useState } from "preact/hooks";
 import { Button, ConfirmDialog } from "../../../shared/ui/index.ts";
-import type { FabricClient } from "../application/ports.ts";
 import { tFabric } from "../i18n.ts";
 
 /**
@@ -12,69 +10,8 @@ import { tFabric } from "../i18n.ts";
  */
 
 export function FabricPane() {
-  const { api } = useFabricFrame();
-  const client = api;
-  const [projects, setProjects] = useState<FabricProjectSummary[]>([]);
-  const [selected, setSelected] = useState<FabricProjectView | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const { projects, selected, selectedId, error, busy, refresh, open, control } = useFabric();
   const [ask, setAsk] = useState<{ body: string; run: () => void } | null>(null);
-
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-
-  const refresh = useCallback(async () => {
-    try {
-      const list = await client.fabricList();
-      setProjects(list);
-      setError(null);
-      if (selectedId) {
-        const next = await client.fabricGet(selectedId);
-        setSelected(next);
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    }
-  }, [client, selectedId]);
-
-  useEffect(() => {
-    void refresh();
-    const timer = setInterval(() => void refresh(), 8_000);
-    return () => clearInterval(timer);
-  }, [refresh]);
-
-  const open = async (id: string) => {
-    setBusy(true);
-    try {
-      setSelectedId(id);
-      setSelected(await client.fabricGet(id));
-      setError(null);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const control = async (action: "stop" | "resume" | "cancel") => {
-    if (!selected) return;
-    setBusy(true);
-    try {
-      const view =
-        action === "stop"
-          ? await client.fabricStop(selected.projectId)
-          : action === "resume"
-            ? await client.fabricResume(selected.projectId)
-            : await client.fabricCancel(selected.projectId);
-      setSelected(view);
-      const list = await client.fabricList();
-      setProjects(list);
-      setError(null);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setBusy(false);
-    }
-  };
 
   return (
     <section class="fabric-pane" data-testid="fabric-pane" aria-label={tFabric("fabric.title")}>

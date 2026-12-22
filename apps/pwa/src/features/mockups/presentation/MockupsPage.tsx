@@ -1,15 +1,12 @@
-import { useEffect, useState } from "preact/hooks";
-import type { MockupSetSummary, MockupWorktree } from "@ancientvoid/contracts";
+import { useState } from "preact/hooks";
 import { t } from "../../../shared/i18n/index.ts";
 import { EmptyState } from "../../../shared/ui/index.ts";
 import { useMockupsFrame } from "../application/frame-context.ts";
-import { SESSION_TARGET_PREFIX, mockupTarget, targetFromHash } from "../domain/model.ts";
-import { message } from "./message.ts";
+import { useMockupProjects, useMockupSets, useMockupWorktrees } from "../application/use-mockups.ts";
+import { SESSION_TARGET_PREFIX, targetFromHash } from "../domain/model.ts";
 import { worktreeLabel } from "./worktree-label.ts";
 import { MockupViewer } from "./MockupViewer.tsx";
 import { tMockups, tMockupsDynamic } from "../i18n.ts";
-
-const REFRESH_MS = 30_000;
 
 /**
  * EPIC-P99 (ADR-0144): Entwürfe — Wireframes und Mockups eines Projekts in Handy-, Tablet- und PC-Breite.
@@ -18,65 +15,12 @@ const REFRESH_MS = 30_000;
 export function MockupsPage() {
   const mockupsFrame = useMockupsFrame();
   const [project, setProject] = useState<string | null>(() => targetFromHash(location.hash) ?? mockupsFrame.device.loadProject());
-  const [projects, setProjects] = useState<{ name: string; path: string }[]>([]);
-  /** Stände des Projekts (Haupt-Checkout + Worktrees mit Entwürfen); `stand` null = Haupt-Checkout. */
-  const [worktrees, setWorktrees] = useState<MockupWorktree[]>([]);
+  const projects = useMockupProjects();
   const [stand, setStand] = useState<string | null>(null);
+  const worktrees = useMockupWorktrees(project, SESSION_TARGET_PREFIX, () => setStand(null));
   const source = stand ?? project;
-  const [sets, setSets] = useState<MockupSetSummary[] | null>(null);
-  const [error, setError] = useState("");
+  const { sets, error, cachedAt } = useMockupSets(source);
   const [open, setOpen] = useState<string | null>(null);
-  /** K10: gesetzt, wenn der Service Worker die gespeicherte Liste liefert. */
-  const [cachedAt, setCachedAt] = useState<string | null>(null);
-
-  useEffect(() => {
-    let alive = true;
-    mockupsFrame.api
-      .projects()
-      .then((r) => alive && setProjects(r.projects.map((p) => ({ name: p.name, path: p.path }))))
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    setStand(null);
-    setWorktrees([]);
-    if (!project || project.startsWith(SESSION_TARGET_PREFIX)) return;
-    let alive = true;
-    mockupsFrame.api
-      .mockupWorktrees(project)
-      .then((r) => alive && setWorktrees(r.worktrees))
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, [project]);
-
-  useEffect(() => {
-    if (!source) return;
-    let alive = true;
-    const load = (): void => {
-      mockupsFrame.api
-        .mockups(mockupTarget(source))
-        .then((r) => {
-          if (!alive) return;
-          setSets(r.data.sets);
-          setCachedAt(r.cachedAt);
-          setError("");
-        })
-        .catch((e: unknown) => alive && setError(message(e)));
-    };
-    setSets(null);
-    setError("");
-    load();
-    const timer = setInterval(() => document.visibilityState === "visible" && load(), REFRESH_MS);
-    return () => {
-      alive = false;
-      clearInterval(timer);
-    };
-  }, [source]);
 
   const choose = (path: string | null): void => {
     setProject(path);

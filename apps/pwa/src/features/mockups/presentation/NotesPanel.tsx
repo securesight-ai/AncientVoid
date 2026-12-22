@@ -3,7 +3,7 @@ import type { MockupScreen } from "@ancientvoid/contracts";
 import { useMockupsFrame } from "../application/frame-context.ts";
 import { addNote, notesPrompt } from "../domain/model.ts";
 import type { MockupNote } from "../domain/model.ts";
-import { message } from "./message.ts";
+import { message } from "../application/message.ts";
 import { tMockups } from "../i18n.ts";
 
 /** Anmerkungen sammeln, Vorschau des Sendetextes zeigen, an die verknüpfte Session schicken. */

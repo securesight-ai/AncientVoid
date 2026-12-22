@@ -1,7 +1,9 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import type { LoopInfo, SteerInput } from "@ancientvoid/contracts";
+import type { SteerInput } from "@ancientvoid/contracts";
 import { Button, ConfirmDialog } from "../../../shared/ui/index.ts";
+import { useLoopInfo } from "../application/use-loop-list.ts";
+import { steerLoop } from "../application/use-loop-session.ts";
 import type { LoopSessionApi, LoopsClient } from "../application/ports.ts";
 import { loopLiveText, loopPaused, type LoopView } from "../domain/loop-view.ts";
 import { FactoryBlock } from "./FactoryBlock.tsx";
@@ -55,17 +57,7 @@ export function LoopPanel({
   hostId?: string | null;
 }) {
   const loopId = adapter.replace(/^loop:/, "");
-  const [info, setInfo] = useState<LoopInfo | null>(null);
-  useEffect(() => {
-    let live = true;
-    client
-      .loops()
-      .then((all) => live && setInfo(all.find((l) => l.id === loopId) ?? null))
-      .catch(() => undefined);
-    return () => {
-      live = false;
-    };
-  }, [client, loopId]);
+  const info = useLoopInfo(client, loopId);
 
   const caps = info?.capabilities ?? null;
   // Bestätigungs-Modal statt Browser-confirm(): die ausstehende Aktion wartet
@@ -73,7 +65,7 @@ export function LoopPanel({
   const [ask, setAsk] = useState<{ body: string; title: string; run: () => void } | null>(null);
   const send = async (input: SteerInput) => {
     try {
-      const ack = await api.steer(sessionId, input);
+      const ack = await steerLoop(api, sessionId, input);
       if (!ack.ok) onError(ack.detail ?? "Der Loop hat den Befehl abgelehnt.");
     } catch (err) {
       onError(err instanceof Error ? err.message : "Befehl fehlgeschlagen.");

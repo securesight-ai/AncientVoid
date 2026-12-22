@@ -1,5 +1,5 @@
-import { useMemo, useState } from "preact/hooks";
-import { useSearchFrame } from "../application/frame-context.ts";
+import { useState } from "preact/hooks";
+import { useSearchClient } from "../application/use-search-client.ts";
 import { useSearch } from "../application/use-search.ts";
 import { DocOverview } from "./DocOverview.tsx";
 import { DocViewer } from "./DocViewer.tsx";
@@ -17,8 +17,7 @@ export function SearchPane({
   hostId: string | null;
   onJumpToSeq?: (seq: number) => void;
 }) {
-  const searchFrame = useSearchFrame();
-  const api = useMemo(() => searchFrame.api.forHost(hostId), [hostId]);
+  const api = useSearchClient(hostId);
   const search = useSearch(api, project);
   const [viewing, setViewing] = useState<DocTarget | null>(null);
   return (

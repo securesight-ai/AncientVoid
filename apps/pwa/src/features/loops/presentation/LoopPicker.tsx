@@ -1,6 +1,7 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { LoopInfo, LoopSpec } from "@ancientvoid/contracts";
+import { useLoopList } from "../application/use-loop-list.ts";
 import type { LoopPickerApi } from "../application/ports.ts";
 import { defaultLoopSpec, isOnboarding, onboardProjectDefaults, onboardSelectDefaults, type OnboardDraft } from "../domain/loop-form.ts";
 import { ModelSelect } from "./ModelSelect.tsx";
@@ -50,20 +51,9 @@ export function LoopPicker({
   /** ADR-0140: nimmt der Adapter ein Modell beim Start? Sonst zeigt der Loop kein Modell-Feld. */
   modelChoice?: (adapterId: string) => boolean;
 }) {
-  const [loops, setLoops] = useState<LoopInfo[] | null>(null);
+  const loops = useLoopList(api, reload);
   // Hat der Nutzer selbst gewählt (auch „kein Loop“), schlägt die Erinnerung nicht mehr zu.
   const touched = useRef(false);
-  useEffect(() => {
-    let live = true;
-    api
-      .loops()
-      // Ältere Hubs kennen die Route nicht: dann gibt es die Zeile schlicht nicht.
-      .then((l) => live && setLoops(l))
-      .catch(() => live && setLoops([]));
-    return () => {
-      live = false;
-    };
-  }, [api, reload]);
   useEffect(() => {
     if (!loops || touched.current || !initial) return;
     const found = loops.find((l) => l.id === initial.id);
