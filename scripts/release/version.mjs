@@ -9,7 +9,8 @@
 // siehe test „Wächter vor 1.0“ — bei Abweichung hier und im Test ändern).
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { pathToFileURL } from "node:url";
+import { dirname, join } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 /** docs/commit-notation.md; dieselbe Form wie apps/hub/.../notation.ts (Gleichheit prüft ein Test). */
 const NOTATION_RE = /^([.@^!]) ([FBrdteam]) ([a-z0-9][a-z0-9/._-]*): (.+)$/;
@@ -91,7 +92,7 @@ export function applyOverrides(commits, overrides) {
 
 export function readRange(base) {
   let overrides = {};
-  try { overrides = JSON.parse(readFileSync(new URL("./notation-overrides.json", import.meta.url), "utf8")); } catch { /* keine Datei: keine Korrekturen */ }
+  try { overrides = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "notation-overrides.json"), "utf8")); } catch { /* keine Datei: keine Korrekturen */ }
   const commits = applyOverrides(git("log", "--first-parent", "--format=%H%x1f%s", `${base}..HEAD`).split("\n").filter(Boolean).map((l) => { const [sha, subject] = l.split("\x1f"); return { sha, subject }; }), overrides);
   return { commits, guards: guardChanges(base) };
 }
