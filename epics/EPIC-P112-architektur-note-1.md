@@ -808,7 +808,7 @@ weg). Die Zahlen beziehen sich auf `653b8c2fc`. Ein PR je Zeile, ein Feature je 
 - [ ] **T112.132** `prompts`: `process.env` zweimal in `application/enhance-cli.ts`. Umgebung als Pflichtfeld, als Parameter bis zu den Einmal-Läufen. → AC-P112-14
 - [ ] **T112.133** `workspace`: `process.env` in `application/main-sync-git.ts` und `workspace-services.ts`. Umgebung als Pflichtfeld der Feature-Deps. → AC-P112-14
 - [ ] **T112.134** `HubAppDeps`: 25 von 66 Feldern sind optional. Die acht nie gesetzten fallen weg, die in der Produktion immer gesetzten werden Pflicht; der Test-Builder liefert ihre Werte. Verhalten unverändert. → AC-P112-14
-- [ ] **T112.135** `team`: `team-pairing-service.ts` (fährt die Kopplung zweier Hubs) nach `application/`, die Pin-Datei nach `infrastructure/`. → AC-P112-14
+- [x] **T112.135** `team`: `team-pairing-service.ts` (fährt die Kopplung zweier Hubs) nach `application/`, die Pin-Datei nach `infrastructure/`. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1603 @4204fbf3e7509c9da8047b1293e8cda530031321
 - [ ] **T112.136** `reviews`: `validate.ts` (prüft Anker) nach `domain/`; der Modul-Cache `diffCache` aus `reviews.routes.ts` nach `application/`. → AC-P112-14
 - [ ] **T112.137** `automations`: `automations-service.ts` und `external-jobs.ts` nach `application/`, Regeln für Fehlertext und Status nach `domain/`. → AC-P112-14
 - [ ] **T112.138** `statistics`: `statistics.service.ts` nach `application/`; Sessions und Uhr kommen als Port. → AC-P112-14
