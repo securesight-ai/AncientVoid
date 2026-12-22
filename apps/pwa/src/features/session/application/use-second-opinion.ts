@@ -3,7 +3,7 @@
  * über dem beobachtbaren Stand je Session (Hafen `secondOpinionStand`). Offline bleibt der letzte Stand mit
  * Zeitstempel stehen (K10); ein Fehler wird sichtbar, nie still.
  */
-import { useMemo } from "preact/hooks";
+import { useMemo, useState } from "preact/hooks";
 import { useSyncExternalStore } from "preact/compat";
 import { useSessionApi } from "./use-session-api.ts";
 import type { SecondOpinionLinkDto, SecondOpinionMeta, SecondOpinionStand, SecondOpinionWunsch } from "../domain/second-opinion-dto.ts";
@@ -26,7 +26,7 @@ export function useSecondOpinionLinks(sessionId: string | undefined): readonly S
 }
 
 /** Zeitpunkt, Fehler und Zähler des letzten Stands derselben Quelle. */
-export function useSecondOpinionMeta(sessionId: string | undefined): SecondOpinionMeta {
+function useSecondOpinionMeta(sessionId: string | undefined): SecondOpinionMeta {
   const stand = useStand(sessionId);
   return useSyncExternalStore(stand.subscribe, stand.getMeta, stand.getMeta);
 }
@@ -36,20 +36,44 @@ function useStand(sessionId: string | undefined): SecondOpinionStand {
   return useMemo(() => (sessionId === undefined ? OHNE : api.secondOpinionStand(sessionId)), [api, sessionId]);
 }
 
-/** Die Aufrufe des Zweitmeinungs-Dialogs: Ziele, Modelle, Vorschau, Versand und das Nachlesen des Stands. */
-export function useSecondOpinionCalls() {
+/**
+ * Die Karte einer Zweitmeinung: der Auftrag und der Stand der Quelle, das Abbrechen (nur dieser Auftrag, danach
+ * wird der Stand neu gelesen) und das Lesen des Ergebnisses — Text über den Blob-Weg der Quelle, nie gerendert.
+ */
+export function useSecondOpinionCard(sessionId: string, requestId: string) {
   const api = useSessionApi();
-  return useMemo(() => ({
-    adapters: () => api.adapters(),
-    models: (adapterId: string) => api.adapterModels(adapterId),
-    preview: (sessionId: string, wunsch: SecondOpinionWunsch) => api.secondOpinionPreview(sessionId, wunsch),
-    send: (sessionId: string, body: SecondOpinionWunsch & { consent: string }) => api.secondOpinionSend(sessionId, body),
-    refresh: (sessionId: string) => api.secondOpinionStand(sessionId).refresh(),
-    /** Einen Auftrag abbrechen und danach den Stand der Quelle neu lesen. */
-    abort: async (sessionId: string, requestId: string) => {
+  const link = useSecondOpinionLinks(sessionId).find((l) => l.requestId === requestId);
+  const meta = useSecondOpinionMeta(sessionId);
+  const [busy, setBusy] = useState(false);
+  const [show, setShow] = useState<"" | "open" | "loading">("");
+  const [text, setText] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const abort = async (): Promise<void> => {
+    setBusy(true);
+    setError(null);
+    try {
       await api.secondOpinionAbort(sessionId, requestId);
       void api.secondOpinionStand(sessionId).refresh();
-    },
-    readBlob: (sessionId: string, blobRef: string) => api.eventBlob(sessionId, blobRef),
-  }), [api]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** Das Ergebnis lesen oder wieder zuklappen: Text der Antwort — was das Ziel schreibt, ist Daten. */
+  const toggleResult = async (): Promise<void> => {
+    if (show === "open") return setShow("");
+    setShow("loading");
+    try {
+      setText(await api.eventBlob(sessionId, link?.result?.blobRef ?? ""));
+      setShow("open");
+    } catch (err) {
+      setShow("");
+      setError(err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  return { link, meta, busy, show, text, error, abort, toggleResult };
 }

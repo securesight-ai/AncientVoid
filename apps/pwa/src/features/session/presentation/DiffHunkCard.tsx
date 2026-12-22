@@ -1,6 +1,6 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { useMemo, useState } from "preact/hooks";
-import { useOwnSessionActions } from "../application/use-session-actions.ts";
+import { useMemo } from "preact/hooks";
+import { useHunkExpand } from "../application/use-hunk-expand.ts";
 import { type DiffHunk } from "../domain/diff-dto.ts";
 import { isOneSided, mapHunkLines, pairHunkLines, type MappedDiffLine } from "../domain/diff-lines.ts";
 import { wordDiff, wordMarksFor, type WordSeg } from "../domain/word-diff.ts";
@@ -52,9 +52,7 @@ export function HunkCard({
   commit?: string;
   review?: ReviewHooks;
 }) {
-  const actions = useOwnSessionActions();
-  const [expanded, setExpanded] = useState<DiffHunk | null>(null);
-  const [loading, setLoading] = useState(false);
+  const { expanded, loading, expand: onExpand } = useHunkExpand(sessionId, path, commit, index);
   const active = expanded ?? hunk;
   const rows = useMemo(() => pairHunkLines(active.body), [active.body]);
   const oneSided = useMemo(() => isOneSided(rows), [rows]);
@@ -62,18 +60,6 @@ export function HunkCard({
   // Kleine Aenderungen (eine Zahl, ein Wort) werden wortweise markiert statt zwei ganze
   // Zeilen rot/gruen — wo die Paartechnik nichts erklaert, bleibt die Zeilendarstellung.
   const marks = useMemo(() => wordMarksFor(mapped), [mapped]);
-
-  const onExpand = async () => {
-    setLoading(true);
-    try {
-      const full = await actions.loadHunk(sessionId, path, commit, index);
-      if (full) setExpanded(full);
-    } catch {
-      // stays collapsed — a failed expand is a no-op, not a crash
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const isPicked = (line: MappedDiffLine): boolean => {
     if (!review?.picked || review.picked.path !== path || review.picked.commit !== commit) return false;

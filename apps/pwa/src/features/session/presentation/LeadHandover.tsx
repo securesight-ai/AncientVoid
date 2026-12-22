@@ -1,23 +1,13 @@
-import { useEffect, useRef, useState } from "preact/hooks";
 import { createPortal } from "preact/compat";
-import type { LeadTarget } from "@ancientvoid/contracts";
 import { t } from "../../../shared/i18n/index.ts";
 import { Button, Sheet } from "../../../shared/ui/index.ts";
-import { leadOrderId } from "../application/lead-order-id.ts";
-import { useOnline } from "../application/use-online.ts";
-import { type LeadHandoverApi, useLeadHandoverCalls } from "../application/use-handover-calls.ts";
-import { type AdapterInfo } from "../domain/hub-dto.ts";
-import { leadChain } from "../domain/lead.ts";
+import { type LeadHandoverApi, type LeadHandoverSource, useLeadHandoverForm } from "../application/use-lead-handover.ts";
 import { type SessionRecord } from "../domain/session-dto.ts";
 import { tSession } from "../i18n.ts";
 import { useSessionFrame } from "../application/frame-context.ts";
 
 
-const text = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const titel = (s: SessionRecord) => s.focus?.text ?? s.title ?? s.adapter;
-
-/** Was „Hier weiterarbeiten“ von der Quelle liest — die Übersicht reicht ihre Session-Sicht durch (kein Feature→Feature-Import). */
-type LeadHandoverSource = Pick<SessionRecord, "id" | "adapter" | "hostId">;
 
 /**
  * EPIC-P117 T117.15 (ADR-0155 §4): „Hier weiterarbeiten“ aus dem Kartenmenü — dasselbe zentrierte Modal
@@ -44,75 +34,8 @@ export function LeadHandoverModal({ session, onClose, onMoved }: { session: Lead
 }
 
 function LeadHandoverForm({ session, api, onCancel, onMoved }: { session: LeadHandoverSource; api: LeadHandoverApi; onCancel: () => void; onMoved: (targetId: string) => void }) {
-  const calls = useLeadHandoverCalls(api);
-  const [kind, setKind] = useState<"new" | "existing">("new");
-  const [adapters, setAdapters] = useState<AdapterInfo[]>([]);
-  const [adapter, setAdapter] = useState(session.adapter);
-  const [model, setModel] = useState("");
-  const [models, setModels] = useState<{ id: string }[]>([]);
-  const [linked, setLinked] = useState<SessionRecord[]>([]);
-  const [existing, setExisting] = useState("");
-  const [prompt, setPrompt] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const online = useOnline();
-  // Die Auftrags-ID gehört zum Inhalt: derselbe Inhalt nach einem abgebrochenen Versuch ist derselbe
-  // Auftrag (der Hub meldet den bekannten Stand), anderer Inhalt braucht eine neue ID (ADR-0155 §1).
-  const sent = useRef<{ content: string; id: string } | null>(null);
-
-  // Ein Netzfehler wäre keine Aussage: ohne Verbindung lädt das Formular nichts, online lädt es nach. Ein leerer
-  // Übergabetext bekommt dann den Stand des Hubs, eigener Text bleibt.
-  useEffect(() => {
-    let alive = true;
-    if (!online) return;
-    setError(null);
-    calls.adapters()
-      .then((all) => {
-        if (!alive) return;
-        setAdapters(all);
-        if (!all.some((a) => a.id === session.adapter) && all[0]) setAdapter(all[0].id);
-      })
-      .catch((e: unknown) => alive && setError(text(e)));
-    calls.draft(session.id).then((d) => alive && setPrompt((vorher) => vorher || d.prompt)).catch((e: unknown) => alive && setError(text(e)));
-    calls.sessions()
-      .then((all) => {
-        if (!alive) return;
-        const chain = leadChain(session.id, all);
-        setLinked(all.filter((s) => s.id !== session.id && chain.has(s.id) && !s.archived));
-      })
-      .catch((e: unknown) => alive && setError(text(e)));
-    return () => {
-      alive = false;
-    };
-  }, [calls, session.id, session.adapter, online]);
-
-  const canPickModel = adapters.find((a) => a.id === adapter)?.capabilities.features.modelChoice === "start";
-  useEffect(() => {
-    if (!adapter || !canPickModel || !online) return;
-    let alive = true;
-    calls.models(adapter).then((r) => alive && setModels(r.models ?? [])).catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, [calls, adapter, canPickModel, online]);
-
-  const ready = prompt.trim().length > 0 && (kind === "new" ? adapter !== "" : existing !== "");
-  const go = async () => {
-    if (!online) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const target: LeadTarget =
-        kind === "new" ? { kind: "new", adapter, model: canPickModel && model ? model : null } : { kind: "existing", sessionId: existing };
-      const content = JSON.stringify([target, prompt]);
-      if (sent.current?.content !== content) sent.current = { content, id: leadOrderId() };
-      const outcome = await calls.handoverLead(session.id, { requestId: sent.current.id, target, prompt });
-      onMoved(outcome.to);
-    } catch (e) {
-      setError(text(e));
-      setBusy(false);
-    }
-  };
+  const { kind, setKind, adapters, adapter, pickAdapter, model, setModel, models, canPickModel, linked, existing, setExisting, prompt, setPrompt, busy, error, online, ready, go } =
+    useLeadHandoverForm(api, session, onMoved);
 
   return (
     <div class="lead-form">
@@ -133,11 +56,7 @@ function LeadHandoverForm({ session, api, onCancel, onMoved }: { session: LeadHa
             {tSession("session.target_provider")}
             <select
               value={adapter}
-              onChange={(e) => {
-                setAdapter((e.target as HTMLSelectElement).value);
-                setModel("");
-                setModels([]);
-              }}
+              onChange={(e) => pickAdapter((e.target as HTMLSelectElement).value)}
               aria-label={tSession("session.target_provider")}
             >
               {adapters.map((a) => (

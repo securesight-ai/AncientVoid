@@ -1,7 +1,6 @@
-import { useState } from "preact/hooks";
 import { fmtTime } from "../../../shared/i18n/format.ts";
 import { secondOpinionOpen, type SecondOpinionLinkDto, type SecondOpinionState } from "../domain/second-opinion-dto.ts";
-import { useSecondOpinionCalls, useSecondOpinionLinks, useSecondOpinionMeta } from "../application/use-second-opinion.ts";
+import { useSecondOpinionCard } from "../application/use-second-opinion.ts";
 import { useOnline } from "../application/use-online.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { tSession } from "../i18n.ts";
@@ -13,41 +12,10 @@ import { tSession } from "../i18n.ts";
  * nie eine Anweisung, deshalb ohne Markdown. Offline steht der letzte Stand mit Zeitstempel (K10).
  */
 export function SecondOpinionCard({ sessionId, requestId }: { sessionId: string; requestId: string }) {
-  const calls = useSecondOpinionCalls();
   const online = useOnline();
-  const link = useSecondOpinionLinks(sessionId).find((l) => l.requestId === requestId);
-  const meta = useSecondOpinionMeta(sessionId);
-  const [busy, setBusy] = useState(false);
-  const [show, setShow] = useState<"" | "open" | "loading">("");
-  const [text, setText] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { link, meta, busy, show, text, error, abort, toggleResult } = useSecondOpinionCard(sessionId, requestId);
   if (!link) return null;
-
   const offen = secondOpinionOpen(link);
-  const abort = async (): Promise<void> => {
-    setBusy(true);
-    setError(null);
-    try {
-      await calls.abort(sessionId, requestId);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  /** Das Ergebnis lesen: Text der Antwort, nicht gerendert — was das Ziel schreibt, ist Daten. */
-  const lesen = async (): Promise<void> => {
-    if (show === "open") return setShow("");
-    setShow("loading");
-    try {
-      setText(await calls.readBlob(sessionId, link.result?.blobRef ?? ""));
-      setShow("open");
-    } catch (err) {
-      setShow("");
-      setError(err instanceof Error ? err.message : String(err));
-    }
-  };
 
   return (
     <div class="second-opinion-card" data-testid="second-opinion-card" data-state={link.state} data-request={requestId}>
@@ -78,7 +46,7 @@ export function SecondOpinionCard({ sessionId, requestId }: { sessionId: string;
         </Button>
       )}
       {link.state === "fertig" && link.result?.blobRef && (
-        <Button disabled={show === "loading"} onClick={() => void lesen()} title={tSession("session.so_result_hint")}>
+        <Button disabled={show === "loading"} onClick={() => void toggleResult()} title={tSession("session.so_result_hint")}>
           {show === "loading" ? tSession("session.so_result_loading") : show === "open" ? tSession("session.so_result_hide") : tSession("session.so_result_read")}
         </Button>
       )}

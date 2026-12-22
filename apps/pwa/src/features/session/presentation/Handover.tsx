@@ -1,11 +1,10 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { useEffect, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
 import { createPortal } from "preact/compat";
-import { type AdapterInfo } from "../domain/hub-dto.ts";
 import { type SessionRecord } from "../domain/session-dto.ts";
-import { type HandoverApi, useHandoverCalls } from "../application/use-handover-calls.ts";
+import { type HandoverApi, type HandoverSource, useHandoverForm, useHandoverRepair } from "../application/use-handover.ts";
 
-export type { HandoverApi };
+export type { HandoverApi, HandoverSource };
 import { HANDOVER_CATEGORIES, type ProviderFailure } from "../domain/handover.ts";
 import { Button, Sheet } from "../../../shared/ui/index.ts";
 import { tSession } from "../i18n.ts";
@@ -16,24 +15,9 @@ import { tSession } from "../i18n.ts";
  * text the next agent starts from is shown, editable, before anything starts.
  */
 export function HandoverBar({ failure, session, api, onHandedOver, onRepaired }: { failure: ProviderFailure; session: SessionRecord; api: HandoverApi; onHandedOver: (created: SessionRecord) => void; onRepaired: () => Promise<void> }) {
-  const calls = useHandoverCalls(api);
   const [open, setOpen] = useState(false);
-  const [repairing, setRepairing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { repairing, error, repair } = useHandoverRepair(api, session.id, onRepaired);
   if (!HANDOVER_CATEGORIES.has(failure.category)) return null;
-  const repair = async () => {
-    setRepairing(true);
-    setError(null);
-    try {
-      const ack = await calls.repair(session.id);
-      if (!ack.ok) throw new Error(ack.detail ?? tSession("session.repair_failed"));
-      await onRepaired();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setRepairing(false);
-    }
-  };
   return (
     <div class="handover-bar" role="alert">
       <div >
@@ -55,9 +39,6 @@ export function HandoverBar({ failure, session, api, onHandedOver, onRepaired }:
     </div>
   );
 }
-
-/** Was die Übergabe von der Quelle liest — die Übersicht reicht ihre Session-Sicht durch (kein Feature→Feature-Import). */
-export type HandoverSource = Pick<SessionRecord, "id" | "adapter" | "project">;
 
 /**
  * Übergabe aus der Übersichtskarte (ADR-0039): dasselbe zentrierte Modal wie
@@ -87,66 +68,7 @@ export function HandoverModal({ session, api, onClose, onHandedOver }: { session
 }
 
 export function HandoverForm({ session, api, onCancel, onHandedOver }: { session: HandoverSource; api: HandoverApi; onCancel: () => void; onHandedOver: (created: SessionRecord) => void }) {
-  const calls = useHandoverCalls(api);
-  const [adapters, setAdapters] = useState<AdapterInfo[]>([]);
-  const [target, setTarget] = useState("");
-  const [model, setModel] = useState("");
-  const [models, setModels] = useState<{ id: string }[]>([]);
-  const [prompt, setPrompt] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [tightening, setTightening] = useState(false);
-  // Der Text vor dem Straffen — „Rückgängig“ stellt ihn wieder her.
-  const [beforeTighten, setBeforeTighten] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    let alive = true;
-    calls.adapters().then((all) => alive && setAdapters(all.filter((a) => a.id !== session.adapter && a.capabilities.features.followUp !== undefined))).catch(() => undefined);
-    calls.draft(session.id).then((d) => alive && setPrompt(d.prompt)).catch((e) => alive && setError(String(e instanceof Error ? e.message : e)));
-    return () => {
-      alive = false;
-    };
-  }, [calls, session.id, session.adapter]);
-
-  const chosen = adapters.find((a) => a.id === target);
-  const canPickModel = chosen?.capabilities.features.modelChoice === "start";
-  useEffect(() => {
-    setModel("");
-    setModels([]);
-    if (!target || !canPickModel) return;
-    let alive = true;
-    calls.models(target).then((r) => alive && setModels(r.models ?? [])).catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, [calls, target, canPickModel]);
-
-  // Optional und nur auf Klick: das Ziel-Modell formuliert den Text neu. Der Text geht dafür an dieses Ziel
-  // (ADR-0039: ohnehin das, was es als erste Eingabe bekäme); die Schwärzung von Schlüsseln lief schon im Entwurf.
-  const tighten = async () => {
-    setTightening(true);
-    setError(null);
-    try {
-      const result = await calls.enhance(target, session.project, prompt);
-      setBeforeTighten(prompt);
-      setPrompt(result.enhanced.slice(0, 3500));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : tSession("session.tighten_failed"));
-    } finally {
-      setTightening(false);
-    }
-  };
-
-  const go = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      onHandedOver(await calls.handover(session.id, { adapter: target, ...(canPickModel && model ? { model } : {}), prompt }));
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-      setBusy(false);
-    }
-  };
+  const { adapters, target, setTarget, model, setModel, models, canPickModel, prompt, setPrompt, busy, tightening, canUndo, error, tighten, undoTighten, go } = useHandoverForm(api, session, onHandedOver);
 
   return (
     <div class="handover-form">
@@ -183,8 +105,8 @@ export function HandoverForm({ session, api, onCancel, onHandedOver }: { session
         <Button  disabled={busy || tightening || !target || !prompt.trim()} onClick={() => void tighten()} title={target ? tSession("session.text_goes_to", { "target": target }) : tSession("session.choose_target_first")} class={tightening ? "busy" : undefined}>
           {tightening ? tSession("session.formulating") : tSession("session.tighten_with_model")}
         </Button>
-        {beforeTighten !== null && (
-          <Button onClick={() => { setPrompt(beforeTighten); setBeforeTighten(null); }}>
+        {canUndo && (
+          <Button onClick={undoTighten}>
             {t("session.undo")}
           </Button>
         )}

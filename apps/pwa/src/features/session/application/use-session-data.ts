@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import type { ApprovalRequest } from "../domain/hub-dto.ts";
-import type { DiffHunk } from "../domain/diff-dto.ts";
 import type { SessionAwareApi } from "./ports.ts";
 import { useSessionApi } from "./use-session-api.ts";
 
@@ -82,27 +81,4 @@ export function useToolImageUrl(target: string, path: string, nachLaden: (() => 
     };
   }, [api, target, path]);
   return { url, fehler };
-}
-
-/** Einzelaufrufe der Sitzungsansicht, die keinen eigenen Ladezustand haben. */
-export function useSessionActions(
-  api: Pick<SessionAwareApi, "sessionDiffHunk" | "requestBudgetTopUp" | "applyToProject" | "handoverReclaim" | "steer">,
-) {
-  return useMemo(() => ({
-    /** Den vollen Hunk nachladen; `undefined`, wenn er fehlt. */
-    loadHunk: async (sessionId: string, path: string, commit: string | undefined, index: number): Promise<DiffHunk | undefined> =>
-      (await api.sessionDiffHunk(sessionId, path, commit)).hunks[index],
-    requestBudgetTopUp: (sessionId: string, usd: number) => api.requestBudgetTopUp(sessionId, usd),
-    applyToProject: (sessionId: string) => api.applyToProject(sessionId),
-    reclaimLead: (sessionId: string) => api.handoverReclaim(sessionId),
-    configure: (sessionId: string, patch: { model?: string; permissionMode?: string }) =>
-      api.steer(sessionId, { kind: "configure", ...patch }),
-  }), [api]);
-}
-
-export const useOwnSessionActions = () => useSessionActions(useSessionApi());
-
-/** Das Aufwärmen eines lokalen Modells (`av-evo/…`): der Antwortstrom kommt als `Response`, `null` heißt „nicht lokal“. */
-export function useWarmEvo(api: Pick<SessionAwareApi, "warmEvo">) {
-  return useMemo(() => (model: string, signal: AbortSignal) => api.warmEvo(model, signal), [api]);
 }

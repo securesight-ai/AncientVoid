@@ -4,6 +4,7 @@ import type { SessionInterruptionReason } from "@ancientvoid/contracts";
 import { useState } from "preact/hooks";
 import { type NormalizedEvent } from "../../../shared/session/ws.ts";
 import { Button } from "../../../shared/ui/index.ts";
+import { useBusyAction } from "../application/use-busy-action.ts";
 import { tSession } from "../i18n.ts";
 
 const REASONS: Record<SessionInterruptionReason, string> = {
@@ -55,8 +56,7 @@ export function InterruptedBanner({ events, since, nativeResume, onResume, onArc
   autoResumeOnLimit?: boolean;
   onAutoResumeLimit?: (on: boolean) => Promise<void>;
 }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { busy, error, run: act } = useBusyAction();
   const event = [...events].reverse().find(e => e.payload.kind === "session.interrupted");
   const boundary = [...events].reverse().find(e => e.payload.kind === "session.prompt")?.seq ?? 0;
   const blocked = [...events].reverse().find(e => e.seq > boundary && (e.payload.kind === "session.recovery_blocked" || e.payload.kind === "session.recovery_failed" || e.payload.kind === "session.resume_failed" || e.payload.kind === "session.start_failed" || e.payload.kind === "provider.error" || e.type === "error"));
@@ -66,12 +66,6 @@ export function InterruptedBanner({ events, since, nativeResume, onResume, onArc
   const at = typeof event?.payload.since === "string" ? event.payload.since : since;
   const isLimit = event?.payload.limit === true || (failed && limitFailure(events));
   const resumesAt = typeof event?.payload.resumesAt === "string" ? event.payload.resumesAt : blockedWindow(events);
-  const act = async (fn: () => Promise<void>) => {
-    setBusy(true);
-    setError(null);
-    try { await fn(); } catch (err) { setError(err instanceof Error ? err.message : String(err)); }
-    finally { setBusy(false); }
-  };
   return <section class="interrupted-banner" role="status" aria-label={failed ? tSession("session.needs_decision") : tSession("session.interrupted")}>
     <strong>{failed ? tSession("session.needs_an_decision") : tSession("session.interrupted")}</strong>
     {blocked && <p>{String(blocked.payload.detail ?? blocked.payload.reason ?? blocked.payload.error ?? blocked.summary)}</p>}

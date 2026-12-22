@@ -38,3 +38,17 @@ export function withBlobPayload(event: SessionEvent, raw: string): SessionEvent 
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) return event;
   return { ...event, payload: payload as Record<string, unknown> };
 }
+
+/** Der volle Text eines Ereignisses: `text`, `output` oder `error` der Nutzdaten, sonst die Nutzdaten als JSON. */
+export function eventDetail(event: SessionEvent): string {
+  const payload = event.payload;
+  for (const key of ["text", "output", "error"] as const) {
+    const value = payload[key];
+    if (typeof value === "string" && value.length > 0) return value;
+  }
+  try {
+    return JSON.stringify(payload, null, 2);
+  } catch {
+    return event.summary;
+  }
+}

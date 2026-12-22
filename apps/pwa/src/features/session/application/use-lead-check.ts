@@ -1,5 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import type { LeadView } from "../domain/lead.ts";
+import { useBusyAction } from "./use-busy-action.ts";
 import { useOnline } from "./use-online.ts";
 import type { SessionAwareApi } from "./ports.ts";
 
@@ -30,4 +31,11 @@ export function useLeadMissing(lead: LeadView, api: Pick<SessionAwareApi, "sessi
     };
   }, [api, target, online]);
   return missing;
+}
+
+/** „Führung zurückholen“ (ADR-0155 §4): `busy` während des Aufrufs, ein Fehlschlag steht als Text da. */
+export function useLeadReclaim(api: Pick<SessionAwareApi, "handoverReclaim">, sessionId: string) {
+  const { busy, error, run } = useBusyAction();
+  const reclaim = (): Promise<boolean> => run(() => api.handoverReclaim(sessionId));
+  return { busy, error, reclaim };
 }

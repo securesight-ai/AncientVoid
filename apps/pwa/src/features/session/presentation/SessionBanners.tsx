@@ -71,7 +71,7 @@ export function SessionBanners() {
           nativeResume={adapterResume?.hub === true}
           autoResumeOnLimit={record.autoResumeOnLimit === true}
           onAutoResumeLimit={setAutoResumeOnLimit}
-          onStop={async () => { await stop(); }}
+          onStop={stop}
           onHandover={() => setRecoveryHandover(true)}
           onResume={resumeSession}
           onArchive={archiveAndLeave}
