@@ -4,7 +4,8 @@ import type { FileMeta } from "@ancientvoid/contracts";
 import { Button, Chip, EmptyState } from "../../../shared/ui/index.ts";
 import type { FilesApi } from "../application/ports.ts";
 import { BLOB_MAX_BYTES, HEX_PAGE_BYTES, formatBytes } from "../domain/files-model.ts";
-import { downloadFile, useRawUrl } from "../application/use-file-loaders.ts";
+import { useRawUrl } from "../application/use-file-loaders.ts";
+import { useDownload } from "../application/use-download.ts";
 import { useHexPage } from "../application/use-source-pages.ts";
 import { tFiles } from "../i18n.ts";
 
@@ -83,20 +84,10 @@ export function MediaPreview({ api, target, meta, onUnplayable }: { api: FilesAp
 }
 
 export function DownloadButton({ api, target, meta, name }: { api: FilesApi; target: string; meta: FileMeta; name: string }) {
-  const [busy, setBusy] = useState(false);
+  const { busy, download } = useDownload(api, target, meta, name);
   if (meta.bytes > BLOB_MAX_BYTES * 4) return <span class="dim" title={tFiles("files.too_big_hex")}>{tFiles("files.no_download")}</span>;
   return (
-    <Chip
-      disabled={busy}
-      onClick={async () => {
-        setBusy(true);
-        try {
-          await downloadFile(api, target, meta, name);
-        } finally {
-          setBusy(false);
-        }
-      }}
-    >
+    <Chip disabled={busy} onClick={download}>
       {tFiles("files.download")}
     </Chip>
   );
