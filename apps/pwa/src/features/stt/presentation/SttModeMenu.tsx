@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useSttFrame } from "../application/frame-context.ts";
 import { grund, modusHinweis, waehlePfad, type SttFaehigkeiten, type SttModus } from "../application/mode.ts";
+import { useSttSource } from "../application/use-stt-source.ts";
 import { tStt } from "../i18n.ts";
 
 /**
@@ -17,15 +18,8 @@ const OPTIONEN: { wert: SttModus; knopf: string; label: string }[] = [
 export function SttModeMenu({ onClose }: { onClose: () => void }) {
   const sttFrame = useSttFrame();
   const { engine, mode } = sttFrame;
-  const [modus, setModus] = useState<SttModus>(() => mode.liesstModus());
-  const [status, setStatus] = useState<{ available: boolean; engine?: string }>({ available: false });
+  const { modus, setModus, status } = useSttSource();
   const feld = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    void engine.sttStatus().then(setStatus);
-    const horcht = () => setModus(mode.liesstModus());
-    return mode.subscribeSttModus(horcht);
-  }, []);
 
   // Das Menue haengt am Mikro-Knopf: direkt ueber ihm (oder darunter, wenn nach oben
   // zu wenig Platz ist), seitlich eingeklemmt. Der Knopf wandert beim Seitenwechsel

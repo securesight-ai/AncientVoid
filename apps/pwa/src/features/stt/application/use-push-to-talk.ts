@@ -1,9 +1,9 @@
 import { sttLocale } from "../../../shared/i18n/index.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { useSttFrame } from "../application/frame-context.ts";
-import { type SttFrame } from "../application/frame.ts";
-import { grund as ablehnungsGrund, titelDesKnopfs, waehlePfad, type SttFaehigkeiten, type SttModus } from "../application/mode.ts";
-import type { ContinuousSttHandle, SttRecorder } from "../application/ports.ts";
+import { useSttFrame } from "./frame-context.ts";
+import { type SttFrame } from "./frame.ts";
+import { grund as ablehnungsGrund, titelDesKnopfs, waehlePfad, type SttFaehigkeiten, type SttModus } from "./mode.ts";
+import type { ContinuousSttHandle, SttRecorder } from "./ports.ts";
 import { tStt } from "../i18n.ts";
 
 /** BUG-0157: Wie lange das Feedback nach dem Aufnahmeende sichtbar bleibt, bevor die Blende ausblendet. */

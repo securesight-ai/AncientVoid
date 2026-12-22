@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { clampFabPos, fabBreakpoint, hasStoredFabPos, initialFabPos, isKeyboardResize, loadFabPos, onUiZoomChange, saveFabPos, stableFrame, uiZoom, type FabPos } from "./fab-position.ts";
 import { useFabClearance } from "./use-fab-clearance.ts";
 import { useSttFrame } from "../application/frame-context.ts";
-import { usePushToTalk } from "./use-push-to-talk.ts";
+import { usePushToTalk } from "../application/use-push-to-talk.ts";
 import { SttModeMenu } from "./SttModeMenu.tsx";
 import { tStt } from "../i18n.ts";
 
