@@ -1,28 +1,22 @@
 import type { DocSearchHit, HubSearchStatus, SessionTextHit } from "@ancientvoid/contracts";
+import { peerLabel } from "../domain/peer-label.ts";
+import type { PeerGetJson, PeerLike } from "./ports.ts";
 
 /**
  * Cross-Hub-Suche (2026-11-23): ein Begriff, der auf einem anderen Rechner des
  * Fleet gewachsen ist, ist auf diesem Hub nicht im Index — die Sitzung liegt in
- * dessen `dataDir`. Dieses Modul fragt die gekoppelten Hub-Rechner und fasst die
+ * dessen `dataDir`. Dieser Use Case fragt die gekoppelten Hub-Rechner und fasst die
  * Antwort ehrlich zusammen: ein nicht erreichbarer Rechner ist ein Ergebnis,
  * keine stille Lücke.
  *
  * Über die Fleet-Tür (`isFleetRoutable` lässt `/api/search` zu) läuft dafür das
  * bereits gespeicherte Peer-Token; neue Rechte entstehen nicht.
+ * EPIC-P112 T112.141: aus presentation/ hierher; HTTP hinter dem Port PeerGetJson.
  */
 
 /** Die Suche braucht antwortende Rechner, aber kein Warten auf tote: acht Sekunden
  * pro Peer, parallel, danach ist die Runde fertig. */
 const PEER_SEARCH_TIMEOUT_MS = 8_000;
-
-/** Ein GET gegen einen Peer-Hub (HTTP liegt in infrastructure, wird injiziert). */
-export type PeerGetJson = (peer: { url: string; token: string }, pathWithQuery: string, timeoutMs?: number) => Promise<{ status: number; json: unknown } | { status: number; json: null; note: string }>;
-
-export interface PeerLike {
-  hostId: string;
-  url: string;
-  token: string;
-}
 
 export interface FanOutOptions {
   getJson: PeerGetJson;
@@ -39,16 +33,6 @@ export interface FanOutResult {
   hubs: HubSearchStatus[];
   sessions: SessionTextHit[];
   docs: DocSearchHit[];
-}
-
-/** Rechnername aus der Peer-URL (`kaisgamingdesk.tail…ts.net`), weil die Zahl
- * `hostId` niemandem etwas sagt. */
-export function peerLabel(url: string): string {
-  try {
-    return new URL(url).hostname;
-  } catch {
-    return url;
-  }
 }
 
 export async function searchPeers(peers: readonly PeerLike[], opts: FanOutOptions): Promise<FanOutResult> {

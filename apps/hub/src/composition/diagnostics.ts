@@ -1,6 +1,6 @@
 /**
- * EPIC-P106 T106.43 / T106.57 / EPIC-P112 T112.43: verdrahtet `diagnostics`.
- * Der Arbeitsordner-Blick kommt aus der Hub-Fläche `code`; node:* hinter DiagnosticsIo.
+ * EPIC-P106 T106.43 / T106.57 / EPIC-P112 T112.43 / T112.129: verdrahtet `diagnostics`.
+ * Der Arbeitsordner-Blick kommt aus der Hub-Fläche `code`; node:* hinter DiagnosticsIo; process.env nur hier.
  */
 import { codeSurface } from "./code.ts";
 import type { DiagnosticsApi } from "../features/diagnostics/application/api.ts";
@@ -12,5 +12,6 @@ export function wireDiagnostics(db: TrustDb): DiagnosticsApi {
     code: { languageOf: codeSurface.languageOf, resolveFile: codeSurface.resolveFile },
     db,
     io: defaultDiagnosticsIo(),
+    env: process.env,
   });
 }

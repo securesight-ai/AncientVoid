@@ -9,7 +9,7 @@ import type { TerminalStream } from "../application/ports.ts";
 import { TerminalKeys } from "./TerminalKeys.tsx";
 import { TerminalSearch } from "./TerminalSearch.tsx";
 import { TerminalToolbar } from "./TerminalToolbar.tsx";
-import { useTerminalConnection } from "./use-terminal-connection.ts";
+import { useTerminalConnection } from "../application/use-terminal-connection.ts";
 import { useXterm } from "./use-xterm.ts";
 import { tTerminal } from "../i18n.ts";
 

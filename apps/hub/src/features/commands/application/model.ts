@@ -12,7 +12,8 @@ export interface PlannerModelConfig {
   url: string;
   model: string;
   apiKey?: string | undefined;
-  fetch?: typeof fetch;
+  /** Die Netzfunktion — gebunden in `composition/` (T112.150, N26), nie der globale `fetch`. */
+  fetch: typeof fetch;
   timeoutMs?: number;
 }
 
@@ -64,7 +65,7 @@ export async function askPlannerModel(cfg: PlannerModelConfig, text: string, ctx
   const timer = setTimeout(() => controller.abort(), cfg.timeoutMs ?? 12_000);
   try {
     const res = await tor.hintergrundAnfrage(cfg.model, cfg.url, "planer", "Befehl planen", () =>
-      (cfg.fetch ?? fetch)(`${cfg.url.replace(/\/$/, "")}/chat/completions`, {
+      cfg.fetch(`${cfg.url.replace(/\/$/, "")}/chat/completions`, {
         method: "POST",
         signal: controller.signal,
         headers: { "content-type": "application/json", ...(cfg.apiKey ? { authorization: `Bearer ${cfg.apiKey}` } : {}) },
@@ -90,4 +91,36 @@ export async function askPlannerModel(cfg: PlannerModelConfig, text: string, ctx
   } finally {
     clearTimeout(timer);
   }
+}
+
+const TRANSFORM_PROMPT: Record<(typeof TRANSFORMS)[number], string> = {
+  correct: "Korrigiere Rechtschreibung, Grammatik und Tippfehler. Ändere nichts am Inhalt oder Ton.",
+  shorten: "Kürze den Text deutlich, ohne Inhalt zu verlieren. Gleiche Sprache.",
+  translate_en: "Translate the text to English. Keep code, names and formatting.",
+  translate_de: "Übersetze den Text ins Deutsche. Code, Namen und Formatierung bleiben.",
+  improve: "Formuliere den Text klarer und präziser als Auftrag an einen Coding-Agenten. Gleiche Sprache, kein neuer Inhalt.",
+};
+
+/** T112.150: die Modell-Anfrage der Transform-Route — der Request liegt im Feature, die Route übersetzt nur. Wirft bei Fehler. */
+export async function transformText(cfg: PlannerModelConfig, transform: (typeof TRANSFORMS)[number], text: string, tor: ModellTor): Promise<string> {
+  const res = await tor.hintergrundAnfrage(cfg.model, cfg.url, "text", "Text umformulieren", () =>
+    cfg.fetch(`${cfg.url.replace(/\/$/, "")}/chat/completions`, {
+      method: "POST",
+      signal: AbortSignal.timeout(cfg.timeoutMs ?? 30_000),
+      headers: { "content-type": "application/json", ...(cfg.apiKey ? { authorization: `Bearer ${cfg.apiKey}` } : {}) },
+      body: JSON.stringify({
+        model: cfg.model,
+        temperature: 0.2,
+        max_tokens: 2000,
+        messages: [
+          { role: "system", content: `${TRANSFORM_PROMPT[transform]} Antworte nur mit dem neuen Text, ohne Einleitung.` },
+          { role: "user", content: text },
+        ],
+      }),
+    }));
+  if (!res.ok) throw new Error(`Modell ${res.status}`);
+  const out = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+  const result = (out.choices?.[0]?.message?.content ?? "").trim();
+  if (!result) throw new Error("leere Antwort");
+  return result;
 }
