@@ -43,10 +43,13 @@ export async function wireMedia(deps: MediaWiring): Promise<MediaJobs | undefine
     options: {
       dir: resolve(deps.dataDir, "media"),
       attachments: deps.attachments,
-      ...(deps.stt ? { stt: { url: deps.stt.url, timeoutMs: 15 * 60_000 } } : {}),
+      ...(deps.stt ? { stt: { url: deps.stt.url, fetch, timeoutMs: 15 * 60_000 } } : {}),
       ...(deps.assistantModel ? { summaryModel: { ...deps.assistantModel, timeoutMs: 10 * 60_000 } } : {}),
-      ...(deps.mc.vision ? { vision: { url: deps.mc.vision.url, model: deps.mc.vision.model, ...(visionKey ? { apiKey: visionKey } : {}) } } : {}),
-      gemini: () => deps.settings.gemini(),
+      ...(deps.mc.vision ? { vision: { url: deps.mc.vision.url, fetch, model: deps.mc.vision.model, ...(visionKey ? { apiKey: visionKey } : {}) } } : {}),
+      gemini: () => {
+        const g = deps.settings.gemini();
+        return g ? { ...g, fetch } : undefined;
+      },
       ytDlp: deps.mc.ytDlp,
       keepSource: deps.mc.keepSource,
       limits: { maxDurationSec: deps.mc.maxDurationSec, maxBytes: deps.mc.maxBytes, maxFrames: deps.mc.maxFrames },
