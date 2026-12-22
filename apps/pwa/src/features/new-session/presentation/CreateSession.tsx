@@ -2,13 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks"
 import type { LoopInfo, LoopSpec } from "@ancientvoid/contracts";
 import { Button, Card } from "../../../shared/ui/index.ts";
 import { useNewSessionFrame } from "../application/frame-context.ts";
+import { useNewSessionActions } from "../application/use-new-session-actions.ts";
 import { initialAdapter } from "../application/start.ts";
 import { startSession } from "../application/submit.ts";
 import type { CreatedSession, NewSessionAdapter, NewSessionAttachment, NewSessionHost, NewSessionSelectedSkill, OnboardDraft } from "../application/ports.ts";
 import { HarnessFields } from "./HarnessFields.tsx";
 import { ProjectColumn } from "./ProjectColumn.tsx";
-import { useModelCatalog } from "./use-model-catalog.ts";
-import { useProjects } from "./use-projects.ts";
+import { useModelCatalog } from "../application/use-model-catalog.ts";
+import { useProjects } from "../application/use-projects.ts";
 import { WorkplaceChoice, type WorkplaceMode } from "./WorkplaceChoice.tsx";
 import { tNewSession } from "../i18n.ts";
 
@@ -34,13 +35,13 @@ export function CreateSession<S extends CreatedSession>({
   const last = useMemo(() => drafts.readLast(), []);
   const [host, setHost] = useState<string | null>(last.host && hosts.some((h) => h.hostId === last.host) ? last.host : selfHost);
   const remote = host !== null && host !== selfHost;
-  const api = useMemo(() => frame.api.forHost(remote ? host : null), [host, remote]);
+  const hub = useNewSessionActions(remote ? host : null);
   const [remoteAdapters, setRemoteAdapters] = useState<NewSessionAdapter[]>([]);
   const adapters = remote ? remoteAdapters : localAdapters;
   useEffect(() => {
     if (!remote) return;
-    api.adapters().then(setRemoteAdapters).catch(() => setRemoteAdapters([]));
-  }, [api, remote]);
+    hub.adapters().then(setRemoteAdapters).catch(() => setRemoteAdapters([]));
+  }, [hub, remote]);
   const [adapter, setAdapterState] = useState(initialAdapter(last, adapters));
   // BUG-0105: die Wahl gilt ab dem Klick, nicht erst ab dem Start — ein Remount
   // darf sie nicht auf den zuletzt gestarteten Adapter zurückwerfen.
@@ -83,7 +84,7 @@ export function CreateSession<S extends CreatedSession>({
   const [error, setError] = useState("");
   const submitting = useRef(false);
   const [busy, setBusy] = useState(false);
-  const projectState = useProjects(api, last.project, setError);
+  const projectState = useProjects(hub, last.project, setError);
   const { project } = projectState;
   const [skill, setSkill] = useState<NewSessionSelectedSkill | null>(null);
   // EPIC-P38: Arbeitsort — Standard eigener Worktree; „direkt“ nur bewusst gewählt.
@@ -102,7 +103,7 @@ export function CreateSession<S extends CreatedSession>({
   const [mode, setMode] = useState("");
   useEffect(() => setMode(""), [adapter]);
   useEffect(() => setWarm(""), [host, adapter]);
-  const catalog = useModelCatalog(api, adapter, modelChoice);
+  const catalog = useModelCatalog(hub, adapter, modelChoice);
 
   // T1.5-10: the last skill/agent chosen FOR THIS PROJECT is always the
   // default (user's own requirement — "so dass man nicht immer auswählen
@@ -134,7 +135,7 @@ export function CreateSession<S extends CreatedSession>({
     try {
       const started = await startSession(
         frame,
-        { api, adapter, project, prompt, loop, loopInfo, onboard, modelChoice, model: catalog.model, skill, mode, workplace, confirmDirty, confirmShared, attachmentIds: attachments.map((a) => a.id) },
+        { api: hub, adapter, project, prompt, loop, loopInfo, onboard, modelChoice, model: catalog.model, skill, mode, workplace, confirmDirty, confirmShared, attachmentIds: attachments.map((a) => a.id) },
         {
           setOnboardNote,
           onboarded: (next) => {
@@ -168,7 +169,7 @@ export function CreateSession<S extends CreatedSession>({
       <div class="new-session-col">
       <LoopPicker hostId={remote ? host : null} value={loop} confirmed={loopConfirmed} onConfirmed={setLoopConfirmed} onChange={(next, info) => { setLoop((current) => kit.applyLoopSpec(current, next)); setLoopInfo(info); setOnboard(EMPTY_ONBOARD); }} onboard={onboard} onOnboard={setOnboard} reload={loopReload} initial={last.loop ?? null} project={project} modelChoice={(agentId: string) => adapters.find((a) => a.id === agentId)?.capabilities.features?.modelChoice === "start"} />
       {(!loop || loop.id === "securesight-factory") && (
-        <HarnessFields api={api} loop={loop} adapters={adapters} adapter={adapter} replacedDriver={replacedDriver} mode={mode} setMode={setMode} catalog={catalog} onPickModel={setWarm}
+        <HarnessFields hub={hub} loop={loop} adapters={adapters} adapter={adapter} replacedDriver={replacedDriver} mode={mode} setMode={setMode} catalog={catalog} onPickModel={setWarm}
           pickAdapter={(id) => { setReplacedDriver(null); setAdapter(id); }} />
       )}
       {warm.startsWith("av-evo/") && warm === catalog.model && <EvoStart key={warm} hostId={remote ? host : null} model={warm} />}
@@ -194,7 +195,7 @@ export function CreateSession<S extends CreatedSession>({
         />
       </label>
       {!loop && project && (
-        <WorkplaceChoice api={api} project={project} mode={workplace} onMode={setWorkplace} confirmDirty={confirmDirty} onConfirmDirty={setConfirmDirty} confirmShared={confirmShared} onConfirmShared={setConfirmShared} onBlockedChange={setWorkplaceBlocked} />
+        <WorkplaceChoice hub={hub} project={project} mode={workplace} onMode={setWorkplace} confirmDirty={confirmDirty} onConfirmDirty={setConfirmDirty} confirmShared={confirmShared} onConfirmShared={setConfirmShared} onBlockedChange={setWorkplaceBlocked} />
       )}
       {error && <div role="alert" style="color: var(--err)">{error}</div>}
       {!loop && <SkillPicker project={project} supported={Boolean(features?.skills || features?.agents)} selection={skill} onChange={setSkill} api={kit.createHttpClient()} />}

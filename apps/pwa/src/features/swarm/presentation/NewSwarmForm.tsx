@@ -6,13 +6,13 @@ import type { SwarmAdapterInfo, SwarmClient, SwarmProject } from "../application
 import { tSwarm } from "../i18n.ts";
 
 export function NewSwarmForm({
-  api,
+  hub,
   adapters,
   projects,
   onCreated,
   offline,
 }: {
-  api: SwarmClient;
+  hub: SwarmClient;
   adapters: SwarmAdapterInfo[];
   projects: SwarmProject[];
   onCreated: (swarm: Swarm) => void;
@@ -42,7 +42,7 @@ export function NewSwarmForm({
     const models = modelsText.split(",").map((m) => m.trim()).filter((m) => m.length > 0);
     setBusy(true);
     try {
-      const swarm = await api.swarmStart({
+      const swarm = await hub.swarmStart({
         title: title.trim(),
         goal: goal.trim(),
         project,

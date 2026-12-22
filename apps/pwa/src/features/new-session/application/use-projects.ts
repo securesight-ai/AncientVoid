@@ -1,6 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
-import { createProjectOnHost } from "../application/start.ts";
-import type { NewSessionClient, NewSessionProject } from "../application/ports.ts";
+import { createProjectOnHost } from "./start.ts";
+import type { NewSessionClient, NewSessionProject } from "./ports.ts";
 
 /** Projekte des gewählten Hosts, Vorauswahl und Neuanlage. */
 export function useProjects(api: NewSessionClient, lastProject: string | undefined, setError: (error: string) => void) {

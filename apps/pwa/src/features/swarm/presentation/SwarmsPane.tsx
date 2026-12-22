@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import type { Swarm } from "@ancientvoid/contracts";
 import { Button, Card, ConfirmDialog } from "../../../shared/ui/index.ts";
-import type { SwarmFrame } from "../application/frame.ts";
+import { useSwarmActions } from "../application/use-swarm-actions.ts";
 import { useSwarmFrame } from "../application/frame-context.ts";
-import type { SwarmAdapterInfo, SwarmProject } from "../application/ports.ts";
+import type { SwarmAdapterInfo, SwarmClient, SwarmProject } from "../application/ports.ts";
 import { ago } from "../domain/ago.ts";
 import { swarmDisplay } from "../domain/status.ts";
 import { NewSwarmForm } from "./NewSwarmForm.tsx";
@@ -18,17 +18,16 @@ import { tSwarm } from "../i18n.ts";
  * mit Zeitstempel offline.
  */
 export function SwarmsPane({ initialHash = location.hash }: { initialHash?: string }) {
-  const swarmFrame = useSwarmFrame();
-  const host = new URLSearchParams(initialHash.split("?")[1] ?? "").get("host");
-  const api = useMemo(() => swarmFrame.api.forHost(host), [host]);
-  return <SwarmsHostPane key={host ?? "self"} api={api} initialHash={initialHash} />;
+    const host = new URLSearchParams(initialHash.split("?")[1] ?? "").get("host");
+  const hub = useSwarmActions(host);
+  return <SwarmsHostPane key={host ?? "self"} hub={hub} initialHash={initialHash} />;
 }
 
 function SwarmsHostPane({
-  api,
+  hub,
   initialHash,
 }: {
-  api: ReturnType<SwarmFrame["api"]["forHost"]>;
+  hub: SwarmClient;
   initialHash: string;
 }) {
   const swarmFrame = useSwarmFrame();
@@ -60,7 +59,7 @@ function SwarmsHostPane({
     let alive = true;
     let timer: ReturnType<typeof setInterval> | undefined;
     const cache = swarmFrame.cache;
-    void cache.key(api.swarmsScope).then((key) => {
+    void cache.key(hub.swarmsScope).then((key) => {
       if (!alive) return;
       // K10: gespeicherter Stand sofort zeigen, dann online auffrischen.
       const cached = cache.read(key);
@@ -73,7 +72,7 @@ function SwarmsHostPane({
         if (pending || !alive) return;
         pending = true;
         try {
-          const list = await api.swarmList();
+          const list = await hub.swarmList();
           if (!alive) return;
           failedPolls.current = 0;
           setHostDown(false);
@@ -101,16 +100,16 @@ function SwarmsHostPane({
       alive = false;
       clearInterval(timer);
     };
-  }, [api]);
+  }, [hub]);
 
   useEffect(() => {
     let alive = true;
-    void api.adapters().then((a) => alive && setAdapters(a)).catch(() => {});
-    void api.projects().then((p) => alive && setProjects(p.projects)).catch(() => {});
+    void hub.adapters().then((a) => alive && setAdapters(a)).catch(() => {});
+    void hub.projects().then((p) => alive && setProjects(p.projects)).catch(() => {});
     return () => {
       alive = false;
     };
-  }, [api]);
+  }, [hub]);
 
   const selected = swarms?.find((swarm) => swarm.id === selectedId) ?? null;
   const [showArchive, setShowArchive] = useState(false);
@@ -119,13 +118,13 @@ function SwarmsHostPane({
 
   const refresh = async () => {
     try {
-      const list = await api.swarmList();
+      const list = await hub.swarmList();
       failedPolls.current = 0;
       setHostDown(false);
       const fetchedAt = new Date().toISOString();
       setAt(fetchedAt);
       setSwarms(list);
-      void swarmFrame.cache.key(api.swarmsScope).then((key) => swarmFrame.cache.write(key, { at: fetchedAt, list })).catch(() => {});
+      void swarmFrame.cache.key(hub.swarmsScope).then((key) => swarmFrame.cache.write(key, { at: fetchedAt, list })).catch(() => {});
     } catch {
       // Der nächste Poll-Tick übernimmt es.
     }
@@ -135,7 +134,7 @@ function SwarmsHostPane({
     if (!selected) return;
     setBusy(true);
     try {
-      const swarm = await api.swarmAnswer(selected.id, gateId, answerLabel);
+      const swarm = await hub.swarmAnswer(selected.id, gateId, answerLabel);
       setSwarms((prev) => (prev ? prev.map((row) => (row.id === swarm.id ? swarm : row)) : prev));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Antwort fehlgeschlagen");
@@ -154,7 +153,7 @@ function SwarmsHostPane({
     if (!selected) return;
     setBusy(true);
     try {
-      const swarm = await api.swarmCancel(selected.id, "Vom Nutzer gestoppt");
+      const swarm = await hub.swarmCancel(selected.id, "Vom Nutzer gestoppt");
       setSwarms((prev) => (prev ? prev.map((row) => (row.id === swarm.id ? swarm : row)) : prev));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Abbruch fehlgeschlagen");
@@ -168,7 +167,7 @@ function SwarmsHostPane({
     const archived = !selected.archived;
     setBusy(true);
     try {
-      const swarm = await api.swarmArchive(selected.id, archived);
+      const swarm = await hub.swarmArchive(selected.id, archived);
       setSwarms((prev) => (prev ? prev.map((row) => (row.id === swarm.id ? swarm : row)) : prev));
       // Archiviert verschwindet er aus der aktiven Liste — die Auswahl folgt nicht ins Archiv.
       if (archived !== showArchive) setSelectedId(null);
@@ -186,7 +185,7 @@ function SwarmsHostPane({
     const id = selected.id;
     setBusy(true);
     try {
-      await api.swarmDelete(id);
+      await hub.swarmDelete(id);
       setSelectedId(null);
       setSwarms((prev) => (prev ? prev.filter((row) => row.id !== id) : prev));
       void refresh();
@@ -213,7 +212,7 @@ function SwarmsHostPane({
         {error && !offline && <div class="files-error" role="alert">{error}</div>}
         {showNew && (
           <NewSwarmForm
-            api={api}
+            hub={hub}
             adapters={adapters}
             projects={projects}
             offline={offline}

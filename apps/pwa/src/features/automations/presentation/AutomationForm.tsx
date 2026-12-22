@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import type { ActionDefinition, AutomationInfo, AutomationSchedule, AutomationTarget, Swarm } from "@ancientvoid/contracts";
 import { sha256Hex } from "../application/sha256.ts";
 import { Button } from "../../../shared/ui/index.ts";
-import { useClient } from "../application/frame-context.ts";
+import { useAutomationsActions } from "../application/use-automations-actions.ts";
 import { tAutomations } from "../i18n.ts";
 
 const TZ_SUGGESTIONS = ["Europe/Berlin", "Europe/London", "UTC", "America/New_York"];
@@ -17,7 +17,7 @@ export function AutomationForm({ adapters, projects, swarms, editing, disabled, 
   onSaved: () => void;
   onCancel: () => void;
 }) {
-  const api = useClient();
+  const hub = useAutomationsActions();
   const existing = editing?.definition ?? null;
   const target = existing?.target;
   const [targetKind, setTargetKind] = useState<"session" | "swarm" | "script">(target && target.kind !== "loop" ? target.kind : "session");
@@ -50,7 +50,7 @@ export function AutomationForm({ adapters, projects, swarms, editing, disabled, 
     if (hostId) return;
     let alive = true;
     // Der Scheduler feuert nur auf dem Eigentümer-Host — deshalb den echten hostId ablesen, nicht raten.
-    void api.fleetHello().then((h) => alive && setHostId(h.hostId)).catch(() => {});
+    void hub.fleetHello().then((h) => alive && setHostId(h.hostId)).catch(() => {});
     return () => {
       alive = false;
     };
@@ -64,7 +64,7 @@ export function AutomationForm({ adapters, projects, swarms, editing, disabled, 
     const current = ++actionsSeq.current;
     let alive = true;
     setActionsLoading(true); setActionsError("");
-    api.automationActions(path)
+    hub.automationActions(path)
       .then((res) => { if (alive && current === actionsSeq.current) setActions(res.actions); })
       .catch((err: unknown) => { if (alive && current === actionsSeq.current) { setActions(null); setActionsError(err instanceof Error ? err.message : "Aktionen nicht lesbar"); } })
       .finally(() => { if (alive && current === actionsSeq.current) setActionsLoading(false); });
@@ -107,9 +107,9 @@ export function AutomationForm({ adapters, projects, swarms, editing, disabled, 
         createdAtUtc: existing?.createdAtUtc ?? new Date().toISOString(),
       };
       if (existing) {
-        await api.automationUpdate(existing.id, definition, targetKind === "session" && promptText.trim() ? promptText : undefined);
+        await hub.automationUpdate(existing.id, definition, targetKind === "session" && promptText.trim() ? promptText : undefined);
       } else {
-        await api.automationCreate(definition, targetKind === "session" ? promptText : undefined);
+        await hub.automationCreate(definition, targetKind === "session" ? promptText : undefined);
       }
       onSaved();
     } catch (err) {

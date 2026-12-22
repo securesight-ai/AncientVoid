@@ -3,11 +3,11 @@ import { t } from "../../../shared/i18n/index.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import type { NewSessionAdapter, NewSessionClient } from "../application/ports.ts";
 import { CustomModelDialog } from "./CustomModelDialog.tsx";
-import type { useModelCatalog } from "./use-model-catalog.ts";
+import type { useModelCatalog } from "../application/use-model-catalog.ts";
 import { tNewSession } from "../i18n.ts";
 
 interface Props {
-  api: NewSessionClient;
+  hub: NewSessionClient;
   loop: { id: string } | null;
   adapters: NewSessionAdapter[];
   adapter: string;
@@ -20,7 +20,7 @@ interface Props {
 }
 
 /** Adapter, Modus und Modell — bei Loops nur für den Factory-Treiber. */
-export function HarnessFields({ api, loop, adapters, adapter, onPickModel, pickAdapter, replacedDriver, mode, setMode, catalog: state }: Props) {
+export function HarnessFields({ hub, loop, adapters, adapter, onPickModel, pickAdapter, replacedDriver, mode, setMode, catalog: state }: Props) {
   const { model, setModel, catalog, defaultModel, customIds, catalogError, refreshCatalog, modelChoice } = state;
   const [customOpen, setCustomOpen] = useState(false);
   const features = adapters.find((a) => a.id === adapter)?.capabilities.features;
@@ -97,7 +97,7 @@ export function HarnessFields({ api, loop, adapters, adapter, onPickModel, pickA
         <CustomModelDialog
           adapter={adapter}
           canEndpoint={adapter === "pi"}
-          api={api}
+          hub={hub}
           onClose={() => setCustomOpen(false)}
           onChanged={refreshCatalog}
         />
