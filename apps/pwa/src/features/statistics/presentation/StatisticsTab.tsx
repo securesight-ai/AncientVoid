@@ -12,7 +12,7 @@ import { Section } from "./Section.tsx";
 import { formatCount, PERIOD_OPTIONS } from "./stat-format.tsx";
 import { AnomalyTable, GateTable, SessionTable, SwarmTable, ToolTable, TurnTable } from "./stat-tables.tsx";
 import { StatisticsOverview } from "./StatisticsOverview.tsx";
-import { useStatistics } from "./use-statistics.ts";
+import { useStatistics } from "../application/use-statistics.ts";
 import { tStatistics } from "../i18n.ts";
 
 const STORAGE_KEY = "ancientvoid.statistik.v1";
