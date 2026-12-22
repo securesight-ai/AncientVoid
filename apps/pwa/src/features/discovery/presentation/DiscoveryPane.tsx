@@ -1,6 +1,6 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { useEffect, useState } from "preact/hooks";
-import { useDiscoveryFrame } from "../application/frame-context.ts";
+import { useState } from "preact/hooks";
+import { useDiscovery } from "../application/use-discovery.ts";
 import type { DiscoveredSession, DiscoveryOpenedSession } from "../application/ports.ts";
 import {
   adapterCounts,
@@ -28,41 +28,8 @@ const KPI: { state: DiscoveryState; label: string }[] = [
  * project, collapsible — the newest project is expanded, the rest folded.
  */
 export function DiscoveryPane({ onOpen }: { onOpen: (session: DiscoveryOpenedSession) => void }) {
-  const discoveryFrame = useDiscoveryFrame();
-  const api = discoveryFrame.api;
-  const [items, setItems] = useState<DiscoveredSession[] | null>(null);
-  const [cursor, setCursor] = useState<number | null>(null);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState("");
-  // ADR-0041: only a registered adapter can continue a found session.
-  const [registered, setRegistered] = useState<ReadonlySet<string> | null>(null);
-  useEffect(() => {
-    api
-      .adapters()
-      .then((list) => setRegistered(new Set(list.map((a) => a.id))))
-      .catch(() => setRegistered(null));
-  }, []);
-
-  const load = async (from: number, q = query) => {
-    setBusy(true);
-    try {
-      const page = await api.discovery(from, 50, q.trim() ? { q: q.trim() } : {});
-      setItems((prev) => (from === 0 ? page.items : [...(prev ?? []), ...page.items]));
-      setCursor(page.nextCursor);
-      setError("");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Laden fehlgeschlagen");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  // ADR-0040: the hub searches before it pages — a hit on page 9 is found, too.
-  useEffect(() => {
-    const handle = setTimeout(() => void load(0, query), items === null ? 0 : 300);
-    return () => clearTimeout(handle);
-  }, [query]);
+  const { items, cursor, error, busy, registered, load, open, adopt, mirror } = useDiscovery(query, onOpen);
 
   const [stateFilter, setStateFilter] = useState<DiscoveryState | null>(null);
   const [adapterFilter, setAdapterFilter] = useState<ReadonlySet<string>>(new Set());
@@ -74,59 +41,6 @@ export function DiscoveryPane({ onOpen }: { onOpen: (session: DiscoveryOpenedSes
       if (!next.delete(adapter)) next.add(adapter);
       return next;
     });
-
-  const open = async (id: string) => {
-    try {
-      onOpen(await api.session(id));
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Session nicht gefunden");
-    }
-  };
-
-  /** Adoption (ADR-0011): hub-managed continuation of an observed session.
-   * A subagent transcript is not continuable itself — its parent run is
-   * (the subagent's work is part of that conversation). */
-  const adopt = async (item: DiscoveredSession, asCopy: boolean) => {
-    const native = item.parentSessionId ?? item.nativeSessionId;
-    if (!native) return;
-    setBusy(true);
-    try {
-      const record = await api.createSession({
-        adapter: item.adapter,
-        project: item.project,
-        adoptNativeSessionId: native,
-        ...(asCopy ? { adoptFork: true } : {}),
-        ...(item.title ? { title: item.title } : {}),
-      });
-      onOpen(record);
-      setError("");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Übernehmen fehlgeschlagen");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  /** Read-only mirror (ADR-0011 Erweiterung): show an observed opencode
-   * session's chat exactly as it happened — nothing is started or taken
-   * over; it keeps updating while open. */
-  const mirror = async (item: DiscoveredSession) => {
-    if (!item.nativeSessionId) return;
-    setBusy(true);
-    try {
-      const record = await api.createSession({
-        adapter: item.adapter,
-        project: item.project,
-        mirrorNativeSessionId: item.nativeSessionId,
-      });
-      onOpen(record);
-      setError("");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Spiegeln fehlgeschlagen");
-    } finally {
-      setBusy(false);
-    }
-  };
 
   if (items === null) return <EmptyState text={error || "lade…"} />;
   const searching = query.trim() !== "";
