@@ -16,7 +16,7 @@ import type { DarkFactory } from "../features/dark-factory/application/factory.t
 import type { DarkTriggers } from "../features/dark-factory/application/triggers.ts";
 import type { AutomationService } from "../features/automations/application/service.ts";
 import type { KnowledgeService } from "../features/knowledge/application/knowledge.service.ts";
-import type { ExternalJobsService } from "../features/automations/presentation/external-jobs.ts";
+import type { ExternalJobsService } from "../features/automations/application/external-jobs.ts";
 import type { TokenServiceApi } from "../features/identity/application/api.ts";
 import type { AttachmentApi } from "../features/attachments/application/api.ts";
 import type { DesktopFacade } from "../features/desktop/application/api.ts";
@@ -57,8 +57,9 @@ export interface AppDepsCore {
   /** EPIC-P41 (ADR-0064): Automationen — ohne Angabe ehrliche Abschaltung (501). */
   automations: AutomationService;
   /** EPIC-P73 (ADR-0094): Forge-Token-Dateien aus der Config — die PWA darf
-   * Tokens eintragen (Datei schreiben), sie aber nie zurücklesen. */
-  forgeTokens?: { githubTokenFile?: string };
+   * Tokens eintragen (Datei schreiben), sie aber nie zurücklesen. T112.134: Pflicht, immer ein Objekt
+   * (`{}` ohne Token-Datei) — ein fehlendes Feld hatte für den einzigen Leser dieselbe Bedeutung wie `{}`. */
+  forgeTokens: { githubTokenFile?: string };
   /** EPIC-P74 (ADR-0096): Wissensquellen (Tests injizieren hier ein fetch). */
   knowledge: KnowledgeService;
   /** EPIC-P73 (ADR-0094): externe Auto-Jobs (GitHub-Actions, Issue-Bridge). */
@@ -75,31 +76,37 @@ export interface AppDepsCore {
   fabric: FabricService;
   /** EPIC-P101 T101.22 / T106.64: Sessions-API (Composition); Routen via bindSessionsFeature. */
   session: SessionsApi;
-  /** EPIC-P101 T101.21: Auth-Port (E2); Default in createRouteContext. */
-  sessionAuth?: SessionAuth;
+  /** EPIC-P101 T101.21: Auth-Port (E2). T112.134: Pflicht — `boot-app` übergibt `wireSessionAuth(tokens)`,
+   * der Test-Builder `sessionAuthFrom(auth.tokens)`; die Fabrik fällt nie still auf die Tokens zurück. */
+  sessionAuth: SessionAuth;
   tokens: TokenServiceApi;
   /** EPIC-P106 T106.42: der eine Datenbankgriff der Composition (fleet, Entwürfe, Auth). */
   db: HubDatabase;
   registry: AdapterRegistry;
   auth: AuthOptions;
+  /** Bleibt optional (T112.134): nicht konfiguriert ist ein echter Zustand — ohne Verzeichnis dienen
+   * `app-static.ts` und `deploymentIdentity` keine PWA-Dateien. */
   pwaDir?: string;
-  /** T1.5-4: host paths to scan for git repos, offered as session projects. */
-  projectRoots?: string[];
-  /** BUG-0388: Ordnernamen, die discoverProjects überspringt. */
-  projectIgnore?: string[];
+  /** T1.5-4: host paths to scan for git repos, offered as session projects. T112.134: Pflicht, `[]` statt fehlend. */
+  projectRoots: string[];
+  /** BUG-0388: Ordnernamen, die discoverProjects überspringt. T112.134: Pflicht, `[]` statt fehlend. */
+  projectIgnore: string[];
   /** T8.3: Web Push (optional — off unless a person enables it). */
   push: PushFacade;
   /** T10.2: local speech-to-text (ADR-0028). */
   stt?: SttConfig;
-  /** EPIC-P75: fetch für die TTS-Routen; BUG-0258: fetch für die Inferenz-Modell-Routen — Tests injizieren hier einen Attrappen-Dienst. */
+  /** Bleibt optional (T112.134): Test-Schnittstelle — nur Tests injizieren hier einen Attrappen-`fetch` für die
+   * TTS-Routen (EPIC-P75); fehlend nimmt die Route die globale `fetch`. */
   ttsFetch?: typeof fetch;
+  /** Bleibt optional (T112.134): Test-Schnittstelle für die Inferenz-Modell-Routen (BUG-0258); fehlend ruft
+   * `wireInference` die globale `fetch`. */
   inferenceFetch?: typeof fetch;
   inference: InferenceTracker; // EPIC-P79 / ADR-0125 Token-Tempo
   /** BUG-0272 (ADR-0116): Pforte pro Modell-Endpoint — nur gesetzt, wenn
    * `inference.gate` konfiguriert ist. Die Route zeigt, wer auf Strata wartet. */
   inferenzPforte: Pforte;
-  /** ADR-0087: Allowlist für den PWA-Terminal-Tab. */
-  terminals?: readonly TerminalConfigEntry[];
+  /** ADR-0087: Allowlist für den PWA-Terminal-Tab. T112.134: Pflicht, `[]` statt fehlend. */
+  terminals: readonly TerminalConfigEntry[];
   /** EPIC-P11: desktop companion (ADR-0031). */
   desktop: DesktopFacade;
   /** EPIC-P10.5: video analysis (ADR-0030). */

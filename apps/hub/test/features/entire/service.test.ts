@@ -30,7 +30,7 @@ describe.skipIf(process.platform === "win32")("EntireService", () => {
   let clock: number;
   const script = (scenario: Record<string, unknown>) => writeFileSync(join(dir, "scenario.json"), JSON.stringify(scenario));
   const calls = () => (existsSync(join(dir, "calls.jsonl")) ? readFileSync(join(dir, "calls.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l) as { args: string[]; cwd: string }) : []);
-  const service = (extra: Partial<ConstructorParameters<typeof EntireService>[0]> = {}) => new EntireService({ root: join(dir, "cwd"), command: fake, now: () => clock, io: defaultEntireIo(), ...extra });
+  const service = (extra: Partial<ConstructorParameters<typeof EntireService>[0]> = {}) => new EntireService({ root: join(dir, "cwd"), command: fake, now: () => clock, io: defaultEntireIo(), env: process.env, ...extra });
 
   beforeEach(async () => {
     dir = await mkdtemp(join(tmpdir(), "av-entire-"));
@@ -43,6 +43,16 @@ describe.skipIf(process.platform === "win32")("EntireService", () => {
   afterEach(async () => {
     delete process.env.FAKE_ENTIRE_DIR;
     await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  });
+
+  it("reicht die gespritzte Umgebung mit NO_COLOR und GIT_TERMINAL_PROMPT an die CLI", async () => {
+    script({ "trail list": { stdout: list(7) }, "trail show 7": { file: "show.json" } });
+    const base = defaultEntireIo();
+    const envs: NodeJS.ProcessEnv[] = [];
+    const io = { ...base, execFile: (f: string, a: readonly string[], o?: Parameters<typeof base.execFile>[2]) => (o?.env && envs.push(o.env), base.execFile(f, a, o)) };
+    await service({ io, env: { AV_ENTIRE_TEST: "1", NO_COLOR: "" } }).trails(project);
+    expect(envs.length).toBeGreaterThan(0);
+    for (const env of envs) expect(env).toMatchObject({ AV_ENTIRE_TEST: "1", NO_COLOR: "1", GIT_TERMINAL_PROMPT: "0" });
   });
 
   it("zwei Instanzen zählen ihre Prozessaufrufe getrennt über ihr eigenes I/O", async () => {

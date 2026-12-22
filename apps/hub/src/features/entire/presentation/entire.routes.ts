@@ -15,17 +15,20 @@ type ProjectTarget = (req: FastifyRequest, reply: FastifyReply) => Promise<strin
 export interface EntireRouteDeps {
   dataDir: string | undefined;
   projectTarget: ProjectTarget;
+  /** Prozessumgebung der CLI-Aufrufe; gebunden in composition. */
+  env: NodeJS.ProcessEnv;
 }
 
 export function registerEntireRoutes(
   app: FastifyInstance,
-  { dataDir, projectTarget }: EntireRouteDeps,
+  { dataDir, projectTarget, env }: EntireRouteDeps,
 ): void {
   const service = dataDir
     ? createEntireFeature({
         root: resolve(dataDir, "entire-cwd"),
         log: (line) => app.log.warn(line),
         io: defaultEntireIo(),
+        env,
       })
     : null;
 

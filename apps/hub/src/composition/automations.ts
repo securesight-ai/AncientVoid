@@ -10,7 +10,7 @@ import {
   type DarkFactory,
   type SessionManager,
 } from "../features/automations/index.ts";
-import type { HubSwarm } from "../features/automations/presentation/hub-swarm.ts";
+import type { ExternalJobsClock, HubSwarm } from "../features/automations/index.ts";
 
 export interface AutomationsWiring {
   swarm: HubSwarm;
@@ -38,3 +38,6 @@ export function wireAutomations(deps: AutomationsWiring): AutomationService {
     io: deps.io ?? defaultAutomationsIo(),
   });
 }
+
+/** Wanduhr für den TTL-Cache der externen Jobs. */
+export const externalJobsClock: ExternalJobsClock = { now: () => new Date() };

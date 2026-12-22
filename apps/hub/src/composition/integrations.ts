@@ -5,7 +5,8 @@
 import { homedir } from "node:os";
 import { resolve } from "node:path";
 import type { SessionsApi } from "../features/sessions/application/api.ts";
-import { ExternalJobsService } from "../features/automations/presentation/external-jobs.ts";
+import { ExternalJobsService } from "../features/automations/index.ts";
+import { externalJobsClock } from "./automations.ts";
 import type { SettingsStore } from "../features/sessions/infrastructure/settings-store.ts";
 import type { HubConfig } from "./config.ts";
 import type { wireApprovals } from "./approvals.ts";
@@ -44,6 +45,7 @@ export async function wireIntegrations(input: IntegrationsInput) {
   const externalJobs = new ExternalJobsService({
     ...(issueClient ? { actions: issueClient } : {}),
     ...(issueBridge ? { bridge: issueBridge } : {}),
+    clock: externalJobsClock,
   });
   // EPIC-P59 (ADR-0078): Metrik-Sampler — nur konfigurierte Quellen plus die dem Hub bekannten
   // Modell-Server; Secrets nur als Dateireferenz (ADR-0011).
