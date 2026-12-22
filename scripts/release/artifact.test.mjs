@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -36,7 +36,7 @@ describe("Build-Artefakt (EPIC-P116 T116.6, AC-P116-4)", () => {
 });
 
 describe("contracts-Tarball (EPIC-P116 T116.8)", () => {
-  it("trägt die Release-Version, nur src ohne Tests, und ist byte-gleich bei jedem Bau", async () => {
+  it("trägt die Release-Version, ist gebaut (dist/*.js, keine .ts-Quellen, keine Tests) und byte-gleich bei jedem Bau", async () => {
     const { packContracts } = await import("./artifact.mjs");
     const { execFileSync } = await import("node:child_process");
     const a = packContracts({ version: "9.8.7", out: join(root, "pack-a") });
@@ -45,10 +45,21 @@ describe("contracts-Tarball (EPIC-P116 T116.8)", () => {
     expect(a.sha256).toBe(b.sha256);
     const list = execFileSync("tar", ["-tzf", join(root, "pack-a", a.file)], { encoding: "utf8" }).split("\n").filter(Boolean);
     expect(list).toContain("package/package.json");
-    expect(list.some((f) => f.startsWith("package/src/"))).toBe(true);
-    expect(list.some((f) => /\.test\.ts$/.test(f) || f.includes("/test/"))).toBe(false);
+    expect(list).toContain("package/dist/index.js");
+    expect(list).toContain("package/dist/index.d.ts");
+    expect(list.some((f) => f.startsWith("package/src/") || (/\.ts$/.test(f) && !f.endsWith(".d.ts")))).toBe(false);
+    expect(list.some((f) => /\.test\./.test(f) || f.includes("/test/"))).toBe(false);
     const pkg = JSON.parse(execFileSync("tar", ["-xzOf", join(root, "pack-a", a.file), "package/package.json"], { encoding: "utf8" }));
     expect(pkg.version).toBe("9.8.7");
+    expect(pkg.exports["."]).toEqual({ types: "./dist/index.d.ts", default: "./dist/index.js" });
+    expect(pkg.files).toEqual(["dist"]);
+    // Der Beweis, der in v1.1.0 fehlte: ein Verbraucher unter node_modules kann das Paket mit Node laden.
+    const use = join(root, "use"); mkdirSync(join(use, "node_modules/@ancientvoid"), { recursive: true });
+    execFileSync("tar", ["-xzf", join(root, "pack-a", a.file), "-C", use]);
+    renameSync(join(use, "package"), join(use, "node_modules/@ancientvoid/contracts"));
+    symlinkSync(join(process.cwd(), "node_modules/zod"), join(use, "node_modules/zod"));
+    const n = execFileSync("node", ["--input-type=module", "-e", "import('@ancientvoid/contracts').then((m) => console.log(Object.keys(m).length))"], { cwd: use, encoding: "utf8" });
+    expect(Number(n)).toBeGreaterThan(100);
   });
   it("funktioniert auch mit relativem Zielpfad (so ruft ihn die CI auf)", async () => {
     const { packContracts } = await import("./artifact.mjs");

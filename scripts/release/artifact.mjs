@@ -4,7 +4,7 @@
 //   node scripts/release/artifact.mjs --out <verzeichnis>
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -39,16 +39,32 @@ export function contractFacts(read) {
 
 /**
  * T116.8 — `@ancientvoid/contracts` als versionierte Datei (statt `file:../AncientVoid/…` in VoidWarden): ein Tarball mit der
- * Release-Version, nur `src/` ohne Tests, deterministisch (npm setzt feste Zeitstempel). Gibt { file, sha256 } zurück.
+ * Release-Version, **gebaut** (`dist/*.js` + `*.d.ts`, ohne Tests): Node entfernt in `node_modules` keine TypeScript-Typen
+ * (ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING) — ein Tarball mit `.ts`-Quellen wäre für Verbraucher unbenutzbar (v1.1.0, behoben
+ * in 1.1.1). Deterministisch (tsc-Ausgabe ohne Zeitstempel, npm setzt feste Zeitstempel). Gibt { file, sha256 } zurück.
  */
 export function packContracts({ repoRoot = ".", version, out }) {
   const tmp = mkdtempSync(join(tmpdir(), "av-contracts-"));
   try {
-    const src = join(repoRoot, "packages/contracts");
+    const root = resolve(repoRoot);
+    const src = join(root, "packages/contracts");
     const stage = join(tmp, "contracts");
     cpSync(join(src, "src"), join(stage, "src"), { recursive: true, filter: (p) => !/\.test\.ts$/.test(p) });
     const pkg = JSON.parse(readFileSync(join(src, "package.json"), "utf8"));
-    writeFileSync(join(stage, "package.json"), JSON.stringify({ ...pkg, version, files: ["src"] }, null, 2) + "\n");
+    // Übersetzen: ESM (`type: module`), relative `.ts`-Importe werden zu `.js`; zod und @types kommen aus dem Wurzel-node_modules.
+    writeFileSync(join(stage, "package.json"), '{"type":"module"}\n');
+    symlinkSync(join(root, "node_modules"), join(stage, "node_modules"), "dir");
+    const files = [];
+    const walk = (d) => { for (const e of readdirSync(d, { withFileTypes: true })) { const f = join(d, e.name); if (e.isDirectory()) walk(f); else if (f.endsWith(".ts")) files.push(f); } };
+    walk(join(stage, "src"));
+    execFileSync(join(root, "node_modules/.bin/tsc"), ["--outDir", "dist", "--rootDir", "src", "--module", "nodenext", "--moduleResolution", "nodenext", "--target", "es2023", "--lib", "es2023", "--declaration", "--rewriteRelativeImportExtensions", "--skipLibCheck", "--strict", "--types", "node", ...files.sort()], { cwd: stage, stdio: ["ignore", "pipe", "inherit"] });
+    // `tsc` lässt in den Deklarationen `.ts`-Endungen stehen; Verbraucher lösen dort `.js` auf.
+    const fix = (d) => { for (const e of readdirSync(d, { withFileTypes: true })) { const f = join(d, e.name); if (e.isDirectory()) fix(f); else if (f.endsWith(".d.ts")) writeFileSync(f, readFileSync(f, "utf8").replace(/(from\s+|import\()(["'])(\.{1,2}\/[^"']*)\.ts\2/g, "$1$2$3.js$2")); } };
+    fix(join(stage, "dist"));
+    rmSync(join(stage, "src"), { recursive: true }); rmSync(join(stage, "node_modules"));
+    const exportsMap = Object.fromEntries(Object.entries(pkg.exports).map(([k, v]) => { const base = String(v).replace(/^\.\/src\//, "./dist/").replace(/\.ts$/, ""); return [k, { types: `${base}.d.ts`, default: `${base}.js` }]; }));
+    const { scripts: _scripts, ...rest } = pkg;
+    writeFileSync(join(stage, "package.json"), JSON.stringify({ ...rest, version, exports: exportsMap, files: ["dist"] }, null, 2) + "\n");
     out = resolve(out); // `npm pack` läuft im Staging-Ordner: ein relativer Zielpfad liefe dort ins Leere
     mkdirSync(out, { recursive: true });
     const packed = execFileSync("npm", ["pack", "--silent", "--pack-destination", out], { cwd: stage, encoding: "utf8" }).trim().split("\n").at(-1);
