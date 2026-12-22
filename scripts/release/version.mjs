@@ -8,6 +8,7 @@
 // Eine geänderte Wächter-Datei hebt Major (auch vor 1.0: 0.x → 1.0.0; Auslegung des Epic-Satzes „0.x wird (x+1).0.0“,
 // siehe test „Wächter vor 1.0“ — bei Abweichung hier und im Test ändern).
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 /** docs/commit-notation.md; dieselbe Form wie apps/hub/.../notation.ts (Gleichheit prüft ein Test). */
@@ -74,8 +75,24 @@ export function guardChanges(from, to = "HEAD") {
     .filter((g) => GUARDS.some((re) => re.test(g.file)));
 }
 
+/**
+ * Korrekturliste für Merge-Commits, deren Titel die Notation verfehlt haben (ein gemergter Commit lässt sich nicht
+ * ändern, `next()` rät keine Stufe). Datei `scripts/release/notation-overrides.json`: { "<sha>": { "subject": "^ r pwa: …", "reason": "…" } }.
+ * Nur ein voller 40-stelliger SHA gilt; jeder Eintrag trägt eine Begründung und eine gültige Notation.
+ */
+export function applyOverrides(commits, overrides) {
+  return commits.map((c) => {
+    const o = overrides?.[c.sha];
+    if (!o) return c;
+    if (typeof o.subject !== "string" || typeof o.reason !== "string" || !o.reason.trim() || !parseSubject(o.subject)) throw new Error(`Korrektur für ${c.sha.slice(0, 9)} ungültig (Notation und Begründung nötig)`);
+    return { ...c, subject: o.subject };
+  });
+}
+
 export function readRange(base) {
-  const commits = git("log", "--first-parent", "--format=%H%x1f%s", `${base}..HEAD`).split("\n").filter(Boolean).map((l) => { const [sha, subject] = l.split("\x1f"); return { sha, subject }; });
+  let overrides = {};
+  try { overrides = JSON.parse(readFileSync(new URL("./notation-overrides.json", import.meta.url), "utf8")); } catch { /* keine Datei: keine Korrekturen */ }
+  const commits = applyOverrides(git("log", "--first-parent", "--format=%H%x1f%s", `${base}..HEAD`).split("\n").filter(Boolean).map((l) => { const [sha, subject] = l.split("\x1f"); return { sha, subject }; }), overrides);
   return { commits, guards: guardChanges(base) };
 }
 

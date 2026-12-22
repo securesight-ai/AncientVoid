@@ -1,0 +1,6 @@
+{
+  "99a4565be48717d53c112ff45df9452df8d55726": {
+    "subject": "^ r pwa: N25 für settings, access, status, overview, files, git-graph, terminal auf 0 (T112.147) (#1664)",
+    "reason": "Merge-Titel von PR #1664 ohne Notation; der Inhalt ist die Fortsetzung von #1663 (^ r pwa, Hooks statt Client-Aufruf)."
+  }
+}
