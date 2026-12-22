@@ -56,12 +56,14 @@ export function createSttStreamClient(deps: { io: VoiceIo; timers: Timers }): St
           upstream.on("open", endOpening);
           upstream.on("message", (raw, isBinary) => {
             if (isBinary) return sink.failure("Unbekannte Antwort der lokalen Streaming-Erkennung.");
-            let event: UpstreamEvent;
+            let event: UpstreamEvent | null;
             try {
               event = JSON.parse(parseRaw(raw)) as UpstreamEvent;
             } catch {
               return sink.failure("Ungültige Antwort der lokalen Streaming-Erkennung.");
             }
+            // BUG-0439: `JSON.parse("null")` wirft nicht; `event.type` darunter tat es sonst im Listener.
+            if (event === null) return sink.failure("Ungültige Antwort der lokalen Streaming-Erkennung.");
             switch (event.type) {
               case "session.created":
                 return;

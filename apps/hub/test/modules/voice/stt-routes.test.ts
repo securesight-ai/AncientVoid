@@ -49,6 +49,8 @@ describe("local speech-to-text route (T10.2)", () => {
   let streamServer: WebSocketServer | undefined;
   let forwardedAudio = 0;
   let streamDelta = "Stopp";
+  /** Erste Antwort der Erkennung auf `session.update` — roher Textframe, für BUG-0439. */
+  let upstreamFrame: string | undefined;
   let upstream: { status: number; body: unknown };
   const seen: string[] = [];
 
@@ -84,7 +86,7 @@ describe("local speech-to-text route (T10.2)", () => {
           return;
         }
         const message = JSON.parse(raw.toString()) as { type?: string };
-        if (message.type === "session.update") socket.send(JSON.stringify({ type: "session.updated" }));
+        if (message.type === "session.update") socket.send(upstreamFrame ?? JSON.stringify({ type: "session.updated" }));
         if (message.type === "input_audio_buffer.commit") socket.send(JSON.stringify({ type: "conversation.item.input_audio_transcription.completed", transcript: "Stopp" }));
       }));
     }
@@ -112,6 +114,7 @@ describe("local speech-to-text route (T10.2)", () => {
     seen.length = 0;
     forwardedAudio = 0;
     streamDelta = "Stopp";
+    upstreamFrame = undefined;
   });
   afterEach(async () => {
     await sessions.shutdown();
@@ -178,6 +181,41 @@ describe("local speech-to-text route (T10.2)", () => {
     expect(oversizedEvent.message).toMatch(/Textgrenze/);
     const [oversizedCode] = await once(oversized, "close");
     expect(oversizedCode).toBe(1011);
+  });
+
+  // BUG-0439: `JSON.parse("null")` wirft nicht — der Zugriff auf `.type` tat es, als unbehandelte
+  // Ausnahme im Socket-Listener, und beendete den Hub-Prozess. Beide Richtungen: das Diktat (PWA)
+  // und die Erkennung. Fehler am Socket (1011 mit error-Event), nie im Prozess.
+  it("ein `null`-Textframe scheitert am Socket und beendet den Hub nicht (BUG-0439)", { timeout: 15_000 }, async () => {
+    await build(true, true);
+    await app.listen({ host: "127.0.0.1", port: 0 });
+    const address = app.server.address();
+    if (!address || typeof address === "string") throw new Error("Hub test server did not bind");
+    // Executor-Form: lib ist ES2023, `Promise.withResolvers` ist nicht typisiert.
+    let reportCrash: (error: unknown) => void = () => undefined;
+    const crash = new Promise<never>((_, reject) => { reportCrash = reject; });
+    const trap = (error: unknown): void => { reportCrash(error); };
+    process.on("uncaughtException", trap);
+    try {
+      const dictation = async (afterReady?: (socket: WebSocket) => void): Promise<{ events: unknown[]; code: number; reason: string }> => {
+        const issued = await app.inject({ method: "POST", url: "/api/stt/stream-ticket", headers: { authorization: `Bearer ${human}` } });
+        const { ticket } = issued.json() as { ticket: string };
+        const socket = new WebSocket(`ws://127.0.0.1:${address.port}/api/stt/stream?ticket=${ticket}`);
+        const events: unknown[] = [];
+        const closed = new Promise<{ code: number; reason: string }>((resolve) => socket.on("close", (code, reason) => resolve({ code, reason: reason.toString() })));
+        socket.on("message", (raw) => {
+          events.push(JSON.parse(raw.toString()));
+          if (events.length === 1) afterReady?.(socket);
+        });
+        await once(socket, "open");
+        return { events, ...(await Promise.race([closed, crash])) };
+      };
+      expect(await dictation((socket) => socket.send("null"))).toEqual({ events: [{ type: "ready" }, { type: "error", message: "Ungültige Nachricht des Diktats." }], code: 1011, reason: "local STT stream failed" });
+      upstreamFrame = "null";
+      expect(await dictation()).toEqual({ events: [{ type: "error", message: "Ungültige Antwort der lokalen Streaming-Erkennung." }], code: 1011, reason: "local STT stream failed" });
+    } finally {
+      process.off("uncaughtException", trap);
+    }
   });
 
   // BUG-0215: ein Diktat von ein, zwei Minuten ist ueblich — die Live-Woerter durften

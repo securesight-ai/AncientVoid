@@ -36,12 +36,15 @@ function audioCommand(raw: RawData): SttStreamCommand {
 }
 
 function textCommand(raw: RawData): SttStreamCommand {
-  let message: { type?: unknown };
+  let message: { type?: unknown } | null;
   try {
     message = JSON.parse(parseRaw(raw)) as typeof message;
   } catch {
     return { type: "invalid" };
   }
+  // BUG-0439: `JSON.parse("null")` wirft nicht; der Zugriff darunter tat es — als unbehandelte
+  // Ausnahme im Listener, was den Hub-Prozess beendete. Ein Rahmen ist immer ein Objekt.
+  if (message === null) return { type: "invalid" };
   if (message.type === "finish") return { type: "finish" };
   if (message.type === "cancel") return { type: "cancel" };
   return { type: "unknown" };
