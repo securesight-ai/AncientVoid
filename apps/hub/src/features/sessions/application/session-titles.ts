@@ -1,7 +1,7 @@
 /**
  * EPIC-P112 T112.48 — Gruppe A (Titel), ohne extends.
  */
-import type { NormalizedEvent } from "@ancientvoid/contracts";
+import { actorKind, type NormalizedEvent, type SessionRecord } from "@ancientvoid/contracts";
 import type { LiveSession } from "../domain/session-state.ts";
 import { askTitleModel } from "./ask-title-model.ts";
 import type { EventLog, TitleModelConfig } from "./ports.ts";
@@ -12,6 +12,11 @@ export interface SessionTitlesDeps {
   persist: (record: LiveSession["record"]) => void;
   emitSystem: (session: LiveSession, kind: string, payload: Record<string, unknown>) => Promise<void>;
   loggerWarn: (msg: string, fields: Record<string, unknown>) => void;
+  /** Für den Fokusvorschlag: der Stand aus der Datenbank, die lebende oder angehaltene Session und ihre Kette. */
+  require: (sessionId: string) => SessionRecord;
+  live: (sessionId: string) => LiveSession | undefined;
+  openStopped: (sessionId: string) => LiveSession | undefined;
+  chainWork: <T>(sessionId: string, work: () => Promise<T>) => Promise<T>;
 }
 
 export class SessionTitles {
@@ -66,5 +71,30 @@ export class SessionTitles {
         err: err instanceof Error ? err.message : String(err),
       }),
     );
+  }
+
+  /**
+   * EPIC-P112 T112.143: nur Menschen (und die Flotte) lassen sich einen Fokus vorschlagen. Das Modell liest
+   * außerhalb der Kette; gesetzt wird in ihr, und nur, wenn inzwischen niemand den Fokus geändert hat.
+   */
+  async suggestFocus(sessionId: string, actor?: string): Promise<SessionRecord> {
+    if (actorKind(actor) !== "human" && actorKind(actor) !== "fleet") {
+      throw new Error("Nur Menschen dürfen einen Fokus vorschlagen lassen.");
+    }
+    const original = this.deps.require(sessionId);
+    const currentFocus = JSON.stringify(original.focus ?? null);
+    const title = await this.requestFocusTitle(sessionId);
+    if (!title) throw new Error("Kein Fokusvorschlag verfügbar");
+    return this.deps.chainWork(sessionId, async () => {
+      const live = this.deps.live(sessionId) ?? this.deps.openStopped(sessionId);
+      const record = live?.record ?? this.deps.require(sessionId);
+      if (JSON.stringify(record.focus ?? null) !== currentFocus) {
+        throw new Error("Der Fokus wurde während der Anfrage geändert.");
+      }
+      record.focus = { text: title, source: "model", setAt: new Date().toISOString() };
+      if (live) await this.deps.emitSystem(live, "session.focus", { focus: record.focus });
+      this.deps.persist(record);
+      return record;
+    });
   }
 }
