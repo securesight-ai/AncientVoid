@@ -1,7 +1,8 @@
 import type { ArtifactRef } from "@ancientvoid/contracts";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
 import type { SessionAwareApi } from "../application/ports.ts";
-import { type Ladestand, useArtifactCalls } from "../application/use-artifact-calls.ts";
+import { useArtifactCard } from "../application/use-artifact-card.ts";
+import { artifactGlyph } from "../domain/artifact-kind.ts";
 import type { ArtifactsItem } from "../domain/turns.ts";
 import { sessionAttachmentHash } from "../domain/session-link.ts";
 import { tSession } from "../i18n.ts";
@@ -14,146 +15,14 @@ import { useSessionFrame } from "../application/frame-context.ts";
  * ist passiv (Bilder als <img>), Namen sind Text, nie Markup.
  */
 
-const GLYPH: readonly [RegExp, string][] = [
-  [/^(zip|jar|whl|apk|tar|gz|tgz|7z)$/, "🗜️"],
-  [/^(xlsx|ods|csv|tsv)$/, "📊"],
-  [/^(pptx|odp)$/, "📽️"],
-  [/^(md|markdown)$/, "📝"],
-  [/^(html|htm)$/, "🌐"],
-  [/^(json|yaml|yml)$/, "🧾"],
-  [/^ipynb$/, "🗒️"],
-  [/^(mmd|mermaid)$/, "🔀"],
-  [/^(docx|odt|txt|rtf|adoc)$/, "📄"],
-];
-
-function extensionOf(name: string): string {
-  const dot = name.lastIndexOf(".");
-  return dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
-}
-
-export function artifactGlyph(ref: ArtifactRef): string {
-  const ext = extensionOf(ref.name);
-  const hit = GLYPH.find(([re]) => re.test(ext));
-  if (hit) return hit[1];
-  if (ref.family === "image") return "🖼️";
-  if (ref.family === "pdf") return "📕";
-  if (ref.family === "audio") return "🎧";
-  if (ref.family === "video") return "🎬";
-  return "📎";
-}
-
-/** Miniatur nur für Passives: Bilder und SVG als <img>. HTML, Mermaid und alles andere öffnet erst der Betrachter. */
-export function artifactHasThumb(ref: ArtifactRef): boolean {
-  return ref.family === "image" || extensionOf(ref.name) === "svg";
-}
-
-function istWeg(err: unknown): boolean {
-  return err instanceof Error && /404|unknown attachment|not found/.test(err.message);
-}
-
 function ArtifactCard({ api, artifact, target, sessionId, saveError, onOpen }: { api: SessionAwareApi; artifact: ArtifactRef; target: string; sessionId: string; saveError?: string; onOpen: (artifact: ArtifactRef, url: string | null) => void }) {
-  const calls = useArtifactCalls(api);
   const sessionFrame = useSessionFrame();
-  const root = useRef<HTMLDivElement>(null);
-  const [stand, setStand] = useState<Ladestand>({ status: "idle" });
-  const [busy, setBusy] = useState(false);
-  const [fehler, setFehler] = useState("");
-  // Lokaler Stand der Sicherung; das Folgereignis aus dem Strom rüstet den Verweis ohnehin auf.
-  const [gesichert, setGesichert] = useState<string | null>(artifact.attachmentId ?? null);
-  const [sichern, setSichern] = useState<"" | "laeuft">("");
-  const [offline, setOffline] = useState(typeof navigator === "undefined" ? false : !navigator.onLine);
-
-  useEffect(() => {
-    const on = () => setOffline(false);
-    const off = () => setOffline(true);
-    window.addEventListener("online", on);
-    window.addEventListener("offline", off);
-    return () => {
-      window.removeEventListener("online", on);
-      window.removeEventListener("offline", off);
-    };
-  }, []);
-
-  const anfordern = async (): Promise<string | null> => {
-    setStand((s) => ({ ...s, status: "loading" }));
-    try {
-      const erg = await calls.load(target, artifact, artifactHasThumb(artifact));
-      setStand(erg);
-      return erg.url ?? null;
-    } catch (err) {
-      setStand({ status: istWeg(err) ? "missing" : "error" });
-      return null;
-    }
-  };
-
-  // Erst laden, wenn die Karte in den Sichtbereich rückt — 12 Karten laden nicht 12 Dateien ins Leere.
-  useEffect(() => {
-    const el = root.current;
-    if (!el) return;
-    if (typeof IntersectionObserver === "undefined") {
-      void anfordern();
-      return;
-    }
-    const io = new IntersectionObserver(
-      (treffer) => {
-        if (treffer.some((e) => e.isIntersecting)) {
-          io.disconnect();
-          void anfordern();
-        }
-      },
-      { rootMargin: "240px" },
-    );
-    io.observe(el);
-    return () => io.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [calls, target, artifact.path, artifact.attachmentId]);
-
-  const herunterladen = async () => {
-    setBusy(true);
-    setFehler("");
-    try {
-      const url = await calls.downloadUrl(target, artifact);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = artifact.name;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 10_000);
-    } catch {
-      setFehler(tSession("session.artifacts_failed"));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const oeffnen = async () => {
-    if (!artifactHasThumb(artifact)) {
-      onOpen(artifact, null);
-      return;
-    }
-    const url = stand.url ?? (stand.status === "ok" || stand.status === "error" || stand.status === "missing" ? null : await anfordern());
-    if (url) onOpen(artifact, url);
-    else setFehler(tSession("session.artifacts_failed"));
-  };
-
-  const speichern = async () => {
-    setSichern("laeuft");
-    setFehler("");
-    try {
-      const res = await calls.save(sessionId, artifact.path);
-      if (res.ok && res.attachmentId) setGesichert(res.attachmentId);
-      else setFehler(res.detail ?? tSession("session.artifacts_save_failed_unknown"));
-    } catch {
-      setFehler(tSession("session.artifacts_save_failed_unknown"));
-    } finally {
-      setSichern("");
-    }
-  };
-
+  const { root, stand, busy, fehler, gesichert, sichern, offline, download, open, save } = useArtifactCard(api, artifact, target, sessionId, onOpen);
   const weg = stand.status === "missing";
   const dauerhaft = gesichert ?? artifact.attachmentId ?? null;
   return (
     <div ref={root} class={`artifact-card${weg ? " missing" : ""}`} data-testid="artifact-card" data-path={artifact.path}>
-      <button type="button" class="artifact-card-thumb" onClick={() => void oeffnen()} aria-label={`${tSession("session.artifacts_open")}: ${artifact.name}`} disabled={weg}>
+      <button type="button" class="artifact-card-thumb" onClick={() => void open()} aria-label={`${tSession("session.artifacts_open")}: ${artifact.name}`} disabled={weg}>
         {stand.url ? (
           <img src={stand.url} alt="" loading="lazy" decoding="async" />
         ) : (
@@ -174,14 +43,14 @@ function ArtifactCard({ api, artifact, target, sessionId, saveError, onOpen }: {
       {dauerhaft ? <span class="artifact-card-note dim" data-testid="artifact-saved">{tSession("session.artifacts_saved")}</span> : null}
       {!weg && (
         <span class="artifact-card-actions">
-          <button type="button" class="link-btn" onClick={() => void oeffnen()}>
+          <button type="button" class="link-btn" onClick={() => void open()}>
             {tSession("session.artifacts_open")}
           </button>
-          <button type="button" class="link-btn" onClick={() => void herunterladen()} disabled={busy}>
+          <button type="button" class="link-btn" onClick={() => void download()} disabled={busy}>
             {tSession("session.artifacts_download")}
           </button>
           {!dauerhaft && !saveError ? (
-            <button type="button" class="link-btn" onClick={() => void speichern()} disabled={sichern === "laeuft"} data-testid="artifact-save">
+            <button type="button" class="link-btn" onClick={() => void save()} disabled={sichern === "laeuft"} data-testid="artifact-save">
               {sichern === "laeuft" ? tSession("session.artifacts_saving") : tSession("session.artifacts_save")}
             </button>
           ) : null}

@@ -233,17 +233,19 @@ export function useReply(opts: {
     return sendText(text, takeover, queue, sources, turnModel);
   };
 
-  const suggestFocus = async () => {
+  /** Einen Fokus vorschlagen lassen; der neue Stand der Session geht an `onUpdated`, ein Fehler in die Antwortzeile. */
+  const suggestFocus = async (onUpdated: (record: SessionRecord) => void): Promise<void> => {
     setSuggestingFocus(true);
     setReplyError("");
+    let updated: SessionRecord | null = null;
     try {
-      return await api.suggestFocus(session.id);
+      updated = await api.suggestFocus(session.id);
     } catch (err) {
       setReplyError(err instanceof Error ? err.message : tSession("session.rename_failed"));
-      return null;
     } finally {
       setSuggestingFocus(false);
     }
+    if (updated) onUpdated(updated);
   };
 
   const stop = async () => {

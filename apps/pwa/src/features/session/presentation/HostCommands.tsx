@@ -1,11 +1,10 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { useState } from "preact/hooks";
 import { sessionHash } from "../domain/session-link.ts";
-import { useOwnSessionActions } from "../application/use-session-actions.ts";
+import { useApplyToProject } from "../application/use-apply-to-project.ts";
+import { useShelfCopy } from "../application/use-shelf-copy.ts";
 import { projectName } from "../domain/project-name.ts";
 import { Button, Card } from "../../../shared/ui/index.ts";
 import { tSession } from "../i18n.ts";
-import { useSessionFrame } from "../application/frame-context.ts";
 
 
 /**
@@ -29,17 +28,11 @@ import { useSessionFrame } from "../application/frame-context.ts";
  */
 /** Copy button that says whether the copy really happened. */
 function CopyButton({ text }: { text: string }) {
-  const sessionFrame = useSessionFrame();
-  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
-  const copy = async () => {
-    // ADR-0090: copied commands stay one level down in the local shelf.
-    const ok = await sessionFrame.shell.copyIntoShelf(text, "befehl");
-    setState(ok ? "copied" : "failed");
-    setTimeout(() => setState("idle"), 1500);
-  };
+  // ADR-0090: copied commands stay one level down in the local shelf.
+  const { state, copy } = useShelfCopy("befehl");
   return (
-    <Button onClick={() => void copy()}>
-      {state === "copied" ? t("session.copied") : state === "failed" ? tSession("session.please_mark") : t("session.copy")}
+    <Button onClick={() => void copy(text)}>
+      {state === "ok" ? t("session.copied") : state === "fail" ? tSession("session.please_mark") : t("session.copy")}
     </Button>
   );
 }
@@ -105,28 +98,9 @@ export function ApplyToProject({
   project: string;
   primary?: boolean;
 }) {
-  const actions = useOwnSessionActions();
-  const [confirming, setConfirming] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+  const { confirming, setConfirming, busy, result, apply, ask } = useApplyToProject(sessionId);
   const running = status === "working" || status === "starting";
   const projectLabel = projectName(project);
-  const apply = async () => {
-    setBusy(true);
-    try {
-      const r = await actions.applyToProject(sessionId);
-      setResult(
-        r.ok
-          ? { ok: true, text: tSession("session.taken_over", { "files": r.files, "into": r.into, "commit": r.commit }) }
-          : { ok: false, text: r.detail ?? tSession("session.take_over_failed") },
-      );
-    } catch (err) {
-      setResult({ ok: false, text: err instanceof Error ? err.message : tSession("session.take_over_failed") });
-    } finally {
-      setBusy(false);
-      setConfirming(false);
-    }
-  };
   return (
     <div class="apply-to-project">
       {confirming ? (
@@ -147,10 +121,7 @@ export function ApplyToProject({
         <Button
           disabled={running}
           title={running ? tSession("session.after_current_turn") : undefined}
-          onClick={() => {
-            setResult(null);
-            setConfirming(true);
-          }}
+          onClick={ask}
          variant="primary" class={primary ? "apply-btn" : "apply-btn"}>
           {tSession("session.apply_into_project")}
         </Button>
@@ -216,16 +187,9 @@ export function ContinueCard({
 }
 
 export function AttachCmdRow({ cmd }: { cmd: string }) {
-  const sessionFrame = useSessionFrame();
-  const [copied, setCopied] = useState(false);
-  const copy = async () => {
-    // ADR-0090: ohne Clipboard-API bleibt der Befehl in der Ablage — nie ein toter Endpunkt.
-    const ok = await sessionFrame.shell.copyIntoShelf(cmd, "befehl");
-    if (ok) {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    }
-  };
+  // ADR-0090: ohne Clipboard-API bleibt der Befehl in der Ablage — nie ein toter Endpunkt.
+  const { state, copy } = useShelfCopy("befehl");
+  const copied = state === "ok";
   return (
     <Card data-testid="attach-cmd-card">
       <div class="dim" style="font-size: calc(12px * var(--font-scale, 1)); margin-bottom: 6px">
@@ -233,7 +197,7 @@ export function AttachCmdRow({ cmd }: { cmd: string }) {
       </div>
       <div class="attach-cmd-row">
         <code class="mono">{cmd}</code>
-        <Button onClick={copy}>
+        <Button onClick={() => void copy(cmd)}>
           {copied ? t("session.copied") : t("session.copy")}
         </Button>
       </div>

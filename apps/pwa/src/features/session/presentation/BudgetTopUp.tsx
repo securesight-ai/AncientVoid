@@ -1,6 +1,5 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { useState } from "preact/hooks";
-import { useOwnSessionActions } from "../application/use-session-actions.ts";
+import { useBudgetTopUp } from "../application/use-budget-top-up.ts";
 import { Button, Card } from "../../../shared/ui/index.ts";
 import { tSession } from "../i18n.ts";
 
@@ -20,28 +19,7 @@ import { tSession } from "../i18n.ts";
  * an approval (still pending) or applied it immediately.
  */
 export function BudgetTopUp({ sessionId, currentBudgetUsd }: { sessionId: string; currentBudgetUsd: number | null }) {
-  const actions = useOwnSessionActions();
-  const [amount, setAmount] = useState(String(((currentBudgetUsd ?? 1) * 2).toFixed(2)));
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
-
-  const submit = async () => {
-    const value = Number(amount);
-    if (!Number.isFinite(value) || value <= 0) return;
-    setBusy(true);
-    setMessage("");
-    try {
-      await actions.requestBudgetTopUp(sessionId, value);
-      setMessage(tSession("session.budget_topped_up"));
-    } catch (err) {
-      // A pending-approval response (422) throws here (see api.ts) — the
-      // exact reason is still worth showing even though it's a real
-      // request that succeeded in queuing, not a failure.
-      setMessage(err instanceof Error ? err.message : "fehlgeschlagen");
-    } finally {
-      setBusy(false);
-    }
-  };
+  const { amount, setAmount, busy, message, submit } = useBudgetTopUp(sessionId, currentBudgetUsd);
 
   return (
     <Card style="margin: 10px 0; display: grid; gap: 8px">

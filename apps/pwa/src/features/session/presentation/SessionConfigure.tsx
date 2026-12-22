@@ -1,7 +1,6 @@
-import { useAdapterModels, useSessionActions } from "../application/use-session-actions.ts";
+import { useSessionConfigure } from "../application/use-session-configure.ts";
 import { EvoStart } from "./EvoStart.tsx";
 import { t } from "../../../shared/i18n/index.ts";
-import { useEffect, useState } from "preact/hooks";
 import { type HarnessFeatures } from "../domain/hub-dto.ts";
 import { type SessionRecord } from "../domain/session-dto.ts";
 import type { SessionAwareApi } from "../application/ports.ts";
@@ -44,27 +43,9 @@ export function SessionConfigure({
   const modes = features?.permissionModes ?? [];
   const canModel = features?.modelSwitch === true;
   const canTurnModel = features?.turnModel === "restart";
-  const models = useAdapterModels(api, session.adapter, canModel || canTurnModel);
-  const actions = useSessionActions(api);
-  const [warm, setWarm] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-
-
+  const { models, warm, setWarm, busy, error, change } = useSessionConfigure(api, session, canModel || canTurnModel, onChanged);
   const once = canTurnModel && models.length > 0;
   if (modes.length === 0 && !canModel && !once) return null;
-
-  const change = async (patch: { model?: string; permissionMode?: string }) => {
-    setBusy(true);
-    setError("");
-    const ack = await actions.configure(session.id, patch).catch((err: unknown) => ({ ok: false, detail: err instanceof Error ? err.message : t("common.change_failed") }));
-    setBusy(false);
-    if (ack.ok) {
-      onChanged(patch);
-      if (patch.model !== undefined) setWarm(patch.model);
-    }
-    else setError(ack.detail ?? tSession("session.change_not_possible"));
-  };
 
   const current = session.model ?? "";
   const known = models.some((m) => m.id === current);

@@ -1,10 +1,7 @@
-import { useSecondOpinionCalls } from "../application/use-second-opinion.ts";
+import { useSecondOpinionForm } from "../application/use-second-opinion-form.ts";
 import { t } from "../../../shared/i18n/index.ts";
-import { useEffect, useState } from "preact/hooks";
 import { createPortal } from "preact/compat";
-import { type AdapterInfo } from "../domain/hub-dto.ts";
-import { secondOpinionRefusal, type SecondOpinionPreviewDto, type SecondOpinionSubject, type SecondOpinionWunsch } from "../domain/second-opinion-dto.ts";
-import { useOnline } from "../application/use-online.ts";
+import { type SecondOpinionSubject } from "../domain/second-opinion-dto.ts";
 import { Button, Sheet } from "../../../shared/ui/index.ts";
 import { tSession } from "../i18n.ts";
 
@@ -49,98 +46,14 @@ function SecondOpinionForm({
   subject: SecondOpinionSubject;
   onClose: () => void;
 }) {
-  const calls = useSecondOpinionCalls();
-  const online = useOnline();
-  const [adapters, setAdapters] = useState<AdapterInfo[]>([]);
-  const [target, setTarget] = useState("");
-  const [model, setModel] = useState("");
-  const [models, setModels] = useState<{ id: string }[]>([]);
-  const [blind, setBlind] = useState(false);
-  const [extra, setExtra] = useState("");
-  // Einmal je Dialog: dieselbe Anfrage-ID macht Wiederholen sicher (gleicher Inhalt heißt bekannter Stand, nie ein zweiter Start).
-  const [requestId] = useState(() => crypto.randomUUID());
-  const [preview, setPreview] = useState<SecondOpinionPreviewDto | null>(null);
-  const [busy, setBusy] = useState<"" | "vorschau" | "senden">("");
-  const [error, setError] = useState<string | null>(null);
-  const [stale, setStale] = useState(false);
-
-  useEffect(() => {
-    let alive = true;
-    calls
-      .adapters()
-      .then((all) => alive && setAdapters(all.filter((a) => a.capabilities.features.isolatedReview === true)))
-      .catch(() => alive && setError(tSession("session.so_targets_unreachable")));
-    return () => {
-      alive = false;
-    };
-  }, [calls]);
-
-  const chosen = adapters.find((a) => a.id === target);
-  const canPickModel = chosen?.capabilities.features.modelChoice === "start";
-  useEffect(() => {
-    setModel("");
-    setModels([]);
-    if (!target || !canPickModel) return;
-    let alive = true;
-    calls.models(target).then((r) => alive && setModels(r.models ?? [])).catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, [calls, target, canPickModel]);
-
-  const wunsch = (): SecondOpinionWunsch => ({
-    requestId,
-    kind,
-    subject,
-    adapter: target,
-    model: canPickModel && model ? model : null,
-    blind,
-    ...(extra.trim() ? { chosen: [{ name: "ergaenzung", label: tSession("session.so_extra"), ref: tSession("session.so_extra_ref"), text: extra.trim() }] } : {}),
-  });
-
-  /** Eine Ablehnung des Hubs: ihr Satz; eine veraltete Freigabe oder ein veralteter Diff verlangen eine neue Vorschau. */
-  const refused = (err: unknown): void => {
-    const { status, text } = secondOpinionRefusal(err);
-    const e = err as { error?: unknown } | null;
-    const code = typeof e?.error === "string" ? e.error : "";
-    setError(code === "revision_mismatch" ? tSession("session.so_revision_stale") : text);
-    setStale(code === "revision_mismatch");
-    if (status === 409) setPreview(null);
-  };
-
-  const vorschau = async (): Promise<void> => {
-    setBusy("vorschau");
-    setError(null);
-    setStale(false);
-    try {
-      setPreview(await calls.preview(sessionId, wunsch()));
-    } catch (err) {
-      refused(err);
-    } finally {
-      setBusy("");
-    }
-  };
-
-  const senden = async (): Promise<void> => {
-    if (!preview) return;
-    setBusy("senden");
-    setError(null);
-    try {
-      await calls.send(sessionId, { ...wunsch(), consent: preview.consent });
-      // Die Karte entsteht aus dem Journal der Quelle, nicht aus dieser Antwort — gleich neu lesen.
-      void calls.refresh(sessionId);
-      onClose();
-    } catch (err) {
-      refused(err);
-      setBusy("");
-    }
-  };
+  const { online, adapters, target, setTarget, model, setModel, models, canPickModel, blind, setBlind, extra, setExtra, preview, changed, busy, error, stale, showPreview, send } =
+    useSecondOpinionForm(sessionId, kind, subject, onClose);
 
   return (
     <div class="second-opinion-form">
       <label>
         {tSession("session.so_target")}
-        <select value={target} onChange={(e) => { setTarget((e.target as HTMLSelectElement).value); setPreview(null); }} aria-label={tSession("session.so_target_label")}>
+        <select value={target} onChange={(e) => { setTarget((e.target as HTMLSelectElement).value); changed(); }} aria-label={tSession("session.so_target_label")}>
           <option value="">{tSession("session.so_choose_target")}</option>
           {adapters.map((a) => (
             <option key={a.id} value={a.id}>
@@ -153,7 +66,7 @@ function SecondOpinionForm({
       {canPickModel && (
         <label>
           {t("common.model")}
-          <select value={model} onChange={(e) => { setModel((e.target as HTMLSelectElement).value); setPreview(null); }} aria-label={tSession("session.so_model_label")}>
+          <select value={model} onChange={(e) => { setModel((e.target as HTMLSelectElement).value); changed(); }} aria-label={tSession("session.so_model_label")}>
             <option value="">{tSession("session.so_model_default")}</option>
             {models.map((m) => (
               <option key={m.id} value={m.id}>
@@ -164,12 +77,12 @@ function SecondOpinionForm({
         </label>
       )}
       <label class="second-opinion-blind" title={tSession("session.so_blind_hint")}>
-        <input type="checkbox" checked={blind} onChange={(e) => { setBlind((e.target as HTMLInputElement).checked); setPreview(null); }} />
+        <input type="checkbox" checked={blind} onChange={(e) => { setBlind((e.target as HTMLInputElement).checked); changed(); }} />
         {tSession("session.so_blind")}
       </label>
       <label class="second-opinion-extra" title={tSession("session.so_extra_hint")}>
         {tSession("session.so_extra")}
-        <textarea rows={3} value={extra} maxLength={4000} onInput={(e) => { setExtra((e.target as HTMLTextAreaElement).value); setPreview(null); }} aria-label={tSession("session.so_extra")} />
+        <textarea rows={3} value={extra} maxLength={4000} onInput={(e) => { setExtra((e.target as HTMLTextAreaElement).value); changed(); }} aria-label={tSession("session.so_extra")} />
       </label>
       {adapters.length > 0 && target === "" && <div class="dim">{tSession("session.so_choose_target_hint")}</div>}
       {preview && (
@@ -199,10 +112,10 @@ function SecondOpinionForm({
         </div>
       )}
       <div class="approval-actions">
-        <Button disabled={busy !== "" || !online || !target} onClick={() => void vorschau()} title={tSession("session.so_preview_hint")}>
+        <Button disabled={busy !== "" || !online || !target} onClick={() => void showPreview()} title={tSession("session.so_preview_hint")}>
           {busy === "vorschau" ? tSession("session.so_previewing") : tSession("session.so_preview")}
         </Button>
-        <Button disabled={busy !== "" || !online || !target || !preview} onClick={() => void senden()} variant="primary" class={busy === "senden" ? "busy" : undefined} title={preview ? tSession("session.so_send_hint", { "target": target }) : tSession("session.so_send_first")}>
+        <Button disabled={busy !== "" || !online || !target || !preview} onClick={() => void send()} variant="primary" class={busy === "senden" ? "busy" : undefined} title={preview ? tSession("session.so_send_hint", { "target": target }) : tSession("session.so_send_first")}>
           {busy === "senden" ? tSession("session.so_sending") : tSession("session.so_send")}
         </Button>
         <Button disabled={busy !== ""} onClick={onClose}>
