@@ -1,10 +1,8 @@
-import { useEffect, useState } from "preact/hooks";
 import { createPortal } from "preact/compat";
 import { Sheet } from "../../../shared/ui/Sheet.tsx";
 import { Button, EmptyState, Switch } from "../../../shared/ui/index.ts";
 import { ago } from "../domain/ago.ts";
-import type { ReplaySummary, ShelfEntry } from "../application/ports.ts";
-import { useClipboardFrame } from "../application/frame-context.ts";
+import { useClipboardShelf } from "../application/use-clipboard-shelf.ts";
 import { ShelfGlyph } from "./ShelfGlyph.tsx";
 import { ShelfThumb } from "./ShelfThumb.tsx";
 import { ShelfVoiceList } from "./ShelfVoice.tsx";
@@ -16,155 +14,12 @@ import { tClipboard } from "../i18n.ts";
  * Ende ist keine Deko, er ist die Zusage des Designs.
  */
 export function ClipboardShelf() {
-  const clipboardFrame = useClipboardFrame();
-  const { shelf, ingest } = clipboardFrame;
-  const [open, setOpen] = useState(false);
-  const [entries, setEntries] = useState<ShelfEntry[]>(() => shelf.visibleShelf());
-  const [aufnahmen, setAufnahmen] = useState<ReplaySummary[]>([]);
-  // ADR-0093: extern Kopiertes hereinholen — der Schalter bleibt hier sichtbar, weil
-  // „die App liest mein Clipboard“ eine Entscheidung ist, keine Selbstverständlichkeit.
-  const [an, setAn] = useState(() => ingest.ingestEnabled());
-  const [lage, setLage] = useState<"erlaubt" | "verweigert" | "weiss nicht">("weiss nicht");
-
-  const [note, setNote] = useState("");
-  const [armed, setArmed] = useState(false);
-
-  const sync = () => setEntries(shelf.visibleShelf());
-  const syncVoice = () => void clipboardFrame.replay.listRecordings().then(setAufnahmen);
-  // Das Blatt ist appweit montiert — hier hoert die App auf, beim Wiederkommen
-  // ins System-Clipboard zu schauen (ADR-0093).
-  useEffect(() => ingest.installClipboardIngest(), []);
-
-  useEffect(() => {
-    const auf = () => setAn(ingest.ingestEnabled());
-    return ingest.subscribeIngest(auf);
-  }, []);
-  useEffect(() => {
-    if (!open) return;
-    void ingest.erlaubnisLage().then(setLage);
-  }, [open]);
-
-  useEffect(() => {
-    const open_ = () => {
-      sync();
-      setNote("");
-      setArmed(false);
-      setOpen(true);
-    };
-    const offOpen = shelf.subscribeOpenShelf(open_);
-    const offShelf = shelf.subscribeShelf(sync);
-    return () => {
-      offOpen();
-      offShelf();
-    };
-  }, []);
-  useEffect(() => {
-    const off = clipboardFrame.replay.subscribeReplay(syncVoice);
-    syncVoice();
-    return off;
-  }, []);
-  useEffect(() => {
-    if (!armed) return;
-    const t = window.setTimeout(() => setArmed(false), 4000);
-    return () => window.clearTimeout(t);
-  }, [armed]);
-
-  const insert = async (entry: ShelfEntry) => {
-    shelf.useShelf(entry.id);
-    const where = await clipboardFrame.paste.pasteTranscript(entry.text, { shelve: false });
-    if (where === "nowhere") {
-      const ok = await copyBack(entry);
-      setNote(ok ? "kein Feld fokussiert — in die Zwischenablage geholt" : "weder Feld noch Zwischenablage — Text hier ablesen");
-      return;
-    }
-    setOpen(false);
-  };
-
-  const copyBack = async (entry: ShelfEntry): Promise<boolean> => {
-    shelf.useShelf(entry.id);
-    if (!navigator.clipboard) return false;
-    try {
-      await navigator.clipboard.writeText(entry.text);
-      setNote("in die Zwischenablage zurückgeholt");
-      return true;
-    } catch {
-      setNote("Zwischenablage nicht erlaubt — Text hier ablesen");
-      return false;
-    }
-  };
-
-  const remove = (entry: ShelfEntry) => {
-    shelf.dropShelf(entry.id);
-    // ADR-0093: zu einer Bild-Stufe gehört auch ihre Rohpixelf — „entfernen“ meint weg.
-    if (entry.asset) void clipboardFrame.images.dropImage(entry.asset);
-    sync();
-  };
-
-  // ADR-0093: ein Screenshot aus einer anderen App an die Session haengen — derselbe Weg
-  // wie die Bueroeklammer (Hochladen, Lese-Status im Anhaenger-Chip).
-  const anhaengen = async (entry: ShelfEntry): Promise<void> => {
-    if (!entry.asset) return;
-    const bild = await clipboardFrame.images.getImage(entry.asset);
-    if (!bild) {
-      setNote("Bild ist nicht mehr da — die Stufe zeigt ins Leere.");
-      remove(entry);
-      return;
-    }
-    const name = `screenshot-${new Date(bild.at).toISOString().replace(/[:.]/g, "-")}.${bild.mime === "image/jpeg" ? "jpg" : "png"}`;
-    clipboardFrame.attach.requestAttach(new File([bild.blob], name, { type: bild.mime }));
-    shelf.useShelf(entry.id);
-    setNote("angehängt — der Anhang wird gelesen (OCR), danach kann er im Chat verwendet werden");
-    sync();
-  };
-
-  const bildZurueck = async (entry: ShelfEntry): Promise<void> => {
-    if (!entry.asset) return;
-    const bild = await clipboardFrame.images.getImage(entry.asset);
-    if (!bild) {
-      setNote("Bild ist nicht mehr da.");
-      remove(entry);
-      return;
-    }
-    const geklappt = await clipboardFrame.copy.copyImageIntoSystem(bild.blob, bild.mime);
-    if (geklappt) {
-      shelf.useShelf(entry.id);
-      setNote("Bild in die Zwischenablage zurückgeholt");
-    } else {
-      setNote("Dieser Browser kann kein Bild ins System-Clipboard legen — „anhängen“ funktioniert.");
-    }
-    sync();
-  };
-
-  const clearAll = () => {
-    if (!armed) {
-      setArmed(true);
-      return;
-    }
-    shelf.clearShelf();
-    setArmed(false);
-    sync();
-    setNote("Ablage geleert");
-  };
-
-  const [voiceBusy, setVoiceBusy] = useState(false);
-  const voiceNeu = async (aufnahme: ReplaySummary) => {
-    setVoiceBusy(true);
-    try {
-      setNote((await clipboardFrame.recognize.reRecognize(aufnahme)).note);
-    } finally {
-      setVoiceBusy(false);
-      syncVoice();
-    }
-  };
-  const voiceWeg = async (aufnahme: ReplaySummary) => {
-    await clipboardFrame.recognize.discardReplay(aufnahme);
-    syncVoice();
-  };
+  const { shelf, open, close, entries, aufnahmen, an, toggleIngest, lage, note, armed, voiceBusy, insert, copyBack, remove, anhaengen, bildZurueck, clearAll, voiceNeu, voiceWeg } = useClipboardShelf();
 
   if (!open) return null;
   // BUG-0305: Die Ablage öffnet auch über dem Neue-Session-Modal in #app.
   return createPortal(
-    <Sheet open onClose={() => setOpen(false)} label={tClipboard("clipboard.clipboard_shelf")} testid="clipboard-shelf">
+    <Sheet open onClose={close} label={tClipboard("clipboard.clipboard_shelf")} testid="clipboard-shelf">
       <div class="shelf">
         <header class="shelf-head">
           <h2 class="shelf-title">{tClipboard("clipboard.shelf")}</h2>
@@ -188,7 +43,7 @@ export function ClipboardShelf() {
           <EmptyState
             icon={<ShelfGlyph />}
             text={tClipboard("clipboard.shelf_empty")}
-            action={<Button size="sm" onClick={() => setOpen(false)}>{tClipboard("clipboard.close")}</Button>}
+            action={<Button size="sm" onClick={() => close()}>{tClipboard("clipboard.close")}</Button>}
           />
         ) : (
           <ul class="shelf-list" data-testid="shelf-list">
@@ -236,7 +91,7 @@ export function ClipboardShelf() {
         {note && <p class="shelf-note" role="status" data-testid="shelf-note">{note}</p>}
         <div class="shelf-ingest">
           <span>{tClipboard("clipboard.import_other_apps")}</span>
-          <Switch label={tClipboard("clipboard.import_other_apps")} checked={an} onChange={(next) => { setAn(next); ingest.setIngestEnabled(next); }} />
+          <Switch label={tClipboard("clipboard.import_other_apps")} checked={an} onChange={toggleIngest} />
         </div>
         <p class="shelf-ingest-hinweis">
           {lage === "verweigert"

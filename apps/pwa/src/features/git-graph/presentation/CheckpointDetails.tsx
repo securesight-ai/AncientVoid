@@ -1,10 +1,9 @@
-import { useEffect, useState } from "preact/hooks";
 import type { GitGraphCommit } from "@ancientvoid/contracts";
-import { remoteHost } from "../../../shared/session/host.ts";
 import { t } from "../../../shared/i18n/index.ts";
 import { fmtNumber } from "../../../shared/i18n/format.ts";
 import { Button } from "../../../shared/ui/index.ts";
-import { loadCheckpoint, type CheckpointState } from "../application/entire.ts";
+import type { CheckpointState } from "../application/entire.ts";
+import { useCheckpoint } from "../application/use-checkpoint.ts";
 import type { GitGraphApiPort } from "../application/ports.ts";
 import { formatAt } from "./TrailBand.tsx";
 import { tGitGraph } from "../i18n.ts";
@@ -118,16 +117,6 @@ export function CheckpointDetails({
   onOpenFile: ((path: string) => void) | null;
   onClose: () => void;
 }) {
-  const [loaded, setLoaded] = useState<{ id: string; state: CheckpointState }>({ id: "", state: { status: "loading" } });
-  const id = body.id;
-  useEffect(() => {
-    let alive = true;
-    void loadCheckpoint(api, target, id, remoteHost(hostId) !== null).then((state) => {
-      if (alive) setLoaded({ id, state });
-    });
-    return () => {
-      alive = false;
-    };
-  }, [api, target, hostId, id]);
-  return <CheckpointBody {...body} state={loaded.id === id ? loaded.state : { status: "loading" }} />;
+  const state = useCheckpoint(api, target, hostId, body.id);
+  return <CheckpointBody {...body} state={state} />;
 }

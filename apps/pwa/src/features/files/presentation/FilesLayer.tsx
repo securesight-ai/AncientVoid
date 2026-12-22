@@ -2,6 +2,7 @@ import { useEffect, useState } from "preact/hooks";
 import { remoteHost } from "../../../shared/session/host.ts";
 import { useFilesFrame } from "../application/frame-context.ts";
 import { useHubStatus } from "./use-hub-status.ts";
+import { useFileProjects } from "../application/use-file-projects.ts";
 import { FilesSidebar, type FocusedSession } from "./FilesSidebar.tsx";
 import { rootKey, type FilesState } from "../domain/files-model.ts";
 
@@ -14,11 +15,12 @@ import { rootKey, type FilesState } from "../domain/files-model.ts";
  */
 export function FilesLayer({ wide, focusedSessionId, windowed = false }: { wide: boolean; focusedSessionId: string | null; windowed?: boolean }) {
   const filesFrame = useFilesFrame();
-  const { state: store, apiFor, onFilesLayerOpen, onToggleShortcut, projectName, getHubStatus, openContent: openWorkspaceContent } = filesFrame;
+  const { state: store, onFilesLayerOpen, onToggleShortcut, projectName, getHubStatus, openContent: openWorkspaceContent } = filesFrame;
   const [state, setState] = useState<FilesState>(() => (windowed ? { ...store.load(), open: true } : store.load()));
   const hubStatus = useHubStatus();
   const reachableHosts = hubStatus.hosts.filter((h) => remoteHost(h.hostId) && h.state === "reachable").map((h) => `${h.hostId}:${h.label ?? ""}`).join(",");
-  const [projects, setProjects] = useState<{ name: string; path: string; hostId?: string; hostLabel?: string }[]>([]);
+
+  const projects = useFileProjects(state.open, reachableHosts);
 
   // EPIC-P51 T51.5: Strg+Umschalt+E über die Shortcut-Registry statt eigenem Listener.
   useEffect(() => {
@@ -89,23 +91,6 @@ export function FilesLayer({ wide, focusedSessionId, windowed = false }: { wide:
       }),
     [],
   );
-
-  useEffect(() => {
-    if (!state.open) return;
-    let alive = true;
-    apiFor(null).projects().then((r) => alive && setProjects((prev) => [...r.projects.map((p) => ({ name: p.name, path: p.path })), ...prev.filter((p) => p.hostId)])).catch(() => undefined);
-    // Andere Maschinen der Flotte: Projekte über deren eigene Hub-API, nur erreichbare Hosts.
-    for (const h of getHubStatus().hosts) {
-      const id = remoteHost(h.hostId);
-      if (!id || h.state !== "reachable") continue;
-      apiFor(id).projects().then((r) => {
-        if (!alive) return;
-        const label = h.label ?? id.slice(0, 8);
-        setProjects((prev) => [...prev.filter((p) => p.hostId !== id), ...r.projects.map((p) => ({ name: p.name, path: p.path, hostId: id, hostLabel: label }))]);
-      }).catch(() => undefined);
-    }
-    return () => { alive = false; };
-  }, [state.open, reachableHosts]);
 
   const session = focusedSessionId ? getHubStatus().sessions.find((s) => s.id === focusedSessionId) : undefined;
   const focused: FocusedSession | null = session

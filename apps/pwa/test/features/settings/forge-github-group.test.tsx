@@ -25,18 +25,18 @@ function find(node: unknown, testid: string): { props: Record<string, unknown> }
 
 async function clickSave(result: boolean) {
   setToken.mockClear();
-  const onSave = vi.fn().mockResolvedValue(result);
+  const onSave = vi.fn(async (_token: string, onSaved: () => void) => (result && onSaved(), result));
   const tree = ForgeGithubGroup({ forgeGithub: { tokenFile: "/x", present: false }, busy: false, onSave });
   const save = find(tree, "forge-github-save");
   expect(save).not.toBeNull();
-  await (save!.props.onClick as () => Promise<void>)();
+  await (save!.props.onClick as () => Promise<boolean>)();
   return onSave;
 }
 
 describe("ForgeGithubGroup", () => {
   it("leert die Eingabe nach erfolgreichem Speichern", async () => {
     const onSave = await clickSave(true);
-    expect(onSave).toHaveBeenCalledWith("ghp_abcdefghij");
+    expect(onSave).toHaveBeenCalledWith("ghp_abcdefghij", expect.any(Function));
     expect(setToken).toHaveBeenCalledWith("");
   });
 

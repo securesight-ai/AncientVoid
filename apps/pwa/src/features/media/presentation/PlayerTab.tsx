@@ -1,7 +1,9 @@
 import { playerTitle } from "../domain/player-title.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { PLAYER_STATIONS, type PlayerSource, type PlayerStateResponse } from "@ancientvoid/contracts";
+import { PLAYER_STATIONS, type PlayerStateResponse } from "@ancientvoid/contracts";
 import { useMediaFrame } from "../application/frame-context.ts";
+import { usePlaySource } from "../application/use-play-source.ts";
+import { usePlayerState } from "../application/use-player-state.ts";
 import { Button, Card } from "../../../shared/ui/index.ts";
 import { tMedia, type MediaI18nKey } from "../i18n.ts";
 
@@ -61,22 +63,8 @@ export function PlayerPanel({ status, snapshot, queue, onCall }: { snapshot?: Pl
 }
 
 function Sources({ disabled }: { disabled: boolean }) {
-  const { player } = useMediaFrame();
   const [query, setQuery] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const play = async (source: PlayerSource) => {
-    if (busy || disabled) return;
-    setBusy(true);
-    setError("");
-    try {
-      await player.playSource(source);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : tMedia("media.not_available"));
-    } finally {
-      setBusy(false);
-    }
-  };
+  const { busy, error, play } = usePlaySource(disabled);
   return <Card>
     <h3>{tMedia("media.radio")}</h3>
     <div class="media-sources">
@@ -127,42 +115,7 @@ function Visualizer() {
 }
 
 export function PlayerTab() {
-  const mediaFrame = useMediaFrame();
-  const [view, setView] = useState<PlayerStateResponse>({ status: { status: "starting", capabilities: [], device: "ok" }, snapshot: null });
-  const [queue, setQueue] = useState<{ title: string }[]>([]);
-  const [error, setError] = useState("");
-  const pending = useRef(false);
-  const [readError, setReadError] = useState("");
-  const refresh = () => {
-    if (pending.current) return;
-    pending.current = true;
-    void mediaFrame.player
-      .status()
-      .then(async next => {
-        setView(next);
-        if (!next.status.capabilities.includes("queue.list")) return setQueue([]);
-        const res = await mediaFrame.player.call("queue.list");
-        const result = res.result as { tracks?: { title: string }[]; items?: { title: string }[] } | undefined;
-        const items = result?.tracks ?? result?.items;
-        if (Array.isArray(items)) setQueue(items);
-      })
-      .then(() => setReadError(""))
-      .catch(err => setReadError(String(err)))
-      .finally(() => { pending.current = false; });
-  };
-  useEffect(() => {
-    refresh();
-    const timer = setInterval(refresh, 2000);
-    const unsubscribe = mediaFrame.player.onEvents(refresh);
-    return () => {
-      clearInterval(timer);
-      unsubscribe();
-    };
-  }, []);
-  const call = (op: string, params: Record<string, unknown> = {}) => {
-    setError("");
-    void mediaFrame.player.call(op, params).then(refresh).catch(err => setError(String(err)));
-  };
+  const { view, queue, error, readError, call } = usePlayerState();
   return (
     <>
       {(error || readError) && <div role="alert" class="reply-error">{error || readError}</div>}

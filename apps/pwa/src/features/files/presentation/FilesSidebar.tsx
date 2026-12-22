@@ -1,8 +1,8 @@
 import { t } from "../../../shared/i18n/index.ts";
-import type { DropPoint } from "../application/frame.ts";
 import { useFilesFrame } from "../application/frame-context.ts";
+import { useDetachTree } from "../application/use-detach-tree.ts";
+import { useTreeIdentity } from "../application/use-tree-identity.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
-import type { TreeListing } from "@ancientvoid/contracts";
 import { remoteHost } from "../../../shared/session/host.ts";
 import { Folder } from "./FileTree.tsx";
 import { FileViewer } from "./FileViewer.tsx";
@@ -44,9 +44,9 @@ export function FilesSidebar({
   windowed?: boolean;
 }) {
   const filesFrame = useFilesFrame();
-  const [identity, setIdentity] = useState<TreeListing["identity"] | null>(null);
   const root = state.root;
   const rKey = root ? rootKey(root) : "";
+  const identity = useTreeIdentity(root, rKey);
   const tabs = state.tabs.filter((t) => t.rootKey === rKey);
   const activeTab = state.active >= 0 ? state.tabs[state.active] : undefined;
   const viewing = activeTab && activeTab.rootKey === rKey ? activeTab : undefined;
@@ -67,15 +67,6 @@ export function FilesSidebar({
     filesFrame.state.save(next);
     onChange(next);
   };
-
-  useEffect(() => {
-    if (!root) return setIdentity(null);
-    let alive = true;
-    filesFrame.apiFor(root.hostId).codeTree(rootTarget(root), "", 0, false).then((l) => alive && setIdentity(l.identity)).catch(() => alive && setIdentity(null));
-    return () => {
-      alive = false;
-    };
-  }, [rKey]);
 
   const openFile = (path: string) => {
     if (root && filesFrame.openContent({ sessionId: root.kind === "session" ? root.id : "", ...(root.hostId ? { hostId: root.hostId } : {}), content: { kind: "file", target: rootTarget(root), path } })) {
@@ -98,15 +89,7 @@ export function FilesSidebar({
 
   // BUG-0128: Herauslösen bündelt Baum und alle offenen Dateien in genau einem Fenster (nie Einzeldateien).
   const [dragOut, setDragOut] = useState(false);
-  const [popoutBlocked, setPopoutBlocked] = useState(false);
-  const detachTree = async (drop?: DropPoint) => {
-    const result = await filesFrame.openPopout({ kind: "filetree" }, drop);
-    if (result === "blocked") setPopoutBlocked(true);
-    else {
-      setPopoutBlocked(false);
-      update({ open: false }); // verschoben: die Seitenleiste lebt jetzt im Fenster
-    }
-  };
+  const { popoutBlocked, detachTree } = useDetachTree(() => update({ open: false }));
   // EPIC-P34 T34.11-Muster: am Griff (oder am Datei-Tab) aus dem Fenster ziehen; der Zeiger bleibt erfasst.
   const startGrip = (e: PointerEvent) => {
     if (!filesFrame.canDetach() || e.button !== 0) return;

@@ -2,19 +2,13 @@ import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import type { DiagnosticsResult, FileMeta } from "@ancientvoid/contracts";
 import type { FilesApi } from "../application/ports.ts";
-import { highlightLines } from "./highlight.ts";
 import { useFilesFrame } from "../application/frame-context.ts";
 import { FEEDBACK_MAX_LINES, HIGHLIGHT_MAX_CHARS, HLJS_LANGUAGES } from "../domain/render-model.ts";
-import { findInFile, locateLine, readFailure, useSourcePage } from "../application/use-source-pages.ts";
+import { useSourceView, type Jump } from "../application/use-source-view.ts";
 import { Button, EmptyState } from "../../../shared/ui/index.ts";
 import { tFiles } from "../i18n.ts";
 
-export interface Jump {
-  line: number;
-  column?: number;
-  length?: number;
-  nonce: number;
-}
+export type { Jump };
 
 /**
  * EPIC-P46 T46.7 (ADR-0058 §7): Text mit Zeilennummern, Syntaxfarben (nur Darstellung), Zeilensprung und Suche über
@@ -24,93 +18,19 @@ export interface Jump {
  */
 export function SourceView({ api, target, meta, onStale, diagnostics, jump, onFeedbackAdded, compact = false, toolsOpen = false }: { api: FilesApi; target: string; meta: FileMeta; onStale: () => void; diagnostics: DiagnosticsResult | null; jump: Jump | null; onFeedbackAdded?: () => void; compact?: boolean; toolsOpen?: boolean }) {
   const filesFrame = useFilesFrame();
-  const [trail, setTrail] = useState<number[]>([]);
-  const [at, setAt] = useState(meta.bomBytes);
   const [wrap, setWrap] = useState(true);
-  const [colored, setColored] = useState<string[] | null>(null);
-  const [focus, setFocus] = useState<{ line: number; column?: number; length?: number } | null>(null);
   const [sel, setSel] = useState<{ a: number; b: number } | null>(null);
   const [goto, setGoto] = useState("");
   const [query, setQuery] = useState("");
   const [cs, setCs] = useState(false);
-  const [findNote, setFindNote] = useState("");
-  const lastFind = useRef<{ line: number } | null>(null);
   const body = useRef<HTMLDivElement>(null);
-
-  const fail = (err: unknown) => readFailure(err, onStale);
-  const { page, error, offlineNote } = useSourcePage(api, target, meta, at, onStale);
-
-  const lines = useMemo(() => {
-    if (!page) return [];
-    const parts = page.text.split("\n");
-    if (parts.length > 1 && parts[parts.length - 1] === "") parts.pop();
-    return parts.map((l) => l.replace(/\r$/, ""));
-  }, [page]);
-
-  useEffect(() => {
-    setColored(null);
-    if (!page) return;
-    let alive = true;
-    highlightLines(page.text, meta.language).then((l) => alive && setColored(l));
-    return () => {
-      alive = false;
-    };
-  }, [page, meta.language]);
-
-  const jumpTo = async (line: number, extra: { column?: number; length?: number } = {}) => {
-    setFindNote("");
-    try {
-      const res = await locateLine(api, target, meta, line);
-      setTrail((t) => [...t, at]);
-      setAt(res.offset);
-      setFocus({ line: res.line, ...extra });
-    } catch (err) {
-      setFindNote(fail(err));
-    }
-  };
-
-  // Sprung aus dem Diagnose-Panel: Zeile liegt evtl. im geladenen Abschnitt, sonst nachladen.
-  useEffect(() => {
-    if (!jump) return;
-    const inPage = page?.startLine != null && jump.line >= page.startLine && jump.line < page.startLine + lines.length;
-    if (inPage) setFocus({ line: jump.line, ...(jump.column ? { column: jump.column } : {}), ...(jump.length ? { length: jump.length } : {}) });
-    else void jumpTo(jump.line, { ...(jump.column ? { column: jump.column } : {}), ...(jump.length ? { length: jump.length } : {}) });
-  }, [jump?.nonce]);
+  const view = useSourceView({ api, target, meta, onStale, jump });
+  const { page, error, offlineNote, lines, colored, focus, findNote, trail, jumpTo, find, hasFind, resetFind, prev, goToOffset } = view;
 
   useEffect(() => {
     if (!focus || !page) return;
     body.current?.querySelector(`[data-line="${focus.line}"]`)?.scrollIntoView({ block: "center" });
   }, [focus, page]);
-
-  const find = async (from: "start" | "next") => {
-    if (!query) return;
-    setFindNote("sucht …");
-    try {
-      let startByte = meta.bomBytes;
-      if (from === "next" && lastFind.current) {
-        const nl = await locateLine(api, target, meta, lastFind.current.line + 1).catch(() => null);
-        if (!nl) {
-          setFindNote("Kein weiterer Treffer (Dateiende).");
-          lastFind.current = null;
-          return;
-        }
-        startByte = nl.offset;
-      }
-      const res = await findInFile(api, target, meta, query, startByte, cs);
-      if (!res.found) {
-        setFindNote(`Kein ${from === "next" ? "weiterer " : ""}Treffer in der ganzen Datei.`);
-        lastFind.current = null;
-        return;
-      }
-      lastFind.current = { line: res.line! };
-      setFindNote(`Treffer in Zeile ${res.line}, Spalte ${res.column} (ein Treffer je Zeile angesteuert).`);
-      setTrail((t) => [...t, at]);
-      setAt(res.lineOffset!);
-      setFocus({ line: res.line!, column: res.column!, length: res.length! });
-    } catch (err) {
-      setFindNote(fail(err));
-    }
-  };
 
   const perLine = useMemo(() => {
     const map = new Map<number, string>();
@@ -177,9 +97,9 @@ export function SourceView({ api, target, meta, onStale, diagnostics, jump, onFe
       {(!compact || toolsOpen) && (
         <div class="file-tools">
           <input class="file-pager-jump" inputMode="numeric" placeholder={tFiles("files.line")} aria-label={tFiles("files.jump_line")} value={goto} onInput={(e) => setGoto((e.target as HTMLInputElement).value)} onKeyDown={(e) => { if (e.key === "Enter" && /^\d+$/.test(goto) && Number(goto) > 0) void jumpTo(Number(goto)); }} />
-          <input class="file-find" placeholder={tFiles("files.search_whole")} aria-label={tFiles("files.search_in_file")} value={query} onInput={(e) => { setQuery((e.target as HTMLInputElement).value); lastFind.current = null; }} onKeyDown={(e) => { if (e.key === "Enter") void find(lastFind.current ? "next" : "start"); }} />
-          <Button onClick={() => void find(lastFind.current ? "next" : "start")} disabled={!query}>{lastFind.current ? "Weiter" : "Suchen"}</Button>
-          <label class="dim"><input type="checkbox" checked={cs} onChange={(e) => { setCs((e.target as HTMLInputElement).checked); lastFind.current = null; }} /> {tFiles("files.case")}</label>
+          <input class="file-find" placeholder={tFiles("files.search_whole")} aria-label={tFiles("files.search_in_file")} value={query} onInput={(e) => { setQuery((e.target as HTMLInputElement).value); resetFind(); }} onKeyDown={(e) => { if (e.key === "Enter") void find(query, cs, hasFind() ? "next" : "start"); }} />
+          <Button onClick={() => void find(query, cs, hasFind() ? "next" : "start")} disabled={!query}>{hasFind() ? "Weiter" : "Suchen"}</Button>
+          <label class="dim"><input type="checkbox" checked={cs} onChange={(e) => { setCs((e.target as HTMLInputElement).checked); resetFind(); }} /> {tFiles("files.case")}</label>
           <label class="dim file-wrap"><input type="checkbox" checked={wrap} onChange={(e) => setWrap((e.target as HTMLInputElement).checked)} /> {tFiles("files.word_wrap")}</label>
           {selRange && (
             <Button onClick={() => addFeedback(false)} data-testid="file-feedback-add">{tFiles("files.line")}{selRange.from === selRange.to ? "" : "n"} {selRange.from === selRange.to ? selRange.from : `${selRange.from}–${selRange.to}`} {tFiles("files.to_feedback")}</Button>
@@ -191,13 +111,13 @@ export function SourceView({ api, target, meta, onStale, diagnostics, jump, onFe
       {offlineNote && <div class="dim file-note" role="status" data-testid="file-offline-range">{offlineNote}</div>}
       {(!compact || !whole) && (
         <div class="file-pager">
-          <Button disabled={trail.length === 0} aria-label={tFiles("files.prev_section")} onClick={() => { const prev = trail[trail.length - 1]!; setTrail(trail.slice(0, -1)); setAt(prev); setFocus(null); }}>‹</Button>
+          <Button disabled={trail.length === 0} aria-label={tFiles("files.prev_section")} onClick={prev}>‹</Button>
           <span class="dim" data-testid="file-pager-range">
             {tFiles("files.line")} {first.toLocaleString("de-DE")}–{(first + Math.max(lines.length - 1, 0)).toLocaleString("de-DE")} {tFiles("files.bytes_frag")} {page.offset.toLocaleString("de-DE")}–{(page.offset + page.length).toLocaleString("de-DE")} {t("common.word_of")} {meta.bytes.toLocaleString("de-DE")}
             {page.nextOffset === null && " · Ende"}
           </span>
-          <Button disabled={page.nextOffset === null} aria-label={tFiles("files.next_section")} onClick={() => { setTrail([...trail, at]); setAt(page.nextOffset!); setFocus(null); }}>›</Button>
-          <input class="file-pager-jump" inputMode="numeric" placeholder={tFiles("files.byte_offset")} aria-label={tFiles("files.jump_byte")} onKeyDown={(e) => { const v = (e.target as HTMLInputElement).value; if (e.key === "Enter" && /^\d+$/.test(v)) { setTrail([...trail, at]); setAt(Math.max(Math.min(Number(v), Math.max(meta.bytes - 1, 0)), meta.bomBytes)); setFocus(null); } }} />
+          <Button disabled={page.nextOffset === null} aria-label={tFiles("files.next_section")} onClick={() => goToOffset(page.nextOffset!)}>›</Button>
+          <input class="file-pager-jump" inputMode="numeric" placeholder={tFiles("files.byte_offset")} aria-label={tFiles("files.jump_byte")} onKeyDown={(e) => { const v = (e.target as HTMLInputElement).value; if (e.key === "Enter" && /^\d+$/.test(v)) goToOffset(Math.max(Math.min(Number(v), Math.max(meta.bytes - 1, 0)), meta.bomBytes)) }} />
         </div>
       )}
       <div ref={body} class={`${wrap ? "file-code wrap" : "file-code"}${compact ? " file-code--compact" : ""}`} data-testid="file-text" tabIndex={0}>{rows}</div>

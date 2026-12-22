@@ -6,6 +6,7 @@ import { Button } from "../../../shared/ui/index.ts";
 import { deviceLocal } from "../../../shared/session/device.ts";
 import { tSettings } from "../i18n.ts";
 import { useSettingsFrame } from "../application/frame-context.ts";
+import { useRestoreWindow } from "../application/use-restore-window.ts";
 
 
 const SAVED = "ancientvoid.named-presets.v1";
@@ -26,6 +27,7 @@ export function PresetSettings() {
   const { defaultPreset, getPreset, parsePreset, setPreset, subscribePreset } = presets;
   const [p, update] = useState(getPreset);
   const [message, setMessage] = useState("");
+  const restoreWindow = useRestoreWindow(setMessage);
   const [name, setName] = useState("");
   const [saved, setSaved] = useState(() => savedPresets(parsePreset));
   const [json, setJson] = useState("");
@@ -74,7 +76,7 @@ export function PresetSettings() {
     {Object.entries(saved).map(([title, preset]) => <div class="preset-actions" key={title}><span>{title}</span><Button aria-label={`Preset anwenden: ${title}`} onClick={() => attempt(() => { setPreset(preset); restoreLayout(preset); })}>{tSettings("settings.apply")}</Button><Button aria-label={`Preset löschen: ${title}`} onClick={() => attempt(() => store(Object.fromEntries(Object.entries(saved).filter(([k]) => k !== title))))}>{t("common.delete")}</Button></div>)}
     <p class="dim">{tSettings("settings.phone_preset")}</p>
     <Button onClick={() => change({ layout: { ...p.layout, window: { left: 0, top: 0, width: 390, height: 844 } } })}>{tSettings("settings.browser_preset_phone")}</Button>
-    {(p.windows ?? []).map((w, i) => <Button key={i} onClick={() => { void settingsFrame.window.openPopout(w.target, undefined, w.geometry).then(result => setMessage(result === "blocked" ? "Fenster blockiert — bitte Pop-ups für diese Seite erlauben." : "Fenster wiederhergestellt.")); }}>{t("common.windows")} {i + 1} {tSettings("settings.restore_open")}{w.target.kind})</Button>)}
+    {(p.windows ?? []).map((w, i) => <Button key={i} onClick={() => restoreWindow(w.target, w.geometry)}>{t("common.windows")} {i + 1} {tSettings("settings.restore_open")}{w.target.kind})</Button>)}
     <label>{tSettings("settings.preset_json")}<textarea aria-label={tSettings("settings.preset_json")} rows={5} value={json} onInput={e => setJson(e.currentTarget.value)} /></label>
     <div class="preset-actions"><Button onClick={() => attempt(() => setJson(JSON.stringify(parsePreset(JSON.stringify(capture())), null, 2)))}>{tSettings("settings.export_preset")}</Button>
     <Button disabled={!json.trim()} onClick={() => attempt(() => { const next = parsePreset(json); setPreset(next); restoreLayout(next); })}>{tSettings("settings.import_preset")}</Button></div>

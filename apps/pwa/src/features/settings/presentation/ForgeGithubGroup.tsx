@@ -5,11 +5,9 @@ import { tSettings } from "../i18n.ts";
 type ForgeGithub = { tokenFile: string | null; present: boolean } | null;
 
 /** EPIC-P73 (ADR-0094): GitHub-Token-Status (write-only) und Eingabe; aus ConnectionsSettings (T112.121). */
-export function ForgeGithubGroup({ forgeGithub, busy, onSave }: { forgeGithub: ForgeGithub; busy: boolean; onSave: (token: string) => Promise<boolean> }) {
+export function ForgeGithubGroup({ forgeGithub, busy, onSave }: { forgeGithub: ForgeGithub; busy: boolean; onSave: (token: string, onSaved: () => void) => Promise<boolean> }) {
   const [ghToken, setGhToken] = useState("");
-  const save = async () => {
-    if (await onSave(ghToken)) setGhToken("");
-  };
+  const save = () => onSave(ghToken, () => setGhToken(""));
   return (
       <div class="connection-group" role="group" aria-label={tSettings("settings.forge_github_token")}>
         <strong class="connection-group-title">{tSettings("settings.forge_github")}</strong>
