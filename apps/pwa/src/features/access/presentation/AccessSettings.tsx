@@ -5,6 +5,7 @@ import { fmtDateTime } from "../../../shared/i18n/format.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { useAccessFrame } from "../application/frame-context.ts";
 import { useAccessData } from "../application/use-access-data.ts";
+import { useCopyPath } from "../application/use-copy-path.ts";
 import { SettingsSection } from "./settings-ui.tsx";
 import { tAccess, type AccessI18nKey } from "../i18n.ts";
 
@@ -40,7 +41,7 @@ function limit(state: AccessState | null): string {
 export function AccessSettings() {
   const accessFrame = useAccessFrame();
   const { file, inventory, notices, busy, scan } = useAccessData();
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopyPath();
   const anchor = useRef<HTMLDivElement>(null);
 
   // A notification links here: bring the section into view once it has content.
@@ -93,7 +94,7 @@ export function AccessSettings() {
               <span class="setting-title">{tAccess("access.file")}</span>
               <code class="access-path" data-testid="access-file-path">{state.path}</code>
               <span class="dim setting-hint">{broker ? tAccess("access.broker_file_hint") : tAccess("access.file_hint")}</span>
-              <Button onClick={() => void accessFrame.copy.copyPath(state.path).then(setCopied)}>{copied ? t("session.copied") : tAccess("access.copy_path")}</Button>
+              <Button onClick={() => copy(state.path)}>{copied ? t("session.copied") : tAccess("access.copy_path")}</Button>
             </div>
             {state.problems.length > 0 && (
               <ul class="access-problems">
