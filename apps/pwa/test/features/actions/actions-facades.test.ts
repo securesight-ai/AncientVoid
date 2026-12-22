@@ -49,14 +49,12 @@ describe("Aktions-Hooks reichen an den Client durch", () => {
     expect(client.swarmCancel).toHaveBeenCalledWith("s", "stop");
   });
 
-  it("new-session: bindet den Ausführungsrechner", async () => {
-    const client = { workspacePreview: vi.fn(async () => ({ worktreePossible: true })) };
+  it("new-session: bindet den Ausführungsrechner", () => {
+    const client = { workspacePreview: vi.fn() };
     const forHost = vi.fn(() => client);
     frame = { api: { forHost } };
-    const actions = useNewSessionActions(null);
+    expect(useNewSessionActions(null)).toBe(client);
     expect(forHost).toHaveBeenCalledWith(null);
-    await actions.workspacePreview("/p");
-    expect(client.workspacePreview).toHaveBeenCalledWith("/p");
   });
 
   it("automations: Host-Client und Aktionen", async () => {
