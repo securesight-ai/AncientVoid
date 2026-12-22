@@ -6,9 +6,10 @@ import { pairingTransport } from "./infrastructure/pairing-server.ts";
 import { loadOrCreateTeamIdentity } from "./application/identity.ts";
 import { teamListenBindAddress } from "./application/net.ts";
 import type { TeamIo } from "./application/ports.ts";
-import { createNodeTeamIo } from "./infrastructure/node-io.ts";
+import { createNodeTeamClock, createNodeTeamIo } from "./infrastructure/node-io.ts";
 import { startTeamListener, type TeamListener } from "./presentation/team-listener.ts";
-import { TeamPairingService } from "./presentation/team-pairing-service.ts";
+import { TeamPairingService } from "./application/pairing-flow.ts";
+import { createNodeTeamPins } from "./infrastructure/team-pins.ts";
 
 /** Node-Implementierung des I/O-Ports; die Composition reicht sie durch. */
 export function defaultTeamIo(): TeamIo {
@@ -59,7 +60,8 @@ export async function createTeamFeature(deps: TeamFeatureDeps): Promise<TeamFeat
   deps.log.info("team listener bound", { address: bindAddress, port, pairPort });
   const pairingService = new TeamPairingService({
     io: deps.io,
-    dataDir: deps.dataDir,
+    pins: createNodeTeamPins(deps.dataDir),
+    clock: createNodeTeamClock(),
     material,
     pairPort,
     inviteAddress: bindAddress,
@@ -69,3 +71,4 @@ export async function createTeamFeature(deps: TeamFeatureDeps): Promise<TeamFeat
 }
 
 export type { TeamIo } from "./application/ports.ts";
+export type { TeamPairingService } from "./application/pairing-flow.ts";

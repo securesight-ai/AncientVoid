@@ -12,7 +12,7 @@ import { pickedExcerpt } from "./review-excerpt.ts";
 import { sideLabel } from "./review-labels.ts";
 import { ReviewNoteCard } from "./ReviewNoteCard.tsx";
 import { ReviewSendDialog } from "./ReviewSendDialog.tsx";
-import { useReviewOutbox } from "./use-review-outbox.ts";
+import { useReviewOutbox } from "../application/use-review-outbox.ts";
 import { codeHash } from "../domain/session-link.ts";
 import { tSession } from "../i18n.ts";
 import { useSecondOpinionLinks } from "../application/use-second-opinion.ts";

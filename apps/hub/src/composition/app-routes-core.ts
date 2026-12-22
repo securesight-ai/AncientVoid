@@ -8,12 +8,12 @@ import { registerPromptsRoutes } from "../features/prompts/index.ts";
 import { wireSystem } from "./system.ts";
 import { wirePrompts } from "./prompts.ts";
 import { registerDiscoveryRoutes } from "../features/discovery/presentation/discovery.routes.ts";
-import { defaultRunsIo, registerRunsRoutes } from "../features/runs/index.ts";
+import { wireRunsLauncher } from "./runs.ts";
 import { registerNotificationsRoutes } from "../features/notifications/presentation/notifications.routes.ts";
 import { registerIdentityRoutes } from "../features/identity/presentation/identity.routes.ts";
 import { registerApprovalsRoutes } from "../features/approvals/presentation/approvals.routes.ts";
 import { peerGetJson } from "../features/search/infrastructure/peer-get-json.ts";
-import { registerSearchRoutes } from "../features/search/presentation/search.routes.ts"; import { defaultSearchIo } from "../features/search/index.ts";
+import { registerSearchRoutes } from "../features/search/presentation/search.routes.ts"; import { createProjectSearch, defaultSearchIo } from "../features/search/index.ts";
 import { defaultCodeIo } from "../features/code/index.ts";
 import { registerCodeRoutes } from "../features/code/presentation/code.routes.ts";
 import { registerEntireRoutes } from "../features/entire/presentation/entire.routes.ts";
@@ -24,7 +24,6 @@ import { wireFactory } from "./factory.ts";
 import { registerCommandRoutes } from "../features/commands/presentation/commands.routes.ts";
 import { registerKnowledgeRoutes } from "../features/knowledge/presentation/knowledge.routes.ts";
 import { registerScanRoutes } from "../features/scan/index.ts";
-import { defaultReviewsIo } from "../features/reviews/index.ts";
 import { registerReviewsRoutes } from "../features/reviews/presentation/reviews.routes.ts";
 import { defaultAutomationsIo } from "../features/automations/index.ts";
 import { registerAutomationsRoutes } from "../features/automations/presentation/automations.routes.ts";
@@ -50,7 +49,7 @@ export function registerCoreRoutes(app: FastifyInstance, deps: LiveDeps, w: AppW
     collectHealth: routeDeps.collectHealth as SystemRouteDeps["collectHealth"],
   });
   registerPromptsRoutes(app, {
-    io: wirePrompts().io,
+    ...wirePrompts(),
     assistantModel: routeDeps.assistantModel,
     registry: routeDeps.registry,
     settings: routeDeps.settings,
@@ -65,7 +64,7 @@ export function registerCoreRoutes(app: FastifyInstance, deps: LiveDeps, w: AppW
   // Sessions/Handover/Compaction: features/sessions via sessionsFeature (T101.22)
   registerDiscoveryRoutes(app, { sessions, discoverySources: routeDeps.discoverySources });
   registerNotificationsRoutes(app, { sessions });
-  registerRunsRoutes(app, { sessions, dataDir: routeDeps.dataDir, io: defaultRunsIo() });
+  wireRunsLauncher({ dataDir: routeDeps.dataDir, log: (message, error) => app.log.error({ err: error }, message) }).registerRoutes(app, { sessions });
   registerIdentityRoutes(app, {
     tokens: routeDeps.tokens,
     callerLabel: callerLabel,
@@ -87,9 +86,9 @@ export function registerCoreRoutes(app: FastifyInstance, deps: LiveDeps, w: AppW
     deps: searchDeps,
     peerGetJson,
     projectRoots: projectRoots,
-    indexingInFlight: indexingInFlight, io: defaultSearchIo(),
+    indexingInFlight: indexingInFlight, io: defaultSearchIo(), projectSearch: createProjectSearch(defaultSearchIo()),
   });
-  const codeDeps: RouteDepsVon<typeof registerCodeRoutes> = { diagnostics: routeDeps.diagnostics, trust: routeDeps.trust, ...(deps.dataDir ? { dataDir: deps.dataDir } : {}), ...(deps.attachments ? { attachments: deps.attachments } : {}), ...(deps.settings ? { settings: deps.settings } : {}), ...(deps.actions ? { actions: deps.actions } : {}) };
+  const codeDeps: RouteDepsVon<typeof registerCodeRoutes> = { diagnostics: routeDeps.diagnostics, trust: routeDeps.trust, ...(deps.dataDir ? { dataDir: deps.dataDir } : {}), ...(deps.attachments ? { attachments: deps.attachments } : {}), ...(deps.settings ? { settings: deps.settings } : {}), actions: deps.actions };
   registerCodeRoutes(app, {
     io: defaultCodeIo(), sessionDiff: gitSessionDiff, ...w.actionFollow,
     deps: codeDeps,
@@ -97,7 +96,7 @@ export function registerCoreRoutes(app: FastifyInstance, deps: LiveDeps, w: AppW
     sessions,
     callerLabel: callerLabel,
   });
-  registerEntireRoutes(app, { dataDir: routeDeps.dataDir, projectTarget });
+  registerEntireRoutes(app, { dataDir: routeDeps.dataDir, projectTarget, env: process.env });
   registerSwarmRoutes(app, { sessions, dataDir: routeDeps.dataDir, swarm: routeDeps.swarm });
   registerTeamPairingRoutes(app, { teamPairing: routeDeps.teamPairing });
   registerLoopsRoutes(app, {
@@ -128,8 +127,6 @@ export function registerCoreRoutes(app: FastifyInstance, deps: LiveDeps, w: AppW
     hostId: hostId,
   });
   registerReviewsRoutes(app, {
-    headSha: (workdir) => defaultReviewsIo().gitHeadSha(workdir),
-    sessionDiff: gitSessionDiff,
     reviews: routeDeps.reviews,
     attachments: routeDeps.attachments,
     sessions,

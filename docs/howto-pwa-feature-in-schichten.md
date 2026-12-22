@@ -13,9 +13,9 @@ Hub-Seite: [howto-feature-anlegen.md](howto-feature-anlegen.md). Vorlage:
 ```text
 features/<f>/
   domain/                 reine Funktionen und Typen (kein Browser)
-  application/            Hooks (use*.ts), Zustand, ports.ts
+  application/            Hooks (use*.ts), Zustand, ports.ts — liest keine Umgebung (N21)
   infrastructure/         api.ts (HTTP über shared/session), WS, Storage
-  presentation/           .tsx — anzeigen, Application aufrufen
+  presentation/           .tsx — anzeigen, Hooks der Application aufrufen (nie den Client)
   i18n.ts                 Texte des Features (Generator, R6)
   index.ts                create<F>Feature(deps) — kein Import aus app/
 ```
@@ -81,3 +81,26 @@ npm test -- apps/pwa/test   # gezielte Specs zum Feature
 ```
 
 UI-Ablauf: Spec unter `e2e/specs/` mitziehen (Skill `write-tests`).
+
+## 6. Nähte und Client-Aufrufe (N24, N25)
+
+- **Ports tragen genaue Typen.** In `app/` und `presentation/` gibt es keine
+  Typ-Umgehung `as never`, `as unknown`. Ist ein Port weiter als das, was eine
+  Seite reicht oder liest, bekommt er den genauen Typ beim Eigentümer — nicht
+  einen Cast an der Naht (N24, Ziel 0).
+- **Laden und Speichern liegen in einem Hook.** `presentation/` ruft den
+  HTTP-Client (`api` im Frame) nicht selbst auf, sondern einen Hook aus
+  `application/` (Vorlage `features/overview`: `presentation/Dashboard.tsx`
+  ruft `useOverview`, die Hook-Datei ruft `api.forHost(…)`). Ein Hook mit
+  Client-Aufruf gehört nach `application/`, nie nach `presentation/`.
+- **Beim Anfassen:** Wer eine Komponente verändert, zieht ihre Aktionen in
+  einen Hook. N25 hält den Bestand (höchstens der Stand bei Einführung, nie
+  mehr als auf der Merge-Basis); ein neuer Aufruf in `presentation/` ist rot.
+- **Fachregel mit einem Eigentümer:** Liegt eine Regel in mehreren Features,
+  bleibt sie bei einem (z. B. der Anzeigezustand bei `session`); die anderen
+  lesen sie über einen Port, den `app/` verdrahtet.
+
+```bash
+npm run check:architektur -- --metric N24 --scope pwa/<f>
+npm run check:architektur -- --metric N25 --scope pwa/<f>   # sinkt nie
+```
