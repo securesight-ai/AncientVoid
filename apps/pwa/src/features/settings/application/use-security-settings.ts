@@ -1,0 +1,52 @@
+import { useEffect, useState } from "preact/hooks";
+import { startRegistration } from "@simplewebauthn/browser";
+import type { PublicKeyCredentialCreationOptionsJSON } from "@simplewebauthn/browser";
+import { useSettingsFrame } from "./frame-context.ts";
+
+/** Sicherheit & Verbindung: Passkey-Status, Registrierung, Token-Anzeige, Projektzahl. */
+export function useSecuritySettings() {
+  const settingsFrame = useSettingsFrame();
+  const [projectCount, setProjectCount] = useState<number | null>(null);
+  // T2.5: null = unknown/loading, undefined = webauthn not configured on
+  // this hub (501) — kept distinct from "false" (configured, not
+  // registered yet) so the row can say the right thing in each case.
+  const [passkey, setPasskey] = useState<boolean | null | undefined>(null);
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
+  const [passkeyError, setPasskeyError] = useState("");
+
+  useEffect(() => {
+    let alive = true;
+    settingsFrame.api
+      .projects()
+      .then((res) => {
+        if (alive) setProjectCount(res.projects.length);
+      })
+      .catch(() => {
+        if (alive) setProjectCount(null);
+      });
+    settingsFrame.api
+      .webauthnStatus()
+      .then((res) => alive && setPasskey(res.registered))
+      .catch(() => alive && setPasskey(undefined));
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const registerPasskey = async () => {
+    setPasskeyBusy(true);
+    setPasskeyError("");
+    try {
+      const options = (await settingsFrame.api.webauthnRegisterOptions()) as PublicKeyCredentialCreationOptionsJSON;
+      const attestation = await startRegistration({ optionsJSON: options });
+      const result = await settingsFrame.api.webauthnRegisterVerify(attestation);
+      setPasskey(result.ok);
+    } catch (err) {
+      setPasskeyError(err instanceof Error ? err.message : "Passkey-Registrierung fehlgeschlagen");
+    } finally {
+      setPasskeyBusy(false);
+    }
+  };
+
+  return { projectCount, passkey, passkeyBusy, passkeyError, registerPasskey, hasToken: Boolean(settingsFrame.api.currentToken()) };
+}

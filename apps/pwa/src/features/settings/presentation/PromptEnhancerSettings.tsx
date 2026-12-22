@@ -1,43 +1,11 @@
-import { useEffect, useState } from "preact/hooks";
-import type { PromptEnhancerPreferences, PromptEnhancerSettings as Preferences } from "@ancientvoid/contracts";
 import { Button, Field, Select, Switch } from "../../../shared/ui/index.ts";
 import { SettingRow, SettingsSection } from "./parts.tsx";
 import { tSettings, tSettingsDynamic } from "../i18n.ts";
-import { useSettingsFrame } from "../application/frame-context.ts";
+import { usePromptEnhancer } from "../application/use-prompt-enhancer.ts";
 
 
 export function PromptEnhancerSettings() {
-  const settingsFrame = useSettingsFrame();
-  const [data, setData] = useState<PromptEnhancerPreferences | null>(null);
-  const [saved, setSaved] = useState<Preferences | null>(null);
-  const [model, setModel] = useState("");
-  const [models, setModels] = useState<{ value: string; label: string }[]>([]);
-  const [saving, setSaving] = useState(false);
-  const [notice, setNotice] = useState<"saved" | "loadError" | "saveError" | null>(null);
-  useEffect(() => {
-    let current = true;
-    settingsFrame.api.promptEnhancerSettings().then((result) => {
-      if (!current) return;
-      setData(result);
-      setSaved(result.settings);
-      setModel(result.settings.engine.kind === "adapter" ? result.settings.engine.model ?? "" : "");
-    }).catch(() => { if (current) setNotice("loadError"); });
-    return () => { current = false; };
-  }, []);
-
-  const engine = data?.settings.engine;
-  const selection = engine?.kind === "adapter" ? engine.id : "";
-  const modelChoice = data?.engines.some(({ id, modelChoice }) => id === selection && modelChoice) ?? false;
-  useEffect(() => {
-    let current = true;
-    setModels([]);
-    if (modelChoice) {
-      settingsFrame.api.adapterModels(selection).then(({ models }) => {
-        if (current) setModels((models ?? []).map((entry) => ({ value: entry.id, label: entry.label ?? entry.id })));
-      }).catch(() => { /* The model ID can also be entered directly. */ });
-    }
-    return () => { current = false; };
-  }, [selection, modelChoice]);
+  const { data, setData, saved, model, setModel, models, saving, notice, setNotice, selection, modelChoice, values, refresh } = usePromptEnhancer();
   const options = data?.engines.map(({ id }) => ({ value: id, label: id })) ?? [];
   if (selection && !options.some(({ value }) => value === selection)) {
     options.unshift({ value: selection, label: tSettings("settings.enhancer.unavailable", { id: selection }) });
@@ -47,27 +15,6 @@ export function PromptEnhancerSettings() {
   if (source && !sources.some(({ value }) => value === source)) {
     sources.unshift({ value: source, label: tSettings("settings.enhancer.unavailable", { id: source }) });
   }
-  const values: Preferences | null = data && {
-    engine: selection ? { kind: "adapter", id: selection, ...(model.trim() && { model: model.trim() }) } : { kind: "auto" },
-    scan: data.settings.scan,
-    ...(data.settings.knowledgeSource !== undefined && { knowledgeSource: data.settings.knowledgeSource }),
-  };
-  const refresh = async () => {
-    if (!values) return;
-    setSaving(true);
-    setNotice(null);
-    try {
-      const result = await settingsFrame.api.savePromptEnhancerSettings(values);
-      setData(result);
-      setSaved(result.settings);
-      setNotice("saved");
-    } catch {
-      setNotice("saveError");
-    } finally {
-      setSaving(false);
-    }
-  };
-
   return (
     <SettingsSection title={tSettings("settings.enhancer.title")} testid="settings-enhancer">
       {data && (

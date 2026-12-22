@@ -1,10 +1,9 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { useEffect, useState } from "preact/hooks";
 import { SettingRow, SettingsSection } from "./parts.tsx";
 import { CompactionSetting } from "./CompactionSetting.tsx";
 import { Button } from "../../../shared/ui/index.ts";
 import { tSettings } from "../i18n.ts";
-import { useSettingsFrame } from "../application/frame-context.ts";
+import { useGeminiSettings } from "../application/use-gemini-settings.ts";
 
 
 /**
@@ -13,37 +12,7 @@ import { useSettingsFrame } from "../application/frame-context.ts";
  * go to Google only with a key, and only when local tools found no text.
  */
 export function GeminiSettings() {
-  const settingsFrame = useSettingsFrame();
-  const [state, setState] = useState<{ configured: boolean; model: string } | null>(null);
-  const [key, setKey] = useState("");
-  const [model, setModel] = useState("");
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    settingsFrame.api
-      .settings()
-      .then((s) => {
-        setState(s.gemini);
-        setModel(s.gemini.model);
-      })
-      .catch(() => setState(null));
-  }, []);
-
-  const save = async (body: { apiKey?: string | null; model?: string }) => {
-    setBusy(true);
-    setMessage(null);
-    try {
-      const s = await settingsFrame.api.setGemini(body);
-      setState(s.gemini);
-      setKey("");
-      setMessage({ ok: true, text: body.apiKey === null ? "Schlüssel entfernt." : "Gespeichert." });
-    } catch (err) {
-      setMessage({ ok: false, text: err instanceof Error ? err.message : "Speichern fehlgeschlagen" });
-    } finally {
-      setBusy(false);
-    }
-  };
+  const { state, key, setKey, model, setModel, message, busy, save } = useGeminiSettings();
 
   return (
     <SettingsSection title={tSettings("settings.services")} testid="gemini-settings">

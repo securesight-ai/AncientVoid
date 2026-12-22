@@ -1,10 +1,8 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { useEffect, useState } from "preact/hooks";
-import type { InferenceModelStatus } from "@ancientvoid/contracts";
 import { SettingRow, SettingsSection } from "./parts.tsx";
 import { Button } from "../../../shared/ui/index.ts";
 import { tSettings } from "../i18n.ts";
-import { useSettingsFrame } from "../application/frame-context.ts";
+import { useInferenceSettings } from "../application/use-inference-settings.ts";
 
 
 /**
@@ -14,39 +12,7 @@ import { useSettingsFrame } from "../application/frame-context.ts";
  * nie einen Token ins Formular, nur den Pfad zur Schlüsseldatei.
  */
 export function InferenceSettings() {
-  const settingsFrame = useSettingsFrame();
-  const [status, setStatus] = useState<InferenceModelStatus | null>(null);
-  const [url, setUrl] = useState("");
-  const [model, setModel] = useState("");
-  const [apiKeyFile, setApiKeyFile] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
-
-  const reload = () => void settingsFrame.api.inferenceModelStatus().then((s) => {
-    setStatus(s);
-    setUrl(s.url ?? "");
-    setModel(s.model ?? "");
-  }).catch(() => setStatus(null));
-
-  useEffect(reload, []);
-
-  const save = async () => {
-    setSaving(true);
-    setNote(null);
-    try {
-      await settingsFrame.api.inferenceModelSet({
-        url: url.trim() || null,
-        model: model.trim() || null,
-        ...(apiKeyFile.trim() ? { apiKeyFile: apiKeyFile.trim() } : {}),
-      });
-      reload();
-      setNote(tSettings("settings.settings.saved"));
-    } catch (err) {
-      setNote(err instanceof Error ? err.message : tSettings("settings.settings.error"));
-    } finally {
-      setSaving(false);
-    }
-  };
+  const { status, url, setUrl, model, setModel, apiKeyFile, setApiKeyFile, saving, note, save } = useInferenceSettings();
 
   return (
     <SettingsSection title={t("inference.settings.title")} testid="settings-inference">

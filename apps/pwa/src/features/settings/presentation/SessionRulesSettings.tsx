@@ -1,16 +1,11 @@
-import { PROGRESS_FILE_DEFAULT, ProgressFilePath, type ProgressFileProjects, type ProgressFileSetting, type SessionRulesView } from "@ancientvoid/contracts";
+import { PROGRESS_FILE_DEFAULT, type ProgressFileSetting } from "@ancientvoid/contracts";
 import { Fragment } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
 import { t } from "../../../shared/i18n/index.ts";
 import { Button, Select } from "../../../shared/ui/index.ts";
 import { tSettings } from "../i18n.ts";
-import { useSettingsFrame } from "../application/frame-context.ts";
+import { useSessionRules } from "../application/use-session-rules.ts";
 import { SettingRow, SettingsSection, Switch } from "./parts.tsx";
-
-interface Message {
-  ok: boolean;
-  text: string;
-}
 
 /**
  * EPIC-P114 T114.5 / ADR-0153: Wortlaut der Sitzungsregeln lesen, Fortschrittsdatei je Projekt führen.
@@ -19,40 +14,8 @@ interface Message {
  * damit laufende Sessions erfahren, dass die Datei nicht mehr geführt wird.
  */
 export function SessionRulesSettings() {
-  const settingsFrame = useSettingsFrame();
-  const [view, setView] = useState<SessionRulesView | null>(null);
-  const [unreachable, setUnreachable] = useState(false);
-  const [names, setNames] = useState<Record<string, string>>({});
+  const { view, setView, unreachable, names, busy, message, save } = useSessionRules();
   const [addPath, setAddPath] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<Message | null>(null);
-
-  useEffect(() => {
-    settingsFrame.api.sessionRules().then(setView).catch(() => setUnreachable(true));
-    settingsFrame.api
-      .projects()
-      .then((p) => setNames(Object.fromEntries(p.projects.map((x) => [x.path, x.name]))))
-      .catch(() => setNames({}));
-  }, []);
-
-  const save = async (projects: ProgressFileProjects) => {
-    // Die Regel für den Dateinamen stammt aus dem Vertrag, derselben Stelle wie im Hub.
-    const broken = Object.values(projects).find((entry) => !ProgressFilePath.safeParse(entry.path).success);
-    if (broken) {
-      setMessage({ ok: false, text: tSettings("settings.progress_file_invalid", { path: broken.path }) });
-      return;
-    }
-    setBusy(true);
-    setMessage(null);
-    try {
-      setView(await settingsFrame.api.saveSessionRules({ projects }));
-      setMessage({ ok: true, text: tSettings("settings.session_rules_saved") });
-    } catch (err) {
-      setMessage({ ok: false, text: err instanceof Error ? err.message : tSettings("settings.settings.error") });
-    } finally {
-      setBusy(false);
-    }
-  };
 
   if (view === null) {
     return (

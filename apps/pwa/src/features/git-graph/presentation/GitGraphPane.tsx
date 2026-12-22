@@ -1,7 +1,6 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
 import { createPortal } from "preact/compat";
-import type { GitGraphReport } from "@ancientvoid/contracts";
 import { useGitGraphFrame } from "../application/frame-context.ts";
 import { Button, Sheet } from "../../../shared/ui/index.ts";
 import { GIT_LANE_COLORS, layoutGitGraph } from "../domain/layout.ts";
@@ -9,6 +8,7 @@ import { CheckpointDetails } from "./CheckpointDetails.tsx";
 import { TrailBand, TrailStatus } from "./TrailBand.tsx";
 import { GraphRow } from "./GraphRow.tsx";
 import { placeTimelines, trailBands, type TrailBandModel } from "../domain/trail-model.ts";
+import { useGitGraph } from "../application/use-git-graph.ts";
 import { useEntireTrails } from "./use-entire-trails.ts";
 import { tGitGraph } from "../i18n.ts";
 
@@ -56,9 +56,7 @@ export function GitGraphPane({
   onOpenPath?: (path: string, sha: string) => void;
 }) {
   const gitGraphFrame = useGitGraphFrame();
-  const api = useMemo(() => gitGraphFrame.apiFor(hostId), [hostId]);
-  const [report, setReport] = useState<GitGraphReport | null>(null);
-  const [error, setError] = useState("");
+  const { api, report, error } = useGitGraph(target, hostId);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [trailSheet, setTrailSheet] = useState(false);
   const [checkpoint, setCheckpoint] = useState<{ id: string; sha: string } | null>(null);
@@ -67,22 +65,8 @@ export function GitGraphPane({
   const { ref: paneRef, column } = useTrailColumn();
 
   useEffect(() => {
-    let alive = true;
-    setReport(null);
-    setError("");
     setTrailSheet(false);
     setCheckpoint(null);
-    api
-      .gitGraph(target)
-      .then((r) => {
-        if (alive) setReport(r);
-      })
-      .catch((e: unknown) => {
-        if (alive) setError(e instanceof Error ? e.message : String(e));
-      });
-    return () => {
-      alive = false;
-    };
   }, [api, target]);
 
   const { rows, laneCount } = useMemo(() => (report ? layoutGitGraph(report.commits) : { rows: [], laneCount: 1 }), [report]);

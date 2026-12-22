@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import type { AccessFinding, AccessInventory, AccessProblem, AccessState } from "@ancientvoid/contracts";
+import type { AccessFinding, AccessProblem, AccessState } from "@ancientvoid/contracts";
 import { resolveNotificationTitle, t } from "../../../shared/i18n/index.ts";
 import { fmtDateTime } from "../../../shared/i18n/format.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { useAccessFrame } from "../application/frame-context.ts";
-import type { AccessNotice } from "../application/ports.ts";
+import { useAccessData } from "../application/use-access-data.ts";
 import { SettingsSection } from "./settings-ui.tsx";
 import { tAccess, type AccessI18nKey } from "../i18n.ts";
 
@@ -27,22 +27,6 @@ const KIND: Record<AccessFinding["kind"], AccessI18nKey> = {
   auth_file: "access.kind_auth_file",
 };
 
-interface Loaded<T> {
-  data: T | null;
-  /** Set when the copy was saved earlier and the hub did not answer now. */
-  cachedAt: string | null;
-  error: string;
-}
-const empty = { data: null, cachedAt: null, error: "" };
-
-async function load<T>(read: () => Promise<{ data: T; cachedAt: string | null }>): Promise<Loaded<T>> {
-  try {
-    return { ...(await read()), error: "" };
-  } catch (err) {
-    return { data: null, cachedAt: null, error: (err as { status?: number }).status === 501 ? tAccess("access.off") : err instanceof Error ? err.message : String(err) };
-  }
-}
-
 /** What the active stage protects against, in one sentence. */
 function limit(state: AccessState | null): string {
   if (!state?.broker) return tAccess("access.limit_stage1");
@@ -55,26 +39,9 @@ function limit(state: AccessState | null): string {
  */
 export function AccessSettings() {
   const accessFrame = useAccessFrame();
-  const api = accessFrame.api;
-  const [file, setFile] = useState<Loaded<AccessState>>(empty);
-  const [inventory, setInventory] = useState<Loaded<AccessInventory>>(empty);
-  const [notices, setNotices] = useState<AccessNotice[]>([]);
+  const { file, inventory, notices, busy, scan } = useAccessData();
   const [copied, setCopied] = useState(false);
-  const [busy, setBusy] = useState(false);
   const anchor = useRef<HTMLDivElement>(null);
-
-  const refresh = async () => {
-    const [nextFile, nextInventory] = await Promise.all([load(api.accessState), load(api.accessInventory)]);
-    setFile(nextFile);
-    setInventory(nextInventory);
-    await api
-      .notifications(0)
-      .then((page) => setNotices(page.items.filter((n) => n.kind === "access.needed" || n.kind === "access.secret_seen")))
-      .catch(() => undefined);
-  };
-  useEffect(() => {
-    void refresh();
-  }, []);
 
   // A notification links here: bring the section into view once it has content.
   const ready = file.data !== null || file.error !== "";
@@ -86,16 +53,6 @@ export function AccessSettings() {
     window.addEventListener("hashchange", show);
     return () => window.removeEventListener("hashchange", show);
   }, [ready, inventory.data !== null]);
-
-  const scan = async () => {
-    setBusy(true);
-    try {
-      setInventory({ data: await api.accessScan(), cachedAt: null, error: "" });
-    } catch (err) {
-      setInventory((old) => ({ ...old, error: err instanceof Error ? err.message : String(err) }));
-    }
-    setBusy(false);
-  };
 
   const state = file.data;
   const broker = state?.broker;

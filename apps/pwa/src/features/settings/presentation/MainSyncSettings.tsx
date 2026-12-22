@@ -1,11 +1,11 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { useEffect, useState } from "preact/hooks";
+import { useState } from "preact/hooks";
 import { SettingRow, SettingsSection } from "./parts.tsx";
 import { Segmented, Select } from "../../../shared/ui/index.ts";
 import type { MainSyncSettings as MainSyncSettingsDto } from "@ancientvoid/contracts";
 import { Button } from "../../../shared/ui/index.ts";
 import { tSettings } from "../i18n.ts";
-import { useSettingsFrame } from "../application/frame-context.ts";
+import { useMainSyncSettings, type MainSyncOverride } from "../application/use-main-sync-settings.ts";
 
 
 /**
@@ -16,12 +16,7 @@ import { useSettingsFrame } from "../application/frame-context.ts";
  * in laufende Züge.
  */
 
-type Override = Partial<Omit<MainSyncSettingsDto, "onlyWhenIdle">>;
-
-interface State {
-  global: MainSyncSettingsDto;
-  projects: Record<string, Override>;
-}
+type Override = MainSyncOverride;
 
 const INTERVALS = [0, 5, 15, 60, 240, 1440];
 const TIMEOUTS = [2, 5, 10, 30, 60];
@@ -32,37 +27,8 @@ function numberOptions(values: readonly number[], current: number, label: (v: nu
 }
 
 export function MainSyncSettings() {
-  const settingsFrame = useSettingsFrame();
-  const [state, setState] = useState<State | null>(null);
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [projects, setProjects] = useState<{ path: string; name: string }[]>([]);
+  const { state, setState, message, busy, projects, save } = useMainSyncSettings();
   const [addPath, setAddPath] = useState("");
-
-  useEffect(() => {
-    settingsFrame.api
-      .mainSyncSettings()
-      .then((s) => setState({ global: s.global.value, projects: s.projects.value }))
-      .catch(() => setState(null));
-    settingsFrame.api
-      .projects()
-      .then((p) => setProjects(p.projects.filter((x) => x.isGit !== false).map((x) => ({ path: x.path, name: x.name }))))
-      .catch(() => setProjects([]));
-  }, []);
-
-  const save = async (next: State) => {
-    setBusy(true);
-    setMessage(null);
-    try {
-      const saved = await settingsFrame.api.saveMainSyncSettings({ global: { ...next.global, onlyWhenIdle: true }, projects: next.projects });
-      setState({ global: saved.global.value, projects: saved.projects.value });
-      setMessage({ ok: true, text: "Gespeichert." });
-    } catch (err) {
-      setMessage({ ok: false, text: err instanceof Error ? err.message : "Speichern fehlgeschlagen" });
-    } finally {
-      setBusy(false);
-    }
-  };
 
   if (state === null) {
     return (
