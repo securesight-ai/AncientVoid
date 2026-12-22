@@ -1,8 +1,9 @@
 import { createPortal } from "preact/compat";
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useRef } from "preact/hooks";
 import { t } from "../../../shared/i18n/index.ts";
 import { Button, Markdown } from "../../../shared/ui/index.ts";
-import type { ProjectFile, SearchClient } from "../application/ports.ts";
+import type { SearchClient } from "../application/ports.ts";
+import { useDocFile } from "../application/use-doc-file.ts";
 import { snippetAnchor } from "../domain/docs.ts";
 
 /**
@@ -12,22 +13,8 @@ import { snippetAnchor } from "../domain/docs.ts";
  * Snippet enthält, markiert und angesprungen.
  */
 export function DocViewer({ api, project, path, snippet, onClose }: { api: SearchClient; project: string; path: string; snippet?: string; onClose: () => void }) {
-  const [file, setFile] = useState<ProjectFile | null>(null);
-  const [error, setError] = useState("");
+  const { file, error } = useDocFile(api, project, path);
   const bodyRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    let alive = true;
-    setFile(null);
-    setError("");
-    api
-      .searchFile(project, path)
-      .then((f) => alive && setFile(f))
-      .catch((err) => alive && setError(err instanceof Error ? err.message : "Dokument konnte nicht geladen werden"));
-    return () => {
-      alive = false;
-    };
-  }, [project, path]);
 
   // Erst nach dem Rendern: den Block suchen, der das Snippet enthält — der
   // Textkontext ist im DOM normalisiert (Whitespace kollabiert), weil
