@@ -235,10 +235,10 @@ Stand 21.12.2026 (Go des Eigentümers; Stufe 1 und 2 siehe oben):
 
 - [x] **T116.11** Zeiger `preview` und `beta` als Teil des Build-Workflows; Beleg: https://github.com/securesight-ai/AncientVoid/pull/1557 @1743565d14569f688e4e04a4b57e565ce75e05a4
   Rollback-Skript (Zeiger zurück, Anzeige des Grundes).
-- [ ] **T116.12** `stable` über Environment `release-stable`; Runbook-Abschnitt
+- [x] **T116.12** `stable` über Environment `release-stable`; Runbook-Abschnitt Beleg: https://github.com/securesight-ai/AncientVoid/pull/1656 @461b6cef5eaaf79a149cc6e687181906406f3405
   „Ausliefern über einen Kanal“ ersetzt die Schritte von Hand; Rollback-Probe
   am Wegwerf-Hub.
-- [ ] **T116.13** Erste gemeinsame Beförderung als Probe: drei Kanäle, ein
+- [x] **T116.13** Erste gemeinsame Beförderung als Probe: drei Kanäle, ein Beleg: https://github.com/securesight-ai/AncientVoid/pull/1656 @461b6cef5eaaf79a149cc6e687181906406f3405
   Rollback, Festhalten im Messlauf. → AC-P116-7
 - [ ] **T116.14** Abschluss: Retro, Guide-Eintrag, `docs/releases.md`.
 
