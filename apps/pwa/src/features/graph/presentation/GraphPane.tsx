@@ -10,7 +10,7 @@ import { GraphToolbar } from "./GraphToolbar.tsx";
 import { MapSurface } from "./MapSurface.tsx";
 import { useCamera } from "./use-camera.ts";
 import { useGalaxyView } from "./use-galaxy-view.ts";
-import { useGraphData } from "./use-graph-data.ts";
+import { useGraphData } from "../application/use-graph-data.ts";
 import { PHONE_MQ, useGraphEnv } from "./use-graph-env.ts";
 import { useMapPointer } from "./use-map-pointer.ts";
 import { useMapRenderer } from "./use-map-renderer.ts";
