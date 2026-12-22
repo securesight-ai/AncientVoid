@@ -3,6 +3,7 @@ import { useEffect, useState } from "preact/hooks";
 import type { PromptRecommendation } from "@ancientvoid/contracts";
 import { Button } from "../../../shared/ui/index.ts";
 import type { ComposerClient, ComposerSkillArtifact } from "../application/ports.ts";
+import { skillArtifactCalls } from "../application/skill-artifact-calls.ts";
 import { ARTIFACT_NAME, engineLabel, newArtifactDraft, renameDraft, skippedNote } from "../domain/engine-label.ts";
 import { tComposer } from "../i18n.ts";
 
@@ -38,6 +39,7 @@ export function SkillRecommendCard({
   onUse: (persist: boolean, next: PromptRecommendation) => void;
   api: ComposerClient;
 }) {
+  const calls = skillArtifactCalls(api, project);
   const [current, setCurrent] = useState<PromptRecommendation>(recommendation);
   const [artifact, setArtifact] = useState<ComposerSkillArtifact | null>(null);
   const [loadError, setLoadError] = useState("");
@@ -52,7 +54,7 @@ export function SkillRecommendCard({
   const load = async () => {
     setLoadError("");
     try {
-      const next = await api.skillArtifact(project, current.kind, current.name);
+      const next = await calls.load(current.kind, current.name);
       setArtifact(next);
       return next;
     } catch (err) {
@@ -81,7 +83,7 @@ export function SkillRecommendCard({
     setCardError("");
     setRevising(true);
     try {
-      const result = await api.reviseArtifact({ project, kind: current.kind, name: current.name, prompt, adapter });
+      const result = await calls.revise(current.kind, current.name, prompt, adapter);
       if (artifact && result.baseHash !== artifact.hash) {
         await load();
         setEditing(false);
@@ -103,7 +105,7 @@ export function SkillRecommendCard({
     setCardError("");
     setSaving(true);
     try {
-      const saved = await api.updateArtifact({ project, kind: current.kind, name: current.name, draft, baseHash: artifact.hash });
+      const saved = await calls.save(current.kind, current.name, draft, artifact.hash);
       setArtifact({ ...artifact, content: draft.endsWith("\n") ? draft : `${draft}\n`, hash: saved.hash });
       setStatus(tComposer("composer.saved_path", { "path": saved.path }));
       setEditing(false);

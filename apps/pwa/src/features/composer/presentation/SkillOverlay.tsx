@@ -3,6 +3,7 @@ import { Sheet, Button } from "../../../shared/ui/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import { useComposerFrame } from "../application/frame-context.ts";
 import type { ComposerClient, ComposerSkillOrAgent } from "../application/ports.ts";
+import { useSkillItems } from "../application/use-skill-items.ts";
 import { tComposer } from "../i18n.ts";
 
 export type SelectedSkill = { kind: "skill" | "agent"; name: string };
@@ -32,8 +33,7 @@ export function SkillPicker({
 }) {
   const composerFrame = useComposerFrame();
   const [open, setOpen] = useState(false);
-  const [items, setItems] = useState<ComposerSkillOrAgent[] | null>(null);
-  const [error, setError] = useState("");
+  const { items, error, clearError } = useSkillItems(api, open, project);
 
   // A selection made for a different adapter (e.g. an "agent" chosen
   // while claude was picked, then the user switches to codex) must not
@@ -43,25 +43,9 @@ export function SkillPicker({
     if (selection && !supported) onChange(null);
   }, [supported]);
 
-  // BUG-0107 (Skill-Picker-Flake): Die Abfrage feuerte beim Öffnen mit
-  // projekt-"" (Projektliste noch nicht geladen) → 400 „project query param
-  // required" dauerhaft im Sheet, kein Nachfeuern. Jetzt: erst mit Projekt
-  // fragen und automatisch nachfeuern, wenn das Projekt eintrifft/wechselt.
-  useEffect(() => {
-    if (!open || items !== null || !project || error) return;
-    let alive = true;
-    api
-      .skills(project)
-      .then((res) => alive && setItems(res.items))
-      .catch((err) => alive && setError(err instanceof Error ? err.message : tComposer("composer.skills_load_failed")));
-    return () => {
-      alive = false;
-    };
-  }, [open, project, items, error]);
-
   const openOverlay = () => {
     if (!supported) return;
-    setError("");
+    clearError();
     setOpen(true);
   };
 
