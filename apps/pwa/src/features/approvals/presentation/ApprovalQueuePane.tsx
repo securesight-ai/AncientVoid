@@ -1,8 +1,6 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { useEffect, useState } from "preact/hooks";
 import { EmptyState } from "../../../shared/ui/index.ts";
-import { useApprovalsFrame } from "../application/frame-context.ts";
-import type { ApprovalRequest } from "../application/ports.ts";
+import { useApprovalQueue } from "../application/use-approval-queue.ts";
 import { ApprovalCard } from "./ApprovalCard.tsx";
 import { tApprovals } from "../i18n.ts";
 
@@ -11,25 +9,7 @@ import { tApprovals } from "../i18n.ts";
  * Gruppierung zeitbasiert: offen vs. kürzlich entschieden vs. älter.
  */
 export function ApprovalQueuePane() {
-  const approvalsFrame = useApprovalsFrame();
-  const [items, setItems] = useState<ApprovalRequest[] | null>(null);
-  const [unsupported, setUnsupported] = useState(false);
-
-  const reload = () => {
-    approvalsFrame.api
-      .approvals()
-      .then((res) => setItems(res))
-      .catch((err) => {
-        if (err instanceof Error && err.message.includes("501")) setUnsupported(true);
-        setItems([]);
-      });
-  };
-
-  useEffect(() => {
-    reload();
-    const timer = setInterval(reload, 3000);
-    return () => clearInterval(timer);
-  }, []);
+  const { items, unsupported, reload } = useApprovalQueue();
 
   if (unsupported) {
     return <EmptyState text={tApprovals("approvals.approval_queue_unconfigured")} />;

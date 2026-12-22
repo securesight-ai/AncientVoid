@@ -1,7 +1,5 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { useEffect, useState } from "preact/hooks";
-import type { AttachmentRef } from "../application/ports.ts";
-import { useAttachmentsFrame } from "../application/frame-context.ts";
+import { useAttachmentRef } from "../application/use-attachment-ref.ts";
 import { AttachmentFileView } from "./AttachmentFileView.tsx";
 import { ImageLightbox } from "./ImageLightbox.tsx";
 import { LightboxShell } from "./LightboxShell.tsx";
@@ -21,24 +19,7 @@ export function AttachmentRouteView({
   onClose: () => void;
   hostId?: string | null;
 }) {
-  const attachmentsFrame = useAttachmentsFrame();
-  const [ref, setRef] = useState<AttachmentRef | "fehler" | null>(null);
-  useEffect(() => {
-    const api = attachmentsFrame.api.forHost(hostId);
-    let lebt = true;
-    void api.attachment(attachmentId).then(
-      (a) => {
-        if (!lebt) return;
-        setRef({ id: a.id, name: a.name, mimeType: a.mimeType, kind: a.kind, bytes: a.bytes });
-      },
-      () => {
-        if (lebt) setRef("fehler");
-      },
-    );
-    return () => {
-      lebt = false;
-    };
-  }, [attachmentId, hostId]);
+  const ref = useAttachmentRef(attachmentId, hostId);
   if (ref === "fehler") {
     return (
       <LightboxShell title={attachmentId} onClose={onClose}>

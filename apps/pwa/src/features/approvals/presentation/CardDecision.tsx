@@ -1,7 +1,6 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { useState } from "preact/hooks";
 import { Button } from "../../../shared/ui/index.ts";
-import { useApprovalsFrame } from "../application/frame-context.ts";
+import { useApprovalDecision } from "../application/use-approval-decision.ts";
 import type { ApprovalsClient, CardDecisionRequest } from "../application/ports.ts";
 import { toolInputText } from "../domain/tool-input.ts";
 import { AssessmentBadge } from "./AssessmentBadge.tsx";
@@ -24,21 +23,7 @@ export function CardDecision({
   onDecided: () => void;
   api?: ApprovalsClient;
 }) {
-  const approvalsFrame = useApprovalsFrame();
-  const client = api ?? approvalsFrame.api;
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const decide = async (decision: "approve" | "reject") => {
-    setBusy(true);
-    setError("");
-    try {
-      await client.decideApproval(req.id, decision);
-      onDecided();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : tApprovals("approvals.decision_failed"));
-      setBusy(false);
-    }
-  };
+  const { busy, error, decide } = useApprovalDecision(onDecided, api, true);
   return (
     <div class="card-decision" data-approval={req.id}>
       <div class="card-decision-what">
@@ -57,13 +42,13 @@ export function CardDecision({
         <Button
           aria-busy={busy}
           disabled={busy}
-          onClick={() => void decide("approve")}
+          onClick={() => void decide(req.id, "approve")}
           variant="primary"
           class={busy ? "busy" : undefined}
         >
           {req.tool ? tApprovals("approvals.allow") : t("approvals.approve")}
         </Button>
-        <Button disabled={busy} onClick={() => void decide("reject")} variant="danger">
+        <Button disabled={busy} onClick={() => void decide(req.id, "reject")} variant="danger">
           {t("approvals.decline")}
         </Button>
         <span class="card-decision-left num dim">

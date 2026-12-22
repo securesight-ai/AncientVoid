@@ -1,9 +1,7 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useState } from "preact/hooks";
-import { startAuthentication } from "@simplewebauthn/browser";
-import type { PublicKeyCredentialRequestOptionsJSON } from "@simplewebauthn/browser";
 import { Button, Card } from "../../../shared/ui/index.ts";
-import { useApprovalsFrame } from "../application/frame-context.ts";
+import { useApprovalDecision } from "../application/use-approval-decision.ts";
 import type { ApprovalRequest, ApprovalsClient } from "../application/ports.ts";
 import { toolInputText } from "../domain/tool-input.ts";
 import { AssessmentBadge } from "./AssessmentBadge.tsx";
@@ -36,43 +34,12 @@ export function ApprovalCard({
   onDecided: () => void;
   api?: ApprovalsClient;
 }) {
-  const approvalsFrame = useApprovalsFrame();
-  const client = api ?? approvalsFrame.api;
   const [reason, setReason] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const { busy, error, decide, decideBiometric } = useApprovalDecision(onDecided, api);
   const pending = req.status === "pending";
   const destructive = req.class === "destructive";
   const questions = req.tool?.questions;
   const isQuestion = req.action === "tool.question" || Boolean(questions?.length);
-
-  const decide = async (decision: "approve" | "reject", answers?: Record<string, string>) => {
-    setBusy(true);
-    setError("");
-    try {
-      await client.decideApproval(req.id, decision, reason || undefined, answers);
-      onDecided();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : tApprovals("approvals.decision_failed"));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const decideBiometric = async (decision: "approve" | "reject") => {
-    setBusy(true);
-    setError("");
-    try {
-      const options = (await client.webauthnAssertOptions(req.id)) as PublicKeyCredentialRequestOptionsJSON;
-      const assertion = await startAuthentication({ optionsJSON: options });
-      await client.decideApprovalBiometric(req.id, decision, assertion, reason || undefined);
-      onDecided();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : tApprovals("approvals.biometric_failed"));
-    } finally {
-      setBusy(false);
-    }
-  };
 
   return (
     <Card class="approval-card">
@@ -111,8 +78,8 @@ export function ApprovalCard({
           <QuestionForm
             questions={questions}
             busy={busy}
-            onAnswer={(answers) => void decide("approve", answers)}
-            onReject={() => void decide("reject")}
+            onAnswer={(answers) => void decide(req.id, "approve", reason || undefined, answers)}
+            onReject={() => void decide(req.id, "reject", reason || undefined)}
           />
         </>
       )}
@@ -120,7 +87,7 @@ export function ApprovalCard({
         <>
           <p role="alert">{tApprovals("approvals.no_question")}</p>
           {error && <p role="alert">{error}</p>}
-          <Button disabled={busy} onClick={() => void decide("reject")} variant="danger">
+          <Button disabled={busy} onClick={() => void decide(req.id, "reject", reason || undefined)} variant="danger">
             {t("approvals.decline")}
           </Button>
         </>
@@ -142,7 +109,7 @@ export function ApprovalCard({
                 <Button
                   aria-busy={busy}
                   disabled={busy || (req.reasonRequired && !reason.trim())}
-                  onClick={() => void decideBiometric("approve")}
+                  onClick={() => void decideBiometric(req.id, "approve", reason || undefined)}
                   variant="primary"
                   class={busy ? "busy" : undefined}
                 >
@@ -151,7 +118,7 @@ export function ApprovalCard({
                 <Button
                   aria-busy={busy}
                   disabled={busy}
-                  onClick={() => void decideBiometric("reject")}
+                  onClick={() => void decideBiometric(req.id, "reject", reason || undefined)}
                   variant="danger"
                   class={busy ? "busy" : undefined}
                 >
@@ -163,7 +130,7 @@ export function ApprovalCard({
                 <Button
                   aria-busy={busy}
                   disabled={busy || (req.reasonRequired && !reason.trim())}
-                  onClick={() => void decide("approve")}
+                  onClick={() => void decide(req.id, "approve", reason || undefined)}
                   variant="primary"
                   class={busy ? "busy" : undefined}
                 >
@@ -172,7 +139,7 @@ export function ApprovalCard({
                 <Button
                   aria-busy={busy}
                   disabled={busy}
-                  onClick={() => void decide("reject")}
+                  onClick={() => void decide(req.id, "reject", reason || undefined)}
                   variant="danger"
                   class={busy ? "busy" : undefined}
                 >
