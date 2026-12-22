@@ -9,6 +9,6 @@ grep -q READY <<<"$r" || exit 1
 ssh -N -L 127.0.0.1:18400:127.0.0.1:18400 -o ExitOnForwardFailure=yes -o BatchMode=yes evo & TUN=$!
 trap 'kill $TUN 2>/dev/null' EXIT; sleep 2
 export BENCH_BASE_URL=http://127.0.0.1:18400/v1 BENCH_MODEL=$ID BENCH_CONTEXT=262144 BENCH_MAXTOK=${BENCH_MAXTOK:-32768}
-node "$D/bench-moorhuhn-kai.mjs" --provider bench --ext "$D/bench-provider.mjs" --model "$ID" --prompt "$PRD" --out "$OUT" 2>&1 | tee -a "$OUT/serie.log"
+node "$D/bench-moorhuhn-kai.mjs" --provider bench --ext "$D/bench-provider.mjs" --model "$ID" --thinking "${THINKING:-xhigh}" --prompt "$PRD" --out "$OUT" 2>&1 | tee -a "$OUT/serie.log"
 av-zugang ssh evo "docker logs av-gufo-serve 2>&1" > "$OUT/$ID/server.log" 2>/dev/null
 av-zugang ssh evo "bash ~/av-bench/serie/gufo-lauf.sh stop" >/dev/null 2>&1

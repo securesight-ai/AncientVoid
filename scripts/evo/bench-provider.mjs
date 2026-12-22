@@ -10,6 +10,8 @@ export default function (pi) {
         id: process.env.BENCH_MODEL,
         name: "Bench " + process.env.BENCH_MODEL,
         reasoning: true,
+        // xhigh und max bietet pi nur an, wenn die Stufe hier einem String zugeordnet ist (sonst Klemmung auf high).
+        thinkingLevelMap: { xhigh: "xhigh", max: "max" },
         input: ["text"],
         cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
         contextWindow: Number(process.env.BENCH_CONTEXT ?? 16384),
