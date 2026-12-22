@@ -3,13 +3,9 @@ import { useEffect, useState } from "preact/hooks";
 import { createPortal } from "preact/compat";
 import { type AdapterInfo } from "../domain/hub-dto.ts";
 import { type SessionRecord } from "../domain/session-dto.ts";
-import type { SessionAwareApi } from "../application/ports.ts";
+import { type HandoverApi, useHandoverCalls } from "../application/use-handover-calls.ts";
 
-/** Schmale Naht für Overview o. ä. (kein sessionAwareApi-Import nötig, wenn SessionAwareApi die Methoden hat). */
-export type HandoverApi = Pick<
-  SessionAwareApi,
-  "repairSession" | "handoverDraft" | "handover" | "adapters" | "adapterModels" | "enhancePrompt"
->;
+export type { HandoverApi };
 import { HANDOVER_CATEGORIES, type ProviderFailure } from "../domain/handover.ts";
 import { Button, Sheet } from "../../../shared/ui/index.ts";
 import { tSession } from "../i18n.ts";
@@ -20,6 +16,7 @@ import { tSession } from "../i18n.ts";
  * text the next agent starts from is shown, editable, before anything starts.
  */
 export function HandoverBar({ failure, session, api, onHandedOver, onRepaired }: { failure: ProviderFailure; session: SessionRecord; api: HandoverApi; onHandedOver: (created: SessionRecord) => void; onRepaired: () => Promise<void> }) {
+  const calls = useHandoverCalls(api);
   const [open, setOpen] = useState(false);
   const [repairing, setRepairing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -28,7 +25,7 @@ export function HandoverBar({ failure, session, api, onHandedOver, onRepaired }:
     setRepairing(true);
     setError(null);
     try {
-      const ack = await api.repairSession(session.id);
+      const ack = await calls.repair(session.id);
       if (!ack.ok) throw new Error(ack.detail ?? tSession("session.repair_failed"));
       await onRepaired();
     } catch (e) {
@@ -90,6 +87,7 @@ export function HandoverModal({ session, api, onClose, onHandedOver }: { session
 }
 
 export function HandoverForm({ session, api, onCancel, onHandedOver }: { session: HandoverSource; api: HandoverApi; onCancel: () => void; onHandedOver: (created: SessionRecord) => void }) {
+  const calls = useHandoverCalls(api);
   const [adapters, setAdapters] = useState<AdapterInfo[]>([]);
   const [target, setTarget] = useState("");
   const [model, setModel] = useState("");
@@ -103,12 +101,12 @@ export function HandoverForm({ session, api, onCancel, onHandedOver }: { session
 
   useEffect(() => {
     let alive = true;
-    api.adapters().then((all) => alive && setAdapters(all.filter((a) => a.id !== session.adapter && a.capabilities.features.followUp !== undefined))).catch(() => undefined);
-    api.handoverDraft(session.id).then((d) => alive && setPrompt(d.prompt)).catch((e) => alive && setError(String(e instanceof Error ? e.message : e)));
+    calls.adapters().then((all) => alive && setAdapters(all.filter((a) => a.id !== session.adapter && a.capabilities.features.followUp !== undefined))).catch(() => undefined);
+    calls.draft(session.id).then((d) => alive && setPrompt(d.prompt)).catch((e) => alive && setError(String(e instanceof Error ? e.message : e)));
     return () => {
       alive = false;
     };
-  }, [api, session.id, session.adapter]);
+  }, [calls, session.id, session.adapter]);
 
   const chosen = adapters.find((a) => a.id === target);
   const canPickModel = chosen?.capabilities.features.modelChoice === "start";
@@ -117,11 +115,11 @@ export function HandoverForm({ session, api, onCancel, onHandedOver }: { session
     setModels([]);
     if (!target || !canPickModel) return;
     let alive = true;
-    api.adapterModels(target).then((r) => alive && setModels(r.models ?? [])).catch(() => undefined);
+    calls.models(target).then((r) => alive && setModels(r.models ?? [])).catch(() => undefined);
     return () => {
       alive = false;
     };
-  }, [api, target, canPickModel]);
+  }, [calls, target, canPickModel]);
 
   // Optional und nur auf Klick: das Ziel-Modell formuliert den Text neu. Der Text geht dafür an dieses Ziel
   // (ADR-0039: ohnehin das, was es als erste Eingabe bekäme); die Schwärzung von Schlüsseln lief schon im Entwurf.
@@ -129,7 +127,7 @@ export function HandoverForm({ session, api, onCancel, onHandedOver }: { session
     setTightening(true);
     setError(null);
     try {
-      const result = await api.enhancePrompt(target, session.project, prompt);
+      const result = await calls.enhance(target, session.project, prompt);
       setBeforeTighten(prompt);
       setPrompt(result.enhanced.slice(0, 3500));
     } catch (e) {
@@ -143,7 +141,7 @@ export function HandoverForm({ session, api, onCancel, onHandedOver }: { session
     setBusy(true);
     setError(null);
     try {
-      onHandedOver(await api.handover(session.id, { adapter: target, ...(canPickModel && model ? { model } : {}), prompt }));
+      onHandedOver(await calls.handover(session.id, { adapter: target, ...(canPickModel && model ? { model } : {}), prompt }));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setBusy(false);

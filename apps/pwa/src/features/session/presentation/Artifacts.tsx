@@ -1,6 +1,7 @@
 import type { ArtifactRef } from "@ancientvoid/contracts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { SessionAwareApi } from "../application/ports.ts";
+import { type Ladestand, useArtifactCalls } from "../application/use-artifact-calls.ts";
 import type { ArtifactsItem } from "../domain/turns.ts";
 import { sessionAttachmentHash } from "../domain/session-link.ts";
 import { tSession } from "../i18n.ts";
@@ -46,24 +47,12 @@ export function artifactHasThumb(ref: ArtifactRef): boolean {
   return ref.family === "image" || extensionOf(ref.name) === "svg";
 }
 
-type Ladestand = { status: "idle" | "loading" | "ok" | "missing" | "error"; url?: string; bytes?: number };
-
-/** Holt die Bytes einer Datei als Objekt-URL (Bild) und prüft sonst nur, ob sie noch da ist. */
-async function laden(api: SessionAwareApi, target: string, artifact: ArtifactRef): Promise<Ladestand> {
-  if (artifact.attachmentId) {
-    const satz = await api.attachment(artifact.attachmentId);
-    const url = artifactHasThumb(artifact) ? await api.attachmentUrl(artifact.attachmentId) : undefined;
-    return { status: "ok", url, bytes: satz.bytes };
-  }
-  if (artifactHasThumb(artifact)) return { status: "ok", url: await api.toolImageBlobUrl(target, artifact.path) };
-  return { status: "ok", bytes: (await api.codeMeta(target, artifact.path)).bytes };
-}
-
 function istWeg(err: unknown): boolean {
   return err instanceof Error && /404|unknown attachment|not found/.test(err.message);
 }
 
 function ArtifactCard({ api, artifact, target, sessionId, saveError, onOpen }: { api: SessionAwareApi; artifact: ArtifactRef; target: string; sessionId: string; saveError?: string; onOpen: (artifact: ArtifactRef, url: string | null) => void }) {
+  const calls = useArtifactCalls(api);
   const sessionFrame = useSessionFrame();
   const root = useRef<HTMLDivElement>(null);
   const [stand, setStand] = useState<Ladestand>({ status: "idle" });
@@ -88,7 +77,7 @@ function ArtifactCard({ api, artifact, target, sessionId, saveError, onOpen }: {
   const anfordern = async (): Promise<string | null> => {
     setStand((s) => ({ ...s, status: "loading" }));
     try {
-      const erg = await laden(api, target, artifact);
+      const erg = await calls.load(target, artifact, artifactHasThumb(artifact));
       setStand(erg);
       return erg.url ?? null;
     } catch (err) {
@@ -117,13 +106,13 @@ function ArtifactCard({ api, artifact, target, sessionId, saveError, onOpen }: {
     io.observe(el);
     return () => io.disconnect();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [api, target, artifact.path, artifact.attachmentId]);
+  }, [calls, target, artifact.path, artifact.attachmentId]);
 
   const herunterladen = async () => {
     setBusy(true);
     setFehler("");
     try {
-      const url = artifact.attachmentId ? await api.attachmentUrl(artifact.attachmentId) : await api.codeRawUrl(target, artifact.path, "");
+      const url = await calls.downloadUrl(target, artifact);
       const a = document.createElement("a");
       a.href = url;
       a.download = artifact.name;
@@ -150,7 +139,7 @@ function ArtifactCard({ api, artifact, target, sessionId, saveError, onOpen }: {
     setSichern("laeuft");
     setFehler("");
     try {
-      const res = await api.saveSessionArtifact(sessionId, artifact.path);
+      const res = await calls.save(sessionId, artifact.path);
       if (res.ok && res.attachmentId) setGesichert(res.attachmentId);
       else setFehler(res.detail ?? tSession("session.artifacts_save_failed_unknown"));
     } catch {

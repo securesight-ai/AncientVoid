@@ -5,15 +5,13 @@ import { t } from "../../../shared/i18n/index.ts";
 import { Button, Sheet } from "../../../shared/ui/index.ts";
 import { leadOrderId } from "../application/lead-order-id.ts";
 import { useOnline } from "../application/use-online.ts";
-import type { SessionAwareApi } from "../application/ports.ts";
+import { type LeadHandoverApi, useLeadHandoverCalls } from "../application/use-handover-calls.ts";
 import { type AdapterInfo } from "../domain/hub-dto.ts";
 import { leadChain } from "../domain/lead.ts";
 import { type SessionRecord } from "../domain/session-dto.ts";
 import { tSession } from "../i18n.ts";
 import { useSessionFrame } from "../application/frame-context.ts";
 
-
-type LeadHandoverApi = Pick<SessionAwareApi, "handoverDraft" | "handoverLead" | "adapters" | "adapterModels" | "sessions">;
 
 const text = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const titel = (s: SessionRecord) => s.focus?.text ?? s.title ?? s.adapter;
@@ -46,6 +44,7 @@ export function LeadHandoverModal({ session, onClose, onMoved }: { session: Lead
 }
 
 function LeadHandoverForm({ session, api, onCancel, onMoved }: { session: LeadHandoverSource; api: LeadHandoverApi; onCancel: () => void; onMoved: (targetId: string) => void }) {
+  const calls = useLeadHandoverCalls(api);
   const [kind, setKind] = useState<"new" | "existing">("new");
   const [adapters, setAdapters] = useState<AdapterInfo[]>([]);
   const [adapter, setAdapter] = useState(session.adapter);
@@ -67,15 +66,15 @@ function LeadHandoverForm({ session, api, onCancel, onMoved }: { session: LeadHa
     let alive = true;
     if (!online) return;
     setError(null);
-    api.adapters()
+    calls.adapters()
       .then((all) => {
         if (!alive) return;
         setAdapters(all);
         if (!all.some((a) => a.id === session.adapter) && all[0]) setAdapter(all[0].id);
       })
       .catch((e: unknown) => alive && setError(text(e)));
-    api.handoverDraft(session.id).then((d) => alive && setPrompt((vorher) => vorher || d.prompt)).catch((e: unknown) => alive && setError(text(e)));
-    api.sessions()
+    calls.draft(session.id).then((d) => alive && setPrompt((vorher) => vorher || d.prompt)).catch((e: unknown) => alive && setError(text(e)));
+    calls.sessions()
       .then((all) => {
         if (!alive) return;
         const chain = leadChain(session.id, all);
@@ -85,17 +84,17 @@ function LeadHandoverForm({ session, api, onCancel, onMoved }: { session: LeadHa
     return () => {
       alive = false;
     };
-  }, [api, session.id, session.adapter, online]);
+  }, [calls, session.id, session.adapter, online]);
 
   const canPickModel = adapters.find((a) => a.id === adapter)?.capabilities.features.modelChoice === "start";
   useEffect(() => {
     if (!adapter || !canPickModel || !online) return;
     let alive = true;
-    api.adapterModels(adapter).then((r) => alive && setModels(r.models ?? [])).catch(() => undefined);
+    calls.models(adapter).then((r) => alive && setModels(r.models ?? [])).catch(() => undefined);
     return () => {
       alive = false;
     };
-  }, [api, adapter, canPickModel, online]);
+  }, [calls, adapter, canPickModel, online]);
 
   const ready = prompt.trim().length > 0 && (kind === "new" ? adapter !== "" : existing !== "");
   const go = async () => {
@@ -107,7 +106,7 @@ function LeadHandoverForm({ session, api, onCancel, onMoved }: { session: LeadHa
         kind === "new" ? { kind: "new", adapter, model: canPickModel && model ? model : null } : { kind: "existing", sessionId: existing };
       const content = JSON.stringify([target, prompt]);
       if (sent.current?.content !== content) sent.current = { content, id: leadOrderId() };
-      const outcome = await api.handoverLead(session.id, { requestId: sent.current.id, target, prompt });
+      const outcome = await calls.handoverLead(session.id, { requestId: sent.current.id, target, prompt });
       onMoved(outcome.to);
     } catch (e) {
       setError(text(e));

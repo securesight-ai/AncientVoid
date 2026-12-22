@@ -6,7 +6,7 @@
 import { useMemo } from "preact/hooks";
 import { useSyncExternalStore } from "preact/compat";
 import { useSessionApi } from "./use-session-api.ts";
-import type { SecondOpinionLinkDto, SecondOpinionMeta, SecondOpinionStand } from "../domain/second-opinion-dto.ts";
+import type { SecondOpinionLinkDto, SecondOpinionMeta, SecondOpinionStand, SecondOpinionWunsch } from "../domain/second-opinion-dto.ts";
 
 const SECOND_OPINION_META_LEER: SecondOpinionMeta = { fetchedAt: null, error: null, unknown: 0, unreadable: 0 };
 /** Dieselbe Referenz je Aufruf: `useSyncExternalStore` wertet eine neue als Wechsel und rendert endlos — Zeilen ohne `sessionRef` (Popout, fremder Host) fror das ein. */
@@ -34,4 +34,16 @@ export function useSecondOpinionMeta(sessionId: string | undefined): SecondOpini
 function useStand(sessionId: string | undefined): SecondOpinionStand {
   const api = useSessionApi();
   return useMemo(() => (sessionId === undefined ? OHNE : api.secondOpinionStand(sessionId)), [api, sessionId]);
+}
+
+/** Die Aufrufe des Zweitmeinungs-Dialogs: Ziele, Modelle, Vorschau, Versand und das Nachlesen des Stands. */
+export function useSecondOpinionCalls() {
+  const api = useSessionApi();
+  return useMemo(() => ({
+    adapters: () => api.adapters(),
+    models: (adapterId: string) => api.adapterModels(adapterId),
+    preview: (sessionId: string, wunsch: SecondOpinionWunsch) => api.secondOpinionPreview(sessionId, wunsch),
+    send: (sessionId: string, body: SecondOpinionWunsch & { consent: string }) => api.secondOpinionSend(sessionId, body),
+    refresh: (sessionId: string) => api.secondOpinionStand(sessionId).refresh(),
+  }), [api]);
 }

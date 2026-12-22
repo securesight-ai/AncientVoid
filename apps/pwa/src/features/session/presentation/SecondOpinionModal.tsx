@@ -1,10 +1,10 @@
+import { useSecondOpinionCalls } from "../application/use-second-opinion.ts";
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
 import { createPortal } from "preact/compat";
 import { type AdapterInfo } from "../domain/hub-dto.ts";
 import { secondOpinionRefusal, type SecondOpinionPreviewDto, type SecondOpinionSubject, type SecondOpinionWunsch } from "../domain/second-opinion-dto.ts";
 import { useOnline } from "../application/use-online.ts";
-import { useSessionApi } from "../application/use-session-api.ts";
 import { Button, Sheet } from "../../../shared/ui/index.ts";
 import { tSession } from "../i18n.ts";
 
@@ -49,7 +49,7 @@ function SecondOpinionForm({
   subject: SecondOpinionSubject;
   onClose: () => void;
 }) {
-  const api = useSessionApi();
+  const calls = useSecondOpinionCalls();
   const online = useOnline();
   const [adapters, setAdapters] = useState<AdapterInfo[]>([]);
   const [target, setTarget] = useState("");
@@ -66,14 +66,14 @@ function SecondOpinionForm({
 
   useEffect(() => {
     let alive = true;
-    api
+    calls
       .adapters()
       .then((all) => alive && setAdapters(all.filter((a) => a.capabilities.features.isolatedReview === true)))
       .catch(() => alive && setError(tSession("session.so_targets_unreachable")));
     return () => {
       alive = false;
     };
-  }, [api]);
+  }, [calls]);
 
   const chosen = adapters.find((a) => a.id === target);
   const canPickModel = chosen?.capabilities.features.modelChoice === "start";
@@ -82,11 +82,11 @@ function SecondOpinionForm({
     setModels([]);
     if (!target || !canPickModel) return;
     let alive = true;
-    api.adapterModels(target).then((r) => alive && setModels(r.models ?? [])).catch(() => undefined);
+    calls.models(target).then((r) => alive && setModels(r.models ?? [])).catch(() => undefined);
     return () => {
       alive = false;
     };
-  }, [api, target, canPickModel]);
+  }, [calls, target, canPickModel]);
 
   const wunsch = (): SecondOpinionWunsch => ({
     requestId,
@@ -113,7 +113,7 @@ function SecondOpinionForm({
     setError(null);
     setStale(false);
     try {
-      setPreview(await api.secondOpinionPreview(sessionId, wunsch()));
+      setPreview(await calls.preview(sessionId, wunsch()));
     } catch (err) {
       refused(err);
     } finally {
@@ -126,9 +126,9 @@ function SecondOpinionForm({
     setBusy("senden");
     setError(null);
     try {
-      await api.secondOpinionSend(sessionId, { ...wunsch(), consent: preview.consent });
+      await calls.send(sessionId, { ...wunsch(), consent: preview.consent });
       // Die Karte entsteht aus dem Journal der Quelle, nicht aus dieser Antwort — gleich neu lesen.
-      void api.secondOpinionStand(sessionId).refresh();
+      void calls.refresh(sessionId);
       onClose();
     } catch (err) {
       refused(err);
