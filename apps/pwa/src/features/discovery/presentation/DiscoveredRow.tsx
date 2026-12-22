@@ -1,6 +1,5 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { useState } from "preact/hooks";
-import { useDiscoveryFrame } from "../application/frame-context.ts";
+import { useCopyId } from "../application/use-copy-id.ts";
 import type { DiscoveredSession } from "../application/ports.ts";
 import { discoveryState, type DiscoveryState } from "../domain/groups.ts";
 import { discoveryHeading, observedAgo } from "../domain/observed.ts";
@@ -30,21 +29,11 @@ export function DiscoveredRow({
   onAdopt?: (item: DiscoveredSession, asCopy: boolean) => void;
   onMirror?: (item: DiscoveredSession) => void;
 }) {
-  const discoveryFrame = useDiscoveryFrame();
   const unknown = item.status === "unsupported-format";
   const state = discoveryState(item);
   const heading = discoveryHeading(item);
   const id = item.nativeSessionId ?? item.hubSessionId ?? "";
-  const [copied, setCopied] = useState(false);
-  const copyId = () => {
-    void discoveryFrame.copy
-      .copyId(id)
-      .then((ok) => {
-        if (!ok) return;
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1500);
-      });
-  };
+  const { copied, copyId } = useCopyId(id);
   // Titel 2 / Vorschau 2 / Meta 1 / Aktionen 1 — fehlende Teile behalten ihren Platz (CSS), damit alle Karten gleich hoch sind.
   const body = (
     <>
