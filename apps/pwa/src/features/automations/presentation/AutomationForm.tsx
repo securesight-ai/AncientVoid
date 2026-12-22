@@ -1,9 +1,8 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { useEffect, useRef, useState } from "preact/hooks";
-import type { ActionDefinition, AutomationInfo, AutomationSchedule, AutomationTarget, Swarm } from "@ancientvoid/contracts";
-import { sha256Hex } from "../application/sha256.ts";
+import { useState } from "preact/hooks";
+import type { AutomationInfo, Swarm } from "@ancientvoid/contracts";
 import { Button } from "../../../shared/ui/index.ts";
-import { useAutomationsActions } from "../application/use-automations-actions.ts";
+import { useAutomationSave, useProjectActions } from "../application/use-automation-form.ts";
 import { tAutomations } from "../i18n.ts";
 
 const TZ_SUGGESTIONS = ["Europe/Berlin", "Europe/London", "UTC", "America/New_York"];
@@ -17,16 +16,11 @@ export function AutomationForm({ adapters, projects, swarms, editing, disabled, 
   onSaved: () => void;
   onCancel: () => void;
 }) {
-  const hub = useAutomationsActions();
   const existing = editing?.definition ?? null;
   const target = existing?.target;
   const [targetKind, setTargetKind] = useState<"session" | "swarm" | "script">(target && target.kind !== "loop" ? target.kind : "session");
   const [templateId, setTemplateId] = useState(target?.kind === "swarm" ? target.templateId : "");
   const [actionId, setActionId] = useState(target?.kind === "script" ? target.actionId : "");
-  const [actions, setActions] = useState<ActionDefinition[] | null>(null);
-  const [actionsLoading, setActionsLoading] = useState(false);
-  const [actionsError, setActionsError] = useState("");
-  const actionsSeq = useRef(0);
   const [label, setLabel] = useState(existing?.label ?? "");
   const [weekdays, setWeekdays] = useState<number[]>(existing?.schedule.kind === "preset" ? existing.schedule.weekdays ?? [1] : [1]);
   const [harness, setHarness] = useState(target?.kind === "session" ? target.harness : "");
@@ -42,82 +36,10 @@ export function AutomationForm({ adapters, projects, swarms, editing, disabled, 
   const [maxParallel, setMaxParallel] = useState(existing?.grant.maxParallel ?? 1);
   const [missedGraceMinutes, setMissedGraceMinutes] = useState(Math.round((existing?.grant.missedGraceMs ?? 0) / 60_000));
   const [promptText, setPromptText] = useState("");
-  const [hostId, setHostId] = useState(existing?.hostId ?? "");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    if (hostId) return;
-    let alive = true;
-    // Der Scheduler feuert nur auf dem Eigentümer-Host — deshalb den echten hostId ablesen, nicht raten.
-    void hub.fleetHello().then((h) => alive && setHostId(h.hostId)).catch(() => {});
-    return () => {
-      alive = false;
-    };
-  }, [hostId]);
-
-  useEffect(() => {
-    // ADR-0080: Skript-Ziele wählen eine registrierte Aktion des Projekts — lazily, sobald ein Projekt steht.
-    if (targetKind !== "script") return;
-    const path = project.trim();
-    if (!path) { setActions(null); setActionsError(""); return; }
-    const current = ++actionsSeq.current;
-    let alive = true;
-    setActionsLoading(true); setActionsError("");
-    hub.automationActions(path)
-      .then((res) => { if (alive && current === actionsSeq.current) setActions(res.actions); })
-      .catch((err: unknown) => { if (alive && current === actionsSeq.current) { setActions(null); setActionsError(err instanceof Error ? err.message : "Aktionen nicht lesbar"); } })
-      .finally(() => { if (alive && current === actionsSeq.current) setActionsLoading(false); });
-    return () => { alive = false; };
-  }, [targetKind, project]);
-
-  const submit = async () => {
-    setError("");
-    if (disabled || !navigator.onLine) { setError("Offline — Speichern ist gesperrt."); return; }
-    // EPIC-P91: Speichern würde aus dem Dark-Ziel still ein Session-Ziel machen.
-    if (target?.kind === "loop") { setError("Dark-Automationen werden mit hubctl bearbeitet."); return; }
-    if (!label.trim() || (targetKind === "session" && (!harness || !project.trim() || ((!existing || target?.kind !== "session") && !promptText.trim())))
-      || (targetKind === "swarm" && !templateId) || (targetKind === "script" && (!project.trim() || !actionId))) {
-      setError("Label und vollständiges Ziel sind Pflicht. Neue Sessions brauchen einen Prompt; Skripte brauchen Projekt und Aktion.");
-      return;
-    }
-    if (!hostId) {
-      setError("Host-ID des Hubs konnte nicht abgelesen werden — erneut versuchen.");
-      return;
-    }
-    setBusy(true);
-    try {
-      const promptBlobSha256 = promptText.trim() ? await sha256Hex(promptText) : target?.kind === "session" ? target.promptBlobSha256 : "";
-      const schedule: AutomationSchedule = scheduleKind === "cron"
-        ? { kind: "cron", cron: cron.trim(), timezone }
-        : { kind: "preset", preset, ...(preset === "hourly" ? {} : { localTime }), ...(preset === "weekly" ? { weekdays } : {}), timezone };
-      const definition = {
-        id: existing?.id ?? crypto.randomUUID(),
-        label: label.trim(),
-        generation: existing?.generation ?? 1,
-        enabled: false, // Neuanfang/Zurücksetzung: die Aktivierung ist die separate Freigabe.
-        hostId,
-        schedule,
-        target: (targetKind === "swarm" ? { kind: "swarm", templateId }
-          : targetKind === "script" ? { kind: "script", project: project.trim(), actionId }
-          : { kind: "session", harness, ...(model.trim() ? { model: model.trim() } : {}), workdir, project: project.trim(), promptBlobSha256 }) satisfies AutomationTarget,
-        ...(precheckActionId.trim() ? { precheckActionId: precheckActionId.trim() } : {}),
-        precheckDeadlineMs: 60_000,
-        grant: { maxParallel, missedGraceMs: missedGraceMinutes * 60_000 },
-        createdAtUtc: existing?.createdAtUtc ?? new Date().toISOString(),
-      };
-      if (existing) {
-        await hub.automationUpdate(existing.id, definition, targetKind === "session" && promptText.trim() ? promptText : undefined);
-      } else {
-        await hub.automationCreate(definition, targetKind === "session" ? promptText : undefined);
-      }
-      onSaved();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Speichern fehlgeschlagen");
-    } finally {
-      setBusy(false);
-    }
-  };
+  const { actions, loading: actionsLoading, error: actionsError } = useProjectActions(targetKind === "script", project);
+  const { error, busy, save } = useAutomationSave(editing, disabled, onSaved);
+  const submit = () => save({ label, targetKind, templateId, actionId, harness, model, project, workdir, scheduleKind, preset, localTime, weekdays, cron, timezone, precheckActionId, maxParallel, missedGraceMinutes, promptText });
 
   return (
     <form key={existing?.id ?? "new"} class="automation-form" data-testid="automation-form" onSubmit={(e) => { e.preventDefault(); void submit(); }}>

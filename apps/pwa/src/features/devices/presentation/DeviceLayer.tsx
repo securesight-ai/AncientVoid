@@ -1,8 +1,7 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import type { DeviceSetupStatus, DeviceStatus } from "@ancientvoid/contracts";
 import { useDevicesFrame } from "../application/frame-context.ts";
-import { useDevicesActions } from "../application/use-devices-actions.ts";
+import { useDevicePanel } from "../application/use-device-panel.ts";
 import { ADB_STATE_LABEL, EMU_STATE_LABEL } from "../domain/device-model.ts";
 import { projectName } from "../domain/project-name.ts";
 import { Button, Chip } from "../../../shared/ui/index.ts";
@@ -42,61 +41,11 @@ export function DeviceLayer({ focusedSessionId }: { focusedSessionId: string | n
 
 export function DevicePanel({ sessionId, label, hostId, onClose }: { sessionId: string | null; label: string | null; hostId: string | null; onClose: () => void }) {
   const devicesFrame = useDevicesFrame();
-  const devices = useDevicesActions();
-  const [status, setStatus] = useState<DeviceStatus | null>(null);
-  const [error, setError] = useState("");
   const [tab, setTab] = useState<Tab>("view");
-  const [busy, setBusy] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
-  const [generation, setGeneration] = useState<number | null>(null);
-  const [online, setOnline] = useState(navigator.onLine);
-  const [setup, setSetup] = useState<DeviceSetupStatus | null>(null);
-  const [sdkRoot, setSdkRoot] = useState("");
   const [avdCreated, setAvdCreated] = useState<string | null>(null);
   const remote = Boolean(devicesFrame.shell.remoteHost(hostId));
-
-  useEffect(() => {
-    const on = () => setOnline(true);
-    const off = () => setOnline(false);
-    window.addEventListener("online", on);
-    window.addEventListener("offline", off);
-    return () => {
-      window.removeEventListener("online", on);
-      window.removeEventListener("offline", off);
-    };
-  }, []);
-
-  const refresh = () => {
-    void devices.devicesStatus().then(setStatus).catch((err) => setError(err instanceof Error ? err.message : "Status nicht lesbar"));
-    void devices
-      .deviceSetupStatus()
-      .then((s) => {
-        setSetup(s);
-        setSdkRoot((cur) => cur.trim() || s.suggestedSdkRoot);
-      })
-      .catch(() => undefined);
-  };
-
-  useEffect(() => {
-    if (remote) return;
-    void refresh();
-    const timer = setInterval(() => { if (document.visibilityState === "visible" && navigator.onLine) void refresh(); }, 2500);
-    return () => clearInterval(timer);
-  }, [remote]);
-
-  const run = async <T,>(fn: () => Promise<T>): Promise<T | null> => {
-    setBusy(true);
-    setError("");
-    try {
-      return await fn();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Aktion fehlgeschlagen");
-      void refresh();
-      return null;
-    } finally {
-      setBusy(false);
-    }
-  };
+  const { status, setup, sdkRoot, setSdkRoot, error, setError, busy, online, generation, refresh, startSetup, startEmulator, stopEmulator, lease: takeLease, release } = useDevicePanel(remote);
 
   const head = (
     <div class="browser-head">
@@ -112,11 +61,6 @@ export function DevicePanel({ sessionId, label, hostId, onClose }: { sessionId: 
 
   const owned = (status?.devices ?? []).filter((d) => d.owned && d.instance);
   const lease = status?.leases.find((l) => l.serial === selected) ?? null;
-
-  const startOrStop = async <T,>(fn: () => Promise<T>) => {
-    await run(fn);
-    void refresh();
-  };
 
   return (
     <aside class="browser-panel device-panel" data-testid="device-panel" aria-label={tDevices("devices.android_test_devices")}>
@@ -134,13 +78,13 @@ export function DevicePanel({ sessionId, label, hostId, onClose }: { sessionId: 
           online={online}
           sdkRoot={sdkRoot}
           onSdkRoot={setSdkRoot}
-          onStart={() => void run(async () => { setSetup(await devices.deviceSetupStart(sdkRoot.trim())); })}
+          onStart={startSetup}
         />
       )}
       {status?.capabilities.ready && (
         <details class="device-install">
           <summary class="dim">{tDevices("devices.avd_create")}</summary>
-          <CreateAvd busy={busy} online={online} created={avdCreated} onCreated={(name) => { setAvdCreated(name); void refresh(); }} onError={setError} />
+          <CreateAvd busy={busy} online={online} created={avdCreated} onCreated={(name) => { setAvdCreated(name); refresh(); }} onError={setError} />
         </details>
       )}
       <div class="device-bar">
@@ -155,7 +99,7 @@ export function DevicePanel({ sessionId, label, hostId, onClose }: { sessionId: 
           disabled={busy || !online || (status?.avds.length ?? 0) === 0 || !status?.capabilities.ready}
           onClick={(e) => {
             const avd = ((e.currentTarget.closest(".device-bar")?.querySelector("select") as HTMLSelectElement | null)?.value ?? "").trim();
-            if (avd) void startOrStop(() => devices.deviceStart(avd, sessionId));
+            if (avd) startEmulator(avd, sessionId);
           }}
         >
           {tDevices("devices.start_emulator")}
@@ -175,7 +119,7 @@ export function DevicePanel({ sessionId, label, hostId, onClose }: { sessionId: 
             {d.foreignEmulator && <span class="dim">{tDevices("devices.foreign_emulator")}</span>}
             {d.state === "unauthorized" && <span class="dim">{tDevices("devices.confirm_usb")}</span>}
             {d.owned && (
-              <Chip data-testid="device-stop" disabled={busy || !online} onClick={() => void startOrStop(() => devices.deviceStop(d.serial))}>
+              <Chip data-testid="device-stop" disabled={busy || !online} onClick={() => stopEmulator(d.serial)}>
                 {tDevices("devices.quit")}
               </Chip>
             )}
@@ -192,14 +136,14 @@ export function DevicePanel({ sessionId, label, hostId, onClose }: { sessionId: 
                 data-testid="device-lease"
                 disabled={busy || !online || !sessionId || !owned.some((d) => d.serial === selected && d.instance?.state === "ready")}
                 title={sessionId ? "Steuerungslease für dieses Gerät holen" : "Zuerst eine Session fokussieren"}
-                onClick={() => void run(async () => { const r = await devices.deviceLease(selected, sessionId); setGeneration(r.generation); void refresh(); })}
+                onClick={() => takeLease(selected, sessionId)}
               >
                 {tDevices("devices.get_control")}
               </Button>
             ) : (
               <>
                 <span class="dim" data-testid="device-generation">{tDevices("devices.generation")} {generation}</span>
-                <Chip disabled={busy || !online} onClick={() => void run(async () => { await devices.deviceRelease(selected, generation); setGeneration(null); void refresh(); })}>{t("approvals.approve")}</Chip>
+                <Chip disabled={busy || !online} onClick={() => release(selected, generation)}>{t("approvals.approve")}</Chip>
               </>
             )}
             {lease && generation === null && <span class="files-stale" role="status">{tDevices("devices.held_by")}{lease.owner}“</span>}
