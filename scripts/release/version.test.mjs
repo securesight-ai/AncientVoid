@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { next, parseSubject } from "./version.mjs";
+import { applyGuardWaivers, next, parseSubject } from "./version.mjs";
 import { renderNotes } from "./notes.mjs";
 import { parseCommitNotation } from "../../apps/hub/src/features/release-notes/domain/notation.ts";
 
@@ -20,6 +20,14 @@ describe("next() — Tabelle (AC-P116-1/2)", () => {
   it("Wächter-Datei nur mit hinzugefügten Zeilen hebt mindestens Minor, nie Major", () => {
     expect(next({ base: "v1.2.3", commits: [c(". d adr: y")], guards: [{ file: "x", deleted: 0 }] })).toMatchObject({ version: "1.3.0", level: "minor" });
     expect(next({ base: "v1.2.3", commits: [c("^ B hub: z")], guards: [{ file: "x", deleted: 0 }] }).level).toBe("minor");
+  });
+  it("Ausnahme für Wächter-Zeilen: nur für den Basis-Tag, höchstens N Zeilen, mit Begründung", () => {
+    const w = { "v1.1.0": { "a.ts": { deleted: 3, reason: "additiv" } } };
+    expect(applyGuardWaivers([{ file: "a.ts", deleted: 3 }], w, "v1.1.0")).toEqual([{ file: "a.ts", deleted: 0 }]);
+    expect(applyGuardWaivers([{ file: "a.ts", deleted: 4 }], w, "v1.1.0")).toEqual([{ file: "a.ts", deleted: 1 }]);
+    expect(applyGuardWaivers([{ file: "a.ts", deleted: 3 }], w, "v1.2.0")).toEqual([{ file: "a.ts", deleted: 3 }]);
+    expect(applyGuardWaivers([{ file: "b.ts", deleted: 3 }], w, "v1.1.0")).toEqual([{ file: "b.ts", deleted: 3 }]);
+    expect(() => applyGuardWaivers([{ file: "a.ts", deleted: 3 }], { "v1.1.0": { "a.ts": { deleted: 3, reason: " " } } }, "v1.1.0")).toThrow(/ungültig/);
   });
   it("Wächter vor 1.0: 0.x → 1.0.0 bei inkompatibler Änderung", () => {
     expect(next({ base: "0.4.2", commits: [], guards: [{ file: "x", deleted: 1 }] }).version).toBe("1.0.0");
