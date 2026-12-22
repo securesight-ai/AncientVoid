@@ -54,17 +54,17 @@ export interface ScratchOptions {
 }
 
 /**
- * Liest `<root>/av-*` (nur direkte Kinder, Symlinks nie). Entfernbar ist nur, was älter als `minAgeMs`,
+ * Liest `<root>/av-*` (nur direkte Kinder, Symlinks nie; mit `only` nur diesen einen Namen). Entfernbar ist nur, was älter als `minAgeMs`,
  * ohne laufenden Prozess und ohne eigene Arbeit ist: ein Git-Worktree muss sauber und in origin/main
  * aufgegangen sein (gleiche Regel wie bei Session-Worktrees), ein normaler Ordner oder eine Datei
  * darf kein eigenes Git-Repo enthalten.
  */
-export async function scanScratch(root: string, worktrees: WorktreeManager, opts: ScratchOptions): Promise<ScratchEntry[]> {
+export async function scanScratch(root: string, worktrees: WorktreeManager, opts: ScratchOptions, only?: string): Promise<ScratchEntry[]> {
   const now = opts.now ?? Date.now();
   const minAge = opts.minAgeMs ?? SCRATCH_MIN_AGE_MS;
   const entries: ScratchEntry[] = [];
   for (const dirent of await readdir(root, { withFileTypes: true }).catch(() => [])) {
-    if (!dirent.name.startsWith(SCRATCH_PREFIX) || dirent.isSymbolicLink()) continue;
+    if (!dirent.name.startsWith(SCRATCH_PREFIX) || dirent.isSymbolicLink() || (only !== undefined && dirent.name !== only)) continue;
     const path = join(root, dirent.name);
     const isDir = dirent.isDirectory();
     const hasGit = isDir && (await lstat(join(path, ".git")).then(() => true, () => false));
@@ -104,7 +104,7 @@ export async function pruneScratch(root: string, worktrees: WorktreeManager, ent
       continue;
     }
     try {
-      const again = (await scanScratch(root, worktrees, opts)).find((e) => e.path === entry.path);
+      const again = (await scanScratch(root, worktrees, opts, entry.name)).find((e) => e.path === entry.path);
       if (!again?.prunable) continue;
       const resolved = await realpath(entry.path);
       if (!resolved.startsWith(base + sep) || !entry.name.startsWith(SCRATCH_PREFIX)) throw new Error(`refuse to remove path outside scratch root: ${entry.path}`);
