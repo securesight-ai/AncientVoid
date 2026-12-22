@@ -240,7 +240,7 @@ Stand 21.12.2026 (Go des Eigentümers; Stufe 1 und 2 siehe oben):
   am Wegwerf-Hub.
 - [x] **T116.13** Erste gemeinsame Beförderung als Probe: drei Kanäle, ein Beleg: https://github.com/securesight-ai/AncientVoid/pull/1656 @461b6cef5eaaf79a149cc6e687181906406f3405
   Rollback, Festhalten im Messlauf. → AC-P116-7
-- [ ] **T116.14** Abschluss: Retro, Guide-Eintrag, `docs/releases.md`.
+- [x] **T116.14** Abschluss: Retro, Guide-Eintrag, `docs/releases.md`. Beleg: https://github.com/securesight-ai/AncientVoid/pull/1659 @08a80771d972f7967f2ce162568f97c258074003
 
 ## 5. Acceptance Criteria (AC-P116-k)
 
