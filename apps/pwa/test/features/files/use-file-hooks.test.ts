@@ -32,13 +32,10 @@ describe("useYamlTree", () => {
   it("lädt, liefert den Baum und meldet Syntaxfehler", async () => {
     const ok = renderHook(() => useYamlTree("a: 1"));
     expect(ok.result).toBeNull();
-    await settle();
-    ok.rerender();
-    expect(ok.result).toHaveProperty("node");
+    // Das Laden von js-yaml braucht beim ersten Mal länger als ein Tick.
+    await vi.waitFor(() => (ok.rerender(), expect(ok.result).toHaveProperty("node")));
     const bad = renderHook(() => useYamlTree("a: [1"));
-    await settle();
-    bad.rerender();
-    expect(bad.result).toHaveProperty("error");
+    await vi.waitFor(() => (bad.rerender(), expect(bad.result).toHaveProperty("error")));
     ok.unmount();
     bad.unmount();
   });
