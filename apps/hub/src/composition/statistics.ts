@@ -5,9 +5,10 @@
  */
 import { type HubDatabase } from "./db.ts";
 import type { SessionsApi as SessionManager } from "../features/sessions/application/api.ts";
-import { StatisticsService } from "../features/statistics/presentation/statistics.service.ts";
-import type { HubSwarm } from "../features/statistics/presentation/hub-swarm.ts";
+import { StatisticsService } from "../features/statistics/application/statistics-report.ts";
+import type { HubSwarm } from "../features/statistics/application/ports.ts";
 import { wireRuns } from "./runs.ts";
+import { systemClock } from "../features/sessions/application/system-clock.ts";
 import { createStatisticsFeature } from "../features/statistics/index.ts";
 
 export function wireStatistics(
@@ -17,5 +18,5 @@ export function wireStatistics(
 ): StatisticsService {
   const runs = wireRuns(db);
   const features = createStatisticsFeature({ db, deriveTurns: runs.deriveTurnMetrics });
-  return new StatisticsService(sessions, swarm, features);
+  return new StatisticsService(sessions, swarm, features, systemClock);
 }
