@@ -121,12 +121,15 @@ export function registerSttStreamRoutes(app: FastifyInstance, config: SttStreami
       });
       socket.on("message", (raw, isBinary) => {
         if (isBinary) return fail("Unbekannte Antwort der lokalen Streaming-Erkennung.");
-        let event: { type?: unknown; delta?: unknown; transcript?: unknown };
+        let event: { type?: unknown; delta?: unknown; transcript?: unknown } | null;
         try {
           event = JSON.parse(parseRaw(raw)) as typeof event;
         } catch {
           return fail("Ungültige Antwort der lokalen Streaming-Erkennung.");
         }
+        // BUG-0439: `JSON.parse("null")` wirft nicht; der Zugriff darunter tat es — als unbehandelte
+        // Ausnahme im Listener, was den Hub-Prozess beendete. Ein Frame ist immer ein Objekt.
+        if (event === null) return fail("Ungültige Antwort der lokalen Streaming-Erkennung.");
         if (event.type === "session.created") return;
         if (event.type === "session.updated") {
           sttPreviewEvent(browser, { type: "ready" });
@@ -172,12 +175,13 @@ export function registerSttStreamRoutes(app: FastifyInstance, config: SttStreami
         upstream.send(chunk);
         return;
       }
-      let message: { type?: unknown };
+      let message: { type?: unknown } | null;
       try {
         message = JSON.parse(parseRaw(raw)) as typeof message;
       } catch {
         return fail("Ungültige Nachricht des Diktats.");
       }
+      if (message === null) return fail("Ungültige Nachricht des Diktats.");
       if (message.type === "finish") {
         finished = true;
         upstream.send(JSON.stringify({ type: "input_audio_buffer.commit" }));
