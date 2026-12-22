@@ -6,7 +6,7 @@ import { tTeam } from "../i18n.ts";
 const POLL_MS = 2_000;
 
 /** EPIC-P83 T83.3 (V6, ADR-0118 §7): Stand der Team-Kopplung (alle 2 s), Einladung erzeugen, beitreten und
- * Codes bestätigen. `join` und `confirm` melden zurück, ob es klappte; der Text für die Person steht in `message`. */
+ * Codes bestätigen. `join` und `confirm` melden zurück, ob es klappte, und rufen bei Erfolg `onDone`; der Text für die Person steht in `message`. */
 export function useTeamPairing() {
   const { api } = useTeamFrame();
   const [status, setStatus] = useState<TeamPairingStatus | null>(null);
@@ -47,13 +47,14 @@ export function useTeamPairing() {
     }
   };
 
-  const join = async (inviteText: string): Promise<boolean> => {
+  const join = async (inviteText: string, onDone?: () => void): Promise<boolean> => {
     setBusy(true);
     setMessage(null);
     try {
       await api.join(inviteText.trim(), "Mein Hub");
       setMessage({ ok: true, text: tTeam("team.joined") });
       await reload();
+      onDone?.();
       return true;
     } catch (err) {
       setMessage({ ok: false, text: err instanceof Error ? err.message : tTeam("team.join_failed") });
@@ -63,7 +64,7 @@ export function useTeamPairing() {
     }
   };
 
-  const confirm = async (code: string): Promise<boolean> => {
+  const confirm = async (code: string, onDone?: () => void): Promise<boolean> => {
     setBusy(true);
     setMessage(null);
     try {
@@ -72,6 +73,7 @@ export function useTeamPairing() {
       else await api.confirmCodeA(code.trim());
       setMessage({ ok: true, text: tTeam("team.code_ok") });
       await reload();
+      onDone?.();
       return true;
     } catch (err) {
       setMessage({ ok: false, text: err instanceof Error ? err.message : tTeam("team.code_failed") });

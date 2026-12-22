@@ -18,15 +18,11 @@ export function FleetSettings() {
   const [confirmRemove, setConfirmRemove] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
 
-  const connect = async () => {
-    if (await addPeer(url, code)) {
-      setUrl("");
-      setCode("");
-    }
-  };
-  const remove = async (hostId: string) => {
-    if (await removePeer(hostId)) setConfirmRemove(null);
-  };
+  const connect = () => void addPeer(url, code, () => {
+    setUrl("");
+    setCode("");
+  });
+  const remove = (hostId: string) => void removePeer(hostId, () => setConfirmRemove(null));
 
   const onScan = (text: string) => {
     setScanning(false);
@@ -86,7 +82,7 @@ export function FleetSettings() {
         {tFleet("fleet.code_from_other")}
         <input value={code} onInput={(e) => setCode((e.target as HTMLInputElement).value)} placeholder={tFleet("fleet.code_placeholder")} autocapitalize="characters" autocorrect="off" spellcheck={false} />
       </label>
-      <Button disabled={busy || !url.trim() || !code.trim()} onClick={() => void connect()} variant="primary" class={busy ? "busy" : undefined}>
+      <Button disabled={busy || !url.trim() || !code.trim()} onClick={connect} variant="primary" class={busy ? "busy" : undefined}>
         {busy ? "lädt…" : "Host verbinden"}
       </Button>
       {message && <div class={message.ok ? "fleet-message ok" : "fleet-message reply-error"}>{message.text}</div>}

@@ -1,6 +1,7 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { useEffect, useState } from "preact/hooks";
-import type { CustomModel, NewSessionClient, PiProviderBody } from "../application/ports.ts";
+import { useState } from "preact/hooks";
+import type { NewSessionClient, PiProviderBody } from "../application/ports.ts";
+import { useCustomModels } from "../application/use-custom-models.ts";
 import { Sheet, Button } from "../../../shared/ui/index.ts";
 import { tNewSession } from "../i18n.ts";
 
@@ -14,10 +15,7 @@ type Api = Pick<NewSessionClient, "customModels" | "addCustomModel" | "removeCus
  */
 export function CustomModelDialog({ adapter, canEndpoint, hub, onClose, onChanged }: { adapter: string; canEndpoint: boolean; hub: Api; onClose: () => void; onChanged: (pick?: string) => void }) {
   const [tab, setTab] = useState<"model" | "endpoint">("model");
-  const [items, setItems] = useState<CustomModel[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [note, setNote] = useState<string | null>(null);
+  const { items, busy, error, note, saveModel: store, saveEndpoint: storeEndpoint, remove } = useCustomModels(hub, adapter, onChanged);
   // Modell
   const [id, setId] = useState("");
   const [label, setLabel] = useState("");
@@ -32,47 +30,11 @@ export function CustomModelDialog({ adapter, canEndpoint, hub, onClose, onChange
   const [reasoning, setReasoning] = useState(false);
   const [replace, setReplace] = useState(false);
 
-  const reload = () => hub.customModels().then((r) => setItems(r.items)).catch(() => undefined);
-  useEffect(() => void reload(), []);
-
-  const run = async (work: () => Promise<void>) => {
-    setBusy(true);
-    setError(null);
-    setNote(null);
-    try {
-      await work();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "fehlgeschlagen");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const saveModel = () =>
-    run(async () => {
-      await hub.addCustomModel({ id: id.trim(), ...(label.trim() ? { label: label.trim() } : {}), adapters: everywhere ? [] : [adapter] });
-      onChanged(id.trim());
-      setId("");
-      setLabel("");
-      await reload();
-      setNote(tNewSession("newsession.model_saved"));
-    });
-
-  const saveEndpoint = () =>
-    run(async () => {
-      const ctx = Number(context);
-      const res = await hub.addPiProvider(adapter, {
-        name: name.trim(),
-        baseUrl: baseUrl.trim(),
-        api: apiKind,
-        ...(apiKey.trim() ? { apiKey: apiKey.trim() } : {}),
-        models: [{ id: modelId.trim(), ...(Number.isFinite(ctx) && ctx > 0 ? { contextWindow: ctx } : {}), ...(reasoning ? { reasoning: true } : {}) }],
-        ...(replace ? { replace: true } : {}),
-      });
-      onChanged(`${name.trim()}/${modelId.trim()}`);
-      await reload();
-      setNote(res.created ? tNewSession("newsession.endpoint_added") : tNewSession("newsession.endpoint_replaced"));
-    });
+  const saveModel = () => void store({ id, label, everywhere }, () => {
+    setId("");
+    setLabel("");
+  });
+  const saveEndpoint = () => void storeEndpoint({ name, baseUrl, apiKind, apiKey, modelId, context, reasoning, replace });
 
   const field = "display: grid; gap: 4px; font-size: calc(13px * var(--font-scale, 1))";
   const exists = /schon/.test(error ?? "");
@@ -108,7 +70,7 @@ export function CustomModelDialog({ adapter, canEndpoint, hub, onClose, onChange
               {tNewSession("newsession.hub_passes_id")}
             </div>
             <div class="modal-actions">
-              <Button disabled={busy || !id.trim()} onClick={() => void saveModel()} variant="primary">
+              <Button disabled={busy || !id.trim()} onClick={saveModel} variant="primary">
                 {busy ? t("common.loading_dots") : t("common.save")}
               </Button>
             </div>
@@ -175,7 +137,7 @@ export function CustomModelDialog({ adapter, canEndpoint, hub, onClose, onChange
                   {m.id}
                   <span class="dim"> {m.adapters.length === 0 ? tNewSession("newsession.all_paren") : `(${m.adapters.join(", ")})`}</span>
                 </span>
-                <Button aria-label={tNewSession("newsession.remove_entry", { "id": m.id })} disabled={busy} onClick={() => void run(async () => (await hub.removeCustomModel(m.id), onChanged(), reload()))}>
+                <Button aria-label={tNewSession("newsession.remove_entry", { "id": m.id })} disabled={busy} onClick={() => void remove(m.id)}>
                   ✕
                 </Button>
               </div>

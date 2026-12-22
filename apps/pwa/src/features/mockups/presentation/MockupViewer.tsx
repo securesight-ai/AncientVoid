@@ -1,7 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import type { DesignPlan, MockupFidelity, MockupScreen, MockupSetSummary } from "@ancientvoid/contracts";
 import { EmptyState } from "../../../shared/ui/index.ts";
-import { message } from "../application/message.ts";
 import { useMockupDecide, useMockupSet } from "../application/use-mockups.ts";
 import { CUSTOM_DEVICE, clampWidth, oriented, variantsOf, screenFile, fidelitiesOf, defaultVariant, renderPath, nextScreen, flowTrigger, parseFindingKey } from "../domain/model.ts";
 import type { MockupMode, MockupScheme, CheckReport } from "../domain/model.ts";
@@ -12,8 +11,8 @@ import { NotesPanel } from "./NotesPanel.tsx";
 import { tMockups, tMockupsDynamic } from "../i18n.ts";
 
 export function MockupViewer({ project, summary, onBack }: { project: string; summary: MockupSetSummary; onBack: () => void }) {
-  const decideMockup = useMockupDecide();
   const [reload, setReload] = useState(0);
+  const { note, decide: decideMockup } = useMockupDecide(() => setReload((n) => n + 1));
   const [screenId, setScreenId] = useState<string | null>(null);
   const [variant, setVariant] = useState("a");
   const [fidelity, setFidelity] = useState<MockupFidelity>("lo");
@@ -23,7 +22,6 @@ export function MockupViewer({ project, summary, onBack }: { project: string; su
   const [mode, setMode] = useState<MockupMode>("frame");
   const [scheme, setScheme] = useState<MockupScheme>("auto");
   const [fontPct, setFontPct] = useState<number>(100);
-  const [note, setNote] = useState("");
   /** Prototyp: besuchte Screens, der letzte ist der aktuelle. */
   const [trail, setTrail] = useState<string[]>([]);
 
@@ -84,14 +82,7 @@ export function MockupViewer({ project, summary, onBack }: { project: string; su
   };
 
   const decide = (): void => {
-    if (!screen) return;
-    setNote("");
-    decideMockup(summary.id, project, screen.id, variant)
-      .then(() => {
-        setNote(tMockups("mockups.decide_saved"));
-        setReload((n) => n + 1);
-      })
-      .catch((e: unknown) => setNote(tMockups("mockups.decide_error", { error: message(e) })));
+    if (screen) decideMockup(summary.id, project, screen.id, variant);
   };
 
   return (

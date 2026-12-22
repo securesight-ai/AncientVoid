@@ -1,9 +1,8 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useCommandsFrame } from "../application/frame-context.ts";
-import { useCommandCalls } from "../application/use-command-calls.ts";
+import { useCommandRun } from "../application/use-command-run.ts";
 import { useCommandSources } from "../application/use-command-sources.ts";
 import { runClientStep } from "./run-client-step.ts";
-import type { CommandPlan, CommandsFieldId, StepResult } from "../application/ports.ts";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { COMMANDS as EXAMPLES, quickMatches, type QuickTarget } from "../application/quick.ts";
 import { useOverlayFocus } from "./use-overlay-focus.ts";
@@ -13,13 +12,6 @@ import { QuickJumps } from "./QuickJumps.tsx";
 import { deviceSession } from "../../../shared/session/device.ts";
 import { tCommands } from "../i18n.ts";
 const commandBarListeners = new Set<() => void>();
-const TRANSFORM_TEXT: Record<string, string> = {
-  correct: tCommands("commands.tr_correct"),
-  shorten: tCommands("commands.tr_shorten"),
-  translate_en: tCommands("commands.tr_en"),
-  translate_de: tCommands("commands.tr_de"),
-  improve: tCommands("commands.tr_improve"),
-};
 
 /** Open the command bar from anywhere. */
 export function openCommandBar(): void {
@@ -37,21 +29,9 @@ export function CommandBar({
   onClose,
 }: { embedded?: boolean; active?: boolean; onClose?: () => void } = {}) {
   const { shell } = useCommandsFrame();
-  const calls = useCommandCalls();
   const [open, setOpen] = useState(embedded);
   const [text, setText] = useState("");
-  const [plan, setPlan] = useState<CommandPlan | null>(null);
-  const [answers, setAnswers] = useState<Record<string, string>>({});
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
-  const [results, setResults] = useState<StepResult[] | null>(null);
-  const [edit, setEdit] = useState<{
-    field: CommandsFieldId;
-    before: string;
-    after: string;
-    label: string;
-    applied: boolean;
-  } | null>(null);
+  const { plan, answers, setAnswers, busy, message, results, edit, setEdit, execute, submit, reset } = useCommandRun(embedded, (step) => runClientStep(shell, step), () => setOpen(false));
   const input = useRef<HTMLInputElement>(null);
   const [, setSourceTick] = useState(0);
   const [selected, setSelected] = useState(-1);
@@ -147,82 +127,8 @@ export function CommandBar({
 
   useEffect(() => {
     if (open && active) setTimeout(() => input.current?.focus(), 0);
-    else if (!open) {
-      setPlan(null);
-      setResults(null);
-      setMessage("");
-      setAnswers({});
-    }
+    else if (!open) reset();
   }, [open, active]);
-
-  const execute = async (p: CommandPlan) => {
-    setBusy(true);
-    try {
-      const first = p.steps[0];
-      if (first?.op === "field.fill") {
-        const id = String(first.args.field) as CommandsFieldId;
-        const f = shell.field(id);
-        if (!f) throw new Error(tCommands("commands.field_not_open"));
-        setEdit({
-          field: id,
-          before: f.get(),
-          after: String(first.args.text),
-          label: tCommands("commands.registered"),
-          applied: true,
-        });
-        f.set(String(first.args.text));
-        setResults([{ op: first.op, ok: true, detail: tCommands("commands.registered_not_sent") }]);
-        return;
-      }
-      if (first?.op === "field.transform") {
-        const id = String(first.args.field) as CommandsFieldId;
-        const f = shell.field(id);
-        if (!f) throw new Error(tCommands("commands.field_not_open"));
-        const before = f.get();
-        const out = await calls.transform(before, String(first.args.transform));
-        setEdit({
-          field: id,
-          before,
-          after: out.text,
-          label: `${TRANSFORM_TEXT[String(first.args.transform)] ?? tCommands("commands.tr_edit")} · ${out.provider} ${out.model} · ${(out.latencyMs / 1000).toFixed(1)} s`,
-          applied: false,
-        });
-        return;
-      }
-      const res = await calls.execute(p.id);
-      for (const r of res.results) if (r.client) r.detail = runClientStep(shell, r.client) || r.detail;
-      setResults(res.results);
-      if (!embedded && res.results.every((r) => r.ok) && p.steps.every((s) => s.risk === "read"))
-        setOpen(false);
-    } catch (err) {
-      setMessage(err instanceof Error ? err.message : tCommands("commands.failed_fallback"));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const submit = async (withAnswers = answers) => {
-    if (!text.trim()) return;
-    setBusy(true);
-    setMessage("");
-    setResults(null);
-    setEdit(null);
-    try {
-      const p = await calls.plan(text.trim(), Object.keys(withAnswers).length ? withAnswers : undefined);
-      setPlan(p);
-      if (
-        !p.question &&
-        !p.refusal &&
-        p.steps.length > 0 &&
-        p.steps.every((s) => s.risk === "read" && !s.op.startsWith("field."))
-      )
-        await execute(p);
-    } catch (err) {
-      setMessage(err instanceof Error ? err.message : tCommands("commands.plan_failed"));
-    } finally {
-      setBusy(false);
-    }
-  };
 
   if (!open) return null;
 
@@ -255,7 +161,7 @@ export function CommandBar({
           onSubmitChosen={() => jump(jumps[selected]!.target)}
           onSubmitText={() => {
             setAnswers({});
-            void submit({});
+            void submit(text, {});
           }}
           onClose={() => (embedded ? onClose?.() : setOpen(false))}
         />
@@ -269,7 +175,7 @@ export function CommandBar({
           busy={busy}
           text={text}
           onAnswers={setAnswers}
-          onSubmit={(next) => void submit(next)}
+          onSubmit={(next) => void submit(text, next)}
           onExecute={(p) => void execute(p)}
           onEdit={setEdit}
           onExample={setText}

@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
 import type { LoopInfo, LoopSpec } from "@ancientvoid/contracts";
 import { Button, Card } from "../../../shared/ui/index.ts";
 import { useNewSessionFrame } from "../application/frame-context.ts";
 import { useNewSessionActions } from "../application/use-new-session-actions.ts";
 import { initialAdapter } from "../application/start.ts";
-import { startSession } from "../application/submit.ts";
+import { useRemoteAdapters } from "../application/use-remote-adapters.ts";
+import { useSessionSubmit } from "../application/use-session-submit.ts";
 import type { CreatedSession, NewSessionAdapter, NewSessionAttachment, NewSessionHost, NewSessionSelectedSkill, OnboardDraft } from "../application/ports.ts";
 import { HarnessFields } from "./HarnessFields.tsx";
 import { ProjectColumn } from "./ProjectColumn.tsx";
@@ -36,12 +37,8 @@ export function CreateSession<S extends CreatedSession>({
   const [host, setHost] = useState<string | null>(last.host && hosts.some((h) => h.hostId === last.host) ? last.host : selfHost);
   const remote = host !== null && host !== selfHost;
   const hub = useNewSessionActions(remote ? host : null);
-  const [remoteAdapters, setRemoteAdapters] = useState<NewSessionAdapter[]>([]);
+  const remoteAdapters = useRemoteAdapters(hub, remote);
   const adapters = remote ? remoteAdapters : localAdapters;
-  useEffect(() => {
-    if (!remote) return;
-    hub.adapters().then(setRemoteAdapters).catch(() => setRemoteAdapters([]));
-  }, [hub, remote]);
   const [adapter, setAdapterState] = useState(initialAdapter(last, adapters));
   // BUG-0105: die Wahl gilt ab dem Klick, nicht erst ab dem Start — ein Remount
   // darf sie nicht auf den zuletzt gestarteten Adapter zurückwerfen.
@@ -61,7 +58,6 @@ export function CreateSession<S extends CreatedSession>({
   const [loopConfirmed, setLoopConfirmed] = useState(false);
   const [onboard, setOnboard] = useState<OnboardDraft>(EMPTY_ONBOARD);
   const [loopReload, setLoopReload] = useState(0);
-  const [onboardNote, setOnboardNote] = useState("");
   const loopBlock = kit.loopBlocker(loopInfo, loop, loopConfirmed, onboard);
   // EPIC-P10.5: a video result handed over from the media page.
   const [attachments, setAttachments] = useState<NewSessionAttachment[]>(() => intake.takeHandOver("new"));
@@ -81,9 +77,7 @@ export function CreateSession<S extends CreatedSession>({
       return next;
     });
   }, []);
-  const [error, setError] = useState("");
-  const submitting = useRef(false);
-  const [busy, setBusy] = useState(false);
+  const { busy, error, setError, onboardNote, submit: runSubmit } = useSessionSubmit();
   const projectState = useProjects(hub, last.project, setError);
   const { project } = projectState;
   const [skill, setSkill] = useState<NewSessionSelectedSkill | null>(null);
@@ -127,37 +121,23 @@ export function CreateSession<S extends CreatedSession>({
     }
   }, [loop?.id, adapter, setAdapter]);
 
-  const submit = async () => {
-    if (submitting.current) return;
-    submitting.current = true;
-    setBusy(true);
-    setError("");
-    try {
-      const started = await startSession(
-        frame,
-        { api: hub, adapter, project, prompt, loop, loopInfo, onboard, modelChoice, model: catalog.model, skill, mode, workplace, confirmDirty, confirmShared, attachmentIds: attachments.map((a) => a.id) },
-        {
-          setOnboardNote,
-          onboarded: (next) => {
-            setLoop(next);
-            setOnboard(EMPTY_ONBOARD);
-            setLoopReload((n) => n + 1);
-          },
+  const submit = () =>
+    runSubmit(
+      { api: hub, adapter, project, prompt, loop, loopInfo, onboard, modelChoice, model: catalog.model, skill, mode, workplace, confirmDirty, confirmShared, attachmentIds: attachments.map((a) => a.id) },
+      {
+        onboarded: (next) => {
+          setLoop(next);
+          setOnboard(EMPTY_ONBOARD);
+          setLoopReload((n) => n + 1);
         },
-      );
-      if (!started) return;
-      drafts.writePrompt("");
-      drafts.writeLast({ host, adapter, project, loop: started.loop });
-      intake.consumeSources("new", started.sources);
-      onCreated(started.session as S);
-    } catch (err) {
-      setOnboardNote("");
-      setError(err instanceof Error ? err.message : "create failed");
-    } finally {
-      submitting.current = false;
-      setBusy(false);
-    }
-  };
+        onStarted: (started) => {
+          drafts.writePrompt("");
+          drafts.writeLast({ host, adapter, project, loop: started.loop });
+          intake.consumeSources("new", started.sources);
+          onCreated(started.session as S);
+        },
+      },
+    );
 
   return (
     <HostScope hostId={remote ? host : null}>

@@ -1,9 +1,8 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useState } from "preact/hooks";
-import type { SteerInput } from "@ancientvoid/contracts";
 import { Button, ConfirmDialog } from "../../../shared/ui/index.ts";
 import { useLoopInfo } from "../application/use-loop-list.ts";
-import { steerLoop } from "../application/use-loop-session.ts";
+import { useLoopSteer } from "../application/use-loop-session.ts";
 import type { LoopSessionApi, LoopsClient } from "../application/ports.ts";
 import { loopLiveText, loopPaused, type LoopView } from "../domain/loop-view.ts";
 import { FactoryBlock } from "./FactoryBlock.tsx";
@@ -63,14 +62,7 @@ export function LoopPanel({
   // Bestätigungs-Modal statt Browser-confirm(): die ausstehende Aktion wartet
   // auf die Antwort (question für Factory-Befehle, Betriebsart für risky Modes).
   const [ask, setAsk] = useState<{ body: string; title: string; run: () => void } | null>(null);
-  const send = async (input: SteerInput) => {
-    try {
-      const ack = await steerLoop(api, sessionId, input);
-      if (!ack.ok) onError(ack.detail ?? "Der Loop hat den Befehl abgelehnt.");
-    } catch (err) {
-      onError(err instanceof Error ? err.message : "Befehl fehlgeschlagen.");
-    }
-  };
+  const send = useLoopSteer(api, sessionId, onError);
   const changeMode = (mode: string) => {
     if (caps?.riskyModes.includes(mode)) {
       setAsk({ body: tLoops("loops.risky_mode_q", { "mode": mode }), title: t("common.confirm_title"), run: () => void send({ kind: "configure", permissionMode: mode }) });

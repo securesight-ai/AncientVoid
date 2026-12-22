@@ -12,22 +12,11 @@ vi.mock("preact/hooks", () => ({
   useCallback: <T,>(v: T) => v,
 }));
 
-const { useVaultActions } = await import("../../../src/features/vault/application/use-vault-actions.ts");
 const { useSwarmClient } = await import("../../../src/features/swarm/application/use-swarms.ts");
 const { useNewSessionActions } = await import("../../../src/features/new-session/application/use-new-session-actions.ts");
 const { useHostClient } = await import("../../../src/features/automations/application/use-automations-workspace.ts");
 
 describe("Aktions-Hooks reichen an den Client durch", () => {
-  it("vault", async () => {
-    const api = { save: vi.fn(async () => ({ rev: "2" })), browse: vi.fn(async () => ({})) };
-    frame = { api };
-    const actions = useVaultActions();
-    await actions.save("a.md", "x", "1");
-    expect(api.save).toHaveBeenCalledWith("a.md", "x", "1");
-    await actions.browse();
-    expect(api.browse).toHaveBeenCalledWith(undefined);
-  });
-
   it("swarm: bindet den Ausführungsrechner", async () => {
     const client = { swarmsScope: "scope-h", swarmCancel: vi.fn(async () => ({ id: "s" })) };
     const forHost = vi.fn(() => client);
@@ -39,14 +28,12 @@ describe("Aktions-Hooks reichen an den Client durch", () => {
     expect(client.swarmCancel).toHaveBeenCalledWith("s", "stop");
   });
 
-  it("new-session: bindet den Ausführungsrechner", async () => {
-    const client = { workspacePreview: vi.fn(async () => ({ worktreePossible: true })) };
+  it("new-session: bindet den Ausführungsrechner", () => {
+    const client = { workspacePreview: vi.fn() };
     const forHost = vi.fn(() => client);
     frame = { api: { forHost } };
-    const actions = useNewSessionActions(null);
+    expect(useNewSessionActions(null)).toBe(client);
     expect(forHost).toHaveBeenCalledWith(null);
-    await actions.workspacePreview("/p");
-    expect(client.workspacePreview).toHaveBeenCalledWith("/p");
   });
 
   it("automations: Host-Client", async () => {

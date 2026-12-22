@@ -1,7 +1,7 @@
-import { useEffect, useState } from "preact/hooks";
-import type { VaultBrowse, VaultState } from "@ancientvoid/contracts";
+import { useState } from "preact/hooks";
+import type { VaultState } from "@ancientvoid/contracts";
 import { Button } from "../../../shared/ui/index.ts";
-import { useVaultActions } from "../application/use-vault-actions.ts";
+import { useVaultPicker } from "../application/use-vault-picker.ts";
 import { tv } from "../i18n.ts";
 
 /** Serverseitiger Verzeichnis-Browser zur Root-Wahl (ADR-0063 §2). */
@@ -12,54 +12,8 @@ export function VaultPicker({
   onDone: (state: VaultState) => void;
   currentRoot?: string | null;
 }) {
-  const [browse, setBrowse] = useState<VaultBrowse | null>(null);
-  const [path, setPath] = useState<string | null>(null);
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
   const [manualPath, setManualPath] = useState("");
-  const [applying, setApplying] = useState(false);
-  const vault = useVaultActions();
-
-  useEffect(() => {
-    vault
-      .browse(path ?? undefined)
-      .then((b) => {
-        setError("");
-        setBrowse(b);
-      })
-      .catch((err: unknown) => setError(err instanceof Error ? err.message : "Ordnerliste nicht erreichbar."));
-  }, [path, vault]);
-
-  const choose = () => {
-    if (!path || busy || applying) return;
-    setBusy(true);
-    vault
-      .setRoot(path)
-      .then((s) => {
-        setBusy(false);
-        onDone(s);
-      })
-      .catch((err: unknown) => {
-        setBusy(false);
-        setError(err instanceof Error ? err.message : "Ordner nicht wählbar.");
-      });
-  };
-
-  const applyPath = () => {
-    const p = manualPath.trim();
-    if (p === "" || busy || applying) return;
-    setApplying(true);
-    vault
-      .setRoot(p)
-      .then((s) => {
-        setApplying(false);
-        onDone(s);
-      })
-      .catch((err: unknown) => {
-        setApplying(false);
-        setError(err instanceof Error ? err.message : "Ordner nicht wählbar.");
-      });
-  };
+  const { browse, error, busy, applying, setPath, choose, applyPath } = useVaultPicker(onDone);
 
   return (
     <div class="vault-picker" data-testid="vault-picker">
@@ -94,7 +48,7 @@ export function VaultPicker({
             ))}
           </ul>
           {browse.path !== "" && (
-            <Button onClick={choose} disabled={busy} data-testid="vault-choose" class="vault-choose">
+            <Button onClick={() => void choose()} disabled={busy} data-testid="vault-choose" class="vault-choose">
               {busy ? "Wähle …" : "Diesen Ordner verwenden"}
             </Button>
           )}
@@ -111,11 +65,11 @@ export function VaultPicker({
           onKeyDown={(e) => {
             if (e.key === "Enter") {
               e.preventDefault();
-              applyPath();
+              void applyPath(manualPath);
             }
           }}
         />
-        <Button onClick={applyPath} disabled={applying || manualPath.trim() === ""} data-testid="vault-path-apply">
+        <Button onClick={() => void applyPath(manualPath)} disabled={applying || manualPath.trim() === ""} data-testid="vault-path-apply">
           {applying ? "Wähle …" : "Pfad übernehmen"}
         </Button>
       </div>
