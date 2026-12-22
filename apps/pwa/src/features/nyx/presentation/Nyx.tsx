@@ -3,6 +3,7 @@ import type { ComponentChildren } from "preact";
 import { Sheet, Button } from "../../../shared/ui/index.ts";
 import { createPortal } from "preact/compat";
 import { useEffect, useRef, useState } from "preact/hooks";
+import { useNyxAnswer, useNyxQueue } from "../application/use-nyx.ts";
 import { remoteHost } from "../../../shared/session/host.ts";
 import { decidableOnCard } from "../domain/decidable.ts";
 import { useNyxFrame } from "../application/frame-context.ts";
@@ -59,22 +60,9 @@ const sessionName = (s: NyxSession | undefined, req: NyxApproval) =>
 /** Eine wartende Anfrage im Blatt: Frage mit Optionen, entscheidbare Freigabe — oder der Weg in die Session. */
 function NyxItem({ req, session, onDone, onOpen }: { req: NyxApproval; session: NyxSession | undefined; onDone: () => void; onOpen: OpenSession }) {
   const nyxFrame = useNyxFrame();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const { busy, error, answer } = useNyxAnswer(req.id, onDone);
   const ui = nyxFrame.approvalsUi;
   const open = () => onOpen(req.sessionId, remoteHost(session?.hostId));
-  const answer = async (decision: "approve" | "reject", answers?: Record<string, string>) => {
-    setBusy(true);
-    setError("");
-    try {
-      // Derselbe Weg wie Freigaben-Seite und Session (P21) — kein zweiter Antwortweg.
-      await nyxFrame.api.decideApproval(req.id, decision, undefined, answers);
-      onDone();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : tNyx("nyx.answer_failed"));
-      setBusy(false);
-    }
-  };
   const questions = req.tool?.questions;
   return (
     <li class="nyx-item" data-approval={req.id}>
@@ -204,41 +192,14 @@ export function NyxButton({ online, sessions, approvals, onChanged, details }: {
 /** Nyx als eigenes Fenster: lädt Sessions und Freigaben selbst; der Weg in die Session öffnet ein Session-Fenster. */
 export function NyxWindow() {
   const nyxFrame = useNyxFrame();
-  const [sessions, setSessions] = useState<NyxSession[]>([]);
-  const [approvals, setApprovals] = useState<NyxApproval[]>([]);
-  const [online, setOnline] = useState(true);
-  const [tick, setTick] = useState(0);
-  useEffect(() => {
-    let alive = true;
-    const client = nyxFrame.api;
-    const load = async () => {
-      try {
-        const [fleet, pending] = await Promise.all([
-          client.fleet().catch(async () => ({ sessions: await client.sessions() })),
-          client.approvals("pending").catch(() => [] as NyxApproval[]),
-        ]);
-        if (!alive) return;
-        setSessions(fleet.sessions);
-        setApprovals(pending);
-        setOnline(true);
-      } catch {
-        if (alive) setOnline(false);
-      }
-    };
-    void load();
-    const timer = setInterval(load, 3000);
-    return () => {
-      alive = false;
-      clearInterval(timer);
-    };
-  }, [tick]);
+  const { sessions, approvals, online, reload } = useNyxQueue();
   return (
     <div class="nyx-window">
       <NyxPanel
         online={online}
         sessions={sessions}
         approvals={approvals}
-        onChanged={() => setTick((n) => n + 1)}
+        onChanged={reload}
         onOpen={(sessionId, hostId) => void nyxFrame.openPopout({ kind: "session", sessionId, ...(hostId ? { hostId } : {}) })}
       />
     </div>
