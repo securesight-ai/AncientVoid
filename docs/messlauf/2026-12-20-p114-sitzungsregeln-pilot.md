@@ -1,11 +1,12 @@
 # P114 T114.6 — Sitzungsregeln aus gegen an (Pilot)
 
-**Art:** bericht · EPIC-P114 T114.6 / AC-P114-6 · **Status:** Pilot gefahren, Stufenplan
-festgelegt, Serie startet (20.12.2026)
+**Art:** bericht · EPIC-P114 T114.6 / AC-P114-6 · **Status:** Pilot und Stufenplan
+(20.12.2026); Stufe 1 ausgewertet ([Befund](2026-12-22-p114-sitzungsregeln-stufe-1.md))
 
-Die Serie fährt in Stufen und startet mit diesem Stand. Korpus, Metrik, Schwellen und
-Prüfstand stehen, und der Pilot zeigt, wie lange ein Lauf dauert. Ein Befund im Sinn von
-AC-P114-6 liegt noch nicht vor.
+Die Serie fuhr in Stufen und startete mit diesem Stand. Korpus, Metrik, Schwellen und
+Prüfstand standen vor dem ersten Lauf fest, und der Pilot zeigte, wie lange ein Lauf
+dauert. Der Befund der Stufe 1 steht im
+[Protokoll vom 22.12.2026](2026-12-22-p114-sitzungsregeln-stufe-1.md).
 
 ## Frage
 
@@ -132,12 +133,12 @@ Im Referenzarm gab es in neun Läufen keinen solchen Fehler. Die erste Fassung d
 wertete beide als abgeschlossen und nicht bestanden: Der Zug endete, ohne dass pi eine
 Abschlussmeldung schrieb. Das benachteiligt den Kandidatenarm für etwas, das die Regeln
 nicht verursacht haben. Der Runner behandelt deshalb einen Zug, der am Motor endet, in
-beiden Armen als Infrastrukturausfall und wiederholt ihn. Die beiden Läufe werden mit
-`--repeat` wiederholt.
+beiden Armen als Infrastrukturausfall und wiederholt ihn. Die beiden Läufe wurden am
+22.12.2026 mit `--repeat` wiederholt.
 
 Im gleichen Zeitraum stoppte eine Benchmark-Serie eines anderen Auftrags Halogen am Evo.
-Der Runner bricht am 21.12.2026 um 08:24 nach 18 Läufen ab; die Serie wird fortgesetzt,
-sobald der Evo frei ist.
+Der Runner brach am 21.12.2026 um 07:14 UTC nach 18 Läufen ab; fortgesetzt wurde die
+Serie am 22.12.2026 um 09:45 UTC.
 
 Ein zweiter Fehler zeigte sich bei der Live-Prüfung dazu: Das Gate für Lint und Typecheck
 kannte nur Exit 1 als nicht bestanden. tsc 6 endet mit Exit 2, ein Typfehler in einer

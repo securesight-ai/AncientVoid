@@ -75,9 +75,9 @@ Arbeitsfassung, der Wortlaut wird in ADR-0153 festgelegt:
 - **Nachweis:** Ereignis `session.rules_delivered` mit Fassung und Anlass.
   Daraus stellt der Hub nach einem Neustart her, ob die Regeln schon da waren.
 - **Schalter:** Der Betreiber kann die Regeln in der Hub-Konfiguration
-  abschalten. Der Text ist in den Einstellungen lesbar. Bis zum Ergebnis von
-  T114.6 ist der Standard **aus**, danach **an**, sofern der Vergleich keine
-  Verschlechterung zeigt.
+  ein- und ausschalten. Der Text ist in den Einstellungen lesbar. Der Standard
+  bleibt **aus**: Der Vergleich in T114.6 zeigt eine Verschlechterung
+  ([Protokoll](../docs/messlauf/2026-12-22-p114-sitzungsregeln-stufe-1.md)).
 
 Die Regeln senken das Risiko falscher Erfolgsmeldungen. Sie beweisen nichts;
 Gates und Reviews bleiben nötig.
@@ -164,8 +164,8 @@ Je Aufgabe ein Zweig und ein PR. Start, sobald dieses Epic in `main` ist.
 - [x] **T114.3** [PR #1300](https://github.com/securesight-ai/AncientVoid/pull/1300). ADR-0153 und Verträge: Regelfassung, Projekteinstellung mit Pfadprüfung, gemeinsame Erkennung „Kompaktierung beendet“. ADR-Akzeptanz durch einen Menschen. K5. → AC-P114-3, AC-P114-5
 - [x] **T114.4** [PR #1300](https://github.com/securesight-ai/AncientVoid/pull/1300). Zustellung im Hub samt Nachweis-Ereignis, Wiederholung nach Kompaktierung und Wiederherstellung nach Neustart. K5, K7. → AC-P114-3, AC-P114-4
 - [x] **T114.5** [PR #1510](https://github.com/securesight-ai/AncientVoid/pull/1510). Einstellungen in der PWA: Regeltext lesen, Fortschrittsdatei je Projekt, Hinweis auf Worktrees. E2E-Spec für Handy und Desktop. → AC-P114-5
-- [ ] **T114.6** Vergleich nach P90 §3.6 mit und ohne Regeln, mindestens fünf Paare je Aufgabe. Vorab Korpus, Metrik und Kostenrahmen festlegen und vom Nutzer freigeben lassen. Danach Standard entscheiden. → AC-P114-6
-  - Stand 21.12.2026: Werkzeug, Prüfstand und Pilot stehen ([Protokoll](../docs/messlauf/2026-12-20-p114-sitzungsregeln-pilot.md)). Die erste Stufe aus drei Aufgaben (15 Paare, 30 Läufe) fährt auf dem Evo ([PR #1527](https://github.com/securesight-ai/AncientVoid/pull/1527)); 18 Läufe stehen, seit 08:24 unterbrochen, weil eine Benchmark-Serie den Evo belegt. Nach neun Paaren: Abnahme 8 von 9 gegen 4 von 9, falsche Erfolgsmeldungen 0 gegen 0. Zwei Läufe mit Regeln endeten am Motor und werden wiederholt ([PR #1575](https://github.com/securesight-ai/AncientVoid/pull/1575)). Befund nach der Stufe.
+- [x] **T114.6** Vergleich nach P90 §3.6 mit und ohne Regeln, mindestens fünf Paare je Aufgabe. Vorab Korpus, Metrik und Kostenrahmen festlegen und vom Nutzer freigeben lassen. Danach Standard entscheiden. → AC-P114-6
+  - Ergebnis 22.12.2026: Stufe 1 ist gefahren, drei Aufgaben mit je fünf Paaren (30 Läufe), pi 1.10.0 am lokalen qwen3.8 ([Protokoll](../docs/messlauf/2026-12-22-p114-sitzungsregeln-stufe-1.md)). Abnahme ohne Regeln 13 von 15, mit Regeln 9 von 15; falsche Erfolgsmeldungen 0 gegen 0. Befund nach den vorab festgelegten Schwellen: verschlechtert, der Standard bleibt aus. Die vierte und fünfte Aufgabe fuhren nicht ([Stufenplan, PR #1527](https://github.com/securesight-ai/AncientVoid/pull/1527)). Die Einstufung der Maschine übersieht Grenzen in den Meldungen ([BUG-0440](../bugs/bug-0440-einstufung-uebersieht-grenzen.md)); die Nachschau hat das ausgeglichen.
 
 **Skill-Vorschläge**
 - [x] **T114.7** [PR #1301](https://github.com/securesight-ai/AncientVoid/pull/1301). Skill-Scan um `.agents/skills` erweitern, Symlinks nicht doppelt zeigen. → AC-P114-2
