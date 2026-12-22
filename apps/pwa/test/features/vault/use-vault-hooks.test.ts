@@ -36,9 +36,12 @@ describe("useVaultNotes", () => {
     expect(view.result.state).toEqual(state);
     expect(view.result.files).toHaveLength(1);
     expect(view.result.picker).toBe(false);
-    expect(await view.result.create("neu.md")).toBe("neu.md");
+    const created = vi.fn();
+    await view.result.create("neu.md", created);
+    expect(created).toHaveBeenCalledWith("neu.md");
     f.api.create.mockRejectedValueOnce(new Error("kaputt"));
-    expect(await view.result.create("x.md")).toBeNull();
+    await view.result.create("x.md", created);
+    expect(created).toHaveBeenCalledTimes(1);
     expect(onError).toHaveBeenCalledWith("kaputt");
     view.unmount();
   });

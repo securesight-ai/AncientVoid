@@ -45,19 +45,18 @@ export function useVaultNotes(onCreateError: (text: string) => void) {
     setFiles(null);
   };
 
-  /** Legt die Notiz an; liefert ihren Pfad, bei Fehler `null` (Text über `onCreateError`). */
-  const create = async (name: string): Promise<string | null> => {
-    if (name === "" || creating) return null;
+  /** Legt die Notiz an und meldet ihren Pfad an `onCreated`; bei Fehler geht der Text an `onCreateError`. */
+  const create = async (name: string, onCreated: (path: string) => void): Promise<void> => {
+    if (name === "" || creating) return;
     setCreating(true);
     try {
       const file = await api.create(name);
       setCreating(false);
       reloadFiles();
-      return file.path;
+      onCreated(file.path);
     } catch (err) {
       setCreating(false);
       onCreateError(message(err, "Anlegen fehlgeschlagen."));
-      return null;
     }
   };
 

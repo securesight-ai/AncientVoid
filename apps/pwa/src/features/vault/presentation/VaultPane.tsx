@@ -24,12 +24,10 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
   const notes = useVaultNotes(editor.setEditorError);
   const { state, loadError, files, truncated, picker, creating } = notes;
 
-  const create = async () => {
-    const path = await notes.create(newName.trim());
-    if (path === null) return;
+  const create = () => void notes.create(newName.trim(), (path) => {
     setNewName("");
     editor.openFile(path, true);
-  };
+  });
 
   const filtered = useMemo(() => {
     if (!files) return null;
@@ -55,7 +53,7 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
   const current = files?.find((f) => f.path === selected) ?? null;
   return (
     <div class="vault-pane" data-testid="vault-pane">
-      <VaultToolbar state={state} newName={newName} creating={creating} filter={filter} onNewName={setNewName} onFilter={setFilter} onCreate={() => void create()} onChangeFolder={() => void editor.leaveEditor(() => notes.setPicker(true))} />
+      <VaultToolbar state={state} newName={newName} creating={creating} filter={filter} onNewName={setNewName} onFilter={setFilter} onCreate={create} onChangeFolder={() => void editor.leaveEditor(() => notes.setPicker(true))} />
       {editorError && <div class="files-error" role="alert">{editorError}</div>}
       {truncated && <div class="graph-banner">{tv("vault.list_capped")}</div>}
       <div class="vault-body">
