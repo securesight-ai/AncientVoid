@@ -10,6 +10,7 @@ import { VaultPicker } from "./VaultPicker.tsx";
 import { VaultToolbar } from "./VaultToolbar.tsx";
 import { useOnline } from "./use-online.ts";
 import { useVaultCopy } from "../application/use-vault-copy.ts";
+import { useVaultActions } from "../application/use-vault-actions.ts";
 
 const AUTOSAVE_MS = 600;
 /**
@@ -18,7 +19,8 @@ const AUTOSAVE_MS = 600;
  */
 export function VaultPane({ initialFile = null }: { initialFile?: string | null }) {
   const vaultFrame = useVaultFrame();
-  const { api, hashes } = vaultFrame;
+  const { hashes } = vaultFrame;
+  const vault = useVaultActions();
   const [state, setState] = useState<VaultState | null>(null);
   const [loadError, setLoadError] = useState("");
   const [files, setFiles] = useState<VaultFile[] | null>(null);
@@ -47,7 +49,7 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
   const kopie = useVaultCopy(editMode, textRef, setEditorError);
 
   const reloadState = () => {
-    api
+    vault
       .state()
       .then((s) => {
         setState(s);
@@ -56,7 +58,7 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
       })
       .catch((err: unknown) => setLoadError(err instanceof Error ? err.message : "Vault-Status nicht erreichbar."));
   };
-  useEffect(reloadState, [api]);
+  useEffect(reloadState, [vault]);
 
   useEffect(() => {
     if (initialFile === selectedRef.current) return;
@@ -69,7 +71,7 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
 
   const reloadFiles = () => {
     if (!state?.configured) return;
-    api
+    vault
       .files()
       .then((l) => {
         setFiles(l.files);
@@ -77,7 +79,7 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
       })
       .catch((err: unknown) => setLoadError(err instanceof Error ? err.message : "Vault-Liste nicht erreichbar."));
   };
-  useEffect(reloadFiles, [api, state?.configured, state?.root]);
+  useEffect(reloadFiles, [vault, state?.configured, state?.root]);
 
   const leaveEditor = async (next: () => void) => {
     if (leaving) return;
@@ -115,7 +117,7 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
   });
 
   const enterEdit = (path: string) => {
-    api
+    vault
       .read(path)
       .then((r) => {
         if (selectedRef.current !== path) return;
@@ -145,7 +147,7 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
     if (body === savedText.current) return true;
     setSaving(true);
     // Eine zweite Änderung wartet auf die Revision des ersten Schreibvorgangs.
-    const request = api
+    const request = vault
       .save(path, body, revisionRef.current)
       .then((r) => {
         if (selectedRef.current !== path) return false;
@@ -190,7 +192,7 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
     const name = newName.trim();
     if (name === "" || creating) return;
     setCreating(true);
-    api
+    vault
       .create(name)
       .then((f) => {
         setCreating(false);

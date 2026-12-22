@@ -1,7 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import type { VaultBrowse, VaultState } from "@ancientvoid/contracts";
 import { Button } from "../../../shared/ui/index.ts";
-import { useVaultFrame } from "../application/frame-context.ts";
+import { useVaultActions } from "../application/use-vault-actions.ts";
 import { tv } from "../i18n.ts";
 
 /** Serverseitiger Verzeichnis-Browser zur Root-Wahl (ADR-0063 §2). */
@@ -18,22 +18,22 @@ export function VaultPicker({
   const [busy, setBusy] = useState(false);
   const [manualPath, setManualPath] = useState("");
   const [applying, setApplying] = useState(false);
-  const { api } = useVaultFrame();
+  const vault = useVaultActions();
 
   useEffect(() => {
-    api
+    vault
       .browse(path ?? undefined)
       .then((b) => {
         setError("");
         setBrowse(b);
       })
       .catch((err: unknown) => setError(err instanceof Error ? err.message : "Ordnerliste nicht erreichbar."));
-  }, [path, api]);
+  }, [path, vault]);
 
   const choose = () => {
     if (!path || busy || applying) return;
     setBusy(true);
-    api
+    vault
       .setRoot(path)
       .then((s) => {
         setBusy(false);
@@ -49,7 +49,7 @@ export function VaultPicker({
     const p = manualPath.trim();
     if (p === "" || busy || applying) return;
     setApplying(true);
-    api
+    vault
       .setRoot(p)
       .then((s) => {
         setApplying(false);
