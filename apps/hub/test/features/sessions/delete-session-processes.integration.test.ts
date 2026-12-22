@@ -17,9 +17,9 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { createAdapter as createDummy } from "@ancientvoid/adapter-dummy";
 import { createSessionManager } from "../../support/session-manager.ts";
 import { waitFor } from "./session-manager.support.ts";
-import { defaultWorkspaceIo } from "../../../src/features/workspace/index.ts";
+import { createNodeWorkspaceIo } from "../../../src/features/workspace/index.ts";
 
-const io = defaultWorkspaceIo();
+const io = createNodeWorkspaceIo(process.env);
 
 const execFileAsync = promisify(execFile);
 const hasProc = existsSync("/proc/self/environ");

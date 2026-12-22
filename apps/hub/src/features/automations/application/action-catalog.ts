@@ -20,6 +20,16 @@ function slug(prefix: string, name: string): string {
   return `${prefix}-${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")}`.slice(0, 41).replace(/-+$/, "");
 }
 
+/** ADR-0080: löst eine registrierte Aktion auf (konfiguriert, builtin, erkannt) — dieselbe Reihenfolge wie beim Prechecker. */
+export async function resolveAutomationAction(
+  actions: ActionDefinition[] | undefined,
+  project: string,
+  actionId: string,
+  io: AutomationsIo,
+): Promise<ActionDefinition | undefined> {
+  return [...(actions ?? []), ...BUILTIN_ACTIONS, ...(await detectedActions(project, io))].find(a => a.id === actionId);
+}
+
 /**
  * Befehle, die das Repo selbst deklariert: `package.json` scripts, `Makefile`-Ziele, `justfile`-Rezepte,
  * ausführbare Dateien in `scripts/` und `bin/` sowie pytest. Nichts wird geraten; jede Aktion läuft ohne

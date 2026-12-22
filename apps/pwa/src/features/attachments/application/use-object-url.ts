@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import { useAttachmentsFrame } from "../application/frame-context.ts";
+import { useAttachmentsFrame } from "./frame-context.ts";
 
 /** Holt die Bytes als Objekt-URL — der Token bleibt im Header, niemals in der URL. */
 export function useObjectUrl(

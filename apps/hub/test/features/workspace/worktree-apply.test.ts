@@ -13,9 +13,9 @@ import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import { WorktreeManager } from "../../../src/features/workspace/index.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
-import { defaultWorkspaceIo } from "../../../src/features/workspace/index.ts";
+import { createNodeWorkspaceIo } from "../../../src/features/workspace/index.ts";
 
-const io = defaultWorkspaceIo();
+const io = createNodeWorkspaceIo(process.env);
 
 const git = promisify(execFile);
 

@@ -1,7 +1,7 @@
 import { lstat, mkdir, readdir, readFile, realpath, stat } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, posix, relative, resolve, sep, win32 } from "node:path";
 import type { CreateProjectResult, DiscoveredProject, ProjectDiscoveryResult } from "../application/api.ts";
-import { createNodeWorkspaceIo } from "./node-io.ts";
+import { spawnGit } from "./node-io.ts";
 
 /**
  * EPIC-P106 T106.41 (PR 1/3): Projekte finden/anlegen und Pfadprüfung.
@@ -234,7 +234,7 @@ export async function createProject(
     throw new Error(`Verzeichnis "${name}" existiert bereits ohne .git — nicht über den Hub überschreiben.`);
   }
   await mkdir(projectPath, { recursive: true });
-  const git = init?.git ?? ((args, cwd) => createNodeWorkspaceIo().spawnGit(args, cwd));
+  const git = init?.git ?? spawnGit;
   const r = await git(["init", "--initial-branch=main"], projectPath);
   if (r.code !== 0) {
     throw new Error(`git init fehlgeschlagen: ${r.stderr.slice(0, 200)}`);

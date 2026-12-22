@@ -16,7 +16,6 @@ import {
   CheckoutUnusableError,
   checkoutState,
   classifyFetchError,
-  defaultWorkspaceIo,
   CheckoutLeaseStore,
   fetchMainBranch,
   foldWorkspaceState,
@@ -31,6 +30,7 @@ import {
 } from "../features/workspace/index.ts";
 import { createDiscoveryFeature, defaultDiscoveryIo } from "../features/discovery/index.ts";
 import { wireNotifications } from "./notifications.ts";
+import { defaultWorkspaceIo } from "./workspace.ts";
 import { accessForSessions } from "./access.ts";
 import { wireRuns } from "./runs.ts";
 
