@@ -65,6 +65,7 @@ verbindlich; weichen sie ab, gleicht ein Mensch bei M2 ab.
 | N23 | Einträge „treibt I/O“ in Hub-`features/*/presentation/`: Import eines Namens auf `Io` aus `application/ports.ts`, globales `fetch(`, `process.env`, `app.inject(`, `new WebSocket(`. Hinzugekommen 21.12. (Stufe F) | 30 | sinkt nie |
 | N24 | Typ-Umgehungen in `apps/pwa/src/app/**` und `apps/pwa/src/features/*/presentation/` (`as never`, `as unknown`, `<never>`). Hinzugekommen 21.12. (Stufe F) | 10 | 0 |
 | N25 | Aufrufe des HTTP-Clients in PWA-`features/*/presentation/` (`api.x(…)`, `client.x(…)`, Kette auf `.api`). Hinzugekommen 21.12. (Stufe F) | 357 in 115 Dateien | sinkt nie |
+| N26 | Das globale `fetch` als Wert in Hub-`features/*/{application,domain,presentation}/`: Rückfall `cfg.fetch ?? fetch`, Alias, Kurzform `{ fetch }` — nicht der direkte Aufruf (den zählen N6 und N23), nicht Typ, Name, Eigenschaft oder lokale Bindung. Hinzugekommen 21.12. (Stufe F) | 14 in 8 Dateien | sinkt nie |
 
 **Messlatten:** K1, K2, K7 und K8 bleiben in der Toleranz aus P101 T101.2:
 K1 p95 ≤ 100 ms; K2 p95 ≤ 50 ms und bei Load < 2 kein Frame über 200 ms,
@@ -202,6 +203,14 @@ Ein Skript `scripts/check-architektur.mjs` ohne Abhängigkeiten, mit
   `client` oder `http` oder eine Kette auf `.api` ist (`sessionFrame.api`,
   `ports.api`). Ziel „sinkt nie“ wie bei N23. Wer eine Komponente anfasst, zieht
   ihre Aktionen in einen Hook in `application/`.
+
+- **N26** Das globale `fetch` als Wert in Hub-`features/*/{application,domain,presentation}/`
+  (`*.ts`, `*.tsx`): jeder Bezeichner `fetch`, der das Netzwerk als Wert reicht —
+  Rückfall `cfg.fetch ?? fetch`, Alias `const doFetch = fetch`, Kurzform `{ fetch }` —,
+  je Funktion ein Eintrag. Nicht gezählt: der direkte Aufruf `fetch(…)` (N6 und
+  N23), ein Typ (`typeof fetch`, auch rechts von `globalThis.`), ein Name, eine
+  Eigenschaft (`cfg.fetch`) oder eine lokale Bindung gleichen Namens. Ziel 0; der
+  Bestand von 14 bei Einführung ist mit T112.150 abgebaut.
 
 Alle Messgrößen haben einen Fixture-Test, der rot ist, bevor die Zählung
 stimmt. Der Status druckt jede Zahl mit ihren Einträgen, damit niemand raten muss.
@@ -821,8 +830,9 @@ weg). Die Zahlen beziehen sich auf `653b8c2fc`. Ein PR je Zeile, ein Feature je 
 - [ ] **T112.145** PWA: die zehn Typ-Umgehungen in `app/` und `presentation/` (`as never`, `as unknown as`) durch genaue Typen ersetzen (session, files, git-graph, stt, app). → AC-P112-14
 - [ ] **T112.146** PWA: die 18 Zusicherungen `as <Typ>` in `app/wire-*.ts` durch genaue Port-Typen ersetzen. → AC-P112-14
 - [x] **T112.147** PWA: Hooks mit Client-Aufrufen aus `presentation/` nach `application/` ziehen (attachments, session, statistics, terminal, vault). → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1613 @12eb5dc8b64a1fadc33561080775f118376c0800
-- [ ] **T112.148** N21 bis N25 in `check:architektur`: Zählregeln aus 3.2, Fixture-Test je Messgröße, Sperrklinke, Teil von `--note-1` (N23 und N25 mit dem Höchstwert bei Einführung). · Metrik=N21 · Metrik=N22 · Metrik=N23 · Metrik=N24 · Metrik=N25 → AC-P112-14
-- [x] **T112.149** Doku und Skills auf den Endstand der Stufe F: `docs/architecture.md`, das How-to für PWA-Features, Skill `architecture-best-practices`, `AGENTS.md` (N1–N25). → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1609 @d487c8c97a33c8093e1d0e89fdab6d3f691715dd
+- [ ] **T112.148** N21 bis N26 in `check:architektur`: Zählregeln aus 3.2, Fixture-Test je Messgröße, Sperrklinke, Teil von `--note-1` (N23 und N25 mit dem Höchstwert bei Einführung). · Metrik=N21 · Metrik=N22 · Metrik=N23 · Metrik=N24 · Metrik=N25 · Metrik=N26 → AC-P112-14
+- [ ] **T112.149** Doku und Skills auf den Endstand der Stufe F: `docs/architecture.md`, das How-to für PWA-Features, Skill `architecture-best-practices`, `AGENTS.md` (N1–N26). → AC-P112-14
+- [ ] **T112.150** Hub: das globale `fetch` als Wert hinter Ports — 14 Fundstellen in acht Dateien: `commands` (2), `gatekeeper` (1), `media` (4), `prompts` (2), `sessions` (1), `voice` (3, entfällt mit T112.144). `fetch` wird Pflicht der Modell-Konfiguration, gebunden in `composition/`; ein Feature je PR. N26 ist 0. Verhalten unverändert. → AC-P112-14
 
 Nicht in dieser Stufe: Use Cases in Routen-Dateien (zehn Dateien, 2 750 Zeilen)
 und I/O-Adapter in `presentation/` (13 Dateien, 1 024 Zeilen) bleiben, wo sie
@@ -847,7 +857,7 @@ auch dort gilt: wer eine Komponente anfasst, zieht ihre Aktionen in einen Hook.
 - **AC-P112-12** Öffentliche SessionsApi ohne Interna und späte Bindungen, K7/K8 mit Messbelegen innerhalb der bisherigen Grenzen. Entscheidung zur PWA dokumentiert.
 - **AC-P112-13** Zwei aufeinanderfolgende erfolgreiche Nightly-Läufe auf main mit Links und Commit-IDs belegt.
   Beleg (18.12.2026, beide `schedule` auf `main`, success): [Lauf 10:46](https://github.com/securesight-ai/AncientVoid/actions/runs/50279213642) bei `4cf39f86`, [Lauf 20:46](https://github.com/securesight-ai/AncientVoid/actions/runs/50385093836) bei `cad9cd8d`.
-- **AC-P112-14** Nachprüfung vom 21.12.2026: N21, N22 und N24 sind 0; N23 und N25 sind nie höher als auf der Merge-Basis und höchstens der Wert bei Einführung (T112.148). Keine der elf Hub-Dateien der Nachprüfung und keiner der drei sessions-Stücke liegt noch in `presentation/` oder `composition/`. Verhalten unverändert: N18 sinkt nie, E2E grün.
+- **AC-P112-14** Nachprüfung vom 21.12.2026: N21, N22, N24 und N26 sind 0; N23 und N25 sind nie höher als auf der Merge-Basis und höchstens der Wert bei Einführung (T112.148). Keine der elf Hub-Dateien der Nachprüfung und keiner der drei sessions-Stücke liegt noch in `presentation/` oder `composition/`. Verhalten unverändert: N18 sinkt nie, E2E grün.
 
 ## 6. Premortem
 

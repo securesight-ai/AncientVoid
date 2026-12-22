@@ -12,6 +12,14 @@
  * PWA-`presentation/` mit Browser-I/O als Wert. Globales `fetch(` im Hub zählt
  * in N6, in N19 nicht (Epic T112.118 nennt nur den Wertimport).
  *
+ * N21 bis N25 (T112.148, Stufe F) kommen aus dem TypeScript-Scanner
+ * `check-application.mjs`: Umgebung in `application/`/`domain/` (N21), Zustand
+ * in Hub-`presentation/` (N22), I/O in Hub-`presentation/` (N23), Typ-Umgehungen
+ * an den PWA-Nähten (N24), Client-Aufrufe in PWA-`presentation/` (N25), das globale
+ * `fetch` als Wert in Hub-Features — Rückfall `cfg.fetch ?? fetch`, Alias, Kurzform (N26).
+ * N23 und N25 haben einen Höchstwert statt 0: der Stand bei Einführung, gemessen auf
+ * `0536168f9`; sinken dürfen sie immer.
+ *
  * Aufruf: npm run check:architektur -- [modus] [--root ORDNER] [--ref REV]
  *   (ohne)              keine Messgröße schlechter als auf dem Ref; Listen ohne neue Einträge
  *   --status            immer grün; Tabelle Ist/Ziel + Einträge
@@ -26,7 +34,7 @@ import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import { maskSource, routeDepsFields, scanImports, treeOf } from "./check-core-migration.mjs";
-import { problems as applicationProblems } from "./check-application.mjs";
+import { findings as applicationFindings, heldFindings, problems as applicationProblems } from "./check-application.mjs";
 import { LIMITS } from "./check-max-lines.mjs";
 
 const REPO = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -140,9 +148,18 @@ const TARGETS = Object.freeze({
   N18: "floor",
   N19: 0,
   N20: 0,
+  // T112.148 (Stufe F): N23 und N25 haben einen Höchstwert — den Stand bei Einführung; sinken dürfen sie immer.
+  N21: 0,
+  N22: 0,
+  N23: { max: 30 },
+  N24: 0,
+  N25: { max: 357 },
+  N26: 0,
 });
 
-const LIST_IDS = new Set(["N6", "N7", "N8", "N9", "N10", "N11", "N15", "N16", "N19", "N20"]);
+const LIST_IDS = new Set(["N6", "N7", "N8", "N9", "N10", "N11", "N15", "N16", "N19", "N20", "N21", "N22", "N23", "N24", "N26"]);
+/** Regeln aus check-application.mjs je Messgröße; die ersten vier Wörter einer Fundstelle sind Pfad, Regel, Funktion, Ziel. */
+const RULES_OF = { N21: ["Umgebung"], N22: ["Klasse", "Modulvariable", "Modulspeicher"], N24: ["Typumgehung"] };
 const USAGE =
   "Aufruf: npm run check:architektur -- [--status | --metric Nk [--scope hub/f|pwa/f] | --note-1 | --json] [--ref REV] [--root ORDNER]";
 
@@ -1417,6 +1434,44 @@ export function measure(tree, { n10 } = {}) {
     metrics.N20 = { id: "N20", value: entries.length, entries };
   }
 
+  // N21, N22, N24 (T112.148): Fundstellen des TypeScript-Scanners, je Regel eine Messgröße.
+  {
+    const found = applicationFindings(tree);
+    const of = (rules) => found.filter((h) => rules.includes(h.split(" ")[1]));
+    const short = (h) => h.split(" ").slice(0, 4).join(" ");
+    const env = [...new Set(of(RULES_OF.N21).map((h) => h.split(" ")[0]))];
+    metrics.N21 = {
+      id: "N21",
+      value: env.length,
+      hub: env.filter((p) => p.startsWith("apps/hub/")).length,
+      pwa: env.filter((p) => p.startsWith("apps/pwa/")).length,
+      entries: env,
+    };
+    const state = of(RULES_OF.N22).filter((h) => h.startsWith("apps/hub/src/features/") && h.includes("/presentation/")).map(short);
+    metrics.N22 = { id: "N22", value: state.length, entries: state };
+    const casts = of(RULES_OF.N24).map(short);
+    metrics.N24 = { id: "N24", value: casts.length, entries: casts };
+  }
+
+  // N23, N25 (T112.148): Bestände mit Höchstwert; N25 zählt je Feature, damit der Status ohne Riesenliste liest. N26: das globale fetch als Wert, je Funktion.
+  {
+    const held = heldFindings(tree);
+    const io = held.io.map((e) => e.replaceAll("\t", " "));
+    metrics.N23 = { id: "N23", value: io.length, entries: io };
+    const perFeature = new Map();
+    for (const call of held.client) {
+      const feature = call.split("\t")[0].split("/")[4];
+      perFeature.set(feature, (perFeature.get(feature) ?? 0) + 1);
+    }
+    // Eintrag je Feature mit Pfad, damit `--scope pwa/<f>` ihn findet.
+    const entries = [...perFeature]
+      .sort((a, b) => b[1] - a[1] || byText(a[0], b[0]))
+      .map(([f, n]) => ({ path: `${PWA_FEATURES}/${f}/presentation`, count: n }));
+    metrics.N25 = { id: "N25", value: held.client.length, entries };
+    const fetches = held.fetch.map((e) => e.replaceAll("\t", " "));
+    metrics.N26 = { id: "N26", value: fetches.length, entries: fetches };
+  }
+
   return metrics;
 }
 
@@ -1460,6 +1515,7 @@ export function atTarget(metric, id = metric?.id) {
     return (metric.value?.tests ?? 0) > 0 && (metric.value?.expects ?? 0) > 0;
   }
   if (id === "N10" && metric.pending) return false;
+  if (ziel && typeof ziel === "object" && "max" in ziel) return typeof metric.value === "number" && metric.value <= ziel.max;
   return metric.value === ziel;
 }
 
@@ -1563,9 +1619,14 @@ export function metricProblems(metrics, id, scope) {
   const m = metrics[id];
   if (!m) return [`unbekannte Messgröße ${id}`];
   if (m.pending) return [`${id} ausstehend: ${m.detail ?? "pending"}`];
-  let entries = m.entries ?? [];
-  if (scope) entries = filterEntries(entries, scope);
-  if (scope && LIST_IDS.has(id)) {
+    let entries = m.entries ?? [];
+    if (scope) entries = filterEntries(entries, scope);
+    // N25: der Höchstwert gilt für die ganze PWA; der Scope zeigt den Anteil eines Features daran.
+    if (scope && id === "N25") {
+      const part = entries.reduce((a, e) => a + (e.count ?? 0), 0);
+      return part <= TARGETS.N25.max ? [] : [`N25@${scope}: Ist=${part} Ziel=${formatZiel(id)}`];
+    }
+    if (scope && LIST_IDS.has(id)) {
     const scoped = { ...m, value: entries.length, entries };
     if (id === "N16") scoped.value = entries.reduce((a, e) => a + (e.count ?? 1), 0);
     if (id === "N12" || id === "N13" || id === "N14") {
@@ -1599,6 +1660,7 @@ function formatZiel(id) {
   const z = TARGETS[id];
   if (id === "N17") return "0; 0";
   if (id === "N18") return "sinkt nie";
+  if (z && typeof z === "object" && "max" in z) return `sinkt nie (höchstens ${z.max})`;
   return String(z);
 }
 
@@ -1621,7 +1683,7 @@ export function parseArgs(argv) {
     else if (a === "--help" || a === "-h") out.mode = "help";
     else return { error: `unbekanntes Argument: ${a}` };
   }
-  if (out.mode === "metric" && out.metric && !/^N([1-9]|1[0-9]|20)$/.test(out.metric)) {
+  if (out.mode === "metric" && out.metric && !Object.hasOwn(TARGETS, out.metric)) {
     return { error: `Messgröße ungültig: ${out.metric}` };
   }
   if (out.scope && !/^(hub|pwa)\/[^/]+$/.test(out.scope)) {
@@ -1640,7 +1702,7 @@ function printStatus(metrics) {
     const show = entries.slice(0, 8);
     for (const e of show) {
       if (typeof e === "string") console.log(`      - ${e}`);
-      else if (e.path) console.log(`      - ${e.path}${e.lines != null ? ` (${e.lines})` : ""}${e.base ? ` extends ${e.base}` : ""}`);
+      else if (e.path) console.log(`      - ${e.path}${e.lines != null ? ` (${e.lines})` : e.count != null ? ` (${e.count})` : ""}${e.base ? ` extends ${e.base}` : ""}`);
       else console.log(`      - ${JSON.stringify(e)}`);
     }
     if (entries.length > show.length) console.log(`      … +${entries.length - show.length} weitere`);

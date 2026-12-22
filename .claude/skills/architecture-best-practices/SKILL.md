@@ -45,7 +45,9 @@ bezahlt sind. Kein Workflow; eine Referenz, die andere Skills anwenden.
 - ✅ Hub-`presentation/` übersetzt nur: keine Klasse außer Fehlerklassen, kein
   Modulzustand (N22), kein neues I/O (N23). Abläufe in `application/`, Regeln
   in `domain/`. `application/` liest keine Prozessumgebung; sie kommt als
-  Abhängigkeit aus `composition/` (N21).
+  Abhängigkeit aus `composition/` (N21). Das globale `fetch` wird nicht als Wert
+  gereicht (`cfg.fetch ?? fetch`): Netzfunktion ist Pflicht der Konfiguration,
+  gebunden in `composition/` (N26).
 - ✅ PWA: an den Nähten (`app/`, `presentation/`) keine Typ-Umgehung `as never`
   / `as unknown` — Ports tragen genaue Typen (N24). `presentation/` ruft den
   HTTP-Client nicht selbst, sondern Hooks der `application/`; wer eine
@@ -97,7 +99,7 @@ Anti-Pattern.
 Zwischen Features keine Importe. Frontend: Routen + Callbacks aus `app/`.
 Backend: Port beim Verbraucher, Bindung in `composition/<f>.ts`.
 `create<F>Feature(deps)` — ein Parameter, Pflichtfelder; keine
-Nachinjektion. Messlatte N1–N25 und Note 1:
+Nachinjektion. Messlatte N1–N26 und Note 1:
 [`EPIC-P112`](../../../epics/EPIC-P112-architektur-note-1.md).
 Erklärung: [`docs/architecture.md`](../../../docs/architecture.md).
 
