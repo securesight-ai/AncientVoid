@@ -174,14 +174,14 @@
 /* Handy: die Beschriftung tritt als Name zurück (aria-label). Ein Raster statt Flex verteilt die
  * eine Zeile nach Inhalt — breite Werte bekommen mehr Platz, schmale weniger; Flex bräche um
  * (wrap) oder quetschte gleichmäßig. */
+.composer-history-bar .session-configure {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, max-content));
+}
+.composer-history-bar .session-configure label {
+  min-width: 0;
+}
 @media (max-width: 699px) {
-  .composer-history-bar .session-configure {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(0, max-content));
-  }
-  .composer-history-bar .session-configure label {
-    min-width: 0;
-  }
   .composer-history-bar .session-configure .lb {
     position: absolute;
     width: 1px;
@@ -193,12 +193,12 @@
     white-space: nowrap;
     border: 0;
   }
-  .composer-history-bar .session-configure select {
-    flex: 0 1 auto;
-    min-width: 0;
-    max-width: 100%;
-    width: 100%;
-  }
+}
+.composer-history-bar .session-configure select {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
 }
 
 .composer-history .history-toggle {
