@@ -1,10 +1,10 @@
 import { useEffect, useState } from "preact/hooks";
 import type { DesignPlan, MockupFidelity, MockupScreen, MockupSetSummary } from "@ancientvoid/contracts";
 import { EmptyState } from "../../../shared/ui/index.ts";
-import { useMockupsFrame } from "../application/frame-context.ts";
-import { mockupTarget, CUSTOM_DEVICE, clampWidth, oriented, variantsOf, screenFile, fidelitiesOf, defaultVariant, renderPath, nextScreen, flowTrigger, readCheckReport, parseFindingKey } from "../domain/model.ts";
+import { message } from "../application/message.ts";
+import { useMockupDecide, useMockupSet } from "../application/use-mockups.ts";
+import { CUSTOM_DEVICE, clampWidth, oriented, variantsOf, screenFile, fidelitiesOf, defaultVariant, renderPath, nextScreen, flowTrigger, parseFindingKey } from "../domain/model.ts";
 import type { MockupMode, MockupScheme, CheckReport } from "../domain/model.ts";
-import { message } from "./message.ts";
 import { ChecksPanel } from "./ChecksPanel.tsx";
 import { ComponentsPanel } from "./ComponentsPanel.tsx";
 import { DeviceStage } from "./DeviceStage.tsx";
@@ -12,10 +12,7 @@ import { NotesPanel } from "./NotesPanel.tsx";
 import { tMockups, tMockupsDynamic } from "../i18n.ts";
 
 export function MockupViewer({ project, summary, onBack }: { project: string; summary: MockupSetSummary; onBack: () => void }) {
-  const mockupsFrame = useMockupsFrame();
-  const [plan, setPlan] = useState<DesignPlan | null>(null);
-  const [report, setReport] = useState<CheckReport | null>(null);
-  const [problem, setProblem] = useState("");
+  const decideMockup = useMockupDecide();
   const [reload, setReload] = useState(0);
   const [screenId, setScreenId] = useState<string | null>(null);
   const [variant, setVariant] = useState("a");
@@ -30,28 +27,12 @@ export function MockupViewer({ project, summary, onBack }: { project: string; su
   /** Prototyp: besuchte Screens, der letzte ist der aktuelle. */
   const [trail, setTrail] = useState<string[]>([]);
 
-  useEffect(() => {
-    if (summary.status === "single") return;
-    let alive = true;
-    mockupsFrame.api
-      .mockup(summary.id, mockupTarget(project))
-      .then(({ data: r }) => {
-        if (!alive) return;
-        setPlan(r.plan);
-        setReport(readCheckReport(r.report));
-        setProblem("");
-        if (r.plan) {
-          const first = r.plan.screens[0];
-          setScreenId((cur) => cur ?? first?.id ?? null);
-          if (first && screenId === null) setVariant(defaultVariant(r.plan, first));
-        }
-      })
-      .catch((e: unknown) => alive && setProblem(message(e)));
-    return () => {
-      alive = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `screenId` nur beim ersten Laden gesetzt.
-  }, [project, summary.id, summary.status, summary.updatedAt, reload]);
+  const { plan, report, problem } = useMockupSet(project, summary, reload, (loaded) => {
+    if (!loaded) return;
+    const first = loaded.screens[0];
+    setScreenId((cur) => cur ?? first?.id ?? null);
+    if (first && screenId === null) setVariant(defaultVariant(loaded, first));
+  });
 
   const screen: MockupScreen | null = plan?.screens.find((s) => s.id === screenId) ?? null;
   const file = summary.status === "single" ? null : screen ? screenFile(screen, variant, fidelity) : null;
@@ -105,8 +86,7 @@ export function MockupViewer({ project, summary, onBack }: { project: string; su
   const decide = (): void => {
     if (!screen) return;
     setNote("");
-    mockupsFrame.api
-      .mockupDecide(summary.id, mockupTarget(project), { variants: { [screen.id]: variant } })
+    decideMockup(summary.id, project, screen.id, variant)
       .then(() => {
         setNote(tMockups("mockups.decide_saved"));
         setReload((n) => n + 1);
