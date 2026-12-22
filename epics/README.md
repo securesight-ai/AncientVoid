@@ -514,3 +514,4 @@ K9 Cursor-Breakage sichtbar < 60 s · K10 PWA-Offline mit Zeitstempel
 
 [P120 — TikTok und Instagram in der Videoanalyse](EPIC-P120-videoquellen.md) · Planungsentwurf für Kontoanbindung und autorisierten Videoabruf nach P119.
 [P121 — Host-Grenz-Wächter](EPIC-P121-host-grenzwachter.md) · Planungsentwurf: Alerting, wenn angebundene Geräte Limits oder Überlastung erreichen (Load/RAM/Disk/PSI, Eskalationsstufen, Telegram-Zustellung, Incident-Journal). Beobachten statt Eingreifen — ADR-0117-konform, als Read-Model über P81-Hostmetrics.
+[P122 — Modell-Katalog mit Versionen und Effort-Stufen](EPIC-P122-modell-katalog-und-effort.md) · Opus/Sonnet 5.6 wählbar, `--effort` je Session und Nachricht (ADR-0158).
