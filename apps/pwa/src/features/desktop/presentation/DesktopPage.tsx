@@ -1,7 +1,7 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { useDesktopFrame } from "../application/frame-context.ts";
+import { useDesktopState } from "../application/use-desktop-state.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
-import type { CompanionState, DesktopAction, DesktopClient } from "../application/ports.ts";
+import type { DesktopAction } from "../application/ports.ts";
 import { tDesktop } from "../i18n.ts";
 import { Button, Card, EmptyState } from "../../../shared/ui/index.ts";
 
@@ -30,35 +30,13 @@ const KEYS: { key: string; label: string }[] = [
 ];
 
 export function DesktopPage() {
-  const { api } = useDesktopFrame();
-  const [companions, setCompanions] = useState<CompanionState[] | null>(null);
-  const [actions, setActions] = useState<DesktopAction[]>([]);
+  const { companions, actions, error, setError, submit, cancel } = useDesktopState();
   const [chosen, setChosen] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [inputMode, setInputMode] = useState<"keystroke" | "targeted-paste">("keystroke");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
   // BUG-0047: the typed text is cleared only once the PC has really typed it.
   const sent = useRef<{ id: string; text: string } | null>(null);
-
-  useEffect(() => {
-    let alive = true;
-    const tick = () =>
-      api
-        .state()
-        .then((d) => {
-          if (!alive) return;
-          setCompanions(d.companions);
-          setActions(d.actions);
-        })
-        .catch((err: unknown) => alive && setError(err instanceof Error ? err.message : "nicht erreichbar"));
-    void tick();
-    const timer = setInterval(() => void tick(), 1000);
-    return () => {
-      alive = false;
-      clearInterval(timer);
-    };
-  }, []);
 
   useEffect(() => {
     const s = sent.current;
@@ -79,7 +57,7 @@ export function DesktopPage() {
     setError("");
     try {
       // The target is the window shown right now — nothing else.
-      const a = await api.action({
+      const a = await submit({
         companion: c.name,
         kind,
         ...(kind === "key"
@@ -87,7 +65,6 @@ export function DesktopPage() {
           : { text, inputMode: c.backend === "hyprland" ? inputMode : "keystroke" }),
         target: { id: c.focus.id, revision: c.focus.revision },
       });
-      setActions((all) => [a, ...all]);
       if (kind !== "key") sent.current = { id: a.id, text };
     } catch (err) {
       setError(err instanceof Error ? err.message : "abgelehnt");
@@ -201,7 +178,7 @@ export function DesktopPage() {
               {a.kind === "key" ? `Taste ${a.key}` : `${a.textLength} Zeichen`} → {a.target.app}
               {a.detail && <div class="dim">{a.detail}</div>}
               {(a.status === "running" || a.status === "delivered" || a.status === "pending") && (
-                <Button onClick={() => void api.cancel(a.id)} class="subtle">
+                <Button onClick={() => cancel(a.id)} class="subtle">
                   {t("common.cancel")}
                 </Button>
               )}
