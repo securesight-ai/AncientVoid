@@ -840,7 +840,7 @@ describe("N21 bis N26 — Nachprüfung vom 21.12.2026 (T112.148)", () => {
     ]);
   });
 
-  it("N25: Client-Aufrufe in PWA-presentation/ zählen je Aufruf und je Feature; seit dem 22.12. Nullregel", () => {
+  it("N25: Client-Aufrufe in PWA-presentation/ zählen je Aufruf und je Feature; Höchstwert statt 0", () => {
     const m = withFiles({
       [PWA_PRES]: "export const V = () => {\n  const { api } = useVaultFrame();\n  const client = api.forHost(1);\n  api.load();\n  client.save(1);\n  void hooks.load();\n};\n",
       "apps/pwa/src/features/other/presentation/O.tsx": "export const O = (api: Api) => api.ping();\n",
@@ -852,13 +852,21 @@ describe("N21 bis N26 — Nachprüfung vom 21.12.2026 (T112.148)", () => {
       { path: "apps/pwa/src/features/vault/presentation", count: 3 },
       { path: "apps/pwa/src/features/other/presentation", count: 1 },
     ]);
-    expect(atTarget(m.N25)).toBe(false);
-    expect(metricProblems(m, "N25", "pwa/vault")).toEqual(["N25@pwa/vault: Ist=3 Ziel=sinkt nie (höchstens 0)"]);
-    expect(only(note1Problems(m), "N25")).toEqual(["N25: Ist=4 Ziel=sinkt nie (höchstens 0)"]);
+    expect(atTarget(m.N25)).toBe(true);
+    expect(metricProblems(m, "N25", "pwa/vault")).toEqual([]);
+    expect(only(note1Problems(m), "N25")).toEqual([]);
     const base = withFiles({});
     expect(ratchetProblems(m, base).filter((p) => p.startsWith("N25"))).toEqual(["N25: 4 > 0 auf Basis"]);
     expect(ratchetProblems(base, m).filter((p) => p.startsWith("N25"))).toEqual([]);
-    expect(only(note1Problems(base), "N25")).toEqual([]);
+    expect(only(note1Problems({ ...base, N25: { id: "N25", value: 10, entries: [] } }), "N25")).toEqual(["N25: Ist=10 Ziel=sinkt nie (höchstens 9)"]);
+  });
+
+  it("N25: await, then und catch in PWA-presentation/ zählen, in application/ nicht", () => {
+    const m = withFiles({
+      [PWA_PRES]: "export const V = () => {\n  const load = async () => { await fetchIt(); };\n  void p.then(() => 1).catch(() => 2);\n};\n",
+      "apps/pwa/src/features/vault/application/use-v.ts": "export const useV = () => { void p.then(() => 1); };\n",
+    });
+    expect(m.N25.value).toBe(3);
   });
 
   it("N26: das globale fetch als Wert in Hub-Features zählt je Funktion — nicht Aufruf, Typ, Eigenschaft oder lokale Bindung; Ziel 0", () => {
