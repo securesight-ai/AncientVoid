@@ -1,4 +1,5 @@
-import { useAutomationsFrame, useClient } from "../application/frame-context.ts";
+import { useAutomationsFrame } from "../application/frame-context.ts";
+import { useAutomationsActions } from "../application/use-automations-actions.ts";
 import { useEffect, useState } from "preact/hooks";
 import type { ExternalJobInfo, ExternalJobsResponse } from "@ancientvoid/contracts";
 import { tAutomations } from "../i18n.ts";
@@ -24,7 +25,7 @@ const SOURCE_LABEL: Record<ExternalJobInfo["source"], string> = {
 };
 
 export function ExternalJobsSection({ offline, cacheKey }: { offline: boolean; cacheKey: string }) {
-  const api = useClient();
+  const hub = useAutomationsActions();
   const automationsFrame = useAutomationsFrame();
   const [data, setData] = useState<ExternalJobsResponse | null>(null);
   const [readError, setReadError] = useState("");
@@ -36,7 +37,7 @@ export function ExternalJobsSection({ offline, cacheKey }: { offline: boolean; c
       if (pending || !alive) return;
       pending = true;
       try {
-        const fresh = await api.externalJobs();
+        const fresh = await hub.externalJobs();
         if (!alive) return;
         setData(fresh);
         setReadError("");
@@ -58,7 +59,7 @@ export function ExternalJobsSection({ offline, cacheKey }: { offline: boolean; c
     void tick();
     const timer = setInterval(tick, 30_000);
     return () => { alive = false; clearInterval(timer); };
-  }, [api, offline, cacheKey]);
+  }, [hub, offline, cacheKey]);
 
   const jobs = data?.jobs ?? [];
   return <section class="automation-external" data-testid="external-jobs-section">

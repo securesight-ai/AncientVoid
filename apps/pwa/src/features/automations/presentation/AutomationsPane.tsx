@@ -6,7 +6,8 @@ import { AutomationDetail } from "./AutomationDetail.tsx";
 import { ExternalJobsSection } from "./ExternalJobsSection.tsx";
 import { AutomationList } from "./AutomationList.tsx";
 import { TempSessionCard } from "./TempSessionCard.tsx";
-import { ClientContext, useAutomationsFrame, useClient, useHubStatus } from "../application/frame-context.ts";
+import { useAutomationsActions, useHostClient } from "../application/use-automations-actions.ts";
+import { ClientContext, useAutomationsFrame, useHubStatus } from "../application/frame-context.ts";
 import { REASON_LABEL, STATE_LABEL } from "../domain/labels.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { tAutomations } from "../i18n.ts";
@@ -15,18 +16,18 @@ export function AutomationsPane() {
   const [host, setHost] = useState<string | null>(null);
   const automationsFrame = useAutomationsFrame();
   const { hosts } = useHubStatus();
-  const api = useMemo(() => automationsFrame.api.forHost(host), [host]);
+  const hostClient = useHostClient(host);
   return <div class="automation-workspace">
     <label>{tAutomations("automations.execution_host")}<select value={host ?? ""} onChange={e => setHost(e.currentTarget.value || null)}>
       <option value="">{tAutomations("automations.this_host")}</option>{hosts.filter(h => !h.self).map(h => <option key={h.hostId} value={h.hostId}>{h.label ?? h.hostId} · {h.state}</option>)}
     </select></label>
-    <ClientContext.Provider value={api}><AutomationsHostPane key={host ?? "self"} host={host} /></ClientContext.Provider>
+    <ClientContext.Provider value={hostClient}><AutomationsHostPane key={host ?? "self"} host={host} /></ClientContext.Provider>
   </div>;
 }
 
 function AutomationsHostPane({ host }: { host: string | null }) {
   const automationsFrame = useAutomationsFrame();
-  const api = useClient();
+  const hub = useAutomationsActions();
   const [automations, setAutomations] = useState<AutomationInfo[] | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [adapters, setAdapters] = useState<{ id: string }[]>([]);
@@ -51,7 +52,7 @@ function AutomationsHostPane({ host }: { host: string | null }) {
   useEffect(() => {
     let alive = true;
     let timer: ReturnType<typeof setInterval> | undefined;
-    void automationsFrame.cache.key(api.automationsScope).then(key => {
+    void automationsFrame.cache.key(hub.automationsScope).then(key => {
       if (!alive) return;
       setCacheKey(key);
       const cached = automationsFrame.cache.read(key);
@@ -61,7 +62,7 @@ function AutomationsHostPane({ host }: { host: string | null }) {
         if (pending || !alive) return;
         pending = true;
         try {
-          const list = await api.automations();
+          const list = await hub.automations();
           if (!alive) return;
           const fetchedAt = new Date().toISOString();
           setAutomations(list); setAt(fetchedAt); setOnline(true); setReadError("");
@@ -73,26 +74,26 @@ function AutomationsHostPane({ host }: { host: string | null }) {
       void tick(); timer = setInterval(tick, 3000);
     }).catch(err => { if (alive) setReadError(String(err)); });
     return () => { alive = false; if (timer) clearInterval(timer); };
-  }, [api]);
+  }, [hub]);
 
   useEffect(() => {
     let alive = true;
-    void Promise.all([api.adapters(), api.projects(), api.swarmList()]).then(([a, p, r]) => {
+    void Promise.all([hub.adapters(), hub.projects(), hub.swarmList()]).then(([a, p, r]) => {
       if (alive) { setAdapters(a); setProjects(p.projects); setSwarms(r); }
     }).catch(err => { if (alive) setError(err instanceof Error ? err.message : "Ziele nicht lesbar"); });
     return () => { alive = false; };
-  }, [api]);
+  }, [hub]);
 
   const offline = !online || !networkAvailable;
-  const refresh = async () => { const list = await api.automations(); setAutomations(list); };
+  const refresh = async () => { const list = await hub.automations(); setAutomations(list); };
   const selected = automations?.find(a => a.definition.id === selectedId) ?? null;
   const perform = async (info: AutomationInfo, action: "run" | "enable") => {
     if (offline || !navigator.onLine) return;
     setBusy(true); setError("");
     try {
-      if (action === "enable") await api.automationSetEnabled(info.definition.id, !info.definition.enabled, info.definition.generation);
+      if (action === "enable") await hub.automationSetEnabled(info.definition.id, !info.definition.enabled, info.definition.generation);
       else {
-        const claim = await api.automationRunNow(info.definition.id, info.definition.generation);
+        const claim = await hub.automationRunNow(info.definition.id, info.definition.generation);
         setSelectedId(info.definition.id);
         if (claim.state === "skipped" || claim.state === "unknown") setError(`${STATE_LABEL[claim.state]}: ${claim.reason ? REASON_LABEL[claim.reason] : claim.detail ?? "Start unklar"}`);
       }
