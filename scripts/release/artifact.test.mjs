@@ -50,6 +50,12 @@ describe("contracts-Tarball (EPIC-P116 T116.8)", () => {
     const pkg = JSON.parse(execFileSync("tar", ["-xzOf", join(root, "pack-a", a.file), "package/package.json"], { encoding: "utf8" }));
     expect(pkg.version).toBe("9.8.7");
   });
+  it("funktioniert auch mit relativem Zielpfad (so ruft ihn die CI auf)", async () => {
+    const { packContracts } = await import("./artifact.mjs");
+    const cwd = process.cwd();
+    process.chdir(root);
+    try { expect(packContracts({ repoRoot: cwd, version: "9.8.7", out: "rel-out" }).file).toBe("ancientvoid-contracts-9.8.7.tgz"); } finally { process.chdir(cwd); }
+  });
   it("das Manifest nennt den Tarball nur, wenn es einen gibt", () => {
     const input = { sha: "a".repeat(40), version: "1.0.0", builtAt: "2026-12-22T00:00:00.000Z", pwaFiles: {}, hub: { file: "h", sha256: "x" }, contracts: {} };
     expect(buildManifest(input)).not.toContain("contractsPackage");

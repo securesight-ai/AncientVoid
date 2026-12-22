@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, relative } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
 export const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
@@ -49,6 +49,7 @@ export function packContracts({ repoRoot = ".", version, out }) {
     cpSync(join(src, "src"), join(stage, "src"), { recursive: true, filter: (p) => !/\.test\.ts$/.test(p) });
     const pkg = JSON.parse(readFileSync(join(src, "package.json"), "utf8"));
     writeFileSync(join(stage, "package.json"), JSON.stringify({ ...pkg, version, files: ["src"] }, null, 2) + "\n");
+    out = resolve(out); // `npm pack` läuft im Staging-Ordner: ein relativer Zielpfad liefe dort ins Leere
     mkdirSync(out, { recursive: true });
     const packed = execFileSync("npm", ["pack", "--silent", "--pack-destination", out], { cwd: stage, encoding: "utf8" }).trim().split("\n").at(-1);
     const file = `ancientvoid-contracts-${version}.tgz`;
