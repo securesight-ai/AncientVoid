@@ -1,9 +1,11 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useCommandsFrame } from "../application/frame-context.ts";
+import { useCommandCalls } from "../application/use-command-calls.ts";
+import { useCommandSources } from "../application/use-command-sources.ts";
 import { runClientStep } from "./run-client-step.ts";
 import type { CommandPlan, CommandsFieldId, StepResult } from "../application/ports.ts";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
-import { COMMANDS as EXAMPLES, quickMatches, type QuickSources, type QuickTarget } from "../application/quick.ts";
+import { COMMANDS as EXAMPLES, quickMatches, type QuickTarget } from "../application/quick.ts";
 import { useOverlayFocus } from "./use-overlay-focus.ts";
 import { CommandForm } from "./CommandForm.tsx";
 import { CommandOutcome } from "./CommandOutcome.tsx";
@@ -34,7 +36,8 @@ export function CommandBar({
   active = true,
   onClose,
 }: { embedded?: boolean; active?: boolean; onClose?: () => void } = {}) {
-  const { api, shell } = useCommandsFrame();
+  const { shell } = useCommandsFrame();
+  const calls = useCommandCalls();
   const [open, setOpen] = useState(embedded);
   const [text, setText] = useState("");
   const [plan, setPlan] = useState<CommandPlan | null>(null);
@@ -50,9 +53,9 @@ export function CommandBar({
     applied: boolean;
   } | null>(null);
   const input = useRef<HTMLInputElement>(null);
-  const [sources, setSources] = useState<Omit<QuickSources, "here">>({ sessions: [], projects: [] });
   const [, setSourceTick] = useState(0);
   const [selected, setSelected] = useState(-1);
+  const sources = useCommandSources(open, active);
   const here = shell.getHere();
   const jumps =
     plan || results || edit
@@ -66,23 +69,6 @@ export function CommandBar({
           }),
           here: here.sessionId ? { sessionId: here.sessionId, hostId: here.hostId } : null,
         });
-
-  useEffect(() => {
-    if (!open || !active) return;
-    let alive = true;
-    void api
-      .fleetSessions()
-      .catch(() => api.sessions())
-      .then((sessions) => alive && setSources((s) => ({ ...s, sessions })))
-      .catch(() => undefined);
-    void api
-      .projects()
-      .then((r) => alive && setSources((s) => ({ ...s, projects: r.projects })))
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, [open, active, api]);
 
   useLayoutEffect(() => setSelected(-1), [text]);
   useEffect(() => {
@@ -193,7 +179,7 @@ export function CommandBar({
         const f = shell.field(id);
         if (!f) throw new Error(tCommands("commands.field_not_open"));
         const before = f.get();
-        const out = await api.commandTransform(before, String(first.args.transform));
+        const out = await calls.transform(before, String(first.args.transform));
         setEdit({
           field: id,
           before,
@@ -203,7 +189,7 @@ export function CommandBar({
         });
         return;
       }
-      const res = await api.commandExecute(p.id, shell.commandContext());
+      const res = await calls.execute(p.id);
       for (const r of res.results) if (r.client) r.detail = runClientStep(shell, r.client) || r.detail;
       setResults(res.results);
       if (!embedded && res.results.every((r) => r.ok) && p.steps.every((s) => s.risk === "read"))
@@ -222,11 +208,7 @@ export function CommandBar({
     setResults(null);
     setEdit(null);
     try {
-      const p = await api.commandPlan(
-        text.trim(),
-        shell.commandContext(),
-        Object.keys(withAnswers).length ? withAnswers : undefined,
-      );
+      const p = await calls.plan(text.trim(), Object.keys(withAnswers).length ? withAnswers : undefined);
       setPlan(p);
       if (
         !p.question &&
