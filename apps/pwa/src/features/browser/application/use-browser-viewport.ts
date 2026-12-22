@@ -46,13 +46,12 @@ export function useBrowserViewport(sessionId: string, isOpen: boolean, onStatus:
       .then(onStatus)
       .catch((err) => onError(err instanceof Error ? err.message : "Aktion fehlgeschlagen"));
 
-  /** Element an der Stelle wählen; `null` bei Fehler (die Meldung ging an `onError`). */
-  const pickAt = async (x: number, y: number): Promise<BrowserPick | null> => {
+  /** Element an der Stelle wählen: `onPicked` bekommt es; bei Fehler geht die Meldung an `onError`. */
+  const pickAt = async (x: number, y: number, onPicked: (pick: BrowserPick) => void): Promise<void> => {
     try {
-      return await api.browserPick(sessionId, x, y);
+      onPicked(await api.browserPick(sessionId, x, y));
     } catch (err) {
       onError(err instanceof Error ? err.message : "Auswahl fehlgeschlagen");
-      return null;
     }
   };
 
