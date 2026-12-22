@@ -1,12 +1,11 @@
-import { resolve as pathResolve } from "node:path";
-import { AutomationService, type AutomationLauncher, type AutomationPrechecker } from "../application/service.ts";
-import type { DispatchResult, PrecheckResult } from "../application/scheduler.ts";
-import type { AutomationsIo, DarkFactory, DarkRefusalCode, SessionManager } from "../application/ports.ts";
-import { BUILTIN_ACTIONS, detectedActions } from "../application/action-catalog.ts";
-import { isProjectPathAllowed } from "../application/project-policy.ts";
-import { actionArgv, automationPolicyFor, isLoopAdapter, loopAdapterId, AUTOMATION_ACTOR, LOOP_ARG, SwarmStart, AUTOMATION_LIMITS, type ActionDefinition, type AutomationDefinition, type AutomationOutcome, type LoopSpec, type LoopStartSpec } from "@ancientvoid/contracts";
+import type { DispatchResult } from "./scheduler.ts";
+import type { AutomationLauncher } from "./service.ts";
+import type { AutomationsIo, DarkFactory, DarkRefusalCode, HubSwarm, SessionManager } from "./ports.ts";
+import { isProjectPathAllowed } from "./project-policy.ts";
+import { resolveAutomationAction } from "./action-catalog.ts";
+import { actionArgv, automationPolicyFor, isLoopAdapter, loopAdapterId, AUTOMATION_ACTOR, LOOP_ARG, SwarmStart, type ActionDefinition, type AutomationDefinition, type AutomationOutcome, type LoopSpec, type LoopStartSpec } from "@ancientvoid/contracts";
 import type { AutomationSkipReason } from "@ancientvoid/contracts";
-import type { HubSwarm } from "./hub-swarm.ts";
+import { mapLaunchFailure, launchFailureCertain } from "../domain/launch-failure.ts";
 
 export interface HubAutomationDeps {
   dataDir: string; hostId: string; sessions: SessionManager; projectRoots: string[];
@@ -21,15 +20,7 @@ export interface HubAutomationDeps {
   io: AutomationsIo;
 }
 
-export function mapLaunchFailure(message: string): AutomationSkipReason {
-  if (/bereits eine andere AncientVoid-Session|lease/i.test(message)) return "lease";
-  if (/budget|quota|usage|kontingent/i.test(message)) return "quota";
-  if (/policy|erlaubt|permission|denied|403|401|login|anmeld|auth/i.test(message)) return "auth";
-  return "host_down";
-}
-
 const DARK_SKIP: Record<DarkRefusalCode, AutomationSkipReason> = { off: "dark_off", limit: "dark_limit", duplicate: "dark_duplicate", state: "dark_off" };
-
 type LoopTarget = Extract<AutomationDefinition["target"], { kind: "loop" }>;
 
 /**
@@ -65,20 +56,8 @@ async function launchDark(deps: HubAutomationDeps, target: LoopTarget, goal: str
     : { ok: false, reason: "precheck", detail: `Dark-Start gescheitert — Grund im Verlauf der Session ${record.id}` };
 }
 
-export function createHubAutomationService(deps: HubAutomationDeps): AutomationService {
+export function createHubLauncher(deps: HubAutomationDeps, signal: AbortController, scriptOutcomes: Map<string, AutomationOutcome>, rememberScriptOutcome: (claimKey: string, outcome: AutomationOutcome) => void): AutomationLauncher {
   const { io } = deps;
-  const signal = new AbortController();
-  // ADR-0080: Skript-Dispatches haben keine Referenz — das Ergebnis wird gespiegelt, bis der Abgleich es holt.
-  // Nach einem Neustart ist der Spiegel leer: ein dispatchter Skript-Claim gilt als unknown (K7), nie geraten.
-  const scriptOutcomes = new Map<string, AutomationOutcome>();
-  const rememberScriptOutcome = (claimKey: string, outcome: AutomationOutcome): void => {
-    scriptOutcomes.set(claimKey, outcome);
-    while (scriptOutcomes.size > 256) {
-      const oldest = scriptOutcomes.keys().next().value;
-      if (oldest === undefined) break;
-      scriptOutcomes.delete(oldest);
-    }
-  };
   const launcher: AutomationLauncher = {
     async template(id) {
       await deps.swarm?.ready;
@@ -122,7 +101,7 @@ export function createHubAutomationService(deps: HubAutomationDeps): AutomationS
         const message = err instanceof Error ? err.message : String(err);
         deps.log?.(`dispatch failure ${claimKey} (${kind}): ${message}`);
         const reason = mapLaunchFailure(message);
-        return { ok: false, reason, uncertain: reason === "host_down" && !/braucht ein Git-Projekt|nicht lesbar|ohne benutzbaren Arbeitsbaum|ENOENT|unknown adapter/i.test(message), detail: message.slice(0, 500) };
+        return { ok: false, reason, uncertain: reason === "host_down" && !launchFailureCertain(message), detail: message.slice(0, 500) };
       }
     },
     async inspect(claim) {
@@ -161,37 +140,5 @@ export function createHubAutomationService(deps: HubAutomationDeps): AutomationS
       return { state: "running" };
     },
   };
-  let activePrechecks = 0;
-  const prechecker: AutomationPrechecker = {
-    stop() { signal.abort(); },
-    async run(actionId, definition, deadlineMs, templateText): Promise<PrecheckResult> {
-      const project = definition.target.kind === "swarm"
-        ? templateText ? SwarmStart.parse(JSON.parse(templateText)).project : null
-        : definition.target.project;
-      if (!project) return "precheck";
-      if (deps.projectRoots.length > 0 && !(await isProjectPathAllowed(project, deps.projectRoots, io))) return "auth";
-      const actions = [...(deps.actions ?? []), ...BUILTIN_ACTIONS, ...(await detectedActions(project, io))];
-      const action = actions.find(a => a.id === actionId);
-      if (!action) return "precheck";
-      if (activePrechecks >= AUTOMATION_LIMITS.prechecks) return "quota";
-      activePrechecks++;
-      let code: number | "timeout" | "spawn_error";
-      try { code = await io.runArgv(actionArgv(action, {}), project, Math.min(deadlineMs, action.timeoutMs), signal.signal); }
-      finally { activePrechecks--; }
-      if (code === "timeout") return "precheck_timeout";
-      if (code === "spawn_error") return "precheck";
-      return code === 0 ? "ok" : "precheck_exit";
-    },
-  };
-  return new AutomationService({ root: pathResolve(deps.dataDir, "automations"), hostId: deps.hostId, launcher, prechecker, io, ...(deps.log ? { log: deps.log } : {}) });
-}
-
-/** ADR-0080: löst eine registrierte Aktion auf (konfiguriert, builtin, erkannt) — dieselbe Reihenfolge wie beim Prechecker. */
-export async function resolveAutomationAction(
-  actions: ActionDefinition[] | undefined,
-  project: string,
-  actionId: string,
-  io: AutomationsIo,
-): Promise<ActionDefinition | undefined> {
-  return [...(actions ?? []), ...BUILTIN_ACTIONS, ...(await detectedActions(project, io))].find(a => a.id === actionId);
+  return launcher;
 }

@@ -11,6 +11,7 @@ const dir = () => mkdtempSync(join(tmpdir(), "av-p46d-"));
 
 const code = { languageOf, resolveFile };
 const io = defaultDiagnosticsIo();
+const env: NodeJS.ProcessEnv = {};
 
 describe("diagnostics (ADR-0058 §9)", () => {
   it("serialisiert tsc nur innerhalb derselben Hub-Instanz", async () => {
@@ -19,6 +20,7 @@ describe("diagnostics (ADR-0058 §9)", () => {
     const gate = new Promise<void>((resolve) => { release = resolve; });
     const feature = (name: string) => createDiagnosticsFeature({
       code, db: { prepare: () => ({ get: () => undefined, run: () => ({ changes: 0 }), all: () => [] }) } as never,
+      env,
       io: { ...io, realpath: async (path) => path, exists: async () => true,
         execFile: async () => {
           started.push(name);
@@ -40,7 +42,7 @@ describe("diagnostics (ADR-0058 §9)", () => {
 
   it("zwei Instanzen lesen über ihr eigenes I/O", async () => {
     const withText = (text: string) =>
-      createDiagnosticsFeature({ code, db: { prepare: () => ({ get: () => undefined, run: () => ({ changes: 0 }), all: () => [] }) } as never, io: { ...io, readFileUtf8: async () => text } });
+      createDiagnosticsFeature({ code, db: { prepare: () => ({ get: () => undefined, run: () => ({ changes: 0 }), all: () => [] }) } as never, env, io: { ...io, readFileUtf8: async () => text } });
     const d = dir();
     writeFileSync(join(d, "a.json"), "{}");
     const good = withText("{}");
@@ -61,7 +63,7 @@ describe("diagnostics (ADR-0058 §9)", () => {
   it("JSON-Syntaxfehler: errors mit Position", async () => {
     const d = dir();
     writeFileSync(join(d, "a.json"), '{\n  "a": 1,\n}\n');
-    const res = await runDiagnostics(code, d, "a.json", { trusted: false, io });
+    const res = await runDiagnostics(code, d, "a.json", { trusted: false, io, env });
     expect(res?.state).toBe("errors");
     expect(res?.diagnostics[0]?.line).toBeGreaterThanOrEqual(2);
   });
@@ -69,7 +71,7 @@ describe("diagnostics (ADR-0058 §9)", () => {
   it("gültiges JSON: ok", async () => {
     const d = dir();
     writeFileSync(join(d, "a.json"), '{"a":1}');
-    expect((await runDiagnostics(code, d, "a.json", { trusted: false, io }))?.state).toBe("ok");
+    expect((await runDiagnostics(code, d, "a.json", { trusted: false, io, env }))?.state).toBe("ok");
   });
 
   it("ohne Freigabe läuft kein Projekt-tsc: untrusted statt 0 Fehler", async () => {
@@ -78,7 +80,7 @@ describe("diagnostics (ADR-0058 §9)", () => {
     mkdirSync(join(d, "node_modules", ".bin"), { recursive: true });
     writeFileSync(join(d, "node_modules", ".bin", "tsc"), "#!/bin/sh\necho MUSS-NICHT-LAUFEN > \"$0.ran\"\n", { mode: 0o755 });
     writeFileSync(join(d, "a.ts"), "const x: number = 'a';\n");
-    const res = await runDiagnostics(code, d, "a.ts", { trusted: false, io });
+    const res = await runDiagnostics(code, d, "a.ts", { trusted: false, io, env });
     expect(res?.state).toBe("untrusted");
     expect(res?.diagnostics).toEqual([]);
     expect(existsSync(join(d, "node_modules", ".bin", "tsc.ran"))).toBe(false);
@@ -88,23 +90,23 @@ describe("diagnostics (ADR-0058 §9)", () => {
     const d = dir();
     writeFileSync(join(d, "tsconfig.json"), "{}");
     writeFileSync(join(d, "a.ts"), "export {};\n");
-    expect((await runDiagnostics(code, d, "a.ts", { trusted: true, io }))?.state).toBe("not_configured");
+    expect((await runDiagnostics(code, d, "a.ts", { trusted: true, io, env }))?.state).toBe("not_configured");
   });
 
   it("ohne Prüfer für den Typ: not_configured", async () => {
     const d = dir();
     writeFileSync(join(d, "a.yaml"), "a: 1\n");
-    expect((await runDiagnostics(code, d, "a.yaml", { trusted: true, io }))?.state).toBe("not_configured");
+    expect((await runDiagnostics(code, d, "a.yaml", { trusted: true, io, env }))?.state).toBe("not_configured");
   });
 
   it("Pfad außerhalb/fehlend: null", async () => {
-    expect(await runDiagnostics(code, dir(), "../etc/passwd", { trusted: false, io })).toBeNull();
+    expect(await runDiagnostics(code, dir(), "../etc/passwd", { trusted: false, io, env })).toBeNull();
   });
 
   it("Python-Syntaxfehler mit Emoji: Spalte in UTF-16", async () => {
     const d = dir();
     writeFileSync(join(d, "a.py"), 's = "😀" +\n');
-    const res = await runDiagnostics(code, d, "a.py", { trusted: false, io });
+    const res = await runDiagnostics(code, d, "a.py", { trusted: false, io, env });
     if (res?.state === "not_configured") return; // python3 fehlt
     expect(res?.state).toBe("errors");
     expect(res?.diagnostics[0]?.line).toBe(1);

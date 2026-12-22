@@ -3,10 +3,11 @@
  * Die Routen (`presentation/discovery.routes.ts`) hängen weiter an der Routen-Registrierung des Hubs.
  */
 import type { ClaudeLiveApi, DiscoveryApi } from "./application/api.ts";
-import { defaultOpencodeDataDir, readOpenCodeMirrorDelta } from "./application/opencode-mirror.ts";
+import { readOpenCodeMirrorDelta } from "./application/opencode-mirror.ts";
 import type { DiscoveryIo } from "./application/ports.ts";
 import { dedupeDiscovered, filterDiscovered, pageDiscovered } from "./domain/dedupe.ts";
 import { ClaudeLive } from "./infrastructure/claude-live.ts";
+import { defaultOpencodeDataDir } from "./infrastructure/opencode-data-dir.ts";
 import { createNodeDiscoveryIo } from "./infrastructure/node-io.ts";
 
 export function defaultDiscoveryIo(): DiscoveryIo {

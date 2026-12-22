@@ -17,9 +17,9 @@ import { createGlabRunner } from "../../../src/features/forge/infrastructure/gla
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { hubAppDeps } from "../../support/hub-app-deps.ts";
-import { defaultWorkspaceIo } from "../../../src/features/workspace/index.ts";
+import { createNodeWorkspaceIo } from "../../../src/features/workspace/index.ts";
 
-const io = defaultWorkspaceIo();
+const io = createNodeWorkspaceIo(process.env);
 
 
 const execAsync = promisify(execFile);

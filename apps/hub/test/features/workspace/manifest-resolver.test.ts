@@ -7,9 +7,9 @@ import { join } from "node:path";
 import { createHash } from "node:crypto";
 import { WORKSPACE_MANIFEST_FILENAME, WORKSPACE_MANIFEST_MAX_BYTES } from "@ancientvoid/contracts";
 import { resolveManifest, sha256 } from "../../../src/features/workspace/index.ts";
-import { defaultWorkspaceIo } from "../../../src/features/workspace/index.ts";
+import { createNodeWorkspaceIo } from "../../../src/features/workspace/index.ts";
 
-const io = defaultWorkspaceIo();
+const io = createNodeWorkspaceIo(process.env);
 
 const execFileAsync = promisify(execFile);
 
