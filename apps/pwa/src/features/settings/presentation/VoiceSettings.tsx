@@ -1,11 +1,11 @@
 import { languageEntry, t } from "../../../shared/i18n/index.ts";
-import { useEffect, useState } from "preact/hooks";
 import type { SttFaehigkeiten, SttModus } from "../application/ports.ts";
 import { SettingRow, SettingsSection } from "./parts.tsx";
 import { useTtsSettings } from "../application/use-tts-settings.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { tSettings } from "../i18n.ts";
 import { useSettingsFrame } from "../application/frame-context.ts";
+import { useVoiceSource } from "../application/use-voice-source.ts";
 
 
 /**
@@ -22,14 +22,7 @@ const OPTIONEN: { wert: SttModus; knopf: string; label: string }[] = [
 
 export function VoiceSettings() {
   const settingsFrame = useSettingsFrame();
-  const [modus, setModus] = useState<SttModus>(() => settingsFrame.stt.liesstModus());
-  const [status, setStatus] = useState<{ available: boolean; engine?: string }>({ available: false });
-
-  useEffect(() => {
-    void settingsFrame.stt.sttStatus().then(setStatus);
-    const horcht = () => setModus(settingsFrame.stt.liesstModus());
-    return settingsFrame.stt.subscribeSttModus(horcht);
-  }, []);
+  const { modus, setModus, status } = useVoiceSource();
 
   const faehigkeiten: SttFaehigkeiten = {
     lokalVerfuegbar: status.available,
