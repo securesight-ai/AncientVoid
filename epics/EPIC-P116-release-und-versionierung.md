@@ -313,3 +313,49 @@ grün; jede Verhaltensänderung mit Test, der ohne sie rot ist. Vor Stufe 3:
 Abschluss-PR grün. Keine produktive Freigabe ohne die Freigabe aus 3.8.
 Menschenabnahmen (erster Tag, Go je Repo, Go für `stable`) nach P000
 verschoben. P30/P31 bleiben unberührt.
+
+## Retro
+
+Zeitraum 21.–22.12.2026, rund 34 Commits mit P116 im Betreff in AncientVoid (`git log --since=2026-12-20 --grep=P116`), dazu je ein Satz PRs in VoidWarden (#21–#23) und Echoes (#110, #111, Tag-Abgleich).
+
+**AK-Matrix: 10 🟢 / 2 🟡 / 0 🔴 / 0 ⚪**
+
+- AC-P116-1 🟢 — `scripts/release/version.test.mjs` „next() — Tabelle“ (`it.each`), „gleiche Eingabe, gleiche Ausgabe“.
+- AC-P116-2 🟢 — dieselbe Tabelle, Zeile „nur d/t/r/e/a/m: keine Änderung“.
+- AC-P116-3 🟢 — `apps/hub/test/composition/hub-version.test.ts` („entspricht dem Wurzel-package.json“).
+- AC-P116-4 🟡 — `apps/pwa/test/build-time.test.ts` und `artifact.test.mjs`; der Artefaktlauf baut zweimal und vergleicht, belegt aber nur einen Runner (nicht „zwei Rechner“). Bemerkung: ein zweiter Bau auf einem anderen Rechner steht aus.
+- AC-P116-5 🟢 — `version.test.mjs` „gruppiert und verlinkt“, „jeder SHA kommt genau einmal vor“; Release `v1.0.0` hat Notes aus `notes.mjs`.
+- AC-P116-6 🟢 — `channels.test.mjs` „checkCompat (AC-P116-6)“ (Wächter-Zeilen verloren, Pin kein Vorfahre, Tour-Protokoll) und „beta braucht Verträglichkeitsprüfung“; im Lauf `release-compat-check` zeigte ein echter Fehlstand `ok: false`.
+- AC-P116-7 🟢 — Messlauf `docs/messlauf/2026-12-22-p116-erste-beforderung-und-rollback-probe.md`, Rollback ohne Neubau.
+- AC-P116-8 🟢 — Lauf `50779381213` wartete im Environment `release-stable`, `stable` blieb leer, bis die Freigabe kam.
+- AC-P116-9 🟢 — `version.test.mjs` „Commit ohne Notation oder „@“ bricht ab und nennt den Commit“.
+- AC-P116-10 🟡 — Wächter-Dateien (`GUARDS` in `version.mjs`) heben die Stufe, ein ADR-Zwang kommt aus `check:commits`; eine Änderung ohne Wächter-Datei bleibt unsichtbar. Bemerkung: das ist das bekannte Restrisiko aus PM116-2, nicht geschlossen.
+- AC-P116-11 🟢 — `next()` verlangt, dass der Basis-Tag ein Vorfahre von HEAD ist (`version.mjs`, Test „Basis muss X.Y.Z sein“ und Vorfahren-Prüfung); der Basis-Tag `v0.1.0` liegt auf `e7705887`.
+- AC-P116-12 🟢 — Rollback-Probe, Fall „DB-Schema verschieden, ohne `--backup`“ abgelehnt.
+- (AC-P116-3 und -4 siehe oben.)
+
+**Premortem: 3 eingetreten / 3 nicht eingetreten**
+
+- PM116-1 nicht eingetreten (Abbruch mit Commit-Nennung, getestet).
+- PM116-2 teilweise: die Wächter-Regel war zu grob (jede Zeile hob Major) und wurde verfeinert (PR #1555).
+- PM116-3 nicht eingetreten: der Basis-Tag wurde auf dem ausgelieferten Stand gesetzt.
+- PM116-4 nicht eingetreten, Mitigation belegt (`--backup`-Pflicht).
+- PM116-5 eingetreten und gelöst: VoidWarden baute gegen `../AncientVoid` (Nachbar-Pfad); Pin in `.ancientvoid-pin`, CI klont ihn.
+- PM116-6 eingetreten (BUG-0372): Wächter-Merges lösen keinen Push-Build aus; gelöst durch Takt, seit 21.12. durch Release-Zweige ersetzt.
+
+**Erkenntnisse**
+
+1. Die erste Versionsrechnung lieferte 1.0.0 nur, weil ein Feldtyp in `packages/contracts/src/fabric/observability.ts` eine Zeile verlor — der Mechanismus „verlorene Zeile = Major“ funktioniert, braucht aber die Unterscheidung hinzugefügt/verloren (PR #1555).
+2. Zwei Quellen für eine Zahl waren fast eingeführt (`shared/hub-version.ts` gegen die Architekturwächter, PR #1529 zu #1530): neue Dateien gehören nach `composition/`, nicht nach `shared/`.
+3. Eine Prüfung, die nur gegen die Zielumgebung lief, war falsch grün/rot: flacher Checkout in `release-compat-check` (PR #1593) und das veraltete Echoes-Bündel zeigten, dass jeder Release-Schritt einmal gegen echte Gegenstellen laufen muss.
+4. Der Nachtimport in Echoes war seit dem 21.12. still blockiert (neue Funktionen ohne Akt, Touren gegen die alte Oberfläche); der Release-Stand brauchte ihn aktuell.
+5. Das freie Runner-Kontingent gehört den Release-Zweigen; ein Test (`ci-pipeline.test.mjs`) hält den `pipeline-sync`-Takt fest und verhinderte eine unbedachte Änderung.
+
+**Action Items**
+
+- AI-P116-1: VoidWarden stellt `@ancientvoid/contracts` vom Nachbar-`file:` auf `ancientvoid-contracts-<version>.tgz` des nächsten Releases um — zurück als: nächste Epic-Aufgabe (T116.8 bleibt bis dahin offen).
+- AI-P116-2: Hub-Paket trägt ein `version.json` (Stand-Beleg ohne `.git`) und die PWA — zurück als: Bug/Aufgabe im nächsten Release-Epic.
+- AI-P116-3: Hinweistexte der Touren A03-G64, A04-G20, A04-G32, A05-P10 in Echoes ändern und die Stimme neu aufnehmen — zurück als: Echoes-Aufgabe (Runbook `nyx-stimme.md`).
+- AI-P116-4: Zweiter Bau desselben Commits auf einem anderen Rechner zu AC-P116-4 — zurück als: nächste Epic-Aufgabe.
+- AI-P116-5: Vertragsänderung ohne Wächter-Datei (AC-P116-10) mit einem Export-Inventar der Verträge schließen — zurück als: ADR-Entwurf.
+- AI-P116-6: VoidWarden-`v1.0.0` (15.11.) ist älter als das Schema; eine Entscheidung des Eigentümers, ob es bleibt — zurück als: Entscheidung D in diesem Epic.
