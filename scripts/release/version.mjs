@@ -90,11 +90,29 @@ export function applyOverrides(commits, overrides) {
   });
 }
 
+/**
+ * Ausnahmen für Wächter-Zeilen, die der Eigentümer als rein additiv freigegeben hat (21.12.2026): eine geänderte Zeile zählt sonst als
+ * verlorene und höbe Major. Datei `scripts/release/guard-waivers.json`: { "<Basis-Tag>": { "<Datei>": { "deleted": N, "reason": "…" } } }.
+ * Gilt nur für genau diesen Basis-Tag und höchstens N Zeilen; jede weitere verlorene Zeile zählt wieder (Major). Ohne Begründung ungültig.
+ */
+export function applyGuardWaivers(guards, waivers, base) {
+  const forBase = waivers?.[base];
+  if (!forBase) return guards;
+  return guards.map((g) => {
+    const w = forBase[g.file];
+    if (!w) return g;
+    if (!Number.isInteger(w.deleted) || w.deleted < 1 || typeof w.reason !== "string" || !w.reason.trim()) throw new Error(`Ausnahme für ${g.file} ungültig (deleted ≥ 1 und Begründung nötig)`);
+    return { ...g, deleted: Math.max(0, g.deleted - w.deleted) };
+  });
+}
+
 export function readRange(base) {
   let overrides = {};
   try { overrides = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "notation-overrides.json"), "utf8")); } catch { /* keine Datei: keine Korrekturen */ }
+  let waivers = {};
+  try { waivers = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "guard-waivers.json"), "utf8")); } catch { /* keine Datei: keine Ausnahmen */ }
   const commits = applyOverrides(git("log", "--first-parent", "--format=%H%x1f%s", `${base}..HEAD`).split("\n").filter(Boolean).map((l) => { const [sha, subject] = l.split("\x1f"); return { sha, subject }; }), overrides);
-  return { commits, guards: guardChanges(base) };
+  return { commits, guards: applyGuardWaivers(guardChanges(base), waivers, base) };
 }
 
 function main() {

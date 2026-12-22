@@ -25,6 +25,7 @@ Der Zustand steht in `channels.json` auf dem Zweig `release-channels` (nur Anfü
 - Wächter-Dateien (`packages/contracts/src/**`, `apps/hub/test/fixtures/route-inventory.txt`, `db-schema.sql`): nur hinzugefügte
   Zeilen heben mindestens Minor, verlorene Zeilen heben Major (vor 1.0: 0.x → 1.0.0).
 - Ein Commit ohne Notation oder mit `@` bricht ab und wird genannt.
+- Ausnahmen, die der Eigentümer freigibt: `scripts/release/notation-overrides.json` (ein Merge-Titel ohne Notation, je voller SHA, mit Begründung) und `scripts/release/guard-waivers.json` (geänderte Wächter-Zeilen, die rein additiv gemeint sind: je Basis-Tag und Datei höchstens N Zeilen, mit Begründung; jede weitere verlorene Zeile zählt wieder als Major). Erster Fall: `v1.1.0` → `v1.2.0` (EPIC-P122, optionales Feld `effort`).
 
 **Startpunkt ist 1.0.0** (Entscheidung des Eigentümers, 21.12.2026): das erste `stable` heißt `v1.0.0`, `v0.1.0` ist nur der Basis-Tag, gegen den gerechnet wird.
 

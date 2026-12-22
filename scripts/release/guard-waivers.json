@@ -1,0 +1,12 @@
+{
+  "v1.1.0": {
+    "packages/contracts/src/harness/adapter.ts": {
+      "deleted": 3,
+      "reason": "EPIC-P122 (ADR-0158): configure bekommt ein optionales Feld effort; die drei Zeilen (Helfer, Union-Zweig, Kommentar) sind um dieses Feld erweitert, nichts entfällt. Freigegeben vom Eigentümer am 22.12.2026."
+    },
+    "packages/contracts/src/harness/gates.ts": {
+      "deleted": 1,
+      "reason": "EPIC-P122 (ADR-0158): die Prüfung „Nichts zu ändern“ zählt effort mit; die Zeile ist um eine Bedingung erweitert. Freigegeben vom Eigentümer am 22.12.2026."
+    }
+  }
+}
