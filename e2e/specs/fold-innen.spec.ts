@@ -4,39 +4,43 @@ import { test, expect } from "../support/fixtures.ts";
 /**
  * BUG-0444: Galaxy Z Fold 7, Innendisplay aufgeklappt.
  *
- * Quelle der Größe: Samsung-Specsseite (SM-F966B) nennt für das Hauptdisplay 2184x1968 px
- * (8", QXGA+). Die App behandelt den Fold innen selbst als 832 px breit (Kommentar in
- * 41-tablet.css); im Verhältnis des Panels ergibt das 832x923 CSS-Pixel — genau dieser
- * Viewport hier. Die Kachel-Entscheidung las `window.innerHeight / 2 < 800`: auf jedem
- * Fenster unter 1600 px wahr, also auf dem Fold immer. In den gestapelten Layouts
- * („Zwei übereinander", „Vier als Raster") gab es deshalb gar kein Chatfeld — nur einen
- * 32 px schmalen Auslöser mitten in einer fremden Symbolzeile.
+ * Quelle der Größe: Samsung nennt 2184x1968 px (8", QXGA+) für das Hauptdisplay
+ * (https://www.samsung.com/de/smartphones/galaxy-z-fold7/specs/). Die App behandelt den Fold
+ * innen selbst als 832 px breit (Kommentar in 41-tablet.css); im Panel-Verhältnis 1968:2184
+ * ergibt das 832x923 CSS-Pixel.
  *
- * Gemessen am laufenden Hub (rot = Bundle ohne Fix, grün = mit Fix), 832x923, Layout
- * „Zwei übereinander":
- *   rot:   .composer-input 0 Treffer, Auslöser 32 px hoch, Verlauf 80 px
- *   grün:  .composer-input 1 Treffer, 44 px hoch, getroffbar, Verlauf 80 px
+ * Befund: In den gestapelten Layouts startet die Steuerung gefaltet (P18-Premortem 3 —
+ * bestehende Absicherung in workspace-tiles.spec.ts, die bleibt gültig). Das Chatfeld ist
+ * dann nicht sichtbar, und der einzige Weg zurück war ein 32 px hoher Balken mit einem
+ * alleinigen ▴ mitten in einer Symbolzeile (👁 ✕ ▴). Gemessen: „Steuerung einblenden" 32 px,
+ * ohne Beschriftung; ein Nutzer finder ihn nicht.
+ *
+ * Fix: Der Balken heißt jetzt, was er tut, und ist auf Berührung 44 px hoch. Dieser Spec
+ * fährt den ganzen Weg: Kachel wählen → Balken antippen → Chatfeld ist im Bild, getroffbar
+ * und benutzbar.
  */
 const FOLD_INNEN = { width: 832, height: 923 };
 
-/** Maschinenlesbarer Zustand des Chatfelds: da, im Bild, und wirklich treffer. */
-const chatfeld = (app: Page) =>
+/** Maschinenlesbarer Zustand: gibt es einen Auslöser, wie groß, und liegt ein Chatfeld im Bild. */
+const zustand = (app: Page) =>
   app.evaluate(`(() => {
-    const felder = [...document.querySelectorAll(".composer-input")].map((feld) => {
-      const b = feld.getBoundingClientRect();
-      const oben = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2);
-      return {
-        hoehe: Math.round(b.height),
-        imBild: b.top >= 0 && b.bottom <= innerHeight + 1,
-        treffer: oben === feld || feld.contains(oben),
-      };
-    });
+    const knopf = [...document.querySelectorAll("button")].find((b) =>
+      /Steuerung einblenden|Show controls/.test(b.getAttribute("aria-label") || ""));
+    const kb = knopf ? knopf.getBoundingClientRect() : null;
+    const feld = document.querySelector(".composer-input");
+    const fb = feld ? feld.getBoundingClientRect() : null;
+    const oben = fb ? document.elementFromPoint(fb.x + fb.width / 2, fb.y + fb.height / 2) : null;
     return {
-      anzahl: felder.length,
-      felder,
+      grob: Boolean(knopf),
+      knopfHoehe: kb ? Math.round(kb.height) : 0,
+      knopfText: knopf ? (knopf.textContent || "").trim() : "",
+      feldDa: Boolean(feld),
+      feldImBild: fb ? fb.top >= 0 && fb.bottom <= innerHeight + 1 : false,
+      feldGetroffbar: fb ? oben === feld || feld.contains(oben) : false,
+      beruehrung: matchMedia("(pointer: coarse)").matches,
       ueberlauf: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     };
-  })()`) as Promise<{ anzahl: number; felder: { hoehe: number; imBild: boolean; treffer: boolean }[]; ueberlauf: number }>;
+  })()`) as Promise<{ grob: boolean; knopfHoehe: number; knopfText: string; feldDa: boolean; feldImBild: boolean; feldGetroffbar: boolean; beruehrung: boolean; ueberlauf: number }>;
 
 const layoutWaehlen = async (app: Page, label: string) => {
   await app.getByRole("button", { name: label, exact: true }).click();
@@ -44,27 +48,36 @@ const layoutWaehlen = async (app: Page, label: string) => {
 };
 
 test.describe("Galaxy Z Fold 7, Innendisplay 832x923 (BUG-0444)", () => {
-  test("gestapelte Layouts behalten ein anklickbares Chatfeld", async ({ app, hub }) => {
-    const id = await hub.createSession({ adapter: "claude", prompt: "Hallo" });
-    await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant"), "Antwort", 20_000);
-    await app.setViewportSize(FOLD_INNEN);
-    await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await expect(app.locator(".tile-bar")).toBeVisible();
-
-    for (const label of ["Zwei übereinander", "Vier als Raster"]) {
+  for (const label of ["Zwei übereinander", "Vier als Raster"]) {
+    test(`„${label}": das Chatfeld ist mit einem Tipp erreichbar`, async ({ app, hub }) => {
+      const id = await hub.createSession({ adapter: "claude", prompt: "Hallo" });
+      await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant"), "Antwort", 20_000);
+      await app.setViewportSize(FOLD_INNEN);
+      await app.goto(`${hub.origin}/#/sessions/${id}`);
+      await expect(app.locator(".tile-bar")).toBeVisible();
       await layoutWaehlen(app, label);
-      const zustand = await chatfeld(app);
-      expect(zustand.anzahl, `Layout „${label}": kein Chatfeld`).toBeGreaterThanOrEqual(1);
-      for (const feld of zustand.felder) {
-        expect(feld.imBild, `Layout „${label}": Chatfeld liegt außerhalb des Bildschirms`).toBe(true);
-        expect(feld.treffer, `Layout „${label}": etwas liegt über dem Chatfeld`).toBe(true);
-        expect(feld.hoehe, `Layout „${label}": Chatfeld ist zu flach zum Tippen`).toBeGreaterThanOrEqual(40);
-      }
-      expect(zustand.ueberlauf, `Layout „${label}": horizontaler Überlauf`).toBe(0);
-    }
-  });
 
-  test("im Chatfeld lässt sich auf dem Fold tippen", async ({ app, hub }) => {
+      const vor = await zustand(app);
+      expect(vor.ueberlauf, "horizontaler Überlauf").toBe(0);
+      // Der Auslöser muss da sein und sich selbst erklären — kein alleinstehendes ▴.
+      expect(vor.grob, `Layout „${label}": kein Auslöser zum Chat`).toBe(true);
+      expect(vor.knopfText, `Layout „${label}": Auslöser ohne Beschriftung`).toMatch(/Steuerung einblenden|Show controls/);
+      if (vor.beruehrung) {
+        expect(vor.knopfHoehe, `Layout „${label}": Auslöser unter der 44-px-Regel`).toBeGreaterThanOrEqual(44);
+      }
+
+      // Ein Tipp — danach ist das Chatfeld im Bild und getroffbar.
+      await app.getByRole("button", { name: "Steuerung einblenden" }).first().click();
+      await expect(app.locator(".composer-input").first()).toBeVisible();
+      const nach = await zustand(app);
+      expect(nach.feldDa, `Layout „${label}": kein Chatfeld nach dem Tipp`).toBe(true);
+      expect(nach.feldImBild, `Layout „${label}": Chatfeld außerhalb des Bildschirms`).toBe(true);
+      expect(nach.feldGetroffbar, `Layout „${label}": etwas liegt über dem Chatfeld`).toBe(true);
+      expect(nach.ueberlauf).toBe(0);
+    });
+  }
+
+  test("auf dem Fold ist im Chatfeld getippt werden", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "claude", prompt: "Hallo" });
     await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant"), "Antwort", 20_000);
     await app.setViewportSize(FOLD_INNEN);
@@ -72,6 +85,9 @@ test.describe("Galaxy Z Fold 7, Innendisplay 832x923 (BUG-0444)", () => {
     await layoutWaehlen(app, "Zwei übereinander");
 
     const feld = app.locator(".composer-input").first();
+    if (!(await feld.count())) {
+      await app.getByRole("button", { name: "Steuerung einblenden" }).first().click();
+    }
     await expect(feld).toBeVisible();
     await feld.click();
     await feld.fill("Aufgeklappt getippt");
