@@ -1,7 +1,7 @@
 # EPIC-P115 — Apps als Seiten und eigene Fenster in AncientVoid
 
 **Status:** offen (Planungsentwurf 16.12.2026, am 20.12.2026 gegen main nachgeprüft) · **Phase:** P115 · **Dauer:** geschätzt 3–5 Entwicklungstage bei erfolgreichem Pilot · **Tracker:** [#1329](https://github.com/securesight-ai/AncientVoid/issues/1329).
-**Abhängigkeit:** [P114](EPIC-P114-sitzungsregeln-skill-vorschlaege.md) in Umsetzung. Erst nach grünem Exit und erneutem Startcheck mit T115.1 beginnen.
+**Abhängigkeit:** [P114](EPIC-P114-sitzungsregeln-skill-vorschlaege.md) abgeschlossen am 23.12.2026. Erst nach erneutem Startcheck mit T115.1 beginnen.
 
 Startcheck für die Planung (16.12.2026): Basis main #1316, offene PRs
 #1317–1319, #1326–1328 ohne fachliche Abhängigkeit. Keine PRs übernommen.

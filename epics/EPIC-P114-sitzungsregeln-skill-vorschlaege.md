@@ -1,6 +1,6 @@
 # EPIC-P114 — Sitzungsregeln, Skill-Vorschläge und Fortschrittsdatei nach Wahl
 
-**Status:** in Umsetzung, beauftragt am 16.12.2026 · **Phase:** P114 · **Dauer:** geschätzt 2–3 Stunden Agentenarbeit, dazu CI-Wartezeit und die Vergleichsserie T114.6 · **Abhängigkeit:** [P113](EPIC-P113-repo-audit.md) offen, Parallelstart durch Nutzerauftrag. Tracker [#1278](https://github.com/securesight-ai/AncientVoid/issues/1278).
+**Status:** abgeschlossen 2026-12-23 (Code + automatisierte Tests grün) — Menschen-Abnahme nach P000 verschoben · **Phase:** P114 · **Dauer:** 16.12. bis 23.12.2026; geplant waren 2–3 Stunden Agentenarbeit, dazu CI-Wartezeit und die Vergleichsserie T114.6 · **Abhängigkeit:** [P113](EPIC-P113-repo-audit.md) offen, Parallelstart durch Nutzerauftrag. Tracker [#1278](https://github.com/securesight-ai/AncientVoid/issues/1278).
 
 ## 1. Ziel
 
@@ -238,3 +238,58 @@ Je Aufgabe ein Zweig und ein PR. Start, sobald dieses Epic in `main` ist.
 - `npm run gate` lokal grün; GitHub-Actions-Lauf (`verify`, `k8`, `e2e`) auf dem Abschluss-Stand grün.
 - Sichtprüfung am echten Handy steht in [P000](EPIC-000-testsuite-fuer-menschen.md).
 - Issues des Epics gesichtet, Tracker #1278 geschlossen.
+
+## Retro (23.12.2026)
+
+**Ergebnis.** Zehn Aufgaben, neun Akzeptanzkriterien, alle erfüllt. Die
+Sitzungsregeln bleiben standardmäßig aus, weil die Messreihe eine
+Verschlechterung gezeigt hat. Zeitraum 16. bis 23.12.2026: 34 Commits auf
+`main` mit Bezug zu P114 bis zum Abschluss der Aufgaben, sieben Aufgaben-PRs
+für T114.1 bis T114.9, dazu PRs für das Messwerkzeug und die Einträge.
+
+**Gate.** `npm run gate` ist am 23.12.2026 um 01:00 auf `28fe62c2d` grün
+(Exit 0), mit `VITEST_WORKERS=4` und Last 5 bis 13: 6639 Tests bestanden,
+11 übersprungen; E2E 1205 bestanden, 3 erst im Wiederholungsversuch, 53
+übersprungen. Mit den standardmäßigen 14 Arbeitern war es zweimal rot, an
+zeitkritischen Tests unter Last 9 bis 36
+([BUG-0441](../bugs/bug-0441-wanduhr-tests-im-parallelen-satz.md)).
+
+### Akzeptanzkriterien
+
+| AC | Urteil | Beleg |
+|---|---|---|
+| AC-P114-1 | 🟢 | `git check-ignore -v PROGRESS.md` nennt `.gitignore:57`; keine getrackte Datei dieses Namens |
+| AC-P114-2 | 🟢 | `scripts/check-skills.test.mjs`; `apps/hub/test/features/skills/skill-dirs.test.ts` („nur unter `.agents/skills`“, „verlinktes Verzeichnis nicht doppelt“); `npm run check:skills` OK, 23 Skills |
+| AC-P114-3 | 🟢 | `apps/hub/test/features/sessions/session-rules.test.ts`: „einmal beim Start, nicht im Nutzerereignis“, „nach erfolgreicher Verdichtung genau einmal erneut“ |
+| AC-P114-4 | 🟢 | dieselbe Datei: zwei Fälle „(AC-P114-4, K7)“ zum Neustart des Hubs |
+| AC-P114-5 | 🟢 | `apps/hub/test/features/sessions/session-rules.routes.test.ts`: „PUT lehnt Pfade aus dem Projekt heraus ab“; `session-rules.test.ts`: „Fortschrittsdatei gilt je Projekt“ |
+| AC-P114-6 | 🟢 | [Protokoll Stufe 1](../docs/messlauf/2026-12-22-p114-sitzungsregeln-stufe-1.md): 13 von 15 ohne, 9 von 15 mit Regeln |
+| AC-P114-7 | 🟢 | `apps/hub/test/features/skills/suggestions.test.ts`: „AC-P114-7“, Kanarienwert |
+| AC-P114-8 | 🟢 | dieselbe Datei: „AC-P114-8“ zum Neustart; `e2e/specs/skill-suggestions.spec.ts` |
+| AC-P114-9 | 🟢 | T114.10, [PR #1682](https://github.com/securesight-ai/AncientVoid/pull/1682): nicht bauen |
+
+### Premortem
+
+- PM114-1: nicht eingetreten, die Datei ist ignoriert.
+- PM114-2: eingetreten und abgefangen. `check:skills` fand zwei Skills mit ungültigem YAML (T114.7).
+- PM114-3, PM114-4, PM114-6: nicht eingetreten, gehalten durch die Fälle zu AC-P114-3, -4, -5 und -7.
+- PM114-5: **eingetreten.** Die Regeln senkten die Abnahme um vier von 15 Läufen und verhinderten keine falsche Erfolgsmeldung (0 gegen 0).
+- PM114-7: nicht beobachtet. Die Sichtprüfung am Gerät steht in P000 (T000.70).
+- PM114-8: Planungsunsicherheit, durch den Standard „aus“ gegenstandslos.
+
+### Erkenntnisse
+
+1. Die Messung hat entschieden, nicht die Absicht. Beleg: Protokoll Stufe 1.
+2. Das Messwerkzeug war die größte Fehlerquelle. Nach 18 Läufen zeigten die Sitzungsdateien drei Fehler: Ein Motorausfall galt als „abgeschlossen, nicht bestanden“, das Gate las Exit-Code 2 nicht als Urteil, und Fortsetzen überschrieb erfasste Ergebnisse. Beleg: [PR #1575](https://github.com/securesight-ai/AncientVoid/pull/1575), zwei Läufe wiederholt.
+3. Der Prüfstand war nicht exklusiv. Eine fremde Benchmark auf demselben Rechner stoppte die Reihe nach 18 von 30 Läufen für rund 26 Stunden. Beleg: Protokoll Stufe 1.
+4. Der Aufwand lag weit über der Schätzung. Geplant waren 2–3 Stunden plus Wartezeit, tatsächlich sieben Kalendertage; ein Lauf dauerte 5 bis 60 Minuten. Beleg: Protokoll Stufe 1.
+5. Die Felder des Hubs reichen für keinen Projektstand. Beleg: T114.10.
+
+### Action Items
+
+- **AI-P114-1:** `claimOf` der Einstufung korrigieren, eingeräumte Grenzen zählen. Zurück als: [BUG-0440](../bugs/bug-0440-einstufung-uebersieht-grenzen.md), [#1677](https://github.com/securesight-ai/AncientVoid/issues/1677).
+- **AI-P114-2:** Sitzungsregeln erst an einem Cloud-Modell messen, bevor eine Aktivierung erwogen wird. Zurück als: [#1686](https://github.com/securesight-ai/AncientVoid/issues/1686).
+- **AI-P114-3:** Status je Session aus Git und Forge ableiten. Zurück als: [#1687](https://github.com/securesight-ai/AncientVoid/issues/1687).
+- **AI-P114-4:** Prüfstand der Vergleichsserie vor Fremdlast schützen. Zurück als: [#1688](https://github.com/securesight-ai/AncientVoid/issues/1688).
+- **AI-P114-5:** Wanduhrabhängige Tests auf die Slow-Liste, Budgets oder Rennen härten. Zurück als: [BUG-0441](../bugs/bug-0441-wanduhr-tests-im-parallelen-satz.md), [#1690](https://github.com/securesight-ai/AncientVoid/issues/1690).
+
