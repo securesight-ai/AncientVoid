@@ -38,6 +38,9 @@ export type VaultHashes = {
   vaultKnowledge: () => string;
 };
 
+/** EPIC-P115 T115.5: der Weg zu einer Datei in der Obsidian-App auf diesem Gerät. */
+export type ObsidianLink = { uri: string; vault: string };
+
 export type VaultFrame = {
   openContent: (ref: OpenContentRef) => boolean;
   openPopout: (target: PopoutTarget) => Promise<PopoutResult>;
@@ -46,4 +49,7 @@ export type VaultFrame = {
   renderFileViewer: (props: { path: string }) => ComponentChild;
   renderKnowledge: () => ComponentChild;
   copyText: (text: string) => Promise<boolean>;
+  /** EPIC-P115 T115.5: der Link nach Obsidian für einen Notizen-Ordner (und optional eine Datei darin);
+   *  null, wenn kein Eintrag dieses Geräts den Ordner zuordnet — die Notiz bleibt dann einfach hier. */
+  useObsidianLink: (vaultRoot: string | null, path?: string) => ObsidianLink | null;
 };

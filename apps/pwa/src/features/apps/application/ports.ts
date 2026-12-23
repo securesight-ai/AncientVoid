@@ -1,5 +1,8 @@
 import type { AppEntry, AppsLoad, AppsSaveResult } from "../domain/types.ts";
 
+/** EPIC-P115 T115.5: ein Notizen-Ordner des Hubs, wie die Notizenansicht ihn kennt. */
+export type VaultRoot = { root: string; label: string };
+
 /** Port: die Geräteliste der Apps. Infrastruktur (`apps-storage.ts`) implementiert ihn. */
 export type AppsStoragePort = {
   readonly key: string;

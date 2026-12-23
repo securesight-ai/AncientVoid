@@ -30,7 +30,10 @@ const de = {
     "Die Notiz hat sich unterdessen geändert — neu laden und erneut versuchen (kein stiller Verlust).",
   "vault.notes": "Notizen",
   "vault.notes_area": "Notizen-Bereich",
+  "vault.obsidian_hint":
+    "Öffnet diese Notiz im Vault „{vault}“ in Obsidian auf diesem Gerät. Passiert nichts, fehlt Obsidian hier oder es kennt den Vault nicht — die Notiz bleibt offen.",
   "vault.offline_locked": "Offline — Speichern gesperrt, der Text bleibt im Fenster.",
+  "vault.open_in_obsidian": "In Obsidian öffnen",
   "vault.or_absolute": "… oder absoluten Pfad eingeben, z. B. /home/dev/notizen",
   "vault.own_window": "⧉ Eigenes Fenster",
   "vault.parent_folder": "← übergeordneter Ordner",
@@ -65,7 +68,10 @@ const en: Record<keyof typeof de, string> = {
     "The note changed in the meantime — reload and try again (no silent loss).",
   "vault.notes": "Notes",
   "vault.notes_area": "Notes area",
+  "vault.obsidian_hint":
+    "Opens this note in vault \"{vault}\" in Obsidian on this device. If nothing happens, Obsidian is missing here or does not know the vault — the note stays open.",
   "vault.offline_locked": "Offline — saving locked, the text stays in the window.",
+  "vault.open_in_obsidian": "Open in Obsidian",
   "vault.or_absolute": "… or enter an absolute path, e.g. /home/dev/notes",
   "vault.own_window": "⧉ Own window",
   "vault.parent_folder": "← parent folder",

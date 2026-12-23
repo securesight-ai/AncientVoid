@@ -619,3 +619,16 @@ jede Erledigung ist ein Commit mit Verweis auf die Eintrags-ID.
   und ausschalten; ein ungültiger Name bleibt im Gerät. Übersicht → Projekt: Skill-Vorschlag
   mit Ansehen, Anlegen (öffnet Neue Session mit vorbereitetem Auftrag) und Nicht mehr
   vorschlagen. Beleg: Datum, Gerät, Urteil je Gruppe.
+
+### Übernommen aus EPIC-P115 (2026-12-23)
+
+- [ ] **T000.71 — P115 Apps am Gerät: Excalidraw im eigenen Fenster, Übergabe nach Obsidian.**
+  (Herkunft: [EPIC-P115](EPIC-P115-apps-kommandozentrale.md) T115.1, T115.4, T115.5, T115.6;
+  Einrichtung: [apps-einrichten.md](../docs/apps-einrichten.md))
+  Am PC: eine eigene Excalidraw-Instanz über HTTPS eintragen, im eigenen Fenster öffnen, zwei
+  unterscheidbare Formen zeichnen, „Hier weiter“ und „Im Fenster weiter“ je einmal; die Zeichnung
+  muss nach Rückkehr und Reload erhalten bleiben. Am Handy mit installiertem Obsidian: Vault-Name
+  und Zuordnung zum Notizen-Ordner eintragen, den Menüeintrag und „In Obsidian öffnen“ an einer Notiz
+  mit Umlaut und Leerzeichen im Namen tippen — die Notiz muss in Obsidian offen sein. Ohne Obsidian
+  oder ohne Zuordnung bleibt die Notiz in AncientVoid offen. Beleg: Datum, Gerät, Browser,
+  Excalidraw-Version, Urteil je Gruppe.

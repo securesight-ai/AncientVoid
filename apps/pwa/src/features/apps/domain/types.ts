@@ -5,12 +5,13 @@ type AppTemplate = (typeof APP_TEMPLATES)[number];
 type AppBase = { id: string; name: string; icon: string; visible: boolean };
 export type ExternalAppEntry = AppBase & { kind: "external"; url: string };
 export type EmbedAppEntry = AppBase & { kind: "embed"; template: AppTemplate; url: string };
-export type ObsidianAppEntry = AppBase & { kind: "obsidian"; vault: string; file?: string };
+/** `root`: Wurzel des AncientVoid-Vault, der diesem Obsidian-Vault entspricht. Fehlt sie, öffnet nur der Menüeintrag den Vault. */
+export type ObsidianAppEntry = AppBase & { kind: "obsidian"; vault: string; root?: string };
 export type AppEntry = ExternalAppEntry | EmbedAppEntry | ObsidianAppEntry;
 
 export type AppsDocument = { version: 1; entries: AppEntry[] };
 
-export type AppsDefectReason = "id" | "name" | "icon" | "kind" | "field" | "url" | "template" | "vault" | "duplicate";
+export type AppsDefectReason = "id" | "name" | "icon" | "kind" | "field" | "url" | "template" | "vault" | "root" | "duplicate";
 export type AppsDefect = { index: number; reason: AppsDefectReason };
 export type AppsNotice = { index: number; reason: "icon" };
 

@@ -1,18 +1,20 @@
 import { useState } from "preact/hooks";
 import { moveEntry, sameTarget, upsertEntry } from "../domain/entries.ts";
+import { obsidianUri } from "../domain/obsidian.ts";
 import type { EmbedProblem, EntryVerdict } from "../domain/target.ts";
 import type { AppEntry, AppsDefectReason, AppsSaveFailure } from "../domain/types.ts";
 import { useAppsFrame } from "../application/frame-context.ts";
-import { useApps } from "../application/use-apps.ts";
+import { useApps, useVaultRoots } from "../application/use-apps.ts";
 import { tApps, type AppsI18nKey } from "../i18n.ts";
 import { Button, ConfirmDialog, Field, Modal, Select, Switch } from "../../../shared/ui/index.ts";
 import { SettingsSection } from "./settings-ui.tsx";
 import { OPENS_TEXT, PROBLEM_TEXT } from "./texts.ts";
 
-type TemplateChoice = "weblink" | "excalidraw";
-type Draft = { template: TemplateChoice; name: string; icon: string; url: string };
+type TemplateChoice = "weblink" | "excalidraw" | "obsidian";
+/** `url` für Weblink und Einbettung; `vault` (in Obsidian) und `root` (Notizen-Ordner des Hubs, leer = keine) für Obsidian. */
+type Draft = { template: TemplateChoice; name: string; icon: string; url: string; vault: string; root: string };
 type FormState = { draft: Draft; base: Pick<AppEntry, "id" | "visible">; changing: boolean };
-type DraftProblem = "name" | "icon" | EmbedProblem;
+type DraftProblem = "name" | "icon" | "vault" | EmbedProblem;
 
 const DEFECT_TEXT: Record<AppsDefectReason, AppsI18nKey> = {
   id: "apps.defect_id",
@@ -23,6 +25,7 @@ const DEFECT_TEXT: Record<AppsDefectReason, AppsI18nKey> = {
   url: "apps.defect_url",
   template: "apps.defect_template",
   vault: "apps.defect_vault",
+  root: "apps.defect_root",
   duplicate: "apps.defect_duplicate",
 };
 const SAVE_ERROR_TEXT: Record<AppsSaveFailure, AppsI18nKey> = {
@@ -31,26 +34,34 @@ const SAVE_ERROR_TEXT: Record<AppsSaveFailure, AppsI18nKey> = {
   unsupported: "apps.error_unsupported",
   unavailable: "apps.error_unavailable",
 };
-const CLOSED: FormState = { changing: false, base: { id: "", visible: true }, draft: { template: "weblink", name: "", icon: "", url: "" } };
+const CLOSED: FormState = { changing: false, base: { id: "", visible: true }, draft: { template: "weblink", name: "", icon: "", url: "", vault: "", root: "" } };
 
 function entryOf(draft: Draft, base: Pick<AppEntry, "id" | "visible">): AppEntry {
   const common = { id: base.id, name: draft.name.trim(), icon: draft.icon, visible: base.visible };
+  if (draft.template === "obsidian") {
+    const vault = draft.vault.trim();
+    return draft.root === "" ? { ...common, kind: "obsidian", vault } : { ...common, kind: "obsidian", vault, root: draft.root };
+  }
   return draft.template === "excalidraw"
     ? { ...common, kind: "embed", template: "excalidraw", url: draft.url }
     : { ...common, kind: "external", url: draft.url };
 }
 
 function draftOf(entry: AppEntry): Draft {
-  return { template: entry.kind === "embed" ? "excalidraw" : "weblink", name: entry.name, icon: entry.icon, url: entry.kind === "obsidian" ? "" : entry.url };
+  const common = { name: entry.name, icon: entry.icon };
+  if (entry.kind === "embed") return { ...common, template: "excalidraw", url: entry.url, vault: "", root: "" };
+  if (entry.kind === "obsidian") return { ...common, template: "obsidian", url: "", vault: entry.vault, root: entry.root ?? "" };
+  return { ...common, template: "weblink", url: entry.url, vault: "", root: "" };
 }
 
 function draftProblem(entry: AppEntry, judge: (entry: AppEntry) => EntryVerdict, icons: readonly string[]): DraftProblem | null {
   if (entry.name.length < 1 || entry.name.length > 64) return "name";
   if (!icons.includes(entry.icon)) return "icon";
+  if (entry.kind === "obsidian") return obsidianUri({ vault: entry.vault }).ok ? null : "vault";
   return judge(entry).problem ?? null;
 }
 
-/** Einstellungen → Apps: Geräteliste pflegen. Ziele lädt erst T115.3; hier wird nur geprüft und gespeichert. */
+/** Einstellungen → Apps: Geräteliste pflegen — anlegen, ändern, ordnen, ausblenden, entfernen. */
 export function AppsSettings() {
   const frame = useAppsFrame();
   const { state, saveError, save, reset } = useApps();
@@ -64,12 +75,15 @@ export function AppsSettings() {
   const { RenderIcon } = frame;
   const iconIds = frame.icons.map((icon) => icon.id);
   const view = form ?? CLOSED;
+  // Die Notizen-Ordner des Hubs liest nur das Formular für Obsidian; ein neuer Entwurf hat noch keine Zuordnung.
+  const roots = useVaultRoots(view.draft.template === "obsidian");
   const entry = entryOf(view.draft, view.base);
   const verdict = frame.judge(entry);
   const problem = form ? draftProblem(entry, frame.judge, iconIds) : null;
   const nameError = attempted && problem === "name" ? tApps("apps.error_name") : undefined;
   const iconError = attempted && problem === "icon" ? tApps("apps.error_icon") : undefined;
-  const targetError = attempted && problem !== null && problem !== "name" && problem !== "icon" ? tApps(PROBLEM_TEXT[problem]) : undefined;
+  const vaultError = attempted && problem === "vault" ? tApps("apps.error_vault") : undefined;
+  const targetError = attempted && problem !== null && problem !== "name" && problem !== "icon" && problem !== "vault" ? tApps(PROBLEM_TEXT[problem]) : undefined;
   const externalUrl = form !== null && problem === null && entry.kind === "external" && !verdict.problem ? entry.url : null;
   const title = view.changing ? tApps("apps.form_change") : tApps("apps.form_add");
   const set = (patch: Partial<Draft>): void => setForm((current) => (current ? { ...current, draft: { ...current.draft, ...patch } } : current));
@@ -79,7 +93,7 @@ export function AppsSettings() {
     setForm({
       changing: false,
       base: { id: crypto.randomUUID(), visible: true },
-      draft: { template: "weblink", name: "", icon: iconIds[0] ?? "", url: "" },
+      draft: { template: "weblink", name: "", icon: iconIds[0] ?? "", url: "", vault: "", root: "" },
     });
   };
   const openChange = (target: AppEntry): void => {
@@ -172,7 +186,7 @@ export function AppsSettings() {
                 <Button size="sm" icon aria-label={tApps("apps.move_down", { name: candidate.name })} title={tApps("apps.move_down", { name: candidate.name })} disabled={index === entries.length - 1} onClick={() => save(moveEntry(entries, index, 1))}>
                   ↓
                 </Button>
-                {candidate.kind !== "obsidian" && <Button size="sm" onClick={() => openChange(candidate)}>{tApps("apps.change")}</Button>}
+                <Button size="sm" onClick={() => openChange(candidate)}>{tApps("apps.change")}</Button>
                 <Button size="sm" variant="danger" onClick={() => remove(candidate)}>{tApps("apps.remove")}</Button>
               </div>
             </div>
@@ -187,6 +201,7 @@ export function AppsSettings() {
           options={[
             { value: "weblink", label: tApps("apps.template_weblink") },
             { value: "excalidraw", label: tApps("apps.template_excalidraw") },
+            { value: "obsidian", label: tApps("apps.template_obsidian") },
           ]}
           onChange={(template) => set({ template })}
         />
@@ -204,18 +219,45 @@ export function AppsSettings() {
           onChange={(icon) => set({ icon })}
           error={iconError}
         />
-        <Field
-          label={tApps("apps.target")}
-          type="url"
-          value={view.draft.url}
-          placeholder={tApps("apps.target_hint")}
-          hint={view.draft.template === "excalidraw" ? tApps("apps.target_hint_embed") : undefined}
-          onInput={(url) => set({ url })}
-          error={targetError}
-        />
+        {view.draft.template === "obsidian" ? (
+          <>
+            <Field
+              label={tApps("apps.vault")}
+              value={view.draft.vault}
+              maxLength={256}
+              placeholder={tApps("apps.vault_hint")}
+              onInput={(vault) => set({ vault })}
+              error={vaultError}
+            />
+            <Select<string>
+              label={tApps("apps.mapping")}
+              hint={tApps("apps.mapping_hint")}
+              value={view.draft.root === "" || roots.some((item) => item.root === view.draft.root) ? view.draft.root : ""}
+              options={[
+                { value: "", label: tApps("apps.mapping_none") },
+                ...roots.map((item) => ({ value: item.root, label: tApps("apps.mapping_vault", { label: item.label }) })),
+                // Eine gespeicherte Zuordnung, die der Hub nicht mehr meldet, bleibt wählbar statt still zu verschwinden.
+                ...(view.draft.root !== "" && !roots.some((item) => item.root === view.draft.root)
+                  ? [{ value: view.draft.root, label: tApps("apps.mapping_other", { root: view.draft.root }) }]
+                  : []),
+              ]}
+              onChange={(root) => set({ root })}
+            />
+          </>
+        ) : (
+          <Field
+            label={tApps("apps.target")}
+            type="url"
+            value={view.draft.url}
+            placeholder={tApps("apps.target_hint")}
+            hint={view.draft.template === "excalidraw" ? tApps("apps.target_hint_embed") : undefined}
+            onInput={(url) => set({ url })}
+            error={targetError}
+          />
+        )}
         <p class="dim" data-testid="apps-opens-as">
           {tApps("apps.opens_as")}: {tApps(OPENS_TEXT[verdict.kind])}
-          {form && problem !== null && problem !== "name" && problem !== "icon" ? ` · ${tApps(PROBLEM_TEXT[problem])}` : ""}
+          {form && problem !== null && problem !== "name" && problem !== "icon" ? ` · ${problem === "vault" ? tApps("apps.error_vault") : tApps(PROBLEM_TEXT[problem])}` : ""}
         </p>
         {externalUrl !== null && <p class="dim">{tApps("apps.opens_external_hint")}</p>}
         <div>

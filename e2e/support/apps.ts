@@ -21,11 +21,15 @@ export const APP_IDS = {
 export type StoredApp = { id: string; name: string; icon: string; visible: boolean } & (
   | { kind: "external"; url: string }
   | { kind: "embed"; template: "excalidraw"; url: string }
+  | { kind: "obsidian"; vault: string; root?: string }
 );
 
-export const DRAW_APP: StoredApp = { id: APP_IDS.draw, name: "Zeichnung", icon: "browser", visible: true, kind: "embed", template: "excalidraw", url: `${DRAW_ORIGIN}/` };
-export const EVIL_APP: StoredApp = { id: APP_IDS.evil, name: "Nachahmer", icon: "browser", visible: true, kind: "embed", template: "excalidraw", url: `${EVIL_ORIGIN}/` };
-export const LINK_APP: StoredApp = { id: APP_IDS.link, name: "Doku", icon: "browser", visible: true, kind: "external", url: `${LINK_ORIGIN}/` };
+type EmbedApp = StoredApp & { kind: "embed" };
+type LinkApp = StoredApp & { kind: "external" };
+
+export const DRAW_APP: EmbedApp = { id: APP_IDS.draw, name: "Zeichnung", icon: "browser", visible: true, kind: "embed", template: "excalidraw", url: `${DRAW_ORIGIN}/` };
+export const EVIL_APP: EmbedApp = { id: APP_IDS.evil, name: "Nachahmer", icon: "browser", visible: true, kind: "embed", template: "excalidraw", url: `${EVIL_ORIGIN}/` };
+export const LINK_APP: LinkApp = { id: APP_IDS.link, name: "Doku", icon: "browser", visible: true, kind: "external", url: `${LINK_ORIGIN}/` };
 
 export type TestOriginHits = Record<string, number>;
 

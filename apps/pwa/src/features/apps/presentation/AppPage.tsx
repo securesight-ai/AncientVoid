@@ -1,5 +1,6 @@
 import { useEffect, useState } from "preact/hooks";
 import { useAppsFrame } from "../application/frame-context.ts";
+import { obsidianUri } from "../domain/obsidian.ts";
 import { useAppEntry, useAppWindow, type AppWindowNotice } from "../application/use-apps.ts";
 import { t, tApps, type AppsI18nKey } from "../i18n.ts";
 import { Button } from "../../../shared/ui/index.ts";
@@ -40,6 +41,8 @@ export function AppPage({ appId, onRelease }: { appId: string; onRelease: () => 
   }
   const verdict = frame.judge(entry);
   const url = entry.kind === "obsidian" ? null : entry.url;
+  // Eine App auf diesem Gerät (Obsidian): das Ziel ist ein Link, erst der Klick übergibt ihn.
+  const device = entry.kind === "obsidian" ? obsidianUri({ vault: entry.vault }) : null;
   // Der externe Weg gilt für jedes gültige HTTPS-Ziel, auch wenn sein Ursprung nicht zum Einbetten freigegeben ist.
   const external = url !== null && !frame.judge({ ...entry, kind: "external", url }).problem;
   const embeddable = verdict.kind === "embed" && !verdict.problem && url !== null;
@@ -48,6 +51,7 @@ export function AppPage({ appId, onRelease }: { appId: string; onRelease: () => 
       {verdict.problem && (
         <p class="push-status warn" role="alert">{tApps(PROBLEM_TEXT[verdict.problem])} {tApps("apps.page_fix")}</p>
       )}
+      {device && !device.ok && <p class="push-status warn" role="alert">{tApps("apps.error_vault")}</p>}
       <div class="app-view-bar">
         <span class="dim">{tApps("apps.opens_as")}: {tApps(OPENS_TEXT[verdict.kind])}</span>
         {external && url && (
@@ -56,7 +60,11 @@ export function AppPage({ appId, onRelease }: { appId: string; onRelease: () => 
         {embeddable && !frame.inAppWindow && (
           <Button onClick={own.openWindow}>{t("common.open_in_window")}</Button>
         )}
+        {device?.ok && entry.kind === "obsidian" && (
+          <a class="ui-button ui-button--primary device-app-link" href={device.uri} data-testid="app-device-link">{tApps("apps.open_obsidian")}</a>
+        )}
       </div>
+      {device?.ok && entry.kind === "obsidian" && <p class="dim">{tApps("apps.device_hint", { vault: entry.vault })}</p>}
       {own.notice && <p class="push-status warn" role="status" data-testid="app-window-notice">{tApps(WINDOW_NOTICE_TEXT[own.notice])}</p>}
       {openFailed && <p class="push-status warn" role="alert">{tApps("apps.open_failed")}</p>}
       {own.open && !frame.inAppWindow && (

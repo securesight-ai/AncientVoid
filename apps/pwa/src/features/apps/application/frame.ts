@@ -1,7 +1,7 @@
 import type { ComponentChildren } from "preact";
 import type { EntryVerdict } from "../domain/target.ts";
 import type { AppEntry, AppWindowResult } from "../domain/types.ts";
-import type { AppsStoragePort } from "./ports.ts";
+import type { AppsStoragePort, VaultRoot } from "./ports.ts";
 
 /** EPIC-P115 — Frame des Features apps: injizierte Ports. Die Instanz entsteht in `createAppsFeature`. */
 export type AppsFrame = {
@@ -31,4 +31,6 @@ export type AppsFrame = {
   claimEditor: (appId: string) => () => void;
   /** Hat der Eintrag gerade einen offenen Editor — eine eingebundene Seite, eine Karte oder das eigene Fenster? */
   isRunning: (id: string) => boolean;
+  /** EPIC-P115 T115.5: die Notizen-Ordner des Hubs, für die Zuordnung eines Obsidian-Eintrags. */
+  vaultRoots: () => Promise<VaultRoot[]>;
 };

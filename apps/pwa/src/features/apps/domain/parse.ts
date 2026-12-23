@@ -1,6 +1,7 @@
 import type { AppEntry, AppsDefect, AppsDefectReason, AppsDocument, AppsLoad, AppsNotice, ObsidianAppEntry } from "./types.ts";
 import { APP_TEMPLATES } from "./types.ts";
-import { checkHttpsUrl } from "./target.ts";
+import { checkHttpsUrl, hasControlChars } from "./target.ts";
+import { obsidianUri } from "./obsidian.ts";
 
 /** EPIC-P115 Regel 2: bei jedem Lesen validieren; defekte Einträge einzeln überspringen und melden. */
 
@@ -11,7 +12,7 @@ const KINDS = ["external", "embed", "obsidian"] as const;
 const FIELDS: Record<AppEntry["kind"], readonly string[]> = {
   external: ["url"],
   embed: ["template", "url"],
-  obsidian: ["vault", "file"],
+  obsidian: ["vault", "root"],
 };
 
 export type ParseOptions = { icons: readonly string[] };
@@ -47,10 +48,12 @@ function readEntry(value: unknown, opts: ParseOptions): ReadEntry {
 
   if (kind === "obsidian") {
     const vault = typeof value.vault === "string" ? value.vault.trim() : "";
-    const file = value.file;
-    if (vault.length < 1 || vault.length > 256) return { ok: false, reason: "vault" };
-    if (file !== undefined && (typeof file !== "string" || file.length < 1 || file.length > 512)) return { ok: false, reason: "vault" };
-    const entry: ObsidianAppEntry = file === undefined ? { ...base, kind, vault } : { ...base, kind, vault, file };
+    const root = value.root;
+    // Dieselbe Regel wie im URI-Builder: ein Vault, den Obsidian nicht ansprechen kann, ist kein Eintrag.
+    if (!obsidianUri({ vault }).ok) return { ok: false, reason: "vault" };
+    // Die Wurzel ist ein Ordnerpfad des Hubs (auch Windows mit Backslashes); hier zählt nur, dass er nicht leer ist.
+    if (root !== undefined && (typeof root !== "string" || root.length < 1 || root.length > 1024 || hasControlChars(root))) return { ok: false, reason: "root" };
+    const entry: ObsidianAppEntry = root === undefined ? { ...base, kind, vault } : { ...base, kind, vault, root };
     return { ok: true, entry, iconReplaced };
   }
   const target = checkHttpsUrl(value.url);

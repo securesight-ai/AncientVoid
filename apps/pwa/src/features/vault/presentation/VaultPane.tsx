@@ -23,6 +23,8 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
   const { selected, editMode, text, editorError, stale, saving, dirty, leaving } = editor;
   const notes = useVaultNotes(editor.setEditorError);
   const { state, loadError, files, truncated, picker, creating } = notes;
+  // EPIC-P115: der Weg nach Obsidian existiert nur für einen zugeordneten Notizen-Ordner dieses Geräts.
+  const obsidian = vaultFrame.useObsidianLink(state?.root ?? null, selected ?? undefined);
 
   const create = () => void notes.create(newName.trim(), (path) => {
     setNewName("");
@@ -79,6 +81,12 @@ export function VaultPane({ initialFile = null }: { initialFile?: string | null 
                 <Button data-testid="vault-copy" onClick={() => void editor.copy(selected)}>{editor.copyLabel}</Button>
               </span>
             </div>
+            {obsidian && (
+              <>
+                <a class="ui-button device-app-link" href={obsidian.uri} data-testid="vault-obsidian">{tv("vault.open_in_obsidian")}</a>
+                <p class="dim" data-testid="vault-obsidian-hint">{tv("vault.obsidian_hint", { vault: obsidian.vault })}</p>
+              </>
+            )}
             {editMode ? (
               <div class="vault-editor">
                 {stale && <div class="files-error" role="alert">{tv("vault.note_changed")}</div>}

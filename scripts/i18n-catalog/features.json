@@ -257,6 +257,11 @@
       "en": "name"
     },
     {
+      "key": "apps.defect_root",
+      "de": "Notizen-Ordnung",
+      "en": "notes folder"
+    },
+    {
       "key": "apps.defect_template",
       "de": "Vorlage",
       "en": "template"
@@ -322,6 +327,11 @@
       "en": "The app list comes from a newer version and stays untouched."
     },
     {
+      "key": "apps.error_vault",
+      "de": "Gib den Namen des Vaults ein, wie Obsidian ihn kennt: 1 bis 256 Zeichen ohne Steuerzeichen.",
+      "en": "Enter the vault name as Obsidian knows it: 1 to 256 characters without control characters."
+    },
+    {
       "key": "apps.error_write",
       "de": "Die Apps konnten nicht gespeichert werden. Der zuletzt gespeicherte Stand bleibt.",
       "en": "The apps could not be saved. The last saved state remains."
@@ -352,6 +362,31 @@
       "en": "Entries apply to this browser. Removing deletes only the link."
     },
     {
+      "key": "apps.mapping",
+      "de": "Zuordnung zu den Notizen",
+      "en": "Link to notes"
+    },
+    {
+      "key": "apps.mapping_hint",
+      "de": "Mit Zuordnung öffnet jede Notiz dieses Ordners von dort in Obsidian. Die Zuordnung gilt für dieses Gerät.",
+      "en": "With a link, every note in this folder opens in Obsidian from there. The link applies to this device."
+    },
+    {
+      "key": "apps.mapping_none",
+      "de": "Keine — der Menüeintrag öffnet nur den Vault",
+      "en": "None — the menu entry only opens the vault"
+    },
+    {
+      "key": "apps.mapping_other",
+      "de": "Notizen: {root} (der Hub meldet diesen Ordner derzeit nicht)",
+      "en": "Notes: {root} (the hub does not currently report this folder)"
+    },
+    {
+      "key": "apps.mapping_vault",
+      "de": "Notizen: {label}",
+      "en": "Notes: {label}"
+    },
+    {
       "key": "apps.move_down",
       "de": "{name} nach unten",
       "en": "Move {name} down"
@@ -380,6 +415,11 @@
       "key": "apps.open_failed",
       "de": "Der Browser hat den neuen Tab blockiert. Erlaube Popups für AncientVoid und versuche es erneut.",
       "en": "The browser blocked the new tab. Allow pop-ups for AncientVoid and try again."
+    },
+    {
+      "key": "apps.open_obsidian",
+      "de": "In Obsidian öffnen",
+      "en": "Open in Obsidian"
     },
     {
       "key": "apps.opens_as",
@@ -527,6 +567,11 @@
       "en": "Excalidraw (embedded here)"
     },
     {
+      "key": "apps.template_obsidian",
+      "de": "Obsidian (App auf diesem Gerät)",
+      "en": "Obsidian (app on this device)"
+    },
+    {
       "key": "apps.template_weblink",
       "de": "Weblink (öffnet extern)",
       "en": "Web link (opens externally)"
@@ -542,6 +587,16 @@
       "en": "Try"
     },
     {
+      "key": "apps.vault",
+      "de": "Vault in Obsidian",
+      "en": "Vault in Obsidian"
+    },
+    {
+      "key": "apps.vault_hint",
+      "de": "Name des Vaults, wie Obsidian ihn auf diesem Gerät kennt",
+      "en": "Vault name as Obsidian knows it on this device"
+    },
+    {
       "key": "apps.window_blocked",
       "de": "Der Browser hat das Fenster blockiert. Die App bleibt hier offen — versuche es erneut.",
       "en": "The browser blocked the window. The app stays open here — try again."
@@ -555,6 +610,11 @@
       "key": "apps.window_opened",
       "de": "Die App ist jetzt auch im eigenen Fenster offen. Diese Ansicht bleibt, bis du entscheidest.",
       "en": "The app is now also open in its own window. This view stays until you decide."
+    },
+    {
+      "key": "apps.device_hint",
+      "de": "Öffnet den Vault „{vault}“ in Obsidian auf diesem Gerät. Passiert nichts, fehlt Obsidian hier oder es kennt den Vault nicht.",
+      "en": "Opens vault \"{vault}\" in Obsidian on this device. If nothing happens, Obsidian is missing here or it does not know the vault."
     },
     {
       "key": "apps.window_take_back",
@@ -15644,10 +15704,20 @@
       "en": "Notes area"
     },
     {
+      "key": "vault.obsidian_hint",
+      "de": "Öffnet diese Notiz im Vault „{vault}“ in Obsidian auf diesem Gerät. Passiert nichts, fehlt Obsidian hier oder es kennt den Vault nicht — die Notiz bleibt offen.",
+      "en": "Opens this note in vault \"{vault}\" in Obsidian on this device. If nothing happens, Obsidian is missing here or does not know the vault — the note stays open."
+    },
+    {
       "key": "vault.offline_locked",
       "match": "Offline — Speichern gesperrt, der Text bleibt im Fenster.",
       "de": "Offline — Speichern gesperrt, der Text bleibt im Fenster.",
       "en": "Offline — saving locked, the text stays in the window."
+    },
+    {
+      "key": "vault.open_in_obsidian",
+      "de": "In Obsidian öffnen",
+      "en": "Open in Obsidian"
     },
     {
       "key": "vault.or_absolute",

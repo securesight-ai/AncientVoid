@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import type { AppEntry, AppsLoad, AppsSaveFailure, AppsSaveResult } from "../domain/types.ts";
+import type { AppsStoragePort, VaultRoot } from "./ports.ts";
 import { useAppsFrame } from "./frame-context.ts";
 
 export type AppsModel = {
@@ -11,12 +12,31 @@ export type AppsModel = {
   reset: () => AppsSaveResult;
 };
 
+/** Der Stand eines Speichers; folgt Änderungen aus diesem und aus anderen Fenstern. */
+export function useAppsState(storage: AppsStoragePort): AppsLoad {
+  const [state, setState] = useState<AppsLoad>(() => storage.load());
+  useEffect(() => storage.subscribe(() => setState(storage.load())), [storage]);
+  return state;
+}
+
+/** Die Notizen-Ordner des Hubs; gelesen, sobald `wanted`. Ein scheiternder Abruf lässt die Auswahl leer. */
+export function useVaultRoots(wanted: boolean): VaultRoot[] {
+  const { vaultRoots } = useAppsFrame();
+  const [roots, setRoots] = useState<VaultRoot[]>([]);
+  useEffect(() => {
+    if (!wanted) return;
+    let alive = true;
+    void vaultRoots().then((list) => { if (alive) setRoots(list); }, () => undefined);
+    return () => { alive = false; };
+  }, [vaultRoots, wanted]);
+  return roots;
+}
+
 /** Der Stand folgt dem Speicher: nach jedem Schreiben hier und nach jedem Speicherereignis wird neu gelesen. */
 export function useApps(): AppsModel {
   const { storage } = useAppsFrame();
-  const [state, setState] = useState<AppsLoad>(() => storage.load());
+  const state = useAppsState(storage);
   const [saveError, setSaveError] = useState<AppsSaveFailure | null>(null);
-  useEffect(() => storage.subscribe(() => setState(storage.load())), [storage]);
 
   const save = useCallback((entries: readonly AppEntry[]) => {
     const result = storage.save(entries);
