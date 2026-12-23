@@ -1,9 +1,11 @@
 # EPIC-P102 — Routing für Loops und Swarm: Modell je Aufgabe, lokal zuerst, Kontingent im Blick
 
-**Status:** offen (Planungsentwurf, Nutzerauftrag 04.12.2026), Umsetzung braucht Go · **Phase:** P102 · **Dauer:** Stufe 1 ca. 3 Agenten-Wochen, Spike 1 Woche, Stufe 2 erst nach Go (1–2 Wochen) · **Tracker:** [#797](https://github.com/securesight-ai/AncientVoid/issues/797)
+**Status:** in Umsetzung (Nutzerauftrag 04.12.2026; Go der Entwicklerin bzw. des Entwicklers für Stufe 1 am 23.12.2026): T102.1–T102.3 Entscheidungskern in Arbeit, T102.4–T102.9 und Stufe 2 offen · **Phase:** P102 · **Dauer:** Stufe 1 ca. 3 Agenten-Wochen, Spike 1 Woche, Stufe 2 erst nach Go (1–2 Wochen) · **Tracker:** [#797](https://github.com/securesight-ai/AncientVoid/issues/797)
 **Abhängigkeit:** keine blockierende. Quer-Epic wie P88 und P89 und zieht **deren Routing-Kern vor**. P102 setzt die Regelstufe aus [P88](EPIC-P88-empfehlungen-routing.md) für Loops und Swarm um (T88.1/T88.3 in schmaler Form, T88.7, T88.8, T88.9, T88.10) und übernimmt aus [P89](EPIC-P89-eigene-kleine-modelle.md) Spur B den Router-Spike (Teil von T89.1) sowie dessen Inferenz (T89.8). Arbeitsmodelle (P89 Spur A) bleiben in P89. Kontingent kommt aus dem bestehenden `UsageQuota`-Contract (ADR-0004); [P95](EPIC-P95-kontingent-und-strom-statusseite.md) verbessert die Quelle, ist aber keine Voraussetzung.
 
 **Startvermerk (04.12.2026):** `main` auf `5083c834`. Offen ist ein PR, #737 (Loop-Panel-Aktivität, BUG-0347–0349). Er berührt das Loop-Panel aus T102.9; dort deshalb auf seinen Merge aufsetzen. Andere laufende Arbeit am Routing gibt es nicht.
+
+**Startvermerk (23.12.2026):** Start von `main` `62595b931` für T102.1–T102.3. Kein anderer PR, Branch oder Session berührt Routing: `gh pr list` zeigt keine offenen PRs, `git ls-remote` keinen Routing-Branch, und die letzten fünf Commits an `packages/contracts/src` gehören zu P122, P100 und P96. Die ADR-Nummer weicht vom Entwurf: 0147 trägt P104, das Routing-ADR ist [ADR-0159](../docs/adr/0159-modellwahl-nach-regeln-entscheidungsfunktion-fuer-aufgaben.md).
 
 ## 1. Ziel
 
@@ -61,7 +63,7 @@ Jede Aufgabe eines Loops oder Swarms bekommt das **günstigste Modell, das sie s
 | Eigenes, feingetuntes Router-Modell | **Sinnvoll, aber nicht als erster Schritt.** Ohne gelabelte Ergebnisse lernt der Router nur Vorurteile. Forschung und Praxis zeigen: Kleine Klassifikatoren (ModernBERT-Klasse) routen schneller und ebenso gut wie LLM-Router; nach Fehlschlägen bringt eine gelernte Wahl zwischen „billig nachbessern“ und „eskalieren“ mehr als eine feste Kaskade (CodeRescue 2026). | Erst Regeln und Journal (Stufe 1), dann der Spike, dann der Router als Klassenschätzer hinter den Regeln (Stufe 2) |
 | Homepage per Swarm bauen | **Guter Testfall**: echte Aufgaben, Menschen-Checkpoints, gemischte Klassen (Gerüst, Inhalte, Gestaltung). Die Gestaltungs-Epics (H3, H4, H6) haben jedoch einen **Boden „stark“**, sonst leidet die UI-Qualität. | Testfall (3.10) |
 
-### 3.3 Entscheidungsfunktion (ADR-0147, Contract `packages/contracts/src/routing/`)
+### 3.3 Entscheidungsfunktion (ADR-0159, Contract `packages/contracts/src/routing/`)
 
 Eine **reine Funktion** `routeTask(task, umgebung) → Entscheidung`. Swarm-Coordinator, ralph-hub und später Automationen rufen sie auf.
 
@@ -223,7 +225,7 @@ Vergleichswert: H1 ist komplett auf S gelaufen (Opus, Sitzung vom 03.12.).
 
 **Stufe 1: Regeln, Swarm, ralph, Lokal-Spur**
 
-- [ ] **T102.1** ADR-0147 und Contract `routing/`: Aufgabe, Stufe, Entscheidung, Grund, Journal-Eintrag; Policy-Datei mit Stufen je Anbieter, Schwellen, Parallelität. → AC-P102-1
+- [ ] **T102.1** ADR-0159 und Contract `routing/`: Aufgabe, Stufe, Entscheidung, Grund, Journal-Eintrag; Policy-Datei mit Stufen je Anbieter, Schwellen, Parallelität. → AC-P102-1
 - [ ] **T102.2** `routeTask` als reine Funktion mit Tabellen-Tests: Boden, Reihenfolge, Eskalation, leere Menge ⇒ blocked. Die Regeln der Factory werden mit Herkunftsvermerk übernommen. → AC-P102-2
 - [ ] **T102.3** Verfügbarkeit: Kontingent aus `UsageQuota` (70 %, 95 %, 429 bis Reset, „unbekannt“ wie knapp); lokale Belegung aus Halogen `/health` und `/metrics` sowie aus der Messserien-Sperre; Parallelität je Anbieter. → AC-P102-3
 - [ ] **T102.4** Entscheidungs-Journal mit Rückmeldung (Prüfergebnis, Versuche, Tokens, Dauer, Kosten, Herkunft der Klasse); Export als Router-Datensatz mit Rechtefeld je Merkmal. Erledigt P88 T88.9 für Loops und Swarm mit. → AC-P102-4
@@ -263,7 +265,7 @@ Vergleichswert: H1 ist komplett auf S gelaufen (Opus, Sitzung vom 03.12.).
 
 ## 5. Acceptance Criteria
 
-- **AC-P102-1:** ADR-0147 ist angenommen. Contract und Policy-Schema mit Tests. Es steht kein Modellname im Code, nur in der Policy bzw. im Katalog.
+- **AC-P102-1:** ADR-0159 ist angenommen. Contract und Policy-Schema mit Tests. Es steht kein Modellname im Code, nur in der Policy bzw. im Katalog.
 - **AC-P102-2:** Tabellen-Tests decken jede Regel aus 3.3 ab, darunter: Sicherheitsrisiko ⇒ S; ohne Prüfbefehl nie L; zwei Eskalationen ⇒ Ende bei S; leere Menge ⇒ `blocked` mit Grund und ohne Rückfall.
 - **AC-P102-3:** Fixture-Tests: 70 % ⇒ nur noch S; 429 ⇒ Ausschluss bis Reset mit Zeit im Grund; veralteter Stand ⇒ „unbekannt“ wie knapp; Halogen-Health rot ⇒ L nicht verfügbar; aktive Messserie ⇒ L gesperrt.
 - **AC-P102-4:** Jede Entscheidung hat einen Journal-Eintrag mit Rückmeldung. Der Export lässt Merkmale ohne Rechtefreigabe weg; ein Test belegt das an einem Koordinator-Plan.
