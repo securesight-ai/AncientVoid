@@ -110,3 +110,4 @@ Regeln:
 | feature:vcs | Version-control chips on session cards (git/gl/gh/et) | session |
 | feature:windows | Popout windows and window targets | windows |
 | feature:workspace | Archive, approvals flow, budget, composer flows | workspace |
+| feature:apps | Apps as pages and own windows: device-local list of entries with its settings | apps-settings |

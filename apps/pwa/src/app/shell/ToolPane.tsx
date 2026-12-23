@@ -10,6 +10,7 @@ import { MediaPage } from "../../features/media/presentation/MediaPage.tsx";
 import { MediaAnalysePage } from "../../features/media/presentation/MediaAnalysePage.tsx";
 import { SettingsPage } from "../../features/settings/presentation/SettingsPage.tsx";
 import { AccessSettings } from "../../features/access/presentation/AccessSettings.tsx";
+import { AppsSettings } from "../../features/apps/presentation/AppsSettings.tsx";
 import { FleetSettings } from "../../features/fleet/presentation/FleetSettings.tsx";
 import { KnowledgeSettings } from "../../features/knowledge/presentation/KnowledgeSettings.tsx";
 import { TeamPairingSettings } from "../../features/team/presentation/TeamPairingSettings.tsx";
@@ -123,6 +124,7 @@ export function ToolPane({
             knowledge={<KnowledgeSettings />}
             teamPairing={<TeamPairingSettings />}
             pcDesktop={<DesktopPage />}
+            apps={<AppsSettings />}
           />
         )}
         {page === "media" && <MediaPage />}

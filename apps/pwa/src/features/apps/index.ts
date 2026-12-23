@@ -1,0 +1,42 @@
+import { h, type ComponentChildren, type VNode } from "preact";
+import type { AppsFrame } from "./application/frame.ts";
+import { AppsFrameContext } from "./application/frame-context.ts";
+import type { AppsStoragePort } from "./application/ports.ts";
+import { judgeEntry } from "./domain/target.ts";
+import { AppsSettings } from "./presentation/AppsSettings.tsx";
+
+/** D4: genau ein Parameter, alle Felder Pflicht. Die Zielfreigabe kommt als Ursprungsliste; `judge` bindet sie. */
+export type AppsFeatureDeps = {
+  storage: AppsStoragePort;
+  icons: readonly { id: string; label: string }[];
+  embedOrigins: readonly string[];
+  embedOriginProblems: readonly string[];
+  hubOrigin: string;
+  RenderIcon: (props: { id: string }) => ComponentChildren;
+  openExternal: (url: string) => boolean;
+  isRunning: (id: string) => boolean;
+};
+
+export interface AppsFeature {
+  AppsSettings: typeof AppsSettings;
+  /** Setzt den Frame dieser App-Instanz für alle Komponenten des Moduls darunter. */
+  Provider: (props: { children?: ComponentChildren }) => VNode;
+  frame: AppsFrame;
+}
+
+export function createAppsFeature(deps: AppsFeatureDeps): AppsFeature {
+  const grant = { embedOrigins: deps.embedOrigins, hubOrigin: deps.hubOrigin };
+  const frame: AppsFrame = {
+    storage: deps.storage,
+    icons: deps.icons,
+    embedOrigins: deps.embedOrigins,
+    embedOriginProblems: deps.embedOriginProblems,
+    hubOrigin: deps.hubOrigin,
+    judge: (entry) => judgeEntry(entry, grant),
+    RenderIcon: deps.RenderIcon,
+    openExternal: deps.openExternal,
+    isRunning: deps.isRunning,
+  };
+  const Provider = ({ children }: { children?: ComponentChildren }) => h(AppsFrameContext.Provider, { value: frame }, children) as VNode;
+  return { AppsSettings, Provider, frame };
+}
