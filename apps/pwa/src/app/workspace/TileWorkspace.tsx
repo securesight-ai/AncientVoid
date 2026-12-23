@@ -2,13 +2,16 @@ import { WorkspaceTile } from "./WorkspaceTile.tsx";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { Page } from "../Dock.tsx";
 import type { DropPoint } from "../windows/drag.ts";
-import { closeTile, cycleLayout, focusTile, isLayoutFixed, LAYOUT_LABELS, LAYOUTS, resizeTile, setLayout, setLayoutFixed, swapWith, steuerungFaltet, tileCount, tileFractions, visibleTiles, type Layout, type TileRef, type Workspace } from "./tiles.ts";
+import { closeTile, cycleLayout, focusTile, isLayoutFixed, LAYOUT_LABELS, LAYOUTS, resizeTile, setLayout, setLayoutFixed, swapWith, tileCount, tileFractions, visibleTiles, type Layout, type TileRef, type Workspace } from "./tiles.ts";
 import { ariaCombo, comboLabel, registerShortcut } from "../shortcut-registry.ts";
 import { Button, Chip } from "../../shared/ui/index.ts";
 import { MiniPlayer } from "../../features/media/presentation/MiniPlayer.tsx";
 import { watchMiniSpace } from "../mini-space.ts";
 import { tApp } from "../i18n.ts";
 import { parseAppHash, sessionHash } from "../route.ts";
+
+/** Tiles below this height start with the controls folded (P18 premortem 3). */
+const COMPACT_TILE_PX = 800;
 
 /** EPIC-P18 T18.3/T18.4: content cards in the existing grid, with Hyprland-style keys. */
 export function TileWorkspace({
@@ -79,10 +82,8 @@ export function TileWorkspace({
   }, []);
 
   // A tile in a stacked layout gets half the height (or less).
-  // BUG-0444: gefaltet wird nur, wenn der Kachel wirklich zu wenig bleibt — nicht nach
-  // `innerHeight / 2 < 800`, das auf jedem Fenster unter 1600 px zutrifft. Die fokussierte
-  // Kachel faltet nie: dort wird getippt, und ein Chatfeld ohne Eingabe ist nutzlos.
-  const gestapeltKompakt = steuerungFaltet(ws.layout, window.innerHeight);
+  const stacked = ws.layout === "2h" || ws.layout === "2x2" || ws.layout === "1+2";
+  const compact = stacked && window.innerHeight / 2 < COMPACT_TILE_PX;
 
   // QoL 2026-10-29 (K2): Kacheln per Divider-Zug größer/kleiner — der Zug
   // läuft über einen lokalen Override (kein State-Stampede während des
@@ -185,7 +186,7 @@ export function TileWorkspace({
             tileRef={ref}
             focused={i === ws.focus && count > 1}
             active={i === ws.focus}
-            compact={gestapeltKompakt && i !== ws.focus && !(ws.layout === "1+2" && i === 0)}
+            compact={compact && !(ws.layout === "1+2" && i === 0)}
             onFocus={() => ref?.content?.kind !== "search" && i !== ws.focus && onChange(focusTile(ws, i))}
             onClose={() => {
               onChange(closeTile(ws, i));

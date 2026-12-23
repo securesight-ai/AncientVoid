@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { closeTile, compactTiles, detachTile, focusOpenSession, isDetached, isLayoutFixed, openAdditionalTile, reattach, restoreTile, cycleLayout, emptyWorkspace, focusTile, openInNewTile, openSession, parseWorkspace, serializeWorkspace, setLayout, setLayoutFixed, swapWith, steuerungFaltet, tileCount, visibleTiles } from "../../../src/app/workspace/tiles.ts";
+import { closeTile, compactTiles, detachTile, focusOpenSession, isDetached, isLayoutFixed, openAdditionalTile, reattach, restoreTile, cycleLayout, emptyWorkspace, focusTile, openInNewTile, openSession, parseWorkspace, serializeWorkspace, setLayout, setLayoutFixed, swapWith, tileCount, visibleTiles } from "../../../src/app/workspace/tiles.ts";
 
 const a = { sessionId: "a" };
 const b = { sessionId: "b" };
@@ -280,30 +280,5 @@ describe("BUG-0268: Strg/⌘-Klick öffnet auch im fixierten Raster eine eigene 
     const ws = openAdditionalTile(setLayoutFixed(openSession(emptyWorkspace(), a), false), b);
     expect(ws.layout).toBe("2v");
     expect(visibleTiles(ws).map((t) => t?.sessionId)).toEqual(["a", "b"]);
-  });
-});
-
-describe("Klappen der Steuerung je Kachelhöhe (BUG-0444)", () => {
-  it("lässt eine einzelne Kachel immer offen — dort gibt es kein Zweiteilung", () => {
-    for (const hoehe of [400, 750, 915]) {
-      expect(steuerungFaltet("1", hoehe)).toBe(false);
-      expect(steuerungFaltet("2v", hoehe)).toBe(false);
-      expect(steuerungFaltet("3v", hoehe)).toBe(false);
-    }
-  });
-
-  it("lässt auf dem Galaxy-Z-Fold-Innendisplay (832x750) die gestapelten Kacheln offen", () => {
-    // Der Innenschirm misst 2184x1968 physisch; in CSS-Pixeln ist die Seite 832x750.
-    // Vorher fiel hier `750 / 2 < 800` wahr → kein Chatfeld, nur ein schmaler Auslöser.
-    expect(steuerungFaltet("2h", 750)).toBe(false);
-    expect(steuerungFaltet("2x2", 750)).toBe(false);
-    expect(steuerungFaltet("1+2", 750)).toBe(false);
-  });
-
-  it("faltet erst, wenn der Kachel unter 260 px bleiben", () => {
-    // 2x2 auf einem 600 px hohen Fenster: (600 - 118) / 2 = 241 < 260.
-    expect(steuerungFaltet("2x2", 600)).toBe(true);
-    // Knapp darüber bleibt offen: (640 - 118) / 2 = 261.
-    expect(steuerungFaltet("2x2", 640)).toBe(false);
   });
 });

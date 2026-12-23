@@ -317,25 +317,3 @@ export function parseWorkspace(raw: string | null): Workspace {
   }, typeof focus === "number" ? focus : 0);
   return droppedNeu ? compactTiles(base) : base;
 }
-
-/**
- * BUG-0444: Wann startet eine Kachel mit eingeklappter Steuerung?
- *
- * Bislang wurde `window.innerHeight / 2 < 800` geprüft — das ist auf jedem Fenster unter
- * 1600 px wahr, also auch auf dem aufgeklappten Galaxy Z Fold 7 (832×750 CSS-Pixel, Innendisplay
- * 2184×1968). Folge: in den gestapelten Layouts gab es gar kein Chatfeld, nur einen schmalen
- * Auslöser. Gemessen wird jetzt die Höhe, die einer Kachel wirklich bleibt: Fensterhöhe ohne
- * Werkzeugleiste, geteilt durch die Zeilen des Layouts.
- */
-/** Zeilen je Layout — eine Kachel teilt die Fensterhöhe ohne Leiste. */
-const REIHEN: Record<Layout, number> = { "1": 1, "2v": 1, "3v": 1, "2h": 2, "1+2": 2, "2x2": 2 };
-/** Gemessene Höhe der Kachel-Leiste (Raster-Knöpfe 44, Fokus-Zeile 29, Hinweis, Ränder). */
-const KACHEL_LEISTE_PX = 118;
-/** Unter dieser Kachelhöhe passt Kopf + Eingabezeile nicht mehr neben den Verlauf — dann falten. */
-const KACHEL_KOMPAKT_PX = 260;
-
-export function steuerungFaltet(layout: Layout, fensterHoehe: number): boolean {
-  const reihen = REIHEN[layout];
-  if (reihen === undefined || reihen <= 1) return false;
-  return (fensterHoehe - KACHEL_LEISTE_PX) / reihen < KACHEL_KOMPAKT_PX;
-}
