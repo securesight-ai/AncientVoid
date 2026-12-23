@@ -124,6 +124,16 @@
   cursor: pointer;
 }
 
+/* BUG-0444: Ist die Steuerung gefaltet, ist dieser Balken der einzige Weg zurück zum Chatfeld.
+ * Auf Berührung (Fold innen, Tablet) gilt die 44-px-Regel aus dem Breiten-Spec — 24/32 px waren
+ * eine fehleranfhäftige Zielgröẉe mitten in einer fremden Symbolzeile. */
+@media (pointer: coarse) {
+  .dock-toggle,
+  .chat-stream-toggle {
+    min-height: var(--target);
+  }
+}
+
 /* The user's own inputs (session.prompt): right-aligned bubble. */
 .event.user.own {
   margin-left: 12%;
