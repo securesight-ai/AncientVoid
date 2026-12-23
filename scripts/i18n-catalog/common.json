@@ -326,6 +326,16 @@
       "en": "edit"
     },
     {
+      "key": "common.effort",
+      "de": "Effort",
+      "en": "Effort"
+    },
+    {
+      "key": "common.effort_hint",
+      "de": "Denktiefe der KI — gilt ab dem nächsten Prozess-Start der Session",
+      "en": "How hard the AI thinks — applies from the session's next process start"
+    },
+    {
       "key": "common.errors_dot",
       "match": "Fehler ·",
       "de": "Fehler ·",

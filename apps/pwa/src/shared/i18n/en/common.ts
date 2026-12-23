@@ -56,7 +56,8 @@ export const en = {
   "common.duration": "Duration",
   "common.edit_lower": "edit",
   "common.effort": "Effort",
-  "common.effort_hint": "How hard the AI thinks — applies from the session's next process start",
+  "common.effort_hint":
+    "How hard the AI thinks — applies from the session's next process start",
   "common.errors_dot": "errors ·",
   "common.factory_observer": "Factory observer · {project}",
   "common.filter_sessions": "Filter sessions",
