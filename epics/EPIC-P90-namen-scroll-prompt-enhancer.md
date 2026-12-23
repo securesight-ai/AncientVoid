@@ -325,10 +325,33 @@ konkrete Befunde stehen in der Eval-Suite und im Messlaufprotokoll.
   zu, Graph-Query trifft `createAdapter` (index.ts:268). Vorbedingung: CLI
   und Login im Laufimage vorhanden, sonst sichtbar überspringen (Fail loud).
 
+- [ ] **T90.13** Prüfstand der Vergleichsserie vor Fremdlast schützen
+  (Folgeauftrag aus der Retro von
+  [P114](EPIC-P114-sitzungsregeln-skill-vorschlaege.md), AI-P114-4; Tracker
+  [#1688](https://github.com/securesight-ai/AncientVoid/issues/1688)). Der
+  Runner `scripts/eval/rules-series.mjs` startet eine Reihe nur bei freiem
+  Prüfstand und erkennt fremde Last vor und während des Laufs: Gesundheitstest,
+  Last auf dem Modellserver, laufende Benchmarks. Bei einem Treffer startet er
+  nicht und nennt die Ursache. Ein Ausschluss über mehrere Stunden gehört in
+  die Planung der Reihe. Vorgänger von T90.14. Beweis: Test mit simulierter
+  fremder Last, der Runner startet nicht und nennt den Grund.
+
+- [ ] **T90.14** Sitzungsregeln an einem Cloud-Modell messen (Stufe 2;
+  Folgeauftrag aus der Retro von P114, AI-P114-2; Tracker
+  [#1686](https://github.com/securesight-ai/AncientVoid/issues/1686)). Dieselben
+  Regeln, derselbe Korpus und dieselben vorab festgelegten Schwellen wie in
+  P114 T114.6
+  ([Protokoll Stufe 1](../docs/messlauf/2026-12-22-p114-sitzungsregeln-stufe-1.md)),
+  mit mindestens fünf gepaarten Wiederholungen je Aufgabe und Arm (§3.6.3).
+  Datiertes Protokoll unter `docs/messlauf/` und die Entscheidung „Standard
+  bleibt aus“ oder „Standard an für Modell X“. Solange das nicht gefahren
+  ist, bleibt der Standard aus.
+
 Reihenfolge: T90.1 → T90.2/T90.3, T90.4 separat, T90.5 → T90.6.
 Die Eval-Spur T90.9 → T90.10 kann daneben laufen. T90.7 und T90.11 benötigen
 beide Spuren. T90.12 nutzt dieselbe `repoVariant`-Mechanik wie T90.11 und
-kann nebenher laufen. T90.8 folgt zum Abschluss.
+kann nebenher laufen. T90.8 folgt zum Abschluss. T90.13 → T90.14 sind
+Folgeaufträge aus P114 und laufen unabhängig von den übrigen Spuren.
 
 **Stand 28.11.2026 (Abend):** Alle Codeträger T90.1–T90.6, T90.9, T90.10 sind
 umgesetzt und gezielt getestet (rot-dann-grün, Spec-Namen je Haken). Die

@@ -288,8 +288,8 @@ zeitkritischen Tests unter Last 9 bis 36
 ### Action Items
 
 - **AI-P114-1:** `claimOf` der Einstufung korrigieren, eingeräumte Grenzen zählen. Zurück als: [BUG-0440](../bugs/bug-0440-einstufung-uebersieht-grenzen.md), [#1677](https://github.com/securesight-ai/AncientVoid/issues/1677).
-- **AI-P114-2:** Sitzungsregeln erst an einem Cloud-Modell messen, bevor eine Aktivierung erwogen wird. Zurück als: [#1686](https://github.com/securesight-ai/AncientVoid/issues/1686).
-- **AI-P114-3:** Status je Session aus Git und Forge ableiten. Zurück als: [#1687](https://github.com/securesight-ai/AncientVoid/issues/1687).
-- **AI-P114-4:** Prüfstand der Vergleichsserie vor Fremdlast schützen. Zurück als: [#1688](https://github.com/securesight-ai/AncientVoid/issues/1688).
+- **AI-P114-2:** Sitzungsregeln erst an einem Cloud-Modell messen, bevor eine Aktivierung erwogen wird. Zurück als: T90.14 in [EPIC-P90](EPIC-P90-namen-scroll-prompt-enhancer.md), [#1686](https://github.com/securesight-ai/AncientVoid/issues/1686).
+- **AI-P114-3:** Status je Session aus Git und Forge ableiten. Zurück als: [EPIC-P123](EPIC-P123-sitzungsstand-auf-einen-blick.md), [#1687](https://github.com/securesight-ai/AncientVoid/issues/1687).
+- **AI-P114-4:** Prüfstand der Vergleichsserie vor Fremdlast schützen. Zurück als: T90.13 in [EPIC-P90](EPIC-P90-namen-scroll-prompt-enhancer.md), [#1688](https://github.com/securesight-ai/AncientVoid/issues/1688).
 - **AI-P114-5:** Wanduhrabhängige Tests auf die Slow-Liste, Budgets oder Rennen härten. Zurück als: [BUG-0441](../bugs/bug-0441-wanduhr-tests-im-parallelen-satz.md), [#1690](https://github.com/securesight-ai/AncientVoid/issues/1690).
 
