@@ -2,6 +2,8 @@ import { h, type ComponentChildren, type VNode } from "preact";
 import type { AppsFrame } from "./application/frame.ts";
 import { AppsFrameContext } from "./application/frame-context.ts";
 import type { AppsStoragePort } from "./application/ports.ts";
+import { createEditorIndex } from "./application/editors.ts";
+import type { AppWindowResult } from "./domain/types.ts";
 import { judgeEntry } from "./domain/target.ts";
 import { AppsSettings } from "./presentation/AppsSettings.tsx";
 
@@ -14,7 +16,12 @@ export type AppsFeatureDeps = {
   hubOrigin: string;
   RenderIcon: (props: { id: string }) => ComponentChildren;
   openExternal: (url: string) => boolean;
-  isRunning: (id: string) => boolean;
+  /** EPIC-P115 T115.4 — die Fenster der App. Ihr Ziel kennt nur die Verdrahtung (`app/wire-apps.ts`). */
+  openAppWindow: (appId: string) => Promise<AppWindowResult>;
+  recallAppWindow: (appId: string) => boolean;
+  appWindowId: (appId: string) => string | null;
+  subscribeAppWindows: (listener: () => void) => () => void;
+  inAppWindow: boolean;
 };
 
 export interface AppsFeature {
@@ -26,6 +33,7 @@ export interface AppsFeature {
 
 export function createAppsFeature(deps: AppsFeatureDeps): AppsFeature {
   const grant = { embedOrigins: deps.embedOrigins, hubOrigin: deps.hubOrigin };
+  const editors = createEditorIndex(deps.appWindowId);
   const frame: AppsFrame = {
     storage: deps.storage,
     icons: deps.icons,
@@ -35,7 +43,13 @@ export function createAppsFeature(deps: AppsFeatureDeps): AppsFeature {
     judge: (entry) => judgeEntry(entry, grant),
     RenderIcon: deps.RenderIcon,
     openExternal: deps.openExternal,
-    isRunning: deps.isRunning,
+    openAppWindow: deps.openAppWindow,
+    recallAppWindow: deps.recallAppWindow,
+    appWindowOpen: (appId) => deps.appWindowId(appId) !== null,
+    subscribeAppWindows: deps.subscribeAppWindows,
+    inAppWindow: deps.inAppWindow,
+    claimEditor: editors.claim,
+    isRunning: editors.isRunning,
   };
   const Provider = ({ children }: { children?: ComponentChildren }) => h(AppsFrameContext.Provider, { value: frame }, children) as VNode;
   return { AppsSettings, Provider, frame };

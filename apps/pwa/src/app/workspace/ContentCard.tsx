@@ -15,8 +15,9 @@ export function ContentCard({ card, active, onClose, onSwitchToken, onPopout }: 
     if (active && content?.kind === "page") setHere({ page: content.page, sessionId: null, hostId: null, sessionRevision: null });
   }, [active, content]);
   if (!content || content.kind === "session") return null;
-  // EPIC-P115: die App-Karte hat denselben Rahmen wie eine Werkzeugseite; ein Fensterziel bekommt sie mit T115.4.
-  if (content.kind === "app") return <ToolPane closeButton page={null} app={content.appId} onClose={onClose} onSwitchToken={onSwitchToken} onPopout={onPopout} />;
+  // EPIC-P115: die App-Karte hat den Rahmen einer Werkzeugseite. Das eigene Fenster öffnet die Seite selbst (nur für
+  // Einbettungen), deshalb löst die Kachel sich nicht über den Kachel-Knopf.
+  if (content.kind === "app") return <ToolPane closeButton page={null} app={content.appId} onClose={onClose} onSwitchToken={onSwitchToken} />;
   if (content.kind === "page") return <ToolPane closeButton initialHash={content.hash} page={content.page} onClose={onClose} onSwitchToken={onSwitchToken} onPopout={onPopout} vaultFile={content.vaultFile ?? null} vaultTab={content.vaultTab ?? "notizen"} statTab={content.statTab ?? null} escCloses={active} />;
   if (content.kind === "search") return <CommandBar embedded active onClose={onClose} />;
   if (content.kind === "browser") return <BrowserPanel sessionId={card.sessionId || null} label={card.sessionId || null} hostId={card.hostId ?? null} onClose={onClose} />;

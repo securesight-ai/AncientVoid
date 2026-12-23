@@ -233,7 +233,7 @@ export function App({
 
       {!app && !wide && <AreaLinks page={page} />}
       {picking && <SessionPicker sessions={sessions} onClose={() => setPicking(false)} onOpen={(session) => { setPicking(false); onOpen(session); }} />}
-      {app && <AppPage appId={app} />}
+      {app && <AppPage key={app} appId={app} onRelease={() => location.replace(pageHash("dashboard"))} />}
       {shown === "new" && (
         <CreateSession
           adapters={adapters}

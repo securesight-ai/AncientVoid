@@ -6,6 +6,12 @@ import type { TileRef } from "../../../src/app/workspace/tiles.ts";
 /** BUG-0262: eine Kachel muss sich als das Fenster lösen, das sie ist. Seiten-Kacheln wurden
  * als `{ kind: "session", sessionId: "" }` geöffnet — `#/sessions/` ist keine Route, das
  * Fenster zeigte „Dieses Fenster hat kein Ziel." und die Kachel war trotzdem abgelöst. */
+describe("tileWindowTarget für Apps (EPIC-P115)", () => {
+  it("eine App-Karte löst sich nicht über die Kachel: Fenster gibt es nur für Einbettungen, geöffnet von der Seite", () => {
+    expect(tileWindowTarget({ sessionId: "", content: { kind: "app", appId: "3f2a9c1e-7b4d-4e6a-9f10-2c8d5b7a1e90" } })).toBeNull();
+  });
+});
+
 describe("tileWindowTarget (BUG-0262)", () => {
   const tile = (ref: Omit<TileRef, "content"> & Partial<Pick<TileRef, "content">>): TileRef =>
     ({ ...ref, content: ref.content ?? undefined }) as TileRef;

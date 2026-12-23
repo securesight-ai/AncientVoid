@@ -61,16 +61,17 @@ export function startWindowHub(): () => void {
   };
 }
 
+/** EPIC-P115: Änderungen der Fensterliste ohne Hook — für Verdrahtung außerhalb des Baums. */
+export function subscribeWindows(listener: () => void): () => void {
+  subscribers.add(listener);
+  return () => {
+    subscribers.delete(listener);
+  };
+}
+
 export function useOpenWindows(): WindowRegistry {
   const [snapshot, setSnapshot] = useState(registry);
-  useEffect(() => {
-    const on = () => setSnapshot(registry);
-    subscribers.add(on);
-    on();
-    return () => {
-      subscribers.delete(on);
-    };
-  }, []);
+  useEffect(() => subscribeWindows(() => setSnapshot(registry)), []);
   return snapshot;
 }
 
@@ -112,7 +113,7 @@ export function openPopout(target: WindowTarget, drop?: DropPoint, placement?: W
     });
     const timer = setTimeout(() => finish("blocked"), HELLO_WAIT_MS);
     const geometry = clampWindow(placement ?? presets.getPreset().layout.window, { width: screen.availWidth, height: screen.availHeight });
-    const features = (placement || target.kind === "browser") ? `popup,noopener,noreferrer,width=${geometry.width},height=${geometry.height},left=${geometry.left},top=${geometry.top}` : dropFeatures(drop);
+    const features = (placement || target.kind === "browser" || target.kind === "app") ? `popup,noopener,noreferrer,width=${geometry.width},height=${geometry.height},left=${geometry.left},top=${geometry.top}` : dropFeatures(drop);
     window.open(popoutUrl(target), windowName(target), features);
   }).finally(() => {
     pendingOpen.delete(key);

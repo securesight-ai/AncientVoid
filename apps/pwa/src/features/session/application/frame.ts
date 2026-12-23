@@ -39,7 +39,8 @@ export type PopoutTarget =
   | { kind: "vault"; path?: string }
   | { kind: "browser"; sessionId: string; hostId?: string }
   | { kind: "device" }
-  | { kind: "filetree" };
+  | { kind: "filetree" }
+  | { kind: "app"; appId: string };
 
 /** Ein offenes Fenster, wie die Fensterliste es kennt. */
 interface OpenWindow {

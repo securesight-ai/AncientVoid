@@ -1,4 +1,5 @@
-import type { TabIconName } from "../TabIcon.tsx";
+import { isTabIconName, type TabIconName } from "../TabIcon.tsx";
+import type { AppEntry } from "../../features/apps/domain/types.ts";
 import { parseAppHash, type ListPage } from "../route.ts";
 import type { HubStatus } from "../shell/hub-status.ts";
 import { TITLES } from "../shell/ToolPane.tsx";
@@ -36,7 +37,7 @@ export interface Card {
   line: string | null;
 }
 
-export function describe(hash: string, hub: Pick<HubStatus, "sessions" | "questionSessions">): Card {
+export function describe(hash: string, hub: Pick<HubStatus, "sessions" | "questionSessions">, apps: readonly AppEntry[] = []): Card {
   const route = parseAppHash(hash || "#/");
   if (route.view === "tail") {
     const s = hub.sessions.find((x) => x.id === route.sessionId);
@@ -60,6 +61,11 @@ export function describe(hash: string, hub: Pick<HubStatus, "sessions" | "questi
       call: false,
       line: null,
     };
+  }
+  // EPIC-P115: die Karte einer App-Seite trägt Symbol und Namen des Eintrags.
+  if (route.view === "app") {
+    const app = apps.find((entry) => entry.id === route.appId);
+    return { icon: app && isTabIconName(app.icon) ? app.icon : "browser", kind: tApp("windows.kind_page"), title: app?.name ?? tApp("shell.area_apps"), state: null, call: false, line: null };
   }
   return { icon: "datei", kind: tApp("windows.kind_page"), title: hash.slice(2) || tApp("dock.start"), state: null, call: false, line: null };
 }

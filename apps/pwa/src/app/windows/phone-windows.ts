@@ -39,6 +39,8 @@ export function subjectOf(hash: string): string {
   if (route.view === "tail" && route.browser) return `browser:${route.hostId ?? ""}:${route.sessionId}`;
   if (route.view === "tail") return `session:${route.hostId ?? ""}:${route.sessionId}`;
   if (route.view === "list") return `page:${route.page}`;
+  // EPIC-P115: jede App-Seite ist ihr eigenes Fenster.
+  if (route.view === "app") return `app:${route.appId}`;
   if (route.view === "projectfile") return `file:${route.hostId ?? ""}:${route.projectPath}:${route.file}`;
   return `view:${route.view}`;
 }

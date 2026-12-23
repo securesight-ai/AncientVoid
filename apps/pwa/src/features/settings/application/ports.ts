@@ -258,7 +258,8 @@ export type SettingsWindowTarget =
   | { kind: "vault"; path?: string }
   | { kind: "browser"; sessionId: string; hostId?: string }
   | { kind: "device" }
-  | { kind: "filetree" };
+  | { kind: "filetree" }
+  | { kind: "app"; appId: string };
 
 /** Gerät-Preset (strukturell, ohne infrastructure-Import). */
 export interface DevicePresetView {

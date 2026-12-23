@@ -20,3 +20,6 @@ export type AppsLoad =
 
 export type AppsSaveFailure = "invalid" | "unsupported" | "unavailable" | "write";
 export type AppsSaveResult = { ok: true } | { ok: false; reason: AppsSaveFailure };
+
+/** EPIC-P115 T115.4: Ausgang des Öffnens im eigenen Fenster. `focused`: es war schon offen und kommt nach vorn. */
+export type AppWindowResult = "opened" | "focused" | "blocked";
