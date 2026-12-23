@@ -4,3 +4,4 @@ export * from "./task.ts";
 export * from "./decision.ts";
 export * from "./environment.ts";
 export * from "./policy.ts";
+export * from "./route-task.ts";
