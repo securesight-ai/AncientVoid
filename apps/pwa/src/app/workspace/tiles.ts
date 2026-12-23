@@ -330,9 +330,9 @@ export function parseWorkspace(raw: string | null): Workspace {
 /** Zeilen je Layout — eine Kachel teilt die Fensterhöhe ohne Leiste. */
 const REIHEN: Record<Layout, number> = { "1": 1, "2v": 1, "3v": 1, "2h": 2, "1+2": 2, "2x2": 2 };
 /** Gemessene Höhe der Kachel-Leiste (Raster-Knöpfe 44, Fokus-Zeile 29, Hinweis, Ränder). */
-export const KACHEL_LEISTE_PX = 118;
+const KACHEL_LEISTE_PX = 118;
 /** Unter dieser Kachelhöhe passt Kopf + Eingabezeile nicht mehr neben den Verlauf — dann falten. */
-export const KACHEL_KOMPAKT_PX = 260;
+const KACHEL_KOMPAKT_PX = 260;
 
 export function steuerungFaltet(layout: Layout, fensterHoehe: number): boolean {
   const reihen = REIHEN[layout];
