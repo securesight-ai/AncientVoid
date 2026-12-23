@@ -18,6 +18,7 @@ import { ApprovalQueuePane } from "../features/approvals/presentation/ApprovalQu
 import { StatusPage } from "../features/status/presentation/StatusPage.tsx";
 import { SettingsPage } from "../features/settings/presentation/SettingsPage.tsx";
 import { AccessSettings } from "../features/access/presentation/AccessSettings.tsx";
+import { AppsSettings } from "../features/apps/presentation/AppsSettings.tsx";
 import { FleetSettings } from "../features/fleet/presentation/FleetSettings.tsx";
 import { KnowledgeSettings } from "../features/knowledge/presentation/KnowledgeSettings.tsx";
 import { TeamPairingSettings } from "../features/team/presentation/TeamPairingSettings.tsx";
@@ -249,6 +250,7 @@ export function App({
           knowledge={<KnowledgeSettings />}
           teamPairing={<TeamPairingSettings />}
           pcDesktop={<DesktopPage />}
+          apps={<AppsSettings />}
         />
       )}
 

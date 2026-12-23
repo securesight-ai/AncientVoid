@@ -463,3 +463,7 @@ Popout windows: session, graph, file or vault as their own window; targets survi
 ### feature:workspace
 
 Archive, approvals, budget, composer flows. Spec: [workspace.spec.ts](../../e2e/specs/workspace.spec.ts)
+
+### feature:apps
+
+Apps as pages and own windows: a device-local list of entries (external link, embedded, Obsidian) with its settings under Settings → Apps. Spec: [apps-settings.spec.ts](../../e2e/specs/apps-settings.spec.ts)

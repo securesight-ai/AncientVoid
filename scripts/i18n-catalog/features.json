@@ -207,6 +207,321 @@
       "en": "Mode {mode}: readable by others"
     },
     {
+      "key": "apps.add",
+      "de": "Hinzufügen",
+      "en": "Add"
+    },
+    {
+      "key": "apps.cancel",
+      "de": "Abbrechen",
+      "en": "Cancel"
+    },
+    {
+      "key": "apps.change",
+      "de": "Ändern",
+      "en": "Edit"
+    },
+    {
+      "key": "apps.defect",
+      "de": "Eintrag {index} ist beschädigt ({reason}) und wird übersprungen.",
+      "en": "Entry {index} is damaged ({reason}) and is skipped."
+    },
+    {
+      "key": "apps.defect_duplicate",
+      "de": "doppelte Kennung",
+      "en": "duplicate identifier"
+    },
+    {
+      "key": "apps.defect_field",
+      "de": "Felder",
+      "en": "fields"
+    },
+    {
+      "key": "apps.defect_icon",
+      "de": "Symbol",
+      "en": "icon"
+    },
+    {
+      "key": "apps.defect_id",
+      "de": "Kennung",
+      "en": "identifier"
+    },
+    {
+      "key": "apps.defect_kind",
+      "de": "Art",
+      "en": "kind"
+    },
+    {
+      "key": "apps.defect_name",
+      "de": "Name",
+      "en": "name"
+    },
+    {
+      "key": "apps.defect_template",
+      "de": "Vorlage",
+      "en": "template"
+    },
+    {
+      "key": "apps.defect_url",
+      "de": "Ziel",
+      "en": "target"
+    },
+    {
+      "key": "apps.defect_vault",
+      "de": "Vault",
+      "en": "vault"
+    },
+    {
+      "key": "apps.defects_remove",
+      "de": "Beschädigte Einträge entfernen",
+      "en": "Remove damaged entries"
+    },
+    {
+      "key": "apps.embed_grant_invalid",
+      "de": "Die Freigabe zum Einbetten hat ungültige Einträge: {entries}",
+      "en": "The embedding allow-list has invalid entries: {entries}"
+    },
+    {
+      "key": "apps.embed_not_granted",
+      "de": "Einbetten ist nicht freigegeben. Apps lassen sich dann nur als externer Link eintragen.",
+      "en": "Embedding is not enabled. Apps can then only be added as an external link."
+    },
+    {
+      "key": "apps.empty",
+      "de": "Noch keine Apps.",
+      "en": "No apps yet."
+    },
+    {
+      "key": "apps.error_icon",
+      "de": "Wähle ein Symbol.",
+      "en": "Choose an icon."
+    },
+    {
+      "key": "apps.error_incomplete",
+      "de": "Der Eintrag ist unvollständig und wurde nicht gespeichert.",
+      "en": "The entry is incomplete and was not saved."
+    },
+    {
+      "key": "apps.error_invalid_list",
+      "de": "Die App-Liste ist beschädigt und wird nicht gelesen.",
+      "en": "The app list is damaged and is not read."
+    },
+    {
+      "key": "apps.error_name",
+      "de": "Der Name braucht 1 bis 64 Zeichen.",
+      "en": "The name needs 1 to 64 characters."
+    },
+    {
+      "key": "apps.error_unavailable",
+      "de": "Der Browserspeicher ist nicht verfügbar. Apps lassen sich hier nicht speichern.",
+      "en": "Browser storage is not available. Apps cannot be saved here."
+    },
+    {
+      "key": "apps.error_unsupported",
+      "de": "Die App-Liste stammt von einer neueren Version und bleibt unverändert.",
+      "en": "The app list comes from a newer version and stays untouched."
+    },
+    {
+      "key": "apps.error_write",
+      "de": "Die Apps konnten nicht gespeichert werden. Der zuletzt gespeicherte Stand bleibt.",
+      "en": "The apps could not be saved. The last saved state remains."
+    },
+    {
+      "key": "apps.form_add",
+      "de": "App hinzufügen",
+      "en": "Add app"
+    },
+    {
+      "key": "apps.form_change",
+      "de": "App ändern",
+      "en": "Edit app"
+    },
+    {
+      "key": "apps.hidden",
+      "de": "ausgeblendet",
+      "en": "hidden"
+    },
+    {
+      "key": "apps.icon",
+      "de": "Symbol",
+      "en": "Icon"
+    },
+    {
+      "key": "apps.intro",
+      "de": "Einträge gelten für diesen Browser. Entfernen löscht nur die Verknüpfung.",
+      "en": "Entries apply to this browser. Removing deletes only the link."
+    },
+    {
+      "key": "apps.move_down",
+      "de": "{name} nach unten",
+      "en": "Move {name} down"
+    },
+    {
+      "key": "apps.move_up",
+      "de": "{name} nach oben",
+      "en": "Move {name} up"
+    },
+    {
+      "key": "apps.name",
+      "de": "Name",
+      "en": "Name"
+    },
+    {
+      "key": "apps.notice_icon",
+      "de": "Eintrag {index}: Symbol unbekannt und ersetzt.",
+      "en": "Entry {index}: icon unknown and replaced."
+    },
+    {
+      "key": "apps.opens_as",
+      "de": "Öffnungsart",
+      "en": "Opens as"
+    },
+    {
+      "key": "apps.opens_device",
+      "de": "App auf diesem Gerät",
+      "en": "App on this device"
+    },
+    {
+      "key": "apps.opens_embed",
+      "de": "Hier eingebettet",
+      "en": "Embedded here"
+    },
+    {
+      "key": "apps.opens_external",
+      "de": "Extern",
+      "en": "Externally"
+    },
+    {
+      "key": "apps.opens_external_hint",
+      "de": "Extern geöffnet hat die App einen eigenen Browserspeicher: eine andere Zeichnung als eingebettet.",
+      "en": "Opened externally the app has its own browser storage: a different drawing than embedded."
+    },
+    {
+      "key": "apps.problem_control",
+      "de": "Die Adresse enthält Steuerzeichen.",
+      "en": "The address contains control characters."
+    },
+    {
+      "key": "apps.problem_fragment",
+      "de": "Eingebettet öffnet nur die Adresse ohne Anker.",
+      "en": "Embedded opens the address without a fragment only."
+    },
+    {
+      "key": "apps.problem_host",
+      "de": "Das ist keine Adresse.",
+      "en": "This is not an address."
+    },
+    {
+      "key": "apps.problem_hub",
+      "de": "AncientVoid selbst lässt sich nicht einbetten.",
+      "en": "AncientVoid itself cannot be embedded."
+    },
+    {
+      "key": "apps.problem_not_allowed",
+      "de": "Diese Ursprung ist nicht zum Einbetten freigegeben.",
+      "en": "This origin is not enabled for embedding."
+    },
+    {
+      "key": "apps.problem_path",
+      "de": "Eingebettet öffnet nur die Ursprungsadresse mit `/`.",
+      "en": "Embedded opens the origin address with `/` only."
+    },
+    {
+      "key": "apps.problem_query",
+      "de": "Eingebettet öffnet nur die Adresse ohne Query.",
+      "en": "Embedded opens the address without a query only."
+    },
+    {
+      "key": "apps.problem_scheme",
+      "de": "Nur HTTPS-Adressen.",
+      "en": "HTTPS addresses only."
+    },
+    {
+      "key": "apps.problem_userinfo",
+      "de": "Keine Zugangsdaten in der Adresse.",
+      "en": "No credentials in the address."
+    },
+    {
+      "key": "apps.remove",
+      "de": "Entfernen",
+      "en": "Remove"
+    },
+    {
+      "key": "apps.remove_running_body",
+      "de": "{name} hat gerade einen offenen Editor. Entfernen lässt den Editor offen, beendet aber seine Verknüpfung.",
+      "en": "{name} has an open editor right now. Removing keeps the editor open but ends its link."
+    },
+    {
+      "key": "apps.remove_running_title",
+      "de": "App ist offen",
+      "en": "App is open"
+    },
+    {
+      "key": "apps.replace_running_body",
+      "de": "{name} hat gerade einen offenen Editor. Nach dem Wechsel öffnet ein Klick das neue Ziel; der offene Editor verliert seine Verknüpfung.",
+      "en": "{name} has an open editor right now. After the change a click opens the new target; the open editor loses its link."
+    },
+    {
+      "key": "apps.replace_running_title",
+      "de": "Das Ziel wechselt bei offenem Editor",
+      "en": "The target changes with an open editor"
+    },
+    {
+      "key": "apps.reset",
+      "de": "Zurücksetzen",
+      "en": "Reset"
+    },
+    {
+      "key": "apps.save",
+      "de": "Speichern",
+      "en": "Save"
+    },
+    {
+      "key": "apps.show",
+      "de": "{name} anzeigen",
+      "en": "Show {name}"
+    },
+    {
+      "key": "apps.target",
+      "de": "Ziel",
+      "en": "Target"
+    },
+    {
+      "key": "apps.target_hint",
+      "de": "HTTPS-Adresse",
+      "en": "HTTPS address"
+    },
+    {
+      "key": "apps.target_hint_embed",
+      "de": "Ursprung deiner Excalidraw-Instanz, nur mit `/`",
+      "en": "Origin of your Excalidraw instance, with `/` only"
+    },
+    {
+      "key": "apps.template",
+      "de": "Vorlage",
+      "en": "Template"
+    },
+    {
+      "key": "apps.template_excalidraw",
+      "de": "Excalidraw (hier eingebettet)",
+      "en": "Excalidraw (embedded here)"
+    },
+    {
+      "key": "apps.template_weblink",
+      "de": "Weblink (öffnet extern)",
+      "en": "Web link (opens externally)"
+    },
+    {
+      "key": "apps.title",
+      "de": "Apps",
+      "en": "Apps"
+    },
+    {
+      "key": "apps.try",
+      "de": "Ausprobieren",
+      "en": "Try"
+    },
+    {
       "key": "app.ancientvoid",
       "match": "AncientVoid",
       "de": "AncientVoid",

@@ -17,6 +17,7 @@ import { wireApprovalsFeature } from "./wire-approvals.ts";
 import { wireCodeFeature } from "./wire-code.ts";
 import { wireCommandsFeature } from "./wire-commands.ts";
 import { wireNyxFeature } from "./wire-nyx.ts";
+import { wireAppsFeature } from "./wire-apps.ts";
 import { wireSkillSuggestions } from "./wire-skill-suggestions.ts";
 import { createSessionFeature } from "../features/session/index.ts";
 import type {
@@ -303,6 +304,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     statusNotes: session.statusNotes,
   }));
   wirePageFeatures(use);
+  use(wireAppsFeature());
   use(wireAutomationsFeature({ getHubStatus: hub.getHubStatus, subscribeHubStatus: hub.subscribeHubStatus }));
   use(wireNewSessionFeature({
     takeHandOver: session.frame.device.takeHandOver,
