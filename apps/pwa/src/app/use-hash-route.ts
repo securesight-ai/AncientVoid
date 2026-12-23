@@ -7,7 +7,7 @@ import { openWorkspaceContent } from "./workspace/open-content.ts";
 /** Ansicht der App: Seite (Liste) oder Sitzung (Tail). `S` ist der Sitzungstyp, den die
  * Hub-API liefert — die Route selbst liest von ihr nur die Id. */
 export type RouteState<S extends { id: string } = { id: string }> =
-  { view: "list"; page: Page; vaultFile?: string; vaultTab?: "wissen"; statTab?: "hosts" | "metriken" | "inferenz" | "evaluation"; missing?: { sessionId: string; reason: SessionLoadFailure } } | { view: "tail"; session: S; code?: CodeTarget; tab?: TailTab; file?: string; seq?: number; browser?: true };
+  { view: "list"; page: Page; vaultFile?: string; vaultTab?: "wissen"; statTab?: "hosts" | "metriken" | "inferenz" | "evaluation"; missing?: { sessionId: string; reason: SessionLoadFailure } } | { view: "tail"; session: S; code?: CodeTarget; tab?: TailTab; file?: string; seq?: number; browser?: true } | { view: "app"; appId: string };
 
 /** Adresse → Ansicht: `hashchange` (und einmalig nach dem Token-Gate) setzt die Ansicht,
  * ein Anhang-Deep-Link liegt über der Seite davor (Navigations-Historie). */
@@ -27,7 +27,7 @@ export function useHashRoute<S extends { id: string }>(deps: {
   const letzterHash = useRef("#/");
   // Route-Referenz für den hashchange-Handler (der laeuft aus einem Effekt
   // mit [ready]-Deps und wuerde sonst einen veralteten Stand sehen).
-  const routeRef = useRef<{ view: "list"; page: Page } | { view: "tail"; sessionId: string } | null>(null);
+  const routeRef = useRef<{ view: "list"; page: Page } | { view: "tail"; sessionId: string } | { view: "app"; appId: string } | null>(null);
 
   useEffect(() => {
     if (!ready) return;
@@ -62,9 +62,9 @@ export function useHashRoute<S extends { id: string }>(deps: {
       // Navigations-Historie: der Wechsel in eine andere Ansicht (Session
       // ueber Seite, Seite ueber Session, Session ueber Session) merkt die
       // zuvor sichtbare — Zurueck-Knopf und Kachel-Schließen stellen sie wieder her.
-      const newKey = parsed.view === "list" ? `page:${parsed.page}` : parsed.view === "tail" ? `tail:${parsed.sessionId}` : parsed.view;
+      const newKey = parsed.view === "list" ? `page:${parsed.page}` : parsed.view === "tail" ? `tail:${parsed.sessionId}` : parsed.view === "app" ? `app:${parsed.appId}` : parsed.view;
       const prev = routeRef.current;
-      const prevKey = prev === null ? null : prev.view === "list" ? `page:${prev.page}` : `tail:${prev.sessionId}`;
+      const prevKey = prev === null ? null : prev.view === "list" ? `page:${prev.page}` : prev.view === "app" ? `app:${prev.appId}` : `tail:${prev.sessionId}`;
       if (navigated && peekView() === (location.hash || "#/")) popView();
       else if (prevKey !== newKey) rememberView(letzterHash.current || "#/");
       letzterHash.current = location.hash || "#/";
@@ -84,6 +84,11 @@ export function useHashRoute<S extends { id: string }>(deps: {
         // öffnet sie das Raster als Karte (Handy: bestandsicherer Fallback auf die Übersicht).
         setRoute({ view: "list", page: "dashboard" });
         openWorkspaceContent({ sessionId: "", content: { kind: "file", target: `project=${encodeURIComponent(parsed.projectPath)}`, path: parsed.file }, ...(parsed.hostId ? { hostId: parsed.hostId } : {}) });
+        return;
+      }
+      if (parsed.view === "app") {
+        // EPIC-P115: die App-Seite ist eine Ansicht für sich; am PC macht useRouteTile die Karte dafür.
+        setRoute({ view: "app", appId: parsed.appId });
         return;
       }
       if (parsed.view !== "tail") {
@@ -109,7 +114,7 @@ export function useHashRoute<S extends { id: string }>(deps: {
   }, [ready]);
   // Route-Referenz für den hashchange-Handler aktuell halten (siehe oben).
   useEffect(() => {
-    routeRef.current = route.view === "list" ? { view: "list", page: route.page } : { view: "tail", sessionId: route.session.id };
+    routeRef.current = route.view === "list" ? { view: "list", page: route.page } : route.view === "app" ? { view: "app", appId: route.appId } : { view: "tail", sessionId: route.session.id };
   }, [route]);
 
   return { route, setRoute, attachmentView, letzterHash };

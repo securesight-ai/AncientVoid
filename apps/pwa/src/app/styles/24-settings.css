@@ -510,6 +510,30 @@
   margin-top: 6px;
 }
 
+/* EPIC-P115: App-Zeile — Name und Öffnungsart links, Schalter rechts, die Tasten darunter über die
+   volle Breite. In der Steuerungsspalte brachen vier Tasten am Handy dreizeilig um. */
+.apps-row {
+  grid-template-areas:
+    "label control"
+    "actions actions";
+}
+
+.apps-row > .setting-label {
+  grid-area: label;
+}
+
+.apps-row > .setting-control {
+  grid-area: control;
+}
+
+.apps-actions {
+  grid-area: actions;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: var(--space-2);
+}
+
 /* Die beiden Ausrichtungs-Knöpfe gehören in eine Zeile — auf 390 px sonst drei
    Absätze untereinander. */
 .install-status .settings-row-actions {

@@ -14,6 +14,11 @@ export function useRouteTile(deps: { latest: WorkspaceLive; wide: boolean; route
     if (!wide) return;
     const current = latest.current.ws;
     let ref: TileRef;
+    if (route.view === "app") {
+      // EPIC-P115: die App-Seite füllt wie eine Werkzeugseite eine Karte; die Kennung ist ihr Ziel.
+      latest.current.changeWorkspace(openInNewTile(current, { sessionId: "", content: { kind: "app", appId: route.appId } }));
+      return;
+    }
     if (route.view === "tail") {
       // EPIC-P119 T119.6: `#/sessions/<id>/browser` öffnet den Arbeitsplatz als Kachel (Menüeintrag entfällt).
       if (route.browser) {

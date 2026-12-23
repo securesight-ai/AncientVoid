@@ -62,6 +62,17 @@ export function vaultKnowledgeHash(): string {
   return "#/notizen/wissen";
 }
 
+/** EPIC-P115: Kennung einer App in der Adresse. Nur eine UUID ist eine App-Seite. */
+const APP_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export function isAppId(value: unknown): value is string {
+  return typeof value === "string" && APP_ID.test(value);
+}
+
+/** EPIC-P115: eine App als Seite — `#/apps/<uuid>`. In der Adresse steht nur die Kennung, nie das Ziel. */
+export function appHash(appId: string): string {
+  return `#/apps/${appId}`;
+}
+
 
 /** Tabs, die eine eigene Hash-Route haben (EPIC-P48 / ADR-0071 / ADR-0138) — `datei` trägt den Pfad in `file`. */
 export type TailTab = "graph" | "git" | "datei" | "forge";
@@ -123,7 +134,9 @@ export type AppRoute =
   | { view: "attachment"; attachmentId: string }
   | { view: "devices" }
   | { view: "filetree" }
-  | { view: "projectfile"; projectPath: string; file: string; hostId?: string };
+  | { view: "projectfile"; projectPath: string; file: string; hostId?: string }
+  /** EPIC-P115: eine App als Seite; `appId` ist immer eine Kennung, nie ein Ziel. */
+  | { view: "app"; appId: string };
 
 function codeTarget(raw: string | undefined): CodeTarget | undefined {
   if (!raw) return undefined;
@@ -148,6 +161,10 @@ export function parseAppHash(hash: string): AppRoute {
   if (projFileHost) return { view: "projectfile", hostId: decodeURIComponent(projFileHost[1]), projectPath: decodeURIComponent(projFileHost[2]), file: fileTarget(projFileHost[3])! };
   const projFile = /^#\/datei\/projekt\/([^/?#]+)\/(.+)$/.exec(hash);
   if (projFile) return { view: "projectfile", projectPath: decodeURIComponent(projFile[1]), file: fileTarget(projFile[2])! };
+  // EPIC-P115: App-Seite `#/apps/<uuid>`, vor dem Slug-Match. Alles andere unter `#/apps/` ist keine
+  // Kennung und fällt unten auf die Übersicht — ein Ziel in der Adresse löst damit nichts aus.
+  const app = /^#\/apps\/([^/?#]+)\/?$/.exec(hash);
+  if (app?.[1] && isAppId(app[1])) return { view: "app", appId: app[1] };
   // EPIC-P104 (ADR-0147): Reiter des Medien-Hubs — `#/medien/player` und Kollegen,
   // vor dem Slug-Match prüfen (Pfad-Segmente, wie bei #/statistik).
   const mediaTab = /^#\/medien\/([a-z0-9-]+)\/?$/.exec(hash);

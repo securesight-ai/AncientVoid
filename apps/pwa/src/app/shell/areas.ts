@@ -1,7 +1,8 @@
 import type { ListPage } from "../route.ts";
 
-/** Sessions sind eine gruppierte Ansicht des Dashboards. Konto bleibt separat. */
-export const AREAS = ["start", "sessions", "agents", "knowledge", "system"] as const;
+/** Sessions sind eine gruppierte Ansicht des Dashboards. Konto bleibt separat. Apps (EPIC-P115) sind der
+ *  letzte Bereich: Seine Einträge kommen aus der Geräteliste, nicht aus dem Katalog, daher ohne Seite hier. */
+export const AREAS = ["start", "sessions", "agents", "knowledge", "system", "apps"] as const;
 export type Area = typeof AREAS[number] | "account";
 type Destination = Exclude<ListPage, "new" | "approvals">;
 

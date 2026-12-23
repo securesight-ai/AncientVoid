@@ -29,6 +29,7 @@ export function SettingsPage({
   knowledge,
   teamPairing,
   pcDesktop,
+  apps,
 }: {
   onSwitchToken: () => void;
   /** Access aus app/ injiziert (kein Feature→Feature-Import, T112.72). */
@@ -41,6 +42,8 @@ export function SettingsPage({
   teamPairing: ComponentChildren;
   /** Desktop-UI aus app/ injiziert (kein Feature→Feature-Import, T112.64). */
   pcDesktop: ComponentChildren;
+  /** Apps aus app/ injiziert (kein Feature→Feature-Import, EPIC-P115). */
+  apps: ComponentChildren;
 }) {
   return (
     <div class="settings-page">
@@ -68,6 +71,7 @@ export function SettingsPage({
           <InferenceSettings />
           <PromptEnhancerSettings />
           <SecuritySettings onSwitchToken={onSwitchToken} />
+          {apps}
         </div>
       </div>
     </div>

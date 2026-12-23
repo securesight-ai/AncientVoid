@@ -11,7 +11,14 @@ Bild-Darstellung selbst ist durch `apps/pwa/test/shared/markdown.test.ts` (Unit)
 steht bewusst nicht als `inventar`-Zeile hier — dieser Nachweis nimmt nur E2E-Specs an (siehe
 „Bekannte Lücken“).
 
-**Stand:** 2026-12-03 (P43-Basis, P43.5-Abschluss integriert; S27/S29 nach Nutzerentscheidung vom 21.11.2026 entfallen — „nehmen zu viel Platz weg und lenken ab“; S79 kehrt am selben Tag als Ablage-Sprachnachricht zurück; G79 ergänzt (EPIC-P61 T61.10); G80 ergänzt (EPIC-P75); G81 ergänzt (EPIC-P80); S83/G82 ergänzt (EPIC-P90); S84/S85 ergänzt (Nutzerwunsch 28.11.2026 — Kopf kürzen/ausklappen, Eingabe leeren); S82 um Link-Policy/Visualizer-Registry (EPIC-P85) ergänzt; S88 ergänzt (Nutzerwunsch 2026-12-03 — Dateipfade im Chat klickbar, Antwort klappt nicht ungerendert auf)) · **Zweck:** Leitplanke E10 — beim Umbau der Oberfläche
+**Prüfung 2026-12-23:** Drift-Review (101 von 100 Commits in `apps/pwa/src/`, gezählt auf dem Merge-Stand von
+#1711). Seit der letzten Berührung: der Umbau aus EPIC-P112 (T112.145–T112.147: Port-Typen und Hooks, ohne
+Funktionsänderung), „Mehr“ ohne Sessions-Knopf (Nutzerentscheid 21.12.2026; keine Zeile betroffen), Kosten statt
+Kontingent in der Statuszeile, EPIC-P122 (Auswahlen über dem Eingabefeld), BUG-0443 (Bild im Chat) und
+EPIC-P115 T115.2–T115.4 (Apps). Neu: G88–G90 und S93. Geändert: S20 und S88. Zwei Nachweise ohne E2E stehen
+unten unter „Bekannte Lücken“.
+
+**Stand:** 2026-12-23 (P43-Basis, P43.5-Abschluss integriert; S27/S29 nach Nutzerentscheidung vom 21.11.2026 entfallen — „nehmen zu viel Platz weg und lenken ab“; S79 kehrt am selben Tag als Ablage-Sprachnachricht zurück; G79 ergänzt (EPIC-P61 T61.10); G80 ergänzt (EPIC-P75); G81 ergänzt (EPIC-P80); S83/G82 ergänzt (EPIC-P90); S84/S85 ergänzt (Nutzerwunsch 28.11.2026 — Kopf kürzen/ausklappen, Eingabe leeren); S82 um Link-Policy/Visualizer-Registry (EPIC-P85) ergänzt; S88 ergänzt (Nutzerwunsch 2026-12-03 — Dateipfade im Chat klickbar, Antwort klappt nicht ungerendert auf); G88–G90 ergänzt (EPIC-P115 T115.2–T115.4); S93 ergänzt (EPIC-P122); S20 um die Kostenanzeige, S88 um Bilder im Chat (BUG-0443) ergänzt) · **Zweck:** Leitplanke E10 — beim Umbau der Oberfläche
 geht keine Funktion verloren. · **Gate:** [`e2e/specs/funktionsinventar.spec.ts`](../e2e/specs/funktionsinventar.spec.ts)
 
 Jede Zeile ist eine Funktion, die ein Mensch in der PWA erreichen kann. Die letzte Spalte
@@ -129,6 +136,9 @@ Werkzeugseiten füllen die Detailspalte.
 | G85 | Analyse: Fähigkeits-Chips der Medien-Analyse (Transkript, Zusammenfassung …) — seit #775 eine eigene Seite neben dem Medien-Hub, der die Registry-Reiter führt | Dock „Mehr“ → „Analyse“; PC: Leiste | EPIC-P104 / ADR-0147 | inventar |
 | G86 | Sitzungsregeln: Wortlaut und Schalter des Betreibers lesen; Fortschrittsdatei je Projekt führen (Dateiname, ein/aus; ein ungültiger Name bleibt im Gerät) | Einstellungen → Sitzungsregeln | EPIC-P114 / ADR-0153 | spec:session-rules-settings.spec.ts |
 | G87 | Skill-Vorschlag je Projekt: wiederkehrende Befehlsfolge mit Häufigkeit und Sessions in der Projektkarte; Ansehen, Anlegen (öffnet Neue Session mit vorbereitetem Auftrag, schreibt keine Datei), Nicht mehr vorschlagen; höchstens eine neue Karte je Projekt und Tag | Übersicht → Projekte → Karte im Projekt | EPIC-P114 | spec:skill-suggestions.spec.ts |
+| G88 | Einstellungen: Apps — Eintrag anlegen (Weblink oder eingebettetes Excalidraw), ändern, ordnen, ausblenden, entfernen; die Liste gilt für diesen Browser, beschädigte Einträge werden gemeldet; Einbetten nur für beim Bau freigegebene Ursprünge, nie in den Hub; ist die App gerade offen, fragen Entfernen und Zielwechsel nach | Dock „Mehr“ → „Einstellungen“ → „Apps“; PC: Leiste | EPIC-P115 T115.2, T115.4 | spec:apps-settings.spec.ts, apps-window.spec.ts |
+| G89 | Apps öffnen: Bereich „Apps“ im Menü aus der Geräteliste (am PC in der Leiste, am Handy im Blatt „Mehr“; ohne sichtbare Apps gibt es ihn nicht); Seite `#/apps/<uuid>` trägt Eingebettete im Rahmen (die Seite erfährt die Adresse von AncientVoid nicht), Weblinks öffnen erst nach dem Klick; verweigert die Seite den Rahmen oder ist das Ziel nicht freigegeben, lädt nichts und „Extern öffnen“ ist sofort da; ein Ziel in der Adresse öffnet keine Seite | Dock „Mehr“ → „Apps“ → Eintrag; PC: Leiste „Apps“ | EPIC-P115 T115.3 | spec:apps-embed.spec.ts |
+| G90 | Eingebettete App im eigenen Fenster (nur PC): die Quelle — Karte oder Seite — bleibt und fragt; „Hier weiter, Fenster schließen“ liest den Stand neu ein, „Im Fenster weiter, diese Ansicht schließen“ gibt die Quelle frei; ein zweiter Klick holt das offene Fenster nach vorn, ein blockiertes Fenster wird gemeldet; am Handy ist jede App-Seite ihr eigenes Fenster mit Namen im Wechsler, der Knopf öffnet die App in einem neuen Tab | Kopf der App-Seite → „In eigenes Fenster öffnen“ | EPIC-P115 T115.4 | spec:apps-window.spec.ts |
 
 ## Session
 
@@ -157,7 +167,7 @@ Zusätzliche Chat-Regressionen (angehefteter Auftrag, große Denktexte und Werkz
 | S15 | Archivieren/Zurückholen | „⋯“ → „Archivieren“ | — | inventar |
 | S16 | Löschen | „⋯“ → „Löschen“ | — | inventar |
 | S19 | Kopf: Projekt, Adapter, Modell, Host, Zustand, Arbeitsort, Verbindung | immer sichtbar | T43.2/T43.4 | inventar |
-| S20 | Tokens, Kontext, Kontingent, Kontextleiste | Statuszeile unter dem Kopf: „erzeugt“ und „verarbeitet“ stehen getrennt da (ADR-0084, BUG-0184); Restkontingent nach Antippen des Titels, Kontingent und Fenster auch im Bericht | T43.4 | inventar |
+| S20 | Tokens, Kontext, Kontingent, Kontextleiste | Statuszeile unter dem Kopf: „erzeugt“ und „verarbeitet“ stehen getrennt da (ADR-0084, BUG-0184); Restkontingent nach Antippen des Titels, Kontingent und Fenster auch im Bericht; ohne Kontingent die geschätzten Sitzungskosten (`≈ 0,04 $`, Tooltip mit Detail) — nur, wenn der Adapter eine Preisliste hat | T43.4; Kostenanzeige 22.12.2026 | inventar |
 | S21 | Antworten und Senden | Composer | T43.4 | inventar |
 | S22 | Anhang | Composer → Büroklammer | T43.4 | inventar |
 | S23 | Eingabe maximieren | Composer → „⤢“ | T43.4 | inventar |
@@ -224,10 +234,11 @@ Zusätzliche Chat-Regressionen (angehefteter Auftrag, große Denktexte und Werkz
 | S85 | Eingabe mit einem Tipp leeren, statt den Text von Hand zu löschen; die Taste taucht erst mit Inhalt auf | Composer → „×“ (zwischen Ablage und Maximieren) | Nutzerwunsch 28.11.2026 | spec:qol.spec.ts |
 | S86 | Was ein Agent im Zug neu erzeugt (kein Programmtext), steht als Karte unter der Antwort — Tipp öffnet den Betrachter, Knopf lädt herunter; was er ausdrücklich nennt, wird als Snapshot gesichert und überlebt den Arbeitsordner | Chat: Karte unter der Antwort → Öffnen/Herunterladen/Sichern; Link auf relatives Ziel der eigenen Session | EPIC-P92 / ADR-0130 | spec:ergebnisse-im-chat.spec.ts |
 | S87 | Anhänge und Arbeitsordner-Dateien teilen sich einen Betrachter — dieselben Formate, mit Download; ein hochgeladenes PDF oder Dokument öffnet ihn mit Download-Knopf | Chat-Chip oder Ergebnis-Karte → Betrachter → „herunterladen“ | EPIC-P92 / ADR-0058 | spec:anhang-betrachter.spec.ts |
-| S88 | Dateien, die eine Antwort nur nennt (relativer Pfad, nackt oder in Backticks, auch mit `:Zeile`), sind klickbar und öffnen den Datei-Tab; die Antwort selbst klappt dabei nicht noch einmal ungerendert auf | Chat: Pfad in der Antwort antippen | Nutzerwunsch 2026-12-03 | spec:dateipfade-im-chat.spec.ts |
+| S88 | Dateien, die eine Antwort nur nennt (relativer Pfad, nackt oder in Backticks, auch mit `:Zeile`), sind klickbar und öffnen den Datei-Tab; die Antwort selbst klappt dabei nicht noch einmal ungerendert auf; ein Bild `![Alt](pfad)` in der Antwort steht als Bild im Chat (die Bytes kommen über die Session, nicht als direkter Abruf), was die Session nicht hergibt, wird zum Dateilink statt zu einem rohen 404 | Chat: Pfad in der Antwort antippen | Nutzerwunsch 2026-12-03, BUG-0443 | spec:dateipfade-im-chat.spec.ts |
 | S89 | Hier weiterarbeiten: die Führung an eine neue oder eine verknüpfte Session abgeben und in sie zurückkehren; die Session zeigt, ob sie führt, wechselt, abgegeben hat oder der Status unklar ist; offline letzter Stand mit Zeitstempel und Versand gesperrt | Kartenmenü ⋯ → „Hier weiterarbeiten…“; Führung im Kopf der Session | EPIC-P117 T117.15 | spec:session-continuation.spec.ts |
 | S90 | Zweitmeinung anfordern: Taste an einer Antwort und in der Diff-Leiste; die Vorschau zeigt, was gesendet wird; die Karte trägt Zustand, Herkunft, Abbruch und Ergebnis (fremde Daten); offline letzter Stand mit Zeitstempel und Versand gesperrt | Chat: Taste „Zweitmeinung anfragen“ unter einer Antwort · Reiter Änderungen: Leiste | EPIC-P117 T117.12 (ADR-0155) | spec:second-opinion.spec.ts |
 | S92 | Nebenstatus neben „bereit“: Background Task, Sub-Agents und Cron mit eigener Farbe, Form und Wort; ab zwei Stories einklappbare Sektion „Nebenläufe“ | Session-Karte, Session-Kopf (Sektion darunter) | P100 | spec:session-side-status.spec.ts |
+| S93 | Über dem Eingabefeld in einer Zeile (auch am PC): Modus, Modell, Effort-Stufe, Einmalwahl und Verlauf; Modellversion und Effort-Stufe gehören zur Session, eine Stufe, die das Modell nicht kennt, startet nichts | über dem Composer | EPIC-P122 / ADR-0158 | spec:composer-kopfzeile.spec.ts, modus-modell.spec.ts |
 
 ## PC-Arbeitsfläche
 
@@ -276,7 +287,8 @@ Aufgabe sie belegt; „kein Nachweis“ zählt nie als Pass.
 | „Alle N zeigen“ in „Zuletzt“ (ab 16 Sessions) | kein Test | T43.3 |
 | Kontextleiste: Schimmer und Schwellen | Unit-Test `run-stats.test.ts`, kein E2E | T43.4 |
 | Echtes Handy (Pixel), echtes Tablet | nur Emulation; `npm run test:phone` braucht das Gerät | T43.9 |
-| Bild in einer Chat-Antwort (BUG-0443) | Unit-Test `apps/pwa/test/shared/markdown.test.ts`, kein E2E | T43.4 |
+| Geschätzte Kosten statt Kontingent in der Statuszeile (22.12.2026) | Preisrechnung und Anzeigetext nur im Unit-Test; `chat-zuege.spec.ts` belegt nur das Schweigen ohne Preisliste | noch keine |
+| Bild im Chat als Bild (BUG-0443) | nur `markdown.test.ts`, kein E2E | noch keine |
 
 ## Vorher-Bilder
 

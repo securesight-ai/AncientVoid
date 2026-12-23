@@ -2,8 +2,8 @@ import { expect, test } from "vitest";
 import { AREAS, pagesOf } from "../../../src/app/shell/areas.ts";
 import { parseSidebar } from "../../../src/app/shell/sidebar.ts";
 
-test("fünf Bereiche in fester Folge, jedes Ziel genau einmal, Konto separat", () => {
-  expect(AREAS).toEqual(["start", "sessions", "agents", "knowledge", "system"]);
+test("sechs Bereiche in fester Folge, jedes Katalogziel genau einmal, Konto separat", () => {
+  expect(AREAS).toEqual(["start", "sessions", "agents", "knowledge", "system", "apps"]);
   const ids = [...AREAS.flatMap(pagesOf), ...pagesOf("account")];
   expect(ids.sort()).toEqual([
     "dashboard", "swarms", "fabric", "automationen", "media", "analyse", "vault", "mockups",
@@ -11,6 +11,8 @@ test("fünf Bereiche in fester Folge, jedes Ziel genau einmal, Konto separat", (
   ].sort());
   expect(pagesOf("agents")).toEqual(["swarms", "fabric", "automationen"]);
   expect(pagesOf("account")).toEqual(["settings"]);
+  // EPIC-P115: Apps sind kein Katalog — ihre Einträge kommen aus der Geräteliste, nicht aus SIDEBAR_ENTRIES.
+  expect(pagesOf("apps")).toEqual([]);
 });
 
 test("alte oder doppelte Schalter bleiben aus der Seitenliste", () => {

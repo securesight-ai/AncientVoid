@@ -19,6 +19,14 @@ describe("Karten-Ziele", () => {
     expect(contentHash({ sessionId: "a", content: { kind: "session", tab: "bericht" } })).toBe("#/");
     expect(contentHash({ sessionId: "a", content: { kind: "browser" } })).toBe("#/sessions/a/browser");
   });
+  it("eine App-Karte trägt nur die Kennung; ihre Adresse ist die App-Seite (EPIC-P115)", () => {
+    const appId = "3f2a9c1e-7b4d-4e6a-9f10-2c8d5b7a1e90";
+    expect(parseContent({ kind: "app", appId })).toEqual({ kind: "app", appId });
+    expect(contentHash({ sessionId: "", content: { kind: "app", appId } })).toBe(`#/apps/${appId}`);
+    // Ein Ziel statt einer Kennung wird nie eine Karte.
+    for (const raw of [{ kind: "app" }, { kind: "app", appId: "" }, { kind: "app", appId: 7 }, { kind: "app", appId: "https://draw.example.evil/" }])
+      expect(parseContent(raw)).toBeUndefined();
+  });
   it("lässt Handy und Popouts ihren Ablauf behalten; nur ein vorhandenes Grid übernimmt", () => {
     const ref = { sessionId: "a" };
     expect(openWorkspaceContent(ref)).toBe(false);

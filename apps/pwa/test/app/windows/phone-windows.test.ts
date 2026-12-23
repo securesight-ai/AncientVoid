@@ -16,6 +16,17 @@ describe("Fenster am Handy — Modell", () => {
     expect(subjectOf("#/swarms?swarm=s1")).not.toBe(subjectOf("#/swarms"));
   });
 
+  it("subjectOf: eine App-Seite ist ihr eigenes Fenster; ein Ziel in der Adresse gehört zur Übersicht (EPIC-P115)", () => {
+    const app = "#/apps/3f2a9c1e-7b4d-4e6a-9f10-2c8d5b7a1e90";
+    expect(subjectOf(app)).toBe(`app:3f2a9c1e-7b4d-4e6a-9f10-2c8d5b7a1e90`);
+    expect(subjectOf(app)).not.toBe(subjectOf("#/apps/4c9e3d81-0d5a-4b26-9f58-2e4d0c7b1f33"));
+    expect(subjectOf(app)).not.toBe(subjectOf("#/"));
+    expect(subjectOf("#/apps/https%3A%2F%2Fdraw.example.evil%2F")).toBe(subjectOf("#/"));
+    const pinned = pin(at(app), app, "w1", 1);
+    expect(pinned.windows.map((w) => w.id)).toEqual(["w1"]);
+    expect(pinned.mainHash).toBe("#/");
+  });
+
   it("pin: legt ab und macht aktiv; das Hauptfenster geht zur Übersicht zurück", () => {
     const s = pin(at("#/sessions/abc"), "#/sessions/abc", "w1", 1);
     expect(s.windows.map((w) => w.hash)).toEqual(["#/sessions/abc"]);

@@ -1,6 +1,6 @@
 # EPIC-P115 — Apps als Seiten und eigene Fenster in AncientVoid
 
-**Status:** in Umsetzung — 1 Karte umgesetzt (T115.1 Pilot, 23.12.2026); offen: T115.2–T115.6. Planungsentwurf 16.12.2026, am 20.12.2026 gegen main nachgeprüft · **Phase:** P115 · **Dauer:** geschätzt 3–5 Entwicklungstage · **Tracker:** [#1329](https://github.com/securesight-ai/AncientVoid/issues/1329).
+**Status:** in Umsetzung — 3 Karten umgesetzt (T115.1 Pilot, T115.2 Einstellungen und T115.3 Öffnen, 23.12.2026); offen: T115.4–T115.6. Planungsentwurf 16.12.2026, am 20.12.2026 gegen main nachgeprüft · **Phase:** P115 · **Dauer:** geschätzt 3–5 Entwicklungstage · **Tracker:** [#1329](https://github.com/securesight-ai/AncientVoid/issues/1329).
 **Abhängigkeit:** [P114](EPIC-P114-sitzungsregeln-skill-vorschlaege.md) abgeschlossen am 23.12.2026. Erst nach erneutem Startcheck mit T115.1 beginnen.
 
 Startcheck für die Planung (16.12.2026): Basis main #1316, offene PRs
@@ -197,7 +197,8 @@ Pfade beziehen sich auf den Planungsstand und sind vor dem Edit zu prüfen.
     ist nötig. Abweichung: Entwicklungsserver statt Produktionsbau auf
     HTTPS-Origin; das bleibt Pflichtbeleg in T115.6
     ([Bericht](../docs/2026-12-23_p115-excalidraw-pilot.md)).
-- [ ] **T115.2 Einstellungen** (K10, AC 2–3). Zuerst ungültige Einträge
+- [x] **T115.2 Einstellungen** (K10, AC 2–3). [PR #1709](https://github.com/securesight-ai/AncientVoid/pull/1709),
+  gemergt als `ecfdf7a97`. Zuerst ungültige Einträge
   und Speicherfehler in `apps/pwa/test/features/apps/` testen. Danach
   Modell, Speicheradapter und Formular unter `apps/pwa/src/features/apps/`,
   mit Frame und Verdrahtung wie im Abschnitt „Architektur und Vertrauen“.
@@ -212,7 +213,11 @@ Pfade beziehen sich auf den Planungsstand und sind vor dem Edit zu prüfen.
   `e2e/specs/apps-settings.spec.ts` mit dem ersten Fall. Die neue Gruppe
   in die `GROUPS`-Liste von `e2e/specs/settings-layout.spec.ts` eintragen.
   AC 2 zunächst im Formular prüfen, Menüprüfung in T115.3 ergänzen.
-- [ ] **T115.3 Öffnen** (K10, AC 2, 4–5). Unter `apps/pwa/src/` den
+  - Ergebnis 23.12.2026: **umgesetzt.** Geräteliste, Zielprüfung und Formular.
+    Nicht automatisch belegt in diesem PR: die Bestätigungsdialoge für laufende
+    Editoren — erreichbar erst, wenn T115.4 `isRunning` verdrahtet.
+- [x] **T115.3 Öffnen** (K10, AC 2, 4–5). [PR #1710](https://github.com/securesight-ai/AncientVoid/pull/1710),
+  gemergt als `ecca27de2`. Unter `apps/pwa/src/` den
   Bereich `apps` in `app/shell/areas.ts` anlegen und in
   `app/shell/AreaLinks.tsx`, `app/shell/Sidebar.tsx`, `app/Dock.tsx` und
   `app/route.ts` anbinden. `Sidebar.tsx` und `Dock.tsx` suchen Einträge in
@@ -224,6 +229,10 @@ Pfade beziehen sich auf den Planungsstand und sind vor dem Edit zu prüfen.
   und Port (Muster: `e2e/specs/zugaenge-hinweis.spec.ts`). Bestehende
   Menüsortierung und Notizen beibehalten. Native Vorlage erst mit T115.5
   sichtbar machen.
+  - Ergebnis 23.12.2026: **umgesetzt.** Route, sechster Bereich im Menü, App-Seite
+    mit Rahmen und externem Weg. Nicht automatisch belegt in diesem PR: das
+    Ablösen in ein eigenes Fenster und das Handy-Fenster-Subjekt (T115.4),
+    die Aktion für Obsidian-Einträge (T115.5).
 - [ ] **T115.4 Fenster** (K10, AC 1, 5–6). `app/windows/protocol.ts`,
   `windows.ts`, `PopoutShell.tsx` im selben Ordner und
   `app/use-popout-windows.ts` anschließen. In `protocol.ts` sind es vier
