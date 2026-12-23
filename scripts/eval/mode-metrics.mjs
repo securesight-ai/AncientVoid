@@ -27,6 +27,12 @@ export const CELLS = {
   },
   "swarm-glm-5.3-flash": { mode: "swarm", model: MODELS.guenstig, maxParallel: 3, baselines: ["einzel-glm-5.3-flash"] },
   "swarm-lokal": { mode: "swarm", model: MODELS.lokal, maxParallel: 2, baselines: ["einzel-lokal"], spur: "lokal" },
+  // Ohne GLM (Coding-Plan erschöpft am 23.12.2026): dieselben drei Arbeitsweisen mit dem lokalen Modell als billiger Stufe.
+  "folge-lokal-dann-deepseek": {
+    mode: "session", first: MODELS.lokal, second: MODELS.deepseek, judgeFirst: true,
+    baselines: ["einzel-deepseek-flash", "einzel-lokal"], spur: "lokal",
+  },
+  "swarm-deepseek-flash": { mode: "swarm", model: MODELS.deepseek, maxParallel: 3, baselines: ["einzel-deepseek-flash"] },
 };
 
 export const DEFAULT_CELLS = [

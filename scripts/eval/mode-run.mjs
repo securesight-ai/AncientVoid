@@ -106,7 +106,21 @@ async function copyEditable(from, to, task) {
   }
 }
 
-const release = (...directories) => Promise.all(directories.map((directory) => rm(join(directory, "node_modules"), { recursive: true, force: true })));
+/** Löscht die Abhängigkeiten einer Arbeitskopie. Ein Testprozess des Agenten kann nach dem Zug noch kurz schreiben — dann kommt ENOTEMPTY, und ein neuer Versuch hilft. */
+async function withRemovalRetry(remove) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await remove();
+    } catch (error) {
+      if (attempt >= 6 || !/ENOTEMPTY|EBUSY|EPERM/.test(String(error?.code ?? ""))) throw error;
+      await delay(2_000 * attempt);
+    }
+  }
+}
+const release = (...directories) => withRemovalRetry(() => Promise.all(directories.map((directory) => rm(join(directory, "node_modules"), { recursive: true, force: true }))));
+const removeWorkspace = (directory) => withRemovalRetry(() => rm(directory, { recursive: true, force: true }));
+/** Infrastruktur laut P84-Lauf, dazu ein Arbeitskopie-Ordner, in dem noch ein Prozess des Agenten schreibt. */
+const infra = (error) => isInfrastructureFailure(error) || /ENOTEMPTY|EBUSY|EPERM/.test(String(error?.code ?? ""));
 
 async function turnsOf(api, sessionId) {
   const { turns } = await api(`/api/sessions/${sessionId}/turns`);
@@ -245,7 +259,7 @@ async function runSwarmJob({ hub, api, directory, task, cell, protocol }) {
 }
 
 /** Die Serie: je Spur ein Lauf nach dem anderen; die lokale Zelle hat ihre eigene Spur (zwei Slots der Engine). */
-export async function runSeries({ protocol, series, out, resume, cells, tasks, repetitions, parallel, repeats = [], repeatReason }) {
+export async function runSeries({ protocol, series, out, resume, cells, tasks, repetitions, parallel, localParallel = 1, repeats = [], repeatReason }) {
   const { hub, api, projectsDir } = await startStand(series, protocol.adapters);
   const destination = join(out, series);
   const file = join(destination, "runs.jsonl");
@@ -269,18 +283,23 @@ export async function runSeries({ protocol, series, out, resume, cells, tasks, r
         // Load (1 min) während des Laufs: Dauer ist nur mit ihrer Last vergleichbar.
         const loads = [];
         const sampler = setInterval(() => loads.push(Number(loadavg()[0].toFixed(2))), 10_000);
+        let recorded = false;
         try {
           const args = { hub, api, directory, task: job.task, cell: CELLS[job.cell], protocol };
           const result = CELLS[job.cell].mode === "swarm" ? await runSwarmJob(args) : await runSessionJob(args);
           const record = { key: job.key, cell: job.cell, task: job.task.id, repetition: job.repetition, attempt, protocolHash: protocol.hash, load: stats(loads), ...result };
           append(file, record);
+          recorded = true;
           infraStreak = 0;
           console.log(`${record.key} → ${record.outcome} acceptance=${record.acceptance} outside=${record.scope.outside.length} tokens=${record.tokens.input ?? "n/a"}+${record.tokens.output ?? "n/a"} ${Math.round(record.wallMs / 60_000)} min`);
           // Die Quelle einer Arbeitskopie ist nach der Abnahme nicht mehr nötig; die Belege stehen im Datensatz.
-          await rm(directory, { recursive: true, force: true });
+          // Ein noch schreibender Prozess des Agenten darf einen erfassten Lauf nicht entwerten: bleibt die Kopie, räumt sie der Hub-Stopp.
+          await removeWorkspace(directory).catch((error) => console.warn(`T117.17 ${record.key}: Arbeitskopie bleibt (${error.code ?? error.message})`));
           return;
         } catch (error) {
-          if (!isInfrastructureFailure(error)) {
+          // Ein erfasster Lauf wird nie wiederholt, was auch nach dem Schreiben passiert.
+          if (recorded) return;
+          if (!infra(error)) {
             const where = String(error.stack ?? "").split("\n").slice(1, 4).map((line) => line.trim()).join(" | ");
             throw new Error(`T117.17 ${job.key} at ${directory}: ${error.message} (${where})`, { cause: error });
           }
@@ -297,7 +316,9 @@ export async function runSeries({ protocol, series, out, resume, cells, tasks, r
     const local = jobs.filter((job) => CELLS[job.cell].spur === "lokal");
     const lanes = Array.from({ length: parallel }, () => []);
     jobs.filter((job) => CELLS[job.cell].spur !== "lokal").forEach((job, index) => lanes[index % lanes.length].push(job));
-    await Promise.all([...lanes.map(lane), lane(local)]);
+    const localLanes = Array.from({ length: localParallel }, () => []);
+    local.forEach((job, index) => localLanes[index % localLanes.length].push(job));
+    await Promise.all([...lanes.map(lane), ...localLanes.map(lane)]);
   } finally {
     clearInterval(loadLog);
     await hub.stop();

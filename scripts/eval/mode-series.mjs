@@ -90,6 +90,7 @@ async function run(args) {
     tasks: taskIds.map((id) => corpus.tasks.find((task) => task.id === id)),
     repetitions: args.pairs ? Number(args.pairs) : protocol.repetitions,
     parallel: args.parallel ? Number(args.parallel) : 2,
+    localParallel: args["local-parallel"] ? Number(args["local-parallel"]) : 1,
     repeats, repeatReason: args["repeat-reason"],
   });
 }
