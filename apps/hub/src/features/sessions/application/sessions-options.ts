@@ -99,6 +99,12 @@ export interface SessionsOptions {
   /** Ehemals onNotification — erster Listener. */
   notifier?: Notifier | ((n: HubNotification) => unknown) | null | undefined;
   artifacts?: ArtifactSammler | null | undefined;
+  /**
+   * BUG-0443: Ordner, aus denen ein Ergebnis zusätzlich zum Arbeitsordner gesichert werden darf
+   * (Bild aus einem anderen Repo, Screenshot aus `~/Bilder`). Leer = aus: dann gilt nur der
+   * Arbeitsordner der Session. Freigabe ist Handarbeit in `hub.config.json`, nie aus dem Prompt.
+   */
+  artifactImportRoots?: readonly string[];
   /** BUG-0384: Bridge-Token einer Session gehören ihrem Lebenszyklus — Löschen widerruft sie. */
   tokens?: TokenWiderruf | undefined;
   /** EPIC-P106 T106.4: was sessions von anderen core-Modulen braucht (gebunden in der Composition). */
