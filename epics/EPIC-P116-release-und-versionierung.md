@@ -199,7 +199,7 @@ Stand 21.12.2026 (Go des Eigentümers für alle drei Repos; Kästchen bleiben of
 
 - [ ] **T116.7** Echoes: Mapper für beide Notationen, Tag-Basis, `builtAt` aus
   dem Commit; `deploy:preview` zieht den Kanalzeiger statt eines Handaufrufs.
-- [ ] **T116.8** VoidWarden: Versionen aus einer Quelle (`package.json`,
+- [x] **T116.8** VoidWarden: Versionen aus einer Quelle (`package.json`, Beleg: https://github.com/securesight-ai/AncientVoid/pull/1681 @2f404fd73bf45d2a5f61afbd17168a72a8b352cc
   Protokoll, Firmware-Konstante mit Test), PlatformIO-Pin,
   Service-Worker-Stempel aus dem Commit; `@ancientvoid/contracts` als
   versionierte Datei.
