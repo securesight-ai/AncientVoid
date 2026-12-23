@@ -542,6 +542,31 @@
       "en": "Try"
     },
     {
+      "key": "apps.window_blocked",
+      "de": "Der Browser hat das Fenster blockiert. Die App bleibt hier offen — versuche es erneut.",
+      "en": "The browser blocked the window. The app stays open here — try again."
+    },
+    {
+      "key": "apps.window_focused",
+      "de": "Das Fenster war schon offen und ist jetzt im Vordergrund.",
+      "en": "The window was already open and is now in front."
+    },
+    {
+      "key": "apps.window_opened",
+      "de": "Die App ist jetzt auch im eigenen Fenster offen. Diese Ansicht bleibt, bis du entscheidest.",
+      "en": "The app is now also open in its own window. This view stays until you decide."
+    },
+    {
+      "key": "apps.window_take_back",
+      "de": "Hier weiter, Fenster schließen",
+      "en": "Continue here, close the window"
+    },
+    {
+      "key": "apps.window_take_over",
+      "de": "Im Fenster weiter, diese Ansicht schließen",
+      "en": "Continue in the window, close this view"
+    },
+    {
       "key": "app.ancientvoid",
       "match": "AncientVoid",
       "de": "AncientVoid",

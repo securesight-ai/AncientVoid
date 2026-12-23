@@ -1,22 +1,29 @@
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { useAppsFrame } from "../application/frame-context.ts";
-import { useAppEntry } from "../application/use-apps.ts";
-import { tApps } from "../i18n.ts";
+import { useAppEntry, useAppWindow, type AppWindowNotice } from "../application/use-apps.ts";
+import { t, tApps, type AppsI18nKey } from "../i18n.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { OPENS_TEXT, PROBLEM_TEXT } from "./texts.ts";
 
 const LOAD_PROBLEM_TEXT = { invalid: "apps.error_invalid_list", unsupported: "apps.error_unsupported", unavailable: "apps.error_unavailable" } as const;
+const WINDOW_NOTICE_TEXT = { focused: "apps.window_focused", blocked: "apps.window_blocked" } as const satisfies Record<AppWindowNotice, AppsI18nKey>;
 
 /**
  * EPIC-P115 T115.3: eine App als Seite (`#/apps/<uuid>`). Erst prüfen, dann rendern: ein Rahmen entsteht
  * nur für ein freigegebenes Ziel, und nichts öffnet von selbst — ein externer Link erst nach dem Klick.
  * „Extern öffnen“ steht außerhalb des Rahmens und ist sofort bedienbar, auch wenn die Seite das
  * Einbetten verweigert (ein Ladeereignis des Rahmens belegt keinen Erfolg).
+ *
+ * T115.4: „In eigenes Fenster“ gilt nur für Einbettungen. Die Quelle (diese Ansicht) bleibt danach
+ * erhalten, bis die Nutzerin entscheidet (AC-P115-1); „Hier weiter“ holt das Fenster zurück und liest
+ * danach den gespeicherten Stand neu.
  */
-export function AppPage({ appId }: { appId: string }) {
+export function AppPage({ appId, onRelease }: { appId: string; onRelease: () => void }) {
   const frame = useAppsFrame();
   const { state, entry } = useAppEntry(appId);
+  const own = useAppWindow(appId);
   const [openFailed, setOpenFailed] = useState(false);
+  useEffect(() => frame.claimEditor(appId), [frame, appId]);
   if (state.status !== "ok") {
     return (
       <div class="app-view" data-testid="app-page">
@@ -35,6 +42,7 @@ export function AppPage({ appId }: { appId: string }) {
   const url = entry.kind === "obsidian" ? null : entry.url;
   // Der externe Weg gilt für jedes gültige HTTPS-Ziel, auch wenn sein Ursprung nicht zum Einbetten freigegeben ist.
   const external = url !== null && !frame.judge({ ...entry, kind: "external", url }).problem;
+  const embeddable = verdict.kind === "embed" && !verdict.problem && url !== null;
   return (
     <div class="app-view" data-testid="app-page" data-app-id={entry.id}>
       {verdict.problem && (
@@ -45,10 +53,23 @@ export function AppPage({ appId }: { appId: string }) {
         {external && url && (
           <Button variant="primary" onClick={() => setOpenFailed(!frame.openExternal(url))}>{tApps("apps.open_external")}</Button>
         )}
+        {embeddable && !frame.inAppWindow && (
+          <Button onClick={own.openWindow}>{t("common.open_in_window")}</Button>
+        )}
       </div>
+      {own.notice && <p class="push-status warn" role="status" data-testid="app-window-notice">{tApps(WINDOW_NOTICE_TEXT[own.notice])}</p>}
       {openFailed && <p class="push-status warn" role="alert">{tApps("apps.open_failed")}</p>}
-      {verdict.kind === "embed" && !verdict.problem && url && (
-        <iframe class="app-frame" title={entry.name} src={url} sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer" />
+      {own.open && !frame.inAppWindow && (
+        <div class="app-window-note" role="status" data-testid="app-window-note">
+          <p>{tApps("apps.window_opened")}</p>
+          <div class="app-view-bar">
+            <Button onClick={own.takeBack}>{tApps("apps.window_take_back")}</Button>
+            <Button variant="primary" onClick={onRelease}>{tApps("apps.window_take_over")}</Button>
+          </div>
+        </div>
+      )}
+      {embeddable && url && (
+        <iframe key={own.generation} class="app-frame" title={entry.name} src={url} sandbox="allow-scripts allow-same-origin" referrerPolicy="no-referrer" />
       )}
     </div>
   );

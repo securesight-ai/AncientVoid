@@ -85,6 +85,13 @@ const de = {
   "apps.template_weblink": "Weblink (öffnet extern)",
   "apps.title": "Apps",
   "apps.try": "Ausprobieren",
+  "apps.window_blocked":
+    "Der Browser hat das Fenster blockiert. Die App bleibt hier offen — versuche es erneut.",
+  "apps.window_focused": "Das Fenster war schon offen und ist jetzt im Vordergrund.",
+  "apps.window_opened":
+    "Die App ist jetzt auch im eigenen Fenster offen. Diese Ansicht bleibt, bis du entscheidest.",
+  "apps.window_take_back": "Hier weiter, Fenster schließen",
+  "apps.window_take_over": "Im Fenster weiter, diese Ansicht schließen",
 } as const;
 
 const en: Record<keyof typeof de, string> = {
@@ -161,6 +168,13 @@ const en: Record<keyof typeof de, string> = {
   "apps.template_weblink": "Web link (opens externally)",
   "apps.title": "Apps",
   "apps.try": "Try",
+  "apps.window_blocked":
+    "The browser blocked the window. The app stays open here — try again.",
+  "apps.window_focused": "The window was already open and is now in front.",
+  "apps.window_opened":
+    "The app is now also open in its own window. This view stays until you decide.",
+  "apps.window_take_back": "Continue here, close the window",
+  "apps.window_take_over": "Continue in the window, close this view",
 };
 
 const catalogs = { de, en };

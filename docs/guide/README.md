@@ -466,4 +466,4 @@ Archive, approvals, budget, composer flows. Spec: [workspace.spec.ts](../../e2e/
 
 ### feature:apps
 
-Apps as pages and own windows: a device-local list of entries (external link, embedded, Obsidian) with its settings under Settings → Apps, and each entry as a page under `#/apps/<uuid>` (external links open only on click; embedding needs a build-time grant). Specs: [apps-settings.spec.ts](../../e2e/specs/apps-settings.spec.ts), [apps-embed.spec.ts](../../e2e/specs/apps-embed.spec.ts)
+Apps as pages and own windows: a device-local list of entries (external link, embedded, Obsidian) with its settings under Settings → Apps, and each entry as a page under `#/apps/<uuid>` (external links open only on click; embedding needs a build-time grant); an embedding also opens in its own window, and the source stays until you decide. Specs: [apps-settings.spec.ts](../../e2e/specs/apps-settings.spec.ts), [apps-embed.spec.ts](../../e2e/specs/apps-embed.spec.ts), [apps-window.spec.ts](../../e2e/specs/apps-window.spec.ts)

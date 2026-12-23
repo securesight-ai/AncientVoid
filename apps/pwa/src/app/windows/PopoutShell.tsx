@@ -21,6 +21,7 @@ import { HEARTBEAT_MS, SESSION_VIEW_KINDS, VIEW_LABEL, VIEW_TAB, type SessionVie
 import { rememberWindowGeometry, onWindowMessage, openPopout, postWindowMessage, startWindowHub } from "./windows.ts";
 import { projectName } from "../project-name.ts";
 import { Button } from "../../shared/ui/index.ts";
+import { useAppEntry } from "../../features/apps/application/use-apps.ts";
 import { tApp } from "../i18n.ts";
 
 type ViewTarget = Extract<WindowTarget, { kind: SessionViewKind }>;
@@ -49,8 +50,8 @@ function targetFromHash(hash: string): WindowTarget | null {
     if (route.tab === "datei" && route.file) return { kind: "file", sessionId: route.sessionId, path: route.file, ...(route.hostId ? { hostId: route.hostId } : {}) };
     return { kind: "session", sessionId: route.sessionId, ...(route.hostId ? { hostId: route.hostId } : {}) };
   }
-  // EPIC-P115: das Fensterziel einer App-Seite kommt mit T115.4; bis dahin hat ein Fenster mit dieser Adresse kein Ziel.
-  if (route.view === "app") return null;
+  // EPIC-P115: eine eingebettete App als Fenster — das Ziel deckungsgleich mit der Hash-Route.
+  if (route.view === "app") return { kind: "app", appId: route.appId };
   return (TOOL_PAGE_IDS as readonly string[]).includes(route.page) ? { kind: "tool", page: route.page as ToolPageId } : null;
 }
 
@@ -92,6 +93,8 @@ export function PopoutShell() {
   // Titel-Zeile: Session-Titel, sonst der Projektname — eine Session ohne Titel heißt nicht nur „Session“.
   const sessionLabel = session?.title ?? (session ? projectName(session.project) : undefined) ?? t("common.session_cap");
   const [error, setError] = useState("");
+  // EPIC-P115: eine App im Fenster trägt ihren Namen; fehlt der Eintrag, den Namen des Bereichs.
+  const appName = useAppEntry(target?.kind === "app" ? target.appId : null).entry?.name ?? tApp("shell.area_apps");
 
   useEffect(() => {
     if (!target) return;
@@ -162,7 +165,7 @@ export function PopoutShell() {
     <div class="popout-shell">
       <header class="popout-bar">
         <span class="popout-title">
-          ⧉ {isViewTarget(target) ? `${VIEW_LABEL[target.kind]} · ${sessionLabel}` : target.kind === "queue" ? "Warteschlange" : target.kind === "nyx" ? "Nyx" : target.kind === "tool" ? "Werkzeug" : target.kind === "filetree" ? "Dateibaum" : target.kind === "vault" ? `Notizen${target.path ? ` · ${target.path.split("/").pop()}` : ""}` : target.kind === "browser" ? `Browser · ${sessionLabel}` : target.kind === "device" ? "Android-Geräte" : target.kind === "graph" ? `Repo-Graph · ${sessionLabel}` : target.kind === "file" ? `Datei · ${target.path.split("/").pop()}` : sessionLabel}
+          ⧉ {isViewTarget(target) ? `${VIEW_LABEL[target.kind]} · ${sessionLabel}` : target.kind === "queue" ? "Warteschlange" : target.kind === "nyx" ? "Nyx" : target.kind === "tool" ? "Werkzeug" : target.kind === "filetree" ? "Dateibaum" : target.kind === "vault" ? `Notizen${target.path ? ` · ${target.path.split("/").pop()}` : ""}` : target.kind === "browser" ? `Browser · ${sessionLabel}` : target.kind === "device" ? "Android-Geräte" : target.kind === "graph" ? `Repo-Graph · ${sessionLabel}` : target.kind === "file" ? `Datei · ${target.path.split("/").pop()}` : target.kind === "app" ? appName : sessionLabel}
         </span>
         <Button onClick={giveBack}>
           {tApp("windows.back_to_app")}
@@ -253,6 +256,11 @@ export function PopoutShell() {
         // EPIC-P42: Geräte-Panel als eigenes Fenster — host-scoped, Lease braucht eine Session im Hauptfenster.
         <div class="popout-browser">
           <DevicePanel sessionId={null} label={null} hostId={null} onClose={giveBack} />
+        </div>
+      ) : target.kind === "app" ? (
+        // EPIC-P115: die App-Seite füllt das Fenster wie eine Werkzeugseite; ein zweites Fenster öffnet von hier keins.
+        <div class="popout-tool">
+          <ToolPane page={null} app={target.appId} onClose={giveBack} onSwitchToken={() => location.reload()} closeLabel={tApp("windows.back_to_app")} escCloses={false} />
         </div>
       ) : (
         <div class="popout-tool">

@@ -10,6 +10,7 @@ import { statusLabel } from "../../features/session/domain/status-label.ts";
 import { isPopoutWindow } from "./windows.ts";
 import { closeAllWindows, closeWindow, cycle, followAddress, pinCurrent, setSwitcherOpen, snapshotOf, switchTo, useWindows, type SwitchDir } from "./phone-windows-store.ts";
 import { describe } from "./phone-card.ts";
+import { useApps } from "../../features/apps/application/use-apps.ts";
 import { useDockGestures } from "./phone-dock-gestures.ts";
 import { tApp } from "../i18n.ts";
 
@@ -115,7 +116,8 @@ function Thumb({ id }: { id: string | null }) {
 
 function WindowCard({ id, hash, current, main, onOpen, onClose }: { id: string | null; hash: string; current: boolean; main: boolean; onOpen: () => void; onClose?: () => void }) {
   const hub = useHubStatus();
-  const card = describe(hash, hub);
+  const { state: apps } = useApps();
+  const card = describe(hash, hub, apps.status === "ok" ? apps.entries : []);
   const ref = useRef<HTMLElement>(null);
   const drag = useRef<{ y: number; dy: number } | null>(null);
   // Ohne Inline-Stilobjekt (CSS-Ratchet): die Hebung läuft über eine CSS-Variable.
@@ -191,7 +193,9 @@ function WindowSwitcher() {
   };
   // Was dich braucht, steht vorn — sonst die Ablage-Reihenfolge.
   const hub = useHubStatus();
-  const sorted = [...windows.windows].sort((a, b) => Number(describe(b.hash, hub).call) - Number(describe(a.hash, hub).call));
+  const { state: apps } = useApps();
+  const entries = apps.status === "ok" ? apps.entries : [];
+  const sorted = [...windows.windows].sort((a, b) => Number(describe(b.hash, hub, entries).call) - Number(describe(a.hash, hub, entries).call));
   return (
     <div class="pw-switcher" role="dialog" aria-modal="true" aria-label={tApp("windows.switcher")} onClick={(e) => e.target === e.currentTarget && close()}>
       <div class="pw-switcher-head">

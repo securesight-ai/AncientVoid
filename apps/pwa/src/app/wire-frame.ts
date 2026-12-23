@@ -78,6 +78,7 @@ import {
   getOpenWindows,
   openPopout,
   postWindowMessage,
+  subscribeWindows,
   useOpenWindows,
   windowGeometry,
 } from "./windows/windows.ts";
@@ -304,7 +305,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     statusNotes: session.statusNotes,
   }));
   wirePageFeatures(use);
-  use(wireAppsFeature());
+  use(wireAppsFeature({ openPopout: popout, postWindowMessage, subscribeWindows }));
   use(wireAutomationsFeature({ getHubStatus: hub.getHubStatus, subscribeHubStatus: hub.subscribeHubStatus }));
   use(wireNewSessionFeature({
     takeHandOver: session.frame.device.takeHandOver,
