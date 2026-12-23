@@ -1,6 +1,6 @@
 # EPIC-P115 — Apps als Seiten und eigene Fenster in AncientVoid
 
-**Status:** offen (Planungsentwurf 16.12.2026, am 20.12.2026 gegen main nachgeprüft) · **Phase:** P115 · **Dauer:** geschätzt 3–5 Entwicklungstage bei erfolgreichem Pilot · **Tracker:** [#1329](https://github.com/securesight-ai/AncientVoid/issues/1329).
+**Status:** in Umsetzung — 1 Karte umgesetzt (T115.1 Pilot, 23.12.2026); offen: T115.2–T115.6. Planungsentwurf 16.12.2026, am 20.12.2026 gegen main nachgeprüft · **Phase:** P115 · **Dauer:** geschätzt 3–5 Entwicklungstage · **Tracker:** [#1329](https://github.com/securesight-ai/AncientVoid/issues/1329).
 **Abhängigkeit:** [P114](EPIC-P114-sitzungsregeln-skill-vorschlaege.md) abgeschlossen am 23.12.2026. Erst nach erneutem Startcheck mit T115.1 beginnen.
 
 Startcheck für die Planung (16.12.2026): Basis main #1316, offene PRs
@@ -73,7 +73,7 @@ Eine separat betriebene [Excalidraw-Instanz](https://github.com/excalidraw/excal
 auf eigener HTTPS-Origin mit festgehaltener Version testen. Zeichnung
 erstellen, speichern, im Popout öffnen, ändern, zurückholen und neu laden.
 Beide eingebetteten Ansichten haben dieselbe übergeordnete Site. Speicherung
-im direkt geöffneten externen Tab kann davon abweichen. Profil, Browser,
+im direkt geöffneten externen Tab weicht im Betrieb ab. Profil, Browser,
 Export/Import und erforderliche Sandbox-Rechte protokollieren. Bei Verlust
 oder unvertretbaren Rechten nur extern anbieten und Umfang neu entscheiden.
 Ein reiner Link erfüllt das Pilotziel nicht.
@@ -185,13 +185,18 @@ Je Aufgabe eigenen PR mit Bezug auf #1329, konkreten Testnamen und Befunden
 anlegen. Erst abhaken, wenn die zugeordneten Nachweise vorliegen.
 Pfade beziehen sich auf den Planungsstand und sind vor dem Edit zu prüfen.
 
-- [ ] **T115.1 Pilot** (K10, AC 1). In einem isolierten Testprofil zwei
+- [x] **T115.1 Pilot** (K10, AC 1). [PR #1695](https://github.com/securesight-ai/AncientVoid/pull/1695). In einem isolierten Testprofil zwei
   unterscheidbare Formen zeichnen. Nach dem Wechsel eine verschieben und
   nach Rückkehr und Reload beide Positionen prüfen. Keine echten Nutzerdaten.
   Prüfen, ob ein alter Tab beim Schließen neuere Änderungen überschreibt.
   Version, Origins, Browser, Rechte, Speichermodus und Ergebnis im PR
   festhalten. Bei Datenverlust, erforderlichem manuellen Export für jeden
   Wechsel oder fehlendem Testzugang hier stoppen und Entscheidung einholen.
+  - Ergebnis 23.12.2026: **bestanden**. Zeichnung überlebt Seiten- und
+    Fensterwechsel, ein alter Rahmen überschreibt nichts, `allow-same-origin`
+    ist nötig. Abweichung: Entwicklungsserver statt Produktionsbau auf
+    HTTPS-Origin; das bleibt Pflichtbeleg in T115.6
+    ([Bericht](../docs/2026-12-23_p115-excalidraw-pilot.md)).
 - [ ] **T115.2 Einstellungen** (K10, AC 2–3). Zuerst ungültige Einträge
   und Speicherfehler in `apps/pwa/test/features/apps/` testen. Danach
   Modell, Speicheradapter und Formular unter `apps/pwa/src/features/apps/`,
