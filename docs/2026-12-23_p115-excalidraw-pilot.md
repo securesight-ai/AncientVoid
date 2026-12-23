@@ -103,3 +103,53 @@ Gelesen im Quellstand `c2afe49`, nicht nur gemessen:
    bearbeiteten Stand heraus entfernt.
 4. „Extern öffnen“ zeigt im Betrieb eine andere Zeichnung als die
    eingebetteten Ansichten. Das gehört in die Vorschau von T115.2.
+
+## 7. Wiederholung mit der finalen Oberfläche (T115.4, 23.12.2026)
+
+T115.4, Messlatte K10, AC-P115-1. **Ergebnis: bestanden.** Der Weg aus
+Abschnitt 2 — öffnen, im Ziel verschieben, zurückkehren, die Quelle erst
+danach freigeben — lief über die fertige Oberfläche: Karte im Raster, Knopf
+„In eigenes Fenster öffnen“, Frage in der Quelle, Rückkehr über „Hier weiter,
+Fenster schließen“.
+
+| Punkt | Stand |
+|---|---|
+| PWA | Produktionsbau des Arbeitstands T115.4, ausgeliefert vom Hub der E2E-Nachbildung unter `http://127.0.0.1:<Port>`; Freigabe `VITE_AV_EMBED_ORIGINS=https://127.0.0.1:5021` |
+| App | Excalidraw `master` bei `c2afe49`, Entwicklungsserver auf `127.0.0.1:5020`, erreicht über einen Wegwarf-TLS-Proxy auf `https://127.0.0.1:5021` — die Zielprüfung der Oberfläche nimmt nur HTTPS |
+| Rahmen | `sandbox="allow-scripts allow-same-origin"`, `referrerpolicy="no-referrer"` |
+| Browser | Playwright-Chromium `159.0.8154.6`, headless, Speichertrennung wie im echten Browser eingeschaltet |
+| Messwerkzeug | Wegwarf-Spec, nicht im Repo. Zeichnen mit Mausereignissen, Lesen über den Entwicklungshaken `window.h` und `localStorage` |
+| Zeichnung | Rechteck 160×100 bei (239|159), Ellipse 120×100 bei (499|159); im Ziel wird das Rechteck um 80|60 verschoben |
+
+| Schritt | Ergebnis |
+|---|---|
+| Das Fenster öffnet | beide Formen an den Ausgangsstellen |
+| Im Ziel das Rechteck verschieben | gespeichert bei (319|219) |
+| Quelle lesen, ohne ihr den Fokus zu geben | Rechteck noch bei (239|159) |
+| „Hier weiter, Fenster schließen“ | das Fenster schließt sich, die Quelle liest neu: Rechteck bei (319|219) |
+| In der Quelle das Rechteck um 40 nach links schieben | gespeichert bei (279|219) |
+| Zweites Fenster öffnen | zeigt (279|219); dort um 10 verschoben: (289|219) |
+| „Im Fenster weiter“, Fenster schließen, aus der Leiste neu öffnen | Rechteck bei (289|219) |
+
+Bis zur Entscheidung bestanden Quelle und Fenster nebeneinander: Die Karte
+blieb eingehängt, ein zweiter Klick auf den Knopf meldete das offene Fenster
+(`focused`) und öffnete kein zweites.
+
+### Was das nicht sagt
+
+- PWA über HTTP, App über HTTPS auf `127.0.0.1`: nach Schema verschiedene
+  Sites. Beide Rahmen teilen sich die Speicherpartition ihrer obersten Site
+  (Seite und Fenster der PWA). Ein direkt geöffneter Tab der App (D) und der
+  Betrieb vom Handy über eine echte Domain sind nicht geprüft.
+- Das Zertifikat des Proxys ist selbstsigniert; der Browser der Probe
+  ignoriert Zertifikatsfehler. Verschlüsselung und Erreichbarkeit vom Handy
+  bleiben Pflichtbeleg in T115.6 und in der Geräteabnahme (P000).
+- Nur Chromium, headless. Ablauf C (Quelle mit ungespeicherter Änderung) ist
+  hier nicht wiederholt; die Oberfläche schließt die Quelle nie von selbst.
+
+### Beobachtung für die Bedienung
+
+Der erste Auswahl-Zug im frisch geöffneten Fenster wählte in zwei Läufen
+nichts; nach einem Klick in die Zeichenfläche klappte er in zwei Läufen.
+Ursache offen, vermutlich der Fokus im Rahmen. Die PWA nimmt daran nichts
+verändert; die Rückkehr über „Hier weiter“ braucht diesen Zug nicht.
