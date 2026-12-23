@@ -5,7 +5,7 @@ status: in-progress
 severity: S2
 area: pwa
 instance: dev
-commit: "7f7b4fe75"
+commit: "abed50521"
 forge: "https://github.com/securesight-ai/AncientVoid/issues/1707"
 epic: ""
 created: 2026-12-27
@@ -39,18 +39,17 @@ Innendisplay. Eingeklappt wird die Steuerung nur, wenn der Kachel wirklich zu we
 4. `document.querySelectorAll(".composer-input")` → **0 Treffer** (vor dem Fix),
    `elementFromPoint` in der Mitte der Kachel trifft keinen Eingabfeld-Knoten.
 
-Gemessen (Bundle ohne Fix, 832x923, Layout „Zwei übereinander"):
+Gemessen am laufenden Hub (832x923, Layout „Zwei übereinander“):
 
 | Messung | vorher | nach dem Fix |
 |---|---|---|
-| `.composer-input` | 0 | 1 |
-| Höhe des Chatfelds | — | 44 px |
-| Chatfeld getroffbar (`elementFromPoint`) | nein | ja |
-| Verlauf (`.tail-scroll`) | 80 px | 80 px |
+| Auslöser „Steuerung einblenden“ | 417x32 px, Text nur `▴` | 417x32 px (Zeiger), Text `▴ Steuerung einblenden` |
+| … auf Berührung (`pointer: coarse`) | 32 px | 44 px Mindesthöhe |
+| Chatfeld vor dem Tipp | 0 | 0 (P18-Premortem 3 bleibt) |
+| Chatfeld nach einem Tipp | — | 1, 44 px, im Bild, `elementFromPoint` trifft es |
 | horizontaler Überlauf | 0 | 0 |
 
-Dieselbe Messung bei 832x750 (kürzere Variante): vorher 0 Felder, nach dem Fix 1 Feld
-481x44, getroffbar.
+Der ganze Weg ist der Test: Kachel wählen → Balken antippen → Chatfeld ist da und benutzbar.
 
 ## Umgebung
 
@@ -72,42 +71,45 @@ Keine — rein Layout/Render-Verhalten, keine Server-Fehler.
 
 ## Tests
 
-- `e2e/specs/fold-innen.spec.ts` (neu): bei 832x923 in „Zwei übereinander" und „Vier als Raster"
-  — Chatfeld vorhanden, im Bild, getroffbar, mindestens 40 px hoch, kein horizontaler Überlauf;
-  zweiter Fall tippt tatsächlich ins Feld und erwartet „Senden" aktiv.
-  **Läuft in der Pipeline der PR** (lokale Breitenläufe sind gesperrt), nicht hier ausgeführt.
-- `apps/pwa/test/app/workspace/tiles.test.ts` (erweitert): `steuerungFaltet` —
-  `npx vitest run apps/pwa/test/app/workspace/tiles.test.ts` → **33 passed (33)**.
-- Live-Nachweis rot/grün am laufenden Hub mit jeweils neu gebautem Bundle (siehe Tabelle oben).
+- `e2e/specs/fold-innen.spec.ts` (neu): bei 832x923 in „Zwei übereinander“ und „Vier als Raster“ —
+  Auslöser vorhanden und **beschriftet**, auf Berührung ≥ 44 px (geprüft nur, wenn die Seite
+  `pointer: coarse` meldt), kein horizontaler Überlauf; danach ein Tipp und das Chatfeld ist im
+  Bild und getroffbar. Zweiter Fall tippt tatsächlich ins Feld („Senden“ aktiv).
+  **Läuft in der Pipeline der PR** (lokale Breitenläufe sind gesperrt).
+- Live-Nachweis am laufenden Hub, 832x923: Auslöser-Text `▴ Steuerung einblenden` (im Testbrowser
+  Englisch, weil dessen Sprache en ist), 32 px bei Zeiger; nach dem Tipp Chatfeld 44 px, im Bild,
+  getroffbar.
+- `npm run typecheck` grün, `npx eslint` über die geänderten Dateien: 0 Fehler.
 
 ## Eingrenzung
 
-`apps/pwa/src/app/workspace/TileWorkspace.tsx:86` las:
+Die Faltung selbst ist **gewollt**: P18-Premortem 3 („Half-height tiles: every tile folds its
+controls“) ist durch `e2e/specs/workspace-tiles.spec.ts` abgesichert, und die Regel in
+`TileWorkspace.tsx:86` (`stacked && innerHeight / 2 < COMPACT_TILE_PX`) hält diese Zusage auf
+jedem Fenster unter 1600 px ein — auch auf dem Fold.
 
-```ts
-const stacked = ws.layout === "2h" || ws.layout === "2x2" || ws.layout === "1+2";
-const compact = stacked && window.innerHeight / 2 < COMPACT_TILE_PX; // COMPACT_TILE_PX = 800
-```
+Der Defekt lag daran, dass der einzige Weg zurück nicht zu finden war:
 
-`innerHeight / 2 < 800` ist auf jedem Fenster unter 1600 px wahr — Laptop, Tablet, Fold.
-In gestapelten Layouts war die Steuerung also **immer** eingeklappt, unabhängig von der
-tatsächlichen Kachelhöhe. Die Kachel bekommt aber `(Fensterhöhe − Leiste) / Zeilen` — beim Fold
-innen rund 400 px, weit mehr als die 260 px, unter denen Kopf + Eingabezeile nicht mehr
-neben den Verlauf passen.
+- `SessionDockPanel.tsx` zeigte im gefalteten Zustand nur ein `▴` — ohne Wort, in einer Zeile mit
+  👁 (Beobachten) und ✕ (Ausblenden), 32 px hoch und damit unter der 44-px-Regel.
+- Auf einem Touch-Gerät ist das ein 32 px hoher, nameloser Strich zwischen zwei fremden Symbolen.
+  „Chatfeld nicht anklickbar“ ist genau das.
 
 Behoben:
 
-- `apps/pwa/src/app/workspace/tiles.ts`: neue reine Funktion `steuerungFaltet(layout,
-  fensterHoehe)` — Zeilen pro Layout, Leistenhöhe 118 px (gemessen), Schwelle 260 px.
-- `apps/pwa/src/app/workspace/TileWorkspace.tsx`: faltet nur noch nach dieser Funktion **und
-  nie die fokussierte Kachel** (dort wird getippt; ein Chatfeld ohne Eingabe ist nutzlos).
-- `apps/pwa/src/app/styles/13-status-and-inventory.css`: `.dock-toggle` und
-  `.chat-stream-toggle` bekommen bei `(pointer: coarse)` 44 px Mindesthöhe — ist die Steuerung
-  gefaltet, ist dieser Balken der einzige Weg zurück zum Chat.
+- `SessionDockPanel.tsx`: der Balken trägt jetzt seinen Namen mit (`▴ Steuerung einblenden`).
+- `13-status-and-inventory.css`: `.dock-toggle` und `.chat-stream-toggle` bekommen bei
+  `(pointer: coarse)` 44 px Mindesthöhe.
 
-Bewusste Grenze: Bei sehr kurzen Fenstern (2x2 unter ~640 px Höhe) faltet die nicht
-fokussierte Kachel weiterhin; die fokussierte bleibt offen und der Verlauf wird knapp. Das ist
-der Kompromiss „Tippen geht immer" gegen „Alles bleibt sichtbar".
+Verworfen (erste Fassung dieses Branches, von der Pipeline abgelehnt): Die Faltung an der echten
+Kachelhöhe zu messen (`steuerungFaltet`, Schwelle 260 px) und die fokussierte Kachel nie zu
+falten. Shard 3 lief rot — `workspace-tiles.spec.ts` AC-P18-2 („jede Kachel faltet“) und
+P18-Premortem 1 („Kachel 3 startet gefaltet“) sind ausdrückliche Zusagen, und 2560x1440 gibt
+661 px hohe Kacheln, die falten sollen. Diese Änderung ist zurückgenommen; der Versuch steht in
+`sim/P0001` als V1.
+
+Bewusste Grenze: Nach dem Tipp bleibt in einer gestapelten Kachel wenig Verlauf übrig (gemessen
+80 px), weil der Session-Kopf rund 180 px frisst. Das ist der nächste Schritt, nicht dieser.
 
 ## Handoff
 
