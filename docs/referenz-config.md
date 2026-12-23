@@ -42,6 +42,7 @@ Felder von `hub.config.json`; Erklärung und Beispiele: [`configuration.md`](con
 | `darkFactory.agentCommand` | string | — |
 | `workerRunner` | "tmux" \\| "process" | "tmux" |
 | `projectRoots` | array<string> | [] |
+| `artifactImportRoots` | array<string> | [] |
 | `projectIgnore` | array<string> | [] |
 | `requireStepApprovals` | boolean | false |
 | `defaultPermissionMode` | string | "auto" |
