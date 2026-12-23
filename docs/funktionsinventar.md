@@ -2,9 +2,14 @@
 
 **Art:** referenz
 
-**Prüfung 2026-12-15:** Drift-Review (103 von 100 Commits in `apps/pwa/src/`). Die Commits seit der letzten
-Berührung sind der Strukturumbau aus EPIC-P112 ohne Funktionsänderung; der Inventar-Spec
-(`funktionsinventar.spec.ts`) läuft unverändert grün in der CI, es entfällt und entsteht keine Funktion.
+**Prüfung 2026-12-23:** Drift-Review (105 von 100 Commits in `apps/pwa/src/`). Seit der letzten
+Berührung zwei Nutzerbefunde: BUG-0443 (Bilder in Chat-Antworten werden als Bild gezeigt statt
+als Text und Dateilink) und BUG-0444 (der Falt-Balken über dem Composer heißt auf Berührung
+44 px hoch und trägt seinen Namen — vorher nur `▴` zwischen 👁 und ✕). Zeile S30 ist darauf
+angepasst; der Inventar-Spec läuft unverändert, es entfällt und entsteht keine Funktion. Die
+Bild-Darstellung selbst ist durch `apps/pwa/test/shared/markdown.test.ts` (Unit) belegt und
+steht bewusst nicht als `inventar`-Zeile hier — dieser Nachweis nimmt nur E2E-Specs an (siehe
+„Bekannte Lücken“).
 
 **Stand:** 2026-12-03 (P43-Basis, P43.5-Abschluss integriert; S27/S29 nach Nutzerentscheidung vom 21.11.2026 entfallen — „nehmen zu viel Platz weg und lenken ab“; S79 kehrt am selben Tag als Ablage-Sprachnachricht zurück; G79 ergänzt (EPIC-P61 T61.10); G80 ergänzt (EPIC-P75); G81 ergänzt (EPIC-P80); S83/G82 ergänzt (EPIC-P90); S84/S85 ergänzt (Nutzerwunsch 28.11.2026 — Kopf kürzen/ausklappen, Eingabe leeren); S82 um Link-Policy/Visualizer-Registry (EPIC-P85) ergänzt; S88 ergänzt (Nutzerwunsch 2026-12-03 — Dateipfade im Chat klickbar, Antwort klappt nicht ungerendert auf)) · **Zweck:** Leitplanke E10 — beim Umbau der Oberfläche
 geht keine Funktion verloren. · **Gate:** [`e2e/specs/funktionsinventar.spec.ts`](../e2e/specs/funktionsinventar.spec.ts)
@@ -160,7 +165,7 @@ Zusätzliche Chat-Regressionen (angehefteter Auftrag, große Denktexte und Werkz
 | S25 | Prompt verbessern; vorhandenen Skill anzeigen/anpassen | Composer antippen → „Verbessern“: Vorschau: lokales Modell zuerst, gepinnte Engine konfigurierbar, Adapter-Fallback mit Grund, optionaler Repo-Scan; Empfehlung → „Anpassen“ → Vorschlag oder Editor → „Datei speichern“ (Konfliktschutz) | T43.4, T68.2–T68.7, P90 | inventar |
 | S26 | Slash-Commands | „/“ im Composer | — | inventar |
 | S28 | Modus und Modell | über dem Composer | T43.4 | inventar |
-| S30 | Steuerung ein- und ausblenden | „▾“/„▴“ | T43.4 | inventar |
+| S30 | Steuerung ein- und ausblenden | „▾“/„▴ Steuerung einblenden“ — der Balken heißt, was er tut, und ist auf Berührung 44 px hoch (BUG-0444) | T43.4 | inventar |
 | S31 | Kopieren je Ereignis | Taste am Ereignis | T43.5 | inventar |
 | S32 | Dateibaum | Reiter „Befehle“ → „Dateibaum“; ohne Session Dock „Dateibaum“ (PC: Leiste „Projektansicht“) | T43.5, Nutzerentscheid 21.12.2026 | inventar |
 | S73 | Epic-Statuspunkte im Dateibaum | EPIC-*.md tragen einen Statuspunkt (grün abgeschlossen · amber Code/Exit offen · blau in Umsetzung · grau offen/gesperrt), Tooltip = Statuszeile der Datei | Nutzerwunsch 14.11.2026 | spec:dateibaum-epic-status.spec.ts |
@@ -271,6 +276,7 @@ Aufgabe sie belegt; „kein Nachweis“ zählt nie als Pass.
 | „Alle N zeigen“ in „Zuletzt“ (ab 16 Sessions) | kein Test | T43.3 |
 | Kontextleiste: Schimmer und Schwellen | Unit-Test `run-stats.test.ts`, kein E2E | T43.4 |
 | Echtes Handy (Pixel), echtes Tablet | nur Emulation; `npm run test:phone` braucht das Gerät | T43.9 |
+| Bild in einer Chat-Antwort (BUG-0443) | Unit-Test `apps/pwa/test/shared/markdown.test.ts`, kein E2E | T43.4 |
 
 ## Vorher-Bilder
 

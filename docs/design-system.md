@@ -12,6 +12,13 @@ Bedienungsauftrag vom 20.12.2026 (PR #1496). Zwei Regeln in §2 sind neu: die H�
 Session-Kopf und die Tiefenebene ohne Zoom. Tokens, Bausteine und Verbote sind sonst unverändert,
 die Ratchet-Tests laufen grün in `verify`.
 
+**Prüfung 2026-12-23:** Drift-Review (106 von 100 Commits in `apps/pwa/src/`). Seit der letzten
+Berührung zwei Nutzerbefunde: BUG-0443 (Bilder in Chat-Antworten werden als Bild gezeigt —
+Markdown-Knoten, nachladendes `<img>`, Dateilink als Rückfall; Klassen `.md-bild*` in
+`04-chips-and-forms.css`) und BUG-0444 (der Falt-Balken über dem Composer heißt auf Berührung
+44 px hoch und trägt seinen Namen). In §2 ist damit eine Zeile mehr bei `--target` belegt;
+Tokens, Bausteine und Verbote sind unverändert.
+
 Lebender Vertrag für jede UI-Aufgabe. Herkunft (P1.6/P43/P34/P52):
 [`2026-11-16_design-system-herkunft.md`](2026-11-16_design-system-herkunft.md).
 Tokens stehen in `apps/pwa/src/app/styles/00-tokens.css`; Bausteine in
@@ -221,6 +228,11 @@ halbe Höhe behält. `e2e/specs/breiten.spec.ts` und
 Die Tasten des Session-Kopfs sind gleich hoch: `max(34px, var(--target))` —
 am Handy 44 px, am Desktop mit Maus 34 px (`10-voice-and-dock.css`). Unter
 die Tipp-Ziele am Handy zu fallen, brechen dieselben beiden Specs.
+
+Dasselbe gilt für den Falt-Balken über dem Composer (`.dock-toggle`) und die
+Schaltflächen daneben (`.chat-stream-toggle`): Bei `(pointer: coarse)`
+mindestens `--target`, weil der Balken im gefalteten Zustand der einzige Weg
+zurück zum Chatfeld ist (`13-status-and-inventory.css`, BUG-0444).
 
 Die Tiefenebene zoomt nichts mehr: Blätter steigen kurz auf, die
 Hinterlegung defokussiert, der Hintergrund bleibt in seiner Größe.
