@@ -5,8 +5,8 @@ status: in-progress
 severity: S2
 area: pwa
 instance: dev
-commit: ""
-forge: ""
+commit: "7f7b4fe75"
+forge: "https://github.com/securesight-ai/AncientVoid/issues/1707"
 epic: ""
 created: 2026-12-27
 reporter: Kai (Hands_on, Galaxy Z Fold 7 aufgeklappt)
@@ -110,6 +110,9 @@ fokussierte Kachel weiterhin; die fokussierte bleibt offen und der Verlauf wird 
 der Kompromiss „Tippen geht immer" gegen „Alles bleibt sichtbar".
 
 ## Handoff
+
+Pull Request: https://github.com/securesight-ai/AncientVoid/pull/1708
+Issue: https://github.com/securesight-ai/AncientVoid/issues/1707
 
 Offen und gemessen, **nicht** in dieser Akte behoben:
 
