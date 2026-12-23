@@ -610,3 +610,12 @@ jede Erledigung ist ein Commit mit Verweis auf die Eintrags-ID.
   Den nächsten Dark-Lauf (P101-Restschulden) mit einem Epic aus mindestens drei Aufgaben starten:
   ein PR je Aufgabe, gestapelt, Merge in Reihenfolge; ein Slice mit offener `Deps=Mensch`-Abhängigkeit
   endet „wartet auf Mensch“. Beleg: Datum, Lauf-ID, PR-Liste, Urteil.
+
+### Übernommen aus EPIC-P114 (2026-12-23)
+
+- [ ] **T000.70 — P114 Sitzungsregeln und Skill-Vorschlag am Handy.**
+  (Herkunft: [EPIC-P114](EPIC-P114-sitzungsregeln-skill-vorschlaege.md) T114.5, T114.9)
+  Einstellungen → Sitzungsregeln: Regeltext lesen, Fortschrittsdatei je Projekt ein-
+  und ausschalten; ein ungültiger Name bleibt im Gerät. Übersicht → Projekt: Skill-Vorschlag
+  mit Ansehen, Anlegen (öffnet Neue Session mit vorbereitetem Auftrag) und Nicht mehr
+  vorschlagen. Beleg: Datum, Gerät, Urteil je Gruppe.
