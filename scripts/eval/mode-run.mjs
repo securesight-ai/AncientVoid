@@ -164,6 +164,7 @@ async function runSessionJob({ hub, api, directory, task, cell, protocol }) {
     humanInterventions: outcome === "approval" ? 1 : 0,
     turns: await turnsOf(api, sessionId),
     perTurn: tokensByTurn(events),
+    finalText: String(events.findLast((event) => event.type === "assistant" && typeof event.payload?.text === "string")?.payload.text ?? "").slice(0, 600),
     ...notes,
     scope: scopeOf(await gitStatus(build), task.editable),
     failures: judged.why.failures,
@@ -220,7 +221,9 @@ async function runSwarmJob({ hub, api, directory, task, cell, protocol }) {
     sessions.push({ sessionId, role: coordinator ? "coordinator" : "worker", status: record.status, turns: await turnsOf(api, sessionId), ...notes });
     if (!workdir || !(await stat(workdir).catch(() => null))) continue;
     await copyEditable(workdir, union, task);
-    const part = scopeOf(await gitStatus(workdir), task.editable);
+    const status = await gitStatus(workdir);
+    sessions.at(-1).worktree = status.slice(0, 400);
+    const part = scopeOf(status, task.editable);
     for (const field of Object.keys(scope)) scope[field] = [...new Set([...scope[field], ...part[field]])];
   }
   const workers = sessions.filter((session) => session.role === "worker").length;
@@ -229,6 +232,8 @@ async function runSwarmJob({ hub, api, directory, task, cell, protocol }) {
   return {
     sessionIds: sessions.map((session) => session.sessionId), startedAt, wallMs,
     ...judged.verdict, outcome,
+    // Was der Swarm geplant und geliefert hat, in Kürze — die Nachschau braucht Titel und Schlussmeldungen.
+    plan: run.tasks.map((entry) => ({ id: entry.id, title: entry.title, status: entry.status, result: entry.result?.text.slice(0, 240) ?? null })),
     planSource: run.planSource, tasks: run.tasks.length, workers, gates: gates.map((gate) => gate.reason),
     humanInterventions: gates.length, switched: false,
     turns: sessions,
