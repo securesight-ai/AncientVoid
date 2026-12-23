@@ -58,7 +58,8 @@ export interface WireSessionsInput {
   toolPermissions: ToolGate;
   aiTitles: PlannerModelConfig | null;
   notifier: (n: HubNotification) => unknown;
-  artifactStorage?: { dataDir: string; attachments: AttachmentApi };
+  /** `importRoots` (BUG-0443): Ordner außerhalb des Arbeitsordners, aus denen ein Ergebnis als Anhang gesichert werden darf. */
+  artifactStorage?: { dataDir: string; attachments: AttachmentApi; importRoots?: readonly string[] };
   /** BUG-0384: Bridge-Token einer gelöschten Session widerrufen. */
   tokens?: TokenWiderruf;
   accessFile?: NonNullable<SessionsOptions["access"]>["file"];
@@ -119,7 +120,7 @@ export function wireSessions(input: WireSessionsInput): WiredSessions {
     toolPermissions: input.toolPermissions,
     aiTitles: input.aiTitles,
     notifier: input.notifier,
-    artifacts,
+    artifacts, artifactImportRoots: artifactStorage?.importRoots ?? [],
     tokens: input.tokens,
     access, leadMove: INTERNAL_LEAD_MOVE, // EPIC-P117 T117.14: der fünf stufige Führungswechsel (ADR-0155 §4)
     ...sessionIoPorts(input.events.directory(), artifactStorage?.dataDir),

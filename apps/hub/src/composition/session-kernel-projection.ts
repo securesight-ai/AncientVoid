@@ -43,7 +43,7 @@ export function wireSessionProjection(k: SessionKernelPorts, calls: SessionKerne
     recordingEvaluations: k.state.recordingEvaluations,
     openStopped: calls.openStopped,
   });
-  const artifactsUC = new SessionArtifacts({ artifacts, live, store, collaborators, get, emitSystem, workdirOf: calls.workdirOf, appendCold: calls.appendCold });
+  const artifactsUC = new SessionArtifacts({ artifacts, live, store, collaborators, get, emitSystem, workdirOf: calls.workdirOf, appendCold: calls.appendCold, freigegebeneWurzeln: opts.artifactImportRoots ?? [] });
   const titlesUC = new SessionTitles({
     titleModel: opts.aiTitles ?? undefined, store, persist, emitSystem, loggerWarn: (msg, fields) => logger.warn(msg, fields),
     require, live: (sessionId) => live.get(sessionId), openStopped: (sessionId) => host.openStopped(sessionId),
