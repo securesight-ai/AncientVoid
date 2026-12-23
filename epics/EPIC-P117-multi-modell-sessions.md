@@ -1,6 +1,6 @@
 # EPIC-P117 — Modellwahl pro Nachricht, Zweitmeinung und gemeinsame Arbeitssession
 
-**Status:** in Umsetzung — 18 Karten umgesetzt (T117.1–T117.16, T117.20/.21, 17.–18.12.2026); offen: T117.17 Messvergleich und Live-Abnahmen (Menschenabnahme, nach P000 verschoben: T000.62–T000.65), T117.18/.19 warten auf P102 · **Phase:** P117 · **Dauer:** geplant 3–5 Entwicklungswochen; 18 Karten in zwei Tagen, der Rest wartet auf P102 und P000 · **Tracker:** [#1342](https://github.com/securesight-ai/AncientVoid/issues/1342).
+**Status:** in Umsetzung — 18 Karten umgesetzt (T117.1–T117.16, T117.20/.21, 17.–18.12.2026); offen: T117.17 Messvergleich (Auftrag 23.12.2026: der Agent misst mit dem lokalen Modell, GLM-5.3-Flash und DeepSeek-Flash), T117.18/.19 (P102 hat Go am 23.12.2026; Voraussetzung ist die Entscheidungsfunktion aus T102.1–T102.3), T117.22 (Offline-Fall der geöffneten Fläche); Live-Abnahmen T000.63–T000.65 nach P000 verschoben · **Phase:** P117 · **Dauer:** geplant 3–5 Entwicklungswochen; 18 Karten in zwei Tagen, der Rest wartet auf P102 und P000 · **Tracker:** [#1342](https://github.com/securesight-ai/AncientVoid/issues/1342).
 **Abhängigkeit:** [P116 Release und Versionierung](EPIC-P116-release-und-versionierung.md) ist ein offener Planungsentwurf. Das Gating „Umsetzung erst nach grünem Vorgänger" hat die Entwicklerin am 17.12.2026 für dieses Epic ausdrücklich außer Kraft gesetzt (Auftrag: „sobald Epic 117 in main ist, sauber abarbeiten"). P102 bleibt Voraussetzung für T117.18 und T117.19.
 
 Startcheck am 17.12.2026 (T117.1) auf origin/main `31172f3ab`:
@@ -182,12 +182,13 @@ Ein übersprungener Fall bleibt offen.
 ### E — Nacharbeit aus der Retro
 
 - [x] **T117.20** Nach 12 und 15, Desktop-Lauf (K2, AC1/3/8). Die drei Abläufe im Desktop-Verlauf belegen: `@desktop`-Fälle für „Nur diese Nachricht“ in `modus-modell.spec.ts`, für die Zweitmeinung in `second-opinion.spec.ts` und für „Hier weiterarbeiten“ in `session-continuation.spec.ts`. Heute laufen die drei Specs nur im Projekt `mobile`. Nachtrag der Retro vom 18.12.2026 (§7, zweiter Punkt). Umgesetzt 18.12.2026: PR #1448 — die drei Specs tragen `@tablet @desktop` (Suitenname, bei den T117.6-Fällen der Testname); alle Fälle laufen am unveränderten Produktcode in den Projekten tablet und desktop grün, ohne geänderte Assertion, ohne übersprungenen Fall.
-- [x] **T117.21** Nach 15, Offline-Fall der Führung (K10, AC3). ADR-0155 §5 verspricht letzten Stand mit Zeitstempel und gesperrten Versand auch für die Führung; `LeadHandover.tsx` zeigt ohne Verbindung nur den Fehler. Entweder wie bei der Zweitmeinung umsetzen und in `session-continuation.spec.ts` belegen oder §5 auf Zweitmeinung und Einmalwahl einschränken (ADR-Entscheidung). Nachtrag der Retro vom 18.12.2026. Umgesetzt 18.12.2026: PR #1448 — wie bei der Zweitmeinung umgesetzt, §5 nicht eingeschränkt (Nachtrag in ADR-0155): ohne Verbindung zeigt der Kopf den letzten bekannten Stand mit der Hub-Zeit des jüngsten bekannten Ereignisses, „Hier weiterarbeiten“ und „Führung zurückholen“ sind gesperrt, online lädt der Dialog nach und das Ziel der Führung wird neu geprüft. Belegt in `session-continuation.spec.ts` (zwei Offline-Fälle, Offline-Phase von „Status unklar“); der offline geöffnete Dialog und die offline geöffnete Session sind nicht belegt (Retro, AC-P117-3).
+- [x] **T117.21** Nach 15, Offline-Fall der Führung (K10, AC3). ADR-0155 §5 verspricht letzten Stand mit Zeitstempel und gesperrten Versand auch für die Führung; `LeadHandover.tsx` zeigt ohne Verbindung nur den Fehler. Entweder wie bei der Zweitmeinung umsetzen und in `session-continuation.spec.ts` belegen oder §5 auf Zweitmeinung und Einmalwahl einschränken (ADR-Entscheidung). Nachtrag der Retro vom 18.12.2026. Umgesetzt 18.12.2026: PR #1448 — wie bei der Zweitmeinung umgesetzt, §5 nicht eingeschränkt (Nachtrag in ADR-0155): ohne Verbindung zeigt der Kopf den letzten bekannten Stand mit der Hub-Zeit des jüngsten bekannten Ereignisses, „Hier weiterarbeiten“ und „Führung zurückholen“ sind gesperrt, online lädt der Dialog nach und das Ziel der Führung wird neu geprüft. Belegt in `session-continuation.spec.ts` (zwei Offline-Fälle, Offline-Phase von „Status unklar“); der offline geöffnete Dialog und die offline geöffnete Session sind nicht belegt (Retro, AC-P117-3, T117.22).
+- [ ] **T117.22** Nach 21, Offline-Fall der geöffneten Fläche (K10, AC3). Belegt ist nur die Verbindung, die unter einer offenen Fläche ausfällt (T117.21). Nicht belegt sind der offline geöffnete Zweitmeinungs-Dialog und die offline geöffnete Session, weil die E2E-Konfiguration den Service Worker blockiert (Erkenntnis 6 der Retro). Beide Fälle in einem Lauf mit Service Worker belegen, Muster `workspace.spec.ts` („Offline (K10, T8.2)“), in `second-opinion.spec.ts` und `session-continuation.spec.ts`, je in mobile, tablet und desktop. Bleibt der Lauf mit Service Worker nicht wiederholbar, den Fall an die Menschenabnahme in P000 übergeben und den Delegationsvermerk dann hier nachtragen. Karte angelegt 23.12.2026 als Zielablage von AI-P117-10.
 
 Nach T117.1 zuerst T117.2 und T117.7 bearbeiten. T117.4 braucht beide Pfade. D blockiert die manuelle
 Nutzung nicht. Fehlt P102, bleibt D offen. Bei negativem Vergleich die
 Entscheidung über Automatik mit Messwerten vorlegen, T117.19 nicht abhaken. T117.20 und T117.21 sind
-umgesetzt (PR #1448).
+umgesetzt (PR #1448); offen sind T117.17, T117.18, T117.19 und T117.22.
 
 ## 5. Acceptance Criteria (AC-P117-k)
 
@@ -261,7 +262,9 @@ Nachtrag 18.12.2026 nach #1448 (T117.20/.21) in den Punkten 1–3.
   Index und Status stehen, `check:epics` grün, #1342 hat den Stand als Kommentar, die Issues sind
   gesichtet (#1374 und #1394 geschlossen, #1442, #1444 und #1445 offen). #1393 trägt
   `Fixes #1374`; #1432 (BUG-0418) trägt keinen Fixes-Verweis, das Issue war deshalb offen
-  geblieben. Abschluss-PR #1447.
+  geblieben. Abschluss-PR #1447. Nachtrag 23.12.2026: #1442, #1445 und #1471 geschlossen (#1469 und
+  #1472 trugen keinen Fixes-Verweis); offen bleiben #1444 (Entscheidung zur Stufe `^`) und der
+  Tracker #1342.
 
 ## Retro
 
@@ -272,11 +275,21 @@ Merge-Commits; 53 `^`, 2 `!`, 35 `.`) und 16 Karten-PRs (#1376, #1377, #1378, #1
 `main`. Berichte und Rohdaten der Karten liegen außerhalb des Repos und sind nicht dauerhaft; was
 bleibt, steht hier und in P000. Funde während der Phase: [BUG-0414](../bugs/bug-0414-claude-recover-verliert-modell.md)
 (behoben, #1393), [BUG-0418](../bugs/bug-0418-stopping-ohne-wiederanlauf.md) (behoben, #1432),
-[BUG-0420](../bugs/bug-0420-popout-eigene-session-fremd.md) (offen, [#1442](https://github.com/securesight-ai/AncientVoid/issues/1442)),
-BUG-0421 (offen, [#1445](https://github.com/securesight-ai/AncientVoid/issues/1445), Akte in #1446).
+[BUG-0420](../bugs/bug-0420-popout-eigene-session-fremd.md) (behoben 19.12.2026, #1469),
+[BUG-0421](../bugs/bug-0421-voice-local-gesperrt-voller-lauf.md) (behoben 19.12.2026, #1469; Akte in #1446).
 Nachtrag 18.12.2026 ([#1448](https://github.com/securesight-ai/AncientVoid/pull/1448), T117.20/.21): Die drei
 Abläufe laufen auch im Projekt tablet und desktop; die Führung hat ihren Offline-Fall (AC-P117-3), die Grenzen
 stehen in der Matrix.
+
+Nachtrag 23.12.2026 (Abgleich gegen `main` `62595b931`): Nach der Retro behoben und belegt:
+[BUG-0424](../bugs/bug-0424-zweitmeinung-timeout-test-stopp-race.md) (#1472),
+[BUG-0425](../bugs/bug-0425-review-isolation-quelle-frist.md) (#1473),
+[BUG-0426](../bugs/bug-0426-link-auf-geloeschte-session-stumm.md) (#1478, Issue #1477 geschlossen) und
+[BUG-0432](../bugs/bug-0432-handover-lead-test-feste-frist.md) (#1564). Alle acht P117-Akten
+(BUG-0414, 0418, 0420, 0421, 0424, 0425, 0426, 0432) stehen auf `done`. Die Issues #1442, #1445 und
+#1471 sind geschlossen, weil ihre Fix-PRs #1469 und #1472 keinen Fixes-Verweis trugen. Offen bleiben
+#1444 (Bedeutung der Stufe `^`, Entscheidung der Entwicklerin bzw. des Entwicklers) und der Tracker
+#1342.
 
 ### Ak-Matrix
 
@@ -284,7 +297,7 @@ stehen in der Matrix.
 |---|---|---|---|
 | AC-P117-1 | 🟢 erfüllt | #1380 `packages/adapters/dummy/test/turn-model.test.ts` („A/B/A über steer…“, „Fehler im Zug B…“); #1391 `apps/hub/test/features/sessions/turn-choice.test.ts` („6 · A/B/A durch den Hub…“); #1397 `turn-choice-claude.integration.test.ts` (A/B/A, Fehler, Abbruch, Ablehnung ohne dauerhafte Wahl); #1410 `e2e/specs/modus-modell.spec.ts` (Init-Modelle opus, sonnet, opus) | Lauf unter dem tmux-Runner des Hubs nicht live belegt → T000.63 |
 | AC-P117-2 | 🟢 erfüllt | #1391 `turn-choice.test.ts` („1 · Doppelklick… genau 1 Zustellung“, „2 · Anderer Inhalt unter gleicher ID → input conflict“, „7 · Crash zwischen Versand und Ack“) | Zwei Geräte gleichzeitig am echten Gerät → T000.65 |
-| AC-P117-3 | 🟢 erfüllt | #1440 `e2e/specs/second-opinion.spec.ts` („offline: letzter Stand mit Zeitstempel, Senden und Abbruch gesperrt“); #1410 `modus-modell.spec.ts` (Einmalwahl offline gesperrt); #1448 `session-continuation.spec.ts` („offline: Führung und Sperrgrund bleiben an der Quelle stehen…“, „offline: „Hier weiterarbeiten“ ist gesperrt…“, „Status unklar“ mit Offline-Phase) — je in mobile, tablet und desktop | Belegt ist die Verbindung, die unter einer offenen Fläche ausfällt. Nicht belegt: der offline geöffnete Dialog und die offline geöffnete Session — ohne Service-Worker-Cache ist die Übersicht in der E2E-Konfiguration offline nicht erreichbar (Erkenntnis 6) |
+| AC-P117-3 | 🟢 erfüllt | #1440 `e2e/specs/second-opinion.spec.ts` („offline: letzter Stand mit Zeitstempel, Senden und Abbruch gesperrt“); #1410 `modus-modell.spec.ts` (Einmalwahl offline gesperrt); #1448 `session-continuation.spec.ts` („offline: Führung und Sperrgrund bleiben an der Quelle stehen…“, „offline: „Hier weiterarbeiten“ ist gesperrt…“, „Status unklar“ mit Offline-Phase) — je in mobile, tablet und desktop | Belegt ist die Verbindung, die unter einer offenen Fläche ausfällt. Nicht belegt: der offline geöffnete Dialog und die offline geöffnete Session — ohne Service-Worker-Cache ist die Übersicht in der E2E-Konfiguration offline nicht erreichbar (Erkenntnis 6). Zielablage: T117.22 |
 | AC-P117-4 | 🟢 erfüllt | #1378 `apps/hub/test/features/sessions/session-links.test.ts` („Vollständiges Replay…“, „Snapshot plus Rest…“); #1409 `handover-lead.integration.test.ts` („2 Unterbrechung… kein automatischer Start, höchstens ein Schreiber“, „5 Unklarer Start“, „8 Rückholung“); #1411 `review-session.integration.test.ts` („Wiederanlauf“) | |
 | AC-P117-5 | 🟢 erfüllt | #1392 `review-consent.integration.test.ts` („geänderte Revision: r1 in der Vorschau, r2 beim Versand → 409 consent_stale/revision_changed, null Aufrufe; neue Vorschau → genau einer“) | |
 | AC-P117-6 | 🟢 erfüllt | #1407 `review-isolation.integration.test.ts` („Schreibversuch auf eine Testdatei…“, „Lesefalle außerhalb der Auswahl…“, „gesperrter Adapter…“) | Hooks installierter Plugins und verwaltete Einstellungen nicht gemessen → T000.64 |
@@ -358,11 +371,13 @@ Ak-Matrix belegt. PM117-9 bleibt mit T117.18/.19 ungeprüft.
   mit Nachtrag in ADR-0155 (erledigt, #1448; offen bleibt die offline geöffnete Fläche, Erkenntnis 6).
 - AI-P117-7: Das Popout-Fenster behandelt die eigene Session als fremd — zurück als:
   [BUG-0420](../bugs/bug-0420-popout-eigene-session-fremd.md), Issue
-  [#1442](https://github.com/securesight-ai/AncientVoid/issues/1442).
+  [#1442](https://github.com/securesight-ai/AncientVoid/issues/1442). Erledigt 19.12.2026 mit #1469.
 - AI-P117-9: Die zwei lastabhängigen E2E-Fälle des Gate-Laufs (§7) untersuchen — zurück als:
   BUG-0421 für `voice-local.spec.ts:123`, Issue
   [#1445](https://github.com/securesight-ai/AncientVoid/issues/1445), Akte in #1446;
-  `repo-galaxie.spec.ts:115` steht in BUG-0415.
+  `repo-galaxie.spec.ts:115` steht in BUG-0415. Erledigt 19.12.2026 mit #1469.
 - AI-P117-8: Für `^` klären, ob die CI das lokale Gate ersetzt — zurück als: Entscheidung in
   `docs/commit-notation.md`, Issue
   [#1444](https://github.com/securesight-ai/AncientVoid/issues/1444).
+- AI-P117-10: Offline geöffnete Fläche (Zweitmeinungs-Dialog, Session) mit Service Worker belegen
+  (Erkenntnis 6) — zurück als: T117.22 in diesem Epic (Karte angelegt 23.12.2026).
