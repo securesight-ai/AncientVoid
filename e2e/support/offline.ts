@@ -1,4 +1,5 @@
-import { expect, type Page } from "./fixtures.ts";
+import { type Page } from "@playwright/test";
+import { expect } from "./fixtures.ts";
 
 /**
  * EPIC-P117 T117.22 (K10, Erkenntnis 6 der P117-Retro): eine Fläche offline öffnen — Übersicht mit
@@ -73,7 +74,7 @@ export async function apiCached(page: Page, paths: string[]): Promise<void> {
  * Lesezeiger — ohne ihn steht die Karte unter „Du bist dran“, mit ihm im zugeklappten „Ruhig“ (`openQuiet`).
  */
 export async function storedOnDevice(page: Page, id: string, kind: string): Promise<void> {
-  await expect.poll(async () => (await page.evaluate(readDevice, id)).tail?.events.some((e) => e.payload.kind === kind) ?? false, `Verlauf mit ${kind} gespeichert`).toBe(true);
+  await expect.poll(async () => (await page.evaluate(readDevice, id)).tail?.events.some((e: SavedTail["events"][number]) => e.payload.kind === kind) ?? false, `Verlauf mit ${kind} gespeichert`).toBe(true);
   await expect.poll(async () => (await page.evaluate(readDevice, id)).seen, "Lesezeiger gespeichert").toBe(true);
 }
 
