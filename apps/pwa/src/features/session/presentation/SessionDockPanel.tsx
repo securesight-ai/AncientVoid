@@ -84,6 +84,9 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
           </button>
         )}
         {modelOnly && !composerDa && configure}
+        {/* BUG-0444: gefaltet ist dieser Balken der einzige Weg zurück zum Chatfeld — als
+         * alleiniges ▴ in einer Symbolzeile (👁 ✕ ▴) hat ihn niemand auf einem Touch-Gerät
+         * gefunden. Deshalb trägt er jetzt seinen Namen mit. */}
         <button
           class="dock-toggle"
           type="button"
@@ -92,7 +95,7 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
           aria-expanded={!controlsFolded}
           onClick={toggleControls}
         >
-          {controlsFolded ? "▴" : "▾"}
+          {controlsFolded ? `▴ ${tSession("session.show_controls")}` : "▾"}
         </button>
       </div>
       {controlsFolded && observerOnly && status !== "stopped" && (

@@ -2,9 +2,14 @@
 
 **Art:** referenz
 
-**Prüfung 2026-12-15:** Drift-Review (103 von 100 Commits in `apps/pwa/src/`). Die Commits seit der letzten
-Berührung sind der Strukturumbau aus EPIC-P112 ohne Funktionsänderung; der Inventar-Spec
-(`funktionsinventar.spec.ts`) läuft unverändert grün in der CI, es entfällt und entsteht keine Funktion.
+**Prüfung 2026-12-23:** Drift-Review (105 von 100 Commits in `apps/pwa/src/`). Seit der letzten
+Berührung zwei Nutzerbefunde: BUG-0443 (Bilder in Chat-Antworten werden als Bild gezeigt statt
+als Text und Dateilink) und BUG-0444 (der Falt-Balken über dem Composer heißt auf Berührung
+44 px hoch und trägt seinen Namen — vorher nur `▴` zwischen 👁 und ✕). Zeile S30 ist darauf
+angepasst; der Inventar-Spec läuft unverändert, es entfällt und entsteht keine Funktion. Die
+Bild-Darstellung selbst ist durch `apps/pwa/test/shared/markdown.test.ts` (Unit) belegt und
+steht bewusst nicht als `inventar`-Zeile hier — dieser Nachweis nimmt nur E2E-Specs an (siehe
+„Bekannte Lücken“).
 
 **Prüfung 2026-12-23:** Drift-Review (101 von 100 Commits in `apps/pwa/src/`, gezählt auf dem Merge-Stand von
 #1711). Seit der letzten Berührung: der Umbau aus EPIC-P112 (T112.145–T112.147: Port-Typen und Hooks, ohne
@@ -171,7 +176,7 @@ Zusätzliche Chat-Regressionen (angehefteter Auftrag, große Denktexte und Werkz
 | S25 | Prompt verbessern; vorhandenen Skill anzeigen/anpassen | Composer antippen → „Verbessern“: Vorschau: lokales Modell zuerst, gepinnte Engine konfigurierbar, Adapter-Fallback mit Grund, optionaler Repo-Scan; Empfehlung → „Anpassen“ → Vorschlag oder Editor → „Datei speichern“ (Konfliktschutz) | T43.4, T68.2–T68.7, P90 | inventar |
 | S26 | Slash-Commands | „/“ im Composer | — | inventar |
 | S28 | Modus und Modell | über dem Composer | T43.4 | inventar |
-| S30 | Steuerung ein- und ausblenden | „▾“/„▴“ | T43.4 | inventar |
+| S30 | Steuerung ein- und ausblenden | „▾“/„▴ Steuerung einblenden“ — der Balken heißt, was er tut, und ist auf Berührung 44 px hoch (BUG-0444) | T43.4 | inventar |
 | S31 | Kopieren je Ereignis | Taste am Ereignis | T43.5 | inventar |
 | S32 | Dateibaum | Reiter „Befehle“ → „Dateibaum“; ohne Session Dock „Dateibaum“ (PC: Leiste „Projektansicht“) | T43.5, Nutzerentscheid 21.12.2026 | inventar |
 | S73 | Epic-Statuspunkte im Dateibaum | EPIC-*.md tragen einen Statuspunkt (grün abgeschlossen · amber Code/Exit offen · blau in Umsetzung · grau offen/gesperrt), Tooltip = Statuszeile der Datei | Nutzerwunsch 14.11.2026 | spec:dateibaum-epic-status.spec.ts |
