@@ -20,7 +20,13 @@ export type Inline =
    * Nutzerwunsch 2026-12-03: ein Dateipfad im Text — nackt oder in Backticks. Angezeigt wird `text`
    * (mit `./` und Zeilennummer), geöffnet wird `path`. Klickbar nur mit Kontext, sonst Text bzw. Code wie bisher.
    */
-  | { kind: "file"; path: string; text: string; code: boolean };
+  | { kind: "file"; path: string; text: string; code: boolean }
+  /**
+   * BUG-0443: `![Alt](pfad)` — ein Bild. `src` bleibt der Quelltext (relativ, In-App-Route oder
+   * http(s)); ob und wie geladen wird, entscheidet der Renderer mit Kontext. Ohne Kontext bleibt
+   * der Quelltext stehen — ein Bild der eigenen Session wird nie als roher 404-Abruf gezeigt.
+   */
+  | { kind: "image"; alt: string; src: string };
 
 interface ListItem {
   content: Inline[];
@@ -199,6 +205,24 @@ export function sessionFileTarget(href: string, session: { sessionId: string }):
 }
 
 /**
+ * BUG-0443: das Ziel als Anhang **dieser** Session (`#/sessions/<id>/anhang/<attachmentId>`).
+ * So zeigt ein Bild, das der Hub aus einer freigegebenen Wurzel gesichert hat, sich im Chat.
+ */
+export function sessionAttachmentTarget(href: string, session: { sessionId: string }): string | null {
+  if (!isInternalHref(href)) return null;
+  const route = /^#\/(?:hosts\/[^/]+\/)?sessions\/([^/]+)\/anhang\/([^/]+)$/.exec(href);
+  if (!route) return null;
+  let id: string;
+  try {
+    id = decodeURIComponent(route[2]!);
+  } catch {
+    return null;
+  }
+  if (decodeURIComponent(route[1]!) !== session.sessionId) return null;
+  return /^[A-Za-z0-9_-]{8,128}$/.test(id) ? id : null;
+}
+
+/**
  * Ein Stück eines relativen Pfads (Verzeichnis oder Name vor der Endung): beginnt mit Buchstabe, Ziffer,
  * `_`, `+`, `-` oder Punkt (`.github`); endet nie auf einem Punkt — „z.B./d.h.“ und „e.g./i.e.“ bleiben Prosa.
  */
@@ -216,7 +240,7 @@ const PFAD_IM_TEXT = new RegExp(String.raw`(?<![\p{L}\p{N}_@~$:/.\-])(?:\./)?${K
 const PFAD_IM_CODE = new RegExp(String.raw`^(?:\./)?${KEINE_DOMAIN}(${PFAD})(?::\d+(?::\d+)?)?$`, "u");
 
 // Order matters: code spans first, so nothing inside them is parsed.
-const INLINE = /(`+)([\s\S]*?[^`])\1(?!`)|\*\*(?=\S)([\s\S]*?\S)\*\*|__(?=\S)([\s\S]*?\S)__(?![\w])|~~(?=\S)([\s\S]*?\S)~~|(?<![\w*])\*(?=[^\s*])([^*]*?[^\s*])\*(?![\w*])|(?<![\w])_(?=\S)([^_]*?\S)_(?![\w])|\[([^\]\n]+)\]\(([^)\s]+)\)|(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"\]])/g;
+const INLINE = /(`+)([\s\S]*?[^`])\1(?!`)|\*\*(?=\S)([\s\S]*?\S)\*\*|__(?=\S)([\s\S]*?\S)__(?![\w])|~~(?=\S)([\s\S]*?\S)~~|(?<![\w*])\*(?=[^\s*])([^*]*?[^\s*])\*(?![\w*])|(?<![\w])_(?=\S)([^_]*?\S)_(?![\w])|!?\[([^\]\n]*)\]\(([^)\s]+)\)|(https?:\/\/[^\s<>()]+[^\s<>().,;:!?'"\]])/g;
 
 /** `pfade` aus heißt: im Label eines Links — dort entsteht kein Anker im Anker. */
 export function parseInline(text: string, pfade = true): Inline[] {
@@ -248,11 +272,16 @@ export function parseInline(text: string, pfade = true): Inline[] {
     } else if (m[3] !== undefined || m[4] !== undefined) push({ kind: "strong", children: parseInline((m[3] ?? m[4])!, pfade) });
     else if (m[5] !== undefined) push({ kind: "del", children: parseInline(m[5], pfade) });
     else if (m[6] !== undefined || m[7] !== undefined) push({ kind: "em", children: parseInline((m[6] ?? m[7])!, pfade) });
-    else if (m[8] !== undefined) {
+    else if (m[8] !== undefined && m[0].startsWith("!")) {
+      // BUG-0443: Bild — das `!` gehört zum Treffer. Ohne `!` bleibt es ein normaler Link.
+      push({ kind: "image", alt: m[8], src: m[9]! });
+    }
+    else if (m[8] !== undefined && m[8] !== "") {
       if (SAFE_HREF.test(m[9]!)) push({ kind: "link", href: m[9]!, children: parseInline(m[8], false) });
       else if (isInternalHref(m[9]!)) push({ kind: "link", href: m[9]!, children: parseInline(m[8], false), internal: true, raw: m[0] });
       else push({ kind: "text", text: m[0] });
     } else if (m[10] !== undefined) push({ kind: "link", href: m[10], children: [{ kind: "text", text: m[10] }] });
+    else push({ kind: "text", text: m[0] });
   }
   if (last < text.length) prosa(text.slice(last));
   return out;

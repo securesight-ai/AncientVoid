@@ -1,7 +1,22 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { Fragment } from "preact";
-import { isInternalHref, parseMarkdown, parseInline, sessionFileTarget } from "../../src/shared/ui/markdown.ts";
+import { isInternalHref, parseMarkdown, parseInline, sessionAttachmentTarget, sessionFileTarget } from "../../src/shared/ui/markdown.ts";
 import { Markdown } from "../../src/shared/ui/Markdown.tsx";
+import { renderHook, settle } from "../support/hook-runtime.ts";
+
+// BUG-0443: das Bild in der Antwort lädt seine Bytes über Hooks — ohne DOM läuft die Hook-Laufzeit.
+vi.mock("preact/hooks", async () => (await import("../support/hook-runtime.ts")).hooks);
+
+/** Baut Funktions-Komponenten (das Bild) ein — `Markdown()` allein liefert dafür nur den VNode-Kopf. */
+const einbauen = (knoten: unknown): unknown => {
+  if (Array.isArray(knoten)) return knoten.map(einbauen);
+  if (knoten && typeof knoten === "object") {
+    const k = knoten as { type?: unknown; props?: Record<string, unknown> };
+    if (typeof k.type === "function") return einbauen((k.type as (p: Record<string, unknown>) => unknown)(k.props ?? {}));
+    if (k.props) return { ...k, props: { ...k.props, children: einbauen(k.props.children) } };
+  }
+  return knoten;
+};
 
 /** Alle VNodes unter einem gerenderten Baum, in Reihenfolge. */
 type Node = { type: unknown; props: Record<string, unknown>; children: unknown };
@@ -208,5 +223,105 @@ describe("Dateipfade im Text (Nutzerwunsch 2026-12-03)", () => {
     expect(flach(mit[1]!.props.children).map((n) => n.type)).toEqual(["code"]);
     for (const n of mit) (n.props.onClick as (e: { preventDefault: () => void }) => void)({ preventDefault: () => undefined });
     expect(geöffnet).toEqual(["src/a.ts", "src/b.ts"]);
+  });
+});
+
+describe("Bilder im Chat (BUG-0443)", () => {
+  it("![Alt](pfad) ist ein Bild-Knoten, [Alt](pfad) bleibt der Link von davor", () => {
+    expect(parseInline("![Stand](renders/stand.png)")).toEqual([{ kind: "image", alt: "Stand", src: "renders/stand.png" }]);
+    expect(parseInline("![](renders/stand.png)")).toEqual([{ kind: "image", alt: "", src: "renders/stand.png" }]);
+    expect(parseInline("[Stand](renders/stand.png)")).toEqual([
+      { kind: "link", href: "renders/stand.png", internal: true, raw: "[Stand](renders/stand.png)", children: [{ kind: "text", text: "Stand" }] },
+    ]);
+    // Ein Bild in einer Liste/im Fett bleibt Bild — der Knoten steht im Text, nicht im Label.
+    expect(parseInline("**![Stand](renders/stand.png)**")[0]).toMatchObject({ kind: "strong" });
+  });
+
+  it("ohne Kontext, ohne Lieferant oder außerhalb der Session bleibt Text stehen — kein Abruf", () => {
+    const ohneKontext = flach(Markdown({ text: "![Stand](renders/stand.png)" }));
+    expect(ohneKontext.map((n) => n.type)).toContain("span");
+    expect(flach(ohneKontext).some((n) => n.type === "img")).toBe(false);
+
+    const ohneLieferanten = flach(Markdown({ text: "![Stand](renders/stand.png)", fileLinks: { sessionId: "s1", hrefFor: (p) => p, onOpen: () => undefined } }));
+    expect(ohneLieferanten.filter((n) => n.props.class === "md-bild-ohne-bild").map((n) => n.props.children)).toEqual(["Stand"]);
+
+    // Absolute Pfade, andere Sessions und Schemas löst keine Session zu — genau dort kam der 404.
+    for (const ziel of ["/home/kaib/andere/repo/x.png", "#/sessions/anderen/datei/a.png", "https://x.invalid/a.png", "javascript:alert(1)"]) {
+      const knoten = flach(Markdown({
+        text: `![x](${ziel})`,
+        fileLinks: { sessionId: "s1", hrefFor: (p) => p, onOpen: () => undefined, imageSrc: async () => "blob:sollte-nicht" },
+      }));
+      expect(knoten.filter((n) => n.type === "img"), ziel).toEqual([]);
+      expect(knoten.some((n) => n.props.class === "md-bild-ohne-bild"), ziel).toBe(true);
+    }
+  });
+
+  it("mit Kontext und Lieferant wird das Bild geladen — der Pfad geht an die Session, die Bytes kommen als Objekt-URL", async () => {
+    const angefragt: string[] = [];
+    const kontext = {
+      sessionId: "s1",
+      hrefFor: (p: string) => `#/sessions/s1/datei/${p}`,
+      onOpen: () => undefined,
+      imageSrc: async (p: string) => {
+        angefragt.push(p);
+        return "blob:stand";
+      },
+    };
+    const mount = renderHook(() => einbauen(Markdown({ text: "![Stand](renders/stand.png)", fileLinks: kontext })));
+    await settle();
+    const bilder = flach(mount.rerender()).filter((n) => n.type === "img");
+    expect(bilder.map((n) => [n.props.src, n.props.alt, n.props.class])).toEqual([["blob:stand", "Stand", "md-bild"]]);
+    expect(angefragt).toEqual(["renders/stand.png"]);
+    mount.unmount();
+  });
+
+  it("ein Bild, das die Session nicht hergibt, wird zum Dateilink statt zu einem rohen 404", async () => {
+    const mount = renderHook(() =>
+      einbauen(Markdown({
+        text: "![Stand](renders/weg.png)",
+        fileLinks: { sessionId: "s1", hrefFor: (p) => `#/sessions/s1/datei/${p}`, onOpen: () => undefined, imageSrc: async () => { throw new Error("404"); } },
+      })),
+    );
+    await settle();
+    const knoten = flach(mount.rerender());
+    expect(knoten.filter((n) => n.type === "img")).toEqual([]);
+    const stand = knoten.find((n) => n.props["data-testid"] === "md-image-fehler");
+    expect(stand).toBeTruthy();
+    expect(flach(stand!.props.children).filter((n) => n.type === "a").map((n) => n.props.href)).toEqual(["#/sessions/s1/datei/renders/weg.png"]);
+    mount.unmount();
+  });
+});
+
+describe("Bild aus dem Anhang-Speicher (BUG-0443, Import aus freigegebener Wurzel)", () => {
+  it("sessionAttachmentTarget nimmt nur Anhänge dieser Session", () => {
+    const s = { sessionId: "s1" };
+    expect(sessionAttachmentTarget("#/sessions/s1/anhang/abc12345", s)).toBe("abc12345");
+    expect(sessionAttachmentTarget("#/hosts/hx/sessions/s1/anhang/abc12345", s)).toBe("abc12345");
+    expect(sessionAttachmentTarget("#/sessions/anderen/anhang/abc12345", s)).toBeNull();
+    expect(sessionAttachmentTarget("#/sessions/s1/anhang/..%2F..%2Fetc", s)).toBeNull();
+    expect(sessionAttachmentTarget("https://x.invalid/a.png", s)).toBeNull();
+  });
+
+  it("das Bild wird über die Anhang-Route geladen — nicht über den Datei-Pfad", async () => {
+    let dateiPfade = 0;
+    const anhangFragen: string[] = [];
+    const mount = renderHook(() =>
+      einbauen(Markdown({
+        text: "![Stand](#/sessions/s1/anhang/abc12345)",
+        fileLinks: {
+          sessionId: "s1",
+          hrefFor: (p) => p,
+          onOpen: () => undefined,
+          imageSrc: async () => { dateiPfade += 1; return null; },
+          anhangSrc: async (id) => { anhangFragen.push(id); return `blob:${id}`; },
+        },
+      })),
+    );
+    await settle();
+    const bilder = flach(mount.rerender()).filter((n) => n.type === "img");
+    expect(bilder.map((n) => n.props.src)).toEqual(["blob:abc12345"]);
+    expect(anhangFragen).toEqual(["abc12345"]);
+    expect(dateiPfade).toBe(0);
+    mount.unmount();
   });
 });

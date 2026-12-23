@@ -1,5 +1,6 @@
 import type { ComponentChildren } from "preact";
-import { parseMarkdown, sessionFileTarget, type Block, type Inline } from "./markdown.ts";
+import { useEffect, useRef, useState } from "preact/hooks";
+import { parseMarkdown, sessionAttachmentTarget, sessionFileTarget, type Block, type Inline } from "./markdown.ts";
 
 /**
  * EPIC-P92: Datei-Links der **eigenen** Session (relativer Pfad oder `#/sessions/<id>/datei/…`)
@@ -10,6 +11,13 @@ export interface FileLinkContext {
   sessionId: string;
   hrefFor: (path: string) => string;
   onOpen: (path: string) => void;
+  /**
+   * BUG-0443: Objekt-URL für ein Bild der eigenen Session (Bytes kommen erst, wenn das Bild sichtbar
+   * wird — K2). Fehlt der Lieferant oder schlägt der Abruf fehl, bleibt aus dem Bild ein Dateilink.
+   */
+  imageSrc?: (path: string) => Promise<string | null>;
+  /** BUG-0443: Objekt-URL für einen Anhang dieser Session (`#/sessions/<id>/anhang/<attachmentId>`). */
+  anhangSrc?: (attachmentId: string) => Promise<string | null>;
 }
 
 /** BUG-0067: agent Markdown as Preact nodes — text only, never innerHTML. */
@@ -28,6 +36,8 @@ function inline(nodes: Inline[], fileLinks?: FileLinkContext): ComponentChildren
         // Ohne Kontext bleibt, was vorher dastand: Text oder Code.
         if (!fileLinks) return n.code ? <code key={i}>{n.text}</code> : n.text;
         return dateiLink(n.path, n.code ? <code>{n.text}</code> : n.text, fileLinks, i);
+      case "image":
+        return bildNode(n, fileLinks, i);
       case "strong":
         return <strong key={i}>{inline(n.children, fileLinks)}</strong>;
       case "em":
@@ -58,6 +68,71 @@ function dateiLink(path: string, children: ComponentChildren, fileLinks: FileLin
       {children}
     </a>
   );
+}
+
+/**
+ * BUG-0443: `![Alt](pfad)` als Bild der eigenen Session. Geladen wird nur, was der Kontext auflöst
+ * (relativ zum Arbeitsordner oder `#/sessions/<id>/datei/…`); alles andere — externe URLs, absolute
+ * Pfade, `javascript:` — bleibt Text. Ein Bild, das weg ist, meldet sich als Dateilink statt als
+ * roher 404.
+ */
+function bildNode(n: { alt: string; src: string }, fileLinks: FileLinkContext | undefined, key: number): ComponentChildren {
+  if (!fileLinks) return <span class="md-bild-ohne-bild" key={key}>{n.alt || n.src}</span>;
+  const anhang = sessionAttachmentTarget(n.src, fileLinks);
+  if (anhang) {
+    if (!fileLinks.anhangSrc) return <span class="md-bild-ohne-bild" key={key}>{n.alt || n.src}</span>;
+    return <Bild key={key} ziel={anhang} anzeige={n.alt || anhang} anhang alt={n.alt} fileLinks={fileLinks} liefere={fileLinks.anhangSrc} />;
+  }
+  const pfad = sessionFileTarget(n.src, fileLinks);
+  if (!pfad || !fileLinks.imageSrc) return <span class="md-bild-ohne-bild" key={key}>{n.alt || n.src}</span>;
+  return <Bild key={key} ziel={pfad} anzeige={pfad} alt={n.alt} fileLinks={fileLinks} liefere={fileLinks.imageSrc} />;
+}
+
+function Bild({ ziel, anzeige, anhang, alt, fileLinks, liefere }: { ziel: string; anzeige: string; anhang?: boolean; alt: string; fileLinks: FileLinkContext; liefere: (ziel: string) => Promise<string | null> }) {
+  const halt = useRef<HTMLSpanElement>(null);
+  const hol = useRef(liefere);
+  hol.current = liefere;
+  const [url, setUrl] = useState<string | null>(null);
+  const [fehler, setFehler] = useState(false);
+  useEffect(() => {
+    let lebt = true;
+    const lade = async (): Promise<void> => {
+      try {
+        const neu = await hol.current(ziel);
+        if (!lebt) {
+          if (neu) URL.revokeObjectURL(neu);
+          return;
+        }
+        if (neu) setUrl(neu);
+        else setFehler(true);
+      } catch {
+        if (lebt) setFehler(true);
+      }
+    };
+    const el = halt.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      void lade();
+      return () => { lebt = false; };
+    }
+    const beobachter = new IntersectionObserver((einträge) => {
+      if (einträge.some((e) => e.isIntersecting)) {
+        beobachter.disconnect();
+        void lade();
+      }
+    });
+    beobachter.observe(el);
+    return () => { lebt = false; beobachter.disconnect(); };
+  }, [ziel]);
+  if (url) return <img class="md-bild" src={url} alt={alt} loading="lazy" decoding="async" data-testid="md-image" />;
+  if (fehler) {
+    const hinweis = <span>⚠︎ {alt || anzeige}</span>;
+    return (
+      <span class="md-bild-fehler" data-testid="md-image-fehler">
+        {anhang ? hinweis : dateiLink(anzeige, hinweis, fileLinks, 0)}
+      </span>
+    );
+  }
+  return <span ref={halt} class="md-bild-platzhalter" aria-hidden="true">{alt || "…"}</span>;
 }
 
 function block(b: Block, fileLinks?: FileLinkContext, i = 0): ComponentChildren {
