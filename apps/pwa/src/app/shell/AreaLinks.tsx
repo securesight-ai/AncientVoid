@@ -21,6 +21,7 @@ export const areaLabels: Record<Area, string> = {
   start: tApp("dock.start"),
   sessions: tApp("shell.area_sessions"),
   agents: tApp("shell.area_agents"),
+  apps: tApp("shell.area_apps"),
   knowledge: tApp("shell.area_knowledge"),
   system: tApp("shell.area_system"),
   account: tApp("shell.area_account"),

@@ -1,6 +1,6 @@
 import { dockGo, expect, test } from "../support/fixtures.ts";
 
-type StoredApps = { version: number; entries: { name: string; visible: boolean }[] };
+type StoredApps = { version: number; entries: { id: string; name: string; visible: boolean }[] };
 
 /**
  * EPIC-P115 T115.2: Apps in den Einstellungen. Zwei Einträge anlegen, ordnen, ausblenden; nach Reload
@@ -44,6 +44,23 @@ test.describe("Apps in den Einstellungen (EPIC-P115)", () => {
     await dockGo(app, "Einstellungen");
     await expect(names()).toHaveText(["Beta", "Alpha"]);
     await expect(section.getByRole("switch", { name: "Alpha anzeigen" })).not.toBeChecked();
+
+    // T115.3: Das Menü zeigt die sichtbaren Apps in Listenreihenfolge; ein Klick öffnet die Seite, nicht die App.
+    const beta = (await stored())!.entries.find((entry) => entry.name === "Beta")!;
+    await app.locator(".dock").getByRole("button", { name: "Mehr", exact: true }).click();
+    const sheet = app.getByRole("dialog", { name: "Mehr" });
+    await expect(sheet.locator(".more-item[data-app-id]")).toHaveText(["Beta"]);
+    await sheet.getByRole("button", { name: "Beta", exact: true }).click();
+    await expect(app).toHaveURL(new RegExp(`#/apps/${beta.id}$`));
+    await expect(app.getByTestId("app-page").getByRole("button", { name: "Extern öffnen" })).toBeVisible();
+    await expect(app.locator(".dock-more")).toHaveClass(/(^| )active( |$)/);
+    await expect(app.locator(".dock").getByRole("button", { name: "Start", exact: true })).not.toHaveClass(/(^| )active( |$)/);
+    // Nach Reload öffnet die Seite erneut — und noch immer hat kein Klick eine App geladen.
+    await app.reload();
+    await expect(app.getByTestId("app-page").getByRole("button", { name: "Extern öffnen" })).toBeVisible();
+    expect(appRequests).toBe(0);
+    await dockGo(app, "Einstellungen");
+    await expect(names()).toHaveText(["Beta", "Alpha"]);
 
     await section.locator("[data-app-id]").filter({ hasText: "Beta" }).getByRole("button", { name: "Entfernen" }).click();
     await expect(names()).toHaveText(["Alpha"]);

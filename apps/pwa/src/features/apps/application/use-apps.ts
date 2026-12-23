@@ -30,3 +30,16 @@ export function useApps(): AppsModel {
   }, [storage]);
   return { state, saveError, save, reset };
 }
+
+/** Der Eintrag einer Kennung. `entry` fehlt, wenn die Liste ihn nicht trägt oder nicht lesbar ist. */
+export function useAppEntry(appId: string | null): { state: AppsLoad; entry: AppEntry | undefined } {
+  const { state } = useApps();
+  const entry = appId === null || state.status !== "ok" ? undefined : state.entries.find((candidate) => candidate.id === appId);
+  return { state, entry };
+}
+
+/** Die sichtbaren Apps in Listenreihenfolge für die Menüs. Ohne lesbare Liste keine: keine leere Menügruppe. */
+export function useMenuApps(): AppEntry[] {
+  const { state } = useApps();
+  return state.status === "ok" ? state.entries.filter((entry) => entry.visible) : [];
+}

@@ -372,6 +372,16 @@
       "en": "Entry {index}: icon unknown and replaced."
     },
     {
+      "key": "apps.open_external",
+      "de": "Extern öffnen",
+      "en": "Open externally"
+    },
+    {
+      "key": "apps.open_failed",
+      "de": "Der Browser hat den neuen Tab blockiert. Erlaube Popups für AncientVoid und versuche es erneut.",
+      "en": "The browser blocked the new tab. Allow pop-ups for AncientVoid and try again."
+    },
+    {
       "key": "apps.opens_as",
       "de": "Öffnungsart",
       "en": "Opens as"
@@ -397,6 +407,16 @@
       "en": "Opened externally the app has its own browser storage: a different drawing than embedded."
     },
     {
+      "key": "apps.page_fix",
+      "de": "Das Ziel lässt sich unter Einstellungen → Apps ändern.",
+      "en": "Change the target under Settings → Apps."
+    },
+    {
+      "key": "apps.page_removed",
+      "de": "Diese App ist nicht mehr eingerichtet. Der Eintrag wurde entfernt oder gehört zu einem anderen Browser.",
+      "en": "This app is no longer set up. Its entry was removed or belongs to another browser."
+    },
+    {
       "key": "apps.problem_control",
       "de": "Die Adresse enthält Steuerzeichen.",
       "en": "The address contains control characters."
@@ -418,7 +438,7 @@
     },
     {
       "key": "apps.problem_not_allowed",
-      "de": "Diese Ursprung ist nicht zum Einbetten freigegeben.",
+      "de": "Dieser Ursprung ist nicht zum Einbetten freigegeben.",
       "en": "This origin is not enabled for embedding."
     },
     {
@@ -12809,6 +12829,11 @@
       "match": "Agenten",
       "de": "Agenten",
       "en": "Agents"
+    },
+    {
+      "key": "shell.area_apps",
+      "de": "Apps",
+      "en": "Apps"
     },
     {
       "key": "shell.area_knowledge",

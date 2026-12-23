@@ -11,17 +11,13 @@ import { type ApprovalRequest, type FleetHost, type SessionRecord } from "./api.
 import { Dashboard } from "../features/overview/presentation/Dashboard.tsx";
 import { NotificationCenter } from "../features/notifications/presentation/NotificationCenter.tsx";
 import { GlobalDock, type Page } from "./Dock.tsx";
-import { pageHash } from "./route.ts";
+import { ListSettings } from "./shell/ListSettings.tsx";
+import { appHash, pageHash } from "./route.ts";
 import { setHere } from "./command-context.ts";
 import { openCommandBar } from "../features/commands/index.ts";
 import { ApprovalQueuePane } from "../features/approvals/presentation/ApprovalQueuePane.tsx";
 import { StatusPage } from "../features/status/presentation/StatusPage.tsx";
-import { SettingsPage } from "../features/settings/presentation/SettingsPage.tsx";
-import { AccessSettings } from "../features/access/presentation/AccessSettings.tsx";
-import { AppsSettings } from "../features/apps/presentation/AppsSettings.tsx";
-import { FleetSettings } from "../features/fleet/presentation/FleetSettings.tsx";
-import { KnowledgeSettings } from "../features/knowledge/presentation/KnowledgeSettings.tsx";
-import { TeamPairingSettings } from "../features/team/presentation/TeamPairingSettings.tsx";
+import { AppPage } from "../features/apps/presentation/AppPage.tsx";
 import { CreateSession } from "../features/new-session/presentation/CreateSession.tsx";
 import { MediaPage } from "../features/media/presentation/MediaPage.tsx";
 import { MediaAnalysePage } from "../features/media/presentation/MediaAnalysePage.tsx";
@@ -49,6 +45,7 @@ export function App({
   onOpen,
   ready,
   page,
+  app = null,
   vaultFile = null,
   vaultTab = "notizen",
   statTab = null,
@@ -63,6 +60,8 @@ export function App({
   ready: () => void;
   /** T8.1: the page comes from the URL (#/neu, #/status …). */
   page: Page;
+  /** EPIC-P115: Kennung der App, die statt einer Seite offen ist (`#/apps/<uuid>`); null = normale Seite. Dann ist `shown` null. */
+  app?: string | null;
   /** EPIC-P49: Vault-Datei aus dem Hash (#/notizen/datei/<path>). */
   vaultFile?: string | null;
   /** EPIC-P74 T74.6: Reiter im Notizen-Bereich aus dem Hash (#/notizen/wissen). */
@@ -80,7 +79,7 @@ export function App({
   tileNos?: Map<string, number>;
 }) {
   const [picking, setPicking] = useState(false);
-  const shown: Page = wide ? "dashboard" : page;
+  const shown: Page | null = app ? null : wide ? "dashboard" : page;
   useEffect(() => setHere({ page, sessionId: null, hostId: null, sessionRevision: null }), [page]);
   const setPage = (p: Page) => {
     location.hash = pageHash(p);
@@ -232,8 +231,9 @@ export function App({
         </div>
       )}
 
-      {!wide && <AreaLinks page={shown} />}
+      {!app && !wide && <AreaLinks page={page} />}
       {picking && <SessionPicker sessions={sessions} onClose={() => setPicking(false)} onOpen={(session) => { setPicking(false); onOpen(session); }} />}
+      {app && <AppPage appId={app} />}
       {shown === "new" && (
         <CreateSession
           adapters={adapters}
@@ -242,17 +242,7 @@ export function App({
         />
       )}
 
-      {shown === "settings" && (
-        <SettingsPage
-          onSwitchToken={ready}
-          access={<AccessSettings />}
-          fleet={<FleetSettings />}
-          knowledge={<KnowledgeSettings />}
-          teamPairing={<TeamPairingSettings />}
-          pcDesktop={<DesktopPage />}
-          apps={<AppsSettings />}
-        />
-      )}
+      {shown === "settings" && <ListSettings onSwitchToken={ready} />}
 
       {shown === "approvals" && <ApprovalQueuePane />}
 
@@ -292,7 +282,7 @@ export function App({
 
       {dock && (
         <div class="dock-stack">
-          <GlobalDock onSessions={() => setPicking(true)} active={page} onNavigate={setPage} />
+          <GlobalDock onSessions={() => setPicking(true)} active={app ? null : page} activeApp={app} onNavigate={setPage} onOpenApp={(appId) => { location.hash = appHash(appId); }} />
         </div>
       )}
     </div>

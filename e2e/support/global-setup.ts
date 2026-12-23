@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { E2E_EMBED_ORIGIN } from "./fixtures.ts";
 import { repoRoot } from "./hub.ts";
 import { winShell } from "./win-shell.ts";
 
@@ -13,5 +14,7 @@ import { winShell } from "./win-shell.ts";
 export default function globalSetup(): void {
   // Die Argumente sind feste Konstanten (kein Nutzereingang), deshalb ist `shell`
   // hier vertretbar; Node warnt sonst vor DEP0190.
-  execFileSync("npm", ["-w", "@ancientvoid/pwa", "run", "build", "--", "--outDir", "dist-e2e", "--emptyOutDir"], { cwd: repoRoot, stdio: "inherit", shell: winShell });
+  // EPIC-P115: die Freigabe zum Einbetten steht in einer Bauzeit-Variablen; ein Test kann sie zur Laufzeit
+  // nicht setzen. `apps-embed.spec.ts` rechnet mit genau diesem Ursprung.
+  execFileSync("npm", ["-w", "@ancientvoid/pwa", "run", "build", "--", "--outDir", "dist-e2e", "--emptyOutDir"], { cwd: repoRoot, stdio: "inherit", shell: winShell, env: { ...process.env, VITE_AV_EMBED_ORIGINS: E2E_EMBED_ORIGIN } });
 }

@@ -57,6 +57,57 @@
   padding-top: 12px;
 }
 
+/* EPIC-P115: App-Seite. Die Leiste mit „Extern öffnen“ steht außerhalb des Rahmens und ist sofort
+   bedienbar, auch wenn die Seite das Einbetten verweigert; der Rahmen füllt den Rest der Karte. */
+.tool-pane:has(.app-view) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.tool-pane-body:has(> .app-view) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.app-view {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+}
+
+.app-view-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.app-frame {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  border: 1px solid var(--bg-chip);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+}
+
+/* Am Handy füllt die App-Seite das Fenster wie das Terminal (52-terminal.css); der Dock bleibt frei. */
+.app-page:has(> .app-view) {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh / var(--ui-zoom) - env(safe-area-inset-top));
+  padding-bottom: calc(64px + env(safe-area-inset-bottom));
+}
+
+#app:has(.app-page > .app-view) {
+  padding-bottom: 0;
+}
+
 .sidebar-entries [data-area] + [data-area] { border-top: 1px solid var(--bg-chip); }
 .sidebar [data-area="account"] { margin-top: auto; width: 100%; }
 .area-links { display: flex; gap: 4px; overflow-x: auto; padding: 4px 0; }

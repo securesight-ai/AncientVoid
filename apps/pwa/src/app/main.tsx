@@ -209,7 +209,7 @@ function Main() {
         </div>
       ) : (
         <PhoneWindowStage>
-      {route.view === "list" ? (
+      {route.view !== "tail" ? (
         <App bell
           onOpen={(session, opts) => {
             rememberSession(tileRefOf(session));
@@ -223,8 +223,9 @@ function Main() {
             setRoute({ view: "tail", session });
           }}
           ready={() => setReady(false)}
-          page={route.page}
-          {...(route.vaultFile ? { vaultFile: route.vaultFile } : {})}
+          page={route.view === "app" ? "dashboard" : route.page}
+          {...(route.view === "app" ? { app: route.appId } : {})}
+          {...(route.view === "list" && route.vaultFile ? { vaultFile: route.vaultFile } : {})}
           vaultTab={route.view === "list" ? route.vaultTab ?? "notizen" : "notizen"}
           statTab={route.view === "list" ? route.statTab ?? null : null}
         />

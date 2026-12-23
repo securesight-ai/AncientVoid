@@ -1,6 +1,6 @@
 # EPIC-P115 — Apps als Seiten und eigene Fenster in AncientVoid
 
-**Status:** in Umsetzung — 1 Karte umgesetzt (T115.1 Pilot, 23.12.2026); offen: T115.2–T115.6. Planungsentwurf 16.12.2026, am 20.12.2026 gegen main nachgeprüft · **Phase:** P115 · **Dauer:** geschätzt 3–5 Entwicklungstage · **Tracker:** [#1329](https://github.com/securesight-ai/AncientVoid/issues/1329).
+**Status:** in Umsetzung — 2 Karten umgesetzt (T115.1 Pilot und T115.2 Einstellungen, 23.12.2026); offen: T115.3–T115.6. Planungsentwurf 16.12.2026, am 20.12.2026 gegen main nachgeprüft · **Phase:** P115 · **Dauer:** geschätzt 3–5 Entwicklungstage · **Tracker:** [#1329](https://github.com/securesight-ai/AncientVoid/issues/1329).
 **Abhängigkeit:** [P114](EPIC-P114-sitzungsregeln-skill-vorschlaege.md) abgeschlossen am 23.12.2026. Erst nach erneutem Startcheck mit T115.1 beginnen.
 
 Startcheck für die Planung (16.12.2026): Basis main #1316, offene PRs
@@ -197,7 +197,8 @@ Pfade beziehen sich auf den Planungsstand und sind vor dem Edit zu prüfen.
     ist nötig. Abweichung: Entwicklungsserver statt Produktionsbau auf
     HTTPS-Origin; das bleibt Pflichtbeleg in T115.6
     ([Bericht](../docs/2026-12-23_p115-excalidraw-pilot.md)).
-- [ ] **T115.2 Einstellungen** (K10, AC 2–3). Zuerst ungültige Einträge
+- [x] **T115.2 Einstellungen** (K10, AC 2–3). [PR #1709](https://github.com/securesight-ai/AncientVoid/pull/1709),
+  gemergt als `ecfdf7a97`. Zuerst ungültige Einträge
   und Speicherfehler in `apps/pwa/test/features/apps/` testen. Danach
   Modell, Speicheradapter und Formular unter `apps/pwa/src/features/apps/`,
   mit Frame und Verdrahtung wie im Abschnitt „Architektur und Vertrauen“.
@@ -212,6 +213,9 @@ Pfade beziehen sich auf den Planungsstand und sind vor dem Edit zu prüfen.
   `e2e/specs/apps-settings.spec.ts` mit dem ersten Fall. Die neue Gruppe
   in die `GROUPS`-Liste von `e2e/specs/settings-layout.spec.ts` eintragen.
   AC 2 zunächst im Formular prüfen, Menüprüfung in T115.3 ergänzen.
+  - Ergebnis 23.12.2026: **umgesetzt.** Geräteliste, Zielprüfung und Formular.
+    Nicht automatisch belegt in diesem PR: die Bestätigungsdialoge für laufende
+    Editoren — erreichbar erst, wenn T115.4 `isRunning` verdrahtet.
 - [ ] **T115.3 Öffnen** (K10, AC 2, 4–5). Unter `apps/pwa/src/` den
   Bereich `apps` in `app/shell/areas.ts` anlegen und in
   `app/shell/AreaLinks.tsx`, `app/shell/Sidebar.tsx`, `app/Dock.tsx` und
