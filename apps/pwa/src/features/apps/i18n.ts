@@ -19,10 +19,13 @@ const de = {
   "apps.defect_id": "Kennung",
   "apps.defect_kind": "Art",
   "apps.defect_name": "Name",
+  "apps.defect_root": "Notizen-Ordnung",
   "apps.defect_template": "Vorlage",
   "apps.defect_url": "Ziel",
   "apps.defect_vault": "Vault",
   "apps.defects_remove": "Beschädigte Einträge entfernen",
+  "apps.device_hint":
+    "Öffnet den Vault „{vault}“ in Obsidian auf diesem Gerät. Passiert nichts, fehlt Obsidian hier oder es kennt den Vault nicht.",
   "apps.embed_grant_invalid": "Die Freigabe zum Einbetten hat ungültige Einträge: {entries}",
   "apps.embed_not_granted":
     "Einbetten ist nicht freigegeben. Apps lassen sich dann nur als externer Link eintragen.",
@@ -35,6 +38,8 @@ const de = {
     "Der Browserspeicher ist nicht verfügbar. Apps lassen sich hier nicht speichern.",
   "apps.error_unsupported":
     "Die App-Liste stammt von einer neueren Version und bleibt unverändert.",
+  "apps.error_vault":
+    "Gib den Namen des Vaults ein, wie Obsidian ihn kennt: 1 bis 256 Zeichen ohne Steuerzeichen.",
   "apps.error_write":
     "Die Apps konnten nicht gespeichert werden. Der zuletzt gespeicherte Stand bleibt.",
   "apps.form_add": "App hinzufügen",
@@ -42,6 +47,12 @@ const de = {
   "apps.hidden": "ausgeblendet",
   "apps.icon": "Symbol",
   "apps.intro": "Einträge gelten für diesen Browser. Entfernen löscht nur die Verknüpfung.",
+  "apps.mapping": "Zuordnung zu den Notizen",
+  "apps.mapping_hint":
+    "Mit Zuordnung öffnet jede Notiz dieses Ordners von dort in Obsidian. Die Zuordnung gilt für dieses Gerät.",
+  "apps.mapping_none": "Keine — der Menüeintrag öffnet nur den Vault",
+  "apps.mapping_other": "Notizen: {root} (der Hub meldet diesen Ordner derzeit nicht)",
+  "apps.mapping_vault": "Notizen: {label}",
   "apps.move_down": "{name} nach unten",
   "apps.move_up": "{name} nach oben",
   "apps.name": "Name",
@@ -49,6 +60,7 @@ const de = {
   "apps.open_external": "Extern öffnen",
   "apps.open_failed":
     "Der Browser hat den neuen Tab blockiert. Erlaube Popups für AncientVoid und versuche es erneut.",
+  "apps.open_obsidian": "In Obsidian öffnen",
   "apps.opens_as": "Öffnungsart",
   "apps.opens_device": "App auf diesem Gerät",
   "apps.opens_embed": "Hier eingebettet",
@@ -82,9 +94,12 @@ const de = {
   "apps.target_hint_embed": "Ursprung deiner Excalidraw-Instanz, nur mit `/`",
   "apps.template": "Vorlage",
   "apps.template_excalidraw": "Excalidraw (hier eingebettet)",
+  "apps.template_obsidian": "Obsidian (App auf diesem Gerät)",
   "apps.template_weblink": "Weblink (öffnet extern)",
   "apps.title": "Apps",
   "apps.try": "Ausprobieren",
+  "apps.vault": "Vault in Obsidian",
+  "apps.vault_hint": "Name des Vaults, wie Obsidian ihn auf diesem Gerät kennt",
   "apps.window_blocked":
     "Der Browser hat das Fenster blockiert. Die App bleibt hier offen — versuche es erneut.",
   "apps.window_focused": "Das Fenster war schon offen und ist jetzt im Vordergrund.",
@@ -105,10 +120,13 @@ const en: Record<keyof typeof de, string> = {
   "apps.defect_id": "identifier",
   "apps.defect_kind": "kind",
   "apps.defect_name": "name",
+  "apps.defect_root": "notes folder",
   "apps.defect_template": "template",
   "apps.defect_url": "target",
   "apps.defect_vault": "vault",
   "apps.defects_remove": "Remove damaged entries",
+  "apps.device_hint":
+    "Opens vault \"{vault}\" in Obsidian on this device. If nothing happens, Obsidian is missing here or it does not know the vault.",
   "apps.embed_grant_invalid": "The embedding allow-list has invalid entries: {entries}",
   "apps.embed_not_granted":
     "Embedding is not enabled. Apps can then only be added as an external link.",
@@ -119,12 +137,20 @@ const en: Record<keyof typeof de, string> = {
   "apps.error_name": "The name needs 1 to 64 characters.",
   "apps.error_unavailable": "Browser storage is not available. Apps cannot be saved here.",
   "apps.error_unsupported": "The app list comes from a newer version and stays untouched.",
+  "apps.error_vault":
+    "Enter the vault name as Obsidian knows it: 1 to 256 characters without control characters.",
   "apps.error_write": "The apps could not be saved. The last saved state remains.",
   "apps.form_add": "Add app",
   "apps.form_change": "Edit app",
   "apps.hidden": "hidden",
   "apps.icon": "Icon",
   "apps.intro": "Entries apply to this browser. Removing deletes only the link.",
+  "apps.mapping": "Link to notes",
+  "apps.mapping_hint":
+    "With a link, every note in this folder opens in Obsidian from there. The link applies to this device.",
+  "apps.mapping_none": "None — the menu entry only opens the vault",
+  "apps.mapping_other": "Notes: {root} (the hub does not currently report this folder)",
+  "apps.mapping_vault": "Notes: {label}",
   "apps.move_down": "Move {name} down",
   "apps.move_up": "Move {name} up",
   "apps.name": "Name",
@@ -132,6 +158,7 @@ const en: Record<keyof typeof de, string> = {
   "apps.open_external": "Open externally",
   "apps.open_failed":
     "The browser blocked the new tab. Allow pop-ups for AncientVoid and try again.",
+  "apps.open_obsidian": "Open in Obsidian",
   "apps.opens_as": "Opens as",
   "apps.opens_device": "App on this device",
   "apps.opens_embed": "Embedded here",
@@ -165,9 +192,12 @@ const en: Record<keyof typeof de, string> = {
   "apps.target_hint_embed": "Origin of your Excalidraw instance, with `/` only",
   "apps.template": "Template",
   "apps.template_excalidraw": "Excalidraw (embedded here)",
+  "apps.template_obsidian": "Obsidian (app on this device)",
   "apps.template_weblink": "Web link (opens externally)",
   "apps.title": "Apps",
   "apps.try": "Try",
+  "apps.vault": "Vault in Obsidian",
+  "apps.vault_hint": "Vault name as Obsidian knows it on this device",
   "apps.window_blocked":
     "The browser blocked the window. The app stays open here — try again.",
   "apps.window_focused": "The window was already open and is now in front.",

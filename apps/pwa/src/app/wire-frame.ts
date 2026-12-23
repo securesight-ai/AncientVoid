@@ -17,7 +17,7 @@ import { wireApprovalsFeature } from "./wire-approvals.ts";
 import { wireCodeFeature } from "./wire-code.ts";
 import { wireCommandsFeature } from "./wire-commands.ts";
 import { wireNyxFeature } from "./wire-nyx.ts";
-import { wireAppsFeature } from "./wire-apps.ts";
+import { useObsidianLink, wireAppsFeature } from "./wire-apps.ts";
 import { wireSkillSuggestions } from "./wire-skill-suggestions.ts";
 import { createSessionFeature } from "../features/session/index.ts";
 import type {
@@ -261,6 +261,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     renderFileViewer: (props) => h(FileViewer, { compact: true, target: "vault=1", path: props.path }),
     renderKnowledge: () => h(KnowledgePanel, {}),
     copyText: opts.copyText,
+    useObsidianLink,
   }));
   use(createStatusFeature({ api: createStatusHttpClient(appHttp) }));
   use(createFabricFeature({ api: createFabricHttpClient(appHttp) }));

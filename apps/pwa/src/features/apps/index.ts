@@ -1,7 +1,7 @@
 import { h, type ComponentChildren, type VNode } from "preact";
 import type { AppsFrame } from "./application/frame.ts";
 import { AppsFrameContext } from "./application/frame-context.ts";
-import type { AppsStoragePort } from "./application/ports.ts";
+import type { AppsStoragePort, VaultRoot } from "./application/ports.ts";
 import { createEditorIndex } from "./application/editors.ts";
 import type { AppWindowResult } from "./domain/types.ts";
 import { judgeEntry } from "./domain/target.ts";
@@ -22,6 +22,8 @@ export type AppsFeatureDeps = {
   appWindowId: (appId: string) => string | null;
   subscribeAppWindows: (listener: () => void) => () => void;
   inAppWindow: boolean;
+  /** EPIC-P115 T115.5 — die Notizen-Ordner des Hubs für die Zuordnung eines Obsidian-Eintrags. */
+  vaultRoots: () => Promise<VaultRoot[]>;
 };
 
 export interface AppsFeature {
@@ -50,6 +52,7 @@ export function createAppsFeature(deps: AppsFeatureDeps): AppsFeature {
     inAppWindow: deps.inAppWindow,
     claimEditor: editors.claim,
     isRunning: editors.isRunning,
+    vaultRoots: deps.vaultRoots,
   };
   const Provider = ({ children }: { children?: ComponentChildren }) => h(AppsFrameContext.Provider, { value: frame }, children) as VNode;
   return { AppsSettings, Provider, frame };

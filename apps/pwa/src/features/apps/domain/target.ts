@@ -9,10 +9,15 @@ export type EmbedUrl = { ok: true; url: URL } | { ok: false; reason: EmbedProble
 
 const CONTROL = /[\u0000-\u001f\u007f]/;
 
+/** Steuerzeichen machen ein Ziel unbrauchbar — die eine Regel für Adressen, Vault-Namen und Pfade. */
+export function hasControlChars(value: string): boolean {
+  return CONTROL.test(value);
+}
+
 /** HTTPS ohne Zugangsdaten; Steuerzeichen fallen vorher auf, weil der URL-Parser sie still entfernt. */
 export function checkHttpsUrl(input: unknown): HttpsUrl {
   if (typeof input !== "string") return { ok: false, reason: "host" };
-  if (CONTROL.test(input)) return { ok: false, reason: "control" };
+  if (hasControlChars(input)) return { ok: false, reason: "control" };
   let url: URL;
   try {
     url = new URL(input.trim());

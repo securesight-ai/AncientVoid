@@ -1,7 +1,7 @@
 import type { ComponentChild, ComponentChildren, VNode } from "preact";
 import { h } from "preact";
 import type { VaultClient } from "./application/ports.ts";
-import type { OpenContentRef, PopoutResult, PopoutTarget, VaultFrame, VaultHashes } from "./application/frame.ts";
+import type { ObsidianLink, OpenContentRef, PopoutResult, PopoutTarget, VaultFrame, VaultHashes } from "./application/frame.ts";
 import { VaultFrameContext } from "./application/frame-context.ts";
 import { VaultPane } from "./presentation/VaultPane.tsx";
 import { VaultTabs } from "./presentation/VaultTabs.tsx";
@@ -15,6 +15,7 @@ export interface VaultFeatureDeps {
   renderFileViewer: (props: { path: string }) => ComponentChild;
   renderKnowledge: () => ComponentChild;
   copyText: (text: string) => Promise<boolean>;
+  useObsidianLink: (vaultRoot: string | null, path?: string) => ObsidianLink | null;
 }
 
 export interface VaultFeature {
@@ -34,6 +35,7 @@ export function createVaultFeature(deps: VaultFeatureDeps): VaultFeature {
     renderFileViewer: deps.renderFileViewer,
     renderKnowledge: deps.renderKnowledge,
     copyText: deps.copyText,
+    useObsidianLink: deps.useObsidianLink,
   };
   const Provider = ({ children }: { children?: ComponentChildren }) => h(VaultFrameContext.Provider, { value: frame }, children) as VNode;
   return { VaultPane, VaultTabs, Provider, frame };
