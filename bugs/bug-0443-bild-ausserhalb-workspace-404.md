@@ -6,7 +6,7 @@ severity: S2
 area: pwa, server
 instance: dev
 commit: f671cb9b2
-forge: ""
+forge: "https://github.com/securesight-ai/AncientVoid/issues/1706"
 epic: ""
 created: 2026-12-23
 reporter: Kai (Nutzer)
