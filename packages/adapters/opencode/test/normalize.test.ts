@@ -89,6 +89,27 @@ describe("normalizeOpencodeLine — real captured `opencode run --format json` (
   });
 });
 
+describe("tool_use ab OpenCode 2.6: die Werkzeug-ID steht in `part.id` (BUG-0442)", () => {
+  it("maps a real 2.6.6 write to tool_use and tool_result under the same call id", () => {
+    const events = checkFixture(fixture("tool-use-2-6-6.jsonl"), normalizeOpencodeLine);
+
+    const toolUse = events.filter((e) => e.type === "tool_use");
+    expect(toolUse).toHaveLength(1);
+    expect(toolUse[0]!.payload).toMatchObject({ tool: "write" });
+    expect(String(toolUse[0]!.payload.id)).toMatch(/^call_/);
+
+    const toolResult = events.filter((e) => e.type === "tool_result");
+    expect(toolResult).toHaveLength(1);
+    expect(toolResult[0]!.payload).toMatchObject({ toolUseId: toolUse[0]!.payload.id, isError: false });
+    expect(events.some((e) => e.summary.includes("missing expected fields"))).toBe(false);
+  });
+
+  it("takes the section id of the old format never as call id", () => {
+    const [event] = normalizeOpencodeLine({ type: "tool_use", part: { type: "tool", tool: "read", id: "prt_0b1be939d0016OVGimguyBfI94", state: { status: "completed" } } });
+    expect(event?.summary).toContain("missing expected fields");
+  });
+});
+
 describe("provider errors (ADR-0015)", () => {
   it("turns the real UnknownError line into a readable provider.error", () => {
     const lines = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "fixtures", "server-error.jsonl"), "utf8").trim().split("\n");
