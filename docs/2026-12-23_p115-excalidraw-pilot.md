@@ -87,8 +87,10 @@ Gelesen im Quellstand `c2afe49`, nicht nur gemessen:
   zeigt die Grenze (wer zuletzt speichert, gewinnt), keine beobachtete Folge
   echter Bedienung.
 - Die erste Form entstand vor dem Einbau einer Wiederholung in einem von
-  mehr als zwanzig Zeichenbeginnen nicht beim ersten Zug. Ursache offen,
-  vermutlich der künstliche Zeiger auf einem frisch geöffneten Fenster.
+  dreizehn beobachteten Zeichenbeginnen nicht beim ersten Zug. Für die
+  späteren Läufe ist nicht festgehalten, ob eine Wiederholung nötig war.
+  Ursache offen, vermutlich der künstliche Zeiger auf einem frisch
+  geöffneten Fenster.
 
 ## 6. Folgen für T115.2 bis T115.4
 
