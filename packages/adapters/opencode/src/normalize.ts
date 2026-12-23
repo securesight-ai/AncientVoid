@@ -34,8 +34,19 @@ interface Part {
   type?: string;
   tool?: string;
   callID?: string;
+  id?: string;
   state?: ToolState;
   text?: string;
+}
+
+/**
+ * OpenCode bis 2.4 nennt die Werkzeug-ID `callID` und den Abschnitt `id` (`prt_…`); ab 2.6 fehlt
+ * `callID`, und die Werkzeug-ID steht in `id` (BUG-0442). Am Präfix erkannt, damit der Abschnitt
+ * des alten Formats nie als Werkzeug-ID gilt.
+ */
+function callIdOf(part: Part): string | undefined {
+  if (part.callID) return part.callID;
+  return part.id?.startsWith("call_") ? part.id : undefined;
 }
 
 interface OpencodeLine {
@@ -67,7 +78,8 @@ export function normalizeOpencodeLine(raw: unknown): EmittedEvent[] {
     }
 
     case "tool_use": {
-      if (!part || part.type !== "tool" || !part.callID) {
+      const callId = callIdOf(part ?? {});
+      if (!part || part.type !== "tool" || !callId) {
         return [
           {
             type: "system",
@@ -80,7 +92,7 @@ export function normalizeOpencodeLine(raw: unknown): EmittedEvent[] {
         {
           type: "tool_use",
           summary: `opencode: ${part.tool ?? "tool"} ${asString(part.state?.input, 80)}`,
-          payload: { id: part.callID, tool: part.tool, input: part.state?.input },
+          payload: { id: callId, tool: part.tool, input: part.state?.input },
         },
       ];
       const status = part.state?.status;
@@ -90,7 +102,7 @@ export function normalizeOpencodeLine(raw: unknown): EmittedEvent[] {
           type: "tool_result",
           summary: isError ? `opencode: ${part.tool} error — ${asString(part.state?.error, 120)}` : asString(part.state?.output, 150),
           payload: {
-            toolUseId: part.callID,
+            toolUseId: callId,
             isError,
             ...(isError ? { error: part.state?.error } : { output: part.state?.output }),
           },
