@@ -27,6 +27,14 @@ nennt den Nachweis:
   die Datei existiert. Mehrere Specs als Nachweis einer Funktion: `spec:a.spec.ts, b.spec.ts`
   (jede muss existieren).
 
+**Beta** in der Funktionsspalte (Nutzerauftrag 23.12.2026): Die Funktion ist unfertig — gebaut und
+testet, aber nicht abgenommen oder mit bekanntem Schwachpunkt. Sie trägt in der PWA an ihrem Einstieg ein
+sichtbares Schild mit Grund ([beta-kennzeichnung.spec.ts](../e2e/specs/beta-kennzeichnung.spec.ts)); niemand
+soll mit gesichertem Ergebnis rechnen. Betroffen: G51 und G67 (Swarm — in der Messreihe vom 23.12.2026
+war dasselbe Modell allein zuverlässiger und sparsamer,
+[EPIC-P117](../epics/EPIC-P117-multi-modell-sessions.md) T117.17), S49 (Einmalwahl), S89 und S90
+(EPIC-P117: Menschenabnahme offen, BUG-0445 und BUG-0446).
+
 **Regeln.** Ein Umbau ändert Weg, Zeile und Spec-Eintrag im selben Commit. Eine Zeile entfällt
 nur mit dokumentierter Nutzerentscheidung (Datum, Wortlaut in der Zeile). Obergrenze für
 `inventar`-Zeilen: höchstens drei Interaktionen ab Start oder ab geöffneter Session; der Spec
@@ -94,7 +102,7 @@ Werkzeugseiten füllen die Detailspalte.
 | G48 | Factory-Lauf | Neue Session → Loop „Factory“ | — | spec:factory.spec.ts |
 | G49 | Gefundene Session übernehmen oder beobachten | Entdeckt | — | spec:discovery.spec.ts |
 | G50 | Video analysieren und in Session verwenden | Analyse (bis #775: Medien) | — | spec:media.spec.ts |
-| G51 | Swarms anlegen und verfolgen | Swarms | — | spec:swarm.spec.ts |
+| G51 | **Beta:** Swarms anlegen und verfolgen | Swarms | — | spec:swarm.spec.ts |
 | G52 | Notiz anlegen, lesen, bearbeiten | Notizen | — | spec:vault.spec.ts |
 | G53 | Automation anlegen, pausieren, jetzt senden | Automationen | — | spec:automations.spec.ts |
 | G54 | Flotte: Sessions anderer Hosts | Start bzw. Hosts | — | spec:fleet.spec.ts |
@@ -110,7 +118,7 @@ Werkzeugseiten füllen die Detailspalte.
 | G64 | Schnellsuche: Springen zu Sessions, Projekten, Dateien, Werkzeugen, Befehlen | Strg+K bzw. Dock „Suchen“ → Treffer. **Bewusste Grenze (P51 T51.11):** tiefe Sprungziele unterhalb der Werkzeug-/Session-Ebene (z. B. einzelne Notizen, Graph/Galaxie einer Session, Host-Detail) sind absichtlich nicht eigene Schnellsuche-Treffer — sie liegen einen Sprung + einen Tap entfernt (Werkzeug/Session → Tab), eine zweite Navigationsschicht wäre Doppelstruktur; Vault-Suche bleibt minimal (ADR-0063) | T43.6 + P51 T51.11 | spec:schnellsuche.spec.ts |
 | G65 | Nyx: Gesamtzustand in der Kopfzeile; Blatt mit allen wartenden Freigaben und Fragen (Vorauswahl, Ja/Nein mit einem Tipp, Begründung/Passkey → Session); am PC auch als eigenes Fenster | Kopfzeile → Nyx | T43.8 | spec:nyx-blatt.spec.ts |
 | G66 | Echtes Live-Streaming: Teiltexte erscheinen im Chat, bevor der Block eintrifft — die Antwort als „antwortet“-Blase, das Denken als Denk-Notiz wie jede andere (BUG-0195); der Block rückt beim Eintreffen ein (kein Nacherzählen fertiger Bloecke) | Sitzung → Chat | BUG-0178, ADR-0083, BUG-0195 | spec:live-streaming.spec.ts |
-| G67 | Swarm-Detail: Karten je Worker-Task (Adapter/Modell, Versuch, Fortschritt, Session-Link, Ergebnis-Vorschau), Rückfragen als Karten mit Stopp, Offline-Stand mit Zeitstempel | Swarms → Swarm | P60/P83 | spec:swarm.spec.ts |
+| G67 | **Beta:** Swarm-Detail: Karten je Worker-Task (Adapter/Modell, Versuch, Fortschritt, Session-Link, Ergebnis-Vorschau), Rückfragen als Karten mit Stopp, Offline-Stand mit Zeitstempel | Swarms → Swarm | P60/P83 | spec:swarm.spec.ts |
 | G68 | Quellenchips: Code-Befund, Review-Notiz, Browser-Element, CI-Befund als sichtbare Quelle im Composer — Vorschau zeigt den `<quellen>`-Block, der beim bewussten Absenden mitgeht (kein Auto-Send, K5-gekappt) | Befund „In den Composer“ → Composer der Session | P43.5 T43.5-1 | spec:quellenchips.spec.ts |
 | G69 | Quellen und eigene Statusnotizen in der Schnellsuche; Tastatur-/Touch-Sprung bewahrt Entwurf und Verbindung | Suchen → Quelle/Statusnotiz | P43.5 T43.5-2 | spec:quellenchips.spec.ts |
 | G70 | Versionierte lokale Darstellungs-Presets: Dichte, Chatbreite, getrennte Codegröße, Kontrastprüfung, Rasterbild, Import/Export/Reset | Einstellungen → Darstellungs- und Layout-Presets | P43.5 T43.5-3 | spec:appearance-presets.spec.ts |
@@ -191,7 +199,7 @@ Zusätzliche Chat-Regressionen (angehefteter Auftrag, große Denktexte und Werkz
 | S46 | Code durchsuchen, Zeile öffnen, Zeilen-Deeplink | Reiter „Code“ | T43.5 | spec:code.spec.ts |
 | S47 | Review-Notizen an Zeilen und Versand an den Agenten | Reiter „Diff“ | T43.5 | spec:review-feedback.spec.ts |
 | S48 | Anhänge hochladen und senden | Composer | — | spec:attachments.spec.ts |
-| S49 | Modus und Modell wechseln; Modell nur für diese Nachricht (Einmalwahl, EPIC-P117 T117.6) | über dem Composer | — | spec:modus-modell.spec.ts |
+| S49 | Modus und Modell wechseln; **Beta:** Modell nur für diese Nachricht (Einmalwahl, EPIC-P117 T117.6) | über dem Composer | — | spec:modus-modell.spec.ts |
 | S50 | Slash-Command ausführen | Composer | — | spec:slash-commands.spec.ts |
 | S51 | Lokale Spracherkennung; ist die eigene Erkennung nicht erreichbar, meldet der Hub das ehrlich und die App nimmt beim nächsten Drücken die Browser-Erkennung | Composer → Mikrofon | BUG-0214 | spec:stt-ausfall-rueckfall.spec.ts |
 | S52 | „Neu seit deinem letzten Besuch“ | Chat, nach Abwesenheit | — | spec:qol.spec.ts |
@@ -231,8 +239,8 @@ Zusätzliche Chat-Regressionen (angehefteter Auftrag, große Denktexte und Werkz
 | S86 | Was ein Agent im Zug neu erzeugt (kein Programmtext), steht als Karte unter der Antwort — Tipp öffnet den Betrachter, Knopf lädt herunter; was er ausdrücklich nennt, wird als Snapshot gesichert und überlebt den Arbeitsordner | Chat: Karte unter der Antwort → Öffnen/Herunterladen/Sichern; Link auf relatives Ziel der eigenen Session | EPIC-P92 / ADR-0130 | spec:ergebnisse-im-chat.spec.ts |
 | S87 | Anhänge und Arbeitsordner-Dateien teilen sich einen Betrachter — dieselben Formate, mit Download; ein hochgeladenes PDF oder Dokument öffnet ihn mit Download-Knopf | Chat-Chip oder Ergebnis-Karte → Betrachter → „herunterladen“ | EPIC-P92 / ADR-0058 | spec:anhang-betrachter.spec.ts |
 | S88 | Dateien, die eine Antwort nur nennt (relativer Pfad, nackt oder in Backticks, auch mit `:Zeile`), sind klickbar und öffnen den Datei-Tab; die Antwort selbst klappt dabei nicht noch einmal ungerendert auf; ein Bild `![Alt](pfad)` in der Antwort steht als Bild im Chat (die Bytes kommen über die Session, nicht als direkter Abruf), was die Session nicht hergibt, wird zum Dateilink statt zu einem rohen 404 | Chat: Pfad in der Antwort antippen | Nutzerwunsch 2026-12-03, BUG-0443 | spec:dateipfade-im-chat.spec.ts |
-| S89 | Hier weiterarbeiten: die Führung an eine neue oder eine verknüpfte Session abgeben und in sie zurückkehren; die Session zeigt, ob sie führt, wechselt, abgegeben hat oder der Status unklar ist; offline letzter Stand mit Zeitstempel und Versand gesperrt | Kartenmenü ⋯ → „Hier weiterarbeiten…“; Führung im Kopf der Session | EPIC-P117 T117.15 | spec:session-continuation.spec.ts |
-| S90 | Zweitmeinung anfordern: Taste an einer Antwort und in der Diff-Leiste; die Vorschau zeigt, was gesendet wird; die Karte trägt Zustand, Herkunft, Abbruch und Ergebnis (fremde Daten); offline letzter Stand mit Zeitstempel und Versand gesperrt | Chat: Taste „Zweitmeinung anfragen“ unter einer Antwort · Reiter Änderungen: Leiste | EPIC-P117 T117.12 (ADR-0155) | spec:second-opinion.spec.ts |
+| S89 | **Beta:** Hier weiterarbeiten: die Führung an eine neue oder eine verknüpfte Session abgeben und in sie zurückkehren; die Session zeigt, ob sie führt, wechselt, abgegeben hat oder der Status unklar ist; offline letzter Stand mit Zeitstempel und Versand gesperrt | Kartenmenü ⋯ → „Hier weiterarbeiten…“; Führung im Kopf der Session | EPIC-P117 T117.15 | spec:session-continuation.spec.ts, beta-kennzeichnung.spec.ts |
+| S90 | **Beta:** Zweitmeinung anfordern: Taste an einer Antwort und in der Diff-Leiste; die Vorschau zeigt, was gesendet wird; die Karte trägt Zustand, Herkunft, Abbruch und Ergebnis (fremde Daten); offline letzter Stand mit Zeitstempel und Versand gesperrt | Chat: Taste „Zweitmeinung anfragen“ unter einer Antwort · Reiter Änderungen: Leiste | EPIC-P117 T117.12 (ADR-0155) | spec:second-opinion.spec.ts, beta-kennzeichnung.spec.ts |
 | S92 | Nebenstatus neben „bereit“: Background Task, Sub-Agents und Cron mit eigener Farbe, Form und Wort; ab zwei Stories einklappbare Sektion „Nebenläufe“ | Session-Karte, Session-Kopf (Sektion darunter) | P100 | spec:session-side-status.spec.ts |
 | S93 | Über dem Eingabefeld in einer Zeile (auch am PC): Modus, Modell, Effort-Stufe, Einmalwahl und Verlauf; Modellversion und Effort-Stufe gehören zur Session, eine Stufe, die das Modell nicht kennt, startet nichts | über dem Composer | EPIC-P122 / ADR-0158 | spec:composer-kopfzeile.spec.ts, modus-modell.spec.ts |
 

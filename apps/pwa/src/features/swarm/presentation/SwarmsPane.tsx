@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
 import { Button, Card, ConfirmDialog } from "../../../shared/ui/index.ts";
+import { SwarmBetaLabel } from "./BetaLabel.tsx";
 import { useSwarmClient, useSwarms } from "../application/use-swarms.ts";
 import type { SwarmClient } from "../application/ports.ts";
 import { ago } from "../domain/ago.ts";
@@ -59,7 +60,10 @@ function SwarmsHostPane({
     <div class="swarms-pane" data-testid="swarms-pane">
       <div class="swarms-list">
         <div class="swarms-list-head">
-          <h3>{tSwarm("swarm.swarms")}</h3>
+          <h3>
+            {tSwarm("swarm.swarms")}
+            <SwarmBetaLabel />
+          </h3>
           <Button variant={showNew ? "subtle" : "primary"} disabled={offline || busy} onClick={() => setShowNew((v) => !v)}>{showNew ? "Abbrechen" : tSwarm("swarm.new_swarm")}</Button>
         </div>
         {at && !offline && <p class="dim">{tSwarm("swarm.as_of")} {ago(at)}</p>}

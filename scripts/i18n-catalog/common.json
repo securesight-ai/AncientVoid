@@ -136,6 +136,11 @@
       "en": "Automations"
     },
     {
+      "key": "common.beta",
+      "de": "Beta",
+      "en": "Beta"
+    },
+    {
       "key": "common.branch",
       "match": "Branch",
       "de": "Branch",

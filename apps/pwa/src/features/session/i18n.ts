@@ -75,6 +75,8 @@ const de = {
   "session.batch_send": "Sammelversand",
   "session.batch_send_open": "Sammelversand (",
   "session.behind_main": "hinter main",
+  "session.beta_hint":
+    "Beta: noch nicht abgenommen. Die Funktionen für mehrere Modelle in einer Session sind gebaut und getestet, aber nicht am eigenen Rechner erprobt; ohne Verbindung gibt es bekannte Fehler (BUG-0445, BUG-0446).",
   "session.big_hunks_trimmed":
     "Große Hunks gekürzt — „ganzer Hunk“ antippen, um einen einzelnen vollständig zu laden.",
   "session.binary": "binär",
@@ -606,6 +608,8 @@ const en: Record<keyof typeof de, string> = {
   "session.batch_send": "Batch send",
   "session.batch_send_open": "Batch send (",
   "session.behind_main": "behind main",
+  "session.beta_hint":
+    "Beta: not accepted yet. The multi-model functions of a session are built and tested, but not tried on your own machine; offline there are known defects (BUG-0445, BUG-0446).",
   "session.big_hunks_trimmed":
     "Large hunks trimmed — tap “full hunk” to load a single one completely.",
   "session.binary": "binary",

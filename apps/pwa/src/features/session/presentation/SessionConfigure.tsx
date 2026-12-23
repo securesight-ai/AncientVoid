@@ -5,6 +5,7 @@ import { type HarnessFeatures } from "../domain/hub-dto.ts";
 import { type SessionRecord } from "../domain/session-dto.ts";
 import type { SessionAwareApi } from "../application/ports.ts";
 import { tSession } from "../i18n.ts";
+import { BetaLabel } from "./BetaLabel.tsx";
 import { defaultEffortOf, effortsFor } from "@ancientvoid/contracts";
 
 /** ADR-0033: Namen, wie die Oberfläche sie zeigt; unbekannte Modi erscheinen unverändert. */
@@ -117,6 +118,7 @@ export function SessionConfigure({
       {once && (
         <label>
           <span class="lb">{tSession("session.turn_model_label")}</span>
+          <BetaLabel />
           <select
             aria-label={tSession("session.turn_model_label")}
             title={tSession("session.turn_model_hint")}

@@ -25,6 +25,7 @@ export const en = {
   "common.archive": "Archive",
   "common.archive_btn": "Archive",
   "common.automations": "Automations",
+  "common.beta": "Beta",
   "common.branch": "Branch",
   "common.bring_front": "A click brings the window to the front",
   "common.cancel": "Cancel",
