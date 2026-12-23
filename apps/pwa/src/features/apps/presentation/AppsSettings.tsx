@@ -7,28 +7,13 @@ import { useApps } from "../application/use-apps.ts";
 import { tApps, type AppsI18nKey } from "../i18n.ts";
 import { Button, ConfirmDialog, Field, Modal, Select, Switch } from "../../../shared/ui/index.ts";
 import { SettingsSection } from "./settings-ui.tsx";
+import { OPENS_TEXT, PROBLEM_TEXT } from "./texts.ts";
 
 type TemplateChoice = "weblink" | "excalidraw";
 type Draft = { template: TemplateChoice; name: string; icon: string; url: string };
 type FormState = { draft: Draft; base: Pick<AppEntry, "id" | "visible">; changing: boolean };
 type DraftProblem = "name" | "icon" | EmbedProblem;
 
-const OPENS_TEXT: Record<EntryVerdict["kind"], AppsI18nKey> = {
-  embed: "apps.opens_embed",
-  external: "apps.opens_external",
-  device: "apps.opens_device",
-};
-const PROBLEM_TEXT: Record<EmbedProblem, AppsI18nKey> = {
-  scheme: "apps.problem_scheme",
-  userinfo: "apps.problem_userinfo",
-  control: "apps.problem_control",
-  host: "apps.problem_host",
-  query: "apps.problem_query",
-  fragment: "apps.problem_fragment",
-  path: "apps.problem_path",
-  "not-allowed": "apps.problem_not_allowed",
-  hub: "apps.problem_hub",
-};
 const DEFECT_TEXT: Record<AppsDefectReason, AppsI18nKey> = {
   id: "apps.defect_id",
   name: "apps.defect_name",

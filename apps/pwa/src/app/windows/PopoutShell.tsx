@@ -49,6 +49,8 @@ function targetFromHash(hash: string): WindowTarget | null {
     if (route.tab === "datei" && route.file) return { kind: "file", sessionId: route.sessionId, path: route.file, ...(route.hostId ? { hostId: route.hostId } : {}) };
     return { kind: "session", sessionId: route.sessionId, ...(route.hostId ? { hostId: route.hostId } : {}) };
   }
+  // EPIC-P115: das Fensterziel einer App-Seite kommt mit T115.4; bis dahin hat ein Fenster mit dieser Adresse kein Ziel.
+  if (route.view === "app") return null;
   return (TOOL_PAGE_IDS as readonly string[]).includes(route.page) ? { kind: "tool", page: route.page as ToolPageId } : null;
 }
 

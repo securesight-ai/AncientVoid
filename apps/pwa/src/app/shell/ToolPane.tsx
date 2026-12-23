@@ -1,4 +1,4 @@
-import { AreaLinks } from "./AreaLinks.tsx";
+import { AreaLinks, areaLabels } from "./AreaLinks.tsx";
 import { t } from "../../shared/i18n/index.ts";
 import { statisticsFeature } from "../wire-statistics.ts";
 import { ApprovalQueuePane } from "../../features/approvals/presentation/ApprovalQueuePane.tsx";
@@ -8,12 +8,9 @@ import { registerShortcut, comboLabel, ariaCombo } from "../shortcut-registry.ts
 import { DesktopPage } from "../../features/desktop/presentation/DesktopPage.tsx";
 import { MediaPage } from "../../features/media/presentation/MediaPage.tsx";
 import { MediaAnalysePage } from "../../features/media/presentation/MediaAnalysePage.tsx";
-import { SettingsPage } from "../../features/settings/presentation/SettingsPage.tsx";
-import { AccessSettings } from "../../features/access/presentation/AccessSettings.tsx";
-import { AppsSettings } from "../../features/apps/presentation/AppsSettings.tsx";
-import { FleetSettings } from "../../features/fleet/presentation/FleetSettings.tsx";
-import { KnowledgeSettings } from "../../features/knowledge/presentation/KnowledgeSettings.tsx";
-import { TeamPairingSettings } from "../../features/team/presentation/TeamPairingSettings.tsx";
+import { AppPage } from "../../features/apps/presentation/AppPage.tsx";
+import { useAppEntry } from "../../features/apps/application/use-apps.ts";
+import { ListSettings } from "./ListSettings.tsx";
 import { StatusPage } from "../../features/status/presentation/StatusPage.tsx";
 import { VaultTabs } from "../../features/vault/presentation/VaultTabs.tsx";
 import { SwarmsPane } from "../../features/swarm/presentation/SwarmsPane.tsx";
@@ -50,6 +47,7 @@ export const TITLES: Partial<Record<ListPage, string>> = {
  */
 export function ToolPane({
   page,
+  app = null,
   onClose,
   onSwitchToken,
   vaultFile = null,
@@ -61,7 +59,10 @@ export function ToolPane({
   closeButton = escCloses,
   initialHash,
 }: {
-  page: ListPage;
+  /** EPIC-P115: null, wenn `app` gesetzt ist — dann zeigt der Rahmen eine App-Seite. */
+  page: ListPage | null;
+  /** EPIC-P115: Kennung der App, die der Rahmen statt einer Werkzeugseite zeigt. */
+  app?: string | null;
   onClose: () => void;
   onSwitchToken: () => void;
   /** EPIC-P49: Datei-Deep-Link für die Vault-Seite. */
@@ -94,7 +95,9 @@ export function ToolPane({
     });
     return off;
   }, [onClose, escCloses]);
-  const title = TITLES[page] ?? "";
+  // EPIC-P115: eine App-Karte trägt den Namen der App; fehlt der Eintrag, den Namen des Bereichs.
+  const appName = useAppEntry(app).entry?.name;
+  const title = app ? (appName ?? areaLabels.apps) : page ? (TITLES[page] ?? "") : "";
   return (
     <section class="tool-pane" aria-label={title}>
       <header class="tool-pane-head">
@@ -112,21 +115,12 @@ export function ToolPane({
           )}
         </span>
       </header>
-      {closeButton && <AreaLinks page={page} />}
+      {closeButton && page && <AreaLinks page={page} />}
       <div class="tool-pane-body">
+        {app && <AppPage appId={app} />}
         {page === "approvals" && <ApprovalQueuePane />}
         {page === "statistics" && <statisticsFeature.StatisticsPage {...(statTab ? { tab: statTab } : {})} />}
-        {page === "settings" && (
-          <SettingsPage
-            onSwitchToken={onSwitchToken}
-            access={<AccessSettings />}
-            fleet={<FleetSettings />}
-            knowledge={<KnowledgeSettings />}
-            teamPairing={<TeamPairingSettings />}
-            pcDesktop={<DesktopPage />}
-            apps={<AppsSettings />}
-          />
-        )}
+        {page === "settings" && <ListSettings onSwitchToken={onSwitchToken} />}
         {page === "media" && <MediaPage />}
         {page === "analyse" && <MediaAnalysePage sessions={hub.sessions} />}
         {page === "pc" && <DesktopPage />}

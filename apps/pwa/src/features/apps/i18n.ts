@@ -46,17 +46,23 @@ const de = {
   "apps.move_up": "{name} nach oben",
   "apps.name": "Name",
   "apps.notice_icon": "Eintrag {index}: Symbol unbekannt und ersetzt.",
+  "apps.open_external": "Extern öffnen",
+  "apps.open_failed":
+    "Der Browser hat den neuen Tab blockiert. Erlaube Popups für AncientVoid und versuche es erneut.",
   "apps.opens_as": "Öffnungsart",
   "apps.opens_device": "App auf diesem Gerät",
   "apps.opens_embed": "Hier eingebettet",
   "apps.opens_external": "Extern",
   "apps.opens_external_hint":
     "Extern geöffnet hat die App einen eigenen Browserspeicher: eine andere Zeichnung als eingebettet.",
+  "apps.page_fix": "Das Ziel lässt sich unter Einstellungen → Apps ändern.",
+  "apps.page_removed":
+    "Diese App ist nicht mehr eingerichtet. Der Eintrag wurde entfernt oder gehört zu einem anderen Browser.",
   "apps.problem_control": "Die Adresse enthält Steuerzeichen.",
   "apps.problem_fragment": "Eingebettet öffnet nur die Adresse ohne Anker.",
   "apps.problem_host": "Das ist keine Adresse.",
   "apps.problem_hub": "AncientVoid selbst lässt sich nicht einbetten.",
-  "apps.problem_not_allowed": "Diese Ursprung ist nicht zum Einbetten freigegeben.",
+  "apps.problem_not_allowed": "Dieser Ursprung ist nicht zum Einbetten freigegeben.",
   "apps.problem_path": "Eingebettet öffnet nur die Ursprungsadresse mit `/`.",
   "apps.problem_query": "Eingebettet öffnet nur die Adresse ohne Query.",
   "apps.problem_scheme": "Nur HTTPS-Adressen.",
@@ -116,12 +122,18 @@ const en: Record<keyof typeof de, string> = {
   "apps.move_up": "Move {name} up",
   "apps.name": "Name",
   "apps.notice_icon": "Entry {index}: icon unknown and replaced.",
+  "apps.open_external": "Open externally",
+  "apps.open_failed":
+    "The browser blocked the new tab. Allow pop-ups for AncientVoid and try again.",
   "apps.opens_as": "Opens as",
   "apps.opens_device": "App on this device",
   "apps.opens_embed": "Embedded here",
   "apps.opens_external": "Externally",
   "apps.opens_external_hint":
     "Opened externally the app has its own browser storage: a different drawing than embedded.",
+  "apps.page_fix": "Change the target under Settings → Apps.",
+  "apps.page_removed":
+    "This app is no longer set up. Its entry was removed or belongs to another browser.",
   "apps.problem_control": "The address contains control characters.",
   "apps.problem_fragment": "Embedded opens the address without a fragment only.",
   "apps.problem_host": "This is not an address.",
