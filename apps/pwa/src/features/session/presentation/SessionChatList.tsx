@@ -117,6 +117,8 @@ export function SessionChatList() {
               fileLinks={{
                 sessionId: session.id,
                 hrefFor: (path: string) => sessionFrame.fileHash(session.id, path, remoteHost(session.hostId) ?? undefined),
+                imageSrc: (path: string) => sessionFrame.sessionApiFor(session.hostId).toolImageBlobUrl(`session=${encodeURIComponent(session.id)}`, path),
+                anhangSrc: (id: string) => sessionFrame.sessionApiFor(session.hostId).attachmentUrl(id),
                 onOpen: (path: string) => {
                   if (sessionFrame.openContent({ sessionId: session.id, ...(remoteHost(session.hostId) ? { hostId: remoteHost(session.hostId)! } : {}), content: { kind: "session", tab: "datei", file: path } })) return;
                   setOpenFile(path);

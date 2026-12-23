@@ -49,7 +49,7 @@ export async function bootSessions(rt: Runtime, p: Platform) {
     },
     aiTitles: assistantModel ?? null,
     notifier: (n) => push.notify(n),
-    artifactStorage: { dataDir, attachments },
+    artifactStorage: { dataDir, attachments, importRoots: config.artifactImportRoots },
     tokens: identity.tokens,
     accessFile: access,
   });

@@ -77,6 +77,10 @@ export const baseConfig = {
    * lesson — don't make a fresh hub unusable), and POST /api/sessions
    * accepts any project path (pre-T1.5-4 behavior, unchanged). */
   projectRoots: z.array(z.string()).default([]),
+  /** BUG-0443: Ordner, aus denen ein Ergebnis (Bild, Rendering) zusätzlich zum Arbeitsordner einer
+   * Session als Anhang gesichert werden darf — `POST /api/sessions/:id/artifacts` mit absolutem Pfad.
+   * Leer (Default): nur der Arbeitsordner der Session. Freigabe bleibt Handarbeit in dieser Datei. */
+  artifactImportRoots: z.array(z.string()).default([]),
   /** BUG-0388: Ordnernamen unter den projectRoots, die die Projektauswahl nicht zeigt —
    * exakter Name oder \`präfix*\`. Pfade sind kein Muster: die Config scheitert laut. */
   projectIgnore: z

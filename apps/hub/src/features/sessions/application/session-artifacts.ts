@@ -14,6 +14,8 @@ export interface SessionArtifactsDeps {
   workdirOf: (sessionId: string) => string | undefined;
   emitSystem: (session: LiveSession, kind: string, payload: Record<string, unknown>) => Promise<void>;
   appendCold: (record: SessionRecord, kind: string, payload: Record<string, unknown>) => Promise<void>;
+  /** BUG-0443: freigegebene Ordner außerhalb des Arbeitsordners (Config `artifactImportRoots`). */
+  freigegebeneWurzeln?: readonly string[];
 }
 
 export class SessionArtifacts {
@@ -109,12 +111,14 @@ export class SessionArtifacts {
     if (!collector?.snapshot) return { ok: false, detail: "Ergebnisse sind auf diesem Hub nicht eingerichtet." };
     const record = this.deps.get(sessionId);
     if (!record) return { ok: false, detail: "unknown session" };
-    const root = this.deps.workdirOf(sessionId);
-    const rel = root ? this.deps.collaborators.artifacts.relativeHint(root, path) : null;
-    if (!root || !rel) return { ok: false, detail: "Der Pfad liegt außerhalb des Arbeitsordners dieser Session." };
-    const saved = await collector.snapshot({ sessionId, root, path: rel });
+    // BUG-0443: zuerst der Arbeitsordner der Session, dann die freigegebenen Wurzeln (Config).
+    // Dazwischen gibt es nichts: ein Pfad aus dem Prompt ist kein Zugangsschlüssel.
+    const wurzeln = [this.deps.workdirOf(sessionId), ...(this.deps.freigegebeneWurzeln ?? [])].filter((w): w is string => Boolean(w));
+    const ziel = wurzeln.map((wurzel) => ({ wurzel, rel: this.deps.collaborators.artifacts.relativeHint(wurzel, path) })).find((kandidat) => kandidat.rel !== null);
+    if (!ziel?.rel) return { ok: false, detail: "Der Pfad liegt weder im Arbeitsordner dieser Session noch in einer freigegebenen Wurzel." };
+    const saved = await collector.snapshot({ sessionId, root: ziel.wurzel, path: ziel.rel });
     if (!("attachmentId" in saved)) return { ok: false, detail: saved.detail };
-    const payload = { path: rel, attachmentId: saved.attachmentId, ...(actor ? { actor } : {}) };
+    const payload = { path: ziel.rel, attachmentId: saved.attachmentId, ...(actor ? { actor } : {}) };
     const session = this.deps.live.get(sessionId);
     if (session) await this.deps.emitSystem(session, "session.artifact_saved", payload);
     else await this.deps.appendCold(record, "session.artifact_saved", payload);

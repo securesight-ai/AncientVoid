@@ -166,6 +166,35 @@
   min-width: 0;
 }
 
+/* BUG-0443: Bilder im Chat — immer breitenbegrenzt (Falten, quer), sonst läuft ein Screenshot
+   über die Spalte. Der Platzhalter hält die Höhe, damit beim Nachladen nicht springt. */
+.markdown .md-bild {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  max-height: 60vh;
+  object-fit: contain;
+  margin: 0.5em 0;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+}
+
+.markdown .md-bild-platzhalter {
+  display: inline-block;
+  min-width: 3em;
+  color: var(--fg-dim);
+}
+
+.markdown .md-bild-fehler {
+  display: inline-block;
+  color: var(--fg-dim);
+}
+
+.markdown .md-bild-ohne-bild {
+  color: var(--fg-dim);
+}
+
 .event .summary.markdown {
   white-space: normal;
   overflow-wrap: anywhere;
