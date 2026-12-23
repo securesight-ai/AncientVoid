@@ -1,5 +1,6 @@
 import { Sidebar } from "./shell/Sidebar.tsx";
 import { areaLabels, pageLabels, useSidebar } from "./shell/AreaLinks.tsx";
+import { AppSheetSection } from "./shell/AppEntries.tsx";
 import { pagesOf } from "./shell/areas.ts";
 import { SIDEBAR_ENTRIES } from "./shell/sidebar.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
@@ -12,6 +13,8 @@ import type { ListPage as Page } from "./route.ts";
 import { tApp } from "./i18n.ts";
 
 /**
+ * EPIC-P115: Apps (Geräteliste, eigener Bereich) stehen am PC am Ende der Leiste, am Handy
+ * zuletzt im Blatt „Mehr“. Ohne sichtbare Apps gibt es die Gruppe nicht.
  * Nutzerentscheid 21.12.2026: Am Handy stehen Start · Dateibaum · ＋ · Terminal · Mehr in der
  * Leiste (vorher T103.4: Start · Sessions · ＋ · Agenten · Mehr). Agenten, Wissen, System und
  * Konto liegen einen Tipp weiter im Blatt „Mehr“, in Katalogordnung. Die nach Projekt gruppierte
@@ -22,14 +25,17 @@ import { tApp } from "./i18n.ts";
  * die Ziele weiterhin einzeln, dort gibt es kein „Mehr“. „approvals“ wird aus der Übersicht erreicht.
  * `active` hebt nie etwas hervor, solange eine Seite offen ist, die kein Dock-Ziel ist.
  */
-const MORE = ["agents", "knowledge", "system", "account"] as const;
+const MORE = ["agents", "knowledge", "system", "apps", "account"] as const;
 /** Ziele, die am Handy direkt in der Leiste stehen — im Blatt nicht noch einmal. */
 const IN_DOCK: readonly Page[] = ["terminal"];
 
-export function GlobalDock({ active, onNavigate, onSessions }: {
+export function GlobalDock({ active, onNavigate, onSessions, activeApp = null, onOpenApp }: {
   active: Page | null;
   onNavigate: (page: Page) => void;
   onSessions: () => void;
+  /** EPIC-P115: die offene App-Seite; null, wenn keine. */
+  activeApp?: string | null;
+  onOpenApp: (appId: string) => void;
 }) {
   const prefs = useSidebar();
   const [desktop, setDesktop] = useState(() => matchMedia("(min-width: 700px)").matches);
@@ -52,7 +58,7 @@ export function GlobalDock({ active, onNavigate, onSessions }: {
     setMore(false);
     onNavigate(page);
   };
-  const inMore = MORE.some((area) => pagesOf(area).some((p) => p === active && !IN_DOCK.includes(p)));
+  const inMore = activeApp !== null || MORE.some((area) => pagesOf(area).some((p) => p === active && !IN_DOCK.includes(p)));
   // EPIC-P51 T51.6: Roving-Navigation — Pfeiltasten bewegen den Fokus durchs
   // Dock (PC: Leiste links ↑/↓, Handy: Leiste unten ←/→; beide Achsen wirken).
   const dockRef = useRef<HTMLElement>(null);
@@ -66,7 +72,7 @@ export function GlobalDock({ active, onNavigate, onSessions }: {
     e.preventDefault();
     next.focus();
   };
-  if (desktop) return <Sidebar onSessions={onSessions} active={active} onNavigate={onNavigate} />;
+  if (desktop) return <Sidebar onSessions={onSessions} active={active} onNavigate={onNavigate} activeApp={activeApp} onOpenApp={onOpenApp} />;
   return (
     <nav class="dock" aria-label={tApp("dock.nav")} ref={dockRef} onKeyDown={onDockKey}>
       <button class={`dock-item ${active === "dashboard" ? "active" : ""}`} type="button" title={tApp("dock.start")} onClick={() => go("dashboard")}>
@@ -88,6 +94,7 @@ export function GlobalDock({ active, onNavigate, onSessions }: {
       {more && (
         <Sheet open onClose={() => setMore(false)} label={tApp("dock.more")} class="more-sheet">
             {MORE.map((area) => {
+              if (area === "apps") return <AppSheetSection key={area} active={activeApp} onOpen={(appId) => { setMore(false); onOpenApp(appId); }} />;
               const pages = pagesOf(area).filter((p) => !IN_DOCK.includes(p) && (p === "settings" || !prefs.hidden.includes(p)));
               return pages.length > 0 && <section key={area} class="more-area">
                 <h3>{areaLabels[area]}</h3>

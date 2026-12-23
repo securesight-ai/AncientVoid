@@ -1,5 +1,5 @@
 ---
-id: BUG-0444
+id: BUG-0446
 slug: kaltstart-offline-zweitmeinung-karte
 status: open
 severity: S3
@@ -12,7 +12,7 @@ created: 2026-12-23
 reporter: "Agent, 23.12.2026 (EPIC-P117 T117.22 — die offline geöffnete Fläche im Lauf mit Service Worker)"
 ---
 
-# BUG-0444 — Kaltstart ohne Verbindung: die Karte der Zweitmeinung fehlt
+# BUG-0446 — Kaltstart ohne Verbindung: die Karte der Zweitmeinung fehlt
 
 ## Gesehen
 
@@ -95,7 +95,7 @@ gespeicherter Verlauf der Quelle:       14 Ereignisse, Ende "session.second_opin
 |---|---|---|
 | Unit | `apps/pwa/test/features/session/use-forms.test.ts` (Formular und Karte der Zweitmeinung) | grün — läuft gegen eine Attrappe des Stands (`secondOpinionStand` als `vi.fn`); `second-opinion-store.ts` selbst hat keinen Test |
 | Contract (`adapter-testkit`) | nicht betroffen (PWA) | — |
-| E2E | `e2e/specs/second-opinion.spec.ts`, „offline neu geladen: die Session zeigt die Karte mit letztem Stand und Zeitstempel …“ (T117.22) | **rot** — steht als `test.fixme("BUG-0444: …")` bis zum Fix |
+| E2E | `e2e/specs/second-opinion.spec.ts`, „offline neu geladen: die Session zeigt die Karte mit letztem Stand und Zeitstempel …“ (T117.22) | **rot** — steht als `test.fixme("BUG-0446: …")` bis zum Fix |
 | E2E | dieselbe Datei, „offline geöffnet: die Übersicht kommt aus dem Cache …“ (T117.22) | grün — App offen, die Karte steht mit Zeit; nur das Neuladen verliert sie |
 | E2E | dieselbe Datei, „offline: letzter Stand mit Zeitstempel, Senden und Abbruch gesperrt …“ (T117.21) | grün — Verbindung fällt unter offener Fläche |
 

@@ -194,7 +194,7 @@ test.describe("Zweitmeinung @tablet @desktop", () => {
     });
 
     test("offline neu geladen: die Session zeigt die Karte mit letztem Stand und Zeitstempel, Abbruch und Dialog sind gesperrt (ADR-0155 §5, AC-P117-3)", async ({ app, hub }) => {
-      test.fixme("BUG-0444: nach dem Neuladen ohne Verbindung fehlt die Karte der Zweitmeinung — der Stand lebt nur im Speicher der Seite");
+      test.fixme("BUG-0446: nach dem Neuladen ohne Verbindung fehlt die Karte der Zweitmeinung — der Stand lebt nur im Speicher der Seite");
       await laufenderAuftrag(app, hub);
       await app.context().setOffline(true);
       // Kaltstart ohne Verbindung (Muster `workspace.spec.ts`): Hülle und Verlauf kommen aus dem Cache.

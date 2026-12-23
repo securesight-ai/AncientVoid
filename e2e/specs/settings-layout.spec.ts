@@ -7,7 +7,7 @@ const GROUPS = [
   "Darstellung", "Sidebar", "Schrift", "Darstellungs- und Layout-Presets", "Vorschau",
   "Benachrichtigungen", "Töne", "Spracheingabe", "Sprachausgabe", "Zugänge", "Geräte", "Flotte",
   "Team-Kopplung", "Verbindungen", "Wissensquellen", "Main-Synchronisation", "Sitzungsregeln", "Dienste",
-  "Modell-Inferenz (manuelle Anbindung)", "Prompt-Verbesserer", "Sicherheit & Verbindung",
+  "Modell-Inferenz (manuelle Anbindung)", "Prompt-Verbesserer", "Sicherheit & Verbindung", "Apps",
 ];
 
 async function openSettings(app: Page): Promise<void> {

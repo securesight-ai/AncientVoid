@@ -1,5 +1,5 @@
 ---
-id: BUG-0443
+id: BUG-0445
 slug: session-offline-ohne-fuehrung
 status: open
 severity: S3
@@ -12,7 +12,7 @@ created: 2026-12-23
 reporter: "Agent, 23.12.2026 (EPIC-P117 T117.22 — die offline geöffnete Fläche im Lauf mit Service Worker)"
 ---
 
-# BUG-0443 — Offline geöffnete Session zeigt die Führung nicht
+# BUG-0445 — Offline geöffnete Session zeigt die Führung nicht
 
 ## Gesehen
 
@@ -97,7 +97,7 @@ Quelle A, online (Ziel war offline gelöscht): lead-banner ["Führung: Status un
 |---|---|---|
 | Unit | `apps/pwa/test/features/session/lead.test.ts` (`leadOf`, `lastKnownAt`) | grün — reine Faltung; `leadOf([], …)` ergibt dort absichtlich `"leading"` (Zeile 45). Nicht geprüft ist, welche Ereignisliste die Ableitung der Session-Ansicht ihr gibt |
 | Contract (`adapter-testkit`) | nicht betroffen (PWA) | — |
-| E2E | `e2e/specs/session-continuation.spec.ts`, „offline geöffnet: die Session zeigt die Führung …“ (T117.22) | **rot** — steht als `test.fixme("BUG-0443: …")` bis zum Fix |
+| E2E | `e2e/specs/session-continuation.spec.ts`, „offline geöffnet: die Session zeigt die Führung …“ (T117.22) | **rot** — steht als `test.fixme("BUG-0445: …")` bis zum Fix |
 | E2E | dieselbe Datei, die drei Offline-Fälle aus T117.21 | grün — sie trennen die Verbindung erst unter einer schon offenen Fläche |
 
 Ohne Fix rot müsste ein Unit-Test in `apps/pwa/test/features/session/` für die Ableitung der

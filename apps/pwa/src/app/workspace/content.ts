@@ -1,4 +1,4 @@
-import { browserHash, codeHash, fileHash, projectFileHash, sessionHash, pageHash, PAGE_SLUG, type CodeTarget, type ListPage } from "../route.ts";
+import { appHash, browserHash, codeHash, fileHash, isAppId, projectFileHash, sessionHash, pageHash, PAGE_SLUG, type CodeTarget, type ListPage } from "../route.ts";
 
 const SESSION_TABS = ["chat", "verlauf", "bericht", "diff", "graph", "git", "datei", "forge", "suche", "code", "umgebung"] as const;
 type SessionTab = (typeof SESSION_TABS)[number];
@@ -11,7 +11,9 @@ export type WorkspaceContent =
   | { kind: "file"; target: string; path: string; sha?: string }
   | { kind: "search" }
   | { kind: "browser" }
-  | { kind: "devices" };
+  | { kind: "devices" }
+  /** EPIC-P115: eine App-Seite als Karte; `appId` ist eine Kennung aus der Geräteliste. */
+  | { kind: "app"; appId: string };
 
 /** Stored UI preferences are untrusted; unknown targets never turn into blank cards. */
 export interface TileRef {
@@ -36,6 +38,7 @@ export function parseContent(raw: unknown): WorkspaceContent | undefined {
   }
   if (c.kind === "file" && str("target") && str("path")) return { kind: "file", target: str("target")!, path: str("path")!, ...(str("sha") ? { sha: str("sha")! } : {}) };
   if (c.kind === "search" || c.kind === "browser" || c.kind === "devices") return { kind: c.kind };
+  if (c.kind === "app" && isAppId(c.appId)) return { kind: "app", appId: c.appId };
   return undefined;
 }
 
@@ -47,6 +50,7 @@ export function contentHash(ref: TileRef | null | undefined): string {
   // EPIC-P46 T46.8: Karten von Dateien aus Projekt-Wurzeln (ohne Session dahinter) — die Route rekonstruiert sie direkt.
   if (content?.kind === "file" && !ref.sessionId && content.target.startsWith("project=")) return projectFileHash(decodeURIComponent(content.target.slice("project=".length)), content.path, ref.hostId);
   if (content?.kind === "browser" && ref.sessionId) return browserHash(ref.sessionId, ref.hostId);
+  if (content?.kind === "app") return appHash(content.appId);
   if (content && content.kind !== "session") return "#/";
   if (content?.kind === "session") {
     if (content.code) return codeHash(ref.sessionId, content.code.path, content.code.line, ref.hostId);

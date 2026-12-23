@@ -98,6 +98,8 @@ describe("Ergebnis sichern: Route, Policy, Freigabe (EPIC-P92 T92.7)", () => {
       workers: new ProcessRunner(),
       artifactHelpers: { namedPathsOfText, writtenPathsOfToolUse, relativeHint },
       artifacts: { collect: collectArtifacts, snapshot: (input) => snapshotArtifact({ attachments, ...input }) },
+      // BUG-0443: nur dieser Ordner liegt außerhalb des Arbeitsordners und ist freigegeben.
+      artifactImportRoots: [join(dir, "freigabe")],
       toolPermissions: { approvals, timeoutMs: 1000 },
     });
     app = await createHubApp(hubAppDeps({ db,  session: sessions, tokens, registry, approvals, auth: { tokens, enforceTailnetIdentity: false }, hostId: "testhost", projectRoots: [], attachments, settings: new SettingsStore(db) }));
@@ -150,6 +152,30 @@ describe("Ergebnis sichern: Route, Policy, Freigabe (EPIC-P92 T92.7)", () => {
     expect((await post(`/api/sessions/${sessionId}/artifacts`, { path: "output/weg.png" })).statusCode).toBe(422);
     expect((await post("/api/sessions/unbekannt/artifacts", { path: "output/a.png" })).statusCode).toBe(404);
     expect((await post(`/api/sessions/${sessionId}/artifacts`, {})).statusCode).toBe(400);
+  });
+
+  it("BUG-0443: ein Bild aus einer freigegebenen Wurzel wird Anhang der Session — was nicht freigegeben ist, bleibt draußen", async () => {
+    const freigabe = join(dir, "freigabe");
+    await mkdir(freigabe, { recursive: true });
+    writeFileSync(join(freigabe, "render.png"), PNG);
+    const res = await post(`/api/sessions/${sessionId}/artifacts`, { path: join(freigabe, "render.png") });
+    expect(res.statusCode).toBe(200);
+    const body = (await res.json()) as { ok: boolean; attachmentId: string };
+    expect(body.ok).toBe(true);
+    const ereignis = await bis(
+      async () => (await ereignisse()).find((e) => kindOf(e) === "session.artifact_saved" && e.payload.attachmentId === body.attachmentId),
+      "Snapshot aus der freigegebenen Wurzel",
+    );
+    expect(ereignis.payload).toMatchObject({ path: "render.png", actor: "pixel" });
+    expect((await get(`/api/attachments/${body.attachmentId}/content`)).rawPayload.equals(PNG)).toBe(true);
+
+    // Dieselbe Datei einen Ordner weiter: keine Freigabe, kein Zugang — mit Grund, nicht still.
+    const anderswo = join(dir, "andere-repos", "render.png");
+    await mkdir(join(dir, "andere-repos"), { recursive: true });
+    writeFileSync(anderswo, PNG);
+    const ablehnung = await post(`/api/sessions/${sessionId}/artifacts`, { path: anderswo });
+    expect(ablehnung.statusCode).toBe(422);
+    expect(((await ablehnung.json()) as { detail: string }).detail).toMatch(/weder im Arbeitsordner dieser Session noch in einer freigegebenen Wurzel/);
   });
 
   it("ein Agent stellt den Antrag; nach der Freigabe läuft dieselbe Tat — das Ereignis nennt, wer sie freigegeben hat", async () => {

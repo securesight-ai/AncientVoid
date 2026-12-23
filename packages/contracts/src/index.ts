@@ -90,3 +90,4 @@ export * from "./scan/artex.ts";
 export * from "./mockups/mockups.ts";
 export * from "./mockups/components.ts";
 export * from "./netz/netz.ts";
+export * from "./routing/index.ts";

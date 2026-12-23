@@ -12,6 +12,8 @@ export { expect };
  * sichtbar via `test.skipIf(hostedRunner)` und bleiben lokal Pflicht.
  */
 export const hostedRunner = process.env.AV_HOSTED_RUNNER === "1";
+/** EPIC-P115: im E2E-Bau zum Einbetten freigegebene Test-Origin (global-setup.ts); `https://draw.example.evil` ist es nicht. */
+export const E2E_EMBED_ORIGIN = "https://draw.example";
 
 interface Fixtures {
   hubOptions: HubOptions;

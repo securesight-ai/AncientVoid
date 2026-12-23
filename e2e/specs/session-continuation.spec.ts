@@ -309,7 +309,7 @@ test.describe("Hier weiterarbeiten — Führung wechseln und zurückkehren (EPIC
     });
 
     test("offline geöffnet: die Session zeigt die Führung mit dem letzten bekannten Stand und seiner Zeit, Versand und Zurückholen sind gesperrt — online wird das Ziel neu geprüft (ADR-0155 §5, AC-P117-3)", async ({ app, hub }) => {
-      test.fixme("BUG-0443: offline geöffnet zeigt der Kopf die Führung nicht — Banner, Zeitstempel und Sperrgrund fehlen, obwohl der Verlauf gespeichert ist");
+      test.fixme("BUG-0445: offline geöffnet zeigt der Kopf die Führung nicht — Banner, Zeitstempel und Sperrgrund fehlen, obwohl der Verlauf gespeichert ist");
       const { a, b } = await kette(app, hub);
       const banner = () => app.getByTestId("lead-banner");
       const standVon = async (id: string) => `Letzter bekannter Stand von ${await clockOf(app, await lastSavedEventTime(app, id))}`;

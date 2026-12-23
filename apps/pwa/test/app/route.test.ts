@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  appHash,
   attachmentHash,
   browserHash,
   codeHash,
   filetreeHash,
   projectFileHash,
+  isAppId,
   isToolPage,
   pageHash,
   PAGE_SLUG,
@@ -74,6 +76,34 @@ describe("Werkzeugseiten (EPIC-P34 T34.2)", () => {
   it("die Analyse ist eine eigene Seite (Nutzerauftrag 04.12., P104-Runde 2)", () => {
     expect(parseAppHash("#/analyse")).toEqual({ view: "list", page: "analyse" });
     expect(isToolPage("analyse")).toBe(true);
+  });
+});
+
+describe("App-Seite (EPIC-P115)", () => {
+  const APP = "3f2a9c1e-7b4d-4e6a-9f10-2c8d5b7a1e90";
+
+  it("#/apps/<kennung> ist eine eigene Ansicht und führt zur selben Adresse zurück", () => {
+    expect(appHash(APP)).toBe(`#/apps/${APP}`);
+    expect(parseAppHash(`#/apps/${APP}`)).toEqual({ view: "app", appId: APP });
+    expect(parseAppHash(`#/apps/${APP}/`)).toEqual({ view: "app", appId: APP });
+    expect(isAppId(APP)).toBe(true);
+  });
+
+  it("ein Link oder ein natives Ziel in der Adresse ist keine Kennung und öffnet nichts", () => {
+    // Regel 4 des Epics: In der Adresse steht nur die Kennung, nie das Ziel.
+    for (const hash of [
+      "#/apps/https%3A%2F%2Fdraw.example.evil%2F",
+      "#/apps/draw.example.evil",
+      "#/apps/obsidian%3A%2F%2Fopen%3Fvault%3Dx",
+      "#/apps/javascript%3Aalert(1)",
+      `#/apps/${APP}/code/x`,
+      "#/apps/",
+      "#/apps",
+    ]) {
+      expect(parseAppHash(hash), hash).toEqual({ view: "list", page: "dashboard" });
+    }
+    expect(isAppId("3f2a9c1e-7b4d-4e6a-9f10-2c8d5b7a1e9")).toBe(false);
+    expect(isAppId(undefined)).toBe(false);
   });
 });
 

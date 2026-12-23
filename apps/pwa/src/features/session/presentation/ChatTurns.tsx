@@ -116,8 +116,15 @@ export function ChatTurns({
   };
   const dividerAt = firstNewSeq === null ? -1 : items.findIndex((item) => itemLastSeq(item) >= firstNewSeq);
   // EPIC-P92: relative Datei-Links in Antworten führen in den Datei-Tab der eigenen Session.
+  // BUG-0443: dieselbe Grenze für Bilder — nur was der Hub für diese Session ausliefert, wird geladen.
   const fileLinks: FileLinkContext | undefined = onOpenFile
-    ? { sessionId, hrefFor: (path) => fileHash(sessionId, path, hostId ?? undefined), onOpen: (path) => onOpenFile?.(path) }
+    ? {
+        sessionId,
+        hrefFor: (path) => fileHash(sessionId, path, hostId ?? undefined),
+        onOpen: (path) => onOpenFile?.(path),
+        imageSrc: (path) => sessionFrame.sessionApiFor(hostId).toolImageBlobUrl(`session=${encodeURIComponent(sessionId)}`, path),
+        anhangSrc: (id) => sessionFrame.sessionApiFor(hostId).attachmentUrl(id),
+      }
     : undefined;
   // BUG-0281: Der Kurzlabel erscheint nur, wenn mehrere verschiedene Akteure im Spiel sind.
   const multiActor = showActorSuffix(
