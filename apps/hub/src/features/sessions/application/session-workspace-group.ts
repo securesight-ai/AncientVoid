@@ -69,6 +69,7 @@ export interface SessionWorkspaceGroupDeps {
   get: (sessionId: string) => SessionRecord | undefined;
   require: (sessionId: string) => SessionRecord;
   persist: (record: SessionRecord) => void;
+  appendCold: (record: SessionRecord, kind: string, payload: Record<string, unknown>) => Promise<void>;
   emitSystem: (
     session: LiveSession,
     kind: string,
@@ -212,6 +213,7 @@ export class SessionWorkspaceGroup {
       require: deps.require,
       persist: deps.persist,
       emitSystem: deps.emitSystem,
+      appendCold: deps.appendCold,
       setStatus: deps.setStatus,
       openStopped: deps.openStopped,
       chainWork: deps.chainWork,

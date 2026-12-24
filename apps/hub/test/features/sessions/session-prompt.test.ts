@@ -61,6 +61,7 @@ describe("SessionPrompt", () => {
     const prompt = new SessionPrompt({
       sessionOrigin,
       emitEvents: async (_s, events) => { emitted.push(...events); },
+      clearDone: async () => {},
       featuresOf,
     });
     return { prompt, emitted };

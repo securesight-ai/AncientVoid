@@ -20,6 +20,9 @@ export interface SessionsFacade {
   delete(sessionId: string, actor?: string): Promise<Ack>;
   archive(sessionId: string, archived: boolean, actor?: string): Promise<SessionRecord>;
   setArchived(sessionId: string, archived: boolean): SessionRecord;
+  /** ADR-0162: „erledigt“ setzen und aufheben; ein Agentenversuch kommt ins Journal. */
+  setDone(sessionId: string, done: boolean, actor?: string): Promise<SessionRecord>;
+  noteDoneAttempt(sessionId: string, actor: string): Promise<void>;
   setMeta(sessionId: string, meta: { title?: string | null; pinned?: boolean }): Promise<SessionRecord>;
   setAutoResumeOnLimit(sessionId: string, on: boolean, actor?: string): Promise<SessionRecord>;
   queued(sessionId: string): QueuedPrompt[];

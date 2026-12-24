@@ -65,6 +65,8 @@ export const POLICY_OPERATIONS = [
   "sessions.activity",
   "sessions.budget",
   "sessions.apply",
+  /** ADR-0162: „Erledigt“ setzt nur ein Mensch; ein Agent erreicht die Route und wird dort abgewiesen (Journal). */
+  "sessions.done",
   "sessions.archive",
   /** EPIC-P29 T29.6: Setup-Retry führt genehmigte argv erneut aus — der Mensch entscheidet (ADR-0051 §3). */
   "workspace.retry",
@@ -180,6 +182,7 @@ export const POLICY: Readonly<Record<PolicyOperation, Readonly<Record<TokenActor
   "sessions.stop": { human: HUMAN, fleet: "allow", agent: "approve", bridge: "deny", companion: "deny", display: "deny" },
   "sessions.budget": { human: HUMAN, fleet: "allow", agent: "approve", bridge: "deny", companion: "deny", display: "deny" },
   "sessions.apply": { human: HUMAN, fleet: "allow", agent: "deny", bridge: "deny", companion: "deny", display: "deny" },
+  "sessions.done": { human: HUMAN, fleet: "allow", agent: "approve", bridge: "deny", companion: "deny", display: "deny" },
   "sessions.archive": { human: HUMAN, fleet: "allow", agent: "deny", bridge: "deny", companion: "deny", display: "deny" },
   /** T29.6/ADR-0051 §3: „Retry nur menschlich" — keine zweite Ausführung durch Agenten, Displays oder die Fleet. */
   "workspace.retry": { human: HUMAN, fleet: "deny", agent: "deny", bridge: "deny", companion: "deny", display: "deny" },

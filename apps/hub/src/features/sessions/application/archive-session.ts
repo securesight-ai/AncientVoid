@@ -30,6 +30,7 @@ export interface SessionArchiveDeps {
   require: (sessionId: string) => SessionRecord;
   persist: (record: SessionRecord) => void;
   emitSystem: (session: LiveSession, kind: string, payload: Record<string, unknown>) => Promise<void>;
+  appendCold: (record: SessionRecord, kind: string, payload: Record<string, unknown>) => Promise<void>;
   setStatus: (session: LiveSession, status: SessionStatus) => Promise<void>;
   openStopped: (sessionId: string) => LiveSession | undefined;
   chainWork: <T>(sessionId: string, work: () => Promise<T>) => Promise<T>;
@@ -62,6 +63,39 @@ export class SessionArchive {
       this.deps.persist(record);
       return record;
     });
+  }
+
+  /** ADR-0162: „erledigt“ setzen und aufheben — Zustand, Ereignis und Snapshot in der Kette der Session. */
+  setDone(sessionId: string, done: boolean, actor?: string): Promise<SessionRecord> {
+    return this.deps.chainWork(sessionId, () => this.applyDone(sessionId, done, actor, done ? "session.done_set" : "session.done_cleared"));
+  }
+
+  /** Ein neuer Auftrag hebt „erledigt“ auf; läuft in der Kette des Prompts. */
+  async clearDone(session: LiveSession): Promise<void> {
+    if (session.record.doneAt === null) return;
+    await this.applyDone(session.record.id, false, undefined, "session.done_cleared", { reason: "new_prompt" });
+  }
+
+  private async applyDone(sessionId: string, done: boolean, actor: string | undefined, kind: string, extra: Record<string, unknown> = {}): Promise<SessionRecord> {
+    const live = this.deps.live.get(sessionId);
+    const record = live?.record ?? this.deps.require(sessionId);
+    record.doneAt = done ? new Date().toISOString() : null;
+    record.doneBy = done ? (actor ?? null) : null;
+    record.updatedAt = new Date().toISOString();
+    this.deps.persist(record);
+    const payload = { doneAt: record.doneAt, actor: actor ?? null, ...extra };
+    if (live) await this.deps.emitSystem(live, kind, payload);
+    else await this.deps.appendCold(record, kind, payload);
+    return record;
+  }
+
+  /** ADR-0162 (AC-P123-10): der abgewiesene Versuch eines Agenten kommt ins Journal. */
+  async noteDoneAttempt(sessionId: string, actor: string): Promise<void> {
+    const live = this.deps.live.get(sessionId);
+    const record = live?.record ?? this.deps.require(sessionId);
+    const payload = { actor, detail: "Nur ein Mensch setzt oder hebt „erledigt“." };
+    if (live) await this.deps.emitSystem(live, "session.done_denied", payload);
+    else await this.deps.appendCold(record, "session.done_denied", payload);
   }
 
   setArchived(sessionId: string, archived: boolean): SessionRecord {
