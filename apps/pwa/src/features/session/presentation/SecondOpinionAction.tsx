@@ -2,7 +2,6 @@ import { useState } from "preact/hooks";
 import { type SecondOpinionSubject } from "../domain/second-opinion-dto.ts";
 import { SecondOpinionModal } from "./SecondOpinionModal.tsx";
 import { Button } from "../../../shared/ui/index.ts";
-import { BetaLabel } from "./BetaLabel.tsx";
 import { tSession } from "../i18n.ts";
 
 /**
@@ -27,7 +26,6 @@ export function SecondOpinionAction({
       <Button class="second-opinion-action" disabled={subject === null} onClick={() => setOpen(true)} title={subject === null ? disabledReason : tSession("session.so_action_hint")}>
         {tSession("session.so_action")}
       </Button>
-      <BetaLabel />
       {open && subject !== null && <SecondOpinionModal sessionId={sessionId} kind={kind} subject={subject} onClose={() => setOpen(false)} />}
     </>
   );

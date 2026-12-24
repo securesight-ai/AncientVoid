@@ -301,6 +301,10 @@ die Knöpfe mit exaktem Namen. Einzige Ausnahme die Einmalwahl: In der Zeile üb
 Platz für ein Schild (EPIC-P119 T119.2), deshalb trägt dort der Tooltip der Wahl den Grund und das Badge der
 gewählten Wahl das Schild.
 
+Nachtrag 24.12.2026 (Entscheid der Entwicklerin bzw. des Entwicklers): Im Chat selbst steht kein Beta-Schild,
+weder an jeder Antwort noch an der Einmalwahl. Schild und Grund bleiben im Zweitmeinungs-Dialog, bei „Hier
+weiterarbeiten“ und beim Swarm. Der Absatz oben gilt insoweit nicht mehr.
+
 ### Ak-Matrix
 
 | AC | Stand | Beleg | Bemerkung |

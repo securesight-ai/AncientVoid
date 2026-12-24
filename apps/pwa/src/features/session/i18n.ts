@@ -523,7 +523,7 @@ const de = {
   "session.turn_model_hint":
     "Gilt für die nächste Nachricht aus der Eingabe — danach wieder die dauerhafte Wahl.",
   "session.turn_model_label": "Nur diese Nachricht",
-  "session.turn_model_prepared": "Beta · Nur diese Nachricht: {model}",
+  "session.turn_model_prepared": "Nur diese Nachricht: {model}",
   "session.turn_model_unconfirmed": "Modell nicht angewendet — der Hub kennt die Wahl nicht",
   "session.turn_model_with": "mit {model}",
   "session.uncommitted_changes": "Nicht committete Änderungen",
@@ -1058,7 +1058,7 @@ const en: Record<keyof typeof de, string> = {
   "session.turn_model_hint":
     "Applies to the next message you send — afterwards the durable choice again.",
   "session.turn_model_label": "Only this message",
-  "session.turn_model_prepared": "Beta · Only this message: {model}",
+  "session.turn_model_prepared": "Only this message: {model}",
   "session.turn_model_unconfirmed": "Model not applied — the hub does not know the choice",
   "session.turn_model_with": "with {model}",
   "session.uncommitted_changes": "Uncommitted changes",
