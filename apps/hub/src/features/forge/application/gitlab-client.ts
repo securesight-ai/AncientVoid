@@ -14,11 +14,14 @@ export class GitLabApiError extends Error {
   readonly kind: GlabErrorKind;
   readonly path: string;
   readonly status: number | null;
-  constructor(kind: GlabErrorKind, path: string, message: string, status: number | null = null) {
+  /** Der Prozess wurde nach dem Zeitlimit abgebrochen — die Klasse bleibt, der Abbruch darf nicht untergehen. */
+  readonly killed: boolean;
+  constructor(kind: GlabErrorKind, path: string, message: string, status: number | null = null, killed = false) {
     super(message);
     this.kind = kind;
     this.path = path;
     this.status = status;
+    this.killed = killed;
   }
 }
 

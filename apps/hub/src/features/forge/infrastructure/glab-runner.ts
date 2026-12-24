@@ -1,7 +1,7 @@
 import { spawnArgv } from "@ancientvoid/contracts";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { classify, type GlabRunner } from "../application/gitlab-client.ts";
+import { classify, GitLabApiError, type GlabRunner } from "../application/gitlab-client.ts";
 
 const execFileAsync = promisify(execFile);
 import { homedir } from "node:os";
@@ -46,7 +46,8 @@ export function createGlabRunner(command: string, env: () => Record<string, stri
       const e = err as { code?: string | number; stdout?: string; stderr?: string; killed?: boolean; message?: string };
       const stderr = e.stderr ?? e.message ?? "";
       const stdout = e.stdout ?? "";
-      throw classify(argv.join(" "), stderr, e.code, stdout);
+      const e2 = classify(argv.join(" "), stderr, e.code, stdout);
+      throw e.killed === true ? new GitLabApiError(e2.kind, e2.path, e2.message, e2.status, true) : e2;
     }
   };
 }

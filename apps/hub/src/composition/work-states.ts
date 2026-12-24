@@ -3,16 +3,18 @@
  * gemessen wird im Hintergrund mit Git aus workspace — höchstens zwei gleichzeitig, je Session alle 30 s.
  * Der Hauptzweig kommt aus den Main-Sync-Einstellungen; ohne Einrichtung gilt der Name „main“.
  */
-import { MAIN_SYNC_DEFAULTS } from "@ancientvoid/contracts";
+import { MAIN_SYNC_DEFAULTS, WORK_STATE_NOT_MEASURED, type WorkState } from "@ancientvoid/contracts";
 import type { SessionsApi } from "../features/sessions/application/api.ts";
-import { SessionWorkStates } from "../features/sessions/index.ts";
+import { failedWorkState, SessionSampler } from "../features/sessions/index.ts";
 import { resolveMainBranch, WorkStateEngine, type WorkspaceFeature } from "../features/workspace/index.ts";
 
-export function wireWorkStates(deps: { sessions: SessionsApi; workspace: WorkspaceFeature }): SessionWorkStates {
+export function wireWorkStates(deps: { sessions: SessionsApi; workspace: WorkspaceFeature }): SessionSampler<WorkState> {
   const { io } = deps.workspace;
   const settingsOf = deps.workspace.api.mainSync?.resolver() ?? (() => MAIN_SYNC_DEFAULTS);
   const engine = new WorkStateEngine({ io });
-  return new SessionWorkStates({
+  return new SessionSampler({
+    initial: WORK_STATE_NOT_MEASURED,
+    failed: failedWorkState,
     sessions: () => deps.sessions.list(),
     workdirOf: (sessionId) => deps.sessions.workdirOf(sessionId),
     measure: async (record) => {

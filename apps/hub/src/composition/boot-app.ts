@@ -51,6 +51,7 @@ export async function bootApp(rt: Runtime, p: Platform, s: SessionStack, v: Serv
     // EPIC-P37 / ADR-0056: Forge (GitLab) — Kommando aus der Config (E2E: Stub);
     // tokenFile-Fehler failen laut beim Boot, nie still.
     forge: wireForge({ dataRoot: dataDir, gitlab: config.forge.gitlab }),
+    ...(config.forge.gitlab.host ? { forgeGitlabHost: config.forge.gitlab.host } : {}),
     auth: {
       tokens: identity.tokens,
       enforceTailnetIdentity: config.server.enforceTailnetIdentity,
