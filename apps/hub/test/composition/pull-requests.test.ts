@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PULL_REQUEST_NOT_MEASURED, type SessionRecord, type WorkState } from "@ancientvoid/contracts";
+import { PULL_REQUEST_NOT_MEASURED, WORK_STATE_NOT_MEASURED, type SessionRecord, type WorkState } from "@ancientvoid/contracts";
 import { disabled } from "../../src/composition/disabled/unavailable.ts";
 import { wirePullRequests } from "../../src/composition/pull-requests.ts";
 import { wireWorkspace } from "../../src/composition/workspace.ts";
@@ -21,6 +21,8 @@ interface Opts {
   remotes: Record<string, string | null>;
   branches: Record<string, string | null>;
   workStates?: Record<string, WorkState>;
+  /** Statt der festen Tabelle: ein Lookup, das sich mit der Zeit ändert. */
+  workStateLookup?: (id: string) => WorkState;
   forge?: ForgeServiceApi;
 }
 
@@ -44,7 +46,7 @@ function harness(sessions: SessionRecord[], opts: Opts) {
     pushBranch: async () => { throw new Error("der Hub schreibt nie am Forge"); },
   };
   const forge = opts.forge ?? new ForgeService({ dataRoot: dir, runner: run });
-  const workStates = { get: (id: string) => (opts.workStates ?? {})[id] ?? MEASURED, refresh: () => undefined };
+  const workStates = { get: (id: string) => opts.workStateLookup?.(id) ?? (opts.workStates ?? {})[id] ?? MEASURED, refresh: () => undefined };
   const sampler = wirePullRequests({
     sessions: { list: () => sessions, workdirOf: (id: string) => sessions.find((s) => s.id === id)?.project } as unknown as SessionsApi,
     forge,
@@ -88,6 +90,33 @@ describe("wirePullRequests (ADR-0163)", () => {
     sampler.refresh();
     await vi.waitFor(() => expect(sessions.every((s) => sampler.get(s.id).error === "unsupported-host")).toBe(true));
     for (let i = 0; i < 5; i++) await settled();
+    expect(asked).toEqual([]);
+  });
+
+  it("eine frische Session wartet kurz auf die erste Git-Messung, statt eine ganze Frist auf „unbekannt“ zu stehen (EPIC-P123 T123.5)", async () => {
+    let calls = 0;
+    const sessions = [rec("frisch")];
+    const { sampler, asked } = harness(sessions, {
+      remotes: { "/nowhere/frisch": "git@gitlab.com:team/proj.git" },
+      branches: { "/nowhere/frisch": "feat/x" },
+      // Erster Lesen: noch nicht gemessen; die Git-Messung kommt einen Tick später.
+      workStateLookup: () => (++calls === 1 ? WORK_STATE_NOT_MEASURED : MEASURED),
+    });
+    sampler.refresh();
+    await vi.waitFor(() => expect(sampler.get("frisch").outcome).toBe("none"));
+    expect(asked.some((path) => decodeURIComponent(path).includes("source_branch=feat/x"))).toBe(true);
+  });
+
+  it("bleibt Git unnötig lang ungemessen, kehrt der Messweg nach der kurzen Wartezeit zurück — ohne Abruf", async () => {
+    const sessions = [rec("langsam")];
+    const { sampler, asked } = harness(sessions, {
+      remotes: { "/nowhere/langsam": "git@gitlab.com:team/proj.git" },
+      branches: { "/nowhere/langsam": "feat/x" },
+      workStateLookup: () => WORK_STATE_NOT_MEASURED,
+    });
+    sampler.refresh();
+    for (let i = 0; i < 5; i++) await settled();
+    expect(sampler.get("langsam")).toEqual(PULL_REQUEST_NOT_MEASURED);
     expect(asked).toEqual([]);
   });
 
