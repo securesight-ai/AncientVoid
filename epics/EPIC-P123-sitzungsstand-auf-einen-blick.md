@@ -325,7 +325,7 @@ Planungsstand und sind vor dem Edit zu prüfen.
   Sortierung. `app/windows/phone-card.ts` zeigt das Etikett. „Erledigt“ und
   „Erledigt aufheben“ im Kartenmenü und im Session-Kopf. Neue Spec
   `e2e/specs/session-stand.spec.ts`, Zeile im Funktionsinventar.
-- [ ] **T123.6 Hintergrundarbeit melden** (AC 12). Adapter melden Arbeit, die
+- [x] **T123.6 Hintergrundarbeit melden** (AC 12). Adapter melden Arbeit, die
   ihr Harness kennt, als `job` (ADR-0074, erster Meldeweg): Hintergrund-Shells
   in Claude Code und Hintergrundjobs von omp. Grundlage sind die Fixtures aus
   T123.1. Die zwei Ergebnisse aus T123.1 beheben. Ändert sich `ActivityReport`,
@@ -336,6 +336,21 @@ Planungsstand und sind vor dem Edit zu prüfen.
   `tool_call_update`. Ob omp seine Hintergrundjobs im Strom meldet, klärt
   T123.6 an einer aufgezeichneten, anonymisierten Stromaufzeichnung; was der
   Strom nicht führt, bleibt bei T123.8.
+  [PR #1736](https://github.com/securesight-ai/AncientVoid/pull/1736). Der Hub
+  nimmt den Herzschlag einer schon geführten Arbeit in jedem Status an; der
+  Claude-Adapter meldet `task_type: local_bash` als „job“, schließt ein Ende
+  über `task_updated` (`patch.status`) und macht `task_*`-Meldungen ohne
+  `task_id` oder mit unbekanntem Untertyp als `claude.unknown_task_event`
+  sichtbar. Beleg: 397 von 397 `task_started`-Zeilen der Worker-Logs vom
+  23.12.2026 tragen `task_type` (391 `local_bash`, 6 `local_agent`). omp
+  meldet seine Hintergrundjobs NICHT im ACP-Strom, daher kein Produktcode für
+  ACP und keine Fixture: Die Umrechnung in `session/update` kennt nur
+  `message_*`, `tool_execution_*` und `todo_*`, es gibt neun `sessionUpdate`-
+  Werte ohne Job, und eine in den Hintergrund geschobene Bash endet als
+  `tool_call_update` mit `completed` und dem Hinweis „result arrives as
+  follow-up“ (Fundstelle: `packages/coding-agent/src/tools/details/bash.ts`
+  in `/usr/lib/oh-my-pi/bin/omp`, nur gelesen). Was T123.8 daraus macht,
+  bleibt offen. `ActivityReport` ist unverändert.
 - [ ] **T123.7 Hintergrundläufe in allen Ansichten** (K10; AC 13, 14). Die
   Karte sagt „arbeitet“ mit Zahl, Name und Laufzeit. Die Marke zusätzlich in
   `ProjectsView.tsx`, `HostsView.tsx` und `app/windows/phone-card.ts`. Name
