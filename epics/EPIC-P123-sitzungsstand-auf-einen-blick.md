@@ -334,6 +334,17 @@ Planungsstand und sind vor dem Edit zu prüfen.
   Sortierung. `app/windows/phone-card.ts` zeigt das Etikett. „Erledigt“ und
   „Erledigt aufheben“ im Kartenmenü und im Session-Kopf. Neue Spec
   `e2e/specs/session-stand.spec.ts`, Zeile im Funktionsinventar.
+  Ergebnis 24.12.2026: **umgesetzt.** Die Ableitung liegt — anders als
+  oben geplant, aber wie verbindliche Regel 1 es verlangt — im Hub:
+  `deriveSessionStand` in `@ancientvoid/contracts`
+  ([ADR-0165](../docs/adr/0165-sessionsetikett-aus-drei-fakten.md)), Feld
+  `stand` an Liste und Detail; die PWA formt nur (Texte, Zähler,
+  Sortierung). Ein Test je Tabellenzeile steht am Contract. Die Tabelle
+  hat zwei Zeilen mehr bekommen: „unbekannt“ und erst danach „bereit“
+  (AC-P123-2). `check:architektur` meldet rot, wenn die PWA ableitet
+  (AC-P123-15). Nebenbefund behoben: Die erste PR-Messung lief vor der
+  Git-Messung und wartete dann eine ganze Frist, eine neue Session mit
+  eigenen Commits stand 60 s auf „unbekannt“.
 - [x] **T123.6 Hintergrundarbeit melden** (AC 12). Adapter melden Arbeit, die
   ihr Harness kennt, als `job` (ADR-0074, erster Meldeweg): Hintergrund-Shells
   in Claude Code und Hintergrundjobs von omp. Grundlage sind die Fixtures aus

@@ -65,6 +65,7 @@ export function DashboardView(m: Model) {
     tileNos,
     archive,
     pin,
+    done,
     sessionKey,
     hitKey,
     remoteHost,
@@ -223,6 +224,7 @@ export function DashboardView(m: Model) {
                         tileNo={tileNos?.get(`${remoteHost(s.hostId) ?? ""}:${s.id}`)}
                         onArchive={archive}
                         onPin={pin}
+                        onDone={done}
                         onDelete={(record) => void remove([record])}
                         onDialog={openCardDialog}
                         {...(showArchived ? {

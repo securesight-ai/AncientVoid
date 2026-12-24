@@ -93,6 +93,7 @@ describe("Session-HTTP eines Hosts (T112.104)", () => {
       "sessionTokens",
       "sessions",
       "setArchived",
+      "setDone",
       "setReviewNoteStatus",
       "setSessionMeta",
       "steer",

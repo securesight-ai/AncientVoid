@@ -41,6 +41,11 @@ export function createOverviewHttpClient({ api }: Http): OverviewClient {
           method: "POST",
           body: JSON.stringify(meta),
         }),
+      setDone: (id, done) =>
+        api<OverviewSession>(hostPath(hostId, `/api/sessions/${id}/done`), {
+          method: "POST",
+          body: JSON.stringify({ done }),
+        }),
       deleteSession: (id) =>
         api<void>(hostPath(hostId, `/api/sessions/${id}`), { method: "DELETE", body: "{}" }),
     }),

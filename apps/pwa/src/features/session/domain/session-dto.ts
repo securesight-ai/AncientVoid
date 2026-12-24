@@ -6,7 +6,7 @@
  */
 import type { ContextMetadata } from "@ancientvoid/contracts";
 import type { QueueDeliveryState } from "@ancientvoid/contracts";
-import type { SideStatus, SessionActivity, SessionRecord as SessionContract } from "@ancientvoid/contracts";
+import type { PullRequestState, SessionActivity, SessionRecord as SessionContract, SessionStand, SideStatus, WorkState } from "@ancientvoid/contracts";
 
 export interface SessionRecord extends Pick<SessionContract, "originIntent" | "focus" | "handoverFrom"> {
   harness?: SessionContract["harness"];
@@ -19,6 +19,13 @@ export interface SessionRecord extends Pick<SessionContract, "originIntent" | "f
   openActivities?: SessionActivity[];
   /** EPIC-P100 / ADR-0157: Nebenstatus (abgeleitet, fehlt auf älteren Hubs). */
   sideStatus?: SideStatus;
+  /** EPIC-P123 / ADR-0165: vom Hub abgeleitetes Etikett und seine Fakten (fehlt auf älteren Hubs). Die PWA zeigt sie, sie rät nichts. */
+  stand?: SessionStand;
+  workState?: WorkState;
+  pullRequest?: PullRequestState;
+  /** ADR-0162: „erledigt“, von einem Menschen gesetzt; fehlt auf älteren Hubs. */
+  doneAt?: string | null;
+  doneBy?: string | null;
   createdAt: string;
   model: string | null;
   /** ADR-0033: the permission mode the session runs in; absent on older hubs. */

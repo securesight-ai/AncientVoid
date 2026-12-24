@@ -477,6 +477,12 @@
       "en": "loading…"
     },
     {
+      "key": "common.mark_done",
+      "match": "Erledigt",
+      "de": "Erledigt",
+      "en": "Mark done"
+    },
+    {
       "key": "common.media",
       "match": "Medien",
       "de": "Medien",
@@ -861,6 +867,12 @@
       "match": "Zurückholen",
       "de": "Zurückholen",
       "en": "Unarchive"
+    },
+    {
+      "key": "common.undo_done",
+      "match": "Erledigt aufheben",
+      "de": "Erledigt aufheben",
+      "en": "Undo done"
     },
     {
       "key": "common.voice_order",

@@ -61,6 +61,8 @@ export interface SessionClient {
     meta: { title?: string | null; pinned?: boolean; autoResumeOnLimit?: boolean },
   ): Promise<SessionRecord>;
   setArchived(id: string, archived: boolean): Promise<SessionRecord>;
+  /** ADR-0162: „erledigt“ setzt und hebt nur ein Mensch. */
+  setDone(id: string, done: boolean): Promise<SessionRecord>;
   deleteSession(id: string): Promise<void>;
   mainSyncCheck(sessionId: string): Promise<MainSyncCheckDto>;
   mainSyncApply(

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { SideStatus } from "@ancientvoid/contracts";
+import type { SessionStand, SideStatus } from "@ancientvoid/contracts";
 import { describe as describeCard } from "../../../src/app/windows/phone-card.ts";
 import type { SessionRecord } from "../../../src/app/api.ts";
 
@@ -40,5 +40,16 @@ describe("Fensterkarte am Handy", () => {
     expect(describeCard("#/sessions/abc", { sessions: [], questionSessions: [] }).side).toBeNull();
     // Seiten- und App-Karten tragen nie eine Session-Marke.
     expect(describeCard("#/swarms", { sessions: [session("abc", { sideStatus: side })], questionSessions: [] }).side).toBeNull();
+  });
+
+  it("EPIC-P123 T123.5: das Etikett der Session sagt mehr als der Ausführungszustand; fehlt es, gilt der Zustand", () => {
+    const stand = (label: SessionStand["label"], group: SessionStand["group"]): SessionStand => ({ group, label, source: "git", measuredAt: "2026-12-24T11:00:00.000Z" });
+    // Die Worte kommen aus dem Katalog der App, in der Sprache des Tests; nur der Zustand ist fest deutsch.
+    expect(describeCard("#/sessions/abc", { sessions: [session("abc", { stand: stand("no-pr", "unfinished") })], questionSessions: [] }).state).toMatch(/^(ohne PR|no PR)$/);
+    expect(describeCard("#/sessions/abc", { sessions: [session("abc", { stand: stand("workdir-missing", "blocked") })], questionSessions: [] }).state).toMatch(/^(Arbeitsordner fehlt|Workdir missing)$/);
+    expect(describeCard("#/sessions/abc", { sessions: [session("abc", { status: "working", stand: stand("working", "running") })], questionSessions: [] }).state).toMatch(/^(arbeitet|working)$/);
+    expect(describeCard("#/sessions/abc", { sessions: [session("abc", { status: "parked" })], questionSessions: [] }).state).toBe("pausiert");
+    // „Du bist dran“ gewinnt vor dem Etikett.
+    expect(describeCard("#/sessions/abc", { sessions: [session("abc", { status: "waiting_approval", stand: stand("approval", "blocked") })], questionSessions: [] }).state).toMatch(/^(Du bist dran|Your turn)$/);
   });
 });

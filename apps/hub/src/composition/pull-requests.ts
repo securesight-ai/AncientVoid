@@ -3,7 +3,7 @@
  * Session; gelesen wird nur, im Hintergrund, je Session alle 60 s und je Zweig höchstens ein Abruf.
  * GitHub und GitLab bringen ihre Leser mit (forge), Git und der Arbeitsstand kommen aus den anderen Features.
  */
-import { MAIN_SYNC_DEFAULTS, PULL_REQUEST_NOT_MEASURED, type PullRequestState } from "@ancientvoid/contracts";
+import { MAIN_SYNC_DEFAULTS, PULL_REQUEST_NOT_MEASURED, type PullRequestState, type WorkState } from "@ancientvoid/contracts";
 import type { SessionsApi } from "../features/sessions/application/api.ts";
 import { failedPullRequest, SessionSampler, type WorkStateLookup } from "../features/sessions/index.ts";
 import { PULL_REQUEST_TTL_MS, PullRequestReader, branchReaderFor } from "../features/forge/application/pull-requests.ts";
@@ -41,6 +41,15 @@ export function wirePullRequests(deps: PullRequestsWiring): SessionSampler<PullR
           service: live,
           readerFor: (host) => branchReaderFor({ github, gitlab: gitlabPrReader(live.run, host), gitlabHost }, host),
         });
+  /** Die erste Git-Messung läuft parallel und ist nach wenigen Aufrufen da; ohne sie gibt es keinen Zweig. Kurz warten (höchstens drei Sekunden), sonst stünde eine neue Session mit eigenen Commits eine ganze Frist auf „unbekannt“. */
+  const firstWorkState = async (sessionId: string): Promise<WorkState> => {
+    for (let i = 0; i < 60; i += 1) {
+      const state = deps.workStates.get(sessionId);
+      if (state.outcome !== "unknown" || state.reason !== "not-measured") return state;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    return deps.workStates.get(sessionId);
+  };
   return new SessionSampler({
     initial: PULL_REQUEST_NOT_MEASURED,
     intervalMs: PULL_REQUEST_TTL_MS,
@@ -49,7 +58,7 @@ export function wirePullRequests(deps: PullRequestsWiring): SessionSampler<PullR
     failed: failedPullRequest,
     measure: async (record) => {
       const workdir = deps.sessions.workdirOf(record.id) ?? record.project;
-      const workState = deps.workStates.get(record.id);
+      const workState = await firstWorkState(record.id);
       // Nur was einen PR haben kann: auf einem Zweig (kein losgelöster Kopf) …
       const branch = workState.outcome === "measured" ? await git.currentBranch(workdir).catch(() => null) : null;
       if (branch === null) return PULL_REQUEST_NOT_MEASURED;

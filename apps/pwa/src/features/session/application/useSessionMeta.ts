@@ -166,6 +166,16 @@ export function useSessionMeta(opts: {
     }
   };
 
+  /** ADR-0162: „erledigt“ setzt und hebt nur ein Mensch; die Marke bleibt bis zum nächsten Lesen der Sitzung. */
+  const toggleDone = async () => {
+    try {
+      const updated = await api.setDone(session.id, record.doneAt == null);
+      setRecord((prev) => ({ ...prev, doneAt: updated.doneAt, doneBy: updated.doneBy }));
+    } catch (err) {
+      setReplyError(err instanceof Error ? err.message : tSession("session.done_failed"));
+    }
+  };
+
   /** Den Stand der Sitzung neu lesen (nach Reparatur oder Fortsetzen). */
   const refreshRecord = async () => {
     const updated = await api.session(session.id);
@@ -210,6 +220,7 @@ export function useSessionMeta(opts: {
     setRecord,
     pinned,
     setPinned,
+    toggleDone,
     renaming,
     setRenaming,
     titleDraft,

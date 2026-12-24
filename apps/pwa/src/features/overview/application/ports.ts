@@ -1,5 +1,5 @@
 import type { ComponentChildren } from "preact";
-import type { SessionTextHit, SideStatus, ToolAssessment, ToolQuestion } from "@ancientvoid/contracts";
+import type { PullRequestState, SessionStand, SessionTextHit, SideStatus, ToolAssessment, ToolQuestion, WorkState } from "@ancientvoid/contracts";
 
 /** Schmale Session-Sicht für Übersicht — kein shared/api. */
 export interface OverviewSession {
@@ -28,6 +28,12 @@ export interface OverviewSession {
   handoverFrom?: string | null;
   /** EPIC-P100 / ADR-0157: Nebenstatus neben dem Hauptstatus. */
   sideStatus?: SideStatus;
+  /** EPIC-P123 / ADR-0165: vom Hub abgeleitetes Etikett und seine Fakten (fehlt auf älteren Hubs). Die PWA zeigt sie, sie rät nichts. */
+  stand?: SessionStand;
+  workState?: WorkState;
+  pullRequest?: PullRequestState;
+  doneAt?: string | null;
+  doneBy?: string | null;
 }
 
 /** Freigabe mit den Feldern, die die Karte und das Frageformular aus approvals lesen. */
@@ -70,6 +76,8 @@ export interface OverviewClient {
   forHost: (hostId: string | null | undefined) => {
     setArchived: (id: string, archived: boolean) => Promise<OverviewSession>;
     setSessionMeta: (id: string, meta: { pinned?: boolean }) => Promise<OverviewSession>;
+    /** ADR-0162: „erledigt“ setzt und hebt nur ein Mensch. */
+    setDone: (id: string, done: boolean) => Promise<OverviewSession>;
     deleteSession: (id: string) => Promise<void>;
   };
 }

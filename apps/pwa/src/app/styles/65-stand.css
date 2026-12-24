@@ -1,0 +1,67 @@
+/* EPIC-P123 T123.5 / ADR-0165: Etikett und Faktenzeile einer Karte (Liste, Handy-Karte, Projektansicht).
+   Die Farbe nennt die Gruppe: Blockiert, Läuft, Unfertig, Fertig, Still. Abstände aus der Leiter (Design-System §2). */
+.stand-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  min-width: 0;
+  margin-top: var(--space-1);
+}
+
+.stand-label {
+  --stand-color: var(--fg-faint);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--stand-color);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.stand-blocked {
+  --stand-color: var(--call);
+}
+
+.stand-running {
+  --stand-color: var(--ok);
+}
+
+.stand-unfinished {
+  --stand-color: var(--warn);
+}
+
+.stand-done {
+  --stand-color: var(--fg-dim);
+}
+
+.stand-idle {
+  --stand-color: var(--fg-faint);
+}
+
+.stand-facts {
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+/* Projektansicht: Zähler je Gruppe, darunter die blockierten Titel. */
+.project-stand {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.project-blocked {
+  margin-top: var(--space-1);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+@media (forced-colors: active) {
+  .stand-label {
+    color: CanvasText;
+  }
+}

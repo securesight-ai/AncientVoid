@@ -135,6 +135,7 @@ const de = {
   "session.details_load_failed": "Details konnten nicht geladen werden.",
   "session.details_permission": "Berechtigungsmodus",
   "session.diff_state": "Diff-Stand",
+  "session.done_failed": "Erledigt konnte nicht geändert werden",
   "session.dot_branch":
     ".\n        Branch",
   "session.dot_thinking": "· thinking",
@@ -681,6 +682,7 @@ const en: Record<keyof typeof de, string> = {
   "session.details_load_failed": "Could not load details.",
   "session.details_permission": "Permission mode",
   "session.diff_state": "Diff state",
+  "session.done_failed": "Could not change done",
   "session.dot_branch":
     ".\n        Branch",
   "session.dot_thinking": "· thinking",
