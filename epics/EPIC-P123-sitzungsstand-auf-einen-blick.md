@@ -1,6 +1,6 @@
 # EPIC-P123 — Sitzungsstand auf einen Blick: Arbeit aus Git und Forge, Hintergrundläufe sichtbar
 
-**Status:** offen (Planungsentwurf 23.12.2026; die drei Entscheidungen des Nutzers vom 23.12.2026 sind eingearbeitet) · **Phase:** P123 · **Dauer:** grob 9–12 Entwicklungstage, ohne Messung geschätzt · **Tracker:** [#1687](https://github.com/securesight-ai/AncientVoid/issues/1687).
+**Status:** in Umsetzung — T123.1 umgesetzt (24.12.2026); die drei Entscheidungen des Nutzers vom 23.12.2026 sind eingearbeitet · **Phase:** P123 · **Dauer:** grob 9–12 Entwicklungstage, ohne Messung geschätzt · **Tracker:** [#1687](https://github.com/securesight-ai/AncientVoid/issues/1687).
 **Abhängigkeit:** fachlich keine offene. Herkunft ist die Retro von
 [P114](EPIC-P114-sitzungsregeln-skill-vorschlaege.md) (AI-P114-3). Gebaut wird
 auf dem Nebenstatus ([ADR-0157](../docs/adr/0157-session-nebenstatus.md)), dem
@@ -269,7 +269,8 @@ Aufgabe ein PR mit Bezug zu #1687, konkreten Testnamen und Befunden. Erst
 abhaken, wenn die Nachweise vorliegen. Pfade beziehen sich auf den
 Planungsstand und sind vor dem Edit zu prüfen.
 
-- [ ] **T123.1 Bestandsaufnahme Hintergrundläufe** (AC 12, 14). Tabelle
+- [x] **T123.1 Bestandsaufnahme Hintergrundläufe** (AC 12, 14).
+  [PR #1734](https://github.com/securesight-ai/AncientVoid/pull/1734). Tabelle
   „Welche Arbeit landet heute im Register“ für fünf Fälle:
   Hintergrund-Shell in Claude Code, Subagent, Hintergrundjob einer
   omp-Session, `hubctl activity run`, `nohup` oder tmux. Beleg je Fall: ein
