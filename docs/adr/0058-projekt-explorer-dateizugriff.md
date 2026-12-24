@@ -145,3 +145,11 @@ nach Neustart (K5/K7, EPIC-P46).
 - Contract-Erweiterung additiv; `CodeFile`-Clients unberührt.
 - Revalidierung per Polling kostet einen `readdir`+`git`-Aufruf je geöffnetem
   Ordner alle 5 s nur bei sichtbarem Tab; ein späterer Watcher kann es ersetzen.
+
+## Nachtrag 23.12.2026: ruhigerer Takt
+
+Die Revalidierung läuft jetzt alle 15 s statt alle 5 s, je Ordner nie doppelt.
+Sie ruht, wenn das Fenster verdeckt oder der Ordner aus dem Blick gescrollt
+ist; bei der Rückkehr fragt sie sofort einmal nach. Anlass: 17.209 Abfragen von
+`/api/code/tree` an einem Tag. Entscheidungspunkt 2 und „Folgen“ gelten sonst
+unverändert, weiterhin ohne File-Watcher.
