@@ -11,6 +11,8 @@ export function useOnline(): boolean {
     const off = () => setOnline(false);
     window.addEventListener("online", on);
     window.addEventListener("offline", off);
+    // Was sich zwischen Zeichnen und diesem Effekt geändert hat, meldet kein Ereignis mehr.
+    setOnline(typeof navigator === "undefined" ? true : navigator.onLine);
     return () => {
       window.removeEventListener("online", on);
       window.removeEventListener("offline", off);
