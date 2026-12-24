@@ -22,6 +22,7 @@ import type { DeviceService } from "./devices.ts";
 import type { HostMetricsService } from "./hostmetrics.ts";
 import type { AiMetricsSampler } from "./aimetrics.ts";
 import type { NetzFeature } from "./netz.ts";
+import type { WorkStateLookup } from "../features/sessions/index.ts";
 
 
 /** Feature-Eingaben der App-Fabrik: je optionaler Dienst, den ein Feature beisteuert. */
@@ -88,6 +89,9 @@ export interface AppDepsFeatures {
   /** Bleibt optional (T112.134): Test-Schnittstelle — nur Tests geben eine Sonde vor; fehlend nimmt `wireHarness`
    * `spawnProbeRunner()`. */
   probeRunner?: ProbeRunner;
+  /** Bleibt optional (T112.134): Test-Schnittstelle für die Liste `/api/sessions` (EPIC-P123 T123.2) — nur Tests geben
+   * einen Leser für den Arbeitsstand vor; fehlend misst `wireWorkStates` mit Git im Hintergrund. */
+  workStates?: WorkStateLookup;
   /** EPIC-P6: this hub's host id in the fleet. T112.134: Pflicht — `boot-app` rechnet `toHostId(hostname())`,
    * der Test-Builder gibt `DEFAULT_HOST_ID`; die Fabrik hat keinen stillen Default mehr. */
   hostId: string;

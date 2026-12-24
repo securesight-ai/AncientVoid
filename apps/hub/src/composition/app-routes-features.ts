@@ -39,7 +39,7 @@ import { registerFleetProxy } from "../features/fleet/infrastructure/fleet-proxy
 import { createTailHandler } from "../features/sessions/presentation/ws.ts";
 import type { AppWiring } from "./app-wiring.ts";
 import type { RouteDepsVon } from "./route-deps.ts";
-import type { SessionsFeature } from "../features/sessions/index.ts";
+import { SessionWorkStates, type SessionsFeature } from "../features/sessions/index.ts";
 
 export function registerFeatureRoutes(app: FastifyInstance, deps: LiveDeps, w: AppWiring): void {
   const { routeDeps, workspace, fleet, hostId, projectRoots, projectIgnore, sessions, sessionsFeature, callerLabel, loops, withAttachCmd, skills, projectTarget, isProjectPathAllowed } = w;
@@ -48,7 +48,13 @@ export function registerFeatureRoutes(app: FastifyInstance, deps: LiveDeps, w: A
   workspace.registerMainSyncRoutes(app, { projectRoots, sessions, callerLabel });
   // T112.116: an den `deps:`-Stellen nur der Ausschnitt, den das Feature deklariert — nie der ganze Sack.
   const sessionsDeps: RouteDepsVon<SessionsFeature["registerRoutes"]> = { db: deps.db, ...(deps.attachments ? { attachments: deps.attachments } : {}), ...(deps.settings ? { settings: deps.settings } : {}) };
-  sessionsFeature.registerRoutes(app, { sessionDiff: gitSessionDiff, deps: sessionsDeps, sessions, projectRoots, hostId, catalogRootFor: skills.catalogRootFor, callerLabel, withAttachCmd, loops }, { ...(deps.claudeLive ? { pcLive: deps.claudeLive } : {}), sideAutomations: sideAutomationsFor(() => deps.automations?.list() ?? []) });
+  sessionsFeature.registerRoutes(app, { sessionDiff: gitSessionDiff, deps: sessionsDeps, sessions, projectRoots, hostId, catalogRootFor: skills.catalogRootFor, callerLabel, withAttachCmd, loops }, { ...(deps.claudeLive ? { pcLive: deps.claudeLive } : {}), sideAutomations: sideAutomationsFor(() => deps.automations?.list() ?? []), workStates: w.workStates });
+  // EPIC-P123 T123.2: Der eigene Takt misst auch, wenn niemand die Liste liest; ein vorgegebener Leser (Tests) hat keinen.
+  const { workStates } = w;
+  if (workStates instanceof SessionWorkStates) {
+    workStates.start();
+    app.addHook("onClose", async () => workStates.stop());
+  }
   wireVcs().registerRoutes(app, {
     projectTarget,
     forgeLinked: (sessionId) => Boolean(routeDeps.forge?.store.getLink(sessionId)),
