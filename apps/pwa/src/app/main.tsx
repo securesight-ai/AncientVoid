@@ -1,8 +1,10 @@
 import { fmtDateTime } from "../shared/i18n/format.ts";
 import { SecretHoldDialog } from "../features/access/presentation/SecretHoldDialog.tsx";
 import { wirePwaFrame } from "./wire-frame.ts";
+import { useWideStabil } from "./use-wide-stabil.ts";
 import { TokenGate } from "./TokenGate.tsx";
 import { bootPaint } from "./boot-paint.ts";
+import { installiereTastaturSchutz } from "../shared/session/tastatur-schutz.ts";
 import { useMedia } from "./use-media.ts";
 import { popView } from "./nav-history.ts";
 import { TooltipLayer } from "./Tooltip.tsx";
@@ -102,7 +104,10 @@ function Main() {
   const staleAt = useStaleIndicator();
   const { route, setRoute, attachmentView, letzterHash } = useHashRoute<SessionRecord>({ ready, hostApi });
 
-  const wide = useMedia(WIDE);
+  // BUG-0445: nicht `useMedia(WIDE)` — die Bildschirmtastatur schrumpft den
+  // Layout-Viewport unter die 521-px-Schwelle und riss sonst bei jedem Tipp den
+  // ganzen Baum unter #app weg (siehe use-wide-stabil.ts).
+  const wide = useWideStabil(WIDE);
   const filesWide = useMedia("(min-width: 1280px)");
 
   const { ws, changeWorkspace, latest, listCollapsed, toggleListCollapsed } = useWorkspace({ letzterHash });
@@ -278,6 +283,9 @@ if (shared) {
   storeShareInbox(shared.text);
   history.replaceState(null, "", "/#/neu");
 }
+
+// BUG-0445: Tastatur-Schutz vor dem ersten Render verdrahten (focusin + pointerdown).
+installiereTastaturSchutz();
 
 // EPIC-P34 T34.10: `/?window=1` ist ein eigenes Fenster — nur die schlanke Hülle, nie das Hauptfenster.
 render(<Providers>{isPopoutWindow() ? <PopoutShell /> : <Main />}</Providers>, document.getElementById("app")!);
