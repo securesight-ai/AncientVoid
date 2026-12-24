@@ -10,10 +10,10 @@ const ends = (events: readonly NormalizedEvent[]) =>
   events.filter((e) => e.payload.kind === "session.activity_end").map((e) => ({ id: e.payload.id, code: e.payload.code }));
 
 /**
- * EPIC-P123 T123.1: „Ende und Unterbrechung“ am Aktivitätsregister (ADR-0074/0076),
- * vor dem Umbau in T123.6/T123.7 am Verhalten festgehalten — kein Produktcode.
+ * „Ende und Unterbrechung“ am Aktivitätsregister (ADR-0074/0076): Feststellungen aus
+ * EPIC-P123 T123.1, die Schranke für Herzschläge seit T123.6 aufgehoben.
  */
-describe("Aktivitätsregister: Ende und Unterbrechung (EPIC-P123 T123.1)", () => {
+describe("Aktivitätsregister: Ende und Unterbrechung (EPIC-P123)", () => {
   it("Running wird nur an einer arbeitenden, bereiten oder wartenden Session angenommen", async () => {
     const f = await fixture({ persistent: true });
     expect(f.manager.get(f.record.id)?.status).toBe("working");
@@ -36,11 +36,10 @@ describe("Aktivitätsregister: Ende und Unterbrechung (EPIC-P123 T123.1)", () =>
     expect((await f.manager.activity(f.record.id, job("spät", "failed"))).ok).toBe(true);
   });
 
-  // Bekannter Stand am 23.12.2026 (T123.1): Die Statusschranke in `SessionActivities.report`
-  // weist auch den Herzschlag einer schon geführten Arbeit ab. Der laufende Job gilt danach
-  // nach der Frist als fehlgeschlagen, und `session.recovery_blocked` hält die Wiederaufnahme auf.
-  // T123.6 hebt die Schranke für Herzschläge bekannter Arbeit auf — dann `it.fails` zu `it`.
-  it.fails("ein laufender Job übersteht die Unterbrechung, solange er sich meldet", async () => {
+  // T123.6: Die Statusschranke in `SessionActivities.report` gilt nur für eine neue Running-Meldung.
+  // Der Herzschlag einer schon geführten Arbeit ist in jedem Status willkommen — auch an einer
+  // unterbrochenen Session bleibt der Job geführt und hält die Wiederaufnahme nicht auf.
+  it("ein laufender Job übersteht die Unterbrechung, solange er sich meldet", async () => {
     const f = await fixture({ persistent: true });
     await f.manager.activity(f.record.id, job("wächter"));
     await f.interrupt();
@@ -48,15 +47,16 @@ describe("Aktivitätsregister: Ende und Unterbrechung (EPIC-P123 T123.1)", () =>
       vi.useFakeTimers();
       try {
         vi.setSystemTime(Date.now() + offset);
-        await f.manager.activity(f.record.id, job("wächter"));
+        expect((await f.manager.activity(f.record.id, job("wächter"))).ok).toBe(true);
         await f.manager.runHeartbeat();
       } finally { vi.useRealTimers(); }
       expect(ends(await f.events())).toEqual([]);
     }
-    expect((await f.manager.activity(f.record.id, job("wächter"))).ok).toBe(true);
-    expect(ends(await f.events())).toEqual([]);
+    expect((await f.events()).filter((e) => e.payload.kind === "session.activity_begin")).toHaveLength(1);
     expect(f.manager.get(f.record.id)?.status).toBe("interrupted");
     expect((await f.events()).some((e) => e.payload.kind === "session.recovery_blocked")).toBe(false);
+    expect((await f.manager.activity(f.record.id, job("wächter", "completed"))).ok).toBe(true);
+    expect(ends(await f.events())).toEqual([{ id: "job:wächter", code: 0 }]);
   });
 
   it("ein Job ohne Lebenszeichen fällt an einer unterbrochenen Session nach der Frist auf fehlgeschlagen; die Session bleibt unterbrochen", async () => {
