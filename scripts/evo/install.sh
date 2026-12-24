@@ -31,6 +31,7 @@ tar cf - catalog.mjs server.mjs pool.mjs ancientvoid-models.service | av-zugang 
   systemctl --user daemon-reload
   systemctl --user enable --now ancientvoid-models'
 install -m600 catalog.mjs bridge.mjs pi.mjs "$dir/"
+install -m755 start.sh "$dir/"
 install -m644 ancientvoid-evo.service ~/.config/systemd/user/
 systemctl --user daemon-reload
 systemctl --user enable --now ancientvoid-evo

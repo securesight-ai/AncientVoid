@@ -305,6 +305,13 @@ Start, Bereitschaft, Stopp und jede Meldung von loom-serve stehen im
 Journal des Dienstes (`av-zugang ssh evo 'journalctl --user -u ancientvoid-models -n 50'`).
 Ein gescheiterter Start zeigt die letzten zwei Meldungen des Ladens im Chat.
 
+`bash scripts/evo/start.sh` hebt beide Dienste, falls sie nicht laufen, und
+wärmt die Optimalkonfiguration: ohne Argumente Qwen4 und Muse (Messlauf
+2026-12-23: 46 + 24 GiB, ins 96-GiB-Budget passend). Andere Katalogmodelle
+lassen sich als Argumente übergeben. Für die volle Zweimodell-Konfiguration
+sollte Halogen nicht laufen; neben einem laufenden Halogen passt höchstens
+ein Modell.
+
 Betrieb prüfen mit `systemctl --user status ancientvoid-evo`,
 `av-zugang ssh evo 'systemctl --user status ancientvoid-models'`,
 `pi --list-models` und `opencode models`.
