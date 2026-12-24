@@ -86,6 +86,19 @@ describe("claude adapter — Arbeit im Register (EPIC-P123)", () => {
     proc.exitWith(0);
   });
 
+  it("ein task_updated mit laufendem Stand (pending, running) ist kein Ende: die Aufgabe bleibt offen", async () => {
+    const { proc, reports, ctx } = harness();
+    const adapter = createAdapter();
+    await adapter.start({ adapter: "claude", project: "/tmp", prompt: "go" }, ctx);
+    proc.pushLines([started("d7e8f9a0", "Gate", "local_bash"), updated("d7e8f9a0", "pending"), updated("d7e8f9a0", "running"), updated("d7e8f9a0", "completed")].join(""));
+    await waitFor(() => reports.length >= 2);
+    expect(reports).toEqual([
+      { id: "task:d7e8f9a0", kind: "job", state: "running", label: "Gate" },
+      { id: "task:d7e8f9a0", kind: "job", state: "completed" },
+    ]);
+    proc.exitWith(0);
+  });
+
   /** Die Meldung einer unbekannten Form — der Weg, auf dem der Adapter Unbekanntes sichtbar macht. */
   const unknown = (events: readonly EmittedEvent[]) =>
     events.filter((event) => event.type === "system" && "kind" in event.payload && event.payload.kind === "claude.unknown_task_event");

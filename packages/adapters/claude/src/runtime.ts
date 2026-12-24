@@ -139,6 +139,9 @@ export function createRuntime(k: ClaudeCore) {
     } else if (subtype === "task_notification") {
       ctx.activity?.({ id, kind: kinds.get(id) ?? "agent", state: task.status === "completed" ? "completed" : "failed" });
     } else if (subtype === "task_updated" && typeof task.patch?.status === "string") {
+      // Beobachtet sind nur „completed“ und „failed“, jeweils mit `end_time`. Ein laufender Stand ist kein Ende:
+      // Er ließe die Aufgabe als fehlgeschlagen und damit die Session als Fehler enden.
+      if (task.patch.status === "pending" || task.patch.status === "running") return;
       ctx.activity?.({ id, kind: kinds.get(id) ?? "agent", state: task.patch.status === "completed" ? "completed" : "failed" });
     }
   }
