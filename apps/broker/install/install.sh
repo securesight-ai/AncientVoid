@@ -4,6 +4,8 @@
 #
 #   /usr/bin/sudo /root/ancientvoid-src/apps/broker/install/install.sh --user <account>
 #
+# With --entry <host:port> --hub <https-origin> the same command sets up the entry origin, where a
+# person at a device adds an access without a terminal (EPIC-P124 T124.3, entry-setup.sh).
 # Existing configuration is never overwritten. Undo: uninstall.sh
 set -eu
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
@@ -22,16 +24,37 @@ die() { echo "install: $*" >&2; exit 1; }
 user=${SUDO_USER:-}
 service=1
 trust=0
+entry=""
+hub=""
+reset=0
+sendTo=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --user) [ $# -ge 2 ] || die "--user braucht einen Kontonamen"; user=$2; shift 2 ;;
     --no-service) service=0; shift ;;
     --trust-source) trust=1; shift ;;
-    *) die "unbekannte Option $1 (--user <konto>, --no-service, --trust-source)" ;;
+    --entry) [ $# -ge 2 ] || die "--entry braucht <host:port>"; entry=$2; shift 2 ;;
+    --hub) [ $# -ge 2 ] || die "--hub braucht <https-origin>"; hub=$2; shift 2 ;;
+    --reset-device) reset=1; shift ;;
+    --an) [ $# -ge 2 ] || die "--an braucht den Namen eines Geräts im Tailscale-Netz"; sendTo=$2; shift 2 ;;
+    *) die "unbekannte Option $1 (--user <konto>, --no-service, --trust-source, --entry <host:port> --hub <https-origin> [--reset-device] [--an <gerät>])" ;;
   esac
 done
+if [ -n "$entry" ] || [ -n "$hub" ]; then
+  [ -n "$entry" ] && [ -n "$hub" ] || die "--entry <host:port> und --hub <https-origin> gehören zusammen"
+else
+  [ "$reset" = 0 ] && [ -z "$sendTo" ] || die "--reset-device und --an <gerät> gehören zu --entry <host:port> --hub <https-origin>"
+fi
 here=$(cd "$(dirname "$0")" && pwd -P)
 source_dir=$(dirname "$here")
+if [ -n "$entry" ]; then
+  # The arguments of the entry origin are checked here too, before anything changes.
+  set -- "$here/entry-setup.sh" --check --entry "$entry" --hub "$hub"
+  [ "$reset" = 0 ] || set -- "$@" --reset-device
+  [ -z "$sendTo" ] || set -- "$@" --an "$sendTo"
+  [ "$service" = 1 ] || set -- "$@" --no-service
+  "$@"
+fi
 
 # Everything is checked before anything is changed.
 [ "$(id -u)" = 0 ] || die "braucht root"
@@ -81,9 +104,10 @@ install -d -m 0750 -o root -g "$ACCOUNT" "$CONF" "$CONF/keys"
 [ -e "$CONF/rules.json" ] || install -m 0640 -o root -g "$ACCOUNT" "$here/rules.json.template" "$CONF/rules.json"
 [ -e "$CONF/known_hosts" ] || : > "$CONF/known_hosts"
 printf '%s\n' "$user" > "$CONF/user"
-# Whatever was put here by hand gets the owner and mode the broker needs.
-find "$CONF" -path "$CONF/mobile" -prune -o -type d -exec chown root:"$ACCOUNT" {} + -exec chmod 0750 {} +
-find "$CONF" -path "$CONF/mobile" -prune -o -type f -exec chown root:"$ACCOUNT" {} + -exec chmod 0640 {} +
+# Whatever was put here by hand gets the owner and mode the broker needs. mobile/ and entry/ belong
+# to other scripts: the device certificate and the CA key stay closed to the broker's account.
+find "$CONF" -path "$CONF/mobile" -prune -o -path "$CONF/entry" -prune -o -type d -exec chown root:"$ACCOUNT" {} + -exec chmod 0750 {} +
+find "$CONF" -path "$CONF/mobile" -prune -o -path "$CONF/entry" -prune -o -type f -exec chown root:"$ACCOUNT" {} + -exec chmod 0640 {} +
 
 install -d -m 0755 "$(dirname "$UNIT")"
 sed "s/@UID@/$uid/g" "$here/ancientvoid-broker.service" > "$UNIT"
@@ -104,3 +128,11 @@ echo "install: fertig für das Konto $user."
 echo "  Werte eintragen:  sudo av-zugang-edit secrets"
 echo "  Regeln:           sudo av-zugang-edit rules"
 echo "  Prüfen (ohne sudo, als $user):  $LIB/install/verify.sh"
+
+if [ -n "$entry" ]; then
+  set -- "$LIB/install/entry-setup.sh" --entry "$entry" --hub "$hub" --user "$user"
+  [ "$service" = 1 ] || set -- "$@" --no-service
+  [ "$reset" = 0 ] || set -- "$@" --reset-device
+  [ -z "$sendTo" ] || set -- "$@" --an "$sendTo"
+  "$@"
+fi

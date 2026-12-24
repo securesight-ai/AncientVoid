@@ -24,7 +24,9 @@ done
 if [ "$service" = 1 ] && [ -e "$UNIT" ]; then
   systemctl disable --now --quiet ancientvoid-broker.service || die "Dienst ließ sich nicht stoppen"
 fi
-rm -f "$UNIT" /etc/sudoers.d/ancientvoid-broker "$CONF/sudo-applied" /usr/local/bin/av-zugang /usr/local/bin/av-zugang-edit
+# The entry origin belongs to the broker: without it, nobody reaches the page (EPIC-P124).
+if [ "$service" = 1 ]; then systemctl disable --now --quiet ancientvoid-enrollment.service 2>/dev/null || true; fi
+rm -f "$UNIT" /etc/systemd/system/ancientvoid-enrollment.service /etc/sudoers.d/ancientvoid-broker "$CONF/sudo-applied" /usr/local/bin/av-zugang /usr/local/bin/av-zugang-edit
 rm -rf /usr/local/lib/ancientvoid-broker
 [ "$service" = 1 ] && systemctl daemon-reload
 

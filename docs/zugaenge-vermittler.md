@@ -7,7 +7,8 @@ benutzen sie, ohne sie zu bekommen. Entscheidung und Grenzen:
 [ADR-0139](adr/0139-zugangsvermittler.md).
 
 Voraussetzungen: Linux mit systemd, `/usr/bin/node` ab 22.18 (gehört root),
-`setfacl` (Paket `acl`), für SSH `ssh`, für sudo-Regeln `sudo`.
+`setfacl` (Paket `acl`), für SSH `ssh`, für sudo-Regeln `sudo`, für die
+Eingabe-Origin `openssl`.
 
 ## Einrichten
 
@@ -31,6 +32,10 @@ Aktualisieren: `git -C /root/ancientvoid-src fetch`, neuen Stand auschecken,
 `install.sh` erneut ausführen. Werte und Regeln bleiben.
 
 ## Eintragen
+
+Einen neuen API-Zugang legt die Person im Chat an, ohne Editor:
+[Zugang im Chat anlegen](#zugang-im-chat-anlegen-epic-p124). Der Editor bleibt
+für alles, was das Formular nicht kann.
 
 ```bash
 sudo av-zugang-edit secrets    # NAME=wert, eine Zeile je Wert
@@ -210,40 +215,85 @@ av-zugang umzug ~/projekt/.env  # dieselbe Frage für andere alte Dateien
   Installieren genannten Konto.
 - `Problem:`-Zeilen nennen Regel oder Zeilennummer, nie einen Wert.
 
-## Optionale Eingabe im Chat (P97)
+## Zugang im Chat anlegen (EPIC-P124)
 
-Das Formular läuft auf einem getrennten HTTPS-Host. Es zeigt nur fehlende
-Namen bereits geprüfter Regeln. Es erstellt keine Ziele oder sudo-Regeln.
-Ein vorhandener Schlüssel wird nie überschrieben. Nach dem Speichern übernimmt
-der Vermittler den Eintrag beim nächsten Prüfzyklus. Im Chat die Arbeit gezielt
-fortsetzen. Keine automatische Wiederholung von Befehlen.
+Ein neuer API-Zugang beginnt im Chat: Eine Session meldet „Zugang fehlt“, und
+dort steht eine Karte mit Ziel, Pfaden und Kopfzeile. Ein Tipp öffnet das
+Formular der Eingabe-Origin. Du prüfst das Ziel, fügst den Schlüssel ein und
+bestätigst. Der Vermittler legt Wert und Regel neu an, die Probe sagt, ob es
+geht. Kein Terminal, kein Editor. Entscheidung und Grenzen:
+[ADR-0166](adr/0166-vom-geraet-bestaetigte-regelvorschlaege.md).
 
-Einmalig durch die Administration aus der geprüften Root-Kopie einrichten.
-Die normale Installation aktualisiert die Unit, aktiviert sie aber nicht.
+Das Formular kann einen fehlenden Wert einer bestehenden Regel hinterlegen und
+eine API-Regel neu anlegen. Es kann nicht ändern, umbenennen, löschen, Werte
+überschreiben und keine Regeln für `sudo`, Datenbanken und SSH anlegen. Das
+bleibt beim Editor.
 
-1. Separaten Hostnamen im privaten Netz mit eigenem TLS-Zertifikat und Port
-   über 1023 bereitstellen. Unter `/etc/ancientvoid-broker` liegen `entry.key`,
-   `entry.pem` (inklusive Kette) und `devices-ca.pem` (eigene CA nur für
-   berechtigte Geräte), root:av-broker, 0640. Dem Handy ein Client-Zertifikat
-   dieser CA provisionieren. Der CA-Schlüssel bleibt offline.
-2. In `entry.conf` im selben Ordner zwei Zeilen setzen, etwa
-   `AV_ENTRY_ORIGIN=https://eingabe.example.org:8443` und
-   `AV_HUB_ORIGIN=https://hub.example.org`. Keine Pfade oder abschließenden
-   Schrägstriche. Den Dienst direkt auf der privaten Adresse betreiben.
-3. Als Administrator `install -d -o av-broker -g av-broker -m 0700 /etc/ancientvoid-broker/mobile`
-   und nach Aktualisierung des Vermittlers
-   `systemctl enable --now ancientvoid-enrollment.service` ausführen.
-4. Die PWA mit `VITE_AV_ENTRY_ORIGIN` gleich der Eingabe-Origin bauen. Im
-   lokalen Chat „Zugang sicher hinterlegen“ aufklappen. Nur das eingebettete
-   Formular verwenden. Bei abgewiesenem Zertifikat die Gerätefreigabe prüfen.
-5. Zum Widerruf eines Wertes die entsprechende Datei in `mobile/` als
-   Administrator entfernen. Ein Wert in `secrets.env` hat Vorrang. Beim
-   Entfernen der Regel auch die mobile Datei entfernen, sonst würde die
-   Wiederverwendung desselben Namens den Zugang erneut aktivieren.
-   Bei Geräteverlust den Eingabedienst stoppen und die Geräte-CA wechseln.
+### Einmalig einrichten
 
-Der Hub erhält keinen Schreibzugriff auf den Vermittler. Die Eingabe ist eine
-Erweiterung der in ADR-0139 verworfenen Weboberfläche mit eigener
-Geräteauthentifizierung. Der Dienst akzeptiert nur gegenseitig authentisiertes
-TLS und Formulare seiner eigenen Origin. Die PWA muss vertrauenswürdig sein,
-da eine manipulierte Seite das Formular nachahmen könnte.
+Ein Befehl, als root aus der geprüften Kopie:
+
+```bash
+/usr/bin/sudo /root/ancientvoid-src/apps/broker/install/install.sh --user "$(id -un)" \
+  --entry hub.example.org:8443 --hub https://hub.example.org
+```
+
+- `--entry <host:port>`: die Eingabe-Origin — ein Name, den die Geräte
+  auflösen (bei Tailscale etwa `rechner.name.ts.net`), und ein Port ab 1024.
+  Derselbe Name wie der Hub mit anderem Port genügt: das ist eine andere Origin.
+- `--hub <https-origin>`: die Adresse, unter der die PWA im Browser läuft,
+  ohne Pfad.
+
+Der Befehl erzeugt eine Geräte-CA, das Zertifikat der Eingabe-Origin und ein
+Geräte-Zertifikat. Er legt `mobile/` an, schreibt `entry.conf` und startet
+`ancientvoid-enrollment.service`. Was schon da ist, bleibt: kein zweiter Lauf
+überschreibt CA, Zertifikate oder Geräte-Passwort.
+
+Unter `/etc/ancientvoid-broker/entry/` liegen `ca.pem`, `device.p12` und
+`device.pass`; das Passwort steht auch in der Ausgabe. Nur root liest sie.
+
+### Zertifikat aufs Handy
+
+Am Handy, einmalig:
+
+1. `ca.pem` als Zertifikatsinstanz (CA) installieren.
+2. `device.p12` als „VPN- und App-Nutzerzertifikat“ installieren, mit dem
+   Passwort aus `device.pass`.
+
+Mit Tailscale gibt `--an <gerät>` die drei Dateien direkt weiter: Sie liegen
+dann unter „Downloads“ in der Tailscale-App des Geräts. Den Namen zeigt
+`tailscale status`. Ohne Tailscale die Dateien auf anderem Weg kopieren, etwa
+per USB.
+
+Nicht jeder Browser bietet Geräte-Zertifikate an: Android Chrome, Edge,
+Samsung Internet und Firefox ab 138, iPhone und iPad nur Safari (Stand
+Dezember 2026). Der Browser fragt beim ersten Öffnen nach dem Zertifikat.
+
+Prüfen, ohne `sudo`: `verify.sh` meldet „Eingabe-Origin antwortet“, und
+`av-zugang list` nennt die Origin. Steht dort „antwortet nicht“, läuft der
+Dienst nicht: `systemctl status ancientvoid-enrollment.service`.
+
+Die PWA mit `VITE_AV_ENTRY_ORIGIN` gleich der Eingabe-Origin bauen.
+
+### Gerät verloren
+
+```bash
+/usr/bin/sudo /root/ancientvoid-src/apps/broker/install/install.sh --user "$(id -un)" \
+  --entry hub.example.org:8443 --hub https://hub.example.org --reset-device
+```
+
+Das macht eine neue Geräte-CA. Alle alten Geräte-Zertifikate gelten nicht
+mehr; auf den Geräten `ca.pem` und `device.p12` neu installieren.
+
+### Widerrufen und was weiter gilt
+
+- Einen Wert widerrufen: als Administrator die Datei `mobile/<Name>` entfernen.
+  Ein Wert in `secrets.env` hat Vorrang.
+- Eine Regel entfernen, die vom Gerät angelegt wurde: `mobile/rule-<Name>.json`
+  löschen und, wenn der Name nicht weiter gelten soll, auch `mobile/<Name>` —
+  sonst aktiviert die Wiederverwendung desselben Namens den Zugang erneut.
+- Ohne eingerichtete Eingabe-Origin bleibt der Weg über `av-zugang-edit`.
+- Die Eingabe-Origin nimmt nur gegenseitig authentisiertes TLS (TLS 1.3) und
+  Formulare ihrer eigenen Origin. Der Hub hat keinen Schreibzugriff auf den
+  Vermittler. Die PWA muss vertrauenswürdig sein: Eine veränderte Seite könnte
+  das Formular nachahmen.

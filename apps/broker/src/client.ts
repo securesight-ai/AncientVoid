@@ -29,6 +29,7 @@ function print(list: BrokerList): void {
   for (const s of list.ssh) console.log(`ssh       ${s.name}  ${s.target}  (${state(s.ready)})`);
   for (const s of list.sudo) console.log(`sudo      ${s.name}  sudo -n ${s.command}  (${s.ready ? "gilt" : "gilt erst nach apply.sh"})`);
   for (const problem of list.problems) console.log(`Problem:  ${problem}`);
+  if (list.entry) console.log(`Eingabe:  ${list.entry.origin}  (${list.entry.ready ? "antwortet" : "antwortet nicht"})`);
   if (list.warnings.includes("docker_group")) console.log("WARNUNG:  Ein zugelassenes Konto ist in der Gruppe docker. Damit ist es root und kann alles hier lesen.");
 }
 

@@ -66,3 +66,31 @@ erreichte. Diese Grenze bleibt maßgeblich.
   Editor-Weg weiter (PM124-2).
 - Tests: `packages/contracts/test/access/proposal.test.ts`; ab T124.2
   `apps/broker/test/`, ab T124.5 `e2e/specs/zugaenge-eingabe.spec.ts`.
+
+## Ergänzung T124.3 (24.12.2026): Einrichtung in einem Befehl
+
+- **Eine eigene Origin genügt, ein eigener Host ist nicht nötig.** Der Hub ist
+  hinter einem Namen erreichbar, zu dem es kein zweites Zertifikat gibt (etwa
+  über Tailscale). Derselbe Name mit anderem Port ist eine andere Origin. Ein
+  Host teilt seine Cookies über Ports hinweg; der Hub setzt keine, und die
+  Eingabe-Origin setzt keine und liest keine.
+- **Ein Befehl.** `install.sh --entry <host:port> --hub <https-origin>` erzeugt
+  die Geräte-CA, das Zertifikat der Origin und ein Geräte-Zertifikat, legt
+  `mobile/` an, schreibt `entry.conf` und startet den Dienst. Ein zweiter Lauf
+  überschreibt nichts davon; die Argumente prüft er, bevor etwas geändert wird.
+  Ein anderer Host unter `--entry` bekommt ein anderes Zertifikat der Origin,
+  CA und Geräte-Zertifikat bleiben.
+- **Zertifikatmaterial** liegt unter `/etc/ancientvoid-broker/entry/`: Geräte-CA
+  (`ca.key`, `ca.pem`), Zertifikat der Origin (`server.key`, `server.pem`),
+  Geräte-Zertifikat (`device.p12`, `device.pass`). Nur root hält CA-Schlüssel
+  und Geräte-Zertifikat; das Konto des Vermittlers liest nur, was sein Dienst
+  braucht. `verify.sh` prüft, dass das Konto der Agenten das Verzeichnis nicht
+  lesen kann.
+- **Der Vermittler liest nur die zwei Originen** aus `entry.conf` und meldet in
+  seiner Liste, ob die Eingabe-Origin antwortet. Zertifikate liest er nicht. Ein
+  nicht lesbarer oder sinnloser `entry.conf` steht als Problem in der Liste.
+- **Jede Adresse des Namens.** Der Eingabedienst lauscht auf jeder Adresse, zu
+  der der Name auflöst; welches ein Gerät versucht, entscheidet es selbst.
+- **Grenze: keine Sperrliste.** Die Geräte-CA kann ein einzelnes Gerät nicht
+  ausschließen. Gerät verloren: `--reset-device` macht eine neue CA, alle alten
+  Geräte-Zertifikate gelten nicht mehr.

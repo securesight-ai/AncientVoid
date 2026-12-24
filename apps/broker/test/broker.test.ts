@@ -141,6 +141,26 @@ describe("broker (EPIC-P97, ADR-0139)", () => {
     expect(await read(port)).toBe("hallo 1");
   });
 
+  it("EPIC-P124 T124.3: the list names the entry origin and whether something answers there", async () => {
+    const socketPath = await start({});
+    expect((await brokerList(socketPath)).entry).toBeNull();
+    const port = await freePort();
+    await writeFile(join(dir, "entry.conf"), `AV_ENTRY_ORIGIN=https://127.0.0.1:${port}\nAV_HUB_ORIGIN=https://hub.example.org\n`);
+    expect((await brokerList(socketPath)).entry).toEqual({ origin: `https://127.0.0.1:${port}`, hubOrigin: "https://hub.example.org", ready: false });
+    const listener = createServer();
+    await new Promise<void>((resolve) => listener.listen(port, "127.0.0.1", resolve));
+    try {
+      expect((await brokerList(socketPath)).entry).toMatchObject({ origin: `https://127.0.0.1:${port}`, hubOrigin: "https://hub.example.org", ready: true });
+    } finally {
+      await new Promise<void>((resolve) => listener.close(() => resolve()));
+    }
+    // A file nobody can read a meaning from is a problem in the list, not silence.
+    await writeFile(join(dir, "entry.conf"), "AV_ENTRY_ORIGIN=kaputt\n");
+    const broken = await brokerList(socketPath);
+    expect(broken.entry).toBeNull();
+    expect(broken.problems).toEqual([expect.stringContaining("entry.conf")]);
+  });
+
   it("answers unknown, broken and failing requests without detail", async () => {
     const logged: string[] = [];
     const socketPath = await start({}, { log: (line) => logged.push(line) });
