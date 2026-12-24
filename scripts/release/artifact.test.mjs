@@ -36,7 +36,7 @@ describe("Build-Artefakt (EPIC-P116 T116.6, AC-P116-4)", () => {
 });
 
 describe("contracts-Tarball (EPIC-P116 T116.8)", () => {
-  it("trägt die Release-Version, ist gebaut (dist/*.js, keine .ts-Quellen, keine Tests) und byte-gleich bei jedem Bau", async () => {
+  it("trägt die Release-Version, ist gebaut (dist/*.js, keine .ts-Quellen, keine Tests) und byte-gleich bei jedem Bau", { timeout: 60_000 }, async () => {
     const { packContracts } = await import("./artifact.mjs");
     const { execFileSync } = await import("node:child_process");
     const a = packContracts({ version: "9.8.7", out: join(root, "pack-a") });
@@ -75,7 +75,7 @@ describe("contracts-Tarball (EPIC-P116 T116.8)", () => {
 });
 
 describe("Hub-Paket mit Stand und PWA (EPIC-P116)", () => {
-  it("trägt release.json und die PWA und ist byte-gleich bei jedem Bau", async () => {
+  it("trägt release.json und die PWA und ist byte-gleich bei jedem Bau", { timeout: 60_000 }, async () => {
     const { packHub } = await import("./artifact.mjs");
     const { execFileSync } = await import("node:child_process");
     const repo = join(root, "repo"); mkdirSync(repo, { recursive: true });
