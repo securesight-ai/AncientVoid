@@ -12,6 +12,7 @@ import type { ContentHit } from "../domain/content-hits.ts";
 import { StatusDot } from "./StatusDot.tsx";
 import { SideMarks } from "./SideMarks.tsx";
 import { StandLine } from "./StandLine.tsx";
+import { cardMenuOpensBelow } from "./card-menu.ts";
 import { TabIcon } from "./TabIcon.tsx";
 import { sessionTopic } from "../domain/stand.ts";
 import { tOverview } from "../i18n.ts";
@@ -67,6 +68,7 @@ export function SessionRow({
   );
   const [actionsOpen, setActionsOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuBelow, setMenuBelow] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!menuOpen && !actionsOpen) return;
@@ -230,11 +232,14 @@ export function SessionRow({
             </button>
           )}
           <span class="row-menu-wrap">
-            <button class="link-btn row-menu-btn" type="button" aria-label={t("common.actions_for", { name })} title={t("common.actions")} aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((on) => !on)}>
+              <button class="link-btn row-menu-btn" type="button" aria-label={t("common.actions_for", { name })} title={t("common.actions")} aria-haspopup="menu" aria-expanded={menuOpen} onClick={(e) => {
+                if (!menuOpen) setMenuBelow(cardMenuOpensBelow(e.currentTarget));
+                setMenuOpen((on) => !on);
+              }}>
               <TabIcon name="mehr" />
             </button>
             {menuOpen && (
-              <div class="row-menu" role="menu" aria-label={t("common.actions_for", { name })}>
+              <div class={`row-menu${menuBelow ? " below" : ""}`} role="menu" aria-label={t("common.actions_for", { name })}>
                 {actions.map((a) => (
                   <button
                     key={a.label}

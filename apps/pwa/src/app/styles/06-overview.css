@@ -439,6 +439,12 @@
   box-shadow: var(--shadow-elev);
 }
 
+/* EPIC-P123 T123.5: nach oben wird das Menü an der Listenkante abgeschnitten — dann öffnet es nach unten. */
+.row-menu.below {
+  top: calc(100% + 4px);
+  bottom: auto;
+}
+
 .row-menu button {
   min-height: var(--target);
   padding: 0 var(--space-3);
