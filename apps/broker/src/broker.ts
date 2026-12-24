@@ -7,6 +7,7 @@ import { chmod, readFile, rm, stat } from "node:fs/promises";
 import { createServer, type Server, type Socket } from "node:net";
 import { readConfig, rulesFile, secretsFile, type BrokerConfig } from "./config.ts";
 import type { BrokerList, CheckResult } from "./control-client.ts";
+import { entryState } from "./entry-origin.ts";
 import { peerUid } from "./peer.ts";
 
 const MAX_REQUEST = 64 * 1024;
@@ -218,6 +219,7 @@ export class Broker {
   }
 
   async list(): Promise<BrokerList> {
+    const entry = await entryState(this.options.configDir);
     const result: BrokerList = {
       secretsPath: secretsFile(this.options.configDir),
       rulesPath: rulesFile(this.options.configDir),
@@ -227,7 +229,8 @@ export class Broker {
       ssh: [],
       sudo: [],
       device: [...this.config.device],
-      problems: [...this.config.problems, ...this.config.deviceNotes, ...this.listenProblems],
+      entry: entry === null || "problem" in entry ? null : entry,
+      problems: [...this.config.problems, ...this.config.deviceNotes, ...this.listenProblems, ...(entry !== null && "problem" in entry ? [entry.problem] : [])],
       warnings: (await this.dockerMember()) ? ["docker_group"] : [],
     };
     for (const service of this.options.services ?? []) Object.assign(result, (await service.describe?.(this.config, (key) => this.open.has(key))) ?? {});

@@ -1,5 +1,6 @@
 /** Talking to the broker's control socket: one JSON request line, one JSON answer line. */
 import { connect, type Socket } from "node:net";
+import type { EntryOrigin } from "./entry-origin.ts";
 
 export const DEFAULT_SOCKET = "/run/ancientvoid-broker/control.sock";
 export const DEFAULT_CONFIG_DIR = "/etc/ancientvoid-broker";
@@ -17,6 +18,8 @@ export interface BrokerList {
   sudo: { name: string; command: string; ready: boolean }[];
   /** EPIC-P124: API rules in force that a device added, by name. */
   device: string[];
+  /** EPIC-P124 T124.3: the entry origin when it is set up; `ready` when something answers there. */
+  entry: EntryOrigin | null;
   problems: string[];
   /** "docker_group": an allowed account is root-equivalent and could read everything. */
   warnings: string[];
