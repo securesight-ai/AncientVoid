@@ -15,6 +15,8 @@ export const PullRequestState = z
     title: z.string().max(200).nullable(),
     /** Fehlerklasse der letzten misslungenen Messung; `null` = gemessen oder noch nicht gemessen. */
     error: z.enum(["rate-limited", "timeout", "offline", "no-credentials", "unsupported-host", "failed"]).nullable(),
+    /** CI des PRs: `pending` läuft oder wartet, `green` bestanden, `red` fehlgeschlagen; `null` ohne PR, ohne Checks oder ohne Ablesbarkeit. */
+    ci: z.enum(["pending", "green", "red"]).nullable(),
     /** Zeitpunkt der letzten guten Messung (ISO); `null` = noch nie gemessen. */
     measuredAt: z.string().nullable(),
   })
@@ -27,5 +29,6 @@ export const PULL_REQUEST_NOT_MEASURED: PullRequestState = {
   number: null,
   title: null,
   error: null,
+  ci: null,
   measuredAt: null,
 };

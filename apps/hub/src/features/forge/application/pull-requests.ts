@@ -21,7 +21,7 @@ export class ForgeReadError extends Error {
 /** Je Zweig höchstens ein Abruf in diesem Abstand. */
 export const PULL_REQUEST_TTL_MS = 60_000;
 
-const UNSUPPORTED: PullRequestState = { outcome: "unknown", number: null, title: null, error: "unsupported-host", measuredAt: null };
+const UNSUPPORTED: PullRequestState = { outcome: "unknown", number: null, title: null, error: "unsupported-host", ci: null, measuredAt: null };
 
 const at = (iso: string | null): number => (iso === null ? Number.NEGATIVE_INFINITY : Date.parse(iso) || Number.NEGATIVE_INFINITY);
 
@@ -86,10 +86,11 @@ export class PullRequestReader {
         number: chosen?.number ?? null,
         title: chosen?.title ?? null,
         error: failure ?? null,
+        ci: candidate?.ci ?? null,
         measuredAt: entry.fetchedAt,
       };
     } catch (err) {
-      return { outcome: "unknown", number: null, title: null, error: failure ?? pullRequestError(err), measuredAt: null };
+      return { outcome: "unknown", number: null, title: null, error: failure ?? pullRequestError(err), ci: null, measuredAt: null };
     }
   }
 }

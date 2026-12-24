@@ -22,10 +22,11 @@ lesen, kurz gepuffert, Fehler sichtbar.
    (`packages/contracts/src/sessions/pull-request-state.ts`), Feld `pullRequest` an jeder Zeile von
    `GET /api/sessions` und an `GET /api/sessions/:id`. Kein bestehendes Feld ändert Bedeutung.
    `outcome`: `open` (ein offener PR), `merged` (kein offener, der neueste ist gemergt), `closed`
-   (kein offener, der neueste ohne Merge geschlossen), `none` (der Forge hat geantwortet: nie ein PR),
-   `unknown`. Dazu `number`, `title` (reiner Text, höchstens 200 Zeichen — Daten, nie Auszeichnung,
+   (kein offener, der neueste ohne Merge geschlossen),    `none` (der Forge hat geantwortet: nie ein PR), `unknown`. Dazu `number`, `title` (reiner Text, höchstens 200 Zeichen — Daten, nie Auszeichnung,
    PRD §8.5), `error` (`rate-limited`, `timeout`, `offline`, `no-credentials`, `unsupported-host`,
-   `failed`) und `measuredAt`. `PULL_REQUEST_NOT_MEASURED` steht an einer Session, bis die erste
+   `failed`), `ci` (`pending` läuft oder wartet, `green` bestanden, `red` fehlgeschlagen; `null` ohne
+   PR oder ohne Checks — ein Wert, kein Listenfeld, darum K5-unbedenklich) und `measuredAt`.
+   `PULL_REQUEST_NOT_MEASURED` steht an einer Session, bis die erste
    Messung eintrifft: `unknown` ohne Fehlergrund.
 2. **Hafen im Feature `forge`.** `BranchPrReader.read({ projectPath, branch })` liefert die
    PR-Kandidaten am Zweig (Nummer, Titel, offen, gemergt, `updatedAt`, CI `pending | green | red |
@@ -43,8 +44,8 @@ lesen, kurz gepuffert, Fehler sichtbar.
 4. **Fehlerklassen sichtbar.** Drossel → `rate-limited`; Zeitlimit und Abbruch → `timeout`; Netz →
    `offline`; Zugang abgelehnt oder Werkzeug fehlt → `no-credentials`; sonst `failed`. Der letzte gute
    Wert bleibt und trägt die Klasse; ohne früheren Wert heißt die Lage `unknown` mit der Klasse. Die CI
-   wird gelesen, aber nicht im Vertrag geführt — die Liste bleibt klein (K5); sie ist für die
-   Detailansicht (spätere Aufgabe) da.
+   steht im Vertrag (`ci`): Das Etikett von T123.5 trennt „CI rot“ von „PR offen“ (EPIC-P123, Rang 6
+   und 8), und die Faktenzeile nennt den CI-Zustand.
 5. **Gepuffert und im Hintergrund.** Je Zweig (Taste aus Host, Projekt und Zweig) höchstens ein Abruf
    in 60 s über den Puffer des Forge-Dienstes. `SessionSampler` (aus `SessionWorkStates` von ADR-0160
    verallgemeinert; Feature `sessions`) misst im Hintergrund: je Session alle 60 s, höchstens zwei

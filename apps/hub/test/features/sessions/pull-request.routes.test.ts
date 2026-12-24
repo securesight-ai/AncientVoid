@@ -15,7 +15,7 @@ import { TokenService } from "../../../src/features/identity/infrastructure/toke
 import { hubAppDeps } from "../../support/hub-app-deps.ts";
 import { failedPullRequest, SessionSampler } from "../../../src/features/sessions/application/session-samples.ts";
 
-const OPEN: PrState = { outcome: "open", number: 7, title: "PR 7", error: null, measuredAt: "2026-12-24T12:00:00.000Z" };
+const OPEN: PrState = { outcome: "open", number: 7, title: "PR 7", error: null, ci: "green", measuredAt: "2026-12-24T12:00:00.000Z" };
 type Row = { id: string; pullRequest: unknown };
 
 /** EPIC-P123 T123.3 / ADR-0163 (AC-P123-3): `pullRequest` an Liste und Detail; ein hängender Forge-Client hält die Liste nicht auf. */

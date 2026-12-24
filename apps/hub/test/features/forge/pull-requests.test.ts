@@ -11,8 +11,8 @@ import { parseRemoteUrl } from "../../../src/features/forge/infrastructure/git.t
 /** EPIC-P123 T123.3 / ADR-0163 (AC-P123-3, 4): Wahl am Zweig, Zuordnung über den Host, Puffer je Zweig. */
 
 const pr = (number: number, state: "open" | "merged" | "closed", updatedAt = "2026-12-01T00:00:00.000Z"): PrCandidate => ({ number, title: `PR ${number}`, open: state === "open", merged: state === "merged", updatedAt, ci: null });
-const UNSUPPORTED = { outcome: "unknown", number: null, title: null, error: "unsupported-host", measuredAt: null } as const;
-const unknown = (error: NonNullable<PullRequestState["error"]>): PullRequestState => ({ outcome: "unknown", number: null, title: null, error, measuredAt: null });
+const UNSUPPORTED = { outcome: "unknown", number: null, title: null, error: "unsupported-host", ci: null, measuredAt: null } as const;
+const unknown = (error: NonNullable<PullRequestState["error"]>): PullRequestState => ({ outcome: "unknown", number: null, title: null, error, ci: null, measuredAt: null });
 
 function countingReader(candidates: PrCandidate[] | ((args: { projectPath: string; branch: string }) => Promise<PrCandidate[]>)) {
   const calls: Array<{ projectPath: string; branch: string }> = [];
@@ -44,11 +44,25 @@ describe("Wahl am Zweig (AC-P123-4)", () => {
       const service = new ForgeService({ dataRoot: dir, runner: async () => ({ stdout: "[]", stderr: "" }) });
       const github = "git@github.com:team/proj.git";
       const closed = await readerFor({ "/repo": github }, [pr(5, "closed")], service).read({ workdir: "/repo", branch: "feat/x" });
-      expect(closed).toEqual({ outcome: "closed", number: 5, title: "PR 5", error: null, measuredAt: expect.any(String) });
+      expect(closed).toEqual({ outcome: "closed", number: 5, title: "PR 5", error: null, ci: null, measuredAt: expect.any(String) });
       const none = await readerFor({ "/repo": github }, [], service).read({ workdir: "/repo", branch: "feat/y" });
       expect(none).toMatchObject({ outcome: "none", number: null, title: null, error: null });
       const merged = await readerFor({ "/repo": github }, [pr(6, "merged")], service).read({ workdir: "/repo", branch: "feat/z" });
       expect(merged.outcome).toBe("merged");
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("die CI des gewählten PRs steht im Zustand: läuft, grün, rot", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "pr-reader-ci-"));
+    try {
+      const service = new ForgeService({ dataRoot: dir, runner: async () => ({ stdout: "[]", stderr: "" }) });
+      const github = "git@github.com:team/proj.git";
+      for (const ci of ["pending", "green", "red"] as const) {
+        const state = await readerFor({ "/repo": github }, [{ ...pr(9, "open"), ci }], service).read({ workdir: "/repo", branch: `feat/${ci}` });
+        expect(state, ci).toMatchObject({ outcome: "open", number: 9, ci });
+      }
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

@@ -130,6 +130,6 @@ export function failedWorkState(previous: WorkState | undefined, err: unknown): 
 export function failedPullRequest(previous: PullRequestState | undefined, err: unknown): PullRequestState {
   // Den Weg zur Forge fängt der Leser selbst ab; hier landet nur, was davor scheiterte.
   const error = err instanceof Error && "killed" in err && err.killed === true ? "timeout" : "failed";
-  if (previous === undefined || previous.outcome === "unknown") return { outcome: "unknown", number: null, title: null, error, measuredAt: null };
+  if (previous === undefined || previous.outcome === "unknown") return { outcome: "unknown", number: null, title: null, error, ci: null, measuredAt: null };
   return { ...previous, error };
 }
