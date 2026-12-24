@@ -26,9 +26,17 @@ test("pressure blocks a new model even with free page cache, but allows a short 
   expect(plan(51, 0, [], 24, "invalid")).toBeNull();
 });
 
-test("NemoChonk needs its own slot and the host reserve", () => {
+test("Im 96-GiB-Gesamtbudget koennen grosse Modelle nebeneinander stehen", () => {
   const idle = { limit: 14, busy: 0 };
   expect(plan(75, 0, [], 60, calm)).toBeNull();
-  expect(plan(80, 14, [idle], 60, calm)).toEqual([idle]);
-  expect(plan(95, 14, [{ ...idle, busy: 1 }], 60, calm)).toBeNull();
+  expect(plan(80, 14, [idle], 60, calm)).toEqual([]);
+  expect(plan(95, 14, [{ ...idle, busy: 1 }], 60, calm)).toEqual([]);
+});
+
+test("Gemessene Belegung vom 23.12.2026: Qwen4 und Muse passen nebeneinander", () => {
+  const qwen4 = { limit: 46, busy: 0 };
+  expect(plan(87, 0, [], 46, calm)).toEqual([]);
+  expect(plan(58, 46, [qwen4], 24, calm)).toEqual([]);
+  expect(plan(25, 46, [qwen4], 24, calm)).toEqual([qwen4]);
+  expect(plan(25, 46, [{ ...qwen4, busy: 1 }], 24, calm)).toBeNull();
 });

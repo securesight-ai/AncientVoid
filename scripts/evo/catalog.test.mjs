@@ -19,6 +19,8 @@ test("Pi und OpenCode bieten dieselben startbaren Textmodelle an", () => {
   expect(ids).toContain("muse-glimmer-1.5-30b-uncensored");
   expect(ids).toContain("inkling-2-mini");
   expect(ids).toContain("nemochonk-nano-95b-a7b");
+  // Ohne spezielle Engine fällt Ministral aus dem Katalog (Beschluss 23.12.2026).
+  expect(ids).not.toContain("ministral-3-14b");
   expect(ids).toEqual([...models.keys()]);
   expect(Object.keys(oc.models)).toEqual(ids);
   expect(provider.models.map((m) => m.id)).toEqual(ids);
@@ -28,8 +30,12 @@ test("Pi und OpenCode bieten dieselben startbaren Textmodelle an", () => {
   for (const { id, contextWindow, maxTokens } of provider.models) {
     const model = models.get(id);
     expect(model.seconds).toBeGreaterThan(0);
-    expect(model.path).toMatch(/\.gguf$/);
-    expect(model.limit).toBeLessThanOrEqual(id === "nemochonk-nano-95b-a7b" ? 60 : 44);
+    expect(model.engine).toBe("loom");
+    expect(model.dir).toMatch(/^\/srv\/android\/ancientvoid-gen\/loom\/[a-z0-9]+$/);
+    expect(model.servedId).toBeTruthy();
+    expect(["off", "low"]).toContain(model.think);
+    expect(Array.isArray(model.args)).toBe(true);
+    expect(model.limit).toBeLessThanOrEqual(54);
     expect(oc.models[id].limit).toEqual({
       context: model.context,
       output: maxTokens,
