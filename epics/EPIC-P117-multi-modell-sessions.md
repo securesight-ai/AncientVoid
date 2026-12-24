@@ -297,7 +297,9 @@ Funktionen tragen deshalb ein sichtbares Beta-Schild mit Grund, damit niemand mi
 rechnet: die Einmalwahl, die Zweitmeinung, „Hier weiterarbeiten“ und der Swarm
 ([Funktionsinventar](../docs/funktionsinventar.md), `e2e/specs/beta-kennzeichnung.spec.ts`); die Empfehlung aus
 T117.18 zieht mit ihrem PR nach. Das Schild steht neben Knopf und Überschrift, nie darin — die Specs suchen
-die Knöpfe mit exaktem Namen.
+die Knöpfe mit exaktem Namen. Einzige Ausnahme die Einmalwahl: In der Zeile über dem Eingabefeld ist kein
+Platz für ein Schild (EPIC-P119 T119.2), deshalb trägt dort der Tooltip der Wahl den Grund und das Badge der
+gewählten Wahl das Schild.
 
 ### Ak-Matrix
 

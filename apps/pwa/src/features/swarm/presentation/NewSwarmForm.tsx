@@ -37,10 +37,7 @@ export function NewSwarmForm({
   /** Schrittfolge nach dem „Neue Session"-Muster (T60.5): Ziel → Projekt → Rahmen → Start. */
   return (
     <form class="ui-card form-grid swarm-new" data-testid="swarm-new" onSubmit={(e) => { e.preventDefault(); void start({ title, goal, project, adapters: selected, coordinatorAdapter, maxParallel, modelsText }); }}>
-      <h3>
-        {tSwarm("swarm.new_swarm")}
-        <SwarmBetaLabel />
-      </h3>
+      <h3>{tSwarm("swarm.new_swarm")}</h3>
       <SwarmBetaHint />
       <label>{tSwarm("swarm.title")} <input value={title} onInput={(e) => setTitle((e.target as HTMLInputElement).value)} /></label>
       <label>{t("newsession.target")} <textarea rows={3} value={goal} onInput={(e) => setGoal((e.target as HTMLTextAreaElement).value)} /></label>

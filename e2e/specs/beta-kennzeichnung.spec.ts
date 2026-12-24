@@ -6,8 +6,9 @@ import { test } from "../support/fixtures.ts";
  * Grund — damit niemand sie mit gesichertem Ergebnis nutzt. Zweitmeinung, „Hier weiterarbeiten“ und
  * „Nur diese Nachricht“ (EPIC-P117, noch nicht am eigenen Rechner abgenommen, BUG-0445/BUG-0446) und
  * der Swarm (in der Messreihe vom 23.12.2026 war dasselbe Modell allein zuverlässiger und sparsamer).
- * Das Schild steht neben Knopf und Überschrift,
- * nie darin: die Specs suchen die Knöpfe mit exaktem Namen.
+ * Das Schild steht neben Knopf und Überschrift, nie darin: die Specs suchen die Knöpfe mit exaktem Namen.
+ * Ausnahme die Einmalwahl: Die Zeile über dem Eingabefeld hat keinen freien Platz (EPIC-P119 T119.2),
+ * dort trägt der Tooltip der Wahl den Grund und das Badge der gewählten Wahl das Schild.
  */
 
 const BETA = "Beta";
@@ -44,6 +45,22 @@ test.describe("Beta-Kennzeichnung @tablet @desktop", () => {
     await expect(modal.getByTestId("beta-label")).toHaveText(BETA);
     await expect(modal.locator(".beta-hint")).toContainText("noch nicht abgenommen");
     await expect(modal.getByRole("button", { name: "Hier weiterarbeiten", exact: true })).toBeVisible();
+  });
+
+  test("Nur diese Nachricht: der Grund steht als Tooltip an der Wahl, das gewählte Badge trägt das Schild", async ({ app, hub }) => {
+    const claude = await hub.createSession({ adapter: "claude", prompt: "Hallo", model: "opus" });
+    await hub.until(async () => (await hub.events(claude)).some((event) => event.type === "assistant"), "erste Antwort");
+    await antwort(app, hub.origin, claude);
+
+    // In der Zeile über dem Eingabefeld hat kein Schild Platz (EPIC-P119 T119.2): dort wirkt nur der Tooltip.
+    const einmal = app.getByLabel("Nur diese Nachricht");
+    // Die PWA führt Tooltips als data-tip, nicht als native title.
+    await expect(einmal).toHaveAttribute("data-tip", /^Beta: noch nicht abgenommen/);
+    await einmal.selectOption("sonnet");
+    await app.locator(".dock-toggle").click();
+    const vorbereitet = app.getByTestId("turn-model-prepared");
+    await expect(vorbereitet).toContainText("Beta · Nur diese Nachricht: sonnet");
+    await vorbereitet.getByRole("button", { name: "Einmalwahl aufheben" }).click();
   });
 
   test("Schwarm: Schild in der Liste und im Formular, der Grund nennt die Messung", async ({ app, hub }) => {

@@ -11463,8 +11463,8 @@
     },
     {
       "key": "session.turn_model_prepared",
-      "de": "Nur diese Nachricht: {model}",
-      "en": "Only this message: {model}"
+      "de": "Beta · Nur diese Nachricht: {model}",
+      "en": "Beta · Only this message: {model}"
     },
     {
       "key": "session.turn_model_unconfirmed",
