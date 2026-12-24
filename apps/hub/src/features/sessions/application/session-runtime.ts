@@ -6,7 +6,7 @@ import type {
   PromptAttachment, ToolPermissionPoll, ToolPermissionRequest, AdapterContext, EmittedEvent,
   NormalizedEvent, SessionRecord, SessionSpec, SessionStatus, SteerInput, Ack, DiscoverySource,
   HubNotification, NotificationAction, PendingOperation, RunEstimate, TurnMetric, AccessState,
-  SessionActivity, EvalResult, EvalRunInput, ActivityReport, WsStreamFrames,
+  SessionActivity, SideStatusEndedStory, EvalResult, EvalRunInput, ActivityReport, WsStreamFrames,
 } from "@ancientvoid/contracts";
 import { isLoopAdapter } from "@ancientvoid/contracts";
 import type { SessionApprovals } from "./session-approvals.ts";
@@ -166,6 +166,7 @@ export class SessionRuntime {
   async hasLiveWorker(sessionId: string): Promise<boolean> { return this.parts.queries.hasLiveWorker(sessionId); }
   get(sessionId: string): SessionRecord | undefined { return this.parts.queries.get(sessionId); }
   openActivities(sessionId: string): SessionActivity[] { return this.parts.queries.openActivities(sessionId); }
+  endedActivities(sessionId: string): readonly SideStatusEndedStory[] { return this.parts.queries.endedActivities(sessionId); }
   workdirOf(sessionId: string): string | undefined { return this.parts.queries.workdirOf(sessionId); }
   async recordHubEvents(sessionId: string, events: EmittedEvent[]): Promise<boolean> {
     return this.host.events.recordHubEvents(sessionId, events);
