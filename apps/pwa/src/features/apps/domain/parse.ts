@@ -1,6 +1,6 @@
 import type { AppEntry, AppsDefect, AppsDefectReason, AppsDocument, AppsLoad, AppsNotice, ObsidianAppEntry } from "./types.ts";
 import { APP_TEMPLATES } from "./types.ts";
-import { checkHttpsUrl, hasControlChars } from "./target.ts";
+import { checkAppUrl, hasControlChars } from "./target.ts";
 import { obsidianUri } from "./obsidian.ts";
 
 /** EPIC-P115 Regel 2: bei jedem Lesen validieren; defekte Einträge einzeln überspringen und melden. */
@@ -56,7 +56,7 @@ function readEntry(value: unknown, opts: ParseOptions): ReadEntry {
     const entry: ObsidianAppEntry = root === undefined ? { ...base, kind, vault } : { ...base, kind, vault, root };
     return { ok: true, entry, iconReplaced };
   }
-  const target = checkHttpsUrl(value.url);
+  const target = checkAppUrl(value.url);
   if (!target.ok) return { ok: false, reason: "url" };
   if (kind === "external") return { ok: true, entry: { ...base, kind, url: target.url.href }, iconReplaced };
   const template = APP_TEMPLATES.find((candidate) => candidate === value.template);

@@ -67,6 +67,8 @@ const de = {
   "apps.opens_external": "Extern",
   "apps.opens_external_hint":
     "Extern geöffnet hat die App einen eigenen Browserspeicher: eine andere Zeichnung als eingebettet.",
+  "apps.opens_same_site_hint":
+    "Die App liegt auf demselben Rechner und Schema wie AncientVoid: Ihr eigener Tab und der Rahmen teilen sich den Browserspeicher — dieselbe Zeichnung.",
   "apps.page_fix": "Das Ziel lässt sich unter Einstellungen → Apps ändern.",
   "apps.page_removed":
     "Diese App ist nicht mehr eingerichtet. Der Eintrag wurde entfernt oder gehört zu einem anderen Browser.",
@@ -77,7 +79,8 @@ const de = {
   "apps.problem_not_allowed": "Dieser Ursprung ist nicht zum Einbetten freigegeben.",
   "apps.problem_path": "Eingebettet öffnet nur die Ursprungsadresse mit `/`.",
   "apps.problem_query": "Eingebettet öffnet nur die Adresse ohne Query.",
-  "apps.problem_scheme": "Nur HTTPS-Adressen.",
+  "apps.problem_scheme":
+    "Nur HTTPS-Adressen oder HTTP auf diesem Rechner (127.0.0.1, localhost, [::1]).",
   "apps.problem_userinfo": "Keine Zugangsdaten in der Adresse.",
   "apps.remove": "Entfernen",
   "apps.remove_running_body":
@@ -90,7 +93,7 @@ const de = {
   "apps.save": "Speichern",
   "apps.show": "{name} anzeigen",
   "apps.target": "Ziel",
-  "apps.target_hint": "HTTPS-Adresse",
+  "apps.target_hint": "HTTPS-Adresse oder http://127.0.0.1:Port",
   "apps.target_hint_embed": "Ursprung deiner Excalidraw-Instanz, nur mit `/`",
   "apps.template": "Vorlage",
   "apps.template_excalidraw": "Excalidraw (hier eingebettet)",
@@ -165,6 +168,8 @@ const en: Record<keyof typeof de, string> = {
   "apps.opens_external": "Externally",
   "apps.opens_external_hint":
     "Opened externally the app has its own browser storage: a different drawing than embedded.",
+  "apps.opens_same_site_hint":
+    "The app is on the same device and scheme as AncientVoid: its own tab and the frame share browser storage — the same drawing.",
   "apps.page_fix": "Change the target under Settings → Apps.",
   "apps.page_removed":
     "This app is no longer set up. Its entry was removed or belongs to another browser.",
@@ -175,7 +180,8 @@ const en: Record<keyof typeof de, string> = {
   "apps.problem_not_allowed": "This origin is not enabled for embedding.",
   "apps.problem_path": "Embedded opens the origin address with `/` only.",
   "apps.problem_query": "Embedded opens the address without a query only.",
-  "apps.problem_scheme": "HTTPS addresses only.",
+  "apps.problem_scheme":
+    "HTTPS addresses only, or HTTP on this device (127.0.0.1, localhost, [::1]).",
   "apps.problem_userinfo": "No credentials in the address.",
   "apps.remove": "Remove",
   "apps.remove_running_body":
@@ -188,7 +194,7 @@ const en: Record<keyof typeof de, string> = {
   "apps.save": "Save",
   "apps.show": "Show {name}",
   "apps.target": "Target",
-  "apps.target_hint": "HTTPS address",
+  "apps.target_hint": "HTTPS address or http://127.0.0.1:Port",
   "apps.target_hint_embed": "Origin of your Excalidraw instance, with `/` only",
   "apps.template": "Template",
   "apps.template_excalidraw": "Excalidraw (embedded here)",

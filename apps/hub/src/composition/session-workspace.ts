@@ -14,6 +14,7 @@ export function wireSessionWorkspace({ k, calls, control, host, projection }: Se
     sessionOrigin: calls.sessionOrigin,
     emitEvents: calls.emitEvents,
     featuresOf: (adapter) => k.registry.get(adapter)?.capabilities.features,
+    clearDone: (session) => workspace.archiveUC.clearDone(session),
   });
   const emitPrompt: SessionKernel["calls"]["emitPrompt"] = (s, t, a, at) => prompt.emit(s, t, a, at);
   const withAttachments: SessionKernel["calls"]["withAttachments"] = (s, i) => prompt.forAdapter(s, i);
@@ -31,6 +32,7 @@ export function wireSessionWorkspace({ k, calls, control, host, projection }: Se
     get: calls.get, require: calls.require,
     persist: calls.persist,
     emitSystem: calls.emitSystem,
+    appendCold: calls.appendCold,
     emitEvents: calls.emitEvents,
     setStatus: calls.setStatus,
     workdirOf: calls.workdirOf,

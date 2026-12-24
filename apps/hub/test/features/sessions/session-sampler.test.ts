@@ -141,8 +141,8 @@ describe("SessionSampler — Arbeitsstand (EPIC-P123 T123.2)", () => {
     expect(reader.started).toHaveLength(after);
   });
 
-  it("eine gelöschte Session wird vergessen", async () => {
     const sessions = [rec("s0"), rec("s1")];
+  it("eine gelöschte Session wird vergessen", async () => {
     const { reader, states } = harness(sessions);
     states.refresh();
     reader.finish("s0", "s1");

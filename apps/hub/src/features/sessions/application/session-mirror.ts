@@ -56,6 +56,8 @@ export class SessionMirror {
       lastActivity: null,
       pinned: false,
       autoResumeOnLimit: false,
+      doneAt: null,
+      doneBy: null,
       parkReason: null,
       controlMode: "mirror",
       harness: "cli",

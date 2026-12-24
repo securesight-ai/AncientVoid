@@ -1,7 +1,7 @@
 import { useState } from "preact/hooks";
 import { moveEntry, sameTarget, upsertEntry } from "../domain/entries.ts";
 import { obsidianUri } from "../domain/obsidian.ts";
-import type { EmbedProblem, EntryVerdict } from "../domain/target.ts";
+import { sharesSiteWithHub, type EmbedProblem, type EntryVerdict } from "../domain/target.ts";
 import type { AppEntry, AppsDefectReason, AppsSaveFailure } from "../domain/types.ts";
 import { useAppsFrame } from "../application/frame-context.ts";
 import { useApps, useVaultRoots } from "../application/use-apps.ts";
@@ -85,6 +85,8 @@ export function AppsSettings() {
   const vaultError = attempted && problem === "vault" ? tApps("apps.error_vault") : undefined;
   const targetError = attempted && problem !== null && problem !== "name" && problem !== "icon" && problem !== "vault" ? tApps(PROBLEM_TEXT[problem]) : undefined;
   const externalUrl = form !== null && problem === null && entry.kind === "external" && !verdict.problem ? entry.url : null;
+  // T115.7: Auf gleicher Site wie der Hub teilen der eigene Tab und der Rahmen den Browserspeicher — der Hinweis sagt das, statt das Gegenteil.
+  const sameSite = externalUrl !== null && sharesSiteWithHub(new URL(externalUrl), frame.hubOrigin);
   const title = view.changing ? tApps("apps.form_change") : tApps("apps.form_add");
   const set = (patch: Partial<Draft>): void => setForm((current) => (current ? { ...current, draft: { ...current.draft, ...patch } } : current));
 
@@ -259,7 +261,7 @@ export function AppsSettings() {
           {tApps("apps.opens_as")}: {tApps(OPENS_TEXT[verdict.kind])}
           {form && problem !== null && problem !== "name" && problem !== "icon" ? ` · ${problem === "vault" ? tApps("apps.error_vault") : tApps(PROBLEM_TEXT[problem])}` : ""}
         </p>
-        {externalUrl !== null && <p class="dim">{tApps("apps.opens_external_hint")}</p>}
+        {externalUrl !== null && <p class="dim">{tApps(sameSite ? "apps.opens_same_site_hint" : "apps.opens_external_hint")}</p>}
         <div>
           <Button onClick={() => setForm(null)}>{tApps("apps.cancel")}</Button>
           {externalUrl !== null && <Button onClick={() => frame.openExternal(externalUrl)}>{tApps("apps.try")}</Button>}

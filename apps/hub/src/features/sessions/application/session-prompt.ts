@@ -11,6 +11,8 @@ export interface SessionPromptDeps {
   /** Liest den Ursprung einer Session, die noch keinen trägt, aus ihrem Journal (Bestand vor EPIC-P90). */
   sessionOrigin: (record: SessionRecord) => Promise<string | null>;
   emitEvents: (session: LiveSession, events: EmittedEvent[]) => Promise<void>;
+  /** ADR-0162: ein neuer Auftrag hebt „erledigt“ auf. */
+  clearDone: (session: LiveSession) => Promise<void>;
   /** Was der Adapter einer Session an Anhängen nimmt. */
   featuresOf: (adapterId: string) => HarnessFeatures | undefined;
 }
@@ -28,6 +30,7 @@ export class SessionPrompt {
       if (!session.record.title) session.record.title = sessionTitle(text);
       session.record.originIntent ??= await this.deps.sessionOrigin(session.record) ?? originFromPrompt(text);
     }
+    await this.deps.clearDone(session);
     session.titlePrompt ??= text;
     await this.deps.emitEvents(session, [promptEvent(text, actor, attachments)]);
   }

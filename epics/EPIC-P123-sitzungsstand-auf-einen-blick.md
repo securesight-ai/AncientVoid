@@ -303,9 +303,20 @@ Planungsstand und sind vor dem Edit zu prüfen.
   grün, rot) und Zeitpunkt der Messung. Gepuffert über `ForgeServiceApi.cached`.
   Tests mit Fake-Client, kein Cloud-Egress: Drossel, Zeitüberschreitung,
   geschlossen ohne Merge, drei PRs am Zweig, anderer Host.
-- [ ] **T123.4 „Erledigt“ von Hand** (K7; AC 5, 8, 10). Ereignis, Snapshot
+- [x] **T123.4 „Erledigt“ von Hand** (K7; AC 5, 8, 10). Ereignis, Snapshot
   und Route wie in Entscheidung 1. Tests: Neustart des Hubs, Agenten-Token
   abgewiesen, neuer Auftrag hebt auf, Archivieren lässt es unberührt.
+  [PR #1735](https://github.com/securesight-ai/AncientVoid/pull/1735),
+  [ADR-0162](../docs/adr/0162-erledigt-von-hand.md). `doneAt`/`doneBy` am
+  Datensatz in der Tabelle `session_done` (Migration 48), Ereignisse
+  `session.done_set`, `session.done_cleared`, `session.done_denied`, Route
+  `POST /api/sessions/:id/done`. „Neuer Auftrag“ ist die Naht
+  `SessionPrompt.emit`: jeder Prompt im Journal hebt auf, auch ein Steer mit
+  Text; Parken, Freigaben und Hintergrundläufe heben nicht auf. Ein
+  Agenten-Token erreicht die Route über die Policy `sessions.done` und wird
+  dort abgewiesen, damit der Versuch ins Journal kommt. AC-P123-8 ist mit
+  gemeldetem Hintergrundlauf nach Neustart belegt (`done.test.ts`); der Fall
+  steht nicht in `session-manager.test.ts`, wie das AC ihn nennt.
 - [ ] **T123.5 Etikett, Gruppen und „Erledigt“ in der PWA** (K10; AC 1, 2,
   5–7, 9). Reine Ableitung des Etiketts in
   `apps/pwa/src/features/overview/domain/`, ein Test je Tabellenzeile.
@@ -339,6 +350,11 @@ Planungsstand und sind vor dem Edit zu prüfen.
   und sonst nichts. Die Herkunft „Agent“ ist an der Marke sichtbar. Lehnt das
   ADR ab, bleibt der Stand von T123.6, und die Grenze wird hier
   festgeschrieben.
+  [ADR-0164](../docs/adr/0164-meldeweg-arbeit-die-nur-der-agent-kennt.md) liegt
+  vom 24.12.2026 als Vorschlag und wartet auf die Entscheidung eines Menschen;
+  bis dahin gibt es keinen Code dazu. Der Vorschlag: ein Zugang `reporter:<session>`,
+  den der Hub der Arbeitsumgebung selbst reicht (`ANCIENTVOID_ACTIVITY_TOKEN`), nur
+  gültig für `POST /api/sessions/<eigene Session>/activity`.
 - [ ] **T123.9 Prüfung und Dokumentation** (AC 16). Etikett gegen Git und
   Forge an mindestens zehn echten Sessions, wie T114.10. Ergebnis als Tabelle
   hier im Epic. Funktionsinventar und Guide nachziehen. Sichtprüfung am Handy
