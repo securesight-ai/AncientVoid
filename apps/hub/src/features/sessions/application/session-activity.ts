@@ -53,7 +53,10 @@ export class SessionActivities {
 
   async report(sessionId: string, activity: ActivityReport): Promise<Ack> {
     const session = this.host.session(sessionId);
-    const allowed = session && (["working", "idle", "waiting_approval"].includes(session.record.status) || activity.state !== "running");
+    // Die Schranke gilt nur für eine neue Running-Meldung (T123.6): der Herzschlag einer schon
+    // geführten Arbeit ist in jedem Status willkommen, sonst fiele ein laufender Job an einer
+    // unterbrochenen Session nach der Frist auf „fehlgeschlagen“ und blockierte die Wiederaufnahme.
+    const allowed = session && (["working", "idle", "waiting_approval"].includes(session.record.status) || activity.state !== "running" || session.activities.has(`job:${activity.id}`));
     if (!session || !allowed) return { ok: false, detail: "Session nimmt keine Hintergrundarbeit an." };
     const run = (session.lifecycle ?? Promise.resolve()).then(() => this.record(session, activity, "external"));
     // Der Aufrufer sieht den Fehler; die Kette darf daran nicht den nächsten Zugwechsel verlieren.
