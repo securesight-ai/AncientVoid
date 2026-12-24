@@ -85,4 +85,39 @@ describe("claude adapter — Arbeit im Register (EPIC-P123)", () => {
     ]);
     proc.exitWith(0);
   });
+
+  /** Die Meldung einer unbekannten Form — der Weg, auf dem der Adapter Unbekanntes sichtbar macht. */
+  const unknown = (events: readonly EmittedEvent[]) =>
+    events.filter((event) => event.type === "system" && "kind" in event.payload && event.payload.kind === "claude.unknown_task_event");
+
+  it("eine Aufgabenmeldung ohne task_id wird sichtbar gemeldet, nicht still verworfen (AC-P123-12)", async () => {
+    const { proc, reports, ctx } = harness();
+    const adapter = createAdapter();
+    await adapter.start({ adapter: "claude", project: "/tmp", prompt: "go" }, ctx);
+    proc.pushLines([
+      line({ type: "system", subtype: "task_started", description: "ohne Kennung", task_type: "local_bash", session_id: "s9" }),
+      line({ type: "system", subtype: "task_notification", status: "completed", summary: "ohne Kennung", session_id: "s9" }),
+    ].join(""));
+    await waitFor(() => unknown(ctx.events).length >= 2);
+    expect(reports).toEqual([]);
+    expect(unknown(ctx.events).map((event) => event.summary)).toEqual([
+      "claude: Aufgabenmeldung ohne Kennung (task_started) — Hintergrundarbeit nicht im Register",
+      "claude: Aufgabenmeldung ohne Kennung (task_notification) — Hintergrundarbeit nicht im Register",
+    ]);
+    expect(unknown(ctx.events).map((event) => event.payload)).toMatchObject([{ subtype: "task_started" }, { subtype: "task_notification" }]);
+    proc.exitWith(0);
+  });
+
+  it("ein unbekannter task_-Untertyp wird sichtbar gemeldet, nicht still verworfen (AC-P123-12)", async () => {
+    const { proc, reports, ctx } = harness();
+    const adapter = createAdapter();
+    await adapter.start({ adapter: "claude", project: "/tmp", prompt: "go" }, ctx);
+    proc.pushLines(line({ type: "system", subtype: "task_enqueued", task_id: "z9", description: "X", secret: "wert", session_id: "s9" }));
+    await waitFor(() => unknown(ctx.events).length >= 1);
+    expect(reports).toEqual([]);
+    expect(unknown(ctx.events)[0]?.summary).toBe("claude: unbekannte Aufgabenmeldung (task_enqueued) — Hintergrundarbeit nicht im Register");
+    // Nur die Feldnamen gehen raus, kein Inhalt.
+    expect(unknown(ctx.events)[0]?.payload).toEqual({ kind: "claude.unknown_task_event", subtype: "task_enqueued", task_id: "z9", keys: ["type", "subtype", "task_id", "description", "secret", "session_id"] });
+    proc.exitWith(0);
+  });
 });

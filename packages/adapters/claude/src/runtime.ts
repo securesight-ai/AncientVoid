@@ -121,10 +121,16 @@ export function createRuntime(k: ClaudeCore) {
   }
 
   /** Hintergrundaufgaben (ADR-0074, erster Meldeweg): `task_started` mit `task_type` local_bash ist eine
-   * Hintergrund-Shell („job“), alles andere ein Subagent. Ein Ende kommt als `task_notification` oder
-   * als `task_updated` mit `patch.status`. Was davon eine unbekannte Form hat, wird sichtbar (AC-P123-12). */
+   * Hintergrund-Shell („job“), alles andere ein Subagent. Ein Ende kommt als `task_notification` oder als
+   * `task_updated` mit `patch.status`. Was davon eine unbekannte Form hat, wird sichtbar (AC-P123-12). */
   function reportTask(task: { task_id?: unknown; description?: unknown; status?: unknown; task_type?: unknown; patch?: { status?: unknown } }, subtype: string, kinds: Map<string, "job" | "agent">, ctx: AdapterContext): void {
-    if (typeof task.task_id !== "string") return;
+    const unknown = (detail: string) => ctx.emit({
+      type: "system",
+      summary: `claude: ${detail} (${subtype}) — Hintergrundarbeit nicht im Register`,
+      payload: { kind: "claude.unknown_task_event", subtype, ...(typeof task.task_id === "string" ? { task_id: task.task_id } : {}), keys: Object.keys(task) },
+    });
+    if (subtype !== "task_started" && subtype !== "task_progress" && subtype !== "task_updated" && subtype !== "task_notification") { unknown("unbekannte Aufgabenmeldung"); return; }
+    if (typeof task.task_id !== "string") { unknown("Aufgabenmeldung ohne Kennung"); return; }
     const id = `task:${task.task_id}`;
     if (subtype === "task_started") {
       const kind = task.task_type === "local_bash" ? "job" : "agent";
