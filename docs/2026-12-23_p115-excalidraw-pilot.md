@@ -1,4 +1,4 @@
-# P115 — Pilot Excalidraw im Rahmen über den Fensterwechsel (Stand 2026-12-23)
+# P115 — Pilot Excalidraw im Rahmen über den Fensterwechsel (Stand 2026-12-24)
 
 Speicherprobe aus [EPIC-P115](../epics/EPIC-P115-apps-kommandozentrale.md),
 T115.1, Messlatte K10. **Ergebnis: bestanden.** Die Zeichnung überlebt den
@@ -153,3 +153,61 @@ Der erste Auswahl-Zug im frisch geöffneten Fenster wählte in zwei Läufen
 nichts; nach einem Klick in die Zeichenfläche klappte er in zwei Läufen.
 Ursache offen, vermutlich der Fokus im Rahmen. Die PWA nimmt daran nichts
 verändert; die Rückkehr über „Hier weiter“ braucht diesen Zug nicht.
+Abschnitt 8 schränkt die Vermutung ein.
+
+## 8. Wiederholung über die Schleife-Adresse ohne TLS (T115.7, 24.12.2026)
+
+T115.7, Messlatte K10, AC-P115-8 und der Speicher-Hinweis im Formular
+(`apps.opens_same_site_hint`). **Ergebnis: bestanden, drei von drei Läufen.**
+Die App wird ohne TLS-Proxy angesprochen, wie der Nutzer sie betreibt: Die
+Zielprüfung der Oberfläche nimmt Klartext zu `127.0.0.1`.
+
+| Punkt | Stand |
+|---|---|
+| PWA | Produktionsbau des Arbeitstands T115.7 (Commit dieses Berichts), ausgeliefert vom Hub der E2E-Nachbildung unter `http://127.0.0.1:<Port>`; Freigabe `VITE_AV_EMBED_ORIGINS=https://draw.example,http://127.0.0.1:5020` |
+| App | Excalidraw `master` bei `c2afe49`, Entwicklungsserver auf `http://127.0.0.1:5020`, seit 23.12.2026 10:19 Uhr in Betrieb; kein Proxy, kein Zertifikat |
+| Hub und App | gleiche Site: Schema `http`, Rechner `127.0.0.1`, verschiedene Ports |
+| Rahmen | `sandbox="allow-scripts allow-same-origin"`, `referrerpolicy="no-referrer"` |
+| Browser | Playwright-Chromium `159.0.8154.6`, headless, Fenster 1440×900; Speichertrennung Dritter aus (Voreinstellung von Playwright) |
+| Messwerkzeug | Wegwarf-Spec, nicht im Repo, drei Wiederholungen. Zeichnen über den Werkzeugknopf „Rechteck“ und Mausereignisse. Gelesen am Entwicklungshaken `window.h` (lebende Szene) und in `localStorage["excalidraw"]` (gespeicherte Szene, ein Feld von Formen) |
+| Zeichnung | Rechteck 160×100 bei (299|259). Im Fenster um 80|60 verschoben, danach in der Quelle ein zweites Rechteck 120×80 bei (319|479) |
+| Netz | nur die App und die Hub-Nachbildung auf diesem Rechner |
+
+| Schritt | Ergebnis, in drei Läufen gleich |
+|---|---|
+| In der Quelle zeichnen (Rahmen 862×646) | Rechteck bei (299\|259) im ersten Versuch; gespeichert gleich der Szene |
+| Das Fenster öffnen (Rahmen 928×532, Stufe 100 %) | dasselbe Rechteck bei (299\|259) |
+| Im Fenster verschieben | (379\|319), Abweichung unter 4 Bildpunkten in beiden Achsen; der erste Zug wirkte |
+| Quelle lesen, ohne ihr den Fokus zu geben | noch (299\|259) |
+| „Hier weiter, Fenster schließen“ | das Fenster schließt sich, die Quelle liest (379\|319) |
+| In der Quelle das zweite Rechteck zeichnen, Seite neu laden | beide Formen: (379\|319) und (319\|479) |
+| Eigener Tab der App unter `http://127.0.0.1:5020/`, ohne AncientVoid | dieselben zwei Formen an denselben Stellen: geteilter Speicher |
+
+Streuung: keine. Drei Läufe, gleiche Werte bis auf den Port des E2E-Hubs.
+
+### Was das nicht sagt
+
+- Speichertrennung Dritter war aus (Voreinstellung von Playwright). Gemessen
+  ist nur der Fall gleicher Site, der keine Trennung braucht. Getrennte
+  Speicher auf verschiedener Site stehen in Abschnitt 7, dort mit
+  eingeschalteter Trennung.
+- Nur Chromium, headless. Firefox und Safari sind nicht gemessen.
+- Der eigene Tab wurde geöffnet, nachdem gespeichert war. Wie schnell
+  Excalidraw nach dem Zeichnen speichert, ist nicht gemessen; gewartet wurde
+  höchstens 30 s.
+- Am Handy zeigt die Schleife-Adresse auf das Handy selbst. Das ist nicht
+  gemessen; es folgt aus der Adresse und steht in
+  [apps-einrichten.md](apps-einrichten.md).
+- Konsole der Probe: `501` für `/api/player` und `/api/player/events` am
+  E2E-Hub, ein Aufruf der PWA, nicht der App; dazu `unload is not allowed`
+  in der App (Chromium führt `unload` nicht mehr aus).
+
+### Beobachtung für die Bedienung
+
+Anders als in Abschnitt 7 griff der erste Auswahl-Zug im frisch geöffneten
+Fenster in drei von drei Läufen. In zwei Vorläufen dieser Probe wirkte er
+nicht: Der Fokus-Klick lag 60 Bildpunkte von der unteren rechten Rahmenecke,
+dort sitzt der schwebende Knopf von AncientVoid. Mit dem Klick unten in der
+Mitte der Zeichenfläche wirkte er. Der Zug selbst ist in Ordnung; dass die
+Probe vorher neben der Zeichenfläche klickte, erklärt die Beobachtung
+wahrscheinlich.

@@ -33,7 +33,7 @@ nach dem Fensterwechsel weiter bearbeitbare Zeichnung.
 | Ziel | Klick im Seitenmenü | Eigenes Fenster |
 | --- | --- | --- |
 | Geprüfte Web-App, Pilot Excalidraw | App auf eigener Seite | Dieselbe App in schlanker AncientVoid-Ansicht |
-| Andere HTTPS-Seite | Direkt extern öffnen, Pfeilsymbol | Browser bestimmt Fenster oder Tab |
+| Andere Seite: HTTPS, oder mit Klartext auf diesem Rechner | Direkt extern öffnen, Pfeilsymbol | Browser bestimmt Fenster oder Tab |
 | Obsidian | Gewählten Vault auf diesem Gerät öffnen | Natives App-Fenster |
 
 Die bestehenden Notizen bleiben auch ohne Obsidian verfügbar. Bei vorhandener Zuordnung
@@ -107,7 +107,8 @@ Installationserkennung oder Erfolgsmeldung nach Übergabe.
   Typ, Ziel, Reihenfolge und Sichtbarkeit. Bei jedem Lesen validieren.
   Defekte Einträge einzeln melden und reparierbar machen. Nach Löschen der
   Browserdaten neu einrichten. Kein Hub-Zustand, keine neue Agenten-API.
-- Extern nur HTTPS ohne Zugangsdaten, keine Geheimnisse in URLs, kein
+- Extern nur HTTPS ohne Zugangsdaten — oder Klartext zu einer Schleife-Adresse
+  auf diesem Rechner (T115.7) —, keine Geheimnisse in URLs, kein
   opener oder Referrer. Einbetten nur für geprüfte, explizit freigegebene
   fremde Origins. Hub-Origin ausschließen, iframe sandbox und Permissions
   Policy minimal halten. Keine Hub-Tokens, Sessiondaten oder Fensterbefehle
@@ -130,7 +131,7 @@ Installationserkennung oder Erfolgsmeldung nach Übergabe.
 1. **Eintrag.** Als lokale diskriminierte Union modellieren. Gemeinsame
    Felder `id` (UUID), `name` (getrimmt, 1–64 Zeichen), `icon` als ID aus
    `TabIconName` (`app/TabIcon.tsx`) und `visible`. Genau eine Variante je Eintrag:
-   `external` mit HTTPS-URL, `embed` mit geprüfter Vorlage und Ziel-URL,
+   `external` mit geprüfter URL (HTTPS oder Schleife-Adresse), `embed` mit geprüfter Vorlage und Ziel-URL,
    `obsidian` mit Vault-Name und optionaler Zuordnung zum AncientVoid-Vault.
    Reihenfolge ist die Array-Reihenfolge innerhalb der Gruppe „Apps“.
    Keine frei editierbaren Protokolle, HTML-Icons oder Skripte.
@@ -148,8 +149,16 @@ Installationserkennung oder Erfolgsmeldung nach Übergabe.
 3. **Zielprüfung.** Vor Speichern, Vorschau und Öffnen dieselbe reine
    Funktion verwenden. Mit URL-Parser prüfen, keine Präfixvergleiche.
    Keine Userinfo, Steuerzeichen oder aktiven URI-Schemata. Für den Pilot
-   nur die konfigurierte HTTPS-Origin inklusive Port mit Startpfad `/`,
-   ohne Query und Fragment. Die Freigabe steht in der Bauzeit-Variable
+   nur die konfigurierte Origin inklusive Port mit Startpfad `/`,
+   ohne Query und Fragment. Klartext gilt nur zu `127.0.0.1`, `localhost`
+   und `[::1]` (T115.7, dieselben Namen wie `isSafeOrigin` im Hub): Die
+   Browser behandeln nur sie wie eine sichere Herkunft, jedes andere
+   HTTP-Ziel bleibt abgewiesen. Die Kurzformen `http://127.1:Port` und
+   `http:127.0.0.1:Port` schreibt der URL-Parser zu `127.0.0.1` um.
+   Liegt die App auf derselben Site wie der Hub (Schema und Rechner gleich,
+   der Port zählt nicht), teilen ihr eigener Tab und der Rahmen den
+   Browserspeicher; der Hinweis im Formular sagt das.
+   Die Freigabe steht in der Bauzeit-Variable
    `VITE_AV_EMBED_ORIGINS`, Ursprünge mit Komma getrennt. Vorbild ist
    `VITE_AV_ENTRY_ORIGIN` in `features/session/presentation/SessionBanners.tsx`
    (Bauschritt in `docs/zugaenge-vermittler.md`). Der Betreiber gibt frei,
@@ -251,8 +260,16 @@ Pfade beziehen sich auf den Planungsstand und sind vor dem Edit zu prüfen.
   inklusive Updates und Entfernen der Freigabe dokumentieren. Gezielte
   Regressionen in `e2e/specs/windows.spec.ts` und `e2e/specs/vault.spec.ts`
   ausführen. Echte Geräteabnahme an P000 übergeben.
-
-## 5. Acceptance Criteria
+- [ ] **T115.7 Schleife-Adressen** (K10, AC 8). Anlass ist die Instanz des
+  Nutzers: ein Entwicklungsserver auf `http://127.0.0.1:5020`. Die Zielprüfung
+  `checkHttpsUrl` in `apps/pwa/src/features/apps/domain/target.ts` heißt
+  künftig `checkAppUrl`: HTTPS überall, HTTP nur zu `127.0.0.1`, `localhost`
+  und `[::1]`. `domain/parse.ts` folgt. Im Katalog `apps.problem_scheme` und
+  `apps.target_hint` neu fassen, dazu `apps.opens_same_site_hint` für den
+  geteilten Speicher auf gleicher Site (`sharesSiteWithHub`). In
+  `e2e/support/apps.ts` die Ursprünge für den E2E-Bau, je ein Fall in
+  `apps-embed.spec.ts` und `apps-settings.spec.ts`. Speicherprobe mit der
+  echten Instanz im Pilotbericht ergänzen.
 
 - **AC-P115-1** Wenn der Wechsel eine Zeichnung neu lädt, dann muss die
   Quelle bis zur Bestätigung erhalten bleiben und der gespeicherte Inhalt
@@ -277,6 +294,10 @@ Pfade beziehen sich auf den Planungsstand und sind vor dem Edit zu prüfen.
   die Notiz erreichbar bleiben, ohne einen Start am PC auszulösen
   (← PM115-6). `e2e/specs/apps-obsidian.spec.ts` prüft auch das erzeugte
   Ziel mit Leerzeichen, Umlauten und Sonderzeichen.
+- **AC-P115-8** Wenn ein Ziel Klartext spricht, dann muss die PWA es nur zu
+  `127.0.0.1`, `localhost` und `[::1]` annehmen und jedes andere HTTP-Ziel
+  abweisen (← PM115-7). Beweis mittels `apps-target.test.ts`,
+  `apps-settings.spec.ts` und Embed-Spec mit Schleife-Adresse.
 
 ### Prüfdaten für die Specs
 
@@ -285,9 +306,13 @@ Pfade beziehen sich auf den Planungsstand und sind vor dem Edit zu prüfen.
   Einbettung scheitern. `javascript:`, `data:`, `file:` und
   `obsidian://new` auch als externe Eingabe ablehnen. Vor einem Klick
   null Netzwerkanfragen an die App-Origin nachweisen.
+- Bei erlaubtem `http://127.0.0.1:5020` müssen `http://127.0.0.1:7373` (der
+  Hub daneben), `http://127.0.0.1.evil/`, `http://127.0.0.2/`, `http://0.0.0.0:5020/`,
+  `http://localhost./` und Adressen mit Zugangsdaten scheitern.
 - Der E2E-Bau in `e2e/support/global-setup.ts` setzt
-  `VITE_AV_EMBED_ORIGINS=https://draw.example` fest. Die Specs beantworten
-  beide Origins über `page.route`, ohne Server und Port.
+  `VITE_AV_EMBED_ORIGINS=https://draw.example,http://127.0.0.1:5020` fest.
+  Die Specs beantworten alle Origins über `page.route`, ohne Server und Port;
+  ein Dienst auf diesem Port wird nie erreicht.
 - In der Embed-Spec `https://draw.example` mit `frame-ancestors 'none'`
   beantworten. Auf den bedienbaren externen Weg prüfen. Keine fremden
   DOM-Inhalte auslesen und keine Wartezeit als Fehlererkennung verwenden.
@@ -306,6 +331,7 @@ Pfade beziehen sich auf den Planungsstand und sind vor dem Edit zu prüfen.
 4. **PM115-4** Eine Seite täuscht Hub-Nachrichten vor. Origin, Quelle und Nachrichtentyp prüfen.
 5. **PM115-5** Popup-Sperre lässt die Seite verschwinden. Quelle behalten und erneut anbieten.
 6. **PM115-6** Handy und PC haben verschiedene Vaults. Zuordnung pro Gerät vornehmen.
+7. **PM115-7** Klartext lädt Ungeprüftes in den Rahmen. HTTP nur zu Schleife-Adressen, alles andere bleibt abgewiesen.
 
 ## 7. Definition of Done
 
