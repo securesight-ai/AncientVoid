@@ -21,6 +21,7 @@ export interface FilesFeatureDeps {
   subscribeHubStatus: FilesShell["subscribeHubStatus"];
   onFilesLayerOpen: FilesShell["onFilesLayerOpen"];
   onToggleShortcut: FilesShell["onToggleShortcut"];
+  createPollLoop: FilesShell["createPollLoop"];
   projectName: FilesShell["projectName"];
   projectTail: FilesShell["projectTail"];
   addCodeSource: FilesShell["addCodeSource"];
@@ -49,6 +50,7 @@ export function createFilesFeature(deps: FilesFeatureDeps): FilesFeature {
     subscribeHubStatus: deps.subscribeHubStatus,
     onFilesLayerOpen: deps.onFilesLayerOpen,
     onToggleShortcut: deps.onToggleShortcut,
+    createPollLoop: deps.createPollLoop,
     projectName: deps.projectName,
     projectTail: deps.projectTail,
     addCodeSource: deps.addCodeSource,

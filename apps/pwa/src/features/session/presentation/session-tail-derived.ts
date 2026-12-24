@@ -12,11 +12,13 @@ import { statusLineParts } from "./StatusLine.tsx";
 
 import { changeSummary } from "./ChangesHead.tsx";
 
-import { turnTokenStats, sessionContext } from "../domain/run-stats.ts";
+import { turnTokenStats, sessionContext, type SessionTokenStats } from "../domain/run-stats.ts";
 
 import { contextText } from "./run-stats-text.ts";
 
 import { backgroundActivities } from "../domain/background-activities.ts";
+
+import { liveRefreshOf } from "../domain/live-refresh.ts";
 
 import { currentProviderFailure } from "../domain/handover.ts";
 
@@ -33,7 +35,7 @@ import { useSessionFrame } from "../application/frame-context.ts";
 
 
 /** Pure derived view fields from the SessionTail model (no new state). */
-function deriveSessionTailView(m: SessionTailModel, sessionFrame: SessionFrame) {
+function deriveSessionTailView(m: SessionTailModel, sessionFrame: SessionFrame, tokenStats: SessionTokenStats) {
   const {
     events,
     shownEvents,
@@ -98,7 +100,6 @@ function deriveSessionTailView(m: SessionTailModel, sessionFrame: SessionFrame) 
     // Provider gemeldeter Betrag (opencode u. a.) sagt bei Abo-Tarifen nichts über den Verbrauch.
     record.costUsd > 0 && record.metrics?.cost === "estimated" ? { usd: record.costUsd, estimated: true } : null,
   );
-  const tokenStats = turnTokenStats(shownEvents);
   const tokensKnown =
     (record.metrics?.tokens ?? "unknown") !== "unknown" || record.tokensEst > 0;
   const { fill: liveContextFill, metadata: contextMetadata } = sessionContext(
@@ -188,7 +189,11 @@ function deriveSessionTailView(m: SessionTailModel, sessionFrame: SessionFrame) 
 
 export function useSessionTailDerived(m: SessionTailModel) {
   const sessionFrame = useSessionFrame();
-  return useMemo(() => deriveSessionTailView(m, sessionFrame), [sessionFrame,
+  // Eigene Merkstelle: `m.now` tickt jede Sekunde, die Zugzahlen hängen nur am Strom — und mit ihnen die Chatliste.
+  const tokenStats = useMemo(() => turnTokenStats(m.shownEvents), [m.shownEvents]);
+  const { approvalsSeq, queueSeq } = useMemo(() => liveRefreshOf(m.events), [m.events]);
+  const tailLive = m.conn === "live";
+  const view = useMemo(() => deriveSessionTailView(m, sessionFrame, tokenStats), [sessionFrame, tokenStats,
     m.events,
     m.shownEvents,
     m.status,
@@ -203,4 +208,5 @@ export function useSessionTailDerived(m: SessionTailModel) {
     m.hostNames,
     m.diff,
   ]);
+  return { ...view, approvalsSeq, tailLive, queueRefresh: { key: `${m.queueTick}:${queueSeq}`, live: tailLive } };
 }

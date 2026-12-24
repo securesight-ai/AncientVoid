@@ -5,8 +5,11 @@ import { remoteHost } from "../../../shared/session/host.ts";
 import type { NormalizedEvent } from "../../../shared/session/ws.ts";
 
 import { Fragment } from "preact";
+import { useMemo } from "preact/hooks";
 
-import { ChatTurns, itemFirstSeq, itemLastSeq } from "./ChatTurns.tsx";
+import { ChatTurns } from "./ChatTurns.tsx";
+
+import { itemFirstSeq, itemLastSeq } from "../domain/chat-place.ts";
 
 import { turnsClosedBetween } from "../domain/run-stats.ts";
 
@@ -22,16 +25,27 @@ import { tSession } from "../i18n.ts";
 import { useSessionFrame } from "../application/frame-context.ts";
 
 
+/**
+ * Der Chat oder — in der Stufe „Alles“ — der Verlauf. Beide Listen hängen nur an dem, was sie zeigen:
+ * Live-Rahmen, Sekundentakt und Tippen im Eingabefeld bauen die Zeilen nicht neu.
+ */
 export function SessionChatList() {
+  const v = useViewModel();
+  return v.activeTab === "chat" ? <TurnList /> : <EventList />;
+}
+
+function TurnList() {
   const sessionFrame = useSessionFrame();
   const v = useViewModel();
   const {
-    session, sessionRef, activeTab, setActiveTab, setOpenFile, setOpenFileRendered,
+    session, sessionRef, setActiveTab, setOpenFile, setOpenFileRendered,
     chatItems, live, shownModel, expanded, toggleExpanded, jumpTo, firstNew,
-    showVerlaufTab, tokenStats, visible, hiddenOlder, chatMultiActor, toolResultByToolId, status,
+    showVerlaufTab, tokenStats, chatLevel, liveText, reveal,
   } = v;
-
-  if (activeTab === "chat") {
+  const stream = liveText.assistant ? "answering" : liveText.thinking ? "thinking" : null;
+  const firstNewSeq = firstNew?.seq ?? null;
+  // Die Rückrufe fehlen mit Absicht: sie entstehen je Zeichnen neu und tun für dieselbe Sitzung dasselbe.
+  return useMemo(() => {
     return chatItems.length === 0 ? (
       <div class="ui-empty">
         {live
@@ -39,7 +53,10 @@ export function SessionChatList() {
           : tSession("session.no_messages")}
       </div>
     ) : (
-      <ChatTurns foldLatest={v.foldLatest}
+      <ChatTurns
+        level={chatLevel}
+        stream={stream}
+        reveal={reveal}
         key={session.id}
         sessionId={session.id}
         sessionRef={sessionRef}
@@ -58,10 +75,11 @@ export function SessionChatList() {
         expanded={expanded}
         onToggleExpand={toggleExpanded}
         onJump={jumpTo}
-        firstNewSeq={firstNew?.seq ?? null}
+        firstNewSeq={firstNewSeq}
         onOpenVerlauf={showVerlaufTab}
         after={(item, next) => {
-          if (item.kind !== "event" && item.kind !== "work") return null;
+          // Token-Zahlen gehören zu den Details; der Überblick zeigt Nachrichten.
+          if (chatLevel === "overview" || (item.kind !== "event" && item.kind !== "work")) return null;
           const last = item.kind === "event" ? item.event.seq : itemLastSeq(item);
           const closed = turnsClosedBetween(tokenStats.turns, last, next ? itemFirstSeq(next) : null);
           if (closed.length === 0) return null;
@@ -76,8 +94,18 @@ export function SessionChatList() {
         }}
       />
     );
-  }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chatItems, live, shownModel, expanded, firstNewSeq, tokenStats, chatLevel, stream, reveal, session.id, session.hostId, sessionRef]);
+}
 
+function EventList() {
+  const sessionFrame = useSessionFrame();
+  const v = useViewModel();
+  const {
+    session, sessionRef, setActiveTab, setOpenFile, setOpenFileRendered, shownModel, expanded, toggleExpanded, jumpTo,
+    firstNew, tokenStats, visible, hiddenOlder, chatMultiActor, toolResultByToolId, status,
+  } = v;
+  return useMemo(() => {
   if (visible.length === 0) {
     return (
       <div class="ui-empty">
@@ -144,4 +172,6 @@ export function SessionChatList() {
       })}
     </>
   );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, hiddenOlder, expanded, firstNew, tokenStats, chatMultiActor, toolResultByToolId, status, shownModel, session.id, session.hostId, sessionRef]);
 }

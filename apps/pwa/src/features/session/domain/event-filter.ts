@@ -3,13 +3,14 @@ import type { SessionEvent } from "./session-event.ts";
 /**
  * T1.6 filter engine — three presets per EPIC-P1 §2/§5 (AC-P1-4), not the
  * four ad-hoc ones P0 shipped ("Alle"/"Lesen"/"Tool-Calls"/"Denken").
- * "Überwachen" is the default: hides large
+ * "lesen" und "details" sind die beiden Chat-Stufen (chat-level.ts), die anderen filtern den Verlauf.
+ * "Überwachen" hides large
  * tool_result payloads (AC-P1-4's ">2KB" — measured from EventStore's own
  * K5 byte count when the event was blob-offloaded, else a JSON-size
  * estimate, since the wire event doesn't carry an explicit byte count
  * otherwise).
  */
-export type FilterPreset = "ueberwachen" | "debuggen" | "lesen";
+export type FilterPreset = "ueberwachen" | "debuggen" | "lesen" | "details";
 
 const LARGE_TOOL_RESULT_BYTES = 2048;
 
@@ -67,7 +68,8 @@ export function showInChat(event: SessionEvent): boolean {
 }
 
 export const FILTERS: { id: FilterPreset; label: string; keep: (e: SessionEvent) => boolean }[] = [
-  { id: "lesen", label: "Lesen", keep: showInChat },
+  { id: "lesen", label: "Lesen", keep: (e) => e.type !== "thinking" && showInChat(e) },
+  { id: "details", label: "Details", keep: showInChat },
   {
     id: "ueberwachen",
     label: "Überwachen",

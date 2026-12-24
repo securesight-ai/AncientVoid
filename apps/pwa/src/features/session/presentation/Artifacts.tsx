@@ -1,7 +1,7 @@
 import type { ArtifactRef } from "@ancientvoid/contracts";
-import { useState } from "preact/hooks";
 import type { SessionAwareApi } from "../application/ports.ts";
 import { useArtifactCard } from "../application/use-artifact-card.ts";
+import { useArtifactLightbox } from "../application/use-artifact-lightbox.ts";
 import { artifactGlyph } from "../domain/artifact-kind.ts";
 import type { ArtifactsItem } from "../domain/turns.ts";
 import { sessionAttachmentHash } from "../domain/session-link.ts";
@@ -15,9 +15,9 @@ import { useSessionFrame } from "../application/frame-context.ts";
  * ist passiv (Bilder als <img>), Namen sind Text, nie Markup.
  */
 
-function ArtifactCard({ api, artifact, target, sessionId, saveError, onOpen }: { api: SessionAwareApi; artifact: ArtifactRef; target: string; sessionId: string; saveError?: string; onOpen: (artifact: ArtifactRef, url: string | null) => void }) {
+function ArtifactCard({ api, artifact, target, sessionId, saveError, onOpen, release }: { api: SessionAwareApi; artifact: ArtifactRef; target: string; sessionId: string; saveError?: string; onOpen: (artifact: ArtifactRef, url: string | null) => void; release: (url: string) => void }) {
   const sessionFrame = useSessionFrame();
-  const { root, stand, busy, fehler, gesichert, sichern, offline, download, open, save } = useArtifactCard(api, artifact, target, sessionId, onOpen);
+  const { root, stand, busy, fehler, gesichert, sichern, offline, download, open, save } = useArtifactCard(api, artifact, target, sessionId, onOpen, release);
   const weg = stand.status === "missing";
   const dauerhaft = gesichert ?? artifact.attachmentId ?? null;
   return (
@@ -76,10 +76,10 @@ export function ArtifactCards({ item, sessionId, hostId, onOpenFile }: { item: A
   const sessionFrame = useSessionFrame();
   const api = sessionFrame.sessionApiFor(hostId);
   const target = `session=${encodeURIComponent(sessionId)}`;
-  const [offen, setOffen] = useState<{ artifact: ArtifactRef; url: string } | null>(null);
+  const lightbox = useArtifactLightbox();
   const oeffnen = (artifact: ArtifactRef, url: string | null) => {
     if (url) {
-      setOffen({ artifact, url });
+      lightbox.show(artifact, url);
       return;
     }
     if (artifact.attachmentId) {
@@ -93,7 +93,7 @@ export function ArtifactCards({ item, sessionId, hostId, onOpenFile }: { item: A
       <span class="artifacts-title dim">{tSession("session.artifacts_title")}</span>
       <div class="artifacts-cards">
         {item.refs.map((artifact) => (
-          <ArtifactCard key={artifact.path} api={api} artifact={artifact} target={target} sessionId={sessionId} saveError={item.saveErrors[artifact.path]} onOpen={oeffnen} />
+          <ArtifactCard key={artifact.path} api={api} artifact={artifact} target={target} sessionId={sessionId} saveError={item.saveErrors[artifact.path]} onOpen={oeffnen} release={lightbox.release} />
         ))}
       </div>
       {item.omitted > 0 ? (
@@ -102,7 +102,7 @@ export function ArtifactCards({ item, sessionId, hostId, onOpenFile }: { item: A
         </button>
       ) : null}
       {item.reason ? <span class="dim artifacts-note">{tSession("session.artifacts_reason", { reason: item.reason })}</span> : null}
-      {offen && <ArtifactLightbox artifact={offen.artifact} url={offen.url} onClose={() => setOffen(null)} />}
+      {lightbox.shown && <ArtifactLightbox artifact={lightbox.shown.artifact} url={lightbox.shown.url} onClose={lightbox.close} />}
     </div>
   );
 }

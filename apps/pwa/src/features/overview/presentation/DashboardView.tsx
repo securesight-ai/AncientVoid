@@ -71,6 +71,9 @@ export function DashboardView(m: Model) {
     deleteAsk,
     setDeleteAsk,
     removeConfirmed,
+    cardDialog,
+    openCardDialog,
+    closeCardDialog,
   } = m;
 
   return (
@@ -221,6 +224,7 @@ export function DashboardView(m: Model) {
                         onArchive={archive}
                         onPin={pin}
                         onDelete={(record) => void remove([record])}
+                        onDialog={openCardDialog}
                         {...(showArchived ? {
                           selection: {
                             checked: selected.has(sessionKey(s)),
@@ -252,6 +256,24 @@ export function DashboardView(m: Model) {
           )}
         </>
       )}
+      {cardDialog?.kind === "handover" &&
+        overviewFrame.shell.renderHandover({
+          session: cardDialog.session,
+          onClose: closeCardDialog,
+          onHandedOver: (created) => {
+            closeCardDialog();
+            onOpen(created);
+          },
+        })}
+      {cardDialog?.kind === "lead" &&
+        overviewFrame.shell.renderLeadHandover({
+          session: cardDialog.session,
+          onClose: closeCardDialog,
+          onMoved: (targetId) => {
+            closeCardDialog();
+            location.hash = overviewFrame.hashes.session(targetId, remoteHost(cardDialog.session.hostId));
+          },
+        })}
       <ConfirmDialog
         open={deleteAsk !== null}
         onClose={() => setDeleteAsk(null)}

@@ -325,14 +325,159 @@
   font-size: var(--text-xs);
 }
 
-/* K10: die Offline-Meldung ist ein Button — tippen lädt neu. */
-button.badge-stale {
-  border: 0;
+/* K10: getrennt oder „verbinde neu“ — ein Tipp verbindet sofort. */
+.conn-retry {
+  border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--warn) 20%, var(--bg-elev));
+  color: var(--fg);
   font: inherit;
+  font-size: var(--text-xs);
   cursor: pointer;
   min-height: var(--target);
+  max-width: 100%;
+  padding: 4px 14px;
   display: inline-flex;
   align-items: center;
+  gap: 10px;
+  text-align: left;
+}
+
+.conn-retry[aria-busy="true"] {
+  cursor: progress;
+}
+
+.conn-retry-text {
+  display: grid;
+  min-width: 0;
+}
+
+.conn-retry-short {
+  display: none;
+}
+
+.conn-retry-do {
+  color: var(--accent);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Schwebt: Trennung und Rückkehr verschieben nichts, nur der Knopf nimmt Klicks an. In der Übersicht unten
+ * neben dem Nyx-Knopf — oben lägen die Reiter darunter. */
+.conn-badge {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 60px);
+  inset-inline: 8px;
+  z-index: var(--z-dock);
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+body:has(.session-topbar) .conn-badge {
+  top: calc(env(safe-area-inset-top) + 150px);
+}
+
+/* Handy und Tablet: in der Session ist überall Text, deshalb bleibt neben den Reitern immer ein Platz für den
+ * Hinweis frei — auch solange die Verbindung steht, damit beim Erscheinen nichts springt. */
+.subtabs-wrap:not(.tile-tabs) {
+  anchor-name: --session-tabs;
+  padding-right: calc(56px * var(--font-scale) - 4px);
+}
+
+body:has(.subtabs-wrap:not(.tile-tabs)) .conn-badge {
+  top: calc(env(safe-area-inset-top) + 77px);
+  top: anchor(--session-tabs top, calc(env(safe-area-inset-top) + 60px));
+  height: 44px;
+  height: anchor-size(--session-tabs height, 44px);
+  left: auto;
+  right: 4px;
+}
+
+body:has(.subtabs-wrap:not(.tile-tabs)) .conn-badge .conn-retry {
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  width: calc(56px * var(--font-scale));
+  min-height: 0;
+  padding: 1px;
+  border-radius: var(--radius-sm);
+  box-shadow: none;
+}
+
+body:has(.subtabs-wrap:not(.tile-tabs)) .conn-badge :is(.conn-dot, .conn-retry-do) {
+  display: none;
+}
+
+body:has(.subtabs-wrap:not(.tile-tabs)) .conn-badge .conn-retry-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+body:has(.subtabs-wrap:not(.tile-tabs)) .conn-badge .conn-retry-short {
+  display: grid;
+  justify-items: center;
+  font-size: var(--text-xs);
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+body:has(.app-page > .dock-stack) .conn-badge {
+  top: auto;
+  bottom: calc(76px + env(safe-area-inset-bottom));
+  right: 92px;
+  justify-content: flex-start;
+}
+
+body:has(.split:not(.list-collapsed)) .conn-badge {
+  top: auto;
+  bottom: 36px;
+  left: 168px;
+  justify-content: flex-start;
+}
+
+/* In der Breite der Liste bleiben: am Tablet ist sie schmal, daneben schreibt man. */
+@supports (left: anchor(left)) {
+  .split:not(.list-collapsed) > .split-list {
+    anchor-name: --session-list;
+  }
+  body:has(.split:not(.list-collapsed)) .conn-badge {
+    left: anchor(--session-list left);
+    right: anchor(--session-list right);
+    justify-content: flex-end;
+  }
+  body:has(.split:not(.list-collapsed)) .conn-badge .conn-retry {
+    flex-wrap: wrap;
+    border-radius: 22px;
+  }
+}
+
+.conn-badge .conn-retry {
+  pointer-events: auto;
+  box-shadow: 0 6px 24px color-mix(in srgb, black 35%, transparent);
+}
+
+.conn-spinner {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--warn) 30%, transparent);
+  border-top-color: var(--warn);
+  animation: enhance-rotate 0.8s linear infinite;
+}
+
+:root[data-ctx-motion="off"] .conn-spinner {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .conn-spinner {
+    animation: none;
+  }
 }
 
 .conn-dot {

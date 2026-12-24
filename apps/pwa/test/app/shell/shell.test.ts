@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { FleetHost, SessionRecord } from "../../../src/app/api.ts";
 import { getLastSession, isLastSession, rememberSession } from "../../../src/app/shell/last-session.ts";
-import { clockText, countSessions, fleetSummary } from "../../../src/app/shell/status-summary.ts";
+import { countSessions, fleetSummary } from "../../../src/app/shell/status-summary.ts";
 
 const store = new Map<string, string>();
 beforeEach(() => {
@@ -56,10 +56,5 @@ describe("Statusleiste (T23.2)", () => {
     expect(fleetSummary([host("reachable", true)])).toEqual({ text: "lokal", problem: false });
     expect(fleetSummary([host("reachable", true), host("reachable")])).toEqual({ text: "2 Hosts", problem: false });
     expect(fleetSummary([host("reachable", true), host("offline"), host("reachable")])).toEqual({ text: "1 von 2 Hosts gestört", problem: true });
-  });
-
-  it("zeigt den Stand der letzten Abfrage oder ehrlich 'nie'", () => {
-    expect(clockText(null)).toBe("nie");
-    expect(clockText(Date.parse("2026-10-28T12:00:00Z"))).toMatch(/\d{2}:\d{2}:\d{2}/);
   });
 });

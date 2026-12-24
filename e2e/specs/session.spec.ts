@@ -31,7 +31,7 @@ test.describe("Session anlegen und verfolgen (P1, P1.6)", () => {
     const fleet = await hub.api<{ hosts: { hostId: string; self: boolean; label?: string }[] }>("/api/fleet");
     const selfLabel = fleet.body.hosts.find((h) => h.self)?.label;
     await expect(app.locator(".session-topbar")).toContainText(selfLabel ?? "dieser Rechner");
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Details");
     await expect(app.locator(".tail-scroll").getByText(/Antwort auf: Fasse die README zusammen · Session ses_e2e_/)).toBeVisible();
     await expect(app.getByText("Ich lese zuerst die README.")).toBeVisible();
 

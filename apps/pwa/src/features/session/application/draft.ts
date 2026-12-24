@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import { type AttachmentRecord, type SessionDraft } from "../domain/session-dto.ts";
+import { startPoll } from "./poll.ts";
 import type { LocalDraft, SessionAwareApi } from "./ports.ts";
 import { useSessionFrame } from "./frame-context.ts";
 
@@ -122,12 +123,11 @@ export function useDraft(opts: {
   }, [opts.text, ids, conflict]);
 
   // Another device typed while this one only watched: follow it.
-  useEffect(() => {
-    const t = setInterval(() => {
-      if (!loaded.current || conflict || opts.text !== synced.current) return;
-      api
-        .draft(sessionId)
-        .then((server) => {
+  useEffect(
+    () =>
+      startPoll(
+        () => (!loaded.current || conflict || opts.text !== synced.current ? null : api.draft(sessionId)),
+        (server) => {
           if (server.revision > revision.current && opts.text === synced.current) {
             revision.current = server.revision;
             synced.current = server.text;
@@ -135,11 +135,12 @@ export function useDraft(opts: {
             void restoreAttachments(server.attachmentIds);
             sessionFrame.device.writeDraft(key, { text: server.text, attachmentIds: server.attachmentIds, revision: server.revision, dirty: false });
           }
-        })
-        .catch(() => undefined);
-    }, POLL_MS);
-    return () => clearInterval(t);
-  }, [opts.text, conflict]);
+        },
+        POLL_MS,
+        false,
+      ),
+    [opts.text, conflict],
+  );
 
   return {
     conflict,

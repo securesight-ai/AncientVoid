@@ -51,10 +51,13 @@ test.describe("das Denken live wie eine Notiz — und es scrollt mit", () => {
   test("Live-Denken hat dieselbe Schrift wie eine Denk-Notiz im Chat", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "dummy" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await sessionTab(app, "Chat");
+    await sessionTab(app, "Details");
 
+    // In den Details ist auch das Live-Denken eine zugeklappte Notiz; aufgeklappt wächst der Text mit.
     const live = app.getByTestId("chat-live-thinking");
     await expect(live).toBeVisible({ timeout: 20_000 });
+    await expect(live).not.toContainText("dummy thinking #");
+    await live.getByRole("button").click();
     await expect(live).toContainText("dummy thinking #");
 
     if (process.env.LIVE_SHOT) await app.screenshot({ path: "test-results/live-thinking.png" }); // Sichtpruefung; laeuft in CI nicht

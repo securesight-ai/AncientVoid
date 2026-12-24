@@ -11,6 +11,8 @@ import { QuestionForm } from "./presentation/QuestionForm.tsx";
 export interface ApprovalsFeatureDeps {
   api: ApprovalsClient;
   tts: ApprovalsTtsPort;
+  /** Port: meldet jede Änderung der offenen Anfragen dieses Hubs. */
+  onPendingChange: (fn: () => void) => () => void;
 }
 
 export interface ApprovalsFeature {
@@ -27,6 +29,7 @@ export function createApprovalsFeature(deps: ApprovalsFeatureDeps): ApprovalsFea
   const frame: ApprovalsFrame = {
     api: deps.api,
     tts: deps.tts,
+    onPendingChange: deps.onPendingChange,
   };
   const Provider = ({ children }: { children?: ComponentChildren }) => h(ApprovalsFrameContext.Provider, { value: frame }, children) as VNode;
   return { ApprovalQueuePane, ApprovalCard, CardDecision, QuestionForm, Provider, frame };

@@ -29,9 +29,9 @@ function istWeg(err: unknown): boolean {
 /**
  * Eine Ergebnis-Karte (EPIC-P92, ADR-0130): Bytes kommen erst, wenn die Karte in den Sichtbereich rückt (K2) —
  * `root` gehört an ihr Element. `open` und `download` melden Fehler als Text, `save` sichert die Datei als
- * Anhang der Sitzung. Der Stand der Sicherung ist lokal; das Folgeereignis aus dem Strom rüstet den Verweis ohnehin auf.
+ * Anhang der Sitzung. Objekt-URLs, die die Karte nicht mehr zeigt, gehen an `release`. Der Stand der Sicherung ist lokal; das Folgeereignis aus dem Strom rüstet den Verweis ohnehin auf.
  */
-export function useArtifactCard(api: SessionAwareApi, artifact: ArtifactRef, target: string, sessionId: string, onOpen: (artifact: ArtifactRef, url: string | null) => void) {
+export function useArtifactCard(api: SessionAwareApi, artifact: ArtifactRef, target: string, sessionId: string, onOpen: (artifact: ArtifactRef, url: string | null) => void, release: (url: string) => void) {
   const root = useRef<HTMLDivElement>(null);
   const [stand, setStand] = useState<Ladestand>({ status: "idle" });
   const [busy, setBusy] = useState(false);
@@ -40,17 +40,38 @@ export function useArtifactCard(api: SessionAwareApi, artifact: ArtifactRef, tar
   const [sichern, setSichern] = useState<"" | "laeuft">("");
   const offline = !useOnline();
 
+  /** Nur der jüngste Abruf zählt; seine URL löst die gezeigte ab. */
+  const abruf = useRef(0);
+  const gezeigt = useRef<string | null>(null);
+  const zeige = (next: Ladestand) => {
+    if (gezeigt.current) release(gezeigt.current);
+    gezeigt.current = next.url ?? null;
+    setStand(next);
+  };
   const anfordern = async (): Promise<string | null> => {
+    const mein = ++abruf.current;
     setStand((s) => ({ ...s, status: "loading" }));
     try {
       const erg = await loadArtifact(api, target, artifact, artifactHasThumb(artifact));
-      setStand(erg);
+      if (mein !== abruf.current) {
+        if (erg.url) release(erg.url);
+        return null;
+      }
+      zeige(erg);
       return erg.url ?? null;
     } catch (err) {
-      setStand({ status: istWeg(err) ? "missing" : "error" });
+      if (mein === abruf.current) zeige({ status: istWeg(err) ? "missing" : "error" });
       return null;
     }
   };
+  useEffect(
+    () => () => {
+      abruf.current = -1;
+      if (gezeigt.current) release(gezeigt.current);
+      gezeigt.current = null;
+    },
+    [],
+  );
 
   // Erst laden, wenn die Karte in den Sichtbereich rückt — 12 Karten laden nicht 12 Dateien ins Leere.
   useEffect(() => {

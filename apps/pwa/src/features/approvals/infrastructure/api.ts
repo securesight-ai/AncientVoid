@@ -16,13 +16,13 @@ function noteApprovalDecided(): void {
   }
 }
 
-function afterDecide(r: ApprovalRequest): ApprovalRequest {
-  noteApprovalDecided();
-  return r;
-}
-
-/** Feature-eigene Approvals-HTTP (aus shared/api.ts herausgelöst, T112.83). */
-export function createApprovalsHttpClient({ api }: Http): ApprovalsClient {
+/** Feature-eigene Approvals-HTTP (aus shared/api.ts herausgelöst, T112.83). `onDecided` läuft nach jeder angenommenen Entscheidung. */
+export function createApprovalsHttpClient({ api }: Http, onDecided: () => void): ApprovalsClient {
+  const afterDecide = (r: ApprovalRequest): ApprovalRequest => {
+    noteApprovalDecided();
+    onDecided();
+    return r;
+  };
   return {
     approvals: (status) =>
       api<ApprovalRequest[]>(`/api/approvals${status ? `?status=${status}` : ""}`),

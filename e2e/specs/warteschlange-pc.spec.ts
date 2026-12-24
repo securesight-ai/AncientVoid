@@ -49,12 +49,26 @@ test.describe("Warteschlange am PC bearbeiten", () => {
     await expect(app.locator(".queue-item")).toContainText("verbesserte Meldung");
   });
 
+  test("BUG-0463: Stop räumt Vorgemerktes sofort ab — die Ansicht erfährt es aus dem Strom, nicht erst im nächsten Takt @desktop", async ({ app, hub }) => {
+    const id = await hub.createSession({ adapter: "claude", prompt: "LANGSAM erste Frage" });
+    await app.goto(`${hub.origin}/#/sessions/${id}`);
+    await app.getByPlaceholder("Antworten…").fill("spätere Meldung");
+    await app.getByRole("button", { name: "Vormerken" }).click();
+    await expect(app.locator(".queue-item")).toHaveCount(1);
+    await hub.api(`/api/sessions/${id}/stop`, { method: "POST", body: {} });
+    await hub.until(async () => (await hub.sessions()).find((s) => s.id === id)?.status === "stopped", "Sitzung gestoppt");
+    await expect(app.locator(".queue-item")).toHaveCount(0, { timeout: 2500 });
+  });
+
   test("Stop verwirft Vorgemerktes: „Jetzt senden“ räumt die alte Zeile ab und sendet nichts @desktop", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "claude", prompt: "LANGSAM erste Frage" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
     await app.getByPlaceholder("Antworten…").fill("spätere Meldung");
     await app.getByRole("button", { name: "Vormerken" }).click();
     await expect(app.locator(".queue-item")).toHaveCount(1);
+    // Die Ansicht weiß noch nichts vom Stopp: sie bekommt weiter die alte Liste.
+    const alt = (await hub.api<QueueItem[]>(`/api/sessions/${id}/queue`)).body;
+    await app.route(`**/api/sessions/${id}/queue`, (route) => route.fulfill({ json: alt }));
     await hub.api(`/api/sessions/${id}/stop`, { method: "POST", body: {} });
     await hub.until(async () => (await hub.sessions()).find((s) => s.id === id)?.status === "stopped", "Sitzung gestoppt");
     await app.getByRole("button", { name: /Vorgemerkte Nachricht 1 jetzt senden/ }).click();

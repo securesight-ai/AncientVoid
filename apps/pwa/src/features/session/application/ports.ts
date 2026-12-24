@@ -242,8 +242,9 @@ export interface SessionDeviceStore {
   readDraft: (key: string) => LocalDraft | null;
   writeDraft: (key: string, draft: LocalDraft) => void;
   removeDraft: (key: string) => void;
-  loadFilter: () => FilterPreset;
-  saveFilter: (filter: FilterPreset) => void;
+  /** Wie viel der Chat zeigt (Stufe und Verlaufsfilter in einem Wert). */
+  loadChatPreset: () => FilterPreset;
+  saveChatPreset: (preset: FilterPreset) => void;
   readTailScroll: (sessionId: string, tab: string) => number | null;
   writeTailScroll: (sessionId: string, tab: string, top: number) => void;
   loadQueueDelivery: () => "queue" | "now";

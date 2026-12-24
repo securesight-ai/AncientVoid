@@ -152,7 +152,7 @@ Zusätzliche Chat-Regressionen (angehefteter Auftrag, große Denktexte und Werkz
 | ID | Funktion | Weg heute | Ziel | Nachweis |
 |---|---|---|---|---|
 | S01 | Chat mit angepinntem letztem Auftrag (Klick springt zur Nachricht), aufklappbaren Denktexten und Werkzeugschritten | Reiter „Chat“ | T43.4 / K2, K7, K10 | inventar |
-| S02 | Verlauf mit Filter Überwachen/Debuggen | Chat → Auge → „Debuggen“ (am PC zusätzlich „Steuerung einblenden“) | T43.4 | inventar |
+| S02 | Verlauf mit Filter Überwachen/Debuggen | Chat → „Alles“ → „Debuggen“ (am PC zusätzlich „Steuerung einblenden“) | T43.4 | inventar |
 | S03 | Bericht | „Mehr“ → „Bericht“; auch unter dem Diff in „Änderungen“ | T43.5 | inventar |
 | S04 | Diff | Reiter „Änderungen“ (immer sichtbar, mit Zahl der Dateien); ohne Änderungen Satz und „Zum Chat“ — Nutzerentscheid 19.12.2026 (EPIC-P119 T119.1) | T43.5, P119 T119.1 | inventar |
 | S05 | Repo-Graph | „Mehr“ → „Graph“ | T43.4 | inventar |

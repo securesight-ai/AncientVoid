@@ -25,11 +25,14 @@ export interface NyxApproval {
   assessment?: ToolAssessment | null;
 }
 
+/** Port: der Hub-Stand der Shell — Nyx fragt den Hub nicht selbst ab. */
+export interface NyxHub {
+  useStatus(): { connected: boolean; sessions: readonly NyxSession[]; approvals: readonly NyxApproval[] };
+  refresh(): void;
+}
+
 /** Port: Hub-HTTP ohne shared/api (T112.77). */
 export interface NyxClient {
-  fleet(): Promise<{ sessions: NyxSession[] }>;
-  sessions(): Promise<NyxSession[]>;
-  approvals(status?: string): Promise<NyxApproval[]>;
   decideApproval(
     id: string,
     decision: "approve" | "reject",

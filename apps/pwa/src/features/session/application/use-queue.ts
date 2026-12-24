@@ -3,9 +3,18 @@ import { queueOrder } from "../domain/pending-own.ts";
 import type { QueuedPrompt } from "../domain/session-dto.ts";
 import { tSession } from "../i18n.ts";
 import type { SessionAwareApi } from "./ports.ts";
+import { startPoll } from "./poll.ts";
 
-/** Takt, in dem die Vorgemerkten beim Hub nachgefragt werden. */
+/** Takt ohne lebende Leitung. Steht sie, meldet der Strom jede Änderung, und das Nachfragen fängt nur ab, was er nicht sagt. */
 const QUEUE_POLL_MS = 2500;
+const QUEUE_FALLBACK_MS = 10_000;
+
+/** Wann neu geholt wird: `key` wechselt mit jeder bekannten Änderung (eigene Aktion oder Ereignis im Strom). */
+export interface QueueRefresh {
+  key: string;
+  /** Steht die Leitung, über die der Hub Änderungen meldet? */
+  live: boolean;
+}
 
 /** Die Aufrufe der Warteschlange einer Sitzung (ADR-0085), an die Sitzung gebunden. */
 function queueActions(api: SessionAwareApi, sessionId: string) {
@@ -17,33 +26,42 @@ function queueActions(api: SessionAwareApi, sessionId: string) {
   };
 }
 
+/** Die laufende Abfrage gehört dem Client (wie der Blob-Speicher), nie dem Modul. */
+const RUNNING = Symbol("sessionQueueRunning");
+type WithRunning = { [RUNNING]?: Map<string, { at: number; key: string; request: Promise<QueuedPrompt[]> }> };
+/** Nur Abfragen zum selben Stand teilen. Ohne Leitung sagt niemand, ob er noch gilt — dann nur die desselben Augenblicks. */
+const SHARE_MS = 100;
+const SHARE_LIVE_MS = 5000;
+
+/** Streifen und Chat fragen dieselbe Liste — sie teilen sich die Anfrage. Eine gescheiterte teilt niemand. */
+function sharedList(api: SessionAwareApi, sessionId: string, { key, live }: QueueRefresh): Promise<QueuedPrompt[]> {
+  const running = ((api as WithRunning)[RUNNING] ??= new Map());
+  const hit = running.get(sessionId);
+  if (hit?.key === key && Date.now() - hit.at < (live ? SHARE_LIVE_MS : SHARE_MS)) return hit.request;
+  const request = api.sessionQueue(sessionId);
+  const entry = { at: Date.now(), key, request };
+  running.set(sessionId, entry);
+  request.catch(() => running.get(sessionId) === entry && running.delete(sessionId));
+  return request;
+}
+
 /**
- * Die vorgemerkten Nachrichten, alle 2,5 s vom Hub geholt. Ein Fehlschlag lässt die Liste stehen
+ * Die vorgemerkten Nachrichten, bei jeder Änderung und im Takt vom Hub geholt. Ein Fehlschlag lässt die Liste stehen
  * (BUG-0045), der nächste Takt holt nach. `merge` entscheidet, ob der neue Stand die alte Referenz
  * ersetzt (QueueList hält sie bei gleichem Inhalt, damit nichts neu zeichnet).
  */
 function useQueuedPrompts(
   api: SessionAwareApi,
   sessionId: string,
-  refreshKey: number,
+  refresh: QueueRefresh,
   merge: (prev: QueuedPrompt[], list: QueuedPrompt[]) => QueuedPrompt[] = (_prev, list) => list,
 ) {
   const [items, setItems] = useState<QueuedPrompt[]>([]);
   const actions = useMemo(() => queueActions(api, sessionId), [api, sessionId]);
-  useEffect(() => {
-    let alive = true;
-    const load = () =>
-      actions
-        .list()
-        .then((list) => alive && setItems((prev) => merge(prev, list)))
-        .catch(() => undefined);
-    void load();
-    const timer = setInterval(load, QUEUE_POLL_MS);
-    return () => {
-      alive = false;
-      clearInterval(timer);
-    };
-  }, [actions, refreshKey]);
+  useEffect(
+    () => startPoll(() => sharedList(api, sessionId, refresh), (list) => setItems((prev) => merge(prev, list)), refresh.live ? QUEUE_FALLBACK_MS : QUEUE_POLL_MS),
+    [actions, refresh.key, refresh.live],
+  );
   const reload = () => {
     void actions.list().then((list) => setItems(list)).catch(() => undefined);
   };
@@ -53,15 +71,15 @@ function useQueuedPrompts(
 
 /** Gleicher Inhalt, gleiche Referenz: die Liste zeichnet nicht neu, wenn sich nichts geändert hat. */
 const keepIfSame = (prev: QueuedPrompt[], list: QueuedPrompt[]) =>
-  prev.length === list.length && prev.every((p, i) => p.id === list[i]!.id && p.delivery === list[i]!.delivery) ? prev : list;
+  prev.length === list.length && prev.every((p, i) => p.id === list[i]!.id && p.delivery === list[i]!.delivery && p.text === list[i]!.text && p.position === list[i]!.position) ? prev : list;
 
 /**
  * Die Verwaltung der Vorgemerkten (Streifen unter dem Chat): Streichen, „Jetzt senden“, Umhängen (↑/↓) und
  * Text ändern. Alles wirkt zuerst auf die Ansicht und geht dann zum Hub; scheitert es, steht der Grund da, und
  * `retry` wiederholt dieselbe Aktion (der Nutzer sitzt nicht ratlos vor derselben Zeile).
  */
-export function useQueueList(api: SessionAwareApi, sessionId: string, refreshKey: number) {
-  const queue = useQueuedPrompts(api, sessionId, refreshKey, keepIfSame);
+export function useQueueList(api: SessionAwareApi, sessionId: string, refresh: QueueRefresh) {
+  const queue = useQueuedPrompts(api, sessionId, refresh, keepIfSame);
   const { items, setItems, reload, actions } = queue;
   const [error, setError] = useState("");
   const [retry, setRetry] = useState<null | (() => void)>(null);
@@ -142,8 +160,8 @@ export function useQueueList(api: SessionAwareApi, sessionId: string, refreshKey
 }
 
 /** Die eigenen Vorgemerkten als Zeilen im Chat (BUG-0280): Streichen und Text ändern, bei Fehlschlag neu laden und den Grund zeigen. */
-export function usePendingOwn(api: SessionAwareApi, sessionId: string, refreshKey: number) {
-  const { items, setItems, reload, actions } = useQueuedPrompts(api, sessionId, refreshKey);
+export function usePendingOwn(api: SessionAwareApi, sessionId: string, refresh: QueueRefresh) {
+  const { items, setItems, reload, actions } = useQueuedPrompts(api, sessionId, refresh);
   const [editing, setEditing] = useState<{ id: string; text: string } | null>(null);
   const [error, setError] = useState("");
   const remove = (id: string) => {

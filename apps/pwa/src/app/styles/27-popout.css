@@ -190,13 +190,6 @@ html:has(.popout-shell) body {
   color: var(--fg);
 }
 
-.popout-offline {
-  padding: 4px 12px;
-  border-bottom: 1px solid var(--warn);
-  color: var(--warn);
-  font-size: var(--text-sm);
-}
-
 /* BUG-0103: das eigene Fenster nutzt die ganze Fläche — nicht die 680-px-Handyspalte von #app. */
 #app:has(.popout-shell) {
   max-width: none;

@@ -1,4 +1,3 @@
-import { fmtDateTime } from "../shared/i18n/format.ts";
 import { SecretHoldDialog } from "../features/access/presentation/SecretHoldDialog.tsx";
 import { wirePwaFrame } from "./wire-frame.ts";
 import { TokenGate } from "./TokenGate.tsx";
@@ -81,10 +80,10 @@ import { useOpenFromList } from "./use-open-from-list.ts";
 import { usePopoutWindows } from "./use-popout-windows.ts";
 import { useRestoreLayout } from "./use-restore-layout.ts";
 import { useRouteTile } from "./use-route-tile.ts";
-import { useStaleIndicator } from "./use-stale-indicator.ts";
+import { SHELL_INTEREST, useHubPoll } from "./hub-poll.ts";
+import { ConnectionBadge } from "./shell/ConnectionBadge.tsx";
 import { useViewShortcuts } from "./use-view-shortcuts.ts";
 import { useWorkspace } from "./use-workspace.ts";
-import { tApp } from "./i18n.ts";
 bootPaint({
   installShortcutHints,
   installSoundUnlock,
@@ -99,7 +98,7 @@ const WIDE = "(min-width: 700px) and (min-height: 521px)";
 
 function Main() {
   const { ready, setReady, gateError, becomeReady } = useAppBoot({ hubApi, resyncPush, getToken, isAuthError, setSelfHostId });
-  const staleAt = useStaleIndicator();
+  useHubPoll(SHELL_INTEREST, ready);
   const { route, setRoute, attachmentView, letzterHash } = useHashRoute<SessionRecord>({ ready, hostApi });
 
   const wide = useMedia(WIDE);
@@ -135,14 +134,7 @@ function Main() {
       {/* EPIC-P64: die Desktop-Liste hat ihre eigene Glocke. Am Tablet und
        * bei eingeklappter Liste sitzt sie in der Fensterecke. */}
       {wide ? (listCollapsed ? <NotificationCenter corner /> : null) : route.view !== "list" && <NotificationCenter />}
-      {staleAt && (
-        <div class="topbar">
-          {/* K10: tippen lädt neu — der Service Worker holt dann wieder Netz-zuerst. */}
-          <button type="button" class="badge-stale" data-testid="badge-refresh" onClick={() => location.reload()}>
-            {t("app.data_from")} {fmtDateTime(staleAt)} {tApp("app.offline_tap")}
-          </button>
-        </div>
-      )}
+      <ConnectionBadge />
       <CommandBar />
       <ClipboardShelf />
       <CheatSheet />

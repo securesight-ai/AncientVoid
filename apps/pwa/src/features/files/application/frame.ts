@@ -48,11 +48,19 @@ export type FilesShell = {
   subscribeHubStatus: (fn: () => void) => () => void;
   onFilesLayerOpen: (fn: () => void) => () => void;
   onToggleShortcut: (fn: (e: KeyboardEvent) => void) => () => void;
+  createPollLoop: CreatePollLoop;
   projectName: (path: string) => string | undefined;
   projectTail: (path: string, parts: number) => string;
   /** Befund als Quellenchip in den Composer der Session legen. */
   addCodeSource: (sessionId: string, ref: { id: string; label: string; excerpt: string; path: string; line: number }) => void;
 };
+
+/** Port: die Abruf-Schleife der App — nie überlappend, mit Frist; `null` als Takt lässt sie ruhen. */
+type CreatePollLoop = (
+  run: (signal: AbortSignal) => Promise<void>,
+  everyMs: () => number | null,
+  deadlineMs: number,
+) => { start(): void; stop(): void; restart(): Promise<void> };
 
 export type FilesFrame = FilesShell & {
   apiFor: (hostId: string | null | undefined) => FilesApi;

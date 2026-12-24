@@ -7,6 +7,7 @@ import { ago } from "../domain/ago.ts";
 import { projectName } from "../domain/project-name.ts";
 import { decidableOnCard } from "../application/queue.ts";
 import { formatUsd, hostLabel } from "../domain/format.ts";
+import type { CardDialog } from "../application/use-card-dialog.ts";
 import type { ContentHit } from "../domain/content-hits.ts";
 import { StatusDot } from "./StatusDot.tsx";
 import { SideMarks } from "./SideMarks.tsx";
@@ -27,6 +28,7 @@ export function SessionRow({
   onArchive,
   onPin,
   onDelete,
+  onDialog,
   hit,
   selection,
 }: {
@@ -43,6 +45,8 @@ export function SessionRow({
   onArchive: (s: OverviewSession) => void;
   onPin: (s: OverviewSession) => void;
   onDelete: (s: OverviewSession) => void;
+  /** Der Dialog gehört der Übersicht, nicht der Karte: die wird beim Gruppenwechsel neu eingehängt (BUG-0465). */
+  onDialog: (kind: CardDialog["kind"], s: OverviewSession) => void;
   selection?: { checked: boolean; disabled: boolean; toggle: (checked: boolean) => void };
 }) {
   const overviewFrame = useOverviewFrame();
@@ -81,15 +85,13 @@ export function SessionRow({
   const quiet = session.status !== "starting" && session.status !== "working" && session.status !== "waiting_approval" && session.status !== "stopping";
   const focus = session.focus?.text ?? session.title;
   const name = focus ?? project;
-  const [handoverOpen, setHandoverOpen] = useState(false);
-  const [leadOpen, setLeadOpen] = useState(false);
   const hashes = overviewFrame.hashes;
   const actions: { label: string; run: () => void; danger?: boolean; pressed?: boolean }[] = [
     { label: t("common.repo_graph"), run: () => (location.hash = hashes.graph(session.id, remoteHost(session.hostId))) },
     { label: session.pinned ? t("common.detach") : t("common.pin"), run: () => void onPin(session), pressed: session.pinned === true },
-    ...(!session.archived ? [{ label: t("common.handover_progress"), run: () => setHandoverOpen(true) }] : []),
+    ...(!session.archived ? [{ label: t("common.handover_progress"), run: () => onDialog("handover", session) }] : []),
     // EPIC-P117 T117.15: „Hier weiterarbeiten…“ nur an einer ruhigen Session — ob sie führt, entscheidet der Hub (ADR-0155 §4).
-    ...(!session.archived && quiet ? [{ label: tOverview("overview.continue_here"), run: () => setLeadOpen(true) }] : []),
+    ...(!session.archived && quiet ? [{ label: tOverview("overview.continue_here"), run: () => onDialog("lead", session) }] : []),
     { label: session.archived ? t("common.unarchive") : t("common.archive_btn"), run: () => void onArchive(session) },
     ...(session.archived ? [{ label: t("common.delete"), run: () => onDelete(session), danger: true }] : []),
   ];
@@ -234,24 +236,6 @@ export function SessionRow({
           </span>
         </div>
       </div>
-      {handoverOpen &&
-        overviewFrame.shell.renderHandover({
-          session,
-          onClose: () => setHandoverOpen(false),
-          onHandedOver: (created) => {
-            setHandoverOpen(false);
-            onOpen(created);
-          },
-        })}
-      {leadOpen &&
-        overviewFrame.shell.renderLeadHandover({
-          session,
-          onClose: () => setLeadOpen(false),
-          onMoved: (targetId) => {
-            setLeadOpen(false);
-            location.hash = hashes.session(targetId, remoteHost(session.hostId));
-          },
-        })}
     </div>
   );
 }

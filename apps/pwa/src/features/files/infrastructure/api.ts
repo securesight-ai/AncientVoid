@@ -23,7 +23,7 @@ export function createFilesApiFor(http: Http): (hostId: string | null | undefine
 function createClient({ api, apiResponse }: Http, P: (path: string) => string): FilesApi {
   const at = (path: string) => `path=${encodeURIComponent(path)}`;
   return {
-    codeTree: (target, path, offset = 0, ignored = false) => api<TreeListing>(P(`/api/code/tree?${target}&${at(path)}&offset=${offset}${ignored ? "&ignored=1" : ""}`)),
+    codeTree: (target, path, offset = 0, ignored = false, init) => api<TreeListing>(P(`/api/code/tree?${target}&${at(path)}&offset=${offset}${ignored ? "&ignored=1" : ""}`), init),
     codeMeta: (target, path) => api<FileMeta>(P(`/api/code/meta?${target}&${at(path)}`)),
     codeRange: (target, path, opts) =>
       api<FileRange>(P(`/api/code/range?${target}&${at(path)}&offset=${opts.offset}${opts.length ? `&length=${opts.length}` : ""}&rev=${opts.rev}&as=${opts.as}${opts.encoding ? `&encoding=${opts.encoding}` : ""}`)),

@@ -181,12 +181,12 @@ test.describe("Claude im Browser (T7.8, AI-P5-3)", () => {
   test("BUG-0316: Claude zeigt die Verdichtung und danach die neu gemessene Füllung", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "claude", prompt: "VERDICHTEN" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Details");
     // BUG-0346 (vormals BUG-0342): Start und Ende der Verdichtung stehen als EINE Fußnote am Zugende.
     await expect(app.locator(".tail-scroll .turn-kontext")).toContainText("Kontext verdichtet");
     await sessionTab(app, "Bericht");
     await expect(app.locator(".turn-kontext")).toHaveCount(0);
-    await sessionTab(app, "Chat");
+    await sessionTab(app, "Details");
     await expect(app.locator(".tail-scroll .event.assistant")).toContainText("Der Kontext ist fast voll.");
     await expect(app.locator(".turn-kontext")).toContainText("Kontext verdichtet");
     // Weder die Messung von vorher (94 %) noch die Zugsumme (400 %) gelten weiter.
@@ -230,7 +230,7 @@ test.describe("Claude im Browser (T7.8, AI-P5-3)", () => {
   test("OMP-Compaction bleibt im Chat sichtbar und der Kontext erholt sich mit der nächsten Messung", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "acp", prompt: "OMP_KOMPAKT" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Details");
     await expect(app.locator(".tail-scroll .turn-kontext")).toContainText("Kontext verdichtet");
     await expect(app.locator(".run-strip")).not.toContainText("Kontext 94 %");
     await app.getByPlaceholder("Antworten…").fill("NATIVER_KONTEXT");
@@ -391,7 +391,7 @@ test.describe("ACP-Harness (T7.2)", () => {
   test("ein ACP-Agent fragt vor dem Tool, „Erlauben“ gibt genau diesen Aufruf frei", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "acp", prompt: "Bitte WERKZEUG" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Details");
     const card = app.locator(".session-approvals .approval-card");
     await expect(card.locator(".tool-input")).toHaveText("echo hallo-acp");
     await expect(app.locator(".topbar .status")).toHaveAttribute("data-status", "waiting_approval");
@@ -544,7 +544,7 @@ test.describe("Lange Antworten im Chat (BUG-0068)", () => {
     const id = await hub.createSession({ adapter: "pi", prompt: "Bitte LANG" });
     await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant" && e.payload.truncated === true), "offloaded answer");
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Details");
     const answer = app.locator(".event.assistant").last();
     await expect(answer.locator(".summary")).toContainText("ENDE-DER-ANTWORT");
     await expect(answer.locator(".full-text-note")).toHaveCount(0);
@@ -555,7 +555,7 @@ test.describe("Markdown im Chat (BUG-0067)", () => {
   test("Antworten erscheinen formatiert, HTML und javascript-Links bleiben Text", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "pi", prompt: "Bitte MARKDOWN" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Details");
     const answer = app.locator(".event.assistant").last().locator(".markdown");
     await expect(answer.getByRole("heading", { name: "Stand" })).toBeVisible();
     await expect(answer.locator("li strong")).toHaveText("Fix:");
