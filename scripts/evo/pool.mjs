@@ -8,7 +8,9 @@ export function plan(available, resident, running, needed, pressure) {
   // Host PSI also includes unrelated kernel work. Keep an extra 16 GiB
   // under sustained stalls even when MemAvailable counts mapped files.
   const reserve = Number(full[1]) >= 10 && Number(full[2]) >= 10 ? 32 : 16;
-  let budget = Math.min(needed === 60 ? 60 : 44, available + resident - reserve);
+  // Gesamtpool 96 GiB; die Planwerte je Modell sind die Messungen vom
+  // 23.12.2026 (docs/messlauf/2026-12-23-evo-modellvergleich-spezial-engines.md).
+  let budget = Math.min(96, available + resident - reserve);
   for (const worker of running) budget -= worker.limit;
   const victims = [];
   for (const worker of running) {

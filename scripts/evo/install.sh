@@ -10,21 +10,17 @@ if [[ -e "$oc" || -e "$pi" ]]; then
   echo "Vorhandene Provider-Dateien prüfen. Keine Dateien überschrieben." >&2
   exit 1
 fi
-# Refuse to advertise missing weights or a changed Muse revision.
+# Refuse to advertise missing Loom model cards, dead weight links or a
+# missing engine binary (Beschluss 23.12.2026: spezielle Engines nur).
 node --input-type=module -e '
   import {models} from "./catalog.mjs";
-  for(const {path,sha256} of models.values())
-    console.log((sha256 ?? "-")+" "+path);
+  for (const m of models.values()) console.log(m.dir);
 ' | av-zugang ssh evo '
   set -e
-  while read -r digest path; do
-    test -s "$path" || { echo "Gewichte fehlen: $path" >&2; exit 1; }
-    if [[ "$path" == *-00001-of-00002.gguf ]]; then
-      test -s "${path%-00001-of-00002.gguf}-00002-of-00002.gguf" || { echo "Zweiter Teil fehlt: $path" >&2; exit 1; }
-    fi
-    if test "$digest" != "-"; then
-      echo "$digest  $path" | sha256sum -c -
-    fi
+  test -x "$HOME/.local/bin/loom-serve" || { echo "loom-serve fehlt" >&2; exit 1; }
+  while read -r dir; do
+    test -s "$dir/model.json" || { echo "Modelkarte fehlt: $dir" >&2; exit 1; }
+    test -z "$(find "$dir" -xtype l -print -quit)" || { echo "Toter Symlink in $dir" >&2; exit 1; }
   done'
 tar cf - catalog.mjs server.mjs pool.mjs ancientvoid-models.service | av-zugang ssh evo '
   set -e
