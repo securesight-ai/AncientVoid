@@ -13,31 +13,38 @@ import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath, URL } from "node:url";
 import { afterAll, afterEach, beforeAll, expect, test } from "vitest";
+import { models as catalog } from "./catalog.mjs";
 
-// Anstelle von llama-server: either the loader aborts with its own message,
-// or the server answers once the per-worker key is presented.
+// Anstelle von loom-serve: either the loader aborts with its own message,
+// or the server answers with the catalog's model id for the requested dir.
 const standIn = (mode) => `#!${process.execPath}
 import { createServer } from "node:http";
-const arg = (name) => process.argv[process.argv.indexOf(name) + 1];
+import { existsSync, writeFileSync } from "node:fs";
+import { models } from ${JSON.stringify(
+  fileURLToPath(new URL("./catalog.mjs", import.meta.url)),
+)};
+const arg = (name) =>
+  (process.argv.find((a) => a.startsWith(name + "=")) ?? "").slice(name.length + 1);
+const entry = [...models.values()].find((m) => m.dir === arg("--model"));
 console.error("load_tensors: loading model tensors");
 if (${JSON.stringify(mode)} === "abort") {
-  console.error("llama_model_loader: unknown architecture: 'inkling2'");
-  console.error("llama_model_load: error loading model");
+  console.error("error: model load failed for " + arg("--model"));
   process.exit(1);
 }
+let served = false;
 createServer((req, res) => {
-  if (req.headers.authorization !== "Bearer " + process.env.LLAMA_API_KEY)
-    return res.writeHead(401).end();
-  if (req.url === "/v1/models")
-    return res.end(JSON.stringify({ data: [{ id: arg("--alias") }] }));
   let body = "";
   req.on("data", (part) => (body += part));
-  req.on("end", () =>
-    res.end(
-      JSON.stringify({ key: process.env.LLAMA_API_KEY, body: JSON.parse(body) }),
-    ),
-  );
-}).listen(Number(arg("--port")), "127.0.0.1");
+  req.on("end", () => {
+    if (req.url === "/v1/models")
+      return res.end(JSON.stringify({ data: [{ id: entry.servedId }] }));
+    if (${JSON.stringify(mode)} === "routeerror" && !existsSync(process.env.HOME + "/seen")) {
+      writeFileSync(process.env.HOME + "/seen", "");
+      res.writeHead(503, { "content-type": "application/json" });
+      return res.end(JSON.stringify({ error: { message: "model is unavailable; inspect /v1/status", type: "loom_route_error" } }));
+    }    res.end(JSON.stringify({ key: req.headers.authorization ?? null, body: body && JSON.parse(body) }));
+  });
+}).listen(Number(arg("--listen").split(":").pop()), "127.0.0.1");
 `;
 
 let home;
@@ -46,24 +53,19 @@ let server;
 let journal;
 
 async function start(mode) {
-  writeFileSync(join(home, "tools/llama-b13517/llama-server"), standIn(mode), {
-    mode: 0o755,
-  });
+  writeFileSync(join(home, "loom-serve"), standIn(mode), { mode: 0o755 });
   // The previous pool left its socket behind; only the new one may answer.
   rmSync(socket, { force: true });
-  server = spawn(
-    process.execPath,
-    [fileURLToPath(new URL("./server.mjs", import.meta.url))],
-    {
-      env: {
-        ...process.env,
-        HOME: home,
-        PROCFS: join(home, "proc"),
-        RUNTIME_DIRECTORY: join(home, "run"),
-      },
-      stdio: ["ignore", "ignore", "pipe"],
+  server = spawn(process.execPath, [fileURLToPath(new URL("./server.mjs", import.meta.url))], {
+    env: {
+      ...process.env,
+      HOME: home,
+      LOOM_BIN: join(home, "loom-serve"),
+      PROCFS: join(home, "proc"),
+      RUNTIME_DIRECTORY: join(home, "run"),
     },
-  );
+    stdio: ["ignore", "ignore", "pipe"],
+  });
   journal = "";
   server.stderr.on("data", (part) => (journal += part));
   for (let i = 0; !existsSync(socket); i++) {
@@ -72,7 +74,7 @@ async function start(mode) {
   }
 }
 
-function ask(model, path = "/") {
+function ask(model, path = "/", extra = {}) {
   return new Promise((resolve, reject) => {
     const req = request(
       {
@@ -89,14 +91,13 @@ function ask(model, path = "/") {
       },
     );
     req.on("error", reject);
-    req.end(JSON.stringify({ model, messages: [] }));
+    req.end(JSON.stringify({ model, messages: [], ...extra }));
   });
 }
 
 beforeAll(() => {
   home = mkdtempSync(join(tmpdir(), "evo-pool-"));
-  for (const dir of ["tools/llama-b13517", "run", "proc/pressure"])
-    mkdirSync(join(home, dir), { recursive: true });
+  for (const dir of ["run", "proc/pressure"]) mkdirSync(join(home, dir), { recursive: true });
   writeFileSync(join(home, "proc/meminfo"), "MemAvailable: 104857600 kB\n");
   writeFileSync(
     join(home, "proc/pressure/memory"),
@@ -107,11 +108,10 @@ beforeAll(() => {
 
 afterEach(async () => {
   // SIGTERM ends the pool alone. Production leaves the rest to systemd's
-  // KillMode; here the stand-in must go, or it keeps the model's port.
-  const pid = [...(journal ?? "").matchAll(/evo start \S+ pid (\d+)/g)].at(-1)?.[1];
-  if (pid) {
+  // KillMode; here the stand-ins must go, or they keep the models' ports.
+  for (const pid of [...(journal ?? "").matchAll(/evo start \S+ pid (\d+)/g)].map((m) => Number(m[1]))) {
     try {
-      process.kill(Number(pid), "SIGTERM");
+      process.kill(pid, "SIGTERM");
     } catch {
       // an aborted loader is already gone
     }
@@ -125,35 +125,36 @@ afterEach(async () => {
 
 afterAll(() => rmSync(home, { recursive: true, force: true }));
 
-test("Ein gescheiterter Start nennt im Chat und im Journal den Grund von llama.cpp", async () => {
+test("Ein gescheiterter Start nennt im Chat und im Journal den Grund von Loom", async () => {
   await start("abort");
   const answer = await ask("gemma-4-12b");
   expect(answer.status).toBe(503);
-  expect(JSON.parse(answer.text).error.message).toContain(
-    "unknown architecture: 'inkling2'",
-  );
+  expect(JSON.parse(answer.text).error.message).toContain("model load failed");
   expect(journal).toContain(
-    "evo llama gemma-4-12b llama_model_load: error loading model",
+    "evo loom gemma-4-12b error: model load failed",
   );
 });
 
-test("Ein gestartetes Modell antwortet über den Pool nur mit dem Schlüssel seines Workers", async () => {
+test("Der Pool antwortet nur dem Katalogmodell und setzt die gemessene Denkstufe", async () => {
   await start("serve");
-  const answer = await ask("gemma-4-12b");
-  expect(answer.status).toBe(200);
-  const echo = JSON.parse(answer.text);
-  expect(echo.body.model).toBe("gemma-4-12b");
-  expect(echo.key).toMatch(/^[0-9a-f]{8}-[0-9a-f-]{27}$/);
-  expect(journal).toMatch(/evo ready gemma-4-12b/);
+  const echo = JSON.parse((await ask("gemma-4-12b")).text);
+  expect(echo.body.model).toBe(catalog.get("gemma-4-12b").servedId);
+  expect(echo.body.chat_template_kwargs).toEqual({ enable_thinking: false });
+  expect(echo.key).toBeNull();
+  // Der zweite Start liest den Arbeitsspeicher des ersten Workers aus der Procfs.
+  const pid = Number(journal.match(/evo start gemma-4-12b pid (\d+)/)[1]);
+  mkdirSync(join(home, "proc", String(pid)), { recursive: true });
+  writeFileSync(join(home, "proc", String(pid), "status"), "RssAnon:\t524288 kB\n");
+  const muse = JSON.parse((await ask("muse-glimmer-1.5-30b-uncensored", "/", { reasoning_effort: "high" })).text);
+  expect(muse.body.model).toBe(catalog.get("muse-glimmer-1.5-30b-uncensored").servedId);
+  expect(muse.body.reasoning_effort).toBe("low");
 });
 
 test("Ein nicht im Katalog stehendes Modell startet nichts", async () => {
-  await start("abort");
-  const answer = await ask("inkling-2-small");
+  await start("serve");
+  const answer = await ask("ministral-3-14b");
   expect(answer.status).toBe(503);
-  expect(JSON.parse(answer.text).error.message).toContain(
-    "Unbekanntes Evo-Modell",
-  );
+  expect(JSON.parse(answer.text).error.message).toContain("Unbekanntes Evo-Modell");
   expect(journal).not.toContain("evo start");
 });
 
@@ -166,16 +167,28 @@ test("Vorwärmen streamt Loader und Bereitschaft ohne Chat", async () => {
   expect(text).not.toContain("key");
 });
 
+test("Ein Worker ohne Modellroute fliegt aus dem Pool", async () => {
+  await start("routeerror");
+  const first = await ask("inkling-2-mini");
+  expect(first.status).toBe(503);
+  expect(JSON.parse(first.text).error.type).toBe("loom_route_error");
+  await expect.poll(() => journal).toContain("evo stop inkling-2-mini");
+  const second = await ask("inkling-2-mini");
+  expect(JSON.parse(second.text).body.model).toBe(
+    catalog.get("inkling-2-mini").servedId,
+  );
+});
+
 test("Schätzung nutzt den letzten bestätigten Start desselben Modells", async () => {
   await start("serve");
   const model = "gemma-4-12b";
   const first = await ask(model, "/warm");
-  expect(first.text).toContain('"seconds":6');
+  expect(first.text).toContain('"seconds":' + catalog.get(model).seconds);
   const cached = await ask(model, "/warm");
   expect(cached.text).not.toContain("seconds");
   const ms = Number(journal.match(/evo ready gemma-4-12b (\d+) ms/)[1]);
   process.kill(Number(journal.match(/evo start \S+ pid (\d+)/)[1]), "SIGTERM");
-  await expect.poll(async () => (await ask(model, "/warm")).text, { timeout: 10_000 }).toContain(
-    '"seconds":' + Math.ceil(ms / 1000),
-  );
+  await expect
+    .poll(async () => (await ask(model, "/warm")).text, { timeout: 10_000 })
+    .toContain('"seconds":' + Math.ceil(ms / 1000));
 });
