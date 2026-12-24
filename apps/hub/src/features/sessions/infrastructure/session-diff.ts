@@ -9,7 +9,8 @@ import {
   type SessionDiffFile,
   type SessionDiffResult,
 } from "../domain/session-diff.ts";
-import { commitFilePatch, commitFiles, commitsSince, gitHeadSha, realGitDiff } from "./git-diff.ts";
+import { commitDiffs } from "./commit-diffs.ts";
+import { commitFilePatch, commitsSince, gitHeadSha, realGitDiff } from "./git-diff.ts";
 
 // T1.6-4/T1.6-5 → T2.2 (EPIC-P2): shared by the Bericht tab's "Dateien
 // geändert" count and the Diff tab's full patch view — one real git call,
@@ -54,8 +55,10 @@ export async function getSessionDiff(projectPath: string, worktreeBaseSha?: stri
     const commitsTruncated = metas.length > MAX_COMMITS;
     let commits: DiffCommit[] = [];
     const commitPatches: string[] = [];
-    for (const meta of metas.slice(0, MAX_COMMITS)) {
-      const { files, patch, oversize } = await commitFiles(projectPath, meta.sha);
+    const shown = metas.slice(0, MAX_COMMITS);
+    const parts = await commitDiffs(projectPath, shown.map((meta) => meta.sha));
+    for (const [i, meta] of shown.entries()) {
+      const { files, patch, oversize } = parts[i]!;
       commitPatches.push(patch);
       // Ein Teilbefund (zu gross) zaehlt als Abschnitt — er ist die Nachricht, nicht der Ballast.
       if (files.length > 0 || oversize) commits.push({ ...meta, files, ...(oversize ? { oversize } : {}) });
