@@ -1,6 +1,6 @@
 import { t } from "../../../shared/i18n/index.ts";
 import type { SessionAwareApi } from "../application/ports.ts";
-import { usePendingOwn } from "../application/use-queue.ts";
+import { usePendingOwn, type QueueRefresh } from "../application/use-queue.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { pendingOwnRows } from "../domain/pending-own.ts";
 import { tSession } from "../i18n.ts";
@@ -13,8 +13,8 @@ import { tSession } from "../i18n.ts";
  * und lassen es bearbeiten und streichen. Ansicht, nicht Entscheidung — der
  * Hub führt die Reihe (ADR-0085).
  */
-export function PendingOwnChat({ sessionId, api, refreshKey }: { sessionId: string; api: SessionAwareApi; refreshKey: number }) {
-  const { items, error, editing, setEditing, remove, saveEdit } = usePendingOwn(api, sessionId, refreshKey);
+export function PendingOwnChat({ sessionId, api, refresh }: { sessionId: string; api: SessionAwareApi; refresh: QueueRefresh }) {
+  const { items, error, editing, setEditing, remove, saveEdit } = usePendingOwn(api, sessionId, refresh);
   const rows = pendingOwnRows(items);
   if (rows.length === 0) return null;
   return (

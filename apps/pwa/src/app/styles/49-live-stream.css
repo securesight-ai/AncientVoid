@@ -32,6 +32,11 @@
   margin: var(--space-1) 0;
 }
 
+.chat-live-thought {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* Der Cursor zeigt: hier läuft etwas, es ist aber nicht simuliert. */
 .chat-live-caret {
   display: inline-block;

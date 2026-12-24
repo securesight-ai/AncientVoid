@@ -28,6 +28,22 @@ export interface TailConnection {
   close(): void;
 }
 
+/** Lebenszeichen einer stillen Leitung: nach Standby oder Netzwechsel meldet der Browser einen toten
+ * Socket minutenlang nicht. Ohne Nachricht binnen der Frist gilt er als tot. */
+const HEARTBEAT_MS = 25_000;
+const PONG_DEADLINE_MS = 8000;
+/** So lange darf der Aufbau eines Sockets dauern. */
+const OPEN_DEADLINE_MS = 10_000;
+
+const tails = new Set<() => void>();
+
+/** Der Hub ist (wieder) da: Leitungen in der Wartezeit verbinden sofort, offene beweisen, dass sie leben. */
+export function wakeTails(): void {
+  for (const wake of [...tails]) wake();
+}
+
+const isHidden = () => typeof document !== "undefined" && document.visibilityState === "hidden";
+
 /** ADR-0083: transiente Live-Frames — kein Ereignis, nicht persistiert, kein seq des
  * Event-Protokolls. Eine Lücke ist hier ausdrücklich kein Resync-Anlass: der dauerhafte
  * Block holt alles ein. */
@@ -60,6 +76,8 @@ export function connectTail(opts: TailOptions): TailConnection {
   let resyncTimer: ReturnType<typeof setTimeout> | null = null;
   let reconnectTimer: ReturnType<typeof setTimeout> | undefined;
   let ticketRequest: AbortController | undefined;
+  let heartbeat: ReturnType<typeof setInterval> | undefined;
+  let deadline: ReturnType<typeof setTimeout> | undefined;
   const wsBase = opts.url.replace(/^http/, "ws");
   const scope = opts.hostId ? `/api/hosts/${encodeURIComponent(opts.hostId)}` : "/api";
   const path = `${scope}/events/${encodeURIComponent(opts.sessionId)}/tail`;
@@ -67,8 +85,54 @@ export function connectTail(opts: TailOptions): TailConnection {
   const reconnect = () => {
     if (closedByUser) return;
     opts.onState("reconnecting");
-    reconnectTimer = setTimeout(() => void open(), backoffMs);
+    reconnectTimer = setTimeout(() => {
+      reconnectTimer = undefined;
+      void open();
+    }, backoffMs);
     backoffMs = Math.min(backoffMs * 2, 10_000);
+  };
+
+  /** Socket abräumen, ohne auf `onclose` zu warten — auf toter Leitung kommt das erst nach Minuten. */
+  const discard = () => {
+    clearInterval(heartbeat);
+    clearTimeout(deadline);
+    deadline = undefined;
+    if (resyncTimer) clearTimeout(resyncTimer);
+    resyncTimer = null;
+    const old = socket;
+    socket = null;
+    if (!old) return;
+    old.onopen = old.onmessage = old.onclose = null;
+    old.close();
+  };
+  const expectAnswer = (ms: number) => {
+    deadline ??= setTimeout(() => {
+      discard();
+      reconnect();
+    }, ms);
+  };
+  const ping = () => {
+    if (socket?.readyState !== WebSocket.OPEN) return;
+    socket.send(JSON.stringify({ type: "ping" }));
+    expectAnswer(PONG_DEADLINE_MS);
+  };
+  const wake = () => {
+    if (closedByUser || isHidden()) return;
+    backoffMs = 500;
+    if (reconnectTimer !== undefined) {
+      clearTimeout(reconnectTimer);
+      reconnectTimer = undefined;
+      void open();
+    } else ping();
+  };
+  const onVisibility = () => {
+    // Eine Frist, die im Schlaf ablief, wäre kein Beleg: verdeckt wird nicht gewartet.
+    if (isHidden()) {
+      if (socket?.readyState === WebSocket.OPEN) {
+        clearTimeout(deadline);
+        deadline = undefined;
+      }
+    } else wake();
   };
 
   const open = async () => {
@@ -95,6 +159,10 @@ export function connectTail(opts: TailOptions): TailConnection {
       if (closedByUser) return;
       if (typeof ticket !== "string" || !ticket) throw new Error("missing tail ticket");
       socket = new WebSocket(`${wsBase}${path}?ticket=${encodeURIComponent(ticket)}`);
+      expectAnswer(OPEN_DEADLINE_MS);
+      heartbeat = setInterval(() => {
+        if (!isHidden()) ping();
+      }, HEARTBEAT_MS);
     } catch {
       reconnect();
       return;
@@ -109,6 +177,8 @@ export function connectTail(opts: TailOptions): TailConnection {
 
     socket.onmessage = (msg) => {
       if (closedByUser) return;
+      clearTimeout(deadline);
+      deadline = undefined;
       try {
         const data = JSON.parse(String(msg.data)) as
           | { type: "events"; events: NormalizedEvent[]; highWater: number; dropped: boolean; baseline?: boolean }
@@ -159,23 +229,26 @@ export function connectTail(opts: TailOptions): TailConnection {
     };
 
     socket.onclose = () => {
-      if (resyncTimer) clearTimeout(resyncTimer);
-      resyncTimer = null;
-      socket = null;
+      discard();
       reconnect();
     };
   };
 
   opts.onState("connecting");
   void open();
+  tails.add(wake);
+  if (typeof document !== "undefined") document.addEventListener("visibilitychange", onVisibility);
+  if (typeof window !== "undefined") window.addEventListener("online", wake);
 
   return {
     close() {
       closedByUser = true;
+      tails.delete(wake);
+      if (typeof document !== "undefined") document.removeEventListener("visibilitychange", onVisibility);
+      if (typeof window !== "undefined") window.removeEventListener("online", wake);
       ticketRequest?.abort();
       clearTimeout(reconnectTimer);
-      if (resyncTimer) clearTimeout(resyncTimer);
-      socket?.close();
+      discard();
     },
   };
 }

@@ -209,9 +209,11 @@ test.describe("Fehler und Benachrichtigungen (ADR-0015)", () => {
     await expect(app.locator(".notif-item").filter({ hasText: "Zug fertig" })).toHaveCount(2);
   });
 
-  test("Hub weg und wieder da wird gemeldet", async ({ app, hub }) => {
+  test("Hub weg zeigt nur der Verbindungshinweis, die Rückkehr wird gemeldet", async ({ app, hub }) => {
     await hub.kill("SIGKILL");
-    await expect(app.locator(".toast.warning").filter({ hasText: "Hub nicht erreichbar" })).toBeVisible({ timeout: 15_000 });
+    await expect(app.getByTestId("badge-refresh")).toContainText("Getrennt", { timeout: 15_000 });
+    await app.waitForTimeout(6000);
+    await expect(app.locator(".toast")).toHaveCount(0);
     await hub.restart();
     await expect(app.locator(".toast.success").filter({ hasText: "Verbindung zum Hub wieder da" })).toBeVisible({ timeout: 15_000 });
   });
@@ -222,11 +224,18 @@ test.describe("Fehler und Benachrichtigungen (ADR-0015)", () => {
     const cached = { items: [{ id: 1, sessionId: null, level: "info", title: alt, detail: null, kind: "test", createdAt: new Date().toISOString() }], lastId: 1 };
     // Der Service Worker serviert offline die gespeicherte Antwort mit
     // X-AncientVoid-Cached-At als normale 200 — hier nachgebaut.
-    await app.route("**/api/notifications*", (route) =>
-      route.fulfill({ json: cached, headers: { "X-AncientVoid-Cached-At": new Date().toISOString() } }),
-    );
+    // Eine einzelne solche Antwort ist kein Ausfall mehr — deshalb hier alle, und was der Worker
+    // nicht speichert, mit seiner 503.
+    const at = new Date().toISOString();
+    await app.route("**/api/**", async (route) => {
+      const path = new URL(route.request().url()).pathname;
+      if (path === "/api/notifications") return route.fulfill({ json: cached, headers: { "X-AncientVoid-Cached-At": at } });
+      if (!/^\/api\/(fleet(\/hello)?|sessions|adapters)$/.test(path)) return route.fulfill({ status: 503, json: { error: "offline", noCache: true } });
+      const response = await route.fetch();
+      return route.fulfill({ response, headers: { ...response.headers(), "x-ancientvoid-cached-at": at } });
+    });
     await app.goto(`${hub.origin}/#/`);
-    await expect(app.locator(".toast.warning").filter({ hasText: "Hub nicht erreichbar" })).toBeVisible({ timeout: 20_000 });
+    await expect(app.getByTestId("badge-refresh")).toContainText("Getrennt", { timeout: 20_000 });
     await app.getByRole("button", { name: /Benachrichtigungen/ }).click();
     await expect(app.locator(".notif-item").filter({ hasText: alt })).toHaveCount(0);
   });

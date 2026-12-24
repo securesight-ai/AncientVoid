@@ -57,6 +57,6 @@
 
 .beta-hint {
   margin: 0 0 8px;
-  font-size: 0.86em;
+  font-size: var(--text-sm);
   line-height: 1.45;
 }

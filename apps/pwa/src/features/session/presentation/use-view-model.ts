@@ -1,9 +1,2 @@
-import { useSessionTailModel } from "../application/session-tail-model.ts";
-import { useSessionTailDerived } from "./session-tail-derived.ts";
-
-/** Shared destructure of SessionTail model + derived fields for presentation. */
-export function useViewModel() {
-  const m = useSessionTailModel();
-  const d = useSessionTailDerived(m);
-  return { m, d, ...m, ...d };
-}
+/** SessionTail-Modell samt abgeleiteten Feldern (`session-tail-derived.ts`) für die Bausteine der Ansicht. */
+export { useSessionTailModel as useViewModel } from "../application/session-tail-model.ts";

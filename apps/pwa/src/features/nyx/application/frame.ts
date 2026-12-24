@@ -6,12 +6,14 @@ import type {
   NyxClient,
   NyxDetachProps,
   NyxDisplay,
+  NyxHub,
   NyxShell,
   PopoutResult,
   PopoutTarget,
 } from "./ports.ts";
 export type NyxFrame = {
   api: NyxClient;
+  hub: NyxHub;
   shell: NyxShell;
   /** Port: Anzeigezustand — die Regel besitzt session. */
   display: NyxDisplay;

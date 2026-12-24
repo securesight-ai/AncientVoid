@@ -1,9 +1,10 @@
 import type { SessionEvent } from "./session-event.ts";
 import type { ArtifactRef } from "@ancientvoid/contracts";
 import { isEmptyThinking, showInChat, toolIdOf } from "./event-filter.ts";
+import { istKontextMeldung, kontextNotiz } from "./kontext-note.ts";
 import { describe, settle, type Step, type Work } from "./steps.ts";
 
-export { currentStep, inputOf, stepsOf, toolName, workSummary } from "./steps.ts";
+export { activityOf, currentStep, inputOf, isQuestionStep, stepsOf, toolName, workSummary } from "./steps.ts";
 export type { Step, Work } from "./steps.ts";
 
 /**
@@ -12,6 +13,7 @@ export type { Step, Work } from "./steps.ts";
  *
  * - Text des Agenten **vor** dem ersten Schritt und **nach** dem letzten steht offen im Chat; Text
  *   zwischen Schritten gehört zur Arbeit und faltet mit ihr.
+ * - Denken steht nie offen: es ist immer eine Notiz der Arbeit, auch ohne Schritt und nach dem letzten.
  * - Systemereignisse erscheinen nicht (wie bisher: `showInChat`); sie bleiben vollständig im Verlauf.
  * - Unbekannte Ereignistypen werden gezählt und als eine Zeile gezeigt (fail loud), nie verschluckt.
  * - Nichts hier ist Zustand: auf/zu entscheidet die Ansicht (Gerätezustand, K7).
@@ -47,6 +49,17 @@ interface KontextItem {
   text: string;
 }
 
+/** Rückfrage des Agenten als Werkzeugaufruf (AskUserQuestion u. a.) — im Überblick eine eigene, nie gefaltete Zeile. */
+export interface QuestionItem {
+  kind: "question";
+  key: string;
+  seq: number;
+  ts: string;
+  texts: string[];
+  /** Kurzform der Antwort; leer, solange keine da ist. */
+  answer: string;
+}
+
 /**
  * EPIC-P117 (ADR-0155 §2): die Einmalwahl eines Zugs, wie der Hub sie gemeldet hat — die Kennzeichnung
  * am eigenen Prompt. „angewendet“ steht erst mit dem Echo `session.steer.model`: eine Wahl ist kein
@@ -71,13 +84,14 @@ export type ChatItem =
   | Work
   | ArtifactsItem
   | KontextItem
+  | QuestionItem
   | { kind: "unknown"; key: string; count: number; firstSeq: number };
 
 /** Zeitstempel eines Chat-Eintrags — für den Tages-Trenner (Sammelzeile ohne Zeit: undefined). */
 export function itemTs(item: ChatItem): string | undefined {
   if (item.kind === "event") return item.event.ts;
   if (item.kind === "work") return item.startTs;
-  if (item.kind === "artifacts") return item.ts;
+  if (item.kind === "artifacts" || item.kind === "question") return item.ts;
   return undefined;
 }
 
@@ -164,57 +178,6 @@ function inChat(e: SessionEvent): boolean {
   return showInChat(e) && !(e.type === "system" && QUIET_SYSTEM.has(e.payload.kind));
 }
 
-/** Messwerte und Verdichtungs-Meldungen: die zeigen, wie voll der Kontext ist — nie ein Ergebnis. */
-const KONTEXT_KINDEN = new Set<string>([
-  "pi.usage",
-  "pi.context",
-  "pi.early_compaction",
-  "pi.compaction_start",
-  "pi.compaction_end",
-  "pi.auto_compaction_start",
-  "pi.auto_compaction_end",
-  "acp.compaction_start",
-  "acp.compaction_end",
-  "claude.compaction_start",
-  "claude.compaction_end",
-  "codex.compaction_start",
-  "codex.compaction_end",
-]);
-
-function istKontextMeldung(e: SessionEvent): boolean {
-  return e.type === "system" && KONTEXT_KINDEN.has(String(e.payload.kind));
-}
-
-const tausender = (v: unknown): string | null =>
-  typeof v === "number" && v > 0 ? `${Math.round(v / 1000)} K` : null;
-
-/** Eine Zeile aus der Meldungsfolge — nur wenn wirklich verdichtet wurde. Reine
- * Messwerte bleiben weg, die stehen schon in der Kontextleiste oben. */
-function kontextNotiz(meldungen: readonly SessionEvent[]): { text: string; seq: number } | null {
-  let verdichtet = false;
-  let fenster: string | null = null;
-  let vorher: string | null = null;
-  let nachher: string | null = null;
-  let knick = false;
-  let seq = 0;
-  for (const e of meldungen) {
-    const p = e.payload as { kind?: unknown; contextInputTokens?: unknown; contextWindowTokens?: unknown };
-    seq = e.seq;
-    if (String(p.kind ?? "").includes("compaction")) verdichtet = true;
-    if (String(p.kind ?? "").endsWith("compaction_start")) knick = true;
-    fenster ??= tausender(p.contextWindowTokens);
-    const wert = tausender(p.contextInputTokens);
-    if (!wert) continue;
-    if (knick) nachher ??= wert;
-    else vorher ??= wert;
-  }
-  if (!verdichtet) return null;
-  const teile = ["Kontext verdichtet"];
-  if (vorher && nachher) teile.push(`${vorher} → ${nachher}`);
-  if (fenster) teile.push(`Fenster ${fenster}`);
-  return { text: teile.join(" · "), seq };
-}
-
 function isTurnStart(e: SessionEvent): boolean {
   const kind = e.payload.kind;
   return e.type === "user" || kind === "session.prompt" || kind === "session.resumed";
@@ -263,9 +226,27 @@ function unknownItem(items: ChatItem[], e: SessionEvent): void {
   else items.push({ kind: "unknown", key: `unknown-${e.seq}`, count: 1, firstSeq: e.seq });
 }
 
-export function turnsOf(events: readonly SessionEvent[], live: boolean, own: OwnTurnChoice | null = null): ChatItem[] {
+/** Offener Text an seiner Stelle: vor den Zeilen, die nach ihm kamen (Fehler, Ergebnisse) — nie vor die Arbeit. */
+function insertInOrder(items: ChatItem[], event: SessionEvent): void {
+  let at = items.length;
+  while (at > 0) {
+    const before = items[at - 1]!;
+    const seq = before.kind === "event" ? before.event.seq : before.kind === "work" ? -1 : before.kind === "unknown" ? before.firstSeq : before.seq;
+    if (seq <= event.seq) break;
+    at -= 1;
+  }
+  items.splice(at, 0, { kind: "event", event });
+}
+
+/**
+ * `tail`: wohin der jüngste Text eines noch laufenden Zugs gehört — als Notiz in die offene Arbeit
+ * („work“, Details) oder offen darunter („open“, Überblick: dort ist die Arbeit nur eine Zeile, und
+ * eine eben fertige Antwort oder Frage verschwände darin bis zum Zugende).
+ */
+export function turnsOf(events: readonly SessionEvent[], live: boolean, own: OwnTurnChoice | null = null, tail: "work" | "open" = "work"): ChatItem[] {
   const items: ChatItem[] = [];
   let work: Work | null = null;
+  let hasStep = false;
   // Agententext nach dem letzten Schritt: Zwischentext, falls noch ein Schritt kommt, sonst Antwort.
   let pending: SessionEvent[] = [];
   const byTool = new Map<string, Step>();
@@ -282,8 +263,23 @@ export function turnsOf(events: readonly SessionEvent[], live: boolean, own: Own
     if (notiz) items.push({ kind: "kontext", key: `kontext-${notiz.seq}`, seq: notiz.seq, text: notiz.text });
   };
 
+  const startWork = (e: SessionEvent): Work => {
+    flushKontext();
+    const started: Work = { kind: "work", key: `work-${e.seq}`, entries: [], running: true, startTs: e.ts, endTs: e.ts };
+    items.push(started);
+    hasStep = false;
+    return started;
+  };
+  const flushAsNotes = (into: Work) => {
+    for (const event of pending) into.entries.push({ kind: "note", event });
+    pending = [];
+  };
+  /** Denken in die Arbeit, Text offen in den Chat. `pending` gibt es nur, solange eine Arbeit besteht. */
   const flushAsAnswer = () => {
-    for (const e of pending) items.push({ kind: "event", event: e });
+    for (const e of pending) {
+      if (e.type === "thinking" && work) work.entries.push({ kind: "note", event: e });
+      else insertInOrder(items, e);
+    }
     pending = [];
     flushKontext();
   };
@@ -343,14 +339,15 @@ export function turnsOf(events: readonly SessionEvent[], live: boolean, own: Own
     if (note && "echo" in note) markTurnModel(items, promptAt, chosen, note.echo);
     else if (note) chosen = note.intent;
     if (e.type === "tool_use" || e.type === "tool_result") {
-      if (!work) {
-        work = { kind: "work", key: `work-${e.seq}`, entries: [], running: true, startTs: e.ts, endTs: e.ts };
-        // Text vor dem ersten Schritt steht offen davor.
-        flushAsAnswer();
-        items.push(work);
-      } else {
-        for (const note of pending) work.entries.push({ kind: "note", event: note });
-        pending = [];
+      work ??= startWork(e);
+      if (hasStep) flushAsNotes(work);
+      else {
+        // Die Arbeit begann mit Denken: Text vor dem ersten Schritt steht offen davor.
+        const before = pending.filter((p) => p.type !== "thinking");
+        pending = pending.filter((p) => p.type === "thinking");
+        flushAsNotes(work);
+        items.splice(items.indexOf(work), 0, ...before.map((event): ChatItem => ({ kind: "event", event })));
+        hasStep = true;
       }
       work.endTs = e.ts;
       const id = toolIdOf(e);
@@ -366,6 +363,7 @@ export function turnsOf(events: readonly SessionEvent[], live: boolean, own: Own
       continue;
     }
     if (isAgentText(e)) {
+      if (e.type === "thinking") work ??= startWork(e);
       if (work) {
         pending.push(e);
         work.endTs = e.ts;
@@ -373,22 +371,12 @@ export function turnsOf(events: readonly SessionEvent[], live: boolean, own: Own
       continue;
     }
     // Fehler und die wenigen Systemzeilen, die der Chat schon heute zeigt, stehen offen.
-    if (e.type === "error" || inChat(e)) {
-      if (work) {
-        for (const note of pending) work.entries.push({ kind: "note", event: note });
-        pending = [];
-      }
-      items.push({ kind: "event", event: e });
-    }
+    // Der wartende Text bleibt offen: ob er Antwort oder Zwischentext ist, entscheidet erst der nächste Schritt.
+    if (e.type === "error" || inChat(e)) items.push({ kind: "event", event: e });
   }
-  // Stromende: läuft die Session noch, bleibt die Arbeit offen und der Text darin.
-  if (work !== null) {
-    const current = work as Work;
-    if (live) {
-      for (const note of pending) current.entries.push({ kind: "note", event: note });
-      pending = [];
-    } else closeTurn(null);
-  }
+  // Stromende: läuft die Session noch, bleibt die Arbeit offen.
+  if (work !== null && !live) closeTurn(null);
+  else if (work !== null && hasStep && tail === "work") flushAsNotes(work);
   flushAsAnswer();
   return items;
 }

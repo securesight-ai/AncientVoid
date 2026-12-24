@@ -6,30 +6,23 @@ import { test, expect, sessionTab } from "../support/fixtures.ts";
  * die vier Reiter und das einzeilige Antwortfeld. Die Zug-Regeln je Adapter prüft turns.test.ts.
  */
 test.describe("Chat in Zügen (EPIC-P43 T43.4)", () => {
-  test("Auge wechselt im Chat zum vollständigen Stream und zurück @desktop", async ({ app, hub }) => {
+  test("„Alles“ zeigt den vollständigen Strom, „Details“ die Züge — ein Tipp auf die Antwort klappt den Zug auf @desktop", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "opencode", prompt: "Lies alles GROSS" });
     await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant"), "Antwort");
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    const eye = app.getByTestId("chat-stream-toggle").first();
-    const fold = app.getByTestId("chat-last-toggle").first();
-    await fold.click();
-    await expect(app.locator(".event.assistant").last()).toHaveAttribute("data-folded", "true");
-    await fold.click();
-    await expect(app.locator(".event.assistant").last()).not.toHaveAttribute("data-folded", "true");
-    await expect(eye).toHaveAttribute("aria-pressed", "false");
-    await eye.click();
-    await expect(eye).toHaveAttribute("aria-pressed", "true");
+    await sessionTab(app, "Verlauf");
     await expect(app.locator(".event.tool_result")).toHaveCount(1);
-    await eye.click();
+    await sessionTab(app, "Details");
     await expect(app.locator(".event.tool_result")).toHaveCount(0);
     await app.locator(".event.assistant .summary").last().click();
     await expect(app.locator(".turn-work .turn-step")).toHaveCount(1);
-    await expect(eye).toHaveAttribute("aria-pressed", "false");
+    await expect(app.getByTestId("chat-level-details").first()).toHaveAttribute("aria-checked", "true");
   });
 
   test("beim nächsten Befehl folgt nur die neueste Ausführung live", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "opencode", prompt: "ZWEI_LIVE_BEFEHLE" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
+    await sessionTab(app, "Details");
     const heads = app.locator(".turn-step-head").filter({ hasText: "Führt aus" });
     await expect(heads.first()).toHaveAttribute("aria-expanded", "true");
     await expect(heads).toHaveCount(2);
@@ -143,6 +136,7 @@ test("Letzter Zug zeigt Leseschritte gemeinsam mit der neuesten Ausführung @des
   const id = await hub.createSession({ adapter: "opencode", prompt: "DENKPFAD" });
   await hub.until(async () => (await hub.sessions()).every((s) => s.status === "idle"), "Zug fertig");
   await app.goto(`${hub.origin}/#/sessions/${id}`);
+  await sessionTab(app, "Details");
   await app.getByRole("button", { name: "Letzten Zug aufklappen" }).click();
   const work = app.locator(".turn-work");
   await expect(work.locator(".turn-step-io")).toHaveCount(2);

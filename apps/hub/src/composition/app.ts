@@ -11,6 +11,7 @@ import { deriveWiring } from "./app-wiring.ts";
 import { registerCoreRoutes } from "./app-routes-core.ts";
 import { registerFeatureRoutes } from "./app-routes-features.ts";
 import { registerStatic } from "./app-static.ts";
+import { registerCompression } from "./app-compression.ts";
 
 
 declare module "fastify" {
@@ -75,6 +76,7 @@ export async function createHubApp(input: HubAppDeps): Promise<FastifyInstance> 
           ...REDACT_LOG_KEYS.map((key) => `*.${key}`),
         ]}}});
   await app.register(fastifyWebsocket);
+  registerCompression(app);
 
   // EPIC-P106 T106.2: Inventar aller Routen, solange sie registriert werden — die Registry (onRoute)
   // muss vor der ersten Route stehen. Nur der Snapshot-Test liest es; kein HTTP darauf.

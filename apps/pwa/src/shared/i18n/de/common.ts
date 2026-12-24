@@ -209,8 +209,6 @@ export const de = {
   "notifications.close": "Meldung schließen",
   "notifications.empty": "noch keine Meldungen",
   "notifications.hub_back": "Verbindung zum Hub wieder da",
-  "notifications.hub_down": "Hub nicht erreichbar",
-  "notifications.hub_down_detail": "Neue Meldungen kommen, sobald er wieder antwortet.",
   "notifications.more_suffix": "weitere Meldungen",
   "notifications.section_done": "Fertig",
   "notifications.section_errors": "Fehler",

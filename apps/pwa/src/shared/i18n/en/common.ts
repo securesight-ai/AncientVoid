@@ -210,8 +210,6 @@ export const en = {
   "notifications.close": "Close message",
   "notifications.empty": "no notifications yet",
   "notifications.hub_back": "Connection to the hub is back",
-  "notifications.hub_down": "Hub unreachable",
-  "notifications.hub_down_detail": "New messages will arrive as soon as it answers again.",
   "notifications.more_suffix": "more notifications",
   "notifications.section_done": "Done",
   "notifications.section_errors": "Errors",

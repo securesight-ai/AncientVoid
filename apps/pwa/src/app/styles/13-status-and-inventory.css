@@ -93,19 +93,41 @@
   z-index: var(--z-base);
   background: var(--bg-elev);
 }
-.chat-stream-toggle {
-  display: grid;
-  place-items: center;
-  flex: 0 0 44px;
-  min-height: 32px;
-  padding: 0;
-  border: none;
+/* Wie viel der Chat zeigt: Überblick · Details · Alles (ChatLevelSwitch.tsx). */
+.chat-level {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 420px;
   border-top: 1px solid var(--bg-chip);
-  background: var(--bg-elev);
+}
+.chat-level button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: var(--target);
+  padding: 0 var(--space-2);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
   color: var(--fg-dim);
+  font: inherit;
+  font-size: var(--text-sm);
+  white-space: nowrap;
   cursor: pointer;
 }
-.chat-stream-toggle[aria-pressed="true"] { color: var(--accent); background: var(--bg-chip); }
+.chat-level button[aria-checked="true"] {
+  border-bottom-color: var(--accent);
+  background: var(--bg-chip);
+  color: var(--fg);
+}
+.chat-level + .dock-toggle {
+  flex: 1 1 44px;
+  width: auto;
+  min-width: 44px;
+}
+@media (forced-colors: active) {
+  .chat-level button[aria-checked="true"] { outline: 2px solid Highlight; outline-offset: -3px; }
+}
 .dock-toggle {
   display: block;
   position: sticky;

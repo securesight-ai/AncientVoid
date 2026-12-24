@@ -3,7 +3,7 @@ import { remoteHost } from "../../../shared/session/host.ts";
 import { type NormalizedEvent } from "../../../shared/session/ws.ts";
 
 import type { RefObject } from "preact";
-import { useEffect, useLayoutEffect } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
 
 import { escapeForRegExp } from "./escape-for-regexp.ts";
 
@@ -11,6 +11,8 @@ import { fitSessionMenu } from "./fit-session-menu.ts";
 
 import { loadOlderEvents } from "./tail-load-older.ts";
 
+import { levelOf, revealAt } from "../domain/chat-level.ts";
+import type { FilterPreset } from "../domain/event-filter.ts";
 import type { SessionTab } from "../domain/session-tab.ts";
 import type { LiveText } from "../domain/live-frames.ts";
 import type { SessionAwareApi } from "./ports.ts";
@@ -29,7 +31,10 @@ export function useTailScrollJump(opts: {
   activeTab: SessionTab;
   setActiveTab: (t: SessionTab) => void;
   liveText: LiveText;
-  filter: string;
+  filter: FilterPreset;
+  showPreset: (preset: FilterPreset) => void;
+  setReveal: (reveal: { seq: number; tick: number }) => void;
+  live: boolean;
   chatEvents: NormalizedEvent[];
   jumpTick: number;
   setJumpTick: (fn: (n: number) => number) => void;
@@ -80,6 +85,22 @@ export function useTailScrollJump(opts: {
     return pick.node;
   };
 
+  /** Der Stand nach dem letzten Zeichnen — `jumpToSeq` wartet zwischendurch auf Seiten und sähe sonst einen alten. */
+  const now = useRef(o);
+  now.current = o;
+  /**
+   * Was beim Wechsel der Stufe zu sehen bleiben soll: das Ende, die Zeile am oberen Rand oder eine
+   * Fundstelle. Ohne ihn griffe beim Wechsel in den Verlauf die alte, dort gemerkte Position.
+   */
+  const placeRef = useRef<"end" | "jump" | { seq: number; offset: number } | null>(null);
+  const keepPlace = () => {
+    const el = o.tailRef.current;
+    if (!el) return;
+    const top = el.getBoundingClientRect().top;
+    const row = o.stickRef.current ? undefined : [...el.querySelectorAll<HTMLElement>("[data-seq]")].find((node) => node.getBoundingClientRect().bottom > top + 1);
+    placeRef.current = row ? { seq: Number(row.getAttribute("data-seq")), offset: row.getBoundingClientRect().top - top } : "end";
+  };
+
   const loadOlder = () =>
     loadOlderEvents({
       api: o.api,
@@ -111,8 +132,18 @@ export function useTailScrollJump(opts: {
       lastFloor = floor;
       await loadOlder();
     }
+    // Nachgeladene Seiten stehen erst nach dem nächsten Zeichnen im Stand.
+    for (let tries = 0; tries < 20 && !now.current.events.some((e) => e.seq === seq); tries++)
+      await new Promise((r) => setTimeout(r, 16));
+    const { chatEvents, filter, live, showPreset } = now.current;
+    const target = revealAt(chatEvents, seq, filter, live);
+    if (target.preset !== filter) {
+      if (levelOf(target.preset) !== levelOf(filter)) placeRef.current = "jump";
+      showPreset(target.preset);
+    }
+    o.setReveal({ seq, tick: Date.now() });
     o.jumpIsHitRef.current = true;
-    o.jumpSeqRef.current = seq;
+    o.jumpSeqRef.current = target.place?.anchor ?? seq;
     o.setJumpTick((n) => n + 1);
     o.jumpHoldRef.current = null;
   };
@@ -142,6 +173,11 @@ export function useTailScrollJump(opts: {
   };
 
   useEffect(() => {
+    const place = placeRef.current;
+    if (place !== null) {
+      o.stickRef.current = place === "end";
+      return;
+    }
     const saved = sessionFrame.device.readTailScroll(o.sessionId, o.activeTab);
     o.stickRef.current = saved === null;
     o.awayRef.current = false;
@@ -172,6 +208,19 @@ export function useTailScrollJump(opts: {
       ro?.disconnect();
     };
   }, [o.activeTab, o.sessionId]);
+
+  useLayoutEffect(() => {
+    const place = placeRef.current;
+    const el = o.tailRef.current;
+    if (!el || place === null || place === "jump") return;
+    const row = place === "end" ? null : resolveSeqNode(place.seq);
+    if (row && place !== "end") el.scrollTop += row.getBoundingClientRect().top - el.getBoundingClientRect().top - place.offset;
+    else el.scrollTop = el.scrollHeight;
+  }, [o.filter]);
+  // Nach dem Reiter-Effekt oben: die Merkstelle gilt für genau einen Wechsel.
+  useEffect(() => {
+    placeRef.current = null;
+  }, [o.filter]);
 
   useLayoutEffect(() => {
     if (o.activeTab !== "chat" && o.activeTab !== "verlauf") return;
@@ -294,5 +343,5 @@ export function useTailScrollJump(opts: {
       ?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
 
-  return { loadOlder, jumpToSeq, jumpTo, seqFromHash, runJump };
+  return { keepPlace, loadOlder, jumpToSeq, jumpTo, seqFromHash, runJump };
 }

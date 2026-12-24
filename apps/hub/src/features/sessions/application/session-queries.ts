@@ -17,7 +17,7 @@ import {
   type UsageQuota,
   type WorkerRunner,
 } from "@ancientvoid/contracts";
-import { createTokenTally, type SessionTokenTotals } from "../domain/token-totals.ts";
+import { createTokenTally, type SessionTokenTotals, type TokenTally } from "../domain/token-totals.ts";
 import type { LiveSession } from "../domain/session-state.ts";
 import type { EventLog, SessionCollaborators, SessionRepository, TurnMesswerte, TurnZusammenfassung } from "./ports.ts";
 import type { Workplace } from "./workspace-ports.ts";
@@ -45,6 +45,9 @@ export class SessionQueries {
   private readonly deps: SessionQueriesDeps;
   /** EPIC-P117 T117.16: size of each text the store offloaded (K5), read once per hub run; null = unreadable. */
   private readonly blobTextSizes = new Map<string, number | null>();
+  /** Zwischenstand der Token-Bilanz je Session; das Journal wächst nur, also reicht der Zuwachs. */
+  private readonly tokenStates = new Map<string, { tally: TokenTally; lastSeq: number }>();
+  private readonly tokenRuns = new Map<string, Promise<SessionTokenTotals & { lastSeq: number }>>();
 
   constructor(deps: SessionQueriesDeps) {
     this.deps = deps;
@@ -95,17 +98,25 @@ export class SessionQueries {
     return this.deps.store.tail(sessionId, afterSeq, limit);
   }
 
-  async tokenTotals(sessionId: string, pageSize = 1000): Promise<SessionTokenTotals & { lastSeq: number }> {
-    const tally = createTokenTally();
-    let after = 0;
-    for (;;) {
-      const page = await this.deps.store.tail(sessionId, after, pageSize);
-      if (page.length === 0) break;
-      tally.add(page);
-      after = page[page.length - 1]!.seq;
-      if (page.length < pageSize) break;
+  /** Die Sitzungsansicht fragt alle 10 s: gezählt wird nur, was seit dem letzten Mal dazukam. */
+  tokenTotals(sessionId: string, batchSize?: number): Promise<SessionTokenTotals & { lastSeq: number }> {
+    const running = this.tokenRuns.get(sessionId);
+    if (running) return running;
+    const run = this.countTokens(sessionId, batchSize).finally(() => this.tokenRuns.delete(sessionId));
+    this.tokenRuns.set(sessionId, run);
+    return run;
+  }
+
+  private async countTokens(sessionId: string, batchSize?: number): Promise<SessionTokenTotals & { lastSeq: number }> {
+    const state = this.tokenStates.get(sessionId) ?? { tally: createTokenTally(), lastSeq: 0 };
+    // Erst ein vollständiger Durchlauf wird gemerkt: nach einem Lesefehler zählt der nächste von vorn.
+    this.tokenStates.delete(sessionId);
+    for await (const batch of this.deps.store.scan(sessionId, state.lastSeq, batchSize)) {
+      state.tally.add(batch);
+      state.lastSeq = Math.max(state.lastSeq, batch[batch.length - 1]!.seq);
     }
-    return { ...tally.result(), lastSeq: after };
+    if (this.get(sessionId)) this.tokenStates.set(sessionId, state);
+    return { ...state.tally.result(), lastSeq: state.lastSeq };
   }
 
   async readBlob(sessionId: string, hash: string): Promise<Buffer> {

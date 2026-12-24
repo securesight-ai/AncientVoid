@@ -257,11 +257,15 @@ describe("local speech-to-text route (T10.2)", () => {
       await once(socket, "open");
       expect(JSON.parse(((await once(socket, "message"))[0] as Buffer).toString())).toEqual({ type: "ready" });
       const frame = Buffer.alloc(8_000, 0);
+      const before = forwardedAudio;
       for (let at = 0; at < 244; at += 1) {
         socket.send(frame);
-        // Eigene Bremse: nicht mehr senden, als der Socket traegt — sonst ist die
-        // Pufferbremse des Hubs der Grund fuer einen Abbruch, nicht die Dauer.
-        while (socket.bufferedAmount > 32_000) await new Promise((resolve) => setTimeout(resolve, 5));
+        // BUG-0440: an dem bremsen, was die Erkennung schon hat. Der Puffer des Clients sagt nichts über den
+        // Ausgang des Hubs; staut der sich, bricht der Hub ab und der Test dreht auf dem toten Socket weiter.
+        while (socket.readyState === WebSocket.OPEN && (at + 1) * frame.length - (forwardedAudio - before) > 32_000) {
+          await new Promise((resolve) => setTimeout(resolve, 5));
+        }
+        if (socket.readyState !== WebSocket.OPEN) break; // die Ablehnung darunter nennt den Grund
       }
       await new Promise((resolve) => setTimeout(resolve, 500));
       socket.send(JSON.stringify({ type: "finish" }));

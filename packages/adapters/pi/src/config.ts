@@ -5,6 +5,9 @@ import type { createPiRpc } from "./rpc.ts";
 export const PiConfig = z.object({
   command: z.string().min(1).default("pi"),
   extraArgs: z.array(z.string()).default([]),
+  /** Sagt pi, dass am anderen Ende ein Mensch liest und Rückfragen erwünscht sind (`ASK_USER_PROMPT`).
+   *  Aus nur für Hubs, auf denen pi unbeaufsichtigt läuft. */
+  askUser: z.boolean().default(true),
   /** Extra environment for every pi process — listing, turns, compaction. ADR-0054/0060
    *  pattern (like ACP): credentials reach the harness without landing in the config. */
   env: z.record(z.string(), z.string()).default({}),
@@ -33,6 +36,18 @@ export const PiConfig = z.object({
   mode: z.enum(["oneshot", "rpc"]).default("oneshot"),
   autoCompactAtPercent: z.union([z.number().int().min(1).max(99), z.literal(false)]).default(70),
 });
+
+/**
+ * pi hat kein Fragewerkzeug, und sein Systemprompt sagt nichts darüber, wer mitliest: Kopflos
+ * gestartet riet das Modell lieber, als zu fragen (Nutzerfund 23.12.2026). Eine Frage ist hier
+ * einfach die letzte Nachricht des Zugs.
+ */
+export const ASK_USER_PROMPT = [
+  "You are talking with a person in a chat. They read your replies and can answer.",
+  "If the request is ambiguous, or a decision is theirs to make (scope, design, anything hard to undo), ask one short, concrete question as your final message and end the turn. Their next message is the answer. Do not guess to avoid asking.",
+  "Find out for yourself what the files or tools can tell you; ask only about what they cannot.",
+  "If the person or the task tells you to work without questions, do that and state your assumptions at the end.",
+].join("\n");
 
 /** ADR-0041: start arguments of an adoption (set by the hub, never by the person). */
 export const PiSessionArgs = z

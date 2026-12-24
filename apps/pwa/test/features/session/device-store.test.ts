@@ -23,6 +23,7 @@ const local = storage();
 const session = storage();
 // Dynamischer Import: der Storage-Stub muss vor dem Modul-Import stehen (ESM hoistet statische Imports).
 const { sessionDeviceStore: device } = await import("../../../src/features/session/infrastructure/device-store.ts");
+const { loadFilter } = await import("../../../src/features/session/infrastructure/event-filter.ts");
 const { setToken } = await import("../../../src/shared/session/token.ts");
 
 const keys = (prefix: string) => [...local.store.keys()].filter((k) => k.startsWith(prefix));
@@ -95,5 +96,13 @@ describe("session device-store (BUG-0405)", () => {
     local.store.set("ancientvoid.status-note.s1", "Notiz");
     setToken("alt");
     expect(keys("ancientvoid.status-note.")).toEqual(["ancientvoid.status-note.s1"]);
+  });
+
+  it("die Chat-Stufe bleibt gespeichert; neue Kacheln öffnen für beide Chat-Stufen den Chat", () => {
+    device.saveChatPreset("details");
+    expect(device.loadChatPreset()).toBe("details");
+    expect(loadFilter()).toBe("lesen");
+    device.saveChatPreset("ueberwachen");
+    expect(loadFilter()).toBe("ueberwachen");
   });
 });

@@ -1,12 +1,15 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { FleetApi, FleetHttpJson, FleetTokens } from "../application/ports.ts";
-import { peerView } from "../domain/peer.ts";
+import { peerView, type FleetPeer } from "../domain/peer.ts";
 import { FLEET_PROTOCOL_VERSION, FLEET_TOKEN_PREFIX, HOST_ID_PATTERN, type FleetHello, type FleetHostView, type SessionRecord } from "@ancientvoid/contracts";
 import { extractToken } from "../../../shared/session/auth.ts";
 
 /** How long the overview waits for each peer. */
 const SYNC_TIMEOUT_MS = 3000;
+
+/** So lange gilt ein festgestellter Ausfall ohne neue Antwort. Danach wartet die Übersicht wieder auf den Partner. */
+const AWAY_VALID_MS = 30_000;
 
 /** Wrong codes per minute before /api/fleet/pair answers 429. */
 const PAIR_ATTEMPTS_PER_MINUTE = 10;
@@ -82,6 +85,75 @@ export function registerFleetRoutes(app: FastifyInstance, deps: { fleet: FleetAp
   // peer is away (AC-P6-3).
   const lastGood = new Map<string, { sessions: SessionRecord[]; syncedAt: string; label?: string }>();
 
+  type PeerView = { host: FleetHostView; sessions: SessionRecord[] };
+
+  const askPeer = async (peer: FleetPeer): Promise<PeerView> => {
+    const cached = lastGood.get(peer.hostId);
+    const away = (state: FleetHostView["state"], detail: string): PeerView => ({
+      host: {
+        hostId: peer.hostId,
+        ...(cached?.label ? { label: cached.label } : {}),
+        self: false,
+        url: peer.url,
+        state: cached && state === "offline" ? "stale" : state,
+        lastSyncAt: cached?.syncedAt ?? null,
+        detail,
+        sessions: cached?.sessions.length ?? 0,
+      },
+      sessions: state === "offline" ? (cached?.sessions ?? []) : [],
+    });
+    try {
+      const [hello, list] = await Promise.all([
+        httpJson<FleetHello>(`${peer.url}/api/fleet/hello`, { timeoutMs: SYNC_TIMEOUT_MS }),
+        httpJson<SessionRecord[]>(`${peer.url}/api/sessions`, { token: peer.token, timeoutMs: SYNC_TIMEOUT_MS }),
+      ]);
+      // 2026-11-21 (kaisgamingdesk): `tailscale serve` answers 502 with an empty
+      // body when the hub behind it is stopped. That is a dead host, not a
+      // protocol mismatch — only a hub that identifies itself may be called
+      // "incompatible", otherwise the fleet page blames the wrong thing.
+      if (hello.status !== 200 || typeof hello.body?.hostId !== "string") {
+        return away("offline", `kein Hub auf ${new URL(peer.url).host} (Antwort ${hello.status})`);
+      }
+      if (hello.body.protocolVersion !== FLEET_PROTOCOL_VERSION) {
+        return away("incompatible", `Protokoll ${String(hello.body.protocolVersion)} statt ${FLEET_PROTOCOL_VERSION}`);
+      }
+      if (list.status === 401 || list.status === 403) return away("unauthorized", "Kopplung auf dem Host widerrufen");
+      if (list.status !== 200 || !Array.isArray(list.body)) return away("offline", `Antwort ${list.status}`);
+      const stamped = list.body.map((s) => ({ ...s, hostId: peer.hostId }));
+      const syncedAt = new Date().toISOString();
+      // 2026-10-26: the remote's OWN name (from its hello), not a URL
+      // guess — peers behind 127.0.0.1 ports would all look alike.
+      const remoteLabel = hello.body?.label;
+      lastGood.set(peer.hostId, { sessions: stamped, syncedAt, ...(remoteLabel ? { label: remoteLabel } : {}) });
+      return { host: { hostId: peer.hostId, ...(remoteLabel ? { label: remoteLabel } : {}), self: false, url: peer.url, state: "reachable" as const, lastSyncAt: syncedAt, detail: null, sessions: stamped.length }, sessions: stamped };
+    } catch (err) {
+      return away("offline", err instanceof Error ? err.message : String(err));
+    }
+  };
+
+  // Ein Partner, der zuletzt nicht antwortete, hält die Übersicht nicht auf: sie zeigt
+  // seinen letzten Stand sofort, die nächste Anfrage an ihn läuft daneben weiter. Ohne das
+  // kostete ein abgeschalteter Rechner jede Abfrage der App die volle Frist.
+  const asking = new Map<string, Promise<PeerView>>();
+  const awayView = new Map<string, { key: string; at: number; view: PeerView }>();
+  const peerState = (peer: FleetPeer): Promise<PeerView> => {
+    // Eine neue Kopplung (andere Adresse oder anderes Token) erbt keinen alten Ausfall.
+    const key = `${peer.hostId} ${peer.url} ${peer.pairedAt}`;
+    let ask = asking.get(key);
+    if (!ask) {
+      ask = askPeer(peer)
+        .then((view) => {
+          if (view.host.state === "offline" || view.host.state === "stale") awayView.set(peer.hostId, { key, at: Date.now(), view });
+          else awayView.delete(peer.hostId);
+          return view;
+        })
+        .finally(() => asking.delete(key));
+      asking.set(key, ask);
+    }
+    const away = awayView.get(peer.hostId);
+    return away?.key === key && Date.now() - away.at < AWAY_VALID_MS ? Promise.resolve(away.view) : ask;
+  };
+
   app.get("/api/fleet", async (req) => {
     const ownRes = await app.inject({ method: "GET", url: "/api/sessions", headers: { authorization: String(req.headers.authorization ?? "") } });
     const own = ownRes.statusCode === 200 ? (ownRes.json() as SessionRecord[]) : [];
@@ -90,51 +162,7 @@ export function registerFleetRoutes(app: FastifyInstance, deps: { fleet: FleetAp
       { hostId: deps.hostId, label: deps.hostLabel, self: true, url: null, state: "reachable", lastSyncAt: now, detail: null, sessions: own.length },
     ];
     const sessions: SessionRecord[] = [...own];
-    const results = await Promise.all(
-      deps.fleet.peers().map(async (peer) => {
-        const cached = lastGood.get(peer.hostId);
-        const away = (state: FleetHostView["state"], detail: string): { host: FleetHostView; sessions: SessionRecord[] } => ({
-          host: {
-            hostId: peer.hostId,
-            ...(cached?.label ? { label: cached.label } : {}),
-            self: false,
-            url: peer.url,
-            state: cached && state === "offline" ? "stale" : state,
-            lastSyncAt: cached?.syncedAt ?? null,
-            detail,
-            sessions: cached?.sessions.length ?? 0,
-          },
-          sessions: state === "offline" ? (cached?.sessions ?? []) : [],
-        });
-        try {
-          const [hello, list] = await Promise.all([
-            httpJson<FleetHello>(`${peer.url}/api/fleet/hello`, { timeoutMs: SYNC_TIMEOUT_MS }),
-            httpJson<SessionRecord[]>(`${peer.url}/api/sessions`, { token: peer.token, timeoutMs: SYNC_TIMEOUT_MS }),
-          ]);
-          // 2026-11-21 (kaisgamingdesk): `tailscale serve` answers 502 with an empty
-          // body when the hub behind it is stopped. That is a dead host, not a
-          // protocol mismatch — only a hub that identifies itself may be called
-          // "incompatible", otherwise the fleet page blames the wrong thing.
-          if (hello.status !== 200 || typeof hello.body?.hostId !== "string") {
-            return away("offline", `kein Hub auf ${new URL(peer.url).host} (Antwort ${hello.status})`);
-          }
-          if (hello.body.protocolVersion !== FLEET_PROTOCOL_VERSION) {
-            return away("incompatible", `Protokoll ${String(hello.body.protocolVersion)} statt ${FLEET_PROTOCOL_VERSION}`);
-          }
-          if (list.status === 401 || list.status === 403) return away("unauthorized", "Kopplung auf dem Host widerrufen");
-          if (list.status !== 200 || !Array.isArray(list.body)) return away("offline", `Antwort ${list.status}`);
-          const stamped = list.body.map((s) => ({ ...s, hostId: peer.hostId }));
-          const syncedAt = new Date().toISOString();
-          // 2026-10-26: the remote's OWN name (from its hello), not a URL
-          // guess — peers behind 127.0.0.1 ports would all look alike.
-          const remoteLabel = hello.body?.label;
-          lastGood.set(peer.hostId, { sessions: stamped, syncedAt, ...(remoteLabel ? { label: remoteLabel } : {}) });
-          return { host: { hostId: peer.hostId, ...(remoteLabel ? { label: remoteLabel } : {}), self: false, url: peer.url, state: "reachable" as const, lastSyncAt: syncedAt, detail: null, sessions: stamped.length }, sessions: stamped };
-        } catch (err) {
-          return away("offline", err instanceof Error ? err.message : String(err));
-        }
-      }),
-    );
+    const results = await Promise.all(deps.fleet.peers().map(peerState));
     for (const r of results) {
       hosts.push(r.host);
       sessions.push(...r.sessions);

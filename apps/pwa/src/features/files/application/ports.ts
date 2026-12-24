@@ -4,7 +4,7 @@ import type { FilesState } from "../domain/files-model.ts";
 
 /** Lesender und prüfender Zugriff auf Dateien eines Hosts. */
 export interface FilesApi {
-  codeTree(target: string, path: string, offset?: number, ignored?: boolean): Promise<TreeListing>;
+  codeTree(target: string, path: string, offset?: number, ignored?: boolean, init?: RequestInit): Promise<TreeListing>;
   codeMeta(target: string, path: string): Promise<FileMeta>;
   codeRange(target: string, path: string, opts: { offset: number; length?: number; rev: string; as: "text" | "bytes"; encoding?: string }): Promise<FileRange>;
   codeLine(target: string, path: string, line: number, rev: string): Promise<{ revision: string; offset: number; line: number }>;

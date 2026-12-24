@@ -3,7 +3,6 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { getToken } from "../../shared/session/token.ts";
 import { learnSelfHostId, remoteHost } from "../../shared/session/host.ts";
 import { hostApi, hubApi, type SessionRecord } from "../api.ts";
-import type { AdapterUsage, FleetHost } from "../api.ts";
 import { parseAppHash, type ToolPageId, TOOL_PAGE_IDS } from "../route.ts";
 import { NyxWindow } from "../../features/nyx/presentation/Nyx.tsx";
 import { SessionTail } from "../../features/session/presentation/SessionTail.tsx";
@@ -15,7 +14,8 @@ import { VaultPane } from "../../features/vault/presentation/VaultPane.tsx";
 import { WiredNyxFab } from "../wire-nyx.ts";
 import { BrowserPanel } from "../../features/browser/presentation/BrowserPanel.tsx";
 import { DevicePanel } from "../../features/devices/presentation/DeviceLayer.tsx";
-import { publishHubStatus } from "../shell/hub-status.ts";
+import { ConnectionBadge } from "../shell/ConnectionBadge.tsx";
+import { NYX_INTEREST, OVERVIEW_INTEREST, SHELL_INTEREST, useHubPoll } from "../hub-poll.ts";
 import { App } from "../App.tsx";
 import { HEARTBEAT_MS, SESSION_VIEW_KINDS, VIEW_LABEL, VIEW_TAB, type SessionViewKind, type WindowTarget } from "./protocol.ts";
 import { rememberWindowGeometry, onWindowMessage, openPopout, postWindowMessage, startWindowHub } from "./windows.ts";
@@ -53,32 +53,6 @@ function targetFromHash(hash: string): WindowTarget | null {
   // EPIC-P115: eine eingebettete App als Fenster — das Ziel deckungsgleich mit der Hash-Route.
   if (route.view === "app") return { kind: "app", appId: route.appId };
   return (TOOL_PAGE_IDS as readonly string[]).includes(route.page) ? { kind: "tool", page: route.page as ToolPageId } : null;
-}
-
-/** Werkzeugseiten lesen ihre Daten aus dem Hub-Status, den im Hauptfenster `App` füllt — hier füllt ihn das Fenster selbst. */
-function useToolData(active: boolean) {
-  useEffect(() => {
-    if (!active) return;
-    let alive = true;
-    const tick = async () => {
-      try {
-        const [fleet, adapters] = await Promise.all([
-          hubApi.fleet().catch(async () => ({ self: "", hosts: [] as FleetHost[], sessions: await hubApi.sessions() })),
-          hubApi.adapters(),
-        ]);
-        const usage = Object.fromEntries(await Promise.all(adapters.map(async (a) => [a.id, await hubApi.adapterUsage(a.id)] as const))) as Record<string, AdapterUsage>;
-        if (alive) publishHubStatus({ connected: true, error: "", lastOkAt: Date.now(), sessions: fleet.sessions, hosts: fleet.hosts, adapters, usage });
-      } catch (err) {
-        if (alive) publishHubStatus({ connected: false, error: err instanceof Error ? err.message : "load failed" });
-      }
-    };
-    void tick();
-    const timer = setInterval(tick, 5000);
-    return () => {
-      alive = false;
-      clearInterval(timer);
-    };
-  }, [active]);
 }
 
 /**
@@ -139,20 +113,8 @@ export function PopoutShell() {
       })
       .catch(() => setError("Diese Session gibt es nicht mehr oder sie ist nicht erreichbar."));
   }, []);
-  useToolData(target?.kind === "tool");
-
-  // Offline: das Fenster sagt es, statt still zu veralten (der Tail verbindet sich selbst neu).
-  const [online, setOnline] = useState(navigator.onLine);
-  useEffect(() => {
-    const on = () => setOnline(true);
-    const off = () => setOnline(false);
-    window.addEventListener("online", on);
-    window.addEventListener("offline", off);
-    return () => {
-      window.removeEventListener("online", on);
-      window.removeEventListener("offline", off);
-    };
-  }, []);
+  // Ohne Hauptfenster füllt das eigene Fenster den Hub-Stand selbst; Adapter braucht nur die Werkzeugseite.
+  useHubPoll(target?.kind === "tool" ? OVERVIEW_INTEREST : target?.kind === "nyx" ? NYX_INTEREST : SHELL_INTEREST, Boolean(target && getToken()));
 
   const giveBack = () => {
     if (target) postWindowMessage({ type: "return", id, target });
@@ -171,7 +133,7 @@ export function PopoutShell() {
           {tApp("windows.back_to_app")}
         </Button>
       </header>
-      {!online && <div class="popout-offline" role="status">{tApp("windows.offline_reconnect")}</div>}
+      <ConnectionBadge />
       {isViewTarget(target) ? (
         // ADR-0068: genau diese Ansicht — keine Reiter, kein Antwortfeld, kein Session-Menü.
         error ? (

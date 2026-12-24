@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -23,6 +23,7 @@ describe("hub route — Token-Bilanz (BUG-0184)", () => {
   let dir: string;
   let app: FastifyInstance;
   let token: string;
+  let events: EventStore;
 
   const adapter: Adapter = {
     id: "zaehler",
@@ -61,11 +62,12 @@ describe("hub route — Token-Bilanz (BUG-0184)", () => {
   beforeAll(async () => {
     dir = await mkdtemp(join(tmpdir(), "ancientvoid-token-totals-"));
     const db = new HubDatabase(":memory:");
+    events = new EventStore(dir);
     const registry = new AdapterRegistry();
     registry.register("zaehler", () => adapter);
     const sessions = createSessionManager({
                                           db: db,
-                                          events: new EventStore(dir),
+                                          events,
                                           adapters: registry,
                                           workers: new ProcessRunner(),
                                           dailyCapUsd: null,
@@ -120,6 +122,33 @@ describe("hub route — Token-Bilanz (BUG-0184)", () => {
     expect(t.usageEvents).toBe(4); // nur diese vier tragen Zahlen, Lifecycle-Ereignisse nicht
     expect(t.estimated).toBe(true);
     expect(t.lastSeq).toBeGreaterThanOrEqual(4);
+  });
+
+  it("zählt lange Historien in einem Durchlauf und danach nur den Zuwachs", async () => {
+    const created = await app.inject({ method: "POST", url: "/api/sessions", headers: { authorization: `Bearer ${token}` }, payload: { adapter: "zaehler", project: dir, prompt: "x" } });
+    const { id } = created.json() as { id: string };
+    const totals = async () => (await get(`/api/sessions/${id}/tokens`)).json() as { generated: number; usageEvents: number; lastSeq: number };
+    await expect.poll(async () => (await totals()).usageEvents).toBe(4);
+
+    // Hoch angesetzte seq: was der Hub noch von sich aus schreibt, liegt darunter und trägt keine Zahlen.
+    const more = (from: number, n: number) =>
+      events.append(id, Array.from({ length: n }, (_, i) => ({
+        seq: from + i, ts: new Date().toISOString(), sessionId: id, type: "system" as const, summary: "usage",
+        payload: { kind: "zaehler.usage", usage: { input: 1, output: 1 } }, blobRef: null, tokensEst: 2,
+      })));
+    const scan = vi.spyOn(events, "scan");
+    const tail = vi.spyOn(events, "tail");
+    await more(10_000, 3500);
+    const [a, b] = await Promise.all([totals(), totals()]);
+    expect(a).toMatchObject({ generated: 600 + 3500, usageEvents: 4 + 3500, lastSeq: 13_499 });
+    expect(b).toEqual(a);
+    expect(scan).toHaveBeenCalledTimes(1); // zwei gleichzeitige Abfragen, ein Lauf
+    expect(tail).not.toHaveBeenCalled();
+
+    await more(13_500, 5);
+    expect(await totals()).toMatchObject({ generated: 600 + 3505, usageEvents: 4 + 3505, lastSeq: 13_504 });
+    expect(scan.mock.calls[1]?.[1]).toBe(13_499); // gelesen wird ab dem gemerkten Stand
+    vi.restoreAllMocks();
   });
 
   it("unbekannte Session ist ein 404, nicht eine Null-Bilanz", async () => {

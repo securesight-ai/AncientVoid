@@ -1,6 +1,6 @@
 /** T112.102b: Gerätezustand der Session-Fläche (localStorage/sessionStorage) hinter einem Port. */
 import type { LocalDraft, ReviewOutboxEntry, SessionDeviceStore } from "../application/ports.ts";
-import { loadFilter, saveFilter } from "./event-filter.ts";
+import { loadChatPreset, saveChatPreset } from "./event-filter.ts";
 import { preselectProject, preselectPrompt } from "./new-session-prefill.ts";
 import { takeHandOver } from "./hand-over.ts";
 import { getSeen, markSeen } from "./seen.ts";
@@ -39,8 +39,8 @@ export const sessionDeviceStore: SessionDeviceStore = {
     else localStorage.setItem(key, JSON.stringify(d));
   },
   removeDraft: (key) => localStorage.removeItem(key),
-  loadFilter,
-  saveFilter,
+  loadChatPreset,
+  saveChatPreset,
   readTailScroll,
   writeTailScroll,
   loadQueueDelivery: () => (typeof localStorage !== "undefined" && localStorage.getItem(QUEUE_DELIVERY) === "now" ? "now" : "queue"),

@@ -39,7 +39,7 @@ describe("providerübergreifende Schritte", () => {
 
   it("verliert ausgelagertes Denken nicht vor dem Nachladen", () => {
     const thought = { ...ev("thinking", { truncated: true, bytes: 8000 }, "Langer Gedankengang"), blobRef: "sha256:abc" };
-    expect(shown(turnsOf([thought], false))).toEqual([thought.seq]);
+    expect(works(turnsOf([thought], false))[0]?.entries).toEqual([{ kind: "note", event: thought }]);
   });
 });
 
@@ -96,9 +96,12 @@ describe("EPIC-P43 T43.4: Züge aus den aufgezeichneten Strömen aller Adapter",
     }
   });
 
-  it("pi: Denken zwischen den Schritten faltet mit der Arbeit, Denken davor steht offen", () => {
-    const items = turnsOf(fixture("pi-tool-use"), false);
-    expect(items.map((i) => (i.kind === "event" ? i.event.type : i.kind))).toEqual(["user", "thinking", "work", "thinking", "assistant"]);
+  it("pi: Denken vor, zwischen und nach den Schritten faltet mit der Arbeit — keines steht offen", () => {
+    const events = fixture("pi-tool-use");
+    const items = turnsOf(events, false);
+    expect(items.map((i) => (i.kind === "event" ? i.event.type : i.kind))).toEqual(["user", "work", "assistant"]);
+    const notes = works(items)[0]!.entries.flatMap((e) => (e.kind === "note" ? [e.event.seq] : []));
+    expect(notes).toEqual(events.filter((e) => e.type === "thinking").map((e) => e.seq));
   });
 });
 

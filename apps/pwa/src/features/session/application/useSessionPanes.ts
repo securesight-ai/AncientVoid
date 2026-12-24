@@ -5,7 +5,8 @@ import { type SessionDiffResult } from "../domain/diff-dto.ts";
 import { useEffect, useState } from "preact/hooks";
 
 import type { SessionTab } from "../domain/session-tab.ts";
-import { type FilterPreset } from "../domain/event-filter.ts";
+import { tabForLevel } from "../domain/chat-level.ts";
+import { useChatLevel } from "./use-chat-level.ts";
 
 import { SHORT_VIEWPORT_PX, READING_TABS } from "./tail-constants.ts";
 import { tastaturLaeuft } from "../../../shared/session/tastatur-schutz.ts";
@@ -26,8 +27,6 @@ export function useSessionPanes(opts: {
   initialCode?: { path: string; line: number | null };
   initialTab?: "graph" | "git" | "datei" | "forge";
   initialFile?: string | null;
-  lastVerlaufFilterRef: { current: Exclude<FilterPreset, "lesen"> };
-  setFilter: (f: FilterPreset) => void;
   status: string;
   activeRef: { current: boolean };
   setUsage: (u: import("../domain/hub-dto.ts").AdapterUsage | null) => void;
@@ -43,8 +42,6 @@ export function useSessionPanes(opts: {
     initialCode,
     initialTab,
     initialFile,
-    lastVerlaufFilterRef,
-    setFilter,
     status,
     activeRef,
     setUsage,
@@ -71,7 +68,8 @@ export function useSessionPanes(opts: {
     setControlsHidden(compactTile);
   }, [compactTile]);
 
-  const [activeTab, setActiveTab] = useState<SessionTab>(
+  const level = useChatLevel();
+  const [tab, setActiveTab] = useState<SessionTab>(
     () =>
       workspaceTab ??
       tile?.only ??
@@ -85,11 +83,9 @@ export function useSessionPanes(opts: {
               ? "forge"
               : initialFile
                 ? "datei"
-                : sessionFrame.device.loadFilter() === "lesen"
-                  ? "chat"
-                  : "verlauf"),
+                : "chat"),
   );
-  const [foldLatest, setFoldLatest] = useState(false);
+  const activeTab = tabForLevel(tab, level.chatLevel);
   const [graphFull, setGraphFull] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
   const [openFile, setOpenFile] = useState<string | null>(initialFile ?? null);
@@ -131,8 +127,6 @@ export function useSessionPanes(opts: {
     )
       return;
     setActiveTab(tab);
-    if (tab === "chat") setFilter("lesen");
-    if (tab === "verlauf") setFilter(lastVerlaufFilterRef.current);
   };
 
   useEffect(() => {
@@ -239,12 +233,16 @@ export function useSessionPanes(opts: {
     hashTick,
     setHashTick,
     controlsHidden,
-    foldLatest, setFoldLatest,
+    ...level,
     controlsFolded,
     toggleControls,
     readingTab,
     showChatTab: () => selectTab("chat"),
-    showVerlaufTab: () => selectTab("verlauf"),
+    /** „im Verlauf ansehen“: dieselbe Fläche in der Stufe „Alles“. */
+    showVerlaufTab: () => {
+      level.setChatLevel("all");
+      setActiveTab("chat");
+    },
     showBerichtTab: () => selectTab("bericht"),
     showDiffTab: () => selectTab("diff"),
     showSucheTab: () => selectTab("suche"),

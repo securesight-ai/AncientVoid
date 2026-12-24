@@ -10,7 +10,16 @@ export interface NotificationsClient {
 
 export interface NotificationsApiPort {
   forHost(hostId: string | null): NotificationsClient;
-  peerHostIds(): Promise<string[]>;
+}
+
+/** Port: der Hub-Stand der Shell. Die Glocke entscheidet nicht selbst, ob der Hub da ist. */
+export interface NotificationsHubPort {
+  connection(): "connected" | "reconnecting" | "disconnected";
+  /** Partner, die gerade antworten — nur sie werden nach Meldungen gefragt. */
+  reachablePeers(): string[];
+  /** Sessions dieses Hubs mit offener Freigabe oder Frage. */
+  pendingSessions(): string[];
+  subscribe(fn: () => void): () => void;
 }
 
 /** Port: gelesen-bis je Host (Gerätespeicher). */
