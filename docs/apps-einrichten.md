@@ -15,32 +15,43 @@ Gerät in Obsidian öffnen (EPIC-P115). Was die Oberfläche kann, steht im
   Gerät).
 - **Einbetten ist eine Freigabe vom Bau der PWA.** Sie steht in der Umgebungsvariable
   `VITE_AV_EMBED_ORIGINS` und lässt sich in den Einstellungen nicht ändern.
+- **Klartext nur zu diesem Rechner.** Eine Adresse mit `http://` gilt nur mit `127.0.0.1`, `localhost`
+  oder `[::1]`. Für alles andere bleibt HTTPS Pflicht, für Weblinks wie für eingebettete Apps. Eine App
+  auf diesem Rechner funktioniert auch nur dort: am Handy zeigt der Rahmen nichts, die Adresse zeigt
+  auf das Handy selbst.
 
 ## Excalidraw hier einbetten
 
-Voraussetzung ist eine selbst betriebene Excalidraw-Instanz über HTTPS, hier
-`https://draw.example.org`.
+Voraussetzung ist eine selbst betriebene Excalidraw-Instanz: über HTTPS, hier `https://draw.example.org`,
+oder auf diesem Rechner, hier `http://127.0.0.1:5020`.
 
 1. PWA mit Freigabe bauen:
    `VITE_AV_EMBED_ORIGINS=https://draw.example.org npm -w @ancientvoid/pwa run build`.
    Mehrere Ursprünge stehen mit Komma getrennt. Jeder muss genau `https://Host[:Port]` sein, ohne
-   Pfad und ohne `/` am Ende; ungültige Einträge werden übersprungen und in den Einstellungen unter
-   „Apps“ gemeldet. `setup.sh` und `scripts/fleet-deploy.sh` bauen die PWA und übernehmen die
-   Variable aus der Umgebung. Release-Artefakte enthalten die PWA ohne Freigabe ([releases.md](releases.md)).
+   Pfad und ohne `/` am Ende, oder `http://` mit `127.0.0.1`, `localhost`, `[::1]`; ungültige Einträge
+   werden übersprungen und in den Einstellungen unter „Apps“ gemeldet. `setup.sh` und
+   `scripts/fleet-deploy.sh` bauen die PWA und übernehmen die Variable aus der Umgebung.
+   Release-Artefakte enthalten die PWA ohne Freigabe ([releases.md](releases.md)).
 2. Dock „Mehr“ → „Einstellungen“ → „Apps“ → „Hinzufügen“. Vorlage „Excalidraw (hier eingebettet)“,
-   als Ziel den Ursprung der Instanz mit `/`: `https://draw.example.org/`. Speichern.
+   als Ziel den Ursprung der Instanz mit `/`: `https://draw.example.org/` oder `http://127.0.0.1:5020/`.
+   Speichern.
 3. Dock „Mehr“ → „Apps“ → Eintrag. Am PC steht in der Leiste der Bereich „Apps“.
 4. Am PC: „In eigenes Fenster öffnen“ im Kopf der Seite. Die Seite bleibt und fragt, wo es
    weitergeht: „Hier weiter, Fenster schließen“ oder „Im Fenster weiter, diese Ansicht schließen“.
 
 Verweigert die Seite den Rahmen, ist „Extern öffnen“ sofort bedienbar. Ist das Ziel nicht freigegeben,
 lädt die Seite nichts. Eingebettet und extern geöffnet hat die App getrennte Browserspeicher: eine
-andere Zeichnung.
+andere Zeichnung. Das gilt nicht, wenn App und AncientVoid auf demselben Rechner und Schema liegen
+(`http://127.0.0.1:5020` in einem Tab mit `http://127.0.0.1:7373`): Dann teilen der eigene Tab der App
+und der Rahmen eine Zeichnung, und das Formular sagt es unter der Adresse.
+
+Eine Schleife-Adresse zeigt immer auf den Rechner, auf dem der Browser läuft: Am Handy oder von
+einem anderen Rechner aus öffnet sie dort nichts.
 
 ## Weblink anlegen
 
 Einstellungen → „Apps“ → „Hinzufügen“, Vorlage „Weblink (öffnet extern)“, eine HTTPS-Adresse ohne
-Zugangsdaten. Die App öffnet erst nach dem Klick in einem neuen Tab. Blockiert der Browser den Tab,
+Zugangsdaten oder eine Adresse auf diesem Rechner (`http://127.0.0.1:Port`). Die App öffnet erst nach dem Klick in einem neuen Tab. Blockiert der Browser den Tab,
 bleibt die Seite offen und nennt die Ursache: Popups für AncientVoid erlauben und erneut versuchen.
 
 ## Notizen in Obsidian öffnen
@@ -84,5 +95,6 @@ Die Übergabe an Obsidian ist nur am Ziel aufgeschrieben, nicht an einem Gerät 
 Automatisch laufen `apps-settings.spec.ts`, `apps-embed.spec.ts`, `apps-window.spec.ts` und
 `apps-obsidian.spec.ts` unter `e2e/specs/`: Formular, Rahmen und externer Weg, das eigene Fenster
 mit blockiertem Popup und gefälschten Fensternachrichten, das Obsidian-Ziel mit Leerzeichen, Umlauten
-und Sonderzeichen. Nicht automatisch geprüft ist, was nur das Gerät kann: das echte Fenster auf dem
+und Sonderzeichen. `apps-target.test.ts` und die Specs prüfen, dass Klartext nur zu `127.0.0.1`,
+`localhost` und `[::1]` gilt. Nicht automatisch geprüft ist, was nur das Gerät kann: das echte Fenster auf dem
 Schreibtisch und die Übergabe an Obsidian — beides steht in P000 (T000.71).

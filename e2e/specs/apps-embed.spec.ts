@@ -1,5 +1,5 @@
 import { expect, test } from "../support/fixtures.ts";
-import { APP_IDS, DRAW_APP, DRAW_ORIGIN, DRAW_PAGE, EVIL_APP, LINK_APP, LINK_ORIGIN, seed, serveTestOrigins } from "../support/apps.ts";
+import { APP_IDS, DRAW_APP, DRAW_ORIGIN, DRAW_PAGE, EVIL_APP, LINK_APP, LINK_ORIGIN, LOCAL_APP, LOCAL_ORIGIN, LOCAL_PAGE, seed, serveTestOrigins } from "../support/apps.ts";
 
 /** EPIC-P115 T115.3: eine App als Seite (`#/apps/<uuid>`). Ursprünge und Einträge: `support/apps.ts`. */
 
@@ -41,6 +41,15 @@ test.describe("App als Seite (EPIC-P115)", () => {
     await expect(frame).toHaveAttribute("sandbox", "allow-scripts allow-same-origin");
     await expect(frame).toHaveAttribute("referrerpolicy", "no-referrer");
     expect(hits[DRAW_ORIGIN]).toBe(1);
+  });
+
+  test("AC-P115-8: eine App auf diesem Rechner mit Klartext läuft im Rahmen", async ({ app, hub }) => {
+    const hits = serveTestOrigins(app);
+    await seed(app, hub.origin, [LOCAL_APP]);
+    await app.goto(`${hub.origin}/#/apps/${APP_IDS.local}`);
+    await expect(app.frameLocator("iframe.app-frame").getByRole("heading", { name: LOCAL_PAGE })).toBeVisible();
+    await expect(app.getByTestId("app-page").locator("iframe.app-frame")).toHaveAttribute("src", `${LOCAL_ORIGIN}/`);
+    expect(hits[LOCAL_ORIGIN]).toBe(1);
   });
 
   test("AC-P115-5: ein nicht freigegebenes Ziel lädt nichts; ein Ziel in der Adresse öffnet keine Seite", async ({ app, hub }) => {
