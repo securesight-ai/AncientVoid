@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { PULL_REQUEST_NOT_MEASURED } from "../../src/sessions/pull-request-state.ts";
 import type { PullRequestState } from "../../src/sessions/pull-request-state.ts";
-import type { SideStatusStory } from "../../src/sessions/side-status.ts";
+import type { SideStatus, SideStatusStory } from "../../src/sessions/side-status.ts";
 import { deriveSessionStand, SessionStand, type SessionStand as Stand } from "../../src/sessions/stand.ts";
 import { WORK_STATE_NOT_MEASURED } from "../../src/sessions/work-state.ts";
 import type { WorkState } from "../../src/sessions/work-state.ts";
@@ -17,16 +17,18 @@ const workdirGone: WorkState = { ...measured, outcome: "workdir-missing", change
 const prNone: PullRequestState = { ...PULL_REQUEST_NOT_MEASURED, outcome: "none", measuredAt: T };
 const prOpen: PullRequestState = { ...prNone, outcome: "open", number: 7, title: "Auftrag", ci: "green" };
 const prMerged: PullRequestState = { ...PULL_REQUEST_NOT_MEASURED, outcome: "merged", number: 12, title: "Alles fertig", measuredAt: T };
-const run: SideStatusStory = { kind: "background", id: "job:1", label: "gate", since: T, next: null, running: false, unknownKind: null };
+/** Ein ruhiges Register: keine laufende und keine beendete Arbeit. */
+const calm: SideStatus = { kinds: [], stories: [], ended: [] };
+const run: SideStatusStory = { kind: "background", id: "job:1", label: "gate", origin: "harness", since: T, next: null, running: false, unknownKind: null };
 const cron: SideStatusStory = { ...run, kind: "cron", id: "automation:1", label: "Nachts", since: null, next: T };
 
 function stand(over: Over = {}): Stand {
-  return deriveSessionStand({ status: "idle", workState: measured, pullRequest: prNone, sideStatus: { kinds: [], stories: [] }, doneAt: null, ...over });
+  return deriveSessionStand({ status: "idle", workState: measured, pullRequest: prNone, sideStatus: calm, doneAt: null, ...over });
 }
 
 const TABLE: readonly [string, Over, Stand["group"], Stand["label"], Stand["source"], string | null][] = [
   ["Rang 1: Freigabe nötig", { status: "waiting_approval" }, "blocked", "approval", "execution", null],
-  ["Rang 1 gewinnt vor allem: Freigabe trotz erledigt und Hintergrundlauf", { status: "waiting_approval", doneAt: T, sideStatus: { kinds: ["background"], stories: [run] } }, "blocked", "approval", "execution", null],
+  ["Rang 1 gewinnt vor allem: Freigabe trotz erledigt und Hintergrundlauf", { status: "waiting_approval", doneAt: T, sideStatus: { ...calm, kinds: ["background"], stories: [run] } }, "blocked", "approval", "execution", null],
   ["Rang 2: Arbeitsordner fehlt", { workState: workdirGone }, "blocked", "workdir-missing", "git", T],
   ["Rang 2 gilt nicht für eine beendete Session", { status: "stopped", workState: workdirGone }, "idle", "unknown", "git", T],
   ["Rang 3: Fehler", { status: "error" }, "blocked", "error", "execution", null],
@@ -34,12 +36,12 @@ const TABLE: readonly [string, Over, Stand["group"], Stand["label"], Stand["sour
   ["Rang 4: Zug läuft", { status: "working" }, "running", "working", "execution", null],
   ["Rang 4: Zug beginnt", { status: "starting" }, "running", "working", "execution", null],
   ["Rang 4: Zug endet", { status: "stopping" }, "running", "working", "execution", null],
-  ["Rang 4: Register nicht leer", { sideStatus: { kinds: ["background"], stories: [run] } }, "running", "working", "background", null],
-  ["Rang 4: ein geplanter Cron-Termin ist keine laufende Arbeit", { sideStatus: { kinds: ["cron"], stories: [cron] } }, "idle", "ready", "none", null],
-  ["Rang 4: ein laufender Cron-Termin ist laufende Arbeit", { sideStatus: { kinds: ["cron"], stories: [{ ...cron, running: true }] } }, "running", "working", "background", null],
+  ["Rang 4: Register nicht leer", { sideStatus: { ...calm, kinds: ["background"], stories: [run] } }, "running", "working", "background", null],
+  ["Rang 4: ein geplanter Cron-Termin ist keine laufende Arbeit", { sideStatus: { ...calm, kinds: ["cron"], stories: [cron] } }, "idle", "ready", "none", null],
+  ["Rang 4: ein laufender Cron-Termin ist laufende Arbeit", { sideStatus: { ...calm, kinds: ["cron"], stories: [{ ...cron, running: true }] } }, "running", "working", "background", null],
   ["Rang 5: erledigt verdrängt PR offen", { doneAt: T, pullRequest: prOpen }, "done", "done", "human", T],
   ["Rang 5: erledigt verdrängt nicht committet", { doneAt: T, workState: { ...measured, changedFiles: 4 } }, "done", "done", "human", T],
-  ["Rang 5: Hintergrundlauf gewinnt vor erledigt", { doneAt: T, sideStatus: { kinds: ["background"], stories: [run] } }, "running", "working", "background", null],
+  ["Rang 5: Hintergrundlauf gewinnt vor erledigt", { doneAt: T, sideStatus: { ...calm, kinds: ["background"], stories: [run] } }, "running", "working", "background", null],
   ["Rang 6: CI rot", { pullRequest: { ...prOpen, ci: "red" } }, "blocked", "ci-red", "forge", T],
   ["Rang 6 verlangt einen offenen PR: rot am gemergten PR ist kein Treffer", { pullRequest: { ...prMerged, ci: "red" } }, "done", "merged", "forge", T],
   ["Rang 7: eigene Commits, kein PR", { workState: { ...measured, ahead: 2 } }, "unfinished", "no-pr", "git", T],
@@ -77,7 +79,7 @@ describe("deriveSessionStand (EPIC-P123 T123.5, ADR-0165)", () => {
   });
 
   it("ändert nichts an seinen Eingaben", () => {
-    const input: Input = { status: "working", workState: measured, pullRequest: prMerged, sideStatus: { kinds: ["background"], stories: [run] }, doneAt: T };
+    const input: Input = { status: "working", workState: measured, pullRequest: prMerged, sideStatus: { ...calm, kinds: ["background"], stories: [run] }, doneAt: T };
     const before = JSON.stringify(input);
     deriveSessionStand(input);
     expect(JSON.stringify(input)).toBe(before);
