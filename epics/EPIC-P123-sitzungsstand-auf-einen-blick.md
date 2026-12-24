@@ -278,7 +278,7 @@ Planungsstand und sind vor dem Edit zu prüfen.
   (secret-gescannt). Die zwei Punkte aus „Ende und Unterbrechung“ mit je
   einem Test klären. T123.6 und T123.7 anhand der Ergebnisse hier schärfen.
   Kein Produktcode.
-- [ ] **T123.2 Arbeitsstand aus Git in der Liste** (K7, K8; AC 1, 2, 11).
+- [x] **T123.2 Arbeitsstand aus Git in der Liste** (K7, K8; AC 1, 2, 11).
   Additiver Vertrag in `packages/contracts/src/sessions/` und das ADR aus
   Regel 2. Der Hub leitet den Arbeitsstand ab aus `checkoutState`,
   `MainSyncMaschine.measure` und der Prüfung des Arbeitsordners;
@@ -288,6 +288,15 @@ Planungsstand und sind vor dem Edit zu prüfen.
   Tests in `apps/hub/test/features/sessions/`: kein Git, losgelöster Kopf,
   Arbeitsordner weg, mehr als fünf geänderte Dateien als Kurzform, 20
   Sessions mit langsamem Fake.
+  [PR #1737](https://github.com/securesight-ai/AncientVoid/pull/1737),
+  [ADR-0160](../docs/adr/0160-sitzungsstand-arbeitsstand-aus-git.md). Gemessen
+  wird nicht über `checkoutState` und `MainSyncMaschine.measure` (erstere
+  braucht eine Checkout-Kennung, letztere liefert nur `clean`), sondern über
+  die neue `WorkStateEngine` mit denselben Git-Aufrufen; `SessionWorkStates`
+  hält den Stand im Speicher, die Liste wartet nie. Die Fälle ohne Git,
+  losgelöster Kopf und fehlender Arbeitsordner liegen bei der Maschine unter
+  `apps/hub/test/features/workspace/`. Die Kurzform „5+“ ist Anzeige und
+  kommt mit T123.5; der Vertrag zählt bis 500 und meldet `changedTruncated`.
 - [ ] **T123.3 PR-Zustand je Sitzungszweig** (K10; AC 3, 4). Ein Leser hinter
   einem Hafen in `apps/hub/src/features/forge/application/ports.ts`, nach den
   vier Regeln von Entscheidung 3. Zum Zustand gehören Titel, Nummer, CI (läuft,
