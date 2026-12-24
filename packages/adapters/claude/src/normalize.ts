@@ -1,3 +1,4 @@
+import { claudeStreamDelta, envelopeShape, isKnownEnvelope } from "./stream-envelope.ts";
 import { providerErrorEvent, type EmittedEvent, type UsageQuota } from "@ancientvoid/contracts";
 
 /**
@@ -183,14 +184,15 @@ export function normalizeClaudeLine(raw: unknown, mainModel?: string): EmittedEv
       // today; we only report the envelope (fail loud, rule 6) and do not
       // unwrap the inner event.
       // ADR-0083: `content_block_*` carries the provider's real deltas — they go to
-      // the live pump (index.ts), not the event store. Anything else in a stream
-      // envelope (message_start/…, usage) is still reported as before (fail loud).
-      if (claudeStreamDelta(line)) return [];
+      // the live pump (index.ts), not the event store. Bekannte Hüllen ohne eigenen Inhalt
+      // (Rahmen, Usage, Werkzeug-Argumente in Teilen) kommen als fertiger Block noch einmal
+      // und füllten sonst das Journal: 87 % einer Session. Jede unbekannte Form bleibt sichtbar.
+      if (claudeStreamDelta(line) || isKnownEnvelope(line)) return [];
       return [
         {
           type: "system",
           summary: "claude: stream envelope (ignoriert, Inhalte kommen als separate Events)",
-          payload: { subtype: "stream_event" },
+          payload: { subtype: "stream_event", ...envelopeShape(line) },
         },
       ];
     default:
@@ -204,43 +206,6 @@ export function normalizeClaudeLine(raw: unknown, mainModel?: string): EmittedEv
         },
       ];
   }
-}
-
-/**
- * ADR-0083: claude's stream-json carries the provider's deltas inside
- * `stream_event` envelopes. Recognising them here (and returning `null` for
- * everything else) keeps the fail-loud envelope report for unknown shapes while
- * the adapter pumps the real text to `ctx.stream`.
- */
-type ClaudeStreamKind = "assistant" | "thinking";
-export interface ClaudeStreamPart {
-  inner: "start" | "delta" | "stop";
-  index: number;
-  stream: ClaudeStreamKind;
-  text: string;
-}
-
-export function claudeStreamDelta(line: Record<string, unknown>): ClaudeStreamPart | null {
-  if (line.type !== "stream_event") return null;
-  const ev = line.event as Record<string, unknown> | undefined;
-  if (!ev || typeof ev.type !== "string") return null;
-  const index = typeof ev.index === "number" ? ev.index : 0;
-  if (ev.type === "content_block_start") {
-    const block = ev.content_block as Record<string, unknown> | undefined;
-    const bt = typeof block?.type === "string" ? block.type : "";
-    if (bt !== "text" && bt !== "thinking") return null; // tool_use & co streamen hier nichts
-    return { inner: "start", index, stream: bt === "thinking" ? "thinking" : "assistant", text: "" };
-  }
-  if (ev.type === "content_block_delta") {
-    const d = ev.delta as Record<string, unknown> | undefined;
-    const dt = typeof d?.type === "string" ? d.type : "";
-    if (dt !== "text_delta" && dt !== "thinking_delta") return null; // input_json_delta: Werkzeug-Argumente
-    const raw = dt === "thinking_delta" ? d!.thinking : d!.text;
-    if (typeof raw !== "string" || raw === "") return null; // unbekannte Form: Hülle bleibt sichtbar
-    return { inner: "delta", index, stream: dt === "thinking_delta" ? "thinking" : "assistant", text: raw };
-  }
-  if (ev.type === "content_block_stop") return { inner: "stop", index, stream: "assistant", text: "" };
-  return null; // message_start / message_delta / message_stop: Usage, kein Text
 }
 
 /** BUG-0316: compaction as `claude -p stream-json` reports it. While it runs the CLI

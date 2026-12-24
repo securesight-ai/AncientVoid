@@ -1,7 +1,8 @@
 import type { AdapterContext, Ack, PromptAttachment, WorkerProcess } from "@ancientvoid/contracts";
 import { promptWithAttachments } from "@ancientvoid/contracts";
 import { createLivePump, type StreamKind } from "@ancientvoid/contracts";
-import { claudeStreamDelta, normalizeClaudeLine } from "./normalize.ts";
+import { normalizeClaudeLine } from "./normalize.ts";
+import { claudeStreamDelta } from "./stream-envelope.ts";
 import { answerDirectControl, usesDirectControl } from "./control-request.ts";
 import { isolatedReviewEvent, isolationVerdict } from "./isolated.ts";
 import { bypassesPermissions } from "./config.ts";
