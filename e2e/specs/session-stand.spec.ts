@@ -129,8 +129,9 @@ test.describe("Sitzungsstand (EPIC-P123 T123.5)", () => {
     const done = await start(hub, hub.alpha, "Erledigt-im-Projekt", "worktree");
     const blocked = await start(hub, hub.alpha, "Blockiert-im-Projekt", "worktree");
     const still = await start(hub, hub.beta, "Still-im-anderen-Projekt");
+    // Die Datei kommt nach dem Start: die Messung kommt mit dem nächsten Intervall (30 s).
     await writeFile(join(hub.dataDir, "worktrees", unfinished, "offen.txt"), "noch nicht committet\n");
-    await measured(hub, unfinished, (r) => r.stand?.label === "uncommitted", "nicht committet gemessen");
+    await measured(hub, unfinished, (r) => r.stand?.label === "uncommitted", "nicht committet gemessen", 50_000);
     await measured(hub, done, (r) => r.stand?.label === "ready", "bereit gemessen");
     await measured(hub, blocked, (r) => r.workState?.outcome === "measured", "erste Messung");
     await measured(hub, still, (r) => r.stand?.label === "ready", "bereit gemessen");
