@@ -309,6 +309,15 @@ Das gehört in `adapters[].config` des Pi-Adapters.
 { "mode": "rpc", "autoCompactAtPercent": 60 }
 ```
 
+## Rückfragen (Pi)
+
+Pi hat kein Fragewerkzeug und weiß ohne Hinweis nicht, dass ein Mensch
+mitliest. Der Adapter hängt deshalb einen kurzen Hinweis an Pis Systemprompt:
+Bei Unklarheit oder einer Entscheidung des Menschen stellt Pi eine Frage als
+letzte Nachricht; was es selbst herausfinden kann, klärt es selbst. Für Hubs,
+auf denen Pi unbeaufsichtigt läuft, schaltet `"askUser": false` in
+`adapters[].config` den Hinweis ab (BUG-0462).
+
 ## Kontextfüllung je Harness
 
 [ADR-0135](adr/0135-kontext-nach-nativer-verdichtung.md) legt fest, welche

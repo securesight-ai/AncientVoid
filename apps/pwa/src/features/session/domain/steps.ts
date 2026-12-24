@@ -149,7 +149,7 @@ const COUNT_WORDS: Partial<Record<StepKind, [string, string]>> = {
 /** Die gefaltete Zeile: „4 Schritte · 2 gelesen · 1 bearbeitet · 1 Fehler · 38 s“. */
 export function workSummary(work: Work): string {
   const steps = stepsOf(work);
-  const parts = [`${steps.length} ${steps.length === 1 ? "Schritt" : "Schritte"}`];
+  const parts = [steps.length === 0 ? "Nachgedacht" : `${steps.length} ${steps.length === 1 ? "Schritt" : "Schritte"}`];
   const counts = new Map<StepKind, number>();
   for (const s of steps) counts.set(s.kind, (counts.get(s.kind) ?? 0) + 1);
   for (const [kind, words] of Object.entries(COUNT_WORDS) as [StepKind, [string, string]][]) {
@@ -176,4 +176,25 @@ export function currentStep(work: Work): Step | null {
   const steps = stepsOf(work);
   for (let i = steps.length - 1; i >= 0; i--) if (steps[i]!.state === "running") return steps[i]!;
   return null;
+}
+
+const QUESTION_TOOL = /^(ask_?user(_?question)?|request_?user_?input|question)$/i;
+
+/** Eine Rückfrage an den Nutzer, die als Werkzeugaufruf kommt. */
+export function isQuestionStep(step: Step): boolean {
+  if (!step.use) return false;
+  const name = toolName(step.use);
+  return QUESTION_TOOL.test(name.split(/\.|__|\//).at(-1) ?? name);
+}
+
+/** Was gerade geschieht — „denkt“ und „antwortet“ ohne Text, sonst der laufende bzw. jüngste Schritt. */
+export type Activity = { kind: "thinking" } | { kind: "answering" } | { kind: "step"; verb: string; target: string };
+
+export function activityOf(work: Work, stream: "thinking" | "answering" | null): Activity {
+  const running = currentStep(work);
+  const last = running ?? stepsOf(work).at(-1);
+  if (!running && stream) return { kind: stream };
+  const lastEntry = work.entries.at(-1);
+  if (!last || (!running && lastEntry?.kind === "note" && lastEntry.event.type === "thinking")) return { kind: "thinking" };
+  return { kind: "step", verb: last.verb, target: last.target };
 }

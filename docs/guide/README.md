@@ -117,10 +117,10 @@ Spec: [vault.spec.ts](../../e2e/specs/vault.spec.ts)
 
 ![Swarm detail with worker cards](assets/swarms-01.png)
 
-`#/swarms`. Plan work as a swarm of agents: a card per running worker, DAG
-dependencies, model allowlist per task, gates and deliveries. Only humans
-start, answer or stop a swarm. Old `#/runs` and `#/teams` links redirect
-here (ADR-0123).
+`#/swarms`. Plan work as a swarm of agents: a card per running worker, DAG dependencies,
+model allowlist per task, gates and deliveries. Only humans start, answer or stop a swarm.
+Old `#/runs` and `#/teams` links redirect here (ADR-0123). **Beta** (owner's decision, 2026-12-23):
+not ready for real work — that day the same model alone was more reliable and used fewer tokens.
 
 Spec: [swarm.spec.ts](../../e2e/specs/swarm.spec.ts)
 

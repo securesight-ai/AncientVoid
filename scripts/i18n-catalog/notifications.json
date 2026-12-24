@@ -182,18 +182,6 @@
    "en": "Connection to the hub is back"
   },
   {
-   "match": "Hub nicht erreichbar",
-   "key": "notifications.hub_down",
-   "de": "Hub nicht erreichbar",
-   "en": "Hub unreachable"
-  },
-  {
-   "match": "Neue Meldungen kommen, sobald er wieder antwortet.",
-   "key": "notifications.hub_down_detail",
-   "de": "Neue Meldungen kommen, sobald er wieder antwortet.",
-   "en": "New messages will arrive as soon as it answers again."
-  },
-  {
    "match": "Aktion fehlgeschlagen",
    "key": "notifications.action_failed",
    "de": "Aktion fehlgeschlagen",

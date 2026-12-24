@@ -16,13 +16,13 @@ async function git(cwd: string, args: string[]): Promise<string | null> {
 
 /** Which checkout a view shows (T7.6 "Worktree-Identität"). */
 export async function workspaceIdentity(root: string, session: { id: string; base: string | null } | null): Promise<WorkspaceIdentity> {
-  const branch = await git(root, ["rev-parse", "--abbrev-ref", "HEAD"]);
+  const [branch, head] = await Promise.all([git(root, ["rev-parse", "--abbrev-ref", "HEAD"]), git(root, ["rev-parse", "HEAD"])]);
   return {
     kind: session ? "session" : "project",
     sessionId: session?.id ?? null,
     root,
     branch: branch && branch !== "HEAD" ? branch : null,
-    head: await git(root, ["rev-parse", "HEAD"]),
+    head,
     base: session?.base ?? null,
   };
 }

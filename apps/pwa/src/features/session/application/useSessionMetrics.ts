@@ -1,6 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { type AdapterUsage } from "../domain/hub-dto.ts";
 import { type RunEstimate, type SessionTokenTotals } from "../domain/session-dto.ts";
+import { startPoll } from "./poll.ts";
 import type { SessionAwareApi } from "./ports.ts";
 
 type Api = SessionAwareApi;
@@ -21,25 +22,10 @@ export function useSessionMetrics(api: Api, sessionId: string, adapter: string, 
 
   useEffect(() => {
     if (status !== "working") return;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
+    return startPoll(async () => Date.now(), setNow, 1000, false);
   }, [status]);
 
-  useEffect(() => {
-    let alive = true;
-    const load = () =>
-      api
-        .adapterUsage(adapter)
-        .then((u) => alive && setQuotaUsage(u))
-        .catch(() => undefined);
-    void load();
-    const timer = setInterval(() => void load(), 15_000);
-    return () => {
-      alive = false;
-      clearInterval(timer);
-      clearInterval(timer);
-    };
-  }, [adapter, api]);
+  useEffect(() => startPoll(() => api.adapterUsage(adapter), setQuotaUsage, 15_000), [adapter, api]);
 
   // T21.3: measured turns of the same adapter/model — fetched when a turn starts, never guessed client-side.
   useEffect(() => {
@@ -72,8 +58,7 @@ export function useSessionMetrics(api: Api, sessionId: string, adapter: string, 
   // Übergang zu idle stünde sie für immer da (BUG-0185).
   useEffect(() => {
     if (status !== "working") return;
-    const timer = setInterval(() => setTokenRefresh((n) => n + 1), 10_000);
-    return () => clearInterval(timer);
+    return startPoll(async () => null, () => setTokenRefresh((n) => n + 1), 10_000, false);
   }, [status]);
 
   return {

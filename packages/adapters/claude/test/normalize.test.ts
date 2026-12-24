@@ -150,7 +150,7 @@ describe("neue Top-Level-Typen der Claude-CLI (BUG-0040)", () => {
     const events = normalizeClaudeLine({ type: "stream_event", event: { type: "content_block_delta" } });
     expect(events).toHaveLength(1);
     expect(events[0]!.summary).toContain("stream envelope");
-    expect(events[0]!.payload).toMatchObject({ subtype: "stream_event" });
+    expect(events[0]!.payload).toMatchObject({ subtype: "stream_event", event: "content_block_delta" });
   });
 });
 

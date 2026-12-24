@@ -62,11 +62,13 @@ export class SessionRecovery {
     if (!limit && !this.host.autoResumeInterrupted()) return;
     const window = limitWindow(events, Date.now());
     if (window.blockedUntil !== undefined) return; // Fenster läuft — still warten, kein Versuch verbraucht
+    const after = events.filter(e => e.seq > interrupt.seq);
     if (limit && !window.known) {
+      // Der Heartbeat fragt minütlich nach: dieselbe Unterbrechung wird einmal gemeldet, nicht jedes Mal.
+      if (after.some(e => e.payload.kind === "session.recovery_blocked")) return;
       await this.host.emit(session, "session.recovery_blocked", { detail: "Der Provider nennt keine Freigabezeit für das Limit — Fenster selbst prüfen und dann weitermachen." });
       return;
     }
-    const after = events.filter(e => e.seq > interrupt.seq);
     if (after.some(e => e.payload.kind === "session.recovery_blocked")) return;
     // ADR-0155 §3: ein technisches Ziel wird nach einem Neustart nie wieder angestoßen — sichtbar gemeldet, nicht still.
     if (onceSession(events)) {

@@ -752,12 +752,6 @@
       "en": "Login rejected"
     },
     {
-      "key": "app.offline_tap",
-      "match": "(offline) — tippen für Neu laden",
-      "de": "(offline) — tippen für Neu laden",
-      "en": "(offline) — tap to reload"
-    },
-    {
       "key": "app.resize_tile_height",
       "match": "Kachelhöhe ändern",
       "de": "Kachelhöhe ändern",
@@ -7585,18 +7579,6 @@
       "en": "Connection to the hub is back"
     },
     {
-      "key": "notifications.hub_down",
-      "match": "Hub nicht erreichbar",
-      "de": "Hub nicht erreichbar",
-      "en": "Hub unreachable"
-    },
-    {
-      "key": "notifications.hub_down_detail",
-      "match": "Neue Meldungen kommen, sobald er wieder antwortet.",
-      "de": "Neue Meldungen kommen, sobald er wieder antwortet.",
-      "en": "New messages will arrive as soon as it answers again."
-    },
-    {
       "key": "notifications.minutes_ago",
       "match": "`vor ${Math.floor(seconds / 60)} min`",
       "de": "vor {n} min",
@@ -9104,9 +9086,59 @@
       }
     },
     {
-      "key": "session.fold_latest",
-      "de": "Letzte Nachricht automatisch einklappen",
-      "en": "Automatically collapse latest message"
+      "key": "session.level_label",
+      "de": "Wie viel der Chat zeigt",
+      "en": "How much the chat shows"
+    },
+    {
+      "key": "session.level_overview",
+      "de": "Überblick",
+      "en": "Overview"
+    },
+    {
+      "key": "session.level_details",
+      "de": "Details",
+      "en": "Details"
+    },
+    {
+      "key": "session.level_all",
+      "de": "Alles",
+      "en": "Everything"
+    },
+    {
+      "key": "session.level_overview_hint",
+      "de": "Nachrichten, Fragen und was gerade geschieht",
+      "en": "Messages, questions and what is happening now"
+    },
+    {
+      "key": "session.level_details_hint",
+      "de": "Mit Schritten, letzte Nachricht offen",
+      "en": "With steps, latest message open"
+    },
+    {
+      "key": "session.level_all_hint",
+      "de": "Der ganze Verlauf, nichts verborgen",
+      "en": "The full history, nothing hidden"
+    },
+    {
+      "key": "session.activity_thinking",
+      "de": "Denkt …",
+      "en": "Thinking …"
+    },
+    {
+      "key": "session.activity_answering",
+      "de": "Schreibt die Antwort …",
+      "en": "Writing the answer …"
+    },
+    {
+      "key": "session.message_unfold",
+      "de": "Ganze Nachricht zeigen",
+      "en": "Show full message"
+    },
+    {
+      "key": "session.message_fold",
+      "de": "Nachricht einklappen",
+      "en": "Collapse message"
     },
     {
       "key": "session.writer_repair",
@@ -10769,11 +10801,6 @@
       "key": "session.show_full_title",
       "de": "Sitzungsdetails anzeigen",
       "en": "Show session details"
-    },
-    {
-      "key": "session.show_stream",
-      "de": "Vollständigen Stream anzeigen",
-      "en": "Show full stream"
     },
     {
       "key": "session.show_window",
@@ -12894,13 +12921,49 @@
       "en": "local"
     },
     {
-      "key": "shell.no_connection",
-      "match": "`keine Verbindung · Stand ${clockText(hub.lastOkAt)}`",
-      "de": "keine Verbindung · Stand {time}",
-      "en": "no connection · as of {time}",
+      "key": "shell.data_as_of",
+      "match": "Daten vom {time}",
+      "de": "Daten vom {time}",
+      "en": "Data from {time}",
       "params": {
-        "clockText(hub.lastOkAt)": "time"
+        "time": "time"
       }
+    },
+    {
+      "key": "shell.disconnected",
+      "match": "Getrennt",
+      "de": "Getrennt",
+      "en": "Disconnected"
+    },
+    {
+      "key": "shell.disconnected_short",
+      "match": "Getrennt",
+      "de": "Getrennt",
+      "en": "Offline"
+    },
+    {
+      "key": "shell.no_data_yet",
+      "match": "Noch keine Daten geladen",
+      "de": "Noch keine Daten geladen",
+      "en": "No data loaded yet"
+    },
+    {
+      "key": "shell.reconnect",
+      "match": "Neu verbinden",
+      "de": "Neu verbinden",
+      "en": "Reconnect"
+    },
+    {
+      "key": "shell.reconnect_now",
+      "match": "Verbindung zum Hub jetzt neu aufbauen",
+      "de": "Verbindung zum Hub jetzt neu aufbauen",
+      "en": "Reconnect to the hub now"
+    },
+    {
+      "key": "shell.reconnecting",
+      "match": "Verbinde neu …",
+      "de": "Verbinde neu …",
+      "en": "Reconnecting …"
     },
     {
       "key": "shell.own_windows",
@@ -15860,12 +15923,6 @@
       "en": "Not signed in — please sign in in the main window and reload this window."
     },
     {
-      "key": "windows.offline_reconnect",
-      "match": "Offline — dieses Fenster zeigt den letzten Stand und verbindet sich neu, sobald das Netz wieder da ist.",
-      "de": "Offline — dieses Fenster zeigt den letzten Stand und verbindet sich neu, sobald das Netz wieder da ist.",
-      "en": "Offline — this window shows the last state and reconnects as soon as the network is back."
-    },
-    {
       "key": "windows.open",
       "match": "öffnen",
       "de": "öffnen",
@@ -15982,6 +16039,16 @@
       "key": "session.side_unknown_kind",
       "de": "unbekannte Art: {kind}",
       "en": "unknown kind: {kind}"
+    },
+    {
+      "key": "session.beta_hint",
+      "de": "Beta: noch nicht abgenommen. Die Funktionen für mehrere Modelle in einer Session sind gebaut und getestet, aber nicht am eigenen Rechner erprobt; ohne Verbindung gibt es bekannte Fehler (BUG-0445, BUG-0446).",
+      "en": "Beta: not accepted yet. The multi-model functions of a session are built and tested, but not tried on your own machine; offline there are known defects (BUG-0445, BUG-0446)."
+    },
+    {
+      "key": "swarm.beta_hint",
+      "de": "Beta: Ein Swarm lohnt sich für kleine Aufgaben bisher nicht. In der Messreihe vom 23.12.2026 war dasselbe Modell allein zuverlässiger und sparsamer als im Swarm.",
+      "en": "Beta: so far a swarm does not pay off for small tasks. In the series of 2026-12-23 the same model alone was more reliable and more frugal than as a swarm."
     }
   ]
 }

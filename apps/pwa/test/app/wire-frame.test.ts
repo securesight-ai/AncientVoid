@@ -281,7 +281,7 @@ describe("P101 T101.11/T101.15 feature frames", () => {
         stop: () => undefined,
       },
     };
-    const approvals = createApprovalsFeature({ api, tts });
+    const approvals = createApprovalsFeature({ api, tts, onPendingChange: () => () => undefined });
     expect(approvals.frame.api).toBe(api);
   });
 });

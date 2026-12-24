@@ -1,5 +1,6 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { type NormalizedEvent } from "../../../shared/session/ws.ts";
+import { endsWithQuestion } from "../domain/message-fold.ts";
 import { visibleEventText } from "../domain/event-text.ts";
 import { Chip } from "../../../shared/ui/index.ts";
 import { tSession } from "../i18n.ts";
@@ -17,7 +18,7 @@ export function lastAssistantQuestion(events: readonly NormalizedEvent[]): strin
     const event = events[i]!;
     if (event.type !== "assistant") continue;
     const text = visibleEventText(event).trimEnd();
-    return text.endsWith("?") ? text : null;
+    return endsWithQuestion(text) ? text : null;
   }
   return null;
 }

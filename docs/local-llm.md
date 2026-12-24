@@ -253,12 +253,17 @@ Anfrage neu.
 Auf dem Hub-Rechner richtet `bash scripts/evo/install.sh` einmalig den
 Pi-Provider, die OpenCode-Ergänzung und zwei systemd-Benutzerdienste ein.
 Voraussetzungen sind ein funktionierendes `av-zugang ssh evo`, Node 22.18+,
-curl, die GGUF-Pfade aus [catalog.mjs](../scripts/evo/catalog.mjs) und
-`~/tools/llama-b13517` auf dem Evo. Vorhandene opencode.jsonc oder
+curl, die Modellordner aus [catalog.mjs](../scripts/evo/catalog.mjs) (je mit
+Loom-Modelkarte `model.json`) und `~/.local/bin/loom-serve` auf dem Evo.
+Seit dem Beschluss vom 23.12.2026 startet der Pool ausschließlich Loom;
+gufo, Halogen und ROCmFPX bleiben Handbetrieb. Ministral 3 14B fiel aus dem
+Katalog (keine unterstützte spezielle Engine). Vorhandene opencode.jsonc oder
 Pi-Erweiterungen gleichen Namens bleiben unangetastet. Dann den Provider
 aus `node scripts/evo/opencode.mjs` in die vorhandene Konfiguration übernehmen.
 
-In der App Pi oder OpenCode wählen und unter Modell nach `av-evo/` suchen.
+In der App Pi, OpenCode oder Hermes wählen und unter Modell nach `av-evo/`
+suchen (Hermes: Provider `av-evo` in `~/.hermes/config.yaml`, Schlüssel
+`AV_EVO_API_KEY` in der Umgebung des Hermes-Prozesses).
 Der Hub hält den Katalog bis zu zehn Minuten vor. In der Session zwischen
 zwei Zügen wechseln. Die Auswahl im Formular, an der Eingabe oder für einen einzelnen Zug startet
 das Laden über `POST /api/inference/evo`. Die Anzeige zeigt den letzten
@@ -278,30 +283,25 @@ Benutzern. Nur auf einem vertrauenswürdigen Hub-Rechner betreiben.
 Der Vermittler überträgt Prompts per SSH zum privaten Unix-Socket.
 Der Evo serialisiert Starts. Die Aufnahme rechnet mit 16 GiB Reserve.
 Bei anhaltendem Speicherdruck (Linux PSI `full` über 10 und 60 Sekunden
-jeweils mindestens 10 %) steigt die Reserve auf 32 GiB. Für Gemma,
-Ministral, Muse, Qwen4 und Inkling 2 Mini gelten Planwerte von 14, 17, 24,
-41 und 22 GiB.
-Der Katalog gilt für Text bei 16.384 Token und einem Slot je Modell.
-Die [Muse-Gewichte](https://huggingface.co/AtomicChat/Muse-Glimmer-1.5-30B-Uncensored-GGUF/tree/9404f0a7cfe2da1b79946fd72bbce2d03fbf6dc0)
-sind Q4_K_M, die [Inkling-2-Mini-Gewichte](https://huggingface.co/unsloth/Inkling-2-Mini-GGUF/tree/8078d149286eec7193795413b9e0643da6d11fa1)
-UD-Q4_K_M von Unsloth. Der Installer prüft beide SHA-256 vor der
-Registrierung. Inkling 2 Mini antwortet erst mit einem Reasoning-Teil; eine
-knappe Ausgabegrenzung lässt die sichtbare Antwort leer. Auf der CPU lud es
-am 19.12. nach 11 s und schrieb 12,7 tok/s bei einer Spitze von 19,5 GiB
-(ein Lauf, die Maschine war nicht in Ruhe).
-Der Pool vergibt zusammen 44 GiB für kleinere Modelle. Eine Ausnahme ist
-`av-evo/nemochonk-nano-95b-a7b` (Preview UD-Q4_K_XL, CPU). Es belegt
-den Pool allein mit 60 GiB Planwert ([Messung mit 54,2 GiB und 49 s](messlauf/2026-12-19-llamacpp-cpu-vulkan-evo.md)).
-Dafür müssen nach dem Entladen freier Worker mindestens 76 GiB verfügbar
-sein, unter anhaltendem Speicherdruck 92 GiB. systemd begrenzt den Dienst
-einschließlich Nebenkosten auf 64 GiB ohne Swap.
+jeweils mindestens 10 %) steigt die Reserve auf 32 GiB. Für Gemma, Muse,
+Qwen4, Inkling 2 Mini und NemoChonk gelten Planwerte von 24, 24, 46, 50
+und 54 GiB bei einem Gesamtbudget von 96 GiB (Messlauf
+[2026-12-23](messlauf/2026-12-23-evo-modellvergleich-spezial-engines.md)).
+Der Katalog gilt für Text bei 32.768 Token (Gemma und Qwen4) bzw. 65.536
+Token (Muse, Inkling, NemoChonk) und einem Slot je Modell.
+Der Installer prüft je Modellordner die Loom-Modelkarte und keine toten
+Symlinks. Das Denken ist pro Modell festgelegt: aus bei Gemma, Qwen4 und
+Inkling 2 Mini, `low` bei Muse und NemoChonk (auf Loom nicht abschaltbar).
+Der Pool startet jede Engine auf dem pinned Device
+`amdgpu://?completion_spin_ns=4294967295` (Beschluss 23.12.2026).
+Der Dienst wird von systemd ohne Swap auf 100 GiB begrenzt.
 Nach fünf Minuten Leerlauf oder bei Platzbedarf enden eigene unbenutzte
 Prozesse. Halogen und ein bereits laufendes passendes Qwen4 auf Port
 8082 liegen außerhalb des Limits. Der Dienst beendet sie nie.
-Ein abgebrochener Download gehört erst nach vollständiger Installation
+Ein unvollständiger Modellordner gehört erst nach vollständiger Installation
 und Speicherprüfung in den Katalog.
 
-Start, Bereitschaft, Stopp und jede Meldung von llama-server stehen im
+Start, Bereitschaft, Stopp und jede Meldung von loom-serve stehen im
 Journal des Dienstes (`av-zugang ssh evo 'journalctl --user -u ancientvoid-models -n 50'`).
 Ein gescheiterter Start zeigt die letzten zwei Meldungen des Ladens im Chat.
 

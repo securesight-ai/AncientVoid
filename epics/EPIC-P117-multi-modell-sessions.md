@@ -291,6 +291,20 @@ Nachtrag 23.12.2026 (Abgleich gegen `main` `62595b931`): Nach der Retro behoben 
 #1444 (Bedeutung der Stufe `^`, Entscheidung der Entwicklerin bzw. des Entwicklers) und der Tracker
 #1342.
 
+Entscheid der Entwicklerin bzw. des Entwicklers vom 23.12.2026: Der Swarm ist für kleine Aufgaben bisher nicht
+sinnvoll einzusetzen — der Befund aus T117.17 wird akzeptiert, nicht als Fehler behandelt. Alle unfertigen
+Funktionen tragen deshalb ein sichtbares Beta-Schild mit Grund, damit niemand mit gesichertem Ergebnis
+rechnet: die Einmalwahl, die Zweitmeinung, „Hier weiterarbeiten“ und der Swarm
+([Funktionsinventar](../docs/funktionsinventar.md), `e2e/specs/beta-kennzeichnung.spec.ts`); die Empfehlung aus
+T117.18 zieht mit ihrem PR nach. Das Schild steht neben Knopf und Überschrift, nie darin — die Specs suchen
+die Knöpfe mit exaktem Namen. Einzige Ausnahme die Einmalwahl: In der Zeile über dem Eingabefeld ist kein
+Platz für ein Schild (EPIC-P119 T119.2), deshalb trägt dort der Tooltip der Wahl den Grund und das Badge der
+gewählten Wahl das Schild.
+
+Nachtrag 24.12.2026 (Entscheid der Entwicklerin bzw. des Entwicklers): Im Chat selbst steht kein Beta-Schild,
+weder an jeder Antwort noch an der Einmalwahl. Schild und Grund bleiben im Zweitmeinungs-Dialog, bei „Hier
+weiterarbeiten“ und beim Swarm. Der Absatz oben gilt insoweit nicht mehr.
+
 ### Ak-Matrix
 
 | AC | Stand | Beleg | Bemerkung |

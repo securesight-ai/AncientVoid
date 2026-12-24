@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import { spawn } from "node:child_process";
 import { readFileSync, rmSync } from "node:fs";
@@ -15,6 +14,9 @@ const loadSeconds = new Map();
 const base = (port) => "http://127.0.0.1:" + port;
 // The service reads the real procfs; tests supply their own memory numbers.
 const proc = process.env.PROCFS ?? "/proc";
+const loomBin = process.env.LOOM_BIN ?? process.env.HOME + "/.local/bin/loom-serve";
+// The measured runs from 2026-12-23 pinned every engine to this device line.
+const device = "amdgpu://?completion_spin_ns=4294967295";
 // systemd keeps stderr: this is the only place a start, a stop or a loader
 // error becomes visible.
 const log = (event, id, text) =>
@@ -42,21 +44,6 @@ async function acquire(id, report = () => {}) {
     worker.busy++;
     return worker;
   }
-  // A manually started Qwen owns 8082. Never stop it or start a duplicate.
-  if (id === "qwen4-35b") {
-    const response = await globalThis
-      .fetch(base(8082) + "/v1/models", {
-        signal: globalThis.AbortSignal.timeout(3000),
-      })
-      .catch((e) => {
-        if (e.cause?.code !== "ECONNREFUSED") throw e;
-      });
-    if (response) {
-      if (!(await response.json()).data?.some((m) => m.id === cfg.path))
-        throw Error("Anderes Modell auf 8082");
-      return { url: base(8082), busy: 1 };
-    }
-  }
   const running = [...pool.values()];
   const resident = running.reduce(
     (sum, w) => sum + gib(proc + "/" + w.child.pid + "/status", "RssAnon"),
@@ -79,59 +66,41 @@ async function acquire(id, report = () => {}) {
   }
   if (victims.length) return acquire(id, report);
   report({ seconds: loadSeconds.get(id) ?? cfg.seconds });
-  const dir = process.env.HOME + "/tools/llama-b13517";
-  const key = randomUUID();
   const child = spawn(
-    dir + "/llama-server",
+    loomBin,
     [
-      "-m",
-      cfg.path,
-      "--alias",
-      id,
-      "--host",
-      "127.0.0.1",
-      "--port",
-      String(cfg.port),
-      "--device",
-      "none",
-      "--load-mode",
-      "none",
-      "-c",
-      String(cfg.context),
-      "--no-context-shift",
-      "--no-webui",
-      "--cache-ram",
-      "512",
-      "-np",
-      "1",
-      "--jinja",
-      "--threads",
-      "8",
+      "--model=" + cfg.dir,
+      "--device=" + device,
+      "--listen=127.0.0.1:" + cfg.port,
+      ...(cfg.args ?? []),
     ],
-    {
-      env: { ...process.env, LD_LIBRARY_PATH: dir, LLAMA_API_KEY: key },
-      stdio: ["ignore", "ignore", "pipe"],
-    },
+    { stdio: ["ignore", "pipe", "pipe"] },
   );
-  // Keep what llama.cpp says: the journal gets every line, a failed start
+  // Keep what the engine says: the journal gets every line, a failed start
   // returns the last ones to the chat instead of a bare "failed".
   const lines = [];
-  let rest = "";
-  child.stderr.setEncoding("utf8");
-  child.stderr.on("data", (part) => {
-    rest += part;
-    for (let at = rest.indexOf("\n"); at >= 0; at = rest.indexOf("\n")) {
-      const line = rest.slice(0, at);
-      rest = rest.slice(at + 1);
-      if (/^(load_tensors|llama_model_load|llama_context|[\d.]+ I srv\s+(load_model: loading model|server_run_i: model loaded)|main: (loading|model loaded))/.test(line))
-        report({ line: line.replaceAll(key, "[…]").slice(0, 240) });
-      lines.push(line.replaceAll(key, "[…]"));
+  const rest = new Map();
+  const feed = (pipe, part) => {
+    rest.set(pipe, (rest.get(pipe) ?? "") + part);
+    for (
+      let at = rest.get(pipe).indexOf("\n");
+      at >= 0;
+      at = rest.get(pipe).indexOf("\n")
+    ) {
+      const line = rest.get(pipe).slice(0, at);
+      rest.set(pipe, rest.get(pipe).slice(at + 1));
+      if (/^(load|ready|listen|error|fail|oom)/i.test(line)) report({ line: line.slice(0, 240) });
+      lines.push(line);
       if (lines.length > 12) lines.shift();
-      log("llama", id, line.replaceAll(key, "[…]"));
+      log("loom", id, line);
     }
-  });
+  };
+  child.stdout.setEncoding("utf8");
+  child.stderr.setEncoding("utf8");
+  child.stdout.on("data", (part) => feed("out", part));
+  child.stderr.on("data", (part) => feed("err", part));
   const began = Date.now();
-  worker = { ...cfg, id, url: base(cfg.port), busy: 1, child, key };
+  worker = { ...cfg, id, url: base(cfg.port), busy: 1, child };
   pool.set(id, worker);
   log("start", id, "pid " + child.pid);
   worker.done = once(child, "close")
@@ -142,11 +111,10 @@ async function acquire(id, report = () => {}) {
       await delay(500);
       const r = await globalThis
         .fetch(worker.url + "/v1/models", {
-          headers: { Authorization: "Bearer " + key },
           signal: globalThis.AbortSignal.timeout(1500),
         })
         .catch(() => null);
-      if (r?.ok && (await r.json()).data?.some((m) => m.id === id)) {
+      if (r?.ok && (await r.json()).data?.some((m) => m.id === cfg.servedId)) {
         report = () => {};
         const ms = Date.now() - began;
         loadSeconds.set(id, Math.ceil(ms / 1000));
@@ -160,12 +128,26 @@ async function acquire(id, report = () => {}) {
             id +
             ": " +
             lines.slice(-2).join(" | ").slice(-300)
-        : "Evo: Start fehlgeschlagen für " + id + " ohne Meldung von llama-server",
+        : "Evo: Start fehlgeschlagen für " + id + " ohne Meldung von loom-serve",
     );
   } catch (e) {
     await stop(worker);
     throw e;
   }
+}
+// The pool serves catalog ids; each engine only knows its own model id and its
+// measured thinking setting. Both are pinned here, not in the harnesses.
+function shape(cfg, j) {
+  j.model = cfg.servedId;
+  if (cfg.think === "low") {
+    j.reasoning_effort = "low";
+    if (j.chat_template_kwargs) delete j.chat_template_kwargs.enable_thinking;
+  }
+  if (cfg.think === "off") {
+    delete j.reasoning_effort;
+    j.chat_template_kwargs = { ...(j.chat_template_kwargs ?? {}), enable_thinking: false };
+  }
+  return j;
 }
 // Serialize admissions through readiness, never the generations themselves.
 let queue = Promise.resolve();
@@ -195,8 +177,9 @@ createServer(async (req, res) => {
     let body = "";
     req.setEncoding("utf8");
     for await (const part of req) body += part;
-    const { model } = JSON.parse(body);
-    if (!models.has(model)) throw Error("Unbekanntes Evo-Modell");
+    const j = JSON.parse(body);
+    const cfg = models.get(j.model);
+    if (!cfg) throw Error("Unbekanntes Evo-Modell");
     if (warm) {
       res.writeHead(200, { "Content-Type": "application/x-ndjson" });
       send({ line: "Warte auf Speicherprüfung" });
@@ -204,24 +187,32 @@ createServer(async (req, res) => {
     worker = await exclusive(() => {
       if (res.destroyed) return null;
       if (warm) send({ line: "Prüfe RAM und laufende Modelle" });
-      return acquire(model, warm ? send : undefined);
+      return acquire(j.model, warm ? send : undefined);
     });
     if (warm) {
       if (worker) send({ ready: true });
       return res.end();
     }
     if (res.destroyed) return;
-    const headers = { "Content-Type": "application/json" };
-    if (worker.key) headers.Authorization = "Bearer " + worker.key;
     const upstream = await globalThis.fetch(
       worker.url + "/v1/chat/completions",
       {
         method: "POST",
-        headers,
-        body,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(shape(cfg, j)),
         signal: globalThis.AbortSignal.timeout(900000),
       },
     );
+    // Loom survives a failed model load and answers "unavailable" forever.
+    // Such a worker must not stay in the pool: answer, then eject it so the
+    // next request starts fresh.
+    if (upstream.status === 503) {
+      const text = await upstream.text();
+      res.writeHead(503, { "Content-Type": "application/json" });
+      res.end(text);
+      if (text.includes("loom_route_error")) await stop(worker);
+      return;
+    }
     res.writeHead(upstream.status, {
       "Content-Type": upstream.headers.get("content-type"),
     });

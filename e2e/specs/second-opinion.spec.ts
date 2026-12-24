@@ -67,7 +67,9 @@ test.describe("Zweitmeinung @tablet @desktop", () => {
     await exec("git", ["-C", hub.alpha, "config", "user.email", "e2e@ancientvoid.local"]);
     await exec("git", ["-C", hub.alpha, "config", "user.name", "ancientvoid e2e"]);
     const id = await hub.createSession({ adapter: "claude", workspaceMode: "direct", prompt: "Ändere die Suche" });
-    await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant"), "erste Antwort");
+    // Auf das Zugende warten, nicht nur auf die Antwort: mit ihm lädt die Ansicht den Diff neu — endet der Zug erst
+    // nach dem Commit unten, zeigt sie den neuen Stand und ist zu Recht nicht veraltet.
+    await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "Zug fertig");
     // Zwei Änderungen nach dem Start der Session: eine wird später committet, die andere bleibt stehen.
     const datei = await ersteDatei(hub.alpha);
     await appendFile(join(hub.alpha, datei), `\nso-a ${id}\n`);

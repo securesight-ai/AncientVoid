@@ -47,3 +47,16 @@
 .ui-chip-remove:hover {
   color: var(--err);
 }
+
+/* Beta-Schild (Nutzerauftrag 23.12.2026): unfertige Funktion. Es steht neben Knopf oder Überschrift,
+   nie im beschrifteten Element — Specs und Screenreader suchen Knöpfe mit exaktem Namen. */
+.beta-chip {
+  margin-left: 0.45em;
+  vertical-align: middle;
+}
+
+.beta-hint {
+  margin: 0 0 8px;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}

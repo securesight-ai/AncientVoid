@@ -4,7 +4,7 @@ import { type SessionRecord } from "../domain/session-dto.ts";
 
 import { type NormalizedEvent } from "../../../shared/session/ws.ts";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 
 import type { RefObject } from "preact";
 
@@ -21,6 +21,7 @@ import { chatItemsForTab } from "./chat-items.ts";
 
 import { type FilterPreset, FILTERS, toolIdOf } from "../domain/event-filter.ts";
 
+import { levelOf } from "../domain/chat-level.ts";
 import type { LiveText } from "../domain/live-frames.ts";
 import { BACKGROUND_ROWS } from "./tail-constants.ts";
 
@@ -44,6 +45,8 @@ export function useTailEvents(opts: {
   tile?: TileContext;
   activeTab: SessionTab;
   setActiveTab: (t: SessionTab) => void;
+  filter: FilterPreset;
+  showPreset: (preset: FilterPreset) => void;
   hashTick: number;
   setHashTick: (fn: (n: number) => number) => void;
   menuRef: RefObject<HTMLDetailsElement | null>;
@@ -52,7 +55,7 @@ export function useTailEvents(opts: {
   seqAt?: number;
 }) {
   const sessionFrame = useSessionFrame();
-  const { api, tailCache, session, tile, activeTab, setActiveTab, hashTick, setHashTick, menuRef, wsStatusRef, initialSeq, seqAt } = opts;
+  const { api, tailCache, session, tile, activeTab, setActiveTab, filter, showPreset, hashTick, setHashTick, menuRef, wsStatusRef, initialSeq, seqAt } = opts;
 
   const [events, setEvents] = useState<NormalizedEvent[]>([]);
   /** ADR-0083: Teiltexte des Adapters, bis der dauerhafte Block eintrifft. Kein
@@ -64,7 +67,6 @@ export function useTailEvents(opts: {
   const [conn, setConn] = useState<
     "connecting" | "live" | "reconnecting" | "closed"
   >("connecting");
-  const [filter, setFilter] = useState<FilterPreset>(() => sessionFrame.device.loadFilter());
   const [status, setStatus] = useState(session.status);
   const [expanded, setExpanded] = useState<Set<number>>(new Set());
   const [olderNote, setOlderNote] = useState<
@@ -72,12 +74,8 @@ export function useTailEvents(opts: {
   >("mehr" /* i18n-ignore: Daten-Key */);
   const [jumpTick, setJumpTick] = useState(0);
   const [tailMaxHeight, setTailMaxHeight] = useState<number | null>(null);
-  const [lastVerlaufFilter, setLastVerlaufFilter] = useState<
-    Exclude<FilterPreset, "lesen">
-  >(() => {
-    const stored = sessionFrame.device.loadFilter();
-    return stored === "lesen" ? "ueberwachen" : stored;
-  });
+  /** Fundstelle, die zu sehen sein muss: der Chat klappt ihre Arbeit und ihre Nachricht auf. */
+  const [reveal, setReveal] = useState<{ seq: number; tick: number } | null>(null);
   // ADR-0104: Prompt-Verlauf dieses Geräts je Sitzung. Der Ring lebt im lokalen
   // Speicher; der Zähler sagt dem Composer nur „lies ihn neu“.
   const [promptVerlaufTick, setPromptVerlaufTick] = useState(0);
@@ -157,11 +155,6 @@ export function useTailEvents(opts: {
   }, [events, session.hostId, session.id]);
   const fromCache = events.length === 0 && cached !== null;
 
-  useLayoutEffect(() => {
-    sessionFrame.device.saveFilter(filter);
-    if (filter !== "lesen") setLastVerlaufFilter(filter);
-  }, [filter]);
-
   useEffect(() => {
     if (events.length === 0) return;
     if (sessionFrame.composer.leseVerlauf(session.id).length > 0) return;
@@ -218,7 +211,8 @@ export function useTailEvents(opts: {
   }, [session.id, session.hostId]);
 
   const live = status === "working" || status === "starting";
-  const chat = useChatEvents(shownEvents, api);
+  const chatLevel = levelOf(filter);
+  const chat = useChatEvents(shownEvents, api, chatLevel !== "overview");
   const backgroundTile = tile !== undefined && !tile.active;
   const filtered = useMemo(() => {
     const preset = FILTERS.find((f) => f.id === filter)!;
@@ -238,8 +232,8 @@ export function useTailEvents(opts: {
   );
   const lastPrompt = lastUserPrompt(shownEvents);
   const chatItems = useMemo(
-    () => chatItemsForTab(activeTab, chat.events, live, backgroundTile, lastPrompt?.seq, ownTurnChoice),
-    [activeTab, chat.events, live, backgroundTile, lastPrompt?.seq, ownTurnChoice],
+    () => chatItemsForTab(activeTab, chat.events, live, backgroundTile, lastPrompt?.seq, ownTurnChoice, chatLevel),
+    [activeTab, chat.events, live, backgroundTile, lastPrompt?.seq, ownTurnChoice, chatLevel],
   );
   const firstNew =
     seenAt.current !== null && seenAt.current > 0
@@ -278,6 +272,9 @@ export function useTailEvents(opts: {
     setActiveTab,
     liveText,
     filter,
+    showPreset,
+    setReveal,
+    live,
     chatEvents: chat.events,
     jumpTick,
     setJumpTick,
@@ -309,14 +306,12 @@ export function useTailEvents(opts: {
   return {
     events,
     setEvents,
-    filter,
-    setFilter,
+    reveal,
     expanded,
     toggleExpanded,
     olderNote,
     jumpTick,
     tailMaxHeight,
-    lastVerlaufFilter,
     promptVerlaufTick,
     setPromptVerlaufTick,
     lastSeqRef,
@@ -349,6 +344,7 @@ export function useTailEvents(opts: {
     awayRef,
     wsStatusRef,
     activeRef,
+    keepPlace: scrollJump.keepPlace,
     loadOlder: scrollJump.loadOlder,
     jumpToSeq: scrollJump.jumpToSeq,
     jumpTo: scrollJump.jumpTo,

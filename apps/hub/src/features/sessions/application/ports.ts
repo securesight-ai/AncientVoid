@@ -168,6 +168,8 @@ export interface EventLog {
   flush(sessionId?: string): Promise<void>;
   replay(sessionId: string): Promise<NormalizedEvent[]>;
   tail(sessionId: string, afterSeq: number, limit?: number): Promise<NormalizedEvent[]>;
+  /** Alles nach `afterSeq` in einem Durchlauf, stapelweise — für Auswertungen über die ganze Historie. */
+  scan(sessionId: string, afterSeq: number, batchSize?: number): AsyncIterable<NormalizedEvent[]>;
   saveSnapshot(sessionId: string, snapshot: unknown): Promise<void>;
   destroySession(sessionId: string): Promise<void>;
 }

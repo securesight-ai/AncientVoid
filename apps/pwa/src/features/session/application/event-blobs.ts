@@ -45,10 +45,10 @@ export function useFullEvent(
 }
 
 /** Vor der Schrittzuordnung nachladen: K5-Platzhalter enthalten weder Tool-ID noch Namen. */
-export function useChatEvents(events: NormalizedEvent[], api: Pick<SessionClient, "eventBlob">) {
+export function useChatEvents(events: NormalizedEvent[], api: Pick<SessionClient, "eventBlob">, withThinking = true) {
   const [loaded, setLoaded] = useState<Map<string, NormalizedEvent | null>>(new Map());
   const keyOf = (e: NormalizedEvent) => `${e.sessionId}:${e.seq}:${e.blobRef}`;
-  const needed = events.filter((e) => isOffloaded(e) && (e.type === "tool_use" || e.type === "tool_result" || e.type === "thinking"));
+  const needed = events.filter((e) => isOffloaded(e) && (e.type === "tool_use" || e.type === "tool_result" || (withThinking && e.type === "thinking")));
   useEffect(() => {
     let alive = true;
     const batch = needed.filter((e) => !loaded.has(keyOf(e))).slice(0, 4);
@@ -70,7 +70,7 @@ export function useChatEvents(events: NormalizedEvent[], api: Pick<SessionClient
       });
     });
     return () => { alive = false; };
-  }, [events, api, loaded]);
+  }, [events, api, loaded, withThinking]);
   return {
     events: useMemo(() => events.map((e) => loaded.get(keyOf(e)) ?? e), [events, loaded]),
     failed: needed.some((e) => loaded.get(keyOf(e)) === null),

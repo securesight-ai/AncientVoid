@@ -90,6 +90,7 @@ function counts(): Counts {
     "(hover: hover)",
     "(hover: none)",
     "(pointer: fine)",
+    "(pointer: coarse)",
     "(orientation: portrait)",
     "(orientation: landscape)",
     "(max-width: 639px)",

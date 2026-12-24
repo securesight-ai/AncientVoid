@@ -1,5 +1,5 @@
 import type { Http } from "../../../shared/session/http.ts";
-import type { NyxApproval, NyxClient, NyxSession } from "../application/ports.ts";
+import type { NyxApproval, NyxClient } from "../application/ports.ts";
 
 /**
  * Gleicher KEY wie shared/first-run — eine entschiedene Freigabe zählt fürs Erststart-Signal
@@ -19,10 +19,6 @@ function noteApprovalDecided(): void {
 /** Feature-eigene Nyx-HTTP-Methoden (aus shared/api.ts herausgelöst, T112.77). */
 export function createNyxHttpClient({ api }: Http): NyxClient {
   return {
-    fleet: () => api<{ sessions: NyxSession[] }>("/api/fleet"),
-    sessions: () => api<NyxSession[]>("/api/sessions"),
-    approvals: (status) =>
-      api<NyxApproval[]>(`/api/approvals${status ? `?status=${status}` : ""}`),
     decideApproval: (id, decision, reason, answers) =>
       api<NyxApproval>(`/api/approvals/${id}/decide`, {
         method: "POST",

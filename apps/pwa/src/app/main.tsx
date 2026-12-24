@@ -1,8 +1,9 @@
-import { fmtDateTime } from "../shared/i18n/format.ts";
 import { SecretHoldDialog } from "../features/access/presentation/SecretHoldDialog.tsx";
 import { wirePwaFrame } from "./wire-frame.ts";
+import { useWideStabil } from "./use-wide-stabil.ts";
 import { TokenGate } from "./TokenGate.tsx";
 import { bootPaint } from "./boot-paint.ts";
+import { installiereTastaturSchutz } from "../shared/session/tastatur-schutz.ts";
 import { useMedia } from "./use-media.ts";
 import { popView } from "./nav-history.ts";
 import { TooltipLayer } from "./Tooltip.tsx";
@@ -81,10 +82,10 @@ import { useOpenFromList } from "./use-open-from-list.ts";
 import { usePopoutWindows } from "./use-popout-windows.ts";
 import { useRestoreLayout } from "./use-restore-layout.ts";
 import { useRouteTile } from "./use-route-tile.ts";
-import { useStaleIndicator } from "./use-stale-indicator.ts";
+import { SHELL_INTEREST, useHubPoll } from "./hub-poll.ts";
+import { ConnectionBadge } from "./shell/ConnectionBadge.tsx";
 import { useViewShortcuts } from "./use-view-shortcuts.ts";
 import { useWorkspace } from "./use-workspace.ts";
-import { tApp } from "./i18n.ts";
 bootPaint({
   installShortcutHints,
   installSoundUnlock,
@@ -99,10 +100,13 @@ const WIDE = "(min-width: 700px) and (min-height: 521px)";
 
 function Main() {
   const { ready, setReady, gateError, becomeReady } = useAppBoot({ hubApi, resyncPush, getToken, isAuthError, setSelfHostId });
-  const staleAt = useStaleIndicator();
+  useHubPoll(SHELL_INTEREST, ready);
   const { route, setRoute, attachmentView, letzterHash } = useHashRoute<SessionRecord>({ ready, hostApi });
 
-  const wide = useMedia(WIDE);
+  // BUG-0445: nicht `useMedia(WIDE)` — die Bildschirmtastatur schrumpft den
+  // Layout-Viewport unter die 521-px-Schwelle und riss sonst bei jedem Tipp den
+  // ganzen Baum unter #app weg (siehe use-wide-stabil.ts).
+  const wide = useWideStabil(WIDE);
   const filesWide = useMedia("(min-width: 1280px)");
 
   const { ws, changeWorkspace, latest, listCollapsed, toggleListCollapsed } = useWorkspace({ letzterHash });
@@ -135,14 +139,7 @@ function Main() {
       {/* EPIC-P64: die Desktop-Liste hat ihre eigene Glocke. Am Tablet und
        * bei eingeklappter Liste sitzt sie in der Fensterecke. */}
       {wide ? (listCollapsed ? <NotificationCenter corner /> : null) : route.view !== "list" && <NotificationCenter />}
-      {staleAt && (
-        <div class="topbar">
-          {/* K10: tippen lädt neu — der Service Worker holt dann wieder Netz-zuerst. */}
-          <button type="button" class="badge-stale" data-testid="badge-refresh" onClick={() => location.reload()}>
-            {t("app.data_from")} {fmtDateTime(staleAt)} {tApp("app.offline_tap")}
-          </button>
-        </div>
-      )}
+      <ConnectionBadge />
       <CommandBar />
       <ClipboardShelf />
       <CheatSheet />
@@ -278,6 +275,9 @@ if (shared) {
   storeShareInbox(shared.text);
   history.replaceState(null, "", "/#/neu");
 }
+
+// BUG-0445: Tastatur-Schutz vor dem ersten Render verdrahten (focusin + pointerdown).
+installiereTastaturSchutz();
 
 // EPIC-P34 T34.10: `/?window=1` ist ein eigenes Fenster — nur die schlanke Hülle, nie das Hauptfenster.
 render(<Providers>{isPopoutWindow() ? <PopoutShell /> : <Main />}</Providers>, document.getElementById("app")!);

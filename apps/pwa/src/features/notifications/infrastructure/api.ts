@@ -23,9 +23,8 @@ function clientFor({ api, apiResponse }: Pick<Http, "api" | "apiResponse">, host
   };
 }
 
-export function createNotificationsHttpClient({ api, apiResponse, stamped }: Http): NotificationsApiPort {
+export function createNotificationsHttpClient({ api, apiResponse }: Http): NotificationsApiPort {
   return {
     forHost: (hostId) => clientFor({ api, apiResponse }, hostId),
-    peerHostIds: async () => (await api<{ hostId: string }[]>("/api/fleet/peers")).map((p) => p.hostId),
   };
 }

@@ -1,6 +1,7 @@
 import { type SessionRecord } from "../domain/session-dto.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { SessionAwareApi } from "./ports.ts";
+import { startPoll } from "./poll.ts";
 import { tSession } from "../i18n.ts";
 import { useSessionFrame } from "./frame-context.ts";
 
@@ -51,10 +52,9 @@ export function useSessionMeta(opts: {
   // T1.6-4: extends the existing 3s status poll to also carry costUsd/
   // tokensEst/updatedAt for the Bericht tab — not a second independent
   // timer (same principle as T1.5-3's usage poll).
-  useEffect(() => {
-    const timer = setInterval(async () => {
-      try {
-        const rec = await api.session(session.id);
+  useEffect(
+    () =>
+      startPoll(() => api.session(session.id), (rec) => {
         const ws = wsStatusRef.current;
         // Ein vor dem settle gestarteter Poll kann noch „working“ liefern, nachdem
         // turn_end den Status bereits auf idle gesetzt hat — den Rückschritt verwerfen.
@@ -68,12 +68,9 @@ export function useSessionMeta(opts: {
           if (rec.status !== "working") wsStatusRef.current = null;
         }
         setRecord(rec);
-      } catch {
-        // offline — keep last state
-      }
-    }, 3000);
-    return () => clearInterval(timer);
-  }, [session.id, api, setStatus, wsStatusRef]);
+      }, 3000, false),
+    [session.id, api, setStatus, wsStatusRef],
+  );
 
   useEffect(() => {
     if (!ownsHere) return;

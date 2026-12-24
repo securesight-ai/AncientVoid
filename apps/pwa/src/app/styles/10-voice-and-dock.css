@@ -401,9 +401,11 @@
   min-height: max(34px, var(--target));
   padding-block: 0;
 }
+/* Zugeklappte Nachricht: der Anfang als Fließtext, höchstens fünf Zeilen (message-fold.ts). */
 .event .summary.folded-preview {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   max-width: 100%;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
+.event.folded { cursor: pointer; }
+.message-fold { min-height: var(--target); }
