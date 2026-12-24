@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EXTERNAL_ACTIVITY_TTL_MS, deriveSideStatus, SideStatus } from "../../src/index.ts";
+import { EXTERNAL_ACTIVITY_TTL_MS, deriveSideStatus, SideStatus, SideStatusEndedStory } from "../../src/index.ts";
 
 /** EPIC-P100 T100.2 (AC-P100-1…3, 5, 7, 9, 10, 11): Projektion des Nebenstatus. */
 const now = Date.parse("2026-12-21T12:00:00.000Z");
@@ -7,8 +7,8 @@ const iso = (ms: number) => new Date(ms).toISOString();
 const empty = { activities: [], children: [], automations: [] };
 
 describe("deriveSideStatus", () => {
-  it("leer: keine Arten, keine Stories", () => {
-    expect(deriveSideStatus({ now, ...empty })).toEqual({ kinds: [], stories: [] });
+  it("leer: keine Arten, keine Stories, keine beendeten Läufe", () => {
+    expect(deriveSideStatus({ now, ...empty })).toEqual({ kinds: [], stories: [], ended: [] });
   });
 
   it("laufender externer Job = background (AC-P100-1) — unabhängig vom Hauptstatus", () => {
@@ -72,5 +72,60 @@ describe("deriveSideStatus", () => {
     });
     expect(s.stories).toHaveLength(1);
     expect(s.stories[0]).toMatchObject({ kind: "background", unknownKind: "zauber" });
+  });
+
+  /** EPIC-P123 T123.7 / ADR-0161 (AC-P123-13, 14). */
+  it("Herkunft an jeder Geschichte: externer Job (hubctl activity) = agent; Adapter, Kind-Session und Automation = harness", () => {
+    const s = deriveSideStatus({
+      now,
+      activities: [
+        { id: "job:build", kind: "job", source: "external", label: "Build", startedAt: iso(now) },
+        { id: "task:sub", kind: "agent", source: "provider", label: "Explore", startedAt: iso(now) },
+      ],
+      children: [{ id: "c1", title: "Kind", status: "working", startedAt: iso(now) }],
+      automations: [{ id: "m", name: "m", nextRunAt: iso(now + 1000), running: false, scope: "session" }],
+    });
+    expect(s.stories.map((x) => [x.id, x.origin])).toEqual([
+      ["job:build", "agent"],
+      ["session:c1", "harness"],
+      ["task:sub", "harness"],
+      ["automation:m", "harness"],
+    ]);
+    expect(SideStatus.parse(s)).toEqual(s);
+  });
+
+  it("beendete Läufe: nach endedAt absteigend, höchstens fünf, ohne Angabe keine", () => {
+    const ended = [1, 2, 3, 4, 5, 6, 7].map((i) => ({
+      id: `job:${i}`,
+      kind: "background" as const,
+      label: `Lauf ${i}`,
+      startedAt: iso(now - 10_000 * i),
+      endedAt: iso(now - 1000 * i),
+      code: i % 2,
+    }));
+    const s = deriveSideStatus({ now, ...empty, ended });
+    expect(s.ended.map((x) => x.id)).toEqual(["job:1", "job:2", "job:3", "job:4", "job:5"]);
+    expect(s.ended[0]).toMatchObject({ kind: "background", label: "Lauf 1", code: 1, startedAt: iso(now - 10_000), endedAt: iso(now - 1000) });
+    expect(SideStatus.parse(s)).toEqual(s);
+    expect(deriveSideStatus({ now, ...empty }).ended).toEqual([]);
+  });
+
+  it("Ende-Geschichte: Label höchstens 200 Zeichen, Ergebnis als Zahl, unbekannte Felder abgewiesen", () => {
+    const base = { id: "job:a", kind: "background" as const, label: "a", startedAt: iso(now), endedAt: iso(now), code: 0 };
+    expect(SideStatusEndedStory.safeParse(base).success).toBe(true);
+    expect(SideStatusEndedStory.safeParse({ ...base, label: "x".repeat(201) }).success).toBe(false);
+    expect(SideStatusEndedStory.safeParse({ ...base, label: "x".repeat(200) }).success).toBe(true);
+    expect(SideStatusEndedStory.safeParse({ ...base, code: "0" }).success).toBe(false);
+    expect(SideStatusEndedStory.safeParse({ ...base, origin: "agent" }).success).toBe(false);
+    expect(() => SideStatus.parse({ kinds: [], stories: [], ended: [1, 2, 3, 4, 5, 6].map((i) => ({ ...base, id: `job:${i}` })) })).toThrow();
+  });
+
+  it("Antwort eines älteren Hub (ohne Herkunft, ohne Ende-Liste): Vorgaben gelten", () => {
+    const parsed = SideStatus.parse({
+      kinds: ["background"],
+      stories: [{ kind: "background", id: "job:b", label: "Build", since: iso(now), next: null, running: false, unknownKind: null }],
+    });
+    expect(parsed.ended).toEqual([]);
+    expect(parsed.stories[0]!.origin).toBe("harness");
   });
 });
