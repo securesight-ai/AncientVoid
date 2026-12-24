@@ -24,7 +24,7 @@ function print(list: BrokerList): void {
   console.log(`Regeln:         sudo av-zugang-edit rules     (${list.rulesPath})`);
   console.log(`Namen:          ${list.names.join(", ") || "keine"}`);
   const state = (ready: boolean) => (ready ? "bereit" : "nicht bereit");
-  for (const s of list.http) console.log(`http      ${s.name}  ${s.url}  (${s.secret}, ${state(s.ready)})`);
+  for (const s of list.http) console.log(`http      ${s.name}  ${s.url}  (${s.secret}, ${state(s.ready)}${list.device.includes(s.name) ? ", vom Gerät" : ""})`);
   for (const s of list.postgres) console.log(`postgres  ${s.name}  ${s.url}  (${s.secret}, ${state(s.ready)})`);
   for (const s of list.ssh) console.log(`ssh       ${s.name}  ${s.target}  (${state(s.ready)})`);
   for (const s of list.sudo) console.log(`sudo      ${s.name}  sudo -n ${s.command}  (${s.ready ? "gilt" : "gilt erst nach apply.sh"})`);

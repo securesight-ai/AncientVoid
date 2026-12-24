@@ -1,0 +1,146 @@
+// EPIC-P124 (ADR-0166): the entry origin's one page — fill a missing value, or add an API access from a
+// proposal. The proposal arrives in the URL fragment, never in a request. Only the person at the device
+// submits; the value stands in the form alone and never leaves this origin except to `mobile/`.
+import { randomBytes } from "node:crypto";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import { createAccess, enroll, EntryError, missing } from "./enrollment.ts";
+
+export interface EntryOrigin {
+  dir: string;
+  entry: URL;
+  hub: URL;
+}
+
+/** What the form may show again: names, target and paths — never the value. */
+interface Shown {
+  name: string;
+  secret: string;
+  target: string;
+  paths: string[];
+  header: string;
+  template: string;
+  check: string;
+  reason: string;
+  origin: "hub" | "agent";
+}
+
+const SIGNS: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+const escape = (text: string): string => text.replace(/[&<>"']/g, (sign) => SIGNS[sign]!);
+
+export async function handleEntry(req: IncomingMessage, res: ServerResponse, origin: EntryOrigin): Promise<void> {
+  const nonce = randomBytes(16).toString("base64");
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("Content-Security-Policy", `default-src 'none'; script-src 'nonce-${nonce}'; form-action 'self'; base-uri 'none'; frame-ancestors ${origin.hub.origin}`);
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  const reply = (code: number, body: string, script = "") => {
+    res.writeHead(code);
+    res.end('<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Zugang</title></head>' +
+      `<body>${body}${script === "" ? "" : `<script nonce="${nonce}">${script}</script>`}</body></html>`);
+  };
+  if (req.headers.host !== origin.entry.host || req.url?.split("?")[0] !== "/") return reply(404, "<p>Unbekannt</p>");
+  try {
+    if (req.method === "GET") {
+      const names = await missing(origin.dir);
+      // Names are validated identifiers from the root-owned rules file.
+      const fill = names.length
+        ? '<h2>Offenen Zugang hinterlegen</h2><form method="post" autocomplete="off"><input type="hidden" name="kind" value="fill"><label>Zugang <select name="name">' +
+          names.map(name => `<option>${escape(name)}</option>`).join("") +
+          '</select></label><p><label>Schlüssel <input required type="password" maxlength="4096" name="value" autocomplete="new-password"></label></p><button>Sicher hinterlegen</button></form>'
+        : "<p>Keine offenen Zugänge für eingerichtete Dienste.</p>";
+      return reply(200, `<h2>Zugang anlegen</h2>${form()}${fill}`, fillScript(FRAGMENT));
+    }
+    if (req.method !== "POST" || req.headers.origin !== origin.entry.origin || req.headers["content-type"] !== "application/x-www-form-urlencoded") return reply(403, "<p>Abgelehnt</p>");
+    let body = "";
+    req.setEncoding("utf8");
+    for await (const chunk of req) {
+      body += chunk;
+      if (body.length > 10000) return reply(413, "<p>Eingabe zu lang</p>");
+    }
+    const fields = new URLSearchParams(body);
+    const fillName = fields.get("name") ?? "";
+    if (fields.get("kind") === "new") {
+      const shown: Shown = {
+        name: fillName,
+        secret: fields.get("secret") ?? "",
+        target: fields.get("target") ?? "",
+        paths: (fields.get("paths") ?? "").split(/\r?\n/).map(path => path.trim()).filter(path => path !== ""),
+        header: fields.get("header") ?? "",
+        template: fields.get("template") ?? "",
+        check: fields.get("check") ?? "",
+        reason: fields.get("reason") ?? "",
+        origin: fields.get("origin") === "hub" ? "hub" : "agent",
+      };
+      try {
+        await createAccess(origin.dir, { ...shown, value: fields.get("value") ?? "" });
+      } catch (err) {
+        if (!(err instanceof EntryError)) throw err;
+        // The form stays filled, only the key has to be typed again.
+        return reply(400, `<p role="alert">${escape(err.message)}</p><h2>Zugang anlegen</h2>${form()}`, fillScript(JSON.stringify(shown).replace(/</g, "\\u003c")));
+      }
+      // The window in the PWA learns that the access exists; it then asks the hub for the probe.
+      return reply(201, `<p>Zugang „${escape(shown.name)}“ ist angelegt.</p>`, told({ source: "av-entry", type: "access.stored", name: shown.name }, origin.hub.origin));
+    }
+    try {
+      await enroll(origin.dir, fillName, fields.get("value") ?? "");
+    } catch (err) {
+      if (!(err instanceof EntryError)) throw err;
+      return reply(400, `<p role="alert">${escape(err.message)}</p>`);
+    }
+    return reply(201, "<p>Gespeichert. Du kannst im Chat fortfahren.</p>", told({ source: "av-entry", type: "access.stored", name: fillName }, origin.hub.origin));
+  } catch (err) {
+    // Named in the journal; no message on this path carries a value.
+    console.error(`entry: ${err instanceof Error ? err.message : String(err)}`);
+    return reply(400, "<p>Zugang konnte nicht verarbeitet werden. Bitte Konfiguration prüfen.</p>");
+  }
+}
+
+function form(): string {
+  return '<form method="post" autocomplete="off"><input type="hidden" name="kind" value="new"><input type="hidden" name="origin" value="agent"><input type="hidden" name="reason">' +
+    '<p><label>Name der Regel <input name="name" required maxlength="41" pattern="[a-z0-9][a-z0-9-]*" size="24"></label></p>' +
+    '<p><label>Name des Schlüssels <input name="secret" required maxlength="64" size="24"></label></p>' +
+    '<p><label>Ziel (Schema, Host, Port) <input name="target" type="url" required size="36" placeholder="https://host"></label></p>' +
+    '<p><label>Pfadanfänge, einer je Zeile <textarea name="paths" rows="3" required></textarea></label></p>' +
+    '<p><label>Kopfzeile <input name="header" required value="authorization"></label></p>' +
+    '<p><label>Schablone der Kopfzeile <input name="template" required value="Bearer {secret}"></label></p>' +
+    '<p><label>Pfad der Probe <input name="check" required value="/"></label></p>' +
+    '<p>Grund: <span id="reason"></span></p>' +
+    '<p><label>Schlüssel <input required type="password" maxlength="4096" name="value" autocomplete="new-password"></label></p>' +
+    '<p>Prüfe Ziel und Pfade, bevor du den Schlüssel einfügst. Der Schlüssel geht nur an dieses Ziel.</p>' +
+    "<button>Zugang anlegen</button></form>";
+}
+
+/** Tells the embedding PWA window what happened; the hub origin comes from the configuration, never from the request. */
+function told(message: object, hub: string): string {
+  return `parent.postMessage(${JSON.stringify(message).replace(/</g, "\\u003c")}, ${JSON.stringify(hub)});`;
+}
+
+/** `FRAGMENT`: the proposal sits in `#p=<base64url of JSON>`. Otherwise: the JSON itself, already quoted. */
+const FRAGMENT = Symbol("fragment");
+type ProposalSource = typeof FRAGMENT | string;
+
+/** Fills the form from the proposal — as values and text, never as markup — and drops the fragment from the address. */
+function fillScript(source: ProposalSource): string {
+  const read = source === FRAGMENT
+    ? 'var raw = new URLSearchParams(location.hash.slice(1)).get("p");\nif (!raw) return;\nvar binary = atob(raw.replace(/-/g, "+").replace(/_/g, "/"));\nvar bytes = Uint8Array.from(binary, function (sign) { return sign.charCodeAt(0); });\nvar p = JSON.parse(new TextDecoder().decode(bytes));'
+    : `var p = ${source};`;
+  return `(function () {
+  try {
+    ${read}
+    var text = function (value) { return typeof value === "string" ? value : ""; };
+    ["name", "secret", "target", "header", "template", "check"].forEach(function (field) {
+      var input = document.querySelector('[name="' + field + '"]');
+      if (input) input.value = text(p[field]).slice(0, 200);
+    });
+    var paths = document.querySelector("[name=paths]");
+    if (paths && Array.isArray(p.paths)) paths.value = p.paths.slice(0, 20).map(text).join("\\n");
+    var origin = document.querySelector("[name=origin]");
+    if (origin) origin.value = p.origin === "hub" ? "hub" : "agent";
+    var reason = document.querySelector("[name=reason]");
+    if (reason) reason.value = text(p.reason).slice(0, 200);
+    var shown = document.getElementById("reason");
+    if (shown) shown.textContent = text(p.reason).slice(0, 200);
+  } catch (err) {}
+  history.replaceState(null, "", location.pathname);
+})();`;
+}

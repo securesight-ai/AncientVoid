@@ -1,9 +1,10 @@
-import { chmod, mkdtemp, rm, utimes, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, rm, utimes, writeFile } from "node:fs/promises";
 import { connect, createServer, type Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Broker, answer, type BrokerOptions, type Service } from "../src/broker.ts";
+import { DEVICE_RULE_PORTS } from "../src/config.ts";
 import { brokerList, request } from "../src/control-client.ts";
 import { uidFromTable } from "../src/peer.ts";
 
@@ -70,6 +71,20 @@ const read = (port: number) =>
 
 const rule = (port: number) => ({ http: { gruss: { port, upstream: "https://example.org", secret: "EINS" } } });
 
+/** The first free port of the device range (EPIC-P124): only there may a device rule listen. */
+async function freeDevicePort(): Promise<number> {
+  for (let port = DEVICE_RULE_PORTS.first; port <= DEVICE_RULE_PORTS.last; port += 1) {
+    const free = await new Promise<boolean>((resolve) => {
+      const server = createServer();
+      server.once("error", () => resolve(false));
+      server.listen(port, "127.0.0.1", () => server.close(() => resolve(true)));
+    });
+    if (free) return port;
+  }
+  throw new Error("no free port in the device range");
+}
+const later = (path: string) => utimes(path, new Date(), new Date(Date.now() + 5000));
+
 describe("broker (EPIC-P97, ADR-0139)", () => {
   it("lists names and paths, never a value", async () => {
     const socketPath = await start({});
@@ -104,6 +119,26 @@ describe("broker (EPIC-P97, ADR-0139)", () => {
     await expect.poll(async () => (await brokerList(socketPath)).problems).toEqual([`http.gruss: Port ${first} nicht nutzbar (EADDRINUSE)`]);
     await new Promise((resolve) => taken.close(resolve));
     await expect.poll(async () => (await brokerList(socketPath)).problems).toEqual([]);
+  });
+
+  it("EPIC-P124 (ADR-0166): a device rule is served like one of rules.json, named in the list, and loses to rules.json", async () => {
+    const port = await freeDevicePort();
+    const socketPath = await start({});
+    await mkdir(join(dir, "mobile"));
+    const device = (name: string) => join(dir, "mobile", `rule-${name}.json`);
+    await writeFile(device("geraet"), JSON.stringify({ reason: "Test", rule: { port, upstream: "https://example.org", secret: "EINS" } }));
+    await writeFile(device("kaputt"), JSON.stringify({ rule: { port, upstream: "https://example.org", secret: "EINS", extra: 1 } }));
+    await later(join(dir, "mobile"));
+    await expect.poll(() => read(port)).toBe("hallo 1");
+    const list = await brokerList(socketPath);
+    expect(list.device).toEqual(["geraet"]);
+    expect(list.problems).toEqual(["mobile/rule-kaputt.json: unbekannte Felder: extra"]);
+    // The rule of rules.json takes over the name; the device rule is reported as superseded.
+    await writeFile(join(dir, "rules.json"), JSON.stringify({ http: { geraet: { port, upstream: "https://example.org", secret: "EINS" } } }));
+    await later(join(dir, "rules.json"));
+    await expect.poll(async () => (await brokerList(socketPath)).device).toEqual([]);
+    expect((await brokerList(socketPath)).problems).toEqual(["mobile/rule-geraet.json: überholt, rules.json gewinnt", "mobile/rule-kaputt.json: unbekannte Felder: extra"]);
+    expect(await read(port)).toBe("hallo 1");
   });
 
   it("answers unknown, broken and failing requests without detail", async () => {

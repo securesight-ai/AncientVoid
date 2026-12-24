@@ -2,8 +2,10 @@
  * The broker's two files, both written by a person with root rights:
  * `secrets.env` (NAME=value) and `rules.json` (what each value may be used for).
  * A rule that does not hold up is left out and named; it never widens access.
+ * EPIC-P124 (ADR-0166): the entry origin may add API rules of its own under `mobile/rule-<name>.json`.
+ * They pass the same checks, are only ever added, and lose against `rules.json`.
  */
-import { readFile } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { isAbsolute, join, normalize } from "node:path";
 
 export interface HttpRule {
@@ -58,9 +60,14 @@ export interface BrokerConfig {
   rules: Rules;
   /** What was left out and why — never a value. */
   problems: string[];
+  /** EPIC-P124: API rules in force that came from a device, by name. */
+  device: string[];
+  /** EPIC-P124: device rules left out or superseded, each with its reason. They do not block the entry form. */
+  deviceNotes: string[];
 }
 
 const RULE_NAME = /^[a-z0-9][a-z0-9-]{0,40}$/;
+export const isRuleName = (name: string): boolean => RULE_NAME.test(name);
 const SECRET_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const HOST = /^[A-Za-z0-9[][A-Za-z0-9.:_\]-]{0,253}$/;
 const USER = /^[A-Za-z_][A-Za-z0-9_.-]{0,62}$/;
@@ -119,7 +126,7 @@ function known(raw: Raw, keys: string[]): void {
   need(extra.length === 0, `unbekannte Felder: ${extra.join(", ")}`);
 }
 
-function httpRule(raw: Raw): HttpRule {
+export function httpRule(raw: Raw): HttpRule {
   known(raw, ["port", "upstream", "secret", "header", "value", "paths", "check"]);
   const upstreamText = text(raw, "upstream", /^https?:\/\//);
   let upstream: URL;
@@ -266,6 +273,44 @@ export function parseRules(source: string): { rules: Rules; problems: string[] }
 export const secretsFile = (directory: string): string => join(directory, "secrets.env");
 export const rulesFile = (directory: string): string => join(directory, "rules.json");
 
+/** EPIC-P124 (ADR-0166): where device rules live and which ports the entry origin may hand out. */
+export const DEVICE_RULE_PORTS = { first: 18500, last: 18599 } as const;
+const DEVICE_RULE_FILE = /^rule-([a-z0-9][a-z0-9-]{0,40})\.json$/;
+export const deviceRuleFile = (directory: string, name: string): string => join(directory, "mobile", `rule-${name}.json`);
+
+/** One device rule file: the rule itself, checked like a rule of `rules.json`, with the reason it was asked for. */
+function parseDeviceRule(source: string): { rule: HttpRule; reason: string } | { problem: string } {
+  let document: unknown;
+  try {
+    document = JSON.parse(source);
+  } catch {
+    return { problem: "ist kein JSON" };
+  }
+  if (!isObject(document)) return { problem: "braucht ein Objekt" };
+  const extra = Object.keys(document).filter((key) => !["rule", "reason", "origin", "createdAt"].includes(key));
+  if (extra.length) return { problem: `unbekannte Felder: ${extra.join(", ")}` };
+  try {
+    need(isObject(document.rule), '"rule" fehlt');
+    need(document.reason === undefined || (typeof document.reason === "string" && document.reason.length <= 200), '"reason" ist ein Text bis 200 Zeichen');
+    const rule = httpRule(document.rule);
+    need(rule.port >= DEVICE_RULE_PORTS.first && rule.port <= DEVICE_RULE_PORTS.last, `Port außerhalb ${DEVICE_RULE_PORTS.first} bis ${DEVICE_RULE_PORTS.last}`);
+    return { rule, reason: typeof document.reason === "string" ? document.reason : "" };
+  } catch (err) {
+    if (!(err instanceof Invalid)) throw err;
+    return { problem: err.message };
+  }
+}
+
+/** The port a new device rule takes: the first free one of its range. */
+export function firstFreeDevicePort(used: Iterable<number>): number | null {
+  const taken = new Set(used);
+  for (let port = DEVICE_RULE_PORTS.first; port <= DEVICE_RULE_PORTS.last; port += 1) if (!taken.has(port)) return port;
+  return null;
+}
+
+/** A rule that did not hold up; its message names the field, never a value. */
+export const isInvalid = (err: unknown): err is Error => err instanceof Invalid;
+
 export function ruleSecrets(rules: Rules): string[] {
   return [...new Set([...rules.http.values(), ...rules.postgres.values(), ...rules.ssh.values()]
     .flatMap(rule => rule.secret ? [rule.secret] : []))];
@@ -285,6 +330,24 @@ export async function readConfig(directory: string): Promise<BrokerConfig> {
   const { entries, badLines } = parseSecrets(secretText ?? "");
   for (const line of badLines) problems.push(`secrets.env Zeile ${line} ist kein NAME=wert`);
   const parsed = ruleText === null ? { rules: parseRules("{}").rules, problems: [] } : parseRules(ruleText);
+  // EPIC-P124: device rules join the rules of `rules.json`; a name given there or a port already taken wins.
+  const device: string[] = [];
+  const deviceNotes: string[] = [];
+  const used = new Set([...parsed.rules.http.values(), ...parsed.rules.postgres.values(), ...parsed.rules.ssh.values()].map((rule) => rule.port));
+  const files = await readdir(join(directory, "mobile")).catch(() => [] as string[]);
+  for (const file of files.filter((name) => DEVICE_RULE_FILE.test(name)).sort()) {
+    const source = await readFile(join(directory, "mobile", file), "utf8").catch(() => null);
+    const name = DEVICE_RULE_FILE.exec(file)![1]!;
+    const deviceRule = source === null ? { problem: "nicht lesbar" } : parseDeviceRule(source);
+    if ("problem" in deviceRule) deviceNotes.push(`mobile/${file}: ${deviceRule.problem}`);
+    else if (parsed.rules.http.has(name)) deviceNotes.push(`mobile/${file}: überholt, rules.json gewinnt`);
+    else if (used.has(deviceRule.rule.port)) deviceNotes.push(`mobile/${file}: Port ${deviceRule.rule.port} ist schon vergeben`);
+    else {
+      used.add(deviceRule.rule.port);
+      parsed.rules.http.set(name, deviceRule.rule);
+      device.push(name);
+    }
+  }
   const secrets = new Map([...entries].filter(([, value]) => value !== ""));
   for (const name of ruleSecrets(parsed.rules)) {
     if (secrets.has(name)) continue;
@@ -296,5 +359,5 @@ export async function readConfig(directory: string): Promise<BrokerConfig> {
       if ((err as NodeJS.ErrnoException).code !== "ENOENT") problems.push("Mobiler Wert nicht lesbar für " + name);
     }
   }
-  return { directory, secrets, rules: parsed.rules, problems: [...problems, ...parsed.problems] };
+  return { directory, secrets, rules: parsed.rules, problems: [...problems, ...parsed.problems], device, deviceNotes };
 }

@@ -226,7 +226,8 @@ export class Broker {
       postgres: [],
       ssh: [],
       sudo: [],
-      problems: [...this.config.problems, ...this.listenProblems],
+      device: [...this.config.device],
+      problems: [...this.config.problems, ...this.config.deviceNotes, ...this.listenProblems],
       warnings: (await this.dockerMember()) ? ["docker_group"] : [],
     };
     for (const service of this.options.services ?? []) Object.assign(result, (await service.describe?.(this.config, (key) => this.open.has(key))) ?? {});
