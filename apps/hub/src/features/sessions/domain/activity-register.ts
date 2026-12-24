@@ -80,6 +80,3 @@ export function foldActivities(events: readonly NormalizedEvent[]): Map<string, 
   return foldActivityRegister(events).activities;
 }
 
-export function foldEndedActivities(events: readonly NormalizedEvent[]): readonly SideStatusEndedStory[] {
-  return foldActivityRegister(events).endedActivities ?? [];
-}
