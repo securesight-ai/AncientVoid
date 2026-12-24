@@ -50,8 +50,11 @@ async function ignoredSet(root: string, paths: string[]): Promise<Set<string>> {
 /** Gitstatus je Pfad (relativ zur Root) für einen Ordner. */
 async function statusMap(root: string, dir: string): Promise<Map<string, NonNullable<TreeEntry["git"]>>> {
   const map = new Map<string, NonNullable<TreeEntry["git"]>>();
-  const prefix = ((await gitOut(root, ["rev-parse", "--show-prefix"])) ?? "").trim();
-  const out = await gitOut(root, ["status", "--porcelain=v1", "-z", "--untracked-files=all", "--", dir || "."]);
+  const [show, out] = await Promise.all([
+    gitOut(root, ["rev-parse", "--show-prefix"]),
+    gitOut(root, ["status", "--porcelain=v1", "-z", "--untracked-files=all", "--", dir || "."]),
+  ]);
+  const prefix = (show ?? "").trim();
   if (!out) return map;
   const parts = out.split("\0");
   for (let i = 0; i < parts.length; i++) {
@@ -200,8 +203,9 @@ export async function listTree(root: string, path: string, identity: WorkspaceId
     if (d.name === ".git") blocked = ".git-Interna sind gesperrt";
     raw.push({ name: d.name, path: rel, kind, size, mtimeMs, git: null, symlink, blocked, epic: null, epicStatus: null });
   }
-  const ignored = isGit ? await ignoredSet(root, raw.filter((e) => e.name !== ".git").map((e) => e.path)) : new Set<string>();
-  const status = isGit ? await statusMap(root, base) : new Map<string, NonNullable<TreeEntry["git"]>>();
+  const [ignored, status] = isGit
+    ? await Promise.all([ignoredSet(root, raw.filter((e) => e.name !== ".git").map((e) => e.path)), statusMap(root, base)])
+    : [new Set<string>(), new Map<string, NonNullable<TreeEntry["git"]>>()];
   for (const e of raw) {
     if (ignored.has(e.path) || ignored.has(`${e.path}/`)) e.git = "ignored";
     else e.git = status.get(e.path) ?? status.get(`${e.path}/`) ?? ([...status.keys()].some((k) => k.startsWith(`${e.path}/`)) ? "modified" : null);
