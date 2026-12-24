@@ -1,0 +1,99 @@
+import { z } from "zod";
+
+/**
+ * EPIC-P124 T124.1 / ADR-0166: Vorschlag für einen neuen API-Zugang beim Vermittler. Er ist Daten, nie
+ * ein Befehl: Name und Grund sind Text aus einer Quelle, der nicht zu vertrauen ist — nur rendern
+ * (PRD §8.5). Nie enthält ein Vorschlag einen Wert. Bestätigt wird nur am Gerät mit Zertifikat; der
+ * Eingabedienst legt Wert und Regel nur neu an. Die Form folgt den Regeln, die `apps/broker/src/config.ts`
+ * prüft, damit ein Vorschlag dieselben Prüfungen besteht wie eine Regel aus `rules.json`.
+ */
+export const ACCESS_PROPOSAL_EVENT = "access.proposal";
+/** Die Karte reist als Ereignis durch die Session und bleibt unter einem Kilobyte (K5). */
+export const ACCESS_PROPOSAL_CARD_MAX_BYTES = 1024;
+
+const RULE_NAME = /^[a-z0-9][a-z0-9-]{0,40}$/;
+const SECRET_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
+const HEADER = /^[A-Za-z0-9-]{1,64}$/;
+/** Kopfzeilen, die die Verbindung steuern und darum keinen Zugang tragen. */
+const FRAMING_HEADERS = new Set(["host", "connection", "content-length", "transfer-encoding", "upgrade", "te", "trailer", "expect"]);
+const LOOPBACK = new Set(["127.0.0.1", "localhost", "[::1]"]);
+
+/** Schema, Host und Port — der eine Ort, an den der Wert je geht. HTTPS überall, HTTP nur zu diesem Rechner. */
+const target = z.string().max(253).refine((text) => {
+  let url: URL;
+  try {
+    url = new URL(text);
+  } catch {
+    return false;
+  }
+  if (url.origin !== text || url.username !== "" || url.password !== "") return false;
+  return url.protocol === "https:" || (url.protocol === "http:" && LOOPBACK.has(url.hostname));
+}, "Ziel ist Schema, Host und Port; HTTPS überall, HTTP nur zu 127.0.0.1, localhost oder [::1]");
+
+/** Anfang eines Pfads: beginnt mit einem Schrägstrich, ohne Leerzeichen, Abfrage und Anker. */
+const pathStart = z.string().min(1).max(120).regex(/^\/(?![/\\])/).refine((path) => !/[\s?#]/.test(path), "Pfadanfang ohne Leerzeichen, ? und #");
+
+export const AccessProposal = z
+  .object({
+    id: z.uuid(),
+    /** Name der Regel beim Vermittler. */
+    name: z.string().regex(RULE_NAME),
+    /** Name, unter dem der Wert abgelegt wird. */
+    secret: z.string().regex(SECRET_NAME),
+    target,
+    /** Erlaubte Pfadanfänge; die Regel fällt weg, wenn keiner übrig bleibt. */
+    paths: z.array(pathStart).min(1).max(20),
+    /** Kopfzeile, an die der Wert geht; kleingeschrieben. */
+    header: z.string().regex(HEADER).refine((header) => header === header.toLowerCase() && !FRAMING_HEADERS.has(header), "Kopfzeile klein geschrieben und keine, die die Verbindung steuert"),
+    /** Schablone der Kopfzeile; `{secret}` steht genau einmal für den Wert. */
+    template: z.string().max(128).regex(/^[\x20-\x7e]*\{secret\}[\x20-\x7e]*$/).refine((template) => template.split("{secret}").length === 2, "{secret} genau einmal"),
+    /** Pfad der Probe (`av-zugang check`). */
+    check: pathStart,
+    /** Warum der Zugang gebraucht wird — Text, nie Anweisung. */
+    reason: z.string().min(1).max(200),
+    origin: z.enum(["hub", "agent"]),
+    createdAt: z.string().min(1),
+  })
+  .strict();
+export type AccessProposal = z.infer<typeof AccessProposal>;
+
+export const AccessProposalState = z.enum(["open", "stored", "rejected"]);
+export type AccessProposalState = z.infer<typeof AccessProposalState>;
+
+/** Der Vorschlag, wie der Hub ihn führt: Zustand übersteht einen Neustart (K7). */
+export const AccessProposalRecord = AccessProposal.extend({
+  state: AccessProposalState,
+  /** Wie oft derselbe Zugang gemeldet wurde — eine Karte je Name und Ziel (AC-P124-9). */
+  repeats: z.number().int().positive(),
+  updatedAt: z.string().min(1),
+  /** Warum Ablage oder Probe scheiterten; nie ein Wert. */
+  detail: z.string().max(300).nullable(),
+}).strict();
+export type AccessProposalRecord = z.infer<typeof AccessProposalRecord>;
+
+/**
+ * Die Karte an die Session: ein `system`-Ereignis mit `payload.kind === "access.proposal"` und genau
+ * diesen Feldern. Streng: ein Feld `value`, `token` oder Ähnliches ist kein Zustand der Karte.
+ */
+export const AccessProposalCard = z
+  .object({
+    kind: z.literal(ACCESS_PROPOSAL_EVENT),
+    proposalId: z.uuid(),
+    name: AccessProposal.shape.name,
+    target: AccessProposal.shape.target,
+    paths: AccessProposal.shape.paths,
+    header: AccessProposal.shape.header,
+    template: AccessProposal.shape.template,
+    reason: AccessProposal.shape.reason,
+  })
+  .strict()
+  .refine((card) => new TextEncoder().encode(JSON.stringify(card)).length < ACCESS_PROPOSAL_CARD_MAX_BYTES, `Karte größer als ${ACCESS_PROPOSAL_CARD_MAX_BYTES} Byte`);
+export type AccessProposalCard = z.infer<typeof AccessProposalCard>;
+
+/** Das Ereignis einer Karte: Typ `system`, Zusammenfassung unter 200 Zeichen, Nutzerfelder nur als Text. */
+export const AccessProposalEvent = z.object({
+  type: z.literal("system"),
+  summary: z.string().min(1).max(200),
+  payload: AccessProposalCard,
+});
+export type AccessProposalEvent = z.infer<typeof AccessProposalEvent>;

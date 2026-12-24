@@ -31,6 +31,7 @@ export * from "./observability/client-report.ts";
 export * from "./observability/secrets.ts";
 export * from "./access/access.ts";
 export * from "./access/detect.ts";
+export * from "./access/proposal.ts";
 export * from "./sessions/identity.ts";
 export * from "./harness/inventory.ts";
 export * from "./harness/provider-error.ts";
