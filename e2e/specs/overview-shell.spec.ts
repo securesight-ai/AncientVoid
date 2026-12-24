@@ -62,7 +62,9 @@ test.describe("Übersicht scrollt im Fenster-Layout", () => {
     // Knappes Fenster (Zoom 1): Mit dem Dock-Padding INNERHALB der Liste
     // (alter Code, 86 px) erschien hier eine Scrollbar, obwohl alle Karten
     // sichtbar waren — scrollbarer Leerraum unter der letzten Karte.
-    await app.setViewportSize({ width: 412, height: 710 });
+    // EPIC-P123 T123.5: die Etikettzeile macht jede Karte 21 px höher — vier
+    // Karten brauchen deshalb 86 px mehr Fenster, der Rand bleibt gleich knapp.
+    await app.setViewportSize({ width: 412, height: 796 });
     await app.goto(`${hub.origin}/#/`);
     await app.reload();
     await expect(app.locator(".dashboard .session-card").first()).toBeVisible();
