@@ -47,6 +47,8 @@ export class SessionSampler<T> implements SessionSampleLookup<T> {
   private readonly queued = new Set<string>();
   private running = 0;
   private timer: NodeJS.Timeout | undefined;
+  // Nach `stop()` startet nichts mehr: eine fertig gewordene Messung speichert ihr Ergebnis nicht mehr.
+  private stopped = false;
 
   constructor(deps: SamplerDeps<T>) {
     const { initial, now, intervalMs, concurrency, ...rest } = deps;
@@ -59,6 +61,7 @@ export class SessionSampler<T> implements SessionSampleLookup<T> {
   }
 
   refresh(): void {
+    if (this.stopped) return;
     const now = this.deps.now().getTime();
     const live = new Set<string>();
     for (const record of this.deps.sessions()) {
@@ -73,22 +76,27 @@ export class SessionSampler<T> implements SessionSampleLookup<T> {
   }
 
   start(): void {
+    this.stopped = false;
     this.refresh();
     this.timer = setInterval(() => this.refresh(), this.deps.intervalMs);
     this.timer.unref();
   }
 
   stop(): void {
+    this.stopped = true;
     clearInterval(this.timer);
     this.timer = undefined;
+    this.waiting.length = 0;
+    this.queued.clear();
   }
 
   private drain(): void {
+    if (this.stopped) return;
     while (this.running < this.deps.concurrency) {
       const id = this.waiting.shift();
       if (id === undefined) return;
       this.running += 1;
-      void this.measure(id).finally(() => {
+      void this.sample(id).finally(() => {
         this.running -= 1;
         this.queued.delete(id);
         this.drain();
@@ -96,12 +104,19 @@ export class SessionSampler<T> implements SessionSampleLookup<T> {
     }
   }
 
-  private async measure(sessionId: string): Promise<void> {
+  /** Der ganze Messweg unter einem Fang: auch das Lesen der Sessions kann scheitern (Datenbank zu) — nie eine unbehandelte Ablehnung. */
+  private async sample(sessionId: string): Promise<void> {
+    const previous = this.entries.get(sessionId)?.state as T | undefined;
+    const state = await this.read(sessionId).catch((err: unknown) => this.deps.failed(previous, err));
+    if (!this.stopped) this.entries.set(sessionId, { state, startedAt: this.deps.now().getTime() });
+  }
+
+  private async read(sessionId: string): Promise<T> {
     const record = this.deps.sessions().find((candidate) => candidate.id === sessionId);
     const workdir = record === undefined ? undefined : this.deps.workdirOf(sessionId);
     const previous = this.entries.get(sessionId)?.state as T | undefined;
     const state = record === undefined || workdir === undefined ? this.initial : await this.deps.measure(record, workdir).catch((err: unknown) => this.deps.failed(previous, err));
-    if (record !== undefined) this.entries.set(sessionId, { state, startedAt: this.deps.now().getTime() });
+    return state;
   }
 }
 

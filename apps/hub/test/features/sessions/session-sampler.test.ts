@@ -153,4 +153,37 @@ describe("SessionSampler — Arbeitsstand (EPIC-P123 T123.2)", () => {
     await flush();
     expect(states.get("s1")).toEqual(WORK_STATE_NOT_MEASURED);
   });
+
+  it("nach stop startet eine fertig gewordene Messung keine weitere und speichert nichts mehr", async () => {
+    const { reader, states } = harness([rec("s0"), rec("s1"), rec("s2")]);
+    states.refresh();
+    states.stop();
+    reader.finish("s0", "s1");
+    await flush();
+    expect(reader.started).toEqual(["s0", "s1"]);
+    expect(states.get("s0")).toEqual(WORK_STATE_NOT_MEASURED);
+    states.refresh();
+    await flush();
+    expect(reader.started).toHaveLength(2);
+  });
+
+  it("ein Fehler beim Lesen der Sessions wird zum Stand der Session, nicht zur unbehandelten Ablehnung", async () => {
+    let reads = 0;
+    const reader = slowReader();
+    const states = new SessionSampler({
+      initial: WORK_STATE_NOT_MEASURED,
+      failed: failedWorkState,
+      sessions: () => {
+        // Die Liste kam noch durch; beim Messen ist die Datenbank schon zu.
+        if ((reads += 1) > 1) throw new Error("database is not open");
+        return [rec("s0")];
+      },
+      workdirOf: () => "/srv/s0",
+      measure: reader.measure,
+    });
+    states.refresh();
+    await flush();
+    expect(states.get("s0")).toEqual({ ...WORK_STATE_NOT_MEASURED, reason: "measure-failed" });
+    expect(reader.started).toEqual([]);
+  });
 });
