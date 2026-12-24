@@ -11,12 +11,19 @@ export {
 } from "./handover.ts";
 export { createTokenTally, tokenTotalsOf, type SessionTokenTotals, type TokenTally } from "./token-totals.ts";
 export {
+  beginActivity,
+  closeActivity,
+  foldActivities,
+  foldActivityRegister,
+  type ActivityRegister,
+  type ClosedActivity,
+} from "./activity-register.ts";
+export {
   WRITER_LEASE_MS,
   DEFAULT_STEER_WAIT_MS,
   TURN_END_SETTLE_MS,
   DEFAULT_HEARTBEAT_MS,
   VALID_TRANSITIONS,
-  foldActivities,
   originFromPrompt,
   sessionTitle,
   activityOf,

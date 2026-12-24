@@ -15,6 +15,7 @@ import type {
   WorkerRunner,
 } from "@ancientvoid/contracts";
 import { TURN_END_SETTLE_MS, type LiveSession } from "../domain/session-state.ts";
+import { closeActivity } from "../domain/activity-register.ts";
 import type { AdapterContextFactory, EventLog } from "./ports.ts";
 import type { ToolPermissions } from "./tool-permissions.ts";
 import { createDefaultAdapterContext } from "./adapter-context.ts";
@@ -128,8 +129,9 @@ export class SessionTurn {
   async dropOrphanedTools(session: LiveSession): Promise<void> {
     for (const [id, work] of [...session.activities]) {
       if (work.source !== "provider" || !id.startsWith("tool:")) continue;
-      session.activities.delete(id);
-      await this.deps.emitSystem(session, "session.activity_end", { id, code: 0, orphaned: true });
+      const endedAt = closeActivity(session, id, 0, new Date().toISOString())?.endedAt;
+      if (!endedAt) continue;
+      await this.deps.emitSystem(session, "session.activity_end", { id, code: 0, orphaned: true, endedAt });
     }
   }
 

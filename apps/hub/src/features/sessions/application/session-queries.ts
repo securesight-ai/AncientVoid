@@ -13,6 +13,7 @@ import {
   type RunEstimate,
   type SessionActivity,
   type SessionRecord,
+  type SideStatusEndedStory,
   type TurnMetric,
   type UsageQuota,
   type WorkerRunner,
@@ -83,6 +84,11 @@ export class SessionQueries {
 
   openActivities(sessionId: string): SessionActivity[] {
     return [...(this.deps.live.get(sessionId)?.activities.values() ?? [])];
+  }
+
+  /** ADR-0161: beendete Nebenläufe der Session, ältester zuerst — nur einer geladenen Session bekannt. */
+  endedActivities(sessionId: string): readonly SideStatusEndedStory[] {
+    return this.deps.live.get(sessionId)?.endedActivities ?? [];
   }
 
   workdirOf(sessionId: string): string | undefined {

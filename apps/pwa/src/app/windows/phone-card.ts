@@ -1,3 +1,4 @@
+import type { SideStatus } from "@ancientvoid/contracts";
 import { isTabIconName, type TabIconName } from "../TabIcon.tsx";
 import type { AppEntry } from "../../features/apps/domain/types.ts";
 import { parseAppHash, type ListPage } from "../route.ts";
@@ -35,6 +36,8 @@ export interface Card {
   /** „Du bist dran“: Rückfrage oder Freigabe offen. */
   call: boolean;
   line: string | null;
+  /** EPIC-P123 T123.7: Nebenstatus einer Session (Hintergrundläufe mit Herkunft und Ende) — die Marke zeichnet PhoneWindows. */
+  side: SideStatus | null;
 }
 
 export function describe(hash: string, hub: Pick<HubStatus, "sessions" | "questionSessions">, apps: readonly AppEntry[] = []): Card {
@@ -49,6 +52,7 @@ export function describe(hash: string, hub: Pick<HubStatus, "sessions" | "questi
       state: call ? tApp("windows.your_turn") : s ? statusLabel(s.status) : null,
       call,
       line: s?.lastActivity?.text ?? null,
+      side: s ? (s.sideStatus ?? null) : null,
     };
   }
   if (route.view === "list") {
@@ -60,12 +64,13 @@ export function describe(hash: string, hub: Pick<HubStatus, "sessions" | "questi
       state: null,
       call: false,
       line: null,
+      side: null,
     };
   }
   // EPIC-P115: die Karte einer App-Seite trägt Symbol und Namen des Eintrags.
   if (route.view === "app") {
     const app = apps.find((entry) => entry.id === route.appId);
-    return { icon: app && isTabIconName(app.icon) ? app.icon : "browser", kind: tApp("windows.kind_page"), title: app?.name ?? tApp("shell.area_apps"), state: null, call: false, line: null };
+    return { icon: app && isTabIconName(app.icon) ? app.icon : "browser", kind: tApp("windows.kind_page"), title: app?.name ?? tApp("shell.area_apps"), state: null, call: false, line: null, side: null };
   }
-  return { icon: "datei", kind: tApp("windows.kind_page"), title: hash.slice(2) || tApp("dock.start"), state: null, call: false, line: null };
+  return { icon: "datei", kind: tApp("windows.kind_page"), title: hash.slice(2) || tApp("dock.start"), state: null, call: false, line: null, side: null };
 }

@@ -11,32 +11,11 @@ import {
   type SessionRulesState,
   type SessionStatus,
   type SessionTechnical,
+  type SideStatusEndedStory,
 } from "@ancientvoid/contracts";
 import type { LeadStand } from "./session-links.ts";
 
 export const WRITER_LEASE_MS = 30_000;
-
-/** ADR-0074 (BUG-0155): offene Aktivitäten aus dem JSONL falten — jedes
- * `session.activity_begin` ohne passendes `session.activity_end` ist offen.
- * Verspätete `end`s alter Generationen treffen ihre eigene Id und streuen nicht. */
-export function foldActivities(events: readonly NormalizedEvent[]): Map<string, SessionActivity> {
-  const open = new Map<string, SessionActivity>();
-  for (const e of events) {
-    const p = e.payload as { kind?: string; id?: string; source?: string; activityKind?: string; label?: string; startedAt?: string };
-    if (p?.kind === "session.activity_begin" && typeof p.id === "string") {
-      open.set(p.id, {
-        id: p.id,
-        ...(typeof p.activityKind === "string" ? { kind: p.activityKind } : {}),
-        source: typeof p.source === "string" ? p.source : "external",
-        label: typeof p.label === "string" ? p.label : "",
-        startedAt: typeof p.startedAt === "string" ? p.startedAt : new Date(e.ts).toISOString(),
-      });
-    } else if (p?.kind === "session.activity_end" && typeof p.id === "string") {
-      open.delete(p.id);
-    }
-  }
-  return open;
-}
 
 /** EPIC-P17 T17.4: hard cap for the hub's wait on one adapter submission
  * (a prompt steer or a reopen's start). A timeout never resubmits — it
@@ -102,6 +81,9 @@ export interface LiveSession {
    * zählen weiterhin über activeWorkers, alles andere (persistente Turns,
    * registrierte externe Jobs) hier. Idle gibt es nur mit leerem Register. */
   activities: Map<string, SessionActivity>;
+  /** ADR-0161: beendete Nebenläufe mit Ergebnis und Dauer, ältester zuerst, höchstens fünf; ein neuer
+   * Begin leert die Liste. Fehlt = keine (Regeln und Faltung: `activity-register.ts`). */
+  endedActivities?: SideStatusEndedStory[];
   /** T2.1: real per-session working directory — the worktree path when
    * isolation succeeded, else the raw `record.project` (honest fallback,
    * see WorktreeManager's doc comment). Adapters only ever see this via

@@ -16,6 +16,7 @@ export function publicSessions(service: SessionsApi): SessionsApi {
     require: service.require.bind(service),
     get: service.get.bind(service),
     openActivities: service.openActivities.bind(service),
+    endedActivities: service.endedActivities.bind(service),
     workdirOf: service.workdirOf.bind(service),
     recordHubEvents: service.recordHubEvents.bind(service),
     onNotification: service.onNotification.bind(service),

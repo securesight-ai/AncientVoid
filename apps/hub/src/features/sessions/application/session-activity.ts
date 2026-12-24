@@ -1,4 +1,5 @@
 import { ActivityReport, EXTERNAL_ACTIVITY_TTL_MS, type Ack } from "@ancientvoid/contracts";
+import { beginActivity, closeActivity } from "../domain/activity-register.ts";
 import type { LiveSession } from "../domain/session-state.ts";
 
 interface Host {
@@ -35,7 +36,7 @@ export class SessionActivities {
         return;
       }
       const entry = { id, kind: activity.kind, source, label: activity.label?.trim() || activity.id, startedAt: new Date().toISOString() };
-      session.activities.set(id, entry);
+      beginActivity(session, entry);
       // Payload-`kind` ist die Ereignisart — die Art der Aktivität reist als `activityKind` (ADR-0157).
       const { kind, ...rest } = entry;
       await this.host.emit(session, "session.activity_begin", { ...rest, ...(kind ? { activityKind: kind } : {}) });
@@ -43,8 +44,10 @@ export class SessionActivities {
       return;
     }
     const code = activity.state === "failed" ? 1 : 0;
-    if (!session.activities.delete(id)) return; // unbekannte/alte end-Ids streuen nicht (ADR-0074)
-    await this.host.emit(session, "session.activity_end", { id, code });
+    // ADR-0161: Art und Name der Ende-Geschichte kommen vom Begin; der Zeitpunkt reist im Ereignis (K7).
+    const closed = closeActivity(session, id, code, new Date().toISOString());
+    if (!closed) return; // unbekannte/alte end-Ids streuen nicht (ADR-0074)
+    await this.host.emit(session, "session.activity_end", { id, code, endedAt: closed.endedAt });
     if (activity.state === "failed" && source === "external") {
       await this.host.emit(session, "session.recovery_blocked", { detail: `Hintergrundarbeit „${activity.label ?? activity.id}“ ist fehlgeschlagen. Zustand prüfen, abbrechen oder übergeben.` });
     }

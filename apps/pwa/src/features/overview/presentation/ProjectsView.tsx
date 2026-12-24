@@ -2,6 +2,8 @@ import { t } from "../../../shared/i18n/index.ts";
 import { Card, EmptyState } from "../../../shared/ui/index.ts";
 import type { OverviewProject, OverviewSession } from "../application/ports.ts";
 import { useOverviewFrame } from "../application/frame-context.ts";
+import { mergeSide } from "../domain/side-runs.ts";
+import { SideMarks } from "./SideMarks.tsx";
 
 export function ProjectsView({
   projects,
@@ -28,7 +30,8 @@ export function ProjectsView({
         {t("common.projects")} <span class="dim">{projects.length}</span>
       </h2>
       {projects.map((p) => {
-        const n = sessions.filter((s) => s.archived !== true && s.project === p.path).length;
+        const own = sessions.filter((s) => s.archived !== true && s.project === p.path);
+        const n = own.length;
         return (
           <Card key={p.path} class="project-card">
             <button class="session-open" type="button" onClick={() => overviewFrame.openFilesRoot({ kind: "project", path: p.path, label: p.name })}>
@@ -45,6 +48,8 @@ export function ProjectsView({
                 {p.path}
                 {p.branch ? ` · ${p.branch}` : ""}
               </div>
+              {/* EPIC-P123 T123.7: die Hintergrundläufe des Projekts — ohne Zustandspunkt sagt die Zeile selbst „arbeitet“. */}
+              <SideMarks side={mergeSide(own.map((s) => s.sideStatus))} sayWorking showEnded={false} />
               <div class="session-activity">
                 <span class="session-activity-text dim">{t("common.open_file_tree")}</span>
               </div>

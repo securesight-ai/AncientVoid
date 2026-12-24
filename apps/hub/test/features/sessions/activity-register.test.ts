@@ -238,7 +238,7 @@ describe("Aktivitätsregister (ADR-0074, BUG-0155)", () => {
 
 describe("Art der Aktivität im Register (ADR-0157)", () => {
   it("foldActivities übernimmt activityKind; ältere Einträge haben keine Art", async () => {
-    const { foldActivities } = await import("../../../src/features/sessions/domain/session-state.ts");
+    const { foldActivities } = await import("../../../src/features/sessions/domain/activity-register.ts");
     const ev = (payload: Record<string, unknown>) => ({ ts: 1, payload }) as never;
     const open = foldActivities([
       ev({ kind: "session.activity_begin", id: "job:a", source: "external", label: "a", startedAt: "2026-12-21T10:00:00.000Z", activityKind: "job" }),
