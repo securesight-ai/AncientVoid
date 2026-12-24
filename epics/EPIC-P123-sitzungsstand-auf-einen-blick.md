@@ -1,6 +1,6 @@
 # EPIC-P123 — Sitzungsstand auf einen Blick: Arbeit aus Git und Forge, Hintergrundläufe sichtbar
 
-**Status:** offen (Planungsentwurf 23.12.2026; die drei Entscheidungen des Nutzers vom 23.12.2026 sind eingearbeitet) · **Phase:** P123 · **Dauer:** grob 9–12 Entwicklungstage, ohne Messung geschätzt · **Tracker:** [#1687](https://github.com/securesight-ai/AncientVoid/issues/1687).
+**Status:** in Umsetzung — T123.1 umgesetzt (24.12.2026); die drei Entscheidungen des Nutzers vom 23.12.2026 sind eingearbeitet · **Phase:** P123 · **Dauer:** grob 9–12 Entwicklungstage, ohne Messung geschätzt · **Tracker:** [#1687](https://github.com/securesight-ai/AncientVoid/issues/1687).
 **Abhängigkeit:** fachlich keine offene. Herkunft ist die Retro von
 [P114](EPIC-P114-sitzungsregeln-skill-vorschlaege.md) (AI-P114-3). Gebaut wird
 auf dem Nebenstatus ([ADR-0157](../docs/adr/0157-session-nebenstatus.md)), dem
@@ -199,6 +199,41 @@ Ursachen, belegt am Code:
    Job nach 90 s auf „fehlgeschlagen“ (`expire`). Sichtbar wird nur das Ende
    des letzten Jobs (`closeIfLast`). T123.1 klärt beides mit Tests.
 
+### Bestandsaufnahme Hintergrundläufe (T123.1, 24.12.2026)
+
+Am Code von `main eb42f7101` mit Tests festgehalten, ohne Produktcode zu
+ändern. Alle genannten Tests sind grün; einer steht bewusst als `it.fails`
+im Repo (siehe unten).
+
+| Fall | Landet heute im Register | Beleg |
+|---|---|---|
+| Hintergrund-Shell in Claude Code | ja: `task:<Kennung>`, Art „agent“, Name ist die Befehlszeile. So am Live-Hub gesehen am 23.12.2026 (Claude Code 2.1.353) | `packages/adapters/claude/test/activity-report.test.ts` |
+| Subagent in Claude Code | ja: Art „agent“, Name ist die Beschreibung | dieselbe Datei |
+| Hintergrundjob einer omp-Session (ACP-Strom) | nein. Der Adapter liest nur `tool_call` und `tool_call_update` als „tool“; ein Ergebnis, das nach dem Zug kommt, ist Text ohne Eintrag | `packages/adapters/acp/test/activity-report.test.ts` |
+| `hubctl activity <session> <id> run` | ja: „job“ mit Herzschlag alle 20 s und Frist 90 s, Start und Ende je Austrittscode | `apps/hubctl/test/activity.integration.test.ts`, `apps/hub/test/features/sessions/activity-register.test.ts` |
+| `nohup` oder tmux neben dem Zug | nein. Kein Meldeweg kennt sie, und das Register rät nicht aus Prozessen (ADR-0074) | die zwei Nahtstellen in ADR-0074; am ACP-Test sichtbar, dessen Hintergrundprozess keinen Eintrag hinterlässt |
+
+Am Claude-Adapter kommen zwei weitere Feststellungen dazu: Eine Aufgabe, die
+nur als `task_updated` endet (zum Beispiel abgebrochen), bleibt offen und
+fällt nach der Frist auf „fehlgeschlagen“. Ein Werkzeugaufruf im Zug meldet
+keine Arbeit.
+
+**Ende und Unterbrechung**
+(`apps/hub/test/features/sessions/activity-register-interrupted.test.ts`):
+
+1. „Running“ nimmt das Register nur an einer arbeitenden, bereiten oder
+   wartenden Session an. An einer unterbrochenen Session ist auch der
+   Herzschlag einer schon geführten Arbeit abgewiesen. Der Job fällt nach
+   90 s auf „fehlgeschlagen“, und `session.recovery_blocked` hält die
+   Wiederaufnahme auf, obwohl der Job läuft und sich meldet. Der Test
+   `ein laufender Job übersteht die Unterbrechung, solange er sich meldet`
+   steht dafür als `it.fails`; T123.6 macht ihn grün.
+2. Nur das Ende des letzten offenen Jobs schließt den Lauf. Ein Job mit
+   Fehler beendet ihn nicht; im Journal stehen beide Ende-Meldungen, den Zug
+   schließt die letzte mit `code: 0`. An einer laufenden Session ohne
+   Lebenszeichen fällt ein Job nach der Frist auf „fehlgeschlagen“, und die
+   Session auf „Fehler“.
+
 ### Verbindliche Regeln für die Umsetzung
 
 1. **Eine Wahrheit im Hub.** Arbeitsstand, PR-Zustand und Etikett leitet der
@@ -234,7 +269,8 @@ Aufgabe ein PR mit Bezug zu #1687, konkreten Testnamen und Befunden. Erst
 abhaken, wenn die Nachweise vorliegen. Pfade beziehen sich auf den
 Planungsstand und sind vor dem Edit zu prüfen.
 
-- [ ] **T123.1 Bestandsaufnahme Hintergrundläufe** (AC 12, 14). Tabelle
+- [x] **T123.1 Bestandsaufnahme Hintergrundläufe** (AC 12, 14).
+  [PR #1734](https://github.com/securesight-ai/AncientVoid/pull/1734). Tabelle
   „Welche Arbeit landet heute im Register“ für fünf Fälle:
   Hintergrund-Shell in Claude Code, Subagent, Hintergrundjob einer
   omp-Session, `hubctl activity run`, `nohup` oder tmux. Beleg je Fall: ein
@@ -273,13 +309,20 @@ Planungsstand und sind vor dem Edit zu prüfen.
   ihr Harness kennt, als `job` (ADR-0074, erster Meldeweg): Hintergrund-Shells
   in Claude Code und Hintergrundjobs von omp. Grundlage sind die Fixtures aus
   T123.1. Die zwei Ergebnisse aus T123.1 beheben. Ändert sich `ActivityReport`,
-  gehört es ins ADR von T123.2.
+  gehört es ins ADR von T123.2. Aus der Bestandsaufnahme: Der Herzschlag einer
+  schon geführten Arbeit ist an einer unterbrochenen Session anzunehmen (der
+  `it.fails`-Test wird grün); ein Ende nur über `task_updated` schließt die
+  Aufgabe. Der ACP-Adapter liest heute nur `tool_call` und
+  `tool_call_update`. Ob omp seine Hintergrundjobs im Strom meldet, klärt
+  T123.6 an einer aufgezeichneten, anonymisierten Stromaufzeichnung; was der
+  Strom nicht führt, bleibt bei T123.8.
 - [ ] **T123.7 Hintergrundläufe in allen Ansichten** (K10; AC 13, 14). Die
   Karte sagt „arbeitet“ mit Zahl, Name und Laufzeit. Die Marke zusätzlich in
   `ProjectsView.tsx`, `HostsView.tsx` und `app/windows/phone-card.ts`. Name
   lesbar: erste Zeile, höchstens 60 Zeichen, der ganze Text als Tooltip;
   Herkunft (Harness, Agent) an der Marke. Ein beendeter Lauf bleibt mit
-  Ergebnis und Dauer sichtbar, bis ein neuer beginnt.
+  Ergebnis und Dauer sichtbar, bis ein neuer beginnt; bei mehreren Läufen
+  jedes Ergebnis, nicht nur das des letzten (Befund 2 aus T123.1).
   `e2e/specs/session-side-status.spec.ts` und `session-robustheit.spec.ts`
   erweitern, Inventar S71 und S92 nachziehen.
 - [ ] **T123.8 Meldeweg für Arbeit, die nur der Agent kennt** (AC 10). ADR
