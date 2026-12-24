@@ -2,7 +2,13 @@
 
 **Art:** tutorial
 
-Stand 2026-12-22 (Review nach Stufe F der Architecture Note 1: `setup.sh` und das Tailscale-Skript sind
+Stand 2026-12-24 (Review der beobachteten Bereiche: `setup.sh` und das Tailscale-Skript sind seit dem
+22.12. unverändert, `hubctl` hat keinen inhaltlichen Commit dazubekommen. An `app/` lagen seit dem
+22.12. die Apps aus EPIC-P115 (eigener Bereich „Apps“ in Einstellungen und Seitenmenü, eigenes Fenster
+eingebetteter Apps), das Beta-Schild (EPIC-P117), die Chat-Stufen und zwei Layout-Korrekturen
+(BUG-0444, BUG-0445) — keine ändert die Schritte 1 bis 7: Knöpfe und Namen sind dieselben.
+`tutorial-schritte.test.ts` und `erststart.spec.ts` laufen grün auf `9b5db5d64a`; am Gerät nicht
+nachgesehen. Ergänzt unter „Weiter“: der Weg zu eigener Web-App und Obsidian.) Stand 2026-12-22 (Review nach Stufe F der Architecture Note 1: `setup.sh` und das Tailscale-Skript sind
 unverändert, `hubctl` hat nur `fabric create` und `fabric metrics` dazubekommen — `token`, `adapters` und
 `sessions` laufen wie beschrieben, `tutorial-schritte.test.ts` führt die Befehle gegen einen echten Hub. Die
 Commits an `app/` seit dem 21.12. sind Typen und Verdrahtung ohne Laufzeitunterschied, je Datei als erzeugtes
@@ -167,6 +173,7 @@ VCS-Kürzel nur wenn Forge/Repo greifbar.)
   Adapter-Status in der README-Matrix.
 - **Freigaben** (der Agent will etwas schreiben, du entscheidest vom Handy):
   erscheinen unter „Du bist dran“ in der Übersicht.
+- **Eigene Web-App oder Obsidian einbinden:** [`apps-einrichten.md`](apps-einrichten.md).
 - **Passwörter und Schlüssel:** nie in den Chat. Trage sie am Rechner in die
   Zugangsdatei ein; ihr Pfad steht unter Einstellungen → „Zugänge“
   ([`configuration.md`](configuration.md), Abschnitt „Zugangsdatei“).
