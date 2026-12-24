@@ -19,6 +19,7 @@ import { models as catalog } from "./catalog.mjs";
 // or the server answers with the catalog's model id for the requested dir.
 const standIn = (mode) => `#!${process.execPath}
 import { createServer } from "node:http";
+import { existsSync, writeFileSync } from "node:fs";
 import { models } from ${JSON.stringify(
   fileURLToPath(new URL("./catalog.mjs", import.meta.url)),
 )};
@@ -30,13 +31,18 @@ if (${JSON.stringify(mode)} === "abort") {
   console.error("error: model load failed for " + arg("--model"));
   process.exit(1);
 }
+let served = false;
 createServer((req, res) => {
   let body = "";
   req.on("data", (part) => (body += part));
   req.on("end", () => {
     if (req.url === "/v1/models")
       return res.end(JSON.stringify({ data: [{ id: entry.servedId }] }));
-    res.end(JSON.stringify({ key: req.headers.authorization ?? null, body: body && JSON.parse(body) }));
+    if (${JSON.stringify(mode)} === "routeerror" && !existsSync(process.env.HOME + "/seen")) {
+      writeFileSync(process.env.HOME + "/seen", "");
+      res.writeHead(503, { "content-type": "application/json" });
+      return res.end(JSON.stringify({ error: { message: "model is unavailable; inspect /v1/status", type: "loom_route_error" } }));
+    }    res.end(JSON.stringify({ key: req.headers.authorization ?? null, body: body && JSON.parse(body) }));
   });
 }).listen(Number(arg("--listen").split(":").pop()), "127.0.0.1");
 `;
@@ -159,6 +165,18 @@ test("Vorwärmen streamt Loader und Bereitschaft ohne Chat", async () => {
   expect(events).toContainEqual({ line: "load_tensors: loading model tensors" });
   expect(events.at(-1)).toEqual({ ready: true });
   expect(text).not.toContain("key");
+});
+
+test("Ein Worker ohne Modellroute fliegt aus dem Pool", async () => {
+  await start("routeerror");
+  const first = await ask("inkling-2-mini");
+  expect(first.status).toBe(503);
+  expect(JSON.parse(first.text).error.type).toBe("loom_route_error");
+  await expect.poll(() => journal).toContain("evo stop inkling-2-mini");
+  const second = await ask("inkling-2-mini");
+  expect(JSON.parse(second.text).body.model).toBe(
+    catalog.get("inkling-2-mini").servedId,
+  );
 });
 
 test("Schätzung nutzt den letzten bestätigten Start desselben Modells", async () => {

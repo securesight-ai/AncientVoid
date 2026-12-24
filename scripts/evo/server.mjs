@@ -203,6 +203,16 @@ createServer(async (req, res) => {
         signal: globalThis.AbortSignal.timeout(900000),
       },
     );
+    // Loom survives a failed model load and answers "unavailable" forever.
+    // Such a worker must not stay in the pool: answer, then eject it so the
+    // next request starts fresh.
+    if (upstream.status === 503) {
+      const text = await upstream.text();
+      res.writeHead(503, { "Content-Type": "application/json" });
+      res.end(text);
+      if (text.includes("loom_route_error")) await stop(worker);
+      return;
+    }
     res.writeHead(upstream.status, {
       "Content-Type": upstream.headers.get("content-type"),
     });
