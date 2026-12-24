@@ -21,6 +21,7 @@ import {
   parseArgs,
   ratchetProblems,
   run,
+  standDerivationHits,
   treeOf,
 } from "./check-architektur.mjs";
 
@@ -689,6 +690,18 @@ describe("CLI-Modi", () => {
     const t = treeOf(CLEAN);
     const code = run([], { tree: t, baseTree: t });
     expect(code).toBe(0);
+  });
+
+  it("AC-P123-15: leitet die PWA das Etikett ab, melden Ratsche und note-1 rot; im Hub gehört die Ableitung hin", () => {
+    const inPwa = treeOf({ ...CLEAN, "apps/pwa/src/features/overview/domain/stand.ts": "// leitet der Hub ab (`deriveSessionStand`)\nexport const deriveSessionStand = (s) => s;\n" });
+    expect(standDerivationHits(inPwa)).toEqual([{ path: "apps/pwa/src/features/overview/domain/stand.ts", line: 2 }]);
+    expect(run([], { tree: inPwa, baseTree: inPwa })).toBe(1);
+    expect(run(["--note-1"], { tree: inPwa, baseTree: inPwa })).toBe(1);
+    const renamed = treeOf({ ...CLEAN, "apps/pwa/src/features/overview/presentation/Row.tsx": "function deriveStandFromFacts(f) {\n  return f;\n}\n" });
+    expect(standDerivationHits(renamed)).toEqual([{ path: "apps/pwa/src/features/overview/presentation/Row.tsx", line: 1 }]);
+    const inHub = treeOf({ ...CLEAN, "apps/hub/src/features/sessions/presentation/routes.ts": "const stand = deriveSessionStand(facts);\n" });
+    expect(standDerivationHits(inHub)).toEqual([]);
+    expect(run([], { tree: inHub, baseTree: inHub })).toBe(0);
   });
 
   it("note-1 rot auf unsauberem Baum", () => {
