@@ -48,6 +48,9 @@ export interface SessionsApi extends SessionsFacade {
   answerToolQuestion(id: string, answers: Record<string, string>): boolean;
   pollToolPermission(sessionId: string, id: string): Promise<ToolPermissionPoll | undefined>;
   applyBudgetTopUp(sessionId: string, newBudgetUsd: number, actor?: string): Promise<Ack>;
+  /** ADR-0162: „erledigt“ setzen und aufheben; ein Agentenversuch kommt ins Journal. */
+  setDone(sessionId: string, done: boolean, actor?: string): Promise<SessionRecord>;
+  noteDoneAttempt(sessionId: string, actor: string): Promise<void>;
   tail(sessionId: string, afterSeq: number, limit?: number): Promise<NormalizedEvent[]>;
   sessionOrigin(record: SessionRecord): Promise<string | null>;
   tokenTotals(sessionId: string, pageSize?: number): Promise<SessionTokenTotals & { lastSeq: number; }>;

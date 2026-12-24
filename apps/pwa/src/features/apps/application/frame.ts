@@ -16,7 +16,7 @@ export type AppsFrame = {
   judge: (entry: AppEntry) => EntryVerdict;
   /** Symbol aus app/ (Features importieren nicht aus app/). */
   RenderIcon: (props: { id: string }) => ComponentChildren;
-  /** Öffnet einen HTTPS-Link in einem neuen Tab, ohne opener und Referrer. */
+  /** Öffnet einen geprüften Link (HTTPS, oder HTTP zu diesem Rechner) in einem neuen Tab, ohne opener und Referrer. */
   openExternal: (url: string) => boolean;
   /** EPIC-P115 T115.4: öffnet die App im eigenen Fenster; ein offenes Fenster kommt nach vorn (`focused`). */
   openAppWindow: (appId: string) => Promise<AppWindowResult>;

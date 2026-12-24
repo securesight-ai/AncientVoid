@@ -37,6 +37,7 @@ CREATE TABLE notifications ( id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TE
 CREATE TABLE operations ( id TEXT PRIMARY KEY, session_id TEXT NOT NULL, kind TEXT NOT NULL, payload TEXT NOT NULL, payload_hash TEXT NOT NULL, revision INTEGER NOT NULL, actor TEXT, state TEXT NOT NULL, outcome TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL , response TEXT);
 CREATE TABLE push_subscriptions ( id INTEGER PRIMARY KEY AUTOINCREMENT, endpoint TEXT NOT NULL UNIQUE, p256dh TEXT NOT NULL, auth TEXT NOT NULL, device TEXT, created_at TEXT NOT NULL, quiet TEXT, done INTEGER NOT NULL DEFAULT 0, last_ok_at TEXT, last_error TEXT, last_error_at TEXT, gone INTEGER NOT NULL DEFAULT 0, last_notification_id INTEGER NOT NULL DEFAULT 0 , locale TEXT);
 CREATE TABLE recovery_facts ( session_id TEXT NOT NULL, interrupted_at TEXT NOT NULL, recovered_at TEXT, recovery_ms INTEGER, PRIMARY KEY (session_id, interrupted_at) );
+CREATE TABLE session_done ( session_id TEXT PRIMARY KEY, done_at TEXT NOT NULL, actor TEXT );
 CREATE TABLE session_efforts ( session_id TEXT PRIMARY KEY, effort TEXT NOT NULL );
 CREATE TABLE session_inputs ( session_id TEXT NOT NULL, input_id TEXT NOT NULL, applied_at TEXT NOT NULL, content_hash TEXT, state TEXT NOT NULL DEFAULT 'accepted', PRIMARY KEY (session_id, input_id) );
 CREATE TABLE session_queue ( id TEXT PRIMARY KEY, session_id TEXT NOT NULL, text TEXT NOT NULL, attachments TEXT, actor TEXT, created_at TEXT NOT NULL , position INTEGER NOT NULL DEFAULT 0);

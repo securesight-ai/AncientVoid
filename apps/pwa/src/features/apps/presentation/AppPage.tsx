@@ -43,7 +43,7 @@ export function AppPage({ appId, onRelease }: { appId: string; onRelease: () => 
   const url = entry.kind === "obsidian" ? null : entry.url;
   // Eine App auf diesem Gerät (Obsidian): das Ziel ist ein Link, erst der Klick übergibt ihn.
   const device = entry.kind === "obsidian" ? obsidianUri({ vault: entry.vault }) : null;
-  // Der externe Weg gilt für jedes gültige HTTPS-Ziel, auch wenn sein Ursprung nicht zum Einbetten freigegeben ist.
+  // Der externe Weg gilt für jedes gültige Ziel, auch wenn sein Ursprung nicht zum Einbetten freigegeben ist.
   const external = url !== null && !frame.judge({ ...entry, kind: "external", url }).problem;
   const embeddable = verdict.kind === "embed" && !verdict.problem && url !== null;
   return (

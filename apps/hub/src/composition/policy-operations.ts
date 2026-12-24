@@ -87,6 +87,8 @@ export function operationOf(method: string, url: string, body: unknown): PolicyO
   if (/^\/api\/sessions\/[^/]+\/apply$/.test(path)) return "sessions.apply";
   if (method === "DELETE" && /^\/api\/sessions\/[^/]+$/.test(path)) return "sessions.archive";
   if (/^\/api\/sessions\/[^/]+\/(archive|meta)$/.test(path)) return "sessions.archive";
+  // ADR-0162: ein Agent erreicht die Route (approve) und wird dort abgewiesen — der Versuch kommt ins Journal.
+  if (method === "POST" && /^\/api\/sessions\/[^/]+\/done$/.test(path)) return "sessions.done";
   // EPIC-P29 T29.6: Workspace-Retry führt genehmigte argv erneut aus —
   // nur ein Mensch (ADR-0051 §3); Preview-Ticket ebenso an die Person gebunden.
   if (/^\/api\/sessions\/[^/]+\/workspace\/retry$/.test(path)) return "workspace.retry";

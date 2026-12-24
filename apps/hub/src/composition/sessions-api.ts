@@ -65,6 +65,8 @@ export function publicSessions(service: SessionsApi): SessionsApi {
     delete: service.delete.bind(service),
     archive: service.archive.bind(service),
     setArchived: service.setArchived.bind(service),
+    setDone: service.setDone.bind(service),
+    noteDoneAttempt: service.noteDoneAttempt.bind(service),
     setMeta: service.setMeta.bind(service),
     setAutoResumeOnLimit: service.setAutoResumeOnLimit.bind(service),
     queued: service.queued.bind(service),
