@@ -33,8 +33,9 @@ export function feldFokusVergessen(): void {
 
 const FELD_SELECTOR = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
 
-/** True, wenn ein Element (oder sein Kind) ein Eingabefeld ist. */
-export function istEingabefeld(ziel: EventTarget | null): boolean {
+/** True, wenn ein Element (oder sein Kind) ein Eingabefeld ist. Modulintern: nur der
+ * Anker unten fragt danach (knip meldet sonst einen ungenutzten Export). */
+function istEingabefeld(ziel: EventTarget | null): boolean {
   if (!(ziel instanceof HTMLElement)) return false;
   return ziel.matches(FELD_SELECTOR) || !!ziel.closest(FELD_SELECTOR);
 }
