@@ -24,6 +24,7 @@ export const de = {
   "common.archive": "Archiv",
   "common.archive_btn": "Archivieren",
   "common.automations": "Automationen",
+  "common.beta": "Beta",
   "common.branch": "Branch",
   "common.bring_front": "Ein Klick holt das Fenster nach vorn",
   "common.cancel": "Abbrechen",

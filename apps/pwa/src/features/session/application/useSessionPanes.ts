@@ -9,6 +9,7 @@ import { tabForLevel } from "../domain/chat-level.ts";
 import { useChatLevel } from "./use-chat-level.ts";
 
 import { SHORT_VIEWPORT_PX, READING_TABS } from "./tail-constants.ts";
+import { tastaturLaeuft } from "../../../shared/session/tastatur-schutz.ts";
 
 import type { TileContext } from "./tile-context.ts";
 import type { SessionAwareApi } from "./ports.ts";
@@ -48,12 +49,23 @@ export function useSessionPanes(opts: {
 
   const [runOpen, setRunOpen] = useState(false);
   const [controlsHidden, setControlsHidden] = useState(() => {
-    if (tile) return tile.compact;
-    return sessionFrame.device.loadControlsHidden() ?? window.innerHeight < SHORT_VIEWPORT_PX;
+    if (tile) return tile.compact && !tastaturLaeuft();
+    return sessionFrame.device.loadControlsHidden() ?? (window.innerHeight < SHORT_VIEWPORT_PX && !tastaturLaeuft());
   });
+  // BUG-0445: Fahrt die Bildschirmtastatur auf, schrumpft der Layout-Viewport
+  // (viewport-Meta `interactive-widget=resizes-content`, ADR-0087) — am Innendisplay
+  // eines aufgeklappten Fold von 827 auf 458 px, also unter SHORT_VIEWPORT_PX. Dadurch
+  // wurde die Steuerung als gefaltet bewertet, das Chatfeld verschwand unter dem
+  // Finger, Chrome entzieht den Fokus und die Tastatur faellt sofort wieder zu.
+  // Solange hier ein Eingabefeld den Fokus hat oder ihn vor kurzem hatte, bleibt die
+  // Steuerung offen — das Falten per ▴ bleibt sonst unverändert wie bisher. Der
+  // Zeitstempel selbst wird global gesetzt (installiereTastaturSchutz in app/main.tsx),
+  // nicht hier: ein zweiter Tipp auf ein schon fokussiertes Feld feuert kein `focusin`.
   const compactTile = tile?.compact;
   useEffect(() => {
-    if (compactTile !== undefined) setControlsHidden(compactTile);
+    if (compactTile === undefined) return;
+    if (compactTile && tastaturLaeuft()) return;
+    setControlsHidden(compactTile);
   }, [compactTile]);
 
   const level = useChatLevel();
