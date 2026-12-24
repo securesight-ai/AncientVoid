@@ -1,6 +1,6 @@
 # ADR-0162 — „Erledigt“ von Hand: Zustand, Ereignisse und Route
 
-Status: angenommen und umgesetzt (24.12.2026, EPIC-P123 T123.4) · Bezug: [EPIC-P123](../../epics/EPIC-P123-sitzungsstand-auf-einen-blick.md) Entscheidung 1, AC-P123-5, 8, 10 · ADR-0074, ADR-0146, ADR-0158.
+Status: vorgeschlagen und umgesetzt (24.12.2026, EPIC-P123 T123.4; Abnahme ist das Menschen-Gate am Epic-Ende) · Bezug: [EPIC-P123](../../epics/EPIC-P123-sitzungsstand-auf-einen-blick.md) Entscheidung 1, AC-P123-5, 8, 10 · ADR-0074, ADR-0146, ADR-0158.
 
 ## Kontext
 
