@@ -63,7 +63,7 @@ function piProzess(): Fake {
   return fake;
 }
 
-function sitzung(mode: "rpc" | "oneshot", opts?: { model?: string; laeuft?: boolean; autoCompactAtPercent?: number | false | undefined; nativeAuto?: boolean | undefined }) {
+function sitzung(mode: "rpc" | "oneshot", opts?: { askUser?: boolean; model?: string; laeuft?: boolean; autoCompactAtPercent?: number | false | undefined; nativeAuto?: boolean | undefined }) {
   const prozesse: Fake[] = [];
   const gestartet: string[][] = [];
   const ctx = makeRecordingContext({
@@ -76,7 +76,7 @@ function sitzung(mode: "rpc" | "oneshot", opts?: { model?: string; laeuft?: bool
       return p;
     },
   });
-  const adapter = createAdapter({ mode, model: opts?.model, autoCompactAtPercent: opts?.autoCompactAtPercent });
+  const adapter = createAdapter({ mode, ...(opts?.askUser === undefined ? {} : { askUser: opts.askUser }), model: opts?.model, autoCompactAtPercent: opts?.autoCompactAtPercent });
   return { adapter, ctx, prozesse, gestartet };
 }
 
@@ -94,6 +94,16 @@ describe("pi im RPC-Modus — ein Prozess, Lenken mitten im Zug", () => {
       nativeSessionId: "pi-uuid-1",
       sessionFile: "/p/pi-uuid-1.jsonl",
     });
+  });
+
+  it.each(["rpc", "oneshot"] as const)("%s: sagt pi, dass Rückfragen erwünscht sind — abschaltbar", async (mode) => {
+    const an = sitzung(mode);
+    await an.adapter.start({ adapter: "pi", project: process.cwd(), prompt: "baue das" }, an.ctx);
+    expect(an.gestartet[0]!.join(" ")).toContain("--append-system-prompt");
+    expect(an.gestartet[0]!.join(" ")).toContain("Do not guess to avoid asking");
+    const aus = sitzung(mode, { askUser: false });
+    await aus.adapter.start({ adapter: "pi", project: process.cwd(), prompt: "baue das" }, aus.ctx);
+    expect(aus.gestartet[0]!.join(" ")).not.toContain("--append-system-prompt");
   });
 
   it("liefert die Ereignisse des Steuerprozesses als ganz normale Hub-Ereignisse", async () => {
