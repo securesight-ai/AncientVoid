@@ -16,6 +16,10 @@ for path in "$CONF/secrets.env" "$CONF/rules.json" "$CONF/known_hosts"; do
   if cat "$path" >/dev/null 2>&1; then bad "$path ist lesbar"; else ok "$path nicht lesbar"; fi
 done
 if ls "$CONF/keys" >/dev/null 2>&1; then bad "$CONF/keys ist lesbar"; else ok "$CONF/keys nicht lesbar"; fi
+# EPIC-P124: the entry origin's files — the device certificate above all — stay closed to this account.
+for path in "$CONF/entry" "$CONF/mobile"; do
+  if ls "$path" >/dev/null 2>&1; then bad "$path ist lesbar"; else ok "$path nicht lesbar"; fi
+done
 
 pid=$(systemctl show -p MainPID --value ancientvoid-broker.service 2>/dev/null)
 [ "${pid:-0}" != 0 ] || pid=$(pgrep -o -u av-broker -f 'src/main\.ts' 2>/dev/null)
@@ -34,6 +38,10 @@ done
 
 if list=$(/usr/local/bin/av-zugang list 2>&1); then ok "av-zugang list antwortet"; else bad "av-zugang list: $list"; fi
 printf '%s\n' "$list" | grep '^Problem:' | while IFS= read -r line; do warn "$line"; done
+case $(printf '%s\n' "$list" | grep '^Eingabe:' || true) in
+  *"antwortet)") ok "Eingabe-Origin antwortet" ;;
+  Eingabe:*) warn "Eingabe-Origin eingerichtet, antwortet nicht: systemctl status ancientvoid-enrollment.service" ;;
+esac
 
 groups=" $(id -nG) "
 case "$groups" in *" docker "*) warn "$(id -un) ist in der Gruppe docker: damit ist jedes Programm dieses Kontos root und kann alles lesen. Der Schutz ist so nicht dicht." ;; esac

@@ -111,31 +111,57 @@ agent av-zugang list | grep -Eq "$PASSWORD|$APIKEY" && fail "value in the listin
 agent "$LIB/install/verify.sh" >/dev/null || fail "verify failed with rules in place"
 grep -Eq "$PASSWORD|$APIKEY" /tmp/broker.log && fail "value in the log"
 
-step "EPIC-P124 (ADR-0166): the entry origin answers a device with a certificate only"
-# Certificates for the test: one CA that signs the server and the device, another CA for a stranger.
+step "EPIC-P124 (ADR-0166, T124.3): one command sets up the entry origin; only a device with a certificate gets in"
+setup() { "$SRC/install/install.sh" --user agent --no-service --entry localhost:8443 --hub https://hub.example.org "$@"; }
+# What is refused leaves nothing behind.
+for args in "--entry localhost:80 --hub https://hub.example.org" "--entry localhost:8443 --hub http://hub.example.org" \
+  "--entry localhost:8443 --hub https://localhost:8443" "--entry kein:host --hub https://hub.example.org" \
+  "--entry localhost:8443" "--reset-device" "--entry localhost:8443 --hub https://hub.example.org --an handy"; do
+  # shellcheck disable=SC2086
+  if "$SRC/install/install.sh" --user agent --no-service $args >/tmp/refused 2>&1; then fail "accepted: $args"; fi
+done
+[ ! -e "$CONF/entry" ] && [ ! -e "$CONF/entry.conf" ] && [ ! -d "$CONF/mobile" ] || fail "a refused setup left traces"
+setup > /tmp/entry-setup.out
+grep -q "entry: Eingabe-Origin eingerichtet: https://localhost:8443" /tmp/entry-setup.out || fail "setup said: $(cat /tmp/entry-setup.out)"
+grep -q "VITE_AV_ENTRY_ORIGIN=https://localhost:8443" /tmp/entry-setup.out || fail "the build step for the PWA is not named: $(cat /tmp/entry-setup.out)"
+# Only root holds the CA key and the device's certificate; the broker's account reads what its service needs.
+for file in "ca.key root root 600" "device.p12 root root 600" "device.pass root root 600" "ca.pem root av-broker 640" "server.key root av-broker 640" "server.pem root av-broker 640"; do
+  set -- $file
+  [ "$(stat -c '%U:%G %a' "$CONF/entry/$1")" = "$2:$3 $4" ] || fail "$1: $(stat -c '%U:%G %a' "$CONF/entry/$1")"
+done
+[ "$(stat -c '%U:%G %a' "$CONF/entry.conf")" = "root:av-broker 640" ] || fail "entry.conf: $(stat -c '%U:%G %a' "$CONF/entry.conf")"
+[ "$(cat "$CONF/entry.conf")" = "AV_ENTRY_ORIGIN=https://localhost:8443
+AV_HUB_ORIGIN=https://hub.example.org" ] || fail "entry.conf says: $(cat "$CONF/entry.conf")"
+[ "$(stat -c '%U:%G %a' "$CONF/mobile")" = "av-broker:av-broker 700" ] || fail "mobile: $(stat -c '%U:%G %a' "$CONF/mobile")"
+# A second run — also one without --entry — keeps the certificates and the device's password, and their mode.
+material() { cat "$CONF/entry/ca.pem" "$CONF/entry/server.pem" "$CONF/entry/device.p12" "$CONF/entry/device.pass" | cksum; }
+before=$(material)
+setup >/dev/null
+"$SRC/install/install.sh" --user agent --no-service >/dev/null
+[ "$before" = "$(material)" ] || fail "another run replaced certificates or the password"
+[ "$(stat -c '%U:%G %a' "$CONF/entry/ca.key")" = "root:root 600" ] || fail "an update opened the CA key"
+# The device's files as the phone gets them, and a stranger's certificate for the counter-proof.
 mkdir -m 0700 /tmp/entry && cd /tmp/entry
-openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 2 -subj /CN=av-test -addext basicConstraints=critical,CA:TRUE -addext keyUsage=critical,keyCertSign -keyout ca.key -out ca.crt 2>/dev/null
 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 2 -subj /CN=fremd -addext basicConstraints=critical,CA:TRUE -addext keyUsage=critical,keyCertSign -keyout fremd-ca.key -out fremd-ca.crt 2>/dev/null
-leaf() {
-  openssl req -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -subj "/CN=$1" -keyout "$1.key" -out "$1.csr" 2>/dev/null
-  printf '%b' "$3" > "$1.ext"
-  openssl x509 -req -in "$1.csr" -CA "$2" -CAkey "${2%.crt}.key" -CAcreateserial -days 2 -extfile "$1.ext" -out "$1.crt" 2>/dev/null
+openssl req -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -subj /CN=fremd -keyout fremd.key -out fremd.csr 2>/dev/null
+printf 'extendedKeyUsage=clientAuth\n' > fremd.ext
+openssl x509 -req -in fremd.csr -CA fremd-ca.crt -CAkey fremd-ca.key -CAcreateserial -days 2 -extfile fremd.ext -out fremd.crt 2>/dev/null
+from_phone() {
+  install -m 0600 "$CONF/entry/ca.pem" ca.crt
+  openssl pkcs12 -legacy -in "$CONF/entry/device.p12" -passin "file:$CONF/entry/device.pass" -nodes -out device.pem 2>/dev/null \
+    || openssl pkcs12 -in "$CONF/entry/device.p12" -passin "file:$CONF/entry/device.pass" -nodes -out device.pem 2>/dev/null \
+    || fail "the device's .p12 does not open with its password"
 }
-leaf server ca.crt 'subjectAltName=DNS:localhost,IP:127.0.0.1\nextendedKeyUsage=serverAuth'
-leaf device ca.crt 'extendedKeyUsage=clientAuth'
-leaf fremd fremd-ca.crt 'extendedKeyUsage=clientAuth'
+from_phone
 cd /
-install -m 0640 -o root -g av-broker /tmp/entry/server.key "$CONF/entry.key"
-install -m 0640 -o root -g av-broker /tmp/entry/server.crt "$CONF/entry.pem"
-install -m 0640 -o root -g av-broker /tmp/entry/ca.crt "$CONF/devices-ca.pem"
-# As the guide has the administrator make it: the broker's account alone writes there.
-install -d -o av-broker -g av-broker -m 0700 "$CONF/mobile"
-# What the unit does, without systemd: the account of the broker.
-(umask 077; exec setpriv --reuid=av-broker --regid=av-broker --init-groups env -i PATH=/usr/bin:/bin \
-  AV_ENTRY_ORIGIN=https://localhost:8443 AV_HUB_ORIGIN=https://hub.example.org \
-  /usr/bin/node "$LIB/src/enrollment-server.ts" "$CONF") >/tmp/entry.log 2>&1 &
-entry_pid=$!
-as_device() { curl -s "$@" --cacert /tmp/entry/ca.crt --cert /tmp/entry/device.crt --key /tmp/entry/device.key; }
+start_entry() {
+  # What the unit does, without systemd: the account of the broker, the environment of entry.conf.
+  (umask 077; exec setpriv --reuid=av-broker --regid=av-broker --init-groups env -i PATH=/usr/bin:/bin $(cat "$CONF/entry.conf" | tr '\n' ' ') \
+    /usr/bin/node "$LIB/src/enrollment-server.ts" "$CONF") >/tmp/entry.log 2>&1 &
+  entry_pid=$!
+}
+as_device() { curl -s "$@" --cacert /tmp/entry/ca.crt --cert /tmp/entry/device.pem --key /tmp/entry/device.pem; }
+start_entry
 i=0
 until as_device -o /dev/null https://localhost:8443/; do
   i=$((i + 1)); [ "$i" -lt 100 ] || fail "entry origin did not start: $(cat /tmp/entry.log)"; sleep 0.1
@@ -146,8 +172,13 @@ for cert in "" "--cert /tmp/entry/fremd.crt --key /tmp/entry/fremd.key"; do
   if curl -s -o /dev/null --cacert /tmp/entry/ca.crt $cert https://localhost:8443/; then fail "entry origin answered without a certificate of a device: '$cert'"; fi
 done
 if runuser -u agent -- curl -s -o /dev/null --cacert /tmp/entry/ca.crt https://localhost:8443/; then fail "the agent reached the entry origin"; fi
+if runuser -u agent -- cat "$CONF/entry/device.p12" >/dev/null 2>&1; then fail "the agent read the device certificate"; fi
 page=$(as_device https://localhost:8443/) || fail "no page: $(cat /tmp/entry.log)"
 echo "$page" | grep -q 'name="target"' || fail "the page has no form: $page"
+# A device may try any address of the name: the service listens on each of them.
+for address in 127.0.0.1 "[::1]"; do
+  as_device --resolve "localhost:8443:$address" -o /dev/null https://localhost:8443/ || fail "no answer on $address: $(cat /tmp/entry.log)"
+done
 # AC-P124-3: what the device confirms is stored and in force; the value is in no answer and no listing.
 DEVICEKEY=Schlehe-1903
 as_device -o /tmp/entry.out -w '%{http_code}' -H 'Origin: https://localhost:8443' --data-urlencode 'kind=new' --data-urlencode 'name=geraet' \
@@ -166,10 +197,14 @@ done
 grep -q "/v1/x Bearer $DEVICEKEY" /tmp/upstream.log || fail "the target did not get the device's key"
 listing=$(agent av-zugang list)
 echo "$listing" | grep -q "http      geraet  http://127.0.0.1:18500  (GERAET_KEY, bereit, vom Gerät)" || fail "listing: $listing"
+echo "$listing" | grep -q "^Eingabe:  https://localhost:8443  (antwortet)" || fail "listing: $listing"
 echo "$listing" | grep -q "$DEVICEKEY" && fail "value in the listing"
 checked=$(agent av-zugang check geraet) || fail "check: $checked"
 echo "$checked" | grep -q "OK    http      geraet  HTTP 200" || fail "check said: $checked"
 echo "$checked" | grep -q "$DEVICEKEY" && fail "value in the check"
+agent "$LIB/install/verify.sh" > /tmp/verify.out || fail "verify with the entry origin: $(cat /tmp/verify.out)"
+grep -q "OK    Eingabe-Origin antwortet" /tmp/verify.out || fail "verify said: $(cat /tmp/verify.out)"
+grep -q "OK    $CONF/entry nicht lesbar" /tmp/verify.out || fail "verify said: $(cat /tmp/verify.out)"
 # AC-P124-4: the same name again is refused and changes nothing.
 code=$(as_device -o /dev/null -w '%{http_code}' -H 'Origin: https://localhost:8443' --data-urlencode 'kind=new' --data-urlencode 'name=geraet' \
   --data-urlencode 'secret=GERAET_KEY' --data-urlencode 'target=http://127.0.0.1:19000' --data-urlencode 'value=anderer' \
@@ -178,7 +213,33 @@ code=$(as_device -o /dev/null -w '%{http_code}' -H 'Origin: https://localhost:84
 grep -q "Bearer {secret}" "$CONF/mobile/rule-geraet.json" || fail "the rule was changed"
 [ "$(cat "$CONF/mobile/GERAET_KEY")" = "$DEVICEKEY" ] || fail "the value was replaced"
 if runuser -u agent -- cat "$CONF/mobile/GERAET_KEY" >/dev/null 2>&1; then fail "the agent read what the device stored"; fi
+# A lost device: --reset-device makes a new device CA; the old certificate gets nothing from then on.
 kill "$entry_pid"
+cp /tmp/entry/ca.crt /tmp/entry/alt-ca.crt
+cp /tmp/entry/device.pem /tmp/entry/alt-device.pem
+setup --reset-device > /tmp/entry-reset.out
+grep -q "Alte Geräte-Zertifikate gelten nicht mehr" /tmp/entry-reset.out || fail "reset said: $(cat /tmp/entry-reset.out)"
+cmp -s /tmp/entry/alt-ca.crt "$CONF/entry/ca.pem" && fail "--reset-device kept the device CA"
+cd /tmp/entry && from_phone && cd /
+start_entry
+i=0
+until as_device -o /dev/null https://localhost:8443/; do
+  i=$((i + 1)); [ "$i" -lt 100 ] || fail "entry origin did not start after the reset: $(cat /tmp/entry.log)"; sleep 0.1
+done
+if curl -s -o /dev/null --cacert /tmp/entry/ca.crt --cert /tmp/entry/alt-device.pem --key /tmp/entry/alt-device.pem https://localhost:8443/; then fail "the certificate of the lost device was accepted"; fi
+# Another host under --entry gets another server certificate; device CA and device certificate stay.
+before_ca=$(cksum < "$CONF/entry/ca.pem")
+before_device=$(cksum < "$CONF/entry/device.p12")
+before_server=$(cksum < "$CONF/entry/server.pem")
+"$SRC/install/install.sh" --user agent --no-service --entry 127.0.0.1:8443 --hub https://hub.example.org >/dev/null
+[ "$(cksum < "$CONF/entry/ca.pem")" = "$before_ca" ] && [ "$(cksum < "$CONF/entry/device.p12")" = "$before_device" ] || fail "another host replaced the device CA or the device certificate"
+[ "$(cksum < "$CONF/entry/server.pem")" != "$before_server" ] || fail "another host kept the server certificate"
+[ "$(head -n 1 "$CONF/entry.conf")" = "AV_ENTRY_ORIGIN=https://127.0.0.1:8443" ] || fail "entry.conf kept the old origin"
+openssl x509 -in "$CONF/entry/server.pem" -noout -ext subjectAltName 2>/dev/null | grep -q "IP Address:127.0.0.1" || fail "the server certificate does not name the new host"
+# A set up origin that does not answer is a warning in the check, not silence.
+kill "$entry_pid"
+agent "$LIB/install/verify.sh" > /tmp/verify.out || fail "verify with a silent entry origin: $(cat /tmp/verify.out)"
+grep -q "WARN  Eingabe-Origin eingerichtet, antwortet nicht" /tmp/verify.out || fail "verify said: $(cat /tmp/verify.out)"
 
 step "AC-P97-9: PostgreSQL without a password at the agent"
 DBPASSWORD=Felsenbirne-6120

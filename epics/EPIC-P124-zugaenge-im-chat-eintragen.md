@@ -1,6 +1,6 @@
 # EPIC-P124 — Zugänge im Chat eintragen: Vorschlag, Bestätigung, Ablage
 
-**Status:** offen (Planungsentwurf 23.12.2026; Wunsch des Nutzers vom 23.12.2026) · **Phase:** P124 · **Dauer:** grob 5–7 Entwicklungstage, ohne Messung geschätzt, dazu eine einmalige Einrichtung durch den Menschen · **Tracker:** [#1696](https://github.com/securesight-ai/AncientVoid/issues/1696).
+**Status:** in Umsetzung — T124.1 bis T124.3 umgesetzt (24.12.2026; Planungsentwurf 23.12.2026, Wunsch des Nutzers vom 23.12.2026), T124.4 bis T124.6 offen · **Phase:** P124 · **Dauer:** grob 5–7 Entwicklungstage, ohne Messung geschätzt, dazu eine einmalige Einrichtung durch den Menschen · **Tracker:** [#1696](https://github.com/securesight-ai/AncientVoid/issues/1696).
 **Abhängigkeit:** Gebaut wird auf dem Vermittler aus
 [P97](EPIC-P97-zugaenge-nutzbar-nicht-lesbar.md) (Stufe 2,
 [ADR-0139](../docs/adr/0139-zugangsvermittler.md)): Eingabeformular auf
@@ -124,6 +124,30 @@ Drei Lücken:
    oder antwortet sie nicht, bleibt der heutige Hinweis mit dem Editor-Weg,
    und Einstellungen → Zugänge zeigt den Zustand mit dem Einrichtungsbefehl.
 8. **Wirkung prüfen.** Erst das Ergebnis der Probe beendet die Karte.
+
+### Klärungen aus der Umsetzung
+
+- **PM124-7 geklärt (T124.3).** Am Prüfstand ist der Hub auf den Geräten über
+  HTTPS erreichbar: Tailscale Serve liefert `https://<rechner>.<tailnet>.ts.net`
+  mit öffentlich vertrautem Zertifikat. Die Eingabe-Origin nimmt denselben
+  Namen mit eigenem Port — eine andere Origin, kein zweiter Host nötig
+  ([ADR-0166](../docs/adr/0166-vom-geraet-bestaetigte-regelvorschlaege.md),
+  Ergänzung T124.3). Port 8443 ist dort schon von Tailscale Serve belegt.
+- **Ein Befehl statt fünf Schritte (T124.3).** `install.sh --entry <host:port>
+  --hub <https-origin>` macht Geräte-CA, Zertifikate, `mobile/`, `entry.conf`
+  und Dienst. Am Handy bleiben zwei einmalige Installationen: `ca.pem` als
+  CA, `device.p12` als Nutzerzertifikat. `--an <gerät>` übergibt beide über
+  Tailscale.
+- **Der Vermittler meldet die Eingabe-Origin.** `av-zugang list` trägt sie mit
+  „antwortet“ oder „antwortet nicht“; damit entscheidet T124.4 zwischen dem
+  Chat-Weg und dem Editor-Hinweis. Zertifikate liest der Vermittler nicht.
+- **Offen für T124.5, am Gerät zu klären (T124.6):** Ob ein Browser die
+  Auswahl eines Geräte-Zertifikats auch in einem eingebetteten Rahmen anbietet,
+  ist nicht belegt. Chrome fragt nur bei einer Navigation der obersten Ebene
+  sicher nach und merkt sich die Wahl nur bis zum Neustart. T124.5 öffnet das
+  Formular darum in einem eigenen Fenster oder Tab derselben Origin; der
+  Vorschlag bleibt im URL-Fragment, das Ergebnis geht per `postMessage` an das
+  öffnende Fenster. ADR-0166 Punkt 3 wird dort nachgetragen.
 
 ## 4. Aufgaben
 
