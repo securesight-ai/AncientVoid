@@ -120,6 +120,20 @@ export function createRuntime(k: ClaudeCore) {
     return { prompt: promptWithAttachments(prompt, attachments, native), dirs };
   }
 
+  /** Hintergrundaufgaben (ADR-0074, erster Meldeweg): `task_started` mit `task_type` local_bash ist eine
+   * Hintergrund-Shell („job“), alles andere ein Subagent. Ein Ende kommt als `task_notification`. Was davon eine unbekannte Form hat, wird sichtbar (AC-P123-12). */
+  function reportTask(task: { task_id?: unknown; description?: unknown; status?: unknown; task_type?: unknown; patch?: { status?: unknown } }, subtype: string, kinds: Map<string, "job" | "agent">, ctx: AdapterContext): void {
+    if (typeof task.task_id !== "string") return;
+    const id = `task:${task.task_id}`;
+    if (subtype === "task_started") {
+      const kind = task.task_type === "local_bash" ? "job" : "agent";
+      kinds.set(id, kind);
+      ctx.activity?.({ id, kind, state: "running", ...(typeof task.description === "string" ? { label: task.description.slice(0, 160) } : {}) });
+    } else if (subtype === "task_notification") {
+      ctx.activity?.({ id, kind: kinds.get(id) ?? "agent", state: task.status === "completed" ? "completed" : "failed" });
+    }
+  }
+
   /** Wires a spawned claude process's stdout/stderr/exit into ctx.emit(). */
   function attach(sessionId: string, proc: WorkerProcess, ctx: AdapterContext, meta: SessionMeta, oneTurn = false): void {
     // Reset per new process: a stale `healthy=false` from a *previous*
@@ -154,6 +168,8 @@ export function createRuntime(k: ClaudeCore) {
     // nichts geht verloren, der fertige Block kommt in beiden Fällen.
     const live = ctx.stream ? createLivePump((f) => ctx.stream?.(f)) : undefined;
     const blockStream = new Map<number, StreamKind>();
+    // Die Art einer Aufgabe vom Start bis zu ihrem Ende melden, auch wenn der Adapter die Art nicht kennt.
+    const taskKinds = new Map<string, "job" | "agent">();
 
     let buffer = "";
     let mainModel: string | undefined;
@@ -223,7 +239,7 @@ export function createRuntime(k: ClaudeCore) {
           }
           continue;
         }
-        const task = parsed as { type?: string; subtype?: string; model?: unknown; task_id?: unknown; description?: unknown; status?: unknown; queued_turn_count?: unknown };
+        const task = parsed as { type?: string; subtype?: string; model?: unknown; task_id?: unknown; description?: unknown; status?: unknown; queued_turn_count?: unknown; task_type?: unknown; patch?: { status?: unknown } };
         if (task.type === "system" && task.subtype === "init" && typeof task.model === "string") mainModel = task.model;
         if (meta.isolatedReview && task.type === "system" && typeof task.subtype === "string") {
           // Hooks melden sich vor der Init-Zeile (SessionStart, UserPromptSubmit) oder nach ihr (Stop) — ein Hook nach der
@@ -235,10 +251,7 @@ export function createRuntime(k: ClaudeCore) {
             isolatedReviewEvent(meta.isolatedReview, verdict, ctx);
           }
         }
-        if (task.type === "system" && typeof task.task_id === "string") {
-          if (task.subtype === "task_started") ctx.activity?.({ id: `task:${task.task_id}`, kind: "agent", state: "running", ...(typeof task.description === "string" ? { label: task.description.slice(0, 160) } : {}) });
-          if (task.subtype === "task_notification") ctx.activity?.({ id: `task:${task.task_id}`, kind: "agent", state: task.status === "completed" ? "completed" : "failed" });
-        }
+        if (task.type === "system" && typeof task.subtype === "string" && task.subtype.startsWith("task_")) reportTask(task, task.subtype, taskKinds, ctx);
         if (idleReported.has(proc) && proc.stdinMode !== "tty" && (task.type === "assistant" || task.type === "stream_event" || task.type === "user")) {
           idleReported.delete(proc);
           ctx.turn?.("working");
