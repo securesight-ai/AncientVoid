@@ -12,8 +12,11 @@ export { expect };
  * sichtbar via `test.skipIf(hostedRunner)` und bleiben lokal Pflicht.
  */
 export const hostedRunner = process.env.AV_HOSTED_RUNNER === "1";
-/** EPIC-P115: im E2E-Bau zum Einbetten freigegebene Test-Origin (global-setup.ts); `https://draw.example.evil` ist es nicht. */
+/** EPIC-P115: im E2E-Bau zum Einbetten freigegebene Test-Origins (global-setup.ts); `https://draw.example.evil` ist es nicht.
+ * T115.7: dazu eine Adresse auf diesem Rechner mit Klartext. Auch sie liefert `support/apps.ts` über `context.route` aus —
+ * ein Dienst auf diesem Port wird nie erreicht, ob einer läuft oder nicht. */
 export const E2E_EMBED_ORIGIN = "https://draw.example";
+export const E2E_LOCAL_ORIGIN = "http://127.0.0.1:5020";
 
 interface Fixtures {
   hubOptions: HubOptions;
