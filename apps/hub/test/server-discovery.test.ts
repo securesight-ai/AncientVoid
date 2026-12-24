@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { HubDatabase } from "../src/composition/db.ts";
@@ -45,6 +45,20 @@ describe("hub server — pwaDir resolution (BUG-0009)", () => {
     } finally {
       await app.close().catch(() => undefined);
       await cleanup();
+    }
+  });
+
+  it("liefert große Dateien gepackt aus", async () => {
+    const pwaDir = await mkdtemp(join(tmpdir(), "ancientvoid-pwa-dist-"));
+    await writeFile(join(pwaDir, "index.html"), "<p>ancientvoid</p>".repeat(1000));
+    const { app, cleanup } = await buildApp(pwaDir);
+    try {
+      const root = await app.inject({ method: "GET", url: "/", headers: { "accept-encoding": "gzip" } });
+      expect(root.headers["content-encoding"]).toBe("gzip");
+    } finally {
+      await app.close().catch(() => undefined);
+      await cleanup();
+      await rm(pwaDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
   });
 
