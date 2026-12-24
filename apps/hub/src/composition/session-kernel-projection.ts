@@ -15,7 +15,7 @@ import type { SessionKernelPorts } from "./session-kernel-ports.ts";
 export function wireSessionProjection(k: SessionKernelPorts, calls: SessionKernelCalls, host: SessionRuntimeHost, control: SessionKernelControl, opts: SessionsOptions) {
   const { store, repo, logger, metrics, collaborators, artifacts } = k;
   const { live, usageByAdapter } = k.state;
-  const { get, list, require, persist, emitSystem, emitEvents, setStatus } = calls;
+  const { get, list, require, persist, emitSystem, emitEvents, setStatus, appendCold } = calls;
 
   const queries = new SessionQueries({
     repo, live, store, usageByAdapter,
@@ -50,12 +50,26 @@ export function wireSessionProjection(k: SessionKernelPorts, calls: SessionKerne
     chainWork: (sessionId, work) => host.queueFlow.chainWork(sessionId, work),
   });
 
+  // EPIC-P124 T124.4: how a session hears that a proposal ended outside its own turn (stored and probed, or rejected).
+  k.access?.proposals?.bind({
+    tell: async (sessionId, event) => {
+      const kind = typeof event.payload.kind === "string" ? event.payload.kind : "system";
+      const session = live.get(sessionId);
+      if (session) return emitSystem(session, kind, event.payload, event.summary);
+      const record = get(sessionId);
+      if (record) await appendCold(record, kind, event.payload, event.summary);
+    },
+  });
   const emitUC = new SessionEmit({
     store, repo, logger, metrics, usageByAdapter, artifacts, notificationsUC, artifactsUC, titlesUC,
     rules: control.rules,
     budget: control.budget,
     redactEvent: k.redactEvent,
-    accessNotices: k.access && collaborators.access.notices({ file: k.access.file, told: (sessionId, kind, name) => k.notifications.told(sessionId, kind, name) }),
+    accessNotices: k.access && collaborators.access.notices({
+      file: k.access.file,
+      told: (sessionId, kind, name) => k.notifications.told(sessionId, kind, name),
+      ...(k.access.proposals ? { proposals: k.access.proposals } : {}),
+    }),
     operationStore: k.operationStore,
     workspaceApprovals: k.workspaceApprovals,
     approvals: k.approvals,

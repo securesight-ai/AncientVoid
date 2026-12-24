@@ -8,6 +8,7 @@ import { SecretGuard } from "@ancientvoid/contracts";
 import { Broker } from "../../../../broker/src/broker.ts";
 import { services } from "../../../../broker/src/services.ts";
 import { BrokerLink } from "../../../src/features/access/infrastructure/broker-link.ts";
+import { createServer } from "node:net";
 
 let dir: string;
 beforeEach(async () => {
@@ -61,10 +62,31 @@ it("zeigt ohne Vermittler genau die Zugangsdatei, mit ihm dessen Pfade, und fäl
   expect(accessHint(link.state(), "hubctl")).not.toContain("secrets run");
   expect(JSON.stringify([link.state(), hint])).not.toMatch(/Zierquitte|Scheinquitte/);
 
+  // EPIC-P124 T124.3/T124.4: die Eingabe-Origin des Vermittlers. Antwortet sie, ist der Chat der Weg.
+  const entry = createServer();
+  await new Promise<void>((resolve) => entry.listen(0, "127.0.0.1", resolve));
+  const entryOrigin = `https://127.0.0.1:${(entry.address() as { port: number }).port}`;
+  const seen: string[] = [];
+  link.onRules((rules) => seen.push(rules.map((inForce) => inForce.name).join(",")));
+  await writeFile(join(configDir, "entry.conf"), `AV_ENTRY_ORIGIN=${entryOrigin}\nAV_HUB_ORIGIN=https://hub.example.org\n`);
+  await expect.poll(() => link.state().broker?.entry).toEqual({ origin: entryOrigin, ready: true });
+  expect(accessHint(link.state(), "hubctl")).toContain("hubctl zugang vorschlagen");
+  // Der Editor bleibt im Text — für alles, was kein API-Zugang ist.
+  expect(accessHint(link.state(), "hubctl")).not.toContain("sudo av-zugang-edit secrets");
+  expect(seen.join("|")).toContain("kiste,wer");
+  await new Promise<void>((resolve) => entry.close(() => resolve()));
+  await expect.poll(() => link.state().broker?.entry).toEqual({ origin: entryOrigin, ready: false });
+  expect(accessHint(link.state(), "hubctl")).toContain("sudo av-zugang-edit secrets");
+  await writeFile(join(configDir, "entry.conf"), "AV_ENTRY_ORIGIN=kaputt\n");
+  await expect.poll(() => link.state().broker?.entry).toBeNull();
+  expect(link.state().broker!.problems).toEqual([expect.stringContaining("entry.conf")]);
+
   await broker.stop();
   await expect.poll(() => link.state().broker?.reachable).toBe(false);
   // Der letzte Stand bleibt sichtbar, gilt aber nicht mehr als bereit oder geschützt.
   expect(link.state()).toMatchObject({ agentsCanRead: true, names: ["NEU_KEY"], broker: { rules: [{ ready: false }, { ready: false }] } });
+  // Ohne Antwort des Vermittlers wird über die Eingabe-Origin nichts behauptet.
+  expect(link.state().broker).not.toHaveProperty("entry");
   link.stop();
   file.stop();
 });

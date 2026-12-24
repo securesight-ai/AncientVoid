@@ -15,7 +15,7 @@ export type SessionStack = Awaited<ReturnType<typeof bootSessions>>;
 
 export async function bootSessions(rt: Runtime, p: Platform) {
   const { configPath, config, dataDir, logger, metrics } = rt;
-  const { access, db, store, identity, runner, registry, worktrees, approvals, operations, reportingSinks, opencodeDataDir, settings, mainSyncService, inferenzPforte, loopHost, gatekeeper, assistantModel, push, attachments } = p;
+  const { access, accessProposals, db, store, identity, runner, registry, worktrees, approvals, operations, reportingSinks, opencodeDataDir, settings, mainSyncService, inferenzPforte, loopHost, gatekeeper, assistantModel, push, attachments } = p;
   const { api: sessions } = wireSessions({
     operations,
     db,
@@ -52,7 +52,10 @@ export async function bootSessions(rt: Runtime, p: Platform) {
     artifactStorage: { dataDir, attachments, importRoots: config.artifactImportRoots },
     tokens: identity.tokens,
     accessFile: access,
+    accessProposals,
   });
+  // EPIC-P124 T124.4: was während des Ausstands angelegt wurde, ist jetzt zu Ende zu führen — die Session hört es ab hier.
+  if (accessProposals) void accessProposals.reconcile(access.state().broker?.rules ?? []);
   // BUG-0383: bis zum Löschpfad blieben Anhänge gelöschter Sessions — der Start räumt sie, Fehler hält er nicht auf.
   await attachments.purgeOrphans().catch((err: unknown) => logger.warn("attachment purge on start failed", { err: err instanceof Error ? err.message : String(err) }));
   // BUG-0074/0075: der Hub starb an Heap-OOM ohne Vorwarnung — Stufenwechsel stehen jetzt im Log und in /api/health.

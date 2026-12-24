@@ -33,9 +33,15 @@ export class BrokerLink {
   private timer: ReturnType<typeof setInterval> | undefined;
   private asking: Promise<void> | undefined;
   private readonly options: BrokerLinkOptions;
+  private rulesListener: ((rules: readonly AccessBrokerRule[]) => void) | undefined;
 
   constructor(options: BrokerLinkOptions) {
     this.options = options;
+  }
+
+  /** EPIC-P124 T124.4: what follows every answer of the broker — the rules in force while it answers. */
+  onRules(listener: (rules: readonly AccessBrokerRule[]) => void): void {
+    this.rulesListener = listener;
   }
 
   /** Asks once, so the first answer is already right, and keeps asking. */
@@ -67,6 +73,7 @@ export class BrokerLink {
     try {
       this.last = await brokerList(this.options.socket, 2_000);
       this.reachable = true;
+      this.rulesListener?.(rulesOf(this.last, true));
     } catch (err) {
       if (this.reachable || this.last === null) this.options.log?.(`access broker ${this.options.socket}: ${(err as NodeJS.ErrnoException).code ?? (err as Error).message}`);
       this.reachable = false;
@@ -92,6 +99,8 @@ export class BrokerLink {
         dockerGroup,
         filePath: file.path,
         fileNames: file.names,
+        // EPIC-P124 T124.3: what the broker knows of the entry origin; nothing is claimed while it does not answer.
+        ...(this.reachable && list ? { entry: list.entry ? { origin: list.entry.origin, ready: list.entry.ready } : null } : {}),
       },
     };
   }

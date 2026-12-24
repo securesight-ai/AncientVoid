@@ -1,4 +1,5 @@
-import type { AccessItemRecord, AccessScanRecord, AccessStore, AccessWatchDb } from "../application/ports.ts";
+import { AccessProposalRecord } from "@ancientvoid/contracts";
+import type { AccessItemRecord, AccessProposalStore, AccessScanRecord, AccessStore, AccessWatchDb } from "../application/ports.ts";
 
 interface ItemRow {
   kind: AccessItemRecord["kind"];
@@ -45,4 +46,38 @@ export function createSqliteAccessStore(db: AccessWatchDb): AccessStore {
       }
     },
   };
+}
+
+/** EPIC-P124 T124.4 (ADR-0166, K7): the proposals live in the hub's database; a row is the record as JSON. */
+export function createSqliteProposalStore(db: AccessWatchDb): AccessProposalStore {
+  // Zod verifies the row here; the cast only names what the statement selects.
+  const read = (row: unknown) => AccessProposalRecord.parse(JSON.parse((row as { record: string }).record));
+  const store: AccessProposalStore = {
+    byNameTarget(name, target) {
+      const row = db.prepare("SELECT record FROM access_proposals WHERE name = ? AND target = ?").get(name, target);
+      return row === undefined ? undefined : read(row);
+    },
+    get(id) {
+      const row = db.prepare("SELECT record FROM access_proposals WHERE id = ?").get(id);
+      return row === undefined ? undefined : read(row);
+    },
+    create(record) {
+      try {
+        db.prepare("INSERT INTO access_proposals (id, name, target, state, updated_at, record) VALUES (?, ?, ?, ?, ?, ?)").run(record.id, record.name, record.target, record.state, record.updatedAt, JSON.stringify(record));
+        return record;
+      } catch (err) {
+        // Only the name with that target having appeared since the lookup is expected; anything else is a fault.
+        if (store.byNameTarget(record.name, record.target) === undefined) throw err;
+        return undefined;
+      }
+    },
+    save(record) {
+      db.prepare("UPDATE access_proposals SET state = ?, updated_at = ?, record = ? WHERE id = ?").run(record.state, record.updatedAt, JSON.stringify(record), record.id);
+    },
+    list() {
+      const rows = db.prepare("SELECT record FROM access_proposals ORDER BY updated_at DESC, id").all();
+      return rows.map(read);
+    },
+  };
+  return store;
 }

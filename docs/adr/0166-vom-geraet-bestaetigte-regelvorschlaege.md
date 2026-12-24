@@ -94,3 +94,34 @@ erreichte. Diese Grenze bleibt maßgeblich.
 - **Grenze: keine Sperrliste.** Die Geräte-CA kann ein einzelnes Gerät nicht
   ausschließen. Gerät verloren: `--reset-device` macht eine neue CA, alle alten
   Geräte-Zertifikate gelten nicht mehr.
+
+## Ergänzung T124.4 (25.12.2026): der Hub führt die Vorschläge
+
+- **Die Erkennung nennt das Ziel.** `detectAccessNeeds` trägt bei einem
+  scheiternden API-Aufruf `target` und `path`, wenn der Text eine HTTPS-Adresse
+  nennt: zuerst auf der Zeile des Fehlers, sonst die einzige HTTPS-Origin des
+  Textes. Mehrere Kandidaten ohne Zeile, klare HTTP-Adresse oder Loopback: kein
+  Ziel — dann bleibt der alte Hinweis. Name der Regel ist der Host ohne `api`,
+  `www` und Top-Level-Domain (`api.github.com` → `github`).
+- **Ein Vorschlag je Name und Ziel** (AC-P124-9). Die erste Meldung macht die
+  Karte (`system`-Ereignis `access.proposal`, Vertrag `AccessProposalCard`);
+  jede weitere zählt `repeats` hoch und nennt der Session nur
+  `access.proposal.open`. Der Zustand liegt in der Tabelle `access_proposals
+  (id, name, target, state, updated_at, record)` der Hub-Datenbank, ein Name mit
+  einem Ziel genau einmal; er übersteht einen Neustart (AC-P124-6).
+- **Was den Vorschlag beendet.** Nur ein Ereignis `access.proposal.result`
+  (Vertrag `AccessProposalResult`): `stored` mit der Antwort der Probe
+  (`av-zugang check NAME`, einmal nach der Ablage) oder `rejected`. Die Probe
+  ist der Maßstab (Regel 8): abgelegt mit scheiternder Probe steht in der
+  Session als gescheitert, nicht still.
+- **Zwei Türen.** Die Erkennung im Zug der Session (`AccessNotices`) und
+  `hubctl zugang vorschlagen <sessionId> …` über `POST /api/access/proposals`
+  (Vertrag `AccessProposalCreate`). Ablehnen: `POST
+  /api/access/proposals/:id/reject`, nur ein offener Vorschlag. Alles mit Token;
+  die Anfrage ist streng, ein Feld für einen Wert ist kein Vorschlag.
+- **Chat-Weg nur mit Eingabe-Origin.** Der Vermittler meldet sie (T124.3); der
+  Hub reicht sie als `broker.entry` weiter. Antwortet sie nicht, gibt es keine
+  Karte, `brokerHint` nennt weiter den Editor und die Route antwortet
+  `entry_not_ready` (AC-P124-5).
+- **Abgelehnt bleibt abgelehnt.** Was die Person ablehnte, kommt durch keine
+  Erkennung und keinen Befehl zurück; der Datensatz bleibt stehen.

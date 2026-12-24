@@ -1,6 +1,6 @@
 # EPIC-P124 — Zugänge im Chat eintragen: Vorschlag, Bestätigung, Ablage
 
-**Status:** in Umsetzung — T124.1 bis T124.3 umgesetzt (24.12.2026; Planungsentwurf 23.12.2026, Wunsch des Nutzers vom 23.12.2026), T124.4 bis T124.6 offen · **Phase:** P124 · **Dauer:** grob 5–7 Entwicklungstage, ohne Messung geschätzt, dazu eine einmalige Einrichtung durch den Menschen · **Tracker:** [#1696](https://github.com/securesight-ai/AncientVoid/issues/1696).
+**Status:** in Umsetzung — T124.1 bis T124.4 umgesetzt (25.12.2026; Planungsentwurf 23.12.2026, Wunsch des Nutzers vom 23.12.2026), T124.5 und T124.6 offen · **Phase:** P124 · **Dauer:** grob 5–7 Entwicklungstage, ohne Messung geschätzt, dazu eine einmalige Einrichtung durch den Menschen · **Tracker:** [#1696](https://github.com/securesight-ai/AncientVoid/issues/1696).
 **Abhängigkeit:** Gebaut wird auf dem Vermittler aus
 [P97](EPIC-P97-zugaenge-nutzbar-nicht-lesbar.md) (Stufe 2,
 [ADR-0139](../docs/adr/0139-zugangsvermittler.md)): Eingabeformular auf
@@ -148,6 +148,14 @@ Drei Lücken:
   Formular darum in einem eigenen Fenster oder Tab derselben Origin; der
   Vorschlag bleibt im URL-Fragment, das Ergebnis geht per `postMessage` an das
   öffnende Fenster. ADR-0166 Punkt 3 wird dort nachgetragen.
+- **Der Hub führt die Vorschläge (T124.4).** Ein Vorschlag je Name und Ziel in
+  der Tabelle `access_proposals`; die erste Meldung macht die Karte, weitere
+  zählen hoch. Beendet wird die Karte nur durch das Ereignis
+  `access.proposal.result` — abgelegt mit der Antwort der Probe oder
+  abgelehnt. Die Erkennung nennt das Ziel nur, wenn der Fehlertext eine
+  HTTPS-Adresse hergibt; sonst bleibt der alte Hinweis. Abgelehnt kommt nicht
+  zurück ([ADR-0166](../docs/adr/0166-vom-geraet-bestaetigte-regelvorschlaege.md),
+  Ergänzung T124.4).
 
 ## 4. Aufgaben
 
