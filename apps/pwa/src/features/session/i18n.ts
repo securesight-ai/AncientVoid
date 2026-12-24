@@ -75,6 +75,8 @@ const de = {
   "session.batch_send": "Sammelversand",
   "session.batch_send_open": "Sammelversand (",
   "session.behind_main": "hinter main",
+  "session.beta_hint":
+    "Beta: noch nicht abgenommen. Die Funktionen für mehrere Modelle in einer Session sind gebaut und getestet, aber nicht am eigenen Rechner erprobt; ohne Verbindung gibt es bekannte Fehler (BUG-0445, BUG-0446).",
   "session.big_hunks_trimmed":
     "Große Hunks gekürzt — „ganzer Hunk“ antippen, um einen einzelnen vollständig zu laden.",
   "session.binary": "binär",
@@ -512,7 +514,7 @@ const de = {
   "session.turn_model_hint":
     "Gilt für die nächste Nachricht aus der Eingabe — danach wieder die dauerhafte Wahl.",
   "session.turn_model_label": "Nur diese Nachricht",
-  "session.turn_model_prepared": "Nur diese Nachricht: {model}",
+  "session.turn_model_prepared": "Beta · Nur diese Nachricht: {model}",
   "session.turn_model_unconfirmed": "Modell nicht angewendet — der Hub kennt die Wahl nicht",
   "session.turn_model_with": "mit {model}",
   "session.uncommitted_changes": "Nicht committete Änderungen",
@@ -606,6 +608,8 @@ const en: Record<keyof typeof de, string> = {
   "session.batch_send": "Batch send",
   "session.batch_send_open": "Batch send (",
   "session.behind_main": "behind main",
+  "session.beta_hint":
+    "Beta: not accepted yet. The multi-model functions of a session are built and tested, but not tried on your own machine; offline there are known defects (BUG-0445, BUG-0446).",
   "session.big_hunks_trimmed":
     "Large hunks trimmed — tap “full hunk” to load a single one completely.",
   "session.binary": "binary",
@@ -1036,7 +1040,7 @@ const en: Record<keyof typeof de, string> = {
   "session.turn_model_hint":
     "Applies to the next message you send — afterwards the durable choice again.",
   "session.turn_model_label": "Only this message",
-  "session.turn_model_prepared": "Only this message: {model}",
+  "session.turn_model_prepared": "Beta · Only this message: {model}",
   "session.turn_model_unconfirmed": "Model not applied — the hub does not know the choice",
   "session.turn_model_with": "with {model}",
   "session.uncommitted_changes": "Uncommitted changes",

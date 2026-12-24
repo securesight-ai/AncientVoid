@@ -119,7 +119,8 @@ export function SessionConfigure({
           <span class="lb">{tSession("session.turn_model_label")}</span>
           <select
             aria-label={tSession("session.turn_model_label")}
-            title={tSession("session.turn_model_hint")}
+            // Beta am Grund als Tooltip: in der Zeile über dem Eingabefeld hat kein Schild Platz (EPIC-P119 T119.2).
+            title={`${tSession("session.beta_hint")} ${tSession("session.turn_model_hint")}`}
             disabled={!online}
             value={turnModel}
             onChange={(e) => { onTurnModel(e.currentTarget.value); setWarm(e.currentTarget.value); }}

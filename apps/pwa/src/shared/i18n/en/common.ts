@@ -25,6 +25,7 @@ export const en = {
   "common.archive": "Archive",
   "common.archive_btn": "Archive",
   "common.automations": "Automations",
+  "common.beta": "Beta",
   "common.branch": "Branch",
   "common.bring_front": "A click brings the window to the front",
   "common.cancel": "Cancel",
@@ -56,7 +57,8 @@ export const en = {
   "common.duration": "Duration",
   "common.edit_lower": "edit",
   "common.effort": "Effort",
-  "common.effort_hint": "How hard the AI thinks — applies from the session's next process start",
+  "common.effort_hint":
+    "How hard the AI thinks — applies from the session's next process start",
   "common.errors_dot": "errors ·",
   "common.factory_observer": "Factory observer · {project}",
   "common.filter_sessions": "Filter sessions",

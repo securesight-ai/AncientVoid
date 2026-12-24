@@ -11463,8 +11463,8 @@
     },
     {
       "key": "session.turn_model_prepared",
-      "de": "Nur diese Nachricht: {model}",
-      "en": "Only this message: {model}"
+      "de": "Beta · Nur diese Nachricht: {model}",
+      "en": "Beta · Only this message: {model}"
     },
     {
       "key": "session.turn_model_unconfirmed",
@@ -15977,6 +15977,16 @@
       "key": "session.side_unknown_kind",
       "de": "unbekannte Art: {kind}",
       "en": "unknown kind: {kind}"
+    },
+    {
+      "key": "session.beta_hint",
+      "de": "Beta: noch nicht abgenommen. Die Funktionen für mehrere Modelle in einer Session sind gebaut und getestet, aber nicht am eigenen Rechner erprobt; ohne Verbindung gibt es bekannte Fehler (BUG-0445, BUG-0446).",
+      "en": "Beta: not accepted yet. The multi-model functions of a session are built and tested, but not tried on your own machine; offline there are known defects (BUG-0445, BUG-0446)."
+    },
+    {
+      "key": "swarm.beta_hint",
+      "de": "Beta: Ein Swarm lohnt sich für kleine Aufgaben bisher nicht. In der Messreihe vom 23.12.2026 war dasselbe Modell allein zuverlässiger und sparsamer als im Swarm.",
+      "en": "Beta: so far a swarm does not pay off for small tasks. In the series of 2026-12-23 the same model alone was more reliable and more frugal than as a swarm."
     }
   ]
 }
