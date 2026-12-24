@@ -28,6 +28,7 @@ Usage:
   hubctl team invite|join|confirm|status|complete|pins   Team pairing (EPIC-P83)
   hubctl secrets list|path [--file <file>]          names or path of the secrets file (local, EPIC-P97)
   hubctl secrets run NAME[,VAR=NAME] [--file <file>] -- <command…>   give values to this command only, output redacted
+  hubctl zugang vorschlagen <sessionId> --art http --name <name> --ziel https://host[:port] [--pfad /v1]2026 [--header authorization --schablone 'Bearer {secret}'] [--schluessel NAME] [--probe /pfad] --grund "Warum der Zugang gebraucht wird"   proposes a new API access for the session; the person confirms it in the chat; the agent never sees the value (EPIC-P124)
   hubctl workers list                     show orphaned ancientvoid workers (local, BUG-0034)
   hubctl workers prune                    remove orphaned ancientvoid workers (local)
   hubctl worktrees [--db <hub.db>]        session and named worktrees with state and size (local, EPIC-P14)
