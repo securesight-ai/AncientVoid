@@ -7824,6 +7824,11 @@
       "en": "Continue working here…"
     },
     {
+      "key": "overview.done_failed",
+      "de": "Erledigt konnte nicht geändert werden",
+      "en": "Could not change done"
+    },
+    {
       "key": "overview.guide_file",
       "match": "docs/tutorial-erste-schritte.md",
       "de": "docs/tutorial-erste-schritte.md",
@@ -7849,6 +7854,176 @@
       "params": {
         "err.message": "message"
       }
+    },
+    {
+      "key": "overview.project_blocked_title",
+      "de": "Blockiert",
+      "en": "Blocked"
+    },
+    {
+      "key": "overview.stand_age",
+      "de": "{source}, {ago}",
+      "en": "{source}, {ago}"
+    },
+    {
+      "key": "overview.stand_ahead",
+      "de": "{n} vor main",
+      "en": "{n} ahead of main"
+    },
+    {
+      "key": "overview.stand_ahead_one",
+      "de": "1 vor main",
+      "en": "1 ahead of main"
+    },
+    {
+      "key": "overview.stand_blocked_more",
+      "de": "und {n} weitere blockierte",
+      "en": "and {n} more blocked"
+    },
+    {
+      "key": "overview.stand_blocked_more_one",
+      "de": "und 1 weitere blockierte",
+      "en": "and 1 more blocked"
+    },
+    {
+      "key": "overview.stand_changed",
+      "de": "{n} geändert",
+      "en": "{n} changed"
+    },
+    {
+      "key": "overview.stand_changed_more",
+      "de": "{n}+ geändert",
+      "en": "{n}+ changed"
+    },
+    {
+      "key": "overview.stand_changed_one",
+      "de": "1 geändert",
+      "en": "1 changed"
+    },
+    {
+      "key": "overview.stand_ci_green",
+      "de": "CI grün",
+      "en": "CI green"
+    },
+    {
+      "key": "overview.stand_ci_pending",
+      "de": "CI läuft",
+      "en": "CI running"
+    },
+    {
+      "key": "overview.stand_group_blocked",
+      "de": "blockiert",
+      "en": "blocked"
+    },
+    {
+      "key": "overview.stand_group_done",
+      "de": "erledigt",
+      "en": "done"
+    },
+    {
+      "key": "overview.stand_group_running",
+      "de": "in Arbeit",
+      "en": "working"
+    },
+    {
+      "key": "overview.stand_group_unfinished",
+      "de": "unfertig",
+      "en": "unfinished"
+    },
+    {
+      "key": "overview.stand_label_approval",
+      "de": "Freigabe nötig",
+      "en": "Approval needed"
+    },
+    {
+      "key": "overview.stand_label_ci_red",
+      "de": "CI rot",
+      "en": "CI red"
+    },
+    {
+      "key": "overview.stand_label_done",
+      "de": "erledigt",
+      "en": "done"
+    },
+    {
+      "key": "overview.stand_label_error",
+      "de": "Fehler",
+      "en": "Error"
+    },
+    {
+      "key": "overview.stand_label_merged",
+      "de": "gemergt",
+      "en": "merged"
+    },
+    {
+      "key": "overview.stand_label_no_pr",
+      "de": "ohne PR",
+      "en": "no PR"
+    },
+    {
+      "key": "overview.stand_label_pr_open",
+      "de": "PR offen",
+      "en": "PR open"
+    },
+    {
+      "key": "overview.stand_label_ready",
+      "de": "bereit",
+      "en": "ready"
+    },
+    {
+      "key": "overview.stand_label_uncommitted",
+      "de": "nicht committet",
+      "en": "uncommitted"
+    },
+    {
+      "key": "overview.stand_label_unknown",
+      "de": "unbekannt",
+      "en": "unknown"
+    },
+    {
+      "key": "overview.stand_label_workdir_missing",
+      "de": "Arbeitsordner fehlt",
+      "en": "Workdir missing"
+    },
+    {
+      "key": "overview.stand_label_working",
+      "de": "arbeitet",
+      "en": "working"
+    },
+    {
+      "key": "overview.stand_pr",
+      "de": "PR #{n}",
+      "en": "PR #{n}"
+    },
+    {
+      "key": "overview.stand_source_background",
+      "de": "Hintergrund",
+      "en": "background"
+    },
+    {
+      "key": "overview.stand_source_forge",
+      "de": "Forge",
+      "en": "forge"
+    },
+    {
+      "key": "overview.stand_source_git",
+      "de": "Git",
+      "en": "Git"
+    },
+    {
+      "key": "overview.stand_source_human",
+      "de": "von Hand gesetzt",
+      "en": "set by hand"
+    },
+    {
+      "key": "overview.stand_stale",
+      "de": "alter Wert ({error})",
+      "en": "stale value ({error})"
+    },
+    {
+      "key": "overview.stand_topic_title",
+      "de": "Thema ist der offene PR",
+      "en": "Topic is the open PR"
     },
     {
       "key": "overview.step_create",
@@ -9084,6 +9259,11 @@
       "params": {
         "fmt.format(windowTokens)": "n"
       }
+    },
+    {
+      "key": "session.done_failed",
+      "de": "Erledigt konnte nicht geändert werden",
+      "en": "Could not change done"
     },
     {
       "key": "session.level_label",
@@ -15943,6 +16123,66 @@
       "match": "Pop-ups blockiert — bitte erlauben.",
       "de": "Pop-ups blockiert — bitte erlauben.",
       "en": "Pop-ups blocked — please allow."
+    },
+    {
+      "key": "windows.stand_approval",
+      "de": "Freigabe nötig",
+      "en": "Approval needed"
+    },
+    {
+      "key": "windows.stand_ci_red",
+      "de": "CI rot",
+      "en": "CI red"
+    },
+    {
+      "key": "windows.stand_done",
+      "de": "erledigt",
+      "en": "done"
+    },
+    {
+      "key": "windows.stand_error",
+      "de": "Fehler",
+      "en": "Error"
+    },
+    {
+      "key": "windows.stand_merged",
+      "de": "gemergt",
+      "en": "merged"
+    },
+    {
+      "key": "windows.stand_no_pr",
+      "de": "ohne PR",
+      "en": "no PR"
+    },
+    {
+      "key": "windows.stand_pr_open",
+      "de": "PR offen",
+      "en": "PR open"
+    },
+    {
+      "key": "windows.stand_ready",
+      "de": "bereit",
+      "en": "ready"
+    },
+    {
+      "key": "windows.stand_uncommitted",
+      "de": "nicht committet",
+      "en": "uncommitted"
+    },
+    {
+      "key": "windows.stand_unknown",
+      "de": "unbekannt",
+      "en": "unknown"
+    },
+    {
+      "key": "windows.stand_workdir_missing",
+      "de": "Arbeitsordner fehlt",
+      "en": "Workdir missing"
+    },
+    {
+      "key": "windows.stand_working",
+      "de": "arbeitet",
+      "en": "working"
     },
     {
       "key": "windows.switcher",

@@ -234,6 +234,11 @@ setArchived: (id: string, archived: boolean) =>
     method: "POST",
     body: JSON.stringify({ archived }),
   }),
+setDone: (id: string, done: boolean) =>
+  api<SessionRecord>(P(`/api/sessions/${id}/done`), {
+    method: "POST",
+    body: JSON.stringify({ done }),
+  }),
 /** Delete for good — events, worktree, row. 409 while it runs. */
 deleteSession: (id: string) => api<void>(P(`/api/sessions/${id}`), { method: "DELETE", body: "{}" }),
 createSession: (body: {

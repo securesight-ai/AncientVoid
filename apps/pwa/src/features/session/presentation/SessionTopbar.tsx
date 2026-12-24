@@ -40,7 +40,7 @@ export function SessionTopbar(props: { pc: { open: boolean } }) {
     session, onNavigate, tile, mainSync, mainSyncBusy,
     mainSyncResult, setMainSyncModalOpen, checkMainSyncNow, applyMainSyncNow,
     record, pinned, archived, setRenaming, setTitleDraft, setDeleteAsk, suggestingFocus,
-    renaming, menuRef, menuDo, togglePin, toggleArchive, suggestFocus, setRecord,
+    renaming, menuRef, menuDo, togglePin, toggleDone, toggleArchive, suggestFocus, setRecord,
     features, observerOnly, status, conn, pause, stop, loopView, shownModel, hostLabel, title,
   } = v;
 
@@ -127,6 +127,11 @@ export function SessionTopbar(props: { pc: { open: boolean } }) {
                 <button type="button" onClick={() => menuDo(() => void togglePin())}>
                   {pinned ? t("common.detach") : t("common.pin")}
                 </button>
+                {!archived && (
+                  <button type="button" data-testid="session-done-toggle" onClick={() => menuDo(() => void toggleDone())}>
+                    {record.doneAt ? t("common.undo_done") : t("common.mark_done")}
+                  </button>
+                )}
               </div>
               {mainSync && (
                 <div class="mainsync-menu" data-testid="mainsync-menu" role="group" aria-label={tSession("session.main_group")}>

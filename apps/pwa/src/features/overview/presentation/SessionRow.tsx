@@ -11,7 +11,9 @@ import type { CardDialog } from "../application/use-card-dialog.ts";
 import type { ContentHit } from "../domain/content-hits.ts";
 import { StatusDot } from "./StatusDot.tsx";
 import { SideMarks } from "./SideMarks.tsx";
+import { StandLine } from "./StandLine.tsx";
 import { TabIcon } from "./TabIcon.tsx";
+import { sessionTopic } from "../domain/stand.ts";
 import { tOverview } from "../i18n.ts";
 import { remoteHost } from "../../../shared/session/host.ts";
 
@@ -27,6 +29,7 @@ export function SessionRow({
   moved,
   onArchive,
   onPin,
+  onDone,
   onDelete,
   onDialog,
   hit,
@@ -44,6 +47,8 @@ export function SessionRow({
   isLast: boolean;
   onArchive: (s: OverviewSession) => void;
   onPin: (s: OverviewSession) => void;
+  /** ADR-0162: „erledigt“ setzt und hebt nur ein Mensch. */
+  onDone: (s: OverviewSession, done: boolean) => void;
   onDelete: (s: OverviewSession) => void;
   /** Der Dialog gehört der Übersicht, nicht der Karte: die wird beim Gruppenwechsel neu eingehängt (BUG-0465). */
   onDialog: (kind: CardDialog["kind"], s: OverviewSession) => void;
@@ -85,10 +90,13 @@ export function SessionRow({
   const quiet = session.status !== "starting" && session.status !== "working" && session.status !== "waiting_approval" && session.status !== "stopping";
   const focus = session.focus?.text ?? session.title;
   const name = focus ?? project;
+  // EPIC-P123: ein offener PR ist das Thema der Session; sein Titel ist reiner Text. Der erste Auftrag bleibt lesbar.
+  const topic = sessionTopic(session);
   const hashes = overviewFrame.hashes;
   const actions: { label: string; run: () => void; danger?: boolean; pressed?: boolean }[] = [
     { label: t("common.repo_graph"), run: () => (location.hash = hashes.graph(session.id, remoteHost(session.hostId))) },
     { label: session.pinned ? t("common.detach") : t("common.pin"), run: () => void onPin(session), pressed: session.pinned === true },
+    ...(!session.archived ? [{ label: session.doneAt ? t("common.undo_done") : t("common.mark_done"), run: () => void onDone(session, !session.doneAt) }] : []),
     ...(!session.archived ? [{ label: t("common.handover_progress"), run: () => onDialog("handover", session) }] : []),
     // EPIC-P117 T117.15: „Hier weiterarbeiten…“ nur an einer ruhigen Session — ob sie führt, entscheidet der Hub (ADR-0155 §4).
     ...(!session.archived && quiet ? [{ label: tOverview("overview.continue_here"), run: () => onDialog("lead", session) }] : []),
@@ -122,8 +130,12 @@ export function SessionRow({
         onClick={(ev) => onOpen(session, { newTile: ev.ctrlKey || ev.metaKey, ...(hit ? { seq: hit.seq, seqAt: Date.now() } : {}) })}
       >
         <div class="row">
-          <strong class={`session-title${focus ? "" : " dim"}`} title={session.originIntent ?? undefined}>
-            {focus ?? (session.adapter === "loop:securesight-factory" ? t("common.factory_observer", { project }) : t("common.no_order", { project }))}
+          <strong
+            class={`session-title${focus || topic ? "" : " dim"}`}
+            title={topic ?? session.originIntent ?? undefined}
+            data-testid={topic ? "session-topic" : undefined}
+          >
+            {topic ?? focus ?? (session.adapter === "loop:securesight-factory" ? t("common.factory_observer", { project }) : t("common.no_order", { project }))}
           </strong>
           {session.handoverFrom && (
             <span class="session-handover-mark" aria-label={t("session.handover_badge")} title={t("session.handover_badge")}>
@@ -139,7 +151,13 @@ export function SessionRow({
           <StatusDot status={session.status} question={question} unseen={unseen} />
         </div>
         <SideMarks side={session.sideStatus} />
-        {session.originIntent && session.originIntent !== focus && (
+        <StandLine session={session} />
+        {topic && focus && focus !== topic && focus !== session.originIntent && (
+          <div class="dim session-origin" title={focus}>
+            {focus}
+          </div>
+        )}
+        {session.originIntent && session.originIntent !== topic && (topic !== null || session.originIntent !== focus) && (
           <div class="dim session-origin" title={session.originIntent}>
             {t("session.origin_intent", { text: session.originIntent })}
           </div>

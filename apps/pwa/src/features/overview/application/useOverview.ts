@@ -235,6 +235,9 @@ export function useOverview(props: OverviewProps) {
     change(s, { archived: !s.archived }, () => api.forHost(s.hostId).setArchived(s.id, !s.archived));
   const pin = (s: OverviewSession) =>
     change(s, { pinned: !s.pinned }, () => api.forHost(s.hostId).setSessionMeta(s.id, { pinned: !s.pinned }));
+  // ADR-0162: „erledigt“ setzt und hebt nur ein Mensch. Das Etikett selbst leitet der Hub neu ab, sobald die Liste kommt.
+  const done = (s: OverviewSession, next: boolean) =>
+    change(s, { doneAt: next ? new Date().toISOString() : null }, () => api.forHost(s.hostId).setDone(s.id, next));
   const [deleteAsk, setDeleteAsk] = useState<OverviewSession[] | null>(null);
   const remove = (targets: OverviewSession[]) => {
     if (deleteInFlight.current || targets.length === 0) return;
@@ -319,6 +322,7 @@ export function useOverview(props: OverviewProps) {
     archivedCount,
     archive,
     pin,
+    done,
     remove,
     deleteAsk,
     setDeleteAsk,
