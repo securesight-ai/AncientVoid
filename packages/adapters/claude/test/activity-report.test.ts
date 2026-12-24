@@ -7,11 +7,14 @@ import { fakeStreamingClaude } from "./adapter.support.ts";
 /**
  * EPIC-P123 T123.1/T123.6: Was der Claude-Adapter als Arbeit meldet. Am Live-Hub beobachtet am
  * 23.12.2026 (Claude Code 2.1.353, 397 `task_started`-Zeilen): `task_type` ist `local_bash`
- * (Hintergrund-Shell) oder `local_agent` (Subagent). Die Zeilen hier sind synthetisch in dieser aufgezeichneten Form.
+ * (Hintergrund-Shell) oder `local_agent` (Subagent); ein Ende über `task_updated` trägt den
+ * Status in `patch.status`. Die Zeilen hier sind synthetisch in dieser aufgezeichneten Form.
  */
 const line = (value: Record<string, unknown>) => `${JSON.stringify(value)}\n`;
 const started = (task_id: string, description: string, task_type: string) =>
   line({ type: "system", subtype: "task_started", task_id, description, is_backgrounded: true, task_type, session_id: "s9", uuid: `u-${task_id}` });
+const updated = (task_id: string, status: string) =>
+  line({ type: "system", subtype: "task_updated", task_id, patch: { status, end_time: 1 }, session_id: "s9", uuid: `e-${task_id}-${status}` });
 
 describe("claude adapter — Arbeit im Register (EPIC-P123)", () => {
   function harness() {
@@ -59,6 +62,27 @@ describe("claude adapter — Arbeit im Register (EPIC-P123)", () => {
     }));
     await waitFor(() => ctx.events.some((event) => event.type === "tool_use"));
     expect(reports).toEqual([]);
+    proc.exitWith(0);
+  });
+
+  it("eine Aufgabe, die nur über „task_updated“ endet, wird geschlossen: completed als Erfolg, jeder andere Status als Fehler", async () => {
+    const { proc, reports, ctx } = harness();
+    const adapter = createAdapter();
+    await adapter.start({ adapter: "claude", project: "/tmp", prompt: "go" }, ctx);
+    proc.pushLines([
+      started("b5c6d7e8", "Wächter", "local_bash"),
+      line({ type: "system", subtype: "task_updated", task_id: "b5c6d7e8", patch: { is_backgrounded: true }, session_id: "s9" }),
+      updated("b5c6d7e8", "completed"),
+      started("c6d7e8f9", "Messreihe", "local_agent"),
+      updated("c6d7e8f9", "killed"),
+    ].join(""));
+    await waitFor(() => reports.length >= 4);
+    expect(reports).toEqual([
+      { id: "task:b5c6d7e8", kind: "job", state: "running", label: "Wächter" },
+      { id: "task:b5c6d7e8", kind: "job", state: "completed" },
+      { id: "task:c6d7e8f9", kind: "agent", state: "running", label: "Messreihe" },
+      { id: "task:c6d7e8f9", kind: "agent", state: "failed" },
+    ]);
     proc.exitWith(0);
   });
 });

@@ -121,7 +121,8 @@ export function createRuntime(k: ClaudeCore) {
   }
 
   /** Hintergrundaufgaben (ADR-0074, erster Meldeweg): `task_started` mit `task_type` local_bash ist eine
-   * Hintergrund-Shell („job“), alles andere ein Subagent. Ein Ende kommt als `task_notification`. Was davon eine unbekannte Form hat, wird sichtbar (AC-P123-12). */
+   * Hintergrund-Shell („job“), alles andere ein Subagent. Ein Ende kommt als `task_notification` oder
+   * als `task_updated` mit `patch.status`. Was davon eine unbekannte Form hat, wird sichtbar (AC-P123-12). */
   function reportTask(task: { task_id?: unknown; description?: unknown; status?: unknown; task_type?: unknown; patch?: { status?: unknown } }, subtype: string, kinds: Map<string, "job" | "agent">, ctx: AdapterContext): void {
     if (typeof task.task_id !== "string") return;
     const id = `task:${task.task_id}`;
@@ -131,6 +132,8 @@ export function createRuntime(k: ClaudeCore) {
       ctx.activity?.({ id, kind, state: "running", ...(typeof task.description === "string" ? { label: task.description.slice(0, 160) } : {}) });
     } else if (subtype === "task_notification") {
       ctx.activity?.({ id, kind: kinds.get(id) ?? "agent", state: task.status === "completed" ? "completed" : "failed" });
+    } else if (subtype === "task_updated" && typeof task.patch?.status === "string") {
+      ctx.activity?.({ id, kind: kinds.get(id) ?? "agent", state: task.patch.status === "completed" ? "completed" : "failed" });
     }
   }
 
