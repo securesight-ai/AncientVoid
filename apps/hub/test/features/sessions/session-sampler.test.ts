@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { WORK_STATE_NOT_MEASURED, type SessionRecord, type WorkState } from "@ancientvoid/contracts";
-import { SessionWorkStates } from "../../../src/features/sessions/application/session-work-states.ts";
+import { SessionSampler, failedWorkState } from "../../../src/features/sessions/application/session-samples.ts";
 
 /** EPIC-P123 T123.2 / ADR-0160 (AC-P123-11): Arbeitsstand je Session — im Hintergrund gemessen, ohne Wartezeit gelesen. */
 const rec = (id: string, extra: Partial<SessionRecord> = {}) => ({ id, project: `/srv/${id}`, status: "idle", archived: false, ...extra }) as unknown as SessionRecord;
@@ -36,7 +36,9 @@ function slowReader() {
 function harness(sessions: SessionRecord[], opts: { workdirs?: Record<string, string | undefined>; intervalMs?: number; wallClock?: boolean } = {}) {
   const reader = slowReader();
   let clock = Date.parse("2026-12-24T12:00:00.000Z");
-  const states = new SessionWorkStates({
+  const states = new SessionSampler({
+    initial: WORK_STATE_NOT_MEASURED,
+    failed: failedWorkState,
     ...(opts.intervalMs === undefined ? {} : { intervalMs: opts.intervalMs }),
     now: opts.wallClock ? () => new Date() : () => new Date(clock),
     sessions: () => sessions,
@@ -48,7 +50,7 @@ function harness(sessions: SessionRecord[], opts: { workdirs?: Record<string, st
 
 const flush = () => new Promise<void>((resolve) => setImmediate(resolve));
 
-describe("SessionWorkStates (EPIC-P123 T123.2)", () => {
+describe("SessionSampler — Arbeitsstand (EPIC-P123 T123.2)", () => {
   it("20 Sessions, ein langsamer Leser: refresh kehrt sofort zurück, höchstens zwei messen gleichzeitig, alle werden gemessen", async () => {
     const sessions = Array.from({ length: 20 }, (_, i) => rec(`s${String(i).padStart(2, "0")}`));
     const { reader, states } = harness(sessions);
@@ -139,40 +141,8 @@ describe("SessionWorkStates (EPIC-P123 T123.2)", () => {
     expect(reader.started).toHaveLength(after);
   });
 
-  it("nach stop startet eine fertig gewordene Messung keine weitere", async () => {
-    const { reader, states } = harness([rec("s0"), rec("s1"), rec("s2")]);
-    states.refresh();
-    states.stop();
-    reader.finish("s0", "s1");
-    await flush();
-    expect(reader.started).toEqual(["s0", "s1"]);
-    expect(states.get("s2")).toEqual(WORK_STATE_NOT_MEASURED);
-  });
-
-  it("ein Fehler beim Lesen der Sessions wird zum Stand der Session, nicht zur unbehandelten Ablehnung", async () => {
-    const sessions = [rec("s0"), rec("s1"), rec("s2")];
-    let closed = false;
-    const reader = slowReader();
-    const states = new SessionWorkStates({
-      sessions: () => {
-        // Wie nach dem Schließen der Datenbank: `list()` wirft, obwohl noch eine Messung wartet.
-        if (closed) throw new Error("database is not open");
-        return sessions;
-      },
-      workdirOf: (id) => `/srv/${id}`,
-      measure: (record) => reader.measure(record),
-    });
-    states.refresh();
-    // Zwei Messen laufen, eine wartet; jetzt geht die Datenbank zu, bevor die erste fertig wird.
-    closed = true;
-    reader.finish("s0");
-    await flush();
-    expect(reader.started).toEqual(["s0", "s1"]);
-    expect(states.get("s2")).toEqual({ ...WORK_STATE_NOT_MEASURED, reason: "measure-failed" });
-  });
-
-  it("eine gelöschte Session wird vergessen", async () => {
     const sessions = [rec("s0"), rec("s1")];
+  it("eine gelöschte Session wird vergessen", async () => {
     const { reader, states } = harness(sessions);
     states.refresh();
     reader.finish("s0", "s1");
@@ -182,5 +152,38 @@ describe("SessionWorkStates (EPIC-P123 T123.2)", () => {
     reader.finish("s0");
     await flush();
     expect(states.get("s1")).toEqual(WORK_STATE_NOT_MEASURED);
+  });
+
+  it("nach stop startet eine fertig gewordene Messung keine weitere und speichert nichts mehr", async () => {
+    const { reader, states } = harness([rec("s0"), rec("s1"), rec("s2")]);
+    states.refresh();
+    states.stop();
+    reader.finish("s0", "s1");
+    await flush();
+    expect(reader.started).toEqual(["s0", "s1"]);
+    expect(states.get("s0")).toEqual(WORK_STATE_NOT_MEASURED);
+    states.refresh();
+    await flush();
+    expect(reader.started).toHaveLength(2);
+  });
+
+  it("ein Fehler beim Lesen der Sessions wird zum Stand der Session, nicht zur unbehandelten Ablehnung", async () => {
+    let reads = 0;
+    const reader = slowReader();
+    const states = new SessionSampler({
+      initial: WORK_STATE_NOT_MEASURED,
+      failed: failedWorkState,
+      sessions: () => {
+        // Die Liste kam noch durch; beim Messen ist die Datenbank schon zu.
+        if ((reads += 1) > 1) throw new Error("database is not open");
+        return [rec("s0")];
+      },
+      workdirOf: () => "/srv/s0",
+      measure: reader.measure,
+    });
+    states.refresh();
+    await flush();
+    expect(states.get("s0")).toEqual({ ...WORK_STATE_NOT_MEASURED, reason: "measure-failed" });
+    expect(reader.started).toEqual([]);
   });
 });

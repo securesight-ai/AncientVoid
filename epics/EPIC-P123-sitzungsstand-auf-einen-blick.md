@@ -297,12 +297,21 @@ Planungsstand und sind vor dem Edit zu prüfen.
   losgelöster Kopf und fehlender Arbeitsordner liegen bei der Maschine unter
   `apps/hub/test/features/workspace/`. Die Kurzform „5+“ ist Anzeige und
   kommt mit T123.5; der Vertrag zählt bis 500 und meldet `changedTruncated`.
-- [ ] **T123.3 PR-Zustand je Sitzungszweig** (K10; AC 3, 4). Ein Leser hinter
+- [x] **T123.3 PR-Zustand je Sitzungszweig** (K10; AC 3, 4). Ein Leser hinter
   einem Hafen in `apps/hub/src/features/forge/application/ports.ts`, nach den
   vier Regeln von Entscheidung 3. Zum Zustand gehören Titel, Nummer, CI (läuft,
   grün, rot) und Zeitpunkt der Messung. Gepuffert über `ForgeServiceApi.cached`.
   Tests mit Fake-Client, kein Cloud-Egress: Drossel, Zeitüberschreitung,
   geschlossen ohne Merge, drei PRs am Zweig, anderer Host.
+  [PR #1743](https://github.com/securesight-ai/AncientVoid/pull/1743),
+  [ADR-0163](../docs/adr/0163-pr-zustand-je-sitzungszweig.md). Vertrag
+  `PullRequestState` (additiv, Feld `pullRequest` an Liste und Detail), Hafen
+  `BranchPrReader` im Feature `forge` mit einem GitHub-Leser (`gh pr list`,
+  reine argv-Übergabe, Zeitlimit 15 s) und einem GitLab-Leser auf dem
+  glab-Weg. Gemessen wird im Hintergrund über den Sampler, der aus
+  `SessionWorkStates` (T123.2) verallgemeinert ist. Grenze: GitHub Enterprise
+  und andere Hosts heißen „unbekannt, Forge nicht angebunden“. An echten
+  Sessions noch nicht gegen den Forge geprüft (T123.9).
 - [x] **T123.4 „Erledigt“ von Hand** (K7; AC 5, 8, 10). Ereignis, Snapshot
   und Route wie in Entscheidung 1. Tests: Neustart des Hubs, Agenten-Token
   abgewiesen, neuer Auftrag hebt auf, Archivieren lässt es unberührt.

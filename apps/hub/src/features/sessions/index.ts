@@ -6,7 +6,7 @@ import type { FastifyInstance } from "fastify";
 import type { HubMetrics } from "@ancientvoid/contracts";
 import type { SessionsApi } from "./application/api.ts";
 import type { PcLiveLookup, ProjectPathGuard } from "./application/ports.ts";
-import type { WorkStateLookup } from "./application/session-work-states.ts";
+import type { PullRequestLookup, WorkStateLookup } from "./application/session-samples.ts";
 import type { SideAutomationsLookup } from "./presentation/side-status.ts";
 import { registerCompactionSettingsRoutes } from "./presentation/compaction.routes.ts";
 import { registerHandoverRoutes } from "./presentation/handover.routes.ts";
@@ -26,7 +26,7 @@ export interface SessionsDeps {
 
 export interface SessionsFeature {
   api: SessionsApi;
-  registerRoutes(app: FastifyInstance, ctx: SessionsRouteDeps, opts?: { pcLive?: PcLiveLookup; sideAutomations?: SideAutomationsLookup; workStates?: WorkStateLookup }): void;
+  registerRoutes(app: FastifyInstance, ctx: SessionsRouteDeps, opts?: { pcLive?: PcLiveLookup; sideAutomations?: SideAutomationsLookup; workStates?: WorkStateLookup; pullRequests?: PullRequestLookup }): void;
   registerWs(
     app: FastifyInstance,
     opts: { tokens: ConstructorParameters<typeof TailAccess>[1]; metrics?: HubMetrics },
@@ -43,7 +43,7 @@ export function createSessionsFeature(deps: SessionsDeps): SessionsFeature {
         isProjectPathAllowed: deps.isProjectPathAllowed,
         ensureProjectDir: deps.ensureProjectDir,
         drafts: createSqliteDrafts(ctx.deps.db),
-      }, opts?.workStates);
+      }, opts?.workStates, opts?.pullRequests);
       registerCompactionSettingsRoutes(app, ctx);
       registerSessionRulesRoutes(app, { sessions: api });
       registerHandoverRoutes(app, ctx);
@@ -57,7 +57,7 @@ export function createSessionsFeature(deps: SessionsDeps): SessionsFeature {
   };
 }
 
-export { SessionWorkStates, type WorkStateLookup } from "./application/session-work-states.ts";
+export { failedPullRequest, failedWorkState, SessionSampler, type PullRequestLookup, type WorkStateLookup } from "./application/session-samples.ts";
 
 /** EPIC-P112 T112.115: hubctl liest Sitzungen über diese Tür, nicht über tiefe Pfade. */
 export { hubctlListSessions, hubctlSessionEvents, hubctlSessionTailOnce, hubctlShowSession } from "./presentation/hubctl.ts";

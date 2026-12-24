@@ -18,6 +18,8 @@ import { wireKnowledge } from "./knowledge.ts";
 import { wireFleet } from "./fleet.ts";
 import { wireVoiceCapture } from "./voice-capture.ts";
 import { wireWorkStates } from "./work-states.ts";
+import { wirePullRequests } from "./pull-requests.ts";
+import { forgeGit } from "./forge.ts";
 
 export async function deriveWiring(app: FastifyInstance, deps: LiveDeps) {
   const { projectRoots, projectIgnore } = deps;
@@ -41,6 +43,18 @@ export async function deriveWiring(app: FastifyInstance, deps: LiveDeps) {
   const sessions = deps.session;
   // EPIC-P123 T123.2: Arbeitsstand aus Git; Tests geben einen Leser vor, dann misst nichts.
   const workStates = deps.workStates ?? wireWorkStates({ sessions, workspace });
+  // EPIC-P123 T123.3: PR-Zustand am Zweig, aus der Arbeitskopie und dem Forge gelesen.
+  const pullRequests =
+    deps.pullRequests ??
+    wirePullRequests({
+      sessions,
+      forge: deps.forge,
+      git: forgeGit(),
+      workStates,
+      workspace,
+      ...(deps.forgeGitlabHost ? { gitlabHost: deps.forgeGitlabHost } : {}),
+      ...(deps.forgeTokens?.githubTokenFile ? { githubTokenFile: deps.forgeTokens.githubTokenFile } : {}),
+    });
   const callerLabel = callerLabelOf(deps.sessionAuth);
   const sessionCtx = sessionContextFrom(sessions);
   const { startedAt, loops } = deps;
@@ -62,7 +76,7 @@ export async function deriveWiring(app: FastifyInstance, deps: LiveDeps) {
       : {};
   // T112.14: Kanal bereitstellen (Routen folgen in P108); knip braucht die Tür am Boot-Pfad.
   const voiceCapture = wireVoiceCapture();
-  return { workStates, routeDeps, workspace, fleet, hostId, projectRoots, projectIgnore, sessions, sessionsFeature, callerLabel, sessionCtx, startedAt, loops, webauthnRoutes, withAttachCmd, isProjectPathAllowed, projectTarget, indexingInFlight, knowledge, skills, voiceCapture, actionFollow };
+  return { workStates, pullRequests, routeDeps, workspace, fleet, hostId, projectRoots, projectIgnore, sessions, sessionsFeature, callerLabel, sessionCtx, startedAt, loops, webauthnRoutes, withAttachCmd, isProjectPathAllowed, projectTarget, indexingInFlight, knowledge, skills, voiceCapture, actionFollow };
 }
 
 export type AppWiring = Awaited<ReturnType<typeof deriveWiring>>;

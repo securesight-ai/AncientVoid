@@ -13,7 +13,7 @@ import { createSessionManager } from "../../support/session-manager.ts";
 import type { SessionsService as SessionManager } from "../../../src/features/sessions/application/sessions-service.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { hubAppDeps } from "../../support/hub-app-deps.ts";
-import type { WorkStateLookup } from "../../../src/features/sessions/application/session-work-states.ts";
+import type { WorkStateLookup } from "../../../src/features/sessions/application/session-samples.ts";
 
 const MEASURED: WorkState = { outcome: "measured", reason: null, changedFiles: 3, changedTruncated: false, ahead: 1, behind: 0, base: "main", staleError: null, measuredAt: "2026-12-24T12:00:00.000Z" };
 /** Antwortzeile der Liste und der Detailroute, soweit dieser Test sie liest. */

@@ -32,6 +32,26 @@ export interface ForgeJournal {
   skippedLines(sessionId: string): number;
 }
 
+//** EPIC-P123 T123.3 (ADR-0163): ein PR am Zweig, wie der Leser ihn sieht. Titel ist Daten (PRD §8.5), höchstens 200 Zeichen. */
+export interface PrCandidate {
+  number: number;
+  title: string;
+  open: boolean;
+  merged: boolean;
+  /** ISO-Zeitpunkt der letzten Änderung; `null`, wenn der Forge keinen nennt. */
+  updatedAt: string | null;
+  /** CI des PRs; `null` ohne Checks. */
+  ci: "pending" | "green" | "red" | null;
+}
+
+/**
+ * EPIC-P123 T123.3 (ADR-0163): Lesen der PR-Kandidaten am Kopfzweig — je Forge-Host einer, nur lesen.
+ * Fehlschläge werfen `ForgeReadError` mit ihrer Klasse; nichts hier schreibt am Forge.
+ */
+export interface BranchPrReader {
+  read(args: { projectPath: string; branch: string }): Promise<PrCandidate[]>;
+}
+
 /** Cache-Antwort des Dienstes: letzter guter Wert plus ehrliche Fehlerklasse (K10). */
 export interface ForgeCacheEntry<T> {
   data: T;
@@ -44,7 +64,8 @@ export interface ForgeCacheEntry<T> {
 export interface ForgeServiceApi {
   readonly store: ForgeJournal;
   readonly run: GlabRunner;
-  cached<T>(key: string, fetcher: () => Promise<T>): Promise<ForgeCacheEntry<T>>;
+  /** `ttlMs` je Aufruf (EPIC-P123 T123.3); ohne Option gilt die Zeit zu leben des Dienstes. */
+  cached<T>(key: string, fetcher: () => Promise<T>, opts?: { ttlMs?: number }): Promise<ForgeCacheEntry<T>>;
   invalidate(prefix: string): void;
   traceView(args: { sessionId: string; jobId: number; pipelineId: number | null; sha: string | null; fetch: () => Promise<string> }): Promise<ForgeTraceView>;
 }
