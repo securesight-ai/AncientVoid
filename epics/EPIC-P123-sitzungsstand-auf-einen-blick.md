@@ -330,6 +330,11 @@ Planungsstand und sind vor dem Edit zu prüfen.
   und sonst nichts. Die Herkunft „Agent“ ist an der Marke sichtbar. Lehnt das
   ADR ab, bleibt der Stand von T123.6, und die Grenze wird hier
   festgeschrieben.
+  [ADR-0164](../docs/adr/0164-meldeweg-arbeit-die-nur-der-agent-kennt.md) liegt
+  vom 24.12.2026 als Vorschlag und wartet auf die Entscheidung eines Menschen;
+  bis dahin gibt es keinen Code dazu. Der Vorschlag: ein Zugang `reporter:<session>`,
+  den der Hub der Arbeitsumgebung selbst reicht (`ANCIENTVOID_ACTIVITY_TOKEN`), nur
+  gültig für `POST /api/sessions/<eigene Session>/activity`.
 - [ ] **T123.9 Prüfung und Dokumentation** (AC 16). Etikett gegen Git und
   Forge an mindestens zehn echten Sessions, wie T114.10. Ergebnis als Tabelle
   hier im Epic. Funktionsinventar und Guide nachziehen. Sichtprüfung am Handy
