@@ -15,6 +15,8 @@ export interface BrokerList {
   ssh: { name: string; target: string; ready: boolean; secret?: string }[];
   /** `ready`: apply.sh has put the rule into force. */
   sudo: { name: string; command: string; ready: boolean }[];
+  /** EPIC-P124: API rules in force that a device added, by name. */
+  device: string[];
   problems: string[];
   /** "docker_group": an allowed account is root-equivalent and could read everything. */
   warnings: string[];

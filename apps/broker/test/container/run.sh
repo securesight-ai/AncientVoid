@@ -8,7 +8,7 @@ state() { ls -d /etc/ancientvoid-broker /etc/sudoers.d/ancientvoid-broker /usr/l
 
 step "packages"
 apt-get update -qq
-DEBIAN_FRONTEND=noninteractive apt-get install -qq -y --no-install-recommends acl openssh-client openssh-server sudo postgresql-client procps rsync >/dev/null
+DEBIAN_FRONTEND=noninteractive apt-get install -qq -y --no-install-recommends acl curl openssl openssh-client openssh-server sudo postgresql-client procps rsync >/dev/null
 ln -sf "$(command -v node)" /usr/bin/node
 useradd --create-home --shell /bin/sh agent
 useradd --create-home --shell /bin/sh other
@@ -110,6 +110,75 @@ if grep -q "/v1/y" /tmp/upstream.log; then fail "another account reached the tar
 agent av-zugang list | grep -Eq "$PASSWORD|$APIKEY" && fail "value in the listing"
 agent "$LIB/install/verify.sh" >/dev/null || fail "verify failed with rules in place"
 grep -Eq "$PASSWORD|$APIKEY" /tmp/broker.log && fail "value in the log"
+
+step "EPIC-P124 (ADR-0166): the entry origin answers a device with a certificate only"
+# Certificates for the test: one CA that signs the server and the device, another CA for a stranger.
+mkdir -m 0700 /tmp/entry && cd /tmp/entry
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 2 -subj /CN=av-test -addext basicConstraints=critical,CA:TRUE -addext keyUsage=critical,keyCertSign -keyout ca.key -out ca.crt 2>/dev/null
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -days 2 -subj /CN=fremd -addext basicConstraints=critical,CA:TRUE -addext keyUsage=critical,keyCertSign -keyout fremd-ca.key -out fremd-ca.crt 2>/dev/null
+leaf() {
+  openssl req -newkey ec -pkeyopt ec_paramgen_curve:prime256v1 -nodes -subj "/CN=$1" -keyout "$1.key" -out "$1.csr" 2>/dev/null
+  printf '%b' "$3" > "$1.ext"
+  openssl x509 -req -in "$1.csr" -CA "$2" -CAkey "${2%.crt}.key" -CAcreateserial -days 2 -extfile "$1.ext" -out "$1.crt" 2>/dev/null
+}
+leaf server ca.crt 'subjectAltName=DNS:localhost,IP:127.0.0.1\nextendedKeyUsage=serverAuth'
+leaf device ca.crt 'extendedKeyUsage=clientAuth'
+leaf fremd fremd-ca.crt 'extendedKeyUsage=clientAuth'
+cd /
+install -m 0640 -o root -g av-broker /tmp/entry/server.key "$CONF/entry.key"
+install -m 0640 -o root -g av-broker /tmp/entry/server.crt "$CONF/entry.pem"
+install -m 0640 -o root -g av-broker /tmp/entry/ca.crt "$CONF/devices-ca.pem"
+# As the guide has the administrator make it: the broker's account alone writes there.
+install -d -o av-broker -g av-broker -m 0700 "$CONF/mobile"
+# What the unit does, without systemd: the account of the broker.
+(umask 077; exec setpriv --reuid=av-broker --regid=av-broker --init-groups env -i PATH=/usr/bin:/bin \
+  AV_ENTRY_ORIGIN=https://localhost:8443 AV_HUB_ORIGIN=https://hub.example.org \
+  /usr/bin/node "$LIB/src/enrollment-server.ts" "$CONF") >/tmp/entry.log 2>&1 &
+entry_pid=$!
+as_device() { curl -s "$@" --cacert /tmp/entry/ca.crt --cert /tmp/entry/device.crt --key /tmp/entry/device.key; }
+i=0
+until as_device -o /dev/null https://localhost:8443/; do
+  i=$((i + 1)); [ "$i" -lt 100 ] || fail "entry origin did not start: $(cat /tmp/entry.log)"; sleep 0.1
+done
+# AC-P124-8: no certificate, or one of another CA, gets no answer — the agent's account neither.
+for cert in "" "--cert /tmp/entry/fremd.crt --key /tmp/entry/fremd.key"; do
+  # shellcheck disable=SC2086
+  if curl -s -o /dev/null --cacert /tmp/entry/ca.crt $cert https://localhost:8443/; then fail "entry origin answered without a certificate of a device: '$cert'"; fi
+done
+if runuser -u agent -- curl -s -o /dev/null --cacert /tmp/entry/ca.crt https://localhost:8443/; then fail "the agent reached the entry origin"; fi
+page=$(as_device https://localhost:8443/) || fail "no page: $(cat /tmp/entry.log)"
+echo "$page" | grep -q 'name="target"' || fail "the page has no form: $page"
+# AC-P124-3: what the device confirms is stored and in force; the value is in no answer and no listing.
+DEVICEKEY=Schlehe-1903
+as_device -o /tmp/entry.out -w '%{http_code}' -H 'Origin: https://localhost:8443' --data-urlencode 'kind=new' --data-urlencode 'name=geraet' \
+  --data-urlencode 'secret=GERAET_KEY' --data-urlencode 'target=http://127.0.0.1:19000' --data-urlencode 'paths=/v1' \
+  --data-urlencode 'header=authorization' --data-urlencode 'template=Bearer {secret}' --data-urlencode 'check=/v1/x' \
+  --data-urlencode 'origin=agent' --data-urlencode "value=$DEVICEKEY" https://localhost:8443/ > /tmp/entry.status
+[ "$(cat /tmp/entry.status)" = 201 ] || fail "entry answered $(cat /tmp/entry.status): $(cat /tmp/entry.out) $(cat /tmp/entry.log)"
+grep -Eq "$DEVICEKEY|entry:" /tmp/entry.out /tmp/entry.log && fail "value in an answer or the log"
+gurl=$(agent av-zugang url geraet) || fail "the device rule is not listed: $(agent av-zugang list)"
+i=0
+answer=$(agent /usr/bin/node -e "fetch('$gurl/v1/x').then(async (r) => console.log(await r.text()))" 2>/dev/null || true)
+until [ "$answer" = "you sent Bearer ***GERAET_KEY***" ]; do
+  i=$((i + 1)); [ "$i" -lt 200 ] || fail "the device rule is not in force: $answer"; sleep 0.1
+  answer=$(agent /usr/bin/node -e "fetch('$gurl/v1/x').then(async (r) => console.log(await r.text()))" 2>/dev/null || true)
+done
+grep -q "/v1/x Bearer $DEVICEKEY" /tmp/upstream.log || fail "the target did not get the device's key"
+listing=$(agent av-zugang list)
+echo "$listing" | grep -q "http      geraet  http://127.0.0.1:18500  (GERAET_KEY, bereit, vom Gerät)" || fail "listing: $listing"
+echo "$listing" | grep -q "$DEVICEKEY" && fail "value in the listing"
+checked=$(agent av-zugang check geraet) || fail "check: $checked"
+echo "$checked" | grep -q "OK    http      geraet  HTTP 200" || fail "check said: $checked"
+echo "$checked" | grep -q "$DEVICEKEY" && fail "value in the check"
+# AC-P124-4: the same name again is refused and changes nothing.
+code=$(as_device -o /dev/null -w '%{http_code}' -H 'Origin: https://localhost:8443' --data-urlencode 'kind=new' --data-urlencode 'name=geraet' \
+  --data-urlencode 'secret=GERAET_KEY' --data-urlencode 'target=http://127.0.0.1:19000' --data-urlencode 'value=anderer' \
+  --data-urlencode 'template=Bearer {secret}' --data-urlencode 'check=/v1/x' https://localhost:8443/)
+[ "$code" = 400 ] || fail "the same name was taken again: $code"
+grep -q "Bearer {secret}" "$CONF/mobile/rule-geraet.json" || fail "the rule was changed"
+[ "$(cat "$CONF/mobile/GERAET_KEY")" = "$DEVICEKEY" ] || fail "the value was replaced"
+if runuser -u agent -- cat "$CONF/mobile/GERAET_KEY" >/dev/null 2>&1; then fail "the agent read what the device stored"; fi
+kill "$entry_pid"
 
 step "AC-P97-9: PostgreSQL without a password at the agent"
 DBPASSWORD=Felsenbirne-6120
