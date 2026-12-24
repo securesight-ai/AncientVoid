@@ -11,6 +11,8 @@ export interface SessionLifecycleHost {
   delete(sessionId: string, actor?: string): Promise<Ack>;
   archive(sessionId: string, archived: boolean, actor?: string): Promise<SessionRecord>;
   setArchived(sessionId: string, archived: boolean): SessionRecord;
+  setDone(sessionId: string, done: boolean, actor?: string): Promise<SessionRecord>;
+  noteDoneAttempt(sessionId: string, actor: string): Promise<void>;
   setMeta(sessionId: string, meta: { title?: string | null; pinned?: boolean }): Promise<SessionRecord>;
   setAutoResumeOnLimit(sessionId: string, on: boolean, actor?: string): Promise<SessionRecord>;
   resume(sessionId: string, actor?: string, release?: boolean): Promise<Ack>;
@@ -89,6 +91,12 @@ export class ArchiveSession {
   }
   setArchived(sessionId: string, archived: boolean): SessionRecord {
     return this.host.setArchived(sessionId, archived);
+  }
+  setDone(sessionId: string, done: boolean, actor?: string): Promise<SessionRecord> {
+    return this.host.setDone(sessionId, done, actor);
+  }
+  noteDoneAttempt(sessionId: string, actor: string): Promise<void> {
+    return this.host.noteDoneAttempt(sessionId, actor);
   }
 }
 

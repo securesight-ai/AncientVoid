@@ -132,6 +132,8 @@ export class SessionStart {
       lastActivity: null,
       pinned: false,
       autoResumeOnLimit: false,
+      doneAt: null,
+      doneBy: null,
       parkReason: null,
       controlMode: "managed",
       harness: "cli",

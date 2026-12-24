@@ -240,6 +240,19 @@ export const sessionsMigrations: ReadonlyArray<{ readonly id: number; readonly n
     `,
   },
   {
+    id: 48,
+    name: "session-done",
+    // EPIC-P123 (ADR-0162): „erledigt“ je Session; wie session_efforts eine eigene Tabelle, damit die
+    // CREATE-Zeile von `sessions` im Schema-Snapshot unverändert bleibt.
+    sql: `
+      CREATE TABLE session_done (
+        session_id TEXT PRIMARY KEY,
+        done_at TEXT NOT NULL,
+        actor TEXT
+      );
+    `,
+  },
+  {
     id: 47,
     name: "session-efforts",
     // EPIC-P122 (ADR-0158): die Effort-Stufe einer Session; keine Zeile = Standard des Anbieters. Eigene Tabelle statt

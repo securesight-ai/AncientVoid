@@ -457,6 +457,7 @@ POST /api/sessions/:id/browser/pick
 POST /api/sessions/:id/browser/tests
 POST /api/sessions/:id/browser/tests/:runId/abort
 POST /api/sessions/:id/budget
+POST /api/sessions/:id/done
 POST /api/sessions/:id/evaluation
 POST /api/sessions/:id/files/feedback/preview
 POST /api/sessions/:id/files/feedback/send
