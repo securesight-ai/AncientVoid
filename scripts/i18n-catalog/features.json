@@ -16001,6 +16001,76 @@
       "en": "unknown kind: {kind}"
     },
     {
+      "key": "overview.side_ended_ok",
+      "de": "erfolgreich beendet",
+      "en": "finished successfully"
+    },
+    {
+      "key": "overview.side_ended_failed",
+      "de": "fehlgeschlagen",
+      "en": "failed"
+    },
+    {
+      "key": "overview.side_for_seconds",
+      "de": "{n} s",
+      "en": "{n} s"
+    },
+    {
+      "key": "overview.side_for_minutes",
+      "de": "{n} min",
+      "en": "{n} min"
+    },
+    {
+      "key": "overview.side_for_hours",
+      "de": "{n} h",
+      "en": "{n} h"
+    },
+    {
+      "key": "overview.side_for_days",
+      "de": "{n} d",
+      "en": "{n} d"
+    },
+    {
+      "key": "overview.side_more",
+      "de": "+{n} weitere",
+      "en": "+{n} more"
+    },
+    {
+      "key": "overview.side_origin_harness",
+      "de": "Herkunft: Harness",
+      "en": "Origin: harness"
+    },
+    {
+      "key": "overview.side_origin_harness_short",
+      "de": "H",
+      "en": "H"
+    },
+    {
+      "key": "overview.side_origin_agent",
+      "de": "Herkunft: Agent (über hubctl activity gemeldet)",
+      "en": "Origin: agent (reported via hubctl activity)"
+    },
+    {
+      "key": "overview.side_origin_agent_short",
+      "de": "A",
+      "en": "A"
+    },
+    {
+      "key": "overview.side_origin_mixed",
+      "de": "Herkunft: Harness und Agent",
+      "en": "Origin: harness and agent"
+    },
+    {
+      "key": "overview.side_origin_mixed_short",
+      "de": "H·A",
+      "en": "H·A"
+    },
+    {
+      "key": "overview.side_working",
+      "de": "arbeitet",
+      "en": "working"
+    },
+    {
       "key": "session.side_background",
       "de": "Background Task",
       "en": "Background task"
@@ -16039,6 +16109,36 @@
       "key": "session.side_unknown_kind",
       "de": "unbekannte Art: {kind}",
       "en": "unknown kind: {kind}"
+    },
+    {
+      "key": "session.side_origin_harness",
+      "de": "Herkunft: Harness",
+      "en": "Origin: harness"
+    },
+    {
+      "key": "session.side_origin_harness_short",
+      "de": "H",
+      "en": "H"
+    },
+    {
+      "key": "session.side_origin_agent",
+      "de": "Herkunft: Agent (über hubctl activity gemeldet)",
+      "en": "Origin: agent (reported via hubctl activity)"
+    },
+    {
+      "key": "session.side_origin_agent_short",
+      "de": "A",
+      "en": "A"
+    },
+    {
+      "key": "session.side_origin_mixed",
+      "de": "Herkunft: Harness und Agent",
+      "en": "Origin: harness and agent"
+    },
+    {
+      "key": "session.side_origin_mixed_short",
+      "de": "H·A",
+      "en": "H·A"
     },
     {
       "key": "session.beta_hint",

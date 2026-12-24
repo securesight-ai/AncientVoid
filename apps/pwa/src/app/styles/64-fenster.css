@@ -129,6 +129,8 @@
 .pw-card-state { padding: 2px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg-chip); font-size: var(--text-sm); }
 .pw-card-state.call { background: var(--call); border-color: var(--call); color: var(--call-ink); font-weight: 700; }
 .pw-card-line { color: var(--fg-dim); font-size: var(--text-md); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+/* EPIC-P123 T123.7: Nebenstatus einer Session auf der Fensterkarte — Marke mit Herkunft, Namen mit Laufzeit, beendete Läufe. */
+.pw-card-side { position: relative; max-width: 100%; font-size: var(--text-sm); }
 /* Momentaufnahme: die echte Ansicht, verkleinert und stumm; Titel und Zustand liegen unten darüber. */
 .pw-thumb { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .pw-thumb-page { width: 100vw; height: 100vh; transform: scale(var(--pw-scale)); transform-origin: top left; background: var(--bg); }

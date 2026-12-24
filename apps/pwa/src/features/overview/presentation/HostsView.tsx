@@ -2,6 +2,8 @@ import { fmtTime } from "../../../shared/i18n/format.ts";
 import { t } from "../../../shared/i18n/index.ts";
 import { Card } from "../../../shared/ui/index.ts";
 import type { OverviewHost, OverviewSession } from "../application/ports.ts";
+import { mergeSide } from "../domain/side-runs.ts";
+import { SideMarks } from "./SideMarks.tsx";
 
 const HOST_STATE_LABEL: Record<string, string> = {
   reachable: t("common.connected"),
@@ -30,7 +32,8 @@ export function HostsView({
         {t("common.hosts")} <span class="dim">{list.length}</span>
       </h2>
       {list.map((h) => {
-        const n = sessions.filter((s) => s.archived !== true && (s.hostId ?? "local") === h.hostId).length;
+        const own = sessions.filter((s) => s.archived !== true && (s.hostId ?? "local") === h.hostId);
+        const n = own.length;
         return (
           <Card key={h.hostId} class="host-card">
             <button class="session-open" type="button" onClick={() => onPick(h.hostId)}>
@@ -44,6 +47,8 @@ export function HostsView({
                 {h.detail ?? (h.self ? t("common.this_machine") : "")}
                 {h.state !== "reachable" && h.lastSyncAt ? t("common.stand_time", { time: fmtTime(h.lastSyncAt) }) : ""}
               </div>
+              {/* EPIC-P123 T123.7: die Hintergrundläufe auf diesem Host — ohne Zustandspunkt sagt die Zeile selbst „arbeitet“. */}
+              <SideMarks side={mergeSide(own.map((s) => s.sideStatus))} sayWorking showEnded={false} />
               <div class="session-activity">
                 <span class="session-activity-text dim">{n > 0 ? `${n} Session${n === 1 ? "" : "s"} zeigen` : t("common.no_sessions")}</span>
               </div>

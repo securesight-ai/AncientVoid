@@ -32,6 +32,40 @@ test("Hintergrundarbeit bleibt bis zum letzten Job aktiv @desktop", async ({ app
   await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "last job ended");
 });
 
+/**
+ * EPIC-P123 T123.7 (AC-P123-14): Ein beendeter Hintergrundlauf bleibt mit Ergebnis und Dauer an der Karte
+ * sichtbar, bis ein neuer beginnt — erfolgreich wie fehlgeschlagen, auch nach einem Neuladen.
+ */
+test("Beendeter Hintergrundlauf bleibt mit Ergebnis und Dauer an der Karte, bis ein neuer beginnt (AC-P123-14) @desktop", async ({ app, hub }) => {
+  const id = await hub.createSession({ adapter: "codex", prompt: "Ergebnis bleibt stehen" });
+  await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "initial turn ended");
+  const activity = (job: string, state: string) => hub.api(`/api/sessions/${id}/activity`, { body: { id: job, kind: "job", state, label: `Job ${job}` } });
+  await app.goto(`${hub.origin}/#/`);
+  const card = () => app.locator(".session-card").first();
+  const ended = () => card().locator("[data-side=ended]");
+
+  expect((await activity("gate", "running")).status).toBe(200);
+  await expect(card().locator("[data-side=background]")).toContainText("Background Task");
+  expect((await activity("gate", "completed")).status).toBe(200);
+  await expect(ended()).toHaveCount(1);
+  await expect(ended()).toHaveAttribute("data-result", "ok");
+  await expect(ended()).toContainText(/✓ Job gate · \d+ (?:s|min)/);
+  await expect(card().locator("[data-side=background]")).toHaveCount(0);
+
+  await app.reload(); // bleibt stehen, solange kein neuer Lauf beginnt
+  await expect(ended()).toHaveAttribute("data-result", "ok");
+
+  expect((await activity("test", "running")).status).toBe(200);
+  await expect(ended()).toHaveCount(0); // ein neuer Lauf beginnt
+  await expect(card().locator("[data-side=background]")).toContainText("Background Task");
+  expect((await activity("test", "failed")).status).toBe(200);
+  await expect(ended()).toHaveAttribute("data-result", "failed");
+  await expect(ended()).toContainText(/✗ Job test · \d+ (?:s|min)/);
+  await expect(card().locator("[data-side=background]")).toHaveCount(0);
+  await app.reload();
+  await expect(ended()).toHaveAttribute("data-result", "failed");
+});
+
 test("Abgelehnter Codex-Auftrag zeigt Fehler und lässt sich abbrechen @desktop", async ({ app, hub }) => {
   const id = await hub.createSession({ adapter: "codex", prompt: "Erster Auftrag" });
   await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "initial turn ended");

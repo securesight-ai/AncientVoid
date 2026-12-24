@@ -7,6 +7,7 @@ import { useHubStatus, type HubStatus } from "../shell/hub-status.ts";
 import { TITLES } from "../shell/ToolPane.tsx";
 import { projectName } from "../project-name.ts";
 import { statusLabel } from "../../features/session/domain/status-label.ts";
+import { SideMarks } from "../../features/overview/presentation/SideMarks.tsx";
 import { isPopoutWindow } from "./windows.ts";
 import { closeAllWindows, closeWindow, cycle, followAddress, pinCurrent, setSwitcherOpen, snapshotOf, switchTo, useWindows, type SwitchDir } from "./phone-windows-store.ts";
 import { describe } from "./phone-card.ts";
@@ -165,6 +166,12 @@ function WindowCard({ id, hash, current, main, onOpen, onClose }: { id: string |
         <Thumb id={id} />
         <span class="pw-card-title">{card.title}</span>
         {card.state && <span class={`pw-card-state${card.call ? " call" : ""}`}>{card.state}</span>}
+        {/* EPIC-P123 T123.7: Hintergrundläufe der Session — Marke mit Herkunft, Name und Laufzeit, beendete Läufe. */}
+        {card.side && (
+          <span class="pw-card-side">
+            <SideMarks side={card.side} />
+          </span>
+        )}
         {card.line && <span class="pw-card-line">{card.line}</span>}
         <span class="pw-card-glyph" aria-hidden="true">
           <TabIcon name={card.icon} />
