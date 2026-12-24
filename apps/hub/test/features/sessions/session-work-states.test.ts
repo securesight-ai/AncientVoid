@@ -139,6 +139,38 @@ describe("SessionWorkStates (EPIC-P123 T123.2)", () => {
     expect(reader.started).toHaveLength(after);
   });
 
+  it("nach stop startet eine fertig gewordene Messung keine weitere", async () => {
+    const { reader, states } = harness([rec("s0"), rec("s1"), rec("s2")]);
+    states.refresh();
+    states.stop();
+    reader.finish("s0", "s1");
+    await flush();
+    expect(reader.started).toEqual(["s0", "s1"]);
+    expect(states.get("s2")).toEqual(WORK_STATE_NOT_MEASURED);
+  });
+
+  it("ein Fehler beim Lesen der Sessions wird zum Stand der Session, nicht zur unbehandelten Ablehnung", async () => {
+    const sessions = [rec("s0"), rec("s1"), rec("s2")];
+    let closed = false;
+    const reader = slowReader();
+    const states = new SessionWorkStates({
+      sessions: () => {
+        // Wie nach dem Schließen der Datenbank: `list()` wirft, obwohl noch eine Messung wartet.
+        if (closed) throw new Error("database is not open");
+        return sessions;
+      },
+      workdirOf: (id) => `/srv/${id}`,
+      measure: (record) => reader.measure(record),
+    });
+    states.refresh();
+    // Zwei Messen laufen, eine wartet; jetzt geht die Datenbank zu, bevor die erste fertig wird.
+    closed = true;
+    reader.finish("s0");
+    await flush();
+    expect(reader.started).toEqual(["s0", "s1"]);
+    expect(states.get("s2")).toEqual({ ...WORK_STATE_NOT_MEASURED, reason: "measure-failed" });
+  });
+
   it("eine gelöschte Session wird vergessen", async () => {
     const sessions = [rec("s0"), rec("s1")];
     const { reader, states } = harness(sessions);

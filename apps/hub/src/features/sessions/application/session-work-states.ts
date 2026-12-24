@@ -40,6 +40,7 @@ export class SessionWorkStates implements WorkStateLookup {
   private readonly queued = new Set<string>();
   private running = 0;
   private timer: NodeJS.Timeout | undefined;
+  private stopped = false;
 
   constructor(deps: Deps) {
     this.deps = { ...deps, now: deps.now ?? (() => new Date()), intervalMs: deps.intervalMs ?? INTERVAL_MS, concurrency: deps.concurrency ?? CONCURRENCY };
@@ -50,6 +51,7 @@ export class SessionWorkStates implements WorkStateLookup {
   }
 
   refresh(): void {
+    if (this.stopped) return;
     const now = this.deps.now().getTime();
     const live = new Set<string>();
     for (const record of this.deps.sessions()) {
@@ -64,17 +66,23 @@ export class SessionWorkStates implements WorkStateLookup {
   }
 
   start(): void {
+    this.stopped = false;
     this.refresh();
     this.timer = setInterval(() => this.refresh(), this.deps.intervalMs);
     this.timer.unref();
   }
 
+  /** Nach dem Stoppen startet eine noch laufende Messung keine weitere; die Warteschlange ist leer. */
   stop(): void {
+    this.stopped = true;
     clearInterval(this.timer);
     this.timer = undefined;
+    this.waiting.length = 0;
+    this.queued.clear();
   }
 
   private drain(): void {
+    if (this.stopped) return;
     while (this.running < this.deps.concurrency) {
       const id = this.waiting.shift();
       if (id === undefined) return;
@@ -88,11 +96,17 @@ export class SessionWorkStates implements WorkStateLookup {
   }
 
   private async measure(sessionId: string): Promise<void> {
+    const previous = this.entries.get(sessionId)?.state;
+    // Die Messung läuft ohne Aufrufer: Jeder Fehler auf dem ganzen Weg wird zum Stand der Session —
+    // auch wenn die Datenbank schon zu ist, während die Messung wartet. Nie eine unbehandelte Ablehnung.
+    const state = await this.sample(sessionId).catch((err: unknown) => this.failed(previous, err));
+    if (!this.stopped) this.entries.set(sessionId, { state, startedAt: this.deps.now().getTime() });
+  }
+
+  private async sample(sessionId: string): Promise<WorkState> {
     const record = this.deps.sessions().find((candidate) => candidate.id === sessionId);
     const workdir = record === undefined ? undefined : this.deps.workdirOf(sessionId);
-    const previous = this.entries.get(sessionId)?.state;
-    const state = record === undefined || workdir === undefined ? WORK_STATE_NOT_MEASURED : await this.deps.measure(record, workdir).catch((err: unknown) => this.failed(previous, err));
-    if (record !== undefined) this.entries.set(sessionId, { state, startedAt: this.deps.now().getTime() });
+    return record === undefined || workdir === undefined ? WORK_STATE_NOT_MEASURED : this.deps.measure(record, workdir);
   }
 
   /** Der letzte gute Wert bleibt und trägt die Klasse des Fehlers; ohne ihn heißt die Lage „Messung misslungen“. */
