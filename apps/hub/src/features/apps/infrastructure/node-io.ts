@@ -7,6 +7,7 @@ import { accessSync, constants, existsSync, readFileSync, readdirSync, statSync 
 import { delimiter, join } from "node:path";
 import { applicationDirs, launcherId, type LauncherEnv, type LauncherFile } from "../domain/launcher-entry.ts";
 import type { LauncherIo, StartOutcome } from "../application/ports.ts";
+import { readIcon, readIconFiles } from "./node-icons.ts";
 
 /** Wie lange ein gestarteter Prozess Zeit hat, mit einem Fehler zu enden; danach gilt er als laufend. */
 const START_GRACE_MS = 1500;
@@ -87,6 +88,10 @@ export function createNodeLauncherIo(): LauncherIo {
         .flatMap((dir) => desktopFiles(dir).map((relative) => readEntry(dir, relative)))
         .filter((file): file is LauncherFile => file !== null);
     },
+
+    readIconFiles: () => readIconFiles(envOf(process.env)),
+    readIcon,
+    now: () => Date.now(),
 
     hasCommand(name) {
       return (process.env.PATH ?? "")

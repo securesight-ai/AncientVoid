@@ -32,6 +32,7 @@ GET /api/aimetrics
 GET /api/approvals
 GET /api/approvals/:id
 GET /api/apps/desktop
+GET /api/apps/desktop/:id/icon
 GET /api/attachments/:id
 GET /api/attachments/:id/content
 GET /api/attachments/:id/text
@@ -203,6 +204,7 @@ HEAD /api/aimetrics
 HEAD /api/approvals
 HEAD /api/approvals/:id
 HEAD /api/apps/desktop
+HEAD /api/apps/desktop/:id/icon
 HEAD /api/attachments/:id
 HEAD /api/attachments/:id/content
 HEAD /api/attachments/:id/text

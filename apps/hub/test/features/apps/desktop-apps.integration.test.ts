@@ -19,6 +19,9 @@ import { hubAppDeps } from "../../support/hub-app-deps.ts";
  * und `omarchy-launch-tui`, die nur vermerken. Nichts öffnet ein Fenster.
  */
 const SAVED_KEYS = ["HOME", "PATH", "XDG_DATA_HOME", "XDG_DATA_DIRS", "XDG_CURRENT_DESKTOP", "LC_ALL", "LC_MESSAGES", "OMARCHY_PATH"] as const;
+/** Ein gültiges Bild 1 × 1 und eines, das kein Bild ist. */
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
+const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1" fill="#f0f" /></svg>\n';
 
 describe("apps routes (integration, EPIC-P125)", () => {
   let base: string;
@@ -29,7 +32,7 @@ describe("apps routes (integration, EPIC-P125)", () => {
   let agentToken: string;
   const saved: Partial<Record<(typeof SAVED_KEYS)[number], string | undefined>> = {};
 
-  const write = async (path: string, content: string, mode = 0o644) => {
+  const write = async (path: string, content: string | Uint8Array, mode = 0o644) => {
     await mkdir(dirname(path), { recursive: true });
     await writeFile(path, content, { mode });
     await chmod(path, mode);
@@ -67,6 +70,19 @@ describe("apps routes (integration, EPIC-P125)", () => {
     await write(join(user, "btop.desktop"), "[Desktop Entry]\nType=Application\nName=Aktivität\nExec=btop\n");
     await write(join(base, "system", "applications", "zen.desktop"), "[Desktop Entry]\nType=Application\nName=System-Zen\nExec=anderes\n");
     await write(join(base, "omarchy", "default", "omarchy", "launcher.hides"), "btop\ncmake-gui\n");
+    // T125.5: Symbolverzeichnisse wie beim Starter — eigene vor System, in beiden die Ordner eines Themas.
+    await write(join(user, "kaputt.desktop"), "[Desktop Entry]\nType=Application\nName=Kaputt\nExec=x\nIcon=broken\n");
+    await write(join(user, "hyonix.desktop"), "[Desktop Entry]\nType=Application\nName=Hyonix\nExec=x\nIcon=netz\n");
+    const userIcons = join(base, "nutzer", "icons", "hicolor");
+    const systemIcons = join(base, "system", "icons", "Adwaita");
+    await write(join(userIcons, "48x48", "apps", "zen.png"), PNG);
+    await write(join(userIcons, "scalable", "apps", "zen.svg"), SVG);
+    await write(join(userIcons, "48x48", "apps", "broken.png"), "kein Bild\n");
+    await write(join(systemIcons, "256x256", "apps", "zen.svg"), '<svg xmlns="http://www.w3.org/2000/svg"><rect width="1" height="1" /></svg>\n');
+    await write(join(systemIcons, "48x48", "apps", "org.gnome.Calculator.png"), PNG);
+    await write(join(systemIcons, "48x48", "mimetypes", "application-x-executable.png"), PNG);
+    // Ein Symbol außerhalb von Apps und Geräten: Der Starter findet es über das Thema, nicht über sein Verzeichnis.
+    await write(join(systemIcons, "22x22", "places", "netz.png"), PNG);
 
     const hubDir = join(base, "hub");
     const db = new HubDatabase(join(hubDir, "hub.db"));
@@ -115,6 +131,8 @@ describe("apps routes (integration, EPIC-P125)", () => {
     expect(res.json()).toEqual({
       available: true,
       apps: [
+        { id: "hyonix", name: "Hyonix", comment: null, icon: "netz", kind: "app" },
+        { id: "kaputt", name: "Kaputt", comment: null, icon: "broken", kind: "app" },
         { id: "kde4-konsole", name: "Konsole", comment: null, icon: null, kind: "terminal" },
         { id: "rechner", name: "Rechner", comment: null, icon: "org.gnome.Calculator", kind: "app" },
         { id: "zen", name: "Zenze", comment: "Zeichnen", icon: "zen", kind: "webapp" },
@@ -187,6 +205,32 @@ describe("apps routes (integration, EPIC-P125)", () => {
     const res = await app.inject({ method: "POST", url: "/api/apps/desktop/zen/start", ...human });
     expect(res.statusCode).toBe(500);
     expect(res.json()).toEqual({ ok: false, reason: "failed", detail: "kein Eintrag: zen" });
+  });
+
+  it("T125.5: das Symbol kommt als Datei aus dem Verzeichnis des Starters — SVG vor PNG, eigenes vor System, Skript gesperrt", async () => {
+    await gtkLaunchOk();
+    const svg = await app.inject({ method: "GET", url: "/api/apps/desktop/zen/icon", ...human });
+    expect(svg.statusCode).toBe(200);
+    expect(svg.headers["content-type"]).toBe("image/svg+xml");
+    expect(svg.headers["content-security-policy"]).toBe("sandbox; default-src 'none'");
+    expect(svg.headers["x-content-type-options"]).toBe("nosniff");
+    expect(svg.rawPayload.toString("utf8")).toBe(SVG);
+    const png = await app.inject({ method: "GET", url: "/api/apps/desktop/rechner/icon", ...human });
+    expect(png.statusCode).toBe(200);
+    expect(png.headers["content-type"]).toBe("image/png");
+    expect([...png.rawPayload]).toEqual([...PNG]);
+  });
+
+  it("T125.5: ohne Symbol im Eintrag kommt das allgemeine Programmsymbol; eine Datei ohne Bild, eine unbekannte Kennung und ein Agent bekommen nichts", async () => {
+    const fallback = await app.inject({ method: "GET", url: "/api/apps/desktop/kde4-konsole/icon", ...human });
+    expect(fallback.statusCode).toBe(200);
+    expect([...fallback.rawPayload]).toEqual([...PNG]);
+    // Ein Name außerhalb von Apps und Geräten kommt aus dem Rest des Themas.
+    expect([...(await app.inject({ method: "GET", url: "/api/apps/desktop/hyonix/icon", ...human })).rawPayload]).toEqual([...PNG]);
+    for (const id of ["kaputt", "fehlt"]) {
+      expect((await app.inject({ method: "GET", url: `/api/apps/desktop/${id}/icon`, ...human })).statusCode, id).toBe(404);
+    }
+    expect((await app.inject({ method: "GET", url: "/api/apps/desktop/zen/icon", ...agent })).statusCode).toBe(403);
   });
 
   it("ohne Starter auf diesem Rechner: Zustand unavailable, Start 501", async () => {
