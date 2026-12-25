@@ -198,7 +198,7 @@ for (const [adapter, model] of [["opencode", "opencode/big-pickle"], ["pi", "evo
   });
 }
 
-test("Evo zeigt Loader, Fehler und Bereitschaft nach erneutem Start", async ({ app, hub }) => {
+test("Evo zeigt Phase und Balken, den Grund eines Scheiterns und Bereitschaft nach erneutem Start", async ({ app, hub }) => {
   const model = "av-evo/nemochonk-nano-95b-a7b";
   const id = await hub.createSession({ adapter: "claude", prompt: "Hallo" });
   await hub.until(async () => (await hub.events(id)).some(e => e.type === "assistant"), "erste Antwort");
@@ -206,14 +206,20 @@ test("Evo zeigt Loader, Fehler und Bereitschaft nach erneutem Start", async ({ a
   let attempts = 0;
   await app.route("**/api/inference/evo", route => {
     expect(route.request().postDataJSON()).toEqual({ model: "nemochonk-nano-95b-a7b" });
+    // Was der Pool ablehnt, beginnt mit „Evo: “; im Formular steht der Grund ohne diesen Knoten.
     return route.fulfill({ contentType: "application/x-ndjson",
-      body: '{"seconds":49}\n{"line":"load_tensors: loading"}\n' + (++attempts === 1 ? '{"error":"RAM-Budget"}\n' : '{"ready":true}\n') });
+      body: '{"line":"Warte auf die Speicherprüfung"}\n{"line":"Prüfe Grafikspeicher und laufende Modelle"}\n' + (++attempts === 1
+        ? '{"error":"Evo: Zu wenig Grafikspeicher für NemoChonk Nano 95B: braucht ca. 54 GiB, frei sind 30 GiB."}\n'
+        : '{"seconds":45}\n{"line":"Lädt das Modell"}\n{"line":"Probelauf"}\n{"ready":true}\n') });
   });
   await app.goto(hub.origin + "/#/sessions/" + id);
   await app.getByLabel("Modell", { exact: true }).selectOption(model);
-  await expect(app.getByText("load_tensors: loading")).toBeVisible();
-  await expect(app.getByText(/RAM-Budget/)).toBeVisible();
+  const start = app.locator(".evo-start");
+  await expect(start.getByRole("alert")).toHaveText("Zu wenig Grafikspeicher für NemoChonk Nano 95B: braucht ca. 54 GiB, frei sind 30 GiB.");
+  await expect(start.getByRole("progressbar", { name: model })).toHaveCount(0);
   await app.getByRole("button", { name: "Erneut starten" }).click();
-  await expect(app.getByRole("progressbar", { name: model })).toBeVisible();
-  await expect(app.getByText(model + " · Bereit")).toBeVisible();
+  await expect(start.getByRole("progressbar", { name: model })).toBeVisible();
+  // Die Phase bleibt auch nach „Bereit“ stehen: der Probelauf ist es, der „Bereit“ bedeutet.
+  await expect(start.getByText("Probelauf")).toBeVisible();
+  await expect(start.getByText(model + " · Bereit")).toBeVisible();
 });
