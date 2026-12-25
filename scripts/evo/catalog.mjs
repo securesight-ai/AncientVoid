@@ -20,7 +20,9 @@ export const models = new Map([
       dir: "/srv/android/ancientvoid-gen/loom/gemma",
       servedId: "google/gemma-4-12B-it",
       think: "off",
-      args: ["--pool_backing=fixed"],
+      // Festes Pooling fordert den Zustand für 160k Kontext auf einmal an (59 GiB):
+      // das scheitert immer, auch ohne Halogen neben jedem anderen Modell.
+      args: ["--pool_backing=elastic"],
       context: 32768,
       limit: 24,
       port: 18341,
