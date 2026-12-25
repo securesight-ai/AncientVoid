@@ -60,3 +60,20 @@ gemessen wird neu (K7).
   `apps/hub/test/features/workspace/work-state-engine.test.ts` (echte Testrepos),
   `apps/hub/test/features/sessions/session-work-states.test.ts` (20 Sessions, langsamer Fake),
   `apps/hub/test/features/sessions/work-state.routes.test.ts`.
+
+## Ergänzung T123.9 (25.12.2026): ein losgelöster Kopf zählt gegen den Hauptzweig
+
+- **Regel 4 gilt am losgelösten Kopf anders.** Kennt der Fern einen Hauptzweig, zählt auch ein
+  losgelöster Kopf gegen ihn (`base: "main"`), und `behind` steht dort ebenfalls. Die Basis der
+  Session kommt aus der Zählung heraus: Eigene Commits sind die seit der Basis, die nicht im
+  Hauptzweig liegen. „Zurück“ zählt dabei bis zum Hauptzweig: Die Basis geht nur von „vor“ ab,
+  auch wenn der Kopf vor ihr steht. Ohne Hauptzweig bleibt die Basis der Session der Bezug
+  (`base: "session-base"`, `behind` dort `null`); ohne beides ist die Zählung offen. Einen Zweig
+  betrifft das nicht.
+- **Anlass.** Die Prüfung an echten Sessions (EPIC-P123 T123.9): Der Arbeitsordner einer Session
+  war nach dem Anlegen nur auf einen älteren Stand von `main` gewechselt. Die Zählung gegen die
+  Sitzungsbasis las dessen 725 Commits als „vor main“; die Karte sagte „725 vor main“, wahr waren
+  0 vor und 36 hinter `main`.
+- **Unverändert:** Der Hub fetchet für die Messung nicht, Zeitlimit und Kurzform gelten wie zuvor.
+- Tests: `apps/hub/test/features/workspace/work-state-engine.test.ts` (die drei Fälle „T123.9:“),
+  ohne die Korrektur rot.

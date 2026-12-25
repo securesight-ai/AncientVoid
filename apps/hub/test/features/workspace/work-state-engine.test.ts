@@ -95,9 +95,49 @@ describe("WorkStateEngine (EPIC-P123 T123.2)", () => {
     await commit(repo, "b.txt");
     await commit(repo, "c.txt");
     await git(repo, "checkout", "-q", "--detach");
-    expect(await engine.measure({ workdir: repo, mainBranch: "main", sessionBase: first })).toMatchObject({ outcome: "measured", changedFiles: 0, ahead: 2, behind: null, base: "session-base" });
+    // Mit bekanntem Hauptzweig zählt der Kopf gegen ihn: zwei eigene Commits vor main, nichts zurück.
+    expect(await engine.measure({ workdir: repo, mainBranch: "main", sessionBase: first })).toMatchObject({ outcome: "measured", changedFiles: 0, ahead: 2, behind: 0, base: "main" });
+    // Ohne Hauptzweig des Ferns bleibt die Basis der Session der Bezug — und „zurück“ dort offen.
+    expect(await engine.measure({ workdir: repo, mainBranch: null, sessionBase: first })).toMatchObject({ outcome: "measured", changedFiles: 0, ahead: 2, behind: null, base: "session-base" });
     // Ohne Basis gibt es für einen losgelösten Kopf keinen Bezug — die Zählung bleibt offen, der Hauptzweig gilt nicht.
     expect(await engine.measure({ workdir: repo, mainBranch: "main", sessionBase: null })).toMatchObject({ outcome: "measured", changedFiles: 0, ahead: null, behind: null, base: null });
+  });
+
+  it("T123.9: ein losgelöster Kopf, der nur auf einen anderen Stand des Hauptzweigs gewechselt hat, hat nichts vor main", async () => {
+    const { repo, origin, first } = await project("weitergezogen");
+    const other = join(await tmp("weitergezogen"), "other");
+    await run("git", ["clone", "-q", origin, other]);
+    for (const [key, value] of [["user.email", "other@ancientvoid.local"], ["user.name", "ancientvoid other"]] as const) await git(other, "config", key, value);
+    await commit(other, "d.txt");
+    await commit(other, "e.txt");
+    await git(other, "push", "-q", "origin", "main");
+    await git(repo, "fetch", "-q", "origin");
+    // Am Stand des Ferns: nichts vor, nichts zurück — die zwei Commits dort sind nicht die der Session.
+    await git(repo, "checkout", "-q", "--detach", "origin/main");
+    expect(await engine.measure({ workdir: repo, mainBranch: "main", sessionBase: first })).toMatchObject({ outcome: "measured", changedFiles: 0, ahead: 0, behind: 0, base: "main" });
+    // Ein eigener Commit dort: einer vor main.
+    await commit(repo, "f.txt");
+    expect(await engine.measure({ workdir: repo, mainBranch: "main", sessionBase: first })).toMatchObject({ ahead: 1, behind: 0, base: "main" });
+    // Auf einem älteren Stand des Hauptzweigs (der Fall der Messung): nichts vor, zwei zurück.
+    await git(repo, "checkout", "-q", "--detach", first);
+    expect(await engine.measure({ workdir: repo, mainBranch: "main", sessionBase: first })).toMatchObject({ ahead: 0, behind: 2, base: "main" });
+    // Begann die Session gar erst am Stand des Ferns und steht der Kopf davor: „zurück“ zählt weiter alles —
+    // die Basis geht nur von „vor“ ab.
+    const latest = await git(repo, "rev-parse", "origin/main");
+    expect(await engine.measure({ workdir: repo, mainBranch: "main", sessionBase: latest })).toMatchObject({ ahead: 0, behind: 2, base: "main" });
+  });
+
+  it("T123.9: von einem anderen Zweig abgezweigt zählen nur die Commits seit der Basis, nicht die des Zweigs", async () => {
+    const { repo } = await project("abgezweigt");
+    await git(repo, "checkout", "-q", "-b", "arbeit");
+    await commit(repo, "b.txt");
+    await git(repo, "checkout", "-q", "--detach");
+    const forked = await git(repo, "rev-parse", "HEAD");
+    await commit(repo, "c.txt");
+    // Die Session begann auf `arbeit` (nicht in main): ihr eigener Commit ist c.txt — b.txt gehört zum Zweig.
+    expect(await engine.measure({ workdir: repo, mainBranch: "main", sessionBase: forked })).toMatchObject({ ahead: 1, behind: 0, base: "main" });
+    // Ohne die Basis bleibt die Zählung offen: Der Hauptzweig allein sagt nicht, welche Commits der Session gehören.
+    expect(await engine.measure({ workdir: repo, mainBranch: "main", sessionBase: null })).toMatchObject({ ahead: null, behind: null, base: null });
   });
 
   it("ohne Hauptzweig des Ferns wird nur der Arbeitsordner gezählt", async () => {

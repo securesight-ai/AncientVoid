@@ -1,6 +1,6 @@
 # EPIC-P123 — Sitzungsstand auf einen Blick: Arbeit aus Git und Forge, Hintergrundläufe sichtbar
 
-**Status:** in Umsetzung — T123.1 umgesetzt (24.12.2026); die drei Entscheidungen des Nutzers vom 23.12.2026 sind eingearbeitet · **Phase:** P123 · **Dauer:** grob 9–12 Entwicklungstage, ohne Messung geschätzt · **Tracker:** [#1687](https://github.com/securesight-ai/AncientVoid/issues/1687).
+**Status:** in Umsetzung — T123.1 bis T123.7 und T123.9 umgesetzt (25.12.2026; T123.2 bis T123.7 mit #1737, #1743, #1735, #1748, #1736 und #1745); T123.8 wartet auf die Entscheidung eines Menschen zu ADR-0164 · **Phase:** P123 · **Dauer:** grob 9–12 Entwicklungstage, ohne Messung geschätzt · **Tracker:** [#1687](https://github.com/securesight-ai/AncientVoid/issues/1687).
 **Abhängigkeit:** fachlich keine offene. Herkunft ist die Retro von
 [P114](EPIC-P114-sitzungsregeln-skill-vorschlaege.md) (AI-P114-3). Gebaut wird
 auf dem Nebenstatus ([ADR-0157](../docs/adr/0157-session-nebenstatus.md)), dem
@@ -234,6 +234,47 @@ keine Arbeit.
    Lebenszeichen fällt ein Job nach der Frist auf „fehlgeschlagen“, und die
    Session auf „Fehler“.
 
+### Prüfung des Etiketts an echten Sessions (T123.9, 25.12.2026)
+
+Wie T114.10 von Hand gehalten: die 14 Sessions des laufenden Hubs am
+Prüfstand, das Etikett aus dem Messweg des Hubs (`WorkStateEngine`,
+`PullRequestReader` mit `gh`, `deriveSessionStand`) gegen plain Git
+(`status --porcelain`, `rev-list --left-right --count`,
+`merge-base --is-ancestor`) und das Forge (`gh pr list --head`). Der laufende
+Hub liefert `stand` noch nicht, sein Stand ist älter als #1737 — deshalb
+offline mit dem Code von `main`.
+
+| Session (Adapter, Zustand) | Git, von Hand | Forge, von Hand | Etikett | Urteil |
+|---|---|---|---|---|
+| `bed9afc3` (omp, parkt) | eigener Zweig, sauber, 0 vor / 27 hinter `main` | kein PR | bereit | ✓ |
+| `054a9fda` (pi, ruhig) | sauber, 0 vor / 12 hinter `main` | PR #1753 gemergt | gemergt | ✓ |
+| `bfb17829` (omp, arbeitet) | losgelöster Kopf, 36 hinter `main`, ein Ordner unversioniert | kein Zweig, nicht gelesen | arbeitet | ✓ |
+| `e4fc1e41` (codex, gestoppt) | sauber, 0 vor / 36 hinter `master` | kein PR | bereit | ✓ |
+| `3d315177` (omp, ruhig) | 16 Dateien nicht committet | kein Remote | nicht committet | ✓ |
+| `dd31a162` (claude, ruhig) | sauber, kein Hauptzweig des Ferns | `origin` ist der Vermittler, nicht lesbar | unbekannt | ✓ ehrlich, Lücke [#1758](https://github.com/securesight-ai/AncientVoid/issues/1758) |
+| acht archivierte Sessions | nicht gemessen (ADR-0160 Regel 7) | nicht gemessen | unbekannt, eine „Fehler“ | ✓ nach Regel, Beobachtung [#1759](https://github.com/securesight-ai/AncientVoid/issues/1759) |
+
+Vor der Regel für Archivierte direkt an Git gemessen, stimmten auch die acht:
+dreimal „Arbeitsordner fehlt“ (der Ordner ist aufgeräumt), viermal
+„nicht committet“ (1, 2, 178 und 180 Dateien), einmal „ohne PR“ (drei eigene
+Commits ohne PR). Die Zähler der Projektansicht stimmten mit dem Bild
+überein: blockiert 0, in Arbeit 1, unfertig 1, erledigt 1.
+
+**Ein Fund, behoben.** `bfb17829` zeigte vor der Korrektur „725 vor main“:
+Ein losgelöster Kopf zählte gegen die Sitzungsbasis und nahm die Commits von
+`main` als eigene. Seit der Korrektur zählt er mit bekanntem Hauptzweig
+gegen ihn ([ADR-0160](../docs/adr/0160-sitzungsstand-arbeitsstand-aus-git.md),
+Ergänzung T123.9, [BUG-0466](../bugs/bug-0466-losgeloester-kopf-zaehlt-commits-von-main-als-eigene.md)).
+Die drei Fälle „T123.9:“ in `work-state-engine.test.ts` waren ohne sie rot;
+am echten Ordner misst sie 0 vor, 36 hinter `main` — wie von Hand.
+
+**Zwei Lücken, nicht gebaut.** [#1758](https://github.com/securesight-ai/AncientVoid/issues/1758):
+Repositories, deren `origin` der Vermittler ist, bekommen keinen PR-Zustand
+— der Host der Arbeitskopie ist `127.0.0.1`; die Vermittler-Regel
+`gitlab-api` erlaubt auch von Hand keinen Abruf der Merge-Requests.
+[#1759](https://github.com/securesight-ai/AncientVoid/issues/1759): Archivierte
+Sessions tragen weiter ein Etikett. Beides ist eine Entscheidung des Nutzers.
+
 ### Verbindliche Regeln für die Umsetzung
 
 1. **Eine Wahrheit im Hub.** Arbeitsstand, PR-Zustand und Etikett leitet der
@@ -326,7 +367,7 @@ Planungsstand und sind vor dem Edit zu prüfen.
   dort abgewiesen, damit der Versuch ins Journal kommt. AC-P123-8 ist mit
   gemeldetem Hintergrundlauf nach Neustart belegt (`done.test.ts`); der Fall
   steht nicht in `session-manager.test.ts`, wie das AC ihn nennt.
-- [ ] **T123.5 Etikett, Gruppen und „Erledigt“ in der PWA** (K10; AC 1, 2,
+- [x] **T123.5 Etikett, Gruppen und „Erledigt“ in der PWA** [PR #1748](https://github.com/securesight-ai/AncientVoid/pull/1748) (K10; AC 1, 2,
   5–7, 9). Reine Ableitung des Etiketts in
   `apps/pwa/src/features/overview/domain/`, ein Test je Tabellenzeile.
   `SessionRow.tsx` zeigt Etikett und Faktenzeile; offline den letzten Stand
@@ -371,7 +412,7 @@ Planungsstand und sind vor dem Edit zu prüfen.
   follow-up“ (Fundstelle: `packages/coding-agent/src/tools/details/bash.ts`
   in `/usr/lib/oh-my-pi/bin/omp`, nur gelesen). Was T123.8 daraus macht,
   bleibt offen. `ActivityReport` ist unverändert.
-- [ ] **T123.7 Hintergrundläufe in allen Ansichten** (K10; AC 13, 14). Die
+- [x] **T123.7 Hintergrundläufe in allen Ansichten** [PR #1745](https://github.com/securesight-ai/AncientVoid/pull/1745) (K10; AC 13, 14). Die
   Karte sagt „arbeitet“ mit Zahl, Name und Laufzeit. Die Marke zusätzlich in
   `ProjectsView.tsx`, `HostsView.tsx` und `app/windows/phone-card.ts`. Name
   lesbar: erste Zeile, höchstens 60 Zeichen, der ganze Text als Tooltip;
@@ -380,6 +421,8 @@ Planungsstand und sind vor dem Edit zu prüfen.
   jedes Ergebnis, nicht nur das des letzten (Befund 2 aus T123.1).
   `e2e/specs/session-side-status.spec.ts` und `session-robustheit.spec.ts`
   erweitern, Inventar S71 und S92 nachziehen.
+  Ergebnis 24.12.2026: **umgesetzt.** Beendete Läufe bleiben mit Ergebnis und
+  Dauer bis zum nächsten Beginn stehen ([ADR-0161](../docs/adr/0161-hintergrundlaeufe-herkunft-und-ende.md)).
 - [ ] **T123.8 Meldeweg für Arbeit, die nur der Agent kennt** (AC 10). ADR
   vor dem Code: ein Zugang, der nur Meldungen für die eigene Session erlaubt
   und sonst nichts. Die Herkunft „Agent“ ist an der Marke sichtbar. Lehnt das
@@ -390,10 +433,11 @@ Planungsstand und sind vor dem Edit zu prüfen.
   bis dahin gibt es keinen Code dazu. Der Vorschlag: ein Zugang `reporter:<session>`,
   den der Hub der Arbeitsumgebung selbst reicht (`ANCIENTVOID_ACTIVITY_TOKEN`), nur
   gültig für `POST /api/sessions/<eigene Session>/activity`.
-- [ ] **T123.9 Prüfung und Dokumentation** (AC 16). Etikett gegen Git und
-  Forge an mindestens zehn echten Sessions, wie T114.10. Ergebnis als Tabelle
-  hier im Epic. Funktionsinventar und Guide nachziehen. Sichtprüfung am Handy
-  an P000 übergeben.
+- [x] **T123.9 Prüfung und Dokumentation** [PR #1761](https://github.com/securesight-ai/AncientVoid/pull/1761) (AC 16). Etikett gegen Git und
+  Forge an vierzehn echten Sessions, wie T114.10. Ergebnis als Tabelle
+  hier im Epic (Abschnitt „Prüfung des Etiketts an echten Sessions“): ein
+  Fund behoben, zwei Lücken als Issues. Funktionsinventar und Guide
+  nachgezogen, Sichtprüfung am Handy als T000.73 an P000 übergeben.
 
 ## 5. Acceptance Criteria
 
@@ -481,7 +525,7 @@ Planungsstand und sind vor dem Edit zu prüfen.
   `e2e/specs/`.
 - [ ] ADR für die Vertragsänderungen angenommen; `npm run check:architektur`
   grün.
-- [ ] Funktionsinventar und Guide nachgezogen; Etikett, Zähler und
+- [x] Funktionsinventar und Guide nachgezogen; Etikett, Zähler und
   „erledigt“ ohne Umweg erreichbar.
-- [ ] Etikett an mindestens zehn echten Sessions geprüft (Tabelle im Epic).
+- [x] Etikett an mindestens zehn echten Sessions geprüft (Tabelle im Epic).
 - [ ] Alle PRs mit Bezug zu #1687; Sichtprüfung am Handy in P000 eingetragen.

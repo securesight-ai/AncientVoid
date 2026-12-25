@@ -19,9 +19,13 @@ const noCounts = { changedFiles: null, changedTruncated: false, ahead: null, beh
 
 /**
  * EPIC-P123 T123.2 / ADR-0160: Arbeitsstand einer Session aus Git — nur lesen, nur zählen.
- * Vor und zurück wird gegen `refs/remotes/origin/<Hauptzweig>` gezählt, bei losgelöstem Kopf gegen
- * die Basis der Session. Der Hub fetchet hier nicht: Gezählt wird gegen den letzten bekannten Stand
- * des Ferns. Was Git nicht hergibt, bleibt „unbekannt“ — nie 0.
+ * Vor und zurück wird gegen `refs/remotes/origin/<Hauptzweig>` gezählt — auf einem Zweig und, kennt
+ * der Fern einen Hauptzweig, auch an einem losgelösten Kopf. Dort sind die eigenen Commits die seit
+ * der Basis der Session, die nicht im Hauptzweig liegen (T123.9: ein Ordner, der nur auf einen
+ * neueren Stand des Hauptzweigs gewechselt hatte, zeigte sonst dessen Commits als „vor main“).
+ * Ohne Hauptzweig zählt ein losgelöster Kopf gegen die Basis der Session. Der Hub fetchet hier
+ * nicht: Gezählt wird gegen den letzten bekannten Stand des Ferns. Was Git nicht hergibt, bleibt
+ * „unbekannt“ — nie 0.
  */
 export class WorkStateEngine {
   private readonly now: () => Date;
@@ -43,21 +47,36 @@ export class WorkStateEngine {
     const status = await this.git(workdir, "status", "--porcelain");
     const changed = status === null ? null : status.split("\n").filter((line) => line !== "").length;
     const branch = await currentGitBranch(workdir, this.io);
-    // Ein Zweig zählt gegen den Hauptzweig, ein losgelöster Kopf gegen die Basis der Session; ohne beides bleibt die Zählung offen.
-    const baseRef = branch === null ? target.sessionBase : target.mainBranch === null ? null : `refs/remotes/origin/${target.mainBranch}`;
-    const known = baseRef !== null && (await this.git(workdir, "rev-parse", "--verify", "--quiet", `${baseRef}^{commit}`)) !== null;
-    const counts = known ? await this.git(workdir, "rev-list", "--left-right", "--count", `HEAD...${baseRef}`) : null;
-    const [left, right] = (counts ?? "").trim().split(/\s+/);
-    const ahead = Number.parseInt(left ?? "", 10);
-    const behind = Number.parseInt(right ?? "", 10);
+    const exists = async (ref: string): Promise<boolean> => (await this.git(workdir, "rev-parse", "--verify", "--quiet", `${ref}^{commit}`)) !== null;
+    const mainRef = target.mainBranch === null ? null : `refs/remotes/origin/${target.mainBranch}`;
+    const mainKnown = mainRef !== null && (await exists(mainRef));
+    const baseKnown = target.sessionBase !== null && (await exists(target.sessionBase));
+    // Mit Hauptzweig des Ferns zählt ein Zweig gegen ihn. Ein losgelöster Kopf braucht die Basis der Session: mit
+    // Hauptzweig sind seine eigenen Commits die seit der Basis, die nicht im Hauptzweig liegen; ohne Hauptzweig
+    // ist sie sein Bezug. Ohne beides ist die Zählung offen.
+    const againstBase = branch === null && !mainKnown && baseKnown;
+    const ownCommits = branch === null && mainKnown && baseKnown;
+    const baseRef = branch !== null ? (mainKnown ? mainRef : null) : baseKnown ? (mainKnown ? mainRef : target.sessionBase) : null;
+    const counts = baseRef === null ? null : await this.git(workdir, "rev-list", "--left-right", "--count", `HEAD...${baseRef}`);
+    const parts = counts === null ? [] : counts.trim().split(/\s+/);
+    let left: string | undefined = parts[0];
+    let right: string | undefined = parts[1];
+    if (ownCommits) {
+      // Die Basis geht nur von „vor“ ab. „Zurück“ zählt bis zum Hauptzweig, auch wenn der Kopf vor der Basis steht.
+      left = await this.git(workdir, "rev-list", "--count", "HEAD", `^${mainRef}`, `^${target.sessionBase}`) ?? undefined;
+      right = await this.git(workdir, "rev-list", "--count", `${mainRef}`, "^HEAD") ?? undefined;
+    }
+    const ahead = Number.parseInt((left ?? "").trim(), 10);
+    const behind = Number.parseInt((right ?? "").trim(), 10);
     return {
       outcome: "measured",
       reason: null,
       changedFiles: changed === null ? null : Math.min(changed, WORK_STATE_CHANGED_CAP),
       changedTruncated: (changed ?? 0) > WORK_STATE_CHANGED_CAP,
-      ahead: counts === null ? null : Number.isFinite(ahead) ? ahead : 0,
-      behind: counts === null || branch === null ? null : Number.isFinite(behind) ? behind : 0,
-      base: counts === null ? null : branch === null ? "session-base" : "main",
+      ahead: left === undefined ? null : Number.isFinite(ahead) ? ahead : 0,
+      // Gegen die Basis der Session gibt es kein „zurück“; gegen den Hauptzweig schon, auch an einem losgelösten Kopf.
+      behind: right === undefined || againstBase ? null : Number.isFinite(behind) ? behind : 0,
+      base: counts === null ? null : againstBase ? "session-base" : "main",
       staleError: null,
       measuredAt,
     };

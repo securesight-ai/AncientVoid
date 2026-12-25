@@ -645,3 +645,15 @@ jede Erledigung ist ein Commit mit Verweis auf die Eintrags-ID.
   Probe meldet den Zielstatus, die Karte verschwindet, das Ergebnis steht im Chat. Dazu klären, ob
   der Browser die Wahl des Zertifikats auch in einem eingebetteten Rahmen anbietet (offene Frage
   aus T124.5). Beleg: Datum, Gerät, Browser, Urteil je Schritt.
+
+### Übernommen aus EPIC-P123 (2026-12-25)
+
+- [ ] **T000.73 — P123 Sitzungsstand am Handy: Etikett, Zähler und Hintergrundläufe.**
+  (Herkunft: [EPIC-P123](EPIC-P123-sitzungsstand-auf-einen-blick.md) T123.5, T123.7, T123.9)
+  Am Handy nach einem Rollout auf einen Stand ab dem Merge von #1760: An den Karten der
+  Übersicht steht ein Etikett mit Faktenzeile („nicht committet“, „gemergt“, „arbeitet“ …),
+  Zahlen nur, wo gemessen wurde. Die Projektansicht zählt je Gruppe und nennt die blockierten
+  Titel zuerst; Hintergrundläufe stehen mit Name, Laufzeit und Herkunft an der Karte, in der
+  Projekt- und Hostsansicht und im Handy-Fenster. „Erledigt“ und „Erledigt aufheben“ sitzen im
+  Kartenmenü und im Session-Kopf, ein Merge setzt es nie. Eine Session mit losgelöstem Kopf sagt
+  „hinter main“, nicht „vor main“. Beleg: Datum, Gerät, Browser, Urteil je Gruppe.
