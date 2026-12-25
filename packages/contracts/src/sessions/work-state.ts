@@ -18,7 +18,7 @@ export const WorkState = z
     ahead: z.number().int().min(0).nullable(),
     /** Commits hinter der Basis; gegen die Basis einer Session ohne Bedeutung, dann `null`. */
     behind: z.number().int().min(0).nullable(),
-    /** Wogegen gezählt wurde: der Hauptzweig des Ferns oder — bei losgelöstem Kopf — die Basis der Session. */
+    /** Wogegen gezählt wurde: der Hauptzweig des Ferns oder — an einem losgelösten Kopf ohne Hauptzweig des Ferns — die Basis der Session. */
     base: z.enum(["main", "session-base"]).nullable(),
     /** Fehlerklasse der letzten misslungenen Messung; die Zahlen sind dann der letzte gute Wert. */
     staleError: z.enum(["timeout", "failed"]).nullable(),
