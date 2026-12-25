@@ -6,13 +6,16 @@ import type { AppEntry, AppsDefectReason, AppsSaveFailure } from "../domain/type
 import { useAppsFrame } from "../application/frame-context.ts";
 import { useApps, useVaultRoots } from "../application/use-apps.ts";
 import { tApps, type AppsI18nKey } from "../i18n.ts";
-import { Button, ConfirmDialog, Field, Modal, Select, Switch } from "../../../shared/ui/index.ts";
+import { Button, Field, Modal, Select, Switch } from "../../../shared/ui/index.ts";
+import { AppsDialogs } from "./AppsDialogs.tsx";
+import { LauncherTakeover } from "./LauncherTakeover.tsx";
 import { SettingsSection } from "./settings-ui.tsx";
 import { OPENS_TEXT, PROBLEM_TEXT } from "./texts.ts";
 
-type TemplateChoice = "weblink" | "excalidraw" | "obsidian";
-/** `url` für Weblink und Einbettung; `vault` (in Obsidian) und `root` (Notizen-Ordner des Hubs, leer = keine) für Obsidian. */
-type Draft = { template: TemplateChoice; name: string; icon: string; url: string; vault: string; root: string };
+/** `desktop` entsteht nur durch Übernehmen aus dem Starter (EPIC-P125), nie durch Wahl im Formular. */
+type TemplateChoice = "weblink" | "excalidraw" | "obsidian" | "desktop";
+/** `url` für Weblink und Einbettung; `vault` (in Obsidian) und `root` (Notizen-Ordner des Hubs, leer = keine) für Obsidian; `desktopId` für den Starter. */
+type Draft = { template: TemplateChoice; name: string; icon: string; url: string; vault: string; root: string; desktopId: string };
 type FormState = { draft: Draft; base: Pick<AppEntry, "id" | "visible">; changing: boolean };
 type DraftProblem = "name" | "icon" | "vault" | EmbedProblem;
 
@@ -26,6 +29,7 @@ const DEFECT_TEXT: Record<AppsDefectReason, AppsI18nKey> = {
   template: "apps.defect_template",
   vault: "apps.defect_vault",
   root: "apps.defect_root",
+  desktop: "apps.defect_desktop",
   duplicate: "apps.defect_duplicate",
 };
 const SAVE_ERROR_TEXT: Record<AppsSaveFailure, AppsI18nKey> = {
@@ -34,7 +38,8 @@ const SAVE_ERROR_TEXT: Record<AppsSaveFailure, AppsI18nKey> = {
   unsupported: "apps.error_unsupported",
   unavailable: "apps.error_unavailable",
 };
-const CLOSED: FormState = { changing: false, base: { id: "", visible: true }, draft: { template: "weblink", name: "", icon: "", url: "", vault: "", root: "" } };
+const CLOSED: FormState = { changing: false, base: { id: "", visible: true }, draft: { template: "weblink", name: "", icon: "", url: "", vault: "", root: "", desktopId: "" } };
+const TEMPLATE_TEXT: Record<TemplateChoice, AppsI18nKey> = { weblink: "apps.template_weblink", excalidraw: "apps.template_excalidraw", obsidian: "apps.template_obsidian", desktop: "apps.template_desktop" };
 
 function entryOf(draft: Draft, base: Pick<AppEntry, "id" | "visible">): AppEntry {
   const common = { id: base.id, name: draft.name.trim(), icon: draft.icon, visible: base.visible };
@@ -42,6 +47,7 @@ function entryOf(draft: Draft, base: Pick<AppEntry, "id" | "visible">): AppEntry
     const vault = draft.vault.trim();
     return draft.root === "" ? { ...common, kind: "obsidian", vault } : { ...common, kind: "obsidian", vault, root: draft.root };
   }
+  if (draft.template === "desktop") return { ...common, kind: "desktop", desktopId: draft.desktopId };
   return draft.template === "excalidraw"
     ? { ...common, kind: "embed", template: "excalidraw", url: draft.url }
     : { ...common, kind: "external", url: draft.url };
@@ -49,15 +55,19 @@ function entryOf(draft: Draft, base: Pick<AppEntry, "id" | "visible">): AppEntry
 
 function draftOf(entry: AppEntry): Draft {
   const common = { name: entry.name, icon: entry.icon };
-  if (entry.kind === "embed") return { ...common, template: "excalidraw", url: entry.url, vault: "", root: "" };
-  if (entry.kind === "obsidian") return { ...common, template: "obsidian", url: "", vault: entry.vault, root: entry.root ?? "" };
-  return { ...common, template: "weblink", url: entry.url, vault: "", root: "" };
+  const closed = { url: "", vault: "", root: "", desktopId: "" };
+  if (entry.kind === "embed") return { ...common, template: "excalidraw", ...closed, url: entry.url };
+  if (entry.kind === "obsidian") return { ...common, template: "obsidian", ...closed, vault: entry.vault, root: entry.root ?? "" };
+  if (entry.kind === "desktop") return { ...common, template: "desktop", ...closed, desktopId: entry.desktopId };
+  return { ...common, template: "weblink", ...closed, url: entry.url };
 }
 
 function draftProblem(entry: AppEntry, judge: (entry: AppEntry) => EntryVerdict, icons: readonly string[]): DraftProblem | null {
   if (entry.name.length < 1 || entry.name.length > 64) return "name";
   if (!icons.includes(entry.icon)) return "icon";
   if (entry.kind === "obsidian") return obsidianUri({ vault: entry.vault }).ok ? null : "vault";
+  // EPIC-P125: Ein Starter-Eintrag trägt nur seine Kennung; die prüft schon das Lesen der Liste.
+  if (entry.kind === "desktop") return null;
   return judge(entry).problem ?? null;
 }
 
@@ -95,7 +105,7 @@ export function AppsSettings() {
     setForm({
       changing: false,
       base: { id: crypto.randomUUID(), visible: true },
-      draft: { template: "weblink", name: "", icon: iconIds[0] ?? "", url: "", vault: "", root: "" },
+      draft: { template: "weblink", name: "", icon: iconIds[0] ?? "", url: "", vault: "", root: "", desktopId: "" },
     });
   };
   const openChange = (target: AppEntry): void => {
@@ -154,8 +164,9 @@ export function AppsSettings() {
         <p key={notice.index} class="dim">{tApps("apps.notice_icon", { index: notice.index + 1 })}</p>
       ))}
 
-      <div>
+      <div class="apps-actions">
         <Button variant="primary" onClick={openAdd} disabled={state.status !== "ok"}>{tApps("apps.add")}</Button>
+        <LauncherTakeover entries={entries} onSave={(next) => save(next).ok} disabled={state.status !== "ok"} />
       </div>
       {state.status === "ok" && entries.length === 0 && <p class="dim">{tApps("apps.empty")}</p>}
       <div data-testid="apps-list">
@@ -200,11 +211,11 @@ export function AppsSettings() {
         <Select<TemplateChoice>
           label={tApps("apps.template")}
           value={view.draft.template}
-          options={[
-            { value: "weblink", label: tApps("apps.template_weblink") },
-            { value: "excalidraw", label: tApps("apps.template_excalidraw") },
-            { value: "obsidian", label: tApps("apps.template_obsidian") },
-          ]}
+          // Ein übernommener Eintrag bleibt beim Starter: Ein Weblink wäre ein anderer Eintrag mit eigenem Ziel.
+          options={(view.draft.template === "desktop" ? (["desktop"] as const) : (["weblink", "excalidraw", "obsidian"] as const)).map((value) => ({
+            value,
+            label: tApps(TEMPLATE_TEXT[value]),
+          }))}
           onChange={(template) => set({ template })}
         />
         <Field
@@ -246,6 +257,8 @@ export function AppsSettings() {
               onChange={(root) => set({ root })}
             />
           </>
+        ) : view.draft.template === "desktop" ? (
+          <p class="dim">{tApps("apps.desktop_hint")}</p>
         ) : (
           <Field
             label={tApps("apps.target")}
@@ -269,28 +282,17 @@ export function AppsSettings() {
         </div>
       </Modal>
 
-      <ConfirmDialog
-        open={askRemove !== null}
-        onClose={() => setAskRemove(null)}
-        onConfirm={() => { const target = askRemove; setAskRemove(null); if (target) removeNow(target); }}
-        title={tApps("apps.remove_running_title")}
-        body={askRemove ? tApps("apps.remove_running_body", { name: askRemove.name }) : ""}
-        danger
-        confirmLabel={tApps("apps.remove")}
-        testid="apps-remove-running"
-      />
-      <ConfirmDialog
-        open={askReplace !== null}
-        onClose={() => setAskReplace(null)}
-        onConfirm={() => {
+      <AppsDialogs
+        askRemove={askRemove}
+        askReplace={askReplace}
+        onCloseRemove={() => setAskRemove(null)}
+        onCloseReplace={() => setAskReplace(null)}
+        onConfirmRemove={() => { const target = askRemove; setAskRemove(null); if (target) removeNow(target); }}
+        onConfirmReplace={() => {
           const next = askReplace;
           setAskReplace(null);
           if (next && save(upsertEntry(entries, next)).ok) setForm(null);
         }}
-        title={tApps("apps.replace_running_title")}
-        body={askReplace ? tApps("apps.replace_running_body", { name: askReplace.name }) : ""}
-        confirmLabel={tApps("apps.save")}
-        testid="apps-replace-running"
       />
     </SettingsSection>
   );

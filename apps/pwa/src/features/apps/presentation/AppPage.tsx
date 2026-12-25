@@ -4,6 +4,7 @@ import { obsidianUri } from "../domain/obsidian.ts";
 import { useAppEntry, useAppWindow, type AppWindowNotice } from "../application/use-apps.ts";
 import { t, tApps, type AppsI18nKey } from "../i18n.ts";
 import { Button } from "../../../shared/ui/index.ts";
+import { DesktopLaunchPage } from "./DesktopLaunchPage.tsx";
 import { OPENS_TEXT, PROBLEM_TEXT } from "./texts.ts";
 
 const LOAD_PROBLEM_TEXT = { invalid: "apps.error_invalid_list", unsupported: "apps.error_unsupported", unavailable: "apps.error_unavailable" } as const;
@@ -24,7 +25,8 @@ export function AppPage({ appId, onRelease }: { appId: string; onRelease: () => 
   const { state, entry } = useAppEntry(appId);
   const own = useAppWindow(appId);
   const [openFailed, setOpenFailed] = useState(false);
-  useEffect(() => frame.claimEditor(appId), [frame, appId]);
+  // Ein Starter-Eintrag hat hier keinen Editor (EPIC-P125): er startet, wenn die Seite aufgeht.
+  useEffect(() => (entry?.kind === "desktop" ? undefined : frame.claimEditor(appId)), [frame, appId, entry?.kind]);
   if (state.status !== "ok") {
     return (
       <div class="app-view" data-testid="app-page">
@@ -39,6 +41,8 @@ export function AppPage({ appId, onRelease }: { appId: string; onRelease: () => 
       </div>
     );
   }
+  // EPIC-P125 (AC-P125-6): Der Tipp, der diese Seite öffnet, startet den Eintrag am Rechner des Hubs.
+  if (entry.kind === "desktop") return <DesktopLaunchPage entry={entry} />;
   const verdict = frame.judge(entry);
   const url = entry.kind === "obsidian" ? null : entry.url;
   // Eine App auf diesem Gerät (Obsidian): das Ziel ist ein Link, erst der Klick übergibt ihn.

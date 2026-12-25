@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import type { DesktopAppStart, DesktopAppsState } from "@ancientvoid/contracts";
 import type { AppEntry, AppsLoad, AppsSaveFailure, AppsSaveResult } from "../domain/types.ts";
 import type { AppsStoragePort, VaultRoot } from "./ports.ts";
 import { useAppsFrame } from "./frame-context.ts";
@@ -30,6 +31,35 @@ export function useVaultRoots(wanted: boolean): VaultRoot[] {
     return () => { alive = false; };
   }, [vaultRoots, wanted]);
   return roots;
+}
+
+/** EPIC-P125: der Starter am Rechner des Hubs, gelesen sobald `wanted`; `failed`, wenn der Hub nicht antwortet. */
+export function useLauncher(wanted: boolean): DesktopAppsState | "failed" | null {
+  const { launcher } = useAppsFrame();
+  const [state, setState] = useState<DesktopAppsState | "failed" | null>(null);
+  useEffect(() => {
+    if (!wanted) return;
+    let alive = true;
+    void launcher.state().then((result) => { if (alive) setState(result); }, () => { if (alive) setState("failed"); });
+    return () => { alive = false; };
+  }, [launcher, wanted]);
+  return state;
+}
+
+/** EPIC-P125: der Start eines Starter-Eintrags — `running`, solange der Hub nicht geantwortet hat; `again` startet nochmals. */
+export function useDesktopLaunch(desktopId: string): { launch: DesktopAppStart | "running"; again: () => void } {
+  const { launcher } = useAppsFrame();
+  const [launch, setLaunch] = useState<DesktopAppStart | "running">("running");
+  useEffect(() => {
+    let alive = true;
+    void launcher.start(desktopId).then((result) => { if (alive) setLaunch(result); });
+    return () => { alive = false; };
+  }, [launcher, desktopId]);
+  const again = useCallback(() => {
+    setLaunch("running");
+    void launcher.start(desktopId).then(setLaunch);
+  }, [launcher, desktopId]);
+  return { launch, again };
 }
 
 /** Der Stand folgt dem Speicher: nach jedem Schreiben hier und nach jedem Speicherereignis wird neu gelesen. */
