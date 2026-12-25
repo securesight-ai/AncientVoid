@@ -68,7 +68,7 @@ createServer(async (req, res) => {
     else
       res.writeHead(502, { "Content-Type": "application/json" }).end(
         JSON.stringify({
-          error: { message: "Evo über Vermittler nicht erreichbar" },
+          error: { message: "Evo: über den Vermittler nicht erreichbar (SSH-Zugang evo und Pool-Dienst auf dem Evo prüfen)." },
         }),
       );
   } finally {

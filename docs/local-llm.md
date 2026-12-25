@@ -250,28 +250,35 @@ Anfrage neu.
 
 ## Evo über den Vermittler (P7 T7.5, P15 T15.2)
 
-Auf dem Hub-Rechner richtet `bash scripts/evo/install.sh` einmalig den
-Pi-Provider, die OpenCode-Ergänzung und zwei systemd-Benutzerdienste ein.
+Auf dem Hub-Rechner richtet `bash scripts/evo/install.sh` den Pi-Provider,
+die OpenCode-Ergänzung und zwei systemd-Benutzerdienste ein. Ein erneuter
+Aufruf aktualisiert Pool, Brücke und Katalog und startet beide Dienste neu;
+die eigenen Provider-Dateien bleiben dabei stehen.
 Voraussetzungen sind ein funktionierendes `av-zugang ssh evo`, Node 22.18+,
-curl, die Modellordner aus [catalog.mjs](../scripts/evo/catalog.mjs) (je mit
+curl, python3 auf dem Evo (fragt den freien Grafikspeicher über `/dev/kfd`
+ab), die Modellordner aus [catalog.mjs](../scripts/evo/catalog.mjs) (je mit
 Loom-Modelkarte `model.json`) und `~/.local/bin/loom-serve` auf dem Evo.
 Seit dem Beschluss vom 23.12.2026 startet der Pool ausschließlich Loom;
 gufo, Halogen und ROCmFPX bleiben Handbetrieb. Ministral 3 14B fiel aus dem
 Katalog (keine unterstützte spezielle Engine). Vorhandene opencode.jsonc oder
-Pi-Erweiterungen gleichen Namens bleiben unangetastet. Dann den Provider
-aus `node scripts/evo/opencode.mjs` in die vorhandene Konfiguration übernehmen.
+Pi-Erweiterungen gleichen Namens, die nicht von AncientVoid stammen, bricht
+der Installer ab, statt sie zu überschreiben. Dann den Provider aus
+`node scripts/evo/opencode.mjs` in die vorhandene Konfiguration übernehmen.
 
 In der App Pi, OpenCode oder Hermes wählen und unter Modell nach `av-evo/`
 suchen (Hermes: Provider `av-evo` in `~/.hermes/config.yaml`, Schlüssel
 `AV_EVO_API_KEY` in der Umgebung des Hermes-Prozesses).
 Der Hub hält den Katalog bis zu zehn Minuten vor. In der Session zwischen
 zwei Zügen wechseln. Die Auswahl im Formular, an der Eingabe oder für einen einzelnen Zug startet
-das Laden über `POST /api/inference/evo`. Die Anzeige zeigt den letzten
-Ausschnitt der Startmeldungen und eine Zeitschätzung ab Ladebeginn.
+das Laden über `POST /api/inference/evo`. Die Anzeige zeigt die Phase
+(Speicherprüfung, Laden, Probelauf) und eine Zeitschätzung ab Ladebeginn.
 Als Richtwert dient der letzte erfolgreiche Ladevorgang dieses Modells
-seit Dienststart, davor der Messwert aus dem Katalog. „Bereit“ erfordert
-die Modellbestätigung. Bei einem Fehler kann man den Start
-wiederholen. Auch ohne Vorladen fordert der erste Chat das Modell an.
+seit Dienststart, davor der Messwert aus dem Katalog. „Bereit“ heißt: Das
+Modell hat eine Anfrage beantwortet (Probelauf des Pools); erst die erste
+Anfrage legt bei festem Pool den Zustand an. Scheitert das Laden oder passt
+das Modell nicht in den freien Grafikspeicher, steht der Grund des Pools
+statt des Balkens, mit „Erneut starten“. Auch ohne Vorladen fordert der
+erste Chat das Modell an.
 Das gilt auch für gekoppelte Hubs über Fleet. Für die Startanzeige den Hub
 mit der Evo-Brücke direkt öffnen (ADR-0017). Dieselbe Auswahl
 gilt für weitere Züge. Die CLI braucht bei langen Systemprompts auf CPU
@@ -281,12 +288,23 @@ Die [Brücke](../scripts/evo/bridge.mjs) lauscht nur auf Loopback. Die
 Provider-Kennung ist öffentlich, kein Zugangsschutz gegenüber lokalen
 Benutzern. Nur auf einem vertrauenswürdigen Hub-Rechner betreiben.
 Der Vermittler überträgt Prompts per SSH zum privaten Unix-Socket.
-Der Evo serialisiert Starts. Die Aufnahme rechnet mit 16 GiB Reserve.
+Der Evo serialisiert Starts. Maßstab der Aufnahme ist der Grafikspeicher,
+den der Kernel noch vergibt (`/dev/kfd`, über alle Programme hinweg):
+Halogen reserviert dort weit mehr, als resident ist, und `MemAvailable`
+sagt darüber nichts. Ein geladenes Modell zählt mit seiner Belegung und
+hält bis zu seinem Planwert frei. Die Aufnahme rechnet mit 16 GiB Reserve
+Arbeitsspeicher.
 Bei anhaltendem Speicherdruck (Linux PSI `full` über 10 und 60 Sekunden
 jeweils mindestens 10 %) steigt die Reserve auf 32 GiB. Für Gemma, Muse,
 Qwen4, Inkling 2 Mini und NemoChonk gelten Planwerte von 24, 24, 46, 50
 und 54 GiB bei einem Gesamtbudget von 96 GiB (Messlauf
-[2026-12-23](messlauf/2026-12-23-evo-modellvergleich-spezial-engines.md)).
+[2026-12-23](messlauf/2026-12-23-evo-modellvergleich-spezial-engines.md),
+Belegung am 25.12.2026 über die KFD-Abfrage).
+Reicht der Platz nicht, weicht zuerst ein eigenes unbenutztes Modell;
+sonst lehnt der Pool vor dem Start ab (507, „Evo: Zu wenig Grafikspeicher
+für …“) und nennt den bekannten Konkurrenten sowie die Modelle, die jetzt
+passen. Gemma läuft elastisch: Der feste Pool legt den Zustand für den
+vollen Kontext der Modellkarte an (59 GiB) und scheitert immer.
 Der Katalog gilt für Text bei 32.768 Token (Gemma und Qwen4) bzw. 65.536
 Token (Muse, Inkling, NemoChonk) und einem Slot je Modell.
 Der Installer prüft je Modellordner die Loom-Modelkarte und keine toten
@@ -302,17 +320,20 @@ Ein unvollständiger Modellordner gehört erst nach vollständiger Installation
 und Speicherprüfung in den Katalog.
 
 Start, Bereitschaft, Stopp und jede Meldung von loom-serve stehen im
-Journal des Dienstes (`av-zugang ssh evo 'journalctl --user -u ancientvoid-models -n 50'`).
-Ein gescheiterter Start zeigt die letzten zwei Meldungen des Ladens im Chat.
+Journal des Dienstes (`av-zugang ssh evo 'journalctl --user -u ancientvoid-models -n 50'`),
+Ablehnungen als `evo refuse`.
+Was der Pool ablehnt, antwortet er mit 507 und einem Satz ab „Evo: “. Im
+Chat steht er als „Modell auf dem Evo nicht verfügbar“, und Pi wiederholt
+ihn nicht (andere 5xx-Antworten sendet es viermal).
 
 `bash scripts/evo/start.sh` hebt beide Dienste, falls sie nicht laufen, und
 wärmt die Optimalkonfiguration: ohne Argumente Qwen4 und Muse (Messlauf
 2026-12-23: 46 + 24 GiB, ins 96-GiB-Budget passend). Andere Katalogmodelle
-lassen sich als Argumente übergeben. Für die volle Zweimodell-Konfiguration
-sollte Halogen nicht laufen; neben einem laufenden Halogen passt nur
-Muse — Gemma meldete am 24.12.2026 RESOURCE_EXHAUSTED schon beim Laden
-(vorher als „vermutlich" passend geführt), Qwen4 schon in der
-Generierung, obwohl das Laden durchlief.
+lassen sich als Argumente übergeben. Was nicht lädt, nennt das Skript mit
+dem Grund des Pools und endet mit 1.
+Für die volle Zweimodell-Konfiguration sollte Halogen nicht laufen; neben
+einem laufenden Halogen bleiben am 25.12.2026 30 GiB für den Pool: Muse und
+Gemma passen, Qwen4, Inkling 2 Mini und NemoChonk nicht.
 
 Betrieb prüfen mit `systemctl --user status ancientvoid-evo`,
 `av-zugang ssh evo 'systemctl --user status ancientvoid-models'`,

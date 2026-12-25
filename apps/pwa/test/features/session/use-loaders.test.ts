@@ -23,16 +23,15 @@ describe("useEvoWarm", () => {
     view.unmount();
   });
 
-  it("sammelt die letzten fünf Zeilen und endet bei ready", async () => {
-    const warmEvo = vi.fn(async () => stream(...[1, 2, 3, 4, 5, 6].map((n) => ({ line: `z${n}` })), { ready: true }));
+  it("zeigt die laufende Phase und die Schätzung und endet bei ready", async () => {
+    const warmEvo = vi.fn(async (_model: string, _signal: AbortSignal) =>
+      stream({ line: "Prüfe Grafikspeicher und laufende Modelle" }, { seconds: 25 }, { line: "Lädt das Modell" }, { line: "Probelauf" }, { ready: true }));
     const view = renderHook(() => useEvoWarm(fake({ warmEvo }), "av-evo/qwen"));
     await settle();
     await settle();
     const r = view.rerender();
     expect(warmEvo.mock.calls[0]![0]).toBe("qwen");
-    expect(r.ready).toBe(true);
-    expect(r.lines).toEqual(["z2", "z3", "z4", "z5", "z6"]);
-    expect(r.error).toBe("");
+    expect(r).toMatchObject({ ready: true, line: "Probelauf", seconds: 25, error: "" });
     view.unmount();
   });
 

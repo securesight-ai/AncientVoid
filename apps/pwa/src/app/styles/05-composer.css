@@ -521,11 +521,4 @@
   overflow-wrap: anywhere;
   font-size: 0.875rem;
 }
-.evo-start progress { width: 100%; }
-.evo-start pre {
-  margin: 0;
-  white-space: pre-wrap;
-  max-height: 7em;
-  overflow: auto;
-  font-size: 0.8rem;
-}
+.evo-start progress { width: 100%; height: 6px; accent-color: var(--accent); }

@@ -27,6 +27,9 @@ test("Pi und OpenCode bieten dieselben startbaren Textmodelle an", () => {
   expect(new Set([...models.values()].map((m) => m.port)).size).toBe(
     ids.length,
   );
+  // Gemma elastisch (BUG-0470): Der feste Pool fordert den Zustand für den
+  // vollen Kontext der Modellkarte auf einmal an (59 GiB) und scheitert immer.
+  expect(models.get("gemma-4-12b").args).toEqual(["--pool_backing=elastic"]);
   for (const { id, contextWindow, maxTokens } of provider.models) {
     const model = models.get(id);
     expect(model.seconds).toBeGreaterThan(0);
@@ -36,6 +39,7 @@ test("Pi und OpenCode bieten dieselben startbaren Textmodelle an", () => {
     expect(["off", "low"]).toContain(model.think);
     expect(Array.isArray(model.args)).toBe(true);
     expect(model.limit).toBeLessThanOrEqual(54);
+    expect(model.label).toBeTruthy();
     expect(oc.models[id].limit).toEqual({
       context: model.context,
       output: maxTokens,

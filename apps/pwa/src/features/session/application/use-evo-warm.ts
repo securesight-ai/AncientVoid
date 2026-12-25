@@ -4,13 +4,14 @@ import { tSession } from "../i18n.ts";
 import type { SessionClient } from "./ports.ts";
 
 /**
- * Das Aufwärmen eines lokalen Modells (`av-evo/…`): der Antwortstrom des Hubs liefert Zeilen, die geschätzte
- * Dauer (`seconds`), „bereit“ oder einen Fehler. `remote` heißt „nicht lokal“ (kein Strom). Abbruch beim
- * Unmount oder Modellwechsel; `retry()` startet nach einem Fehler neu.
+ * Das Aufwärmen eines lokalen Modells (`av-evo/…`): der Antwortstrom des Hubs liefert die jeweilige Phase
+ * (`line`), die geschätzte Dauer (`seconds`), „bereit“ oder einen Fehler. `remote` heißt „nicht lokal“
+ * (kein Strom). Abbruch beim Unmount oder Modellwechsel; `retry()` startet nach einem Fehler neu.
+ * „Bereit“ kommt erst, nachdem das Modell auf dem Evo einer Anfrage geantwortet hat.
  */
 export function useEvoWarm(api: Pick<SessionClient, "warmEvo">, model: string) {
   const [remote, setRemote] = useState(false);
-  const [lines, setLines] = useState<string[]>([]);
+  const [line, setLine] = useState("");
   const [seconds, setSeconds] = useState(0);
   const [elapsed, setElapsed] = useState(0);
   const [ready, setReady] = useState(false);
@@ -20,7 +21,7 @@ export function useEvoWarm(api: Pick<SessionClient, "warmEvo">, model: string) {
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
-    setLines([]);
+    setLine("");
     setSeconds(0);
     setElapsed(0);
     setReady(false);
@@ -43,10 +44,11 @@ export function useEvoWarm(api: Pick<SessionClient, "warmEvo">, model: string) {
           const event = EvoWarmEvent.parse(JSON.parse(row));
           if ("error" in event) throw Error(event.error);
           if ("ready" in event) return setReady(true);
-          if ("line" in event) setLines(prev => [...prev.slice(-4), event.line]);
+          if ("line" in event) setLine(event.line);
           if ("seconds" in event) {
             setSeconds(event.seconds);
             const start = Date.now();
+            clearInterval(timer);
             timer = setInterval(() => setElapsed(Math.floor((Date.now() - start) / 1000)), 1000);
           }
         }
@@ -59,5 +61,5 @@ export function useEvoWarm(api: Pick<SessionClient, "warmEvo">, model: string) {
     return () => { controller.abort(); clearInterval(timer); };
   }, [model, attempt]);
 
-  return { remote, lines, seconds, elapsed, ready, error, retry: () => setAttempt((n) => n + 1) };
+  return { remote, line, seconds, elapsed, ready, error, retry: () => setAttempt((n) => n + 1) };
 }
