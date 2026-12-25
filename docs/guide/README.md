@@ -225,7 +225,7 @@ Spec: [navigation.spec.ts](../../e2e/specs/navigation.spec.ts)
 
 Chat in turns: each turn folds its steps, the status line shows only what was measured, tabs expose **Changes** (diff),
 **Report**, files and graph. A message stays one message when the adapter reports it in parts (omp sends one every
-1.5 s): one text, one fold, one copy button; a new prompt, a tool call, an error or fresh thinking starts the next.
+1.5 s): one text, one fold, one copy button; a new prompt, a tool call, an error or fresh thinking starts the next. A message between steps stays a row too unless it is a lead-in (one paragraph, up to 100 characters).
 Steer with the composer — answers, stops and resumes reach the agent; a double-tap never starts two turns.
 
 Specs: [session.spec.ts](../../e2e/specs/session.spec.ts), [nachricht-aus-abschnitten.spec.ts](../../e2e/specs/nachricht-aus-abschnitten.spec.ts)

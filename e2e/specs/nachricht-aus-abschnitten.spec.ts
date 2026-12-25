@@ -65,6 +65,33 @@ test.describe("Eine Antwort aus Abschnitten ist eine Nachricht (BUG-0471)", () =
     await shot(app, "5-alles");
   });
 
+  // BUG-0474: Auf eine Nachricht an den Menschen folgen noch Schritte — die Erinnerung eines Harness, eine
+  // Rückfrage, ein Plan. Bis dahin faltete der Chat sie als „Zwischentext“ in die Arbeit und sie war weg.
+  test("BUG-0474: eine Nachricht, der noch ein Schritt folgt, bleibt stehen — die Arbeit ist eine Zeile davor", async ({ app, hub }) => {
+    // Erst ein Schritt, dann die Meldung, dann noch einer — die Form eines Zugs, in dem die Erinnerung des Harness folgt.
+    const id = await hub.createSession({ adapter: "acp", prompt: "Bitte PLAN MELDUNG" });
+    await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "Zug fertig");
+    const texte = (await hub.events(id)).filter((e) => e.type === "assistant");
+    expect(texte).toHaveLength(2);
+    await app.goto(`${hub.origin}/#/sessions/${id}`);
+    await sessionTab(app, "Chat");
+    const tail = app.locator(".tail-scroll").first();
+    const rows = tail.locator(".event.assistant");
+    const work = tail.locator(".turn-work");
+    await expect(level(app, "overview")).toHaveAttribute("aria-checked", "true");
+    await expect(work).toHaveCount(1);
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(0)).toHaveAttribute("data-seq", String(texte[0]!.seq));
+    await expect(rows.nth(0)).toContainText("Alles, was ohne dich erledigt werden kann");
+    await expect(rows.nth(1)).toHaveAttribute("data-seq", String(texte[1]!.seq));
+    const [arbeit, meldung] = await Promise.all([work.boundingBox(), rows.nth(0).boundingBox()]);
+    expect(arbeit!.y).toBeLessThan(meldung!.y);
+    await shot(app, "6-nachricht-vor-weiterem-schritt");
+    await level(app, "details").click();
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(0)).toContainText("Alles, was ohne dich erledigt werden kann");
+  });
+
   test("ein Link auf den letzten Abschnitt öffnet die ganze Nachricht und hält sie offen", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "acp", prompt: `Bitte STREAM ${LANG}` });
     await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "Zug fertig");

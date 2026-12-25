@@ -36,6 +36,23 @@ export function isEmptyThinking(event: SessionEvent): boolean {
   return typeof text !== "string" || text.trim() === "";
 }
 
+/**
+ * BUG-0474: Eine Einleitung kündigt den nächsten Schritt an und gehört zur Arbeit — ein Absatz von
+ * höchstens `EINLEITUNG_MAX_CHARS`. Alles andere zwischen zwei Schritten ist eine Nachricht und steht
+ * offen, auch wenn noch Arbeit folgt (die Erinnerung eines Harness, eine Rückfrage, ein weiterer Schritt):
+ * So verschwand die Abschlussmeldung einer omp-Session in der gefalteten Arbeit. Die Grenze ist an
+ * einem echten omp-Strom gemessen (2000 Ereignisse, 77 Meldungen zwischen Schritten): Einleitungen
+ * bis 98 Zeichen, Meldungen ab 104 — omp schreibt zwischen den Schritten Befunde und Stand, nicht nur
+ * „Jetzt die Tests:“.
+ */
+const EINLEITUNG_MAX_CHARS = 100;
+
+export function istEinleitung(e: SessionEvent): boolean {
+  if (e.type === "thinking") return true;
+  const text = String(e.payload.text ?? "");
+  return text.length <= EINLEITUNG_MAX_CHARS && !/\n\s*\n/.test(text);
+}
+
 export function showInChat(event: SessionEvent): boolean {
   if (isEmptyThinking(event)) return false; // nothing to read — it stays in the Verlauf
   if (event.type === "assistant" || event.type === "user" || event.type === "thinking") return true;
