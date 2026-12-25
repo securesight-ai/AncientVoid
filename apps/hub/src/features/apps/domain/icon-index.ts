@@ -65,11 +65,16 @@ export function resolveIconPath(icon: string | null, indexed: ReadonlyMap<string
   return indexed.get(icon) ?? themed.get(icon) ?? fallback;
 }
 
-/** Die Art eines Bildes nach seinen ersten Bytes; nur was ein Browser als Symbol zeigt. `null` für alles andere. */
-export function imageMime(head: Uint8Array): "image/png" | "image/jpeg" | "image/webp" | "image/gif" | "image/svg+xml" | null {
+/**
+ * Die Art eines Bildes nach ihren ersten Bytes; nur was ein Browser als Symbol zeigt. `null` für alles andere.
+ * ICO gehört dazu: Ein absoluter Pfad aus `Icon=` geht im Starter an dessen Bildlader, und der kennt ICO.
+ */
+export function imageMime(head: Uint8Array): "image/png" | "image/jpeg" | "image/webp" | "image/gif" | "image/svg+xml" | "image/x-icon" | null {
   const text = new TextDecoder().decode(head).trimStart().toLowerCase();
   if (text.startsWith("<") && text.includes("<svg")) return "image/svg+xml";
   const bytes = (at: number): number => head[at] ?? -1;
+  // Ein ICO-Behälter: Reserve 0, Art 1 (ein Cursor hat Art 2), mindestens ein Bild.
+  if (bytes(0) === 0x00 && bytes(1) === 0x00 && bytes(2) === 0x01 && bytes(3) === 0x00 && bytes(4) > 0) return "image/x-icon";
   if (bytes(0) === 0x89 && bytes(1) === 0x50 && bytes(2) === 0x4e && bytes(3) === 0x47) return "image/png";
   if (bytes(0) === 0xff && bytes(1) === 0xd8 && bytes(2) === 0xff) return "image/jpeg";
   if (bytes(0) === 0x47 && bytes(1) === 0x49 && bytes(2) === 0x46 && bytes(3) === 0x38) return "image/gif";

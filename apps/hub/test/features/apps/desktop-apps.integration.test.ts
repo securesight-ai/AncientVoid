@@ -22,6 +22,8 @@ const SAVED_KEYS = ["HOME", "PATH", "XDG_DATA_HOME", "XDG_DATA_DIRS", "XDG_CURRE
 /** Ein gültiges Bild 1 × 1 und eines, das kein Bild ist. */
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><rect width="1" height="1" fill="#f0f" /></svg>\n';
+/** Eine ICO-Datei: der Behälterkopf, ein Verzeichniseintrag (16 × 16), dann das Bild — so steht „magic-keys“ am Rechner des Nutzers. */
+const ICO = Buffer.concat([Buffer.from([0x00, 0x00, 0x01, 0x00, 0x01, 0x00, 16, 16, 0x00, 0x00, 0x01, 0x00, 32, 0x00, 0x00, 0x00, 0x00, 0x00, 22, 0x00, 0x00, 0x00]), PNG]);
 
 describe("apps routes (integration, EPIC-P125)", () => {
   let base: string;
@@ -73,6 +75,10 @@ describe("apps routes (integration, EPIC-P125)", () => {
     // T125.5: Symbolverzeichnisse wie beim Starter — eigene vor System, in beiden die Ordner eines Themas.
     await write(join(user, "kaputt.desktop"), "[Desktop Entry]\nType=Application\nName=Kaputt\nExec=x\nIcon=broken\n");
     await write(join(user, "hyonix.desktop"), "[Desktop Entry]\nType=Application\nName=Hyonix\nExec=x\nIcon=netz\n");
+    // Ein absoluter Pfad in Icon= geht an den Bildlader des Starters, und der kennt auch ICO.
+    const ico = join(base, "nutzer", "icons", "mk.ico");
+    await write(ico, ICO);
+    await write(join(user, "magic-keys.desktop"), `[Desktop Entry]\nType=Application\nName=Magic Keys\nExec=x\nIcon=${ico}\n`);
     const userIcons = join(base, "nutzer", "icons", "hicolor");
     const systemIcons = join(base, "system", "icons", "Adwaita");
     await write(join(userIcons, "48x48", "apps", "zen.png"), PNG);
@@ -134,6 +140,7 @@ describe("apps routes (integration, EPIC-P125)", () => {
         { id: "hyonix", name: "Hyonix", comment: null, icon: "netz", kind: "app" },
         { id: "kaputt", name: "Kaputt", comment: null, icon: "broken", kind: "app" },
         { id: "kde4-konsole", name: "Konsole", comment: null, icon: null, kind: "terminal" },
+        { id: "magic-keys", name: "Magic Keys", comment: null, icon: join(base, "nutzer", "icons", "mk.ico"), kind: "app" },
         { id: "rechner", name: "Rechner", comment: null, icon: "org.gnome.Calculator", kind: "app" },
         { id: "zen", name: "Zenze", comment: "Zeichnen", icon: "zen", kind: "webapp" },
       ],
@@ -231,6 +238,14 @@ describe("apps routes (integration, EPIC-P125)", () => {
       expect((await app.inject({ method: "GET", url: `/api/apps/desktop/${id}/icon`, ...human })).statusCode, id).toBe(404);
     }
     expect((await app.inject({ method: "GET", url: "/api/apps/desktop/zen/icon", ...agent })).statusCode).toBe(403);
+  });
+
+  it("T125.5: eine ICO-Datei hinter einem absoluten Icon= kommt als Bild — der Starter zeigt sie mit seinem Bildlader auch", async () => {
+    const res = await app.inject({ method: "GET", url: "/api/apps/desktop/magic-keys/icon", ...human });
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["content-type"]).toBe("image/x-icon");
+    expect(res.headers["x-content-type-options"]).toBe("nosniff");
+    expect([...res.rawPayload]).toEqual([...ICO]);
   });
 
   it("ohne Starter auf diesem Rechner: Zustand unavailable, Start 501", async () => {

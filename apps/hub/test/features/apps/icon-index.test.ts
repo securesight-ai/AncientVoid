@@ -81,12 +81,16 @@ describe("resolveIconPath", () => {
 describe("imageMime", () => {
   const bytes = (text: string) => new TextEncoder().encode(text);
 
-  it("erkennt PNG, JPEG, GIF, WebP und SVG an den ersten Bytes — und nichts sonst", () => {
+  it("erkennt PNG, JPEG, GIF, WebP, SVG und ICO an den ersten Bytes — und nichts sonst", () => {
     expect(imageMime(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a]))).toBe("image/png");
     expect(imageMime(new Uint8Array([0xff, 0xd8, 0xff, 0xe0]))).toBe("image/jpeg");
     expect(imageMime(bytes("GIF89a"))).toBe("image/gif");
     expect(imageMime(bytes("RIFF....WEBPVP8 "))).toBe("image/webp");
     expect(imageMime(bytes('<?xml version="1.0"?>\n<svg xmlns="http://www.w3.org/2000/svg">'))).toBe("image/svg+xml");
+    // Am Rechner des Nutzers: „magic-keys“ verweist auf eine ICO-Datei. Ein Behälter mit Bildern ist eines; ein Cursor (Art 2) und ein leerer Behälter sind keins.
+    expect(imageMime(new Uint8Array([0x00, 0x00, 0x01, 0x00, 0x08, 0x00]))).toBe("image/x-icon");
+    expect(imageMime(new Uint8Array([0x00, 0x00, 0x02, 0x00, 0x01, 0x00]))).toBeNull();
+    expect(imageMime(new Uint8Array([0x00, 0x00, 0x01, 0x00, 0x00, 0x00]))).toBeNull();
     expect(imageMime(bytes("kein Bild"))).toBeNull();
     expect(imageMime(new Uint8Array([0x89, 0x50]))).toBeNull();
   });

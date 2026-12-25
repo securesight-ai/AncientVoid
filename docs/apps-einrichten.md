@@ -127,7 +127,8 @@ und Sonderzeichen. `apps-target.test.ts` und die Specs prüfen, dass Klartext nu
 `localhost` und `[::1]` gilt. `apps-starter.spec.ts` prüft Übernahme, Start und Symbol gegen einen
 nachgebildeten Starter; `apps/hub/test/features/apps/` prüft, wie der Hub den Starter liest und
 startet (Vorrang, Ausblendung, Aufruf des Starters, Agenten-Token 403) und wie er das Symbol findet
-und ausliefert (SVG vor PNG, eigenes vor System, Skript in SVG gesperrt) — mit nachgebauten
+und ausliefert (SVG vor PNG, eigenes vor System, eine ICO-Datei hinter einem absoluten Pfad, Skript in
+SVG gesperrt) — mit nachgebauten
 Verzeichnissen, ohne ein Fenster zu öffnen. Nicht automatisch geprüft ist, was nur das Gerät kann:
 das echte Fenster auf dem Schreibtisch, die Übergabe an Obsidian und das Fenster wie im Starter —
 alles steht in P000 (T000.71, T000.74).
