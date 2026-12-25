@@ -85,7 +85,9 @@ export function createRuntime(k: PiCore) {
     try {
       const context = await reportNativeContext(worker, ctx);
       const threshold = cfg.autoCompactAtPercent;
-      if (aborted || worker.failed || !worker.nativeAutoCompaction || threshold === false ||
+      // Die Schwelle hier ist maßgeblich, nicht pi's native Auto-Compaction:
+      // Ist die aus, verdichtete sonst gar nichts (der 32k-429-Fall).
+      if (aborted || worker.failed || threshold === false ||
           !context || context.tokens === null || context.tokens / context.contextWindow * 100 < threshold ||
           ctx.signal.aborted || arbeiter.get(ctx.sessionId) !== worker) return;
       const result = await worker.rpc.request("compact", undefined, 120_000);
