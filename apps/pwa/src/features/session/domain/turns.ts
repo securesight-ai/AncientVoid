@@ -1,6 +1,6 @@
 import type { SessionEvent } from "./session-event.ts";
 import type { ArtifactRef } from "@ancientvoid/contracts";
-import { isEmptyThinking, showInChat, toolIdOf } from "./event-filter.ts";
+import { isEmptyThinking, istEinleitung, showInChat, toolIdOf } from "./event-filter.ts";
 import { istKontextMeldung, kontextNotiz } from "./kontext-note.ts";
 import { describe, settle, type Step, type Work } from "./steps.ts";
 
@@ -12,7 +12,8 @@ export type { Step, Work } from "./steps.ts";
  * Nutzernachricht → Arbeit (Werkzeugaufrufe als Schritte mit Verb, Ziel, Ergebnis-Kurzform) → Antwort.
  *
  * - Text des Agenten **vor** dem ersten Schritt und **nach** dem letzten steht offen im Chat; Text
- *   zwischen Schritten gehört zur Arbeit und faltet mit ihr.
+ *   zwischen Schritten gehört zur Arbeit und faltet mit ihr — außer er ist mehr als eine Einleitung
+ *   (BUG-0474): Eine Nachricht bleibt offen, auch wenn noch Schritte folgen.
  * - Denken steht nie offen: es ist immer eine Notiz der Arbeit, auch ohne Schritt und nach dem letzten.
  * - Systemereignisse erscheinen nicht (wie bisher: `showInChat`); sie bleiben vollständig im Verlauf.
  * - Unbekannte Ereignistypen werden gezählt und als eine Zeile gezeigt (fail loud), nie verschluckt.
@@ -270,8 +271,12 @@ export function turnsOf(events: readonly SessionEvent[], live: boolean, own: Own
     hasStep = false;
     return started;
   };
+  /** Was zur Arbeit gehört, wird ihre Notiz: Denken und Einleitungen. Eine Nachricht dazwischen bleibt offen (BUG-0474). */
   const flushAsNotes = (into: Work) => {
-    for (const event of pending) into.entries.push({ kind: "note", event });
+    for (const event of pending) {
+      if (istEinleitung(event)) into.entries.push({ kind: "note", event });
+      else insertInOrder(items, event);
+    }
     pending = [];
   };
   /** Denken in die Arbeit, Text offen in den Chat. `pending` gibt es nur, solange eine Arbeit besteht. */

@@ -136,6 +136,33 @@ describe("EPIC-P43 T43.4: Zug-Regeln", () => {
     expect(stepsOf(second!)[0]!.verb).toBe("Bearbeitet");
   });
 
+  it("BUG-0474: eine Nachricht zwischen Schritten bleibt offen — eine Einleitung gehört zur Arbeit", () => {
+    const meldung = "Alles, was ich ohne dich erledigen kann, ist auf `main`: P124 ist abgeschlossen, P123 wartet auf deine Entscheidung zu ADR-0164. Der Rollout steht aus, ebenso die Sichtprüfung am Handy.";
+    const events = [
+      ev("user", { kind: "session.prompt" }),
+      ev("tool_use", { id: "a", name: "Bash", input: { command: "npm test" } }),
+      ev("tool_result", { toolUseId: "a", content: "grün" }),
+      ev("assistant", { text: "jetzt die Tests" }),
+      ev("tool_use", { id: "b", name: "Read", input: { file_path: "a.ts" } }),
+      ev("assistant", { text: meldung }),
+      ev("tool_use", { id: "c", name: "Read", input: { file_path: "b.ts" } }),
+      ev("system", { kind: "session.turn_end" }),
+    ];
+    const items = turnsOf(events, false);
+    // Offen: Auftrag, Arbeit, die Nachricht. Die Einleitung „jetzt die Tests“ sitzt als Notiz in der Arbeit.
+    expect(items.map((i) => (i.kind === "event" ? i.event.type : i.kind))).toEqual(["user", "work", "assistant"]);
+    expect(works(items)[0]!.entries.map((e) => e.kind)).toEqual(["step", "note", "step", "step"]);
+    expect(items.at(-1)).toMatchObject({ kind: "event", event: { payload: { text: meldung } } });
+  });
+
+  it("BUG-0474: kurz mit zwei Absätzen ist eine Nachricht, ein Satz ist eine Einleitung", () => {
+    const kopf = [ev("user", { kind: "session.prompt" }), ev("tool_use", { id: "a", name: "Read", input: { file_path: "a.ts" } }), ev("tool_result", { toolUseId: "a", content: "x" })];
+    const schwanz = (text: string) => [ev("assistant", { text }), ev("tool_use", { id: "b", name: "Read", input: { file_path: "b.ts" } }), ev("system", { kind: "session.turn_end" })];
+    const texte = (events: NormalizedEvent[]) => turnsOf(events, false).flatMap((i) => (i.kind === "event" && i.event.type === "assistant" ? [i.event.payload.text] : []));
+    expect(texte([...kopf, ...schwanz("Erster Befund.\n\nZweiter Befund.")])).toEqual(["Erster Befund.\n\nZweiter Befund."]);
+    expect(texte([...kopf, ...schwanz("Ich lese zuerst die README.")])).toEqual([]);
+  });
+
   it("unbekannte Ereignistypen werden gezählt und als eine Zeile gezeigt (fail loud)", () => {
     const events = [ev("user", { kind: "session.prompt" }), ev("future_type"), ev("future_type"), ev("assistant", { text: "ok" }), ev("other_future")];
     const items = turnsOf(events, false);

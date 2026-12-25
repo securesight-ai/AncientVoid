@@ -204,6 +204,19 @@ describe("BUG-0471: Abschnitte einer Antwort sind eine Nachricht", () => {
     expect(revealAt(mitMeldung, mitMeldung[2]!.seq, "debuggen", false)).toEqual({ preset: "debuggen", place: null });
   });
 
+  it("BUG-0474: eine Nachricht, der noch ein Schritt folgt, steht im Überblick und in den Details — nur eine Einleitung gehört zur Arbeit", () => {
+    const meldung = "Alles, was ich ohne dich erledigen kann, ist auf `main`: P124 ist abgeschlossen, P123 wartet auf deine Entscheidung zu ADR-0164. Der Rollout steht aus, ebenso die Sichtprüfung am Handy.";
+    const events = [user(), use("a", "Bash", { command: "npm test" }), done("a", "grün"), say("jetzt mehr"), use("b", "Read", { path: "b" }), done("b"), say(meldung), use("c", "Read", { path: "c" }), end()];
+    for (const level of ["overview", "details"] as const) {
+      const items = chatItemsOf(events, false, level);
+      expect(kinds(items), level).toEqual(["user", "work", "assistant"]);
+      expect(antworten(items).map((e) => e.payload.text), level).toEqual([meldung]);
+    }
+    // Läuft der Zug noch, gilt dasselbe — der Leser sieht die Nachricht, bevor der Zug endet.
+    expect(antworten(overview(events.slice(0, -1), true)).map((e) => e.payload.text)).toEqual([meldung]);
+    expect(antworten(chatItemsOf(events.slice(0, -1), true, "details")).map((e) => e.payload.text)).toEqual([meldung]);
+  });
+
   it("nach dem Strom ist nur der Anfang einer Nachricht ein Sprungziel — ihre späteren Abschnitte lassen den Leser, wo er ist", () => {
     const davor = [user(), use("a", "Read", { path: "a" }), done("a")];
     const texte = (stapel: NormalizedEvent[]) => messageStartsOf(davor, stapel).map((e) => e.payload.text);
