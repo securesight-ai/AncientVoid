@@ -16,6 +16,11 @@ if [[ -e "$oc" ]] && ! grep -q '"av-evo"' "$oc"; then
   exit 1
 fi
 mkdir -p "$dir" ~/.config/systemd/user
+# Halogen gehört securesight: Die Brücke startet und stoppt seine Units über den
+# Vermittler und liest die Antworten über den Zugang „evo-qwen“ (Beschluss 25.12.2026).
+av-zugang ssh evo-securesight 'systemctl --user cat halogen-uncensored-server.service halogen-server.service >/dev/null' \
+  || { echo "Kein Zugriff auf Halogens Units: av-zugang ssh evo-securesight prüfen" >&2; exit 1; }
+av-zugang url evo-qwen >/dev/null || { echo "Zugang evo-qwen fehlt beim Vermittler" >&2; exit 1; }
 # Refuse to advertise missing Loom model cards, dead weight links or a
 # missing engine binary (Beschluss 23.12.2026: spezielle Engines nur).
 node --input-type=module -e '

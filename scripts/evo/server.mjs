@@ -7,7 +7,7 @@ import { pipeline } from "node:stream/promises";
 import { kfdAvailable, kfdHolders } from "./kfd.mjs";
 import { plan } from "./pool.mjs";
 
-import { models } from "./catalog.mjs";
+import { entry, models } from "./catalog.mjs";
 
 // Was der Pool selbst ablehnt, beginnt mit „Evo: “ — so zeigt der Hub die Ursache
 // statt eines Netzwerk- oder Providerfehlers. Mit 507, weil erneutes Senden nichts
@@ -35,7 +35,7 @@ const log = (event, id, text) =>
   process.stderr.write(
     `${new Date().toISOString()} evo ${event} ${id}${text ? " " + text : ""}\n`,
   );
-const label = (id) => models.get(id)?.label ?? id;
+const label = (id) => entry(id)?.label ?? id;
 const list = (names) =>
   names.length === 1 ? names[0] : names.slice(0, -1).join(", ") + " und " + names.at(-1);
 
@@ -62,12 +62,9 @@ const capitalize = (text) => text[0].toUpperCase() + text.slice(1);
 function tooLittle(id, cfg, free) {
   const busy = [...pool.values()].filter((w) => w.busy).map((w) => label(w.id));
   const idle = [...pool.values()].filter((w) => !w.busy);
-  const rivals = kfdHolders();
   const blockers = [
     ...busy.map((name) => `${name} ${busy.length === 1 ? "ist" : "sind"} noch in Gebrauch`),
-    rivals.length
-      ? `${rivals.join(" und ")} belegt den Rest`
-      : "andere Programme belegen den Rest",
+    "andere Programme belegen den Rest",
   ];
   // Unbenutzte eigene Modelle weicht der Pool selbst; was dann frei wird, gehört in den Satz.
   const later = free + idle.reduce((sum, w) => sum + w.used, 0);
@@ -78,7 +75,7 @@ function tooLittle(id, cfg, free) {
     ? `${Math.round(free)} GiB (${Math.round(later)} GiB ohne ${list(idle.map((w) => label(w.id)))})`
     : `${Math.round(free)} GiB`;
   const way = fits.length ? `oder ${list(fits)} wählen` : "und es dann erneut versuchen";
-  return `Zu wenig Grafikspeicher für ${label(id)}: braucht ca. ${cfg.limit} GiB, frei sind ${room}. ${capitalize(list(blockers))}. ${capitalize(stopAdvice(rivals))} ${way}.`;
+  return `Zu wenig Grafikspeicher für ${label(id)}: braucht ca. ${cfg.limit} GiB, frei sind ${room}. ${capitalize(list(blockers))}. Andere Programme auf dem Evo beenden ${way}.`;
 }
 
 // Loom überlebt ein gescheitertes Laden nicht still: seine letzten Zeilen sagen,
@@ -110,6 +107,14 @@ function exclusive(fn) {
 // Eigenen, unbenutzten Modellen Platz nehmen, bis das neue Modell passt. Nach
 // jedem Stopp misst der Pool neu: der Kernel rechnet erst dann frei.
 async function makeRoom(id, cfg, report) {
+  // Neben Halogen startet nichts, auch wenn der Grafikspeicher reichte: Am
+  // 25.12.2026 kam neben Muse 150 s lang kein Textstück von Halogen (allein:
+  // 0,2 s). Die Brücke hält es an und versucht es dann erneut.
+  const alone = kfdHolders();
+  if (alone.length)
+    throw new Refusal(
+      `${label(id)} startet erst, wenn ${list(alone)} angehalten ist: Es braucht die Maschine allein.`,
+    );
   for (;;) {
     const free = freeMemory();
     const victims = plan(
@@ -287,6 +292,29 @@ createServer(async (req, res) => {
     req.setEncoding("utf8");
     for await (const part of req) body += part;
     const j = JSON.parse(body);
+    // Wer außerhalb des Pools den Grafikspeicher hält, weiß nur der Kernel; die
+    // Brücke fragt danach, ob Halogen weichen muss.
+    if (req.url === "/holders")
+      return res
+        .writeHead(200, { "Content-Type": "application/json" })
+        .end(JSON.stringify({ holders: kfdHolders() }));
+    // Halogen braucht beim Start die Maschine allein: Da weicht alles Eigene,
+    // was nicht mehr antwortet — mitten in einer Antwort hält ein Modell stand.
+    if (req.url === "/evict") {
+      const stopped = await exclusive(async () => {
+        const busy = [...pool.values()].filter((w) => w.busy);
+        if (busy.length)
+          throw new Refusal(
+            `${list(busy.map((w) => label(w.id)))} ${busy.length === 1 ? "ist" : "sind"} noch in Gebrauch.`,
+          );
+        const ids = [...pool.keys()];
+        for (const w of [...pool.values()]) await stop(w);
+        return ids;
+      });
+      return res
+        .writeHead(200, { "Content-Type": "application/json" })
+        .end(JSON.stringify({ stopped }));
+    }
     if (!models.has(j.model))
       throw new Refusal(
         `Unbekanntes Evo-Modell „${String(j.model).slice(0, 100)}“: der Katalog auf dem Evo führt es nicht.`,

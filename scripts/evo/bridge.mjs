@@ -3,19 +3,341 @@ import { createServer } from "node:http";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { json } from "node:stream/consumers";
-import { ids, apiKey } from "./catalog.mjs";
+import { pipeline } from "node:stream/promises";
+import { setTimeout as delay } from "node:timers/promises";
+import { apiKey, entry, halogen, ids } from "./catalog.mjs";
 
+// Die Brücke ist der Schlichter um den Grafikspeicher des Evo (Beschluss
+// 25.12.2026): Halogen und die Modelle des Pools laufen nie nebeneinander, denn
+// Halogen braucht die Maschine allein — neben Muse kam es am 25.12.2026 150 s
+// lang nicht zum ersten Textstück. Passt ein Modell des Pools nicht, weicht
+// zuerst ein unbenutztes eigenes (das entscheidet der Pool), dann Halogen. Soll
+// Halogen laufen, weichen die Modelle des Pools alle. Mitten in einer Antwort
+// weicht nichts: Dann heißt der Grund, was noch läuft.
+
+const zugang = process.env.AV_ZUGANG ?? "/usr/local/bin/av-zugang";
+const port = Number(process.env.BRIDGE_PORT ?? 18340);
 const remote =
   "curl -q -sSNi --max-time 1100 --unix-socket $XDG_RUNTIME_DIR/ancientvoid-models/api.sock --data-binary @- http://localhost/";
+const jsonType = { "Content-Type": "application/json" };
+const event = (value) => JSON.stringify(value) + "\n";
+// Was der Pool ablehnt, beginnt ebenfalls mit „Evo: “; im eigenen Satz steht es ohne.
+const bare = (sentence) => sentence.replace(/^Evo: /, "");
+const unreachable =
+  "Evo: über den Vermittler nicht erreichbar (Zugänge evo, evo-securesight und evo-qwen sowie den Pool-Dienst auf dem Evo prüfen).";
+
+class Refusal extends Error {
+  constructor(text) {
+    super("Evo: " + text);
+  }
+}
+// systemd keeps stderr: a stop, a start and every refusal of the bridge become visible here.
+const log = (what, text = "") =>
+  process.stderr.write(
+    `${new Date().toISOString()} evo-bridge ${what}${text ? " " + text : ""}\n`,
+  );
+
+// Führt einen Vermittler-Befehl aus und sammelt seine Ausgabe.
+function broker(args) {
+  return new Promise((resolve) => {
+    const child = spawn(zugang, args, { stdio: ["ignore", "pipe", "pipe"] });
+    let out = "";
+    let err = "";
+    child.stdout.setEncoding("utf8");
+    child.stderr.setEncoding("utf8");
+    child.stdout.on("data", (part) => (out += part));
+    child.stderr.on("data", (part) => (err += part));
+    child.on("error", (e) => (err += e.message));
+    child.on("close", (code) => resolve({ code, out, err }));
+  });
+}
+
+// Eine Anfrage an den Pool. curl -i schreibt zuerst die Kopfzeilen: `head()`
+// liefert Status und Medientyp, `body()` danach den Strom. Endet die Antwort
+// `res` vorzeitig, endet der Aufruf mit ihr.
+function stream(path, body, res) {
+  const child = spawn(zugang, ["ssh", "evo", remote + path], {
+    stdio: ["pipe", "pipe", "inherit"],
+  });
+  // Scheitert schon der Start (Vermittler fehlt), sagt das Journal die Ursache.
+  child.on("error", (e) => log("fehler", e.message));
+  const done = once(child, "close").catch(() => [1]);
+  const chunks = child.stdout[Symbol.asyncIterator]();
+  child.stdin.on("error", () => child.kill());
+  child.stdin.end(JSON.stringify(body));
+  // Endet die Antwort, endet der Aufruf — auch vorzeitig.
+  res?.on("close", () => child.kill());
+  let pending = Buffer.alloc(0);
+  let rest;
+  return {
+    done,
+    async head() {
+      for (;;) {
+        const at = pending.indexOf("\r\n\r\n");
+        if (at >= 0) {
+          const head = pending.subarray(0, at).toString();
+          rest = pending.subarray(at + 4);
+          return {
+            status: Number(head.match(/^HTTP\/1\.1 (\d+)/)?.[1]),
+            type: head.match(/^content-type: ([^\r\n]+)/im)?.[1] ?? "application/json",
+          };
+        }
+        if (pending.length > 8192) throw Error();
+        const { value, done: over } = await chunks.next();
+        if (over) throw Error();
+        pending = Buffer.concat([pending, value]);
+      }
+    },
+    async *body() {
+      if (rest.length) yield rest;
+      yield* chunks;
+    },
+  };
+}
+
+// Eine kurze Anfrage an den Pool, deren Antwort vollständig gelesen wird.
+async function ask(path, body) {
+  const call = stream(path, body);
+  const { status } = await call.head();
+  let text = "";
+  for await (const chunk of call.body()) text += chunk;
+  if ((await call.done)[0] !== 0) throw Error();
+  return { status, text };
+}
+
+// Meldet das Ende der Antwort: Ein abgebrochener Strom wartet nicht auf eine Freigabe.
+const lifeline = (res) => {
+  const controller = new globalThis.AbortController();
+  res.on("close", () => controller.abort());
+  return controller.signal;
+};
+
+// Leitet eine Chat-Antwort des Pools weiter. Eine Ablehnung (507) hält die Brücke
+// zurück: Es kann an Halogen liegen, das dann weicht — der Satz kommt zurück.
+async function forwardChat(res, call) {
+  const { status, type } = await call.head();
+  if (status !== 507) {
+    const signal = lifeline(res);
+    res.writeHead(status, { "Content-Type": type });
+    for await (const chunk of call.body())
+      if (!res.write(chunk)) await once(res, "drain", { signal });
+    res.end();
+    return;
+  }
+  let text = "";
+  for await (const chunk of call.body()) text += chunk;
+  try {
+    return JSON.parse(text).error.message;
+  } catch {
+    return "Der Pool auf dem Evo antwortet nicht.";
+  }
+}
+
+// Leitet den Vorwärmstrom Zeile für Zeile weiter. Die Ablehnung steht immer
+// allein am Ende: Sie wartet, bis feststeht, ob Halogen weicht und neu gestartet wird.
+async function forwardWarm(res, call) {
+  const { status, type } = await call.head();
+  if (status !== 200) throw Error();
+  // Nach einer Ablehnung läuft der wiederholte Start im selben Strom weiter.
+  if (!res.headersSent) res.writeHead(200, { "Content-Type": type });
+  const decoder = new globalThis.TextDecoder();
+  let pending = "";
+  let held;
+  let ended = false;
+  for await (const chunk of call.body()) {
+    pending += decoder.decode(chunk, { stream: true });
+    for (let at = pending.indexOf("\n"); at >= 0; at = pending.indexOf("\n")) {
+      const line = pending.slice(0, at);
+      pending = pending.slice(at + 1);
+      const row = JSON.parse(line);
+      if ("error" in row) held = row.error;
+      else res.write(line + "\n");
+      ended = true;
+    }
+  }
+  // Ein Strom ohne Schlusszeile ist abgebrochen, nicht fertig.
+  if (!ended) throw Error();
+  return held;
+}
+
+async function servePool(res, body, warm) {
+  // Ein Wechsel an Halogen (Start, Stopp) darf nicht neben dem Start eines Modells stehen.
+  await settled;
+  // Weiß die Brücke, dass Halogen läuft, weicht es vor dem ersten Versuch; sonst
+  // sagt der Pool mit seiner Ablehnung, wer den Platz hält.
+  if (state.up) await yieldHalogen(res, warm);
+  for (let round = 0; ; round++) {
+    const call = stream(warm ? "warm" : "", body, res);
+    const held = warm ? await forwardWarm(res, call) : await forwardChat(res, call);
+    if (held === undefined) return warm ? res.end() : undefined;
+    const holders = round ? [] : JSON.parse((await ask("holders", {})).text).holders;
+    if (!holders.includes(halogen.holder)) {
+      if (warm) return res.end(event({ error: held }));
+      return res.writeHead(507, jsonType).end(
+        JSON.stringify({ error: { message: held } }),
+      );
+    }
+    await yieldHalogen(res, warm);
+  }
+}
+
+// Halogen weicht: Die Brücke hält es an, im Vorwärmstrom steht die Zeile davor.
+async function yieldHalogen(res, warm) {
+  await exclusive(stopHalogen);
+  if (warm) res.write(event({ line: "Halogen wird angehalten" }));
+}
+
+// Halogen: Die Units gehören securesight. Die Brücke merkt sich, dass es läuft,
+// und zählt die Antworten, die über sie laufen. Der Lebenszyklus und der Beginn
+// einer Antwort laufen nacheinander: Was zwischen Prüfung und Stopp beginnt, weicht nicht.
+const state = { up: false, active: 0 };
+let settled = Promise.resolve();
+function exclusive(fn) {
+  const result = settled.then(fn);
+  settled = result.catch(() => {});
+  return result;
+}
+
+// systemctl in der Sitzung von securesight, über den Vermittler.
+async function unit(action, units = [halogen.unit]) {
+  const { code, out, err } = await broker([
+    "ssh",
+    "evo-securesight",
+    `systemctl --user ${action} ${units.join(" ")}`,
+  ]);
+  return { code, state: out.trim(), detail: (err || out).trim().slice(0, 300) };
+}
+const running = async () => (await unit("is-active")).state;
+
+// Halogen gilt als bereit, wenn sein Dienst Anschluss nimmt: Ohne Schlüssel
+// antwortet er mit 401. Der Weg führt am Live-Log-Proxy vorbei, der jede
+// Anfrage protokolliert — so bleibt dort weder Zeile noch Abzug stehen.
+async function answers() {
+  const { out } = await broker([
+    "ssh",
+    "evo",
+    `curl -s -o /dev/null -w '%{http_code}' --max-time 3 http://127.0.0.1:${halogen.port}/v1/models`,
+  ]);
+  return /^[1-4]\d\d$/.test(out.trim());
+}
+
+const ready = () => {
+  state.up = true;
+  log("halogen ready");
+};
+
+/** Halogen läuft und antwortet; vorher weichen die Modelle des Pools. */
+async function ensureHalogen(report) {
+  if (state.up) return;
+  const up = (await running()) === "active";
+  if (up && (await answers())) return ready();
+  const room = await ask("evict", {});
+  if (room.status !== 200)
+    throw new Refusal(
+      `${halogen.label} braucht den Grafikspeicher allein. ${bare(JSON.parse(room.text).error.message)}`,
+    );
+  for (const id of JSON.parse(room.text).stopped) report({ line: "Stopp: " + entry(id).label });
+  if (!up) {
+    const started = await unit("start");
+    if (started.code !== 0)
+      throw new Refusal(`${halogen.label} startet nicht: ${started.detail}`);
+    log("halogen start");
+  }
+  report({ line: up ? "Wartet auf Halogen" : "Startet Halogen" });
+  report({ seconds: halogen.seconds });
+  // Scheitert ein Versuch, wiederholt die Unit nach 30 s von selbst (Restart=on-failure):
+  // Am 25.12.2026 brauchte es nach Qwen4 zwei Versuche, 237 s bis zur Antwort.
+  const end = Date.now() + 300000;
+  for (let i = 1; ; i++, await delay(2000)) {
+    if (await answers()) return ready();
+    if (i === 1 || i % 5 === 0) {
+      const now = await running();
+      if (now === "failed")
+        throw new Refusal(
+          `${halogen.label} startet nicht (Unit failed). Das Journal der Unit auf dem Evo nennt den Grund.`,
+        );
+    }
+    if (Date.now() > end)
+      throw new Refusal(`${halogen.label} antwortet nach fünf Minuten nicht.`);
+  }
+}
+
+// Die Antworten von Halogen laufen über den Vermittler; sein Anschluss steht
+// erst mit der ersten Anfrage fest.
+let route;
+
+async function stopHalogen() {
+  if (state.active)
+    throw new Refusal(
+      `${halogen.label} antwortet noch in einer anderen Session. Warten, bis es fertig ist, dann erneut senden.`,
+    );
+  const stopped = await unit("stop", halogen.units);
+  if (stopped.code !== 0)
+    throw new Refusal(`${halogen.label} lässt sich nicht anhalten: ${stopped.detail}`);
+  state.up = false;
+  log("halogen stop");
+}
+
+async function serveHalogen(req, res, raw, warm) {
+  if (warm) {
+    res.writeHead(200, { "Content-Type": "application/x-ndjson" });
+    res.write(event({ line: "Warte auf die Speicherprüfung" }));
+    try {
+      await exclusive(() => ensureHalogen((row) => res.write(event(row))));
+      res.write(event({ ready: true }));
+    } catch (e) {
+      // Was die Brücke ablehnt, ist ein Satz; alles andere heißt: Der Weg zum Evo steht nicht.
+      log(e instanceof Refusal ? "refuse" : "fehler", e.message);
+      res.write(event({ error: e instanceof Refusal ? e.message : unreachable }));
+    }
+    return res.end();
+  }
+  // Der Schlüssel bleibt beim Vermittler (Zugang „evo-qwen“).
+  route ??= (await broker(["url", "evo-qwen"])).out.trim();
+  const controller = new globalThis.AbortController();
+  res.on("close", () => {
+    if (!res.writableFinished) controller.abort();
+  });
+  for (let round = 0; ; round++) {
+    await exclusive(async () => {
+      await ensureHalogen(() => {});
+      state.active++;
+    });
+    try {
+      const upstream = await globalThis.fetch(route + "/v1/chat/completions", {
+        method: "POST",
+        headers: { "Content-Type": req.headers["content-type"] ?? "application/json" },
+        body: raw,
+        redirect: "error",
+        signal: controller.signal,
+      }).catch(() => null);
+      // Meldet der Vermittler keinen Anschluss, stimmt der gemerkte Stand nicht
+      // mehr (Unit von außen gestoppt, Absturz): Die nächste Prüfung zählt; einmal neu.
+      if (!upstream || upstream.status >= 502) state.up = false;
+      if (upstream && upstream.status < 502) {
+        res.writeHead(upstream.status, {
+          "Content-Type": upstream.headers.get("content-type"),
+        });
+        await pipeline(upstream.body, res);
+        return;
+      }
+      // Einmal neu; bleibt es aus, sagt es der Satz für den Vermittler.
+      if (round) throw Error();
+    } finally {
+      state.active--;
+    }
+  }
+}
+
 createServer(async (req, res) => {
   if (
     req.headers.origin ||
-    req.headers.host !== "127.0.0.1:18340" ||
+    req.headers.host !== "127.0.0.1:" + port ||
     req.headers.authorization !== "Bearer " + apiKey
   )
     return res.writeHead(403).end();
   if (req.url === "/v1/models")
-    return res.writeHead(200, { "content-type": "application/json" }).end(
+    return res.writeHead(200, jsonType).end(
       JSON.stringify({
         object: "list",
         data: ids.map((id) => ({ id, object: "model" })),
@@ -24,54 +346,21 @@ createServer(async (req, res) => {
   const warm = req.url === "/v1/warm";
   if (req.method !== "POST" || (!warm && req.url !== "/v1/chat/completions"))
     return res.writeHead(404).end();
-  let child;
   try {
     const body = await json(req);
     if (!ids.includes(body.model)) return res.writeHead(400).end();
-    child = spawn("/usr/local/bin/av-zugang", ["ssh", "evo", warm ? remote + "warm" : remote], {
-      stdio: ["pipe", "pipe", "inherit"],
-    });
-    const done = once(child, "close").catch(() => [1]);
-    child.stdin.on("error", () => child.kill());
-    child.stdin.end(JSON.stringify(body));
-    res.on("close", () => child.kill());
-    // curl removes chunk framing. Forward only status and media type.
-    async function* chunks() {
-      let pending = Buffer.alloc(0);
-      for await (const part of child.stdout) {
-        if (res.headersSent) {
-          yield part;
-          continue;
-        }
-        pending = Buffer.concat([pending, part]);
-        const pos = pending.indexOf("\r\n\r\n");
-        if (pos < 0) {
-          if (pending.length > 8192) throw Error();
-          continue;
-        }
-        const head = pending.subarray(0, pos).toString();
-        const status = Number(head.match(/^HTTP\/1\.1 (\d+)/)?.[1]);
-        res.writeHead(status, {
-          "content-type":
-            head.match(/^content-type: ([^\r\n]+)/im)?.[1] ??
-            "application/json",
-        });
-        yield pending.subarray(pos + 4);
-      }
-      if ((await done)[0] !== 0 || !res.headersSent) throw Error();
-    }
-    for await (const chunk of chunks())
-      if (!res.write(chunk)) await once(res, "drain");
-    res.end();
-  } catch {
-    if (res.headersSent) res.destroy();
-    else
-      res.writeHead(502, { "Content-Type": "application/json" }).end(
-        JSON.stringify({
-          error: { message: "Evo: über den Vermittler nicht erreichbar (SSH-Zugang evo und Pool-Dienst auf dem Evo prüfen)." },
-        }),
+    if (body.model === halogen.id)
+      return await serveHalogen(req, res, JSON.stringify(body), warm);
+    await servePool(res, body, warm);
+  } catch (e) {
+    log(e instanceof Refusal ? "refuse" : "fehler", e.message);
+    if (res.headersSent) return res.destroy();
+    if (e instanceof Refusal)
+      return res.writeHead(507, jsonType).end(
+        JSON.stringify({ error: { message: e.message } }),
       );
-  } finally {
-    child?.kill();
+    res.writeHead(502, jsonType).end(
+      JSON.stringify({ error: { message: unreachable } }),
+    );
   }
-}).listen(18340, "127.0.0.1");
+}).listen(port, "127.0.0.1");

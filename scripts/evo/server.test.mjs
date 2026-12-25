@@ -237,19 +237,27 @@ test("Vorwärmen streamt die Phasen und bestätigt erst nach dem Probelauf", asy
   });
 });
 
-test("Zu wenig Grafikspeicher lehnt der Pool vor dem Start ab und nennt Halogen", async () => {
-  // 25.12.2026: Halogen gemeldet, 30 GiB frei — Qwen4 meldet „Bereit“ und scheitert am ersten Prompt.
+test("Neben Halogen startet kein Modell, auch wo der Grafikspeicher reichte", async () => {
+  // 25.12.2026: Halogen lief, 30 GiB waren frei. Muse passte zahlenmäßig — aber
+  // Halogen kam neben ihm 150 s lang nicht zum ersten Textstück (allein: 0,2 s).
   free(30.05);
   mkdirSync(join(home, "proc/4242"), { recursive: true });
   writeFileSync(join(home, "proc/4242/comm"), "flash_serve\n");
   await start("serve");
-  const answer = await ask("qwen4-35b");
-  expect(answer.status).toBe(507);
-  expect(message(answer)).toBe(
-    "Evo: Zu wenig Grafikspeicher für Qwen4 35B A3B: braucht ca. 46 GiB, frei sind 30 GiB. Halogen belegt den Rest. Halogen beenden oder Gemma 4 12B und Muse Glimmer 1.5 30B wählen.",
-  );
+  for (const model of ["qwen4-35b", "muse-glimmer-1.5-30b-uncensored"]) {
+    const answer = await ask(model);
+    expect(answer.status).toBe(507);
+    expect(message(answer)).toBe(
+      `Evo: ${catalog.get(model).label} startet erst, wenn Halogen angehalten ist: Es braucht die Maschine allein.`,
+    );
+  }
   expect(journal).not.toContain("evo start");
-  expect(journal).toContain("evo refuse qwen4-35b Zu wenig Grafikspeicher");
+  expect(journal.match(/evo refuse/g)).toHaveLength(2);
+
+  // Hält die Brücke Halogen an, startet dasselbe Modell.
+  rmSync(join(home, "proc/4242"), { recursive: true });
+  const echo = JSON.parse((await ask("muse-glimmer-1.5-30b-uncensored")).text);
+  expect(echo.body.model).toBe(catalog.get("muse-glimmer-1.5-30b-uncensored").servedId);
 });
 
 test("Die Ablehnung nennt, was ohne die unbenutzten eigenen Modelle frei wäre", async () => {
@@ -292,6 +300,39 @@ test("Für ein größeres Modell weicht ein unbenutztes, ein beschäftigtes nich
   expect(loaded.body.model).toBe(catalog.get("qwen4-35b").servedId);
   expect(journal).toContain("evo stop gemma-4-12b");
   expect(journal.indexOf("evo stop gemma-4-12b")).toBeLessThan(journal.indexOf("evo start qwen4-35b"));
+});
+
+test("Für Halogen weichen alle unbenutzten Modelle, beschäftigte nennt der Pool", async () => {
+  await start("serve");
+  await warmEvents("gemma-4-12b");
+  await warmEvents("muse-glimmer-1.5-30b-uncensored");
+  writeFileSync(join(home, "slow"), "4000");
+  const pending = ["gemma-4-12b", "muse-glimmer-1.5-30b-uncensored"].map((id) =>
+    ask(id).catch((e) => ({ error: e })),
+  );
+  await expect.poll(() => chats().length).toBe(4);
+  const refused = await ask("gemma-4-12b", "/evict");
+  expect(refused.status).toBe(507);
+  expect(message(refused)).toBe(
+    "Evo: Gemma 4 12B und Muse Glimmer 1.5 30B sind noch in Gebrauch.",
+  );
+  await Promise.all(pending);
+  const answer = await ask("gemma-4-12b", "/evict");
+  expect(answer.status).toBe(200);
+  expect(JSON.parse(answer.text)).toEqual({
+    stopped: ["gemma-4-12b", "muse-glimmer-1.5-30b-uncensored"],
+  });
+  expect(journal.match(/evo stop/g)).toHaveLength(2);
+});
+
+test("Wer den Grafikspeicher außerhalb des Pools hält, sagt der Pool auf Anfrage", async () => {
+  mkdirSync(join(home, "proc/4242"), { recursive: true });
+  await start("serve");
+  expect(JSON.parse((await ask("qwen4-35b", "/holders")).text)).toEqual({ holders: [] });
+  writeFileSync(join(home, "proc/4242/comm"), "flash_serve\n");
+  expect(JSON.parse((await ask("qwen4-35b", "/holders")).text)).toEqual({
+    holders: ["Halogen"],
+  });
 });
 
 test("Ein Probelauf ohne Grafikspeicher meldet die Ursache und räumt das Modell ab", async () => {
