@@ -138,6 +138,24 @@ export const AccessProposalResultEvent = z.object({
 });
 export type AccessProposalResultEvent = z.infer<typeof AccessProposalResultEvent>;
 
+export const ACCESS_PROPOSAL_OPEN_EVENT = "access.proposal.open";
+
+/**
+ * Die Meldung an eine Session, die einen Zugang meldet, für den die Karte schon da ist (AC-P124-9):
+ * `system`-Ereignis mit `payload.kind === "access.proposal.open"`. Es trägt die Kennung des Vorschlags —
+ * die Meldung führt zur selben Karte — und nie einen Wert.
+ */
+export const AccessProposalRepeat = z
+  .object({
+    kind: z.literal(ACCESS_PROPOSAL_OPEN_EVENT),
+    proposalId: z.uuid(),
+    name: AccessProposal.shape.name,
+    target,
+    repeats: AccessProposalRecord.shape.repeats,
+  })
+  .strict();
+export type AccessProposalRepeat = z.infer<typeof AccessProposalRepeat>;
+
 /**
  * Die Karte an die Session: ein `system`-Ereignis mit `payload.kind === "access.proposal"` und genau
  * diesen Feldern. Streng: ein Feld `value`, `token` oder Ähnliches ist kein Zustand der Karte.

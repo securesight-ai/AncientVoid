@@ -3,6 +3,7 @@ import {
   ACCESS_PROPOSAL_CARD_MAX_BYTES,
   ACCESS_PROPOSAL_DEFAULTS,
   ACCESS_PROPOSAL_EVENT,
+  ACCESS_PROPOSAL_OPEN_EVENT,
   ACCESS_PROPOSAL_RESULT_EVENT,
   AccessProposal,
   AccessProposalCard,
@@ -11,6 +12,7 @@ import {
   AccessProposalEvent,
   AccessProposalInput,
   AccessProposalRecord,
+  AccessProposalRepeat,
   AccessProposalResult,
   AccessProposalResultEvent,
 } from "../../src/access/proposal.ts";
@@ -141,5 +143,16 @@ describe("AccessProposalCard (AC-P124-7)", () => {
     const long = card({ paths: Array.from({ length: 20 }, (_, i) => `/${"a".repeat(110)}${i}`) });
     expect(new TextEncoder().encode(JSON.stringify(long)).length).toBeGreaterThan(ACCESS_PROPOSAL_CARD_MAX_BYTES);
     expect(AccessProposalCard.safeParse(long).success).toBe(false);
+  });
+});
+
+describe("AccessProposalRepeat (AC-P124-9)", () => {
+  const note = (over: object = {}) => ({ kind: ACCESS_PROPOSAL_OPEN_EVENT, proposalId: "0f1e2d3c-4b5a-4968-8777-66554433aabb", name: "github-api", target: "https://api.github.com", repeats: 2, ...over });
+
+  it("T124.5: die Meldung führt zur selben Karte — sie trägt die Kennung, nie einen Wert und keine Felder der Karte", () => {
+    expect(AccessProposalRepeat.parse(note())).toEqual(note());
+    for (const over of [{ proposalId: undefined }, { proposalId: "github-api" }, { repeats: 0 }, { value: "geheim" }, { paths: ["/repos"] }, { state: "open" }]) {
+      expect(AccessProposalRepeat.safeParse({ ...note(), ...over }).success, JSON.stringify(over)).toBe(false);
+    }
   });
 });
