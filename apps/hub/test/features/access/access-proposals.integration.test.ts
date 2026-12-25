@@ -129,7 +129,10 @@ it("AC-P124-9: zwanzig Sessions melden denselben Zugang — eine Karte, die übr
   await expect.poll(async () => (await Promise.all(records.map((record) => eventsOf(record.id)))).flat().length).toBe(20);
   const all = (await Promise.all(records.map((record) => eventsOf(record.id)))).flat();
   expect(all.filter((event) => event.payload.kind === "access.proposal")).toHaveLength(1);
-  expect(all.filter((event) => event.payload.kind === "access.proposal.open")).toHaveLength(19);
+  const notes = all.filter((event) => event.payload.kind === "access.proposal.open");
+  expect(notes).toHaveLength(19);
+  // Die Meldung führt zur selben Karte: sie trägt die Kennung des Vorschlags (EPIC-P124 T124.5).
+  expect(notes.every((event) => event.payload.proposalId === proposals.list()[0]!.id)).toBe(true);
   expect(proposals.list()).toMatchObject([{ state: "open", name: "github", target: "https://api.github.com", repeats: 20 }]);
   expect(proposals.list()[0]!.sessions).toHaveLength(20);
 

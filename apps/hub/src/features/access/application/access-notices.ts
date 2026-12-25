@@ -1,4 +1,4 @@
-import { detectAccessNeeds, secretGuard, type AccessNeed, type AccessProposalCard, type AccessProposalRecord, type EmittedEvent, type SecretGuard } from "@ancientvoid/contracts";
+import { AccessProposalRepeat, detectAccessNeeds, secretGuard, type AccessNeed, type AccessProposalCard, type AccessProposalRecord, type EmittedEvent, type SecretGuard } from "@ancientvoid/contracts";
 import { cardSummary, repeatSummary } from "../domain/proposal.ts";
 import type { AccessStateSource } from "./ports.ts";
 
@@ -80,7 +80,11 @@ export class AccessNotices {
       notices.push(
         "card" in proposal
           ? { type: "system", summary: cardSummary(proposal.card), payload: proposal.card }
-          : { type: "system", summary: repeatSummary(proposal.record), payload: { kind: "access.proposal.open", name: proposal.record.name, target: proposal.record.target, repeats: proposal.record.repeats } },
+          : {
+              type: "system",
+              summary: repeatSummary(proposal.record),
+              payload: AccessProposalRepeat.parse({ kind: "access.proposal.open", proposalId: proposal.record.id, name: proposal.record.name, target: proposal.record.target, repeats: proposal.record.repeats }),
+            },
       );
       return;
     }
