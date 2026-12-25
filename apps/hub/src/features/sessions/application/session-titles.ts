@@ -1,7 +1,7 @@
 /**
  * EPIC-P112 T112.48 — Gruppe A (Titel), ohne extends.
  */
-import { actorKind, type NormalizedEvent, type SessionRecord } from "@ancientvoid/contracts";
+import { actorKind, assistantMessages, type NormalizedEvent, type SessionRecord } from "@ancientvoid/contracts";
 import type { LiveSession } from "../domain/session-state.ts";
 import { askTitleModel } from "./ask-title-model.ts";
 import type { EventLog, TitleModelConfig } from "./ports.ts";
@@ -30,7 +30,8 @@ export class SessionTitles {
     if (!this.deps.titleModel) throw new Error("Kein Modell für Namensvorschläge konfiguriert");
     const events = await this.deps.store.replay(sessionId);
     const prompt = events.findLast((entry) => entry.type === "user" && typeof entry.payload.text === "string")?.payload.text;
-    const answer = events.findLast((entry) => entry.type === "assistant" && typeof entry.payload.text === "string")?.payload.text;
+    // BUG-0467: die letzte Antwort ist eine Nachricht, nicht ihr letzter Abschnitt.
+    const answer = assistantMessages(events).findLast((entry) => entry.type === "assistant" && typeof entry.payload.text === "string")?.payload.text;
     return typeof prompt === "string" && prompt.trim()
       ? askTitleModel(this.deps.titleModel, prompt, typeof answer === "string" ? answer : "")
       : null;

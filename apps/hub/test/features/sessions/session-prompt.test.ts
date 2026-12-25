@@ -3,7 +3,7 @@
  * Journal-Ereignis und Anhang-Faltung eines Prompts (Domain) und der Fokusvorschlag (SessionTitles).
  */
 import { describe, expect, it } from "vitest";
-import { AGENT_TOKEN_PREFIX, FLEET_TOKEN_PREFIX, basicFeatures, type EmittedEvent, type PromptAttachment, type SessionRecord } from "@ancientvoid/contracts";
+import { AGENT_TOKEN_PREFIX, FLEET_TOKEN_PREFIX, basicFeatures, type EmittedEvent, type NormalizedEvent, type PromptAttachment, type SessionRecord } from "@ancientvoid/contracts";
 import { SessionPrompt, type SessionPromptDeps } from "../../../src/features/sessions/application/session-prompt.ts";
 import { SessionTitles, type SessionTitlesDeps } from "../../../src/features/sessions/application/session-titles.ts";
 import type { EventLog } from "../../../src/features/sessions/application/ports.ts";
@@ -175,6 +175,25 @@ describe("SessionTitles.suggestFocus", () => {
     await expect(build({ titleModel: undefined }).titles.suggestFocus("s1", "pc")).rejects.toThrow("Kein Modell für Namensvorschläge konfiguriert");
     expect(blank.record.focus).toBeNull();
     expect(blank.log).toEqual([]);
+  });
+
+  it("BUG-0467: der Fokusvorschlag liest die letzte Antwort als Nachricht, nicht ihren letzten Abschnitt", async () => {
+    const gesendet: string[] = [];
+    const ereignis = (type: "user" | "assistant", text: string, seq: number): NormalizedEvent => ({ seq, ts: "2026-12-25T10:00:00.000Z", sessionId: "s1", type, summary: text, payload: { text }, blobRef: null });
+    const { titles } = build({
+      titleModel: {
+        url: "http://m", model: "x",
+        fetch: (async (_url: unknown, init?: RequestInit) => {
+          gesendet.push(String(init?.body));
+          return { ok: true, status: 200, json: async () => ({ choices: [{ message: { content: "Login reparieren" } }] }) };
+        }) as unknown as typeof fetch,
+      },
+      store: {
+        replay: async () => [ereignis("user", "Baue das Login", 1), ereignis("assistant", "Das Login steht wieder: ", 2), ereignis("assistant", "Token-Erneuerung repariert.", 3)],
+      } as unknown as EventLog,
+    });
+    await titles.requestFocusTitle("s1");
+    expect(gesendet[0]).toContain("Anfang der Antwort:\\nDas Login steht wieder: Token-Erneuerung repariert.");
   });
 
   it("ändert den Fokus nicht, wenn jemand ihn während der Anfrage gesetzt hat", async () => {

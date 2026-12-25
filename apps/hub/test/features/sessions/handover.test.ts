@@ -38,6 +38,20 @@ describe("buildHandoverPrompt", () => {
     expect(text).toContain("git status");
   });
 
+  it("BUG-0467: „Zuletzt gesagt“ sind Nachrichten, nicht Abschnitte", () => {
+    seq = 0;
+    const events = [
+      ev("user", { kind: "session.prompt", text: "Baue die Suche um" }),
+      ev("assistant", { text: "Die Suche steht: " }),
+      ev("assistant", { text: '"ein Index je Sitzung".' }),
+      ev("user", { kind: "session.prompt", text: "Und jetzt die Tests" }),
+      ev("assistant", { text: "Tests laufen" }),
+      ev("assistant", { text: " grün." }),
+    ];
+    const text = buildHandoverPrompt(events, { adapter: "omp", model: null });
+    expect(text).toContain('Zuletzt gesagt:\n- Die Suche steht: "ein Index je Sitzung".\n- Tests laufen grün.');
+  });
+
   it("kennzeichnet Quell-Worktree und Basis, ohne den Ziel-Checkout vorwegzunehmen", () => {
     const text = buildHandoverPrompt([], {
       adapter: "dummy", model: null,
