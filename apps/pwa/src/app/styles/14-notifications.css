@@ -436,3 +436,37 @@ a[href] {
    -webkit-user-select: none;
    user-select: none;
 }
+
+/* EPIC-P124: Vorschlag für einen Zugang — Ziel und Pfade in voller Länge, über allem, was die Person eingibt. */
+.access-wrap {
+  overflow-wrap: anywhere;
+}
+.access-proposal-card .row,
+.access-proposal-repeat .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.access-proposal-rows,
+.access-proposal-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1) var(--space-2);
+  margin: var(--space-2) 0;
+}
+.access-proposal-rows dt,
+.access-proposal-facts dt {
+  color: var(--fg-dim);
+  font-size: var(--text-sm);
+}
+.access-proposal-rows dd,
+.access-proposal-facts dd {
+  margin: 0;
+  min-width: 0;
+}
+.access-paths {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}

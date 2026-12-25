@@ -29,4 +29,21 @@ export const accessMigrations: ReadonlyArray<{ readonly id: number; readonly nam
       );
     `,
   },
+  {
+    id: 49,
+    name: "access-proposals",
+    // EPIC-P124 T124.4 (ADR-0166): Vorschläge für einen Zugang — Name, Ziel und Zustand,
+    // nie ein Wert. Ein Name mit einem Ziel kommt einmal vor (AC-P124-9).
+    sql: `
+      CREATE TABLE access_proposals (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        target TEXT NOT NULL,
+        state TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        record TEXT NOT NULL,
+        UNIQUE (name, target)
+      );
+    `,
+  },
 ];

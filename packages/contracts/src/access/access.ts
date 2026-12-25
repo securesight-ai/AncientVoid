@@ -55,6 +55,8 @@ export const AccessBroker = z.object({
   /** The older file and the names still in it — agents can read those. */
   filePath: z.string(),
   fileNames: z.array(z.string()),
+  /** EPIC-P124 T124.3: the entry origin when it is set up; `ready` when it answers. */
+  entry: z.object({ origin: z.string().min(1), ready: z.boolean() }).strict().nullable().optional(),
 });
 export type AccessBroker = z.infer<typeof AccessBroker>;
 
@@ -76,6 +78,10 @@ export type AccessState = z.infer<typeof AccessState>;
 export const accessInventoryPath = "/api/access/inventory";
 /** Runs the watch now and answers with the new inventory. */
 export const accessScanPath = "/api/access/scan";
+/** EPIC-P124 T124.4: the proposals the hub keeps — `GET` lists them, `POST` takes one from an agent. */
+export const accessProposalsPath = "/api/access/proposals";
+/** Where the person refuses a proposal; its card ends. */
+export const accessProposalRejectPath = (id: string): string => `${accessProposalsPath}/${encodeURIComponent(id)}/reject`;
 export const AccessFindingKind = z.enum(["env_file", "ssh_host", "ssh_key", "auth_file"]);
 export type AccessFindingKind = z.infer<typeof AccessFindingKind>;
 export const AccessWarning = z.enum(["open_mode", "no_passphrase"]);

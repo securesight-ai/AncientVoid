@@ -217,9 +217,19 @@ noch nicht hinterlegter Wert auf, nennt der Chat diesen Pfad und einen Namen.
 Eine Eingabe mit erkennbarem Geheimnis hält der Hub vor jeder Ablage an (`428
 secret_held`); bewusst zugestellt wird sie nur mit der Kopfzeile
 `x-ancientvoid-allow-secrets: 1`.
-`GET /api/access` nennt Pfad, Namen und Probleme.
+`GET /api/access` nennt Pfad, Namen und Probleme — und mit Vermittler, ob die
+Eingabe-Origin eingerichtet ist und antwortet (`broker.entry`).
 Grenze: Agenten unter demselben Konto können die Datei lesen
 ([ADR-0137](adr/0137-zugangsdatei.md)).
+
+Vorschläge für einen neuen API-Zugang
+([ADR-0166](adr/0166-vom-geraet-bestaetigte-regelvorschlaege.md)) führt der Hub
+unter `GET /api/access/proposals`: Ziel, Pfade und Zustand `open | stored |
+rejected`, nie einen Wert. `POST` dorthin nimmt den Vorschlag eines Agenten
+entgegen (`hubctl zugang vorschlagen`),
+`POST /api/access/proposals/:id/reject` lehnt ihn ab. Die Karte in der Session
+ist das `system`-Ereignis `access.proposal`; beendet wird sie durch
+`access.proposal.result`.
 
 ```bash
 node apps/hubctl/src/cli.ts secrets list

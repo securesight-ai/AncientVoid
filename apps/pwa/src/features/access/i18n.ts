@@ -20,6 +20,17 @@ const de = {
   "access.broker_unreachable":
     "Der Vermittler antwortet nicht. Seine Zugänge scheitern, bis er wieder läuft.",
   "access.copy_path": "Pfad kopieren",
+  "access.decided_proposals": "Kürzlich entschieden",
+  "access.entry_editor_way":
+    "Bis dahin: Wert mit sudo av-zugang-edit secrets, Verwendung mit sudo av-zugang-edit rules.",
+  "access.entry_missing":
+    "Die Eingabe-Origin ist nicht eingerichtet. Ohne sie bleibt das Eintragen am Rechner.",
+  "access.entry_missing_command":
+    "Ein Befehl richtet sie ein: sudo …/apps/broker/install/install.sh --user <Konto> --entry <host:port> --hub <Adresse der PWA>",
+  "access.entry_silent": "Die Eingabe-Origin ist eingerichtet, antwortet aber nicht: {origin}",
+  "access.entry_silent_command":
+    "Prüfe am Rechner: systemctl status ancientvoid-enrollment.service",
+  "access.entry_unknown": "Der Hub hat noch nicht geantwortet.",
   "access.file": "Zugangsdatei",
   "access.file_hint":
     "Hier trägst du Passwörter und Schlüssel von Hand ein, je Zeile NAME=wert.",
@@ -45,15 +56,50 @@ const de = {
   "access.names": "Hinterlegte Namen",
   "access.names_none": "Noch keine Einträge.",
   "access.never_run": "Noch nicht geprüft.",
+  "access.new_hint":
+    "Einen neuen API-Zugang legst du im Chat an: Eine Session zeigt eine Karte, ein Tipp öffnet das Formular.",
   "access.off": "Auf diesem Hub nicht eingeschaltet.",
   "access.open_notices": "Offene Hinweise",
+  "access.open_proposal_line": "{repeats}-mal gemeldet",
+  "access.open_proposals": "Offene Vorschläge",
   "access.problem_bad_line": "Zeile {line} ist kein NAME=wert.",
   "access.problem_not_a_file": "Der Pfad ist keine Datei.",
   "access.problem_open_mode": "Rechte {mode}: andere Konten können mitlesen. Setze 600.",
   "access.problem_too_large": "Die Datei ist zu groß und wird nicht gelesen.",
   "access.problem_too_short": "{name} ist zu kurz, um zuverlässig geschwärzt zu werden.",
   "access.problem_unreadable": "Die Datei ist nicht lesbar.",
+  "access.proposal_blank_hint":
+    "Ohne Vorschlag: Das Formular öffnet leer. Ziel und Pfade trägst du dort ein.",
+  "access.proposal_blocked":
+    "Der Browser hat das Fenster blockiert. Erlaube dieser App Popups und öffne es erneut.",
+  "access.proposal_check_hint":
+    "Prüfe Ziel und Pfade, bevor du das Formular öffnest: Der Schlüssel geht nur an dieses Ziel.",
+  "access.proposal_closed": "Das Fenster wurde geschlossen, ohne dass etwas angelegt wurde.",
+  "access.proposal_header": "Kopfzeile",
+  "access.proposal_name": "Name",
+  "access.proposal_not_found": "Der Hub kennt diesen Vorschlag nicht mehr.",
+  "access.proposal_open_again": "Formular erneut öffnen",
+  "access.proposal_open_form": "Formular öffnen",
+  "access.proposal_paths": "Pfade",
+  "access.proposal_reason": "Grund",
+  "access.proposal_reject": "Ablehnen",
+  "access.proposal_rejected": "Abgelehnt: {name} → {target}",
+  "access.proposal_stored": "Zugang {name} ist angelegt. Die Probe bestand ({detail}).",
+  "access.proposal_stored_failed":
+    "Zugang {name} ist angelegt, aber die Probe scheiterte: {detail}",
+  "access.proposal_stored_probing": "Gespeichert. Die Probe läuft.",
+  "access.proposal_target": "Ziel",
+  "access.proposal_title": "Zugang anlegen",
+  "access.proposal_unseen":
+    "Gespeichert, aber der Hub hat es noch nicht gesehen. Prüfe später unter Zugänge.",
+  "access.proposal_waiting":
+    "Das Formular ist im eigenen Fenster geöffnet. Prüfe dort Ziel und Pfade und füge den Schlüssel ein. Das Ergebnis der Probe erscheint hier.",
   "access.scan_now": "Jetzt prüfen",
+  "access.show": "Anzeigen",
+  "access.state_rejected": "abgelehnt",
+  "access.state_stored_failed": "angelegt, Probe scheiterte",
+  "access.state_stored_ok": "angelegt, Probe bestanden",
+  "access.state_stored_probing": "angelegt, Probe läuft",
   "access.title": "Zugänge",
   "access.warn_no_passphrase": "ohne Passphrase",
   "access.warn_open_mode": "Rechte {mode}: für andere lesbar",
@@ -71,6 +117,17 @@ const en: Record<keyof typeof de, string> = {
   "access.broker_unreachable":
     "The broker does not answer. Its accesses fail until it runs again.",
   "access.copy_path": "Copy path",
+  "access.decided_proposals": "Decided recently",
+  "access.entry_editor_way":
+    "Until then: value with sudo av-zugang-edit secrets, use with sudo av-zugang-edit rules.",
+  "access.entry_missing":
+    "The entry origin is not set up. Without it, entering stays on the machine.",
+  "access.entry_missing_command":
+    "One command sets it up: sudo …/apps/broker/install/install.sh --user <account> --entry <host:port> --hub <address of the PWA>",
+  "access.entry_silent": "The entry origin is set up but does not answer: {origin}",
+  "access.entry_silent_command":
+    "Check on the machine: systemctl status ancientvoid-enrollment.service",
+  "access.entry_unknown": "The hub has not answered yet.",
   "access.file": "Secrets file",
   "access.file_hint": "Enter passwords and keys here by hand, one NAME=value per line.",
   "access.found": "Found on this machine",
@@ -94,15 +151,49 @@ const en: Record<keyof typeof de, string> = {
   "access.names": "Stored names",
   "access.names_none": "No entries yet.",
   "access.never_run": "Not checked yet.",
+  "access.new_hint":
+    "You add a new API access in the chat: a session shows a card, one tap opens the form.",
   "access.off": "Not switched on for this hub.",
   "access.open_notices": "Open notices",
+  "access.open_proposal_line": "reported {repeats} times",
+  "access.open_proposals": "Open proposals",
   "access.problem_bad_line": "Line {line} is not NAME=value.",
   "access.problem_not_a_file": "The path is not a file.",
   "access.problem_open_mode": "Mode {mode}: other accounts can read it. Set 600.",
   "access.problem_too_large": "The file is too large and is not read.",
   "access.problem_too_short": "{name} is too short to be redacted reliably.",
   "access.problem_unreadable": "The file cannot be read.",
+  "access.proposal_blank_hint":
+    "Without a proposal: the form opens empty. You enter target and paths there.",
+  "access.proposal_blocked":
+    "The browser blocked the window. Allow popups for this app and open it again.",
+  "access.proposal_check_hint":
+    "Check target and paths before you open the form: the key goes to this target only.",
+  "access.proposal_closed": "The window was closed without anything being added.",
+  "access.proposal_header": "Header",
+  "access.proposal_name": "Name",
+  "access.proposal_not_found": "The hub no longer knows this proposal.",
+  "access.proposal_open_again": "Open the form again",
+  "access.proposal_open_form": "Open the form",
+  "access.proposal_paths": "Paths",
+  "access.proposal_reason": "Reason",
+  "access.proposal_reject": "Reject",
+  "access.proposal_rejected": "Rejected: {name} → {target}",
+  "access.proposal_stored": "Access {name} is added. The probe passed ({detail}).",
+  "access.proposal_stored_failed": "Access {name} is added, but the probe failed: {detail}",
+  "access.proposal_stored_probing": "Stored. The probe is running.",
+  "access.proposal_target": "Target",
+  "access.proposal_title": "Add access",
+  "access.proposal_unseen":
+    "Stored, but the hub has not seen it yet. Check under accesses later.",
+  "access.proposal_waiting":
+    "The form is open in its own window. Check target and paths there and paste the key. The result of the probe shows up here.",
   "access.scan_now": "Check now",
+  "access.show": "Show",
+  "access.state_rejected": "rejected",
+  "access.state_stored_failed": "added, probe failed",
+  "access.state_stored_ok": "added, probe passed",
+  "access.state_stored_probing": "added, probe running",
   "access.title": "Accesses",
   "access.warn_no_passphrase": "no passphrase",
   "access.warn_open_mode": "Mode {mode}: readable by others",

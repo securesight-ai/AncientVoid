@@ -11,6 +11,7 @@ import type { SessionAttachmentRef } from "../application/frame.ts";
 import { toolImageHits, type SessionRef } from "../domain/tool-image.ts";
 import { EventDetail } from "./EventDetail.tsx";
 import { AccessNotice, accessNoticeOf } from "./AccessNotice.tsx";
+import { AccessProposalRow, accessProposalOf, accessRepeatOf } from "./AccessProposalCard.tsx";
 import { CopyButton } from "./CopyButton.tsx";
 import { ToolImageScan, ToolImageView } from "./ToolImages.tsx";
 import { tSession } from "../i18n.ts";
@@ -204,6 +205,8 @@ function EventRowView({
 
   const access = accessNoticeOf(event);
   if (access) return <AccessNotice event={event} notice={access} time={time} project={sessionRef?.project} />;
+  // EPIC-P124 T124.5: die Karte eines Zugangsvorschlags oder der Hinweis darauf.
+  if (accessProposalOf(event) || accessRepeatOf(event)) return <AccessProposalRow event={event} time={time} />;
 
   // The hub's own record of what the user typed (session.prompt).
   const prompt = event.type === "user" && (event.payload as { kind?: unknown }).kind === "session.prompt";

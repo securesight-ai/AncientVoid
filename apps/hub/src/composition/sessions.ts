@@ -1,11 +1,10 @@
 import { publicSessions } from "./sessions-api.ts";
 /** EPIC-P101 T101.19–22 — Composition für sessions (ADR-0146 §3.8): Ports → API. */
 import type { AttachmentApi } from "../features/attachments/application/api.ts";
-import { fileURLToPath } from "node:url";
 import { createSessionCollaborators } from "./session-collaborators.ts";
 import { wireObservability } from "./observability.ts";
 import { wireArtifacts } from "./artifacts.ts";
-import { shellWord } from "./access.ts";
+import { sessionsAccess } from "./access.ts";
 import type { ApprovalsApi, OperationsApi } from "../features/approvals/application/api.ts";
 import type {
   HubNotification,
@@ -63,6 +62,7 @@ export interface WireSessionsInput {
   /** BUG-0384: Bridge-Token einer gelöschten Session widerrufen. */
   tokens?: TokenWiderruf;
   accessFile?: NonNullable<SessionsOptions["access"]>["file"];
+  accessProposals?: NonNullable<SessionsOptions["access"]>["proposals"];
 }
 
 export interface WiredSessions {
@@ -87,10 +87,7 @@ export function wireSessions(input: WireSessionsInput): WiredSessions {
     snapshot: (request) => artifactApi.snapshot({ attachments: artifactStorage.attachments, ...request }),
     purgeSession: (sessionId) => artifactStorage.attachments.deleteSession(sessionId),
   };
-  const access = input.accessFile && {
-    file: input.accessFile,
-    command: `${shellWord(process.execPath)} ${shellWord(fileURLToPath(new URL("../../../hubctl/src/cli.ts", import.meta.url)))}`,
-  };
+  const access = input.accessFile && sessionsAccess(input.accessFile, input.accessProposals);
   // EPIC-P106 T106.4 (B1) + T106.46: das Operations-Protokoll entsteht genau einmal pro Hub, in wireApprovals.
   // sessions, knowledge und scan bekommen dieselbe Instanz (ihr Gedächtnis trägt die
   // Einmal-Garantie einer freigegebenen Operation, T74.6/ADR-0019).

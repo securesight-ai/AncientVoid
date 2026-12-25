@@ -60,6 +60,10 @@ export function showInChat(event: SessionEvent): boolean {
     payload.kind === "provider.error" ||
     payload.kind === "access.needed" ||
     payload.kind === "access.secret_seen" ||
+    // EPIC-P124: die Karte eines Zugangsvorschlags, ihr Hinweis und ihr Ergebnis stehen offen (sonst läge die Karte nur im Verlauf).
+    payload.kind === "access.proposal" ||
+    payload.kind === "access.proposal.open" ||
+    payload.kind === "access.proposal.result" ||
     payload.kind === "cursor.usage_limit" ||
     payload.kind === "acp.queued" ||
     (payload.kind === "session.steer" && payload.ok === false) ||

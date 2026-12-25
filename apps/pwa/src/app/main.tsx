@@ -1,3 +1,4 @@
+import { AccessProposalDialog } from "../features/access/presentation/AccessProposalDialog.tsx";
 import { SecretHoldDialog } from "../features/access/presentation/SecretHoldDialog.tsx";
 import { wirePwaFrame } from "./wire-frame.ts";
 import { useWideStabil } from "./use-wide-stabil.ts";
@@ -144,6 +145,7 @@ function Main() {
       <ClipboardShelf />
       <CheatSheet />
       <SecretHoldDialog />
+      <AccessProposalDialog />
       {wide && (
         <RestoreBar
           ws={ws}

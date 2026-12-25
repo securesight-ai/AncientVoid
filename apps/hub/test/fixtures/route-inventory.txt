@@ -24,6 +24,7 @@ DELETE /api/tokens/:label
 GET /*
 GET /api/access
 GET /api/access/inventory
+GET /api/access/proposals
 GET /api/adapters
 GET /api/adapters/:id/models
 GET /api/adapters/:id/usage
@@ -193,6 +194,7 @@ GET /api/workspace/preview
 HEAD /*
 HEAD /api/access
 HEAD /api/access/inventory
+HEAD /api/access/proposals
 HEAD /api/adapters
 HEAD /api/adapters/:id/models
 HEAD /api/adapters/:id/usage
@@ -367,6 +369,8 @@ PATCH /api/sessions/:id/queue/:queueId
 PATCH /api/sessions/:id/reviews/:noteId
 PATCH /api/sessions/:id/workspace/services/:serviceId/proxy
 PATCH /api/sessions/:id/workspace/services/:serviceId/proxy/*
+POST /api/access/proposals
+POST /api/access/proposals/:id/reject
 POST /api/access/scan
 POST /api/adapters/:id/provider
 POST /api/approvals/:id/decide

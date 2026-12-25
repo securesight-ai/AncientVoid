@@ -79,7 +79,11 @@ export function registerFeatureRoutes(app: FastifyInstance, deps: LiveDeps, w: A
   wireAiMetrics({ sampler: deps.aimetrics, mergePeers: deps.aimetricsMergePeers ?? false, peers: fleet.api, selfLabel: deps.hostLabel ?? hostId }).registerRoutes(app);
   wireReleaseNotes({ sessions: deps.session, projectRoots }).registerRoutes(app);
   wireGraph().registerRoutes(app, { deps: { ...(deps.dataDir ? { dataDir: deps.dataDir } : {}), trust: routeDeps.trust, diagnostics: routeDeps.diagnostics }, projectRoots, sessions });
-  wireAccess({ file: deps.access, watch: deps.accessWatch }).registerRoutes(app);
+  wireAccess({
+    file: deps.access, watch: deps.accessWatch,
+    proposals: deps.accessProposals ?? null,
+    sessionExists: (id) => sessions.get(id) !== undefined,
+  }).registerRoutes(app);
   if (deps.vault) {
     deps.vault.registerRoutes(app, {
       callerLabel(req) {

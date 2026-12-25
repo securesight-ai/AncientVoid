@@ -4,7 +4,9 @@ import { resolveNotificationTitle, t } from "../../../shared/i18n/index.ts";
 import { fmtDateTime } from "../../../shared/i18n/format.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { useAccessFrame } from "../application/frame-context.ts";
+import { useAccessEntry } from "../application/use-access-entry.ts";
 import { useAccessData } from "../application/use-access-data.ts";
+import { outcomeOf, type ProposalOutcome } from "../domain/proposal-outcome.ts";
 import { useCopyPath } from "../application/use-copy-path.ts";
 import { SettingsSection } from "./settings-ui.tsx";
 import { tAccess, type AccessI18nKey } from "../i18n.ts";
@@ -28,6 +30,14 @@ const KIND: Record<AccessFinding["kind"], AccessI18nKey> = {
   auth_file: "access.kind_auth_file",
 };
 
+/** The state of a decided proposal in the list of the settings. */
+function stateLabel(outcome: ProposalOutcome): string {
+  if (outcome.kind === "rejected") return tAccess("access.state_rejected");
+  if (outcome.kind === "stored" && outcome.probe?.ok === true) return tAccess("access.state_stored_ok");
+  if (outcome.kind === "stored" && outcome.probe !== null) return tAccess("access.state_stored_failed");
+  return tAccess("access.state_stored_probing");
+}
+
 /** What the active stage protects against, in one sentence. */
 function limit(state: AccessState | null): string {
   if (!state?.broker) return tAccess("access.limit_stage1");
@@ -41,6 +51,7 @@ function limit(state: AccessState | null): string {
 export function AccessSettings() {
   const accessFrame = useAccessFrame();
   const { file, inventory, notices, busy, scan } = useAccessData();
+  const { entry, proposals } = useAccessEntry();
   const { copied, copy } = useCopyPath();
   const anchor = useRef<HTMLDivElement>(null);
 
@@ -62,6 +73,8 @@ export function AccessSettings() {
   const first = findings.filter((f, index) => f.warnings.length > 0 || index < SHOWN);
   const rest = findings.slice(first.length);
   const stale = file.cachedAt ?? inventory.cachedAt;
+  const openProposals = (proposals ?? []).filter((proposal) => proposal.state === "open");
+  const decidedProposals = (proposals ?? []).filter((proposal) => proposal.state !== "open").slice(0, 5);
 
   const finding = (f: AccessFinding) => (
     <li key={`${f.kind}:${f.path}`} class="access-finding">
@@ -135,6 +148,73 @@ export function AccessSettings() {
                 <code class="access-path">{broker.filePath}</code>
               </div>
             )}
+            <div class="access-block" data-testid="access-entry">
+              <span class="setting-title">{tAccess("access.proposal_title")}</span>
+              {entry.kind === "ready" && (
+                <>
+                  <span class="dim setting-hint">{tAccess("access.new_hint")}</span>
+                  <Button variant="primary" onClick={() => accessFrame.proposalDialog.open({ blank: true })}>
+                    {tAccess("access.proposal_open_form")}
+                  </Button>
+                </>
+              )}
+              {entry.kind === "missing" && (
+                <>
+                  <span class="push-status warn access-wrap">{tAccess("access.entry_missing")}</span>
+                  <code class="access-path">{tAccess("access.entry_missing_command")}</code>
+                  <span class="dim setting-hint">{tAccess("access.entry_editor_way")}</span>
+                </>
+              )}
+              {entry.kind === "silent" && (
+                <>
+                  <span class="push-status warn access-wrap">{tAccess("access.entry_silent", { origin: entry.origin })}</span>
+                  <code class="access-path">{tAccess("access.entry_silent_command")}</code>
+                  <span class="dim setting-hint">{tAccess("access.entry_editor_way")}</span>
+                </>
+              )}
+              {entry.kind === "unknown" && <span class="dim">{tAccess("access.entry_unknown")}</span>}
+              {openProposals.length > 0 && (
+                <>
+                  <span class="setting-title">{tAccess("access.open_proposals")}</span>
+                  <ul class="access-findings" data-testid="access-proposals-open">
+                    {openProposals.map((proposal) => (
+                      <li key={proposal.id} class="access-finding">
+                        <span class="access-kind">{`${proposal.name} → ${proposal.target}`}</span>
+                        <div class="access-proposal-actions">
+                          <span class="dim setting-hint">{tAccess("access.open_proposal_line", { repeats: proposal.repeats })}</span>
+                          <Button size="sm" onClick={() => accessFrame.proposalDialog.open({ proposalId: proposal.id })}>
+                            {tAccess("access.show")}
+                          </Button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+              {decidedProposals.length > 0 && (
+                <>
+                  <span class="setting-title">{tAccess("access.decided_proposals")}</span>
+                  <ul class="access-findings" data-testid="access-proposals-decided">
+                    {decidedProposals.map((proposal) => {
+                      const outcome = outcomeOf(proposal);
+                      // Only a failed probe is a warning; rejected and stored are plain outcomes.
+                      const failed = outcome.kind === "stored" && outcome.probe !== null && outcome.probe.ok !== true;
+                      return (
+                        <li key={proposal.id} class="access-finding">
+                          <span class="access-kind">{`${proposal.name} → ${proposal.target}`}</span>
+                          <div class="access-proposal-actions">
+                            <span class={failed ? "access-warning" : "dim setting-hint"}>{stateLabel(outcome)}</span>
+                            <Button size="sm" onClick={() => accessFrame.proposalDialog.open({ proposalId: proposal.id })}>
+                              {tAccess("access.show")}
+                            </Button>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
+              )}
+            </div>
             <div class="access-block">
               <span class="setting-title">{tAccess("access.names")}</span>
               {state.names.length === 0 ? (

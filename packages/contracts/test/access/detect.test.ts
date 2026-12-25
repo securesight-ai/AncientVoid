@@ -101,3 +101,40 @@ describe("SecretGuard.holds (EPIC-P97 T97.3, AC-P97-3)", () => {
     expect(stored.holds("elsternest")).toEqual([]);
   });
 });
+
+describe("detectAccessNeeds: Ziel und Pfadanfang eines scheiternden API-Aufrufs (EPIC-P124 T124.4, AC-P124-1)", () => {
+  const api = (text: string) => detectAccessNeeds(text).find((need) => need.access === "api");
+
+  it("nennt Ziel und ersten Pfadabschnitt, wenn die scheiternde Zeile die HTTPS-Adresse trägt", () => {
+    expect(api("requests.exceptions.HTTPError: 401 Unauthorized for url: https://api.github.com/repos/o/r/pulls?state=open")).toMatchObject({ name: "API_KEY", target: "https://api.github.com", path: "/repos" });
+    expect(api("HTTP/2 401\ncalled https://gitlab.example.org:8443/api/v4/projects")).toMatchObject({ target: "https://gitlab.example.org:8443", path: "/api" });
+    expect(api('{"error":{"type":"authentication_error"}}\ncalled https://api.openai.com')).toMatchObject({ target: "https://api.openai.com", path: "/" });
+  });
+
+  it("ohne Adresse in der Zeile: das einzige HTTPS-Ziel des Textes; mehrere oder keins: keins", () => {
+    expect(api("curl -H 'Authorization: Bearer $TOKEN' https://api.deepseek.com/v1/models\ncurl: (22) The requested URL returned error: 401 Unauthorized")).toMatchObject({ target: "https://api.deepseek.com", path: "/v1" });
+    expect(api("see https://a.example/x and https://b.example/y\ncurl: (22) The requested URL returned error: 401 Unauthorized")).toMatchObject({ name: "API_KEY" });
+    expect(api("see https://a.example/x and https://b.example/y\ncurl: (22) The requested URL returned error: 401 Unauthorized")).not.toHaveProperty("target");
+    expect(api("curl: (22) The requested URL returned error: 401 Unauthorized")).not.toHaveProperty("target");
+  });
+
+  it("nur HTTPS: eine klare Adresse im Netz oder auf diesem Rechner wird kein Ziel", () => {
+    for (const text of [
+      "401 Unauthorized for url: http://api.github.com/repos/o/r",
+      "401 Unauthorized for url: http://127.0.0.1:8191/v1/models",
+      "fetch http://192.168.1.5:8080/api\nHTTP/1.1 401 Unauthorized",
+    ]) {
+      expect(api(text), text).not.toHaveProperty("target");
+    }
+  });
+
+  it("andere Arten der Zugangslücke tragen kein Ziel — sudo, ssh und Datenbank bleiben beim Namen", () => {
+    for (const text of [
+      "sudo: a password is required (see https://help.example.org/sudo)",
+      "git@github.com: Permission denied (publickey). https://docs.github.com/auth",
+      "FATAL: password authentication failed for user \"leser\" (https://db.example.org)",
+    ]) {
+      for (const need of detectAccessNeeds(text)) expect(need, text).not.toHaveProperty("target");
+    }
+  });
+});

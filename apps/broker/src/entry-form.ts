@@ -79,7 +79,7 @@ export async function handleEntry(req: IncomingMessage, res: ServerResponse, ori
         return reply(400, `<p role="alert">${escape(err.message)}</p><h2>Zugang anlegen</h2>${form()}`, fillScript(JSON.stringify(shown).replace(/</g, "\\u003c")));
       }
       // The window in the PWA learns that the access exists; it then asks the hub for the probe.
-      return reply(201, `<p>Zugang „${escape(shown.name)}“ ist angelegt.</p>`, told({ source: "av-entry", type: "access.stored", name: shown.name }, origin.hub.origin));
+      return reply(201, `<p>Zugang „${escape(shown.name)}“ ist angelegt. Du kannst das Fenster schließen.</p>`, told({ source: "av-entry", type: "access.stored", name: shown.name }, origin.hub.origin));
     }
     try {
       await enroll(origin.dir, fillName, fields.get("value") ?? "");
@@ -87,7 +87,7 @@ export async function handleEntry(req: IncomingMessage, res: ServerResponse, ori
       if (!(err instanceof EntryError)) throw err;
       return reply(400, `<p role="alert">${escape(err.message)}</p>`);
     }
-    return reply(201, "<p>Gespeichert. Du kannst im Chat fortfahren.</p>", told({ source: "av-entry", type: "access.stored", name: fillName }, origin.hub.origin));
+    return reply(201, "<p>Gespeichert. Du kannst das Fenster schließen.</p>", told({ source: "av-entry", type: "access.stored", name: fillName }, origin.hub.origin));
   } catch (err) {
     // Named in the journal; no message on this path carries a value.
     console.error(`entry: ${err instanceof Error ? err.message : String(err)}`);
@@ -110,9 +110,10 @@ function form(): string {
     "<button>Zugang anlegen</button></form>";
 }
 
-/** Tells the embedding PWA window what happened; the hub origin comes from the configuration, never from the request. */
+/** Tells the PWA window that opened this page what happened; the hub origin comes from the configuration, never from the request. */
 function told(message: object, hub: string): string {
-  return `parent.postMessage(${JSON.stringify(message).replace(/</g, "\\u003c")}, ${JSON.stringify(hub)});`;
+  const send = `w.postMessage(${JSON.stringify(message).replace(/</g, "\\u003c")}, ${JSON.stringify(hub)})`;
+  return `(function () { var w = window.opener && window.opener !== window ? window.opener : window.parent !== window ? window.parent : null; if (w) ${send}; })();`;
 }
 
 /** `FRAGMENT`: the proposal sits in `#p=<base64url of JSON>`. Otherwise: the JSON itself, already quoted. */

@@ -207,6 +207,181 @@
       "en": "Mode {mode}: readable by others"
     },
     {
+      "key": "access.decided_proposals",
+      "de": "Kürzlich entschieden",
+      "en": "Decided recently"
+    },
+    {
+      "key": "access.entry_editor_way",
+      "de": "Bis dahin: Wert mit sudo av-zugang-edit secrets, Verwendung mit sudo av-zugang-edit rules.",
+      "en": "Until then: value with sudo av-zugang-edit secrets, use with sudo av-zugang-edit rules."
+    },
+    {
+      "key": "access.entry_missing",
+      "de": "Die Eingabe-Origin ist nicht eingerichtet. Ohne sie bleibt das Eintragen am Rechner.",
+      "en": "The entry origin is not set up. Without it, entering stays on the machine."
+    },
+    {
+      "key": "access.entry_missing_command",
+      "de": "Ein Befehl richtet sie ein: sudo …/apps/broker/install/install.sh --user <Konto> --entry <host:port> --hub <Adresse der PWA>",
+      "en": "One command sets it up: sudo …/apps/broker/install/install.sh --user <account> --entry <host:port> --hub <address of the PWA>"
+    },
+    {
+      "key": "access.entry_silent",
+      "de": "Die Eingabe-Origin ist eingerichtet, antwortet aber nicht: {origin}",
+      "en": "The entry origin is set up but does not answer: {origin}"
+    },
+    {
+      "key": "access.entry_silent_command",
+      "de": "Prüfe am Rechner: systemctl status ancientvoid-enrollment.service",
+      "en": "Check on the machine: systemctl status ancientvoid-enrollment.service"
+    },
+    {
+      "key": "access.entry_unknown",
+      "de": "Der Hub hat noch nicht geantwortet.",
+      "en": "The hub has not answered yet."
+    },
+    {
+      "key": "access.new_hint",
+      "de": "Einen neuen API-Zugang legst du im Chat an: Eine Session zeigt eine Karte, ein Tipp öffnet das Formular.",
+      "en": "You add a new API access in the chat: a session shows a card, one tap opens the form."
+    },
+    {
+      "key": "access.open_proposal_line",
+      "de": "{repeats}-mal gemeldet",
+      "en": "reported {repeats} times"
+    },
+    {
+      "key": "access.open_proposals",
+      "de": "Offene Vorschläge",
+      "en": "Open proposals"
+    },
+    {
+      "key": "access.proposal_blank_hint",
+      "de": "Ohne Vorschlag: Das Formular öffnet leer. Ziel und Pfade trägst du dort ein.",
+      "en": "Without a proposal: the form opens empty. You enter target and paths there."
+    },
+    {
+      "key": "access.proposal_blocked",
+      "de": "Der Browser hat das Fenster blockiert. Erlaube dieser App Popups und öffne es erneut.",
+      "en": "The browser blocked the window. Allow popups for this app and open it again."
+    },
+    {
+      "key": "access.proposal_check_hint",
+      "de": "Prüfe Ziel und Pfade, bevor du das Formular öffnest: Der Schlüssel geht nur an dieses Ziel.",
+      "en": "Check target and paths before you open the form: the key goes to this target only."
+    },
+    {
+      "key": "access.proposal_closed",
+      "de": "Das Fenster wurde geschlossen, ohne dass etwas angelegt wurde.",
+      "en": "The window was closed without anything being added."
+    },
+    {
+      "key": "access.proposal_header",
+      "de": "Kopfzeile",
+      "en": "Header"
+    },
+    {
+      "key": "access.proposal_name",
+      "de": "Name",
+      "en": "Name"
+    },
+    {
+      "key": "access.proposal_not_found",
+      "de": "Der Hub kennt diesen Vorschlag nicht mehr.",
+      "en": "The hub no longer knows this proposal."
+    },
+    {
+      "key": "access.proposal_open_again",
+      "de": "Formular erneut öffnen",
+      "en": "Open the form again"
+    },
+    {
+      "key": "access.proposal_open_form",
+      "de": "Formular öffnen",
+      "en": "Open the form"
+    },
+    {
+      "key": "access.proposal_paths",
+      "de": "Pfade",
+      "en": "Paths"
+    },
+    {
+      "key": "access.proposal_reason",
+      "de": "Grund",
+      "en": "Reason"
+    },
+    {
+      "key": "access.proposal_reject",
+      "de": "Ablehnen",
+      "en": "Reject"
+    },
+    {
+      "key": "access.proposal_rejected",
+      "de": "Abgelehnt: {name} → {target}",
+      "en": "Rejected: {name} → {target}"
+    },
+    {
+      "key": "access.proposal_stored",
+      "de": "Zugang {name} ist angelegt. Die Probe bestand ({detail}).",
+      "en": "Access {name} is added. The probe passed ({detail})."
+    },
+    {
+      "key": "access.proposal_stored_failed",
+      "de": "Zugang {name} ist angelegt, aber die Probe scheiterte: {detail}",
+      "en": "Access {name} is added, but the probe failed: {detail}"
+    },
+    {
+      "key": "access.proposal_stored_probing",
+      "de": "Gespeichert. Die Probe läuft.",
+      "en": "Stored. The probe is running."
+    },
+    {
+      "key": "access.proposal_target",
+      "de": "Ziel",
+      "en": "Target"
+    },
+    {
+      "key": "access.proposal_title",
+      "de": "Zugang anlegen",
+      "en": "Add access"
+    },
+    {
+      "key": "access.proposal_unseen",
+      "de": "Gespeichert, aber der Hub hat es noch nicht gesehen. Prüfe später unter Zugänge.",
+      "en": "Stored, but the hub has not seen it yet. Check under accesses later."
+    },
+    {
+      "key": "access.proposal_waiting",
+      "de": "Das Formular ist im eigenen Fenster geöffnet. Prüfe dort Ziel und Pfade und füge den Schlüssel ein. Das Ergebnis der Probe erscheint hier.",
+      "en": "The form is open in its own window. Check target and paths there and paste the key. The result of the probe shows up here."
+    },
+    {
+      "key": "access.show",
+      "de": "Anzeigen",
+      "en": "Show"
+    },
+    {
+      "key": "access.state_rejected",
+      "de": "abgelehnt",
+      "en": "rejected"
+    },
+    {
+      "key": "access.state_stored_failed",
+      "de": "angelegt, Probe scheiterte",
+      "en": "added, probe failed"
+    },
+    {
+      "key": "access.state_stored_ok",
+      "de": "angelegt, Probe bestanden",
+      "en": "added, probe passed"
+    },
+    {
+      "key": "access.state_stored_probing",
+      "de": "angelegt, Probe läuft",
+      "en": "added, probe running"
+    },
+    {
       "key": "apps.add",
       "de": "Hinzufügen",
       "en": "Add"
@@ -8674,6 +8849,56 @@
       "en": "Ask for instructions"
     },
     {
+      "key": "session.access_proposal_decided",
+      "de": "Schon entschieden.",
+      "en": "Already decided."
+    },
+    {
+      "key": "session.access_proposal_header",
+      "de": "Kopfzeile",
+      "en": "Header"
+    },
+    {
+      "key": "session.access_proposal_lead",
+      "de": "Die Sitzung schlägt diesen Zugang vor: {name}",
+      "en": "This session proposes this access: {name}"
+    },
+    {
+      "key": "session.access_proposal_no_port",
+      "de": "Das Fenster ist in dieser App nicht eingerichtet.",
+      "en": "The window is not set up in this app."
+    },
+    {
+      "key": "session.access_proposal_paths",
+      "de": "Pfade",
+      "en": "Paths"
+    },
+    {
+      "key": "session.access_proposal_reason",
+      "de": "Grund",
+      "en": "Reason"
+    },
+    {
+      "key": "session.access_proposal_reject",
+      "de": "Ablehnen",
+      "en": "Reject"
+    },
+    {
+      "key": "session.access_proposal_reject_confirm",
+      "de": "Wirklich ablehnen?",
+      "en": "Really reject?"
+    },
+    {
+      "key": "session.access_proposal_target",
+      "de": "Ziel",
+      "en": "Target"
+    },
+    {
+      "key": "session.access_proposal_title",
+      "de": "Zugang anlegen",
+      "en": "Add access"
+    },
+    {
       "key": "session.access_ask_prompt",
       "de": "Der Zugang {name} in {path} fehlt, gebraucht für: {purpose}. Erklär mir in kurzen Schritten, was ich tun soll: woher ich den Wert bekomme, wie ich ihn dort eintrage und wie wir prüfen, dass er ankommt. Frag mich nie nach dem Wert selbst.",
       "en": "The access {name} in {path} is missing, used for: {purpose}. Explain in a few steps what I should do: where to get the value, how to enter it there, and how we check that it arrives. Never ask me for the value itself."
@@ -8692,11 +8917,6 @@
       "key": "session.access_enter",
       "de": "Trage {name} von Hand in diese Datei ein:",
       "en": "Enter {name} into this file by hand:"
-    },
-    {
-      "key": "session.access_entry",
-      "de": "Zugang sicher hinterlegen",
-      "en": "Save credential securely"
     },
     {
       "key": "session.access_failed",

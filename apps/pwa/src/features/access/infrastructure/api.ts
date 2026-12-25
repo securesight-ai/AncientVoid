@@ -1,8 +1,11 @@
 import {
   accessInventoryPath,
   accessPath,
+  accessProposalRejectPath,
+  accessProposalsPath,
   accessScanPath,
   type AccessInventory,
+  type AccessProposalRecord,
   type AccessState,
 } from "@ancientvoid/contracts";
 import type { Http } from "../../../shared/session/http.ts";
@@ -14,6 +17,8 @@ export function createAccessHttpClient({ api, apiResponse, stamped }: Http): Acc
     accessState: () => stamped<AccessState>(accessPath),
     accessInventory: () => stamped<AccessInventory>(accessInventoryPath),
     accessScan: () => api<AccessInventory>(accessScanPath, { method: "POST", body: "{}" }),
+    accessProposals: () => stamped<AccessProposalRecord[]>(accessProposalsPath),
+    rejectProposal: (id) => api<AccessProposalRecord>(accessProposalRejectPath(id), { method: "POST", body: "{}" }),
     notifications: async (after = 0) => {
       const res = await apiResponse(`/api/notifications?after=${after}&limit=200`);
       return {

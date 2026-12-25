@@ -9,7 +9,13 @@ export interface AccessNeed {
   access: AccessKind;
   /** Suggested entry name in the secrets file. */
   name: string;
+  /** EPIC-P124 (AC-P124-1): where the failing API call went — HTTPS only. Absent when the text names none. */
+  target?: string;
+  /** Start of the path that failed: its first segment. */
+  path?: string;
 }
+
+const HTTPS_URL = /https:\/\/[A-Za-z0-9.-]+(?::\d+)?(?:\/[^\s"'<>\\#?]*)?/g;
 
 const MAX_SCAN = 100_000;
 const VAR = String.raw`(?<id>[A-Z][A-Z0-9_]{0,60}(?:API_KEY|API_TOKEN|TOKEN|SECRET|PASSWORD|PASSWD))`;
@@ -57,7 +63,26 @@ export function detectAccessNeeds(text: string): AccessNeed[] {
     const match = rule.pattern.exec(scanned);
     if (!match) continue;
     const id = match.groups?.id ?? match.groups?.id2 ?? match.groups?.id3;
-    found.set(rule.access, { access: rule.access, name: rule.name(id) });
+    const where = rule.access === "api" ? failingTarget(scanned, match.index) : undefined;
+    found.set(rule.access, { access: rule.access, name: rule.name(id), ...(where ? { target: where.target, path: where.path } : {}) });
   }
   return [...found.values()];
+}
+
+/**
+ * EPIC-P124 T124.4: the HTTPS address a failing API call names. First the line that failed, otherwise
+ * the only HTTPS origin in the text. Several candidates without a line that names one: no guess — the
+ * person would have to check a target nobody asked for.
+ */
+function failingTarget(text: string, at: number): { target: string; path: string } | undefined {
+  const end = text.indexOf("\n", at);
+  const line = text.slice(text.lastIndexOf("\n", at - 1) + 1, end < 0 ? undefined : end);
+  let urls = [...line.matchAll(HTTPS_URL)].map((match) => match[0]);
+  if (urls.length === 0) {
+    urls = [...text.matchAll(HTTPS_URL)].map((match) => match[0]);
+    if (new Set(urls.map((url) => new URL(url).origin)).size !== 1) return undefined;
+  }
+  const url = new URL(urls[0]!);
+  const segment = url.pathname.split("/")[1];
+  return { target: url.origin, path: segment ? `/${segment}` : "/" };
 }

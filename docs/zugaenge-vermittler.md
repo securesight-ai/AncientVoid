@@ -273,7 +273,7 @@ Prüfen, ohne `sudo`: `verify.sh` meldet „Eingabe-Origin antwortet“, und
 `av-zugang list` nennt die Origin. Steht dort „antwortet nicht“, läuft der
 Dienst nicht: `systemctl status ancientvoid-enrollment.service`.
 
-Die PWA mit `VITE_AV_ENTRY_ORIGIN` gleich der Eingabe-Origin bauen.
+Die PWA liest die Eingabe-Origin vom Hub; ein Neubau ist dafür nicht nötig.
 
 ### Gerät verloren
 

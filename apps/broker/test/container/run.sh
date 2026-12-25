@@ -123,7 +123,6 @@ done
 [ ! -e "$CONF/entry" ] && [ ! -e "$CONF/entry.conf" ] && [ ! -d "$CONF/mobile" ] || fail "a refused setup left traces"
 setup > /tmp/entry-setup.out
 grep -q "entry: Eingabe-Origin eingerichtet: https://localhost:8443" /tmp/entry-setup.out || fail "setup said: $(cat /tmp/entry-setup.out)"
-grep -q "VITE_AV_ENTRY_ORIGIN=https://localhost:8443" /tmp/entry-setup.out || fail "the build step for the PWA is not named: $(cat /tmp/entry-setup.out)"
 # Only root holds the CA key and the device's certificate; the broker's account reads what its service needs.
 for file in "ca.key root root 600" "device.p12 root root 600" "device.pass root root 600" "ca.pem root av-broker 640" "server.key root av-broker 640" "server.pem root av-broker 640"; do
   set -- $file

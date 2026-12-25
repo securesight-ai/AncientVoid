@@ -60,6 +60,10 @@ export type AccessProposal = z.infer<typeof AccessProposal>;
 export const AccessProposalState = z.enum(["open", "stored", "rejected"]);
 export type AccessProposalState = z.infer<typeof AccessProposalState>;
 
+/** Was `av-zugang check NAME` fand: `ok` null heißt, die Regel hat keinen Pfad für die Probe. */
+export const AccessProposalProbe = z.object({ ok: z.boolean().nullable(), detail: z.string().max(200) }).strict();
+export type AccessProposalProbe = z.infer<typeof AccessProposalProbe>;
+
 /** Der Vorschlag, wie der Hub ihn führt: Zustand übersteht einen Neustart (K7). */
 export const AccessProposalRecord = AccessProposal.extend({
   state: AccessProposalState,
@@ -68,8 +72,89 @@ export const AccessProposalRecord = AccessProposal.extend({
   updatedAt: z.string().min(1),
   /** Warum Ablage oder Probe scheiterten; nie ein Wert. */
   detail: z.string().max(300).nullable(),
+  /** Die Sessions, die ihn gemeldet haben: dort landet das Ergebnis (AC-P124-9). */
+  sessions: z.array(z.string().min(1)).min(1),
+  /** Ergebnis der Probe nach der Ablage; null, solange nicht geprüft ist. */
+  probe: AccessProposalProbe.nullable(),
 }).strict();
 export type AccessProposalRecord = z.infer<typeof AccessProposalRecord>;
+
+/**
+ * Was ein Agent vorschlägt (`hubctl zugang vorschlagen`): Name, Ziel, Pfade und Grund muss er nennen,
+ * den Rest füllt `ACCESS_PROPOSAL_DEFAULTS` auf. Kennung, Herkunft und Zeitpunkt setzt der Hub.
+ */
+export const AccessProposalInput = z
+  .object({
+    name: AccessProposal.shape.name,
+    target,
+    paths: AccessProposal.shape.paths,
+    reason: AccessProposal.shape.reason,
+    secret: z.string().regex(SECRET_NAME).optional(),
+    header: AccessProposal.shape.header.optional(),
+    template: AccessProposal.shape.template.optional(),
+    check: pathStart.optional(),
+  })
+  .strict();
+export type AccessProposalInput = z.infer<typeof AccessProposalInput>;
+
+/** `POST /api/access/proposals`: was ein Agent für eine Session vorschlägt. */
+export const AccessProposalCreate = z.object({ sessionId: z.string().min(1), proposal: AccessProposalInput }).strict();
+export type AccessProposalCreate = z.infer<typeof AccessProposalCreate>;
+
+/** Die Antwort: der Datensatz, wie der Hub ihn führt. `created` false — derselbe Name mit demselben Ziel war schon da. */
+export const AccessProposalCreateResult = z.object({ ok: z.literal(true), created: z.boolean(), record: AccessProposalRecord }).strict();
+export type AccessProposalCreateResult = z.infer<typeof AccessProposalCreateResult>;
+
+/** Der Standard eines Vorschlags: Kopfzeile und Schablone wie bei den meisten APIs, Probe auf dem ersten Pfad. */
+export const ACCESS_PROPOSAL_DEFAULTS = {
+  header: "authorization",
+  template: "Bearer {secret}",
+  /** Name des Werts aus dem Namen der Regel: `github-api` → `GITHUB_API_TOKEN`. */
+  secret: (name: string): string => `${name.toUpperCase().replaceAll("-", "_")}_TOKEN`,
+  check: (paths: readonly string[]): string => paths[0] ?? "/",
+} as const;
+
+export const ACCESS_PROPOSAL_RESULT_EVENT = "access.proposal.result";
+
+/**
+ * Das Ergebnis eines Vorschlags an die Session: `system`-Ereignis mit `payload.kind === "access.proposal.result"`.
+ * Erst es beendet die Karte (Regel 8); wie die Karte führt es keinen Wert.
+ */
+export const AccessProposalResult = z
+  .object({
+    kind: z.literal(ACCESS_PROPOSAL_RESULT_EVENT),
+    proposalId: z.uuid(),
+    name: AccessProposal.shape.name,
+    state: z.enum(["stored", "rejected"]),
+    probe: AccessProposalProbe.nullable(),
+  })
+  .strict();
+export type AccessProposalResult = z.infer<typeof AccessProposalResult>;
+
+export const AccessProposalResultEvent = z.object({
+  type: z.literal("system"),
+  summary: z.string().min(1).max(200),
+  payload: AccessProposalResult,
+});
+export type AccessProposalResultEvent = z.infer<typeof AccessProposalResultEvent>;
+
+export const ACCESS_PROPOSAL_OPEN_EVENT = "access.proposal.open";
+
+/**
+ * Die Meldung an eine Session, die einen Zugang meldet, für den die Karte schon da ist (AC-P124-9):
+ * `system`-Ereignis mit `payload.kind === "access.proposal.open"`. Es trägt die Kennung des Vorschlags —
+ * die Meldung führt zur selben Karte — und nie einen Wert.
+ */
+export const AccessProposalRepeat = z
+  .object({
+    kind: z.literal(ACCESS_PROPOSAL_OPEN_EVENT),
+    proposalId: z.uuid(),
+    name: AccessProposal.shape.name,
+    target,
+    repeats: AccessProposalRecord.shape.repeats,
+  })
+  .strict();
+export type AccessProposalRepeat = z.infer<typeof AccessProposalRepeat>;
 
 /**
  * Die Karte an die Session: ein `system`-Ereignis mit `payload.kind === "access.proposal"` und genau

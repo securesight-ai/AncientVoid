@@ -84,6 +84,7 @@ import {
 } from "./windows/windows.ts";
 import { openWorkspaceContent } from "./workspace/open-content.ts";
 import { wireAccessFeature } from "./wire-access.ts";
+import { createProposalCardPort } from "../features/access/index.ts";
 import type { OpenContentRef } from "../features/session/application/frame.ts";
 import type { WorkspaceContent } from "./workspace/content.ts";
 import { tApp } from "./i18n.ts";
@@ -208,6 +209,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     subscribeHubStatus: hub.subscribeHubStatus,
   }));
 
+  const access = use(wireAccessFeature({ copyPath: opts.accessCopyPath }));
   const session = use(createSessionFeature({
     openContent,
     openPopout: popout,
@@ -238,6 +240,8 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     forge: { ForgePanel: (props) => h(forge.ForgePanel, props) },
     search: { SearchPane: (props) => h(search.SearchPane, props) },
     ...wireSessionKits(use),
+    // EPIC-P124 T124.5: die Karte im Chat öffnet den Zugang-Dialog des Features `access` und lehnt über ihn ab.
+    accessProposals: createProposalCardPort(access.frame.proposalDialog, access.frame.api),
     approvals: {
       ApprovalCard: (props) =>
         h(approvals.ApprovalCard, {
@@ -277,7 +281,6 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
   use(createFleetFeature({ api: createFleetHttpClient(appHttp) }));
   use(createPentestFeature({ api: createPentestHttpClient(appHttp) }));
   use(createTeamFeature({ api: createTeamHttpClient(appHttp) }));
-  use(wireAccessFeature({ copyPath: opts.accessCopyPath }));
   use(createDesktopFeature({ api: createDesktopHttpClient(appHttp) }));
   const vcs = use(createVcsFeature({
     api: createVcsHttpClient(appHttp),
