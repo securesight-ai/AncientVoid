@@ -14,7 +14,11 @@ export function wireAccessFeature(opts: {
   return createAccessFeature({
     api: createAccessHttpClient(appHttp),
     copy: { copyPath: opts.copyPath },
-    shell: { sessionHash },
+    shell: {
+      sessionHash,
+      // EPIC-P124 T124.5: die Eingabe-Origin im eigenen Fenster — ein eigenes Fenster, damit der Browser das Geräte-Zertifikat anbietet.
+      openWindow: (url) => window.open(url, "ancientvoid-zugang"),
+    },
     secretHold: { onSecretHold },
   });
 }

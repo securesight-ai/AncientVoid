@@ -1,7 +1,5 @@
 
 
-import { useState } from "preact/hooks";
-
 import { fmtDateTime } from "../../../shared/i18n/format.ts";
 
 import { remoteHost } from "../../../shared/session/host.ts";
@@ -20,12 +18,9 @@ import { tSession } from "../i18n.ts";
 import { useSessionFrame } from "../application/frame-context.ts";
 
 
-const entry = import.meta.env.VITE_AV_ENTRY_ORIGIN as string | undefined;
-
 export function SessionBanners() {
   const sessionFrame = useSessionFrame();
   const { LoopPanel } = sessionFrame.loops;
-  const [showEntry, setShowEntry] = useState(false);
   const v = useViewModel();
   const {
     session, api, events, status, record, refreshRecord, setAutoResumeOnLimit, resumeSession, archiveAndLeave,
@@ -38,14 +33,6 @@ export function SessionBanners() {
   return (
     <>
       <LeadBanner />
-      {entry && activeTab === "chat" && !observerOnly && !remoteHost(session.hostId) &&
-        /^https:\/\/[a-z0-9.-]+(:[0-9]+)?$/.test(entry) && entry !== location.origin && (
-        <details onToggle={event => setShowEntry(event.currentTarget.open)}>
-          <summary>{tSession("session.access_entry")}</summary>
-          {showEntry && <iframe title={tSession("session.access_entry")} src={entry} loading="lazy"
-            referrerPolicy="no-referrer" width="100%" height="210" />}
-        </details>
-      )}
       {factoryLink?.partner && (
         <div>
           {tSession("session.factory_dash")}{" "}

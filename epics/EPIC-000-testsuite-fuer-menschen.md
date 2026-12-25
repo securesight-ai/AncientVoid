@@ -632,3 +632,16 @@ jede Erledigung ist ein Commit mit Verweis auf die Eintrags-ID.
   mit Umlaut und Leerzeichen im Namen tippen — die Notiz muss in Obsidian offen sein. Ohne Obsidian
   oder ohne Zuordnung bleibt die Notiz in AncientVoid offen. Beleg: Datum, Gerät, Browser,
   Excalidraw-Version, Urteil je Gruppe.
+
+### Übernommen aus EPIC-P124 (2026-12-25)
+
+- [ ] **T000.72 — P124 Zugang im Chat anlegen: Zertifikat am Handy, von der Karte bis zur bestandenen Probe.**
+  (Herkunft: [EPIC-P124](EPIC-P124-zugaenge-im-chat-eintragen.md) T124.6, AC-P124-3;
+  Einrichtung: [zugaenge-vermittler.md](../docs/zugaenge-vermittler.md))
+  Am Handy (360 × 800) mit eingerichteter Eingabe-Origin: In einer Session scheitert ein API-Aufruf
+  an einem HTTPS-Ziel, weil der Wert fehlt. Die Karte muss im Chat stehen (Ziel und Pfad in voller
+  Länge), „Zugang anlegen“ öffnet den Dialog, „Formular öffnen“ das Formular im eigenen Fenster —
+  und der Browser fragt nach dem Geräte-Zertifikat. Nur den Schlüssel eintippen und bestätigen: Die
+  Probe meldet den Zielstatus, die Karte verschwindet, das Ergebnis steht im Chat. Dazu klären, ob
+  der Browser die Wahl des Zertifikats auch in einem eingebetteten Rahmen anbietet (offene Frage
+  aus T124.5). Beleg: Datum, Gerät, Browser, Urteil je Schritt.

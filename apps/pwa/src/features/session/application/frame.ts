@@ -302,4 +302,14 @@ export type SessionFrame = {
   codeSearch: CodeSearchBus;
   /** Persönliche Arbeitsnotiz je Session. */
   statusNotes: StatusNotesStore;
+  /** EPIC-P124 T124.5: Vorschlag für einen Zugang — die Karte im Chat. Fenster und Ablehnen bringt die App-Verdrahtung bei (Feature `access`). */
+  accessProposals?: AccessProposalPort | undefined;
+};
+
+/** EPIC-P124 T124.5: was die Karte eines Zugangsvorschlags der App sagt. */
+export type AccessProposalPort = {
+  /** Öffnet den Vorschlag: das Fenster der Eingabe-Origin oder, was die Lage erlaubt. */
+  open(proposalId: string): void;
+  /** Lehnt ab. false: er war nicht mehr offen. */
+  reject(proposalId: string): Promise<boolean>;
 };

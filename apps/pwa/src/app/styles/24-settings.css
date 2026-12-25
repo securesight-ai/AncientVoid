@@ -628,6 +628,17 @@
   font-size: var(--text-sm);
 }
 
+/* EPIC-P124: ein Vorschlag in der Liste — Meldungen und Knopf nebeneinander, mit Luft dazwischen. */
+.access-proposal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.access-proposal-actions .access-warning {
+  margin-right: 0;
+}
+
 /* ADR-0138: Provider-Farben der VCS-Kürzel. */
 .vcs-color-list {
   display: grid;

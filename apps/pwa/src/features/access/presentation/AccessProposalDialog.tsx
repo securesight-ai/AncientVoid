@@ -1,0 +1,98 @@
+import { useEffect, useState } from "preact/hooks";
+import type { AccessProposalTarget } from "../application/ports.ts";
+import { t } from "../../../shared/i18n/index.ts";
+import { Button, Modal } from "../../../shared/ui/index.ts";
+import { useAccessFrame } from "../application/frame-context.ts";
+import { useProposalFlow } from "../application/use-access-entry.ts";
+import { entryWindowUrl } from "../domain/entry-window.ts";
+import { formAllowed } from "../domain/proposal-outcome.ts";
+import { tAccess } from "../i18n.ts";
+import { ProposalFacts } from "./ProposalFacts.tsx";
+
+/**
+ * EPIC-P124 T124.5: the one dialog for a proposal. A card in the chat or the settings open it; it
+ * shows what is proposed, opens the form of the entry origin in its own window, and names the result
+ * of the probe. It never has the value: that goes into the form alone.
+ */
+export function AccessProposalDialog() {
+  const { proposalDialog } = useAccessFrame();
+  const [target, setTarget] = useState<AccessProposalTarget | null>(null);
+  useEffect(() => proposalDialog.subscribe(setTarget), [proposalDialog]);
+  return target === null ? null : <ProposalDialog key={"proposalId" in target ? target.proposalId : "blank"} target={target} />;
+}
+
+function ProposalDialog({ target }: { target: AccessProposalTarget }) {
+  const { proposalDialog } = useAccessFrame();
+  const proposalId = "proposalId" in target ? target.proposalId : null;
+  const flow = useProposalFlow(proposalId);
+  const { entry, record, outcome, phase } = flow;
+  const title = tAccess("access.proposal_title");
+
+  const openForm = (): void => {
+    if (entry.kind !== "ready") return;
+    // Stored: the rule exists, the form would refuse the name. Otherwise the form opens with what is proposed.
+    flow.openForm(entryWindowUrl(entry.origin, outcome.kind === "stored" ? null : record));
+  };
+
+  const status = (): string => {
+    if (phase === "blocked") return tAccess("access.proposal_blocked");
+    if (phase === "opened") return tAccess("access.proposal_waiting");
+    if (phase === "closed") return tAccess("access.proposal_closed");
+    if (phase !== "reported") return "";
+    if (record?.state === "stored" && record.probe?.ok === true) return tAccess("access.proposal_stored", { name: record.name, detail: record.probe.detail });
+    if (record?.state === "stored" && record.probe !== null) return tAccess("access.proposal_stored_failed", { name: record.name, detail: record.probe.detail });
+    if (flow.gaveUp || outcome.kind !== "rejected") return tAccess("access.proposal_unseen");
+    return "";
+  };
+  const said = status();
+
+  return (
+    <Modal open onClose={proposalDialog.close} label={title} title={title} testid="access-proposal-dialog">
+      {entry.kind === "missing" && (
+        <>
+          <p class="ui-modal-text">{tAccess("access.entry_missing")}</p>
+          <p class="dim access-wrap">{tAccess("access.entry_missing_command")}</p>
+          <p class="dim access-wrap">{tAccess("access.entry_editor_way")}</p>
+        </>
+      )}
+      {entry.kind === "silent" && (
+        <>
+          <p class="push-status warn access-wrap">{tAccess("access.entry_silent", { origin: entry.origin })}</p>
+          <p class="dim access-wrap">{tAccess("access.entry_silent_command")}</p>
+          <p class="dim access-wrap">{tAccess("access.entry_editor_way")}</p>
+        </>
+      )}
+      {entry.kind === "unknown" && <p class="dim">{tAccess("access.entry_unknown")}</p>}
+      {record && <ProposalFacts record={record} />}
+      {proposalId !== null && !record && entry.kind !== "unknown" && <p class="push-status warn">{tAccess("access.proposal_not_found")}</p>}
+      {proposalId === null && <p class="ui-modal-text">{tAccess("access.proposal_blank_hint")}</p>}
+      {outcome.kind === "open" && <p class="dim access-wrap">{tAccess("access.proposal_check_hint")}</p>}
+      {outcome.kind === "rejected" && (
+        <p class="ui-modal-text" role="status" data-testid="access-proposal-status">
+          {tAccess("access.proposal_rejected", { name: record?.name ?? "", target: record?.target ?? "" })}
+        </p>
+      )}
+      {said !== "" && (
+        <p class="ui-modal-text" role="status" data-testid="access-proposal-status">
+          {said}
+        </p>
+      )}
+      {flow.failure !== "" && <div class="reply-error">{flow.failure}</div>}
+      <div class="ui-modal-actions">
+        {formAllowed(outcome, entry) && (
+          <Button variant="primary" onClick={openForm}>
+            {phase === "opened" ? tAccess("access.proposal_open_again") : tAccess("access.proposal_open_form")}
+          </Button>
+        )}
+        {outcome.kind === "open" && (
+          <Button variant="danger" disabled={flow.busy} onClick={() => void flow.reject()}>
+            {tAccess("access.proposal_reject")}
+          </Button>
+        )}
+        <Button class="ui-modal-cancel" onClick={proposalDialog.close}>
+          {t("common.close")}
+        </Button>
+      </div>
+    </Modal>
+  );
+}

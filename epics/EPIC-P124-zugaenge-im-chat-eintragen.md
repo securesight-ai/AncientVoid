@@ -1,6 +1,6 @@
 # EPIC-P124 — Zugänge im Chat eintragen: Vorschlag, Bestätigung, Ablage
 
-**Status:** in Umsetzung — T124.1 bis T124.4 umgesetzt (25.12.2026; Planungsentwurf 23.12.2026, Wunsch des Nutzers vom 23.12.2026), T124.5 und T124.6 offen · **Phase:** P124 · **Dauer:** grob 5–7 Entwicklungstage, ohne Messung geschätzt, dazu eine einmalige Einrichtung durch den Menschen · **Tracker:** [#1696](https://github.com/securesight-ai/AncientVoid/issues/1696).
+**Status:** in Umsetzung — T124.1 bis T124.5 umgesetzt (25.12.2026; Planungsentwurf 23.12.2026, Wunsch des Nutzers vom 23.12.2026), T124.6 (Sichtprüfung am Gerät) nach P000 verschoben · **Phase:** P124 · **Dauer:** grob 5–7 Entwicklungstage, ohne Messung geschätzt, dazu eine einmalige Einrichtung durch den Menschen · **Tracker:** [#1696](https://github.com/securesight-ai/AncientVoid/issues/1696).
 **Abhängigkeit:** Gebaut wird auf dem Vermittler aus
 [P97](EPIC-P97-zugaenge-nutzbar-nicht-lesbar.md) (Stufe 2,
 [ADR-0139](../docs/adr/0139-zugangsvermittler.md)): Eingabeformular auf
@@ -80,9 +80,10 @@ Drei Lücken:
 2. **Karte im Chat.** Die Session zeigt den Vorschlag als Karte: Ziel und
    Pfade in voller Länge, Grund, „Zugang anlegen“ und „Ablehnen“. Das Fenster
    öffnet nur ein Klick des Menschen.
-3. **Bestätigung am Gerät.** Das Fenster bettet das Formular der
-   Eingabe-Origin ein und übergibt den Vorschlag im URL-Fragment, nie in
-   einer Anfrage. Das Formular zeigt die Felder vorausgefüllt und änderbar;
+3. **Bestätigung am Gerät.** Die Karte öffnet das Formular der Eingabe-Origin
+   im eigenen Fenster und übergibt den Vorschlag im URL-Fragment, nie in
+   einer Anfrage (ursprünglich als eingebetteter Rahmen geplant, siehe
+   Klärungen T124.5). Das Formular zeigt die Felder vorausgefüllt und änderbar;
    das Feld für den Schlüssel ist leer. Der Mensch prüft, fügt ein und
    bestätigt.
 4. **Ablage und Wirkung.** Der Eingabedienst schreibt Wert und Regel nach
@@ -114,7 +115,7 @@ Drei Lücken:
 4. **Ziel sichtbar.** Das Fenster zeigt Host und Pfade in voller Länge über
    dem Eingabefeld, nicht nur den Namen. Ziel nur HTTPS, außer Loopback auf
    diesem Rechner.
-5. **Wert nur im Formular.** Das Schlüsselfeld steht allein im iframe der
+5. **Wert nur im Formular.** Das Schlüsselfeld steht allein im Fenster der
    Eingabe-Origin. PWA, Hub und Agent sehen den Wert nicht: kein Ereignis,
    kein Log, kein Verlauf.
 6. **Gleiche Prüfungen.** Gerät-Regeln durchlaufen die Funktionen, die auch
@@ -141,13 +142,15 @@ Drei Lücken:
 - **Der Vermittler meldet die Eingabe-Origin.** `av-zugang list` trägt sie mit
   „antwortet“ oder „antwortet nicht“; damit entscheidet T124.4 zwischen dem
   Chat-Weg und dem Editor-Hinweis. Zertifikate liest der Vermittler nicht.
-- **Offen für T124.5, am Gerät zu klären (T124.6):** Ob ein Browser die
-  Auswahl eines Geräte-Zertifikats auch in einem eingebetteten Rahmen anbietet,
-  ist nicht belegt. Chrome fragt nur bei einer Navigation der obersten Ebene
-  sicher nach und merkt sich die Wahl nur bis zum Neustart. T124.5 öffnet das
-  Formular darum in einem eigenen Fenster oder Tab derselben Origin; der
-  Vorschlag bleibt im URL-Fragment, das Ergebnis geht per `postMessage` an das
-  öffnende Fenster. ADR-0166 Punkt 3 wird dort nachgetragen.
+- **Eigenes Fenster statt Rahmen (T124.5).** Ob ein Browser die Auswahl eines
+  Geräte-Zertifikats auch in einem eingebetteten Rahmen anbietet, ist nicht
+  belegt; am Gerät prüft das T124.6. T124.5 öffnet das Formular darum in einem
+  eigenen Fenster derselben Origin; der Vorschlag bleibt im URL-Fragment, die
+  Seite meldet das Speichern per `postMessage` an das öffnende Fenster. Die PWA
+  liest die Eingabe-Origin vom Hub: `VITE_AV_ENTRY_ORIGIN` und der Aufklapper im
+  Chat entfallen, ein Neubau ist dafür nicht nötig
+  ([ADR-0166](../docs/adr/0166-vom-geraet-bestaetigte-regelvorschlaege.md),
+  Ergänzung T124.5).
 - **Der Hub führt die Vorschläge (T124.4).** Ein Vorschlag je Name und Ziel in
   der Tabelle `access_proposals`; die erste Meldung macht die Karte, weitere
   zählen hoch. Beendet wird die Karte nur durch das Ereignis
@@ -163,13 +166,13 @@ Reihenfolge T124.1 → T124.2 → T124.3 → T124.4 → T124.5 → T124.6. Je Au
 ein eigener PR mit Bezug auf #1696. Pfade beziehen sich auf den Planungsstand
 und sind vor dem Edit zu prüfen.
 
-- [ ] **T124.1 ADR und Vertrag** (K5, K7). ADR „Vom Gerät bestätigte
+- [x] **T124.1 ADR und Vertrag** (K5, K7) — #1749. ADR „Vom Gerät bestätigte
   Regelvorschläge“: was die Eingabe-Origin zusätzlich darf (API-Regeln neu
   anlegen, nie ändern), warum das die Grenze aus ADR-0139 wahrt und was weiter
   allein der Editor kann. Vertrag `AccessProposal` in
   `packages/contracts/src/access/` mit dem Ereignis an die Session (unter
   1 KB). → AC-P124-6, AC-P124-7
-- [ ] **T124.2 Vermittler nimmt Gerät-Regeln an** (K7). `enrollment-server.ts`
+- [x] **T124.2 Vermittler nimmt Gerät-Regeln an** (K7) — #1750. `enrollment-server.ts`
   liest den Vorschlag aus dem Fragment und zeigt die Felder vorausgefüllt und
   änderbar; `POST` nimmt Ziel, Pfade, Kopfzeile und Schablone dazu.
   `enrollment.ts` schreibt `mobile/<Name>` und `mobile/rule-<Name>.json`,
@@ -178,13 +181,13 @@ und sind vor dem Edit zu prüfen.
   ungültiges Feld fällt weg, Vorrang `rules.json`.
   `scripts/test-broker-container.sh`: Aufruf ohne Zertifikat abgelehnt.
   → AC-P124-3, AC-P124-4, AC-P124-8
-- [ ] **T124.3 Einrichtung in einem Befehl.** `install.sh --entry <host:port>
+- [x] **T124.3 Einrichtung in einem Befehl** — #1752. `install.sh --entry <host:port>
   --hub <https-origin>` erzeugt Geräte-CA und Server-Zertifikat, schreibt
   `entry.conf`, aktiviert den Dienst und nennt die Bauschritt-Angabe der PWA
   und den Pfad zum Geräte-Zertifikat. `verify.sh` meldet den Zustand.
   `docs/zugaenge-vermittler.md` neu gefasst: ein Befehl, der Rest im Chat.
   → AC-P124-5
-- [ ] **T124.4 Hub: Vorschlag annehmen, führen, zeigen** (K7). In
+- [x] **T124.4 Hub: Vorschlag annehmen, führen, zeigen** (K7) — umgesetzt am 25.12.2026. In
   `features/access`: Die Erkennung liefert den Vorschlag,
   `hubctl zugang vorschlagen` nimmt ihn an, der Stand
   `offen | abgelegt | abgelehnt` liegt im Zugangs-Speicher
@@ -192,18 +195,24 @@ und sind vor dem Edit zu prüfen.
   Ereignis an die Session, Routen in `access.routes.ts`. `brokerHint` nennt
   den Chat-Weg, wenn die Eingabe-Origin eingerichtet ist, sonst weiter den
   Editor. → AC-P124-1, AC-P124-5, AC-P124-6, AC-P124-9
-- [ ] **T124.5 PWA: Fenster und Wege hinein.**
+- [x] **T124.5 PWA: Fenster und Wege hinein.** Umgesetzt am 25.12.2026.
   `features/access/presentation/AccessProposalDialog.tsx` auf dem bestehenden
-  `Modal` (`shared/ui`), Vorbild `SecretHoldDialog.tsx`. Karte im Chat, iframe
-  zur Eingabe-Origin mit Vorschlag im Fragment, Ergebnis der Probe.
-  Einstellungen → Zugänge: „Zugang anlegen“ ohne Vorschlag und der Zustand
-  der Eingabe-Origin. Der Aufklapper in `SessionBanners.tsx` entfällt.
+  `Modal` (`shared/ui`), Vorbild `SecretHoldDialog.tsx`. Karte im Chat, in
+  jeder Stufe offen (`showInChat`), an ihrer Stelle im Strom; die Meldung
+  `access.proposal.open` trägt die Kennung und wird zur Zeile mit dem Knopf zur
+  selben Karte. „Formular öffnen“ öffnet die Eingabe-Origin im eigenen Fenster,
+  der Vorschlag im Fragment, das Speichern per `postMessage` zurück, Ergebnis
+  der Probe als Zeile. Einstellungen → Zugänge: „Formular öffnen“ ohne
+  Vorschlag und der Zustand der Eingabe-Origin. Der Aufklapper in
+  `SessionBanners.tsx` entfällt.
   Beschriftungen über bestehende i18n. `e2e/specs/zugaenge-eingabe.spec.ts`
-  mit nachgebauter Eingabe-Origin über `page.route`.
-  → AC-P124-2, AC-P124-7
+  und `e2e/specs/zugaenge-editor-hinweis.spec.ts` mit nachgebautem Vermittler
+  und Eingabe-Origin.
+  → AC-P124-2, AC-P124-5, AC-P124-7
 - [ ] **T124.6 Nachweis am Gerät** (K10). Sichtprüfung in P000: Zertifikat am
   Handy, von der Karte bis zur bestandenen Probe ohne Terminal, Karte und
-  Fenster bei 360 × 800. → AC-P124-3
+  Fenster bei 360 × 800. → AC-P124-3 · **nach P000 verschoben**
+  ([T000.72](EPIC-000-testsuite-fuer-menschen.md)); abgehakt wird nur dort.
 
 ## 5. Acceptance Criteria
 
@@ -223,7 +232,7 @@ und sind vor dem Edit zu prüfen.
 - **AC-P124-5:** Wenn die Eingabe-Origin fehlt oder nicht antwortet, dann
   muss der heutige Hinweis mit dem Editor-Weg bleiben und der Zustand in den
   Einstellungen sichtbar sein (← PM124-2). Beweis:
-  `e2e/specs/zugaenge-hinweis.spec.ts`, erweitert.
+  `e2e/specs/zugaenge-editor-hinweis.spec.ts`.
 - **AC-P124-6:** Wenn der Hub neu startet, dann müssen offene Vorschläge mit
   Stand wieder da sein (K7) (← PM124-3). Beweis: Integrationstest mit Neustart.
 - **AC-P124-7:** Wenn der Name eines Vorschlags etwas anderes verspricht als

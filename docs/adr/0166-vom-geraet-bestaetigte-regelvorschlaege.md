@@ -125,3 +125,44 @@ erreichte. Diese Grenze bleibt maßgeblich.
   `entry_not_ready` (AC-P124-5).
 - **Abgelehnt bleibt abgelehnt.** Was die Person ablehnte, kommt durch keine
   Erkennung und keinen Befehl zurück; der Datensatz bleibt stehen.
+
+## Ergänzung T124.5 (25.12.2026): Fenster statt Rahmen, Origin vom Hub
+
+- **Punkt 3 gilt anders: eigenes Fenster statt eingebetteter Rahmen.** Nach
+  dem Stand der Quellen vom Dezember 2026 — am Gerät nicht geprüft, das ist
+  T124.6 — bietet ein Browser die Wahl eines Geräte-Zertifikats verlässlich
+  nur bei einer Seite der obersten Ebene; in einem fremden Rahmen bleibt sie
+  vielleicht aus. Das Formular öffnet darum mit `window.open` in einem eigenen
+  Fenster: der Weg, der in beiden Fällen führt. Der Vorschlag reist weiter im
+  URL-Fragment (`#p=<base64url>`), in keine Anfrage. Nach dem Speichern meldet
+  die Seite es dem Öffner per `postMessage` (`{"source":"av-entry",
+  "type":"access.stored","name":…}`); die PWA zählt nur eine Meldung von genau
+  dieser Origin.
+- **Die PWA liest die Eingabe-Origin vom Hub, nicht aus einer Bauzeit-Variablen.**
+  Der Vermittler meldet sie (T124.3), der Hub reicht sie als `broker.entry`
+  weiter. `VITE_AV_ENTRY_ORIGIN` und der Aufklapper im Chat entfallen. Ein
+  Neubau der PWA ist für die Einrichtung nicht nötig; die Origin wechselt ohne
+  Bau.
+- **Drei Orte in der PWA.** Die Karte im Chat (Feature `session`) zeigt Ziel,
+  Pfade, Kopfzeile und Grund — alles Text — mit „Zugang anlegen“ und
+  „Ablehnen“; Ablehnen braucht den zweiten Tipp. Der Dialog (Feature `access`)
+  zeigt dasselbe und öffnet das Fenster; er nennt das Ergebnis der Probe.
+  Einstellungen → Zugänge: „Formular öffnen“ ohne Vorschlag, der Zustand der
+  Eingabe-Origin und die Vorschläge. Die Features bleiben getrennt: die App
+  verbindet sie über einen Hafen (öffnen, ablehnen).
+- **Was die Karte beendet.** Ein späteres Ereignis `access.proposal.result`
+  derselben Kennung im geladenen Verlauf der Session; das Ereignis kommt aus
+  dem Stream und bleibt im Protokoll (K7). Die Karte selbst speichert nichts.
+- **Wo die Karte steht.** Im Chat an ihrer Stelle im Strom, in jeder Stufe —
+  wie die Hinweise aus P97 (`access.needed`) zählt sie zu den Systemzeilen,
+  die der Chat offen zeigt; sonst läge sie nur im Verlauf. Sie ist kein
+  dauerhafter Banner: versinkt sie im Verlauf, meldet der Hub den Zugang beim
+  nächsten Fehlschlag wieder.
+- **Keine zweite Karte, aber ein Weg dorthin.** Die Meldung
+  `access.proposal.open` an eine weitere Session trägt seit T124.5 die
+  Kennung des Vorschlags (`AccessProposalRepeat`). Die PWA zeigt sie als
+  eine Zeile mit dem Knopf zur selben Karte; nach dem Ergebnis bleibt der Text
+  ohne Knopf.
+- **Ablage: kein Formular mehr.** Ist die Regel angelegt, bietet der Dialog das
+  Formular nicht erneut an — es würde den Namen nur ablehnen. Abgelehnt darf
+  die Person es von Hand dennoch öffnen (Einstellungen → „Anzeigen“).
