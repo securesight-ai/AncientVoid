@@ -1,4 +1,5 @@
 export * from "./sessions/event.ts";
+export * from "./sessions/assistant-message.ts";
 export * from "./sessions/metrics.ts";
 export * from "./sessions/draft.ts";
 export * from "./sessions/session.ts";

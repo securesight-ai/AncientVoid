@@ -1,3 +1,5 @@
+import { assistantMessages } from "@ancientvoid/contracts";
+import type { SessionEvent } from "./session-event.ts";
 import type { ChatItem } from "./turns.ts";
 
 export function itemFirstSeq(item: ChatItem): number {
@@ -10,7 +12,7 @@ export function itemFirstSeq(item: ChatItem): number {
 }
 
 export function itemLastSeq(item: ChatItem): number {
-  if (item.kind === "event") return item.event.seq;
+  if (item.kind === "event") return item.event.endSeq ?? item.event.seq;
   if (item.kind === "unknown") return item.firstSeq + item.count - 1;
   if (item.kind !== "work") return item.seq;
   const last = item.entries.at(-1);
@@ -23,6 +25,16 @@ export interface Place {
   anchor: number;
   work: string | null;
   thinking: boolean;
+}
+
+/**
+ * BUG-0467: die Blöcke eines Stapels, die eine Nachricht beginnen — nur sie sind ein Sprungziel nach dem Strom
+ * (BUG-0208). Ein späterer Abschnitt wächst in die Zeile seiner Nachricht; ein Sprung dorthin risse den Leser
+ * alle 1,5 s an ihren Anfang. `davor` ist der Strom, auf den der Stapel trifft.
+ */
+export function messageStartsOf(davor: readonly SessionEvent[], stapel: readonly SessionEvent[]): SessionEvent[] {
+  const anfänge = new Set(assistantMessages([...davor, ...stapel]).filter((e) => e.type === "assistant").map((e) => e.seq));
+  return stapel.filter((e) => e.type === "assistant" && anfänge.has(e.seq));
 }
 
 export function placeOf(items: readonly ChatItem[], seq: number): Place | null {

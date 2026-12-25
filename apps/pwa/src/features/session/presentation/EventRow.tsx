@@ -271,7 +271,7 @@ function EventRowView({
       {event.type === "assistant" && sessionRef && <SecondOpinionAction sessionId={sessionRef.id} kind="message" subject={{ seq: event.seq }} />}
       {event.type === "assistant" &&
         sessionRef &&
-        secondOpinionAtMessage(secondOpinions, event.seq).map((link) => <SecondOpinionCard key={link.requestId} sessionId={sessionRef.id} requestId={link.requestId} />)}
+        secondOpinionAtMessage(secondOpinions, event.seq, event.endSeq).map((link) => <SecondOpinionCard key={link.requestId} sessionId={sessionRef.id} requestId={link.requestId} />)}
       {klappbar && expanded && <EventDetail event={rowEvent} />}
     </div>
   );

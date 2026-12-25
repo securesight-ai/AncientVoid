@@ -98,9 +98,15 @@ export function secondOpinionOpen(link: Pick<SecondOpinionLinkDto, "state">): bo
   return OPEN.has(link.state);
 }
 
-/** Die Aufträge, die eine Nachricht (`seq`) zur Auswahl haben — in der Reihenfolge ihres ersten Ereignisses. */
-export function secondOpinionAtMessage(links: readonly SecondOpinionLinkDto[], seq: number): SecondOpinionLinkDto[] {
-  return links.filter((link) => link.request?.kind === "message" && "seq" in link.request.subject && link.request.subject.seq === seq);
+/**
+ * Die Aufträge, die eine Nachricht (`seq` bis `endSeq`) zur Auswahl haben — in der Reihenfolge ihres ersten Ereignisses.
+ * BUG-0467: gewählt wurde an einem Abschnitt; seitdem steht die ganze Nachricht als eine Zeile, und ihre Karte bleibt an ihr.
+ */
+export function secondOpinionAtMessage(links: readonly SecondOpinionLinkDto[], seq: number, endSeq?: number): SecondOpinionLinkDto[] {
+  return links.filter(
+    (link) =>
+      link.request?.kind === "message" && "seq" in link.request.subject && link.request.subject.seq >= seq && link.request.subject.seq <= (endSeq ?? seq),
+  );
 }
 
 /** Die Aufträge, die einen Diff-Stand der Quelle zur Auswahl haben — welcher Stand, steht im Antrag. */

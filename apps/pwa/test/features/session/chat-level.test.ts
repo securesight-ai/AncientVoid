@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { NormalizedEvent } from "../../../src/shared/session/ws.ts";
 import { chatItemsForTab } from "../../../src/features/session/application/chat-items.ts";
 import { chatItemsOf, levelOf, presetOf, presetOfStored, revealAt, tabForLevel } from "../../../src/features/session/domain/chat-level.ts";
+import { messageStartsOf, placeOf } from "../../../src/features/session/domain/chat-place.ts";
 import { activityOf, turnsOf, type ChatItem, type Work } from "../../../src/features/session/domain/turns.ts";
 
 /** Nutzerauftrag 23.12.2026: drei Stufen — der Überblick zeigt Nachrichten und Fragen, nie das Denken. */
@@ -160,5 +161,54 @@ describe("Fundstellen werden sichtbar gemacht (Suche, Benachrichtigung)", () => 
     expect(at(3, "ueberwachen").preset).toBe("ueberwachen");
     expect(at(6, "ueberwachen").preset).toBe("debuggen");
     expect(revealAt(events, 999_999, "lesen", false)).toEqual({ preset: "lesen", place: null });
+  });
+});
+
+describe("BUG-0467: Abschnitte einer Antwort sind eine Nachricht", () => {
+  const antworten = (items: ChatItem[]) => items.flatMap((i) => (i.kind === "event" && i.event.type === "assistant" ? [i.event] : []));
+
+  it("im Überblick und in den Details steht eine Antwort aus Abschnitten als eine Nachricht — auch mit Kontextmeldung dazwischen", () => {
+    const events = [user(), use("a", "Bash", { command: "npm test" }), done("a", "grün"), say("Alles ist auf "), ev("system", { kind: "acp.context", contextInputTokens: 9, contextWindowTokens: 10 }), say("`main`."), end()];
+    for (const level of ["overview", "details"] as const) {
+      const items = chatItemsOf(events, false, level);
+      expect(kinds(items), level).toEqual(["user", "work", "assistant"]);
+      expect(antworten(items)[0]).toMatchObject({ seq: events[3]!.seq, endSeq: events[5]!.seq, summary: "Alles ist auf `main`.", payload: { text: "Alles ist auf `main`." } });
+    }
+  });
+
+  it("während der Zug läuft wächst die Nachricht, statt eine zweite Zeile zu beginnen", () => {
+    const events = [user(), use("a", "Bash", { command: "npm test" }), done("a", "grün"), say("Alles "), say("ist ")];
+    expect(antworten(overview(events, true)).map((e) => e.payload.text)).toEqual(["Alles ist "]);
+    expect(antworten(overview([...events, say("grün.")], true)).map((e) => e.payload.text)).toEqual(["Alles ist grün."]);
+  });
+
+  it("vor dem ersten Schritt gilt dieselbe Regel", () => {
+    const events = [user(), think(), say("Ich schaue "), say("nach."), use("a", "Read", { path: "a" }), done("a"), end()];
+    expect(kinds(overview(events))).toEqual(["user", "assistant", "work"]);
+    expect(antworten(overview(events))[0]!.payload.text).toBe("Ich schaue nach.");
+  });
+
+  it("Denken, ein Fehler und ein neuer Prompt beenden die Nachricht", () => {
+    const events = [user(), say("Erster Teil."), think(), say("Zweiter "), say("Teil."), ev("error", { message: "kaputt" }), say("Dritter Teil."), user("weiter"), say("Vierter Teil.")];
+    expect(antworten(overview(events)).map((e) => e.payload.text)).toEqual(["Erster Teil.", "Zweiter Teil.", "Dritter Teil.", "Vierter Teil."]);
+  });
+
+  it("eine Fundstelle mitten in der Nachricht führt zu ihrem Anfang — die Zeile, die sie offen hält", () => {
+    const events = [user(), use("a", "Read", { path: "a" }), done("a"), say("Alles "), say("ist "), say("fertig."), end()];
+    const place = { anchor: events[3]!.seq, work: null, thinking: false };
+    for (const level of ["overview", "details"] as const) expect(placeOf(chatItemsOf(events, false, level), place.anchor), level).toEqual(place);
+    // Jeder Abschnitt der Nachricht — auch ihr letzter, wie eine Benachrichtigung ihn nennt.
+    for (const abschnitt of events.slice(3, 6)) expect(revealAt(events, abschnitt.seq, "lesen", false)).toEqual({ preset: "lesen", place });
+    // Die Kontextmeldung dazwischen bleibt, was sie war: kein Platz im Chat, also der Verlauf.
+    const mitMeldung = [user(), say("Vermittler ist wi"), ev("system", { kind: "acp.context" }), say("eder da."), end()];
+    expect(revealAt(mitMeldung, mitMeldung[2]!.seq, "debuggen", false)).toEqual({ preset: "debuggen", place: null });
+  });
+
+  it("nach dem Strom ist nur der Anfang einer Nachricht ein Sprungziel — ihre späteren Abschnitte lassen den Leser, wo er ist", () => {
+    const davor = [user(), use("a", "Read", { path: "a" }), done("a")];
+    const texte = (stapel: NormalizedEvent[]) => messageStartsOf(davor, stapel).map((e) => e.payload.text);
+    expect(texte([say("Alles "), say("ist ")])).toEqual(["Alles "]);
+    expect(messageStartsOf([...davor, say("Alles ")], [say("ist ")])).toEqual([]);
+    expect(texte([ev("system", { kind: "acp.context" }), say("Neu ")])).toEqual(["Neu "]);
   });
 });

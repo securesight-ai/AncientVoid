@@ -1,0 +1,78 @@
+import { test, expect, sessionTab } from "../support/fixtures.ts";
+import type { Page } from "@playwright/test";
+
+/**
+ * BUG-0467: Der ACP-Adapter meldet eine Antwort in Abschnitten (alle 1,5 s, BUG-0033; live jede
+ * omp-Session). Im Chat ist sie gleich eine Nachricht — im Überblick, in den Details, als Fundstelle.
+ * Der ACP-Stand-in schickt auf „STREAM“ zehn Zeichen, schweigt 5 s und schickt den Rest: so werden aus
+ * einer Antwort zwei Ereignisse. Regeln: assistant-message.test.ts, chat-level.test.ts.
+ */
+const LANG = "Der Stand ist geprüft und auf main. ".repeat(12).trim();
+const level = (app: Page, name: "overview" | "details" | "all") => app.getByTestId(`chat-level-${name}`).first();
+/** Sichtprüfung: CHAT_SHOT=<Ordner> legt Bilder ab; läuft in CI nicht. */
+const shot = async (app: Page, name: string) => {
+  if (process.env.CHAT_SHOT) await app.screenshot({ path: `${process.env.CHAT_SHOT}/${test.info().project.name}-${name}.png` });
+};
+
+test.describe("Eine Antwort aus Abschnitten ist eine Nachricht (BUG-0467)", () => {
+  test("Überblick und Details zeigen eine Zeile mit ganzem Text; „Alles“ zeigt beide Ereignisse", async ({ app, hub }) => {
+    const id = await hub.createSession({ adapter: "acp", prompt: `Bitte STREAM ${LANG}` });
+    await app.goto(`${hub.origin}/#/sessions/${id}`);
+    await sessionTab(app, "Chat");
+    const tail = app.locator(".tail-scroll").first();
+    const rows = tail.locator(".event.assistant");
+    const answer = rows.first();
+
+    // 1. Der erste Abschnitt ist da: eine Zeile beginnt zu wachsen — keine zweite kommt dazu.
+    await hub.until(async () => (await hub.events(id)).filter((e) => e.type === "assistant").length === 1, "erster Abschnitt");
+    await expect(rows).toHaveCount(1);
+    await expect(answer).toContainText("Antwort au");
+    await shot(app, "1-erster-abschnitt");
+
+    // 2. Der Rest kommt: dieselbe Zeile trägt jetzt die ganze Antwort — als Vorschau, aufklappbar.
+    await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "Zug fertig");
+    const teile = (await hub.events(id)).filter((e) => e.type === "assistant");
+    expect(teile).toHaveLength(2);
+    const ganze = teile.map((e) => String(e.payload.text)).join("");
+    expect(ganze).toMatch(/^Antwort auf: Bitte STREAM/);
+    await expect(level(app, "overview")).toHaveAttribute("aria-checked", "true");
+    await expect(rows).toHaveCount(1);
+    await expect(answer).toHaveAttribute("data-seq", String(teile[0]!.seq));
+    await expect(answer).toHaveAttribute("data-folded", "true");
+    await expect(answer).not.toContainText("· ACP");
+    await shot(app, "2-ueberblick-vorschau");
+    await answer.locator(".summary").click();
+    await expect(answer).toContainText(ganze);
+    await expect(rows).toHaveCount(1);
+    await shot(app, "3-ueberblick-offen");
+
+    // 3. Details: dieselbe Nachricht, eine Zeile.
+    await level(app, "details").click();
+    await expect(level(app, "details")).toHaveAttribute("aria-checked", "true");
+    await expect(rows).toHaveCount(1);
+    await expect(answer).toContainText(ganze);
+    await shot(app, "4-details");
+
+    // 4. Alles: der Verlauf zeigt jedes Ereignis — beide Abschnitte, wie der Adapter sie meldete.
+    await level(app, "all").click();
+    await expect(tail.locator(`.event.assistant[data-seq="${teile[0]!.seq}"]`)).toContainText("Antwort au");
+    await expect(tail.locator(`.event.assistant[data-seq="${teile[1]!.seq}"]`)).toBeVisible();
+    await shot(app, "5-alles");
+  });
+
+  test("ein Link auf den letzten Abschnitt öffnet die ganze Nachricht und hält sie offen", async ({ app, hub }) => {
+    const id = await hub.createSession({ adapter: "acp", prompt: `Bitte STREAM ${LANG}` });
+    await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "Zug fertig");
+    const teile = (await hub.events(id)).filter((e) => e.type === "assistant");
+    expect(teile).toHaveLength(2);
+    const ganze = teile.map((e) => String(e.payload.text)).join("");
+
+    await app.goto(`${hub.origin}/#/sessions/${id}/seq/${teile[1]!.seq}`);
+    const answer = app.locator(".tail-scroll .event.assistant").first();
+    await expect(level(app, "overview")).toHaveAttribute("aria-checked", "true");
+    await expect(answer).toHaveAttribute("data-seq", String(teile[0]!.seq));
+    // Im Überblick ist eine lange Nachricht zu — eine Fundstelle hält sie offen, bis der Leser sie zuklappt.
+    await expect(answer).not.toHaveAttribute("data-folded", "true");
+    await expect(answer).toContainText(ganze);
+  });
+});

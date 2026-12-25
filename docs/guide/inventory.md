@@ -96,7 +96,7 @@ Regeln:
 | feature:mockups | Mockups set list, device stage with real widths, variant picker and decision | mockups-seite |
 | feature:release-notes | Release notes list with per-PR collapsible details | release-notes |
 | feature:search | Quick search across inventory and files | schnellsuche |
-| feature:session | Session chat, steering, turns, tabs and lead handover (continue working here) | session |
+| feature:session | Session chat, steering, turns, tabs and lead handover (continue working here); a message reported in parts is one message | session, nachricht-aus-abschnitten |
 | feature:settings | Settings views and choices | settings-layout |
 | feature:shell | App shell: dock, layout, frame | layout |
 | feature:skill-suggestions | Skill suggestion card per project in the overview: recurring command sequence, open a prepared order in New Session, dismiss for good | skill-suggestions |

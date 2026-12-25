@@ -141,7 +141,8 @@ export function useTailScrollJump(opts: {
       if (levelOf(target.preset) !== levelOf(filter)) placeRef.current = "jump";
       showPreset(target.preset);
     }
-    o.setReveal({ seq, tick: Date.now() });
+    // BUG-0467: auch die Zeile rechnet mit dem Anfang — ein späterer Abschnitt einer Nachricht hält ihre Zeile offen.
+    o.setReveal({ seq: target.place?.anchor ?? seq, tick: Date.now() });
     o.jumpIsHitRef.current = true;
     o.jumpSeqRef.current = target.place?.anchor ?? seq;
     o.setJumpTick((n) => n + 1);
