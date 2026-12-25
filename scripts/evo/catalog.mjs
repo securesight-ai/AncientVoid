@@ -1,5 +1,6 @@
 // Spezielle Engines nur (Beschluss 23.12.2026, Messlauf 2026-12-23): der Pool
-// startet Loom. gufo, Halogen und ROCmFPX bleiben Handbetrieb auf dem Evo.
+// startet Loom. gufo und ROCmFPX bleiben Handbetrieb auf dem Evo; Halogen
+// verwaltet die Brücke seit dem Beschluss vom 25.12.2026 mit.
 //
 // seconds ist der Richtwert bis zur Bestätigung inklusive Probelauf, limit
 // (GiB) ist, was ein Modell höchstens belegt — damit plant der Pool.
@@ -92,9 +93,35 @@ export const models = new Map([
     },
   ],
 ]);
-export const ids = [...models.keys()];
+// Halogen läuft nicht im Pool: Die Units gehören securesight, die Brücke startet
+// und stoppt sie über den Vermittler, die Antworten laufen über den Zugang
+// „evo-qwen“. Beim Start braucht es die Maschine allein: 88,9 GiB laut eigenem
+// Startbericht, 90 GiB nach der KFD-Abfrage vom 25.12.2026 (120 GiB gesamt, 30
+// bleiben). seconds ist der Richtwert bis zur Antwort: am 25.12.2026 gemessen
+// 44–94 s, einmal 237 s direkt nach Qwen4 (Gewichte von der Platte, ein
+// gescheiterter Versuch, den die Unit von selbst wiederholte).
+export const halogen = {
+  id: "halogen-qwen3.8-flash-next-uncensored-iq4xs",
+  label: "Halogen Qwen3.8 Flash Next",
+  // Anschluss des Dienstes auf dem Evo (Port-Vertrag des Eigentümers); die
+  // Brücke fragt dort ohne Schlüssel nach, ob er antwortet.
+  port: 18099,
+  // Wie der Pool es nennt, wenn es den Grafikspeicher hält (rivals unten).
+  holder: "Halogen",
+  unit: "halogen-uncensored-server.service",
+  // Das W4B-Pendant teilt Anschluss und Grafikspeicher: Es weicht mit.
+  units: ["halogen-uncensored-server.service", "halogen-server.service"],
+  context: 131072,
+  maxTokens: 32768,
+  reasoning: true,
+  seconds: 120,
+};
+/** Alles, was die Brücke ausliefert: die Modelle des Pools und Halogen. */
+export const ids = [...models.keys(), halogen.id];
+export const entry = (id) => (id === halogen.id ? halogen : models.get(id));
 export const baseURL = "http://127.0.0.1:18340/v1";
 export const apiKey = "ancientvoid-local";
-// Programme außerhalb des Pools, die Grafikspeicher des Kernels beanspruchen.
-// Nur für die Meldung; planen tut der Pool mit dem, was der Kernel frei gibt.
+// Programme außerhalb des Pools, die den Grafikspeicher des Kernels beanspruchen,
+// und wie der Pool sie nennt: Prozessname und Name im Satz. Neben ihnen startet
+// der Pool nichts; die Brücke hält Halogen an (Beschluss 25.12.2026).
 export const rivals = new Map([["flash_serve", "Halogen"]]);

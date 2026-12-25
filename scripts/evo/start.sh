@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Startet Hub-Bridge und Evo-Pool und wärmt die Optimalkonfiguration
-# (Messlauf 2026-12-23: Qwen4 + Muse parallels 96-GiB-Budget, ohne Halogen).
+# (Messlauf 2026-12-23: Qwen4 + Muse parallels 96-GiB-Budget).
 # Ohne Argumente: qwen4-35b muse-glimmer-1.5-30b-uncensored; sonst die übergebenen Katalogmodelle.
+# Läuft Halogen und ist unbenutzt, hält die Brücke es für Qwen4 an (Beschluss 25.12.2026).
 # Was nicht lädt, nennt der Pool den Grund; das Skript endet dann mit 1.
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -10,9 +11,9 @@ is_active ancientvoid-evo
 av-zugang ssh evo 'systemctl --user is-active --quiet ancientvoid-models || systemctl --user start ancientvoid-models'
 if [ $# -gt 0 ]; then models=("$@"); else models=(qwen4-35b muse-glimmer-1.5-30b-uncensored); fi
 node --input-type=module -e '
-  import {models} from "./catalog.mjs";
+  import {entry} from "./catalog.mjs";
   for (const id of process.argv.slice(1))
-    if (!models.has(id)) { console.error("Unbekanntes Modell: " + id); process.exit(1); }
+    if (!entry(id)) { console.error("Unbekanntes Modell: " + id); process.exit(1); }
 ' "${models[@]}"
 base=$(node --input-type=module -e 'import {baseURL} from "./catalog.mjs"; process.stdout.write(baseURL);')
 key=$(node --input-type=module -e 'import {apiKey} from "./catalog.mjs"; process.stdout.write(apiKey);')

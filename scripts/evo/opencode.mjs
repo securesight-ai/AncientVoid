@@ -1,13 +1,16 @@
-import { models as catalog, ids, baseURL, apiKey } from "./catalog.mjs";
+import { entry, ids, baseURL, apiKey } from "./catalog.mjs";
 const models = Object.fromEntries(
-  ids.map((id) => [
-    id,
-    {
-      name: "Evo " + id,
-      tool_call: true,
-      limit: { context: catalog.get(id).context, output: 4096 },
-    },
-  ]),
+  ids.map((id) => {
+    const model = entry(id);
+    return [
+      id,
+      {
+        name: "Evo " + id,
+        tool_call: true,
+        limit: { context: model.context, output: model.maxTokens ?? 4096 },
+      },
+    ];
+  }),
 );
 const provider = {
   "av-evo": {
