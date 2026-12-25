@@ -4,6 +4,8 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -15,36 +17,74 @@ import { fileURLToPath, URL } from "node:url";
 import { afterAll, afterEach, beforeAll, expect, test } from "vitest";
 import { models as catalog } from "./catalog.mjs";
 
-// Anstelle von loom-serve: either the loader aborts with its own message,
-// or the server answers with the catalog's model id for the requested dir.
+// Anstelle von loom-serve. Es meldet seine Registrierung über /v1/status, schreibt
+// jede Chat-Anfrage nach $HOME/chats und belegt Grafikspeicher, solange es läuft
+// ($HOME/loaded-<Port>, see kfd probe).
 const standIn = (mode) => `#!${process.execPath}
 import { createServer } from "node:http";
-import { existsSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { models } from ${JSON.stringify(
   fileURLToPath(new URL("./catalog.mjs", import.meta.url)),
 )};
 const arg = (name) =>
   (process.argv.find((a) => a.startsWith(name + "=")) ?? "").slice(name.length + 1);
+const mode = ${JSON.stringify(mode)};
+const home = process.env.HOME;
 const entry = [...models.values()].find((m) => m.dir === arg("--model"));
-console.error("load_tensors: loading model tensors");
-if (${JSON.stringify(mode)} === "abort") {
+const port = Number(arg("--listen").split(":").pop());
+if (mode === "abort") {
   console.error("error: model load failed for " + arg("--model"));
   process.exit(1);
 }
-let served = false;
-createServer((req, res) => {
+const exhausted = async () => {
+  console.error("IREE HAL device event: type=driver_failure severity=error");
+  console.error('  driver_failure: status=RESOURCE_EXHAUSTED(8) message="[memory_create] libamdf ERRNO status 0x0000000C"');
+};
+let state = mode === "oom" ? "preparing" : "ready";
+const slow = () => {
+  try { return Number(readFileSync(home + "/slow", "utf8").trim()); } catch { return 0; }
+};
+const chats = home + "/chats";
+process.on("SIGTERM", () => {
+  try { unlinkSync(home + "/loaded-" + port); } catch {}
+  process.exit(0);
+});
+createServer(async (req, res) => {
   let body = "";
-  req.on("data", (part) => (body += part));
-  req.on("end", () => {
-    if (req.url === "/v1/models")
-      return res.end(JSON.stringify({ data: [{ id: entry.servedId }] }));
-    if (${JSON.stringify(mode)} === "routeerror" && !existsSync(process.env.HOME + "/seen")) {
-      writeFileSync(process.env.HOME + "/seen", "");
-      res.writeHead(503, { "content-type": "application/json" });
-      return res.end(JSON.stringify({ error: { message: "model is unavailable; inspect /v1/status", type: "loom_route_error" } }));
-    }    res.end(JSON.stringify({ key: req.headers.authorization ?? null, body: body && JSON.parse(body) }));
-  });
-}).listen(Number(arg("--listen").split(":").pop()), "127.0.0.1");
+  for await (const part of req) body += part;
+  if (req.url === "/v1/models")
+    return res.end(JSON.stringify({ data: state === "ready" ? [{ id: entry.servedId }] : [] }));
+  if (req.url === "/v1/status") {
+    if (mode === "oom") { await exhausted(); state = "failed"; }
+    return res.end(JSON.stringify({ data: [{ id: entry.servedId, loom: { registration: state } }] }));
+  }
+  appendFileSync(chats, body + "\\n");
+  if (mode === "loadfail") { await exhausted(); state = "failed"; return req.socket.destroy(); }
+  // Der Probelauf des Pools (max_tokens 1) besteht; die erste echte Anfrage scheitert —
+  // auch im zweiten Stellvertreter nicht noch einmal.
+  const seen = home + "/routeerror-seen";
+  if (mode === "routeerror" && JSON.parse(body).max_tokens !== 1 && !existsSync(seen)) {
+    writeFileSync(seen, "");
+    state = "failed";
+    res.writeHead(503, { "content-type": "application/json" });
+    return res.end(JSON.stringify({ error: { message: "model is unavailable; inspect /v1/status", type: "loom_route_error" } }));
+  }
+  const ms = slow();
+  if (ms) await new Promise((done) => setTimeout(done, ms));
+  res.end(JSON.stringify({ key: req.headers.authorization ?? null, body: body && JSON.parse(body) }));
+}).listen(port, "127.0.0.1", () => writeFileSync(home + "/loaded-" + port, String(Math.round(entry.limit * 0.9 * 2 ** 30))));
+`;
+
+// Sagt statt /dev/kfd, wie viel Grafikspeicher frei ist: $HOME/kfd in GiB,
+// abzüglich dessen, was die Stellvertreter gerade belegen.
+const kfdProbe = `#!${process.execPath}
+import { readFileSync, readdirSync } from "node:fs";
+const home = process.env.HOME;
+let free = 200 * 2 ** 30;
+try { free = Number(readFileSync(home + "/kfd", "utf8").trim()) * 2 ** 30; } catch {}
+for (const name of readdirSync(home))
+  if (name.startsWith("loaded-")) free -= Number(readFileSync(home + "/" + name, "utf8"));
+process.stdout.write(String(Math.round(free)));
 `;
 
 let home;
@@ -60,6 +100,7 @@ async function start(mode) {
     env: {
       ...process.env,
       HOME: home,
+      KFD_PROBE: join(home, "kfd-probe"),
       LOOM_BIN: join(home, "loom-serve"),
       PROCFS: join(home, "proc"),
       RUNTIME_DIRECTORY: join(home, "run"),
@@ -73,6 +114,12 @@ async function start(mode) {
     await delay(50);
   }
 }
+const free = (gib) => writeFileSync(join(home, "kfd"), gib + "\n");
+const chats = () =>
+  existsSync(join(home, "chats"))
+    ? readFileSync(join(home, "chats"), "utf8").trim().split("\n").filter(Boolean).map((line) => JSON.parse(line))
+    : [];
+const message = (answer) => JSON.parse(answer.text).error.message;
 
 function ask(model, path = "/", extra = {}) {
   return new Promise((resolve, reject) => {
@@ -94,6 +141,11 @@ function ask(model, path = "/", extra = {}) {
     req.end(JSON.stringify({ model, messages: [], ...extra }));
   });
 }
+const warmEvents = async (model) =>
+  (await ask(model, "/warm")).text
+    .trim()
+    .split("\n")
+    .map((line) => JSON.parse(line));
 
 beforeAll(() => {
   home = mkdtempSync(join(tmpdir(), "evo-pool-"));
@@ -103,6 +155,7 @@ beforeAll(() => {
     join(home, "proc/pressure/memory"),
     "full avg10=0.00 avg60=0.00 avg300=0.00 total=0\n",
   );
+  writeFileSync(join(home, "kfd-probe"), kfdProbe, { mode: 0o755 });
   socket = join(home, "run/api.sock");
 });
 
@@ -121,6 +174,14 @@ afterEach(async () => {
     server.kill("SIGTERM");
     await exited;
   }
+  rmSync(join(home, "chats"), { force: true });
+  rmSync(join(home, "kfd"), { force: true });
+  rmSync(join(home, "slow"), { force: true });
+  rmSync(join(home, "proc/4242"), { force: true, recursive: true });
+  rmSync(join(home, "routeerror-seen"), { force: true });
+  for (const name of readdirSync(home)) {
+    if (name.startsWith("loaded-")) rmSync(join(home, name), { force: true });
+  }
 });
 
 afterAll(() => rmSync(home, { recursive: true, force: true }));
@@ -128,11 +189,10 @@ afterAll(() => rmSync(home, { recursive: true, force: true }));
 test("Ein gescheiterter Start nennt im Chat und im Journal den Grund von Loom", async () => {
   await start("abort");
   const answer = await ask("gemma-4-12b");
-  expect(answer.status).toBe(503);
-  expect(JSON.parse(answer.text).error.message).toContain("model load failed");
-  expect(journal).toContain(
-    "evo loom gemma-4-12b error: model load failed",
-  );
+  expect(answer.status).toBe(507);
+  expect(message(answer)).toContain("model load failed");
+  expect(journal).toContain("evo loom gemma-4-12b error: model load failed");
+  expect(journal).toContain("evo refuse gemma-4-12b Start fehlgeschlagen");
 });
 
 test("Der Pool antwortet nur dem Katalogmodell und setzt die gemessene Denkstufe", async () => {
@@ -141,10 +201,6 @@ test("Der Pool antwortet nur dem Katalogmodell und setzt die gemessene Denkstufe
   expect(echo.body.model).toBe(catalog.get("gemma-4-12b").servedId);
   expect(echo.body.chat_template_kwargs).toEqual({ enable_thinking: false });
   expect(echo.key).toBeNull();
-  // Der zweite Start liest den Arbeitsspeicher des ersten Workers aus der Procfs.
-  const pid = Number(journal.match(/evo start gemma-4-12b pid (\d+)/)[1]);
-  mkdirSync(join(home, "proc", String(pid)), { recursive: true });
-  writeFileSync(join(home, "proc", String(pid), "status"), "RssAnon:\t524288 kB\n");
   const muse = JSON.parse((await ask("muse-glimmer-1.5-30b-uncensored", "/", { reasoning_effort: "high" })).text);
   expect(muse.body.model).toBe(catalog.get("muse-glimmer-1.5-30b-uncensored").servedId);
   expect(muse.body.reasoning_effort).toBe("low");
@@ -153,42 +209,136 @@ test("Der Pool antwortet nur dem Katalogmodell und setzt die gemessene Denkstufe
 test("Ein nicht im Katalog stehendes Modell startet nichts", async () => {
   await start("serve");
   const answer = await ask("ministral-3-14b");
-  expect(answer.status).toBe(503);
-  expect(JSON.parse(answer.text).error.message).toContain("Unbekanntes Evo-Modell");
+  expect(answer.status).toBe(507);
+  expect(message(answer)).toContain("Unbekanntes Evo-Modell");
   expect(journal).not.toContain("evo start");
 });
 
-test("Vorwärmen streamt Loader und Bereitschaft ohne Chat", async () => {
+test("Vorwärmen streamt die Phasen und bestätigt erst nach dem Probelauf", async () => {
   await start("serve");
-  const { text } = await ask("nemochonk-nano-95b-a7b", "/warm");
-  const events = text.trim().split("\n").map((line) => JSON.parse(line));
-  expect(events).toContainEqual({ line: "load_tensors: loading model tensors" });
-  expect(events.at(-1)).toEqual({ ready: true });
-  expect(text).not.toContain("key");
+  const model = "nemochonk-nano-95b-a7b";
+  const events = await warmEvents(model);
+  expect(events).toEqual([
+    { line: "Warte auf die Speicherprüfung" },
+    { line: "Prüfe Grafikspeicher und laufende Modelle" },
+    { seconds: catalog.get(model).seconds },
+    { line: "Lädt das Modell" },
+    { line: "Probelauf" },
+    { ready: true },
+  ]);
+  // Der Probelauf ist die einzige Anfrage an das Modell, eine Ausgabe lang, mit der
+  // gemessenen Denkstufe — seine Antwort gehört nicht in den Strom.
+  const proof = chats();
+  expect(proof).toHaveLength(1);
+  expect(proof[0]).toMatchObject({
+    model: catalog.get(model).servedId,
+    max_tokens: 1,
+    reasoning_effort: "low",
+  });
+});
+
+test("Zu wenig Grafikspeicher lehnt der Pool vor dem Start ab und nennt Halogen", async () => {
+  // 25.12.2026: Halogen gemeldet, 30 GiB frei — Qwen4 meldet „Bereit“ und scheitert am ersten Prompt.
+  free(30.05);
+  mkdirSync(join(home, "proc/4242"), { recursive: true });
+  writeFileSync(join(home, "proc/4242/comm"), "flash_serve\n");
+  await start("serve");
+  const answer = await ask("qwen4-35b");
+  expect(answer.status).toBe(507);
+  expect(message(answer)).toBe(
+    "Evo: Zu wenig Grafikspeicher für Qwen4 35B A3B: braucht ca. 46 GiB, frei sind 30 GiB. Halogen belegt den Rest. Halogen beenden oder Gemma 4 12B und Muse Glimmer 1.5 30B wählen.",
+  );
+  expect(journal).not.toContain("evo start");
+  expect(journal).toContain("evo refuse qwen4-35b Zu wenig Grafikspeicher");
+});
+
+test("Die Ablehnung nennt, was ohne die unbenutzten eigenen Modelle frei wäre", async () => {
+  free(50);
+  await start("serve");
+  await warmEvents("gemma-4-12b");
+  const answer = await ask("nemochonk-nano-95b-a7b");
+  expect(answer.status).toBe(507);
+  expect(message(answer)).toBe(
+    "Evo: Zu wenig Grafikspeicher für NemoChonk Nano 95B: braucht ca. 54 GiB, frei sind 28 GiB (50 GiB ohne Gemma 4 12B). Andere Programme belegen den Rest. Andere Programme auf dem Evo beenden oder Qwen4 35B A3B, Muse Glimmer 1.5 30B und Inkling 2 Mini wählen.",
+  );
+  // Gemma bleibt geladen: Für NemoChonk bringt das Entladen nichts.
+  expect(journal).not.toContain("evo stop gemma-4-12b");
+});
+
+test("Dasselbe Speicher reicht für ein kleineres Modell, das dann antwortet", async () => {
+  free(30);
+  await start("serve");
+  const echo = JSON.parse((await ask("muse-glimmer-1.5-30b-uncensored")).text);
+  expect(echo.body.model).toBe(catalog.get("muse-glimmer-1.5-30b-uncensored").servedId);
+  expect(journal).not.toContain("evo refuse");
+});
+
+test("Für ein größeres Modell weicht ein unbenutztes, ein beschäftigtes nicht", async () => {
+  free(60);
+  await start("serve");
+  await warmEvents("gemma-4-12b");
+  // Gemma belegt 21,6 GiB von 60: Qwen4 (46) passt daneben nicht.
+  writeFileSync(join(home, "slow"), "4000");
+  const pending = ask("gemma-4-12b").catch((e) => ({ error: e }));
+  await expect.poll(() => chats().length).toBe(2);
+  const refused = await ask("qwen4-35b");
+  expect(refused.status).toBe(507);
+  expect(message(refused)).toMatch(
+    /^Evo: Zu wenig Grafikspeicher für Qwen4 35B A3B: braucht ca\. 46 GiB, frei sind 38 GiB\. Gemma 4 12B ist noch in Gebrauch und andere Programme belegen den Rest\. Andere Programme auf dem Evo beenden oder Muse Glimmer 1\.5 30B wählen\.$/,
+  );
+  expect(journal).not.toContain("evo stop gemma-4-12b");
+  expect(JSON.parse((await pending).text).body.model).toBe(catalog.get("gemma-4-12b").servedId);
+  const loaded = JSON.parse((await ask("qwen4-35b")).text);
+  expect(loaded.body.model).toBe(catalog.get("qwen4-35b").servedId);
+  expect(journal).toContain("evo stop gemma-4-12b");
+  expect(journal.indexOf("evo stop gemma-4-12b")).toBeLessThan(journal.indexOf("evo start qwen4-35b"));
+});
+
+test("Ein Probelauf ohne Grafikspeicher meldet die Ursache und räumt das Modell ab", async () => {
+  await start("loadfail");
+  const events = await warmEvents("qwen4-35b");
+  expect(events.at(-1).error).toMatch(
+    /^Evo: Qwen4 35B A3B konnte nicht geladen werden: loom-serve bekam zu wenig Grafikspeicher \(Planwert 46 GiB, frei waren 200 GiB bei der Prüfung\)\. Andere Programme auf dem Evo beenden und es erneut versuchen\.$/,
+  );
+  expect(events.some((event) => "ready" in event)).toBe(false);
+  expect(journal).toContain("evo stop qwen4-35b");
+  expect(journal).toContain("evo refuse qwen4-35b Qwen4 35B A3B konnte nicht geladen werden");
+});
+
+test("Eine gescheiterte Registrierung meldet der Pool sofort statt nach 120 s", async () => {
+  await start("oom");
+  const began = Date.now();
+  const answer = await ask("gemma-4-12b");
+  expect(Date.now() - began).toBeLessThan(5000);
+  expect(answer.status).toBe(507);
+  expect(message(answer)).toContain("konnte nicht geladen werden: loom-serve bekam zu wenig Grafikspeicher");
 });
 
 test("Ein Worker ohne Modellroute fliegt aus dem Pool", async () => {
   await start("routeerror");
   const first = await ask("inkling-2-mini");
-  expect(first.status).toBe(503);
-  expect(JSON.parse(first.text).error.type).toBe("loom_route_error");
+  expect(first.status).toBe(507);
+  expect(message(first)).toBe(
+    "Evo: Inkling 2 Mini ist ausgefallen: model is unavailable; inspect /v1/status",
+  );
   await expect.poll(() => journal).toContain("evo stop inkling-2-mini");
   const second = await ask("inkling-2-mini");
   expect(JSON.parse(second.text).body.model).toBe(
     catalog.get("inkling-2-mini").servedId,
   );
+  expect(journal.match(/evo start inkling-2-mini/g)).toHaveLength(2);
 });
 
 test("Schätzung nutzt den letzten bestätigten Start desselben Modells", async () => {
   await start("serve");
   const model = "gemma-4-12b";
-  const first = await ask(model, "/warm");
-  expect(first.text).toContain('"seconds":' + catalog.get(model).seconds);
-  const cached = await ask(model, "/warm");
-  expect(cached.text).not.toContain("seconds");
+  expect((await warmEvents(model)).find((event) => "seconds" in event)).toEqual({
+    seconds: catalog.get(model).seconds,
+  });
+  expect((await warmEvents(model)).some((event) => "seconds" in event)).toBe(false);
   const ms = Number(journal.match(/evo ready gemma-4-12b (\d+) ms/)[1]);
   process.kill(Number(journal.match(/evo start \S+ pid (\d+)/)[1]), "SIGTERM");
   await expect
-    .poll(async () => (await ask(model, "/warm")).text, { timeout: 10_000 })
-    .toContain('"seconds":' + Math.ceil(ms / 1000));
+    .poll(async () => (await warmEvents(model)).find((event) => "seconds" in event), { timeout: 10_000 })
+    .toEqual({ seconds: Math.ceil(ms / 1000) });
 });

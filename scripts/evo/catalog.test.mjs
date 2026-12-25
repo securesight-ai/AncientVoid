@@ -36,6 +36,7 @@ test("Pi und OpenCode bieten dieselben startbaren Textmodelle an", () => {
     expect(["off", "low"]).toContain(model.think);
     expect(Array.isArray(model.args)).toBe(true);
     expect(model.limit).toBeLessThanOrEqual(54);
+    expect(model.label).toBeTruthy();
     expect(oc.models[id].limit).toEqual({
       context: model.context,
       output: maxTokens,
