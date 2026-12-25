@@ -1,18 +1,18 @@
 ---
-id: BUG-0469
+id: BUG-0470
 slug: gemma-laedt-im-modellpool-nie
 status: done
 severity: S2
 area: scripts
 instance: dev
-commit: "d61447cf3"
+commit: "31a7a6d1c"
 forge: "https://github.com/securesight-ai/AncientVoid/issues/1768"
 epic: ""
 created: 2026-12-25
 reporter: "Sonde mit loom-serve auf dem Evo, 25.12.2026, nach Journal des Modellpools"
 ---
 
-# BUG-0469 — Gemma 4 12B lädt im Modellpool nie
+# BUG-0470 — Gemma 4 12B lädt im Modellpool nie
 
 ## Gesehen
 

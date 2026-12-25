@@ -1,18 +1,18 @@
 ---
-id: BUG-0468
+id: BUG-0469
 slug: evo-fehlererscheinung-als-netzwerk-und-providerfehler
 status: done
 severity: S3
 area: contracts,pwa
 instance: dev
-commit: "f29454891"
+commit: "e06f1dcf6"
 forge: "https://github.com/securesight-ai/AncientVoid/issues/1767"
 epic: ""
 created: 2026-12-25
 reporter: "Nutzerrückmeldung vom 25.12.2026, Hub-Events der Session"
 ---
 
-# BUG-0468 — Fehler des Evo-Pools erscheinen als Netzwerk- und Providerfehler, Pi wiederholt viermal
+# BUG-0469 — Fehler des Evo-Pools erscheinen als Netzwerk- und Providerfehler, Pi wiederholt viermal
 
 ## Gesehen
 
@@ -28,7 +28,7 @@ Senden ändert nichts.
 
 ## Repro
 
-Voraussetzung wie BUG-0466.
+Voraussetzung wie BUG-0467.
 
 1. Session mit `av-evo/qwen4-35b` öffnen und „Test“ senden.
 2. Die Systemmeldungen des Zugs zählen.

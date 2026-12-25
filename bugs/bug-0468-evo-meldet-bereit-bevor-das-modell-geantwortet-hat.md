@@ -1,18 +1,18 @@
 ---
-id: BUG-0467
+id: BUG-0468
 slug: evo-meldet-bereit-bevor-das-modell-geantwortet-hat
 status: done
 severity: S2
 area: scripts
 instance: dev
-commit: "565186105"
+commit: "b3f220076"
 forge: "https://github.com/securesight-ai/AncientVoid/issues/1766"
 epic: ""
 created: 2026-12-25
 reporter: "Nutzerrückmeldung vom 25.12.2026, Hub-Events der Session und Journal des Modellpools"
 ---
 
-# BUG-0467 — Evo meldet „Bereit“, bevor das Modell geantwortet hat
+# BUG-0468 — Evo meldet „Bereit“, bevor das Modell geantwortet hat
 
 ## Gesehen
 
@@ -31,7 +31,7 @@ wird sofort mit ihrer Ursache gemeldet.
 
 ## Repro
 
-Voraussetzung wie BUG-0466.
+Voraussetzung wie BUG-0467.
 
 1. `av-evo/gemma-4-12b` wählen und „Bereit“ abwarten (Stand vor dem Fix: fester Pool).
 2. Ersten Prompt senden.

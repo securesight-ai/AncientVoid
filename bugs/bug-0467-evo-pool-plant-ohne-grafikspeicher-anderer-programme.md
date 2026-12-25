@@ -1,18 +1,18 @@
 ---
-id: BUG-0466
+id: BUG-0467
 slug: evo-pool-plant-ohne-grafikspeicher-anderer-programme
 status: done
 severity: S2
 area: scripts
 instance: dev
-commit: "565186105"
+commit: "b3f220076"
 forge: "https://github.com/securesight-ai/AncientVoid/issues/1765"
 epic: ""
 created: 2026-12-25
 reporter: "Nutzerrückmeldung vom 25.12.2026, Hub-Events der Session und Journal des Modellpools"
 ---
 
-# BUG-0466 — Der Evo-Pool plant ohne den Grafikspeicher, den andere Programme halten
+# BUG-0467 — Der Evo-Pool plant ohne den Grafikspeicher, den andere Programme halten
 
 ## Gesehen
 
