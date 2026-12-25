@@ -5,12 +5,17 @@ import type { DesktopAppsApi, LauncherIcon, LauncherIo } from "./ports.ts";
 
 /** Wie lange ein einmal gelesenes Symbolverzeichnis gilt; danach liest der nächste Abruf es neu. */
 const ICON_INDEX_MS = 60_000;
+/** Wie lange eine gelesene Starter-Liste für Liste und Symbole gilt. Der Start liest immer frisch. */
+const LIST_MS = 5_000;
+
+type IconIndex = { indexed: Map<string, string>; themed: Map<string, string> };
 
 /** EPIC-P125 (ADR-0167): die Einträge des Starters lesen und auf Verlangen des Menschen starten. Der Hub hält dazu keinen Zustand. */
 export class DesktopApps implements DesktopAppsApi {
   private readonly io: LauncherIo;
-  private icons: { indexed: Map<string, string>; themed: Map<string, string> } | null = null;
+  private icons: Promise<IconIndex> | null = null;
   private iconsAt = 0;
+  private list: { at: number; apps: LauncherApp[] } | null = null;
 
   constructor(io: LauncherIo) {
     this.io = io;
@@ -18,7 +23,7 @@ export class DesktopApps implements DesktopAppsApi {
 
   state(): DesktopAppsState {
     if (!this.io.hasCommand("gtk-launch")) return { available: false, reason: "no-launcher" };
-    return { available: true, apps: this.read().map(toDesktopApp) };
+    return { available: true, apps: this.listed().map(toDesktopApp) };
   }
 
   async start(id: string): Promise<DesktopAppStart> {
@@ -38,9 +43,9 @@ export class DesktopApps implements DesktopAppsApi {
 
   async icon(id: string): Promise<LauncherIcon | null> {
     if (!DESKTOP_APP_ID.test(id)) return null;
-    const app = this.read().find((candidate) => candidate.id === id);
+    const app = this.listed().find((candidate) => candidate.id === id);
     if (!app) return null;
-    const { indexed, themed } = this.iconIndex();
+    const { indexed, themed } = await this.iconIndex();
     const path = resolveIconPath(app.icon, indexed, themed);
     return path === null ? null : this.io.readIcon(path);
   }
@@ -49,17 +54,30 @@ export class DesktopApps implements DesktopAppsApi {
     return collectLauncherApps(this.io.readEntries(), this.io.env());
   }
 
-  /** Das Verzeichnis wird gelesen, wenn es fehlt oder alt ist; ein leerer Versuch zählt nicht. */
-  private iconIndex(): { indexed: Map<string, string>; themed: Map<string, string> } {
+  /** Liste und Symbole: Ein Sturm von hundert Symbolanfragen läse die Einträge sonst hundertmal. */
+  private listed(): LauncherApp[] {
+    const now = this.io.now();
+    if (this.list === null || now - this.list.at > LIST_MS) this.list = { at: now, apps: this.read() };
+    return this.list.apps;
+  }
+
+  /**
+   * Das Verzeichnis wird gelesen, wenn es fehlt oder alt ist; gleiche Zeitpunkte teilen sich den einen Lesevorgang.
+   * Dieselbe Liste, zwei Blicke: erst Apps und Geräte wie beim Starter, dann der Rest des Themas.
+   */
+  private iconIndex(): Promise<IconIndex> {
     const now = this.io.now();
     if (this.icons === null || now - this.iconsAt > ICON_INDEX_MS) {
-      // Dieselbe Liste, zwei Blicke: erst Apps und Geräte wie beim Starter, dann der Rest des Themas.
-      const files = this.io.readIconFiles();
-      this.icons = {
-        indexed: indexIcons(files.map((dir) => dir.filter(isIndexedIcon))),
-        themed: indexIcons(files.map((dir) => dir.filter((path) => !isIndexedIcon(path)))),
-      };
-      this.iconsAt = this.icons.indexed.size === 0 ? 0 : now;
+      this.iconsAt = now;
+      this.icons = this.io.readIconFiles().then((files) => {
+        const index: IconIndex = {
+          indexed: indexIcons(files.map((dir) => dir.filter(isIndexedIcon))),
+          themed: indexIcons(files.map((dir) => dir.filter((path) => !isIndexedIcon(path)))),
+        };
+        // Ein leerer Versuch zählt nicht: Der nächste Abruf liest erneut.
+        if (index.indexed.size === 0) this.iconsAt = 0;
+        return index;
+      });
     }
     return this.icons;
   }

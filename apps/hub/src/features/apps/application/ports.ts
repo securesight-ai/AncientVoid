@@ -20,7 +20,7 @@ export interface LauncherIo {
    * EPIC-P125 T125.5: die Symboldateien je Icon-Verzeichnis in der Ordnung des Starters — nur was der
    * Starter indiziert: Apps, Geräte und das allgemeine Programmsymbol, dazu die Pixmaps der Wurzel.
    */
-  readIconFiles(): readonly (readonly string[])[];
+  readIconFiles(): Promise<readonly (readonly string[])[]>;
   /** Liest eine Symboldatei; `null`, wenn sie fehlt, zu groß oder kein Bild ist. */
   readIcon(path: string): LauncherIcon | null;
   now(): number;

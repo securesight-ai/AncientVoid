@@ -2,7 +2,8 @@
  * EPIC-P125 T125.5: hier und nur hier liest apps die Symbolverzeichnisse — dieselben Orte wie
  * `iconIndexScanCommand` des Starters. Was davon zählt, entscheidet das Verzeichnis in `domain/`.
  */
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readdir } from "node:fs/promises";
+import { readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { imageMime } from "../domain/icon-index.ts";
 import type { LauncherEnv } from "../domain/launcher-entry.ts";
@@ -17,26 +18,22 @@ function iconDirs(env: LauncherEnv): string[] {
   return [`${env.home}/.icons`, `${env.dataHome}/icons`, ...env.dataDirs.map((dir) => `${dir}/icons`), PIXMAPS];
 }
 
-function filesUnder(dir: string, recursive: boolean): string[] {
+/** Alle SVG und PNG unter `dir` — rekursiv oder nur direkt darin; ein fehlendes Verzeichnis ist leer. */
+async function imageFiles(dir: string, recursive: boolean): Promise<string[]> {
   try {
-    const names = readdirSync(dir, recursive ? { recursive: true, encoding: "utf8" } : { encoding: "utf8" });
-    return names.map((name) => join(dir, name)).filter((path) => {
-      try {
-        return statSync(path).isFile();
-      } catch {
-        return false;
-      }
-    });
+    // Ohne `stat` je Datei: Der Typ steht im Verzeichniseintrag; hunderttausend Abfragen blockierten den Hub eine Sekunde.
+    const entries = await readdir(dir, { withFileTypes: true, ...(recursive ? { recursive: true } : {}) });
+    return entries.flatMap((entry) => ((entry.isFile() || entry.isSymbolicLink()) && /\.(svg|png)$/.test(entry.name) ? [join(entry.parentPath, entry.name)] : []));
   } catch {
     return [];
   }
 }
 
-/** Alle SVG und PNG je Verzeichnis; was davon ein Symbol ist, entscheidet das Verzeichnis in `domain/`. */
-export function readIconFiles(env: LauncherEnv): string[][] {
+export async function readIconFiles(env: LauncherEnv): Promise<string[][]> {
   const dirs = iconDirs(env);
   // In den Themen zählt der ganze Baum, in den Pixmaps nur die Wurzel.
-  return dirs.map((dir, at) => filesUnder(dir, at < dirs.length - 1).filter((path) => /\.(svg|png)$/.test(path)).sort());
+  const lists = await Promise.all(dirs.map((dir, at) => imageFiles(dir, at < dirs.length - 1)));
+  return lists.map((files) => files.sort());
 }
 
 export function readIcon(path: string): LauncherIcon | null {
