@@ -51,6 +51,11 @@ test.describe("Eine Antwort aus Abschnitten ist eine Nachricht (BUG-0467)", () =
     await expect(level(app, "details")).toHaveAttribute("aria-checked", "true");
     await expect(rows).toHaveCount(1);
     await expect(answer).toContainText(ganze);
+    // BUG-0468: darunter stehen der Falt-Knopf und „Letzten Zug aufklappen“ in einer Zeile — mit Luft dazwischen,
+    // nicht als „Nachricht einklappenLetzten Zug aufklappen“.
+    const falten = await answer.getByRole("button", { name: "Nachricht einklappen" }).boundingBox();
+    const zug = await answer.getByRole("button", { name: "Letzten Zug aufklappen" }).boundingBox();
+    expect(zug!.x - (falten!.x + falten!.width)).toBeGreaterThanOrEqual(8);
     await shot(app, "4-details");
 
     // 4. Alles: der Verlauf zeigt jedes Ereignis — beide Abschnitte, wie der Adapter sie meldete.

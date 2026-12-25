@@ -409,3 +409,5 @@
 }
 .event.folded { cursor: pointer; }
 .message-fold { min-height: var(--target); }
+/* BUG-0468: In den Details steht rechts daneben „Letzten Zug aufklappen“ — ohne Luft klebten beide Wortlaute zusammen. */
+.event .message-fold { margin-right: var(--space-3); }
