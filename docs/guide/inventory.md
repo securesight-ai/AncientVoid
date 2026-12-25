@@ -65,7 +65,7 @@ Regeln:
 
 | ID | English description | e2e spec |
 |---|---|---|
-| feature:access | Held message that carries a credential: entry path, suggested name, send anyway | zugaenge-hinweis |
+| feature:access | Accesses (file, stored names, broker rules, machine findings); held message that carries a credential; card for a proposed API access with dialog and the entry origin's form in its own window | zugaenge-hinweis, zugaenge-eingabe, zugaenge-editor-hinweis |
 | feature:approvals | Approve, reject or answer agent requests | quick-confirm |
 | feature:attachments | Attach files to prompts | attachments |
 | feature:automations | Automation plans: create, activate, history | automations |

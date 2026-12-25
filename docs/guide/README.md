@@ -273,7 +273,7 @@ Spec: [auth.spec.ts](../../e2e/specs/auth.spec.ts)
 
 ### feature:access
 
-Settings → Accesses (`#/einstellungen/zugaenge`): entry file, stored names, broker rules, open notices and what the machine watch found — never a value. Input carrying a password or key is held before it is stored; the draft stays, “send anyway” delivers it. Spec: [zugaenge-hinweis.spec.ts](../../e2e/specs/zugaenge-hinweis.spec.ts)
+Settings → Accesses (`#/einstellungen/zugaenge`): entry file, stored names, broker rules, open notices and what the machine watch found — never a value. Input carrying a password or key is held before it is stored; the draft stays, “send anyway” delivers it. A session that lacks an API access shows a card in its chat; it opens a dialog that opens the entry origin's form in its own window, prefilled — only the key is typed, and the probe's result ends the card. Specs: [zugaenge-hinweis.spec.ts](../../e2e/specs/zugaenge-hinweis.spec.ts), [zugaenge-eingabe.spec.ts](../../e2e/specs/zugaenge-eingabe.spec.ts), [zugaenge-editor-hinweis.spec.ts](../../e2e/specs/zugaenge-editor-hinweis.spec.ts)
 
 ### feature:approvals
 

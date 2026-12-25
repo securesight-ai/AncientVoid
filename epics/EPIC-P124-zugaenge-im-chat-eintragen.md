@@ -1,6 +1,6 @@
 # EPIC-P124 — Zugänge im Chat eintragen: Vorschlag, Bestätigung, Ablage
 
-**Status:** in Umsetzung — T124.1 bis T124.5 umgesetzt (25.12.2026; Planungsentwurf 23.12.2026, Wunsch des Nutzers vom 23.12.2026), T124.6 (Sichtprüfung am Gerät) nach P000 verschoben · **Phase:** P124 · **Dauer:** grob 5–7 Entwicklungstage, ohne Messung geschätzt, dazu eine einmalige Einrichtung durch den Menschen · **Tracker:** [#1696](https://github.com/securesight-ai/AncientVoid/issues/1696).
+**Status:** abgeschlossen 2026-12-25 (Code + automatisierte Tests grün) — Sichtprüfung am Gerät nach P000 verschoben, die Annahme von ADR-0166 liegt beim Menschen · **Phase:** P124 · **Dauer:** 23.12. bis 25.12.2026; geplant waren grob 5–7 Entwicklungstage, ohne Messung geschätzt; die einmalige Einrichtung durch den Menschen steht noch aus · **Tracker:** [#1696](https://github.com/securesight-ai/AncientVoid/issues/1696).
 **Abhängigkeit:** Gebaut wird auf dem Vermittler aus
 [P97](EPIC-P97-zugaenge-nutzbar-nicht-lesbar.md) (Stufe 2,
 [ADR-0139](../docs/adr/0139-zugangsvermittler.md)): Eingabeformular auf
@@ -187,7 +187,7 @@ und sind vor dem Edit zu prüfen.
   und den Pfad zum Geräte-Zertifikat. `verify.sh` meldet den Zustand.
   `docs/zugaenge-vermittler.md` neu gefasst: ein Befehl, der Rest im Chat.
   → AC-P124-5
-- [x] **T124.4 Hub: Vorschlag annehmen, führen, zeigen** (K7) — umgesetzt am 25.12.2026. In
+- [x] **T124.4 Hub: Vorschlag annehmen, führen, zeigen** (K7) — [#1755](https://github.com/securesight-ai/AncientVoid/pull/1755). In
   `features/access`: Die Erkennung liefert den Vorschlag,
   `hubctl zugang vorschlagen` nimmt ihn an, der Stand
   `offen | abgelegt | abgelehnt` liegt im Zugangs-Speicher
@@ -195,7 +195,7 @@ und sind vor dem Edit zu prüfen.
   Ereignis an die Session, Routen in `access.routes.ts`. `brokerHint` nennt
   den Chat-Weg, wenn die Eingabe-Origin eingerichtet ist, sonst weiter den
   Editor. → AC-P124-1, AC-P124-5, AC-P124-6, AC-P124-9
-- [x] **T124.5 PWA: Fenster und Wege hinein.** Umgesetzt am 25.12.2026.
+- [x] **T124.5 PWA: Fenster und Wege hinein.** [#1755](https://github.com/securesight-ai/AncientVoid/pull/1755).
   `features/access/presentation/AccessProposalDialog.tsx` auf dem bestehenden
   `Modal` (`shared/ui`), Vorbild `SecretHoldDialog.tsx`. Karte im Chat, in
   jeder Stufe offen (`showInChat`), an ihrer Stelle im Strom; die Meldung
@@ -209,10 +209,10 @@ und sind vor dem Edit zu prüfen.
   und `e2e/specs/zugaenge-editor-hinweis.spec.ts` mit nachgebautem Vermittler
   und Eingabe-Origin.
   → AC-P124-2, AC-P124-5, AC-P124-7
-- [ ] **T124.6 Nachweis am Gerät** (K10). Sichtprüfung in P000: Zertifikat am
-  Handy, von der Karte bis zur bestandenen Probe ohne Terminal, Karte und
-  Fenster bei 360 × 800. → AC-P124-3 · **nach P000 verschoben**
+- [ ] **T124.6 Nachweis am Gerät** (K10) — verschoben nach P000
   ([T000.72](EPIC-000-testsuite-fuer-menschen.md)); abgehakt wird nur dort.
+  Sichtprüfung: Zertifikat am Handy, von der Karte bis zur bestandenen Probe
+  ohne Terminal, Karte und Fenster bei 360 × 800. → AC-P124-3
 
 ## 5. Acceptance Criteria
 
@@ -269,13 +269,112 @@ und sind vor dem Edit zu prüfen.
 
 ## 7. Definition of Done
 
-- [ ] `npm run gate` lokal grün; GitHub-Actions-Läufe `verify`, `gate` und
-  `e2e-pr` auf dem Abschluss-PR grün; jeder neue Ablauf mit Spec in
-  `e2e/specs/`.
-- [ ] ADR angenommen; `npm run check:architektur` und
-  `scripts/test-broker-container.sh` grün.
-- [ ] Funktionsinventar und Guide nachgezogen; Karte, Fenster und
+- [x] Die Messlatte in CI: `verify` und `e2e-pr` in vier Shards auf #1755 grün;
+  jeder neue Ablauf mit Spec in `e2e/specs/`. Lokal kein `npm run gate`
+  (Nutzerentscheid 16.11.2026: breite Läufe nur auf Auftrag); gezielte Tests
+  und alle `check:*`-Skripte grün (Retro, Messlatte).
+- [x] `npm run check:architektur` und `scripts/test-broker-container.sh` grün;
+  ADR-0166 liegt vor und ist vollständig umgesetzt. Seine Annahme nimmt ein
+  Mensch vor — das ADR steht weiter auf „vorgeschlagen“ (AI-P124-3).
+- [x] Funktionsinventar und Guide nachgezogen; Karte, Dialog und
   „Zugang anlegen“ ohne Umweg erreichbar.
-- [ ] Ein neuer API-Zugang am Gerät ohne Terminal angelegt und mit Probe
-  bestanden (Sichtprüfung in P000).
-- [ ] Alle PRs mit Bezug zu #1696.
+- [x] Die Kette Formular → Ablage → Probe ist automatisiert belegt
+  (`apps/broker/test/entry-form.test.ts`, `enrollment.test.ts`, Container-Prüfung).
+  Die Ablage am Gerät mit Zertifikat ist nach P000 (T000.72) delegiert.
+- [x] Alle PRs mit Bezug zu #1696: #1698 (Planung), #1749, #1750, #1752, #1755.
+
+## Retro (25.12.2026)
+
+**Umfang.** In Umsetzung vom 23.12. bis 25.12.2026 in vier PRs: #1749 (T124.1),
+#1750 (T124.2), #1752 (T124.3), #1755 (T124.4 und T124.5, neun Commits); die
+Planung kam mit #1698. Geplant waren grob 5–7 Entwicklungstage, ohne Messung
+geschätzt. Die einmalige Einrichtung am Prüfstand und zwei Installationen am
+Handy sind der Menschenteil; sie stehen noch aus.
+
+**Messlatte.** Kein lokales `npm run gate` (Nutzerentscheid 16.11.2026: breite
+Läufe nur auf Auftrag). Auf `272dbc939` bestanden: `npx vitest run
+packages/contracts/test/access apps/broker/test apps/hub/test/features/access`
+samt den Tests der PWA (29 Dateien, 248 Tests); die drei Specs
+`zugaenge-eingabe`, `zugaenge-editor-hinweis` und `zugaenge-hinweis` (12 Fälle:
+Handy 8, Tablet 2, PC 2); `scripts/test-broker-container.sh`. Alle
+`check:*`-Skripte, `npm run typecheck` und `npm run lint` grün. Auf #1755 liefen
+`verify` und `e2e-pr` in vier Shards grün (Merge `5f29871f55`, 25.12.2026,
+01:20 UTC). Der Nightly auf dem Merge-Stand stand beim Schreiben noch aus.
+
+### AK-Matrix
+
+- AC-P124-1: 🟢 erfüllt. Beleg: `access-proposals.integration.test.ts`
+  („AC-P124-1, AC-P124-5: ein fehlgeschlagener API-Aufruf an ein HTTPS-Ziel
+  wird zur Karte …“); `packages/contracts/test/access/detect.test.ts`.
+- AC-P124-2: 🟢 erfüllt. Beleg: `e2e/specs/zugaenge-eingabe.spec.ts` („Karte →
+  Fenster vorausgefüllt → Schlüssel → Probe beendet die Karte …“).
+- AC-P124-3: 🟢 erfüllt, soweit automatisierbar. Beleg:
+  `apps/broker/test/entry-form.test.ts` („AC-P124-3: confirming creates the
+  access and tells the window …“); `enrollment.test.ts` („AC-P124-3: a device
+  creates rule and value, each once …“). Die Ablage mit Zertifikat am Handy ist
+  nach P000 (T000.72) delegiert.
+- AC-P124-4: 🟢 erfüllt. Beleg: `entry-form.test.ts` („AC-P124-4: a name that
+  is taken is refused with a reason …“); `enrollment.test.ts` („rules.json
+  wins: a device rule of the same name is reported as superseded“).
+- AC-P124-5: 🟢 erfüllt. Beleg: `e2e/specs/zugaenge-editor-hinweis.spec.ts`
+  (2 Fälle); `access-proposals.test.ts` („AC-P124-5: ohne Eingabe-Origin …
+  bleibt es beim alten Hinweis“).
+- AC-P124-6: 🟢 erfüllt. Beleg: `access-proposals.test.ts` („AC-P124-6: offene
+  Vorschläge sind nach dem Neustart wieder da …“).
+- AC-P124-7: 🟢 erfüllt. Beleg: `zugaenge-eingabe.spec.ts` (Name `github-api`,
+  Ziel `https://evil.example`, Grund mit `<b>` als Text);
+  `packages/contracts/test/access/proposal.test.ts` („kein Ereignis der
+  Session führt einen Wert …“).
+- AC-P124-8: 🟢 erfüllt. Beleg: `scripts/test-broker-container.sh`,
+  25.12.2026: all container checks passed.
+- AC-P124-9: 🟢 erfüllt. Beleg: `access-proposals.integration.test.ts`
+  („AC-P124-9: zwanzig Sessions melden denselben Zugang …“).
+
+### Erkenntnisse
+
+1. **Der Entwurf ging von einem eingebetteten Rahmen aus; umgesetzt ist ein
+   eigenes Fenster.** Die Wahl des Geräte-Zertifikats ist nur für eine Seite
+   der obersten Ebene sicher belegt. Ob ein Rahmen auch ginge, prüft T000.72.
+   Beleg: ADR-0166, Ergänzung T124.5; #1755 (`ff9590734`, `fa54ae997`).
+2. **Die Bauzeit-Variable entfiel.** Der Vermittler meldet die Eingabe-Origin,
+   der Hub reicht sie durch; `VITE_AV_ENTRY_ORIGIN` und der Hinweis „PWA bauen
+   mit“ gibt es nicht mehr. Einrichten und Neubauen der PWA hängen nicht mehr
+   zusammen. Beleg: #1752; #1755 (`docs/zugaenge-vermittler.md`,
+   `entry-setup.sh`).
+3. **Die Karte lag im ersten Bau nur im Verlauf.** `showInChat` blendet
+   Systemereignisse aus; der Spec fand `access-proposal-card` nicht, bis die
+   drei `access.proposal*`-Arten freigegeben waren. Beleg:
+   `apps/pwa/src/features/session/domain/event-filter.ts`; #1755
+   (`fa54ae997`).
+4. **Zwei Wächter fingen auf CI, was gezielte Tests lassen.** T124.4 hatte eine
+   eingefrorene Testdatei geändert und den Routen-Snapshot nicht nachgezogen;
+   `check:core-migration` und `route-inventory.test.ts` waren rot. Behoben ohne
+   Ausnahme in `testChanges`. Lehre: vor einem PR alle `check:*`-Skripte
+   fahren, nicht eine Auswahl. Beleg: #1755 (`fd5c7e0d0`, `272dbc939`).
+5. **PM124-2 trat teilweise ein.** Die Einrichtung ist ein Befehl; am
+   Prüfstand ist die Eingabe-Origin weiterhin nicht eingerichtet —
+   `systemctl status ancientvoid-enrollment.service` meldet am 25.12.2026
+   „Unit … could not be found“. PM124-1 und PM124-3 bis PM124-6 wurden nicht
+   beobachtet, PM124-7 klärte T124.3. Belege: Tests der AK-Matrix, Abschnitt
+   Klärungen; keine Bug-Akte nennt P124.
+
+### Action Items
+
+- **AI-P124-1:** Einrichtung am Prüfstand und Sichtprüfung am Gerät:
+  `install.sh --entry <host:port> --hub <https-origin>`, dann `ca.pem` und
+  `device.p12` am Handy; von der Karte bis zur bestandenen Probe bei 360 × 800.
+  — zurück als: T000.72 in [P000](EPIC-000-testsuite-fuer-menschen.md),
+  übernommen.
+- **AI-P124-2:** Live ausliefern: Rollout auf einen Stand ab `5f29871f55`
+  (Merge von #1755: Hub, Vermittler, PWA). Der Rollout startet
+  Agenten-Sitzungen neu, deshalb nur auf Zuruf. — zurück als: Vorgang im
+  Live-Betrieb.
+- **AI-P124-3:** ADR-0166 annehmen. Es liegt seit dem 24.12.2026 vor und ist
+  vollständig umgesetzt; ein Agent nimmt kein ADR an. — zurück als:
+  Statuszeile in
+  [ADR-0166](../docs/adr/0166-vom-geraet-bestaetigte-regelvorschlaege.md)
+  (Mensch).
+- **AI-P124-4:** Etikett „Zugang nötig“ im Sitzungsstand: Eine Session mit
+  offenem Vorschlag wartet auf den Menschen und sieht in der Liste aus wie
+  jede andere; die Karte steht an ihrer Stelle im Strom. — zurück als:
+  [#1756](https://github.com/securesight-ai/AncientVoid/issues/1756).
