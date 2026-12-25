@@ -23,8 +23,9 @@ export const models = new Map([
       think: "off",
       // Festes Pooling fordert den Zustand für 160k Kontext auf einmal an (59 GiB):
       // das scheitert immer, auch ohne Halogen neben jedem anderen Modell.
+      // Elastisch belegt der Zustand erst bei Bedarf: Preset `chat` = 160768.
       args: ["--pool_backing=elastic"],
-      context: 32768,
+      context: 160768,
       limit: 24,
       port: 18341,
       seconds: 5,
@@ -38,8 +39,10 @@ export const models = new Map([
       dir: "/srv/android/ancientvoid-gen/loom/qwen4",
       servedId: "loom-fun-Qwen4-35B-A3B-UD-Q4_K_XL-loom",
       think: "off",
-      args: ["--pool_backing=fixed"],
-      context: 32768,
+      // Preset `vision-mtp-128k` (KV 21.120 B/Token × 4 Rows ≈ 10,9 GiB auf
+      // 29,3 GiB Gewichte — passt in den Planwert; 256k ≈ 51 GiB passt nicht).
+      args: ["--pool_backing=fixed", "--preset=vision-mtp-128k"],
+      context: 131072,
       limit: 46,
       port: 18343,
       seconds: 30,
@@ -53,6 +56,8 @@ export const models = new Map([
       dir: "/srv/android/ancientvoid-gen/loom/muse",
       servedId: "meta-models/Muse-Glimmer-1.5-30B",
       think: "low",
+      // Preset `chat-64k` = 65536; 128k passt nicht: Gewichte allein 21,8 GiB
+      // bei Planwert 24 GiB, KV käme obendrauf.
       args: ["--pool_backing=fixed"],
       context: 65536,
       limit: 24,
@@ -69,7 +74,8 @@ export const models = new Map([
       servedId: "Inkling-2-Mini",
       think: "off",
       args: ["--pool_backing=elastic", "--memory_prewarm_bytes=8gib"],
-      context: 65536,
+      // Preset `chat` = 262144 (elastisch, Zustand erst bei Bedarf).
+      context: 262144,
       limit: 50,
       port: 18345,
       seconds: 25,
@@ -84,7 +90,8 @@ export const models = new Map([
       servedId: "mistralai/NemoChonk-Nano-95B-A7B-Preview",
       think: "low",
       args: ["--pool_backing=elastic"],
-      context: 65536,
+      // Preset `chat-128k` = 131072, eine Zeile (rows: 1).
+      context: 131072,
       limit: 54,
       port: 18346,
       // Schätzung: Registrierung 5 s gemessen, die 57 GiB an Gewichten lädt
