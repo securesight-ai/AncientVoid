@@ -433,7 +433,7 @@ Planungsstand und sind vor dem Edit zu prüfen.
   bis dahin gibt es keinen Code dazu. Der Vorschlag: ein Zugang `reporter:<session>`,
   den der Hub der Arbeitsumgebung selbst reicht (`ANCIENTVOID_ACTIVITY_TOKEN`), nur
   gültig für `POST /api/sessions/<eigene Session>/activity`.
-- [x] **T123.9 Prüfung und Dokumentation** (AC 16). Etikett gegen Git und
+- [x] **T123.9 Prüfung und Dokumentation** [PR #1761](https://github.com/securesight-ai/AncientVoid/pull/1761) (AC 16). Etikett gegen Git und
   Forge an vierzehn echten Sessions, wie T114.10. Ergebnis als Tabelle
   hier im Epic (Abschnitt „Prüfung des Etiketts an echten Sessions“): ein
   Fund behoben, zwei Lücken als Issues. Funktionsinventar und Guide
