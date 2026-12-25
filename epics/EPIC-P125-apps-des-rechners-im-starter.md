@@ -1,6 +1,6 @@
 # EPIC-P125 — Apps des Rechners wie im Starter: übernehmen und von AncientVoid starten
 
-**Status:** in Umsetzung — T125.1 bis T125.7 umgesetzt (25.12.2026), T125.8 nach P000 verschoben; ausstehend ist die Annahme von ADR-0167 durch einen Menschen · **Phase:** P125 · **Dauer:** geplant 1–2 Entwicklungstage, ohne Messung geschätzt; tatsächlich ein Nachmittag bis T125.7 und ein Abend für T125.5 (ohne Messung) · **Tracker:** [#1775](https://github.com/securesight-ai/AncientVoid/issues/1775).
+**Status:** in Umsetzung — T125.1 bis T125.7 umgesetzt (25.12.2026), live seit 25.12.2026, 20:35 CET (`b8767b958`, Laufstand = Checkout = Bündel), T125.8 nach P000 verschoben; ausstehend ist die Annahme von ADR-0167 durch einen Menschen · **Phase:** P125 · **Dauer:** geplant 1–2 Entwicklungstage, ohne Messung geschätzt; tatsächlich ein Nachmittag bis T125.7 und ein Abend für T125.5 (ohne Messung) · **Tracker:** [#1775](https://github.com/securesight-ai/AncientVoid/issues/1775).
 **Abhängigkeit:** [P115](EPIC-P115-apps-kommandozentrale.md) ist abgeschlossen (24.12.2026);
 gebaut wird auf seiner Geräteliste der Apps (Regeln 1–4) und seinen Fensterwegen.
 P123 (T123.8) und die Laufzeit-Freigabe zum Einbetten ([#1713](https://github.com/securesight-ai/AncientVoid/issues/1713))
@@ -132,6 +132,13 @@ T125.4, T125.6 und T125.7 liegen in #1776; T125.5 liegt in #1779.
 - **Die Fensterkarte am Handy zeigt dasselbe Symbol.** Der Wechsler zeigte für
   einen Starter-Eintrag das Symbol der Liste, Menü und Einstellungen das aus
   dem Starter. Jetzt zeigt die Karte es in Kopf und Wasserzeichen auch.
+- **Belegt am laufenden Hub (25.12.2026, 20:35 CET, `b8767b958`).** Der Start
+  über den laufenden Hub mit einer sichtbaren Probe antwortete HTTP 200, und
+  die Probe lief. Über den Weg der Route liefern 143 von 143 Einträgen ein Bild
+  (93 SVG, 46 PNG, 3 JPEG, 1 ICO), die erste Anfrage in 337 ms. Im Browser im
+  Handy-Format zeigt der Übernahme-Dialog 143 Zeilen mit 143 geladenen
+  Symbolen; Einstellungen und Blatt „Mehr“ zeigen dieselben. Das echte Gerät
+  bleibt P000 (T000.74).
 
 - [x] **T125.1 ADR und Vertrag** (K5, K7) — #1776. ADR „Apps des Rechners
   starten“: was der Hub starten darf, warum nur der Mensch es verlangt und
@@ -208,9 +215,9 @@ T125.4, T125.6 und T125.7 liegen in #1776; T125.5 liegt in #1779.
 
 ## 7. Definition of Done
 
-- [ ] `verify` und `e2e-pr` auf dem Abschluss-PR grün; jeder neue Ablauf mit
-  Spec in `e2e/specs/`. Lokal gezielte Tests und `check:*`; kein `npm run gate`
-  (Nutzerentscheid 16.11.2026).
+- [x] `verify` und `e2e-pr` auf dem Abschluss-PR grün — #1779: `verify` und
+  `e2e-pr` in vier Teilen. Jeder neue Ablauf mit Spec in `e2e/specs/`; lokal
+  gezielte Tests und `check:*`, kein `npm run gate` (Nutzerentscheid 16.11.2026).
 - [x] `npm run check:architektur`, `check:arch`, `check:knip` grün; kein
   `node:*` in `domain/`, `application/`, `presentation/`.
 - [ ] ADR-0167 angenommen und vollständig umgesetzt.
@@ -218,4 +225,4 @@ T125.4, T125.6 und T125.7 liegen in #1776; T125.5 liegt in #1779.
   Starter übernehmen“ ohne Umweg erreichbar.
 - [x] Die Kette Lesen → Übernehmen → Start ist automatisiert belegt; das echte
   Fenster ist nach P000 (T000.74) delegiert.
-- [ ] Alle PRs mit Bezug zu #1775.
+- [x] Alle PRs mit Bezug zu #1775 — #1776 und #1779.
