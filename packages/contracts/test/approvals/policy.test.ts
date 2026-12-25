@@ -117,6 +117,17 @@ describe("policy table — Projektanlage über die Flotte (BUG-0311)", () => {
   });
 });
 
+describe("policy table — Apps des Rechners (EPIC-P125, ADR-0167)", () => {
+  it("Lesen und Starten der Starter-Einträge gehören allein dem Menschen", () => {
+    for (const op of ["apps.read", "apps.start"] as const) {
+      expect(policyFor(op, "pixel-9"), op).toBe("allow");
+      for (const label of ["agent:mcp", "bridge:s1", "fleet:home", "display:nyx", "companion:pc"]) {
+        expect(policyFor(op, label), `${op} ${label}`).toBe("deny");
+      }
+    }
+  });
+});
+
 describe("policy table — Dark Factory (EPIC-P91 T91.4, ADR-0129 §5)", () => {
   const granted = { loop: "ralph-hub", mode: "dark", projectAllowed: true };
 

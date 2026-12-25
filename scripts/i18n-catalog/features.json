@@ -807,6 +807,116 @@
       "en": "Continue in the window, close this view"
     },
     {
+      "key": "apps.opens_desktop",
+      "de": "Am Rechner des Hubs",
+      "en": "On the hub's computer"
+    },
+    {
+      "key": "apps.desktop_hint",
+      "de": "Öffnet am Rechner des Hubs, wie im Starter. Am Handy getippt, erscheint das Fenster am PC.",
+      "en": "Opens on the hub's computer, like in the launcher. Tapped on the phone, the window appears on the PC."
+    },
+    {
+      "key": "apps.desktop_starting",
+      "de": "„{name}“ wird am Rechner des Hubs geöffnet …",
+      "en": "“{name}” is opening on the hub's computer…"
+    },
+    {
+      "key": "apps.desktop_failed",
+      "de": "„{name}“ ist nicht aufgegangen: {detail}",
+      "en": "“{name}” did not open: {detail}"
+    },
+    {
+      "key": "apps.desktop_failed_plain",
+      "de": "„{name}“ ist nicht aufgegangen.",
+      "en": "“{name}” did not open."
+    },
+    {
+      "key": "apps.desktop_missing",
+      "de": "„{name}“ fehlt im Starter am Rechner des Hubs.",
+      "en": "“{name}” is missing from the launcher on the hub's computer."
+    },
+    {
+      "key": "apps.desktop_unavailable",
+      "de": "Der Rechner des Hubs hat keinen Starter: Dort lässt sich keine App öffnen.",
+      "en": "The hub's computer has no launcher: no app can be opened there."
+    },
+    {
+      "key": "apps.desktop_again",
+      "de": "Erneut öffnen",
+      "en": "Open again"
+    },
+    {
+      "key": "apps.desktop_remove",
+      "de": "Eintrag entfernen",
+      "en": "Remove entry"
+    },
+    {
+      "key": "apps.launcher_take",
+      "de": "Vom Starter übernehmen",
+      "en": "Take over from launcher"
+    },
+    {
+      "key": "apps.launcher_intro",
+      "de": "Die Apps, die der Starter am Rechner des Hubs führt. Übernommene stehen unter „Apps“ und öffnen am Rechner des Hubs — getippt am Handy, erscheint das Fenster am PC.",
+      "en": "The apps the launcher has on the hub's computer. Ones you take over appear under “Apps” and open on the hub's computer — tapped on the phone, the window appears on the PC."
+    },
+    {
+      "key": "apps.launcher_search",
+      "de": "App suchen",
+      "en": "Search apps"
+    },
+    {
+      "key": "apps.launcher_select_all",
+      "de": "Alle gefundenen auswählen",
+      "en": "Select all found"
+    },
+    {
+      "key": "apps.launcher_take_n",
+      "de": "Ausgewählte übernehmen",
+      "en": "Take over selected"
+    },
+    {
+      "key": "apps.launcher_none",
+      "de": "Keine App passt zur Suche.",
+      "en": "No app matches the search."
+    },
+    {
+      "key": "apps.launcher_taken",
+      "de": "übernommen",
+      "en": "taken over"
+    },
+    {
+      "key": "apps.launcher_failed",
+      "de": "Der Starter am Rechner des Hubs ist nicht lesbar.",
+      "en": "The launcher on the hub's computer cannot be read."
+    },
+    {
+      "key": "apps.kind_webapp",
+      "de": "Web-App",
+      "en": "Web app"
+    },
+    {
+      "key": "apps.kind_app",
+      "de": "Programm",
+      "en": "Application"
+    },
+    {
+      "key": "apps.kind_terminal",
+      "de": "Terminal",
+      "en": "Terminal"
+    },
+    {
+      "key": "apps.defect_desktop",
+      "de": "Starter-Kennung",
+      "en": "launcher identifier"
+    },
+    {
+      "key": "apps.template_desktop",
+      "de": "Aus dem Starter (öffnet am Rechner des Hubs)",
+      "en": "From the launcher (opens on the hub's computer)"
+    },
+    {
       "key": "app.ancientvoid",
       "match": "AncientVoid",
       "de": "AncientVoid",

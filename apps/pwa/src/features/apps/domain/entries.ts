@@ -19,6 +19,7 @@ export function upsertEntry(entries: readonly AppEntry[], entry: AppEntry): AppE
 /** Gleiches Ziel: gleiche Variante und gleiche Adresse oder gleicher Vault mit Datei. */
 export function sameTarget(a: AppEntry, b: AppEntry): boolean {
   if (a.kind !== b.kind) return false;
-  if (a.kind === "obsidian" || b.kind === "obsidian") return a.kind === "obsidian" && b.kind === "obsidian" && a.vault === b.vault && a.root === b.root;
-  return a.url === b.url;
+  if (a.kind === "obsidian") return b.kind === "obsidian" && a.vault === b.vault && a.root === b.root;
+  if (a.kind === "desktop") return b.kind === "desktop" && a.desktopId === b.desktopId;
+  return b.kind !== "obsidian" && b.kind !== "desktop" && a.url === b.url;
 }

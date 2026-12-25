@@ -31,6 +31,7 @@ GET /api/adapters/:id/usage
 GET /api/aimetrics
 GET /api/approvals
 GET /api/approvals/:id
+GET /api/apps/desktop
 GET /api/attachments/:id
 GET /api/attachments/:id/content
 GET /api/attachments/:id/text
@@ -201,6 +202,7 @@ HEAD /api/adapters/:id/usage
 HEAD /api/aimetrics
 HEAD /api/approvals
 HEAD /api/approvals/:id
+HEAD /api/apps/desktop
 HEAD /api/attachments/:id
 HEAD /api/attachments/:id/content
 HEAD /api/attachments/:id/text
@@ -376,6 +378,7 @@ POST /api/adapters/:id/provider
 POST /api/approvals/:id/decide
 POST /api/approvals/:id/webauthn/assert-options
 POST /api/approvals/:id/webauthn/decide
+POST /api/apps/desktop/:id/start
 POST /api/attachments
 POST /api/attachments/:id/extract
 POST /api/automations

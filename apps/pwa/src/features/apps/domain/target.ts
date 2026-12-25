@@ -68,11 +68,13 @@ export function sharesSiteWithHub(url: URL, hubOrigin: string): boolean {
   return url.protocol === hub.protocol && url.hostname === hub.hostname;
 }
 
-export type EntryVerdict = { kind: "embed" | "external" | "device"; problem?: EmbedProblem };
+export type EntryVerdict = { kind: "embed" | "external" | "device" | "desktop"; problem?: EmbedProblem };
 
-/** Öffnungsart eines Eintrags mit seinem Problem, wenn das Ziel nicht darf. Obsidian hat kein Ziel. */
+/** Öffnungsart eines Eintrags mit seinem Problem, wenn das Ziel nicht darf. Obsidian und der Starter haben hier kein Ziel. */
 export function judgeEntry(entry: AppEntry, opts: { embedOrigins: readonly string[]; hubOrigin: string }): EntryVerdict {
   if (entry.kind === "obsidian") return { kind: "device" };
+  // EPIC-P125: Die PWA lädt kein Ziel, sie nennt nur die Kennung — die Zielprüfung der Regel 3 greift nicht.
+  if (entry.kind === "desktop") return { kind: "desktop" };
   if (entry.kind === "external") {
     const external = checkAppUrl(entry.url);
     return external.ok ? { kind: "external" } : { kind: "external", problem: external.reason };

@@ -86,6 +86,7 @@ export * from "./hostmetrics/hostmetrics.ts";
 export * from "./inference/index.ts";
 export * from "./statistics/statistics.ts";
 export * from "./terminal/terminal.ts";
+export * from "./apps/desktop-apps.ts";
 export * from "./prompts/prompts.ts";
 export * from "./skills/suggestions.ts";
 export * from "./release-notes/release-notes.ts";

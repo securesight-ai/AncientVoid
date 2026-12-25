@@ -9,6 +9,7 @@ import { parseEmbedOrigins } from "../features/apps/domain/target.ts";
 import { obsidianUri } from "../features/apps/domain/obsidian.ts";
 import type { ObsidianAppEntry } from "../features/apps/domain/types.ts";
 import { createAppsStorage } from "../features/apps/infrastructure/apps-storage.ts";
+import { createDesktopAppsHttpClient } from "../features/apps/infrastructure/desktop-api.ts";
 import type { ObsidianLink } from "../features/vault/application/frame.ts";
 import { createVaultHttpClient } from "../features/vault/infrastructure/api.ts";
 import { appHttp } from "../shared/session/http.ts";
@@ -72,6 +73,7 @@ export function wireAppsFeature(windows: AppsWindowDeps): AppsFeature {
       const vault = await vaultApi.state();
       return vault.configured && vault.root ? [{ root: vault.root, label: vault.label ?? vault.root }] : [];
     },
+    launcher: createDesktopAppsHttpClient(appHttp),
   });
 }
 
