@@ -20,25 +20,42 @@ function stubs(log) {
   );
   writeFileSync(
     join(dir, "curl"),
-    `#!/usr/bin/env bash\necho "curl $*" >> "${log}"\nprintf '%s\\n' '{"line":"stub"}' '{"ready":true}'\n`,
+    [
+      "#!/usr/bin/env bash",
+      `echo "curl $*" >> "${log}"`,
+      `printf '%s\\n' '{"line":"stub"}'`,
+      // Mit STUB_ERROR scheitert ausgerechnet Qwen4, wie neben laufendem Halogen.
+      `if [[ -n "\${STUB_ERROR:-}" && "$*" == *'"model":"qwen4-35b"'* ]]; then`,
+      `  printf '{"error":"%s"}\\n' "$STUB_ERROR"`,
+      "else",
+      `  printf '%s\\n' '{"ready":true}'`,
+      "fi",
+      "",
+    ].join("\n"),
   );
   for (const f of ["systemctl", "av-zugang", "curl"]) chmodSync(join(dir, f), 0o755);
   return dir;
 }
 
-function run(args) {
+function run(args, env = {}) {
   const log = join(mkdtempSync(join(tmpdir(), "evo-start-log-")), "calls.log");
   const dir = stubs(log);
-  const out = execFileSync("bash", [script, ...args], {
-    encoding: "utf8",
-    env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, LOG: log },
-  });
-  return { out, log };
+  try {
+    const out = execFileSync("bash", [script, ...args], {
+      encoding: "utf8",
+      env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, LOG: log, ...env },
+    });
+    return { out, log, status: 0 };
+  } catch (error) {
+    return { out: String(error.stdout), err: String(error.stderr), log, status: error.status };
+  }
 }
 
 test("Startskript hebt Bridge und Pool-Dienst und wärmt die Optimalkonfiguration", () => {
-  const { log } = run([]);
+  const { log, status, out } = run([]);
   const calls = readFileSync(log, "utf8");
+  expect(status).toBe(0);
+  expect(out).toContain("Fertig: Modelle laufen und bleiben fünf Minuten im Pool.");
   expect(calls).toContain("systemctl --user start ancientvoid-evo");
   expect(calls).toContain("av-zugang ssh evo");
   // Optimalkonfiguration nach Messlauf 2026-12-23: Qwen4 + Muse, beide im 96-GiB-Budget.
@@ -49,7 +66,9 @@ test("Startskript hebt Bridge und Pool-Dienst und wärmt die Optimalkonfiguratio
 });
 
 test("Unbekanntes Modell im Startskript scheitert laut", () => {
-  expect(() => run(["gibt-es-nicht", ...ids])).toThrow();
+  const { status, err } = run(["gibt-es-nicht", ...ids]);
+  expect(status).not.toBe(0);
+  expect(err).toContain("Unbekanntes Modell: gibt-es-nicht");
 });
 
 test("Argumente bestimmen die gewärmten Modelle", () => {
@@ -57,4 +76,12 @@ test("Argumente bestimmen die gewärmten Modelle", () => {
   const calls = readFileSync(log, "utf8");
   expect(calls).toContain('"model":"gemma-4-12b"');
   expect(calls).not.toContain('"model":"qwen4-35b"');
+});
+
+test("Ein nicht geladenes Modell nennt den Grund und lässt das Skript mit 1 enden", () => {
+  const { out, status } = run([], { STUB_ERROR: "Evo: Zu wenig Grafikspeicher für Qwen4 35B A3B" });
+  expect(status).toBe(1);
+  expect(out).toContain("Nicht geladen: qwen4-35b — Evo: Zu wenig Grafikspeicher für Qwen4 35B A3B");
+  expect(out).toContain("Läuft: muse-glimmer-1.5-30b-uncensored");
+  expect(out).not.toContain("Fertig:");
 });

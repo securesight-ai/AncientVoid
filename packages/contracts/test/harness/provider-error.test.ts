@@ -75,6 +75,20 @@ describe("classifyProviderError (ADR-0015)", () => {
     expect(info.detail).toMatch(/Kontingent|Rate-Limit/);
   });
 
+  it("zeigt die Ursache des Evo-Pools statt Netzwerk oder Providerstörung", () => {
+    // Was der Pool ablehnt, antwortet er mit 507 und einem Satz ab „Evo: “ — Pi wiederholt das nicht.
+    const raw =
+      '507: {"message":"Evo: Zu wenig Grafikspeicher für Qwen4 35B A3B: braucht ca. 46 GiB, frei sind 30 GiB. Halogen belegt den Rest. Halogen beenden oder Gemma 4 12B und Muse Glimmer 1.5 30B wählen."}';
+    const info = classifyProviderError(raw);
+    expect(info).toMatchObject({ category: "server", title: "Modell auf dem Evo nicht verfügbar" });
+    expect(info.detail).toBe(
+      "Zu wenig Grafikspeicher für Qwen4 35B A3B: braucht ca. 46 GiB, frei sind 30 GiB. Halogen belegt den Rest. Halogen beenden oder Gemma 4 12B und Muse Glimmer 1.5 30B wählen.",
+    );
+    expect(providerErrorEvent("pi", raw).summary).toBe("pi: Modell auf dem Evo nicht verfügbar");
+    // Die Brücke nennt ihren Fall genauso.
+    expect(classifyProviderError('502: {"message":"Evo: über den Vermittler nicht erreichbar"}').title).toBe("Modell auf dem Evo nicht verfügbar");
+  });
+
   it("keeps unknown text unknown and shows it", () => {
     const info = classifyProviderError("something odd");
     expect(info).toMatchObject({ category: "unknown", title: "Fehler beim Provider" });

@@ -111,10 +111,19 @@ function contextInfo(text: string, refNote: string): ProviderErrorInfo {
   };
 }
 
+/**
+ * Der Evo-Pool (lokale Modelle) nennt seine Ursache selbst: Jede Antwort, die er
+ * ablehnt, beginnt mit „Evo: “ — zu wenig Grafikspeicher, gescheiterter Start. Das
+ * ist weder Netzwerk noch Providerstörung, und „später erneut“ hilft nicht.
+ */
+const EVO_RE = /Evo: ([^"]+)/;
+
 /** `timeZone`: die Zone, in der der Hub rechnet (IANA) — Freigabezeiten stehen in ihr (BUG-0375). */
 export function classifyProviderError(raw: string, ref?: string, timeZone: string = hubTimeZone()): ProviderErrorInfo {
   const text = raw.trim();
   const refNote = ref ? ` Referenz: ${ref}.` : "";
+  const evo = EVO_RE.exec(text)?.[1];
+  if (evo) return { category: "server", title: "Modell auf dem Evo nicht verfügbar", detail: `${evo}${refNote}` };
   if (CONTEXT_RE.test(text)) return contextInfo(text, refNote);
   const localizedQuota = LOCAL_QUOTA_RE.exec(text);
   if (localizedQuota) return quotaInfo(text, refNote, timeZone, `${localizedQuota[1]} h`);

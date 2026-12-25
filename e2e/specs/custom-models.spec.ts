@@ -41,11 +41,11 @@ test("Evo lädt bei der Pi-Auswahl und meldet einen abgebrochenen Stream", async
   const model = "av-evo/nemochonk-nano-95b-a7b";
   await app.route("**/api/adapters/pi/models", route => route.fulfill({ json: { models: [{ id: model }] } }));
   await app.route("**/api/inference/evo", route => route.fulfill({
-    contentType: "application/x-ndjson", body: '{"seconds":49}\n{"line":"load_tensors: loading"}\n',
+    contentType: "application/x-ndjson", body: '{"seconds":45}\n{"line":"Lädt das Modell"}\n',
   }));
   await app.getByRole("button", { name: "Neue Session" }).click();
   await app.getByLabel("Adapter").selectOption("pi");
   await app.getByRole("combobox", { name: /^Modell/ }).selectOption(model);
-  await expect(app.getByText("load_tensors: loading")).toBeVisible();
+  await expect(app.getByText("Lädt das Modell")).toBeVisible();
   await expect(app.getByText(/Keine Startbestätigung/)).toBeVisible();
 });
