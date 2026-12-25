@@ -657,3 +657,17 @@ jede Erledigung ist ein Commit mit Verweis auf die Eintrags-ID.
   Projekt- und Hostsansicht und im Handy-Fenster. „Erledigt“ und „Erledigt aufheben“ sitzen im
   Kartenmenü und im Session-Kopf, ein Merge setzt es nie. Eine Session mit losgelöstem Kopf sagt
   „hinter main“, nicht „vor main“. Beleg: Datum, Gerät, Browser, Urteil je Gruppe.
+
+### Übernommen aus EPIC-P125 (2026-12-25)
+
+- [ ] **T000.74 — P125 Apps des Rechners: Übernahme aus dem Starter, Fenster wie im Starter.**
+  (Herkunft: [EPIC-P125](EPIC-P125-apps-des-rechners-im-starter.md) T125.8, AC-P125-6;
+  Einrichtung: [apps-einrichten.md](../docs/apps-einrichten.md))
+  Am PC des Nutzers mit Omarchy nach einem Rollout auf einen Stand ab dem Merge von P125: Unter
+  Einstellungen → Apps steht „Vom Starter übernehmen“ und führt die Einträge des Starters auf,
+  ausgeblendete fehlen. Mehrere auf einmal übernehmen: Sie stehen mit ihrem Symbol unter „Apps“.
+  Ein Tipp öffnet dieselbe App wie ein Tipp im Starter — gleiches Fenster, gleiches Thema; ist
+  die App schon offen, kommt es nach vorn. Ein Terminal-Eintrag öffnet das Terminal von Omarchy.
+  Am Handy geöffnet, erscheint das Fenster am PC und AncientVoid meldet es. Abgleich der Liste
+  mit dem Starter (gleiche Einträge, gleiche Reihenfolge der Namen). Beleg: Datum, Gerät,
+  Urteil je App-Art (Web-App, Programm, Terminal).

@@ -1,13 +1,17 @@
-# Apps einrichten: Excalidraw einbetten, Weblinks, Obsidian
+# Apps einrichten: Starter übernehmen, Excalidraw einbetten, Weblinks, Obsidian
 
 **Art:** how-to
 
-Ziel: eine Web-App als Seite oder im eigenen Fenster in AncientVoid öffnen und Notizen auf diesem
-Gerät in Obsidian öffnen (EPIC-P115). Was die Oberfläche kann, steht im
-[Funktionsinventar](funktionsinventar.md) unter G88–G91.
+Ziel: die Apps des Rechners aus AncientVoid starten, eine Web-App als Seite oder im eigenen Fenster
+öffnen und Notizen auf diesem Gerät in Obsidian öffnen (EPIC-P115, EPIC-P125). Was die Oberfläche
+kann, steht im [Funktionsinventar](funktionsinventar.md) unter G88–G93.
 
 ## Was wo gilt
 
+- **Apps aus dem Starter öffnen am Rechner des Hubs.** Einstellungen → Apps → „Vom Starter übernehmen“ führt
+  die Einträge, die der Starter des Rechners kennt (unter Omarchy: dessen Starter). Ein Tipp unter „Apps“ startet
+  sie dort mit dem Aufruf des Starters — getippt am Handy, erscheint das Fenster am PC. Nur der Mensch startet
+  ([ADR-0167](adr/0167-apps-des-rechners-starten.md)).
 - **Die App-Liste gehört zu diesem Browser auf diesem Gerät.** Der Hub kennt sie nicht, sie wandert
   nicht zu anderen Geräten. Ein anderer Browser, ein privates Fenster oder gelöschte Browserdaten der
   Hub-Adresse starten mit einer leeren Liste.
@@ -19,6 +23,25 @@ Gerät in Obsidian öffnen (EPIC-P115). Was die Oberfläche kann, steht im
   oder `[::1]`. Für alles andere bleibt HTTPS Pflicht, für Weblinks wie für eingebettete Apps. Eine App
   auf diesem Rechner funktioniert auch nur dort: am Handy zeigt der Rahmen nichts, die Adresse zeigt
   auf das Handy selbst.
+
+## Apps aus dem Starter übernehmen
+
+Voraussetzung: Der Hub läuft auf einem Rechner mit Starter (`gtk-launch`), unter Omarchy der Starter
+von Omarchy. Ohne Starter meldet der Dialog es und bietet nichts an.
+
+1. Einstellungen → „Apps“ → „Vom Starter übernehmen“. Der Dialog führt die Einträge des Starters
+   alphabetisch, ausgeblendete fehlen: Web-App, Programm oder Terminal.
+2. Suchen oder einzeln anwählen; „Alle gefundenen auswählen“ nimmt, was die Suche gerade zeigt.
+   „Ausgewählte übernehmen“ trägt sie in die Liste ein. Eine Kennung wird nur einmal übernommen;
+   was schon drin ist, bleibt, wie es ist — auch umbenannt oder ausgeblendet.
+3. Dock „Mehr“ → „Apps“ → Eintrag (am PC: Bereich „Apps“ in der Leiste). Die Seite startet die App
+   am Rechner des Hubs und sagt es — einmal je Besuch; „Erneut öffnen“ startet nochmals.
+4. Name, Symbol, Reihenfolge und Anzeige änderst du wie bei jedem Eintrag („Ändern“, Pfeile,
+   Schalter). Der Eintrag bleibt beim Starter: Ein Weblink ist ein anderer Eintrag mit eigenem Ziel.
+
+Der Hub behält nichts davon: Die Liste bleibt im Browser (Regel 2 von P115). Fehlt der Eintrag im
+Starter, sagt die Seite es, und „Eintrag entfernen“ nimmt ihn aus der Liste. Ein Agenten-Token liest
+den Starter nicht und startet nichts.
 
 ## Excalidraw hier einbetten
 
@@ -96,5 +119,9 @@ Automatisch laufen `apps-settings.spec.ts`, `apps-embed.spec.ts`, `apps-window.s
 `apps-obsidian.spec.ts` unter `e2e/specs/`: Formular, Rahmen und externer Weg, das eigene Fenster
 mit blockiertem Popup und gefälschten Fensternachrichten, das Obsidian-Ziel mit Leerzeichen, Umlauten
 und Sonderzeichen. `apps-target.test.ts` und die Specs prüfen, dass Klartext nur zu `127.0.0.1`,
-`localhost` und `[::1]` gilt. Nicht automatisch geprüft ist, was nur das Gerät kann: das echte Fenster auf dem
-Schreibtisch und die Übergabe an Obsidian — beides steht in P000 (T000.71).
+`localhost` und `[::1]` gilt. `apps-starter.spec.ts` prüft Übernahme und Start gegen einen
+nachgebildeten Starter; `apps/hub/test/features/apps/` prüft, wie der Hub den Starter liest und
+startet (Vorrang, Ausblendung, Aufruf des Starters, Agenten-Token 403) — mit nachgebauten
+Verzeichnissen, ohne ein Fenster zu öffnen. Nicht automatisch geprüft ist, was nur das Gerät kann:
+das echte Fenster auf dem Schreibtisch, die Übergabe an Obsidian und das Fenster wie im Starter —
+alles steht in P000 (T000.71, T000.74).
