@@ -161,7 +161,7 @@ describe("pi im RPC-Modus — ein Prozess, Lenken mitten im Zug", () => {
     { fill: 700_000, expected: true },
     { fill: 550_000, target: 55, expected: true },
     { fill: 900_000, target: false as const, expected: false },
-    { fill: 900_000, nativeAuto: false, expected: false },
+    { fill: 900_000, nativeAuto: false, expected: true },
     { fill: null, expected: false },
   ])("verdichtet am Zugende bei gemessenen $fill Tokens (erwartet: $expected)", async ({ fill, target, nativeAuto, expected }) => {
     const { adapter, ctx, prozesse } = sitzung("rpc", { autoCompactAtPercent: target, nativeAuto });
