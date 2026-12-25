@@ -150,6 +150,10 @@ export const POLICY_OPERATIONS = [
   "fabric.control",
   /** EPIC-P96 T96.14: Fabric-Projekt anlegen (`POST /api/fabric/projects`) — nur Mensch; ADR-0143 Nachtrag 20.12.2026. */
   "fabric.create",
+  /** EPIC-P125 (ADR-0167): die Einträge des Starters lesen — eine Menschenfläche, wie der Vault. */
+  "apps.read",
+  /** EPIC-P125 (ADR-0167): einen Eintrag am Rechner des Hubs starten — nur der Mensch. */
+  "apps.start",
 ] as const;
 export type PolicyOperation = (typeof POLICY_OPERATIONS)[number];
 
@@ -244,6 +248,10 @@ export const POLICY: Readonly<Record<PolicyOperation, Readonly<Record<TokenActor
   "desktop.act": { human: HUMAN, fleet: "deny", agent: "deny", bridge: "deny", companion: "deny", display: "deny" },
   /** EPIC-P11: the companion fetches its work and reports — its only job. */
   "desktop.companion": { human: "deny", fleet: "deny", agent: "deny", bridge: "deny", companion: "allow", display: "deny" },
+  /** EPIC-P125 (ADR-0167): Die Einträge des Starters sind die Apps des Menschen — kein Agent, keine Flotte, kein Display. */
+  "apps.read": { human: HUMAN, fleet: "deny", agent: "deny", bridge: "deny", companion: "deny", display: "deny" },
+  /** EPIC-P125 (ADR-0167): Ein Start öffnet ein Fenster am Rechner des Menschen — nur der Mensch selbst. */
+  "apps.start": { human: HUMAN, fleet: "deny", agent: "deny", bridge: "deny", companion: "deny", display: "deny" },
   /** EPIC-P40/EPIC-P60 (ADR-0064 §4, ADR-0077): Swarms verwalten — nur der Mensch. */
   "swarm.manage": { human: HUMAN, fleet: "deny", agent: "deny", bridge: "deny", companion: "deny", display: "deny" },
   /** EPIC-P60 (ADR-0077): Swarms lesen — wie das bisherige generische `read` der Fläche. */
