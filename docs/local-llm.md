@@ -245,8 +245,9 @@ Vorgabe 0.18.2). Ein Drop-in der Unit (`image.conf` mit `HALOGEN_IMAGE`)
 `/srv/android/ancientvoid-gen/halogen-image-wechsel.sh` bündelt `status`,
 `testen`, `uebernehmen` und `zurueck`; ausführen als securesight, über den
 Vermittler `av-zugang ssh evo-securesight`. Der Start der Unit beendet alle
-`llama-server`, auch die des Modellpools; der Pool lädt bei der nächsten
-Anfrage neu.
+`llama-server`. Über AncientVoid läuft das Modell seit dem Beschluss vom
+25.12.2026 über die Brücke; sie hält die Modelle des Pools vorher an
+([Schlichter](#schlichter-halogen-und-die-modelle-des-pools)).
 
 ## Evo über den Vermittler (P7 T7.5, P15 T15.2)
 
@@ -258,16 +259,20 @@ Voraussetzungen sind ein funktionierendes `av-zugang ssh evo`, Node 22.18+,
 curl, python3 auf dem Evo (fragt den freien Grafikspeicher über `/dev/kfd`
 ab), die Modellordner aus [catalog.mjs](../scripts/evo/catalog.mjs) (je mit
 Loom-Modelkarte `model.json`) und `~/.local/bin/loom-serve` auf dem Evo.
-Seit dem Beschluss vom 23.12.2026 startet der Pool ausschließlich Loom;
-gufo, Halogen und ROCmFPX bleiben Handbetrieb. Ministral 3 14B fiel aus dem
-Katalog (keine unterstützte spezielle Engine). Vorhandene opencode.jsonc oder
+Seit dem Beschluss vom 23.12.2026 startet der Pool ausschließlich Loom; gufo
+und ROCmFPX bleiben Handbetrieb. Für Halogen kommen die Vermittlerzugänge
+`evo-securesight` (seine Units) und `evo-qwen` (seine Antworten) hinzu.
+Ministral 3 14B fiel aus dem Katalog (keine unterstützte spezielle Engine).
+Vorhandene opencode.jsonc oder
 Pi-Erweiterungen gleichen Namens, die nicht von AncientVoid stammen, bricht
 der Installer ab, statt sie zu überschreiben. Dann den Provider aus
 `node scripts/evo/opencode.mjs` in die vorhandene Konfiguration übernehmen.
 
 In der App Pi, OpenCode oder Hermes wählen und unter Modell nach `av-evo/`
 suchen (Hermes: Provider `av-evo` in `~/.hermes/config.yaml`, Schlüssel
-`AV_EVO_API_KEY` in der Umgebung des Hermes-Prozesses).
+`AV_EVO_API_KEY` in der Umgebung des Hermes-Prozesses; omp und maki tragen den
+Provider in ihre eigene Konfiguration ein, ADR-0060). Dort steht auch
+Halogen: `av-evo/halogen-qwen3.8-flash-next-uncensored-iq4xs`.
 Der Hub hält den Katalog bis zu zehn Minuten vor. In der Session zwischen
 zwei Zügen wechseln. Die Auswahl im Formular, an der Eingabe oder für einen einzelnen Zug startet
 das Laden über `POST /api/inference/evo`. Die Anzeige zeigt die Phase
@@ -302,9 +307,41 @@ und 54 GiB bei einem Gesamtbudget von 96 GiB (Messlauf
 Belegung am 25.12.2026 über die KFD-Abfrage).
 Reicht der Platz nicht, weicht zuerst ein eigenes unbenutztes Modell;
 sonst lehnt der Pool vor dem Start ab (507, „Evo: Zu wenig Grafikspeicher
-für …“) und nennt den bekannten Konkurrenten sowie die Modelle, die jetzt
-passen. Gemma läuft elastisch: Der feste Pool legt den Zustand für den
-vollen Kontext der Modellkarte an (59 GiB) und scheitert immer.
+für …“) und nennt die Modelle, die jetzt passen. Gemma läuft elastisch: Der
+feste Pool legt den Zustand für den vollen Kontext der Modellkarte an
+(59 GiB) und scheitert immer.
+
+### Schlichter: Halogen und die Modelle des Pools
+
+Beschluss vom 25.12.2026: Wählt jemand ein Modell, weicht alles, was ihm im
+Weg steht — ohne Handgriff. Die [Brücke](../scripts/evo/bridge.mjs) führt die
+Regel aus; der Pool liefert die Zahlen und startet nur eigene Modelle.
+
+**Halogen und die Modelle des Pools laufen nie nebeneinander.** Halogen
+braucht die Maschine allein: 90 GiB von 120 GiB Grafikspeicher (KFD-Abfrage
+vom 25.12.2026), und neben Muse kam es 150 s lang nicht zum ersten
+Textstück; allein brauchte es 0,2 s.
+
+| Gewählt | Was passiert |
+|---|---|
+| Modell des Pools, Halogen läuft | Die Brücke hält Halogens Units an („Halogen wird angehalten“), dann lädt das Modell |
+| Halogen, Modelle des Pools geladen | Sie enden alle („Stopp: …“), dann startet die Brücke Halogens Unit und wartet auf den Dienst |
+| Modell des Pools, eigenes Modell im Weg | Unbenutzte eigene Modelle weichen, bis der Plan passt (Grafikspeicher, Arbeitspeicher, Planwerte): Qwen4 und Muse passen beispielsweise |
+| Etwas antwortet noch | Nichts weicht. Der Satz nennt, was noch läuft; später erneut senden |
+
+- Bis Halogen antwortet: am 25.12.2026 44–94 s, einmal 237 s direkt nach Qwen4
+  (Gewichte von der Platte, ein gescheiterter Versuch). Scheitert ein Versuch,
+  wiederholt die Unit nach 30 s von selbst; nach fünf Minuten ohne Antwort
+  steht der Grund im Strom.
+- Nur Antworten über die Brücke zählen als „in Gebrauch“. Wer Halogen direkt
+  anspricht (Port 8100), wird nicht gesehen. Die direkten Provider sind deshalb
+  überall entfernt (Pi, OpenCode, omp, maki, Hermes): Alle Harnesses erreichen
+  die Modelle des Evo nur über `av-evo`. omp und maki lesen den Schlüssel aus
+  `AV_EVO_API_KEY`; der Hub setzt ihn für ihre Adapter in `hub.config.json`.
+- Die Brücke prüft Halogen ohne Schlüssel an seinem Anschluss (Port 18099,
+  Antwort 401) — am Live-Log-Proxy vorbei, der jede Anfrage protokolliert.
+- Läuft Halogen und niemand fragt etwas anderes, bleibt es an. Nach einem
+  Neustart der Brücke gilt ihr Wissen als leer; die nächste Anfrage zählt neu.
 Der Katalog gilt für Text bei 32.768 Token (Gemma und Qwen4) bzw. 65.536
 Token (Muse, Inkling, NemoChonk) und einem Slot je Modell.
 Der Installer prüft je Modellordner die Loom-Modelkarte und keine toten
@@ -314,14 +351,16 @@ Der Pool startet jede Engine auf dem pinned Device
 `amdgpu://?completion_spin_ns=4294967295` (Beschluss 23.12.2026).
 Der Dienst wird von systemd ohne Swap auf 100 GiB begrenzt.
 Nach fünf Minuten Leerlauf oder bei Platzbedarf enden eigene unbenutzte
-Prozesse. Halogen und ein bereits laufendes passendes Qwen4 auf Port
-8082 liegen außerhalb des Limits. Der Dienst beendet sie nie.
+Prozesse. Der Pool-Dienst beendet nichts, was ihm nicht gehört: Halogen
+hält die Brücke an.
 Ein unvollständiger Modellordner gehört erst nach vollständiger Installation
 und Speicherprüfung in den Katalog.
 
 Start, Bereitschaft, Stopp und jede Meldung von loom-serve stehen im
 Journal des Dienstes (`av-zugang ssh evo 'journalctl --user -u ancientvoid-models -n 50'`),
-Ablehnungen als `evo refuse`.
+Ablehnungen als `evo refuse`. Die Brücke schreibt jeden Wechsel an Halogen
+(`halogen start`, `halogen stop`, `halogen ready`) und jede eigene Ablehnung
+ins Journal des Hub-Rechners (`journalctl --user -u ancientvoid-evo`).
 Was der Pool ablehnt, antwortet er mit 507 und einem Satz ab „Evo: “. Im
 Chat steht er als „Modell auf dem Evo nicht verfügbar“, und Pi wiederholt
 ihn nicht (andere 5xx-Antworten sendet es viermal).
@@ -329,11 +368,9 @@ ihn nicht (andere 5xx-Antworten sendet es viermal).
 `bash scripts/evo/start.sh` hebt beide Dienste, falls sie nicht laufen, und
 wärmt die Optimalkonfiguration: ohne Argumente Qwen4 und Muse (Messlauf
 2026-12-23: 46 + 24 GiB, ins 96-GiB-Budget passend). Andere Katalogmodelle
-lassen sich als Argumente übergeben. Was nicht lädt, nennt das Skript mit
-dem Grund des Pools und endet mit 1.
-Für die volle Zweimodell-Konfiguration sollte Halogen nicht laufen; neben
-einem laufenden Halogen bleiben am 25.12.2026 30 GiB für den Pool: Muse und
-Gemma passen, Qwen4, Inkling 2 Mini und NemoChonk nicht.
+lassen sich als Argumente übergeben, Halogen ebenso. Läuft Halogen, hält
+die Brücke es an, bevor das erste Modell lädt. Was nicht lädt, nennt das
+Skript mit dem Grund und endet mit 1.
 
 Betrieb prüfen mit `systemctl --user status ancientvoid-evo`,
 `av-zugang ssh evo 'systemctl --user status ancientvoid-models'`,
