@@ -21,4 +21,6 @@ export type AppsLauncherPort = {
   state(): Promise<DesktopAppsState>;
   /** Startet den Eintrag am Rechner des Hubs; `ok: false` nennt den Grund. */
   start(desktopId: string): Promise<DesktopAppStart>;
+  /** EPIC-P125 T125.5: das Symbol eines Eintrags als Datei; null, wenn der Hub keins hat. */
+  icon(desktopId: string): Promise<Blob | null>;
 };

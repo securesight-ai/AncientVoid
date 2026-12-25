@@ -35,4 +35,6 @@ export type AppsFrame = {
   vaultRoots: () => Promise<VaultRoot[]>;
   /** EPIC-P125: der Starter am Rechner des Hubs — Liste für die Übernahme, Start für den Tipp. */
   launcher: AppsLauncherPort;
+  /** EPIC-P125 T125.5: das Symbol eines Starter-Eintrags als Objekt-URL; einmal je Instanz geholt, null ohne Symbol. */
+  iconUrl: (desktopId: string) => Promise<string | null>;
 };

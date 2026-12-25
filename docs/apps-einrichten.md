@@ -36,8 +36,13 @@ von Omarchy. Ohne Starter meldet der Dialog es und bietet nichts an.
    was schon drin ist, bleibt, wie es ist — auch umbenannt oder ausgeblendet.
 3. Dock „Mehr“ → „Apps“ → Eintrag (am PC: Bereich „Apps“ in der Leiste). Die Seite startet die App
    am Rechner des Hubs und sagt es — einmal je Besuch; „Erneut öffnen“ startet nochmals.
-4. Name, Symbol, Reihenfolge und Anzeige änderst du wie bei jedem Eintrag („Ändern“, Pfeile,
-   Schalter). Der Eintrag bleibt beim Starter: Ein Weblink ist ein anderer Eintrag mit eigenem Ziel.
+4. Name, Reihenfolge und Anzeige änderst du wie bei jedem Eintrag („Ändern“, Pfeile, Schalter).
+   Der Eintrag bleibt beim Starter: Ein Weblink ist ein anderer Eintrag mit eigenem Ziel.
+
+Das Symbol eines übernommenen Eintrags ist das aus dem Starter: in Menü, Einstellungen,
+Übernahme-Dialog und der Fensterkarte am Handy. Der Hub liefert es als Datei, nie lädt AncientVoid
+eine fremde Adresse. Hat der Starter keins — etwa weil das Herunterladen beim Installieren
+fehlschlug —, steht ein Symbol der Liste, das die Art der App nennt.
 
 Der Hub behält nichts davon: Die Liste bleibt im Browser (Regel 2 von P115). Fehlt der Eintrag im
 Starter, sagt die Seite es, und „Eintrag entfernen“ nimmt ihn aus der Liste. Ein Agenten-Token liest
@@ -119,9 +124,11 @@ Automatisch laufen `apps-settings.spec.ts`, `apps-embed.spec.ts`, `apps-window.s
 `apps-obsidian.spec.ts` unter `e2e/specs/`: Formular, Rahmen und externer Weg, das eigene Fenster
 mit blockiertem Popup und gefälschten Fensternachrichten, das Obsidian-Ziel mit Leerzeichen, Umlauten
 und Sonderzeichen. `apps-target.test.ts` und die Specs prüfen, dass Klartext nur zu `127.0.0.1`,
-`localhost` und `[::1]` gilt. `apps-starter.spec.ts` prüft Übernahme und Start gegen einen
+`localhost` und `[::1]` gilt. `apps-starter.spec.ts` prüft Übernahme, Start und Symbol gegen einen
 nachgebildeten Starter; `apps/hub/test/features/apps/` prüft, wie der Hub den Starter liest und
-startet (Vorrang, Ausblendung, Aufruf des Starters, Agenten-Token 403) — mit nachgebauten
+startet (Vorrang, Ausblendung, Aufruf des Starters, Agenten-Token 403) und wie er das Symbol findet
+und ausliefert (SVG vor PNG, eigenes vor System, eine ICO-Datei hinter einem absoluten Pfad, Skript in
+SVG gesperrt) — mit nachgebauten
 Verzeichnissen, ohne ein Fenster zu öffnen. Nicht automatisch geprüft ist, was nur das Gerät kann:
 das echte Fenster auf dem Schreibtisch, die Übergabe an Obsidian und das Fenster wie im Starter —
 alles steht in P000 (T000.71, T000.74).

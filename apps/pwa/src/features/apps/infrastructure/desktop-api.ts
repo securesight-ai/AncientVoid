@@ -2,7 +2,7 @@ import type { DesktopAppStart, DesktopAppsState } from "@ancientvoid/contracts";
 import type { Http } from "../../../shared/session/http.ts";
 import type { AppsLauncherPort } from "../application/ports.ts";
 
-/** EPIC-P125 (ADR-0167): die zwei Wege zum Starter am Rechner des Hubs. Ein nicht erfolgreicher Start trägt seinen Grund. */
+/** EPIC-P125 (ADR-0167): die Wege zum Starter am Rechner des Hubs. Ein nicht erfolgreicher Start trägt seinen Grund. */
 export function createDesktopAppsHttpClient(http: Http): AppsLauncherPort {
   return {
     state: () => http.api<DesktopAppsState>("/api/apps/desktop"),
@@ -13,6 +13,15 @@ export function createDesktopAppsHttpClient(http: Http): AppsLauncherPort {
         const reason = startReason(error);
         // Fehlt die Kennung oder der Starter, sagt die Oberfläche es mit eigenen Worten; nur ein gescheiterter Start braucht den Text des Hubs.
         return { ok: false, reason, detail: reason === "failed" ? startDetail(error) : null };
+      }
+    },
+    // T125.5: Das Symbol kommt als Datei vom Hub. Ohne Symbol antwortet er 404, und `apiResponse` wirft —
+    // dann bleibt es beim Symbol der Liste; ein Symbol ist keine Meldung wert, auch nicht bei einem Netzfehler.
+    async icon(desktopId) {
+      try {
+        return await (await http.apiResponse(`/api/apps/desktop/${encodeURIComponent(desktopId)}/icon`)).blob();
+      } catch {
+        return null;
       }
     },
   };

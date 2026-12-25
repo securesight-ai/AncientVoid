@@ -7,6 +7,7 @@ import { useAppsFrame } from "../application/frame-context.ts";
 import { useApps, useVaultRoots } from "../application/use-apps.ts";
 import { tApps, type AppsI18nKey } from "../i18n.ts";
 import { Button, Field, Modal, Select, Switch } from "../../../shared/ui/index.ts";
+import { AppIcon } from "./AppIcon.tsx";
 import { AppsDialogs } from "./AppsDialogs.tsx";
 import { LauncherTakeover } from "./LauncherTakeover.tsx";
 import { SettingsSection } from "./settings-ui.tsx";
@@ -82,7 +83,6 @@ export function AppsSettings() {
   const [attempted, setAttempted] = useState(false);
 
   const entries = state.status === "ok" ? state.entries : [];
-  const { RenderIcon } = frame;
   const iconIds = frame.icons.map((icon) => icon.id);
   const view = form ?? CLOSED;
   // Die Notizen-Ordner des Hubs liest nur das Formular für Obsidian; ein neuer Entwurf hat noch keine Zuordnung.
@@ -181,7 +181,7 @@ export function AppsSettings() {
             <div key={candidate.id} class="setting-row apps-row" data-app-id={candidate.id}>
               <div class="setting-label">
                 <span class="setting-title">
-                  <RenderIcon id={candidate.icon} /> {candidate.name}
+                  <AppIcon desktopId={candidate.kind === "desktop" ? candidate.desktopId : null} icon={candidate.icon} /> {candidate.name}
                 </span>
                 <span class="dim setting-hint">{hint}</span>
               </div>

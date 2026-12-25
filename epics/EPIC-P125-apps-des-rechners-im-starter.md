@@ -1,6 +1,6 @@
 # EPIC-P125 — Apps des Rechners wie im Starter: übernehmen und von AncientVoid starten
 
-**Status:** in Umsetzung — T125.1 bis T125.4, T125.6 und T125.7 umgesetzt (25.12.2026), T125.5 offen · **Phase:** P125 · **Dauer:** geplant 1–2 Entwicklungstage, ohne Messung geschätzt; ein Nachmittag bis hierher, T125.5 steht aus · **Tracker:** [#1775](https://github.com/securesight-ai/AncientVoid/issues/1775).
+**Status:** in Umsetzung — T125.1 bis T125.7 umgesetzt (25.12.2026), T125.8 nach P000 verschoben; ausstehend ist die Annahme von ADR-0167 durch einen Menschen · **Phase:** P125 · **Dauer:** geplant 1–2 Entwicklungstage, ohne Messung geschätzt; tatsächlich ein Nachmittag bis T125.7 und ein Abend für T125.5 (ohne Messung) · **Tracker:** [#1775](https://github.com/securesight-ai/AncientVoid/issues/1775).
 **Abhängigkeit:** [P115](EPIC-P115-apps-kommandozentrale.md) ist abgeschlossen (24.12.2026);
 gebaut wird auf seiner Geräteliste der Apps (Regeln 1–4) und seinen Fensterwegen.
 P123 (T123.8) und die Laufzeit-Freigabe zum Einbetten ([#1713](https://github.com/securesight-ai/AncientVoid/issues/1713))
@@ -99,7 +99,7 @@ bietet „Entfernen“.
 ## 4. Aufgaben
 
 Reihenfolge T125.1 → T125.2 → T125.3 → T125.4 → T125.5 → T125.6. T125.1 bis
-T125.4, T125.6 und T125.7 liegen in #1776; T125.5 folgt als eigener PR.
+T125.4, T125.6 und T125.7 liegen in #1776; T125.5 liegt in #1779.
 
 ### Klärungen aus der Umsetzung (25.12.2026)
 
@@ -115,6 +115,23 @@ T125.4, T125.6 und T125.7 liegen in #1776; T125.5 folgt als eigener PR.
 - **Der Tipp öffnet die Seite des Eintrags, und sie startet.** So steht das
   Ergebnis dort, wo der Mensch hingeschaut hat — auch am Handy —, und ein
   gescheiterter Start hat einen Ort für Grund und „Erneut öffnen“.
+- **Ein fehlendes Symbol ist kein Fehler.** Der Hub antwortet 404, wenn der
+  Starter zu einem Eintrag kein Symbol findet. In der PWA warf das einen
+  unbehandelten Fehler; jetzt bleibt es beim Symbol der Liste, das die Art der
+  App nennt — auch bei einem Netzfehler. Ein Symbol ist keine Meldung wert.
+- **Das Symbolverzeichnis liest der Hub nebenher.** Der Starter durchsucht
+  alle Icon-Verzeichnisse des Rechners (beim Nutzer rund 116.000 Dateien).
+  Synchron gelesen, blockierte das den Hub; jetzt gilt es eine Minute, die
+  Starter-Liste fünf Sekunden — nur für Liste und Symbole. Der Start liest
+  jedes Mal frisch.
+- **Eine ICO-Datei ist ein Symbol.** Am Rechner des Nutzers verweist
+  „magic-keys“ per absolutem Pfad auf eine ICO-Datei. Der Starter reicht einen
+  absoluten Pfad an seinen Bildlader, und der kennt ICO; die Typerkennung des
+  Hubs kannte es nicht. Mit ICO liefern am Rechner des Nutzers 143 von 143
+  Einträgen ein Bild.
+- **Die Fensterkarte am Handy zeigt dasselbe Symbol.** Der Wechsler zeigte für
+  einen Starter-Eintrag das Symbol der Liste, Menü und Einstellungen das aus
+  dem Starter. Jetzt zeigt die Karte es in Kopf und Wasserzeichen auch.
 
 - [x] **T125.1 ADR und Vertrag** (K5, K7) — #1776. ADR „Apps des Rechners
   starten“: was der Hub starten darf, warum nur der Mensch es verlangt und
@@ -131,8 +148,8 @@ T125.4, T125.6 und T125.7 liegen in #1776; T125.5 folgt als eigener PR.
 - [x] **T125.4 PWA: Variante, Übernahme, Start** — #1776. Lesen und Schreiben der
   Variante `desktop`; „Vom Starter übernehmen“ mit Suche; Tipp im Menü startet
   und meldet. Unit-Tests der Geräteliste. → AC-P125-5, AC-P125-6
-- [ ] **T125.5 Symbole aus dem Starter** — Index und Auslieferung im Hub,
-  Anzeige in Menü, Formular und Meldung. → AC-P125-7
+- [x] **T125.5 Symbole aus dem Starter** — #1779. Index und Auslieferung im Hub,
+  Anzeige in Menü, Formular, Übernahme-Dialog und Fensterkarte. → AC-P125-7
 - [x] **T125.6 E2E mit nachgebildetem Starter** — #1776. Spec mit einem
   nachgebildeten Starter: Liste und Start antwortet sie selbst, kein Fenster
   geht auf. → AC-P125-5, AC-P125-6, AC-P125-8
