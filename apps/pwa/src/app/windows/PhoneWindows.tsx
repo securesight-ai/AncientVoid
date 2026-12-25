@@ -1,7 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { t } from "../../shared/i18n/index.ts";
-import { TabIcon } from "../TabIcon.tsx";
 import { parseAppHash, type ListPage } from "../route.ts";
 import { useHubStatus, type HubStatus } from "../shell/hub-status.ts";
 import { TITLES } from "../shell/ToolPane.tsx";
@@ -12,6 +11,7 @@ import { isPopoutWindow } from "./windows.ts";
 import { closeAllWindows, closeWindow, cycle, followAddress, pinCurrent, setSwitcherOpen, snapshotOf, switchTo, useWindows, type SwitchDir } from "./phone-windows-store.ts";
 import { describe } from "./phone-card.ts";
 import { useApps } from "../../features/apps/application/use-apps.ts";
+import { AppIcon } from "../../features/apps/index.ts";
 import { useDockGestures } from "./phone-dock-gestures.ts";
 import { tApp } from "../i18n.ts";
 
@@ -118,7 +118,12 @@ function Thumb({ id }: { id: string | null }) {
 function WindowCard({ id, hash, current, main, onOpen, onClose }: { id: string | null; hash: string; current: boolean; main: boolean; onOpen: () => void; onClose?: () => void }) {
   const hub = useHubStatus();
   const { state: apps } = useApps();
-  const card = describe(hash, hub, apps.status === "ok" ? apps.entries : []);
+  const entries = apps.status === "ok" ? apps.entries : [];
+  const card = describe(hash, hub, entries);
+  // EPIC-P125 T125.5: Die Karte eines Starter-Eintrags zeigt dessen Symbol aus dem Starter — wie Menü, Einstellungen und Übernahme.
+  const route = parseAppHash(hash || "#/");
+  const shown = route.view === "app" ? (entries.find((entry) => entry.id === route.appId) ?? null) : null;
+  const desktopId = shown?.kind === "desktop" ? shown.desktopId : null;
   const ref = useRef<HTMLElement>(null);
   const drag = useRef<{ y: number; dy: number } | null>(null);
   // Ohne Inline-Stilobjekt (CSS-Ratchet): die Hebung läuft über eine CSS-Variable.
@@ -153,7 +158,7 @@ function WindowCard({ id, hash, current, main, onOpen, onClose }: { id: string |
       onTouchEnd={touchEnd}
     >
       <header class="pw-card-head">
-        <TabIcon name={card.icon} />
+        <AppIcon desktopId={desktopId} icon={card.icon} />
         <span class="pw-card-kind">{main ? tApp("windows.main") : card.kind}</span>
         <span class="pw-grow" />
         {onClose && (
@@ -174,7 +179,7 @@ function WindowCard({ id, hash, current, main, onOpen, onClose }: { id: string |
         )}
         {card.line && <span class="pw-card-line">{card.line}</span>}
         <span class="pw-card-glyph" aria-hidden="true">
-          <TabIcon name={card.icon} />
+          <AppIcon desktopId={desktopId} icon={card.icon} />
         </span>
       </button>
     </article>

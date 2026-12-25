@@ -147,7 +147,7 @@
 .pw-card-line { position: relative; }
 /* Großes, blasses Zeichen als Wasserzeichen — jede Karte erkennt man am Umriss. */
 .pw-card-glyph { position: absolute; right: -18px; bottom: -22px; opacity: 0.06; pointer-events: none; }
-.pw-card-glyph svg { width: 160px; height: 160px; }
+.pw-card-glyph svg, .pw-card-glyph img { width: 160px; height: 160px; }
 .pw-hint { margin: 0; padding: 0 24px; text-align: center; color: var(--fg-dim); font-size: var(--text-sm); }
 @keyframes pw-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes pw-rise { from { transform: translateY(40px) scale(0.92); opacity: 0; } to { transform: none; opacity: 1; } }

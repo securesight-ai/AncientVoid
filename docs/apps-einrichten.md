@@ -39,10 +39,10 @@ von Omarchy. Ohne Starter meldet der Dialog es und bietet nichts an.
 4. Name, Reihenfolge und Anzeige änderst du wie bei jedem Eintrag („Ändern“, Pfeile, Schalter).
    Der Eintrag bleibt beim Starter: Ein Weblink ist ein anderer Eintrag mit eigenem Ziel.
 
-Das Symbol eines übernommenen Eintrags ist das aus dem Starter, in Menü, Einstellungen und
-Übernahme-Dialog. Der Hub liefert es als Datei, nie lädt AncientVoid eine fremde Adresse. Hat der
-Starter keins — etwa weil das Herunterladen beim Installieren fehlschlug —, steht ein Symbol der
-Liste, das die Art der App nennt.
+Das Symbol eines übernommenen Eintrags ist das aus dem Starter: in Menü, Einstellungen,
+Übernahme-Dialog und der Fensterkarte am Handy. Der Hub liefert es als Datei, nie lädt AncientVoid
+eine fremde Adresse. Hat der Starter keins — etwa weil das Herunterladen beim Installieren
+fehlschlug —, steht ein Symbol der Liste, das die Art der App nennt.
 
 Der Hub behält nichts davon: Die Liste bleibt im Browser (Regel 2 von P115). Fehlt der Eintrag im
 Starter, sagt die Seite es, und „Eintrag entfernen“ nimmt ihn aus der Liste. Ein Agenten-Token liest
