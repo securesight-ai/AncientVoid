@@ -223,12 +223,12 @@ Spec: [navigation.spec.ts](../../e2e/specs/navigation.spec.ts)
 
 ![Session detail with chat, turn fold and tabs](assets/session-01.png)
 
-Chat in turns: each turn folds its steps, the status line shows only what
-was measured, tabs expose **Changes** (diff), **Report**, files and graph.
-Steer with the composer — answers, stops and resumes reach the agent; a
-double-tap never starts two turns.
+Chat in turns: each turn folds its steps, the status line shows only what was measured, tabs expose **Changes** (diff),
+**Report**, files and graph. A message stays one message when the adapter reports it in parts (omp sends one every
+1.5 s): one text, one fold, one copy button; a new prompt, a tool call, an error or fresh thinking starts the next.
+Steer with the composer — answers, stops and resumes reach the agent; a double-tap never starts two turns.
 
-Spec: [session.spec.ts](../../e2e/specs/session.spec.ts)
+Specs: [session.spec.ts](../../e2e/specs/session.spec.ts), [nachricht-aus-abschnitten.spec.ts](../../e2e/specs/nachricht-aus-abschnitten.spec.ts)
 
 ### view:devices — Devices
 

@@ -1,4 +1,4 @@
-import type { NormalizedEvent, SessionRecord } from "@ancientvoid/contracts";
+import { assistantMessages, type NormalizedEvent, type SessionRecord } from "@ancientvoid/contracts";
 
 /** K5: the prompt travels as a user event — it must stay under the 4 KB payload limit. */
 export const HANDOVER_PROMPT_MAX = 3500;
@@ -122,7 +122,8 @@ export function buildHandoverPrompt(events: readonly NormalizedEvent[], ctx: Han
   const prompts = sorted.filter(isPromptEvent);
   const task = prompts[0];
   const lastPrompt = prompts.length > 1 ? prompts.at(-1) : undefined;
-  const answers = sorted.filter((e) => e.type === "assistant").slice(-3);
+  // BUG-0471: Antworten sind Nachrichten — der ACP-Adapter meldet eine in Abschnitten.
+  const answers = assistantMessages(sorted).filter((e) => e.type === "assistant").slice(-3);
   const tools = new Map<string, number>();
   for (const e of sorted) {
     if (e.type !== "tool_use") continue;

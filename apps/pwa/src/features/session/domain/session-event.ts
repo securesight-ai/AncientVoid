@@ -11,6 +11,8 @@ export type SessionEvent = {
   summary: string;
   payload: Record<string, unknown>;
   blobRef: string | null;
+  /** BUG-0471: eine Nachricht aus mehreren Abschnitten (`assistantMessages`) — `seq` ihres letzten Abschnitts. */
+  endSeq?: number;
   tokensEst?: number;
   usageQuota?: { windows: { id: string; utilization: number; resetsAt: string }[] };
 };

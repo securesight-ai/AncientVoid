@@ -17,6 +17,8 @@ export interface NormalizedEvent {
   summary: string;
   payload: Record<string, unknown>;
   blobRef: string | null;
+  /** BUG-0471: nur an einer gefügten Nachricht (`assistantMessages`) — `seq` ihres letzten Abschnitts. */
+  endSeq?: number;
   tokensEst?: number;
   /** ADR-0004: Kontingent-Schnappschuss des Providers — Fenster mit
    * utilization/resetsAt, Grundlage der Limit-Wiederaufnahme (ADR-0076

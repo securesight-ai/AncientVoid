@@ -1,4 +1,4 @@
-import type { NormalizedEvent, SecondOpinionSubject } from "@ancientvoid/contracts";
+import { assistantMessages, type NormalizedEvent, type SecondOpinionSubject } from "@ancientvoid/contracts";
 
 /**
  * EPIC-P117 T117.8 / ADR-0155 §3 „Kontextentwurf": der Prompt einer Zweitmeinung — rein,
@@ -132,7 +132,8 @@ function alsTeil(name: string, label: string, stelle: Stelle, luecken: Luecke[])
 
 function nachricht(strom: readonly NormalizedEvent[], subject: SecondOpinionSubject, blind: boolean, readBlob: SecondOpinionDraftInput["readBlob"]): Auswahl {
   if (!("seq" in subject)) return { abgelehnt: "no_selection" };
-  const antwort = strom.find((e) => e.seq === subject.seq);
+  // BUG-0471: Gewählt ist eine Nachricht, die in Abschnitten kam — jeder ihrer Abschnitte führt zu ihr.
+  const antwort = assistantMessages(strom).find((e) => e.seq <= subject.seq && (e.endSeq ?? e.seq) >= subject.seq);
   // Gewählt wird eine Antwort; alles andere an dieser seq — oder gar keins — ist keine Auswahl.
   if (!antwort || antwort.type !== "assistant") return { abgelehnt: "no_selection" };
   const luecken: Luecke[] = [];
