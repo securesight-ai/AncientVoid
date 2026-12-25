@@ -65,7 +65,7 @@ Regeln:
 
 | ID | English description | e2e spec |
 |---|---|---|
-| feature:access | Accesses (file, stored names, broker rules, machine findings); held message that carries a credential; card for a proposed API access with dialog and the entry origin's form in its own window | zugaenge-hinweis, zugaenge-eingabe, zugaenge-editor-hinweis |
+| feature:access | Accesses (file, stored names, broker rules, machine findings); held message that carries a credential; card for a proposed API access with dialog and the entry origin's form in its own window | zugaenge-eingabe |
 | feature:approvals | Approve, reject or answer agent requests | quick-confirm |
 | feature:attachments | Attach files to prompts | attachments |
 | feature:automations | Automation plans: create, activate, history | automations |
@@ -91,12 +91,12 @@ Regeln:
 | feature:new-session | New-session form: project choice, workplace, start | session |
 | feature:notifications | Notification bell and center | notifications |
 | feature:nyx | Nyx assistant: sheet and FAB | nyx-blatt |
-| feature:overview | Overview lists and view switch; stand label per session with facts line, counters per group, background runs on every card | overview-shell, session-stand, session-side-status |
+| feature:overview | Overview lists and view switch; stand label per session with facts line, counters per group, background runs on every card | session-stand |
 | feature:pentest | Pentest scan form, status card, findings and hub job history for the attached pentest backend | pentest-seite |
 | feature:mockups | Mockups set list, device stage with real widths, variant picker and decision | mockups-seite |
 | feature:release-notes | Release notes list with per-PR collapsible details | release-notes |
 | feature:search | Quick search across inventory and files | schnellsuche |
-| feature:session | Session chat, steering, turns, tabs and lead handover (continue working here); a message reported in parts is one message | session, nachricht-aus-abschnitten |
+| feature:session | Session chat, steering, turns, tabs and lead handover (continue working here); a message reported in parts is one message | session |
 | feature:settings | Settings views and choices | settings-layout |
 | feature:shell | App shell: dock, layout, frame | layout |
 | feature:skill-suggestions | Skill suggestion card per project in the overview: recurring command sequence, open a prepared order in New Session, dismiss for good | skill-suggestions |
