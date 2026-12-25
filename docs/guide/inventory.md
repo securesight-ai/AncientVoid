@@ -91,7 +91,7 @@ Regeln:
 | feature:new-session | New-session form: project choice, workplace, start | session |
 | feature:notifications | Notification bell and center | notifications |
 | feature:nyx | Nyx assistant: sheet and FAB | nyx-blatt |
-| feature:overview | Overview lists and view switch (sessions/projects/hosts/discovery) | overview-shell |
+| feature:overview | Overview lists and view switch; stand label per session with facts line, counters per group, background runs on every card | overview-shell, session-stand, session-side-status |
 | feature:pentest | Pentest scan form, status card, findings and hub job history for the attached pentest backend | pentest-seite |
 | feature:mockups | Mockups set list, device stage with real widths, variant picker and decision | mockups-seite |
 | feature:release-notes | Release notes list with per-PR collapsible details | release-notes |

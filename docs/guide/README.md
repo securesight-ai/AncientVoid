@@ -398,7 +398,7 @@ The mockups page's own feature folder: set list, device stage with real widths, 
 
 ### feature:overview
 
-Overview lists and the view switch — see [page:dashboard](#pagedashboard--overview). Spec: [overview-shell.spec.ts](../../e2e/specs/overview-shell.spec.ts)
+Overview lists and the view switch — see [page:dashboard](#pagedashboard--overview). Each session card carries a stand label that the hub derives from execution, git and forge (approval needed, workdir missing, error, working, done, CI red, no PR, PR open, uncommitted, merged, unknown, ready) with a facts line of measured values only; the projects view counts and sorts by group and lists blocked titles first; background runs show with name, duration and origin on every card. “Done” is set by a person only. Specs: [overview-shell.spec.ts](../../e2e/specs/overview-shell.spec.ts), [session-stand.spec.ts](../../e2e/specs/session-stand.spec.ts), [session-side-status.spec.ts](../../e2e/specs/session-side-status.spec.ts)
 
 ### feature:release-notes
 
