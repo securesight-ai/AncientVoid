@@ -62,6 +62,19 @@ export function useDesktopLaunch(desktopId: string): { launch: DesktopAppStart |
   return { launch, again };
 }
 
+/** EPIC-P125 T125.5: Das Symbol eines Starter-Eintrags aus dem Speicher des Browsers; null, solange es lädt und wenn der Hub keins hat. */
+export function useLauncherIcon(desktopId: string | null): string | null {
+  const { iconUrl } = useAppsFrame();
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (desktopId === null) return;
+    let alive = true;
+    void iconUrl(desktopId).then((result) => { if (alive) setUrl(result); });
+    return () => { alive = false; };
+  }, [iconUrl, desktopId]);
+  return url;
+}
+
 /** Der Stand folgt dem Speicher: nach jedem Schreiben hier und nach jedem Speicherereignis wird neu gelesen. */
 export function useApps(): AppsModel {
   const { storage } = useAppsFrame();

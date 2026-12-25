@@ -7,6 +7,9 @@ import type { AppWindowResult } from "./domain/types.ts";
 import { judgeEntry } from "./domain/target.ts";
 import { AppsSettings } from "./presentation/AppsSettings.tsx";
 
+/** EPIC-P125 T125.5: das Symbol eines Eintrags für Menü und Schale — aus dem Starter, sonst das der Liste. */
+export { AppIcon } from "./presentation/AppIcon.tsx";
+
 /** D4: genau ein Parameter, alle Felder Pflicht. Die Zielfreigabe kommt als Ursprungsliste; `judge` bindet sie. */
 export type AppsFeatureDeps = {
   storage: AppsStoragePort;
@@ -38,6 +41,16 @@ export interface AppsFeature {
 export function createAppsFeature(deps: AppsFeatureDeps): AppsFeature {
   const grant = { embedOrigins: deps.embedOrigins, hubOrigin: deps.hubOrigin };
   const editors = createEditorIndex(deps.appWindowId);
+  // T125.5: Jedes Symbol wird einmal je Instanz geholt und als Objekt-URL behalten — Menü, Blatt und Einstellungen teilen es.
+  const iconUrls = new Map<string, Promise<string | null>>();
+  const iconUrl = (desktopId: string): Promise<string | null> => {
+    let pending = iconUrls.get(desktopId);
+    if (!pending) {
+      pending = deps.launcher.icon(desktopId).then((blob) => (blob === null ? null : URL.createObjectURL(blob)));
+      iconUrls.set(desktopId, pending);
+    }
+    return pending;
+  };
   const frame: AppsFrame = {
     storage: deps.storage,
     icons: deps.icons,
@@ -56,6 +69,7 @@ export function createAppsFeature(deps: AppsFeatureDeps): AppsFeature {
     isRunning: editors.isRunning,
     vaultRoots: deps.vaultRoots,
     launcher: deps.launcher,
+    iconUrl,
   };
   const Provider = ({ children }: { children?: ComponentChildren }) => h(AppsFrameContext.Provider, { value: frame }, children) as VNode;
   return { AppsSettings, Provider, frame };

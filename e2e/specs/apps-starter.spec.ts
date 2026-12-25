@@ -14,13 +14,22 @@ const LAUNCHER = {
 type StoredApps = { version: number; entries: { id: string; name: string; kind: string; desktopId?: string }[] };
 
 /**
- * EPIC-P125 (AC-P125-5, AC-P125-6, AC-P125-8): Apps aus dem Starter übernehmen und von AncientVoid starten.
- * Der Starter am Rechner des Hubs ist hier nachgebildet: Liste und Start antwortet die Spec — kein Fenster
- * geht auf. Lesen und Starten des echten Starters prüft `apps/hub/test/features/apps/`.
+ * EPIC-P125 (AC-P125-5 bis AC-P125-8): Apps aus dem Starter übernehmen und von AncientVoid starten.
+ * Der Starter am Rechner des Hubs ist hier nachgebildet: Liste, Start und Symbole antwortet die Spec —
+ * kein Fenster geht auf. Lesen und Starten des echten Starters prüft `apps/hub/test/features/apps/`.
  */
+/** Ein gültiges Bild 1 × 1: Die einzige App der Liste, zu der der nachgebildete Starter ein Symbol hat. */
+const ICON = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
+const ICON_PATH = "/api/apps/desktop/Google%20Maps/icon";
+
 async function stubLauncher(page: Page, state: unknown, answers: Record<string, { status: number; body: unknown }> = {}) {
   const starts: string[] = [];
   await page.route("**/api/apps/desktop", (route) => route.fulfill({ json: state }));
+  await page.route(/\/api\/apps\/desktop\/[^/]+\/icon$/, (route) =>
+    new URL(route.request().url()).pathname === ICON_PATH
+      ? route.fulfill({ status: 200, contentType: "image/png", body: ICON })
+      : route.fulfill({ status: 404, json: { error: "kein Symbol für diesen Eintrag" } }),
+  );
   await page.route(/\/api\/apps\/desktop\/[^/]+\/start$/, (route) => {
     const path = new URL(route.request().url()).pathname;
     starts.push(`${route.request().method()} ${path}`);
@@ -56,6 +65,9 @@ test.describe("Apps aus dem Starter (EPIC-P125)", () => {
     await section.getByRole("button", { name: "Vom Starter übernehmen" }).click();
     await expect(picker(app).getByTestId("launcher-list").locator(".launcher-row")).toHaveCount(4);
     await expect(picker(app).getByRole("switch", { name: "Excalidraw · Web-App" })).not.toBeChecked();
+    // AC-P125-7: Das Symbol aus dem Starter steht neben dem Namen; ohne Symbol bleibt das der Liste.
+    await expect(picker(app).locator('.launcher-row[data-desktop-id="Google Maps"] img.launcher-icon')).toBeVisible();
+    await expect(picker(app).locator('.launcher-row[data-desktop-id="zen"] img.launcher-icon')).toHaveCount(0);
     await shot(app, "1-starter");
     // Die Suche trifft den Namen; vor dem zweiten Eintrag steht wieder die ganze Liste.
     await picker(app).getByRole("searchbox", { name: "App suchen" }).fill("ze");
@@ -67,6 +79,7 @@ test.describe("Apps aus dem Starter (EPIC-P125)", () => {
     await expect(picker(app)).toHaveCount(0);
     await expect(names()).toHaveText(["Google Maps", "Excalidraw"]);
     await expect(section.locator(".setting-hint")).toHaveText(["Am Rechner des Hubs", "Am Rechner des Hubs"]);
+    await expect(section.locator('[data-app-id] img.launcher-icon')).toHaveCount(1);
     const entries = (await stored(app)).entries;
     expect(entries.map((entry) => [entry.kind, entry.desktopId])).toEqual([["desktop", "Google Maps"], ["desktop", "zen"]]);
     await shot(app, "2-uebernommen");
@@ -135,6 +148,9 @@ test.describe("Apps aus dem Starter (EPIC-P125)", () => {
       const starts = await stubLauncher(app, LAUNCHER);
       await seedDesktopApps(app, [["Excalidraw", "zen"]]);
       await app.reload();
+      // Ohne Symbol im Starter zeigt die Leiste das der Liste, keins aus dem Netz.
+      await expect(app.locator('nav.sidebar [data-area="apps"] svg.tab-icon')).toHaveCount(1);
+      await expect(app.locator('nav.sidebar [data-area="apps"] img.launcher-icon')).toHaveCount(0);
       await app.locator('nav.sidebar [data-area="apps"]').getByRole("button", { name: "Excalidraw" }).click();
       await expect(app.getByTestId("app-launch-status")).toContainText("„Excalidraw“ wird am Rechner des Hubs geöffnet");
       await recorded(starts).toEqual(["POST /api/apps/desktop/zen/start"]);

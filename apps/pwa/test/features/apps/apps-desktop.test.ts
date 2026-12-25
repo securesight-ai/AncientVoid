@@ -59,7 +59,8 @@ describe("takeOverApps", () => {
 
 describe("Weg zum Hub (createDesktopAppsHttpClient)", () => {
   const api = vi.fn<(path: string, init?: RequestInit) => Promise<unknown>>();
-  const http = { api } as unknown as Http;
+  const apiResponse = vi.fn<(path: string, init?: RequestInit) => Promise<Response>>();
+  const http = { api, apiResponse } as unknown as Http;
   const started: DesktopAppStart = { ok: true, app: { id: "Google Maps", name: "Google Maps", comment: null, icon: null, kind: "webapp" } };
 
   it("liest den Starter und startet mit der kodierten Kennung, ohne Körper", async () => {
@@ -70,6 +71,19 @@ describe("Weg zum Hub (createDesktopAppsHttpClient)", () => {
     api.mockResolvedValueOnce(started);
     expect(await client.start("Google Maps")).toEqual(started);
     expect(api).toHaveBeenLastCalledWith("/api/apps/desktop/Google%20Maps/start", { method: "POST" });
+  });
+
+  it("T125.5: das Symbol kommt als Datei mit der kodierten Kennung; ohne Symbol bleibt es bei null", async () => {
+    const client = createDesktopAppsHttpClient(http);
+    const blob = new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47])], { type: "image/png" });
+    apiResponse.mockResolvedValueOnce(new Response(blob, { status: 200 }));
+    expect(((await client.icon("Google Maps"))?.size)).toBe(4);
+    expect(apiResponse).toHaveBeenLastCalledWith("/api/apps/desktop/Google%20Maps/icon");
+    // Kein Symbol wirft in `apiResponse` (404 mit dem Satz des Hubs); ein Netzfehler ebenso — beides bleibt bei null.
+    apiResponse.mockRejectedValueOnce(Object.assign(new Error("kein Symbol für diesen Eintrag"), { status: 404 }));
+    expect(await client.icon("zen")).toBeNull();
+    apiResponse.mockRejectedValueOnce(new Error("NetworkError"));
+    expect(await client.icon("nvim")).toBeNull();
   });
 
   it("ein abgelehnter Start trägt seinen Grund: 404 fehlt, 501 ohne Starter, sonst gescheitert mit dem Text des Hubs", async () => {

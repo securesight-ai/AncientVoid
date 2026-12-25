@@ -6,9 +6,10 @@ import { takeOverApps } from "../domain/takeover.ts";
 import type { AppEntry } from "../domain/types.ts";
 import { t, tApps, type AppsI18nKey } from "../i18n.ts";
 import { Button, Field, Modal, Switch } from "../../../shared/ui/index.ts";
+import { AppIcon } from "./AppIcon.tsx";
 
 const KIND_TEXT: Record<DesktopAppKind, AppsI18nKey> = { webapp: "apps.kind_webapp", app: "apps.kind_app", terminal: "apps.kind_terminal" };
-/** Bis das Symbol aus dem Starter kommt (T125.5): ein Symbol der Liste, das die Art der App nennt. */
+/** Hat der Starter kein Symbol für eine App, steht eines der Liste, das ihre Art nennt. */
 const KIND_ICON: Record<DesktopAppKind, string> = { webapp: "browser", app: "code", terminal: "terminal" };
 
 /**
@@ -27,6 +28,8 @@ export function LauncherTakeover({ entries, onSave, disabled }: { entries: reado
   const needle = query.trim().toLowerCase();
   const found = apps.filter((app) => needle === "" || app.name.toLowerCase().includes(needle) || app.id.toLowerCase().includes(needle));
   const title = tApps("apps.launcher_take");
+  const iconIds = frame.icons.map((icon) => icon.id);
+  const iconOf = (kind: DesktopAppKind): string => (iconIds.includes(KIND_ICON[kind]) ? KIND_ICON[kind] : (iconIds[0] ?? ""));
   const toggle = (id: string, on: boolean): void => setPicked((current) => (on ? [...current, id] : current.filter((pickedId) => pickedId !== id)));
 
   const show = (): void => {
@@ -35,11 +38,7 @@ export function LauncherTakeover({ entries, onSave, disabled }: { entries: reado
     setOpen(true);
   };
   const take = (): void => {
-    const iconIds = frame.icons.map((icon) => icon.id);
-    const added = takeOverApps(entries, apps, picked, {
-      newId: () => crypto.randomUUID(),
-      iconOf: (kind) => (iconIds.includes(KIND_ICON[kind]) ? KIND_ICON[kind] : (iconIds[0] ?? "")),
-    });
+    const added = takeOverApps(entries, apps, picked, { newId: () => crypto.randomUUID(), iconOf });
     if (onSave([...entries, ...added])) setOpen(false);
   };
 
@@ -58,8 +57,11 @@ export function LauncherTakeover({ entries, onSave, disabled }: { entries: reado
             <ul class="launcher-list" data-testid="launcher-list">
               {found.map((app) => (
                 <li key={app.id} class="launcher-row" data-desktop-id={app.id}>
-                  <span>
-                    {app.name} <span class="dim">· {tApps(KIND_TEXT[app.kind])}{taken.has(app.id) ? ` · ${tApps("apps.launcher_taken")}` : ""}</span>
+                  <span class="launcher-name">
+                    <AppIcon desktopId={app.id} icon={iconOf(app.kind)} />
+                    <span>
+                      {app.name} <span class="dim">· {tApps(KIND_TEXT[app.kind])}{taken.has(app.id) ? ` · ${tApps("apps.launcher_taken")}` : ""}</span>
+                    </span>
                   </span>
                   <Switch
                     label={`${app.name} · ${tApps(KIND_TEXT[app.kind])}`}
