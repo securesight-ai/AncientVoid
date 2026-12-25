@@ -24,6 +24,7 @@ import { registerPushRoutes } from "../features/push/presentation/push.routes.ts
 import { registerSttRoutes, registerTtsRoutes } from "../features/voice/index.ts";
 import { wireVoice } from "./voice.ts";
 import { defaultTerminalIo, registerTerminalRoutes } from "../features/terminal/index.ts";
+import { wireApps } from "./apps.ts";
 import { defaultMediaIo, registerMediaRoutes } from "../features/media/index.ts";
 import { registerPlayerRoutes } from "../features/player/presentation/player.routes.ts";
 import { registerDesktopRoutes } from "../features/desktop/presentation/desktop.routes.ts";
@@ -117,6 +118,7 @@ export function registerFeatureRoutes(app: FastifyInstance, deps: LiveDeps, w: A
   else registerUnavailableRoutes(app, "Einstellungen", UNAVAILABLE_ROUTES.tts);
   wireInference({ tracker: deps.inference, settings: deps.settings, pforte: deps.inferenzPforte, fetch: deps.inferenceFetch }).registerRoutes(app);
   registerTerminalRoutes(app, deps.terminals, defaultTerminalIo());
+  wireApps().registerRoutes(app);
   fleet.registerRoutes(app, { tokens: deps.tokens, hostId, hubVersion: HUB_VERSION, ...(deps.hostLabel ? { hostLabel: deps.hostLabel } : {}) });
   {
     const tailAccess = sessionsFeature.registerWs(app, {

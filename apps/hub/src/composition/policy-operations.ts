@@ -17,6 +17,9 @@ export function operationOf(method: string, url: string, body: unknown): PolicyO
   // EPIC-P49 (ADR-0063 §4): Der Vault ist eine Menschenfläche — auch das Lesen
   // ist keine allgemeine Lese-Operation, sondern settings.manage (Agenten: deny).
   if (path.startsWith("/api/vault")) return "settings.manage";
+  // EPIC-P125 (ADR-0167): Die Einträge des Starters sind eine Menschenfläche — Lesen ist keine
+  // allgemeine Lese-Operation (Muster Vault); starten nur der Mensch.
+  if (path.startsWith("/api/apps/desktop")) return method === "POST" ? "apps.start" : "apps.read";
   // Verbindungs-Registry (VoidWarden-Tokens, Endpoint-Schlüssel-Hinweise):
   // ebenfalls eine Menschenfläche — Lesen wie Schreiben (Muster Vault).
   if (path.startsWith("/api/connections")) return "settings.manage";
