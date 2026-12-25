@@ -19,7 +19,7 @@ import { BACKGROUND_FLUSH_MS, TAIL_ROWS } from "./tail-constants.ts";
 
 export type TailConnectionRefs = {
   pendingRef: { current: NormalizedEvent[] };
-  /** BUG-0467: der Strom, auf den der nächste Stapel trifft — er entscheidet, welcher Block eine Nachricht beginnt. */
+  /** BUG-0471: der Strom, auf den der nächste Stapel trifft — er entscheidet, welcher Block eine Nachricht beginnt. */
   stromRef: { current: NormalizedEvent[] };
   flushRef: { current: number | null };
   activeRef: { current: boolean };
@@ -99,7 +99,7 @@ export function openTailConnection(opts: {
           const hitHolds =
             (refs.jumpSeqRef.current !== null && refs.jumpIsHitRef.current) ||
             Date.now() <= refs.jumpHoldUntilRef.current;
-          // BUG-0467: Sprungziel ist nur der Anfang einer Nachricht — ihre späteren Abschnitte wachsen in dieselbe Zeile.
+          // BUG-0471: Sprungziel ist nur der Anfang einer Nachricht — ihre späteren Abschnitte wachsen in dieselbe Zeile.
           const anfänge = refs.liveLensRef.current.assistant > 0 && !hitHolds ? messageStartsOf(refs.stromRef.current, batch) : [];
           if (anfänge.length) {
             refs.jumpIsHitRef.current = false;

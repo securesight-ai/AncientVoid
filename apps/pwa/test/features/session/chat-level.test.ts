@@ -164,7 +164,7 @@ describe("Fundstellen werden sichtbar gemacht (Suche, Benachrichtigung)", () => 
   });
 });
 
-describe("BUG-0467: Abschnitte einer Antwort sind eine Nachricht", () => {
+describe("BUG-0471: Abschnitte einer Antwort sind eine Nachricht", () => {
   const antworten = (items: ChatItem[]) => items.flatMap((i) => (i.kind === "event" && i.event.type === "assistant" ? [i.event] : []));
 
   it("im Überblick und in den Details steht eine Antwort aus Abschnitten als eine Nachricht — auch mit Kontextmeldung dazwischen", () => {

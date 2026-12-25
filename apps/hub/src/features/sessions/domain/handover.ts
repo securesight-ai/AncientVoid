@@ -122,7 +122,7 @@ export function buildHandoverPrompt(events: readonly NormalizedEvent[], ctx: Han
   const prompts = sorted.filter(isPromptEvent);
   const task = prompts[0];
   const lastPrompt = prompts.length > 1 ? prompts.at(-1) : undefined;
-  // BUG-0467: Antworten sind Nachrichten — der ACP-Adapter meldet eine in Abschnitten.
+  // BUG-0471: Antworten sind Nachrichten — der ACP-Adapter meldet eine in Abschnitten.
   const answers = assistantMessages(sorted).filter((e) => e.type === "assistant").slice(-3);
   const tools = new Map<string, number>();
   for (const e of sorted) {

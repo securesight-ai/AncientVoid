@@ -22,7 +22,7 @@ const auftrag = (seq: number): SecondOpinionLinkDto => ({
   late: 0,
 });
 
-describe("secondOpinionAtMessage (BUG-0467)", () => {
+describe("secondOpinionAtMessage (BUG-0471)", () => {
   it("die Karte bleibt an der Nachricht, an deren Abschnitt sie gewählt wurde — ob erster, mittlerer oder letzter", () => {
     const links = [auftrag(10), auftrag(12), auftrag(13), auftrag(20)];
     expect(secondOpinionAtMessage(links, 10, 13).map((l) => l.requestId)).toEqual(["r-10", "r-12", "r-13"]);

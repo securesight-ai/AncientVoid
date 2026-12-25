@@ -103,7 +103,7 @@ export function useTailEvents(opts: {
   const liveLensRef = useRef({ assistant: 0, thinking: 0 });
   const connRef = useRef(null as import("../../../shared/session/ws.ts").TailConnection | null);
   const pendingRef = useRef<NormalizedEvent[]>([]);
-  /** BUG-0467: der Strom vor dem nächsten Stapel — der Stoß des Stroms entscheidet damit, welcher Assistant-Block eine Nachricht beginnt. */
+  /** BUG-0471: der Strom vor dem nächsten Stapel — der Stoß des Stroms entscheidet damit, welcher Assistant-Block eine Nachricht beginnt. */
   const stromRef = useRef<NormalizedEvent[]>([]);
   stromRef.current = events;
   const flushRef = useRef<number | null>(null);

@@ -38,7 +38,7 @@ describe("buildHandoverPrompt", () => {
     expect(text).toContain("git status");
   });
 
-  it("BUG-0467: „Zuletzt gesagt“ sind Nachrichten, nicht Abschnitte", () => {
+  it("BUG-0471: „Zuletzt gesagt“ sind Nachrichten, nicht Abschnitte", () => {
     seq = 0;
     const events = [
       ev("user", { kind: "session.prompt", text: "Baue die Suche um" }),

@@ -34,7 +34,7 @@ export function createSwarmSessionPort(deps: { sessions: SwarmSessionsPort }): S
     async lastAssistant(sessionId) {
       if (!deps.sessions.get(sessionId)) return null;
       const events = await deps.sessions.tail(sessionId, 0, 10_000);
-      // BUG-0467: die letzte Antwort ist eine Nachricht aus ihren Abschnitten.
+      // BUG-0471: die letzte Antwort ist eine Nachricht aus ihren Abschnitten.
       const lastEvent = assistantMessages(events).findLast((e) => e.type === "assistant");
       if (!lastEvent) return null;
       const raw = (lastEvent.payload as { text?: unknown }).text;

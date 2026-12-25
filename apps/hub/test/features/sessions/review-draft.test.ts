@@ -111,7 +111,7 @@ describe("Kontextentwurf einer Zweitmeinung (EPIC-P117 T117.8, ADR-0155 §3)", (
     expect(draft.prompt).not.toContain(SPATER);
   });
 
-  it("BUG-0467: eine Antwort in Abschnitten ist eine Nachricht — gewählt an ihrem ersten oder letzten Abschnitt", () => {
+  it("BUG-0471: eine Antwort in Abschnitten ist eine Nachricht — gewählt an ihrem ersten oder letzten Abschnitt", () => {
     seq = 0;
     const anfang = "Die Suche steht: ";
     const strom = [
@@ -161,7 +161,7 @@ describe("Kontextentwurf einer Zweitmeinung (EPIC-P117 T117.8, ADR-0155 §3)", (
     const zweiter = entwurf(buildSecondOpinionDraft(eingang(journal(), { subject: { seq: 6 } })));
     expect(zweiter.parts.map((p) => p.name)).toEqual(["Auftrag", "Frage (seq 5)", "Antwort (seq 6)"]);
     expect(zweiter.prompt).not.toContain(FRAGE);
-    // Die Zusammenfassung des späteren Zugs ist eine eigene Nachricht (BUG-0467: das Zugende trennt sie).
+    // Die Zusammenfassung des späteren Zugs ist eine eigene Nachricht (BUG-0471: das Zugende trennt sie).
     expect(zweiter.prompt).not.toContain(SPATER);
     for (const ohneAntwort of [2, 3, 99]) {
       expect(buildSecondOpinionDraft(eingang(journal(), { subject: { seq: ohneAntwort } }))).toEqual(abgelehnt("no_selection", 0, SECOND_OPINION_MAX_BYTES));

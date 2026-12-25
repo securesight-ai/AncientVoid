@@ -6,7 +6,7 @@ import { EventStore } from "../../../src/features/sessions/infrastructure/events
 import type { SessionsService as SessionManager } from "../../../src/features/sessions/application/sessions-service.ts";
 import { createSwarmSessionPort } from "../../../src/features/swarm/infrastructure/swarm-session-port.ts";
 
-// BUG-0467: Der ACP-Adapter meldet eine Antwort in Abschnitten (alle 1,5 s, BUG-0033). Der Plan des
+// BUG-0471: Der ACP-Adapter meldet eine Antwort in Abschnitten (alle 1,5 s, BUG-0033). Der Plan des
 // Koordinators ist die Nachricht aus allen; aus Abschnitten gelesen bliebe er halb und endete als plan_unreadable.
 describe("swarm session port: lastAssistant aus Abschnitten", () => {
   it("liefert die letzte Antwort als eine Nachricht, wenn sie in Abschnitten kam", async () => {

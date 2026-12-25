@@ -30,7 +30,7 @@ export class SessionTitles {
     if (!this.deps.titleModel) throw new Error("Kein Modell für Namensvorschläge konfiguriert");
     const events = await this.deps.store.replay(sessionId);
     const prompt = events.findLast((entry) => entry.type === "user" && typeof entry.payload.text === "string")?.payload.text;
-    // BUG-0467: die letzte Antwort ist eine Nachricht, nicht ihr letzter Abschnitt.
+    // BUG-0471: die letzte Antwort ist eine Nachricht, nicht ihr letzter Abschnitt.
     const answer = assistantMessages(events).findLast((entry) => entry.type === "assistant" && typeof entry.payload.text === "string")?.payload.text;
     return typeof prompt === "string" && prompt.trim()
       ? askTitleModel(this.deps.titleModel, prompt, typeof answer === "string" ? answer : "")

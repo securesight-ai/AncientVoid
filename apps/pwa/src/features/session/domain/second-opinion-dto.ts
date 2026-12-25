@@ -100,7 +100,7 @@ export function secondOpinionOpen(link: Pick<SecondOpinionLinkDto, "state">): bo
 
 /**
  * Die Aufträge, die eine Nachricht (`seq` bis `endSeq`) zur Auswahl haben — in der Reihenfolge ihres ersten Ereignisses.
- * BUG-0467: gewählt wurde an einem Abschnitt; seitdem steht die ganze Nachricht als eine Zeile, und ihre Karte bleibt an ihr.
+ * BUG-0471: gewählt wurde an einem Abschnitt; seitdem steht die ganze Nachricht als eine Zeile, und ihre Karte bleibt an ihr.
  */
 export function secondOpinionAtMessage(links: readonly SecondOpinionLinkDto[], seq: number, endSeq?: number): SecondOpinionLinkDto[] {
   return links.filter(

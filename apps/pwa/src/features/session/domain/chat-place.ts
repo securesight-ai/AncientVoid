@@ -28,7 +28,7 @@ export interface Place {
 }
 
 /**
- * BUG-0467: die Blöcke eines Stapels, die eine Nachricht beginnen — nur sie sind ein Sprungziel nach dem Strom
+ * BUG-0471: die Blöcke eines Stapels, die eine Nachricht beginnen — nur sie sind ein Sprungziel nach dem Strom
  * (BUG-0208). Ein späterer Abschnitt wächst in die Zeile seiner Nachricht; ein Sprung dorthin risse den Leser
  * alle 1,5 s an ihren Anfang. `davor` ist der Strom, auf den der Stapel trifft.
  */

@@ -17,7 +17,7 @@ export interface NormalizedEvent {
   summary: string;
   payload: Record<string, unknown>;
   blobRef: string | null;
-  /** BUG-0467: nur an einer gefügten Nachricht (`assistantMessages`) — `seq` ihres letzten Abschnitts. */
+  /** BUG-0471: nur an einer gefügten Nachricht (`assistantMessages`) — `seq` ihres letzten Abschnitts. */
   endSeq?: number;
   tokensEst?: number;
   /** ADR-0004: Kontingent-Schnappschuss des Providers — Fenster mit

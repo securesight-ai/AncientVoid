@@ -1,5 +1,5 @@
 ---
-id: BUG-0467
+id: BUG-0471
 slug: antwort-erscheint-in-stuecken
 status: done
 severity: S2
@@ -12,7 +12,7 @@ created: 2026-12-25
 reporter: "Nutzer, 25.12.2026 (Chat einer omp-Session)"
 ---
 
-# BUG-0467 — Eine Antwort erscheint im Chat in Stücken: was eine Nachricht sein soll, steht als acht Zeilen da
+# BUG-0471 — Eine Antwort erscheint im Chat in Stücken: was eine Nachricht sein soll, steht als acht Zeilen da
 
 ## Gesehen
 
@@ -78,7 +78,7 @@ Session 3d315177… (omp), dieselbe Regel:
 | Ring | Befehl / Datei | Stand vor dem Fix |
 |---|---|---|
 | Contract | `packages/contracts/test/sessions/assistant-message.test.ts` | nicht vorhanden |
-| Unit (PWA) | `apps/pwa/test/features/session/chat-level.test.ts`, die sechs Fälle „BUG-0467“ | rot: fünf von sechs — zwei Zeilen statt einer, die Fundstelle mitten in der Nachricht ohne Platz |
+| Unit (PWA) | `apps/pwa/test/features/session/chat-level.test.ts`, die sechs Fälle „BUG-0471“ | rot: fünf von sechs — zwei Zeilen statt einer, die Fundstelle mitten in der Nachricht ohne Platz |
 | Unit (PWA) | `apps/pwa/test/features/session/second-opinion-at-message.test.ts` | nicht vorhanden |
 | Unit (Hub) | `apps/hub/test/features/sessions/handover.test.ts` | rot: „Zuletzt gesagt“ zählt Abschnitte („- Tests laufen“ statt „- Tests laufen grün.“) |
 | Unit (Hub) | `apps/hub/test/features/sessions/session-prompt.test.ts` (Fokusvorschlag) | rot: das Modell liest nur den letzten Abschnitt („Anfang der Antwort: Token-Erneuerung repariert.“) |

@@ -12,7 +12,7 @@ const ev = (type: string, payload: Record<string, unknown> = {}, rest: Partial<E
 const satz = (type: string, value: string) => ev(type, { text: value });
 const texte = (events: readonly AssistantMessage<Ereignis>[]) => events.filter((e) => e.type === "assistant").map((e) => e.payload.text);
 
-describe("assistantMessages (BUG-0467)", () => {
+describe("assistantMessages (BUG-0471)", () => {
   it("fasst aufeinanderfolgende Abschnitte zu einer Nachricht zusammen: Anfang, Zeit und Felder des ersten, Text aller", () => {
     const first = { ...satz("assistant", "Alles ist auf "), tokensEst: 12 };
     const events = [ev("user", { kind: "session.prompt" }), first, satz("assistant", "`main`.")];

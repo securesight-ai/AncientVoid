@@ -1,5 +1,5 @@
 ---
-id: BUG-0468
+id: BUG-0472
 slug: faltknopf-klebt-am-zugknopf
 status: done
 severity: S4
@@ -9,10 +9,10 @@ commit: "9c815751b"
 forge: "https://github.com/securesight-ai/AncientVoid/issues/1764"
 epic: ""
 created: 2026-12-25
-reporter: "Sichtprüfung zu BUG-0467 am Test-Hub, 25.12.2026"
+reporter: "Sichtprüfung zu BUG-0471 am Test-Hub, 25.12.2026"
 ---
 
-# BUG-0468 — In den Details kleben „Nachricht einklappen“ und „Letzten Zug aufklappen“ zusammen
+# BUG-0472 — In den Details kleben „Nachricht einklappen“ und „Letzten Zug aufklappen“ zusammen
 
 ## Gesehen
 

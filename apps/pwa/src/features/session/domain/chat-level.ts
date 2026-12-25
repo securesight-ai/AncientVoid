@@ -72,7 +72,7 @@ function overviewOf(items: readonly ChatItem[]): ChatItem[] {
 /** Die Züge des Chats in der gewählten Stufe. „Alles“ zeigt Ereignisse, keine Züge. */
 export function chatItemsOf(events: readonly SessionEvent[], live: boolean, level: ChatLevel, own: OwnTurnChoice | null = null): ChatItem[] {
   if (level === "all") return [];
-  // BUG-0467: die Abschnitte einer Antwort sind im Chat eine Nachricht; der Verlauf („Alles“) zeigt jedes Ereignis.
+  // BUG-0471: die Abschnitte einer Antwort sind im Chat eine Nachricht; der Verlauf („Alles“) zeigt jedes Ereignis.
   const messages = assistantMessages(events);
   return level === "overview" ? overviewOf(turnsOf(messages, live, own, "open")) : turnsOf(messages, live, own);
 }
@@ -81,7 +81,7 @@ export function chatItemsOf(events: readonly SessionEvent[], live: boolean, leve
 export function revealAt(events: readonly SessionEvent[], seq: number, preset: FilterPreset, live: boolean): { preset: FilterPreset; place: Place | null } {
   const event = events.find((e) => e.seq === seq);
   if (!event) return { preset, place: null };
-  // BUG-0467: ein späterer Abschnitt einer Nachricht führt zu ihrem Anfang — der Zeile, die die Nachricht zeigt.
+  // BUG-0471: ein späterer Abschnitt einer Nachricht führt zu ihrem Anfang — der Zeile, die die Nachricht zeigt.
   const anker =
     event.type === "assistant"
       ? assistantMessages(events).find((e) => e.type === "assistant" && e.seq <= seq && (e.endSeq ?? e.seq) >= seq)?.seq ?? seq

@@ -120,7 +120,7 @@ test("P90 lädt im mobilen Chat zuerst die angrenzende Seite älterer Einträge"
   const events = Array.from({ length: count }, (_, index) => {
     const seq = start + index;
     const summary = `P90 Verlauf ${seq}`;
-    // BUG-0467: Aufeinanderfolgende Assistant-Texte sind im Chat eine Nachricht. Diese Einträge sind
+    // BUG-0471: Aufeinanderfolgende Assistant-Texte sind im Chat eine Nachricht. Diese Einträge sind
     // Einträge des Verlaufs, keine Abschnitte einer Antwort — das Merkmal gibt jedem seine Zeile.
     return { sessionId: id, seq, ts, type: "assistant", summary, payload: { text: summary, eintrag: "p90" }, blobRef: null };
   });

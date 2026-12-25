@@ -177,7 +177,7 @@ describe("SessionTitles.suggestFocus", () => {
     expect(blank.log).toEqual([]);
   });
 
-  it("BUG-0467: der Fokusvorschlag liest die letzte Antwort als Nachricht, nicht ihren letzten Abschnitt", async () => {
+  it("BUG-0471: der Fokusvorschlag liest die letzte Antwort als Nachricht, nicht ihren letzten Abschnitt", async () => {
     const gesendet: string[] = [];
     const ereignis = (type: "user" | "assistant", text: string, seq: number): NormalizedEvent => ({ seq, ts: "2026-12-25T10:00:00.000Z", sessionId: "s1", type, summary: text, payload: { text }, blobRef: null });
     const { titles } = build({

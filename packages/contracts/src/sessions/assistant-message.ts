@@ -1,7 +1,7 @@
 import { MAX_SUMMARY_CHARS } from "./event.ts";
 
 /**
- * BUG-0467: Ein `assistant`-Ereignis ist ein Abschnitt, nicht immer eine Nachricht. Der
+ * BUG-0471: Ein `assistant`-Ereignis ist ein Abschnitt, nicht immer eine Nachricht. Der
  * ACP-Adapter leert seinen Textpuffer alle 1,5 s in den Strom (BUG-0033, BUG-0293) — eine
  * Antwort kommt so in mehreren Ereignissen an, mitten im Wort geschnitten. Diese Regel fasst
  * die Abschnitte einer Nachricht zu einem Ereignis zusammen: `seq`, `ts` und die übrigen Felder

@@ -132,7 +132,7 @@ function alsTeil(name: string, label: string, stelle: Stelle, luecken: Luecke[])
 
 function nachricht(strom: readonly NormalizedEvent[], subject: SecondOpinionSubject, blind: boolean, readBlob: SecondOpinionDraftInput["readBlob"]): Auswahl {
   if (!("seq" in subject)) return { abgelehnt: "no_selection" };
-  // BUG-0467: Gewählt ist eine Nachricht, die in Abschnitten kam — jeder ihrer Abschnitte führt zu ihr.
+  // BUG-0471: Gewählt ist eine Nachricht, die in Abschnitten kam — jeder ihrer Abschnitte führt zu ihr.
   const antwort = assistantMessages(strom).find((e) => e.seq <= subject.seq && (e.endSeq ?? e.seq) >= subject.seq);
   // Gewählt wird eine Antwort; alles andere an dieser seq — oder gar keins — ist keine Auswahl.
   if (!antwort || antwort.type !== "assistant") return { abgelehnt: "no_selection" };
