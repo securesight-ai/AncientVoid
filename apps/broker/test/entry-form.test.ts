@@ -16,6 +16,7 @@ let origin: EntryOrigin = { dir: "", entry: new URL("http://zugang.example"), hu
 const key = "fixture-key-4711";
 let server: Server;
 let port: number;
+let toldPage = "";
 
 async function call(method: "GET" | "POST", body?: Record<string, string>, headers: Record<string, string> = {}): Promise<{ status: number; text: string; headers: Record<string, string | string[] | undefined> }> {
   const res = await fetch(`http://127.0.0.1:${port}/`, {
@@ -76,9 +77,10 @@ test("another host or another path gets nothing", async () => {
 
 test("AC-P124-3: confirming creates the access and tells the window; the key is in no answer", async () => {
   const stored = await call("POST", proposal());
+  toldPage = stored.text;
   expect(stored.status).toBe(201);
-  expect(stored.text).toContain("Zugang „github-api“ ist angelegt.");
-  expect(stored.text).toContain(`parent.postMessage({"source":"av-entry","type":"access.stored","name":"github-api"}, "https://hub.example")`);
+  expect(stored.text).toContain("Zugang „github-api“ ist angelegt. Du kannst das Fenster schließen.");
+  expect(stored.text).toContain(`(function () { var w = window.opener && window.opener !== window ? window.opener : window.parent !== window ? window.parent : null; if (w) w.postMessage({"source":"av-entry","type":"access.stored","name":"github-api"}, "https://hub.example"); })();`);
   expect(stored.text).not.toContain(key);
   expect((await readdir(join(origin.dir, "mobile"))).sort()).toEqual(["GITHUB_TOKEN", "rule-github-api.json"]);
   const rule = JSON.parse(await (await import("node:fs/promises")).readFile(join(origin.dir, "mobile", "rule-github-api.json"), "utf8")) as { reason: string; rule: { port: number; paths: string[] } };
@@ -114,10 +116,18 @@ test("only a form posted from this origin is accepted", async () => {
 test("filling a missing value still works and tells the window", async () => {
   const filled = await call("POST", { kind: "fill", name: "DIENST_KEY", value: "fixture-dienst" });
   expect(filled.status).toBe(201);
-  expect(filled.text).toContain('parent.postMessage({"source":"av-entry","type":"access.stored","name":"DIENST_KEY"}, "https://hub.example")');
+  expect(filled.text).toContain('(function () { var w = window.opener && window.opener !== window ? window.opener : window.parent !== window ? window.parent : null; if (w) w.postMessage({"source":"av-entry","type":"access.stored","name":"DIENST_KEY"}, "https://hub.example"); })();');
   expect(filled.text).not.toContain("fixture-dienst");
+  expect(filled.text).toContain("Gespeichert. Du kannst das Fenster schließen.");
   const again = await call("POST", { kind: "fill", name: "DIENST_KEY", value: "fixture-nochmal" });
   expect(again.status).toBe(400);
   const page = await call("GET");
   expect(page.text).toContain("Keine offenen Zugänge für eingerichtete Dienste.");
+});
+
+test("the message script never addresses the window itself: the opener first, the parent only when it differs, nothing otherwise", () => {
+  // The page of AC-P124-3: its 201 answer, the only one that carries the message script.
+  const script = [...toldPage.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]!).join("\n");
+  expect(script).toContain("var w = window.opener && window.opener !== window ? window.opener : window.parent !== window ? window.parent : null; if (w) w.postMessage(");
+  expect(script).not.toMatch(/(?:^|[^.\w])(?:window|parent|top|opener)\.postMessage\(/);
 });

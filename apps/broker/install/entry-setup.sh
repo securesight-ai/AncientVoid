@@ -129,7 +129,6 @@ if [ -n "$sendTo" ]; then
 fi
 
 echo "entry: Eingabe-Origin eingerichtet: https://$entry"
-echo "  PWA bauen mit:   VITE_AV_ENTRY_ORIGIN=https://$entry"
 echo "  Am Handy (einmalig), unter $DIR:"
 echo "    ca.pem        als Zertifikatsinstanz (CA) installieren"
 echo "    device.p12    als „VPN- und App-Nutzerzertifikat“ installieren, Passwort: $(cat device.pass)"
