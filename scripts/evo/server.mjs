@@ -279,10 +279,106 @@ setInterval(
   30000,
 );
 
+// Loom beendet jede Antwort mit einem Schluss: `finish_reason` mit Wert, im Strom danach
+// [DONE]. Endet der Körper ohne ihn, ist das Modell mitten in der Antwort ausgefallen —
+// am 26.12.2026 nach einem Grafikprozessor-Reset. Solche Antworten leitet der Pool nicht
+// als ganze weiter. Der Schluss kann über zwei Stücke fallen: das Ende des vorigen bleibt.
+const finished = (text) => /"finish_reason"\s*:\s*"|data:\s*\[DONE\]/.test(text);
+const TAIL = 24;
+const decoder = new globalThis.TextDecoder();
+// Nach einem Treiberfehler setzt der Kernel den Grafikprozessor zurück (26.12.2026: 10 s
+// von der Meldung bis „GPU reset succeeded“). Früher geladen, trifft das Modell das halb
+// zurückgesetzte Gerät. Die Dauer ist am Gerät nicht ausgelöst, nur an seinem Journal gelesen.
+const resetMs = Number(process.env.EVO_RESET_MS ?? 15000);
+// Was Loom über den Abbruch sagte: ein Fehler des Grafikprozessors oder seine letzten Zeilen.
+const driverFailed = (worker) => worker.lines.some((line) => line.includes("driver_failure"));
+const lostTo = (worker) =>
+  driverFailed(worker)
+    ? "der Grafikprozessor-Treiber meldete einen Fehler"
+    : `loom-serve meldete: ${worker.lines.slice(-2).join(" | ").slice(-200) || "nichts"}`;
+
+// Leitet eine Antwort des Modells weiter. `true`: erledigt — ganz, abgeschnitten oder der
+// Mensch ist gegangen. `false`: sie brach ab, bevor etwas weiterging, und darf einmal
+// wiederholt werden.
+async function relay(worker, j, res, gone, again) {
+  const error = { reason: "" };
+  const upstream = await globalThis
+    .fetch(worker.url + "/v1/chat/completions", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      // `shape` stellt das Modell auf die Kennung der Engine um: Die Wiederholung braucht den Körper unversehrt.
+      body: JSON.stringify(shape(worker, { ...j })),
+      signal: globalThis.AbortSignal.any([globalThis.AbortSignal.timeout(900000), gone]),
+    })
+    .catch((e) => ((error.reason = e?.message), null));
+  if (gone.aborted) return true;
+  // Loom ends the connection while a model load fails and answers "unavailable"
+  // forever after. Such a worker must not stay in the pool: name the cause,
+  // then eject it so the next request starts fresh.
+  if (!upstream || upstream.status >= 500) {
+    const text = upstream ? await upstream.text() : "";
+    let cause = "";
+    try {
+      cause = JSON.parse(text).error?.message ?? "";
+    } catch {
+      // kein JSON: dann sagt loom-serve nichts zum Grund
+    }
+    const lost = (await registration(worker)) === "failed" || text.includes("loom_route_error");
+    if (!upstream && !lost) throw Error(`loom-serve antwortet nicht: ${error.reason}`);
+    if (!upstream || lost) {
+      await delay(300);
+      await stop(worker);
+      throw new Refusal(failure(worker, cause));
+    }
+    res.writeHead(upstream.status, { "Content-Type": "application/json" });
+    return res.end(text);
+  }
+  if (upstream.status !== 200) {
+    res.writeHead(upstream.status, { "Content-Type": upstream.headers.get("content-type") });
+    await pipeline(upstream.body, res);
+    return true;
+  }
+  let sent = false;
+  let rest = "";
+  let whole = false;
+  try {
+    for await (const part of upstream.body) {
+      const text = rest + decoder.decode(part, { stream: true });
+      whole ||= finished(text);
+      rest = text.slice(-TAIL);
+      // Die Kopfzeilen gehen mit dem ersten Stück: Bricht die Antwort vorher ab, bleibt
+      // der Grund eine Antwort mit Status statt eines einfachen Stromendes.
+      if (!sent) res.writeHead(upstream.status, { "Content-Type": upstream.headers.get("content-type") });
+      sent = true;
+      if (!res.write(part)) await once(res, "drain", { signal: gone });
+    }
+  } catch {
+    // Bricht die Verbindung ab, fehlt der Rest — außer der Mensch ist gegangen.
+    if (gone.aborted) return true;
+  }
+  if (gone.aborted) return true;
+  if (whole) {
+    res.end();
+    return true;
+  }
+  // Was scheitert, hält weder Port noch Speicher: Der nächste Prompt trifft sonst ein
+  // Modell, das nur noch „unavailable“ sagt.
+  const cause = lostTo(worker);
+  log("abort", worker.id, cause);
+  await stop(worker);
+  if (!sent) {
+    const driver = driverFailed(worker);
+    if (!again) throw new Refusal(`${label(worker.id)} ist mitten in der Antwort ausgefallen (${cause}), auch nach dem Neuladen. Erneut senden oder ein anderes Modell wählen.`);
+    if (driver) await delay(resetMs);
+    return false;
+  }
+  res.end();
+  return true;
+}
+
 const socket = process.env.RUNTIME_DIRECTORY + "/api.sock";
 rmSync(socket, { force: true });
 createServer(async (req, res) => {
-  let worker;
   const warm = req.url === "/warm";
   const send = (event) => {
     if (!res.destroyed && !res.writableEnded) res.write(JSON.stringify(event) + "\n");
@@ -323,50 +419,35 @@ createServer(async (req, res) => {
       res.writeHead(200, { "Content-Type": "application/x-ndjson" });
       send({ line: "Warte auf die Speicherprüfung" });
     }
-    worker = await exclusive(() => {
-      if (res.destroyed) return null;
-      if (warm) send({ line: "Prüfe Grafikspeicher und laufende Modelle" });
-      return acquire(j.model, warm ? send : undefined);
+    // Geht der Mensch (Fenster zu, Stopp), endet auch die Anfrage an das Modell.
+    const leaving = new globalThis.AbortController();
+    res.on("close", () => {
+      if (!res.writableEnded) leaving.abort();
     });
-    if (warm) {
-      if (worker) send({ ready: true });
-      return res.end();
-    }
-    if (res.destroyed) return;
-    const error = { reason: "" };
-    const upstream = await globalThis
-      .fetch(worker.url + "/v1/chat/completions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(shape(worker, j)),
-        signal: globalThis.AbortSignal.timeout(900000),
-      })
-      .catch((e) => ((error.reason = e?.message), null));
-    // Loom ends the connection while a model load fails and answers "unavailable"
-    // forever after. Such a worker must not stay in the pool: name the cause,
-    // then eject it so the next request starts fresh.
-    if (!upstream || upstream.status >= 500) {
-      const text = upstream ? await upstream.text() : "";
-      let cause = "";
+    // Ein Versuch: Modell besorgen, die Antwort weiterleiten, das Modell freigeben.
+    const attempt = async (again) => {
+      const mine = await exclusive(() => {
+        if (res.destroyed) return null;
+        if (warm) send({ line: "Prüfe Grafikspeicher und laufende Modelle" });
+        return acquire(j.model, warm ? send : undefined);
+      });
+      if (!mine) return true;
       try {
-        cause = JSON.parse(text).error?.message ?? "";
-      } catch {
-        // kein JSON: dann sagt loom-serve nichts zum Grund
+        if (warm) {
+          send({ ready: true });
+          return await res.end();
+        }
+        return await relay(mine, j, res, leaving.signal, again);
+      } finally {
+        mine.busy--;
+        mine.last = Date.now();
       }
-      const gone = (await registration(worker)) === "failed" || text.includes("loom_route_error");
-      if (!upstream && !gone) throw Error(`loom-serve antwortet nicht: ${error.reason}`);
-      if (!upstream || gone) {
-        await delay(300);
-        await stop(worker);
-        throw new Refusal(failure(worker, cause));
-      }
-      res.writeHead(upstream.status, { "Content-Type": "application/json" });
-      return res.end(text);
-    }
-    res.writeHead(upstream.status, {
-      "Content-Type": upstream.headers.get("content-type"),
-    });
-    await pipeline(upstream.body, res);
+    };
+    // Bricht die Antwort ab, bevor der Mensch etwas bekam, zählt die Wiederholung als
+    // dieselbe Anfrage: Modell neu laden, einmal noch.
+    const first = await attempt(true);
+    if (warm || first) return;
+    await attempt(false);
   } catch (e) {
     if (warm && res.headersSent) {
       send({ error: e.message });
@@ -377,10 +458,5 @@ createServer(async (req, res) => {
         .writeHead(e instanceof Refusal ? 507 : 503, { "Content-Type": "application/json" })
         .end(JSON.stringify({ error: { message: e.message } }));
     else res.destroy();
-  } finally {
-    if (worker) {
-      worker.busy--;
-      worker.last = Date.now();
-    }
   }
 }).listen(socket);
