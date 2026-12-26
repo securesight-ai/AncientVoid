@@ -89,6 +89,16 @@ describe("classifyProviderError (ADR-0015)", () => {
     expect(classifyProviderError('502: {"message":"Evo: über den Vermittler nicht erreichbar"}').title).toBe("Modell auf dem Evo nicht verfügbar");
   });
 
+  it("nennt eine mitten in der Antwort abgebrochene Modellantwort beim Namen (BUG-0477)", () => {
+    // pi meldet einen Strom, der ohne Schluss endet — am 26.12.2026 nach einem
+    // Grafikprozessor-Reset unter dem lokalen Modell. Weder Netzwerk noch „ohne Text“:
+    // Die Antwort fehlt ab dieser Stelle.
+    const info = classifyProviderError("Stream ended without finish_reason");
+    expect(info).toMatchObject({ category: "server", title: "Antwort des Modells brach ab" });
+    expect(info.detail).toContain("Erneut senden");
+    expect(providerErrorEvent("pi", "Stream ended without finish_reason").summary).toBe("pi: Antwort des Modells brach ab");
+  });
+
   it("keeps unknown text unknown and shows it", () => {
     const info = classifyProviderError("something odd");
     expect(info).toMatchObject({ category: "unknown", title: "Fehler beim Provider" });
