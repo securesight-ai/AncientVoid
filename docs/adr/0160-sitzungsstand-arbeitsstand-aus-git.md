@@ -1,6 +1,6 @@
 # ADR-0160 — Sitzungsstand: Arbeitsstand aus Git als additives Feld der Session-Liste
 
-Status: vorgeschlagen (EPIC-P123 T123.2, 24.12.2026; Abnahme ist das Menschen-Gate am Epic-Ende) · Bezug:
+Status: angenommen 26.12.2026 (auf ausdrücklichen Nutzerauftrag zum Abschluss von EPIC-P123; vorgeschlagen EPIC-P123 T123.2, 24.12.2026) · Bezug:
 [EPIC-P123](../../epics/EPIC-P123-sitzungsstand-auf-einen-blick.md), ADR-0088 (main→Session-Zweig, `MainSyncEngine`),
 ADR-0057 (Arbeitsort einer Session), ADR-0157 (Nebenstatus: Vorbild einer abgeleiteten Erweiterung der Liste),
 PRD §9 (K5, K7, K8).

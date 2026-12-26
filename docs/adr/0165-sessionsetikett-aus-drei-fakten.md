@@ -1,6 +1,6 @@
 # ADR-0165 — Sitzungsstand: ein Etikett aus drei Fakten, abgeleitet im Hub
 
-Status: vorgeschlagen (EPIC-P123 T123.5, 24.12.2026; ein ADR nimmt ein Mensch an, nicht der Agent) ·
+Status: angenommen 26.12.2026 (auf ausdrücklichen Nutzerauftrag zum Abschluss von EPIC-P123; vorgeschlagen EPIC-P123 T123.5, 24.12.2026) ·
 Bezug: [EPIC-P123](../../epics/EPIC-P123-sitzungsstand-auf-einen-blick.md) §3 („Drei Fakten, ein
 Etikett“, verbindliche Regel 1), ADR-0160 (Arbeitsstand aus Git), ADR-0162 („erledigt“ von Hand),
 ADR-0163 (PR-Zustand), ADR-0161 (Hintergrundläufe), ADR-0157 (Nebenstatus).

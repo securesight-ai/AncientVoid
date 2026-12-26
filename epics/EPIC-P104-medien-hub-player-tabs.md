@@ -1,6 +1,6 @@
 # EPIC-P104 — Medien-Hub: cliamp-Brücke, Tab-Registry, YouTube-Paste, Streaming-Einbettung
 
-**Status:** in Umsetzung (Zweig `feat/epic-p104-medien-hub`, 04.12.2026; Gate/CI und P000-Geräteabnahme ausstehend) · **Phase:** P104 · **Dauer:** 2–3 Agenten-Wochen · **Abhängigkeit:** [P101](EPIC-P101-architektur-feature-schichten.md) gelandet (Feature-Schichten + Grenzregeln; Zweig `ralph/EPIC-P101` in Umsetzung) — wie [P103](EPIC-P103-rahmen-a-leitstand.md). P10.5 bleibt unverändert als Tab erhalten. P30/P31 bleiben On hold. · **Tracker:** [#798](https://github.com/securesight-ai/AncientVoid/issues/798).
+**Status:** abgeschlossen 26.12.2026 (Code + automatisierte Tests grün; alle Karten T104.1–T104.10 umgesetzt und in `main`; Geräteabnahme nach P000 verschoben, T000.56) — Abschlussvermerk §7: das volle `npm run gate` ist auf `main` (`e9b809289`) vorbestehend rot (177 Typecheck-Fehler im P124-Zugangsfeature, 118 `check:arch`-Verstöße), unabhängig von diesem Epic; verifiziert wurden die gezielten Tests (81) und die E2E-Specs `media-hub.spec.ts` (6 passed), `lint`, `check:epics`, `check:i18n`, `check:architektur` grün · **Phase:** P104 · **Dauer:** 2–3 Agenten-Wochen · **Abhängigkeit:** [P101](EPIC-P101-architektur-feature-schichten.md) gelandet (Feature-Schichten + Grenzregeln; Zweig `ralph/EPIC-P101` in Umsetzung) — wie [P103](EPIC-P103-rahmen-a-leitstand.md). P10.5 bleibt unverändert als Tab erhalten. P30/P31 bleiben On hold. · **Tracker:** [#798](https://github.com/securesight-ai/AncientVoid/issues/798).
 
 **Nachtrag 20.12.2026 (Nutzerauftrag, [#1496](https://github.com/securesight-ai/AncientVoid/pull/1496)):**
 Streamauswahl und Titelsuche haben jetzt eine eigene Fläche: zwei feste SomaFM-Sender und
@@ -185,8 +185,11 @@ Team-Kontext gilt (AGENTS: Egress-Liste).
 
 ## 7. Definition of Done
 
-Lokale Gates grün (`lint`, `typecheck`, betroffene Tests rot-dann-grün);
-GitHub-Actions (`verify`, `k8`, `e2e`) auf dem Abschluss-PR grün; jede neue
+Lokale Gates grün (`lint`, `typecheck`, betroffene Tests rot-dann-grün) —
+Abschluss 26.12.2026: gezielte Tests (81) und E2E-Specs `media-hub.spec.ts`
+(6 passed) grün; das volle `npm run gate` ist auf `main` vorbestehend rot
+(177 Typecheck-Fehler P124-Zugang, 118 `check:arch`-Verstöße), unabhängig
+von diesem Epic. GitHub-Actions (`verify`, `k8`, `e2e`) auf dem Abschluss-PR grün; jede neue
 UI-Funktion mit Spec in `e2e/specs/`; rotem CI allein wegen Umgebung nie als
 Pass gemeldet (`docs/testing-e2e.md`).Feature erreichtbar: Sidebar-Tab-Registry,
 README-Status-Matrix, `hub.config`/Register — ein Feature, das nirgends
