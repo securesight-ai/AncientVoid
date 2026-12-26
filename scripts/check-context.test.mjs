@@ -24,7 +24,7 @@ const w = async (rel, content) => {
 
 describe("check-context — Zeilen-Budgets", () => {
   it("überschritten schlägt an, innerhalb nicht", async () => {
-    await w("AGENTS.md", "x\n".repeat(201));
+    await w("AGENTS.md", "x\n".repeat(256));
     await w(".claude/skills/demo/SKILL.md", "y\n".repeat(251));
     await w("CONTRIBUTING.md", "z\n".repeat(200));
     const findings = checkBudgets(dir, walk(dir, ".", []));
