@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { cleanup, fixture, resume } from "./interrupted-session.integration.support.ts";
+import { providerErrorEvent } from "@ancientvoid/contracts";
 
 afterEach(async () => { for (const dispose of cleanup.splice(0).reverse()) await dispose(); });
 
@@ -24,6 +25,15 @@ describe("ADR-0074 open work and automatic continuation", () => {
   it("retries a technical network failure while preserving the native context", async () => {
     const f = await fixture({ persistent: true, resume, auto: true });
     f.context().emit({ type: "system", summary: "network failure", payload: { kind: "provider.error", category: "network" } });
+    f.context().turn?.("idle");
+    await f.wait(async () => f.starts() === 2);
+    expect((await f.events()).some(e => e.payload.kind === "session.auto_resume_attempt")).toBe(true);
+  });
+  it("setzt nach einer mitten in der Antwort abgebrochenen Modellantwort von selbst fort (BUG-0477)", async () => {
+    // Die Einordnung als `server` macht den Fall zu einer technischen Unterbrechung (ADR-0076):
+    // Ist sie die einzige Pleite des Zuges, folgt die automatische Fortsetzung — begrenzt und im Journal gezählt.
+    const f = await fixture({ persistent: true, resume, auto: true });
+    f.context().emit(providerErrorEvent("pi", "Stream ended without finish_reason"));
     f.context().turn?.("idle");
     await f.wait(async () => f.starts() === 2);
     expect((await f.events()).some(e => e.payload.kind === "session.auto_resume_attempt")).toBe(true);
