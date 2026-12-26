@@ -234,7 +234,10 @@ EventStore unter `payload.raw`. Nach Kategorie handeln:
   („exceeds the context window", „maximum context length"). Neuanmelden hilft
   hier nicht — Sitzung übergeben oder ein Modell mit größerem Kontext wählen.
 - `auth`: Anmeldung oder Schlüssel sind wirklich kaputt — am PC neu anmelden.
-- `network` / `server`: Hub-Netzwerk bzw. gestörter Provider.
+- `network` / `server`: Hub-Netzwerk bzw. gestörter Provider — auch eine mitten in der
+  Antwort abgebrochene Modellantwort („Antwort des Modells brach ab“, BUG-0477) und
+  was der Evo-Pool ablehnt („Modell auf dem Evo nicht verfügbar“, BUG-0469). Ist es
+  die einzige Pleite des Zuges, setzt der Hub von selbst fort (ADR-0076).
 
 Titel und Rohtext passen nicht zusammen? Befund mit `payload.raw` in einer
 Bug-Datei melden — eine falsch klassifizierte Pleite schickt Menschen auf die

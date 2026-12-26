@@ -1,6 +1,6 @@
 # EPIC-P123 — Sitzungsstand auf einen Blick: Arbeit aus Git und Forge, Hintergrundläufe sichtbar
 
-**Status:** in Umsetzung — T123.1 bis T123.9 umgesetzt (T123.2 bis T123.7 mit #1737, #1743, #1735, #1748, #1736 und #1745, T123.9 mit #1761; T123.8 am 26.12.2026 nach der Annahme von ADR-0164 durch den Eigentümer, [#1785](https://github.com/securesight-ai/AncientVoid/pull/1785)); ausstehend sind die Annahme von ADR-0160 und ADR-0165 durch einen Menschen und die Sichtprüfung am Handy in P000 · **Phase:** P123 · **Dauer:** grob 9–12 Entwicklungstage, ohne Messung geschätzt · **Tracker:** [#1687](https://github.com/securesight-ai/AncientVoid/issues/1687).
+**Status:** in Umsetzung — T123.1 bis T123.9 umgesetzt (T123.2 bis T123.7 mit #1737, #1743, #1735, #1748, #1736 und #1745, T123.9 mit #1761; T123.8 am 26.12.2026 nach der Annahme von ADR-0164 durch den Eigentümer, [#1785](https://github.com/securesight-ai/AncientVoid/pull/1785)); alles davon ist live seit 26.12.2026, 21:06 CET (`b278d5879`, Laufstand = Checkout = Bündel); ausstehend sind die Annahme von ADR-0160 und ADR-0165 durch einen Menschen, ein grüner Nightly mit diesem Stand und die Sichtprüfung am Handy in P000 · **Phase:** P123 · **Dauer:** grob 9–12 Entwicklungstage, ohne Messung geschätzt · **Tracker:** [#1687](https://github.com/securesight-ai/AncientVoid/issues/1687).
 **Abhängigkeit:** fachlich keine offene. Herkunft ist die Retro von
 [P114](EPIC-P114-sitzungsregeln-skill-vorschlaege.md) (AI-P114-3). Gebaut wird
 auf dem Nebenstatus ([ADR-0157](../docs/adr/0157-session-nebenstatus.md)), dem
@@ -533,4 +533,8 @@ Planungsstand und sind vor dem Edit zu prüfen.
 - [x] Funktionsinventar und Guide nachgezogen; Etikett, Zähler und
   „erledigt“ ohne Umweg erreichbar.
 - [x] Etikett an mindestens zehn echten Sessions geprüft (Tabelle im Epic).
-- [ ] Alle PRs mit Bezug zu #1687; Sichtprüfung am Handy in P000 eingetragen.
+- [x] Alle PRs mit Bezug zu #1687 — #1737, #1743, #1735, #1748, #1736, #1745, #1761
+  und #1785; live seit 26.12.2026, 21:06 CET (`b278d5879`). Die Meldung mit dem
+  Zugang der Session ist am laufenden Hub gemessen: `hubctl activity … run` ohne
+  Geräte-Token meldet Beginn und Ende, derselbe Zugang liest nichts (403).
+  Sichtprüfung am Handy in P000 eingetragen (T000.73).
