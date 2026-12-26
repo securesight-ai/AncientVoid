@@ -200,6 +200,24 @@ av-zugang umzug ~/projekt/.env  # dieselbe Frage für andere alte Dateien
   braucht sie weiter, bis du es umgestellt hast.
 - Ein umgezogenes Passwort war lesbar. Ändere es bei Gelegenheit am Ziel.
 
+## Weitere Rechner und Zugangsarten
+
+Der Vermittler gilt je Rechner: Er schützt die Sessions, die **dort** laufen, mit
+eigenen Werten und Regeln. Für jeden weiteren Rechner mit Agenten dort selbst
+[Einrichten](#einrichten), danach je nach Bedarf:
+
+| Freizuschalten | Befehl auf dem Rechner | Aufbau der Regel |
+|---|---|---|
+| Wert (Schlüssel, Passwort) | `sudo av-zugang-edit secrets` | `NAME=wert` |
+| API-Zugang | `sudo av-zugang-edit rules` | [API-Schlüssel](#api-schlüssel) |
+| SSH zu einem anderen Rechner | Schlüssel und `known_hosts` ablegen, dann `rules` | [SSH](#ssh) |
+| Datenbank | `sudo av-zugang-edit rules` | [Datenbank](#datenbank-postgresql) |
+| einzelne `sudo`-Befehle | `sudo av-zugang-edit rules` | [sudo](#sudo) |
+| Zugang im Chat anlegen | `install.sh … --entry … --hub …` | [Zugang im Chat](#zugang-im-chat-anlegen-epic-p124) |
+
+Danach prüfen: `av-zugang list` und `av-zugang check`. Agenten erfahren beim
+Start der Session, was eingerichtet ist; Werte bekommen sie nie.
+
 ## Entfernen
 
 ```bash
@@ -231,12 +249,15 @@ bleibt beim Editor.
 
 ### Einmalig einrichten
 
-Ein Befehl, als root aus der geprüften Kopie:
+Zuerst die root-Kopie auf den Stand bringen, den du geprüft hast, dann einrichten.
+Als **eine** Zeile, damit die Passwortabfrage keine folgenden Zeilen verschluckt:
 
 ```bash
-/usr/bin/sudo /root/ancientvoid-src/apps/broker/install/install.sh --user "$(id -un)" \
-  --entry hub.example.org:8443 --hub https://hub.example.org
+/usr/bin/sudo git -C /root/ancientvoid-src fetch && /usr/bin/sudo git -C /root/ancientvoid-src checkout <stand> && /usr/bin/sudo /root/ancientvoid-src/apps/broker/install/install.sh --user "$(id -un)" --entry hub.example.org:8443 --hub https://hub.example.org
 ```
+
+Fehlt `/root/ancientvoid-src`, legt [Einrichten](#einrichten) sie an. Ob es geklappt
+hat, zeigt `systemctl is-active ancientvoid-enrollment.service` (`active`).
 
 - `--entry <host:port>`: die Eingabe-Origin — ein Name, den die Geräte
   auflösen (bei Tailscale etwa `rechner.name.ts.net`), und ein Port ab 1024.
