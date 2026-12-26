@@ -17,8 +17,8 @@
   border: 0;
   opacity: 0;
   font-family: inherit;
-  /* 16 px: Safari zoomt beim Fokus kleinerer Felder heraus. */
-  font-size: var(--text-lg);
+  /* Nie unter 16 px: Safari zoomt beim Fokus kleinerer Felder heraus — auch bei kleiner Schrifteinstellung. */
+  font-size: var(--text-input);
   pointer-events: none;
 }
 
