@@ -74,9 +74,21 @@ Satz gibt es keine Regel, er fällt bis ganz nach unten durch.
 ## Behebung
 
 Der Satz wird als `server` mit dem Titel „Antwort des Modells brach ab“ eingeordnet:
-„Das Modell hat mitten in der Antwort aufgehört, ohne fertig zu werden. Erneut
-senden; bricht es wieder ab, ein anderes Modell wählen.“ Die leere Meldung am Ende
-(„ohne Text“) bleibt ehrlich unbekannt — pi sagt dort nichts.
+„Das Modell hat mitten in der Antwort aufgehört, ohne fertig zu werden. Erneut senden;
+bricht es wieder ab, ein anderes Modell wählen.“ Die Regel trifft alle zehn Wortlaute,
+mit denen pi-ai denselben Fall meldet (ohne `finish_reason`, „without a finish reason“,
+„without a stop reason“, „without a terminal event“).
+
+Die Kategorie trägt eine Wirkung (ADR-0076, im Review von #1787 gefunden): `server` zählt
+zu den technischen Unterbrechungen. Ist der Abbruch die einzige Pleite des Zuges, steht
+die Session auf `interrupted` und der Hub setzt von selbst fort — mit
+Standardkonfiguration bis zu drei Anläufe, im Journal gezählt
+(`session.interrupted`, `session.auto_resume_attempt`, `session.recovery_blocked`). Das
+ist gewollt: Ein abgebrochener Strom ist wie ein gestörter Provider eine technische
+Störung, kein Entscheidungsfall. Im beobachteten Ablauf von pi folgt dem Satz noch die
+leere Meldung („ohne Text“, `unknown`) — dort bleibt die Session ehrlich auf `error`.
+
+Die leere Meldung selbst bleibt unbekannt, pi sagt dort nichts.
 
 ## Handoff
 
