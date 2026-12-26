@@ -1,7 +1,7 @@
 # ADR-0164 — Meldeweg für Arbeit, die nur der Agent kennt: ein Zugang nur für die eigene Session
 
-Status: vorgeschlagen (EPIC-P123 T123.8, 24.12.2026) — **wartet auf die Entscheidung eines
-Menschen; bis dahin gilt der Stand von T123.6** · Bezug: [EPIC-P123](../../epics/EPIC-P123-sitzungsstand-auf-einen-blick.md),
+Status: angenommen 26.12.2026 (EPIC-P123 T123.8; vorgeschlagen 24.12.2026; entschieden hat der
+Eigentümer im Chat: „Das ist in Ordnung, bitte erledige das entsprechend“) · Bezug: [EPIC-P123](../../epics/EPIC-P123-sitzungsstand-auf-einen-blick.md),
 ADR-0074 (Aktivitätsregister, zwei Meldewege), ADR-0076 (Activity-Route, Herzschlag und Frist),
 ADR-0018 (Policy-Tabelle), die Werkzeug-Freigabe über die Permission-Bridge (T7.2: ein an eine
 Session gebundener Zugang, der nur fragen darf).
@@ -58,3 +58,33 @@ Session gebundener Zugang, der nur fragen darf).
 - **Bei Ablehnung:** der Stand von T123.6 bleibt, und diese Grenze wird im Epic festgeschrieben:
   Hintergrundarbeit einer omp-Session ist sichtbar, sobald der Harness sie meldet oder ein
   Mensch den Meldeweg freigibt.
+
+## Ergänzung T123.8 (26.12.2026): was der Bau geändert und gemessen hat
+
+- **Ein Zugang je Session, nicht je Arbeitsprozess.** Entscheidung 2 spricht vom Start des
+  Arbeitsprozesses und vom Widerruf des vorigen. Adapter mit einem Prozess je Zug (pi, codex)
+  starten in jedem Zug neu: Würde jeder Start den vorigen Zugang widerrufen, verlören die im
+  Hintergrund gemeldeten Läufe des vorigen Zugs ihren Herzschlag. Der Zugang gilt deshalb, solange
+  er nicht widerrufen ist, und ein zweiter Start bekommt denselben. Erst ein Widerruf (etwa
+  `hubctl token revoke`) führt beim nächsten Start zu einem neuen.
+- **Nach einem Neustart des Hubs bleibt der alte Zugang gültig.** Der Klartext lebt nur im
+  Prozess. Der nächste Start stellt einen neuen aus, ohne den alten zu widerrufen — ein Lauf, der
+  einen Neustart überlebt hat, meldet weiter. „Ende“ in Entscheidung 2 heißt deshalb: Archivieren
+  oder Löschen der Session; beides widerruft ihre Zugänge. Eine gestoppte Session behält
+  ihn, weil sie wieder aufgenommen werden kann.
+- **Nur `POST`.** Der Weg wird mit Verfahren geprüft (`reporterTokenAllows`); ein `GET` auf
+  demselben Pfad ist abgewiesen.
+- **Wo der Zugang steht.** In der Umgebung des Arbeitsprozesses, vom Hub gesetzt — ein Adapter
+  kann ihn nicht überschreiben. Im tmux-Runner steht die Umgebung in der Startdatei des Panes
+  (Modus 0700), nicht auf der Prozesszeile.
+- **Grenzen.** Sessions ohne Start über `spawnWorker` (angehängte, fremd gestartete) bekommen
+  keinen Zugang. Fällt das Ausstellen aus, startet der Arbeitsprozess ohne; die Meldung scheitert
+  dann an ihrer Stelle. Der Melder kann den Zustand seiner Session nicht lesen: Scheitert der
+  Herzschlag, beendet `hubctl activity … run` das Kind nicht von selbst (wie bisher ohne
+  Geräte-Token).
+- **Was sich nicht ändert.** Die Zeile der Agenten (`agent:`) bleibt `deny`. Die Herkunft der
+  Meldung ist „Agent“ (ADR-0161), weil dieser Weg `source: "external"` ist.
+- **Nachweise.** `packages/contracts/test/approvals/policy.test.ts`,
+  `apps/hub/test/features/sessions/activity-reporter.integration.test.ts`,
+  `apps/hub/test/features/identity/activity-reporter.test.ts` und
+  `apps/hubctl/test/activity.integration.test.ts`; jeder war vor der Umsetzung rot.
