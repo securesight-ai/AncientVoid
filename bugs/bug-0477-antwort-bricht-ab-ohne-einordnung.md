@@ -65,6 +65,7 @@ Hub-Events der Session, UTC:
 | Ring | Befehl / Datei | Stand vor dem Fix |
 |---|---|---|
 | Unit | `packages/contracts/test/harness/provider-error.test.ts` | rot ohne Fix |
+| Integration | `apps/hub/test/features/sessions/interrupted-session-open-work.integration.test.ts` | rot ohne Fix (keine Fortsetzung von selbst) |
 
 ## Eingrenzung
 

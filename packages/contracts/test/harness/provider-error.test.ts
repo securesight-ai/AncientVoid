@@ -100,18 +100,24 @@ describe("classifyProviderError (ADR-0015)", () => {
     expect(providerErrorEvent("pi", "Stream ended without finish_reason").summary).toBe("pi: Antwort des Modells brach ab");
   });
 
-  it("trifft auch die neun Geschwister-Wortlaute von pi-ai für denselben Fall (BUG-0477)", () => {
-    // pi-ai 1.10.0 wirft den Fehler in zehn API-Implementierungen mit zehn Sätzen.
-    const siblings = [
+  it("trifft alle zehn Wortlaute von pi-ai für denselben Fall (BUG-0477)", () => {
+    // Wörtlich aus dem Binary von pi 1.10.0 (pacman pi-coding-agent): zehn API-Implementierungen,
+    // zehn Sätze. „pi-messages …“ steht dort ohne Namen vorne — der Name kommt zur Laufzeit dazu.
+    const wordings = [
       "Stream ended without finish_reason",
-      "engine failed during turn: Stream ended without finish_reason",
-      "stream ended without a stop reason",
-      "Stream ended without a stop reason",
-      "stream ended without a finish reason",
-      "Stream ended without a finish reason",
-      "stream ended without a terminal event",
+      "Anthropic stream ended without a stop reason",
+      "Azure OpenAI Responses stream ended without a stop reason",
+      "Bedrock stream ended without a stop reason",
+      "Codex stream ended without a stop reason",
+      "OpenAI Responses stream ended without a stop reason",
+      "Google stream ended without a finish reason after receiving 12 chunks",
+      "Google Vertex stream ended without a finish reason after receiving 1 chunk",
+      "Mistral stream ended without a finish reason",
+      "pi-messages stream ended without a terminal event",
     ];
-    for (const raw of siblings) expect(classifyProviderError(raw), raw).toMatchObject({ category: "server", title: "Antwort des Modells brach ab" });
+    for (const raw of wordings) expect(classifyProviderError(raw), raw).toMatchObject({ category: "server", title: "Antwort des Modells brach ab" });
+    // Mit dem Vorbezeichner des Harness davor.
+    expect(classifyProviderError("engine failed during turn: Stream ended without finish_reason")).toMatchObject({ category: "server", title: "Antwort des Modells brach ab" });
     // Was anders klingt, bleibt ehrlich unbekannt oder bei seiner Kategorie.
     expect(classifyProviderError("stream ended").category).toBe("unknown");
     expect(classifyProviderError("fetch failed: stream ended without finish_reason").category).toBe("network");
