@@ -1,6 +1,6 @@
 # ADR-0168 — Befehle aus dem Chat: `!` führt aus, was ein Mensch getippt hat
 
-Status: vorgeschlagen (EPIC-P126 T126.1, 26.12.2026; ein ADR nimmt ein Mensch an, nicht der Agent) ·
+Status: angenommen 26.12.2026 (auf ausdrücklichen Nutzerauftrag zum Abschluss von EPIC-P126; vorgeschlagen EPIC-P126 T126.1, 26.12.2026) ·
 Bezug: [EPIC-P126](../../epics/EPIC-P126-befehle-aus-dem-chat.md), [ADR-0027](0027-text-commands.md)
 (Aufträge in Worten: Katalog, Pläne als Daten), [ADR-0087](0087-pwa-terminal-ssh.md) (PWA-Terminal
 mit Allowlist), [ADR-0119](0119-team-koordination-und-agentengrenze.md) (Grenze zwischen Mensch und
