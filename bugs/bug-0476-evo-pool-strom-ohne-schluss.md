@@ -5,8 +5,8 @@ status: done
 severity: S2
 area: scripts
 instance: dev
-commit: ""
-forge: ""
+commit: "2ed608a34"
+forge: "https://github.com/securesight-ai/AncientVoid/issues/1783"
 epic: ""
 created: 2026-12-26
 reporter: "Nutzerrückmeldung vom 26.12.2026 („lokale Modelle arbeiten nicht sauber, eine Session wieder abgebrochen“), Hub-Events, Journal des Modellpools und Kernel-Journal des Modellrechners"
@@ -120,6 +120,6 @@ wiederholt. Geht der Mensch, bleibt das Modell im Pool.
 
 ## Handoff
 
-- [ ] Datei im Index [`README.md`](README.md)
-- [ ] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
-- [ ] `bugfix`
+- [x] Datei im Index [`README.md`](README.md)
+- [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
+- [x] `bugfix`
