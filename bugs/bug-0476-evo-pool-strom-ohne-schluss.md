@@ -118,6 +118,20 @@ am 26.12.2026 (nur am Journal gelesen, nicht am Gerät ausgelöst). Scheitert au
 antwortet der Pool mit 507 und einem Satz. Was schon weitergeleitet wurde, wird nie
 wiederholt. Geht der Mensch, bleibt das Modell im Pool.
 
+**Nachbesserung nach dem Review auf #1784:**
+
+- Der Pool liest die Ursache erst, nachdem das Modell gestoppt ist. loom-serve sagt sie
+  mit seinem Ende; vorher konnte im Journal und im 507-Satz „loom-serve meldete: nichts“
+  stehen, obwohl ein Treiberfehler der Grund war.
+- `data: [DONE]` zählt nur am Zeilenanfang als Schluss. Stand die Zeichenfolge im Text des
+  Modells, galt die Antwort als beendet — und das Modell blieb nach einem Abbruch im Pool,
+  der Zustand dieser Akte.
+- Eine Wirkung, die der erste Commit-Text nicht nannte: Das eigene Zeitlimit von 900 s
+  wirft das Modell jetzt ebenfalls raus und beendet die Antwort geordnet mit dem, was kam;
+  ohne ein Stück wiederholt der Pool. Vorher zerstörte es die Antwort (Verbindungsabbruch
+  beim Client) und das Modell blieb. Ein Modell, das 15 Minuten nichts liefert, gehört
+  raus — gewollt.
+
 ## Handoff
 
 - [x] Datei im Index [`README.md`](README.md)
