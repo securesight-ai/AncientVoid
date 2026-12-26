@@ -1,6 +1,6 @@
 # ADR-0167 — Apps des Rechners starten: der Hub führt die Einträge des Starters aus
 
-Status: vorgeschlagen (EPIC-P125 T125.1, 25.12.2026; ein ADR nimmt ein Mensch an, nicht der Agent) ·
+Status: angenommen 26.12.2026 (EPIC-P125; vorgeschlagen 25.12.2026; entschieden hat der Eigentümer im Chat: „Das ist in Ordnung, bitte erledige das entsprechend“) ·
 Bezug: [EPIC-P125](../../epics/EPIC-P125-apps-des-rechners-im-starter.md), [EPIC-P115](../../epics/EPIC-P115-apps-kommandozentrale.md)
 (Apps als Seiten und eigene Fenster), [ADR-0031](0031-desktop-companion.md) (Tippen am Desktop),
 [ADR-0119](0119-team-koordination-und-agentengrenze.md) (Grenze zwischen Mensch und Agent), PRD §8.5.

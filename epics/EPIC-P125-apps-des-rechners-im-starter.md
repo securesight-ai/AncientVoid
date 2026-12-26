@@ -1,6 +1,6 @@
 # EPIC-P125 — Apps des Rechners wie im Starter: übernehmen und von AncientVoid starten
 
-**Status:** in Umsetzung — T125.1 bis T125.7 umgesetzt (25.12.2026), live seit 25.12.2026, 20:35 CET (`b8767b958`, Laufstand = Checkout = Bündel), T125.8 nach P000 verschoben; ausstehend ist die Annahme von ADR-0167 durch einen Menschen · **Phase:** P125 · **Dauer:** geplant 1–2 Entwicklungstage, ohne Messung geschätzt; tatsächlich ein Nachmittag bis T125.7 und ein Abend für T125.5 (ohne Messung) · **Tracker:** [#1775](https://github.com/securesight-ai/AncientVoid/issues/1775).
+**Status:** abgeschlossen 2026-12-26 (Code + automatisierte Tests grün; live seit 25.12.2026, 20:35 CET mit `b8767b958`, Laufstand = Checkout = Bündel) — [ADR-0167](../docs/adr/0167-apps-des-rechners-starten.md) hat der Eigentümer am 26.12.2026 angenommen; die Sichtprüfung am Gerät ist nach P000 verschoben (T125.8 → T000.74) · **Phase:** P125 · **Dauer:** geplant 1–2 Entwicklungstage, ohne Messung geschätzt; tatsächlich ein Nachmittag bis T125.7 und ein Abend für T125.5 (ohne Messung) · **Tracker:** [#1775](https://github.com/securesight-ai/AncientVoid/issues/1775).
 **Abhängigkeit:** [P115](EPIC-P115-apps-kommandozentrale.md) ist abgeschlossen (24.12.2026);
 gebaut wird auf seiner Geräteliste der Apps (Regeln 1–4) und seinen Fensterwegen.
 P123 (T123.8) und die Laufzeit-Freigabe zum Einbetten ([#1713](https://github.com/securesight-ai/AncientVoid/issues/1713))
@@ -220,7 +220,9 @@ T125.4, T125.6 und T125.7 liegen in #1776; T125.5 liegt in #1779.
   gezielte Tests und `check:*`, kein `npm run gate` (Nutzerentscheid 16.11.2026).
 - [x] `npm run check:architektur`, `check:arch`, `check:knip` grün; kein
   `node:*` in `domain/`, `application/`, `presentation/`.
-- [ ] ADR-0167 angenommen und vollständig umgesetzt.
+- [x] ADR-0167 angenommen und vollständig umgesetzt — angenommen am 26.12.2026
+  vom Eigentümer im Chat („Das ist in Ordnung, bitte erledige das entsprechend“);
+  umgesetzt mit #1776 und #1779, live seit 25.12.2026, 20:35 CET.
 - [x] Funktionsinventar und `docs/apps-einrichten.md` nachgezogen; „Vom
   Starter übernehmen“ ohne Umweg erreichbar.
 - [x] Die Kette Lesen → Übernehmen → Start ist automatisiert belegt; das echte
