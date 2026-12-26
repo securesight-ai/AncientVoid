@@ -186,7 +186,7 @@ export function registerCodeSessionRoutes(
   app.post("/api/sessions/:id/shell", async (req, reply) => {
     const { id } = req.params as { id: string };
     const parsed = ShellCommandRequest.safeParse(req.body);
-    if (!parsed.success) return reply.code(400).send({ error: `Der Befehl muss 1 bis ${SHELL_COMMAND_MAX_CHARS} Zeichen haben.` });
+    if (!parsed.success) return reply.code(400).send({ error: `Der Befehl muss 1 bis ${SHELL_COMMAND_MAX_CHARS} Zeichen ohne NUL haben.` });
     const root = sessions.workdirOf(id);
     if (!root || !sessions.get(id)) return reply.code(404).send({ error: "unknown session" });
     try {

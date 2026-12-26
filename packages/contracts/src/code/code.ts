@@ -125,7 +125,7 @@ export const SHELL_ACTION_ID = "shell";
 export const SHELL_TIMEOUT_MS = 600_000;
 
 export const ShellCommandRequest = z.object({
-  command: z.string().min(1).max(SHELL_COMMAND_MAX_CHARS),
+  command: z.string().min(1).max(SHELL_COMMAND_MAX_CHARS).refine((c) => !c.includes("\0"), "NUL-Zeichen"),
 });
 export type ShellCommandRequest = z.infer<typeof ShellCommandRequest>;
 

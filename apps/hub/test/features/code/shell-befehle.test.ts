@@ -46,6 +46,13 @@ describe("getippte Befehle (EPIC-P126)", () => {
     expect(runner.get("s4", run.id)!.output).toContain("ENOENT");
     expect(events.at(-1)).toMatchObject({ type: "tool_result", payload: { kind: "shell.result", isError: true, status: "failed" } });
   });
+
+  it("ohne Ereignisstrom (Session nicht geöffnet) läuft nichts — auch nicht still im Projektordner", async () => {
+    const runner = new ActionRunner({ record: async () => false });
+    await expect(runner.startShell("s5", root, "echo nein > still.txt", "handy")).rejects.toThrow("nicht geöffnet");
+    expect(runner.list("s5")).toEqual([]);
+    expect(existsSync(join(root, "still.txt"))).toBe(false);
+  });
 });
 
 async function waitFor(check: () => boolean): Promise<void> {

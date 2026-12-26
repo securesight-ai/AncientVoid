@@ -151,7 +151,7 @@ describe("code routes (T7.6)", () => {
     expect(kind(events, "shell.result")).toMatchObject({ type: "tool_result", payload: { toolUseId: started.body.id, isError: false, status: "succeeded" } });
   });
 
-  it.each(["agent:mcp", "bridge:x", "companion:kiosk", "display:wall", "reporter:job"])("EPIC-P126: das Konto %s bekommt 403 und startet nichts", async (label) => {
+  it.each(["agent:mcp", "bridge:x", "companion:kiosk", "display:wall", "reporter:job", "fleet:workstation"])("EPIC-P126: das Konto %s bekommt 403 und startet nichts", async (label) => {
     const s = await sessions.create({ adapter: "dummy", project });
     const refused = await call("POST", `/api/sessions/${s.id}/shell`, tokens.issue(label).token, { command: "echo hallo > datei.txt" });
     expect(refused.status).toBe(403);
@@ -163,6 +163,8 @@ describe("code routes (T7.6)", () => {
     const s = await sessions.create({ adapter: "dummy", project });
     expect((await call("POST", `/api/sessions/${s.id}/shell`, human, { command: "" })).status).toBe(400);
     expect((await call("POST", `/api/sessions/${s.id}/shell`, human, { command: "x".repeat(SHELL_COMMAND_MAX_CHARS + 1) })).status).toBe(400);
+    // Ein NUL-Zeichen lässt `spawn` werfen, nachdem der Lauf angelegt ist — die Session bliebe gesperrt.
+    expect((await call("POST", `/api/sessions/${s.id}/shell`, human, { command: "echo a\u0000b" })).status).toBe(400);
     expect((await call("POST", "/api/sessions/gibts-nicht/shell", human, { command: "echo hallo" })).status).toBe(404);
     const first = await call("POST", `/api/sessions/${s.id}/shell`, human, { command: "sleep 30" });
     expect(first.status).toBe(202);

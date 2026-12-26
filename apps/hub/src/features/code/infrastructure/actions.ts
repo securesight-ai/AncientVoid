@@ -216,9 +216,15 @@ export class ActionRunner {
     list.push(run);
     if (list.length > RUNS_PER_SESSION) list.splice(0, list.length - RUNS_PER_SESSION);
     this.runs.set(sessionId, list);
-    await this.deps.record(sessionId, [
+    const recorded = await this.deps.record(sessionId, [
       { type: "tool_use", summary: line.slice(0, 200), payload: { id: run.id, name, input, kind: shell ? "shell.run" : "action.run" } }
     ]);
+    // EPIC-P126: ohne Ereignisstrom (Session nicht geöffnet) liefe ein getippter Befehl unprotokolliert
+    // und im Projektordner statt im Worktree — dann läuft er gar nicht.
+    if (shell && recorded === false) {
+      list.splice(list.indexOf(run), 1);
+      throw new Error("Die Session ist nicht geöffnet — erst fortsetzen, dann den Befehl senden.");
+    }
 
     const start = spawnArgv(argv[0]!, argv.slice(1));
     const child = spawn(start.file, start.args, { cwd: workdir, detached: true, stdio: ["ignore", "pipe", "pipe"], env: this.envFor(def), ...(start.shell ? { shell: true } : {}) });
