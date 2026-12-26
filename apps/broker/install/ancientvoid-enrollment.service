@@ -1,6 +1,8 @@
 [Unit]
 Description=AncientVoid mobile enrollment (mutual TLS)
 After=network-online.target
+# A second network (NetBird) comes up after login, not at boot: keep trying instead of giving up.
+StartLimitIntervalSec=0
 
 [Service]
 User=av-broker
@@ -17,6 +19,7 @@ CapabilityBoundingSet=
 UMask=0077
 LimitCORE=0
 Restart=on-failure
+RestartSec=15
 
 [Install]
 WantedBy=multi-user.target
