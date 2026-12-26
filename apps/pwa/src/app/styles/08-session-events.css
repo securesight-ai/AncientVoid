@@ -96,17 +96,21 @@
   margin-left: auto;
   font-size: var(--text-sm);
   /* BUG-0478: Am Handy war „Kopieren“ ein 17 px hohes Wort. Die Fläche reicht in den
-     Freiraum darunter (7 px Innenabstand der Zeile, 6 px Abstand) und seitlich; das Bild bleibt. */
+     Freiraum darunter (7 px Innenabstand der Zeile, 6 px Abstand) und nach links in die freie
+     Fläche der Zeile; das Bild bleibt. */
   position: relative;
 }
 .event .copy-btn::after {
   content: "";
   position: absolute;
-  inset: -6px -10px -13px;
+  inset: -6px -10px -13px -24px;
 }
 
-/* EPIC-P75 (T75.5): read an answer aloud — next to the copy button. */
+/* EPIC-P75 (T75.5): read an answer aloud — next to the copy button.
+   BUG-0478: Es steht direkt unter „Kopieren“ — als positioniertes Element liegt es über
+   dessen Fläche und behält seine eigene. */
 .event .tts-btn {
+  position: relative;
   display: block;
   margin: 2px 0 0 auto;
   font-size: var(--text-sm);
