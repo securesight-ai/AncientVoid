@@ -286,6 +286,13 @@ dann unter „Downloads“ in der Tailscale-App des Geräts. Den Namen zeigt
 `tailscale status`. Ohne Tailscale die Dateien auf anderem Weg kopieren, etwa
 per USB.
 
+Scheitert nur das Verschicken („Dateien nicht an … geschickt“), ist die Einrichtung
+fertig. Gerät aufwecken, dann nachholen; die Adresse zeigt `tailscale status`:
+
+```bash
+/usr/bin/sudo tailscale file cp /etc/ancientvoid-broker/entry/ca.pem /etc/ancientvoid-broker/entry/device.p12 /etc/ancientvoid-broker/entry/device.pass 100.64.0.1:
+```
+
 Nicht jeder Browser bietet Geräte-Zertifikate an: Android Chrome, Edge,
 Samsung Internet und Firefox ab 138, iPhone und iPad nur Safari (Stand
 Dezember 2026). Der Browser fragt beim ersten Öffnen nach dem Zertifikat.
