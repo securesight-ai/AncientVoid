@@ -114,6 +114,21 @@ export const ActionRun = z.object({
 });
 export type ActionRun = z.infer<typeof ActionRun>;
 
+/**
+ * EPIC-P126 (ADR-0168): ein Befehl, den ein Mensch im Chat getippt und gesendet hat.
+ * Freier Text — mit Absicht nicht gegen ein Muster geprüft (das gilt den Parametern
+ * registrierter Aktionen). Die Grenze ist die Person, die sendet; der Hub begrenzt nur Länge
+ * und Dauer und hält stdin zu.
+ */
+export const SHELL_COMMAND_MAX_CHARS = 2000;
+export const SHELL_ACTION_ID = "shell";
+export const SHELL_TIMEOUT_MS = 600_000;
+
+export const ShellCommandRequest = z.object({
+  command: z.string().min(1).max(SHELL_COMMAND_MAX_CHARS).refine((c) => !c.includes("\0"), "NUL-Zeichen"),
+});
+export type ShellCommandRequest = z.infer<typeof ShellCommandRequest>;
+
 /** Fills `{name}` placeholders; throws on a missing or invalid value. */
 export function actionArgv(def: ActionDefinition, values: Record<string, string | undefined>): string[] {
   for (const name of Object.keys(values)) {

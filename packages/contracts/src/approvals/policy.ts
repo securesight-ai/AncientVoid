@@ -108,6 +108,8 @@ export const POLICY_OPERATIONS = [
   "files.writeWorkspace",
   "settings.manage",
   "actions.run",
+  /** EPIC-P126 (ADR-0168): ein Befehl, den ein Mensch im Chat getippt hat — freie Shell, nur Mensch. */
+  "shell.run",
   "drafts.write",
   "push.subscribe",
   "voice.transcribe",
@@ -229,6 +231,9 @@ export const POLICY: Readonly<Record<PolicyOperation, Readonly<Record<TokenActor
   /** T7.6: registered test/git/tool actions — a person's button. An agent
    * runs its tools inside its own harness, gated there (T7.2). */
   "actions.run": { human: HUMAN, fleet: "allow", agent: "deny", bridge: "deny", companion: "deny", display: "deny", reporter: "deny" },
+  /** EPIC-P126 (ADR-0168): freie Shell vom Gerät — genau ein Fall: von einem Menschen getippt
+   * und gesendet. Keine Flotte, kein Agent, keine Brücke, kein Begleiter, kein Display, kein Reporter. */
+  "shell.run": { human: HUMAN, fleet: "deny", agent: "deny", bridge: "deny", companion: "deny", display: "deny", reporter: "deny" },
   /** T8.4: a person's unsent reply — agents neither read nor write it. */
   // ADR-0069: Display may fill the shared composer draft (never auto-send).
   "drafts.write": { human: HUMAN, fleet: "allow", agent: "deny", bridge: "deny", companion: "deny", display: "allow", reporter: "deny" },
