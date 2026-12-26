@@ -5,6 +5,7 @@
  * headings, paragraphs, lists, fenced code, tables, quotes, rules, and
  * strong/em/del/code/links inline. Anything else stays literal text.
  */
+import { SHELL_COMMAND_MAX_CHARS } from "@ancientvoid/contracts";
 
 export type Inline =
   | { kind: "text"; text: string }
@@ -285,4 +286,24 @@ export function parseInline(text: string, pfade = true): Inline[] {
   }
   if (last < text.length) prosa(text.slice(last));
   return out;
+}
+
+const SHELL_LANG: Record<string, true> = { bash: true, sh: true, shell: true, zsh: true };
+
+/**
+ * EPIC-P126 (ADR-0168): der Befehl, den „Übernehmen“ aus einem Code-Block einer Antwort holt —
+ * oder null, wenn der Block keiner ist. Shell-Sprachen sind Befehle, „console“ ohne die
+ * Eingabeaufforderung `$ `, und eine einzelne Zeile ohne Sprachangabe. Mehrzeiliger Text ohne
+ * Angabe und jede andere Sprache (Programmcode, Ausgabe, Daten) bleiben, was sie sind.
+ */
+export function takeableCommand(block: { lang: string; text: string }): string | null {
+  const lang = block.lang.toLowerCase();
+  let text = block.text.trim();
+  if (lang === "console") text = text.replace(/^(?:\$ |> )/gm, "").trim();
+  else if (!SHELL_LANG[lang]) {
+    if (lang !== "" || text.includes("\n")) return null;
+    text = text.replace(/^\$ /, "");
+  }
+  if (!text || text.length > SHELL_COMMAND_MAX_CHARS) return null;
+  return text;
 }

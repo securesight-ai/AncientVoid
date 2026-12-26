@@ -12,6 +12,7 @@ import type {
   SessionDraft,
   SessionRecord,
   SessionTokenTotals,
+  ShellRunDto,
   SteerInput,
   WorkplaceStatus,
 } from "../domain/session-dto.ts";
@@ -56,6 +57,10 @@ export interface SessionClient {
     attachmentIds?: string[];
   }): Promise<SessionRecord>;
   steer(id: string, input: SteerInput, inputId?: string, takeover?: boolean, queue?: boolean): Promise<Ack>;
+  /** EPIC-P126 (ADR-0168): ein Befehl, den ein Mensch getippt hat — läuft im Arbeitsordner der Session, nur ein Mensch. */
+  shell(id: string, command: string): Promise<ShellRunDto>;
+  /** Beendet einen laufenden Befehl samt Kindprozessen — derselbe Weg wie bei registrierten Aktionen. */
+  shellStop(id: string, runId: string): Promise<unknown>;
   setSessionMeta(
     id: string,
     meta: { title?: string | null; pinned?: boolean; autoResumeOnLimit?: boolean },
@@ -303,6 +308,8 @@ export interface SessionShellKit {
   getHere: () => { sessionId: string | null; sessionRevision: number | null };
   setHere: (next: { page?: "session" | "dashboard"; hostId?: string | null; sessionId?: string | null; sessionRevision?: number | null }) => void;
   registerField: (id: FieldId, handle: { get: () => string; set: (text: string) => void }) => () => void;
+  /** EPIC-P126 (ADR-0168): Text in ein gemeldetes Feld legen — „Übernehmen“ schreibt „! …“ ins Antwortfeld. */
+  setField: (id: FieldId, text: string) => void;
   touchField: (id: FieldId) => void;
   registerShortcut: (id: string, handler: (event: KeyboardEvent) => void) => () => void;
   openLayer: (kind: "files" | "browser" | "devices") => void;

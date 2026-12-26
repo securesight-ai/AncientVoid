@@ -53,8 +53,14 @@ export function istEinleitung(e: SessionEvent): boolean {
   return text.length <= EINLEITUNG_MAX_CHARS && !/\n\s*\n/.test(text);
 }
 
+/** EPIC-P126 (ADR-0168): der Befehl eines Menschen und sein Ergebnis — Tool-Ereignisse mit eigener Art. */
+export function isShellEvent(e: SessionEvent): boolean {
+  return (e.type === "tool_use" && e.payload.kind === "shell.run") || (e.type === "tool_result" && e.payload.kind === "shell.result");
+}
+
 export function showInChat(event: SessionEvent): boolean {
   if (isEmptyThinking(event)) return false; // nothing to read — it stays in the Verlauf
+  if (isShellEvent(event)) return true; // ein Befehl aus dem Chat steht offen, nie in der gefalteten Arbeit
   if (event.type === "assistant" || event.type === "user" || event.type === "thinking") return true;
   if (event.type !== "system") return false;
   const payload = event.payload as { kind?: unknown; reason?: unknown; ok?: unknown };

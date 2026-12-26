@@ -1,6 +1,6 @@
 # EPIC-P126 — Befehle aus dem Chat: `!` führt im Arbeitsordner der Session aus
 
-**Status:** geplant 2026-12-26 · **Phase:** P126 · **Dauer:** geschätzt 2–3 Entwicklungstage (nicht gemessen) · **Tracker:** [#1791](https://github.com/securesight-ai/AncientVoid/issues/1791).
+**Status:** in Umsetzung 2026-12-26: T126.1–T126.5 fertig; Gate auf dem Abschluss-PR, Abnahme am Gerät (T000.76) und Entscheidung zu ADR-0168 stehen aus · **Phase:** P126 · **Dauer:** geschätzt 2–3 Entwicklungstage (nicht gemessen) · **Tracker:** [#1791](https://github.com/securesight-ai/AncientVoid/issues/1791).
 **Abhängigkeit:** Gebaut wird auf den registrierten Aktionen
 ([EPIC-P7](EPIC-P7-harness-tool-parity.md) T7.6: `ActionRunner`, Ausführung im Arbeitsordner der
 Session) und den Text-Befehlen ([ADR-0027](../docs/adr/0027-text-commands.md)). Das Terminal
@@ -96,26 +96,26 @@ tippe ich dort „Übernehmen“: Er steht mit `!` im Feld, ich sehe ihn und sen
 Reihenfolge T126.1 → T126.2 → T126.3 → T126.4 → T126.5. Je Aufgabe ein eigener PR mit
 Bezug auf #1791. Pfade beziehen sich auf den Planungsstand und sind vor dem Edit zu prüfen.
 
-- [ ] **T126.1 ADR und Vertrag** (K5, K9). ADR „Befehle aus dem Chat“: was an PRD §8.3
+- [x] **T126.1 ADR und Vertrag** (K5, K9). ADR „Befehle aus dem Chat“: was an PRD §8.3
   sich ändert, warum das die Grenze aus ADR-0027 wahrt (kein zweites Programm, keine
   Pläne aus Text) und was weiter nur das Terminal kann. PRD §8.3 im Wortlaut nachziehen.
   Vertrag: Anfrage `{ command }` mit Grenzen, Policy-Operation `shell.run`, die beiden
   Ereignis-Arten in `packages/contracts/src/`.
   → AC-P126-2, AC-P126-6
-- [ ] **T126.2 Hub** (K5, K9). `ActionRunner.startShell` (eigener Einstieg, gemeinsamer
+- [x] **T126.2 Hub** (K5, K9). `ActionRunner.startShell` (eigener Einstieg, gemeinsamer
   Lauf), Route `POST /api/sessions/:id/shell` in `features/code`, Policy- Zuordnung in
   `composition/policy-operations.ts`, Routen-Inventar. Tests in
   `apps/hub/test/features/code/`: Ausführung im `workdir`, Ende im Strom (≤ 4 KB), Grenzen
   (Länge, Zeitlimit, stdin zu), `403` für Agent/Brücke/Display.
   → AC-P126-1, AC-P126-3, AC-P126-4, AC-P126-7
-- [ ] **T126.3 PWA: Präfix und Karte.** Erkennen im Sendeweg (`useReply.ts`), Fluchtweg,
+- [x] **T126.3 PWA: Präfix und Karte.** Erkennen im Sendeweg (`useReply.ts`), Fluchtweg,
   Karte im Chat mit Zustand, Ende der Ausgabe, „Stoppen“ und Kopieren; ganze Ausgabe unter
   „Befehle“. `e2e/specs/befehle-aus-dem-chat.spec.ts`.
   → AC-P126-1, AC-P126-5, AC-P126-8
-- [ ] **T126.4 PWA: Übernehmen.** Knopf an Shell-Code-Blöcken in Antworten; füllt das
+- [x] **T126.4 PWA: Übernehmen.** Knopf an Shell-Code-Blöcken in Antworten; füllt das
   Feld mit `! …` und führt nichts aus. Spec in derselben Datei.
   → AC-P126-2
-- [ ] **T126.5 Doku.** Funktionsinventar, Guide, Runbook; Sichtprüfung am Handy nach P000.
+- [x] **T126.5 Doku.** Funktionsinventar, Guide, Runbook; Sichtprüfung am Handy nach P000.
   → AC-P126-9
 
 ## 5. Acceptance Criteria

@@ -1,3 +1,5 @@
+import type { NormalizedEvent } from "../../../shared/session/ws.ts";
+import { toolIdOf } from "../domain/event-filter.ts";
 import { Fragment, type ComponentChildren } from "preact";
 import { useMemo, useState } from "preact/hooks";
 import { EventRow } from "./EventRow.tsx";
@@ -38,8 +40,11 @@ export function ChatTurns({
   sessionRef,
   hostId,
   onOpenFile,
+  results,
 }: {
   sessionId: string;
+  /** EPIC-P126: Ergebnisse je Lauf-Id — die Karte eines getippten Befehls zeigt damit ihren Zustand. */
+  results: ReadonlyMap<string, NormalizedEvent>;
   level: Exclude<ChatLevel, "all">;
   /** Was der Live-Strom gerade überträgt — im Überblick steht davon nur, dass es geschieht. */
   stream: "thinking" | "answering" | null;
@@ -165,7 +170,7 @@ export function ChatTurns({
           {item.kind === "event" ? (
             <EventRow fold={foldOf(item.event.seq)} inspectTurn={level === "details" && item.event.seq === latestMessage && prompt !== null ? inspectTurn : undefined}
               inspecting={inspecting && item.event.seq === latestMessage}
-              event={item.event} expanded={expanded.has(item.event.seq) || (inspecting && item.event.seq >= inspected && item.event.type === "thinking")} onToggleExpand={() => onToggleExpand(item.event.seq)} toolResult={undefined} onJump={onJump} sessionRef={sessionRef} showActor={multiActor} fileLinks={fileLinks} hostId={hostId ?? null} turnModel={item.turnModel?.state === "applied" ? item.turnModel.model : undefined} turnModelUnconfirmed={item.turnModel?.state === "unconfirmed"} />
+              event={item.event} expanded={expanded.has(item.event.seq) || (inspecting && item.event.seq >= inspected && item.event.type === "thinking")} onToggleExpand={() => onToggleExpand(item.event.seq)} toolResult={item.event.type === "tool_use" ? results.get(toolIdOf(item.event) ?? "") : undefined} onJump={onJump} sessionRef={sessionRef} showActor={multiActor} fileLinks={fileLinks} hostId={hostId ?? null} turnModel={item.turnModel?.state === "applied" ? item.turnModel.model : undefined} turnModelUnconfirmed={item.turnModel?.state === "unconfirmed"} />
           ) : item.kind === "artifacts" ? (
             <ArtifactCards item={item} sessionId={sessionId} hostId={hostId} onOpenFile={onOpenFile} />
           ) : item.kind === "question" ? (

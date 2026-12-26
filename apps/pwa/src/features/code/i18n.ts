@@ -29,6 +29,7 @@ const de = {
   "code.stop": "Stoppen",
   "code.symbol": "Symbol",
   "code.text": "Text",
+  "code.typed_commands": "Aus dem Chat getippt",
 } as const;
 
 const en: Record<keyof typeof de, string> = {
@@ -52,6 +53,7 @@ const en: Record<keyof typeof de, string> = {
   "code.stop": "Stop",
   "code.symbol": "Symbol",
   "code.text": "Text",
+  "code.typed_commands": "Typed in the chat",
 };
 
 const catalogs = { de, en };

@@ -5,14 +5,15 @@ import { useFullEvent } from "../application/event-blobs.ts";
 import { type NormalizedEvent } from "../../../shared/session/ws.ts";
 import { eventDetail, visibleEventText } from "../domain/event-text.ts";
 import { foldedPreview } from "../domain/message-fold.ts";
-import { isEmptyThinking, toolIdOf } from "../domain/event-filter.ts";
-import { Markdown, type FileLinkContext } from "../../../shared/ui/index.ts";
+import { isEmptyThinking, isShellEvent, toolIdOf } from "../domain/event-filter.ts";
+import type { FileLinkContext } from "../../../shared/ui/index.ts";
 import type { SessionAttachmentRef } from "../application/frame.ts";
 import { toolImageHits, type SessionRef } from "../domain/tool-image.ts";
 import { EventDetail } from "./EventDetail.tsx";
 import { AccessNotice, accessNoticeOf } from "./AccessNotice.tsx";
 import { AccessProposalRow, accessProposalOf, accessRepeatOf } from "./AccessProposalCard.tsx";
 import { CopyButton } from "./CopyButton.tsx";
+import { AnswerText, ShellRow } from "./ShellCommandCards.tsx";
 import { ToolImageScan, ToolImageView } from "./ToolImages.tsx";
 import { tSession } from "../i18n.ts";
 import { useSecondOpinionLinks } from "../application/use-second-opinion.ts";
@@ -20,7 +21,6 @@ import { secondOpinionAtMessage } from "../domain/second-opinion-dto.ts";
 import { SecondOpinionAction } from "./SecondOpinionAction.tsx";
 import { SecondOpinionCard } from "./SecondOpinionCard.tsx";
 import { useSessionFrame } from "../application/frame-context.ts";
-
 
 function toolAnchor(toolId: string, side: "use" | "result"): string {
   return `tool-${side}-${toolId}`;
@@ -80,7 +80,6 @@ function EventRowView({
   const toolId = toolIdOf(event);
   const visible = visibleEventText(event);
   const secondOpinions = useSecondOpinionLinks(sessionRef?.id);
-
   if (isEmptyThinking(event)) {
     // BUG-0046: the provider withheld the text — one quiet line, nothing to expand or copy.
     return (
@@ -114,6 +113,7 @@ function EventRowView({
     );
   }
 
+  if (isShellEvent(event)) return <ShellRow event={rowEvent} result={toolResult} sessionId={sessionRef?.id} />; // EPIC-P126
   if (event.type === "tool_use" && toolId) {
     const state: "running" | "ok" | "error" = !toolResult ? "running" : toolResult.payload.isError ? "error" : "ok";
     return (
@@ -246,7 +246,7 @@ function EventRowView({
         </div>
       )}
       {folded ? <div class="summary folded-preview">{preview}</div> : event.type === "assistant" ? (
-        <Markdown class="summary prose" text={visible} fileLinks={fileLinks} />
+        <AnswerText text={visible} fileLinks={fileLinks} />
       ) : (
         <div class="summary prose">{visible}</div>
       )}

@@ -2,6 +2,8 @@
 
 **Art:** referenz
 
+**Prüfung 2026-12-26:** EPIC-P126 (Befehle aus dem Chat). Neu: S100 und S101.
+
 **Prüfung 2026-12-25:** EPIC-P125 (Apps aus dem Starter). Neu: G92 und G93. Die Zeilen G88–G91
 bleiben unverändert.
 
@@ -260,6 +262,8 @@ Zusätzliche Chat-Regressionen (angehefteter Auftrag, große Denktexte und Werkz
 | S97 | Karte „Zugang anlegen“ (EPIC-P124): was eine Session für einen API-Zugang vorschlägt — Ziel und Pfade in voller Länge, Kopfzeile, Grund als reiner Text; „Zugang anlegen“ öffnet den Dialog, „Formular öffnen“ darin das Formular der Eingabe-Origin im eigenen Fenster (vorausgefüllt, nur der Schlüssel fehlt); „Ablehnen“ braucht den zweiten Tipp; das Ergebnis — abgelegt mit Probe oder abgelehnt — nimmt die Karte weg und steht als Zeile im Chat; meldet eine andere Session denselben Zugang, kommt keine zweite Karte, sondern eine Zeile mit dem Knopf zur ersten; ein Wert kommt nie in Chat, Hub oder Session | Chat der Session → Karte; Einstellungen → „Zugänge“ → Vorschlag „Anzeigen“ | EPIC-P124 T124.5 / ADR-0166 | spec:zugaenge-eingabe.spec.ts |
 | S98 | Eine Antwort ist eine Nachricht, auch wenn der Adapter sie in Abschnitten meldet (omp: alle 1,5 s): im Chat ein Text mit einem Aufklappen, Kopieren, Vorlesen und Zweitmeinung; ein Link auf einen ihrer Abschnitte öffnet sie. Ein neuer Auftrag, ein Werkzeugaufruf, ein Fehler, eine Systemzeile oder neues Denken beendet die Nachricht; „Alles“ zeigt die Abschnitte als Ereignisse. Eine Meldung zwischen zwei Schritten bleibt ebenfalls stehen — auch wenn im selben Zug noch Arbeit folgt (Erinnerung des Harness, Rückfrage); nur eine Einleitung von höchstens 100 Zeichen gehört zur gefalteten Arbeit | Reiter „Chat“: Überblick und Details | BUG-0471, BUG-0474 | spec:nachricht-aus-abschnitten.spec.ts |
 | S99 | „Kopieren“ trifft am Handy auch neben dem Wort (die Fläche reicht in den Freiraum darunter und seitlich, das Bild bleibt); fehlt die Clipboard-API oder lehnt sie ab, schreibt die App über den Rückfall — auch beim Zurückholen aus der Ablage | Taste am Ereignis · Ablage | BUG-0478 | spec:selection-copy.spec.ts |
+| S100 | Befehl ausführen: `!` mit Leerzeichen vor dem Text führt ihn im Arbeitsordner der Session aus (nur am eigenen Rechner; `!wichtig` bleibt ein Prompt); Karte im Chat mit Zustand, „Stoppen“, Ende der Ausgabe und Kopieren, ganzer Lauf unter „Befehle“ | Composer: `! npm test` → Senden | P126 | spec:befehle-aus-dem-chat.spec.ts |
+| S101 | Vorgeschlagenen Befehl übernehmen: Shell-Code-Block einer Antwort → Feld mit `! …`, ausgeführt wird erst nach dem Senden | „Übernehmen“ am Code-Block (am Handy zuerst „Ganze Nachricht zeigen“) | P126 | spec:befehle-aus-dem-chat.spec.ts |
 
 ## PC-Arbeitsfläche
 

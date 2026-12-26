@@ -680,3 +680,10 @@ jede Erledigung ist ein Commit mit Verweis auf die Eintrags-ID.
   einfügen. Einen Absatz markieren: Der Flash „In die Zwischenablage kopiert“ muss kommen.
   Steht „nicht erlaubt“, Gerät und Browser notieren — dann lehnt die Clipboard-API dort auf
   einem Weg ab, den die Emulation nicht zeigt. Beleg: Datum, Gerät, Browser, Urteil je Schritt.
+
+- [ ] **T000.76 — P126 Befehle aus dem Chat am Handy.**
+  (Herkunft: [EPIC-P126](EPIC-P126-befehle-aus-dem-chat.md) AC-P126-9)
+  Am Handy `! pwd` tippen und senden: Autokorrektur und Tastatur lassen `!` und Leerzeichen in
+  Ruhe, die Karte zeigt den Arbeitsordner der Session. `! sleep 60` senden und „Stoppen“. An
+  einem Shell-Code-Block „Übernehmen“: Das Feld ist gefüllt, nichts läuft vor dem Senden.
+  Beleg: Datum, Gerät, Urteil.

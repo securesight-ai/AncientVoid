@@ -40,7 +40,7 @@ function TurnList() {
   const {
     session, sessionRef, setActiveTab, setOpenFile, setOpenFileRendered,
     chatItems, live, shownModel, expanded, toggleExpanded, jumpTo, firstNew,
-    showVerlaufTab, tokenStats, chatLevel, liveText, reveal,
+    showVerlaufTab, tokenStats, chatLevel, liveText, reveal, toolResultByToolId,
   } = v;
   const stream = liveText.assistant ? "answering" : liveText.thinking ? "thinking" : null;
   const firstNewSeq = firstNew?.seq ?? null;
@@ -59,6 +59,7 @@ function TurnList() {
         reveal={reveal}
         key={session.id}
         sessionId={session.id}
+        results={toolResultByToolId}
         sessionRef={sessionRef}
         hostId={remoteHost(session.hostId) ?? null}
         onOpenFile={(path?: string) => {
@@ -95,7 +96,7 @@ function TurnList() {
       />
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chatItems, live, shownModel, expanded, firstNewSeq, tokenStats, chatLevel, stream, reveal, session.id, session.hostId, sessionRef]);
+  }, [chatItems, live, shownModel, expanded, firstNewSeq, tokenStats, chatLevel, stream, reveal, session.id, session.hostId, sessionRef, toolResultByToolId]);
 }
 
 function EventList() {

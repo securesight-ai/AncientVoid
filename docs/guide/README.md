@@ -304,7 +304,7 @@ anchors — also from chat mentions. Spec: [code.spec.ts](../../e2e/specs/code.s
 ### feature:commands
 
 Slash commands (`/compact`, …) with scope-filtered autocomplete; what the
-adapter does not support is said, not silently dropped. Spec: [befehle.spec.ts](../../e2e/specs/befehle.spec.ts)
+adapter does not support is said, not silently dropped. Spec: [befehle.spec.ts](../../e2e/specs/befehle.spec.ts) **Run a shell command from the chat:** start the message with `!` and a space (`! npm test`) and send. It runs with `sh -lc` in the session's working directory; the chat shows a card with state, the end of the output and “Stop”, and the whole run is listed under “Befehle”. Shell code blocks in an answer get “Übernehmen”, which only fills the field — nothing runs before you send. Limits: only a person may do this (agents get 403), 2000 characters, 10 minutes, no input (stdin is closed), one command per session at a time, and the session must be open. For a session on another, paired machine it is refused; open the app on that machine instead. No setup is needed. `!important` (no space) is an ordinary prompt. Decision: [ADR-0168](../adr/0168-befehle-aus-dem-chat.md). Spec: [befehle-aus-dem-chat.spec.ts](../../e2e/specs/befehle-aus-dem-chat.spec.ts)
 
 ### feature:composer
 

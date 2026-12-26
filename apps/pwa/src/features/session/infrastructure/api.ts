@@ -23,6 +23,7 @@ import type {
   SessionDraft,
   SessionRecord,
   SessionTokenTotals,
+  ShellRunDto,
   SteerInput,
   WorkplaceStatus,
 } from "../domain/session-dto.ts";
@@ -210,6 +211,10 @@ editQueued: (id: string, queueId: string, patch: QueuePatch) =>
   api<Ack>(P(`/api/sessions/${id}/queue/${queueId}`), { method: "PATCH", body: JSON.stringify(patch) }),
 sessions: () => api<SessionRecord[]>(P("/api/sessions")),
 session: (id: string) => api<SessionRecord>(P(`/api/sessions/${id}`)),
+shell: (id: string, command: string) =>
+  api<ShellRunDto>(P(`/api/sessions/${encodeURIComponent(id)}/shell`), { method: "POST", body: JSON.stringify({ command }) }),
+shellStop: (id: string, runId: string) =>
+  api<unknown>(P(`/api/sessions/${encodeURIComponent(id)}/actions/runs/${encodeURIComponent(runId)}/stop`), { method: "POST" }),
 steer: async (id: string, input: SteerInput, inputId?: string, takeover = false, queue?: boolean): Promise<Ack> => {
   const res = await fetchHeld(P(`/api/sessions/${id}/steer`), {
     method: "POST",
