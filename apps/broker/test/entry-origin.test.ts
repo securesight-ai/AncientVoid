@@ -24,6 +24,19 @@ test("EPIC-P124 T124.3: the entry origin is what entry.conf says — or a named 
   }
 });
 
+test("EPIC-P124: two networks — the lines pair by position, unequal lists are a named problem", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "av-entry-origin-"));
+  const conf = (text: string) => writeFile(join(dir, "entry.conf"), text);
+  try {
+    await conf("AV_ENTRY_ORIGIN=https://a.ts.net:8444,https://a.nb.example:8444\nAV_HUB_ORIGIN=https://a.ts.net,https://a.nb.example:7443\n");
+    expect(await readEntryOrigin(dir)).toEqual({ origin: "https://a.ts.net:8444", hubOrigin: "https://a.ts.net", also: [{ origin: "https://a.nb.example:8444", hubOrigin: "https://a.nb.example:7443" }] });
+    await conf("AV_ENTRY_ORIGIN=https://a.ts.net:8444,https://a.nb.example:8444\nAV_HUB_ORIGIN=https://a.ts.net\n");
+    expect(await readEntryOrigin(dir)).toEqual({ problem: expect.stringContaining("gleich viele") });
+  } finally {
+    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+  }
+});
+
 test("ready means something accepts the connection at the origin — on any address of its name", async () => {
   const port = await freePort();
   expect(await entryReachable(`https://127.0.0.1:${port}`)).toBe(false);

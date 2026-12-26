@@ -13,6 +13,8 @@ offenen PRs. P124 als Nummer frei. Am Prüfstand des Nutzers ist
 die Eingabe-Origin nicht eingerichtet: kein `ancientvoid-enrollment.service`,
 die PWA ohne `VITE_AV_ENTRY_ORIGIN` gebaut. Keine PRs übernommen.
 
+**Nachtrag 27.12.2026:** zweites Netz (NetBird) und `ca.crt` für Android, siehe [ADR-0166](../docs/adr/0166-vom-geraet-bestaetigte-regelvorschlaege.md) und [Anleitung](../docs/zugaenge-vermittler.md).
+
 ## 1. Ziel
 
 Ich sitze am Handy oder am Hub, eine Session meldet „Zugang fehlt“. Im Chat

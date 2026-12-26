@@ -77,3 +77,9 @@ it("der Dialog-Port sagt jedem Zuhörer den Stand und nur solange es zuhört; de
   createProposalCardPort(dialog, api).open(ID);
   expect(opened.at(-1)).toEqual({ proposalId: ID });
 });
+
+it("EPIC-P124: über ein zweites Netz geöffnet gilt das Formular dieses Netzes", () => {
+  const state = { broker: { reachable: true, entry: { origin: "https://a.ts.net:8444", ready: true, also: [{ origin: "https://a.nb.example:8444", hubOrigin: "https://a.nb.example:7443", ready: true }] } } } as unknown as Parameters<typeof entryStateOf>[0];
+  expect(entryStateOf(state, "https://a.nb.example:7443")).toEqual({ kind: "ready", origin: "https://a.nb.example:8444" });
+  expect(entryStateOf(state, "https://a.ts.net")).toEqual({ kind: "ready", origin: "https://a.ts.net:8444" });
+});

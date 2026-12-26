@@ -56,7 +56,16 @@ export const AccessBroker = z.object({
   filePath: z.string(),
   fileNames: z.array(z.string()),
   /** EPIC-P124 T124.3: the entry origin when it is set up; `ready` when it answers. */
-  entry: z.object({ origin: z.string().min(1), ready: z.boolean() }).strict().nullable().optional(),
+  entry: z
+    .object({
+      origin: z.string().min(1),
+      ready: z.boolean(),
+      /** Further ways to the same machine; the app takes the one whose hub address it was opened with. */
+      also: z.array(z.object({ origin: z.string().min(1), hubOrigin: z.string().min(1), ready: z.boolean() }).strict()).optional(),
+    })
+    .strict()
+    .nullable()
+    .optional(),
 });
 export type AccessBroker = z.infer<typeof AccessBroker>;
 
