@@ -96,7 +96,27 @@ describe("classifyProviderError (ADR-0015)", () => {
     const info = classifyProviderError("Stream ended without finish_reason");
     expect(info).toMatchObject({ category: "server", title: "Antwort des Modells brach ab" });
     expect(info.detail).toContain("Erneut senden");
+    expect(info.detail).toContain("ein anderes Modell wählen");
     expect(providerErrorEvent("pi", "Stream ended without finish_reason").summary).toBe("pi: Antwort des Modells brach ab");
+  });
+
+  it("trifft auch die neun Geschwister-Wortlaute von pi-ai für denselben Fall (BUG-0477)", () => {
+    // pi-ai 1.10.0 wirft den Fehler in zehn API-Implementierungen mit zehn Sätzen.
+    const siblings = [
+      "Stream ended without finish_reason",
+      "engine failed during turn: Stream ended without finish_reason",
+      "stream ended without a stop reason",
+      "Stream ended without a stop reason",
+      "stream ended without a finish reason",
+      "Stream ended without a finish reason",
+      "stream ended without a terminal event",
+    ];
+    for (const raw of siblings) expect(classifyProviderError(raw), raw).toMatchObject({ category: "server", title: "Antwort des Modells brach ab" });
+    // Was anders klingt, bleibt ehrlich unbekannt oder bei seiner Kategorie.
+    expect(classifyProviderError("stream ended").category).toBe("unknown");
+    expect(classifyProviderError("fetch failed: stream ended without finish_reason").category).toBe("network");
+    expect(classifyProviderError("503: upstream closed").category).toBe("server");
+    expect(classifyProviderError("").detail).toBe("ohne Text");
   });
 
   it("keeps unknown text unknown and shows it", () => {
