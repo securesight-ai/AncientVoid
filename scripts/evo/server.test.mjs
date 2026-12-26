@@ -469,6 +469,13 @@ test("Steht „data: [DONE]“ im Text des Modells, gilt das nicht als Schluss",
   expect(realChats()).toHaveLength(1);
 });
 
+test("Die Ursache liest der Pool erst nach dem Stopp — loom-serve sagt sie mit seinem Ende", async () => {
+  await start("lateline");
+  const echo = JSON.parse((await ask("gemma-4-12b")).text);
+  expect(echo.choices).toEqual([{ finish_reason: "stop" }]);
+  expect(journal).toContain("evo abort gemma-4-12b der Grafikprozessor-Treiber meldete einen Fehler");
+  expect(journal).not.toContain("loom-serve meldete: nichts");
+});
 
 test("Geht der Mensch während der Antwort, bleibt das Modell im Pool", async () => {
   await start("serve");

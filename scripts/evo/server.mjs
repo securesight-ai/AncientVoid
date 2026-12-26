@@ -363,14 +363,14 @@ async function relay(worker, j, res, gone, again) {
     return true;
   }
   // Was scheitert, hält weder Port noch Speicher: Der nächste Prompt trifft sonst ein
-  // Modell, das nur noch „unavailable“ sagt.
+  // Modell, das nur noch „unavailable“ sagt. Loom sagt seine Ursache mit seinem Ende —
+  // erst nach dem Stopp stehen die letzten Zeilen fest.
+  await stop(worker);
   const cause = lostTo(worker);
   log("abort", worker.id, cause);
-  await stop(worker);
   if (!sent) {
-    const driver = driverFailed(worker);
     if (!again) throw new Refusal(`${label(worker.id)} ist mitten in der Antwort ausgefallen (${cause}), auch nach dem Neuladen. Erneut senden oder ein anderes Modell wählen.`);
-    if (driver) await delay(resetMs);
+    if (driverFailed(worker)) await delay(resetMs);
     return false;
   }
   res.end();
