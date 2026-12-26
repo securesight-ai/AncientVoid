@@ -100,7 +100,7 @@ export class BrokerLink {
         filePath: file.path,
         fileNames: file.names,
         // EPIC-P124 T124.3: what the broker knows of the entry origin; nothing is claimed while it does not answer.
-        ...(this.reachable && list ? { entry: list.entry ? { origin: list.entry.origin, ready: list.entry.ready } : null } : {}),
+        ...(this.reachable && list ? { entry: list.entry ? { origin: list.entry.origin, ready: list.entry.ready, ...(list.entry.also ? { also: list.entry.also } : {}) } : null } : {}),
       },
     };
   }

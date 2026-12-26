@@ -270,16 +270,35 @@ Geräte-Zertifikat. Er legt `mobile/` an, schreibt `entry.conf` und startet
 `ancientvoid-enrollment.service`. Was schon da ist, bleibt: kein zweiter Lauf
 überschreibt CA, Zertifikate oder Geräte-Passwort.
 
-Unter `/etc/ancientvoid-broker/entry/` liegen `ca.pem`, `device.p12` und
+Unter `/etc/ancientvoid-broker/entry/` liegen `ca.pem`, `ca.crt` (dasselbe für
+Android), `device.p12` und
 `device.pass`; das Passwort steht auch in der Ausgabe. Nur root liest sie.
+
+### Zwei Netze (etwa Tailscale und NetBird)
+
+Erreichen die Geräte den Rechner auf zwei Wegen, nennen `--entry` und `--hub` je
+zwei Werte, mit Komma getrennt und paarweise: das erste Formular gehört zur ersten
+App-Adresse. CA und Geräte-Zertifikat bleiben, nur das Server-Zertifikat ist neu.
+
+```bash
+/usr/bin/sudo /root/ancientvoid-src/apps/broker/install/install.sh --user "$(id -un)" \
+  --entry rechner.name.ts.net:8444,rechner.nb.example.org:8444 \
+  --hub https://rechner.name.ts.net,https://rechner.nb.example.org:7443
+```
+
+Die App nimmt das Formular des Netzes, über das sie geöffnet wurde. Der Port muss
+auch im zweiten Netz offen sein (bei NetBird eine Policy für TCP 8444).
 
 ### Zertifikat aufs Handy
 
 Am Handy, einmalig:
 
-1. `ca.pem` als Zertifikatsinstanz (CA) installieren.
-2. `device.p12` als „VPN- und App-Nutzerzertifikat“ installieren, mit dem
-   Passwort aus `device.pass`.
+1. `ca.crt` als **CA-Zertifikat** installieren. Am Pixel: Einstellungen →
+   Sicherheit & Datenschutz → Weitere Sicherheitseinstellungen → Verschlüsselung &
+   Anmeldedaten → Ein Zertifikat installieren → CA-Zertifikat. Im Auswahlfenster
+   über ☰ zu „Downloads“ wechseln. Eine `.pem`-Datei bietet Android dort nicht an.
+2. `device.p12` an derselben Stelle als „VPN- und App-Nutzerzertifikat“
+   installieren, mit dem Passwort aus `device.pass`.
 
 Mit Tailscale gibt `--an <gerät>` die drei Dateien direkt weiter: Sie liegen
 dann unter „Downloads“ in der Tailscale-App des Geräts. Den Namen zeigt
@@ -290,7 +309,7 @@ Scheitert nur das Verschicken („Dateien nicht an … geschickt“), ist die Ei
 fertig. Gerät aufwecken, dann nachholen; die Adresse zeigt `tailscale status`:
 
 ```bash
-/usr/bin/sudo tailscale file cp /etc/ancientvoid-broker/entry/ca.pem /etc/ancientvoid-broker/entry/device.p12 /etc/ancientvoid-broker/entry/device.pass 100.64.0.1:
+/usr/bin/sudo tailscale file cp /etc/ancientvoid-broker/entry/ca.crt /etc/ancientvoid-broker/entry/device.p12 /etc/ancientvoid-broker/entry/device.pass 100.64.0.1:
 ```
 
 Nicht jeder Browser bietet Geräte-Zertifikate an: Android Chrome, Edge,
@@ -311,7 +330,7 @@ Die PWA liest die Eingabe-Origin vom Hub; ein Neubau ist dafür nicht nötig.
 ```
 
 Das macht eine neue Geräte-CA. Alle alten Geräte-Zertifikate gelten nicht
-mehr; auf den Geräten `ca.pem` und `device.p12` neu installieren.
+mehr; auf den Geräten `ca.crt` und `device.p12` neu installieren.
 
 ### Widerrufen und was weiter gilt
 
