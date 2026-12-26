@@ -73,15 +73,9 @@ export function useClipboardShelf() {
 
   const copyBack = async (entry: ShelfEntry): Promise<boolean> => {
     shelf.useShelf(entry.id);
-    if (!navigator.clipboard) return false;
-    try {
-      await navigator.clipboard.writeText(entry.text);
-      setNote("in die Zwischenablage zurückgeholt");
-      return true;
-    } catch {
-      setNote("Zwischenablage nicht erlaubt — Text hier ablesen");
-      return false;
-    }
+    const ok = await clipboardFrame.copy.copyTextIntoSystem(entry.text);
+    setNote(ok ? "in die Zwischenablage zurückgeholt" : "weder Feld noch Zwischenablage — Text hier ablesen");
+    return ok;
   };
 
   const remove = (entry: ShelfEntry) => {

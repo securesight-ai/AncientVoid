@@ -8,7 +8,7 @@ const { useShelfThumb } = await import("../../../src/features/clipboard/applicat
 
 const textEntry = { id: "e1", kind: "text", text: "hallo", origin: "copy", at: "2026-01-01T00:00:00Z", uses: 0 };
 
-function frame(over: { pasteResult?: string; images?: Record<string, unknown>; recordings?: unknown[] } = {}) {
+function frame(over: { pasteResult?: string; images?: Record<string, unknown>; recordings?: unknown[]; copyOk?: boolean } = {}) {
   const listeners: Record<string, () => void> = {};
   const offs = { open: vi.fn(), shelf: vi.fn(), replay: vi.fn(), ingest: vi.fn(), install: vi.fn() };
   let entries = [textEntry];
@@ -34,7 +34,7 @@ function frame(over: { pasteResult?: string; images?: Record<string, unknown>; r
     },
     paste: { pasteTranscript: vi.fn(async () => over.pasteResult ?? "field") },
     images: { getImage: vi.fn(), dropImage: vi.fn(async () => {}), ...over.images },
-    copy: { copyImageIntoSystem: vi.fn(async () => true) },
+    copy: { copyImageIntoSystem: vi.fn(async () => true), copyTextIntoSystem: vi.fn(async () => over.copyOk ?? true) },
     recognize: { reRecognize: vi.fn(async () => ({ note: "erkannt" })), discardReplay: vi.fn(async () => {}) },
     attach: { requestAttach: vi.fn() },
   };
@@ -71,13 +71,12 @@ describe("useClipboardShelf", () => {
 
   it("Einfügen ohne Feld holt den Text in die Zwischenablage zurück; mit Feld schließt das Blatt", async () => {
     vi.stubGlobal("window", globalThis);
-    const writeText = vi.fn(async () => {});
-    vi.stubGlobal("navigator", { clipboard: { writeText } });
     const none = frame({ pasteResult: "nowhere" });
     const v1 = renderHook(() => useClipboardShelf(), none.f);
     await v1.result.insert(textEntry as never);
     v1.rerender();
-    expect(writeText).toHaveBeenCalledWith("hallo");
+    // Der eine Weg ins System-Clipboard (BUG-0478), nicht ein eigener Aufruf der Ablage.
+    expect(none.f.copy.copyTextIntoSystem).toHaveBeenCalledWith("hallo");
     expect(v1.result.note).toBe("kein Feld fokussiert — in die Zwischenablage geholt");
     const field = frame();
     const v2 = renderHook(() => useClipboardShelf(), field.f);
@@ -90,12 +89,11 @@ describe("useClipboardShelf", () => {
 
   it("meldet verweigerte Zwischenablage", async () => {
     vi.stubGlobal("window", globalThis);
-    vi.stubGlobal("navigator", { clipboard: { writeText: vi.fn(async () => { throw new Error("no"); }) } });
-    const { f } = frame();
+    const { f } = frame({ copyOk: false });
     const view = renderHook(() => useClipboardShelf(), f);
     expect(await view.result.copyBack(textEntry as never)).toBe(false);
     view.rerender();
-    expect(view.result.note).toBe("Zwischenablage nicht erlaubt — Text hier ablesen");
+    expect(view.result.note).toBe("weder Feld noch Zwischenablage — Text hier ablesen");
     view.unmount();
   });
 

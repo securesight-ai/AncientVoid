@@ -6,6 +6,19 @@
 .composer-shelf {
   position: relative;
 }
+/* BUG-0478: Fläche des Rückfalls, wenn die Clipboard-API fehlt oder ab lehnt —
+   unsichtbar, ohne Platz im Bild, nicht antippbar (app/clipboard-copy.ts). */
+.copy-fallback {
+  position: fixed;
+  inset: 0 auto auto 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  font: inherit;
+  pointer-events: none;
+}
 
 .composer-shelf.has-items {
   background: color-mix(in srgb, var(--accent) 12%, transparent);

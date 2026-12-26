@@ -1,4 +1,6 @@
+import type { Page } from "@playwright/test";
 import { test, expect } from "../support/fixtures.ts";
+import type { TestHub } from "../support/hub.ts";
 
 /**
  * Markieren → Auto-Zwischenablage (Nutzer-Anforderung 2026-10-30): Eine
@@ -60,5 +62,38 @@ test.describe("Markieren kopiert in die Zwischenablage", () => {
     await app.evaluate(() => document.querySelector(".tail-scroll")!.dispatchEvent(new Event("pointerup", { bubbles: true })));
     // Kein Flash — die Auswahl liegt außerhalb des Verlaufs.
     await expect(app.locator(".copy-flash")).toHaveCount(0);
+  });
+
+  /** Antwort der Dummy-Session und die letzte „Kopieren“-Taste darunter. */
+  async function answerAndCopyButton(app: Page, hub: TestHub, marker: string) {
+    const id = await hub.createSession({ adapter: "dummy", prompt: marker });
+    // Erst mit dem Ende des Zuges steht der Block im Strom; ein Live-Frame trägt keinen Text.
+    await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "Zug fertig", 20_000);
+    await app.goto(`${hub.origin}/#/sessions/${id}`);
+    await expect(app.locator(".session-live")).toBeVisible();
+    // Die Antwort des Dummy-Adapters steht in der Zusammenfassung des Blocks.
+    const answer = (await hub.events(id)).findLast((e) => e.type === "assistant");
+    if (!answer) throw new Error("keine Antwort im Strom");
+    const button = app.locator(".copy-btn").last();
+    await button.scrollIntoViewIfNeeded();
+    return { answer: answer.summary, button };
+  }
+
+
+  /** BUG-0478: Lehnt die Clipboard-API ab (Handy, Seite ohne Fokus), schreibt der Rückfall — derselbe Tipp. */
+  test("Lehnt die Clipboard-API ab, kopiert die App über den Rückfall", async ({ app, hub }) => {
+    await app.context().grantPermissions(["clipboard-read"], { origin: hub.origin });
+    await app.addInitScript(() => {
+      const rejected = () => Promise.reject(new DOMException("Document is not focused.", "NotAllowedError"));
+      Object.defineProperty(navigator.clipboard, "writeText", { value: rejected, configurable: true });
+    });
+    const { answer, button } = await answerAndCopyButton(app, hub, "KOPIEREN_RUECKFALL_12345");
+    // Das Initialskript gilt für neue Dokumente; der Session-Link ist nur ein Hashwechsel.
+    await app.reload();
+    await app.bringToFront();
+    await expect(button).toBeVisible();
+    await button.tap();
+    await expect(button).toHaveText("Kopiert");
+    await expect.poll(() => app.evaluate(() => navigator.clipboard.readText())).toBe(answer);
   });
 });
