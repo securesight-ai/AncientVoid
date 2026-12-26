@@ -1,8 +1,8 @@
-import { useState } from "preact/hooks";
-import { Button } from "../../../shared/ui/index.ts";
+import { Button, Markdown, type FileLinkContext } from "../../../shared/ui/index.ts";
 import { stampLabel } from "../../../shared/i18n/day-label.ts";
 import type { NormalizedEvent } from "../../../shared/session/ws.ts";
-import { useSessionApi } from "../application/use-session-api.ts";
+import { useShellStop } from "../application/use-shell-stop.ts";
+import { useSessionFrame } from "../application/frame-context.ts";
 import { tSession } from "../i18n.ts";
 import { CopyButton } from "./CopyButton.tsx";
 
@@ -27,9 +27,8 @@ function commandOf(event: NormalizedEvent): string {
  * EPIC-P126 (ADR-0168): der Befehl, den ein Mensch getippt hat — wörtlich, mit seinem Zustand und
  * „Stoppen“, solange er läuft. Keine Werkzeugzeile: Das ist die Arbeit der Person, nicht des Agenten.
  */
-export function ShellCommandCard({ event, result, sessionId }: { event: NormalizedEvent; result: NormalizedEvent | undefined; sessionId: string | undefined }) {
-  const api = useSessionApi();
-  const [fehler, setFehler] = useState("");
+function ShellCommandCard({ event, result, sessionId }: { event: NormalizedEvent; result: NormalizedEvent | undefined; sessionId: string | undefined }) {
+  const { fehler, stop } = useShellStop();
   const status = statusOf(result);
   const runId = event.payload.id;
   const actor = event.payload.actor;
@@ -47,12 +46,7 @@ export function ShellCommandCard({ event, result, sessionId }: { event: Normaliz
       {stoppbar && (
         <Button
           size="sm"
-          onClick={() =>
-            void api.shellStop(sessionId, runId).then(
-              () => setFehler(""),
-              (err: unknown) => setFehler(err instanceof Error ? err.message : String(err)),
-            )
-          }
+          onClick={() => void stop(sessionId, runId)}
         >
           {tSession("session.shell_stop")}
         </Button>
@@ -67,7 +61,7 @@ export function ShellCommandCard({ event, result, sessionId }: { event: Normaliz
 }
 
 /** Das Ende der Ausgabe — der ganze Lauf steht unter „Befehle“ — mit dem Zustand des Befehls. */
-export function ShellResultCard({ event }: { event: NormalizedEvent }) {
+function ShellResultCard({ event }: { event: NormalizedEvent }) {
   const status = statusOf(event);
   const output = typeof event.payload.content === "string" ? event.payload.content : "";
   return (
@@ -81,5 +75,23 @@ export function ShellResultCard({ event }: { event: NormalizedEvent }) {
       {output ? <pre class="shell-output">{output}</pre> : <div class="dim">{tSession("session.shell_no_output")}</div>}
       {output && <CopyButton text={output} />}
     </div>
+  );
+}
+
+/** Die Karte zum Ereignis: der Befehl mit seinem Zustand oder das Ende der Ausgabe. */
+export function ShellRow({ event, result, sessionId }: { event: NormalizedEvent; result: NormalizedEvent | undefined; sessionId: string | undefined }) {
+  return event.type === "tool_use" ? <ShellCommandCard event={event} result={result} sessionId={sessionId} /> : <ShellResultCard event={event} />;
+}
+
+/** Eine Antwort mit „Übernehmen“ an Shell-Code-Blöcken: legt `! …` ins Antwortfeld — gesendet wird erst von der Person. */
+export function AnswerText({ text, fileLinks }: { text: string; fileLinks: FileLinkContext | undefined }) {
+  const frame = useSessionFrame();
+  return (
+    <Markdown
+      class="summary prose"
+      text={text}
+      fileLinks={fileLinks}
+      takeCommand={{ label: tSession("session.take_command"), take: (command) => frame.shell.setField("reply", `! ${command}`) }}
+    />
   );
 }
