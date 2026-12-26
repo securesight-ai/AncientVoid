@@ -17,8 +17,9 @@ export async function activityCommand(args: string[]): Promise<void> {
     await report(action);
     return;
   }
-  // BUG-0325: das Kind sieht das Token nur, wenn es ihm ausdrücklich gegeben wird —
+  // BUG-0325: das Kind sieht die Token nur, wenn sie ihm ausdrücklich gegeben werden —
   // der Guard bleibt der Default, `--keep-token` ist der Weg für Innenkommandos mit Hub-Zugang.
+  // ADR-0164: der Zugang für Meldungen gehört der Session, nicht dem gemeldeten Befehl.
   const trenner = command.indexOf("--");
   const keepToken = (trenner >= 0 ? command.slice(0, trenner) : command).includes("--keep-token");
   const argv = (trenner >= 0 ? command.slice(trenner + 1) : command).filter((a) => a !== "--keep-token");
@@ -46,7 +47,10 @@ export async function activityCommand(args: string[]): Promise<void> {
   }, ACTIVITY_HEARTBEAT_MS);
   let code = 1;
   const jobEnv = { ...process.env };
-  if (!keepToken) delete jobEnv.ANCIENTVOID_TOKEN;
+  if (!keepToken) {
+    delete jobEnv.ANCIENTVOID_TOKEN;
+    delete jobEnv.ANCIENTVOID_ACTIVITY_TOKEN;
+  }
   try {
     code = await new Promise<number>((resolve, reject) => {
       child = spawn(argv[0]!, argv.slice(1), { stdio: "inherit", env: jobEnv });

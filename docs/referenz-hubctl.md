@@ -14,7 +14,7 @@ Usage:
   hubctl adapters
   hubctl sessions                         includes interrupted/unknown status as text
   hubctl activity <sessionId> <id> running|completed|failed
-  hubctl activity <sessionId> <id> run -- <command> [args...]  registers a job with heartbeat
+  hubctl activity <sessionId> <id> run -- <command> [args...]  registers a job with heartbeat; the session’s own access is enough (ANCIENTVOID_ACTIVITY_TOKEN)
   hubctl discover
   hubctl inventory
   hubctl show <sessionId>
