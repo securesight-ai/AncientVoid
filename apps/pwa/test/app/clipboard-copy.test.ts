@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 type Area = {
   className: string;
   value: string;
-  setAttribute: () => void;
+  setAttribute: (name: string, value: string) => void;
   focus: () => void;
   select: () => void;
   setSelectionRange: (from: number, to: number) => void;
@@ -26,6 +26,8 @@ const removed: Area[] = [];
 const focus = vi.fn();
 /** Der Fokus der Area selbst — vor `select()`, ohne die Seite zu scrollen. */
 const areaFocus = vi.fn();
+/** Was der Area gesetzt wurde — `readonly` hält auf dem Handy die Tastatur zu. */
+const attributes: [string, string][] = [];
 let execCommand: Mock<() => boolean>;
 
 function stubDocument(copyResult: boolean | Error) {
@@ -43,7 +45,7 @@ function stubDocument(copyResult: boolean | Error) {
         const area: Area = {
           className: "",
           value: "",
-          setAttribute: () => undefined,
+          setAttribute: (name: string, value: string) => void attributes.push([name, value]),
           focus: areaFocus,
           select: () => undefined,
           setSelectionRange: () => undefined,
@@ -80,6 +82,7 @@ afterEach(() => {
 beforeEach(() => {
   focus.mockClear();
   areaFocus.mockClear();
+  attributes.length = 0;
   stubDocument(true);
 });
 
@@ -133,6 +136,7 @@ describe("Rückfall über eine Area (BUG-0478)", () => {
     expect(area.value).toBe("ZEILE 1\nZEILE 2");
     // Readonly: auf dem Handy geht sonst die Tastatur auf.
     expect(area.className).toBe("copy-fallback");
+    expect(attributes).toEqual([["readonly", ""]]);
     expect(appended).toEqual([area]);
     expect(execCommand).toHaveBeenCalledWith("copy");
     expect(removed).toEqual([area]);
