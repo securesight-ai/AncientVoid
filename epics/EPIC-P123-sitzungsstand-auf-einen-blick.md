@@ -1,6 +1,6 @@
 # EPIC-P123 — Sitzungsstand auf einen Blick: Arbeit aus Git und Forge, Hintergrundläufe sichtbar
 
-**Status:** in Umsetzung — T123.1 bis T123.7 und T123.9 umgesetzt (25.12.2026; T123.2 bis T123.7 mit #1737, #1743, #1735, #1748, #1736 und #1745); T123.8 wartet auf die Entscheidung eines Menschen zu ADR-0164 · **Phase:** P123 · **Dauer:** grob 9–12 Entwicklungstage, ohne Messung geschätzt · **Tracker:** [#1687](https://github.com/securesight-ai/AncientVoid/issues/1687).
+**Status:** in Umsetzung — T123.1 bis T123.9 umgesetzt (T123.2 bis T123.7 mit #1737, #1743, #1735, #1748, #1736 und #1745, T123.9 mit #1761; T123.8 am 26.12.2026 nach der Annahme von ADR-0164 durch den Eigentümer, [#1785](https://github.com/securesight-ai/AncientVoid/pull/1785)); ausstehend sind die Annahme von ADR-0160 und ADR-0165 durch einen Menschen und die Sichtprüfung am Handy in P000 · **Phase:** P123 · **Dauer:** grob 9–12 Entwicklungstage, ohne Messung geschätzt · **Tracker:** [#1687](https://github.com/securesight-ai/AncientVoid/issues/1687).
 **Abhängigkeit:** fachlich keine offene. Herkunft ist die Retro von
 [P114](EPIC-P114-sitzungsregeln-skill-vorschlaege.md) (AI-P114-3). Gebaut wird
 auf dem Nebenstatus ([ADR-0157](../docs/adr/0157-session-nebenstatus.md)), dem
@@ -423,16 +423,21 @@ Planungsstand und sind vor dem Edit zu prüfen.
   erweitern, Inventar S71 und S92 nachziehen.
   Ergebnis 24.12.2026: **umgesetzt.** Beendete Läufe bleiben mit Ergebnis und
   Dauer bis zum nächsten Beginn stehen ([ADR-0161](../docs/adr/0161-hintergrundlaeufe-herkunft-und-ende.md)).
-- [ ] **T123.8 Meldeweg für Arbeit, die nur der Agent kennt** (AC 10). ADR
-  vor dem Code: ein Zugang, der nur Meldungen für die eigene Session erlaubt
-  und sonst nichts. Die Herkunft „Agent“ ist an der Marke sichtbar. Lehnt das
-  ADR ab, bleibt der Stand von T123.6, und die Grenze wird hier
-  festgeschrieben.
-  [ADR-0164](../docs/adr/0164-meldeweg-arbeit-die-nur-der-agent-kennt.md) liegt
-  vom 24.12.2026 als Vorschlag und wartet auf die Entscheidung eines Menschen;
-  bis dahin gibt es keinen Code dazu. Der Vorschlag: ein Zugang `reporter:<session>`,
-  den der Hub der Arbeitsumgebung selbst reicht (`ANCIENTVOID_ACTIVITY_TOKEN`), nur
-  gültig für `POST /api/sessions/<eigene Session>/activity`.
+- [x] **T123.8 Meldeweg für Arbeit, die nur der Agent kennt** (AC-P123-13, 14).
+  [ADR-0164](../docs/adr/0164-meldeweg-arbeit-die-nur-der-agent-kennt.md) vom
+  24.12.2026, vom Eigentümer am 26.12.2026 angenommen. Umgesetzt: der Akteur
+  `reporter` in der Policy-Tabelle (`reporter:<session>`, nur `sessions.activity`,
+  nur `POST` auf dem Weg der eigenen Session); der Hub stellt den Zugang beim Start
+  des Arbeitsprozesses aus und reicht ihn als `ANCIENTVOID_ACTIVITY_TOKEN`;
+  Archivieren und Löschen widerrufen ihn; `hubctl activity` nimmt ihn, wenn
+  `ANCIENTVOID_TOKEN` fehlt, und das gemeldete Kind sieht ihn nicht (`--keep-token`
+  wie bisher). Die Meldung trägt die Herkunft „Agent“. Ein Zugang gilt über Züge
+  hinweg, damit ein Hintergrundlauf den Zug überlebt, in dem er begann (Ergänzung
+  im ADR). Tests, jeweils vor der Umsetzung rot:
+  `packages/contracts/test/approvals/policy.test.ts`,
+  `apps/hub/test/features/sessions/activity-reporter.integration.test.ts`,
+  `apps/hub/test/features/identity/activity-reporter.test.ts`,
+  `apps/hubctl/test/activity.integration.test.ts`. PR: siehe Statuszeile.
 - [x] **T123.9 Prüfung und Dokumentation** [PR #1761](https://github.com/securesight-ai/AncientVoid/pull/1761) (AC 16). Etikett gegen Git und
   Forge an vierzehn echten Sessions, wie T114.10. Ergebnis als Tabelle
   hier im Epic (Abschnitt „Prüfung des Etiketts an echten Sessions“): ein

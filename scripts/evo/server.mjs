@@ -283,7 +283,8 @@ setInterval(
 // [DONE]. Endet der Körper ohne ihn, ist das Modell mitten in der Antwort ausgefallen —
 // am 26.12.2026 nach einem Grafikprozessor-Reset. Solche Antworten leitet der Pool nicht
 // als ganze weiter. Der Schluss kann über zwei Stücke fallen: das Ende des vorigen bleibt.
-const finished = (text) => /"finish_reason"\s*:\s*"|data:\s*\[DONE\]/.test(text);
+// `[DONE]` zählt nur am Zeilenanfang: Im Text des Modells ist es ein Stück wie jedes andere.
+const finished = (text) => /"finish_reason"\s*:\s*"|^data:\s*\[DONE\]/m.test(text);
 const TAIL = 24;
 const decoder = new globalThis.TextDecoder();
 // Nach einem Treiberfehler setzt der Kernel den Grafikprozessor zurück (26.12.2026: 10 s
@@ -362,14 +363,14 @@ async function relay(worker, j, res, gone, again) {
     return true;
   }
   // Was scheitert, hält weder Port noch Speicher: Der nächste Prompt trifft sonst ein
-  // Modell, das nur noch „unavailable“ sagt.
+  // Modell, das nur noch „unavailable“ sagt. Loom sagt seine Ursache mit seinem Ende —
+  // erst nach dem Stopp stehen die letzten Zeilen fest.
+  await stop(worker);
   const cause = lostTo(worker);
   log("abort", worker.id, cause);
-  await stop(worker);
   if (!sent) {
-    const driver = driverFailed(worker);
     if (!again) throw new Refusal(`${label(worker.id)} ist mitten in der Antwort ausgefallen (${cause}), auch nach dem Neuladen. Erneut senden oder ein anderes Modell wählen.`);
-    if (driver) await delay(resetMs);
+    if (driverFailed(worker)) await delay(resetMs);
     return false;
   }
   res.end();

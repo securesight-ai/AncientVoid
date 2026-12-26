@@ -232,7 +232,7 @@ Zusätzliche Chat-Regressionen (angehefteter Auftrag, große Denktexte und Werkz
 | S68 | Chat in Zügen: Arbeit gefaltet, Schritte mit Ein- und Ausgabe | Reiter „Chat“ | T43.4 | spec:chat-zuege.spec.ts |
 | S69 | Antwortfeld einzeilig bis zur Eingabe | Composer | T43.4 | spec:chat-zuege.spec.ts |
 | S70 | Gescheiterte Wiederaufnahme abbrechen oder an andere Session übergeben | Entscheidungsbanner im Session-Chat | — | spec:session-robustheit.spec.ts |
-| S71 | Hintergrundarbeit hält die Session aktiv; ein beendeter Lauf bleibt mit Ergebnis (Erfolg oder Fehler) und Dauer an der Session-Karte, bis ein neuer beginnt | Aktivstatus und Hinweis im Session-Chat; Ergebnis an der Session-Karte | — | spec:session-robustheit.spec.ts |
+| S71 | Hintergrundarbeit hält die Session aktiv; ein beendeter Lauf bleibt mit Ergebnis (Erfolg oder Fehler) und Dauer an der Session-Karte, bis ein neuer beginnt; über `hubctl activity` Gemeldetes trägt die Herkunft „Agent“, und der Zugang dazu steht jeder Session in ihrer Arbeitsumgebung | Aktivstatus und Hinweis im Session-Chat; Ergebnis an der Session-Karte | — | spec:session-robustheit.spec.ts |
 | S72 | Laufenden Hub, PWA-Build und Checkout vergleichen | Status → Ausgelieferter Stand | — | spec:session-robustheit.spec.ts |
 
 | S74 | Composer maximieren/verkleinern als Icon-Button mit mindestens 40 px Ziel | Composer → ⤢/⤡ | P43.5 T43.5-6 | spec:quellenchips.spec.ts |

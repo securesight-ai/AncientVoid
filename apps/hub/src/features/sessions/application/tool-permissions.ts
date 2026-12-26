@@ -10,6 +10,8 @@ export interface ToolGate {
   timeoutMs: number;
   /** Prepares the per-session MCP bridge (claude --permission-prompt-tool). */
   bridge?: (sessionId: string) => Promise<{ mcpConfigPath: string; toolName: string }>;
+  /** ADR-0164: der Zugang einer Session, nur für Meldungen ihrer eigenen Arbeit — gehört in die Umgebung jedes Workers. */
+  activityToken?: (sessionId: string) => string;
   /** T7.9: labels each tool request before it is shown; never decides. */
   gatekeeper?: { assess(toolName: string, input: Record<string, unknown>, workdir: string | null): Promise<ToolAssessment> };
   /** Hub setting `toolApprovals: "auto"`: every tool request is allowed at once and left as an
@@ -73,6 +75,10 @@ export class ToolPermissions {
 
   get bridge(): ToolGate["bridge"] {
     return this.gate.bridge;
+  }
+
+  get activityToken(): ToolGate["activityToken"] {
+    return this.gate.activityToken;
   }
 
   /** A provider asks before running a tool. Idempotent per tool-use id. */

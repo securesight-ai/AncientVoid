@@ -7,8 +7,10 @@ import {
   companionTokenAllows,
   displayTokenAllows,
   isFleetRoutable,
+  REPORTER_TOKEN_PREFIX,
   isKioskCompanion,
   kioskPlayerOperation,
+  reporterTokenAllows,
 } from "@ancientvoid/contracts";
 import type { FastifyRequest, FastifyReply } from "fastify";
 import type { SessionAuth } from "./from-source.ts";
@@ -87,9 +89,10 @@ function checkAuth(req: FastifyRequest, opts: AuthOptions): { ok: true } | { ok:
   // directly, not through tailscale serve.
   // EPIC-P11: so does a desktop companion on the hub's own machine.
   // ADR-0048: and a status display's bridge process (USB on this machine).
+  // ADR-0164: and a session's worker, which reports its own background work.
   const device = token === null ? null : opts.tokens.identify(token);
   const tokenLabel = device?.label ?? "";
-  const bridgeOnLoopback = (tokenLabel.startsWith(BRIDGE_TOKEN_PREFIX) || tokenLabel.startsWith(COMPANION_TOKEN_PREFIX) || tokenLabel.startsWith(DISPLAY_TOKEN_PREFIX)) && /^(127\.|::1$|::ffff:127\.)/.test(req.ip);
+  const bridgeOnLoopback = (tokenLabel.startsWith(BRIDGE_TOKEN_PREFIX) || tokenLabel.startsWith(COMPANION_TOKEN_PREFIX) || tokenLabel.startsWith(DISPLAY_TOKEN_PREFIX) || tokenLabel.startsWith(REPORTER_TOKEN_PREFIX)) && /^(127\.|::1$|::ffff:127\.)/.test(req.ip);
   if (opts.enforceTailnetIdentity && !req.headers[TAILSCALE_LOGIN_HEADER] && !bridgeOnLoopback) {
     return { ok: false, status: 401, reason: "missing tailnet identity (serve via tailscale)" };
   }
@@ -105,6 +108,10 @@ function checkAuth(req: FastifyRequest, opts: AuthOptions): { ok: true } | { ok:
   // never decide, never read anything else.
   if (label.startsWith(BRIDGE_TOKEN_PREFIX) && !bridgeTokenAllows(label, path)) {
     return { ok: false, status: 403, reason: "bridge token not allowed here" };
+  }
+  // ADR-0164: a session's worker reports its own background work — on that one route, never anything else.
+  if (label.startsWith(REPORTER_TOKEN_PREFIX) && !reporterTokenAllows(label, req.method, path)) {
+    return { ok: false, status: 403, reason: "reporter token not allowed here" };
   }
   // EPIC-P11: the companion fetches its work and reports — nothing else.
   if (label.startsWith(COMPANION_TOKEN_PREFIX)) {

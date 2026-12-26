@@ -5,6 +5,7 @@ import { wireMemoryWatch } from "./observability.ts";
 import { compactionSettingsKey } from "@ancientvoid/contracts";
 import { resolve } from "node:path";
 import { wirePermissionBridge } from "./approvals.ts";
+import { createActivityReporter } from "../features/identity/application/activity-reporter.ts";
 import { wireSessions } from "./sessions.ts";
 import { wireLoops } from "./loops.ts";
 import { wireDarkFactory } from "./dark-factory.ts";
@@ -45,6 +46,8 @@ export async function bootSessions(rt: Runtime, p: Platform) {
       timeoutMs: config.toolApprovalTimeoutMs,
       ...(config.toolApprovals === "auto" ? { autoApprove: true } : {}),
       bridge: wirePermissionBridge({ tokens: identity.tokens, hubUrl: `http://${loopHost}:${config.server.port}`, dir: resolve(dataDir, "bridges") }),
+      // ADR-0164: jeder Arbeitsprozess einer Session trägt den Zugang für Meldungen ihrer eigenen Arbeit.
+      activityToken: createActivityReporter(identity.tokens),
       ...(gatekeeper ? { gatekeeper } : {}),
     },
     aiTitles: assistantModel ?? null,
