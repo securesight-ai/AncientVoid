@@ -22,7 +22,7 @@ import { models as catalog } from "./catalog.mjs";
 // ($HOME/loaded-<Port>, see kfd probe).
 const standIn = (mode) => `#!${process.execPath}
 import { createServer } from "node:http";
-import { appendFileSync, existsSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, unlinkSync, writeFileSync, writeSync } from "node:fs";
 import { models } from ${JSON.stringify(
   fileURLToPath(new URL("./catalog.mjs", import.meta.url)),
 )};
@@ -46,6 +46,11 @@ const slow = () => {
 };
 const chats = home + "/chats";
 process.on("SIGTERM", () => {
+  // „lateline“: Die Treibermeldung kommt erst mit dem Ende, synchron durch die Röhre.
+  if (mode === "lateline" && !existsSync(home + "/said")) {
+    writeFileSync(home + "/said", "");
+    writeSync(2, "IREE HAL device event: type=driver_failure severity=error\\n");
+  }
   try { unlinkSync(home + "/loaded-" + port); } catch {}
   process.exit(0);
 });
@@ -69,14 +74,22 @@ createServer(async (req, res) => {
     res.writeHead(503, { "content-type": "application/json" });
     return res.end(JSON.stringify({ error: { message: "model is unavailable; inspect /v1/status", type: "loom_route_error" } }));
   }
+  // Ein Stück, das „data: [DONE]“ nur als Text des Modells trägt, dann ohne Schluss („donetext“).
+  if (JSON.parse(body).max_tokens !== 1 && mode === "donetext" && !existsSync(home + "/broke")) {
+    writeFileSync(home + "/broke", "");
+    res.writeHead(200, { "content-type": "text/event-stream" });
+    res.write('data: {"choices":[{"delta":{"content":"sieht aus wie data: [DONE] im Text"},"finish_reason":null}]}\\n\\n');
+    return res.end();
+  }
   // Am 26.12.2026 endete die Antwort von loom-serve ohne Schluss: Der Grafikprozessor
   // hatte die Rechnung verloren. Einmal ohne ein Stück („breakonce“), immer („breakalways“)
-  // oder nach einem schon gelieferten Stück („breakafter“).
+  // oder nach einem schon gelieferten Stück („breakafter“); in „lateline“ ohne die Meldung,
+  // die erst mit dem Ende des Stellvertreters kommt.
   const broke = home + "/broke";
   const real = JSON.parse(body).max_tokens !== 1;
-  if (real && (mode === "breakalways" || ((mode === "breakonce" || mode === "breakafter") && !existsSync(broke)))) {
+  if (real && (mode === "breakalways" || ((mode === "breakonce" || mode === "breakafter" || mode === "lateline") && !existsSync(broke)))) {
     writeFileSync(broke, "");
-    console.error("IREE HAL device event: type=driver_failure severity=error");
+    if (mode !== "lateline") console.error("IREE HAL device event: type=driver_failure severity=error");
     res.writeHead(200, { "content-type": "text/event-stream" });
     if (mode === "breakafter") res.write('data: {"choices":[{"delta":{"content":"Stück"},"finish_reason":null}]}\\n\\n');
     return res.end();
@@ -193,6 +206,7 @@ afterEach(async () => {
   rmSync(join(home, "proc/4242"), { force: true, recursive: true });
   rmSync(join(home, "routeerror-seen"), { force: true });
   rmSync(join(home, "broke"), { force: true });
+  rmSync(join(home, "said"), { force: true });
   for (const name of readdirSync(home)) {
     if (name.startsWith("loaded-")) rmSync(join(home, name), { force: true });
   }
@@ -445,6 +459,16 @@ test("Bricht die Antwort auch nach dem Neuladen ab, nennt der Pool den Grund und
   expect(journal.match(/evo stop gemma-4-12b/g)).toHaveLength(2);
   expect(realChats()).toHaveLength(2);
 });
+
+test("Steht „data: [DONE]“ im Text des Modells, gilt das nicht als Schluss", async () => {
+  await start("donetext");
+  const cut = await askCut("gemma-4-12b");
+  expect(cut.text).toContain("sieht aus wie data: [DONE]");
+  await expect.poll(() => journal).toContain("evo abort gemma-4-12b");
+  await expect.poll(() => journal).toContain("evo stop gemma-4-12b");
+  expect(realChats()).toHaveLength(1);
+});
+
 
 test("Geht der Mensch während der Antwort, bleibt das Modell im Pool", async () => {
   await start("serve");
