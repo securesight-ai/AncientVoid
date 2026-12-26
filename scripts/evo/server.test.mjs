@@ -69,9 +69,21 @@ createServer(async (req, res) => {
     res.writeHead(503, { "content-type": "application/json" });
     return res.end(JSON.stringify({ error: { message: "model is unavailable; inspect /v1/status", type: "loom_route_error" } }));
   }
+  // Am 26.12.2026 endete die Antwort von loom-serve ohne Schluss: Der Grafikprozessor
+  // hatte die Rechnung verloren. Einmal ohne ein Stück („breakonce“), immer („breakalways“)
+  // oder nach einem schon gelieferten Stück („breakafter“).
+  const broke = home + "/broke";
+  const real = JSON.parse(body).max_tokens !== 1;
+  if (real && (mode === "breakalways" || ((mode === "breakonce" || mode === "breakafter") && !existsSync(broke)))) {
+    writeFileSync(broke, "");
+    console.error("IREE HAL device event: type=driver_failure severity=error");
+    res.writeHead(200, { "content-type": "text/event-stream" });
+    if (mode === "breakafter") res.write('data: {"choices":[{"delta":{"content":"Stück"},"finish_reason":null}]}\\n\\n');
+    return res.end();
+  }
   const ms = slow();
   if (ms) await new Promise((done) => setTimeout(done, ms));
-  res.end(JSON.stringify({ key: req.headers.authorization ?? null, body: body && JSON.parse(body) }));
+  res.end(JSON.stringify({ key: req.headers.authorization ?? null, body: body && JSON.parse(body), choices: [{ finish_reason: "stop" }] }));
 }).listen(port, "127.0.0.1", () => writeFileSync(home + "/loaded-" + port, String(Math.round(entry.limit * 0.9 * 2 ** 30))));
 `;
 
@@ -100,6 +112,7 @@ async function start(mode) {
     env: {
       ...process.env,
       HOME: home,
+      EVO_RESET_MS: "0",
       KFD_PROBE: join(home, "kfd-probe"),
       LOOM_BIN: join(home, "loom-serve"),
       PROCFS: join(home, "proc"),
@@ -179,6 +192,7 @@ afterEach(async () => {
   rmSync(join(home, "slow"), { force: true });
   rmSync(join(home, "proc/4242"), { force: true, recursive: true });
   rmSync(join(home, "routeerror-seen"), { force: true });
+  rmSync(join(home, "broke"), { force: true });
   for (const name of readdirSync(home)) {
     if (name.startsWith("loaded-")) rmSync(join(home, name), { force: true });
   }
@@ -368,6 +382,90 @@ test("Ein Worker ohne Modellroute fliegt aus dem Pool", async () => {
     catalog.get("inkling-2-mini").servedId,
   );
   expect(journal.match(/evo start inkling-2-mini/g)).toHaveLength(2);
+});
+
+// Wie `ask`, nur dass auch eine abgeschnittene Antwort gilt: was ankam, ist das Ergebnis.
+function askCut(model) {
+  return new Promise((resolve) => {
+    let text = "";
+    let status = 0;
+    const done = () => resolve({ status, text });
+    const req = request({ socketPath: socket, path: "/", method: "POST", headers: { "content-type": "application/json" } }, (res) => {
+      status = res.statusCode ?? 0;
+      res.setEncoding("utf8");
+      res.on("data", (part) => (text += part));
+      res.on("end", done);
+      res.on("close", done);
+      res.on("error", done);
+    });
+    req.on("error", done);
+    req.end(JSON.stringify({ model, messages: [] }));
+  });
+}
+const realChats = () => chats().filter((chat) => chat.max_tokens !== 1);
+
+test("Bricht die Antwort ab, bevor etwas weiterging, lädt der Pool das Modell neu und wiederholt die Anfrage", async () => {
+  await start("breakonce");
+  const echo = JSON.parse((await ask("gemma-4-12b")).text);
+  // Der Mensch merkt nichts: eine ganze Antwort, mit Schluss.
+  expect(echo.body.model).toBe(catalog.get("gemma-4-12b").servedId);
+  expect(echo.choices).toEqual([{ finish_reason: "stop" }]);
+  expect(journal).toContain("evo abort gemma-4-12b der Grafikprozessor-Treiber meldete einen Fehler");
+  expect(journal.indexOf("evo stop gemma-4-12b")).toBeLessThan(journal.lastIndexOf("evo start gemma-4-12b"));
+  expect(journal.match(/evo start gemma-4-12b/g)).toHaveLength(2);
+  // Dieselbe Anfrage zweimal, in beiden Workern je ein Probelauf davor.
+  expect(realChats()).toHaveLength(2);
+  expect(realChats()[1]).toEqual(realChats()[0]);
+  expect(chats().filter((chat) => chat.max_tokens === 1)).toHaveLength(2);
+});
+
+test("Was schon weitergeleitet wurde, wiederholt der Pool nicht — das ausgefallene Modell fliegt trotzdem raus", async () => {
+  await start("breakafter");
+  const cut = await askCut("gemma-4-12b");
+  expect(cut.status).toBe(200);
+  expect(cut.text).toContain("Stück");
+  expect(cut.text).not.toContain("finish_reason\":\"stop");
+  await expect.poll(() => journal).toContain("evo abort gemma-4-12b");
+  await expect.poll(() => journal).toContain("evo stop gemma-4-12b");
+  expect(realChats()).toHaveLength(1);
+  // Der nächste Prompt trifft kein totes Modell: Es lädt neu und antwortet.
+  const echo = JSON.parse((await ask("gemma-4-12b")).text);
+  expect(echo.choices).toEqual([{ finish_reason: "stop" }]);
+  expect(journal.match(/evo start gemma-4-12b/g)).toHaveLength(2);
+});
+
+test("Bricht die Antwort auch nach dem Neuladen ab, nennt der Pool den Grund und wiederholt nicht weiter", async () => {
+  await start("breakalways");
+  const answer = await ask("gemma-4-12b");
+  expect(answer.status).toBe(507);
+  expect(answer.text).not.toContain("Stück");
+  expect(message(answer)).toBe(
+    "Evo: Gemma 4 12B ist mitten in der Antwort ausgefallen (der Grafikprozessor-Treiber meldete einen Fehler), auch nach dem Neuladen. Erneut senden oder ein anderes Modell wählen.",
+  );
+  expect(journal.match(/evo stop gemma-4-12b/g)).toHaveLength(2);
+  expect(realChats()).toHaveLength(2);
+});
+
+test("Geht der Mensch während der Antwort, bleibt das Modell im Pool", async () => {
+  await start("serve");
+  writeFileSync(join(home, "slow"), "4000");
+  const leaving = new Promise((resolve) => {
+    const req = request({ socketPath: socket, path: "/", method: "POST", headers: { "content-type": "application/json" } });
+    req.on("error", () => resolve());
+    req.end(JSON.stringify({ model: "gemma-4-12b", messages: [] }));
+    req.on("socket", () => resolve(req));
+  });
+  const req = await leaving;
+  await expect.poll(() => realChats().length, { timeout: 10_000 }).toBe(1);
+  const closed = new Promise((resolve) => req.on("close", resolve));
+  req.destroy();
+  await closed;
+  // Dieselbe Anfrage danach: dasselbe geladene Modell, kein Abbruch im Journal.
+  const echo = JSON.parse((await ask("gemma-4-12b")).text);
+  expect(echo.choices).toEqual([{ finish_reason: "stop" }]);
+  expect(journal.match(/evo start gemma-4-12b/g)).toHaveLength(1);
+  expect(journal).not.toContain("evo abort");
+  expect(journal).not.toContain("evo stop");
 });
 
 test("Schätzung nutzt den letzten bestätigten Start desselben Modells", async () => {
