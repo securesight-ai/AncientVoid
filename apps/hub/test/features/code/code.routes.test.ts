@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { ActionDefinition } from "@ancientvoid/contracts";
+import { SHELL_COMMAND_MAX_CHARS, ActionDefinition } from "@ancientvoid/contracts";
 import type { SessionsService as SessionManager } from "../../../src/features/sessions/application/sessions-service.ts";
 import { HubDatabase } from "../../../src/composition/db.ts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
@@ -25,6 +26,7 @@ describe("code routes (T7.6)", () => {
   let sessions: SessionManager;
   let human: string;
   let agent: string;
+  let tokens: TokenService;
 
   async function call(method: "GET" | "POST", url: string, token: string, payload?: unknown) {
     const res = await app.inject({ method, url, headers: { authorization: `Bearer ${token}` }, ...(payload !== undefined ? { payload: payload as object } : {}) });
@@ -43,7 +45,7 @@ describe("code routes (T7.6)", () => {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
     registry.register("dummy", createDummy, { eventsPerSecond: 1, autoStopAfterEvents: 0 });
-    const tokens = new TokenService(db);
+    tokens = new TokenService(db);
     sessions = createSessionManager({
                                     db: db,
                                     events: new EventStore(join(dir, "data")),
@@ -129,5 +131,52 @@ describe("code routes (T7.6)", () => {
     expect(run.status).toBe("stopped");
     expect((await call("POST", `/api/sessions/${s.id}/actions/runs/${runId}/stop`, human, {})).status).toBe(409);
     expect((await call("POST", `/api/sessions/${s.id}/actions/runs/gibts-nicht/stop`, human, {})).status).toBe(404);
+  });
+
+  const runOf = async (session: string, runId: string) => (await call("GET", `/api/sessions/${session}/actions/runs/${runId}`, human)).body;
+  const kind = (events: readonly { payload: { kind?: unknown } }[], name: string) => events.find((e) => e.payload.kind === name);
+
+  it("EPIC-P126: ein Mensch tippt einen Befehl — er läuft im Arbeitsordner der Session, das Paar steht im Strom", async () => {
+    const s = await sessions.create({ adapter: "dummy", project });
+    const command = "echo hallo > datei.txt; pwd";
+    const started = await call("POST", `/api/sessions/${s.id}/shell`, human, { command });
+    expect(started.status).toBe(202);
+    await expect.poll(async () => (await runOf(s.id, started.body.id as string)).status).toBe("succeeded");
+    const workdir = sessions.workdirOf(s.id)!;
+    expect(await runOf(s.id, started.body.id as string)).toMatchObject({ actionId: "shell", exitCode: 0, actor: "pixel" });
+    expect((await runOf(s.id, started.body.id as string)).output).toContain(workdir);
+    expect(existsSync(join(workdir, "datei.txt"))).toBe(true);
+    const events = await sessions.tail(s.id, 0);
+    expect(kind(events, "shell.run")).toMatchObject({ type: "tool_use", summary: `! ${command}`, payload: { name: "shell", input: { command, actor: "pixel" } } });
+    expect(kind(events, "shell.result")).toMatchObject({ type: "tool_result", payload: { toolUseId: started.body.id, isError: false, status: "succeeded" } });
+  });
+
+  it.each(["agent:mcp", "bridge:x", "companion:kiosk", "display:wall", "reporter:job"])("EPIC-P126: das Konto %s bekommt 403 und startet nichts", async (label) => {
+    const s = await sessions.create({ adapter: "dummy", project });
+    const refused = await call("POST", `/api/sessions/${s.id}/shell`, tokens.issue(label).token, { command: "echo hallo > datei.txt" });
+    expect(refused.status).toBe(403);
+    expect(existsSync(join(sessions.workdirOf(s.id)!, "datei.txt"))).toBe(false);
+    expect(kind(await sessions.tail(s.id, 0), "shell.run")).toBeUndefined();
+  });
+
+  it("EPIC-P126: Grenzen — leer, zu lang, unbekannte Session, ein zweiter Befehl neben dem laufenden", async () => {
+    const s = await sessions.create({ adapter: "dummy", project });
+    expect((await call("POST", `/api/sessions/${s.id}/shell`, human, { command: "" })).status).toBe(400);
+    expect((await call("POST", `/api/sessions/${s.id}/shell`, human, { command: "x".repeat(SHELL_COMMAND_MAX_CHARS + 1) })).status).toBe(400);
+    expect((await call("POST", "/api/sessions/gibts-nicht/shell", human, { command: "echo hallo" })).status).toBe(404);
+    const first = await call("POST", `/api/sessions/${s.id}/shell`, human, { command: "sleep 30" });
+    expect(first.status).toBe(202);
+    expect(await call("POST", `/api/sessions/${s.id}/shell`, human, { command: "echo zweiter" })).toMatchObject({ status: 409, body: { error: "„Befehl“ läuft schon — erst stoppen oder abwarten." } });
+    expect((await call("POST", `/api/sessions/${s.id}/actions/runs/${first.body.id}/stop`, human, {})).status).toBe(202);
+    await expect.poll(async () => (await runOf(s.id, first.body.id as string)).status).toBe("stopped");
+  });
+
+  it("EPIC-P126 (K5): große Ausgabe — das Ereignis bleibt unter 4 KB, der Lauf hält sie ganz", async () => {
+    const s = await sessions.create({ adapter: "dummy", project });
+    const started = await call("POST", `/api/sessions/${s.id}/shell`, human, { command: "head -c 20000 /dev/zero | tr '\\0' x" });
+    await expect.poll(async () => (await runOf(s.id, started.body.id as string)).status).toBe("succeeded");
+    expect((await runOf(s.id, started.body.id as string)).output).toHaveLength(20000);
+    const result = kind(await sessions.tail(s.id, 0), "shell.result")!;
+    expect(JSON.stringify(result.payload).length).toBeLessThan(4096);
   });
 });

@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync, readdirSync } from "node:fs";
 import { readFile, readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
-import { ACTION_OUTPUT_MAX_CHARS, ActionDefinition, ActionParam, actionArgv, spawnArgv, type ActionRun, type EmittedEvent } from "@ancientvoid/contracts";
+import { ACTION_OUTPUT_MAX_CHARS, SHELL_ACTION_ID, SHELL_TIMEOUT_MS, ActionDefinition, ActionParam, actionArgv, spawnArgv, type ActionRun, type EmittedEvent } from "@ancientvoid/contracts";
 
 /** Read-only git actions every worktree has. */
 export const BUILTIN_ACTIONS: ActionDefinition[] = [
@@ -109,6 +109,8 @@ export interface ActionRunnerDeps {
   /** Timeline events for the session (only live sessions take them). */
   record: (sessionId: string, events: EmittedEvent[]) => Promise<unknown>;
   now?: () => Date;
+  /** Zeitlimit eines getippten Befehls (EPIC-P126); Tests geben es kurz. */
+  shellTimeoutMs?: number;
 }
 
 const EVENT_OUTPUT_JSON = 3000;
@@ -165,10 +167,37 @@ export class ActionRunner {
 
   /** Starts the action; resolves with the run once it has started. */
   async start(sessionId: string, workdir: string, def: ActionDefinition, params: Record<string, string | undefined>, actor: string | null): Promise<ActionRun> {
+    return this.launch(sessionId, workdir, def, actionArgv(def, params), actor);
+  }
+
+  /**
+   * EPIC-P126 (ADR-0168): ein Befehl, den ein Mensch im Chat getippt und gesendet hat —
+   * `sh -lc` im Arbeitsordner, mit allem, was ein registrierter Lauf auch hat (Processgruppe,
+   * Zeitlimit, Ausgabegrenze, Stopp, Ereignisse). Freier Text mit Absicht: Die Musterprüfung
+   * von `actionArgv` gilt den Parametern registrierter Aktionen, nicht diesem einen Weg.
+   * Die Route davor lässt nur einen Menschen durch.
+   */
+  async startShell(sessionId: string, workdir: string, command: string, actor: string | null): Promise<ActionRun> {
+    const def = ActionDefinition.parse({
+      id: SHELL_ACTION_ID,
+      label: "Befehl",
+      kind: "tool",
+      source: "Chat",
+      argv: ["/bin/sh", "-lc", command],
+      timeoutMs: this.deps.shellTimeoutMs ?? SHELL_TIMEOUT_MS,
+    });
+    return this.launch(sessionId, workdir, def, def.argv, actor);
+  }
+
+  private async launch(sessionId: string, workdir: string, def: ActionDefinition, argv: string[], actor: string | null): Promise<ActionRun> {
     const active = this.list(sessionId).filter((r) => r.status === "running");
     if (active.some((r) => r.actionId === def.id)) throw new Error(`„${def.label}“ läuft schon — erst stoppen oder abwarten.`);
     if (active.length >= MAX_PARALLEL) throw new Error(`In dieser Session laufen schon ${MAX_PARALLEL} Befehle — erst einen stoppen.`);
-    const argv = actionArgv(def, params);
+    const shell = def.id === SHELL_ACTION_ID;
+    const name = shell ? SHELL_ACTION_ID : `aktion:${def.id}`;
+    // Was der Mensch getippt hat, steht wörtlich im Ereignis — nie gedeutet, nie ergänzt.
+    const input = shell ? { command: argv[2], actor } : { argv, kind: def.kind, actor };
+    const line = shell ? `! ${String(argv[2]).replace(/\s+/g, " ")}` : `${def.label}: ${argv.join(" ")}`;
     const now = this.deps.now ?? (() => new Date());
     const run: ActionRun = {
       id: randomUUID(),
@@ -188,7 +217,7 @@ export class ActionRunner {
     if (list.length > RUNS_PER_SESSION) list.splice(0, list.length - RUNS_PER_SESSION);
     this.runs.set(sessionId, list);
     await this.deps.record(sessionId, [
-      { type: "tool_use", summary: `${def.label}: ${argv.join(" ")}`.slice(0, 200), payload: { id: run.id, name: `aktion:${def.id}`, input: { argv, kind: def.kind, actor }, kind: "action.run" } },
+      { type: "tool_use", summary: line.slice(0, 200), payload: { id: run.id, name, input, kind: shell ? "shell.run" : "action.run" } }
     ]);
 
     const start = spawnArgv(argv[0]!, argv.slice(1));
@@ -236,7 +265,7 @@ export class ActionRunner {
       const label = run.status === "succeeded" ? "erfolgreich" : run.status === "stopped" ? "gestoppt" : run.status === "timeout" ? `abgebrochen nach ${Math.round(def.timeoutMs / 1000)} s` : `fehlgeschlagen (Code ${code ?? "?"})`;
       void this.deps
         .record(sessionId, [
-          { type: "tool_result", summary: `${def.label}: ${label}`.slice(0, 200), payload: { toolUseId: run.id, name: `aktion:${def.id}`, isError: run.status !== "succeeded", content: tail, kind: "action.result", status: run.status, exitCode: code } },
+          { type: "tool_result", summary: `${def.label}: ${label}`.slice(0, 200), payload: { toolUseId: run.id, name, isError: run.status !== "succeeded", content: tail, kind: shell ? "shell.result" : "action.result", status: run.status, exitCode: code } },
         ])
         .catch(() => undefined);
     };

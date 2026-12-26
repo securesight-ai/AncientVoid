@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
-import type { ActionDefinition } from "@ancientvoid/contracts";
+import { SHELL_COMMAND_MAX_CHARS, ShellCommandRequest, type ActionDefinition } from "@ancientvoid/contracts";
 import {
   BUILTIN_ACTIONS,
   FEEDBACK_MAX_ITEMS,
@@ -177,6 +177,23 @@ export function registerCodeSessionRoutes(
       return reply.code(202).send(run);
     } catch (err) {
       return reply.code(409).send({ error: err instanceof Error ? err.message : "Aktion nicht gestartet" });
+    }
+  });
+
+  // EPIC-P126 (ADR-0168): ein Befehl, den ein Mensch im Chat getippt hat. Eigene Route und
+  // eigene Policy (`shell.run`): Registrierte Aktionen prüfen ihre Parameter gegen ein Muster,
+  // dieser Text ist absichtlich frei — die Policy lässt nur einen Menschen durch.
+  app.post("/api/sessions/:id/shell", async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const parsed = ShellCommandRequest.safeParse(req.body);
+    if (!parsed.success) return reply.code(400).send({ error: `Der Befehl muss 1 bis ${SHELL_COMMAND_MAX_CHARS} Zeichen haben.` });
+    const root = sessions.workdirOf(id);
+    if (!root || !sessions.get(id)) return reply.code(404).send({ error: "unknown session" });
+    try {
+      const run = await runner.startShell(id, root, parsed.data.command, callerLabel(req));
+      return reply.code(202).send(run);
+    } catch (err) {
+      return reply.code(409).send({ error: err instanceof Error ? err.message : "Befehl nicht gestartet" });
     }
   });
 }
