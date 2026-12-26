@@ -36,7 +36,10 @@ export function useMockupNotes(setId: string, title: string, session: string | n
       .finally(() => setBusy(false));
   };
   const copy = (): void => {
-    frame.device.copy(prompt);
+    // Versagen beide Wege, sagt es die Zeile — still war es bisher (BUG-0478).
+    void frame.device.copy(prompt).then((ok) => {
+      if (!ok) setStatus(tMockups("mockups.copy_not_allowed"));
+    });
   };
 
   return { notes, draft, setDraft, status, busy, prompt, add, remove, send, copy };

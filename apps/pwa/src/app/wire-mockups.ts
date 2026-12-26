@@ -4,6 +4,7 @@
 import { createMockupsFeature } from "../features/mockups/index.ts";
 import { createMockupsHttpClient } from "../features/mockups/infrastructure/api.ts";
 import { createMockupsDevice } from "../features/mockups/infrastructure/device.ts";
+import { copyTextIntoSystem } from "./clipboard-copy.ts";
 // Der Steuerweg (Geheimnis-Halt, Client-Kennung) bleibt der der App — app/api.ts (T112.104, vormals session-deps).
 import { hostApi } from "./api.ts";
 import { appHttp } from "../shared/session/http.ts";
@@ -12,7 +13,7 @@ import { appHttp } from "../shared/session/http.ts";
 export function wireMockupsFeature(): ReturnType<typeof createMockupsFeature> {
   return createMockupsFeature({
     api: createMockupsHttpClient(appHttp),
-    device: createMockupsDevice(),
+    device: createMockupsDevice(copyTextIntoSystem),
     sendPrompt: (sessionId, text) => hostApi(null).steer(sessionId, { kind: "prompt", text }, crypto.randomUUID()),
   });
 }

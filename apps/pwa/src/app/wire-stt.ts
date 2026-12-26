@@ -7,6 +7,7 @@ import { createSttApi } from "../features/stt/infrastructure/api.ts";
 import { appHttp } from "../shared/session/http.ts";
 import { createLocalStt, recordingSupported } from "../features/stt/infrastructure/local-stt.ts";
 import { createPasteTarget } from "../features/stt/infrastructure/paste-target.ts";
+import { copyTextIntoSystem } from "./clipboard-copy.ts";
 import { speechRecognitionSupported, startContinuousStt } from "../features/stt/infrastructure/speech.ts";
 import { liesstModus, setzeModus, subscribeSttModus } from "../features/stt/infrastructure/stt-mode.ts";
 import { dropRecording, getRecording, saveRecording } from "../shared/session/stt-replay.ts";
@@ -28,7 +29,7 @@ export function wireSttFeature(shelf: SttShelf): ReturnType<typeof createSttFeat
       transcribe: (audio) => hub.transcribe(audio),
     },
     mode: { liesstModus, setzeModus, subscribeSttModus },
-    paste: createPasteTarget(shelf),
+    paste: createPasteTarget(shelf, copyTextIntoSystem),
     replays: { saveRecording, getRecording, dropRecording },
     registerShortcut,
   });

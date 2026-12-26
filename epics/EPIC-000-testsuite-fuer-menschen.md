@@ -671,3 +671,12 @@ jede Erledigung ist ein Commit mit Verweis auf die Eintrags-ID.
   Am Handy geöffnet, erscheint das Fenster am PC und AncientVoid meldet es. Abgleich der Liste
   mit dem Starter (gleiche Einträge, gleiche Reihenfolge der Namen). Beleg: Datum, Gerät,
   Urteil je App-Art (Web-App, Programm, Terminal).
+
+- [ ] **T000.75 — BUG-0478 Kopieren am Handy: Taste neben dem Wort, Rückfall ohne Clipboard-API.**
+  (Herkunft: [BUG-0478](../bugs/bug-0478-kopieren-am-handy.md), Abschnitt „Handoff“)
+  Am Handy nach einem Rollout auf einen Stand ab dem Merge von BUG-0478, in einer fertigen
+  Session: „Kopieren“ unter einer Antwort einmal genau auf das Wort tippen und einmal deutlich
+  darunter. Beide Male muss „Kopiert“ stehen und der Text lässt sich in einer anderen App
+  einfügen. Einen Absatz markieren: Der Flash „In die Zwischenablage kopiert“ muss kommen.
+  Steht „nicht erlaubt“, Gerät und Browser notieren — dann lehnt die Clipboard-API dort auf
+  einem Weg ab, den die Emulation nicht zeigt. Beleg: Datum, Gerät, Browser, Urteil je Schritt.

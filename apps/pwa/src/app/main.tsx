@@ -39,12 +39,12 @@ import {
   soundPlayer,
 } from "./audio.ts";
 import { installLinkPolicy } from "./link-policy.ts";
-import { copyImageIntoSystem, copyIntoShelf } from "./clipboard-copy.ts";
+import { copyImageIntoSystem, copyIntoShelf, copyTextIntoSystem } from "./clipboard-copy.ts";
 import { clipboardShelfPort, openClipboardShelf } from "./clipboard-shelf.ts";
 const { Providers } = wirePwaFrame({
   copyText: (text) => copyIntoShelf(text, "text"), accessCopyPath: (text) => copyIntoShelf(text, "eintrag"), discoveryCopyId: (text) => copyIntoShelf(text, "kennung"),
   registerShortcut, hostApi, openClipboardShelf,
-  clipboard: { shelf: clipboardShelfPort, copy: { copyImageIntoSystem } },
+  clipboard: { shelf: clipboardShelfPort, copy: { copyImageIntoSystem, copyTextIntoSystem } },
   settingsSound: {
     SOUND_OPTIONS, loadSoundSettings, saveSoundSettings,
     preview: (category, variant) => soundPlayer.preview(category, variant), playCategory: (category) => soundPlayer.playCategory(category),

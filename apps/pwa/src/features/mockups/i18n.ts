@@ -29,6 +29,7 @@ const de = {
   "mockups.components_none": "Keine Treffer.",
   "mockups.components_query": "Suchbegriff",
   "mockups.components_search": "Suchen",
+  "mockups.copy_not_allowed": "nicht erlaubt",
   "mockups.decide": "Diese Variante nehmen",
   "mockups.decide_error": "Entscheidung nicht gespeichert: {error}",
   "mockups.decide_floor":
@@ -127,6 +128,7 @@ const en: Record<keyof typeof de, string> = {
   "mockups.components_none": "No results.",
   "mockups.components_query": "Search term",
   "mockups.components_search": "Search",
+  "mockups.copy_not_allowed": "not allowed",
   "mockups.decide": "Pick this variant",
   "mockups.decide_error": "Decision not saved: {error}",
   "mockups.decide_floor": "Note: {count} floor finding(s) open — you can still decide.",
