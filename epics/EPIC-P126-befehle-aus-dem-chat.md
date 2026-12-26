@@ -88,8 +88,8 @@ tippe ich dort „Übernehmen“: Er steht mit `!` im Feld, ich sehe ihn und sen
    gesendet. Ein Device-Token kann heute schon gleich viel: eine Session lenken, eigene
    Skripte des Projekts als Aktion starten, das erlaubte Terminal öffnen. Der Weg fügt
    keinen neuen Rechteinhaber hinzu; er kürzt einen Umweg.
-6. **Auf dem Rechner der Session.** Läuft die Session auf einem Fremdhost, führt der dort
-   aus — über die vorhandene Weiterschaltung der Aktionen.
+6. **Auf dem Rechner der Session, nie woanders.** Auf einem Fremdhost ist `!` gesperrt, bis
+   ein Mensch die Frage in ADR-0168 entschieden hat; der Heim-Hub sagt es in einem Satz.
 
 ## 4. Aufgaben
 
@@ -137,9 +137,10 @@ Bezug auf #1791. Pfade beziehen sich auf den Planungsstand und sind vor dem Edit
   die PWA es als Prompt behandeln bzw. nachfragen (← PM126-4). Beweis: Spec.
 - **AC-P126-6:** Wenn die Ausgabe größer als 4 KB ist, dann muss das Ereignis im Strom
   unter 4 KB bleiben und die ganze Ausgabe am Lauf abrufbar sein (K5). Beweis: Test.
-- **AC-P126-7:** Wenn die Session auf einem Fremdhost liegt, dann muss der Befehl dort
-  laufen und ein Fremdhost ohne die Route muss es mit einem Satz sagen (← PM126-5).
-  Beweis: Test mit nachgebautem Fremdhost.
+- **AC-P126-7:** Wenn die Session auf einem Fremdhost liegt, dann darf nichts laufen und der
+  Heim-Hub muss das in einem Satz sagen (← PM126-5). Beweis: Test mit zwei Hubs in
+  `apps/hub/test/features/fleet/`. Das Ausführen dort ist bis zur Entscheidung des Menschen
+  (ADR-0168) zurückgestellt.
 - **AC-P126-8:** Wenn der Befehl nicht startet (etwa weil der Arbeitsordner fehlt), dann
   muss die PWA den Grund zeigen (← PM126-6). Beweis: Spec.
 - **AC-P126-9:** Wenn das Handy mit Autokorrektur ein `!` am Zeilenanfang verändert, dann

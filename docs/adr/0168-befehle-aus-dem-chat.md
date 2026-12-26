@@ -75,7 +75,11 @@ Sicherheit), ein automatisches Ausführen von Vorschlägen, eine Warteschlange, 
   `e2e/specs/befehle-aus-dem-chat.spec.ts`.
 - Die Ausgabe wird nicht von selbst in den Kontext des Agenten gegeben; wer das will, kopiert sie
   in den nächsten Prompt.
-- Läuft die Session auf einem Fremdhost, führt der dort aus; ein Fremdhost ohne die Route sagt es
-  mit einem Satz (404), statt still den Ort zu wechseln.
+- **Fremde Rechner sind gesperrt.** Die Weiterschaltung zwischen gekoppelten Hubs meldet sich
+  mit dem Kopplungs-Token an, und das darf `shell.run` nicht (Punkt 3). Der Heim-Hub lehnt den
+  Befehl deshalb selbst mit einem Satz ab (409), statt ihn weiterzureichen. Wer dort einen Befehl
+  braucht, öffnet die App direkt auf dem Rechner der Session.
+- **Offene Entscheidung (Mensch):** Sollen gekoppelte Rechner `!` annehmen? Dann darf jedes
+  Kopplungs-Token dort beliebige Befehle ausführen. Gefragt am 26.12.2026, noch ohne Antwort.
 - Die Annahme dieses ADR liegt beim Menschen; bis dahin ist der Code umgesetzt, das ADR steht auf
   „vorgeschlagen“.
