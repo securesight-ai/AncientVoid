@@ -127,11 +127,11 @@ Belege und konkreten Verbesserungsbedarf. Verfahren und Umsetzung stehen in
 ## Datadir & Sicherheit
 
 Ausgelagerte Jobs einer Session über `hubctl activity <sessionId> <id> run -- <Kommando>`
-mit vorhandenem Hub-Zugang registrieren (ADR-0074). Der Wrapper meldet Start,
-Heartbeat und Ende. Kein bloßes „läuft im Hintergrund“ als Abschlussnachweis;
-bei fehlendem Reporter-Zugang im Vordergrund bleiben. Das Kind sieht das Token
-nicht; ein Innenkommando, das selbst Hub-Zugang braucht, bekommt es über
-`run --keep-token` (BUG-0325).
+registrieren (ADR-0074); der Zugang dafür steht jeder Session in ihrer Arbeitsumgebung
+(`ANCIENTVOID_ACTIVITY_TOKEN`, ADR-0164) und taugt nur für Meldungen der eigenen Session. Der
+Wrapper meldet Start, Heartbeat und Ende. Kein bloßes „läuft im Hintergrund“ als
+Abschlussnachweis; ohne Hub-Zugang im Vordergrund bleiben. Das Kind sieht die Token nicht; ein
+Innenkommando, das selbst Hub-Zugang braucht, bekommt es über `run --keep-token` (BUG-0325).
 
 `data/` (SQLite, JSONL, Blobs, Worker-Logs) ist git-ignored und bleibt es.
 Keine Secrets in Config-Commits; Tokens nur als Hash. Kein Code, der Agenten-

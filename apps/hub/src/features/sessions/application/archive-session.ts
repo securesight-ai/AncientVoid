@@ -2,7 +2,7 @@
  * EPIC-P112 T112.50 — Gruppe L (Archiv/Löschen/Meta), ohne extends.
  */
 import type { Ack, SessionRecord, SessionStatus } from "@ancientvoid/contracts";
-import { BRIDGE_TOKEN_PREFIX, actorKind } from "@ancientvoid/contracts";
+import { BRIDGE_TOKEN_PREFIX, REPORTER_TOKEN_PREFIX, actorKind } from "@ancientvoid/contracts";
 import { type LiveSession, limitFailureInEvents, limitWindow } from "../domain/session-state.ts";
 import type { HubLogger, HubMetrics } from "@ancientvoid/contracts";
 import type { EventLog, SessionCollaborators, SessionRepository } from "./ports.ts";
@@ -146,6 +146,8 @@ export class SessionArchive {
     }
     const record = this.setArchived(sessionId, archived);
     if (archived) {
+      // ADR-0164: eine archivierte Session meldet keine Arbeit mehr; kommt sie zurück, reicht der nächste Worker-Start einen neuen Zugang.
+      this.deps.revokeToken?.(`${REPORTER_TOKEN_PREFIX}${sessionId}`);
       this.deps.checkoutLeases.release(sessionId); // ADR-0057: das direkte Projekt selbst bleibt unangetastet
       // EPIC-P29 T29.5/T29.7 (ADR-0051 §3): eigene Services beenden — auch
       // adoptierte einer BEENDETEN Session ohne Live-Sitzung (Hard-Kill nach
@@ -231,6 +233,8 @@ export class SessionArchive {
     await this.purgeSessionArtifacts(sessionId);
     // BUG-0384: endet die Permission-Bridge nicht sauber, blieb das Token für immer.
     this.deps.revokeToken?.(`${BRIDGE_TOKEN_PREFIX}${sessionId}`);
+    // ADR-0164: der Zugang für Arbeits-Meldungen gehört zur Session und endet mit ihr.
+    this.deps.revokeToken?.(`${REPORTER_TOKEN_PREFIX}${sessionId}`);
     this.deps.repo.remove(sessionId);
     this.deps.metrics?.inc("sessions_deleted");
     this.deps.logger.info("session deleted", { sessionId, adapter: record.adapter });

@@ -294,3 +294,4 @@ Requests durchgehen.
 | `ANCIENTVOID_LOG` | `info` | Fastify-Log-Level |
 | `ANCIENTVOID_EXPOSE` | – | `1` = auf 0.0.0.0 binden (Container; eigenes Risiko) |
 | `ANCIENTVOID_URL` / `ANCIENTVOID_TOKEN` | – | hubctl-Ziel + Auth |
+| `ANCIENTVOID_ACTIVITY_TOKEN` | vom Hub gesetzt | Zugang einer Session, nur für Meldungen ihrer eigenen Arbeit ([ADR-0164](adr/0164-meldeweg-arbeit-die-nur-der-agent-kennt.md)); `hubctl activity` nimmt ihn, wenn `ANCIENTVOID_TOKEN` fehlt |
