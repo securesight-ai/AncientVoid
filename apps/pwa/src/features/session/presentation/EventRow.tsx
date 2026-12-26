@@ -13,6 +13,7 @@ import { EventDetail } from "./EventDetail.tsx";
 import { AccessNotice, accessNoticeOf } from "./AccessNotice.tsx";
 import { AccessProposalRow, accessProposalOf, accessRepeatOf } from "./AccessProposalCard.tsx";
 import { CopyButton } from "./CopyButton.tsx";
+import { ShellCommandCard, ShellResultCard } from "./ShellCommandCards.tsx";
 import { ToolImageScan, ToolImageView } from "./ToolImages.tsx";
 import { tSession } from "../i18n.ts";
 import { useSecondOpinionLinks } from "../application/use-second-opinion.ts";
@@ -113,6 +114,12 @@ function EventRowView({
       </div>
     );
   }
+
+  // EPIC-P126 (ADR-0168): der Befehl eines Menschen und sein Ergebnis — Karten, keine Werkzeugzeilen.
+  if (event.type === "tool_use" && event.payload.kind === "shell.run")
+    return <ShellCommandCard event={rowEvent} result={toolResult} sessionId={sessionRef?.id} />;
+  if (event.type === "tool_result" && event.payload.kind === "shell.result")
+    return <ShellResultCard event={rowEvent} />;
 
   if (event.type === "tool_use" && toolId) {
     const state: "running" | "ok" | "error" = !toolResult ? "running" : toolResult.payload.isError ? "error" : "ok";
@@ -246,7 +253,13 @@ function EventRowView({
         </div>
       )}
       {folded ? <div class="summary folded-preview">{preview}</div> : event.type === "assistant" ? (
-        <Markdown class="summary prose" text={visible} fileLinks={fileLinks} />
+        <Markdown
+          class="summary prose"
+          text={visible}
+          fileLinks={fileLinks}
+          // EPIC-P126 (ADR-0168): „Übernehmen“ legt den Befehl mit „!“ ins Antwortfeld — gesendet wird erst von der Person.
+          takeCommand={{ label: tSession("session.take_command"), take: (command) => sessionFrame.shell.setField("reply", `! ${command}`) }}
+        />
       ) : (
         <div class="summary prose">{visible}</div>
       )}

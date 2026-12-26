@@ -96,6 +96,8 @@ describe("Session-HTTP eines Hosts (T112.104)", () => {
       "setDone",
       "setReviewNoteStatus",
       "setSessionMeta",
+      "shell",
+      "shellStop",
       "steer",
       "stopSession",
       "suggestFocus",

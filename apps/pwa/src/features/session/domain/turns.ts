@@ -1,6 +1,6 @@
 import type { SessionEvent } from "./session-event.ts";
 import type { ArtifactRef } from "@ancientvoid/contracts";
-import { isEmptyThinking, istEinleitung, showInChat, toolIdOf } from "./event-filter.ts";
+import { isEmptyThinking, isShellEvent, istEinleitung, showInChat, toolIdOf } from "./event-filter.ts";
 import { istKontextMeldung, kontextNotiz } from "./kontext-note.ts";
 import { describe, settle, type Step, type Work } from "./steps.ts";
 
@@ -343,6 +343,13 @@ export function turnsOf(events: readonly SessionEvent[], live: boolean, own: Own
     const note = turnModelNote(e);
     if (note && "echo" in note) markTurnModel(items, promptAt, chosen, note.echo);
     else if (note) chosen = note.intent;
+    // EPIC-P126: Der Befehl eines Menschen und sein Ergebnis stehen offen im Chat, an ihrer
+    // Stelle — nie in der gefalteten Arbeit des Agenten.
+    if (isShellEvent(e)) {
+      if (work && hasStep) flushAsNotes(work);
+      items.push({ kind: "event", event: e });
+      continue;
+    }
     if (e.type === "tool_use" || e.type === "tool_result") {
       work ??= startWork(e);
       if (hasStep) flushAsNotes(work);

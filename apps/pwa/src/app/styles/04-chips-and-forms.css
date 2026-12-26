@@ -259,6 +259,12 @@
   padding: 0.6em 0.75em;
 }
 
+/* EPIC-P126 (ADR-0168): „Übernehmen“ über dem Code-Block einer Antwort, rechts wie die Zeilen-Knöpfe. */
+.markdown .md-code-block .link-btn {
+  display: block;
+  margin: 0 0 2px auto;
+}
+
 .markdown .md-code code {
   background: none;
   padding: 0;

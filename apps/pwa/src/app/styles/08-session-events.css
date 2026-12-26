@@ -737,3 +737,33 @@
 .chat-dock-head .session-configure + .dock-toggle {
   flex: 0 0 44px;
 }
+
+/* EPIC-P126 (ADR-0168): der Befehl eines Menschen und sein Ergebnis — Karten im Chat. */
+.shell-command-line {
+  display: block;
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: var(--text-md);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.event.shell-command .ui-button {
+  margin-top: 6px;
+}
+
+.event.shell-result {
+  min-width: 0;
+}
+.shell-output {
+  margin: 4px 0 0;
+  padding: 6px 8px;
+  max-height: 40dvh;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  background: var(--bg-elev);
+  border-radius: var(--radius);
+}

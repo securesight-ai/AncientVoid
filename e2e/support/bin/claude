@@ -22,6 +22,9 @@
 //   ZUEGIG    keep the turn open for 3 s, then answer normally (EPIC-P15: queue)
 //   JANEIN    the answer is a yes/no question — for the PWA's QuickConfirm
 //             buttons (answer without typing)
+//   BEFEHLSBLOCK
+//             the answer carries a bash code block with a command — for the
+//             PWA's „Übernehmen“ at code blocks (EPIC-P126)
 // One-turn (EPIC-P117, ADR-0155 §2): without --input-format the prompt is the
 // last argument; the stand-in answers it on the --model it was given and exits.
 import { randomUUID } from "node:crypto";
@@ -216,7 +219,9 @@ async function answer(prompt) {
   if (prompt.includes("PRUEFE_EINSTELLUNGEN")) tail = ` · Modus ${permissionMode}${effort ? ` · Effort ${effort}` : ""}`;
   const text = prompt.includes("JANEIN")
     ? "Soll ich die Änderung committen?"
-    : `Antwort auf: ${prompt.split("\n").pop()} · Claude ${model}${tail}`;
+    : prompt.includes("BEFEHLSBLOCK")
+      ? "Der Weg dorthin steht im Block, ein Programmcode daneben:\n\n```bash\necho aus-der-antwort\n```\n\n```python\nprint(\"kein Befehl\")\n```"
+      : `Antwort auf: ${prompt.split("\n").pop()} · Claude ${model}${tail}`;
   assistant([{ type: "text", text }]);
   emit({
     type: "result",

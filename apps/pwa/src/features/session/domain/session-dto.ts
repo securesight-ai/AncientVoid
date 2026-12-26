@@ -207,3 +207,9 @@ export interface SessionTokenTotals {
   estimated: boolean;
   lastSeq: number;
 }
+
+/** EPIC-P126 (ADR-0168): der Lauf eines getippten Befehls, wie die Route ihn meldet. */
+export interface ShellRunDto {
+  id: string;
+  status: string;
+}

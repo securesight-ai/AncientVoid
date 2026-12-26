@@ -1,6 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { parseMarkdown, sessionAttachmentTarget, sessionFileTarget, type Block, type Inline } from "./markdown.ts";
+import { parseMarkdown, sessionAttachmentTarget, sessionFileTarget, takeableCommand, type Block, type Inline } from "./markdown.ts";
 
 /**
  * EPIC-P92: Datei-Links der **eigenen** Session (relativer Pfad oder `#/sessions/<id>/datei/…`)
@@ -20,9 +20,18 @@ export interface FileLinkContext {
   anhangSrc?: (attachmentId: string) => Promise<string | null>;
 }
 
+/**
+ * EPIC-P126 (ADR-0168): „Übernehmen“ an einem Code-Block, der ein Befehl ist. `take` legt den
+ * Befehl nur ins Feld — ausgeführt wird erst, was die Person sendet (PRD §8.5).
+ */
+export interface TakeCommand {
+  label: string;
+  take: (command: string) => void;
+}
+
 /** BUG-0067: agent Markdown as Preact nodes — text only, never innerHTML. */
-export function Markdown({ text, class: cls, fileLinks }: { text: string; class?: string; fileLinks?: FileLinkContext }) {
-  return <div class={`markdown${cls ? ` ${cls}` : ""}`}>{parseMarkdown(text).map((b) => block(b, fileLinks))}</div>;
+export function Markdown({ text, class: cls, fileLinks, takeCommand }: { text: string; class?: string; fileLinks?: FileLinkContext; takeCommand?: TakeCommand }) {
+  return <div class={`markdown${cls ? ` ${cls}` : ""}`}>{parseMarkdown(text).map((b) => block(b, fileLinks, 0, takeCommand))}</div>;
 }
 
 function inline(nodes: Inline[], fileLinks?: FileLinkContext): ComponentChildren {
@@ -135,7 +144,7 @@ function Bild({ ziel, anzeige, anhang, alt, fileLinks, liefere }: { ziel: string
   return <span ref={halt} class="md-bild-platzhalter" aria-hidden="true">{alt || "…"}</span>;
 }
 
-function block(b: Block, fileLinks?: FileLinkContext, i = 0): ComponentChildren {
+function block(b: Block, fileLinks?: FileLinkContext, i = 0, takeCommand?: TakeCommand): ComponentChildren {
   switch (b.kind) {
     case "heading": {
       // Chat rows are small: # maps to the row's largest step, not a page title.
@@ -153,17 +162,32 @@ function block(b: Block, fileLinks?: FileLinkContext, i = 0): ComponentChildren 
           ))}
         </p>
       );
-    case "code":
+    case "code": {
+      const command = takeCommand ? takeableCommand(b) : null;
+      // Nur mit Knopf bekommt der Block einen Rahmen — sonst steht er da wie bisher.
+      if (!takeCommand || command === null) {
+        return (
+          <pre key={i} class="md-code" data-lang={b.lang || undefined}>
+            <code>{b.text}</code>
+          </pre>
+        );
+      }
       return (
-        <pre key={i} class="md-code" data-lang={b.lang || undefined}>
-          <code>{b.text}</code>
-        </pre>
+        <div key={i} class="md-code-block">
+          <button type="button" class="link-btn" data-testid="take-command" onClick={() => takeCommand.take(command)}>
+            {takeCommand.label}
+          </button>
+          <pre class="md-code" data-lang={b.lang || undefined}>
+            <code>{b.text}</code>
+          </pre>
+        </div>
       );
+    }
     case "list": {
       const items = b.items.map((it, j) => (
         <li key={j}>
           {inline(it.content, fileLinks)}
-          {it.children.map((c, k) => block(c, fileLinks, k))}
+          {it.children.map((c, k) => block(c, fileLinks, k, takeCommand))}
         </li>
       ));
       return b.ordered ? (
@@ -198,7 +222,7 @@ function block(b: Block, fileLinks?: FileLinkContext, i = 0): ComponentChildren 
         </div>
       );
     case "quote":
-      return <blockquote key={i}>{b.blocks.map((c, k) => block(c, fileLinks, k))}</blockquote>;
+      return <blockquote key={i}>{b.blocks.map((c, k) => block(c, fileLinks, k, takeCommand))}</blockquote>;
     case "rule":
       return <hr key={i} />;
   }
