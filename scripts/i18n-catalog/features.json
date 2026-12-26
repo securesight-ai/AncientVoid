@@ -6981,6 +6981,11 @@
       "en": "Search"
     },
     {
+      "key": "mockups.copy_not_allowed",
+      "de": "nicht erlaubt",
+      "en": "not allowed"
+    },
+    {
       "key": "mockups.decide",
       "de": "Diese Variante nehmen",
       "en": "Pick this variant"

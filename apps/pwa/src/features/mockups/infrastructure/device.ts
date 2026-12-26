@@ -2,7 +2,7 @@ import type { MockupsDevicePort } from "../application/ports.ts";
 
 const KEY = "ancientvoid.mockups.v1";
 
-export function createMockupsDevice(): MockupsDevicePort {
+export function createMockupsDevice(copyText: (text: string) => Promise<boolean>): MockupsDevicePort {
   return {
     loadProject: () => {
       try {
@@ -18,6 +18,7 @@ export function createMockupsDevice(): MockupsDevicePort {
         /* Speicher gesperrt: die Wahl gilt nur für diese Sitzung. */
       }
     },
-    copy: (text) => void navigator.clipboard?.writeText(text),
+    // Der eine Weg ins System-Clipboard (ADR-0090, BUG-0478): ohne Clipboard-API schreibt der Rückfall.
+    copy: (text) => copyText(text),
   };
 }

@@ -109,8 +109,11 @@ eigener Aufruf von `writeText`), `apps/pwa/src/app/styles/08-session-events.css`
   Rückfall; im unsicheren Kontext landete ein Diktat nie im System-Clipboard (Review auf
   #1789). Sie bekommt den Weg jetzt als Port übergeben (`features/stt` darf `app/` nicht
   importieren).
-- Rückfall-Area: 16 px Schrift (Safari zoomt beim Fokus sonst heraus) und Fokus ohne
-  Sprung der Seite. [INFERENCE] Am iPhone nicht von hier messbar.
+- Auch „Text kopieren“ bei den Entwürfs-Notizen schrieb direkt in die Clipboard-API; es bekommt
+  den einen Weg jetzt als Port übergeben und meldet „nicht erlaubt“, wenn beide versagen.
+- Rückfall-Area: nie unter 16 px Schrift (Safari zoomt beim Fokus kleinerer Felder sonst
+  heraus, auch bei kleiner Schrifteinstellung) und Fokus ohne Sprung der Seite. [INFERENCE]
+  Am iPhone nicht von hier messbar.
 - Die Ablage sagt je Weg das Richtige: „Zwischenablage nicht erreichbar — Text hier
   ablesen“, und nur ohne fokussiertes Feld „weder Feld noch Zwischenablage — Text hier
   ablesen“.
