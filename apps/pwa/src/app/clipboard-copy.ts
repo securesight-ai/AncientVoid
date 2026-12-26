@@ -64,6 +64,7 @@ function copyByArea(text: string): boolean {
   const focused = document.activeElement;
   document.body.appendChild(area);
   try {
+    area.focus({ preventScroll: true });
     area.select();
     // Ältere Safari-Versionen wählen nur über den Bereich, nicht über select().
     area.setSelectionRange(0, text.length);

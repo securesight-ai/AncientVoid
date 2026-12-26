@@ -97,12 +97,24 @@ eigener Aufruf von `writeText`), `apps/pwa/src/app/styles/08-session-events.css`
 ## Behebung
 
 - Die Fläche der Taste reicht über ein Pseudoelement in den Freiraum darunter und
-  seitlich (`inset: -6px -10px -13px`); das Bild bleibt.
+  seitlich (`inset: -6px -10px -13px -24px`); das Bild bleibt.
+- „Vorlesen“ steht in Antworten direkt darunter. Im ersten Stand lag die neue Fläche über
+  ihm und fing den Tipp ab (`e2e/specs/tts.spec.ts` war am Handy rot, Review auf #1789).
+  Jetzt ist es positioniert und behält seine eigene Fläche; `selection-copy.spec.ts` misst
+  das (ohne Korrektur rot).
 - `copyTextIntoSystem` ist der eine Weg: Clipboard-API mit einem Retry, dann der alte Weg
   über eine unsichtbare, schreibgeschützte Area (`execCommand("copy")`), im selben Tipp.
   Die Ablage holt über denselben Weg zurück.
-- Beide Wege versagen: ehrlich „nicht erlaubt“ bzw. „weder Feld noch Zwischenablage —
-  Text hier ablesen“.
+- Die Spracheingabe schrieb weiterhin direkt in die Clipboard-API — ohne Retry, ohne
+  Rückfall; im unsicheren Kontext landete ein Diktat nie im System-Clipboard (Review auf
+  #1789). Sie bekommt den Weg jetzt als Port übergeben (`features/stt` darf `app/` nicht
+  importieren).
+- Rückfall-Area: 16 px Schrift (Safari zoomt beim Fokus sonst heraus) und Fokus ohne
+  Sprung der Seite. [INFERENCE] Am iPhone nicht von hier messbar.
+- Die Ablage sagt je Weg das Richtige: „Zwischenablage nicht erreichbar — Text hier
+  ablesen“, und nur ohne fokussiertes Feld „weder Feld noch Zwischenablage — Text hier
+  ablesen“.
+- Beide Wege versagen: ehrlich „nicht erlaubt“.
 
 Offen: die Sichtprüfung am Gerät (P000). Sieht das Handy „nicht erlaubt“ weiterhin, ist
 die API dort auf anderem Weg blockiert (zum Beispiel ein Browser mit eigener Regel) —

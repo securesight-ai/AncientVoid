@@ -14,6 +14,7 @@ type Area = {
   className: string;
   value: string;
   setAttribute: () => void;
+  focus: () => void;
   select: () => void;
   setSelectionRange: (from: number, to: number) => void;
   remove: () => void;
@@ -23,6 +24,8 @@ const made: Area[] = [];
 const appended: Area[] = [];
 const removed: Area[] = [];
 const focus = vi.fn();
+/** Der Fokus der Area selbst — vor `select()`, ohne die Seite zu scrollen. */
+const areaFocus = vi.fn();
 let execCommand: Mock<() => boolean>;
 
 function stubDocument(copyResult: boolean | Error) {
@@ -41,6 +44,7 @@ function stubDocument(copyResult: boolean | Error) {
           className: "",
           value: "",
           setAttribute: () => undefined,
+          focus: areaFocus,
           select: () => undefined,
           setSelectionRange: () => undefined,
           remove: () => void removed.push(area),
@@ -75,6 +79,7 @@ afterEach(() => {
 
 beforeEach(() => {
   focus.mockClear();
+  areaFocus.mockClear();
   stubDocument(true);
 });
 
@@ -131,7 +136,10 @@ describe("Rückfall über eine Area (BUG-0478)", () => {
     expect(appended).toEqual([area]);
     expect(execCommand).toHaveBeenCalledWith("copy");
     expect(removed).toEqual([area]);
+    // Erst die Area (ohne Sprung der Seite), am Ende der Fokus zurück beim Feld.
+    expect(areaFocus).toHaveBeenCalledWith({ preventScroll: true });
     expect(focus).toHaveBeenCalledWith({ preventScroll: true });
+    expect(areaFocus.mock.invocationCallOrder[0]).toBeLessThan(focus.mock.invocationCallOrder[0]!);
   });
 
   it("ohne execCommand (sehr alter Browser) bleibt es false, die Area verschwindet", async () => {

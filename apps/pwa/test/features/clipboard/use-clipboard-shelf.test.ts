@@ -87,14 +87,21 @@ describe("useClipboardShelf", () => {
     v2.unmount();
   });
 
-  it("meldet verweigerte Zwischenablage", async () => {
+  it("meldet eine verweigerte Zwischenablage mit dem Wort des Wegs", async () => {
     vi.stubGlobal("window", globalThis);
-    const { f } = frame({ copyOk: false });
-    const view = renderHook(() => useClipboardShelf(), f);
+    const direkt = frame({ copyOk: false });
+    const view = renderHook(() => useClipboardShelf(), direkt.f);
     expect(await view.result.copyBack(textEntry as never)).toBe(false);
     view.rerender();
-    expect(view.result.note).toBe("weder Feld noch Zwischenablage — Text hier ablesen");
+    expect(view.result.note).toBe("Zwischenablage nicht erreichbar — Text hier ablesen");
+    // Ohne fokussiertes Feld fehlt beides.
+    const ohneFeld = frame({ pasteResult: "nowhere", copyOk: false });
+    const v2 = renderHook(() => useClipboardShelf(), ohneFeld.f);
+    await v2.result.insert(textEntry as never);
+    v2.rerender();
+    expect(v2.result.note).toBe("weder Feld noch Zwischenablage — Text hier ablesen");
     view.unmount();
+    v2.unmount();
   });
 
   it("Bild-Stufe ohne Bild wird entfernt; Anhängen reicht eine Datei weiter", async () => {

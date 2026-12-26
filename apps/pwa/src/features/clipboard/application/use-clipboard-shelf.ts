@@ -65,6 +65,7 @@ export function useClipboardShelf() {
     const where = await clipboardFrame.paste.pasteTranscript(entry.text, { shelve: false });
     if (where === "nowhere") {
       const ok = await copyBack(entry);
+      // Weder Feld noch Zwischenablage — der Satz sagt beides.
       setNote(ok ? "kein Feld fokussiert — in die Zwischenablage geholt" : "weder Feld noch Zwischenablage — Text hier ablesen");
       return;
     }
@@ -74,7 +75,8 @@ export function useClipboardShelf() {
   const copyBack = async (entry: ShelfEntry): Promise<boolean> => {
     shelf.useShelf(entry.id);
     const ok = await clipboardFrame.copy.copyTextIntoSystem(entry.text);
-    setNote(ok ? "in die Zwischenablage zurückgeholt" : "weder Feld noch Zwischenablage — Text hier ablesen");
+    // Hier wurde kein Feld versucht — der Satz nennt nur die Zwischenablage.
+    setNote(ok ? "in die Zwischenablage zurückgeholt" : "Zwischenablage nicht erreichbar — Text hier ablesen");
     return ok;
   };
 
