@@ -1,4 +1,5 @@
 import { useContext } from "preact/hooks";
+import { Button } from "../../../shared/ui/index.ts";
 import type { NormalizedEvent } from "../../../shared/session/ws.ts";
 import { tSession } from "../i18n.ts";
 import { SessionTailModelContext } from "../application/session-tail-model.ts";
@@ -99,12 +100,12 @@ export function AccessProposalCard({ event, card, time }: { event: NormalizedEve
       {!port && <div class="dim">{tSession("session.access_proposal_no_port")}</div>}
       {port && (
         <div class="row">
-          <button type="button" class="btn primary" disabled={pending} onClick={() => port.open(card.proposalId)}>
+          <Button variant="primary" disabled={pending} onClick={() => port.open(card.proposalId)}>
             {tSession("session.access_proposal_title")}
-          </button>
-          <button type="button" class="btn" disabled={pending} data-confirm={askAgain ? "true" : undefined} aria-pressed={askAgain} onClick={() => void reject()}>
+          </Button>
+          <Button disabled={pending} data-confirm={askAgain ? "true" : undefined} aria-pressed={askAgain} onClick={() => void reject()}>
             {tSession(askAgain ? "session.access_proposal_reject_confirm" : "session.access_proposal_reject")}
-          </button>
+          </Button>
         </div>
       )}
       {decided && <div class="dim">{tSession("session.access_proposal_decided")}</div>}
@@ -127,9 +128,9 @@ function AccessProposalRepeat({ event, repeat, decided, time }: { event: Normali
       <div class="summary prose">{event.summary}</div>
       {port && !decided && (
         <div class="row">
-          <button type="button" class="btn primary" onClick={() => port.open(repeat.proposalId)}>
+          <Button variant="primary" onClick={() => port.open(repeat.proposalId)}>
             {tSession("session.access_proposal_title")}
-          </button>
+          </Button>
         </div>
       )}
     </div>
