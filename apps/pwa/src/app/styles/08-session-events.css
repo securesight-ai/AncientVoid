@@ -95,6 +95,14 @@
   display: block;
   margin-left: auto;
   font-size: var(--text-sm);
+  /* BUG-0478: Am Handy war „Kopieren“ ein 17 px hohes Wort. Die Fläche reicht in den
+     Freiraum darunter (7 px Innenabstand der Zeile, 6 px Abstand) und seitlich; das Bild bleibt. */
+  position: relative;
+}
+.event .copy-btn::after {
+  content: "";
+  position: absolute;
+  inset: -6px -10px -13px;
 }
 
 /* EPIC-P75 (T75.5): read an answer aloud — next to the copy button. */

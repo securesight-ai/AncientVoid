@@ -79,6 +79,18 @@ test.describe("Markieren kopiert in die Zwischenablage", () => {
     return { answer: answer.summary, button };
   }
 
+  /** BUG-0478: Am Handy war „Kopieren“ ein 17 px hohes Wort — zu klein für einen Finger. */
+  test("„Kopieren“ trifft auch, wo der Finger neben dem Wort landet", async ({ app, hub }) => {
+    await app.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: hub.origin });
+    const { answer, button } = await answerAndCopyButton(app, hub, "KOPIEREN_TREFFEN_12345");
+    await app.bringToFront();
+    await app.evaluate(() => navigator.clipboard.writeText("VORHER"));
+    const box = (await button.boundingBox())!;
+    // 9 px unter dem Wort: in der Zeile (7 px Innenabstand) und im Abstand zur nächsten (6 px).
+    await app.touchscreen.tap(box.x + box.width / 2, box.y + box.height + 9);
+    await expect(button).toHaveText("Kopiert");
+    await expect.poll(() => app.evaluate(() => navigator.clipboard.readText())).toBe(answer);
+  });
 
   /** BUG-0478: Lehnt die Clipboard-API ab (Handy, Seite ohne Fokus), schreibt der Rückfall — derselbe Tipp. */
   test("Lehnt die Clipboard-API ab, kopiert die App über den Rückfall", async ({ app, hub }) => {
