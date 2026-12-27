@@ -103,6 +103,8 @@ function regexStarts(out, index) {
   return false;
 }
 
+const masks = new Map();
+
 /**
  * Gleiche Länge wie `source`: Kommentare und Inhalte von Zeichenketten stehen
  * auf Leerzeichen, Trennzeichen und Zeilenenden bleiben. Import-Suche auf dieser
@@ -111,6 +113,13 @@ function regexStarts(out, index) {
  * übersprungen, damit ihre Anführungszeichen nicht als Zeichenketten zählen.
  */
 export function maskSource(source) {
+  // Die Guards lesen dieselbe Datei je Messgröße erneut (27.12.2026: 26.905 Aufrufe für 4.294 verschiedene Texte).
+  let masked = masks.get(source);
+  if (masked === undefined) masks.set(source, (masked = mask(source)));
+  return masked;
+}
+
+function mask(source) {
   const out = source.split("");
   const n = source.length;
   /** @type {{ inExpression: boolean, depth: number }[]} */

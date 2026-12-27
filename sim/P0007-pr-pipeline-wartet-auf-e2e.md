@@ -23,6 +23,6 @@ superseded_by:
   - **Why:** Nutzerentscheid 27.12.2026
   - **Hypothesis:** Die E2E-Shards bestimmen die Wartezeit eines PRs
   - **Expected (before the test):** PR-Lauf nach `main` höchstens 10 min (vorher Median 36,2 min, p95 54,6 min, n=31); alle drei E2E-Jobs SKIPPED, PR trotzdem mergebar
-  - **Result:** offen
-  - **Decision:** open
-  - **Evidence:** offen
+  - **Result:** PR #1853: Öffnung → Merge 2 min 27 s, die drei E2E-Jobs SKIPPED, Wächter hat gemergt. Der PR hätte aber auch den alten Pfad-Filter nicht ausgelöst; der Beleg für einen Oberflächen-PR steht noch aus
+  - **Decision:** adopted (ADR-0169)
+  - **Evidence:** https://github.com/securesight-ai/AncientVoid/pull/1853
