@@ -142,7 +142,10 @@ async function networkFirstApi(req, url) {
       caches.open(API_CACHE).then((c) => c.put(req, new Response(body, { status: res.status, statusText: res.statusText, headers })));
     }
     return res;
-  } catch {
+  } catch (err) {
+    // Die Seite hat den Abruf selbst verworfen (Frist, neuer Versuch): das ist kein Ausfall
+    // und darf nicht als „Daten vom …“ zurückkommen.
+    if (req.signal.aborted || err?.name === "AbortError") throw err;
     const cached = await caches.open(API_CACHE).then((c) => c.match(req));
     if (cached) {
       return new Response(cached.body, {

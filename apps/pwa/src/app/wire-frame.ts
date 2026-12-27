@@ -17,7 +17,7 @@ import { wireApprovalsFeature } from "./wire-approvals.ts";
 import { wireCodeFeature } from "./wire-code.ts";
 import { wireCommandsFeature } from "./wire-commands.ts";
 import { wireNyxFeature } from "./wire-nyx.ts";
-import { wireAppsFeature } from "./wire-apps.ts";
+import { useObsidianLink, wireAppsFeature } from "./wire-apps.ts";
 import { wireSkillSuggestions } from "./wire-skill-suggestions.ts";
 import { createSessionFeature } from "../features/session/index.ts";
 import type {
@@ -78,11 +78,13 @@ import {
   getOpenWindows,
   openPopout,
   postWindowMessage,
+  subscribeWindows,
   useOpenWindows,
   windowGeometry,
 } from "./windows/windows.ts";
 import { openWorkspaceContent } from "./workspace/open-content.ts";
 import { wireAccessFeature } from "./wire-access.ts";
+import { createProposalCardPort } from "../features/access/index.ts";
 import type { OpenContentRef } from "../features/session/application/frame.ts";
 import type { WorkspaceContent } from "./workspace/content.ts";
 import { tApp } from "./i18n.ts";
@@ -207,6 +209,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     subscribeHubStatus: hub.subscribeHubStatus,
   }));
 
+  const access = use(wireAccessFeature({ copyPath: opts.accessCopyPath }));
   const session = use(createSessionFeature({
     openContent,
     openPopout: popout,
@@ -237,6 +240,8 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     forge: { ForgePanel: (props) => h(forge.ForgePanel, props) },
     search: { SearchPane: (props) => h(search.SearchPane, props) },
     ...wireSessionKits(use),
+    // EPIC-P124 T124.5: die Karte im Chat öffnet den Zugang-Dialog des Features `access` und lehnt über ihn ab.
+    accessProposals: createProposalCardPort(access.frame.proposalDialog, access.frame.api),
     approvals: {
       ApprovalCard: (props) =>
         h(approvals.ApprovalCard, {
@@ -260,6 +265,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     renderFileViewer: (props) => h(FileViewer, { compact: true, target: "vault=1", path: props.path }),
     renderKnowledge: () => h(KnowledgePanel, {}),
     copyText: opts.copyText,
+    useObsidianLink,
   }));
   use(createStatusFeature({ api: createStatusHttpClient(appHttp) }));
   use(createFabricFeature({ api: createFabricHttpClient(appHttp) }));
@@ -275,7 +281,6 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
   use(createFleetFeature({ api: createFleetHttpClient(appHttp) }));
   use(createPentestFeature({ api: createPentestHttpClient(appHttp) }));
   use(createTeamFeature({ api: createTeamHttpClient(appHttp) }));
-  use(wireAccessFeature({ copyPath: opts.accessCopyPath }));
   use(createDesktopFeature({ api: createDesktopHttpClient(appHttp) }));
   const vcs = use(createVcsFeature({
     api: createVcsHttpClient(appHttp),
@@ -304,7 +309,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     statusNotes: session.statusNotes,
   }));
   wirePageFeatures(use);
-  use(wireAppsFeature());
+  use(wireAppsFeature({ openPopout: popout, postWindowMessage, subscribeWindows }));
   use(wireAutomationsFeature({ getHubStatus: hub.getHubStatus, subscribeHubStatus: hub.subscribeHubStatus }));
   use(wireNewSessionFeature({
     takeHandOver: session.frame.device.takeHandOver,

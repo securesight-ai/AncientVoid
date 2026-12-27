@@ -7,7 +7,8 @@ benutzen sie, ohne sie zu bekommen. Entscheidung und Grenzen:
 [ADR-0139](adr/0139-zugangsvermittler.md).
 
 Voraussetzungen: Linux mit systemd, `/usr/bin/node` ab 22.18 (gehört root),
-`setfacl` (Paket `acl`), für SSH `ssh`, für sudo-Regeln `sudo`.
+`setfacl` (Paket `acl`), für SSH `ssh`, für sudo-Regeln `sudo`, für die
+Eingabe-Origin `openssl`.
 
 ## Einrichten
 
@@ -31,6 +32,10 @@ Aktualisieren: `git -C /root/ancientvoid-src fetch`, neuen Stand auschecken,
 `install.sh` erneut ausführen. Werte und Regeln bleiben.
 
 ## Eintragen
+
+Einen neuen API-Zugang legt die Person im Chat an, ohne Editor:
+[Zugang im Chat anlegen](#zugang-im-chat-anlegen-epic-p124). Der Editor bleibt
+für alles, was das Formular nicht kann.
 
 ```bash
 sudo av-zugang-edit secrets    # NAME=wert, eine Zeile je Wert
@@ -195,6 +200,66 @@ av-zugang umzug ~/projekt/.env  # dieselbe Frage für andere alte Dateien
   braucht sie weiter, bis du es umgestellt hast.
 - Ein umgezogenes Passwort war lesbar. Ändere es bei Gelegenheit am Ziel.
 
+## Schlüssel aus Sessions und Commits heraushalten
+
+Die eigenen Werte entfernt der Vermittler immer. Für Schlüssel, die er **nicht**
+kennt (etwa aus einer Unit oder `.env` auf einem anderen Rechner), gibt es ein
+Netz aus Mustern. Es erkennt übliche Schreibweisen (`…_KEY=`, `…_TOKEN:`,
+`Bearer …`, private Schlüssel), nicht alles.
+
+| Wo | Was geschieht |
+|---|---|
+| `av-zugang ssh` | Treffer in der Ausgabe werden `‹geheim›`. git, rsync und Binärdaten bleiben unverändert. |
+| Claude Code | Der Hook unten maskiert auch lokale Befehle und gelesene Dateien und verhindert, dass `‹geheim›` in eine Datei zurückgeschrieben wird. |
+| `git commit` | `.githooks/pre-commit` prüft mit `gitleaks`, wenn es installiert ist. Gilt für jedes Modell. |
+
+Denselben Commit-Schutz für **alle Repos** eines Kontos richtet Git ab 2.54 ein,
+ohne vorhandene Hooks zu ersetzen:
+
+```bash
+git config --global hook.geheimnisse.command 'gitleaks git --staged --redact --no-banner --log-level error'
+git config --global --add hook.geheimnisse.event pre-commit
+```
+
+Fehlalarm: `git -c hook.geheimnisse.enabled=false commit …`.
+
+**Lokale Modelle** dürfen Schlüssel lesen. Der Hub setzt für ihre Sessions
+`AV_GEHEIMNISSE=sichtbar`; als lokal gelten die Modelle `av-evo/…` und
+`ollama/…`. Von Hand geht dasselbe,
+auch um eine Datei per `ssh … cat` unverändert zu kopieren. Wechselst du eine
+laufende Session von lokal zu einem Cloud-Modell, geht ihr bisheriger Verlauf
+samt gelesener Schlüssel mit — dafür eine neue Session beginnen.
+
+Hook in `~/.claude/settings.json`:
+
+```json
+"hooks": {
+  "PreToolUse":  [{ "matcher": "Write|Edit", "hooks": [{ "type": "command", "command": "av-zugang maske-hook" }] }],
+  "PostToolUse": [{ "matcher": "*", "hooks": [{ "type": "command", "command": "av-zugang maske-hook" }] }]
+}
+```
+
+Dauerhaft gehört ein Schlüssel nicht in eine Unit, sondern in eine Datei mit
+`chmod 600` (`EnvironmentFile=`) oder in den Vermittler.
+
+## Weitere Rechner und Zugangsarten
+
+Der Vermittler gilt je Rechner: Er schützt die Sessions, die **dort** laufen, mit
+eigenen Werten und Regeln. Für jeden weiteren Rechner mit Agenten dort selbst
+[Einrichten](#einrichten), danach je nach Bedarf:
+
+| Freizuschalten | Befehl auf dem Rechner | Aufbau der Regel |
+|---|---|---|
+| Wert (Schlüssel, Passwort) | `sudo av-zugang-edit secrets` | `NAME=wert` |
+| API-Zugang | `sudo av-zugang-edit rules` | [API-Schlüssel](#api-schlüssel) |
+| SSH zu einem anderen Rechner | Schlüssel und `known_hosts` ablegen, dann `rules` | [SSH](#ssh) |
+| Datenbank | `sudo av-zugang-edit rules` | [Datenbank](#datenbank-postgresql) |
+| einzelne `sudo`-Befehle | `sudo av-zugang-edit rules` | [sudo](#sudo) |
+| Zugang im Chat anlegen | `install.sh … --entry … --hub …` | [Zugang im Chat](#zugang-im-chat-anlegen-epic-p124) |
+
+Danach prüfen: `av-zugang list` und `av-zugang check`. Agenten erfahren beim
+Start der Session, was eingerichtet ist; Werte bekommen sie nie.
+
 ## Entfernen
 
 ```bash
@@ -210,40 +275,123 @@ av-zugang umzug ~/projekt/.env  # dieselbe Frage für andere alte Dateien
   Installieren genannten Konto.
 - `Problem:`-Zeilen nennen Regel oder Zeilennummer, nie einen Wert.
 
-## Optionale Eingabe im Chat (P97)
+## Zugang im Chat anlegen (EPIC-P124)
 
-Das Formular läuft auf einem getrennten HTTPS-Host. Es zeigt nur fehlende
-Namen bereits geprüfter Regeln. Es erstellt keine Ziele oder sudo-Regeln.
-Ein vorhandener Schlüssel wird nie überschrieben. Nach dem Speichern übernimmt
-der Vermittler den Eintrag beim nächsten Prüfzyklus. Im Chat die Arbeit gezielt
-fortsetzen. Keine automatische Wiederholung von Befehlen.
+Ein neuer API-Zugang beginnt im Chat: Eine Session meldet „Zugang fehlt“, und
+dort steht eine Karte mit Ziel, Pfaden und Kopfzeile. Ein Tipp öffnet das
+Formular der Eingabe-Origin. Du prüfst das Ziel, fügst den Schlüssel ein und
+bestätigst. Der Vermittler legt Wert und Regel neu an, die Probe sagt, ob es
+geht. Kein Terminal, kein Editor. Entscheidung und Grenzen:
+[ADR-0166](adr/0166-vom-geraet-bestaetigte-regelvorschlaege.md).
 
-Einmalig durch die Administration aus der geprüften Root-Kopie einrichten.
-Die normale Installation aktualisiert die Unit, aktiviert sie aber nicht.
+Das Formular kann einen fehlenden Wert einer bestehenden Regel hinterlegen und
+eine API-Regel neu anlegen. Es kann nicht ändern, umbenennen, löschen, Werte
+überschreiben und keine Regeln für `sudo`, Datenbanken und SSH anlegen. Das
+bleibt beim Editor.
 
-1. Separaten Hostnamen im privaten Netz mit eigenem TLS-Zertifikat und Port
-   über 1023 bereitstellen. Unter `/etc/ancientvoid-broker` liegen `entry.key`,
-   `entry.pem` (inklusive Kette) und `devices-ca.pem` (eigene CA nur für
-   berechtigte Geräte), root:av-broker, 0640. Dem Handy ein Client-Zertifikat
-   dieser CA provisionieren. Der CA-Schlüssel bleibt offline.
-2. In `entry.conf` im selben Ordner zwei Zeilen setzen, etwa
-   `AV_ENTRY_ORIGIN=https://eingabe.example.org:8443` und
-   `AV_HUB_ORIGIN=https://hub.example.org`. Keine Pfade oder abschließenden
-   Schrägstriche. Den Dienst direkt auf der privaten Adresse betreiben.
-3. Als Administrator `install -d -o av-broker -g av-broker -m 0700 /etc/ancientvoid-broker/mobile`
-   und nach Aktualisierung des Vermittlers
-   `systemctl enable --now ancientvoid-enrollment.service` ausführen.
-4. Die PWA mit `VITE_AV_ENTRY_ORIGIN` gleich der Eingabe-Origin bauen. Im
-   lokalen Chat „Zugang sicher hinterlegen“ aufklappen. Nur das eingebettete
-   Formular verwenden. Bei abgewiesenem Zertifikat die Gerätefreigabe prüfen.
-5. Zum Widerruf eines Wertes die entsprechende Datei in `mobile/` als
-   Administrator entfernen. Ein Wert in `secrets.env` hat Vorrang. Beim
-   Entfernen der Regel auch die mobile Datei entfernen, sonst würde die
-   Wiederverwendung desselben Namens den Zugang erneut aktivieren.
-   Bei Geräteverlust den Eingabedienst stoppen und die Geräte-CA wechseln.
+**Zugang einrichten** öffnet die Hilfe auch direkt aus einer angehaltenen
+Nachricht, einem Hinweis im Chat oder den offenen Hinweisen unter „Zugänge“.
+Der Entwurf bleibt beim Öffnen ungesendet. Entferne den Wert vor dem Senden.
+Beim API-Hinweis ohne Ziel übernimmt das Geräteformular nur den vorgeschlagenen
+Namen. Prüfe Ziel und Pfade selbst. Für SSH, PostgreSQL und sudo erhältst du
+anpassbare Beispiele für den lokalen Editor. Private Schlüssel bleiben in einer
+eigenen geschützten Datei. Die Beispiele enthalten keine Zugangswerte.
 
-Der Hub erhält keinen Schreibzugriff auf den Vermittler. Die Eingabe ist eine
-Erweiterung der in ADR-0139 verworfenen Weboberfläche mit eigener
-Geräteauthentifizierung. Der Dienst akzeptiert nur gegenseitig authentisiertes
-TLS und Formulare seiner eigenen Origin. Die PWA muss vertrauenswürdig sein,
-da eine manipulierte Seite das Formular nachahmen könnte.
+### Einmalig einrichten
+
+Zuerst die root-Kopie auf den Stand bringen, den du geprüft hast, dann einrichten.
+Als **eine** Zeile, damit die Passwortabfrage keine folgenden Zeilen verschluckt:
+
+```bash
+/usr/bin/sudo git -C /root/ancientvoid-src fetch && /usr/bin/sudo git -C /root/ancientvoid-src checkout <stand> && /usr/bin/sudo /root/ancientvoid-src/apps/broker/install/install.sh --user "$(id -un)" --entry hub.example.org:8443 --hub https://hub.example.org
+```
+
+Fehlt `/root/ancientvoid-src`, legt [Einrichten](#einrichten) sie an. Ob es geklappt
+hat, zeigt `systemctl is-active ancientvoid-enrollment.service` (`active`).
+
+- `--entry <host:port>`: die Eingabe-Origin — ein Name, den die Geräte
+  auflösen (bei Tailscale etwa `rechner.name.ts.net`), und ein Port ab 1024.
+  Derselbe Name wie der Hub mit anderem Port genügt: das ist eine andere Origin.
+- `--hub <https-origin>`: die Adresse, unter der die PWA im Browser läuft,
+  ohne Pfad.
+
+Der Befehl erzeugt eine Geräte-CA, das Zertifikat der Eingabe-Origin und ein
+Geräte-Zertifikat. Er legt `mobile/` an, schreibt `entry.conf` und startet
+`ancientvoid-enrollment.service`. Was schon da ist, bleibt: kein zweiter Lauf
+überschreibt CA, Zertifikate oder Geräte-Passwort.
+
+Unter `/etc/ancientvoid-broker/entry/` liegen `ca.pem`, `ca.crt` (dasselbe für
+Android), `device.p12` und
+`device.pass`; das Passwort steht auch in der Ausgabe. Nur root liest sie.
+
+### Zwei Netze (etwa Tailscale und NetBird)
+
+Erreichen die Geräte den Rechner auf zwei Wegen, nennen `--entry` und `--hub` je
+zwei Werte, mit Komma getrennt und paarweise: das erste Formular gehört zur ersten
+App-Adresse. CA und Geräte-Zertifikat bleiben, nur das Server-Zertifikat ist neu.
+
+```bash
+/usr/bin/sudo /root/ancientvoid-src/apps/broker/install/install.sh --user "$(id -un)" \
+  --entry rechner.name.ts.net:8444,rechner.nb.example.org:8444 \
+  --hub https://rechner.name.ts.net,https://rechner.nb.example.org:7443
+```
+
+Die App nimmt das Formular des Netzes, über das sie geöffnet wurde. Der Port muss
+auch im zweiten Netz offen sein (bei NetBird eine Policy für TCP 8444). Ist auf dem Rechner eine Firewall
+aktiv, etwa `ufw`: `sudo ufw allow in on wt0 to any port 8444 proto tcp`.
+
+### Zertifikat aufs Handy
+
+Am Handy, einmalig:
+
+1. `ca.crt` als **CA-Zertifikat** installieren. Am Pixel: Einstellungen →
+   Sicherheit & Datenschutz → Weitere Sicherheitseinstellungen → Verschlüsselung &
+   Anmeldedaten → Ein Zertifikat installieren → CA-Zertifikat. Im Auswahlfenster
+   über ☰ zu „Downloads“ wechseln. Eine `.pem`-Datei bietet Android dort nicht an.
+2. `device.p12` an derselben Stelle als „VPN- und App-Nutzerzertifikat“
+   installieren, mit dem Passwort aus `device.pass`.
+
+Mit Tailscale gibt `--an <gerät>` die drei Dateien direkt weiter: Sie liegen
+dann unter „Downloads“ in der Tailscale-App des Geräts. Den Namen zeigt
+`tailscale status`. Ohne Tailscale die Dateien auf anderem Weg kopieren, etwa
+per USB.
+
+Scheitert nur das Verschicken („Dateien nicht an … geschickt“), ist die Einrichtung
+fertig. Gerät aufwecken, dann nachholen; die Adresse zeigt `tailscale status`:
+
+```bash
+/usr/bin/sudo tailscale file cp /etc/ancientvoid-broker/entry/ca.crt /etc/ancientvoid-broker/entry/device.p12 /etc/ancientvoid-broker/entry/device.pass 100.64.0.1:
+```
+
+Nicht jeder Browser bietet Geräte-Zertifikate an: Android Chrome, Edge,
+Samsung Internet und Firefox ab 138, iPhone und iPad nur Safari (Stand
+Dezember 2026). Der Browser fragt beim ersten Öffnen nach dem Zertifikat.
+
+Prüfen, ohne `sudo`: `verify.sh` meldet „Eingabe-Origin antwortet“, und
+`av-zugang list` nennt die Origin. Steht dort „antwortet nicht“, läuft der
+Dienst nicht: `systemctl status ancientvoid-enrollment.service`.
+
+Die PWA liest die Eingabe-Origin vom Hub; ein Neubau ist dafür nicht nötig.
+
+### Gerät verloren
+
+```bash
+/usr/bin/sudo /root/ancientvoid-src/apps/broker/install/install.sh --user "$(id -un)" \
+  --entry hub.example.org:8443 --hub https://hub.example.org --reset-device
+```
+
+Das macht eine neue Geräte-CA. Alle alten Geräte-Zertifikate gelten nicht
+mehr; auf den Geräten `ca.crt` und `device.p12` neu installieren.
+
+### Widerrufen und was weiter gilt
+
+- Einen Wert widerrufen: als Administrator die Datei `mobile/<Name>` entfernen.
+  Ein Wert in `secrets.env` hat Vorrang.
+- Eine Regel entfernen, die vom Gerät angelegt wurde: `mobile/rule-<Name>.json`
+  löschen und, wenn der Name nicht weiter gelten soll, auch `mobile/<Name>` —
+  sonst aktiviert die Wiederverwendung desselben Namens den Zugang erneut.
+- Ohne eingerichtete Eingabe-Origin bleibt der Weg über `av-zugang-edit`.
+- Die Eingabe-Origin nimmt nur gegenseitig authentisiertes TLS (TLS 1.3) und
+  Formulare ihrer eigenen Origin. Der Hub hat keinen Schreibzugriff auf den
+  Vermittler. Die PWA muss vertrauenswürdig sein: Eine veränderte Seite könnte
+  das Formular nachahmen.

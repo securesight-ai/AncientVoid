@@ -1,4 +1,4 @@
-import { browserHash, devicesHash, fileHash, filetreeHash, graphHash, isToolPage, pageHash, projectFileHash, sessionHash, TOOL_PAGE_IDS, vaultFileHash, type ToolPageId } from "../route.ts";
+import { appHash, browserHash, devicesHash, fileHash, filetreeHash, graphHash, isAppId, isToolPage, pageHash, projectFileHash, sessionHash, TOOL_PAGE_IDS, vaultFileHash, type ToolPageId } from "../route.ts";
 import type { TileRef } from "../workspace/tiles.ts";
 
 /**
@@ -29,6 +29,8 @@ export type WindowTarget =
   | { kind: "queue" }
   | { kind: "nyx" }
   | { kind: "tool"; page: ToolPageId }
+  /** EPIC-P115: eine eingebettete App als eigenes Fenster; `appId` ist eine Kennung aus der Geräteliste. */
+  | { kind: "app"; appId: string }
   | { kind: "graph"; sessionId: string; hostId?: string }
   /** EPIC-P48 §3.2: `project` für Dateien eines Projekt-Roots ohne Session dahinter (EPIC-P46 T46.8); sonst `sessionId`. */
   | { kind: "file"; sessionId?: string; project?: string; path: string; hostId?: string }
@@ -59,6 +61,7 @@ export type WindowRegistry = Record<string, WindowEntry>;
 
 export function targetKey(target: WindowTarget): string {
   if (target.kind === "tool") return `tool:${target.page}`;
+  if (target.kind === "app") return `app:${target.appId}`;
   if (target.kind === "vault") return `vault:${target.path ?? ""}`;
   if (target.kind === "filetree") return "filetree";
   if (target.kind === "device") return "device";
@@ -102,6 +105,7 @@ export function tileWindowTarget(ref: TileRef): WindowTarget | null {
 /** Das Token steht nie in der URL — es liegt im gemeinsamen localStorage. */
 export function popoutUrl(target: WindowTarget): string {
   if (target.kind === "tool") return `/?window=1${pageHash(target.page)}`;
+  if (target.kind === "app") return `/?window=1${appHash(target.appId)}`;
   if (target.kind === "filetree") return `/?window=1${filetreeHash()}`;
   if (target.kind === "graph") return `/?window=1${graphHash(target.sessionId, target.hostId)}`;
   if (target.kind === "file") return `/?window=1${target.project ? projectFileHash(target.project, target.path, target.hostId) : fileHash(target.sessionId!, target.path, target.hostId)}`;
@@ -116,7 +120,7 @@ export function popoutUrl(target: WindowTarget): string {
 
 function parseTarget(raw: unknown): WindowTarget | null {
   if (!raw || typeof raw !== "object") return null;
-  const t = raw as { kind?: unknown; sessionId?: unknown; hostId?: unknown; project?: unknown; page?: unknown; path?: unknown };
+  const t = raw as { kind?: unknown; sessionId?: unknown; hostId?: unknown; project?: unknown; page?: unknown; path?: unknown; appId?: unknown };
   if (t.kind === "tool") return (TOOL_PAGE_IDS as readonly unknown[]).includes(t.page) ? { kind: "tool", page: t.page as ToolPageId } : null;
   if (t.kind === "session" && typeof t.sessionId === "string" && t.sessionId) {
     return typeof t.hostId === "string" && t.hostId ? { kind: "session", sessionId: t.sessionId, hostId: t.hostId } : { kind: "session", sessionId: t.sessionId };
@@ -132,6 +136,8 @@ function parseTarget(raw: unknown): WindowTarget | null {
   if (t.kind === "vault") {
     return typeof t.path === "string" && t.path ? { kind: "vault", path: t.path } : { kind: "vault" };
   }
+  // EPIC-P115: nur eine Kennung — ein Ziel an ihrer Stelle wäre ein Fenster zu einer fremden Adresse.
+  if (t.kind === "app" && isAppId(t.appId)) return { kind: "app", appId: t.appId };
   if (t.kind === "filetree") return { kind: "filetree" };
   if (t.kind === "device") return { kind: "device" };
   if (t.kind === "queue") return { kind: "queue" };

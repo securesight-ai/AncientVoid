@@ -1,53 +1,37 @@
-// Separate HTTPS origin, authenticated by a dedicated client CA. No hub routes.
+// Separate HTTPS origin, authenticated by a dedicated device CA (EPIC-P124 T124.3: set up by
+// install.sh --entry). No hub routes.
 import { readFileSync } from "node:fs";
-import { createServer } from "node:https";
+import { createServer, type ServerOptions } from "node:https";
 import { join } from "node:path";
-import { enroll, missing } from "./enrollment.ts";
+import { entryHosts, entryPairs } from "./entry-origin.ts";
+import { handleEntry } from "./entry-form.ts";
 
 const dir = process.argv[2] ?? "/etc/ancientvoid-broker";
-function origin(value: string | undefined): URL {
-  const url = new URL(value ?? "");
-  if (url.protocol !== "https:" || url.origin !== value) throw new Error("HTTPS-Origin erforderlich");
-  return url;
+const pairs = entryPairs(process.env.AV_ENTRY_ORIGIN, process.env.AV_HUB_ORIGIN);
+if (typeof pairs === "string") throw new Error(pairs);
+const origins = pairs.map((pair) => ({ dir, entry: new URL(pair.origin), hub: new URL(pair.hubOrigin) }));
+// One listener per address and port; two origins may share one, the Host header tells them apart.
+const listeners = new Map<string, { address: string; port: number }>();
+for (const { entry } of origins) {
+  // One host with another port is enough: cookies are not isolated by port, and this origin sets none.
+  if (!entry.port || Number(entry.port) < 1024) throw new Error("Port ab 1024 erforderlich");
+  const addresses = await entryHosts(entry.hostname);
+  if (addresses.length === 0) throw new Error(`Host der Eingabe-Origin nicht auflösbar: ${entry.hostname}`);
+  for (const address of addresses) listeners.set(`${address} ${entry.port}`, { address, port: Number(entry.port) });
 }
-const entry = origin(process.env.AV_ENTRY_ORIGIN);
-const hub = origin(process.env.AV_HUB_ORIGIN);
-if (!entry.port || Number(entry.port) < 1024 || entry.hostname === hub.hostname) throw new Error("Separater Host erforderlich");
-const pem = (file: string) => readFileSync(join(dir, file));
-const server = createServer({
-  key: pem("entry.key"), cert: pem("entry.pem"), ca: pem("devices-ca.pem"),
+const pem = (file: string) => readFileSync(join(dir, "entry", file));
+const options: ServerOptions = {
+  key: pem("server.key"), cert: pem("server.pem"), ca: pem("ca.pem"),
   requestCert: true, rejectUnauthorized: true, minVersion: "TLSv1.3",
-}, async (req, res) => {
-  res.setHeader("Cache-Control", "no-store");
-  res.setHeader("Referrer-Policy", "no-referrer");
-  res.setHeader("Content-Security-Policy", "default-src 'none'; form-action 'self'; base-uri 'none'; frame-ancestors " + hub.origin);
-  res.setHeader("Content-Type", "text/html; charset=utf-8");
-  const reply = (code: number, body: string) => {
-    res.writeHead(code);
-    res.end('<!doctype html><html lang="de"><meta name="color-scheme" content="light dark"><title>Zugang</title><body>' + body + '</body></html>');
-  };
-  if (req.headers.host !== entry.host || req.url !== "/") return reply(404, "Unbekannt");
-  try {
-    if (req.method === "GET") {
-      const names = await missing(dir);
-      // Names are validated identifiers from the root-owned rules file.
-      return reply(200, names.length ? '<form method="post" autocomplete="off"><label>Zugang <select name="name">' +
-        names.map(name => '<option>' + name + '</option>').join("") +
-        '</select></label><p><label>Schlüssel <input required type="password" maxlength="4096" name="value" autocomplete="new-password"></label></p><button>Sicher hinterlegen</button></form>'
-        : "Keine offenen Zugänge für eingerichtete Dienste.");
-    }
-    if (req.method !== "POST" || req.headers.origin !== entry.origin ||
-        req.headers["content-type"] !== "application/x-www-form-urlencoded") return reply(403, "Abgelehnt");
-    let body = "";
-    req.setEncoding("utf8");
-    for await (const chunk of req) {
-      body += chunk;
-      if (body.length > 50000) return reply(413, "Eingabe zu lang");
-    }
-    const form = new URLSearchParams(body);
-    await enroll(dir, form.get("name") ?? "", form.get("value") ?? "");
-    reply(201, "Gespeichert. Du kannst im Chat fortfahren.");
-  } catch { reply(400, "Zugang konnte nicht verarbeitet werden. Bitte Konfiguration prüfen."); }
-});
-server.requestTimeout = 15000;
-server.listen(Number(entry.port || 443), entry.hostname);
+};
+// Every address of the host name, not only the first a device may try.
+for (const { address, port } of listeners.values()) {
+  // An unknown Host goes to the first origin, which refuses it.
+  const server = createServer(options, (req, res) => void handleEntry(req, res, origins.find((o) => o.entry.host === req.headers.host) ?? origins[0]!));
+  server.requestTimeout = 15000;
+  server.on("error", (err) => {
+    console.error(`ancientvoid-enrollment ${address}: ${err.message}`);
+    process.exit(1);
+  });
+  server.listen(port, address, () => console.error(`ancientvoid-enrollment ready (${address} ${port})`));
+}

@@ -169,3 +169,22 @@ npm run --silent hubctl -- token issue kratz --db /tmp/av-kratze/data/hub.db
   unter einer Minute eingegrenzt. Fehlt dort ein Fehler, war es `wait $apt_pid` oder ein
   Flake-Test (Beispiel: BUG-0302, `session-manager.test.ts` nach Recovery ohne `waitFor`;
   Rerun grün).
+
+## Zwei Nachträge aus dem Betrieb (26.12.2026, beide mit Hub-Ausfall gemessen)
+
+- **Der Wachhund darf nicht in der Werkzeug-Sitzung einer Hub-Session leben.** Mit
+  `setsid nohup … &` aus dem Bash-Werkzeug gestartet, starb das Rollout-Skript beim Stopp des
+  Hubs zusammen mit der Agenten-Session — vor der Datensicherung, die Ausgabe war nach
+  `/dev/null` geleitet. Der Wächter-Timer brachte den Hub nach 68 s auf dem alten Stand zurück.
+  Richtig: eigene Einheit mit `systemd-run --user --unit=av-rollout-<tag> …`, `PATH` mit
+  `--setenv=PATH=…` setzen (die Einheit kennt die Shims des Node-Managers nicht), das Protokoll
+  per `tee` in eine Datei schreiben, und ein Totmann-Timer (`--on-active=8min`) hält den Wächter
+  für den Fall bereit, dass das Skript gewaltsam endet.
+- **Nach sauberem Stopp gibt es kein `hub.db-wal` und kein `hub.db-shm` mehr.** `cp` über alle
+  drei Dateien brach ab, der Hub fehlte 88 s. Sicherung nur vorhandener Dateien (`hub.db` ist
+  nach dem Stopp vollständig); nach dem Standwechsel bei jedem Fehler zurückfallen, nicht
+  abbrechen.
+- **Vor dem ersten Ernstlauf trocken prüfen:** Vorprüfung und Leerlauf-Test in genau dieser
+  Einheit (`systemd-run --user --wait --pipe`), PWA-Bau nach `-- --outDir <Wegwerf-Verzeichnis>
+  --emptyOutDir` — das Bündel auf der Platte bleibt unberührt. Beide Proben dauern unter einer
+  Minute; der dritte Lauf des Tages kam mit 4 s Unterbrechung durch.

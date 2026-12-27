@@ -68,9 +68,10 @@ export interface ClipboardShelfPort {
   }): ShelfEntry | null;
 }
 
-/** Port: Bild zurück ins System-Clipboard (shared/clipboard-copy). */
+/** Port: zurück ins System-Clipboard (app/clipboard-copy). */
 export interface ClipboardCopyPort {
   copyImageIntoSystem(blob: Blob, mime: string): Promise<boolean>;
+  copyTextIntoSystem(text: string): Promise<boolean>;
 }
 
 /** Port: Einfügen in fokussiertes Feld (features/stt/paste-target). */

@@ -3,6 +3,7 @@ import { t } from "../../../shared/i18n/index.ts";
 import type { LastSession } from "../../../shared/session/current.ts";
 import { useOverviewFrame } from "./frame-context.ts";
 import { remoteHost } from "../../../shared/session/host.ts";
+import { useCardDialog } from "./use-card-dialog.ts";
 import { compareByActivity, sessionsForOverview } from "./session-list.ts";
 import { leavesEmptyArchive } from "../domain/archive-view.ts";
 import { compareQueue, pendingFor, quietOpen, SECTION_ORDER, SECTION_TITLE, sectionOf, type Section } from "./queue.ts";
@@ -162,6 +163,7 @@ export function useOverview(props: OverviewProps) {
     () => sessions.filter((s) => !deleted.has(sessionKey(overviewFrame.shell.seen, s))).map((s) => (override[s.id] ? { ...s, ...override[s.id] } : s)),
     [sessions, override, deleted],
   );
+  const cardDialog = useCardDialog(withOverride, deleted, (s) => sessionKey(overviewFrame.shell.seen, s));
   const visible = useMemo(() => {
     const base = sessionsForOverview(withOverride, showArchived)
       .filter((s) => (hostFilter ? (s.hostId ?? "local") === hostFilter : true))
@@ -233,6 +235,9 @@ export function useOverview(props: OverviewProps) {
     change(s, { archived: !s.archived }, () => api.forHost(s.hostId).setArchived(s.id, !s.archived));
   const pin = (s: OverviewSession) =>
     change(s, { pinned: !s.pinned }, () => api.forHost(s.hostId).setSessionMeta(s.id, { pinned: !s.pinned }));
+  // ADR-0162: „erledigt“ setzt und hebt nur ein Mensch. Das Etikett selbst leitet der Hub neu ab, sobald die Liste kommt.
+  const done = (s: OverviewSession, next: boolean) =>
+    change(s, { doneAt: next ? new Date().toISOString() : null }, () => api.forHost(s.hostId).setDone(s.id, next));
   const [deleteAsk, setDeleteAsk] = useState<OverviewSession[] | null>(null);
   const remove = (targets: OverviewSession[]) => {
     if (deleteInFlight.current || targets.length === 0) return;
@@ -270,6 +275,7 @@ export function useOverview(props: OverviewProps) {
   };
 
   return {
+    ...cardDialog,
     sessions,
     hosts,
     onOpen,
@@ -316,6 +322,7 @@ export function useOverview(props: OverviewProps) {
     archivedCount,
     archive,
     pin,
+    done,
     remove,
     deleteAsk,
     setDeleteAsk,

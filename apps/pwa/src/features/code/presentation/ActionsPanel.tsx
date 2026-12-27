@@ -1,5 +1,6 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useMemo } from "preact/hooks";
+import { SHELL_ACTION_ID } from "@ancientvoid/contracts";
 import type { ActionDefinition } from "../application/ports.ts";
 import { useCodeActions } from "../application/use-code-actions.ts";
 import { loopbackFromOutput } from "../domain/loopback.ts";
@@ -21,6 +22,10 @@ export function ActionsPanel({ sessionId, hostId, active = true }: { sessionId: 
     return [...by.entries()];
   }, [actions, filter]);
 
+  // EPIC-P126 (ADR-0168): Befehle, die ein Mensch im Chat getippt hat — ohne registrierte Aktion,
+  // dafür hier mit der ganzen Ausgabe (die Karte im Chat trägt nur das Ende).
+  const typed = runs.filter((r) => r.actionId === SHELL_ACTION_ID);
+
   if (!actions) return error ? <div class="reply-error">{error}</div> : null;
   return (
     <div class="code-actions">
@@ -34,6 +39,36 @@ export function ActionsPanel({ sessionId, hostId, active = true }: { sessionId: 
         onInput={(e) => setFilter((e.target as HTMLInputElement).value)}
       />
       {error && <div class="reply-error">{error}</div>}
+      {typed.length > 0 && (
+        <section class="action-group" aria-label={tCode("code.typed_commands")} data-testid="typed-commands">
+          <h4 class="action-source dim">{tCode("code.typed_commands")}</h4>
+          {typed.map((r) => {
+            const live = r.status === "running";
+            return (
+              <div key={r.id} class="action-row">
+                <div class="action-main">
+                  <code class="action-label" title={r.argv[2] ?? ""}>{`! ${r.argv[2] ?? ""}`}</code>
+                  <Button onClick={() => setOpen(open === r.id ? null : r.id)} aria-expanded={open === r.id} class={`action-status-btn ${r.status}`}>
+                    {STATUS_TEXT[r.status]}
+                    {r.exitCode !== null && r.status !== "succeeded" ? ` · Code ${r.exitCode}` : ""}
+                  </Button>
+                  {live && (
+                    <Button onClick={() => void stop(r)} variant="danger">
+                      {tCode("code.stop")}
+                    </Button>
+                  )}
+                </div>
+                {open === r.id && (
+                  <pre class="action-output">
+                    {r.outputTruncated ? "…" : ""}
+                    {r.output || (live ? "…" : "(keine Ausgabe)")}
+                  </pre>
+                )}
+              </div>
+            );
+          })}
+        </section>
+      )}
       {groups.length === 0 && <div class="ui-empty">{tCode("code.no_matching_commands")}</div>}
       {groups.map(([source, list]) => (
         <section key={source} class="action-group" aria-label={source}>

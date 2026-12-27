@@ -12,8 +12,11 @@ export { expect };
  * sichtbar via `test.skipIf(hostedRunner)` und bleiben lokal Pflicht.
  */
 export const hostedRunner = process.env.AV_HOSTED_RUNNER === "1";
-/** EPIC-P115: im E2E-Bau zum Einbetten freigegebene Test-Origin (global-setup.ts); `https://draw.example.evil` ist es nicht. */
+/** EPIC-P115: im E2E-Bau zum Einbetten freigegebene Test-Origins (global-setup.ts); `https://draw.example.evil` ist es nicht.
+ * T115.7: dazu eine Adresse auf diesem Rechner mit Klartext. Auch sie liefert `support/apps.ts` über `context.route` aus —
+ * ein Dienst auf diesem Port wird nie erreicht, ob einer läuft oder nicht. */
 export const E2E_EMBED_ORIGIN = "https://draw.example";
+export const E2E_LOCAL_ORIGIN = "http://127.0.0.1:5020";
 
 interface Fixtures {
   hubOptions: HubOptions;
@@ -165,20 +168,22 @@ export async function openQuiet(page: Page): Promise<void> {
 /**
  * EPIC-P43 T43.4: eine Ansicht der Session öffnen. Chat, Änderungen (früher „Diff“), Git, Suche und Befehle
  * (früher „Code“/„Dateien“) sind Reiter — seit EPIC-P119 T119.1 immer, auch „Änderungen“ ohne Diff; der
- * Verlauf liegt im Chat. Bericht, Graph, GitLab, Geräte und Umgebung liegen unter „Mehr“.
+ * Verlauf ist die Stufe „Alles“ des Chats („Chat“ = „Überblick“, „Details“ dazwischen; ChatLevelSwitch.tsx). Bericht, Graph, GitLab, Geräte und Umgebung liegen unter „Mehr“.
  */
 export async function sessionTab(scope: Page | Locator, name: string): Promise<void> {
   const bar = scope.locator(".subtabs-wrap").first();
   const main = ({ Diff: "Änderungen", Code: "Befehle", Dateien: "Befehle" } as Record<string, string>)[name] ?? name;
   // Wortgrenze statt Präfix: „Git“ darf nicht „GitLab“ treffen; „Änderungen“ trägt die Zahl der Dateien.
   const direct = bar.getByRole("button", { name: new RegExp(`^${main}(?:\\s|\\d|$)`) });
-  if (main === "Verlauf") {
-    const eye = scope.getByTestId("chat-stream-toggle").first();
-    if (!(await eye.isVisible())) await bar.getByRole("button", { name: "Chat" }).click();
-    if ((await eye.getAttribute("aria-pressed")) !== "true") await eye.click();
+  const level = ({ Chat: "overview", Details: "details", Verlauf: "all" } as Record<string, string>)[main];
+  if (level) {
+    await bar.getByRole("button", { name: "Chat" }).click();
+    const choice = scope.getByTestId(`chat-level-${level}`).first();
+    if ((await choice.getAttribute("aria-checked")) !== "true") await choice.click();
+    await expect(choice).toHaveAttribute("aria-checked", "true");
     return;
   }
-  if (main === "Chat" || main === "Befehle" || main === "Änderungen" || main === "Git" || main === "Suche") return direct.click();
+  if (main === "Befehle" || main === "Änderungen" || main === "Git" || main === "Suche") return direct.click();
   const menu = bar.getByRole("menu", { name: "Weitere Ansichten" });
   if (!(await menu.isVisible())) await bar.locator('[aria-haspopup="menu"]').click();
   await menu.getByRole("menuitem", { name: main, exact: true }).click();

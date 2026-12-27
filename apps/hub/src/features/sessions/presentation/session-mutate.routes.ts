@@ -71,6 +71,20 @@ export function registerSessionMutateRoutes(
     }
   });
 
+  // ADR-0162: „erledigt“ setzt und hebt nur ein Mensch. Ein Agent kommt bis hierher und wird
+  // abgewiesen — der Versuch steht als Ereignis im Journal, statt still an der Policy zu scheitern.
+  app.post("/api/sessions/:id/done", async (req, reply) => {
+    const { id } = req.params as { id: string };
+    if (!api.get(id)) return reply.code(404).send({ error: "unknown session" });
+    if (req.policy?.decision === "approve") {
+      await api.noteDoneAttempt(id, req.policy.actor);
+      return reply.code(403).send({ error: "Erledigt setzt nur ein Mensch, nicht einen Agenten" });
+    }
+    const body = z.object({ done: z.boolean() }).strict().safeParse(req.body);
+    if (!body.success) return reply.code(400).send({ error: "done boolean required" });
+    return { ...await api.setDone(id, body.data.done, callerLabel(req) ?? undefined), hostId };
+  });
+
   // Delete for good — events, worktree, row. The PWA asks before calling.
   app.delete("/api/sessions/:id", async (req, reply) => {
     const { id } = req.params as { id: string };

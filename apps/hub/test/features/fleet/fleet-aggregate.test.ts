@@ -153,6 +153,40 @@ describe("fleet overview (T6.3, AC-P6-1/AC-P6-3)", () => {
     }
   });
 
+  it("ein stummer Partner hält die Übersicht nur einmal auf und kommt von selbst zurück", async () => {
+    let silent = true;
+    let asked = 0;
+    const server = createServer((req, res) => {
+      const json = (body: unknown) => res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(body));
+      if (req.url === "/api/fleet/pair") return void json({ token: "avt_stubtoken" });
+      if (req.url === "/api/fleet/hello") {
+        asked += 1;
+        // Rechner an, Hub antwortet nicht: genau der Fall, der jede Abfrage 3 s kostete.
+        if (silent && asked > 1) return;
+        return void json({ hostId: "stumm", protocolVersion: FLEET_PROTOCOL_VERSION, hubVersion: "0.1.0", serverTime: new Date().toISOString() });
+      }
+      return void json([]);
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const state = async () => (await call<Fleet>(home, "/api/fleet")).body.hosts.find((h) => h.hostId === "stumm")?.state;
+    try {
+      const url = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
+      expect((await call(home, "/api/fleet/peers", { url, code: "STUBCODE" })).status).toBe(201);
+      expect(await state()).toBe("offline");
+      const answers = Promise.all([state(), state(), state()]);
+      const first = await Promise.race([answers, new Promise((resolve) => setTimeout(() => resolve("wartet"), 1500))]);
+      expect(first).toEqual(["offline", "offline", "offline"]);
+      // Drei Abfragen, aber nur eine läuft im Hintergrund zum Partner (1 Kopplung + 1 Übersicht + 1).
+      await expect.poll(() => asked).toBe(3);
+      silent = false;
+      await expect.poll(state, { timeout: 10_000 }).toBe("reachable");
+    } finally {
+      server.closeAllConnections();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      await home.app.inject({ method: "DELETE", url: "/api/fleet/peers/stumm", headers: { authorization: `Bearer ${home.token}` } });
+    }
+  }, 20_000);
+
   it("names a revoked pairing instead of pretending the host is fine", async () => {
     const other = await hub("gpubox");
     try {

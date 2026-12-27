@@ -1,6 +1,6 @@
 # EPIC-P115 — Apps als Seiten und eigene Fenster in AncientVoid
 
-**Status:** in Umsetzung — 2 Karten umgesetzt (T115.1 Pilot und T115.2 Einstellungen, 23.12.2026); offen: T115.3–T115.6. Planungsentwurf 16.12.2026, am 20.12.2026 gegen main nachgeprüft · **Phase:** P115 · **Dauer:** geschätzt 3–5 Entwicklungstage · **Tracker:** [#1329](https://github.com/securesight-ai/AncientVoid/issues/1329).
+**Status:** abgeschlossen 2026-12-24 (Code + automatisierte Tests grün) — Menschen-Abnahme nach P000 verschoben · **Phase:** P115 · **Dauer:** 23.12. bis 24.12.2026; geplant waren 3–5 Entwicklungstage · **Tracker:** [#1329](https://github.com/securesight-ai/AncientVoid/issues/1329).
 **Abhängigkeit:** [P114](EPIC-P114-sitzungsregeln-skill-vorschlaege.md) abgeschlossen am 23.12.2026. Erst nach erneutem Startcheck mit T115.1 beginnen.
 
 Startcheck für die Planung (16.12.2026): Basis main #1316, offene PRs
@@ -33,7 +33,7 @@ nach dem Fensterwechsel weiter bearbeitbare Zeichnung.
 | Ziel | Klick im Seitenmenü | Eigenes Fenster |
 | --- | --- | --- |
 | Geprüfte Web-App, Pilot Excalidraw | App auf eigener Seite | Dieselbe App in schlanker AncientVoid-Ansicht |
-| Andere HTTPS-Seite | Direkt extern öffnen, Pfeilsymbol | Browser bestimmt Fenster oder Tab |
+| Andere Seite: HTTPS, oder mit Klartext auf diesem Rechner | Direkt extern öffnen, Pfeilsymbol | Browser bestimmt Fenster oder Tab |
 | Obsidian | Gewählten Vault auf diesem Gerät öffnen | Natives App-Fenster |
 
 Die bestehenden Notizen bleiben auch ohne Obsidian verfügbar. Bei vorhandener Zuordnung
@@ -107,7 +107,8 @@ Installationserkennung oder Erfolgsmeldung nach Übergabe.
   Typ, Ziel, Reihenfolge und Sichtbarkeit. Bei jedem Lesen validieren.
   Defekte Einträge einzeln melden und reparierbar machen. Nach Löschen der
   Browserdaten neu einrichten. Kein Hub-Zustand, keine neue Agenten-API.
-- Extern nur HTTPS ohne Zugangsdaten, keine Geheimnisse in URLs, kein
+- Extern nur HTTPS ohne Zugangsdaten — oder Klartext zu einer Schleife-Adresse
+  auf diesem Rechner (T115.7) —, keine Geheimnisse in URLs, kein
   opener oder Referrer. Einbetten nur für geprüfte, explizit freigegebene
   fremde Origins. Hub-Origin ausschließen, iframe sandbox und Permissions
   Policy minimal halten. Keine Hub-Tokens, Sessiondaten oder Fensterbefehle
@@ -130,7 +131,7 @@ Installationserkennung oder Erfolgsmeldung nach Übergabe.
 1. **Eintrag.** Als lokale diskriminierte Union modellieren. Gemeinsame
    Felder `id` (UUID), `name` (getrimmt, 1–64 Zeichen), `icon` als ID aus
    `TabIconName` (`app/TabIcon.tsx`) und `visible`. Genau eine Variante je Eintrag:
-   `external` mit HTTPS-URL, `embed` mit geprüfter Vorlage und Ziel-URL,
+   `external` mit geprüfter URL (HTTPS oder Schleife-Adresse), `embed` mit geprüfter Vorlage und Ziel-URL,
    `obsidian` mit Vault-Name und optionaler Zuordnung zum AncientVoid-Vault.
    Reihenfolge ist die Array-Reihenfolge innerhalb der Gruppe „Apps“.
    Keine frei editierbaren Protokolle, HTML-Icons oder Skripte.
@@ -148,8 +149,16 @@ Installationserkennung oder Erfolgsmeldung nach Übergabe.
 3. **Zielprüfung.** Vor Speichern, Vorschau und Öffnen dieselbe reine
    Funktion verwenden. Mit URL-Parser prüfen, keine Präfixvergleiche.
    Keine Userinfo, Steuerzeichen oder aktiven URI-Schemata. Für den Pilot
-   nur die konfigurierte HTTPS-Origin inklusive Port mit Startpfad `/`,
-   ohne Query und Fragment. Die Freigabe steht in der Bauzeit-Variable
+   nur die konfigurierte Origin inklusive Port mit Startpfad `/`,
+   ohne Query und Fragment. Klartext gilt nur zu `127.0.0.1`, `localhost`
+   und `[::1]` (T115.7, dieselben Namen wie `isSafeOrigin` im Hub): Die
+   Browser behandeln nur sie wie eine sichere Herkunft, jedes andere
+   HTTP-Ziel bleibt abgewiesen. Die Kurzformen `http://127.1:Port` und
+   `http:127.0.0.1:Port` schreibt der URL-Parser zu `127.0.0.1` um.
+   Liegt die App auf derselben Site wie der Hub (Schema und Rechner gleich,
+   der Port zählt nicht), teilen ihr eigener Tab und der Rahmen den
+   Browserspeicher; der Hinweis im Formular sagt das.
+   Die Freigabe steht in der Bauzeit-Variable
    `VITE_AV_EMBED_ORIGINS`, Ursprünge mit Komma getrennt. Vorbild ist
    `VITE_AV_ENTRY_ORIGIN` in `features/session/presentation/SessionBanners.tsx`
    (Bauschritt in `docs/zugaenge-vermittler.md`). Der Betreiber gibt frei,
@@ -216,7 +225,8 @@ Pfade beziehen sich auf den Planungsstand und sind vor dem Edit zu prüfen.
   - Ergebnis 23.12.2026: **umgesetzt.** Geräteliste, Zielprüfung und Formular.
     Nicht automatisch belegt in diesem PR: die Bestätigungsdialoge für laufende
     Editoren — erreichbar erst, wenn T115.4 `isRunning` verdrahtet.
-- [ ] **T115.3 Öffnen** (K10, AC 2, 4–5). Unter `apps/pwa/src/` den
+- [x] **T115.3 Öffnen** (K10, AC 2, 4–5). [PR #1710](https://github.com/securesight-ai/AncientVoid/pull/1710),
+  gemergt als `ecca27de2`. Unter `apps/pwa/src/` den
   Bereich `apps` in `app/shell/areas.ts` anlegen und in
   `app/shell/AreaLinks.tsx`, `app/shell/Sidebar.tsx`, `app/Dock.tsx` und
   `app/route.ts` anbinden. `Sidebar.tsx` und `Dock.tsx` suchen Einträge in
@@ -228,26 +238,38 @@ Pfade beziehen sich auf den Planungsstand und sind vor dem Edit zu prüfen.
   und Port (Muster: `e2e/specs/zugaenge-hinweis.spec.ts`). Bestehende
   Menüsortierung und Notizen beibehalten. Native Vorlage erst mit T115.5
   sichtbar machen.
-- [ ] **T115.4 Fenster** (K10, AC 1, 5–6). `app/windows/protocol.ts`,
+  - Ergebnis 23.12.2026: **umgesetzt.** Route, sechster Bereich im Menü, App-Seite
+    mit Rahmen und externem Weg. Nicht automatisch belegt in diesem PR: das
+    Ablösen in ein eigenes Fenster und das Handy-Fenster-Subjekt (T115.4),
+    die Aktion für Obsidian-Einträge (T115.5).
+- [x] **T115.4 Fenster** (K10, AC 1, 5–6) [PR #1711](https://github.com/securesight-ai/AncientVoid/pull/1711). `app/windows/protocol.ts`,
   `windows.ts`, `PopoutShell.tsx` im selben Ordner und
   `app/use-popout-windows.ts` anschließen. In `protocol.ts` sind es vier
   Stellen: `WindowTarget`, `targetKey`, `popoutUrl` und `parseTarget`.
   Am Handy das Fenster-Subjekt in `app/windows/phone-windows.ts`
-  (`subjectOf`) anbinden; vorher den Stand von P119.7 ansehen. Bestehende
-  Fenster nicht duplizieren. Speicherprobe aus T115.1 mit finaler
-  Oberfläche wiederholen.
-- [ ] **T115.5 Obsidian** (AC 7). URI-Builder separat testen, danach
+  (`subjectOf`) anbinden; vorher den Stand von P119.7 ansehen.   Bestehende Fenster nicht duplizieren. Speicherprobe aus T115.1 mit finaler
+  Oberfläche wiederholen. Wiederholt: Pilotbericht Abschnitt 7.
+- [x] **T115.5 Obsidian** (AC 7) [PR #1712](https://github.com/securesight-ai/AncientVoid/pull/1712). URI-Builder separat testen, danach
   Vorlage und Dateiaktion in der Notizenansicht verbinden. Die Notizen
   sind das Feature `apps/pwa/src/features/vault/`; Dateien öffnet
   `openFile` in `presentation/VaultPane.tsx`, die Kopfleiste ist
   `VaultToolbar.tsx`. In Playwright Übergabe am Öffnungsaufruf
   aufzeichnen, keine lokale Installation voraussetzen.
-- [ ] **T115.6 Abnahme** (K10, AC 1–7). Funktionsinventar und Einrichtung
+- [x] **T115.6 Abnahme** (K10, AC 1–7) [PR #1712](https://github.com/securesight-ai/AncientVoid/pull/1712). Funktionsinventar und Einrichtung
   inklusive Updates und Entfernen der Freigabe dokumentieren. Gezielte
   Regressionen in `e2e/specs/windows.spec.ts` und `e2e/specs/vault.spec.ts`
-  ausführen. Echte Geräteabnahme an P000 übergeben.
-
-## 5. Acceptance Criteria
+  ausführen. Echte Geräteabnahme an P000 übergeben, dort als T000.71
+  übernommen (23.12.2026).
+- [x] **T115.7 Schleife-Adressen** (K10, AC 8) [PR #1733](https://github.com/securesight-ai/AncientVoid/pull/1733). Anlass ist die Instanz des
+  Nutzers: ein Entwicklungsserver auf `http://127.0.0.1:5020`. Die Zielprüfung
+  `checkHttpsUrl` in `apps/pwa/src/features/apps/domain/target.ts` heißt
+  künftig `checkAppUrl`: HTTPS überall, HTTP nur zu `127.0.0.1`, `localhost`
+  und `[::1]`. `domain/parse.ts` folgt. Im Katalog `apps.problem_scheme` und
+  `apps.target_hint` neu fassen, dazu `apps.opens_same_site_hint` für den
+  geteilten Speicher auf gleicher Site (`sharesSiteWithHub`). In
+  `e2e/support/apps.ts` die Ursprünge für den E2E-Bau, je ein Fall in
+  `apps-embed.spec.ts` und   `apps-settings.spec.ts`. Speicherprobe mit der echten Instanz im Pilotbericht ergänzen.
+  Ergänzt: Pilotbericht Abschnitt 8. Live noch nicht ausgeliefert (siehe Retro).
 
 - **AC-P115-1** Wenn der Wechsel eine Zeichnung neu lädt, dann muss die
   Quelle bis zur Bestätigung erhalten bleiben und der gespeicherte Inhalt
@@ -272,6 +294,10 @@ Pfade beziehen sich auf den Planungsstand und sind vor dem Edit zu prüfen.
   die Notiz erreichbar bleiben, ohne einen Start am PC auszulösen
   (← PM115-6). `e2e/specs/apps-obsidian.spec.ts` prüft auch das erzeugte
   Ziel mit Leerzeichen, Umlauten und Sonderzeichen.
+- **AC-P115-8** Wenn ein Ziel Klartext spricht, dann muss die PWA es nur zu
+  `127.0.0.1`, `localhost` und `[::1]` annehmen und jedes andere HTTP-Ziel
+  abweisen (← PM115-7). Beweis mittels `apps-target.test.ts`,
+  `apps-settings.spec.ts` und Embed-Spec mit Schleife-Adresse.
 
 ### Prüfdaten für die Specs
 
@@ -280,9 +306,13 @@ Pfade beziehen sich auf den Planungsstand und sind vor dem Edit zu prüfen.
   Einbettung scheitern. `javascript:`, `data:`, `file:` und
   `obsidian://new` auch als externe Eingabe ablehnen. Vor einem Klick
   null Netzwerkanfragen an die App-Origin nachweisen.
+- Bei erlaubtem `http://127.0.0.1:5020` müssen `http://127.0.0.1:7373` (der
+  Hub daneben), `http://127.0.0.1.evil/`, `http://127.0.0.2/`, `http://0.0.0.0:5020/`,
+  `http://localhost./` und Adressen mit Zugangsdaten scheitern.
 - Der E2E-Bau in `e2e/support/global-setup.ts` setzt
-  `VITE_AV_EMBED_ORIGINS=https://draw.example` fest. Die Specs beantworten
-  beide Origins über `page.route`, ohne Server und Port.
+  `VITE_AV_EMBED_ORIGINS=https://draw.example,http://127.0.0.1:5020` fest.
+  Die Specs beantworten alle Origins über `page.route`, ohne Server und Port;
+  ein Dienst auf diesem Port wird nie erreicht.
 - In der Embed-Spec `https://draw.example` mit `frame-ancestors 'none'`
   beantworten. Auf den bedienbaren externen Weg prüfen. Keine fremden
   DOM-Inhalte auslesen und keine Wartezeit als Fehlererkennung verwenden.
@@ -301,15 +331,74 @@ Pfade beziehen sich auf den Planungsstand und sind vor dem Edit zu prüfen.
 4. **PM115-4** Eine Seite täuscht Hub-Nachrichten vor. Origin, Quelle und Nachrichtentyp prüfen.
 5. **PM115-5** Popup-Sperre lässt die Seite verschwinden. Quelle behalten und erneut anbieten.
 6. **PM115-6** Handy und PC haben verschiedene Vaults. Zuordnung pro Gerät vornehmen.
+7. **PM115-7** Klartext lädt Ungeprüftes in den Rahmen. HTTP nur zu Schleife-Adressen, alles andere bleibt abgewiesen.
 
 ## 7. Definition of Done
 
-- [ ] Excalidraw-Pilot einschließlich Speicherprobe erfolgreich, Einrichtung
+- [x] Excalidraw-Pilot einschließlich Speicherprobe erfolgreich, Einrichtung
   und Grenzen dokumentiert, alle drei Wege aus Einstellungen und Menü erreichbar.
-- [ ] Alle AC automatisiert soweit möglich, jeder neue Ablauf mit Spec in
+- [x] Alle AC automatisiert soweit möglich, jeder neue Ablauf mit Spec in
   `e2e/specs/`. Echte Omarchy-Fensterwirkung und Handy-Übergabe bei Aufnahme
   zur Menschen-Abnahme nach [P000](EPIC-000-testsuite-fuer-menschen.md) delegieren.
-- [ ] `npm run gate` lokal grün, GitHub Actions verify und e2e-pr sowie
-  vollständige E2E- und K8-Läufe gemäß CI-Runbook belegt. Skips separat ausweisen.
-- [ ] Tracker und Issues gesichtet, Defekt-PRs mit `Fixes #<nr>`,
+- [x] `npm run gate` lokal grün, GitHub Actions verify und e2e-pr sowie
+  vollständige E2E- und K8-Läufe gemäß CI-Runbook belegt. Skips separat ausweisen
+  (Retro, Abschnitt Messlatte).
+- [x] Tracker und Issues gesichtet, Defekt-PRs mit `Fixes #<nr>`,
   Epic-Index und Status aktualisiert, `npm run check:epics` grün.
+
+## Retro (24.12.2026)
+
+**Umfang.** In Umsetzung vom 23.12. bis 24.12.2026 in sechs PRs: #1695
+(T115.1), #1709 (T115.2), #1710 (T115.3), #1711 (T115.4), #1712 (T115.5 und
+T115.6), #1733 (T115.7, am 24.12. aus einem Befund des Nutzers nachgezogen).
+Geplant waren 3–5 Entwicklungstage; T115.4 bis T115.6 bauten auf dem Pilot
+auf.
+
+**Messlatte.** Lokales `npm run gate` auf `e172f06262`, 24.12.2026, Ende
+16:11, Exit 0: 877 Testdateien bestanden (6956 Tests, 11 übersprungen), E2E
+1278 bestanden und 54 übersprungen in 16 Specs (am meisten `media-mini` mit
+27, `terminal` mit 7). Auf #1733 lief `e2e-pr` in vier Shards grün. Der
+Nightly auf `d9f129432f` ist in der Abschluss-PR vermerkt.
+
+### AK-Matrix
+
+- AC-P115-1: 🟢 erfüllt. Beleg: `e2e/specs/apps-window.spec.ts` (16 Fälle im
+  Gate), Speicherprobe im
+  [Pilotbericht](../docs/2026-12-23_p115-excalidraw-pilot.md) Abschnitt 7.
+- AC-P115-2: 🟢 erfüllt. Beleg: `e2e/specs/apps-settings.spec.ts` (3 Fälle).
+- AC-P115-3: 🟢 erfüllt. Beleg: `apps-preferences.test.ts`, Settings-Spec.
+- AC-P115-4: 🟢 erfüllt. Beleg: `e2e/specs/apps-embed.spec.ts` (6 Fälle).
+- AC-P115-5: 🟢 erfüllt. Beleg: `apps-target.test.ts`, Embed-Spec mit zweiter
+  Origin.
+- AC-P115-6: 🟢 erfüllt, soweit automatisierbar. Beleg: Window-Spec. Die
+  Fensterwirkung am echten Gerät ist nach P000 (T000.71) delegiert.
+- AC-P115-7: 🟢 erfüllt, soweit automatisierbar. Beleg:
+  `e2e/specs/apps-obsidian.spec.ts` (3 Fälle). Die Übergabe am Handy ist nach
+  P000 (T000.71) delegiert.
+- AC-P115-8: 🟢 erfüllt. Beleg: `apps-target.test.ts`, Settings-Spec,
+  Embed-Spec mit Schleife-Adresse; Pilotbericht Abschnitt 8.
+
+### Erkenntnisse
+
+1. **PM115-1 trat ein und hat den Entwurf verändert.** Der Pilot maß den
+   getrennten Browserspeicher (Pilotbericht Abschnitt 3); seine Folgen wurden
+   zur Vorgabe für T115.2 bis T115.4 (Abschnitt 6, #1695).
+2. **PM115-7 trat einen Tag nach T115.6 ein.** Die Instanz des Nutzers
+   spricht Klartext, die Planung ging von HTTPS aus. Nachgezogen als T115.7
+   (#1733). Die Instanz des Nutzers hätte zum Pilotobjekt gehört.
+3. **Die Freigabe einer Einbettung hängt am Bau der PWA.** Der Rollout am
+   24.12.2026 hat `eb42f7101f` ausgeliefert. Die Korrektur aus #1733 und die
+   Freigabe von `http://127.0.0.1:5020` sind live deshalb nicht wirksam.
+4. **PM115-2 bis PM115-6 wurden nicht beobachtet.** Zu jedem steht ein Test
+   aus der AK-Matrix; kein Bug-Akte nennt P115.
+
+### Action Items
+
+- **AI-P115-1:** Live ausliefern: Rollout auf einen Stand ab `c70dd285a9`,
+  PWA gebaut mit `VITE_AV_EMBED_ORIGINS=http://127.0.0.1:5020`. Der Rollout
+  startet die Agenten-Sitzungen neu, deshalb nur auf Zuruf. — zurück als:
+  Vorgang im Live-Betrieb.
+- **AI-P115-2:** Freigabe zur Laufzeit erteilen, damit sie kein Rollout
+  verliert. — zurück als: [#1713](https://github.com/securesight-ai/AncientVoid/issues/1713) (offen, Entscheidung des Nutzers).
+- **AI-P115-3:** Menschen-Abnahme am Gerät. — zurück als: T000.71 in
+  [P000](EPIC-000-testsuite-fuer-menschen.md), bereits übernommen.

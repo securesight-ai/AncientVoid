@@ -5,7 +5,7 @@ import type { ScanItem } from "../domain/inventory.ts";
  * nur in `composition/access.ts`.
  * EPIC-P112 T112.40: AccessIo für Homedir (application ohne node:os).
  */
-import type { AccessInventory, AccessState, NotificationDraft } from "@ancientvoid/contracts";
+import type { AccessInventory, AccessProposalInput, AccessProposalRecord, AccessState, NotificationDraft } from "@ancientvoid/contracts";
 
 /**
  * Hafen für OS-Pfade — application kennt nur diesen Griff;
@@ -70,4 +70,33 @@ export interface AccessStore {
   knownIdentities(): { kind: string; path: string; name: string }[];
   /** Ein Lauf atomar: bei vollständigem Lauf alles als fehlend markieren, Funde eintragen, Lauf notieren. */
   recordRun(items: readonly ScanItem[], complete: boolean, unreadable: number, now: string): void;
+}
+
+/**
+ * EPIC-P124 T124.4 (ADR-0166): die Vorschläge für einen Zugang, wie der Hub sie führt. Ein Name mit
+ * einem Ziel kommt einmal vor (AC-P124-9); der Zustand übersteht einen Neustart (K7).
+ */
+export interface AccessProposalStore {
+  byNameTarget(name: string, target: string): AccessProposalRecord | undefined;
+  get(id: string): AccessProposalRecord | undefined;
+  /** Trägt einmal ein; gibt es den Namen mit dem Ziel schon, bleibt alles wie es ist und die Antwort ist undefined. */
+  create(record: AccessProposalRecord): AccessProposalRecord | undefined;
+  save(record: AccessProposalRecord): void;
+  list(): AccessProposalRecord[];
+}
+
+/** Ein Ereignis an eine Session, wie der Eventstrom es nimmt: `system` mit `payload.kind`. */
+export interface AccessSessionEvent {
+  type: "system";
+  summary: string;
+  payload: Record<string, unknown>;
+}
+
+/** Was die Routen von den Vorschlägen brauchen (Implementierung: `AccessProposals`). */
+export interface AccessProposalsSource {
+  entryReady(): boolean;
+  propose(sessionId: string, input: AccessProposalInput): Promise<{ created: boolean; record: AccessProposalRecord }>;
+  /** undefined: kein offener Vorschlag dieser Kennung. */
+  reject(id: string): Promise<AccessProposalRecord | undefined>;
+  list(): AccessProposalRecord[];
 }

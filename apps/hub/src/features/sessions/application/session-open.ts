@@ -18,6 +18,7 @@ import {
   nativeIdFromEvents,
   type LiveSession,
 } from "../domain/session-state.ts";
+import { closeActivity } from "../domain/activity-register.ts";
 import type {
   AdapterPort,
   EventLog,
@@ -267,11 +268,8 @@ export class SessionOpen {
       // sie nach einem Neustart nicht wieder als offen falten kann.
       for (const [id, work] of [...session.activities]) {
         if (work.source === "external") continue;
-        session.activities.delete(id);
-        await this.deps.emitSystem(session, "session.activity_end", {
-          id,
-          code: 1,
-        });
+        const closed = closeActivity(session, id, 1, new Date().toISOString());
+        if (closed) await this.deps.emitSystem(session, "session.activity_end", { id, code: 1, endedAt: closed.endedAt });
       }
       await this.deps.emitSystem(session, "session.activities_reset", {});
     }

@@ -4,8 +4,9 @@ Description=AncientVoid local model pool
 RuntimeDirectory=ancientvoid-models
 RuntimeDirectoryMode=0700
 ExecStart=/usr/bin/node %h/.local/lib/ancientvoid-models/server.mjs
-MemoryMax=64G
+MemoryMax=100G
 MemorySwapMax=0
+LimitMEMLOCK=infinity
 Restart=on-failure
 UMask=0077
 [Install]

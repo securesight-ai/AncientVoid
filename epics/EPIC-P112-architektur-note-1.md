@@ -1,6 +1,6 @@
 # EPIC-P112 — Architektur auf Note 1: innen sauber geschnitten, ohne Service-Locator, Frontend in Schichten
 
-**Status:** wieder offen seit 17.12.2026 · [Neubewertung](https://claude.ai/artifact/VSHTWDdjvuMwz2FDLBW1WD) auf `acacf772` ergibt Note 2. Die [Abschlussprüfung vom 16.12.](../docs/messlauf/2026-12-16-p112-abschlusspruefung.md) belegt Stufen A–D. Die bisherigen Kennzahlen erfassen globales I/O, SQL und späte Verdrahtung nur teilweise. Stufe E ergänzt die Abnahme. Stufe F arbeitet die Nachprüfung vom 21.12.2026 ab. T000.59 bleibt in [P000](EPIC-000-testsuite-fuer-menschen.md). · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
+**Status:** abgeschlossen 27.12.2026 (Code + automatisierte Tests grün; alle 170 Aufgaben T112.1–T112.150 mit Beleg in `main`; `check:architektur -- --note-1` grün; die Note-1-Bewertung nach Stufe F und das finale Review bleiben Menschen-Abnahme in P000, T000.59) — Abschlussvermerk am Ende dieser Datei · [Neubewertung](https://claude.ai/artifact/VSHTWDdjvuMwz2FDLBW1WD) auf `acacf772` ergibt Note 2. Die [Abschlussprüfung vom 16.12.](../docs/messlauf/2026-12-16-p112-abschlusspruefung.md) belegt Stufen A–D. Die bisherigen Kennzahlen erfassen globales I/O, SQL und späte Verdrahtung nur teilweise. Stufe E ergänzt die Abnahme. Stufe F arbeitet die Nachprüfung vom 21.12.2026 ab. T000.59 bleibt in [P000](EPIC-000-testsuite-fuer-menschen.md). · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
 
 **Abschluss-Wächter:** finish-gate
 
@@ -820,19 +820,22 @@ weg). Die Zahlen beziehen sich auf `653b8c2fc`. Ein PR je Zeile, ein Feature je 
 - [x] **T112.135** `team`: `team-pairing-service.ts` (fährt die Kopplung zweier Hubs) nach `application/`, die Pin-Datei nach `infrastructure/`. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1603 @4204fbf3e7509c9da8047b1293e8cda530031321
 - [x] **T112.136** `reviews`: `validate.ts` (prüft Anker) nach `domain/`; der Modul-Cache `diffCache` aus `reviews.routes.ts` nach `application/`. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1604 @fd550ac18128a22ca0a9ede7646d2fbe1c10f348
 - [x] **T112.137** `automations`: `automations-service.ts` und `external-jobs.ts` nach `application/`, Regeln für Fehlertext und Status nach `domain/`. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1605 @d24274e65521fe17f48866661c98d4e79844c7b9
-- [ ] **T112.138** `statistics`: `statistics.service.ts` nach `application/`; Sessions und Uhr kommen als Port. → AC-P112-14
+- [x] **T112.138** `statistics`: `statistics.service.ts` nach `application/`; Sessions und Uhr kommen als Port. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1606 @7f5979e24c289f6832442e74fdcdb4047bb22a62
 - [x] **T112.139** `swarm`: `swarm-service.ts` — die Port-Implementierung nach `infrastructure/`, der Zusammenbau in Tür und Composition. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1607 @132dd923b82e767f08c3e9bf67083f952602851c
 - [x] **T112.140** `prompts`: `skill-judge.ts` nach `application/`, die Regel des Urteils nach `domain/`. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1615 @7c50b7f030a162fea8865cb83bce25966472aac1
 - [x] **T112.141** `search`: `qmd-search.ts` nach `infrastructure/`, `project-docs.ts` in Regel, I/O und Use Case, `hub-fanout.ts` nach `application/`. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1602 @060213d15c737870a681f4a6cf0ddf0937a37d57
 - [x] **T112.142** `runs`: `evaluation-launcher.ts` nach `application/`, die Schemata nach `domain/`. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1610 @e5df9ad4c2dca18eaf79ec83ad005831284d9ed2
-- [ ] **T112.143** `sessions`: `emitPrompt` und `withAttachments` aus `composition/session-workspace.ts`, `suggestFocus` aus `composition/sessions-service.ts` nach `application/`. → AC-P112-14
-- [ ] **T112.144** `voice`: `TtsQueue` nach `application/`; die Upstream-Clients aus `stt-stream.ts`, `stt.routes.ts` und `tts.routes.ts` nach `infrastructure/`. → AC-P112-14
-- [ ] **T112.145** PWA: die zehn Typ-Umgehungen in `app/` und `presentation/` (`as never`, `as unknown as`) durch genaue Typen ersetzen (session, files, git-graph, stt, app). → AC-P112-14
-- [ ] **T112.146** PWA: die 18 Zusicherungen `as <Typ>` in `app/wire-*.ts` durch genaue Port-Typen ersetzen. → AC-P112-14
+- [x] **T112.143** `sessions`: `emitPrompt` und `withAttachments` aus `composition/session-workspace.ts`, `suggestFocus` aus `composition/sessions-service.ts` nach `application/`. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1611 @e0b5579ef9f75537e2e24caeb764fa92148fe0b0
+- [x] **T112.144** `voice`: `TtsQueue` nach `application/`; die Upstream-Clients aus `stt-stream.ts`, `stt.routes.ts` und `tts.routes.ts` nach `infrastructure/`. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1621 @114b87ee97c4646e2a63304a22c8e52fcedfb9d1
+- [x] **T112.145** PWA: die zehn Typ-Umgehungen in `app/` und `presentation/` (`as never`, `as unknown as`) durch genaue Typen ersetzen (session, files, git-graph, stt, app). → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1616 @b7fe57c58d480e17180fe1888302b4bcaedbcd73
+||||||| 9f6de5e2c
+- [x] **T112.146** PWA: die 18 Zusicherungen `as <Typ>` in `app/wire-*.ts` durch genaue Port-Typen ersetzen. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1618 @e692443d9335b1651df40bf3670214dc59ad11e8
+||||||| e95e5bd38
 - [x] **T112.147** PWA: Hooks mit Client-Aufrufen aus `presentation/` nach `application/` ziehen (attachments, session, statistics, terminal, vault). → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1613 @12eb5dc8b64a1fadc33561080775f118376c0800
-- [ ] **T112.148** N21 bis N26 in `check:architektur`: Zählregeln aus 3.2, Fixture-Test je Messgröße, Sperrklinke, Teil von `--note-1` (N23 und N25 mit dem Höchstwert bei Einführung). · Metrik=N21 · Metrik=N22 · Metrik=N23 · Metrik=N24 · Metrik=N25 · Metrik=N26 → AC-P112-14
-- [ ] **T112.149** Doku und Skills auf den Endstand der Stufe F: `docs/architecture.md`, das How-to für PWA-Features, Skill `architecture-best-practices`, `AGENTS.md` (N1–N26). → AC-P112-14
-- [ ] **T112.150** Hub: das globale `fetch` als Wert hinter Ports — 14 Fundstellen in acht Dateien: `commands` (2), `gatekeeper` (1), `media` (4), `prompts` (2), `sessions` (1), `voice` (3, entfällt mit T112.144). `fetch` wird Pflicht der Modell-Konfiguration, gebunden in `composition/`; ein Feature je PR. N26 ist 0. Verhalten unverändert. → AC-P112-14
+- [x] **T112.148** N21 bis N26 in `check:architektur`: Zählregeln aus 3.2, Fixture-Test je Messgröße, Sperrklinke, Teil von `--note-1` (N23 und N25 mit dem Höchstwert bei Einführung). · Metrik=N21 · Metrik=N22 · Metrik=N23 · Metrik=N24 · Metrik=N25 · Metrik=N26 → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1614 @f5bf855f6af909771f602a695acd41a3fccb7484
+- [x] **T112.149** Doku und Skills auf den Endstand der Stufe F: `docs/architecture.md`, das How-to für PWA-Features, Skill `architecture-best-practices`, `AGENTS.md` (N1–N26). → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1609 @d487c8c97a33c8093e1d0e89fdab6d3f691715dd
+||||||| 37c2ea4f6
+- [x] **T112.150** Hub: das globale `fetch` als Wert hinter Ports — 14 Fundstellen in acht Dateien: `commands` (2), `gatekeeper` (1), `media` (4), `prompts` (2), `sessions` (1), `voice` (3, entfällt mit T112.144). `fetch` wird Pflicht der Modell-Konfiguration, gebunden in `composition/`; ein Feature je PR. N26 ist 0. Verhalten unverändert. → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1625 @9644efaf07de083eedf52f678fe74f179b11f0a7
 
 Nicht in dieser Stufe: Use Cases in Routen-Dateien (zehn Dateien, 2 750 Zeilen)
 und I/O-Adapter in `presentation/` (13 Dateien, 1 024 Zeilen) bleiben, wo sie
@@ -1007,3 +1010,15 @@ Action Items:
   behoben in #1341.
 - AI-P112-5: Die Note nach 3.10 vergibt der Eigentümer — zurück als:
   Menschen-Abnahme in [EPIC-000](EPIC-000-testsuite-fuer-menschen.md) (T000.59).
+
+## Abschlussvermerk 27.12.2026
+
+Alle 170 Aufgaben sind abgehakt mit Beleg (PR-Link und Merge-Commit;
+`finish-gate`). Die acht zuletzt offenen Aufgaben (T112.138, T112.143–T112.146,
+T112.148–T112.150) waren umgesetzt, aber die Abhaken gingen in Merges verloren;
+nachgezogen in #1806–#1813 und bereinigt in #1815. `check:architektur -- --note-1`
+ist grün (N24–N26: 0, N25 höchstens 9). Das volle `npm run gate` läuft auf diesem
+Abschluss-PR über CI (`verify` Required Check); `e2e-pr` meldet SKIPPED
+(Doku-only). Die Bewertung nach 3.10 nach Stufe F und die Vergabe der Note
+bleiben Menschen-Abnahme in [EPIC-000](EPIC-000-testsuite-fuer-menschen.md)
+(T000.59) — die Note vergibt der Eigentümer, nicht der Agent.

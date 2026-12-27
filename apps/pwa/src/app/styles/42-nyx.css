@@ -24,7 +24,13 @@
   width: auto;
   image-rendering: pixelated;
   transform: translateX(calc(var(--from) * -1 * var(--nyx-size)));
-  animation: nyx-run calc(var(--n) * var(--ms) * 1ms) steps(var(--n)) infinite;
+  animation: nyx-run calc(var(--n) * var(--ms) * 1ms) steps(var(--n)) 1;
+}
+
+/* Zustandswechsel kurz zeigen. Die statische Pose bleibt auch ohne Bewegung lesbar. */
+.nyx-button:is(:hover, :focus-visible) .nyx-sprite img,
+.nyx-fab:is(:hover, :focus-visible) .nyx-sprite img {
+  animation-iteration-count: 3;
 }
 
 .nyx-offline img,

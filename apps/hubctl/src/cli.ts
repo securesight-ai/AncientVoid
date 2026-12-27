@@ -258,6 +258,12 @@ async function main(): Promise<void> {
       process.exitCode = await secretsCommand(args, { out: process.stdout, err: process.stderr, env: process.env, secretsFileOf: async (file) => (await loadConfig(file)).config.secretsFile });
       break;
     }
+    case "zugang": {
+      // EPIC-P124 T124.4: Zugang vorschlagen — die Karte liegt im Chat, die Person legt an.
+      const { zugangCommand } = await import("./zugang.ts");
+      process.exitCode = await zugangCommand(args, { out: process.stdout, err: process.stderr, env: process.env });
+      break;
+    }
     case "mockup": {
       // EPIC-P99 T99.8: lokal, liest das Projekt selbst — kein Hub, kein Token.
       const { mockupCommand } = await import("./mockups.ts");

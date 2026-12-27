@@ -13,7 +13,7 @@ import type {
   WorkerProcess,
   WorkerRunner,
 } from "@ancientvoid/contracts";
-import { EVAL_COMPLETE_EVENT } from "@ancientvoid/contracts";
+import { ACTIVITY_TOKEN_ENV, EVAL_COMPLETE_EVENT } from "@ancientvoid/contracts";
 import type { LiveSession } from "../domain/session-state.ts";
 import type { EventLog } from "../application/ports.ts";
 
@@ -25,6 +25,7 @@ export interface AdapterContextFactoryDeps {
   tools:
     | {
         bridge?: ((sessionId: string) => Promise<{ mcpConfigPath: string; toolName: string }>) | undefined;
+        activityToken?: ((sessionId: string) => string) | undefined;
       }
     | undefined;
   automaticCompaction: () => boolean;
@@ -46,6 +47,9 @@ export interface AdapterContextFactoryDeps {
     signal: AbortSignal,
   ) => Promise<ToolPermissionAnswer>;
 }
+
+/** Anbieter, deren Modelle auf eigener Hardware rechnen: `av-evo/…`. */
+const LOKALE_ANBIETER = ["av-evo/", "ollama/"];
 
 /** Baut den Standard-AdapterContext (Composition kann makeContext injizieren). */
 export function createDefaultAdapterContext(deps: AdapterContextFactoryDeps): AdapterContext {
@@ -72,6 +76,19 @@ export function createDefaultAdapterContext(deps: AdapterContextFactoryDeps): Ad
     if (signal.aborted) abort();
   };
   const automaticCompaction = deps.automaticCompaction;
+  /**
+   * ADR-0164: der Zugang für Meldungen der eigenen Arbeit gehört in die Umgebung jedes Workers.
+   * Fällt das Ausstellen aus, startet der Worker ohne — die Meldung scheitert dann an ihrer Stelle, laut.
+   */
+  const arbeitsZugang = (sessionId: string): string | null => {
+    if (!deps.tools?.activityToken) return null;
+    try {
+      return deps.tools.activityToken(sessionId);
+    } catch (err) {
+      deps.logger.warn("Zugang für Arbeits-Meldungen nicht ausgestellt", { sessionId, err: String(err) });
+      return null;
+    }
+  };
   return {
     sessionId: session.record.id,
     get automaticCompaction() {
@@ -119,12 +136,17 @@ export function createDefaultAdapterContext(deps: AdapterContextFactoryDeps): Ad
     },
     spawnWorker: async (cmd, opts) => {
       if (deps.shuttingDown() || signal.aborted) throw new Error("Session-Kontext beendet — kein neuer Worker.");
+      // Der Zugang des Hubs steht nach den Variablen des Adapters: kein Adapter setzt ihn selbst.
+      const zugang = arbeitsZugang(session.record.id);
+      // Lokale Modelle dürfen Schlüssel lesen: `av-zugang` maskiert dort nichts.
+      const sichtbar = LOKALE_ANBIETER.some((anbieter) => session.record.model?.startsWith(anbieter)) ? { AV_GEHEIMNISSE: "sichtbar" } : {};
+      const env = { ...(opts?.env ?? {}), ...sichtbar, ...(zugang ? { [ACTIVITY_TOKEN_ENV]: zugang } : {}) };
       const proc = await deps.runner.spawn({
         name: session.record.id,
         sessionId: session.record.id,
         cwd: session.workdir,
         cmd,
-        ...(opts?.env !== undefined ? { env: opts.env } : {}),
+        ...(Object.keys(env).length > 0 ? { env } : {}),
         ...(opts?.cols !== undefined ? { cols: opts.cols } : {}),
         ...(opts?.rows !== undefined ? { rows: opts.rows } : {}),
         ...(opts?.stdin !== undefined ? { stdin: opts.stdin } : {}),

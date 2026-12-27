@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
+import { getSessionDiff } from "../../../src/features/sessions/infrastructure/session-diff.ts";
 import { realGitDiff } from "../../../src/features/sessions/infrastructure/git-diff.ts";
 
 const execFileAsync = promisify(execFile);
@@ -42,6 +43,31 @@ async function withCountingGit<T>(fn: (gitCalls: () => Promise<string[]>) => Pro
     await rm(bin, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   }
 }
+
+describe("getSessionDiff — Commits werden einmal gelesen", () => {
+  it("der zweite Abruf fragt git nicht noch einmal nach jedem Commit, ein neuer Commit erscheint", async () => {
+    const { dir, cleanup } = await initRepo();
+    const commit = async (n: number) => {
+      await writeFile(join(dir, "a.txt"), `stand ${n}\n`);
+      await execFileAsync("git", ["-C", dir, "commit", "-qam", `c${n}`]);
+    };
+    try {
+      const base = (await execFileAsync("git", ["-C", dir, "rev-parse", "HEAD"])).stdout.trim();
+      for (let n = 0; n < 12; n++) await commit(n);
+      const first = await getSessionDiff(dir, base);
+      expect(first.commits!.map((c) => c.subject)).toEqual(Array.from({ length: 12 }, (_, n) => `c${n}`));
+      expect(first.commits!.every((c) => c.files[0]?.path === "a.txt")).toBe(true);
+      await withCountingGit(async (gitCalls) => {
+        expect(await getSessionDiff(dir, base)).toEqual(first);
+        expect((await gitCalls()).length).toBeLessThanOrEqual(6);
+      });
+      await commit(12);
+      expect((await getSessionDiff(dir, base)).commits).toHaveLength(13);
+    } finally {
+      await cleanup();
+    }
+  });
+});
 
 describe("realGitDiff — Git-Prozesse je Abruf (BUG-0399)", () => {
   it("200 untracked Dateien: höchstens fünf Git-Prozesse, egal wie viele Dateien es sind", async () => {

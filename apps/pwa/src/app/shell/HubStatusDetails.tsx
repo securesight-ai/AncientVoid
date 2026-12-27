@@ -4,8 +4,9 @@ import { StatusDot } from "../StatusDot.tsx";
 import { displayLabel } from "../../features/session/domain/display-state.ts";
 import type { TileRef } from "../workspace/tiles.ts";
 import { useHubStatus } from "./hub-status.ts";
+import { connDotClass, connectionLabel, ReconnectButton } from "./ConnectionBadge.tsx";
 import { useOpenWindows } from "../windows/windows.ts";
-import { clockText, countSessions, fleetSummary } from "./status-summary.ts";
+import { countSessions, fleetSummary } from "./status-summary.ts";
 import { projectName } from "../project-name.ts";
 import { tApp } from "../i18n.ts";
 
@@ -14,7 +15,7 @@ export function HubStatusDetails({ focused, onOpenApprovals, onOpenStatus }: {
   onOpenApprovals: () => void;
   onOpenStatus: () => void;
 }) {
-  const hub = useHubStatus();
+  const hub = useHubStatus(100);
   const counts = countSessions(hub.sessions);
   // EPIC-P43 T43.7 (ADR-0068): wie viele eigene Fenster gerade leben.
   const windows = Object.keys(useOpenWindows()).length;
@@ -27,10 +28,14 @@ export function HubStatusDetails({ focused, onOpenApprovals, onOpenStatus }: {
     : "";
   return (
     <div class="hub-status-details" role="status" aria-live="off" aria-label={tApp("shell.status_bar")}>
-      <span class={`status-item ${hub.connected ? "" : "bad"}`} title={hub.connected ? tApp("shell.hub_connected") : hub.error}>
-        <span class={`conn-dot ${hub.connected ? "live" : "closed"}`} />
-        {hub.connected ? t("common.connected") : tApp("shell.no_connection", { "time": clockText(hub.lastOkAt) })}
-      </span>
+      {hub.connected ? (
+        <span class="status-item" title={connectionLabel(hub)}>
+          <span class={connDotClass(hub)} />
+          {t("common.connected")}
+        </span>
+      ) : (
+        <ReconnectButton hub={hub} testId="nyx-reconnect" />
+      )}
       <span class={`status-item ${fleet.problem ? "bad" : ""}`} title={t("shell.fleet")}>
         {fleet.text}
       </span>

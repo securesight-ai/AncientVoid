@@ -22,6 +22,9 @@ test.describe("Glocken-Glow nach Dringlichkeit (EPIC-P64)", () => {
     await hub.createSession({ adapter: "opencode", prompt: "Kurz" });
     await expect(app.locator(".notif-bell")).toHaveClass(/urgency-done/, { timeout: 15_000 });
     await expect(app.locator(".toast")).toHaveCount(0);
+    const bell = app.locator(".notif-bell");
+    await expect.poll(() => bell.evaluate(el => el.getAnimations().length)).toBe(0);
+    await expect(bell).not.toHaveCSS("box-shadow", "none");
   });
 
   test("offene Frage glüht blau (urgency-action, Nutzerwunsch 2026-11-20)", async ({ app, hub }) => {

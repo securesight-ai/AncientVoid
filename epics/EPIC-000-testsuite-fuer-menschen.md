@@ -619,3 +619,104 @@ jede Erledigung ist ein Commit mit Verweis auf die Eintrags-ID.
   und ausschalten; ein ungültiger Name bleibt im Gerät. Übersicht → Projekt: Skill-Vorschlag
   mit Ansehen, Anlegen (öffnet Neue Session mit vorbereitetem Auftrag) und Nicht mehr
   vorschlagen. Beleg: Datum, Gerät, Urteil je Gruppe.
+
+### Übernommen aus EPIC-P115 (2026-12-23)
+
+- [ ] **T000.71 — P115 Apps am Gerät: Excalidraw im eigenen Fenster, Übergabe nach Obsidian.**
+  (Herkunft: [EPIC-P115](EPIC-P115-apps-kommandozentrale.md) T115.1, T115.4, T115.5, T115.6;
+  Einrichtung: [apps-einrichten.md](../docs/apps-einrichten.md))
+  Am PC: eine eigene Excalidraw-Instanz über HTTPS eintragen, im eigenen Fenster öffnen, zwei
+  unterscheidbare Formen zeichnen, „Hier weiter“ und „Im Fenster weiter“ je einmal; die Zeichnung
+  muss nach Rückkehr und Reload erhalten bleiben. Am Handy mit installiertem Obsidian: Vault-Name
+  und Zuordnung zum Notizen-Ordner eintragen, den Menüeintrag und „In Obsidian öffnen“ an einer Notiz
+  mit Umlaut und Leerzeichen im Namen tippen — die Notiz muss in Obsidian offen sein. Ohne Obsidian
+  oder ohne Zuordnung bleibt die Notiz in AncientVoid offen. Beleg: Datum, Gerät, Browser,
+  Excalidraw-Version, Urteil je Gruppe.
+
+### Übernommen aus EPIC-P124 (2026-12-25)
+
+- [ ] **T000.72 — P124 Zugang im Chat anlegen: Zertifikat am Handy, von der Karte bis zur bestandenen Probe.**
+  (Herkunft: [EPIC-P124](EPIC-P124-zugaenge-im-chat-eintragen.md) T124.6, AC-P124-3;
+  Einrichtung: [zugaenge-vermittler.md](../docs/zugaenge-vermittler.md))
+  Am Handy (360 × 800) mit eingerichteter Eingabe-Origin: In einer Session scheitert ein API-Aufruf
+  an einem HTTPS-Ziel, weil der Wert fehlt. Die Karte muss im Chat stehen (Ziel und Pfad in voller
+  Länge), „Zugang anlegen“ öffnet den Dialog, „Formular öffnen“ das Formular im eigenen Fenster —
+  und der Browser fragt nach dem Geräte-Zertifikat. Nur den Schlüssel eintippen und bestätigen: Die
+  Probe meldet den Zielstatus, die Karte verschwindet, das Ergebnis steht im Chat. Dazu klären, ob
+  der Browser die Wahl des Zertifikats auch in einem eingebetteten Rahmen anbietet (offene Frage
+  aus T124.5). Beleg: Datum, Gerät, Browser, Urteil je Schritt.
+
+### Übernommen aus EPIC-P123 (2026-12-25)
+
+- [ ] **T000.73 — P123 Sitzungsstand am Handy: Etikett, Zähler und Hintergrundläufe.**
+  (Herkunft: [EPIC-P123](EPIC-P123-sitzungsstand-auf-einen-blick.md) T123.5, T123.7, T123.9)
+  Am Handy nach einem Rollout auf einen Stand ab dem Merge von #1760: An den Karten der
+  Übersicht steht ein Etikett mit Faktenzeile („nicht committet“, „gemergt“, „arbeitet“ …),
+  Zahlen nur, wo gemessen wurde. Die Projektansicht zählt je Gruppe und nennt die blockierten
+  Titel zuerst; Hintergrundläufe stehen mit Name, Laufzeit und Herkunft an der Karte, in der
+  Projekt- und Hostsansicht und im Handy-Fenster. „Erledigt“ und „Erledigt aufheben“ sitzen im
+  Kartenmenü und im Session-Kopf, ein Merge setzt es nie. Eine Session mit losgelöstem Kopf sagt
+  „hinter main“, nicht „vor main“. Beleg: Datum, Gerät, Browser, Urteil je Gruppe.
+
+### Übernommen aus EPIC-P125 (2026-12-25)
+
+- [ ] **T000.74 — P125 Apps des Rechners: Übernahme aus dem Starter, Fenster wie im Starter.**
+  (Herkunft: [EPIC-P125](EPIC-P125-apps-des-rechners-im-starter.md) T125.8, AC-P125-6;
+  Einrichtung: [apps-einrichten.md](../docs/apps-einrichten.md))
+  Am PC des Nutzers mit Omarchy nach einem Rollout auf einen Stand ab dem Merge von P125: Unter
+  Einstellungen → Apps steht „Vom Starter übernehmen“ und führt die Einträge des Starters auf,
+  ausgeblendete fehlen. Mehrere auf einmal übernehmen: Sie stehen mit ihrem Symbol unter „Apps“.
+  Ein Tipp öffnet dieselbe App wie ein Tipp im Starter — gleiches Fenster, gleiches Thema; ist
+  die App schon offen, kommt es nach vorn. Ein Terminal-Eintrag öffnet das Terminal von Omarchy.
+  Am Handy geöffnet, erscheint das Fenster am PC und AncientVoid meldet es. Abgleich der Liste
+  mit dem Starter (gleiche Einträge, gleiche Reihenfolge der Namen). Beleg: Datum, Gerät,
+  Urteil je App-Art (Web-App, Programm, Terminal).
+
+- [ ] **T000.75 — BUG-0478 Kopieren am Handy: Taste neben dem Wort, Rückfall ohne Clipboard-API.**
+  (Herkunft: [BUG-0478](../bugs/bug-0478-kopieren-am-handy.md), Abschnitt „Handoff“)
+  Am Handy nach einem Rollout auf einen Stand ab dem Merge von BUG-0478, in einer fertigen
+  Session: „Kopieren“ unter einer Antwort einmal genau auf das Wort tippen und einmal deutlich
+  darunter. Beide Male muss „Kopiert“ stehen und der Text lässt sich in einer anderen App
+  einfügen. Einen Absatz markieren: Der Flash „In die Zwischenablage kopiert“ muss kommen.
+  Steht „nicht erlaubt“, Gerät und Browser notieren — dann lehnt die Clipboard-API dort auf
+  einem Weg ab, den die Emulation nicht zeigt. Beleg: Datum, Gerät, Browser, Urteil je Schritt.
+
+- [ ] **T000.76 — P126 Befehle aus dem Chat am Handy.**
+  (Herkunft: [EPIC-P126](EPIC-P126-befehle-aus-dem-chat.md) AC-P126-9)
+  Am Handy `! pwd` tippen und senden: Autokorrektur und Tastatur lassen `!` und Leerzeichen in
+  Ruhe, die Karte zeigt den Arbeitsordner der Session. `! sleep 60` senden und „Stoppen“. An
+  einem Shell-Code-Block „Übernehmen“: Das Feld ist gefüllt, nichts läuft vor dem Senden.
+  Beleg: Datum, Gerät, Urteil.
+
+### Übernommen aus EPIC-P97 (2026-12-27)
+
+- [ ] **T000.77 — P97 Freigabe am Handy für `sudo` außerhalb der Liste.**
+  (Herkunft: [EPIC-P97](EPIC-P97-zugaenge-nutzbar-nicht-lesbar.md) T97.11, AC-P97-9)
+  Einen `sudo`-Befehl außerhalb der Freigabeliste auslösen: Die Freigabe kommt
+  am Handy und wird dort erteilt bzw. abgelehnt; ein Agent unter dem
+  Nutzerkonto kann sie nicht selbst bedienen (Hub-Freigaben genügen dafür
+  nicht, ADR-0139). Beleg: Datum, Gerät, Urteil je Schritt.
+
+### Übernommen aus EPIC-P111 (2026-12-27)
+
+- [ ] **T000.78 — P111 Erster Echtlauf mit Kai.**
+  (Herkunft: [EPIC-P111](EPIC-P111-swarm-teams-ueber-privates-vpn.md) T111.13)
+  Team anlegen, Kai tritt bei, gemeinsame Session (sobald T83.14 da ist),
+  Entzug, Neuanlage. Protokoll unter `docs/` ohne Hostdaten. Beleg: Datum,
+  Urteil je Schritt.
+
+### Übernommen aus EPIC-P118 (2026-12-27)
+
+- [ ] **T000.79 — P118 Lokale Modelle am Handy.**
+  (Herkunft: [EPIC-P118](EPIC-P118-lokale-modelle-zustand.md) T118.9, AC-P118-1/3/7)
+  Karte „Lokale Modelle“ und Zeichen am gewählten Modell auf dem Handy
+  prüfen: Zeitstempel ohne Netz, Zeichen folgt dem gewählten Modell.
+  Beleg: Datum, Gerät, Urteil.
+
+### Übernommen aus EPIC-P127 (2026-12-27)
+
+- [ ] **T000.80 — P127 Modellwechsel am Gerät.**
+  (Herkunft: [EPIC-P127](EPIC-P127-modellwechsel-jede-kombination.md) T127.5, AC-P127-4/5)
+  Die Kombinationen aus T127.5 am Gerät nachspielen: Wechsel mit Beleg, und
+  bei nicht wechselbaren Adaptern nennt die PWA den Grund. Beleg: Datum,
+  Gerät, Urteil je Zelle.

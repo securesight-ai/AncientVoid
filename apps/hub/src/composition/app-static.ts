@@ -7,6 +7,8 @@ import fastifyStatic from "@fastify/static";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 
+const HASHED_ASSET = /[\\/]assets[\\/][^\\/]+-[A-Za-z0-9_-]{8}\.(?:js|css|woff2?|ttf)$/;
+
 export async function registerStatic(app: FastifyInstance, deps: LiveDeps): Promise<void> {
   if (deps.pwaDir) {
     const resolvedPwaDir = resolve(deps.pwaDir);
@@ -14,7 +16,13 @@ export async function registerStatic(app: FastifyInstance, deps: LiveDeps): Prom
       await app.register(fastifyStatic, {
         root: resolvedPwaDir,
         prefix: "/",
-        decorateReply: true});
+        decorateReply: true,
+        setHeaders: (res, path) => {
+          // Vite schreibt den Inhalts-Hash in den Namen: diese Datei ändert sich nie. Alles
+          // andere (index.html, sw.js, Manifest) bleibt bei „jedes Mal nachfragen“.
+          if (HASHED_ASSET.test(path)) res.header("cache-control", "public, max-age=31536000, immutable");
+        },
+      });
       app.setNotFoundHandler(async (req, reply) => {
         if (req.url.startsWith("/api/")) {
           return reply.code(404).send({ error: "not found" });

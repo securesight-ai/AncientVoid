@@ -264,9 +264,9 @@ test.describe("Eigene Fenster (EPIC-P34)", () => {
     const popup = await popupP;
     await expect(popup.locator(".session-topbar")).toBeVisible();
     await context.setOffline(true);
-    await expect(popup.locator(".popout-offline")).toBeVisible();
+    await expect(popup.getByTestId("badge-refresh")).toContainText("Getrennt");
     await context.setOffline(false);
-    await expect(popup.locator(".popout-offline")).toHaveCount(0);
+    await expect(popup.getByTestId("badge-refresh")).toHaveCount(0);
     await popup.close();
   });
 });

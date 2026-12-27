@@ -10,11 +10,11 @@
  * Features (features/<f>/infrastructure/api.ts).
  */
 import type { RewriteEngine, SkippedEngine } from "@ancientvoid/contracts";
-import type { SideStatus, SessionActivity, SessionRecord as SessionContract } from "@ancientvoid/contracts";
+import type { PullRequestState, SessionActivity, SessionRecord as SessionContract, SessionStand, SideStatus, WorkState } from "@ancientvoid/contracts";
 import { errorText } from "../shared/i18n/index.ts";
 import { clientId } from "../shared/session/device.ts";
 import { remoteHost } from "../shared/session/host.ts";
-import { api } from "../shared/session/http.ts";
+import { api, appHttp } from "../shared/session/http.ts";
 import { fetchHeld } from "../shared/session/secret-hold.ts";
 import { getToken } from "../shared/session/token.ts";
 
@@ -29,6 +29,10 @@ export interface SessionRecord extends Pick<SessionContract, "originIntent" | "f
   openActivities?: SessionActivity[];
   /** EPIC-P100 / ADR-0157: Nebenstatus (abgeleitet, fehlt auf älteren Hubs). */
   sideStatus?: SideStatus;
+  /** EPIC-P123 / ADR-0165: vom Hub abgeleitetes Etikett und seine Fakten (fehlt auf älteren Hubs). Die PWA zeigt sie, sie rät nichts. */
+  stand?: SessionStand;
+  workState?: WorkState;
+  pullRequest?: PullRequestState;
   createdAt: string;
   model: string | null;
   /** ADR-0033: the permission mode the session runs in; absent on older hubs. */
@@ -247,20 +251,20 @@ interface PushState {
 
 function createAppApi(P: (path: string) => string) {
   return {
-    sessions: () => api<SessionRecord[]>(P("/api/sessions")),
+    sessions: (init?: RequestInit) => appHttp.stamped<SessionRecord[]>(P("/api/sessions"), init),
     session: (id: string) => api<SessionRecord>(P(`/api/sessions/${id}`)),
     /** ADR-0017: Flotten-Sicht; ein älterer Hub ohne /api/fleet wirft, die Aufrufer fangen. */
-    fleet: () => api<{ self: string; hosts: FleetHost[]; sessions: SessionRecord[] }>(P("/api/fleet")),
+    fleet: (init?: RequestInit) => appHttp.stamped<{ self: string; hosts: FleetHost[]; sessions: SessionRecord[] }>(P("/api/fleet"), init),
     /** EPIC-P6: lernt die eigene Host-Id, bevor eine Session öffnet. */
     fleetHello: () => api<{ hostId: string; protocolVersion: number }>(P("/api/fleet/hello")),
-    adapters: () => api<AdapterInfo[]>(P("/api/adapters")),
+    adapters: (init?: RequestInit) => api<AdapterInfo[]>(P("/api/adapters"), init),
     /** ADR-0018: null when the adapter has no catalog (free text then);
      * defaultModel is the registration's configured model. */
     adapterModels: (id: string) => api<{ models: ModelOption[] | null; defaultModel: string | null; customIds?: string[]; catalogError?: string }>(P(`/api/adapters/${encodeURIComponent(id)}/models`)),
-    adapterUsage: (id: string) => api<AdapterUsage>(P(`/api/adapters/${id}/usage`)),
+    adapterUsage: (id: string, init?: RequestInit) => api<AdapterUsage>(P(`/api/adapters/${id}/usage`), init),
     /** The approval queue as the shell counts it; decisions macht das Approvals-Feature. */
-    approvals: (status?: ApprovalStatus) =>
-      api<ApprovalRequest[]>(P(`/api/approvals${status ? `?status=${status}` : ""}`)),
+    approvals: (status?: ApprovalStatus, init?: RequestInit) =>
+      api<ApprovalRequest[]>(P(`/api/approvals${status ? `?status=${status}` : ""}`), init),
     /** T1.5-8: one prompt-enhance call — für das Übergabe-Modal der Session (Übergabetext verbessern). */
     enhancePrompt: (adapter: string, project: string, text: string) =>
       api<EnhanceResult>(P("/api/prompt-enhance"), { method: "POST", body: JSON.stringify({ adapter, project, text }) }),
@@ -299,12 +303,17 @@ export type AppApi = ReturnType<typeof createAppApi>;
 /** This hub. */
 export const hubApi: AppApi = createAppApi((path) => path);
 
+const hostClients = new Map<string, AppApi>();
+
 /**
  * EPIC-P6: the same calls for one host of the fleet — through this hub's
  * /api/hosts/<hostId>/… route (answered locally for its own id).
+ * Je Host immer derselbe Client: Effekte hängen daran, ein neuer lüde die Übergabe neu und überschriebe den Text.
  */
 export function hostApi(hostId: string | null | undefined): AppApi {
   const remote = remoteHost(hostId);
   if (!remote) return hubApi;
-  return createAppApi((path) => (path.startsWith("/api/") ? `/api/hosts/${encodeURIComponent(remote)}/${path.slice(5)}` : path));
+  let client = hostClients.get(remote);
+  if (!client) hostClients.set(remote, (client = createAppApi((path) => (path.startsWith("/api/") ? `/api/hosts/${encodeURIComponent(remote)}/${path.slice(5)}` : path))));
+  return client;
 }

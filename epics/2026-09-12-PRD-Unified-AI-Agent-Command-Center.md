@@ -248,6 +248,8 @@ Ein local-first, vendor-neutrales Command Center, in dem Jan vom Handy aus alle 
    - write-vorschlag (Agent startet): bestätigungspflichtig
    - destruktiv (force-push, delete, deploy): biometrisch, Begründungsfeld, ins Audit-Log
 3. **Befehls-Allowlist:** Der Hub führt nie freie Shell vom Handy aus — nur registrierte Adapter-Operationen mit Argument-Schema.
+   Ein Fall seit [ADR-0168](../docs/adr/0168-befehle-aus-dem-chat.md) (EPIC-P126): ein Befehl, den ein Mensch im Chat tippt
+   und sendet (`! …`), läuft über eine eigene Route, die nur ein Mensch erreicht. Was ein Agent vorschlägt, führt nie etwas von selbst aus.
 4. **Audit:** Jede Handy-Aktion landet im Session-JSONL (wer-wann-was), Brain-kompatibel.
 5. **Prompt-Injection-Grenze:** Agenten-Output ist für die PWA **Daten**, niemals Instruktion. Kein „der Agent sagt dem Handy, es soll Knöpfe drücken".
 6. **Kosten-Governance:** BudgetState pro Session/Tag; Überschreitung parkt die Session — nicht still weiterlaufen lassen.

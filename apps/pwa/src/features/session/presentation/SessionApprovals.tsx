@@ -10,10 +10,10 @@ import { useSessionFrame } from "../application/frame-context.ts";
  * question it asks, a prompt behind the hub gate — right above the input,
  * decided without leaving the session.
  */
-export function SessionApprovals({ sessionId, api }: { sessionId: string; api: SessionAwareApi }) {
+export function SessionApprovals({ sessionId, api, changeSeq, live }: { sessionId: string; api: SessionAwareApi; changeSeq: number; live: boolean }) {
   const sessionFrame = useSessionFrame();
   const ApprovalCard = sessionFrame.approvals.ApprovalCard;
-  const { items, reload } = usePendingApprovals(api, sessionId);
+  const { items, reload } = usePendingApprovals(api, sessionId, changeSeq, live);
   if (items.length === 0) return null;
   return (
     <div class="session-approvals">

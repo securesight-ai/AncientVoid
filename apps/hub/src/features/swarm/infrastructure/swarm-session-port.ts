@@ -1,3 +1,4 @@
+import { assistantMessages } from "@ancientvoid/contracts";
 import type { SwarmSessionPort } from "../application/coordinator.ts";
 import type { SwarmSessionsPort } from "../application/ports.ts";
 import { assistantText, blobHashFromRef, unpackAssistantBlob } from "../domain/assistant-text.ts";
@@ -33,7 +34,8 @@ export function createSwarmSessionPort(deps: { sessions: SwarmSessionsPort }): S
     async lastAssistant(sessionId) {
       if (!deps.sessions.get(sessionId)) return null;
       const events = await deps.sessions.tail(sessionId, 0, 10_000);
-      const lastEvent = events.findLast((e) => e.type === "assistant");
+      // BUG-0471: die letzte Antwort ist eine Nachricht aus ihren Abschnitten.
+      const lastEvent = assistantMessages(events).findLast((e) => e.type === "assistant");
       if (!lastEvent) return null;
       const raw = (lastEvent.payload as { text?: unknown }).text;
       // Payload > 4 KiB lagert der EventStore als Blob aus (payload = Vorschau);

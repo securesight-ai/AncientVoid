@@ -33,6 +33,18 @@
   color: var(--fg);
 }
 
+/* Live-Zeile ohne Arbeit („Denkt …“): sieht aus wie eine Arbeit, ist aber kein Knopf. */
+.turn-activity,
+.turn-activity:hover {
+  color: var(--fg-dim);
+  cursor: default;
+}
+
+/* Rückfrage des Agenten im Überblick — auffällig, nie gefaltet. */
+.event.agent-question {
+  border-color: color-mix(in srgb, var(--warn) 45%, transparent);
+}
+
 .turn-summary-text {
   min-width: 0;
   overflow: hidden;

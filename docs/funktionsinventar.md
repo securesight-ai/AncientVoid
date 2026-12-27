@@ -2,11 +2,34 @@
 
 **Art:** referenz
 
-**Prüfung 2026-12-15:** Drift-Review (103 von 100 Commits in `apps/pwa/src/`). Die Commits seit der letzten
-Berührung sind der Strukturumbau aus EPIC-P112 ohne Funktionsänderung; der Inventar-Spec
-(`funktionsinventar.spec.ts`) läuft unverändert grün in der CI, es entfällt und entsteht keine Funktion.
+**Prüfung 2026-12-27:** BUG-0479 und BUG-0480 (Main-Sync im Hub). Geändert: G75 — Einmischen
+läuft auch auf wartenden Sessions mit fortbestehendem Worker, und ungesicherte Dateien, die der
+Merge nicht berührt, halten ihn nicht mehr auf. Keine Funktion entfällt oder entsteht; der
+Nachweis ohne E2E steht unten unter „Bekannte Lücken“.
 
-**Stand:** 2026-12-03 (P43-Basis, P43.5-Abschluss integriert; S27/S29 nach Nutzerentscheidung vom 21.11.2026 entfallen — „nehmen zu viel Platz weg und lenken ab“; S79 kehrt am selben Tag als Ablage-Sprachnachricht zurück; G79 ergänzt (EPIC-P61 T61.10); G80 ergänzt (EPIC-P75); G81 ergänzt (EPIC-P80); S83/G82 ergänzt (EPIC-P90); S84/S85 ergänzt (Nutzerwunsch 28.11.2026 — Kopf kürzen/ausklappen, Eingabe leeren); S82 um Link-Policy/Visualizer-Registry (EPIC-P85) ergänzt; S88 ergänzt (Nutzerwunsch 2026-12-03 — Dateipfade im Chat klickbar, Antwort klappt nicht ungerendert auf)) · **Zweck:** Leitplanke E10 — beim Umbau der Oberfläche
+**Prüfung 2026-12-26:** EPIC-P126 (Befehle aus dem Chat). Neu: S100 und S101.
+
+**Prüfung 2026-12-25:** EPIC-P125 (Apps aus dem Starter). Neu: G92 und G93. Die Zeilen G88–G91
+bleiben unverändert.
+
+**Prüfung 2026-12-23:** Drift-Review (105 von 100 Commits in `apps/pwa/src/`). Seit der letzten
+Berührung zwei Nutzerbefunde: BUG-0443 (Bilder in Chat-Antworten werden als Bild gezeigt statt
+als Text und Dateilink) und BUG-0444 (der Falt-Balken über dem Composer heißt auf Berührung
+44 px hoch und trägt seinen Namen — vorher nur `▴` zwischen 👁 und ✕). Zeile S30 ist darauf
+angepasst; der Inventar-Spec läuft unverändert, es entfällt und entsteht keine Funktion. Die
+Bild-Darstellung selbst ist durch `apps/pwa/test/shared/markdown.test.ts` (Unit) belegt und
+steht bewusst nicht als `inventar`-Zeile hier — dieser Nachweis nimmt nur E2E-Specs an (siehe
+„Bekannte Lücken“).
+
+**Prüfung 2026-12-23:** Drift-Review (101 von 100 Commits in `apps/pwa/src/`, gezählt auf dem Merge-Stand von
+#1711). Seit der letzten Berührung: der Umbau aus EPIC-P112 (T112.145–T112.147: Port-Typen und Hooks, ohne
+Funktionsänderung), „Mehr“ ohne Sessions-Knopf (Nutzerentscheid 21.12.2026; keine Zeile betroffen), Kosten statt
+Kontingent in der Statuszeile, EPIC-P122 (Auswahlen über dem Eingabefeld), BUG-0443 (Bild im Chat) und
+EPIC-P115 T115.2–T115.4 (Apps). Neu: G88–G90 und S93. Geändert: S20 und S88; T115.7 ergänzt G88 (Klartext nur zu diesem
+Rechner). Zwei Nachweise ohne E2E stehen
+unten unter „Bekannte Lücken“.
+
+**Stand:** 2026-12-27 (G75 angepasst; S99 ergänzt; P43-Basis, P43.5-Abschluss integriert; S27/S29 nach Nutzerentscheidung vom 21.11.2026 entfallen — „nehmen zu viel Platz weg und lenken ab“; S79 kehrt am selben Tag als Ablage-Sprachnachricht zurück; G79 ergänzt (EPIC-P61 T61.10); G80 ergänzt (EPIC-P75); G81 ergänzt (EPIC-P80); S83/G82 ergänzt (EPIC-P90); S84/S85 ergänzt (Nutzerwunsch 28.11.2026 — Kopf kürzen/ausklappen, Eingabe leeren); S82 um Link-Policy/Visualizer-Registry (EPIC-P85) ergänzt; S88 ergänzt (Nutzerwunsch 2026-12-03 — Dateipfade im Chat klickbar, Antwort klappt nicht ungerendert auf); G88–G90 ergänzt (EPIC-P115 T115.2–T115.4); S93 ergänzt (EPIC-P122); S20 um die Kostenanzeige, S88 um Bilder im Chat (BUG-0443) ergänzt; G88 um Obsidian ergänzt, G91 neu (EPIC-P115 T115.5); S71 und S92 um Herkunft, Name, Laufzeit und Ende ergänzt (EPIC-P123 T123.7); S94–S96 ergänzt (EPIC-P123 T123.5)) · **Zweck:** Leitplanke E10 — beim Umbau der Oberfläche
 geht keine Funktion verloren. · **Gate:** [`e2e/specs/funktionsinventar.spec.ts`](../e2e/specs/funktionsinventar.spec.ts)
 
 Jede Zeile ist eine Funktion, die ein Mensch in der PWA erreichen kann. Die letzte Spalte
@@ -19,6 +42,14 @@ nennt den Nachweis:
   zweites Gerät …) und ist in diesem bestehenden Spec belegt. Der Inventar-Spec prüft, dass
   die Datei existiert. Mehrere Specs als Nachweis einer Funktion: `spec:a.spec.ts, b.spec.ts`
   (jede muss existieren).
+
+**Beta** in der Funktionsspalte (Nutzerauftrag 23.12.2026): Die Funktion ist unfertig — gebaut und
+testet, aber nicht abgenommen oder mit bekanntem Schwachpunkt. Sie trägt in der PWA an ihrem Einstieg ein
+sichtbares Schild mit Grund ([beta-kennzeichnung.spec.ts](../e2e/specs/beta-kennzeichnung.spec.ts)); niemand
+soll mit gesichertem Ergebnis rechnen. Betroffen: G51 und G67 (Swarm — in der Messreihe vom 23.12.2026
+war dasselbe Modell allein zuverlässiger und sparsamer,
+[EPIC-P117](../epics/EPIC-P117-multi-modell-sessions.md) T117.17), S49 (Einmalwahl), S89 und S90
+(EPIC-P117: Menschenabnahme offen, BUG-0445 und BUG-0446).
 
 **Regeln.** Ein Umbau ändert Weg, Zeile und Spec-Eintrag im selben Commit. Eine Zeile entfällt
 nur mit dokumentierter Nutzerentscheidung (Datum, Wortlaut in der Zeile). Obergrenze für
@@ -87,7 +118,7 @@ Werkzeugseiten füllen die Detailspalte.
 | G48 | Factory-Lauf | Neue Session → Loop „Factory“ | — | spec:factory.spec.ts |
 | G49 | Gefundene Session übernehmen oder beobachten | Entdeckt | — | spec:discovery.spec.ts |
 | G50 | Video analysieren und in Session verwenden | Analyse (bis #775: Medien) | — | spec:media.spec.ts |
-| G51 | Swarms anlegen und verfolgen | Swarms | — | spec:swarm.spec.ts |
+| G51 | **Beta:** Swarms anlegen und verfolgen | Swarms | — | spec:swarm.spec.ts |
 | G52 | Notiz anlegen, lesen, bearbeiten | Notizen | — | spec:vault.spec.ts |
 | G53 | Automation anlegen, pausieren, jetzt senden | Automationen | — | spec:automations.spec.ts |
 | G54 | Flotte: Sessions anderer Hosts | Start bzw. Hosts | — | spec:fleet.spec.ts |
@@ -103,7 +134,7 @@ Werkzeugseiten füllen die Detailspalte.
 | G64 | Schnellsuche: Springen zu Sessions, Projekten, Dateien, Werkzeugen, Befehlen | Strg+K bzw. Dock „Suchen“ → Treffer. **Bewusste Grenze (P51 T51.11):** tiefe Sprungziele unterhalb der Werkzeug-/Session-Ebene (z. B. einzelne Notizen, Graph/Galaxie einer Session, Host-Detail) sind absichtlich nicht eigene Schnellsuche-Treffer — sie liegen einen Sprung + einen Tap entfernt (Werkzeug/Session → Tab), eine zweite Navigationsschicht wäre Doppelstruktur; Vault-Suche bleibt minimal (ADR-0063) | T43.6 + P51 T51.11 | spec:schnellsuche.spec.ts |
 | G65 | Nyx: Gesamtzustand in der Kopfzeile; Blatt mit allen wartenden Freigaben und Fragen (Vorauswahl, Ja/Nein mit einem Tipp, Begründung/Passkey → Session); am PC auch als eigenes Fenster | Kopfzeile → Nyx | T43.8 | spec:nyx-blatt.spec.ts |
 | G66 | Echtes Live-Streaming: Teiltexte erscheinen im Chat, bevor der Block eintrifft — die Antwort als „antwortet“-Blase, das Denken als Denk-Notiz wie jede andere (BUG-0195); der Block rückt beim Eintreffen ein (kein Nacherzählen fertiger Bloecke) | Sitzung → Chat | BUG-0178, ADR-0083, BUG-0195 | spec:live-streaming.spec.ts |
-| G67 | Swarm-Detail: Karten je Worker-Task (Adapter/Modell, Versuch, Fortschritt, Session-Link, Ergebnis-Vorschau), Rückfragen als Karten mit Stopp, Offline-Stand mit Zeitstempel | Swarms → Swarm | P60/P83 | spec:swarm.spec.ts |
+| G67 | **Beta:** Swarm-Detail: Karten je Worker-Task (Adapter/Modell, Versuch, Fortschritt, Session-Link, Ergebnis-Vorschau), Rückfragen als Karten mit Stopp, Offline-Stand mit Zeitstempel | Swarms → Swarm | P60/P83 | spec:swarm.spec.ts |
 | G68 | Quellenchips: Code-Befund, Review-Notiz, Browser-Element, CI-Befund als sichtbare Quelle im Composer — Vorschau zeigt den `<quellen>`-Block, der beim bewussten Absenden mitgeht (kein Auto-Send, K5-gekappt) | Befund „In den Composer“ → Composer der Session | P43.5 T43.5-1 | spec:quellenchips.spec.ts |
 | G69 | Quellen und eigene Statusnotizen in der Schnellsuche; Tastatur-/Touch-Sprung bewahrt Entwurf und Verbindung | Suchen → Quelle/Statusnotiz | P43.5 T43.5-2 | spec:quellenchips.spec.ts |
 | G70 | Versionierte lokale Darstellungs-Presets: Dichte, Chatbreite, getrennte Codegröße, Kontrastprüfung, Rasterbild, Import/Export/Reset | Einstellungen → Darstellungs- und Layout-Presets | P43.5 T43.5-3 | spec:appearance-presets.spec.ts |
@@ -111,7 +142,7 @@ Werkzeugseiten füllen die Detailspalte.
 | G72 | Metrik-Seite: Auslastung des lokalen KI-Servers — jede Zahl mit Quelle und Alter, „nicht gemeldet“ ≠ 0, Offline behält letzte Daten | Dock „Mehr“ → „Metrik“ | P59 | spec:ki-server-metriken.spec.ts |
 | G73 | Terminal: Shell auf Allowlist-Zielen (SSH-Alias oder Hub-Host), herdr aus PATH als Ziel (TUI im dimensionierten PTY), Live-Resize, Tastenleiste im Termux-Muster (Pfeile, Esc/Tab, Sticky Ctrl/Alt), tastaturfest über der Bildschirmtastatur | Dock „Terminal“; PC: Leiste | ADR-0087, Nutzerentscheid 21.12.2026 | spec:terminal.spec.ts |
 | G74 | Töne: Master, Kategorien an/aus, Variante und Lautstärke mit Vorschau, Panel-Knopf stumm/laut | Einstellungen → Töne | EPIC-P65 | spec:sounds.spec.ts |
-| G75 | Main-Sync: neue Sessions starten auf origin/Hauptbranch (Fetch mit hartem Timeout, Fallback + sichtbares Event); laufende Prüfung je Projekt mit Modi melden/fragen/automatisch; Session-Hinweis „N hinter main“ mit Prüfen/Einmischen im ⋯-Menü; Benachrichtigung mit Aktionsknopf | Einstellungen → Main-Synchronisation · Session ⋯-Menü · `hubctl main-sync` | EPIC-P67 / ADR-0088 | spec:main-sync-session.spec.ts |
+| G75 | Main-Sync: neue Sessions starten auf origin/Hauptbranch (Fetch mit hartem Timeout, Fallback + sichtbares Event); laufende Prüfung je Projekt mit Modi melden/fragen/automatisch; Session-Hinweis „N hinter main“ mit Prüfen/Einmischen im ⋯-Menü (Einmischen auch auf wartenden Sessions mit fortbestehendem Worker; was der Merge nicht berührt, bleibt ungesichert liegen); Benachrichtigung mit Aktionsknopf | Einstellungen → Main-Synchronisation · Session ⋯-Menü · `hubctl main-sync` | EPIC-P67 / ADR-0088 · BUG-0479 · BUG-0480 | spec:main-sync-session.spec.ts |
 | G76 | Release-Notes: pro PR Was (Commits, Dateien, ±Zeilen) und Warum (PR-Beschreibung) aus dem lokalen Git-Verlauf; Subjects ohne Notation bleiben roh sichtbar | Dock „Mehr“ → „Release-Notes“; PC: Leiste | — | spec:release-notes.spec.ts |
 | G77 | Wissensquellen: MCP-Wissensserver (z. B. Librarian) anbinden — Adresse, Anmeldung Bearer/eigener Header/keine, Token write-only; Prüfen mit sichtbarem Status je Quelle; durchsuchen und Treffer lesen (fremder Text, keine Anweisung) | Einstellungen → Wissensquellen | EPIC-P74 / ADR-0096 | spec:knowledge-sources.spec.ts |
 | G78 | Token-Tempo der Inferenz-Engines: Decode/Vorbehandlung/Zeit-bis-1.-Token, Verteilungen nur bei Engines mit Einzel-Requests, Gegenwert-Engines erklären sich, Ausfall bleibt sichtbar | Statistik → Inferenz | EPIC-P79 / ADR-0125 | spec:inference-tempo.spec.ts |
@@ -119,11 +150,17 @@ Werkzeugseiten füllen die Detailspalte.
 | G80 | Sprachausgabe: Assistant-Antworten und offene Fragen per Knopf vorlesen (Hub-Proxy zum lokalen TTS-Dienst, Sprache/Tempo/Timeout in den Einstellungen, Hörprobe, sichtbare Kürzung am Text-Cap, ohne Dienst aus mit Grund) | Session → Vorlesen-Knopf · Einstellungen → Sprachausgabe | EPIC-P75 / ADR-0097 | spec:tts.spec.ts |
 | G81 | Pentest-Seite: Backend-Status sichtbar; gelistetes Ziel mit Profil und Werkzeug scannen; Funde und Rohoutput aus der Antwort; Verlauf aus dem Hub-Journal; Ziel außerhalb der Allowliste bricht sichtbar ab; ohne Backend erklärt die Seite die Lage | Dock „Mehr“ → „Pentest“ | EPIC-P80 / ADR-0118 | spec:pentest-seite.spec.ts |
 | G82 | Evaluation je Repo: Serien nach Repository getrennt; A/B-Vergleich (Kontext-, Skill-, Hook-, Guardrail-, Regeländerung) mit Befund je Aufgabe (verbessert/verschlechtert/kein Mehrwert/Evidenz fehlt), Prüfwerten beider Arme, Laufbeleg-Links und konkretem nächsten Prüfschritt; registrierte Messprotokolle starten direkt von der Seite, Laufzustand und Abbrüche bleiben sichtbar; ein Repo ohne Korpus nennt den fehlenden Vorbereitungsschritt | Statistik → Evaluation: Repository wählen, ggf. „Vergleich starten“ | EPIC-P90 / ADR-0126 (Nachtrag P90) | spec:evaluation.spec.ts |
-| G83 | Optionale Zugangskarte im lokalen Chat mit Gerätezertifikat. Zugänge: Pfad der Zugangsdatei mit Kopieren, hinterlegte Namen, Dateiprobleme, offene Hinweise, Funde der Rechner-Überwachung mit Rechte-/Passphrase-Warnung, „Jetzt prüfen“; Grenze der Stufe sichtbar; mit Vermittler dessen Pfade, Regeln mit Bereitschaft, noch nicht umgezogene Namen, Ausfall und docker-Warnung; nie ein Wert. Eingaben mit Geheimnis werden angehalten („Trotzdem senden“) | Einstellungen → „Zugänge“; Meldung in der Glocke führt dorthin | EPIC-P97 / ADR-0137, ADR-0139 | spec:zugaenge-hinweis.spec.ts |
+| G83 | Zugänge: Pfad der Zugangsdatei mit Kopieren, hinterlegte Namen, Dateiprobleme, offene Hinweise, Funde der Rechner-Überwachung mit Rechte-/Passphrase-Warnung, „Jetzt prüfen“; Grenze der Stufe sichtbar; mit Vermittler dessen Pfade, Regeln mit Bereitschaft, noch nicht umgezogene Namen, Ausfall und docker-Warnung; nie ein Wert. Zugang anlegen: „Formular öffnen“ ohne Vorschlag — nur, wenn die Eingabe-Origin antwortet; sonst steht ihr Zustand da (nicht eingerichtet, mit dem Einrichtungsbefehl; oder eingerichtet und still, mit dem, was zu prüfen ist) und der Weg über den Editor; offene und kürzlich entschiedene Vorschläge mit „Anzeigen“. Eingaben mit Geheimnis werden angehalten („Trotzdem senden“) | Einstellungen → „Zugänge“; Meldung in der Glocke führt dorthin | EPIC-P97 / ADR-0137, ADR-0139; EPIC-P124 / ADR-0166 | spec:zugaenge-hinweis.spec.ts, zugaenge-editor-hinweis.spec.ts |
 | G84 | Dark Fabric: Projektliste mit Phase/Topologie/Blockern; Detail mit DAG, Budget (Laufzeit/Reserve), Evidence-Zählern, Capture/Sync-Status; Soft-Stop, Resume und Cancel mit Bestätigung; LoopPanel der Session unverändert | Dock „Mehr“ → „Fabric“; PC: Leiste | EPIC-P96 / ADR-0143, Nutzerentscheid 21.12.2026 | spec:fabric.spec.ts |
 | G85 | Analyse: Fähigkeits-Chips der Medien-Analyse (Transkript, Zusammenfassung …) — seit #775 eine eigene Seite neben dem Medien-Hub, der die Registry-Reiter führt | Dock „Mehr“ → „Analyse“; PC: Leiste | EPIC-P104 / ADR-0147 | inventar |
 | G86 | Sitzungsregeln: Wortlaut und Schalter des Betreibers lesen; Fortschrittsdatei je Projekt führen (Dateiname, ein/aus; ein ungültiger Name bleibt im Gerät) | Einstellungen → Sitzungsregeln | EPIC-P114 / ADR-0153 | spec:session-rules-settings.spec.ts |
 | G87 | Skill-Vorschlag je Projekt: wiederkehrende Befehlsfolge mit Häufigkeit und Sessions in der Projektkarte; Ansehen, Anlegen (öffnet Neue Session mit vorbereitetem Auftrag, schreibt keine Datei), Nicht mehr vorschlagen; höchstens eine neue Karte je Projekt und Tag | Übersicht → Projekte → Karte im Projekt | EPIC-P114 | spec:skill-suggestions.spec.ts |
+| G88 | Einstellungen: Apps — Eintrag anlegen (Weblink, eingebettetes Excalidraw oder Obsidian), ändern, ordnen, ausblenden, entfernen; die Liste gilt für diesen Browser, beschädigte Einträge werden gemeldet; Einbetten nur für beim Bau freigegebene Ursprünge (HTTPS, oder Klartext zu `127.0.0.1`, `localhost`, `[::1]`), nie in den Hub; ist die App gerade offen, fragen Entfernen und Zielwechsel nach | Dock „Mehr“ → „Einstellungen“ → „Apps“; PC: Leiste | EPIC-P115 T115.2, T115.4, T115.5, T115.7 | spec:apps-settings.spec.ts, apps-window.spec.ts, apps-obsidian.spec.ts |
+| G89 | Apps öffnen: Bereich „Apps“ im Menü aus der Geräteliste (am PC in der Leiste, am Handy im Blatt „Mehr“; ohne sichtbare Apps gibt es ihn nicht); Seite `#/apps/<uuid>` trägt Eingebettete im Rahmen (die Seite erfährt die Adresse von AncientVoid nicht), Weblinks öffnen erst nach dem Klick; verweigert die Seite den Rahmen oder ist das Ziel nicht freigegeben, lädt nichts und „Extern öffnen“ ist sofort da; ein Ziel in der Adresse öffnet keine Seite | Dock „Mehr“ → „Apps“ → Eintrag; PC: Leiste „Apps“ | EPIC-P115 T115.3 | spec:apps-embed.spec.ts |
+| G90 | Eingebettete App im eigenen Fenster (nur PC): die Quelle — Karte oder Seite — bleibt und fragt; „Hier weiter, Fenster schließen“ liest den Stand neu ein, „Im Fenster weiter, diese Ansicht schließen“ gibt die Quelle frei; ein zweiter Klick holt das offene Fenster nach vorn, ein blockiertes Fenster wird gemeldet; am Handy ist jede App-Seite ihr eigenes Fenster mit Namen im Wechsler, der Knopf öffnet die App in einem neuen Tab | Kopf der App-Seite → „In eigenes Fenster öffnen“ | EPIC-P115 T115.4 | spec:apps-window.spec.ts |
+| G91 | Notiz in Obsidian öffnen: ein Obsidian-Eintrag mit Zuordnung zu einem Notizen-Ordner gibt jeder Notiz dieses Ordners den Link „In Obsidian öffnen“; der Menüeintrag öffnet nur den Vault. Die Zuordnung gilt für dieses Gerät — ohne sie bleibt es bei der Notiz, und es startet nichts an einem anderen Gerät | Notizen → Notiz → „In Obsidian öffnen“; Dock „Mehr“ → „Apps“ → Obsidian-Eintrag | EPIC-P115 T115.5 | spec:apps-obsidian.spec.ts |
+| G92 | Apps aus dem Starter übernehmen: „Vom Starter übernehmen“ führt die Einträge, die der Starter am Rechner des Hubs kennt (Web-App, Programm, Terminal; alphabetisch, ausgeblendete fehlen), mit Suche und ihrem Symbol aus dem Starter; mehrere auf einmal, eine Kennung nur einmal, schon übernommene bleiben; ohne Starter am Rechner des Hubs sagt der Dialog es und bietet nichts an | Einstellungen → „Apps“ → „Vom Starter übernehmen“ | EPIC-P125 / ADR-0167 | spec:apps-starter.spec.ts |
+| G93 | Starter-Eintrag öffnen: ein Tipp unter „Apps“ startet die App am Rechner des Hubs mit dem Aufruf des Starters — einmal je Besuch; die Seite sagt es, nennt bei Scheitern den Grund und bietet „Erneut öffnen“; fehlt der Eintrag im Starter, „Eintrag entfernen“. Das Symbol ist das aus dem Starter, vom Hub als Datei geliefert; ohne bleibt das der Liste. Nur der Mensch: ein Agenten-Token liest und startet nicht (403) | Dock „Mehr“ → „Apps“; PC: Leiste „Apps“; Seite `#/apps/<uuid>` | EPIC-P125 / ADR-0167 | spec:apps-starter.spec.ts |
 
 ## Session
 
@@ -136,7 +173,7 @@ Zusätzliche Chat-Regressionen (angehefteter Auftrag, große Denktexte und Werkz
 | ID | Funktion | Weg heute | Ziel | Nachweis |
 |---|---|---|---|---|
 | S01 | Chat mit angepinntem letztem Auftrag (Klick springt zur Nachricht), aufklappbaren Denktexten und Werkzeugschritten | Reiter „Chat“ | T43.4 / K2, K7, K10 | inventar |
-| S02 | Verlauf mit Filter Überwachen/Debuggen | Chat → Auge → „Debuggen“ (am PC zusätzlich „Steuerung einblenden“) | T43.4 | inventar |
+| S02 | Verlauf mit Filter Überwachen/Debuggen | Chat → „Alles“ → „Debuggen“ (am PC zusätzlich „Steuerung einblenden“) | T43.4 | inventar |
 | S03 | Bericht | „Mehr“ → „Bericht“; auch unter dem Diff in „Änderungen“ | T43.5 | inventar |
 | S04 | Diff | Reiter „Änderungen“ (immer sichtbar, mit Zahl der Dateien); ohne Änderungen Satz und „Zum Chat“ — Nutzerentscheid 19.12.2026 (EPIC-P119 T119.1) | T43.5, P119 T119.1 | inventar |
 | S05 | Repo-Graph | „Mehr“ → „Graph“ | T43.4 | inventar |
@@ -152,7 +189,7 @@ Zusätzliche Chat-Regressionen (angehefteter Auftrag, große Denktexte und Werkz
 | S15 | Archivieren/Zurückholen | „⋯“ → „Archivieren“ | — | inventar |
 | S16 | Löschen | „⋯“ → „Löschen“ | — | inventar |
 | S19 | Kopf: Projekt, Adapter, Modell, Host, Zustand, Arbeitsort, Verbindung | immer sichtbar | T43.2/T43.4 | inventar |
-| S20 | Tokens, Kontext, Kontingent, Kontextleiste | Statuszeile unter dem Kopf: „erzeugt“ und „verarbeitet“ stehen getrennt da (ADR-0084, BUG-0184); Restkontingent nach Antippen des Titels, Kontingent und Fenster auch im Bericht | T43.4 | inventar |
+| S20 | Tokens, Kontext, Kontingent, Kontextleiste | Statuszeile unter dem Kopf: „erzeugt“ und „verarbeitet“ stehen getrennt da (ADR-0084, BUG-0184); Restkontingent nach Antippen des Titels, Kontingent und Fenster auch im Bericht; ohne Kontingent die geschätzten Sitzungskosten (`≈ 0,04 $`, Tooltip mit Detail) — nur, wenn der Adapter eine Preisliste hat | T43.4; Kostenanzeige 22.12.2026 | inventar |
 | S21 | Antworten und Senden | Composer | T43.4 | inventar |
 | S22 | Anhang | Composer → Büroklammer | T43.4 | inventar |
 | S23 | Eingabe maximieren | Composer → „⤢“ | T43.4 | inventar |
@@ -160,7 +197,7 @@ Zusätzliche Chat-Regressionen (angehefteter Auftrag, große Denktexte und Werkz
 | S25 | Prompt verbessern; vorhandenen Skill anzeigen/anpassen | Composer antippen → „Verbessern“: Vorschau: lokales Modell zuerst, gepinnte Engine konfigurierbar, Adapter-Fallback mit Grund, optionaler Repo-Scan; Empfehlung → „Anpassen“ → Vorschlag oder Editor → „Datei speichern“ (Konfliktschutz) | T43.4, T68.2–T68.7, P90 | inventar |
 | S26 | Slash-Commands | „/“ im Composer | — | inventar |
 | S28 | Modus und Modell | über dem Composer | T43.4 | inventar |
-| S30 | Steuerung ein- und ausblenden | „▾“/„▴“ | T43.4 | inventar |
+| S30 | Steuerung ein- und ausblenden | „▾“/„▴ Steuerung einblenden“ — der Balken heißt, was er tut, und ist auf Berührung 44 px hoch (BUG-0444) | T43.4 | inventar |
 | S31 | Kopieren je Ereignis | Taste am Ereignis | T43.5 | inventar |
 | S32 | Dateibaum | Reiter „Befehle“ → „Dateibaum“; ohne Session Dock „Dateibaum“ (PC: Leiste „Projektansicht“) | T43.5, Nutzerentscheid 21.12.2026 | inventar |
 | S73 | Epic-Statuspunkte im Dateibaum | EPIC-*.md tragen einen Statuspunkt (grün abgeschlossen · amber Code/Exit offen · blau in Umsetzung · grau offen/gesperrt), Tooltip = Statuszeile der Datei | Nutzerwunsch 14.11.2026 | spec:dateibaum-epic-status.spec.ts |
@@ -180,7 +217,7 @@ Zusätzliche Chat-Regressionen (angehefteter Auftrag, große Denktexte und Werkz
 | S46 | Code durchsuchen, Zeile öffnen, Zeilen-Deeplink | Reiter „Code“ | T43.5 | spec:code.spec.ts |
 | S47 | Review-Notizen an Zeilen und Versand an den Agenten | Reiter „Diff“ | T43.5 | spec:review-feedback.spec.ts |
 | S48 | Anhänge hochladen und senden | Composer | — | spec:attachments.spec.ts |
-| S49 | Modus und Modell wechseln; Modell nur für diese Nachricht (Einmalwahl, EPIC-P117 T117.6) | über dem Composer | — | spec:modus-modell.spec.ts |
+| S49 | Modus und Modell wechseln; **Beta:** Modell nur für diese Nachricht (Einmalwahl, EPIC-P117 T117.6) | über dem Composer | — | spec:modus-modell.spec.ts |
 | S50 | Slash-Command ausführen | Composer | — | spec:slash-commands.spec.ts |
 | S51 | Lokale Spracherkennung; ist die eigene Erkennung nicht erreichbar, meldet der Hub das ehrlich und die App nimmt beim nächsten Drücken die Browser-Erkennung | Composer → Mikrofon | BUG-0214 | spec:stt-ausfall-rueckfall.spec.ts |
 | S52 | „Neu seit deinem letzten Besuch“ | Chat, nach Abwesenheit | — | spec:qol.spec.ts |
@@ -202,7 +239,7 @@ Zusätzliche Chat-Regressionen (angehefteter Auftrag, große Denktexte und Werkz
 | S68 | Chat in Zügen: Arbeit gefaltet, Schritte mit Ein- und Ausgabe | Reiter „Chat“ | T43.4 | spec:chat-zuege.spec.ts |
 | S69 | Antwortfeld einzeilig bis zur Eingabe | Composer | T43.4 | spec:chat-zuege.spec.ts |
 | S70 | Gescheiterte Wiederaufnahme abbrechen oder an andere Session übergeben | Entscheidungsbanner im Session-Chat | — | spec:session-robustheit.spec.ts |
-| S71 | Hintergrundarbeit hält die Session aktiv | Aktivstatus und Hinweis im Session-Chat | — | spec:session-robustheit.spec.ts |
+| S71 | Hintergrundarbeit hält die Session aktiv; ein beendeter Lauf bleibt mit Ergebnis (Erfolg oder Fehler) und Dauer an der Session-Karte, bis ein neuer beginnt; über `hubctl activity` Gemeldetes trägt die Herkunft „Agent“, und der Zugang dazu steht jeder Session in ihrer Arbeitsumgebung | Aktivstatus und Hinweis im Session-Chat; Ergebnis an der Session-Karte | — | spec:session-robustheit.spec.ts |
 | S72 | Laufenden Hub, PWA-Build und Checkout vergleichen | Status → Ausgelieferter Stand | — | spec:session-robustheit.spec.ts |
 
 | S74 | Composer maximieren/verkleinern als Icon-Button mit mindestens 40 px Ziel | Composer → ⤢/⤡ | P43.5 T43.5-6 | spec:quellenchips.spec.ts |
@@ -219,10 +256,19 @@ Zusätzliche Chat-Regressionen (angehefteter Auftrag, große Denktexte und Werkz
 | S85 | Eingabe mit einem Tipp leeren, statt den Text von Hand zu löschen; die Taste taucht erst mit Inhalt auf | Composer → „×“ (zwischen Ablage und Maximieren) | Nutzerwunsch 28.11.2026 | spec:qol.spec.ts |
 | S86 | Was ein Agent im Zug neu erzeugt (kein Programmtext), steht als Karte unter der Antwort — Tipp öffnet den Betrachter, Knopf lädt herunter; was er ausdrücklich nennt, wird als Snapshot gesichert und überlebt den Arbeitsordner | Chat: Karte unter der Antwort → Öffnen/Herunterladen/Sichern; Link auf relatives Ziel der eigenen Session | EPIC-P92 / ADR-0130 | spec:ergebnisse-im-chat.spec.ts |
 | S87 | Anhänge und Arbeitsordner-Dateien teilen sich einen Betrachter — dieselben Formate, mit Download; ein hochgeladenes PDF oder Dokument öffnet ihn mit Download-Knopf | Chat-Chip oder Ergebnis-Karte → Betrachter → „herunterladen“ | EPIC-P92 / ADR-0058 | spec:anhang-betrachter.spec.ts |
-| S88 | Dateien, die eine Antwort nur nennt (relativer Pfad, nackt oder in Backticks, auch mit `:Zeile`), sind klickbar und öffnen den Datei-Tab; die Antwort selbst klappt dabei nicht noch einmal ungerendert auf | Chat: Pfad in der Antwort antippen | Nutzerwunsch 2026-12-03 | spec:dateipfade-im-chat.spec.ts |
-| S89 | Hier weiterarbeiten: die Führung an eine neue oder eine verknüpfte Session abgeben und in sie zurückkehren; die Session zeigt, ob sie führt, wechselt, abgegeben hat oder der Status unklar ist; offline letzter Stand mit Zeitstempel und Versand gesperrt | Kartenmenü ⋯ → „Hier weiterarbeiten…“; Führung im Kopf der Session | EPIC-P117 T117.15 | spec:session-continuation.spec.ts |
-| S90 | Zweitmeinung anfordern: Taste an einer Antwort und in der Diff-Leiste; die Vorschau zeigt, was gesendet wird; die Karte trägt Zustand, Herkunft, Abbruch und Ergebnis (fremde Daten); offline letzter Stand mit Zeitstempel und Versand gesperrt | Chat: Taste „Zweitmeinung anfragen“ unter einer Antwort · Reiter Änderungen: Leiste | EPIC-P117 T117.12 (ADR-0155) | spec:second-opinion.spec.ts |
-| S92 | Nebenstatus neben „bereit“: Background Task, Sub-Agents und Cron mit eigener Farbe, Form und Wort; ab zwei Stories einklappbare Sektion „Nebenläufe“ | Session-Karte, Session-Kopf (Sektion darunter) | P100 | spec:session-side-status.spec.ts |
+| S88 | Dateien, die eine Antwort nur nennt (relativer Pfad, nackt oder in Backticks, auch mit `:Zeile`), sind klickbar und öffnen den Datei-Tab; die Antwort selbst klappt dabei nicht noch einmal ungerendert auf; ein Bild `![Alt](pfad)` in der Antwort steht als Bild im Chat (die Bytes kommen über die Session, nicht als direkter Abruf), was die Session nicht hergibt, wird zum Dateilink statt zu einem rohen 404 | Chat: Pfad in der Antwort antippen | Nutzerwunsch 2026-12-03, BUG-0443 | spec:dateipfade-im-chat.spec.ts |
+| S89 | **Beta:** Hier weiterarbeiten: die Führung an eine neue oder eine verknüpfte Session abgeben und in sie zurückkehren; die Session zeigt, ob sie führt, wechselt, abgegeben hat oder der Status unklar ist; offline letzter Stand mit Zeitstempel und Versand gesperrt | Kartenmenü ⋯ → „Hier weiterarbeiten…“; Führung im Kopf der Session | EPIC-P117 T117.15 | spec:session-continuation.spec.ts, beta-kennzeichnung.spec.ts |
+| S90 | **Beta:** Zweitmeinung anfordern: Taste an einer Antwort und in der Diff-Leiste; die Vorschau zeigt, was gesendet wird; die Karte trägt Zustand, Herkunft, Abbruch und Ergebnis (fremde Daten); offline letzter Stand mit Zeitstempel und Versand gesperrt | Chat: Taste „Zweitmeinung anfragen“ unter einer Antwort · Reiter Änderungen: Leiste | EPIC-P117 T117.12 (ADR-0155) | spec:second-opinion.spec.ts, beta-kennzeichnung.spec.ts |
+| S92 | Nebenstatus neben „bereit“: Background Task, Sub-Agents und Cron mit eigener Farbe, Form und Wort; die Marke trägt ihre Herkunft (Harness H, Agent A) als Kürzel; laufende Läufe mit Zahl, Name (erste Zeile, höchstens 60 Zeichen, ganzer Text als Tooltip) und Laufzeit; ab zwei Stories einklappbare Sektion „Nebenläufe“ | Session-Karte, Projektansicht, Hosts-Ansicht, Handy-Karte (Fensterwechsler), Session-Kopf (Sektion darunter) | P100, P123 | spec:session-side-status.spec.ts |
+| S93 | Über dem Eingabefeld in einer Zeile (auch am PC): Modus, Modell, Effort-Stufe, Einmalwahl und Verlauf; Modellversion und Effort-Stufe gehören zur Session, eine Stufe, die das Modell nicht kennt, startet nichts | über dem Composer | EPIC-P122 / ADR-0158 | spec:composer-kopfzeile.spec.ts, modus-modell.spec.ts |
+| S94 | Sitzungsstand an der Karte: ein Etikett (Freigabe nötig, Arbeitsordner fehlt, Fehler, arbeitet, erledigt, CI rot, ohne PR, PR offen, nicht committet, gemergt, unbekannt, bereit) mit Faktenzeile aus Quelle und Alter; Zahlen nur aus Messwerten; ein offener PR ist das Thema der Session, sein Titel reiner Text; ohne Verbindung der letzte Stand mit Zeitstempel | Session-Karte in der Liste | EPIC-P123 T123.5 / ADR-0165 | spec:session-stand.spec.ts |
+| S95 | „Erledigt“ und „Erledigt aufheben“: setzt und hebt nur ein Mensch, im Kartenmenü und im Session-Kopf; ein Merge setzt es nie, ein neuer Auftrag hebt es auf | Kartenmenü „⋯“ · Session-Kopf-Menü | EPIC-P123 T123.4 / ADR-0162 | spec:session-stand.spec.ts |
+| S96 | Projektansicht: Zähler je Gruppe (blockiert, in Arbeit, unfertig, erledigt), darunter die blockierten Titel; Blockiert zuerst | Übersicht → Projekte | EPIC-P123 T123.5 | spec:session-stand.spec.ts |
+| S97 | Karte „Zugang anlegen“ (EPIC-P124): was eine Session für einen API-Zugang vorschlägt — Ziel und Pfade in voller Länge, Kopfzeile, Grund als reiner Text; „Zugang anlegen“ öffnet den Dialog, „Formular öffnen“ darin das Formular der Eingabe-Origin im eigenen Fenster (vorausgefüllt, nur der Schlüssel fehlt); „Ablehnen“ braucht den zweiten Tipp; das Ergebnis — abgelegt mit Probe oder abgelehnt — nimmt die Karte weg und steht als Zeile im Chat; meldet eine andere Session denselben Zugang, kommt keine zweite Karte, sondern eine Zeile mit dem Knopf zur ersten; ein Wert kommt nie in Chat, Hub oder Session | Chat der Session → Karte; Einstellungen → „Zugänge“ → Vorschlag „Anzeigen“ | EPIC-P124 T124.5 / ADR-0166 | spec:zugaenge-eingabe.spec.ts |
+| S98 | Eine Antwort ist eine Nachricht, auch wenn der Adapter sie in Abschnitten meldet (omp: alle 1,5 s): im Chat ein Text mit einem Aufklappen, Kopieren, Vorlesen und Zweitmeinung; ein Link auf einen ihrer Abschnitte öffnet sie. Ein neuer Auftrag, ein Werkzeugaufruf, ein Fehler, eine Systemzeile oder neues Denken beendet die Nachricht; „Alles“ zeigt die Abschnitte als Ereignisse. Eine Meldung zwischen zwei Schritten bleibt ebenfalls stehen — auch wenn im selben Zug noch Arbeit folgt (Erinnerung des Harness, Rückfrage); nur eine Einleitung von höchstens 100 Zeichen gehört zur gefalteten Arbeit | Reiter „Chat“: Überblick und Details | BUG-0471, BUG-0474 | spec:nachricht-aus-abschnitten.spec.ts |
+| S99 | „Kopieren“ trifft am Handy auch neben dem Wort (die Fläche reicht in den Freiraum darunter und seitlich, das Bild bleibt); fehlt die Clipboard-API oder lehnt sie ab, schreibt die App über den Rückfall — auch beim Zurückholen aus der Ablage | Taste am Ereignis · Ablage | BUG-0478 | spec:selection-copy.spec.ts |
+| S100 | Befehl ausführen: `!` mit Leerzeichen vor dem Text führt ihn im Arbeitsordner der Session aus (nur am eigenen Rechner; `!wichtig` bleibt ein Prompt); Karte im Chat mit Zustand, „Stoppen“, Ende der Ausgabe und Kopieren, ganzer Lauf unter „Befehle“ | Composer: `! npm test` → Senden | P126 | spec:befehle-aus-dem-chat.spec.ts |
+| S101 | Vorgeschlagenen Befehl übernehmen: Shell-Code-Block einer Antwort → Feld mit `! …`, ausgeführt wird erst nach dem Senden | „Übernehmen“ am Code-Block (am Handy zuerst „Ganze Nachricht zeigen“) | P126 | spec:befehle-aus-dem-chat.spec.ts |
 
 ## PC-Arbeitsfläche
 
@@ -271,6 +317,10 @@ Aufgabe sie belegt; „kein Nachweis“ zählt nie als Pass.
 | „Alle N zeigen“ in „Zuletzt“ (ab 16 Sessions) | kein Test | T43.3 |
 | Kontextleiste: Schimmer und Schwellen | Unit-Test `run-stats.test.ts`, kein E2E | T43.4 |
 | Echtes Handy (Pixel), echtes Tablet | nur Emulation; `npm run test:phone` braucht das Gerät | T43.9 |
+| Geschätzte Kosten statt Kontingent in der Statuszeile (22.12.2026) | Preisrechnung und Anzeigetext nur im Unit-Test; `chat-zuege.spec.ts` belegt nur das Schweigen ohne Preisliste | noch keine |
+| Bild im Chat als Bild (BUG-0443) | nur `markdown.test.ts`, kein E2E | noch keine |
+| Main-Sync auf wartenden Sessions mit fortbestehendem Worker und mit unberührten ungesicherten Dateien (BUG-0479, BUG-0480) | nur `main-sync-session-manager.test.ts` und `main-sync-engine.test.ts`, kein E2E | noch keine |
+| Übergabe an Obsidian (EPIC-P115): das Betriebssystem öffnet die App | die Specs zeichnen das Ziel am Öffnungsaufruf auf; Obsidian ist im Test nicht installiert | T000.71 in P000 |
 
 ## Vorher-Bilder
 

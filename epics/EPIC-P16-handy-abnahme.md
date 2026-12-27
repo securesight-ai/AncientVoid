@@ -84,7 +84,7 @@ API; die echte Drehung macht das nicht.
   ins Querformat dreht (oder `--portrait` stellt um und stellt danach zurück —
   das Skript kann das, der Zusatzlauf nutzte es nicht). Sonst sind Layout-Rot
   und Produkt-Rot nicht zu trennen.
-- [ ] **T16.5 — Zweiter Origin auf dem Handy.** Fleet, Handoff, Entwürfe, → nach P000 verschoben
+- [ ] **T16.5 — Zweiter Origin auf dem Handy.** Fleet, Handoff, Entwürfe, → nach P000 verschoben (T000.1)
   Messlauf P8 brauchen einen zweiten Port oder einen zweiten Browser. `adb
   reverse` kennt bisher nur den Test-Hub. K8 (mehrere Sessions) bleibt dort
   ungesehen.
@@ -95,7 +95,7 @@ API; die echte Drehung macht das nicht.
   beenden“ und der Hinweis „nur beobachten“ sind bei eingeklappter Steuerung
   nicht im Baum. Im Hochformat isolieren; wenn es nur das Querformat ist, den
   Hinweis außerhalb des Klappbereichs legen.
-- [ ] **T16.8 — Menschliche Restmatrix nicht hier abhaken.** T12.4 bleibt der → nach P000 verschoben
+- [ ] **T16.8 — Menschliche Restmatrix nicht hier abhaken.** T12.4 bleibt der → nach P000 verschoben (T000.1)
   Ort für Flugmodus, Sperrbildschirm-Push, TalkBack, 200 % Text, Teilen-Menü,
   echte Stimme, WAN.
 

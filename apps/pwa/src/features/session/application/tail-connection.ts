@@ -8,6 +8,7 @@ import { connectTail, type NormalizedEvent, type TailConnection } from "../../..
 import { statusHintFromBatch } from "../domain/status-from-events.ts";
 
 import { liveZuwachs, type LiveText } from "../domain/live-frames.ts";
+import { messageStartsOf } from "../domain/chat-place.ts";
 
 import { tailWindow } from "./last-prompt.ts";
 
@@ -18,6 +19,8 @@ import { BACKGROUND_FLUSH_MS, TAIL_ROWS } from "./tail-constants.ts";
 
 export type TailConnectionRefs = {
   pendingRef: { current: NormalizedEvent[] };
+  /** BUG-0471: der Strom, auf den der nächste Stapel trifft — er entscheidet, welcher Block eine Nachricht beginnt. */
+  stromRef: { current: NormalizedEvent[] };
   flushRef: { current: number | null };
   activeRef: { current: boolean };
   floorSeqRef: { current: number };
@@ -96,11 +99,11 @@ export function openTailConnection(opts: {
           const hitHolds =
             (refs.jumpSeqRef.current !== null && refs.jumpIsHitRef.current) ||
             Date.now() <= refs.jumpHoldUntilRef.current;
-          if (refs.liveLensRef.current.assistant > 0 && !hitHolds) {
+          // BUG-0471: Sprungziel ist nur der Anfang einer Nachricht — ihre späteren Abschnitte wachsen in dieselbe Zeile.
+          const anfänge = refs.liveLensRef.current.assistant > 0 && !hitHolds ? messageStartsOf(refs.stromRef.current, batch) : [];
+          if (anfänge.length) {
             refs.jumpIsHitRef.current = false;
-            refs.jumpSeqRef.current = Math.min(
-              ...assistantBlocks.map((e) => e.seq),
-            );
+            refs.jumpSeqRef.current = Math.min(...anfänge.map((e) => e.seq));
           }
           refs.liveLensRef.current.assistant = 0;
           setLiveText((p) => (p.assistant ? { ...p, assistant: "" } : p));

@@ -96,15 +96,15 @@ Sessions, lauffähig auf gpubox (Windows/WSL), das lazy-disclosed MCP-Gateway (M
   Stop-Pfad zu beeinflussen (real getestet). 11 neue Tests
   (`packages/core/test/digest.test.ts` + 3 Wiring-Tests in
   `sessionmanager.test.ts`), plus die Live-Verifikation aus T4.1.
-- [ ] **T4.3** Hermes-Skill `agent-hub` (dünn, keine Runtime-Logik) — **bewusst → nach P000 verschoben
+- [ ] **T4.3** Hermes-Skill `agent-hub` (dünn, keine Runtime-Logik) — **bewusst → nach P000 verschoben (T000.4)
   nicht versucht**: „Hermes" ist ein externes System, zu dem diese Session
   keinen Zugriff und keine verifizierbare Kenntnis seines Skill-Formats
   hat. Ein geratener Hermes-Skill wäre genau das erfundene Artefakt, das
   R9.7 ausschließt — ehrlich offen statt einer Attrappe.
-- [ ] **T4.4** Gengar-Status-Board-Anbindung — **bewusst nicht versucht**, → nach P000 verschoben
+- [ ] **T4.4** Gengar-Status-Board-Anbindung — **bewusst nicht versucht**, → nach P000 verschoben (T000.4)
   gleicher Grund wie T4.3: „Gengar" ist ein externes System ohne
   auffindbare Doku/Zugriff in dieser Umgebung.
-- [ ] **T4.5** WSL2-Port: Installer, systemd-user-Unit, Smoke-Tests auf gpubox → nach P000 verschoben
+- [ ] **T4.5** WSL2-Port: Installer, systemd-user-Unit, Smoke-Tests auf gpubox → nach P000 verschoben (T000.4)
   — **nicht erreichbar**: gpubox/Windows ist von dieser Linux-Umgebung aus
   nicht zugreifbar. Kein Code geschrieben, der auf einer nie geprüften
   WSL2-Umgebung „sollte funktionieren" behauptet.
@@ -196,7 +196,7 @@ Sessions, lauffähig auf gpubox (Windows/WSL), das lazy-disclosed MCP-Gateway (M
     beide bereits gefixt, aber ausdrücklich **kein Ersatz** für eine
     echte unabhängige Prüfung genannt. Diese Lücke ist mit dem obigen
     Fresh-Context-Review jetzt real geschlossen.
-- [ ] **T4.11** Release-Checkliste v0.1 (Tag, Changelog, Fixtures-Hygiene, → nach P000 verschoben
+- [ ] **T4.11** Release-Checkliste v0.1 (Tag, Changelog, Fixtures-Hygiene, → nach P000 verschoben (T000.5)
   Secret-Scan) — **bewusst nicht getaggt**: ein Git-Tag/Release ist eine
   öffentlich sichtbare, schwer rückgängig zu machende Aktion, die laut den
   Session-Leitlinien eine explizite Nutzerbestätigung braucht, nicht die

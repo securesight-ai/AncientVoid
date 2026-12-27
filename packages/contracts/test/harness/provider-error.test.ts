@@ -75,6 +75,56 @@ describe("classifyProviderError (ADR-0015)", () => {
     expect(info.detail).toMatch(/Kontingent|Rate-Limit/);
   });
 
+  it("zeigt die Ursache des Evo-Pools statt Netzwerk oder Providerstörung", () => {
+    // Was der Pool ablehnt, antwortet er mit 507 und einem Satz ab „Evo: “ — Pi wiederholt das nicht.
+    const raw =
+      '507: {"message":"Evo: Zu wenig Grafikspeicher für Qwen4 35B A3B: braucht ca. 46 GiB, frei sind 30 GiB. Halogen belegt den Rest. Halogen beenden oder Gemma 4 12B und Muse Glimmer 1.5 30B wählen."}';
+    const info = classifyProviderError(raw);
+    expect(info).toMatchObject({ category: "server", title: "Modell auf dem Evo nicht verfügbar" });
+    expect(info.detail).toBe(
+      "Zu wenig Grafikspeicher für Qwen4 35B A3B: braucht ca. 46 GiB, frei sind 30 GiB. Halogen belegt den Rest. Halogen beenden oder Gemma 4 12B und Muse Glimmer 1.5 30B wählen.",
+    );
+    expect(providerErrorEvent("pi", raw).summary).toBe("pi: Modell auf dem Evo nicht verfügbar");
+    // Die Brücke nennt ihren Fall genauso.
+    expect(classifyProviderError('502: {"message":"Evo: über den Vermittler nicht erreichbar"}').title).toBe("Modell auf dem Evo nicht verfügbar");
+  });
+
+  it("nennt eine mitten in der Antwort abgebrochene Modellantwort beim Namen (BUG-0477)", () => {
+    // pi meldet einen Strom, der ohne Schluss endet — am 26.12.2026 nach einem
+    // Grafikprozessor-Reset unter dem lokalen Modell. Weder Netzwerk noch „ohne Text“:
+    // Die Antwort fehlt ab dieser Stelle.
+    const info = classifyProviderError("Stream ended without finish_reason");
+    expect(info).toMatchObject({ category: "server", title: "Antwort des Modells brach ab" });
+    expect(info.detail).toContain("Erneut senden");
+    expect(info.detail).toContain("ein anderes Modell wählen");
+    expect(providerErrorEvent("pi", "Stream ended without finish_reason").summary).toBe("pi: Antwort des Modells brach ab");
+  });
+
+  it("trifft alle zehn Wortlaute von pi-ai für denselben Fall (BUG-0477)", () => {
+    // Wörtlich aus dem Binary von pi 1.10.0 (pacman pi-coding-agent): zehn API-Implementierungen,
+    // zehn Sätze. „pi-messages …“ steht dort ohne Namen vorne — der Name kommt zur Laufzeit dazu.
+    const wordings = [
+      "Stream ended without finish_reason",
+      "Anthropic stream ended without a stop reason",
+      "Azure OpenAI Responses stream ended without a stop reason",
+      "Bedrock stream ended without a stop reason",
+      "Codex stream ended without a stop reason",
+      "OpenAI Responses stream ended without a stop reason",
+      "Google stream ended without a finish reason after receiving 12 chunks",
+      "Google Vertex stream ended without a finish reason after receiving 1 chunk",
+      "Mistral stream ended without a finish reason",
+      "pi-messages stream ended without a terminal event",
+    ];
+    for (const raw of wordings) expect(classifyProviderError(raw), raw).toMatchObject({ category: "server", title: "Antwort des Modells brach ab" });
+    // Mit dem Vorbezeichner des Harness davor.
+    expect(classifyProviderError("engine failed during turn: Stream ended without finish_reason")).toMatchObject({ category: "server", title: "Antwort des Modells brach ab" });
+    // Was anders klingt, bleibt ehrlich unbekannt oder bei seiner Kategorie.
+    expect(classifyProviderError("stream ended").category).toBe("unknown");
+    expect(classifyProviderError("fetch failed: stream ended without finish_reason").category).toBe("network");
+    expect(classifyProviderError("503: upstream closed").category).toBe("server");
+    expect(classifyProviderError("").detail).toBe("ohne Text");
+  });
+
   it("keeps unknown text unknown and shows it", () => {
     const info = classifyProviderError("something odd");
     expect(info).toMatchObject({ category: "unknown", title: "Fehler beim Provider" });

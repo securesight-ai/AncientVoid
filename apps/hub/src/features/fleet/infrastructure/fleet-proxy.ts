@@ -214,6 +214,11 @@ export function registerFleetProxy<S extends { get(id: string): unknown }>(
     }
     const peer = deps.fleet.peer(hostId);
     if (!peer) return reply.code(404).send({ error: "unknown host", hostId });
+    // EPIC-P126, ADR-0168: Ein Kopplungs-Token darf keine freie Shell ausführen (`shell.run`, fleet: deny).
+    // Ohne diese Zeile käme beim Menschen ein 502 „Nicht erlaubt für fleet:…“ an.
+    if (/^\/api\/sessions\/[^/]+\/shell$/.test(path)) {
+      return reply.code(409).send({ error: `${hostId}: Befehle mit „!“ laufen nur auf dem Rechner, an dem du angemeldet bist. Öffne die App direkt auf ${hostId}.`, hostId });
+    }
     try {
       const res = await forward(`${peer.url}${path}${query}`, req.method, peer.token, req.body);
       if (res.status === 401 || res.status === 403) {

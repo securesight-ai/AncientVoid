@@ -3,6 +3,7 @@ import type {
   NyxClient,
   NyxDetachProps,
   NyxDisplay,
+  NyxHub,
   NyxShell,
   PopoutResult,
   PopoutTarget,
@@ -15,6 +16,7 @@ import { NyxButton, NyxSprite, NyxWindow } from "./presentation/Nyx.tsx";
 /** D4: genau ein Parameter, alle Felder Pflicht. */
 export interface NyxFeatureDeps {
   api: NyxClient;
+  hub: NyxHub;
   shell: NyxShell;
   /** Port: Anzeigezustand — die Regel besitzt session. */
   display: NyxDisplay;
@@ -35,6 +37,7 @@ export interface NyxFeature {
 export function createNyxFeature(deps: NyxFeatureDeps): NyxFeature {
   const frame: NyxFrame = {
     api: deps.api,
+    hub: deps.hub,
     shell: deps.shell,
     display: deps.display,
     approvalsUi: deps.approvalsUi,

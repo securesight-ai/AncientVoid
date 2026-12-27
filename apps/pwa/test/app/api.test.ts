@@ -97,6 +97,8 @@ describe("app/api.ts — die HTTP der App (T112.104)", () => {
     vi.stubGlobal("fetch", fetchMock);
     expect(hostApi(null)).toBe(hubApi);
     expect(hostApi(undefined)).toBe(hubApi);
+    expect(hostApi("partner"), "je Host derselbe Client").toBe(hostApi("partner"));
+    expect(hostApi("partner")).not.toBe(hostApi("anderer"));
     await hostApi("peer 1").session("s1");
     await hostApi("peer 1").fleetHello();
     expect(urls(fetchMock)).toEqual(["/api/hosts/peer%201/sessions/s1", "/api/hosts/peer%201/fleet/hello"]);

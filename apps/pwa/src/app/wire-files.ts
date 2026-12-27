@@ -3,6 +3,7 @@
  */
 import { appHttp } from "../shared/session/http.ts";
 import { createFilesFeature, type FilesFeatureDeps } from "../features/files/index.ts";
+import { createPollLoop } from "../features/fleet/application/poll-loop.ts";
 import { codeHash } from "./route.ts";
 // Ebenen, Kürzel, Projektnamen und Quellen (bestehende Baseline-Kante).
 import { projectName, projectTail } from "./project-name.ts";
@@ -18,6 +19,7 @@ export function wireFilesFeature(shell: ShellDeps): ReturnType<typeof createFile
     ...shell,
     onFilesLayerOpen: (fn) => onLayerOpen("files", fn),
     onToggleShortcut: (fn) => registerShortcut("files.toggle", fn),
+    createPollLoop,
     projectName,
     projectTail,
     addCodeSource: (sessionId, ref) => {

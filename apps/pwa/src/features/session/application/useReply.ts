@@ -15,10 +15,23 @@ import { useDraft } from "./draft.ts";
 import type { SlashCommand } from "./composer-facade.ts";
 import type { SessionAwareApi } from "./ports.ts";
 import { tSession } from "../i18n.ts";
+import { shellCommandOf } from "@ancientvoid/contracts";
 import { useSessionFrame } from "./frame-context.ts";
 
 
 type Api = SessionAwareApi;
+
+function statusOf(err: unknown): number | undefined {
+  return typeof err === "object" && err !== null && "status" in err && typeof err.status === "number" ? err.status : undefined;
+}
+
+/** EPIC-P126: der Satz zur abgelehnten Route — Konto, Stand des Rechners, sonst der Text des Hubs. */
+function shellRejectText(err: unknown): string {
+  const status = statusOf(err);
+  if (status === 403) return tSession("session.shell_refused");
+  if (status === 404) return tSession("session.shell_unknown_host");
+  return err instanceof Error ? err.message : String(err);
+}
 
 export function useReply(opts: {
   api: Api;
@@ -224,7 +237,31 @@ export function useReply(opts: {
     }
   };
 
+  /** EPIC-P126 (ADR-0168): „!“ am Anfang ist ein Befehl im Arbeitsordner der Session — er geht nie an den Agenten. */
+  const runShell = async (command: string) => {
+    if (!command.trim()) return setReplyError(tSession("session.shell_empty"));
+    if (replyAttachments.length > 0) return setReplyError(tSession("session.shell_attachments"));
+    setReplyBusy(true);
+    setReplyError("");
+    try {
+      await api.shell(session.id, command);
+      // ADR-0104 wie beim Prompt: die eigene Eingabe in den Geräte-Ring.
+      sessionFrame.composer.verlaufErweitern(session.id, `! ${command}`);
+      setPromptVerlaufTick((n) => n + 1);
+      setReply("");
+      void draft.clear();
+      // Die Karte kommt über den Strom (shell.run); ein fertig laufender Zug braucht einen Lesestoß.
+      setQueueTick((t) => t + 1);
+    } catch (err) {
+      setReplyError(shellRejectText(err));
+    } finally {
+      setReplyBusy(false);
+    }
+  };
+
   const sendReply = (takeover = false, queue?: boolean) => {
+    const befehl = shellCommandOf(reply);
+    if (befehl !== null) return runShell(befehl);
     // EPIC-P43.5 T43.5-1: Quellenchips wandern als markierter Block in den
     // Prompt — dieselbe Form wie die Vorschau im Composer, danach verbraucht.
     const sources = sessionFrame.shell.sourcesOf(session.id);

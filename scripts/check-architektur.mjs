@@ -311,6 +311,34 @@ export function legacyStructureImporters(tree) {
 const PWA_APP = `${PWA_SRC}/app`;
 const DENSE_IMPORT_RE = /^import\s+(?:type\s+)?\{([^}]+)\}/;
 
+/** AC-P123-15: Das Etikett einer Session leitet der Hub ab (`deriveSessionStand` in den Contracts). In der PWA hat die Ableitung nichts zu suchen, egal unter welchem `derive…Stand…`-Namen; die PWA zeigt nur. */
+const STAND_DERIVATION_RE = /deriveSessionStand|\b(?:function|const|let)\s+derive\w*Stand\w*/;
+const COMMENT_ONLY_RE = /^\s*(?:\*|\/\/|\/\*)/;
+
+export function standDerivationHits(tree) {
+  /** @type {{ path: string, line: number }[]} */
+  const hits = [];
+  for (const p of tree.paths) {
+    if (!p.startsWith(`${PWA_SRC}/`) || !/[.]tsx?$/.test(p) || TEST_FILE.test(p)) continue;
+    let text;
+    try {
+      text = tree.text(p);
+    } catch {
+      continue;
+    }
+    const lines = text.split("\n");
+    for (let i = 0; i < lines.length; i += 1) {
+      // Ein Kommentar darf den Namen nennen; ein Aufruf oder eine Definition ist Code.
+      if (COMMENT_ONLY_RE.test(lines[i])) continue;
+      if (STAND_DERIVATION_RE.test(lines[i])) hits.push({ path: p, line: i + 1 });
+    }
+  }
+  return hits;
+}
+
+const standDerivationProblems = (tree) =>
+  standDerivationHits(tree).map((h) => `ableitung-in-der-pwa: ${h.path}:${h.line} leitet das Etikett einer Session ab — die Wahrheit leitet der Hub (AC-P123-15)`);
+
 /**
  * T112.7 — Konfliktschutz: in `apps/pwa/src/app/*.tsx` keine Importzeile
  * mit mehr als drei Namen in `{…}`.
@@ -1805,6 +1833,7 @@ export function run(argv = process.argv.slice(2), { tree, baseTree, n10 } = {}) 
   if (args.mode === "note-1") {
     const problems = [
       ...note1Problems(metrics),
+      ...standDerivationProblems(current),
       ...densePwaAppImportLines(current).map(
         (h) => `import-konflikt: ${h.path}:${h.line} hat ${h.count} Namen (>3)`,
       ),
@@ -1829,6 +1858,7 @@ export function run(argv = process.argv.slice(2), { tree, baseTree, n10 } = {}) 
   const problems = [
     ...ratchetProblems(metrics, measure(base, { n10: n10Snapshot })),
     ...applicationProblems(current, base),
+    ...standDerivationProblems(current),
     ...densePwaAppImportLines(current).map(
       (h) => `import-konflikt: ${h.path}:${h.line} hat ${h.count} Namen (>3)`,
     ),

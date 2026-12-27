@@ -23,6 +23,11 @@ Vorher `main` ziehen, PWA bauen und warten, bis kein Zug läuft: Ablauf,
 Leerlauf-Test, Test-Hub und Fallstricke stehen in
 [`references/betrieb.md`](references/betrieb.md).
 
+Aus einer Hub-Session heraus läuft das Skript als eigene Einheit
+(`systemd-run --user`): Mit `setsid nohup` aus dem Werkzeug der Session gestartet,
+stirbt es mit ihr, sobald der Hub stoppt (26.12.2026, 68 s Ausfall —
+[`references/betrieb.md`](references/betrieb.md), Ende).
+
 Ein detached gestartetes Skript (`setsid nohup … &`), das
 `systemctl --user restart ancientvoid-hub.service` ausführt und danach zählt:
 

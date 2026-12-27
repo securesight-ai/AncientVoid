@@ -117,7 +117,7 @@ export function ToolPane({
       </header>
       {closeButton && page && <AreaLinks page={page} />}
       <div class="tool-pane-body">
-        {app && <AppPage appId={app} />}
+        {app && <AppPage key={app} appId={app} onRelease={onClose} />}
         {page === "approvals" && <ApprovalQueuePane />}
         {page === "statistics" && <statisticsFeature.StatisticsPage {...(statTab ? { tab: statTab } : {})} />}
         {page === "settings" && <ListSettings onSwitchToken={onSwitchToken} />}

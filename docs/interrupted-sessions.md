@@ -77,8 +77,10 @@ nicht als Arbeit. Die Aktivitäten werden journalisiert und nach Neustart
 wiederhergestellt. Alte Prozessgenerationen dürfen keine neuen Zustände ändern.
 ACP übernimmt überlebende Turns, statt sie bei jedem Hub-Neustart abzubrechen.
 
-Externe Jobs müssen sich ausdrücklich melden. Mit vorhandenem Geräte-/Hub-
-Zugang (wie für die übrigen hubctl-Befehle):
+Externe Jobs müssen sich ausdrücklich melden. Der Zugang der Session genügt —
+der Hub reicht ihn jeder Arbeitsumgebung als `ANCIENTVOID_ACTIVITY_TOKEN`
+([ADR-0164](adr/0164-meldeweg-arbeit-die-nur-der-agent-kennt.md)); ein Geräte-Token
+funktioniert weiter:
 
 ```bash
 node apps/hubctl/src/cli.ts activity "$ANCIENTVOID_SESSION_ID" gate run -- npm run gate

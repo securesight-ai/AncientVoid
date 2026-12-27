@@ -27,7 +27,10 @@ function brokerHint(state: AccessState, command: string): string {
     ...(old.length
       ? [`Noch nicht umgezogen: ${old.join(", ")} — Aufruf: ${command} secrets run NAME[,VARIABLE=NAME] --file ${shellWord(broker!.filePath)} -- <befehl>`]
       : []),
-    `Fehlt ein Zugang, bitte den Menschen: Wert mit \`sudo av-zugang-edit secrets\`, Verwendung mit \`sudo av-zugang-edit rules\`. Frag nie nach dem Wert und lies keine Zugangsdatei.`,
+    // EPIC-P124 T124.4: with an entry origin that answers, the person adds the access in the chat from a card.
+    broker!.entry?.ready
+      ? `Fehlt ein API-Zugang, schlage ihn vor: \`hubctl zugang vorschlagen <sessionId> --art http --name NAME --ziel https://host[:port] --pfad /anfang --grund "…"\`. Die Person legt ihn im Chat an; das Ergebnis kommt als Karte in die Session. Sonst bitte den Menschen mit \`sudo av-zugang-edit\`. Frag nie nach dem Wert und lies keine Zugangsdatei.`
+      : `Fehlt ein Zugang, bitte den Menschen: Wert mit \`sudo av-zugang-edit secrets\`, Verwendung mit \`sudo av-zugang-edit rules\`. Frag nie nach dem Wert und lies keine Zugangsdatei.`,
   ].join("\n");
 }
 

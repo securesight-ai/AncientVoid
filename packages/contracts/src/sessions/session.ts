@@ -204,6 +204,10 @@ export const SessionRecord = z.object({
   lastActivity: z.object({ text: z.string().max(160), type: z.string(), at: z.string() }).nullable().default(null),
   /** T8.6: pinned to the top of the overview (on this hub, all devices). */
   pinned: z.boolean().default(false),
+  /** ADR-0162: von einem Menschen gesetzt — „erledigt“. Null heißt: nicht gesetzt. */
+  doneAt: z.string().nullable().default(null),
+  /** Label des Tokens, das „erledigt“ gesetzt hat. */
+  doneBy: z.string().nullable().default(null),
   /** ADR-0076 Nachtrag (Limit-Wiederaufnahme): ausdrückliche Nutzer-Option —
    * diese Session nach einem Kontingent-/Rate-Limit-Fenster automatisch
    * fortsetzen, sobald der Provider wieder frei ist. Default aus (ADR-0076:

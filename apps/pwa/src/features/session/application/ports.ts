@@ -12,6 +12,7 @@ import type {
   SessionDraft,
   SessionRecord,
   SessionTokenTotals,
+  ShellRunDto,
   SteerInput,
   WorkplaceStatus,
 } from "../domain/session-dto.ts";
@@ -56,11 +57,17 @@ export interface SessionClient {
     attachmentIds?: string[];
   }): Promise<SessionRecord>;
   steer(id: string, input: SteerInput, inputId?: string, takeover?: boolean, queue?: boolean): Promise<Ack>;
+  /** EPIC-P126 (ADR-0168): ein Befehl, den ein Mensch getippt hat — läuft im Arbeitsordner der Session, nur ein Mensch. */
+  shell(id: string, command: string): Promise<ShellRunDto>;
+  /** Beendet einen laufenden Befehl samt Kindprozessen — derselbe Weg wie bei registrierten Aktionen. */
+  shellStop(id: string, runId: string): Promise<unknown>;
   setSessionMeta(
     id: string,
     meta: { title?: string | null; pinned?: boolean; autoResumeOnLimit?: boolean },
   ): Promise<SessionRecord>;
   setArchived(id: string, archived: boolean): Promise<SessionRecord>;
+  /** ADR-0162: „erledigt“ setzt und hebt nur ein Mensch. */
+  setDone(id: string, done: boolean): Promise<SessionRecord>;
   deleteSession(id: string): Promise<void>;
   mainSyncCheck(sessionId: string): Promise<MainSyncCheckDto>;
   mainSyncApply(
@@ -242,8 +249,9 @@ export interface SessionDeviceStore {
   readDraft: (key: string) => LocalDraft | null;
   writeDraft: (key: string, draft: LocalDraft) => void;
   removeDraft: (key: string) => void;
-  loadFilter: () => FilterPreset;
-  saveFilter: (filter: FilterPreset) => void;
+  /** Wie viel der Chat zeigt (Stufe und Verlaufsfilter in einem Wert). */
+  loadChatPreset: () => FilterPreset;
+  saveChatPreset: (preset: FilterPreset) => void;
   readTailScroll: (sessionId: string, tab: string) => number | null;
   writeTailScroll: (sessionId: string, tab: string, top: number) => void;
   loadQueueDelivery: () => "queue" | "now";
@@ -300,6 +308,8 @@ export interface SessionShellKit {
   getHere: () => { sessionId: string | null; sessionRevision: number | null };
   setHere: (next: { page?: "session" | "dashboard"; hostId?: string | null; sessionId?: string | null; sessionRevision?: number | null }) => void;
   registerField: (id: FieldId, handle: { get: () => string; set: (text: string) => void }) => () => void;
+  /** EPIC-P126 (ADR-0168): Text in ein gemeldetes Feld legen — „Übernehmen“ schreibt „! …“ ins Antwortfeld. */
+  setField: (id: FieldId, text: string) => void;
   touchField: (id: FieldId) => void;
   registerShortcut: (id: string, handler: (event: KeyboardEvent) => void) => () => void;
   openLayer: (kind: "files" | "browser" | "devices") => void;

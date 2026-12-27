@@ -68,6 +68,44 @@ test.describe("Apps in den Einstellungen (EPIC-P115)", () => {
     expect(appRequests, "kein Klick hat eine App geladen").toBe(0);
   });
 
+  test("AC-P115-8: eine Adresse auf diesem Rechner mit Klartext lässt sich eintragen, eine im Netz nicht; der Speicher-Hinweis sagt getrennt oder geteilt", async ({ app, hub }) => {
+    let plainRequests = 0;
+    await app.route(/^http:\/\/plain\.example\//, (route) => {
+      plainRequests++;
+      return route.abort();
+    });
+
+    await dockGo(app, "Einstellungen");
+    const section = app.getByTestId("apps-settings");
+    await section.getByRole("button", { name: "Hinzufügen" }).click();
+    const form = app.getByTestId("apps-form");
+    const target = form.getByRole("textbox", { name: /^Ziel/ });
+    await expect(target).toHaveAttribute("placeholder", "HTTPS-Adresse oder http://127.0.0.1:Port");
+    await form.getByRole("textbox", { name: /^Name/ }).fill("Im Netz");
+    await target.fill("http://plain.example/");
+    await form.getByRole("button", { name: "Speichern" }).click();
+    await expect(form.getByTestId("apps-opens-as")).toHaveText("Öffnungsart: Extern · Nur HTTPS-Adressen oder HTTP auf diesem Rechner (127.0.0.1, localhost, [::1]).");
+    await expect(target).toHaveAttribute("aria-invalid", "true");
+    await expect(form.locator(".field-error")).toHaveText("Nur HTTPS-Adressen oder HTTP auf diesem Rechner (127.0.0.1, localhost, [::1]).");
+    await expect(form).toHaveCount(1);
+
+    // Der E2E-Hub und die Adresse liegen auf demselben Rechner und Schema: eigener Tab und Rahmen teilen den Speicher.
+    await form.getByRole("textbox", { name: /^Name/ }).fill("Lokal");
+    await target.fill("http://127.0.0.1:5020/");
+    await expect(form.getByTestId("apps-opens-as")).toHaveText("Öffnungsart: Extern");
+    await expect(form.getByText("Die App liegt auf demselben Rechner und Schema wie AncientVoid")).toBeVisible();
+    await form.getByRole("button", { name: "Speichern" }).click();
+    await expect(form).toHaveCount(0);
+    await expect(section.locator(".setting-title")).toHaveText(["Lokal"]);
+
+    await section.getByRole("button", { name: "Hinzufügen" }).click();
+    await form.getByRole("textbox", { name: /^Name/ }).fill("Woanders");
+    await form.getByRole("textbox", { name: /^Ziel/ }).fill("https://woanders.example/");
+    await expect(form.getByText("Extern geöffnet hat die App einen eigenen Browserspeicher")).toBeVisible();
+    expect(hub.origin.startsWith("http://127.0.0.1:"), "der E2E-Hub gehört zur Site der Schleife-Adresse").toBe(true);
+    expect(plainRequests, "auch ein Speicherversuch lädt die App nicht").toBe(0);
+  });
+
   test("AC-P115-3: ein beschädigter Eintrag wird gemeldet; die Einstellungen bleiben bedienbar, auch ohne Hub", async ({ app }) => {
     const DAMAGED = JSON.stringify({
       version: 1,

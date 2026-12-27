@@ -3,7 +3,7 @@
  * Steer/Queue → session-steer.routes.ts; Mutationen → session-mutate.routes.ts.
  */
 import type { DraftRepository } from "../application/ports.ts";
-import { ActivityReport, LOOP_ARG, loopAdapterId } from "@ancientvoid/contracts";
+import { ActivityReport, deriveSessionStand, LOOP_ARG, loopAdapterId, PULL_REQUEST_NOT_MEASURED, WORK_STATE_NOT_MEASURED } from "@ancientvoid/contracts";
 import type { FastifyInstance } from "fastify";
 import { allowsSecrets, isSecretHeld, sendHold } from "./secret-hold.ts";
 import type { PcLiveLookup, ProjectPathGuard } from "../application/ports.ts";
@@ -14,6 +14,7 @@ import type { SessionsRouteDeps } from "./route-deps.ts";
 import { registerSessionMutateRoutes } from "./session-mutate.routes.ts";
 import { registerSessionSteerRoutes } from "./session-steer.routes.ts";
 import { sideStatusOf, type SideAutomationsLookup } from "./side-status.ts";
+import type { PullRequestLookup, WorkStateLookup } from "../application/session-samples.ts";
 
 type EnsureProjectDir = (projectPath: string, roots: readonly string[]) => Promise<{ created: boolean; path: string }>;
 
@@ -25,6 +26,8 @@ export function registerSessionsRoutes(
   pcLive: PcLiveLookup | undefined,
   sideAutomations: SideAutomationsLookup | undefined,
   projectPolicy: { isProjectPathAllowed: ProjectPathGuard; ensureProjectDir: EnsureProjectDir; drafts: DraftRepository },
+  workStates: WorkStateLookup | undefined = undefined,
+  pullRequests: PullRequestLookup | undefined = undefined,
 ): void {
   const { isProjectPathAllowed, ensureProjectDir } = projectPolicy;
   /** T7.10: uploaded ids → what the adapter gets (waits for extraction). */
@@ -36,7 +39,19 @@ export function registerSessionsRoutes(
 
   app.get("/api/sessions", async () => {
     const all = api.list();
-    return Promise.all(all.map(async (session) => ({ ...(await withAttachCmd(session)), sideStatus: sideStatusOf(api, session, sideAutomations, all) })));
+    // EPIC-P123 T123.2: Der Arbeitsstand kommt aus dem Speicher; die Messung läuft im Hintergrund, die Liste wartet nie.
+    workStates?.refresh();
+    pullRequests?.refresh();
+    return Promise.all(
+      all.map(async (session) => {
+        const facts = {
+          sideStatus: sideStatusOf(api, session, sideAutomations, all),
+          workState: workStates?.get(session.id) ?? WORK_STATE_NOT_MEASURED,
+          pullRequest: pullRequests?.get(session.id) ?? PULL_REQUEST_NOT_MEASURED,
+        };
+        return { ...(await withAttachCmd(session)), ...facts, stand: deriveSessionStand({ status: session.status, doneAt: session.doneAt, ...facts }) };
+      }),
+    );
   });
   app.post("/api/sessions/:id/activity", async (req, reply) => {
     const parsed = ActivityReport.safeParse(req.body);
@@ -56,7 +71,12 @@ export function registerSessionsRoutes(
     const session = api.get(id);
     if (!session) return reply.code(404).send({ error: "unknown session" });
     const originIntent = await api.sessionOrigin(session);
-    return { ...(await withAttachCmd(session)), originIntent, openActivities: api.openActivities(id), sideStatus: sideStatusOf(api, session, sideAutomations, api.list()) };
+    const facts = {
+      sideStatus: sideStatusOf(api, session, sideAutomations, api.list()),
+      workState: workStates?.get(id) ?? WORK_STATE_NOT_MEASURED,
+      pullRequest: pullRequests?.get(id) ?? PULL_REQUEST_NOT_MEASURED,
+    };
+    return { ...(await withAttachCmd(session)), originIntent, openActivities: api.openActivities(id), ...facts, stand: deriveSessionStand({ status: session.status, doneAt: session.doneAt, ...facts }) };
   });
 
   app.post("/api/sessions", async (req, reply) => {

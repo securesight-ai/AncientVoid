@@ -24,7 +24,8 @@ type PopoutTarget =
   | { kind: "vault"; path?: string }
   | { kind: "browser"; sessionId: string; hostId?: string }
   | { kind: "device" }
-  | { kind: "filetree" };
+  | { kind: "filetree" }
+  | { kind: "app"; appId: string };
 type FilesOpenRoot = { kind: "project"; path: string; label: string };
 
 type OverviewVcsRailProps = {

@@ -2,6 +2,7 @@ import { t } from "../../../shared/i18n/index.ts";
 import { useState } from "preact/hooks";
 import type { Swarm } from "@ancientvoid/contracts";
 import { Button } from "../../../shared/ui/index.ts";
+import { SwarmBetaHint, SwarmBetaLabel } from "./BetaLabel.tsx";
 import { useNewSwarm } from "../application/use-new-swarm.ts";
 import type { SwarmAdapterInfo, SwarmClient, SwarmProject } from "../application/ports.ts";
 import { tSwarm } from "../i18n.ts";
@@ -37,6 +38,7 @@ export function NewSwarmForm({
   return (
     <form class="ui-card form-grid swarm-new" data-testid="swarm-new" onSubmit={(e) => { e.preventDefault(); void start({ title, goal, project, adapters: selected, coordinatorAdapter, maxParallel, modelsText }); }}>
       <h3>{tSwarm("swarm.new_swarm")}</h3>
+      <SwarmBetaHint />
       <label>{tSwarm("swarm.title")} <input value={title} onInput={(e) => setTitle((e.target as HTMLInputElement).value)} /></label>
       <label>{t("newsession.target")} <textarea rows={3} value={goal} onInput={(e) => setGoal((e.target as HTMLTextAreaElement).value)} /></label>
       <label>{t("newsession.project")}

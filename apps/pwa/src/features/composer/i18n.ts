@@ -56,6 +56,8 @@ const de = {
   "composer.send_without_skill": "Ohne Skill/Agent senden",
   "composer.sent_with_next": "Mitgesendet beim nächsten Absenden (",
   "composer.set_default": "Als Standard",
+  "composer.shell_hint":
+    "Wird als Befehl im Arbeitsordner der Session ausgeführt — nicht an den Agenten gesendet. Ein „!“ ohne Leerzeichen dahinter bleibt ein Prompt.",
   "composer.shrink_input": "Eingabe verkleinern",
   "composer.skills_load_failed": "Skills konnten nicht geladen werden",
   "composer.skills_unavailable": "Skills/Agents: für diesen Adapter nicht verfügbar",
@@ -124,6 +126,8 @@ const en: Record<keyof typeof de, string> = {
   "composer.send_without_skill": "Send without skill/agent",
   "composer.sent_with_next": "Sent with the next submission (",
   "composer.set_default": "As default",
+  "composer.shell_hint":
+    "Runs as a command in the session’s working directory — not sent to the agent. A “!” with no space after it stays a prompt.",
   "composer.shrink_input": "Shrink input",
   "composer.skills_load_failed": "Could not load skills",
   "composer.skills_unavailable": "Skills/agents: not available for this adapter",

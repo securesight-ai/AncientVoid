@@ -1,7 +1,7 @@
 import type {
   DiscoveredSession, ToolPermissionPoll, ToolPermissionRequest, EmittedEvent, NormalizedEvent, SessionRecord,
   SteerInput, Ack, DiscoverySource, HubNotification, NotificationAction, PendingOperation, RunEstimate,
-  TurnMetric, SessionActivity, EvalResult, EvalRunInput, ActivityReport, WsStreamFrames,
+  TurnMetric, SessionActivity, SideStatusEndedStory, EvalResult, EvalRunInput, ActivityReport, WsStreamFrames,
 } from "@ancientvoid/contracts";
 import type { AgentActionKind } from "./approval-flow.ts";
 import type { SessionTokenTotals } from "../domain/token-totals.ts";
@@ -29,6 +29,8 @@ export interface SessionsApi extends SessionsFacade {
   require(sessionId: string): SessionRecord;
   get(sessionId: string): SessionRecord | undefined;
   openActivities(sessionId: string): SessionActivity[];
+  /** ADR-0161: beendete Nebenläufe mit Ergebnis und Dauer, bis ein neuer beginnt (EPIC-P123 T123.7). */
+  endedActivities(sessionId: string): readonly SideStatusEndedStory[];
   workdirOf(sessionId: string): string | undefined;
   recordHubEvents(sessionId: string, events: EmittedEvent[]): Promise<boolean>;
   onNotification(listener: (n: HubNotification) => unknown): void;
@@ -48,6 +50,9 @@ export interface SessionsApi extends SessionsFacade {
   answerToolQuestion(id: string, answers: Record<string, string>): boolean;
   pollToolPermission(sessionId: string, id: string): Promise<ToolPermissionPoll | undefined>;
   applyBudgetTopUp(sessionId: string, newBudgetUsd: number, actor?: string): Promise<Ack>;
+  /** ADR-0162: „erledigt“ setzen und aufheben; ein Agentenversuch kommt ins Journal. */
+  setDone(sessionId: string, done: boolean, actor?: string): Promise<SessionRecord>;
+  noteDoneAttempt(sessionId: string, actor: string): Promise<void>;
   tail(sessionId: string, afterSeq: number, limit?: number): Promise<NormalizedEvent[]>;
   sessionOrigin(record: SessionRecord): Promise<string | null>;
   tokenTotals(sessionId: string, pageSize?: number): Promise<SessionTokenTotals & { lastSeq: number; }>;

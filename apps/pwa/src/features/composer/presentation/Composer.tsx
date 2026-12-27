@@ -7,6 +7,7 @@ import { useComposerFrame } from "../application/frame-context.ts";
 import { useComposerField } from "../application/useComposerField.ts";
 import { usePromptHistory } from "../application/usePromptHistory.ts";
 import { useSlash } from "../application/useSlash.ts";
+import { shellHint } from "../application/shell.ts";
 import { useEnhance } from "../application/useEnhance.ts";
 import { ComposerView } from "./ComposerView.tsx";
 
@@ -100,6 +101,7 @@ export function Composer({
       {...field}
       {...history}
       {...slash}
+      slashHint={slash.slashHint ?? shellHint(value)}
       {...enhance}
     />
   );

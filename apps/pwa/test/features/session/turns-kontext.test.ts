@@ -116,11 +116,11 @@ describe("P113 – Chat nach Ansichtswechsel", () => {
     const events = new Proxy(nachRichFolge(), {
       get() { throw new Error("unnötige Zugbildung"); },
     });
-    expect(chatItemsForTab("bericht", events, false, true, 6600)).toEqual([]);
+    expect(chatItemsForTab("bericht", events, false, true, 6600, null, "details")).toEqual([]);
   });
 
   it("behält Tool-Paar und Antwort auch vor einem späten Folgeprompt", () => {
     const events = [...nachRichFolge(), ereignis({ seq: 6698, type: "user", payload: { kind: "session.prompt", text: "Weiter?" } })];
-    expect(chatItemsForTab("chat", events, true, true, 6698)).toEqual(turnsOf(events, true));
+    expect(chatItemsForTab("chat", events, true, true, 6698, null, "details")).toEqual(turnsOf(events, true));
   });
 });

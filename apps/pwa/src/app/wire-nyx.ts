@@ -10,6 +10,8 @@ import type { NyxDetachProps, PopoutResult, PopoutTarget } from "../features/nyx
 import { NyxSprite } from "../features/nyx/presentation/Nyx.tsx";
 import { NyxFab } from "../features/stt/presentation/NyxFab.tsx";
 import { appHttp } from "../shared/session/http.ts";
+import { refreshHub } from "./hub-poll.ts";
+import { useHubStatus } from "./shell/hub-status.ts";
 
 export function wireNyxFeature(opts: {
   registerShortcut: (id: string, handler: (e: KeyboardEvent) => void) => () => void;
@@ -21,6 +23,7 @@ export function wireNyxFeature(opts: {
   const { CardDecision, QuestionForm } = opts.approvals;
   return createNyxFeature({
     api: createNyxHttpClient(appHttp),
+    hub: { useStatus: () => useHubStatus(100), refresh: refreshHub },
     shell: {
       sessionHash: opts.sessionHash,
       registerShortcut: opts.registerShortcut,

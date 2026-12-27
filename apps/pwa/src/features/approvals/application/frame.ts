@@ -4,4 +4,6 @@ import type { ApprovalsClient, ApprovalsTtsPort } from "./ports.ts";
 export type ApprovalsFrame = {
   api: ApprovalsClient;
   tts: ApprovalsTtsPort;
+  /** Port: die Shell fragt die offenen Anfragen ohnehin ab und meldet jede Änderung. */
+  onPendingChange: (fn: () => void) => () => void;
 };

@@ -531,7 +531,39 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-start;
-  gap: 8px;
+  gap: var(--space-2);
+}
+
+/* EPIC-P125: „Vom Starter übernehmen“ — die Liste rollt im Dialog, Name links, Schalter rechts. */
+.launcher-list {
+  list-style: none;
+  margin: var(--space-2) 0;
+  padding: 0;
+  max-height: 50vh;
+  overflow-y: auto;
+}
+
+.launcher-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--target);
+  padding: var(--space-1) 0;
+}
+
+/* EPIC-P125 T125.5: Ein Symbol aus dem Starter ist eine Bilddatei in der Größe des Listen-Symbols. */
+.launcher-icon {
+  flex: none;
+  object-fit: contain;
+  border-radius: 4px;
+}
+
+.launcher-name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  overflow-wrap: anywhere;
 }
 
 /* Die beiden Ausrichtungs-Knöpfe gehören in eine Zeile — auf 390 px sonst drei
@@ -626,6 +658,30 @@
   margin-right: 8px;
   color: var(--warn);
   font-size: var(--text-sm);
+}
+
+/* EPIC-P124: ein Vorschlag in der Liste — Meldungen und Knopf nebeneinander, mit Luft dazwischen. */
+.access-notice .access-proposal-actions {
+  margin-top: 10px;
+}
+.access-rule-example {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--bg-chip);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+
+.access-proposal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.access-proposal-actions .access-warning {
+  margin-right: 0;
 }
 
 /* ADR-0138: Provider-Farben der VCS-Kürzel. */

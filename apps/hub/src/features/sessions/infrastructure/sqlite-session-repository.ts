@@ -8,11 +8,11 @@ import type { SessionRepository, SessionsDb } from "../application/ports.ts";
 import { rowToRecord, type SessionRow } from "../application/session-row.ts";
 
 /** Eine Session samt ihrer Effort-Stufe (ADR-0158, Nebentabelle). */
-const SELECT_RECORDS = "SELECT s.*, e.effort FROM sessions s LEFT JOIN session_efforts e ON e.session_id = s.id";
+const SELECT_RECORDS = "SELECT s.*, e.effort, d.done_at, d.actor AS done_actor FROM sessions s LEFT JOIN session_efforts e ON e.session_id = s.id LEFT JOIN session_done d ON d.session_id = s.id";
 
 /** Zeilen mit `session_id`, die mit der Session verschwinden. */
 const SIDECAR_TABLES = [
-  "session_efforts", "workspace_services", "workspace_operations", "notifications", "drafts", "session_inputs", "approvals", "operations",
+  "session_done", "session_efforts", "workspace_services", "workspace_operations", "notifications", "drafts", "session_inputs", "approvals", "operations",
   "turn_metrics", "session_stat_facts", "gate_wait_facts", "tool_stat_facts", "recovery_facts", "checkout_tenants",
 ] as const;
 
@@ -114,6 +114,8 @@ function persistRecord(db: SessionsDb, record: SessionRecord): void {
       record.focus ? JSON.stringify(record.focus) : null,
       record.handoverFrom ?? null,
     );
+  if (record.doneAt === null) db.prepare("DELETE FROM session_done WHERE session_id = ?").run(record.id);
+  else db.prepare("INSERT INTO session_done (session_id, done_at, actor) VALUES (?, ?, ?) ON CONFLICT(session_id) DO UPDATE SET done_at = excluded.done_at, actor = excluded.actor").run(record.id, record.doneAt, record.doneBy ?? null);
   // ADR-0158: keine Stufe gewählt = keine Zeile.
   if (record.effort) db.prepare("INSERT INTO session_efforts (session_id, effort) VALUES (?, ?) ON CONFLICT(session_id) DO UPDATE SET effort = excluded.effort").run(record.id, record.effort);
   else db.prepare("DELETE FROM session_efforts WHERE session_id = ?").run(record.id);

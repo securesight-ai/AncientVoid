@@ -8,6 +8,7 @@ import type { NotificationSoundPort } from "../features/notifications/applicatio
 import type { SoundPort } from "../features/settings/application/ports.ts";
 import { sessionHash } from "./route.ts";
 import { appHttp } from "../shared/session/http.ts";
+import { getHubStatus, subscribeHubStatus } from "./shell/hub-status.ts";
 
 const http = createNotificationsHttpClient(appHttp);
 const marks = createReadMarks();
@@ -20,6 +21,12 @@ export function wireNotificationsFeature(opts: {
   const { playCategory, loadSoundSettings, saveSoundSettings } = opts.sound;
   return createNotificationsFeature({
     api: http,
+    hub: {
+      connection: () => getHubStatus().connection,
+      reachablePeers: () => getHubStatus().hosts.filter((h) => !h.self && h.state === "reachable").map((h) => h.hostId),
+      pendingSessions: () => getHubStatus().approvals.map((a) => a.sessionId),
+      subscribe: subscribeHubStatus,
+    },
     marks,
     sound: {
       playCategory,

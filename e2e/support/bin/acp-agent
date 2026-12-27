@@ -14,6 +14,9 @@
 //             hang shape of BUG-0032 (opencode task tools never returning)
 //   STREAM    one chunk, 5 s of silence, then the rest — chunks must go
 //             out live (BUG-0033), not only at the turn's end
+//   MELDUNG   a message to the person, then one more step (a plan) and the
+//             short reply — what follows a final report when the harness
+//             nudges or a question follows (BUG-0474)
 //   OHNE_TOTAL usage without totalTokens: tokens come from input+output
 //             (ADR-0032)
 //   MIT_CACHE usage as opencode/omp report it: cache and thought tokens
@@ -121,6 +124,22 @@ async function prompt(id, { sessionId, prompt: blocks }) {
   if (text.includes("LANGSAM")) {
     for (let i = 0; i < 600 && !cancelled.has(sessionId); i++) await sleep(100);
     if (cancelled.delete(sessionId)) return send({ id, result: { stopReason: "cancelled" } });
+  }
+  if (text.includes("MELDUNG")) {
+    for (const part of [
+      "Alles, was ohne dich erledigt werden kann, ist auf `main`: P124 ist abgeschlossen, ",
+      "P123 wartet auf deine Entscheidung zu ADR-0164. ",
+      "Der Rollout steht aus, ebenso die Sichtprüfung am Handy.",
+    ])
+      update(sessionId, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: part } });
+    update(sessionId, {
+      sessionUpdate: "plan",
+      entries: [
+        { content: "Lesen", status: "completed", priority: "high" },
+        { content: "Ändern", status: "in_progress", priority: "high" },
+        { content: "Testen", status: "pending", priority: "medium" },
+      ],
+    });
   }
   const model = models.get(sessionId);
   const reply = `Antwort auf: ${text.split("\n").pop()} · ACP${tail}${model ? ` · Modell ${model}` : ""}`;

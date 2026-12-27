@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { checkEmbedUrl, checkHttpsUrl, judgeEntry, parseEmbedOrigins } from "../../../src/features/apps/domain/target.ts";
+import { checkAppUrl, checkEmbedUrl, judgeEntry, parseEmbedOrigins, sharesSiteWithHub } from "../../../src/features/apps/domain/target.ts";
 import type { AppEntry, EmbedAppEntry, ObsidianAppEntry } from "../../../src/features/apps/domain/types.ts";
 
 /** EPIC-P115 T115.2: Zielprüfung als reine Funktion — dieselbe vor Speichern, Vorschau und Öffnen. */
 const ALLOWED = ["https://draw.example"];
 const HUB = "https://hub.example";
+/** T115.7: Klartext nur zu diesem Rechner. */
+const LOCAL = "http://127.0.0.1:5020";
+const LOCAL_HUB = "http://127.0.0.1:7373";
 
 describe("parseEmbedOrigins (EPIC-P115)", () => {
   it("liest kommagetrennte HTTPS-Ursprünge", () => {
@@ -21,6 +24,13 @@ describe("parseEmbedOrigins (EPIC-P115)", () => {
     });
   });
 
+  it("die Freigabe nimmt eine Schleife-Adresse mit Klartext auf, den Klartext im Netz nicht", () => {
+    expect(parseEmbedOrigins(`${LOCAL}, http://plain.example , https://draw.example`)).toEqual({
+      origins: [LOCAL, "https://draw.example"],
+      problems: ["http://plain.example"],
+    });
+  });
+
   it("ohne Freigabe bleibt die Liste leer", () => {
     expect(parseEmbedOrigins(undefined)).toEqual({ origins: [], problems: [] });
     expect(parseEmbedOrigins("")).toEqual({ origins: [], problems: [] });
@@ -28,23 +38,55 @@ describe("parseEmbedOrigins (EPIC-P115)", () => {
   });
 });
 
-describe("checkHttpsUrl (EPIC-P115)", () => {
+describe("checkAppUrl (EPIC-P115)", () => {
   it("akzeptiert HTTPS ohne Zugangsdaten", () => {
-    const result = checkHttpsUrl("https://a.example/pfad?q=1#teil");
+    const result = checkAppUrl("https://a.example/pfad?q=1#teil");
     expect(result.ok).toBe(true);
     if (result.ok) expect(result.url.href).toBe("https://a.example/pfad?q=1#teil");
   });
 
-  it("lehnt aktive Schemata, Klartext-HTTP, Zugangsdaten und Steuerzeichen ab", () => {
+  it("lehnt aktive Schemata, Zugangsdaten und Steuerzeichen ab", () => {
     const active = ["javascript:alert(1)", "data:text/html,x", "file:///etc/passwd", "obsidian://new", "JAVASCRIPT:alert(1)"];
-    for (const bad of active) expect(checkHttpsUrl(bad), bad).toEqual({ ok: false, reason: "scheme" });
-    expect(checkHttpsUrl("http://a.example/")).toEqual({ ok: false, reason: "scheme" });
-    expect(checkHttpsUrl("https://u:p@a.example/")).toEqual({ ok: false, reason: "userinfo" });
-    expect(checkHttpsUrl("https://user@a.example/")).toEqual({ ok: false, reason: "userinfo" });
-    expect(checkHttpsUrl("https://a.example/\n")).toEqual({ ok: false, reason: "control" });
-    expect(checkHttpsUrl("https://a.exa\tmple/")).toEqual({ ok: false, reason: "control" });
-    expect(checkHttpsUrl("https://")).toEqual({ ok: false, reason: "host" });
-    expect(checkHttpsUrl("keine adresse")).toEqual({ ok: false, reason: "host" });
+    for (const bad of active) expect(checkAppUrl(bad), bad).toEqual({ ok: false, reason: "scheme" });
+    expect(checkAppUrl("https://u:p@a.example/")).toEqual({ ok: false, reason: "userinfo" });
+    expect(checkAppUrl("https://user@a.example/")).toEqual({ ok: false, reason: "userinfo" });
+    expect(checkAppUrl("https://a.example/\n")).toEqual({ ok: false, reason: "control" });
+    expect(checkAppUrl("https://a.exa\tmple/")).toEqual({ ok: false, reason: "control" });
+    expect(checkAppUrl("https://")).toEqual({ ok: false, reason: "host" });
+    expect(checkAppUrl("keine adresse")).toEqual({ ok: false, reason: "host" });
+  });
+});
+
+describe("Klartext nur zu diesem Rechner (EPIC-P115 T115.7, AC-P115-8)", () => {
+  it("HTTP ist nur zu 127.0.0.1, localhost und [::1] eine Adresse", () => {
+    for (const ok of [`${LOCAL}/`, "http://localhost:5020/", "http://[::1]:5020/", ` ${LOCAL} `, "http://LOCALHOST:5020/"]) {
+      expect(checkAppUrl(ok), ok).toEqual({ ok: true, url: expect.any(URL) });
+    }
+    // Kurzformen der Schleife schreibt der URL-Parser zu 127.0.0.1 um — sie sind derselbe Rechner, gespeichert wird die umgeschriebene Adresse.
+    for (const short of ["http://127.1:5020/", "http:127.0.0.1:5020", "http://127.0.0.1:5020/zeichnung"]) {
+      const parsed = checkAppUrl(short);
+      expect(parsed.ok && parsed.url.origin, short).toBe(LOCAL);
+    }
+  });
+
+  it("jedes andere HTTP-Ziel bleibt abgewiesen: im Netz, im lokalen Netz, andere Schleifen-Adressen, Nachahmer", () => {
+    const refused: [string, "scheme" | "userinfo" | "host"][] = [
+      ["http://a.example/", "scheme"],
+      ["http://192.168.1.5:5020/", "scheme"],
+      ["http://10.0.0.2/", "scheme"],
+      ["http://127.0.0.2/", "scheme"],
+      ["http://0.0.0.0:5020/", "scheme"],
+      ["http://[::ffff:127.0.0.1]:5020/", "scheme"],
+      ["http://127.0.0.1.evil/", "scheme"],
+      ["http://127.0.0.1.evil:5020/", "scheme"],
+      ["http://localhost.evil/", "scheme"],
+      ["http://localhost./", "scheme"],
+      // Zugangsdaten vor einem Schleifen-Namen machen den Rechner zum Täuschkörper.
+      ["http://127.0.0.1:5020@evil.example/", "scheme"],
+      ["http://user@127.0.0.1:5020/", "userinfo"],
+      ["http://[::1", "host"],
+    ];
+    for (const [bad, reason] of refused) expect(checkAppUrl(bad), bad).toEqual({ ok: false, reason });
   });
 });
 
@@ -75,6 +117,22 @@ describe("checkEmbedUrl (EPIC-P115)", () => {
   it("die Hub-Ursprung zählt nie als freigegeben, auch wenn die Liste sie nennt", () => {
     expect(checkEmbedUrl("https://hub.example/", [...ALLOWED, HUB], HUB)).toEqual({ ok: false, reason: "hub" });
   });
+
+  it("eine freigegebene Schleife-Adresse bettet sich ein; der Hub daneben auf demselben Rechner bleibt ausgesperrt", () => {
+    expect(checkEmbedUrl(`${LOCAL}/`, [LOCAL], LOCAL_HUB)).toEqual({ ok: true, url: expect.any(URL) });
+    expect(checkEmbedUrl(`${LOCAL}/`, [], LOCAL_HUB)).toEqual({ ok: false, reason: "not-allowed" });
+    expect(checkEmbedUrl(`${LOCAL_HUB}/`, [LOCAL, LOCAL_HUB], LOCAL_HUB)).toEqual({ ok: false, reason: "hub" });
+  });
+});
+
+describe("gleiche Site wie der Hub (EPIC-P115 T115.7)", () => {
+  it("Schema und Rechner gleich: geteilter Browserspeicher; Port, anderer Name oder anderes Schema: getrennt", () => {
+    expect(sharesSiteWithHub(new URL(`${LOCAL}/`), LOCAL_HUB)).toBe(true);
+    expect(sharesSiteWithHub(new URL(`${LOCAL}/`), "http://127.0.0.1")).toBe(true);
+    expect(sharesSiteWithHub(new URL(`${LOCAL}/`), "https://127.0.0.1:7373")).toBe(false);
+    expect(sharesSiteWithHub(new URL("http://localhost:5020/"), LOCAL_HUB)).toBe(false);
+    expect(sharesSiteWithHub(new URL("https://draw.example/"), LOCAL_HUB)).toBe(false);
+  });
 });
 
 describe("judgeEntry (EPIC-P115)", () => {
@@ -96,5 +154,9 @@ describe("judgeEntry (EPIC-P115)", () => {
 
   it("ein externer Eintrag mit unzulässiger Adresse trägt das Problem", () => {
     expect(judgeEntry({ ...external, url: "http://a.example/" }, { embedOrigins: ALLOWED, hubOrigin: HUB })).toEqual({ kind: "external", problem: "scheme" });
+  });
+
+  it("eine Schleife-Adresse mit Klartext ist ein gültiger Weblink", () => {
+    expect(judgeEntry({ ...external, url: "http://127.0.0.1:5020/" }, { embedOrigins: ALLOWED, hubOrigin: HUB })).toEqual({ kind: "external" });
   });
 });

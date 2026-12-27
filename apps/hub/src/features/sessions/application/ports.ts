@@ -4,6 +4,9 @@
  * (EventStore-Klasse bleibt bis T106.65 in core/platform).
  */
 import type {
+  AccessNeed,
+  AccessProposalCard,
+  AccessProposalRecord,
   AccessState,
   Adapter,
   AdapterContext,
@@ -168,6 +171,8 @@ export interface EventLog {
   flush(sessionId?: string): Promise<void>;
   replay(sessionId: string): Promise<NormalizedEvent[]>;
   tail(sessionId: string, afterSeq: number, limit?: number): Promise<NormalizedEvent[]>;
+  /** Alles nach `afterSeq` in einem Durchlauf, stapelweise — für Auswertungen über die ganze Historie. */
+  scan(sessionId: string, afterSeq: number, batchSize?: number): AsyncIterable<NormalizedEvent[]>;
   saveSnapshot(sessionId: string, snapshot: unknown): Promise<void>;
   destroySession(sessionId: string): Promise<void>;
 }
@@ -304,7 +309,7 @@ export interface SessionCollaborators {
   access: {
     secretHold(path: string, input: unknown): GeheimnisGehalten | null;
     accessHint(state: AccessState, command: string): string | null;
-    notices(options: { file: { state(): AccessState }; told(sessionId: string, kind: string, name: string): boolean }): AccessHinweise;
+    notices(options: { file: { state(): AccessState }; told(sessionId: string, kind: string, name: string): boolean; proposals?: { cardFor: AccessVorschlaege["cardFor"] } }): AccessHinweise;
   };
   /** EPIC-P106 T106.4 Teil 3b (B1): Instanzen bindet die Composition einmal (geteilte
    * Identität zählt), die Funktionen sind Aufrufe in approvals/workspace. */
@@ -349,6 +354,16 @@ export interface GeheimnisGehalten extends SecretHoldReport {
 /** Zugangs-Meldungen aus den Ereignissen eines Zugs. Implementierung: `access.AccessNotices`. */
 export interface AccessHinweise {
   for(sessionId: string, events: readonly EmittedEvent[]): EmittedEvent[];
+}
+
+/**
+ * EPIC-P124 T124.4: die Vorschläge für einen Zugang, wie sessions sie braucht (Implementierung:
+ * `access.AccessProposals`). Eine Karte entsteht im Zug (`cardFor`), ihr Ergebnis kommt von außen.
+ */
+export interface AccessVorschlaege {
+  /** Eine Karte, wenn der Vorschlag neu ist; der offene Datensatz, wenn er schon gemeldet war. */
+  cardFor(sessionId: string, need: AccessNeed): { card: AccessProposalCard } | { record: AccessProposalRecord } | null;
+  bind(sink: { tell(sessionId: string, event: { type: "system"; summary: string; payload: Record<string, unknown> }): Promise<void> }): void;
 }
 
 /** Zug-Messwerte lesen und fortschreiben. Implementierung: `runs.TurnMetricStore`. */

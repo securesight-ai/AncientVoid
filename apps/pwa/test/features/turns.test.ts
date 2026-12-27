@@ -39,7 +39,7 @@ describe("providerübergreifende Schritte", () => {
 
   it("verliert ausgelagertes Denken nicht vor dem Nachladen", () => {
     const thought = { ...ev("thinking", { truncated: true, bytes: 8000 }, "Langer Gedankengang"), blobRef: "sha256:abc" };
-    expect(shown(turnsOf([thought], false))).toEqual([thought.seq]);
+    expect(works(turnsOf([thought], false))[0]?.entries).toEqual([{ kind: "note", event: thought }]);
   });
 });
 
@@ -96,9 +96,12 @@ describe("EPIC-P43 T43.4: Züge aus den aufgezeichneten Strömen aller Adapter",
     }
   });
 
-  it("pi: Denken zwischen den Schritten faltet mit der Arbeit, Denken davor steht offen", () => {
-    const items = turnsOf(fixture("pi-tool-use"), false);
-    expect(items.map((i) => (i.kind === "event" ? i.event.type : i.kind))).toEqual(["user", "thinking", "work", "thinking", "assistant"]);
+  it("pi: Denken vor, zwischen und nach den Schritten faltet mit der Arbeit — keines steht offen", () => {
+    const events = fixture("pi-tool-use");
+    const items = turnsOf(events, false);
+    expect(items.map((i) => (i.kind === "event" ? i.event.type : i.kind))).toEqual(["user", "work", "assistant"]);
+    const notes = works(items)[0]!.entries.flatMap((e) => (e.kind === "note" ? [e.event.seq] : []));
+    expect(notes).toEqual(events.filter((e) => e.type === "thinking").map((e) => e.seq));
   });
 });
 
@@ -131,6 +134,33 @@ describe("EPIC-P43 T43.4: Zug-Regeln", () => {
     expect(second!.running).toBe(true);
     expect(stepsOf(first!)[0]!.verb).toBe("Sucht");
     expect(stepsOf(second!)[0]!.verb).toBe("Bearbeitet");
+  });
+
+  it("BUG-0474: eine Nachricht zwischen Schritten bleibt offen — eine Einleitung gehört zur Arbeit", () => {
+    const meldung = "Alles, was ich ohne dich erledigen kann, ist auf `main`: P124 ist abgeschlossen, P123 wartet auf deine Entscheidung zu ADR-0164. Der Rollout steht aus, ebenso die Sichtprüfung am Handy.";
+    const events = [
+      ev("user", { kind: "session.prompt" }),
+      ev("tool_use", { id: "a", name: "Bash", input: { command: "npm test" } }),
+      ev("tool_result", { toolUseId: "a", content: "grün" }),
+      ev("assistant", { text: "jetzt die Tests" }),
+      ev("tool_use", { id: "b", name: "Read", input: { file_path: "a.ts" } }),
+      ev("assistant", { text: meldung }),
+      ev("tool_use", { id: "c", name: "Read", input: { file_path: "b.ts" } }),
+      ev("system", { kind: "session.turn_end" }),
+    ];
+    const items = turnsOf(events, false);
+    // Offen: Auftrag, Arbeit, die Nachricht. Die Einleitung „jetzt die Tests“ sitzt als Notiz in der Arbeit.
+    expect(items.map((i) => (i.kind === "event" ? i.event.type : i.kind))).toEqual(["user", "work", "assistant"]);
+    expect(works(items)[0]!.entries.map((e) => e.kind)).toEqual(["step", "note", "step", "step"]);
+    expect(items.at(-1)).toMatchObject({ kind: "event", event: { payload: { text: meldung } } });
+  });
+
+  it("BUG-0474: kurz mit zwei Absätzen ist eine Nachricht, ein Satz ist eine Einleitung", () => {
+    const kopf = [ev("user", { kind: "session.prompt" }), ev("tool_use", { id: "a", name: "Read", input: { file_path: "a.ts" } }), ev("tool_result", { toolUseId: "a", content: "x" })];
+    const schwanz = (text: string) => [ev("assistant", { text }), ev("tool_use", { id: "b", name: "Read", input: { file_path: "b.ts" } }), ev("system", { kind: "session.turn_end" })];
+    const texte = (events: NormalizedEvent[]) => turnsOf(events, false).flatMap((i) => (i.kind === "event" && i.event.type === "assistant" ? [i.event.payload.text] : []));
+    expect(texte([...kopf, ...schwanz("Erster Befund.\n\nZweiter Befund.")])).toEqual(["Erster Befund.\n\nZweiter Befund."]);
+    expect(texte([...kopf, ...schwanz("Ich lese zuerst die README.")])).toEqual([]);
   });
 
   it("unbekannte Ereignistypen werden gezählt und als eine Zeile gezeigt (fail loud)", () => {

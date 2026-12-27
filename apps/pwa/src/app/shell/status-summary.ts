@@ -1,5 +1,3 @@
-import { fmtTime } from "../../shared/i18n/format.ts";
-import { t } from "../../shared/i18n/index.ts";
 import type { FleetHost, SessionRecord } from "../api.ts";
 import { tApp } from "../i18n.ts";
 
@@ -29,9 +27,4 @@ export function fleetSummary(hosts: readonly FleetHost[]): { text: string; probl
   if (remote.length === 0) return { text: tApp("shell.local_only"), problem: false };
   const bad = remote.filter((h) => h.state !== "reachable");
   return bad.length === 0 ? { text: tApp("shell.hosts_n", { "n": remote.length + 1 }), problem: false } : { text: tApp("shell.hosts_disturbed", { "bad": bad.length, "total": remote.length }), problem: true };
-}
-
-/** "14:05:12" — when the last good poll was; the bar shows it while the hub is unreachable. */
-export function clockText(at: number | null): string {
-  return at === null ? t("common.never") : fmtTime(at, { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 }

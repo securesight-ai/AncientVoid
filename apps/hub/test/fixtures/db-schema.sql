@@ -20,6 +20,7 @@ CREATE INDEX turn_metrics_adapter ON turn_metrics (adapter, model, ended_at);
 CREATE INDEX workspace_operations_session ON workspace_operations (session_id, created_at);
 CREATE TABLE _migrations (id INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL);
 CREATE TABLE access_items ( kind TEXT NOT NULL, path TEXT NOT NULL, name TEXT NOT NULL, mode TEXT NOT NULL, warnings TEXT NOT NULL, first_seen TEXT NOT NULL, present INTEGER NOT NULL, PRIMARY KEY (kind, path, name) );
+CREATE TABLE access_proposals ( id TEXT PRIMARY KEY, name TEXT NOT NULL, target TEXT NOT NULL, state TEXT NOT NULL, updated_at TEXT NOT NULL, record TEXT NOT NULL, UNIQUE (name, target) );
 CREATE TABLE access_scans ( id INTEGER PRIMARY KEY CHECK (id = 1), baseline_at TEXT NOT NULL, last_run_at TEXT NOT NULL, complete INTEGER NOT NULL, unreadable INTEGER NOT NULL );
 CREATE TABLE approvals ( id TEXT PRIMARY KEY, session_id TEXT NOT NULL, class TEXT NOT NULL, action TEXT NOT NULL, summary TEXT NOT NULL, created_at TEXT NOT NULL, timeout_at TEXT NOT NULL, status TEXT NOT NULL, reason_required INTEGER NOT NULL DEFAULT 0, reason TEXT, decided_at TEXT, decided_by_label TEXT, signature TEXT , payload_hash TEXT, assessment TEXT);
 CREATE TABLE attachments ( id TEXT PRIMARY KEY, name TEXT NOT NULL, mime_type TEXT NOT NULL, bytes INTEGER NOT NULL, kind TEXT NOT NULL, created_at TEXT NOT NULL, extraction TEXT NOT NULL , origin TEXT, session_id TEXT, source_path TEXT);
@@ -37,6 +38,7 @@ CREATE TABLE notifications ( id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TE
 CREATE TABLE operations ( id TEXT PRIMARY KEY, session_id TEXT NOT NULL, kind TEXT NOT NULL, payload TEXT NOT NULL, payload_hash TEXT NOT NULL, revision INTEGER NOT NULL, actor TEXT, state TEXT NOT NULL, outcome TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL , response TEXT);
 CREATE TABLE push_subscriptions ( id INTEGER PRIMARY KEY AUTOINCREMENT, endpoint TEXT NOT NULL UNIQUE, p256dh TEXT NOT NULL, auth TEXT NOT NULL, device TEXT, created_at TEXT NOT NULL, quiet TEXT, done INTEGER NOT NULL DEFAULT 0, last_ok_at TEXT, last_error TEXT, last_error_at TEXT, gone INTEGER NOT NULL DEFAULT 0, last_notification_id INTEGER NOT NULL DEFAULT 0 , locale TEXT);
 CREATE TABLE recovery_facts ( session_id TEXT NOT NULL, interrupted_at TEXT NOT NULL, recovered_at TEXT, recovery_ms INTEGER, PRIMARY KEY (session_id, interrupted_at) );
+CREATE TABLE session_done ( session_id TEXT PRIMARY KEY, done_at TEXT NOT NULL, actor TEXT );
 CREATE TABLE session_efforts ( session_id TEXT PRIMARY KEY, effort TEXT NOT NULL );
 CREATE TABLE session_inputs ( session_id TEXT NOT NULL, input_id TEXT NOT NULL, applied_at TEXT NOT NULL, content_hash TEXT, state TEXT NOT NULL DEFAULT 'accepted', PRIMARY KEY (session_id, input_id) );
 CREATE TABLE session_queue ( id TEXT PRIMARY KEY, session_id TEXT NOT NULL, text TEXT NOT NULL, attachments TEXT, actor TEXT, created_at TEXT NOT NULL , position INTEGER NOT NULL DEFAULT 0);

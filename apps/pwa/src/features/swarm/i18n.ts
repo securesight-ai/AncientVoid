@@ -17,6 +17,8 @@ const de = {
   "swarm.as_of": "Stand:",
   "swarm.attempt_frag": "· Versuch",
   "swarm.back_to_active": "← Aktive Swarms",
+  "swarm.beta_hint":
+    "Beta: Ein Swarm lohnt sich für kleine Aufgaben bisher nicht. In der Messreihe vom 23.12.2026 war dasselbe Modell allein zuverlässiger und sparsamer als im Swarm.",
   "swarm.changes_locked": ", Änderungen gesperrt.",
   "swarm.coordinator": "Koordinator",
   "swarm.coordinator_session": "Koordinator-Session",
@@ -59,6 +61,8 @@ const en: Record<keyof typeof de, string> = {
   "swarm.as_of": "As of: ",
   "swarm.attempt_frag": "· Attempt ",
   "swarm.back_to_active": "← Active swarms",
+  "swarm.beta_hint":
+    "Beta: so far a swarm does not pay off for small tasks. In the series of 2026-12-23 the same model alone was more reliable and more frugal than as a swarm.",
   "swarm.changes_locked": ", changes locked.",
   "swarm.coordinator": "Coordinator ",
   "swarm.coordinator_session": "Coordinator session",

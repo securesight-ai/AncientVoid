@@ -10,6 +10,7 @@ import {
   type LiveSession,
 } from "../domain/session-state.ts";
 import type { SessionQueue } from "../domain/session-queue.ts";
+import { beginActivity, closeActivity } from "../domain/activity-register.ts";
 import type { AdapterPort, GeheimnisGehalten, SessionCollaborators, SessionInputs } from "./ports.ts";
 import type { ApprovalFlow } from "./approval-flow.ts";
 import type { SessionInterruption } from "./session-interruption.ts";
@@ -84,7 +85,7 @@ export class SessionSteer {
     if (!session) return null;
     const id = `job:${this.deps.createId()}`;
     const entry = { id, source, label: label.trim() || "Hintergrundarbeit", startedAt: new Date().toISOString() };
-    session.activities.set(id, entry);
+    beginActivity(session, entry);
     if (session.record.status === "idle" || session.record.status === "error") await this.deps.setStatus(session, "working");
     await this.deps.emitSystem(session, "session.activity_begin", { ...entry });
     return { id };
@@ -92,13 +93,13 @@ export class SessionSteer {
 
   async endActivity(sessionId: string, id: string, code = 0): Promise<boolean> {
     const session = this.deps.live.get(sessionId);
-    const entry = session?.activities.get(id);
-    if (!session || !entry || !session.activities.delete(id)) return false;
-    await this.deps.emitSystem(session, "session.activity_end", { id, code });
-    if (session.mainTurnIdle === false && entry.source === "provider") return true;
+    const closed = session && closeActivity(session, id, code, new Date().toISOString());
+    if (!session || !closed) return false;
+    await this.deps.emitSystem(session, "session.activity_end", { id, code, endedAt: closed.endedAt });
+    if (session.mainTurnIdle === false && closed.entry.source === "provider") return true;
     if (session.activities.size === 0 && (session.activeWorkers ?? 0) === 0 && session.record.status === "working") {
       if (code !== 0) {
-        await this.deps.emitSystem(session, "session.turn_end", { code, reason: "error", detail: entry.label });
+        await this.deps.emitSystem(session, "session.turn_end", { code, reason: "error", detail: closed.entry.label });
         await this.deps.setStatus(session, "error");
       } else {
         await this.deps.setStatus(session, "idle");

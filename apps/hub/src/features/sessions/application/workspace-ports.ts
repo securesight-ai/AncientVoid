@@ -175,5 +175,5 @@ type MainSyncAnwendErgebnis =
 export interface MainSyncMaschine {
   measure(worktreePath: string, branch: string): Promise<MainSyncMessung>;
   dryRun(worktreePath: string, branch: string): Promise<MainSyncProbelauf>;
-  apply(worktreePath: string, branch: string, opts?: { message?: string; allowDirty?: boolean; conflictStrategy?: "abort" | "favor-session" }): Promise<MainSyncAnwendErgebnis>;
+  apply(worktreePath: string, branch: string, opts?: { message?: string; conflictStrategy?: "abort" | "favor-session" }): Promise<MainSyncAnwendErgebnis>;
 }

@@ -2,7 +2,7 @@
  * P101 T101.11 — von app/ injizierte Fenster-/Shell-Callbacks.
  * Features importieren nicht aus app/; app verdrahtet einmal beim Start.
  */
-import type { NormalizedEvent } from "@ancientvoid/contracts";
+import type { AccessKind, NormalizedEvent } from "@ancientvoid/contracts";
 import type { ComponentChildren, FunctionComponent } from "preact";
 import type { SessionTab } from "../domain/session-tab.ts";
 import type { AttachmentRecord, SessionRecord } from "../domain/session-dto.ts";
@@ -39,7 +39,8 @@ export type PopoutTarget =
   | { kind: "vault"; path?: string }
   | { kind: "browser"; sessionId: string; hostId?: string }
   | { kind: "device" }
-  | { kind: "filetree" };
+  | { kind: "filetree" }
+  | { kind: "app"; appId: string };
 
 /** Ein offenes Fenster, wie die Fensterliste es kennt. */
 interface OpenWindow {
@@ -301,4 +302,15 @@ export type SessionFrame = {
   codeSearch: CodeSearchBus;
   /** Persönliche Arbeitsnotiz je Session. */
   statusNotes: StatusNotesStore;
+  /** EPIC-P124 T124.5: Vorschlag für einen Zugang — die Karte im Chat. Fenster und Ablehnen bringt die App-Verdrahtung bei (Feature `access`). */
+  accessProposals?: AccessProposalPort | undefined;
+};
+
+/** EPIC-P124 T124.5: was die Karte eines Zugangsvorschlags der App sagt. */
+export type AccessProposalPort = {
+  /** Öffnet den Vorschlag: das Fenster der Eingabe-Origin oder, was die Lage erlaubt. */
+  open(proposalId: string): void;
+  setup?(name: string, access: AccessKind | undefined, present: boolean): void;
+  /** Lehnt ab. false: er war nicht mehr offen. */
+  reject(proposalId: string): Promise<boolean>;
 };

@@ -10,6 +10,7 @@ import { createReadStream } from "node:fs";
 import { mkdir, open, readFile, readdir, rm, writeFile, type FileHandle } from "node:fs/promises";
 import { createInterface } from "node:readline";
 import { dirname, join } from "node:path";
+import { JournalReader } from "./journal-reader.ts";
 
 /**
  * Append-only JSONL event store with blob offloading (ADR-P0-2, K5).
@@ -22,7 +23,6 @@ import { dirname, join } from "node:path";
  * Durability (premortem P0-3): batched fsync — flush at most every
  * FSYNC_INTERVAL_MS or every FSYNC_MAX_EVENTS events, whichever first.
  */
-const SEQ_PREFIX = /^\{"seq":(\d+),/;
 const TAIL_SLACK = 256;
 const FSYNC_INTERVAL_MS = 100;
 const FSYNC_MAX_EVENTS = 50;
@@ -72,6 +72,7 @@ export class EventStore {
   /** Serializes appends per session — exactly one open FileHandle at a time. */
   private readonly appendChain = new Map<string, Promise<void>>();
 
+  private readonly journal = new JournalReader();
   private readonly dataDir: string;
   private readonly onFlushError: ((sessionId: string, err: unknown) => void) | undefined;
 
@@ -272,33 +273,41 @@ export class EventStore {
     // Streamt statt replay(): ein Reconnect pagt mit 100 Events/Seite, das
     // alte "alles parsen, dann filtern" war pro Seite O(Datei) und hat den
     // Hub bei parallelen Tabs/Kacheln in den Heap-OOM getrieben.
+    if (limit <= 0) return [];
     const events: NormalizedEvent[] = [];
-    if (limit <= 0) return events;
-    const input = createReadStream(this.eventsPath(sessionId));
     try {
-      const rl = createInterface({ input, crlfDelay: Infinity });
-      for await (const line of rl) {
-        if (!line.trim()) continue;
-        // Schneller Pfad: Zeilen beginnen mit {"seq":N, — alte überspringen
-        // ohne JSON/zod.
-        const m = SEQ_PREFIX.exec(line);
-        if (m && Number(m[1]) <= afterSeq) continue;
-        try {
-          const parsed = NormalizedEvent.safeParse(JSON.parse(line));
-          if (parsed.success && parsed.data.seq > afterSeq) events.push(parsed.data);
-        } catch {
-          // torn write (kill -9) — line incomplete, skip
-        }
+      for await (const event of this.journal.after(this.eventsPath(sessionId), afterSeq)) {
+        events.push(event);
         // Altbestand kann lokal unsortiert sein (siehe append): etwas über
         // das Limit hinaus lesen, dann nach seq sortieren.
         if (events.length >= limit + TAIL_SLACK) break;
       }
     } catch {
       // fehlende Datei etc. — liefert, was bis dahin gelesen wurde
-    } finally {
-      input.destroy();
     }
     return events.sort((x, y) => x.seq - y.seq).slice(0, limit);
+  }
+
+  /**
+   * Alles nach `afterSeq` in einem einzigen Durchlauf, stapelweise — für Auswertungen
+   * über die ganze Historie, die sonst Seite für Seite neu ansetzen.
+   */
+  async *scan(sessionId: string, afterSeq: number, batchSize = 1000): AsyncGenerator<NormalizedEvent[]> {
+    let batch: NormalizedEvent[] = [];
+    try {
+      for await (const event of this.journal.after(this.eventsPath(sessionId), afterSeq)) {
+        batch.push(event);
+        if (batch.length >= batchSize) {
+          yield batch.sort((x, y) => x.seq - y.seq);
+          batch = [];
+        }
+      }
+    } catch (err) {
+      // Ohne Datei gibt es nichts zu lesen (wie tail); jeder andere Lesefehler
+      // darf nicht als vollständige Auswertung durchgehen.
+      if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err;
+    }
+    if (batch.length > 0) yield batch.sort((x, y) => x.seq - y.seq);
   }
 
   async lastSeq(sessionId: string): Promise<number> {
@@ -339,5 +348,6 @@ export class EventStore {
     await this.flush(sessionId);
     await rm(this.sessionDir(sessionId), { recursive: true, force: true });
     this.seqCache.delete(sessionId);
+    this.journal.forget(this.eventsPath(sessionId));
   }
 }

@@ -117,10 +117,10 @@ Spec: [vault.spec.ts](../../e2e/specs/vault.spec.ts)
 
 ![Swarm detail with worker cards](assets/swarms-01.png)
 
-`#/swarms`. Plan work as a swarm of agents: a card per running worker, DAG
-dependencies, model allowlist per task, gates and deliveries. Only humans
-start, answer or stop a swarm. Old `#/runs` and `#/teams` links redirect
-here (ADR-0123).
+`#/swarms`. Plan work as a swarm of agents: a card per running worker, DAG dependencies,
+model allowlist per task, gates and deliveries. Only humans start, answer or stop a swarm.
+Old `#/runs` and `#/teams` links redirect here (ADR-0123). **Beta** (owner's decision, 2026-12-23):
+not ready for real work — that day the same model alone was more reliable and used fewer tokens.
 
 Spec: [swarm.spec.ts](../../e2e/specs/swarm.spec.ts)
 
@@ -223,12 +223,12 @@ Spec: [navigation.spec.ts](../../e2e/specs/navigation.spec.ts)
 
 ![Session detail with chat, turn fold and tabs](assets/session-01.png)
 
-Chat in turns: each turn folds its steps, the status line shows only what
-was measured, tabs expose **Changes** (diff), **Report**, files and graph.
-Steer with the composer — answers, stops and resumes reach the agent; a
-double-tap never starts two turns.
+Chat in turns: each turn folds its steps, the status line shows only what was measured, tabs expose **Changes** (diff),
+**Report**, files and graph. A message stays one message when the adapter reports it in parts (omp sends one every
+1.5 s): one text, one fold, one copy button; a new prompt, a tool call, an error or fresh thinking starts the next. A message between steps stays a row too unless it is a lead-in (one paragraph, up to 100 characters).
+Steer with the composer — answers, stops and resumes reach the agent; a double-tap never starts two turns.
 
-Spec: [session.spec.ts](../../e2e/specs/session.spec.ts)
+Specs: [session.spec.ts](../../e2e/specs/session.spec.ts), [nachricht-aus-abschnitten.spec.ts](../../e2e/specs/nachricht-aus-abschnitten.spec.ts)
 
 ### view:devices — Devices
 
@@ -273,7 +273,7 @@ Spec: [auth.spec.ts](../../e2e/specs/auth.spec.ts)
 
 ### feature:access
 
-Settings → Accesses (`#/einstellungen/zugaenge`): entry file, stored names, broker rules, open notices and what the machine watch found — never a value. Input carrying a password or key is held before it is stored; the draft stays, “send anyway” delivers it. Spec: [zugaenge-hinweis.spec.ts](../../e2e/specs/zugaenge-hinweis.spec.ts)
+Settings → Accesses (`#/einstellungen/zugaenge`): entry file, stored names, broker rules, open notices and what the machine watch found — never a value. Input carrying a password or key is held before it is stored; the draft stays, “send anyway” delivers it. A session that lacks an API access shows a card in its chat; it opens a dialog that opens the entry origin's form in its own window, prefilled — only the key is typed, and the probe's result ends the card. Specs: [zugaenge-hinweis.spec.ts](../../e2e/specs/zugaenge-hinweis.spec.ts), [zugaenge-eingabe.spec.ts](../../e2e/specs/zugaenge-eingabe.spec.ts), [zugaenge-editor-hinweis.spec.ts](../../e2e/specs/zugaenge-editor-hinweis.spec.ts)
 
 ### feature:approvals
 
@@ -304,7 +304,7 @@ anchors — also from chat mentions. Spec: [code.spec.ts](../../e2e/specs/code.s
 ### feature:commands
 
 Slash commands (`/compact`, …) with scope-filtered autocomplete; what the
-adapter does not support is said, not silently dropped. Spec: [befehle.spec.ts](../../e2e/specs/befehle.spec.ts)
+adapter does not support is said, not silently dropped. Spec: [befehle.spec.ts](../../e2e/specs/befehle.spec.ts) **Run a shell command from the chat:** start the message with `!` and a space (`! npm test`) and send. It runs with `sh -lc` in the session's working directory; the chat shows a card with state, the end of the output and “Stop”, and the whole run is listed under “Befehle”. Shell code blocks in an answer get “Übernehmen”, which only fills the field — nothing runs before you send. Limits: only a person may do this (agents get 403), 2000 characters, 10 minutes, no input (stdin is closed), one command per session at a time, and the session must be open. For a session on another, paired machine it is refused; open the app on that machine instead. No setup is needed. `!important` (no space) is an ordinary prompt. Decision: [ADR-0168](../adr/0168-befehle-aus-dem-chat.md). Spec: [befehle-aus-dem-chat.spec.ts](../../e2e/specs/befehle-aus-dem-chat.spec.ts)
 
 ### feature:composer
 
@@ -398,7 +398,7 @@ The mockups page's own feature folder: set list, device stage with real widths, 
 
 ### feature:overview
 
-Overview lists and the view switch — see [page:dashboard](#pagedashboard--overview). Spec: [overview-shell.spec.ts](../../e2e/specs/overview-shell.spec.ts)
+Overview lists and the view switch — see [page:dashboard](#pagedashboard--overview). Each session card carries a stand label that the hub derives from execution, git and forge (approval needed, workdir missing, error, working, done, CI red, no PR, PR open, uncommitted, merged, unknown, ready) with a facts line of measured values only; the projects view counts and sorts by group and lists blocked titles first; background runs show with name, duration and origin on every card. “Done” is set by a person only. Specs: [overview-shell.spec.ts](../../e2e/specs/overview-shell.spec.ts), [session-stand.spec.ts](../../e2e/specs/session-stand.spec.ts), [session-side-status.spec.ts](../../e2e/specs/session-side-status.spec.ts)
 
 ### feature:release-notes
 
@@ -466,4 +466,4 @@ Archive, approvals, budget, composer flows. Spec: [workspace.spec.ts](../../e2e/
 
 ### feature:apps
 
-Apps as pages and own windows: a device-local list of entries (external link, embedded, Obsidian) with its settings under Settings → Apps, and each entry as a page under `#/apps/<uuid>` (external links open only on click; embedding needs a build-time grant). Specs: [apps-settings.spec.ts](../../e2e/specs/apps-settings.spec.ts), [apps-embed.spec.ts](../../e2e/specs/apps-embed.spec.ts)
+Apps as pages and own windows: a device-local list of entries (external link, embedded, Obsidian, launcher entry) with its settings under Settings → Apps, and each entry as a page under `#/apps/<uuid>` (external links open only on click; embedding needs a build-time grant); an embedding also opens in its own window, and the source stays until you decide. An Obsidian entry opens the vault from its menu entry; linked to the notes folder, every note gets "Open in Obsidian" on this device. Entries taken over from the launcher (Settings → Apps → "Take over from launcher", EPIC-P125, ADR-0167) open on the hub's computer with the launcher's own call: their page starts once per visit and reports the outcome. Specs: [apps-settings.spec.ts](../../e2e/specs/apps-settings.spec.ts), [apps-embed.spec.ts](../../e2e/specs/apps-embed.spec.ts), [apps-window.spec.ts](../../e2e/specs/apps-window.spec.ts), [apps-obsidian.spec.ts](../../e2e/specs/apps-obsidian.spec.ts), [apps-starter.spec.ts](../../e2e/specs/apps-starter.spec.ts)

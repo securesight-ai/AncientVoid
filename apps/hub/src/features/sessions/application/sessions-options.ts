@@ -34,6 +34,7 @@ import type {
   TitleModelConfig,
   TokenWiderruf,
   WorkerPort,
+  AccessVorschlaege,
 } from "./ports.ts";
 import type { ApprovalGate, Workplace } from "./workspace-ports.ts";
 import type { INTERNAL_LEAD_MOVE, LeadMovePort } from "./handover-lead.ts";
@@ -111,7 +112,7 @@ export interface SessionsOptions {
   collaborators: SessionCollaborators;
   /** T106.64: Queue aus infrastructure, gebunden in composition. */
   queue: SessionQueue;
-  access?: { file: { state(): AccessState }; command?: string } | null | undefined;
+  access?: { file: { state(): AccessState }; command?: string; /** EPIC-P124 T124.4: Vorschläge für einen Zugang, wenn die Eingabe-Origin eingerichtet ist. */ proposals?: AccessVorschlaege } | null | undefined;
   /** T106.64: Event-Redaktion (Composition bindet platform.redactEvent). */
   redactEvent?: EventRedactor | undefined;
   /** T106.64: AdapterContext-Fabrik — sonst Default in SessionRuntime. */

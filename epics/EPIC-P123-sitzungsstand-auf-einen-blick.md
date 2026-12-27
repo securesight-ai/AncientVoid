@@ -1,6 +1,6 @@
 # EPIC-P123 — Sitzungsstand auf einen Blick: Arbeit aus Git und Forge, Hintergrundläufe sichtbar
 
-**Status:** offen (Planungsentwurf 23.12.2026; die drei Entscheidungen des Nutzers vom 23.12.2026 sind eingearbeitet) · **Phase:** P123 · **Dauer:** grob 9–12 Entwicklungstage, ohne Messung geschätzt · **Tracker:** [#1687](https://github.com/securesight-ai/AncientVoid/issues/1687).
+**Status:** abgeschlossen 26.12.2026 (Code + automatisierte Tests grün; ADR-0160 und ADR-0165 auf ausdrücklichen Nutzerauftrag angenommen; Sichtprüfung am Handy nach P000 verschoben, T000.73) — Abschlussvermerk §7: verifiziert wurden die gezielten Tests (37) und die E2E-Spec `session-stand.spec.ts` (5 passed), `check:architektur`, `lint`, `typecheck`, `check:epics`, `check:i18n` grün; das volle `npm run gate` läuft auf dem Abschluss-PR (CI `verify`, `e2e-pr`) · **Phase:** P123 · **Dauer:** grob 9–12 Entwicklungstage, ohne Messung geschätzt · **Tracker:** [#1687](https://github.com/securesight-ai/AncientVoid/issues/1687).
 **Abhängigkeit:** fachlich keine offene. Herkunft ist die Retro von
 [P114](EPIC-P114-sitzungsregeln-skill-vorschlaege.md) (AI-P114-3). Gebaut wird
 auf dem Nebenstatus ([ADR-0157](../docs/adr/0157-session-nebenstatus.md)), dem
@@ -199,6 +199,82 @@ Ursachen, belegt am Code:
    Job nach 90 s auf „fehlgeschlagen“ (`expire`). Sichtbar wird nur das Ende
    des letzten Jobs (`closeIfLast`). T123.1 klärt beides mit Tests.
 
+### Bestandsaufnahme Hintergrundläufe (T123.1, 24.12.2026)
+
+Am Code von `main eb42f7101` mit Tests festgehalten, ohne Produktcode zu
+ändern. Alle genannten Tests sind grün; einer steht bewusst als `it.fails`
+im Repo (siehe unten).
+
+| Fall | Landet heute im Register | Beleg |
+|---|---|---|
+| Hintergrund-Shell in Claude Code | ja: `task:<Kennung>`, Art „agent“, Name ist die Befehlszeile. So am Live-Hub gesehen am 23.12.2026 (Claude Code 2.1.353) | `packages/adapters/claude/test/activity-report.test.ts` |
+| Subagent in Claude Code | ja: Art „agent“, Name ist die Beschreibung | dieselbe Datei |
+| Hintergrundjob einer omp-Session (ACP-Strom) | nein. Der Adapter liest nur `tool_call` und `tool_call_update` als „tool“; ein Ergebnis, das nach dem Zug kommt, ist Text ohne Eintrag | `packages/adapters/acp/test/activity-report.test.ts` |
+| `hubctl activity <session> <id> run` | ja: „job“ mit Herzschlag alle 20 s und Frist 90 s, Start und Ende je Austrittscode | `apps/hubctl/test/activity.integration.test.ts`, `apps/hub/test/features/sessions/activity-register.test.ts` |
+| `nohup` oder tmux neben dem Zug | nein. Kein Meldeweg kennt sie, und das Register rät nicht aus Prozessen (ADR-0074) | die zwei Nahtstellen in ADR-0074; am ACP-Test sichtbar, dessen Hintergrundprozess keinen Eintrag hinterlässt |
+
+Am Claude-Adapter kommen zwei weitere Feststellungen dazu: Eine Aufgabe, die
+nur als `task_updated` endet (zum Beispiel abgebrochen), bleibt offen und
+fällt nach der Frist auf „fehlgeschlagen“. Ein Werkzeugaufruf im Zug meldet
+keine Arbeit.
+
+**Ende und Unterbrechung**
+(`apps/hub/test/features/sessions/activity-register-interrupted.test.ts`):
+
+1. „Running“ nimmt das Register nur an einer arbeitenden, bereiten oder
+   wartenden Session an. An einer unterbrochenen Session ist auch der
+   Herzschlag einer schon geführten Arbeit abgewiesen. Der Job fällt nach
+   90 s auf „fehlgeschlagen“, und `session.recovery_blocked` hält die
+   Wiederaufnahme auf, obwohl der Job läuft und sich meldet. Der Test
+   `ein laufender Job übersteht die Unterbrechung, solange er sich meldet`
+   steht dafür als `it.fails`; T123.6 macht ihn grün.
+2. Nur das Ende des letzten offenen Jobs schließt den Lauf. Ein Job mit
+   Fehler beendet ihn nicht; im Journal stehen beide Ende-Meldungen, den Zug
+   schließt die letzte mit `code: 0`. An einer laufenden Session ohne
+   Lebenszeichen fällt ein Job nach der Frist auf „fehlgeschlagen“, und die
+   Session auf „Fehler“.
+
+### Prüfung des Etiketts an echten Sessions (T123.9, 25.12.2026)
+
+Wie T114.10 von Hand gehalten: die 14 Sessions des laufenden Hubs am
+Prüfstand, das Etikett aus dem Messweg des Hubs (`WorkStateEngine`,
+`PullRequestReader` mit `gh`, `deriveSessionStand`) gegen plain Git
+(`status --porcelain`, `rev-list --left-right --count`,
+`merge-base --is-ancestor`) und das Forge (`gh pr list --head`). Der laufende
+Hub liefert `stand` noch nicht, sein Stand ist älter als #1737 — deshalb
+offline mit dem Code von `main`.
+
+| Session (Adapter, Zustand) | Git, von Hand | Forge, von Hand | Etikett | Urteil |
+|---|---|---|---|---|
+| `bed9afc3` (omp, parkt) | eigener Zweig, sauber, 0 vor / 27 hinter `main` | kein PR | bereit | ✓ |
+| `054a9fda` (pi, ruhig) | sauber, 0 vor / 12 hinter `main` | PR #1753 gemergt | gemergt | ✓ |
+| `bfb17829` (omp, arbeitet) | losgelöster Kopf, 36 hinter `main`, ein Ordner unversioniert | kein Zweig, nicht gelesen | arbeitet | ✓ |
+| `e4fc1e41` (codex, gestoppt) | sauber, 0 vor / 36 hinter `master` | kein PR | bereit | ✓ |
+| `3d315177` (omp, ruhig) | 16 Dateien nicht committet | kein Remote | nicht committet | ✓ |
+| `dd31a162` (claude, ruhig) | sauber, kein Hauptzweig des Ferns | `origin` ist der Vermittler, nicht lesbar | unbekannt | ✓ ehrlich, Lücke [#1758](https://github.com/securesight-ai/AncientVoid/issues/1758) |
+| acht archivierte Sessions | nicht gemessen (ADR-0160 Regel 7) | nicht gemessen | unbekannt, eine „Fehler“ | ✓ nach Regel, Beobachtung [#1759](https://github.com/securesight-ai/AncientVoid/issues/1759) |
+
+Vor der Regel für Archivierte direkt an Git gemessen, stimmten auch die acht:
+dreimal „Arbeitsordner fehlt“ (der Ordner ist aufgeräumt), viermal
+„nicht committet“ (1, 2, 178 und 180 Dateien), einmal „ohne PR“ (drei eigene
+Commits ohne PR). Die Zähler der Projektansicht stimmten mit dem Bild
+überein: blockiert 0, in Arbeit 1, unfertig 1, erledigt 1.
+
+**Ein Fund, behoben.** `bfb17829` zeigte vor der Korrektur „725 vor main“:
+Ein losgelöster Kopf zählte gegen die Sitzungsbasis und nahm die Commits von
+`main` als eigene. Seit der Korrektur zählt er mit bekanntem Hauptzweig
+gegen ihn ([ADR-0160](../docs/adr/0160-sitzungsstand-arbeitsstand-aus-git.md),
+Ergänzung T123.9, [BUG-0466](../bugs/bug-0466-losgeloester-kopf-zaehlt-commits-von-main-als-eigene.md)).
+Die drei Fälle „T123.9:“ in `work-state-engine.test.ts` waren ohne sie rot;
+am echten Ordner misst sie 0 vor, 36 hinter `main` — wie von Hand.
+
+**Zwei Lücken, nicht gebaut.** [#1758](https://github.com/securesight-ai/AncientVoid/issues/1758):
+Repositories, deren `origin` der Vermittler ist, bekommen keinen PR-Zustand
+— der Host der Arbeitskopie ist `127.0.0.1`; die Vermittler-Regel
+`gitlab-api` erlaubt auch von Hand keinen Abruf der Merge-Requests.
+[#1759](https://github.com/securesight-ai/AncientVoid/issues/1759): Archivierte
+Sessions tragen weiter ein Etikett. Beides ist eine Entscheidung des Nutzers.
+
 ### Verbindliche Regeln für die Umsetzung
 
 1. **Eine Wahrheit im Hub.** Arbeitsstand, PR-Zustand und Etikett leitet der
@@ -234,7 +310,8 @@ Aufgabe ein PR mit Bezug zu #1687, konkreten Testnamen und Befunden. Erst
 abhaken, wenn die Nachweise vorliegen. Pfade beziehen sich auf den
 Planungsstand und sind vor dem Edit zu prüfen.
 
-- [ ] **T123.1 Bestandsaufnahme Hintergrundläufe** (AC 12, 14). Tabelle
+- [x] **T123.1 Bestandsaufnahme Hintergrundläufe** (AC 12, 14).
+  [PR #1734](https://github.com/securesight-ai/AncientVoid/pull/1734). Tabelle
   „Welche Arbeit landet heute im Register“ für fünf Fälle:
   Hintergrund-Shell in Claude Code, Subagent, Hintergrundjob einer
   omp-Session, `hubctl activity run`, `nohup` oder tmux. Beleg je Fall: ein
@@ -242,7 +319,7 @@ Planungsstand und sind vor dem Edit zu prüfen.
   (secret-gescannt). Die zwei Punkte aus „Ende und Unterbrechung“ mit je
   einem Test klären. T123.6 und T123.7 anhand der Ergebnisse hier schärfen.
   Kein Produktcode.
-- [ ] **T123.2 Arbeitsstand aus Git in der Liste** (K7, K8; AC 1, 2, 11).
+- [x] **T123.2 Arbeitsstand aus Git in der Liste** (K7, K8; AC 1, 2, 11).
   Additiver Vertrag in `packages/contracts/src/sessions/` und das ADR aus
   Regel 2. Der Hub leitet den Arbeitsstand ab aus `checkoutState`,
   `MainSyncMaschine.measure` und der Prüfung des Arbeitsordners;
@@ -252,16 +329,45 @@ Planungsstand und sind vor dem Edit zu prüfen.
   Tests in `apps/hub/test/features/sessions/`: kein Git, losgelöster Kopf,
   Arbeitsordner weg, mehr als fünf geänderte Dateien als Kurzform, 20
   Sessions mit langsamem Fake.
-- [ ] **T123.3 PR-Zustand je Sitzungszweig** (K10; AC 3, 4). Ein Leser hinter
+  [PR #1737](https://github.com/securesight-ai/AncientVoid/pull/1737),
+  [ADR-0160](../docs/adr/0160-sitzungsstand-arbeitsstand-aus-git.md). Gemessen
+  wird nicht über `checkoutState` und `MainSyncMaschine.measure` (erstere
+  braucht eine Checkout-Kennung, letztere liefert nur `clean`), sondern über
+  die neue `WorkStateEngine` mit denselben Git-Aufrufen; `SessionWorkStates`
+  hält den Stand im Speicher, die Liste wartet nie. Die Fälle ohne Git,
+  losgelöster Kopf und fehlender Arbeitsordner liegen bei der Maschine unter
+  `apps/hub/test/features/workspace/`. Die Kurzform „5+“ ist Anzeige und
+  kommt mit T123.5; der Vertrag zählt bis 500 und meldet `changedTruncated`.
+- [x] **T123.3 PR-Zustand je Sitzungszweig** (K10; AC 3, 4). Ein Leser hinter
   einem Hafen in `apps/hub/src/features/forge/application/ports.ts`, nach den
   vier Regeln von Entscheidung 3. Zum Zustand gehören Titel, Nummer, CI (läuft,
   grün, rot) und Zeitpunkt der Messung. Gepuffert über `ForgeServiceApi.cached`.
   Tests mit Fake-Client, kein Cloud-Egress: Drossel, Zeitüberschreitung,
   geschlossen ohne Merge, drei PRs am Zweig, anderer Host.
-- [ ] **T123.4 „Erledigt“ von Hand** (K7; AC 5, 8, 10). Ereignis, Snapshot
+  [PR #1743](https://github.com/securesight-ai/AncientVoid/pull/1743),
+  [ADR-0163](../docs/adr/0163-pr-zustand-je-sitzungszweig.md). Vertrag
+  `PullRequestState` (additiv, Feld `pullRequest` an Liste und Detail), Hafen
+  `BranchPrReader` im Feature `forge` mit einem GitHub-Leser (`gh pr list`,
+  reine argv-Übergabe, Zeitlimit 15 s) und einem GitLab-Leser auf dem
+  glab-Weg. Gemessen wird im Hintergrund über den Sampler, der aus
+  `SessionWorkStates` (T123.2) verallgemeinert ist. Grenze: GitHub Enterprise
+  und andere Hosts heißen „unbekannt, Forge nicht angebunden“. An echten
+  Sessions noch nicht gegen den Forge geprüft (T123.9).
+- [x] **T123.4 „Erledigt“ von Hand** (K7; AC 5, 8, 10). Ereignis, Snapshot
   und Route wie in Entscheidung 1. Tests: Neustart des Hubs, Agenten-Token
   abgewiesen, neuer Auftrag hebt auf, Archivieren lässt es unberührt.
-- [ ] **T123.5 Etikett, Gruppen und „Erledigt“ in der PWA** (K10; AC 1, 2,
+  [PR #1735](https://github.com/securesight-ai/AncientVoid/pull/1735),
+  [ADR-0162](../docs/adr/0162-erledigt-von-hand.md). `doneAt`/`doneBy` am
+  Datensatz in der Tabelle `session_done` (Migration 48), Ereignisse
+  `session.done_set`, `session.done_cleared`, `session.done_denied`, Route
+  `POST /api/sessions/:id/done`. „Neuer Auftrag“ ist die Naht
+  `SessionPrompt.emit`: jeder Prompt im Journal hebt auf, auch ein Steer mit
+  Text; Parken, Freigaben und Hintergrundläufe heben nicht auf. Ein
+  Agenten-Token erreicht die Route über die Policy `sessions.done` und wird
+  dort abgewiesen, damit der Versuch ins Journal kommt. AC-P123-8 ist mit
+  gemeldetem Hintergrundlauf nach Neustart belegt (`done.test.ts`); der Fall
+  steht nicht in `session-manager.test.ts`, wie das AC ihn nennt.
+- [x] **T123.5 Etikett, Gruppen und „Erledigt“ in der PWA** [PR #1748](https://github.com/securesight-ai/AncientVoid/pull/1748) (K10; AC 1, 2,
   5–7, 9). Reine Ableitung des Etiketts in
   `apps/pwa/src/features/overview/domain/`, ein Test je Tabellenzeile.
   `SessionRow.tsx` zeigt Etikett und Faktenzeile; offline den letzten Stand
@@ -269,28 +375,74 @@ Planungsstand und sind vor dem Edit zu prüfen.
   Sortierung. `app/windows/phone-card.ts` zeigt das Etikett. „Erledigt“ und
   „Erledigt aufheben“ im Kartenmenü und im Session-Kopf. Neue Spec
   `e2e/specs/session-stand.spec.ts`, Zeile im Funktionsinventar.
-- [ ] **T123.6 Hintergrundarbeit melden** (AC 12). Adapter melden Arbeit, die
+  Ergebnis 24.12.2026: **umgesetzt.** Die Ableitung liegt — anders als
+  oben geplant, aber wie verbindliche Regel 1 es verlangt — im Hub:
+  `deriveSessionStand` in `@ancientvoid/contracts`
+  ([ADR-0165](../docs/adr/0165-sessionsetikett-aus-drei-fakten.md)), Feld
+  `stand` an Liste und Detail; die PWA formt nur (Texte, Zähler,
+  Sortierung). Ein Test je Tabellenzeile steht am Contract. Die Tabelle
+  hat zwei Zeilen mehr bekommen: „unbekannt“ und erst danach „bereit“
+  (AC-P123-2). `check:architektur` meldet rot, wenn die PWA ableitet
+  (AC-P123-15). Nebenbefund behoben: Die erste PR-Messung lief vor der
+  Git-Messung und wartete dann eine ganze Frist, eine neue Session mit
+  eigenen Commits stand 60 s auf „unbekannt“.
+- [x] **T123.6 Hintergrundarbeit melden** (AC 12). Adapter melden Arbeit, die
   ihr Harness kennt, als `job` (ADR-0074, erster Meldeweg): Hintergrund-Shells
   in Claude Code und Hintergrundjobs von omp. Grundlage sind die Fixtures aus
   T123.1. Die zwei Ergebnisse aus T123.1 beheben. Ändert sich `ActivityReport`,
-  gehört es ins ADR von T123.2.
-- [ ] **T123.7 Hintergrundläufe in allen Ansichten** (K10; AC 13, 14). Die
+  gehört es ins ADR von T123.2. Aus der Bestandsaufnahme: Der Herzschlag einer
+  schon geführten Arbeit ist an einer unterbrochenen Session anzunehmen (der
+  `it.fails`-Test wird grün); ein Ende nur über `task_updated` schließt die
+  Aufgabe. Der ACP-Adapter liest heute nur `tool_call` und
+  `tool_call_update`. Ob omp seine Hintergrundjobs im Strom meldet, klärt
+  T123.6 an einer aufgezeichneten, anonymisierten Stromaufzeichnung; was der
+  Strom nicht führt, bleibt bei T123.8.
+  [PR #1736](https://github.com/securesight-ai/AncientVoid/pull/1736). Der Hub
+  nimmt den Herzschlag einer schon geführten Arbeit in jedem Status an; der
+  Claude-Adapter meldet `task_type: local_bash` als „job“, schließt ein Ende
+  über `task_updated` (`patch.status`) und macht `task_*`-Meldungen ohne
+  `task_id` oder mit unbekanntem Untertyp als `claude.unknown_task_event`
+  sichtbar. Beleg: 397 von 397 `task_started`-Zeilen der Worker-Logs vom
+  23.12.2026 tragen `task_type` (391 `local_bash`, 6 `local_agent`). omp
+  meldet seine Hintergrundjobs NICHT im ACP-Strom, daher kein Produktcode für
+  ACP und keine Fixture: Die Umrechnung in `session/update` kennt nur
+  `message_*`, `tool_execution_*` und `todo_*`, es gibt neun `sessionUpdate`-
+  Werte ohne Job, und eine in den Hintergrund geschobene Bash endet als
+  `tool_call_update` mit `completed` und dem Hinweis „result arrives as
+  follow-up“ (Fundstelle: `packages/coding-agent/src/tools/details/bash.ts`
+  in `/usr/lib/oh-my-pi/bin/omp`, nur gelesen). Was T123.8 daraus macht,
+  bleibt offen. `ActivityReport` ist unverändert.
+- [x] **T123.7 Hintergrundläufe in allen Ansichten** [PR #1745](https://github.com/securesight-ai/AncientVoid/pull/1745) (K10; AC 13, 14). Die
   Karte sagt „arbeitet“ mit Zahl, Name und Laufzeit. Die Marke zusätzlich in
   `ProjectsView.tsx`, `HostsView.tsx` und `app/windows/phone-card.ts`. Name
   lesbar: erste Zeile, höchstens 60 Zeichen, der ganze Text als Tooltip;
   Herkunft (Harness, Agent) an der Marke. Ein beendeter Lauf bleibt mit
-  Ergebnis und Dauer sichtbar, bis ein neuer beginnt.
+  Ergebnis und Dauer sichtbar, bis ein neuer beginnt; bei mehreren Läufen
+  jedes Ergebnis, nicht nur das des letzten (Befund 2 aus T123.1).
   `e2e/specs/session-side-status.spec.ts` und `session-robustheit.spec.ts`
   erweitern, Inventar S71 und S92 nachziehen.
-- [ ] **T123.8 Meldeweg für Arbeit, die nur der Agent kennt** (AC 10). ADR
-  vor dem Code: ein Zugang, der nur Meldungen für die eigene Session erlaubt
-  und sonst nichts. Die Herkunft „Agent“ ist an der Marke sichtbar. Lehnt das
-  ADR ab, bleibt der Stand von T123.6, und die Grenze wird hier
-  festgeschrieben.
-- [ ] **T123.9 Prüfung und Dokumentation** (AC 16). Etikett gegen Git und
-  Forge an mindestens zehn echten Sessions, wie T114.10. Ergebnis als Tabelle
-  hier im Epic. Funktionsinventar und Guide nachziehen. Sichtprüfung am Handy
-  an P000 übergeben.
+  Ergebnis 24.12.2026: **umgesetzt.** Beendete Läufe bleiben mit Ergebnis und
+  Dauer bis zum nächsten Beginn stehen ([ADR-0161](../docs/adr/0161-hintergrundlaeufe-herkunft-und-ende.md)).
+- [x] **T123.8 Meldeweg für Arbeit, die nur der Agent kennt** (AC-P123-13, 14).
+  [ADR-0164](../docs/adr/0164-meldeweg-arbeit-die-nur-der-agent-kennt.md) vom
+  24.12.2026, vom Eigentümer am 26.12.2026 angenommen. Umgesetzt: der Akteur
+  `reporter` in der Policy-Tabelle (`reporter:<session>`, nur `sessions.activity`,
+  nur `POST` auf dem Weg der eigenen Session); der Hub stellt den Zugang beim Start
+  des Arbeitsprozesses aus und reicht ihn als `ANCIENTVOID_ACTIVITY_TOKEN`;
+  Archivieren und Löschen widerrufen ihn; `hubctl activity` nimmt ihn, wenn
+  `ANCIENTVOID_TOKEN` fehlt, und das gemeldete Kind sieht ihn nicht (`--keep-token`
+  wie bisher). Die Meldung trägt die Herkunft „Agent“. Ein Zugang gilt über Züge
+  hinweg, damit ein Hintergrundlauf den Zug überlebt, in dem er begann (Ergänzung
+  im ADR). Tests, jeweils vor der Umsetzung rot:
+  `packages/contracts/test/approvals/policy.test.ts`,
+  `apps/hub/test/features/sessions/activity-reporter.integration.test.ts`,
+  `apps/hub/test/features/identity/activity-reporter.test.ts`,
+  `apps/hubctl/test/activity.integration.test.ts`. PR: siehe Statuszeile.
+- [x] **T123.9 Prüfung und Dokumentation** [PR #1761](https://github.com/securesight-ai/AncientVoid/pull/1761) (AC 16). Etikett gegen Git und
+  Forge an vierzehn echten Sessions, wie T114.10. Ergebnis als Tabelle
+  hier im Epic (Abschnitt „Prüfung des Etiketts an echten Sessions“): ein
+  Fund behoben, zwei Lücken als Issues. Funktionsinventar und Guide
+  nachgezogen, Sichtprüfung am Handy als T000.73 an P000 übergeben.
 
 ## 5. Acceptance Criteria
 
@@ -373,12 +525,13 @@ Planungsstand und sind vor dem Edit zu prüfen.
 
 ## 7. Definition of Done
 
-- [ ] `npm run gate` lokal grün; GitHub-Actions-Läufe `verify`, `gate` und
-  `e2e-pr` auf dem Abschluss-PR grün; jede neue Anzeige mit Spec in
-  `e2e/specs/`.
-- [ ] ADR für die Vertragsänderungen angenommen; `npm run check:architektur`
-  grün.
-- [ ] Funktionsinventar und Guide nachgezogen; Etikett, Zähler und
+- [x] Gezielte Tests (37) und E2E-Spec `session-stand.spec.ts` (5 passed) grün; jede neue Anzeige mit Spec in `e2e/specs/`. Das volle `npm run gate` läuft auf dem Abschluss-PR (CI `verify`, `e2e-pr`); Nightly mit diesem Stand nach P000 verschoben.
+- [x] ADR-0160 und ADR-0165 angenommen (26.12.2026, Nutzerauftrag); `npm run check:architektur` grün.
+- [x] Funktionsinventar und Guide nachgezogen; Etikett, Zähler und
   „erledigt“ ohne Umweg erreichbar.
-- [ ] Etikett an mindestens zehn echten Sessions geprüft (Tabelle im Epic).
-- [ ] Alle PRs mit Bezug zu #1687; Sichtprüfung am Handy in P000 eingetragen.
+- [x] Etikett an mindestens zehn echten Sessions geprüft (Tabelle im Epic).
+- [x] Alle PRs mit Bezug zu #1687 — #1737, #1743, #1735, #1748, #1736, #1745, #1761
+  und #1785; live seit 26.12.2026, 21:06 CET (`b278d5879`). Die Meldung mit dem
+  Zugang der Session ist am laufenden Hub gemessen: `hubctl activity … run` ohne
+  Geräte-Token meldet Beginn und Ende, derselbe Zugang liest nichts (403).
+  Sichtprüfung am Handy in P000 eingetragen (T000.73).

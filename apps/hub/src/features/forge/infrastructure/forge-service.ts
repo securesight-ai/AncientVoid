@@ -30,10 +30,11 @@ export class ForgeService implements ForgeServiceApi {
   }
 
   /** GET mit TTL-Cache; bei Fehler zuletzt gute Daten + Fehlerklasse (K10). */
-  async cached<T>(key: string, fetcher: () => Promise<T>): Promise<ForgeCacheEntry<T>> {
+  /** `ttlMs` je Aufruf (EPIC-P123 T123.3); ohne Option die Zeit zu leben des Dienstes. */
+  async cached<T>(key: string, fetcher: () => Promise<T>, opts?: { ttlMs?: number }): Promise<ForgeCacheEntry<T>> {
     const hit = this.cache.get(key);
     const now = Date.now();
-    if (hit && now - hit.at < this.cacheTtlMs) {
+    if (hit && now - hit.at < (opts?.ttlMs ?? this.cacheTtlMs)) {
       return { data: hit.data as T, fetchedAt: new Date(hit.at).toISOString(), staleError: null };
     }
     try {

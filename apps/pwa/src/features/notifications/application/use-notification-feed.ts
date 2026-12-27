@@ -13,9 +13,38 @@ import type { HubNotification } from "../domain/types.ts";
 import { tNotifications } from "../i18n.ts";
 
 const POLL_MS = 4000;
-/** BUG-0049: a short blip (a few seconds) is no outage — announce "nicht erreichbar" (and later "wieder da") only after this many failed polls in a row. */
-const HUB_DOWN_AFTER = 3;
-const PEERS_REFRESH_MS = 60_000;
+/** Verdeckt gedrosselt, nie gestoppt: Töne und Meldungen müssen auch ein verdecktes PC-Fenster erreichen. */
+const HIDDEN_POLL_MS = 12_000;
+const PEER_HIDDEN_POLL_MS = 30_000;
+/** Ein Partner, dessen Abruf scheitert, pausiert — auch wenn die Flotte ihn noch als erreichbar führt. */
+const PEER_PAUSE_MS = 30_000;
+/** BUG-0049: nach einem kurzen Aussetzer wird auch die Rückkehr nicht angesagt. */
+const LONG_OUTAGE_MS = 5000;
+
+const hidden = () => document.visibilityState === "hidden";
+
+/** Wiederholt `run`, nie überlappend; `now` zieht den nächsten Lauf vor. */
+function repeat(run: () => Promise<void>, everyMs: () => number) {
+  let alive = true;
+  let running = false;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const now = async () => {
+    if (!alive || running) return;
+    clearTimeout(timer);
+    running = true;
+    await run().catch(() => undefined);
+    running = false;
+    if (alive) timer = setTimeout(() => void now(), everyMs());
+  };
+  void now();
+  return {
+    now: () => void now(),
+    stop: () => {
+      alive = false;
+      clearTimeout(timer);
+    },
+  };
+}
 
 /** `panelOpen`: bei offenem Panel wird die Pending-Menge immer verfeinert. */
 export function useNotificationFeed(panelOpen: { current: boolean }) {
@@ -31,8 +60,6 @@ export function useNotificationFeed(panelOpen: { current: boolean }) {
   }, [items]);
   // Per host (key "" = this hub): newest id seen; null = not loaded yet.
   const lastIds = useRef<Record<string, number | null>>({});
-  const peers = useRef<string[]>([]);
-  const failures = useRef(0);
 
   const toast = (t: Toast) => {
     setToasts((prev) => [t, ...prev].slice(0, 4));
@@ -89,86 +116,93 @@ export function useNotificationFeed(panelOpen: { current: boolean }) {
 
   /** Nutzerfund 2026-11-15: „Braucht dich“ sichtbar halten — Fehler und offene
    * Fragen stehen angepinnt oben, der Rest darunter. Offen heißt: zu dieser
-   * Session wartet wirklich noch eine Freigabe (live gegen die Freigabe-
-   * Warteschlange geprüft, eigener Hub und Peers). */
+   * Session wartet wirklich noch eine Freigabe (geprüft gegen die
+   * Warteschlange: eigener Hub aus dem Stand der Shell, Peers live). */
   const refreshPending = () => {
     const next = new Set<string>();
     const collect = (hostId: string | null) => (list: { sessionId: string }[]) => {
       for (const a of list) next.add(`${hostId ?? ""}#${a.sessionId}`);
     };
-    void Promise.all([
-      notificationsFrame.api.forHost(null).pendingApprovals().then(collect(null)).catch(() => undefined),
-      ...peers.current.map((h) => notificationsFrame.api.forHost(h).pendingApprovals().then(collect(h)).catch(() => undefined)),
-    ]).then(() =>
+    collect(null)(notificationsFrame.hub.pendingSessions().map((sessionId) => ({ sessionId })));
+    void Promise.all(
+      notificationsFrame.hub.reachablePeers().map((h) => notificationsFrame.api.forHost(h).pendingApprovals().then(collect(h)).catch(() => undefined)),
+    ).then(() =>
       setPendingApprovals((prev) => (prev.size === next.size && [...next].every((k) => prev.has(k)) ? prev : next)),
     );
   };
 
   useEffect(() => {
     let alive = true;
-    const loadPeers = () =>
-      notificationsFrame
-        .api.peerHostIds()
-        .then((list) => (peers.current = list))
-        .catch(() => undefined);
-    // BUG-0222: nie zwei Polls gleichzeitig — ein träger Peer macht einen
-    // Poll länger als POLL_MS; überlappende Antworten würden dieselben
-    // Meldungen nachspielen. Der nächste Tick holt nach, was diese Runde
-    // verpasst (der Cursor steht ja erst nach der Antwort).
-    let polling = false;
-    const poll = async () => {
-      if (polling) return;
-      polling = true;
+    const { api, hub } = notificationsFrame;
+    // EPIC-P64 T64.3: offene Fragen werden im Hintergrund verfeinert — der action-Glow braucht die
+    // Pending-Menge, auch wenn niemand das Panel offen hat. Nur mit Kandidaten im Bestand.
+    const refine = () => {
+      if (alive && (panelOpen.current || hasApprovalCandidates(itemsRef.current))) refreshPending();
+    };
+
+    // Eigene Meldungen warten nie auf einen Partner.
+    const own = repeat(async () => {
+      // Getrennt: die Shell prüft die Verbindung und meldet die Rückkehr.
+      if (hub.connection() !== "connected") return;
+      const page = await api.forHost(null).notifications(lastIds.current[""] ?? 0);
+      // BUG-0226: eine offline nachgespielte Antwort ist kein erfolgreicher Poll — der Bestand bleibt stehen.
+      if (!alive || page.cachedAt) return;
+      take(null, page);
+      refine();
+    }, () => (hidden() ? HIDDEN_POLL_MS : POLL_MS));
+
+    // EPIC-P6 T6.6: other hosts' notifications through this hub. A host that is away is not asked at
+    // all; the overview shows its state. BUG-0222: one request per host at a time.
+    const busy = new Set<string>();
+    const pausedUntil = new Map<string, number>();
+    const pollPeer = async (hostId: string) => {
+      if (busy.has(hostId) || Date.now() < (pausedUntil.get(hostId) ?? 0)) return;
+      busy.add(hostId);
       try {
-        try {
-          const page = await notificationsFrame.api.forHost(null).notifications(lastIds.current[""] ?? 0);
-          if (!alive) return;
-          if (page.cachedAt) {
-            // BUG-0226: der Service Worker spielt offline die zuletzt gespeicherte
-            // Antwort als 200 nach — das ist kein erfolgreicher Poll. Der Bestand
-            // bleibt stehen, der Ausfall zählt sichtbar wie ein toter Hub.
-            failures.current += 1;
-            if (failures.current === HUB_DOWN_AFTER) {
-              toast({ key: `hub-${Date.now()}`, level: "warning", kind: null, title: tNotifications("notifications.hub_down"), detail: tNotifications("notifications.hub_down_detail"), sessionId: null, hostId: null });
-            }
-          } else {
-            if (failures.current >= HUB_DOWN_AFTER) toast({ key: `hub-${Date.now()}`, level: "success", kind: null, title: tNotifications("notifications.hub_back"), detail: null, sessionId: null, hostId: null });
-            failures.current = 0;
-            take(null, page);
-          }
-        } catch {
-          if (!alive) return;
-          failures.current += 1;
-          if (failures.current === HUB_DOWN_AFTER) {
-            toast({ key: `hub-${Date.now()}`, level: "warning", kind: null, title: tNotifications("notifications.hub_down"), detail: tNotifications("notifications.hub_down_detail"), sessionId: null, hostId: null });
-          }
-        }
-        // EPIC-P6 T6.6: other hosts' notifications through this hub. A host
-        // that is away stays quiet here — the overview shows its state.
-        await Promise.all(
-          peers.current.map((hostId) =>
-            notificationsFrame.api.forHost(hostId)
-              .notifications(lastIds.current[hostId] ?? 0)
-              .then((page) => alive && take(hostId, page))
-              .catch(() => undefined),
-          ),
-        );
-        // EPIC-P64 T64.3: offene Fragen werden im Hintergrund verfeinert — der
-        // action-Glow braucht die Pending-Menge, auch wenn niemand das Panel
-        // offen hat. Nur mit Kandidaten im Bestand (kein API-Ruf je 4 s ohne
-        // Anlass); bei offenem Panel wie bisher immer (feinere Liste).
-        if (alive && (panelOpen.current || hasApprovalCandidates(itemsRef.current))) refreshPending();
+        const page = await api.forHost(hostId).notifications(lastIds.current[hostId] ?? 0);
+        if (alive) take(hostId, page);
+      } catch {
+        pausedUntil.set(hostId, Date.now() + PEER_PAUSE_MS);
       } finally {
-        polling = false;
+        busy.delete(hostId);
       }
     };
-    void loadPeers().then(() => poll());
-    const timer = setInterval(() => void poll(), POLL_MS);
-    const peerTimer = setInterval(() => void loadPeers(), PEERS_REFRESH_MS);
+    const peers = repeat(async () => {
+      if (hub.connection() !== "connected") return;
+      for (const hostId of hub.reachablePeers()) void pollPeer(hostId);
+    }, () => (hidden() ? PEER_HIDDEN_POLL_MS : POLL_MS));
+
+    // Die Trennung selbst zeigt der Verbindungshinweis der Shell, solange sie dauert — ein Toast
+    // dazu wäre doppelt und läge am Handy über der Kopfzeile. Angesagt wird nur die Rückkehr.
+    let downSince = hub.connection() === "connected" ? null : 0;
+    let pendingKey = hub.pendingSessions().join();
+    let peerKey = hub.reachablePeers().join();
+    const onHub = () => {
+      if (hub.connection() === "connected") {
+        if (downSince !== null && Date.now() - downSince >= LONG_OUTAGE_MS)
+          toast({ key: `hub-${Date.now()}`, level: "success", kind: null, title: tNotifications("notifications.hub_back"), detail: null, sessionId: null, hostId: null });
+        downSince = null;
+      } else downSince ??= Date.now();
+      const nextPending = hub.pendingSessions().join();
+      if (nextPending !== pendingKey) refine();
+      pendingKey = nextPending;
+      const nextPeers = hub.reachablePeers().join();
+      if (nextPeers !== peerKey) peers.now();
+      peerKey = nextPeers;
+    };
+    const offHub = hub.subscribe(onHub);
+    const onVisible = () => {
+      if (hidden()) return;
+      own.now();
+      peers.now();
+    };
+    document.addEventListener("visibilitychange", onVisible);
     return () => {
       alive = false;
-      clearInterval(timer);
-      clearInterval(peerTimer);
+      own.stop();
+      peers.stop();
+      offHub();
+      document.removeEventListener("visibilitychange", onVisible);
     };
   }, []);
 

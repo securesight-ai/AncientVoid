@@ -18,5 +18,6 @@ export type SendPrompt = (sessionId: string, text: string) => Promise<{ ok?: boo
 export interface MockupsDevicePort {
   loadProject(): string | null;
   saveProject(project: string | null): void;
-  copy(text: string): void;
+  /** Wahr: liegt im System-Clipboard. */
+  copy(text: string): Promise<boolean>;
 }

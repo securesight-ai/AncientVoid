@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { claudeStreamDelta, normalizeClaudeLine } from "../src/normalize.ts";
+import { normalizeClaudeLine } from "../src/normalize.ts";
+import { claudeStreamDelta } from "../src/stream-envelope.ts";
 
 /**
  * ADR-0083 / BUG-0178: claude carries its real deltas inside `stream_event`
@@ -32,6 +33,24 @@ describe("claude stream_event — Deltas erkennen", () => {
     expect(claudeStreamDelta(env({ type: "content_block_start", index: 3, content_block: { type: "tool_use" } }))).toBeNull();
     expect(claudeStreamDelta(env({ type: "message_delta", usage: { output_tokens: 11 } }))).toBeNull();
     expect(claudeStreamDelta({ type: "assistant" })).toBeNull();
+  });
+
+  it.each([
+    { type: "message_start", message: {} },
+    { type: "message_delta", delta: { stop_reason: "tool_use" }, usage: { output_tokens: 11 } },
+    { type: "message_stop" },
+    { type: "content_block_start", index: 1, content_block: { type: "tool_use", id: "t", name: "Bash", input: {} } },
+    { type: "content_block_delta", index: 1, delta: { type: "input_json_delta", partial_json: "{" } },
+    { type: "content_block_delta", index: 0, delta: { type: "signature_delta", signature: "x" } },
+    { type: "content_block_delta", index: 0, delta: { type: "thinking_delta", thinking: "" } },
+  ])("bekannte Hülle ohne eigenen Inhalt füllt das Journal nicht: $type/$delta.type", (event) => {
+    expect(normalizeClaudeLine(env(event))).toEqual([]);
+  });
+
+  it("eine unbekannte Hülle nennt ihre Form", () => {
+    expect(normalizeClaudeLine(env({ type: "message_neu" }))[0]!.payload).toEqual({ subtype: "stream_event", event: "message_neu" });
+    expect(normalizeClaudeLine(env({ type: "content_block_start", index: 0, content_block: { type: "hologramm" } }))[0]!.payload)
+      .toEqual({ subtype: "stream_event", event: "content_block_start", part: "hologramm" });
   });
 
   it("erkannte Deltas erzeugen kein Ereignis, unbekannte Hüllen weiterhin eines", () => {

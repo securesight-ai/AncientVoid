@@ -14,3 +14,18 @@ export const ActivityReport = z.object({
   label: z.string().max(160).optional(),
 });
 export type ActivityReport = z.infer<typeof ActivityReport>;
+
+/**
+ * ADR-0164 (EPIC-P123 T123.8): Zugang einer Session, nur für Meldungen ihrer eigenen Arbeit. Der Hub stellt
+ * ihn beim Start des Arbeitsprozesses aus und reicht ihn als `ACTIVITY_TOKEN_ENV` — gespeichert ist nur der
+ * Hash, das Label nennt die Session. `hubctl activity` nimmt ihn, wenn `ANCIENTVOID_TOKEN` fehlt.
+ */
+export const REPORTER_TOKEN_PREFIX = "reporter:";
+export const ACTIVITY_TOKEN_ENV = "ANCIENTVOID_ACTIVITY_TOKEN";
+
+/** Der Melder meldet per POST auf genau dem Weg seiner eigenen Session — er liest nichts und tut nichts sonst. */
+export function reporterTokenAllows(label: string, method: string, path: string): boolean {
+  if (!label.startsWith(REPORTER_TOKEN_PREFIX) || method !== "POST") return false;
+  const bare = path.split("?")[0] ?? path;
+  return bare === `/api/sessions/${label.slice(REPORTER_TOKEN_PREFIX.length)}/activity`;
+}

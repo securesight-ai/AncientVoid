@@ -2,7 +2,7 @@
  * Composition: Plattform — Datenbank, Speicher, Identität, Worker, Registry, Einstellungen, Gatekeeper (aus legacy.ts gelöst, EPIC-P106 T106.67).
  */
 import { wireAssistantModel, wireGatekeeper } from "./gatekeeper.ts";
-import { wireAccessFile } from "./access.ts";
+import { wireAccessFile, wireAccessProposals } from "./access.ts";
 import { hostname } from "node:os";
 import { toHostId } from "@ancientvoid/contracts";
 import { resolve } from "node:path";
@@ -36,6 +36,9 @@ export async function bootPlatform(rt: Runtime) {
   const { file: accessFile, access } = await wireAccessFile({ secretsFile: config.secretsFile, broker: config.broker, logWarn: (line) => logger.warn(line) });
 
   const db = new HubDatabase(resolve(dataDir, "hub.db"));
+  // EPIC-P124 T124.4: Vorschläge für einen Zugang überstehen einen Neustart (K7); der Vermittler meldet, wann einer angelegt ist.
+  const accessProposals = wireAccessProposals({ db, broker: access, socket: config.broker.socket, logWarn: (line) => logger.warn(line) });
+  access.onRules((rules) => void accessProposals.reconcile(rules));
   // BUG-0397: the store only reports a flush that did not reach the disk — log line and counter live here.
   const store = new EventStore(dataDir, {
     onFlushError: (sessionId, err) => {
@@ -90,5 +93,5 @@ export async function bootPlatform(rt: Runtime) {
   const push = wirePush({ db, settings, options: { hostId: config.hostId ?? toHostId(hostname()), subject: config.push.subject } });
   const tessdataDir = config.ocr.tessdataDir ? resolve(config.ocr.tessdataDir) : undefined;
   const attachments = wireAttachments({ db, dataDir: resolve(dataDir, "attachments"), extractOptions: () => ({ gemini: settings.gemini(), ...(tessdataDir ? { tessdataDir } : {}) }) });
-  return { sttConfig, discovery, accessFile, access, db, store, identity, runner, registry, fabric, worktrees, approvals, operations, reportingSinks, opencodeDataDir, settings, vault, mainSyncService, inferenzPforte, loopHost, gatekeeper, assistantModel, push, tessdataDir, attachments };
+  return { sttConfig, discovery, accessFile, access, accessProposals, db, store, identity, runner, registry, fabric, worktrees, approvals, operations, reportingSinks, opencodeDataDir, settings, vault, mainSyncService, inferenzPforte, loopHost, gatekeeper, assistantModel, push, tessdataDir, attachments };
 }

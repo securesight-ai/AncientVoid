@@ -122,6 +122,35 @@ describe("Dateibaum-Fenster (BUG-0128)", () => {
   });
 });
 
+describe("App-Fenster (EPIC-P115 T115.4)", () => {
+  const APP = "3f2a9c1e-7b4d-4e6a-9f10-2c8d5b7a1e90";
+  const app = { kind: "app", appId: APP } as const;
+
+  it("URL, Schlüssel und Fenstername — die Adresse trägt nur die Kennung, nie das Ziel", () => {
+    expect(popoutUrl(app)).toBe(`/?window=1#/apps/${APP}`);
+    expect(popoutUrl(app)).not.toMatch(/token|http/i);
+    expect(targetKey(app)).toBe(`app:${APP}`);
+    expect(targetKey(app)).not.toBe(targetKey({ kind: "app", appId: "4c9e3d81-0d5a-4b26-9f58-2e4d0c7b1f33" }));
+    expect(windowName(app)).toMatch(/^av_[a-zA-Z0-9_-]+$/);
+    expect(windowName(app)).toBe(windowName({ ...app }));
+  });
+
+  it("parseTarget nimmt nur eine Kennung: ein Ziel an ihrer Stelle ist kein Fenster", () => {
+    expect(parseWindowMessage({ type: "hello", id: "w", target: app })).toEqual({ type: "hello", id: "w", target: app });
+    for (const target of [{ kind: "app" }, { kind: "app", appId: "" }, { kind: "app", appId: "https://draw.example.evil/" }, { kind: "app", appId: 7 }])
+      expect(parseWindowMessage({ type: "hello", id: "w", target })).toBeNull();
+  });
+
+  it("der Reload eines App-Fensters ersetzt das alte; andere Fenster bleiben", () => {
+    const now = Date.now();
+    const first = applyWindowMessage({}, { type: "hello", id: "w1", target: app }, now);
+    expect(windowFor(first, app)?.id).toBe("w1");
+    const reloaded = applyWindowMessage(first, { type: "hello", id: "w2", target: app }, now + 1);
+    expect(Object.keys(reloaded)).toEqual(["w2"]);
+    expect(windowFor(reloaded, tool)).toBeNull();
+  });
+});
+
 describe("Projekt-Datei-Fenster (EPIC-P46 T46.8)", () => {
   const pf = { kind: "file", project: "/srv/projekt", path: "src/a.md" } as const;
   const pfRemote = { kind: "file", project: "/srv/projekt", path: "src/a.md", hostId: "h2" } as const;

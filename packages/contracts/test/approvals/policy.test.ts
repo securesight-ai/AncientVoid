@@ -10,6 +10,7 @@ import {
   policyFor,
 } from "../../src/approvals/policy.ts";
 import { displayTokenAllows } from "../../src/approvals/display.ts";
+import { reporterTokenAllows } from "../../src/sessions/activity.ts";
 
 describe("policy table (T7.4)", () => {
   it("reads the actor from the token label", () => {
@@ -19,6 +20,7 @@ describe("policy table (T7.4)", () => {
     expect(actorKind("fleet:workstation")).toBe("fleet");
     expect(actorKind("companion:workstation")).toBe("companion");
     expect(actorKind("display:nyx")).toBe("display");
+    expect(actorKind("reporter:s1")).toBe("reporter");
     expect(actorKind(null)).toBe("human");
   });
 
@@ -117,11 +119,22 @@ describe("policy table — Projektanlage über die Flotte (BUG-0311)", () => {
   });
 });
 
+describe("policy table — Apps des Rechners (EPIC-P125, ADR-0167)", () => {
+  it("Lesen und Starten der Starter-Einträge gehören allein dem Menschen", () => {
+    for (const op of ["apps.read", "apps.start"] as const) {
+      expect(policyFor(op, "pixel-9"), op).toBe("allow");
+      for (const label of ["agent:mcp", "bridge:s1", "fleet:home", "display:nyx", "companion:pc"]) {
+        expect(policyFor(op, label), `${op} ${label}`).toBe("deny");
+      }
+    }
+  });
+});
+
 describe("policy table — Dark Factory (EPIC-P91 T91.4, ADR-0129 §5)", () => {
   const granted = { loop: "ralph-hub", mode: "dark", projectAllowed: true };
 
   it("loops.start gehört weiter allein dem Menschen", () => {
-    expect(POLICY["loops.start"]).toEqual({ human: "allow", fleet: "deny", agent: "deny", bridge: "deny", companion: "deny", display: "deny" });
+    expect(POLICY["loops.start"]).toEqual({ human: "allow", fleet: "deny", agent: "deny", bridge: "deny", companion: "deny", display: "deny", reporter: "deny" });
     for (const label of ["agent:mcp", "bridge:s1", "fleet:home", "display:nyx", "companion:pc", "automation:x"]) expect(policyFor("loops.start", label), label).toBe("deny");
   });
 
@@ -160,6 +173,7 @@ describe("policy table — Dark Fabric Child-Admission (EPIC-P96 T96.3, ADR-0143
       bridge: "deny",
       companion: "deny",
       display: "deny",
+      reporter: "deny",
     });
     for (const label of ["pixel-9", "agent:mcp", "bridge:s1", "fleet:home", "display:nyx", "companion:pc", "automation:x"]) {
       expect(policyFor("fabric.childAdmit", label), label).toBe("deny");
@@ -205,5 +219,29 @@ describe("policy table — Dark Fabric Child-Admission (EPIC-P96 T96.3, ADR-0143
     // Öffentliches loops.start und die interne Child-Admission bleiben unberührt.
     expect(policyFor("loops.start", "agent:mcp")).toBe("deny");
     expect(POLICY_OPERATIONS.filter((op) => fabricChildPolicyFor(op, { fabricEnabled: true, parentActive: true, projectAllowed: true }) === "allow")).toEqual(["fabric.childAdmit"]);
+  });
+});
+
+describe("policy table — Zugang nur für Meldungen der eigenen Session (EPIC-P123 T123.8, ADR-0164)", () => {
+  it("der Melder darf genau eine Operation: Arbeit seiner eigenen Session melden", () => {
+    for (const op of POLICY_OPERATIONS) expect(POLICY[op].reporter, op).toBe(op === "sessions.activity" ? "allow" : "deny");
+    expect(policyFor("read", "reporter:s1")).toBe("deny");
+    expect(policyFor("sessions.prompt", "reporter:s1")).toBe("deny");
+    expect(policyFor("sessions.activity", "reporter:s1")).toBe("allow");
+  });
+
+  it("der Weg gehört zur Session des Tokens: fremde Session, anderes Verfahren und jeder andere Weg sind abgewiesen", () => {
+    expect(reporterTokenAllows("reporter:s1", "POST", "/api/sessions/s1/activity")).toBe(true);
+    expect(reporterTokenAllows("reporter:s1", "POST", "/api/sessions/s1/activity?x=1")).toBe(true);
+    expect(reporterTokenAllows("reporter:s1", "POST", "/api/sessions/s2/activity")).toBe(false);
+    expect(reporterTokenAllows("reporter:s1", "POST", "/api/sessions/s1/activity/mehr")).toBe(false);
+    expect(reporterTokenAllows("reporter:s1", "POST", "/api/sessions/s1/prompt")).toBe(false);
+    expect(reporterTokenAllows("reporter:s1", "GET", "/api/sessions/s1/activity")).toBe(false);
+    expect(reporterTokenAllows("reporter:s1", "GET", "/api/sessions/s1")).toBe(false);
+    expect(reporterTokenAllows("bridge:s1", "POST", "/api/sessions/s1/activity")).toBe(false);
+  });
+
+  it("ein Agent ohne das Präfix meldet weiter nicht: die Zeile der Agenten bleibt zu", () => {
+    expect(policyFor("sessions.activity", "agent:pi")).toBe("deny");
   });
 });

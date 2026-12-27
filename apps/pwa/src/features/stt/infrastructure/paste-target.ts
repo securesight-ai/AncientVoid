@@ -42,7 +42,7 @@ function appendContentEditable(el: HTMLElement, text: string): void {
  * Die Einfüge-Seite der Spracheingabe, je App-Instanz: merkt das zuletzt fokussierte Feld und kennt die
  * Ablage der App. Der Zustand liegt in der Closure, nicht im Modul.
  */
-export function createPasteTarget(shelf: SttShelf): SttPastePort {
+export function createPasteTarget(shelf: SttShelf, copyText: (text: string) => Promise<boolean>): SttPastePort {
   let lastEditable: HTMLElement | null = null;
 
   /** Einmal am App-Root starten — ignoriert den Nyx-FAB selbst. */
@@ -80,13 +80,8 @@ export function createPasteTarget(shelf: SttShelf): SttPastePort {
       appendContentEditable(target, trimmed);
       pasted = true;
     }
-    let clipped = false;
-    try {
-      await navigator.clipboard.writeText(trimmed);
-      clipped = true;
-    } catch {
-      // Clipboard kann fehlen (unsicherer Kontext) — Einfügen zählt trotzdem.
-    }
+    // Der eine Weg ins System-Clipboard (ADR-0090, BUG-0478): fehlt die API oder lehnt sie ab, schreibt der Rückfall.
+    const clipped = await copyText(trimmed).catch(() => false);
     if (opts.shelve !== false) shelf.push(trimmed, opts.origin ?? "diktat");
     if (pasted) return "pasted";
     if (clipped) return "clipboard-only";
@@ -107,11 +102,8 @@ export function createPasteTarget(shelf: SttShelf): SttPastePort {
       if (plan.mode === "replace") {
         target.value = plan.value;
         target.dispatchEvent(new Event("input", { bubbles: true }));
-        try {
-          await navigator.clipboard.writeText(trimmed);
-        } catch {
-          // Ohne Zwischenablage zaehlt das Feld trotzdem.
-        }
+        // ohne Zwischenablage zaehlt das Feld trotzdem
+        await copyText(trimmed).catch(() => false);
         if (opts.shelve !== false) shelf.push(trimmed, opts.origin ?? "diktat");
         return { mode: "replace", where: "pasted" };
       }

@@ -6,7 +6,7 @@ import type {
   PromptAttachment, ToolPermissionPoll, ToolPermissionRequest, AdapterContext, EmittedEvent,
   NormalizedEvent, SessionRecord, SessionSpec, SessionStatus, SteerInput, Ack, DiscoverySource,
   HubNotification, NotificationAction, PendingOperation, RunEstimate, TurnMetric, AccessState,
-  SessionActivity, EvalResult, EvalRunInput, ActivityReport, WsStreamFrames,
+  SessionActivity, SideStatusEndedStory, EvalResult, EvalRunInput, ActivityReport, WsStreamFrames,
 } from "@ancientvoid/contracts";
 import { isLoopAdapter } from "@ancientvoid/contracts";
 import type { SessionApprovals } from "./session-approvals.ts";
@@ -16,7 +16,7 @@ import type {
   SteerMeta, LiveSession, SessionCreateOptions,
 } from "../domain/session-state.ts";
 import type { TurnChoiceInput } from "../domain/turn-choice.ts";
-import type { EventLog, GeheimnisGehalten, NotificationDraft, SessionCollaborators, TurnZusammenfassung } from "./ports.ts";
+import type { AccessVorschlaege, EventLog, GeheimnisGehalten, NotificationDraft, SessionCollaborators, TurnZusammenfassung } from "./ports.ts";
 import type { WorktreeBasis } from "./workspace-ports.ts";
 import type { SessionQueries, AdapterUsageSnapshot } from "./session-queries.ts";
 import type { SessionLaufzeit } from "./session-laufzeit.ts";
@@ -93,7 +93,7 @@ export interface SessionRuntimeParts {
   /** EPIC-P117 T117.9: ohne Häfen der Zweitmeinung `undefined` — die Routen antworten 501. */
   readonly secondOpinion: { readonly requests: SessionSecondOpinion; readonly target: IsolatedTargetStarter } | undefined;
   /** Zugangsdatei samt Hinweis an den Agenten (EPIC-P97), falls eingerichtet. */
-  readonly access: { readonly file: { state(): AccessState }; readonly command?: string | undefined } | undefined;
+  readonly access: { readonly file: { state(): AccessState }; readonly command?: string | undefined; readonly proposals?: AccessVorschlaege | undefined } | undefined;
   readonly accessRules: SessionCollaborators["access"];
 }
 
@@ -166,6 +166,7 @@ export class SessionRuntime {
   async hasLiveWorker(sessionId: string): Promise<boolean> { return this.parts.queries.hasLiveWorker(sessionId); }
   get(sessionId: string): SessionRecord | undefined { return this.parts.queries.get(sessionId); }
   openActivities(sessionId: string): SessionActivity[] { return this.parts.queries.openActivities(sessionId); }
+  endedActivities(sessionId: string): readonly SideStatusEndedStory[] { return this.parts.queries.endedActivities(sessionId); }
   workdirOf(sessionId: string): string | undefined { return this.parts.queries.workdirOf(sessionId); }
   async recordHubEvents(sessionId: string, events: EmittedEvent[]): Promise<boolean> {
     return this.host.events.recordHubEvents(sessionId, events);
@@ -208,8 +209,8 @@ export class SessionRuntime {
     return `${delivered}\n\n${hint}`;
   }
   async saveArtifact(sessionId: string, path: string, actor?: string) { return this.parts.artifactsUC.saveArtifact(sessionId, path, actor); }
-  appendCold(record: SessionRecord, kind: string, payload: Record<string, unknown>): Promise<void> {
-    return this.parts.emitUC.appendCold(record, kind, payload);
+  appendCold(record: SessionRecord, kind: string, payload: Record<string, unknown>, summary?: string): Promise<void> {
+    return this.parts.emitUC.appendCold(record, kind, payload, summary);
   }
   requestAgentAction(kind: AgentActionKind, sessionId: string | null, payload: Record<string, unknown>, actor: string) {
     return this.host.approvals.requestAgentAction(kind, sessionId, payload, actor);
@@ -288,8 +289,8 @@ export class SessionRuntime {
   emitMainSyncBaseEvent(session: LiveSession, base: WorktreeBasis): Promise<void> {
     return this.parts.emitUC.emitMainSyncBaseEvent(session, base);
   }
-  emitSystem(session: LiveSession, kind: string, payload: Record<string, unknown>): Promise<void> {
-    return this.parts.emitUC.emitSystem(session, kind, payload);
+  emitSystem(session: LiveSession, kind: string, payload: Record<string, unknown>, summary?: string): Promise<void> {
+    return this.parts.emitUC.emitSystem(session, kind, payload, summary);
   }
   activity(sessionId: string, activity: ActivityReport): Promise<Ack> {
     return this.parts.turnUC.activity(sessionId, activity);

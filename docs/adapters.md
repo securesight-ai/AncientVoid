@@ -302,12 +302,33 @@ erkennt der Hub, dass er die Sitzungsregeln erneut mitgeben muss
 | OpenAI-kompatibler Direktadapter | Der Hub-Schalter „AncientVoid-Compaction“ aktiviert die lokale Deduplizierung älterer identischer Antworten. Eine Zusammenfassung bei einer Prozentgrenze ist für Chat Completions nicht implementiert. |
 | Aider, Cursor-/Claude-Clips, Dummy | Aider läuft im Hub als Einzelzug, die Clips beobachten. Dummy ist ein Testadapter. |
 
+**Kleines Antwort-Budget bei Pi:** Pis Zusammenfassung ist kumulativ — jede
+Verdichtung soll die vorige vollständig erhalten. Bei einem Modell mit 4096
+Tokens Antwort je Anfrage überwuchs sie das Budget, und jede weitere
+Verdichtung scheiterte, ohne dass der Kontext je schrumpfte
+([BUG-0475](../bugs/bug-0475-pi-verdichtung-laeuft-ins-antwort-budget.md)).
+`bash packages/adapters/pi/install-compaction.sh` legt die Extension nach
+`~/.pi/agent/extensions/ancientvoid-compaction.ts` (wie `ancientvoid-todowrite`).
+Für Modelle mit höchstens 16.384 Tokens Antwort übernimmt sie die Verdichtung
+in RPC und One-shot: eine ersetzende Zusammenfassung mit hartem Limit; läuft
+ein Entwurf trotzdem ins Budget, zieht ein zweiter Aufruf ihn zusammen.
+Scheitert der Modellaufruf, verdichtet pi selbst und meldet den Grund.
+
 Beispiel für eine Pi-RPC-Registrierung mit früherer Verdichtung bei 60 %.
 Das gehört in `adapters[].config` des Pi-Adapters.
 
 ```json
 { "mode": "rpc", "autoCompactAtPercent": 60 }
 ```
+
+## Rückfragen (Pi)
+
+Pi hat kein Fragewerkzeug und weiß ohne Hinweis nicht, dass ein Mensch
+mitliest. Der Adapter hängt deshalb einen kurzen Hinweis an Pis Systemprompt:
+Bei Unklarheit oder einer Entscheidung des Menschen stellt Pi eine Frage als
+letzte Nachricht; was es selbst herausfinden kann, klärt es selbst. Für Hubs,
+auf denen Pi unbeaufsichtigt läuft, schaltet `"askUser": false` in
+`adapters[].config` den Hinweis ab (BUG-0462).
 
 ## Kontextfüllung je Harness
 

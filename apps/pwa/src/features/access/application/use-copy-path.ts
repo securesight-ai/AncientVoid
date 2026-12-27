@@ -4,10 +4,11 @@ import { useAccessFrame } from "./frame-context.ts";
 /** Pfad in die Zwischenablage legen; `copied` zeigt, ob es geklappt hat, `reset` nimmt die Anzeige zurück. */
 export function useCopyPath() {
   const accessFrame = useAccessFrame();
-  const [copied, setCopied] = useState(false);
+  const [result, setResult] = useState<boolean | null>(null);
   return {
-    copied,
-    copy: (path: string) => void accessFrame.copy.copyPath(path).then(setCopied),
-    reset: () => setCopied(false),
+    copied: result === true,
+    failed: result === false,
+    copy: (path: string) => void accessFrame.copy.copyPath(path).then(setResult, () => setResult(false)),
+    reset: () => setResult(null),
   };
 }

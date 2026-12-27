@@ -13,7 +13,7 @@ test.describe("Desktop-Workspace (EPIC-P18)", () => {
     await hub.createSession({ adapter: "opencode", prompt: "Zweite Aufgabe" });
     await card(app, "VERDICHTEN").click();
     const first = tile(app, 1);
-    await sessionTab(first, "Chat");
+    await sessionTab(first, "Details");
     await app.getByRole("button", { name: "Layout lösen" }).click();
     await card(app, "Zweite Aufgabe").click({ modifiers: ["Control"] });
     await expect(tile(app, 2)).toHaveClass(/focused/);

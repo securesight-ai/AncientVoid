@@ -41,6 +41,12 @@ describe("showInChat (BUG-0033: gleiche Marker für ACP wie für CLI-Adapter)", 
     expect(showInChat(event({ type: "system", summary: "cursor: Usage-Limit", payload: { kind: "cursor.usage_limit", line: "out of usage" } }))).toBe(true);
     expect(showInChat(event({ type: "system", summary: "cursor: Kontingent erschöpft", payload: { kind: "provider.error", category: "quota" } }))).toBe(true);
   });
+
+  it("EPIC-P124: the card of an access proposal, its note and its result stay in the reading view", () => {
+    for (const kind of ["access.proposal", "access.proposal.open", "access.proposal.result"]) {
+      expect(showInChat(event({ type: "system", summary: "Zugang fehlt: github → https://api.github.com", payload: { kind } }))).toBe(true);
+    }
+  });
 });
 
 describe("visibleEventText (BUG-0033)", () => {

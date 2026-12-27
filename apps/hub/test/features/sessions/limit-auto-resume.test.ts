@@ -122,6 +122,12 @@ describe("Limit-Wiederaufnahme (ADR-0076 Nachtrag)", () => {
     await f.wait(async () => (await f.events()).some(e => e.payload.kind === "session.recovery_blocked"), "recovery_blocked");
     expect(f.starts()).toBe(1);
     expect(String((await f.events()).findLast(e => e.payload.kind === "session.recovery_blocked")?.payload.detail)).toContain("keine Freigabezeit");
+    // Der Heartbeat fragt weiter nach — gemeldet wird dieselbe Unterbrechung trotzdem nur einmal (live: 1.650-mal).
+    for (let i = 0; i < 3; i++) {
+      f.manager.runHeartbeat();
+      await new Promise((r) => setTimeout(r, 400));
+    }
+    expect((await f.events()).filter(e => e.payload.kind === "session.recovery_blocked")).toHaveLength(1);
   });
 
   it("die Option an einer error-Session überführt den Limit-Fehler in die Wartestellung", async () => {

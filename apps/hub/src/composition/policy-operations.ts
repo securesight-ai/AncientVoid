@@ -17,6 +17,9 @@ export function operationOf(method: string, url: string, body: unknown): PolicyO
   // EPIC-P49 (ADR-0063 §4): Der Vault ist eine Menschenfläche — auch das Lesen
   // ist keine allgemeine Lese-Operation, sondern settings.manage (Agenten: deny).
   if (path.startsWith("/api/vault")) return "settings.manage";
+  // EPIC-P125 (ADR-0167): Die Einträge des Starters sind eine Menschenfläche — Lesen ist keine
+  // allgemeine Lese-Operation (Muster Vault); starten nur der Mensch.
+  if (path.startsWith("/api/apps/desktop")) return method === "POST" ? "apps.start" : "apps.read";
   // Verbindungs-Registry (VoidWarden-Tokens, Endpoint-Schlüssel-Hinweise):
   // ebenfalls eine Menschenfläche — Lesen wie Schreiben (Muster Vault).
   if (path.startsWith("/api/connections")) return "settings.manage";
@@ -63,6 +66,8 @@ export function operationOf(method: string, url: string, body: unknown): PolicyO
   // route with the caller's own token — that route's policy decides.
   if (path.startsWith("/api/commands/")) return "read";
   if (/^\/api\/sessions\/[^/]+\/actions\/[^/]+$/.test(path) || /^\/api\/sessions\/[^/]+\/actions\/runs\/[^/]+\/stop$/.test(path)) return "actions.run";
+  // EPIC-P126 (ADR-0168): freie Shell, getippt von einem Menschen — eigene Operation, nur Mensch.
+  if (/^\/api\/sessions\/[^/]+\/shell$/.test(path)) return "shell.run";
   if (/^\/api\/loops\/[^/]+\/onboard$/.test(path)) return "loops.onboard";
   // ADR-0043: Factory-Lauf starten/steuern — Außenwirkung, nur Menschen (Policy-Tabelle).
   if (path === "/api/factory/start") return "factory.start";
@@ -87,6 +92,8 @@ export function operationOf(method: string, url: string, body: unknown): PolicyO
   if (/^\/api\/sessions\/[^/]+\/apply$/.test(path)) return "sessions.apply";
   if (method === "DELETE" && /^\/api\/sessions\/[^/]+$/.test(path)) return "sessions.archive";
   if (/^\/api\/sessions\/[^/]+\/(archive|meta)$/.test(path)) return "sessions.archive";
+  // ADR-0162: ein Agent erreicht die Route (approve) und wird dort abgewiesen — der Versuch kommt ins Journal.
+  if (method === "POST" && /^\/api\/sessions\/[^/]+\/done$/.test(path)) return "sessions.done";
   // EPIC-P29 T29.6: Workspace-Retry führt genehmigte argv erneut aus —
   // nur ein Mensch (ADR-0051 §3); Preview-Ticket ebenso an die Person gebunden.
   if (/^\/api\/sessions\/[^/]+\/workspace\/retry$/.test(path)) return "workspace.retry";

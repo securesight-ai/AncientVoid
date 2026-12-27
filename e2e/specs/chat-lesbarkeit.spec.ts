@@ -57,13 +57,13 @@ test("große Eingaben und Denktexte bleiben im aufklappbaren Denkpfad lesbar @ta
   const id = await hub.createSession({ adapter: "opencode", prompt: "DENKPFAD" });
   await hub.until(async () => (await hub.sessions()).every((s) => s.status === "idle"), "Zug fertig");
   await app.goto(`${hub.origin}/#/sessions/${id}`);
-  await sessionTab(app, "Chat");
+  await sessionTab(app, "Details");
   const work = app.locator(".turn-work");
   await expect(work.locator(".turn-summary")).toContainText("2 Schritte · 1 gelesen · 1 ausgeführt");
   await work.locator(".turn-summary").click();
   await expect(work.locator(".turn-step")).toHaveCount(2);
   await expect(work.locator(".turn-step-target").last()).toHaveText("echo fertig");
-  await work.locator(".turn-note-toggle").click();
+  await work.locator(".turn-note-toggle").last().click();
   await expect(work.locator(".turn-note .event-detail")).toContainText("ENDE DES DENKENS");
 });
 
@@ -73,14 +73,14 @@ test("lange Codezeilen und Tabellen erzeugen keine horizontalen Scrollflächen @
   const id = await hub.createSession({ adapter: "opencode", prompt });
   await hub.until(async () => (await hub.sessions()).every((s) => s.status === "idle"), "Zug fertig");
   await app.goto(`${hub.origin}/#/sessions/${id}`);
-  await sessionTab(app, "Chat");
-  await expect(app.locator(".tail-scroll .md-table").first()).toBeVisible();
-  for (const width of [320, 412, 800, 1280]) {
+  for (const stufe of ["Chat", "Details"]) for (const width of [320, 412, 800, 1280]) {
+    await sessionTab(app, stufe);
+    if (stufe === "Details") await expect(app.locator(".tail-scroll .md-table").first()).toBeVisible();
     await app.setViewportSize({ width, height: 915 });
     const overflow = await app.locator(".tail-scroll").first().evaluate((el) => [el, ...el.querySelectorAll("*")].filter((node) => {
       const style = getComputedStyle(node);
       return /auto|scroll/.test(style.overflowX) && node.scrollWidth > node.clientWidth + 1;
     }).map((node) => node.className));
-    expect(overflow, `${width}px`).toEqual([]);
+    expect(overflow, `${stufe} ${width}px`).toEqual([]);
   }
 });

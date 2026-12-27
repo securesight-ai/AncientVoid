@@ -287,7 +287,7 @@ test.describe("Composer: Verbessern, Empfehlung, Skills (T3.9, T5.7–T5.10)", (
   test("ein Projekt-Skill lädt seine extends-Kette und zeigt sie im Chat (T5.10)", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "opencode", prompt: "Mach es bunt", args: { skill: "neon" } });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Details");
     await expect(app.getByText("Skills task → neon")).toBeVisible();
     await expect(app.locator(".tail-scroll").getByText(/Antwort auf: Mach es bunt/)).toBeVisible();
   });
@@ -302,7 +302,7 @@ test.describe("Composer: Verbessern, Empfehlung, Skills (T3.9, T5.7–T5.10)", (
     await expect(app.getByRole("button", { name: "Skill: neon" })).toBeVisible();
     await app.getByPlaceholder("Refactore den Auth-Flow…").fill("Mach es bunt");
     await app.getByRole("button", { name: "Starten" }).click();
-    await app.getByRole("button", { name: "Chat" }).click();
+    await sessionTab(app, "Details");
     await expect(app.getByText("Skills task → neon")).toBeVisible();
     await expect(app.locator(".tail-scroll").getByText(/Antwort auf: Mach es bunt · Claude/)).toBeVisible();
     const id = decodeURIComponent(app.url().split("#/sessions/")[1]!);
@@ -362,8 +362,8 @@ test.describe("Offline (K10, T8.2)", () => {
     await app.reload();
     await expect(app.getByText("Device-Token")).toHaveCount(0);
     await expect(app.locator(".session-card")).toHaveCount(1);
-    const stale = app.locator(".badge-stale").first();
-    await expect(stale).toContainText("offline");
+    const stale = app.locator("[data-testid=badge-refresh]");
+    await expect(stale).toContainText("Getrennt");
     // The time shown is when the data was fetched — not "now".
     const shown = (await stale.textContent()) ?? "";
     const hhmmss = /(\d{2}):(\d{2}):(\d{2})/.exec(shown);
@@ -372,12 +372,12 @@ test.describe("Offline (K10, T8.2)", () => {
     at.setHours(Number(hhmmss![1]), Number(hhmmss![2]), Number(hhmmss![3]));
     expect(at.getTime()).toBeLessThanOrEqual(before + 1000);
 
-    // K10 (2026-11-12): der Badge ist klickbar — tippen lädt neu. Offline bleibt
+    // K10 (2026-11-12): der Badge ist klickbar — tippen verbindet neu. Offline bleibt
     // die Meldung stehen und zeigt weiterhin denselben gespeicherten Stand.
     const firstShown = hhmmss![0];
     await app.locator("[data-testid=badge-refresh]").click();
     const again = app.locator("[data-testid=badge-refresh]");
-    await expect(again).toContainText("offline");
+    await expect(again).toContainText("Getrennt");
     expect(/\d{2}:\d{2}:\d{2}/.exec((await again.textContent()) ?? "")![0]).toBe(firstShown);
 
     await app.locator(".session-open").click();

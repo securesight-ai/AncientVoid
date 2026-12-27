@@ -2,7 +2,7 @@
  * EPIC-P112 T112.50 — Gruppe L (Archiv/Löschen/Meta), ohne extends.
  */
 import type { Ack, SessionRecord, SessionStatus } from "@ancientvoid/contracts";
-import { BRIDGE_TOKEN_PREFIX, actorKind } from "@ancientvoid/contracts";
+import { BRIDGE_TOKEN_PREFIX, REPORTER_TOKEN_PREFIX, actorKind } from "@ancientvoid/contracts";
 import { type LiveSession, limitFailureInEvents, limitWindow } from "../domain/session-state.ts";
 import type { HubLogger, HubMetrics } from "@ancientvoid/contracts";
 import type { EventLog, SessionCollaborators, SessionRepository } from "./ports.ts";
@@ -30,6 +30,7 @@ export interface SessionArchiveDeps {
   require: (sessionId: string) => SessionRecord;
   persist: (record: SessionRecord) => void;
   emitSystem: (session: LiveSession, kind: string, payload: Record<string, unknown>) => Promise<void>;
+  appendCold: (record: SessionRecord, kind: string, payload: Record<string, unknown>) => Promise<void>;
   setStatus: (session: LiveSession, status: SessionStatus) => Promise<void>;
   openStopped: (sessionId: string) => LiveSession | undefined;
   chainWork: <T>(sessionId: string, work: () => Promise<T>) => Promise<T>;
@@ -62,6 +63,39 @@ export class SessionArchive {
       this.deps.persist(record);
       return record;
     });
+  }
+
+  /** ADR-0162: „erledigt“ setzen und aufheben — Zustand, Ereignis und Snapshot in der Kette der Session. */
+  setDone(sessionId: string, done: boolean, actor?: string): Promise<SessionRecord> {
+    return this.deps.chainWork(sessionId, () => this.applyDone(sessionId, done, actor, done ? "session.done_set" : "session.done_cleared"));
+  }
+
+  /** Ein neuer Auftrag hebt „erledigt“ auf; läuft in der Kette des Prompts. */
+  async clearDone(session: LiveSession): Promise<void> {
+    if (session.record.doneAt === null) return;
+    await this.applyDone(session.record.id, false, undefined, "session.done_cleared", { reason: "new_prompt" });
+  }
+
+  private async applyDone(sessionId: string, done: boolean, actor: string | undefined, kind: string, extra: Record<string, unknown> = {}): Promise<SessionRecord> {
+    const live = this.deps.live.get(sessionId);
+    const record = live?.record ?? this.deps.require(sessionId);
+    record.doneAt = done ? new Date().toISOString() : null;
+    record.doneBy = done ? (actor ?? null) : null;
+    record.updatedAt = new Date().toISOString();
+    this.deps.persist(record);
+    const payload = { doneAt: record.doneAt, actor: actor ?? null, ...extra };
+    if (live) await this.deps.emitSystem(live, kind, payload);
+    else await this.deps.appendCold(record, kind, payload);
+    return record;
+  }
+
+  /** ADR-0162 (AC-P123-10): der abgewiesene Versuch eines Agenten kommt ins Journal. */
+  async noteDoneAttempt(sessionId: string, actor: string): Promise<void> {
+    const live = this.deps.live.get(sessionId);
+    const record = live?.record ?? this.deps.require(sessionId);
+    const payload = { actor, detail: "Nur ein Mensch setzt oder hebt „erledigt“." };
+    if (live) await this.deps.emitSystem(live, "session.done_denied", payload);
+    else await this.deps.appendCold(record, "session.done_denied", payload);
   }
 
   setArchived(sessionId: string, archived: boolean): SessionRecord {
@@ -112,6 +146,8 @@ export class SessionArchive {
     }
     const record = this.setArchived(sessionId, archived);
     if (archived) {
+      // ADR-0164: eine archivierte Session meldet keine Arbeit mehr; kommt sie zurück, reicht der nächste Worker-Start einen neuen Zugang.
+      this.deps.revokeToken?.(`${REPORTER_TOKEN_PREFIX}${sessionId}`);
       this.deps.checkoutLeases.release(sessionId); // ADR-0057: das direkte Projekt selbst bleibt unangetastet
       // EPIC-P29 T29.5/T29.7 (ADR-0051 §3): eigene Services beenden — auch
       // adoptierte einer BEENDETEN Session ohne Live-Sitzung (Hard-Kill nach
@@ -197,6 +233,8 @@ export class SessionArchive {
     await this.purgeSessionArtifacts(sessionId);
     // BUG-0384: endet die Permission-Bridge nicht sauber, blieb das Token für immer.
     this.deps.revokeToken?.(`${BRIDGE_TOKEN_PREFIX}${sessionId}`);
+    // ADR-0164: der Zugang für Arbeits-Meldungen gehört zur Session und endet mit ihr.
+    this.deps.revokeToken?.(`${REPORTER_TOKEN_PREFIX}${sessionId}`);
     this.deps.repo.remove(sessionId);
     this.deps.metrics?.inc("sessions_deleted");
     this.deps.logger.info("session deleted", { sessionId, adapter: record.adapter });

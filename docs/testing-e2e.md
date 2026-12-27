@@ -2,7 +2,7 @@
 
 **Art:** how-to
 
-Stand: 2026-11-16 · Einführung: EPIC-P5 · Kommando: `npm run test:e2e`
+Stand: 2026-12-24 · Einführung: EPIC-P5 · Kommando: `npm run test:e2e`
 
 Das E2E-Gate prüft jede Oberfläche und jeden Arbeitsablauf der PWA gegen
 einen **echten Hub-Prozess**. Für den Epic-Abschluss muss `npm run gate`
@@ -28,7 +28,7 @@ verbindlich. Details: [CI-Runbook §0](ci-runbook.md#0-geltung-seit-16112026).
 | Teil | Im Gate | Warum |
 |---|---|---|
 | Hub | echter Prozess `apps/hub/src/main.ts`, eigene Konfig | derselbe Boot-Pfad wie in Produktion (Config → DB → Adapter → Recovery → HTTP/WS) |
-| PWA | frischer Build aus `apps/pwa/dist`, Chromium | `globalSetup` baut vor jedem Lauf neu, nie ein altes Bundle |
+| PWA | frischer Build aus `apps/pwa/dist-e2e`, Chromium | `globalSetup` baut vor jedem Lauf neu, nie ein altes Bundle; `dist` des laufenden Hubs bleibt unberührt (BUG-0183) |
 | Adapter | echte `@ancientvoid/adapter-dummy` und `@ancientvoid/adapter-opencode` | Adapter-, Worker- und Resume-Code läuft unverändert |
 | Worker | `ProcessRunner`, pro Test umschaltbar auf `TmuxRunner` | tmux läuft auf einem **eigenen** tmux-Server (`TMUX_TMPDIR`) |
 | Provider-CLI | [`e2e/support/bin/opencode`](../e2e/support/bin/opencode) | spricht dasselbe `run --format json`-Protokoll, ohne Cloud und Kosten |
@@ -191,6 +191,12 @@ echte Geräte bleiben manuelle Abnahme (AC-P5-2).
   Sprung (Suche-Treffer), dann Übersicht-Knopf — Ziel ist immer die Übersicht,
   nicht die zuvor offene Session. `nav-historie.spec.ts` pinnt den Knopf-Vertrag
   neu (deterministische Übersicht statt popView).
+- **2026-12-24 (BUG-0455–0465, PR #1730):** `chat-stufen.spec.ts` pinnt die
+  drei Chat-Stufen samt Live-Denken, `verbindung.spec.ts` den Verbindungshinweis
+  (kein Fehlalarm bei kurzem Ausfall, Tipp verbindet ohne Neuladen).
+  `second-opinion.spec.ts` wartet auf `idle`, bevor es das Diff öffnet: das
+  Zugende lädt das Diff neu. Dazu `beta-kennzeichnung.spec.ts` (EPIC-P117) von
+  `main`. Die Abdeckungstabelle oben wurde dabei nicht vollständig nachgezogen.
 
 ## Live-Smoke nach jedem Epic
 

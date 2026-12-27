@@ -19,7 +19,7 @@ const EPIC_DOT_LABEL: Record<NonNullable<TreeEntry["epic"]>, string> = {
 /** Kinder eines geöffneten Ordners, seitenweise nachgeladen — nie rekursiv (ADR-0058 §2). */
 export function Folder({ hostId, target, path, depth, showIgnored, onOpenFile, activePath }: { hostId: string | null; target: string; path: string; depth: number; showIgnored: boolean; onOpenFile: (path: string) => void; activePath: string | null }) {
   const filesFrame = useFilesFrame();
-  const { pages, error, load } = useFolderListing(filesFrame.apiFor(hostId), target, path, showIgnored);
+  const { root, pages, error, loadMore } = useFolderListing(filesFrame.apiFor(hostId), target, path, showIgnored);
   const child = activePath?.split("/").slice(0, depth + 1).join("/");
   const [open, setOpen] = useState(() => new Set(child && child !== activePath ? [child] : []));
   const selected = useRef<HTMLButtonElement>(null);
@@ -30,7 +30,7 @@ export function Folder({ hostId, target, path, depth, showIgnored, onOpenFile, a
   useEffect(() => {
     if (!child || !last || error || revealed.current) return;
     if (!entries.some((entry) => entry.path === child)) {
-      if (last.nextOffset != null) void load(last.nextOffset, false);
+      if (last.nextOffset != null) void loadMore(last.nextOffset);
       else revealed.current = true;
       return;
     }
@@ -39,7 +39,7 @@ export function Folder({ hostId, target, path, depth, showIgnored, onOpenFile, a
     selected.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [child, last]);
   return (
-    <ul class="files-tree" role={depth === 0 ? "tree" : "group"}>
+    <ul ref={root} class="files-tree" role={depth === 0 ? "tree" : "group"}>
       {error && <li class="files-error" role="alert">{error}</li>}
       {entries.map((e) => {
         const isDir = e.kind === "dir" && e.blocked === null;
@@ -84,7 +84,7 @@ export function Folder({ hostId, target, path, depth, showIgnored, onOpenFile, a
       })}
       {last?.nextOffset != null && (
         <li>
-          <Button style={{ marginLeft: `${depth * 12 + 6}px` }} onClick={() => void load(last.nextOffset!, false)}>
+          <Button style={{ marginLeft: `${depth * 12 + 6}px` }} onClick={() => void loadMore(last.nextOffset!)}>
             {tFiles("files.further")} {last.total - entries.length} {tFiles("files.load_entries")}
           </Button>
         </li>

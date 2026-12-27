@@ -6,6 +6,7 @@ export const OPENS_TEXT: Record<EntryVerdict["kind"], AppsI18nKey> = {
   embed: "apps.opens_embed",
   external: "apps.opens_external",
   device: "apps.opens_device",
+  desktop: "apps.opens_desktop",
 };
 
 export const PROBLEM_TEXT: Record<EmbedProblem, AppsI18nKey> = {

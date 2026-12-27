@@ -111,10 +111,19 @@ function contextInfo(text: string, refNote: string): ProviderErrorInfo {
   };
 }
 
+/**
+ * Der Evo-Pool (lokale Modelle) nennt seine Ursache selbst: Jede Antwort, die er
+ * ablehnt, beginnt mit „Evo: “ — zu wenig Grafikspeicher, gescheiterter Start. Das
+ * ist weder Netzwerk noch Providerstörung, und „später erneut“ hilft nicht.
+ */
+const EVO_RE = /Evo: ([^"]+)/;
+
 /** `timeZone`: die Zone, in der der Hub rechnet (IANA) — Freigabezeiten stehen in ihr (BUG-0375). */
 export function classifyProviderError(raw: string, ref?: string, timeZone: string = hubTimeZone()): ProviderErrorInfo {
   const text = raw.trim();
   const refNote = ref ? ` Referenz: ${ref}.` : "";
+  const evo = EVO_RE.exec(text)?.[1];
+  if (evo) return { category: "server", title: "Modell auf dem Evo nicht verfügbar", detail: `${evo}${refNote}` };
   if (CONTEXT_RE.test(text)) return contextInfo(text, refNote);
   const localizedQuota = LOCAL_QUOTA_RE.exec(text);
   if (localizedQuota) return quotaInfo(text, refNote, timeZone, `${localizedQuota[1]} h`);
@@ -142,6 +151,16 @@ export function classifyProviderError(raw: string, ref?: string, timeZone: strin
   }
   if (/ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|EAI_AGAIN|fetch failed|network|socket hang up|could not connect|connection refused/i.test(text)) {
     return { category: "network", title: "Keine Verbindung zum Provider", detail: `Netzwerk oder DNS des Hubs prüfen, dann erneut senden.${refNote}` };
+  }
+  // Ein Strom, der ohne seinen Schluss endet: Das Modell hat mitten in der Antwort
+  // aufgehört (26.12.2026: Grafikprozessor-Reset unter einem lokalen Modell). pi-ai meldet
+  // denselben Fall in zehn Wortlauten (ohne finish_reason, ohne a finish reason, ohne
+  // a stop reason, ohne a terminal event); ohne Einordnung hieße es „Fehler beim Provider“
+  // mit dem Satz als Detail. Die Seite des Modells, nicht das Netzwerk — und ein
+  // erneutes Senden hilft. Als `server` zählt der Fall nach ADR-0076 zu den technischen
+  // Unterbrechungen: Ist er die einzige Pleite des Zuges, setzt der Hub von selbst fort.
+  if (/stream ended without (?:a )?(?:finish[ _]reason|stop reason|a terminal event)/i.test(text)) {
+    return { category: "server", title: "Antwort des Modells brach ab", detail: `Das Modell hat mitten in der Antwort aufgehört, ohne fertig zu werden. Erneut senden; bricht es wieder ab, ein anderes Modell wählen.${refNote}` };
   }
   if (/unexpected server error|\b5\d\d\b|overloaded|internal server error|service unavailable|bad gateway/i.test(text)) {
     const opaque = /unexpected server error/i.test(text);

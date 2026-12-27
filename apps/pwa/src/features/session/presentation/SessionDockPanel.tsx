@@ -17,6 +17,10 @@ import { Button, Chip } from "../../../shared/ui/index.ts";
 
 import { FILTERS } from "../domain/event-filter.ts";
 
+import { levelOf } from "../domain/chat-level.ts";
+
+import { ChatLevelSwitch } from "./ChatLevelSwitch.tsx";
+
 import { BoltGlyph, WaitGlyph } from "./DeliveryGlyphs.tsx";
 
 import { useViewModel } from "./use-view-model.ts";
@@ -33,8 +37,9 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
     dockRef, controlsFolded, toggleControls, observerOnly, providerFailure,
     showReply, reply, setReply, replyBusy, replyError, replyAttachments, setReplyAttachments,
     midTurnInput, delivery, chooseDelivery, leaseHeld, online, adapterEnhance,
-    adapterCommands, draft, sendText, sendReply, stop, promptVerlaufTick, queueTick,
-    turnRunning, running, agentQuestion, filter, setFilter, activeTab, setActiveTab,
+    adapterCommands, draft, sendText, sendReply, stop, promptVerlaufTick, queueRefresh, approvalsSeq, tailLive,
+    turnRunning, running, agentQuestion, filter, setFilter, activeTab,
+    chatLevel, setChatLevel, keepPlace,
     turnModel, setTurnModel,
   } = v;
 
@@ -59,31 +64,18 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
     <div class="dock-stack" ref={dockRef}>
       <div class="chat-dock-head">
         {(activeTab === "chat" || activeTab === "verlauf") && (
-          <button type="button" class="chat-stream-toggle" data-testid="chat-stream-toggle"
-            aria-label={tSession("session.show_stream")} title={tSession("session.show_stream")}
-            aria-pressed={activeTab === "verlauf"}
-            onClick={() => {
-              const stream = activeTab === "chat";
-              setFilter(stream ? "debuggen" : "lesen");
-              setActiveTab(stream ? "verlauf" : "chat");
-            }}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-              <path d="M2 12Q12 -3 22 12Q12 27 2 12Z" />
-              <circle cx="12" cy="12" r="3" />
-              {activeTab === "chat" && <path d="M4 3L20 21" />}
-            </svg>
-          </button>
-        )}
-        {activeTab === "chat" && (
-          <button type="button" class="chat-stream-toggle" data-testid="chat-last-toggle"
-            aria-label={tSession("session.fold_latest")} title={tSession("session.fold_latest")}
-            aria-pressed={v.foldLatest} onClick={() => v.setFoldLatest(!v.foldLatest)}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-              <path d={v.foldLatest ? "M6 9l6-6 6 6M6 15l6 6 6-6" : "M6 3l6 6 6-6M6 21l6-6 6 6"} />
-            </svg>
-          </button>
+          <ChatLevelSwitch
+            level={chatLevel}
+            onChange={(level) => {
+              keepPlace();
+              setChatLevel(level);
+            }}
+          />
         )}
         {modelOnly && !composerDa && configure}
+        {/* BUG-0444: gefaltet ist dieser Balken der einzige Weg zurück zum Chatfeld — als
+         * alleiniges ▴ in einer Symbolzeile (👁 ✕ ▴) hat ihn niemand auf einem Touch-Gerät
+         * gefunden. Deshalb trägt er jetzt seinen Namen mit. */}
         <button
           class="dock-toggle"
           type="button"
@@ -92,7 +84,7 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
           aria-expanded={!controlsFolded}
           onClick={toggleControls}
         >
-          {controlsFolded ? "▴" : "▾"}
+          {controlsFolded ? `▴ ${tSession("session.show_controls")}` : "▾"}
         </button>
       </div>
       {controlsFolded && observerOnly && status !== "stopped" && (
@@ -112,7 +104,7 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
           onRepaired={refreshRecord}
         />
       )}
-      <SessionApprovals sessionId={session.id} api={api} />
+      <SessionApprovals sessionId={session.id} api={api} changeSeq={approvalsSeq} live={tailLive} />
       {!modelOnly && !composerDa && configure}
       {controlsFolded && turnModel && (
         <div class="composer-actions" data-testid="turn-model-prepared">
@@ -146,7 +138,7 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
             </div>
           )}
           {showReply && (
-            <QueueList sessionId={session.id} api={api} refreshKey={queueTick} working={turnRunning} steerable={midTurnInput} />
+            <QueueList sessionId={session.id} api={api} refresh={queueRefresh} working={turnRunning} steerable={midTurnInput} />
           )}
           {showReply && !draft.conflict && !reply.trim() && agentQuestion && (
             <QuickConfirm disabled={replyBusy || !online} onAnswer={(text: string) => void sendText(text)} />
@@ -236,7 +228,7 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
       )}
       {!controlsFolded && props.showVerlaufFilterBar && (
         <div class="filter-bar dock-filter-bar">
-          {FILTERS.filter((f) => f.id !== "lesen").map((f) => (
+          {FILTERS.filter((f) => levelOf(f.id) === "all").map((f) => (
             <button key={f.id} class={`chip ${filter === f.id ? "active" : ""}`} onClick={() => setFilter(f.id)}>
               {f.label}
             </button>

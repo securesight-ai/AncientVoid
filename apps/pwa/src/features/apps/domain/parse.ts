@@ -1,17 +1,20 @@
+import { DESKTOP_APP_ID } from "@ancientvoid/contracts";
 import type { AppEntry, AppsDefect, AppsDefectReason, AppsDocument, AppsLoad, AppsNotice, ObsidianAppEntry } from "./types.ts";
 import { APP_TEMPLATES } from "./types.ts";
-import { checkHttpsUrl } from "./target.ts";
+import { checkAppUrl, hasControlChars } from "./target.ts";
+import { obsidianUri } from "./obsidian.ts";
 
 /** EPIC-P115 Regel 2: bei jedem Lesen validieren; defekte Einträge einzeln überspringen und melden. */
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Ein Dokument mit hunderten Einträgen ist kein Nutzerstand mehr; die Liste bleibt handlich. */
 const MAX_RAW_LENGTH = 200_000;
-const KINDS = ["external", "embed", "obsidian"] as const;
+const KINDS = ["external", "embed", "obsidian", "desktop"] as const;
 const FIELDS: Record<AppEntry["kind"], readonly string[]> = {
   external: ["url"],
   embed: ["template", "url"],
-  obsidian: ["vault", "file"],
+  obsidian: ["vault", "root"],
+  desktop: ["desktopId"],
 };
 
 export type ParseOptions = { icons: readonly string[] };
@@ -47,13 +50,20 @@ function readEntry(value: unknown, opts: ParseOptions): ReadEntry {
 
   if (kind === "obsidian") {
     const vault = typeof value.vault === "string" ? value.vault.trim() : "";
-    const file = value.file;
-    if (vault.length < 1 || vault.length > 256) return { ok: false, reason: "vault" };
-    if (file !== undefined && (typeof file !== "string" || file.length < 1 || file.length > 512)) return { ok: false, reason: "vault" };
-    const entry: ObsidianAppEntry = file === undefined ? { ...base, kind, vault } : { ...base, kind, vault, file };
+    const root = value.root;
+    // Dieselbe Regel wie im URI-Builder: ein Vault, den Obsidian nicht ansprechen kann, ist kein Eintrag.
+    if (!obsidianUri({ vault }).ok) return { ok: false, reason: "vault" };
+    // Die Wurzel ist ein Ordnerpfad des Hubs (auch Windows mit Backslashes); hier zählt nur, dass er nicht leer ist.
+    if (root !== undefined && (typeof root !== "string" || root.length < 1 || root.length > 1024 || hasControlChars(root))) return { ok: false, reason: "root" };
+    const entry: ObsidianAppEntry = root === undefined ? { ...base, kind, vault } : { ...base, kind, vault, root };
     return { ok: true, entry, iconReplaced };
   }
-  const target = checkHttpsUrl(value.url);
+  if (kind === "desktop") {
+    // EPIC-P125: dieselbe Kennungsregel wie im Hub — nur, was er als Eintrag des Starters akzeptiert.
+    if (typeof value.desktopId !== "string" || !DESKTOP_APP_ID.test(value.desktopId)) return { ok: false, reason: "desktop" };
+    return { ok: true, entry: { ...base, kind, desktopId: value.desktopId }, iconReplaced };
+  }
+  const target = checkAppUrl(value.url);
   if (!target.ok) return { ok: false, reason: "url" };
   if (kind === "external") return { ok: true, entry: { ...base, kind, url: target.url.href }, iconReplaced };
   const template = APP_TEMPLATES.find((candidate) => candidate === value.template);

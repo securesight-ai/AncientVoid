@@ -136,6 +136,11 @@
       "en": "Automations"
     },
     {
+      "key": "common.beta",
+      "de": "Beta",
+      "en": "Beta"
+    },
+    {
       "key": "common.branch",
       "match": "Branch",
       "de": "Branch",
@@ -326,6 +331,16 @@
       "en": "edit"
     },
     {
+      "key": "common.effort",
+      "de": "Effort",
+      "en": "Effort"
+    },
+    {
+      "key": "common.effort_hint",
+      "de": "Denktiefe der KI — gilt ab dem nächsten Prozess-Start der Session",
+      "en": "How hard the AI thinks — applies from the session's next process start"
+    },
+    {
       "key": "common.errors_dot",
       "match": "Fehler ·",
       "de": "Fehler ·",
@@ -460,6 +475,12 @@
       "match": "lade…",
       "de": "lade…",
       "en": "loading…"
+    },
+    {
+      "key": "common.mark_done",
+      "match": "Erledigt",
+      "de": "Erledigt",
+      "en": "Mark done"
     },
     {
       "key": "common.media",
@@ -846,6 +867,12 @@
       "match": "Zurückholen",
       "de": "Zurückholen",
       "en": "Unarchive"
+    },
+    {
+      "key": "common.undo_done",
+      "match": "Erledigt aufheben",
+      "de": "Erledigt aufheben",
+      "en": "Undo done"
     },
     {
       "key": "common.voice_order",

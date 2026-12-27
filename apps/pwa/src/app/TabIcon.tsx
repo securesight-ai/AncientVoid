@@ -32,6 +32,10 @@ const PATHS = {
 
 export type TabIconName = keyof typeof PATHS;
 
+export function isTabIconName(value: string): value is TabIconName {
+  return Object.hasOwn(PATHS, value);
+}
+
 export function TabIcon({ name }: { name: TabIconName }) {
   return (
     <svg class="tab-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

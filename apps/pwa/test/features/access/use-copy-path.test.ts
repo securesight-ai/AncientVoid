@@ -27,6 +27,7 @@ describe("useCopyPath", () => {
     await settle();
     view.rerender();
     expect(view.result.copied).toBe(false);
+    expect(view.result.failed).toBe(true);
     view.unmount();
   });
 });

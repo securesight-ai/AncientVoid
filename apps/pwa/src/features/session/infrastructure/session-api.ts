@@ -6,11 +6,22 @@
  */
 import type { SessionAwareApi } from "../application/ports.ts";
 import type { Http } from "../../../shared/session/http.ts";
+import { remoteHost } from "../../../shared/session/host.ts";
 import { createSessionHttpClient } from "./api.ts";
 
 export type { SessionAwareApi };
 
-export const createSessionAwareApi =
-  (http: Http) =>
-  (hostId?: string | null): SessionAwareApi =>
-    createSessionHttpClient(http, hostId);
+/**
+ * Je Host genau ein Client (BUG-0463): Effekte führen ihn in ihren Abhängigkeiten, ein neues Objekt je
+ * Aufruf ließe sie bei jedem Zeichnen neu laden. Schlüssel ist der entfernte Host, nicht die rohe Id —
+ * die eigene Id lernt der Hub erst beim Start, und davor zeigte derselbe Client auf den falschen Pfad.
+ */
+export const createSessionAwareApi = (http: Http) => {
+  const clients = new Map<string | null, SessionAwareApi>();
+  return (hostId?: string | null): SessionAwareApi => {
+    const key = remoteHost(hostId);
+    let client = clients.get(key);
+    if (!client) clients.set(key, (client = createSessionHttpClient(http, key)));
+    return client;
+  };
+};

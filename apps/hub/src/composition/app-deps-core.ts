@@ -20,7 +20,7 @@ import type { ExternalJobsService } from "../features/automations/application/ex
 import type { TokenServiceApi } from "../features/identity/application/api.ts";
 import type { AttachmentApi } from "../features/attachments/application/api.ts";
 import type { DesktopFacade } from "../features/desktop/application/api.ts";
-import type { AccessInventorySource, AccessStateSource } from "../features/access/application/ports.ts";
+import type { AccessInventorySource, AccessProposalsSource, AccessStateSource } from "../features/access/application/ports.ts";
 import type { SessionAuth } from "../shared/session/index.ts";
 import type { TeamPairingService } from "../features/team/index.ts";
 import type { ScanService } from "../features/scan/index.ts";
@@ -52,6 +52,8 @@ export interface AppDepsCore {
   /** EPIC-P97 (ADR-0137): the secrets file — without it the route answers 501. */
   access: AccessStateSource;
   accessWatch: AccessInventorySource;
+  /** EPIC-P124 T124.4: die Vorschläge für einen Zugang — fehlt die Angabe, antworten ihre Routen 501. */
+  accessProposals?: AccessProposalsSource | null | undefined;
   /** T67.3/T106.41: Main-Sync via Feature-Fabrik; ohne Angabe 501. */
   mainSync: MainSyncSettingsService;
   /** EPIC-P41 (ADR-0064): Automationen — ohne Angabe ehrliche Abschaltung (501). */

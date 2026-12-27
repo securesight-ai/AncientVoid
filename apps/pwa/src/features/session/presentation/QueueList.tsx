@@ -1,6 +1,6 @@
 import { t } from "../../../shared/i18n/index.ts";
 import type { SessionAwareApi } from "../application/ports.ts";
-import { useQueueList } from "../application/use-queue.ts";
+import { useQueueList, type QueueRefresh } from "../application/use-queue.ts";
 import { Button } from "../../../shared/ui/index.ts";
 import { tSession } from "../i18n.ts";
 
@@ -22,8 +22,8 @@ export function sendNowPossible(working: boolean, steerable: boolean): boolean {
   return !working || steerable;
 }
 
-export function QueueList({ sessionId, api, refreshKey, working = false, steerable = true }: { sessionId: string; api: SessionAwareApi; refreshKey: number; working?: boolean; steerable?: boolean }) {
-  const { items, sorted, error, retry, editing, setEditing, remove, sendNow, move, saveEdit } = useQueueList(api, sessionId, refreshKey);
+export function QueueList({ sessionId, api, refresh, working = false, steerable = true }: { sessionId: string; api: SessionAwareApi; refresh: QueueRefresh; working?: boolean; steerable?: boolean }) {
+  const { items, sorted, error, retry, editing, setEditing, remove, sendNow, move, saveEdit } = useQueueList(api, sessionId, refresh);
   if (items.length === 0) return null;
   /** Ein aelterer Hub (vor Migration 35) liefert keine Position — dann sind Text-
    *  und Reihen-Aenderung nicht moeglich, und die Knopfe bleiben zu (fail loud, nicht kaputt). */

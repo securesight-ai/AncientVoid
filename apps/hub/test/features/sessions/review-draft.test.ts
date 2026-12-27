@@ -48,7 +48,7 @@ function ev(type: NormalizedEvent["type"], payload: Record<string, unknown>, blo
   };
 }
 
-/** Journal einer Quelle: ein Zug aus Frage (2) und Antwort (4), ein zweiter Zug (5, 6), später eine Zusammenfassung (7). */
+/** Journal einer Quelle: ein Zug aus Frage (2) und Antwort (4), ein zweiter Zug (5–7), in einem späteren eine Zusammenfassung (8). */
 function journal(): NormalizedEvent[] {
   seq = 0;
   return [
@@ -58,6 +58,7 @@ function journal(): NormalizedEvent[] {
     ev("assistant", { text: ANTWORT }),
     ev("user", { kind: "session.prompt", text: "Und die Tests?" }),
     ev("assistant", { text: "Tests laufen grün." }),
+    ev("system", { kind: "session.turn_end", code: 0 }),
     ev("assistant", { text: SPATER }),
   ];
 }
@@ -110,6 +111,25 @@ describe("Kontextentwurf einer Zweitmeinung (EPIC-P117 T117.8, ADR-0155 §3)", (
     expect(draft.prompt).not.toContain(SPATER);
   });
 
+  it("BUG-0471: eine Antwort in Abschnitten ist eine Nachricht — gewählt an ihrem ersten oder letzten Abschnitt", () => {
+    seq = 0;
+    const anfang = "Die Suche steht: ";
+    const strom = [
+      ev("system", { kind: "session.created", adapter: "omp", project: "/p" }),
+      ev("user", { kind: "session.prompt", text: FRAGE }),
+      ev("assistant", { text: anfang }),
+      ev("system", { kind: "acp.context", contextInputTokens: 9, contextWindowTokens: 10 }),
+      ev("assistant", { text: ANTWORT.slice(anfang.length) }),
+      ev("user", { kind: "session.prompt", text: "Und die Tests?" }),
+    ];
+    for (const gewaehlt of [3, 5]) {
+      const draft = entwurf(buildSecondOpinionDraft(eingang(strom, { subject: { seq: gewaehlt } })));
+      expect(draft.parts.map((p) => p.name), `gewählt: seq ${gewaehlt}`).toEqual(["Auftrag", "Frage (seq 2)", "Antwort (seq 3)"]);
+      expect(draft.prompt).toContain(`--- Anfang Antwort · seq 3 ---\n${ANTWORT}\n--- Ende Antwort · seq 3 ---`);
+      expect(draft.prompt).not.toContain("Und die Tests?");
+    }
+  });
+
   it("blind: die Antwort und jede spätere Zusammenfassung fehlen wörtlich, die Frage steht drin", () => {
     const lesend = vi.fn(() => ANTWORT);
     const strom = journalMitBlobAntwort();
@@ -141,6 +161,8 @@ describe("Kontextentwurf einer Zweitmeinung (EPIC-P117 T117.8, ADR-0155 §3)", (
     const zweiter = entwurf(buildSecondOpinionDraft(eingang(journal(), { subject: { seq: 6 } })));
     expect(zweiter.parts.map((p) => p.name)).toEqual(["Auftrag", "Frage (seq 5)", "Antwort (seq 6)"]);
     expect(zweiter.prompt).not.toContain(FRAGE);
+    // Die Zusammenfassung des späteren Zugs ist eine eigene Nachricht (BUG-0471: das Zugende trennt sie).
+    expect(zweiter.prompt).not.toContain(SPATER);
     for (const ohneAntwort of [2, 3, 99]) {
       expect(buildSecondOpinionDraft(eingang(journal(), { subject: { seq: ohneAntwort } }))).toEqual(abgelehnt("no_selection", 0, SECOND_OPINION_MAX_BYTES));
     }

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { connectTail } from "../../src/shared/session/ws.ts";
+import { connectTail, wakeTails } from "../../src/shared/session/ws.ts";
 
 class FakeSocket {
   static last: FakeSocket | undefined;
@@ -131,6 +131,95 @@ describe("connectTail reports a gap that no resync closes (BUG-0404)", () => {
     FakeSocket.last!.push([7]);
     expect(seen).toEqual([1, 2, 3, 5, 6, 7]);
     expect(gaps).toEqual([{ from: 4, to: 5 }]);
+    tail.close();
+  });
+});
+
+describe("connectTail merkt eine tote Leitung (Standby, Netzwechsel)", () => {
+  class LiveSocket extends FakeSocket {
+    static readonly OPEN = 1;
+    readyState = 1;
+  }
+  let doc: EventTarget & { visibilityState: string };
+  let tickets: number;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    tickets = 0;
+    FakeSocket.last = undefined;
+    doc = Object.assign(new EventTarget(), { visibilityState: "visible" });
+    vi.stubGlobal("document", doc);
+    vi.stubGlobal("window", new EventTarget());
+    vi.stubGlobal("WebSocket", LiveSocket);
+    vi.stubGlobal("fetch", async () => {
+      tickets += 1;
+      return Response.json({ ticket: "t", expiresAt: 0 });
+    });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  async function connected() {
+    const states: string[] = [];
+    const tail = connectTail({ url: "http://hub", token: "t", sessionId: "s", onEvents: () => undefined, onState: (s) => states.push(s) });
+    await vi.advanceTimersByTimeAsync(1);
+    FakeSocket.last!.onopen?.();
+    answer("welcome");
+    return { states, tail };
+  }
+  const answer = (type: string) => FakeSocket.last!.onmessage?.({ data: JSON.stringify({ type }) });
+  const pings = () => FakeSocket.last!.sent.filter((m) => m.includes("ping")).length;
+
+  it("ohne Antwort auf den Ping gilt der Socket als tot und wird ersetzt", async () => {
+    const { states, tail } = await connected();
+    const first = FakeSocket.last;
+    await vi.advanceTimersByTimeAsync(25_000);
+    expect(pings()).toBe(1);
+    await vi.advanceTimersByTimeAsync(9000);
+    expect(states).toEqual(["connecting", "live", "reconnecting"]);
+    expect(FakeSocket.last).not.toBe(first);
+    tail.close();
+  });
+
+  it("eine Antwort hält die Leitung", async () => {
+    const { states, tail } = await connected();
+    for (let i = 0; i < 4; i++) {
+      await vi.advanceTimersByTimeAsync(25_000);
+      answer("pong");
+    }
+    expect(states).toEqual(["connecting", "live"]);
+    expect(tickets).toBe(1);
+    tail.close();
+  });
+
+  it("verdeckt kein Ping; beim Sichtbarwerden sofort", async () => {
+    const { tail } = await connected();
+    doc.visibilityState = "hidden";
+    doc.dispatchEvent(new Event("visibilitychange"));
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(pings()).toBe(0);
+    doc.visibilityState = "visible";
+    doc.dispatchEvent(new Event("visibilitychange"));
+    expect(pings()).toBe(1);
+    tail.close();
+  });
+
+  it.each([
+    ["online", () => window.dispatchEvent(new Event("online"))],
+    ["der Hub wieder da ist", () => wakeTails()],
+  ])("in der Wartezeit verbindet sie sofort, sobald %s", async (_name, wake) => {
+    const { tail } = await connected();
+    vi.stubGlobal("fetch", async () => {
+      tickets += 1;
+      throw new TypeError("Failed to fetch");
+    });
+    FakeSocket.last!.onclose?.();
+    await vi.advanceTimersByTimeAsync(8000);
+    const before = tickets;
+    wake();
+    expect(tickets).toBe(before + 1);
     tail.close();
   });
 });

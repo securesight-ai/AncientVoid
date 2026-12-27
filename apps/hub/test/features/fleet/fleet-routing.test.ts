@@ -78,6 +78,14 @@ describe("fleet routing (T6.4, ADR-0017)", () => {
     }
   });
 
+  it("EPIC-P126: „!“-Befehle gehen nicht an fremde Rechner — ein klarer Satz, nichts läuft", async () => {
+    const created = await call<{ id: string }>(home, "/api/hosts/home-server/sessions", { body: { adapter: "dummy", project: peer.dir } });
+    const refused = await call<{ error: string }>(home, `/api/hosts/home-server/sessions/${created.body.id}/shell`, { body: { command: "echo nein" } });
+    expect(refused.status).toBe(409);
+    expect(refused.body.error).toContain("nur auf dem Rechner, an dem du angemeldet bist");
+    expect((await peer.sessions.tail(created.body.id, 0)).some((e) => (e.payload as { kind?: unknown }).kind === "shell.run")).toBe(false);
+  });
+
   it("starts, reads and steers a session on exactly the addressed host", async () => {
     const created = await call<{ id: string; hostId: string }>(home, "/api/hosts/home-server/sessions", { body: { adapter: "dummy", project: peer.dir } });
     expect(created.status).toBe(201);

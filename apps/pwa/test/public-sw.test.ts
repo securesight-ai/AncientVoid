@@ -64,3 +64,30 @@ describe("Service Worker: Push nicht doppelt zur offenen App (BUG-0223)", () => 
     expect(sw).toMatch(/data\.test[\s\S]*?visibilityState/);
   });
 });
+
+describe("Service Worker: verworfener Abruf ist kein Ausfall", () => {
+  /** Lädt den echten Worker mit Attrappen und fragt seinen fetch-Handler nach `/api/fleet`. */
+  function ask(error: unknown, aborted: boolean): Promise<Response> {
+    const handlers = new Map<string, (event: unknown) => void>();
+    const stored = new Response("{}", { headers: { "X-AncientVoid-Stored-At": "2026-12-20T08:00:00.000Z" } });
+    const self = { addEventListener: (name: string, fn: (event: unknown) => void) => handlers.set(name, fn), location: { origin: "http://hub" } };
+    const caches = { open: async () => ({ match: async () => stored }) };
+    new Function("self", "caches", "fetch", sw)(self, caches, async () => {
+      throw error;
+    });
+    let answer!: Promise<Response>;
+    const abort = new AbortController();
+    if (aborted) abort.abort();
+    handlers.get("fetch")!({ request: { method: "GET", url: "http://hub/api/fleet", signal: abort.signal }, respondWith: (r: Promise<Response>) => (answer = r) });
+    return answer;
+  }
+
+  it("bricht die Seite ab, kommt keine gespeicherte Antwort zurück", async () => {
+    await expect(ask(new DOMException("aborted", "AbortError"), true)).rejects.toThrow("aborted");
+  });
+
+  it("fehlt das Netz, kommt der letzte Stand mit seiner Zeit (K10)", async () => {
+    const res = await ask(new TypeError("Failed to fetch"), false);
+    expect(res.headers.get("X-AncientVoid-Cached-At")).toBe("2026-12-20T08:00:00.000Z");
+  });
+});

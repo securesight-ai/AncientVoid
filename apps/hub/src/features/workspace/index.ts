@@ -65,6 +65,7 @@ export type { MainSyncKV } from "./application/ports.ts";
 export { projectTarget } from "./presentation/project-target.ts";
 export { MainSyncSettingsService } from "./application/main-sync-settings.ts";
 export { MainSyncEngine, MAIN_SYNC_MERGE_MESSAGE } from "./application/main-sync-engine.ts";
+export { WorkStateEngine } from "./application/work-state-engine.ts";
 export {
   MainSyncScheduler,
   type MainSyncCandidate,

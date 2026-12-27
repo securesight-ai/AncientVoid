@@ -4,10 +4,11 @@ import { contextWindowFor, modelsFromCommand, parseModelTable, reconcileContextW
 import { createPiStream } from "./normalize.ts";
 import { createPiRpc } from "./rpc.ts";
 import { createLivePump } from "@ancientvoid/contracts";
-import type { PiCore, PiWorker, SessionMeta } from "./config.ts";
+import { ASK_USER_PROMPT, type PiCore, type PiWorker, type SessionMeta } from "./config.ts";
 
 export function createRuntime(k: PiCore) {
   const { cfg, env, procs, resumes, arbeiter } = k;
+  const askArgs = cfg.askUser ? ["--append-system-prompt", ASK_USER_PROMPT] : [];
 
 
   /**
@@ -41,7 +42,7 @@ export function createRuntime(k: PiCore) {
     const args = [cfg.command, "--mode", "rpc"];
     if (resume) args.push(resume.fork ? "--fork" : "--session", resume.file);
     if (model) args.push("--model", model);
-    return [...args, ...cfg.extraArgs];
+    return [...args, ...askArgs, ...cfg.extraArgs];
   }
 
   /** Ein Steuerprozess für eine Session: starten, Protokoll an den Hub hänken,
@@ -84,7 +85,9 @@ export function createRuntime(k: PiCore) {
     try {
       const context = await reportNativeContext(worker, ctx);
       const threshold = cfg.autoCompactAtPercent;
-      if (aborted || worker.failed || !worker.nativeAutoCompaction || threshold === false ||
+      // Die Schwelle hier ist maßgeblich, nicht pi's native Auto-Compaction:
+      // Ist die aus, verdichtete sonst gar nichts (der 32k-429-Fall).
+      if (aborted || worker.failed || threshold === false ||
           !context || context.tokens === null || context.tokens / context.contextWindow * 100 < threshold ||
           ctx.signal.aborted || arbeiter.get(ctx.sessionId) !== worker) return;
       const result = await worker.rpc.request("compact", undefined, 120_000);
@@ -201,7 +204,7 @@ export function createRuntime(k: PiCore) {
     if (resume) piArgs.push(resume.fork ? "--fork" : "--session", resume.file);
     else if (!first) piArgs.push("--continue");
     if (model) piArgs.push("--model", model);
-    piArgs.push(...cfg.extraArgs, "--", prompt);
+    piArgs.push(...askArgs, ...cfg.extraArgs, "--", prompt);
     const cmdline = piArgs.map((a) => (/^[A-Za-z0-9_@%+=:,./-]+$/.test(a) ? a : "'" + a.replace(/'/g, "'\\''") + "'")).join(" ");
     return ["sh", "-c", cmdline + " </dev/null"];
   }

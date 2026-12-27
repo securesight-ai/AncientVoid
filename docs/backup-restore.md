@@ -7,6 +7,13 @@ in `cli.ts` gelesen (`main` 27c002536). Seit der Durchsicht vom 2.12. zog die Da
 `apps/hub/src/composition/datadir-lock.ts` und die Prüfungen nach `backup-guards.ts` — verschoben, nicht
 geändert: Schalter, Ablehnungsgründe, Schlüsselregel und Verschlüsselung sind dieselben.
 
+Review 2026-12-24: `backup.ts` und `backup-guards.ts` sind seit dem 15.12. unverändert (60ee821f0),
+die Schalter in `cli.ts` dieselben. Seit dem Review kamen drei Tabellen in die Hub-Datenbank
+(Stand in `session_inputs`, `session_efforts`, `session_done`); sie reisen im Archiv mit, weil alle
+Dateien des Datadirs aufgenommen werden. Restore prüft SQLite-Integrität, Attachment- und
+Blob-Hashes sowie Draft-Referenzen — nicht, ob der installierte Hub-Code das Schema des Archivs
+kennt. Den Hub-Code deshalb in dem Stand oder jünger installieren, der das Backup geschrieben hat.
+
 `hubctl backup` erstellt ein authentifiziert verschlüsseltes Archiv aus der
 Hub-Datenbank, Session-JSONL, Snapshots und Blobs, Attachments, Medienjobs,
 Workern, Worktrees sowie der Hub-Konfiguration. Das Archiv enthält damit auch

@@ -13,7 +13,7 @@ export type Http = {
   /** Das Token dieser Instanz für Roh-Aufrufe (fetch, SSE, WebSocket). */
   token(): string;
   apiResponse(path: string, init?: RequestInit): Promise<Response>;
-  stamped<T>(path: string): Promise<{ data: T; cachedAt: string | null }>;
+  stamped<T>(path: string, init?: RequestInit): Promise<{ data: T; cachedAt: string | null }>;
   api<T>(path: string, init?: RequestInit): Promise<T>;
 };
 
@@ -55,8 +55,8 @@ export function createHttp(deps: HttpDeps): Http {
   }
 
   /** K10: the answer and, when the service worker replayed a saved one, from when. */
-  async function stamped<T>(path: string): Promise<{ data: T; cachedAt: string | null }> {
-    const res = await apiResponse(path);
+  async function stamped<T>(path: string, init?: RequestInit): Promise<{ data: T; cachedAt: string | null }> {
+    const res = await apiResponse(path, init);
     return { data: (await res.json()) as T, cachedAt: res.headers.get("X-AncientVoid-Cached-At") };
   }
 

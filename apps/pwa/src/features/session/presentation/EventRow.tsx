@@ -4,13 +4,16 @@ import { useSessionApi } from "../application/use-session-api.ts";
 import { useFullEvent } from "../application/event-blobs.ts";
 import { type NormalizedEvent } from "../../../shared/session/ws.ts";
 import { eventDetail, visibleEventText } from "../domain/event-text.ts";
-import { isEmptyThinking, toolIdOf } from "../domain/event-filter.ts";
-import { Markdown, type FileLinkContext } from "../../../shared/ui/index.ts";
+import { foldedPreview } from "../domain/message-fold.ts";
+import { isEmptyThinking, isShellEvent, toolIdOf } from "../domain/event-filter.ts";
+import type { FileLinkContext } from "../../../shared/ui/index.ts";
 import type { SessionAttachmentRef } from "../application/frame.ts";
 import { toolImageHits, type SessionRef } from "../domain/tool-image.ts";
 import { EventDetail } from "./EventDetail.tsx";
 import { AccessNotice, accessNoticeOf } from "./AccessNotice.tsx";
+import { AccessProposalRow, accessProposalOf, accessRepeatOf } from "./AccessProposalCard.tsx";
 import { CopyButton } from "./CopyButton.tsx";
+import { AnswerText, ShellRow } from "./ShellCommandCards.tsx";
 import { ToolImageScan, ToolImageView } from "./ToolImages.tsx";
 import { tSession } from "../i18n.ts";
 import { useSecondOpinionLinks } from "../application/use-second-opinion.ts";
@@ -18,7 +21,6 @@ import { secondOpinionAtMessage } from "../domain/second-opinion-dto.ts";
 import { SecondOpinionAction } from "./SecondOpinionAction.tsx";
 import { SecondOpinionCard } from "./SecondOpinionCard.tsx";
 import { useSessionFrame } from "../application/frame-context.ts";
-
 
 function toolAnchor(toolId: string, side: "use" | "result"): string {
   return `tool-${side}-${toolId}`;
@@ -33,7 +35,7 @@ function onCardClick(ev: { target: EventTarget | null }, toggle: () => void) {
 function EventRowView({
   event: rowEvent,
   inspectTurn,
-  folded,
+  fold,
   inspecting,
   expanded,
   onToggleExpand,
@@ -47,7 +49,9 @@ function EventRowView({
   turnModelUnconfirmed = false,
 }: {
   event: NormalizedEvent;
-  folded?: boolean;
+  /** Nachricht falten (Chat): Vorschau statt Text, solange nicht aufgeklappt. Ohne Angabe steht alles da (Verlauf).
+   *  `held`: die Nummer des Sprungs, dessen Fundstelle sie offen verlangt — sonst `null`. */
+  fold?: { latest: boolean; open: boolean; held: number | null; toggle: () => void } | undefined;
   inspecting?: boolean;
   inspectTurn?: (() => void) | undefined;
   expanded: boolean;
@@ -76,7 +80,6 @@ function EventRowView({
   const toolId = toolIdOf(event);
   const visible = visibleEventText(event);
   const secondOpinions = useSecondOpinionLinks(sessionRef?.id);
-
   if (isEmptyThinking(event)) {
     // BUG-0046: the provider withheld the text — one quiet line, nothing to expand or copy.
     return (
@@ -110,6 +113,7 @@ function EventRowView({
     );
   }
 
+  if (isShellEvent(event)) return <ShellRow event={rowEvent} result={toolResult} sessionId={sessionRef?.id} />; // EPIC-P126
   if (event.type === "tool_use" && toolId) {
     const state: "running" | "ok" | "error" = !toolResult ? "running" : toolResult.payload.isError ? "error" : "ok";
     return (
@@ -201,6 +205,8 @@ function EventRowView({
 
   const access = accessNoticeOf(event);
   if (access) return <AccessNotice event={event} notice={access} time={time} project={sessionRef?.project} />;
+  // EPIC-P124 T124.5: die Karte eines Zugangsvorschlags oder der Hinweis darauf.
+  if (accessProposalOf(event) || accessRepeatOf(event)) return <AccessProposalRow event={event} time={time} />;
 
   // The hub's own record of what the user typed (session.prompt).
   const prompt = event.type === "user" && (event.payload as { kind?: unknown }).kind === "session.prompt";
@@ -213,10 +219,15 @@ function EventRowView({
     : null;
   // Nutzerwunsch 2026-12-03: Was schon vollständig dasteht (die Antwort, die eigene Nachricht), klappt nicht
   // noch einmal ungerendert auf — der Klick bleibt den Zeilen, deren Detail mehr zeigt als der Vorschau-Text.
-  const klappbar = !inspectTurn && eventDetail(event) !== visible;
+  // Lange Nachrichten falten im Chat; eine Frage an den Nutzer nie (`foldedPreview` entscheidet am vollen Text).
+  const message = event.type === "assistant" || event.type === "user";
+  const preview = fold && message ? foldedPreview(visible, event.type === "user" ? "user" : "agent", fold.latest) : null;
+  const folded = preview !== null && !fold!.open;
+  const klappbar = !folded && !inspectTurn && eventDetail(event) !== visible;
+  const onCard = folded ? fold!.toggle : (inspectTurn ?? (klappbar ? onToggleExpand : undefined));
   const klapp = klappbar ? (expanded ? " expanded" : "") : " no-detail";
   return (
-    <div class={`event ${event.type}${prompt ? " own" : ""}${providerError ? " provider-error" : ""}${klapp}`} data-folded={folded ? "true" : undefined} data-seq={event.seq} onClick={inspectTurn || klappbar ? (ev) => onCardClick(ev, inspectTurn ?? onToggleExpand) : undefined}>
+    <div class={`event ${event.type}${prompt ? " own" : ""}${providerError ? " provider-error" : ""}${klapp}${folded ? " folded" : ""}`} data-folded={folded ? "true" : undefined} data-seq={event.seq} onClick={onCard ? (ev) => onCardClick(ev, onCard) : undefined}>
       <div class="meta">
         <span title={prompt && typeof device === "string" && device ? device : undefined}>
           {prompt ? tSession("session.you_suffix", { "suffix": showActor && typeof device === "string" && device ? ` · ${device}` : "" }) : `#${event.seq} · ${event.type}`}
@@ -234,10 +245,15 @@ function EventRowView({
           {tSession("session.turn_model_unconfirmed")}
         </div>
       )}
-      {folded ? <div class="summary folded-preview">{visible}</div> : event.type === "assistant" ? (
-        <Markdown class="summary prose" text={visible} fileLinks={fileLinks} />
+      {folded ? <div class="summary folded-preview">{preview}</div> : event.type === "assistant" ? (
+        <AnswerText text={visible} fileLinks={fileLinks} />
       ) : (
         <div class="summary prose">{visible}</div>
+      )}
+      {preview !== null && (
+        <button type="button" class="link-btn message-fold" aria-expanded={!folded} onClick={fold!.toggle}>
+          {tSession(folded ? "session.message_unfold" : "session.message_fold")}
+        </button>
       )}
       {inspectTurn && <button type="button" class="link-btn" aria-expanded={inspecting} onClick={inspectTurn}>{tSession(inspecting ? "session.collapse_turn" : "session.expand_turn")}</button>}
       {fullText !== "ok" && (
@@ -255,7 +271,7 @@ function EventRowView({
       {event.type === "assistant" && sessionRef && <SecondOpinionAction sessionId={sessionRef.id} kind="message" subject={{ seq: event.seq }} />}
       {event.type === "assistant" &&
         sessionRef &&
-        secondOpinionAtMessage(secondOpinions, event.seq).map((link) => <SecondOpinionCard key={link.requestId} sessionId={sessionRef.id} requestId={link.requestId} />)}
+        secondOpinionAtMessage(secondOpinions, event.seq, event.endSeq).map((link) => <SecondOpinionCard key={link.requestId} sessionId={sessionRef.id} requestId={link.requestId} />)}
       {klappbar && expanded && <EventDetail event={rowEvent} />}
     </div>
   );
@@ -276,8 +292,9 @@ function copyText(event: NormalizedEvent): string {
 /** EPIC-P18 T18.6 (K2 with four tiles): a row renders again only when what
  * it shows changed. Every WS batch re-rendered up to 500 rows per tile —
  * p95 880 ms with four tiles at 30 ev/s. The callbacks are left out on
- * purpose: they are recreated each render but do the same for this row. */
+ * purpose: they are recreated each render but do the same for this row —
+ * except that a fold's click closes over `held`, so that one is compared. */
 export const EventRow = memo(
   EventRowView,
-  (a, b) => a.folded === b.folded && a.inspecting === b.inspecting && a.inspectTurn === b.inspectTurn && a.event === b.event && a.expanded === b.expanded && a.toolResult === b.toolResult && a.sessionRef === b.sessionRef && a.showActor === b.showActor && a.turnModel === b.turnModel && a.turnModelUnconfirmed === b.turnModelUnconfirmed,
+  (a, b) => a.fold?.held === b.fold?.held && a.fold?.open === b.fold?.open && a.fold?.latest === b.fold?.latest && (a.fold === undefined) === (b.fold === undefined) && a.inspecting === b.inspecting && a.inspectTurn === b.inspectTurn && a.event === b.event && a.expanded === b.expanded && a.toolResult === b.toolResult && a.sessionRef === b.sessionRef && a.showActor === b.showActor && a.turnModel === b.turnModel && a.turnModelUnconfirmed === b.turnModelUnconfirmed,
 );

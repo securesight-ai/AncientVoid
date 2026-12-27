@@ -7,11 +7,8 @@ import type {
 } from "@ancientvoid/contracts";
 import { createLeadStand, foldLeadStand } from "../domain/session-links.ts";
 import type { ResumableAdapter } from "./ports.ts";
-import {
-  foldActivities,
-  skillNameFromEvents,
-  type LiveSession,
-} from "../domain/session-state.ts";
+import { foldActivityRegister } from "../domain/activity-register.ts";
+import { skillNameFromEvents, type LiveSession } from "../domain/session-state.ts";
 import type { SessionRecoverDeps } from "./session-recover-deps.ts";
 import { onceSession } from "../domain/technical-target.ts";
 
@@ -63,8 +60,11 @@ export async function recoverOneSession(
           record.budgetUsd !== null && record.costUsd >= record.budgetUsd * 0.8,
       };
       // ADR-0074 (BUG-0155, K7): offene Aktivitäten aus dem JSONL falten —
-      // Recovery lügt nicht über Arbeit, die vor dem Crash angemeldet war.
-      session.activities = foldActivities(events);
+      // Recovery lügt nicht über Arbeit, die vor dem Crash angemeldet war;
+      // ADR-0161: die beendeten Läufe seit dem letzten Begin kommen mit (dieselbe Regel wie im Lauf).
+      const register = foldActivityRegister(events);
+      session.activities = register.activities;
+      session.endedActivities = register.endedActivities ?? [];
       // EPIC-P117 T117.10 (ADR-0155 §3): das Merkmal aus dem Journal (K7) — eine Einmal-Session wird nie adoptiert oder neu angestoßen.
       session.technical = onceSession(events);
       deps.live.set(record.id, session);

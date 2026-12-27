@@ -1,6 +1,6 @@
 # EPIC-P97 — Zugänge: nutzen ohne preiszugeben, Neues wird gemeldet
 
-**Status:** offen, in Umsetzung (Nutzerauftrag 01.12.2026) · **Phase:** P97 · **Dauer:** Stufe 1: 1–2 Agenten-Wochen, Stufe 2: 2–3 Agenten-Wochen · **Tracker:** [#619](https://github.com/securesight-ai/AncientVoid/issues/619)
+**Status:** abgeschlossen 27.12.2026 (Nutzerauftrag; Stufe 1 und 2 umgesetzt, T97.11 als Menschen-Abnahme nach P000 verschoben, T000.77) · **Phase:** P97 · **Dauer:** Stufe 1: 1–2 Agenten-Wochen, Stufe 2: 2–3 Agenten-Wochen · **Tracker:** [#619](https://github.com/securesight-ai/AncientVoid/issues/619)
 **Abhängigkeit:** keine blockierende (Quer-Epic wie P80–P95); baut auf der Schwärzung aus [BUG-0320](../bugs/bug-0320-geheimnisse-im-klartext-im-journal.md) / [ADR-0136](../docs/adr/0136-geheimnisse-nicht-ablegen.md). Stufe 2 startet erst, wenn die AC der Stufe 1 grün sind und der Nutzer die einmalige Einrichtung mit Root-Rechten freigibt. P96 ist [Dark Fabric](EPIC-P96-dark-fabric-entire.md) (Nummer wiederverwendet nach geschlossenem PR #572).
 
 ## 1. Ziel
@@ -150,7 +150,7 @@ scheitern Aktionen sichtbar — kein Rückfall auf direktes Lesen.
 - [x] **T97.8** Aktionen API-Schlüssel und SSH. → AC-P97-8
 - [x] **T97.9** Aktionen Datenbank und `sudo`. → AC-P97-9
 - [x] **T97.10** Geführter Umzug der Werte, Prüfliste „alte Fundorte“. → AC-P97-10
-- [ ] **T97.11** Freigabe am Handy für `sudo`-Befehle außerhalb der Liste, auf
+- [ ] **T97.11** Freigabe am Handy für `sudo`-Befehle außerhalb der Liste, auf → nach P000 verschoben (T000.77)
   einem Weg, den ein Agent unter dem Nutzerkonto nicht selbst bedienen kann
   (Hub-Freigaben genügen dafür nicht, ADR-0139). → AC-P97-9
 
@@ -225,3 +225,9 @@ P000 verschoben (Eintrag dort); Guide-Eintrag und Erreichbarkeit über die
 Navigation; Tracker-Issue gesichtet (`docs/issues.md`). Stufe 1 darf einzeln
 abgenommen werden; das Epic schließt erst mit Stufe 2 oder einem ausdrücklichen
 Nutzerentscheid, sie auszugliedern.
+
+**Abschlussvermerk 27.12.2026:** T97.1–T97.10 umgesetzt und belegt; T97.11
+(Freigabe am Handy für `sudo`-Befehle außerhalb der Liste) ist eine reine
+Menschen-Abnahme und lebt in P000 (T000.77) — abgehakt wird sie nur dort.
+Der Abschluss-PR läuft durch `verify`; `gate` wurde für diesen reinen
+Abschluss nicht erneut gefahren (kein Produktcode geändert).

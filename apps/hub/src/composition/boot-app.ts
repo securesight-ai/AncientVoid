@@ -25,7 +25,7 @@ import type { Services } from "./boot-services.ts";
 
 export async function bootApp(rt: Runtime, p: Platform, s: SessionStack, v: Services) {
   const { config, dataDir, metrics, startedAt } = rt;
-  const { sttConfig, discovery, access, db, store, identity, runner, registry, fabric, approvals, operations, settings, vault, mainSyncService, inferenzPforte, assistantModel, push, attachments } = p;
+  const { sttConfig, discovery, access, accessProposals, db, store, identity, runner, registry, fabric, approvals, operations, settings, vault, mainSyncService, inferenzPforte, assistantModel, push, attachments } = p;
   const { sessions, darkFactory, loops } = s;
   // T96.14 S2: Not-Aus/Allowlist/Basis des Anlegens kommen aus der Dark Factory (entsteht nach dem Fabric-Dienst).
   fabric.setCreateGate(wireFabricCreateGate({ darkFactory }));
@@ -35,6 +35,7 @@ export async function bootApp(rt: Runtime, p: Platform, s: SessionStack, v: Serv
   const { mc, media, accessWatch, player, browser, devices, team, swarm, automations, darkTriggers, externalJobs, ghTokenFile, hostMetrics, aimetrics, inference, scan, transcript } = v;
   return await createHubApp({
     access,
+    accessProposals,
     accessWatch: accessWatch ?? disabled("accessWatch"),
     session: sessions,
     operations: operations,
@@ -51,6 +52,7 @@ export async function bootApp(rt: Runtime, p: Platform, s: SessionStack, v: Serv
     // EPIC-P37 / ADR-0056: Forge (GitLab) — Kommando aus der Config (E2E: Stub);
     // tokenFile-Fehler failen laut beim Boot, nie still.
     forge: wireForge({ dataRoot: dataDir, gitlab: config.forge.gitlab }),
+    ...(config.forge.gitlab.host ? { forgeGitlabHost: config.forge.gitlab.host } : {}),
     auth: {
       tokens: identity.tokens,
       enforceTailnetIdentity: config.server.enforceTailnetIdentity,

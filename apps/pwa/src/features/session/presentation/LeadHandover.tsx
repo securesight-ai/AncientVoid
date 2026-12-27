@@ -4,6 +4,7 @@ import { Button, Sheet } from "../../../shared/ui/index.ts";
 import { type LeadHandoverApi, type LeadHandoverSource, useLeadHandoverForm } from "../application/use-lead-handover.ts";
 import { type SessionRecord } from "../domain/session-dto.ts";
 import { tSession } from "../i18n.ts";
+import { BetaHint, BetaLabel } from "./BetaLabel.tsx";
 import { useSessionFrame } from "../application/frame-context.ts";
 
 
@@ -23,10 +24,12 @@ export function LeadHandoverModal({ session, onClose, onMoved }: { session: Lead
     <Sheet open onClose={onClose} label={tSession("session.lead_title")} variant="modal" testid="lead-handover-modal" class="new-session-modal">
       <div class="new-session-modal-head">
         <h3>{tSession("session.lead_title")}</h3>
+        <BetaLabel />
         <button type="button" class="tool-pane-close" aria-label={t("common.close")} title={t("common.close")} onClick={onClose}>
           ×
         </button>
       </div>
+      <BetaHint />
       <LeadHandoverForm session={session} api={sessionFrame.sessionApiFor(session.hostId)} onCancel={onClose} onMoved={onMoved} />
     </Sheet>,
     document.body,

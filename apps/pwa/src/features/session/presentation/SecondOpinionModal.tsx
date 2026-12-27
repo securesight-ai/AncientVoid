@@ -4,6 +4,7 @@ import { createPortal } from "preact/compat";
 import { type SecondOpinionSubject } from "../domain/second-opinion-dto.ts";
 import { Button, Sheet } from "../../../shared/ui/index.ts";
 import { tSession } from "../i18n.ts";
+import { BetaHint, BetaLabel } from "./BetaLabel.tsx";
 
 /**
  * EPIC-P117 T117.12 / ADR-0155 §3 „Freigabe": eine Zweitmeinung anfordern — Ziel (nur Adapter mit
@@ -25,10 +26,12 @@ export function SecondOpinionModal({
     <Sheet open onClose={onClose} label={tSession("session.so_title")} variant="modal" testid="second-opinion-modal" class="new-session-modal second-opinion-modal">
       <div class="new-session-modal-head">
         <h3>{tSession("session.so_title")}</h3>
+        <BetaLabel />
         <button type="button" class="tool-pane-close" aria-label={t("common.close")} title={t("common.close")} onClick={onClose}>
           ×
         </button>
       </div>
+      <BetaHint />
       <SecondOpinionForm sessionId={sessionId} kind={kind} subject={subject} onClose={onClose} />
     </Sheet>,
     document.body,

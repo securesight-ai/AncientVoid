@@ -127,11 +127,11 @@ Belege und konkreten Verbesserungsbedarf. Verfahren und Umsetzung stehen in
 ## Datadir & Sicherheit
 
 Ausgelagerte Jobs einer Session über `hubctl activity <sessionId> <id> run -- <Kommando>`
-mit vorhandenem Hub-Zugang registrieren (ADR-0074). Der Wrapper meldet Start,
-Heartbeat und Ende. Kein bloßes „läuft im Hintergrund“ als Abschlussnachweis;
-bei fehlendem Reporter-Zugang im Vordergrund bleiben. Das Kind sieht das Token
-nicht; ein Innenkommando, das selbst Hub-Zugang braucht, bekommt es über
-`run --keep-token` (BUG-0325).
+registrieren (ADR-0074); der Zugang dafür steht jeder Session in ihrer Arbeitsumgebung
+(`ANCIENTVOID_ACTIVITY_TOKEN`, ADR-0164) und taugt nur für Meldungen der eigenen Session. Der
+Wrapper meldet Start, Heartbeat und Ende. Kein bloßes „läuft im Hintergrund“ als
+Abschlussnachweis; ohne Hub-Zugang im Vordergrund bleiben. Das Kind sieht die Token nicht; ein
+Innenkommando, das selbst Hub-Zugang braucht, bekommt es über `run --keep-token` (BUG-0325).
 
 `data/` (SQLite, JSONL, Blobs, Worker-Logs) ist git-ignored und bleibt es.
 Keine Secrets in Config-Commits; Tokens nur als Hash. Kein Code, der Agenten-
@@ -160,7 +160,7 @@ sie duplizieren nichts hier, sie wenden es an. Index: `.claude/skills/README.md`
 - Commit/Branch/PR: Skill `git-workflow` — inkl. **fester Kadenz**: Task-Abschluss → commit; Bugfix- oder Epic-Abschluss → commit + push + PR (`gh pr create --base main`). Zwei Maintainer: **jeder merge-t eigene PRs bei grünem `verify` selbst** (Beschluss 08.12.2026: Ruleset `main-gate` ohne `require_code_owner_review` — GitHub erlaubt keine Freigabe des eigenen PRs, die Pflicht hätte beide Seiten blockiert; Umsetzung des Ruleset-Patches durch `SiLenTTz` als Admin). Die andere Person prüft und freigibt weiter, wo es schmerzt: `.github/**`, Abhängigkeits-Pins, ADRs, `scripts/check-*.mjs` (P106: Vertrag 3.5). **Fremde Freigaben nicht entwerten:** Entwertungen von der Autorseite hebeln die Kreuzfreigabe aus; ist eine Freigabe nicht erreichbar, kehrt eine Seite die Autorschaft um und trägt denselben Stand. Ein Agent setzt nie aus eigenem Ermessen eine Freigabe und mergt nie gegen „Changes requested“. **Delegationsvertretung (Nutzerauftrag 08.12.2026):** Wenn die Kreuzfreigabe der anderen Seite im Verzug ist, prüft und erteilt sie der Mensch selbst oder eine eigens beauftragte separate Session mit dessen Zugang — niemals die Bau-Session desselben PRs; die prüfende Session hält das volle pr-review (6 Dimensionen) als Begründung im Review fest. PR bleibt Pflicht-Log. Kein Force-Push, kein Push/Commit auf `main` außerhalb der dokumentierten Bootstrap-Ausnahme. **Merge auf Zuruf: sind die lokalen Gates grün, die der Commit belegt, wird der PR mit `gh pr merge --auto --merge` eingestellt und merge-t sich selbst, sobald `verify` grün ist — ein ausdrückliches Merge-Kommando pro PR ist nicht mehr nötig. Der Merge selbst passiert ausschließlich über `gh pr merge [--auto] --merge` (Merge-Commit mit PR-Titel, kein Squash)/GitHub-UI nach grüner CI — nie über ein lokales `git merge` von einem Feature-Branch nach `main`, auch nicht als Notlösung wenn der Remote gerade nicht erreichbar ist** (dann bleibt der Branch offen und ungelöscht — siehe `git-workflow`, real nötig geworden am 2026-09-18). **Post-Merge:** Source-Branch lokal+remote löschen (`--delete-branch`, `git fetch --prune`); PR-Ziel ist `main` (Epic-Ketten nur kurzlebig) — siehe `git-workflow` und `CONTRIBUTING.md` § Branches and pull requests.
 - Wireframes/Mockups/Entwürfe: Skill `mockup` (Stufen-Playbooks), Ergebnis unter `docs/mockups/<id>/`, Prüfung `hubctl mockup verify`, Ansicht in der Seite „Entwürfe“ — [docs/mockup-werkstatt.md](docs/mockup-werkstatt.md).
 - Neue Phase: Skill `epic-creation` bzw. Agent `epic-planner` — Vorbild `epics/EPIC-P3-adapter-flotte-sprachsuche.md`, Premortem nie überspringen; Störfall-ACs: [`docs/stoerfall-kriterien.md`](docs/stoerfall-kriterien.md).
-- **Permanentes Abnahme-Epic:** [`epics/EPIC-000-testsuite-fuer-menschen.md`](epics/EPIC-000-testsuite-fuer-menschen.md) ist die dauerhafte Sammelstelle für alle Menschen-Testabnahmen (Gerätetermine, echte Stimmen/Remotes, Nutzer-Verifikation fester Bugs). Ein Epic kann abgeschlossen werden, sobald Code + automatisierte Tests fertig sind; die verbleibende Menschen-Abnahme wandert dorthin (Delegationsvermerk „nach P000 verschoben“ im Ursprungsepic, abgehakt wird nur in P000) — damit der Epics-Counter ehrlich bleibt. Epics mit reinem Agentenrest bleiben offen.
+- **Permanentes Abnahme-Epic:** [`epics/EPIC-000-testsuite-fuer-menschen.md`](epics/EPIC-000-testsuite-fuer-menschen.md) ist die dauerhafte Sammelstelle für alle Menschen-Testabnahmen (Gerätetermine, echte Stimmen/Remotes, Nutzer-Verifikation fester Bugs). Ein Epic schließt zu 100 % autonom ab, sobald Code + automatisierte Tests fertig sind; Menschen-Aufgaben (Geräte-/Live-Abnahme, Echtlauf, Nutzeraufgabe) leben ausschließlich in P000 — im selben PR Eintrag mit `T000.x` anlegen, im Ursprungsepic nur „→ nach P000 verschoben (T000.x)“, abgehakt wird nur in P000 (`check:epics` K4 erzwingt den Verweis). Epics mit reinem Agentenrest bleiben offen.
 - **Bild oder Datei geliefert? Immer Link oder Karte dazulassen** — Ergebnis in den
    Arbeitsordner schreiben oder hochladen, Link bzw. Karte im Chat; ein Klick öffnet
    den Viewer. Rezept: [docs/datei-links-fuer-agenten.md](docs/datei-links-fuer-agenten.md).
@@ -198,3 +198,54 @@ Epic-Referenz.
 Read .entire/agent-guide.md for this repository's workflow, source inspection, and verification guidance.
 @.entire/agent-guide.md
 <!-- entire-agent:end -->
+
+
+<!-- BEGIN learning-agents -->
+## Learning loop
+
+This project keeps what it learns in four places. That way nothing is tried twice, and nothing that works is changed without a reason.
+
+| Place | Question | When to write |
+|---|---|---|
+| `PROGRESS.md` (or `docs/PROGRESS.md`) | Where are we now? | at the end of the work. One page, overwrite it |
+| `sim/` | What has been tried? | before and after every test. Delete nothing |
+| `docs/adr/` | Which decision applies? | when an adopted result must hold for future work |
+| `.agents/skills/` | How is it done? | when adopted steps will be needed again |
+
+This section is complete: you do not need to open `sim/RULE.md` (the same text) or read the script `sim/sim_index.py`.
+
+**When:** whenever something is to be improved, measured or debugged. Not for small things such as typos, renames or plain documentation.
+
+**Steps:**
+1. **Look it up:** read `PROGRESS.md` and `sim/INDEX.md` first, then only the matching problem files, ADRs and skills. Do this again whenever the model, tool or data changes, and check
+   whether earlier results still apply. Repeat a failed attempt or go against an ADR only for a new reason, and state that reason.
+2. **Open a problem** if none matches: `python sim/sim_index.py --new "Problem with its suspected cause" --area X`. Fill in the suspected cause in the new file.
+3. **Write down the expectation before testing.** It follows from the hypothesis: "If X is the cause, change Y should lead to Z." Z must be checkable, ideally a number, for
+   example "at most 11 errors, currently 22". Without any basis, write "unknown, first measurement" instead of guessing. Do not change it afterwards.
+4. **Test,** then record the result and the decision. Failures too.
+5. **Keep what was adopted.** Ask both questions; for a small fix the answer is usually no:
+   - Does it set a rule for future work, such as an architecture, tool, model or limit? Then `python sim/sim_index.py --adr "The decision" --from P0001`.
+   - Will the same steps be needed again, for example "when the next file arrives, do this"? Then `python sim/sim_index.py --skill "what it does" --from P0001`. Steps belong in a skill, not in
+     `PROGRESS.md` or only in your answer. If a skill for this exists, improve that one instead.
+   - The command links the new file and the problem file to each other. Replace every TODO in the new file.
+6. **Finish:** update `status` (open, solved or superseded) and `updated` in the problem file, rebuild the index with `python sim/sim_index.py` (never edit `INDEX.md` by hand) and overwrite `PROGRESS.md`: where things
+   stand, what comes next, with the problem number.
+
+**Every attempt has these fields:**
+```
+- V1 2026-12-22
+  - **Context:** model, tool, data
+  - **Change:** what exactly
+  - **Why:** the reason for trying
+  - **Hypothesis:** the cause this test checks
+  - **Expected (before the test):** a checkable outcome, ideally a number
+  - **Result:** only after the test
+  - **Decision:** adopted, rejected or open
+  - **Evidence:** file, commit or measurement
+```
+
+If a problem turns out to be the wrong question, set `status: superseded` and put the new number in `superseded_by`. If a decision no longer applies, write a new ADR and set the old one to
+"superseded by" with its number.
+
+**Precedence:** if a task forbids reading other files, for example in a blinded evaluation, neither read nor write any of these places.
+<!-- END learning-agents -->

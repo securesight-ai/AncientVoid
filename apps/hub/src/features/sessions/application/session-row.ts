@@ -43,6 +43,8 @@ export interface SessionRow {
   persistent_worker: number;
   workspace_mode: string | null;
   workspace_baseline: string | null;
+  done_at: string | null | undefined;
+  done_actor: string | null | undefined;
   auto_resume_on_limit: number;
 }
 
@@ -107,5 +109,7 @@ export function rowToRecord(row: SessionRow): SessionRecord {
     pinned: row.pinned === 1,
     persistentWorker: row.persistent_worker === 1,
     autoResumeOnLimit: row.auto_resume_on_limit === 1,
+    doneAt: row.done_at ?? null,
+    doneBy: row.done_actor ?? null,
   };
 }

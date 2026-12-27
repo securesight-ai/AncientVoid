@@ -281,11 +281,12 @@ export class SessionEmit {
     });
   }
 
-  async emitSystem(session: LiveSession, kind: string, payload: Record<string, unknown>): Promise<void> {
+  /** `summary`: a sentence for people where the kind alone says nothing (EPIC-P124 T124.4: cards of a proposal). */
+  async emitSystem(session: LiveSession, kind: string, payload: Record<string, unknown>, summary?: string): Promise<void> {
     await this.emitEvents(session, [
       {
         type: "system",
-        summary: kind === "session.interrupted" ? `${kind}: ${String(payload.reason)}` : kind,
+        summary: summary ?? (kind === "session.interrupted" ? `${kind}: ${String(payload.reason)}` : kind),
         payload: { kind, ...payload },
       },
     ]);
@@ -311,13 +312,13 @@ export class SessionEmit {
   }
 
   /** Journal-Eintrag einer Session ohne laufenden Prozess — kein zweiter Schreiber, die Seq kommt vom Datensatz. */
-  async appendCold(record: SessionRecord, kind: string, payload: Record<string, unknown>): Promise<void> {
+  async appendCold(record: SessionRecord, kind: string, payload: Record<string, unknown>, summary?: string): Promise<void> {
     const event: NormalizedEvent = {
       seq: record.lastSeq + 1,
       ts: new Date().toISOString(),
       sessionId: record.id,
       type: "system",
-      summary: kind,
+      summary: summary ?? kind,
       payload: { kind, ...payload },
       blobRef: null,
     };

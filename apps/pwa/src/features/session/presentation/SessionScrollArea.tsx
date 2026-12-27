@@ -1,4 +1,5 @@
 import type { ComponentChildren } from "preact";
+import type { ChatItem } from "../domain/turns.ts";
 import { LiveStream } from "./LiveStream.tsx";
 import { PendingOwnChat } from "./PendingOwnChat.tsx";
 import { useViewModel } from "./use-view-model.ts";
@@ -20,7 +21,7 @@ export function SessionScrollArea(props: {
   const v = useViewModel();
   const {
     session, activeTab, events, olderNote, loadOlder, tailRef, stickRef, awayRef,
-    userInputAt, touchY, tailMaxHeight, liveText, queueTick, api,
+    userInputAt, touchY, tailMaxHeight, liveText, queueRefresh, api, chatLevel, chatItems,
   } = v;
   return (
     <div
@@ -88,9 +89,9 @@ export function SessionScrollArea(props: {
         detachHead={props.detachHead}
         diffWarning={props.diffWarning}
       />
-      {(activeTab === "chat" || activeTab === "verlauf") && <LiveStream live={liveText} />}
+      {(activeTab === "chat" || activeTab === "verlauf") && <LiveStream live={liveText} level={chatLevel} working={chatItems.some((item: ChatItem) => item.kind === "work" && item.running)} />}
       {(activeTab === "chat" || activeTab === "verlauf") && (
-        <PendingOwnChat sessionId={session.id} api={api} refreshKey={queueTick} />
+        <PendingOwnChat sessionId={session.id} api={api} refresh={queueRefresh} />
       )}
     </div>
   );

@@ -3,7 +3,7 @@ import type { ComponentChildren } from "preact";
 import { Sheet, Button } from "../../../shared/ui/index.ts";
 import { createPortal } from "preact/compat";
 import { useEffect, useRef, useState } from "preact/hooks";
-import { useNyxAnswer, useNyxQueue } from "../application/use-nyx.ts";
+import { useNyxAnswer } from "../application/use-nyx.ts";
 import { remoteHost } from "../../../shared/session/host.ts";
 import { decidableOnCard } from "../domain/decidable.ts";
 import { useNyxFrame } from "../application/frame-context.ts";
@@ -43,7 +43,7 @@ export function NyxSprite({ state, size = 32 }: { state: NyxState; size?: number
   const { from, n, ms } = spriteOf(state);
   return (
     <span class={`nyx-sprite nyx-${state}`} style={`--nyx-size:${size}px;--from:${from};--n:${n};--ms:${ms}`} aria-hidden="true">
-      <img src={`${import.meta.env.BASE_URL}nyx/nyx-atlas.png`} alt="" width={size * 33} height={size} />
+      <img key={state} src={`${import.meta.env.BASE_URL}nyx/nyx-atlas.png`} alt="" width={size * 33} height={size} />
     </span>
   );
 }
@@ -189,17 +189,17 @@ export function NyxButton({ online, sessions, approvals, onChanged, details }: {
   );
 }
 
-/** Nyx als eigenes Fenster: lädt Sessions und Freigaben selbst; der Weg in die Session öffnet ein Session-Fenster. */
+/** Nyx als eigenes Fenster, aus demselben Hub-Stand wie die Übersicht; der Weg in die Session öffnet ein Session-Fenster. */
 export function NyxWindow() {
   const nyxFrame = useNyxFrame();
-  const { sessions, approvals, online, reload } = useNyxQueue();
+  const { sessions, approvals, connected } = nyxFrame.hub.useStatus();
   return (
     <div class="nyx-window">
       <NyxPanel
-        online={online}
+        online={connected}
         sessions={sessions}
         approvals={approvals}
-        onChanged={reload}
+        onChanged={nyxFrame.hub.refresh}
         onOpen={(sessionId, hostId) => void nyxFrame.openPopout({ kind: "session", sessionId, ...(hostId ? { hostId } : {}) })}
       />
     </div>
