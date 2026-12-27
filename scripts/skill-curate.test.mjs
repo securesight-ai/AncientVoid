@@ -1,6 +1,6 @@
 // Tier A: keine Ports, keine Wanduhr-Abhängigkeit, alles auf Temp-Kopien.
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { mkdtempSync, rmSync, cpSync, existsSync, readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { mkdtempSync, rmSync, cpSync, existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
@@ -22,7 +22,18 @@ function mirrorForApply() {
   const root = join(tmp, "repo");
   mkdirSync(root, { recursive: true });
   for (const p of [".claude", ".agents", "docs", "epics", "bugs", "scripts", "AGENTS.md", "CONTRIBUTING.md", "package.json", "setup.sh"]) {
-    cpSync(join(here, "..", p), join(root, p), { recursive: true, verbatimSymlinks: true });
+    const src = join(here, "..", p);
+    const dest = join(root, p);
+    // .claude/worktrees enthält Git-Worktrees mit node_modules - die nicht kopieren
+    if (p === ".claude") {
+      mkdirSync(dest, { recursive: true });
+      for (const entry of readdirSync(src, { withFileTypes: true })) {
+        if (entry.name === "worktrees") continue;
+        cpSync(join(src, entry.name), join(dest, entry.name), { recursive: true, verbatimSymlinks: true });
+      }
+    } else {
+      cpSync(src, dest, { recursive: true, verbatimSymlinks: true });
+    }
   }
   git(root, "init", "-q"); git(root, "config", "user.email", "t@t"); git(root, "config", "user.name", "t");
   git(root, "add", "-A"); git(root, "commit", "-qm", "init");
