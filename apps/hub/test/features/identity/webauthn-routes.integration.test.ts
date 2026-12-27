@@ -88,7 +88,8 @@ describe("WebAuthn-Routen mit weiterem Zugangsweg (ADR-0150)", () => {
       expect(ueberNetbird.json()).toMatchObject({ allowCredentials: [{ id: "cred-netbird" }] });
       const wieBisher = await assertOptions({ origin: "http://localhost" });
       expect(wieBisher.statusCode).toBe(422);
-      expect(JSON.stringify(wieBisher.json())).toMatch(/no passkey registered/);
+      // BUG-0483: der Grund ist maschinenlesbar — die Oberfläche übersetzt ihn und nennt den nächsten Schritt.
+      expect(wieBisher.json()).toMatchObject({ ok: false, code: "passkey_missing", detail: "no passkey registered for this device" });
     } finally {
       await app.close().catch(() => undefined);
       await cleanup();

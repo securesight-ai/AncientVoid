@@ -84,9 +84,10 @@ export function createWebAuthnRoutes(store: WebAuthnStoreApi, cfg: RelyingPartie
     async assertOptions(
       deviceLabel: string,
       rp: RelyingParty,
-    ): Promise<{ ok: true; options: unknown } | { ok: false; detail: string }> {
+    ): Promise<{ ok: true; options: unknown } | { ok: false; code: "passkey_missing"; detail: string }> {
       const cred = store.getCredential(deviceLabel, rp.rpId);
-      if (!cred) return { ok: false, detail: "no passkey registered for this device" };
+      // BUG-0483: der Grund ist maschinenlesbar, damit die Oberfläche ihn übersetzt und den nächsten Schritt nennt.
+      if (!cred) return { ok: false, code: "passkey_missing", detail: "no passkey registered for this device" };
       const options = await generateAuthenticationOptions({
         rpID: rp.rpId,
         allowCredentials: [{ id: cred.credentialId }],
