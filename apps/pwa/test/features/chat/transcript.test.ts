@@ -44,6 +44,13 @@ describe("chat: Transcript (domain)", () => {
     expect(JSON.stringify(entries)).not.toContain("av-chat-stil");
   });
 
+  it("entfernt den Stil-Marker auch aus der Antwort am Ende — mitten im Text bleibt er stehen", () => {
+    expect(transcriptOf([ev(1, "assistant", { text: withStyleMarker("Kurz und klar", "kurz") })])[0]).toMatchObject({ text: "Kurz und klar" });
+    expect(transcriptOf([ev(1, "assistant", { text: "Der Marker [[av-chat-stil:kurz]] steht mitten im Text" })])[0]).toMatchObject({
+      text: "Der Marker [[av-chat-stil:kurz]] steht mitten im Text",
+    });
+  });
+
   it("Anhänge werden zu Chips, ihr Text erscheint nicht im Prompt", () => {
     const entries = transcriptOf([
       ev(1, "user", {

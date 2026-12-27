@@ -102,7 +102,8 @@ export function transcriptOf(events: readonly ChatEvent[]): ChatEntry[] {
     if (event.type !== "assistant") continue;
     const whole = str(event.payload.text);
     // K5: ausgelagerte Antwort — der Strom trägt nur eine Vorschau im `summary`.
-    const text = whole ?? event.summary;
+    // Auch die Antwort kann den Stil-Marker am Ende tragen (Adapter, die den Prompt spiegeln).
+    const text = stripStyleMarker(whole ?? event.summary);
     if (text === "") continue;
     entries.push({
       kind: "answer",

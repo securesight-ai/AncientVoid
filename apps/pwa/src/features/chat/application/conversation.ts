@@ -3,7 +3,7 @@ import { followUpsOf, type ChatFollowUpId } from "../domain/followups.ts";
 import { historyRows, type ChatHistoryRow } from "../domain/history.ts";
 import { isBusy, statusFromSession, statusOf, type ChatStatusId } from "../domain/status.ts";
 import { transcriptOf, type ChatAnswer, type ChatEntry, type ChatEvent, type ChatQuestion } from "../domain/transcript.ts";
-import { withStyleMarker } from "../domain/prompt-marker.ts";
+import { stripStyleMarker, withStyleMarker } from "../domain/prompt-marker.ts";
 import { sourcesOf, type ChatSource } from "../domain/sources.ts";
 import type { ChatStyle } from "../domain/start.ts";
 import type { ChatApi, ChatProfileClient, ChatSessionView, ChatTailPort } from "./ports.ts";
@@ -117,7 +117,7 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     const entries = transcriptOf(ordered).map((entry): ChatEntry => {
       if (entry.kind !== "answer" || entry.blobRef === null) return entry;
       const whole = blobTexts.get(entry.seq);
-      return whole === undefined ? entry : { ...entry, text: whole, blobRef: null };
+      return whole === undefined ? entry : { ...entry, text: stripStyleMarker(whole), blobRef: null };
     });
     // Eine eigene Frage gilt als bestätigt, sobald der Hub dieselbe Frage meldet.
     const asked = new Set(
