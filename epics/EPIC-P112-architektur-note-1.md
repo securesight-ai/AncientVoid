@@ -831,7 +831,7 @@ weg). Die Zahlen beziehen sich auf `653b8c2fc`. Ein PR je Zeile, ein Feature je 
 - [ ] **T112.146** PWA: die 18 Zusicherungen `as <Typ>` in `app/wire-*.ts` durch genaue Port-Typen ersetzen. → AC-P112-14
 - [x] **T112.147** PWA: Hooks mit Client-Aufrufen aus `presentation/` nach `application/` ziehen (attachments, session, statistics, terminal, vault). → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1613 @12eb5dc8b64a1fadc33561080775f118376c0800
 - [ ] **T112.148** N21 bis N26 in `check:architektur`: Zählregeln aus 3.2, Fixture-Test je Messgröße, Sperrklinke, Teil von `--note-1` (N23 und N25 mit dem Höchstwert bei Einführung). · Metrik=N21 · Metrik=N22 · Metrik=N23 · Metrik=N24 · Metrik=N25 · Metrik=N26 → AC-P112-14
-- [ ] **T112.149** Doku und Skills auf den Endstand der Stufe F: `docs/architecture.md`, das How-to für PWA-Features, Skill `architecture-best-practices`, `AGENTS.md` (N1–N26). → AC-P112-14
+- [x] **T112.149** Doku und Skills auf den Endstand der Stufe F: `docs/architecture.md`, das How-to für PWA-Features, Skill `architecture-best-practices`, `AGENTS.md` (N1–N26). → AC-P112-14 Beleg: https://github.com/securesight-ai/AncientVoid/pull/1609 @d487c8c97a33c8093e1d0e89fdab6d3f691715dd
 - [ ] **T112.150** Hub: das globale `fetch` als Wert hinter Ports — 14 Fundstellen in acht Dateien: `commands` (2), `gatekeeper` (1), `media` (4), `prompts` (2), `sessions` (1), `voice` (3, entfällt mit T112.144). `fetch` wird Pflicht der Modell-Konfiguration, gebunden in `composition/`; ein Feature je PR. N26 ist 0. Verhalten unverändert. → AC-P112-14
 
 Nicht in dieser Stufe: Use Cases in Routen-Dateien (zehn Dateien, 2 750 Zeilen)
