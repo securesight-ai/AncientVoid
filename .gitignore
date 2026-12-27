@@ -55,3 +55,4 @@ tty size
 
 # local progress notes only — repo state lives in epics/, bugs/ and PRs (EPIC-P114)
 /PROGRESS.md
+.cache/
