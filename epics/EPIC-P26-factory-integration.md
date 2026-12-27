@@ -186,7 +186,7 @@ sie (Fähigkeiten werden ausgeblendet, fehlende Felder als „unbekannt“ gezei
   dokumentierten `.harnez/`-Fallback.
 - [x] **T26.10 — Stand-in-Factory, E2E, Messlauf.** `factory`-Attrappe, Specs in
   `e2e/specs/`, Messlauf (K2, K7, K9), `docs/messlauf/…`.
-- [ ] **T26.11 — Manuelle Abnahme mit Testprojekt.** Ablauf am Handy/PC (siehe → nach P000 verschoben
+- [ ] **T26.11 — Manuelle Abnahme mit Testprojekt.** Ablauf am Handy/PC (siehe → nach P000 verschoben (T000.7)
   AC-P26-10); bleibt `not_run`, bis Jan bestätigt.
 
 ## 5. Acceptance Criteria

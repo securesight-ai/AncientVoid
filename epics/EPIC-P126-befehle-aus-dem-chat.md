@@ -1,6 +1,6 @@
 # EPIC-P126 — Befehle aus dem Chat: `!` führt im Arbeitsordner der Session aus
 
-**Status:** abgeschlossen 26.12.2026 (Code + automatisierte Tests grün; ADR-0168 auf ausdrücklichen Nutzerauftrag angenommen; Sichtprüfung am Handy nach P000 verschoben, T000.76) — Abschlussvermerk §7: das volle `npm run gate` ist auf `main` (`e9b809289`) vorbestehend rot (177 Typecheck-Fehler im P124-Zugangsfeature, 118 `check:arch`-Verstöße), unabhängig von diesem Epic; verifiziert wurden die gezielten Tests (37) und die E2E-Spec `befehle-aus-dem-chat.spec.ts` (4 passed), `lint`, `check:epics`, `check:i18n` grün · **Phase:** P126 · **Dauer:** geschätzt 2–3 Entwicklungstage (nicht gemessen) · **Tracker:** [#1791](https://github.com/securesight-ai/AncientVoid/issues/1791).
+**Status:** abgeschlossen 26.12.2026 (Code + automatisierte Tests grün; ADR-0168 auf ausdrücklichen Nutzerauftrag angenommen; Sichtprüfung am Handy nach P000 verschoben, T000.76) — Abschlussvermerk §7: verifiziert wurden die gezielten Tests (37) und die E2E-Spec `befehle-aus-dem-chat.spec.ts` (4 passed), `lint`, `typecheck`, `check:epics`, `check:i18n` grün; das volle `npm run gate` läuft auf dem Abschluss-PR (CI `verify`, `e2e-pr`) · **Phase:** P126 · **Dauer:** geschätzt 2–3 Entwicklungstage (nicht gemessen) · **Tracker:** [#1791](https://github.com/securesight-ai/AncientVoid/issues/1791).
 **Abhängigkeit:** Gebaut wird auf den registrierten Aktionen
 ([EPIC-P7](EPIC-P7-harness-tool-parity.md) T7.6: `ActionRunner`, Ausführung im Arbeitsordner der
 Session) und den Text-Befehlen ([ADR-0027](../docs/adr/0027-text-commands.md)). Das Terminal
@@ -169,7 +169,7 @@ Bezug auf #1791. Pfade beziehen sich auf den Planungsstand und sind vor dem Edit
 
 ## 7. Definition of Done
 
-- [x] Gezielte Tests (37) und E2E-Spec `befehle-aus-dem-chat.spec.ts` (4 passed) grün; jeder neue Ablauf mit Spec in `e2e/specs/`. Das volle `npm run gate` ist auf `main` vorbestehend rot (177 Typecheck-Fehler P124-Zugang, 118 `check:arch`-Verstöße) — unabhängig von diesem Epic, als eigener Befund zu beheben.
+- [x] Gezielte Tests (37) und E2E-Spec `befehle-aus-dem-chat.spec.ts` (4 passed) grün; jeder neue Ablauf mit Spec in `e2e/specs/`. Das volle `npm run gate` läuft auf dem Abschluss-PR (CI `verify`, `e2e-pr`).
 - [x] ADR-0168 liegt vor und ist vollständig umgesetzt; Annahme durch den Menschen am 26.12.2026 (Nutzerauftrag).
 - [x] Funktionsinventar (S100/S101) und Guide nennen Präfix, Karte und „Übernehmen“.
 - [x] Die Sichtprüfung am Handy ist in P000 eingetragen (T000.76).
