@@ -47,10 +47,15 @@ apps/pwa/src/
   app/                                Shell, Router, Fenster — Composition
   features/<feature>/                 dieselben vier Schichten + i18n.ts
   shared/                             logging, session, ui, i18n-Laufzeit
-packages/contracts/                   API-DTOs + Adapter-SPI — nur Typen
+packages/contracts/                   API-DTOs, Adapter-SPI, Schemas und reine Erkennungsregeln
 packages/adapters|workers|loops|models/  Plugins nur über contracts
 apps/hubctl · broker · gateway-mcp · companion · site   eigene Programme neben Hub und PWA
 ```
+
+Die Zugangserkennung in `contracts/src/access/detect.ts` liefert bei einer
+API-Störung nur ein eindeutiges HTTPS-Ziel mit Pfadanfang. Das Hub-Feature
+`access` prüft, ob es dazu eine Karte anbieten kann. Ein früherer allgemeiner
+Hinweis unterdrückt nur weitere Hinweise und lässt spätere Karten zu.
 
 Das frühere `packages/core` ist nach `apps/hub/src/features/*` umgezogen und gelöscht
 (EPIC-P106, T106.67). Infrastruktur bindet über Häfen und `composition/wire*`; es gibt
