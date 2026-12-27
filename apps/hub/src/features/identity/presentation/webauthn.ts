@@ -141,5 +141,10 @@ export function createWebAuthnRoutes(store: WebAuthnStoreApi, cfg: RelyingPartie
       const fingerprint = fingerprintOf(response);
       return { ok: true, fingerprint };
     },
+
+    /** BUG-0483: hat dieses Gerät auf dieser Adresse einen Passkey? */
+    registered(deviceLabel: string, rp: RelyingParty): boolean {
+      return store.getCredential(deviceLabel, rp.rpId) !== undefined;
+    },
   };
 }

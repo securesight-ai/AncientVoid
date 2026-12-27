@@ -97,6 +97,15 @@ describe("ApprovalService (T2.4, ADR-0007)", () => {
     expect(approvals.get(req.id)!.signature).toMatch(/^[0-9a-f]{64}$/);
   });
 
+  it("BUG-0483: a destructive approval is approved by token only when the route asks for it explicitly", () => {
+    const { approvals } = make();
+    const req = approvals.create("s1", "destructive", "force-push", "force-push origin main");
+    const result = approvals.decide(req.id, "approve", "tok", "pixel-9", "hotfix", { withoutPasskey: true });
+    expect(result.ok).toBe(true);
+    expect(approvals.get(req.id)).toMatchObject({ status: "approved", reason: "hotfix", decidedByLabel: "pixel-9" });
+    expect(approvals.get(req.id)!.signature).toMatch(/^[0-9a-f]{64}$/);
+  });
+
   it("a decided approval is immutable — deciding twice is refused, first decision stands", () => {
     const { approvals } = make();
     const req = approvals.create("s1", "write", "steer.prompt", "go");

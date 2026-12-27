@@ -5,7 +5,7 @@
  * was sie liefern; ein zweites Exemplar der Flächen-Instanzen baut niemand (B1).
  */
 import type { ApprovalClass, ApprovalRequest, ApprovalStatus, OperationKind, OperationState, PendingOperation, ToolAssessment } from "@ancientvoid/contracts";
-import type { ApprovalDecisionListener, DecideResult } from "./decision-types.ts";
+import type { ApprovalDecisionListener, DecideOptions, DecideResult } from "./decision-types.ts";
 
 /** Wartende Freigabe beantworten — mit Geräte-Token (HMAC) oder Biometrie-Abdruck. */
 export interface ApprovalsApi {
@@ -23,7 +23,7 @@ export interface ApprovalsApi {
   get(id: string): ApprovalRequest | undefined;
   list(status?: ApprovalStatus): ApprovalRequest[];
   sweepExpired(): number;
-  decide(id: string, decision: "approve" | "reject", rawDeviceToken: string, deviceLabel: string, reason?: string): DecideResult;
+  decide(id: string, decision: "approve" | "reject", rawDeviceToken: string, deviceLabel: string, reason?: string, options?: DecideOptions): DecideResult;
   decideBiometric(id: string, decision: "approve" | "reject", verifiedAssertionFingerprint: string, deviceLabel: string, reason?: string): DecideResult;
 }
 

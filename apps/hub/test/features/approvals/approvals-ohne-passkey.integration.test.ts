@@ -1,5 +1,6 @@
 // BUG-0483: Eine Freigabe der Klasse `destructive` darf keine Sackgasse sein — auch nicht auf einem Gerät ohne
-// Passkey. Ablehnen geht immer mit dem Geräte-Token. Über HTTP geprüft, am selben Weg wie die PWA.
+// Passkey. Ablehnen geht immer mit dem Geräte-Token; Freigeben ohne Passkey nur ausdrücklich und nur, solange
+// für dieses Gerät und diese Adresse kein Passkey registriert ist. Über HTTP geprüft, am selben Weg wie die PWA.
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -119,11 +120,29 @@ describe("destruktive Freigabe ohne Passkey (BUG-0483)", () => {
     expect(await decided()).toEqual([expect.objectContaining({ approvalId: id, status: "rejected", actor: "pixel" })]);
   });
 
-  it("Freigeben geht am Token-Weg weiterhin nicht — die Freigabe braucht den Passkey", async () => {
+  it("Freigeben ohne Passkey geht nur ausdrücklich — und das Journal sagt, dass es ohne Passkey war", async () => {
     const id = await criticalToolCall();
     const plain = await call("POST", `/api/approvals/${id}/decide`, pixel, { decision: "approve", reason: "geprüft" });
     expect(plain.status).toBe(422);
     expect(JSON.stringify(plain.body)).toMatch(/WebAuthn/);
+    expect(approvals.get(id)?.status).toBe("pending");
+
+    const explicit = await call("POST", `/api/approvals/${id}/decide`, pixel, { decision: "approve", reason: "geprüft", withoutPasskey: true });
+    expect(explicit.status).toBe(200);
+    expect(explicit.body).toMatchObject({ status: "approved", decidedByLabel: "pixel" });
+    const answered = await call("GET", `/api/sessions/${sessionId}/tool-permissions/${id}`, bridge);
+    expect(answered.body.answer).toMatchObject({ behavior: "allow" });
+    expect(sessions.get(sessionId)?.status).toBe("working");
+    expect(await decided()).toEqual([expect.objectContaining({ approvalId: id, status: "approved", actor: "pixel", withoutPasskey: true })]);
+  });
+
+  it("ist ein Passkey registriert, bleibt die Freigabe biometrisch — der ausdrückliche Weg ist zu", async () => {
+    const id = await criticalToolCall();
+    passkeys.saveCredential({ deviceLabel: "pixel", rpId: "localhost", credentialId: "cred-pixel", publicKey: "cHVibGlj", counter: 0 });
+    expect((await call("GET", "/api/webauthn/status", pixel)).body).toEqual({ registered: true });
+    const explicit = await call("POST", `/api/approvals/${id}/decide`, pixel, { decision: "approve", reason: "geprüft", withoutPasskey: true });
+    expect(explicit.status).toBe(422);
+    expect(explicit.body).toMatchObject({ ok: false, code: "passkey_registered" });
     expect(approvals.get(id)?.status).toBe("pending");
   });
 
@@ -134,12 +153,12 @@ describe("destruktive Freigabe ohne Passkey (BUG-0483)", () => {
     expect(approvals.get(id)?.status).toBe("pending");
   });
 
-  it("auch ohne WebAuthn-Konfiguration des Hubs geht Ablehnen", async () => {
+  it("auch ohne WebAuthn-Konfiguration des Hubs bleibt die Freigabe entscheidbar", async () => {
     await stop();
     await start(false);
     expect((await call("GET", "/api/webauthn/status", pixel)).status).toBe(501);
     const id = await criticalToolCall();
-    expect((await call("POST", `/api/approvals/${id}/decide`, pixel, { decision: "reject" })).status).toBe(200);
-    expect(approvals.get(id)?.status).toBe("rejected");
+    expect((await call("POST", `/api/approvals/${id}/decide`, pixel, { decision: "approve", reason: "geprüft", withoutPasskey: true })).status).toBe(200);
+    expect(approvals.get(id)?.status).toBe("approved");
   });
 });
