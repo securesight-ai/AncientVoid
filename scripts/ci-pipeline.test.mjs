@@ -465,6 +465,20 @@ describe("workflow routing and permissions", () => {
     expect(ci.jobs["e2e-pr"]["continue-on-error"]).toBeUndefined();
     expect(ci.jobs["e2e-pr-shards"]["continue-on-error"]).toBe(true);
   });
+  it("fährt E2E nicht mehr auf PRs nach main, nur auf release/** — main prüft der Nightly (ADR-0169)", () => {
+    const ci = workflow("ci");
+    // Nur dieser eine Job trägt die Bedingung; Shards und Aggregat hängen an ihm und fallen mit ihm auf SKIPPED.
+    expect(ci.jobs["e2e-scope"].if).toBe("github.event_name == 'push' || startsWith(github.base_ref, 'release/')");
+    expect(ci.jobs["e2e-pr-shards"].needs).toBe("e2e-scope");
+    expect(ci.jobs["e2e-pr"].needs).toContain("e2e-scope");
+    expect(ci.jobs.verify.if).toBeUndefined();
+    // Ohne den PR-Lauf ist der Nightly der einzige Spec-Lauf für main: er darf nicht wegfallen.
+    const full = workflow("nightly");
+    expect(full.on.schedule.length).toBeGreaterThan(0);
+    expect(full.jobs["e2e-shards"].if).toBeUndefined();
+    expect(full.jobs.e2e.needs).toContain("e2e-shards");
+    expect(workflow("nightly-bugs").on.workflow_run.workflows).toContain("nightly");
+  });
   it("routes main pushes to an independent short sync, never behind the full suite", () => {
     const sync = workflow("pipeline-sync");
     const full = workflow("nightly");

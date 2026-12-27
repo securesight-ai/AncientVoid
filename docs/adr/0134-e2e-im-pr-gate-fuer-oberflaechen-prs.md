@@ -1,6 +1,6 @@
 # ADR-0134 — E2E im PR-Gate für Oberflächen-PRs
 
-**Status:** angenommen (Nutzervotum 30.11.2026, EPIC-P94 T94.8: Variante A) · **Betrifft:**
+**Status:** abgelöst durch [ADR-0169](0169-e2e-laeuft-im-nightly-nicht-mehr-prs.md) für PRs nach `main` (27.12.2026); zuvor angenommen (Nutzervotum 30.11.2026, EPIC-P94 T94.8: Variante A) · **Betrifft:**
 `.github/workflows/ci.yml` (Jobs `e2e-scope`, `e2e-pr-shards`, `e2e-pr`),
 `scripts/messlauf-e2e-pr-gate.mjs`, Ruleset `main-gate`, Required-Check-Config des
 Ralph-Connectors · **Bezug:** [ADR-0129](0129-dark-factory-ralph-connector-merge.md)

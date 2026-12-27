@@ -61,11 +61,10 @@ bestehen, auch wenn andere Epics oder Vorgänger inzwischen grün sind.
 > benannt und einmal neu gestartet — nie als Pass gemeldet. Keine self-hosted
 > Runner für das öffentliche Repo (Fork-PRs führen fremden Code aus).
 > Details: `docs/ci-runbook.md`.
-> Seit 14.12.2026 ist `e2e-pr` ein **Required Check** auf PRs, die
-> `apps/pwa/src/**`, `apps/hub/src/**`, `e2e/**`, `packages/contracts/src/**` oder
-> `docs/funktionsinventar.md` berühren; ohne Treffer meldet er SKIPPED und gilt als
-> erfüllt. Messgrundlage: `docs/messlauf/2026-12-14-e2e-pr-gate.md`
-> ([ADR-0134](docs/adr/0134-e2e-im-pr-gate-fuer-oberflaechen-prs.md)); `verify` bleibt Required für alle PRs.
+> Seit 27.12.2026 läuft E2E **nicht mehr in PRs nach `main`**, nur noch im Nightly und auf
+> `release/**` ([ADR-0169](docs/adr/0169-e2e-laeuft-im-nightly-nicht-mehr-prs.md)); `e2e-pr` ist dort
+> SKIPPED und damit erfüllt. `verify` bleibt Required für alle PRs. Wer Oberfläche oder Abläufe
+> ändert, fährt die betroffene Spec vor dem PR lokal.
 
 ```bash
 npm test                 # vitest: die volle Suite (Tier A + B zusammen)
