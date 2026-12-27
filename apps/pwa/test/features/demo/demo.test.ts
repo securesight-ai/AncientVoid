@@ -38,9 +38,9 @@ describe("Demo-Router (EPIC-P109, AC-P109-1)", () => {
 
   it("beantwortet unbekannte Pfade und falsche Methoden mit 501 und Warnung", () => {
     expect(answer(router().route("GET", "/api/nope")).status).toBe(501);
-    const post = answer(router().route("POST", "/api/sessions"));
-    expect(post.status).toBe(501);
-    expect(post.warn).toMatch(/POST \/api\/sessions/);
+    // T109.4: POST /api/sessions wird vom Demo-Zustand bedient — ohne Body 400, nicht 501.
+    expect(answer(router().route("POST", "/api/sessions")).status).toBe(400);
+    expect(answer(router().route("POST", "/api/sessions", '{"project":"/demo"}')).status).toBe(201);
   });
 
   it("lässt statische Dateien des eigenen Ursprungs durch", () => {

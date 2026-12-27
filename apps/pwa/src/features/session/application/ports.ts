@@ -245,7 +245,14 @@ export interface LocalDraft {
 }
 
 /** Port: Gerätezustand der Session-Fläche (K7: nie Session-Wahrheit) — Implementierung in infrastructure/. */
+type InterfaceProfile = "chat" | "coding" | "full";
+
 export interface SessionDeviceStore {
+  profile: {
+    read(): InterfaceProfile | null;
+    save(value: InterfaceProfile): void;
+    subscribe(listener: () => void): () => void;
+  };
   tailCache: TailCache;
   /** Ergebnis einer Übergabe genau einmal abholen (sessionStorage). */
   takeHandOver: (target: string) => AttachmentRecord[];

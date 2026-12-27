@@ -19,6 +19,8 @@ const de = {
   "overview.content_none": "kein Sitzungstext enthält den Begriff",
   "overview.content_tail": "— ein Tipp auf die Kachel springt hin",
   "overview.continue_here": "Hier weiterarbeiten…",
+  "overview.delete_active":
+    "„{name}“ stoppen und endgültig löschen? Verlauf, Statistik und der zugehörige Worktree einschließlich ungesicherter Änderungen werden entfernt.",
   "overview.done_failed": "Erledigt konnte nicht geändert werden",
   "overview.guide_file": "docs/tutorial-erste-schritte.md",
   "overview.no_project":
@@ -85,6 +87,7 @@ const de = {
     "Lege über „＋“ deine erste Session an: Projekt und Provider wählen, Auftrag eingeben, starten.",
   "overview.step_probe":
     "Starte eine Probe-Session mit dem Testadapter (dummy) — dafür ist kein Provider nötig. Eine eigene Session legst du über „＋“ an.",
+  "overview.stop_required": "Stopp nicht bestätigt. Die Session bleibt erhalten.",
 } as const;
 
 const en: Record<keyof typeof de, string> = {
@@ -98,6 +101,8 @@ const en: Record<keyof typeof de, string> = {
   "overview.content_none": "no session text holds this term",
   "overview.content_tail": "— tapping a card jumps there",
   "overview.continue_here": "Continue working here…",
+  "overview.delete_active":
+    "Stop and permanently delete “{name}”? History, statistics and the associated worktree including unsaved changes will be removed.",
   "overview.done_failed": "Could not change done",
   "overview.guide_file": "docs/tutorial-erste-schritte.md",
   "overview.no_project":
@@ -164,6 +169,7 @@ const en: Record<keyof typeof de, string> = {
     "Create your first session via “＋”: choose project and provider, enter the order, start.",
   "overview.step_probe":
     "Start a probe session with the test adapter (dummy) — no provider needed for that. Create your own session via “＋”.",
+  "overview.stop_required": "Stop not confirmed. The session was kept.",
 };
 
 const catalogs = { de, en };

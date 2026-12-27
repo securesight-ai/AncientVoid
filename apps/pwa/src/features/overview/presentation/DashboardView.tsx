@@ -281,7 +281,9 @@ export function DashboardView(m: Model) {
         onClose={() => setDeleteAsk(null)}
         onConfirm={() => void removeConfirmed()}
         title={t("common.delete")}
-        body={t("common.delete_forever", { "label": deleteAsk === null ? "" : deleteAsk.length === 1 ? t("common.one_session") : t("common.n_sessions", { "n": deleteAsk.length }) })}
+        body={deleteAsk?.length === 1 && !deleteAsk[0]!.archived
+          ? tOverview("overview.delete_active", { name: deleteAsk[0]!.focus?.text || deleteAsk[0]!.title || deleteAsk[0]!.originIntent || deleteAsk[0]!.id })
+          : t("common.delete_forever", { "label": deleteAsk === null ? "" : deleteAsk.length === 1 ? t("common.one_session") : t("common.n_sessions", { "n": deleteAsk.length }) })}
         danger
         confirmLabel={t("common.delete")}
         busy={deleting}

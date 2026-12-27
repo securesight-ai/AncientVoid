@@ -306,3 +306,15 @@ test.describe("Desktop-Workspace: Kacheln ohne Fokus (EPIC-P18 T18.6)", () => {
     expect(await first.locator(".event").count()).toBeGreaterThan(150);
   });
 });
+
+test("Kachelleiste lässt sich dauerhaft einklappen @desktop", async ({ app }) => {
+  await app.setViewportSize({ width: 1920, height: 1080 });
+  const button = app.getByTestId("toggle-layout");
+  await expect(button).toHaveAttribute("aria-expanded", "true");
+  await button.click();
+  await expect(app.locator(".tile-layout-btn").first()).toBeHidden();
+  await app.reload();
+  await expect(button).toHaveAttribute("aria-expanded", "false");
+  await button.press("Enter");
+  await expect(app.locator(".tile-layout-btn").first()).toBeVisible();
+});

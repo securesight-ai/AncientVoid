@@ -95,7 +95,14 @@ export function createDemoRouter(recording: Recording, origin: string, now: () =
       const u = parse(url.replace(/^ws/, "http"));
       if (!u || u.origin !== origin) return undefined;
       const frames = recording.sockets[u.pathname];
-      return frames?.map((f) => shiftTimestamps(f, delta()));
+      if (frames) return frames.map((f) => shiftTimestamps(f, delta()));
+      // T109.4: eine neu angelegte Demo-Session bekommt eine feste, aufgezeichnete Antwort —
+      // keine erfundenen Agenten-Ausgaben, die wie echte Ergebnisse aussehen.
+      const demo = /^\/api\/events\/(demo-session-\d+)\/tail$/.exec(u.pathname);
+      if (demo) {
+        return [JSON.stringify({ type: "events", sessionId: demo[1], events: [{ seq: 1, ts: new Date(now()).toISOString(), sessionId: demo[1], type: "system", summary: "Demo: nichts wird ausgeführt", payload: { kind: "demo.noop" } }] })];
+      }
+      return undefined;
     },
   };
 }

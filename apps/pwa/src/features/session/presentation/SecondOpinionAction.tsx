@@ -1,3 +1,4 @@
+import { useProfile } from "../application/use-profile.ts";
 import { useState } from "preact/hooks";
 import { type SecondOpinionSubject } from "../domain/second-opinion-dto.ts";
 import { SecondOpinionModal } from "./SecondOpinionModal.tsx";
@@ -21,11 +22,20 @@ export function SecondOpinionAction({
   disabledReason?: string;
 }) {
   const [open, setOpen] = useState(false);
-  return (
-    <>
+  const profile = useProfile() ?? "full";
+  const action = (
       <Button class="second-opinion-action" disabled={subject === null} onClick={() => setOpen(true)} title={subject === null ? disabledReason : tSession("session.so_action_hint")}>
         {tSession("session.so_action")}
       </Button>
+  );
+  return (
+    <>
+      {profile === "full" ? action : (
+        <details class="opinion-more">
+          <summary aria-label={tSession("session.so_action")}>⋯</summary>
+          {action}
+        </details>
+      )}
       {open && subject !== null && <SecondOpinionModal sessionId={sessionId} kind={kind} subject={subject} onClose={() => setOpen(false)} />}
     </>
   );
