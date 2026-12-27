@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeAll, afterAll } from "vitest";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { MainSyncEngine, MAIN_SYNC_MERGE_MESSAGE } from "../../../src/features/workspace/index.ts";
@@ -102,17 +102,87 @@ describe("EPIC-P67 T67.4 — MainSyncEngine: messen, probelaufen, anwenden", () 
     expect(result.autoResolved).toBeUndefined();
   });
 
-  it("Dirty Worktree: Apply wird übersprungen, nichts angewendet", async () => {
+  it("Dirty Worktree: bringt der Merge eine ungesicherte Datei mit, wird Apply übersprungen, nichts angewendet", async () => {
     const { repo, origin } = await mkProject(base, "dirty");
     const wt = await mkWorktree(repo, out, "dirty-session");
-    await advanceOrigin(origin, base, "dirty", "neuer-stand");
-    await fetchOrigin(repo);
     await writeFile(join(wt, "ungesichert.txt"), "noch nicht committet\n");
+    await advanceOrigin(origin, base, "dirty", "neuer-stand", "ungesichert.txt");
+    await fetchOrigin(repo);
     const before = await headSha(wt);
     const engine = new MainSyncEngine({ io });
     const result = await engine.apply(wt, "main");
-    expect(result).toMatchObject({ outcome: "skipped", reason: "dirty-worktree" });
+    expect(result).toMatchObject({ outcome: "skipped", reason: "dirty-worktree", detail: "ungesichert.txt" });
     expect(await headSha(wt)).toBe(before);
+    expect(await readFile(join(wt, "ungesichert.txt"), "utf8")).toBe("noch nicht committet\n");
+  });
+
+  it("BUG-0480 — eine ungesicherte Änderung an einer Datei, die der Merge mitbringt, hält den Merge auf", async () => {
+    const { repo, origin } = await mkProject(base, "dirty-geteilt");
+    const wt = await mkWorktree(repo, out, "dirty-geteilt-session");
+    await writeFile(join(wt, "a.txt"), "lokal, nicht committet\n");
+    await advanceOrigin(origin, base, "dirty-geteilt", "neuer-stand", "a.txt");
+    await fetchOrigin(repo);
+    const before = await headSha(wt);
+    const engine = new MainSyncEngine({ io });
+    const result = await engine.apply(wt, "main");
+    expect(result).toMatchObject({ outcome: "skipped", reason: "dirty-worktree", detail: "a.txt" });
+    expect(await headSha(wt)).toBe(before);
+    expect(await readFile(join(wt, "a.txt"), "utf8")).toBe("lokal, nicht committet\n");
+  });
+
+  it("BUG-0480 — vorgemerkte Änderungen halten einen echten Merge auf, welchen Pfad sie auch betreffen", async () => {
+    const { repo, origin } = await mkProject(base, "dirty-vorgemerkt");
+    const wt = await mkWorktree(repo, out, "dirty-vorgemerkt-session");
+    await commit(wt, "session-arbeit", "session.txt");
+    await advanceOrigin(origin, base, "dirty-vorgemerkt", "neuer-stand");
+    await fetchOrigin(repo);
+    // git verweigert einen echten Merge bei jedem vorgemerkten Pfad — die Prüfung sagt es vor dem Versuch.
+    await writeFile(join(wt, "session.txt"), "session\nvorgemerkt\n");
+    await execFileAsync("git", ["-C", wt, "add", "session.txt"]);
+    const before = await headSha(wt);
+    const engine = new MainSyncEngine({ io });
+    const result = await engine.apply(wt, "main");
+    expect(result).toMatchObject({ outcome: "skipped", reason: "dirty-worktree", detail: "session.txt" });
+    expect(await headSha(wt)).toBe(before);
+  });
+
+  it("BUG-0480 — ungesicherte Dateien, die der Merge nicht berührt, halten einen Fast-Forward nicht auf (unvertrackte Ablage)", async () => {
+    const { repo, origin } = await mkProject(base, "dirty-unberuehrt-ff");
+    const wt = await mkWorktree(repo, out, "dirty-unberuehrt-ff-session");
+    const advanced = await advanceOrigin(origin, base, "dirty-unberuehrt-ff", "neuer-stand");
+    await fetchOrigin(repo);
+    // Wie im Betrieb: eine unvertrackte Ablage (`?? output/`).
+    await writeFile(join(wt, "ungesichert.txt"), "noch nicht committet\n");
+    const engine = new MainSyncEngine({ io });
+    const result = await engine.apply(wt, "main");
+    expect(result).toMatchObject({ outcome: "applied", to: advanced.slice(0, 12) });
+    expect(await readFile(join(wt, "ungesichert.txt"), "utf8")).toBe("noch nicht committet\n");
+    // Die Datei bleibt unvertrackt.
+    const { stdout: stand } = await execFileAsync("git", ["-C", wt, "status", "--porcelain"]);
+    expect(stand).toBe("?? ungesichert.txt\n");
+  });
+
+  it("BUG-0480 — ungesicherte Änderungen, die der Merge nicht berührt, halten einen echten Merge nicht auf", async () => {
+    const { repo, origin } = await mkProject(base, "dirty-unberuehrt-merge");
+    const wt = await mkWorktree(repo, out, "dirty-unberuehrt-merge-session");
+    const eigene = await commit(wt, "session-arbeit", "session.txt");
+    await advanceOrigin(origin, base, "dirty-unberuehrt-merge", "origin-arbeit");
+    await fetchOrigin(repo);
+    // Wie im Betrieb: eine gemerkte Datei mit ungemerktem Stand (` M .githooks/commit-msg`, docs/entire.md).
+    await writeFile(join(wt, "a.txt"), "lokal geändert, nicht committet\n");
+    const engine = new MainSyncEngine({ io });
+    const result = await engine.apply(wt, "main");
+    expect(result).toMatchObject({ outcome: "applied", files: ["origin-arbeit.txt"] });
+    // Echter Merge: die Session-Arbeit ist der erste Elternteil.
+    const { stdout: eltern } = await execFileAsync("git", ["-C", wt, "rev-list", "--parents", "-n", "1", "HEAD"]);
+    const [merge, erster, zweiter] = eltern.trim().split(" ");
+    expect(erster).toBe(eigene);
+    expect(zweiter).toMatch(/^[0-9a-f]{40}$/);
+    expect(merge).not.toBe(eigene);
+    // Die Änderung bleibt ungemerkt (Leerzeichen vor M).
+    expect(await readFile(join(wt, "a.txt"), "utf8")).toBe("lokal geändert, nicht committet\n");
+    const { stdout: stand } = await execFileAsync("git", ["-C", wt, "status", "--porcelain"]);
+    expect(stand).toBe(" M a.txt\n");
   });
 
   it("Up-to-date: kein Apply ohne Rückstand", async () => {
@@ -123,3 +193,4 @@ describe("EPIC-P67 T67.4 — MainSyncEngine: messen, probelaufen, anwenden", () 
     expect(result).toEqual({ outcome: "skipped", reason: "up-to-date" });
   });
 });
+

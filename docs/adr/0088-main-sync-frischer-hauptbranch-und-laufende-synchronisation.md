@@ -98,6 +98,26 @@ je Session und Zustand einmal, nicht je Takt.
   Projekt), K10 (offline-Fallback mit Zeitstempel). Nachweis je Task in
   `epics/EPIC-P67-main-sync.md` T67.1–T67.10.
 
+## Nachtrag 2026-12-26 — was „wartend“ und „sauber“ heißen (BUG-0479, BUG-0480)
+
+Am laufenden Hub gemessen: Zehn wartende Sessions mit fortbestehendem Worker (omp,
+claude, opencode) galten nach dem Code alle als beschäftigt — „Skipped (session-busy:
+Session ist idle …)“. Und in den letzten 2000 Ereignissen von 18 Sessions stand 131 Mal
+`dirty-worktree`: 70 Mal wegen einer unvertrackten Ablage (`?? output/`), 61 Mal wegen
+des Hook-Wrapper-Stands des Starter-Werkzeugs (`M .githooks/commit-msg`, `docs/entire.md`).
+Beides war strenger, als EPIC-P67 §3.3 es vorschreibt („sauber **oder** der Merge berührt
+nachweislich keine ungesicherten Dateien“). Seit diesem Nachtrag gilt:
+
+- **Wartend** heißt: kein laufender Zug (`idle`/`parked`/`interrupted`), kein Zug-Prozess
+  im Abklingen, kein offener Nebenlauf. Ein fortbestehender Worker (EPIC-P14) gehört
+  nicht dazu — er wartet zwischen den Zügen; der Merge ändert Dateien nur zwischen zwei
+  Zügen, nie während eines. `onlyWhenIdle` bleibt `true`.
+- **Sauber** heißt: Der Merge berührt keine ungesicherte Datei. Vorgemerktes hält jeden
+  echten Merge auf (git verweigert ihn, welchen Pfad es betrifft). Ungemerkte und
+  unvertrackte Dateien halten ihn nur auf, wenn er sie mitbringt — das sind die Pfade,
+  die sich zwischen Zusammenführungsbasis und Ziel geändert haben. Alles andere bleibt
+  liegen, so wie es ist.
+
 ## Verweise
 
 - `epics/EPIC-P67-main-sync.md` (Aufgaben, AC, Premortem)

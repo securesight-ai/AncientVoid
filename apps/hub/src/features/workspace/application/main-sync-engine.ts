@@ -106,18 +106,19 @@ export class MainSyncEngine {
    * Merges tragen die notation-konforme Nachricht. Bei Konflikt/Fehler
    * sofort `--abort` — der Worktree steht danach wieder auf `from`.
    *
+   * Vorab hält auf, was ein Merge nicht durchlässt (`unsavedInMergePath`); alles andere
+   * Ungesicherte bleibt liegen, so wie es ist (BUG-0480).
+   *
    * ADR-0102: `conflictStrategy: "favor-session"` löst Konflikt-Hunks
    * automatisch gunsten des Session-Branchs (`git merge -X ours`) und nennt
    * die betroffenen Dateien im Ergebnis (`autoResolved`) — der Default
    * `abort` bleibt bei AC-P67-7: abbrechen, nichts verändern.
    */
-  async apply(worktreePath: string, branch: string, opts: { message?: string; allowDirty?: boolean; conflictStrategy?: "abort" | "favor-session" } = {}): Promise<MainSyncApplyOutcome> {
+  async apply(worktreePath: string, branch: string, opts: { message?: string; conflictStrategy?: "abort" | "favor-session" } = {}): Promise<MainSyncApplyOutcome> {
     const ref = `refs/remotes/origin/${branch}`;
     const from = await this.revParse(worktreePath, "HEAD");
-    const { stdout: dirty } = await this.git(worktreePath, "status", "--porcelain");
-    if (dirty.trim() !== "" && !opts.allowDirty) {
-      return { outcome: "skipped", reason: "dirty-worktree", detail: `${dirty.trim().split("\n").slice(0, 5).join(", ")}` };
-    }
+    const imWeg = await this.unsavedInMergePath(worktreePath, ref);
+    if (imWeg.length > 0) return { outcome: "skipped", reason: "dirty-worktree", detail: imWeg.slice(0, 5).join(", ") };
     const behind = await this.git(worktreePath, "rev-list", "--count", `HEAD..${ref}`).then((r) => Number.parseInt(r.stdout.trim(), 10));
     if (!Number.isFinite(behind) || behind === 0) return { outcome: "skipped", reason: "up-to-date" };
 
@@ -140,6 +141,28 @@ export class MainSyncEngine {
     const { stdout: changed } = await this.git(worktreePath, "diff", "--name-only", `${from}..${to}`);
     return { outcome: "applied", from: short(from), to: short(to), files: cap(changed.trim().split("\n").filter(Boolean)), ...(autoResolved.length > 0 ? { autoResolved } : {}) };
   }
+
+  /**
+   * Ungesicherte Dateien, die ein Merge nicht durchlassen (EPIC-P67 §3.3: „Worktree sauber oder der
+   * Merge berührt nachweislich keine ungesicherte Datei“, BUG-0480). Vorgemerktes lässt ein echter Merge
+   * gar nicht zu, welchen Pfad es auch betrifft. Ungemerkte und unvertrackte Dateien stören nur, wenn der
+   * Merge sie anfasst — das sind die Pfade, die sich zwischen Zusammenführungsbasis und `ref` geändert
+   * haben; mehr schreibt er nicht. Leer heißt: alles Ungesicherte bleibt liegen; den Rest verweigert
+   * git selbst, und `apply` bricht dann ab.
+   */
+  private async unsavedInMergePath(worktreePath: string, ref: string): Promise<string[]> {
+    const [mergeBase, staged, unstaged, untracked] = await Promise.all([
+      this.git(worktreePath, "merge-base", "HEAD", ref),
+      this.git(worktreePath, "diff", "--name-only", "-z", "--no-renames", "--cached"),
+      this.git(worktreePath, "diff", "--name-only", "-z", "--no-renames"),
+      this.git(worktreePath, "ls-files", "--others", "--exclude-standard", "-z"),
+    ]);
+    const stagedPaths = nulPaths(staged.stdout);
+    if (stagedPaths.length > 0) return stagedPaths;
+    const unsaved = new Set([...nulPaths(unstaged.stdout), ...nulPaths(untracked.stdout)]);
+    const { stdout: brought } = await this.git(worktreePath, "diff", "--name-only", "-z", "--no-renames", mergeBase.stdout.trim(), ref);
+    return nulPaths(brought).filter((path) => unsaved.has(path));
+  }
 }
 
 function short(sha: string): string {
@@ -148,4 +171,8 @@ function short(sha: string): string {
 
 function cap(files: string[]): string[] {
   return files.filter(Boolean).slice(0, MAX_MAIN_SYNC_FILES);
+}
+
+function nulPaths(output: string): string[] {
+  return output.split("\0").filter(Boolean);
 }
