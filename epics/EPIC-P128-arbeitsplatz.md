@@ -7,7 +7,7 @@ Startcheck am 27.12.2026 auf main 8d8ddc450. PR #1820 betrifft die Chat-Oberflä
 
 ## 1. Ziel
 
-Eine offene Frage finden, die Session wechseln und zurückkehren, ohne Eingabe, Scrollposition oder Terminalfokus zu verlieren. Wer die App täglich nutzt, soll dafür mit der Zeit Tastatur und Stimme statt Maus nehmen, weil die App den schnelleren Weg im richtigen Moment zeigt. Die [Entwürfe](../docs/mockups/2026-12-27_arbeitsplatz/DESIGN.md) legen für sieben Ansichten je zwei Varianten zur Wahl vor. Die Freigabe erfolgt pro Ansicht in Entwürfe. Der Merge dieses Plans ist keine Freigabe der Oberfläche.
+Eine offene Frage finden, die Session wechseln und zurückkehren, ohne Eingabe, Scrollposition oder Terminalfokus zu verlieren. Wer die App täglich nutzt, soll dafür mit der Zeit Tastatur und Stimme statt Maus nehmen, weil die App den schnelleren Weg im richtigen Moment zeigt. Die [Entwürfe](../docs/mockups/2026-12-27_arbeitsplatz/DESIGN.md) legen für sieben Ansichten je zwei Varianten zur Wahl vor, dazu eine Einstellungsseite. Die Freigabe erfolgt pro Ansicht in Entwürfe. Der Merge dieses Plans ist keine Freigabe der Oberfläche.
 
 ## 2. Scope
 
@@ -52,6 +52,16 @@ Die neue Regel gilt für das Modal. Ob sie auch für Klicks in der Seitenliste g
 
 Auf Desktop sofort tippen, am Touchgerät die Softwaretastatur erst nach Tipp ins Feld öffnen. Lokal nach Titel, Projekt, Branch und Agent filtern. Archiv per Schalter einschließen. Laufende Eingabekomposition respektieren. Pfeile navigieren im Raster, Escape leert erst den Filter und schließt dann, der Fokus kehrt zum Auslöser zurück. Laufende Updates verschieben die fokussierte Karte nicht. Auswahl, „Du bist dran“, „Arbeitet“, „Ruhig“ und ungelesen sind getrennte Signale nach [P123](EPIC-P123-sitzungsstand-auf-einen-blick.md). Kurze Bewegung beim Öffnen, bei reduzierter Bewegung ohne Animation.
 
+### Hintergrund der App
+
+Vorgabe vom 28.12.2026: Würfel und Farbverlauf liegen sehr dezent hinter der ganzen App. Beide sind ab Werk an und unter Einstellungen → Darstellung einzeln abschaltbar.
+
+- Eine feste Ebene hinter allem, kein Würfel je Fenster. Sie scrollt nicht mit, bewegt sich nicht und fängt keine Klicks ab.
+- Würfel aus `--brand-logo-mask` mit höchstens 13 % Deckkraft. Verlauf in `--accent` oben rechts mit höchstens 15 %, ein kühler Ton unten links mit höchstens 7 %. Beides folgt Thema und Akzentfarbe, im hellen Thema eigene Werte.
+- Fenster und Karten sind leicht durchscheinend. Terminalausgabe, Editor und aufklappende Menüs bleiben deckend. Im Modal liegt derselbe Hintergrund, die Seite darunter scheint nicht durch.
+- Bei `prefers-contrast: more` und `forced-colors` entfällt die Ebene.
+- Die Wahl gilt je Gerät (`ancientvoid.bgCube`, `ancientvoid.bgGradient`, nur `"0"` heißt aus) und wirkt sofort ohne Neuladen.
+
 ### Tastatur und Sprache lernen
 
 **Befund vom 27.12.2026.** Die Einstellung „Shortcut-Hinweise“ (P51 T51.8) arbeitet wie gebaut. Sie ist ab Werk an und unter Einstellungen → Darstellung abschaltbar. 15 Unit-Tests und 20 E2E-Tests sind grün. Als Lernhilfe trägt sie trotzdem kaum. Messung in der Demo bei 1440 × 900 px:
@@ -68,7 +78,7 @@ Auf Desktop sofort tippen, am Touchgerät die Softwaretastatur erst nach Tipp in
 | Alt+N diktiert nur Text ins Feld | Ein gesprochener Befehl braucht Strg+K, Alt+N, Sprechen, Alt+N, Enter |
 | Der Befehlskatalog kennt weder Fenster, Layout, Sessions-Modal noch „nächste Frage“ | Die häufigsten Wege gehen nicht per Stimme |
 
-**Ein Katalog für alle Wege.** Jede Aktion hat eine ID mit Name, Kürzel und Sprachbeispiel. Knöpfe, `?`-Übersicht, Alt-Anzeige, Hinweise und die Beispiele der Befehlsleiste lesen daraus. `shortcut-registry.ts` bleibt die Quelle der Kürzel, `COMMANDS` (ADR-0027) die der Befehle. Ein Test hält beide zusammen. Keine zweite Ausführung.
+**Ein Katalog für alle Wege.** Jede Aktion hat eine ID mit Name, Kürzel und Sprachbeispiel. Knöpfe, `?`-Übersicht, Hinweise und die Beispiele der Befehlsleiste lesen daraus. `shortcut-registry.ts` bleibt die Quelle der Kürzel, `COMMANDS` (ADR-0027) die der Befehle. Ein Test hält beide zusammen. Keine zweite Ausführung.
 
 **Lernstand je Aktion, nur auf dem Gerät** (`ancientvoid.shortcutLearning.v1`). Er enthält Zähler und Datum je Aktions-ID, keine Texte und keine Inhalte, und geht nicht an den Hub.
 
@@ -79,15 +89,17 @@ Auf Desktop sofort tippen, am Touchgerät die Softwaretastatur erst nach Tipp in
 | Sitzt | 3 Nutzungen an mindestens 2 Tagen | Keiner |
 | Vergessen | Saß schon, dann 3 Klicks in Folge ohne Taste oder Stimme | Sofort einer, danach wieder „Übt“ |
 
-Höchstens ein Hinweis zugleich, 30 Sekunden Abstand, sechs je Stunde. Keiner während Diktat, Tippen oder offener Freigabe. Er steht über dem Eingabefeld, fängt keine Klicks ab und nennt Aktion, Taste und Sprachbeispiel.
+Höchstens ein Hinweis zugleich, 30 Sekunden Abstand, sechs je Stunde. Keiner während Diktat oder Tippen.
+
+**Der Hinweis ist ein kleines Pop-up von unten** (Vorgabe vom 28.12.2026). Er kommt nur, wenn für den Klick ein Kürzel existiert, gleitet dezent ein und verschwindet nach gut 3 Sekunden von selbst. Eine Zeile mit Aktion, Taste und Sprachbeispiel, zum Beispiel „Sessions öffnen Alt+S oder „zeig alle Sessions““. Er steht über dem Eingabefeld, verdeckt weder Senden noch Freigabe-Knöpfe und fängt keine Klicks ab. Bei reduzierter Bewegung blendet er nur ein und aus.
 
 **Passend zum Gerät.** Mit Maus oder erkannter Tastatur zeigt er die Taste. Bei Touch zeigt er den Sprachbefehl, sofern eine Erkennung eingerichtet ist, sonst nichts.
 
-**Alt halten** zeigt nach 400 ms die Kürzel direkt an den sichtbaren Knöpfen. Loslassen oder Fensterwechsel blendet sie aus. Alt+Tab und eine Alt-Kombination lösen nichts aus.
+**Keine dauerhafte Anzeige.** Leiste, Modal und Knöpfe zeigen ab Werk keine Kürzel. Als Zusatzoption gibt es „Kürzel an Knöpfen“ mit den Stufen Aus (Vorgabe), Alt halten und Immer. „Alt halten“ zeigt sie nach 400 ms, Loslassen oder Fensterwechsel blendet sie aus, Alt+Tab und Alt-Kombinationen lösen nichts aus. Am Touchgerät entfällt die Option.
 
 **`?` wird zum Übungsblatt** mit Suche, Lernstand, Sprachbeispielen und drei Vorschlägen. Vorn stehen die Aktionen, die am häufigsten geklickt werden.
 
-**Einstellung.** „Kürzel lernen“ ist ab Werk an und steht in einer eigenen Gruppe „Tastatur und Sprache“. Aus heißt: keine Hinweise und keine Alt-Anzeige, alle Kürzel wirken weiter. Ein bestehendes „aus“ (`ancientvoid.shortcutHints = 0`) bleibt aus. Darunter Alt-Anzeige, Sprachvorschläge und „Lernstand zurücksetzen“.
+**Einstellung.** „Kürzel lernen“ ist ab Werk an und steht in einer eigenen Gruppe „Tastatur und Sprache“. Aus heißt: keine Hinweise, alle Kürzel wirken weiter. Ein bestehendes „aus“ (`ancientvoid.shortcutHints = 0`) bleibt aus. Darunter ein Beispiel des Hinweises, „Kürzel an Knöpfen“, Sprachvorschläge und „Lernstand zurücksetzen“.
 
 **Vorschlag für neue Kürzel.** Bestehende bleiben unverändert. Jede Zeile wird vor dem Bau gegen Firefox, Chromium, macOS, Windows, Omarchy und das Terminal geprüft und in [`tastatur-kollisionen.md`](../docs/tastatur-kollisionen.md) eingetragen. Alt+M ist am Entwicklungsrechner vergeben.
 
@@ -110,7 +122,7 @@ Im fokussierten Terminal gehören Alt-Kombinationen der Shell (Alt+B springt dor
 
 **Offen zur Entscheidung**
 
-1. Lernansicht: Empfehlung A und B zusammen. A lehrt nebenbei, B ist zum Nachschlagen.
+1. Lernansicht: Empfehlung A und B zusammen. A ist der kurze Hinweis, B das Blatt zum Nachschlagen.
 2. Kürzelliste oben: bestätigen oder ändern.
 3. Soll ein Klick in der Seitenliste ebenfalls immer ins zuletzt gewählte Fenster gehen? Empfehlung ja, damit beide Listen gleich wirken.
 4. Firefox behält Alt+1–4 für seine Tabs. Empfehlung: so lassen, Stimme und Modal als Ausweg.
@@ -141,8 +153,9 @@ Automationen zeigen Ziel, nächste Ausführung mit Zeitzone, letzte Ergebnisse u
 - [ ] T128.10 Gemeinsamer Aktionskatalog und Test gegen Lücken. Vorhandene Kürzel an alle passenden Knöpfe binden (K10).
 - [ ] T128.11 Lernstand mit „vergessen“, Gerätebezug, Obergrenze und Übernahme der alten Einstellung (K7).
 - [ ] T128.12 Neue Kürzel nach Kollisionsprüfung und Messung im Terminal (K2).
-- [ ] T128.13 Alt-Anzeige und Übungsblatt in `?`, Einstellungsgruppe „Tastatur und Sprache“ (K2, K10).
+- [ ] T128.13 Hinweis als Pop-up von unten, Übungsblatt in `?`, Einstellungsgruppe „Tastatur und Sprache“ samt Zusatzoption „Kürzel an Knöpfen“ (K2, K10).
 - [ ] T128.14 Befehl sprechen und Katalog um Fenster, Layout, Modal und nächste Frage erweitern. ADR-0027 ergänzen (K6).
+- [ ] T128.15 Hintergrundebene mit Würfel und Farbverlauf, zwei Schalter unter Darstellung, helles Thema und Kontrast prüfen (K10).
 
 ## 5. Acceptance Criteria
 
@@ -154,10 +167,11 @@ Automationen zeigen Ziel, nächste Ausführung mit Zeitzone, letzte Ergebnisse u
 - **AC-P128-6:** Wenn die Uhr umgestellt wird, dann entsprechen beide Vorschautermine dem Scheduler, pausierte Aufgaben versprechen keinen Start (← PM128-6). Beweis durch Zeitfixtures für beide Wechsel in Europe/Berlin und automations.spec.ts.
 - **AC-P128-7:** Wenn eine Karte im Modal gewählt wird, dann erscheint die Session im zuletzt gewählten Fenster, auch bei leerem Nachbarfenster oder wenn sie schon anderswo offen ist, und keine Session steht doppelt (← PM128-7). Beweis durch Unit-Tests für jede Tabellenzeile und E2E mit zwei und vier Fenstern samt erhaltenem Entwurfstext.
 - **AC-P128-8:** Wenn eine Aktion saß und dreimal in Folge geklickt wird, dann kommt genau ein Hinweis, auch nach einem Neuladen. Bei „aus“ kommt keiner, ein frisches Profil steht auf „an“, ein altes „aus“ bleibt aus (← PM128-8). Beweis durch Unit-Tests mit gestellter Uhr und E2E mit Neuladen.
-- **AC-P128-9:** Wenn eine der zehn Aktionen aus der Kürzeltabelle einen sichtbaren Knopf hat, dann nennt er sein Kürzel, und am Touchgerät erscheint nie eine Taste (← PM128-8). Beweis durch Katalogtest und E2E mobil und Desktop. Ausgangswert 5 von 72 Knöpfen.
+- **AC-P128-9:** Wenn eine der zehn Aktionen aus der Kürzeltabelle einen sichtbaren Knopf hat, dann nennt der Hinweis nach dem Klick sein Kürzel und ist nach 4 Sekunden weg. Ab Werk steht kein Kürzel dauerhaft an einem Knopf, und am Touchgerät erscheint nie eine Taste (← PM128-8). Beweis durch Katalogtest und E2E mobil und Desktop. Ausgangswert 5 von 72 Knöpfen.
 - **AC-P128-10:** Wenn ein Kürzel im Terminal oder Textfeld gedrückt wird, dann geht keine Eingabe verloren und keine Shell-Taste wird umgedeutet (← PM128-9). Beweis durch E2E mit Terminalfokus und die ergänzte Kollisionstabelle.
 - **AC-P128-11:** Wenn ein Befehl gesprochen wird, dann läuft ein lesender Schritt ohne weitere Taste, ein schreibender erst nach Enter und eine Freigabe nie (← PM128-10). Beweis durch Parser-Tests, E2E mit gestellter Erkennung und K6-Messung.
 - **AC-P128-12:** Wenn eine offene Freigabe in einer anderen Session wartet, dann ist sie mit höchstens zwei Tastendrücken sichtbar und mit höchstens drei beantwortet (← PM128-9). Beweis durch E2E ohne Maus.
+- **AC-P128-13:** Wenn Würfel und Verlauf an sind, dann bleibt Text in hellem und dunklem Thema bei mindestens 4,5 : 1, und jeder Schalter entfernt nur seine Ebene, auch nach Neuladen (← PM128-11). Beweis durch Kontrastmessung über der hellsten Stelle, E2E für beide Schalter und Scrollmessung mit vier Fenstern vorher und nachher.
 
 ## 6. Premortem
 
@@ -171,6 +185,7 @@ Automationen zeigen Ziel, nächste Ausführung mit Zeitzone, letzte Ergebnisse u
 8. **PM128-8** Hinweise nerven und werden abgeschaltet. Obergrenze, Ruhe nach Können, Hinweis passend zum Gerät.
 9. **PM128-9** Neue Kürzel kollidieren mit Browser, Fenstermanager oder Shell. Erst Tabelle und Messung, dann Bindung.
 10. **PM128-10** Ein Verhörer löst eine Aktion aus. Schreibendes nur nach Enter, Freigaben nie per Stimme, Text sichtbar halten.
+11. **PM128-11** Der Hintergrund stört beim Lesen oder kostet Bildrate am Handy. Obergrenze der Deckkraft, eine Ebene ohne Unschärfe und Bewegung, einzeln abschaltbar.
 
 ## 7. Definition of Done
 

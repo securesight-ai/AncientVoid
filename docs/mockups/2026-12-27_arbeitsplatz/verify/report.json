@@ -2,11 +2,11 @@
   "schema": 1,
   "catalog": 1,
   "id": "2026-12-27_arbeitsplatz",
-  "generatedAt": "2026-12-27T23:01:57.892Z",
+  "generatedAt": "2026-12-27T23:16:55.822Z",
   "floorFindings": 0,
   "floorBase": 0,
   "reflexFindings": 0,
-  "finishFindings": 15,
+  "finishFindings": 18,
   "render": {
     "requested": true,
     "ran": true,
@@ -17,7 +17,7 @@
       1180,
       1440
     ],
-    "durationMs": 4447
+    "durationMs": 5743
   },
   "screens": [
     {
@@ -25,14 +25,14 @@
       "path": "screens/start.lo.html",
       "floor": 0,
       "reflex": 0,
-      "finish": 2,
+      "finish": 3,
       "overridden": 0,
       "findings": [
         {
           "rule": "finish.off-grid-spacing",
           "tier": "finish",
           "title": "Abstände abseits der 4-px-Stufen",
-          "message": "22 Abstandswerte abseits des 4-px-Rasters.",
+          "message": "23 Abstandswerte abseits des 4-px-Rasters.",
           "screen": "start/lo/a"
         },
         {
@@ -40,6 +40,13 @@
           "tier": "finish",
           "title": "Viele Eckradien",
           "message": "Mehr als drei Eckradien.",
+          "screen": "start/lo/a"
+        },
+        {
+          "rule": "finish.shadow-heavy",
+          "tier": "finish",
+          "title": "Schatten überall",
+          "message": "Mehr als vier box-shadow.",
           "screen": "start/lo/a"
         }
       ]
@@ -56,7 +63,7 @@
           "rule": "finish.off-grid-spacing",
           "tier": "finish",
           "title": "Abstände abseits der 4-px-Stufen",
-          "message": "21 Abstandswerte abseits des 4-px-Rasters.",
+          "message": "22 Abstandswerte abseits des 4-px-Rasters.",
           "screen": "start/lo/b"
         },
         {
@@ -81,7 +88,7 @@
       "floor": 0,
       "reflex": 0,
       "finish": 2,
-      "overridden": 97,
+      "overridden": 95,
       "findings": [
         {
           "rule": "finish.off-grid-spacing",
@@ -904,8 +911,8 @@
           "rule": "render.overlap",
           "tier": "reflex",
           "title": "Bedienelement überdeckt",
-          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180 px)",
-          "at": "button „Erlauben“ ← span „Strg+Enterzusätzliches Fenster“",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180, 1440 px)",
+          "at": "button „Erlauben“ ← section „SessionsÖffnet in Fenster 2 · “",
           "screen": "sessions/lo/a",
           "overridden": {
             "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
@@ -915,8 +922,8 @@
           "rule": "render.overlap",
           "tier": "reflex",
           "title": "Bedienelement überdeckt",
-          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180 px)",
-          "at": "button „Ablehnen“ ← kbd „Alt+1–4“",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180, 1440 px)",
+          "at": "button „Ablehnen“ ← section „SessionsÖffnet in Fenster 2 · “",
           "screen": "sessions/lo/a",
           "overridden": {
             "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
@@ -1137,28 +1144,6 @@
           "title": "Bedienelement überdeckt",
           "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1440 px)",
           "at": "button „git“ ← span „Auswahl liegt unter Entwürfe.“",
-          "screen": "sessions/lo/a",
-          "overridden": {
-            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
-          }
-        },
-        {
-          "rule": "render.overlap",
-          "tier": "reflex",
-          "title": "Bedienelement überdeckt",
-          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1440 px)",
-          "at": "button „Erlauben“ ← section „SessionsÖffnet in Fenster 2 · “",
-          "screen": "sessions/lo/a",
-          "overridden": {
-            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
-          }
-        },
-        {
-          "rule": "render.overlap",
-          "tier": "reflex",
-          "title": "Bedienelement überdeckt",
-          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1440 px)",
-          "at": "button „Ablehnen“ ← section „SessionsÖffnet in Fenster 2 · “",
           "screen": "sessions/lo/a",
           "overridden": {
             "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
@@ -1396,7 +1381,7 @@
           "rule": "finish.off-grid-spacing",
           "tier": "finish",
           "title": "Abstände abseits der 4-px-Stufen",
-          "message": "22 Abstandswerte abseits des 4-px-Rasters.",
+          "message": "23 Abstandswerte abseits des 4-px-Rasters.",
           "screen": "learn/lo/a"
         },
         {
@@ -1427,7 +1412,7 @@
           "rule": "finish.off-grid-spacing",
           "tier": "finish",
           "title": "Abstände abseits der 4-px-Stufen",
-          "message": "14 Abstandswerte abseits des 4-px-Rasters.",
+          "message": "15 Abstandswerte abseits des 4-px-Rasters.",
           "screen": "learn/lo/b"
         },
         {
@@ -1436,6 +1421,30 @@
           "title": "Viele Eckradien",
           "message": "Mehr als drei Eckradien.",
           "screen": "learn/lo/b"
+        }
+      ]
+    },
+    {
+      "key": "settings/lo/a",
+      "path": "screens/settings.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 2,
+      "overridden": 0,
+      "findings": [
+        {
+          "rule": "finish.off-grid-spacing",
+          "tier": "finish",
+          "title": "Abstände abseits der 4-px-Stufen",
+          "message": "18 Abstandswerte abseits des 4-px-Rasters.",
+          "screen": "settings/lo/a"
+        },
+        {
+          "rule": "finish.radius-variety",
+          "tier": "finish",
+          "title": "Viele Eckradien",
+          "message": "Mehr als drei Eckradien.",
+          "screen": "settings/lo/a"
         }
       ]
     },

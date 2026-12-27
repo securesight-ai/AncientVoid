@@ -22,5 +22,5 @@ Mehr E2E-Worker im Nightly ist nicht gemessen; der Nightly ist der einzige E2E-L
 
 ## Arbeitsplatz P128 (28.12.2026)
 
-Entwürfe und Epic sind überarbeitet: Sessions als Modal, Öffnen im zuletzt gewählten Fenster, Tasten und Sprache lernen
-(`sim/P0015`, `sim/P0016`). Code ist nicht geändert. Als Nächstes je Ansicht A oder B wählen und die neuen Kürzel bestätigen.
+Entwürfe und Epic sind überarbeitet: Sessions als Modal, Öffnen im zuletzt gewählten Fenster, Hintergrund mit Würfel
+und Farbverlauf, Kürzel als kurzes Pop-up (`sim/P0015`, `sim/P0016`). Code ist nicht geändert. Als Nächstes je Ansicht A oder B wählen und die neuen Kürzel bestätigen.
