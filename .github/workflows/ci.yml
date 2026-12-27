@@ -40,11 +40,16 @@ env:
   AV_HOSTED_RUNNER: "1"
 
 jobs:
-  verify:
-    # PR-Gate: schneller Kern. Die volle Suite (inkl. Slow-Tests >10 s)
-    # fährt nightly.yml auf ci/full-suite im Zeitplan oder per Hand.
+  messung:
+    # Nur Messzweig (wird nie gemerged): volle schnelle Suite, TMPDIR auf Platte gegen tmpfs.
+    name: messung-${{ matrix.tmp }}-${{ matrix.lauf }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        tmp: [platte, shm]
+        lauf: [1, 2, 3, 4, 5]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -71,215 +76,17 @@ jobs:
           key: nm-${{ runner.os }}-${{ runner.arch }}-node24-${{ hashFiles('package-lock.json') }}
           restore-keys: |
             nm-${{ runner.os }}-${{ runner.arch }}-node24-
-      - name: "Schneller Kern — apt, Abhängigkeiten, Guards und Tests überlappt"
-        # Wanduhr statt Warteschlange (gemessen PR #129, Lauf 44175855458: 5:14; PR #131:
-        # 3:41). apt 0:20, npm ci 0:40, Guards 1:02, Build 0:03 und die schnellen Kern-Tests
-        # 1:38-2:16 liefen hintereinander. Hier laufen sie überlappt, aber in der einzig
-        # zulässigen Reihenfolge: die Tests starten erst, NACHDEM apt durch ist — sonst
-        # skippen tmux/ffmpeg/pdftotext-Tests still und der Gate wäre heller, nicht ehrlicher.
-        # Gate-INHALT ist unverändert: jeder Guard entscheidet weiterhin einzeln OK oder Fail.
+      - name: Tests messen
         run: |
           set -u
-          mkdir -p test-results
-          ( sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends $APT_TOOLS > /dev/null ) &
-          apt_pid=$!
-          if [ "${{ steps.nm.outputs.cache-hit }}" = "true" ]; then
-            echo "node_modules aus dem Cache — Lockfile exakt, npm ci entfällt"
-          else
-            npm ci
-          fi
+          sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends $APT_TOOLS > /dev/null
+          [ "${{ steps.nm.outputs.cache-hit }}" = "true" ] || npm ci
           npm rebuild esbuild
-          fehler=0
-          # Jeder rote Guard setzt eine Annotation (::error::) — GitHub speichert sie strukturiert am
-          # Check-Run. Sie ist das Fehlerbild für Menschen und für den Reparatur-Agenten eines Dark-Laufs
-          # (ralph-hub ciLog liest sie über die Check-Run-Annotationen-API): eine Zeile je Guard statt
-          # 9.000 Zeilen Test-Output, an deren Ende der Fehler vorher nicht stand.
-          for gate in check:workspace-links typecheck lint check:commits check:arch check:arch-ratchet check:feature-cycles check:max-lines check:di check:shared-allowlist check:core-migration check:architektur check:architektur-note1 check:knip check:names check:adapter-matrix check:context check:epics check:ids check:skills check:i18n check:secrets; do
-            echo "::group::$gate"
-            npm run -s "$gate" || { fehler=1; echo "::error::$gate ist rot — Ausgabe in der Gruppe $gate"; }
-            echo "::endgroup::"
-          done
-          wait "$apt_pid" || { fehler=1; echo "::error::apt: System-Werkzeuge (tmux, ffmpeg, pdftotext, tesseract) nicht installierbar"; }
-          # Abgespeckt bei normalen PRs nach main (Eigentümer, 21.12.2026): nur die Tests, die von geänderten Dateien
-          # erreichbar sind (`vitest --changed`; Änderung an package.json/Lockfile/Vitest-Config löst die ganze Suite aus).
-          # Alle Guards, Typecheck, Lint und Build laufen weiter. Die volle schnelle Suite läuft auf release/** und im
-          # `nightly`; ein PR, der sie braucht, trägt das Label `ci-voll`.
-          scope=""
-          if [ "${{ github.event_name }}" = pull_request ] && [ "${{ github.base_ref }}" = main ] \
-             && [ "${{ contains(github.event.pull_request.labels.*.name, 'ci-voll') }}" != true ]; then
-            scope="--changed origin/main --passWithNoTests"
-            echo "Testumfang: nur geänderte Bereiche ($scope)"
-          else
-            echo "Testumfang: volle schnelle Suite"
-          fi
-          npm run test:fast -- $scope --reporter=junit --reporter=default --outputFile=test-results/vitest-junit.xml > test-results/fast-tests.log 2>&1 &
-          tests=$!
-          echo "::group::pwa-build"
-          npm -w @ancientvoid/pwa run build || { fehler=1; echo "::error::pwa-build ist rot"; }
-          echo "::endgroup::"
-          echo "::group::check:media"
-          npm run -s check:media || { fehler=1; echo "::error::check:media ist rot"; }
-          echo "::endgroup::"
-          # AC-P1-6: Secret-Scan bleibt wiederholtes Gate (Guard-Liste oben). EPIC-P62 T62.2
-          # (AC-P62-5): Medien-Leak-Guard hier zusätzlich mit OCR über neue/geänderte
-          # Guide-/Site-Screenshots — dafür ist tesseract inzwischen installiert.
-          echo "::group::check:media --ocr"
-          npm run -s check:media -- --ocr || { fehler=1; echo "::error::check:media --ocr ist rot"; }
-          echo "::endgroup::"
-          wait "$tests" || { fehler=1; echo "::error::test:fast ist rot — fehlgeschlagene Dateien unten in der Zusammenfassung"; }
-          echo "::group::schnelle Kern-Tests (Slow-Liste: scripts/slow-tests.json)"
-          # Das vollständige Protokoll steht im Schritt; der Log-Schwanz bleibt kurz, damit die
-          # Guard-Annotationen darin nicht untergehen (gh run view --log-failed liefert den ganzen Schritt).
-          if grep -q -E "Test Files .*failed" test-results/fast-tests.log; then tail -n 400 test-results/fast-tests.log; else tail -n 15 test-results/fast-tests.log; fi
-          echo "::endgroup::"
-          [ "$fehler" -eq 0 ]
-      - name: Messwerte (nur Messzweig)
-        if: always()
-        run: |
-          echo "::notice::nproc=$(nproc) $(sed 's/\x1b\[[0-9;]*m//g' test-results/fast-tests.log | grep -E '^ *(Duration|Test Files|Tests) ' | tr -s ' \n' ' ')"
-      - if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: vitest-junit
-          path: test-results/vitest-junit.xml
-          retention-days: 14
-          if-no-files-found: warn
-
-  # EPIC-P94 T94.8 (ADR-0134): Pfad-Erkennung auf dem Merge-Ref. Kein `paths:`-Filter
-  # auf Workflow-Ebene — der würde auch `verify` ausfiltern; `verify` fährt weiter auf
-  # jedem PR. Auf `pull_request` ist HEAD der Merge-Commit refs/pull/<n>/merge, also
-  # genau der Stand, den die Shards prüfen sollen.
-  e2e-scope:
-    # ADR-0169: E2E auf PRs nur noch für release/** (Ruleset release-gate verlangt `e2e-pr`). Für PRs nach
-    # main und integration/** fallen alle drei E2E-Jobs auf SKIPPED — das erfüllt den Required Check in main-gate.
-    if: github.event_name == 'push' || startsWith(github.base_ref, 'release/')
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      changed: ${{ steps.diff.outputs.changed }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - id: diff
-        # Vom Merge-Basis-Commit bis HEAD, ohne Umbenennungs-Erkennung: ein Pfad, der aus
-        # einem der drei Bereiche herausgezogen wird, zählt als Treffer.
-        # apps/hub/src/: jeder Backend-Umzug (EPIC-P106 AC-P106-6) muss die
-        # E2E-Specs seines Features grün zeigen — ohne diese Pfade liefen sie bei Umzügen nie.
-        # docs/funktionsinventar.md liest die Spec funktionsinventar.spec.ts: ein reiner Doku-PR
-        # bricht sie sonst, ohne dass sie läuft (BUG-0343, #687).
-        run: |
-          base="${{ github.event.pull_request.base.sha }}"
-          changed=false
-          # Push auf einen Release-Zweig: kein Basis-Commit, die volle e2e-Suite läuft immer.
-          if [ "${{ github.event_name }}" = push ]; then
-            changed=true
-          elif git diff --name-only --no-renames "$(git merge-base "$base" HEAD)" HEAD \
-              | grep -Eq '^(apps/pwa/src/|apps/hub/src/|e2e/|packages/contracts/src/|docs/funktionsinventar\.md$)'; then
-            changed=true
-          fi
-          echo "changed=$changed" >> "$GITHUB_OUTPUT"
-
-  # Gleiche Schritte wie `e2e-shards` in nightly.yml — nur der Stand ist der Merge-Ref
-  # statt ci/full-suite. `continue-on-error` bleibt bei den Shards: jeder Shard läuft aus
-  # und liefert seinen Bericht, entschieden wird im Aggregat `e2e-pr`. Der Aggregat-Check ist
-  # Required seit dem Messlauf (ADR-0134, Bericht docs/messlauf/2026-12-14-e2e-pr-gate.md);
-  # ohne Treffer im `e2e-scope` meldet er SKIPPED, und das gilt als erfüllt.
-  # Rot bleibt sichtbar: als Annotation (::error) am Check, in der Job-Übersicht und im Artefakt.
-  e2e-pr-shards:
-    needs: e2e-scope
-    if: needs.e2e-scope.outputs.changed == 'true'
-    continue-on-error: true
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: [1, 2, 3, 4]
-    runs-on: ubuntu-latest
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 24
-          cache: npm
-      - name: System-Werkzeuge
-        run: |
-          install_system_tools() {
-            sudo apt-get update -qq && sudo apt-get install -y -qq $APT_TOOLS > /dev/null
-          }
-          if ! install_system_tools; then
-            echo "APT-Installation fehlgeschlagen, einmaliger Neuversuch."
-            sleep 10
-            install_system_tools
-          fi
-      - run: npm ci
-      - run: npm rebuild esbuild
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.cache/ms-playwright
-          key: pw-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-      - run: npx playwright install --with-deps chromium
-      - name: E2E und Bericht
-        run: |
-          e2e=0
-          rep=0
-          npm run test:e2e -- --shard=${{ matrix.shard }}/4 || e2e=$?
-          node scripts/ci-e2e-report.mjs || rep=$?
-          [ "$e2e" = "0" ] && [ "$rep" = "0" ]
-      - if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: e2e-pr-report-shard-${{ matrix.shard }}
-          path: |
-            playwright-report/
-            test-results/
-            ci-artifacts/
-          retention-days: 14
-          if-no-files-found: warn
-
-  # Dieser eine Check-Name ist der spätere Required Check. Rot bei rotem UND fehlendem
-  # Shard-Bericht (Regeln aus ci-e2e-aggregate.mjs). `always()`, weil die Shards
-  # continue-on-error haben — die Entscheidung muss auch bei Rot fallen und sichtbar
-  # bleiben. Die Concurrency-Gruppe oben bricht den laufenden Job bei einem neuen Push
-  # ab (cancel-in-progress, gewollt): es zählt immer nur der Stand des letzten Push.
-  # Ohne continue-on-error meldet der Check Rot selbst. main-gate führt ihn weiter als Required; auf PRs
-  # nach main ist er SKIPPED und damit erfüllt (ADR-0169), release-gate verlangt ihn mit Ergebnis.
-  e2e-pr:
-    needs: [e2e-scope, e2e-pr-shards]
-    if: always() && needs.e2e-scope.outputs.changed == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: e2e-pr-report-shard-*
-          path: shards
-          merge-multiple: false
-      - name: Aggregation (rot = fehlender Shard-Bericht, null Tests oder Failures)
-        id: agg
-        run: |
-          mkdir -p ci-artifacts
-          EXPECTED_SHARDS=4 node scripts/ci-e2e-aggregate.mjs shards > ci-artifacts/e2e-aggregation.log 2>&1
-          code=$?
-          cat ci-artifacts/e2e-aggregation.log
-          exit $code
-      # Rot steht seit 14.12.2026 direkt am Check (Required). Die Annotation bleibt für die
-      # Job-Übersicht und die Zahl der fehlenden Shard-Berichte; ohne weitere Rechte.
-      - name: Annotation und Job-Übersicht
-        if: always()
-        run: |
-          berichte=$(find shards -name e2e-junit.xml 2>/dev/null | wc -l)
-          if [ -f ci-artifacts/e2e-aggregation.log ]; then cat ci-artifacts/e2e-aggregation.log >> "$GITHUB_STEP_SUMMARY"; fi
-          if [ "${{ steps.agg.outcome }}" = "success" ]; then
-            printf '\n## e2e-pr: grün (%s/4 Shard-Berichte)\n' "$berichte" >> "$GITHUB_STEP_SUMMARY"
-          else
-            fehlen=$((4 - berichte)); [ "$fehlen" -lt 0 ] && fehlen=0
-            printf '\n## e2e-pr: ROT (%s/4 Shard-Berichte, %s fehlen)\n' "$berichte" "$fehlen" >> "$GITHUB_STEP_SUMMARY"
-            echo "::error::e2e-pr rot — ${berichte}/4 Shard-Berichte vorhanden, ${fehlen} fehlen; Details im Schritt „Aggregation“ und in den Artefakten e2e-pr-report-shard-*"
-          fi
+          if [ "${{ matrix.tmp }}" = shm ]; then mkdir -p /dev/shm/av-test; export TMPDIR=/dev/shm/av-test; fi
+          df -h /tmp /dev/shm | tail -2
+          start=$(date +%s%N)
+          rc=0; npm run test:fast -- > fast.log 2>&1 || rc=$?
+          ms=$(( ($(date +%s%N) - start) / 1000000 ))
+          summe=$(sed 's/\x1b\[[0-9;]*m//g' fast.log | grep -E '^ *(Duration|Test Files|Tests) ' | tr -s ' \n' ' ')
+          echo "::notice::wall_ms=$ms rc=$rc nproc=$(nproc) $summe"
+          sed 's/\x1b\[[0-9;]*m//g' fast.log | grep -E '^ FAIL ' | sort -u | head -8 | while read -r z; do echo "::notice::$z"; done
