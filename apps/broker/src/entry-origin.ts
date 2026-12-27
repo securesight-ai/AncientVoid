@@ -5,15 +5,23 @@ import { lookup } from "node:dns/promises";
 import { connect, isIP } from "node:net";
 import { join } from "node:path";
 
-export interface EntryOrigin {
+export interface EntryPair {
   origin: string;
   hubOrigin: string;
-  /** Something accepts a TCP connection at the origin; the certificates are not examined. */
-  ready: boolean;
 }
 
-/** null: the entry origin is not set up. */
-export async function readEntryOrigin(dir: string): Promise<{ origin: string; hubOrigin: string } | { problem: string } | null> {
+export interface EntryOrigin extends EntryPair {
+  /** Something accepts a TCP connection at the origin; the certificates are not examined. */
+  ready: boolean;
+  /** Further ways to the same machine (a second private network), each with its own hub address. */
+  also?: (EntryPair & { ready: boolean })[];
+}
+
+/**
+ * null: the entry origin is not set up. Both lines may name several origins, comma-separated and
+ * paired by position: the first entry origin belongs to the first hub origin, and so on.
+ */
+export async function readEntryOrigin(dir: string): Promise<(EntryPair & { also?: EntryPair[] }) | { problem: string } | null> {
   let text: string;
   try {
     text = await readFile(join(dir, "entry.conf"), "utf8");
@@ -22,10 +30,20 @@ export async function readEntryOrigin(dir: string): Promise<{ origin: string; hu
     return { problem: "entry.conf nicht lesbar" };
   }
   const values = new Map(text.split(/\r?\n/).filter((line) => line.includes("=")).map((line) => [line.slice(0, line.indexOf("=")), line.slice(line.indexOf("=") + 1).trim()]));
-  const entry = httpsOrigin(values.get("AV_ENTRY_ORIGIN"));
-  const hub = httpsOrigin(values.get("AV_HUB_ORIGIN"));
-  if (entry === null || hub === null) return { problem: "entry.conf: AV_ENTRY_ORIGIN und AV_HUB_ORIGIN müssen HTTPS-Originen ohne Pfad sein" };
-  return entry === hub ? { problem: "entry.conf: die Eingabe-Origin muss eine eigene Origin sein" } : { origin: entry, hubOrigin: hub };
+  const pairs = entryPairs(values.get("AV_ENTRY_ORIGIN"), values.get("AV_HUB_ORIGIN"));
+  if (typeof pairs === "string") return { problem: `entry.conf: ${pairs}` };
+  const [first, ...also] = pairs;
+  return also.length === 0 ? first! : { ...first!, also };
+}
+
+/** The pairs behind the two comma-separated values, or what is wrong with them. */
+export function entryPairs(entries: string | undefined, hubs: string | undefined): EntryPair[] | string {
+  const wrong = "AV_ENTRY_ORIGIN und AV_HUB_ORIGIN müssen HTTPS-Originen ohne Pfad sein, gleich viele";
+  const entry = (entries ?? "").split(",");
+  const hub = (hubs ?? "").split(",");
+  if (entry.length !== hub.length || ![...entry, ...hub].every((value) => httpsOrigin(value) !== null)) return wrong;
+  if (entry.some((value) => hub.includes(value))) return "die Eingabe-Origin muss eine eigene Origin sein";
+  return entry.map((origin, i) => ({ origin, hubOrigin: hub[i]! }));
 }
 
 function httpsOrigin(value: string | undefined): string | null {
@@ -73,5 +91,7 @@ function accepts(port: number, host: string, timeoutMs: number): Promise<boolean
 export async function entryState(dir: string): Promise<EntryOrigin | { problem: string } | null> {
   const read = await readEntryOrigin(dir);
   if (read === null || "problem" in read) return read;
-  return { ...read, ready: await entryReachable(read.origin) };
+  const check = async (pair: EntryPair) => ({ origin: pair.origin, hubOrigin: pair.hubOrigin, ready: await entryReachable(pair.origin) });
+  const { also, ...first } = read;
+  return { ...(await check(first)), ...(also ? { also: await Promise.all(also.map(check)) } : {}) };
 }
