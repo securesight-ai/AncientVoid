@@ -5,7 +5,7 @@
 Stand 2026-12-27 (Review: `setup.sh` und das Tailscale-Skript sind unverändert, `hubctl` hat `zugang`
 dazubekommen und `activity` nutzt den Session-Zugang — die hier gezeigten Befehle bleiben. An `app/` ändert
 den Erststart das Bedienprofil: die Anmeldung zeigt eine Auswahl, ein neues Gerät startet mit
-„Chat“; in Schritt 6 ergänzt. `tutorial-schritte.test.ts` und `erststart.spec.ts` laufen grün; am Gerät
+„Chat & Recherche“; in Schritt 6 ergänzt. `tutorial-schritte.test.ts` und `erststart.spec.ts` laufen grün; am Gerät
 nicht nachgesehen.) Stand 2026-12-24 (Review der beobachteten Bereiche: `setup.sh` und das Tailscale-Skript sind seit dem
 22.12. unverändert, `hubctl` hat keinen inhaltlichen Commit dazubekommen. An `app/` lagen seit dem
 22.12. die Apps aus EPIC-P115 (eigener Bereich „Apps“ in Einstellungen und Seitenmenü, eigenes Fenster
@@ -149,7 +149,7 @@ Bringe das Token auf einem selbst gewählten sicheren Weg aufs Handy
 (Browserverlauf). Warum es hier kein Scannen/Koppeln per Code gibt:
 [ADR-0073](adr/0073-handy-kopplung.md).
 
-Bei der Anmeldung wählst du auch das **Bedienprofil**. Ein neues Gerät startet mit „Chat“: In der
+Bei der Anmeldung wählst du auch das **Bedienprofil**. Ein neues Gerät startet mit „Chat & Recherche“: In der
 Sitzung steht der Chat vorn, weitere Werkzeuge liegen unter **Mehr**. Du kannst das Profil jederzeit in
 den Einstellungen ändern.
 
