@@ -170,20 +170,7 @@ export class SessionWorkplace {
       ? `In diesem Projekt schreibt bereits eine andere AncientVoid-Session (${lease.ownerSessionId.slice(0, 8)}).`
       : null;
   }
-  async workplacePreview(project: string): Promise<{
-    checkoutId: string;
-    isGit: boolean;
-    worktreePossible: boolean;
-    branch: string | null;
-    head: string | null;
-    dirty: string[];
-    dirtyTruncated: boolean;
-    heldBy: string | null;
-    /** ADR-0081: alle Sessions, die hier schon schreiben (Primär-Lease + Mit-Nutzer). */
-    holders: string[];
-    mainBranch: string | null;
-    originMainAvailable: boolean;
-  }> {
+  async workplacePreview(project: string): Promise<{ checkoutId: string; isGit: boolean; worktreePossible: boolean; branch: string | null; head: string | null; dirty: string[]; dirtyTruncated: boolean; heldBy: string | null; /** ADR-0081: alle Sessions, die hier schon schreiben (Primär-Lease + Mit-Nutzer). */ holders: string[]; mainBranch: string | null; originMainAvailable: boolean }> {
     // BUG-0171: der Zielordner darf erst beim Start entstehen. Die Vorschau ist
     // read-only und startet nichts — also sagt sie ehrlich, was passieren würde,
     // statt einen ENOENT als „Projekt nicht lesbar" durchzureichen.
