@@ -12,6 +12,7 @@ import { HubDatabase } from "../../../src/composition/db.ts";
 
 describe("session titles for the overview", () => {
   it("takes the first line that says something", () => {
+    expect(sessionTitle("Hallo!\n\n- Prüfe den Sitzungsfilter")).toBe("Prüfe den Sitzungsfilter");
     expect(sessionTitle("Workflow: release\n\nBaue das Login")).toBe("Baue das Login");
     expect(sessionTitle("/neon\n\nMach es bunt\nmehr Text")).toBe("Mach es bunt");
     expect(sessionTitle("Ziel: Tetris für Mobile\nScope: x")).toBe("Tetris für Mobile");

@@ -2,7 +2,7 @@
 
 **Ziel:** Find code, open with line anchors, see language diagnostics without leaving the hub.
 **Dauer:** ≤ 180 s · **Sprache:** EN · **Seed-Szenen:** Quick search, code view with anchor, diagnostics marker
-**Playlist:** AncientVoid Features · **Endcard:** github.com/SiLenTTz/AncientVoid · Guide: docs/guide/README.md
+**Playlist:** AncientVoid Features · **Endcard:** github.com/securesight-ai/AncientVoid · Guide: docs/guide/README.md
 **Status:** Skript fertig — Aufnahme/Publish sind Nutzeraufgaben (docs/demo-media.md, Video-Export-Checkliste).
 
 ## Shot-Liste

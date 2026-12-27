@@ -73,6 +73,19 @@ test.describe("Modus und Modell", () => {
     await expect(app.getByLabel("Modus")).toHaveValue("manual");
   });
 
+  /** BUG-0484: Der Hub nimmt nach dem Kill keinen Prozess an — der nächste Zug startet neu und muss den Modus der Session tragen. */
+  test("der Modus der Session gilt auch für den ersten Zug nach einem Hub-Neustart (BUG-0484)", async ({ hub }) => {
+    const id = await hub.createSession({ adapter: "claude", prompt: "Hallo", args: { permissionMode: "plan" } });
+    await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant"), "erste Antwort");
+    const before = (await inits(hub, id)).length;
+
+    await hub.restart();
+    await hub.until(async () => (await hub.events(id)).some((e) => e.payload.kind === "session.recovered"), "recovered");
+    await hub.api(`/api/sessions/${id}/steer`, { body: { kind: "prompt", text: "PRUEFE_EINSTELLUNGEN" } });
+    await hub.until(async () => (await inits(hub, id)).length > before, "neuer Prozess nach dem Neustart");
+    expect((await inits(hub, id))[before]).toMatchObject({ permissionMode: "plan" });
+  });
+
   test("Adapter ohne wählbaren Modus zeigen keine Auswahl", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "dummy" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
@@ -222,4 +235,22 @@ test("Evo zeigt Phase und Balken, den Grund eines Scheiterns und Bereitschaft na
   // Die Phase bleibt auch nach „Bereit“ stehen: der Probelauf ist es, der „Bereit“ bedeutet.
   await expect(start.getByText("Probelauf")).toBeVisible();
   await expect(start.getByText(model + " · Bereit")).toBeVisible();
+});
+
+test("Modell nach Aufgabe aus dem Katalog wählen, ohne den Standard zu überschreiben", async ({ app, hub }) => {
+  const ids = ["standard", "local/deepseek-r1", "local/qwen3.8-flash", "local/muse-glimmer"];
+  await app.route("**/api/adapters/claude/models", route => route.fulfill({ json: {
+    models: ids.map(id => ({ id })), defaultModel: "standard",
+  } }));
+  await app.goto(hub.origin + "/#/neu");
+  await app.getByRole("combobox", { name: "Adapter", exact: true }).selectOption("claude");
+  const select = app.getByRole("combobox", { name: "Modell", exact: true });
+  await expect(select).toHaveValue("standard");
+  await app.getByText("Nach Aufgabe wählen", { exact: true }).click();
+  for (const [index, role] of ["Planung", "Coding", "Steuerung"].entries()) {
+    await app.getByRole("button", { name: role + " · " + ids[index + 1] }).click();
+    await expect(select).toHaveValue(ids[index + 1]!);
+  }
+  await select.selectOption("standard");
+  await expect(select).toHaveValue("standard");
 });

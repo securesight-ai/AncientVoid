@@ -2,7 +2,7 @@
 
 **Ziel:** A team of agents as cards: DAG plan, model choice, gates and deliveries.
 **Dauer:** ≤ 180 s · **Sprache:** EN · **Seed-Szenen:** Seeded team page, worker cards, gate question
-**Playlist:** AncientVoid Features · **Endcard:** github.com/SiLenTTz/AncientVoid · Guide: docs/guide/README.md
+**Playlist:** AncientVoid Features · **Endcard:** github.com/securesight-ai/AncientVoid · Guide: docs/guide/README.md
 **Status:** Skript fertig — Aufnahme/Publish sind Nutzeraufgaben (docs/demo-media.md, Video-Export-Checkliste).
 
 ## Shot-Liste

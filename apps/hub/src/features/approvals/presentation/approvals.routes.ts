@@ -24,6 +24,7 @@ export interface ApprovalsRouteDeps {
       action: string,
       status: "approved" | "rejected",
       decidedByLabel: string,
+      withoutPasskey?: boolean,
     ): Promise<void>;
     applyApproved(approvalId: string, decidedByLabel?: string): Promise<unknown>;
     applyApprovedBudgetTopUp(approvalId: string, decidedByLabel?: string): Promise<unknown>;
@@ -31,6 +32,8 @@ export interface ApprovalsRouteDeps {
   callerLabel: (req: FastifyRequest) => string | null;
   webauthnRoutes: {
     relyingParty(req: FastifyRequest): { rpId: string; origin: string } | null;
+    /** BUG-0483: hat das Gerät auf der Adresse der Anfrage einen Passkey? */
+    registered(deviceLabel: string, rp: { rpId: string; origin: string }): boolean;
     assertOptions(
       deviceLabel: string,
       rp: { rpId: string; origin: string },
@@ -136,14 +139,24 @@ export function registerApprovalsRoutes(app: FastifyInstance, ctx: ApprovalsRout
       if (held) return sendHold(reply, held);
       if (!sessions.answerToolQuestion(id, answers)) return reply.code(422).send({ ok: false, detail: "Rückfrage ist nicht mehr offen." });
     }
-    const result = approvals.decide(id, parsed.data.decision, rawToken, identity.label, parsed.data.reason);
+    // BUG-0483 (ADR-0007 Nachtrag): Ohne registrierten Passkey wäre eine destruktive Freigabe weder zu
+    // erledigen noch abzulehnen. Der ausdrückliche Weg bleibt deshalb offen, solange für dieses Gerät auf
+    // dieser Adresse kein Passkey existiert — hat es einen, bleibt die Freigabe biometrisch.
+    const withoutPasskey = parsed.data.withoutPasskey === true;
+    if (withoutPasskey) {
+      const rp = webauthnRoutes?.relyingParty(req) ?? null;
+      if (webauthnRoutes && rp && webauthnRoutes.registered(identity.label, rp)) {
+        return reply.code(422).send({ ok: false, code: "passkey_registered", detail: "Für dieses Gerät ist ein Passkey registriert: Die Freigabe braucht ihn.", request: pendingRequest });
+      }
+    }
+    const result = approvals.decide(id, parsed.data.decision, rawToken, identity.label, parsed.data.reason, { withoutPasskey });
     if (!result.ok) return reply.code(422).send(result);
     // T2.8: every genuine decision (approved OR rejected) is recorded
     // onto the session's own tail, not just the separate approvals table
     // — a reviewer reading one session's history must see that an action
     // was requested and denied, not just its silent absence.
     await sessions
-      .recordApprovalDecision(result.request!.sessionId, result.request!.id, result.request!.action, result.request!.status as "approved" | "rejected", identity.label)
+      .recordApprovalDecision(result.request!.sessionId, result.request!.id, result.request!.action, result.request!.status as "approved" | "rejected", identity.label, withoutPasskey)
       .catch((err) => {
         req.log.error({ err }, "recordApprovalDecision failed after a real decision");
       });

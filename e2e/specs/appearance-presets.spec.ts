@@ -63,7 +63,7 @@ test.describe("P43.5 K2 Messlauf", () => {
     await app.goto(`${hub.origin}/#/sessions/${id}`);
     await expect(app.locator(".tail-scroll")).toBeVisible();
     await sessionTab(app, "Verlauf");
-    await app.getByRole("button", { name: "Debuggen", exact: true }).click();
+    await expect(app.getByTestId("hide-large-results")).toHaveAttribute("aria-pressed", "false");
     await app.evaluate(() => {
       const times: Record<string, number> = {};
       (window as unknown as { k2Rendered: Record<string, number> }).k2Rendered = times;

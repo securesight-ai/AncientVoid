@@ -104,6 +104,20 @@
   margin-top: 8px;
 }
 
+/* BUG-0483: Was die Karte über den Passkey dieses Geräts sagt, wenn keiner registriert ist — und der Weg dorthin. */
+.approval-passkey {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.approval-passkey-hint {
+  margin: 0;
+  margin-top: 8px;
+  color: var(--fg-dim);
+  font-size: var(--text-md);
+}
+
 /* T7.2: a provider's tool request and questions */
 .tool-input {
   font-family: var(--font-mono);

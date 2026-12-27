@@ -49,7 +49,7 @@ sichtbares Schild mit Grund ([beta-kennzeichnung.spec.ts](../e2e/specs/beta-kenn
 soll mit gesichertem Ergebnis rechnen. Betroffen: G51 und G67 (Swarm — in der Messreihe vom 23.12.2026
 war dasselbe Modell allein zuverlässiger und sparsamer,
 [EPIC-P117](../epics/EPIC-P117-multi-modell-sessions.md) T117.17), S49 (Einmalwahl), S89 und S90
-(EPIC-P117: Menschenabnahme offen, BUG-0445 und BUG-0446).
+(EPIC-P117: Menschenabnahme offen, BUG-0486 und BUG-0446).
 
 **Regeln.** Ein Umbau ändert Weg, Zeile und Spec-Eintrag im selben Commit. Eine Zeile entfällt
 nur mit dokumentierter Nutzerentscheidung (Datum, Wortlaut in der Zeile). Obergrenze für
@@ -112,7 +112,7 @@ Werkzeugseiten füllen die Detailspalte.
 | G42 | Push einschalten und testen | Einstellungen → Benachrichtigungen | — | spec:push.spec.ts |
 | G43 | Akzentfarbe wählen (mit Ähnlichkeitswarnung) | Einstellungen → Darstellung | T43.1 | spec:accent-color.spec.ts |
 | G44 | Schrift und Schriftgröße wählen | Einstellungen → Schrift | T43.1 | spec:appearance-font.spec.ts |
-| G45 | Neue Session: Projekt (Git-Worktrees als Varianten unter ihrem Haupt-Checkout, mit Branch und Kennzeichnung), Pfad, Adapter, Modell, Loop, Arbeitsort | Neue Session | — | spec:session.spec.ts, projektauswahl-worktrees.spec.ts |
+| G45 | Neue Session: Projekt (Git-Worktrees als Varianten unter ihrem Haupt-Checkout, mit Branch und Kennzeichnung), Pfad, Adapter, Modell (bei passendem Katalog auch nach Aufgabe), Loop, Arbeitsort | Neue Session | — | spec:session.spec.ts, projektauswahl-worktrees.spec.ts |
 | G46 | Eigene Modelle | Neue Session → Modell | — | spec:custom-models.spec.ts |
 | G47 | Loops starten | Neue Session → Loop | — | spec:loops.spec.ts |
 | G48 | Factory-Lauf | Neue Session → Loop „Factory“ | — | spec:factory.spec.ts |
@@ -173,7 +173,7 @@ Zusätzliche Chat-Regressionen (angehefteter Auftrag, große Denktexte und Werkz
 | ID | Funktion | Weg heute | Ziel | Nachweis |
 |---|---|---|---|---|
 | S01 | Chat mit angepinntem letztem Auftrag (Klick springt zur Nachricht), aufklappbaren Denktexten und Werkzeugschritten | Reiter „Chat“ | T43.4 / K2, K7, K10 | inventar |
-| S02 | Verlauf mit Filter Überwachen/Debuggen | Chat → „Alles“ → „Debuggen“ (am PC zusätzlich „Steuerung einblenden“) | T43.4 | inventar |
+| S02 | Verlauf mit Größenfilter | Chat → „Verlauf“ → „Große Ausgaben ausblenden“ (am PC zusätzlich „Steuerung einblenden“) | T43.4 | inventar |
 | S03 | Bericht | „Mehr“ → „Bericht“; auch unter dem Diff in „Änderungen“ | T43.5 | inventar |
 | S04 | Diff | Reiter „Änderungen“ (immer sichtbar, mit Zahl der Dateien); ohne Änderungen Satz und „Zum Chat“ — Nutzerentscheid 19.12.2026 (EPIC-P119 T119.1) | T43.5, P119 T119.1 | inventar |
 | S05 | Repo-Graph | „Mehr“ → „Graph“ | T43.4 | inventar |
@@ -252,7 +252,7 @@ Zusätzliche Chat-Regressionen (angehefteter Auftrag, große Denktexte und Werkz
 | S81 | Welche Spracheingabe ein Gerät benutzt, ist pro Gerät wählbar — Automatisch, Lokal (Hub) oder Browser (meist Cloud) — mit ehrlicher Quellenangabe, und „Lokal“ fällt nie still in die Cloud zurück | Mikro-Knopf gedrückt halten (Menü) oder Einstellungen → Spracheingabe | ADR-0095 (mit Nachtrag) | spec:stt-modus.spec.ts |
 | S82 | Screenshot/Bilddatei als Anhang mit Vorschaubild; Agenten-Bildlese zeigt Vorschau über die Visualizer-Registry (alle Familien mit feingranularen tool_use-Ereignissen); externer Chat-Link öffnet den Standardbrowser bzw. die Ablage-Rückmeldung, eigener Hub-Link bleibt in-app | Eingabefeld: Einfügen/Ablegen; Chat-Vorschau; Link `#/anhang/<id>`; Klick-Policy | EPIC-P85 / BUG-0290 | spec:anhang-bilder.spec.ts, link-policy.spec.ts |
 | S83 | Der erste Gedanke einer Sitzung bleibt: der unveränderliche Ursprung steht in Kopf und Karte; der änderbare Fokus (Umbenennung, thematisch abweichende Übergabe, Modell-Bitte) übersteuert den Titel, und eine angenommene Übergabe trägt das ↪-Badge, ohne den Titel zu beschlagnahmen | Sitzungskopf/Karte: Ursprungszeile, Fokus als Titel, ↪-Badge; „⋯“ → „Umbenennen“ | EPIC-P90 / ADR-0127 | spec:session-naming.spec.ts |
-| S84 | Kopf kürzt sich selbst: Titel und Ursprungszeile sind je eine Zeile mit Auslassung — der Kopf fraß sonst die Bildfläche (am Handy gemessen ~160 px Höhe allein für den Ursprung). Antippen klappt beide Zeilen aus und wieder zu | Sitzungskopf: Titel oder Ursprungszeile antippen | Nutzerwunsch 28.11.2026 | spec:session-naming.spec.ts |
+| S84 | Startprompt im Titeldialog aufklappbar. Kopf kürzt sich selbst: Titel und Ursprungszeile sind je eine Zeile mit Auslassung — der Kopf fraß sonst die Bildfläche (am Handy gemessen ~160 px Höhe allein für den Ursprung). Antippen klappt beide Zeilen aus und wieder zu | Sitzungskopf: Titel oder Ursprungszeile antippen | Nutzerwunsch 28.11.2026 | spec:session-naming.spec.ts |
 | S85 | Eingabe mit einem Tipp leeren, statt den Text von Hand zu löschen; die Taste taucht erst mit Inhalt auf | Composer → „×“ (zwischen Ablage und Maximieren) | Nutzerwunsch 28.11.2026 | spec:qol.spec.ts |
 | S86 | Was ein Agent im Zug neu erzeugt (kein Programmtext), steht als Karte unter der Antwort — Tipp öffnet den Betrachter, Knopf lädt herunter; was er ausdrücklich nennt, wird als Snapshot gesichert und überlebt den Arbeitsordner | Chat: Karte unter der Antwort → Öffnen/Herunterladen/Sichern; Link auf relatives Ziel der eigenen Session | EPIC-P92 / ADR-0130 | spec:ergebnisse-im-chat.spec.ts |
 | S87 | Anhänge und Arbeitsordner-Dateien teilen sich einen Betrachter — dieselben Formate, mit Download; ein hochgeladenes PDF oder Dokument öffnet ihn mit Download-Knopf | Chat-Chip oder Ergebnis-Karte → Betrachter → „herunterladen“ | EPIC-P92 / ADR-0058 | spec:anhang-betrachter.spec.ts |

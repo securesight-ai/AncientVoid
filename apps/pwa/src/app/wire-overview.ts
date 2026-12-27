@@ -7,6 +7,7 @@ import { createOverviewFeature, type OverviewFeature } from "../features/overvie
 import { createOverviewHttpClient } from "../features/overview/infrastructure/api.ts";
 import type { OverviewShell } from "../features/overview/application/ports.ts";
 import type { OverviewFrame } from "../features/overview/application/frame.ts";
+import { subscribeSeen } from "../features/session/infrastructure/seen.ts";
 import { initSeen, isUnseen, seenKey } from "../features/overview/infrastructure/seen.ts";
 import {
   armFirstRun,
@@ -57,7 +58,7 @@ export function wireOverviewFeature(opts: WireOverviewOpts): OverviewFeature {
     shell: {
       registerField: (id, field) => registerField(id, field),
       registerShortcut: opts.registerShortcut,
-      seen: { key: seenKey, init: initSeen, isUnseen },
+      seen: { key: seenKey, init: initSeen, isUnseen, subscribe: subscribeSeen },
       sessionPlan: (session) => {
         const tail = loadTail(remoteHost(session.hostId) ?? "local", session.id);
         if (!tail || (tail.events.at(-1)?.seq ?? 0) < session.lastSeq) return null;

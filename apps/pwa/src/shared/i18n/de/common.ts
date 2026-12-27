@@ -159,6 +159,10 @@ export const de = {
   "dock.statistics": "Statistik",
   "dock.statisticsTitle": "Statistik: Session-, Zug- und Tool-Kennzahlen (EPIC-P56)",
   "error.adapter_not_allowed": "Loop-Adapter sind als Swarm-Worker nicht freigegeben.",
+  "error.passkey_missing":
+    "Kein Passkey auf diesem Gerät. Registriere einen unter Einstellungen → „Sicherheit & Verbindung“, oder entscheide die Karte ohne Passkey.",
+  "error.passkey_registered":
+    "Für dieses Gerät ist ein Passkey registriert: Die Freigabe braucht ihn.",
   "error.rate_limited.one": "Zu viele Anfragen — noch {n} Sekunde bis zum nächsten Versuch.",
   "error.rate_limited.other":
     "Zu viele Anfragen — noch {n} Sekunden bis zum nächsten Versuch.",
