@@ -95,6 +95,9 @@ const de = {
   "newsession.was_replaced": "“ wurde ersetzt.",
   "newsession.workplace_direct": "Arbeitsort direkt im Ordner",
   "newsession.workplace_worktree": "Arbeitsort Worktree",
+  "newsession.worktree_base": "Startbasis des Worktrees",
+  "newsession.worktree_base_origin": "origin/{branch} — frisch geholt, sauberer Start",
+  "newsession.worktree_base_local": "Aktueller Stand des Projektordners (lokaler HEAD)",
   "newsession.worktree_separates_files_only":
     "Ein Worktree trennt nur Git-Dateien — keine Prozess- oder Netzwerkrechte. Was der Agent darf, regelt der Modus („Modus“ / Sandbox des Harness) unabhängig davon.",
   "newsession.worktree_suffix": " — Worktree",
@@ -190,6 +193,9 @@ const en: Record<keyof typeof de, string> = {
   "newsession.was_replaced": "” was replaced.",
   "newsession.workplace_direct": "Workplace: directly in the folder",
   "newsession.workplace_worktree": "Workplace: worktree",
+  "newsession.worktree_base": "Worktree start base",
+  "newsession.worktree_base_origin": "origin/{branch} — freshly fetched, clean start",
+  "newsession.worktree_base_local": "Current state of the project folder (local HEAD)",
   "newsession.worktree_separates_files_only":
     "A worktree separates only Git files — not process or network rights. What the agent may do is governed by the mode (“Mode” / harness sandbox), independently of that.",
   "newsession.worktree_suffix": " — worktree",

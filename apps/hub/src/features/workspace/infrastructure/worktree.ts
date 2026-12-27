@@ -3,7 +3,7 @@ import { promisify } from "node:util";
 import { existsSync } from "node:fs";
 import { lstat, mkdir, readdir, realpath, rm } from "node:fs/promises";
 import { join, sep } from "node:path";
-import type { MainSyncSettings } from "@ancientvoid/contracts";
+import { MAIN_SYNC_DEFAULTS, type MainSyncSettings } from "@ancientvoid/contracts";
 import { classifyFetchError, currentGitBranch, fetchMainBranch, mainBranchName, originRemoteUrl, resolveMainBranch } from "../application/main-sync-git.ts";
 
 import type { WorkspaceIo } from "../application/ports.ts";
@@ -180,9 +180,9 @@ export class WorktreeManager {
   async create(
     sessionId: string,
     projectPath: string,
-    opts?: { mainSync?: MainSyncSettings | undefined },
+    opts?: { mainSync?: MainSyncSettings | undefined; base?: "origin-main" | "local-head" | undefined },
   ): Promise<{ path: string; baseSha: string; base: WorktreeBaseChoice } | null> {
-    const { choice, sha } = await this.chooseBase(projectPath, opts?.mainSync);
+    const { choice, sha } = await this.chooseBase(projectPath, opts?.mainSync, opts?.base);
     if (sha === null) return null;
     await mkdir(this.baseDir, { recursive: true });
     const path = this.worktreePath(sessionId);
@@ -190,22 +190,32 @@ export class WorktreeManager {
     return { path, baseSha: sha, base: choice };
   }
 
-  /** Stufe-1-Basiswahl: origin/<Hauptbranch> wenn konfiguriert und möglich, sonst lokaler HEAD mit Grund. */
+  /** Stufe-1-Basiswahl: origin/<Hauptbranch> wenn konfiguriert und möglich, sonst lokaler HEAD mit Grund.
+   * Explizite Wahl aus dem Neuanlage-Modal: `origin-main` holt den Hauptbranch auch, wenn der
+   * Projektordner auf einem anderen Branch steht; `local-head` überspringt die Einstellung. */
   private async chooseBase(
     projectPath: string,
     settings: MainSyncSettings | undefined,
+    explicit?: "origin-main" | "local-head",
   ): Promise<{ choice: WorktreeBaseChoice; sha: string | null }> {
     const localSha = await this.headSha(projectPath);
-    if (!settings || settings.startSync === "off") {
+    if (explicit === "local-head") {
       return { choice: { source: "local", reason: "off" }, sha: localSha };
     }
+    if (!settings || settings.startSync === "off") {
+      if (explicit !== "origin-main") return { choice: { source: "local", reason: "off" }, sha: localSha };
+      // Explizite Wahl schlägt die globale Einstellung: mit Default-Einstellungen holen.
+      settings = { ...MAIN_SYNC_DEFAULTS };
+    }
     const branch = await resolveMainBranch(projectPath, settings, this.io);
-    const projectBranch = await currentGitBranch(projectPath, this.io);
-    if (projectBranch !== branch) {
-      return {
-        choice: { source: "local", reason: "not-main-branch", detail: `Projektordner steht auf ${projectBranch ?? "detached HEAD"}, Hauptbranch ist ${branch}` },
-        sha: localSha,
-      };
+    if (explicit !== "origin-main") {
+      const projectBranch = await currentGitBranch(projectPath, this.io);
+      if (projectBranch !== branch) {
+        return {
+          choice: { source: "local", reason: "not-main-branch", detail: `Projektordner steht auf ${projectBranch ?? "detached HEAD"}, Hauptbranch ist ${branch}` },
+          sha: localSha,
+        };
+      }
     }
     const remoteUrl = await this.remoteUrl(projectPath);
     if (remoteUrl === null) {

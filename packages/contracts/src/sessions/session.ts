@@ -90,6 +90,10 @@ export const SessionSpec = z.object({
   /** ADR-0057: Arbeitsort. Fehlt = eigener Worktree (Standard; Nicht-Git-Projekte
    * fallen sichtbar auf direkt zurück). Explizit `worktree` auf Nicht-Git scheitert vor Spawn. */
   workspaceMode: WorkspaceMode.optional(),
+  /** Basis eines neuen Worktrees: `origin-main` = frisch geholter Hauptbranch
+   * (auch wenn der Projektordner auf einem anderen Branch steht), `local-head` =
+   * lokaler HEAD. Fehlt = Main-Sync-Einstellung des Projekts (ADR-0088 Stufe 1). */
+  worktreeBase: z.enum(["origin-main", "local-head"]).optional(),
   /** ADR-0057: ausdrückliche Bestätigung, in einem Checkout mit ungesicherten Änderungen zu starten. */
   confirmDirty: z.boolean().optional(),
   /** ADR-0081: ausdrückliche Bestätigung, in einem Nicht-Git-Ordner parallel zu einer

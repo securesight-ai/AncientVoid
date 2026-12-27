@@ -1,7 +1,11 @@
 /**
  * EPIC-P112 T112.49 — Gruppe W (Arbeitsplatz), ohne extends.
  */
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { win32 } from "node:path";
+
+const execFileAsync = promisify(execFile);
 import type {
   Ack,
   HubLogger,
@@ -179,6 +183,8 @@ export class SessionWorkplace {
     heldBy: string | null;
     /** ADR-0081: alle Sessions, die hier schon schreiben (Primär-Lease + Mit-Nutzer). */
     holders: string[];
+    mainBranch: string | null;
+    originMainAvailable: boolean;
   }> {
     // BUG-0171: der Zielordner darf erst beim Start entstehen. Die Vorschau ist
     // read-only und startet nichts — also sagt sie ehrlich, was passieren würde,
@@ -199,7 +205,18 @@ export class SessionWorkplace {
       dirtyTruncated: state.dirtyTruncated,
       heldBy: lease && this.holdsCheckout(lease.sessionId) ? lease.sessionId : null,
       holders: this.deps.checkoutLeases.holders(checkout.checkoutId, undefined, (id) => this.holdsCheckout(id)),
+      ...(await this.mainBranchInfo(project, checkout.isGit)),
     };
+  }
+
+  /** Hauptbranch + ob `origin/<Hauptbranch>` lokal als Tracking-Ref vorliegt (read-only, kein Fetch). */
+  private async mainBranchInfo(project: string, isGit: boolean): Promise<{ mainBranch: string | null; originMainAvailable: boolean }> {
+    if (!isGit) return { mainBranch: null, originMainAvailable: false };
+    const git = (args: string[]) => execFileAsync("git", ["-C", project, ...args]).then((r) => r.stdout.trim()).catch(() => "");
+    // Dieselbe Regel wie mainBranchName (workspace): origin/HEAD, sonst „main“.
+    const originHead = await git(["symbolic-ref", "--short", "refs/remotes/origin/HEAD"]);
+    const branch = originHead === "" || !originHead.includes("/") ? "main" : originHead.slice(originHead.indexOf("/") + 1);
+    return { mainBranch: branch, originMainAvailable: (await git(["rev-parse", "--verify", "--quiet", `refs/remotes/origin/${branch}`])) !== "" };
   }
   async workplaceStatus(sessionId: string): Promise<{
     mode: SessionRecord["workspaceMode"];
