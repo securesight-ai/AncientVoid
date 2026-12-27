@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "2026-12-27_arbeitsplatz",
-  "title": "Arbeitsplatz · Navigation, Sessions und Werkzeuge",
+  "title": "Arbeitsplatz · Übersicht, Sessions-Modal, Tasten und Sprache",
   "created": "2026-12-27T20:54:03.152Z",
   "brief": {
     "goal": "In einer Bewegung die richtige Session und ihre Werkzeuge finden.",
@@ -17,13 +17,13 @@
   "screens": [
     {
       "id": "start",
-      "title": "Arbeitsplatz",
-      "primaryAction": "Sessions öffnen",
+      "title": "Übersicht",
+      "primaryAction": "Offene Frage beantworten",
       "anatomy": [
-        "Seitenmenü",
-        "Aktuelle Session",
-        "Sessionraster",
-        "Einstellungen"
+        "Seitenleiste",
+        "Sessionliste",
+        "Zwei Layout-Fenster",
+        "Einklappen und Anheften"
       ],
       "files": [
         {
@@ -33,6 +33,52 @@
         },
         {
           "path": "screens/start.b.lo.html",
+          "variant": "b",
+          "fidelity": "lo"
+        }
+      ]
+    },
+    {
+      "id": "sessions",
+      "title": "Sessions-Modal",
+      "primaryAction": "Session im gewählten Fenster öffnen",
+      "anatomy": [
+        "Zielfenster",
+        "Suche und Filter",
+        "Raster der Karten",
+        "Tastenzeile"
+      ],
+      "files": [
+        {
+          "path": "screens/sessions.lo.html",
+          "variant": "a",
+          "fidelity": "lo"
+        },
+        {
+          "path": "screens/sessions.b.lo.html",
+          "variant": "b",
+          "fidelity": "lo"
+        }
+      ]
+    },
+    {
+      "id": "learn",
+      "title": "Tasten und Sprache lernen",
+      "primaryAction": "Schnelleren Weg sehen",
+      "anatomy": [
+        "Hinweis nach Klick",
+        "Kürzel an den Knöpfen",
+        "Übungsblatt",
+        "Einstellungen"
+      ],
+      "files": [
+        {
+          "path": "screens/learn.lo.html",
+          "variant": "a",
+          "fidelity": "lo"
+        },
+        {
+          "path": "screens/learn.b.lo.html",
           "variant": "b",
           "fidelity": "lo"
         }
@@ -172,17 +218,71 @@
       "trigger": "start",
       "to": "start",
       "from": "auto"
+    },
+    {
+      "trigger": "start",
+      "to": "start",
+      "from": "sessions"
+    },
+    {
+      "trigger": "terminal",
+      "to": "terminal",
+      "from": "sessions"
+    },
+    {
+      "trigger": "notes",
+      "to": "notes",
+      "from": "sessions"
+    },
+    {
+      "trigger": "providers",
+      "to": "providers",
+      "from": "sessions"
+    },
+    {
+      "trigger": "auto",
+      "to": "auto",
+      "from": "sessions"
+    },
+    {
+      "trigger": "start",
+      "to": "start",
+      "from": "learn"
+    },
+    {
+      "trigger": "terminal",
+      "to": "terminal",
+      "from": "learn"
+    },
+    {
+      "trigger": "notes",
+      "to": "notes",
+      "from": "learn"
+    },
+    {
+      "trigger": "providers",
+      "to": "providers",
+      "from": "learn"
+    },
+    {
+      "trigger": "auto",
+      "to": "auto",
+      "from": "learn"
     }
   ],
   "gates": {
-    "overrides": []
+    "overrides": [
+      {
+        "rule": "render.overlap",
+        "screen": "sessions",
+        "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+      }
+    ]
   },
   "components": [],
   "direction": {
-    "ref": "DIRECTION.md · Fokus",
-    "tokens": {
-      "--radius": "16px"
-    }
+    "ref": "DIRECTION.md · A Kern / B Orbit",
+    "tokens": {}
   },
-  "session": "fd6a1d4f-63de-45d4-b009-790b9b59b4c4"
+  "session": "4e092f0b-a3aa-4d66-83a0-ad088ed3576c"
 }
