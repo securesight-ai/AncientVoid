@@ -231,8 +231,9 @@ export class PlayerBridge {
       return false;
     }
     await new Promise((r) => setTimeout(r, this.deps.restartDelayMs ?? 1000));
-    if (await this.startDaemon(why)) return true;
-    this.statusCache = { status: "unavailable", capabilities: [], device: "ok", detail: `cliamp nicht erreichbar — ein Neustart mit Backoff, zweiter Fehlversuch: sichtbar.` };
+    const fehlstart = await this.startDaemon(why);
+    if (fehlstart === null) return true;
+    this.statusCache = { status: "unavailable", capabilities: [], device: "ok", detail: nichtErreichbar(fehlstart) };
     return false;
   }
 
@@ -240,28 +241,46 @@ export class PlayerBridge {
    * BUG-0429 (Issue #1551): `cliamp --daemon` ist der Daemon selbst und beendet sich nicht — gestartet
    * heißt hier: er antwortet auf `remote state`. Endet der Prozess vor der Antwort (nicht installiert,
    * Exit ≠ 0), ist das ein Fehlstart und wird sofort sichtbar; Exit 0 ohne Antwort wartet bis zur Frist.
+   * BUG-0438 (Issue #1595): zurück kommt der Grund des Fehlstarts — was der Start auf stderr sagte
+   * („cliamp is already running“) und was ein noch laufender Daemon `remote state` antwortet —, `null`
+   * bei Erfolg. Antwortet der Daemon erst nach dem Ende des Starts, zählt er als da.
    */
-  private async startDaemon(why: string): Promise<boolean> {
+  private async startDaemon(why: string): Promise<string | null> {
     let exit: number | null | undefined;
+    let ausgabe = "";
     let up = false;
     try {
-      this.deps.transport.startDaemon((code) => {
+      this.deps.transport.startDaemon((code, text) => {
         exit ??= code;
-        if (up && code !== 0) this.deps.log?.("warn", `cliamp-Daemon endete (${why}) mit Exit ${code ?? "Fehler"}.`);
+        ausgabe = text;
+        if (up && code !== 0) this.deps.log?.("warn", `cliamp-Daemon endete (${why}) mit Exit ${code ?? "Fehler"}${mitGrund(text)}.`);
       });
     } catch (err) {
-      this.deps.log?.("warn", `cliamp-Neustart (Daemon) fehlgeschlagen (${why}): ${String(err).slice(0, 200)}`);
-      return false;
+      const grund = String(err).slice(0, 200);
+      this.deps.log?.("warn", `cliamp-Neustart (Daemon) fehlgeschlagen (${why}): ${grund}`);
+      return grund;
     }
     const waitMs = this.deps.daemonWaitMs ?? 10_000;
-    if (!(await this.waitUntilUp(() => exit, waitMs))) {
-      const reason = exit === undefined ? `keine Antwort innerhalb von ${Math.round(waitMs / 1000)} s` : `Prozess endete mit Exit ${exit ?? "Fehler"}`;
-      this.deps.log?.("warn", `cliamp-Neustart (Daemon) fehlgeschlagen (${why}): ${reason}`);
-      return false;
+    const antwort = (await this.waitUntilUp(() => exit, waitMs)) ? null : await this.antwortDesDaemons();
+    if (antwort === null) {
+      up = true;
+      await this.refresh();
+      return null;
     }
-    up = true;
-    await this.refresh();
-    return true;
+    const frist = exit === undefined ? `keine Antwort innerhalb von ${Math.round(waitMs / 1000)} s` : `Prozess endete mit Exit ${exit ?? "Fehler"}`;
+    const grund = `${frist}${mitGrund(ausgabe)}; remote state: ${antwort}`;
+    this.deps.log?.("warn", `cliamp-Neustart (Daemon) fehlgeschlagen (${why}): ${grund}`);
+    return grund;
+  }
+
+  /** Was `remote state` nach einem Fehlstart sagt — `null`, wenn der Daemon antwortet. */
+  private async antwortDesDaemons(): Promise<string | null> {
+    try {
+      await this.deps.transport.json(["remote", "state"]);
+      return null;
+    } catch (err) {
+      return fehlerText(err) || String(err);
+    }
   }
 
   /** Wartet, bis der Daemon antwortet — oder gibt auf: Fehlstart (Prozess endete vor der Antwort) oder Frist abgelaufen. */
@@ -323,4 +342,31 @@ function fehlerText(error: unknown): string {
   if (typeof error === "string") return error;
   if (error && typeof error === "object" && typeof (error as { message?: unknown }).message === "string") return (error as { message: string }).message;
   return "";
+}
+
+/** Was ein Start auf stderr sagte: die letzte Zeile, nach einem Gedankenstrich — nichts, wenn er schwieg. */
+function mitGrund(ausgabe: string): string {
+  const zeile = ausgabe
+    .split("\n")
+    .map((linie) => linie.trim())
+    .filter(Boolean)
+    .at(-1)
+    ?.slice(0, 300);
+  return zeile ? ` — ${zeile}` : "";
+}
+
+/** Die Meldung von cliamp, wenn schon ein Daemon läuft — der Fall nach einem Update mit laufendem Daemon. */
+const LAEUFT_SCHON = /already running/i;
+
+/**
+ * Der Status, wenn der Daemon nicht hochkommt (BUG-0438): der Grund des Fehlstarts steht auf dem Handy,
+ * nicht nur im Journal. Bei „already running“ kommt der Ausweg vorweg — der Hub beendet keinen Daemon,
+ * er kann nicht beweisen, dass der laufende seiner ist (nach einem Update mit laufendem Daemon ist es
+ * typisch einer anderer Version). Der Contract begrenzt `detail` auf 300 Zeichen.
+ */
+function nichtErreichbar(grund: string): string {
+  const text = LAEUFT_SCHON.test(grund)
+    ? `Ein cliamp-Daemon läuft schon und antwortet dem installierten cliamp nicht — ihn beenden, dann den Hub neu starten. Der Start sagte: ${grund}`
+    : `cliamp nicht erreichbar — Neustart gescheitert: ${grund}`;
+  return text.length <= 300 ? text : `${text.slice(0, 299)}…`;
 }
