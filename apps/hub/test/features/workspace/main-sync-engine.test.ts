@@ -1,5 +1,5 @@
 import { describe, expect, it, beforeAll, afterAll } from "vitest";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { MainSyncEngine, MAIN_SYNC_MERGE_MESSAGE } from "../../../src/features/workspace/index.ts";
@@ -199,6 +199,20 @@ describe("EPIC-P67 T67.4 — MainSyncEngine: messen, probelaufen, anwenden", () 
     expect(await readFile(join(wt, "a.txt"), "utf8")).toBe("lokal geändert, nicht committet\n");
     const { stdout: stand } = await execFileAsync("git", ["-C", wt, "status", "--porcelain"]);
     expect(stand).toBe(" M a.txt\n");
+  });
+
+  it("BUG-0480 — viele unvertrackte Dateien sprengen die Prüfung nicht", async () => {
+    const { repo, origin } = await mkProject(base, "viele-unvertrackt");
+    const wt = await mkWorktree(repo, out, "viele-unvertrackt-session");
+    await advanceOrigin(origin, base, "viele-unvertrackt", "neuer-stand");
+    await fetchOrigin(repo);
+    // Über 1 MiB Listenausgabe (jede Datei eine Zeile), wie ein Bauordner oder eine Ablage im Arbeitsordner.
+    const ordner = join(wt, "ablage-mit-langem-ordnernamen-fuer-die-liste");
+    await mkdir(ordner);
+    await execFileAsync("sh", ["-c", 'i=0; while [ $i -lt 22000 ]; do : > "$1/Datei-mit-langem-Namen-$i.txt"; i=$((i + 1)); done', "sh", ordner]);
+    const engine = new MainSyncEngine({ io });
+    const result = await engine.apply(wt, "main");
+    expect(result).toMatchObject({ outcome: "applied" });
   });
 
   it("Up-to-date: kein Apply ohne Rückstand", async () => {

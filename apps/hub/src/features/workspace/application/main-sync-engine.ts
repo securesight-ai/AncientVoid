@@ -21,6 +21,12 @@ export type MainSyncApplyOutcome =
   | { outcome: "conflict"; files: string[] }
   | { outcome: "skipped"; reason: "dirty-worktree" | "up-to-date"; detail?: string };
 
+/**
+ * Pfadlisten können groß werden: jede unvertrackte Datei eine Zeile. Der Node-Standard (1 MiB)
+ * war bei rund 21 000 Dateien erschöpft, die Prüfung warf und der Merge galt als gescheitert.
+ */
+const GIT_LISTEN_MAXBUFFER = 64 * 1024 * 1024;
+
 /** Notation-konforme Merge-Nachricht — der commit-msg-Hook dieses Repos nimmt sie an (ADR-0088 §4, AC-P67-11). */
 export const MAIN_SYNC_MERGE_MESSAGE = ". a worktree: origin/main eingemischt";
 
@@ -160,12 +166,12 @@ export class MainSyncEngine {
       this.git(worktreePath, "merge-base", "HEAD", ref),
       this.git(worktreePath, "diff", "--name-only", "-z", "--no-renames", "--cached"),
       this.git(worktreePath, "diff", "--name-only", "-z", "--no-renames"),
-      this.git(worktreePath, "ls-files", "--others", "--exclude-standard", "-z"),
+      this.io.execFile("git", ["-C", worktreePath, "ls-files", "--others", "--exclude-standard", "-z"], { maxBuffer: GIT_LISTEN_MAXBUFFER }),
     ]);
     const stagedPaths = nulPaths(staged.stdout);
     if (echterMerge && stagedPaths.length > 0) return stagedPaths;
     const unsaved = new Set([...stagedPaths, ...nulPaths(unstaged.stdout), ...nulPaths(untracked.stdout)]);
-    const { stdout: brought } = await this.git(worktreePath, "diff", "--name-only", "-z", "--no-renames", mergeBase.stdout.trim(), ref);
+    const { stdout: brought } = await this.io.execFile("git", ["-C", worktreePath, "diff", "--name-only", "-z", "--no-renames", mergeBase.stdout.trim(), ref], { maxBuffer: GIT_LISTEN_MAXBUFFER });
     return nulPaths(brought).filter((path) => unsaved.has(path));
   }
 }
