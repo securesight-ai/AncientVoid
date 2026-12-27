@@ -661,6 +661,19 @@
 }
 
 /* EPIC-P124: ein Vorschlag in der Liste — Meldungen und Knopf nebeneinander, mit Luft dazwischen. */
+.access-notice .access-proposal-actions {
+  margin-top: 10px;
+}
+.access-rule-example {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--bg-chip);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+
 .access-proposal-actions {
   display: flex;
   flex-wrap: wrap;

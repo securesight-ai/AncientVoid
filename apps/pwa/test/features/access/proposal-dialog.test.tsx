@@ -205,18 +205,24 @@ it("AC-P124-5: ohne Eingabe-Origin bleibt der Editor-Weg, bei einer stillen steh
   expect(opened).toEqual([]);
 });
 
-it("ohne Vorschlag (Einstellungen) öffnet der Tipp das leere Formular", async () => {
+it.each([
+  [{ blank: true }, "", "Ohne Vorschlag: Das Formular öffnet leer."],
+  [{ notice: "EXAMPLE_TOKEN", access: "api" }, "#secret=EXAMPLE_TOKEN", "EXAMPLE_TOKEN"],
+] as const)("ohne Ziel: nur Namensvorschlag im Fragment und keine erfundene Probe (%s)", async (target, fragment, hint) => {
   const opened: string[] = [];
   const view = rig({ state: READY, proposals: [] }, (url) => {
     opened.push(url);
     return { closed: false, close: () => undefined };
   });
-  await openDialog(view, { blank: true });
-  expect(text(view.root)).toContain("Ohne Vorschlag: Das Formular öffnet leer.");
+  await openDialog(view, target);
+  expect(text(view.root)).toContain(hint);
   expect(byTestId(view.root, "access-proposal-facts")).toHaveLength(0);
   button(view.root, "Formular öffnen")!.fire("click");
   await settle();
-  expect(opened).toEqual([`${ENTRY}/`]);
+  expect(opened).toEqual([`${ENTRY}/${fragment}`]);
+  message(ENTRY, { source: "av-entry", type: "access.stored", name: "example" });
+  await settle();
+  expect(text(view.root)).toContain("Gespeichert");
 });
 
 it("Einstellungen → Zugänge: Zustand der Eingabe-Origin, offene und entschiedene Vorschläge, ein Tipp zeigt den Vorschlag", async () => {
@@ -273,4 +279,17 @@ it("schließt die Person das Fenster von Hand, steht da, dass nichts angelegt wu
   expect(status(view.root)).toEqual(["Das Fenster wurde geschlossen, ohne dass etwas angelegt wurde."]);
   expect(button(view.root, "Formular öffnen")).toBeTruthy();
   expect(button(view.root, "Ablehnen")).toBeTruthy();
+});
+
+it.each([
+  ["PRIVATE_KEY", "ssh", "keys/"],
+  ["SSH_PASSWORD", "ssh", "known_hosts"],
+  ["SUDO_PASSWORD", "sudo", "systemctl"],
+  ["DATABASE_PASSWORD", "database", "PostgreSQL"],
+] as const)("Hinweis %s bietet einen passenden lokalen Vorschlag", async (notice, access, hint) => {
+  const view = rig({ state: READY, proposals: [] }, () => null);
+  await openDialog(view, { notice, access });
+  expect(text(view.root)).toContain(hint);
+  expect(text(view.root)).toContain("sudo av-zugang-edit rules");
+  expect(button(view.root, "Formular öffnen")).toBeUndefined();
 });

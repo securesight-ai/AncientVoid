@@ -108,7 +108,7 @@ export function useProposalFlow(proposalId: string | null): ProposalFlow {
   const record = decided ?? (proposalId !== null ? (proposals?.find((proposal) => proposal.id === proposalId) ?? null) : null);
   const settled = record !== null && (record.state === "rejected" || (record.state === "stored" && record.probe !== null));
   // The form is open and said so; the hub has not answered "stored and probed" yet: keep asking.
-  const watching = phase === "reported" && !gaveUp && !(proposalId !== null && settled);
+  const watching = phase === "reported" && proposalId !== null && !gaveUp && !settled;
 
   useEffect(() => {
     if (!watching) return;
@@ -132,7 +132,7 @@ export function useProposalFlow(proposalId: string | null): ProposalFlow {
   useEffect(() => {
     if (origin === null) return;
     const onMessage = (event: MessageEvent): void => {
-      if (event.origin !== origin || !isEntryStoredMessage(event.data)) return;
+      if (!opened.current || event.origin !== origin || !isEntryStoredMessage(event.data)) return;
       setPhase("reported");
     };
     globalThis.addEventListener("message", onMessage);

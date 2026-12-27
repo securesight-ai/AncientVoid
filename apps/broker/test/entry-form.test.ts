@@ -55,6 +55,8 @@ test("the page shows the form for a new access and the open ones; only its own s
   const nonce = /script-src 'nonce-([A-Za-z0-9+/=]+)'/.exec(String(page.headers["content-security-policy"]))?.[1];
   expect(nonce, String(page.headers["content-security-policy"])).toBeTruthy();
   expect(page.text).toContain(`<script nonce="${nonce}">`);
+  expect(page.headers["content-security-policy"]).toContain(`style-src 'nonce-${nonce}'`);
+  expect(page.text).toContain(`<style nonce="${nonce}">`);
   expect(page.headers["content-security-policy"]).toContain(`frame-ancestors ${origin.hub.origin}`);
   expect(page.headers["content-security-policy"]).toContain("default-src 'none'");
   expect(page.headers["cache-control"]).toBe("no-store");

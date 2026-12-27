@@ -13,6 +13,28 @@ import { test, expect } from "../support/fixtures.ts";
  * `zugaenge-eingabe.spec.ts` und `zugaenge-editor-hinweis.spec.ts`.
  */
 test.describe("Zugänge im Chat (EPIC-P97)", () => {
+  test("Privater Schlüssel führt direkt zur Dateianleitung und bleibt im Entwurf @desktop", async ({ app, hub }) => {
+    const id = await hub.createSession({ adapter: "opencode", prompt: "Start" });
+    await hub.until(async () => (await hub.events(id)).some(e => e.type === "assistant"), "first answer");
+    await app.goto(`${hub.origin}/#/sessions/${id}`);
+    await app.getByRole("button", { name: "Chat", exact: true }).click();
+    const draft = ["-----BEGIN ", "PRIVATE KEY-----\nQUJD\n-----END ", "PRIVATE KEY-----"].join("");
+    const field = app.locator(".composer-input");
+    await field.fill(draft);
+    await app.getByRole("button", { name: "Senden" }).click();
+    const held = app.getByTestId("secret-hold");
+    await expect(held).toContainText("PRIVATE_KEY");
+    await expect(held).not.toContainText("secrets.env");
+    await held.getByRole("button", { name: "Zugang einrichten" }).click();
+    const setup = app.getByTestId("access-proposal-dialog");
+    await expect(setup).toContainText("keys/");
+    await expect(setup.locator("input,textarea")).toHaveCount(0);
+    expect(await setup.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await setup.locator(".ui-modal-cancel").click();
+    await expect(field).toHaveValue(draft);
+    expect(JSON.stringify(await hub.events(id))).not.toContain("QUJD");
+  });
+
   test("Passwort: angehalten, Entwurf bleibt, bewusst gesendet folgt der Hinweis mit Pfad", async ({ app, hub }) => {
     const value = `Holunder-${Date.now()}`;
     const id = await hub.createSession({ adapter: "opencode", prompt: "Start" });
@@ -36,6 +58,12 @@ test.describe("Zugänge im Chat (EPIC-P97)", () => {
     const notice = app.getByTestId("access-notice");
     await expect(notice).toHaveCount(1);
     await expect(notice.getByText("Neues Geheimnis gesehen")).toBeVisible();
+    await notice.getByRole("button", { name: "Zugang einrichten" }).click();
+    const setup = app.getByTestId("access-proposal-dialog");
+    await expect(setup).toContainText("sudo av-zugang-edit rules");
+    await expect(setup.locator("input,textarea")).toHaveCount(0);
+    await expect(setup.getByText("Formular öffnen")).toHaveCount(0);
+    await setup.locator(".ui-modal-cancel").click();
     await expect(notice.locator(".access-path")).toHaveText(join(hub.root, "secrets.env"));
     await expect(feld).toHaveValue("");
     await expect(app.locator(".tail-scroll")).not.toContainText(value);

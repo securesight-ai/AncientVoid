@@ -1,4 +1,4 @@
-import type { AccessInventory, AccessProposalRecord, AccessState, SecretHold } from "@ancientvoid/contracts";
+import type { AccessKind, AccessInventory, AccessProposalRecord, AccessState, SecretHold } from "@ancientvoid/contracts";
 
 /** Port: Access-HTTP ohne shared/api (T112.74). */
 export interface AccessClient {
@@ -42,7 +42,7 @@ export interface AccessShell {
 }
 
 /** Wofür das Fenster geöffnet wird: für einen Vorschlag des Hubs oder ohne (Einstellungen → Zugänge). */
-export type AccessProposalTarget = { proposalId: string } | { blank: true };
+export type AccessProposalTarget = { proposalId: string } | { blank: true } | { notice: string; access?: AccessKind; present?: boolean };
 
 /**
  * EPIC-P124 T124.5: der Dialog, in dem der Mensch einen Vorschlag sieht und das Fenster der

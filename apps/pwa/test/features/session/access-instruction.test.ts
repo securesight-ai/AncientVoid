@@ -49,3 +49,11 @@ describe("access-instruction (Zweck und Anleitung)", () => {
     expect(ohne).not.toContain("used for");
   });
 });
+
+it("private Schlüssel und sudo-Regeln führen nicht zur Wertedatei", () => {
+  fakeStorage();
+  setLanguageSetting("de");
+  for (const name of ["PRIVATE_KEY", "SUDO_PASSWORD"]) {
+    expect(accessInstructionPrompt({ name, path: "/x/secrets.env" })).not.toContain("secrets.env");
+  }
+});

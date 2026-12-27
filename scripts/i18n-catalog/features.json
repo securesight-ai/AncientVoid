@@ -2,6 +2,71 @@
   "area": "features",
   "entries": [
     {
+      "key": "access.setup_failed",
+      "de": "Kopieren fehlgeschlagen",
+      "en": "Copy failed"
+    },
+    {
+      "key": "access.setup_copied",
+      "de": "Kopiert",
+      "en": "Copied"
+    },
+    {
+      "key": "access.setup_copy",
+      "de": "Beispiel kopieren",
+      "en": "Copy example"
+    },
+    {
+      "key": "access.setup_title",
+      "de": "Zugang einrichten",
+      "en": "Set up access"
+    },
+    {
+      "key": "access.setup_example",
+      "de": "Beispiel anpassen und im lokalen Regel-Editor ergänzen",
+      "en": "Adapt this example in the local rule editor"
+    },
+    {
+      "key": "access.setup_existing",
+      "de": "Der Eintrag existiert bereits. Prüfe den Wert lokal. Das Geräteformular überschreibt keine Werte.",
+      "en": "This entry exists. Check the value locally. The device form cannot overwrite values."
+    },
+    {
+      "key": "access.setup_sudo",
+      "de": "Gib nur den genauen Befehl mit festen Argumenten frei. Ein sudo-Passwort wird nicht benötigt.",
+      "en": "Allow only the exact command and fixed arguments. No sudo password is needed."
+    },
+    {
+      "key": "access.setup_db",
+      "de": "Für PostgreSQL wählst du einen freien lokalen Port und einen Benutzer mit minimalen Rechten. Hinterlege das Passwort separat.",
+      "en": "For PostgreSQL choose a free local port and a least-privilege user. Store the password separately."
+    },
+    {
+      "key": "access.setup_ssh",
+      "de": "Prüfe Host, Benutzer und den Hostschlüssel in known_hosts. Verweise auf die Schlüsseldatei oder einen hinterlegten Passwortnamen.",
+      "en": "Verify the host, user and host key in known_hosts. Reference the key file or a stored password name."
+    },
+    {
+      "key": "access.setup_key",
+      "de": "Private Schlüssel bleiben in einer eigenen geschützten Datei. Für SSH legst du sie unter /etc/ancientvoid-broker/keys/ ab. Prüfe den Hostschlüssel in known_hosts.",
+      "en": "Keep private keys in a protected file. For SSH, store it under /etc/ancientvoid-broker/keys/ and verify the host key in known_hosts."
+    },
+    {
+      "key": "access.setup_api",
+      "de": "Vorgeschlagener Name: {name}. Prüfe, ob der Dienst bereits einen offenen Eintrag hat. Neue API-Ziele und Pfade bestimmst du im sicheren Formular.",
+      "en": "Suggested name: {name}. Check for an existing pending entry first. Choose new API targets and paths in the secure form."
+    },
+    {
+      "key": "access.setup_waiting",
+      "de": "Das sichere Formular ist geöffnet. Prüfe den Eintrag dort vor dem Speichern.",
+      "en": "The secure form is open. Check the entry there before saving."
+    },
+    {
+      "key": "access.setup_saved",
+      "de": "Gespeichert. Für diesen Eintrag liegt keine automatische Probe vor.",
+      "en": "Saved. This entry has no automatic connection check."
+    },
+    {
       "key": "access.broker_docker",
       "de": "Das Konto des Hubs ist in der Gruppe docker: Es ist damit root und kann auch die Werte des Vermittlers lesen.",
       "en": "The hub's account is in the docker group: that makes it root, able to read the broker's values too."
@@ -65,6 +130,11 @@
       "key": "access.held_back",
       "de": "Nicht senden",
       "en": "Do not send"
+    },
+    {
+      "key": "access.held_key",
+      "de": "Angehalten ({names}). Lege den privaten Schlüssel in einer eigenen geschützten Datei ab. Entferne ihn vor dem Senden aus dem Entwurf.",
+      "en": "Held back ({names}). Keep the private key in its own protected file. Remove it from the draft before sending."
     },
     {
       "key": "access.held_body",
@@ -8956,6 +9026,21 @@
       "key": "search.where_docs",
       "de": "Fundorte in der Doku",
       "en": "found in docs"
+    },
+    {
+      "key": "session.access_key_prompt",
+      "de": "Erkläre mir, wie ich eine private Schlüsseldatei lokal sicher ablege, ihre Rechte prüfe und sie beim Vermittler referenziere. Frage nie nach ihrem Inhalt.",
+      "en": "Explain how to store a private key file locally, verify its permissions and reference it in the broker. Never ask for its contents."
+    },
+    {
+      "key": "session.access_sudo_prompt",
+      "de": "Statt SUDO_PASSWORD zu speichern: Erkläre mir, wie ich genau einen festen Befehl beim Vermittler freigebe und die Regel ohne Passwort prüfe. Frage nie nach einem Passwort.",
+      "en": "Explain how to avoid storing SUDO_PASSWORD, allow one fixed command in the broker and verify the rule without a password. Never ask for a password."
+    },
+    {
+      "key": "session.access_setup",
+      "de": "Zugang einrichten",
+      "en": "Set up access"
     },
     {
       "key": "session.accept_theirs",
