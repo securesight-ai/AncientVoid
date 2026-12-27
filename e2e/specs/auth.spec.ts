@@ -14,8 +14,15 @@ test.describe("Anmeldung per Geräte-Token (BUG-0006, AC-P4.5-4)", () => {
     await expect(page.getByText("hubctl token issue mein-telefon")).toBeVisible();
     const cube = page.locator(".pairing-cube");
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await expect(cube).toHaveCSS("animation-name", "pairing-turn");
+    await expect(cube.locator("img")).toHaveAttribute("src", /logo\.webp$/);
+    await expect(cube.locator(".pairing-runes")).toHaveCount(2);
+    await expect(cube).toHaveCSS("animation-name", "pairing-float");
+    const glyph = cube.locator(".pairing-stream path").first();
+    await expect(glyph).toHaveCSS("animation-name", "pairing-shift");
+    await expect(cube.locator(".pairing-fire")).toHaveCSS("animation-name", "pairing-flare");
+    await expect(cube.locator(".pairing-pulse").first()).toHaveCSS("animation-name", "pairing-energy");
     await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(glyph).toHaveCSS("animation-name", "none");
     await expect(cube).toHaveCSS("animation-name", "none");
     await page.setViewportSize({ width: 360, height: 680 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
