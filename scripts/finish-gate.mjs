@@ -178,6 +178,7 @@ export function tick({ pr: prNumber, epic, tasks, cwd = process.cwd() }) {
 
   const branch = `docs/beleg-${epic.toLowerCase()}-pr-${prNumber}`;
   const dir = mkdtempSync(join(tmpdir(), "finish-gate-"));
+  let created = false;
   try {
     git(root, ["fetch", "--quiet", "origin", "main"]);
     git(root, ["worktree", "add", "--quiet", "--detach", dir, "origin/main"]);
@@ -187,6 +188,7 @@ export function tick({ pr: prNumber, epic, tasks, cwd = process.cwd() }) {
     const file = epicFile(dir, epic);
     const { text, done } = tickLines(readFileSync(join(dir, file), "utf8"), tasks, evidence);
     git(dir, ["switch", "--quiet", "-c", branch]);
+    created = true;
     writeFileSync(join(dir, file), text);
     git(dir, ["add", file]);
     // Bis drei Aufgaben stehen namentlich im Titel, sonst die Anzahl — die Zusammenfassung
@@ -207,6 +209,9 @@ export function tick({ pr: prNumber, epic, tasks, cwd = process.cwd() }) {
   } finally {
     spawnSync("git", ["worktree", "remove", "--force", dir], { cwd: root, encoding: "utf8" });
     rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    // Kommt der Push nicht durch, bleibt der Beleg unveröffentlicht — dann gehört der Ast auch nicht ins
+    // Repo des Aufrufers, und ein Wiederholungsaufruf scheitert sonst an „branch already exists“.
+    if (created) spawnSync("git", ["branch", "--quiet", "-D", branch], { cwd: root, encoding: "utf8" });
   }
 }
 
