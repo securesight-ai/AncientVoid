@@ -61,6 +61,8 @@ export async function bootApp(rt: Runtime, p: Platform, s: SessionStack, v: Serv
     projectRoots: config.projectRoots.map((root) => resolve(root)),
     projectIgnore: config.projectIgnore,
     actions: config.actions,
+    // Chat-Fassade WP1: `null` = kein Chat; eingeschaltet wird er hier geprüft (composition/chat.ts).
+    chat: config.chat,
     loops,
     ...(assistantModel ? { assistantModel } : {}),
     ...(sttConfig ? { stt: sttConfig } : {}),

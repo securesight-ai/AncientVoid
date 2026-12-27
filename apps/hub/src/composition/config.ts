@@ -21,6 +21,7 @@ import { inferenceConfig } from "../features/inference/infrastructure/config.ts"
 import { scanConfig } from "../features/scan/infrastructure/config.ts";
 import { terminalConfig } from "../features/terminal/infrastructure/config.ts";
 import { teamConfig } from "../features/team/infrastructure/config.ts";
+import { chatConfig } from "../features/chat/infrastructure/config.ts";
 
 /**
  * EPIC-P106 T106.65 — die Hub-Config (vorher `core/platform/config.ts`), aus den Teilschemata der Features
@@ -72,6 +73,7 @@ export const HubConfig = z.object({
   pentest: scanConfig.pentest,
   terminals: terminalConfig.terminals,
   team: teamConfig.team,
+  chat: chatConfig.chat,
   terminalAutodetect: terminalConfig.terminalAutodetect,
 });
 export type HubConfig = z.infer<typeof HubConfig>;
