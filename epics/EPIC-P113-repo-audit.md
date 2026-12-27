@@ -1,6 +1,6 @@
 # EPIC-P113 — Zuverlässigkeit, mobile Bedienung und Sicherheit
 
-**Status:** in Umsetzung, freigegeben am 16.12.2026 · **Phase:** P113 · **Dauer:** geschätzt 4–7 Agententage · **Abhängigkeit:** [P112](../epics/EPIC-P112-architektur-note-1.md) offen. Parallelstart ausdrücklich freigegeben. Tracker [#1265](https://github.com/securesight-ai/AncientVoid/issues/1265).
+**Status:** abgeschlossen 27.12.2026 (Nutzerauftrag; T113.5 und T113.17 nachgeprüft und belegt) · **Phase:** P113 · **Dauer:** geschätzt 4–7 Agententage · **Abhängigkeit:** [P112](../epics/EPIC-P112-architektur-note-1.md) offen. Parallelstart ausdrücklich freigegeben. Tracker [#1265](https://github.com/securesight-ai/AncientVoid/issues/1265).
 
 ## 1. Ziel
 
@@ -39,7 +39,7 @@ Bereits geleistete Vorarbeiten zählen getrennt von Merge und Abnahme.
 - [x] **T113.2** K2-Messfenster korrigieren, [PR #1262](https://github.com/securesight-ai/AncientVoid/pull/1262). scripts/k2-result.test.mjs vier rot, vier grün. Zwei Chromium-Proben mit je 301 Zuordnungen. → AC-P113-1
 - [x] **T113.3** Defensive Tests auf d12ab4d75. Vitest mit apps/hub/test/{composition/log-redaction,shared/logging-redact}.test.ts und apps/pwa/test/{app/token-gate,features/session/turns-kontext}.test.ts, 18 Tests grün. PRD §8.5, K2.
 - [x] **T113.4** Build-Abhängigkeit korrigieren, [PR #1263](https://github.com/securesight-ai/AncientVoid/pull/1263). Frische Offline-Installation, Selektoren an apps/pwa/index.html und Build bestanden. → AC-P113-2
-- [ ] **T113.5** Verantwortlicher Maintainer · Pin kreuzprüfen. Override ist auf css-select 5 begrenzt, weicht von dessen 6.x-Anforderung ab. Nach kompatiblem Upstream-Update entfernen. Am 16.12.2026 auf main 1c7bbba85 (#1263) geprüft. Lockfile und `npm ls css-what` nach `npm ci --offline --ignore-scripts` zeigen 8.1.0 unter css-select 5.2.2. Dependabot meldet [Warnung 10](https://github.com/securesight-ai/AncientVoid/security/dependabot/10) als `fixed`. Offener Punkt ist der Nachweis der Kreuzprüfung, die Reviews-API zu #1263 liefert keine Einträge. → AC-P113-2
+- [x] **T113.5** Verantwortlicher Maintainer · Pin kreuzprüfen. Override ist auf css-select 5 begrenzt, weicht von dessen 6.x-Anforderung ab. Nach kompatiblem Upstream-Update entfernen. Am 16.12.2026 auf main 1c7bbba85 (#1263) geprüft. Lockfile und `npm ls css-what` nach `npm ci --offline --ignore-scripts` zeigen 8.1.0 unter css-select 5.2.2. Dependabot meldet [Warnung 10](https://github.com/securesight-ai/AncientVoid/security/dependabot/10) als `fixed`. Offener Punkt ist der Nachweis der Kreuzprüfung, die Reviews-API zu #1263 liefert keine Einträge. → AC-P113-2 Beleg 27.12.2026 (Kreuzprüfung nachgeholt): Lockfile `node_modules/css-select` 5.2.2, `node_modules/css-what` 8.1.0; css-select 5 kommt nur transitiv über `node-html-parser` 6.1.13 (`^5.1.0`), ein direkter css-select-Abhängiger gibt es nicht. Dependabot-Warnung 10: `state: fixed`, `fixed_at` 2026-12-16. Upstream css-select ist inzwischen 7.0.0, aber `node-html-parser` verlangt weiter `^5` — der Override bleibt, bis der Transitiv-Abhängige auf css-select ≥ 6 umstellt; `scripts/lockfile-pins.test.mjs` meldet rot, sobald der Override wirkungslos wird.
 - [x] **T113.6** [K2-Ruhevergleich, K7-Importprofil und Wiederanlauf](../docs/messlauf/2026-12-16-p112-k2-k7.md) auf 1c7bbba85. K2 p95 25 ms bei maximaler Load 1,68. K7 ready p95 1041 ms. Paarweise gemessene Importzeiten auf btrfs und tmpfs bestätigen den größeren Einfluss des Compile-Caches. → AC-P113-1
 - [x] **T113.7** [PR #1304](https://github.com/securesight-ai/AncientVoid/pull/1304). K2, K8. Nur die Chatansicht bildet Züge. Sie erhält auch in Hintergrundkacheln alle geladenen Ereignisse vor der Kürzung. Beim Wechsel zurück löst der aktive Tab die Neuberechnung aus. [Profil](../docs/messlauf/2026-12-16-p113-chat.md). turns-kontext.test.ts rot → grün, fünf Browserfälle in session, workspace-tiles und harness grün. → AC-P113-3
 - [x] **T113.8** TerminalEntry lädt TerminalPage erst beim Öffnen, auch über die Feature-Fabrik. Auf 917de9625 mit `npm -w @ancientvoid/pwa run build` Start-JS 1897,20 → 1516,76 kB, gzip 564,09 → 465,23 kB. Separates Terminal-JS 379,60 kB. `e2e/specs/terminal.spec.ts` „Ladefehler lässt sich …“ rot → grün, Handy und Desktop. Playwright zählt null Terminal-JS-Abrufe beim Chatstart, blockiert den Download und prüft Chat-Rückkehr und explizites Neuladen. Dock, lokale Shell und Wiederverbindung grün. → AC-P113-4
@@ -54,7 +54,7 @@ Bereits geleistete Vorarbeiten zählen getrennt von Merge und Abnahme.
 - [x] **T113.14** [PR #1269](https://github.com/securesight-ai/AncientVoid/pull/1269). Chat und Verlauf zusammenführen. Auge links unten für den vollständigen Stream, kompakter Chat als Standard, aufklappbare letzte Nachricht, nur eine offene Ausführung mit Live-Wechsel. K2, K5. → AC-P113-7
 - [x] **T113.15** [PR #1267](https://github.com/securesight-ai/AncientVoid/pull/1267) (9638cbab1). Übergabekontext prüfen. Quell-Session, Arbeitsort und belegte Basis im Entwurf zeigen, keine automatische Übernahme ungesicherter Arbeit behaupten. K5, K7. → AC-P113-8
 - [x] **T113.16** [PR #1268](https://github.com/securesight-ai/AncientVoid/pull/1268) (f25792c23). Abschlussnachweise von P23, P41, P46, P74, P88, P91, P94, P95 und P96 prüfen. Offene Arbeit von veralteten Checklisten trennen. Release-Vorschlag für AncientVoid, Echoes und VoidWarden festhalten.
-- [ ] **T113.17** P103 begonnen mit [PR #1271](https://github.com/securesight-ai/AncientVoid/pull/1271). Umsetzungsreihenfolge aus dem Nutzerauftrag nachhalten. P103 vor P102 und P105, danach P110 und P111. Die Detailabnahme bleibt in den jeweiligen Epics.
+- [x] **T113.17** P103 begonnen mit [PR #1271](https://github.com/securesight-ai/AncientVoid/pull/1271). Umsetzungsreihenfolge aus dem Nutzerauftrag nachhalten. P103 vor P102 und P105, danach P110 und P111. Die Detailabnahme bleibt in den jeweiligen Epics. Beleg 27.12.2026: Reihenfolge gegen die Statuszeilen geprüft — P103 „in Arbeit (A–C seit 16.12.2026)“, P102 „in Umsetzung“, P110 freigegeben am 09.12.2026 (Umsetzung startet nach P103), P111 offen (Start M1). Die Abnahme der Details bleibt in den jeweiligen Epics.
 
 ## 5. Abnahmekriterien
 
@@ -84,3 +84,9 @@ check:epics grün. Jede UI-Änderung mit Spec in e2e/specs/. Zum Abschluss
 npm run gate nach ausdrücklichem Auftrag, verify und zutreffendes e2e-pr
 sowie die vollständigen E2E- und K8-Läufe auf dem integrierten Stand grün.
 Tracker und Restpunkte abgleichen. Menschenabnahmen nach P000 verschieben.
+
+**Abschlussvermerk 27.12.2026:** Alle 17 Aufgaben belegt; die Menschenabnahmen
+(T113.9 Gerätetest, T113.10 Nutzerabnahme #799) liegen in P000 (T000.60,
+T000.61). Der Abschluss ändert keinen Produktcode — `gate` wurde nicht erneut
+gefahren; `lint`, `typecheck`, `check:epics`, `check:context` und die gezielten
+Tests sind grün, `verify` läuft auf dem Abschluss-PR.

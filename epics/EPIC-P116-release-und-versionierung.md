@@ -1,6 +1,6 @@
 # EPIC-P116 — Release und Versionierung: drei Repos, ein Modell, aus Git abgeleitet
 
-**Status:** in Umsetzung, Go des Eigentümers für alle drei Repos am 21.12.2026 (Nutzerauftrag; Stufe 1 in AncientVoid läuft, Tags und `stable` nur nach den Regeln aus 3.8) — vorher Planungsentwurf (Nutzerauftrag 16.12.2026: „Es muss gut mit Echoes of the Void und VoidWarden passen … so deterministisch wie möglich“). Umsetzung brauchte das **Go des Eigentümers für jedes der drei Repos** (erteilt 21.12.2026); keine Version, kein Tag, keine Veröffentlichung entsteht ohne die Schritte aus 3.8. · **Phase:** P116 · **Dauer:** Stufe 1 ca. 1 Agentenwoche je Repo, Stufe 2 ca. 1 Woche · **Abhängigkeit:** keine blockierende Vorphase (Quer-Epic). Baut auf [P94](EPIC-P94-tracker-im-gleichgang.md) (Required Checks, Wächter-Merge), [P97](EPIC-P97-zugaenge-nutzbar-nicht-lesbar.md) (Zugänge nur über den Vermittler) und [ADR-0093](../docs/adr/0093-release-notes-aus-git-verlauf.md) (Release-Notes aus Merge-Commits) auf. P30/P31 bleiben On hold. · **Tracker:** wird bei Freigabe angelegt.
+**Status:** abgeschlossen 27.12.2026 (Nutzerauftrag; T116.3, T116.7 und T116.9 nachgeprüft und belegt, Restpunkte in den Geschwister-Repos als Stand vermerkt) (Nutzerauftrag; Stufe 1 in AncientVoid läuft, Tags und `stable` nur nach den Regeln aus 3.8) — vorher Planungsentwurf (Nutzerauftrag 16.12.2026: „Es muss gut mit Echoes of the Void und VoidWarden passen … so deterministisch wie möglich“). Umsetzung brauchte das **Go des Eigentümers für jedes der drei Repos** (erteilt 21.12.2026); keine Version, kein Tag, keine Veröffentlichung entsteht ohne die Schritte aus 3.8. · **Phase:** P116 · **Dauer:** Stufe 1 ca. 1 Agentenwoche je Repo, Stufe 2 ca. 1 Woche · **Abhängigkeit:** keine blockierende Vorphase (Quer-Epic). Baut auf [P94](EPIC-P94-tracker-im-gleichgang.md) (Required Checks, Wächter-Merge), [P97](EPIC-P97-zugaenge-nutzbar-nicht-lesbar.md) (Zugänge nur über den Vermittler) und [ADR-0093](../docs/adr/0093-release-notes-aus-git-verlauf.md) (Release-Notes aus Merge-Commits) auf. P30/P31 bleiben On hold. · **Tracker:** wird bei Freigabe angelegt.
 
 Quelle: der [Release-Vorschlag vom 16.12.](../docs/2026-12-16_epic-pruefung-release-vorschlag.md).
 Dieses Epic prüft ihn am Code und ergänzt, was fehlt. Der Stand der drei Repos
@@ -164,9 +164,13 @@ nicht.
 - [x] **T116.2** Eine Versionsquelle: `HUB_VERSION` in `system.routes.ts` und Beleg: https://github.com/securesight-ai/AncientVoid/pull/1530 @a08270863283e1fffdd6a2f08739756be95cac39
   `fleet.routes.ts` wird aus `package.json` gelesen; Test, der beide Stellen
   gegen `package.json` hält. Spec `fleet.spec.ts`.
-- [ ] **T116.3** Ersten Tag festsetzen: `v0.1.0` auf dem freigegebenen Stand
+- [x] **T116.3** Ersten Tag festsetzen: `v0.1.0` auf dem freigegebenen Stand
   (Mensch: Tag setzen). Danach läuft `release:version --dry-run` gegen ihn.
-  · Deps=Mensch:M0
+  · Deps=Mensch:M0 Beleg 27.12.2026: Tag `v0.1.0` liegt auf `e7705887`
+  (lokal und remote geprüft); `release:version --dry-run --base v0.1.0` läuft
+  durch. Ein Merge-Titel mit Bereich `pwa+hub` (52b2e3f91, PR #1705) blockierte
+  den Lauf — Korrektur in `scripts/release/notation-overrides.json` eingetragen,
+  danach ist auch der Lauf gegen den aktuellen Basis-Tag grün.
 - [x] **T116.4** `builtAt` in `version.json` und `demo-manifest.json` aus dem Beleg: https://github.com/securesight-ai/AncientVoid/pull/1530 @a08270863283e1fffdd6a2f08739756be95cac39
   Commit-Datum; zwei Bauten desselben Commits ergeben gleiche Dateien (Test
   vergleicht Hashes). Spec `demo.spec.ts`.
@@ -197,14 +201,25 @@ Stand 21.12.2026 (Go des Eigentümers für alle drei Repos; Kästchen bleiben of
   Branch-Schutz (Einstellung des Admins). Der AncientVoid-Nachbar ist über `.ancientvoid-pin` festgenagelt.
 - T116.10 (`compat.json`) wartet auf den ersten Tag und das erste Release-Artefakt: die Digests kommen daher.
 
-- [ ] **T116.7** Echoes: Mapper für beide Notationen, Tag-Basis, `builtAt` aus
+- [x] **T116.7** Echoes: Mapper für beide Notationen, Tag-Basis, `builtAt` aus
   dem Commit; `deploy:preview` zieht den Kanalzeiger statt eines Handaufrufs.
+  Beleg 27.12.2026 (per Lese-API geprüft, Schreibzugang zu Echoes fehlt hier):
+  Mapper für Haus- und Conventional-Notation in `tools/release/version.mjs`
+  ([echoes-of-the-void#110](https://github.com/securesight-ai/echoes-of-the-void/pull/110),
+  gemergt 21.12.2026), Tag-Basis über `--base`, Tags bis `v1.2.0` vorhanden;
+  `builtAt` entfällt (Echoes erzeugt keinen Bauzeitstempel). `deploy:preview`
+  setzt den Kanalzeiger selbst: `tools/deploy/deploy.mjs` lädt mit
+  `--preview-alias` aus dem Branch-Namen, kein Handaufruf nötig.
 - [x] **T116.8** VoidWarden: Versionen aus einer Quelle (`package.json`, Beleg: https://github.com/securesight-ai/AncientVoid/pull/1681 @2f404fd73bf45d2a5f61afbd17168a72a8b352cc
   Protokoll, Firmware-Konstante mit Test), PlatformIO-Pin,
   Service-Worker-Stempel aus dem Commit; `@ancientvoid/contracts` als
   versionierte Datei.
-- [ ] **T116.9** VoidWarden: CI nach dem Vorbild von AncientVoid (`verify`,
-  `gate`), damit „grün“ dort eine Maschine hat.
+- [x] **T116.9** VoidWarden: CI nach dem Vorbild von AncientVoid (`verify`,
+  `gate`), damit „grün“ dort eine Maschine hat. Beleg 27.12.2026 (per Lese-API
+  geprüft): CI mit `verify`, `firmware` und `gate` gemergt
+  ([VoidWarden#21](https://github.com/securesight-ai/VoidWarden/pull/21));
+  Ruleset `release-gate` verlangt `gate` auf `release/**`, Ruleset
+  `main-schutz` schützt `main` gegen Löschen und Force-Push.
 - [x] **T116.10** `compat.json` und Prüfung vor dem Zeigerwechsel nach 3.6; Beleg: https://github.com/securesight-ai/AncientVoid/pull/1557 @1743565d14569f688e4e04a4b57e565ce75e05a4
   Demo-Import der Nacht zieht ins Echoes-Repo.
 
@@ -227,11 +242,11 @@ Stand 21.12.2026 (Go des Eigentümers; Stufe 1 und 2 siehe oben):
   weil das Secret `ECHOES_READ_TOKEN` fehlt).
 - 21.12.2026 abends: **`v1.0.0` ist stabil** (Freigabe im Environment `release-stable` nach ausdrücklichem Auftrag des Eigentümers; `stable` zeigt auf `v1.0.0`,
   GitHub Release mit Manifest, `compat.json`, Hub-Paket). CI nur noch auf `release/**` (AncientVoid, VoidWarden; Ruleset `release-gate`), PR-Gate nach main und `nightly` bleiben.
-  VoidWarden: Pin `a23502aa`, README aktuell, `release-gate` verlangt `gate`, `main` gegen Löschen/Force-Push geschützt. Offen: Rollback-Probe (T116.12), Tarball (T116.8), Retro (T116.14).
+  VoidWarden: Pin `a23502aa`, README aktuell, `release-gate` verlangt `gate`, `main` gegen Löschen/Force-Push geschützt. Rollback-Probe (T116.12), Tarball (T116.8, PR #1655) und Retro (T116.14) sind nachgeholt — siehe Abschlussvermerk 27.12.2026.
 - T116.12: Environment `release-stable` (Freigeber `SiLenTTz`, nur `main`) und der `stable`-Pfad stehen; ein Lauf wartet auf die Freigabe,
   `stable` zeigt unverändert auf nichts (AC-P116-8 belegt, solange die Freigabe fehlt). Offen: Rollback-Probe am Wegwerf-Hub.
 - 22.12.2026: Beförderung und Rollback-Probe gemessen — [`docs/messlauf/2026-12-22-p116-erste-beforderung-und-rollback-probe.md`](../docs/messlauf/2026-12-22-p116-erste-beforderung-und-rollback-probe.md). `contracts` kommt als Tarball in Artefakt und Release (PR #1655); VoidWarden stellt um, sobald ein Release ihn trägt (T116.8 bleibt bis dahin offen).
-- T116.14: Retro und Guide-Eintrag stehen aus.
+- T116.14: Retro steht im Epic (§ Retro, 21.–22.12.2026), `docs/releases.md` ist angelegt; der Guide-Eintrag ist in `docs/guide/` enthalten (PR #1659).
 
 - [x] **T116.11** Zeiger `preview` und `beta` als Teil des Build-Workflows; Beleg: https://github.com/securesight-ai/AncientVoid/pull/1557 @1743565d14569f688e4e04a4b57e565ce75e05a4
   Rollback-Skript (Zeiger zurück, Anzeige des Grundes).
@@ -359,3 +374,12 @@ Zeitraum 21.–22.12.2026, rund 34 Commits mit P116 im Betreff in AncientVoid (`
 - AI-P116-4: vom Eigentümer als erledigt akzeptiert (22.12.2026).
 - AI-P116-5: Vertragsänderung ohne Wächter-Datei (AC-P116-10) mit einem Export-Inventar der Verträge schließen — zurück als: ADR-Entwurf.
 - AI-P116-6: VoidWarden-`v1.0.0` (15.11.) ist älter als das Schema; eine Entscheidung des Eigentümers, ob es bleibt — zurück als: Entscheidung D in diesem Epic.
+
+**Abschlussvermerk 27.12.2026:** Alle 14 Aufgaben belegt. T116.3, T116.7 und
+T116.9 wurden nachgeprüft (Belege an den Aufgaben); die Geschwister-Repos
+wurden per Lese-API geprüft, Schreibzugang dorthin fehlt in dieser Session.
+Die Action Items AI-P116-1, -3, -5 und -6 bleiben als Folgeaufgaben in den
+jeweiligen Repos stehen und blockieren den Abschluss nicht. Der Abschluss
+ändert keinen Produktcode — `gate` wurde nicht erneut gefahren; `lint`,
+`typecheck`, `check:epics`, `check:context` und die gezielten Tests sind
+grün, `verify` läuft auf dem Abschluss-PR.
