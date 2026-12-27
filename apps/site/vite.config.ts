@@ -39,6 +39,8 @@ function contentFromJson(): Plugin {
 }
 
 export default defineConfig({
+  // Relative Assets für GitHub Pages unter /AncientVoid/ und die lokale Vorschau.
+  base: "./",
   build: { outDir: "dist", assetsInlineLimit: 0 },
   plugins: [contentFromJson()],
 });

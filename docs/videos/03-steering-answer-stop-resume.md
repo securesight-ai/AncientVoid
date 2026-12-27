@@ -2,7 +2,7 @@
 
 **Ziel:** Prompts reach the running agent; stop ends the turn; resume continues the same session.
 **Dauer:** ≤ 180 s · **Sprache:** EN · **Seed-Szenen:** Running dummy session, composer answer, stop button, resume
-**Playlist:** AncientVoid Features · **Endcard:** github.com/SiLenTTz/AncientVoid · Guide: docs/guide/README.md
+**Playlist:** AncientVoid Features · **Endcard:** github.com/securesight-ai/AncientVoid · Guide: docs/guide/README.md
 **Status:** Skript fertig — Aufnahme/Publish sind Nutzeraufgaben (docs/demo-media.md, Video-Export-Checkliste).
 
 ## Shot-Liste
