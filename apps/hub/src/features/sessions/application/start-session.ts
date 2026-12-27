@@ -191,6 +191,7 @@ export class SessionStart {
       try {
         const created = await this.deps.worktrees.create(record.id, record.project, {
           mainSync: this.deps.mainSyncSettings?.(record.project),
+          base: parsed.worktreeBase,
         });
         if (created) {
           worktreeCreated = created;

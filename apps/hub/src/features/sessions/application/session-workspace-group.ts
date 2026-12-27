@@ -127,6 +127,7 @@ export class SessionWorkspaceGroup {
       live: deps.live,
       store: deps.store,
       worktrees: deps.worktrees,
+      mainBranchInfo: deps.worktrees?.mainBranchInfo?.bind(deps.worktrees),
       workspaces: deps.workspaces,
       workspaceServices: deps.workspaceServices,
       manifestApprovals: deps.manifestApprovals,

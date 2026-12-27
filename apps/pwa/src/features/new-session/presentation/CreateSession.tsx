@@ -11,7 +11,7 @@ import { HarnessFields } from "./HarnessFields.tsx";
 import { ProjectColumn } from "./ProjectColumn.tsx";
 import { useModelCatalog } from "../application/use-model-catalog.ts";
 import { useProjects } from "../application/use-projects.ts";
-import { WorkplaceChoice, type WorkplaceMode } from "./WorkplaceChoice.tsx";
+import { WorkplaceChoice, type WorkplaceMode, type WorktreeBase } from "./WorkplaceChoice.tsx";
 import { tNewSession } from "../i18n.ts";
 
 const EMPTY_ONBOARD: OnboardDraft = { values: {}, secret: "" };
@@ -83,11 +83,13 @@ export function CreateSession<S extends CreatedSession>({
   const [skill, setSkill] = useState<NewSessionSelectedSkill | null>(null);
   // EPIC-P38: Arbeitsort — Standard eigener Worktree; „direkt“ nur bewusst gewählt.
   const [workplace, setWorkplace] = useState<WorkplaceMode>("worktree");
+  // Standard: origin/<Hauptbranch> — sauberer Start, auch wenn der Projektordner woanders steht.
+  const [worktreeBase, setWorktreeBase] = useState<WorktreeBase>("origin-main");
   const [confirmDirty, setConfirmDirty] = useState(false);
   const [workplaceBlocked, setWorkplaceBlocked] = useState(false);
   // ADR-0081: parallels Schreiben im Nicht-Git-Ordner ist eine eigene, bewusste Entscheidung.
   const [confirmShared, setConfirmShared] = useState(false);
-  useEffect(() => { setConfirmDirty(false); setConfirmShared(false); }, [project, workplace]);
+  useEffect(() => { setConfirmDirty(false); setConfirmShared(false); setWorktreeBase("origin-main"); }, [project, workplace]);
   // ADR-0018: a model picker only where the harness takes one at start,
   // filled from its catalog when it has one, else free text.
   const features = adapters.find((a) => a.id === adapter)?.capabilities.features;
@@ -126,7 +128,7 @@ export function CreateSession<S extends CreatedSession>({
 
   const submit = () =>
     runSubmit(
-      { api: hub, adapter, project, prompt, loop, loopInfo, onboard, modelChoice, model: catalog.model, skill, mode, effort, workplace, confirmDirty, confirmShared, attachmentIds: attachments.map((a) => a.id) },
+      { api: hub, adapter, project, prompt, loop, loopInfo, onboard, modelChoice, model: catalog.model, skill, mode, effort, workplace, worktreeBase, confirmDirty, confirmShared, attachmentIds: attachments.map((a) => a.id) },
       {
         onboarded: (next) => {
           setLoop(next);
@@ -178,7 +180,7 @@ export function CreateSession<S extends CreatedSession>({
         />
       </label>
       {!loop && project && (
-        <WorkplaceChoice hub={hub} project={project} mode={workplace} onMode={setWorkplace} confirmDirty={confirmDirty} onConfirmDirty={setConfirmDirty} confirmShared={confirmShared} onConfirmShared={setConfirmShared} onBlockedChange={setWorkplaceBlocked} />
+        <WorkplaceChoice hub={hub} project={project} mode={workplace} onMode={setWorkplace} base={worktreeBase} onBase={setWorktreeBase} confirmDirty={confirmDirty} onConfirmDirty={setConfirmDirty} confirmShared={confirmShared} onConfirmShared={setConfirmShared} onBlockedChange={setWorkplaceBlocked} />
       )}
       {error && <div role="alert" style="color: var(--err)">{error}</div>}
       {!loop && <SkillPicker project={project} supported={Boolean(features?.skills || features?.agents)} selection={skill} onChange={setSkill} api={kit.createHttpClient()} />}

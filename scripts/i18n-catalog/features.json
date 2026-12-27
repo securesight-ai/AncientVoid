@@ -7954,6 +7954,21 @@
       "en": "” was replaced."
     },
     {
+      "key": "newsession.worktree_base",
+      "de": "Startbasis des Worktrees",
+      "en": "Worktree start base"
+    },
+    {
+      "key": "newsession.worktree_base_local",
+      "de": "Aktueller Stand des Projektordners (lokaler HEAD)",
+      "en": "Current state of the project folder (local HEAD)"
+    },
+    {
+      "key": "newsession.worktree_base_origin",
+      "de": "origin/{branch} — frisch geholt, sauberer Start",
+      "en": "origin/{branch} — freshly fetched, clean start"
+    },
+    {
       "key": "newsession.worktree_suffix",
       "de": " — Worktree",
       "en": " — worktree"

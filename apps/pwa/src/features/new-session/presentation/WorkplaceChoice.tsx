@@ -5,6 +5,7 @@ import { useWorkspacePreview } from "../application/use-workspace-preview.ts";
 import { tNewSession } from "../i18n.ts";
 
 export type WorkplaceMode = "worktree" | "direct";
+export type WorktreeBase = "origin-main" | "local-head";
 
 interface Api {
   workspacePreview: (project: string) => Promise<WorkspacePreview>;
@@ -25,11 +26,15 @@ export function WorkplaceChoice({
   confirmShared,
   onConfirmShared,
   onBlockedChange,
+  base,
+  onBase,
 }: {
   hub: Api;
   project: string;
   mode: WorkplaceMode;
   onMode: (mode: WorkplaceMode) => void;
+  base: WorktreeBase;
+  onBase: (base: WorktreeBase) => void;
   confirmDirty: boolean;
   onConfirmDirty: (value: boolean) => void;
   /** ADR-0081: ausdrücklich bestätigtes parallels Schreiben in einem Nicht-Git-Ordner. */
@@ -76,6 +81,15 @@ export function WorkplaceChoice({
           <span class="dim">{tNewSession("newsession.agent_works_in_project")}</span>
         </label>
       </div>
+      {!direct && preview?.mainBranch && (
+        <label class="workplace-base">
+          {tNewSession("newsession.worktree_base")}
+          <select value={base} onChange={(e) => onBase((e.target as HTMLSelectElement).value as WorktreeBase)}>
+            <option value="origin-main">{tNewSession("newsession.worktree_base_origin", { "branch": preview.mainBranch })}</option>
+            <option value="local-head">{tNewSession("newsession.worktree_base_local")}</option>
+          </select>
+        </label>
+      )}
       <p class="dim workplace-note">
         {tNewSession("newsession.worktree_separates_files_only")}
       </p>

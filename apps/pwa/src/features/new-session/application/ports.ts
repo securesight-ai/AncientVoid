@@ -73,6 +73,9 @@ export interface WorkspacePreview {
   dirtyTruncated: boolean;
   heldBy: string | null;
   holders?: string[];
+  /** Hauptbranch (z. B. „main“), null ohne Git; `originMainAvailable` = Tracking-Ref vorhanden. */
+  mainBranch: string | null;
+  originMainAvailable: boolean;
 }
 
 export interface CreateSessionBody {
@@ -83,6 +86,7 @@ export interface CreateSessionBody {
   model?: string;
   args?: { skill?: string; agent?: string; permissionMode?: string; effort?: string };
   workspaceMode?: "worktree" | "direct";
+  worktreeBase?: "origin-main" | "local-head";
   confirmDirty?: boolean;
   confirmSharedFolder?: boolean;
   attachmentIds?: string[];
