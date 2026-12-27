@@ -2,4 +2,7 @@
 # EPIC-P62 T62.2: gestellte Medien gegen die Strukturregeln prüfen —
 # schnell und ohne OCR (der Inhalt läuft in der verify-CI mit tesseract).
 # exit 1 = Commit abgewiesen, Regel steht in der Meldung.
-node scripts/check-media.mjs --staged
+node scripts/check-media.mjs --staged || exit 1
+# Schlüssel dürfen nie in einen Commit — egal, welches Modell sie lesen darf.
+command -v gitleaks >/dev/null || exit 0
+gitleaks git --staged --redact --no-banner --log-level error

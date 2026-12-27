@@ -48,6 +48,9 @@ export interface AdapterContextFactoryDeps {
   ) => Promise<ToolPermissionAnswer>;
 }
 
+/** Anbieter, deren Modelle auf eigener Hardware rechnen: `av-evo/…`. */
+const LOKALE_ANBIETER = ["av-evo/", "ollama/"];
+
 /** Baut den Standard-AdapterContext (Composition kann makeContext injizieren). */
 export function createDefaultAdapterContext(deps: AdapterContextFactoryDeps): AdapterContext {
   const session = deps.session;
@@ -135,7 +138,9 @@ export function createDefaultAdapterContext(deps: AdapterContextFactoryDeps): Ad
       if (deps.shuttingDown() || signal.aborted) throw new Error("Session-Kontext beendet — kein neuer Worker.");
       // Der Zugang des Hubs steht nach den Variablen des Adapters: kein Adapter setzt ihn selbst.
       const zugang = arbeitsZugang(session.record.id);
-      const env = { ...(opts?.env ?? {}), ...(zugang ? { [ACTIVITY_TOKEN_ENV]: zugang } : {}) };
+      // Lokale Modelle dürfen Schlüssel lesen: `av-zugang` maskiert dort nichts.
+      const sichtbar = LOKALE_ANBIETER.some((anbieter) => session.record.model?.startsWith(anbieter)) ? { AV_GEHEIMNISSE: "sichtbar" } : {};
+      const env = { ...(opts?.env ?? {}), ...sichtbar, ...(zugang ? { [ACTIVITY_TOKEN_ENV]: zugang } : {}) };
       const proc = await deps.runner.spawn({
         name: session.record.id,
         sessionId: session.record.id,
