@@ -1,7 +1,8 @@
 import { t } from "../../../shared/i18n/index.ts";
 import { useState } from "preact/hooks";
-import { Button, Card } from "../../../shared/ui/index.ts";
+import { Button, Card, ConfirmDialog } from "../../../shared/ui/index.ts";
 import { useApprovalDecision } from "../application/use-approval-decision.ts";
+import { hubSays, usePasskey } from "../application/use-passkey.ts";
 import type { ApprovalRequest, ApprovalsClient } from "../application/ports.ts";
 import { toolInputText } from "../domain/tool-input.ts";
 import { AssessmentBadge } from "./AssessmentBadge.tsx";
@@ -35,11 +36,32 @@ export function ApprovalCard({
   api?: ApprovalsClient;
 }) {
   const [reason, setReason] = useState("");
-  const { busy, error, decide, decideBiometric } = useApprovalDecision(onDecided, api);
+  const { busy, error, decide, decideBiometric, client } = useApprovalDecision(onDecided, api);
   const pending = req.status === "pending";
   const destructive = req.class === "destructive";
   const questions = req.tool?.questions;
   const isQuestion = req.action === "tool.question" || Boolean(questions?.length);
+
+  // BUG-0483: Eine destruktive Karte ist immer entscheidbar — auch ohne Passkey. Die Karte kennt den Stand
+  // vor dem Klick: mit Passkey freigeben, ohne ausdrücklich nachfragen; Ablehnen geht immer.
+  const passkey = usePasskey(pending && destructive ? client : undefined);
+  const { registering, error: passkeyError } = passkey;
+  const [confirmWithoutPasskey, setConfirmWithoutPasskey] = useState(false);
+  const withPasskey = passkey.state !== "none" && passkey.state !== "unavailable";
+  /** Der Stand war unbekannt oder hat sich geändert: kein Passkey — dann steht der ausdrückliche Weg offen. */
+  const approveWithPasskey = () =>
+    decideBiometric(req.id, "approve", reason || undefined, (err) => {
+      if (!hubSays(err, "passkey_missing")) return false;
+      passkey.setState("none");
+      setConfirmWithoutPasskey(true);
+      return true;
+    });
+  /** Vor der Bestätigung wurde ein Passkey registriert: Die Freigabe braucht ihn, die Karte kehrt dazu zurück. */
+  const passkeyArrived = (err: unknown) => {
+    if (!hubSays(err, "passkey_registered")) return false;
+    passkey.setState("registered");
+    return false;
+  };
 
   return (
     <Card class="approval-card">
@@ -102,28 +124,65 @@ export function ApprovalCard({
               onInput={(e) => setReason((e.target as HTMLTextAreaElement).value)}
             />
           )}
-          {error && <div style="color: var(--err); font-size: calc(12px * var(--font-scale, 1))">{error}</div>}
+          {(error || passkeyError) && (
+            <div style="color: var(--err); font-size: calc(12px * var(--font-scale, 1))">{error || passkeyError}</div>
+          )}
+          {destructive && passkey.state === "none" && (
+            <div class="approval-passkey">
+              <p class="approval-passkey-hint" role="status">
+                {tApprovals("approvals.passkey_missing")}
+              </p>
+              <Button disabled={busy || registering} onClick={() => void passkey.register()} variant="subtle" class={registering ? "busy" : undefined}>
+                {registering ? t("common.loading_dots") : tApprovals("approvals.passkey_register")}
+              </Button>
+            </div>
+          )}
+          {destructive && passkey.state === "unavailable" && (
+            <p class="approval-passkey-hint" role="status">
+              {tApprovals("approvals.passkey_unavailable")}
+            </p>
+          )}
           <div class="approval-actions">
             {destructive ? (
               <>
                 <Button
                   aria-busy={busy}
                   disabled={busy || (req.reasonRequired && !reason.trim())}
-                  onClick={() => void decideBiometric(req.id, "approve", reason || undefined)}
+                  onClick={() => void (withPasskey ? approveWithPasskey() : setConfirmWithoutPasskey(true))}
                   variant="primary"
                   class={busy ? "busy" : undefined}
                 >
-                  {busy ? t("common.loading_dots") : tApprovals("approvals.passkey_approve")}
+                  {busy ? t("common.loading_dots") : withPasskey ? tApprovals("approvals.passkey_approve") : t("approvals.approve")}
                 </Button>
                 <Button
                   aria-busy={busy}
                   disabled={busy}
-                  onClick={() => void decideBiometric(req.id, "reject", reason || undefined)}
+                  onClick={() => void decide(req.id, "reject", reason || undefined)}
                   variant="danger"
                   class={busy ? "busy" : undefined}
                 >
                   {busy ? t("common.loading_dots") : t("approvals.decline")}
                 </Button>
+                <ConfirmDialog
+                  open={confirmWithoutPasskey}
+                  onClose={() => setConfirmWithoutPasskey(false)}
+                  onConfirm={() => {
+                    setConfirmWithoutPasskey(false);
+                    return void decide(req.id, "approve", reason || undefined, undefined, { withoutPasskey: true }, passkeyArrived);
+                  }}
+                  title={tApprovals("approvals.without_passkey_title")}
+                  body={
+                    <>
+                      {tApprovals("approvals.without_passkey_body")}
+                      <pre class="tool-input mono">{req.tool ? toolInputText(req.tool.input) : req.summary}</pre>
+                    </>
+                  }
+                  danger
+                  confirmLabel={tApprovals("approvals.without_passkey_confirm")}
+                  cancelLabel={t("common.cancel")}
+                  busy={busy}
+                  testid="approval-without-passkey"
+                />
               </>
             ) : (
               <>

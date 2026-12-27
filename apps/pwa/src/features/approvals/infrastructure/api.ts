@@ -26,13 +26,14 @@ export function createApprovalsHttpClient({ api }: Http, onDecided: () => void):
   return {
     approvals: (status) =>
       api<ApprovalRequest[]>(`/api/approvals${status ? `?status=${status}` : ""}`),
-    decideApproval: (id, decision, reason, answers) =>
+    decideApproval: (id, decision, reason, answers, options) =>
       api<ApprovalRequest>(`/api/approvals/${id}/decide`, {
         method: "POST",
         body: JSON.stringify({
           decision,
           ...(reason ? { reason } : {}),
           ...(answers ? { answers } : {}),
+          ...(options?.withoutPasskey ? { withoutPasskey: true } : {}),
         }),
       }).then(afterDecide),
     webauthnAssertOptions: (approvalId) =>
@@ -49,5 +50,9 @@ export function createApprovalsHttpClient({ api }: Http, onDecided: () => void):
           ...(reason ? { reason } : {}),
         }),
       }).then(afterDecide),
+    webauthnStatus: () => api<{ registered: boolean }>("/api/webauthn/status"),
+    webauthnRegisterOptions: () => api<unknown>("/api/webauthn/register/options", { method: "POST", body: "{}" }),
+    webauthnRegisterVerify: (response) =>
+      api<{ ok: boolean }>(`/api/webauthn/register/verify`, { method: "POST", body: JSON.stringify(response) }),
   };
 }

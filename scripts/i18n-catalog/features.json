@@ -1422,6 +1422,21 @@
       ]
     },
     {
+      "key": "approvals.passkey_missing",
+      "de": "Kein Passkey auf diesem Gerät. Registriere einen dafür — oder bestätige die Freigabe ausdrücklich ohne.",
+      "en": "No passkey on this device. Register one for it — or confirm the approval explicitly without one."
+    },
+    {
+      "key": "approvals.passkey_register",
+      "de": "Passkey registrieren",
+      "en": "Register passkey"
+    },
+    {
+      "key": "approvals.passkey_unavailable",
+      "de": "Auf diesem Weg ist kein Passkey möglich (Hub ohne WebAuthn oder Adresse ohne Zugangsweg). Freigeben geht nur mit deiner ausdrücklichen Bestätigung.",
+      "en": "No passkey is possible on this path (hub without WebAuthn, or address without access path). Approving only works with your explicit confirmation."
+    },
+    {
       "key": "approvals.play",
       "de": "Vorlesen",
       "en": "Read aloud"
@@ -1561,6 +1576,21 @@
       "only": [
         "Approvals.tsx"
       ]
+    },
+    {
+      "key": "approvals.without_passkey_body",
+      "de": "Du gibst diese Anfrage allein mit deinem Geräte-Token frei — ohne Passkey. Der Eintrag im Ereignisjournal sagt das. Freigegeben wird genau das:",
+      "en": "You approve this request with your device token alone — without a passkey. The entry in the event journal says so. This is exactly what gets approved:"
+    },
+    {
+      "key": "approvals.without_passkey_confirm",
+      "de": "Trotzdem freigeben",
+      "en": "Approve anyway"
+    },
+    {
+      "key": "approvals.without_passkey_title",
+      "de": "Ohne Passkey freigeben?",
+      "en": "Approve without a passkey?"
     },
     {
       "key": "approvals.writes_local",
