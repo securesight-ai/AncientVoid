@@ -1169,6 +1169,16 @@
       "en": "e.g. 00bYRN3zmTJJIsfneN4iZmOQKsJl5q-s"
     },
     {
+      "key": "app.chat",
+      "de": "Chat",
+      "en": "Chat"
+    },
+    {
+      "key": "app.chat_hint",
+      "de": "Zur Chat-Oberfläche",
+      "en": "To the chat interface"
+    },
+    {
       "key": "approvals.allow",
       "match": "Erlauben",
       "de": "Erlauben",
@@ -2267,6 +2277,131 @@
       "match": "Fenstergröße",
       "de": "Fenstergröße",
       "en": "Window size"
+    },
+    {
+      "key": "chat.brand",
+      "de": "KI-HUB",
+      "en": "AI HUB"
+    },
+    {
+      "key": "chat.brand_note",
+      "de": "mit Ihrem KI-Hub",
+      "en": "with your AI hub"
+    },
+    {
+      "key": "chat.customize",
+      "de": "Anpassen",
+      "en": "Customise"
+    },
+    {
+      "key": "chat.customize_soon",
+      "de": "Das Aussehen gilt für beide Oberflächen.",
+      "en": "Appearance applies to both interfaces."
+    },
+    {
+      "key": "chat.headline",
+      "de": "Was möchten Sie wissen?",
+      "en": "What would you like to know?"
+    },
+    {
+      "key": "chat.history",
+      "de": "Verlauf",
+      "en": "History"
+    },
+    {
+      "key": "chat.history_soon",
+      "de": "Der Verlauf kommt mit der Hub-Anbindung.",
+      "en": "The history comes with the hub connection."
+    },
+    {
+      "key": "chat.loading",
+      "de": "Die Fläche wird geladen …",
+      "en": "Loading the interface …"
+    },
+    {
+      "key": "chat.input_placeholder",
+      "de": "Fragen Sie etwas …",
+      "en": "Ask something …"
+    },
+    {
+      "key": "chat.not_ready",
+      "de": "Antworten folgen, sobald die Hub-Anbindung fertig ist.",
+      "en": "Answers follow once the hub connection is finished."
+    },
+    {
+      "key": "chat.off",
+      "de": "Dieser Hub bietet keinen Chat an.",
+      "en": "This hub does not offer a chat."
+    },
+    {
+      "key": "chat.off_classic",
+      "de": "Zur bisherigen Oberfläche",
+      "en": "To the previous interface"
+    },
+    {
+      "key": "chat.send",
+      "de": "Senden",
+      "en": "Send"
+    },
+    {
+      "key": "chat.style_ausfuehrlich",
+      "de": "Ausführlich",
+      "en": "Detailed"
+    },
+    {
+      "key": "chat.style_kurz",
+      "de": "Kurz",
+      "en": "Short"
+    },
+    {
+      "key": "chat.style_label",
+      "de": "Antwortlänge",
+      "en": "Answer length"
+    },
+    {
+      "key": "chat.style_standard",
+      "de": "Standard",
+      "en": "Standard"
+    },
+    {
+      "key": "chat.subline",
+      "de": "Schreiben Sie in gewöhnlichen Worten. Der Hub arbeitet im Hintergrund; Sie sehen Frage, Status und Antwort.",
+      "en": "Write in ordinary words. The hub works in the background; you see the question, the status and the answer."
+    },
+    {
+      "key": "chat.suggest_explain",
+      "de": "Erklären Sie mir etwas einfach",
+      "en": "Explain something to me simply"
+    },
+    {
+      "key": "chat.suggest_plan",
+      "de": "Planen Sie mit mir den nächsten Schritt",
+      "en": "Plan the next step with me"
+    },
+    {
+      "key": "chat.suggest_summarize",
+      "de": "Fassen Sie einen Text in fünf Punkten zusammen",
+      "en": "Sum up a text in five points"
+    },
+    {
+      "key": "chat.surface",
+      "de": "Oberfläche",
+      "en": "Interface"
+    },
+    {
+      "key": "chat.surface_chat",
+      "de": "Chat",
+      "en": "Chat"
+    },
+    {
+      "key": "chat.surface_classic",
+      "de": "AncientVoid — bisherige Oberfläche öffnen",
+      "en": "AncientVoid — open the previous interface"
+    },
+    {
+      "key": "chat.surface_classic_short",
+      "de": "AncientVoid",
+      "en": "AncientVoid"
     },
     {
       "key": "clipboard.attach",

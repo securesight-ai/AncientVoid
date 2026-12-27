@@ -11,6 +11,8 @@ export { t };
 const de = {
   "app.ancientvoid": "AncientVoid",
   "app.assignments_in": "Belegungen von Browser und Fenstermanager stehen je Kürzel in",
+  "app.chat": "Chat",
+  "app.chat_hint": "Zur Chat-Oberfläche",
   "app.close_file_card": "Dateikarte schließen",
   "app.close_overview": "Kürzel-Übersicht schließen",
   "app.close_tile": "Kachel schließen",
@@ -155,6 +157,8 @@ const de = {
 const en: Record<keyof typeof de, string> = {
   "app.ancientvoid": "AncientVoid",
   "app.assignments_in": "Browser and window manager assignments per shortcut are in ",
+  "app.chat": "Chat",
+  "app.chat_hint": "To the chat interface",
   "app.close_file_card": "Close file card",
   "app.close_overview": "Close shortcut overview",
   "app.close_tile": "Close tile",

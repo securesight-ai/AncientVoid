@@ -52,6 +52,8 @@ function targetFromHash(hash: string): WindowTarget | null {
   }
   // EPIC-P115: eine eingebettete App als Fenster — das Ziel deckungsgleich mit der Hash-Route.
   if (route.view === "app") return { kind: "app", appId: route.appId };
+  // Chat-Fassade WP2: die Chat-Fläche hat kein abtrennbares Fenster — sie bleibt in der App.
+  if (route.view === "chat") return null;
   return (TOOL_PAGE_IDS as readonly string[]).includes(route.page) ? { kind: "tool", page: route.page as ToolPageId } : null;
 }
 

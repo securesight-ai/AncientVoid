@@ -41,7 +41,7 @@ export function useRouteTile(deps: { latest: WorkspaceLive; wide: boolean; route
       // BUG-0291: „Neue Session“ öffnet am breiten Bildschirm keine Kachel —
       // das Modal (unten gerendert) liegt über allem, das Raster
       // bleibt unangetastet. Übersicht bleibt Listenziel (K1-Weg).
-      if (route.page === "dashboard" || route.page === "new") return;
+      if (route.view !== "list" || route.page === "dashboard" || route.page === "new") return;
       ref = { sessionId: "", content: { kind: "page", page: route.page, ...(route.vaultFile ? { vaultFile: route.vaultFile } : {}), ...(route.vaultTab ? { vaultTab: route.vaultTab } : {}), ...(route.statTab ? { statTab: route.statTab } : {}), hash: location.hash } };
     }
     latest.current.changeWorkspace(openInNewTile(current, ref));

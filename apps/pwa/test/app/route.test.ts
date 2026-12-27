@@ -3,6 +3,7 @@ import {
   appHash,
   attachmentHash,
   browserHash,
+  chatHash,
   codeHash,
   filetreeHash,
   projectFileHash,
@@ -211,5 +212,20 @@ describe("Fehlschlag einer Session-Adresse (BUG-0426)", () => {
     expect(sessionLoadFailure(Object.assign(new Error("Serverfehler"), { status: 500 }))).toBe("unreachable");
     expect(sessionLoadFailure(new TypeError("fetch failed"))).toBe("unreachable");
     expect(sessionLoadFailure(undefined)).toBe("unreachable");
+  });
+});
+
+// Chat-Fassade WP2: die Chat-Fläche ist eine eigene Ansicht, keine Listen-Seite.
+describe("Chat-Route (Chat-Fassade WP2)", () => {
+  it("kennt die leere Fläche und eine einzelne Unterhaltung", () => {
+    expect(parseAppHash("#/chat")).toEqual({ view: "chat" });
+    expect(parseAppHash("#/chat/")).toEqual({ view: "chat" });
+    expect(parseAppHash(chatHash("s1"))).toEqual({ view: "chat", sessionId: "s1" });
+    expect(chatHash()).toBe("#/chat");
+    expect(chatHash("s 1")).toBe("#/chat/s%201");
+  });
+
+  it("fällt bei einem unbekannten Weg unter #/chat nicht auf die Übersicht zurück", () => {
+    expect(parseAppHash("#/chat/s1/irgendwas").view).not.toBe("chat");
   });
 });

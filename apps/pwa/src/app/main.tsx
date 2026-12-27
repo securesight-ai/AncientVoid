@@ -10,6 +10,8 @@ import { popView } from "./nav-history.ts";
 import { TooltipLayer } from "./Tooltip.tsx";
 import { render } from "preact";
 import { useEffect, useRef } from "preact/hooks";
+// Chat-Fassade WP2: die Chat-Fläche ist eine eigene Ansicht innerhalb derselben App.
+import { ChatView, useChatSurface } from "./ChatView.tsx";
 import { App } from "./App.tsx";
 import { SessionTail } from "../features/session/presentation/SessionTail.tsx";
 import { getToken, setToken } from "../shared/session/token.ts";
@@ -41,7 +43,7 @@ import {
 import { installLinkPolicy } from "./link-policy.ts";
 import { copyImageIntoSystem, copyIntoShelf, copyTextIntoSystem } from "./clipboard-copy.ts";
 import { clipboardShelfPort, openClipboardShelf } from "./clipboard-shelf.ts";
-const { Providers } = wirePwaFrame({
+const { Providers, chat } = wirePwaFrame({
   copyText: (text) => copyIntoShelf(text, "text"), accessCopyPath: (text) => copyIntoShelf(text, "eintrag"), discoveryCopyId: (text) => copyIntoShelf(text, "kennung"),
   registerShortcut, hostApi, openClipboardShelf,
   clipboard: { shelf: clipboardShelfPort, copy: { copyImageIntoSystem, copyTextIntoSystem } },
@@ -129,9 +131,15 @@ function Main() {
   }, [route]);
   useViewShortcuts();
 
+  // Chat-Fassade WP2: Profil beim Start, Rückkehr-Adresse und Umschalter in einem Hook.
+  const { chatStatus, chatEntry } = useChatSurface(chat, route);
+
   if (!ready) {
     return <TokenGate onReady={() => void becomeReady()} rejected={gateError} deps={{ getToken, setToken, verifyToken: () => hubApi.adapters() }} />;
   }
+
+  // Chat-Fassade WP2: Vollfläche innerhalb der angemeldeten App; sonst bleibt die Hülle unverändert.
+  if (route.view === "chat") return <ChatView status={chatStatus} />;
 
   const tileNos = tileNumbers(ws);
   return (
@@ -185,7 +193,7 @@ function Main() {
         // T8.5 (AC-P8-6): from 1280 px list and session side by side.
         <div class={`split${listCollapsed ? " list-collapsed" : ""}`}>
           <aside class="split-list">
-            <App wide focused={visibleTiles(ws)[ws.focus] ?? null} onOpen={openFromList} ready={() => setReady(false)} page={route.view === "list" ? route.page : "dashboard"} bell={!listCollapsed} tileNos={tileNos} {...(route.view === "list" && route.vaultFile ? { vaultFile: route.vaultFile } : {})} />
+            <App wide focused={visibleTiles(ws)[ws.focus] ?? null} onOpen={openFromList} ready={() => setReady(false)} page={route.view === "list" ? route.page : "dashboard"} bell={!listCollapsed} tileNos={tileNos} chatEntry={chatEntry} {...(route.view === "list" && route.vaultFile ? { vaultFile: route.vaultFile } : {})} />
           </aside>
           <section class="split-detail">
             {/* EPIC-P18: up to four sessions as tiles. */}
@@ -210,6 +218,7 @@ function Main() {
         <PhoneWindowStage>
       {route.view !== "tail" ? (
         <App bell
+          chatEntry={chatEntry}
           onOpen={(session, opts) => {
             rememberSession(tileRefOf(session));
             // Mit Fundstelle: die Adresse trägt den Anker, die Sitzung geht dort

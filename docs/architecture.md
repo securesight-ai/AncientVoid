@@ -163,6 +163,18 @@ Provider (`app/frame-providers.ts`) und setzt sie einmal an der App-Wurzel
 (`application/frame-context.ts`). Ergebnis: je App-Instanz eigener Zustand, kein
 Modulspeicher, keine Nachinjektion.
 
+**Chat-Fassade (WP2, Arbeitszweig `feat/chat-oberflaeche`):** Die PWA bekommt mit
+`features/chat` eine zweite Fläche innerhalb derselben App: die Adresse `#/chat` (Route in
+`app/route.ts`, Ansicht `app/ChatView.tsx`) rendert die Fläche statt der klassischen Hülle,
+die Hülle selbst bleibt für alle anderen Adressen unverändert. Der Hub liefert darüber nur
+**ein**lesbares Profil (`GET /api/chat/profile`, Policy-Operation `read`, Composition in
+`apps/hub/src/composition/chat.ts`); abgeschaltet, 501 oder nicht erreichbar zählen als „kein
+Chat“. Der Umschalter erscheint in beiden Oberflächen nur, wenn dieses Profil „an“ sagt.
+Der Frame kommt als Provider an die App-Wurzel (`app/wire-frame.ts`), die Präsentation liest
+ihn über `useChatFrame()` — kein Feature-Import, kein Modul-Speicher. Eigene Antworten,
+Sitzungsanlage und Anhänge folgen in den nächsten Arbeitspaketen auf den bestehenden
+Verträgen (Sessions, Events, Attachments, STT/TTS); neue Hub-Verträge sind hier nicht vorgesehen.
+
 ## Pakete & Abhängigkeitsrichtung
 
 ```
