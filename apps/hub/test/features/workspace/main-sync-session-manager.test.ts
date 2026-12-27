@@ -13,13 +13,16 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { advanceOrigin, commit, execFileAsync, headSha, io, mkProject } from "./main-sync-scheduler.support.ts";
 
-function adapter(sleepMs: number): Adapter {
+function adapter(sleepMs: number, persistent = false): Adapter {
   return {
     id: sleepMs > 0 ? "busy" : "idle",
     version: "0.0.1",
     capabilities: () => ({ reasoning: false, tools: false, cost: false, steer: true, usage: false, nativeDiscovery: "none", nativeResume: "none", features: basicFeatures({ followUp: true, interrupt: true }) }),
     async start(_spec, ctx) {
-      await ctx.spawnWorker(["sh", "-c", sleepMs > 0 ? `sleep ${sleepMs}` : "true"]);
+      // Ein fortbestehender Worker lebt nach dem Zug weiter (wie ein ACP-Agent zwischen zwei Zügen).
+      await ctx.spawnWorker(["sh", "-c", sleepMs > 0 ? `sleep ${sleepMs}` : persistent ? "sleep 30" : "true"], persistent ? { persistent: true } : undefined);
+      // Bei einem fortbestehenden Worker meldet der Adapter das Zugende selbst (ADR-0013 Nachtrag).
+      if (persistent) void ctx.turn?.("idle");
       return { sessionId: ctx.sessionId };
     },
     async steer() {
@@ -46,10 +49,10 @@ describe("EPIC-P67 T67.4 — SessionManager: Check/Apply, Gating, Journal, K7-Fa
     await rm(out, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
   });
 
-  async function setupManager(repo: string, name: string, busy = false) {
+  async function setupManager(repo: string, name: string, busy = false, persistentWorker = false) {
     const db = new HubDatabase(":memory:");
     const registry = new AdapterRegistry();
-    registry.register("a", () => adapter(busy ? 30 : 0));
+    registry.register("a", () => adapter(busy ? 30 : 0, persistentWorker));
     const worktrees = new WorktreeManager(join(out, name), io);
     const manager = createSessionManager({
                                          db: db,
@@ -120,11 +123,33 @@ describe("EPIC-P67 T67.4 — SessionManager: Check/Apply, Gating, Journal, K7-Fa
       await waitStatus(manager, record.id, "working");
       const before = await headSha(manager.workdirOf(record.id)!);
       const result = await manager.mainSyncApply(record.id);
-      expect(result).toMatchObject({ outcome: "skipped", reason: "session-busy" });
+      // Die Meldung nennt, was offen ist — nicht nur den Status.
+      expect(result).toMatchObject({ outcome: "skipped", reason: "session-busy", detail: "Session ist working, offen: 1 Zug-Prozess — Merge nur auf wartender Session (AC-P67-6)" });
       expect(await headSha(manager.workdirOf(record.id)!)).toBe(before);
       const events = await manager.tail(record.id, 0);
       expect(events.some((e) => (e.payload as { kind?: string }).kind === "workspace.main_sync_skipped")).toBe(true);
       await manager.stop(record.id, "pc");
+    } finally {
+      await manager.shutdown();
+    }
+  });
+
+  it("BUG-0479 — wartende Session mit fortbestehendem Worker (EPIC-P14): Merge läuft, kein session-busy", async () => {
+    const { repo, origin } = await mkProject(base, "sm-persistent");
+    const manager = await setupManager(repo, "sm-persistent", false, true);
+    try {
+      const record = await manager.create({ adapter: "a", project: repo, prompt: "arbeite" }, "pc");
+      await waitStatus(manager, record.id, "idle");
+      expect(manager.get(record.id)).toMatchObject({ status: "idle", persistentWorker: true });
+      await advanceOrigin(origin, base, "sm-persistent", "neuer-stand");
+      expect(manager.mainSyncCandidates().find((kandidat) => kandidat.sessionId === record.id)?.waiting).toBe(true);
+      const result = await manager.mainSyncApply(record.id);
+      expect(result.outcome).toBe("applied");
+      expect(await headSha(manager.workdirOf(record.id)!)).not.toBe(record.worktreeSha);
+      // Der Worker hat den Merge überlebt.
+      expect(manager.get(record.id)).toMatchObject({ status: "idle", persistentWorker: true });
+      const events = await manager.tail(record.id, 0);
+      expect(events.some((e) => (e.payload as { kind?: string }).kind === "workspace.main_sync_skipped")).toBe(false);
     } finally {
       await manager.shutdown();
     }

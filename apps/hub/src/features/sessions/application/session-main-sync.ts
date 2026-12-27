@@ -31,9 +31,21 @@ export class SessionMainSync {
     return { session };
   }
 
+  /**
+   * EPIC-P67 §3.3: kein offener Zug, kein offener Prozess. Ein fortbestehender Worker (EPIC-P14) ist
+   * kein offener Prozess in diesem Sinn — er lebt zwischen den Zügen weiter und wartet; ob ein Zug läuft,
+   * sagt der Status. Als offene Arbeit zählte er jede ACP-Session als beschäftigt, egal wie lange sie wartete
+   * (BUG-0479).
+   */
+  private openWork(session: LiveSession): string[] {
+    const offene: string[] = [];
+    if ((session.activeWorkers ?? 0) > 0) offene.push(`${session.activeWorkers} Zug-Prozess${session.activeWorkers === 1 ? "" : "e"}`);
+    if (session.activities.size > 0) offene.push(`${session.activities.size} Nebenlauf${session.activities.size === 1 ? "" : "läufe"}`);
+    return offene;
+  }
+
   mainSyncSessionWaiting(session: LiveSession): boolean {
-    const openWork = (session.activeWorkers ?? 0) > 0 || Boolean(session.persistentWorker) || session.activities.size > 0;
-    return !openWork && (session.record.status === "idle" || session.record.status === "parked" || session.record.status === "interrupted");
+    return this.openWork(session).length === 0 && (session.record.status === "idle" || session.record.status === "parked" || session.record.status === "interrupted");
   }
 
   candidates(): MainSyncKandidat[] {
@@ -109,7 +121,12 @@ export class SessionMainSync {
     if ("error" in targets) throw new Error(targets.error);
     const { session } = targets;
     if (!this.mainSyncSessionWaiting(session)) {
-      const skipped = { outcome: "skipped" as const, reason: "session-busy", detail: `Session ist ${session.record.status} — Merge nur auf wartender Session (AC-P67-6)` };
+      const offene = this.openWork(session);
+      const skipped = {
+        outcome: "skipped" as const,
+        reason: "session-busy",
+        detail: `Session ist ${session.record.status}${offene.length > 0 ? `, offen: ${offene.join(" und ")}` : ""} — Merge nur auf wartender Session (AC-P67-6)`,
+      };
       await this.deps.emitSystem(session, "workspace.main_sync_skipped", { reason: skipped.reason, detail: skipped.detail });
       return skipped;
     }
