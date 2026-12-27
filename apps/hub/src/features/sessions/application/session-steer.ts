@@ -164,20 +164,15 @@ export class SessionSteer {
       return { ok: false, detail: "session not live" };
     }
     // ADR-0155 §3: ein technisches Ziel ist eine Einmal-Session — abgelehnt, bevor etwas journalisiert, vorgemerkt oder zugestellt wird.
-    if ((input.kind === "prompt" || input.kind === "resume") && (await this.deps.once(session))) return { ok: false, detail: TECHNICAL_TARGET_DETAILS.einmalSession };
+    const neu = input.kind === "prompt" || input.kind === "resume"; // beides startet die Arbeit neu
+    if (neu && (await this.deps.once(session))) return { ok: false, detail: TECHNICAL_TARGET_DETAILS.einmalSession };
     // EPIC-P117 T117.14 (ADR-0155 §4 „Wächter“): wer nicht führt, nimmt weder Prompt noch Resume an — vor der Warteschlange und jedem Nebeneffekt.
-    const leadLocked = (input.kind === "prompt" || input.kind === "resume") ? await this.deps.lead.guard(session, launchContext(meta)) : null;
+    const leadLocked = neu ? await this.deps.lead.guard(session, launchContext(meta)) : null;
     if (leadLocked) return { ok: false, detail: leadLocked };
     const wsBlocked = this.deps.workspaceBlocked(session);
     // BUG-0391: ein Prompt oder Resume startet die Arbeit neu — eine archivierte Session bleibt unsichtbar.
-    if (session.record.archived && (input.kind === "prompt" || input.kind === "resume")) {
-      return { ok: false, detail: ARCHIVED_DETAIL };
-    }
-    // BUG-0487: ohne fertige Wiederherstellung hat die Session kein Handle — ein Prompt würde sie
-    // neu öffnen und neben der laufenden Übernahme einen zweiten Worker starten.
-    if (session.recovering && (input.kind === "prompt" || input.kind === "resume")) {
-      return { ok: false, detail: RECOVERING_DETAIL };
-    }
+    if (neu && session.record.archived) return { ok: false, detail: ARCHIVED_DETAIL };
+    if (neu && session.recovering) return { ok: false, detail: RECOVERING_DETAIL };
     if (wsBlocked) return { ok: false, detail: wsBlocked };
     if (session.record.status === "interrupted") {
       if (actorKind(actor) !== "human" && actorKind(actor) !== "fleet") return { ok: false, detail: "Nur Menschen dürfen unterbrochene Sessions fortsetzen." };
