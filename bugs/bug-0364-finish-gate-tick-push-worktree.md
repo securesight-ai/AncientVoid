@@ -1,7 +1,7 @@
 ---
 id: BUG-0364
 slug: finish-gate-tick-push-worktree
-status: in-progress
+status: done
 severity: S3
 area: scripts
 instance: dev
@@ -128,7 +128,7 @@ Behoben in dem PR, der #1225 schließt (Akte BUG-0380):
 `tick` dauert dadurch länger: `npm ci` plus die vier Hook-Gates — Maße in
 [`docs/finish-gate.md`](../docs/finish-gate.md).
 
-## Offen
+## Offen (bis 27.12.2026)
 
 Schlägt der Push trotzdem fehl (Hook rot, `npm ci` rot, kein Netz), bleibt der lokale Ast
 `docs/beleg-*` zurück — `finally` räumt nur das Worktree weg. Ein Wiederholungsaufruf für
@@ -144,3 +144,25 @@ Arbeitsbaum. `npm` ist eine Attrappe (`FINISH_GATE_NPM`), die Aufruf, Arbeitsver
 Stand von `node_modules` festhält. Ohne den Fix rot: „der Push aus dem Wegwerf-Worktree ist
 grün …“ (`git push: error: failed to push some refs`) und „ein roter pre-push-Hook zeigt seine
 Ursache …“. Die echte Installation mit dem echten Hook ist nur live belegt, nicht automatisch.
+
+## Behebung (27.12.2026)
+
+- Stand am `origin/main`: Der gemeldete Defekt — der Wegwerf-Worktree leiht `node_modules`, der pre-push-Hook
+  scheitert — besteht nicht mehr; `tick` installiert seit `8cb475bcb` mit `npm ci` im eigenen Worktree
+  (Abschnitt „Fix (15.12.2026)“). Belegt im Sandkasten am aktuellen Stand mit echtem `npm ci` und echtem
+  Hook (lokales Bare-Repo als `origin`, gh-Attrappe, Aufrufer-Klon mit `core.hooksPath=.githooks`):
+  `{"ok":true,…}`, Exit 0 nach 104 s, der Beleg lag auf `origin`.
+- Was weiter bestand, war der zweite Defekt aus „Offen“: Scheitert der Push, räumte `finally` nur das
+  Worktree weg und ließ den Ast `docs/beleg-*` im Repo des Aufrufers; ein Wiederholungsaufruf für dieselbe
+  PR scheiterte dann an `a branch named … already exists`. Nachgestellt mit dem roten Hook der Testsuite:
+  `git branch --list docs/beleg-*` zeigte `docs/beleg-p9-pr-7`.
+- Ursache: `scripts/finish-gate.mjs`, `finally` von `tick` — es kannte nur das Verzeichnis, nicht den Ast.
+- Änderung: `tick` merkt sich, ab wann der Ast existiert, und löscht ihn am Ende mit `git branch -D`, wenn
+  der Durchlauf nicht bis zum Push gekommen ist. Bei erfolgreichem Push bleibt der Ast (er verfolgt `origin`).
+- Tests: `scripts/finish-gate.test.mjs`, „ein roter Push hinterlässt keinen Ast …“ — ohne Fix rot
+  (`expected 'docs/beleg-p9-pr-7' to be ''`), mit Fix grün;
+  `npx vitest run scripts/finish-gate.test.mjs` 24 von 24.
+- Grenzen: Scheitert `gh pr create` nach erfolgreichem Push, bleibt der Ast auf `origin` und lokal — der
+  Beleg ist dann schon veröffentlicht, nur der PR fehlt; nicht Teil dieser Akte. Auf dem echten `origin`
+  liegen außerdem viele alte `docs/beleg-*`-Äste (Stand 27.12.2026, z. B. `docs/beleg-p112-pr-1387`); ob sie
+  von fehlgeschlagenen `pr merge --delete-branch` oder von Hand übrig blieben, ist nicht untersucht.
