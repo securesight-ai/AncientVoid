@@ -720,3 +720,13 @@ jede Erledigung ist ein Commit mit Verweis auf die Eintrags-ID.
   Die Kombinationen aus T127.5 am Gerät nachspielen: Wechsel mit Beleg, und
   bei nicht wechselbaren Adaptern nennt die PWA den Grund. Beleg: Datum,
   Gerät, Urteil je Zelle.
+
+### Übernommen aus EPIC-P129 (2026-12-27)
+
+- [ ] **T000.81 — Pentest mit echtem Decepticon-Backend am echten halogen.** (Herkunft:
+  [EPIC-P129](EPIC-P129-decepticon-drittes-pentest-backend.md) T129.10/AC-P129-1) Deploy
+  `v2.2.2` nach `deploy/decepticon/` (Telemetrie aus, halogen-Profil, Image-Pin) neben Deck
+  und ARTEX: `mission`-Auftrag vom Handy gegen ein autorisiertes Testziel aus der Allowliste —
+  RoE-Datei entsteht, Lauf startet erst nach Freigabe, Fundliste mit Backend-Nennung im Verlauf,
+  SARIF als Blob. Decepticon aus → Statuskarte sagt es binnen des Prüfzyklus (K9); Telemetrie
+  nicht aus → kein Start, sichtbar (AC-P129-4). Beleg: Datum, Gerät, Urteil, Messbericht T129.9.
