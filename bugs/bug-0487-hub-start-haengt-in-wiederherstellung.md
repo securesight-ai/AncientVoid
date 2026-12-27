@@ -1,11 +1,12 @@
 ---
 id: BUG-0487
 slug: hub-start-haengt-in-wiederherstellung
-status: open
+status: in-progress
 severity: S2
 area: hub
 instance: live
 commit: "c7da8e8af"
+forge: "https://github.com/securesight-ai/AncientVoid/issues/1870"
 created: 2026-12-27
 reporter: "Rollout-Protokoll und Journal vom 27.12.2026"
 ---
@@ -14,10 +15,14 @@ reporter: "Rollout-Protokoll und Journal vom 27.12.2026"
 
 ## Gesehen
 
-Zwei Starts in Folge (27.12., 14:05:16 und 14:06:49) meldeten `adapters loaded` und danach nichts
+Zwei Starts in Folge (27.12., 14:05:17 und 14:06:50) meldeten `adapters loaded` und danach nichts
 mehr. Weder `recovery finished` noch `Server listening` erschienen; der Hub war etwa vier Minuten
-nicht erreichbar, ohne Fehlerzeile. Der dritte Start (14:09:21) lauschte nach vier Sekunden.
+nicht erreichbar, ohne Fehlerzeile. Der dritte Start (14:09:22) lauschte nach drei Sekunden.
 Das Rollout-Skript wartet 90 s und meldete deshalb auch den Rückfall als „nicht gesund“.
+
+Am selben Tag um 20:36 ein dritter Fall: `adapters loaded`, dann vier Minuten nichts, bis der
+Watchdog neu startete (20:40). Im Laufbetrieb hing dazu der Hub-Prozess dauerhaft bei 93 % eines
+Kerns — bei nur drei laufenden Workern und 463 MB Speicher.
 
 ## Erwartet
 
@@ -26,17 +31,104 @@ und der Start der übrigen läuft weiter.
 
 ## Repro
 
-Noch keiner. Bekannt aus dem Journal:
+**Sandkasten** (am 28.12.2026, gefahrlos neben dem Live-Hub): Kopie des Datenstands vom 27.12.,
+20:35, im eigenen tmux-Server zehn Stellvertreter-Worker (`sleep 100000`) mit den Markern und
+Logpfaden der echten Worker; in jedem Log die letzten 3 MB des echten Worker-Logs, Leseoffset 0.
+Hub mit `workerRunner: "tmux"` und eigener Config starten, 45–75 s laufen lassen und jeden
+tmux-Aufruf zählen (Zähl-Wrapper in `PATH`).
 
-- Vor beiden hängenden Starts war der Hub mit `SIGKILL` beendet worden (`stop-sigterm` nach 2 s).
-- Worker früherer Läufe (`opencode`, `opencode-pty`, `cliamp`) lagen noch in der Control-Group.
-- Kurz vorher waren Fleet-Peers und Modell-Adressen auf NetBird umgestellt worden; der dritte,
-  schnelle Start lief mit derselben Konfiguration.
+| Stand | bis `listening` | tmux-Aufrufe danach | Anteil `spawn` an der Rechenzeit |
+|---|---|---|---|
+| vor dem Fix (`main` `431d043c7`) | 14,4 s | 2320 in 58 s = **39,8 je Sekunde**, alle `display-message` | 29,5 s von 75 s = **39 %** |
+| nach dem Fix | 8,1 s | 16 `list-panes` in 35 s = **0,46 je Sekunde** | 2,6 s von 45 s = 5,6 % |
 
-## Vermutung (ungeprüft)
+Die 8 s nach dem Fix sind das Nachlesen der 3-MB-Logteile (0,3–7,7 s je Session), kein Warten.
 
-Ein Aufruf in der Wiederherstellung wartet ohne Zeitgrenze auf einen Worker oder eine Gegenstelle.
+**Live** ist der hängende Start nicht gefahrlos nachstellbar (er legt den Handy-Zugang lahm);
+belegt ist er über das Journal und die Messreihe zum Mechanismus (unten).
 
-## Testlücke
+**Häufigkeit:** immer, sobald genügend Worker den Neustart überleben und der Hub genug Speicher
+hat — 14:05, 14:06 und 20:36 am 27.12. Nicht bei 14:09, 20:40, 22:37 und 23:13 (0 bis 5 Worker,
+`recovery finished` nach 0,9 bis 2,1 s).
 
-Kein Test startet den Hub mit einer Session, deren Wiederherstellung nie antwortet.
+## Umgebung
+
+| Feld | Wert |
+|---|---|
+| Instanz | live (`127.0.0.1:7373`, omarchy) für Journal und Messreihe; Sandkasten für den Vergleich |
+| Commit | laufender Hub `c7da8e8af` bzw. `431d043c7`; Vergleich mit dem Fix darauf |
+| Node-Version | 26.13.1 |
+| Adapter | claude, codex, omp, pi (die Daten der zehn Sessions) |
+| Repro-Weg | `journalctl --user -u ancientvoid-hub.service`; Sandkasten |
+
+## Logs
+
+Journal, 27.12.2026 (UTC), nur die Startzeilen:
+
+```text
+13:05:17.768  adapters loaded            — 14:05: der Hub lauscht nicht
+13:06:50.328  adapters loaded            — 14:06: Abbruch und neuer Start, wieder nichts
+13:09:22.596  adapters loaded
+13:09:24.543  recovery finished
+13:09:25.408  listening
+19:36:12.450  adapters loaded            — 20:36: wieder nichts; av-watchdog: „hub unhealthy (2nd check) -> restarting“
+19:40:16.012  adapters loaded
+19:40:16.983  recovery finished
+19:40:18.391  listening
+```
+
+Messreihe zum Mechanismus (27.12./28.12.): synchroner Anteil von `child_process.spawn("tmux", …)`
+im Hub-Prozess, 120 Aufrufe, Median:
+
+```text
+RSS des Hubs 50 MB     1,0 ms
+RSS des Hubs 1,1 GB   64,4 ms
+RSS des Hubs 3,1 GB  209,7 ms
+```
+
+Live-Hub 27.12., 21:55, drei übernommene Worker, 463 MB RSS: 93 % eines Kerns über 5 s,
+`/api/health` 2 ms (Median), 122 ms (Maximum).
+
+## Tests
+
+| Ring | Befehl / Datei | Stand vor dem Fix |
+|---|---|---|
+| Unit | `packages/workers/test/tmux.test.ts` — „BUG-0487: zehn laufende Worker kosten zusammen höchstens einen tmux-Aufruf alle zwei Sekunden“ | rot: in 2,6 s weit über hundert `display-message` |
+| Unit | dieselbe Datei — „… eine Marke, die ein Agent nur ausgibt, beendet seinen laufenden Worker nicht“ | grün; deckt die neue Bestätigung der Marke ab |
+| Unit | dieselbe Datei — „… ein Worker, der starb, während der Hub weg war, meldet beim Übernehmen Code und Ende“ | grün; vorher Intervall, jetzt Marke oder gemeinsamer Lauf |
+| Integration | `apps/hub/test/features/sessions/recovery-deadline.test.ts` (zwei Fälle) | nicht vorhanden; ohne Fix rot (`hängt`, dann Zeitlimit) |
+| Nachbar | `apps/hub/test/features/sessions` (103 Dateien, 589 Fälle), `packages/workers` (43 Fälle) | grün, mit Fix grün |
+
+## Eingrenzung
+
+- `packages/workers/src/tmux.ts`, `track()`: `setInterval(…, 200)` fragte für jeden übernommenen
+  Worker alle 200 ms `isPaneDead(target)` — fünf tmux-Clients je Sekunde und Worker, ohne Ende.
+- Jeder dieser Clients kostet den Hub synchron die Dauer eines `spawn`; sie wächst mit seinem
+  Speicher (Messreihe). Zehn übernommene Worker bei 1 bis 2 GB sind 50 Aufrufe je Sekunde zu
+  60 bis 130 ms: drei bis sechs Sekunden Blockade je Sekunde. Die Wiederherstellung bekommt
+  kaum noch eine Eventloop-Runde und endet nicht.
+- `apps/hub/src/composition/recovery.ts` lauschte erst nach `recoverAll()`; `recovery detail`
+  stand erst nach dessen Ende im Journal — deshalb keine Zeile während des Hängens.
+
+## Behebung
+
+- **Ende eines Workers ohne Abfragetakt.** Der Wrapper schreibt es als letzte Logzeile
+  (`__ANCIENTVOID_EXIT__<code>`); der Tailer liest sie, ein tmux-Aufruf bestätigt sie. Eine Marke,
+  die ein Agent nur ausgegeben hat, beendet keinen laufenden Worker.
+- **Ein gemeinsamer Lauf für alle beobachteten Panes** (`list-panes -a`, alle zwei Sekunden,
+  sofort nach dem Übernehmen und nach einem `kill`): ersetzt die fünf Aufrufe je Worker und
+  Sekunde. Pane-ID und PID zusammen entscheiden (BUG-0157), also wird eine wiederverwendete ID
+  nicht für die eigene Pane gehalten. Die Zeitgeber halten den Hub beim Stoppen nicht mehr fest.
+- **Das Log wird am Ende nicht mehr als Ganzes gelesen.** Vorher las der Hub die Datei komplett
+  ein (bei einem 936-MB-Worker-Log ein Gigabyte Zeichenkette), um die Marke zu finden; sie kommt
+  jetzt aus dem Tailer.
+- **Der Start wartet begrenzt.** `recoverAll` wartet höchstens `recoveryWaitMs` (Standard 10 s).
+  Was dann noch läuft, steht als `error`-Zeile `recovery pending — the hub starts without waiting`
+  mit Session, Adapter und Status im Journal; der Hub lauscht. Die Session bleibt für Prompt und
+  Resume gesperrt (`Session wird wiederhergestellt — kurz warten, dann erneut senden.`), ihr
+  Worker wird nicht als Waise entfernt; Warteheilung und Abräumen werden nachgeholt, sobald sie
+  endet.
+- Angepasst: `recovery-reap-failure.test.ts` zählt das neue Feld `pending` mit.
+
+Nicht Teil der Akte: `spawn` bleibt synchron und wächst mit dem Speicher des Hubs — jeder
+andere Kindprozess (git, `send-keys` in einen tty-Worker) kostet dasselbe.
