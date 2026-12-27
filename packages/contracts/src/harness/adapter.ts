@@ -337,6 +337,9 @@ export interface AdapterContext {
   readonly model?: string | null;
   /** ADR-0158: the session's effort level as the hub last recorded it (null = none chosen). */
   readonly effort?: string | null;
+  /** ADR-0033 Nachtrag: the session's permission mode as the hub last recorded it (null = none chosen).
+   * Lets an adapter that restarts its agent (recover) keep the session's mode instead of its default. */
+  readonly permissionMode?: string | null;
   /** ADR-0018 §3 / T7.2: an MCP config that starts the hub's permission
    * bridge for this session, and the tool name to pass as
    * `--permission-prompt-tool`. Absent when the hub offers no bridge. */
