@@ -1,7 +1,7 @@
 ---
 id: BUG-0441
 slug: wanduhr-tests-im-parallelen-satz
-status: open
+status: in-progress
 severity: S3
 area: tests
 instance: dev
@@ -89,7 +89,37 @@ CI ist grün (`verify` auf PR #1682; `nightly` am 22.12. um 12:03 auf
 parallelem Tier A, gebunden an Windows und BUG-0170; hier ist es Linux mit
 Hintergrundlast. Workaround: `VITEST_WORKERS=4`.
 
+Skill `bugfix`. Je Datei entscheiden: Slow-Liste, Budget oder Härtung des Rennens.
+
+## Behebung (28.12.2026, Teil)
+
+Je Datei entschieden. Gemessen ohne Last und unter künstlicher Last (24 bis 28 CPU-Schleifen auf
+16 Kernen, Last 28 bis 46):
+
+| Datei und Fall | Vorher | Jetzt | Ohne Last | Unter Last |
+|---|---|---|---|---|
+| `scripts/check-architektur.test.mjs` — „Skript startet und --status druckt Tabelle“ | startete das Skript über den ganzen Arbeitsbaum | startet es an einem kleinen Baum auf der Platte (`--root`); die übrigen Fälle messen mit leerem N10, sonst startet jeder Aufruf `check-di` über den ganzen Baum | 446 ms | 0,8–1,2 s |
+| `scripts/check-core-migration.test.mjs` — „über jede Quelldatei des Arbeitsbaums“ | ein Fall für den ganzen Baum, 15 s | ein Fall je Bereich, Frist 60 s — ein Wächter gegen Hängen, keine Leistungszusage | längster 3,1 s | längster 17–19 s |
+| `scripts/release/artifact.test.mjs` — „funktioniert auch mit relativem Zielpfad“ | 15 s für einen Bau von contracts | 60 s, wie der Fall darüber | 3,6–4,2 s | 10–19 s |
+| `apps/hub/test/features/fabric/qualification-e2e.test.ts` — „Pflichtmatrix“ | zwei Fälle, jeder mit eigenem Lauf (Git, Bau, Tests), je 15 s | ein Lauf in `beforeAll` mit 60 s, beide Fälle lesen ihn | 6,5 s je Datei | grün |
+| `apps/companion/test/companion.test.ts` — „focus moves after the preview …“ | zwei Schranken aus der Wanduhr: getippt ≤ 16 + 8, Schätzung ± 8 | „nach dem letzten Fokusbericht folgt keine Taste“ (ohne Uhr); die Schätzung des Companion ist nie kleiner als das Getippte und nie länger als der Text | — | grün |
+
+Beleg unter Last: die fünf Dateien zusammen, dreimal grün (133 Fälle, 41–64 s bei Last 35 bis 46).
+Die Frist von 60 s für den Bau in `artifact.test.mjs` ist belegt: mit 15 s riss der Fall bei
+19 s Laufzeit.
+
+**Nicht angegangen:**
+
+- `apps/hub/test/modules/voice/stt-routes.test.ts` — „einundsechzig Sekunden Diktat behalten ihre
+  Live-Woerter“: unter Last nicht zu wiederholen. Allein und zusammen mit den vier anderen
+  Dateien, bei Last 28 bis 46: 0,6–1,0 s, grün. Der Fall bleibt unverändert im schnellen Satz —
+  die Slow-Liste nimmt nach ihrem eigenen Test nur Dateien über 10 s (`gen-slow-tests.test.mjs`),
+  die Datei dauert 2,7 s. Tritt das Zeitlimit wieder auf, ist die Stelle weiterhin unbekannt.
+- Die drei wackeligen E2E-Fälle aus Lauf 3 (`stt-modus.spec.ts`, `browser-workspace.spec.ts`,
+  `second-opinion.spec.ts`).
+
 ## Handoff
 
-Skill `bugfix`. Je Datei entscheiden: Slow-Liste, Budget oder Härtung des
-Rennens. In dieser Akte steht kein Fix.
+- [x] Datei im Index [`README.md`](README.md)
+- [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
+- [ ] `bugfix` — fünf von sieben Fällen behandelt, die Akte bleibt offen
