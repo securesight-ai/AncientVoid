@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "2026-12-27_arbeitsplatz",
-  "title": "Arbeitsplatz · Übersicht, Sessions-Modal, Tasten und Sprache",
+  "title": "Arbeitsplatz · Übersicht, Sessions-Modal, Tasten, Sprache und Hintergrund",
   "created": "2026-12-27T20:54:03.152Z",
   "brief": {
     "goal": "In einer Bewegung die richtige Session und ihre Werkzeuge finden.",
@@ -45,8 +45,7 @@
       "anatomy": [
         "Zielfenster",
         "Suche und Filter",
-        "Raster der Karten",
-        "Tastenzeile"
+        "Raster der Karten"
       ],
       "files": [
         {
@@ -66,10 +65,9 @@
       "title": "Tasten und Sprache lernen",
       "primaryAction": "Schnelleren Weg sehen",
       "anatomy": [
-        "Hinweis nach Klick",
-        "Kürzel an den Knöpfen",
+        "Kurzer Hinweis von unten",
         "Übungsblatt",
-        "Einstellungen"
+        "Lernstand"
       ],
       "files": [
         {
@@ -80,6 +78,24 @@
         {
           "path": "screens/learn.b.lo.html",
           "variant": "b",
+          "fidelity": "lo"
+        }
+      ]
+    },
+    {
+      "id": "settings",
+      "title": "Einstellungen",
+      "primaryAction": "Hintergrund und Hinweise schalten",
+      "anatomy": [
+        "Würfel",
+        "Farbverlauf",
+        "Kürzel lernen",
+        "Kürzel an Knöpfen"
+      ],
+      "files": [
+        {
+          "path": "screens/settings.lo.html",
+          "variant": "a",
           "fidelity": "lo"
         }
       ]
@@ -268,6 +284,51 @@
       "trigger": "auto",
       "to": "auto",
       "from": "learn"
+    },
+    {
+      "trigger": "settings",
+      "to": "settings",
+      "from": "start"
+    },
+    {
+      "trigger": "settings",
+      "to": "settings",
+      "from": "sessions"
+    },
+    {
+      "trigger": "settings",
+      "to": "settings",
+      "from": "learn"
+    },
+    {
+      "trigger": "start",
+      "to": "start",
+      "from": "settings"
+    },
+    {
+      "trigger": "terminal",
+      "to": "terminal",
+      "from": "settings"
+    },
+    {
+      "trigger": "notes",
+      "to": "notes",
+      "from": "settings"
+    },
+    {
+      "trigger": "providers",
+      "to": "providers",
+      "from": "settings"
+    },
+    {
+      "trigger": "auto",
+      "to": "auto",
+      "from": "settings"
+    },
+    {
+      "trigger": "learn",
+      "to": "learn",
+      "from": "settings"
     }
   ],
   "gates": {

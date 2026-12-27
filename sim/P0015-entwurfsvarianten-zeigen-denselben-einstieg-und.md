@@ -4,7 +4,7 @@ title: Entwurfsvarianten zeigen denselben Einstieg und verlieren Kartenflächen
 status: open
 area: pwa
 opened: 2026-12-27
-updated: 2026-12-27
+updated: 2026-12-28
 models: []
 adr: []
 skills: []
@@ -44,5 +44,15 @@ superseded_by:
   - **Hypothesis:** Ein klickbarer Ablauf mit sichtbarem Zielfenster klärt das Verhalten besser als ein Standbild.
   - **Expected (before the test):** Auswahl erscheint in Fenster 2, eine schon offene Session tauscht, nichts steht doppelt. Floor 0 bei fünf Breiten.
   - **Result:** Beides in A und B bestätigt. Floor 0, Reflex 0, 15 Finish-Hinweise. Verdeckte Knöpfe hinter dem Modal sind mit Begründung ausgenommen.
+  - **Decision:** adopted als Richtung, Rückmeldung des Nutzers vom 28.12.2026: „viel besser“. Wahl von A oder B steht aus. Dauerhaft sichtbare Kürzel verworfen
+  - **Evidence:** docs/mockups/2026-12-27_arbeitsplatz/verify/report.json
+
+- V4 2026-12-28
+  - **Context:** Mockup P128, Rückmeldung des Nutzers zu V3
+  - **Change:** Ein Würfel und ein Farbverlauf hinter allen Ansichten statt je Fenster, Kürzel als kurzes Pop-up von unten, neue Einstellungsseite mit Schaltern
+  - **Why:** Der Nutzer mag den Würfel und will ihn überall. Kürzel sollen nicht dauerhaft sichtbar sein.
+  - **Hypothesis:** Eine gemeinsame, sehr schwache Ebene verbindet die Ansichten, ohne das Lesen zu stören.
+  - **Expected (before the test):** unknown, first measurement
+  - **Result:** Floor 0, Reflex 0, 18 Finish-Hinweise. Erster Stand verdeckte kurz „Ablehnen“ und „Senden“, nach dem Verschieben in 14 von 14 Klickproben kein Knopf verdeckt. Der Hinweis verschwindet jedes Mal. Beide Schalter entfernen nur ihre Ebene.
   - **Decision:** open, Auswahl durch den Nutzer steht aus
   - **Evidence:** docs/mockups/2026-12-27_arbeitsplatz/verify/report.json
