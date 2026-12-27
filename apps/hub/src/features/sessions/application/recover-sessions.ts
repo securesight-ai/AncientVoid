@@ -3,7 +3,7 @@
  * K7-kritisch — zuletzt; Host hält recoverAll/shutdown/heartbeat-Impl.
  */
 export interface RecoverSessionsHost {
-  recoverAll(): Promise<{ recovered: number; failed: number; reaped: string[]; uncontrolled: number }>;
+  recoverAll(): Promise<{ recovered: number; failed: number; reaped: string[]; uncontrolled: number; pending: number }>;
   shutdown(options?: { keepWorkers?: boolean }): Promise<void>;
   runHeartbeat(): Promise<void>;
 }
@@ -13,7 +13,7 @@ export class RecoverSessions {
   constructor(host: RecoverSessionsHost) {
     this.host = host;
   }
-  execute(): Promise<{ recovered: number; failed: number; reaped: string[]; uncontrolled: number }> {
+  execute(): Promise<{ recovered: number; failed: number; reaped: string[]; uncontrolled: number; pending: number }> {
     return this.host.recoverAll();
   }
 }

@@ -321,6 +321,9 @@ export class ApprovalFlow {
     }
     if (!this.approvals) return;
     for (const op of this.operations.list(["pending"])) {
+      // BUG-0487: eine noch wiederhergestellte Session hat kein Handle — ihr Auftrag läuft, sobald
+      // der Hub nachgereicht ausgleicht (recoverAll ruft reconcile nach dem Ende noch einmal).
+      if (this.host.session(op.sessionId)?.recovering) continue;
       const decision = this.approvals.get(op.id);
       if (!decision) continue;
       if (decision.status === "approved") {

@@ -19,6 +19,20 @@ export async function recoverOneSession(
   record: SessionRecord,
   keepWorkers: string[],
 ): Promise<RecoverOutcome> {
+  try {
+    return await recoverLive(deps, record, keepWorkers);
+  } finally {
+    // BUG-0487: erst mit dem Ende der Wiederherstellung darf ein Prompt die Session wieder öffnen.
+    const session = deps.live.get(record.id);
+    if (session) session.recovering = false;
+  }
+}
+
+async function recoverLive(
+  deps: SessionRecoverDeps,
+  record: SessionRecord,
+  keepWorkers: string[],
+): Promise<RecoverOutcome> {
       if (record.status === "stopped") {
         // Loaded when opened (openStopped), so recovery time does not grow
         // with the history of finished runs.
@@ -45,6 +59,7 @@ export async function recoverOneSession(
         record: { ...record, lastSeq },
         adapter: registered?.adapter ?? (null as unknown as Adapter),
         handle: null,
+        recovering: true,
         activities: new Map(),
         abort: new AbortController(),
         subscribers: new Set(),
