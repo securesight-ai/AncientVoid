@@ -5,7 +5,14 @@
  * T109.9: die Freigaben tragen die Einschätzung des Gatekeepers, und `?demo=<name>` wählt ein
  * Demo-Szenario — den Ausgangszustand, den die Bild-Doku reproduzierbar ansteuert.
  */
-import type { ApprovalRequest, SessionStatus, ToolAssessment } from "@ancientvoid/contracts";
+import {
+  CreateReviewNoteInput,
+  SessionRecord,
+  type ApprovalRequest,
+  type ReviewNoteView,
+  type SessionStatus,
+  type ToolAssessment,
+} from "@ancientvoid/contracts";
 import type { Recording } from "./recording.ts";
 import type { DemoEvent } from "./tour.ts";
 import { createDemoSwarms } from "./swarms.ts";
@@ -101,19 +108,35 @@ export function createDemoState(recording: Recording, now: () => number, onEvent
   const swarms = createDemoSwarms(sessions.map((s) => s.id), now, onEvent);
   const fabric = createDemoFabric(now, onEvent);
 
+  // T109.4: schreibende Aktionen der Touren — nur im Demo-Zustand, begrenzt je Seitenaufruf.
+  const MAX_NEW = 5;
+  const MAX_TEXT = 2000;
+  const created: SessionRecord[] = [];
+  const notesBySession = new Map<string, ReviewNoteView[]>();
+  const knownSession = (id: string) => sessions.some((s) => s.id === id) || created.some((s) => s.id === id);
+  const parseBody = (body: string | undefined): Record<string, unknown> | undefined => {
+    try {
+      const v = JSON.parse(body ?? "{}") as unknown;
+      return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : undefined;
+    } catch {
+      return undefined;
+    }
+  };
+
   const overlay = (method: string, path: string, body: string): string => {
     if (method !== "GET") return body;
     // Die Übersicht verwendet /api/fleet, die Session-Ansicht /api/sessions/:id.
+    // `waiting_approval` gilt nur im Bild-Doku-Szenario; neue Sessions erscheinen immer.
     const markWaiting = (session: { id?: string } | null) => {
-      if (!session || !approvals.some((a) => a.sessionId === session.id && a.status === "pending")) return session;
+      if (scenario !== APPROVAL_SCENARIO || !session || !approvals.some((a) => a.sessionId === session.id && a.status === "pending")) return session;
       return { ...session, status: "waiting_approval" satisfies SessionStatus };
     };
     if (path === "/api/fleet") {
       const fleet = JSON.parse(body) as { sessions: { id: string }[] };
-      return JSON.stringify({ ...fleet, sessions: fleet.sessions.map(markWaiting) });
+      return JSON.stringify({ ...fleet, sessions: [...fleet.sessions.map(markWaiting), ...created] });
     }
     if (path === "/api/sessions") {
-      return JSON.stringify((JSON.parse(body) as { id: string }[]).map(markWaiting));
+      return JSON.stringify([...(JSON.parse(body) as { id: string }[]).map(markWaiting), ...created]);
     }
     if (/^\/api\/sessions\/[^/]+$/.test(path)) {
       return JSON.stringify(markWaiting(JSON.parse(body) as { id: string } | null));
@@ -128,6 +151,81 @@ export function createDemoState(recording: Recording, now: () => number, onEvent
       if (method === "GET" && path === "/api/approvals") {
         const status = query.get("status");
         return { status: 200, body: approvals.filter((a) => !status || a.status === status) };
+      }
+      if (method === "POST" && path === "/api/sessions") {
+        const input = parseBody(body);
+        if (!input) return { status: 400, body: { error: "invalid_json" } };
+        if (typeof input.project !== "string" || !input.project.trim()) return { status: 400, body: { error: "invalid_project" } };
+        if (input.prompt !== undefined && (typeof input.prompt !== "string" || input.prompt.length > MAX_TEXT)) return { status: 400, body: { error: "invalid_prompt" } };
+        if (created.length >= MAX_NEW) return { status: 429, body: { error: "demo_limit" } };
+        const record = SessionRecord.parse({
+          id: `demo-session-${created.length + 1}`,
+          adapter: typeof input.adapter === "string" && input.adapter ? input.adapter : "demo",
+          project: input.project,
+          worktreeSha: null,
+          workspaceMode: "direct",
+          model: typeof input.model === "string" ? input.model : null,
+          status: "working",
+          createdAt: iso(now()),
+          budgetUsd: null,
+          adapterVersion: "0.1.0",
+          updatedAt: iso(now()),
+          title: typeof input.title === "string" && input.title ? input.title : typeof input.prompt === "string" && input.prompt ? input.prompt.split("\n")[0]!.slice(0, 80) : null,
+        });
+        created.push(record);
+        onEvent?.("session.created");
+        return { status: 201, body: record };
+      }
+      const detail = /^\/api\/sessions\/([^/]+)$/.exec(path);
+      if (method === "GET" && detail) {
+        const found = created.find((s) => s.id === decodeURIComponent(detail[1]!));
+        if (found) return { status: 200, body: found };
+      }
+      const steer = /^\/api\/sessions\/([^/]+)\/steer$/.exec(path);
+      if (method === "POST" && steer) {
+        const id = decodeURIComponent(steer[1]!);
+        if (!knownSession(id)) return { status: 404, body: { error: "not_found" } };
+        const input = parseBody(body);
+        if (!input) return { status: 400, body: { error: "invalid_json" } };
+        const text = input.text ?? input.prompt;
+        if (typeof text !== "string" || !text.trim() || text.length > MAX_TEXT) return { status: 400, body: { error: "invalid_text" } };
+        // Nichts wird ausgeführt: die Nachricht gilt als übergeben, der Text bleibt im Demo-Zustand.
+        onEvent?.("message.sent");
+        return { status: 200, body: { ok: true } };
+      }
+      const reviews = /^\/api\/sessions\/([^/]+)\/reviews$/.exec(path);
+      if (reviews) {
+        const id = decodeURIComponent(reviews[1]!);
+        if (method === "GET") {
+          const items = notesBySession.get(id);
+          if (items) return { status: 200, body: { items, journalSkippedLines: 0 } };
+        }
+        if (method === "POST") {
+          if (!knownSession(id)) return { status: 404, body: { error: "not_found" } };
+          const parsed = CreateReviewNoteInput.safeParse(parseBody(body));
+          if (!parsed.success) return { status: 400, body: { error: "invalid_note" } };
+          const items = notesBySession.get(id) ?? [];
+          if (items.length >= MAX_NEW) return { status: 429, body: { error: "demo_limit" } };
+          const note: ReviewNoteView = {
+            id: crypto.randomUUID(),
+            sessionId: id,
+            basis: { ...parsed.data.basis, headSha: parsed.data.basis.headSha ?? null },
+            anchor: parsed.data.anchor,
+            text: parsed.data.text,
+            status: "open",
+            createdAt: iso(now()),
+            updatedAt: iso(now()),
+            sentAt: null,
+            operationId: null,
+            sendDetail: null,
+            anchorState: "valid",
+            staleReason: null,
+          };
+          items.push(note);
+          notesBySession.set(id, items);
+          onEvent?.("review.noted");
+          return { status: 201, body: { note } };
+        }
       }
       const decide = /^\/api\/approvals\/([^/]+)\/decide$/.exec(path);
       if (method === "POST" && decide) {
@@ -152,6 +250,6 @@ export function createDemoState(recording: Recording, now: () => number, onEvent
       }
       return undefined;
     },
-    ...(scenario === APPROVAL_SCENARIO ? { overlay } : {}),
+    overlay,
   };
 }
