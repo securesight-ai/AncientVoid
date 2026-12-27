@@ -42,6 +42,15 @@ describe("gesehene Session (T8.6)", () => {
     expect(JSON.parse(store.get("ancientvoid.seen") ?? "{}")).toEqual({ "local:s1": 10, "peer:s1": 3 });
   });
 
+  it("behält jüngst gelesene alte Sessions beim Aufräumen", () => {
+    fakeStorage();
+    for (let i = 0; i < 300; i++) markSeen(`local:s${i}`, 1);
+    markSeen("local:s0", 2);
+    markSeen("local:neu", 1);
+    expect(getSeen("local:s0")).toBe(2);
+    expect(getSeen("local:s1")).toBeNull();
+  });
+
   it("behält nur die letzten 300 Sessions", () => {
     fakeStorage();
     for (let i = 0; i < 310; i++) markSeen(`local:s${i}`, i);
