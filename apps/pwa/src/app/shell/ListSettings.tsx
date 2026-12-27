@@ -1,3 +1,4 @@
+import { ProfilePicker } from "../../features/session/presentation/ProfilePicker.tsx";
 import { AppsSettings } from "../../features/apps/presentation/AppsSettings.tsx";
 import { AccessSettings } from "../../features/access/presentation/AccessSettings.tsx";
 import { DesktopPage } from "../../features/desktop/presentation/DesktopPage.tsx";
@@ -14,6 +15,7 @@ export function ListSettings({ onSwitchToken }: { onSwitchToken: () => void }) {
   return (
     <SettingsPage
       onSwitchToken={onSwitchToken}
+      profile={<ProfilePicker />}
       access={<AccessSettings />}
       fleet={<FleetSettings />}
       knowledge={<KnowledgeSettings />}

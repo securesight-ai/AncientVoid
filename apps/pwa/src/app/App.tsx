@@ -7,6 +7,7 @@ import { ariaCombo, comboLabel } from "./shortcut-registry.ts";
 import { t } from "../shared/i18n/index.ts";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { SessionRecord } from "./api.ts";
+import { ProfilePicker } from "../features/session/presentation/ProfilePicker.tsx";
 import { Dashboard } from "../features/overview/presentation/Dashboard.tsx";
 import { NotificationCenter } from "../features/notifications/presentation/NotificationCenter.tsx";
 import { GlobalDock, type Page } from "./Dock.tsx";
@@ -187,6 +188,7 @@ export function App({
       {shown === "releasenotes" && <ReleaseNotesPage />}
       {shown === "pentest" && <PentestPage />}
       {shown === "mockups" && <MockupsPage />}
+      {shown === "dashboard" && sessions?.length === 0 && <ProfilePicker />}
       {shown === "dashboard" &&
         (sessions === null ? (
           <div class="empty">{t("common.loading_short")}</div>
