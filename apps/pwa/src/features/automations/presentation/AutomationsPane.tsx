@@ -37,17 +37,17 @@ function AutomationsHostPane({ host }: { host: string | null }) {
       {offline && <p role="status" data-testid="automations-offline">{tAutomations("automations.offline_locked")}</p>}
       {readError && <div class="files-error" role="alert">{readError}</div>}
       {error && <div class="files-error" role="alert" data-testid="automations-error">{error}</div>}
-      {(showNew || editing) && <AutomationForm key={editing?.definition.id ?? "new"} adapters={adapters.map(a => a.id)} projects={projects.map(p => p.path)} swarms={swarms} editing={editing} disabled={offline}
-        onSaved={() => { setShowNew(false); setEditing(null); refreshAfterSave(); }} onCancel={() => { setShowNew(false); setEditing(null); }} />}
+      <AutomationList automations={automations} selectedId={selectedId} busy={busy} offline={offline} readError={readError}
+        onSelect={(id) => { setSelectedId(id); setShowNew(false); setEditing(null); }} onPerform={(info, action) => void perform(info, action, setSelectedId)} onEdit={(info) => { setEditing(info); setShowNew(false); }} />
       <details class="automation-once">
         <summary>{tAutomations("automations.start_temp_session")}</summary>
         <TempSessionCard adapters={adapters} projects={projects} disabled={offline} />
       </details>
-      <AutomationList automations={automations} selectedId={selectedId} busy={busy} offline={offline} readError={readError}
-        onSelect={setSelectedId} onPerform={(info, action) => void perform(info, action, setSelectedId)} onEdit={(info) => { setEditing(info); setShowNew(false); }} />
       <ExternalJobsSection offline={offline} cacheKey={cacheKey} />
     </div>
-    {selected && <AutomationDetail info={selected} offline={offline} cacheKey={cacheKey} host={host} />}
+    {(showNew || editing) && <AutomationForm key={editing?.definition.id ?? "new"} adapters={adapters.map(a => a.id)} projects={projects.map(p => p.path)} swarms={swarms} editing={editing} disabled={offline}
+        onSaved={() => { setShowNew(false); setEditing(null); refreshAfterSave(); }} onCancel={() => { setShowNew(false); setEditing(null); }} />}
+    {selected && !editing && !showNew && <AutomationDetail info={selected} offline={offline} cacheKey={cacheKey} host={host} />}
   </div>;
 }
 
