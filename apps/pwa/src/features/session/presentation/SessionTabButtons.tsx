@@ -80,7 +80,7 @@ export function SessionTabButtons(props: { pc: { open: boolean } }) {
       ? [{ id: "umgebung" as Tab, label: tSession("session.environment"), icon: "umgebung" as TabIconName, show: showUmgebungTab }]
       : []),
   ];
-  const profile = useProfile();
+  const profile = useProfile() ?? "full";
   if (profile !== "full") {
     const extra = MAIN.splice(profile === "chat" ? 1 : 4);
     MORE.unshift(...extra.map((item) => ({ ...item, id: item.tabs[0]! })));

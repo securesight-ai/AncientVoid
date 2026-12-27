@@ -25,10 +25,12 @@ test.describe("Anmeldung per Geräte-Token (BUG-0006, AC-P4.5-4)", () => {
 
   test("ein gültiges Token öffnet die Übersicht und überlebt einen Reload @desktop", async ({ page, hub }) => {
     await page.goto(hub.origin);
+    await expect(page.getByLabel("Bedienprofil")).toHaveValue("chat");
     await page.getByLabel("Device-Token").fill(hub.token);
     await page.getByRole("button", { name: "Verbinden" }).click();
     await expect(page.getByRole("heading", { name: "AncientVoid", exact: true })).toBeVisible();
     await page.reload();
+    await expect(page.getByLabel("Bedienprofil")).toHaveValue("chat");
     await expect(page.getByRole("heading", { name: "AncientVoid", exact: true })).toBeVisible();
   });
 

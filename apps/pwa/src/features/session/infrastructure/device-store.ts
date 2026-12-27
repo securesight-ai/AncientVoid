@@ -35,7 +35,7 @@ export const sessionDeviceStore: SessionDeviceStore = {
   profile: {
     read() {
       const value = localStorage.getItem(PROFILE);
-      return value === "chat" || value === "coding" ? value : "full";
+      return value === "chat" || value === "coding" || value === "full" ? value : null;
     },
     save(value) {
       localStorage.setItem(PROFILE, value);

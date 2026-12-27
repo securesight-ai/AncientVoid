@@ -243,7 +243,7 @@ type InterfaceProfile = "chat" | "coding" | "full";
 
 export interface SessionDeviceStore {
   profile: {
-    read(): InterfaceProfile;
+    read(): InterfaceProfile | null;
     save(value: InterfaceProfile): void;
     subscribe(listener: () => void): () => void;
   };

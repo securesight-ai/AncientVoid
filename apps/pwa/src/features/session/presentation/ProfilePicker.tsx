@@ -2,9 +2,9 @@ import { useSessionFrame } from "../application/frame-context.ts";
 import { useProfile } from "../application/use-profile.ts";
 import { tSession } from "../i18n.ts";
 
-export function ProfilePicker() {
+export function ProfilePicker({ initial = "full" }: { initial?: "full" | "chat" }) {
   const { profile } = useSessionFrame().device;
-  const value = useProfile();
+  const value = useProfile() ?? initial;
   return (
     <div class="card profile-picker">
       <label>{tSession("session.ui_profile")}

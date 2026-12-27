@@ -22,7 +22,7 @@ export function SecondOpinionAction({
   disabledReason?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const profile = useProfile();
+  const profile = useProfile() ?? "full";
   const action = (
       <Button class="second-opinion-action" disabled={subject === null} onClick={() => setOpen(true)} title={subject === null ? disabledReason : tSession("session.so_action_hint")}>
         {tSession("session.so_action")}
