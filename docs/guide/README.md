@@ -294,12 +294,12 @@ The hosted browser test workspace — see [layer:browser](#layerbrowser--browser
 
 ### feature:chat
 
-Chat surface inside the same PWA (`#/chat`). It shows the hub brand, three starters, one large
-input card, the answer length (short / standard / detailed) and the way back to the classic
-interface; the switch into the chat appears in the classic top bar only when the hub reports an
-enabled chat profile, and without one the surface says so instead of showing an empty input.
-Draft and answer length are kept on this device only. Hub answers, history and attachments
-arrive with the interaction package. Spec: [chat-oberflaeche.spec.ts](../../e2e/specs/chat-oberflaeche.spec.ts)
+Chat surface inside the same PWA (`#/chat`, `#/chat/<session>`). The switch appears in the classic top bar
+only when the hub reports an enabled chat profile; without one the surface says so. It shows the hub
+brand, three starters, one large input card, answer length, device-local draft and style, and the way
+back; questions reach the hub and the thread shows only question, plain-language status, answers, sources,
+follow-ups, provenance, history, new chat, file/photo/audio upload (including drag/drop), speech/read-aloud,
+copy and approval cards. Appearance and theme are shared; chat sessions remain visible there. Spec: [chat-oberflaeche.spec.ts](../../e2e/specs/chat-oberflaeche.spec.ts)
 
 ### feature:clipboard
 

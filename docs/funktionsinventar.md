@@ -2,6 +2,10 @@
 
 **Art:** referenz
 
+**Prüfung 2026-12-27:** Chat-Fassade (P0003, ADR-0170). Neu: G94–G97. Die Chat-Sitzungen stehen
+unverändert auch in der klassischen Übersicht; Datei-, Sprach- und Darstellungsfunktionen ohne
+E2E stehen unten unter „Bekannte Lücken“.
+
 **Prüfung 2026-12-27:** BUG-0479 und BUG-0480 (Main-Sync im Hub). Geändert: G75 — Einmischen
 läuft auch auf wartenden Sessions mit fortbestehendem Worker, und ungesicherte Dateien, die der
 Merge nicht berührt, halten ihn nicht mehr auf. Keine Funktion entfällt oder entsteht; der
@@ -29,7 +33,7 @@ EPIC-P115 T115.2–T115.4 (Apps). Neu: G88–G90 und S93. Geändert: S20 und S88
 Rechner). Zwei Nachweise ohne E2E stehen
 unten unter „Bekannte Lücken“.
 
-**Stand:** 2026-12-27 (G75 angepasst; S99 ergänzt; P43-Basis, P43.5-Abschluss integriert; S27/S29 nach Nutzerentscheidung vom 21.11.2026 entfallen — „nehmen zu viel Platz weg und lenken ab“; S79 kehrt am selben Tag als Ablage-Sprachnachricht zurück; G79 ergänzt (EPIC-P61 T61.10); G80 ergänzt (EPIC-P75); G81 ergänzt (EPIC-P80); S83/G82 ergänzt (EPIC-P90); S84/S85 ergänzt (Nutzerwunsch 28.11.2026 — Kopf kürzen/ausklappen, Eingabe leeren); S82 um Link-Policy/Visualizer-Registry (EPIC-P85) ergänzt; S88 ergänzt (Nutzerwunsch 2026-12-03 — Dateipfade im Chat klickbar, Antwort klappt nicht ungerendert auf); G88–G90 ergänzt (EPIC-P115 T115.2–T115.4); S93 ergänzt (EPIC-P122); S20 um die Kostenanzeige, S88 um Bilder im Chat (BUG-0443) ergänzt; G88 um Obsidian ergänzt, G91 neu (EPIC-P115 T115.5); S71 und S92 um Herkunft, Name, Laufzeit und Ende ergänzt (EPIC-P123 T123.7); S94–S96 ergänzt (EPIC-P123 T123.5)) · **Zweck:** Leitplanke E10 — beim Umbau der Oberfläche
+**Stand:** 2026-12-27 (G75 angepasst; S99 ergänzt; P43-Basis, P43.5-Abschluss integriert; S27/S29 nach Nutzerentscheidung vom 21.11.2026 entfallen — „nehmen zu viel Platz weg und lenken ab“; S79 kehrt am selben Tag als Ablage-Sprachnachricht zurück; G79 ergänzt (EPIC-P61 T61.10); G80 ergänzt (EPIC-P75); G81 ergänzt (EPIC-P80); S83/G82 ergänzt (EPIC-P90); S84/S85 ergänzt (Nutzerwunsch 28.11.2026 — Kopf kürzen/ausklappen, Eingabe leeren); S82 um Link-Policy/Visualizer-Registry (EPIC-P85) ergänzt; S88 ergänzt (Nutzerwunsch 2026-12-03 — Dateipfade im Chat klickbar, Antwort klappt nicht ungerendert auf); G88–G90 ergänzt (EPIC-P115 T115.2–T115.4); S93 ergänzt (EPIC-P122); S20 um die Kostenanzeige, S88 um Bilder im Chat (BUG-0443) ergänzt; G88 um Obsidian ergänzt, G91 neu (EPIC-P115 T115.5); S71 und S92 um Herkunft, Name, Laufzeit und Ende ergänzt (EPIC-P123 T123.7); S94–S96 ergänzt (EPIC-P123 T123.5); G94–G97 ergänzt (P0003 / ADR-0170)) · **Zweck:** Leitplanke E10 — beim Umbau der Oberfläche
 geht keine Funktion verloren. · **Gate:** [`e2e/specs/funktionsinventar.spec.ts`](../e2e/specs/funktionsinventar.spec.ts)
 
 Jede Zeile ist eine Funktion, die ein Mensch in der PWA erreichen kann. Die letzte Spalte
@@ -161,6 +165,10 @@ Werkzeugseiten füllen die Detailspalte.
 | G91 | Notiz in Obsidian öffnen: ein Obsidian-Eintrag mit Zuordnung zu einem Notizen-Ordner gibt jeder Notiz dieses Ordners den Link „In Obsidian öffnen“; der Menüeintrag öffnet nur den Vault. Die Zuordnung gilt für dieses Gerät — ohne sie bleibt es bei der Notiz, und es startet nichts an einem anderen Gerät | Notizen → Notiz → „In Obsidian öffnen“; Dock „Mehr“ → „Apps“ → Obsidian-Eintrag | EPIC-P115 T115.5 | spec:apps-obsidian.spec.ts |
 | G92 | Apps aus dem Starter übernehmen: „Vom Starter übernehmen“ führt die Einträge, die der Starter am Rechner des Hubs kennt (Web-App, Programm, Terminal; alphabetisch, ausgeblendete fehlen), mit Suche und ihrem Symbol aus dem Starter; mehrere auf einmal, eine Kennung nur einmal, schon übernommene bleiben; ohne Starter am Rechner des Hubs sagt der Dialog es und bietet nichts an | Einstellungen → „Apps“ → „Vom Starter übernehmen“ | EPIC-P125 / ADR-0167 | spec:apps-starter.spec.ts |
 | G93 | Starter-Eintrag öffnen: ein Tipp unter „Apps“ startet die App am Rechner des Hubs mit dem Aufruf des Starters — einmal je Besuch; die Seite sagt es, nennt bei Scheitern den Grund und bietet „Erneut öffnen“; fehlt der Eintrag im Starter, „Eintrag entfernen“. Das Symbol ist das aus dem Starter, vom Hub als Datei geliefert; ohne bleibt das der Liste. Nur der Mensch: ein Agenten-Token liest und startet nicht (403) | Dock „Mehr“ → „Apps“; PC: Leiste „Apps“; Seite `#/apps/<uuid>` | EPIC-P125 / ADR-0167 | spec:apps-starter.spec.ts |
+| G94 | Chat-Fassade als zweite Vollfläche: Schalter in der klassischen Kopfzeile nur bei Hub-Profil; `#/chat` zeigt Marke, drei Vorschläge, eine große Eingabekarte, Antwortlänge Kurz/Standard/Ausführlich und den Rückweg zur letzten klassischen Adresse; Entwurf und Stil bleiben am Gerät; ohne Profil (`chat.enabled` aus) sagt die Fläche es und die klassische Oberfläche bleibt unverändert; Chat-Sitzungen stehen dort wie normale Sessions | Kopfzeile „Chat“ · `#/chat` | P0003 / ADR-0170 | spec:chat-oberflaeche.spec.ts |
+| G95 | Chat-Gespräch: Frage senden, veränderliche Statuszeile in Alltagssprache und Antwort; Denken, Werkzeuge und Systemzeilen erscheinen nie als Text; die Adresse `#/chat/<id>` trägt die Sitzung über den Reload; die klassische Oberfläche zeigt dieselbe Sitzung weiter | Chat-Eingabekarte → Senden | P0003 / ADR-0170 | spec:chat-oberflaeche.spec.ts |
+| G96 | Chat-Anhänge: Datei, Foto oder Audio wählen oder Dateien per Drag/Drop ablegen; Chip mit Name und Größe, Entfernen vor dem Senden, ehrliche Fehler bei leer oder über 20 MB; der Anhang geht als Referenz mit der Frage, sein Text erscheint nicht als Prompt; Adapter ohne Datei/Bild blenden den Upload aus | Chat-Composer: Datei/Foto/Audio · Drag/Drop | P0003 / ADR-0170 | spec:chat-oberflaeche.spec.ts |
+| G97 | Chat-Freigabe und Auto-Scroll: offene Freigabe steht als Karte im Verlauf und wird bei Ankunft in den Blick gerollt; Erlauben lässt das Tool laufen und die Antwort nennt die Ausgabe, Ablehnen verhindert den Lauf und die Antwort sagt es; neue Antworten bleiben am Fuß, wenn der Verlauf dort steht | Chat-Verlauf: Freigabekarte | P0003 / ADR-0170 | spec:chat-oberflaeche.spec.ts |
 
 ## Session
 
@@ -321,6 +329,10 @@ Aufgabe sie belegt; „kein Nachweis“ zählt nie als Pass.
 | Bild im Chat als Bild (BUG-0443) | nur `markdown.test.ts`, kein E2E | noch keine |
 | Main-Sync auf wartenden Sessions mit fortbestehendem Worker und mit unberührten ungesicherten Dateien (BUG-0479, BUG-0480) | nur `main-sync-session-manager.test.ts` und `main-sync-engine.test.ts`, kein E2E | noch keine |
 | Übergabe an Obsidian (EPIC-P115): das Betriebssystem öffnet die App | die Specs zeichnen das Ziel am Öffnungsaufruf auf; Obsidian ist im Test nicht installiert | T000.71 in P000 |
+| Chat-Sprache (Sprechen/Vorlesen), Kopieren und gemeinsame Anpassung (Aussehen/Theme) | live im Browser geprüft (WP4), kein E2E | noch keine |
+| Chat-Verlauf, Quellen, Folgefragen und „Warum diese Antwort?“ | live im Browser geprüft (WP3/4), kein E2E | noch keine |
+| Chat-Anhänge Foto/Audio und Entfernen vor dem Senden | live im Browser geprüft (WP4), E2E belegt Drag/Drop | noch keine |
+| Chat-Freigabe-Ablauf nach Frist (10 min) | live im Browser geprüft (WP5), kein E2E | noch keine |
 
 ## Vorher-Bilder
 
