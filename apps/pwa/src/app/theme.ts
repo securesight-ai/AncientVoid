@@ -31,7 +31,7 @@ export function getThemePreference(): ThemePreference {
   return preference();
 }
 
-export function effectiveTheme(pref: ThemePreference): Theme {
+function effectiveTheme(pref: ThemePreference): Theme {
   if (pref !== "auto") return pref;
   return media()?.matches === true ? "light" : "dark";
 }

@@ -70,6 +70,7 @@ Regeln:
 | feature:attachments | Attach files to prompts | attachments |
 | feature:automations | Automation plans: create, activate, history | automations |
 | feature:browser | Hosted browser workspace for testing | browser-workspace |
+| feature:chat | Chat surface inside the same PWA: hub profile gate (`#/chat` only renders when the hub offers a chat), brand header, three starters, one large input card, answer length (short / standard / detailed), device-local draft and style, and the way back to the classic interface. Hub answers, history and attachments arrive in the next work package | chat-oberflaeche |
 | feature:clipboard | Multi-level clipboard shelf: six pasteable stages, tokens excluded | clipboard-shelf |
 | feature:code | Code search, actions and file open with anchors | code |
 | feature:commands | Slash commands with scope-filtered autocomplete | befehle |

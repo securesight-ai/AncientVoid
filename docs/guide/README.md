@@ -292,6 +292,15 @@ Scheduled work — see [page:automationen](#pageautomationen--automations). Spec
 
 The hosted browser test workspace — see [layer:browser](#layerbrowser--browser). Spec: [browser-workspace.spec.ts](../../e2e/specs/browser-workspace.spec.ts)
 
+### feature:chat
+
+Chat surface inside the same PWA (`#/chat`). It shows the hub brand, three starters, one large
+input card, the answer length (short / standard / detailed) and the way back to the classic
+interface; the switch into the chat appears in the classic top bar only when the hub reports an
+enabled chat profile, and without one the surface says so instead of showing an empty input.
+Draft and answer length are kept on this device only. Hub answers, history and attachments
+arrive with the interaction package. Spec: [chat-oberflaeche.spec.ts](../../e2e/specs/chat-oberflaeche.spec.ts)
+
 ### feature:clipboard
 
 Multi-level clipboard shelf in the browser: up to six pasteable stages (dictation, selection, command, entry, id). Tokens stay out of the shelf. Opens from the composer shelf button. Spec: [clipboard-shelf.spec.ts](../../e2e/specs/clipboard-shelf.spec.ts)
