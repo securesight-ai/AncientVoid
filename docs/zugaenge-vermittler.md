@@ -287,7 +287,8 @@ App-Adresse. CA und Geräte-Zertifikat bleiben, nur das Server-Zertifikat ist ne
 ```
 
 Die App nimmt das Formular des Netzes, über das sie geöffnet wurde. Der Port muss
-auch im zweiten Netz offen sein (bei NetBird eine Policy für TCP 8444).
+auch im zweiten Netz offen sein (bei NetBird eine Policy für TCP 8444). Ist auf dem Rechner eine Firewall
+aktiv, etwa `ufw`: `sudo ufw allow in on wt0 to any port 8444 proto tcp`.
 
 ### Zertifikat aufs Handy
 
