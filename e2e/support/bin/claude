@@ -19,6 +19,9 @@
 //   BESTAETIGEN asks a yes/no AskUserQuestion (Ja/Nein) — one tap in the Nyx sheet
 //   FEHLER    a failed turn: result is_error with an overloaded API error, exit 1
 //   LANGSAM   keep the turn open for 60 s
+//   PRUEFE_EINSTELLUNGEN
+//             the answer names the mode and effort the process runs with (EPIC-P15, EPIC-P122)
+//             In the mode „Alles erlauben“ (bypassPermissions) no tool asks any more (BUG-0488).
 //   DENKEN    a thinking block whose text the provider withholds (empty + signature), then the answer
 //   ZUEGIG    keep the turn open for 3 s, then answer normally (EPIC-P15: queue)
 //   JANEIN    the answer is a yes/no question — for the PWA's QuickConfirm
@@ -87,6 +90,9 @@ if ((!oneShot && flag("--input-format") !== "stream-json") || flag("--output-for
 const sessionId = flag("--resume") ?? randomUUID();
 let model = flag("--model") ?? "claude-sonnet-5";
 let permissionMode = flag("--permission-mode") ?? "default";
+// BUG-0488 (live 27.12.2026 at 2.1.353): a process takes `set_permission_mode bypassPermissions` only when it
+// started with that consent, or already ran in the mode — otherwise the measured refusal, and the mode stays.
+const darfAllesErlauben = argv.includes("--allow-dangerously-skip-permissions") || argv.includes("--dangerously-skip-permissions") || permissionMode === "bypassPermissions";
 // ADR-0158: `--effort` — the stand-in reports it so the E2E proves the choice reached the process.
 const effort = flag("--effort");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -189,7 +195,8 @@ async function answer(prompt) {
         ? { command: `curl -s -d '{"a":1}' http://127.0.0.1:8080/v1/chat/completions`, description: "Ask the local model server" }
         : { command: "echo hallo-ancientvoid", description: "Echo test string" };
     assistant([{ type: "tool_use", id, name: "Bash", input }]);
-    const answer = await askPermission("Bash", input, id);
+    // Like the real CLI: in the mode „Alles erlauben“ no tool asks any more.
+    const answer = permissionMode === "bypassPermissions" ? { behavior: "allow", updatedInput: input } : await askPermission("Bash", input, id);
     if (answer.behavior === "allow") {
       const ran = String(answer.updatedInput.command).replace(/^echo /, "");
       emit({ type: "user", message: { role: "user", content: [{ tool_use_id: id, type: "tool_result", content: ran, is_error: false }] }, session_id: sessionId });
@@ -275,8 +282,21 @@ process.stdin.on("data", (chunk) => {
         model = parsed.request.model ?? "claude-sonnet-5";
         emit({ type: "control_response", response: { subtype: "success", request_id: parsed.request_id, response: { model } } });
       } else if (parsed.request?.subtype === "set_permission_mode") {
-        permissionMode = parsed.request.mode;
-        emit({ type: "control_response", response: { subtype: "success", request_id: parsed.request_id, response: { mode: permissionMode } } });
+        if (parsed.request.mode === "bypassPermissions" && !darfAllesErlauben) {
+          emit({
+            type: "control_response",
+            response: {
+              subtype: "error",
+              request_id: parsed.request_id,
+              error: "Cannot set permission mode to bypassPermissions because the session was not launched with --dangerously-skip-permissions",
+              error_code: "bypass_not_launched",
+            },
+          });
+        } else {
+          permissionMode = parsed.request.mode;
+          emit({ type: "control_response", response: { subtype: "success", request_id: parsed.request_id, response: { mode: permissionMode } } });
+          emit({ type: "system", subtype: "status", status: null, permissionMode, session_id: sessionId });
+        }
       }
       continue;
     }

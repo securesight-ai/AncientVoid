@@ -6,6 +6,7 @@ import { claudeStreamDelta } from "./stream-envelope.ts";
 import { answerDirectControl, usesDirectControl } from "./control-request.ts";
 import { isolatedReviewEvent, isolationVerdict } from "./isolated.ts";
 import { bypassesPermissions } from "./config.ts";
+import { LAUNCH_CONSENT, knowsLaunchConsent } from "./consent.ts";
 import type { ClaudeCore, LiveClaude, SessionMeta } from "./config.ts";
 import { exitSettleAt } from "./one-turn.ts";
 
@@ -82,6 +83,10 @@ export function createRuntime(k: ClaudeCore) {
       args.push("--permission-mode", mode);
       tail = withoutFlag(tail, "--permission-mode");
     }
+    // BUG-0488: „Alles erlauben“ bleibt im laufenden Prozess wählbar — Claude Code nimmt den Wechsel nur in einem
+    // Prozess an, der mit der Einwilligung startete. Ohne sie steht der Modus erst nach einem Neustart des Prozesses.
+    // Der Einmalzug (sein Prompt steht im Argv) hat keinen Steuerkanal; sein Modus steht bei jedem Start fest.
+    if (prompt === undefined && knowsLaunchConsent(cfg.command)) args.push(LAUNCH_CONSENT);
     // Die Einmalwahl gewinnt gegen ein --model der Registrierung (dessen Wert ist der Katalog-Default).
     if (prompt !== undefined) tail = withoutFlag(tail, "--model");
     const full = [cfg.command, ...args, ...tail];

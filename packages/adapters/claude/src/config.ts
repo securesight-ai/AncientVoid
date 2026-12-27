@@ -102,14 +102,14 @@ export interface LiveClaude {
   control(request: ClaudeControl): Promise<Ack>;
 }
 
-/** ADR-0018: flags with which claude runs every tool unasked. */
+/**
+ * ADR-0018: flags with which claude runs every tool unasked. Die Einwilligung für „Alles erlauben“ (consent.ts,
+ * BUG-0488) gehört nicht dazu: Sie setzt keinen Modus und nimmt keine Prüfung aus — live belegt an Claude Code
+ * 2.1.353: der Modus bleibt, ein Werkzeug ohne Freigabe wird weiter nicht ausgeführt.
+ */
 export function bypassesPermissions(args: readonly string[]): boolean {
   const mode = args.indexOf("--permission-mode");
-  return (
-    args.includes("--dangerously-skip-permissions") ||
-    args.includes("--allow-dangerously-skip-permissions") ||
-    (mode >= 0 && args[mode + 1] === "bypassPermissions")
-  );
+  return args.includes("--dangerously-skip-permissions") || (mode >= 0 && args[mode + 1] === "bypassPermissions");
 }
 
 /** Der gemeinsame Stand eines Claude-Adapters (aus `config`), den Laufzeit und Adapter teilen. */

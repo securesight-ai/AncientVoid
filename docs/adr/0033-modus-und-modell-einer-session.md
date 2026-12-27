@@ -85,3 +85,25 @@ Muster wie BUG-0414 beim Modell (ADR-0061).
 **Abgegrenzt:** Nur der Claude-Adapter meldet wählbare Modi (`permissionModes`); die übrigen
 Adapter melden `[]` und sind nicht betroffen. Der Wechsel im laufenden Prozess
 (`set_permission_mode`) ist unverändert.
+
+## Nachtrag 2026-12-27 — „Alles erlauben“ im laufenden Prozess (BUG-0488)
+
+**Gesehen:** Der Wechsel auf `bypassPermissions` scheiterte in jedem laufenden Prozess mit
+`bypass_not_launched`. Der Hub meldete 422, die Auswahl bot den Modus weiter an.
+
+**Befund (Claude Code 2.1.353, live):** Claude Code nimmt den Wechsel nur in einem Prozess an,
+der mit `--allow-dangerously-skip-permissions` startete. Der Schalter setzt keinen Modus (`init`
+meldet den gewählten) und nimmt keine Prüfung aus — ein Werkzeug ohne Freigabe wird weiter nicht
+ausgeführt.
+
+**Entscheidung:**
+
+1. Der Adapter startet jeden steuerbaren Claude-Prozess mit diesem Schalter. Das CLI wird am Namen
+   seines Programms erkannt (`claude`), wie bei `usesDirectControl`: ein anderes CLI bricht bei
+   unbekannten Schaltern ab und startet ohne. Der Einmalzug und die isolierte Zweitmeinung haben
+   keinen Steuerkanal und starten ohne.
+2. Der Schalter in den `extraArgs` eines Betreibers gilt nicht als Umgehung: `toolGate` und die
+   Freigabe-Brücke bleiben, wie sie sind.
+
+**Grenze:** Ein Prozess, den ein älterer Hub ohne den Schalter startete, nimmt den Wechsel nicht an,
+bis er neu startet. Die CLI meldet den Grund.
