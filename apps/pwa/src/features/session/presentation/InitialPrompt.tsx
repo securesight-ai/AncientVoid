@@ -1,21 +1,9 @@
-import { useState } from "preact/hooks";
-import { initialPrompt } from "../application/initial-prompt.ts";
+import { useInitialPrompt } from "../application/initial-prompt.ts";
 import type { SessionClient } from "../application/ports.ts";
 import { tSession } from "../i18n.ts";
 
 export function InitialPrompt({ api, id, lastSeq }: { api: SessionClient; id: string; lastSeq: number }) {
-  const [text, setText] = useState<string | null>(null);
-  const [state, setState] = useState<"idle" | "loading" | "ready" | "failed">("idle");
-  const load = async () => {
-    if (state === "loading" || state === "ready") return;
-    setState("loading");
-    try {
-      setText(await initialPrompt(api, id, lastSeq));
-      setState("ready");
-    } catch {
-      setState("failed");
-    }
-  };
+  const { text, state, load } = useInitialPrompt(api, id, lastSeq);
   return (
     <details onToggle={(e) => { if (e.currentTarget.open) void load(); }}>
       <summary>{tSession("session.start_prompt")}</summary>
