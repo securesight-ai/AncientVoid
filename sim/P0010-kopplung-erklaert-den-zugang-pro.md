@@ -1,5 +1,5 @@
 ---
-id: P0009
+id: P0010
 title: Kopplung erklärt den Zugang pro Adresse nicht
 status: solved
 area: pwa
@@ -11,7 +11,7 @@ skills: []
 superseded_by:
 ---
 
-# P0009: Kopplung erklärt den Zugang pro Adresse nicht
+# P0010: Kopplung erklärt den Zugang pro Adresse nicht
 
 **Suspected cause:** Die Kopplungsseite erklärt die getrennte Anmeldung je Browseradresse nicht.
 
