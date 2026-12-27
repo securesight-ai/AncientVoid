@@ -123,7 +123,7 @@ Was auf dem Handy anders ist (und warum die Fixture es ausgleicht, `e2e/support/
 
 Nicht auf dem Handy (sichtbar übersprungen oder nicht in der Liste): Mikrofon-Tests (Berechtigungsdialog),
 Offline-Test (Service Worker), Kamera/QR, Push, zweiter Hub oder zweiter Browserkontext, Querformat-Spec
-(ändert die Fenstergröße).
+(ändert die Fenstergröße), Passkey-Zeremonie (braucht den virtuellen Authentifikator von Chromium).
 
 ## Einen Test ergänzen
 
@@ -162,6 +162,7 @@ Offline-Test (Service Worker), Kamera/QR, Push, zweiter Hub oder zweiter Browser
 | Layout | `layout` | letzte Nachricht nie unter der Steuerung, Steuerung aus-/einblendbar |
 | Meldungen | `notifications` | Kontingent/Serverfehler als rote Karte oben rechts und im Chat, Weiter nach Fehler, Zug fertig, Glocke, Hub weg/wieder da |
 | Fortschritt | `progress` | Plan-Fortschritt mit Restzeit, ohne Plan nur Laufzeit, Kontingent-Zeile |
+| Passkey | `passkey` | Registrierung in den Einstellungen und an der Freigabekarte, biometrische Freigabe, mit registriertem Passkey kein Weg ohne |
 | Arbeitsplatz | `workspace` | Archiv, Freigaben (ja/nein), Budget, Verbessern, Empfehlung, Skill-Kette, Diktat |
 
 ### Bewusst offen (`test.fixme`)
@@ -171,9 +172,13 @@ Offline-Test (Service Worker), Kamera/QR, Push, zweiter Hub oder zweiter Browser
 | Skill-Picker-Overlay | nur für Claude freigeschaltet, braucht einen nachgebauten `claude`-CLI |
 | Offline-Neuladen | BUG-0015 (K10) |
 
-Nicht im Gate: Passkey-Registrierung und biometrische Freigabe (WebAuthn)
-sind nur bis „Passkey registrieren“ sichtbar geprüft. Echte Provider und
-echte Geräte bleiben manuelle Abnahme (AC-P5-2).
+Im Gate seit dem 27.12.2026: Passkey-Registrierung und biometrische Freigabe
+(`passkey`) als echte Zeremonie im Browser gegen den echten Hub. Chromes
+virtueller Authentifikator (CTAP2, per Devtools-Protokoll) bejaht Anwesenheit
+und Prüfung des Nutzers. Der Test-Hub steht dafür unter
+`http://localhost:<port>` (`hub.localOrigin`, ein Zugangsweg mit der rpId
+`localhost`) — ein Passkey gilt je rpId, und die muss zur Adresse passen.
+Echte Geräte und echte Biometrie bleiben manuelle Abnahme (AC-P5-2).
 
 ## Review-Notizen
 
