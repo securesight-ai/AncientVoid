@@ -7,6 +7,9 @@ export const ARCHIVED_DETAIL = "Session ist archiviert — zuerst aus dem Archiv
 export const STEER_TIMEOUT_DETAIL =
   "steer timeout — unclear whether the input arrived; read the session before retrying";
 
+// BUG-0487: eine Session, deren Wiederherstellung nach dem Start des Hubs noch läuft.
+export const RECOVERING_DETAIL = "Session wird wiederhergestellt — kurz warten, dann erneut senden.";
+
 export async function mapLimit<T, R>(items: readonly T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
   const results = new Array<R>(items.length);
   let next = 0;

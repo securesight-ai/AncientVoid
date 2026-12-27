@@ -15,7 +15,7 @@ import type { AdapterPort, GeheimnisGehalten, SessionCollaborators, SessionInput
 import type { ApprovalFlow } from "./approval-flow.ts";
 import type { SessionInterruption } from "./session-interruption.ts";
 import type { SessionActivities } from "./session-activity.ts";
-import { ARCHIVED_DETAIL, STEER_TIMEOUT_DETAIL } from "./session-lifecycle-shared.ts";
+import { ARCHIVED_DETAIL, RECOVERING_DETAIL, STEER_TIMEOUT_DETAIL } from "./session-lifecycle-shared.ts";
 import type { SessionRules } from "./session-rules.ts";
 import { launchContext, unlessLocked, type LeadGuard, type LeadGuardContext } from "./lead-guard.ts";
 import { isTurnChoice, steerEntryRefusal } from "../domain/turn-choice.ts";
@@ -172,6 +172,11 @@ export class SessionSteer {
     // BUG-0391: ein Prompt oder Resume startet die Arbeit neu — eine archivierte Session bleibt unsichtbar.
     if (session.record.archived && (input.kind === "prompt" || input.kind === "resume")) {
       return { ok: false, detail: ARCHIVED_DETAIL };
+    }
+    // BUG-0487: ohne fertige Wiederherstellung hat die Session kein Handle — ein Prompt würde sie
+    // neu öffnen und neben der laufenden Übernahme einen zweiten Worker starten.
+    if (session.recovering && (input.kind === "prompt" || input.kind === "resume")) {
+      return { ok: false, detail: RECOVERING_DETAIL };
     }
     if (wsBlocked) return { ok: false, detail: wsBlocked };
     if (session.record.status === "interrupted") {
