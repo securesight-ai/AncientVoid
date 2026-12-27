@@ -987,6 +987,16 @@
       "en": "From the launcher (opens on the hub's computer)"
     },
     {
+      "key": "app.layout_show",
+      "de": "Kachelleiste ausklappen",
+      "en": "Expand layout controls"
+    },
+    {
+      "key": "app.layout_hide",
+      "de": "Kachelleiste einklappen",
+      "en": "Collapse layout controls"
+    },
+    {
       "key": "app.ancientvoid",
       "match": "AncientVoid",
       "de": "AncientVoid",
@@ -8189,6 +8199,16 @@
       }
     },
     {
+      "key": "overview.delete_active",
+      "de": "„{name}“ stoppen und endgültig löschen? Verlauf, Statistik und der zugehörige Worktree einschließlich ungesicherter Änderungen werden entfernt.",
+      "en": "Stop and permanently delete “{name}”? History, statistics and the associated worktree including unsaved changes will be removed."
+    },
+    {
+      "key": "overview.stop_required",
+      "de": "Stopp nicht bestätigt. Die Session bleibt erhalten.",
+      "en": "Stop not confirmed. The session was kept."
+    },
+    {
       "key": "overview.content_chip",
       "de": "{n} Fundstellen im Text",
       "en": "{n} matches in the text"
@@ -11503,6 +11523,31 @@
         "result.reason": "reason",
         "result.detail ? `: ${result.detail}` : \"\"": "detail"
       }
+    },
+    {
+      "key": "session.full_profile",
+      "de": "Full Power",
+      "en": "Full Power"
+    },
+    {
+      "key": "session.coding_profile",
+      "de": "Coding",
+      "en": "Coding"
+    },
+    {
+      "key": "session.profile_hint",
+      "de": "Weitere Werkzeuge bleiben unter „Mehr“ erreichbar.",
+      "en": "Other tools remain available under More."
+    },
+    {
+      "key": "session.chat_research",
+      "de": "Chat & Recherche",
+      "en": "Chat & research"
+    },
+    {
+      "key": "session.ui_profile",
+      "de": "Bedienprofil",
+      "en": "Interface profile"
     },
     {
       "key": "session.so_action",
