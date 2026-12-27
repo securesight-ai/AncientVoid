@@ -1,3 +1,4 @@
+import { Card } from "../../../shared/ui/index.ts";
 import { useSessionFrame } from "../application/frame-context.ts";
 import { useProfile } from "../application/use-profile.ts";
 import { tSession } from "../i18n.ts";
@@ -6,7 +7,7 @@ export function ProfilePicker({ initial = "full" }: { initial?: "full" | "chat" 
   const { profile } = useSessionFrame().device;
   const value = useProfile() ?? initial;
   return (
-    <div class="card profile-picker">
+    <Card class="profile-picker">
       <label>{tSession("session.ui_profile")}
         <select value={value} onChange={(e) => {
           const next = e.currentTarget.value;
@@ -18,6 +19,6 @@ export function ProfilePicker({ initial = "full" }: { initial?: "full" | "chat" 
         </select>
       </label>
       <small class="dim">{tSession("session.profile_hint")}</small>
-    </div>
+    </Card>
   );
 }

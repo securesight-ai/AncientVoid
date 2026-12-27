@@ -679,5 +679,6 @@ a {
   gap: 8px;
 }
 .profile-picker select { min-height: 44px; max-width: 100%; }
+.initial-prompt-text { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 40vh; overflow: auto; }
 .opinion-more { display: inline-block; }
 .opinion-more summary { cursor: pointer; list-style: none; padding: 6px 12px; }
