@@ -9,6 +9,9 @@ test.describe("Nyx-Blatt (EPIC-P43 T43.8)", () => {
   test("ruhig ohne Arbeit; eine Freigabe entscheidet ein Tipp im Blatt (AC-P43-2) @tablet @desktop", async ({ app, hub }) => {
     const nyx = app.locator(".topbar .nyx-button");
     await expect(nyx).toHaveAttribute("data-nyx", "quiet");
+    const sprite = nyx.locator(".nyx-sprite img");
+    await expect(sprite).toHaveCSS("animation-iteration-count", "1");
+    await expect.poll(() => sprite.evaluate(el => el.getAnimations().length)).toBe(0);
     await expect(nyx).toHaveAccessibleName("Nyx: Alles ruhig.");
 
     const id = await hub.createSession({ adapter: "claude", prompt: "Bitte WERKZEUG ausführen" });

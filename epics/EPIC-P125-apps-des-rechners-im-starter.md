@@ -162,7 +162,7 @@ T125.4, T125.6 und T125.7 liegen in #1776; T125.5 liegt in #1779.
   geht auf. → AC-P125-5, AC-P125-6, AC-P125-8
 - [x] **T125.7 Doku** — #1776. `docs/apps-einrichten.md`, Funktionsinventar,
   Guide.
-- [ ] **T125.8 Sichtprüfung am Gerät** (K10) — verschoben nach P000
+- [ ] **T125.8 Sichtprüfung am Gerät** (K10) — verschoben nach P000 (T000.74)
   ([T000.74](EPIC-000-testsuite-fuer-menschen.md)); abgehakt wird nur dort.
   Fenster, Umgebung und „nach vorn“ am PC des Nutzers gegen den Starter.
 

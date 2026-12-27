@@ -7,6 +7,7 @@ import { useProposalFlow } from "../application/use-access-entry.ts";
 import { entryWindowUrl } from "../domain/entry-window.ts";
 import { formAllowed } from "../domain/proposal-outcome.ts";
 import { tAccess } from "../i18n.ts";
+import { NoticeGuide, localGuide } from "./NoticeGuide.tsx";
 import { ProposalFacts } from "./ProposalFacts.tsx";
 
 /**
@@ -18,12 +19,18 @@ export function AccessProposalDialog() {
   const { proposalDialog } = useAccessFrame();
   const [target, setTarget] = useState<AccessProposalTarget | null>(null);
   useEffect(() => proposalDialog.subscribe(setTarget), [proposalDialog]);
-  return target === null ? null : <ProposalDialog key={"proposalId" in target ? target.proposalId : "blank"} target={target} />;
+  if (!target) return null;
+  if ("notice" in target) {
+    const guide = localGuide(target);
+    if (guide) return <NoticeGuide guide={guide} close={proposalDialog.close} />;
+  }
+  return <ProposalDialog key={"proposalId" in target ? target.proposalId : "notice" in target ? target.notice : "blank"} target={target} />;
 }
 
 function ProposalDialog({ target }: { target: AccessProposalTarget }) {
   const { proposalDialog } = useAccessFrame();
   const proposalId = "proposalId" in target ? target.proposalId : null;
+  const secretName = "notice" in target ? target.notice : undefined;
   const flow = useProposalFlow(proposalId);
   const { entry, record, outcome, phase } = flow;
   const title = tAccess("access.proposal_title");
@@ -31,14 +38,15 @@ function ProposalDialog({ target }: { target: AccessProposalTarget }) {
   const openForm = (): void => {
     if (entry.kind !== "ready") return;
     // Stored: the rule exists, the form would refuse the name. Otherwise the form opens with what is proposed.
-    flow.openForm(entryWindowUrl(entry.origin, outcome.kind === "stored" ? null : record));
+    flow.openForm(entryWindowUrl(entry.origin, outcome.kind === "stored" ? null : record, secretName));
   };
 
   const status = (): string => {
     if (phase === "blocked") return tAccess("access.proposal_blocked");
-    if (phase === "opened") return tAccess("access.proposal_waiting");
+    if (phase === "opened") return tAccess(proposalId === null ? "access.setup_waiting" : "access.proposal_waiting");
     if (phase === "closed") return tAccess("access.proposal_closed");
     if (phase !== "reported") return "";
+    if (proposalId === null) return tAccess("access.setup_saved");
     if (record?.state === "stored" && record.probe?.ok === true) return tAccess("access.proposal_stored", { name: record.name, detail: record.probe.detail });
     if (record?.state === "stored" && record.probe !== null) return tAccess("access.proposal_stored_failed", { name: record.name, detail: record.probe.detail });
     if (flow.gaveUp || outcome.kind !== "rejected") return tAccess("access.proposal_unseen");
@@ -65,7 +73,8 @@ function ProposalDialog({ target }: { target: AccessProposalTarget }) {
       {entry.kind === "unknown" && <p class="dim">{tAccess("access.entry_unknown")}</p>}
       {record && <ProposalFacts record={record} />}
       {proposalId !== null && !record && entry.kind !== "unknown" && <p class="push-status warn">{tAccess("access.proposal_not_found")}</p>}
-      {proposalId === null && <p class="ui-modal-text">{tAccess("access.proposal_blank_hint")}</p>}
+      {secretName && <p class="ui-modal-text access-wrap">{tAccess("access.setup_api", { name: secretName })}</p>}
+      {proposalId === null && !secretName && <p class="ui-modal-text">{tAccess("access.proposal_blank_hint")}</p>}
       {outcome.kind === "open" && <p class="dim access-wrap">{tAccess("access.proposal_check_hint")}</p>}
       {outcome.kind === "rejected" && (
         <p class="ui-modal-text" role="status" data-testid="access-proposal-status">

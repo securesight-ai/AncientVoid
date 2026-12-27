@@ -200,6 +200,38 @@ av-zugang umzug ~/projekt/.env  # dieselbe Frage für andere alte Dateien
   braucht sie weiter, bis du es umgestellt hast.
 - Ein umgezogenes Passwort war lesbar. Ändere es bei Gelegenheit am Ziel.
 
+## Schlüssel aus Sessions und Commits heraushalten
+
+Die eigenen Werte entfernt der Vermittler immer. Für Schlüssel, die er **nicht**
+kennt (etwa aus einer Unit oder `.env` auf einem anderen Rechner), gibt es ein
+Netz aus Mustern. Es erkennt übliche Schreibweisen (`…_KEY=`, `…_TOKEN:`,
+`Bearer …`, private Schlüssel), nicht alles.
+
+| Wo | Was geschieht |
+|---|---|
+| `av-zugang ssh` | Treffer in der Ausgabe werden `‹geheim›`. git, rsync und Binärdaten bleiben unverändert. |
+| Claude Code | Der Hook unten maskiert auch lokale Befehle und gelesene Dateien und verhindert, dass `‹geheim›` in eine Datei zurückgeschrieben wird. |
+| `git commit` | `.githooks/pre-commit` prüft mit `gitleaks`, wenn es installiert ist. Gilt für jedes Modell. |
+
+**Lokale Modelle** dürfen Schlüssel lesen. Der Hub setzt für ihre Sessions
+`AV_GEHEIMNISSE=sichtbar`; als lokal gelten die Modelle `av-evo/…` und
+`ollama/…`. Von Hand geht dasselbe,
+auch um eine Datei per `ssh … cat` unverändert zu kopieren. Wechselst du eine
+laufende Session von lokal zu einem Cloud-Modell, geht ihr bisheriger Verlauf
+samt gelesener Schlüssel mit — dafür eine neue Session beginnen.
+
+Hook in `~/.claude/settings.json`:
+
+```json
+"hooks": {
+  "PreToolUse":  [{ "matcher": "Write|Edit", "hooks": [{ "type": "command", "command": "av-zugang maske-hook" }] }],
+  "PostToolUse": [{ "matcher": "*", "hooks": [{ "type": "command", "command": "av-zugang maske-hook" }] }]
+}
+```
+
+Dauerhaft gehört ein Schlüssel nicht in eine Unit, sondern in eine Datei mit
+`chmod 600` (`EnvironmentFile=`) oder in den Vermittler.
+
 ## Weitere Rechner und Zugangsarten
 
 Der Vermittler gilt je Rechner: Er schützt die Sessions, die **dort** laufen, mit
@@ -246,6 +278,14 @@ Das Formular kann einen fehlenden Wert einer bestehenden Regel hinterlegen und
 eine API-Regel neu anlegen. Es kann nicht ändern, umbenennen, löschen, Werte
 überschreiben und keine Regeln für `sudo`, Datenbanken und SSH anlegen. Das
 bleibt beim Editor.
+
+**Zugang einrichten** öffnet die Hilfe auch direkt aus einer angehaltenen
+Nachricht, einem Hinweis im Chat oder den offenen Hinweisen unter „Zugänge“.
+Der Entwurf bleibt beim Öffnen ungesendet. Entferne den Wert vor dem Senden.
+Beim API-Hinweis ohne Ziel übernimmt das Geräteformular nur den vorgeschlagenen
+Namen. Prüfe Ziel und Pfade selbst. Für SSH, PostgreSQL und sudo erhältst du
+anpassbare Beispiele für den lokalen Editor. Private Schlüssel bleiben in einer
+eigenen geschützten Datei. Die Beispiele enthalten keine Zugangswerte.
 
 ### Einmalig einrichten
 

@@ -106,7 +106,7 @@ stoppt keine Modelle. Die Kennung der Brücke ist öffentlich, wie heute.
 - [ ] **T118.6** Nach 5, PWA Inferenz-Seite (K10, AC1/AC3/AC8). Karte „Lokale Modelle“, Texte de und en, Zeitstempel ohne Netz. `e2e/specs/inferenz-pool.spec.ts` mit Brücken-Attrappe am Test-Hub.
 - [ ] **T118.7** Nach 5 und #1461, PWA Dock (K2, AC1/AC7). Zeichen am gewählten Modell, Fälle in derselben Spec, plus 390×844 aus `layout.spec.ts`.
 - [ ] **T118.8** Nach 3–5, Betrieb (K9, AC3). `scripts/evo/install.sh` verteilt den neuen Dienst und die Brücke, `docs/local-llm.md` beschreibt die Karte. Nachweis am Evo mit einem Kaltstart.
-- [ ] **T118.9** Nach 6–8, Menschen-Abnahme (K2). Karte und Zeichen auf dem Handy nach P000 verschoben (Eintrag dort, §3).
+- [ ] **T118.9** Nach 6–8, Menschen-Abnahme (K2). Karte und Zeichen auf dem Handy nach P000 verschoben (Eintrag dort, §3). (T000.79)
 
 Reihenfolge: T118.1 und T118.2 zuerst. T118.6 und T118.7 sind unabhängig
 voneinander, beide brauchen T118.5.

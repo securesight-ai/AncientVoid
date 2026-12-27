@@ -42,12 +42,13 @@
 .notif-bell.urgency-action,
 .notif-bell.urgency-done {
   border-color: color-mix(in srgb, var(--notif-urgency) 65%, var(--bg-chip));
-  animation: notif-glow-pulse 2.4s ease-in-out infinite;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--notif-urgency) 40%, transparent);
+  animation: notif-glow-pulse 1.1s ease-in-out 1;
 }
 @keyframes notif-glow-pulse {
   0%,
   100% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--notif-urgency) 55%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--notif-urgency) 40%, transparent);
   }
   50% {
     box-shadow: 0 0 0 7px color-mix(in srgb, var(--notif-urgency) 12%, transparent);

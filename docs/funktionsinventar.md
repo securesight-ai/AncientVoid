@@ -2,6 +2,11 @@
 
 **Art:** referenz
 
+**Prüfung 2026-12-27:** BUG-0479 und BUG-0480 (Main-Sync im Hub). Geändert: G75 — Einmischen
+läuft auch auf wartenden Sessions mit fortbestehendem Worker, und ungesicherte Dateien, die der
+Merge nicht berührt, halten ihn nicht mehr auf. Keine Funktion entfällt oder entsteht; der
+Nachweis ohne E2E steht unten unter „Bekannte Lücken“.
+
 **Prüfung 2026-12-26:** EPIC-P126 (Befehle aus dem Chat). Neu: S100 und S101.
 
 **Prüfung 2026-12-25:** EPIC-P125 (Apps aus dem Starter). Neu: G92 und G93. Die Zeilen G88–G91
@@ -24,7 +29,7 @@ EPIC-P115 T115.2–T115.4 (Apps). Neu: G88–G90 und S93. Geändert: S20 und S88
 Rechner). Zwei Nachweise ohne E2E stehen
 unten unter „Bekannte Lücken“.
 
-**Stand:** 2026-12-26 (S99 ergänzt; P43-Basis, P43.5-Abschluss integriert; S27/S29 nach Nutzerentscheidung vom 21.11.2026 entfallen — „nehmen zu viel Platz weg und lenken ab“; S79 kehrt am selben Tag als Ablage-Sprachnachricht zurück; G79 ergänzt (EPIC-P61 T61.10); G80 ergänzt (EPIC-P75); G81 ergänzt (EPIC-P80); S83/G82 ergänzt (EPIC-P90); S84/S85 ergänzt (Nutzerwunsch 28.11.2026 — Kopf kürzen/ausklappen, Eingabe leeren); S82 um Link-Policy/Visualizer-Registry (EPIC-P85) ergänzt; S88 ergänzt (Nutzerwunsch 2026-12-03 — Dateipfade im Chat klickbar, Antwort klappt nicht ungerendert auf); G88–G90 ergänzt (EPIC-P115 T115.2–T115.4); S93 ergänzt (EPIC-P122); S20 um die Kostenanzeige, S88 um Bilder im Chat (BUG-0443) ergänzt; G88 um Obsidian ergänzt, G91 neu (EPIC-P115 T115.5); S71 und S92 um Herkunft, Name, Laufzeit und Ende ergänzt (EPIC-P123 T123.7); S94–S96 ergänzt (EPIC-P123 T123.5)) · **Zweck:** Leitplanke E10 — beim Umbau der Oberfläche
+**Stand:** 2026-12-27 (G75 angepasst; S99 ergänzt; P43-Basis, P43.5-Abschluss integriert; S27/S29 nach Nutzerentscheidung vom 21.11.2026 entfallen — „nehmen zu viel Platz weg und lenken ab“; S79 kehrt am selben Tag als Ablage-Sprachnachricht zurück; G79 ergänzt (EPIC-P61 T61.10); G80 ergänzt (EPIC-P75); G81 ergänzt (EPIC-P80); S83/G82 ergänzt (EPIC-P90); S84/S85 ergänzt (Nutzerwunsch 28.11.2026 — Kopf kürzen/ausklappen, Eingabe leeren); S82 um Link-Policy/Visualizer-Registry (EPIC-P85) ergänzt; S88 ergänzt (Nutzerwunsch 2026-12-03 — Dateipfade im Chat klickbar, Antwort klappt nicht ungerendert auf); G88–G90 ergänzt (EPIC-P115 T115.2–T115.4); S93 ergänzt (EPIC-P122); S20 um die Kostenanzeige, S88 um Bilder im Chat (BUG-0443) ergänzt; G88 um Obsidian ergänzt, G91 neu (EPIC-P115 T115.5); S71 und S92 um Herkunft, Name, Laufzeit und Ende ergänzt (EPIC-P123 T123.7); S94–S96 ergänzt (EPIC-P123 T123.5)) · **Zweck:** Leitplanke E10 — beim Umbau der Oberfläche
 geht keine Funktion verloren. · **Gate:** [`e2e/specs/funktionsinventar.spec.ts`](../e2e/specs/funktionsinventar.spec.ts)
 
 Jede Zeile ist eine Funktion, die ein Mensch in der PWA erreichen kann. Die letzte Spalte
@@ -137,7 +142,7 @@ Werkzeugseiten füllen die Detailspalte.
 | G72 | Metrik-Seite: Auslastung des lokalen KI-Servers — jede Zahl mit Quelle und Alter, „nicht gemeldet“ ≠ 0, Offline behält letzte Daten | Dock „Mehr“ → „Metrik“ | P59 | spec:ki-server-metriken.spec.ts |
 | G73 | Terminal: Shell auf Allowlist-Zielen (SSH-Alias oder Hub-Host), herdr aus PATH als Ziel (TUI im dimensionierten PTY), Live-Resize, Tastenleiste im Termux-Muster (Pfeile, Esc/Tab, Sticky Ctrl/Alt), tastaturfest über der Bildschirmtastatur | Dock „Terminal“; PC: Leiste | ADR-0087, Nutzerentscheid 21.12.2026 | spec:terminal.spec.ts |
 | G74 | Töne: Master, Kategorien an/aus, Variante und Lautstärke mit Vorschau, Panel-Knopf stumm/laut | Einstellungen → Töne | EPIC-P65 | spec:sounds.spec.ts |
-| G75 | Main-Sync: neue Sessions starten auf origin/Hauptbranch (Fetch mit hartem Timeout, Fallback + sichtbares Event); laufende Prüfung je Projekt mit Modi melden/fragen/automatisch; Session-Hinweis „N hinter main“ mit Prüfen/Einmischen im ⋯-Menü; Benachrichtigung mit Aktionsknopf | Einstellungen → Main-Synchronisation · Session ⋯-Menü · `hubctl main-sync` | EPIC-P67 / ADR-0088 | spec:main-sync-session.spec.ts |
+| G75 | Main-Sync: neue Sessions starten auf origin/Hauptbranch (Fetch mit hartem Timeout, Fallback + sichtbares Event); laufende Prüfung je Projekt mit Modi melden/fragen/automatisch; Session-Hinweis „N hinter main“ mit Prüfen/Einmischen im ⋯-Menü (Einmischen auch auf wartenden Sessions mit fortbestehendem Worker; was der Merge nicht berührt, bleibt ungesichert liegen); Benachrichtigung mit Aktionsknopf | Einstellungen → Main-Synchronisation · Session ⋯-Menü · `hubctl main-sync` | EPIC-P67 / ADR-0088 · BUG-0479 · BUG-0480 | spec:main-sync-session.spec.ts |
 | G76 | Release-Notes: pro PR Was (Commits, Dateien, ±Zeilen) und Warum (PR-Beschreibung) aus dem lokalen Git-Verlauf; Subjects ohne Notation bleiben roh sichtbar | Dock „Mehr“ → „Release-Notes“; PC: Leiste | — | spec:release-notes.spec.ts |
 | G77 | Wissensquellen: MCP-Wissensserver (z. B. Librarian) anbinden — Adresse, Anmeldung Bearer/eigener Header/keine, Token write-only; Prüfen mit sichtbarem Status je Quelle; durchsuchen und Treffer lesen (fremder Text, keine Anweisung) | Einstellungen → Wissensquellen | EPIC-P74 / ADR-0096 | spec:knowledge-sources.spec.ts |
 | G78 | Token-Tempo der Inferenz-Engines: Decode/Vorbehandlung/Zeit-bis-1.-Token, Verteilungen nur bei Engines mit Einzel-Requests, Gegenwert-Engines erklären sich, Ausfall bleibt sichtbar | Statistik → Inferenz | EPIC-P79 / ADR-0125 | spec:inference-tempo.spec.ts |
@@ -314,6 +319,7 @@ Aufgabe sie belegt; „kein Nachweis“ zählt nie als Pass.
 | Echtes Handy (Pixel), echtes Tablet | nur Emulation; `npm run test:phone` braucht das Gerät | T43.9 |
 | Geschätzte Kosten statt Kontingent in der Statuszeile (22.12.2026) | Preisrechnung und Anzeigetext nur im Unit-Test; `chat-zuege.spec.ts` belegt nur das Schweigen ohne Preisliste | noch keine |
 | Bild im Chat als Bild (BUG-0443) | nur `markdown.test.ts`, kein E2E | noch keine |
+| Main-Sync auf wartenden Sessions mit fortbestehendem Worker und mit unberührten ungesicherten Dateien (BUG-0479, BUG-0480) | nur `main-sync-session-manager.test.ts` und `main-sync-engine.test.ts`, kein E2E | noch keine |
 | Übergabe an Obsidian (EPIC-P115): das Betriebssystem öffnet die App | die Specs zeichnen das Ziel am Öffnungsaufruf auf; Obsidian ist im Test nicht installiert | T000.71 in P000 |
 
 ## Vorher-Bilder

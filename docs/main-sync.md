@@ -32,8 +32,13 @@ Session verzweigte davon). Drei Stufen, jede für sich nutzbar:
 - **Kein Rebase, keine History-Umschreibung** — gemergt wird, nie umgeschrieben.
 - **Kein Push oder Merge nach main** — das bleibt `apply()`/Pull-Request.
 - **Kein Merge in laufende Züge** — angewendet wird nur auf wartende Sessions
-  (`idle`/`parked`/`interrupted`, keine offenen Worker/Aktivitäten); diese
+  (`idle`/`parked`/`interrupted`, kein offener Zug-Prozess, keine offene Aktivität; ein
+  fortbestehender Worker zwischen zwei Zügen zählt nicht, BUG-0479); diese
   Schwelle ist im ersten Wurf nicht abschaltbar.
+- **Kein Merge über ungesicherte Dateien hinweg, die er anfasst** — was der Merge
+  berührt, hält ihn auf und der Arbeitsordner bleibt unverändert; was er nicht
+  berührt, bleibt liegen (BUG-0480). Vorgemerkte Änderungen halten einen echten
+  Merge immer auf.
 - **Keine Konfliktlösung durch den Hub** — der Probelauf (`git merge-tree`,
   lesend) nennt die Dateien, der Merge bricht bei Konflikt sofort ab
   (`git merge --abort`, Worktree unverändert — Hash-Gleichheit ist

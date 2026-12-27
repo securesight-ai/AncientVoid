@@ -153,3 +153,9 @@
     animation: none;
   }
 }
+
+/* Auch in verdeckten App-Fenstern keine dekorativen Dauerschleifen. */
+:root[data-hidden] :is(.nyx-sprite img, .mv-breathe, .nyx-fab),
+:root[data-hidden] .mv-shimmer::after {
+  animation-play-state: paused;
+}

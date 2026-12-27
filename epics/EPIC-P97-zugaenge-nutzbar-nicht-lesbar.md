@@ -152,7 +152,7 @@ scheitern Aktionen sichtbar — kein Rückfall auf direktes Lesen.
 - [x] **T97.10** Geführter Umzug der Werte, Prüfliste „alte Fundorte“. → AC-P97-10
 - [ ] **T97.11** Freigabe am Handy für `sudo`-Befehle außerhalb der Liste, auf
   einem Weg, den ein Agent unter dem Nutzerkonto nicht selbst bedienen kann
-  (Hub-Freigaben genügen dafür nicht, ADR-0139). → AC-P97-9
+  (Hub-Freigaben genügen dafür nicht, ADR-0139). → AC-P97-9 — nach P000 verschoben (T000.77)
 
 ## 5. Acceptance Criteria
 

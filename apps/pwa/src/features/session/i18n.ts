@@ -20,6 +20,8 @@ const de = {
   "session.access_failed": "Zugang scheiterte",
   "session.access_key_file":
     "Ein privater Schlüssel gehört in eine eigene Datei, nicht in den Chat.",
+  "session.access_key_prompt":
+    "Erkläre mir, wie ich eine private Schlüsseldatei lokal sicher ablege, ihre Rechte prüfe und sie beim Vermittler referenziere. Frage nie nach ihrem Inhalt.",
   "session.access_needed": "Zugang fehlt",
   "session.access_proposal_decided": "Schon entschieden.",
   "session.access_proposal_header": "Kopfzeile",
@@ -37,6 +39,9 @@ const de = {
   "session.access_purpose_ssh": "den SSH-Zugang",
   "session.access_purpose_sudo": "den sudo-Befehl",
   "session.access_secret_seen": "Neues Geheimnis gesehen",
+  "session.access_setup": "Zugang einrichten",
+  "session.access_sudo_prompt":
+    "Statt SUDO_PASSWORD zu speichern: Erkläre mir, wie ich genau einen festen Befehl beim Vermittler freigebe und die Regel ohne Passwort prüfe. Frage nie nach einem Passwort.",
   "session.access_sudo_rule":
     "sudo verlangt ein Passwort. Nimm den Befehl als Regel in diese Datei auf (danach apply.sh):",
   "session.active_background_tasks": "Aktive Hintergrundaufgaben",
@@ -593,6 +598,8 @@ const en: Record<keyof typeof de, string> = {
   "session.access_enter": "Enter {name} into this file by hand:",
   "session.access_failed": "Access failed",
   "session.access_key_file": "A private key belongs in a file of its own, not in the chat.",
+  "session.access_key_prompt":
+    "Explain how to store a private key file locally, verify its permissions and reference it in the broker. Never ask for its contents.",
   "session.access_needed": "Access missing",
   "session.access_proposal_decided": "Already decided.",
   "session.access_proposal_header": "Header",
@@ -610,6 +617,9 @@ const en: Record<keyof typeof de, string> = {
   "session.access_purpose_ssh": "SSH",
   "session.access_purpose_sudo": "sudo",
   "session.access_secret_seen": "New secret seen",
+  "session.access_setup": "Set up access",
+  "session.access_sudo_prompt":
+    "Explain how to avoid storing SUDO_PASSWORD, allow one fixed command in the broker and verify the rule without a password. Never ask for a password.",
   "session.access_sudo_rule":
     "sudo wants a password. Add the command as a rule to this file (then run apply.sh):",
   "session.active_background_tasks": "Active background tasks",

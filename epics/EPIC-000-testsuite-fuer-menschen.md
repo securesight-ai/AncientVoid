@@ -687,3 +687,36 @@ jede Erledigung ist ein Commit mit Verweis auf die Eintrags-ID.
   Ruhe, die Karte zeigt den Arbeitsordner der Session. `! sleep 60` senden und „Stoppen“. An
   einem Shell-Code-Block „Übernehmen“: Das Feld ist gefüllt, nichts läuft vor dem Senden.
   Beleg: Datum, Gerät, Urteil.
+
+### Übernommen aus EPIC-P97 (2026-12-27)
+
+- [ ] **T000.77 — P97 Freigabe am Handy für `sudo` außerhalb der Liste.**
+  (Herkunft: [EPIC-P97](EPIC-P97-zugaenge-nutzbar-nicht-lesbar.md) T97.11, AC-P97-9)
+  Einen `sudo`-Befehl außerhalb der Freigabeliste auslösen: Die Freigabe kommt
+  am Handy und wird dort erteilt bzw. abgelehnt; ein Agent unter dem
+  Nutzerkonto kann sie nicht selbst bedienen (Hub-Freigaben genügen dafür
+  nicht, ADR-0139). Beleg: Datum, Gerät, Urteil je Schritt.
+
+### Übernommen aus EPIC-P111 (2026-12-27)
+
+- [ ] **T000.78 — P111 Erster Echtlauf mit Kai.**
+  (Herkunft: [EPIC-P111](EPIC-P111-swarm-teams-ueber-privates-vpn.md) T111.13)
+  Team anlegen, Kai tritt bei, gemeinsame Session (sobald T83.14 da ist),
+  Entzug, Neuanlage. Protokoll unter `docs/` ohne Hostdaten. Beleg: Datum,
+  Urteil je Schritt.
+
+### Übernommen aus EPIC-P118 (2026-12-27)
+
+- [ ] **T000.79 — P118 Lokale Modelle am Handy.**
+  (Herkunft: [EPIC-P118](EPIC-P118-lokale-modelle-zustand.md) T118.9, AC-P118-1/3/7)
+  Karte „Lokale Modelle“ und Zeichen am gewählten Modell auf dem Handy
+  prüfen: Zeitstempel ohne Netz, Zeichen folgt dem gewählten Modell.
+  Beleg: Datum, Gerät, Urteil.
+
+### Übernommen aus EPIC-P127 (2026-12-27)
+
+- [ ] **T000.80 — P127 Modellwechsel am Gerät.**
+  (Herkunft: [EPIC-P127](EPIC-P127-modellwechsel-jede-kombination.md) T127.5, AC-P127-4/5)
+  Die Kombinationen aus T127.5 am Gerät nachspielen: Wechsel mit Beleg, und
+  bei nicht wechselbaren Adaptern nennt die PWA den Grund. Beleg: Datum,
+  Gerät, Urteil je Zelle.

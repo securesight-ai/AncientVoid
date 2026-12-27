@@ -47,6 +47,18 @@ const FINISH_GATE_MARKER = /^\*\*Abschluss-Wächter:\*\*\s*finish-gate\b/m;
 const TASK_ID_IN_LINE = /\*\*(T[A-Za-z0-9]*\.\d+[a-z]?)\*\*/;
 const EVIDENCE = /Beleg: https:\/\/\S+ @[0-9a-f]{40}/;
 
+// K4 — Menschen-Aufgaben nur in EPIC-000 (Nutzerauftrag 27.12.2026): Ein
+// nummeriertes Epic schließt zu 100 % autonom ab (Code + automatisierte
+// Tests). Menschen-Aufgaben (Geräte-/Live-Abnahme, Echtlauf, Nutzeraufgabe)
+// leben ausschließlich in EPIC-000; die Quelle trägt nur den
+// Delegationsvermerk mit T000.x-Verweis. Bedingte Delegationen („bei
+// Bedarf“, „nur reine menschliche Restabnahmen“) sind ausgenommen — der
+// Eintrag entsteht, wenn der Rest konkret wird. „P000-Eintrag“ (Agent
+// legt den Eintrag an) ist Agentenarbeit, keine Menschen-Aufgabe.
+const P000_DELEGATION = /(nach P000|verschoben nach P000|P000 verschoben)/;
+const CONDITIONAL_DELEGATION = /(bei Bedarf|nur reine menschliche Restabnahmen)/;
+const HUMAN_ONLY = /(Menschen-Abnahme|Sichtprüfung am Gerät|Abnahme am Gerät|Abnahme am echten|Echtlauf mit|Nutzeraufgabe|Geräte-Abnahme)/;
+
 
 export function classifyEpicText(text) {
   const lines = text.split("\n");
@@ -56,10 +68,16 @@ export function classifyEpicText(text) {
   const counts = { openCheckboxes: 0, delegatedCheckboxes: 0, doneCheckboxes: 0, todo: 0 };
   const finishGate = FINISH_GATE_MARKER.test(text);
   const withoutEvidence = [];
+  const p000Delegations = [];
+  const humanOnly = [];
   lines.forEach((line, i) => {
     if (OPEN_CHECKBOX.test(line)) {
       if (DELEGATED_LINE.test(line)) counts.delegatedCheckboxes += 1;
       else counts.openCheckboxes += 1;
+      if (P000_DELEGATION.test(line) && !CONDITIONAL_DELEGATION.test(line))
+        p000Delegations.push({ line: i + 1, refs: [...line.matchAll(/T000\.(\d+)/g)].map((m) => `T000.${m[1]}`) });
+      else if (HUMAN_ONLY.test(line) && !P000_DELEGATION.test(line) && !/T000\.\d+/.test(line) && !line.includes("P000-Eintrag"))
+        humanOnly.push({ line: i + 1 });
     } else if (DONE_CHECKBOX.test(line)) counts.doneCheckboxes += 1;
     if (TODO_MARKER.test(line)) counts.todo += 1;
     // K3: nur Aufgaben-Zeilen — DoD- und Startchecklisten-Punkte tragen keine Task-Kennung.
@@ -78,15 +96,18 @@ export function classifyEpicText(text) {
   if (counts.openCheckboxes > 0) reasons.push({ rule: "C1", label: `${counts.openCheckboxes} offene Checkbox(en)` });
   if (counts.todo > 0) reasons.push({ rule: "C2", label: "TODO-Marker" });
 
-  return { open: reasons.length > 0, reasons, counts, finishGate, withoutEvidence, closedVocabulary: segment !== null && CLOSED_STATUS_PREFIXES.some((p) => segment.toLowerCase().startsWith(p)), segment };
+  return { open: reasons.length > 0, reasons, counts, finishGate, withoutEvidence, p000Delegations, humanOnly, closedVocabulary: segment !== null && CLOSED_STATUS_PREFIXES.some((p) => segment.toLowerCase().startsWith(p)), segment };
 }
 
-// --check — Statuszeile und Checkliste müssen zusammenpassen (Regel K1/K2); K3: Beleg-Pflicht im finish-gate-Epic.
+// --check — Statuszeile und Checkliste müssen zusammenpassen (Regel K1/K2); K3: Beleg-Pflicht im finish-gate-Epic; K4: Menschen-Aufgaben nur in EPIC-000.
 // K1: Checkliste benutzt und vollständig abgearbeitet, aber der Statustext
 //     schließt nicht und nennt keinen Grund fürs Offensein.
 // K2: Statustext schließt, aber die Checkliste hat noch offene Punkte
 //     (Delegation an ein Epic mit ` · `-Segment-Zählung wie bei C1).
-export function checkFindings(entries) {
+// K4: P000-Delegation ohne T000.x-Verweis, T000.x ohne Eintrag in EPIC-000,
+//     oder Menschen-Aufgabe ohne Delegation. p000Ids = Set der T000.x in
+//     EPIC-000 (null = Existenz nicht prüfbar, nur Verweis-Pflicht).
+export function checkFindings(entries, p000Ids = null) {
   const findings = [];
   for (const e of entries) {
     if (!e.epic || e.segment === null) continue;
@@ -98,6 +119,15 @@ export function checkFindings(entries) {
       findings.push({ file: e.file, rule: "K2", label: "Statustext schließt, aber offene Checkbox/TODO ohne Delegationsvermerk vorhanden" });
     for (const w of e.withoutEvidence ?? [])
       findings.push({ file: e.file, rule: "K3", label: `${w.task} abgehakt ohne Beleg (Zeile ${w.line}) — „Beleg: <PR-URL> @<sha>“ über scripts/finish-gate.mjs tick setzen oder zurück auf [ ]` });
+    if (/^EPIC-000-/.test(e.file)) continue; // EPIC-000 ist der Ort der Menschen-Aufgaben
+    for (const d of e.p000Delegations ?? []) {
+      if (d.refs.length === 0)
+        findings.push({ file: e.file, rule: "K4", label: `P000-Delegation ohne T000.x-Verweis (Zeile ${d.line}) — Eintrag in EPIC-000 anlegen und „(T000.x)“ in der Zeile ergänzen` });
+      else if (p000Ids && d.refs.some((r) => !p000Ids.has(r)))
+        findings.push({ file: e.file, rule: "K4", label: `T000.x-Verweis ohne Eintrag in EPIC-000 (Zeile ${d.line}: ${d.refs.join(", ")})` });
+    }
+    for (const h of e.humanOnly ?? [])
+      findings.push({ file: e.file, rule: "K4", label: `Menschen-Aufgabe ohne Delegation nach P000 (Zeile ${h.line}) — Eintrag in EPIC-000 anlegen und „→ nach P000 verschoben (T000.x)“ vermerken` });
   }
   return findings;
 }
@@ -107,9 +137,9 @@ export function scanEpicsDir(epicsDir) {
   names.sort((a, b) => a.localeCompare(b, "de", { numeric: true }));
   return names.map((name) => {
     if (!EPIC_FILE.test(name)) return { file: name, epic: false };
-    const { open, reasons, counts, finishGate, withoutEvidence, closedVocabulary, segment } = classifyEpicText(readFileSync(join(epicsDir, name), "utf8"));
+    const { open, reasons, counts, finishGate, withoutEvidence, p000Delegations, humanOnly, closedVocabulary, segment } = classifyEpicText(readFileSync(join(epicsDir, name), "utf8"));
     const phase = name.match(/^EPIC-P?([\d.]+)-/)[1];
-    return { file: name, epic: true, phase: `P${phase}`, open, reasons, counts, finishGate, withoutEvidence, closedVocabulary, segment };
+    return { file: name, epic: true, phase: `P${phase}`, open, reasons, counts, finishGate, withoutEvidence, p000Delegations, humanOnly, closedVocabulary, segment };
   });
 }
 
@@ -145,7 +175,8 @@ export function renderTree(entries, color) {
   out.push(`    ${c(BOLD_YELLOW, "C1")} offene Checkbox „- [ ]“ ohne Delegationsvermerk („verschoben nach …“ / „nach P<n>“) in der Zeile`);
   out.push(`    ${c(BOLD_YELLOW, "C2")} expliziter „TODO:“-Marker`);
   out.push(`    ${c(BOLD_YELLOW, "K3")} Epic mit „**Abschluss-Wächter:** finish-gate“: Aufgabe (**T<n>.<m>**) abgehakt ohne „Beleg: <PR-URL> @<sha>“ (setzt scripts/finish-gate.mjs tick)`);
-  out.push("  --check (Gate, exit 1 bei Drift): K1 Checkliste durchgearbeitet, Statustext aber ohne Abschluss; K2 Statustext schließt, Checkliste aber offen; K3 Aufgabe ohne Beleg abgehakt");
+  out.push(`    ${c(BOLD_YELLOW, "K4")} Menschen-Aufgabe ohne Delegation nach P000, oder P000-Delegation ohne T000.x-Verweis / ohne Eintrag in EPIC-000`);
+  out.push("  --check (Gate, exit 1 bei Drift): K1 Checkliste durchgearbeitet, Statustext aber ohne Abschluss; K2 Statustext schließt, Checkliste aber offen; K3 Aufgabe ohne Beleg abgehakt; K4 Menschen-Aufgabe nicht in EPIC-000");
   return out.join("\n");
 }
 
@@ -154,7 +185,7 @@ export function renderJson(entries) {
   return JSON.stringify(
     {
       summary: { total: epics.length, open: epics.filter((e) => e.open).length, closed: epics.filter((e) => !e.open).length },
-      rules: { S1: "Statustext nennt offen/teilweise/bis auf", S2: "Statustext ohne Abschluss-Vokabular", C1: "offene Checkbox ohne Delegation", C2: "TODO:-Marker", K3: "finish-gate-Epic: Aufgabe ohne Beleg abgehakt" },
+      rules: { S1: "Statustext nennt offen/teilweise/bis auf", S2: "Statustext ohne Abschluss-Vokabular", C1: "offene Checkbox ohne Delegation", C2: "TODO:-Marker", K3: "finish-gate-Epic: Aufgabe ohne Beleg abgehakt", K4: "Menschen-Aufgabe nicht in EPIC-000 / P000-Delegation ohne T000.x" },
       files: epics.map(({ file, phase, open, reasons, counts }) => ({ file, phase, open, reasons, counts })),
     },
     null,
@@ -172,7 +203,10 @@ function main() {
   console.log(args.includes("--json") ? renderJson(entries) : renderTree(entries, color));
 
   if (args.includes("--check")) {
-    const findings = checkFindings(entries);
+    // K4-Existenzprüfung: T000.x-Verweise gegen die Einträge in EPIC-000.
+    const p000File = readdirSync(epicsDir).find((n) => /^EPIC-000-/.test(n));
+    const p000Ids = p000File ? new Set([...readFileSync(join(epicsDir, p000File), "utf8").matchAll(/\*\*T000\.(\d+)/g)].map((m) => `T000.${m[1]}`)) : null;
+    const findings = checkFindings(entries, p000Ids);
     if (findings.length > 0) {
       console.error("check:epics: " + findings.length + " Drift(s) — Statuszeile und Checkliste passen nicht zusammen:");
       for (const f of findings) console.error(`  ${f.file} [${f.rule}] ${f.label}`);

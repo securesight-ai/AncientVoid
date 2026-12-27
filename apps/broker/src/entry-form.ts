@@ -31,11 +31,12 @@ export async function handleEntry(req: IncomingMessage, res: ServerResponse, ori
   const nonce = randomBytes(16).toString("base64");
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("Referrer-Policy", "no-referrer");
-  res.setHeader("Content-Security-Policy", `default-src 'none'; script-src 'nonce-${nonce}'; form-action 'self'; base-uri 'none'; frame-ancestors ${origin.hub.origin}`);
+  res.setHeader("Content-Security-Policy", `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; form-action 'self'; base-uri 'none'; frame-ancestors ${origin.hub.origin}`);
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   const reply = (code: number, body: string, script = "") => {
     res.writeHead(code);
-    res.end('<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Zugang</title></head>' +
+    res.end('<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Zugang</title>' +
+      `<style nonce="${nonce}">${STYLE}</style></head>` +
       `<body>${body}${script === "" ? "" : `<script nonce="${nonce}">${script}</script>`}</body></html>`);
   };
   if (req.headers.host !== origin.entry.host || req.url?.split("?")[0] !== "/") return reply(404, "<p>Unbekannt</p>");
@@ -95,6 +96,17 @@ export async function handleEntry(req: IncomingMessage, res: ServerResponse, ori
   }
 }
 
+const STYLE = `
+  body{font:1rem/1.5 system-ui;margin:auto;max-width:34rem;padding:1rem;color:CanvasText;background:Canvas}
+  form{padding:1rem;border:1px solid color-mix(in srgb,CanvasText 18%,transparent);border-radius:1rem}
+  p{margin:0 0 1rem;overflow-wrap:anywhere}
+  input,textarea,select,button{box-sizing:border-box;font:inherit;width:100%;padding:.65rem;border-radius:.55rem;border:1px solid GrayText}
+  input,textarea,select{margin-top:.25rem;background:Field;color:FieldText}
+  button{font-weight:600;background:#3755ba;color:white;border:0;cursor:pointer}
+  :focus-visible{outline:3px solid Highlight;outline-offset:2px}
+  [role=alert]{border-inline-start:4px solid #d97706;padding-inline-start:.75rem}
+`;
+
 function form(): string {
   return '<form method="post" autocomplete="off"><input type="hidden" name="kind" value="new"><input type="hidden" name="origin" value="agent"><input type="hidden" name="reason">' +
     '<p><label>Name der Regel <input name="name" required maxlength="41" pattern="[a-z0-9][a-z0-9-]*" size="24"></label></p>' +
@@ -123,7 +135,19 @@ type ProposalSource = typeof FRAGMENT | string;
 /** Fills the form from the proposal — as values and text, never as markup — and drops the fragment from the address. */
 function fillScript(source: ProposalSource): string {
   const read = source === FRAGMENT
-    ? 'var raw = new URLSearchParams(location.hash.slice(1)).get("p");\nif (!raw) return;\nvar binary = atob(raw.replace(/-/g, "+").replace(/_/g, "/"));\nvar bytes = Uint8Array.from(binary, function (sign) { return sign.charCodeAt(0); });\nvar p = JSON.parse(new TextDecoder().decode(bytes));'
+    ? `var hint = new URLSearchParams(location.hash.slice(1)).get("secret");
+if (hint && /^[A-Z][A-Z0-9_]{0,63}$/.test(hint)) {
+  history.replaceState(null, "", location.pathname);
+  var pending = document.querySelector("select[name=name]");
+  if (pending && Array.from(pending.options).some(function (option) { return option.value === hint; })) {
+    pending.value = hint;
+    pending.focus();
+  } else {
+    document.querySelector("input[name=secret]").value = hint;
+  }
+  return;
+}
+var raw = new URLSearchParams(location.hash.slice(1)).get("p");\nif (!raw) return;\nvar binary = atob(raw.replace(/-/g, "+").replace(/_/g, "/"));\nvar bytes = Uint8Array.from(binary, function (sign) { return sign.charCodeAt(0); });\nvar p = JSON.parse(new TextDecoder().decode(bytes));`
     : `var p = ${source};`;
   return `(function () {
   try {
