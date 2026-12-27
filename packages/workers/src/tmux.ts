@@ -3,14 +3,13 @@ import { createHash, randomUUID } from "node:crypto";
 import { symlink, readFile, stat, mkdir, rm, writeFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import { type WorkerProcess, type WorkerRunner, type WorkerInfo, type WorkerSpec } from "@ancientvoid/contracts";
-import { readPaneIdentity, isPaneEnded, isPaneMine, killSessionIfOurs, PaneWatcher } from "./tmux-panes.ts";
+import { readPaneIdentity, isPaneEnded, isPaneMine, killSessionIfOurs, watchPaneDead, unwatchPane, kickPanePoll } from "./tmux-panes.ts";
 import { SAFE_ENV_KEY, RESERVED_ENV_KEYS, SAFE_MARKER_VALUE, shellQuote, execTmux, stdinPath, pipeWriter, offsetPath, scrubFile, FileTailer } from "./tmux-io.ts";
 export const TMUX_PREFIX = "ancientvoid-";
 export { scrubFile };
 
 /** Die letzte Logzeile eines Workers: der Wrapper meldet damit den Exit-Code. */
 const EXIT_MARKER = /__ANCIENTVOID_EXIT__(\d+)\s*$/;
-
 
 
 
@@ -33,9 +32,6 @@ export class TmuxRunner implements WorkerRunner {
    * (tests, E2E, another data dir) never kills a live worker it does not
    * own. Workers without the option are foreign too. */
   readonly owner: string;
-
-  /** BUG-0487: die Panes der Worker dieses Runners, gemeinsam beobachtet. */
-  private readonly panes = new PaneWatcher();
 
   /** T17.6: fallback paths (no marker) are reported here — the heuristic
    * stays visible until T12.5 has proven the marker path broadly. */
@@ -255,7 +251,7 @@ ${wrapperBody}
     const finish = async (code: number | null): Promise<void> => {
       if (exited) return;
       exited = true;
-      this.panes.unwatch(target);
+      unwatchPane(target);
       tailer.stop();
       pipe?.close();
       // Once more over everything: a password may have become known only after earlier lines.
@@ -286,7 +282,7 @@ ${wrapperBody}
       await finish(marker?.code ?? null);
     };
     // BUG-0487: die Pane gemeinsam mit den anderen beobachten, nicht selbst alle 200 ms fragen.
-    this.panes.watch(target, pid, () => void paneGone());
+    watchPaneDead(target, pid, () => void paneGone());
 
     tailer.onLine((line) => {
       if (line.includes("__ANCIENTVOID_EXIT__")) {
@@ -317,7 +313,7 @@ ${wrapperBody}
       kill: async (signal) => {
         if (signal === "SIGKILL") {
           await killSessionIfOurs(full, paneId, pid);
-          this.panes.kick();
+          kickPanePoll();
         } else if (await paneIsMine()) {
           await execTmux(["send-key", "-t", target, "C-c"]).catch(() => undefined);
           await new Promise((r) => setTimeout(r, 100));
@@ -327,7 +323,21 @@ ${wrapperBody}
     };
   }
 
+  private pendingList: Promise<WorkerInfo[]> | undefined;
+
+  /**
+   * Alle Aufrufe desselben Durchlaufs teilen sich ein `tmux list-sessions` — die Session-Liste fragt je arbeitender
+   * Session (sim/P0017). Es startet erst nach ihnen, keiner sieht also einen älteren Stand als ohne das Teilen.
+   */
   async list(): Promise<WorkerInfo[]> {
+    this.pendingList ??= Promise.resolve().then(() => {
+      this.pendingList = undefined;
+      return this.readList();
+    });
+    return [...(await this.pendingList)];
+  }
+
+  private async readList(): Promise<WorkerInfo[]> {
     // tmux 3.5 ersetzt Steuerzeichen in -F (auch Tab) durch "_", dann bleibt eine Spalte übrig.
     const res = await execTmux([
       "list-sessions",

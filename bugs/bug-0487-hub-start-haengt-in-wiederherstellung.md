@@ -130,5 +130,12 @@ Live-Hub 27.12., 21:55, drei übernommene Worker, 463 MB RSS: 93 % eines Kerns �
   endet.
 - Angepasst: `recovery-reap-failure.test.ts` zählt das neue Feld `pending` mit.
 
+**Parallel dazu kam #1873 (sim/P0017) auf `main`:** ein gemeinsamer Takt, der alle Panes mit einem
+`tmux list-panes -a` fragt — alle 200 ms. Das nimmt die Vervielfachung je Worker, nicht die fünf
+Aufrufe je Sekunde: Bei 1 GB Speicher des Hubs bleiben 5 × 64 ms = 320 ms Blockade je Sekunde, bei
+3 GB ist jede Sekunde voll. Dieser PR setzt auf #1873 auf: Marke im Log, ein Lauf alle zwei
+Sekunden, Pane-ID mit PID. `tmux-polling.test.ts` misst deshalb je zwei Sekunden und deckt die
+wiederverwendete Pane-ID ab.
+
 Nicht Teil der Akte: `spawn` bleibt synchron und wächst mit dem Speicher des Hubs — jeder
 andere Kindprozess (git, `send-keys` in einen tty-Worker) kostet dasselbe.

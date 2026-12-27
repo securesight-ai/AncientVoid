@@ -1,6 +1,6 @@
 # Richtungen für den Arbeitsplatz
 
-Alle Seiten nutzen die Farben der App: Schwarz, Void-Violett für Auswahl, Bernstein für „Du bist dran“, Blau für Fragen, Mint für laufende Arbeit. Akzente sind der Runenwürfel als Wasserzeichen, Runen als Kurzzeichen und Nyx als Melder.
+Alle Seiten nutzen die Farben der App: Schwarz, Void-Violett für Auswahl, Bernstein für „Du bist dran“, Blau für Fragen, Mint für laufende Arbeit. Akzente sind der Runenwürfel als Wasserzeichen, Runen als Kurzzeichen und Nyx als Melder. Hinter allen Ansichten liegen ein großer Runenwürfel (13 % Deckkraft) und ein Farbverlauf in zwei Ecken, beide abschaltbar.
 
 Token-Diff `--bg: #08090b; --bg-elev: #121316; --fg: #eef1f5; --accent: #b58cff; --accent-ink: #12081f; --radius: 7px`
 
