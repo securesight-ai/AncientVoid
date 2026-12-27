@@ -7,6 +7,21 @@ test.describe("Anmeldung per Geräte-Token (BUG-0006, AC-P4.5-4)", () => {
     await expect(page.getByLabel("Device-Token")).toBeVisible();
   });
 
+  test("Kopplung zeigt die Adresse und respektiert reduzierte Bewegung @desktop", async ({ page, hub }) => {
+    await page.goto(hub.origin);
+    await expect(page.getByText(new URL(hub.origin).host, { exact: true })).toBeVisible();
+    await page.getByText("Wo finde ich meinen Token?").click();
+    await expect(page.getByText("hubctl token issue mein-telefon")).toBeVisible();
+    const cube = page.locator(".pairing-cube");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await expect(cube).toHaveCSS("animation-name", "pairing-turn");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(cube).toHaveCSS("animation-name", "none");
+    await page.setViewportSize({ width: 360, height: 680 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    await expect(page.getByLabel("Device-Token")).toHaveAttribute("type", "password");
+  });
+
   test("BUG-0054: ein gespeichertes falsches Token nennt den Grund, statt stumm zu bleiben", async ({ page, hub }) => {
     await page.addInitScript(() => localStorage.setItem("ancientvoid.token", "alt-und-falsch"));
     await page.goto(hub.origin);

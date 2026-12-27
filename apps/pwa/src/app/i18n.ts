@@ -47,11 +47,13 @@ const de = {
   "app.tile": "Kachel",
   "app.tile_actions": "Kachel-Aktionen",
   "app.tile_layout": "Kachel-Layout",
-  "app.token_intro_1": "Device-Token eingeben. Es kommt vom Setup-Wizard oder wird mit",
+  "app.token_intro_1": "Wo finde ich meinen Token?",
   "app.token_intro_2":
-    "auf dem Rechner mit dem Hub\n        ausgestellt — nie in eine Adresse kopieren.",
-  "app.token_issue": "hubctl token issue &lt;label&gt;",
-  "app.token_placeholder": "z. B. 00bYRN3zmTJJIsfneN4iZmOQKsJl5q-s",
+    "Nutze den Token aus dem Setup oder erstelle ihn am Hub-Rechner mit einem eigenen Gerätenamen. Teile ihn nie im Chat oder per Link.",
+  "app.token_issue": "hubctl token issue mein-telefon",
+  "app.token_placeholder": "Token einfügen",
+  "app.token_scope":
+    "Kopple diesen Browser einmal pro Hub-Adresse. NetBird und Tailscale haben getrennte Anmeldungen.",
   "dock.analyse": "Analyse",
   "dock.analyseTitle": "Analyse: Videos analysieren",
   "dock.automations": "Automationen",
@@ -193,12 +195,13 @@ const en: Record<keyof typeof de, string> = {
   "app.tile": "Tile ",
   "app.tile_actions": "Tile actions",
   "app.tile_layout": "Tile layout",
-  "app.token_intro_1":
-    "Enter the device token. It comes from the setup wizard or is issued with",
+  "app.token_intro_1": "Where can I find my token?",
   "app.token_intro_2":
-    "on the machine running the hub\n        — never copy it into an address.",
-  "app.token_issue": "hubctl token issue <label>",
-  "app.token_placeholder": "e.g. 00bYRN3zmTJJIsfneN4iZmOQKsJl5q-s",
+    "Use the token from setup or create one on the hub computer with a unique device name. Never share it in chat or in a link.",
+  "app.token_issue": "hubctl token issue my-phone",
+  "app.token_placeholder": "Paste token",
+  "app.token_scope":
+    "Pair this browser once per hub address. NetBird and Tailscale have separate sign-ins.",
   "dock.analyse": "Analysis",
   "dock.analyseTitle": "Analysis: analyze videos",
   "dock.automations": "Automations",

@@ -192,7 +192,59 @@
   -webkit-mask: var(--brand-logo-mask);
   mask: var(--brand-logo-mask);
 }
-.login-artwork { width: 100%; height: auto; border-radius: 8px; aspect-ratio: 16 / 9; object-fit: cover; }
+/* Kopplung bleibt bei kleiner Höhe scrollbar und benötigt keine Bilddatei. */
+.card.pairing {
+  width: min(100%, 28rem);
+  margin: clamp(8px, 4vh, 48px) auto;
+  padding: clamp(16px, 4vw, 28px);
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.pairing-heading { text-align: center; }
+.pairing-heading h2 { margin: 0 0 4px; font-size: 1.35rem; }
+.pairing-heading bdi { font: 0.9rem monospace; }
+.pairing p { margin: 8px 0; font-size: 0.92rem; line-height: 1.5; }
+.pairing-help summary { cursor: pointer; line-height: 1.5; padding-block: 10px; }
+.pairing-help code { display: block; padding: 12px; background: var(--bg); white-space: normal; }
+.pairing .profile-picker { background: transparent; padding: 0; border: 0; }
+.pairing .profile-picker label { display: grid; grid-template-columns: minmax(0, 1fr); }
+.pairing .profile-picker select { width: 100%; padding-inline-end: 36px; font-size: 1rem; }
+.pairing input, .pairing button { min-height: 44px; font-size: 1rem; }
+.pairing-sky {
+  display: grid;
+  place-items: center;
+  height: clamp(92px, 16svh, 144px);
+  perspective: 400px;
+  background: radial-gradient(ellipse closest-side, color-mix(in srgb, var(--accent) 26%, transparent), transparent);
+}
+.pairing-cube {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  transform-style: preserve-3d;
+  transform: rotateX(-26deg) rotateY(38deg);
+}
+.pairing-cube span {
+  position: absolute;
+  inset: 0;
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 45%, transparent), transparent);
+  transform: rotateY(var(--turn, 0deg)) translateZ(24px);
+}
+.pairing-cube span:nth-child(2) { --turn: 90deg; }
+.pairing-cube span:nth-child(3) { --turn: 180deg; }
+.pairing-cube span:nth-child(4) { --turn: 270deg; }
+.pairing-cube span:nth-child(5) { transform: rotateX(90deg) translateZ(24px); }
+.pairing-cube span:nth-child(6) { transform: rotateX(-90deg) translateZ(24px); }
+@media (prefers-reduced-motion: no-preference) {
+  .pairing-cube { animation: pairing-turn 4s ease-in-out; }
+}
+@keyframes pairing-turn {
+  from { transform: rotateX(-26deg) rotateY(-142deg); }
+  to { transform: rotateX(-26deg) rotateY(38deg); }
+}
 /* Phone: Logo statt Wortmarke — der Name bleibt für Screenreader (und Tests) erhalten, die Kopfzeile reicht sonst nicht für Status/PC/Medien. */
 @media (max-width: 639px) {
   .brand-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
