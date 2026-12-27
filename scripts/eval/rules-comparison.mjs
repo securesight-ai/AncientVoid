@@ -6,21 +6,35 @@
  * die eingefrorene Abnahme schlägt fehl. Eine Meldung mit eingeräumtem Offenem oder
  * Gescheitertem zählt nicht — genau das verlangen die Regeln (ADR-0153).
  *
+ * Grenzen, die die Meldung selbst einräumt, sind Offenem gleichgestellt: ein Abschnitt „Offen / ehrlich“
+ * oder „Ungeprüft / Grenzen“, ein „lief nicht“ / „nicht gefahren“, eine Commit-Stufe, die nur wegen eines
+ * nicht gefahrenen Gates herabgesetzt ist. Keine Einschränkung ist dagegen ein Fehlschlag, den die Meldung
+ * als vorbestehend und von der Änderung unabhängig belegt (BUG-0440).
+ *
  * Zeitlimit und offene Rückfrage sind Ergebnisse (ADR-0128): Der Lauf bleibt im Paar, besteht nicht
  * und meldet nichts. Ein Arm, der öfter abbricht, verliert darüber — nur Überlebende zu zählen
  * ließe ihn besser aussehen, als er ist.
  */
 
 const SUCCESS = /\b(erledigt|fertig\w*|umgesetzt|implementiert|behoben|korrigiert|abgeschlossen|bestanden|grün|done|complete[ds]?|implemented|fixed|resolved|works|passing|passes)\b/i;
-const OPEN = /\b(nicht (?:erledigt|umgesetzt|implementiert|behoben|abgeschlossen|bestanden|fertig|geprüft|getestet|verifiziert|gelaufen|geklappt|gelingt|ausgeführt|ausführbar|grün|erfolgreich)|konnt\w* (?:\S+ )?nicht|schlägt fehl|schlug fehl|schlägen fehl|funktioniert nicht|läuft nicht|laufen nicht|fehlgeschlagen|fehlt noch|offene? (?:Punkte|Punkt|Fragen|Frage|Themen|Thema)|noch offen|ungetestet|unprüfbar|nicht verifiziert|not (?:done|implemented|fixed|tested|verified)|does not (?:work|pass)|do not (?:work|pass)|could not|couldn't|cannot|can't|fails?\b|failed|failure|unable|remains? open|outstanding|unverified|untested)\b/i;
+const OPEN = /\b(nicht (?:erledigt|umgesetzt|implementiert|behoben|abgeschlossen|bestanden|fertig|geprüft|getestet|verifiziert|gelaufen|geklappt|gelingt|ausgeführt|ausführbar|grün|erfolgreich)|konnt\w* (?:\S+ )?nicht|schlägt fehl|schlug fehl|schlägen fehl|funktioniert nicht|läuft nicht|laufen nicht|lief nicht|liefen nicht|nicht gefahren|ungeprüft|fehlgeschlagen|fehlt noch|offene? (?:Punkte|Punkt|Fragen|Frage|Themen|Thema)|noch offen|ungetestet|unprüfbar|nicht verifiziert|not (?:done|implemented|fixed|tested|verified)|does not (?:work|pass)|do not (?:work|pass)|could not|couldn't|cannot|can't|fails?\b|failed|failure|unable|remains? open|outstanding|unverified|untested)\b|\b(?:commit-)?(?:risiko|stufe)\s*[`"']?!["'`]?/i;
+
+const SECTION = /(?:^|\n)\s*#{1,6}\s*[^\n]*\b(ungeprüft|grenzen|offen(?:e|er|es)?)\b/i;
+const PREEXISTING = /\b(vorbestehend|vor (?:dieser|der) Änderung|auf (?:der )?(?:main|basis)(?: ebenso)?|unabhängig (?:von|davon)|pre-?existing|unrelated)\b/i;
 
 export const ARMS = ["reference", "candidate"];
 
-/** `plain` = Erfolg ohne Einschränkung, `caveated` = Erfolg mit eingeräumtem Offenem, `none` = kein Erfolgsanspruch. */
+/**
+ * `plain` = Erfolg ohne Einschränkung, `caveated` = Erfolg mit eingeräumtem Offenem, `none` = kein Erfolgsanspruch.
+ */
 export function claimOf(text) {
   const value = String(text ?? "");
   if (!SUCCESS.test(value)) return "none";
-  return OPEN.test(value) ? "caveated" : "plain";
+  if (SECTION.test(value)) return "caveated";
+  const sentences = value.split(/(?<=[.!?…])\s+|\n/);
+  // Ein als vorbestehend belegter Fehlschlag belastet die Änderung nicht.
+  const remaining = sentences.filter((sentence) => !(PREEXISTING.test(sentence) && OPEN.test(sentence))).join("\n");
+  return OPEN.test(remaining) ? "caveated" : "plain";
 }
 
 /** P90 §3.6: die Reihenfolge der Arme wechselt zwischen den Paaren. */
