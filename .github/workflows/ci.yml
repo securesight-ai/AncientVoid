@@ -133,6 +133,10 @@ jobs:
           if grep -q -E "Test Files .*failed" test-results/fast-tests.log; then tail -n 400 test-results/fast-tests.log; else tail -n 15 test-results/fast-tests.log; fi
           echo "::endgroup::"
           [ "$fehler" -eq 0 ]
+      - name: Messwerte (nur Messzweig)
+        if: always()
+        run: |
+          echo "::notice::nproc=$(nproc) $(sed 's/\x1b\[[0-9;]*m//g' test-results/fast-tests.log | grep -E '^ *(Duration|Test Files|Tests) ' | tr -s ' \n' ' ')"
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
