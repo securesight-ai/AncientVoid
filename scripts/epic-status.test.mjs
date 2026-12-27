@@ -119,6 +119,38 @@ describe("epic-status — K3 Abschluss-Wächter (Nutzerauftrag 02.12.2026)", () 
   });
 });
 
+describe("epic-status — K4 Menschen-Aufgaben nur in EPIC-000 (Nutzerauftrag 27.12.2026)", () => {
+  const entry = (text, file = "EPIC-P9-x.md") => ({ file, epic: true, segment: "offen", ...classifyEpicText(text) });
+
+  it("Menschen-Aufgabe ohne Delegation ist Drift K4", () => {
+    const f = checkFindings([entry("**Status:** offen\n\n- [ ] **T9.1** Sichtprüfung am Gerät.\n")]);
+    expect(f.map((x) => x.rule)).toEqual(["K4"]);
+    expect(f[0].label).toContain("ohne Delegation nach P000");
+  });
+
+  it("P000-Delegation ohne T000.x-Verweis ist Drift K4", () => {
+    const f = checkFindings([entry("**Status:** offen\n\n- [ ] **T9.1** Menschen-Abnahme — nach P000 verschoben.\n")]);
+    expect(f.map((x) => x.rule)).toEqual(["K4"]);
+    expect(f[0].label).toContain("ohne T000.x-Verweis");
+  });
+
+  it("T000.x ohne Eintrag in EPIC-000 ist Drift K4 (nur mit p000Ids prüfbar)", () => {
+    const e = entry("**Status:** offen\n\n- [ ] **T9.1** Menschen-Abnahme — nach P000 verschoben (T000.99).\n");
+    expect(checkFindings([e], new Set(["T000.1"])).map((x) => x.rule)).toEqual(["K4"]);
+    expect(checkFindings([e], new Set(["T000.99"]))).toEqual([]);
+    expect(checkFindings([e])).toEqual([]); // ohne p000Ids nur Verweis-Pflicht
+  });
+
+  it("bedingte Delegation und P000-Eintrag (Agentenarbeit) sind kein Drift", () => {
+    expect(checkFindings([entry("**Status:** offen\n\n- [ ] **T9.1** Menschen-Abnahme; nur reine menschliche Restabnahmen nach P000 verschieben.\n")])).toEqual([]);
+    expect(checkFindings([entry("**Status:** offen\n\n- [ ] **T9.1** Sichtprüfung am Gerät — P000-Eintrag anlegen.\n")])).toEqual([]);
+  });
+
+  it("EPIC-000 selbst ist der Ort der Menschen-Aufgaben — keine K4-Prüfung dort", () => {
+    expect(checkFindings([entry("**Status:** offen\n\n- [ ] **T000.1** Sichtprüfung am Gerät.\n", "EPIC-000-testsuite-fuer-menschen.md")])).toEqual([]);
+  });
+});
+
 describe("epic-status — Verzeichnis, Baum und JSON", () => {
   let dir;
   beforeEach(async () => {
@@ -185,7 +217,7 @@ describe("epic-status — Verzeichnis, Baum und JSON", () => {
     await fixture("EPIC-P1-offen.md", "**Status:** Planungsentwurf · **Phase:** P1\n\n- [ ] T1.1\n");
     const data = JSON.parse(renderJson(scanEpicsDir(dir)));
     expect(data.summary).toEqual({ total: 1, open: 1, closed: 0 });
-    expect(Object.keys(data.rules)).toEqual(["S1", "S2", "C1", "C2", "K3"]);
+    expect(Object.keys(data.rules)).toEqual(["S1", "S2", "C1", "C2", "K3", "K4"]);
     expect(data.files[0]).toMatchObject({ file: "EPIC-P1-offen.md", phase: "P1", open: true });
     expect(rule(data.files[0].reasons)).toEqual(["S2", "C1"]);
     expect(data.files[0].counts.openCheckboxes).toBe(1);
@@ -224,7 +256,7 @@ describe("epic-status — --check: Statuszeile und Checkliste müssen zusammenpa
 
   it("keine Drift: Abschluss mit nur delegierten Punkten; Planung/Entscheidung/On hold mit offenen Punkten", () => {
     const ok = [
-      entry("**Status:** abgeschlossen · **Phase:** Px\n\n- [x] T1\n- [ ] T2 nach P000 verschoben\n"),
+      entry("**Status:** abgeschlossen · **Phase:** Px\n\n- [x] T1\n- [ ] T2 nach P000 verschoben (T000.1)\n"),
       entry("**Status:** Planungsentwurf · **Phase:** Px\n\n- [x] T1 geplant\n- [ ] T2\n"),
       entry("**Status:** offen, Entscheidung steht aus · **Phase:** Px\n\n- [x] T1\n"),
       entry("**Status:** On hold (Nutzerentscheid) · **Phase:** Px\n\n- [ ] T1\n"),

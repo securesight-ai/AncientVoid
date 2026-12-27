@@ -154,7 +154,7 @@ Die Admin-API von NetBird ist von außen gesperrt (V8). Der Vermittler erreicht 
 - [ ] **T111.10** PWA Schritt „Team“ im Dialog „Neue Session“ (§3.4/§3.5), mit Zustand ohne Vermittler-Regel. **K10**
 - [ ] **T111.11** PWA Seite „Team“: Karten je Team mit Netz-Ist, Kopplung, Sessions, Einladen, Entziehen, Aufräumen.
 - [ ] **T111.12** E2E `team-netz.spec.ts`: zwei Hubs, Fake-NetBird hinter dem Vermittler, Einladen → Beitreten → Kopplung → Session → Entziehen; zwei Teams parallel, die sich nicht erreichen.
-- [ ] **T111.13** Erster Echtlauf mit Kai: Team anlegen, Kai tritt bei, gemeinsame Session (sobald T83.14 da ist), Entzug, Neuanlage. Protokoll unter `docs/` ohne Hostdaten; Menschen-Abnahme in [EPIC-000](EPIC-000-testsuite-fuer-menschen.md).
+- [ ] **T111.13** Erster Echtlauf mit Kai: Team anlegen, Kai tritt bei, gemeinsame Session (sobald T83.14 da ist), Entzug, Neuanlage. Protokoll unter `docs/` ohne Hostdaten; → nach P000 verschoben (T000.78).
 - [ ] **T111.14** Abschluss: AC-P111-1 bis -9 belegt; `docs/team.md` (How-to: Team anlegen, Partner einladen, entziehen; was der Mensch einmalig im Dashboard tut) im Guide-Inventar; `docs/zugang-netbird.md` verweist darauf.
 
 Reihenfolge: T111.1 → T111.2/T111.3 → T111.4 → T111.5 → T111.6 → T111.7 → T111.8/T111.9 → T111.10/T111.11 → T111.12 → T111.13 → T111.14. A4 (A2A mit Mitlesen) ist erst mit P83 T83.4–T83.8 und T83.14 vollständig; P111 blockiert diese nicht und wartet nicht auf sie, außer bei T111.13.

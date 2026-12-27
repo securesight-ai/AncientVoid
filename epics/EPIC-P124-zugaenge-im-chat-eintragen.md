@@ -211,7 +211,7 @@ und sind vor dem Edit zu prüfen.
   und `e2e/specs/zugaenge-editor-hinweis.spec.ts` mit nachgebautem Vermittler
   und Eingabe-Origin.
   → AC-P124-2, AC-P124-5, AC-P124-7
-- [ ] **T124.6 Nachweis am Gerät** (K10) — verschoben nach P000
+- [ ] **T124.6 Nachweis am Gerät** (K10) — verschoben nach P000 (T000.72)
   ([T000.72](EPIC-000-testsuite-fuer-menschen.md)); abgehakt wird nur dort.
   Sichtprüfung: Zertifikat am Handy, von der Karte bis zur bestandenen Probe
   ohne Terminal, Karte und Fenster bei 360 × 800. → AC-P124-3

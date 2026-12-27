@@ -46,7 +46,7 @@ Alle Links auf Commit `bdeb388d75120b6e36dd619291286de0cc9aae02`. Einstufung ist
 - [x] **T38.3** Startpfade und P29 nach Arbeitsort trennen; direkt nie Include/Worktree-Cleanup/Apply auslösen. **K5/K7**. — `resolveWorkplace`/`ensureWorkdir`-Guard; direct legt nie Worktree/Include/Teardown an
 - [x] **T38.4** UI-Auswahl mit separater Sandbox-Erklärung, gewähltem Pfad, Dirty-Bestätigung und Session-Badge; CLI/API/Fleet gleich prüfen. **K1/K10**. — `WorkplaceChoice` + Badge + Diff-Markierung; API `workspaceMode`/`confirmDirty`, Preview/Status-Routen, hubctl; Fleet über dieselbe API
 - [x] **T38.5** `e2e/specs/session-workspace-mode.spec.ts`: zwei Worktrees parallel, Direct-Konflikt, Resume, Archivieren; Zielrepo-Sentinel bleibt unverändert erhalten. **K7/K8**. — `e2e/specs/session-workspace-mode.spec.ts`, Sentinel/Dirty bleiben erhalten
-- [ ] **T38.6** Gate, PWA-Build, Migrationstest und echte Scratch-Repo-Abnahme beider Varianten. **K1/K5/K7/K8/K10**. — Gate, Build, Migrationstest (`workplace-mode.test.ts`) und Runbook (`docs/workplace-runbook.md`) stehen; **offen:** echte Scratch-Repo-Abnahme mit echtem Harness (Runbook §3) → nach P000 verschoben
+- [ ] **T38.6** Gate, PWA-Build, Migrationstest und echte Scratch-Repo-Abnahme beider Varianten. **K1/K5/K7/K8/K10**. — Gate, Build, Migrationstest (`workplace-mode.test.ts`) und Runbook (`docs/workplace-runbook.md`) stehen; **offen:** echte Scratch-Repo-Abnahme mit echtem Harness (Runbook §3) → nach P000 verschoben (T000.11)
 
 ## 5. Acceptance Criteria (AC-P38-k)
 

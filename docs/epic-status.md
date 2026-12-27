@@ -40,6 +40,8 @@ nach denselben Regeln zusammenpassen:
 |---|---|
 | **K1** | Checkliste benutzt und vollständig abgearbeitet (nur erledigte oder delegierte Punkte, kein `TODO:`), aber der Statustext schließt nicht und nennt keinen Grund fürs Offensein (Planung, Entscheidung, On hold, Sperrung, Progress wie „in Umsetzung“) → Statuszeile (und `epics/README`) synchronisieren. |
 | **K2** | Statustext im Abschluss-Vokabular, aber die Checkliste hat noch offene Punkte ohne Delegationsvermerk. |
+| **K3** | Epic mit „**Abschluss-Wächter:** finish-gate“: Aufgabe abgehakt ohne „Beleg: <PR-URL> @<sha>“. |
+| **K4** | Menschen-Aufgabe (Geräte-/Live-Abnahme, Echtlauf, Nutzeraufgabe) ohne Delegation nach P000, oder P000-Delegation ohne `T000.x`-Verweis bzw. ohne Eintrag in EPIC-000. Bedingte Delegationen („bei Bedarf“, „nur reine menschliche Restabnahmen“) sind ausgenommen; EPIC-000 selbst wird nicht geprüft. |
 
 Der Fall, der diesen Gate erzeugt hat: Epics wurden faktisch abgeschlossen
 (Checkboxen grün, Retro geschrieben), Statuszeile und README aber nicht
