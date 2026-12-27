@@ -39,7 +39,7 @@ export interface SessionsApi extends SessionsFacade {
   pushHubNotification(draft: NotificationDraft): HubNotification;
   applyApprovedSteer(approvalId: string, decidedByLabel?: string): Promise<Ack>;
   requestBudgetTopUp(sessionId: string, newBudgetUsd: number, reason?: string, actor?: string): Promise<Ack & { approvalId?: string; }>;
-  recordApprovalDecision(sessionId: string, approvalId: string, action: string, status: "approved" | "rejected", decidedByLabel: string): Promise<void>;
+  recordApprovalDecision(sessionId: string, approvalId: string, action: string, status: "approved" | "rejected", decidedByLabel: string, withoutPasskey?: boolean): Promise<void>;
   applyApprovedBudgetTopUp(approvalId: string, decidedByLabel?: string): Promise<Ack>;
   operation(id: string): PendingOperation | undefined;
   secretHold(input: unknown): GeheimnisGehalten | null;

@@ -213,16 +213,16 @@ test.describe("Session anlegen und verfolgen (P1, P1.6)", () => {
     await app.goto(`${hub.origin}/#/sessions/${id}`);
     await sessionTab(app, "Verlauf");
     await expect(app.locator(".event.tool_use")).toHaveCount(1);
-    await app.getByRole("button", { name: "Überwachen" }).click();
+    await app.getByRole("button", { name: "Große Ausgaben ausblenden" }).click();
     await expect(app.locator(".event.tool_result")).toHaveCount(0);
-    await app.getByRole("button", { name: "Debuggen" }).click();
+    await app.getByTestId("hide-large-results").click();
     await expect(app.locator(".event.tool_result")).toHaveCount(1);
     // The filter is stored by an effect after render — wait for it, as a
     // user's reload never lands inside the same frame.
     await expect.poll(() => app.evaluate(() => localStorage.getItem("ancientvoid.filter"))).toBe("debuggen");
     await app.reload();
     await sessionTab(app, "Verlauf");
-    await expect(app.getByRole("button", { name: "Debuggen" })).toHaveClass(/active/);
+    await expect(app.getByTestId("hide-large-results")).toHaveAttribute("aria-pressed", "false");
     await expect(app.locator(".event.tool_result")).toHaveCount(1);
   });
 
@@ -234,7 +234,7 @@ test.describe("Session anlegen und verfolgen (P1, P1.6)", () => {
       await hub.until(async () => (await hub.events(id)).some((e) => e.summary === "dummy: auto-stop reached"), "dummy done", 20_000);
       await app.goto(`${hub.origin}/#/sessions/${id}`);
       await sessionTab(app, "Verlauf");
-      await app.getByRole("button", { name: "Debuggen" }).click();
+      await expect(app.getByTestId("hide-large-results")).toHaveAttribute("aria-pressed", "false");
       await expect(app.getByText("dummy: auto-stop reached")).toBeVisible();
       const last = (await hub.events(id)).at(-1)!.seq;
       await expect(app.locator(`.event[data-seq="${last}"]`)).toHaveCount(1);
@@ -249,7 +249,7 @@ test.describe("Session anlegen und verfolgen (P1, P1.6)", () => {
     const id = await hub.createSession({ adapter: "dummy" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
     await sessionTab(app, "Verlauf");
-    await app.getByRole("button", { name: "Debuggen" }).click();
+    await expect(app.getByTestId("hide-large-results")).toHaveAttribute("aria-pressed", "false");
     await hub.until(async () => (await hub.events(id)).some((e) => e.summary === "dummy: auto-stop reached"), "dummy done");
     const api = (await hub.events(id)).map((e) => e.seq);
     await expect.poll(() => app.locator(".event[data-seq]").evaluateAll((els) => els.map((el) => Number(el.getAttribute("data-seq"))))).toEqual(api);
@@ -360,17 +360,17 @@ test.describe("Session anlegen und verfolgen (P1, P1.6)", () => {
     await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant"), "dummy reply");
     await app.goto(`${hub.origin}/#/sessions/${id}`);
     await sessionTab(app, "Verlauf");
-    await app.getByRole("button", { name: "Überwachen" }).click();
-    const chips = app.locator(".filter-bar .chip");
-    await expect(chips.filter({ hasText: "Überwachen" })).toHaveClass(/active/);
-    await chips.filter({ hasText: "Debuggen" }).click();
-    await expect(chips.filter({ hasText: "Debuggen" })).toHaveClass(/active/);
+    await app.getByRole("button", { name: "Große Ausgaben ausblenden" }).click();
+    const toggle = app.getByTestId("hide-large-results");
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
     // AC-P1-4: Reload-Persistenz durch localStorage („ancientvoid.filter“)
     // — der ursprüngliche P1-Rest, der nie durch einen echten Reload-Klick
     // beobachtet wurde.
     await app.reload();
-    await expect(chips.filter({ hasText: "Debuggen" })).toHaveClass(/active/);
-    await expect(chips.filter({ hasText: "Überwachen" })).not.toHaveClass(/active/);
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
+    await expect(toggle).not.toHaveClass(/active/);
   });
 
   test("BUG-0146: sobald das Preset sichtbar gewählt ist, ist es schon gespeichert", async ({ app, hub }) => {
@@ -378,21 +378,21 @@ test.describe("Session anlegen und verfolgen (P1, P1.6)", () => {
     await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant"), "dummy reply");
     await app.goto(`${hub.origin}/#/sessions/${id}`);
     await sessionTab(app, "Verlauf");
-    await app.getByRole("button", { name: "Überwachen" }).click();
-    const chips = app.locator(".filter-bar .chip");
-    await expect(chips.filter({ hasText: "Überwachen" })).toHaveClass(/active/);
+    await app.getByRole("button", { name: "Große Ausgaben ausblenden" }).click();
+    const toggle = app.getByTestId("hide-large-results");
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
     // Ein Reload direkt nach dem Sichtbarwerden (unter Last im vollen Lauf passiert) darf nichts verlieren:
     // der Beobachter liest den Speicher in genau dem Moment, in dem die Taste aktiv wird.
     await app.evaluate(() => {
-      const chip = [...document.querySelectorAll(".filter-bar .chip")].find((c) => c.textContent === "Debuggen")!;
+      const chip = document.querySelector(".dock-filter-bar .chip")!;
       new MutationObserver((_records, observer) => {
-        if (!chip.classList.contains("active")) return;
+        if (chip.classList.contains("active")) return;
         (globalThis as unknown as { __storedAtActive?: string | null }).__storedAtActive = localStorage.getItem("ancientvoid.filter");
         observer.disconnect();
       }).observe(chip, { attributes: true, attributeFilter: ["class"] });
     });
-    await chips.filter({ hasText: "Debuggen" }).click();
-    await expect(chips.filter({ hasText: "Debuggen" })).toHaveClass(/active/);
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "false");
     expect(await app.evaluate(() => (globalThis as unknown as { __storedAtActive?: string | null }).__storedAtActive)).toBe("debuggen");
   });
 
@@ -422,4 +422,22 @@ test.describe("Session anlegen und verfolgen (P1, P1.6)", () => {
     await expect(app.getByText("opencode: process exited with code 3")).toBeVisible();
     await expect(statusPill(app)).not.toHaveText("stopped");
   });
+});
+
+test("Gelesenes wechselt in der offenen Übersicht ohne weiteres Hub-Ereignis nach Ruhig", async ({ app, hub }) => {
+  await app.goto(`${hub.origin}/#/`);
+  await expect(app.locator(".dashboard")).toBeVisible();
+  const id = await hub.createSession({ adapter: "opencode", prompt: "Lesestand prüfen" });
+  await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "idle");
+  await expect(app.locator(".section-braucht .session-card")).toContainText("Lesestand prüfen");
+  await app.evaluate(() => sessionStorage.setItem("ancientvoid.overviewFilter", "waiting"));
+  await app.reload();
+  await expect(app.locator(".section-braucht .session-card")).toContainText("Lesestand prüfen");
+  const other = await app.context().newPage();
+  await other.goto(`${hub.origin}/#/sessions/${id}`);
+  await expect(other.locator(".session-top-title")).toHaveText("Lesestand prüfen");
+  await expect(app.locator(".section-braucht .session-card")).toHaveCount(0);
+  await app.getByTestId("status-filter").click();
+  await expect(app.locator(".section-zuletzt .session-card")).toContainText("Lesestand prüfen");
+  await other.close();
 });

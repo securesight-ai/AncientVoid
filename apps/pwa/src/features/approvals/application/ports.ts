@@ -47,6 +47,11 @@ export interface ApprovalRequest {
 /** Was die Entscheidung auf der Karte liest — overview und nyx reichen ihre Sicht einer Freigabe durch. */
 export type CardDecisionRequest = Pick<ApprovalRequest, "id" | "tool" | "summary" | "timeoutAt" | "assessment">;
 
+/** BUG-0483: ausdrücklich ohne Passkey freigeben — wirksam nur, solange für dieses Gerät und diese Adresse kein Passkey registriert ist. */
+export interface DecideOptions {
+  withoutPasskey?: true;
+}
+
 /** Port: Hub-HTTP für Freigaben (T112.83). */
 export interface ApprovalsClient {
   approvals(status?: ApprovalStatus): Promise<ApprovalRequest[]>;
@@ -55,6 +60,7 @@ export interface ApprovalsClient {
     decision: "approve" | "reject",
     reason?: string,
     answers?: Record<string, string>,
+    options?: DecideOptions,
   ): Promise<ApprovalRequest>;
   webauthnAssertOptions(approvalId: string): Promise<unknown>;
   decideApprovalBiometric(
@@ -63,6 +69,10 @@ export interface ApprovalsClient {
     response: unknown,
     reason?: string,
   ): Promise<ApprovalRequest>;
+  /** BUG-0483: der Passkey dieses Geräts auf dieser Adresse — die Karte kennt ihn, bevor der Mensch klickt. */
+  webauthnStatus(): Promise<{ registered: boolean }>;
+  webauthnRegisterOptions(): Promise<unknown>;
+  webauthnRegisterVerify(response: unknown): Promise<{ ok: boolean }>;
 }
 
 export type ApprovalsTtsStatus = {

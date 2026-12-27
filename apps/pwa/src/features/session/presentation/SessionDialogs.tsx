@@ -1,5 +1,6 @@
 
 
+import { InitialPrompt } from "./InitialPrompt.tsx";
 import { t } from "../../../shared/i18n/index.ts";
 import { projectName } from "../domain/project-name.ts";
 import { ConfirmDialog, Modal } from "../../../shared/ui/index.ts";
@@ -28,6 +29,7 @@ export function SessionDialogs() {
         {record.originIntent && (
           <p class="ui-modal-text">{t("session.origin_intent", { text: record.originIntent })}</p>
         )}
+        {titleModalOpen && <InitialPrompt key={session.id} api={api} id={session.id} lastSeq={record.lastSeq} />}
         <dl class="kv-list session-title-details">
           {[
             [t("status.harness"), isLoop ? harnessLabel : `${record.adapter} · ${harnessLabel}`],

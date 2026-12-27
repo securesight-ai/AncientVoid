@@ -317,10 +317,16 @@ approvals: (status?: ApprovalStatus) =>
   api<ApprovalRequest[]>(P(`/api/approvals${status ? `?status=${status}` : ""}`)),
 /** T2.5: WebAuthn passkey registration + the biometric decide path for
  * `destructive` approvals. 501 (webauthn not configured) is a real, common state. */
-decideApproval: (id: string, decision: "approve" | "reject", reason?: string, answers?: Record<string, string>) =>
+decideApproval: (id: string, decision: "approve" | "reject", reason?: string, answers?: Record<string, string>, options?: { withoutPasskey?: true }) =>
   api<ApprovalRequest>(P(`/api/approvals/${id}/decide`), {
     method: "POST",
-    body: JSON.stringify({ decision, ...(reason ? { reason } : {}), ...(answers ? { answers } : {}) }),
+    body: JSON.stringify({
+      decision,
+      ...(reason ? { reason } : {}),
+      ...(answers ? { answers } : {}),
+      // BUG-0483: die ausdrückliche Freigabe ohne Passkey trägt die Markierung.
+      ...(options?.withoutPasskey ? { withoutPasskey: true } : {}),
+    }),
   }).then(approvalDecided),
 webauthnAssertOptions: (approvalId: string) =>
   api<unknown>(P(`/api/approvals/${approvalId}/webauthn/assert-options`), { method: "POST", body: "{}" }),
@@ -329,6 +335,10 @@ decideApprovalBiometric: (approvalId: string, decision: "approve" | "reject", re
     method: "POST",
     body: JSON.stringify({ decision, response, ...(reason ? { reason } : {}) }),
   }).then(approvalDecided),
+webauthnStatus: () => api<{ registered: boolean }>(P("/api/webauthn/status")),
+webauthnRegisterOptions: () => api<unknown>(P("/api/webauthn/register/options"), { method: "POST", body: "{}" }),
+webauthnRegisterVerify: (response: unknown) =>
+  api<{ ok: boolean }>(P("/api/webauthn/register/verify"), { method: "POST", body: JSON.stringify(response) }),
 /** EPIC-P29 T29.6: Workspace-Status (K7-Projektion), Logs, menschlicher Retry, Preview-Ticket. */
 workspaceStatus: (id: string) => api<WorkspaceStatus>(P(`/api/sessions/${id}/workspace`)),
 workspaceServiceLogs: (id: string, serviceId: string) =>

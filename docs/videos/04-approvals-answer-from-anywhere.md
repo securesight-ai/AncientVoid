@@ -2,7 +2,7 @@
 
 **Ziel:** An agent asks, you decide on the phone — decisions are attributed and crash-safe.
 **Dauer:** ≤ 180 s · **Sprache:** EN · **Seed-Szenen:** Seeded approval request, approval card, approve action
-**Playlist:** AncientVoid Features · **Endcard:** github.com/SiLenTTz/AncientVoid · Guide: docs/guide/README.md
+**Playlist:** AncientVoid Features · **Endcard:** github.com/securesight-ai/AncientVoid · Guide: docs/guide/README.md
 **Status:** Skript fertig — Aufnahme/Publish sind Nutzeraufgaben (docs/demo-media.md, Video-Export-Checkliste).
 
 ## Shot-Liste

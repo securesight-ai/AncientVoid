@@ -1,3 +1,4 @@
+import { modelRole } from "../domain/model-role.ts";
 import { useEffect, useState } from "preact/hooks";
 import { t } from "../../../shared/i18n/index.ts";
 import { Button } from "../../../shared/ui/index.ts";
@@ -28,6 +29,11 @@ export function HarnessFields({ hub, loop, adapters, adapter, onPickModel, pickA
   const [customOpen, setCustomOpen] = useState(false);
   const features = adapters.find((a) => a.id === adapter)?.capabilities.features;
   const modes = features?.permissionModes ?? [];
+  const choices = !loop && modelChoice ? (catalog ?? []).flatMap(({ id }) => {
+    const role = modelRole(id);
+    return role ? [{ id, role }] : [];
+  }) : [];
+  const pick = (id: string) => { setModel(id); onPickModel(id); };
   const efforts = !loop && features?.effortChoice === true && modelChoice ? effortsFor(catalog ?? [], model || defaultModel) : [];
   // Wechselt das Modell auf eines, das die gewählte Stufe nicht kennt, fällt die Wahl auf den Standard zurück.
   useEffect(() => {
@@ -71,7 +77,7 @@ export function HarnessFields({ hub, loop, adapters, adapter, onPickModel, pickA
         <label>
           {loop ? tNewSession("newsession.driver_model") : t("common.model")}
           {catalog && catalog.length > 0 ? (
-            <select value={model} onChange={(e) => { setModel(e.currentTarget.value); onPickModel(e.currentTarget.value); }}>
+            <select value={model} onChange={(e) => pick(e.currentTarget.value)}>
               <option value="">{t("session.harness_default")}</option>
               {catalog.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -92,6 +98,16 @@ export function HarnessFields({ hub, loop, adapters, adapter, onPickModel, pickA
             />
           )}
         </label>
+      )}
+      {choices.length > 0 && (
+        <details>
+          <summary>{tNewSession("newsession.choose_task")}</summary>
+          {choices.map(({ id, role }) => (
+            <Button key={id} type="button" aria-pressed={model === id} onClick={() => pick(id)}>
+              {tNewSession(`newsession.${role}_task`)} · {id}
+            </Button>
+          ))}
+        </details>
       )}
       {efforts.length > 0 && (
         <label>

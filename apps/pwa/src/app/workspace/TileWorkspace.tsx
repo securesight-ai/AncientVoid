@@ -132,7 +132,7 @@ export function TileWorkspace({
         <button type="button" class="tile-list-toggle" onClick={onToggleList} aria-expanded={!listCollapsed}>
           {listCollapsed ? "☰ Liste ausklappen" : "⟨ Liste einklappen"}
         </button>
-        <button type="button" class="tile-list-toggle" data-testid="toggle-layout" aria-expanded={!collapsed}
+        <button type="button" class="tile-layout-toggle" data-testid="toggle-layout" aria-expanded={!collapsed}
           aria-label={tApp(collapsed ? "app.layout_show" : "app.layout_hide")}
           title={tApp(collapsed ? "app.layout_show" : "app.layout_hide")}
           onClick={() => {

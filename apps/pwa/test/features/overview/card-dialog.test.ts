@@ -50,7 +50,7 @@ async function setup() {
       registerField: () => () => undefined,
       registerShortcut: () => () => undefined,
       sessionPlan: () => null,
-      seen: { key: (host: string, id: string) => `${host}:${id}`, init() {}, isUnseen: () => false },
+      seen: { key: (host: string, id: string) => `${host}:${id}`, init() {}, subscribe: () => () => {}, isUnseen: () => false },
       renderDiscovery: () => null,
       renderHandover: renderDialog,
       renderLeadHandover: renderDialog,

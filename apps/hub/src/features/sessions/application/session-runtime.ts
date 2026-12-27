@@ -187,8 +187,8 @@ export class SessionRuntime {
   requestBudgetTopUp(sessionId: string, newBudgetUsd: number, reason?: string, actor?: string) {
     return this.parts.flow.requestBudgetTopUp(sessionId, newBudgetUsd, reason, actor);
   }
-  recordApprovalDecision(sessionId: string, approvalId: string, action: string, status: "approved" | "rejected", decidedByLabel: string) {
-    return this.parts.flow.recordApprovalDecision(sessionId, approvalId, action, status, decidedByLabel);
+  recordApprovalDecision(sessionId: string, approvalId: string, action: string, status: "approved" | "rejected", decidedByLabel: string, withoutPasskey?: boolean) {
+    return this.parts.flow.recordApprovalDecision(sessionId, approvalId, action, status, decidedByLabel, withoutPasskey);
   }
   applyApprovedBudgetTopUp(approvalId: string, decidedByLabel?: string): Promise<Ack> {
     return this.parts.flow.applyApprovedBudgetTopUp(approvalId, decidedByLabel);

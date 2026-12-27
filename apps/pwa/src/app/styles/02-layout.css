@@ -288,7 +288,8 @@ a {
   display: none;
 }
 
-.tile-list-toggle {
+.tile-list-toggle,
+.tile-layout-toggle {
   background: none;
   border: 1px solid var(--bg-chip);
   border-radius: var(--radius-sm);

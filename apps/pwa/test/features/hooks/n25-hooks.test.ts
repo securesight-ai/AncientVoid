@@ -46,7 +46,8 @@ describe("useApprovalDecision", () => {
     const onDecided = vi.fn();
     const h = render(() => useApprovalDecision(onDecided, client as never));
     await h.decide("a1", "approve", "weil", { q: "ja" });
-    expect(client.decideApproval).toHaveBeenCalledWith("a1", "approve", "weil", { q: "ja" });
+    // BUG-0483: die Optionen (etwa `withoutPasskey`) bleiben hier ungesetzt.
+    expect(client.decideApproval).toHaveBeenCalledWith("a1", "approve", "weil", { q: "ja" }, undefined);
     expect(onDecided).toHaveBeenCalledOnce();
     expect(render(() => useApprovalDecision(onDecided, client as never)).busy).toBe(false);
   });
