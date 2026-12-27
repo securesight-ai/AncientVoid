@@ -103,7 +103,7 @@ export function SessionRow({
     // EPIC-P117 T117.15: „Hier weiterarbeiten…“ nur an einer ruhigen Session — ob sie führt, entscheidet der Hub (ADR-0155 §4).
     ...(!session.archived && quiet ? [{ label: tOverview("overview.continue_here"), run: () => onDialog("lead", session) }] : []),
     { label: session.archived ? t("common.unarchive") : t("common.archive_btn"), run: () => void onArchive(session) },
-    ...(session.archived ? [{ label: t("common.delete"), run: () => onDelete(session), danger: true }] : []),
+    { label: t("common.delete"), run: () => onDelete(session), danger: true },
   ];
   return (
     <div
@@ -226,11 +226,9 @@ export function SessionRow({
           <button class="link-btn row-action" type="button" onClick={() => void onArchive(session)}>
             {session.archived ? t("common.unarchive") : t("common.archive_btn")}
           </button>
-          {session.archived && (
-            <button class="link-btn danger row-action" type="button" onClick={() => onDelete(session)}>
-              {t("common.delete")}
-            </button>
-          )}
+          <button class="link-btn danger row-action" type="button" onClick={() => onDelete(session)}>
+            {t("common.delete")}
+          </button>
           <span class="row-menu-wrap">
               <button class="link-btn row-menu-btn" type="button" aria-label={t("common.actions_for", { name })} title={t("common.actions")} aria-haspopup="menu" aria-expanded={menuOpen} onClick={(e) => {
                 if (!menuOpen) setMenuBelow(cardMenuOpensBelow(e.currentTarget));
