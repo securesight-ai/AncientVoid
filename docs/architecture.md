@@ -200,7 +200,9 @@ sehen nur `AdapterContext`.
 - **Hub:** Fastify REST + WS-Tail (Seq, Resync, drop-on-slow); Device-Token /
   Einmal-Ticket am Tail (ADR-0124); PWA statisch aus `pwaDir`.
 - **PWA:** Preact, dark-first; Projection über WS-Deltas, kein Client-State-
-  Monolith.
+  Monolith. Die App-Shell setzt bei verdecktem Dokument `data-hidden`.
+  CSS pausiert dort dekorative Schleifen. Nyx und die Glocke zeigen
+  Zustände über ihre Ruhepose bzw. Ringfarbe auch nach dem Animationsende.
 
 Persistenz (SQLite `node:sqlite`): Session-Index, Device-Token-Hashes,
 Config-Keys, `_migrations`. Tabellen und Migrationen liegen je Feature
