@@ -213,6 +213,16 @@ Netz aus Mustern. Es erkennt übliche Schreibweisen (`…_KEY=`, `…_TOKEN:`,
 | Claude Code | Der Hook unten maskiert auch lokale Befehle und gelesene Dateien und verhindert, dass `‹geheim›` in eine Datei zurückgeschrieben wird. |
 | `git commit` | `.githooks/pre-commit` prüft mit `gitleaks`, wenn es installiert ist. Gilt für jedes Modell. |
 
+Denselben Commit-Schutz für **alle Repos** eines Kontos richtet Git ab 2.54 ein,
+ohne vorhandene Hooks zu ersetzen:
+
+```bash
+git config --global hook.geheimnisse.command 'gitleaks git --staged --redact --no-banner --log-level error'
+git config --global --add hook.geheimnisse.event pre-commit
+```
+
+Fehlalarm: `git -c hook.geheimnisse.enabled=false commit …`.
+
 **Lokale Modelle** dürfen Schlüssel lesen. Der Hub setzt für ihre Sessions
 `AV_GEHEIMNISSE=sichtbar`; als lokal gelten die Modelle `av-evo/…` und
 `ollama/…`. Von Hand geht dasselbe,
