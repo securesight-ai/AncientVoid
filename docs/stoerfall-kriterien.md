@@ -263,3 +263,29 @@ Berührung, 04508e24f am 22.12.); `check:context` war auf dem Merge-Ref jedes PR
   Premortem-IDs in 45 Dateien, 44 offene Epics (129 Epics, 85 mit „abgeschlossen“ in der
   Statuszeile) → ≈ 5,1 If–then je offenem Epic. Der Vergleich nach T98.5 bleibt auf ~28.12.2026
   angesetzt — diese Zeile ist keine Vorab-Auswertung.
+
+## Review 27.12.2026 (Drift-Prüfung)
+
+`main` stand bei 44 von 40 (Commits in `epics/` und im `epic-creation`-Skill seit dem
+Review vom 24.12.2026); `check:context` war auf `main` selbst rot. Geprüft und für
+gültig befunden:
+
+- Die fünf Muster, der Satzbau und die Kategorien sind unverändert. Der
+  `epic-creation`-Skill hat seit dem letzten Review keinen Commit.
+- Die Drift kommt aus `epics/`: Abschlüsse von P104, P123, P125 und P126, Belege zu
+  P112 (T112.138, T112.143–T112.146, T112.148–T112.150) und die neuen Epics P126
+  und P127.
+- Neue Paarungen folgen der Konvention: P125 mit PM125-1…6 am If–then und PM125-7
+  als Planungsunsicherheit; P126 mit PM126-1…6 am If–then und PM126-7 als
+  Planungsunsicherheit. Die Störfälle sind Fälle bestehender Kategorien — Rechtegrenze
+  (K9, Fremdhost, `!` ohne Text), Fremdeingabe (Autokorrektur), K5 (Ausgabe über
+  4 KB), Prozess-Tod/Neustart (K7) —, keine neue.
+- **Befund, offen:** EPIC-P127 (Modellwechsel in jeder Kombination) trägt drei
+  Premortem-Punkte, aber nur drei Akzeptanzkriterien für PM127-1 und PM127-2;
+  PM127-3 (Verlauf passt nicht zum neuen Modell) hat kein If–then und keine
+  Rückreferenz. Nachzutragen beim Start von P127 (Startcheck des Epics).
+- Zählerstand als Zwischenstand (nicht der Vergleichslauf): 253 Stellen der Form
+  „Wenn …, dann …“ in `epics/*.md` (gezählt mit `grep -c 'Wenn .\{0,240\}dann'`
+  über `epics/*.md`; nicht vergleichbar mit den Zählungen davor). Der Vergleich
+  nach T98.5 bleibt auf ~28.12.2026 angesetzt — diese Zeile ist keine
+  Vorab-Auswertung.
