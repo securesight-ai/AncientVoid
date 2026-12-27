@@ -255,7 +255,7 @@ export function useOverview(props: OverviewProps) {
       for (const s of targets) {
         const key = sessionKey(overviewFrame.shell.seen, s);
         try {
-          await api.forHost(s.hostId).deleteSession(s.id);
+          await api.forHost(s.hostId).deleteSession(s.id, !s.archived && !["stopped", "error", "parked"].includes(s.status));
           setDeleted((prev) => new Set(prev).add(key));
           setSelected((prev) => {
             const next = new Set(prev);

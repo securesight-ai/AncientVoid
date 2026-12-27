@@ -98,7 +98,7 @@ Werkzeugseiten füllen die Detailspalte.
 | G28 | Session öffnen | Start → Karte | — | inventar |
 | G29 | Karte: Repo-Graph | Start → Symbol an der Karte (Maus: beim Überfahren) oder „⋯“ → „Repo-Graph“ | T43.3 | inventar |
 | G30 | Karte: Anheften und Lösen | Start → „Anheften“ an der Karte (Maus: beim Überfahren) oder „⋯“ → „Anheften“ | T43.3 | inventar |
-| G31 | Karte: Archivieren, Zurückholen, Löschen im Archiv | Start → „Archivieren“; Archiv → „Zurückholen“/„Löschen“ — an der Karte beim Überfahren/langem Drücken oder über „⋯“ | T43.3 | inventar |
+| G31 | Karte: Archivieren, Zurückholen, direktes Löschen nach Bestätigung | Start → „Archivieren“/„Löschen“; Archiv → „Zurückholen“/„Löschen“ — an der Karte beim Überfahren/langem Drücken oder über „⋯“ | T43.3 | inventar |
 | G32 | Verbindungsanzeige | Kopfzeile, immer sichtbar | T43.2 | inventar |
 | G33 | Marke führt zur Übersicht | Kopfzeile „AncientVoid“ | — | inventar |
 | G34 | Banner „Freigabe wartet“ führt zur Freigaben-Seite | Start, bei offener Freigabe | T43.3 | spec:workspace.spec.ts |

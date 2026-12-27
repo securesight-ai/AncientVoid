@@ -8139,6 +8139,16 @@
       }
     },
     {
+      "key": "overview.delete_active",
+      "de": "„{name}“ stoppen und endgültig löschen? Verlauf, Statistik und der zugehörige Worktree einschließlich ungesicherter Änderungen werden entfernt.",
+      "en": "Stop and permanently delete “{name}”? History, statistics and the associated worktree including unsaved changes will be removed."
+    },
+    {
+      "key": "overview.stop_required",
+      "de": "Stopp nicht bestätigt. Die Session bleibt erhalten.",
+      "en": "Stop not confirmed. The session was kept."
+    },
+    {
       "key": "overview.content_chip",
       "de": "{n} Fundstellen im Text",
       "en": "{n} matches in the text"

@@ -18,6 +18,24 @@ test.describe("Archiv (P5 §9)", () => {
     await expect(app.getByRole("button", { name: /^Archiv$/ })).toBeVisible();
   });
 
+  test("Direkt löschen stoppt erst nach Bestätigung und braucht kein Archiv @desktop", async ({ app, hub }) => {
+    const id = await hub.createSession({ adapter: "opencode", prompt: "Direkter Auftrag" });
+    await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "idle");
+    const card = app.locator(".session-card");
+    await card.locator(".row-menu-btn").click();
+    const item = card.getByRole("menuitem", { name: "Löschen" });
+    await expect(item).toBeVisible();
+    await item.click();
+    const modal = app.getByTestId("modal");
+    await expect(modal).toContainText("Direkter Auftrag");
+    await modal.getByRole("button", { name: "Abbrechen" }).click();
+    expect((await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status).toBe("idle");
+    await cardAction(card, "Löschen");
+    await modal.getByRole("button", { name: "Löschen" }).click();
+    await expect(card).toHaveCount(0);
+    expect((await hub.api(`/api/sessions/${id}/events`)).status).toBe(404);
+  });
+
   test("Löschen im Archiv räumt archivierte Sessions weg — mit Rückfrage", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "dummy" });
     await hub.api(`/api/sessions/${id}/stop`, { body: {} });
@@ -25,7 +43,6 @@ test.describe("Archiv (P5 §9)", () => {
     await app.getByRole("button", { name: "Archiv (1)" }).click();
     const card = app.locator(".session-card");
     await expect(card).toHaveCount(1);
-    // Der Löschen-Button steht nur im Archiv — aktive Karten haben ihn nicht.
     await expect(app.locator(".session-card .session-card-actions").getByRole("button", { name: "Löschen", includeHidden: true })).toHaveCount(1);
     await cardAction(card, "Löschen");
     // Rückfrage im Base-Modal (kein Browser-Dialog) — bestätigen löscht.
