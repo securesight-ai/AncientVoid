@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "catalog": 1,
+  "id": "2026-12-27_arbeitsplatz",
+  "generatedAt": "2026-12-27T20:58:11.320Z",
+  "floorFindings": 0,
+  "floorBase": 0,
+  "reflexFindings": 0,
+  "finishFindings": 0,
+  "render": {
+    "requested": true,
+    "ran": true,
+    "widths": [
+      360,
+      390,
+      820,
+      1180,
+      1440
+    ],
+    "durationMs": 2382
+  },
+  "screens": [
+    {
+      "key": "start/lo/a",
+      "path": "screens/start.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 0,
+      "overridden": 0,
+      "findings": []
+    },
+    {
+      "key": "start/lo/b",
+      "path": "screens/start.b.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 0,
+      "overridden": 0,
+      "findings": []
+    },
+    {
+      "key": "terminal/lo/a",
+      "path": "screens/terminal.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 0,
+      "overridden": 0,
+      "findings": []
+    },
+    {
+      "key": "terminal/lo/b",
+      "path": "screens/terminal.b.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 0,
+      "overridden": 0,
+      "findings": []
+    },
+    {
+      "key": "notes/lo/a",
+      "path": "screens/notes.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 0,
+      "overridden": 0,
+      "findings": []
+    },
+    {
+      "key": "notes/lo/b",
+      "path": "screens/notes.b.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 0,
+      "overridden": 0,
+      "findings": []
+    },
+    {
+      "key": "providers/lo/a",
+      "path": "screens/providers.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 0,
+      "overridden": 0,
+      "findings": []
+    },
+    {
+      "key": "providers/lo/b",
+      "path": "screens/providers.b.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 0,
+      "overridden": 0,
+      "findings": []
+    },
+    {
+      "key": "auto/lo/a",
+      "path": "screens/auto.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 0,
+      "overridden": 0,
+      "findings": []
+    },
+    {
+      "key": "auto/lo/b",
+      "path": "screens/auto.b.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 0,
+      "overridden": 0,
+      "findings": []
+    }
+  ]
+}

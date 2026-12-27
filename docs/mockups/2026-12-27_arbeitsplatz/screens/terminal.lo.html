@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Terminal · A · Fokus</title>
+<link rel="stylesheet" href="../../_kit/wire.css">
+<style>
+:root{color-scheme:dark;--wf-bg:#10151d;--wf-fill:#19212d;--wf-fg:#f3f6fb;--wf-dim:#b0bfd0;--wf-line:#344154;--wf-accent:#88ead1;--wf-accent-ink:#102523;--wf-radius:16px}
+body{overflow-wrap:anywhere;letter-spacing:-.012em}
+.wf-page{max-width:90rem;padding:clamp(16px,3vw,48px)}
+header,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(1.65rem,3vw,2.4rem);letter-spacing:-.045em}
+h2{font-size:1.13rem}small,aside{color:var(--wf-dim)}small{font-size:.875rem}
+b,em{color:var(--wf-accent);font-style:normal}em{font:600 .8rem monospace;letter-spacing:.08em;text-transform:uppercase}
+[data-ph]{background:none;border:0}
+button,input,textarea,summary,label,.hit{min-height:44px;min-width:44px;font:inherit;color:inherit}
+button,summary,label,.hit{display:flex;align-items:center;gap:12px;cursor:pointer}
+button,input,textarea,.hit{background:var(--wf-bg);border:1px solid var(--wf-line);border-radius:16px;padding:12px 12px}
+input:not([type=checkbox]),textarea{width:100%;font-size:1rem}
+input[type=checkbox]{accent-color:var(--wf-accent);margin:0}
+button:hover,summary:hover,.hit:hover{color:var(--wf-accent);border-color:currentColor}
+:focus-visible{outline:3px solid var(--wf-accent);outline-offset:2px}
+.wf-card{padding:20px;display:grid;align-content:start;gap:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,264px),1fr));gap:16px}
+.split{display:grid;gap:16px;align-items:start}
+.split>*,.grid>*{min-width:0}
+details:not([open])>:not(summary){display:none}
+details{border-top:1px solid var(--wf-line);padding:4px 0}
+summary{font-weight:600;justify-content:space-between}
+summary:after{content:'＋';color:var(--wf-dim)}
+details[open]>summary:after{content:'−'}
+[popover]{background:var(--wf-bg);color:inherit;border:1px solid var(--wf-line);border-radius:16px;padding:clamp(16px,3vw,36px);width:min(96vw,48rem);max-height:94dvh}
+[popover]::backdrop{background:#05090edb;backdrop-filter:blur(6px)}
+#all{width:96vw;height:94dvh}
+#all:has(input[type=search]:valid:not(:placeholder-shown)) .other,#all:has(input[type=search]:invalid) .session,.empty{display:none}
+#all:has(input[type=search]:invalid) .empty{display:block}
+.session{display:grid;gap:12px;padding:20px;text-align:left;background:var(--wf-fill)}
+kbd.hit{cursor:default}
+.session input{accent-color:var(--wf-accent);margin:0}
+.session{grid-template-columns:1fr 44px}
+.session input{grid-column:2;grid-row:1/3}
+.session>*:not(input){grid-column:1}
+.session:hover{transform:translateY(-3px)}
+.session:has(:checked){box-shadow:inset 3px 0 var(--wf-accent)}
+.agenda{border-left:2px solid var(--wf-line);padding-left:16px}.agenda article{position:relative}.agenda article:before{content:"";position:absolute;top:24px;left:-24px;border-radius:50%;width:12px;height:12px;background:var(--wf-accent)}
+.compact .session{gap:4px;padding:12px}
+.compact .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,212px),1fr))}
+.compact .excerpt{display:none}
+@media(prefers-reduced-motion:no-preference){
+[popover]:popover-open,.session{animation:appear .18s ease-out}
+.session{transition:transform .16s ease}
+@keyframes appear{from{opacity:0;transform:translateY(7px)}}
+}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:1rem/1.65 monospace;margin:0}
+nav{display:grid;gap:4px}
+nav button{background:transparent;border-color:transparent;text-align:left}
+nav button:first-child{background:var(--wf-accent);color:var(--wf-accent-ink)}
+svg{width:20px;height:20px;flex:none}
+.track{display:flex;align-items:center;gap:4px;height:24px}
+.track i{height:6px;flex:1;background:var(--wf-accent);border-radius:4px}
+.track .off{background:var(--wf-line)}.track .bad{background:#ffbc83;height:16px}
+.warn{color:#ffbc83}
+@media(min-width:600px){.split{grid-template-columns:minmax(200px,28%) minmax(0,1fr)}}
+@media(min-width:900px){.wf-card{padding:24px}.split{gap:28px}.wide{grid-template-columns:1fr 1fr}}
+.selected0{display:none}body:has(#s0:checked) .selected0{display:grid}
+.selected1{display:none}body:has(#s1:checked) .selected1{display:grid}
+.selected2{display:none}body:has(#s2:checked) .selected2{display:grid}
+.selected3{display:none}body:has(#s3:checked) .selected3{display:grid}
+.selected4{display:none}body:has(#s4:checked) .selected4{display:grid}
+.selected5{display:none}body:has(#s5:checked) .selected5{display:grid}
+.selected6{display:none}body:has(#s6:checked) .selected6{display:grid}
+.selected7{display:none}body:has(#s7:checked) .selected7{display:grid}
+</style>
+</head>
+<body class="focus">
+<main class="wf-page">
+<header>
+<button type="button" data-flow="start">← Arbeitsplatz</button>
+<small>A · Fokus · Beispieldaten</small>
+</header>
+<header>
+<h1>Terminal</h1>
+<button type="button" popovertarget="edit">Datei bearbeiten</button>
+</header>
+<article class="wf-card" data-ph>
+<header>
+<b>● Verbunden</b>
+<small>lokal · ~/app</small>
+</header>
+<pre>$ ls
+config.json   src   README.md
+
+<b>$ ▌</b>
+</pre>
+<div class="wf-row">
+<button type="button" popovertarget="copy">Kopieren</button>
+<button type="button" popovertarget="paste">Einfügen</button>
+</div>
+<input aria-label="Befehl" placeholder="Befehl eingeben">
+<div class="wf-row">
+<kbd class="hit">Esc</kbd>
+<kbd class="hit">Ctrl</kbd>
+<kbd class="hit">Tab</kbd>
+<kbd class="hit">←</kbd>
+<kbd class="hit">→</kbd>
+</div>
+<small>Tasten als Vorschau · Tastatur darunter</small>
+</article>
+<section popover id="edit" aria-label="Datei bearbeiten">
+<div class="wf-stack">
+<header>
+<h2>Datei bearbeiten</h2>
+<button type="button" popovertarget="edit">Schließen</button>
+</header>
+<small data-ph>lokal / app / config.json · UTF-8 · LF</small>
+<textarea rows="6" spellcheck="false" aria-label="Datei bearbeiten" data-ph>{
+  "theme": "dark",
+  "tabs": 2
+}</textarea>
+<details>
+<summary>Beispiel für den Vergleich</summary>
+<pre data-ph>− "theme": "light"
+<b>+ "theme": "dark"</b>
+</pre>Nur nach Prüfung speichern. Bei Änderungen auf dem Host neu vergleichen.</details>
+</div>
+</section>
+<section popover id="copy" aria-label="Ausgabe auswählen">
+<div class="wf-stack">
+<header>
+<h2>Ausgabe auswählen</h2>
+<button type="button" popovertarget="copy">Schließen</button>
+</header>
+<textarea readonly rows="4" aria-label="Text zum Markieren" data-ph>config.json
+src
+README.md</textarea>
+<small>Text gedrückt halten und über das Systemmenü kopieren.</small>
+</div>
+</section>
+<section popover id="paste" aria-label="Einfügen prüfen">
+<div class="wf-stack">
+<header>
+<h2>Einfügen prüfen</h2>
+<button type="button" popovertarget="paste">Schließen</button>
+</header>
+<textarea rows="5" aria-label="Text zum Einfügen" placeholder="Hier Text oder Befehle einfügen">
+</textarea>
+<small>Zeilenumbrüche bleiben erhalten. Kein automatisches Enter.</small>
+<button type="button" popovertarget="paste">Zurück zur Shell</button>
+</div>
+</section>
+</main>
+<script src="../../_kit/wire.js">
+</script>
+</body>
+</html>

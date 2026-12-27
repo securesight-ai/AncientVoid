@@ -8,7 +8,7 @@ export function InitialPrompt({ api, id, lastSeq }: { api: SessionClient; id: st
     <details onToggle={(e) => { if (e.currentTarget.open) void load(); }}>
       <summary>{tSession("session.start_prompt")}</summary>
       {state === "ready" ? (
-        <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxHeight: "40vh", overflow: "auto" }}>
+        <pre class="initial-prompt-text">
           {text ?? tSession("session.no_start_prompt")}
         </pre>
       ) : <span role="status">{state === "failed" ? tSession("session.prompt_failed") : "…"}</span>}
