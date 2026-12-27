@@ -57,6 +57,26 @@
       "en": "Suggested name: {name}. Check for an existing pending entry first. Choose new API targets and paths in the secure form."
     },
     {
+      "key": "access.setup_api_what",
+      "de": "Was ist das? Ein Agent hat den Namen {name} in einer Ausgabe gesehen — nur den Namen, nie den Wert. Hinterlegst du ihn, setzt der Vermittler den Wert bei Aufrufen an das Ziel ein, statt ihn im Chat zu zeigen.",
+      "en": "What is it? An agent saw the name {name} in some output — only the name, never the value. If you store it, the broker inserts the value on calls to the target instead of showing it in the chat."
+    },
+    {
+      "key": "access.setup_api_where",
+      "de": "Woher bekomme ich den Wert? Nur vom Dienst, der ihn ausgestellt hat — in dessen Einstellungen oder im Dashboard. AncientVoid kann ihn nicht abrufen; schicke ihn nie in den Chat.",
+      "en": "Where do I get the value? Only from the service that issued it — in its settings or dashboard. AncientVoid cannot fetch it; never send it into the chat."
+    },
+    {
+      "key": "access.setup_api_after",
+      "de": "Was passiert danach? Das Formular prüft Ziel und Pfade, dann speichert der Vermittler den Wert geschützt und meldet, ob die Probe am Ziel geklappt hat.",
+      "en": "What happens next? The form checks target and paths, then the broker stores the value protected and reports whether the probe at the target worked."
+    },
+    {
+      "key": "access.entry_cert_hint",
+      "de": "Das Formular verlangt das Gerätezertifikat dieses Geräts. Zeigt der Browser eine TLS-Meldung, fehlt das Zertifikat — dann am Rechner einrichten und erneut öffnen.",
+      "en": "The form requires this device's certificate. If the browser shows a TLS error, the certificate is missing — set it up on the machine and open it again."
+    },
+    {
       "key": "access.setup_waiting",
       "de": "Das sichere Formular ist geöffnet. Prüfe den Eintrag dort vor dem Speichern.",
       "en": "The secure form is open. Check the entry there before saving."

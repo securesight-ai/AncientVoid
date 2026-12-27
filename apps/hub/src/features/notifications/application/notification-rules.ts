@@ -55,12 +55,14 @@ export function notificationFor(event: NormalizedEvent, ctx: NotificationContext
         level: "warning",
         title: `${where} · ${missing ? "Zugang fehlt" : "Neues Geheimnis gesehen"}`,
         // A key file has several lines: it never belongs into the NAME=value file.
+        // Der Wert gehört ins sichere Formular (Eingabe-Origin), nicht von Hand in die Datei:
+        // die Datei ist nur der Rückweg am Rechner, wenn das Formular nicht erreichbar ist.
         detail:
           name === "PRIVATE_KEY"
             ? "Ein privater Schlüssel gehört in eine eigene Datei, nicht in den Chat."
             : payload.rule === true
               ? `Nimm den Befehl als sudo-Regel in ${text(payload.path) ?? "rules.json"} auf.`
-              : `Trage ${name} in ${text(payload.path) ?? "die Zugangsdatei"} ein.`,
+              : `Hinterlege ${name} im sicheren Formular — am Rechner nur als Rückweg: sudo av-zugang-edit secrets (${text(payload.path) ?? "die Zugangsdatei"}).`, 
         kind,
         messageKey: missing ? "notification.access_needed" : "notification.access_secret_seen",
         params: { project: where, name },
