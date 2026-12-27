@@ -61,6 +61,24 @@
       ]
     },
     {
+      "id": "desk",
+      "title": "Weiterer Bildschirm",
+      "primaryAction": "Mehr Sessions auf einem zweiten Bildschirm zeigen",
+      "anatomy": [
+        "Seitenleiste",
+        "Sessionliste",
+        "Eigenes Layout",
+        "Bildschirmnummer"
+      ],
+      "files": [
+        {
+          "path": "screens/desk.lo.html",
+          "variant": "a",
+          "fidelity": "lo"
+        }
+      ]
+    },
+    {
       "id": "learn",
       "title": "Tasten und Sprache lernen",
       "primaryAction": "Schnelleren Weg sehen",
@@ -329,6 +347,61 @@
       "trigger": "learn",
       "to": "learn",
       "from": "settings"
+    },
+    {
+      "trigger": "desk",
+      "to": "desk",
+      "from": "start"
+    },
+    {
+      "trigger": "desk",
+      "to": "desk",
+      "from": "sessions"
+    },
+    {
+      "trigger": "desk",
+      "to": "desk",
+      "from": "learn"
+    },
+    {
+      "trigger": "desk",
+      "to": "desk",
+      "from": "settings"
+    },
+    {
+      "trigger": "start",
+      "to": "start",
+      "from": "desk"
+    },
+    {
+      "trigger": "sessions",
+      "to": "sessions",
+      "from": "desk"
+    },
+    {
+      "trigger": "terminal",
+      "to": "terminal",
+      "from": "desk"
+    },
+    {
+      "trigger": "notes",
+      "to": "notes",
+      "from": "desk"
+    },
+    {
+      "trigger": "providers",
+      "to": "providers",
+      "from": "desk"
+    },
+    {
+      "trigger": "auto",
+      "to": "auto",
+      "from": "desk"
+    },
+    {
+      "trigger": "settings",
+      "to": "settings",
+      "from": "desk"
     }
   ],
   "gates": {
