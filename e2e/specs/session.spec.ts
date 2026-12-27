@@ -423,3 +423,21 @@ test.describe("Session anlegen und verfolgen (P1, P1.6)", () => {
     await expect(statusPill(app)).not.toHaveText("stopped");
   });
 });
+
+test("Gelesenes wechselt in der offenen Übersicht ohne weiteres Hub-Ereignis nach Ruhig", async ({ app, hub }) => {
+  await app.goto(`${hub.origin}/#/`);
+  await expect(app.locator(".dashboard")).toBeVisible();
+  const id = await hub.createSession({ adapter: "opencode", prompt: "Lesestand prüfen" });
+  await hub.until(async () => (await hub.api<{ status: string }>(`/api/sessions/${id}`)).body.status === "idle", "idle");
+  await expect(app.locator(".section-braucht .session-card")).toContainText("Lesestand prüfen");
+  await app.evaluate(() => sessionStorage.setItem("ancientvoid.overviewFilter", "waiting"));
+  await app.reload();
+  await expect(app.locator(".section-braucht .session-card")).toContainText("Lesestand prüfen");
+  const other = await app.context().newPage();
+  await other.goto(`${hub.origin}/#/sessions/${id}`);
+  await expect(other.locator(".session-top-title")).toHaveText("Lesestand prüfen");
+  await expect(app.locator(".section-braucht .session-card")).toHaveCount(0);
+  await app.getByTestId("status-filter").click();
+  await expect(app.locator(".section-zuletzt .session-card")).toContainText("Lesestand prüfen");
+  await other.close();
+});
