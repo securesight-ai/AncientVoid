@@ -190,6 +190,13 @@ export class WorktreeManager {
     return { path, baseSha: sha, base: choice };
   }
 
+  /** Vorschau fürs Neuanlage-Modal: Hauptbranch + ob `origin/<Hauptbranch>` lokal vorliegt (read-only, kein Fetch). */
+  async mainBranchInfo(projectPath: string, settings?: MainSyncSettings): Promise<{ mainBranch: string | null; originMainAvailable: boolean }> {
+    const branch = await resolveMainBranch(projectPath, settings ?? MAIN_SYNC_DEFAULTS, this.io);
+    const { stdout } = await this.io.execFile("git", ["-C", projectPath, "rev-parse", "--verify", "--quiet", `refs/remotes/origin/${branch}`]).catch(() => ({ stdout: "" }));
+    return { mainBranch: branch, originMainAvailable: stdout.trim() !== "" };
+  }
+
   /** Stufe-1-Basiswahl: origin/<Hauptbranch> wenn konfiguriert und möglich, sonst lokaler HEAD mit Grund.
    * Explizite Wahl aus dem Neuanlage-Modal: `origin-main` holt den Hauptbranch auch, wenn der
    * Projektordner auf einem anderen Branch steht; `local-head` überspringt die Einstellung. */

@@ -1,14 +1,11 @@
 /**
  * EPIC-P112 T112.49 — Gruppe W (Arbeitsplatz), ohne extends.
  */
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import { win32 } from "node:path";
-
-const execFileAsync = promisify(execFile);
 import type {
   Ack,
   HubLogger,
+  MainSyncSettings,
   PendingOperation,
   SessionRecord,
   SessionSpec,
@@ -35,6 +32,7 @@ export interface SessionWorkplaceDeps {
   live: Map<string, LiveSession>;
   store: EventLog;
   worktrees: Workplace | undefined;
+  mainBranchInfo?: ((projectPath: string, settings?: MainSyncSettings) => Promise<{ mainBranch: string | null; originMainAvailable: boolean }>) | undefined;
   workspaces: WorkspaceLaufzeit;
   workspaceServices: WorkspaceDienste;
   manifestApprovals: ManifestZustimmungen;
@@ -205,18 +203,8 @@ export class SessionWorkplace {
       dirtyTruncated: state.dirtyTruncated,
       heldBy: lease && this.holdsCheckout(lease.sessionId) ? lease.sessionId : null,
       holders: this.deps.checkoutLeases.holders(checkout.checkoutId, undefined, (id) => this.holdsCheckout(id)),
-      ...(await this.mainBranchInfo(project, checkout.isGit)),
+      ...(checkout.isGit && this.deps.mainBranchInfo ? await this.deps.mainBranchInfo(project) : { mainBranch: null, originMainAvailable: false }),
     };
-  }
-
-  /** Hauptbranch + ob `origin/<Hauptbranch>` lokal als Tracking-Ref vorliegt (read-only, kein Fetch). */
-  private async mainBranchInfo(project: string, isGit: boolean): Promise<{ mainBranch: string | null; originMainAvailable: boolean }> {
-    if (!isGit) return { mainBranch: null, originMainAvailable: false };
-    const git = (args: string[]) => execFileAsync("git", ["-C", project, ...args]).then((r) => r.stdout.trim()).catch(() => "");
-    // Dieselbe Regel wie mainBranchName (workspace): origin/HEAD, sonst „main“.
-    const originHead = await git(["symbolic-ref", "--short", "refs/remotes/origin/HEAD"]);
-    const branch = originHead === "" || !originHead.includes("/") ? "main" : originHead.slice(originHead.indexOf("/") + 1);
-    return { mainBranch: branch, originMainAvailable: (await git(["rev-parse", "--verify", "--quiet", `refs/remotes/origin/${branch}`])) !== "" };
   }
   async workplaceStatus(sessionId: string): Promise<{
     mode: SessionRecord["workspaceMode"];

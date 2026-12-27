@@ -70,6 +70,7 @@ export interface Workplace {
   hasWork(sessionId: string, baseSha: string | null, projectPath?: string): Promise<boolean>;
   apply(sessionId: string, projectPath: string, message: string): Promise<{ ok: true; into: string; commit: string; files: number } | { ok: false; detail: string }>;
   create(sessionId: string, projectPath: string, opts?: { mainSync?: MainSyncSettings | undefined; base?: "origin-main" | "local-head" | undefined }): Promise<{ path: string; baseSha: string; base: WorktreeBasis } | null>;
+  mainBranchInfo?(projectPath: string, settings?: MainSyncSettings): Promise<{ mainBranch: string | null; originMainAvailable: boolean }>;
   remove(sessionId: string, projectPath: string): Promise<void>;
 }
 
