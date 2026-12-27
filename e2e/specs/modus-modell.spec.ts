@@ -73,6 +73,19 @@ test.describe("Modus und Modell", () => {
     await expect(app.getByLabel("Modus")).toHaveValue("manual");
   });
 
+  /** BUG-0484: Der Hub nimmt nach dem Kill keinen Prozess an — der nächste Zug startet neu und muss den Modus der Session tragen. */
+  test("der Modus der Session gilt auch für den ersten Zug nach einem Hub-Neustart (BUG-0484)", async ({ hub }) => {
+    const id = await hub.createSession({ adapter: "claude", prompt: "Hallo", args: { permissionMode: "plan" } });
+    await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant"), "erste Antwort");
+    const before = (await inits(hub, id)).length;
+
+    await hub.restart();
+    await hub.until(async () => (await hub.events(id)).some((e) => e.payload.kind === "session.recovered"), "recovered");
+    await hub.api(`/api/sessions/${id}/steer`, { body: { kind: "prompt", text: "PRUEFE_EINSTELLUNGEN" } });
+    await hub.until(async () => (await inits(hub, id)).length > before, "neuer Prozess nach dem Neustart");
+    expect((await inits(hub, id))[before]).toMatchObject({ permissionMode: "plan" });
+  });
+
   test("Adapter ohne wählbaren Modus zeigen keine Auswahl", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "dummy" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);

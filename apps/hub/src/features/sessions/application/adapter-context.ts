@@ -200,6 +200,9 @@ export function createDefaultAdapterContext(deps: AdapterContextFactoryDeps): Ad
     get effort() {
       return session.record.effort;
     },
+    get permissionMode() {
+      return session.record.permissionMode;
+    },
     ...(deps.tools?.bridge ? { permissionBridge: () => deps.tools!.bridge!(session.record.id) } : {}),
     ...(deps.tools
       ? {
