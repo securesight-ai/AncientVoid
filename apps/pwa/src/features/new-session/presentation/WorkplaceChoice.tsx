@@ -82,7 +82,7 @@ export function WorkplaceChoice({
         </label>
       </div>
       {!direct && preview?.mainBranch && (
-        <label class="workplace-base">
+        <label>
           {tNewSession("newsession.worktree_base")}
           <select value={base} onChange={(e) => onBase((e.target as HTMLSelectElement).value as WorktreeBase)}>
             <option value="origin-main">{tNewSession("newsession.worktree_base_origin", { "branch": preview.mainBranch })}</option>
