@@ -1422,6 +1422,21 @@
       ]
     },
     {
+      "key": "approvals.passkey_missing",
+      "de": "Kein Passkey auf diesem Gerät. Registriere einen dafür — oder bestätige die Freigabe ausdrücklich ohne.",
+      "en": "No passkey on this device. Register one for it — or confirm the approval explicitly without one."
+    },
+    {
+      "key": "approvals.passkey_register",
+      "de": "Passkey registrieren",
+      "en": "Register passkey"
+    },
+    {
+      "key": "approvals.passkey_unavailable",
+      "de": "Auf diesem Weg ist kein Passkey möglich (Hub ohne WebAuthn oder Adresse ohne Zugangsweg). Freigeben geht nur mit deiner ausdrücklichen Bestätigung.",
+      "en": "No passkey is possible on this path (hub without WebAuthn, or address without access path). Approving only works with your explicit confirmation."
+    },
+    {
       "key": "approvals.play",
       "de": "Vorlesen",
       "en": "Read aloud"
@@ -1561,6 +1576,21 @@
       "only": [
         "Approvals.tsx"
       ]
+    },
+    {
+      "key": "approvals.without_passkey_body",
+      "de": "Du gibst diese Anfrage allein mit deinem Geräte-Token frei — ohne Passkey. Der Eintrag im Ereignisjournal sagt das. Freigegeben wird genau das:",
+      "en": "You approve this request with your device token alone — without a passkey. The entry in the event journal says so. This is exactly what gets approved:"
+    },
+    {
+      "key": "approvals.without_passkey_confirm",
+      "de": "Trotzdem freigeben",
+      "en": "Approve anyway"
+    },
+    {
+      "key": "approvals.without_passkey_title",
+      "de": "Ohne Passkey freigeben?",
+      "en": "Approve without a passkey?"
     },
     {
       "key": "approvals.writes_local",
@@ -7493,6 +7523,26 @@
       }
     },
     {
+      "key": "newsession.control_task",
+      "de": "Steuerung",
+      "en": "Control"
+    },
+    {
+      "key": "newsession.code_task",
+      "de": "Coding",
+      "en": "Coding"
+    },
+    {
+      "key": "newsession.plan_task",
+      "de": "Planung",
+      "en": "Planning"
+    },
+    {
+      "key": "newsession.choose_task",
+      "de": "Nach Aufgabe wählen",
+      "en": "Choose by task"
+    },
+    {
       "key": "newsession.adapter",
       "match": "Adapter",
       "de": "Adapter",
@@ -9038,6 +9088,26 @@
       "en": "found in docs"
     },
     {
+      "key": "session.prompt_failed",
+      "de": "Startprompt konnte nicht geladen werden. Zum Wiederholen erneut aufklappen.",
+      "en": "Could not load the initial prompt. Reopen to retry."
+    },
+    {
+      "key": "session.no_start_prompt",
+      "de": "Kein Startprompt aufgezeichnet.",
+      "en": "No initial prompt recorded."
+    },
+    {
+      "key": "session.start_prompt",
+      "de": "Startprompt",
+      "en": "Initial prompt"
+    },
+    {
+      "key": "session.hide_large",
+      "de": "Große Ausgaben ausblenden",
+      "en": "Hide large results"
+    },
+    {
       "key": "session.access_key_prompt",
       "de": "Erkläre mir, wie ich eine private Schlüsseldatei lokal sicher ablege, ihre Rechte prüfe und sie beim Vermittler referenziere. Frage nie nach ihrem Inhalt.",
       "en": "Explain how to store a private key file locally, verify its permissions and reference it in the broker. Never ask for its contents."
@@ -9707,33 +9777,33 @@
     },
     {
       "key": "session.level_overview",
-      "de": "Überblick",
-      "en": "Overview"
+      "de": "Chat",
+      "en": "Chat"
     },
     {
       "key": "session.level_details",
-      "de": "Details",
-      "en": "Details"
+      "de": "Schritte",
+      "en": "Steps"
     },
     {
       "key": "session.level_all",
-      "de": "Alles",
-      "en": "Everything"
+      "de": "Verlauf",
+      "en": "History"
     },
     {
       "key": "session.level_overview_hint",
-      "de": "Nachrichten, Fragen und was gerade geschieht",
-      "en": "Messages, questions and what is happening now"
+      "de": "Nachrichten und Fragen ohne Denknotizen",
+      "en": "Messages and questions without thinking notes"
     },
     {
       "key": "session.level_details_hint",
-      "de": "Mit Schritten, letzte Nachricht offen",
-      "en": "With steps, latest message open"
+      "de": "Werkzeuge und eingeklappte Denknotizen",
+      "en": "Tool calls and collapsed thinking notes"
     },
     {
       "key": "session.level_all_hint",
-      "de": "Der ganze Verlauf, nichts verborgen",
-      "en": "The full history, nothing hidden"
+      "de": "Einzelne Ereignisse mit optionalem Größenfilter",
+      "en": "Individual events with an optional size filter"
     },
     {
       "key": "session.activity_thinking",

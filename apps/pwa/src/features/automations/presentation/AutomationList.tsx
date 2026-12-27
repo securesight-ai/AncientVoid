@@ -14,14 +14,24 @@ interface Props {
   onEdit: (info: AutomationInfo) => void;
 }
 
+function targetName({ definition: { target } }: AutomationInfo): string {
+  switch (target.kind) {
+    case "session": return [target.harness, target.model].filter(Boolean).join(" · ");
+    case "script": return target.actionId;
+    case "loop": return target.loop;
+    case "swarm": return target.templateId;
+  }
+}
+
 export function AutomationList({ automations, selectedId, busy, offline, readError, onSelect, onPerform, onEdit }: Props) {
   return automations === null ? <div class="ui-empty">{offline && readError ? "Keine gespeicherte Projektion vorhanden." : "lade…"}</div>
         : automations.length === 0 ? <div class="ui-empty">{tAutomations("automations.none_yet")}</div>
         : <ul>{automations.map(info => <li key={info.definition.id}><div class={`swarm-row ${info.definition.id === selectedId ? "active" : ""}`}>
           <button type="button" class="automation-row-main" aria-pressed={info.definition.id === selectedId} onClick={() => onSelect(info.definition.id)}>
             <span class="swarm-row-title">{info.definition.label}</span><span class="swarm-pill" data-testid="automation-kind">{info.definition.target.kind === "session" ? "Cron-Job" : info.definition.target.kind === "swarm" ? "Service" : info.definition.target.kind === "loop" ? "Dark" : "Skript"}</span><span class="swarm-pill" data-enabled={String(info.definition.enabled)} data-testid="automation-state">{info.definition.enabled ? "aktiv" : "aus"}</span>
+            <span class="swarm-row-meta">{targetName(info)}</span>
             <span class="swarm-row-meta">{scheduleText(info)} {tAutomations("automations.host_frag")} {info.definition.hostId}</span>
-            <span class="swarm-row-meta">{tAutomations("automations.next_occurrence")} {info.nextOccurrences[0]?.local ?? "—"}</span>
+            {info.nextOccurrences[0] && <span class="swarm-row-meta automation-next">{tAutomations("automations.next_occurrence")} <time dateTime={info.nextOccurrences[0].utc}>{info.nextOccurrences[0].local.replace("T", " ")}</time></span>}
             {info.lastOccurrence && <span class="swarm-row-meta">{tAutomations("automations.last ")} {STATE_LABEL[info.lastOccurrence.state]} {info.lastOccurrence.reason ? REASON_LABEL[info.lastOccurrence.reason] : ""} {info.lastOccurrence.outcome ? outcomeLabel(info.lastOccurrence.outcome) : ""}</span>}
           </button>
           <div class="automation-row-actions">

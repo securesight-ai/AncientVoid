@@ -150,11 +150,17 @@ export function useTailEvents(opts: {
   useEffect(() => {
     const last = events.at(-1)?.seq;
     if (last === undefined) return;
-    const t = setTimeout(
-      () => sessionFrame.device.markSeen(seenKey(session.hostId ?? "", session.id), last),
-      1500,
-    );
-    return () => clearTimeout(t);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const schedule = () => {
+      clearTimeout(timer);
+      if (!document.hidden) timer = setTimeout(() => sessionFrame.device.markSeen(seenKey(session.hostId ?? "", session.id), last), 1500);
+    };
+    schedule();
+    document.addEventListener("visibilitychange", schedule);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", schedule);
+    };
   }, [events, session.hostId, session.id]);
   const fromCache = events.length === 0 && cached !== null;
 

@@ -2,9 +2,11 @@
 
 # AncientVoid
 
-**Run Claude Code, Codex, pi and every other coding agent on your own machines, and steer them from your phone, tablet or PC.**
+**See which coding agent needs you. Answer from your phone and let it keep working on your machine.**
 
-Self-hosted · open source · no cloud: the only server is yours.
+Bring Claude Code, Codex, pi and local models into one self-hosted dashboard. Review a diff, answer a question or stop a run from any browser.
+
+[Website](https://securesight-ai.github.io/AncientVoid/) · [Quick start](#quick-start) · [Try without an agent](#try-without-an-agent) · [Report an issue](https://github.com/securesight-ai/AncientVoid/issues)
 
 [![CI](https://github.com/securesight-ai/AncientVoid/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/securesight-ai/AncientVoid/actions/workflows/ci.yml)
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0-34d399)](LICENSE)
@@ -27,14 +29,11 @@ English (per-device language switch, follows the system language).</sub>
 
 ## Why AncientVoid
 
-Coding agents work on their own for half an hour, then stop for one question
-or one risky command. Away from your desk, the work stalls. AncientVoid puts every
-session from all your machines into **one queue on your phone**: you answer,
-approve or redirect, and the *running* agent continues.
-
-- **Your code stays home.** The hub runs on your machine, reachable only
+- **One queue across machines.** Find the session waiting for you, answer and let the agent continue.
+- **You host the hub.** The hub runs on your machine, reachable only
   through your private network ([Tailscale](https://tailscale.com)). There is
-  no AncientVoid cloud or account, and no telemetry.
+  no AncientVoid cloud or account, and no telemetry. Cloud agents can still
+  send prompts and code to their providers.
 - **One app for every screen.** An installable PWA, so there is no app store,
   with layouts for phone, foldable, tablet and a four-tile desktop.
 - **Any agent, your subscriptions.** Claude Code, Codex, pi, opencode, Copilot
@@ -43,9 +42,9 @@ approve or redirect, and the *running* agent continues.
 - **Take over terminal sessions.** *Discovery* finds agent sessions you
   started in a terminal. Preview them, take them over or fork a copy.
 - **Approve safely from anywhere.** Destructive tool calls need your
-  fingerprint or face (passkey). No answer means no.
-- **Crash-proof.** Every session is an append-only event log, so after
-  `kill -9` the hub is back in under 3 s.
+  fingerprint or face (passkey) where one is registered. No answer means no.
+- **Pick up after a restart.** The hub rebuilds session history from snapshots
+  and an append-only event log.
 
 ## Quick start
 
@@ -61,10 +60,11 @@ cd AncientVoid
 
 The wizard checks Node and detects your installed agents (`claude`, `codex`,
 `opencode`, `copilot`, `pi`, `hermes`, `dsh`). It then builds the PWA, issues a
-device token and starts the hub on `http://127.0.0.1:7373`. If you don't have
-an agent installed yet, `./setup.sh --adapter=dummy` gives you a synthetic
-agent that needs no account. Re-running is safe; a missing prerequisite fails
-loudly with an [exit code](docs/referenz-wizard.md).
+device token and starts the hub on `http://127.0.0.1:7373`. Re-running is safe. A missing prerequisite fails loudly with an [exit code](docs/referenz-wizard.md).
+
+### Try without an agent
+
+After cloning, run `./setup.sh --adapter=dummy` instead to try a simulated agent without a provider account.
 
 **On your phone**, in three steps:
 
@@ -106,7 +106,7 @@ page). Deeper docs are in German for now: [first 15 minutes](docs/tutorial-erste
 |---|---|
 | **Monitor** | One live queue for every session on every machine, with the ones that need you first. Web push when an agent waits. The last state stays readable offline. |
 | **Steer** | Send follow-ups to the *running* agent, answer its questions, line up the next prompt, attach files and images, or dictate via your own speech-to-text endpoint. Pause, stop and resume. |
-| **Approve** | *read* / *write* / *destructive* classes, a passkey for destructive actions, fail-closed timeouts and a full audit trail. |
+| **Approve** | *read* / *write* / *destructive* classes, a passkey for destructive actions (an explicit confirmation where no passkey is registered), fail-closed timeouts and a full audit trail. |
 | **Review** | A git worktree per session, diffs by file and hunk, notes on diff lines sent back to the agent, code search and a file explorer. |
 | **Scale out** | A multi-host fleet in one UI. Hand a session from PC to phone. Agent teams planned as a DAG with gates. Automations and external agent "factories" as loops. |
 | **Integrate** | The `hubctl` CLI and an optional MCP gateway (off by default) for other agents. A desktop companion types your phone dictation into the focused PC window (Wayland). |
@@ -288,8 +288,8 @@ follow [`AGENTS.md`](AGENTS.md) and the skills in `.claude/skills/`.
 
 AncientVoid is open source under the [GNU AGPL-3.0-only](LICENSE). You may use,
 self-host, modify and share it freely, at work too. If you run a **modified**
-version as a network service for others, you must publish your changes under
-the same license.
+version, prominently offer everyone who interacts with it remotely over a
+network access to the corresponding source at no charge (section 13).
 
 **Commercial license:** if the AGPL does not fit your use (for example closed
 modifications or embedding in a proprietary product), the copyright holder

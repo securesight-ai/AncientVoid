@@ -190,7 +190,8 @@ describe("WebAuthn-Zeremonie je Zugangsweg (ADR-0150)", () => {
   it("Gerät ohne Passkey bekommt auf beiden Wegen keine Assertions-Optionen", async () => {
     const { routes } = aufbau();
     for (const rp of [A, B]) {
-      await expect(routes.assertOptions("tablet", rp)).resolves.toEqual({ ok: false, detail: "no passkey registered for this device" });
+      // BUG-0483: der Grund ist maschinenlesbar (`code`), damit die Oberfläche ihn übersetzt und den nächsten Schritt nennt.
+      await expect(routes.assertOptions("tablet", rp)).resolves.toEqual({ ok: false, code: "passkey_missing", detail: "no passkey registered for this device" });
     }
   });
 });

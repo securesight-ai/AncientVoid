@@ -2,7 +2,7 @@
 
 **Ziel:** From zero to a monitored coding agent in under three minutes.
 **Dauer:** ≤ 180 s · **Sprache:** EN · **Seed-Szenen:** Fresh demo hub, pairing dialog with avt_ token, new-session form, first turn streaming
-**Playlist:** AncientVoid Features · **Endcard:** github.com/SiLenTTz/AncientVoid · Guide: docs/guide/README.md
+**Playlist:** AncientVoid Features · **Endcard:** github.com/securesight-ai/AncientVoid · Guide: docs/guide/README.md
 **Status:** Skript fertig — Aufnahme/Publish sind Nutzeraufgaben (docs/demo-media.md, Video-Export-Checkliste).
 
 ## Shot-Liste

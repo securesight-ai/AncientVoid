@@ -961,6 +961,16 @@
       "en": "Loop adapters are not allowed as swarm workers."
     },
     {
+      "key": "error.passkey_missing",
+      "de": "Kein Passkey auf diesem Gerät. Registriere einen unter Einstellungen → „Sicherheit & Verbindung“, oder entscheide die Karte ohne Passkey.",
+      "en": "No passkey on this device. Register one under Settings → “Security & connection”, or decide the card without one."
+    },
+    {
+      "key": "error.passkey_registered",
+      "de": "Für dieses Gerät ist ein Passkey registriert: Die Freigabe braucht ihn.",
+      "en": "A passkey is registered for this device: the approval needs it."
+    },
+    {
       "key": "error.rate_limited.one",
       "de": "Zu viele Anfragen — noch {n} Sekunde bis zum nächsten Versuch.",
       "en": "Too many requests — retry in {n} second."

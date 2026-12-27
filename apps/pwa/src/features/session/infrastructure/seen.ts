@@ -28,8 +28,21 @@ export function getSeen(key: string): number | null {
 export function markSeen(key: string, seq: number): void {
   const map = read() ?? {};
   if ((map[key] ?? -1) >= seq) return;
+  // Object.entries folgt der Einfügereihenfolge. Ein alter aktiver Eintrag gehört ans Ende.
+  delete map[key];
   map[key] = seq;
   const entries = Object.entries(map);
   // Keep it small: the 300 most recently written sessions.
   localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(entries.slice(-300))));
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("ancientvoid:seen"));
+}
+
+export function subscribeSeen(notify: () => void): () => void {
+  const changed = (event: StorageEvent) => { if (!event.key || event.key === KEY) notify(); };
+  window.addEventListener("storage", changed);
+  window.addEventListener("ancientvoid:seen", notify);
+  return () => {
+    window.removeEventListener("storage", changed);
+    window.removeEventListener("ancientvoid:seen", notify);
+  };
 }

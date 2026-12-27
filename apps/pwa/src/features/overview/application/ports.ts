@@ -106,6 +106,7 @@ export interface OverviewPrefs {
 }
 
 interface OverviewSeen {
+  subscribe(listener: () => void): () => void;
   key: (hostKey: string, sessionId: string) => string;
   init: (sessions: { key: string; lastSeq: number }[]) => void;
   isUnseen: (key: string, lastSeq: number) => boolean;

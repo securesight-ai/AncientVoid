@@ -2,7 +2,7 @@
 
 **Ziel:** Tiling sessions like a window manager — layouts, keyboard, persistence.
 **Dauer:** ≤ 180 s · **Sprache:** EN · **Seed-Szenen:** PC page with 1/2/1+2/2x2 layouts over seeded sessions
-**Playlist:** AncientVoid Features · **Endcard:** github.com/SiLenTTz/AncientVoid · Guide: docs/guide/README.md
+**Playlist:** AncientVoid Features · **Endcard:** github.com/securesight-ai/AncientVoid · Guide: docs/guide/README.md
 **Status:** Skript fertig — Aufnahme/Publish sind Nutzeraufgaben (docs/demo-media.md, Video-Export-Checkliste).
 
 ## Shot-Liste

@@ -35,6 +35,11 @@ const de = {
   "approvals.own_answer_ph": "Eigene Antwort…",
   "approvals.own_answer_q": "Eigene Antwort auf „{q}“",
   "approvals.passkey_approve": "🔒 Mit Passkey freigeben",
+  "approvals.passkey_missing":
+    "Kein Passkey auf diesem Gerät. Registriere einen dafür — oder bestätige die Freigabe ausdrücklich ohne.",
+  "approvals.passkey_register": "Passkey registrieren",
+  "approvals.passkey_unavailable":
+    "Auf diesem Weg ist kein Passkey möglich (Hub ohne WebAuthn oder Adresse ohne Zugangsweg). Freigeben geht nur mit deiner ausdrücklichen Bestätigung.",
   "approvals.play": "Vorlesen",
   "approvals.play_offline": "Vorlesen (offline)",
   "approvals.play_setup": "Vorlesen (einrichten)",
@@ -56,6 +61,10 @@ const de = {
   "approvals.waiting_for_you": "Wartet auf dich (",
   "approvals.wants_to_run": "möchte ausführen:",
   "approvals.will_execute": "wird ausgeführt",
+  "approvals.without_passkey_body":
+    "Du gibst diese Anfrage allein mit deinem Geräte-Token frei — ohne Passkey. Der Eintrag im Ereignisjournal sagt das. Freigegeben wird genau das:",
+  "approvals.without_passkey_confirm": "Trotzdem freigeben",
+  "approvals.without_passkey_title": "Ohne Passkey freigeben?",
   "approvals.writes_local": "schreibt lokal",
 } as const;
 
@@ -85,6 +94,11 @@ const en: Record<keyof typeof de, string> = {
   "approvals.own_answer_ph": "Own answer…",
   "approvals.own_answer_q": "Own answer to “{q}”",
   "approvals.passkey_approve": "🔒 Approve with passkey",
+  "approvals.passkey_missing":
+    "No passkey on this device. Register one for it — or confirm the approval explicitly without one.",
+  "approvals.passkey_register": "Register passkey",
+  "approvals.passkey_unavailable":
+    "No passkey is possible on this path (hub without WebAuthn, or address without access path). Approving only works with your explicit confirmation.",
   "approvals.play": "Read aloud",
   "approvals.play_offline": "Read aloud (offline)",
   "approvals.play_setup": "Read aloud (set up)",
@@ -106,6 +120,10 @@ const en: Record<keyof typeof de, string> = {
   "approvals.waiting_for_you": "Waiting for you (",
   "approvals.wants_to_run": "wants to run:",
   "approvals.will_execute": "will execute",
+  "approvals.without_passkey_body":
+    "You approve this request with your device token alone — without a passkey. The entry in the event journal says so. This is exactly what gets approved:",
+  "approvals.without_passkey_confirm": "Approve anyway",
+  "approvals.without_passkey_title": "Approve without a passkey?",
   "approvals.writes_local": "writes locally",
 };
 

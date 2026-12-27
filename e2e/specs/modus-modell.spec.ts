@@ -236,3 +236,21 @@ test("Evo zeigt Phase und Balken, den Grund eines Scheiterns und Bereitschaft na
   await expect(start.getByText("Probelauf")).toBeVisible();
   await expect(start.getByText(model + " · Bereit")).toBeVisible();
 });
+
+test("Modell nach Aufgabe aus dem Katalog wählen, ohne den Standard zu überschreiben", async ({ app, hub }) => {
+  const ids = ["standard", "local/deepseek-r1", "local/qwen3.8-flash", "local/muse-glimmer"];
+  await app.route("**/api/adapters/claude/models", route => route.fulfill({ json: {
+    models: ids.map(id => ({ id })), defaultModel: "standard",
+  } }));
+  await app.goto(hub.origin + "/#/neu");
+  await app.getByRole("combobox", { name: "Adapter", exact: true }).selectOption("claude");
+  const select = app.getByRole("combobox", { name: "Modell", exact: true });
+  await expect(select).toHaveValue("standard");
+  await app.getByText("Nach Aufgabe wählen", { exact: true }).click();
+  for (const [index, role] of ["Planung", "Coding", "Steuerung"].entries()) {
+    await app.getByRole("button", { name: role + " · " + ids[index + 1] }).click();
+    await expect(select).toHaveValue(ids[index + 1]!);
+  }
+  await select.selectOption("standard");
+  await expect(select).toHaveValue("standard");
+});

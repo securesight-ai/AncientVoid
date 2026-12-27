@@ -2,15 +2,16 @@ import { secretGuard, ToolAssessment, type ApprovalClass, type ApprovalRequest, 
 import type { Hasher } from "./hasher.ts";
 import type { Ids } from "./ids.ts";
 import type { ApprovalRecord, ApprovalRepository } from "./ports.ts";
-import type { DecideResult, ApprovalDecisionListener } from "./decision-types.ts";
+import type { DecideOptions, DecideResult, ApprovalDecisionListener } from "./decision-types.ts";
 import type { ApprovalsApi } from "./api.ts";
 
 /**
  * T2.4 (EPIC-P2 §3/§4, ADR-0007): the approval class engine — signature,
  * timeout, reason-required validation. See ADR-0007 for why the `write`
  * signature is an HMAC over the caller's already-verified device token
- * rather than a bare boolean, and why `destructive` is refused outright
- * until T2.5 wires a real WebAuthn assertion in its place.
+ * rather than a bare boolean, and why approving a `destructive` request
+ * stays with the passkey path — except where the route confirms that no
+ * passkey is registered (ADR-0007 Nachtrag, BUG-0483).
  */
 
 const DEFAULT_TIMEOUT_MS = 60_000; // EPIC-P2 §5 AC-P2-6: "60 s konfigurierbar"
@@ -164,12 +165,13 @@ export class ApprovalService implements ApprovalsApi {
   }
 
   /**
-   * The `write`-class decision path (ADR-0007). `rawDeviceToken` is the
+   * The device-token decision path (ADR-0007). `rawDeviceToken` is the
    * caller's already-auth-verified bearer token — never persisted, used
-   * only as HMAC key material for this one call. `destructive` is
-   * refused outright here: decideBiometric() (T2.5) is the only path
-   * that can ever approve one, and only after a real, already-verified
-   * WebAuthn assertion — never this weaker bearer-token HMAC.
+   * only as HMAC key material for this one call. Rejecting is always
+   * possible here: nothing runs, it only ends the wait (ADR-0007
+   * Nachtrag). Approving a `destructive` request belongs to
+   * decideBiometric() (T2.5) — unless the route passes `withoutPasskey`
+   * because none is registered for this device and address (BUG-0483).
    */
   decide(
     id: string,
@@ -177,14 +179,19 @@ export class ApprovalService implements ApprovalsApi {
     rawDeviceToken: string,
     deviceLabel: string,
     reason?: string,
+    options: DecideOptions = {},
   ): DecideResult {
     const current = this.get(id); // applies the fail-closed timeout check first
     if (!current) return { ok: false, detail: "unknown approval" };
     if (current.status !== "pending") {
       return { ok: false, detail: `already ${current.status}`, request: current };
     }
-    if (current.class === "destructive") {
-      return { ok: false, detail: "destructive approvals require WebAuthn (T2.5) — not yet wired", request: current };
+    if (current.class === "destructive" && decision === "approve" && !options.withoutPasskey) {
+      return {
+        ok: false,
+        detail: "destructive approvals require WebAuthn (ADR-0007) — approve with a passkey, or explicitly without one when none is registered",
+        request: current,
+      };
     }
     if (decision === "approve" && current.reasonRequired && !reason?.trim()) {
       return { ok: false, detail: "reason required for this approval", request: current };

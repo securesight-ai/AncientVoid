@@ -170,3 +170,23 @@ test.describe("Automationen (EPIC-P41)", () => {
     await expect(app).toHaveURL(/#\/sessions\//, { timeout: 20_000 });
   });
 });
+
+test("Zeitplan vor Einmalauftrag, Editor und Liste passen in die Ansicht @desktop", async ({ app, hub }) => {
+  if (app.viewportSize()!.width > 1100) await app.setViewportSize({ width: 1920, height: 1080 });
+  await createAutomation(hub, await hubHostId(hub));
+  await app.goto(`${hub.origin}/#/automationen`);
+  const pane = app.getByTestId("automations-pane");
+  const row = pane.locator(".automation-row-main").first();
+  await expect(row).toContainText("UTC");
+  await expect(row).toContainText("dummy");
+  await expect(row.getByTestId("automation-state")).toHaveText("aus");
+  expect(await row.evaluate(el => el.getBoundingClientRect().top < document.querySelector(".automation-once")!.getBoundingClientRect().top)).toBe(true);
+  await pane.getByRole("button", { name: "Neue Automation" }).click();
+  const form = app.getByTestId("automation-form");
+  await expect(form).toBeVisible();
+  expect(await pane.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  if (app.viewportSize()!.width > 1100) {
+    await expect(row).toBeVisible();
+    expect(await form.evaluate(el => el.getBoundingClientRect().left >= document.querySelector(".swarms-list")!.getBoundingClientRect().right)).toBe(true);
+  }
+});
