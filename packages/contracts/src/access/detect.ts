@@ -15,7 +15,7 @@ export interface AccessNeed {
   path?: string;
 }
 
-const HTTPS_URL = /https:\/\/[A-Za-z0-9.-]+(?::\d+)?(?:\/[^\s"'<>\\#?]*)?/g;
+const WEB_URL = /https?:\/\/[^\s"'<>]*/gi;
 
 const MAX_SCAN = 100_000;
 const VAR = String.raw`(?<id>[A-Z][A-Z0-9_]{0,60}(?:API_KEY|API_TOKEN|TOKEN|SECRET|PASSWORD|PASSWD))`;
@@ -77,12 +77,17 @@ export function detectAccessNeeds(text: string): AccessNeed[] {
 function failingTarget(text: string, at: number): { target: string; path: string } | undefined {
   const end = text.indexOf("\n", at);
   const line = text.slice(text.lastIndexOf("\n", at - 1) + 1, end < 0 ? undefined : end);
-  let urls = [...line.matchAll(HTTPS_URL)].map((match) => match[0]);
-  if (urls.length === 0) {
-    urls = [...text.matchAll(HTTPS_URL)].map((match) => match[0]);
-    if (new Set(urls.map((url) => new URL(url).origin)).size !== 1) return undefined;
+  const candidates = line.match(WEB_URL) ?? text.match(WEB_URL) ?? [];
+  let chosen: { target: string; path: string } | undefined;
+  for (const raw of candidates) {
+    // Keine Teiltreffer aus Benutzerinfo, defekten Ports oder mehrdeutigen Zielen.
+    if (!/^https:\/\/[a-z0-9.-]+(?::\d+)?(?:[/?#]|$)/i.test(raw) || raw.includes("\\")) return undefined;
+    const url = URL.parse(raw);
+    if (!url || url.username || url.password) return undefined;
+    const target = url.origin;
+    const path = "/" + url.pathname.split("/")[1];
+    if (chosen && (chosen.target !== target || chosen.path !== path)) return undefined;
+    chosen = { target, path };
   }
-  const url = new URL(urls[0]!);
-  const segment = url.pathname.split("/")[1];
-  return { target: url.origin, path: segment ? `/${segment}` : "/" };
+  return chosen;
 }
