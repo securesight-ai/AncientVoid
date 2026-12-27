@@ -114,8 +114,9 @@ makes `bypassPermissions` selectable later.“
   sie den Wechsel ab, im Modus fragt kein Werkzeug mehr.
 - Greift nicht für Prozesse, die ein älterer Hub vor dem Rollout startete: Sie nehmen den Wechsel nicht an,
   bis der Prozess neu startet. Die CLI meldet den Grund.
-- Tests: `adapter-bypass.test.ts` (sechs Fälle, drei davon ohne Fix rot),
-  `adapter.test.ts` (`toolGate`), `e2e/specs/modus-modell.spec.ts` (ohne Fix rot: Auswahl bleibt auf „Auto“).
+- Tests: `adapter-bypass.test.ts` (fünf Fälle, drei davon ohne Fix rot),
+  `adapter.test.ts` (`toolGate` und die Brücke, beide ohne Fix rot),
+  `e2e/specs/modus-modell.spec.ts` (ohne Fix rot: Auswahl bleibt auf „Auto“).
 
 ## Live-Beleg nach dem Fix
 
