@@ -27,6 +27,7 @@ const on: ChatConfig = { enabled: true, adapter: "claude-lokal", project: "/home
 describe("chat: Profil-Regeln (domain)", () => {
   it("ohne chat-Feld gibt es keinen Chat — und das ist kein Fehler", () => {
     expect(checkChat({ ...base, config: null })).toEqual({ ok: true, profile: { enabled: false } });
+    expect(checkChat({ ...base, config: undefined })).toEqual({ ok: true, profile: { enabled: false } });
     expect(checkChat({ ...base, config: { enabled: false } })).toEqual({ ok: true, profile: { enabled: false } });
   });
 

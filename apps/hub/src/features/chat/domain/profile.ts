@@ -24,8 +24,8 @@ export interface ChatAdapterInfo {
 }
 
 export interface ChatCheckInput {
-  /** `null` = kein `chat`-Feld in `hub.config.json`. */
-  config: ChatConfig | null;
+  /** `null` oder `undefined` = kein `chat`-Feld — in der Datei oder in handgebauten Deps eines Tests. */
+  config: ChatConfig | null | undefined;
   adapters: readonly ChatAdapterInfo[];
   projectRoots: readonly string[];
   /** Von der Composition ermittelt (Infrastruktur prüft `.git`), nie hier. */
@@ -61,7 +61,9 @@ function capabilitiesOf(adapter: ChatAdapterInfo): ChatCapabilities {
 /** Ein Einschalt-Fehler ist immer eine Aussage über `hub.config.json`. */
 export function checkChat(input: ChatCheckInput): { ok: true; profile: ChatProfileView } | { ok: false; reason: string } {
   const config = input.config;
-  if (config === null || !config.enabled) return { ok: true, profile: { enabled: false } };
+  // Kein Feld ist derselbe ehrliche Zustand wie „aus“: handgebaute Deps (Tests, andere
+  // Programme) kennen `chat` womöglich gar nicht — das darf den Hub nicht umbringen.
+  if (!config || !config.enabled) return { ok: true, profile: { enabled: false } };
 
   const adapterId = config.adapter ?? "";
   if (adapterId === "") return { ok: false, reason: "chat.adapter fehlt — der Chat braucht einen registrierten Adapter" };
