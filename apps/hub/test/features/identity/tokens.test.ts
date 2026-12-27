@@ -3,7 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { DISPLAY_ANSWER_CAPABILITY } from "@ancientvoid/contracts";
 import { HubDatabase } from "../../../src/composition/db.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
@@ -62,6 +62,37 @@ describe("token verify unter fremder Schreibsperre (BUG-0389)", () => {
       hub.close();
       rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     }
+  });
+});
+
+/** sim/P0017: jeder Schreibzugriff wartet auf fsync — `last_used_at` nur einmal je Minute. */
+describe("last_used_at wird höchstens einmal je Minute geschrieben", () => {
+  it("lässt den Wert innerhalb der Minute stehen und zieht ihn danach nach", () => {
+    vi.useFakeTimers({ now: Date.parse("2026-01-01T10:00:00Z"), toFake: ["Date"] });
+    try {
+      const tokens = new TokenService(new HubDatabase(":memory:"));
+      const { token } = tokens.issue("pixel");
+      const used = () => tokens.list()[0]?.lastUsedAt;
+
+      tokens.verify(token);
+      vi.setSystemTime(Date.parse("2026-01-01T10:00:59Z"));
+      expect(tokens.verify(token)).toBe(true);
+      expect(used()).toBe("2026-01-01T10:00:00.000Z");
+
+      vi.setSystemTime(Date.parse("2026-01-01T10:01:00Z"));
+      tokens.verify(token);
+      expect(used()).toBe("2026-01-01T10:01:00.000Z");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("weist ein widerrufenes Token auch innerhalb der Minute ab", () => {
+    const tokens = new TokenService(new HubDatabase(":memory:"));
+    const { token } = tokens.issue("pixel");
+    tokens.verify(token);
+    tokens.revoke("pixel");
+    expect(tokens.verify(token)).toBe(false);
   });
 });
 
