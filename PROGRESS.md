@@ -19,3 +19,8 @@ Mehr E2E-Worker im Nightly ist nicht gemessen; der Nightly ist der einzige E2E-L
   `session.spec.ts:133`; seltener `session-continuation.spec.ts:82`.
 - PRs nach main fahren nur `vitest --changed`; Ratchet-Brüche können so auf main landen (27.12.: #1859).
   Das Label `ci-voll` fährt die volle schnelle Suite.
+
+## Arbeitsplatz P128 (28.12.2026)
+
+Entwürfe und Epic sind überarbeitet: Sessions als Modal, Öffnen im zuletzt gewählten Fenster, Tasten und Sprache lernen
+(`sim/P0015`, `sim/P0016`). Code ist nicht geändert. Als Nächstes je Ansicht A oder B wählen und die neuen Kürzel bestätigen.
