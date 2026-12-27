@@ -69,7 +69,7 @@ selben Zeitraum.
 
 | Ring | Befehl / Datei | Stand vor dem Fix |
 |---|---|---|
-| Unit | `apps/hub/test/features/workspace/main-sync-engine.test.ts` | vier von fünf Tests rot: die zwei „… die der Merge nicht berührt …“ (übersprungen statt angewendet), zwei haltende (die Meldung nannte die Zeile von `git status` statt des Pfads) |
+| Unit | `apps/hub/test/features/workspace/main-sync-engine.test.ts` | sieben von sieben Tests rot: vier, die der Merge nicht berührt (übersprungen bzw. geworfen statt angewendet), drei haltende (die Meldung nannte die Zeile von `git status` statt des Pfads) |
 
 ## Eingrenzung
 
@@ -81,11 +81,15 @@ diese Pfade mitbringt.
 
 - Vor dem Merge steht fest, was er nicht durchlässt (`unsavedInMergePath`):
   - Vorgemerkte Änderungen halten jeden echten Merge auf, welchen Pfad sie betreffen (git
-    verweigert ihn sonst).
+    verweigert ihn sonst). Ein Fast-Forward lässt sie liegen wie jede ungemerkte Änderung
+    (Review auf #1822, Befund 1).
   - Ungemerkte und unvertrackte Pfade halten nur auf, wenn der Merge sie mitbringt — das
     sind die Pfade, die sich zwischen Zusammenführungsbasis und Ziel geändert haben.
 - Alles andere bleibt unverändert liegen, bei Fast-Forward und bei echtem Merge.
 - Die Überspring-Meldung nennt die Pfade, die im Weg sind.
+- Die Prüfung liest Listen mit jeder unvertrackten Datei einzeln. Ab rund 21 000 Dateien
+  überschritt die Liste den Node-Standard von 1 MiB und die Prüfung warf; die zwei Listen lesen
+  jetzt mit 64 MiB Puffer (Review auf #1822, Befund 2).
 - Was git trotzdem verweigert (etwa eine unvertrackte Datei dort, wo der Merge ein
   Verzeichnis anlegt), bricht `apply` wie bisher ab; der Arbeitsordner steht dann wieder auf
   dem alten Stand.

@@ -113,10 +113,10 @@ nachweislich keine ungesicherten Dateien“). Seit diesem Nachtrag gilt:
   nicht dazu — er wartet zwischen den Zügen; der Merge ändert Dateien nur zwischen zwei
   Zügen, nie während eines. `onlyWhenIdle` bleibt `true`.
 - **Sauber** heißt: Der Merge berührt keine ungesicherte Datei. Vorgemerktes hält jeden
-  echten Merge auf (git verweigert ihn, welchen Pfad es betrifft). Ungemerkte und
-  unvertrackte Dateien halten ihn nur auf, wenn er sie mitbringt — das sind die Pfade,
-  die sich zwischen Zusammenführungsbasis und Ziel geändert haben. Alles andere bleibt
-  liegen, so wie es ist.
+  echten Merge auf (git verweigert ihn, welchen Pfad es betrifft); ein Fast-Forward lässt
+  es liegen wie jede ungemerkte Änderung. Ungemerkte und unvertrackte Dateien halten ihn
+  nur auf, wenn er sie mitbringt — das sind die Pfade, die sich zwischen
+  Zusammenführungsbasis und Ziel geändert haben. Alles andere bleibt liegen, so wie es ist.
 
 ## Verweise
 
