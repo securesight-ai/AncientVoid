@@ -2,6 +2,71 @@
   "area": "features",
   "entries": [
     {
+      "key": "access.setup_failed",
+      "de": "Kopieren fehlgeschlagen",
+      "en": "Copy failed"
+    },
+    {
+      "key": "access.setup_copied",
+      "de": "Kopiert",
+      "en": "Copied"
+    },
+    {
+      "key": "access.setup_copy",
+      "de": "Beispiel kopieren",
+      "en": "Copy example"
+    },
+    {
+      "key": "access.setup_title",
+      "de": "Zugang einrichten",
+      "en": "Set up access"
+    },
+    {
+      "key": "access.setup_example",
+      "de": "Beispiel anpassen und im lokalen Regel-Editor ergänzen",
+      "en": "Adapt this example in the local rule editor"
+    },
+    {
+      "key": "access.setup_existing",
+      "de": "Der Eintrag existiert bereits. Prüfe den Wert lokal. Das Geräteformular überschreibt keine Werte.",
+      "en": "This entry exists. Check the value locally. The device form cannot overwrite values."
+    },
+    {
+      "key": "access.setup_sudo",
+      "de": "Gib nur den genauen Befehl mit festen Argumenten frei. Ein sudo-Passwort wird nicht benötigt.",
+      "en": "Allow only the exact command and fixed arguments. No sudo password is needed."
+    },
+    {
+      "key": "access.setup_db",
+      "de": "Für PostgreSQL wählst du einen freien lokalen Port und einen Benutzer mit minimalen Rechten. Hinterlege das Passwort separat.",
+      "en": "For PostgreSQL choose a free local port and a least-privilege user. Store the password separately."
+    },
+    {
+      "key": "access.setup_ssh",
+      "de": "Prüfe Host, Benutzer und den Hostschlüssel in known_hosts. Verweise auf die Schlüsseldatei oder einen hinterlegten Passwortnamen.",
+      "en": "Verify the host, user and host key in known_hosts. Reference the key file or a stored password name."
+    },
+    {
+      "key": "access.setup_key",
+      "de": "Private Schlüssel bleiben in einer eigenen geschützten Datei. Für SSH legst du sie unter /etc/ancientvoid-broker/keys/ ab. Prüfe den Hostschlüssel in known_hosts.",
+      "en": "Keep private keys in a protected file. For SSH, store it under /etc/ancientvoid-broker/keys/ and verify the host key in known_hosts."
+    },
+    {
+      "key": "access.setup_api",
+      "de": "Vorgeschlagener Name: {name}. Prüfe, ob der Dienst bereits einen offenen Eintrag hat. Neue API-Ziele und Pfade bestimmst du im sicheren Formular.",
+      "en": "Suggested name: {name}. Check for an existing pending entry first. Choose new API targets and paths in the secure form."
+    },
+    {
+      "key": "access.setup_waiting",
+      "de": "Das sichere Formular ist geöffnet. Prüfe den Eintrag dort vor dem Speichern.",
+      "en": "The secure form is open. Check the entry there before saving."
+    },
+    {
+      "key": "access.setup_saved",
+      "de": "Gespeichert. Für diesen Eintrag liegt keine automatische Probe vor.",
+      "en": "Saved. This entry has no automatic connection check."
+    },
+    {
       "key": "access.broker_docker",
       "de": "Das Konto des Hubs ist in der Gruppe docker: Es ist damit root und kann auch die Werte des Vermittlers lesen.",
       "en": "The hub's account is in the docker group: that makes it root, able to read the broker's values too."
@@ -47,41 +112,6 @@
       "en": "Copy path"
     },
     {
-      "key": "access.decided_proposals",
-      "de": "Kürzlich entschieden",
-      "en": "Decided recently"
-    },
-    {
-      "key": "access.entry_editor_way",
-      "de": "Bis dahin: Wert mit sudo av-zugang-edit secrets, Verwendung mit sudo av-zugang-edit rules.",
-      "en": "Until then: value with sudo av-zugang-edit secrets, use with sudo av-zugang-edit rules."
-    },
-    {
-      "key": "access.entry_missing",
-      "de": "Die Eingabe-Origin ist nicht eingerichtet. Ohne sie bleibt das Eintragen am Rechner.",
-      "en": "The entry origin is not set up. Without it, entering stays on the machine."
-    },
-    {
-      "key": "access.entry_missing_command",
-      "de": "Ein Befehl richtet sie ein: sudo …/apps/broker/install/install.sh --user <Konto> --entry <host:port> --hub <Adresse der PWA>",
-      "en": "One command sets it up: sudo …/apps/broker/install/install.sh --user <account> --entry <host:port> --hub <address of the PWA>"
-    },
-    {
-      "key": "access.entry_silent",
-      "de": "Die Eingabe-Origin ist eingerichtet, antwortet aber nicht: {origin}",
-      "en": "The entry origin is set up but does not answer: {origin}"
-    },
-    {
-      "key": "access.entry_silent_command",
-      "de": "Prüfe am Rechner: systemctl status ancientvoid-enrollment.service",
-      "en": "Check on the machine: systemctl status ancientvoid-enrollment.service"
-    },
-    {
-      "key": "access.entry_unknown",
-      "de": "Der Hub hat noch nicht geantwortet.",
-      "en": "The hub has not answered yet."
-    },
-    {
       "key": "access.file",
       "de": "Zugangsdatei",
       "en": "Secrets file"
@@ -102,14 +132,14 @@
       "en": "Do not send"
     },
     {
-      "key": "access.held_body",
-      "de": "Deine Nachricht enthält ein Geheimnis. Nichts wurde gespeichert oder zugestellt. Trage den Wert unter {names} in diese Datei ein und schreib nur den Namen:",
-      "en": "Your message contains a secret. Nothing was stored or delivered. Enter the value into this file as {names} and write only the name:"
-    },
-    {
       "key": "access.held_key",
       "de": "Angehalten ({names}). Lege den privaten Schlüssel in einer eigenen geschützten Datei ab. Entferne ihn vor dem Senden aus dem Entwurf.",
       "en": "Held back ({names}). Keep the private key in its own protected file. Remove it from the draft before sending."
+    },
+    {
+      "key": "access.held_body",
+      "de": "Deine Nachricht enthält ein Geheimnis. Nichts wurde gespeichert oder zugestellt. Trage den Wert unter {names} in diese Datei ein und schreib nur den Namen:",
+      "en": "Your message contains a secret. Nothing was stored or delivered. Enter the value into this file as {names} and write only the name:"
     },
     {
       "key": "access.held_send",
@@ -187,11 +217,6 @@
       "en": "Not checked yet."
     },
     {
-      "key": "access.new_hint",
-      "de": "Einen neuen API-Zugang legst du im Chat an: Eine Session zeigt eine Karte, ein Tipp öffnet das Formular.",
-      "en": "You add a new API access in the chat: a session shows a card, one tap opens the form."
-    },
-    {
       "key": "access.off",
       "de": "Auf diesem Hub nicht eingeschaltet.",
       "en": "Not switched on for this hub."
@@ -200,16 +225,6 @@
       "key": "access.open_notices",
       "de": "Offene Hinweise",
       "en": "Open notices"
-    },
-    {
-      "key": "access.open_proposal_line",
-      "de": "{repeats}-mal gemeldet",
-      "en": "reported {repeats} times"
-    },
-    {
-      "key": "access.open_proposals",
-      "de": "Offene Vorschläge",
-      "en": "Open proposals"
     },
     {
       "key": "access.problem_bad_line",
@@ -240,6 +255,76 @@
       "key": "access.problem_unreadable",
       "de": "Die Datei ist nicht lesbar.",
       "en": "The file cannot be read."
+    },
+    {
+      "key": "access.scan_now",
+      "de": "Jetzt prüfen",
+      "en": "Check now"
+    },
+    {
+      "key": "access.title",
+      "de": "Zugänge",
+      "en": "Accesses"
+    },
+    {
+      "key": "access.warn_no_passphrase",
+      "de": "ohne Passphrase",
+      "en": "no passphrase"
+    },
+    {
+      "key": "access.warn_open_mode",
+      "de": "Rechte {mode}: für andere lesbar",
+      "en": "Mode {mode}: readable by others"
+    },
+    {
+      "key": "access.decided_proposals",
+      "de": "Kürzlich entschieden",
+      "en": "Decided recently"
+    },
+    {
+      "key": "access.entry_editor_way",
+      "de": "Bis dahin: Wert mit sudo av-zugang-edit secrets, Verwendung mit sudo av-zugang-edit rules.",
+      "en": "Until then: value with sudo av-zugang-edit secrets, use with sudo av-zugang-edit rules."
+    },
+    {
+      "key": "access.entry_missing",
+      "de": "Die Eingabe-Origin ist nicht eingerichtet. Ohne sie bleibt das Eintragen am Rechner.",
+      "en": "The entry origin is not set up. Without it, entering stays on the machine."
+    },
+    {
+      "key": "access.entry_missing_command",
+      "de": "Ein Befehl richtet sie ein: sudo …/apps/broker/install/install.sh --user <Konto> --entry <host:port> --hub <Adresse der PWA>",
+      "en": "One command sets it up: sudo …/apps/broker/install/install.sh --user <account> --entry <host:port> --hub <address of the PWA>"
+    },
+    {
+      "key": "access.entry_silent",
+      "de": "Die Eingabe-Origin ist eingerichtet, antwortet aber nicht: {origin}",
+      "en": "The entry origin is set up but does not answer: {origin}"
+    },
+    {
+      "key": "access.entry_silent_command",
+      "de": "Prüfe am Rechner: systemctl status ancientvoid-enrollment.service",
+      "en": "Check on the machine: systemctl status ancientvoid-enrollment.service"
+    },
+    {
+      "key": "access.entry_unknown",
+      "de": "Der Hub hat noch nicht geantwortet.",
+      "en": "The hub has not answered yet."
+    },
+    {
+      "key": "access.new_hint",
+      "de": "Einen neuen API-Zugang legst du im Chat an: Eine Session zeigt eine Karte, ein Tipp öffnet das Formular.",
+      "en": "You add a new API access in the chat: a session shows a card, one tap opens the form."
+    },
+    {
+      "key": "access.open_proposal_line",
+      "de": "{repeats}-mal gemeldet",
+      "en": "reported {repeats} times"
+    },
+    {
+      "key": "access.open_proposals",
+      "de": "Offene Vorschläge",
+      "en": "Open proposals"
     },
     {
       "key": "access.proposal_blank_hint",
@@ -342,76 +427,6 @@
       "en": "The form is open in its own window. Check target and paths there and paste the key. The result of the probe shows up here."
     },
     {
-      "key": "access.scan_now",
-      "de": "Jetzt prüfen",
-      "en": "Check now"
-    },
-    {
-      "key": "access.setup_api",
-      "de": "Vorgeschlagener Name: {name}. Prüfe, ob der Dienst bereits einen offenen Eintrag hat. Neue API-Ziele und Pfade bestimmst du im sicheren Formular.",
-      "en": "Suggested name: {name}. Check for an existing pending entry first. Choose new API targets and paths in the secure form."
-    },
-    {
-      "key": "access.setup_copied",
-      "de": "Kopiert",
-      "en": "Copied"
-    },
-    {
-      "key": "access.setup_copy",
-      "de": "Beispiel kopieren",
-      "en": "Copy example"
-    },
-    {
-      "key": "access.setup_db",
-      "de": "Für PostgreSQL wählst du einen freien lokalen Port und einen Benutzer mit minimalen Rechten. Hinterlege das Passwort separat.",
-      "en": "For PostgreSQL choose a free local port and a least-privilege user. Store the password separately."
-    },
-    {
-      "key": "access.setup_example",
-      "de": "Beispiel anpassen und im lokalen Regel-Editor ergänzen",
-      "en": "Adapt this example in the local rule editor"
-    },
-    {
-      "key": "access.setup_existing",
-      "de": "Der Eintrag existiert bereits. Prüfe den Wert lokal. Das Geräteformular überschreibt keine Werte.",
-      "en": "This entry exists. Check the value locally. The device form cannot overwrite values."
-    },
-    {
-      "key": "access.setup_failed",
-      "de": "Kopieren fehlgeschlagen",
-      "en": "Copy failed"
-    },
-    {
-      "key": "access.setup_key",
-      "de": "Private Schlüssel bleiben in einer eigenen geschützten Datei. Für SSH legst du sie unter /etc/ancientvoid-broker/keys/ ab. Prüfe den Hostschlüssel in known_hosts.",
-      "en": "Keep private keys in a protected file. For SSH, store it under /etc/ancientvoid-broker/keys/ and verify the host key in known_hosts."
-    },
-    {
-      "key": "access.setup_saved",
-      "de": "Gespeichert. Für diesen Eintrag liegt keine automatische Probe vor.",
-      "en": "Saved. This entry has no automatic connection check."
-    },
-    {
-      "key": "access.setup_ssh",
-      "de": "Prüfe Host, Benutzer und den Hostschlüssel in known_hosts. Verweise auf die Schlüsseldatei oder einen hinterlegten Passwortnamen.",
-      "en": "Verify the host, user and host key in known_hosts. Reference the key file or a stored password name."
-    },
-    {
-      "key": "access.setup_sudo",
-      "de": "Gib nur den genauen Befehl mit festen Argumenten frei. Ein sudo-Passwort wird nicht benötigt.",
-      "en": "Allow only the exact command and fixed arguments. No sudo password is needed."
-    },
-    {
-      "key": "access.setup_title",
-      "de": "Zugang einrichten",
-      "en": "Set up access"
-    },
-    {
-      "key": "access.setup_waiting",
-      "de": "Das sichere Formular ist geöffnet. Prüfe den Eintrag dort vor dem Speichern.",
-      "en": "The secure form is open. Check the entry there before saving."
-    },
-    {
       "key": "access.show",
       "de": "Anzeigen",
       "en": "Show"
@@ -437,19 +452,549 @@
       "en": "added, probe running"
     },
     {
-      "key": "access.title",
-      "de": "Zugänge",
-      "en": "Accesses"
+      "key": "apps.add",
+      "de": "Hinzufügen",
+      "en": "Add"
     },
     {
-      "key": "access.warn_no_passphrase",
-      "de": "ohne Passphrase",
-      "en": "no passphrase"
+      "key": "apps.cancel",
+      "de": "Abbrechen",
+      "en": "Cancel"
     },
     {
-      "key": "access.warn_open_mode",
-      "de": "Rechte {mode}: für andere lesbar",
-      "en": "Mode {mode}: readable by others"
+      "key": "apps.change",
+      "de": "Ändern",
+      "en": "Edit"
+    },
+    {
+      "key": "apps.defect",
+      "de": "Eintrag {index} ist beschädigt ({reason}) und wird übersprungen.",
+      "en": "Entry {index} is damaged ({reason}) and is skipped."
+    },
+    {
+      "key": "apps.defect_duplicate",
+      "de": "doppelte Kennung",
+      "en": "duplicate identifier"
+    },
+    {
+      "key": "apps.defect_field",
+      "de": "Felder",
+      "en": "fields"
+    },
+    {
+      "key": "apps.defect_icon",
+      "de": "Symbol",
+      "en": "icon"
+    },
+    {
+      "key": "apps.defect_id",
+      "de": "Kennung",
+      "en": "identifier"
+    },
+    {
+      "key": "apps.defect_kind",
+      "de": "Art",
+      "en": "kind"
+    },
+    {
+      "key": "apps.defect_name",
+      "de": "Name",
+      "en": "name"
+    },
+    {
+      "key": "apps.defect_root",
+      "de": "Notizen-Ordnung",
+      "en": "notes folder"
+    },
+    {
+      "key": "apps.defect_template",
+      "de": "Vorlage",
+      "en": "template"
+    },
+    {
+      "key": "apps.defect_url",
+      "de": "Ziel",
+      "en": "target"
+    },
+    {
+      "key": "apps.defect_vault",
+      "de": "Vault",
+      "en": "vault"
+    },
+    {
+      "key": "apps.defects_remove",
+      "de": "Beschädigte Einträge entfernen",
+      "en": "Remove damaged entries"
+    },
+    {
+      "key": "apps.embed_grant_invalid",
+      "de": "Die Freigabe zum Einbetten hat ungültige Einträge: {entries}",
+      "en": "The embedding allow-list has invalid entries: {entries}"
+    },
+    {
+      "key": "apps.embed_not_granted",
+      "de": "Einbetten ist nicht freigegeben. Apps lassen sich dann nur als externer Link eintragen.",
+      "en": "Embedding is not enabled. Apps can then only be added as an external link."
+    },
+    {
+      "key": "apps.empty",
+      "de": "Noch keine Apps.",
+      "en": "No apps yet."
+    },
+    {
+      "key": "apps.error_icon",
+      "de": "Wähle ein Symbol.",
+      "en": "Choose an icon."
+    },
+    {
+      "key": "apps.error_incomplete",
+      "de": "Der Eintrag ist unvollständig und wurde nicht gespeichert.",
+      "en": "The entry is incomplete and was not saved."
+    },
+    {
+      "key": "apps.error_invalid_list",
+      "de": "Die App-Liste ist beschädigt und wird nicht gelesen.",
+      "en": "The app list is damaged and is not read."
+    },
+    {
+      "key": "apps.error_name",
+      "de": "Der Name braucht 1 bis 64 Zeichen.",
+      "en": "The name needs 1 to 64 characters."
+    },
+    {
+      "key": "apps.error_unavailable",
+      "de": "Der Browserspeicher ist nicht verfügbar. Apps lassen sich hier nicht speichern.",
+      "en": "Browser storage is not available. Apps cannot be saved here."
+    },
+    {
+      "key": "apps.error_unsupported",
+      "de": "Die App-Liste stammt von einer neueren Version und bleibt unverändert.",
+      "en": "The app list comes from a newer version and stays untouched."
+    },
+    {
+      "key": "apps.error_vault",
+      "de": "Gib den Namen des Vaults ein, wie Obsidian ihn kennt: 1 bis 256 Zeichen ohne Steuerzeichen.",
+      "en": "Enter the vault name as Obsidian knows it: 1 to 256 characters without control characters."
+    },
+    {
+      "key": "apps.error_write",
+      "de": "Die Apps konnten nicht gespeichert werden. Der zuletzt gespeicherte Stand bleibt.",
+      "en": "The apps could not be saved. The last saved state remains."
+    },
+    {
+      "key": "apps.form_add",
+      "de": "App hinzufügen",
+      "en": "Add app"
+    },
+    {
+      "key": "apps.form_change",
+      "de": "App ändern",
+      "en": "Edit app"
+    },
+    {
+      "key": "apps.hidden",
+      "de": "ausgeblendet",
+      "en": "hidden"
+    },
+    {
+      "key": "apps.icon",
+      "de": "Symbol",
+      "en": "Icon"
+    },
+    {
+      "key": "apps.intro",
+      "de": "Einträge gelten für diesen Browser. Entfernen löscht nur die Verknüpfung.",
+      "en": "Entries apply to this browser. Removing deletes only the link."
+    },
+    {
+      "key": "apps.mapping",
+      "de": "Zuordnung zu den Notizen",
+      "en": "Link to notes"
+    },
+    {
+      "key": "apps.mapping_hint",
+      "de": "Mit Zuordnung öffnet jede Notiz dieses Ordners von dort in Obsidian. Die Zuordnung gilt für dieses Gerät.",
+      "en": "With a link, every note in this folder opens in Obsidian from there. The link applies to this device."
+    },
+    {
+      "key": "apps.mapping_none",
+      "de": "Keine — der Menüeintrag öffnet nur den Vault",
+      "en": "None — the menu entry only opens the vault"
+    },
+    {
+      "key": "apps.mapping_other",
+      "de": "Notizen: {root} (der Hub meldet diesen Ordner derzeit nicht)",
+      "en": "Notes: {root} (the hub does not currently report this folder)"
+    },
+    {
+      "key": "apps.mapping_vault",
+      "de": "Notizen: {label}",
+      "en": "Notes: {label}"
+    },
+    {
+      "key": "apps.move_down",
+      "de": "{name} nach unten",
+      "en": "Move {name} down"
+    },
+    {
+      "key": "apps.move_up",
+      "de": "{name} nach oben",
+      "en": "Move {name} up"
+    },
+    {
+      "key": "apps.name",
+      "de": "Name",
+      "en": "Name"
+    },
+    {
+      "key": "apps.notice_icon",
+      "de": "Eintrag {index}: Symbol unbekannt und ersetzt.",
+      "en": "Entry {index}: icon unknown and replaced."
+    },
+    {
+      "key": "apps.open_external",
+      "de": "Extern öffnen",
+      "en": "Open externally"
+    },
+    {
+      "key": "apps.open_failed",
+      "de": "Der Browser hat den neuen Tab blockiert. Erlaube Popups für AncientVoid und versuche es erneut.",
+      "en": "The browser blocked the new tab. Allow pop-ups for AncientVoid and try again."
+    },
+    {
+      "key": "apps.open_obsidian",
+      "de": "In Obsidian öffnen",
+      "en": "Open in Obsidian"
+    },
+    {
+      "key": "apps.opens_as",
+      "de": "Öffnungsart",
+      "en": "Opens as"
+    },
+    {
+      "key": "apps.opens_device",
+      "de": "App auf diesem Gerät",
+      "en": "App on this device"
+    },
+    {
+      "key": "apps.opens_embed",
+      "de": "Hier eingebettet",
+      "en": "Embedded here"
+    },
+    {
+      "key": "apps.opens_external",
+      "de": "Extern",
+      "en": "Externally"
+    },
+    {
+      "key": "apps.opens_external_hint",
+      "de": "Extern geöffnet hat die App einen eigenen Browserspeicher: eine andere Zeichnung als eingebettet.",
+      "en": "Opened externally the app has its own browser storage: a different drawing than embedded."
+    },
+    {
+      "key": "apps.opens_same_site_hint",
+      "de": "Die App liegt auf demselben Rechner und Schema wie AncientVoid: Ihr eigener Tab und der Rahmen teilen sich den Browserspeicher — dieselbe Zeichnung.",
+      "en": "The app is on the same device and scheme as AncientVoid: its own tab and the frame share browser storage — the same drawing."
+    },
+    {
+      "key": "apps.page_fix",
+      "de": "Das Ziel lässt sich unter Einstellungen → Apps ändern.",
+      "en": "Change the target under Settings → Apps."
+    },
+    {
+      "key": "apps.page_removed",
+      "de": "Diese App ist nicht mehr eingerichtet. Der Eintrag wurde entfernt oder gehört zu einem anderen Browser.",
+      "en": "This app is no longer set up. Its entry was removed or belongs to another browser."
+    },
+    {
+      "key": "apps.problem_control",
+      "de": "Die Adresse enthält Steuerzeichen.",
+      "en": "The address contains control characters."
+    },
+    {
+      "key": "apps.problem_fragment",
+      "de": "Eingebettet öffnet nur die Adresse ohne Anker.",
+      "en": "Embedded opens the address without a fragment only."
+    },
+    {
+      "key": "apps.problem_host",
+      "de": "Das ist keine Adresse.",
+      "en": "This is not an address."
+    },
+    {
+      "key": "apps.problem_hub",
+      "de": "AncientVoid selbst lässt sich nicht einbetten.",
+      "en": "AncientVoid itself cannot be embedded."
+    },
+    {
+      "key": "apps.problem_not_allowed",
+      "de": "Dieser Ursprung ist nicht zum Einbetten freigegeben.",
+      "en": "This origin is not enabled for embedding."
+    },
+    {
+      "key": "apps.problem_path",
+      "de": "Eingebettet öffnet nur die Ursprungsadresse mit `/`.",
+      "en": "Embedded opens the origin address with `/` only."
+    },
+    {
+      "key": "apps.problem_query",
+      "de": "Eingebettet öffnet nur die Adresse ohne Query.",
+      "en": "Embedded opens the address without a query only."
+    },
+    {
+      "key": "apps.problem_scheme",
+      "de": "Nur HTTPS-Adressen oder HTTP auf diesem Rechner (127.0.0.1, localhost, [::1]).",
+      "en": "HTTPS addresses only, or HTTP on this device (127.0.0.1, localhost, [::1])."
+    },
+    {
+      "key": "apps.problem_userinfo",
+      "de": "Keine Zugangsdaten in der Adresse.",
+      "en": "No credentials in the address."
+    },
+    {
+      "key": "apps.remove",
+      "de": "Entfernen",
+      "en": "Remove"
+    },
+    {
+      "key": "apps.remove_running_body",
+      "de": "{name} hat gerade einen offenen Editor. Entfernen lässt den Editor offen, beendet aber seine Verknüpfung.",
+      "en": "{name} has an open editor right now. Removing keeps the editor open but ends its link."
+    },
+    {
+      "key": "apps.remove_running_title",
+      "de": "App ist offen",
+      "en": "App is open"
+    },
+    {
+      "key": "apps.replace_running_body",
+      "de": "{name} hat gerade einen offenen Editor. Nach dem Wechsel öffnet ein Klick das neue Ziel; der offene Editor verliert seine Verknüpfung.",
+      "en": "{name} has an open editor right now. After the change a click opens the new target; the open editor loses its link."
+    },
+    {
+      "key": "apps.replace_running_title",
+      "de": "Das Ziel wechselt bei offenem Editor",
+      "en": "The target changes with an open editor"
+    },
+    {
+      "key": "apps.reset",
+      "de": "Zurücksetzen",
+      "en": "Reset"
+    },
+    {
+      "key": "apps.save",
+      "de": "Speichern",
+      "en": "Save"
+    },
+    {
+      "key": "apps.show",
+      "de": "{name} anzeigen",
+      "en": "Show {name}"
+    },
+    {
+      "key": "apps.target",
+      "de": "Ziel",
+      "en": "Target"
+    },
+    {
+      "key": "apps.target_hint",
+      "de": "HTTPS-Adresse oder http://127.0.0.1:Port",
+      "en": "HTTPS address or http://127.0.0.1:Port"
+    },
+    {
+      "key": "apps.target_hint_embed",
+      "de": "Ursprung deiner Excalidraw-Instanz, nur mit `/`",
+      "en": "Origin of your Excalidraw instance, with `/` only"
+    },
+    {
+      "key": "apps.template",
+      "de": "Vorlage",
+      "en": "Template"
+    },
+    {
+      "key": "apps.template_excalidraw",
+      "de": "Excalidraw (hier eingebettet)",
+      "en": "Excalidraw (embedded here)"
+    },
+    {
+      "key": "apps.template_obsidian",
+      "de": "Obsidian (App auf diesem Gerät)",
+      "en": "Obsidian (app on this device)"
+    },
+    {
+      "key": "apps.template_weblink",
+      "de": "Weblink (öffnet extern)",
+      "en": "Web link (opens externally)"
+    },
+    {
+      "key": "apps.title",
+      "de": "Apps",
+      "en": "Apps"
+    },
+    {
+      "key": "apps.try",
+      "de": "Ausprobieren",
+      "en": "Try"
+    },
+    {
+      "key": "apps.vault",
+      "de": "Vault in Obsidian",
+      "en": "Vault in Obsidian"
+    },
+    {
+      "key": "apps.vault_hint",
+      "de": "Name des Vaults, wie Obsidian ihn auf diesem Gerät kennt",
+      "en": "Vault name as Obsidian knows it on this device"
+    },
+    {
+      "key": "apps.window_blocked",
+      "de": "Der Browser hat das Fenster blockiert. Die App bleibt hier offen — versuche es erneut.",
+      "en": "The browser blocked the window. The app stays open here — try again."
+    },
+    {
+      "key": "apps.window_focused",
+      "de": "Das Fenster war schon offen und ist jetzt im Vordergrund.",
+      "en": "The window was already open and is now in front."
+    },
+    {
+      "key": "apps.window_opened",
+      "de": "Die App ist jetzt auch im eigenen Fenster offen. Diese Ansicht bleibt, bis du entscheidest.",
+      "en": "The app is now also open in its own window. This view stays until you decide."
+    },
+    {
+      "key": "apps.device_hint",
+      "de": "Öffnet den Vault „{vault}“ in Obsidian auf diesem Gerät. Passiert nichts, fehlt Obsidian hier oder es kennt den Vault nicht.",
+      "en": "Opens vault \"{vault}\" in Obsidian on this device. If nothing happens, Obsidian is missing here or it does not know the vault."
+    },
+    {
+      "key": "apps.window_take_back",
+      "de": "Hier weiter, Fenster schließen",
+      "en": "Continue here, close the window"
+    },
+    {
+      "key": "apps.window_take_over",
+      "de": "Im Fenster weiter, diese Ansicht schließen",
+      "en": "Continue in the window, close this view"
+    },
+    {
+      "key": "apps.opens_desktop",
+      "de": "Am Rechner des Hubs",
+      "en": "On the hub's computer"
+    },
+    {
+      "key": "apps.desktop_hint",
+      "de": "Öffnet am Rechner des Hubs, wie im Starter. Am Handy getippt, erscheint das Fenster am PC.",
+      "en": "Opens on the hub's computer, like in the launcher. Tapped on the phone, the window appears on the PC."
+    },
+    {
+      "key": "apps.desktop_starting",
+      "de": "„{name}“ wird am Rechner des Hubs geöffnet …",
+      "en": "“{name}” is opening on the hub's computer…"
+    },
+    {
+      "key": "apps.desktop_failed",
+      "de": "„{name}“ ist nicht aufgegangen: {detail}",
+      "en": "“{name}” did not open: {detail}"
+    },
+    {
+      "key": "apps.desktop_failed_plain",
+      "de": "„{name}“ ist nicht aufgegangen.",
+      "en": "“{name}” did not open."
+    },
+    {
+      "key": "apps.desktop_missing",
+      "de": "„{name}“ fehlt im Starter am Rechner des Hubs.",
+      "en": "“{name}” is missing from the launcher on the hub's computer."
+    },
+    {
+      "key": "apps.desktop_unavailable",
+      "de": "Der Rechner des Hubs hat keinen Starter: Dort lässt sich keine App öffnen.",
+      "en": "The hub's computer has no launcher: no app can be opened there."
+    },
+    {
+      "key": "apps.desktop_again",
+      "de": "Erneut öffnen",
+      "en": "Open again"
+    },
+    {
+      "key": "apps.desktop_remove",
+      "de": "Eintrag entfernen",
+      "en": "Remove entry"
+    },
+    {
+      "key": "apps.launcher_take",
+      "de": "Vom Starter übernehmen",
+      "en": "Take over from launcher"
+    },
+    {
+      "key": "apps.launcher_intro",
+      "de": "Die Apps, die der Starter am Rechner des Hubs führt. Übernommene stehen unter „Apps“ und öffnen am Rechner des Hubs — getippt am Handy, erscheint das Fenster am PC.",
+      "en": "The apps the launcher has on the hub's computer. Ones you take over appear under “Apps” and open on the hub's computer — tapped on the phone, the window appears on the PC."
+    },
+    {
+      "key": "apps.launcher_search",
+      "de": "App suchen",
+      "en": "Search apps"
+    },
+    {
+      "key": "apps.launcher_select_all",
+      "de": "Alle gefundenen auswählen",
+      "en": "Select all found"
+    },
+    {
+      "key": "apps.launcher_take_n",
+      "de": "Ausgewählte übernehmen",
+      "en": "Take over selected"
+    },
+    {
+      "key": "apps.launcher_none",
+      "de": "Keine App passt zur Suche.",
+      "en": "No app matches the search."
+    },
+    {
+      "key": "apps.launcher_taken",
+      "de": "übernommen",
+      "en": "taken over"
+    },
+    {
+      "key": "apps.launcher_failed",
+      "de": "Der Starter am Rechner des Hubs ist nicht lesbar.",
+      "en": "The launcher on the hub's computer cannot be read."
+    },
+    {
+      "key": "apps.kind_webapp",
+      "de": "Web-App",
+      "en": "Web app"
+    },
+    {
+      "key": "apps.kind_app",
+      "de": "Programm",
+      "en": "Application"
+    },
+    {
+      "key": "apps.kind_terminal",
+      "de": "Terminal",
+      "en": "Terminal"
+    },
+    {
+      "key": "apps.defect_desktop",
+      "de": "Starter-Kennung",
+      "en": "launcher identifier"
+    },
+    {
+      "key": "apps.template_desktop",
+      "de": "Aus dem Starter (öffnet am Rechner des Hubs)",
+      "en": "From the launcher (opens on the hub's computer)"
+    },
+    {
+      "key": "app.layout_show",
+      "de": "Kachelleiste ausklappen",
+      "en": "Expand layout controls"
+    },
+    {
+      "key": "app.layout_hide",
+      "de": "Kachelleiste einklappen",
+      "en": "Collapse layout controls"
     },
     {
       "key": "app.ancientvoid",
@@ -558,16 +1103,6 @@
       "match": "⟳ Layout",
       "de": "⟳ Layout",
       "en": "⟳ Layout"
-    },
-    {
-      "key": "app.layout_hide",
-      "de": "Kachelleiste einklappen",
-      "en": "Collapse layout controls"
-    },
-    {
-      "key": "app.layout_show",
-      "de": "Kachelleiste ausklappen",
-      "en": "Expand layout controls"
     },
     {
       "key": "app.list_opens_tiles",
@@ -1072,541 +1607,6 @@
       "match": "schreibt lokal",
       "de": "schreibt lokal",
       "en": "writes locally"
-    },
-    {
-      "key": "apps.add",
-      "de": "Hinzufügen",
-      "en": "Add"
-    },
-    {
-      "key": "apps.cancel",
-      "de": "Abbrechen",
-      "en": "Cancel"
-    },
-    {
-      "key": "apps.change",
-      "de": "Ändern",
-      "en": "Edit"
-    },
-    {
-      "key": "apps.defect",
-      "de": "Eintrag {index} ist beschädigt ({reason}) und wird übersprungen.",
-      "en": "Entry {index} is damaged ({reason}) and is skipped."
-    },
-    {
-      "key": "apps.defect_desktop",
-      "de": "Starter-Kennung",
-      "en": "launcher identifier"
-    },
-    {
-      "key": "apps.defect_duplicate",
-      "de": "doppelte Kennung",
-      "en": "duplicate identifier"
-    },
-    {
-      "key": "apps.defect_field",
-      "de": "Felder",
-      "en": "fields"
-    },
-    {
-      "key": "apps.defect_icon",
-      "de": "Symbol",
-      "en": "icon"
-    },
-    {
-      "key": "apps.defect_id",
-      "de": "Kennung",
-      "en": "identifier"
-    },
-    {
-      "key": "apps.defect_kind",
-      "de": "Art",
-      "en": "kind"
-    },
-    {
-      "key": "apps.defect_name",
-      "de": "Name",
-      "en": "name"
-    },
-    {
-      "key": "apps.defect_root",
-      "de": "Notizen-Ordnung",
-      "en": "notes folder"
-    },
-    {
-      "key": "apps.defect_template",
-      "de": "Vorlage",
-      "en": "template"
-    },
-    {
-      "key": "apps.defect_url",
-      "de": "Ziel",
-      "en": "target"
-    },
-    {
-      "key": "apps.defect_vault",
-      "de": "Vault",
-      "en": "vault"
-    },
-    {
-      "key": "apps.defects_remove",
-      "de": "Beschädigte Einträge entfernen",
-      "en": "Remove damaged entries"
-    },
-    {
-      "key": "apps.desktop_again",
-      "de": "Erneut öffnen",
-      "en": "Open again"
-    },
-    {
-      "key": "apps.desktop_failed",
-      "de": "„{name}“ ist nicht aufgegangen: {detail}",
-      "en": "“{name}” did not open: {detail}"
-    },
-    {
-      "key": "apps.desktop_failed_plain",
-      "de": "„{name}“ ist nicht aufgegangen.",
-      "en": "“{name}” did not open."
-    },
-    {
-      "key": "apps.desktop_hint",
-      "de": "Öffnet am Rechner des Hubs, wie im Starter. Am Handy getippt, erscheint das Fenster am PC.",
-      "en": "Opens on the hub's computer, like in the launcher. Tapped on the phone, the window appears on the PC."
-    },
-    {
-      "key": "apps.desktop_missing",
-      "de": "„{name}“ fehlt im Starter am Rechner des Hubs.",
-      "en": "“{name}” is missing from the launcher on the hub's computer."
-    },
-    {
-      "key": "apps.desktop_remove",
-      "de": "Eintrag entfernen",
-      "en": "Remove entry"
-    },
-    {
-      "key": "apps.desktop_starting",
-      "de": "„{name}“ wird am Rechner des Hubs geöffnet …",
-      "en": "“{name}” is opening on the hub's computer…"
-    },
-    {
-      "key": "apps.desktop_unavailable",
-      "de": "Der Rechner des Hubs hat keinen Starter: Dort lässt sich keine App öffnen.",
-      "en": "The hub's computer has no launcher: no app can be opened there."
-    },
-    {
-      "key": "apps.device_hint",
-      "de": "Öffnet den Vault „{vault}“ in Obsidian auf diesem Gerät. Passiert nichts, fehlt Obsidian hier oder es kennt den Vault nicht.",
-      "en": "Opens vault \"{vault}\" in Obsidian on this device. If nothing happens, Obsidian is missing here or it does not know the vault."
-    },
-    {
-      "key": "apps.embed_grant_invalid",
-      "de": "Die Freigabe zum Einbetten hat ungültige Einträge: {entries}",
-      "en": "The embedding allow-list has invalid entries: {entries}"
-    },
-    {
-      "key": "apps.embed_not_granted",
-      "de": "Einbetten ist nicht freigegeben. Apps lassen sich dann nur als externer Link eintragen.",
-      "en": "Embedding is not enabled. Apps can then only be added as an external link."
-    },
-    {
-      "key": "apps.empty",
-      "de": "Noch keine Apps.",
-      "en": "No apps yet."
-    },
-    {
-      "key": "apps.error_icon",
-      "de": "Wähle ein Symbol.",
-      "en": "Choose an icon."
-    },
-    {
-      "key": "apps.error_incomplete",
-      "de": "Der Eintrag ist unvollständig und wurde nicht gespeichert.",
-      "en": "The entry is incomplete and was not saved."
-    },
-    {
-      "key": "apps.error_invalid_list",
-      "de": "Die App-Liste ist beschädigt und wird nicht gelesen.",
-      "en": "The app list is damaged and is not read."
-    },
-    {
-      "key": "apps.error_name",
-      "de": "Der Name braucht 1 bis 64 Zeichen.",
-      "en": "The name needs 1 to 64 characters."
-    },
-    {
-      "key": "apps.error_unavailable",
-      "de": "Der Browserspeicher ist nicht verfügbar. Apps lassen sich hier nicht speichern.",
-      "en": "Browser storage is not available. Apps cannot be saved here."
-    },
-    {
-      "key": "apps.error_unsupported",
-      "de": "Die App-Liste stammt von einer neueren Version und bleibt unverändert.",
-      "en": "The app list comes from a newer version and stays untouched."
-    },
-    {
-      "key": "apps.error_vault",
-      "de": "Gib den Namen des Vaults ein, wie Obsidian ihn kennt: 1 bis 256 Zeichen ohne Steuerzeichen.",
-      "en": "Enter the vault name as Obsidian knows it: 1 to 256 characters without control characters."
-    },
-    {
-      "key": "apps.error_write",
-      "de": "Die Apps konnten nicht gespeichert werden. Der zuletzt gespeicherte Stand bleibt.",
-      "en": "The apps could not be saved. The last saved state remains."
-    },
-    {
-      "key": "apps.form_add",
-      "de": "App hinzufügen",
-      "en": "Add app"
-    },
-    {
-      "key": "apps.form_change",
-      "de": "App ändern",
-      "en": "Edit app"
-    },
-    {
-      "key": "apps.hidden",
-      "de": "ausgeblendet",
-      "en": "hidden"
-    },
-    {
-      "key": "apps.icon",
-      "de": "Symbol",
-      "en": "Icon"
-    },
-    {
-      "key": "apps.intro",
-      "de": "Einträge gelten für diesen Browser. Entfernen löscht nur die Verknüpfung.",
-      "en": "Entries apply to this browser. Removing deletes only the link."
-    },
-    {
-      "key": "apps.kind_app",
-      "de": "Programm",
-      "en": "Application"
-    },
-    {
-      "key": "apps.kind_terminal",
-      "de": "Terminal",
-      "en": "Terminal"
-    },
-    {
-      "key": "apps.kind_webapp",
-      "de": "Web-App",
-      "en": "Web app"
-    },
-    {
-      "key": "apps.launcher_failed",
-      "de": "Der Starter am Rechner des Hubs ist nicht lesbar.",
-      "en": "The launcher on the hub's computer cannot be read."
-    },
-    {
-      "key": "apps.launcher_intro",
-      "de": "Die Apps, die der Starter am Rechner des Hubs führt. Übernommene stehen unter „Apps“ und öffnen am Rechner des Hubs — getippt am Handy, erscheint das Fenster am PC.",
-      "en": "The apps the launcher has on the hub's computer. Ones you take over appear under “Apps” and open on the hub's computer — tapped on the phone, the window appears on the PC."
-    },
-    {
-      "key": "apps.launcher_none",
-      "de": "Keine App passt zur Suche.",
-      "en": "No app matches the search."
-    },
-    {
-      "key": "apps.launcher_search",
-      "de": "App suchen",
-      "en": "Search apps"
-    },
-    {
-      "key": "apps.launcher_select_all",
-      "de": "Alle gefundenen auswählen",
-      "en": "Select all found"
-    },
-    {
-      "key": "apps.launcher_take",
-      "de": "Vom Starter übernehmen",
-      "en": "Take over from launcher"
-    },
-    {
-      "key": "apps.launcher_take_n",
-      "de": "Ausgewählte übernehmen",
-      "en": "Take over selected"
-    },
-    {
-      "key": "apps.launcher_taken",
-      "de": "übernommen",
-      "en": "taken over"
-    },
-    {
-      "key": "apps.mapping",
-      "de": "Zuordnung zu den Notizen",
-      "en": "Link to notes"
-    },
-    {
-      "key": "apps.mapping_hint",
-      "de": "Mit Zuordnung öffnet jede Notiz dieses Ordners von dort in Obsidian. Die Zuordnung gilt für dieses Gerät.",
-      "en": "With a link, every note in this folder opens in Obsidian from there. The link applies to this device."
-    },
-    {
-      "key": "apps.mapping_none",
-      "de": "Keine — der Menüeintrag öffnet nur den Vault",
-      "en": "None — the menu entry only opens the vault"
-    },
-    {
-      "key": "apps.mapping_other",
-      "de": "Notizen: {root} (der Hub meldet diesen Ordner derzeit nicht)",
-      "en": "Notes: {root} (the hub does not currently report this folder)"
-    },
-    {
-      "key": "apps.mapping_vault",
-      "de": "Notizen: {label}",
-      "en": "Notes: {label}"
-    },
-    {
-      "key": "apps.move_down",
-      "de": "{name} nach unten",
-      "en": "Move {name} down"
-    },
-    {
-      "key": "apps.move_up",
-      "de": "{name} nach oben",
-      "en": "Move {name} up"
-    },
-    {
-      "key": "apps.name",
-      "de": "Name",
-      "en": "Name"
-    },
-    {
-      "key": "apps.notice_icon",
-      "de": "Eintrag {index}: Symbol unbekannt und ersetzt.",
-      "en": "Entry {index}: icon unknown and replaced."
-    },
-    {
-      "key": "apps.open_external",
-      "de": "Extern öffnen",
-      "en": "Open externally"
-    },
-    {
-      "key": "apps.open_failed",
-      "de": "Der Browser hat den neuen Tab blockiert. Erlaube Popups für AncientVoid und versuche es erneut.",
-      "en": "The browser blocked the new tab. Allow pop-ups for AncientVoid and try again."
-    },
-    {
-      "key": "apps.open_obsidian",
-      "de": "In Obsidian öffnen",
-      "en": "Open in Obsidian"
-    },
-    {
-      "key": "apps.opens_as",
-      "de": "Öffnungsart",
-      "en": "Opens as"
-    },
-    {
-      "key": "apps.opens_desktop",
-      "de": "Am Rechner des Hubs",
-      "en": "On the hub's computer"
-    },
-    {
-      "key": "apps.opens_device",
-      "de": "App auf diesem Gerät",
-      "en": "App on this device"
-    },
-    {
-      "key": "apps.opens_embed",
-      "de": "Hier eingebettet",
-      "en": "Embedded here"
-    },
-    {
-      "key": "apps.opens_external",
-      "de": "Extern",
-      "en": "Externally"
-    },
-    {
-      "key": "apps.opens_external_hint",
-      "de": "Extern geöffnet hat die App einen eigenen Browserspeicher: eine andere Zeichnung als eingebettet.",
-      "en": "Opened externally the app has its own browser storage: a different drawing than embedded."
-    },
-    {
-      "key": "apps.opens_same_site_hint",
-      "de": "Die App liegt auf demselben Rechner und Schema wie AncientVoid: Ihr eigener Tab und der Rahmen teilen sich den Browserspeicher — dieselbe Zeichnung.",
-      "en": "The app is on the same device and scheme as AncientVoid: its own tab and the frame share browser storage — the same drawing."
-    },
-    {
-      "key": "apps.page_fix",
-      "de": "Das Ziel lässt sich unter Einstellungen → Apps ändern.",
-      "en": "Change the target under Settings → Apps."
-    },
-    {
-      "key": "apps.page_removed",
-      "de": "Diese App ist nicht mehr eingerichtet. Der Eintrag wurde entfernt oder gehört zu einem anderen Browser.",
-      "en": "This app is no longer set up. Its entry was removed or belongs to another browser."
-    },
-    {
-      "key": "apps.problem_control",
-      "de": "Die Adresse enthält Steuerzeichen.",
-      "en": "The address contains control characters."
-    },
-    {
-      "key": "apps.problem_fragment",
-      "de": "Eingebettet öffnet nur die Adresse ohne Anker.",
-      "en": "Embedded opens the address without a fragment only."
-    },
-    {
-      "key": "apps.problem_host",
-      "de": "Das ist keine Adresse.",
-      "en": "This is not an address."
-    },
-    {
-      "key": "apps.problem_hub",
-      "de": "AncientVoid selbst lässt sich nicht einbetten.",
-      "en": "AncientVoid itself cannot be embedded."
-    },
-    {
-      "key": "apps.problem_not_allowed",
-      "de": "Dieser Ursprung ist nicht zum Einbetten freigegeben.",
-      "en": "This origin is not enabled for embedding."
-    },
-    {
-      "key": "apps.problem_path",
-      "de": "Eingebettet öffnet nur die Ursprungsadresse mit `/`.",
-      "en": "Embedded opens the origin address with `/` only."
-    },
-    {
-      "key": "apps.problem_query",
-      "de": "Eingebettet öffnet nur die Adresse ohne Query.",
-      "en": "Embedded opens the address without a query only."
-    },
-    {
-      "key": "apps.problem_scheme",
-      "de": "Nur HTTPS-Adressen oder HTTP auf diesem Rechner (127.0.0.1, localhost, [::1]).",
-      "en": "HTTPS addresses only, or HTTP on this device (127.0.0.1, localhost, [::1])."
-    },
-    {
-      "key": "apps.problem_userinfo",
-      "de": "Keine Zugangsdaten in der Adresse.",
-      "en": "No credentials in the address."
-    },
-    {
-      "key": "apps.remove",
-      "de": "Entfernen",
-      "en": "Remove"
-    },
-    {
-      "key": "apps.remove_running_body",
-      "de": "{name} hat gerade einen offenen Editor. Entfernen lässt den Editor offen, beendet aber seine Verknüpfung.",
-      "en": "{name} has an open editor right now. Removing keeps the editor open but ends its link."
-    },
-    {
-      "key": "apps.remove_running_title",
-      "de": "App ist offen",
-      "en": "App is open"
-    },
-    {
-      "key": "apps.replace_running_body",
-      "de": "{name} hat gerade einen offenen Editor. Nach dem Wechsel öffnet ein Klick das neue Ziel; der offene Editor verliert seine Verknüpfung.",
-      "en": "{name} has an open editor right now. After the change a click opens the new target; the open editor loses its link."
-    },
-    {
-      "key": "apps.replace_running_title",
-      "de": "Das Ziel wechselt bei offenem Editor",
-      "en": "The target changes with an open editor"
-    },
-    {
-      "key": "apps.reset",
-      "de": "Zurücksetzen",
-      "en": "Reset"
-    },
-    {
-      "key": "apps.save",
-      "de": "Speichern",
-      "en": "Save"
-    },
-    {
-      "key": "apps.show",
-      "de": "{name} anzeigen",
-      "en": "Show {name}"
-    },
-    {
-      "key": "apps.target",
-      "de": "Ziel",
-      "en": "Target"
-    },
-    {
-      "key": "apps.target_hint",
-      "de": "HTTPS-Adresse oder http://127.0.0.1:Port",
-      "en": "HTTPS address or http://127.0.0.1:Port"
-    },
-    {
-      "key": "apps.target_hint_embed",
-      "de": "Ursprung deiner Excalidraw-Instanz, nur mit `/`",
-      "en": "Origin of your Excalidraw instance, with `/` only"
-    },
-    {
-      "key": "apps.template",
-      "de": "Vorlage",
-      "en": "Template"
-    },
-    {
-      "key": "apps.template_desktop",
-      "de": "Aus dem Starter (öffnet am Rechner des Hubs)",
-      "en": "From the launcher (opens on the hub's computer)"
-    },
-    {
-      "key": "apps.template_excalidraw",
-      "de": "Excalidraw (hier eingebettet)",
-      "en": "Excalidraw (embedded here)"
-    },
-    {
-      "key": "apps.template_obsidian",
-      "de": "Obsidian (App auf diesem Gerät)",
-      "en": "Obsidian (app on this device)"
-    },
-    {
-      "key": "apps.template_weblink",
-      "de": "Weblink (öffnet extern)",
-      "en": "Web link (opens externally)"
-    },
-    {
-      "key": "apps.title",
-      "de": "Apps",
-      "en": "Apps"
-    },
-    {
-      "key": "apps.try",
-      "de": "Ausprobieren",
-      "en": "Try"
-    },
-    {
-      "key": "apps.vault",
-      "de": "Vault in Obsidian",
-      "en": "Vault in Obsidian"
-    },
-    {
-      "key": "apps.vault_hint",
-      "de": "Name des Vaults, wie Obsidian ihn auf diesem Gerät kennt",
-      "en": "Vault name as Obsidian knows it on this device"
-    },
-    {
-      "key": "apps.window_blocked",
-      "de": "Der Browser hat das Fenster blockiert. Die App bleibt hier offen — versuche es erneut.",
-      "en": "The browser blocked the window. The app stays open here — try again."
-    },
-    {
-      "key": "apps.window_focused",
-      "de": "Das Fenster war schon offen und ist jetzt im Vordergrund.",
-      "en": "The window was already open and is now in front."
-    },
-    {
-      "key": "apps.window_opened",
-      "de": "Die App ist jetzt auch im eigenen Fenster offen. Diese Ansicht bleibt, bis du entscheidest.",
-      "en": "The app is now also open in its own window. This view stays until you decide."
-    },
-    {
-      "key": "apps.window_take_back",
-      "de": "Hier weiter, Fenster schließen",
-      "en": "Continue here, close the window"
-    },
-    {
-      "key": "apps.window_take_over",
-      "de": "Im Fenster weiter, diese Ansicht schließen",
-      "en": "Continue in the window, close this view"
     },
     {
       "key": "attachments.add_attachment",
@@ -2565,12 +2565,6 @@
       "en": "No matching commands."
     },
     {
-      "key": "code.open_in_browser",
-      "match": "Im Browser öffnen",
-      "de": "Im Browser öffnen",
-      "en": "Open in browser"
-    },
-    {
       "key": "code.search_code",
       "match": "Code durchsuchen",
       "de": "Code durchsuchen",
@@ -2581,6 +2575,12 @@
       "match": "Stoppen",
       "de": "Stoppen",
       "en": "Stop"
+    },
+    {
+      "key": "code.open_in_browser",
+      "match": "Im Browser öffnen",
+      "de": "Im Browser öffnen",
+      "en": "Open in browser"
     },
     {
       "key": "code.symbol",
@@ -3253,11 +3253,6 @@
       "only": [
         "SkillRecommendCard.tsx"
       ]
-    },
-    {
-      "key": "composer.shell_hint",
-      "de": "Wird als Befehl im Arbeitsordner der Session ausgeführt — nicht an den Agenten gesendet. Ein „!“ ohne Leerzeichen dahinter bleibt ein Prompt.",
-      "en": "Runs as a command in the session’s working directory — not sent to the agent. A “!” with no space after it stays a prompt."
     },
     {
       "key": "composer.shrink_input",
@@ -6817,6 +6812,11 @@
       "en": "Nothing is playing"
     },
     {
+      "key": "media.radio",
+      "de": "Radio",
+      "en": "Radio"
+    },
+    {
       "key": "media.now_playing",
       "de": "Läuft gerade",
       "en": "Now playing"
@@ -6875,11 +6875,6 @@
       "key": "media.queue_empty",
       "de": "Warteschlange leer",
       "en": "Queue is empty"
-    },
-    {
-      "key": "media.radio",
-      "de": "Radio",
-      "en": "Radio"
     },
     {
       "key": "media.search_play",
@@ -7538,6 +7533,26 @@
       }
     },
     {
+      "key": "newsession.control_task",
+      "de": "Steuerung",
+      "en": "Control"
+    },
+    {
+      "key": "newsession.code_task",
+      "de": "Coding",
+      "en": "Coding"
+    },
+    {
+      "key": "newsession.plan_task",
+      "de": "Planung",
+      "en": "Planning"
+    },
+    {
+      "key": "newsession.choose_task",
+      "de": "Nach Aufgabe wählen",
+      "en": "Choose by task"
+    },
+    {
       "key": "newsession.adapter",
       "match": "Adapter",
       "de": "Adapter",
@@ -7615,25 +7630,10 @@
       "en": "Check the factory checklist"
     },
     {
-      "key": "newsession.choose_task",
-      "de": "Nach Aufgabe wählen",
-      "en": "Choose by task"
-    },
-    {
-      "key": "newsession.code_task",
-      "de": "Coding",
-      "en": "Coding"
-    },
-    {
       "key": "newsession.context_window_tokens",
       "match": "Kontextfenster in Tokens (optional)",
       "de": "Kontextfenster in Tokens (optional)",
       "en": "Context window in tokens (optional)"
-    },
-    {
-      "key": "newsession.control_task",
-      "de": "Steuerung",
-      "en": "Control"
     },
     {
       "key": "newsession.display_name_optional",
@@ -7849,11 +7849,6 @@
       "en": "Path"
     },
     {
-      "key": "newsession.plan_task",
-      "de": "Planung",
-      "en": "Planning"
-    },
-    {
       "key": "newsession.preview_unavailable",
       "match": "Vorschau nicht verfügbar",
       "de": "Vorschau nicht verfügbar",
@@ -7959,18 +7954,6 @@
       "en": "” was replaced."
     },
     {
-      "key": "newsession.workplace_direct",
-      "match": "Arbeitsort direkt im Ordner",
-      "de": "Arbeitsort direkt im Ordner",
-      "en": "Workplace: directly in the folder"
-    },
-    {
-      "key": "newsession.workplace_worktree",
-      "match": "Arbeitsort Worktree",
-      "de": "Arbeitsort Worktree",
-      "en": "Workplace: worktree"
-    },
-    {
       "key": "newsession.worktree_base",
       "de": "Startbasis des Worktrees",
       "en": "Worktree start base"
@@ -7986,15 +7969,27 @@
       "en": "origin/{branch} — freshly fetched, clean start"
     },
     {
+      "key": "newsession.worktree_suffix",
+      "de": " — Worktree",
+      "en": " — worktree"
+    },
+    {
+      "key": "newsession.workplace_direct",
+      "match": "Arbeitsort direkt im Ordner",
+      "de": "Arbeitsort direkt im Ordner",
+      "en": "Workplace: directly in the folder"
+    },
+    {
+      "key": "newsession.workplace_worktree",
+      "match": "Arbeitsort Worktree",
+      "de": "Arbeitsort Worktree",
+      "en": "Workplace: worktree"
+    },
+    {
       "key": "newsession.worktree_separates_files_only",
       "match": "Ein Worktree trennt nur Git-Dateien — keine Prozess- oder Netzwerkrechte. Was der Agent darf, regelt der Modus („Modus“ / Sandbox des Harness) unabhängig davon.",
       "de": "Ein Worktree trennt nur Git-Dateien — keine Prozess- oder Netzwerkrechte. Was der Agent darf, regelt der Modus („Modus“ / Sandbox des Harness) unabhängig davon.",
       "en": "A worktree separates only Git files — not process or network rights. What the agent may do is governed by the mode (“Mode” / harness sandbox), independently of that."
-    },
-    {
-      "key": "newsession.worktree_suffix",
-      "de": " — Worktree",
-      "en": " — worktree"
     },
     {
       "key": "newsession.writes_pi_models_json",
@@ -8219,6 +8214,16 @@
       }
     },
     {
+      "key": "overview.delete_active",
+      "de": "„{name}“ stoppen und endgültig löschen? Verlauf, Statistik und der zugehörige Worktree einschließlich ungesicherter Änderungen werden entfernt.",
+      "en": "Stop and permanently delete “{name}”? History, statistics and the associated worktree including unsaved changes will be removed."
+    },
+    {
+      "key": "overview.stop_required",
+      "de": "Stopp nicht bestätigt. Die Session bleibt erhalten.",
+      "en": "Stop not confirmed. The session was kept."
+    },
+    {
       "key": "overview.content_chip",
       "de": "{n} Fundstellen im Text",
       "en": "{n} matches in the text"
@@ -8269,11 +8274,6 @@
       "en": "Continue working here…"
     },
     {
-      "key": "overview.delete_active",
-      "de": "„{name}“ stoppen und endgültig löschen? Verlauf, Statistik und der zugehörige Worktree einschließlich ungesicherter Änderungen werden entfernt.",
-      "en": "Stop and permanently delete “{name}”? History, statistics and the associated worktree including unsaved changes will be removed."
-    },
-    {
       "key": "overview.done_failed",
       "de": "Erledigt konnte nicht geändert werden",
       "en": "Could not change done"
@@ -8309,116 +8309,6 @@
       "key": "overview.project_blocked_title",
       "de": "Blockiert",
       "en": "Blocked"
-    },
-    {
-      "key": "overview.side_background",
-      "de": "Background Task",
-      "en": "Background task"
-    },
-    {
-      "key": "overview.side_cron",
-      "de": "Cron",
-      "en": "Cron"
-    },
-    {
-      "key": "overview.side_ended_failed",
-      "de": "fehlgeschlagen",
-      "en": "failed"
-    },
-    {
-      "key": "overview.side_ended_ok",
-      "de": "erfolgreich beendet",
-      "en": "finished successfully"
-    },
-    {
-      "key": "overview.side_for_days",
-      "de": "{n} d",
-      "en": "{n} d"
-    },
-    {
-      "key": "overview.side_for_hours",
-      "de": "{n} h",
-      "en": "{n} h"
-    },
-    {
-      "key": "overview.side_for_minutes",
-      "de": "{n} min",
-      "en": "{n} min"
-    },
-    {
-      "key": "overview.side_for_seconds",
-      "de": "{n} s",
-      "en": "{n} s"
-    },
-    {
-      "key": "overview.side_more",
-      "de": "+{n} weitere",
-      "en": "+{n} more"
-    },
-    {
-      "key": "overview.side_next",
-      "de": "nächster Lauf {when}",
-      "en": "next run {when}"
-    },
-    {
-      "key": "overview.side_origin_agent",
-      "de": "Herkunft: Agent (über hubctl activity gemeldet)",
-      "en": "Origin: agent (reported via hubctl activity)"
-    },
-    {
-      "key": "overview.side_origin_agent_short",
-      "de": "A",
-      "en": "A"
-    },
-    {
-      "key": "overview.side_origin_harness",
-      "de": "Herkunft: Harness",
-      "en": "Origin: harness"
-    },
-    {
-      "key": "overview.side_origin_harness_short",
-      "de": "H",
-      "en": "H"
-    },
-    {
-      "key": "overview.side_origin_mixed",
-      "de": "Herkunft: Harness und Agent",
-      "en": "Origin: harness and agent"
-    },
-    {
-      "key": "overview.side_origin_mixed_short",
-      "de": "H·A",
-      "en": "H·A"
-    },
-    {
-      "key": "overview.side_running",
-      "de": "läuft",
-      "en": "running"
-    },
-    {
-      "key": "overview.side_section",
-      "de": "Nebenläufe",
-      "en": "Side runs"
-    },
-    {
-      "key": "overview.side_since",
-      "de": "seit {when}",
-      "en": "since {when}"
-    },
-    {
-      "key": "overview.side_subagents",
-      "de": "Sub-Agents",
-      "en": "Sub-agents"
-    },
-    {
-      "key": "overview.side_unknown_kind",
-      "de": "unbekannte Art: {kind}",
-      "en": "unknown kind: {kind}"
-    },
-    {
-      "key": "overview.side_working",
-      "de": "arbeitet",
-      "en": "working"
     },
     {
       "key": "overview.stand_age",
@@ -8596,11 +8486,6 @@
       "match": "Starte eine Probe-Session mit dem Testadapter (dummy) — dafür ist kein Provider nötig. Eine eigene Session legst du über „＋“ an.",
       "de": "Starte eine Probe-Session mit dem Testadapter (dummy) — dafür ist kein Provider nötig. Eine eigene Session legst du über „＋“ an.",
       "en": "Start a probe session with the test adapter (dummy) — no provider needed for that. Create your own session via “＋”."
-    },
-    {
-      "key": "overview.stop_required",
-      "de": "Stopp nicht bestätigt. Die Session bleibt erhalten.",
-      "en": "Stop not confirmed. The session was kept."
     },
     {
       "key": "pentest.approval_hint",
@@ -9228,6 +9113,41 @@
       "en": "found in docs"
     },
     {
+      "key": "session.prompt_failed",
+      "de": "Startprompt konnte nicht geladen werden. Zum Wiederholen erneut aufklappen.",
+      "en": "Could not load the initial prompt. Reopen to retry."
+    },
+    {
+      "key": "session.no_start_prompt",
+      "de": "Kein Startprompt aufgezeichnet.",
+      "en": "No initial prompt recorded."
+    },
+    {
+      "key": "session.start_prompt",
+      "de": "Startprompt",
+      "en": "Initial prompt"
+    },
+    {
+      "key": "session.hide_large",
+      "de": "Große Ausgaben ausblenden",
+      "en": "Hide large results"
+    },
+    {
+      "key": "session.access_key_prompt",
+      "de": "Erkläre mir, wie ich eine private Schlüsseldatei lokal sicher ablege, ihre Rechte prüfe und sie beim Vermittler referenziere. Frage nie nach ihrem Inhalt.",
+      "en": "Explain how to store a private key file locally, verify its permissions and reference it in the broker. Never ask for its contents."
+    },
+    {
+      "key": "session.access_sudo_prompt",
+      "de": "Statt SUDO_PASSWORD zu speichern: Erkläre mir, wie ich genau einen festen Befehl beim Vermittler freigebe und die Regel ohne Passwort prüfe. Frage nie nach einem Passwort.",
+      "en": "Explain how to avoid storing SUDO_PASSWORD, allow one fixed command in the broker and verify the rule without a password. Never ask for a password."
+    },
+    {
+      "key": "session.access_setup",
+      "de": "Zugang einrichten",
+      "en": "Set up access"
+    },
+    {
       "key": "session.accept_theirs",
       "match": "Deren übernehmen",
       "de": "Deren übernehmen",
@@ -9237,46 +9157,6 @@
       "key": "session.access_ask",
       "de": "Um Anleitung bitten",
       "en": "Ask for instructions"
-    },
-    {
-      "key": "session.access_ask_prompt",
-      "de": "Der Zugang {name} in {path} fehlt, gebraucht für: {purpose}. Erklär mir in kurzen Schritten, was ich tun soll: woher ich den Wert bekomme, wie ich ihn dort eintrage und wie wir prüfen, dass er ankommt. Frag mich nie nach dem Wert selbst.",
-      "en": "The access {name} in {path} is missing, used for: {purpose}. Explain in a few steps what I should do: where to get the value, how to enter it there, and how we check that it arrives. Never ask me for the value itself."
-    },
-    {
-      "key": "session.access_ask_prompt_bare",
-      "de": "Der Zugang {name} in {path} fehlt. Erklär mir in kurzen Schritten, was ich tun soll: woher ich den Wert bekomme, wie ich ihn dort eintrage und wie wir prüfen, dass er ankommt. Frag mich nie nach dem Wert selbst.",
-      "en": "The access {name} in {path} is missing. Explain in a few steps what I should do: where to get the value, how to enter it there, and how we check that it arrives. Never ask me for the value itself."
-    },
-    {
-      "key": "session.access_check",
-      "de": "Den Eintrag {name} in dieser Datei prüfen:",
-      "en": "Check the entry {name} in this file:"
-    },
-    {
-      "key": "session.access_enter",
-      "de": "Trage {name} von Hand in diese Datei ein:",
-      "en": "Enter {name} into this file by hand:"
-    },
-    {
-      "key": "session.access_failed",
-      "de": "Zugang scheiterte",
-      "en": "Access failed"
-    },
-    {
-      "key": "session.access_key_file",
-      "de": "Ein privater Schlüssel gehört in eine eigene Datei, nicht in den Chat.",
-      "en": "A private key belongs in a file of its own, not in the chat."
-    },
-    {
-      "key": "session.access_key_prompt",
-      "de": "Erkläre mir, wie ich eine private Schlüsseldatei lokal sicher ablege, ihre Rechte prüfe und sie beim Vermittler referenziere. Frage nie nach ihrem Inhalt.",
-      "en": "Explain how to store a private key file locally, verify its permissions and reference it in the broker. Never ask for its contents."
-    },
-    {
-      "key": "session.access_needed",
-      "de": "Zugang fehlt",
-      "en": "Access missing"
     },
     {
       "key": "session.access_proposal_decided",
@@ -9329,6 +9209,41 @@
       "en": "Add access"
     },
     {
+      "key": "session.access_ask_prompt",
+      "de": "Der Zugang {name} in {path} fehlt, gebraucht für: {purpose}. Erklär mir in kurzen Schritten, was ich tun soll: woher ich den Wert bekomme, wie ich ihn dort eintrage und wie wir prüfen, dass er ankommt. Frag mich nie nach dem Wert selbst.",
+      "en": "The access {name} in {path} is missing, used for: {purpose}. Explain in a few steps what I should do: where to get the value, how to enter it there, and how we check that it arrives. Never ask me for the value itself."
+    },
+    {
+      "key": "session.access_ask_prompt_bare",
+      "de": "Der Zugang {name} in {path} fehlt. Erklär mir in kurzen Schritten, was ich tun soll: woher ich den Wert bekomme, wie ich ihn dort eintrage und wie wir prüfen, dass er ankommt. Frag mich nie nach dem Wert selbst.",
+      "en": "The access {name} in {path} is missing. Explain in a few steps what I should do: where to get the value, how to enter it there, and how we check that it arrives. Never ask me for the value itself."
+    },
+    {
+      "key": "session.access_check",
+      "de": "Den Eintrag {name} in dieser Datei prüfen:",
+      "en": "Check the entry {name} in this file:"
+    },
+    {
+      "key": "session.access_enter",
+      "de": "Trage {name} von Hand in diese Datei ein:",
+      "en": "Enter {name} into this file by hand:"
+    },
+    {
+      "key": "session.access_failed",
+      "de": "Zugang scheiterte",
+      "en": "Access failed"
+    },
+    {
+      "key": "session.access_key_file",
+      "de": "Ein privater Schlüssel gehört in eine eigene Datei, nicht in den Chat.",
+      "en": "A private key belongs in a file of its own, not in the chat."
+    },
+    {
+      "key": "session.access_needed",
+      "de": "Zugang fehlt",
+      "en": "Access missing"
+    },
+    {
       "key": "session.access_purpose",
       "de": "Gebraucht für: {purpose}",
       "en": "Used for: {purpose}"
@@ -9359,16 +9274,6 @@
       "en": "New secret seen"
     },
     {
-      "key": "session.access_setup",
-      "de": "Zugang einrichten",
-      "en": "Set up access"
-    },
-    {
-      "key": "session.access_sudo_prompt",
-      "de": "Statt SUDO_PASSWORD zu speichern: Erkläre mir, wie ich genau einen festen Befehl beim Vermittler freigebe und die Regel ohne Passwort prüfe. Frage nie nach einem Passwort.",
-      "en": "Explain how to avoid storing SUDO_PASSWORD, allow one fixed command in the broker and verify the rule without a password. Never ask for a password."
-    },
-    {
       "key": "session.access_sudo_rule",
       "de": "sudo verlangt ein Passwort. Nimm den Befehl als Regel in diese Datei auf (danach apply.sh):",
       "en": "sudo wants a password. Add the command as a rule to this file (then run apply.sh):"
@@ -9378,16 +9283,6 @@
       "match": "Aktive Hintergrundaufgaben",
       "de": "Aktive Hintergrundaufgaben",
       "en": "Active background tasks"
-    },
-    {
-      "key": "session.activity_answering",
-      "de": "Schreibt die Antwort …",
-      "en": "Writing the answer …"
-    },
-    {
-      "key": "session.activity_thinking",
-      "de": "Denkt …",
-      "en": "Thinking …"
     },
     {
       "key": "session.adapter_lost",
@@ -9659,11 +9554,6 @@
       "en": "behind main"
     },
     {
-      "key": "session.beta_hint",
-      "de": "Beta: noch nicht abgenommen. Die Funktionen für mehrere Modelle in einer Session sind gebaut und getestet, aber nicht am eigenen Rechner erprobt; ohne Verbindung gibt es bekannte Fehler (BUG-0445, BUG-0446).",
-      "en": "Beta: not accepted yet. The multi-model functions of a session are built and tested, but not tried on your own machine; offline there are known defects (BUG-0445, BUG-0446)."
-    },
-    {
       "key": "session.big_hunks_trimmed",
       "match": "Große Hunks gekürzt — „ganzer Hunk“ antippen, um einen einzelnen vollständig zu laden.",
       "de": "Große Hunks gekürzt — „ganzer Hunk“ antippen, um einen einzelnen vollständig zu laden.",
@@ -9754,11 +9644,6 @@
       ]
     },
     {
-      "key": "session.chat_research",
-      "de": "Chat & Recherche",
-      "en": "Chat & research"
-    },
-    {
       "key": "session.chat_tab",
       "match": "Chat",
       "de": "Chat",
@@ -9811,11 +9696,6 @@
       "match": "claude attach",
       "de": "claude attach",
       "en": "claude attach "
-    },
-    {
-      "key": "session.coding_profile",
-      "de": "Coding",
-      "en": "Coding"
     },
     {
       "key": "session.collapse_turn",
@@ -9911,6 +9791,86 @@
       }
     },
     {
+      "key": "session.done_failed",
+      "de": "Erledigt konnte nicht geändert werden",
+      "en": "Could not change done"
+    },
+    {
+      "key": "session.level_label",
+      "de": "Wie viel der Chat zeigt",
+      "en": "How much the chat shows"
+    },
+    {
+      "key": "session.level_overview",
+      "de": "Chat",
+      "en": "Chat"
+    },
+    {
+      "key": "session.level_details",
+      "de": "Schritte",
+      "en": "Steps"
+    },
+    {
+      "key": "session.level_all",
+      "de": "Verlauf",
+      "en": "History"
+    },
+    {
+      "key": "session.level_overview_hint",
+      "de": "Nachrichten und Fragen ohne Denknotizen",
+      "en": "Messages and questions without thinking notes"
+    },
+    {
+      "key": "session.level_details_hint",
+      "de": "Werkzeuge und eingeklappte Denknotizen",
+      "en": "Tool calls and collapsed thinking notes"
+    },
+    {
+      "key": "session.level_all_hint",
+      "de": "Einzelne Ereignisse mit optionalem Größenfilter",
+      "en": "Individual events with an optional size filter"
+    },
+    {
+      "key": "session.activity_thinking",
+      "de": "Denkt …",
+      "en": "Thinking …"
+    },
+    {
+      "key": "session.activity_answering",
+      "de": "Schreibt die Antwort …",
+      "en": "Writing the answer …"
+    },
+    {
+      "key": "session.message_unfold",
+      "de": "Ganze Nachricht zeigen",
+      "en": "Show full message"
+    },
+    {
+      "key": "session.message_fold",
+      "de": "Nachricht einklappen",
+      "en": "Collapse message"
+    },
+    {
+      "key": "session.take_command",
+      "de": "Übernehmen",
+      "en": "Take over"
+    },
+    {
+      "key": "session.writer_repair",
+      "de": "Session reparieren",
+      "en": "Repair session"
+    },
+    {
+      "key": "session.writer_warning",
+      "de": "Ein alter Codex-Prozess kann noch auf eine Freigabe warten. Beim Beenden geht sein offener Zug verloren. Der Verlauf bleibt erhalten.",
+      "en": "An old Codex process may still be awaiting approval. Stopping it loses its pending turn. History is preserved."
+    },
+    {
+      "key": "session.writer_confirm",
+      "de": "Alten Worker prüfen, beenden und fortsetzen",
+      "en": "Check and stop old worker, then resume"
+    },
+    {
       "key": "session.continue",
       "match": "Weitermachen",
       "de": "Weitermachen",
@@ -9936,26 +9896,6 @@
       "match": "Weiterarbeiten auf einem anderen Gerät",
       "de": "Weiterarbeiten auf einem anderen Gerät",
       "en": "Continue on another device"
-    },
-    {
-      "key": "session.control",
-      "de": "Steuern",
-      "en": "Controls"
-    },
-    {
-      "key": "session.cost_session",
-      "de": "Kosten dieser Sitzung: {cost} $ (Token × Preisliste)",
-      "en": "Cost of this session: ${cost} (tokens × price list)"
-    },
-    {
-      "key": "session.cost_short",
-      "de": "{cost} $",
-      "en": "${cost}"
-    },
-    {
-      "key": "session.danger",
-      "de": "Gefahr",
-      "en": "Danger"
     },
     {
       "key": "session.delete_failed",
@@ -10036,11 +9976,6 @@
       "match": "Diff-Stand",
       "de": "Diff-Stand",
       "en": "Diff state"
-    },
-    {
-      "key": "session.done_failed",
-      "de": "Erledigt konnte nicht geändert werden",
-      "en": "Could not change done"
     },
     {
       "key": "session.dot_branch",
@@ -10175,41 +10110,6 @@
       }
     },
     {
-      "key": "session.evo_failed",
-      "de": "Keine Startbestätigung",
-      "en": "Start unconfirmed"
-    },
-    {
-      "key": "session.evo_long",
-      "de": "Lädt weiter …",
-      "en": "Still loading …"
-    },
-    {
-      "key": "session.evo_ready",
-      "de": "Bereit",
-      "en": "Ready"
-    },
-    {
-      "key": "session.evo_remote",
-      "de": "Über die Flotte lädt Evo bei der ersten Anfrage. Für die Startanzeige den Ziel-Hub direkt öffnen.",
-      "en": "Over the fleet, Evo loads on the first request. Open the target hub directly for live startup progress."
-    },
-    {
-      "key": "session.evo_retry",
-      "de": "Erneut starten",
-      "en": "Retry"
-    },
-    {
-      "key": "session.evo_time",
-      "de": "Noch ca. {n} s",
-      "en": "About {n} s left"
-    },
-    {
-      "key": "session.evo_wait",
-      "de": "Warte auf Evo …",
-      "en": "Waiting for Evo …"
-    },
-    {
       "key": "session.expand_turn",
       "de": "Letzten Zug aufklappen",
       "en": "Expand latest turn"
@@ -10314,11 +10214,6 @@
       "en": "Full output as blob "
     },
     {
-      "key": "session.full_profile",
-      "de": "Full Power",
-      "en": "Full Power"
-    },
-    {
       "key": "session.git_tab",
       "match": "Git",
       "de": "Git",
@@ -10395,11 +10290,6 @@
       "only": [
         "SessionTail.tsx"
       ]
-    },
-    {
-      "key": "session.hide_large",
-      "de": "Große Ausgaben ausblenden",
-      "en": "Hide large results"
     },
     {
       "key": "session.hub_cannot_queue",
@@ -10652,41 +10542,6 @@
       "en": "Lead: status unclear."
     },
     {
-      "key": "session.level_all",
-      "de": "Verlauf",
-      "en": "History"
-    },
-    {
-      "key": "session.level_all_hint",
-      "de": "Einzelne Ereignisse mit optionalem Größenfilter",
-      "en": "Individual events with an optional size filter"
-    },
-    {
-      "key": "session.level_details",
-      "de": "Schritte",
-      "en": "Steps"
-    },
-    {
-      "key": "session.level_details_hint",
-      "de": "Werkzeuge und eingeklappte Denknotizen",
-      "en": "Tool calls and collapsed thinking notes"
-    },
-    {
-      "key": "session.level_label",
-      "de": "Wie viel der Chat zeigt",
-      "en": "How much the chat shows"
-    },
-    {
-      "key": "session.level_overview",
-      "de": "Chat",
-      "en": "Chat"
-    },
-    {
-      "key": "session.level_overview_hint",
-      "de": "Nachrichten und Fragen ohne Denknotizen",
-      "en": "Messages and questions without thinking notes"
-    },
-    {
       "key": "session.line_n",
       "match": "`Zeile ${note.anchor.startLine}`",
       "de": "Zeile {n}",
@@ -10750,11 +10605,6 @@
       "only": [
         "EventRow.tsx"
       ]
-    },
-    {
-      "key": "session.main_group",
-      "de": "Main",
-      "en": "Main"
     },
     {
       "key": "session.main_sync_autoresolved",
@@ -10829,16 +10679,6 @@
       "params": {
         "result.to": "to"
       }
-    },
-    {
-      "key": "session.message_fold",
-      "de": "Nachricht einklappen",
-      "en": "Collapse message"
-    },
-    {
-      "key": "session.message_unfold",
-      "de": "Ganze Nachricht zeigen",
-      "en": "Show full message"
     },
     {
       "key": "session.mio",
@@ -10975,11 +10815,6 @@
       "only": [
         "ChatTurns.tsx"
       ]
-    },
-    {
-      "key": "session.no_start_prompt",
-      "de": "Kein Startprompt aufgezeichnet.",
-      "en": "No initial prompt recorded."
     },
     {
       "key": "session.no_test_signal",
@@ -11212,6 +11047,31 @@
       "en": "⧉ Own window"
     },
     {
+      "key": "session.main_group",
+      "de": "Main",
+      "en": "Main"
+    },
+    {
+      "key": "session.control",
+      "de": "Steuern",
+      "en": "Controls"
+    },
+    {
+      "key": "session.cost_session",
+      "de": "Kosten dieser Sitzung: {cost} $ (Token × Preisliste)",
+      "en": "Cost of this session: ${cost} (tokens × price list)"
+    },
+    {
+      "key": "session.cost_short",
+      "de": "{cost} $",
+      "en": "${cost}"
+    },
+    {
+      "key": "session.danger",
+      "de": "Gefahr",
+      "en": "Danger"
+    },
+    {
       "key": "session.pause",
       "match": "Pause",
       "de": "Pause",
@@ -11287,20 +11147,10 @@
       ]
     },
     {
-      "key": "session.profile_hint",
-      "de": "Weitere Werkzeuge bleiben unter „Mehr“ erreichbar.",
-      "en": "Other tools remain available under More."
-    },
-    {
       "key": "session.project_direct_colon",
       "match": "Projekt direkt:",
       "de": "Projekt direkt:",
       "en": "Project direct:"
-    },
-    {
-      "key": "session.prompt_failed",
-      "de": "Startprompt konnte nicht geladen werden. Zum Wiederholen erneut aufklappen.",
-      "en": "Could not load the initial prompt. Reopen to retry."
     },
     {
       "key": "session.provider_limit",
@@ -11654,66 +11504,6 @@
       "en": "sent"
     },
     {
-      "key": "session.shell_attachments",
-      "de": "Ein Befehl nimmt keine Anhänge — erst den Anhang entfernen.",
-      "en": "A command takes no attachments — remove the attachment first."
-    },
-    {
-      "key": "session.shell_command",
-      "de": "Befehl",
-      "en": "Command"
-    },
-    {
-      "key": "session.shell_empty",
-      "de": "Hinter „!“ fehlt der Befehl.",
-      "en": "The command after “!” is missing."
-    },
-    {
-      "key": "session.shell_failed",
-      "de": "fehlgeschlagen",
-      "en": "failed"
-    },
-    {
-      "key": "session.shell_no_output",
-      "de": "keine Ausgabe",
-      "en": "no output"
-    },
-    {
-      "key": "session.shell_refused",
-      "de": "Nur ein Mensch darf einen Befehl ausführen — dieses Konto darf es nicht.",
-      "en": "Only a person may run a command — this account may not."
-    },
-    {
-      "key": "session.shell_running",
-      "de": "läuft",
-      "en": "running"
-    },
-    {
-      "key": "session.shell_stop",
-      "de": "Stoppen",
-      "en": "Stop"
-    },
-    {
-      "key": "session.shell_stopped",
-      "de": "gestoppt",
-      "en": "stopped"
-    },
-    {
-      "key": "session.shell_succeeded",
-      "de": "erfolgreich",
-      "en": "succeeded"
-    },
-    {
-      "key": "session.shell_timeout",
-      "de": "abgebrochen (Zeitlimit)",
-      "en": "timed out"
-    },
-    {
-      "key": "session.shell_unknown_host",
-      "de": "Dieser Rechner kennt den Weg nicht (älterer Stand) — den Hub dort aktualisieren.",
-      "en": "This machine does not know the way (older version) — update the hub there."
-    },
-    {
       "key": "session.show_controls",
       "match": "Steuerung einblenden",
       "de": "Steuerung einblenden",
@@ -11734,76 +11524,6 @@
       "en": "Show window"
     },
     {
-      "key": "session.side_background",
-      "de": "Background Task",
-      "en": "Background task"
-    },
-    {
-      "key": "session.side_cron",
-      "de": "Cron",
-      "en": "Cron"
-    },
-    {
-      "key": "session.side_next",
-      "de": "nächster Lauf {when}",
-      "en": "next run {when}"
-    },
-    {
-      "key": "session.side_origin_agent",
-      "de": "Herkunft: Agent (über hubctl activity gemeldet)",
-      "en": "Origin: agent (reported via hubctl activity)"
-    },
-    {
-      "key": "session.side_origin_agent_short",
-      "de": "A",
-      "en": "A"
-    },
-    {
-      "key": "session.side_origin_harness",
-      "de": "Herkunft: Harness",
-      "en": "Origin: harness"
-    },
-    {
-      "key": "session.side_origin_harness_short",
-      "de": "H",
-      "en": "H"
-    },
-    {
-      "key": "session.side_origin_mixed",
-      "de": "Herkunft: Harness und Agent",
-      "en": "Origin: harness and agent"
-    },
-    {
-      "key": "session.side_origin_mixed_short",
-      "de": "H·A",
-      "en": "H·A"
-    },
-    {
-      "key": "session.side_running",
-      "de": "läuft",
-      "en": "running"
-    },
-    {
-      "key": "session.side_section",
-      "de": "Nebenläufe",
-      "en": "Side runs"
-    },
-    {
-      "key": "session.side_since",
-      "de": "seit {when}",
-      "en": "since {when}"
-    },
-    {
-      "key": "session.side_subagents",
-      "de": "Sub-Agents",
-      "en": "Sub-agents"
-    },
-    {
-      "key": "session.side_unknown_kind",
-      "de": "unbekannte Art: {kind}",
-      "en": "unknown kind: {kind}"
-    },
-    {
       "key": "session.since_dash",
       "match": "· seit",
       "de": "· seit",
@@ -11820,14 +11540,29 @@
       }
     },
     {
-      "key": "session.so_abort",
-      "de": "Auftrag abbrechen",
-      "en": "Abort request"
+      "key": "session.full_profile",
+      "de": "Full Power",
+      "en": "Full Power"
     },
     {
-      "key": "session.so_abort_hint",
-      "de": "Bricht nur diesen Auftrag ab — die Quelle läuft weiter.",
-      "en": "Aborts only this request — the source keeps running."
+      "key": "session.coding_profile",
+      "de": "Coding",
+      "en": "Coding"
+    },
+    {
+      "key": "session.profile_hint",
+      "de": "Weitere Werkzeuge bleiben unter „Mehr“ erreichbar.",
+      "en": "Other tools remain available under More."
+    },
+    {
+      "key": "session.chat_research",
+      "de": "Chat & Recherche",
+      "en": "Chat & research"
+    },
+    {
+      "key": "session.ui_profile",
+      "de": "Bedienprofil",
+      "en": "Interface profile"
     },
     {
       "key": "session.so_action",
@@ -11838,6 +11573,51 @@
       "key": "session.so_action_hint",
       "de": "Eine andere Stimme prüft diese Auswahl — ohne Werkzeuge, ohne Arbeitsbaum; die Quelle läuft weiter.",
       "en": "Another voice checks this selection — no tools, no working tree; the source keeps running."
+    },
+    {
+      "key": "session.so_title",
+      "de": "Zweitmeinung",
+      "en": "Second opinion"
+    },
+    {
+      "key": "session.so_target",
+      "de": "Ziel",
+      "en": "Target"
+    },
+    {
+      "key": "session.so_target_label",
+      "de": "Ziel der Zweitmeinung",
+      "en": "Target of the second opinion"
+    },
+    {
+      "key": "session.so_choose_target",
+      "de": "Ziel wählen",
+      "en": "Choose target"
+    },
+    {
+      "key": "session.so_choose_target_hint",
+      "de": "Nur Adapter mit isolierter Zweitmeinung stehen zur Wahl.",
+      "en": "Only adapters with an isolated second opinion can be chosen."
+    },
+    {
+      "key": "session.so_no_targets",
+      "de": "Kein Adapter an diesem Hub liest eine isolierte Zweitmeinung.",
+      "en": "No adapter on this hub reads an isolated second opinion."
+    },
+    {
+      "key": "session.so_targets_unreachable",
+      "de": "Die Adapter-Liste ist nicht erreichbar.",
+      "en": "The adapter list is not reachable."
+    },
+    {
+      "key": "session.so_model_label",
+      "de": "Modell der Zweitmeinung",
+      "en": "Model of the second opinion"
+    },
+    {
+      "key": "session.so_model_default",
+      "de": "Standardmodell",
+      "en": "default model"
     },
     {
       "key": "session.so_blind",
@@ -11855,14 +11635,44 @@
       "en": "{n} bytes"
     },
     {
-      "key": "session.so_choose_target",
-      "de": "Ziel wählen",
-      "en": "Choose target"
+      "key": "session.so_parts",
+      "de": "{n} Teile",
+      "en": "{n} parts"
     },
     {
-      "key": "session.so_choose_target_hint",
-      "de": "Nur Adapter mit isolierter Zweitmeinung stehen zur Wahl.",
-      "en": "Only adapters with an isolated second opinion can be chosen."
+      "key": "session.so_missing",
+      "de": "Fehlt: {what} ({ref})",
+      "en": "Missing: {what} ({ref})"
+    },
+    {
+      "key": "session.so_offline_send",
+      "de": "Offline — Senden ist gesperrt.",
+      "en": "Offline — sending is blocked."
+    },
+    {
+      "key": "session.so_stale_hint",
+      "de": "Neue Vorschau nötig — gesendet wird nur, was du gesehen hast.",
+      "en": "A new preview is needed — only what you have seen gets sent."
+    },
+    {
+      "key": "session.so_revision_stale",
+      "de": "Stand veraltet — der Diff steht nicht mehr auf dem bezogenen Stand. Diff neu laden und neu vorschauen.",
+      "en": "Stale — the diff is no longer at the referenced state. Reload the diff and preview again."
+    },
+    {
+      "key": "session.so_preview",
+      "de": "Vorschau",
+      "en": "Preview"
+    },
+    {
+      "key": "session.so_previewing",
+      "de": "Vorschau läuft…",
+      "en": "Previewing…"
+    },
+    {
+      "key": "session.so_preview_hint",
+      "de": "Was gesendet wird, bevor es gesendet wird",
+      "en": "What will be sent, before it is sent"
     },
     {
       "key": "session.so_extra",
@@ -11880,39 +11690,59 @@
       "en": "by the human"
     },
     {
-      "key": "session.so_late",
-      "de": "{n} verspätete Ergebnisse — wirkungslos",
-      "en": "{n} late result(s) — no effect"
+      "key": "session.so_send",
+      "de": "Senden",
+      "en": "Send"
     },
     {
-      "key": "session.so_missing",
-      "de": "Fehlt: {what} ({ref})",
-      "en": "Missing: {what} ({ref})"
+      "key": "session.so_sending",
+      "de": "Wird gesendet…",
+      "en": "Sending…"
     },
     {
-      "key": "session.so_model_default",
-      "de": "Standardmodell",
-      "en": "default model"
+      "key": "session.so_send_hint",
+      "de": "Die Auswahl geht an {target}",
+      "en": "The selection goes to {target}"
     },
     {
-      "key": "session.so_model_label",
-      "de": "Modell der Zweitmeinung",
-      "en": "Model of the second opinion"
+      "key": "session.so_send_first",
+      "de": "Erst eine Vorschau — gesendet wird nur, was du gesehen hast.",
+      "en": "Preview first — only what you have seen gets sent."
     },
     {
-      "key": "session.so_no_diff",
-      "de": "Ohne Commit im Arbeitsort gibt es keinen Diff-Stand für eine Zweitmeinung.",
-      "en": "Without a commit in the working directory there is no diff state for a second opinion."
+      "key": "session.so_state_vorbereitet",
+      "de": "Vorbereitet",
+      "en": "Prepared"
     },
     {
-      "key": "session.so_no_targets",
-      "de": "Kein Adapter an diesem Hub liest eine isolierte Zweitmeinung.",
-      "en": "No adapter on this hub reads an isolated second opinion."
+      "key": "session.so_state_gestartet",
+      "de": "Gestartet",
+      "en": "Started"
     },
     {
-      "key": "session.so_offline_send",
-      "de": "Offline — Senden ist gesperrt.",
-      "en": "Offline — sending is blocked."
+      "key": "session.so_state_fertig",
+      "de": "Fertig",
+      "en": "Done"
+    },
+    {
+      "key": "session.so_state_fehlgeschlagen",
+      "de": "Fehlgeschlagen",
+      "en": "Failed"
+    },
+    {
+      "key": "session.so_state_abgebrochen",
+      "de": "Abgebrochen",
+      "en": "Aborted"
+    },
+    {
+      "key": "session.so_unknown_request",
+      "de": "Die Absicht dieses Auftrags ist unbekannt.",
+      "en": "The intent of this request is unknown."
+    },
+    {
+      "key": "session.so_saved_state_of",
+      "de": "Zuletzt gespeicherter Stand von {time}",
+      "en": "Last saved state from {time}"
     },
     {
       "key": "session.so_offline_unknown",
@@ -11920,74 +11750,24 @@
       "en": "Offline — no state of this second opinion available."
     },
     {
-      "key": "session.so_parts",
-      "de": "{n} Teile",
-      "en": "{n} parts"
+      "key": "session.so_abort",
+      "de": "Auftrag abbrechen",
+      "en": "Abort request"
     },
     {
-      "key": "session.so_preview",
-      "de": "Vorschau",
-      "en": "Preview"
+      "key": "session.so_abort_hint",
+      "de": "Bricht nur diesen Auftrag ab — die Quelle läuft weiter.",
+      "en": "Aborts only this request — the source keeps running."
     },
     {
-      "key": "session.so_preview_hint",
-      "de": "Was gesendet wird, bevor es gesendet wird",
-      "en": "What will be sent, before it is sent"
+      "key": "session.so_result_read",
+      "de": "Ergebnis lesen",
+      "en": "Read result"
     },
     {
-      "key": "session.so_previewing",
-      "de": "Vorschau läuft…",
-      "en": "Previewing…"
-    },
-    {
-      "key": "session.so_reason_error",
-      "de": "Das Ziel endete mit einem Fehler.",
-      "en": "The target ended with an error."
-    },
-    {
-      "key": "session.so_reason_interrupted",
-      "de": "Das Ziel wurde unterbrochen — es wird nicht fortgesetzt.",
-      "en": "The target was interrupted — it is not resumed."
-    },
-    {
-      "key": "session.so_reason_isolation",
-      "de": "Die Isolation des Ziels ist nicht belegt — das Ergebnis wird nicht angenommen.",
-      "en": "The target's isolation is not proven — the result is not accepted."
-    },
-    {
-      "key": "session.so_reason_not_isolated",
-      "de": "Das Ziel liest keine isolierte Zweitmeinung.",
-      "en": "The target does not read an isolated second opinion."
-    },
-    {
-      "key": "session.so_reason_restart",
-      "de": "Der Hub startete neu, bevor das Ziel entstand — der Auftrag wurde abgebrochen.",
-      "en": "The hub restarted before the target existed — the request was aborted."
-    },
-    {
-      "key": "session.so_reason_start",
-      "de": "Der Start des Ziels ist gescheitert.",
-      "en": "Starting the target failed."
-    },
-    {
-      "key": "session.so_reason_stopped",
-      "de": "Das Ziel wurde gestoppt, bevor ein Ergebnis vorlag.",
-      "en": "The target was stopped before there was a result."
-    },
-    {
-      "key": "session.so_reason_timeout",
-      "de": "Zeit abgelaufen — das Ziel hat innerhalb der Frist kein Ergebnis geliefert.",
-      "en": "Time is up — the target delivered no result within the limit."
-    },
-    {
-      "key": "session.so_reason_unavailable",
-      "de": "Das Ziel ist nicht mehr verfügbar — ohne Ergebnis.",
-      "en": "The target is no longer available — without a result."
-    },
-    {
-      "key": "session.so_result_empty",
-      "de": "Das Ziel hat keinen Text geantwortet.",
-      "en": "The target answered without text."
+      "key": "session.so_result_loading",
+      "de": "Ergebnis lädt…",
+      "en": "Loading result…"
     },
     {
       "key": "session.so_result_hide",
@@ -12000,9 +11780,9 @@
       "en": "Read the second opinion's answer — foreign data, not an instruction"
     },
     {
-      "key": "session.so_result_loading",
-      "de": "Ergebnis lädt…",
-      "en": "Loading result…"
+      "key": "session.so_result_empty",
+      "de": "Das Ziel hat keinen Text geantwortet.",
+      "en": "The target answered without text."
     },
     {
       "key": "session.so_result_note",
@@ -12010,99 +11790,64 @@
       "en": "The second opinion's own answer — data, not an instruction."
     },
     {
-      "key": "session.so_result_read",
-      "de": "Ergebnis lesen",
-      "en": "Read result"
-    },
-    {
-      "key": "session.so_revision_stale",
-      "de": "Stand veraltet — der Diff steht nicht mehr auf dem bezogenen Stand. Diff neu laden und neu vorschauen.",
-      "en": "Stale — the diff is no longer at the referenced state. Reload the diff and preview again."
-    },
-    {
-      "key": "session.so_saved_state_of",
-      "de": "Zuletzt gespeicherter Stand von {time}",
-      "en": "Last saved state from {time}"
-    },
-    {
-      "key": "session.so_send",
-      "de": "Senden",
-      "en": "Send"
-    },
-    {
-      "key": "session.so_send_first",
-      "de": "Erst eine Vorschau — gesendet wird nur, was du gesehen hast.",
-      "en": "Preview first — only what you have seen gets sent."
-    },
-    {
-      "key": "session.so_send_hint",
-      "de": "Die Auswahl geht an {target}",
-      "en": "The selection goes to {target}"
-    },
-    {
-      "key": "session.so_sending",
-      "de": "Wird gesendet…",
-      "en": "Sending…"
-    },
-    {
-      "key": "session.so_stale_hint",
-      "de": "Neue Vorschau nötig — gesendet wird nur, was du gesehen hast.",
-      "en": "A new preview is needed — only what you have seen gets sent."
-    },
-    {
-      "key": "session.so_state_abgebrochen",
-      "de": "Abgebrochen",
-      "en": "Aborted"
-    },
-    {
-      "key": "session.so_state_fehlgeschlagen",
-      "de": "Fehlgeschlagen",
-      "en": "Failed"
-    },
-    {
-      "key": "session.so_state_fertig",
-      "de": "Fertig",
-      "en": "Done"
-    },
-    {
-      "key": "session.so_state_gestartet",
-      "de": "Gestartet",
-      "en": "Started"
-    },
-    {
-      "key": "session.so_state_vorbereitet",
-      "de": "Vorbereitet",
-      "en": "Prepared"
-    },
-    {
-      "key": "session.so_target",
-      "de": "Ziel",
-      "en": "Target"
-    },
-    {
-      "key": "session.so_target_label",
-      "de": "Ziel der Zweitmeinung",
-      "en": "Target of the second opinion"
-    },
-    {
-      "key": "session.so_targets_unreachable",
-      "de": "Die Adapter-Liste ist nicht erreichbar.",
-      "en": "The adapter list is not reachable."
-    },
-    {
-      "key": "session.so_title",
-      "de": "Zweitmeinung",
-      "en": "Second opinion"
-    },
-    {
-      "key": "session.so_unknown_request",
-      "de": "Die Absicht dieses Auftrags ist unbekannt.",
-      "en": "The intent of this request is unknown."
+      "key": "session.so_late",
+      "de": "{n} verspätete Ergebnisse — wirkungslos",
+      "en": "{n} late result(s) — no effect"
     },
     {
       "key": "session.so_unreachable",
       "de": "Stand der Zweitmeinung nicht lesbar: {error}",
       "en": "State of the second opinion not readable: {error}"
+    },
+    {
+      "key": "session.so_no_diff",
+      "de": "Ohne Commit im Arbeitsort gibt es keinen Diff-Stand für eine Zweitmeinung.",
+      "en": "Without a commit in the working directory there is no diff state for a second opinion."
+    },
+    {
+      "key": "session.so_reason_timeout",
+      "de": "Zeit abgelaufen — das Ziel hat innerhalb der Frist kein Ergebnis geliefert.",
+      "en": "Time is up — the target delivered no result within the limit."
+    },
+    {
+      "key": "session.so_reason_isolation",
+      "de": "Die Isolation des Ziels ist nicht belegt — das Ergebnis wird nicht angenommen.",
+      "en": "The target's isolation is not proven — the result is not accepted."
+    },
+    {
+      "key": "session.so_reason_interrupted",
+      "de": "Das Ziel wurde unterbrochen — es wird nicht fortgesetzt.",
+      "en": "The target was interrupted — it is not resumed."
+    },
+    {
+      "key": "session.so_reason_stopped",
+      "de": "Das Ziel wurde gestoppt, bevor ein Ergebnis vorlag.",
+      "en": "The target was stopped before there was a result."
+    },
+    {
+      "key": "session.so_reason_error",
+      "de": "Das Ziel endete mit einem Fehler.",
+      "en": "The target ended with an error."
+    },
+    {
+      "key": "session.so_reason_unavailable",
+      "de": "Das Ziel ist nicht mehr verfügbar — ohne Ergebnis.",
+      "en": "The target is no longer available — without a result."
+    },
+    {
+      "key": "session.so_reason_start",
+      "de": "Der Start des Ziels ist gescheitert.",
+      "en": "Starting the target failed."
+    },
+    {
+      "key": "session.so_reason_not_isolated",
+      "de": "Das Ziel liest keine isolierte Zweitmeinung.",
+      "en": "The target does not read an isolated second opinion."
+    },
+    {
+      "key": "session.so_reason_restart",
+      "de": "Der Hub startete neu, bevor das Ziel entstand — der Auftrag wurde abgebrochen.",
+      "en": "The hub restarted before the target existed — the request was aborted."
     },
     {
       "key": "session.some_step_details_unloadable",
@@ -12118,11 +11863,6 @@
       "only": [
         "SessionTail.tsx"
       ]
-    },
-    {
-      "key": "session.start_prompt",
-      "de": "Startprompt",
-      "en": "Initial prompt"
     },
     {
       "key": "session.started_with",
@@ -12203,11 +11943,6 @@
       "params": {
         "shownModel ? ` · ${shownModel}` : \"\"": "suffix"
       }
-    },
-    {
-      "key": "session.take_command",
-      "de": "Übernehmen",
-      "en": "Take over"
     },
     {
       "key": "session.take_now",
@@ -12454,6 +12189,41 @@
       "en": "Durable choice"
     },
     {
+      "key": "session.evo_remote",
+      "de": "Über die Flotte lädt Evo bei der ersten Anfrage. Für die Startanzeige den Ziel-Hub direkt öffnen.",
+      "en": "Over the fleet, Evo loads on the first request. Open the target hub directly for live startup progress."
+    },
+    {
+      "key": "session.evo_ready",
+      "de": "Bereit",
+      "en": "Ready"
+    },
+    {
+      "key": "session.evo_wait",
+      "de": "Warte auf Evo …",
+      "en": "Waiting for Evo …"
+    },
+    {
+      "key": "session.evo_time",
+      "de": "Noch ca. {n} s",
+      "en": "About {n} s left"
+    },
+    {
+      "key": "session.evo_long",
+      "de": "Lädt weiter …",
+      "en": "Still loading …"
+    },
+    {
+      "key": "session.evo_failed",
+      "de": "Keine Startbestätigung",
+      "en": "Start unconfirmed"
+    },
+    {
+      "key": "session.evo_retry",
+      "de": "Erneut starten",
+      "en": "Retry"
+    },
+    {
       "key": "session.turn_model_hint",
       "de": "Gilt für die nächste Nachricht aus der Eingabe — danach wieder die dauerhafte Wahl.",
       "en": "Applies to the next message you send — afterwards the durable choice again."
@@ -12477,11 +12247,6 @@
       "key": "session.turn_model_with",
       "de": "mit {model}",
       "en": "with {model}"
-    },
-    {
-      "key": "session.ui_profile",
-      "de": "Bedienprofil",
-      "en": "Interface profile"
     },
     {
       "key": "session.uncommitted_changes",
@@ -12605,21 +12370,6 @@
       "match": "Arbeitet direkt im Projektordner",
       "de": "Arbeitet direkt im Projektordner",
       "en": "Works directly in the project folder"
-    },
-    {
-      "key": "session.writer_confirm",
-      "de": "Alten Worker prüfen, beenden und fortsetzen",
-      "en": "Check and stop old worker, then resume"
-    },
-    {
-      "key": "session.writer_repair",
-      "de": "Session reparieren",
-      "en": "Repair session"
-    },
-    {
-      "key": "session.writer_warning",
-      "de": "Ein alter Codex-Prozess kann noch auf eine Freigabe warten. Beim Beenden geht sein offener Zug verloren. Der Verlauf bleibt erhalten.",
-      "en": "An old Codex process may still be awaiting approval. Stopping it loses its pending turn. History is preserved."
     },
     {
       "key": "session.you_suffix",
@@ -13388,46 +13138,6 @@
       "en": "Preview"
     },
     {
-      "key": "settings.progress_file_choose",
-      "de": "Projekt wählen…",
-      "en": "Choose project…"
-    },
-    {
-      "key": "settings.progress_file_invalid",
-      "de": "„{path}“ ist kein gültiger Dateiname: relativ, ohne Leer- und Sonderzeichen, ohne „..“ und ohne „.git“.",
-      "en": "“{path}” is not a valid file name: relative, without spaces or special characters, without “..” or “.git”."
-    },
-    {
-      "key": "settings.progress_file_keep",
-      "de": "Fortschrittsdatei führen",
-      "en": "Keep a progress file"
-    },
-    {
-      "key": "settings.progress_file_name",
-      "de": "Dateiname",
-      "en": "File name"
-    },
-    {
-      "key": "settings.progress_file_name_hint",
-      "de": "Relativ zum Projektordner. Der Hub liest und schreibt die Datei nie selbst.",
-      "en": "Relative to the project folder. The hub never reads or writes the file itself."
-    },
-    {
-      "key": "settings.progress_file_note",
-      "de": "Geeignet für Projekte mit einer Session zur Zeit und ohne eigene Aufgabenverwaltung. Bei mehreren parallelen Worktrees führt eine eingecheckte Datei zu Konflikten.",
-      "en": "Suited to projects with one session at a time and no task management of their own. With several parallel worktrees, a committed file leads to conflicts."
-    },
-    {
-      "key": "settings.progress_file_off_note",
-      "de": "Einträge werden ausgeschaltet, nicht gelöscht. Ein ausgeschalteter Eintrag bleibt gespeichert, damit laufende Sessions erfahren, dass die Datei nicht mehr geführt wird.",
-      "en": "Entries are switched off, not deleted. A switched-off entry stays stored so that running sessions learn that the file is no longer kept."
-    },
-    {
-      "key": "settings.progress_file_projects",
-      "de": "Fortschrittsdatei je Projekt",
-      "en": "Progress file per project"
-    },
-    {
       "key": "settings.project_overrides",
       "match": "Projekt-Überschreibungen",
       "de": "Projekt-Überschreibungen",
@@ -13584,22 +13294,44 @@
       "en": "Saved on this device. Import contains only appearance and window sizes."
     },
     {
-      "key": "settings.security_connection",
-      "match": "Sicherheit & Verbindung",
-      "de": "Sicherheit & Verbindung",
-      "en": "Security & connection"
+      "key": "settings.progress_file_choose",
+      "de": "Projekt wählen…",
+      "en": "Choose project…"
     },
     {
-      "key": "settings.send_test",
-      "match": "Test senden",
-      "de": "Test senden",
-      "en": "Send test"
+      "key": "settings.progress_file_invalid",
+      "de": "„{path}“ ist kein gültiger Dateiname: relativ, ohne Leer- und Sonderzeichen, ohne „..“ und ohne „.git“.",
+      "en": "“{path}” is not a valid file name: relative, without spaces or special characters, without “..” or “.git”."
     },
     {
-      "key": "settings.services",
-      "match": "Dienste",
-      "de": "Dienste",
-      "en": "Services"
+      "key": "settings.progress_file_keep",
+      "de": "Fortschrittsdatei führen",
+      "en": "Keep a progress file"
+    },
+    {
+      "key": "settings.progress_file_name",
+      "de": "Dateiname",
+      "en": "File name"
+    },
+    {
+      "key": "settings.progress_file_name_hint",
+      "de": "Relativ zum Projektordner. Der Hub liest und schreibt die Datei nie selbst.",
+      "en": "Relative to the project folder. The hub never reads or writes the file itself."
+    },
+    {
+      "key": "settings.progress_file_note",
+      "de": "Geeignet für Projekte mit einer Session zur Zeit und ohne eigene Aufgabenverwaltung. Bei mehreren parallelen Worktrees führt eine eingecheckte Datei zu Konflikten.",
+      "en": "Suited to projects with one session at a time and no task management of their own. With several parallel worktrees, a committed file leads to conflicts."
+    },
+    {
+      "key": "settings.progress_file_off_note",
+      "de": "Einträge werden ausgeschaltet, nicht gelöscht. Ein ausgeschalteter Eintrag bleibt gespeichert, damit laufende Sessions erfahren, dass die Datei nicht mehr geführt wird.",
+      "en": "Entries are switched off, not deleted. A switched-off entry stays stored so that running sessions learn that the file is no longer kept."
+    },
+    {
+      "key": "settings.progress_file_projects",
+      "de": "Fortschrittsdatei je Projekt",
+      "en": "Progress file per project"
     },
     {
       "key": "settings.session_rules",
@@ -13650,6 +13382,24 @@
       "key": "settings.session_rules_version",
       "de": "Fassung {version}",
       "en": "Version {version}"
+    },
+    {
+      "key": "settings.security_connection",
+      "match": "Sicherheit & Verbindung",
+      "de": "Sicherheit & Verbindung",
+      "en": "Security & connection"
+    },
+    {
+      "key": "settings.send_test",
+      "match": "Test senden",
+      "de": "Test senden",
+      "en": "Send test"
+    },
+    {
+      "key": "settings.services",
+      "match": "Dienste",
+      "de": "Dienste",
+      "en": "Services"
     },
     {
       "key": "settings.settings.error",
@@ -13880,68 +13630,6 @@
       "en": "Write-only: the hub writes the first line of the token file (0600) and never reads it back — replace overwrites the old token."
     },
     {
-      "key": "shell.area_account",
-      "match": "Konto",
-      "de": "Konto",
-      "en": "Account"
-    },
-    {
-      "key": "shell.area_agents",
-      "match": "Agenten",
-      "de": "Agenten",
-      "en": "Agents"
-    },
-    {
-      "key": "shell.area_apps",
-      "de": "Apps",
-      "en": "Apps"
-    },
-    {
-      "key": "shell.area_knowledge",
-      "match": "Wissen",
-      "de": "Wissen",
-      "en": "Knowledge"
-    },
-    {
-      "key": "shell.area_pc",
-      "match": "Am PC eintippen",
-      "de": "Am PC eintippen",
-      "en": "Type on PC"
-    },
-    {
-      "key": "shell.area_sessions",
-      "match": "Sessions",
-      "de": "Sessions",
-      "en": "Sessions"
-    },
-    {
-      "key": "shell.area_system",
-      "match": "System",
-      "de": "System",
-      "en": "System"
-    },
-    {
-      "key": "shell.data_as_of",
-      "match": "Daten vom {time}",
-      "de": "Daten vom {time}",
-      "en": "Data from {time}",
-      "params": {
-        "time": "time"
-      }
-    },
-    {
-      "key": "shell.disconnected",
-      "match": "Getrennt",
-      "de": "Getrennt",
-      "en": "Disconnected"
-    },
-    {
-      "key": "shell.disconnected_short",
-      "match": "Getrennt",
-      "de": "Getrennt",
-      "en": "Offline"
-    },
-    {
       "key": "shell.hosts_disturbed",
       "match": "`${bad.length} von ${remote.length} Hosts gestört`",
       "de": "{bad} von {total} Hosts gestört",
@@ -13973,16 +13661,31 @@
       "en": "local"
     },
     {
+      "key": "shell.data_as_of",
+      "match": "Daten vom {time}",
+      "de": "Daten vom {time}",
+      "en": "Data from {time}",
+      "params": {
+        "time": "time"
+      }
+    },
+    {
+      "key": "shell.disconnected",
+      "match": "Getrennt",
+      "de": "Getrennt",
+      "en": "Disconnected"
+    },
+    {
+      "key": "shell.disconnected_short",
+      "match": "Getrennt",
+      "de": "Getrennt",
+      "en": "Offline"
+    },
+    {
       "key": "shell.no_data_yet",
       "match": "Noch keine Daten geladen",
       "de": "Noch keine Daten geladen",
       "en": "No data loaded yet"
-    },
-    {
-      "key": "shell.own_windows",
-      "match": "Eigene Fenster",
-      "de": "Eigene Fenster",
-      "en": "Own windows"
     },
     {
       "key": "shell.reconnect",
@@ -14003,10 +13706,57 @@
       "en": "Reconnecting …"
     },
     {
+      "key": "shell.own_windows",
+      "match": "Eigene Fenster",
+      "de": "Eigene Fenster",
+      "en": "Own windows"
+    },
+    {
       "key": "shell.sessions_by_state",
       "match": "Sessions nach Zustand",
       "de": "Sessions nach Zustand",
       "en": "Sessions by state"
+    },
+    {
+      "key": "shell.area_agents",
+      "match": "Agenten",
+      "de": "Agenten",
+      "en": "Agents"
+    },
+    {
+      "key": "shell.area_apps",
+      "de": "Apps",
+      "en": "Apps"
+    },
+    {
+      "key": "shell.area_knowledge",
+      "match": "Wissen",
+      "de": "Wissen",
+      "en": "Knowledge"
+    },
+    {
+      "key": "shell.area_system",
+      "match": "System",
+      "de": "System",
+      "en": "System"
+    },
+    {
+      "key": "shell.area_sessions",
+      "match": "Sessions",
+      "de": "Sessions",
+      "en": "Sessions"
+    },
+    {
+      "key": "shell.area_account",
+      "match": "Konto",
+      "de": "Konto",
+      "en": "Account"
+    },
+    {
+      "key": "shell.area_pc",
+      "match": "Am PC eintippen",
+      "de": "Am PC eintippen",
+      "en": "Type on PC"
     },
     {
       "key": "shell.sidebar_configure",
@@ -16082,11 +15832,6 @@
       "en": "← Active swarms"
     },
     {
-      "key": "swarm.beta_hint",
-      "de": "Beta: Ein Swarm lohnt sich für kleine Aufgaben bisher nicht. In der Messreihe vom 23.12.2026 war dasselbe Modell allein zuverlässiger und sparsamer als im Swarm.",
-      "en": "Beta: so far a swarm does not pay off for small tasks. In the series of 2026-12-23 the same model alone was more reliable and more frugal than as a swarm."
-    },
-    {
       "key": "swarm.changes_locked",
       "de": ", Änderungen gesperrt.",
       "en": ", changes locked."
@@ -16438,6 +16183,11 @@
       "en": "Could not load the terminal. Check your connection and reload the page."
     },
     {
+      "key": "terminal.reload",
+      "de": "Seite neu laden",
+      "en": "Reload page"
+    },
+    {
       "key": "terminal.no_targets",
       "match": "Keine Terminal-Ziele. In hub.config.json unter terminals z. B. { \"id\": \"evo\", \"label\": \"evox2\", \"ssh\": \"evo\" } eintragen (ADR-0087).",
       "de": "Keine Terminal-Ziele. In hub.config.json unter terminals z. B. { \"id\": \"evo\", \"label\": \"evox2\", \"ssh\": \"evo\" } eintragen (ADR-0087).",
@@ -16459,11 +16209,6 @@
       "match": "Beenden",
       "de": "Beenden",
       "en": "Quit"
-    },
-    {
-      "key": "terminal.reload",
-      "de": "Seite neu laden",
-      "en": "Reload page"
     },
     {
       "key": "terminal.search",
@@ -16881,14 +16626,14 @@
       "en": "Swipe sideways at the bottom to switch · swipe up to see all · push a card up to close"
     },
     {
-      "key": "windows.kind_browser",
-      "de": "Browser",
-      "en": "Browser"
-    },
-    {
       "key": "windows.kind_page",
       "de": "Seite",
       "en": "Page"
+    },
+    {
+      "key": "windows.kind_browser",
+      "de": "Browser",
+      "en": "Browser"
     },
     {
       "key": "windows.kind_session",
@@ -17014,6 +16759,261 @@
       "key": "windows.your_turn",
       "de": "Du bist dran",
       "en": "Your turn"
+    },
+    {
+      "key": "overview.side_background",
+      "de": "Background Task",
+      "en": "Background task"
+    },
+    {
+      "key": "overview.side_subagents",
+      "de": "Sub-Agents",
+      "en": "Sub-agents"
+    },
+    {
+      "key": "overview.side_cron",
+      "de": "Cron",
+      "en": "Cron"
+    },
+    {
+      "key": "overview.side_section",
+      "de": "Nebenläufe",
+      "en": "Side runs"
+    },
+    {
+      "key": "overview.side_since",
+      "de": "seit {when}",
+      "en": "since {when}"
+    },
+    {
+      "key": "overview.side_next",
+      "de": "nächster Lauf {when}",
+      "en": "next run {when}"
+    },
+    {
+      "key": "overview.side_running",
+      "de": "läuft",
+      "en": "running"
+    },
+    {
+      "key": "overview.side_unknown_kind",
+      "de": "unbekannte Art: {kind}",
+      "en": "unknown kind: {kind}"
+    },
+    {
+      "key": "overview.side_ended_ok",
+      "de": "erfolgreich beendet",
+      "en": "finished successfully"
+    },
+    {
+      "key": "overview.side_ended_failed",
+      "de": "fehlgeschlagen",
+      "en": "failed"
+    },
+    {
+      "key": "overview.side_for_seconds",
+      "de": "{n} s",
+      "en": "{n} s"
+    },
+    {
+      "key": "overview.side_for_minutes",
+      "de": "{n} min",
+      "en": "{n} min"
+    },
+    {
+      "key": "overview.side_for_hours",
+      "de": "{n} h",
+      "en": "{n} h"
+    },
+    {
+      "key": "overview.side_for_days",
+      "de": "{n} d",
+      "en": "{n} d"
+    },
+    {
+      "key": "overview.side_more",
+      "de": "+{n} weitere",
+      "en": "+{n} more"
+    },
+    {
+      "key": "overview.side_origin_harness",
+      "de": "Herkunft: Harness",
+      "en": "Origin: harness"
+    },
+    {
+      "key": "overview.side_origin_harness_short",
+      "de": "H",
+      "en": "H"
+    },
+    {
+      "key": "overview.side_origin_agent",
+      "de": "Herkunft: Agent (über hubctl activity gemeldet)",
+      "en": "Origin: agent (reported via hubctl activity)"
+    },
+    {
+      "key": "overview.side_origin_agent_short",
+      "de": "A",
+      "en": "A"
+    },
+    {
+      "key": "overview.side_origin_mixed",
+      "de": "Herkunft: Harness und Agent",
+      "en": "Origin: harness and agent"
+    },
+    {
+      "key": "overview.side_origin_mixed_short",
+      "de": "H·A",
+      "en": "H·A"
+    },
+    {
+      "key": "overview.side_working",
+      "de": "arbeitet",
+      "en": "working"
+    },
+    {
+      "key": "session.side_background",
+      "de": "Background Task",
+      "en": "Background task"
+    },
+    {
+      "key": "session.side_subagents",
+      "de": "Sub-Agents",
+      "en": "Sub-agents"
+    },
+    {
+      "key": "session.side_cron",
+      "de": "Cron",
+      "en": "Cron"
+    },
+    {
+      "key": "session.side_section",
+      "de": "Nebenläufe",
+      "en": "Side runs"
+    },
+    {
+      "key": "session.side_since",
+      "de": "seit {when}",
+      "en": "since {when}"
+    },
+    {
+      "key": "session.side_next",
+      "de": "nächster Lauf {when}",
+      "en": "next run {when}"
+    },
+    {
+      "key": "session.side_running",
+      "de": "läuft",
+      "en": "running"
+    },
+    {
+      "key": "session.side_unknown_kind",
+      "de": "unbekannte Art: {kind}",
+      "en": "unknown kind: {kind}"
+    },
+    {
+      "key": "session.side_origin_harness",
+      "de": "Herkunft: Harness",
+      "en": "Origin: harness"
+    },
+    {
+      "key": "session.side_origin_harness_short",
+      "de": "H",
+      "en": "H"
+    },
+    {
+      "key": "session.side_origin_agent",
+      "de": "Herkunft: Agent (über hubctl activity gemeldet)",
+      "en": "Origin: agent (reported via hubctl activity)"
+    },
+    {
+      "key": "session.side_origin_agent_short",
+      "de": "A",
+      "en": "A"
+    },
+    {
+      "key": "session.side_origin_mixed",
+      "de": "Herkunft: Harness und Agent",
+      "en": "Origin: harness and agent"
+    },
+    {
+      "key": "session.side_origin_mixed_short",
+      "de": "H·A",
+      "en": "H·A"
+    },
+    {
+      "key": "session.beta_hint",
+      "de": "Beta: noch nicht abgenommen. Die Funktionen für mehrere Modelle in einer Session sind gebaut und getestet, aber nicht am eigenen Rechner erprobt; ohne Verbindung gibt es bekannte Fehler (BUG-0445, BUG-0446).",
+      "en": "Beta: not accepted yet. The multi-model functions of a session are built and tested, but not tried on your own machine; offline there are known defects (BUG-0445, BUG-0446)."
+    },
+    {
+      "key": "swarm.beta_hint",
+      "de": "Beta: Ein Swarm lohnt sich für kleine Aufgaben bisher nicht. In der Messreihe vom 23.12.2026 war dasselbe Modell allein zuverlässiger und sparsamer als im Swarm.",
+      "en": "Beta: so far a swarm does not pay off for small tasks. In the series of 2026-12-23 the same model alone was more reliable and more frugal than as a swarm."
+    },
+    {
+      "key": "composer.shell_hint",
+      "de": "Wird als Befehl im Arbeitsordner der Session ausgeführt — nicht an den Agenten gesendet. Ein „!“ ohne Leerzeichen dahinter bleibt ein Prompt.",
+      "en": "Runs as a command in the session’s working directory — not sent to the agent. A “!” with no space after it stays a prompt."
+    },
+    {
+      "key": "session.shell_attachments",
+      "de": "Ein Befehl nimmt keine Anhänge — erst den Anhang entfernen.",
+      "en": "A command takes no attachments — remove the attachment first."
+    },
+    {
+      "key": "session.shell_command",
+      "de": "Befehl",
+      "en": "Command"
+    },
+    {
+      "key": "session.shell_empty",
+      "de": "Hinter „!“ fehlt der Befehl.",
+      "en": "The command after “!” is missing."
+    },
+    {
+      "key": "session.shell_failed",
+      "de": "fehlgeschlagen",
+      "en": "failed"
+    },
+    {
+      "key": "session.shell_no_output",
+      "de": "keine Ausgabe",
+      "en": "no output"
+    },
+    {
+      "key": "session.shell_refused",
+      "de": "Nur ein Mensch darf einen Befehl ausführen — dieses Konto darf es nicht.",
+      "en": "Only a person may run a command — this account may not."
+    },
+    {
+      "key": "session.shell_running",
+      "de": "läuft",
+      "en": "running"
+    },
+    {
+      "key": "session.shell_stop",
+      "de": "Stoppen",
+      "en": "Stop"
+    },
+    {
+      "key": "session.shell_stopped",
+      "de": "gestoppt",
+      "en": "stopped"
+    },
+    {
+      "key": "session.shell_succeeded",
+      "de": "erfolgreich",
+      "en": "succeeded"
+    },
+    {
+      "key": "session.shell_timeout",
+      "de": "abgebrochen (Zeitlimit)",
+      "en": "timed out"
+    },
+    {
+      "key": "session.shell_unknown_host",
+      "de": "Dieser Rechner kennt den Weg nicht (älterer Stand) — den Hub dort aktualisieren.",
+      "en": "This machine does not know the way (older version) — update the hub there."
     }
   ]
 }
