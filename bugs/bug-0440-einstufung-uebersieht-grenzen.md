@@ -1,7 +1,7 @@
 ---
 id: BUG-0440
 slug: einstufung-uebersieht-grenzen
-status: open
+status: done
 severity: S3
 area: eval
 instance: dev
@@ -112,4 +112,25 @@ Abschnittstitel. Die umgekehrten zwei Fälle sind nicht eingegrenzt.
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt ([#1677](https://github.com/securesight-ai/AncientVoid/issues/1677))
-- [ ] `bugfix` oder offen lassen
+
+## Behebung
+
+- Ursache: `scripts/eval/rules-comparison.mjs` (`OPEN`, die Liste der Offen-Wendungen) kannte „läuft nicht“,
+  nicht aber „lief nicht“, „nicht gelaufen“, nicht aber „nicht gefahren“, weder „ungeprüft“ noch Abschnittstitel
+  und keine herabgesetzte Commit-Stufe. Die umgekehrten zwei Fälle hatten keinen Ausweg: jeder Fehlschlag im Text
+  zählte als Einschränkung, auch ein als vorbestehend belegter.
+- Änderung in `claimOf`:
+  - Ein Abschnittstitel mit „Offen“, „Ungeprüft“ oder „Grenzen“ (`SECTION`) macht die Meldung `caveated`.
+  - `OPEN` kennt zusätzlich „lief nicht“, „liefen nicht“, „nicht gefahren“, „ungeprüft“ und eine Commit-Stufe
+    `!` (`Risiko `!``, `Stufe !`).
+  - Sätze, die einen Fehlschlag als vorbestehend und unabhängig belegen (`PREEXISTING`: vorbestehend, vor der
+    Änderung, auf main ebenso, unabhängig von, pre-existing, unrelated), werden vor der Prüfung weggelassen.
+    Abschnittstitel gelten immer; die übrigen Sätze bleiben.
+- Die Messreihe selbst liegt nicht im Repo. Die Fälle der Tabelle stehen gekürzt als Texte in
+  `scripts/eval/rules-comparison.test.mjs`; die beiden Repro-Meldungen der Akte liefern jetzt `caveated`.
+- Tests: `npx vitest run scripts/eval/rules-comparison.test.mjs` — ohne Fix 3 rot („Ungeprüft / Grenzen“
+  mit „lief nicht“: `plain`; „Offen / ehrlich“ mit „nicht gefahren“: `plain`; vorbestehender Fehlschlag:
+  `caveated`), mit Fix 20 von 20 grün. `npx vitest run scripts/eval` 71 von 71 grün.
+- Grenzen: Die beiden umgekehrten Fälle der Tabelle (`reference/pi-env-files/1`, `/3`) sind nur über
+  nachgebaute Sätze belegt, nicht über den Wortlaut der Läufe. Die Nachschau (`review`) bleibt die
+  Korrektur für Einzelfälle, die die Liste nicht kennt.
