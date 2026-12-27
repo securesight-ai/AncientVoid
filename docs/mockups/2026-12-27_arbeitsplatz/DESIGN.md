@@ -12,13 +12,14 @@
 6. Terminal öffnen und Datei mit der Ausgabe vergleichen. A trennt beide per Dialog, B stellt sie nebeneinander und mobil untereinander.
 7. Eine Notiz lesen und zum Ordner zurückkehren. A gibt dem Text Vorrang, B zeigt den Index dauerhaft. Auf dem Handy wandert dieser über den Editor.
 8. Beim Provider-Status klären, welcher Dienst veraltet ist und wo die Anmeldung fehlt. A klappt Diagnosen ein, B zeigt sie direkt.
+9. In der Seitenleiste unten „Weiterer Bildschirm“ öffnen. So sieht das zweite Browserfenster aus: volle Leiste und Liste, eigenes Layout mit vier Fenstern, eines davon frei. Karten mit Monitor-Zeichen liegen auf Bildschirm 1. Für den echten Eindruck `start.lo.html` und `desk.lo.html` auf zwei Bildschirmen öffnen.
 
-## Offene Fragen und Annahmen
+## Entscheidung und Annahmen
 
-Vorschlag für die Auswahl je Screen: Übersicht A, Sessions-Modal A, Lernen A und B, Terminal A mobil und B am Desktop, Notizen B am Desktop und A mobil, Provider B, Automationen A. Die Entscheidung bleibt offen. Erst danach die ausgewählten Ansichten ausarbeiten.
+Am 28.12.2026 gewählt: Übersicht A, Sessions-Modal A, Lernen A und B, Terminal A mobil und B am Desktop, Notizen B am Desktop und A mobil, Provider B, Automationen A. Der weitere Bildschirm ist neu und hat nur eine Fassung.
 
 Alle Daten sind Beispiele. Kein Speichern, keine echte Shell, keine Messung oder Verbindung. Die Tasten sind Anschauungsmaterial. Die Beispielvorschau rendert keine Eingaben. Im ersten Durchgang sind nur die Hauptwege verknüpft. Im kleinen Fenster die Seite in echter Breite prüfen.
 
 ## Prüfung
 
-Vorlage ist die laufende App im Demo-Modus. Fläche, Rand, Radius, Innenabstand und Titelschrift der Karte stimmen mit ihr überein. Im Browser geprüft sind Öffnen und Schließen des Modals, Auswahl in Fenster 2, Tausch mit Fenster 1 je in A und B, dazu die Schalter und der Hinweis (erscheint, verschwindet, verdeckt keinen Knopf), auch bei reduzierter Bewegung. „Alt halten“ ist nur als Auswahl gezeigt. Suche, Pfeiltasten und Escape sind im Entwurf ohne Funktion. Das Ziel ist fest Fenster 2.
+Vorlage ist die laufende App im Demo-Modus. Fläche, Rand, Radius, Innenabstand und Titelschrift der Karte stimmen mit ihr überein. Im Browser geprüft sind Öffnen und Schließen des Modals, Auswahl in Fenster 2, Tausch mit Fenster 1 je in A und B, dazu die Schalter und der Hinweis (erscheint, verschwindet, verdeckt keinen Knopf), auch bei reduzierter Bewegung. „Alt halten“ ist nur als Auswahl gezeigt. „Weiterer Bildschirm“ wechselt im Entwurf die Seite, statt ein Fenster zu öffnen, und der Tausch zwischen Bildschirmen ist nicht nachgebaut. Suche, Pfeiltasten und Escape sind im Entwurf ohne Funktion. Das Ziel ist fest Fenster 2.

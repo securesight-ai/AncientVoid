@@ -54,5 +54,15 @@ superseded_by:
   - **Hypothesis:** Eine gemeinsame, sehr schwache Ebene verbindet die Ansichten, ohne das Lesen zu stören.
   - **Expected (before the test):** unknown, first measurement
   - **Result:** Floor 0, Reflex 0, 18 Finish-Hinweise. Erster Stand verdeckte kurz „Ablehnen“ und „Senden“, nach dem Verschieben in 14 von 14 Klickproben kein Knopf verdeckt. Der Hinweis verschwindet jedes Mal. Beide Schalter entfernen nur ihre Ebene.
-  - **Decision:** open, Auswahl durch den Nutzer steht aus
+  - **Decision:** adopted, vom Nutzer am 28.12.2026 bestätigt. Würfel kleiner und Hintergrund schwächer
+  - **Evidence:** docs/mockups/2026-12-27_arbeitsplatz/verify/report.json
+
+- V5 2026-12-28
+  - **Context:** Mockup P128, Rückmeldung des Nutzers zu V4
+  - **Change:** Würfel von 86 auf 66 % der Fensterhöhe und von 13 auf 9 % Deckkraft, Verlauf um ein Drittel schwächer, neue Ansicht „Weiterer Bildschirm“
+  - **Why:** Der Nutzer will den Hintergrund dezenter und die ganze Übersicht auf mehreren Bildschirmen.
+  - **Hypothesis:** Der Würfel bleibt auch kleiner und schwächer als Form erkennbar.
+  - **Expected (before the test):** unknown, first measurement
+  - **Result:** Floor 0, Reflex 0, 20 Finish-Hinweise. Würfel auf den Bildern bei 1440 und 1000 px noch erkennbar, am Handy kaum. Klickwege unverändert in Ordnung.
+  - **Decision:** open, Rückmeldung steht aus
   - **Evidence:** docs/mockups/2026-12-27_arbeitsplatz/verify/report.json

@@ -7,11 +7,11 @@ Startcheck am 27.12.2026 auf main 8d8ddc450. PR #1820 betrifft die Chat-Oberflä
 
 ## 1. Ziel
 
-Eine offene Frage finden, die Session wechseln und zurückkehren, ohne Eingabe, Scrollposition oder Terminalfokus zu verlieren. Wer die App täglich nutzt, soll dafür mit der Zeit Tastatur und Stimme statt Maus nehmen, weil die App den schnelleren Weg im richtigen Moment zeigt. Die [Entwürfe](../docs/mockups/2026-12-27_arbeitsplatz/DESIGN.md) legen für sieben Ansichten je zwei Varianten zur Wahl vor, dazu eine Einstellungsseite. Die Freigabe erfolgt pro Ansicht in Entwürfe. Der Merge dieses Plans ist keine Freigabe der Oberfläche.
+Eine offene Frage finden, die Session wechseln und zurückkehren, ohne Eingabe, Scrollposition oder Terminalfokus zu verlieren. Wer die App täglich nutzt, soll dafür mit der Zeit Tastatur und Stimme statt Maus nehmen, weil die App den schnelleren Weg im richtigen Moment zeigt. Die [Entwürfe](../docs/mockups/2026-12-27_arbeitsplatz/DESIGN.md) legen für sieben Ansichten je zwei Varianten zur Wahl vor, dazu eine Einstellungsseite und den weiteren Bildschirm. Die Auswahl vom 28.12.2026 steht unter „Entschieden“. Der Merge dieses Plans ist keine Freigabe der Oberfläche.
 
 ## 2. Scope
 
-Seitenmenü, Sessionwechsel, Tastenkürzel, Sprachbefehle, Terminal, Textdateien, Notizen, Provider und Automationen. Bestehende Rechte, Ausführungswege, Shortcuts und Direktlinks bleiben erhalten. Keine neue Shell, kein Ersatz für vim oder nano und keine automatische Ausführung. Keine Änderung an Zugangsdaten, Modellrouting oder Zeitplanlogik.
+Seitenmenü, Sessionwechsel, mehrere Bildschirme, Tastenkürzel, Sprachbefehle, Terminal, Textdateien, Notizen, Provider und Automationen. Bestehende Rechte, Ausführungswege, Shortcuts und Direktlinks bleiben erhalten. Keine neue Shell, kein Ersatz für vim oder nano und keine automatische Ausführung. Keine Änderung an Zugangsdaten, Modellrouting oder Zeitplanlogik.
 
 ## 3. Design-Details
 
@@ -30,7 +30,7 @@ Für neue Installationen gilt diese Reihenfolge im Seitenmenü.
 9. Provider-Status
 10. Automationen
 
-Einstellungen bleiben als fester Fuß erreichbar. Alle weiteren Einträge sind zunächst verborgen. Unter Einstellungen → Seitenmenü kann man sie einblenden, verschieben und die Vorgabe wiederherstellen. Bestehende manuelle Sortierung und Sichtbarkeit erhalten. Ausgeblendete Seiten bleiben über die Suche erreichbar. Bei offener Freigabe bleibt ein Hinweis im Sessionraster sichtbar.
+„Weiterer Bildschirm“ und Einstellungen bleiben als fester Fuß erreichbar. Alle weiteren Einträge sind zunächst verborgen. Unter Einstellungen → Seitenmenü kann man sie einblenden, verschieben und die Vorgabe wiederherstellen. Bestehende manuelle Sortierung und Sichtbarkeit erhalten. Ausgeblendete Seiten bleiben über die Suche erreichbar. Bei offener Freigabe bleibt ein Hinweis im Sessionraster sichtbar.
 
 Vorgabe vom 27.12.2026: Die Übersicht bleibt im Kern, wie sie ist. Leiste, Liste und seltene Aktionen lassen sich einklappen und erscheinen beim Überfahren oder per Tastatur, auf Touch bleiben sie erreichbar.
 
@@ -48,16 +48,42 @@ Vorgabe vom 27.12.2026: Die Übersicht bleibt im Kern, wie sie ist. Leiste, List
 | Session läuft im eigenen Browserfenster | Dieses kommt nach vorn wie heute (P34) |
 | Verdrängte Session | Läuft weiter und bleibt im Raster. Ihr Entwurfstext bleibt erhalten |
 
-Die neue Regel gilt für das Modal. Ob sie auch für Klicks in der Seitenliste gelten soll, steht unter „Offen zur Entscheidung“.
+Die neue Regel gilt für das Modal und für Klicks in der Seitenliste.
 
 Auf Desktop sofort tippen, am Touchgerät die Softwaretastatur erst nach Tipp ins Feld öffnen. Lokal nach Titel, Projekt, Branch und Agent filtern. Archiv per Schalter einschließen. Laufende Eingabekomposition respektieren. Pfeile navigieren im Raster, Escape leert erst den Filter und schließt dann, der Fokus kehrt zum Auslöser zurück. Laufende Updates verschieben die fokussierte Karte nicht. Auswahl, „Du bist dran“, „Arbeitet“, „Ruhig“ und ungelesen sind getrennte Signale nach [P123](EPIC-P123-sitzungsstand-auf-einen-blick.md). Kurze Bewegung beim Öffnen, bei reduzierter Bewegung ohne Animation.
+
+### Mehrere Bildschirme
+
+Vorgabe vom 28.12.2026: Nicht nur einzelne Sessions, sondern die gesamte Übersicht samt Layout und Seitenleiste lässt sich herauslösen. So zeigt jeder Bildschirm eigene Sessions und bietet alle Werkzeuge.
+
+**Heute.** Eigene Fenster (ADR-0053) zeigen genau eine Session oder ein Werkzeug, ohne Liste, Leiste und Kacheln. Wer die App zweimal öffnet, hat zwar zwei Übersichten, beide speichern aber in `ancientvoid.workspace`. Nach einem Neuladen gewinnt die letzte Änderung.
+
+**Ziel.** „Weiterer Bildschirm“ unten in der Leiste (Vorschlag Alt+Umschalt+B, Sprache „öffne weiteren Bildschirm“) öffnet die volle App in einem neuen Browserfenster. Es trägt eine Nummer, zum Beispiel „Bildschirm 2“, übernimmt das aktuelle Layout und startet mit freien Fenstern. Das erste Fenster ändert sich nicht. Die Zahl der Bildschirme ist nicht begrenzt.
+
+| Bereich | Regel |
+|---|---|
+| Je Bildschirm eigen | Layout, Fenstergrößen, offene Sessions, zuletzt gewähltes Fenster, eingeklappte Liste und Leiste |
+| Überall gleich | Anmeldung, Sessionliste, Reihenfolge der Seitenleiste, Thema, Hintergrund, Kürzel und Lernstand |
+| Session wählen | Erscheint im zuletzt gewählten Fenster des Bildschirms, auf dem geklickt wird |
+| Session liegt auf einem anderen Bildschirm | Die Karte zeigt dessen Nummer. Beim Wählen tauschen beide Fenster den Inhalt, auch wenn eines leer ist. Entwurfstext und Reiter wandern mit |
+| Anderer Bildschirm antwortet nicht binnen einer Sekunde | Die Session öffnet trotzdem hier. Kurz doppelt ist besser als verloren |
+| Fenstermenü | „Auf Bildschirm … verschieben“ mit Liste der offenen Bildschirme und „Neuer Bildschirm“ |
+| Einzelne Session herauslösen | Bleibt wie heute, von jedem Bildschirm aus |
+| Freigabe auf einem Bildschirm erteilt | Verschwindet auf allen. Der Hub nimmt sie nur einmal an |
+| Ton und Systemmeldung | Nur ein Bildschirm meldet, auch wenn der bisherige geschlossen wird |
+| Bildschirm schließen | Sessions laufen weiter. Das Layout bleibt gespeichert und lässt sich wieder öffnen oder verwerfen |
+| Browser-Neustart | Die vorhandene Leiste bietet je Bildschirm einen Knopf an, denn Browser erlauben je Klick nur ein Fenster |
+
+Wo das Fenster erscheint, bestimmen Browser und Fenstermanager. Auf Wunsch kann Chromium mit Erlaubnis den Zielbildschirm wählen, ohne Erlaubnis zieht man das Fenster selbst. Der Knopf erscheint ab 1280 px Breite. Handy und Tablet bleiben unverändert.
+
+**Technik.** Eigene Adresse `/?desk=<n>`, die `Main` statt `PopoutShell` rendert. Bildschirm 1 behält `ancientvoid.workspace`, weitere nutzen `ancientvoid.workspace.<n>` und einen eigenen Schlüssel für die eingeklappte Liste. Vor dem Öffnen wird die Nummer reserviert, damit zwei Fenster nie dieselbe tragen. Der Kanal `ancientvoid.windows` bekommt das Ziel `desk`, die Liste der offenen Sessions und eine bestätigte Tausch-Nachricht, alles streng geprüft. Ein neues ADR ergänzt ADR-0053. Kein neuer Zustand am Hub. Token und Zugangsdaten stehen nie in Adresse oder Kanal.
 
 ### Hintergrund der App
 
 Vorgabe vom 28.12.2026: Würfel und Farbverlauf liegen sehr dezent hinter der ganzen App. Beide sind ab Werk an und unter Einstellungen → Darstellung einzeln abschaltbar.
 
 - Eine feste Ebene hinter allem, kein Würfel je Fenster. Sie scrollt nicht mit, bewegt sich nicht und fängt keine Klicks ab.
-- Würfel aus `--brand-logo-mask` mit höchstens 13 % Deckkraft. Verlauf in `--accent` oben rechts mit höchstens 15 %, ein kühler Ton unten links mit höchstens 7 %. Beides folgt Thema und Akzentfarbe, im hellen Thema eigene Werte.
+- Würfel aus `--brand-logo-mask` mit höchstens 9 % Deckkraft und rund zwei Dritteln der Fensterhöhe (Nachtrag vom 28.12.2026: dezenter und kleiner). Verlauf in `--accent` oben rechts mit höchstens 10 %, ein kühler Ton unten links mit höchstens 5 %. Beides folgt Thema und Akzentfarbe, im hellen Thema eigene Werte.
 - Fenster und Karten sind leicht durchscheinend. Terminalausgabe, Editor und aufklappende Menüs bleiben deckend. Im Modal liegt derselbe Hintergrund, die Seite darunter scheint nicht durch.
 - Bei `prefers-contrast: more` und `forced-colors` entfällt die Ebene.
 - Die Wahl gilt je Gerät (`ancientvoid.bgCube`, `ancientvoid.bgGradient`, nur `"0"` heißt aus) und wirkt sofort ohne Neuladen.
@@ -113,6 +139,7 @@ Höchstens ein Hinweis zugleich, 30 Sekunden Abstand, sechs je Stunde. Keiner w�
 | Terminal | Alt+T | „öffne Terminal“ |
 | Notizen | Alt+O | „öffne Notizen“ |
 | Liste einklappen | Alt+G | „Liste ausblenden“ |
+| Weiterer Bildschirm | Alt+Umschalt+B | „öffne weiteren Bildschirm“ |
 | Fenster 1 bis 4 (besteht) | Alt+1–4 | „Fenster zwei“ |
 | Layout wechseln (besteht) | Alt+L | „nächstes Layout“ |
 
@@ -120,12 +147,12 @@ Im fokussierten Terminal gehören Alt-Kombinationen der Shell (Alt+B springt dor
 
 **Befehl sprechen.** Alt+B öffnet die Befehlsleiste und hört sofort zu. Lesende Schritte wie Seite, Fenster oder Session öffnen laufen direkt. Schreibende zeigen den Plan und brauchen Enter. Der erkannte Text bleibt sichtbar und änderbar, Escape bricht ab. Bei mehreren Treffern fragt die App nach. Alt+N bleibt Diktat, beide sind sichtbar verschieden. **Freigaben, Passkeys und Zugangsdaten gehen nie per Stimme** (ADR-0007, `USER_ONLY_FLOWS`). „Nächste Frage“ springt nur hin, entschieden wird mit Taste oder Tipp.
 
-**Offen zur Entscheidung**
+**Entschieden am 28.12.2026**
 
-1. Lernansicht: Empfehlung A und B zusammen. A ist der kurze Hinweis, B das Blatt zum Nachschlagen.
-2. Kürzelliste oben: bestätigen oder ändern.
-3. Soll ein Klick in der Seitenliste ebenfalls immer ins zuletzt gewählte Fenster gehen? Empfehlung ja, damit beide Listen gleich wirken.
-4. Firefox behält Alt+1–4 für seine Tabs. Empfehlung: so lassen, Stimme und Modal als Ausweg.
+1. Varianten nach Empfehlung: Übersicht A, Sessions-Modal A, Lernen A und B, Terminal A mobil und B am Desktop, Notizen B am Desktop und A mobil, Provider B, Automationen A.
+2. Die Kürzelliste gilt, vorbehaltlich der Kollisionsprüfung in T128.12.
+3. Ein Klick in der Seitenliste öffnet ebenfalls im zuletzt gewählten Fenster. Beide Listen wirken gleich.
+4. Firefox behält Alt+1–4 für seine Tabs. Stimme und Modal sind dort der Ausweg.
 
 ### Terminal und Notizen
 
@@ -141,7 +168,7 @@ Automationen zeigen Ziel, nächste Ausführung mit Zeitzone, letzte Ergebnisse u
 
 ## 4. Aufgaben
 
-- [ ] T128.1 Auswahl je Screen festhalten, bestehende Funktionen und mobile Fokusfälle inventarisieren, ausgewählte Variante ausarbeiten (K2, K10).
+- [ ] T128.1 Bestehende Funktionen und mobile Fokusfälle inventarisieren, ausgewählte Variante ausarbeiten (K2, K10).
 - [ ] T128.2 Menüvorgabe, Migration und Rücksetzen isoliert testen (K7).
 - [ ] T128.3 `SessionPicker` durch das Modal mit Kartenraster ersetzen, samt Tastatur, Touch, Status und Archiv (K2, K8).
 - [ ] T128.4 Terminalfehler reproduzieren, Viewport und Kopieren getrennt beheben. An sim/P0002 und P0003 anschließen (K2, K10).
@@ -149,13 +176,17 @@ Automationen zeigen Ziel, nächste Ausführung mit Zeitzone, letzte Ergebnisse u
 - [ ] T128.6 Notizen mit Vorschau, Konflikt- und Wiederaufnahmefall testen (K7, K10).
 - [ ] T128.7 Fehlende Provider und fehlerhafte Felder zuerst mit anonymisierten Daten belegen, dann Zuordnung und Anzeige korrigieren (K10).
 - [ ] T128.8 Automationen samt Leerzustand, Fehler, Pause und Sommerzeitwechsel testen (K7, K10).
-- [ ] T128.9 Öffnen im zuletzt gewählten Fenster als reine Funktion in `tiles.ts` mit den Fällen der Tabelle, dann im Modal nutzen (K2, K7).
+- [ ] T128.9 Öffnen im zuletzt gewählten Fenster als reine Funktion in `tiles.ts` mit den Fällen der Tabelle, dann in Modal und Seitenliste nutzen (K2, K7).
 - [ ] T128.10 Gemeinsamer Aktionskatalog und Test gegen Lücken. Vorhandene Kürzel an alle passenden Knöpfe binden (K10).
 - [ ] T128.11 Lernstand mit „vergessen“, Gerätebezug, Obergrenze und Übernahme der alten Einstellung (K7).
 - [ ] T128.12 Neue Kürzel nach Kollisionsprüfung und Messung im Terminal (K2).
 - [ ] T128.13 Hinweis als Pop-up von unten, Übungsblatt in `?`, Einstellungsgruppe „Tastatur und Sprache“ samt Zusatzoption „Kürzel an Knöpfen“ (K2, K10).
 - [ ] T128.14 Befehl sprechen und Katalog um Fenster, Layout, Modal und nächste Frage erweitern. ADR-0027 ergänzen (K6).
 - [ ] T128.15 Hintergrundebene mit Würfel und Farbverlauf, zwei Schalter unter Darstellung, helles Thema und Kontrast prüfen (K10).
+- [ ] T128.16 ADR zu mehreren Bildschirmen. Arbeitsplatz je Bildschirm speichern, Nummer reservieren, alten Stand als Bildschirm 1 übernehmen (K7).
+- [ ] T128.17 „Weiterer Bildschirm“ in Leiste und Befehlen, volle App unter `/?desk=<n>`, Nummer im Kopf, Wiederherstellen nach Neustart (K2, K7). Nach T128.16.
+- [ ] T128.18 Sessions zwischen Bildschirmen tauschen und verschieben, Nummer an der Karte, bestätigte Nachricht mit Rückfall (K2, K7). Nach T128.9 und T128.17.
+- [ ] T128.19 Ton und Meldungen nur einmal, Last mit drei Bildschirmen zu je vier Sessions messen (K2).
 
 ## 5. Acceptance Criteria
 
@@ -167,11 +198,14 @@ Automationen zeigen Ziel, nächste Ausführung mit Zeitzone, letzte Ergebnisse u
 - **AC-P128-6:** Wenn die Uhr umgestellt wird, dann entsprechen beide Vorschautermine dem Scheduler, pausierte Aufgaben versprechen keinen Start (← PM128-6). Beweis durch Zeitfixtures für beide Wechsel in Europe/Berlin und automations.spec.ts.
 - **AC-P128-7:** Wenn eine Karte im Modal gewählt wird, dann erscheint die Session im zuletzt gewählten Fenster, auch bei leerem Nachbarfenster oder wenn sie schon anderswo offen ist, und keine Session steht doppelt (← PM128-7). Beweis durch Unit-Tests für jede Tabellenzeile und E2E mit zwei und vier Fenstern samt erhaltenem Entwurfstext.
 - **AC-P128-8:** Wenn eine Aktion saß und dreimal in Folge geklickt wird, dann kommt genau ein Hinweis, auch nach einem Neuladen. Bei „aus“ kommt keiner, ein frisches Profil steht auf „an“, ein altes „aus“ bleibt aus (← PM128-8). Beweis durch Unit-Tests mit gestellter Uhr und E2E mit Neuladen.
-- **AC-P128-9:** Wenn eine der zehn Aktionen aus der Kürzeltabelle einen sichtbaren Knopf hat, dann nennt der Hinweis nach dem Klick sein Kürzel und ist nach 4 Sekunden weg. Ab Werk steht kein Kürzel dauerhaft an einem Knopf, und am Touchgerät erscheint nie eine Taste (← PM128-8). Beweis durch Katalogtest und E2E mobil und Desktop. Ausgangswert 5 von 72 Knöpfen.
+- **AC-P128-9:** Wenn eine der elf Aktionen aus der Kürzeltabelle einen sichtbaren Knopf hat, dann nennt der Hinweis nach dem Klick sein Kürzel und ist nach 4 Sekunden weg. Ab Werk steht kein Kürzel dauerhaft an einem Knopf, und am Touchgerät erscheint nie eine Taste (← PM128-8). Beweis durch Katalogtest und E2E mobil und Desktop. Ausgangswert 5 von 72 Knöpfen.
 - **AC-P128-10:** Wenn ein Kürzel im Terminal oder Textfeld gedrückt wird, dann geht keine Eingabe verloren und keine Shell-Taste wird umgedeutet (← PM128-9). Beweis durch E2E mit Terminalfokus und die ergänzte Kollisionstabelle.
 - **AC-P128-11:** Wenn ein Befehl gesprochen wird, dann läuft ein lesender Schritt ohne weitere Taste, ein schreibender erst nach Enter und eine Freigabe nie (← PM128-10). Beweis durch Parser-Tests, E2E mit gestellter Erkennung und K6-Messung.
 - **AC-P128-12:** Wenn eine offene Freigabe in einer anderen Session wartet, dann ist sie mit höchstens zwei Tastendrücken sichtbar und mit höchstens drei beantwortet (← PM128-9). Beweis durch E2E ohne Maus.
 - **AC-P128-13:** Wenn Würfel und Verlauf an sind, dann bleibt Text in hellem und dunklem Thema bei mindestens 4,5 : 1, und jeder Schalter entfernt nur seine Ebene, auch nach Neuladen (← PM128-11). Beweis durch Kontrastmessung über der hellsten Stelle, E2E für beide Schalter und Scrollmessung mit vier Fenstern vorher und nachher.
+- **AC-P128-14:** Wenn drei Bildschirme offen sind und jeder ein anderes Layout hat, dann behält jeder nach Neuladen und Browser-Neustart sein Layout und seine Sessions, und Seitenleiste, Suche, Terminal und Modal arbeiten auf jedem (← PM128-12). Beweis durch E2E mit drei Seiten und Übernahme eines alten Stands.
+- **AC-P128-15:** Wenn eine Session gewählt wird, die auf einem anderen Bildschirm liegt, dann tauschen beide Fenster den Inhalt, ungesendeter Text bleibt erhalten und keine Session geht verloren, auch wenn der andere Bildschirm nicht antwortet (← PM128-13). Beweis durch Unit-Tests des Protokolls und E2E mit abgeschnittenem Kanal.
+- **AC-P128-16:** Wenn drei Bildschirme je vier Sessions zeigen, dann bleibt K2 eingehalten, und eine neue Frage löst genau einen Ton und eine Systemmeldung aus (← PM128-14). Beweis durch Messlauf und E2E, auch nach Schließen des meldenden Bildschirms.
 
 ## 6. Premortem
 
@@ -186,6 +220,9 @@ Automationen zeigen Ziel, nächste Ausführung mit Zeitzone, letzte Ergebnisse u
 9. **PM128-9** Neue Kürzel kollidieren mit Browser, Fenstermanager oder Shell. Erst Tabelle und Messung, dann Bindung.
 10. **PM128-10** Ein Verhörer löst eine Aktion aus. Schreibendes nur nach Enter, Freigaben nie per Stimme, Text sichtbar halten.
 11. **PM128-11** Der Hintergrund stört beim Lesen oder kostet Bildrate am Handy. Obergrenze der Deckkraft, eine Ebene ohne Unschärfe und Bewegung, einzeln abschaltbar.
+12. **PM128-12** Bildschirme überschreiben sich gegenseitig das Layout. Ein Speicherplatz je Nummer, Nummer vor dem Öffnen reservieren.
+13. **PM128-13** Eine Session verschwindet beim Tausch zwischen zwei Fenstern. Erst hier zeigen, dann dort nach Bestätigung ersetzen.
+14. **PM128-14** Viele Fenster vervielfachen Töne, Verbindungen und Last. Ein meldendes Fenster, Verbindungen je Fenster zählen, vor der Freigabe messen.
 
 ## 7. Definition of Done
 

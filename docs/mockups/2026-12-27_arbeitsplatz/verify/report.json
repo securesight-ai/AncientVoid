@@ -2,11 +2,11 @@
   "schema": 1,
   "catalog": 1,
   "id": "2026-12-27_arbeitsplatz",
-  "generatedAt": "2026-12-27T23:16:55.822Z",
+  "generatedAt": "2026-12-27T23:47:17.344Z",
   "floorFindings": 0,
   "floorBase": 0,
   "reflexFindings": 0,
-  "finishFindings": 18,
+  "finishFindings": 20,
   "render": {
     "requested": true,
     "ran": true,
@@ -17,7 +17,7 @@
       1180,
       1440
     ],
-    "durationMs": 5743
+    "durationMs": 21228
   },
   "screens": [
     {
@@ -88,7 +88,7 @@
       "floor": 0,
       "reflex": 0,
       "finish": 2,
-      "overridden": 95,
+      "overridden": 97,
       "findings": [
         {
           "rule": "finish.off-grid-spacing",
@@ -747,6 +747,17 @@
           "tier": "reflex",
           "title": "Bedienelement überdeckt",
           "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180 px)",
+          "at": "button „Weiterer BildschirmAlt+⇧+B“ ← section „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1180 px)",
           "at": "button „Einstellungen“ ← section „SessionsÖffnet in Fenster 2 · “",
           "screen": "sessions/lo/a",
           "overridden": {
@@ -1077,6 +1088,17 @@
           "tier": "reflex",
           "title": "Bedienelement überdeckt",
           "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1440 px)",
+          "at": "button „Weiterer BildschirmAlt+⇧+B“ ← div „SessionsÖffnet in Fenster 2 · “",
+          "screen": "sessions/lo/a",
+          "overridden": {
+            "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+          }
+        },
+        {
+          "rule": "render.overlap",
+          "tier": "reflex",
+          "title": "Bedienelement überdeckt",
+          "message": "Mittelpunkt wird von einem anderen Element verdeckt. (bei 1440 px)",
           "at": "button „Einstellungen“ ← div „SessionsÖffnet in Fenster 2 · “",
           "screen": "sessions/lo/a",
           "overridden": {
@@ -1366,6 +1388,30 @@
           "overridden": {
             "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
           }
+        }
+      ]
+    },
+    {
+      "key": "desk/lo/a",
+      "path": "screens/desk.lo.html",
+      "floor": 0,
+      "reflex": 0,
+      "finish": 2,
+      "overridden": 0,
+      "findings": [
+        {
+          "rule": "finish.off-grid-spacing",
+          "tier": "finish",
+          "title": "Abstände abseits der 4-px-Stufen",
+          "message": "19 Abstandswerte abseits des 4-px-Rasters.",
+          "screen": "desk/lo/a"
+        },
+        {
+          "rule": "finish.radius-variety",
+          "tier": "finish",
+          "title": "Viele Eckradien",
+          "message": "Mehr als drei Eckradien.",
+          "screen": "desk/lo/a"
         }
       ]
     },
