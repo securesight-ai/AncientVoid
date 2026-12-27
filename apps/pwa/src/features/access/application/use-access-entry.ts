@@ -26,11 +26,13 @@ type ProposalPhase =
   | "reported";
 
 /** What the broker's view says about the entry origin; nothing is claimed while it does not answer. */
-export function entryStateOf(state: AccessState | null): EntryState {
+export function entryStateOf(state: AccessState | null, appOrigin?: string): EntryState {
   const broker = state?.broker;
   if (!state) return { kind: "unknown" };
   if (!broker?.reachable || !broker.entry) return { kind: "missing" };
-  return broker.entry.ready ? { kind: "ready", origin: broker.entry.origin } : { kind: "silent", origin: broker.entry.origin };
+  // Die App über ein zweites Netz geöffnet: das Formular dieses Netzes, sonst das erste.
+  const way = broker.entry.also?.find((other) => other.hubOrigin === appOrigin) ?? broker.entry;
+  return way.ready ? { kind: "ready", origin: way.origin } : { kind: "silent", origin: way.origin };
 }
 
 /** What the entry origin's page says after storing: `{ source: "av-entry", type: "access.stored", name }`. */
@@ -62,7 +64,7 @@ export function useAccessEntry(): EntryView {
       api.accessState().then((answer) => answer.data, () => null),
       api.accessProposals().then((answer) => answer.data, () => null),
     ]);
-    setView({ entry: entryStateOf(state), proposals });
+    setView({ entry: entryStateOf(state, globalThis.location?.origin), proposals });
   }, [api]);
 
   useEffect(() => {
