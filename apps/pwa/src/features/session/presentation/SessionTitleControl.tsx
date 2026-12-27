@@ -1,5 +1,6 @@
 
 
+import { stripChatStyleMarker } from "@ancientvoid/contracts";
 import { t } from "../../../shared/i18n/index.ts";
 
 import { projectName } from "../domain/project-name.ts";
@@ -24,6 +25,7 @@ export function SessionTitleControl() {
     saveTitle,
     title,
   } = useViewModel();
+  const origin = record.originIntent ? stripChatStyleMarker(record.originIntent) : null;
   return renaming ? (
     <form
       class="rename-form"
@@ -52,9 +54,9 @@ export function SessionTitleControl() {
       onClick={() => setTitleModalOpen(true)}
     >
       <span class="session-top-title">{title ?? projectName(session.project)}</span>
-      {record.originIntent && (
+      {origin && (
         <span class="session-origin">
-          {t("session.origin_intent", { text: record.originIntent })}
+          {t("session.origin_intent", { text: origin })}
         </span>
       )}
     </button>

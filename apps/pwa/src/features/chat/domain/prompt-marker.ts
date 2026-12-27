@@ -1,3 +1,4 @@
+import { chatStyleMarker, stripChatStyleMarker } from "@ancientvoid/contracts";
 import type { ChatStyle } from "./start.ts";
 
 /**
@@ -9,14 +10,11 @@ import type { ChatStyle } from "./start.ts";
  * (`stripStyleMarker`). In der Zwischenablage, im Transcript und im Verlauf taucht sie
  * nie auf.
  */
-const STYLE_MARKER_HEAD = "[[av-chat-stil:";
-const STYLE_MARKER_TAIL = "]]";
-
 /** Der Prompt, so wie er den Adapter erreicht. */
 export function withStyleMarker(text: string, style: ChatStyle): string {
   const body = text.trimEnd();
   if (body === "") return body;
-  return `${body}\n\n${STYLE_MARKER_HEAD}${style}${STYLE_MARKER_TAIL}`;
+  return `${body}\n\n${chatStyleMarker(style)}`;
 }
 
 /**
@@ -24,10 +22,5 @@ export function withStyleMarker(text: string, style: ChatStyle): string {
  * er normaler Inhalt (etwa wenn jemand genau diese Zeile zitiert).
  */
 export function stripStyleMarker(text: string): string {
-  const trimmed = text.trimEnd();
-  for (const style of ["kurz", "standard", "ausfuehrlich"] as const) {
-    const marker = `${STYLE_MARKER_HEAD}${style}${STYLE_MARKER_TAIL}`;
-    if (trimmed.endsWith(marker)) return trimmed.slice(0, -marker.length).trim();
-  }
-  return trimmed.trim();
+  return stripChatStyleMarker(text);
 }

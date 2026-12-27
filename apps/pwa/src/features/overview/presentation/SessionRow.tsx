@@ -1,3 +1,4 @@
+import { stripChatStyleMarker } from "@ancientvoid/contracts";
 import { t } from "../../../shared/i18n/index.ts";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { useOverviewFrame } from "../application/frame-context.ts";
@@ -94,6 +95,7 @@ export function SessionRow({
   const name = focus ?? project;
   // EPIC-P123: ein offener PR ist das Thema der Session; sein Titel ist reiner Text. Der erste Auftrag bleibt lesbar.
   const topic = sessionTopic(session);
+  const origin = session.originIntent ? stripChatStyleMarker(session.originIntent) : null;
   const hashes = overviewFrame.hashes;
   const actions: { label: string; run: () => void; danger?: boolean; pressed?: boolean }[] = [
     { label: t("common.repo_graph"), run: () => (location.hash = hashes.graph(session.id, remoteHost(session.hostId))) },
@@ -134,7 +136,7 @@ export function SessionRow({
         <div class="row">
           <strong
             class={`session-title${focus || topic ? "" : " dim"}`}
-            title={topic ?? session.originIntent ?? undefined}
+            title={topic ?? origin ?? undefined}
             data-testid={topic ? "session-topic" : undefined}
           >
             {topic ?? focus ?? (session.adapter === "loop:securesight-factory" ? t("common.factory_observer", { project }) : t("common.no_order", { project }))}
@@ -154,14 +156,14 @@ export function SessionRow({
         </div>
         <SideMarks side={session.sideStatus} />
         <StandLine session={session} />
-        {topic && focus && focus !== topic && focus !== session.originIntent && (
+        {topic && focus && focus !== topic && focus !== origin && (
           <div class="dim session-origin" title={focus}>
             {focus}
           </div>
         )}
-        {session.originIntent && session.originIntent !== topic && (topic !== null || session.originIntent !== focus) && (
-          <div class="dim session-origin" title={session.originIntent}>
-            {t("session.origin_intent", { text: session.originIntent })}
+        {origin && origin !== topic && (topic !== null || origin !== focus) && (
+          <div class="dim session-origin" title={origin}>
+            {t("session.origin_intent", { text: origin })}
           </div>
         )}
         {inWindow && (

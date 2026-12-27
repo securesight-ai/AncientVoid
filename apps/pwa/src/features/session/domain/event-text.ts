@@ -1,3 +1,4 @@
+import { stripChatStyleMarker } from "@ancientvoid/contracts";
 import type { SessionEvent } from "./session-event.ts";
 
 /**
@@ -8,7 +9,10 @@ import type { SessionEvent } from "./session-event.ts";
 export function visibleEventText(event: SessionEvent): string {
   if (event.type === "assistant" || event.type === "user") {
     const text = event.payload.text;
-    if (typeof text === "string" && text.length > 0) return text;
+    if (typeof text === "string" && text.length > 0) {
+      return event.type === "user" ? stripChatStyleMarker(text) : text;
+    }
+    if (event.type === "user") return stripChatStyleMarker(event.summary);
   }
   // BUG-0033: a refused prompt looked delivered in the chat — the why
   // (e.g. "der Zug läuft noch") travels on the session.steer event.
@@ -44,11 +48,13 @@ export function eventDetail(event: SessionEvent): string {
   const payload = event.payload;
   for (const key of ["text", "output", "error"] as const) {
     const value = payload[key];
-    if (typeof value === "string" && value.length > 0) return value;
+    if (typeof value === "string" && value.length > 0) {
+      return event.type === "user" ? stripChatStyleMarker(value) : value;
+    }
   }
   try {
     return JSON.stringify(payload, null, 2);
   } catch {
-    return event.summary;
+    return event.type === "user" ? stripChatStyleMarker(event.summary) : event.summary;
   }
 }
