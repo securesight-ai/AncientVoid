@@ -117,9 +117,13 @@ export class MainSyncEngine {
   async apply(worktreePath: string, branch: string, opts: { message?: string; conflictStrategy?: "abort" | "favor-session" } = {}): Promise<MainSyncApplyOutcome> {
     const ref = `refs/remotes/origin/${branch}`;
     const from = await this.revParse(worktreePath, "HEAD");
-    const imWeg = await this.unsavedInMergePath(worktreePath, ref);
+    // links = HEAD (ahead), rechts = ref (behind). Eigene Commits heißen echter Merge, sonst Fast-Forward.
+    const counts = await this.git(worktreePath, "rev-list", "--left-right", "--count", `HEAD...${ref}`);
+    const [aheadRaw, behindRaw] = counts.stdout.trim().split(/\s+/);
+    const ahead = Number.parseInt(aheadRaw ?? "0", 10);
+    const behind = Number.parseInt(behindRaw ?? "0", 10);
+    const imWeg = await this.unsavedInMergePath(worktreePath, ref, ahead > 0);
     if (imWeg.length > 0) return { outcome: "skipped", reason: "dirty-worktree", detail: imWeg.slice(0, 5).join(", ") };
-    const behind = await this.git(worktreePath, "rev-list", "--count", `HEAD..${ref}`).then((r) => Number.parseInt(r.stdout.trim(), 10));
     if (!Number.isFinite(behind) || behind === 0) return { outcome: "skipped", reason: "up-to-date" };
 
     // favor-session: der Probelauf entscheidet, ob -X ours nötig ist (und
@@ -145,12 +149,13 @@ export class MainSyncEngine {
   /**
    * Ungesicherte Dateien, die ein Merge nicht durchlassen (EPIC-P67 §3.3: „Worktree sauber oder der
    * Merge berührt nachweislich keine ungesicherte Datei“, BUG-0480). Vorgemerktes lässt ein echter Merge
-   * gar nicht zu, welchen Pfad es auch betrifft. Ungemerkte und unvertrackte Dateien stören nur, wenn der
-   * Merge sie anfasst — das sind die Pfade, die sich zwischen Zusammenführungsbasis und `ref` geändert
-   * haben; mehr schreibt er nicht. Leer heißt: alles Ungesicherte bleibt liegen; den Rest verweigert
-   * git selbst, und `apply` bricht dann ab.
+   * gar nicht zu, welchen Pfad es auch betrifft; ein Fast-Forward lässt es liegen wie jede ungemerkte
+   * Änderung. Ungemerkte und unvertrackte Dateien stören nur, wenn der Merge sie anfasst — das sind die
+   * Pfade, die sich zwischen Zusammenführungsbasis und `ref` geändert haben; mehr schreibt er nicht.
+   * Leer heißt: alles Ungesicherte bleibt liegen; den Rest verweigert git selbst, und `apply` bricht
+   * dann ab.
    */
-  private async unsavedInMergePath(worktreePath: string, ref: string): Promise<string[]> {
+  private async unsavedInMergePath(worktreePath: string, ref: string, echterMerge: boolean): Promise<string[]> {
     const [mergeBase, staged, unstaged, untracked] = await Promise.all([
       this.git(worktreePath, "merge-base", "HEAD", ref),
       this.git(worktreePath, "diff", "--name-only", "-z", "--no-renames", "--cached"),
@@ -158,8 +163,8 @@ export class MainSyncEngine {
       this.git(worktreePath, "ls-files", "--others", "--exclude-standard", "-z"),
     ]);
     const stagedPaths = nulPaths(staged.stdout);
-    if (stagedPaths.length > 0) return stagedPaths;
-    const unsaved = new Set([...nulPaths(unstaged.stdout), ...nulPaths(untracked.stdout)]);
+    if (echterMerge && stagedPaths.length > 0) return stagedPaths;
+    const unsaved = new Set([...stagedPaths, ...nulPaths(unstaged.stdout), ...nulPaths(untracked.stdout)]);
     const { stdout: brought } = await this.git(worktreePath, "diff", "--name-only", "-z", "--no-renames", mergeBase.stdout.trim(), ref);
     return nulPaths(brought).filter((path) => unsaved.has(path));
   }

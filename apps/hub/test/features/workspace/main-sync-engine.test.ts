@@ -146,6 +146,22 @@ describe("EPIC-P67 T67.4 — MainSyncEngine: messen, probelaufen, anwenden", () 
     expect(await headSha(wt)).toBe(before);
   });
 
+  it("BUG-0480 — vorgemerkte Änderungen, die der Merge nicht berührt, halten einen Fast-Forward nicht auf", async () => {
+    const { repo, origin } = await mkProject(base, "vorgemerkt-ff");
+    const wt = await mkWorktree(repo, out, "vorgemerkt-ff-session");
+    const advanced = await advanceOrigin(origin, base, "vorgemerkt-ff", "neuer-stand");
+    await fetchOrigin(repo);
+    await writeFile(join(wt, "eigene.txt"), "vorgemerkt\n");
+    await execFileAsync("git", ["-C", wt, "add", "eigene.txt"]);
+    const engine = new MainSyncEngine({ io });
+    const result = await engine.apply(wt, "main");
+    expect(result).toMatchObject({ outcome: "applied", to: advanced.slice(0, 12) });
+    expect(await headSha(wt)).toBe(advanced);
+    // Das Vorgemerkte bleibt vorgemerkt (A am Zeilenanfang).
+    const { stdout: stand } = await execFileAsync("git", ["-C", wt, "status", "--porcelain"]);
+    expect(stand).toBe("A  eigene.txt\n");
+  });
+
   it("BUG-0480 — ungesicherte Dateien, die der Merge nicht berührt, halten einen Fast-Forward nicht auf (unvertrackte Ablage)", async () => {
     const { repo, origin } = await mkProject(base, "dirty-unberuehrt-ff");
     const wt = await mkWorktree(repo, out, "dirty-unberuehrt-ff-session");
