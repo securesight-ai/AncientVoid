@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FabricProjectView, Swarm } from "@ancientvoid/contracts";
+import { CreateReviewNoteInput, FabricProjectView, ReviewNote, SessionRecord, Swarm } from "@ancientvoid/contracts";
 import type { Recording } from "../../../src/features/demo/domain/recording.ts";
 import { createDemoState } from "../../../src/features/demo/domain/state.ts";
 import type { DemoEvent } from "../../../src/features/demo/domain/tour.ts";
@@ -64,6 +64,71 @@ describe("Demo-Swarm (M02): Plan als DAG mit Gate", () => {
     expect(r.status).toBe("cancelled");
     expect(call("POST", "/api/swarms/demo-swarm-telemetry/cancel", {})?.status).toBe(409);
     expect(events).toEqual([]);
+  });
+});
+
+describe("Demo-Aktionen (T109.4): neue Session, Nachricht, Notiz", () => {
+  const noteBody = {
+    basis: { baseRef: "main", scope: { kind: "uncommitted" } },
+    anchor: { path: "src/demo.ts", side: "new", startLine: 1, endLine: 3, excerpt: "demo" },
+    text: "Bitte hier nachschauen.",
+  };
+
+  it("legt eine vertragsgültige Session an, die in Liste und Detail erscheint, und meldet das Ereignis genau einmal", () => {
+    const { call, events } = setup();
+    const r = call("POST", "/api/sessions", { project: "/demo/data/demo-website", prompt: "Demo-Session anlegen" });
+    expect(r?.status).toBe(201);
+    const record = SessionRecord.parse(r?.body);
+    expect(record).toMatchObject({ id: "demo-session-1", project: "/demo/data/demo-website", status: "working" });
+    expect(SessionRecord.parse(call("GET", "/api/sessions/demo-session-1")?.body).id).toBe("demo-session-1");
+    expect(events).toEqual(["session.created"]);
+  });
+
+  it("weist leeres Projekt, zu langen Prompt und kaputtes JSON ab, ohne Ereignis", () => {
+    const { call, events } = setup();
+    expect(call("POST", "/api/sessions", { project: "  " })?.status).toBe(400);
+    expect(call("POST", "/api/sessions", { project: "/demo", prompt: "x".repeat(2001) })?.status).toBe(400);
+    expect(createDemoState(recording, () => NOW).handle("POST", "/api/sessions", new URLSearchParams(), "{")?.status).toBe(400);
+    expect(events).toEqual([]);
+  });
+
+  it("begrenzt neue Sessions auf fünf je Seitenaufruf mit 429 demo_limit", () => {
+    const { call } = setup();
+    for (let i = 0; i < 5; i++) expect(call("POST", "/api/sessions", { project: "/demo" })?.status).toBe(201);
+    const over = call("POST", "/api/sessions", { project: "/demo" });
+    expect(over?.status).toBe(429);
+    expect(over?.body).toEqual({ error: "demo_limit" });
+  });
+
+  it("sendet eine Nachricht an eine bekannte Session und meldet message.sent genau einmal", () => {
+    const { call, events } = setup();
+    expect(call("POST", "/api/sessions/s-1/steer", { text: "Weiter so." })?.body).toEqual({ ok: true });
+    expect(call("POST", "/api/sessions/s-1/steer", { text: "" })?.status).toBe(400);
+    expect(call("POST", "/api/sessions/s-1/steer", { text: "x".repeat(2001) })?.status).toBe(400);
+    expect(call("POST", "/api/sessions/unbekannt/steer", { text: "Hallo" })?.status).toBe(404);
+    expect(events).toEqual(["message.sent"]);
+  });
+
+  it("legt eine vertragsgültige Notiz an und listet sie danach; ungültige Eingaben werden abgewiesen", () => {
+    const { call, events } = setup();
+    expect(CreateReviewNoteInput.safeParse(noteBody).success).toBe(true);
+    const r = call("POST", "/api/sessions/s-1/reviews", noteBody);
+    expect(r?.status).toBe(201);
+    const note = (r?.body as { note: Record<string, unknown> }).note;
+    expect(ReviewNote.parse(note).text).toBe("Bitte hier nachschauen.");
+    expect(note.anchorState).toBe("valid");
+    expect(note).toMatchObject({ sessionId: "s-1", text: "Bitte hier nachschauen.", status: "open", anchorState: "valid" });
+    const list = call("GET", "/api/sessions/s-1/reviews")?.body as { items: unknown[] };
+    expect(list.items).toHaveLength(1);
+    expect(call("POST", "/api/sessions/s-1/reviews", { ...noteBody, text: "" })?.status).toBe(400);
+    expect(call("POST", "/api/sessions/unbekannt/reviews", noteBody)?.status).toBe(404);
+    expect(events).toEqual(["review.noted"]);
+  });
+
+  it("begrenzt Notizen auf fünf je Session mit 429 demo_limit", () => {
+    const { call } = setup();
+    for (let i = 0; i < 5; i++) expect(call("POST", "/api/sessions/s-2/reviews", noteBody)?.status).toBe(201);
+    expect(call("POST", "/api/sessions/s-2/reviews", noteBody)?.status).toBe(429);
   });
 });
 

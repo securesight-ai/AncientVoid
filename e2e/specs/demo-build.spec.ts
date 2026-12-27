@@ -247,6 +247,37 @@ test.describe("Demo-Bündel ohne Hub (EPIC-P109) @tablet @desktop", () => {
     expect(outside, "Anfragen am Server außerhalb des Bündels").toEqual([]);
   });
 
+  test("T109.4: neue Session, Nachricht und Notiz laufen nur im Demo-Zustand und melden Ereignisse", async ({ page }) => {
+    await page.goto(`${origin}/play/tour-host.html`);
+    const frame = page.frameLocator("#f");
+    await expect(frame.getByTestId("demo-banner")).toBeVisible();
+    await expect.poll(async () => (await messages(page)).map((m) => m.data.type)).toContain("ready");
+    const hasEvent = async (name: string) => (await messages(page)).some((m) => m.data.type === "event" && m.data.name === name);
+    // Die Demo-Hub-Fetch-Weiche beantwortet die Schreibanfragen im Browser — kein Hub nötig.
+    const result = await page.evaluate(async () => {
+      const w = (document.getElementById("f") as HTMLIFrameElement).contentWindow!;
+      const post = (path: string, body: unknown) => w.fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).then(async (r) => ({ status: r.status, body: await r.json() }));
+      const created = await post("/api/sessions", { project: "/demo/data/demo-website", prompt: "Demo-Session aus der Tour" });
+      const id = (created.body as { id: string }).id;
+      const steered = await post(`/api/sessions/${id}/steer`, { text: "Weiter so." });
+      const noted = await post(`/api/sessions/${id}/reviews`, {
+        basis: { baseRef: "main", scope: { kind: "uncommitted" } },
+        anchor: { path: "src/demo.ts", side: "new", startLine: 1, endLine: 3, excerpt: "demo" },
+        text: "Bitte hier nachschauen.",
+      });
+      const list = await w.fetch("/api/sessions").then((r) => r.json() as Promise<{ id: string }[]>);
+      return { created, steered, noted, inList: list.some((s) => s.id === id) };
+    });
+    expect(result.created.status).toBe(201);
+    expect(result.steered.body).toEqual({ ok: true });
+    expect(result.noted.status).toBe(201);
+    expect(result.inList).toBe(true);
+    await expect.poll(() => hasEvent("session.created")).toBe(true);
+    await expect.poll(() => hasEvent("message.sent")).toBe(true);
+    await expect.poll(() => hasEvent("review.noted")).toBe(true);
+    expect(outside, "Anfragen am Server außerhalb des Bündels").toEqual([]);
+  });
+
   test("AC-P109-4: eine fremde Elternseite hört kein Tour-Signal und kann nicht navigieren", async ({ page }) => {
     await page.goto(`${foreignOrigin}/`);
     const frame = page.frameLocator("#f");
