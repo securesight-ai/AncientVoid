@@ -84,3 +84,25 @@ export interface ChatTailPort {
   ): () => void;
 }
 
+
+/**
+ * WP4 — die Optik-Ports der Chat-Schublade. Dieselben Werte wie in der klassischen
+ * Oberfläche (`app/appearance.ts`, `app/theme.ts`): eine Änderung gilt in beiden Flächen.
+ * Die Struktur ist bewusst flach und sprachneutral; die Verdrahtung der App reicht sie durch.
+ */
+export interface ChatAppearanceView {
+  accentDark: string | null;
+  accentLight: string | null;
+  fontUi: string;
+  fontScale: number;
+}
+
+export type ChatThemeChoice = "auto" | "light" | "dark";
+
+export interface ChatAppearancePort {
+  get(): ChatAppearanceView;
+  set(patch: Partial<ChatAppearanceView>): void;
+  subscribe(listener: (next: ChatAppearanceView) => void): () => void;
+  theme(): ChatThemeChoice;
+  setTheme(choice: ChatThemeChoice): void;
+}

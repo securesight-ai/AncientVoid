@@ -2589,6 +2589,46 @@
       "en": "Interrupt"
     },
     {
+      "key": "chat.appear_theme",
+      "de": "Hell und Dunkel",
+      "en": "Light and dark"
+    },
+    {
+      "key": "chat.appear_accent",
+      "de": "Farbe",
+      "en": "Colour"
+    },
+    {
+      "key": "chat.appear_font",
+      "de": "Schrift",
+      "en": "Typeface"
+    },
+    {
+      "key": "chat.appear_scale",
+      "de": "Schriftgröße",
+      "en": "Text size"
+    },
+    {
+      "key": "chat.theme_auto",
+      "de": "System",
+      "en": "System"
+    },
+    {
+      "key": "chat.theme_dark",
+      "de": "Dunkel",
+      "en": "Dark"
+    },
+    {
+      "key": "chat.theme_light",
+      "de": "Hell",
+      "en": "Light"
+    },
+    {
+      "key": "chat.history_empty",
+      "de": "Noch keine Gespräche. Deine Fragen bleiben auf diesem Hub.",
+      "en": "No conversations yet. Your questions stay on this hub."
+    },
+    {
       "key": "clipboard.attach",
       "match": "anhängen",
       "de": "anhängen",

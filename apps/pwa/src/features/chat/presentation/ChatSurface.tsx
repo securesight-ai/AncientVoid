@@ -9,7 +9,10 @@ import {
 } from "../domain/start.ts";
 import { isBusy } from "../domain/status.ts";
 import { provenanceOf } from "../domain/provenance.ts";
+import { shownAt } from "./moment.ts";
 import { tChat } from "../i18n.ts";
+import { ChatAppearanceSheet } from "./ChatAppearanceSheet.tsx";
+import { ChatHistoryDrawer } from "./ChatHistoryDrawer.tsx";
 import { ChatThread } from "./ChatThread.tsx";
 import { useChatConversation } from "./use-chat-conversation.ts";
 
@@ -18,21 +21,13 @@ import { useChatConversation } from "./use-chat-conversation.ts";
  * der Weg zurück in die bisherige Oberfläche. Seit WP3 hängt daran die echte Unterhaltung:
  * Fragen werden gesendet, der Status wechselt mit, Antworten erscheinen.
  */
-/** Ein Zeitstempel in Alltagssprache — kein ISO-Rohwert in der Herkunft. */
-function shownAt(iso: string): string {
-  const when = new Date(iso);
-  if (Number.isNaN(when.getTime())) return "";
-  return new Intl.DateTimeFormat("de-DE", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(when);
-}
-
 export function ChatSurface({ sessionId }: { sessionId: string | null }) {
   const ports = useChatFrame();
   const state = useChatConversation(ports.conversation, sessionId);
   const [draft, setDraft] = useState(() => ports.draft.read());
   const [style, setStyle] = useState<ChatStyle>(() => ports.style.get());
+  /** Eine Schublade auf einmal: Verlauf oder Aussehen. */
+  const [sheet, setSheet] = useState<"none" | "history" | "appearance">("none");
 
   useEffect(() => {
     ports.draft.write(draft);
@@ -70,8 +65,33 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
       })
     : [];
 
+  const openHistory = (): void => {
+    void ports.conversation.loadHistory();
+    setSheet(sheet === "history" ? "none" : "history");
+  };
+
   return (
     <ChatFrame
+      tools={
+        <>
+          <button
+            class={`chat-tool${sheet === "history" ? " is-on" : ""}`}
+            type="button"
+            onClick={() => openHistory()}
+          >
+            {tChat("chat.history")}
+          </button>
+          <button
+            class={`chat-tool${sheet === "appearance" ? " is-on" : ""}`}
+            type="button"
+            onClick={() =>
+              setSheet(sheet === "appearance" ? "none" : "appearance")
+            }
+          >
+            {tChat("chat.customize")}
+          </button>
+        </>
+      }
       footer={
         <ChatComposer
           draft={draft}
@@ -82,6 +102,21 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
         />
       }
     >
+      {sheet === "history" && (
+        <ChatHistoryDrawer
+          rows={state.history}
+          openSessionId={sessionId}
+          onOpen={(id) => {
+            setSheet("none");
+            ports.showSession(id);
+          }}
+          onClose={() => setSheet("none")}
+        />
+      )}
+      {sheet === "appearance" && (
+        <ChatAppearanceSheet appearance={ports.appearance} />
+      )}
+
       {empty ? (
         <>
           <h1 class="chat-headline">{tChat("chat.headline")}</h1>
@@ -204,9 +239,11 @@ function ChatComposer({
 function ChatFrame({
   children,
   footer,
+  tools,
 }: {
   children?: ComponentChildren;
   footer?: ComponentChildren;
+  tools?: ComponentChildren;
 }) {
   const ports = useChatFrame();
   return (
@@ -217,16 +254,19 @@ function ChatFrame({
           <span class="chat-brand-name">{tChat("chat.brand")}</span>
           <span class="chat-brand-note">{tChat("chat.brand_note")}</span>
         </span>
-        <button
-          class="chat-surface-link"
-          type="button"
-          onClick={() => ports.openClassic()}
-        >
-          <span class="chat-link-full">{tChat("chat.surface_classic")}</span>
-          <span class="chat-link-short">
-            {tChat("chat.surface_classic_short")}
-          </span>
-        </button>
+        <span class="chat-tools">
+          {tools}
+          <button
+            class="chat-surface-link"
+            type="button"
+            onClick={() => ports.openClassic()}
+          >
+            <span class="chat-link-full">{tChat("chat.surface_classic")}</span>
+            <span class="chat-link-short">
+              {tChat("chat.surface_classic_short")}
+            </span>
+          </button>
+        </span>
       </header>
       <div class="chat-scroll">
         <div class="chat-main">{children}</div>

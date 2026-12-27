@@ -9,6 +9,10 @@ import { translate, t, type I18nParams } from "../../shared/i18n/index.ts";
 export { t };
 
 const de = {
+  "chat.appear_accent": "Farbe",
+  "chat.appear_font": "Schrift",
+  "chat.appear_scale": "Schriftgröße",
+  "chat.appear_theme": "Hell und Dunkel",
   "chat.brand": "KI-HUB",
   "chat.brand_note": "mit Ihrem KI-Hub",
   "chat.customize": "Anpassen",
@@ -26,6 +30,7 @@ const de = {
   "chat.fu_summarize_sources": "Fasse die Quellen zusammen",
   "chat.headline": "Was möchten Sie wissen?",
   "chat.history": "Verlauf",
+  "chat.history_empty": "Noch keine Gespräche. Deine Fragen bleiben auf diesem Hub.",
   "chat.history_soon": "Der Verlauf kommt mit der Hub-Anbindung.",
   "chat.input_placeholder": "Fragen Sie etwas …",
   "chat.loading": "Die Fläche wird geladen …",
@@ -60,6 +65,9 @@ const de = {
   "chat.surface_chat": "Chat",
   "chat.surface_classic": "AncientVoid — bisherige Oberfläche öffnen",
   "chat.surface_classic_short": "AncientVoid",
+  "chat.theme_auto": "System",
+  "chat.theme_dark": "Dunkel",
+  "chat.theme_light": "Hell",
   "chat.thread": "Gespräch",
   "chat.why": "Warum diese Antwort?",
   "chat.why_adapter": "Adapter",
@@ -75,6 +83,10 @@ const de = {
 } as const;
 
 const en: Record<keyof typeof de, string> = {
+  "chat.appear_accent": "Colour",
+  "chat.appear_font": "Typeface",
+  "chat.appear_scale": "Text size",
+  "chat.appear_theme": "Light and dark",
   "chat.brand": "AI HUB",
   "chat.brand_note": "with your AI hub",
   "chat.customize": "Customise",
@@ -92,6 +104,7 @@ const en: Record<keyof typeof de, string> = {
   "chat.fu_summarize_sources": "Summarize the sources",
   "chat.headline": "What would you like to know?",
   "chat.history": "History",
+  "chat.history_empty": "No conversations yet. Your questions stay on this hub.",
   "chat.history_soon": "The history comes with the hub connection.",
   "chat.input_placeholder": "Ask something …",
   "chat.loading": "Loading the interface …",
@@ -126,6 +139,9 @@ const en: Record<keyof typeof de, string> = {
   "chat.surface_chat": "Chat",
   "chat.surface_classic": "AncientVoid — open the previous interface",
   "chat.surface_classic_short": "AncientVoid",
+  "chat.theme_auto": "System",
+  "chat.theme_dark": "Dark",
+  "chat.theme_light": "Light",
   "chat.thread": "Conversation",
   "chat.why": "Why this answer?",
   "chat.why_adapter": "Adapter",

@@ -1,5 +1,5 @@
 import type { ChatConversation } from "./conversation.ts";
-import type { ChatDraftStore, ChatProfileClient, ChatStyleStore } from "./ports.ts";
+import type { ChatAppearancePort, ChatDraftStore, ChatProfileClient, ChatStyleStore } from "./ports.ts";
 
 /**
  * Chat-Fassade — der Frame je App-Instanz (PWA-Konvention T112.126): was die Fläche braucht,
@@ -17,4 +17,6 @@ export interface ChatFrame {
   newChat(): void;
   /** Die Adresse folgt der Sitzung, die gerade entstanden ist (`#/chat/<id>`). */
   showSession(sessionId: string): void;
+  /** WP4: Aussehen (Akzent, Schrift, Größe, Hell/Dunkel) — gemeinsam mit der klassischen Fläche. */
+  appearance: ChatAppearancePort;
 }
