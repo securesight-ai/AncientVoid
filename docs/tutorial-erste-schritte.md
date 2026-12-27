@@ -2,6 +2,13 @@
 
 **Art:** tutorial
 
+Stand 2026-12-27 (Review der beobachteten Bereiche seit der letzten Berührung am 24.12.: 29 Commits
+in `app/`/`hubctl` — `setup.sh` und das Tailscale-Skript unverändert; `hubctl` nur `activity` und
+`zugang vorschlagen`, `token`/`sessions`/`adapters` wie beschrieben. In `app/` kamen EPIC-P123–P126
+(Karten, Hintergrundläufe, Zugänge, „!“-Befehle) und die Chat-Fläche (`#/chat`, nur mit
+Hub-Profil `chat`), Theme-Vorgabe `auto`; Schritte 1 bis 7 bleiben gleich: „Device-Token“,
+„Verbinden“, „Probe-Session (dummy)“, „Neue Session“, „Starten“, „Weiter“/„Vormerken“, „Stop“.
+Nicht am Gerät nachgesehen; `tutorial-schritte.test.ts` und `erststart.spec.ts` decken den Ablauf.)
 Stand 2026-12-24 (Review der beobachteten Bereiche: `setup.sh` und das Tailscale-Skript sind seit dem
 22.12. unverändert, `hubctl` hat keinen inhaltlichen Commit dazubekommen. An `app/` lagen seit dem
 22.12. die Apps aus EPIC-P115 (eigener Bereich „Apps“ in Einstellungen und Seitenmenü, eigenes Fenster
