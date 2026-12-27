@@ -1,3 +1,4 @@
+import type { ChatConversation } from "./conversation.ts";
 import type { ChatDraftStore, ChatProfileClient, ChatStyleStore } from "./ports.ts";
 
 /**
@@ -10,4 +11,10 @@ export interface ChatFrame {
   style: ChatStyleStore;
   /** Zurück in die klassische Oberfläche; die App entscheidet wohin (letzte Adresse). */
   openClassic(): void;
+  /** WP3: die Unterhaltung — sie hält Sitzung, Ereignisse, Status und Verlauf. */
+  conversation: ChatConversation;
+  /** Eine neue Unterhaltung: dieselbe Adresse ohne Sitzungs-Id, nichts wird gelöscht. */
+  newChat(): void;
+  /** Die Adresse folgt der Sitzung, die gerade entstanden ist (`#/chat/<id>`). */
+  showSession(sessionId: string): void;
 }

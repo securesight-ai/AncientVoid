@@ -1,0 +1,290 @@
+import type { ChatProfileView } from "@ancientvoid/contracts";
+import { followUpsOf, type ChatFollowUpId } from "../domain/followups.ts";
+import { historyRows, type ChatHistoryRow } from "../domain/history.ts";
+import { isBusy, statusFromSession, statusOf, type ChatStatusId } from "../domain/status.ts";
+import { transcriptOf, type ChatAnswer, type ChatEntry, type ChatEvent, type ChatQuestion } from "../domain/transcript.ts";
+import { withStyleMarker } from "../domain/prompt-marker.ts";
+import { sourcesOf, type ChatSource } from "../domain/sources.ts";
+import type { ChatStyle } from "../domain/start.ts";
+import type { ChatApi, ChatProfileClient, ChatSessionView, ChatTailPort } from "./ports.ts";
+
+/**
+ * Chat-Fassade WP3 — die Unterhaltung.
+ *
+ * Sie ist der einzige Ort, der Hub-Zugänge benutzt, und sie kennt nur Ports. Was sie tut:
+ * Sitzung laden, Ereignisfenster holen, die lebende Leitung anschließen, Frage senden und
+ * den Zustand berechnen, den die Fläche anzeigt. Sie weiß nichts über HTTP, WebSocket oder
+ * `localStorage` und entscheidet nie über Aussehen.
+ */
+
+/** Was eine Sitzung an Antworten enthält — die Fläche rechnet daraus Pills und Vorschläge. */
+interface ChatReadyAnswer {
+  answer: ChatAnswer;
+  sources: ChatSource[];
+  followUps: ChatFollowUpId[];
+}
+
+export interface ChatConversationState {
+  profile: ChatProfileView | null;
+  /** `null` = noch keine Sitzung (leerer Start); die Route ist dann `#/chat`. */
+  sessionId: string | null;
+  session: ChatSessionView | null;
+  entries: ChatEntry[];
+  /** Eigene Fragen, die der Hub noch nicht bestätigt hat — sie stehen sofort in der Fläche. */
+  pending: ChatQuestion[];
+  status: ChatStatusId;
+  loading: boolean;
+  /** true, wenn eine ausgelagerte Antwort (K5) nicht vollständig geladen werden konnte. */
+  incomplete: boolean;
+  history: ChatHistoryRow[];
+  /** Brauchte diese Sitzung auf dem Weg eine Freigabe? (Herkunft, nicht Werkzeugprotokoll.) */
+  neededApproval: boolean;
+  /** Ein ehrlicher Fehler als Katalogschlüssel, nie ein ausgedachter Assistententext. */
+  error: { key: string; detail?: string } | null;
+}
+
+export interface ChatConversation {
+  state(): ChatConversationState;
+  subscribe(listener: (state: ChatConversationState) => void): () => void;
+  /** Profil holen und, wenn die Route eine Sitzung nennt, diese laden. */
+  start(sessionId: string | null): Promise<void>;
+  openSession(sessionId: string | null): Promise<void>;
+  send(text: string, style: ChatStyle, attachmentIds?: readonly string[]): Promise<void>;
+  stop(): Promise<void>;
+  loadHistory(): Promise<void>;
+  /** Die lebende Leitung zumachen (die Fläche tut das beim Verlassen). */
+  close(): void;
+  /** Das Fertige zur letzten Antwort: Quellen und Folgefragen. */
+  ready(): ChatReadyAnswer | null;
+}
+
+export interface ChatConversationDeps {
+  profile: ChatProfileClient;
+  api: ChatApi;
+  tail: ChatTailPort;
+  clock: () => string;
+  /** Die App zieht ihre Adresse nach (`#/chat/<id>`); die Domäne weiß nichts über Routen. */
+  onSessionCreated: (sessionId: string) => void;
+}
+
+/** Wie weit der Ereignisstrom beim Öffnen zurückgeladen wird (Plan §5). */
+const EVENT_WINDOW = 2000;
+
+type Listener = (state: ChatConversationState) => void;
+
+export function createConversation(deps: ChatConversationDeps): ChatConversation {
+  const profileClient = deps.profile;
+  const api = deps.api;
+  const tail = deps.tail;
+  const clock = deps.clock;
+  const onSessionCreated = deps.onSessionCreated;
+
+  const listeners = new Set<Listener>();
+  const events = new Map<number, ChatEvent>();
+  /** Nach seq: der volle Text einer K5-ausgelagerten Antwort. */
+  const blobTexts = new Map<number, string>();
+  let closeTail: (() => void) | null = null;
+  let state: ChatConversationState = {
+    profile: null,
+    sessionId: null,
+    session: null,
+    entries: [],
+    pending: [],
+    status: "idle",
+    loading: false,
+    incomplete: false,
+    neededApproval: false,
+    history: [],
+    error: null,
+  };
+
+  const publish = (): void => {
+    for (const listener of listeners) listener(state);
+  };
+  const set = (patch: Partial<ChatConversationState>): void => {
+    state = { ...state, ...patch };
+    publish();
+  };
+
+  /** Die Ereignisform der Fläche: Fragen und Antworten, Denk- und Werkzeugzeilen nie. */
+  const rebuild = (): void => {
+    const ordered = [...events.values()].sort((a, b) => a.seq - b.seq);
+    const entries = transcriptOf(ordered).map((entry): ChatEntry => {
+      if (entry.kind !== "answer" || entry.blobRef === null) return entry;
+      const whole = blobTexts.get(entry.seq);
+      return whole === undefined ? entry : { ...entry, text: whole, blobRef: null };
+    });
+    // Eine eigene Frage gilt als bestätigt, sobald der Hub dieselbe Frage meldet.
+    const asked = new Set(
+      entries.filter((entry): entry is ChatQuestion => entry.kind === "question").map((entry) => entry.text.trim()),
+    );
+    const pending = state.pending.filter((entry) => !asked.has(entry.text.trim()));
+    const missingBlob = entries.some((entry) => entry.kind === "answer" && entry.blobRef !== null);
+    set({
+      entries,
+      pending,
+      neededApproval: ordered.some((event) => event.type === "gate"),
+      incomplete: missingBlob,
+      status: statusOf(ordered, statusFromSession(state.session, state.status)),
+    });
+  };
+
+  /** K5: ausgelagerte Antworten vollständig laden — ein Fehler bleibt ehrlich markiert. */
+  const fillBlobs = async (sessionId: string): Promise<void> => {
+    const open = [...events.values()].filter((event) => event.type === "assistant" && event.blobRef !== null);
+    let failed = false;
+    for (const event of open.slice(-5)) {
+      const hash = String(event.blobRef).replace(/^sha256:/, "");
+      if (hash === "" || blobTexts.has(event.seq)) continue;
+      const text = await api.blob(sessionId, hash);
+      if (text === null) failed = true;
+      else blobTexts.set(event.seq, text);
+    }
+    if (failed) set({ error: state.error ?? { key: "chat.err_incomplete" } });
+  };
+
+  const attachTail = (sessionId: string): void => {
+    closeTail?.();
+    closeTail = tail.open(sessionId, {
+      onEvents: (incoming) => {
+        for (const event of incoming) events.set(event.seq, event);
+        rebuild();
+      },
+      onState: (connection) => {
+        if (connection !== "live") return;
+        void fillBlobs(sessionId).then(rebuild);
+      },
+    });
+  };
+
+  const openSession = async (sessionId: string | null): Promise<void> => {
+    await ensureProfile();
+    closeTail?.();
+    closeTail = null;
+    events.clear();
+    blobTexts.clear();
+    if (sessionId === null) {
+      set({ sessionId: null, session: null, entries: [], status: "idle", loading: false, incomplete: false, error: null });
+      return;
+    }
+    set({ sessionId, loading: true, error: null });
+    const session = await api.session(sessionId);
+    if (!session) {
+      set({ loading: false, session: null, status: "idle", error: { key: "chat.err_session" } });
+      return;
+    }
+    const afterSeq = Math.max(0, session.lastSeq - EVENT_WINDOW);
+    const loaded = await api.events(sessionId, afterSeq, EVENT_WINDOW);
+    for (const event of loaded) events.set(event.seq, event);
+    set({ session, loading: false, status: statusFromSession(session, "idle") });
+    await fillBlobs(sessionId);
+    rebuild();
+    attachTail(sessionId);
+  };
+
+  /** Das Profil holen, falls die Fläche direkt eine Sitzung geöffnet hat. */
+  const ensureProfile = async (): Promise<ChatProfileView | null> => {
+    if (state.profile !== null) return state.profile;
+    const profile = await profileClient.profile();
+    set({ profile });
+    return profile;
+  };
+
+  const scope = () =>
+    state.profile && state.profile.enabled
+      ? { adapter: state.profile.adapter, project: state.profile.project }
+      : null;
+
+  const loadHistory = async (): Promise<void> => {
+    const list = await api.sessions();
+    set({ history: historyRows(list, scope()) });
+  };
+
+  const start = async (sessionId: string | null): Promise<void> => {
+    const profile = await profileClient.profile();
+    set({ profile });
+    await loadHistory();
+    if (sessionId !== null) await openSession(sessionId);
+  };
+
+  const send = async (text: string, style: ChatStyle, attachmentIds: readonly string[] = []): Promise<void> => {
+    const body = text.trim();
+    if (body === "") return;
+    const profile = await ensureProfile();
+    if (!profile || !profile.enabled) {
+      set({ error: { key: "chat.off" } });
+      return;
+    }
+    set({ error: null });
+    if (state.sessionId === null) {
+      const created = await api.create({
+        adapter: profile.adapter,
+        project: profile.project,
+        prompt: withStyleMarker(body, style),
+        attachmentIds,
+        model: profile.model,
+      });
+      const id = "id" in created ? created.id : null;
+      if (id === null) {
+        set({ error: { key: "chat.err_create", detail: "detail" in created ? created.detail : undefined } });
+        return;
+      }
+      onSessionCreated(id);
+      await openSession(id);
+      return;
+    }
+    const current = statusOf([...events.values()], statusFromSession(state.session, "idle"));
+    const ack = await api.steer(state.sessionId, {
+      text: withStyleMarker(body, style),
+      attachmentIds,
+      ...(isBusy(current) ? { queue: true } : {}),
+    });
+    if (!ack.ok) {
+      set({ error: { key: "chat.err_send", detail: ack.detail } });
+      return;
+    }
+    state.pending = [...state.pending, { kind: "question", seq: Number.MAX_SAFE_INTEGER, ts: clock(), text: body, attachments: [] }];
+    publish();
+  };
+
+  const stop = async (): Promise<void> => {
+    const profile = await ensureProfile();
+    if (!profile || !profile.enabled || !profile.capabilities.interrupt || state.sessionId === null) return;
+    const ack = await api.stop(state.sessionId);
+    if (!ack.ok) set({ error: { key: "chat.err_stop", detail: ack.detail } });
+  };
+
+  const ready = (): ChatReadyAnswer | null => {
+    let answer: ChatAnswer | null = null;
+    let question: ChatQuestion | null = null;
+    for (let i = state.entries.length - 1; i >= 0; i -= 1) {
+      const entry = state.entries[i];
+      if (!answer && entry?.kind === "answer") answer = entry;
+      else if (answer && entry?.kind === "question") {
+        question = entry;
+        break;
+      }
+    }
+    if (!answer) return null;
+    const sources = sourcesOf(answer.text);
+    return { answer, sources, followUps: followUpsOf(answer, question, sources.length) };
+  };
+
+  return {
+    state: () => state,
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    start,
+    openSession,
+    send,
+    stop,
+    loadHistory,
+    close: () => {
+      closeTail?.();
+      closeTail = null;
+    },
+    ready,
+  };
+}

@@ -2404,6 +2404,191 @@
       "en": "AncientVoid"
     },
     {
+      "key": "chat.status_idle",
+      "de": "Bereit.",
+      "en": "Ready."
+    },
+    {
+      "key": "chat.status_sending",
+      "de": "Deine Frage ist unterwegs …",
+      "en": "Your question is on its way …"
+    },
+    {
+      "key": "chat.status_writing",
+      "de": "Ich schreibe eine Antwort …",
+      "en": "I am writing an answer …"
+    },
+    {
+      "key": "chat.status_thinking",
+      "de": "Ich denke nach …",
+      "en": "I am thinking …"
+    },
+    {
+      "key": "chat.status_working",
+      "de": "Ich prüfe etwas …",
+      "en": "I am checking something …"
+    },
+    {
+      "key": "chat.status_approval",
+      "de": "Ich brauche kurz deine Freigabe.",
+      "en": "I need your approval for a moment."
+    },
+    {
+      "key": "chat.status_paused",
+      "de": "Ich halte kurz an.",
+      "en": "I am pausing briefly."
+    },
+    {
+      "key": "chat.status_done",
+      "de": "Fertig.",
+      "en": "Done."
+    },
+    {
+      "key": "chat.status_failed",
+      "de": "Etwas ist schiefgelaufen.",
+      "en": "Something went wrong."
+    },
+    {
+      "key": "chat.status_interrupted",
+      "de": "Der Lauf wurde unterbrochen.",
+      "en": "The run was interrupted."
+    },
+    {
+      "key": "chat.err_create",
+      "de": "Die Sitzung konnte nicht angelegt werden.",
+      "en": "The session could not be created."
+    },
+    {
+      "key": "chat.err_send",
+      "de": "Die Frage kam nicht an.",
+      "en": "The question did not arrive."
+    },
+    {
+      "key": "chat.err_stop",
+      "de": "Unterbrechen hat nicht geklappt.",
+      "en": "Interrupting did not work."
+    },
+    {
+      "key": "chat.err_session",
+      "de": "Diese Sitzung gibt es hier nicht.",
+      "en": "This session does not exist here."
+    },
+    {
+      "key": "chat.err_incomplete",
+      "de": "Die Antwort ist noch nicht vollständig geladen.",
+      "en": "The answer is not fully loaded yet."
+    },
+    {
+      "key": "chat.fu_explain_code",
+      "de": "Erklär mir den Code Schritt für Schritt",
+      "en": "Explain the code step by step"
+    },
+    {
+      "key": "chat.fu_example",
+      "de": "Gib mir ein kleines Beispiel dazu",
+      "en": "Give me a small example"
+    },
+    {
+      "key": "chat.fu_summarize_sources",
+      "de": "Fasse die Quellen zusammen",
+      "en": "Summarize the sources"
+    },
+    {
+      "key": "chat.fu_shorter",
+      "de": "Kürzer, bitte",
+      "en": "Shorter, please"
+    },
+    {
+      "key": "chat.fu_deeper",
+      "de": "Erklär es genauer",
+      "en": "Explain it in more detail"
+    },
+    {
+      "key": "chat.fu_next_step",
+      "de": "Was ist der nächste Schritt?",
+      "en": "What is the next step?"
+    },
+    {
+      "key": "chat.why",
+      "de": "Warum diese Antwort?",
+      "en": "Why this answer?"
+    },
+    {
+      "key": "chat.why_adapter",
+      "de": "Adapter",
+      "en": "Adapter"
+    },
+    {
+      "key": "chat.why_model",
+      "de": "Modell",
+      "en": "Model"
+    },
+    {
+      "key": "chat.why_project",
+      "de": "Arbeitsordner",
+      "en": "Working folder"
+    },
+    {
+      "key": "chat.why_session",
+      "de": "Sitzung",
+      "en": "Session"
+    },
+    {
+      "key": "chat.why_session_id",
+      "de": "Sitzungs-Id",
+      "en": "Session id"
+    },
+    {
+      "key": "chat.why_answered_at",
+      "de": "Antwort von",
+      "en": "Answer from"
+    },
+    {
+      "key": "chat.why_style",
+      "de": "Antwortlänge",
+      "en": "Answer length"
+    },
+    {
+      "key": "chat.why_sources",
+      "de": "Quellen in der Antwort",
+      "en": "Sources in the answer"
+    },
+    {
+      "key": "chat.why_approval",
+      "de": "Freigabe gebraucht",
+      "en": "Approval needed"
+    },
+    {
+      "key": "chat.why_turns",
+      "de": "Fragen bisher",
+      "en": "Questions so far"
+    },
+    {
+      "key": "chat.thread",
+      "de": "Gespräch",
+      "en": "Conversation"
+    },
+    {
+      "key": "chat.new_chat",
+      "de": "Neuer Chat",
+      "en": "New chat"
+    },
+    {
+      "key": "chat.sources",
+      "de": "Quellen",
+      "en": "Sources"
+    },
+    {
+      "key": "chat.pending",
+      "de": "wartet",
+      "en": "waiting"
+    },
+    {
+      "key": "chat.stop",
+      "de": "Unterbrechen",
+      "en": "Interrupt"
+    },
+    {
       "key": "clipboard.attach",
       "match": "anhängen",
       "de": "anhängen",

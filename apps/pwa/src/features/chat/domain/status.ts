@@ -1,0 +1,90 @@
+import type { ChatEvent } from "./transcript.ts";
+
+/**
+ * Chat-Fassade WP3 — die Statuszeile.
+ *
+ * Eine einzige Zeile in Alltagssprache, die mit den Ereignissen wechselt. Sie sagt, was der
+ * Assistent gerade tut, aber **nie** Werkzeugnamen, Kommandozeilen oder Denk-Inhalte. Diese
+ * Datei entscheidet nur, *welche* Zeile gemeint ist (eine Id); den Text holt die Präsentation
+ * aus dem i18n-Katalog. So bleibt die Domäne sprachunabhängig und testbar.
+ */
+export type ChatStatusId =
+  | "idle"
+  | "sending"
+  | "writing"
+  | "thinking"
+  | "working"
+  | "approval"
+  | "paused"
+  | "done"
+  | "failed"
+  | "interrupted";
+
+/** Die Reihenfolge sagt nur: eine spätere Meldung im Strom gewinnt. */
+const SIGNALS: readonly { id: ChatStatusId; when: (event: ChatEvent) => boolean }[] = [
+  { id: "sending", when: (e) => e.type === "user" || e.payload.kind === "session.prompt" },
+  {
+    id: "writing",
+    when: (e) =>
+      e.type === "assistant" ||
+      e.payload.kind === "session.steer" ||
+      e.payload.kind === "session.resumed" ||
+      e.payload.kind === "session.turn_model",
+  },
+  { id: "thinking", when: (e) => e.type === "thinking" },
+  { id: "working", when: (e) => e.type === "tool_use" || e.type === "tool_result" },
+  { id: "approval", when: (e) => e.type === "gate" || e.payload.kind === "session.gate" || e.payload.kind === "approval.requested" },
+  { id: "interrupted", when: (e) => e.payload.kind === "session.interrupted" || e.payload.kind === "session.stopped" },
+  { id: "failed", when: (e) => e.type === "error" || e.payload.kind === "session.error" },
+  { id: "done", when: (e) => e.payload.kind === "session.turn_end" },
+];
+
+/**
+ * Die Status-Id aus dem Ereignisstrom. Ohne Ereignis gilt `fallback` — typisch „idle“ vor
+ * der ersten Frage und „done“ für eine geladene, abgeschlossene Sitzung.
+ */
+export function statusOf(events: readonly ChatEvent[], fallback: ChatStatusId = "idle"): ChatStatusId {
+  let current = fallback;
+  for (const event of [...events].sort((a, b) => a.seq - b.seq)) {
+    for (const signal of SIGNALS) {
+      if (signal.when(event)) {
+        current = signal.id;
+        break;
+      }
+    }
+  }
+  return current;
+}
+
+/**
+ * Der Zustand der Sitzung selbst (`GET /api/sessions/:id`) — als Anker, wenn der Strom keine
+ * eindeutige Meldung trägt. Ein laufender Zug ohne neues Ereignis bleibt „working“; eine
+ * wartende Freigabe hat Vorrang, weil sie die einzige Handlung ist, die weiterhilft.
+ */
+export function statusFromSession(session: { status?: unknown } | null, fallback: ChatStatusId = "idle"): ChatStatusId {
+  if (!session) return fallback;
+  // Die echten Zustände des Hubs (`SESSION_STATUSES`): idle, starting, working,
+  // waiting_approval, parked, stopping, stopped, interrupted, error.
+  switch (typeof session.status === "string" ? session.status : "") {
+    case "waiting_approval":
+      return "approval";
+    case "working":
+    case "starting":
+    case "stopping":
+      return "working";
+    case "parked":
+      return "paused";
+    case "error":
+      return "failed";
+    case "interrupted":
+    case "stopped":
+      return "interrupted";
+    default:
+      return fallback;
+  }
+}
+
+/** Läuft noch etwas? Nur dann darf eine neue Frage als „wartet“ eingereiht werden. */
+export function isBusy(id: ChatStatusId): boolean {
+  return id === "sending" || id === "writing" || id === "thinking" || id === "working" || id === "approval";
+}

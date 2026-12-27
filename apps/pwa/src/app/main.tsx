@@ -139,7 +139,7 @@ function Main() {
   }
 
   // Chat-Fassade WP2: Vollfläche innerhalb der angemeldeten App; sonst bleibt die Hülle unverändert.
-  if (route.view === "chat") return <ChatView status={chatStatus} />;
+  if (route.view === "chat") return <ChatView status={chatStatus} sessionId={route.sessionId ?? null} />;
 
   const tileNos = tileNumbers(ws);
   return (

@@ -1,4 +1,5 @@
 import type { ChatProfileView } from "@ancientvoid/contracts";
+import type { ChatEvent } from "../domain/transcript.ts";
 import type { ChatStyle } from "../domain/start.ts";
 
 /**
@@ -21,3 +22,65 @@ export interface ChatStyleStore {
   get(): ChatStyle;
   set(style: ChatStyle): void;
 }
+
+/**
+ * WP3 — die Sitzungssicht und die Zugänge, die der Chat braucht. Alles bestehende
+ * Hub-Verträge: Sitzungsliste, Sitzung, Ereignisfenster, Blob, Anlegen, Steuern, Stopp.
+ */
+export interface ChatSessionView {
+  id: string;
+  title: string | null;
+  status: string;
+  project: string;
+  adapter: string | null;
+  model: string | null;
+  updatedAt: string;
+  lastSeq: number;
+}
+
+/** Die Antwort des Hubs auf Steuern/Anlegen — `ok:false` mit Grund, nie eine erfundene Antwort. */
+export interface ChatAck {
+  ok: boolean;
+  detail?: string;
+  /** Der HTTP-Status, falls die Oberfläche darauf reagieren muss (428, 409 …). */
+  status?: number;
+}
+
+export interface ChatCreateInput {
+  /** Adapter und Projekt kommen aus dem Hub-Profil — die Fläche wählt nichts aus. */
+  adapter: string;
+  project: string;
+  prompt: string;
+  attachmentIds: readonly string[];
+  model: string | null;
+}
+
+export interface ChatSteerInput {
+  text?: string;
+  attachmentIds?: readonly string[];
+  /** `true` = einreihen, weil noch ein Zug läuft. */
+  queue?: boolean;
+}
+export interface ChatApi {
+  sessions(): Promise<ChatSessionView[]>;
+  session(id: string): Promise<ChatSessionView | null>;
+  /** Ereignisfenster ab `afterSeq` (aufwärts). */
+  events(id: string, afterSeq: number, limit: number): Promise<ChatEvent[]>;
+  /** K5: der volle Text einer ausgelagerten Antwort. */
+  blob(id: string, hash: string): Promise<string | null>;
+  create(input: ChatCreateInput): Promise<ChatSessionView | ChatAck>;
+  steer(id: string, input: ChatSteerInput): Promise<ChatAck>;
+  stop(id: string): Promise<ChatAck>;
+}
+
+/** Die lebende Leitung einer Sitzung; `close` macht sie zu, ohne den Hub zu verlassen. */
+export interface ChatTailPort {
+  open(
+    sessionId: string,
+    handlers: {
+      onEvents(events: ChatEvent[]): void;
+      onState?(state: "connecting" | "live" | "reconnecting" | "closed"): void;
+    },
+  ): () => void;
+}
+

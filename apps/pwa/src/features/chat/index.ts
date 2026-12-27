@@ -10,6 +10,7 @@
 import { h, type ComponentChildren, type VNode } from "preact";
 import type { ChatFrame } from "./application/frame.ts";
 import { ChatFrameContext } from "./application/frame-context.ts";
+import type { ChatConversation } from "./application/conversation.ts";
 import type { ChatDraftStore, ChatProfileClient, ChatStyleStore } from "./application/ports.ts";
 import { ChatNotice, ChatSurface } from "./presentation/ChatSurface.tsx";
 
@@ -18,7 +19,10 @@ export interface ChatFeatureDeps {
   profile: ChatProfileClient;
   draft: ChatDraftStore;
   style: ChatStyleStore;
+  conversation: ChatConversation;
   openClassic(): void;
+  newChat(): void;
+  showSession(sessionId: string): void;
 }
 
 export interface ChatFeature {
@@ -33,7 +37,10 @@ export function createChatFeature(deps: ChatFeatureDeps): ChatFeature {
     profile: deps.profile,
     draft: deps.draft,
     style: deps.style,
+    conversation: deps.conversation,
     openClassic: deps.openClassic,
+    newChat: deps.newChat,
+    showSession: deps.showSession,
   };
   const Provider = ({ children }: { children?: ComponentChildren }) => h(ChatFrameContext.Provider, { value: frame }, children) as VNode;
   return { Provider, frame, Surface: ChatSurface, Notice: ChatNotice };
@@ -42,4 +49,7 @@ export function createChatFeature(deps: ChatFeatureDeps): ChatFeature {
 export { ChatNotice, ChatSurface };
 
 export { createChatProfileClient } from "./infrastructure/profile-api.ts";
+export { createConversation } from "./application/conversation.ts";
+export { chatApi } from "./infrastructure/api.ts";
+export { chatTail } from "./infrastructure/tail.ts";
 export { createChatStyleStore, createDraftStore } from "./infrastructure/storage.ts";

@@ -11,7 +11,16 @@
  * 501) bedeutet: der Umschalter erscheint nicht, die klassische Oberfläche bleibt wie sie war.
  */
 import type { ChatProfileView } from "@ancientvoid/contracts";
-import { createChatFeature, createChatProfileClient, createChatStyleStore, createDraftStore, type ChatFeature } from "../features/chat/index.ts";
+import {
+  createChatFeature,
+  createChatProfileClient,
+  createChatStyleStore,
+  createConversation,
+  createDraftStore,
+  chatApi,
+  chatTail,
+  type ChatFeature,
+} from "../features/chat/index.ts";
 import { appHttp } from "../shared/session/http.ts";
 
 let lastClassicHash = "#/";
@@ -25,12 +34,33 @@ function openClassic(): void {
   location.hash = lastClassicHash;
 }
 
+/** Eine neue Unterhaltung: die Chat-Adresse ohne Sitzung — nichts wird gelöscht. */
+function newChat(): void {
+  location.hash = "#/chat";
+}
+
+/** Die Adresse folgt der frisch angelegten Sitzung: Neuladen holen dieselben Antworten. */
+function showSession(sessionId: string): void {
+  location.hash = `#/chat/${sessionId}`;
+}
+
 export function wireChatFeature(): ChatFeature {
+  const profile = createChatProfileClient(appHttp);
   return createChatFeature({
-    profile: createChatProfileClient(appHttp),
+    profile,
     draft: createDraftStore(),
     style: createChatStyleStore(),
+    // WP3: die Unterhaltung kennt nur Ports — HTTP, WebSocket und Uhr kommen von außen.
+    conversation: createConversation({
+      profile,
+      api: chatApi,
+      tail: chatTail,
+      clock: () => new Date().toISOString(),
+      onSessionCreated: showSession,
+    }),
     openClassic,
+    newChat,
+    showSession,
   });
 }
 

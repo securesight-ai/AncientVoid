@@ -1,0 +1,235 @@
+import { describe, expect, it } from "vitest";
+import type { ChatProfileView } from "@ancientvoid/contracts";
+import { createConversation } from "../../../src/features/chat/application/conversation.ts";
+import type { ChatApi, ChatCreateInput, ChatSessionView, ChatSteerInput, ChatTailPort } from "../../../src/features/chat/application/ports.ts";
+import type { ChatEvent } from "../../../src/features/chat/domain/transcript.ts";
+
+const profile: ChatProfileView = {
+  enabled: true,
+  adapter: "claude-lokal",
+  project: "/srv/hub/chat",
+  model: null,
+  workspaceMode: "worktree",
+  capabilities: { followUp: true, interrupt: true, images: false, files: false },
+};
+
+const session = (overrides: Partial<ChatSessionView> = {}): ChatSessionView => ({
+  id: "s1",
+  title: "Ladetarife",
+  status: "working",
+  project: "/srv/hub/chat",
+  adapter: "claude-lokal",
+  model: null,
+  updatedAt: "2026-12-27T10:00:00Z",
+  lastSeq: 12,
+  ...overrides,
+});
+
+const ev = (seq: number, type: string, payload: Record<string, unknown>): ChatEvent => ({
+  seq,
+  ts: "2026-12-27T10:00:00Z",
+  sessionId: "s1",
+  type,
+  summary: typeof payload.text === "string" ? String(payload.text) : "",
+  payload,
+  blobRef: null,
+});
+
+interface Harness {
+  calls: { created: string[]; create: ChatCreateInput[]; steer: { id: string; input: ChatSteerInput }[]; stop: string[]; events: { id: string; afterSeq: number }[]; blob: string[] };
+  push: (events: ChatEvent[]) => void;
+  conversation: ReturnType<typeof createConversation>;
+}
+
+function harness(input: {
+  profile?: ChatProfileView | null;
+  sessions?: ChatSessionView[];
+  session?: ChatSessionView | null;
+  eventsBySession?: Record<string, ChatEvent[]>;
+  blobs?: Record<string, string | null>;
+  interrupt?: boolean;
+} = {}): Harness {
+  const calls = { created: [] as string[], create: [] as ChatCreateInput[], steer: [] as { id: string; input: ChatSteerInput }[], stop: [] as string[], events: [] as { id: string; afterSeq: number }[], blob: [] as string[] };
+  const profiles: ChatProfileView | null = input.profile === undefined ? profile : input.profile;
+  const sessions = input.sessions ?? [session()];
+  const eventsBySession = input.eventsBySession ?? {};
+  const blobs = input.blobs ?? {};
+  let tailHandlers: { onEvents(events: ChatEvent[]): void } | null = null;
+
+  const api: ChatApi = {
+    sessions: async () => sessions,
+    session: async (id) => (input.session === undefined ? session({ id }) : input.session),
+    events: async (id, afterSeq) => {
+      calls.events.push({ id, afterSeq });
+      return eventsBySession[id] ?? [];
+    },
+    blob: async (id, hash) => {
+      calls.blob.push(hash);
+      return blobs[hash] ?? null;
+    },
+    create: async (body) => {
+      calls.create.push(body);
+      return session({ id: "neu", lastSeq: 2 });
+    },
+    steer: async (id, steerInput) => {
+      calls.steer.push({ id, input: steerInput });
+      return { ok: true };
+    },
+    stop: async (id) => {
+      calls.stop.push(id);
+      return { ok: true };
+    },
+  };
+
+  const tail: ChatTailPort = {
+    open: (_sessionId, handlers) => {
+      tailHandlers = handlers;
+      return () => {
+        tailHandlers = null;
+      };
+    },
+  };
+
+  const conversation = createConversation({
+    profile: { profile: async () => profiles },
+    api,
+    tail,
+    clock: () => "2026-12-27T10:00:05Z",
+    onSessionCreated: (id) => calls.created.push(id),
+  });
+
+  return {
+    calls,
+    push: (events) => tailHandlers?.onEvents(events) ?? undefined,
+    conversation,
+  };
+}
+
+describe("chat: Unterhaltung (application)", () => {
+  it("lädt Profil und Verlauf des Chat-Arbeitsplatzes", async () => {
+    const h = harness({
+      sessions: [
+        session(),
+        { ...session(), id: "s9", project: "/srv/hub/anderes" },
+        { ...session(), id: "s8", adapter: "pi" },
+        { ...session(), id: "s7", title: null },
+      ],
+    });
+    await h.conversation.start(null);
+    const state = h.conversation.state();
+    expect(state.profile?.enabled).toBe(true);
+    expect(state.history.map((row) => row.id)).toEqual(["s1", "s7"]);
+    expect(state.sessionId).toBeNull();
+  });
+
+  it("legt die erste Frage als Sitzung an — Adapter und Projekt aus dem Profil, Stil am Promptende", async () => {
+    const h = harness({ eventsBySession: { neu: [ev(1, "user", { text: "Was kostet Laden in Köln?" }), ev(2, "assistant", { text: "Zwischen 0,39 und 0,79 €/kWh." })] } });
+    await h.conversation.start(null);
+    await h.conversation.send("Was kostet Laden in Köln?", "ausfuehrlich");
+    expect(h.calls.create).toHaveLength(1);
+    expect(h.calls.created).toEqual(["neu"]);
+    expect(h.calls.create[0]).toMatchObject({
+      adapter: "claude-lokal",
+      project: "/srv/hub/chat",
+      prompt: "Was kostet Laden in Köln?\n\n[[av-chat-stil:ausfuehrlich]]",
+    });
+    const state = h.conversation.state();
+    expect(state.sessionId).toBe("neu");
+    expect(state.entries.map((entry) => entry.kind)).toEqual(["question", "answer"]);
+    expect(state.entries[0]).toMatchObject({ text: "Was kostet Laden in Köln?" });
+  });
+
+  it("lädt ein Ereignisfenster bis zur Sitzungs-Kante und hängt die Leitung an", async () => {
+    const wide = harness({ session: session({ lastSeq: 5000 }), eventsBySession: { s1: [ev(4001, "assistant", { text: "Ältere Antwort" })] } });
+    await wide.conversation.openSession("s1");
+    expect(wide.calls.events).toEqual([{ id: "s1", afterSeq: 3000 }]);
+    expect(wide.conversation.state().entries.map((entry) => entry.kind)).toEqual(["answer"]);
+
+    const h = harness({ eventsBySession: { s1: [ev(1, "user", { text: "Startfrage" }), ev(2, "assistant", { text: "Erste Antwort" })] } });
+    await h.conversation.openSession("s1");
+    expect(h.conversation.state().entries.map((entry) => entry.kind)).toEqual(["question", "answer"]);
+    expect(h.conversation.state().status).toBe("writing");
+    h.push([ev(3, "user", { text: "Und nachts?" }), ev(4, "assistant", { text: "Nachts günstiger." }), ev(5, "system", { kind: "session.turn_end" })]);
+    const state = h.conversation.state();
+    expect(state.entries.map((entry) => entry.kind)).toEqual(["question", "answer", "question", "answer"]);
+    expect(state.status).toBe("done");
+  });
+
+  it("folgt in einer laufenden Sitzung mit Warteschlange und eigener Zeile bis der Hub sie meldet", async () => {
+    const h = harness({ eventsBySession: { s1: [ev(1, "user", { text: "Start" }), ev(2, "system", { kind: "session.turn_end" })] } });
+    await h.conversation.openSession("s1");
+    await h.conversation.send("Und nachts?", "kurz");
+    expect(h.calls.steer).toHaveLength(1);
+    expect(h.calls.steer[0]).toMatchObject({ id: "s1", input: { text: "Und nachts?\n\n[[av-chat-stil:kurz]]" } });
+    let state = h.conversation.state();
+    expect(state.pending.map((entry) => entry.text)).toEqual(["Und nachts?"]);
+    h.push([ev(3, "user", { text: "Und nachts?\n\n[[av-chat-stil:kurz]]" })]);
+    state = h.conversation.state();
+    expect(state.pending).toEqual([]);
+    expect(state.entries.filter((entry) => entry.kind === "question").map((entry) => entry.text)).toEqual(["Start", "Und nachts?"]);
+  });
+
+  it("reiht ein, während ein Zug läuft, und sendet sonst direkt", async () => {
+    const busy = harness({ eventsBySession: { s1: [ev(1, "user", { text: "Frage" }), ev(2, "thinking", { text: "…" })] } });
+    await busy.conversation.openSession("s1");
+    await busy.conversation.send("Nochwas", "standard");
+    expect(busy.calls.steer[0]?.input.queue).toBe(true);
+
+    const calm = harness({ eventsBySession: { s1: [ev(1, "user", { text: "Frage" }), ev(2, "system", { kind: "session.turn_end" })] } });
+    await calm.conversation.openSession("s1");
+    await calm.conversation.send("Nochwas", "standard");
+    expect(calm.calls.steer[0]?.input.queue).toBeUndefined();
+  });
+
+  it("stoppt nur, wenn der Hub Unterbrechen meldet", async () => {
+    const h = harness();
+    await h.conversation.openSession("s1");
+    await h.conversation.stop();
+    expect(h.calls.stop).toEqual(["s1"]);
+
+    const noInterrupt = harness({
+      profile: { ...profile, capabilities: { ...profile.capabilities, interrupt: false } },
+    });
+    await noInterrupt.conversation.openSession("s1");
+    await noInterrupt.conversation.stop();
+    expect(noInterrupt.calls.stop).toEqual([]);
+  });
+
+  it("holt eine ausgelagerte Antwort vollständig und meldet einen Fehlversuch ehrlich", async () => {
+    const offloaded: ChatEvent = { ...ev(2, "assistant", { preview: "Anfang…" }), summary: "Anfang…", blobRef: "sha256:abc" };
+    const ok = harness({ eventsBySession: { s1: [offloaded] }, blobs: { abc: "Anfang und Ende der Antwort." } });
+    await ok.conversation.openSession("s1");
+    expect(ok.calls.blob).toEqual(["abc"]);
+    expect(ok.conversation.state().entries[0]).toMatchObject({ text: "Anfang und Ende der Antwort." });
+    expect(ok.conversation.state().incomplete).toBe(false);
+
+    const missing = harness({ eventsBySession: { s1: [offloaded] } });
+    await missing.conversation.openSession("s1");
+    expect(missing.conversation.state().incomplete).toBe(true);
+    expect(missing.conversation.state().error?.key).toBe("chat.err_incomplete");
+  });
+
+  it("rechnet Quellen und Folgefragen zur letzten Antwort", async () => {
+    const h = harness({
+      eventsBySession: {
+        s1: [
+          ev(1, "user", { text: "Wo finde ich Preise?" }),
+          ev(2, "assistant", { text: "Hier: [Tarifübersicht](https://example.org/tarif) und [Rechner](https://example.org/rechner)." }),
+        ],
+      },
+    });
+    await h.conversation.openSession("s1");
+    const ready = h.conversation.ready();
+    expect(ready?.sources.map((source) => source.url)).toEqual(["https://example.org/tarif", "https://example.org/rechner"]);
+    expect(ready?.followUps).toEqual(["summarize_sources", "deeper"]);
+  });
+
+  it("ohne Chat auf diesem Hub bleibt die Fläche ablehnend statt zu senden", async () => {
+    const h = harness({ profile: null });
+    await h.conversation.start(null);
+    await h.conversation.send("Hallo?", "standard");
+    expect(h.calls.create).toEqual([]);
+    expect(h.calls.steer).toEqual([]);
+    expect(h.conversation.state().error?.key).toBe("chat.off");
+  });
+});
