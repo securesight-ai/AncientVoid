@@ -2,7 +2,7 @@
  * P101 T101.11 — von app/ injizierte Fenster-/Shell-Callbacks.
  * Features importieren nicht aus app/; app verdrahtet einmal beim Start.
  */
-import type { NormalizedEvent } from "@ancientvoid/contracts";
+import type { AccessKind, NormalizedEvent } from "@ancientvoid/contracts";
 import type { ComponentChildren, FunctionComponent } from "preact";
 import type { SessionTab } from "../domain/session-tab.ts";
 import type { AttachmentRecord, SessionRecord } from "../domain/session-dto.ts";
@@ -310,6 +310,7 @@ export type SessionFrame = {
 export type AccessProposalPort = {
   /** Öffnet den Vorschlag: das Fenster der Eingabe-Origin oder, was die Lage erlaubt. */
   open(proposalId: string): void;
+  setup?(name: string, access: AccessKind | undefined, present: boolean): void;
   /** Lehnt ab. false: er war nicht mehr offen. */
   reject(proposalId: string): Promise<boolean>;
 };

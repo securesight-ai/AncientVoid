@@ -24,6 +24,8 @@ export function accessPurposeLabel(access: AccessKind | undefined): string | nul
 
 /** Der Auftrag für die neue Sitzung, die der Anleitungsknopf der Karte anstößt. */
 export function accessInstructionPrompt(need: { name: string; path: string; access?: AccessKind }): string {
+  if (need.name === "PRIVATE_KEY") return tSession("session.access_key_prompt");
+  if (need.access === "sudo" || need.name === "SUDO_PASSWORD") return tSession("session.access_sudo_prompt");
   const purpose = accessPurposeLabel(need.access);
   return purpose
     ? tSession("session.access_ask_prompt", { name: need.name, path: need.path, purpose })

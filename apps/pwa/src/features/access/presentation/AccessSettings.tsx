@@ -239,6 +239,11 @@ export function AccessSettings() {
                 <li key={n.id}>
                   <a href={n.sessionId ? accessFrame.shell.sessionHash(n.sessionId) : ACCESS_HASH}>{resolveNotificationTitle(n)}</a>
                   {n.detail && <span class="dim access-names">{n.detail}</span>}
+                  {typeof n.params?.name === "string" && (
+                    <Button size="sm" onClick={() => accessFrame.proposalDialog.open({ notice: String(n.params?.name) })}>
+                      {tAccess("access.setup_title")}
+                    </Button>
+                  )}
                 </li>
               ))}
             </ul>

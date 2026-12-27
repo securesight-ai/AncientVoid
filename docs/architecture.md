@@ -142,6 +142,12 @@ Aktionen. Reine Durchreichungen des Clients zählen nicht als Hook. Bewusst
 bleiben Browser-APIs in Handlern (dynamischer `import()`, Kamera). N25 hält
 diesen Stand; er sinkt nur.
 
+Beispiel Zugänge ([ADR-0166](adr/0166-vom-geraet-bestaetigte-regelvorschlaege.md)):
+Der Session-Frame öffnet den Dialog über den in `app/` verdrahteten Port.
+`useCopyPath` liefert die Kopierrückmeldung für lokale Regelbeispiele.
+`useProposalFlow` verfolgt die Probe nur für eine Vorschlags-ID. Das
+Geräteformular nimmt den Wert auf einer eigenen Origin entgegen.
+
 Zwischen Features **keine Importe** (auch keine Typen). Verbindung nur in der
 Composition Root: Frontend über Routen und injizierte Callbacks aus `app/`
 (Features importieren nie `app/`); Backend über Ports, die

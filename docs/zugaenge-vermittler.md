@@ -279,6 +279,14 @@ eine API-Regel neu anlegen. Es kann nicht ändern, umbenennen, löschen, Werte
 überschreiben und keine Regeln für `sudo`, Datenbanken und SSH anlegen. Das
 bleibt beim Editor.
 
+**Zugang einrichten** öffnet die Hilfe auch direkt aus einer angehaltenen
+Nachricht, einem Hinweis im Chat oder den offenen Hinweisen unter „Zugänge“.
+Der Entwurf bleibt beim Öffnen ungesendet. Entferne den Wert vor dem Senden.
+Beim API-Hinweis ohne Ziel übernimmt das Geräteformular nur den vorgeschlagenen
+Namen. Prüfe Ziel und Pfade selbst. Für SSH, PostgreSQL und sudo erhältst du
+anpassbare Beispiele für den lokalen Editor. Private Schlüssel bleiben in einer
+eigenen geschützten Datei. Die Beispiele enthalten keine Zugangswerte.
+
 ### Einmalig einrichten
 
 Zuerst die root-Kopie auf den Stand bringen, den du geprüft hast, dann einrichten.

@@ -1,3 +1,4 @@
+import type { AccessKind } from "@ancientvoid/contracts";
 import type { AccessClient, AccessProposalDialogPort, AccessProposalTarget } from "./ports.ts";
 
 /** Der Zustand des Zugang-Dialogs dieser App-Instanz: was gerade offen ist, und wer es hören will. */
@@ -28,6 +29,8 @@ export function createProposalDialog(): AccessProposalDialogPort {
 export function createProposalCardPort(dialog: AccessProposalDialogPort, api: Pick<AccessClient, "rejectProposal">) {
   return {
     open: (proposalId: string): void => dialog.open({ proposalId }),
+    setup: (notice: string, access: AccessKind | undefined, present: boolean): void =>
+      dialog.open({ notice, ...(access ? { access } : {}), present }),
     reject: async (proposalId: string): Promise<boolean> => {
       try {
         await api.rejectProposal(proposalId);
