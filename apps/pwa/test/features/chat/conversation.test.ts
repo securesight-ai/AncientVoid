@@ -155,6 +155,17 @@ describe("chat: Unterhaltung (application)", () => {
     expect(state.status).toBe("done");
   });
 
+  it("hängt Anhang-Ids an die neue Sitzung und an die Folgefrage", async () => {
+    const fresh = harness();
+    await fresh.conversation.send("Was sagt dieses Foto?", "standard", ["sha256-1", "sha256-2"]);
+    expect(fresh.calls.create[0]?.attachmentIds).toEqual(["sha256-1", "sha256-2"]);
+
+    const running = harness({ eventsBySession: { s1: [ev(1, "user", { text: "Start" }), ev(2, "system", { kind: "session.turn_end" })] } });
+    await running.conversation.openSession("s1");
+    await running.conversation.send("Und das Dokument?", "kurz", ["sha256-3"]);
+    expect(running.calls.steer[0]?.input.attachmentIds).toEqual(["sha256-3"]);
+  });
+
   it("folgt in einer laufenden Sitzung mit Warteschlange und eigener Zeile bis der Hub sie meldet", async () => {
     const h = harness({ eventsBySession: { s1: [ev(1, "user", { text: "Start" }), ev(2, "system", { kind: "session.turn_end" })] } });
     await h.conversation.openSession("s1");

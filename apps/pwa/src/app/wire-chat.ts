@@ -12,6 +12,7 @@
  */
 import type { ChatProfileView } from "@ancientvoid/contracts";
 import {
+  createChatAttachmentPort,
   createChatFeature,
   createChatProfileClient,
   createChatStyleStore,
@@ -23,6 +24,7 @@ import {
 } from "../features/chat/index.ts";
 import { appHttp } from "../shared/session/http.ts";
 import { createChatAppearancePort } from "./chat-appearance.ts";
+
 
 let lastClassicHash = "#/";
 
@@ -63,6 +65,7 @@ export function wireChatFeature(): ChatFeature {
     newChat,
     showSession,
     appearance: createChatAppearancePort(),
+    attachments: createChatAttachmentPort(),
   });
 }
 

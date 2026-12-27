@@ -11,7 +11,7 @@ import { h, type ComponentChildren, type VNode } from "preact";
 import type { ChatFrame } from "./application/frame.ts";
 import { ChatFrameContext } from "./application/frame-context.ts";
 import type { ChatConversation } from "./application/conversation.ts";
-import type { ChatAppearancePort, ChatDraftStore, ChatProfileClient, ChatStyleStore } from "./application/ports.ts";
+import type { ChatAppearancePort, ChatAttachmentPort, ChatDraftStore, ChatProfileClient, ChatStyleStore } from "./application/ports.ts";
 import { ChatNotice, ChatSurface } from "./presentation/ChatSurface.tsx";
 
 /** D4: genau ein Parameter, alle Felder Pflicht — die Verdrahtung der App liefert sie. */
@@ -24,6 +24,8 @@ export interface ChatFeatureDeps {
   newChat(): void;
   showSession(sessionId: string): void;
   appearance: ChatAppearancePort;
+  /** WP4: Datei-Anhänge für die Frage (bestehende Hub-Route). */
+  attachments: ChatAttachmentPort;
 }
 
 export interface ChatFeature {
@@ -43,6 +45,7 @@ export function createChatFeature(deps: ChatFeatureDeps): ChatFeature {
     newChat: deps.newChat,
     showSession: deps.showSession,
     appearance: deps.appearance,
+    attachments: deps.attachments,
   };
   const Provider = ({ children }: { children?: ComponentChildren }) => h(ChatFrameContext.Provider, { value: frame }, children) as VNode;
   return { Provider, frame, Surface: ChatSurface, Notice: ChatNotice };
@@ -51,7 +54,9 @@ export function createChatFeature(deps: ChatFeatureDeps): ChatFeature {
 export { ChatNotice, ChatSurface };
 
 export { createChatProfileClient } from "./infrastructure/profile-api.ts";
+export { createChatAttachmentPort } from "./infrastructure/attachments.ts";
 export type { ChatAppearancePort, ChatAppearanceView, ChatThemeChoice } from "./application/ports.ts";
+
 export { createConversation } from "./application/conversation.ts";
 export { chatApi } from "./infrastructure/api.ts";
 export { chatTail } from "./infrastructure/tail.ts";

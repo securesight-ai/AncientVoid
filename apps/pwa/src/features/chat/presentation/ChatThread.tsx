@@ -5,6 +5,7 @@ import type { ProvenanceFact } from "../domain/provenance.ts";
 import type { ChatStatusId } from "../domain/status.ts";
 import type { ChatSource } from "../domain/sources.ts";
 import type { ChatAnswer, ChatEntry, ChatQuestion } from "../domain/transcript.ts";
+import { attachmentLabel } from "../domain/attachments.ts";
 
 /**
  * Chat-Fassade WP3 — der Gesprächsteil der Fläche.
@@ -31,11 +32,9 @@ export interface ChatThreadProps {
 const ENTRY_STATUS: Partial<Record<ChatStatusId, true>> = { thinking: true, working: true, writing: true, sending: true, approval: true, paused: true };
 
 function Chip({ chip }: { chip: ChatQuestion["attachments"][number] }) {
-  const size = chip.bytes > 0 ? ` · ${Math.max(1, Math.round(chip.bytes / 1024))} kB` : "";
   return (
     <span class="chat-chip" title={chip.mimeType}>
-      {chip.name}
-      {size}
+      {attachmentLabel({ name: chip.name, mimeType: chip.mimeType, bytes: chip.bytes })}
     </span>
   );
 }

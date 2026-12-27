@@ -106,3 +106,23 @@ export interface ChatAppearancePort {
   theme(): ChatThemeChoice;
   setTheme(choice: ChatThemeChoice): void;
 }
+
+/**
+ * WP4 — der Anhang-Port. Er nutzt die **bestehende** Hub-Route `POST /api/attachments` und
+ * liefert die Id, die mit der Frage an `create`/`steer` geht. Ein Fehler kommt als ehrlicher
+ * Grund zurück, nie als verschluckte Datei.
+ */
+export interface ChatAttachmentRef {
+  id: string;
+  name: string;
+  mimeType: string;
+  bytes: number;
+}
+
+export type ChatUploadOutcome =
+  | { ok: true; ref: ChatAttachmentRef }
+  | { ok: false; reason: "empty" | "too_big" | "failed" };
+
+export interface ChatAttachmentPort {
+  upload(file: File): Promise<ChatUploadOutcome>;
+}

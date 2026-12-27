@@ -2629,6 +2629,41 @@
       "en": "No conversations yet. Your questions stay on this hub."
     },
     {
+      "key": "chat.attach",
+      "de": "Datei",
+      "en": "File"
+    },
+    {
+      "key": "chat.attach_hint",
+      "de": "Datei anhängen",
+      "en": "Attach a file"
+    },
+    {
+      "key": "chat.attach_uploading",
+      "de": "Datei wird hochgeladen …",
+      "en": "Uploading file …"
+    },
+    {
+      "key": "chat.attach_failed",
+      "de": "Die Datei konnte nicht hochgeladen werden.",
+      "en": "The file could not be uploaded."
+    },
+    {
+      "key": "chat.attach_too_big",
+      "de": "Die Datei ist zu groß (maximal 20 MB).",
+      "en": "The file is too large (max 20 MB)."
+    },
+    {
+      "key": "chat.attach_empty",
+      "de": "Die Datei ist leer.",
+      "en": "The file is empty."
+    },
+    {
+      "key": "chat.attach_remove",
+      "de": "Anhang entfernen",
+      "en": "Remove attachment"
+    },
+    {
       "key": "clipboard.attach",
       "match": "anhängen",
       "de": "anhängen",

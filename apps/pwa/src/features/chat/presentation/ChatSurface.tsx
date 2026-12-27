@@ -1,18 +1,17 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { useChatFrame } from "../application/frame-context.ts";
-import {
-  CHAT_STYLES,
-  CHAT_STYLE_KEYS,
-  START_SUGGESTION_KEYS,
-  type ChatStyle,
-} from "../domain/start.ts";
+import { CHAT_STYLE_KEYS, START_SUGGESTION_KEYS, type ChatStyle } from "../domain/start.ts";
 import { isBusy } from "../domain/status.ts";
 import { provenanceOf } from "../domain/provenance.ts";
+import { dedupeAttachments } from "../domain/attachments.ts";
+import { uploadAttachments } from "../application/attachments.ts";
+import type { ChatAttachmentRef } from "../application/ports.ts";
 import { shownAt } from "./moment.ts";
 import { tChat } from "../i18n.ts";
 import { ChatAppearanceSheet } from "./ChatAppearanceSheet.tsx";
 import { ChatHistoryDrawer } from "./ChatHistoryDrawer.tsx";
+import { ChatComposer } from "./ChatComposer.tsx";
 import { ChatThread } from "./ChatThread.tsx";
 import { useChatConversation } from "./use-chat-conversation.ts";
 
@@ -28,6 +27,10 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
   const [style, setStyle] = useState<ChatStyle>(() => ports.style.get());
   /** Eine Schublade auf einmal: Verlauf oder Aussehen. */
   const [sheet, setSheet] = useState<"none" | "history" | "appearance">("none");
+  /** WP4: Anhänge dieser Frage — hochgeladen, noch nicht abgesendet. */
+  const [attached, setAttached] = useState<ChatAttachmentRef[]>([]);
+  const [attachNote, setAttachNote] = useState("");
+  const [uploading, setUploading] = useState(false);
 
   useEffect(() => {
     ports.draft.write(draft);
@@ -40,8 +43,25 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
 
   const ask = (): void => {
     if (draft.trim() === "") return;
-    void ports.conversation.send(draft, style);
+    const ids = attached.map((one) => one.id);
+    void ports.conversation.send(draft, style, ids);
     setDraft("");
+    setAttached([]);
+    setAttachNote("");
+  };
+
+  const pickFiles = (files: File[]): void => {
+    if (files.length === 0) return;
+    setUploading(true);
+    setAttachNote("");
+    uploadAttachments(ports.attachments, files, (result) => {
+      if (result.failure === "too_big") setAttachNote(tChat("chat.attach_too_big"));
+      else if (result.failure === "empty") setAttachNote(tChat("chat.attach_empty"));
+      else if (result.failure === "failed") setAttachNote(tChat("chat.attach_failed"));
+      if (result.refs.length > 0)
+        setAttached((prev) => dedupeAttachments([...prev, ...result.refs]));
+      setUploading(false);
+    });
   };
 
   const ready = ports.conversation.ready();
@@ -50,7 +70,7 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
   const profile = state.profile?.enabled === true ? state.profile : null;
   const why = ready
     ? provenanceOf({
-        adapter: profile?.adapter ?? null,
+        adapter: state.session?.adapter ?? profile?.adapter ?? null,
         model: state.session?.model ?? profile?.model ?? null,
         project: state.session?.project ?? profile?.project ?? null,
         sessionId: state.sessionId,
@@ -99,6 +119,18 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
           onDraft={setDraft}
           onStyle={chooseStyle}
           onAsk={ask}
+          attached={attached}
+          attachNote={attachNote}
+          uploading={uploading}
+          canAttach={
+            state.profile?.enabled === true &&
+            (state.profile.capabilities.files ||
+              state.profile.capabilities.images)
+          }
+          onPick={(files) => void pickFiles(files)}
+          onRemove={(id) =>
+            setAttached((prev) => prev.filter((one) => one.id !== id))
+          }
         />
       }
     >
@@ -174,68 +206,6 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
   );
 }
 
-/** Die Eingabe als Fuß der Fläche: sie bleibt stehen, während der Verlauf darüber scrollt. */
-function ChatComposer({
-  draft,
-  style,
-  onDraft,
-  onStyle,
-  onAsk,
-}: {
-  draft: string;
-  style: ChatStyle;
-  onDraft(text: string): void;
-  onStyle(next: ChatStyle): void;
-  onAsk(): void;
-}) {
-  return (
-    <div class="chat-composer">
-      <textarea
-        class="chat-input"
-        rows={3}
-        value={draft}
-        placeholder={tChat("chat.input_placeholder")}
-        onInput={(e) => onDraft((e.target as HTMLTextAreaElement).value)}
-        onKeyDown={(e) => {
-          const event = e as KeyboardEvent;
-          if (event.key === "Enter" && !event.shiftKey) {
-            event.preventDefault();
-            onAsk();
-          }
-        }}
-      />
-      <div class="chat-composer-row">
-        <div
-          class="chat-styles"
-          role="group"
-          aria-label={tChat("chat.style_label")}
-        >
-          <span class="chat-styles-label">{tChat("chat.style_label")}</span>
-          {CHAT_STYLES.map((option) => (
-            <button
-              class={`chat-style${option === style ? " is-on" : ""}`}
-              type="button"
-              aria-pressed={option === style}
-              onClick={() => onStyle(option)}
-            >
-              {tChat(CHAT_STYLE_KEYS[option])}
-            </button>
-          ))}
-        </div>
-        <button
-          class="chat-send"
-          type="button"
-          disabled={draft.trim() === ""}
-          onClick={() => onAsk()}
-        >
-          {tChat("chat.send")}
-        </button>
-      </div>
-    </div>
-  );
-}
-
-/** Kopf und Fläche — die gemeinsame Hülle von Chat und Hinweis. */
 function ChatFrame({
   children,
   footer,
