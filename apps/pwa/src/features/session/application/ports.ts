@@ -239,7 +239,7 @@ export interface LocalDraft {
 }
 
 /** Port: Gerätezustand der Session-Fläche (K7: nie Session-Wahrheit) — Implementierung in infrastructure/. */
-export type InterfaceProfile = "chat" | "coding" | "full";
+type InterfaceProfile = "chat" | "coding" | "full";
 
 export interface SessionDeviceStore {
   profile: {
