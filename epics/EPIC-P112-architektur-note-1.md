@@ -1,6 +1,6 @@
 # EPIC-P112 — Architektur auf Note 1: innen sauber geschnitten, ohne Service-Locator, Frontend in Schichten
 
-**Status:** wieder offen seit 17.12.2026 · [Neubewertung](https://claude.ai/artifact/VSHTWDdjvuMwz2FDLBW1WD) auf `acacf772` ergibt Note 2. Die [Abschlussprüfung vom 16.12.](../docs/messlauf/2026-12-16-p112-abschlusspruefung.md) belegt Stufen A–D. Die bisherigen Kennzahlen erfassen globales I/O, SQL und späte Verdrahtung nur teilweise. Stufe E ergänzt die Abnahme. Stufe F arbeitet die Nachprüfung vom 21.12.2026 ab. T000.59 bleibt in [P000](EPIC-000-testsuite-fuer-menschen.md). · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
+**Status:** abgeschlossen 27.12.2026 (Code + automatisierte Tests grün; alle 170 Aufgaben T112.1–T112.150 mit Beleg in `main`; `check:architektur -- --note-1` grün; die Note-1-Bewertung nach Stufe F und das finale Review bleiben Menschen-Abnahme in P000, T000.59) — Abschlussvermerk am Ende dieser Datei · [Neubewertung](https://claude.ai/artifact/VSHTWDdjvuMwz2FDLBW1WD) auf `acacf772` ergibt Note 2. Die [Abschlussprüfung vom 16.12.](../docs/messlauf/2026-12-16-p112-abschlusspruefung.md) belegt Stufen A–D. Die bisherigen Kennzahlen erfassen globales I/O, SQL und späte Verdrahtung nur teilweise. Stufe E ergänzt die Abnahme. Stufe F arbeitet die Nachprüfung vom 21.12.2026 ab. T000.59 bleibt in [P000](EPIC-000-testsuite-fuer-menschen.md). · **Phase:** P112 · **Dauer:** 8–12 Agenten-Wochen (grobe Schätzung) · **Abhängigkeit:** Stufe A startet nach M0 und M1. Stufe B startet erst nach M2 (P106 ist erledigt: T106.65–T106.68 mit Beleg, `check:core-migration -- --final` grün). Stufe C startet nach M2. Übernimmt die offenen Frontend- und Abschlussaufgaben aus [EPIC-P101](EPIC-P101-architektur-feature-schichten.md) (T101.15, T101.17, T101.23–T101.26, T101.28, T101.31, T101.32; T101.27 Backend durch P106 erledigt). Fachlich unabhängig von P107–P111. P30/P31 bleiben On hold. Tracker-Issue: [#1081](https://github.com/securesight-ai/AncientVoid/issues/1081).
 
 **Abschluss-Wächter:** finish-gate
 
@@ -1010,3 +1010,15 @@ Action Items:
   behoben in #1341.
 - AI-P112-5: Die Note nach 3.10 vergibt der Eigentümer — zurück als:
   Menschen-Abnahme in [EPIC-000](EPIC-000-testsuite-fuer-menschen.md) (T000.59).
+
+## Abschlussvermerk 27.12.2026
+
+Alle 170 Aufgaben sind abgehakt mit Beleg (PR-Link und Merge-Commit;
+`finish-gate`). Die acht zuletzt offenen Aufgaben (T112.138, T112.143–T112.146,
+T112.148–T112.150) waren umgesetzt, aber die Abhaken gingen in Merges verloren;
+nachgezogen in #1806–#1813 und bereinigt in #1815. `check:architektur -- --note-1`
+ist grün (N24–N26: 0, N25 höchstens 9). Das volle `npm run gate` läuft auf diesem
+Abschluss-PR über CI (`verify` Required Check); `e2e-pr` meldet SKIPPED
+(Doku-only). Die Bewertung nach 3.10 nach Stufe F und die Vergabe der Note
+bleiben Menschen-Abnahme in [EPIC-000](EPIC-000-testsuite-fuer-menschen.md)
+(T000.59) — die Note vergibt der Eigentümer, nicht der Agent.
