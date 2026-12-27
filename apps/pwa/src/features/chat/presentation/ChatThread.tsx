@@ -82,6 +82,10 @@ function Answer({ answer, sources, followUps, why, onFollowUp }: { answer: ChatA
 
 export function ChatThread(props: ChatThreadProps) {
   const { entries, pending, status, busy, loading, sources, followUps, canInterrupt, why } = props;
+  // Quellen, Vorschläge und Herkunft gehören zur letzten Antwort — auch dann, darunter
+  // schon die nächste Frage steht (etwa nach einer unterbrochenen Folgefrage).
+  let lastAnswer = -1;
+  for (let i = 0; i < entries.length; i += 1) if (entries[i]?.kind === "answer") lastAnswer = i;
   return (
     <div class="chat-thread">
       {entries.map((entry, index) =>
@@ -100,9 +104,9 @@ export function ChatThread(props: ChatThreadProps) {
           <Answer
             key={`a${entry.seq}`}
             answer={entry}
-            sources={index === entries.length - 1 ? sources : []}
-            followUps={index === entries.length - 1 ? followUps : []}
-            why={index === entries.length - 1 ? why : []}
+            sources={index === lastAnswer ? sources : []}
+            followUps={index === lastAnswer ? followUps : []}
+            why={index === lastAnswer ? why : []}
             onFollowUp={props.onFollowUp}
           />
         ),
