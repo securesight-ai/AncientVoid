@@ -5,15 +5,21 @@ import { CHAT_STYLE_KEYS, START_SUGGESTION_KEYS, type ChatStyle } from "../domai
 import { isBusy } from "../domain/status.ts";
 import { provenanceOf } from "../domain/provenance.ts";
 import { dedupeAttachments } from "../domain/attachments.ts";
+import { speakableText, withTranscript } from "../domain/voice.ts";
 import { uploadAttachments } from "../application/attachments.ts";
 import type { ChatAttachmentRef } from "../application/ports.ts";
 import { shownAt } from "./moment.ts";
 import { tChat } from "../i18n.ts";
 import { ChatAppearanceSheet } from "./ChatAppearanceSheet.tsx";
 import { ChatHistoryDrawer } from "./ChatHistoryDrawer.tsx";
+import { ChatSourcesSheet } from "./ChatSourcesSheet.tsx";
 import { ChatComposer } from "./ChatComposer.tsx";
 import { ChatThread } from "./ChatThread.tsx";
 import { useChatConversation } from "./use-chat-conversation.ts";
+import { useChatSpeech } from "../application/use-chat-speech.ts";
+import { useChatRead } from "../application/use-chat-read.ts";
+import { useChatCopy } from "../application/use-chat-copy.ts";
+import { useChatApprovals } from "../application/use-chat-approvals.ts";
 
 /**
  * Chat-Fassade — die Fläche: große Eingabe, drei Vorschläge, Antwortlänge, Marken-Kopf und
@@ -25,12 +31,19 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
   const state = useChatConversation(ports.conversation, sessionId);
   const [draft, setDraft] = useState(() => ports.draft.read());
   const [style, setStyle] = useState<ChatStyle>(() => ports.style.get());
-  /** Eine Schublade auf einmal: Verlauf oder Aussehen. */
-  const [sheet, setSheet] = useState<"none" | "history" | "appearance">("none");
+  /** Eine Schublade auf einmal: Verlauf, Aussehen oder Quellen. */
+  const [sheet, setSheet] = useState<"none" | "history" | "appearance" | "sources">("none");
   /** WP4: Anhänge dieser Frage — hochgeladen, noch nicht abgesendet. */
   const [attached, setAttached] = useState<ChatAttachmentRef[]>([]);
   const [attachNote, setAttachNote] = useState("");
   const [uploading, setUploading] = useState(false);
+  const speech = useChatSpeech(ports.speech, (text) =>
+    setDraft((prev) => withTranscript(prev, text)),
+  );
+  const read = useChatRead(ports.read);
+  const copy = useChatCopy(ports.clipboard);
+  const gate = useChatApprovals(ports.conversation, sessionId, state.status === "approval", state.lastSeq);
+  const ApprovalCard = ports.approvals.ApprovalCard;
 
   useEffect(() => {
     ports.draft.write(draft);
@@ -63,6 +76,12 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
       setUploading(false);
     });
   };
+
+  const canAttach =
+    state.profile?.enabled === true &&
+    (state.profile.capabilities.files || state.profile.capabilities.images);
+  const canPhoto = state.profile?.enabled === true && state.profile.capabilities.images;
+  const canAudio = state.profile?.enabled === true && state.profile.capabilities.files;
 
   const ready = ports.conversation.ready();
   const empty = state.entries.length === 0 && state.pending.length === 0;
@@ -113,25 +132,35 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
         </>
       }
       footer={
-        <ChatComposer
-          draft={draft}
-          style={style}
-          onDraft={setDraft}
-          onStyle={chooseStyle}
-          onAsk={ask}
-          attached={attached}
-          attachNote={attachNote}
-          uploading={uploading}
-          canAttach={
-            state.profile?.enabled === true &&
-            (state.profile.capabilities.files ||
-              state.profile.capabilities.images)
-          }
-          onPick={(files) => void pickFiles(files)}
-          onRemove={(id) =>
-            setAttached((prev) => prev.filter((one) => one.id !== id))
-          }
-        />
+        <>
+          {gate.items.length > 0 && (
+            <div class="chat-approvals">
+              {gate.items.map((req) => (
+                <ApprovalCard key={req.id} req={req} onDecided={() => gate.reload()} />
+              ))}
+            </div>
+          )}
+          <ChatComposer
+            draft={draft}
+            style={style}
+            onDraft={setDraft}
+            onStyle={chooseStyle}
+            onAsk={ask}
+            attached={attached}
+            attachNote={attachNote}
+            uploading={uploading}
+            canAttach={canAttach}
+            canPhoto={canPhoto}
+            canAudio={canAudio}
+            onPick={(files) => void pickFiles(files)}
+            onRemove={(id) =>
+              setAttached((prev) => prev.filter((one) => one.id !== id))
+            }
+            speechPhase={speech.phase}
+            speechIssue={speech.issue}
+            onListen={() => speech.toggle()}
+          />
+        </>
       }
     >
       {sheet === "history" && (
@@ -147,6 +176,9 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
       )}
       {sheet === "appearance" && (
         <ChatAppearanceSheet appearance={ports.appearance} />
+      )}
+      {sheet === "sources" && (
+        <ChatSourcesSheet sources={ready?.sources ?? []} onClose={() => setSheet("none")} />
       )}
 
       {empty ? (
@@ -194,7 +226,13 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
               setDraft("");
               void ports.conversation.send(prompt, style);
             }}
+            onSources={() => setSheet("sources")}
             onStop={() => void ports.conversation.stop()}
+            copiedSeq={copy.copiedSeq}
+            copyFailedSeq={copy.failedSeq}
+            onCopy={(seq, text) => copy.copy(seq, text)}
+            read={read}
+            onSpeak={(seq, text) => read.toggle(seq, speakableText(text))}
           />
         </>
       )}

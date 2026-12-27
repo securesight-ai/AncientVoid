@@ -343,6 +343,10 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     shortcutHintsOn: opts.shortcutHintsOn,
     applyShortcutHints: opts.applyShortcutHints,
   }));
-  const chat = use(wireChatFeature());
+  const chat = use(
+    wireChatFeature({
+      ApprovalCard: (props) => h(approvals.ApprovalCard, { req: props.req, onDecided: props.onDecided }),
+    }),
+  );
   return (wired = { Providers: compose(), chat });
 }

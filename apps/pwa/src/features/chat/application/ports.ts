@@ -1,4 +1,5 @@
-import type { ChatProfileView } from "@ancientvoid/contracts";
+import type { ApprovalRequest, ChatProfileView } from "@ancientvoid/contracts";
+import type { ChatSpeechIssue } from "../domain/voice.ts";
 import type { ChatEvent } from "../domain/transcript.ts";
 import type { ChatStyle } from "../domain/start.ts";
 
@@ -68,6 +69,8 @@ export interface ChatApi {
   events(id: string, afterSeq: number, limit: number): Promise<ChatEvent[]>;
   /** K5: der volle Text einer ausgelagerten Antwort. */
   blob(id: string, hash: string): Promise<string | null>;
+  /** WP4: offene Freigaben dieser Sitzung — bestehende Route `/api/approvals`, client-seitig gefiltert. */
+  approvals(id: string): Promise<ApprovalRequest[]>;
   create(input: ChatCreateInput): Promise<ChatSessionView | ChatAck>;
   steer(id: string, input: ChatSteerInput): Promise<ChatAck>;
   stop(id: string): Promise<ChatAck>;
@@ -125,4 +128,51 @@ export type ChatUploadOutcome =
 
 export interface ChatAttachmentPort {
   upload(file: File): Promise<ChatUploadOutcome>;
+}
+
+/**
+ * WP4 — Mikrofon und Erkennung. Ein Klick nimmt einmal auf, der Hub erkennt über
+ * `POST /api/stt`; der Text landet als Rückruf in der Eingabe, nie als Auto-Send.
+ * Ist die Erkennung nicht eingerichtet, sagt der Grund es ehrlich.
+ */
+export type ChatListenEvent =
+  | { state: "listening" }
+  | { state: "transcribing" }
+  | { state: "text"; text: string }
+  | { state: "error"; reason: ChatSpeechIssue };
+
+export interface ChatListenHandle {
+  /** Beendet die Aufnahme und schickt sie an den Hub. */
+  stop(): void;
+  /** Bricht ab, ohne zu transkribieren. */
+  cancel(): void;
+}
+
+export interface ChatSpeechPort {
+  /** Frische Auskunft: kann dieses Gerät aufnehmen, und kennt der Hub eine Erkennung? */
+  capability(): Promise<{ recordable: boolean; available: boolean; engine?: string }>;
+  listen(onEvent: (event: ChatListenEvent) => void): ChatListenHandle;
+}
+
+/** WP4 — Vorlesen über die bestehende Hub-Route `POST /api/tts` (kein Autoplay). */
+export type ChatReadEvent =
+  | { state: "loading" }
+  | { state: "playing"; truncated: boolean }
+  | { state: "done" }
+  | { state: "error"; reason: "unavailable" | "busy" | "failed"; detail?: string };
+
+export interface ChatReadHandle {
+  stop(): void;
+}
+
+export interface ChatReadAloudPort {
+  /** Frische Auskunft der Hub-Sprachausgabe (`GET /api/tts`). */
+  status(): Promise<{ available: boolean; engine?: string; reason?: string }>;
+  /** Spricht den Text; Ereignisse kommen über Rückruf. */
+  speak(text: string, onEvent: (event: ChatReadEvent) => void): ChatReadHandle;
+}
+
+/** WP4 — Kopieren ohne erfundene Zwischenablage; der Rückruf sagt, ob es das System annahm. */
+export interface ChatClipboardPort {
+  copy(text: string): Promise<boolean>;
 }

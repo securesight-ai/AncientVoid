@@ -155,6 +155,20 @@ describe("chat: Unterhaltung (application)", () => {
     expect(state.status).toBe("done");
   });
 
+  it("verlässt die Freigabezeile nach der Entscheidung und verliert sie nicht an alte Gates", async () => {
+    const waiting = harness({ session: session({ status: "waiting_approval" }), eventsBySession: { s1: [ev(1, "gate", {})] } });
+    await waiting.conversation.openSession("s1");
+    expect(waiting.conversation.state().status).toBe("approval");
+    waiting.push([ev(2, "system", { kind: "session.approval_decided", status: "approved" })]);
+    expect(waiting.conversation.state().status).toBe("working");
+    waiting.push([ev(3, "system", { kind: "session.approval_decided", status: "rejected" })]);
+    expect(waiting.conversation.state().status).toBe("interrupted");
+
+    const stopped = harness({ session: session({ status: "stopped" }), eventsBySession: { s1: [ev(1, "gate", {})] } });
+    await stopped.conversation.openSession("s1");
+    expect(stopped.conversation.state().status).toBe("interrupted");
+  });
+
   it("hängt Anhang-Ids an die neue Sitzung und an die Folgefrage", async () => {
     const fresh = harness();
     await fresh.conversation.send("Was sagt dieses Foto?", "standard", ["sha256-1", "sha256-2"]);

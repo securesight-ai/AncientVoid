@@ -6,6 +6,10 @@ import {
   formatBytes,
   rejectPick,
 } from "../../../src/features/chat/domain/attachments.ts";
+import { uploadAttachments } from "../../../src/features/chat/application/attachments.ts";
+import type { ChatAttachmentPort, ChatUploadOutcome } from "../../../src/features/chat/application/ports.ts";
+
+const pick = (name: string, mimeType: string, bytes: number): File => ({ name, type: mimeType, size: bytes }) as unknown as File;
 
 describe("chat: Anhänge (domain)", () => {
   it("leere und zu große Dateien werden ehrlich abgewiesen", () => {
@@ -32,5 +36,36 @@ describe("chat: Anhänge (domain)", () => {
   it("derselbe Inhalt zweimal gewählt bleibt ein Anhang", () => {
     const rows = [{ id: "a" }, { id: "b" }, { id: "a" }];
     expect(dedupeAttachments(rows).map((r) => r.id)).toEqual(["a", "b"]);
+  });
+
+  it("lädt Foto und Audio nacheinander und weist leere/zu große Dateien ehrlich ab", async () => {
+    const uploaded: string[] = [];
+    const port: ChatAttachmentPort = {
+      upload: async (file): Promise<ChatUploadOutcome> => {
+        uploaded.push(file.name);
+        if (file.name === "kaputt.wav") return { ok: false, reason: "failed" };
+        return { ok: true, ref: { id: `id-${file.name}`, name: file.name, mimeType: file.type, bytes: file.size } };
+      },
+    };
+    const result = await new Promise<{ refs: string[]; failure: string | null }>((done) => {
+      uploadAttachments(
+        port,
+        [
+          pick("leer.txt", "text/plain", 0),
+          pick("foto.png", "image/png", 1167),
+          pick("ansage.wav", "audio/wav", 32044),
+          pick("kaputt.wav", "audio/wav", 10),
+          pick("zu-gross.pdf", "application/pdf", MAX_ATTACHMENT_BYTES + 1),
+        ],
+        (out) => done({ refs: out.refs.map((one) => one.name), failure: out.failure }),
+      );
+    });
+    expect(uploaded).toEqual(["foto.png", "ansage.wav", "kaputt.wav"]);
+    expect(result).toEqual({ refs: ["foto.png", "ansage.wav"], failure: "too_big" });
+
+    const empty = await new Promise<{ refs: string[]; failure: string | null }>((done) => {
+      uploadAttachments(port, [], (out) => done({ refs: out.refs.map((one) => one.name), failure: out.failure }));
+    });
+    expect(empty).toEqual({ refs: [], failure: null });
   });
 });

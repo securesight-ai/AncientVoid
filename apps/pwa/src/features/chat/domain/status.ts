@@ -34,7 +34,8 @@ const SIGNALS: readonly { id: ChatStatusId; when: (event: ChatEvent) => boolean 
   { id: "thinking", when: (e) => e.type === "thinking" },
   { id: "working", when: (e) => e.type === "tool_use" || e.type === "tool_result" },
   { id: "approval", when: (e) => e.type === "gate" || e.payload.kind === "session.gate" || e.payload.kind === "approval.requested" },
-  { id: "interrupted", when: (e) => e.payload.kind === "session.interrupted" || e.payload.kind === "session.stopped" },
+  { id: "working", when: (e) => e.payload.kind === "session.approval_decided" && e.payload.status === "approved" },
+  { id: "interrupted", when: (e) => e.payload.kind === "session.interrupted" || e.payload.kind === "session.stopped" || (e.payload.kind === "session.approval_decided" && e.payload.status === "rejected") },
   { id: "failed", when: (e) => e.type === "error" || e.payload.kind === "session.error" },
   { id: "done", when: (e) => e.payload.kind === "session.turn_end" },
 ];

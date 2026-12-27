@@ -693,6 +693,42 @@ html:has(.chat-shell) body {
   opacity: 0.6;
 }
 
+.chat-source-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.chat-source-link {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border: 1px solid color-mix(in srgb, var(--fg) 12%, transparent);
+  background: var(--bg-chip);
+  color: var(--fg);
+  border-radius: 11px;
+  padding: 9px 12px;
+  text-decoration: none;
+}
+
+.chat-source-link:hover {
+  background: var(--bg-hover);
+}
+
+.chat-source-title {
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+
+.chat-source-host {
+  font-size: 12px;
+  opacity: 0.6;
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 560px) {
   .chat-tool {
     font-size: 12.5px;
@@ -777,4 +813,113 @@ html:has(.chat-shell) body {
   margin: 0 0 8px;
   font-size: 12.5px;
   color: var(--danger, #e06c5c);
+}
+
+/* ── WP4: Mikrofon und Antwort-Werkzeuge ───────────────────────────────────
+ * Der Mikrofonknopf nimmt einmal auf (Klick → Klick), der Hub erkennt; kein
+ * Gesprächsmodus, kein Auto-Send. Kopieren und Vorlesen stehen als kleine
+ * Werkzeuge unter jeder Antwort, mit ehrlichem Fehlertext darunter.
+ */
+.chat-composer-row {
+  flex-wrap: wrap;
+}
+
+.chat-mic {
+  flex: none;
+  border: 1px solid color-mix(in srgb, var(--fg) 16%, transparent);
+  background: var(--bg-chip);
+  color: var(--fg);
+  font: inherit;
+  font-size: 13px;
+  border-radius: 999px;
+  padding: 7px 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.chat-mic:hover {
+  background: var(--bg-hover);
+}
+
+.chat-mic.is-on {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.chat-mic:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.chat-answer-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.chat-answer-tool {
+  border: 1px solid color-mix(in srgb, var(--fg) 16%, transparent);
+  background: transparent;
+  color: var(--fg);
+  font: inherit;
+  font-size: 12px;
+  border-radius: 999px;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+
+.chat-answer-tool:hover {
+  background: var(--bg-hover);
+}
+
+.chat-answer-tool.is-on {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.chat-answer-tool:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.chat-answer-note {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  opacity: 0.72;
+}
+
+/* WP4: Datei, Foto, Audio und Drag/Drop — dieselbe bestehende Anhang-Route. */
+.chat-attach-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.chat-attach:has(input:disabled) {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.chat-composer.is-dragging {
+  outline: 2px dashed var(--accent);
+  outline-offset: -6px;
+}
+
+.chat-drop-hint {
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+  font-size: 13px;
+}
+
+/* WP4: Freigabekarte über der Eingabe — nur bei wartender Freigabe, injizierte Karte. */
+.chat-approvals {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 12px;
 }

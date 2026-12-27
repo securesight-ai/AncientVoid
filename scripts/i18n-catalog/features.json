@@ -2579,6 +2579,11 @@
       "en": "Sources"
     },
     {
+      "key": "chat.sources_empty",
+      "de": "Keine Quellen in dieser Antwort.",
+      "en": "No sources in this answer."
+    },
+    {
       "key": "chat.pending",
       "de": "wartet",
       "en": "waiting"
@@ -2662,6 +2667,121 @@
       "key": "chat.attach_remove",
       "de": "Anhang entfernen",
       "en": "Remove attachment"
+    },
+    {
+      "key": "chat.listen",
+      "de": "Sprechen",
+      "en": "Speak"
+    },
+    {
+      "key": "chat.listen_stop",
+      "de": "Aufnahme beenden",
+      "en": "End recording"
+    },
+    {
+      "key": "chat.listen_checking",
+      "de": "Einen Moment …",
+      "en": "One moment …"
+    },
+    {
+      "key": "chat.listen_transcribing",
+      "de": "Ich erkenne, was Sie gesagt haben …",
+      "en": "Recognising what you said …"
+    },
+    {
+      "key": "chat.listen_unsupported",
+      "de": "Dieses Gerät kann nicht aufnehmen — bitte tippen.",
+      "en": "This device cannot record — please type."
+    },
+    {
+      "key": "chat.listen_denied",
+      "de": "Das Mikrofon ist nicht freigegeben — bitte im Browser erlauben.",
+      "en": "Microphone access is not granted — please allow it in the browser."
+    },
+    {
+      "key": "chat.listen_unavailable",
+      "de": "Spracherkennung ist gerade nicht verfügbar — bitte tippen.",
+      "en": "Speech recognition is unavailable right now — please type."
+    },
+    {
+      "key": "chat.listen_failed",
+      "de": "Die Aufnahme kam nicht durch — bitte noch einmal oder tippen.",
+      "en": "The recording did not get through — please try again or type."
+    },
+    {
+      "key": "chat.copy",
+      "de": "Kopieren",
+      "en": "Copy"
+    },
+    {
+      "key": "chat.copied",
+      "de": "Kopiert",
+      "en": "Copied"
+    },
+    {
+      "key": "chat.copy_failed",
+      "de": "Kopieren ging nicht — bitte markieren.",
+      "en": "Copy failed — please select the text."
+    },
+    {
+      "key": "chat.read",
+      "de": "Vorlesen",
+      "en": "Read aloud"
+    },
+    {
+      "key": "chat.read_stop",
+      "de": "Vorlesen stoppen",
+      "en": "Stop reading"
+    },
+    {
+      "key": "chat.read_loading",
+      "de": "Stimme wird geholt …",
+      "en": "Fetching voice …"
+    },
+    {
+      "key": "chat.read_unavailable",
+      "de": "Sprachausgabe ist nicht verfügbar — in den Einstellungen die TTS-URL prüfen.",
+      "en": "Speech output is unavailable — check the TTS URL in settings."
+    },
+    {
+      "key": "chat.read_busy",
+      "de": "Sprachausgabe ist ausgelastet — gleich nochmal versuchen.",
+      "en": "Speech output is busy — please try again shortly."
+    },
+    {
+      "key": "chat.read_failed",
+      "de": "Vorlesen ging nicht — bitte noch einmal.",
+      "en": "Reading aloud failed — please try again."
+    },
+    {
+      "key": "chat.read_truncated",
+      "de": "Der Text war länger als die Sprachausgabe erlaubt — der Rest wird nicht vorgelesen.",
+      "en": "The text exceeded the speech output limit — the rest is not read out."
+    },
+    {
+      "key": "chat.drop_hint",
+      "de": "Dateien hier ablegen",
+      "en": "Drop files here"
+    },
+    {
+      "key": "chat.attach_photo",
+      "de": "Foto",
+      "en": "Photo"
+    },
+    {
+      "key": "chat.attach_photo_hint",
+      "de": "Foto oder Bild aufnehmen/wählen",
+      "en": "Take or choose a photo"
+    },
+    {
+      "key": "chat.attach_audio",
+      "de": "Audio",
+      "en": "Audio"
+    },
+    {
+      "key": "chat.attach_audio_hint",
+      "de": "Audio-Datei wählen",
+      "en": "Choose an audio file"
     },
     {
       "key": "clipboard.attach",

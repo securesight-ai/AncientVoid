@@ -6,6 +6,13 @@ import type { ChatStatusId } from "../domain/status.ts";
 import type { ChatSource } from "../domain/sources.ts";
 import type { ChatAnswer, ChatEntry, ChatQuestion } from "../domain/transcript.ts";
 import { attachmentLabel } from "../domain/attachments.ts";
+import type { ChatReadProblem, ChatReadView } from "../application/use-chat-read.ts";
+
+function readProblemText(problem: ChatReadProblem): "chat.read_unavailable" | "chat.read_busy" | "chat.read_failed" {
+  if (problem.reason === "unavailable") return "chat.read_unavailable";
+  if (problem.reason === "busy") return "chat.read_busy";
+  return "chat.read_failed";
+}
 
 /**
  * Chat-Fassade WP3 — der Gesprächsteil der Fläche.
@@ -27,6 +34,12 @@ export interface ChatThreadProps {
   why: ProvenanceFact[];
   onFollowUp(prompt: string): void;
   onStop(): void;
+  onSources(): void;
+  copiedSeq: number | null;
+  copyFailedSeq: number | null;
+  onCopy(seq: number, text: string): void;
+  read: ChatReadView;
+  onSpeak(seq: number, text: string): void;
 }
 
 const ENTRY_STATUS: Partial<Record<ChatStatusId, true>> = { thinking: true, working: true, writing: true, sending: true, approval: true, paused: true };
@@ -39,17 +52,64 @@ function Chip({ chip }: { chip: ChatQuestion["attachments"][number] }) {
   );
 }
 
-function Answer({ answer, sources, followUps, why, onFollowUp }: { answer: ChatAnswer; sources: ChatSource[]; followUps: ChatFollowUpId[]; why: ProvenanceFact[]; onFollowUp(prompt: string): void }) {
+function Answer({
+  answer,
+  sources,
+  followUps,
+  why,
+  onFollowUp,
+  onSources,
+  copied,
+  copyFailed,
+  onCopy,
+  read,
+  onSpeak,
+}: {
+  answer: ChatAnswer;
+  sources: ChatSource[];
+  followUps: ChatFollowUpId[];
+  why: ProvenanceFact[];
+  onFollowUp(prompt: string): void;
+  onSources(): void;
+  copied: boolean;
+  copyFailed: boolean;
+  onCopy(seq: number, text: string): void;
+  read: ChatReadView;
+  onSpeak(seq: number, text: string): void;
+}) {
+  const speaking = read.activeSeq === answer.seq && (read.phase === "playing" || read.phase === "loading");
+  const loading = read.phase === "loading";
   return (
     <div class="chat-entry chat-answer">
       <Markdown class="chat-answer-text" text={answer.text} />
+      <div class="chat-answer-tools">
+        <button class="chat-answer-tool" type="button" onClick={() => onCopy(answer.seq, answer.text)}>
+          {copied ? tChat("chat.copied") : tChat("chat.copy")}
+        </button>
+        <button
+          class={`chat-answer-tool${speaking ? " is-on" : ""}`}
+          type="button"
+          aria-pressed={speaking}
+          disabled={loading && !speaking}
+          onClick={() => onSpeak(answer.seq, answer.text)}
+        >
+          {read.activeSeq === answer.seq && read.phase === "loading"
+            ? tChat("chat.read_loading")
+            : speaking
+              ? tChat("chat.read_stop")
+              : tChat("chat.read")}
+        </button>
+      </div>
+      {copyFailed && <p class="chat-answer-note">{tChat("chat.copy_failed")}</p>}
+      {speaking && read.truncated && <p class="chat-answer-note">{tChat("chat.read_truncated")}</p>}
+      {read.problem?.seq === answer.seq && <p class="chat-answer-note">{tChat(readProblemText(read.problem))}</p>}
       {sources.length > 0 && (
         <div class="chat-sources">
           <span class="chat-sources-label">{tChat("chat.sources")}</span>
           {sources.map((source) => (
-            <a class="chat-source" href={source.url} target="_blank" rel="noreferrer noopener">
+            <button class="chat-source" type="button" title={source.host} onClick={() => onSources()}>
               {source.label}
-            </a>
+            </button>
           ))}
         </div>
       )}
@@ -107,6 +167,12 @@ export function ChatThread(props: ChatThreadProps) {
             followUps={index === lastAnswer ? followUps : []}
             why={index === lastAnswer ? why : []}
             onFollowUp={props.onFollowUp}
+            onSources={props.onSources}
+            copied={props.copiedSeq === entry.seq}
+            copyFailed={props.copyFailedSeq === entry.seq}
+            onCopy={props.onCopy}
+            read={props.read}
+            onSpeak={props.onSpeak}
           />
         ),
       )}

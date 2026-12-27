@@ -1,5 +1,6 @@
 import { appHttp, type Http } from "../../../shared/session/http.ts";
 import { clientId } from "../../../shared/session/device.ts";
+import type { ApprovalRequest } from "@ancientvoid/contracts";
 import type { ChatAck, ChatApi, ChatCreateInput, ChatSessionView, ChatSteerInput } from "../application/ports.ts";
 import type { ChatEvent } from "../domain/transcript.ts";
 
@@ -88,6 +89,11 @@ function createChatApi(deps: ChatApiDeps): ChatApi {
         blobRef: row.blobRef ?? null,
         ...(row.endSeq !== undefined ? { endSeq: row.endSeq } : {}),
       }));
+    },
+
+    async approvals(id: string): Promise<ApprovalRequest[]> {
+      const rows = await http.api<ApprovalRequest[]>("/api/approvals?status=pending");
+      return rows.filter((row) => row.sessionId === id);
     },
 
     async blob(id: string, hash: string): Promise<string | null> {

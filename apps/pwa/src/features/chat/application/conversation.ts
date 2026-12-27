@@ -1,4 +1,4 @@
-import type { ChatProfileView } from "@ancientvoid/contracts";
+import type { ApprovalRequest, ChatProfileView } from "@ancientvoid/contracts";
 import { followUpsOf, type ChatFollowUpId } from "../domain/followups.ts";
 import { historyRows, type ChatHistoryRow } from "../domain/history.ts";
 import { isBusy, statusFromSession, statusOf, type ChatStatusId } from "../domain/status.ts";
@@ -39,6 +39,8 @@ export interface ChatConversationState {
   history: ChatHistoryRow[];
   /** Brauchte diese Sitzung auf dem Weg eine Freigabe? (Herkunft, nicht Werkzeugprotokoll.) */
   neededApproval: boolean;
+  /** Jüngste gesehene Ereignis-Nummer — die Freigabekarte lädt bei jeder Änderung nach. */
+  lastSeq: number;
   /** Ein ehrlicher Fehler als Katalogschlüssel, nie ein ausgedachter Assistententext. */
   error: { key: string; detail?: string } | null;
 }
@@ -54,6 +56,8 @@ export interface ChatConversation {
   loadHistory(): Promise<void>;
   /** Die lebende Leitung zumachen (die Fläche tut das beim Verlassen). */
   close(): void;
+  /** Offene Freigaben dieser Sitzung — nur die Karte zeigt sie, nie ein Tool-Log. */
+  approvals(sessionId: string): Promise<ApprovalRequest[]>;
   /** Das Fertige zur letzten Antwort: Quellen und Folgefragen. */
   ready(): ChatReadyAnswer | null;
 }
@@ -94,6 +98,7 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     loading: false,
     incomplete: false,
     neededApproval: false,
+    lastSeq: 0,
     history: [],
     error: null,
   };
@@ -120,12 +125,17 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     );
     const pending = state.pending.filter((entry) => !asked.has(entry.text.trim()));
     const missingBlob = entries.some((entry) => entry.kind === "answer" && entry.blobRef !== null);
+    const fromSession = statusFromSession(state.session, "idle");
+    const fromEvents = statusOf(ordered, fromSession);
     set({
       entries,
       pending,
       neededApproval: ordered.some((event) => event.type === "gate"),
+      lastSeq: ordered.length > 0 ? (ordered[ordered.length - 1]?.seq ?? 0) : 0,
       incomplete: missingBlob,
-      status: statusOf(ordered, statusFromSession(state.session, state.status)),
+      // Die Sitzung ist die Quelle für „nicht mehr waiting_approval“, auch wenn ein alter
+      // Gate-Eintrag im geladenen Fenster steht; neue Ereignisse (Antwort, Resume) gewinnen.
+      status: fromEvents === "approval" && fromSession !== "approval" ? fromSession : fromEvents,
     });
   };
 
@@ -164,7 +174,7 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     events.clear();
     blobTexts.clear();
     if (sessionId === null) {
-      set({ sessionId: null, session: null, entries: [], status: "idle", loading: false, incomplete: false, error: null });
+      set({ sessionId: null, session: null, entries: [], status: "idle", loading: false, incomplete: false, lastSeq: 0, error: null });
       return;
     }
     set({ sessionId, loading: true, error: null });
@@ -281,6 +291,9 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     send,
     stop,
     loadHistory,
+    approvals: async (sessionId: string) => {
+      return api.approvals(sessionId);
+    },
     close: () => {
       closeTail?.();
       closeTail = null;

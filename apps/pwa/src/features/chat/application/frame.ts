@@ -1,10 +1,26 @@
+import type { ComponentChildren } from "preact";
+import type { ApprovalRequest } from "@ancientvoid/contracts";
 import type { ChatConversation } from "./conversation.ts";
-import type { ChatAppearancePort, ChatAttachmentPort, ChatDraftStore, ChatProfileClient, ChatStyleStore } from "./ports.ts";
+import type {
+  ChatAppearancePort,
+  ChatAttachmentPort,
+  ChatClipboardPort,
+  ChatDraftStore,
+  ChatProfileClient,
+  ChatReadAloudPort,
+  ChatSpeechPort,
+  ChatStyleStore,
+} from "./ports.ts";
 
 /**
  * Chat-Fassade — der Frame je App-Instanz (PWA-Konvention T112.126): was die Fläche braucht,
  * kommt von der Verdrahtung der App, nie aus einem Modul-Speicher.
  */
+/** WP4: Render-Port — die bestehende Freigabe-Karte kommt injiziert aus dem Approvals-Feature. */
+export interface ChatApprovalRenderPort {
+  ApprovalCard: (props: { req: ApprovalRequest; onDecided: () => void }) => ComponentChildren;
+}
+
 export interface ChatFrame {
   profile: ChatProfileClient;
   draft: ChatDraftStore;
@@ -21,4 +37,10 @@ export interface ChatFrame {
   appearance: ChatAppearancePort;
   /** WP4: Datei-Anhänge für die Frage (bestehende Hub-Route). */
   attachments: ChatAttachmentPort;
+  /** WP4: Mikrofon/Erkennung (Hub-STT), Vorlesen (Hub-TTS), Kopieren. */
+  speech: ChatSpeechPort;
+  read: ChatReadAloudPort;
+  clipboard: ChatClipboardPort;
+  /** WP4: Freigabekarte (Render-Port) — Chat baut keine eigene Freigabe-/Passkey-Logik. */
+  approvals: ChatApprovalRenderPort;
 }

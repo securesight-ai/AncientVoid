@@ -78,6 +78,8 @@ describe("chat: Statuszeile (domain)", () => {
     expect(statusOf([...base, ev(2, "assistant", { text: "Antwort" }), ev(3, "system", { kind: "session.turn_end" })])).toBe("done");
     expect(statusOf([...base, ev(2, "system", { kind: "session.interrupted" })])).toBe("interrupted");
     expect(statusOf([...base, ev(2, "gate", { question: "Darf ich das ausführen?" })])).toBe("approval");
+    expect(statusOf([...base, ev(2, "gate", {}), ev(3, "system", { kind: "session.approval_decided", status: "approved" })])).toBe("working");
+    expect(statusOf([...base, ev(2, "gate", {}), ev(3, "system", { kind: "session.approval_decided", status: "rejected" })])).toBe("interrupted");
     expect(statusOf([...base, ev(2, "error", { detail: "Anbieterfehler" })])).toBe("failed");
   });
 

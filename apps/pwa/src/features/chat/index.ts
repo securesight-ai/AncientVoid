@@ -8,10 +8,19 @@
  * nicht die Features.
  */
 import { h, type ComponentChildren, type VNode } from "preact";
-import type { ChatFrame } from "./application/frame.ts";
+import type { ChatApprovalRenderPort, ChatFrame } from "./application/frame.ts";
 import { ChatFrameContext } from "./application/frame-context.ts";
 import type { ChatConversation } from "./application/conversation.ts";
-import type { ChatAppearancePort, ChatAttachmentPort, ChatDraftStore, ChatProfileClient, ChatStyleStore } from "./application/ports.ts";
+import type {
+  ChatAppearancePort,
+  ChatAttachmentPort,
+  ChatClipboardPort,
+  ChatDraftStore,
+  ChatProfileClient,
+  ChatReadAloudPort,
+  ChatSpeechPort,
+  ChatStyleStore,
+} from "./application/ports.ts";
 import { ChatNotice, ChatSurface } from "./presentation/ChatSurface.tsx";
 
 /** D4: genau ein Parameter, alle Felder Pflicht — die Verdrahtung der App liefert sie. */
@@ -26,6 +35,12 @@ export interface ChatFeatureDeps {
   appearance: ChatAppearancePort;
   /** WP4: Datei-Anhänge für die Frage (bestehende Hub-Route). */
   attachments: ChatAttachmentPort;
+  /** WP4: Mikrofon/Erkennung (Hub-STT), Vorlesen (Hub-TTS), Kopieren. */
+  speech: ChatSpeechPort;
+  read: ChatReadAloudPort;
+  clipboard: ChatClipboardPort;
+  /** WP4: injizierte Freigabe-Karte aus dem Approvals-Feature. */
+  approvals: ChatApprovalRenderPort;
 }
 
 export interface ChatFeature {
@@ -46,6 +61,10 @@ export function createChatFeature(deps: ChatFeatureDeps): ChatFeature {
     showSession: deps.showSession,
     appearance: deps.appearance,
     attachments: deps.attachments,
+    speech: deps.speech,
+    read: deps.read,
+    clipboard: deps.clipboard,
+    approvals: deps.approvals,
   };
   const Provider = ({ children }: { children?: ComponentChildren }) => h(ChatFrameContext.Provider, { value: frame }, children) as VNode;
   return { Provider, frame, Surface: ChatSurface, Notice: ChatNotice };
@@ -55,6 +74,8 @@ export { ChatNotice, ChatSurface };
 
 export { createChatProfileClient } from "./infrastructure/profile-api.ts";
 export { createChatAttachmentPort } from "./infrastructure/attachments.ts";
+export { createChatSpeechPort } from "./infrastructure/speech.ts";
+export { createChatReadAloudPort } from "./infrastructure/read-aloud.ts";
 export type { ChatAppearancePort, ChatAppearanceView, ChatThemeChoice } from "./application/ports.ts";
 
 export { createConversation } from "./application/conversation.ts";

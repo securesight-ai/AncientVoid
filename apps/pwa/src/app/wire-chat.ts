@@ -22,8 +22,10 @@ import {
   chatTail,
   type ChatFeature,
 } from "../features/chat/index.ts";
+import type { ChatApprovalRenderPort } from "../features/chat/application/frame.ts";
 import { appHttp } from "../shared/session/http.ts";
 import { createChatAppearancePort } from "./chat-appearance.ts";
+import { wireChatVoice } from "./wire-chat-voice.ts";
 
 
 let lastClassicHash = "#/";
@@ -47,8 +49,9 @@ function showSession(sessionId: string): void {
   location.hash = `#/chat/${sessionId}`;
 }
 
-export function wireChatFeature(): ChatFeature {
+export function wireChatFeature(approvals: ChatApprovalRenderPort): ChatFeature {
   const profile = createChatProfileClient(appHttp);
+  const voice = wireChatVoice();
   return createChatFeature({
     profile,
     draft: createDraftStore(),
@@ -66,6 +69,10 @@ export function wireChatFeature(): ChatFeature {
     showSession,
     appearance: createChatAppearancePort(),
     attachments: createChatAttachmentPort(),
+    speech: voice.speech,
+    read: voice.read,
+    clipboard: voice.clipboard,
+    approvals,
   });
 }
 
