@@ -167,6 +167,15 @@ describe("chat: Unterhaltung (application)", () => {
     const stopped = harness({ session: session({ status: "stopped" }), eventsBySession: { s1: [ev(1, "gate", {})] } });
     await stopped.conversation.openSession("s1");
     expect(stopped.conversation.state().status).toBe("interrupted");
+
+    // Beim Eintreffen des Gates ist der zuletzt geladene Sitzungsstatus noch „working“.
+    // Das frische Gate muss trotzdem als Freigabe erscheinen, sonst bleibt die Karte verborgen.
+    const fresh = harness({ session: session({ status: "working" }), eventsBySession: { s1: [ev(1, "tool_use", {})] } });
+    await fresh.conversation.openSession("s1");
+    expect(fresh.conversation.state().status).toBe("working");
+    fresh.push([ev(2, "gate", {})]);
+    expect(fresh.conversation.state().status).toBe("approval");
+    expect(fresh.conversation.state().neededApproval).toBe(true);
   });
 
   it("hängt Anhang-Ids an die neue Sitzung und an die Folgefrage", async () => {

@@ -133,9 +133,13 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
       neededApproval: ordered.some((event) => event.type === "gate"),
       lastSeq: ordered.length > 0 ? (ordered[ordered.length - 1]?.seq ?? 0) : 0,
       incomplete: missingBlob,
-      // Die Sitzung ist die Quelle für „nicht mehr waiting_approval“, auch wenn ein alter
-      // Gate-Eintrag im geladenen Fenster steht; neue Ereignisse (Antwort, Resume) gewinnen.
-      status: fromEvents === "approval" && fromSession !== "approval" ? fromSession : fromEvents,
+      // Ein gelaufener Gate-Eintrag darf eine gestoppte Sitzung nicht wieder als wartend zeigen.
+      // Dagegen ist der Sitzungsstatus beim Eintreffen eines neuen Gates oft noch alt (working/idle);
+      // das frische Gate gewinnt und blendet die Freigabekarte ein.
+      status:
+        fromEvents === "approval" && ["stopped", "interrupted", "error"].includes(String(state.session?.status ?? ""))
+          ? fromSession
+          : fromEvents,
     });
   };
 

@@ -496,6 +496,30 @@ html:has(.chat-shell) body {
   .chat-main {
     padding: 20px 16px 14px;
   }
+
+  /* Auf dem Handy reichen die drei Längen-Knöpfe und „Senden“ in einer Zeile;
+   * die Beschriftung wäre nur ein zusätzliches Wort und macht den Fuß zu hoch. */
+  .chat-styles-label {
+    display: none;
+  }
+
+  .chat-composer-row {
+    gap: 8px;
+  }
+
+  .chat-styles {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  .chat-style {
+    padding: 6px 8px;
+    font-size: 12.5px;
+  }
+
+  .chat-send {
+    padding: 8px 12px;
+  }
 }
 
 /* Antworten sind Markdown: Absätze, Aufzählungen und Links aus dem bestehenden
@@ -916,10 +940,32 @@ html:has(.chat-shell) body {
   font-size: 13px;
 }
 
-/* WP4: Freigabekarte über der Eingabe — nur bei wartender Freigabe, injizierte Karte. */
+/* WP5: Freigabekarte im Verlauf (nicht im Fuß) — sie verdeckt keine Frage und keinen Status. */
 .chat-approvals {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin-bottom: 12px;
+}
+
+.chat-approvals .approval-card {
+  margin: 0;
+  padding: 8px 12px;
+}
+
+.chat-approvals .assessment {
+  margin: 3px 0;
+  padding: 3px 8px;
+}
+
+.chat-approvals .tool-input {
+  margin: 3px 0;
+  padding: 5px 8px;
+}
+
+.chat-approvals .approval-actions {
+  margin-top: 4px;
+}
+
+.chat-approvals .approval-actions button {
+  padding: 6px 12px;
 }

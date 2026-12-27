@@ -1,5 +1,5 @@
-import type { ComponentChildren } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import type { ComponentChildren, RefObject } from "preact";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { useChatFrame } from "../application/frame-context.ts";
 import { CHAT_STYLE_KEYS, START_SUGGESTION_KEYS, type ChatStyle } from "../domain/start.ts";
 import { isBusy } from "../domain/status.ts";
@@ -37,6 +37,8 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
   const [attached, setAttached] = useState<ChatAttachmentRef[]>([]);
   const [attachNote, setAttachNote] = useState("");
   const [uploading, setUploading] = useState(false);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const gateCount = useRef(0);
   const speech = useChatSpeech(ports.speech, (text) =>
     setDraft((prev) => withTranscript(prev, text)),
   );
@@ -48,6 +50,15 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
   useEffect(() => {
     ports.draft.write(draft);
   }, [draft]);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const arrived = gate.items.length > gateCount.current;
+    gateCount.current = gate.items.length;
+    const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+    if (nearBottom || arrived) el.scrollTop = el.scrollHeight;
+  }, [state.lastSeq, state.pending.length, state.status, gate.items.length]);
 
   const chooseStyle = (next: ChatStyle): void => {
     setStyle(next);
@@ -111,6 +122,7 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
 
   return (
     <ChatFrame
+      scrollRef={scrollRef}
       tools={
         <>
           <button
@@ -131,37 +143,26 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
           </button>
         </>
       }
-      footer={
-        <>
-          {gate.items.length > 0 && (
-            <div class="chat-approvals">
-              {gate.items.map((req) => (
-                <ApprovalCard key={req.id} req={req} onDecided={() => gate.reload()} />
-              ))}
-            </div>
-          )}
-          <ChatComposer
-            draft={draft}
-            style={style}
-            onDraft={setDraft}
-            onStyle={chooseStyle}
-            onAsk={ask}
-            attached={attached}
-            attachNote={attachNote}
-            uploading={uploading}
-            canAttach={canAttach}
-            canPhoto={canPhoto}
-            canAudio={canAudio}
-            onPick={(files) => void pickFiles(files)}
-            onRemove={(id) =>
-              setAttached((prev) => prev.filter((one) => one.id !== id))
-            }
-            speechPhase={speech.phase}
-            speechIssue={speech.issue}
-            onListen={() => speech.toggle()}
-          />
-        </>
-      }
+      footer={<ChatComposer
+        draft={draft}
+        style={style}
+        onDraft={setDraft}
+        onStyle={chooseStyle}
+        onAsk={ask}
+        attached={attached}
+        attachNote={attachNote}
+        uploading={uploading}
+        canAttach={canAttach}
+        canPhoto={canPhoto}
+        canAudio={canAudio}
+        onPick={(files) => void pickFiles(files)}
+        onRemove={(id) =>
+          setAttached((prev) => prev.filter((one) => one.id !== id))
+        }
+        speechPhase={speech.phase}
+        speechIssue={speech.issue}
+        onListen={() => speech.toggle()}
+      />}
     >
       {sheet === "history" && (
         <ChatHistoryDrawer
@@ -234,6 +235,13 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
             read={read}
             onSpeak={(seq, text) => read.toggle(seq, speakableText(text))}
           />
+          {gate.items.length > 0 && (
+            <div class="chat-approvals">
+              {gate.items.map((req) => (
+                <ApprovalCard key={req.id} req={req} onDecided={() => gate.reload()} />
+              ))}
+            </div>
+          )}
         </>
       )}
 
@@ -244,15 +252,8 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
   );
 }
 
-function ChatFrame({
-  children,
-  footer,
-  tools,
-}: {
-  children?: ComponentChildren;
-  footer?: ComponentChildren;
-  tools?: ComponentChildren;
-}) {
+type ChatFrameProps = { children?: ComponentChildren; footer?: ComponentChildren; tools?: ComponentChildren; scrollRef?: RefObject<HTMLDivElement | null> };
+function ChatFrame({ children, footer, tools, scrollRef }: ChatFrameProps) {
   const ports = useChatFrame();
   return (
     <div class="chat-shell">
@@ -276,7 +277,7 @@ function ChatFrame({
           </button>
         </span>
       </header>
-      <div class="chat-scroll">
+      <div class="chat-scroll" ref={scrollRef}>
         <div class="chat-main">{children}</div>
       </div>
       {footer !== undefined && <div class="chat-footer">{footer}</div>}
