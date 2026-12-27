@@ -33,6 +33,8 @@ test.describe("Session anlegen und verfolgen (P1, P1.6)", () => {
     await expect(app.locator(".session-topbar")).toContainText(selfLabel ?? "dieser Rechner");
     await sessionTab(app, "Details");
     await expect(app.locator(".tail-scroll").getByText(/Antwort auf: Fasse die README zusammen · Session ses_e2e_/)).toBeVisible();
+    // Zwischentexte zeigt nur die Stufe „Verlauf“ verlässlich: „Details“ klappt sie weg, sobald der Zug beendet ist.
+    await sessionTab(app, "Verlauf");
     await expect(app.getByText("Ich lese zuerst die README.")).toBeVisible();
 
     const [record] = await hub.sessions();
