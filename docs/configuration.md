@@ -43,7 +43,7 @@ Zwei getrennte Einstellungen in `hub.config.json`:
 
 | Schlüssel | Werte | Wirkung |
 |---|---|---|
-| `defaultPermissionMode` | Name eines Modus, Standard `"auto"` | In diesem Modus startet jede neue Session, deren Adapter ihn kennt (Claude: `auto`, `manual`, `plan`, `acceptEdits`, `dontAsk`, `bypassPermissions`). `"manual"` stellt das Nachfragen wieder her. In der App pro Session wählbar (ADR-0033). |
+| `defaultPermissionMode` | Name eines Modus, Standard `"auto"` | In diesem Modus startet jede neue Session, deren Adapter ihn kennt (Claude: `auto`, `manual`, `plan`, `acceptEdits`, `dontAsk`, `bypassPermissions`). `"manual"` stellt das Nachfragen wieder her. In der App pro Session wählbar (ADR-0033). „Alles erlauben“ (`bypassPermissions`) gilt dort auch im laufenden Prozess: Der Adapter startet Claude dafür mit `--allow-dangerously-skip-permissions` (Claude Code ab 2.1.138). Dieser Schalter setzt keinen Modus und umgeht keine Prüfung, er erlaubt nur den späteren Wechsel. |
 | `toolApprovals` | `"ask"` (Standard) · `"auto"` | `"ask"`: jede Tool-Anfrage eines Providers geht aufs Handy; kritische verlangen einen Passkey — ohne registrierten Passkey deine ausdrückliche Bestätigung (ADR-0007 Nachtrag). `"auto"`: jede Tool-Anfrage wird sofort erlaubt und steht im Verlauf als „Automatisch erlaubt — …“. Rückfragen an dich (`AskUserQuestion`) werden weiter gestellt. |
 
 `"auto"` ist für einen Hub gedacht, auf dem du den Agenten vertraust (eigenes Tailscale-Netz, eigene
