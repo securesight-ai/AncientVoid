@@ -15,9 +15,9 @@ import { SessionApprovals } from "./SessionApprovals.tsx";
 
 import { Button, Chip } from "../../../shared/ui/index.ts";
 
-import { FILTERS } from "../domain/event-filter.ts";
 
-import { levelOf } from "../domain/chat-level.ts";
+
+
 
 import { ChatLevelSwitch } from "./ChatLevelSwitch.tsx";
 
@@ -228,11 +228,11 @@ export function SessionDockPanel(props: { showVerlaufFilterBar: boolean; pc: { o
       )}
       {!controlsFolded && props.showVerlaufFilterBar && (
         <div class="filter-bar dock-filter-bar">
-          {FILTERS.filter((f) => levelOf(f.id) === "all").map((f) => (
-            <button key={f.id} class={`chip ${filter === f.id ? "active" : ""}`} onClick={() => setFilter(f.id)}>
-              {f.label}
-            </button>
-          ))}
+          <button type="button" class={`chip ${filter === "ueberwachen" ? "active" : ""}`}
+            data-testid="hide-large-results" aria-pressed={filter === "ueberwachen"}
+            onClick={() => setFilter(filter === "ueberwachen" ? "debuggen" : "ueberwachen")}>
+            {tSession("session.hide_large")}
+          </button>
         </div>
       )}
     </div>

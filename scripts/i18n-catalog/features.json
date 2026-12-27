@@ -9028,6 +9028,26 @@
       "en": "found in docs"
     },
     {
+      "key": "session.prompt_failed",
+      "de": "Startprompt konnte nicht geladen werden. Zum Wiederholen erneut aufklappen.",
+      "en": "Could not load the initial prompt. Reopen to retry."
+    },
+    {
+      "key": "session.no_start_prompt",
+      "de": "Kein Startprompt aufgezeichnet.",
+      "en": "No initial prompt recorded."
+    },
+    {
+      "key": "session.start_prompt",
+      "de": "Startprompt",
+      "en": "Initial prompt"
+    },
+    {
+      "key": "session.hide_large",
+      "de": "Große Ausgaben ausblenden",
+      "en": "Hide large results"
+    },
+    {
       "key": "session.access_key_prompt",
       "de": "Erkläre mir, wie ich eine private Schlüsseldatei lokal sicher ablege, ihre Rechte prüfe und sie beim Vermittler referenziere. Frage nie nach ihrem Inhalt.",
       "en": "Explain how to store a private key file locally, verify its permissions and reference it in the broker. Never ask for its contents."
@@ -9697,33 +9717,33 @@
     },
     {
       "key": "session.level_overview",
-      "de": "Überblick",
-      "en": "Overview"
+      "de": "Chat",
+      "en": "Chat"
     },
     {
       "key": "session.level_details",
-      "de": "Details",
-      "en": "Details"
+      "de": "Schritte",
+      "en": "Steps"
     },
     {
       "key": "session.level_all",
-      "de": "Alles",
-      "en": "Everything"
+      "de": "Verlauf",
+      "en": "History"
     },
     {
       "key": "session.level_overview_hint",
-      "de": "Nachrichten, Fragen und was gerade geschieht",
-      "en": "Messages, questions and what is happening now"
+      "de": "Nachrichten und Fragen ohne Denknotizen",
+      "en": "Messages and questions without thinking notes"
     },
     {
       "key": "session.level_details_hint",
-      "de": "Mit Schritten, letzte Nachricht offen",
-      "en": "With steps, latest message open"
+      "de": "Werkzeuge und eingeklappte Denknotizen",
+      "en": "Tool calls and collapsed thinking notes"
     },
     {
       "key": "session.level_all_hint",
-      "de": "Der ganze Verlauf, nichts verborgen",
-      "en": "The full history, nothing hidden"
+      "de": "Einzelne Ereignisse mit optionalem Größenfilter",
+      "en": "Individual events with an optional size filter"
     },
     {
       "key": "session.activity_thinking",

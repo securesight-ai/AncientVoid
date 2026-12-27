@@ -102,3 +102,14 @@ test("der Sitzungstitel öffnet Harness, Modell, Berechtigungsmodus und Restkont
   await expect(detail("Kontingent (Adapter-weit)")).toContainText("5h: 80 % frei");
   await expect(detail("Kontingent (Adapter-weit)")).toContainText("7d: 40 % frei");
 });
+
+test("Titel klappt den vollständigen Startprompt auch bei einem Blob auf @desktop", async ({ app, hub }) => {
+  const prompt = "Hallo!\n\n- Prüfe den Sitzungsfilter\n" + "Langer Testinhalt ".repeat(310) + "\nEnde des ersten Auftrags.";
+  const id = await hub.createSession({ adapter: "dummy", prompt });
+  await app.goto(`${hub.origin}/#/sessions/${id}`);
+  await expect(app.locator(".session-top-title")).toHaveText("Prüfe den Sitzungsfilter");
+  await app.locator(".session-top-heading").click();
+  const modal = app.getByTestId("session-title-modal");
+  await modal.getByText("Startprompt", { exact: true }).click();
+  await expect(modal.locator("details pre")).toHaveText(prompt);
+});
