@@ -58,3 +58,30 @@ wechseln, für jeden Provider, der das kann.
 ## Messlatten
 
 K7 (Zustand wiederherstellbar: Event + Spalte), K5 (Event-Payload klein).
+
+## Nachtrag 2026-12-27 — Der Modus der Session gehört in den AdapterContext (BUG-0484)
+
+**Gesehen:** Eine Claude-Session stand auf „Auto“. Nach einem Hub-Neustart startete ihr nächster
+Prozess ohne `--permission-mode`; Claude fragte für jeden Shell-Aufruf nach, Oberfläche und
+Datenbank zeigten weiter „Auto“. Die Zusage oben („bei **jedem** Spawn“) galt nur bis zum
+Neustart: Der Adapter baute seinen Sitzungsstand in `recover()` aus `ctx.model`, `ctx.effort` und
+der nativen Session-Id, der Modus fehlte, weil `AdapterContext` ihn nicht anbot — dasselbe
+Muster wie BUG-0414 beim Modell (ADR-0061).
+
+**Entscheidung:**
+
+1. **Contract, additiv:** `AdapterContext.permissionMode?: string | null` — der Modus der
+   Session, wie der Hub ihn zuletzt aufgezeichnet hat (Getter wie `model` und `effort`;
+   `null` = kein Modus gewählt). Quelle ist die vorhandene Spalte
+   `sessions.permission_mode`; es entsteht keine neue State-Quelle, der Recovery-Pfad
+   (K7) ist der vorhandene.
+2. **Hub:** `createDefaultAdapterContext` liefert `permissionMode` aus
+   `record.permissionMode`.
+3. **Claude-Adapter:** `recover()` übernimmt `ctx.permissionMode ?? cfg.permissionMode` —
+   dieselbe Priorität wie beim Start (Session vor Registrierung). `--permission-mode <modus>`
+   steht damit auf jedem Spawn, auch dem ersten nach einem Hub-Neustart. Ein übernommener
+   laufender Prozess behält seinen Modus; der nächste Neustart trägt ihn wieder.
+
+**Abgegrenzt:** Nur der Claude-Adapter meldet wählbare Modi (`permissionModes`); die übrigen
+Adapter melden `[]` und sind nicht betroffen. Der Wechsel im laufenden Prozess
+(`set_permission_mode`) ist unverändert.
