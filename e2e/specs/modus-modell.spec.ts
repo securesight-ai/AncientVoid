@@ -86,6 +86,35 @@ test.describe("Modus und Modell", () => {
     expect((await inits(hub, id))[before]).toMatchObject({ permissionMode: "plan" });
   });
 
+  /**
+   * BUG-0488: „Alles erlauben“ gilt sofort im laufenden Prozess. Die Attrappe antwortet wie die echte CLI
+   * (live 27.12.2026 an 2.1.353): ohne die Einwilligung beim Start lehnt sie den Wechsel ab.
+   */
+  test("„Alles erlauben“ gilt sofort im laufenden Prozess — zurück auf „Auto“ fragt das Werkzeug wieder (BUG-0488)", async ({ app, hub }) => {
+    const id = await hub.createSession({ adapter: "claude", prompt: "Hallo" });
+    await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant"), "erste Antwort");
+    await open(app, hub.origin, id);
+    const prozesse = (await inits(hub, id)).length;
+
+    await app.getByLabel("Modus").selectOption("bypassPermissions");
+    await expect(app.getByLabel("Modus")).toHaveValue("bypassPermissions");
+    await expect.poll(async () => (await hub.events(id)).some((e) => e.payload.kind === "session.configured" && e.payload.permissionMode === "bypassPermissions")).toBe(true);
+
+    await app.getByPlaceholder("Antworten…").fill("WERKZEUG GEFAHR PRUEFE_EINSTELLUNGEN");
+    await app.getByRole("button", { name: "Senden" }).click();
+    await hub.until(async () => (await hub.events(id)).some((e) => e.type === "assistant" && e.summary.includes("Modus bypassPermissions")), "der laufende Prozess meldet den Modus");
+    await hub.until(async () => (await hub.events(id)).some((e) => e.type === "tool_result"), "das Werkzeug lief");
+    expect((await hub.api("/api/approvals")).body).toHaveLength(0);
+    await expect(app.locator(".session-approvals .approval-card")).toHaveCount(0);
+    expect(await inits(hub, id)).toHaveLength(prozesse);
+
+    await app.getByLabel("Modus").selectOption("auto");
+    await expect(app.getByLabel("Modus")).toHaveValue("auto");
+    await app.getByPlaceholder("Antworten…").fill("WERKZEUG");
+    await app.getByRole("button", { name: "Senden" }).click();
+    await expect(app.locator(".session-approvals .approval-card")).toBeVisible();
+  });
+
   test("Adapter ohne wählbaren Modus zeigen keine Auswahl", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "dummy" });
     await app.goto(`${hub.origin}/#/sessions/${id}`);
