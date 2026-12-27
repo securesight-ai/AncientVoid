@@ -1,5 +1,43 @@
 import { execTmux } from "./tmux-io.ts";
 
+const EXIT_POLL_MS = 200;
+const watched = new Set<{ target: string; onDead: () => void }>();
+let exitPoll: NodeJS.Timeout | undefined;
+let polling = false;
+
+/**
+ * Meldet einmal, wenn die Pane tot oder verschwunden ist. Ein gemeinsamer Takt fragt tmux je Runde einmal nach allen
+ * Panes: je Worker ein eigener Prozess alle 200 ms belegte den Hauptthread des Hubs (sim/P0017).
+ */
+export function watchPaneDead(target: string, onDead: () => void): void {
+  watched.add({ target, onDead });
+  exitPoll ??= setInterval(() => void pollPanes(), EXIT_POLL_MS);
+}
+
+async function pollPanes(): Promise<void> {
+  if (polling) return;
+  polling = true;
+  try {
+    // Nur wer vor der Abfrage schon wartete: eine später angelegte Pane fehlt in dieser Antwort noch.
+    const asked = [...watched];
+    const res = await execTmux(["list-panes", "-a", "-F", "#{pane_id} #{pane_dead}"]).catch(() => null);
+    const alive = new Set(res?.code === 0 ? res.stdout.split("\n").filter((l) => l.endsWith(" 0")).map((l) => l.slice(0, -2)) : []);
+    for (const w of asked) {
+      // Ohne Pane-ID (Ziel = Sessionname) bleibt es bei der Einzelabfrage.
+      const dead = w.target.startsWith("%") ? !alive.has(w.target) : await isPaneDead(w.target);
+      if (!dead) continue;
+      watched.delete(w);
+      w.onDead();
+    }
+  } finally {
+    polling = false;
+    if (watched.size === 0) {
+      clearInterval(exitPoll);
+      exitPoll = undefined;
+    }
+  }
+}
+
 export async function readPaneId(full: string): Promise<string | undefined> {
   const res = await execTmux(["display-message", "-p", "-t", full, "#{pane_id}"]).catch(() => null);
   const id = res && res.code === 0 ? res.stdout.trim().replace(/^%/, "") : "";
@@ -12,7 +50,7 @@ export async function readPanePid(target: string): Promise<number | undefined> {
   return Number.isFinite(pid) && pid > 0 ? pid : undefined;
 }
 
-export async function isPaneDead(target: string): Promise<boolean> {
+async function isPaneDead(target: string): Promise<boolean> {
   // BUG-0157: exakte Pane-Adresse ("%<id>") statt Sessionname — der Name
   // kann schon einem Nachfolger gehören, die Pane-ID nie. Ein nicht mehr
   // existierendes Ziel (tmux-Fehler/leere Antwort) heißt: unsere Pane ist
