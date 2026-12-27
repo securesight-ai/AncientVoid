@@ -15,4 +15,4 @@ export interface ChatFeature {
   profile(): ChatProfileView;
 }
 
-export type { ChatAdapterInfo, ChatCheckInput, ChatConfig } from "../domain/profile.ts";
+export type { ChatAdapterInfo, ChatConfig } from "../domain/profile.ts";

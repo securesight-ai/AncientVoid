@@ -40,7 +40,7 @@ export interface ChatCheckInput {
  * eingeschaltet, muss alles passen — sonst startet der Hub gar nicht erst mit einem
  * Chat, der später ins Leere läuft (Fail-loud statt kaputter Oberfläche).
  */
-export function pathInsideRoots(roots: readonly string[], project: string): boolean {
+function pathInsideRoots(roots: readonly string[], project: string): boolean {
   const clean = (p: string): string => p.replace(/\/+$/, "");
   const target = clean(project);
   return roots.some((root) => {
@@ -49,7 +49,7 @@ export function pathInsideRoots(roots: readonly string[], project: string): bool
   });
 }
 
-export function capabilitiesOf(adapter: ChatAdapterInfo): ChatCapabilities {
+function capabilitiesOf(adapter: ChatAdapterInfo): ChatCapabilities {
   return {
     followUp: adapter.followUp,
     interrupt: adapter.interrupt,

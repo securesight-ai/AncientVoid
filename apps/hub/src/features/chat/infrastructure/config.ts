@@ -19,4 +19,3 @@ export const chatConfig = {
     .nullable()
     .default(null),
 };
-export type ChatConfigFile = z.infer<(typeof chatConfig)["chat"]>;

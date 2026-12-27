@@ -17,8 +17,7 @@ export function createChatFeature(deps: ChatFeatureDeps): ChatFeature {
   return { profile: () => profile };
 }
 
-export { checkChat, capabilitiesOf, pathInsideRoots } from "./domain/profile.ts";
+export { checkChat } from "./domain/profile.ts";
 export { registerChatRoutes } from "./presentation/chat.routes.ts";
-export { chatConfig } from "./infrastructure/config.ts";
 export { isGitRepo } from "./infrastructure/git-probe.ts";
-export type { ChatAdapterInfo, ChatCheckInput, ChatConfig, ChatFeature } from "./application/api.ts";
+export type { ChatAdapterInfo, ChatConfig, ChatFeature } from "./application/api.ts";

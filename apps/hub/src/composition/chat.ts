@@ -23,7 +23,7 @@ export interface WireChatInput {
 }
 
 /** Die Capability-Sicht auf das Adapterverzeichnis — ohne einen Prozess zu starten. */
-export function chatAdapterInfos(registry: AdapterRegistry): ChatAdapterInfo[] {
+function chatAdapterInfos(registry: AdapterRegistry): ChatAdapterInfo[] {
   return registry.list().map((entry) => {
     const features = entry.capabilities.features ?? {};
     const model = entry.config?.model;
