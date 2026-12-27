@@ -39,6 +39,9 @@ export function bootPaint(deps: BootPaintDeps): void {
   // EPIC-P20: UI scale (Ctrl+wheel, Ctrl +/−/0) and the context-bar shimmer, before the first paint.
   applyScale(getScale());
   applyCtxMotion(ctxMotionOn());
+  const syncVisibility = () => document.documentElement.toggleAttribute("data-hidden", document.hidden);
+  syncVisibility();
+  document.addEventListener("visibilitychange", syncVisibility);
   // EPIC-P86 T86.1: Tiefenebene (Fensterflug) — Attribut vor dem ersten Paint, Standard an.
   applyDepth3d(depth3dOn());
   installScaleShortcuts();

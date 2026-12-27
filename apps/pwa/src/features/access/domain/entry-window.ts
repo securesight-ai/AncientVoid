@@ -5,8 +5,11 @@ import type { AccessProposalRecord } from "@ancientvoid/contracts";
  * Vorschlag reist im URL-Fragment — er geht damit in keine Anfrage und in kein Protokoll des
  * Eingabedienstes. Ohne Vorschlag öffnet die Seite das leere Formular.
  */
-export function entryWindowUrl(entryOrigin: string, proposal: AccessProposalRecord | null): string {
-  if (proposal === null) return `${entryOrigin}/`;
+export function entryWindowUrl(entryOrigin: string, proposal: AccessProposalRecord | null, secretName?: string): string {
+  if (proposal === null) {
+    const hint = secretName && /^[A-Z][A-Z0-9_]{0,63}$/.test(secretName) ? `#secret=${secretName}` : "";
+    return `${entryOrigin}/${hint}`;
+  }
   const shown = {
     name: proposal.name,
     secret: proposal.secret,

@@ -151,3 +151,31 @@ nicht — er gehört zu einer Adresse.
   genügt `scripts/fleet-deploy.sh --netz=netbird`, siehe [`fleet.md`](fleet.md).
 - Was der Hub über den Weg prüft und was nicht, steht in
   [ADR-0150](adr/0150-zugangswege-passkey-je-adresse.md).
+
+## Umstieg von Tailscale auf NetBird
+
+Beide Netze laufen nebeneinander, bis alles hier geprüft ist.
+
+**Muster je Rechner**
+
+- Ein Dienst, der nur an der Tailscale-Adresse lauscht, bekommt eine zweite Tür: eine User-Unit
+  `av-nb-<port>.socket` (`ListenStream=<NetBird-IP>:<port>`, `FreeBind=true`) mit
+  `systemd-socket-proxyd <Tailscale-IP>:<port>`. Die Quelle bleibt eine Netzadresse, kein Loopback.
+- HTTPS-Freigaben (`tailscale serve`) bildet ein Caddy an der NetBird-Adresse ab: DNS-Eintrag
+  `<rechner>.nb.<domain>`, Zertifikat per DNS-01. Ohne Recht auf Port 443 steht er auf 7443.
+- Was über Tailscale gesperrt ist, bleibt auch über NetBird gesperrt.
+- **Funnel** (öffentlich aus dem Internet) kann NetBird nicht ersetzen. Dafür braucht es vorher
+  einen öffentlichen Weg, etwa einen Cloudflare-Tunnel.
+- Passkeys gelten je Adresse (ADR-0150): unter der NetBird-Adresse einen eigenen anlegen.
+
+**Am Abschalttag**
+
+1. Dienste auf die NetBird-Adresse (oder `127.0.0.1` hinter dem Proxy) binden und die
+   `av-nb-*`-Weiterleitungen entfernen. Der Hub selbst vertraut Loopback anders: ihn nicht hinter
+   eine Weiterleitung auf `127.0.0.1` stellen.
+2. `sshd`: `ListenAddress` und Wartebedingung für Tailscale entfernen, vorher die NetBird-Anmeldung
+   per SSH prüfen und eine Sitzung offen lassen.
+3. In `server.accessPaths` und `webauthn` die NetBird-Adresse an die erste Stelle setzen.
+4. `av-netbird-spiegel` (liest `tailscale serve`) abschalten und das Caddyfile von da an von Hand
+   pflegen.
+5. Erst dann Tailscale stoppen, nicht deinstallieren, und eine Woche beobachten.

@@ -138,3 +138,16 @@ describe("detectAccessNeeds: Ziel und Pfadanfang eines scheiternden API-Aufrufs 
     }
   });
 });
+
+it.each([
+  "https://api.example:99999/v1",
+  "https://user@api.example/v1",
+  "https://a.example/x https://b.example/y",
+  "https://a.example/x https://a.example/y",
+  "https://a.example:bad/x",
+  "http://a.example/x https://help.example/y",
+])("keine Zielvermutung bei %s", (text) => {
+  for (const separator of [" ", "\n"]) {
+    expect(detectAccessNeeds("401 Unauthorized" + separator + text)).toEqual([{ name: "API_KEY", access: "api" }]);
+  }
+});

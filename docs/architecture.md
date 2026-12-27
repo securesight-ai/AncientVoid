@@ -2,26 +2,33 @@
 
 **Art:** erklaerung
 
-Stand: 2026-12-21. Zielbild und Durchsetzung:
+Stand: 2026-12-27. Zielbild und Durchsetzung:
 [ADR-0146](adr/0146-feature-schichten-architektur.md) (Feature-Schichten,
 akzeptiert; ersetzt [ADR-0020](adr/0020-modular-monolith-structure.md)).
 Umbau: [EPIC-P101](../epics/EPIC-P101-architektur-feature-schichten.md), Backend aus
 `packages/core` (seit T106.67 gelöscht): [EPIC-P106](../epics/EPIC-P106-backend-umzug-aus-core.md).
 Weg zur Note 1 (Zielstruktur §3.4, Messlatte N1–N26, `check:architektur`; Endstand: [Bewertung 15.12.](2026-12-15_architektur-bewertung.md)):
-[EPIC-P112](../epics/EPIC-P112-architektur-note-1.md).
+[EPIC-P112](../epics/EPIC-P112-architektur-note-1.md). P112 ist abgeschlossen (27.12.2026,
+alle 170 Aufgaben mit Beleg in `main`, Abschlussvermerk am Ende der Epic-Datei); die
+Note-1-Bewertung bleibt Menschen-Abnahme in P000 (T000.59).
 Feature anlegen: [`howto-feature-anlegen.md`](howto-feature-anlegen.md).
 Abweichungen = ADR-Pflicht. Messlatten K1–K10: PRD §9; Architektur-Note: N1–N26.
 
 ## Topologie
 
 ```
-Handy (PWA) ── Tailscale serve (HTTPS) ──> Hub-Daemon (Node, loopback)
-                                              │
-                                   AdapterRegistry · WorkerRunner
-                                              │
-                                    data/sessions/<id>/
-                                    events.jsonl · snapshot.json · blobs/
+Handy (PWA) ── Tailscale serve (HTTPS) ─────────────┐
+            └─ NetBird-Proxy (HTTPS, ADR-0150) ─────┴─> Hub-Daemon (Node, loopback)
+                                                        │
+                                            AdapterRegistry · WorkerRunner
+                                                        │
+                                                 data/sessions/<id>/
+                                             events.jsonl · snapshot.json · blobs/
 ```
+
+Der Hub lauscht auf Loopback. Geräte erreichen ihn über `tailscale serve` oder über einen
+Proxy im NetBird-Netz ([`zugang-netbird.md`](zugang-netbird.md), ADR-0150); jedes Gerät
+wählt seinen Weg.
 
 ## Code-Struktur (ADR-0146)
 
@@ -47,10 +54,15 @@ apps/pwa/src/
   app/                                Shell, Router, Fenster — Composition
   features/<feature>/                 dieselben vier Schichten + i18n.ts
   shared/                             logging, session, ui, i18n-Laufzeit
-packages/contracts/                   API-DTOs + Adapter-SPI — nur Typen
+packages/contracts/                   API-DTOs, Adapter-SPI, Schemata, reine Regeln — I/O nur in routing/
 packages/adapters|workers|loops|models/  Plugins nur über contracts
 apps/hubctl · broker · gateway-mcp · companion · site   eigene Programme neben Hub und PWA
 ```
+
+Die Zugangserkennung in `contracts/src/access/detect.ts` liefert bei einer
+API-Störung nur ein eindeutiges HTTPS-Ziel mit Pfadanfang. Das Hub-Feature
+`access` prüft, ob es dazu eine Karte anbieten kann. Ein früherer allgemeiner
+Hinweis unterdrückt nur weitere Hinweise und lässt spätere Karten zu.
 
 Das frühere `packages/core` ist nach `apps/hub/src/features/*` umgezogen und gelöscht
 (EPIC-P106, T106.67). Infrastruktur bindet über Häfen und `composition/wire*`; es gibt
@@ -64,6 +76,9 @@ die bereits umgezogenen Module (u. a. access, devices, inference, workspace).
 Die Messgrößen N1–N20 erreichten am 15.12. ihre Zielwerte (siehe
 [Bewertung 15.12.](2026-12-15_architektur-bewertung.md)). Den aktuellen Stand liefert
 `node scripts/check-architektur.mjs --status`; `npm run check:architektur-note1` bricht, sobald eine Größe das Ziel verfehlt.
+
+Nachgemessen am 27.12.2026: N1–N22, N24 und N26 stehen auf 0, N23 bei 17 (Höchstwert 30),
+N25 bei 9 (die neun Browser-API-Fälle: `fleet` 5, `files` 3, `terminal` 1).
 
 Seit P112 T112.123 prüft `npm run check:architektur` in `verify` zusätzlich
 die Verstöße gegen die Anwendungsgrenzen; die frühere Startliste ist seit T112.126 leer und gelöscht, jeder neue Fund bricht. Die TypeScript-Prüfung in
@@ -131,6 +146,12 @@ Abbruch, busy/error) — das tut der Hook und liefert Daten, Zustand und
 Aktionen. Reine Durchreichungen des Clients zählen nicht als Hook. Bewusst
 bleiben Browser-APIs in Handlern (dynamischer `import()`, Kamera). N25 hält
 diesen Stand; er sinkt nur.
+
+Beispiel Zugänge ([ADR-0166](adr/0166-vom-geraet-bestaetigte-regelvorschlaege.md)):
+Der Session-Frame öffnet den Dialog über den in `app/` verdrahteten Port.
+`useCopyPath` liefert die Kopierrückmeldung für lokale Regelbeispiele.
+`useProposalFlow` verfolgt die Probe nur für eine Vorschlags-ID. Das
+Geräteformular nimmt den Wert auf einer eigenen Origin entgegen.
 
 Zwischen Features **keine Importe** (auch keine Typen). Verbindung nur in der
 Composition Root: Frontend über Routen und injizierte Callbacks aus `app/`
@@ -202,7 +223,9 @@ sehen nur `AdapterContext`.
 - **Hub:** Fastify REST + WS-Tail (Seq, Resync, drop-on-slow); Device-Token /
   Einmal-Ticket am Tail (ADR-0124); PWA statisch aus `pwaDir`.
 - **PWA:** Preact, dark-first; Projection über WS-Deltas, kein Client-State-
-  Monolith.
+  Monolith. Die App-Shell setzt bei verdecktem Dokument `data-hidden`.
+  CSS pausiert dort dekorative Schleifen. Nyx und die Glocke zeigen
+  Zustände über ihre Ruhepose bzw. Ringfarbe auch nach dem Animationsende.
 
 Persistenz (SQLite `node:sqlite`): Session-Index, Device-Token-Hashes,
 Config-Keys, `_migrations`. Tabellen und Migrationen liegen je Feature

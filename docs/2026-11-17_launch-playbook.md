@@ -143,9 +143,9 @@ and approve your AI coding agents from your phone (Tailscale, PWA, AGPL)`
       mit WRITE antwortet die API mit 404:
 
   ```bash
-  gh repo edit SiLenTTz/AncientVoid \
+  gh repo edit securesight-ai/AncientVoid \
     --description "Steer Claude Code, Codex, pi & any coding agent from your phone, tablet or PC. Self-hosted, local-first: no cloud, no telemetry." \
-    --homepage "https://silenttz.github.io/AncientVoid/" \
+    --homepage "https://securesight-ai.github.io/AncientVoid/" \
     --add-topic claude-code,codex,coding-agents,ai-agents,agentic-coding,ai-coding,pwa,self-hosted,local-first,tailscale,mobile,remote-control,developer-tools,opencode,copilot-cli,cursor,agent-client-protocol,llm,typescript,privacy
   ```
 - [ ] Social Preview: Settings → General → Social preview →

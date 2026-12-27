@@ -61,7 +61,9 @@ test.describe("Medien-Hub (P104)", () => {
     // 1280 px: Kachel-Aktionen in der zweiten Reihe; 1920 px: eine Reihe; 1200 px: Eck-Glocke;
     // 1688 px: eine Reihe, in der die Tastatur-Zeile dem Mini weichen muss.
     const breiten = [1280, 1920, 1200];
-    const klamm = 1688;
+    // „Layout“ (Leiste ein-/ausklappen) steht in derselben Reihe: die knappe Breite wächst um den Knopf samt Abstand.
+    const toggle = (await app.getByTestId("toggle-layout").boundingBox())!.width;
+    const klamm = 1688 + Math.ceil(toggle) + 6;
     const hoeheOhne: Record<number, number> = {};
     for (const width of [...breiten, klamm]) {
       await app.setViewportSize({ width, height: 720 });
@@ -110,7 +112,7 @@ test.describe("Medien-Hub (P104)", () => {
     await expect(mini).toBeVisible();
     // Endet das Medium, ist die Tastatur-Zeile wieder ganz da — auch dort, wo sie dem Mini weichen musste.
     await app.setViewportSize({ width: klamm, height: 720 });
-    await expect.poll(async () => Math.round((await bar.boundingBox())!.height), "Leistenhöhe bei 1688 px").toBe(Math.round(hoeheOhne[klamm]!));
+    await expect.poll(async () => Math.round((await bar.boundingBox())!.height), `Leistenhöhe bei ${klamm} px`).toBe(Math.round(hoeheOhne[klamm]!));
     await expect(bar.locator(".tile-keys")).toBeHidden();
     // Die Attrappe meldet, was in ihrer State-Datei steht: kein Titel mehr, kein Medium.
     await patchCliampState(hub, { state: "stopped", track: null });

@@ -144,9 +144,13 @@ export function useOverview(props: OverviewProps) {
   const queryRef = useRef(query);
   queryRef.current = query;
   useEffect(() => overviewFrame.shell.registerField("session_filter", { get: () => queryRef.current, set: setQuery }), []);
+  const [readRevision, setReadRevision] = useState(0);
   useEffect(() => {
     const seen = overviewFrame.shell.seen;
+    const refresh = () => setReadRevision((n) => n + 1);
     seen.init(sessions.map((s) => ({ key: seen.key(s.hostId ?? "", s.id), lastSeq: s.lastSeq })));
+    refresh();
+    return seen.subscribe(refresh);
   }, []);
 
   useEffect(() => {
@@ -170,14 +174,14 @@ export function useOverview(props: OverviewProps) {
       .filter((s) =>
         showArchived ||
         (statusFilter === "waiting"
-          ? sectionOf(overviewFrame.display, s) === "braucht" /* i18n-ignore: Daten-Key */
+          ? section(overviewFrame.display, overviewFrame.shell.seen, s) === "braucht" /* i18n-ignore: Daten-Key */
           : statusFilter === "active"
             ? section(overviewFrame.display, overviewFrame.shell.seen, s) === "aktiv" /* i18n-ignore: Daten-Key */ ||
               section(overviewFrame.display, overviewFrame.shell.seen, s) === "braucht" /* i18n-ignore: Daten-Key */
             : true),
       );
     return filterWithHits(base, (x) => matchesSession(x, query.trim()), contentHits);
-  }, [withOverride, showArchived, query, statusFilter, hostFilter, contentHits]);
+  }, [withOverride, showArchived, query, statusFilter, hostFilter, contentHits, readRevision]);
   const sorted = useMemo(() => [...visible].sort(compareByActivity), [visible]);
   const selectedVisible = sorted.filter((s) => selected.has(sessionKey(overviewFrame.shell.seen, s)));
   const [decided, setDecided] = useState<Set<string>>(new Set());
@@ -255,7 +259,7 @@ export function useOverview(props: OverviewProps) {
       for (const s of targets) {
         const key = sessionKey(overviewFrame.shell.seen, s);
         try {
-          await api.forHost(s.hostId).deleteSession(s.id);
+          await api.forHost(s.hostId).deleteSession(s.id, !s.archived && !["stopped", "error", "parked"].includes(s.status));
           setDeleted((prev) => new Set(prev).add(key));
           setSelected((prev) => {
             const next = new Set(prev);

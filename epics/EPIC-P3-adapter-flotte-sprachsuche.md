@@ -112,7 +112,7 @@ Handy aus voll arbeitsfähig".
 
 ## 4. Aufgaben
 
-- [ ] **T3.1** Adapter `swarm` inkl. Gate-Ergebnis-Mapping auf Approval-Queue. → nach P000 verschoben
+- [ ] **T3.1** Adapter `swarm` inkl. Gate-Ergebnis-Mapping auf Approval-Queue. → nach P000 verschoben (T000.3)
   Kontext (WorkItem-Felder, Event-/Live-Bus-Format, Allowlist-Sicherheitsmuster):
   [`docs/adr/0001-swarm-adapter-context.md`](../docs/adr/0001-swarm-adapter-context.md).
   Die ursprüngliche **Abhängigkeit ist aufgelöst**: P2 (T2.4/T2.5) liefert
@@ -132,7 +132,7 @@ Handy aus voll arbeitsfähig".
   lokaler Nemesis-Router existiert real (siehe Vorbemerkung). Zai-Zugriff
   (Modelle `glm-4.7`…`glm-5.3-highspeed`, Provider `zai-coding-plan`)
   läuft über T3.12s `adapter-opencode`, real verifiziert.
-- [ ] **T3.3** Adapter `local-llm` (OpenAI-kompatibler Stream, Modell- → nach P000 verschoben
+- [ ] **T3.3** Adapter `local-llm` (OpenAI-kompatibler Stream, Modell- → nach P000 verschoben (T000.3)
   Registry). Reuse von `examples/adapters/openai-compat/` statt Neubau.
   **Ehrlich unproven:** keine reale lokale LLM-Instanz auf dieser Maschine
   zum Zeitpunkt des Baus vorhanden (siehe Vorbemerkung) — Contract-Tests

@@ -2,6 +2,71 @@
   "area": "features",
   "entries": [
     {
+      "key": "access.setup_failed",
+      "de": "Kopieren fehlgeschlagen",
+      "en": "Copy failed"
+    },
+    {
+      "key": "access.setup_copied",
+      "de": "Kopiert",
+      "en": "Copied"
+    },
+    {
+      "key": "access.setup_copy",
+      "de": "Beispiel kopieren",
+      "en": "Copy example"
+    },
+    {
+      "key": "access.setup_title",
+      "de": "Zugang einrichten",
+      "en": "Set up access"
+    },
+    {
+      "key": "access.setup_example",
+      "de": "Beispiel anpassen und im lokalen Regel-Editor ergänzen",
+      "en": "Adapt this example in the local rule editor"
+    },
+    {
+      "key": "access.setup_existing",
+      "de": "Der Eintrag existiert bereits. Prüfe den Wert lokal. Das Geräteformular überschreibt keine Werte.",
+      "en": "This entry exists. Check the value locally. The device form cannot overwrite values."
+    },
+    {
+      "key": "access.setup_sudo",
+      "de": "Gib nur den genauen Befehl mit festen Argumenten frei. Ein sudo-Passwort wird nicht benötigt.",
+      "en": "Allow only the exact command and fixed arguments. No sudo password is needed."
+    },
+    {
+      "key": "access.setup_db",
+      "de": "Für PostgreSQL wählst du einen freien lokalen Port und einen Benutzer mit minimalen Rechten. Hinterlege das Passwort separat.",
+      "en": "For PostgreSQL choose a free local port and a least-privilege user. Store the password separately."
+    },
+    {
+      "key": "access.setup_ssh",
+      "de": "Prüfe Host, Benutzer und den Hostschlüssel in known_hosts. Verweise auf die Schlüsseldatei oder einen hinterlegten Passwortnamen.",
+      "en": "Verify the host, user and host key in known_hosts. Reference the key file or a stored password name."
+    },
+    {
+      "key": "access.setup_key",
+      "de": "Private Schlüssel bleiben in einer eigenen geschützten Datei. Für SSH legst du sie unter /etc/ancientvoid-broker/keys/ ab. Prüfe den Hostschlüssel in known_hosts.",
+      "en": "Keep private keys in a protected file. For SSH, store it under /etc/ancientvoid-broker/keys/ and verify the host key in known_hosts."
+    },
+    {
+      "key": "access.setup_api",
+      "de": "Vorgeschlagener Name: {name}. Prüfe, ob der Dienst bereits einen offenen Eintrag hat. Neue API-Ziele und Pfade bestimmst du im sicheren Formular.",
+      "en": "Suggested name: {name}. Check for an existing pending entry first. Choose new API targets and paths in the secure form."
+    },
+    {
+      "key": "access.setup_waiting",
+      "de": "Das sichere Formular ist geöffnet. Prüfe den Eintrag dort vor dem Speichern.",
+      "en": "The secure form is open. Check the entry there before saving."
+    },
+    {
+      "key": "access.setup_saved",
+      "de": "Gespeichert. Für diesen Eintrag liegt keine automatische Probe vor.",
+      "en": "Saved. This entry has no automatic connection check."
+    },
+    {
       "key": "access.broker_docker",
       "de": "Das Konto des Hubs ist in der Gruppe docker: Es ist damit root und kann auch die Werte des Vermittlers lesen.",
       "en": "The hub's account is in the docker group: that makes it root, able to read the broker's values too."
@@ -65,6 +130,11 @@
       "key": "access.held_back",
       "de": "Nicht senden",
       "en": "Do not send"
+    },
+    {
+      "key": "access.held_key",
+      "de": "Angehalten ({names}). Lege den privaten Schlüssel in einer eigenen geschützten Datei ab. Entferne ihn vor dem Senden aus dem Entwurf.",
+      "en": "Held back ({names}). Keep the private key in its own protected file. Remove it from the draft before sending."
     },
     {
       "key": "access.held_body",
@@ -917,6 +987,16 @@
       "en": "From the launcher (opens on the hub's computer)"
     },
     {
+      "key": "app.layout_show",
+      "de": "Kachelleiste ausklappen",
+      "en": "Expand layout controls"
+    },
+    {
+      "key": "app.layout_hide",
+      "de": "Kachelleiste einklappen",
+      "en": "Collapse layout controls"
+    },
+    {
       "key": "app.ancientvoid",
       "match": "AncientVoid",
       "de": "AncientVoid",
@@ -1362,6 +1442,21 @@
       ]
     },
     {
+      "key": "approvals.passkey_missing",
+      "de": "Kein Passkey auf diesem Gerät. Registriere einen dafür — oder bestätige die Freigabe ausdrücklich ohne.",
+      "en": "No passkey on this device. Register one for it — or confirm the approval explicitly without one."
+    },
+    {
+      "key": "approvals.passkey_register",
+      "de": "Passkey registrieren",
+      "en": "Register passkey"
+    },
+    {
+      "key": "approvals.passkey_unavailable",
+      "de": "Auf diesem Weg ist kein Passkey möglich (Hub ohne WebAuthn oder Adresse ohne Zugangsweg). Freigeben geht nur mit deiner ausdrücklichen Bestätigung.",
+      "en": "No passkey is possible on this path (hub without WebAuthn, or address without access path). Approving only works with your explicit confirmation."
+    },
+    {
       "key": "approvals.play",
       "de": "Vorlesen",
       "en": "Read aloud"
@@ -1501,6 +1596,21 @@
       "only": [
         "Approvals.tsx"
       ]
+    },
+    {
+      "key": "approvals.without_passkey_body",
+      "de": "Du gibst diese Anfrage allein mit deinem Geräte-Token frei — ohne Passkey. Der Eintrag im Ereignisjournal sagt das. Freigegeben wird genau das:",
+      "en": "You approve this request with your device token alone — without a passkey. The entry in the event journal says so. This is exactly what gets approved:"
+    },
+    {
+      "key": "approvals.without_passkey_confirm",
+      "de": "Trotzdem freigeben",
+      "en": "Approve anyway"
+    },
+    {
+      "key": "approvals.without_passkey_title",
+      "de": "Ohne Passkey freigeben?",
+      "en": "Approve without a passkey?"
     },
     {
       "key": "approvals.writes_local",
@@ -7938,6 +8048,26 @@
       }
     },
     {
+      "key": "newsession.control_task",
+      "de": "Steuerung",
+      "en": "Control"
+    },
+    {
+      "key": "newsession.code_task",
+      "de": "Coding",
+      "en": "Coding"
+    },
+    {
+      "key": "newsession.plan_task",
+      "de": "Planung",
+      "en": "Planning"
+    },
+    {
+      "key": "newsession.choose_task",
+      "de": "Nach Aufgabe wählen",
+      "en": "Choose by task"
+    },
+    {
       "key": "newsession.adapter",
       "match": "Adapter",
       "de": "Adapter",
@@ -8582,6 +8712,16 @@
       "params": {
         "count": "count"
       }
+    },
+    {
+      "key": "overview.delete_active",
+      "de": "„{name}“ stoppen und endgültig löschen? Verlauf, Statistik und der zugehörige Worktree einschließlich ungesicherter Änderungen werden entfernt.",
+      "en": "Stop and permanently delete “{name}”? History, statistics and the associated worktree including unsaved changes will be removed."
+    },
+    {
+      "key": "overview.stop_required",
+      "de": "Stopp nicht bestätigt. Die Session bleibt erhalten.",
+      "en": "Stop not confirmed. The session was kept."
     },
     {
       "key": "overview.content_chip",
@@ -9473,6 +9613,41 @@
       "en": "found in docs"
     },
     {
+      "key": "session.prompt_failed",
+      "de": "Startprompt konnte nicht geladen werden. Zum Wiederholen erneut aufklappen.",
+      "en": "Could not load the initial prompt. Reopen to retry."
+    },
+    {
+      "key": "session.no_start_prompt",
+      "de": "Kein Startprompt aufgezeichnet.",
+      "en": "No initial prompt recorded."
+    },
+    {
+      "key": "session.start_prompt",
+      "de": "Startprompt",
+      "en": "Initial prompt"
+    },
+    {
+      "key": "session.hide_large",
+      "de": "Große Ausgaben ausblenden",
+      "en": "Hide large results"
+    },
+    {
+      "key": "session.access_key_prompt",
+      "de": "Erkläre mir, wie ich eine private Schlüsseldatei lokal sicher ablege, ihre Rechte prüfe und sie beim Vermittler referenziere. Frage nie nach ihrem Inhalt.",
+      "en": "Explain how to store a private key file locally, verify its permissions and reference it in the broker. Never ask for its contents."
+    },
+    {
+      "key": "session.access_sudo_prompt",
+      "de": "Statt SUDO_PASSWORD zu speichern: Erkläre mir, wie ich genau einen festen Befehl beim Vermittler freigebe und die Regel ohne Passwort prüfe. Frage nie nach einem Passwort.",
+      "en": "Explain how to avoid storing SUDO_PASSWORD, allow one fixed command in the broker and verify the rule without a password. Never ask for a password."
+    },
+    {
+      "key": "session.access_setup",
+      "de": "Zugang einrichten",
+      "en": "Set up access"
+    },
+    {
       "key": "session.accept_theirs",
       "match": "Deren übernehmen",
       "de": "Deren übernehmen",
@@ -10127,33 +10302,33 @@
     },
     {
       "key": "session.level_overview",
-      "de": "Überblick",
-      "en": "Overview"
+      "de": "Chat",
+      "en": "Chat"
     },
     {
       "key": "session.level_details",
-      "de": "Details",
-      "en": "Details"
+      "de": "Schritte",
+      "en": "Steps"
     },
     {
       "key": "session.level_all",
-      "de": "Alles",
-      "en": "Everything"
+      "de": "Verlauf",
+      "en": "History"
     },
     {
       "key": "session.level_overview_hint",
-      "de": "Nachrichten, Fragen und was gerade geschieht",
-      "en": "Messages, questions and what is happening now"
+      "de": "Nachrichten und Fragen ohne Denknotizen",
+      "en": "Messages and questions without thinking notes"
     },
     {
       "key": "session.level_details_hint",
-      "de": "Mit Schritten, letzte Nachricht offen",
-      "en": "With steps, latest message open"
+      "de": "Werkzeuge und eingeklappte Denknotizen",
+      "en": "Tool calls and collapsed thinking notes"
     },
     {
       "key": "session.level_all_hint",
-      "de": "Der ganze Verlauf, nichts verborgen",
-      "en": "The full history, nothing hidden"
+      "de": "Einzelne Ereignisse mit optionalem Größenfilter",
+      "en": "Individual events with an optional size filter"
     },
     {
       "key": "session.activity_thinking",
@@ -11863,6 +12038,31 @@
         "result.reason": "reason",
         "result.detail ? `: ${result.detail}` : \"\"": "detail"
       }
+    },
+    {
+      "key": "session.full_profile",
+      "de": "Full Power",
+      "en": "Full Power"
+    },
+    {
+      "key": "session.coding_profile",
+      "de": "Coding",
+      "en": "Coding"
+    },
+    {
+      "key": "session.profile_hint",
+      "de": "Weitere Werkzeuge bleiben unter „Mehr“ erreichbar.",
+      "en": "Other tools remain available under More."
+    },
+    {
+      "key": "session.chat_research",
+      "de": "Chat & Recherche",
+      "en": "Chat & research"
+    },
+    {
+      "key": "session.ui_profile",
+      "de": "Bedienprofil",
+      "en": "Interface profile"
     },
     {
       "key": "session.so_action",

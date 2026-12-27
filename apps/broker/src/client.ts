@@ -2,7 +2,9 @@
 /** av-zugang — what an agent or a person calls to use the broker. */
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { finished } from "node:stream/promises";
 import { brokerCheck, brokerList, DEFAULT_SOCKET, type BrokerList } from "./control-client.ts";
+import { isTransfer, maskHook, masking, maskStream } from "./maske.ts";
 import { checklist } from "./moving.ts";
 import { runSsh } from "./ssh-client.ts";
 
@@ -17,6 +19,9 @@ const USAGE = `av-zugang — Zugänge nutzen, ohne sie zu sehen (EPIC-P97)
                                      Befehl auf dem Rechner der Regel; auch für git und rsync:
                                      GIT_SSH_COMMAND="av-zugang ssh" git fetch
                                      rsync -e "av-zugang ssh" ordner/ user@host:ziel/
+  av-zugang maske-hook               Claude-Code-Hook: Schlüssel in Tool-Ausgaben maskieren
+
+AV_GEHEIMNISSE=sichtbar             nichts maskieren (lokale Modelle)
 `;
 
 function print(list: BrokerList): void {
@@ -31,6 +36,20 @@ function print(list: BrokerList): void {
   for (const problem of list.problems) console.log(`Problem:  ${problem}`);
   for (const way of list.entry ? [list.entry, ...(list.entry.also ?? [])] : []) console.log(`Eingabe:  ${way.origin}  (${way.ready ? "antwortet" : "antwortet nicht"})`);
   if (list.warnings.includes("docker_group")) console.log("WARNUNG:  Ein zugelassenes Konto ist in der Gruppe docker. Damit ist es root und kann alles hier lesen.");
+}
+
+/** Text from the other machine loses what looks like a key; git and rsync pass untouched. */
+async function ssh(socket: string, args: string[]): Promise<number> {
+  const io = { input: process.stdin, out: process.stdout, err: process.stderr };
+  if (!masking(process.env) || isTransfer(args)) return runSsh(socket, args, io);
+  const [out, err] = [maskStream(), maskStream()];
+  out.pipe(process.stdout, { end: false });
+  err.pipe(process.stderr, { end: false });
+  const code = await runSsh(socket, args, { ...io, out, err });
+  out.end();
+  err.end();
+  await Promise.all([finished(out), finished(err)]);
+  return code;
 }
 
 async function main(argv: string[]): Promise<number> {
@@ -64,7 +83,14 @@ async function main(argv: string[]): Promise<number> {
     console.log(found.url);
     return 0;
   }
-  if (command === "ssh") return runSsh(socket, args, { input: process.stdin, out: process.stdout, err: process.stderr });
+  if (command === "ssh") return ssh(socket, args);
+  if (command === "maske-hook") {
+    const chunks: Buffer[] = [];
+    for await (const chunk of process.stdin) chunks.push(chunk as Buffer);
+    const answer = maskHook(Buffer.concat(chunks).toString(), process.env);
+    if (answer) console.log(JSON.stringify(answer));
+    return 0;
+  }
   console.log(USAGE);
   return command === undefined || command === "help" ? 0 : 2;
 }

@@ -71,11 +71,10 @@ export class AccessNotices {
     // Once per session, kind, name — and target: another HTTPS target is another access (EPIC-P124).
     const key = `${sessionId}\n${kind}\n${name}\n${need?.target ?? ""}`;
     if (this.seen.has(key)) return;
-    this.seen.add(key);
-    if (this.options.told(sessionId, kind, name)) return;
-    const { path, names, broker } = this.options.file.state();
+
     const proposal = need ? this.options.proposals?.cardFor(sessionId, need) : null;
     if (proposal) {
+      this.seen.add(key);
       // A card — or the note that there is one already. The editor is no longer the way for this access.
       notices.push(
         "card" in proposal
@@ -88,6 +87,13 @@ export class AccessNotices {
       );
       return;
     }
+    // Ein allgemeiner Hinweis darf eine spätere Karte mit konkretem Ziel nicht sperren.
+    // Bei stiller Eingabe-Origin bleibt das Ziel für den nächsten Versuch offen.
+    const noticeKey = `${sessionId}\n${kind}\n${name}\n`;
+    if (this.seen.has(noticeKey)) return;
+    this.seen.add(noticeKey);
+    if (this.options.told(sessionId, kind, name)) return;
+    const { path, names, broker } = this.options.file.state();
     // With the broker, sudo gets no password: the command becomes a rule.
     const rule = broker !== undefined && need?.access === "sudo";
     const present = !rule && names.includes(name);

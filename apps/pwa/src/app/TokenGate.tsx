@@ -1,3 +1,5 @@
+import { ProfilePicker } from "../features/session/presentation/ProfilePicker.tsx";
+import { useSessionFrame } from "../features/session/application/frame-context.ts";
 import { useEffect, useState } from "preact/hooks";
 import { Button } from "../shared/ui/index.ts";
 import { t } from "../shared/i18n/index.ts";
@@ -23,6 +25,8 @@ export function TokenGate({
   deps: TokenGateDeps;
 }) {
   const [token, setVal] = useState(deps.getToken());
+  const { profile } = useSessionFrame().device;
+  const [firstLogin] = useState(!token && !profile.read());
   const [error, setError] = useState("");
   // BUG-0054: the automatic check fails after the first paint. Without this,
   // a stored token that the hub rejects leaves a filled field and "Verbinden"
@@ -50,6 +54,7 @@ export function TokenGate({
       // "verify" an empty or wrong token as valid — the actual API calls
       // would then 401 on the very next screen. adapters() is protected.
       await deps.verifyToken();
+      if (firstLogin && !profile.read()) profile.save("chat");
       onReady();
     } catch (err) {
       setError(gateMessage(classifyGateError(err), err instanceof Error ? err.message : "connection failed", lastHubContact()));
@@ -58,7 +63,7 @@ export function TokenGate({
     }
   };
   return (
-    <div class="card form-grid" style="margin-top: 20vh">
+    <div class="card form-grid" style="margin-top: 5vh">
       <img class="login-artwork" src={`${import.meta.env.BASE_URL}assets/artwork-tempel.webp`} alt="" width="1280" height="720" />
       <h2 style="margin: 0">{tApp("app.sign_in")}</h2>
       <p class="dim" style="margin: 0">
@@ -87,6 +92,7 @@ export function TokenGate({
           </Button>
         </div>
       </label>
+      <ProfilePicker initial={firstLogin ? "chat" : "full"} />
       {error && (
         <div role="alert" style="color: var(--err)">
           {error}

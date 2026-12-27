@@ -124,6 +124,65 @@ test.describe("Claude im Browser (T7.8, AI-P5-3)", () => {
     expect((await hub.events(id)).filter((e) => e.type === "tool_result")).toHaveLength(0);
   });
 
+  test("T7.9: ein Aufruf des eigenen Rechners ist nicht kritisch — normale Freigabe ohne Passkey (BUG-0482)", async ({ app, hub }) => {
+    const id = await hub.createSession({ adapter: "claude", prompt: "Bitte WERKZEUG LOKAL" });
+    await app.goto(`${hub.origin}/#/sessions/${id}`);
+    const card = app.locator(".session-approvals .approval-card");
+    await expect(card.locator(".assessment")).toContainText("Laya: genau hinsehen");
+    await expect(card.locator(".assessment")).not.toContainText("kritisch — Passkey");
+    const [approval] = (await hub.api<{ class: string; assessment: { securityGate: string } }[]>("/api/approvals?status=pending")).body;
+    expect(approval).toMatchObject({ class: "write", assessment: { securityGate: "WARNING" } });
+    await card.getByRole("button", { name: "Erlauben" }).click();
+    await hub.until(async () => (await hub.events(id)).some((e) => e.type === "tool_result"), "the tool runs after the plain approval");
+  });
+
+  /** BUG-0483: Der Hub kennt WebAuthn, das Gerät hat keinen Passkey — der Fall aus dem Issue. Die Karte ist trotzdem entscheidbar. */
+  test.describe("Freigabe ohne Passkey (BUG-0483)", () => {
+    test.use({ hubOptions: { webauthn: true } });
+
+    test("die Karte kennt den fehlenden Passkey vor dem Klick und nennt den Weg zur Registrierung", async ({ app, hub }) => {
+      const id = await hub.createSession({ adapter: "claude", prompt: "Bitte WERKZEUG GEFAHR" });
+      await app.goto(`${hub.origin}/#/sessions/${id}`);
+      const card = app.locator(".session-approvals .approval-card");
+      await expect(card.getByRole("status")).toContainText("Kein Passkey auf diesem Gerät");
+      await expect(card.getByRole("button", { name: "Passkey registrieren" })).toBeVisible();
+      const [approval] = (await hub.api<{ class: string }[]>("/api/approvals?status=pending")).body;
+      expect(approval).toMatchObject({ class: "destructive" });
+    });
+
+    test("Ablehnen geht ohne Passkey: die Freigabe ist abgelehnt, die Session läuft weiter", async ({ app, hub }) => {
+      const id = await hub.createSession({ adapter: "claude", prompt: "Bitte WERKZEUG GEFAHR" });
+      await app.goto(`${hub.origin}/#/sessions/${id}`);
+      const card = app.locator(".session-approvals .approval-card");
+      await card.getByRole("button", { name: "Ablehnen" }).click();
+      await expect(card).toHaveCount(0);
+      const [approval] = (await hub.api<{ status: string }[]>("/api/approvals?status=rejected")).body;
+      expect(approval).toMatchObject({ status: "rejected" });
+      await expect(app.locator(".topbar .status")).toHaveAttribute("data-status", "idle");
+
+      await app.getByRole("button", { name: "Chat" }).click();
+      await app.getByPlaceholder("Antworten…").fill("Und weiter");
+      await app.getByRole("button", { name: "Senden" }).click();
+      await expect(app.locator(".tail-scroll").getByText(/Antwort auf: Und weiter/)).toBeVisible();
+    });
+
+    test("Freigeben ohne Passkey fragt ausdrücklich nach — erst nach der Bestätigung läuft das Tool", async ({ app, hub }) => {
+      const id = await hub.createSession({ adapter: "claude", prompt: "Bitte WERKZEUG GEFAHR" });
+      await app.goto(`${hub.origin}/#/sessions/${id}`);
+      const card = app.locator(".session-approvals .approval-card");
+      await card.locator(".approval-reason").fill("In der Testumgebung geprüft");
+      await card.getByRole("button", { name: "Freigeben", exact: true }).click();
+      const dialog = app.getByRole("dialog", { name: "Ohne Passkey freigeben?" });
+      await expect(dialog).toContainText("Freigegeben wird genau das:");
+      expect((await hub.events(id)).filter((e) => e.type === "tool_result")).toHaveLength(0);
+
+      await dialog.getByRole("button", { name: "Trotzdem freigeben" }).click();
+      await hub.until(async () => (await hub.events(id)).some((e) => e.type === "tool_result"), "das Tool läuft nach der Bestätigung");
+      const decided = (await hub.events(id)).find((e) => e.payload.kind === "session.approval_decided");
+      expect(decided?.payload).toMatchObject({ status: "approved", withoutPasskey: true });
+    });
+  });
+
   test("ein Claude-Fehler kommt als lesbare Meldung, der nächste Prompt läuft wieder (ADR-0015)", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "claude", prompt: "Bitte FEHLER" });
     const toast = app.locator(".toast.error").filter({ hasText: "Serverfehler beim Provider" });

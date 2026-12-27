@@ -191,7 +191,7 @@ fehl, nie mit Stimmwechsel-Ausfall.
   Beleg: 3 Tests grün auf mobile+tablet (Stand 2026-11-22); G80-Zeile im
   Funktionsinventar, Onboarding-Abschnitt „VoidWarden und lokale Sprache"
   grenzt die Hub-eigene Sprachausgabe ab.
-- [ ] **T75.8** Menschen-Abnahme — nach P000 verschoben (Delegationsvermerk,
+- [ ] **T75.8** Menschen-Abnahme — nach P000 verschoben (Delegationsvermerk, (T000.30)
   `EPIC-000-testsuite-fuer-menschen.md` §3; geführt als **T000.30**, nur dort
   abgehakt): echte Stimme am Gerät, Handy-Lautsprecher,
   Voxtral-Langtext-Fühlprobe.

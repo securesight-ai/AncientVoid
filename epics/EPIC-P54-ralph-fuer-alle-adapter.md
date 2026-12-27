@@ -76,7 +76,7 @@ Prompt als letztes Argument. Budget: `maxTurns` (Default 40, Cap 1000) und
   `loop:ralph-hub@0.1.0`); Live-Session `56539e52-…` mit Stand-in
   `e2e/support/ralph-agent.mjs` → 2/2 Tasks, `loop.notify` status `wartend`
   (Level 1), Turn-Ausgabe als Blob (K5); Smoke-Token widerrufen (401).
-- [ ] **T54.6** Menschen-Abnahme — nach P000 verschoben (Delegationsvermerk,
+- [ ] **T54.6** Menschen-Abnahme — nach P000 verschoben (Delegationsvermerk, (T000.31)
   `EPIC-000-testsuite-fuer-menschen.md` §3; geführt als **T000.31**, nur dort
   abgehakt): echter Grind mit echtem LLM, Gefühl für Turn-Budget/Prompt.
 

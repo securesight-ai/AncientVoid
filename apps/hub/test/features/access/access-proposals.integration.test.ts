@@ -81,17 +81,23 @@ it("AC-P124-1, AC-P124-5: ein fehlgeschlagener API-Aufruf an ein HTTPS-Ziel wird
   expect(proposals.list()).toHaveLength(1);
   entryReady = true;
 
+  // Auch nach einem bloßen Hinweis darf das jetzt erreichbare Formular eine Karte anbieten.
+  context!.emit({ type: "tool_result", summary: "tool_result", payload: failing("https://gitlab.com/api/v4/projects") });
+  await expect.poll(kinds).toEqual(["access.proposal", "access.needed", "access.proposal"]);
+  expect((await accessEvents())[2]!.payload.target).toBe("https://gitlab.com");
+
   // AC-P124-6: nach dem Neustart ist der Vorschlag wieder da; die Session ist nicht mehr live und hört das Ergebnis trotzdem.
   await sessions.shutdown();
   sessions = manager();
-  expect(proposals.list()).toMatchObject([{ state: "open", name: "github", repeats: 1 }]);
+  expect(proposals.list()).toContainEqual(expect.objectContaining({ state: "open", name: "github", repeats: 1 }));
   await proposals.reconcile([{ kind: "http", name: "github", target: "http://127.0.0.1:18500", ready: true }]);
   await expect.poll(async () => (await accessEvents()).map((event) => [event.payload.kind, event.payload.state])).toEqual([
     ["access.proposal", undefined],
     ["access.needed", undefined],
+    ["access.proposal", undefined],
     ["access.proposal.result", "stored"],
   ]);
-  expect((await accessEvents())[2]).toMatchObject({
+  expect((await accessEvents())[3]).toMatchObject({
     type: "system",
     summary: "Zugang github ist angelegt, aber die Probe scheiterte: HTTP 404.",
     payload: { kind: "access.proposal.result", proposalId: card!.payload.proposalId, name: "github", probe: { ok: false, detail: "HTTP 404" } },

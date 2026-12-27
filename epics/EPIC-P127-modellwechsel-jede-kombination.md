@@ -87,4 +87,4 @@ eigenen Anbieter annimmt, ist ungeprüft (T127.1).
 
 - [ ] `npm run gate` lokal grün; CI auf dem Abschluss-PR grün.
 - [ ] Die Matrix ist vollständig belegt; Funktionsinventar und `docs/local-llm.md` nennen sie.
-- [ ] Die Sichtprüfung am Gerät ist in P000 eingetragen.
+- [ ] Die Sichtprüfung am Gerät ist in P000 eingetragen (T000.80).

@@ -172,13 +172,15 @@ export function originFromPrompt(text: string): string | null {
  * prefixes the composer adds (Workflow:, /skill, Agent:, Ziel:) and without
  * filler words in front of the actual task. */
 export function sessionTitle(prompt: string): string | null {
-  const line = secretGuard
+  const lines = secretGuard
     .redact(prompt, { fromUser: true })
     .split("\n")
     .map((l) => l.trim())
-    .find((l) => l.length > 0 && !/^(workflow|agent):\s/i.test(l) && !/^\/[\w-]+$/.test(l));
+    .filter((l) => l.length > 0 && !/^(workflow|agent):\s/i.test(l) && !/^\/[\w-]+$/.test(l));
+  const line = lines.find((l) => !/^(?:hallo|hey|hi|hello|moin|guten tag|bitte)[,.!: ]*$/i.test(l)) ?? lines[0];
   if (!line) return null;
   let text = line
+    .replace(/^[-+*]\s+/, "")
     .replace(/^(ziel|goal):\s*/i, "")
     .replace(/^#+\s*/, "")
     .replace(/[*_`]/g, "")

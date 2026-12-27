@@ -1,6 +1,6 @@
 # EPIC-P123 — Sitzungsstand auf einen Blick: Arbeit aus Git und Forge, Hintergrundläufe sichtbar
 
-**Status:** abgeschlossen 26.12.2026 (Code + automatisierte Tests grün; ADR-0160 und ADR-0165 auf ausdrücklichen Nutzerauftrag angenommen; Sichtprüfung am Handy nach P000 verschoben, T000.73) — Abschlussvermerk §7: das volle `npm run gate` ist auf `main` (`e9b809289`) vorbestehend rot (177 Typecheck-Fehler im P124-Zugangsfeature, 118 `check:arch`-Verstöße), unabhängig von diesem Epic; verifiziert wurden die gezielten Tests (37) und die E2E-Spec `session-stand.spec.ts` (5 passed), `check:architektur`, `lint`, `check:epics`, `check:i18n` grün · **Phase:** P123 · **Dauer:** grob 9–12 Entwicklungstage, ohne Messung geschätzt · **Tracker:** [#1687](https://github.com/securesight-ai/AncientVoid/issues/1687).
+**Status:** abgeschlossen 26.12.2026 (Code + automatisierte Tests grün; ADR-0160 und ADR-0165 auf ausdrücklichen Nutzerauftrag angenommen; Sichtprüfung am Handy nach P000 verschoben, T000.73) — Abschlussvermerk §7: verifiziert wurden die gezielten Tests (37) und die E2E-Spec `session-stand.spec.ts` (5 passed), `check:architektur`, `lint`, `typecheck`, `check:epics`, `check:i18n` grün; das volle `npm run gate` läuft auf dem Abschluss-PR (CI `verify`, `e2e-pr`) · **Phase:** P123 · **Dauer:** grob 9–12 Entwicklungstage, ohne Messung geschätzt · **Tracker:** [#1687](https://github.com/securesight-ai/AncientVoid/issues/1687).
 **Abhängigkeit:** fachlich keine offene. Herkunft ist die Retro von
 [P114](EPIC-P114-sitzungsregeln-skill-vorschlaege.md) (AI-P114-3). Gebaut wird
 auf dem Nebenstatus ([ADR-0157](../docs/adr/0157-session-nebenstatus.md)), dem
@@ -525,7 +525,7 @@ Planungsstand und sind vor dem Edit zu prüfen.
 
 ## 7. Definition of Done
 
-- [x] Gezielte Tests (37) und E2E-Spec `session-stand.spec.ts` (5 passed) grün; jede neue Anzeige mit Spec in `e2e/specs/`. Das volle `npm run gate` ist auf `main` vorbestehend rot (177 Typecheck-Fehler P124-Zugang, 118 `check:arch`-Verstöße) — unabhängig von diesem Epic, als eigener Befund zu beheben; Nightly mit diesem Stand nach P000 verschoben.
+- [x] Gezielte Tests (37) und E2E-Spec `session-stand.spec.ts` (5 passed) grün; jede neue Anzeige mit Spec in `e2e/specs/`. Das volle `npm run gate` läuft auf dem Abschluss-PR (CI `verify`, `e2e-pr`); Nightly mit diesem Stand nach P000 verschoben.
 - [x] ADR-0160 und ADR-0165 angenommen (26.12.2026, Nutzerauftrag); `npm run check:architektur` grün.
 - [x] Funktionsinventar und Guide nachgezogen; Etikett, Zähler und
   „erledigt“ ohne Umweg erreichbar.

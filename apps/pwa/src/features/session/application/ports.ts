@@ -190,12 +190,14 @@ export interface SessionClient {
   /** T2.4/T2.6: the approval queue. 501 (approvals not configured on this
    * hub) is "no queue" for callers, not a hard error. */
   approvals(status?: ApprovalStatus): Promise<ApprovalRequest[]>;
-  /** T2.5: die Entscheidung einer Freigabe — zählt für das Erststart-Signal (EPIC-P57 T57.9). */
+  /** T2.5: die Entscheidung einer Freigabe — zählt für das Erststart-Signal (EPIC-P57 T57.9).
+   * BUG-0483: `withoutPasskey` gibt eine destruktive Freigabe ausdrücklich ohne Passkey frei. */
   decideApproval(
     id: string,
     decision: "approve" | "reject",
     reason?: string,
     answers?: Record<string, string>,
+    options?: { withoutPasskey?: true },
   ): Promise<ApprovalRequest>;
   webauthnAssertOptions(approvalId: string): Promise<unknown>;
   decideApprovalBiometric(
@@ -204,6 +206,10 @@ export interface SessionClient {
     response: unknown,
     reason?: string,
   ): Promise<ApprovalRequest>;
+  /** BUG-0483: der Passkey dieses Geräts auf dieser Adresse — die Freigabekarte kennt ihn vor dem Klick. */
+  webauthnStatus(): Promise<{ registered: boolean }>;
+  webauthnRegisterOptions(): Promise<unknown>;
+  webauthnRegisterVerify(response: unknown): Promise<{ ok: boolean }>;
   /** EPIC-P29 T29.6: Workspace-Status (K7-Projektion), Logs, menschlicher Retry, Preview-Ticket. */
   workspaceStatus(id: string): Promise<WorkspaceStatus>;
   workspaceServiceLogs(id: string, serviceId: string): Promise<WorkspaceServiceLogs>;
@@ -239,7 +245,14 @@ export interface LocalDraft {
 }
 
 /** Port: Gerätezustand der Session-Fläche (K7: nie Session-Wahrheit) — Implementierung in infrastructure/. */
+type InterfaceProfile = "chat" | "coding" | "full";
+
 export interface SessionDeviceStore {
+  profile: {
+    read(): InterfaceProfile | null;
+    save(value: InterfaceProfile): void;
+    subscribe(listener: () => void): () => void;
+  };
   tailCache: TailCache;
   /** Ergebnis einer Übergabe genau einmal abholen (sessionStorage). */
   takeHandOver: (target: string) => AttachmentRecord[];
