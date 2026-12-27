@@ -155,20 +155,32 @@ describe("scanImports gegen den TypeScript-Parser", () => {
     return out.join("\n");
   };
 
-  it("über jede Quelldatei des Arbeitsbaums: dieselben Spezifizierer und Spannen wie der Parser", () => {
+  // Ein Fall je Bereich: die Prüfung ist Parser-Arbeit über tausende Dateien, und jeder Bereich
+  // bekommt sein eigenes Zeitbudget, statt dass ein Fall den ganzen Arbeitsbaum tragen muss.
+  const areas = ["apps/hub", "apps/pwa", "packages", "scripts", "e2e"];
+  const areaOf = (p) => areas.find((a) => p.startsWith(`${a}/`)) ?? "übrige";
+  const filesByArea = new Map();
+  beforeAll(() => {
     const tree = readWorkTree(REPO);
-    const different = [];
-    let files = 0;
     for (const p of tree.paths) {
       if (!/\.[cm]?[jt]sx?$/.test(p)) continue;
-      files += 1;
-      const text = tree.text(p);
+      const area = areaOf(p);
+      if (!filesByArea.has(area)) filesByArea.set(area, []);
+      filesByArea.get(area).push([p, tree.text(p)]);
+    }
+  });
+
+  // BUG-0441: Parser-Arbeit über tausende Dateien — die Frist ist ein Wächter gegen Hängen, keine Leistungszusage.
+  it.each([...areas, "übrige"])("über jede Quelldatei unter %s: dieselben Spezifizierer und Spannen wie der Parser", { timeout: 60_000 }, (area) => {
+    const files = filesByArea.get(area) ?? [];
+    if (area === "apps/hub") expect(files.length).toBeGreaterThan(1000);
+    const different = [];
+    for (const [p, text] of files) {
       const scanned = scanImports(text)
         .map((i) => (i.dynamic ? `${i.spec}@${i.start}-${i.end}dyn` : `${i.spec}@${i.start}-${i.end + (/^[ \t]*;/.exec(text.slice(i.end))?.[0].length ?? 0)}`))
         .join("\n");
       if (scanned !== parsed(text, p)) different.push(p);
     }
-    expect(files).toBeGreaterThan(1000);
     expect(different).toEqual([]);
   });
 });

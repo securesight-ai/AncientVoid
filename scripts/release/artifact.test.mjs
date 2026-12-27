@@ -61,7 +61,8 @@ describe("contracts-Tarball (EPIC-P116 T116.8)", () => {
     const n = execFileSync("node", ["--input-type=module", "-e", "import('@ancientvoid/contracts').then((m) => console.log(Object.keys(m).length))"], { cwd: use, encoding: "utf8" });
     expect(Number(n)).toBeGreaterThan(100);
   });
-  it("funktioniert auch mit relativem Zielpfad (so ruft ihn die CI auf)", async () => {
+  // BUG-0441: wie der Fall darüber baut auch dieser contracts — unter Last brauchte der Bau länger als die 15 s des Satzes.
+  it("funktioniert auch mit relativem Zielpfad (so ruft ihn die CI auf)", { timeout: 60_000 }, async () => {
     const { packContracts } = await import("./artifact.mjs");
     const cwd = process.cwd();
     process.chdir(root);
