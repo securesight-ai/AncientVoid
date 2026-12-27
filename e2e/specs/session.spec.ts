@@ -157,6 +157,37 @@ test.describe("Session anlegen und verfolgen (P1, P1.6)", () => {
     await expect(app.locator(".session-topbar")).toContainText("dummy");
   });
 
+  // BUG-0489: Der Router lädt die Session unter ihrer Adresse. Ging es währenddessen zurück,
+  // zog die verspätete Antwort in die Session zurück — die Adresszeile blieb bei der Übersicht.
+  test("BUG-0489: Zurück, während die Session noch lädt, bleibt in der Übersicht", async ({ app, hub }) => {
+    const id = await hub.createSession({ adapter: "dummy" });
+    // Executor-Form: das e2e-tsconfig zielt unter es2024, Promise.withResolvers ist dort nicht in der lib.
+    let freigeben!: () => void;
+    const gehalten = new Promise<void>((lösen) => { freigeben = lösen; });
+    let angekommen = false;
+    await app.route(`**/api/sessions/${id}`, async (route) => {
+      angekommen = true;
+      await gehalten;
+      await route.continue();
+    });
+    await app.locator(".session-open").click();
+    await expect.poll(() => angekommen).toBe(true);
+    const antwort = app.waitForResponse((res) => new URL(res.url()).pathname === `/api/sessions/${id}`);
+    await app.goBack();
+    const übersicht = app.getByRole("heading", { name: "AncientVoid", exact: true });
+    await expect(übersicht).toBeVisible();
+    try {
+      freigeben();
+      await (await antwort).finished();
+      // Die Antwort ist im Browser angekommen — ein Bild kann die Ansicht noch zeichnen, danach nicht mehr.
+      await app.evaluate(() => new Promise<void>((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok()))));
+      await expect(übersicht).toBeVisible();
+      await expect(app.locator(".session-live")).toHaveCount(0);
+    } finally {
+      freigeben();
+    }
+  });
+
   test("T8.1: jede Seite hat eine Adresse — Zurück im Browser geht zurück", async ({ app, hub }) => {
     const id = await hub.createSession({ adapter: "dummy" });
     await app.getByRole("button", { name: "Neue Session" }).click();
