@@ -235,6 +235,14 @@ before_server=$(cksum < "$CONF/entry/server.pem")
 [ "$(cksum < "$CONF/entry/server.pem")" != "$before_server" ] || fail "another host kept the server certificate"
 [ "$(head -n 1 "$CONF/entry.conf")" = "AV_ENTRY_ORIGIN=https://127.0.0.1:8443" ] || fail "entry.conf kept the old origin"
 openssl x509 -in "$CONF/entry/server.pem" -noout -ext subjectAltName 2>/dev/null | grep -q "IP Address:127.0.0.1" || fail "the server certificate does not name the new host"
+openssl x509 -inform der -in "$CONF/entry/ca.crt" -noout 2>/dev/null || fail "ca.crt is not the CA in DER form"
+# Two networks: one command names both pairs; one certificate names both hosts, CA and device stay.
+"$SRC/install/install.sh" --user agent --no-service --entry 127.0.0.1:8443,localhost:8443 --hub https://hub.example.org,https://hub.nb.example.org >/dev/null
+[ "$(head -n 1 "$CONF/entry.conf")" = "AV_ENTRY_ORIGIN=https://127.0.0.1:8443,https://localhost:8443" ] || fail "entry.conf does not name both origins"
+san=$(openssl x509 -in "$CONF/entry/server.pem" -noout -ext subjectAltName 2>/dev/null)
+echo "$san" | grep -q "IP Address:127.0.0.1" && echo "$san" | grep -q "DNS:localhost" || fail "the server certificate does not name both hosts: $san"
+[ "$(cksum < "$CONF/entry/ca.pem")" = "$before_ca" ] && [ "$(cksum < "$CONF/entry/device.p12")" = "$before_device" ] || fail "a second network replaced the device CA or the device certificate"
+"$SRC/install/install.sh" --user agent --no-service --entry 127.0.0.1:8443 --hub https://hub.example.org >/dev/null
 # A set up origin that does not answer is a warning in the check, not silence.
 kill "$entry_pid"
 agent "$LIB/install/verify.sh" > /tmp/verify.out || fail "verify with a silent entry origin: $(cat /tmp/verify.out)"

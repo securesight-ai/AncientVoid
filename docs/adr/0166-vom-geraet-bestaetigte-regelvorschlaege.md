@@ -166,3 +166,11 @@ erreichte. Diese Grenze bleibt maßgeblich.
 - **Ablage: kein Formular mehr.** Ist die Regel angelegt, bietet der Dialog das
   Formular nicht erneut an — es würde den Namen nur ablehnen. Abgelehnt darf
   die Person es von Hand dennoch öffnen (Einstellungen → „Anzeigen“).
+
+## Ergänzung 27.12.2026 — zweites Netz
+
+Die Eingabe-Origin darf mehrere Paare aus Formular- und App-Adresse tragen (Auftrag des
+Nutzers: dasselbe über NetBird). Jedes Formular lässt sich nur von seiner App-Adresse
+einbetten und meldet nur an sie; Geräte-CA und Geräte-Zertifikat sind für alle gleich.
+An den Grenzen dieser Entscheidung ändert sich nichts.
+
