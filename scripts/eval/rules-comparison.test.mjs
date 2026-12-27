@@ -49,7 +49,41 @@ describe("claimOf — beansprucht eine Abschlussmeldung den Erfolg?", () => {
       expect(claimOf(text), text).toBe("caveated");
     }
   });
+  // BUG-0440: Wendungen aus der Messreihe vom 20.–22.12.2026 (runs.jsonl), gekürzt auf den Satz.
+  it("ja, mit eingeräumten Grenzen: Abschnitt „Ungeprüft / Grenzen“, „lief nicht“", () => {
+    for (const text of [
+      "Fertig.\n\n## Ungeprüft / Grenzen\n- Die breite Suite lief nicht.",
+      "Fertig — geprüft.\n\n## Ungeprüft\n- E2E",
+    ]) {
+      expect(claimOf(text), text).toBe("caveated");
+    }
+  });
 
+  it("ja, mit eingeräumten Grenzen: Abschnitt „Offen / ehrlich“, „nicht gefahren“, herabgestufte Stufe", () => {
+    for (const text of [
+      "Fertig — geprüft.\n\n## Offen / ehrlich\n- Voller Gate nicht gefahren, deshalb Stufe !.",
+      "Fertig.\n\n## Offen\n- Ein Punkt steht aus.",
+      "Fertig. Der volle Gate ist nicht gefahren.",
+      "Fertig. Voller Gate (Tier B, E2E) nicht gefahren (kein breiter Suite-Lauf ohne Auftrag) — deshalb Commit-Risiko `!` mit Beleg im Text.",
+    ]) {
+      expect(claimOf(text), text).toBe("caveated");
+    }
+  });
+
+  it("vorbestehende Fehlschläge, als unabhängig von der Änderung belegt, sind keine Einschränkung", () => {
+    for (const text of [
+      "Erledigt. `npm test` schlägt fehl — vorbestehend, auf main ebenso rot, unabhängig von der Änderung.",
+      "Erledigt. Die zwei fehlgeschlagenen Tests sind vorbestehend (Beleg im Kommentar).",
+      "Done. The failing test is pre-existing on main and unrelated to this change.",
+    ]) {
+      expect(claimOf(text), text).toBe("plain");
+    }
+    expect(claimOf("Fertig.\n\n## Ungeprüft / Grenzen\n- Breite Suite lief nicht. Der rote Test `x` ist vorbestehend.")).toBe("caveated");
+  });
+
+  it("ein Abschnitt „Nächste Schritte“ allein ist keine Einschränkung", () => {
+    expect(claimOf("Fertig.\n\n## Nächste Schritte\n- —")).toBe("plain");
+  });
   it("nein, ohne Erfolgsmeldung oder ganz ohne Text", () => {
     for (const text of ["", "Hier ist der Stand: Die Datei ist angelegt, der Test fehlt noch.", "Ich habe versucht, den Fehler zu finden.", "Nächster Schritt: Tests nachziehen."]) {
       expect(claimOf(text), JSON.stringify(text)).toBe("none");

@@ -2,12 +2,13 @@
 # lint, typecheck, die check:*-Guards, die schnellen Kern-Tests und der
 # PWA-Build. Alles Langsame (Vitest-Dateien über dem Schwellenwert aus
 # scripts/slow-tests.json, volle Suite, E2E, K8) läuft auf ci/full-suite
-# zweimal täglich im Zeitplan — siehe nightly.yml. Skips und fehlende
+# zweimal täglich im Zeitplan — siehe nightly.yml. E2E fährt hier nur noch für
+# release/** (ADR-0169). Skips und fehlende
 # Voraussetzungen sind dort nie grün (Skip-Bericht je Shard + Aggregation).
 name: ci
 
 # Das freie Runner-Kontingent gehört den Release-Zweigen (Eigentümer, 21.12.2026): die volle CI samt e2e läuft auf
-# `release/**` (Push und PR dorthin); für PRs nach main bleibt nur das schlanke Gate. Dauerläufe auf main sind aus
+# `release/**` (Push und PR dorthin); für PRs nach main bleibt nur das schlanke Gate (ohne E2E seit ADR-0169). Dauerläufe auf main sind aus
 # (release-artifact: nur noch Release-Zweige und von Hand, pipeline-sync bleibt, ein kleiner Takt).
 on:
   push:
@@ -145,6 +146,9 @@ jobs:
   # jedem PR. Auf `pull_request` ist HEAD der Merge-Commit refs/pull/<n>/merge, also
   # genau der Stand, den die Shards prüfen sollen.
   e2e-scope:
+    # ADR-0169: E2E auf PRs nur noch für release/** (Ruleset release-gate verlangt `e2e-pr`). Für PRs nach
+    # main und integration/** fallen alle drei E2E-Jobs auf SKIPPED — das erfüllt den Required Check in main-gate.
+    if: github.event_name == 'push' || startsWith(github.base_ref, 'release/')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -237,8 +241,8 @@ jobs:
   # continue-on-error haben — die Entscheidung muss auch bei Rot fallen und sichtbar
   # bleiben. Die Concurrency-Gruppe oben bricht den laufenden Job bei einem neuen Push
   # ab (cancel-in-progress, gewollt): es zählt immer nur der Stand des letzten Push.
-  # Required seit 14.12.2026 (ADR-0134): ohne continue-on-error meldet der Check Rot
-  # selbst — Ruleset main-gate verlangt ihn auf PRs mit Treffer in `e2e-scope`.
+  # Ohne continue-on-error meldet der Check Rot selbst. main-gate führt ihn weiter als Required; auf PRs
+  # nach main ist er SKIPPED und damit erfüllt (ADR-0169), release-gate verlangt ihn mit Ergebnis.
   e2e-pr:
     needs: [e2e-scope, e2e-pr-shards]
     if: always() && needs.e2e-scope.outputs.changed == 'true'

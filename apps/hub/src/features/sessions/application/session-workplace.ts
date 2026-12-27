@@ -5,6 +5,7 @@ import { win32 } from "node:path";
 import type {
   Ack,
   HubLogger,
+  MainSyncSettings,
   PendingOperation,
   SessionRecord,
   SessionSpec,
@@ -31,6 +32,7 @@ export interface SessionWorkplaceDeps {
   live: Map<string, LiveSession>;
   store: EventLog;
   worktrees: Workplace | undefined;
+  mainBranchInfo?: ((projectPath: string, settings?: MainSyncSettings) => Promise<{ mainBranch: string | null; originMainAvailable: boolean }>) | undefined;
   workspaces: WorkspaceLaufzeit;
   workspaceServices: WorkspaceDienste;
   manifestApprovals: ManifestZustimmungen;
@@ -168,18 +170,7 @@ export class SessionWorkplace {
       ? `In diesem Projekt schreibt bereits eine andere AncientVoid-Session (${lease.ownerSessionId.slice(0, 8)}).`
       : null;
   }
-  async workplacePreview(project: string): Promise<{
-    checkoutId: string;
-    isGit: boolean;
-    worktreePossible: boolean;
-    branch: string | null;
-    head: string | null;
-    dirty: string[];
-    dirtyTruncated: boolean;
-    heldBy: string | null;
-    /** ADR-0081: alle Sessions, die hier schon schreiben (Primär-Lease + Mit-Nutzer). */
-    holders: string[];
-  }> {
+  async workplacePreview(project: string): Promise<{ checkoutId: string; isGit: boolean; worktreePossible: boolean; branch: string | null; head: string | null; dirty: string[]; dirtyTruncated: boolean; heldBy: string | null; /** ADR-0081: alle Sessions, die hier schon schreiben (Primär-Lease + Mit-Nutzer). */ holders: string[]; mainBranch: string | null; originMainAvailable: boolean }> {
     // BUG-0171: der Zielordner darf erst beim Start entstehen. Die Vorschau ist
     // read-only und startet nichts — also sagt sie ehrlich, was passieren würde,
     // statt einen ENOENT als „Projekt nicht lesbar" durchzureichen.
@@ -199,6 +190,7 @@ export class SessionWorkplace {
       dirtyTruncated: state.dirtyTruncated,
       heldBy: lease && this.holdsCheckout(lease.sessionId) ? lease.sessionId : null,
       holders: this.deps.checkoutLeases.holders(checkout.checkoutId, undefined, (id) => this.holdsCheckout(id)),
+      ...(checkout.isGit && this.deps.mainBranchInfo ? await this.deps.mainBranchInfo(project) : { mainBranch: null, originMainAvailable: false }),
     };
   }
   async workplaceStatus(sessionId: string): Promise<{

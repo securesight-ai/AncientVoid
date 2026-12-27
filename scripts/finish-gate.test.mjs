@@ -326,6 +326,20 @@ mkdirSync("node_modules", { recursive: true });
     expect(err.message).not.toContain("hook-zeile-10\n");
   });
 
+  it("ein roter Push hinterlässt keinen Ast: der Wiederholungsaufruf für dieselbe PR kommt durch (BUG-0364)", () => {
+    process.env.FAKE_HOOK_ROT = "1";
+    try {
+      expect(() => tick({ pr: 7, epic: "P9", tasks: ["T9.1"], cwd: root })).toThrow(/failed to push some refs/);
+    } finally {
+      delete process.env.FAKE_HOOK_ROT;
+    }
+    expect(git(root, "branch", "--list", "docs/beleg-*")).toBe("");
+    const out = tick({ pr: 7, epic: "P9", tasks: ["T9.1"], cwd: root });
+    expect(out).toMatchObject({ ok: true, docsPr: "https://github.test/o/r/pull/8" });
+    expect(git(root, "show", "origin/docs/beleg-p9-pr-7:epics/EPIC-P9-test.md")).toContain(`- [x] **T9.1** Erste Beleg: https://github.test/o/r/pull/7 @${SHA}`);
+    expect(git(root, "worktree", "list").split("\n")).toHaveLength(1);
+  });
+
   it("scheitert gh mehrzeilig, meldet tick die letzten Zeilen — nicht nur die erste", () => {
     process.env.FAKE_GH_ROT = "1";
     let err;

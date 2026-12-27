@@ -58,7 +58,11 @@ Deklarationen. Live-Belege stehen bei den jeweiligen Adapterpfaden.
   `apps/hub/test/modules/approvals/tool-permissions.test.ts`, Brücke
   `apps/gateway-mcp/test/permission.test.ts`, E2E `harness.spec.ts` (Erlauben,
   Ablehnen, Rückfrage). `permissionPrompts: "off"` → `allowlist`,
-  `--dangerously-skip-permissions` → `bypass`. Einmalzug (ADR-0155, T117.5):
+  `--dangerously-skip-permissions` → `bypass`. Steuerbare Prozesse starten mit
+  `--allow-dangerously-skip-permissions` (BUG-0488, live gegen **Claude Code
+  2.1.353** am 27.12.2026): „Alles erlauben“ ist damit im laufenden Prozess
+  wählbar; der Schalter setzt keinen Modus und umgeht keine Prüfung. Einmalzug
+  (ADR-0155, T117.5):
   live gegen **Claude Code 2.1.351** am 17.12.2026, sechs Aufrufe —
   `--resume <id> --model opus` läuft auf `claude-opus-5-5` (Init-Zeile, dieselbe
   Session-ID); ein Fortsetzen **ohne** `--model` bleibt auf `claude-opus-5-5`

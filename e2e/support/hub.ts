@@ -93,7 +93,8 @@ export interface HubOptions {
   ralphDark?: boolean;
   /** EPIC-P83 T83.3: Team-Kopplung aktivieren (`team.listen` auf Loopback, ephemeral Ports). */
   teamListen?: boolean;
-  /** BUG-0483: WebAuthn am Test-Hub eingerichtet (rpId `localhost`, Origin des Hubs) — registriert ist kein Passkey. */
+  /** WebAuthn am Test-Hub eingerichtet: ein Zugangsweg unter `http://localhost:<port>` (rpId `localhost`), damit im
+   * Browser ein Passkey entstehen kann. Registriert ist zu Beginn keiner. */
   webauthn?: boolean;
   /** Chat-Fassade (WP1): Config-Feld `chat`; `project` wählt das Git-Projekt aus dem Fixture-Lager. */
   chat?: { enabled?: boolean; adapter?: string; model?: string | null; project?: "alpha" | "beta" };
@@ -212,6 +213,11 @@ export class TestHub {
     return `http://127.0.0.1:${this.port}`;
   }
 
+  /** Derselbe Hub unter `localhost` — nur unter diesem Namen nimmt der Browser einen Passkey (rpId `localhost`). */
+  get localOrigin(): string {
+    return `http://localhost:${this.port}`;
+  }
+
   private writeConfig(): void {
     // 79928f3: the opencode discovery source defaults to the REAL
     // ~/.local/share/opencode — isolate it with a valid but empty store,
@@ -265,8 +271,9 @@ export class TestHub {
             },
           }
         : {}),
-      // BUG-0483: WebAuthn eingerichtet, damit die Freigabekarte den Passkey-Stand erfragt — registriert ist keiner.
-      ...(this.options.webauthn ? { webauthn: { rpId: "localhost", rpName: "AncientVoid e2e", origin: this.origin } } : {}),
+      // WebAuthn eingerichtet (rpId `localhost`): Die Zeremonie im Browser läuft nur unter `hub.localOrigin` — die
+      // Adresse der Registrierung muss die der Prüfung sein. Anfragen von anderen Adressen gelten dem einen Weg.
+      ...(this.options.webauthn ? { webauthn: { rpId: "localhost", rpName: "AncientVoid e2e", origin: this.localOrigin } } : {}),
       discovery: { claudeDir: join(this.root, "claude"), claudeCommand: standIn("claude"), cursorUserDir: join(this.root, "cursor"), opencodeDataDir: this.root, piDir: join(this.root, "pi-sessions"), ompDir: join(this.root, "omp-sessions"), makiDir: join(this.root, "maki-sessions"), codexDir: join(this.root, "codex-sessions"), hermesDir: join(this.root, "hermes-home") },
       // EPIC-P19: ein deterministischer Loop ohne Fremdsystem (Fake aus dem Testkit).
       loops: [

@@ -2,7 +2,7 @@
 
 **Art:** how-to
 
-Stand: 2026-12-24 · Einführung: EPIC-P5 · Kommando: `npm run test:e2e`
+Stand: 2026-12-27 · Einführung: EPIC-P5 · Kommando: `npm run test:e2e`
 
 Das E2E-Gate prüft jede Oberfläche und jeden Arbeitsablauf der PWA gegen
 einen **echten Hub-Prozess**. Für den Epic-Abschluss muss `npm run gate`
@@ -12,11 +12,9 @@ lokal grün sein; UI-Funktionen und Abläufe brauchen eigene Specs.
 E2E-Shard-Lauf (`.github/workflows/nightly.yml`, GitHub-gehostete Runner)
 läuft auf `ci/full-suite` zweimal täglich (04:37/16:37 UTC) und per Hand.
 Jeder Push nach `main` synchronisiert diesen Testbranch, ohne die Vollsuite
-zu starten; Fehler erzeugen automatisch GitHub-Bugs. der PR-Gate (`ci.yml`) ist der schnelle Kern;
-seit 14.12.2026 ist `e2e-pr` Required auf PRs mit Treffer im Filter (`apps/pwa/src/**`,
-`apps/hub/src/**`, `e2e/**`, `packages/contracts/src/**`, `docs/funktionsinventar.md`);
-ohne Treffer meldet der Job SKIPPED und gilt als erfüllt
-(Messlauf: `docs/messlauf/2026-12-14-e2e-pr-gate.md`, [ADR-0134](adr/0134-e2e-im-pr-gate-fuer-oberflaechen-prs.md)).
+zu starten; Fehler erzeugen automatisch GitHub-Bugs. PRs nach `main` fahren kein E2E
+([ADR-0169](adr/0169-e2e-laeuft-im-nightly-nicht-mehr-prs.md), 27.12.2026); nur `release/**` fährt die
+Shards zusätzlich in `ci.yml`.
 Zusätzlich bleibt `npm run test:e2e` lokal vor UI-PRs verbindlich. Rot
 allein wegen der Umgebung wird benannt und
 einmal neu gestartet, nie als Pass gezählt; Skips sind keine Pässe. Lokale
@@ -123,7 +121,7 @@ Was auf dem Handy anders ist (und warum die Fixture es ausgleicht, `e2e/support/
 
 Nicht auf dem Handy (sichtbar übersprungen oder nicht in der Liste): Mikrofon-Tests (Berechtigungsdialog),
 Offline-Test (Service Worker), Kamera/QR, Push, zweiter Hub oder zweiter Browserkontext, Querformat-Spec
-(ändert die Fenstergröße).
+(ändert die Fenstergröße), Passkey-Zeremonie (braucht den virtuellen Authentifikator von Chromium).
 
 ## Einen Test ergänzen
 
@@ -162,6 +160,7 @@ Offline-Test (Service Worker), Kamera/QR, Push, zweiter Hub oder zweiter Browser
 | Layout | `layout` | letzte Nachricht nie unter der Steuerung, Steuerung aus-/einblendbar |
 | Meldungen | `notifications` | Kontingent/Serverfehler als rote Karte oben rechts und im Chat, Weiter nach Fehler, Zug fertig, Glocke, Hub weg/wieder da |
 | Fortschritt | `progress` | Plan-Fortschritt mit Restzeit, ohne Plan nur Laufzeit, Kontingent-Zeile |
+| Passkey | `passkey` | Registrierung in den Einstellungen und an der Freigabekarte, biometrische Freigabe, mit registriertem Passkey kein Weg ohne |
 | Arbeitsplatz | `workspace` | Archiv, Freigaben (ja/nein), Budget, Verbessern, Empfehlung, Skill-Kette, Diktat |
 
 ### Bewusst offen (`test.fixme`)
@@ -171,9 +170,13 @@ Offline-Test (Service Worker), Kamera/QR, Push, zweiter Hub oder zweiter Browser
 | Skill-Picker-Overlay | nur für Claude freigeschaltet, braucht einen nachgebauten `claude`-CLI |
 | Offline-Neuladen | BUG-0015 (K10) |
 
-Nicht im Gate: Passkey-Registrierung und biometrische Freigabe (WebAuthn)
-sind nur bis „Passkey registrieren“ sichtbar geprüft. Echte Provider und
-echte Geräte bleiben manuelle Abnahme (AC-P5-2).
+Im Gate seit dem 27.12.2026: Passkey-Registrierung und biometrische Freigabe
+(`passkey`) als echte Zeremonie im Browser gegen den echten Hub. Chromes
+virtueller Authentifikator (CTAP2, per Devtools-Protokoll) bejaht Anwesenheit
+und Prüfung des Nutzers. Der Test-Hub steht dafür unter
+`http://localhost:<port>` (`hub.localOrigin`, ein Zugangsweg mit der rpId
+`localhost`) — ein Passkey gilt je rpId, und die muss zur Adresse passen.
+Echte Geräte und echte Biometrie bleiben manuelle Abnahme (AC-P5-2).
 
 ## Review-Notizen
 

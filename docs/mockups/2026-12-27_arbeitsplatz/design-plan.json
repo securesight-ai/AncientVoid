@@ -1,0 +1,188 @@
+{
+  "schema": 1,
+  "id": "2026-12-27_arbeitsplatz",
+  "title": "Arbeitsplatz · Navigation, Sessions und Werkzeuge",
+  "created": "2026-12-27T20:54:03.152Z",
+  "brief": {
+    "goal": "In einer Bewegung die richtige Session und ihre Werkzeuge finden.",
+    "constraints": [
+      "360 bis 1440 px",
+      "Tastatur und Touch",
+      "Bewegung reduzierbar",
+      "Beispieldaten, keine Hub-Aktionen"
+    ],
+    "audience": "Menschen mit parallelen Coding-Sessions am Handy und PC",
+    "job": "Wechseln, entscheiden und weiterarbeiten, ohne den Kontext zu verlieren."
+  },
+  "screens": [
+    {
+      "id": "start",
+      "title": "Arbeitsplatz",
+      "primaryAction": "Sessions öffnen",
+      "anatomy": [
+        "Seitenmenü",
+        "Aktuelle Session",
+        "Sessionraster",
+        "Einstellungen"
+      ],
+      "files": [
+        {
+          "path": "screens/start.lo.html",
+          "variant": "a",
+          "fidelity": "lo"
+        },
+        {
+          "path": "screens/start.b.lo.html",
+          "variant": "b",
+          "fidelity": "lo"
+        }
+      ]
+    },
+    {
+      "id": "terminal",
+      "title": "Terminal",
+      "primaryAction": "Datei bearbeiten",
+      "anatomy": [
+        "Host und Pfad",
+        "Ausgabe",
+        "Eingabe und Sondertasten",
+        "Dateivergleich"
+      ],
+      "files": [
+        {
+          "path": "screens/terminal.lo.html",
+          "variant": "a",
+          "fidelity": "lo"
+        },
+        {
+          "path": "screens/terminal.b.lo.html",
+          "variant": "b",
+          "fidelity": "lo"
+        }
+      ]
+    },
+    {
+      "id": "notes",
+      "title": "Notizen",
+      "primaryAction": "Notiz verfassen",
+      "anatomy": [
+        "Ordner",
+        "Angeheftet",
+        "Markdown",
+        "Vorschau"
+      ],
+      "files": [
+        {
+          "path": "screens/notes.lo.html",
+          "variant": "a",
+          "fidelity": "lo"
+        },
+        {
+          "path": "screens/notes.b.lo.html",
+          "variant": "b",
+          "fidelity": "lo"
+        }
+      ]
+    },
+    {
+      "id": "providers",
+      "title": "Provider-Status",
+      "primaryAction": "Ursache prüfen",
+      "anatomy": [
+        "Warnungen",
+        "Quelle und Alter",
+        "Diagnose",
+        "Katalog"
+      ],
+      "files": [
+        {
+          "path": "screens/providers.lo.html",
+          "variant": "a",
+          "fidelity": "lo"
+        },
+        {
+          "path": "screens/providers.b.lo.html",
+          "variant": "b",
+          "fidelity": "lo"
+        }
+      ]
+    },
+    {
+      "id": "auto",
+      "title": "Automationen",
+      "primaryAction": "Neue Automation",
+      "anatomy": [
+        "Zeitzone",
+        "Störung oder Agenda",
+        "Laufverlauf",
+        "Pausierte Zeitpläne"
+      ],
+      "files": [
+        {
+          "path": "screens/auto.lo.html",
+          "variant": "a",
+          "fidelity": "lo"
+        },
+        {
+          "path": "screens/auto.b.lo.html",
+          "variant": "b",
+          "fidelity": "lo"
+        }
+      ]
+    }
+  ],
+  "interactive": true,
+  "flow": [
+    {
+      "trigger": "terminal",
+      "to": "terminal",
+      "from": "start"
+    },
+    {
+      "trigger": "notes",
+      "to": "notes",
+      "from": "start"
+    },
+    {
+      "trigger": "providers",
+      "to": "providers",
+      "from": "start"
+    },
+    {
+      "trigger": "auto",
+      "to": "auto",
+      "from": "start"
+    },
+    {
+      "trigger": "start",
+      "to": "start",
+      "from": "terminal"
+    },
+    {
+      "trigger": "start",
+      "to": "start",
+      "from": "notes"
+    },
+    {
+      "trigger": "start",
+      "to": "start",
+      "from": "providers"
+    },
+    {
+      "trigger": "start",
+      "to": "start",
+      "from": "auto"
+    }
+  ],
+  "gates": {
+    "overrides": []
+  },
+  "components": [],
+  "direction": {
+    "ref": "DIRECTION.md · Fokus",
+    "tokens": {
+      "--radius": "16px"
+    }
+  },
+  "session": "fd6a1d4f-63de-45d4-b009-790b9b59b4c4"
+}

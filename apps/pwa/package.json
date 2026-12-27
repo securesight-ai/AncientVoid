@@ -10,7 +10,7 @@
     "build": "vite build",
     "build:demo": "vite build --mode demo",
     "preview": "vite preview",
-    "typecheck": "tsc -p . --noEmit"
+    "typecheck": "tsc -p . --noEmit --incremental --tsBuildInfoFile ../../.cache/tsc/pwa.tsbuildinfo"
   },
   "dependencies": {
     "@simplewebauthn/browser": "^14.2.0",

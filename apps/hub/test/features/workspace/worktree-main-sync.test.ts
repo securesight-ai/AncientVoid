@@ -123,6 +123,27 @@ describe("EPIC-P67 T67.2 — Stufe 1: Basis neuer Worktrees (ADR-0088)", () => {
     expect(result!.baseSha).toBe(featureHead);
   });
 
+  it("explizite Basis origin-main: Feature-Branch ausgecheckt, Basis ist trotzdem origin/main", async () => {
+    const { repo, origin } = await mkProject(base, "explicit-origin");
+    const advanced = await advanceOrigin(origin, base, "explicit-origin", "main-läuft-weiter");
+    await execFileAsync("git", ["-C", repo, "checkout", "-q", "-b", "feature/ding"]);
+    await commit(repo, "feature-arbeit", "feature.txt");
+    const wt = new WorktreeManager(join(out, "explicit-origin"), io);
+    const result = await wt.create("session-explicit-origin", repo, { mainSync: settings(), base: "origin-main" });
+    expect(result!.base).toEqual({ source: "origin", branch: "main" });
+    expect(result!.baseSha).toBe(advanced);
+  });
+
+  it("explizite Basis local-head: Main-Sync-Einstellung wird ignoriert, lokaler HEAD gilt", async () => {
+    const { repo, origin } = await mkProject(base, "explicit-local");
+    await advanceOrigin(origin, base, "explicit-local", "neuer-stand");
+    const localHead = (await execFileAsync("git", ["-C", repo, "rev-parse", "HEAD"])).stdout.trim();
+    const wt = new WorktreeManager(join(out, "explicit-local"), io);
+    const result = await wt.create("session-explicit-local", repo, { mainSync: settings(), base: "local-head" });
+    expect(result!.base).toEqual({ source: "local", reason: "off" });
+    expect(result!.baseSha).toBe(localHead);
+  });
+
   it("startSync: off — kein Fetch-Versuch (kaputtes Remote blieb folgenlos), Grund ist off", async () => {
     const { repo } = await mkProject(base, "off");
     await execFileAsync("git", ["-C", repo, "remote", "set-url", "origin", join(base, "gibt-es-nicht.git")]);

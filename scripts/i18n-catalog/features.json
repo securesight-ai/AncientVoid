@@ -1225,28 +1225,33 @@
       "en": "Tile layout"
     },
     {
+      "key": "app.token_scope",
+      "de": "Kopple diesen Browser einmal pro Hub-Adresse. NetBird und Tailscale haben getrennte Anmeldungen.",
+      "en": "Pair this browser once per hub address. NetBird and Tailscale have separate sign-ins."
+    },
+    {
       "key": "app.token_intro_1",
-      "match": "Device-Token eingeben. Es kommt vom Setup-Wizard oder wird mit",
-      "de": "Device-Token eingeben. Es kommt vom Setup-Wizard oder wird mit",
-      "en": "Enter the device token. It comes from the setup wizard or is issued with"
+      "match": "Wo finde ich meinen Token?",
+      "de": "Wo finde ich meinen Token?",
+      "en": "Where can I find my token?"
     },
     {
       "key": "app.token_intro_2",
-      "match": "auf dem Rechner mit dem Hub\n        ausgestellt — nie in eine Adresse kopieren.",
-      "de": "auf dem Rechner mit dem Hub\n        ausgestellt — nie in eine Adresse kopieren.",
-      "en": "on the machine running the hub\n        — never copy it into an address."
+      "match": "Nutze den Token aus dem Setup oder erstelle ihn am Hub-Rechner mit einem eigenen Gerätenamen. Teile ihn nie im Chat oder per Link.",
+      "de": "Nutze den Token aus dem Setup oder erstelle ihn am Hub-Rechner mit einem eigenen Gerätenamen. Teile ihn nie im Chat oder per Link.",
+      "en": "Use the token from setup or create one on the hub computer with a unique device name. Never share it in chat or in a link."
     },
     {
       "key": "app.token_issue",
-      "match": "hubctl token issue &lt;label&gt;",
-      "de": "hubctl token issue &lt;label&gt;",
-      "en": "hubctl token issue <label>"
+      "match": "hubctl token issue mein-telefon",
+      "de": "hubctl token issue mein-telefon",
+      "en": "hubctl token issue my-phone"
     },
     {
       "key": "app.token_placeholder",
-      "match": "z. B. 00bYRN3zmTJJIsfneN4iZmOQKsJl5q-s",
-      "de": "z. B. 00bYRN3zmTJJIsfneN4iZmOQKsJl5q-s",
-      "en": "e.g. 00bYRN3zmTJJIsfneN4iZmOQKsJl5q-s"
+      "match": "Token einfügen",
+      "de": "Token einfügen",
+      "en": "Paste token"
     },
     {
       "key": "app.chat",
@@ -8467,6 +8472,21 @@
       "match": "“ wurde ersetzt.",
       "de": "“ wurde ersetzt.",
       "en": "” was replaced."
+    },
+    {
+      "key": "newsession.worktree_base",
+      "de": "Startbasis des Worktrees",
+      "en": "Worktree start base"
+    },
+    {
+      "key": "newsession.worktree_base_local",
+      "de": "Aktueller Stand des Projektordners (lokaler HEAD)",
+      "en": "Current state of the project folder (local HEAD)"
+    },
+    {
+      "key": "newsession.worktree_base_origin",
+      "de": "origin/{branch} — frisch geholt, sauberer Start",
+      "en": "origin/{branch} — freshly fetched, clean start"
     },
     {
       "key": "newsession.worktree_suffix",

@@ -42,8 +42,23 @@ describe("claude adapter — lifecycle against a real captured stream", () => {
     // ADR-0018: the flag the live hub runs with means every tool runs unasked.
     expect(createAdapter({ extraArgs: ["--dangerously-skip-permissions"] }).capabilities().features.toolGate).toBe("bypass");
     expect(createAdapter({ extraArgs: ["--permission-mode", "bypassPermissions"] }).capabilities().features.toolGate).toBe("bypass");
+    // BUG-0488: die Einwilligung für „Alles erlauben“ allein umgeht nichts — jede Entscheidung geht weiter über die Brücke.
+    expect(createAdapter({ extraArgs: ["--allow-dangerously-skip-permissions"] }).capabilities().features.toolGate).toBe("native");
     // ADR-0014: recover() adopts a surviving turn or resumes natively.
     expect(typeof adapter.recover).toBe("function");
+  });
+
+  it("BUG-0488: die Einwilligung für „Alles erlauben“ in extraArgs gilt nicht als Umgehung — die Freigabe-Brücke bleibt eingebunden", async () => {
+    const spawned: string[][] = [];
+    const ctx = makeRecordingContext({
+      permissionBridge: async () => ({ mcpConfigPath: "/bruecke/mcp.json", toolName: "mcp__ancientvoid__permission" }),
+      spawnWorker: async (cmd) => {
+        spawned.push(cmd);
+        return fakeStreamingClaude();
+      },
+    });
+    await createAdapter({ extraArgs: ["--allow-dangerously-skip-permissions"] }).start({ adapter: "claude", project: "/tmp", prompt: "los" }, ctx);
+    expect(spawned[0]).toEqual(expect.arrayContaining(["--mcp-config", "/bruecke/mcp.json", "--permission-prompt-tool", "mcp__ancientvoid__permission"]));
   });
 
   it("headless: ein Zug ohne Menschen in Standardform, ohne die extraArgs der Registrierung (ADR-0140, live 01.12.2026)", () => {
