@@ -2,7 +2,7 @@
   "schema": 1,
   "catalog": 1,
   "id": "2026-12-27_arbeitsplatz",
-  "generatedAt": "2026-12-27T23:47:17.344Z",
+  "generatedAt": "2026-12-27T23:59:11.119Z",
   "floorFindings": 0,
   "floorBase": 0,
   "reflexFindings": 0,
@@ -17,7 +17,7 @@
       1180,
       1440
     ],
-    "durationMs": 21228
+    "durationMs": 7199
   },
   "screens": [
     {

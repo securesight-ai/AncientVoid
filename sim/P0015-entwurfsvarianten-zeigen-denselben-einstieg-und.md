@@ -64,5 +64,15 @@ superseded_by:
   - **Hypothesis:** Der Würfel bleibt auch kleiner und schwächer als Form erkennbar.
   - **Expected (before the test):** unknown, first measurement
   - **Result:** Floor 0, Reflex 0, 20 Finish-Hinweise. Würfel auf den Bildern bei 1440 und 1000 px noch erkennbar, am Handy kaum. Klickwege unverändert in Ordnung.
+  - **Decision:** adopted, Rückmeldung des Nutzers vom 28.12.2026. Nachgezeichnetes Logo verworfen
+  - **Evidence:** docs/mockups/2026-12-27_arbeitsplatz/verify/report.json
+
+- V6 2026-12-28
+  - **Context:** Mockup P128, Rückmeldung des Nutzers zu V5
+  - **Change:** Echter Runenwürfel statt Nachzeichnung in Terminal, Notizen, Provider-Status und Automationen, in der Kopfzeile 40 statt 30 px und dreifach gelegt
+  - **Why:** Der Nutzer will überall den Würfel der App.
+  - **Hypothesis:** Die einfache Maske ist in kleinen Größen zu durchsichtig, darum wirkte auch der echte Würfel blass.
+  - **Expected (before the test):** Keine Nachzeichnung mehr in den 16 Ansichten, Floor 0, Kopfzeile bei 360 px ohne Umbruch.
+  - **Result:** Erfüllt. Keine Nachzeichnung, Floor 0, Reflex 0, 20 Finish-Hinweise.
   - **Decision:** open, Rückmeldung steht aus
   - **Evidence:** docs/mockups/2026-12-27_arbeitsplatz/verify/report.json
