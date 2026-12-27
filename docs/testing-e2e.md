@@ -2,7 +2,7 @@
 
 **Art:** how-to
 
-Stand: 2026-12-24 · Einführung: EPIC-P5 · Kommando: `npm run test:e2e`
+Stand: 2026-12-27 · Einführung: EPIC-P5 · Kommando: `npm run test:e2e`
 
 Das E2E-Gate prüft jede Oberfläche und jeden Arbeitsablauf der PWA gegen
 einen **echten Hub-Prozess**. Für den Epic-Abschluss muss `npm run gate`
@@ -12,11 +12,9 @@ lokal grün sein; UI-Funktionen und Abläufe brauchen eigene Specs.
 E2E-Shard-Lauf (`.github/workflows/nightly.yml`, GitHub-gehostete Runner)
 läuft auf `ci/full-suite` zweimal täglich (04:37/16:37 UTC) und per Hand.
 Jeder Push nach `main` synchronisiert diesen Testbranch, ohne die Vollsuite
-zu starten; Fehler erzeugen automatisch GitHub-Bugs. der PR-Gate (`ci.yml`) ist der schnelle Kern;
-seit 14.12.2026 ist `e2e-pr` Required auf PRs mit Treffer im Filter (`apps/pwa/src/**`,
-`apps/hub/src/**`, `e2e/**`, `packages/contracts/src/**`, `docs/funktionsinventar.md`);
-ohne Treffer meldet der Job SKIPPED und gilt als erfüllt
-(Messlauf: `docs/messlauf/2026-12-14-e2e-pr-gate.md`, [ADR-0134](adr/0134-e2e-im-pr-gate-fuer-oberflaechen-prs.md)).
+zu starten; Fehler erzeugen automatisch GitHub-Bugs. PRs nach `main` fahren kein E2E
+([ADR-0169](adr/0169-e2e-laeuft-im-nightly-nicht-mehr-prs.md), 27.12.2026); nur `release/**` fährt die
+Shards zusätzlich in `ci.yml`.
 Zusätzlich bleibt `npm run test:e2e` lokal vor UI-PRs verbindlich. Rot
 allein wegen der Umgebung wird benannt und
 einmal neu gestartet, nie als Pass gezählt; Skips sind keine Pässe. Lokale

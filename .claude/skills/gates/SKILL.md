@@ -15,10 +15,8 @@ ausschließlich nach `AGENTS.md` und `docs/ci-runbook.md`:
   (04:37/16:37 UTC) auf `ci/full-suite`; jeder main-Push synchronisiert diesen Zweig.
   Fehler erzeugen GitHub-Bugs (`nightly-bugs.yml`). Details und rote Läufe:
   `docs/ci-runbook.md`.
-  Der Required-Check `e2e-pr` (ci.yml) fährt die E2E-Shards auf PRs mit Änderungen an
-  `apps/pwa/src/**`, `apps/hub/src/**`, `e2e/**`, `packages/contracts/src/**` oder
-  `docs/funktionsinventar.md`; ohne Treffer meldet er SKIPPED und gilt als erfüllt
-  (Required seit 14.12.2026, ADR-0134, Messlauf docs/messlauf/2026-12-14-e2e-pr-gate.md).
+  PRs nach `main` fahren **kein E2E** (ADR-0169); `e2e-pr` ist dort SKIPPED. Die betroffene
+  Spec läuft deshalb vor dem PR lokal (Tabelle unten). Auf `release/**` fährt `ci.yml` E2E weiter.
 - Lokale Gates bleiben zusätzlich verbindlich und blockierend — grüne CI
   ersetzt sie nicht, sie ersetzen grüne CI nicht.
 - Rot allein wegen der Umgebung (Runner-Flake, Dienst-Ausfall) wird benannt
@@ -68,7 +66,7 @@ Commit-Vorschlag, dazu **die Tests, die genau die geänderte Verhaltensweise pr�
 (Nutzerentscheid 16.11.2026): `npm test` (volle Suite), `npm run test:slow`, ein volles
 `npm run test:e2e` oder ganze Suiten/Matrizen nur auf ausdrücklichen Auftrag —
 `ci.yml` (schnell) und `nightly.yml` (voll) fahren die volle Messlatte, und jeder
-Push auf einem PR-Zweig wirft sie komplett neu an (dann ~20 min E2E).
+Push auf einem PR-Zweig wirft `verify` neu an.
 
 **Tiers:** Tier A ist `npm run test:fast` (die PR-Gate-Messlatte aus `ci.yml`)
 und lässt weg, was lang ist, Ports bindet oder auf Wanduhr-Zeit prüft — das
