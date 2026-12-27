@@ -1,7 +1,7 @@
 /**
  * P112 T112.72 — Prefaint-Setup aus main (max-lines); Shared-Installs als Ports.
  */
-import { applyTheme, getTheme } from "./theme.ts";
+import { paintTheme, watchSystemTheme } from "./theme.ts";
 import { applyLanguage } from "../shared/i18n/index.ts";
 import { initAppearance } from "./appearance.ts";
 import { presets } from "./presets.ts";
@@ -26,8 +26,10 @@ export type BootPaintDeps = {
 
 /** Theme, Sprache, Skala und Shared-Installs vor dem ersten Paint. */
 export function bootPaint(deps: BootPaintDeps): void {
-  // T1.6-2: Theme vor dem ersten Paint (kein Dark-Flash).
-  applyTheme(getTheme());
+  // T1.6-2: Theme vor dem ersten Paint (kein Dark-Flash). Chat-Fassade WP2: gemalt wird das
+  // effektive Theme, gespeichert bleibt die Vorgabe — `paintTheme` schreibt nichts.
+  paintTheme();
+  watchSystemTheme();
   // EPIC-P61 (ADR-0101): <html lang> folgt der Geräte-Sprache, vor dem ersten Paint.
   applyLanguage();
   // EPIC-P34 T34.4: Akzentfarbe, Schrift und Größe dieses Geräts, ebenfalls vor dem ersten Paint.

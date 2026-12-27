@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import type { Theme } from "../domain/appearance-math.ts";
+import type { ThemeChoice } from "../domain/appearance-math.ts";
 import { AccentSetting } from "./AccentPicker.tsx";
 import { LanguageSettingRow } from "./LanguageSettings.tsx";
 import { VcsColorSettings } from "./VcsColorSettings.tsx";
@@ -13,9 +13,9 @@ import { useSettingsFrame } from "../application/frame-context.ts";
 export function AppearanceSettings() {
   const settingsFrame = useSettingsFrame();
   const ui = settingsFrame.ui;
-  const [theme, setThemeState] = useState<Theme>(settingsFrame.theme.getTheme());
+  const [theme, setThemeState] = useState<ThemeChoice>(settingsFrame.theme.getThemePreference());
   useEffect(() => {
-    const sync = () => setThemeState(settingsFrame.theme.getTheme());
+    const sync = () => setThemeState(settingsFrame.theme.getThemePreference());
     const storage = (e: StorageEvent) => { if (e.key === settingsFrame.theme.THEME_KEY || e.key === null) sync(); };
     const offTheme = settingsFrame.theme.subscribeTheme(() => sync());
     window.addEventListener("storage", storage);
@@ -37,11 +37,12 @@ export function AppearanceSettings() {
           label={tSettings("settings.look")}
           value={theme}
           options={[
+            { value: "auto", label: "System" },
             { value: "dark", label: "Dunkel" },
             { value: "light", label: "Hell" },
           ]}
           onChange={(next) => {
-            settingsFrame.theme.applyTheme(next);
+            settingsFrame.theme.applyThemePreference(next);
             setThemeState(next);
           }}
         />
