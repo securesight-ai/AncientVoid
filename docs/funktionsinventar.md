@@ -49,7 +49,7 @@ sichtbares Schild mit Grund ([beta-kennzeichnung.spec.ts](../e2e/specs/beta-kenn
 soll mit gesichertem Ergebnis rechnen. Betroffen: G51 und G67 (Swarm — in der Messreihe vom 23.12.2026
 war dasselbe Modell allein zuverlässiger und sparsamer,
 [EPIC-P117](../epics/EPIC-P117-multi-modell-sessions.md) T117.17), S49 (Einmalwahl), S89 und S90
-(EPIC-P117: Menschenabnahme offen, BUG-0445 und BUG-0446).
+(EPIC-P117: Menschenabnahme offen, BUG-0486 und BUG-0446).
 
 **Regeln.** Ein Umbau ändert Weg, Zeile und Spec-Eintrag im selben Commit. Eine Zeile entfällt
 nur mit dokumentierter Nutzerentscheidung (Datum, Wortlaut in der Zeile). Obergrenze für
