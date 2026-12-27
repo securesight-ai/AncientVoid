@@ -3,7 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { symlink, readFile, stat, mkdir, rm, writeFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import { type WorkerProcess, type WorkerRunner, type WorkerInfo, type WorkerSpec } from "@ancientvoid/contracts";
-import { readPaneId, readPanePid, isPaneDead, isPaneMine, killSessionIfOurs } from "./tmux-panes.ts";
+import { readPaneId, readPanePid, isPaneMine, killSessionIfOurs, watchPaneDead } from "./tmux-panes.ts";
 import { SAFE_ENV_KEY, RESERVED_ENV_KEYS, SAFE_MARKER_VALUE, shellQuote, execTmux, stdinPath, pipeWriter, offsetPath, scrubFile, FileTailer } from "./tmux-io.ts";
 export const TMUX_PREFIX = "ancientvoid-";
 export { scrubFile };
@@ -237,7 +237,6 @@ ${wrapperBody}
     // Pane ist erst ID + PID zusammen (PID lebt nur solange die Pane).
     const paneIsMine = () => isPaneMine(target, paneId, pid);
     const tailer = new FileTailer(logPath, startOffset);
-    let exited = false;
     let exitCode: number | null = null;
     const exitCbs = new Set<(code: number | null) => void>();
     const exitPromise = new Promise<{ code: number | null }>((resolve) => {
@@ -254,12 +253,7 @@ ${wrapperBody}
     });
     await tailer.start();
 
-    const checkExit = setInterval(async () => {
-      if (exited) return;
-      const dead = await isPaneDead(target);
-      if (!dead) return;
-      exited = true;
-      clearInterval(checkExit);
+    const onPaneDead = async () => {
       // pipe-pane flushes asynchronously — retry briefly until the marker lands.
       for (let i = 0; i < 8; i++) {
         try {
@@ -285,7 +279,8 @@ ${wrapperBody}
       // unter demselben Namen läuft eine Nachfolger-Generation: Der Name gehört
       // ihr jetzt, sie bleibt unbehelligt.
       await killSessionIfOurs(full, paneId, pid);
-    }, 200);
+    };
+    watchPaneDead(target, () => void onPaneDead());
 
     return {
       ...(pid !== undefined ? { pid } : {}),
@@ -312,7 +307,21 @@ ${wrapperBody}
     };
   }
 
+  private pendingList: Promise<WorkerInfo[]> | undefined;
+
+  /**
+   * Alle Aufrufe desselben Durchlaufs teilen sich ein `tmux list-sessions` — die Session-Liste fragt je arbeitender
+   * Session (sim/P0017). Es startet erst nach ihnen, keiner sieht also einen älteren Stand als ohne das Teilen.
+   */
   async list(): Promise<WorkerInfo[]> {
+    this.pendingList ??= Promise.resolve().then(() => {
+      this.pendingList = undefined;
+      return this.readList();
+    });
+    return [...(await this.pendingList)];
+  }
+
+  private async readList(): Promise<WorkerInfo[]> {
     // tmux 3.5 ersetzt Steuerzeichen in -F (auch Tab) durch "_", dann bleibt eine Spalte übrig.
     const res = await execTmux([
       "list-sessions",
