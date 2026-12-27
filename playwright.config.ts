@@ -33,6 +33,7 @@ const PHONE_SPECS = [
   "schnellsuche.spec.ts",
   "tastatur-screenreader.spec.ts",
   "funktionsinventar.spec.ts",
+  "chat-oberflaeche.spec.ts",
 ];
 
 // BUG-0120: Playwright leert outputDir beim Start — der Handy-Lauf bekommt eigene Ordner,
