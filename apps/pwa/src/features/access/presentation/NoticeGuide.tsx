@@ -1,6 +1,5 @@
-import { useState } from "preact/hooks";
 import { Button, Modal } from "../../../shared/ui/index.ts";
-import { useAccessFrame } from "../application/frame-context.ts";
+import { useCopyPath } from "../application/use-copy-path.ts";
 import type { AccessProposalTarget } from "../application/ports.ts";
 import { t, tAccess } from "../i18n.ts";
 
@@ -32,8 +31,7 @@ export function localGuide({ notice, access, present }: Notice): Guide | null {
 }
 
 export function NoticeGuide({ guide, close }: { guide: Guide; close: () => void }) {
-  const { copy } = useAccessFrame();
-  const [copied, setCopied] = useState<boolean | null>(null);
+  const { copy, copied, failed } = useCopyPath();
   const title = tAccess("access.setup_title");
   const { example } = guide;
   return (
@@ -45,8 +43,8 @@ export function NoticeGuide({ guide, close }: { guide: Guide; close: () => void 
       </>}
       <code class="access-path">{example ? "sudo av-zugang-edit rules" : "sudo av-zugang-edit secrets"}</code>
       <div class="ui-modal-actions">
-        {example && <Button variant="primary" onClick={() => void copy.copyPath(example).then(setCopied, () => setCopied(false))}>
-          {tAccess(copied === null ? "access.setup_copy" : copied ? "access.setup_copied" : "access.setup_failed")}
+        {example && <Button variant="primary" onClick={() => copy(example)}>
+          {tAccess(failed ? "access.setup_failed" : copied ? "access.setup_copied" : "access.setup_copy")}
         </Button>}
         <Button class="ui-modal-cancel" onClick={close}>{t("common.close")}</Button>
       </div>
