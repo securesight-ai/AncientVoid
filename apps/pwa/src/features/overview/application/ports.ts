@@ -78,7 +78,7 @@ export interface OverviewClient {
     setSessionMeta: (id: string, meta: { pinned?: boolean }) => Promise<OverviewSession>;
     /** ADR-0162: „erledigt“ setzt und hebt nur ein Mensch. */
     setDone: (id: string, done: boolean) => Promise<OverviewSession>;
-    deleteSession: (id: string) => Promise<void>;
+    deleteSession: (id: string, stopFirst: boolean) => Promise<void>;
   };
 }
 

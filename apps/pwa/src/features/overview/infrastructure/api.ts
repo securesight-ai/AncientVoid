@@ -1,4 +1,5 @@
 import type { UnifiedSearchResponse } from "@ancientvoid/contracts";
+import { tOverview } from "../i18n.ts";
 import type { Http } from "../../../shared/session/http.ts";
 import { remoteHost } from "../../../shared/session/host.ts";
 import type { OverviewClient, OverviewProject, OverviewSession } from "../application/ports.ts";
@@ -46,8 +47,14 @@ export function createOverviewHttpClient({ api }: Http): OverviewClient {
           method: "POST",
           body: JSON.stringify({ done }),
         }),
-      deleteSession: (id) =>
-        api<void>(hostPath(hostId, `/api/sessions/${id}`), { method: "DELETE", body: "{}" }),
+      deleteSession: async (id, stopFirst) => {
+        const path = hostPath(hostId, `/api/sessions/${id}`);
+        if (stopFirst) {
+          const ack = await api<{ ok: boolean; detail?: string; approvalId?: string }>(`${path}/stop`, { method: "POST", body: "{}" });
+          if (!ack.ok || ack.approvalId) throw new Error(ack.detail || tOverview("overview.stop_required"));
+        }
+        await api<void>(path, { method: "DELETE", body: "{}" });
+      },
     }),
   };
 }
