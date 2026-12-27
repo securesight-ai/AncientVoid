@@ -93,6 +93,8 @@ export interface HubOptions {
   ralphDark?: boolean;
   /** EPIC-P83 T83.3: Team-Kopplung aktivieren (`team.listen` auf Loopback, ephemeral Ports). */
   teamListen?: boolean;
+  /** BUG-0483: WebAuthn am Test-Hub eingerichtet (rpId `localhost`, Origin des Hubs) — registriert ist kein Passkey. */
+  webauthn?: boolean;
 }
 
 export interface ApiResult<T> {
@@ -251,6 +253,8 @@ export class TestHub {
       ...(this.options.playerCommand ? { player: { enabled: true, command: this.options.playerCommand, startDaemon: true } } : { player: { enabled: false } }),
       forge: { gitlab: { command: this.options.forgeCommand ?? standIn("glab") } },
       server: { host: "127.0.0.1", port: this.port, pwaDir: E2E_PWA_DIST },
+      // BUG-0483: WebAuthn eingerichtet, damit die Freigabekarte den Passkey-Stand erfragt — registriert ist keiner.
+      ...(this.options.webauthn ? { webauthn: { rpId: "localhost", rpName: "AncientVoid e2e", origin: this.origin } } : {}),
       discovery: { claudeDir: join(this.root, "claude"), claudeCommand: standIn("claude"), cursorUserDir: join(this.root, "cursor"), opencodeDataDir: this.root, piDir: join(this.root, "pi-sessions"), ompDir: join(this.root, "omp-sessions"), makiDir: join(this.root, "maki-sessions"), codexDir: join(this.root, "codex-sessions"), hermesDir: join(this.root, "hermes-home") },
       // EPIC-P19: ein deterministischer Loop ohne Fremdsystem (Fake aus dem Testkit).
       loops: [

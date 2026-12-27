@@ -135,3 +135,38 @@ Tabelle), keine Session-Eigenschaft.
   als dauerhaft extern verifizierbare Signatur wie eine WebAuthn-Assertion.
   Das ist eine bewusste, im Text benannte Einschränkung dieses
   Zwischenschritts vor T2.5, keine vorgetäuschte Stärke.
+
+## Nachtrag 2026-12-27 — Ohne Passkey bleibt eine destruktive Freigabe entscheidbar (BUG-0483)
+
+**Gesehen:** Verlangt eine Freigabe den Passkey und ist auf dem Gerät keiner registriert, endeten
+„Freigeben“ und „Ablehnen“ beide mit `no passkey registered for this device`. Die Session wartete,
+bis die Frist ablief; der nächste kritische Aufruf begann von vorn. Die Karte sagte nicht, wo man
+einen Passkey registriert.
+
+**Befund:** Der Passkey ist keine Grenze gegen den Inhaber des Geräte-Tokens. Die Registrierung
+(`/api/webauthn/register/*`) verlangt nur dieses Token, und ein anderes Authentifikator ersetzt den
+vorhandenen Nachweis des Geräts. Er schützt die Freigabe vor dem Klick auf einem Gerät, dessen
+Besitzer einen Passkey hat. Für den Fall ohne Passkey fehlte der Ausweg — und die Frist tat am Ende
+dasselbe wie eine Ablehnung.
+
+**Entscheidung (Nutzerentscheid 27.12.2026): Eine Session darf nie so hängen, dass der Mensch nicht
+sauber weitermachen kann.**
+
+1. **Ablehnen geht immer mit dem Geräte-Token** — signiert wie eine `write`-Ablehnung (HMAC über
+   das Token), mit Geräte-Marke im Ereignisjournal (`session.approval_decided`). Nichts wird
+   ausgeführt. `decideBiometric()` nimmt eine Ablehnung weiter an.
+2. **Freigeben ohne Passkey nur ausdrücklich und nur ohne registrierten Passkey.** Der Client
+   sendet `withoutPasskey: true`; der Hub nimmt es an, wenn für Gerät und Adresse (rpId) kein
+   Nachweis existiert — auch wenn der Hub kein WebAuthn hat oder die Adresse keinen Zugangsweg
+   besitzt. Ist ein Passkey registriert, antwortet der Hub mit `422` und
+   `code: "passkey_registered"`: Die Freigabe bleibt biometrisch. Die Entscheidung ist mit dem
+   Geräte-Token signiert; das Journal vermerkt `withoutPasskey: true`.
+3. **Die Karte kennt den Stand vor dem Klick** (`GET /api/webauthn/status`): Sie sagt, dass kein
+   Passkey da ist, bietet die Registrierung direkt an und fragt vor dem Freigeben ohne Passkey
+   ausdrücklich nach. `assert-options` nennt den fehlenden Passkey maschinenlesbar
+   (`code: "passkey_missing"`); der Text der Karte ist übersetzt.
+4. **Displays** (ADR-0048) entscheiden destruktive Freigaben weiterhin gar nicht — auch nicht
+   ablehnen.
+
+**Unverändert:** Freigeben mit registriertem Passkey nur über die Biometrie; `reason` ist für jede
+Freigabe der Klasse `destructive` Pflicht; Agenten- und Bridge-Token dürfen nicht entscheiden.

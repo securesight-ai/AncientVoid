@@ -161,6 +161,10 @@ export const en = {
   "dock.statistics": "Statistics",
   "dock.statisticsTitle": "Statistics: session, run and tool metrics (EPIC-P56)",
   "error.adapter_not_allowed": "Loop adapters are not allowed as swarm workers.",
+  "error.passkey_missing":
+    "No passkey on this device. Register one under Settings → “Security & connection”, or decide the card without one.",
+  "error.passkey_registered":
+    "A passkey is registered for this device: the approval needs it.",
   "error.rate_limited.one": "Too many requests — retry in {n} second.",
   "error.rate_limited.other": "Too many requests — retry in {n} seconds.",
   "error.secret_held": "Not sent: the message contains a secret.",

@@ -284,6 +284,8 @@ export class ApprovalFlow {
     action: string,
     status: "approved" | "rejected",
     decidedByLabel: string,
+    /** BUG-0483: die Freigabe kam ohne Passkey — das Journal sagt es (ADR-0007 Nachtrag). */
+    withoutPasskey = false,
   ): Promise<void> {
     // A tool request (T7.2) is settled when its answer reaches the provider
     // (ToolPermissions.poll), not here — that is where the session goes back
@@ -293,7 +295,7 @@ export class ApprovalFlow {
     }
     const session = this.host.session(sessionId);
     if (!session) return; // session ended while the approval sat pending — nothing to record onto
-    await this.host.emitSystem(session, "session.approval_decided", { approvalId, action, status, actor: decidedByLabel });
+    await this.host.emitSystem(session, "session.approval_decided", { approvalId, action, status, actor: decidedByLabel, ...(withoutPasskey ? { withoutPasskey: true } : {}) });
   }
   /** Called by the decide route once a `budget.increase` approval is
    * genuinely approved — mirrors applyApprovedSteer. */

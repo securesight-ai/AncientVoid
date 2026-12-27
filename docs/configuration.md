@@ -44,7 +44,7 @@ Zwei getrennte Einstellungen in `hub.config.json`:
 | Schlüssel | Werte | Wirkung |
 |---|---|---|
 | `defaultPermissionMode` | Name eines Modus, Standard `"auto"` | In diesem Modus startet jede neue Session, deren Adapter ihn kennt (Claude: `auto`, `manual`, `plan`, `acceptEdits`, `dontAsk`, `bypassPermissions`). `"manual"` stellt das Nachfragen wieder her. In der App pro Session wählbar (ADR-0033). |
-| `toolApprovals` | `"ask"` (Standard) · `"auto"` | `"ask"`: jede Tool-Anfrage eines Providers geht aufs Handy; kritische verlangen einen Passkey. `"auto"`: jede Tool-Anfrage wird sofort erlaubt und steht im Verlauf als „Automatisch erlaubt — …“. Rückfragen an dich (`AskUserQuestion`) werden weiter gestellt. |
+| `toolApprovals` | `"ask"` (Standard) · `"auto"` | `"ask"`: jede Tool-Anfrage eines Providers geht aufs Handy; kritische verlangen einen Passkey — ohne registrierten Passkey deine ausdrückliche Bestätigung (ADR-0007 Nachtrag). `"auto"`: jede Tool-Anfrage wird sofort erlaubt und steht im Verlauf als „Automatisch erlaubt — …“. Rückfragen an dich (`AskUserQuestion`) werden weiter gestellt. |
 
 `"auto"` ist für einen Hub gedacht, auf dem du den Agenten vertraust (eigenes Tailscale-Netz, eigene
 Rechner). Es gibt dann keine Freigabe-Karten und keinen Passkey für Tool-Anfragen. Aktionen
@@ -52,7 +52,10 @@ am Hub selbst (Tokens, Budget-Erhöhung, Schritt-Freigaben mit `requireStepAppro
 
 Passkeys (`destructive`-Freigaben) funktionieren nur, wenn `webauthn.rpId` und `webauthn.origin` zur
 Adresse passen, unter der die App geöffnet wird — bei Tailscale also der MagicDNS-Name mit HTTPS. Mit dem
-Standard (`localhost`) ist eine Registrierung auf dem Handy nicht möglich.
+Standard (`localhost`) ist eine Registrierung auf dem Handy nicht möglich. Ist auf dem Gerät keiner
+registriert, bleibt eine kritische Anfrage trotzdem entscheidbar: Ablehnen geht immer, Freigeben mit
+deiner ausdrücklichen Bestätigung; die Freigabekarte bietet die Registrierung direkt an (ADR-0007
+Nachtrag).
 
 ## Weitere Adresse (`server.accessPaths`, ADR-0150)
 

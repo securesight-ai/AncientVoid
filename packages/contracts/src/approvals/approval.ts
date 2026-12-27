@@ -52,5 +52,8 @@ export const DecideApprovalInput = z.object({
   reason: z.string().min(1).optional(),
   /** T7.2: answers to a provider question, keyed by the question text. */
   answers: z.record(z.string(), z.string().max(2000)).optional(),
+  /** BUG-0483 (ADR-0007 Nachtrag): ausdrücklich ohne Passkey freigeben. Wirkt nur bei `destructive` und nur,
+   * wenn für dieses Gerät und diese Adresse kein Passkey registriert ist. */
+  withoutPasskey: z.literal(true).optional(),
 });
 export type DecideApprovalInput = z.infer<typeof DecideApprovalInput>;

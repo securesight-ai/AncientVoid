@@ -2,7 +2,7 @@ import { useState } from "preact/hooks";
 import { startAuthentication } from "@simplewebauthn/browser";
 import type { PublicKeyCredentialRequestOptionsJSON } from "@simplewebauthn/browser";
 import { useApprovalsFrame } from "./frame-context.ts";
-import type { ApprovalsClient } from "./ports.ts";
+import type { ApprovalsClient, DecideOptions } from "./ports.ts";
 import { tApprovals } from "../i18n.ts";
 
 /** Entscheidung über eine Freigabe: Zustand (busy/error) und die Hub-Aufrufe. `api` überschreibt den Frame
@@ -14,7 +14,12 @@ export function useApprovalDecision(onDecided: () => void, api?: ApprovalsClient
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const run = async (work: () => Promise<unknown>, fallback: "approvals.decision_failed" | "approvals.biometric_failed") => {
+  /** `handled` darf einen Fehler selbst behandeln (true: die Karte zeigt ihn nicht als Text). */
+  const run = async (
+    work: () => Promise<unknown>,
+    fallback: "approvals.decision_failed" | "approvals.biometric_failed",
+    handled?: (err: unknown) => boolean,
+  ) => {
     setBusy(true);
     setError("");
     try {
@@ -22,20 +27,26 @@ export function useApprovalDecision(onDecided: () => void, api?: ApprovalsClient
       onDecided();
       if (!keepBusyOnSuccess) setBusy(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : tApprovals(fallback));
+      if (!handled?.(err)) setError(err instanceof Error ? err.message : tApprovals(fallback));
       setBusy(false);
     }
   };
 
-  const decide = (id: string, decision: "approve" | "reject", reason?: string, answers?: Record<string, string>) =>
-    run(() => client.decideApproval(id, decision, reason, answers), "approvals.decision_failed");
+  const decide = (
+    id: string,
+    decision: "approve" | "reject",
+    reason?: string,
+    answers?: Record<string, string>,
+    options?: DecideOptions,
+    handled?: (err: unknown) => boolean,
+  ) => run(() => client.decideApproval(id, decision, reason, answers, options), "approvals.decision_failed", handled);
 
-  const decideBiometric = (id: string, decision: "approve" | "reject", reason?: string) =>
+  const decideBiometric = (id: string, decision: "approve" | "reject", reason?: string, handled?: (err: unknown) => boolean) =>
     run(async () => {
       const options = (await client.webauthnAssertOptions(id)) as PublicKeyCredentialRequestOptionsJSON;
       const assertion = await startAuthentication({ optionsJSON: options });
       await client.decideApprovalBiometric(id, decision, assertion, reason);
-    }, "approvals.biometric_failed");
+    }, "approvals.biometric_failed", handled);
 
-  return { busy, error, decide, decideBiometric };
+  return { busy, error, decide, decideBiometric, client };
 }
