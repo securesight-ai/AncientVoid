@@ -78,13 +78,23 @@ describe("ApprovalService (T2.4, ADR-0007)", () => {
     expect(result.ok).toBe(true);
   });
 
-  it("destructive decisions are refused pre-T2.5 — no signature mechanism exists for them yet, never faked", () => {
+  it("a destructive approval is not approved by the plain token path — never faked", () => {
     const { approvals } = make();
     const req = approvals.create("s1", "destructive", "force-push", "force-push origin main");
     const result = approvals.decide(req.id, "approve", "tok", "pixel-9", "because CI is broken");
     expect(result.ok).toBe(false);
     expect(result.detail).toMatch(/WebAuthn/);
     expect(approvals.get(req.id)!.status).toBe("pending"); // unchanged, not silently approved
+  });
+
+  it("BUG-0483: a destructive approval is rejected with the device token — nothing runs, the wait ends", () => {
+    const { approvals } = make();
+    const req = approvals.create("s1", "destructive", "force-push", "force-push origin main");
+    const result = approvals.decide(req.id, "reject", "tok", "pixel-9", "kein Force-Push");
+    expect(result.ok).toBe(true);
+    expect(approvals.get(req.id)).toMatchObject({ status: "rejected", reason: "kein Force-Push", decidedByLabel: "pixel-9" });
+    // the same token signature as any written decision: HMAC-SHA256 as hex
+    expect(approvals.get(req.id)!.signature).toMatch(/^[0-9a-f]{64}$/);
   });
 
   it("a decided approval is immutable — deciding twice is refused, first decision stands", () => {

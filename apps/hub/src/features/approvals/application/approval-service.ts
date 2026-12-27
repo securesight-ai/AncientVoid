@@ -164,12 +164,13 @@ export class ApprovalService implements ApprovalsApi {
   }
 
   /**
-   * The `write`-class decision path (ADR-0007). `rawDeviceToken` is the
+   * The device-token decision path (ADR-0007). `rawDeviceToken` is the
    * caller's already-auth-verified bearer token — never persisted, used
-   * only as HMAC key material for this one call. `destructive` is
-   * refused outright here: decideBiometric() (T2.5) is the only path
-   * that can ever approve one, and only after a real, already-verified
-   * WebAuthn assertion — never this weaker bearer-token HMAC.
+   * only as HMAC key material for this one call. Rejecting is always
+   * possible here: nothing runs, it only ends the wait (ADR-0007
+   * Nachtrag, BUG-0483). Approving a `destructive` request belongs to
+   * decideBiometric() (T2.5), after a real, already-verified WebAuthn
+   * assertion — never this weaker bearer-token HMAC.
    */
   decide(
     id: string,
@@ -183,8 +184,12 @@ export class ApprovalService implements ApprovalsApi {
     if (current.status !== "pending") {
       return { ok: false, detail: `already ${current.status}`, request: current };
     }
-    if (current.class === "destructive") {
-      return { ok: false, detail: "destructive approvals require WebAuthn (T2.5) — not yet wired", request: current };
+    if (current.class === "destructive" && decision === "approve") {
+      return {
+        ok: false,
+        detail: "destructive approvals require WebAuthn (ADR-0007) — approve with a passkey",
+        request: current,
+      };
     }
     if (decision === "approve" && current.reasonRequired && !reason?.trim()) {
       return { ok: false, detail: "reason required for this approval", request: current };
