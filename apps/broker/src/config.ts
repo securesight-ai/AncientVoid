@@ -157,7 +157,7 @@ export function httpRule(raw: Raw): HttpRule {
   };
 }
 
-function postgresRule(raw: Raw): PostgresRule {
+export function postgresRule(raw: Raw): PostgresRule {
   known(raw, ["port", "host", "dbPort", "user", "database", "secret", "tls", "ca"]);
   const tls = raw.tls ?? "verify";
   need(tls === "verify" || tls === "require" || tls === "off", '"tls" ist verify, require oder off');
@@ -175,7 +175,7 @@ function postgresRule(raw: Raw): PostgresRule {
   };
 }
 
-function sshRule(raw: Raw): SshRule {
+export function sshRule(raw: Raw): SshRule {
   known(raw, ["host", "user", "port", "key", "secret"]);
   const key = inside(raw, "key");
   const secret = raw.secret === undefined ? undefined : text(raw, "secret", SECRET_NAME);
@@ -204,7 +204,7 @@ export function forbiddenProgram(path: string): boolean {
 const SUDO_WORD = /^[A-Za-z0-9_@%+./=:-]+$/;
 const SYSTEMCTL_VERBS = new Set(["start", "stop", "restart", "reload", "status", "is-active", "try-restart"]);
 
-function sudoRule(raw: unknown): SudoRule {
+export function sudoRule(raw: unknown): SudoRule {
   const object = Array.isArray(raw) ? { command: raw } : raw;
   need(isObject(object), "ist keine Befehlsliste");
   known(object, ["command", "allowExec"]);
@@ -278,8 +278,10 @@ export const DEVICE_RULE_PORTS = { first: 18500, last: 18599 } as const;
 const DEVICE_RULE_FILE = /^rule-([a-z0-9][a-z0-9-]{0,40})\.json$/;
 export const deviceRuleFile = (directory: string, name: string): string => join(directory, "mobile", `rule-${name}.json`);
 
+export type DeviceRuleKind = "http" | "postgres" | "ssh" | "sudo";
+
 /** One device rule file: the rule itself, checked like a rule of `rules.json`, with the reason it was asked for. */
-function parseDeviceRule(source: string): { rule: HttpRule; reason: string } | { problem: string } {
+function parseDeviceRule(source: string): { kind: DeviceRuleKind; rule: HttpRule | PostgresRule | SshRule | SudoRule; reason: string } | { problem: string } {
   let document: unknown;
   try {
     document = JSON.parse(source);
@@ -287,14 +289,25 @@ function parseDeviceRule(source: string): { rule: HttpRule; reason: string } | {
     return { problem: "ist kein JSON" };
   }
   if (!isObject(document)) return { problem: "braucht ein Objekt" };
-  const extra = Object.keys(document).filter((key) => !["rule", "reason", "origin", "createdAt"].includes(key));
+  const extra = Object.keys(document).filter((key) => !["kind", "rule", "reason", "origin", "createdAt"].includes(key));
   if (extra.length) return { problem: `unbekannte Felder: ${extra.join(", ")}` };
   try {
     need(isObject(document.rule), '"rule" fehlt');
     need(document.reason === undefined || (typeof document.reason === "string" && document.reason.length <= 200), '"reason" ist ein Text bis 200 Zeichen');
-    const rule = httpRule(document.rule);
-    need(rule.port >= DEVICE_RULE_PORTS.first && rule.port <= DEVICE_RULE_PORTS.last, `Port außerhalb ${DEVICE_RULE_PORTS.first} bis ${DEVICE_RULE_PORTS.last}`);
-    return { rule, reason: typeof document.reason === "string" ? document.reason : "" };
+    const kind = document.kind ?? "http";
+    need(kind === "http" || kind === "postgres" || kind === "ssh" || kind === "sudo", '"kind" ist http, postgres, ssh oder sudo');
+    if (kind === "http") {
+      const rule = httpRule(document.rule);
+      need(rule.port >= DEVICE_RULE_PORTS.first && rule.port <= DEVICE_RULE_PORTS.last, `Port außerhalb ${DEVICE_RULE_PORTS.first} bis ${DEVICE_RULE_PORTS.last}`);
+      return { kind, rule, reason: typeof document.reason === "string" ? document.reason : "" };
+    }
+    if (kind === "postgres") {
+      const rule = postgresRule(document.rule);
+      need(rule.port >= DEVICE_RULE_PORTS.first && rule.port <= DEVICE_RULE_PORTS.last, `Port außerhalb ${DEVICE_RULE_PORTS.first} bis ${DEVICE_RULE_PORTS.last}`);
+      return { kind, rule, reason: typeof document.reason === "string" ? document.reason : "" };
+    }
+    if (kind === "ssh") return { kind, rule: sshRule(document.rule), reason: typeof document.reason === "string" ? document.reason : "" };
+    return { kind: "sudo", rule: sudoRule(document.rule), reason: typeof document.reason === "string" ? document.reason : "" };
   } catch (err) {
     if (!(err instanceof Invalid)) throw err;
     return { problem: err.message };
@@ -340,11 +353,11 @@ export async function readConfig(directory: string): Promise<BrokerConfig> {
     const name = DEVICE_RULE_FILE.exec(file)![1]!;
     const deviceRule = source === null ? { problem: "nicht lesbar" } : parseDeviceRule(source);
     if ("problem" in deviceRule) deviceNotes.push(`mobile/${file}: ${deviceRule.problem}`);
-    else if (parsed.rules.http.has(name)) deviceNotes.push(`mobile/${file}: überholt, rules.json gewinnt`);
-    else if (used.has(deviceRule.rule.port)) deviceNotes.push(`mobile/${file}: Port ${deviceRule.rule.port} ist schon vergeben`);
+    else if (parsed.rules[deviceRule.kind].has(name)) deviceNotes.push(`mobile/${file}: überholt, rules.json gewinnt`);
+    else if ((deviceRule.kind === "http" || deviceRule.kind === "postgres") && used.has((deviceRule.rule as { port: number }).port)) deviceNotes.push(`mobile/${file}: Port ${(deviceRule.rule as { port: number }).port} ist schon vergeben`);
     else {
-      used.add(deviceRule.rule.port);
-      parsed.rules.http.set(name, deviceRule.rule);
+      if (deviceRule.kind === "http" || deviceRule.kind === "postgres") used.add((deviceRule.rule as { port: number }).port);
+      (parsed.rules[deviceRule.kind] as Map<string, unknown>).set(name, deviceRule.rule);
       device.push(name);
     }
   }

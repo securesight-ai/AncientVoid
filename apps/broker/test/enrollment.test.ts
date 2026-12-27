@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { DEVICE_RULE_PORTS, readConfig } from "../src/config.ts";
-import { createAccess, enroll, EntryError, missing, type NewAccess } from "../src/enrollment.ts";
+import { createAccess, createDeviceAccess, deleteDeviceAccess, enroll, EntryError, listDeviceRules, missing, overwriteValue, updateDeviceAccess, verifyPassword, type NewAccess } from "../src/enrollment.ts";
 
 async function fixture(rules: object = { http: {} }, secrets = ""): Promise<string> {
   const dir = await mkdtemp(join(tmpdir(), "av-enroll-"));
@@ -146,6 +146,50 @@ test("a port that another device rule already took retires the later one", async
     expect(config.deviceNotes).toEqual([`mobile/rule-zwei.json: Port ${DEVICE_RULE_PORTS.first} ist schon vergeben`]);
     // A new access skips the port of the device rule in force.
     expect(await createAccess(dir, NEW)).toEqual({ name: "github-api", port: DEVICE_RULE_PORTS.first + 1 });
+  } finally { await wipe(dir); }
+});
+
+test("admin tier: ssh, postgres and sudo device rules are created, listed, updated and deleted", async () => {
+  const dir = await fixture();
+  try {
+    const ssh = await createDeviceAccess(dir, { kind: "ssh", name: "evo", reason: "SSH", origin: "hub", rule: { host: "evo.example.org", user: "silenttz", secret: "EVO_KEY" }, secret: "EVO_KEY", value: "ssh-key" });
+    expect(ssh.kind).toBe("ssh");
+    expect((await readConfig(dir)).rules.ssh.get("evo")?.host).toBe("evo.example.org");
+    expect((await readConfig(dir)).secrets.get("EVO_KEY")).toBe("ssh-key");
+    await createDeviceAccess(dir, { kind: "postgres", name: "db", reason: "DB", origin: "hub", rule: { host: "db.example.org", dbPort: 5432, user: "av", database: "av", secret: "DB_PASS" }, secret: "DB_PASS", value: "db-pass" });
+    expect((await readConfig(dir)).rules.postgres.get("db")?.port).toBe(DEVICE_RULE_PORTS.first);
+    await createDeviceAccess(dir, { kind: "sudo", name: "restart", reason: "Dienst", origin: "hub", rule: { command: ["/usr/bin/systemctl", "--no-pager", "restart", "ancientvoid-broker"] } });
+    expect((await readConfig(dir)).rules.sudo.get("restart")?.command).toEqual(["/usr/bin/systemctl", "--no-pager", "restart", "ancientvoid-broker"]);
+    expect(await listDeviceRules(dir)).toEqual([
+      { name: "db", kind: "postgres", summary: "db.example.org:5432/av", reason: "DB" },
+      { name: "evo", kind: "ssh", summary: "silenttz@evo.example.org", reason: "SSH" },
+      { name: "restart", kind: "sudo", summary: "/usr/bin/systemctl --no-pager restart ancientvoid-broker", reason: "Dienst" },
+    ]);
+    // Update keeps the kind and overwrites the value.
+    await updateDeviceAccess(dir, "evo", { kind: "ssh", name: "evo", reason: "SSH", origin: "hub", rule: { host: "evo2.example.org", user: "silenttz", secret: "EVO_KEY" }, secret: "EVO_KEY", value: "new-key" });
+    expect((await readConfig(dir)).rules.ssh.get("evo")?.host).toBe("evo2.example.org");
+    expect((await readConfig(dir)).secrets.get("EVO_KEY")).toBe("new-key");
+    await expect(updateDeviceAccess(dir, "evo", { kind: "postgres", name: "evo", reason: "x", origin: "hub", rule: { host: "h", user: "u", database: "d", secret: "S" }, secret: "S", value: "v" })).rejects.toBeInstanceOf(EntryError);
+    await expect(updateDeviceAccess(dir, "fehlt", { kind: "ssh", name: "fehlt", reason: "x", origin: "hub", rule: { host: "h", user: "u", secret: "S" }, secret: "S", value: "v" })).rejects.toBeInstanceOf(EntryError);
+    // Delete removes rule and value.
+    expect(await deleteDeviceAccess(dir, "evo")).toEqual({ name: "evo", kind: "ssh" });
+    expect((await readConfig(dir)).rules.ssh.has("evo")).toBe(false);
+    expect((await readConfig(dir)).secrets.has("EVO_KEY")).toBe(false);
+    // Overwrite only touches mobile/ values.
+    await overwriteValue(dir, "DB_PASS", "rotiert");
+    expect((await readConfig(dir)).secrets.get("DB_PASS")).toBe("rotiert");
+    // A sudo rule that would hand out a root shell is refused.
+    await expect(createDeviceAccess(dir, { kind: "sudo", name: "shell", reason: "x", origin: "hub", rule: { command: ["/bin/bash"] } })).rejects.toBeInstanceOf(EntryError);
+  } finally { await wipe(dir); }
+});
+
+test("verifyPassword checks against the hub account and never accepts an empty password", async () => {
+  const dir = await fixture();
+  try {
+    await writeFile(join(dir, "user"), "silenttz\n");
+    expect(await verifyPassword(dir, "", async () => true)).toBe(false);
+    expect(await verifyPassword(dir, "geheim", async (user, password) => user === "silenttz" && password === "geheim")).toBe(true);
+    expect(await verifyPassword(dir, "falsch", async () => false)).toBe(false);
   } finally { await wipe(dir); }
 });
 

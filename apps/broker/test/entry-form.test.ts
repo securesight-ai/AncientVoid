@@ -69,6 +69,18 @@ test("the page shows the form for a new access and the open ones; only its own s
   expect(page.text).toContain('history.replaceState(null, "", location.pathname)');
 });
 
+test("the page offers the admin unlock, a wrong password is refused and admin actions need the unlock", async () => {
+  const page = await call("GET");
+  expect(page.status).toBe(200);
+  expect(page.text).toContain("Admin-Stufe");
+  expect(page.text).toContain('name="kind" value="unlock"');
+  const wrong = await call("POST", { kind: "unlock", password: "falsch" });
+  expect(wrong.status).toBe(401);
+  expect(wrong.text).toContain("Passwort falsch");
+  const admin = await call("POST", { kind: "admin-delete", name: "evo" });
+  expect(admin.status).toBe(403);
+});
+
 test("another host or another path gets nothing", async () => {
   const wrongHost = await new Promise<number | undefined>((resolve, reject) => {
     httpGet(`http://127.0.0.1:${port}/`, { headers: { host: "boese.example" } }, (res) => { res.resume(); resolve(res.statusCode); }).on("error", reject);
