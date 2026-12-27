@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arbeitsplatz · B · Übersicht</title>
+<link rel="stylesheet" href="../../_kit/wire.css">
+<style>
+:root{color-scheme:dark;--wf-bg:#10151d;--wf-fill:#19212d;--wf-fg:#f3f6fb;--wf-dim:#b0bfd0;--wf-line:#344154;--wf-accent:#88ead1;--wf-accent-ink:#102523;--wf-radius:16px}
+body{overflow-wrap:anywhere;letter-spacing:-.012em}
+.wf-page{max-width:90rem;padding:clamp(16px,3vw,48px)}
+header,.line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(1.65rem,3vw,2.4rem);letter-spacing:-.045em}
+h2{font-size:1.13rem}small,aside{color:var(--wf-dim)}small{font-size:.875rem}
+b,em{color:var(--wf-accent);font-style:normal}em{font:600 .8rem monospace;letter-spacing:.08em;text-transform:uppercase}
+[data-ph]{background:none;border:0}
+button,input,textarea,summary,label,.hit{min-height:44px;min-width:44px;font:inherit;color:inherit}
+button,summary,label,.hit{display:flex;align-items:center;gap:12px;cursor:pointer}
+button,input,textarea,.hit{background:var(--wf-bg);border:1px solid var(--wf-line);border-radius:16px;padding:12px 12px}
+input:not([type=checkbox]),textarea{width:100%;font-size:1rem}
+input[type=checkbox]{accent-color:var(--wf-accent);margin:0}
+button:hover,summary:hover,.hit:hover{color:var(--wf-accent);border-color:currentColor}
+:focus-visible{outline:3px solid var(--wf-accent);outline-offset:2px}
+.wf-card{padding:20px;display:grid;align-content:start;gap:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,264px),1fr));gap:16px}
+.split{display:grid;gap:16px;align-items:start}
+.split>*,.grid>*{min-width:0}
+details:not([open])>:not(summary){display:none}
+details{border-top:1px solid var(--wf-line);padding:4px 0}
+summary{font-weight:600;justify-content:space-between}
+summary:after{content:'＋';color:var(--wf-dim)}
+details[open]>summary:after{content:'−'}
+[popover]{background:var(--wf-bg);color:inherit;border:1px solid var(--wf-line);border-radius:16px;padding:clamp(16px,3vw,36px);width:min(96vw,48rem);max-height:94dvh}
+[popover]::backdrop{background:#05090edb;backdrop-filter:blur(6px)}
+#all{width:96vw;height:94dvh}
+#all:has(input[type=search]:valid:not(:placeholder-shown)) .other,#all:has(input[type=search]:invalid) .session,.empty{display:none}
+#all:has(input[type=search]:invalid) .empty{display:block}
+.session{display:grid;gap:12px;padding:20px;text-align:left;background:var(--wf-fill)}
+kbd.hit{cursor:default}
+.session input{accent-color:var(--wf-accent);margin:0}
+.session{grid-template-columns:1fr 44px}
+.session input{grid-column:2;grid-row:1/3}
+.session>*:not(input){grid-column:1}
+.session:hover{transform:translateY(-3px)}
+.session:has(:checked){box-shadow:inset 3px 0 var(--wf-accent)}
+.agenda{border-left:2px solid var(--wf-line);padding-left:16px}.agenda article{position:relative}.agenda article:before{content:"";position:absolute;top:24px;left:-24px;border-radius:50%;width:12px;height:12px;background:var(--wf-accent)}
+.compact .session{gap:4px;padding:12px}
+.compact .grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,212px),1fr))}
+.compact .excerpt{display:none}
+@media(prefers-reduced-motion:no-preference){
+[popover]:popover-open,.session{animation:appear .18s ease-out}
+.session{transition:transform .16s ease}
+@keyframes appear{from{opacity:0;transform:translateY(7px)}}
+}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:1rem/1.65 monospace;margin:0}
+nav{display:grid;gap:4px}
+nav button{background:transparent;border-color:transparent;text-align:left}
+nav button:first-child{background:var(--wf-accent);color:var(--wf-accent-ink)}
+svg{width:20px;height:20px;flex:none}
+.track{display:flex;align-items:center;gap:4px;height:24px}
+.track i{height:6px;flex:1;background:var(--wf-accent);border-radius:4px}
+.track .off{background:var(--wf-line)}.track .bad{background:#ffbc83;height:16px}
+.warn{color:#ffbc83}
+@media(min-width:600px){.split{grid-template-columns:minmax(200px,28%) minmax(0,1fr)}}
+@media(min-width:900px){.wf-card{padding:24px}.split{gap:28px}.wide{grid-template-columns:1fr 1fr}}
+.selected0{display:none}body:has(#s0:checked) .selected0{display:grid}
+.selected1{display:none}body:has(#s1:checked) .selected1{display:grid}
+.selected2{display:none}body:has(#s2:checked) .selected2{display:grid}
+.selected3{display:none}body:has(#s3:checked) .selected3{display:grid}
+.selected4{display:none}body:has(#s4:checked) .selected4{display:grid}
+.selected5{display:none}body:has(#s5:checked) .selected5{display:grid}
+.selected6{display:none}body:has(#s6:checked) .selected6{display:grid}
+.selected7{display:none}body:has(#s7:checked) .selected7{display:grid}
+</style>
+</head>
+<body class="compact">
+<main class="wf-page">
+<header>
+<em>AncientVoid</em>
+<small>B · Übersicht · Beispieldaten</small>
+</header>
+<div class="split">
+<nav aria-label="Seitenmenü">
+<button type="button" popovertarget="all">
+<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+<path d="M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z"/>
+</svg>Sessions</button>
+<button type="button" popovertarget="new">
+<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+<path d="M12 4v16M4 12h16"/>
+</svg>Neue Session</button>
+<button type="button" popovertarget="find">
+<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+<path d="M17 17l5 5M18 10a8 8 0 1 1-16 0 8 8 0 1 1 16 0"/>
+</svg>Suchen</button>
+<button type="button" popovertarget="tree">
+<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+<path d="M3 5h7l3 3h8v12H3z"/>
+</svg>Projektbaum</button>
+<button type="button" data-flow="terminal">
+<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+<path d="M4 5l7 7-7 7M12 19h9"/>
+</svg>Terminal</button>
+<button type="button" data-flow="notes">
+<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+<path d="M5 3h14v18H5zM8 9h8M8 14h6"/>
+</svg>Notizen</button>
+<button type="button" popovertarget="draft">
+<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+<path d="M3 4h18v16H3zM3 10h18M10 10v10"/>
+</svg>Entwürfe</button>
+<button type="button" data-flow="providers">
+<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round">
+<path d="M1 12h6l3-9 5 18 3-9h5"/>
+</svg>Provider-Status</button>
+<button type="button" popovertarget="settings">Einstellungen</button>
+</nav>
+<div class="wf-stack">
+<h1>Arbeitsplatz</h1>
+<section class="wf-stack selected0" data-ph>
+<header>
+<h2>API absichern</h2>
+<small>Hub / main</small>
+</header>
+<article class="wf-card" data-ph>
+<strong class="warn">◆ Du bist dran</strong>
+<h2>Freigabe für den Schreibzugriff</h2>
+<div class="wf-row">
+<button type="button" popovertarget="all">Session wechseln ↗</button>
+</div>
+</article>
+</section>
+<section class="wf-stack selected1" data-ph>
+<header>
+<h2>Navigation testen</h2>
+<small>PWA / main</small>
+</header>
+<article class="wf-card" data-ph>
+<strong class="warn">◆ Du bist dran</strong>
+<h2>Welche Variante übernehmen?</h2>
+<div class="wf-row">
+<button type="button" popovertarget="all">Session wechseln ↗</button>
+</div>
+</article>
+</section>
+<section class="wf-stack selected2" data-ph>
+<header>
+<h2>API dokumentieren</h2>
+<small>Docs / main</small>
+</header>
+<article class="wf-card" data-ph>
+<b>◌ Arbeitet</b>
+<h2>Beispiele ergänzen</h2>
+<div class="wf-row">
+<button type="button" popovertarget="all">Session wechseln ↗</button>
+</div>
+</article>
+</section>
+<section class="wf-stack selected3" data-ph>
+<header>
+<h2>Mobile Tastatur</h2>
+<small>PWA / main</small>
+</header>
+<article class="wf-card" data-ph>
+<b>◌ Arbeitet</b>
+<h2>Fokus nach Drehung prüfen</h2>
+<div class="wf-row">
+<button type="button" popovertarget="all">Session wechseln ↗</button>
+</div>
+</article>
+</section>
+<section class="wf-stack selected4" data-ph>
+<header>
+<h2>Farbkontrast</h2>
+<small>Design / main</small>
+</header>
+<article class="wf-card" data-ph>
+<small>✓ Ruhig</small>
+<h2>Dunkles Thema geprüft</h2>
+<div class="wf-row">
+<button type="button" popovertarget="all">Session wechseln ↗</button>
+</div>
+</article>
+</section>
+<section class="wf-stack selected5" data-ph>
+<header>
+<h2>Logs kürzen</h2>
+<small>Hub / main</small>
+</header>
+<article class="wf-card" data-ph>
+<small>✓ Ruhig</small>
+<h2>Änderungen bereit</h2>
+<div class="wf-row">
+<button type="button" popovertarget="all">Session wechseln ↗</button>
+</div>
+</article>
+</section>
+<section class="wf-stack selected6" data-ph>
+<header>
+<h2>Neue Icons</h2>
+<small>Design / main</small>
+</header>
+<article class="wf-card" data-ph>
+<small>✓ Ruhig</small>
+<h2>Vorschau bereit</h2>
+<div class="wf-row">
+<button type="button" popovertarget="all">Session wechseln ↗</button>
+</div>
+</article>
+</section>
+<section class="wf-stack selected7" data-ph>
+<header>
+<h2>Offline starten</h2>
+<small>PWA / main</small>
+</header>
+<article class="wf-card" data-ph>
+<small>✓ Ruhig</small>
+<h2>Tests abgeschlossen</h2>
+<div class="wf-row">
+<button type="button" popovertarget="all">Session wechseln ↗</button>
+</div>
+</article>
+</section>
+</div>
+</div>
+<section popover id="all" aria-label="Sessions">
+<div class="wf-stack">
+<header>
+<h2>Sessions</h2>
+<button type="button" popovertarget="all">Zur Session</button>
+</header>
+<input type="search" aria-label="Sessions filtern, Demo mit API" placeholder="Demo · API tippen" pattern="[aA]([pP][iI]?)?" autofocus>
+<small>Beispielfilter A → AP → API · Feld leeren für alle</small>
+<div class="grid">
+<label class="session " data-ph>
+<input type="radio" name="active" id="s0" >
+<strong class="warn">◆ Du bist dran</strong>
+<strong>API absichern</strong>
+<span class="excerpt">Freigabe für den Schreibzugriff</span>
+<small>Hub · vor 1 min</small>
+</label>
+<label class="session other" data-ph>
+<input type="radio" name="active" id="s1" checked>
+<strong class="warn">◆ Du bist dran</strong>
+<strong>Navigation testen</strong>
+<span class="excerpt">Welche Variante übernehmen?</span>
+<small>PWA · vor 2 min</small>
+</label>
+<label class="session " data-ph>
+<input type="radio" name="active" id="s2" >
+<b>◌ Arbeitet</b>
+<strong>API dokumentieren</strong>
+<span class="excerpt">Beispiele ergänzen</span>
+<small>Docs · vor 3 min</small>
+</label>
+<label class="session other" data-ph>
+<input type="radio" name="active" id="s3" >
+<b>◌ Arbeitet</b>
+<strong>Mobile Tastatur</strong>
+<span class="excerpt">Fokus nach Drehung prüfen</span>
+<small>PWA · vor 4 min</small>
+</label>
+<label class="session other" data-ph>
+<input type="radio" name="active" id="s4" >
+<small>✓ Ruhig</small>
+<strong>Farbkontrast</strong>
+<span class="excerpt">Dunkles Thema geprüft</span>
+<small>Design · vor 5 min</small>
+</label>
+<label class="session other" data-ph>
+<input type="radio" name="active" id="s5" >
+<small>✓ Ruhig</small>
+<strong>Logs kürzen</strong>
+<span class="excerpt">Änderungen bereit</span>
+<small>Hub · vor 6 min</small>
+</label>
+<label class="session other" data-ph>
+<input type="radio" name="active" id="s6" >
+<small>✓ Ruhig</small>
+<strong>Neue Icons</strong>
+<span class="excerpt">Vorschau bereit</span>
+<small>Design · vor 7 min</small>
+</label>
+<label class="session other" data-ph>
+<input type="radio" name="active" id="s7" >
+<small>✓ Ruhig</small>
+<strong>Offline starten</strong>
+<span class="excerpt">Tests abgeschlossen</span>
+<small>PWA · vor 8 min</small>
+</label>
+</div>
+<p class="empty">Kein Treffer im Beispiel. Suche leeren oder API tippen.</p>
+</div>
+</section>
+<section popover id="settings" aria-label="Seitenmenü">
+<div class="wf-stack">
+<header>
+<h2>Seitenmenü</h2>
+<button type="button" popovertarget="settings">Schließen</button>
+</header>
+<small>Weitere Werkzeuge · Auswahl zur Probe</small>
+<label>
+<input type="checkbox">Automationen</label>
+<label>
+<input type="checkbox">Statistiken</label>
+<label>
+<input type="checkbox">Medien</label>
+<label>
+<input type="checkbox">Swarms</label>
+<label>
+<input type="checkbox">Fabric</label>
+<button type="button" data-flow="auto">Automationen ansehen →</button>
+</div>
+</section>
+<section popover id="new" aria-label="Neue Session">
+<div class="wf-stack">
+<header>
+<h2>Neue Session</h2>
+<button type="button" popovertarget="new">Schließen</button>
+</header>
+<textarea aria-label="Aufgabe" placeholder="Was möchtest du erledigen?">
+</textarea>
+</div>
+</section>
+<section popover id="find" aria-label="Überall suchen">
+<div class="wf-stack">
+<header>
+<h2>Überall suchen</h2>
+<button type="button" popovertarget="find">Schließen</button>
+</header>
+<input type="search" aria-label="Suche" placeholder="Nachrichten, Dateien und Notizen">
+</div>
+</section>
+<section popover id="tree" aria-label="Projektbaum">
+<div class="wf-stack">
+<header>
+<h2>Projektbaum</h2>
+<button type="button" popovertarget="tree">Schließen</button>
+</header>
+<details>
+<summary>apps</summary>pwa / hub</details>
+</div>
+</section>
+<section popover id="draft" aria-label="Entwürfe">
+<div class="wf-stack">
+<header>
+<h2>Entwürfe</h2>
+<button type="button" popovertarget="draft">Schließen</button>
+</header>Arbeitsplatz · A und B vergleichen</div>
+</section>
+</main>
+<script src="../../_kit/wire.js">
+</script>
+</body>
+</html>
