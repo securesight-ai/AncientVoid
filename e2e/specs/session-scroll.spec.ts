@@ -11,7 +11,7 @@ test.describe("Verlauf scrollt und liegt über dem Dock", () => {
   async function openVerlauf(app: Page, origin: string, id: string) {
     await app.goto(`${origin}/#/sessions/${id}`);
     await sessionTab(app, "Verlauf");
-    await app.getByRole("button", { name: "Debuggen" }).click();
+    await expect(app.getByTestId("hide-large-results")).toHaveAttribute("aria-pressed", "false");
   }
   const count = (app: Page) => app.locator(".event[data-seq]").count();
 
