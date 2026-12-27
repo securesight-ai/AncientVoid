@@ -93,9 +93,9 @@ Live-Hub 27.12., 21:55, drei übernommene Worker, 463 MB RSS: 93 % eines Kerns �
 
 | Ring | Befehl / Datei | Stand vor dem Fix |
 |---|---|---|
-| Unit | `packages/workers/test/tmux.test.ts` — „BUG-0487: zehn laufende Worker kosten zusammen höchstens einen tmux-Aufruf alle zwei Sekunden“ | rot: in 2,6 s weit über hundert `display-message` |
-| Unit | dieselbe Datei — „… eine Marke, die ein Agent nur ausgibt, beendet seinen laufenden Worker nicht“ | grün; deckt die neue Bestätigung der Marke ab |
-| Unit | dieselbe Datei — „… ein Worker, der starb, während der Hub weg war, meldet beim Übernehmen Code und Ende“ | grün; vorher Intervall, jetzt Marke oder gemeinsamer Lauf |
+| Unit | `packages/workers/test/tmux-ende.test.ts` — „zehn laufende Worker kosten zusammen höchstens einen tmux-Aufruf alle zwei Sekunden“ | rot: in 2,6 s weit über hundert `display-message` |
+| Unit | dieselbe Datei — „eine Marke, die ein Agent nur ausgibt, beendet seinen laufenden Worker nicht“ | grün; deckt die neue Bestätigung der Marke ab |
+| Unit | dieselbe Datei — „ein Worker, der starb, während der Hub weg war, meldet beim Übernehmen Code und Ende“ | grün; vorher Intervall, jetzt Marke oder gemeinsamer Lauf |
 | Integration | `apps/hub/test/features/sessions/recovery-deadline.test.ts` (zwei Fälle) | nicht vorhanden; ohne Fix rot (`hängt`, dann Zeitlimit) |
 | Nachbar | `apps/hub/test/features/sessions` (103 Dateien, 589 Fälle), `packages/workers` (43 Fälle) | grün, mit Fix grün |
 
