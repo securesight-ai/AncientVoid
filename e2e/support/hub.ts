@@ -95,6 +95,8 @@ export interface HubOptions {
   teamListen?: boolean;
   /** BUG-0483: WebAuthn am Test-Hub eingerichtet (rpId `localhost`, Origin des Hubs) — registriert ist kein Passkey. */
   webauthn?: boolean;
+  /** Chat-Fassade (WP1): Config-Feld `chat`; `project` wählt das Git-Projekt aus dem Fixture-Lager. */
+  chat?: { enabled?: boolean; adapter?: string; model?: string | null; project?: "alpha" | "beta" };
 }
 
 export interface ApiResult<T> {
@@ -253,6 +255,16 @@ export class TestHub {
       ...(this.options.playerCommand ? { player: { enabled: true, command: this.options.playerCommand, startDaemon: true } } : { player: { enabled: false } }),
       forge: { gitlab: { command: this.options.forgeCommand ?? standIn("glab") } },
       server: { host: "127.0.0.1", port: this.port, pwaDir: E2E_PWA_DIST },
+      ...(this.options.chat
+        ? {
+            chat: {
+              enabled: this.options.chat.enabled ?? false,
+              ...(this.options.chat.adapter ? { adapter: this.options.chat.adapter } : {}),
+              project: join(this.projectsDir, this.options.chat.project ?? "alpha"),
+              ...(this.options.chat.model !== undefined ? { model: this.options.chat.model } : {}),
+            },
+          }
+        : {}),
       // BUG-0483: WebAuthn eingerichtet, damit die Freigabekarte den Passkey-Stand erfragt — registriert ist keiner.
       ...(this.options.webauthn ? { webauthn: { rpId: "localhost", rpName: "AncientVoid e2e", origin: this.origin } } : {}),
       discovery: { claudeDir: join(this.root, "claude"), claudeCommand: standIn("claude"), cursorUserDir: join(this.root, "cursor"), opencodeDataDir: this.root, piDir: join(this.root, "pi-sessions"), ompDir: join(this.root, "omp-sessions"), makiDir: join(this.root, "maki-sessions"), codexDir: join(this.root, "codex-sessions"), hermesDir: join(this.root, "hermes-home") },
