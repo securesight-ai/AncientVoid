@@ -43,7 +43,7 @@ approve or redirect, and the *running* agent continues.
 - **Take over terminal sessions.** *Discovery* finds agent sessions you
   started in a terminal. Preview them, take them over or fork a copy.
 - **Approve safely from anywhere.** Destructive tool calls need your
-  fingerprint or face (passkey). No answer means no.
+  fingerprint or face (passkey) where one is registered. No answer means no.
 - **Crash-proof.** Every session is an append-only event log, so after
   `kill -9` the hub is back in under 3 s.
 
@@ -106,7 +106,7 @@ page). Deeper docs are in German for now: [first 15 minutes](docs/tutorial-erste
 |---|---|
 | **Monitor** | One live queue for every session on every machine, with the ones that need you first. Web push when an agent waits. The last state stays readable offline. |
 | **Steer** | Send follow-ups to the *running* agent, answer its questions, line up the next prompt, attach files and images, or dictate via your own speech-to-text endpoint. Pause, stop and resume. |
-| **Approve** | *read* / *write* / *destructive* classes, a passkey for destructive actions, fail-closed timeouts and a full audit trail. |
+| **Approve** | *read* / *write* / *destructive* classes, a passkey for destructive actions (an explicit confirmation where no passkey is registered), fail-closed timeouts and a full audit trail. |
 | **Review** | A git worktree per session, diffs by file and hunk, notes on diff lines sent back to the agent, code search and a file explorer. |
 | **Scale out** | A multi-host fleet in one UI. Hand a session from PC to phone. Agent teams planned as a DAG with gates. Automations and external agent "factories" as loops. |
 | **Integrate** | The `hubctl` CLI and an optional MCP gateway (off by default) for other agents. A desktop companion types your phone dictation into the focused PC window (Wayland). |
