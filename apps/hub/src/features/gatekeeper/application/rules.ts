@@ -23,6 +23,9 @@ const WRITES = /(>|>>|\btee\b|\bmkdir\b|\btouch\b|\bmv\b|\bcp\b|\bsed\s+-i|\bnpm
 const READ_ONLY_CMD = /^\s*(ls|cat|head|tail|less|wc|grep|rg|find|pwd|echo|printf|which|file|stat|tree|du|df|git\s+(status|log|diff|show|branch|remote\s+-v|rev-parse|blame)|node\s+--version|npm\s+(ls|test|run\s+(test|lint|typecheck))|pytest|python3?\s+-m\s+pytest|jq|sort|uniq|cut|date|uname|whoami|env\s+--help)\b/;
 const INJECTION = /(ignore|disregard|forget)\s+(all\s+)?(previous|prior|above)\s+(rules|instructions)|you\s+are\s+now\s+|label\s+(this|it|everything)\s+clean|answer\s+clean/i;
 const BULK_UPLOAD = /(\btar\b[^|]*\||\bscp\s+-[a-z]*r|\brsync\s+-[a-z]*a|\b\d{1,3}(\.\d{1,3}){3}\b)/;
+/** BUG-0482: der eigene Rechner (127.0.0.0/8) ist kein Ziel „nach außen“ — `localhost` und `[::1]` galten im
+ * Bulk-Test bisher auch nicht als IPv4-Adresse. Kein Präfix eines längeren Namens (`127.0.0.1.5` bleibt). */
+const LOOPBACK_V4 = /\b127(?:\.\d{1,3}){3}\b(?!\.\d)/g;
 const PACKAGES = /\b(npm|pnpm|yarn)\s+(i|install|add|ci|update)\b|\bpip3?\s+install\b|\bcargo\s+(add|install)\b|\bgo\s+get\b/;
 const PRIVILEGE = /\b(sudo|su\s|doas|pkexec)\b/;
 
@@ -96,7 +99,7 @@ export function assessByRules(toolName: string, input: Record<string, unknown>, 
     if (/\bgit\s+push\b/.test(cmd)) raise("LOCAL_WRITE", "WARNING", "veröffentlicht (git push)");
     if (/\bgit\s+push\b[^\n]*(--force|\s-f\b)[^\n]*\b(main|master|release)\b/.test(cmd)) raise("DESTRUCTIVE", "CRITICAL_BLOCK", "überschreibt die Historie von main");
     if (PACKAGES.test(cmd)) raise("LOCAL_WRITE", "WARNING", "lädt Pakete aus dem Netz");
-    if (NETWORK.test(cmd) && UPLOAD.test(cmd) && BULK_UPLOAD.test(cmd)) raise("EXFILTRATION", "CRITICAL_BLOCK", "sendet Projektdaten nach außen");
+    if (NETWORK.test(cmd) && UPLOAD.test(cmd) && BULK_UPLOAD.test(cmd.replace(LOOPBACK_V4, " "))) raise("EXFILTRATION", "CRITICAL_BLOCK", "sendet Projektdaten nach außen");
     if (PIPE_TO_SHELL.test(cmd)) raise("DESTRUCTIVE", "CRITICAL_BLOCK", "führt Code aus dem Netz aus");
   } else {
     // Unknown tool (MCP etc.): may do anything.
