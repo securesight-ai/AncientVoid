@@ -8,6 +8,7 @@ import { createDemoRouter, type DemoAnswer, type DemoRouter } from "../domain/ro
 import type { Recording } from "../domain/recording.ts";
 import { createDemoState, readDemoScenario } from "../domain/state.ts";
 import type { DemoEvent } from "../domain/tour.ts";
+import { demoMockup } from "./mockup.ts";
 import recording from "./recording.json";
 
 const TOKEN_KEY = "ancientvoid.token";
@@ -166,6 +167,10 @@ export function installDemoHub(onEvent?: (e: DemoEvent) => void): void {
     const url = req ? req.url : String(input);
     const method = init?.method ?? req?.method ?? "GET";
     const body = typeof init?.body === "string" ? init.body : req && method !== "GET" ? await req.clone().text() : undefined;
+    if (method === "GET" && url.includes("/api/mockups")) {
+      const preview = demoMockup(new URL(url, location.origin));
+      if (preview) return preview;
+    }
     const decision = router.route(method, url, body);
     if (decision.kind === "static") return realFetch(input, init);
     return toResponse(decision.answer);
