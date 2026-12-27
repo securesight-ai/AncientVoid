@@ -7493,6 +7493,26 @@
       }
     },
     {
+      "key": "newsession.control_task",
+      "de": "Steuerung",
+      "en": "Control"
+    },
+    {
+      "key": "newsession.code_task",
+      "de": "Coding",
+      "en": "Coding"
+    },
+    {
+      "key": "newsession.plan_task",
+      "de": "Planung",
+      "en": "Planning"
+    },
+    {
+      "key": "newsession.choose_task",
+      "de": "Nach Aufgabe wählen",
+      "en": "Choose by task"
+    },
+    {
       "key": "newsession.adapter",
       "match": "Adapter",
       "de": "Adapter",
