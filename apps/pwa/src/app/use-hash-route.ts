@@ -95,12 +95,18 @@ export function useHashRoute<S extends { id: string }>(deps: {
         setRoute({ view: "list", page: parsed.page, ...(parsed.vaultFile ? { vaultFile: parsed.vaultFile } : {}), ...(parsed.vaultTab ? { vaultTab: parsed.vaultTab } : {}), ...(parsed.statTab ? { statTab: parsed.statTab } : {}) });
         return;
       }
+      // BUG-0489: Die Antwort gehört zu der Adresse, für die sie angefragt wurde. Wer sie
+      // währenddessen verlässt (Zurück-Taste, Link), behält die neuere Ansicht — ein langsamer
+      // Hub zog sonst nach dem Zurück noch in die Session zurück, bei stehender Adresse der Übersicht.
+      const angefragt = location.hash || "#/";
       hostApi(parsed.hostId)
         .session(parsed.sessionId)
-        .then((session) =>
-          setRoute({ view: "tail", session, ...(parsed.code ? { code: parsed.code } : {}), ...(parsed.tab ? { tab: parsed.tab } : {}), ...(parsed.file ? { file: parsed.file } : {}), ...(parsed.seq !== undefined ? { seq: parsed.seq } : {}), ...(parsed.browser ? { browser: true as const } : {}) }),
-        )
+        .then((session) => {
+          if ((location.hash || "#/") !== angefragt) return;
+          setRoute({ view: "tail", session, ...(parsed.code ? { code: parsed.code } : {}), ...(parsed.tab ? { tab: parsed.tab } : {}), ...(parsed.file ? { file: parsed.file } : {}), ...(parsed.seq !== undefined ? { seq: parsed.seq } : {}), ...(parsed.browser ? { browser: true as const } : {}) });
+        })
         .catch((err: unknown) => {
+          if ((location.hash || "#/") !== angefragt) return;
           // BUG-0426: kein stummer Wechsel — die Übersicht sagt, warum die Adresse nicht öffnete.
           setRoute({ view: "list", page: "dashboard", missing: { sessionId: parsed.sessionId, reason: sessionLoadFailure(err) } });
         });
