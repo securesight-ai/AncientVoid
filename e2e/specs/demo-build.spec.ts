@@ -289,3 +289,12 @@ test.describe("Demo-Bündel ohne Hub (EPIC-P109) @tablet @desktop", () => {
     expect(child?.url()).not.toContain("#/freigaben");
   });
 });
+
+test("Entwurfsvergleich direkt im Demo-Banner @desktop", async ({ page }) => {
+  const foreign = await openDemo(page, "#/");
+  await page.getByTestId("demo-banner").getByRole("link", { name: "Entwürfe" }).click();
+  await page.getByTestId("mk-mode-compare").click({ timeout: 8000 });
+  await expect(page.getByTestId("mk-iframe")).toHaveCount(2);
+  await expect(page.frameLocator('[data-testid="mk-iframe"]').first().getByRole("button", { name: "Sessions", exact: true })).toBeVisible();
+  expect(foreign).toEqual([]);
+});

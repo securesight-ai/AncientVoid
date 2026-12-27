@@ -192,7 +192,7 @@
   -webkit-mask: var(--brand-logo-mask);
   mask: var(--brand-logo-mask);
 }
-/* Kopplung bleibt bei kleiner Höhe scrollbar und benötigt keine Bilddatei. */
+/* Kopplung bleibt bei kleiner Höhe scrollbar und zeigt das originale Markenmotiv. */
 .card.pairing {
   width: min(100%, 28rem);
   margin: clamp(8px, 4vh, 48px) auto;
@@ -214,37 +214,55 @@
 .pairing-sky {
   display: grid;
   place-items: center;
-  height: clamp(92px, 16svh, 144px);
-  perspective: 400px;
-  background: radial-gradient(ellipse closest-side, color-mix(in srgb, var(--accent) 26%, transparent), transparent);
+  background: radial-gradient(ellipse closest-side, color-mix(in srgb, var(--ok) 22%, transparent), transparent);
 }
 .pairing-cube {
   position: relative;
-  width: 48px;
-  height: 48px;
-  transform-style: preserve-3d;
-  transform: rotateX(-26deg) rotateY(38deg);
+  width: clamp(110px, 23svh, 196px);
+  aspect-ratio: 1;
+  color: var(--mint-400);
 }
-.pairing-cube span {
+.pairing-cube img, .pairing-cube svg {
   position: absolute;
   inset: 0;
-  border: 1px solid var(--accent);
-  border-radius: 6px;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 45%, transparent), transparent);
-  transform: rotateY(var(--turn, 0deg)) translateZ(24px);
+  width: 100%;
+  height: 100%;
 }
-.pairing-cube span:nth-child(2) { --turn: 90deg; }
-.pairing-cube span:nth-child(3) { --turn: 180deg; }
-.pairing-cube span:nth-child(4) { --turn: 270deg; }
-.pairing-cube span:nth-child(5) { transform: rotateX(90deg) translateZ(24px); }
-.pairing-cube span:nth-child(6) { transform: rotateX(-90deg) translateZ(24px); }
+.pairing-cube img { mask-image: radial-gradient(closest-side, black 82%, transparent); }
+.pairing-fire { fill: currentColor; stroke: none; opacity: .25; filter: blur(9px); transform-origin: center bottom; }
+.pairing-pulse { stroke-width: 3; stroke-dasharray: 6 44; filter: drop-shadow(0 0 5px currentColor); }
+.pairing-runes { opacity: .86; }
+.pairing-stream path + path { opacity: 0; }
 @media (prefers-reduced-motion: no-preference) {
-  .pairing-cube { animation: pairing-turn 4s ease-in-out; }
+  .pairing-cube { animation: pairing-float 5s ease-in-out infinite alternate; }
+  .pairing-fire { animation: pairing-flare 1.65s ease-in-out infinite alternate; }
+  .pairing-fire path:last-child { animation: pairing-flare 1.1s -.6s ease-in-out infinite alternate-reverse; transform-origin: center; }
+  .pairing-pulse { animation: pairing-energy 4s linear infinite; }
+  .pairing-pulse-inner { animation-direction: reverse; animation-duration: 2.8s; }
+  .pairing-stream { animation: pairing-stream 2.8s linear infinite; }
+  .pairing-stream:nth-child(2) { animation-delay: -1s; }
+  .pairing-stream:last-child { animation-delay: -2s; }
+  .pairing-stream path { animation: pairing-shift 2.4s steps(1) infinite; }
+  .pairing-stream path + path { animation-direction: reverse; }
+  .pairing-stream g:nth-child(odd) path { animation-delay: -.8s; }
+  .pairing-stream g:nth-child(3n) path { animation-delay: -1.6s; }
+  .pairing-cube svg > g:last-child .pairing-stream { animation-duration: 3.6s; }
 }
-@keyframes pairing-turn {
-  from { transform: rotateX(-26deg) rotateY(-142deg); }
-  to { transform: rotateX(-26deg) rotateY(38deg); }
+@keyframes pairing-float {
+  from { transform: translateY(3px) rotate(-1.5deg); }
+  to { transform: translateY(-4px) rotate(1.5deg); }
 }
+@keyframes pairing-flare {
+  from { transform: scale(.98, .96); opacity: .16; }
+  to { transform: scale(1.045, 1.05); opacity: .55; }
+}
+@keyframes pairing-energy { to { stroke-dashoffset: -100; } }
+@keyframes pairing-stream {
+  from { transform: translateY(-12px); opacity: 0; }
+  25%, 75% { opacity: 1; }
+  to { transform: translateY(28px); opacity: 0; }
+}
+@keyframes pairing-shift { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
 /* Phone: Logo statt Wortmarke — der Name bleibt für Screenreader (und Tests) erhalten, die Kopfzeile reicht sonst nicht für Status/PC/Medien. */
 @media (max-width: 639px) {
   .brand-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
