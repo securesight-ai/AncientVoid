@@ -669,3 +669,14 @@ a {
   overflow-y: visible;
   overflow-x: auto;
 }
+
+.profile-picker label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.profile-picker select { min-height: 44px; max-width: 100%; }
+.opinion-more { display: inline-block; }
+.opinion-more summary { cursor: pointer; list-style: none; padding: 6px 12px; }

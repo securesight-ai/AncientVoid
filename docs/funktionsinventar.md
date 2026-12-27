@@ -258,7 +258,7 @@ Zusätzliche Chat-Regressionen (angehefteter Auftrag, große Denktexte und Werkz
 | S87 | Anhänge und Arbeitsordner-Dateien teilen sich einen Betrachter — dieselben Formate, mit Download; ein hochgeladenes PDF oder Dokument öffnet ihn mit Download-Knopf | Chat-Chip oder Ergebnis-Karte → Betrachter → „herunterladen“ | EPIC-P92 / ADR-0058 | spec:anhang-betrachter.spec.ts |
 | S88 | Dateien, die eine Antwort nur nennt (relativer Pfad, nackt oder in Backticks, auch mit `:Zeile`), sind klickbar und öffnen den Datei-Tab; die Antwort selbst klappt dabei nicht noch einmal ungerendert auf; ein Bild `![Alt](pfad)` in der Antwort steht als Bild im Chat (die Bytes kommen über die Session, nicht als direkter Abruf), was die Session nicht hergibt, wird zum Dateilink statt zu einem rohen 404 | Chat: Pfad in der Antwort antippen | Nutzerwunsch 2026-12-03, BUG-0443 | spec:dateipfade-im-chat.spec.ts |
 | S89 | **Beta:** Hier weiterarbeiten: die Führung an eine neue oder eine verknüpfte Session abgeben und in sie zurückkehren; die Session zeigt, ob sie führt, wechselt, abgegeben hat oder der Status unklar ist; offline letzter Stand mit Zeitstempel und Versand gesperrt | Kartenmenü ⋯ → „Hier weiterarbeiten…“; Führung im Kopf der Session | EPIC-P117 T117.15 | spec:session-continuation.spec.ts, beta-kennzeichnung.spec.ts |
-| S90 | **Beta:** Zweitmeinung anfordern: Taste an einer Antwort und in der Diff-Leiste; die Vorschau zeigt, was gesendet wird; die Karte trägt Zustand, Herkunft, Abbruch und Ergebnis (fremde Daten); offline letzter Stand mit Zeitstempel und Versand gesperrt | Chat: Taste „Zweitmeinung anfragen“ unter einer Antwort · Reiter Änderungen: Leiste | EPIC-P117 T117.12 (ADR-0155) | spec:second-opinion.spec.ts, beta-kennzeichnung.spec.ts |
+| S90 | **Beta:** Zweitmeinung anfordern: im Vollprofil direkt, sonst über ⋯ an einer Antwort und in der Diff-Leiste; die Vorschau zeigt, was gesendet wird; die Karte trägt Zustand, Herkunft, Abbruch und Ergebnis (fremde Daten); offline letzter Stand mit Zeitstempel und Versand gesperrt | Chat: Taste „Zweitmeinung anfragen“ unter einer Antwort · Reiter Änderungen: Leiste | EPIC-P117 T117.12 (ADR-0155) | spec:second-opinion.spec.ts, beta-kennzeichnung.spec.ts |
 | S92 | Nebenstatus neben „bereit“: Background Task, Sub-Agents und Cron mit eigener Farbe, Form und Wort; die Marke trägt ihre Herkunft (Harness H, Agent A) als Kürzel; laufende Läufe mit Zahl, Name (erste Zeile, höchstens 60 Zeichen, ganzer Text als Tooltip) und Laufzeit; ab zwei Stories einklappbare Sektion „Nebenläufe“ | Session-Karte, Projektansicht, Hosts-Ansicht, Handy-Karte (Fensterwechsler), Session-Kopf (Sektion darunter) | P100, P123 | spec:session-side-status.spec.ts |
 | S93 | Über dem Eingabefeld in einer Zeile (auch am PC): Modus, Modell, Effort-Stufe, Einmalwahl und Verlauf; Modellversion und Effort-Stufe gehören zur Session, eine Stufe, die das Modell nicht kennt, startet nichts | über dem Composer | EPIC-P122 / ADR-0158 | spec:composer-kopfzeile.spec.ts, modus-modell.spec.ts |
 | S94 | Sitzungsstand an der Karte: ein Etikett (Freigabe nötig, Arbeitsordner fehlt, Fehler, arbeitet, erledigt, CI rot, ohne PR, PR offen, nicht committet, gemergt, unbekannt, bereit) mit Faktenzeile aus Quelle und Alter; Zahlen nur aus Messwerten; ein offener PR ist das Thema der Session, sein Titel reiner Text; ohne Verbindung der letzte Stand mit Zeitstempel | Session-Karte in der Liste | EPIC-P123 T123.5 / ADR-0165 | spec:session-stand.spec.ts |
@@ -276,7 +276,7 @@ Nur ab 1280 px Breite.
 
 | ID | Funktion | Weg heute | Ziel | Nachweis |
 |---|---|---|---|---|
-| P01 | Layoutwahl (sechs Layouts) | Leiste über den Kacheln | — | inventar |
+| P01 | Einklappbare Layoutwahl (sechs Layouts) | Leiste über den Kacheln | — | inventar |
 | P02 | Fokus ‹ ›, Tauschen, Layout, Leeren | Leiste über den Kacheln | T43.6 | inventar |
 | P03 | Liste einklappen | Leiste über den Kacheln | — | inventar |
 | P04 | Tastaturhinweise | ?-Kürzelübersicht (Registry) | P51 T51.7 | inventar |
@@ -301,7 +301,7 @@ im lokalen Speicher des Geräts (K7).
 
 | ID | Funktion | Weg heute | Ziel | Nachweis |
 |---|---|---|---|---|
-| E01 | Einstieg im Leerzustand: Anweisung, Probe-Session, Hinweis aufs Tutorial (Filter- und Archiv-Leerzustände bleiben) | Start auf einem Hub ohne Sessions | — | spec:erststart.spec.ts |
+| E01 | Einstieg im Leerzustand: Bedienprofil (auch in Einstellungen), Anweisung, Probe-Session, Hinweis aufs Tutorial (Filter- und Archiv-Leerzustände bleiben) | Start auf einem Hub ohne Sessions | — | spec:erststart.spec.ts |
 | E02 | Probe-Session (dummy) per Knopf | Start → „Probe-Session (dummy)“ | — | spec:erststart.spec.ts |
 | E03 | Einmaliges, schließbares Erfolgssignal nach der ersten entschiedenen Freigabe | Start nach dem Entscheiden | — | spec:erststart.spec.ts |
 | E04 | Token-Gate: eigene Meldung für leeres Token, abgelehntes Token, unerreichbaren Hub (mit letzter Verbindung) | Anmeldung → „Verbinden“ | — | spec:erststart.spec.ts |

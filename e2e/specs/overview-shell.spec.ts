@@ -148,3 +148,23 @@ test.describe("Übersichts-Ansichten (EPIC-P47)", () => {
     expect(root?.path).toContain(hub.alpha);
   });
 });
+
+test("Einstiegsprofil verschiebt Werkzeuge nach Mehr und bleibt pro Gerät erhalten", async ({ app, hub }) => {
+  await app.goto(`${hub.origin}/#/`);
+  await app.getByLabel("Bedienprofil").selectOption("chat");
+  const id = await hub.createSession({ adapter: "dummy", prompt: "Profile prüfen" });
+  await app.goto(`${hub.origin}/#/sessions/${id}`);
+  await app.reload();
+  await expect(app.locator(".subtabs-more-wrap")).toBeVisible();
+  await expect(app.getByRole('navigation', { name: 'Ansichten' }).getByRole('button', { name: 'Git', exact: true })).toHaveCount(0);
+  await app.locator(".subtabs-more-wrap > button").click();
+  await expect(app.getByRole("menuitem", { name: "Git", exact: true })).toBeVisible();
+  await app.goto(`${hub.origin}/#/einstellungen`);
+  await app.getByLabel("Bedienprofil").selectOption("coding");
+  await app.goto(`${hub.origin}/#/sessions/${id}`);
+  await expect(app.getByRole('navigation', { name: 'Ansichten' }).getByRole('button', { name: 'Git', exact: true })).toBeVisible();
+  await app.goto(`${hub.origin}/#/einstellungen`);
+  await app.getByLabel("Bedienprofil").selectOption("full");
+  await app.reload();
+  await expect(app.getByLabel("Bedienprofil")).toHaveValue("full");
+});

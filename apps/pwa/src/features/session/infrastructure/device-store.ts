@@ -28,7 +28,29 @@ function readDraft(key: string): LocalDraft | null {
   }
 }
 
+const PROFILE = "ancientvoid.interfaceProfile";
+const PROFILE_EVENT = "ancientvoid:profile-change";
+
 export const sessionDeviceStore: SessionDeviceStore = {
+  profile: {
+    read() {
+      const value = localStorage.getItem(PROFILE);
+      return value === "chat" || value === "coding" ? value : "full";
+    },
+    save(value) {
+      localStorage.setItem(PROFILE, value);
+      window.dispatchEvent(new Event(PROFILE_EVENT));
+    },
+    subscribe(listener) {
+      const changed = (event: StorageEvent) => { if (!event.key || event.key === PROFILE) listener(); };
+      window.addEventListener("storage", changed);
+      window.addEventListener(PROFILE_EVENT, listener);
+      return () => {
+        window.removeEventListener("storage", changed);
+        window.removeEventListener(PROFILE_EVENT, listener);
+      };
+    },
+  },
   tailCache: { load: loadTail, save: saveTail },
   takeHandOver,
   getSeen,

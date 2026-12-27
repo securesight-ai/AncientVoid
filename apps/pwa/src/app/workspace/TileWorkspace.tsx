@@ -75,6 +75,7 @@ export function TileWorkspace({
   }, [onChange]);
   // BUG-0356: Der Mini-Player teilt sich den Platz der Leiste mit den Kachel-Aktionen —
   // gemessen, damit er keine zusätzliche Reihe kostet (mini-space.ts).
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem("ancientvoid.tileBarFolded") === "1");
   const barRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const bar = barRef.current;
@@ -131,7 +132,16 @@ export function TileWorkspace({
         <button type="button" class="tile-list-toggle" onClick={onToggleList} aria-expanded={!listCollapsed}>
           {listCollapsed ? "☰ Liste ausklappen" : "⟨ Liste einklappen"}
         </button>
-        {LAYOUTS.map((layout) => (
+        <button type="button" class="tile-list-toggle" data-testid="toggle-layout" aria-expanded={!collapsed}
+          aria-label={tApp(collapsed ? "app.layout_show" : "app.layout_hide")}
+          title={tApp(collapsed ? "app.layout_show" : "app.layout_hide")}
+          onClick={() => {
+            localStorage.setItem("ancientvoid.tileBarFolded", collapsed ? "0" : "1");
+            setCollapsed(!collapsed);
+          }}>
+          {collapsed ? "▾" : "▴"} {tApp("app.layout")}
+        </button>
+        {!collapsed && <>{LAYOUTS.map((layout) => (
           <Button
             key={layout}
             aria-pressed={layout === ws.layout}
@@ -153,11 +163,12 @@ export function TileWorkspace({
         >
           <span class="tile-glyph layout-fix" aria-hidden="true"><span /></span>
         </Button>
+        </>}
         {/* EPIC-P104 / BUG-0353: der Mini-Player sitzt rechts neben den Layout-Buttons —
          * ohne aktives Medium rendert er null, die Leiste bleibt unverändert. */}
         <MiniPlayer />
         {/* Dieselben Aktionen wie die Tastenkürzel, damit sie auch per Tipp gehen (Tablet, Touch). */}
-        <div class="tile-actions" role="group" aria-label={tApp("app.tile_actions")}>
+        {!collapsed && <div class="tile-actions" role="group" aria-label={tApp("app.tile_actions")}>
           <Chip title={`Fokus auf die vorige Kachel (${comboLabel("workspace.tile-1")}–4 wählt direkt)`} data-shortcut={`workspace.tile-${(ws.focus + count - 1) % count + 1}`} disabled={count < 2} onClick={() => onChange(focusTile(ws, (ws.focus + count - 1) % count))}>
             {tApp("app.focus_left")}
           </Chip>
@@ -175,7 +186,7 @@ export function TileWorkspace({
           </Chip>
           {/* EPIC-P51 T51.7: detaillierte Kürzelzeile durch ?-Übersicht ersetzt (aus T43.6 hierher gezogen). */}
           <span class="tile-keys dim">{tApp("app.keyboard_hint")} {isLayoutFixed(ws) ? "Raster fixiert" : "neue Kachel"}</span>
-        </div>
+        </div>}
       </div>
       <div ref={gridRef} class={`tile-grid ${overflow ? "layout-overflow" : `layout-${ws.layout.replace("+", "p")}`}`} style={overflow ? undefined : template}>
         {visibleTiles(ws).map((ref, i) => (

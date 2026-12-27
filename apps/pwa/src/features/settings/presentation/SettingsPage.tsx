@@ -30,6 +30,7 @@ export function SettingsPage({
   teamPairing,
   pcDesktop,
   apps,
+  profile,
 }: {
   onSwitchToken: () => void;
   /** Access aus app/ injiziert (kein Feature→Feature-Import, T112.72). */
@@ -44,11 +45,13 @@ export function SettingsPage({
   pcDesktop: ComponentChildren;
   /** Apps aus app/ injiziert (kein Feature→Feature-Import, EPIC-P115). */
   apps: ComponentChildren;
+  profile?: ComponentChildren;
 }) {
   return (
     <div class="settings-page">
       <div class="settings-cols">
         <div class="settings-col">
+          {profile}
           <AppearanceSettings />
           <SidebarSettings />
           <FontSettings />

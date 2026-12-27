@@ -5,6 +5,7 @@ import { remoteHost } from "../../../shared/session/host.ts";
 
 import { TabIcon, type TabIconName } from "./TabIcon.tsx";
 
+import { useProfile } from "../application/use-profile.ts";
 import { useViewModel } from "./use-view-model.ts";
 
 import { tSession } from "../i18n.ts";
@@ -12,7 +13,7 @@ import { useSessionFrame } from "../application/frame-context.ts";
 
 
 /**
- * EPIC-P119 T119.1 (Nutzerauftrag 19.12.2026): Chat, Änderungen, Git, Suche und Befehle stehen immer in
+ * EPIC-P119 T119.1 (Nutzerauftrag 19.12.2026): Im vollständigen Profil stehen Chat, Änderungen, Git, Suche und Befehle in
  * der Leiste; „Änderungen“ auch ohne Diff (die Fläche sagt dann in einem Satz, was fehlt). „Mehr“ führt
  * Bericht, Graph, GitLab, Geräte und — nur mit Workspace oder am PC geöffneter Session — Umgebung.
  * Die frühere Ansicht „Datei“ aus „Mehr“ ist in „Befehle“ aufgegangen (der Dateibaum öffnet dort).
@@ -79,6 +80,11 @@ export function SessionTabButtons(props: { pc: { open: boolean } }) {
       ? [{ id: "umgebung" as Tab, label: tSession("session.environment"), icon: "umgebung" as TabIconName, show: showUmgebungTab }]
       : []),
   ];
+  const profile = useProfile();
+  if (profile !== "full") {
+    const extra = MAIN.splice(profile === "chat" ? 1 : 4);
+    MORE.unshift(...extra.map((item) => ({ ...item, id: item.tabs[0]! })));
+  }
   const inMore = MORE.some(
     (x) => x.id === activeTab && !MAIN.some((tab) => tab.tabs.includes(x.id)),
   );
