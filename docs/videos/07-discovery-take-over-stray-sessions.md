@@ -2,7 +2,7 @@
 
 **Ziel:** Sessions started in a terminal appear in AncientVoid — preview, take over, or copy.
 **Dauer:** ≤ 180 s · **Sprache:** EN · **Seed-Szenen:** Discovery tab with seeded found sessions, takeover
-**Playlist:** AncientVoid Features · **Endcard:** github.com/SiLenTTz/AncientVoid · Guide: docs/guide/README.md
+**Playlist:** AncientVoid Features · **Endcard:** github.com/securesight-ai/AncientVoid · Guide: docs/guide/README.md
 **Status:** Skript fertig — Aufnahme/Publish sind Nutzeraufgaben (docs/demo-media.md, Video-Export-Checkliste).
 
 ## Shot-Liste

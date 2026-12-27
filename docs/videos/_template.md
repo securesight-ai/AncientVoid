@@ -13,7 +13,7 @@ des Repos.
 
 **Ziel:** eine Feature-Story in einem Satz.
 **Dauer:** ≤ 180 s · **Sprache:** EN · **Seed-Szenen:** welche Demo-Hub-Zustände
-**Playlist:** AncientVoid Features · **Endcard:** github.com/SiLenTTz/AncientVoid + docs/guide/README.md
+**Playlist:** AncientVoid Features · **Endcard:** github.com/securesight-ai/AncientVoid + docs/guide/README.md
 
 ## Shot-Liste
 

@@ -2,7 +2,7 @@
 
 **Ziel:** The overview and a session chat — status, turns and history on a small screen.
 **Dauer:** ≤ 180 s · **Sprache:** EN · **Seed-Szenen:** Overview with four seeded cards, session view with folded turns
-**Playlist:** AncientVoid Features · **Endcard:** github.com/SiLenTTz/AncientVoid · Guide: docs/guide/README.md
+**Playlist:** AncientVoid Features · **Endcard:** github.com/securesight-ai/AncientVoid · Guide: docs/guide/README.md
 **Status:** Skript fertig — Aufnahme/Publish sind Nutzeraufgaben (docs/demo-media.md, Video-Export-Checkliste).
 
 ## Shot-Liste
