@@ -3,10 +3,16 @@ import { createHash, randomUUID } from "node:crypto";
 import { symlink, readFile, stat, mkdir, rm, writeFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import { type WorkerProcess, type WorkerRunner, type WorkerInfo, type WorkerSpec } from "@ancientvoid/contracts";
-import { readPaneId, readPanePid, isPaneDead, isPaneMine, killSessionIfOurs } from "./tmux-panes.ts";
+import { readPaneIdentity, listPaneStates, isPaneEnded, isPaneDead, isPaneMine, killSessionIfOurs } from "./tmux-panes.ts";
 import { SAFE_ENV_KEY, RESERVED_ENV_KEYS, SAFE_MARKER_VALUE, shellQuote, execTmux, stdinPath, pipeWriter, offsetPath, scrubFile, FileTailer } from "./tmux-io.ts";
 export const TMUX_PREFIX = "ancientvoid-";
 export { scrubFile };
+
+/** Die letzte Logzeile eines Workers: der Wrapper meldet damit den Exit-Code. */
+const EXIT_MARKER = /__ANCIENTVOID_EXIT__(\d+)\s*$/;
+
+/** BUG-0487: Abstand der gemeinsamen Lebendprüfung aller beobachteten Panes (ein tmux-Aufruf). */
+const PANE_POLL_MS = 2000;
 
 
 
@@ -29,6 +35,11 @@ export class TmuxRunner implements WorkerRunner {
    * (tests, E2E, another data dir) never kills a live worker it does not
    * own. Workers without the option are foreign too. */
   readonly owner: string;
+
+  /** BUG-0487: beobachtete Panes (Ziel `%<id>`), ihre PID und was bei ihrem Ende zu tun ist. */
+  private readonly watched = new Map<string, { pid: number | undefined; onGone: () => void }>();
+  private pollTimer: NodeJS.Timeout | undefined;
+  private polling = false;
 
   /** T17.6: fallback paths (no marker) are reported here — the heuristic
    * stays visible until T12.5 has proven the marker path broadly. */
@@ -229,16 +240,15 @@ ${wrapperBody}
     // BUG-0157: die unveränderliche Pane-ID dieser Generation ist das Ziel
     // aller Steuerung (kill/write/Status). Der Sessionname wird an den
     // Nachfolger vererbt — ein alter Handle darf ihn nie wieder ansteuern.
-    const paneId = await readPaneId(full);
+    const { paneId, pid } = await readPaneIdentity(full);
     const target = paneId !== undefined ? `%${paneId}` : full;
-    const pid = await readPanePid(target);
     // BUG-0157-Nachtrag (tmux 3.5a): Auf einem leeren Server recycled tmux
     // Pane-IDs — der Nachfolger bekam dieselbe %ID zurück. Identität einer
     // Pane ist erst ID + PID zusammen (PID lebt nur solange die Pane).
     const paneIsMine = () => isPaneMine(target, paneId, pid);
     const tailer = new FileTailer(logPath, startOffset);
     let exited = false;
-    let exitCode: number | null = null;
+    let marker: { code: number; seen: number } | null = null;
     const exitCbs = new Set<(code: number | null) => void>();
     const exitPromise = new Promise<{ code: number | null }>((resolve) => {
       exitCbs.add((code) => resolve({ code }));
@@ -246,46 +256,54 @@ ${wrapperBody}
     const stdoutCbs = new Set<(chunk: string) => void>();
     const stdoutReplay: string[] = [];
 
-    tailer.onLine((line) => {
-      if (line.includes("__ANCIENTVOID_EXIT__")) return;
-      const chunk = `${line}\n`;
-      if (stdoutCbs.size === 0) stdoutReplay.push(chunk);
-      else for (const cb of stdoutCbs) cb(chunk);
-    });
-    await tailer.start();
-
-    const checkExit = setInterval(async () => {
+    const finish = async (code: number | null): Promise<void> => {
       if (exited) return;
-      const dead = await isPaneDead(target);
-      if (!dead) return;
       exited = true;
-      clearInterval(checkExit);
-      // pipe-pane flushes asynchronously — retry briefly until the marker lands.
-      for (let i = 0; i < 8; i++) {
-        try {
-          const content = await readFile(logPath, "utf8");
-          const m = content.match(/__ANCIENTVOID_EXIT__(\d+)/);
-          if (m) {
-            exitCode = Number(m[1]);
-            break;
-          }
-        } catch {
-          // log not readable (yet)
-        }
-        await new Promise((r) => setTimeout(r, 150));
-      }
+      this.watched.delete(target);
       tailer.stop();
       pipe?.close();
       // Once more over everything: a password may have become known only after earlier lines.
       // The wrapper holds the command line, which can carry the prompt.
       for (const file of [logPath, `${logPath}.sh`]) await scrubFile(file).catch(() => undefined);
-      for (const cb of exitCbs) cb(exitCode);
+      for (const cb of exitCbs) cb(code);
       // Clean up the remained pane — the log file keeps the evidence.
       // BUG-0157: nur, wenn die Session noch UNSERE Pane enthält — einer
       // unter demselben Namen läuft eine Nachfolger-Generation: Der Name gehört
       // ihr jetzt, sie bleibt unbehelligt.
       await killSessionIfOurs(full, paneId, pid);
-    }, 200);
+    };
+    // Der Wrapper meldet das Ende der Pane als letzte Logzeile. Ein tmux-Aufruf
+    // bestätigt es: eine Marke, die ein Agent nur ausgegeben hat, beendet keinen
+    // lebenden Worker.
+    const confirmEnd = async (seen: number): Promise<void> => {
+      for (let i = 0; i < 8; i++) {
+        if (await isPaneEnded(target, paneId, pid)) return finish(marker?.code ?? null);
+        if (exited) return;
+        await new Promise((r) => setTimeout(r, 150));
+      }
+      if (marker?.seen === seen) marker = null;
+    };
+    // Pane weg oder tot, ohne Marke (von außen beendet, tmux-Server weg): pipe-pane
+    // schreibt asynchron — kurz warten, ob die Marke noch kommt.
+    const paneGone = async (): Promise<void> => {
+      for (let i = 0; i < 8 && marker === null; i++) await new Promise((r) => setTimeout(r, 150));
+      await finish(marker?.code ?? null);
+    };
+    // BUG-0487: die Pane gemeinsam mit den anderen beobachten, nicht selbst alle 200 ms fragen.
+    this.watched.set(target, { pid, onGone: () => void paneGone() });
+    this.kickPoll();
+
+    tailer.onLine((line) => {
+      if (line.includes("__ANCIENTVOID_EXIT__")) {
+        const end = EXIT_MARKER.exec(line);
+        if (end) void confirmEnd((marker = { code: Number(end[1]), seen: (marker?.seen ?? 0) + 1 }).seen);
+        return;
+      }
+      const chunk = `${line}\n`;
+      if (stdoutCbs.size === 0) stdoutReplay.push(chunk);
+      else for (const cb of stdoutCbs) cb(chunk);
+    });
+    await tailer.start();
 
     return {
       ...(pid !== undefined ? { pid } : {}),
@@ -302,14 +320,56 @@ ${wrapperBody}
       onExit: (cb) => exitCbs.add(cb),
       write: pipe ? pipe.write : (data) => void execTmux(["send-keys", "-t", target, "-l", data]),
       kill: async (signal) => {
-        if (signal === "SIGKILL") await killSessionIfOurs(full, paneId, pid);
-        else if (await paneIsMine()) {
+        if (signal === "SIGKILL") {
+          await killSessionIfOurs(full, paneId, pid);
+          this.kickPoll();
+        } else if (await paneIsMine()) {
           await execTmux(["send-key", "-t", target, "C-c"]).catch(() => undefined);
           await new Promise((r) => setTimeout(r, 100));
         }
       },
       exited: () => exitPromise,
     };
+  }
+
+  /** BUG-0487: die beobachteten Panes werden gemeinsam geprüft — ein tmux-Aufruf für alle, alle
+   * zwei Sekunden. Vorher fragte jeder Worker alle 200 ms selbst, und jeder Aufruf sperrt den
+   * Hub für die Dauer eines `spawn` (gemessen 1 ms bei 50 MB RSS, 210 ms bei 3 GB): mit zehn
+   * übernommenen Workern stand der Start still. */
+  private kickPoll(): void {
+    if (this.polling || this.pollTimer !== undefined) return;
+    this.pollTimer = setTimeout(() => {
+      this.pollTimer = undefined;
+      void this.poll();
+    }, 0);
+    this.pollTimer.unref();
+  }
+
+  private async poll(): Promise<void> {
+    if (this.polling || this.watched.size === 0) return;
+    this.polling = true;
+    try {
+      const states = await listPaneStates();
+      for (const [target, pane] of this.watched) {
+        const state = states === null ? undefined : states.get(target);
+        // Weg oder tot — oder die ID gehört inzwischen einer Nachfolger-Pane (BUG-0157).
+        const ended = target.startsWith("%")
+          ? !state || state.dead || (state.pid !== "" && pane.pid !== undefined && state.pid !== String(pane.pid))
+          : await isPaneDead(target);
+        if (!ended) continue;
+        this.watched.delete(target);
+        pane.onGone();
+      }
+    } finally {
+      this.polling = false;
+      if (this.watched.size > 0) {
+        this.pollTimer = setTimeout(() => {
+          this.pollTimer = undefined;
+          void this.poll();
+        }, PANE_POLL_MS);
+        this.pollTimer.unref();
+      }
+    }
   }
 
   async list(): Promise<WorkerInfo[]> {

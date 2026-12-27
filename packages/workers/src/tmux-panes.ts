@@ -1,15 +1,39 @@
 import { execTmux } from "./tmux-io.ts";
 
-export async function readPaneId(full: string): Promise<string | undefined> {
-  const res = await execTmux(["display-message", "-p", "-t", full, "#{pane_id}"]).catch(() => null);
-  const id = res && res.code === 0 ? res.stdout.trim().replace(/^%/, "") : "";
-  return id ? id : undefined;
+/** Pane-ID (ohne `%`) und PID der Pane in einem Aufruf — jeder tmux-Aufruf
+ * kostet den Hub synchron (BUG-0487), adoption und Spawn fragen deshalb nicht zweimal. */
+export async function readPaneIdentity(full: string): Promise<{ paneId: string | undefined; pid: number | undefined }> {
+  const res = await execTmux(["display-message", "-p", "-t", full, "#{pane_id}|#{pane_pid}"]).catch(() => null);
+  const raw = res && res.code === 0 ? res.stdout.trim().split("|") : [];
+  const id = (raw[0] ?? "").replace(/^%/, "");
+  const pid = Number(raw[1]);
+  return {
+    paneId: id ? id : undefined,
+    pid: Number.isFinite(pid) && pid > 0 ? pid : undefined,
+  };
 }
 
-export async function readPanePid(target: string): Promise<number | undefined> {
-  const res = await execTmux(["display-message", "-p", "-t", target, "#{pane_pid}"]).catch(() => null);
-  const pid = res && res.code === 0 ? Number(res.stdout.trim()) : NaN;
-  return Number.isFinite(pid) && pid > 0 ? pid : undefined;
+/** Alle Panes des Servers (Schlüssel die Pane-ID mit `%`) mit PID und Zustand.
+ * Null, wenn tmux selbst nicht antwortete. */
+export async function listPaneStates(): Promise<Map<string, { pid: string; dead: boolean }> | null> {
+  const res = await execTmux(["list-panes", "-a", "-F", "#{pane_id}|#{pane_pid}|#{pane_dead}"]).catch(() => null);
+  if (!res || res.code !== 0) return null;
+  const states = new Map<string, { pid: string; dead: boolean }>();
+  for (const line of res.stdout.split("\n")) {
+    const [id, pid, dead] = line.trim().split("|");
+    if (id) states.set(id, { pid: pid ?? "", dead: dead === "1" });
+  }
+  return states;
+}
+
+/** Die eigene Pane hat sich beendet: sie ist tot, weg, oder ihre ID gehört
+ * längst einer Nachfolger-Pane (tmux vergibt sie auf einem leeren Server wieder). */
+export async function isPaneEnded(target: string, paneId: string | undefined, pid: number | undefined): Promise<boolean> {
+  if (paneId === undefined) return isPaneDead(target);
+  const res = await execTmux(["display-message", "-p", "-t", target, "#{pane_pid}|#{pane_dead}"]).catch(() => null);
+  if (!res || res.code !== 0 || !res.stdout.trim()) return true; // Ziel existiert nicht (mehr)
+  const [panePid, dead] = res.stdout.trim().split("|");
+  return dead === "1" || (panePid !== "" && pid !== undefined && panePid !== String(pid));
 }
 
 export async function isPaneDead(target: string): Promise<boolean> {
