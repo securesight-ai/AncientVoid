@@ -29,10 +29,9 @@ const MORE = ["agents", "knowledge", "system", "apps", "account"] as const;
 /** Ziele, die am Handy direkt in der Leiste stehen — im Blatt nicht noch einmal. */
 const IN_DOCK: readonly Page[] = ["terminal"];
 
-export function GlobalDock({ active, onNavigate, onSessions, activeApp = null, onOpenApp }: {
+export function GlobalDock({ active, onNavigate, activeApp = null, onOpenApp }: {
   active: Page | null;
   onNavigate: (page: Page) => void;
-  onSessions: () => void;
   /** EPIC-P115: die offene App-Seite; null, wenn keine. */
   activeApp?: string | null;
   onOpenApp: (appId: string) => void;
@@ -72,7 +71,7 @@ export function GlobalDock({ active, onNavigate, onSessions, activeApp = null, o
     e.preventDefault();
     next.focus();
   };
-  if (desktop) return <Sidebar onSessions={onSessions} active={active} onNavigate={onNavigate} activeApp={activeApp} onOpenApp={onOpenApp} />;
+  if (desktop) return <Sidebar active={active} onNavigate={onNavigate} activeApp={activeApp} onOpenApp={onOpenApp} />;
   return (
     <nav class="dock" aria-label={tApp("dock.nav")} ref={dockRef} onKeyDown={onDockKey}>
       <button class={`dock-item ${active === "dashboard" ? "active" : ""}`} type="button" title={tApp("dock.start")} onClick={() => go("dashboard")}>

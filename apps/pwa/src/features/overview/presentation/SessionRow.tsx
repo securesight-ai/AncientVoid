@@ -112,6 +112,13 @@ export function SessionRow({
       aria-current={isLast ? "true" : undefined}
       tabIndex={-1}
       onKeyDown={(e) => {
+        // Erst das Menü der Karte: im Sessions-Modal schlösse dasselbe Escape sonst gleich das Blatt (EPIC-P128 T128.3).
+        if (e.key === "Escape" && (menuOpen || actionsOpen)) {
+          e.preventDefault();
+          setMenuOpen(false);
+          setActionsOpen(false);
+          return;
+        }
         if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
         const cards = [...document.querySelectorAll<HTMLElement>(".session-card")];
         const idx = cards.findIndex((c) => c === cardRef.current || c.contains(document.activeElement));

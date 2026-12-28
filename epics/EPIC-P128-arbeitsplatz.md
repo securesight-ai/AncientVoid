@@ -50,7 +50,7 @@ Vorgabe vom 27.12.2026: Die Übersicht bleibt im Kern, wie sie ist. Leiste, List
 
 Die neue Regel gilt für das Modal und für Klicks in der Seitenliste. Nur wer das Raster ausdrücklich gelöst hat, bekommt für eine neue Session weiter eine zusätzliche Kachel.
 
-Auf Desktop sofort tippen, am Touchgerät die Softwaretastatur erst nach Tipp ins Feld öffnen. Lokal nach Titel, Projekt, Branch und Agent filtern. Archiv per Schalter einschließen. Laufende Eingabekomposition respektieren. Pfeile navigieren im Raster, Escape leert erst den Filter und schließt dann, der Fokus kehrt zum Auslöser zurück. Laufende Updates verschieben die fokussierte Karte nicht. Auswahl, „Du bist dran“, „Arbeitet“, „Ruhig“ und ungelesen sind getrennte Signale nach [P123](EPIC-P123-sitzungsstand-auf-einen-blick.md). Kurze Bewegung beim Öffnen, bei reduzierter Bewegung ohne Animation.
+Auf Desktop sofort tippen, am Touchgerät die Softwaretastatur erst nach Tipp ins Feld öffnen. Lokal nach Titel, Projekt, Pull Request und Agent filtern. Den Branch kennt die Sessionliste des Hubs nicht. Archiv per Schalter einschließen. Laufende Eingabekomposition respektieren. Pfeile navigieren im Raster, Escape leert erst den Filter und schließt dann, der Fokus kehrt zum Auslöser zurück. Laufende Updates verschieben die fokussierte Karte nicht. Auswahl, „Du bist dran“, „Arbeitet“, „Ruhig“ und ungelesen sind getrennte Signale nach [P123](EPIC-P123-sitzungsstand-auf-einen-blick.md). Kurze Bewegung beim Öffnen, bei reduzierter Bewegung ohne Animation.
 
 ### Mehrere Bildschirme
 
@@ -194,7 +194,7 @@ Schon vorhanden, hier nur erhalten: direktes Löschen im Drei-Punkte-Menü der K
 
 - [ ] T128.1 Bestehende Funktionen und mobile Fokusfälle inventarisieren, ausgewählte Variante ausarbeiten (K2, K10).
 - [ ] T128.2 Menüvorgabe, Migration und Rücksetzen isoliert testen (K7).
-- [ ] T128.3 `SessionPicker` durch das Modal mit Kartenraster ersetzen, samt Tastatur, Touch, Status und Archiv (K2, K8).
+- [x] T128.3 `SessionPicker` durch das Modal mit Kartenraster ersetzen, samt Tastatur, Touch, Status und Archiv (K2, K8).
 - [ ] T128.4 Terminalfehler reproduzieren, Viewport und Kopieren getrennt beheben. An sim/P0002 und P0003 anschließen (K2, K10).
 - [ ] T128.5 Dateiänderungen und Einfügen separat absichern, große Inhalte über vorhandene Blob-Pfade führen (K5, K7).
 - [ ] T128.6 Notizen mit Vorschau, Konflikt- und Wiederaufnahmefall testen (K7, K10).
