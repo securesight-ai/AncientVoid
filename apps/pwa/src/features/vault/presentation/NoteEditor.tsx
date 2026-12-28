@@ -40,11 +40,8 @@ export function NoteEditor({ editor, online, onCopied }: { editor: ReturnType<ty
         </div>
       )}
       {!online && <div class="graph-banner">{tv("vault.offline_locked")}</div>}
-      <div class="vault-editor-actions" aria-live="polite">
-        <span class="vault-pane-switch">
-          <Segmented label={tv("vault.editor_view")} value={pane} onChange={setPane} options={[{ value: "text", label: tv("vault.pane_text") }, { value: "preview", label: tv("vault.pane_preview") }]} />
-        </span>
-        <span class="dim" data-testid="vault-save-status">{tv(status)}</span>
+      <div class="vault-pane-switch">
+        <Segmented label={tv("vault.editor_view")} value={pane} onChange={setPane} options={[{ value: "text", label: tv("vault.pane_text") }, { value: "preview", label: tv("vault.pane_preview") }]} />
       </div>
       <div class="vault-split" data-pane={pane}>
         <textarea
@@ -58,6 +55,10 @@ export function NoteEditor({ editor, online, onCopied }: { editor: ReturnType<ty
         <section class="vault-preview" data-testid="vault-preview" aria-label={tv("vault.pane_preview")} tabIndex={0}>
           <Markdown text={preview} />
         </section>
+      </div>
+      <div class="vault-editor-foot" aria-live="polite">
+        <span class="dim">{tv("vault.format_markdown")}</span>
+        <span class="vault-status" data-testid="vault-save-status">{tv(status)}</span>
       </div>
     </div>
   );

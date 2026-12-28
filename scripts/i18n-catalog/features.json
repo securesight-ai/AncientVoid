@@ -16387,12 +16387,6 @@
       "en": "http://100.64.0.10:8080/tts"
     },
     {
-      "key": "vault.back_to_list",
-      "match": "← Liste",
-      "de": "← Liste",
-      "en": "← List"
-    },
-    {
       "key": "vault.change_folder",
       "match": "Ordner wechseln",
       "de": "Ordner wechseln",
@@ -16528,9 +16522,9 @@
     },
     {
       "key": "vault.own_window",
-      "match": "⧉ Eigenes Fenster",
-      "de": "⧉ Eigenes Fenster",
-      "en": "⧉ Own window"
+      "match": "Eigenes Fenster",
+      "de": "Eigenes Fenster",
+      "en": "Own window"
     },
     {
       "key": "vault.parent_folder",
@@ -18312,6 +18306,61 @@
       "key": "settings.edge_hide_hint",
       "de": "Sidebar und eingeklappte Sessionliste erscheinen, sobald die Maus den linken Rand berührt. Nur mit Maus.",
       "en": "The sidebar and the collapsed session list appear when the mouse touches the left edge. Mouse only."
+    },
+    {
+      "key": "vault.collection",
+      "de": "Sammlung",
+      "en": "Collection"
+    },
+    {
+      "key": "vault.count_one",
+      "de": "1 Notiz",
+      "en": "1 note"
+    },
+    {
+      "key": "vault.count_many",
+      "de": "{count} Notizen",
+      "en": "{count} notes"
+    },
+    {
+      "key": "vault.count_pinned",
+      "de": "{count} angeheftet",
+      "en": "{count} pinned"
+    },
+    {
+      "key": "vault.group_pinned",
+      "de": "Angeheftet",
+      "en": "Pinned"
+    },
+    {
+      "key": "vault.group_all",
+      "de": "Alle Notizen",
+      "en": "All notes"
+    },
+    {
+      "key": "vault.group_more",
+      "de": "Weitere Notizen",
+      "en": "More notes"
+    },
+    {
+      "key": "vault.switch_note",
+      "de": "{folder} · Notizen wechseln",
+      "en": "{folder} · Switch notes"
+    },
+    {
+      "key": "vault.edited_at",
+      "de": "Zuletzt bearbeitet {time}",
+      "en": "Last edited {time}"
+    },
+    {
+      "key": "vault.nothing_open",
+      "de": "Wähle eine Notiz aus der Liste oder lege eine neue an.",
+      "en": "Pick a note from the list or create a new one."
+    },
+    {
+      "key": "vault.format_markdown",
+      "de": "Markdown",
+      "en": "Markdown"
     }
   ]
 }

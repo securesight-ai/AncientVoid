@@ -217,6 +217,16 @@ Meldung dabei, warum sie fehlt — `noch kein Abzug`, die Meldung des letzten
 scheiternden Abzugs oder `keine Antwort seit …`. Der Zustandsbericht zählt daraus
 drei Alarme: `service_failed`, `service_drift` und `raid_degraded`.
 
+**Hosts mit eigenem Hub (ADR-0173 §4):** Jeder Hub liefert seinen eigenen Abzug unter
+`GET /api/netz/abzug` — Fleet-Token dürfen genau diesen Netz-Pfad lesen. Der Home-Hub
+holt ihn beim Lesen von `/api/netz/state`, `/api/netz/dienste` und
+`/api/netz/datenorte` nach, wenn er älter als `netz.peersIntervalSec` ist (Standard
+60 s), und bewertet ihn nach seinem eigenen Soll. Die Meldung „Version zu alt“ an
+einem Peer heißt: Der Hub dort kennt den Pfad noch nicht oder lässt ihn für
+Fleet-Token nicht durch — aktualisieren; danach liest der nächste Abruf. `netz.mergePeers: false`
+schaltet das Zusammenführen ab; dann steht der Host mit „noch kein Abzug“ in der
+Liste, und `fehlendeQuellen` nennt `peers`.
+
 **Backups (ADR-0154, ADR-0173):** Den letzten Erfolg eines Backups meldet die
 Stempel-Datei auf seinem Host. Steht in `~/.config/ancientvoid/netz-stempel` je
 Zeile `<Kennung im Soll> <Pfad der Stempel-Datei>`, liest die Sonde Zeit und

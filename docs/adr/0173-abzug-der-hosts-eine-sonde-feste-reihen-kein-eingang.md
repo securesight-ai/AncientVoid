@@ -37,6 +37,7 @@ Vertrag in `@ancientvoid/contracts/netz`, additiv zu ADR-0154:
 | `service_drift` | ein Dienst des Solls läuft auf seinem Host nicht: keine Angabe der Prüfung trifft zu, und der Abzug konnte jede Quelle der Prüfung lesen | der erste Abzug, der ihn fehlte |
 | `raid_degraded` | ein RAID ohne Redundanz (`[U_]`, eine markierte Platte, RAID 1 mit einer Platte) | der erste Abzug, der es zeigte |
 
+- `GET /api/netz/abzug` liefert `NetzHostAbzug`: den eigenen Abzug dieses Hubs — Ist ohne Bewertung (Dienste, RAID ohne Redundanz, Stempel, Beginn jeder Soll-Abweichung). Es ist der einzige Netz-Pfad, den ein Fleet-Token lesen darf (`FLEET_ROUTABLE`, ADR-0017); die drei Berichte bleiben Menschen- und Agentenfläche.
 - Ein Container mit Fehlerende steht still: Er steht als `failed` in der Liste und alarmiert nicht — er stört niemanden.
 - „Kein Docker“ auf einem Host heißt, ein dort erwarteter Container fehlt. Eine andere Meldung einer Quelle heißt: nicht lesbar — aus einer stummen Quelle folgt kein Fehlen.
 - Ein Stand gilt als aktuell, bis er doppelt so alt ist wie der Takt seiner Quelle (mindestens 30 s). Aus einem nicht aktuellen Abzug kommt kein Alarm; die Berichte zeigen weiter, was er sah, neben der Meldung, die sagt, warum er nicht aktuell ist.
@@ -49,7 +50,7 @@ Die Tabellen `netz_*` in der Hub-Datenbank (Migration 50) halten je Host den let
 
 - **Eigener Host:** Der Hub führt die Sonde aus dem Repo aus.
 - **Hosts ohne Hub:** `netz.sshHosts[]` der Hub-Konfiguration, je Host ein eigener Schlüssel (`identityFile`); der Hub öffnet SSH ohne Kommando.
-- **Hosts mit eigenem Hub:** noch nicht. Der Bericht nennt `peers` als fehlende Quelle.
+- **Hosts mit eigenem Hub (T110.7):** Der Home-Hub liest bei jedem Peer `GET /api/netz/abzug` — Ist ohne Bewertung — und bewertet ihn hier, nach seinem eigenen Soll wie bei jedem anderen Host: eine Regelquelle (ADR-0154). Wie bei hostmetrics führt er beim Lesen zusammen, ohne eigenen Takt: `state`, `dienste` und `datenorte` holen vor dem Bericht nach, was älter als `netz.peersIntervalSec` ist (Standard 60 s); frische Abzüge kosten nichts, ein hängender Abruf stapelt sich nicht, und das Lesen wartet höchstens eine Frist (2,5 s, alle Peers zugleich). Scheitert der Abruf, bleibt der letzte gute Abzug mit der Meldung — `nicht erreichbar`, `Version zu alt — Hub auf diesem Host aktualisieren` (404/403: der Hub dort kennt den Pfad nicht oder lässt Fleet-Token nicht durch), `HTTP n`, `unbekanntes Antwortformat`. `netz.mergePeers: false` lässt es bei den eigenen Sammlern; der Bericht nennt dann `peers` als fehlende Quelle.
 - **Backups (T110.4):** Den letzten Erfolg meldet die Stempel-Datei auf dem Host. Die Sonde liest je Zeile der Liste `~/.config/ancientvoid/netz-stempel` (`<Kennung im Soll> <Pfad>`) Zeit und Größe der Datei — den Inhalt nur bei Dateien bis 1 KB, ein Dump ist ein Archiv. Restic-Repos liest der Hub über `netz.restic[]` der Hub-Config: je Backup ein festes Kommando ohne Shell, das `restic snapshots --json` liefert, meist `sudo -n <festes Skript>` über eine Vermittler-Regel (ADR-0139). Das Repo-Passwort bleibt außerhalb des Hub-Prozesses (EPIC-P110 §3.7). Was nicht gelesen wurde oder scheiterte, steht als fehlende Quelle `restic` im Bericht; ein leeres Repo ist gelesen und meldet keinen letzten Erfolg.
 
 ## Verworfene Wege
@@ -61,8 +62,9 @@ Die Tabellen `netz_*` in der Hub-Datenbank (Migration 50) halten je Host den let
 
 ## Konsequenzen
 
-- **Vertrag:** `@ancientvoid/contracts/netz` wächst additiv (Route, `NetzDiensteReport`, drei Alarmarten).
+- **Vertrag:** `@ancientvoid/contracts/netz` wächst additiv (Route, `NetzDiensteReport`, drei Alarmarten; `NetzHostAbzug` mit `GET /api/netz/abzug`, fleet-routbar).
 - **Roll-out ist Menschenarbeit** (T110.19, Eintrag in EPIC-P000): Auf jedem Host mit Backups liegt die Stempel-Liste `~/.config/ancientvoid/netz-stempel`. Die Sonde liegt auf jedem Host ohne Hub als `~/ancientvoid-netz.sh`, je Reihe ein Schlüssel in `authorized_keys`, zum Beispiel
   `command="NETZ_MODUS=abzug /bin/sh ~/ancientvoid-netz.sh",restrict ssh-ed25519 …` dazu `netz.sshHosts` in der Hub-Konfiguration. Bis dahin steht der Host mit der Meldung des scheiternden Abzugs in der Liste.
 - **Ohne root ehrlich:** SMART, ufw und das Journal melden „keine Berechtigung“, solange keine sudo-Regel besteht (EPIC-P110 §3.7).
 - **Tests:** `apps/hub/test/features/netz/abzug.test.ts` fährt die Sonde mit Attrappen und einmal gegen den echten Host (Linux) und hält ihre Invarianten fest: kein Eingang, kein Schreiben, keine Reihe außer den drei.
+- **Tests:** `apps/hub/test/features/netz/peer-abzug.test.ts` hält die Peers fest: erster Abruf beim Lesen, frisch wird nicht neu gelesen, hängender Abruf stapelt sich nicht, Meldung je Fehler und der letzte gute bleibt; `routes.integration.test.ts` zeigt einen Peer in Dienste-Liste und Zustandsbericht.
