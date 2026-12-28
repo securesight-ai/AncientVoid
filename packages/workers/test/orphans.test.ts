@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { mkdtempSync, mkdirSync, rmSync, existsSync } from "node:fs";
+import { mkdtempSync, mkdirSync, rmSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
@@ -78,13 +78,32 @@ describe.skipIf(!hasTmux)("discoverTmuxServers + findOrphanedWorkers (BUG-0034) 
     } finally {
       const { execFileSync } = await import("node:child_process");
       try {
-        execFileSync("tmux", ["kill-server"], { env: { ...process.env, TMUX_TMPDIR: root, TMUX: "" }, stdio: "ignore" });
+        execFileSync("tmux", ["-S", join(root, `tmux-${process.getuid!()}`, "default"), "kill-server"], { env: { ...process.env, TMUX: "" }, stdio: "ignore" });
       } catch {
         // schon weg
       }
       rmSync(parent, { recursive: true, force: true });
     }
   }, 15_000);
+});
+
+// Attrappe statt tmux: Der Fehlerfall träfe mit echtem tmux den Server des Menschen.
+describe.skipIf(process.platform === "win32")("BUG-0500: ein Wegwerf-Server wird nur über seinen Socket angesprochen", () => {
+  it("auch wenn sein Ordner inzwischen fehlt", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "ancientvoid-orph-shim-"));
+    const argv = join(dir, "argv");
+    writeFileSync(join(dir, "tmux"), `#!/bin/sh\nprintf '%s\\n' "$*" >> '${argv}'\nexit 1\n`, { mode: 0o755 });
+    const path = process.env.PATH;
+    process.env.PATH = `${dir}:${path}`;
+    try {
+      const weg = join(dir, "schon-weg");
+      expect((await listServerWorkers(weg)).sessions).toEqual([]);
+      expect(readFileSync(argv, "utf8")).toContain(`-S ${join(weg, `tmux-${process.getuid!()}`, "default")} list-sessions`);
+    } finally {
+      process.env.PATH = path;
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });
 
 describe("existsSync-Nutzung", () => {

@@ -32,8 +32,12 @@ test.describe("Hier weiterarbeiten — Führung wechseln und zurückkehren (EPIC
   /** Das Modul öffnen: Kartenmenü → „Hier weiterarbeiten…“. Online lädt es dann von selbst, offline lädt es nichts (T117.21). */
   async function anstossen(app: Page, origin: string, quelle: Locator) {
     await app.goto(`${origin}/#/`);
-    await quelle.locator(".row-menu-btn").click();
-    await quelle.getByRole("menuitem", { name: "Hier weiterarbeiten…" }).click();
+    // Wechselt die Karte gerade die Gruppe, wird sie neu eingehängt und das offene Menü ist weg — dann neu öffnen.
+    const eintrag = quelle.getByRole("menuitem", { name: "Hier weiterarbeiten…" });
+    await expect(async () => {
+      if (!(await eintrag.isVisible())) await quelle.locator(".row-menu-btn").click({ timeout: 2_000 });
+      await eintrag.click({ timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
     const modal = app.getByRole("dialog", { name: "Hier weiterarbeiten" });
     await expect(modal).toBeVisible();
     return modal;

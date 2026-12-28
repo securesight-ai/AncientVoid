@@ -7,6 +7,14 @@ import { describe, expect, it } from "vitest";
 import type { HostMetricRange, HostMetricPoint, HostMetricsHistory } from "@ancientvoid/contracts";
 import { createNetzReader } from "../../../src/features/netz/application/state.ts";
 import { hostmetricsMesswertPort, type HostMetricsQuelle } from "../../../src/features/netz/infrastructure/hostmetrics-messwert.ts";
+import type { NetzAbzugPort } from "../../../src/features/netz/application/ports.ts";
+
+/** Kein Abzug je Host: ohne Einfluss auf die Messwert-Regeln (Ruhe). */
+const KEIN_ABZUG: NetzAbzugPort = {
+  hosts: () => [],
+  host: () => ({ gesammeltUm: null, fehler: "noch kein Abzug", dienste: [], sockets: [], raid: [], stempel: [], meldungen: [] }),
+  sollFehltSeit: () => null,
+};
 
 const JETZT = Date.parse("2026-12-16T12:00:00.000Z");
 const TAG = 86_400_000;
@@ -42,7 +50,9 @@ const bericht = (q: ReturnType<typeof quelle>) =>
   createNetzReader({
     messwert: hostmetricsMesswertPort(q.port),
     stempel: null,
-    soll: { stand: "2026-12-16", hosts: [{ id: "h", label: "h" }], backups: [] },
+    soll: { stand: "2026-12-16", hosts: [{ id: "h", label: "h" }], backups: [], dienste: [] },
+    abzug: KEIN_ABZUG,
+    sammelt: true,
     now: () => new Date(JETZT),
   }).report();
 
@@ -72,7 +82,7 @@ describe("hostmetrics-Adapter des Netz-Zustands (EPIC-P110)", () => {
     const q = quelle([platte("/", 92)], { "7d": { "fs:/:used_percent": [[7, 92]] }, "90d": { "fs:/:used_percent": [[8, 50]] } });
     const port = hostmetricsMesswertPort(q.port);
     let ms = JETZT;
-    const reader = createNetzReader({ messwert: port, stempel: null, soll: { stand: "2026-12-16", hosts: [{ id: "h", label: "h" }], backups: [] }, now: () => new Date(ms) });
+    const reader = createNetzReader({ messwert: port, stempel: null, soll: { stand: "2026-12-16", hosts: [{ id: "h", label: "h" }], backups: [], dienste: [] }, abzug: KEIN_ABZUG, sammelt: true, now: () => new Date(ms) });
     expect(reader.report().hosts[0]?.alarms[0]?.since).toBe(iso(JETZT - 7 * TAG));
     expect(reader.report()).toBe(reader.report());
     expect(q.abfragen).toEqual(["7d", "90d"]);
