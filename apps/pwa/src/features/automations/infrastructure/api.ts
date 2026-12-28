@@ -37,6 +37,7 @@ function clientFor(api: Http["api"], hostId: string | null): AutomationsClient {
       api<AutomationHistoryEntry>(P(`/api/automations/${encodeURIComponent(id)}/run-now`), { method: "POST", body: JSON.stringify({ generation }) }),
     automationSetEnabled: (id, enabled, generation) =>
       api<AutomationDefinition>(P(`/api/automations/${encodeURIComponent(id)}/enable`), { method: "POST", body: JSON.stringify({ enabled, generation }) }),
+    automationDelete: (id) => api<{ deleted: string }>(P(`/api/automations/${encodeURIComponent(id)}`), { method: "DELETE" }),
     automationTemplate: (id) => api<SwarmStart>(P(`/api/automations/${encodeURIComponent(id)}/template`)),
     automationUpdate: (id, definition, promptText) =>
       api<AutomationDefinition>(P(`/api/automations/${encodeURIComponent(id)}`), { method: "PATCH", body: JSON.stringify({ definition, ...(promptText === undefined ? {} : { promptText }) }) }),

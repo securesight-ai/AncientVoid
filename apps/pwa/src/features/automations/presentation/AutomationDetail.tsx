@@ -9,13 +9,15 @@ import { useAutomationsFrame } from "../application/frame-context.ts";
 import { useAutomationDetail } from "../application/use-automation-detail.ts";
 import { tAutomations } from "../i18n.ts";
 
-export function AutomationDetail({ info, offline, cacheKey, host, busy, onRepeat }: { info: AutomationInfo; offline: boolean; cacheKey: string; host: string | null; busy: boolean; onRepeat: () => void }) {
+export function AutomationDetail({ info, offline, cacheKey, host, busy, onRepeat, onDelete }: { info: AutomationInfo; offline: boolean; cacheKey: string; host: string | null; busy: boolean; onRepeat: () => void; onDelete: () => void }) {
   const automationsFrame = useAutomationsFrame();
   const { history, cachedAt, error, template, templateError, resolveError, clearResolveError, resolve } = useAutomationDetail(info, offline, cacheKey);
   const definition = info.definition;
   const [resolving, setResolving] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [repeating, setRepeating] = useState<string | null>(null);
+  /** Die ID, für die gerade gefragt wird — ein Wechsel der Auswahl bestätigt nichts Fremdes. */
+  const [deleting, setDeleting] = useState<string | null>(null);
   const when = (utc: string) => <time dateTime={utc} title={utc}>{occurrenceText(utc, definition.schedule.timezone)}</time>;
   const target = definition.target;
   return <div class="swarm-detail" data-testid="automation-detail">
@@ -62,5 +64,12 @@ export function AutomationDetail({ info, offline, cacheKey, host, busy, onRepeat
         </form>
         : <Button disabled={offline} onClick={() => { setResolving(entry.claimKey); setNote(""); clearResolveError(); }}>{tAutomations("automations.abandon_ab")}</Button>)}
     </li>)}</ul>}
+    {deleting === definition.id
+      ? <div class="automation-repeat" role="group" aria-label={tAutomations("automations.delete")}>
+        <p>{tAutomations("automations.delete_confirm", { label: definition.label })}</p>
+        <Button variant="danger" disabled={offline || busy} onClick={() => { setDeleting(null); onDelete(); }}>{tAutomations("automations.delete_now")}</Button>
+        <Button onClick={() => setDeleting(null)}>{t("common.cancel")}</Button>
+      </div>
+      : <Button size="sm" disabled={offline || busy} onClick={() => setDeleting(definition.id)}>{tAutomations("automations.delete_ellipsis")}</Button>}
   </div>;
 }

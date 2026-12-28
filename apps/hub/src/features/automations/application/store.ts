@@ -15,6 +15,7 @@ type DefinitionInput = Parameters<typeof AutomationDefinitionSchema.parse>[0];
 
 export type JournalEvent =
   | { seq: number; type: "definition"; at: string; definition: AutomationDefinition }
+  | { seq: number; type: "delete"; at: string; automationId: string }
   | { seq: number; type: "cursor"; at: string; automationId: string; generation: number; throughUtc: string }
   | { seq: number; type: "claim"; at: string; claimKey: string; automationId: string; generation: number; occurrenceUtc: string; kind?: ClaimState["kind"]; operationId?: string }
   | {
@@ -107,7 +108,7 @@ export class AutomationStore {
           throw new Error(`Automations-Journal beschädigt, Zeile ${i + 1}`);
         }
         validBytes += io.byteLength(line + "\n");
-        if (typeof event.seq !== "number" || !["definition", "claim", "claim_update", "cursor"].includes(event.type)) throw new Error("Unbekanntes Automations-Journalformat");
+        if (typeof event.seq !== "number" || !["definition", "claim", "claim_update", "cursor", "delete"].includes(event.type)) throw new Error("Unbekanntes Automations-Journalformat");
         if (event.seq <= snapshot.appliedSeq) continue;
         this.apply(event);
         this.seq = Math.max(this.seq, event.seq);
@@ -119,6 +120,10 @@ export class AutomationStore {
     if (event.type === "definition") {
       this.definitions.set(event.definition.id, event.definition);
       this.revisions.set(event.definition.id, event.seq);
+      return;
+    }
+    if (event.type === "delete") {
+      this.forget(event.automationId);
       return;
     }
     if (event.type === "cursor") {
@@ -153,6 +158,15 @@ export class AutomationStore {
     claim.at = event.at;
   }
 
+  /** Definition, Verlauf und Kalendercursor — nichts davon darf unter derselben ID wiederkehren. */
+  private forget(id: string): void {
+    this.definitions.delete(id);
+    this.revisions.delete(id);
+    for (const key of this.byAutomation.get(id)?.keys() ?? []) this.claims.delete(key);
+    this.byAutomation.delete(id);
+    for (const key of this.cursors.keys()) if (key.startsWith(`${id}:`)) this.cursors.delete(key);
+  }
+
   private index(claim: ClaimState): void {
     this.claims.set(claim.claimKey, claim);
     let own = this.byAutomation.get(claim.automationId);
@@ -185,11 +199,19 @@ export class AutomationStore {
     return stored;
   }
 
+  /** Sofort im Snapshot: das Journal ist danach leer, auch ein älterer Stand liest es noch. */
+  deleteDefinition(id: string, nowIso: string): boolean {
+    if (!this.definitions.has(id)) return false;
+    this.append({ type: "delete", at: nowIso, automationId: id });
+    this.saveSnapshot();
+    return true;
+  }
+
   /** `dedupe`: Ereignis-Claims hängen am Ereignis statt am Zeitpunkt — dasselbe Ereignis claimt nie zweimal. */
   claim(automationId: string, generation: number, occurrenceUtc: string, nowIso: string, metadata: { kind?: ClaimState["kind"]; operationId?: string; dedupe?: string } = {}): ClaimState | null {
     const { dedupe, ...recorded } = metadata;
     const key = automationClaimKey(automationId, generation, dedupe ?? occurrenceUtc) + (recorded.operationId ? `:${recorded.operationId}` : "");
-    if (this.claims.has(key)) return null;
+    if (this.claims.has(key) || !this.definitions.has(automationId)) return null;
     this.append({ type: "claim", at: nowIso, claimKey: key, automationId, generation, occurrenceUtc, ...recorded });
     return this.claims.get(key) ?? null;
   }
@@ -228,6 +250,7 @@ export class AutomationStore {
 
   advanceCursor(id: string, generation: number, throughUtc: string, at: string): void {
     const previous = this.cursorFor(id, generation);
+    if (!this.definitions.has(id)) return;
     if (previous && previous >= throughUtc) return;
     this.append({ type: "cursor", automationId: id, generation, throughUtc, at });
   }

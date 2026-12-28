@@ -24,7 +24,7 @@ export function AutomationsPane() {
 }
 
 function AutomationsHostPane({ host }: { host: string | null }) {
-  const { automations, adapters, projects, swarms, readError, error, busy, offline, at, cacheKey, perform, refreshAfterSave } = useAutomationsWorkspace();
+  const { automations, adapters, projects, swarms, readError, error, busy, offline, at, cacheKey, perform, remove, refreshAfterSave } = useAutomationsWorkspace();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showNew, setShowNew] = useState(false);
   /** Das Beispiel füllt nur das Formular; angelegt wird erst beim Speichern, und dann pausiert. */
@@ -49,7 +49,7 @@ function AutomationsHostPane({ host }: { host: string | null }) {
     </div>
     {(showNew || editing) && <AutomationForm key={editing?.definition.id ?? "new"} adapters={adapters.map(a => a.id)} projects={projects.map(p => p.path)} swarms={swarms} editing={editing} example={example} disabled={offline}
         onSaved={() => { setShowNew(false); setEditing(null); refreshAfterSave(); }} onCancel={() => { setShowNew(false); setEditing(null); }} />}
-    {selected && !editing && !showNew && <AutomationDetail info={selected} offline={offline} cacheKey={cacheKey} host={host} busy={busy} onRepeat={() => void perform(selected, "run")} />}
+    {selected && !editing && !showNew && <AutomationDetail info={selected} offline={offline} cacheKey={cacheKey} host={host} busy={busy} onRepeat={() => void perform(selected, "run")} onDelete={() => void remove(selected)} />}
   </div>;
 }
 

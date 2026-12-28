@@ -4,6 +4,7 @@
 # (Fastify legt es zu jedem GET an), PWA-Statik und Spieler-Routen ebenfalls. Fehlt hier eine Route, ging beim
 # Umzug Verdrahtung verloren. Geändert wird die Datei nie, um einen Test grün zu bekommen.
 #
+DELETE /api/automations/:id
 DELETE /api/connections/endpoints/:id
 DELETE /api/connections/voidwarden/:id
 DELETE /api/fleet/pairing

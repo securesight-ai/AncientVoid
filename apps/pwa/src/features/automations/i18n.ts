@@ -26,6 +26,11 @@ const de = {
   "automations.cron_session_trigger": "Cron-Job · Session-Trigger",
   "automations.daily": "täglich",
   "automations.deadline_open": "(Frist",
+  "automations.delete": "Automation löschen",
+  "automations.delete_confirm":
+    "„{label}“ mit Plan und Verlauf löschen? Schon gestartete Sessions laufen weiter.",
+  "automations.delete_ellipsis": "Löschen …",
+  "automations.delete_now": "Endgültig löschen",
   "automations.direct_checkout": "direct-Checkout (P38-Lease)",
   "automations.dummy": "dummy",
   "automations.edit": "Bearbeiten",
@@ -135,6 +140,11 @@ const en: Record<keyof typeof de, string> = {
   "automations.cron_session_trigger": "Cron job · session trigger",
   "automations.daily": "daily",
   "automations.deadline_open": "(deadline ",
+  "automations.delete": "Delete automation",
+  "automations.delete_confirm":
+    "Delete “{label}” with its schedule and history? Sessions already started keep running.",
+  "automations.delete_ellipsis": "Delete …",
+  "automations.delete_now": "Delete permanently",
   "automations.direct_checkout": "direct checkout (P38 lease)",
   "automations.dummy": "dummy",
   "automations.edit": "Edit",

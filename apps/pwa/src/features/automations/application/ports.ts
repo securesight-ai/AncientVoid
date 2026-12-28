@@ -32,6 +32,7 @@ export interface AutomationsClient {
   automationPreview(schedule: AutomationSchedule): Promise<AutomationPreview>;
   automationActions(project: string): Promise<{ actions: ActionDefinition[] }>;
   automationCreate(definition: AutomationDefinition, promptText?: string): Promise<unknown>;
+  automationDelete(id: string): Promise<unknown>;
   automationUpdate(id: string, definition: AutomationDefinition, promptText?: string): Promise<unknown>;
   automationHistory(id: string): Promise<AutomationHistoryEntry[]>;
   automationResolve(id: string, claimKey: string, note: string): Promise<unknown>;

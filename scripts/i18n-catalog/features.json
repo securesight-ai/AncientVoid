@@ -1777,6 +1777,26 @@
       "en": "(deadline "
     },
     {
+      "key": "automations.delete",
+      "de": "Automation löschen",
+      "en": "Delete automation"
+    },
+    {
+      "key": "automations.delete_confirm",
+      "de": "„{label}“ mit Plan und Verlauf löschen? Schon gestartete Sessions laufen weiter.",
+      "en": "Delete “{label}” with its schedule and history? Sessions already started keep running."
+    },
+    {
+      "key": "automations.delete_ellipsis",
+      "de": "Löschen …",
+      "en": "Delete …"
+    },
+    {
+      "key": "automations.delete_now",
+      "de": "Endgültig löschen",
+      "en": "Delete permanently"
+    },
+    {
       "key": "automations.direct_checkout",
       "match": "direct-Checkout (P38-Lease)",
       "de": "direct-Checkout (P38-Lease)",
