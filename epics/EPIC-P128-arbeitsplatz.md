@@ -36,6 +36,8 @@ Stand 28.12.2026: Bestandsaufnahme ist das [Funktionsinventar](../docs/funktions
 
 Vorgabe vom 27.12.2026: Die Übersicht bleibt im Kern, wie sie ist. Leiste, Liste und seltene Aktionen lassen sich einklappen und erscheinen beim Überfahren oder per Tastatur, auf Touch bleiben sie erreichbar.
 
+Stand 28.12.2026 (T128.23): Kopf der Übersicht (Ansichten, Archiv, Gefunden, Filter) und Kachelleiste sind ab Werk eingeklappt. Überfahren oder Tastaturfokus klappt sie schwebend auf, nichts verschiebt sich. Der Schalter hält sie offen, je Gerät gemerkt; am Handy ist er der Weg. Wer die Kachelleiste früher selbst ausgeklappt hat, behält sie offen.
+
 **Sessions ist ein Modal, keine Seite.** Es öffnet über ein eigenes Icon in der Seitenleiste oder per Kürzel und zeigt alle Karten in einem Raster. Der Knopf besteht schon, öffnet heute aber eine Textliste (`SessionPicker`). Diese wird ersetzt. Das Raster nutzt die Karte aus der Seitenliste (`SessionRow`) unverändert. Kein zweiter Einstieg in Kopfzeile oder Dock. Am Handy zeigt die Startseite bereits alle Karten.
 
 **Ziel ist das zuletzt gewählte Layout-Fenster** (`ws.focus`). Das Modal nennt es im Kopf und ändert den Fokus beim Öffnen nicht.
@@ -231,6 +233,7 @@ Schon vorhanden, hier nur erhalten: direktes Löschen im Drei-Punkte-Menü der K
 - [x] T128.20 Baustein für den Würfel, alle Logo-Stellen umstellen, Kopfzeile auf 40 px, helles Thema prüfen (K10).
 - [x] T128.21 Text im Editor prüfen und mit den Regeln des Projekts formatieren, Projektwerkzeuge erst nach Freigabe (K7).
 - [x] T128.22 Formatter je Sprache mit Einstellung, fehlende Programme samt Befehl nennen (K7). Nach T128.21.
+- [x] T128.23 Kopf der Übersicht und Kachelleiste ab Werk einklappen, Aufklappen beim Überfahren, Schalter für Handy und PC (K7).
 
 ## 5. Acceptance Criteria
 
@@ -253,6 +256,7 @@ Schon vorhanden, hier nur erhalten: direktes Löschen im Drei-Punkte-Menü der K
 - **AC-P128-17:** Wenn ein Logo erscheint, dann ist es der Runenwürfel aus der gemeinsamen Quelle, in der Kopfzeile bei 360 bis 1440 px mindestens 40 px groß und in beiden Themen erkennbar (← PM128-15). Beweis durch Test auf den gemeinsamen Baustein und Bildvergleich je Thema.
 - **AC-P128-18:** Wenn eine Datei im Editor gespeichert wird, dann hält kaputtes JSON oder Python das Speichern an, eine vorher saubere Datei bleibt sauber, eine unsaubere ändert sich nur dort, wo getippt wurde, und kein Programm des Projekts läuft vor dessen Freigabe (← PM128-4). Beweis durch Unit-Tests, Vergleich über alle JSON-Dateien des Repos und E2E.
 - **AC-P128-19:** Wenn für eine Sprache ein Formatter gewählt oder abgeschaltet wird, dann gilt das sofort im Editor und nach Neuladen. „Automatisch“ nimmt zuerst den des Projekts, und ein fehlendes Programm wird mit Installationsbefehl genannt (← PM128-4). Beweis durch Unit-Tests, E2E und Probe jeder Sprache mit dem echten Programm.
+- **AC-P128-20:** Wenn ein frisches Profil die Übersicht öffnet, dann zeigt ihr Kopf ein Bedienelement und die Kachelleiste zwei. Überfahren oder Fokus zeigt den Rest, ohne Karten oder Kacheln zu verschieben, und der Schalter wirkt auch nach Neuladen, am Handy per Tipp (← PM128-1). Beweis durch E2E mobil und Desktop.
 
 ## 6. Premortem
 
@@ -303,8 +307,9 @@ Je Paket gezielte Tests, Lint, Typecheck und passende E2E-Fälle. Abnahme bei 36
 | AC-P128-17 | 🟢 | `brand-logo.test.ts`, `branding.spec.ts` | Aussehen am Gerät in T000.82 |
 | AC-P128-18 | 🟢 | `format.test.ts`, `use-file-editor.test.ts`, `file-viewers.spec.ts` | Nachtrag, dazu Probe mit echtem ruff, black, prettier und biome |
 | AC-P128-19 | 🟢 | `format.test.ts`, `diagnostics.routes.test.ts`, `formatter-settings.spec.ts` | Alle 11 Programme echt geprüft, JSON ist eingebaut |
+| AC-P128-20 | 🟢 | `uebersicht-einklappen.spec.ts`, `prefs.test.ts` | Nachtrag. Kachelleiste 2 statt 15, Kopf 1 statt 6 Bedienelemente |
 
-15 erfüllt, 4 teilweise, 0 offen.
+16 erfüllt, 4 teilweise, 0 offen.
 
 ### Premortem
 
@@ -315,6 +320,7 @@ Eingetreten ist PM128-14, Last mit vielen Fenstern: K2 hält mit einem Verlauf j
 1. Erst messen, dann bauen half bei Provider-Seite und Kürzeln: `sim/P0016`, `sim/P0020` und `sim/P0021` belegen das Fehlbild vor der Änderung.
 2. Betroffene Specs reichen nicht immer. Der volle Lauf vor #1897 fand zwei rote Tests, einer stammte aus #1894 (`media-hub.spec.ts`, neuer Knopf in knapper Breite). Pull Requests nach main fahren kein E2E.
 3. Die neue Provider-Karte zeigte zuerst nur ein Kontingentfenster und keine Adapterversion. Das fiel erst durch zwei ältere Tests auf (`harness.spec.ts`, `navigation.spec.ts`), beides ist wieder da.
+4. Die Vorgabe vom 27.12.2026, seltene Aktionen einzuklappen, stand nur im Text und hatte weder Aufgabe noch AC. Deshalb fiel erst bei der Nutzung auf, dass sie fehlte (`sim/P0024`).
 
 ### Action Items
 
