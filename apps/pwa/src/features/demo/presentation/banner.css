@@ -45,6 +45,9 @@
   }
 }
 
+/* Unter dem Streifen darf kein Knopf enden: Werkzeugseiten scrollen bis über ihn hinaus. */
+body .tool-pane { padding-bottom: 96px; }
+
 .assessment:has(> .av-demo-rule-details) > .dim {
   display: none;
 }

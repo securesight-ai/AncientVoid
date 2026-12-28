@@ -18292,6 +18292,16 @@
       "key": "settings.formatter_refresh",
       "de": "Neu prüfen",
       "en": "Check again"
+    },
+    {
+      "key": "overview.head_show",
+      "de": "Ansichten und Filter ausklappen",
+      "en": "Expand views and filters"
+    },
+    {
+      "key": "overview.head_hide",
+      "de": "Ansichten und Filter einklappen",
+      "en": "Collapse views and filters"
     }
   ]
 }

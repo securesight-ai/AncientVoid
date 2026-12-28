@@ -64,8 +64,10 @@ test.describe("Übersicht scrollt im Fenster-Layout", () => {
     // sichtbar waren — scrollbarer Leerraum unter der letzten Karte.
     // EPIC-P123 T123.5: die Etikettzeile macht jede Karte 21 px höher — vier
     // Karten brauchen deshalb 86 px mehr Fenster, der Rand bleibt gleich knapp.
+    // EPIC-P128 T128.23: gemessen wird der Werkszustand, der Kopf der Übersicht ist eingeklappt.
     await app.setViewportSize({ width: 412, height: 796 });
     await app.goto(`${hub.origin}/#/`);
+    await app.evaluate(() => { localStorage.setItem("ancientvoid.e2e.fold", "product"); localStorage.removeItem("ancientvoid.overview.headOpen"); });
     await app.reload();
     await expect(app.locator(".dashboard .session-card").first()).toBeVisible();
     const m = await app.evaluate(() => {
