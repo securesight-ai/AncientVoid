@@ -1,4 +1,4 @@
-import type { NetzAlarmKind, NetzDienstArt, NetzDienstStatus, NetzKlasse, NetzLevel } from "@ancientvoid/contracts";
+import type { NetzAlarmKind, NetzDienstArt, NetzDienstStatus, NetzKlasse, NetzLevel, NetzTraumBefund, NetzTraumReihe } from "@ancientvoid/contracts";
 import { sttLocale } from "../../../shared/i18n/index.ts";
 import { alterMs } from "../domain/netz-model.ts";
 import { tNetz, type NetzI18nKey } from "../i18n.ts";
@@ -16,6 +16,33 @@ const AMPEL: Record<NetzLevel, NetzI18nKey> = { ok: "netz.ampel_ok", warn: "netz
 const STATUS: Record<NetzDienstStatus, NetzI18nKey> = { running: "netz.status_running", failed: "netz.status_failed", stopped: "netz.status_stopped", unknown: "netz.status_unknown" };
 const ART: Record<NetzDienstArt, NetzI18nKey> = { unit: "netz.art_unit", "user-unit": "netz.art_user_unit", container: "netz.art_container" };
 const KLASSE: Record<NetzKlasse, NetzI18nKey> = { heiss: "netz.klasse_heiss", warm: "netz.klasse_warm", kalt: "netz.klasse_kalt" };
+const REIHE: Record<NetzTraumReihe, NetzI18nKey> = {
+  disk: "netz.reihe_disk",
+  tote_dateien: "netz.reihe_tote_dateien",
+  dienste: "netz.tab_dienste",
+  logs: "netz.reihe_logs",
+  backups: "netz.tab_backups",
+  ssd: "netz.reihe_ssd",
+  drift: "netz.reihe_drift",
+  fehlkonfig: "netz.reihe_fehlkonfig",
+};
+const STUFE_TEXT: Record<NetzTraumBefund["stufe"], NetzI18nKey> = { info: "netz.stufe_info", warn: "netz.ampel_warn", crit: "netz.ampel_crit" };
+const VORHABEN: Record<string, NetzI18nKey> = {
+  "datei-neu-schreiben": "netz.fix_neu_schreiben",
+  "unit-neustart": "netz.fix_neustart",
+  "datei-loeschen": "netz.fix_loeschen",
+  "journal-kuerzen": "netz.fix_journal",
+  "tmp-aufraeumen": "netz.fix_tmp",
+};
+const ZUSTAND: Record<string, NetzI18nKey> = {
+  offen: "netz.lauf_offen",
+  pending: "netz.lauf_offen",
+  laeuft: "netz.lauf_laeuft",
+  erledigt: "netz.lauf_erledigt",
+  gescheitert: "netz.status_failed",
+  rejected: "netz.lauf_abgelehnt",
+  timed_out: "netz.lauf_verfallen",
+};
 const QUELLE: Record<string, NetzI18nKey> = {
   messwerte: "netz.quelle_messwerte",
   peers: "netz.quelle_peers",
@@ -29,6 +56,12 @@ export const ampelText = (level: NetzLevel): string => tNetz(AMPEL[level]);
 export const statusText = (status: NetzDienstStatus): string => tNetz(STATUS[status]);
 export const artText = (art: NetzDienstArt): string => tNetz(ART[art]);
 export const klasseText = (klasse: NetzKlasse): string => tNetz(KLASSE[klasse]);
+
+export const reiheText = (reihe: NetzTraumReihe): string => tNetz(REIHE[reihe]);
+export const stufeText = (stufe: NetzTraumBefund["stufe"]): string => tNetz(STUFE_TEXT[stufe]);
+/** Vorhaben und Zustand kommen als Text aus dem Protokoll: Unbekanntes steht mit seinem Namen da. */
+export const vorhabenText = (art: string): string => (art in VORHABEN ? tNetz(VORHABEN[art]!) : art);
+export const zustandText = (zustand: string): string => (zustand in ZUSTAND ? tNetz(ZUSTAND[zustand]!) : zustand);
 
 /** Die fehlenden Quellen in Lesetext; eine Quelle, die diese Oberfläche nicht kennt, steht mit ihrem Namen da (fail loud). */
 export const quellenText = (quellen: readonly string[]): string => quellen.map((q) => (q in QUELLE ? tNetz(QUELLE[q]!) : q)).join(", ");

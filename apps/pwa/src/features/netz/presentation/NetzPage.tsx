@@ -11,6 +11,7 @@ import { DiensteTab } from "./DiensteTab.tsx";
 import { HardwareTab } from "./HardwareTab.tsx";
 import { NetzTabBar } from "./NetzTabBar.tsx";
 import { quellenText } from "./netz-texte.ts";
+import { TraeumeTab } from "./TraeumeTab.tsx";
 import { UebersichtTab } from "./UebersichtTab.tsx";
 
 function tabAusHash(base: string): NetzTab | null {
@@ -19,7 +20,7 @@ function tabAusHash(base: string): NetzTab | null {
 }
 
 /**
- * EPIC-P110 T110.8 (ADR-0154, ADR-0147): das Netz-Cockpit — Ampel je Host und vier Reiter. Der Filter „Host“
+ * EPIC-P110 T110.8 (ADR-0154, ADR-0147): das Netz-Cockpit — Ampel je Host und fünf Reiter. Der Filter „Host“
  * bleibt über die Reiter stehen (P66, gerätelokal). Was der Bericht nicht lesen konnte, steht oben als
  * Hinweis: unvollständig ist nicht beruhigend.
  */
@@ -33,7 +34,7 @@ export function NetzPage() {
   }, [hashes.netz]);
 
   const [gespeichert, setzeFilter] = useNetzFilter();
-  const { zustand, dienste, datenorte, klasse, setKlasse } = useNetzSeite(tab);
+  const { zustand, dienste, datenorte, traum, traeume, klasse, setKlasse } = useNetzSeite(tab);
 
   // Ein gespeicherter Host, den der Bericht nicht (mehr) kennt, wirkt wie „alle“ — sonst stünde eine leere Seite da.
   const filter: NetzFilter = gespeichert.host !== null && zustand.wert?.hosts.some((h) => h.id === gespeichert.host) ? gespeichert : { host: null };
@@ -67,6 +68,7 @@ export function NetzPage() {
       {zustand.wert && tab === "datenorte" && (
         <DatenorteTab klasse={klasse} setKlasse={setKlasse} report={datenorte.wert} fehler={datenorte.fehler} filter={filter} jetztMs={jetztMs} vaultDatei={hashes.vaultDatei} />
       )}
+      {zustand.wert && tab === "traeume" && <TraeumeTab pruefung={traum} protokoll={traeume.wert} filter={filter} />}
     </section>
   );
 }
