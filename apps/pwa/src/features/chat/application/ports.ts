@@ -203,7 +203,7 @@ export interface ChatAttachmentRef {
 
 export type ChatUploadOutcome =
   | { ok: true; ref: ChatAttachmentRef }
-  | { ok: false; reason: "empty" | "too_big" | "failed" };
+  | { ok: false; reason: "empty_file" | "too_big" | "failed" };
 
 export interface ChatAttachmentPort {
   upload(file: File): Promise<ChatUploadOutcome>;

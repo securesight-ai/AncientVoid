@@ -11,13 +11,13 @@ export interface ChatAttachmentPick {
   bytes: number;
 }
 
-export type ChatAttachmentReject = "empty" | "too_big";
+export type ChatAttachmentReject = "empty_file" | "too_big";
 
 /** Eine Obergrenze, damit niemand versehentlich ein ganzes Laufwerk hochlädt. */
 export const MAX_ATTACHMENT_BYTES = 20 * 1024 * 1024;
 
 export function rejectPick(pick: ChatAttachmentPick): ChatAttachmentReject | null {
-  if (pick.bytes <= 0) return "empty";
+  if (pick.bytes <= 0) return "empty_file";
   if (pick.bytes > MAX_ATTACHMENT_BYTES) return "too_big";
   return null;
 }

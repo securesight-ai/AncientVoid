@@ -5,11 +5,11 @@
 .vault-eyebrow { margin: 0; color: var(--accent); font-family: var(--font-code); font-size: var(--text-xs); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
 /* EPIC-P128 T128.25: Kopf der Sammlung (Entwurf B). */
 .vault-collection { position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); overflow: hidden; padding: var(--space-4) var(--space-5); border: 1px solid var(--border); border-radius: var(--radius); background: linear-gradient(100deg, color-mix(in srgb, var(--accent) 22%, var(--bg-elev)), var(--bg-elev) 75%); }
-.vault-collection-text { position: relative; z-index: 1; min-width: 0; }
+.vault-collection-text { position: relative; z-index: var(--z-base); min-width: 0; }
 .vault-collection-text p { margin: 0; font-size: var(--text-sm); }
-.vault-title { margin: 2px 0; font-size: calc(24px * var(--font-scale)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vault-title { margin: 2px 0; font-size: calc(var(--text-xl) * 1.2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vault-wave { position: absolute; inset: 0 0 0 auto; width: 65%; height: 100%; color: var(--accent); opacity: 0.6; pointer-events: none; }
-.vault-new-toggle { position: relative; z-index: 1; flex: none; }
+.vault-new-toggle { position: relative; z-index: var(--z-base); flex: none; }
 .vault-new-toggle[aria-expanded="true"] { background: var(--accent); color: var(--accent-ink); }
 .vault-new { display: flex; gap: 6px; }
 .vault-new input { flex: 1; min-width: 0; }
@@ -38,7 +38,8 @@
 .vault-file-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .vault-file { position: relative; }
 .vault-sheet-title { flex: none; min-width: 0; }
-.vault-sheet-title h3 { margin: var(--space-1) 0; font-family: Georgia, "Times New Roman", serif; font-size: calc(30px * var(--font-scale)); font-weight: 400; line-height: 1.2; overflow-wrap: anywhere; }
+.vault-file-name { overflow-wrap: anywhere; }
+.vault-sheet-title h3 { margin: var(--space-1) 0; font-family: Georgia, "Times New Roman", serif; font-size: calc(var(--text-xl) * 1.5); font-weight: 400; line-height: 1.2; overflow-wrap: anywhere; }
 .vault-sheet-title p { margin: 0; font-size: var(--text-sm); overflow-wrap: anywhere; }
 /* Lesezeichen am Blatt: diese Notiz ist angeheftet. */
 .vault-file.pinned::after { content: ""; position: absolute; top: 0; right: var(--space-4); width: 22px; height: 36px; background: var(--accent); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 74%, 0 100%); }

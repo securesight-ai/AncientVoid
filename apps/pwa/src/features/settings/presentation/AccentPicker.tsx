@@ -178,16 +178,16 @@ function AccentDialog({ theme, original, onClose }: { theme: Theme; original: Ap
           ))}
         </div>
         <div class="cp-swatches" role="group" aria-label={tSettings("settings.presets")}>
-          <button type="button" class="cp-preset" aria-label={`Vorgabe ${defaultHex}`} title={`Standard ${defaultHex}`} style={{ background: defaultHex }} onClick={() => pickHex(defaultHex)} />
+          <Preset hex={defaultHex} label={`Vorgabe ${defaultHex}`} title={`Standard ${defaultHex}`} onPick={pickHex} />
           {PRESETS[theme].map((p) => (
-            <button key={p} type="button" class="cp-preset" aria-label={`Vorgabe ${p}`} title={p} style={{ background: p }} onClick={() => pickHex(p)} />
+            <Preset key={p} hex={p} label={`Vorgabe ${p}`} title={p} onPick={pickHex} />
           ))}
         </div>
         {recent.length > 0 && (
           <div class="cp-swatches" role="group" aria-label={tSettings("settings.recently_used")}>
             <span class="dim cp-recent-label">{tSettings("settings.last ")}</span>
             {recent.map((p) => (
-              <button key={p} type="button" class="cp-preset" aria-label={`Zuletzt ${p}`} title={p} style={{ background: p }} onClick={() => pickHex(p)} />
+              <Preset key={p} hex={p} label={`Zuletzt ${p}`} title={p} onPick={pickHex} />
             ))}
           </div>
         )}
@@ -213,6 +213,10 @@ function AccentDialog({ theme, original, onClose }: { theme: Theme; original: Ap
       </div>
     </dialog>
   );
+}
+
+function Preset({ hex, label, title, onPick }: { hex: string; label: string; title: string; onPick: (hex: string) => void }) {
+  return <button type="button" class="cp-preset" aria-label={label} title={title} style={{ background: hex }} onClick={() => onPick(hex)} />;
 }
 
 /** Fläche: waagerecht Sättigung, senkrecht Helligkeit. Maus, Touch (Pointer Events) und Pfeiltasten. */

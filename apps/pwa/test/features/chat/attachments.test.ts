@@ -13,7 +13,7 @@ const pick = (name: string, mimeType: string, bytes: number): File => ({ name, t
 
 describe("chat: Anhänge (domain)", () => {
   it("leere und zu große Dateien werden ehrlich abgewiesen", () => {
-    expect(rejectPick({ name: "bild.png", mimeType: "image/png", bytes: 0 })).toBe("empty");
+    expect(rejectPick({ name: "bild.png", mimeType: "image/png", bytes: 0 })).toBe("empty_file");
     expect(rejectPick({ name: "bild.png", mimeType: "image/png", bytes: MAX_ATTACHMENT_BYTES })).toBeNull();
     expect(rejectPick({ name: "kino.mkv", mimeType: "video/x-matroska", bytes: MAX_ATTACHMENT_BYTES + 1 })).toBe("too_big");
   });
