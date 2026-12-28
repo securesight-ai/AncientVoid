@@ -157,7 +157,7 @@ export function TileWorkspace({
         <Button
           aria-pressed={isLayoutFixed(ws)}
           aria-label={isLayoutFixed(ws) ? "Layout lösen" : "Layout fixieren"}
-          title={isLayoutFixed(ws) ? "Layout gelöst — Öffnen kann neue Kacheln anlegen" : "Layout fixieren — Öffnen bleibt im Raster, schon offene Sessions springen hin"}
+          title={isLayoutFixed(ws) ? "Layout gelöst — Öffnen kann neue Kacheln anlegen" : "Layout fixieren — Öffnen nutzt die gewählte Kachel, schon offene Sessions tauschen den Platz"}
           onClick={() => onChange(setLayoutFixed(ws, !isLayoutFixed(ws)))}
           class={`tile-layout-btn tile-layout-fix${isLayoutFixed(ws) ? " active" : ""}`}
         >

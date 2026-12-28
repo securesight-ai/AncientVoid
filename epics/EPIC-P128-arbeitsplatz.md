@@ -1,6 +1,6 @@
 # EPIC-P128 — Arbeitsplatz für parallele Sessions
 
-**Status:** geplant 2026-12-27 · **Phase:** P128 · **Dauer:** je Paket vor dem Start schätzen
+**Status:** in Umsetzung seit 28.12.2026, Paket 1 offen · **Phase:** P128 · **Dauer:** je Paket vor dem Start schätzen
 **Abhängigkeit:** fachlich keine offene. [P127](EPIC-P127-modellwechsel-jede-kombination.md) ist geplant und berührt nur Paket 6 (Provider). Der offene Entwurf PR #1820 ändert `main.tsx`, `App.tsx`, `route.ts` und `PopoutShell.tsx`, vor Paket 1 und 3 abgleichen.
 
 Startcheck am 27.12.2026 auf main 8d8ddc450. PR #1820 betrifft die Chat-Oberfläche, #1857 die Prüfungen. Die parallele Epic-Planung, aktive Sessions und Arbeitsbäume vor jedem Paket erneut abgleichen. Keine Änderung am Chat-Profil in diesem Entwurf.
@@ -48,7 +48,7 @@ Vorgabe vom 27.12.2026: Die Übersicht bleibt im Kern, wie sie ist. Leiste, List
 | Session läuft im eigenen Browserfenster | Dieses kommt nach vorn wie heute (P34) |
 | Verdrängte Session | Läuft weiter und bleibt im Raster. Ihr Entwurfstext bleibt erhalten |
 
-Die neue Regel gilt für das Modal und für Klicks in der Seitenliste.
+Die neue Regel gilt für das Modal und für Klicks in der Seitenliste. Nur wer das Raster ausdrücklich gelöst hat, bekommt für eine neue Session weiter eine zusätzliche Kachel.
 
 Auf Desktop sofort tippen, am Touchgerät die Softwaretastatur erst nach Tipp ins Feld öffnen. Lokal nach Titel, Projekt, Branch und Agent filtern. Archiv per Schalter einschließen. Laufende Eingabekomposition respektieren. Pfeile navigieren im Raster, Escape leert erst den Filter und schließt dann, der Fokus kehrt zum Auslöser zurück. Laufende Updates verschieben die fokussierte Karte nicht. Auswahl, „Du bist dran“, „Arbeitet“, „Ruhig“ und ungelesen sind getrennte Signale nach [P123](EPIC-P123-sitzungsstand-auf-einen-blick.md). Kurze Bewegung beim Öffnen, bei reduzierter Bewegung ohne Animation.
 
@@ -200,7 +200,7 @@ Schon vorhanden, hier nur erhalten: direktes Löschen im Drei-Punkte-Menü der K
 - [ ] T128.6 Notizen mit Vorschau, Konflikt- und Wiederaufnahmefall testen (K7, K10).
 - [ ] T128.7 Fehlende Provider und fehlerhafte Felder zuerst mit anonymisierten Daten belegen, dann Zuordnung und Anzeige korrigieren (K10).
 - [ ] T128.8 Automationen samt Leerzustand, Fehler, Pause und Sommerzeitwechsel testen (K7, K10).
-- [ ] T128.9 Öffnen im zuletzt gewählten Fenster als reine Funktion in `tiles.ts` mit den Fällen der Tabelle, dann in Modal und Seitenliste nutzen (K2, K7).
+- [x] T128.9 Öffnen im zuletzt gewählten Fenster als reine Funktion in `tiles.ts` mit den Fällen der Tabelle, dann in Modal und Seitenliste nutzen (K2, K7).
 - [ ] T128.10 Gemeinsamer Aktionskatalog und Test gegen Lücken. Vorhandene Kürzel an alle passenden Knöpfe binden (K10).
 - [ ] T128.11 Lernstand mit „vergessen“, Gerätebezug, Obergrenze und Übernahme der alten Einstellung (K7).
 - [ ] T128.12 Neue Kürzel nach Kollisionsprüfung und Messung im Terminal (K2).
