@@ -71,9 +71,9 @@ Spec: [quick-confirm.spec.ts](../../e2e/specs/quick-confirm.spec.ts)
 ![Hub system status page](assets/status-01.png)
 
 `#/status`. Hub health at a glance: uptime, memory, workers, adapters and
-the recovery state. What is unknown is said out loud — never a green guess.
+the recovery state. What is unknown is said out loud — never a green guess. Provider cards (EPIC-P95): quota bar, share left, reset time with zone and "in …"; after a restart the last report keeps its age. Local engines show 5 h / 7 d average power of their machine.
 
-Spec: [tool-pane.spec.ts](../../e2e/specs/tool-pane.spec.ts)
+Spec: [tool-pane.spec.ts](../../e2e/specs/tool-pane.spec.ts), [status-kontingent.spec.ts](../../e2e/specs/status-kontingent.spec.ts)
 
 ### page:media — Media hub
 

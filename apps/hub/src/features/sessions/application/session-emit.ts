@@ -23,7 +23,7 @@ import type {
   SessionRepository,
 } from "./ports.ts";
 import type { ApprovalGate, OperationsJournal, WorktreeBasis } from "./workspace-ports.ts";
-import type { AdapterUsageSnapshot } from "./session-queries.ts";
+import type { AdapterUsageSnapshot, UsageSnapshotStore } from "./session-queries.ts";
 import type { SessionArtifacts } from "./session-artifacts.ts";
 import type { SessionTitles } from "./session-titles.ts";
 import type { SessionNotifications } from "./session-notifications.ts";
@@ -40,6 +40,7 @@ export interface SessionEmitDeps {
   plans: SessionPlans;
   accessNotices: AccessHinweise | undefined;
   usageByAdapter: Map<string, AdapterUsageSnapshot>;
+  usageSnapshots: UsageSnapshotStore | undefined;
   artifacts: ArtifactSammler | undefined;
   budget: BudgetGuard;
   operationStore: OperationsJournal;
@@ -164,6 +165,7 @@ export class SessionEmit {
           quota: e.usageQuota,
           observedAt: new Date().toISOString(),
         });
+        this.deps.usageSnapshots?.save(this.deps.usageByAdapter);
       }
     }
     session.record.updatedAt = new Date().toISOString();

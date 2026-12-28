@@ -141,6 +141,7 @@ export function createSessionManager(opts: TestSessionManagerOptions): SessionMa
     ...(opts.createId ? { createId: opts.createId } : {}),
     ...(opts.purgeSessionFiles ? { purgeSessionFiles: opts.purgeSessionFiles } : {}),
     ...(opts.tokens ? { tokens: opts.tokens } : {}),
+    ...(opts.usageSnapshots ? { usageSnapshots: opts.usageSnapshots } : {}),
     ...(opts.readNativeIdFromWorkerLog
       ? { readNativeIdFromWorkerLog: opts.readNativeIdFromWorkerLog }
       : {}),

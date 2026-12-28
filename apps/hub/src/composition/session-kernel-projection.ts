@@ -15,6 +15,8 @@ import type { SessionKernelPorts } from "./session-kernel-ports.ts";
 export function wireSessionProjection(k: SessionKernelPorts, calls: SessionKernelCalls, host: SessionRuntimeHost, control: SessionKernelControl, opts: SessionsOptions) {
   const { store, repo, logger, metrics, collaborators, artifacts } = k;
   const { live, usageByAdapter } = k.state;
+  // EPIC-P95 (AC-P95-10): der letzte Stand vor dem Neustart, mit seinem alten Zeitpunkt.
+  for (const [id, snapshot] of opts.usageSnapshots?.load() ?? []) if (!usageByAdapter.has(id)) usageByAdapter.set(id, snapshot);
   const { get, list, require, persist, emitSystem, emitEvents, setStatus, appendCold } = calls;
 
   const queries = new SessionQueries({
@@ -61,7 +63,7 @@ export function wireSessionProjection(k: SessionKernelPorts, calls: SessionKerne
     },
   });
   const emitUC = new SessionEmit({
-    store, repo, logger, metrics, usageByAdapter, artifacts, notificationsUC, artifactsUC, titlesUC,
+    store, repo, logger, metrics, usageByAdapter, usageSnapshots: opts.usageSnapshots, artifacts, notificationsUC, artifactsUC, titlesUC,
     rules: control.rules,
     plans: control.plans,
     budget: control.budget,

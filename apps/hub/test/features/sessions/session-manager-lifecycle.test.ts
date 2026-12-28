@@ -12,6 +12,7 @@ import { ProcessRunner } from "@ancientvoid/workers";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { execFileAsync, waitFor } from "./session-manager.support.ts";
 import { createNodeWorkspaceIo } from "../../../src/features/workspace/index.ts";
+import { createUsageSnapshotFile } from "../../../src/features/sessions/infrastructure/usage-snapshot-file.ts";
 
 const io = createNodeWorkspaceIo(process.env);
 
@@ -102,6 +103,52 @@ describe("SessionManager — Lebenszyklus, Zustellung, Wiederaufnahme", () => {
     } finally {
       await manager.shutdown();
     }
+  });
+
+  it("AC-P95-10: der letzte Kontingentstand überlebt einen Hub-Neustart, mit seinem alten Zeitpunkt", async () => {
+    const snapshotPath = join(dir, "usage-snapshots.json");
+    const quota = { windows: [{ id: "five_hour", utilization: 0.4, resetsAt: "2026-09-15T20:00:00.000Z" }] };
+    const registry = new AdapterRegistry();
+    registry.register("usage-restart", () => ({
+      id: "usage-restart",
+      version: "0.0.1",
+      capabilities: () => ({ reasoning: false, tools: false, cost: false, steer: false, usage: true, nativeDiscovery: "none", nativeResume: "none", features: basicFeatures({ followUp: false, interrupt: false }) }),
+      async start(_spec, ctx) {
+        ctx.emit({ type: "system", summary: "quota update", payload: {}, usageQuota: quota });
+        return { sessionId: ctx.sessionId };
+      },
+      async steer() {
+        return { ok: true };
+      },
+      async status() {
+        return { state: "healthy" as const };
+      },
+      async stop() {},
+    }));
+    const first = createSessionManager({ db: new HubDatabase(":memory:"), events: new EventStore(dir), adapters: registry, workers: new ProcessRunner(), usageSnapshots: createUsageSnapshotFile(snapshotPath) });
+    let observedAt: string;
+    try {
+      await first.create({ adapter: "usage-restart", project: dir });
+      await waitFor(async () => first.getAdapterUsage("usage-restart") !== null);
+      observedAt = first.getAdapterUsage("usage-restart")!.observedAt;
+    } finally {
+      await first.shutdown();
+    }
+    // Neuer Hub-Lauf: leere Laufzeit, aber dieselbe Datei.
+    const second = createSessionManager({ db: new HubDatabase(":memory:"), events: new EventStore(dir), adapters: registry, workers: new ProcessRunner(), usageSnapshots: createUsageSnapshotFile(snapshotPath) });
+    try {
+      expect(second.getAdapterUsage("usage-restart")).toEqual({ quota, observedAt });
+    } finally {
+      await second.shutdown();
+    }
+  });
+
+  it("AC-P95-10: eine kaputte Stand-Datei kostet nur die Anzeige", async () => {
+    const snapshotPath = join(dir, "usage-kaputt.json");
+    await writeFile(snapshotPath, "{nicht json");
+    const meldungen: string[] = [];
+    expect(createUsageSnapshotFile(snapshotPath, (m) => meldungen.push(m)).load().size).toBe(0);
+    expect(meldungen).toHaveLength(1);
   });
 
   it("T1.9/AC-P1-5: heartbeat detects a down adapter (status=interrupted, visible adapter.down event)", async () => {
