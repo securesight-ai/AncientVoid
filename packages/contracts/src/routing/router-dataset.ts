@@ -68,6 +68,8 @@ function cheapestPassed(attempts: readonly RoutingRecord[]): RoutingTier | null 
   let best: RoutingTier | null = null;
   for (const { entry, feedback } of attempts) {
     if (feedback?.check !== "passed" || entry.decision.outcome !== "routed") continue;
+    // Grüne Prüfung, aber von S verworfen: kein Beleg, dass die Stufe genügt.
+    if (feedback.sample?.verdict === "failed") continue;
     if (best === null || TIER_LEVEL[entry.decision.tier] < TIER_LEVEL[best]) best = entry.decision.tier;
   }
   return best;

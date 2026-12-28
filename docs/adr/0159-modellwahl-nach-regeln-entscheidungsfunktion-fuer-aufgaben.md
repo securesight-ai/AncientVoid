@@ -422,6 +422,15 @@ Datei, und `routeTask` muss die dokumentierte Entscheidung liefern.
 - **Label:** die günstigste Stufe, deren Ergebnis die Prüfung bestand, je Aufgabe über alle Versuche; die
   Merkmale stammen aus dem ersten Versuch. Aufgaben ohne bestandene Prüfung zählt der Export und lässt sie weg.
 
+## Nachtrag 28.12.2026 — Skill-Karten, Skill-Treue, Stichprobe (T102.5)
+
+- **Karten:** `.agents/skills/_routing/einfach.md` und `mittel.md` (Symlink auf den Skill-Ordner). L und G tragen die
+  Karte ihrer Klasse samt Dateirahmen und Prüfbefehl; ohne Karte entsteht kein Prompt. S bekommt keine.
+- **Treue:** Prüfbefehl nicht gelaufen oder Datei außerhalb des Rahmens zählt wie eine rote Prüfung. Grundlage ist,
+  was das Harness beobachtet, nie die Aussage des Modells.
+- **Stichprobe:** S prüft jedes L-Ergebnis mit Teständerung und jedes zehnte; die Zählung kommt aus dem Journal.
+  Ein verworfenes Ergebnis ist im Router-Datensatz kein Label. Die Rückmeldung trägt `violations` und `sample`.
+
 ## Verweise
 
 - [EPIC-P102](../../epics/EPIC-P102-routing-loops-swarm-lokal-zuerst.md) (§3.3 Entscheidungsfunktion, §3.4

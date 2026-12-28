@@ -29,6 +29,16 @@ export const RoutingFeedback = z
     tokens: z.number().int().min(0).nullable(),
     durationMs: z.number().int().min(0).nullable(),
     costUsd: z.number().min(0).nullable(),
+    /** Verstöße gegen die Skill-Karte (T102.5); leer = keiner festgestellt. */
+    violations: z.array(z.enum(["check_not_run", "outside_frame"])).max(2),
+    /** S-Stichprobe; `verdict: null` = gezogen, noch nicht geprüft. null = nicht gezogen. */
+    sample: z
+      .object({
+        reason: z.enum(["test_change", "every_tenth"]),
+        verdict: z.enum(["passed", "failed"]).nullable(),
+      })
+      .strict()
+      .nullable(),
   })
   .strict();
 export type RoutingFeedback = z.infer<typeof RoutingFeedback>;
