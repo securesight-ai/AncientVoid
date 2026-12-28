@@ -23,8 +23,9 @@ const jsonType = { "Content-Type": "application/json" };
 const event = (value) => JSON.stringify(value) + "\n";
 // Was der Pool ablehnt, beginnt ebenfalls mit „Evo: “; im eigenen Satz steht es ohne.
 const bare = (sentence) => sentence.replace(/^Evo: /, "");
-const unreachable =
-  "Evo: über den Vermittler nicht erreichbar (Zugänge evo, evo-securesight und evo-qwen sowie den Pool-Dienst auf dem Evo prüfen).";
+/** Der Satz, wenn der Weg zum Evo steht: Sagt der Vermittler die Zeile (ssh, curl), steht sie dabei. */
+const unreachable = (ursache) =>
+  `Evo: über den Vermittler nicht erreichbar${ursache ? ` — ${ursache}` : ""} (Zugänge evo, evo-securesight und evo-qwen sowie den Pool-Dienst auf dem Evo prüfen).`;
 
 class Refusal extends Error {
   constructor(text) {
@@ -57,10 +58,18 @@ function broker(args) {
 // `res` vorzeitig, endet der Aufruf mit ihr.
 function stream(path, body, res) {
   const child = spawn(zugang, ["ssh", "evo", remote + path], {
-    stdio: ["pipe", "pipe", "inherit"],
+    stdio: ["pipe", "pipe", "pipe"],
   });
   // Scheitert schon der Start (Vermittler fehlt), sagt das Journal die Ursache.
   child.on("error", (e) => log("fehler", e.message));
+  // Was der Vermittler (ssh, curl) auf die Fehlerausgabe sagt, geht weiter ins Journal. Die letzte
+  // Zeile ist der Grund, wenn der Weg nicht trägt: Sie steht dann in der Zeile der Brücke und im Satz.
+  let fehler = "";
+  child.stderr.setEncoding("utf8");
+  child.stderr.on("data", (part) => {
+    process.stderr.write(part);
+    fehler = (fehler + part).slice(-2048);
+  });
   const done = once(child, "close").catch(() => [1]);
   const chunks = child.stdout[Symbol.asyncIterator]();
   child.stdin.on("error", () => child.kill());
@@ -84,7 +93,12 @@ function stream(path, body, res) {
         }
         if (pending.length > 8192) throw Error();
         const { value, done: over } = await chunks.next();
-        if (over) throw Error();
+        if (over) {
+          // Das Ende der Fehlerausgabe kommt mit dem Ende des Kindes.
+          await done;
+          const grund = fehler.trimEnd().split("\n").at(-1).slice(0, 200);
+          throw Object.assign(Error(grund), { ursache: grund });
+        }
         pending = Buffer.concat([pending, value]);
       }
     },
@@ -288,7 +302,7 @@ async function serveHalogen(req, res, raw, warm) {
     } catch (e) {
       // Was die Brücke ablehnt, ist ein Satz; alles andere heißt: Der Weg zum Evo steht nicht.
       log(e instanceof Refusal ? "refuse" : "fehler", e.message);
-      res.write(event({ error: e instanceof Refusal ? e.message : unreachable }));
+      res.write(event({ error: e instanceof Refusal ? e.message : unreachable(e.ursache) }));
     }
     return res.end();
   }
@@ -355,12 +369,8 @@ createServer(async (req, res) => {
   } catch (e) {
     log(e instanceof Refusal ? "refuse" : "fehler", e.message);
     if (res.headersSent) return res.destroy();
-    if (e instanceof Refusal)
-      return res.writeHead(507, jsonType).end(
-        JSON.stringify({ error: { message: e.message } }),
-      );
-    res.writeHead(502, jsonType).end(
-      JSON.stringify({ error: { message: unreachable } }),
+    res.writeHead(e instanceof Refusal ? 507 : 502, jsonType).end(
+      JSON.stringify({ error: { message: e instanceof Refusal ? e.message : unreachable(e.ursache) } }),
     );
   }
 }).listen(port, "127.0.0.1");

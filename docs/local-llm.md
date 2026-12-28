@@ -364,6 +364,9 @@ ins Journal des Hub-Rechners (`journalctl --user -u ancientvoid-evo`).
 Was der Pool ablehnt, antwortet er mit 507 und einem Satz ab „Evo: “. Im
 Chat steht er als „Modell auf dem Evo nicht verfügbar“, und Pi wiederholt
 ihn nicht (andere 5xx-Antworten sendet es viermal).
+Steht der Weg zum Evo nicht, antwortet die Brücke 502 mit dem Satz „über den Vermittler nicht
+erreichbar“ und der Zeile, die ssh oder curl genannt hat — im Chat und im Formular steht
+derselbe Satz.
 
 `bash scripts/evo/start.sh` hebt beide Dienste, falls sie nicht laufen, und
 wärmt die Optimalkonfiguration: ohne Argumente Qwen4 und Muse (Messlauf
