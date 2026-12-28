@@ -36,7 +36,15 @@ const SIGNALS: readonly { id: ChatStatusId; when: (event: ChatEvent) => boolean 
   { id: "approval", when: (e) => e.type === "gate" || e.payload.kind === "session.gate" || e.payload.kind === "approval.requested" },
   { id: "working", when: (e) => e.payload.kind === "session.approval_decided" && e.payload.status === "approved" },
   { id: "interrupted", when: (e) => e.payload.kind === "session.interrupted" || e.payload.kind === "session.stopped" || (e.payload.kind === "session.approval_decided" && e.payload.status === "rejected") },
-  { id: "failed", when: (e) => e.type === "error" || e.payload.kind === "session.error" },
+  {
+    id: "failed",
+    when: (e) =>
+      e.type === "error" ||
+      e.payload.kind === "session.error" ||
+      e.payload.kind === "session.start_failed" ||
+      e.payload.kind === "session.resume_failed" ||
+      e.payload.kind === "provider.error",
+  },
   { id: "done", when: (e) => e.payload.kind === "session.turn_end" },
 ];
 
