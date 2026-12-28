@@ -9,12 +9,24 @@ import { translate, t, type I18nParams } from "../../shared/i18n/index.ts";
 export { t };
 
 const de = {
+  "notifications.analyze": "Fehler analysieren",
+  "notifications.approval":
+    "Vergleiche die aktuellen Argumente mit der Freigabe. Prüfe jede Änderung vor einer neuen Freigabe.",
+  "notifications.diagnose":
+    "Was wolltest du erreichen? Öffne die Meldung und prüfe, was zuletzt funktioniert hat. Wiederhole nur einen sicheren Schritt und vergleiche das Ergebnis.",
   "notifications.empty": "noch keine Meldungen",
+  "notifications.for_chat": "Zum Kopieren in den betroffenen Chat",
+  "notifications.help_prompt":
+    "Hilf mir, die Fehlermeldung vom {time} einzuordnen. Frag mich nach meinem Ziel. Prüfe, ob das Problem noch besteht, und trenne Belege von Vermutungen. Schlag mir einen sicheren Schritt und eine Erfolgskontrolle vor. Warte vor Änderungen auf mein Okay.",
   "notifications.hours_ago": "vor {n} h",
   "notifications.hub_back": "Verbindung zum Hub wieder da",
   "notifications.minutes_ago": "vor {n} min",
   "notifications.more_suffix": "weitere Meldungen",
   "notifications.now": "gerade eben",
+  "notifications.provider":
+    "Prüfe im Ereignisprotokoll den letzten erfolgreichen Schritt und die Provider-Meldung. Bei einem Limit die angegebene Wartezeit beachten.",
+  "notifications.recovery":
+    "Prüfe vor dem Neustart, ob der Prozess oder ein Hintergrundauftrag noch läuft.",
   "notifications.section_done": "Fertig",
   "notifications.sound_toggle": "Töne stumm oder laut schalten",
   "notifications.sound_toggle_hint": "Töne stumm/laut — mehr in den Tone-Einstellungen",
@@ -22,12 +34,24 @@ const de = {
 } as const;
 
 const en: Record<keyof typeof de, string> = {
+  "notifications.analyze": "Investigate error",
+  "notifications.approval":
+    "Compare current arguments with the approval. Review changes before approving again.",
+  "notifications.diagnose":
+    "What were you trying to do? Open the notification and check what last worked. Repeat only a safe step and compare results.",
   "notifications.empty": "no notifications yet",
+  "notifications.for_chat": "Copy into the affected chat",
+  "notifications.help_prompt":
+    "Help me investigate the error at {time}. Ask about my goal. Check whether the problem persists and separate evidence from guesses. Suggest a safe step and a way to verify it. Wait for my approval before making changes.",
   "notifications.hours_ago": "{n} h ago",
   "notifications.hub_back": "Connection to the hub is back",
   "notifications.minutes_ago": "{n} min ago",
   "notifications.more_suffix": "more notifications",
   "notifications.now": "just now",
+  "notifications.provider":
+    "Check the last successful step and provider message in Events. For a rate limit, wait the indicated time.",
+  "notifications.recovery":
+    "Before restarting, check whether the process or a background job is still running.",
   "notifications.section_done": "Done",
   "notifications.sound_toggle": "Toggle sounds on or off",
   "notifications.sound_toggle_hint": "Sounds mute/loud — more in sound settings",

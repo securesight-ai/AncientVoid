@@ -26,6 +26,21 @@ function NotificationRow({ n, onOpen, onAction }: { n: FleetNotification; onOpen
         {n.detail && <span class="notif-item-detail">{n.detail}</span>}
         <span class="notif-item-time">{timeAgo(n.createdAt)}</span>
       </button>
+      {n.level === "error" && (
+        <details class="notif-analysis">
+          <summary>{tNotifications("notifications.analyze")}</summary>
+          <small>{n.kind} · {fmtDate(n.createdAt)}</small>
+          {n.kind === "provider.error" && <p>{tNotifications("notifications.provider")}</p>}
+          {n.kind.startsWith("session.recovery") && <p>{tNotifications("notifications.recovery")}</p>}
+          {n.kind === "operation.rejected_changed" && <p>{tNotifications("notifications.approval")}</p>}
+          <p>{tNotifications("notifications.diagnose")}</p>
+          <label>
+            {tNotifications("notifications.for_chat")}
+            <textarea rows={5} readOnly onFocus={event => event.currentTarget.select()}
+              value={tNotifications("notifications.help_prompt", { time: n.createdAt })} />
+          </label>
+        </details>
+      )}
       {n.action && (
         <Button class="notif-item-action" disabled={n.actionBusy} onClick={() => onAction(n)}>
           {n.actionBusy ? t("common.running") : n.action.label}

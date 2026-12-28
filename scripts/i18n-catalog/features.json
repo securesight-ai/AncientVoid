@@ -9433,6 +9433,41 @@
       "en": "Writes into pi's models.json (with a backup beforehand). Other providers there stay untouched; pi reloads the file when the model picker opens."
     },
     {
+      "key": "notifications.analyze",
+      "de": "Fehler analysieren",
+      "en": "Investigate error"
+    },
+    {
+      "key": "notifications.provider",
+      "de": "Prüfe im Ereignisprotokoll den letzten erfolgreichen Schritt und die Provider-Meldung. Bei einem Limit die angegebene Wartezeit beachten.",
+      "en": "Check the last successful step and provider message in Events. For a rate limit, wait the indicated time."
+    },
+    {
+      "key": "notifications.recovery",
+      "de": "Prüfe vor dem Neustart, ob der Prozess oder ein Hintergrundauftrag noch läuft.",
+      "en": "Before restarting, check whether the process or a background job is still running."
+    },
+    {
+      "key": "notifications.approval",
+      "de": "Vergleiche die aktuellen Argumente mit der Freigabe. Prüfe jede Änderung vor einer neuen Freigabe.",
+      "en": "Compare current arguments with the approval. Review changes before approving again."
+    },
+    {
+      "key": "notifications.diagnose",
+      "de": "Was wolltest du erreichen? Öffne die Meldung und prüfe, was zuletzt funktioniert hat. Wiederhole nur einen sicheren Schritt und vergleiche das Ergebnis.",
+      "en": "What were you trying to do? Open the notification and check what last worked. Repeat only a safe step and compare results."
+    },
+    {
+      "key": "notifications.for_chat",
+      "de": "Zum Kopieren in den betroffenen Chat",
+      "en": "Copy into the affected chat"
+    },
+    {
+      "key": "notifications.help_prompt",
+      "de": "Hilf mir, die Fehlermeldung vom {time} einzuordnen. Frag mich nach meinem Ziel. Prüfe, ob das Problem noch besteht, und trenne Belege von Vermutungen. Schlag mir einen sicheren Schritt und eine Erfolgskontrolle vor. Warte vor Änderungen auf mein Okay.",
+      "en": "Help me investigate the error at {time}. Ask about my goal. Check whether the problem persists and separate evidence from guesses. Suggest a safe step and a way to verify it. Wait for my approval before making changes."
+    },
+    {
       "key": "notifications.empty",
       "match": "noch keine Meldungen",
       "de": "noch keine Meldungen",
