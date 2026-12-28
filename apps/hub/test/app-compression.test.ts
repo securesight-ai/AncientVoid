@@ -52,6 +52,16 @@ describe("Auslieferung: gepackt und mit richtiger Haltbarkeit", () => {
     expect(part.payload).toBe(BIG.slice(0, 10));
   });
 
+  it("eine fehlende Datei eines älteren Builds ist 404, keine App-Seite (sim/P0036)", async () => {
+    const gone = await get("/assets/TerminalPage-ALTERHAS.js");
+    expect(gone.statusCode).toBe(404);
+    expect(gone.headers["content-type"]).not.toContain("text/html");
+    // Adressen der App selbst bekommen weiter die Seite.
+    const route = await get("/terminal");
+    expect(route.statusCode).toBe(200);
+    expect(route.headers["content-type"]).toContain("text/html");
+  });
+
   it("nur Dateien mit Inhalts-Hash gelten als unveränderlich", async () => {
     expect((await get("/assets/index-MMpoXEoe.js")).headers["cache-control"]).toContain("immutable");
     for (const url of ["/", "/sw.js", "/assets/artwork-tempel.webp"]) expect((await get(url)).headers["cache-control"]).toBe("public, max-age=0");

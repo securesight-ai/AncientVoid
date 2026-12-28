@@ -59,6 +59,7 @@ import { NotificationCenter } from "../features/notifications/presentation/Notif
 import { TileWorkspace } from "./workspace/TileWorkspace.tsx";
 import { PhoneWindowStage } from "./windows/PhoneWindows.tsx";
 import { getHubStatus } from "./shell/hub-status.ts";
+import { preloadTerminalWhenIdle } from "../features/terminal/presentation/TerminalEntry.tsx";
 import { rememberSession } from "./shell/last-session.ts";
 import { FilesLayer } from "../features/files/presentation/FilesLayer.tsx";
 import { BrowserLayer } from "../features/browser/presentation/BrowserLayer.tsx";
@@ -293,3 +294,5 @@ if ("serviceWorker" in navigator) {
     void navigator.serviceWorker.register("/sw.js");
   });
 }
+
+window.addEventListener("load", preloadTerminalWhenIdle);
