@@ -188,6 +188,7 @@ export const en = {
   "newsession.workplace": "Workplace",
   "notification.access_baseline":
     "Accesses recorded: {files} files, {hosts} SSH hosts, {keys} keys",
+  "notification.netz_crit": "Network: {count} critical findings",
   "notification.access_found": "New access: {what}",
   "notification.access_found_many": "{count} new accesses on this machine",
   "notification.access_needed": "{project} · access missing",

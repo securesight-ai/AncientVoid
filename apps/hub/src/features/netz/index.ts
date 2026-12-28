@@ -9,6 +9,7 @@ import { createNetzDatenorteReader } from "./application/datenorte.ts";
 import { createNetzDiensteReader } from "./application/dienste.ts";
 import type { NetzAbzugPort, NetzMesswertPort, NetzPeerWerk, NetzSoll, NetzStempelPort } from "./application/ports.ts";
 import { createNetzReader } from "./application/state.ts";
+import { createNetzPush, type NetzPushDeps } from "./application/push.ts";
 import { createTraumLauf, type TraumLauf, type TraumLaufDeps } from "./application/traum-lauf.ts";
 import { createNetzTraumReader } from "./application/traum.ts";
 import { registerNetzRoutes } from "./presentation/routes.ts";
@@ -32,6 +33,8 @@ export interface NetzDeps {
   now(): Date;
   /** null = kein Traumzyklus (abgeschaltet, kein Sammler oder keine Freigabe-Warteschlange). */
   traum: Pick<TraumLaufDeps, "store" | "freigaben" | "ausfuehrer" | "notiz" | "autofix" | "stunde" | "logger"> | null;
+  /** Push bei `crit`; null, solange niemand sammelt. */
+  push: Pick<NetzPushDeps, "gemeldet" | "melden" | "logger"> | null;
 }
 
 export interface NetzFeature {
@@ -43,6 +46,7 @@ export interface NetzFeature {
 export function createNetzFeature(deps: NetzDeps): NetzFeature {
   const reader = createNetzReader({ messwert: deps.messwert, stempel: deps.stempel, soll: deps.soll, abzug: deps.abzug, sammelt: deps.sammelt, now: deps.now });
   const traum = createNetzTraumReader({ state: reader, abzug: deps.abzug, datei: deps.datei, now: deps.now });
+  const push = deps.push ? createNetzPush({ ...deps.push, reader, now: deps.now }) : null;
   const traumLauf = deps.traum
     ? createTraumLauf({
         ...deps.traum,
@@ -56,6 +60,10 @@ export function createNetzFeature(deps: NetzDeps): NetzFeature {
   return {
     traumLauf,
     registerRoutes(app) {
+      if (push) {
+        app.addHook("onReady", async () => push.start());
+        app.addHook("onClose", async () => push.stop());
+      }
       if (traumLauf) {
         app.addHook("onReady", async () => traumLauf.start());
         app.addHook("onClose", async () => traumLauf.stop());

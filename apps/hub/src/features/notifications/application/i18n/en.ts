@@ -7,6 +7,8 @@ export const en: Record<keyof typeof de, string> = {
   "notification.access_needed": "{project} · access missing",
   "notification.access_secret_seen": "{project} · new secret seen",
   "notification.access_baseline": "Accesses recorded: {files} files, {hosts} SSH hosts, {keys} keys",
+  "notification.netz_crit": "Network: {count} critical findings",
+  "push.netz.body": "Your network needs attention.",
   "notification.access_found": "New access: {what}",
   "notification.access_found_many": "{count} new accesses on this machine",
   "notification.adapter_down": "{project} · {adapter} is not responding",

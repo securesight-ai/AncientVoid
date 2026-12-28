@@ -15,6 +15,7 @@ export const PUSH_KIND_CATEGORY: Readonly<Record<string, PushCategory>> = {
   "access.needed": "error",
   "access.secret_seen": "error",
   "access.found": "error",
+  "netz.crit": "error",
   "session.steer_pending_approval": "approval",
   "operation.uncertain": "error",
   "provider.error": "error",
@@ -86,7 +87,7 @@ export interface PushPayload {
   sessionId: string;
   hostId: string;
   /** EPIC-P97: a message without a session; the app opens this view. */
-  view?: "access";
+  view?: "access" | "netz";
   /** EPIC-P61 / ADR-0101: rendered from the server catalog in the subscription's language. */
   title?: string;
   body?: string;

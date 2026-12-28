@@ -133,8 +133,9 @@ export class PushService implements PushFacade {
     const payload: PushPayload = { id: n.id, category, sessionId: n.sessionId, hostId: this.opts.hostId ?? "local" };
     // EPIC-P97: a message about the machine opens the access view instead of a session.
     if (!n.sessionId && n.kind?.startsWith("access.")) payload.view = "access";
+    if (n.kind === "netz.crit") payload.view = "netz";
     const title = this.render(titleKey ?? n.messageKey ?? `push.category.${category}.title`, locale, n.params ?? {});
-    const body = this.render(bodyKey ?? `push.category.${category}.body`, locale, {});
+    const body = this.render(bodyKey ?? (n.kind === "netz.crit" ? "push.netz.body" : `push.category.${category}.body`), locale, {});
     if (title) payload.title = title;
     if (body) payload.body = body;
     return payload;
