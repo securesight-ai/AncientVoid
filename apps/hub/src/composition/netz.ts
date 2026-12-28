@@ -1,21 +1,77 @@
 /**
- * EPIC-P110 T110.7 — Composition-Bindung für netz (ADR-0154, ADR-0146): hostmetrics hinter den
- * Messwert-Port, Soll aus der Datei im Paket.
+ * EPIC-P110 T110.3/T110.4/T110.7 — Composition-Bindung für netz (ADR-0154, ADR-0146, ADR-0173): hostmetrics hinter
+ * den Messwert-Port, Soll aus der Datei im Paket, die Abzüge hinter Sammler und Abzug-Port, Restic hinter den
+ * Stempel-Port.
  */
+import { fileURLToPath } from "node:url";
+import { hostname } from "node:os";
+import { toHostId, type NetzDatenorte } from "@ancientvoid/contracts";
+import type { createJsonLogger } from "../shared/logging/index.ts";
+import type { HubConfig } from "./config.ts";
+import type { HubDatabase } from "./db.ts";
+import { createNetzAbzugSammler, type NetzAbzugSammler } from "../features/netz/application/sammler.ts";
+import { createNetzAbzugSicht } from "../features/netz/application/sicht.ts";
+import { createNetzStempelPort } from "../features/netz/application/stempel.ts";
+import type { NetzResticPort, NetzSoll } from "../features/netz/application/ports.ts";
 import { createNetzFeature, type NetzFeature } from "../features/netz/index.ts";
 import { hostmetricsMesswertPort, type HostMetricsQuelle } from "../features/netz/infrastructure/hostmetrics-messwert.ts";
-import { packagedSoll } from "../features/netz/infrastructure/soll.ts";
+import { createResticPort } from "../features/netz/infrastructure/restic.ts";
+import { packagedDatenorte, packagedSoll } from "../features/netz/infrastructure/datenorte.ts";
+import { createSqliteNetzStore } from "../features/netz/infrastructure/sqlite-netz-store.ts";
+import { lokaleNetzQuelle, sshNetzQuelle } from "../features/netz/infrastructure/sonde.ts";
+
+/** Die Sonde liegt im Repo neben dem Server-Code, der keinen Build-Schritt hat (ADR-0173). */
+const SONDE = fileURLToPath(new URL("../../../../scripts/netz-probe.sh", import.meta.url));
+
+type NetzLogger = ReturnType<typeof createJsonLogger>;
+
+/** Was im Takt läuft: der Sammler der Abzüge und — ohne Restic-Quellen null — der Leser der Repos. */
+export interface NetzSammler {
+  abzug: NetzAbzugSammler;
+  restic: NetzResticPort | null;
+}
 
 /** Für HubAppDeps: Feature-Typen holt die App nur über die Composition (D3). */
 export type { NetzFeature };
 
+/**
+ * Der Sammler (ADR-0117 §7, ADR-0173): eigener Host plus Hosts ohne Hub, dazu Restic aus festen Kommandos.
+ * Ohne `netz.enabled` sammelt niemand.
+ */
+export function wireNetzSammler(config: HubConfig, io: { db: HubDatabase; keyFile(file: string | undefined): string | undefined; logger: NetzLogger }): NetzSammler | undefined {
+  if (!config.netz.enabled) return undefined;
+  return {
+    abzug: createNetzAbzugSammler({
+      store: createSqliteNetzStore(io.db),
+      soll: packagedSoll(),
+      quellen: [
+        lokaleNetzQuelle({ id: config.hostId ?? toHostId(hostname()), label: config.hostLabel ?? hostname(), skript: SONDE, intervalSec: config.netz.intervalSec }),
+        ...config.netz.sshHosts.map((h) => sshNetzQuelle({ id: h.id, label: h.label ?? h.id, target: h.target, identityFile: io.keyFile(h.identityFile), intervalSec: h.intervalSec })),
+      ],
+      now: Date.now,
+      logger: io.logger,
+    }),
+    restic: createResticPort(config.netz.restic, io.logger),
+  };
+}
+
 /** Composition Root: Port → Implementierung. Ohne hostmetrics bleibt der Bericht ohne Messwerte. */
-export function wireNetz(input: { hostMetrics: HostMetricsQuelle | null }): NetzFeature {
+export function wireNetz(input: {
+  hostMetrics: HostMetricsQuelle | null;
+  db: HubDatabase;
+  sammler: NetzSammler | undefined;
+  soll?: NetzSoll | undefined;
+  datei?: NetzDatenorte | undefined;
+}): NetzFeature {
+  const abzug = createNetzAbzugSicht(createSqliteNetzStore(input.db), Date.now);
   return createNetzFeature({
     messwert: hostmetricsMesswertPort(input.hostMetrics),
-    // T110.4 liefert den Stempel-Sammler; bis dahin ist kein Stempel gemeldet.
-    stempel: null,
-    soll: packagedSoll(),
+    soll: input.soll ?? packagedSoll(),
+    datei: input.datei ?? packagedDatenorte(),
+    abzug,
+    // Ohne Sammler gibt es auch keinen Restic-Leser; der Speicher hält, was der letzte Abzug an Stempeln sah.
+    stempel: createNetzStempelPort({ abzug, restic: input.sammler?.restic ?? null }),
+    sammelt: input.sammler !== undefined,
     now: () => new Date(),
   });
 }

@@ -125,6 +125,10 @@ Felder von `hub.config.json`; Erklärung und Beispiele: [`configuration.md`](con
 | `hostMetrics.intervalSec` | integer | 5 |
 | `hostMetrics.mergePeers` | boolean | true |
 | `hostMetrics.sshHosts` | array<object> | [] |
+| `netz.enabled` | boolean | true |
+| `netz.intervalSec` | integer | 60 |
+| `netz.sshHosts` | array<object> | [] |
+| `netz.restic` | array<object> | [] |
 | `aiMetrics.intervalSec` | integer | 10 |
 | `aiMetrics.windowSec` | integer | 900 |
 | `aiMetrics.retentionSamples` | integer | 5400 |

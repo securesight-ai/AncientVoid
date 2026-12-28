@@ -58,3 +58,12 @@ Genauso gefährlich wäre ein Modell, das Agenten-Ausgaben als Befehl liest.
   ([Messlauf](../messlauf/2026-09-24-p9-commands.md)).
 - Pläne liegen im Speicher. Ein Hub-Neustart verwirft sie (410), sodass kein
   Doppelauftrag entsteht.
+
+## Ergänzung 28.12.2026: Kürzel, nächste Frage, Befehl sprechen (EPIC-P128)
+
+- **Nur auf dem Gerät:** `tile.focus`, `layout.next`, `list.show`, `question.next` und `desk.open` ändern die Ansicht dieses
+  Browsers. Sie sind Lesen im Sinn von Punkt 6 und laufen sofort. Der Hub bekommt keinen neuen Zustand.
+- **„Nächste Frage“ springt nur hin.** Der Fokus steht auf der Karte, nie auf „Erlauben“. Der Befehl entscheidet nichts.
+- **Befehl sprechen (Alt+B)** legt den gesprochenen Satz als Text in die Befehlsleiste. Ab da gelten dieselben Regeln wie
+  beim Tippen: Lesendes läuft gleich, Schreibendes wartet auf Enter.
+- **Nie per Sprache:** Freigaben, Passkeys und Zugangsdaten. Das gilt auch, wenn der Satz eindeutig ist.

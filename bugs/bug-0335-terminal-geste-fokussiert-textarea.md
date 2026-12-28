@@ -71,7 +71,7 @@ erreicht xterms Always-on-Listener), `TerminalPage.tsx` (Leisten-Tasten ohne
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix` — siehe „Behoben“
 
 ## Behoben
 

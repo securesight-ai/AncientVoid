@@ -1,5 +1,6 @@
 import { spawn } from "node:child_process";
 import { open, stat, writeFile } from "node:fs/promises";
+import type { FileHandle } from "node:fs/promises";
 import { watch } from "node:fs";
 import { secretGuard } from "@ancientvoid/contracts";
 
@@ -81,34 +82,59 @@ export function offsetPath(logPath: string): string {
   return `${logPath}.offset`;
 }
 
+const STUCK = 256 * 1024;
+const LEER = Buffer.alloc(0);
+
+/** Die ganzen Zeilen in `buf` (die letzte endet mit `\n`), `base` ist die Dateiposition von `buf[0]`. */
+async function zeilenMaskieren(fh: FileHandle, decoder: TextDecoder, buf: Buffer, base: number): Promise<void> {
+  for (let start = 0; start < buf.length; ) {
+    const newline = buf.indexOf(10, start);
+    const stop = newline < 0 ? buf.length : newline;
+    let line: string | null = null;
+    try {
+      line = decoder.decode(buf.subarray(start, stop));
+    } catch {
+      // not text — leave it
+    }
+    if (line !== null) {
+      const masked = secretGuard.mask(line);
+      if (masked !== line) await fh.write(Buffer.from(masked, "utf8"), 0, stop - start, base + start);
+    }
+    start = stop + 1;
+  }
+}
+
 /**
  * BUG-0320: the pane log is on disk before anyone can look at it, so secrets
  * are overwritten in place — same length, so byte offsets stay valid and
  * `cat >>` keeps appending. Lines are the unit; invalid UTF-8 stays untouched.
+ *
+ * BUG-0491: in Stücken — die Schleife je Zeile ist synchron. Nach jedem Stück wartet die Funktion
+ * auf das nächste Lesen, die Ereignisschleife kommt dazwischen, und im Speicher steht nie mehr als
+ * ein Stück (STUCK) und die angefangene Zeile.
  */
 export async function scrubFile(path: string, from = 0, to?: number): Promise<void> {
   const fh = await open(path, "r+");
   try {
     const end = to ?? (await fh.stat()).size;
-    if (end <= from) return;
-    const buf = Buffer.alloc(end - from);
-    await fh.read(buf, 0, buf.length, from);
     const decoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
-    for (let start = 0; start < buf.length; ) {
-      const newline = buf.indexOf(10, start);
-      const stop = newline < 0 ? buf.length : newline;
-      let line: string | null = null;
-      try {
-        line = decoder.decode(buf.subarray(start, stop));
-      } catch {
-        // not text — leave it
-      }
-      if (line !== null) {
-        const masked = secretGuard.mask(line);
-        if (masked !== line) await fh.write(Buffer.from(masked, "utf8"), 0, stop - start, from + start);
-      }
-      start = stop + 1;
+    // Der Anfang einer Zeile, deren Ende erst im nächsten Stück steht.
+    let rest = LEER;
+    let at = from;
+    for (; at < end; ) {
+      const stuck = Buffer.allocUnsafe(Math.min(STUCK, end - at));
+      const { bytesRead } = await fh.read(stuck, 0, stuck.length, at);
+      // Kürzer als erwartet: was da ist, ist bis hierher ganz.
+      if (bytesRead === 0) break;
+      const data = rest.length > 0 ? Buffer.concat([rest, stuck.subarray(0, bytesRead)]) : stuck.subarray(0, bytesRead);
+      const base = at - rest.length;
+      const letzte = data.lastIndexOf(10);
+      await zeilenMaskieren(fh, decoder, letzte < 0 ? LEER : data.subarray(0, letzte + 1), base);
+      rest = letzte < 0 ? data : data.subarray(letzte + 1);
+      at += bytesRead;
     }
+    // Die letzte Zeile ohne `\n` — oder die einer Datei, die kürzer ist als `end`.
+    if (rest.length > 0) await zeilenMaskieren(fh, decoder, rest, at - rest.length);
   } finally {
     await fh.close();
   }

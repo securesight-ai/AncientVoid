@@ -11,24 +11,40 @@
 | Test-Hub-Start je E2E-Test (Median, Platte) | 2,0 s | 1,35 s | `sim/P0012` |
 
 Verworfen: `TMPDIR` im RAM für Vitest in CI (4 %, `sim/P0013`), Trace und Video im Nightly aus (`sim/P0014`),
-Vorlage für die Testwelten der Dark-Loop-Tests (Aufbau höchstens 12 % der `git`-Aufrufe der größten Datei).
+Vorlage für die Testwelten der Dark-Loop-Tests (Aufbau höchstens 12 % der `git`-Aufrufe der größten Datei),
+Nachladen selten geöffneter PWA-Seiten (PR #1889): Die App muss ohne Netz funktionieren (`sim/P0018`).
 Mehr E2E-Worker im Nightly ist nicht gemessen.
+
+## Übrig gebliebene Testprozesse (28.12.2026, `sim/P0023`)
+
+Zwei Ursachen, beide im Produkt und behoben: Der Hub beendete laufende Befehle weder beim Stopp noch beim Archivieren
+oder Löschen (BUG-0494); die Freigabe-Brücke lief nach dem Ende von claude bis zu eine Stunde weiter (BUG-0493).
+Nachweis: Die Spec mit den Dauerbefehlen 18 → 0 Überlebende, die Specs mit offenen Freigaben 31 → 0. Das E2E-Harness
+räumt Reste im Temp-Ordner eines Tests jetzt weg und meldet sie als „Testrest beendet“ — taucht die Zeile auf, ist eine
+neue Quelle da. Stürzt der Hub ab (`SIGKILL`), bleiben seine Befehle weiterhin stehen.
+
+## Sessions überleben den Neustart (28.12.2026, `sim/P0024`)
+
+BUG-0499: Der Wiederanlauf beendete bei Manifest-Freigabe und externer Hintergrundarbeit den laufenden Agenten; nach einem
+Rechner-Neustart hing eine offene Freigabe für immer. Regel seitdem: Kein Zweig übergeht einen lebenden Worker, ohne
+Worker wird fortgesetzt. Wächter: `e2e/specs/recovery-sessions.spec.ts`. Der laufende Hub hat den Stand noch nicht.
 
 ## Offen
 
-- PR #1889 (Entwurf): Startbündel der PWA −19 %, Start rund 7 % schneller, knapp unter der eigenen Schwelle
-  (`sim/P0018` auf dem Zweig). Entscheidung beim Eigentümer.
 - E2E läuft für main nur noch im Nightly. Ein Hänger in #1889 fiel erst im vollen E2E-Lauf auf, nicht in Unit-Tests.
   Ein roter Nightly braucht jemanden, der ihn liest.
 - Im Hub-Profil bleiben `tmux list-sessions` und die `git`-Messung des Arbeitsstands die größten Posten, bei 15 % Last.
-- `session-continuation.spec.ts:82` ist lokal unter Wiederholung gelegentlich rot. `proposal-dialog.test.tsx` wackelt
-  unter Last.
+- `3d-tiefe.spec.ts:78` reißt unter parallelen Workern gelegentlich seine 200-ms-Messlatte (`sim/P0025`).
+- Der Nightly-Job `vitest-full` war am 27.12. rot; das Log ist über den Vermittler nicht abrufbar. Zu Testfristen unter
+  CI-Last gibt es die Akten BUG-0497 und BUG-0498 einer anderen Session.
 - PRs nach main fahren nur `vitest --changed`; Ratchet-Brüche können so auf main landen. `ci-voll` fährt alles.
 
 ## Arbeitsplatz P128 (28.12.2026)
 
-In Umsetzung, sechs Pakete laut EPIC-P128. Fertig sind Paket 1 bis 4: Öffnen im zuletzt gewählten Fenster mit Tausch, das
+Alle sechs Pakete laut EPIC-P128 sind gebaut: Öffnen im zuletzt gewählten Fenster mit Tausch, das
 Sessions-Modal, die Vorgabe der Seitenleiste, der Würfel überall, der Hintergrund mit Schaltern, weitere Bildschirme
-sowie Kürzel lernen und Befehl sprechen. Als Nächstes Paket 5 (Terminal, Dateien, Notizen; `sim/P0002`, `sim/P0003`).
-Offen am Gerät: T000.82 bis T000.84, darunter K2 mit drei Bildschirmen und K6 beim Befehl.
-Entwürfe: `sim/P0015`, Kürzel: `sim/P0016`.
+mit eigenem Layout, Kürzel lernen und Befehl sprechen, Terminal, Dateieditor und Notizen (`sim/P0002`, `sim/P0003`),
+Provider-Status (`sim/P0020`) und Automationen (`sim/P0021`).
+Als Nächstes P118 für den Zustand je lokalem Modell.
+Offen am Gerät: T000.82 bis T000.86, darunter K2 mit drei Bildschirmen und K6 beim Befehl.
+Entwürfe: `sim/P0015`, Kürzel: `sim/P0016`. Formatieren im Editor: `sim/P0022`. Übersicht einklappen: `sim/P0026`.

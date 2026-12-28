@@ -6,6 +6,7 @@ import {
   AutomationEnableBody,
   AutomationExecuteBody,
   AutomationResolveBody,
+  AutomationSchedule,
   type ActionDefinition,
   type ExternalJobsResponse,
   type SecretHoldReport,
@@ -54,6 +55,7 @@ export function registerAutomationsRoutes(app: FastifyInstance, deps: Automation
   if (!automations) {
     // Ohne Dienst bleiben die Routen sichtbar, aber leer — 501, kein Absturz (Muster wie approvals/webauthn).
     app.get("/api/automations/actions", off);
+    app.get("/api/automations/preview", off);
     app.get("/api/automations", off);
     app.get("/api/automations/:id/history", off);
     app.get("/api/automations/:id/template", off);
@@ -67,6 +69,16 @@ export function registerAutomationsRoutes(app: FastifyInstance, deps: Automation
   const service = automations;
 
   app.get("/api/automations", async () => ({ automations: service.list() }));
+
+  // EPIC-P128 T128.8: Termine vor dem Speichern. Nur lesend, daher GET mit dem Zeitplan als JSON.
+  app.get("/api/automations/preview", async (req, reply) => {
+    const raw = (req.query as { schedule?: string }).schedule ?? "";
+    let input: unknown;
+    try { input = JSON.parse(raw); } catch { return reply.code(400).send({ error: "Zeitplan fehlt oder ist kein JSON" }); }
+    const parsed = AutomationSchedule.safeParse(input);
+    if (!parsed.success) return reply.code(400).send({ error: parsed.error.issues.map((i) => i.message).join("; ") });
+    return service.preview(parsed.data);
+  });
 
   // ADR-0080: registrierte Aktionen eines Projekts — Quelle für Skript-Ziele im Formular (projectRoots-Prüfung wie git-graph).
   app.get("/api/automations/actions", async (req, reply) => {

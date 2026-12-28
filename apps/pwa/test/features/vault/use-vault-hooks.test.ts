@@ -8,6 +8,7 @@ const { useVaultNotes } = await import("../../../src/features/vault/application/
 const { useVaultPicker } = await import("../../../src/features/vault/application/use-vault-picker.ts");
 const { useVaultEditor } = await import("../../../src/features/vault/application/use-vault-editor.ts");
 
+const ROOT = { current: "/v" };
 const state = { configured: true, root: "/v" };
 function frame(over: Record<string, unknown> = {}) {
   const api = {
@@ -21,7 +22,19 @@ function frame(over: Record<string, unknown> = {}) {
     fileMeta: vi.fn(),
     ...over,
   };
-  return { api, hashes: { vaultFile: (p: string) => `#/${p}`, pageVault: () => "#/v", vaultKnowledge: () => "" }, openContent: () => false, openPopout: vi.fn(), copyText: vi.fn(async () => true) };
+  const drafts = new Map<string, { text: string; revision: string }>();
+  const device = {
+    drafts,
+    readPrefs: () => ({ pins: {}, folders: [] }),
+    writePrefs: vi.fn(),
+    readDraft: (root: string, path: string) => drafts.get(`${root}:${path}`) ?? null,
+    writeDraft: (root: string, path: string, draft: { text: string; revision: string } | null) => {
+      if (draft) drafts.set(`${root}:${path}`, draft);
+      else drafts.delete(`${root}:${path}`);
+      return true;
+    },
+  };
+  return { api, device, hashes: { vaultFile: (p: string) => `#/${p}`, pageVault: () => "#/v", vaultKnowledge: () => "" }, openContent: () => false, openPopout: vi.fn(), copyText: vi.fn(async () => true) };
 }
 
 describe("useVaultNotes", () => {
@@ -80,7 +93,7 @@ describe("useVaultEditor", () => {
   it("speichert nach der Verzögerung mit der letzten Revision und bricht beim Unmount ab", async () => {
     vi.useFakeTimers();
     const f = frame();
-    const view = renderHook(() => useVaultEditor("a.md", true), f);
+    const view = renderHook(() => useVaultEditor("a.md", true, ROOT), f);
     view.rerender();
     const entered = view.result.enterEdit("a.md");
     await vi.advanceTimersByTimeAsync(0);
@@ -99,10 +112,109 @@ describe("useVaultEditor", () => {
 
   it("meldet Lesefehler im Editor", async () => {
     const f = frame({ read: vi.fn(async () => { throw new Error("weg"); }) });
-    const view = renderHook(() => useVaultEditor("a.md", true), f);
+    const view = renderHook(() => useVaultEditor("a.md", true, ROOT), f);
     await view.result.enterEdit("a.md");
     view.rerender();
     expect(view.result.editorError).toBe("weg");
+    view.unmount();
+  });
+
+  const conflict = () => Object.assign(new Error("Die Notiz hat sich geändert"), { status: 409 });
+  /** Editor offen, anderswo geändert, eigener Text getippt: der Konflikt steht. */
+  async function inConflict() {
+    const f = frame();
+    f.api.save.mockRejectedValueOnce(conflict());
+    const view = renderHook(() => useVaultEditor("a.md", true, ROOT), f);
+    await view.result.enterEdit("a.md");
+    view.rerender();
+    f.api.read.mockResolvedValue({ text: "fremd", revision: "r9", bytes: 5 });
+    vi.useFakeTimers();
+    view.result.scheduleSave("meins");
+    await vi.advanceTimersByTimeAsync(700);
+    vi.useRealTimers();
+    view.rerender();
+    return { f, view };
+  }
+
+  it("Konflikt: beide Fassungen bleiben, bis entschieden ist, geht nichts mehr hinaus (AC-P128-4)", async () => {
+    const { f, view } = await inConflict();
+    expect(view.result.conflict).toEqual({ text: "fremd", revision: "r9" });
+    expect(view.result.text).toBe("meins");
+    expect(f.device.drafts.get("/v:a.md")).toEqual({ text: "meins", revision: "r1" });
+    vi.useFakeTimers();
+    view.result.scheduleSave("meins 2");
+    await vi.advanceTimersByTimeAsync(700);
+    vi.useRealTimers();
+    expect(f.api.save).toHaveBeenCalledTimes(1);
+    view.unmount();
+  });
+
+  it("„Meine speichern“ schreibt auf dem neuen Stand, „Andere übernehmen“ verwirft den Entwurf", async () => {
+    const mine = await inConflict();
+    mine.view.result.keepMine();
+    await settle();
+    expect(mine.f.api.save).toHaveBeenLastCalledWith("a.md", "meins", "r9");
+    expect(mine.f.device.drafts.size).toBe(0);
+    const theirs = await inConflict();
+    theirs.view.result.takeTheirs();
+    theirs.view.rerender();
+    expect(theirs.view.result.text).toBe("fremd");
+    expect(theirs.view.result.conflict).toBeNull();
+    expect(theirs.f.device.drafts.size).toBe(0);
+    expect(theirs.f.api.save).toHaveBeenCalledTimes(1);
+  });
+
+  it("„Beide behalten“ legt die eigene Fassung als Kopie ab; scheitert das, bleibt der Text", async () => {
+    const { f, view } = await inConflict();
+    f.api.create.mockRejectedValueOnce(new Error("voll"));
+    await view.result.keepBoth(vi.fn());
+    view.rerender();
+    expect(view.result.text).toBe("meins");
+    expect(view.result.conflict).not.toBeNull();
+    const copied = vi.fn();
+    f.api.create.mockRejectedValueOnce(conflict());
+    await view.result.keepBoth(copied);
+    view.rerender();
+    const name = f.api.create.mock.calls.at(-1)![0];
+    expect(name).toMatch(/^a (?:Kopie|Copy) \d{4}-\d\d-\d\d \d{4}-2$/);
+    expect(f.api.save).toHaveBeenLastCalledWith(name, "meins", "r9");
+    expect(view.result.text).toBe("fremd");
+    expect(copied).toHaveBeenCalled();
+  });
+
+  it("nimmt einen Entwurf nach dem Neuladen wieder auf: gleicher Stand speichert, neuer Stand fragt", async () => {
+    const same = frame();
+    same.device.drafts.set("/v:a.md", { text: "entwurf", revision: "r1" });
+    const first = renderHook(() => useVaultEditor("a.md", true, ROOT), same);
+    expect(first.result.hasDraft).toBe(true);
+    await first.result.enterEdit("a.md");
+    await settle();
+    expect(same.api.save).toHaveBeenCalledWith("a.md", "entwurf", "r1");
+    expect(same.device.drafts.size).toBe(0);
+    const newer = frame();
+    newer.device.drafts.set("/v:a.md", { text: "entwurf", revision: "r0" });
+    const second = renderHook(() => useVaultEditor("a.md", true, ROOT), newer);
+    await second.result.enterEdit("a.md");
+    second.rerender();
+    expect(second.result.text).toBe("entwurf");
+    expect(second.result.conflict).toEqual({ text: "alt", revision: "r1" });
+    expect(newer.api.save).not.toHaveBeenCalled();
+  });
+
+  it("offline bleibt der Text als Entwurf und geht nach der Rückkehr hinaus", async () => {
+    const f = frame();
+    let online = false;
+    const view = renderHook(() => useVaultEditor("a.md", online, ROOT), f);
+    await view.result.enterEdit("a.md");
+    view.rerender();
+    view.result.scheduleSave("unterwegs");
+    view.rerender();
+    expect(f.device.drafts.get("/v:a.md")?.text).toBe("unterwegs");
+    expect(f.api.save).not.toHaveBeenCalled();
+    online = true;
+    view.rerender();
+    await settle();
+    expect(f.api.save).toHaveBeenCalledWith("a.md", "unterwegs", "r1");
     view.unmount();
   });
 });

@@ -3,6 +3,7 @@ import type {
   AutomationDefinition,
   AutomationHistoryEntry,
   AutomationInfo,
+  AutomationPreview,
   ExternalJobsResponse,
   Swarm,
   SwarmStart,
@@ -25,6 +26,7 @@ function clientFor(api: Http["api"], hostId: string | null): AutomationsClient {
     automationsScope: P("/api/automations"),
     automations: async () => (await api<{ automations: AutomationInfo[] }>(P("/api/automations"))).automations,
     automationActions: (project) => api<{ actions: ActionDefinition[] }>(P(`/api/automations/actions?project=${encodeURIComponent(project)}`)),
+    automationPreview: (schedule) => api<AutomationPreview>(P(`/api/automations/preview?schedule=${encodeURIComponent(JSON.stringify(schedule))}`)),
     automationCreate: (definition, promptText) =>
       api<AutomationDefinition>(P("/api/automations"), { method: "POST", body: JSON.stringify({ definition, ...(promptText === undefined ? {} : { promptText }) }) }),
     automationHistory: async (id) =>

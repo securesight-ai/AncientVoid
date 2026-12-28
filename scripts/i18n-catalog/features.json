@@ -1861,8 +1861,8 @@
     {
       "key": "automations.new_disabled",
       "match": "Neue und geänderte Automationen beginnen deaktiviert — die Aktivierung ist die Freigabe.",
-      "de": "Neue und geänderte Automationen beginnen deaktiviert — die Aktivierung ist die Freigabe.",
-      "en": "New and changed automations start disabled — enabling is the approval."
+      "de": "Neue und geänderte Automationen beginnen pausiert. Erst das Aktivieren gibt sie frei.",
+      "en": "New and changed automations start paused. Only enabling releases them."
     },
     {
       "key": "automations.next_occurrence",
@@ -15966,18 +15966,6 @@
       "en": "missing"
     },
     {
-      "key": "status.no_credit",
-      "match": "kein Guthaben",
-      "de": "kein Guthaben",
-      "en": "no credit"
-    },
-    {
-      "key": "status.no_quota_signal",
-      "match": "Kein Kontingent-Signal",
-      "de": "Kein Kontingent-Signal",
-      "en": "No quota signal"
-    },
-    {
       "key": "status.not_installed",
       "match": "nicht installiert",
       "de": "nicht installiert",
@@ -15994,18 +15982,6 @@
       "match": "· PWA:",
       "de": "· PWA:",
       "en": "· PWA:"
-    },
-    {
-      "key": "status.quota_no_report",
-      "match": "Kontingent: noch keine Meldung",
-      "de": "Kontingent: noch keine Meldung",
-      "en": "Quota: no report yet"
-    },
-    {
-      "key": "status.quota_prefix",
-      "match": "Kontingent:",
-      "de": "Kontingent:",
-      "en": "Quota:"
     },
     {
       "key": "status.reasoning",
@@ -17124,9 +17100,8 @@
     },
     {
       "key": "vault.note_changed",
-      "match": "Die Notiz hat sich unterdessen geändert — neu laden und erneut versuchen (kein stiller Verlust).",
-      "de": "Die Notiz hat sich unterdessen geändert — neu laden und erneut versuchen (kein stiller Verlust).",
-      "en": "The note changed in the meantime — reload and try again (no silent loss)."
+      "de": "Die Notiz hat sich unterdessen geändert. Beide Fassungen sind noch da, gespeichert wird erst nach deiner Wahl.",
+      "en": "The note changed in the meantime. Both versions are still here, nothing is saved until you choose."
     },
     {
       "key": "vault.notes",
@@ -17147,9 +17122,8 @@
     },
     {
       "key": "vault.offline_locked",
-      "match": "Offline — Speichern gesperrt, der Text bleibt im Fenster.",
-      "de": "Offline — Speichern gesperrt, der Text bleibt im Fenster.",
-      "en": "Offline — saving locked, the text stays in the window."
+      "de": "Offline. Speichern gesperrt, dein Text bleibt auf diesem Gerät und geht danach von selbst hinaus.",
+      "en": "Offline. Saving is locked, your text stays on this device and is sent once you are back."
     },
     {
       "key": "vault.open_in_obsidian",
@@ -18018,6 +17992,936 @@
       "key": "commands.enter_runs",
       "de": "Enter führt aus, Esc verwirft.",
       "en": "Enter runs it, Esc discards it."
+    },
+    {
+      "key": "terminal.as_text",
+      "de": "Als Text",
+      "en": "As text"
+    },
+    {
+      "key": "terminal.as_text_empty",
+      "de": "Noch keine Ausgabe.",
+      "en": "No output yet."
+    },
+    {
+      "key": "terminal.as_text_hint",
+      "de": "Verlauf als markierbaren Text öffnen",
+      "en": "Open the history as selectable text"
+    },
+    {
+      "key": "terminal.as_text_title",
+      "de": "Ausgabe als Text",
+      "en": "Output as text"
+    },
+    {
+      "key": "terminal.copied",
+      "de": "Kopiert",
+      "en": "Copied"
+    },
+    {
+      "key": "terminal.copy_all",
+      "de": "Alles kopieren",
+      "en": "Copy all"
+    },
+    {
+      "key": "terminal.copy_failed",
+      "de": "Nicht kopiert, der Browser hat es abgelehnt. Der Text liegt in der Ablage der App.",
+      "en": "Not copied, the browser refused. The text is in the app's clipboard shelf."
+    },
+    {
+      "key": "terminal.open_files",
+      "de": "Dateien",
+      "en": "Files"
+    },
+    {
+      "key": "terminal.open_files_hint",
+      "de": "Projektbaum neben dem Terminal öffnen",
+      "en": "Open the project tree next to the terminal"
+    },
+    {
+      "key": "terminal.paste_line",
+      "de": "1 Zeile",
+      "en": "1 line"
+    },
+    {
+      "key": "terminal.paste_lines",
+      "de": "{n} Zeilen",
+      "en": "{n} lines"
+    },
+    {
+      "key": "terminal.paste_no_enter",
+      "de": "Der Text landet in der Eingabe. Ausgeführt wird er erst mit deiner Eingabetaste.",
+      "en": "The text lands in the prompt. It only runs when you press Enter."
+    },
+    {
+      "key": "terminal.paste_offline",
+      "de": "Keine Verbindung. Dein Text bleibt hier, gesendet wurde nichts.",
+      "en": "Not connected. Your text stays here, nothing was sent."
+    },
+    {
+      "key": "terminal.paste_retarget",
+      "de": "Für {target} übernehmen",
+      "en": "Use for {target}"
+    },
+    {
+      "key": "terminal.paste_target",
+      "de": "Ziel: {target}",
+      "en": "Target: {target}"
+    },
+    {
+      "key": "terminal.paste_target_changed",
+      "de": "Die Verbindung hat gewechselt. Dein Text bleibt hier, gesendet wurde nichts.",
+      "en": "The connection changed. Your text stays here, nothing was sent."
+    },
+    {
+      "key": "terminal.paste_text",
+      "de": "Einzufügender Text",
+      "en": "Text to paste"
+    },
+    {
+      "key": "terminal.paste_title",
+      "de": "Mehrere Zeilen einfügen?",
+      "en": "Paste several lines?"
+    },
+    {
+      "key": "terminal.paste_too_long",
+      "de": "Zu viel Text zum Einfügen (höchstens {max} Zeichen). Lege ihn als Datei ab.",
+      "en": "Too much text to paste ({max} characters at most). Save it as a file instead."
+    },
+    {
+      "key": "terminal.paste_unsafe",
+      "de": "Dieses Programm nimmt mehrere Zeilen nicht gesammelt an und würde jede sofort ausführen. Kürze auf eine Zeile.",
+      "en": "This program cannot take several lines at once and would run each one immediately. Reduce it to one line."
+    },
+    {
+      "key": "files.edit_changes",
+      "de": "Änderungen",
+      "en": "Changes"
+    },
+    {
+      "key": "files.edit_no_changes",
+      "de": "Keine Unterschiede.",
+      "en": "No differences."
+    },
+    {
+      "key": "files.edit_dirty",
+      "de": "nicht gespeichert",
+      "en": "not saved"
+    },
+    {
+      "key": "files.edit_conflict",
+      "de": "Die Datei wurde anderswo geändert. Beide Fassungen sind noch da, unten siehst du den Unterschied zu deiner.",
+      "en": "The file was changed elsewhere. Both versions are still here, the difference to yours is shown below."
+    },
+    {
+      "key": "files.edit_keep_mine",
+      "de": "Meine behalten",
+      "en": "Keep mine"
+    },
+    {
+      "key": "files.edit_take_theirs",
+      "de": "Andere übernehmen",
+      "en": "Take theirs"
+    },
+    {
+      "key": "files.indent_tabs",
+      "de": "Einrückung: Tabs",
+      "en": "Indent: tabs"
+    },
+    {
+      "key": "files.indent_spaces",
+      "de": "Einrückung: {n} Leerzeichen",
+      "en": "Indent: {n} spaces"
+    },
+    {
+      "key": "vault.status_conflict",
+      "de": "Konflikt, nicht gespeichert",
+      "en": "Conflict, not saved"
+    },
+    {
+      "key": "vault.status_saving",
+      "de": "speichere …",
+      "en": "saving …"
+    },
+    {
+      "key": "vault.status_saved",
+      "de": "gespeichert",
+      "en": "saved"
+    },
+    {
+      "key": "vault.status_draft",
+      "de": "ungespeichert, Entwurf auf diesem Gerät",
+      "en": "unsaved, draft on this device"
+    },
+    {
+      "key": "vault.status_dirty",
+      "de": "ungespeichert",
+      "en": "unsaved"
+    },
+    {
+      "key": "vault.conflict_show",
+      "de": "Andere Fassung ansehen",
+      "en": "View the other version"
+    },
+    {
+      "key": "vault.keep_both",
+      "de": "Beide behalten",
+      "en": "Keep both"
+    },
+    {
+      "key": "vault.keep_mine",
+      "de": "Meine speichern",
+      "en": "Save mine"
+    },
+    {
+      "key": "vault.take_theirs",
+      "de": "Andere übernehmen",
+      "en": "Take theirs"
+    },
+    {
+      "key": "vault.copy_suffix",
+      "de": "Kopie",
+      "en": "Copy"
+    },
+    {
+      "key": "vault.copy_failed",
+      "de": "Kopie konnte nicht angelegt werden. Dein Text steht weiter im Editor.",
+      "en": "Could not create the copy. Your text is still in the editor."
+    },
+    {
+      "key": "vault.copy_kept",
+      "de": "Deine Fassung liegt jetzt in „{name}“.",
+      "en": "Your version is now in “{name}”."
+    },
+    {
+      "key": "vault.editor_view",
+      "de": "Ansicht im Editor",
+      "en": "Editor view"
+    },
+    {
+      "key": "vault.pane_text",
+      "de": "Text",
+      "en": "Text"
+    },
+    {
+      "key": "vault.pane_preview",
+      "de": "Vorschau",
+      "en": "Preview"
+    },
+    {
+      "key": "vault.pin",
+      "de": "Anheften",
+      "en": "Pin"
+    },
+    {
+      "key": "vault.unpin",
+      "de": "Nicht mehr anheften",
+      "en": "Unpin"
+    },
+    {
+      "key": "vault.pinned",
+      "de": "Angeheftet",
+      "en": "Pinned"
+    },
+    {
+      "key": "vault.recent_folders",
+      "de": "Zuletzt genutzt",
+      "en": "Recently used"
+    },
+    {
+      "key": "vault.draft_found",
+      "de": "Auf diesem Gerät liegt ungespeicherter Text zu dieser Notiz.",
+      "en": "This device holds unsaved text for this note."
+    },
+    {
+      "key": "vault.draft_resume",
+      "de": "Weiterschreiben",
+      "en": "Continue writing"
+    },
+    {
+      "key": "files.edit_draft_found",
+      "de": "In diesem Tab liegt ungespeicherter Text zu dieser Datei.",
+      "en": "This tab holds unsaved text for this file."
+    },
+    {
+      "key": "files.edit_draft_resume",
+      "de": "Weiterschreiben",
+      "en": "Continue writing"
+    },
+    {
+      "key": "status.fact_loading",
+      "de": "wird abgefragt …",
+      "en": "checking …"
+    },
+    {
+      "key": "status.source_failed",
+      "de": "Quelle antwortet nicht, Wert unbekannt",
+      "en": "Source is not answering, value unknown"
+    },
+    {
+      "key": "status.reach_probe_failed",
+      "de": "Prüfung ausgefallen, Zustand unbekannt",
+      "en": "Check failed, state unknown"
+    },
+    {
+      "key": "status.reach_no_probe",
+      "de": "Eingebaut (Adapter {version}), ohne eigene Prüfung",
+      "en": "Built in (adapter {version}), no check of its own"
+    },
+    {
+      "key": "status.reach_program",
+      "de": "Programm {version} installiert",
+      "en": "Program {version} installed"
+    },
+    {
+      "key": "status.reach_program_missing",
+      "de": "Programm auf dem Hub nicht gefunden",
+      "en": "Program not found on the hub"
+    },
+    {
+      "key": "status.reach_unprobed",
+      "de": "Noch nie geprüft",
+      "en": "Never checked"
+    },
+    {
+      "key": "status.reach_http",
+      "de": "Antwortet (HTTP {code})",
+      "en": "Answers (HTTP {code})"
+    },
+    {
+      "key": "status.reach_down",
+      "de": "Antwortet nicht ({reason})",
+      "en": "Not answering ({reason})"
+    },
+    {
+      "key": "status.reach_engine",
+      "de": "Engine antwortet",
+      "en": "Engine answers"
+    },
+    {
+      "key": "status.reach_engine_down",
+      "de": "Engine antwortet nicht",
+      "en": "Engine is not answering"
+    },
+    {
+      "key": "status.auth_failed",
+      "de": "Anmeldung fehlgeschlagen. Am PC neu anmelden",
+      "en": "Sign-in failed. Sign in again on the PC"
+    },
+    {
+      "key": "status.auth_seen",
+      "de": "Angemeldet, zuletzt belegt durch eine Kontingentmeldung",
+      "en": "Signed in, last proven by a quota report"
+    },
+    {
+      "key": "status.auth_not_reported",
+      "de": "Unbekannt, das Programm meldet es nicht",
+      "en": "Unknown, the program does not report it"
+    },
+    {
+      "key": "status.auth_key_untested",
+      "de": "Schlüssel hinterlegt, nicht geprüft",
+      "en": "Key stored, not tested"
+    },
+    {
+      "key": "status.auth_key_missing",
+      "de": "Verlangt eine Anmeldung, kein Schlüssel hinterlegt",
+      "en": "Requires sign-in, no key stored"
+    },
+    {
+      "key": "status.auth_no_key",
+      "de": "Kein Schlüssel hinterlegt",
+      "en": "No key stored"
+    },
+    {
+      "key": "status.auth_local",
+      "de": "Lokal, ohne Anmeldung",
+      "en": "Local, no sign-in"
+    },
+    {
+      "key": "status.models_error",
+      "de": "Katalog nicht lesbar: {reason}",
+      "en": "Catalog not readable: {reason}"
+    },
+    {
+      "key": "status.models_no_catalog",
+      "de": "Meldet keinen Katalog",
+      "en": "Reports no catalog"
+    },
+    {
+      "key": "status.models_count",
+      "de": "{n} im Katalog",
+      "en": "{n} in the catalog"
+    },
+    {
+      "key": "status.models_configured",
+      "de": "{n} eingetragen, Verfügbarkeit nicht geprüft",
+      "en": "{n} entered, availability not tested"
+    },
+    {
+      "key": "status.models_none_configured",
+      "de": "Keine eingetragen",
+      "en": "None entered"
+    },
+    {
+      "key": "status.models_see_inference",
+      "de": "Unbekannt, Details unter Statistik, Inferenz",
+      "en": "Unknown, details under Statistics, Inference"
+    },
+    {
+      "key": "status.quota_unsupported",
+      "de": "Meldet kein Kontingent",
+      "en": "Reports no quota"
+    },
+    {
+      "key": "status.quota_unmeasured",
+      "de": "Noch keine Messung seit dem Hub-Start",
+      "en": "No measurement since the hub started"
+    },
+    {
+      "key": "status.quota_expired",
+      "de": "Fenster abgelaufen, aktueller Verbrauch unbekannt (zuletzt {percent} %)",
+      "en": "Window has ended, current use unknown (last {percent}%)"
+    },
+    {
+      "key": "status.quota_used",
+      "de": "{percent} % verbraucht",
+      "en": "{percent}% used"
+    },
+    {
+      "key": "status.quota_used_up",
+      "de": "{percent} % verbraucht, Kontingent leer",
+      "en": "{percent}% used, quota exhausted"
+    },
+    {
+      "key": "status.quota_used_overage",
+      "de": "{percent} % verbraucht, läuft über Zusatzguthaben",
+      "en": "{percent}% used, running on extra credit"
+    },
+    {
+      "key": "status.quota_local",
+      "de": "Lokal, ohne Kontingent",
+      "en": "Local, no quota"
+    },
+    {
+      "key": "status.field_reach",
+      "de": "Verbindung",
+      "en": "Connection"
+    },
+    {
+      "key": "status.field_auth",
+      "de": "Anmeldung",
+      "en": "Sign-in"
+    },
+    {
+      "key": "status.field_models",
+      "de": "Modelle",
+      "en": "Models"
+    },
+    {
+      "key": "status.field_quota",
+      "de": "Kontingent",
+      "en": "Quota"
+    },
+    {
+      "key": "status.state_ok",
+      "de": "aktuell",
+      "en": "current"
+    },
+    {
+      "key": "status.state_warn",
+      "de": "beachten",
+      "en": "attention"
+    },
+    {
+      "key": "status.state_bad",
+      "de": "gestört",
+      "en": "failing"
+    },
+    {
+      "key": "status.state_stale",
+      "de": "veraltet",
+      "en": "outdated"
+    },
+    {
+      "key": "status.state_unknown",
+      "de": "unbekannt",
+      "en": "unknown"
+    },
+    {
+      "key": "status.state_unsupported",
+      "de": "gibt es hier nicht",
+      "en": "not available here"
+    },
+    {
+      "key": "status.state_loading",
+      "de": "wird geprüft",
+      "en": "checking"
+    },
+    {
+      "key": "status.kind_program",
+      "de": "Programm auf dem Hub",
+      "en": "Program on the hub"
+    },
+    {
+      "key": "status.kind_account",
+      "de": "Konto für {harness}",
+      "en": "Account for {harness}"
+    },
+    {
+      "key": "status.kind_endpoint",
+      "de": "Endpoint aus den Einstellungen",
+      "en": "Endpoint from settings"
+    },
+    {
+      "key": "status.kind_engine",
+      "de": "Lokale Engine",
+      "en": "Local engine"
+    },
+    {
+      "key": "status.verdict_ready",
+      "de": "Bereit",
+      "en": "Ready"
+    },
+    {
+      "key": "status.verdict_reachable",
+      "de": "Erreichbar",
+      "en": "Reachable"
+    },
+    {
+      "key": "status.verdict_auth",
+      "de": "Zugang prüfen",
+      "en": "Check access"
+    },
+    {
+      "key": "status.verdict_down",
+      "de": "Nicht erreichbar",
+      "en": "Not reachable"
+    },
+    {
+      "key": "status.verdict_empty",
+      "de": "Kontingent leer",
+      "en": "Quota exhausted"
+    },
+    {
+      "key": "status.verdict_stale",
+      "de": "Veraltet",
+      "en": "Outdated"
+    },
+    {
+      "key": "status.verdict_unchecked",
+      "de": "Ungeprüft",
+      "en": "Not checked"
+    },
+    {
+      "key": "status.verdict_loading",
+      "de": "Prüft …",
+      "en": "Checking …"
+    },
+    {
+      "key": "status.period_five_hour",
+      "de": "5 Stunden",
+      "en": "5 hours"
+    },
+    {
+      "key": "status.period_seven_day",
+      "de": "7 Tage",
+      "en": "7 days"
+    },
+    {
+      "key": "status.origin",
+      "de": "Herkunft der Angaben",
+      "en": "Where these values come from"
+    },
+    {
+      "key": "status.col_field",
+      "de": "Angabe",
+      "en": "Value"
+    },
+    {
+      "key": "status.col_state",
+      "de": "Zustand",
+      "en": "State"
+    },
+    {
+      "key": "status.col_source",
+      "de": "Quelle",
+      "en": "Source"
+    },
+    {
+      "key": "status.col_unit",
+      "de": "Einheit",
+      "en": "Unit"
+    },
+    {
+      "key": "status.col_period",
+      "de": "Zeitraum",
+      "en": "Period"
+    },
+    {
+      "key": "status.col_at",
+      "de": "Gemessen",
+      "en": "Measured"
+    },
+    {
+      "key": "status.col_until",
+      "de": "Gilt bis",
+      "en": "Valid until"
+    },
+    {
+      "key": "status.never",
+      "de": "nie",
+      "en": "never"
+    },
+    {
+      "key": "status.unit_models",
+      "de": "Anzahl",
+      "en": "Count"
+    },
+    {
+      "key": "status.unit_quota",
+      "de": "Prozent verbraucht",
+      "en": "Percent used"
+    },
+    {
+      "key": "status.source_none",
+      "de": "keine",
+      "en": "none"
+    },
+    {
+      "key": "status.source_probe",
+      "de": "Versionsabfrage auf dem Hub",
+      "en": "Version check on the hub"
+    },
+    {
+      "key": "status.source_catalog",
+      "de": "Modellkatalog des Programms",
+      "en": "Model catalog of the program"
+    },
+    {
+      "key": "status.source_quota",
+      "de": "Meldung aus einer Session",
+      "en": "Report from a session"
+    },
+    {
+      "key": "status.source_settings",
+      "de": "Einstellungen, Verbindungen",
+      "en": "Settings, Connections"
+    },
+    {
+      "key": "status.source_endpoint_probe",
+      "de": "Anfrage des Hubs ohne Schlüssel",
+      "en": "Hub request without key"
+    },
+    {
+      "key": "status.source_engine",
+      "de": "Inferenz-Abfrage des Hubs",
+      "en": "Hub inference polling"
+    },
+    {
+      "key": "status.summary_total",
+      "de": "{n} Anbieter",
+      "en": "{n} providers"
+    },
+    {
+      "key": "status.summary_parts",
+      "de": "{ready} bereit · {check} prüfen · {open} ungeprüft",
+      "en": "{ready} ready · {check} to check · {open} not checked"
+    },
+    {
+      "key": "status.recheck",
+      "de": "Neu prüfen",
+      "en": "Check again"
+    },
+    {
+      "key": "status.offline",
+      "de": "Hub nicht erreichbar. Der Zustand der Anbieter ist unbekannt.",
+      "en": "Hub not reachable. The state of the providers is unknown."
+    },
+    {
+      "key": "status.offline_as_of",
+      "de": "Hub nicht erreichbar. Gezeigt wird der Stand vom {time}.",
+      "en": "Hub not reachable. Showing data from {time}."
+    },
+    {
+      "key": "status.sources_failed",
+      "de": "Diese Quellen antworten gerade nicht: {names}. Fehlende Werte sind unbekannt, nicht null.",
+      "en": "These sources are not answering: {names}. Missing values are unknown, not zero."
+    },
+    {
+      "key": "status.none_configured",
+      "de": "Noch kein Anbieter eingerichtet. Endpoints trägst du unter Einstellungen, Verbindungen ein.",
+      "en": "No provider set up yet. Add endpoints under Settings, Connections."
+    },
+    {
+      "key": "status.missing_title",
+      "de": "Anbieter fehlt?",
+      "en": "Provider missing?"
+    },
+    {
+      "key": "status.missing_help",
+      "de": "Hier steht jeder Zugang aus der Hub-Konfiguration, jeder Endpoint aus den Einstellungen und jede lokale Engine, auch ohne Messung. Fehlt einer, ist er auf diesem Hub nicht eingetragen.",
+      "en": "This lists every access from the hub configuration, every endpoint from settings and every local engine, even without a measurement. If one is missing, it is not entered on this hub."
+    },
+    {
+      "key": "status.missing_unused",
+      "de": "Auf dem Hub installiert, aber nicht eingerichtet: {names}",
+      "en": "Installed on the hub but not set up: {names}"
+    },
+    {
+      "key": "automations.group_attention",
+      "de": "Braucht Aufmerksamkeit",
+      "en": "Needs attention"
+    },
+    {
+      "key": "automations.group_scheduled",
+      "de": "Im Zeitplan",
+      "en": "On schedule"
+    },
+    {
+      "key": "automations.group_paused",
+      "de": "Pausiert",
+      "en": "Paused"
+    },
+    {
+      "key": "automations.paused_no_start",
+      "de": "Pausiert, kein Start geplant",
+      "en": "Paused, no start planned"
+    },
+    {
+      "key": "automations.waits_for_event",
+      "de": "Wartet auf das Ereignis",
+      "en": "Waiting for the event"
+    },
+    {
+      "key": "automations.last_runs",
+      "de": "Letzte Läufe, ältester zuerst: {list}",
+      "en": "Last runs, oldest first: {list}"
+    },
+    {
+      "key": "automations.example_label",
+      "de": "Morgenbericht",
+      "en": "Morning report"
+    },
+    {
+      "key": "automations.example_schedule",
+      "de": "werktags 08:00, Europe/Berlin",
+      "en": "weekdays 08:00, Europe/Berlin"
+    },
+    {
+      "key": "automations.example_inactive",
+      "de": "Ein Beispiel. Es ist nicht angelegt und startet nichts.",
+      "en": "An example. It has not been created and starts nothing."
+    },
+    {
+      "key": "automations.example_use",
+      "de": "Mit Beispiel beginnen",
+      "en": "Start from the example"
+    },
+    {
+      "key": "automations.example_prompt",
+      "de": "Fasse die Änderungen seit gestern in fünf Sätzen zusammen und nenne offene Punkte.",
+      "en": "Summarise the changes since yesterday in five sentences and list open points."
+    },
+    {
+      "key": "automations.preview_title",
+      "de": "Die nächsten zwei Termine nach dem Aktivieren",
+      "en": "The next two starts after enabling"
+    },
+    {
+      "key": "automations.preview_loading",
+      "de": "Der Hub rechnet …",
+      "en": "The hub is calculating …"
+    },
+    {
+      "key": "automations.preview_offline",
+      "de": "Offline, keine Vorschau",
+      "en": "Offline, no preview"
+    },
+    {
+      "key": "automations.paused_title",
+      "de": "Pausiert",
+      "en": "Paused"
+    },
+    {
+      "key": "automations.paused_preview",
+      "de": "Es startet nichts. Nach dem Aktivieren wären das die nächsten Termine:",
+      "en": "Nothing will start. After enabling, these would be the next starts:"
+    },
+    {
+      "key": "automations.repeat",
+      "de": "Lauf wiederholen",
+      "en": "Repeat run"
+    },
+    {
+      "key": "automations.repeat_ellipsis",
+      "de": "Wiederholen …",
+      "en": "Repeat …"
+    },
+    {
+      "key": "automations.repeat_confirm",
+      "de": "Startet jetzt einen neuen Lauf mit Freigabeversion {version}. Der alte Eintrag bleibt stehen.",
+      "en": "Starts a new run now with approval version {version}. The old entry stays."
+    },
+    {
+      "key": "automations.repeat_start",
+      "de": "Jetzt wiederholen",
+      "en": "Repeat now"
+    },
+    {
+      "key": "status.adapter_version",
+      "de": "Adapter v{version}",
+      "en": "Adapter v{version}"
+    },
+    {
+      "key": "files.format",
+      "de": "Formatieren",
+      "en": "Format"
+    },
+    {
+      "key": "files.format_hint",
+      "de": "Ordnet den Text nach den Regeln des Projekts. Gespeichert wird erst mit „Speichern“.",
+      "en": "Lays out the text by the project's rules. Nothing is saved until you press Save."
+    },
+    {
+      "key": "files.format_failed",
+      "de": "Formatieren fehlgeschlagen.",
+      "en": "Formatting failed."
+    },
+    {
+      "key": "files.format_syntax",
+      "de": "Zeile {line}, Spalte {column}: {message}",
+      "en": "Line {line}, column {column}: {message}"
+    },
+    {
+      "key": "files.save_anyway",
+      "de": "Trotzdem speichern",
+      "en": "Save anyway"
+    },
+    {
+      "key": "files.format_untrusted",
+      "de": "{tool} startet erst, wenn du dem Projekt vertraust. Damit kann Code des Projekts auf dem Rechner des Hubs laufen.",
+      "en": "{tool} only runs once you trust this project. That lets project code run on the hub's machine."
+    },
+    {
+      "key": "files.format_trust",
+      "de": "Projekt vertrauen und formatieren",
+      "en": "Trust project and format"
+    },
+    {
+      "key": "files.format_done",
+      "de": "Formatiert ({tool}), noch nicht gespeichert.",
+      "en": "Formatted ({tool}), not saved yet."
+    },
+    {
+      "key": "files.format_clean",
+      "de": "Folgt schon den Regeln ({tool}).",
+      "en": "Already follows the rules ({tool})."
+    },
+    {
+      "key": "files.format_undo",
+      "de": "Rückgängig",
+      "en": "Undo"
+    },
+    {
+      "key": "files.format_no_tool",
+      "de": "Kein Formatter gefunden (gesucht: {tool}). Unter Einstellungen → Formatter steht, wie du ihn installierst.",
+      "en": "No formatter found (looked for: {tool}). Settings → Formatters shows how to install one."
+    },
+    {
+      "key": "files.format_unsupported",
+      "de": "Für diese Art Datei gibt es keinen Formatter.",
+      "en": "There is no formatter for this kind of file."
+    },
+    {
+      "key": "files.format_timeout",
+      "de": "{tool} hat zu lange gebraucht. Der Text ist unverändert.",
+      "en": "{tool} took too long. The text is unchanged."
+    },
+    {
+      "key": "files.format_tool_failed",
+      "de": "{tool} ist fehlgeschlagen. Der Text ist unverändert. {detail}",
+      "en": "{tool} failed. The text is unchanged. {detail}"
+    },
+    {
+      "key": "files.format_off",
+      "de": "Für diese Sprache ist der Formatter in den Einstellungen aus.",
+      "en": "The formatter for this language is turned off in Settings."
+    },
+    {
+      "key": "settings.formatters",
+      "de": "Formatter",
+      "en": "Formatters"
+    },
+    {
+      "key": "settings.formatters_note",
+      "de": "„Automatisch“ nimmt den Formatter und die Regeln des Projekts, sonst den auf dem Hub. Gilt für den Dateieditor.",
+      "en": "Automatic uses the project's own formatter and rules, otherwise the one on the hub. Applies to the file editor."
+    },
+    {
+      "key": "settings.formatter_on_save",
+      "de": "Beim Speichern formatieren",
+      "en": "Format on save"
+    },
+    {
+      "key": "settings.formatter_on_save_note",
+      "de": "Nur Dateien, die den Regeln schon folgen. Andere formatiert der Knopf im Editor.",
+      "en": "Only files that already follow the rules. For others, use the button in the editor."
+    },
+    {
+      "key": "settings.formatter_auto",
+      "de": "Automatisch",
+      "en": "Automatic"
+    },
+    {
+      "key": "settings.formatter_off",
+      "de": "Aus",
+      "en": "Off"
+    },
+    {
+      "key": "settings.formatter_builtin",
+      "de": "Eingebaut",
+      "en": "Built-in"
+    },
+    {
+      "key": "settings.formatter_off_hint",
+      "de": "Wird nicht formatiert.",
+      "en": "Not formatted."
+    },
+    {
+      "key": "settings.formatter_ready",
+      "de": "Auf dem Hub: {tool}",
+      "en": "On the hub: {tool}"
+    },
+    {
+      "key": "settings.formatter_missing",
+      "de": "{tool} fehlt auf dem Hub. Installieren: {command}",
+      "en": "{tool} is missing on the hub. Install: {command}"
+    },
+    {
+      "key": "settings.formatter_refresh",
+      "de": "Neu prüfen",
+      "en": "Check again"
+    },
+    {
+      "key": "overview.head_show",
+      "de": "Ansichten und Filter ausklappen",
+      "en": "Expand views and filters"
+    },
+    {
+      "key": "overview.head_hide",
+      "de": "Ansichten und Filter einklappen",
+      "en": "Collapse views and filters"
+    },
+    {
+      "key": "settings.edge_hide",
+      "de": "Linken Rand automatisch ausblenden",
+      "en": "Hide the left edge automatically"
+    },
+    {
+      "key": "settings.edge_hide_hint",
+      "de": "Sidebar und eingeklappte Sessionliste erscheinen, sobald die Maus den linken Rand berührt. Nur mit Maus.",
+      "en": "The sidebar and the collapsed session list appear when the mouse touches the left edge. Mouse only."
     }
   ]
 }

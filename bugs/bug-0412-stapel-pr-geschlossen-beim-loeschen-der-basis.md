@@ -74,7 +74,7 @@ umgehängt. `docs/finish-gate.md` beschreibt den Fall nicht.
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (URL in `forge:`)
-- [ ] `bugfix` oder offen lassen — Fix liegt in `scripts/`/`.github/**` und damit im Kreuzfreigabe-Bereich
+- [x] `bugfix` — in `scripts/finish-gate.mjs` umgesetzt, siehe „Behoben“
 
 ## Workaround (bis zum Fix), so wurde #1360 gerettet
 

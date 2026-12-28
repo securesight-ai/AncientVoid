@@ -64,12 +64,53 @@ describe("acp adapter (T7.2) — Abbruch, Tokens", () => {
     const ctx = context({ turns });
     const adapter = createAdapter({ command: [agent] });
     await adapter.start({ adapter: "acp", project: process.cwd(), prompt: "STREAM" }, ctx);
-    // The turn is silent for 5 s after the first chunk; without the live
-    // flush the first assistant text only appears when the turn ends.
+    // The turn is silent for 5 s after the first chunk; without live frames
+    // the first assistant text only appears when the turn ends.
+    const live = () => ctx.frames.filter((f) => f.stream === "assistant").map((f) => f.text).join("");
+    await waitFor(() => live() === "Antwort au", 3_500);
+    // BUG-0496: silence longer than 1.5 s does not cut the message — it is one event at its end.
+    await new Promise((r) => setTimeout(r, 2_500));
+    expect(turns).not.toContain("idle");
+    expect(texts(ctx.events, "assistant")).toEqual([]);
+    await waitFor(() => turns.includes("idle"), 8_000);
+    expect(texts(ctx.events, "assistant")).toEqual(["Antwort auf: STREAM · ACP"]);
+    expect(live()).toBe("Antwort auf: STREAM · ACP");
+  });
+
+  it("BUG-0496: ohne Live-Kanal kommt die Antwort weiter in Abschnitten (BUG-0033)", async () => {
+    const turns: string[] = [];
+    const ctx = context({ turns });
+    delete (ctx as Partial<AdapterContext>).stream;
+    await createAdapter({ command: [agent] }).start({ adapter: "acp", project: process.cwd(), prompt: "STREAM" }, ctx);
     await waitFor(() => texts(ctx.events, "assistant").length >= 1, 3_500);
     expect(turns).not.toContain("idle");
     await waitFor(() => turns.includes("idle"), 8_000);
     expect(texts(ctx.events, "assistant").join("")).toBe("Antwort auf: STREAM · ACP");
+  });
+
+  it("BUG-0492: ein Gedanke läuft live mit und steht danach als ein Ereignis im Verlauf", async () => {
+    const turns: string[] = [];
+    const ctx = context({ turns });
+    await createAdapter({ command: [agent] }).start({ adapter: "acp", project: process.cwd(), prompt: "DENKPAUSE" }, ctx);
+    // Während des Denkens: Live-Frames (ADR-0083), aber noch kein Ereignis — auch nicht nach 1,5 s Stille.
+    await waitFor(() => ctx.frames.map((f) => f.text).join("").includes("Erst die Regeln,"), 4_000);
+    expect(texts(ctx.events, "thinking")).toEqual([]);
+    await waitFor(() => turns.includes("idle"), 8_000);
+    const gedanke = "Ich überlege kurz. Erst die Regeln, dann der Code.";
+    expect(texts(ctx.events, "thinking")).toEqual([gedanke]);
+    expect(ctx.frames.filter((f) => f.stream === "thinking").map((f) => f.text).join("")).toBe(gedanke);
+    expect(new Set(ctx.frames.filter((f) => f.stream === "thinking").map((f) => f.turnId)).size).toBe(1);
+  });
+
+  it("BUG-0492: ohne Live-Kanal kommt der Gedanke weiter in Abschnitten — sonst sähe man bis zum Ende nichts", async () => {
+    const turns: string[] = [];
+    const ctx = context({ turns });
+    delete (ctx as Partial<AdapterContext>).stream;
+    await createAdapter({ command: [agent] }).start({ adapter: "acp", project: process.cwd(), prompt: "DENKPAUSE" }, ctx);
+    await waitFor(() => texts(ctx.events, "thinking").length >= 1, 3_500);
+    expect(turns).not.toContain("idle");
+    await waitFor(() => turns.includes("idle"), 8_000);
+    expect(texts(ctx.events, "thinking").join("")).toBe("Ich überlege kurz. Erst die Regeln, dann der Code.");
   });
 
   it("BUG-0293: Updates ohne ausstehenden Prompt flusht die Zug-Abschlussnachricht", async () => {

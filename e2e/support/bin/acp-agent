@@ -14,6 +14,14 @@
 //             hang shape of BUG-0032 (opencode task tools never returning)
 //   STREAM    one chunk, 5 s of silence, then the rest — chunks must go
 //             out live (BUG-0033), not only at the turn's end
+//   DENKPAUSE one thought in three chunks with 2 s of silence between them —
+//             it must reach the history as one event (BUG-0492)
+//   NACHTRAG  the turn answers at once; the reply follows on its own, one chunk,
+//             5 s of silence, then the rest. Without a pending prompt silence
+//             ends a piece, so it is stored as two events (BUG-0293, BUG-0471)
+//   LENKBAR   the turn waits (up to 20 s) for one message through the extension
+//             method `_test/steer` and quotes it in the reply; without a running
+//             LENKBAR turn the method is refused
 //   MELDUNG   a message to the person, then one more step (a plan) and the
 //             short reply — what follows a final report when the harness
 //             nudges or a question follows (BUG-0474)
@@ -30,6 +38,7 @@ let buffer = "";
 let nextId = 1000;
 const waiting = new Map();
 const cancelled = new Set();
+const steering = new Map(); // sessionId → resolver of a running LENKBAR turn
 const models = new Map(); // sessionId → model value (session/set_config_option)
 const MODEL_OPTION = (current) => ({
   id: "model",
@@ -69,9 +78,31 @@ async function prompt(id, { sessionId, prompt: blocks }) {
     }, 300);
     return send({ id, result: { stopReason: "end_turn", usage: { totalTokens: 42, inputTokens: 30, outputTokens: 12 } } });
   }
+  if (text.includes("NACHTRAG")) {
+    send({ id, result: { stopReason: "end_turn", usage: { totalTokens: 42, inputTokens: 30, outputTokens: 12 } } });
+    const reply = `Antwort auf: ${text.split("\n").pop()} · ACP`;
+    await sleep(300);
+    update(sessionId, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: reply.slice(0, 10) } });
+    await sleep(5_000);
+    return update(sessionId, { sessionUpdate: "agent_message_chunk", content: { type: "text", text: reply.slice(10) } });
+  }
   update(sessionId, { sessionUpdate: "agent_thought_chunk", content: { type: "text", text: "Ich überlege" } });
   update(sessionId, { sessionUpdate: "agent_thought_chunk", content: { type: "text", text: " kurz." } });
+  if (text.includes("DENKPAUSE")) {
+    for (const part of [" Erst die Regeln,", " dann der Code."]) {
+      await sleep(2_000);
+      update(sessionId, { sessionUpdate: "agent_thought_chunk", content: { type: "text", text: part } });
+    }
+  }
   let tail = "";
+  if (text.includes("LENKBAR")) {
+    const steered = await new Promise((resolve) => {
+      steering.set(sessionId, resolve);
+      setTimeout(() => resolve(null), 20_000).unref();
+    });
+    steering.delete(sessionId);
+    tail = ` · gelenkt: ${steered ?? "nichts"}`;
+  }
   if (text.includes("NATIVER_KONTEXT")) update(sessionId, { sessionUpdate: "usage_update", used: 45, size: 180 });
   if (text.includes("OMP_KOMPAKT")) {
     update(sessionId, { sessionUpdate: "usage_update", used: 170, size: 180 });
@@ -181,6 +212,12 @@ function handle(msg) {
       send({ id, result: { sessionId, configOptions: [{ ...full, options: full.options.slice(0, 1) }] } });
       setTimeout(() => update(sessionId, { sessionUpdate: "config_option_update", configOptions: [full] }), 100);
       return;
+    }
+    case "_test/steer": {
+      const take = steering.get(params.sessionId);
+      if (!take) return send({ id, error: { code: -32001, message: "no running turn to steer" } });
+      take(params.prompt.map((b) => b.text ?? "").join(" "));
+      return send({ id, result: {} });
     }
     case "session/set_config_option":
       if (params.configId !== "model" || !MODEL_OPTION().options.some((g) => g.options.some((o) => o.value === params.value))) return send({ id, error: { code: -32602, message: "unknown option" } });

@@ -18,6 +18,8 @@ declare module "fastify" {
   interface FastifyInstance {
     /** EPIC-P106 T106.2: jede registrierte Route als `METHOD /pfad`, sortiert — liest der Snapshot-Test. */
     routeInventory(): string[];
+    /** BUG-0494: beendet laufende Befehle — beim Hub-Stopp alle, beim Archivieren/Löschen die der Session. */
+    stopActions?(sessionId?: string): Promise<void>;
   }
 }
 

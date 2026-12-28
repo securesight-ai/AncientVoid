@@ -9,6 +9,7 @@ import { applyPinchZoom, pinchZoomAllowed } from "./zoom.ts";
 import { applyCtxMotion, applyScale, ctxMotionOn } from "./ui-scale.ts";
 import { getScale, installScaleShortcuts } from "./ui-scale.ts";
 import { installBackdrop } from "./backdrop.ts";
+import { installEdgeHide } from "./edge-hide.ts";
 import { installKeyBadges } from "./key-badges.ts";
 import { applyDepth3d, depth3dOn } from "./depth3d.ts";
 
@@ -47,6 +48,7 @@ export function bootPaint(deps: BootPaintDeps): void {
   // EPIC-P86 T86.1: Tiefenebene (Fensterflug) — Attribut vor dem ersten Paint, Standard an.
   applyDepth3d(depth3dOn());
   installBackdrop();
+  installEdgeHide();
   installScaleShortcuts();
   installKeyBadges();
   // EPIC-P51 T51.8: Kürzel-Hinweis-Pill bei Klicks auf Elemente mit Shortcut.

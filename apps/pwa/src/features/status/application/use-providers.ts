@@ -1,0 +1,103 @@
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import type { EndpointEntryView, HarnessInventoryEntry, InferenceSourceList } from "@ancientvoid/contracts";
+import { byUrgency, endpointFacts, engineFacts, programFacts, verdictOf, withoutHub, type CatalogAnswer, type ProviderEntry, type ProviderFact, type ProviderKind, type Sourced } from "./provider-facts.ts";
+import { useStatusFrame } from "./frame-context.ts";
+import type { StatusAdapterInfo, StatusAdapterUsage } from "./ports.ts";
+
+type Entry = ProviderEntry<StatusAdapterInfo>;
+export type SourceName = "inventory" | "endpoints" | "engines";
+const LOADING = { state: "loading" } as const;
+/** So oft rückt das Alter der Messungen auf der offenen Seite nach. */
+const CLOCK_MS = 30_000;
+
+/** Fällt ein Abruf aus, bleibt der letzte Stand mit seinem alten Zeitpunkt stehen. */
+const settle = <T,>(previous: Sourced<T>, answer: T | null): Sourced<T> =>
+  answer !== null ? { state: "ok", value: answer, at: new Date().toISOString() } : previous.state === "ok" ? previous : { state: "failed" };
+
+/** Programme, Endpoints und lokale Engines dieses Hubs als eine Liste; jede Quelle darf einzeln ausfallen. */
+export function useProviders(adapters: StatusAdapterInfo[], usage: Record<string, StatusAdapterUsage>, host: string, connected: boolean) {
+  const { api } = useStatusFrame();
+  const [inventory, setInventory] = useState<Sourced<HarnessInventoryEntry[]>>(LOADING);
+  const [endpoints, setEndpoints] = useState<Sourced<EndpointEntryView[]>>(LOADING);
+  const [engines, setEngines] = useState<Sourced<InferenceSourceList>>(LOADING);
+  const [catalogs, setCatalogs] = useState<Record<string, Sourced<CatalogAnswer>>>({});
+  const [failed, setFailed] = useState<SourceName[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [round, setRound] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
+  const alive = useRef(true);
+
+  useEffect(() => {
+    alive.current = true;
+    const timer = setInterval(() => setNow(Date.now()), CLOCK_MS);
+    return () => { alive.current = false; clearInterval(timer); };
+  }, []);
+
+  useEffect(() => {
+    let current = true;
+    const load = async <T,>(name: SourceName, request: Promise<T>, store: (next: (previous: Sourced<T>) => Sourced<T>) => void) => {
+      const answer = await request.catch(() => null);
+      if (!current) return;
+      setFailed((names) => (answer === null ? [...names.filter((n) => n !== name), name] : names.filter((n) => n !== name)));
+      store((previous) => settle(previous, answer));
+      setNow(Date.now());
+    };
+    setBusy(true);
+    void Promise.all([
+      load("inventory", api.inventory().then((r) => r.items), setInventory),
+      load("endpoints", api.endpoints(), setEndpoints),
+      load("engines", api.engines(), setEngines),
+    ]).then(() => { if (current) setBusy(false); });
+    return () => { current = false; };
+  }, [api, round]);
+
+  const ids = adapters.map((a) => a.id).join("\n");
+  useEffect(() => {
+    let current = true;
+    // Nacheinander: Ein Katalog startet beim Hub oft ein eigenes Programm.
+    void (async () => {
+      for (const id of ids ? ids.split("\n") : []) {
+        const answer = await api.catalog(id).catch(() => null);
+        if (!current) return;
+        setCatalogs((all) => ({ ...all, [id]: settle(all[id] ?? LOADING, answer) }));
+      }
+    })();
+    return () => { current = false; };
+  }, [api, ids, round]);
+
+  /** Neu prüfen: Endpoints einmal anfragen, danach alle Quellen frisch lesen. */
+  const refresh = async () => {
+    setBusy(true);
+    if (endpoints.state === "ok") await Promise.allSettled(endpoints.value.map((e) => api.probeEndpoint(e.id)));
+    if (alive.current) setRound((n) => n + 1);
+  };
+
+  const providers = useMemo(() => {
+    const entry = (kind: ProviderKind, id: string, name: string, measured: ProviderFact[]): Entry => {
+      const facts = connected ? measured : withoutHub(measured);
+      return { key: `${host}/${kind}/${id}`, kind, id, name, facts, verdict: verdictOf(kind, facts) };
+    };
+    const programs = adapters.map((adapter): Entry => {
+      const found = inventory.state === "ok" ? inventoryOf(adapter, inventory.value) : null;
+      const facts = programFacts({
+        version: adapter.version,
+        inventory: inventory.state === "ok" ? { ...inventory, value: found } : inventory,
+        catalog: catalogs[adapter.id] ?? LOADING,
+        usage: usage[adapter.id],
+        now,
+      });
+      return { ...entry("program", adapter.id, adapter.id, facts), adapter, ...(found && found.id !== adapter.id ? { harness: found.id } : {}) };
+    });
+    const remote = endpoints.state === "ok" ? endpoints.value.map((e) => entry("endpoint", e.id, e.name, endpointFacts(e, now))) : [];
+    const local = engines.state === "ok" ? engines.value.quellen.map((q) => entry("engine", q.id, q.label, engineFacts({ ok: q.status.ok, lastSampleAt: q.lastSampleAt }, now))) : [];
+    return byUrgency([...programs, ...remote, ...local]);
+  }, [adapters, usage, host, inventory, endpoints, engines, catalogs, now, connected]);
+
+  /** Auf dem Rechner gefunden, aber nicht in der Hub-Konfiguration. */
+  const unused = inventory.state === "ok" ? inventory.value.filter((item) => item.version && !adapters.some((a) => inventoryOf(a, inventory.value)?.id === item.id)) : [];
+  return { providers, unused, inventory, failed, busy, refresh, now, loading: endpoints.state === "loading" || engines.state === "loading" };
+}
+
+function inventoryOf(adapter: StatusAdapterInfo, items: HarnessInventoryEntry[]): HarnessInventoryEntry | null {
+  return items.find((item) => item.id === adapter.id) ?? items.find((item) => item.id === adapter.harness) ?? null;
+}

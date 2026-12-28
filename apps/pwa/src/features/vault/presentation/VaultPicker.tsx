@@ -8,9 +8,12 @@ import { tv } from "../i18n.ts";
 export function VaultPicker({
   onDone,
   currentRoot = null,
+  recent,
 }: {
   onDone: (state: VaultState) => void;
   currentRoot?: string | null;
+  /** Zuletzt genutzte Ordner dieses Geräts. */
+  recent: readonly string[];
 }) {
   const [manualPath, setManualPath] = useState("");
   const { browse, error, busy, applying, setPath, choose, applyPath } = useVaultPicker(onDone);
@@ -20,6 +23,21 @@ export function VaultPicker({
       <h2>{tv("vault.choose_target")}</h2>
       <p class="dim">{tv("vault.vault_markdown")}</p>
       {error && <div class="files-error" role="alert">{error}</div>}
+      {recent.some((path) => path !== currentRoot) && (
+        <section aria-label={tv("vault.recent_folders")}>
+          <h3 class="vault-recent-title">{tv("vault.recent_folders")}</h3>
+          <ul class="vault-list">
+            {recent.filter((path) => path !== currentRoot).map((path) => (
+              <li key={path}>
+                <button type="button" class="vault-row" disabled={applying} title={path} onClick={() => void applyPath(path)}>
+                  <span class="vault-name">🕘 {path.split("/").pop() || path}</span>
+                  <span class="dim vault-meta">{path}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {browse && (
         <>
           <div class="vault-crumbs">

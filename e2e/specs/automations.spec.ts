@@ -190,3 +190,60 @@ test("Zeitplan vor Einmalauftrag, Editor und Liste passen in die Ansicht @deskto
     expect(await form.evaluate(el => el.getBoundingClientRect().left >= document.querySelector(".swarms-list")!.getBoundingClientRect().right)).toBe(true);
   }
 });
+
+/** EPIC-P128 T128.8 / AC-P128-6. */
+test("Zwei Termine vor dem Speichern sind die des gespeicherten Plans; pausiert verspricht keinen Start @desktop", async ({ app, hub }) => {
+  await app.goto(`${hub.origin}/#/automationen`);
+  const pane = app.getByTestId("automations-pane");
+  // Leerer Bestand: ein Beispiel, das nichts anlegt.
+  await expect(pane.getByTestId("automation-example")).toContainText("nicht angelegt");
+  expect(await listAutomations(hub)).toHaveLength(0);
+  await pane.getByRole("button", { name: "Mit Beispiel beginnen", exact: true }).click();
+  const form = app.getByTestId("automation-form");
+  await expect(form.getByLabel("Label", { exact: true })).toHaveValue("Morgenbericht");
+  await form.getByRole("combobox", { name: "Preset", exact: true }).selectOption("daily");
+  await form.getByLabel("Uhrzeit (Ortszeit)", { exact: true }).fill("02:30");
+  const times = form.getByTestId("automation-form-preview").locator("time");
+  await expect(times).toHaveCount(2);
+  const shown = await times.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("datetime")));
+  // Eine unbekannte Zone lehnt der Hub ab; danach rechnet er wieder.
+  await form.getByLabel("Zeitzone", { exact: true }).fill("Europe/Berl");
+  await expect(form.getByTestId("automation-form-preview").getByRole("alert")).toContainText("IANA-Zeitzone");
+  await form.getByLabel("Zeitzone", { exact: true }).fill("Europe/Berlin");
+  await expect(times).toHaveCount(2);
+
+  await form.getByLabel("Harness", { exact: true }).fill("dummy");
+  await form.getByLabel("Projekt", { exact: true }).fill(hub.alpha);
+  await form.getByRole("button", { name: "Anlegen", exact: true }).click();
+  await expect(form).toHaveCount(0);
+  const [saved] = await listAutomations(hub);
+  expect(saved!.definition.enabled).toBe(false);
+  expect(saved!.nextOccurrences.slice(0, 2).map((o) => o.utc)).toEqual(shown);
+
+  const paused = pane.locator('[data-group="paused"]');
+  await expect(paused.getByTestId("automation-next")).toHaveText("Pausiert, kein Start geplant");
+  await paused.getByRole("button", { name: "Aktivieren", exact: true }).click();
+  await expect(pane.locator('[data-group="scheduled"]').getByTestId("automation-next").locator("time")).toHaveAttribute("datetime", shown[0]!);
+});
+
+test("Ein Fehler steht oben, und Wiederholen fragt vorher nach", async ({ app, hub }) => {
+  const hostId = await hubHostId(hub);
+  await createAutomation(hub, hostId, { label: "Läuft gut", schedule: { kind: "preset", preset: "daily", localTime: "03:00", timezone: "Europe/Berlin" } });
+  const broken = await createAutomation(hub, hostId, { label: "Läuft schief", precheckActionId: "gibt-es-nicht", schedule: { kind: "preset", preset: "daily", localTime: "04:00", timezone: "Europe/Berlin" } });
+  for (const { definition } of await listAutomations(hub)) await hub.api(`/api/automations/${definition.id}/enable`, { body: { enabled: true, generation: 1 } });
+  await hub.api(`/api/automations/${broken.id}/run-now`, { body: { generation: 1 } });
+  await expect.poll(async () => (await historyOf(hub, broken.id))[0]?.state).toBe("skipped");
+
+  await app.goto(`${hub.origin}/#/automationen`);
+  await expect(app.locator(".automation-row-main").first()).toContainText("Läuft schief");
+  const attention = app.locator('[data-group="attention"]');
+  await expect(attention).toContainText("Braucht Aufmerksamkeit");
+  await expect(attention.getByTestId("automation-track").locator('[data-tone="bad"]')).toHaveCount(1);
+  await attention.locator(".automation-row-main").click();
+
+  const history = app.getByTestId("automation-history");
+  await history.getByRole("button", { name: "Wiederholen …", exact: true }).click();
+  expect(await historyOf(hub, broken.id)).toHaveLength(1); // Noch startet nichts.
+  await history.getByRole("button", { name: "Jetzt wiederholen", exact: true }).click();
+  await expect.poll(async () => (await historyOf(hub, broken.id)).length).toBe(2);
+});

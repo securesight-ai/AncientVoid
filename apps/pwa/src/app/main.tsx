@@ -1,7 +1,7 @@
 import { AccessProposalDialog } from "../features/access/presentation/AccessProposalDialog.tsx";
 import { SecretHoldDialog } from "../features/access/presentation/SecretHoldDialog.tsx";
 import { wirePwaFrame } from "./wire-frame.ts";
-import { useWideStabil } from "./use-wide-stabil.ts";
+import { WIDE, useWideStabil } from "./use-wide-stabil.ts";
 import { TokenGate } from "./TokenGate.tsx";
 import { bootPaint } from "./boot-paint.ts";
 import { installiereTastaturSchutz } from "../shared/session/tastatur-schutz.ts";
@@ -101,11 +101,6 @@ bootPaint({
   copyIntoShelf,
   openClipboardShelf,
 });
-/** Ab 700 px teilen sich PC und Tablet den Kachel-Arbeitsplatz (dabe85d5) — aber nur
- * bei nutzbarer Höhe: im Handy-Querformat (≤ 520 px, BUG-0053) bleibt das Mobil-Layout
- * mit seiner Verdichtung, sonst frisst der Kachelkopf den Verlauf auf. */
-const WIDE = "(min-width: 700px) and (min-height: 521px)";
-
 function Main() {
   const { ready, setReady, gateError, becomeReady } = useAppBoot({ hubApi, resyncPush, getToken, isAuthError, setSelfHostId });
   useHubPoll(SHELL_INTEREST, ready);

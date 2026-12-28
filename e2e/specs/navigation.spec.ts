@@ -25,15 +25,18 @@ test.describe("Navigation, Status und Einstellungen (P1.6)", () => {
     await app.locator(".hub-status-details").getByRole("button", { name: "Provider-Status" }).click();
     const opencode = app.locator(".provider-card").filter({ hasText: "opencode" });
     const dummy = app.locator(".provider-card").filter({ hasText: "dummy" });
+    // EPIC-P128 T128.7: Version und Fähigkeiten stehen unter „Herkunft der Angaben“.
+    await opencode.getByText("Herkunft der Angaben").click();
+    await dummy.getByText("Herkunft der Angaben").click();
     await expect(opencode).toContainText("v0.1.0");
     await expect(opencode.getByText("Kosten")).toBeVisible();
     // ADR-0018: functions one by one, and how tools are released.
     await expect(opencode.getByText("Folgeprompt")).toBeVisible();
     await expect(opencode.getByText("Modellwahl")).toBeVisible();
-    await expect(opencode.locator(".tool-gate")).toHaveText("feste Tool-Liste, ohne Nachfrage");
-    await expect(dummy.locator(".tool-gate")).toHaveText("keine Tools");
+    await expect(opencode.getByText("feste Tool-Liste, ohne Nachfrage")).toBeVisible();
+    await expect(dummy.getByText("keine Tools")).toBeVisible();
     await expect(dummy.getByText("Kosten")).toHaveCount(0);
-    await expect(dummy).toContainText("Kein Kontingent-Signal");
+    await expect(dummy).toContainText("Meldet kein Kontingent");
   });
 
   test("das helle Design bleibt nach einem Reload", async ({ app }) => {

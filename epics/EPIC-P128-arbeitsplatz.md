@@ -1,6 +1,6 @@
 # EPIC-P128 — Arbeitsplatz für parallele Sessions
 
-**Status:** in Umsetzung seit 28.12.2026, Paket 1 offen · **Phase:** P128 · **Dauer:** je Paket vor dem Start schätzen
+**Status:** gebaut am 28.12.2026, Abnahme am Gerät offen (T000.82 bis T000.86) · **Phase:** P128 · **Dauer:** je Paket vor dem Start schätzen
 **Abhängigkeit:** fachlich keine offene. [P127](EPIC-P127-modellwechsel-jede-kombination.md) ist geplant und berührt nur Paket 6 (Provider). Der offene Entwurf PR #1820 ändert `main.tsx`, `App.tsx`, `route.ts` und `PopoutShell.tsx`, vor Paket 1 und 3 abgleichen.
 
 Startcheck am 27.12.2026 auf main 8d8ddc450. PR #1820 betrifft die Chat-Oberfläche, #1857 die Prüfungen. Die parallele Epic-Planung, aktive Sessions und Arbeitsbäume vor jedem Paket erneut abgleichen. Keine Änderung am Chat-Profil in diesem Entwurf.
@@ -35,6 +35,10 @@ Stand 28.12.2026: Bestandsaufnahme ist das [Funktionsinventar](../docs/funktions
 „Weiterer Bildschirm“ und Einstellungen bleiben als fester Fuß erreichbar. Alle weiteren Einträge sind zunächst verborgen. Unter Einstellungen → Seitenmenü kann man sie einblenden, verschieben und die Vorgabe wiederherstellen. Bestehende manuelle Sortierung und Sichtbarkeit erhalten. Ausgeblendete Seiten bleiben über die Suche erreichbar. Bei offener Freigabe bleibt ein Hinweis im Sessionraster sichtbar.
 
 Vorgabe vom 27.12.2026: Die Übersicht bleibt im Kern, wie sie ist. Leiste, Liste und seltene Aktionen lassen sich einklappen und erscheinen beim Überfahren oder per Tastatur, auf Touch bleiben sie erreichbar.
+
+Stand 28.12.2026 (T128.23): Kopf der Übersicht (Ansichten, Archiv, Gefunden, Filter) und Kachelleiste sind ab Werk eingeklappt. Überfahren oder Tastaturfokus klappt sie schwebend auf, nichts verschiebt sich. Der Schalter hält sie offen, je Gerät gemerkt; am Handy ist er der Weg. Wer die Kachelleiste früher selbst ausgeklappt hat, behält sie offen.
+
+Entscheidung vom 28.12.2026 (T128.24): Seitenleiste und Sessionliste blenden sich ab Werk nicht von selbst aus, die Liste klappt der Knopf ein. Unter Einstellungen → Sidebar schaltet „Linken Rand automatisch ausblenden“ es ein: Dann kommen Leiste und eingeklappte Liste, sobald die Maus den linken Rand berührt oder die Tastatur hineinspringt. Eine offene Liste bleibt stehen. Ohne Maus wirkt der Schalter nicht.
 
 **Sessions ist ein Modal, keine Seite.** Es öffnet über ein eigenes Icon in der Seitenleiste oder per Kürzel und zeigt alle Karten in einem Raster. Der Knopf besteht schon, öffnet heute aber eine Textliste (`SessionPicker`). Diese wird ersetzt. Das Raster nutzt die Karte aus der Seitenliste (`SessionRow`) unverändert. Kein zweiter Einstieg in Kopfzeile oder Dock. Am Handy zeigt die Startseite bereits alle Karten.
 
@@ -171,11 +175,26 @@ Host und Pfad fest anzeigen. Nur die Ausgabe scrollt. Eingabe und Sondertasten b
 
 Datei über Projektbaum oder expliziten Pfad am verifizierten Host öffnen. Editor mit Pfad, Kodierung, Zeilenenden, Einrückung und Diff. Projektformatter nur auf Wunsch mit Vorschau. Speichern nur über autorisierten Dateizugriff mit Versionsprüfung, nie durch simulierte Tastendrücke. Bei fehlendem Zugriff nur Entwurf. [P49](EPIC-P49-knowledge-vault-notizen.md) um zuletzt genutzte Ordner, angeheftete Notizen, echte Markdown-Vorschau und sichtbaren Speicherzustand ergänzen. Konflikte erhalten beide Fassungen.
 
+Stand 28.12.2026: gebaut, mit Grenzen. „Formatieren“ ordnet JSON im Hub selbst an und startet sonst den Formatter der Sprache (T128.21). Welcher das ist, steht unter Einstellungen → Formatter für 15 Sprachen: automatisch, fest gewählt oder aus (T128.22). PowerShell, Swift, Kotlin, C#, Svelte und XML haben keinen. Programme aus dem Projekt laufen erst nach dessen Freigabe, derselben wie für `tsc` ([ADR-0058](../docs/adr/0058-projekt-explorer-dateizugriff.md) §9). Der Hub installiert keinen Formatter, die Einstellung nennt den Befehl. sql-formatter kennt ohne eigene Konfiguration nur Standard-SQL, `$1::text` lehnt er ab. Speichern hält bei Syntaxfehlern in JSON und Python an und formatiert automatisch nur, was vorher schon sauber war. Änderungen von Agenten laufen nicht durch den Editor. Ist der Einfügemodus der Shell aus, geht nur eine einzelne Zeile hinaus. Texte über 100 000 Zeichen lehnt das Terminal ab, sie gehören in eine Datei. Der Dateieditor schreibt nur auf dem Rechner des Hubs.
+
 ### Provider und Automationen
 
 Pro eindeutiger Anbieter-, Konto- und Hostkennung Katalog, Konfiguration und Messquellen abgleichen. Eine Prüftabelle dokumentiert je Feld Quelle, Einheit, Zeitraum, Abrufzeit und Gültigkeit. Erreichbarkeit, Anmeldung, Modellverfügbarkeit und Restkontingent separat zeigen. Unbekannt, veraltet, offline, nicht konfiguriert und gemessene Null unterscheiden. [P118](EPIC-P118-lokale-modelle-zustand.md) liefert den lokalen Bezug. Keine Geheimnisse im Diagnosebereich.
 
 Automationen zeigen Ziel, nächste Ausführung mit Zeitzone, letzte Ergebnisse und Pause. A stellt Fehler nach oben, B sortiert nach Uhrzeit. Details öffnen Laufprotokoll und Wiederholung mit Bestätigung. Erstellen oder Bearbeiten öffnet rechts einen Editor, mobil eine eigene Ansicht. Vor Speichern zwei tatsächliche Folgetermine zeigen. Leerer Bestand bietet ein inaktives Beispiel.
+
+Stand 28.12.2026: gebaut. Prüftabelle der Provider-Seite, dieselben Spalten stehen je Karte unter „Herkunft der Angaben“:
+
+| Angabe | Quelle | Einheit | Zeitraum | Gilt als alt |
+|---|---|---|---|---|
+| Verbindung, Programm | Versionsabfrage auf dem Hub | – | – | nur ohne Hub-Verbindung |
+| Verbindung, Endpoint | Anfrage des Hubs ohne Schlüssel | HTTP-Status | – | nach 1 Stunde |
+| Verbindung, lokale Engine | Inferenz-Abfrage des Hubs | – | – | nach 2 Minuten |
+| Anmeldung | Fehler des Modellkatalogs oder Kontingentmeldung | – | – | nach 1 Stunde |
+| Modelle | Modellkatalog des Programms, sonst Einstellungen | Anzahl | – | nur ohne Hub-Verbindung |
+| Kontingent | Meldung aus einer Session | Prozent verbraucht | Fenster des Anbieters | nach 1 Stunde oder am Fensterende |
+
+Grenzen: Kein Programm meldet seinen Anmeldestand selbst, ohne Beleg steht dort „unbekannt“. Der Hub kennt vom Endpoint-Schlüssel nur den Hash und kann ihn nicht prüfen. Kontingente stehen im Speicher des Hubs und fehlen nach dessen Neustart bis zur nächsten Meldung. Den Zustand je lokalem Modell bringt erst P118. Die Vorschau der Automationen rechnet der Hub mit der Funktion des Schedulers.
 
 ## 4. Aufgaben
 
@@ -187,7 +206,7 @@ Umsetzung in sechs Paketen, je Paket eigene PRs und eine Abnahme am Gerät. Jede
 | 2 Aussehen | Würfel überall, Hintergrund mit Schaltern | T128.20, T128.15 |
 | 3 Mehrere Bildschirme | Eigener Arbeitsplatz je Bildschirm, Tausch, Last | T128.16 bis T128.19 |
 | 4 Tasten und Sprache | Katalog, Lernstand, Kürzel, Hinweis, Befehl sprechen | T128.10 bis T128.14 |
-| 5 Terminal und Notizen | Terminalfehler, Dateien, Notizen | T128.4 bis T128.6 |
+| 5 Terminal und Notizen | Terminalfehler, Dateien, Notizen | T128.4 bis T128.6, T128.21, T128.22 |
 | 6 Provider und Automationen | Messquellen, Zeitpläne | T128.7, T128.8 |
 
 Paket 3 braucht Paket 1. Die Pakete 2, 5 und 6 sind unabhängig. Das Kürzel für „Weiterer Bildschirm“ folgt mit Paket 4.
@@ -197,11 +216,11 @@ Schon vorhanden, hier nur erhalten: direktes Löschen im Drei-Punkte-Menü der K
 - [x] T128.1 Bestehende Funktionen und mobile Fokusfälle inventarisieren, ausgewählte Variante ausarbeiten (K2, K10).
 - [x] T128.2 Menüvorgabe, Migration und Rücksetzen isoliert testen (K7).
 - [x] T128.3 `SessionPicker` durch das Modal mit Kartenraster ersetzen, samt Tastatur, Touch, Status und Archiv (K2, K8).
-- [ ] T128.4 Terminalfehler reproduzieren, Viewport und Kopieren getrennt beheben. An sim/P0002 und P0003 anschließen (K2, K10).
-- [ ] T128.5 Dateiänderungen und Einfügen separat absichern, große Inhalte über vorhandene Blob-Pfade führen (K5, K7).
-- [ ] T128.6 Notizen mit Vorschau, Konflikt- und Wiederaufnahmefall testen (K7, K10).
-- [ ] T128.7 Fehlende Provider und fehlerhafte Felder zuerst mit anonymisierten Daten belegen, dann Zuordnung und Anzeige korrigieren (K10).
-- [ ] T128.8 Automationen samt Leerzustand, Fehler, Pause und Sommerzeitwechsel testen (K7, K10).
+- [x] T128.4 Terminalfehler reproduzieren, Viewport und Kopieren getrennt beheben. An sim/P0002 und P0003 anschließen (K2, K10).
+- [x] T128.5 Dateiänderungen und Einfügen separat absichern, große Inhalte über vorhandene Blob-Pfade führen (K5, K7).
+- [x] T128.6 Notizen mit Vorschau, Konflikt- und Wiederaufnahmefall testen (K7, K10).
+- [x] T128.7 Fehlende Provider und fehlerhafte Felder zuerst mit anonymisierten Daten belegen, dann Zuordnung und Anzeige korrigieren (K10).
+- [x] T128.8 Automationen samt Leerzustand, Fehler, Pause und Sommerzeitwechsel testen (K7, K10).
 - [x] T128.9 Öffnen im zuletzt gewählten Fenster als reine Funktion in `tiles.ts` mit den Fällen der Tabelle, dann in Modal und Seitenliste nutzen (K2, K7).
 - [x] T128.10 Gemeinsamer Aktionskatalog und Test gegen Lücken. Vorhandene Kürzel an alle passenden Knöpfe binden (K10).
 - [x] T128.11 Lernstand mit „vergessen“, Gerätebezug, Obergrenze und Übernahme der alten Einstellung (K7).
@@ -214,6 +233,10 @@ Schon vorhanden, hier nur erhalten: direktes Löschen im Drei-Punkte-Menü der K
 - [x] T128.18 Sessions zwischen Bildschirmen tauschen und verschieben, Nummer an der Karte, bestätigte Nachricht mit Rückfall (K2, K7). Nach T128.9 und T128.17.
 - [x] T128.19 Ton und Meldungen nur einmal, Last mit drei Bildschirmen zu je vier Sessions messen (K2).
 - [x] T128.20 Baustein für den Würfel, alle Logo-Stellen umstellen, Kopfzeile auf 40 px, helles Thema prüfen (K10).
+- [x] T128.21 Text im Editor prüfen und mit den Regeln des Projekts formatieren, Projektwerkzeuge erst nach Freigabe (K7).
+- [x] T128.22 Formatter je Sprache mit Einstellung, fehlende Programme samt Befehl nennen (K7). Nach T128.21.
+- [x] T128.23 Kopf der Übersicht und Kachelleiste ab Werk einklappen, Aufklappen beim Überfahren, Schalter für Handy und PC (K7).
+- [x] T128.24 Linken Rand auf Wunsch ausblenden, ab Werk aus, Schalter unter Einstellungen → Sidebar (K7).
 
 ## 5. Acceptance Criteria
 
@@ -234,6 +257,10 @@ Schon vorhanden, hier nur erhalten: direktes Löschen im Drei-Punkte-Menü der K
 - **AC-P128-15:** Wenn eine Session gewählt wird, die auf einem anderen Bildschirm liegt, dann tauschen beide Fenster den Inhalt, ungesendeter Text bleibt erhalten und keine Session geht verloren, auch wenn der andere Bildschirm nicht antwortet (← PM128-13). Beweis durch Unit-Tests des Protokolls und E2E mit abgeschnittenem Kanal.
 - **AC-P128-16:** Wenn drei Bildschirme je vier Sessions zeigen, dann bleibt K2 eingehalten, und eine neue Frage löst genau einen Ton und eine Systemmeldung aus (← PM128-14). Beweis durch Messlauf und E2E, auch nach Schließen des meldenden Bildschirms.
 - **AC-P128-17:** Wenn ein Logo erscheint, dann ist es der Runenwürfel aus der gemeinsamen Quelle, in der Kopfzeile bei 360 bis 1440 px mindestens 40 px groß und in beiden Themen erkennbar (← PM128-15). Beweis durch Test auf den gemeinsamen Baustein und Bildvergleich je Thema.
+- **AC-P128-18:** Wenn eine Datei im Editor gespeichert wird, dann hält kaputtes JSON oder Python das Speichern an, eine vorher saubere Datei bleibt sauber, eine unsaubere ändert sich nur dort, wo getippt wurde, und kein Programm des Projekts läuft vor dessen Freigabe (← PM128-4). Beweis durch Unit-Tests, Vergleich über alle JSON-Dateien des Repos und E2E.
+- **AC-P128-19:** Wenn für eine Sprache ein Formatter gewählt oder abgeschaltet wird, dann gilt das sofort im Editor und nach Neuladen. „Automatisch“ nimmt zuerst den des Projekts, und ein fehlendes Programm wird mit Installationsbefehl genannt (← PM128-4). Beweis durch Unit-Tests, E2E und Probe jeder Sprache mit dem echten Programm.
+- **AC-P128-20:** Wenn ein frisches Profil die Übersicht öffnet, dann zeigt ihr Kopf ein Bedienelement und die Kachelleiste zwei. Überfahren oder Fokus zeigt den Rest, ohne Karten oder Kacheln zu verschieben, und der Schalter wirkt auch nach Neuladen, am Handy per Tipp (← PM128-1). Beweis durch E2E mobil und Desktop.
+- **AC-P128-21:** Wenn „Linken Rand automatisch ausblenden“ aus ist (Vorgabe), dann bleibt alles wie bisher. Ist es an, dann sind Seitenleiste und eingeklappte Liste verborgen und kommen beim Berühren des Rands, ohne Kacheln zu verschieben, auch nach Neuladen (← PM128-1). Beweis durch Unit-Tests und E2E.
 
 ## 6. Premortem
 
@@ -256,3 +283,52 @@ Schon vorhanden, hier nur erhalten: direktes Löschen im Drei-Punkte-Menü der K
 ## 7. Definition of Done
 
 Je Paket gezielte Tests, Lint, Typecheck und passende E2E-Fälle. Abnahme bei 360, 390, 820, 1180 und 1440 px mit Tastatur, Touch und reduzierter Bewegung. Vorher und nachher dieselben Aufgaben messen. Keine verlorene Funktion, keine verdeckte Primäraktion. Echte Gerätetermine bei Umsetzung in P000 aufnehmen.
+
+## 8. Retro
+
+**Zeitraum:** 27. bis 28.12.2026. **Pull Requests:** #1887 (Plan), #1890, #1892, #1893, #1894, #1895, #1897 und das Paket aus T128.7/T128.8. Die ADRs kamen mit #1898.
+
+### AC-Matrix
+
+| AC | Stand | Beleg | Bemerkung |
+|---|---|---|---|
+| AC-P128-1 | 🟢 | `apps/pwa/test/app/shell/sidebar.test.ts`, `e2e/specs/seitenmenue.spec.ts` | |
+| AC-P128-2 | 🟢 | `sessions-modal.spec.ts`, 20 Sessions bei 30 Meldungen je Sekunde | |
+| AC-P128-3 | 🟡 | `terminal-eingabe.spec.ts`, `use-terminal-clipboard.test.ts` | Echte Softwaretastatur offen, T000.85 |
+| AC-P128-4 | 🟢 | `use-file-editor.test.ts`, `use-vault-hooks.test.ts`, `paste.test.ts`, `terminal-eingabe.spec.ts` | |
+| AC-P128-5 | 🟢 | `provider-facts.test.ts`, `use-providers.test.ts`, `provider-status.spec.ts` | Echte Zugänge in T000.86 |
+| AC-P128-6 | 🟢 | `apps/hub/test/features/automations/preview.test.ts`, `automations.spec.ts` | Beide Umstellungen, Vorschau gleich Scheduler |
+| AC-P128-7 | 🟢 | `workspace/tiles.test.ts`, `sessions-modal.spec.ts` | |
+| AC-P128-8 | 🟢 | `key-learning.test.ts`, `kuerzel-lernen.spec.ts` | |
+| AC-P128-9 | 🟢 | `key-actions.test.ts`, `kuerzel-lernen.spec.ts` | 23 von 67 sichtbaren Knöpfen tragen ein Kürzel, vorher 5 von 72 |
+| AC-P128-10 | 🟢 | `kuerzel-lernen.spec.ts`, `docs/tastatur-kollisionen.md` | |
+| AC-P128-11 | 🟡 | `taught-phrases.test.ts`, `listen-once.test.ts`, `kuerzel-lernen.spec.ts` | K6 mit echtem Mikrofon nicht gemessen, T000.84 |
+| AC-P128-12 | 🟢 | `next-question.test.ts`, `kuerzel-lernen.spec.ts` | |
+| AC-P128-13 | 🟡 | `backdrop.test.ts`, `backdrop.spec.ts`, [Messbericht](../docs/messlauf/2026-12-28-p128-bildschirme-hintergrund.md) | Kontrast und Schalter erfüllt. Gemessen ist die Zeit vom Ereignis bis zur Anzeige, das Scrollen selbst nicht, T000.82 |
+| AC-P128-14 | 🟢 | `desks.test.ts`, `bildschirme.spec.ts` | |
+| AC-P128-15 | 🟢 | `desks.test.ts`, `bildschirme.spec.ts`, auch ohne Antwort des anderen Bildschirms | |
+| AC-P128-16 | 🟡 | `sound-leader.test.ts`, `bildschirme.spec.ts`, Messbericht | Ton und Meldung erfüllt. Drei mal vier dauernd schreibende Sessions hielten 200 ms nicht: 2,7 bis 4,8 % darüber, ein Lauf 42 %, bei belastetem Rechner. T000.83 |
+| AC-P128-17 | 🟢 | `brand-logo.test.ts`, `branding.spec.ts` | Aussehen am Gerät in T000.82 |
+| AC-P128-18 | 🟢 | `format.test.ts`, `use-file-editor.test.ts`, `file-viewers.spec.ts` | Nachtrag, dazu Probe mit echtem ruff, black, prettier und biome |
+| AC-P128-19 | 🟢 | `format.test.ts`, `diagnostics.routes.test.ts`, `formatter-settings.spec.ts` | Alle 11 Programme echt geprüft, JSON ist eingebaut |
+| AC-P128-20 | 🟢 | `uebersicht-einklappen.spec.ts`, `prefs.test.ts` | Nachtrag. Kachelleiste 2 statt 15, Kopf 1 statt 6 Bedienelemente |
+| AC-P128-21 | 🟢 | `edge-hide.test.ts`, `linker-rand.spec.ts` | Nachtrag |
+
+17 erfüllt, 4 teilweise, 0 offen.
+
+### Premortem
+
+Eingetreten ist PM128-14, Last mit vielen Fenstern: K2 hält mit einem Verlauf je Bildschirm, nicht sicher mit vier. PM128-11 traf nur ohne Grafikkarte und nur leicht zu. Für die übrigen Risiken gibt es Tests, im Alltag sind sie noch nicht geprüft.
+
+### Erkenntnisse
+
+1. Erst messen, dann bauen half bei Provider-Seite und Kürzeln: `sim/P0016`, `sim/P0020` und `sim/P0021` belegen das Fehlbild vor der Änderung.
+2. Betroffene Specs reichen nicht immer. Der volle Lauf vor #1897 fand zwei rote Tests, einer stammte aus #1894 (`media-hub.spec.ts`, neuer Knopf in knapper Breite). Pull Requests nach main fahren kein E2E.
+3. Die neue Provider-Karte zeigte zuerst nur ein Kontingentfenster und keine Adapterversion. Das fiel erst durch zwei ältere Tests auf (`harness.spec.ts`, `navigation.spec.ts`), beides ist wieder da.
+4. Die Vorgabe vom 27.12.2026, seltene Aktionen einzuklappen, stand nur im Text und hatte weder Aufgabe noch AC. Deshalb fiel erst bei der Nutzung auf, dass sie fehlte (`sim/P0026`).
+
+### Action Items
+
+- **AI-P128-1:** K2 mit drei Bildschirmen zu je vier Sessions auf ruhigem Rechner messen. Zurück als T000.83.
+- **AI-P128-2:** K6 mit echtem Mikrofon messen. Zurück als T000.84.
+- **AI-P128-3:** Projektformatter: erledigt mit T128.21 und T128.22, auf der vorhandenen Projekt-Freigabe.

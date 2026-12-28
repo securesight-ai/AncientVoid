@@ -1,4 +1,4 @@
-import { MAX_EVENT_PAYLOAD_BYTES, type EmittedEvent } from "@ancientvoid/contracts";
+import { MAX_EVENT_PAYLOAD_BYTES, type EmittedEvent, type LivePump } from "@ancientvoid/contracts";
 
 /**
  * ACP `session/update` → NormalizedEvents (schema: @agentclientprotocol/sdk
@@ -143,19 +143,43 @@ export class UpdateMapper {
   private readonly pendingTools = new Map<string, PendingTool>();
   private readonly unknownSeen = new Set<string>();
   private readonly label: string;
+  private readonly live: LivePump | undefined;
 
-  constructor(label: string) {
+  constructor(label: string, live?: LivePump) {
     this.label = label;
+    this.live = live;
   }
 
   /** Buffered text as events — call before anything else is emitted and at turn end. */
   flush(): EmittedEvent[] {
     const out: EmittedEvent[] = [];
-    if (this.thought) out.push({ type: "thinking", summary: summarize(this.thought) || "(denkt)", payload: { text: this.thought } });
-    if (this.text) out.push({ type: "assistant", summary: summarize(this.text), payload: { text: this.text } });
+    if (this.thought) {
+      this.live?.end("thinking");
+      out.push({ type: "thinking", summary: summarize(this.thought) || "(denkt)", payload: { text: this.thought } });
+    }
+    if (this.text) {
+      this.live?.end("assistant");
+      out.push({ type: "assistant", summary: summarize(this.text), payload: { text: this.text } });
+    }
     this.thought = "";
     this.text = "";
     return out;
+  }
+
+  /** BUG-0492/0496: der Takt im laufenden Zug. Was als Live-Frames läuft (ADR-0083), bleibt bis zum Ende des
+   * Gedankens oder der Nachricht liegen und wird ein Ereignis; ohne Live-Kanal geht es in Abschnitten hinaus. */
+  flushInterim(): EmittedEvent[] {
+    return this.live ? [] : this.flush();
+  }
+
+  private think(text: string): void {
+    this.thought += text;
+    this.live?.delta("thinking", text);
+  }
+
+  private say(text: string): void {
+    this.text += text;
+    this.live?.delta("assistant", text);
   }
 
   map(update: SessionUpdate): EmittedEvent[] {
@@ -165,18 +189,18 @@ export class UpdateMapper {
       case "agent_message_chunk":
         if (this.thought) {
           const out = this.flush();
-          this.text += block?.text ?? "";
+          this.say(block?.text ?? "");
           return out;
         }
-        this.text += block?.text ?? "";
+        this.say(block?.text ?? "");
         return [];
       case "agent_thought_chunk":
         if (this.text) {
           const out = this.flush();
-          this.thought += block?.text ?? "";
+          this.think(block?.text ?? "");
           return out;
         }
-        this.thought += block?.text ?? "";
+        this.think(block?.text ?? "");
         return [];
       case "tool_call":
         return this.onToolCall(update);

@@ -68,7 +68,14 @@
 .file-viewer-modes { margin-left: auto; display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .file-editor { display: grid; gap: 8px; padding: 8px; }
 .file-editor textarea { width: 100%; min-height: min(45dvh, 30rem); resize: vertical; font-size: var(--text-input); }
-.file-editor-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.file-editor-facts { display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: var(--text-sm); }
+.file-editor-facts .mono { overflow-wrap: anywhere; }
+.file-edit-diff { margin: 0; max-height: 45dvh; overflow: auto; padding: 8px 0; border: 1px solid var(--border); border-radius: var(--radius-sm); font-family: var(--font-mono); font-size: var(--text-sm); }
+.file-edit-line { display: block; padding: 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.file-edit-add { background: color-mix(in srgb, var(--ok) 18%, transparent); }
+.file-edit-del { background: color-mix(in srgb, var(--err) 18%, transparent); }
+.file-edit-gap { color: var(--fg-dim); }
+.file-editor-actions { flex-wrap: wrap; display: flex; justify-content: flex-end; gap: 8px; }
 .file-pager { display: flex; gap: 6px; align-items: center; padding: 4px 6px; flex-wrap: wrap; }
 .file-pager-jump { width: 9em; }
 .file-wrap { padding: 0 6px; }

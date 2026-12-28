@@ -36,6 +36,7 @@ export function registerCodeRoutes(app: FastifyInstance, ctx: CodeRouteDeps): vo
   const code = createCodeFeature({ projectRoots, io });
   const runner = new ActionRunner({ record: (sessionId, events) => sessions.recordHubEvents(sessionId, events) });
   ctx.followActions?.(runner);
+  app.decorate("stopActions", (sessionId?: string) => (sessionId === undefined ? runner.stopAll() : runner.stopSession(sessionId)));
 
   async function target(req: FastifyRequest, reply: FastifyReply): Promise<CodeTarget | null> {
     const q = req.query as { session?: string; project?: string; vault?: string; attachment?: string };

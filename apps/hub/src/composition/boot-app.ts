@@ -32,7 +32,7 @@ export async function bootApp(rt: Runtime, p: Platform, s: SessionStack, v: Serv
   fabric.setDispatcher(wireFabricDispatcher({ darkFactory, sessions }));
   fabric.setRunProbe(wireFabricRunProbe({ darkFactory, sessions }));
   darkFactory.setContractSource((target) => fabric.contractFor(target));
-  const { mc, media, accessWatch, player, browser, devices, team, swarm, automations, darkTriggers, externalJobs, ghTokenFile, hostMetrics, aimetrics, inference, scan, transcript } = v;
+  const { mc, media, accessWatch, player, browser, devices, team, swarm, automations, darkTriggers, externalJobs, ghTokenFile, hostMetrics, netzSammler, aimetrics, inference, scan, transcript } = v;
   return await createHubApp({
     access,
     accessProposals,
@@ -105,8 +105,8 @@ export async function bootApp(rt: Runtime, p: Platform, s: SessionStack, v: Serv
     ...(aimetrics ? { aimetricsMergePeers: config.aiMetrics?.mergePeers !== false } : {}),
     hostMetrics: hostMetrics ?? disabled("hostMetrics"),
     hostMetricsMergePeers: config.hostMetrics.mergePeers,
-    // EPIC-P110 (ADR-0154): Netz-Zustand über dieselben Messwerte; ohne hostmetrics ohne Messwerte.
-    netz: wireNetz({ hostMetrics: hostMetrics ?? null }),
+    // EPIC-P110 (ADR-0154, ADR-0173): Netz-Zustand über dieselben Messwerte und die Abzüge der Hosts.
+    netz: wireNetz({ hostMetrics: hostMetrics ?? null, db, sammler: netzSammler }),
     inference: inference ?? disabled("inference"),
     scan: scan ?? disabled("scan"),
     inferenzPforte: config.inference?.gate && inferenzPforte ? inferenzPforte : disabled("inferenzPforte"),

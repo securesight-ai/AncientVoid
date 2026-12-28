@@ -20,6 +20,7 @@ import {
   subscribeScale,
 } from "./ui-scale.ts";
 import { applyBackdrop, backdropOn, subscribeBackdrop } from "./backdrop.ts";
+import { applyEdgeHide, edgeHideOn, subscribeEdgeHide } from "./edge-hide.ts";
 import { applyDepth3d, depth3dOn, subscribeDepth3d } from "./depth3d.ts";
 import { applyPinchZoom, pinchZoomAllowed } from "./zoom.ts";
 import { createSettingsFeature } from "../features/settings/index.ts";
@@ -124,6 +125,9 @@ export function wireSettingsFeature(opts: WireSettingsOpts): ReturnType<typeof c
       backdropOn,
       applyBackdrop,
       subscribeBackdrop,
+      edgeHideOn,
+      applyEdgeHide,
+      subscribeEdgeHide,
       pinchZoomAllowed,
       applyPinchZoom,
     },

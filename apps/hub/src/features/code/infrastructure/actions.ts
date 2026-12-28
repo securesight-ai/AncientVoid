@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync, readdirSync } from "node:fs";
 import { readFile, readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import { ACTION_OUTPUT_MAX_CHARS, SHELL_ACTION_ID, SHELL_TIMEOUT_MS, ActionDefinition, ActionParam, actionArgv, spawnArgv, type ActionRun, type EmittedEvent } from "@ancientvoid/contracts";
 
 /** Read-only git actions every worktree has. */
@@ -125,6 +126,19 @@ function eventTail(output: string): string {
 const RUNS_PER_SESSION = 20;
 const MAX_PARALLEL = 4;
 const STOP_GRACE_MS = 5000;
+/** Frist beim Hub-Stopp zwischen SIGTERM und SIGKILL — länger hält ein Befehl den Neustart nicht auf. */
+const SHUTDOWN_GRACE_MS = 3000;
+
+/** Ein Lauf mit Prozess: was „Stoppen“ und der Hub-Stopp dafür brauchen. */
+interface Running {
+  sessionId: string;
+  stop(): void;
+  kill(): void;
+  /** Lebt noch ein Mitglied der Prozessgruppe — auch wenn der Anführer schon weg ist. */
+  alive(): boolean;
+  /** Erfüllt, sobald das Ergebnis im Ereignisstrom steht. */
+  ended: Promise<void>;
+}
 
 /**
  * T7.6: runs a registered action in a session's worktree — argv without a
@@ -135,7 +149,8 @@ const STOP_GRACE_MS = 5000;
 export class ActionRunner {
   private readonly deps: ActionRunnerDeps;
   private readonly runs = new Map<string, ActionRun[]>();
-  private readonly stoppers = new Map<string, () => void>();
+  private readonly running = new Map<string, Running>();
+  private closed = false;
 
   constructor(deps: ActionRunnerDeps) {
     this.deps = deps;
@@ -152,10 +167,33 @@ export class ActionRunner {
   /** Beendet einen laufenden Befehl samt Kindprozessen; false, wenn er nicht (mehr) läuft. */
   stop(sessionId: string, runId: string): boolean {
     const run = this.get(sessionId, runId);
-    const stopper = this.stoppers.get(runId);
-    if (run?.status !== "running" || !stopper) return false;
-    stopper();
+    const entry = this.running.get(runId);
+    if (run?.status !== "running" || !entry) return false;
+    entry.stop();
     return true;
+  }
+
+  /**
+   * Hub-Stopp: beendet jeden laufenden Befehl samt Prozessgruppe und nimmt keine neuen mehr an.
+   * Ein beendeter Hub kann sie weder zeigen noch stoppen — sie liefen verwaist weiter (BUG-0494).
+   */
+  async stopAll(graceMs: number = SHUTDOWN_GRACE_MS): Promise<void> {
+    this.closed = true;
+    await this.end([...this.running.values()], graceMs);
+  }
+
+  /** Dasselbe für eine archivierte oder gelöschte Session — dort erreicht „Stoppen“ niemand mehr. */
+  async stopSession(sessionId: string, graceMs: number = SHUTDOWN_GRACE_MS): Promise<void> {
+    await this.end([...this.running.values()].filter((entry) => entry.sessionId === sessionId), graceMs);
+  }
+
+  private async end(all: Running[], graceMs: number): Promise<void> {
+    for (const entry of all) entry.stop();
+    const deadline = Date.now() + graceMs;
+    while (all.some((entry) => entry.alive()) && Date.now() < deadline) await delay(20);
+    for (const entry of all) entry.kill();
+    // Ein Enkel außerhalb der Gruppe kann die Ausgabe offen halten — darauf wartet der Stopp nicht.
+    await Promise.race([Promise.all(all.map((entry) => entry.ended)), delay(1000)]);
   }
 
   /** CI=1 nur für Tests/Git: Werkzeuge, die einen Browser oder ein Fenster öffnen sollen, brauchen die Desktop-Variablen statt CI. */
@@ -190,6 +228,10 @@ export class ActionRunner {
   }
 
   private async launch(sessionId: string, workdir: string, def: ActionDefinition, argv: string[], actor: string | null): Promise<ActionRun> {
+    const assertOpen = () => {
+      if (this.closed) throw new Error("Der Hub beendet sich — den Befehl nach dem Neustart erneut senden.");
+    };
+    assertOpen();
     const active = this.list(sessionId).filter((r) => r.status === "running");
     if (active.some((r) => r.actionId === def.id)) throw new Error(`„${def.label}“ läuft schon — erst stoppen oder abwarten.`);
     if (active.length >= MAX_PARALLEL) throw new Error(`In dieser Session laufen schon ${MAX_PARALLEL} Befehle — erst einen stoppen.`);
@@ -226,6 +268,10 @@ export class ActionRunner {
       throw new Error("Die Session ist nicht geöffnet — erst fortsetzen, dann den Befehl senden.");
     }
 
+    // Der Stopp kann während `record` begonnen haben: dann startet nichts mehr.
+    if (this.closed) list.splice(list.indexOf(run), 1);
+    assertOpen();
+
     const start = spawnArgv(argv[0]!, argv.slice(1));
     const child = spawn(start.file, start.args, { cwd: workdir, detached: true, stdio: ["ignore", "pipe", "pipe"], env: this.envFor(def), ...(start.shell ? { shell: true } : {}) });
     const append = (chunk: Buffer) => {
@@ -253,15 +299,28 @@ export class ActionRunner {
           signal("SIGKILL");
         }, def.timeoutMs);
     timer?.unref();
-    // Stoppen: erst höflich (SIGTERM an die ganze Gruppe — `docker compose up` räumt dabei auf), dann hart.
-    this.stoppers.set(run.id, () => {
-      stopped = true;
-      signal("SIGTERM");
-      setTimeout(() => run.status === "running" && signal("SIGKILL"), STOP_GRACE_MS).unref();
+    let recordedEnd: () => void;
+    const ended = new Promise<void>((resolve) => (recordedEnd = resolve));
+    this.running.set(run.id, {
+      sessionId,
+      // Stoppen: erst höflich (SIGTERM an die ganze Gruppe — `docker compose up` räumt dabei auf), dann hart.
+      stop: () => {
+        stopped = true;
+        signal("SIGTERM");
+        setTimeout(() => run.status === "running" && signal("SIGKILL"), STOP_GRACE_MS).unref();
+      },
+      kill: () => signal("SIGKILL"),
+      alive: () => {
+        try {
+          return process.kill(-child.pid!, 0);
+        } catch {
+          return false;
+        }
+      },
+      ended,
     });
     const finish = (code: number | null, error?: string) => {
       clearTimeout(timer);
-      this.stoppers.delete(run.id);
       if (run.status !== "running") return;
       if (error) append(Buffer.from(`\n${error}\n`));
       run.exitCode = code;
@@ -273,7 +332,11 @@ export class ActionRunner {
         .record(sessionId, [
           { type: "tool_result", summary: `${def.label}: ${label}`.slice(0, 200), payload: { toolUseId: run.id, name, isError: run.status !== "succeeded", content: tail, kind: shell ? "shell.result" : "action.result", status: run.status, exitCode: code } },
         ])
-        .catch(() => undefined);
+        .catch(() => undefined)
+        .then(() => {
+          this.running.delete(run.id);
+          recordedEnd();
+        });
     };
     child.on("error", (err) => finish(null, err.message));
     child.on("close", (code) => finish(code));

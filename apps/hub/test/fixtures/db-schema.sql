@@ -34,6 +34,14 @@ CREATE TABLE fleet_invites ( code_hash TEXT PRIMARY KEY, created_at TEXT NOT NUL
 CREATE TABLE fleet_peers ( host_id TEXT PRIMARY KEY, url TEXT NOT NULL, token TEXT NOT NULL, protocol_version INTEGER NOT NULL, paired_at TEXT NOT NULL );
 CREATE TABLE gate_wait_facts ( session_id TEXT NOT NULL, gate_id TEXT NOT NULL, tool_name TEXT, wait_ms INTEGER, status TEXT NOT NULL, PRIMARY KEY (session_id, gate_id) );
 CREATE TABLE media_jobs ( id TEXT PRIMARY KEY, created_at TEXT NOT NULL, state TEXT NOT NULL );
+CREATE TABLE netz_abzug ( host TEXT NOT NULL, modus TEXT NOT NULL, ts INTEGER NOT NULL, interval_sec INTEGER NOT NULL, abzug TEXT NOT NULL, PRIMARY KEY (host, modus) );
+CREATE TABLE netz_ausfall ( host TEXT PRIMARY KEY, ts INTEGER NOT NULL, fehler TEXT NOT NULL );
+CREATE TABLE netz_dienst ( host TEXT NOT NULL, id TEXT NOT NULL, art TEXT NOT NULL, name TEXT NOT NULL, status TEXT NOT NULL, seit_ms INTEGER, ram_bytes INTEGER, cpu_percent REAL, exit_code INTEGER, beendet_ms INTEGER, cpu_ns INTEGER, cpu_ts INTEGER, PRIMARY KEY (host, id) );
+CREATE TABLE netz_host ( host TEXT PRIMARY KEY, erst INTEGER NOT NULL );
+CREATE TABLE netz_raid_fehler ( host TEXT NOT NULL, name TEXT NOT NULL, ebene TEXT, aktive INTEGER, mitglieder INTEGER, seit_ms INTEGER NOT NULL, PRIMARY KEY (host, name) );
+CREATE TABLE netz_socket ( host TEXT NOT NULL, protokoll TEXT NOT NULL, adresse TEXT NOT NULL, port INTEGER NOT NULL, welt INTEGER NOT NULL, prozess TEXT, pid INTEGER, PRIMARY KEY (host, protokoll, adresse, port) );
+CREATE TABLE netz_soll_abweichung ( host TEXT NOT NULL, dienst TEXT NOT NULL, seit_ms INTEGER NOT NULL, PRIMARY KEY (host, dienst) );
+CREATE TABLE netz_stempel ( host TEXT NOT NULL, kennung TEXT NOT NULL, zeit_ms INTEGER, bytes INTEGER, inhalt TEXT, fehler TEXT, PRIMARY KEY (host, kennung) );
 CREATE TABLE notifications ( id INTEGER PRIMARY KEY AUTOINCREMENT, session_id TEXT NOT NULL, level TEXT NOT NULL, title TEXT NOT NULL, detail TEXT, kind TEXT NOT NULL, created_at TEXT NOT NULL , action TEXT, message_key TEXT, params TEXT);
 CREATE TABLE operations ( id TEXT PRIMARY KEY, session_id TEXT NOT NULL, kind TEXT NOT NULL, payload TEXT NOT NULL, payload_hash TEXT NOT NULL, revision INTEGER NOT NULL, actor TEXT, state TEXT NOT NULL, outcome TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL , response TEXT);
 CREATE TABLE push_subscriptions ( id INTEGER PRIMARY KEY AUTOINCREMENT, endpoint TEXT NOT NULL UNIQUE, p256dh TEXT NOT NULL, auth TEXT NOT NULL, device TEXT, created_at TEXT NOT NULL, quiet TEXT, done INTEGER NOT NULL DEFAULT 0, last_ok_at TEXT, last_error TEXT, last_error_at TEXT, gone INTEGER NOT NULL DEFAULT 0, last_notification_id INTEGER NOT NULL DEFAULT 0 , locale TEXT);

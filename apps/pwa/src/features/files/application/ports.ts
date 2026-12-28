@@ -1,4 +1,4 @@
-import type { CodeFile, DiagnosticsResult, FileMeta, FileRange, ProjectTrust, TreeListing } from "@ancientvoid/contracts";
+import type { CodeFile, DiagnosticsResult, FileMeta, FileRange, FormatResult, ProjectTrust, TreeListing } from "@ancientvoid/contracts";
 import type { FileFeedbackItem } from "../domain/feedback.ts";
 import type { FilesState } from "../domain/files-model.ts";
 
@@ -15,12 +15,25 @@ export interface FilesApi {
   codeRawUrl(target: string, path: string, rev: string): Promise<string>;
   /** Text lokaler Dateien schreiben, gebunden an die Revision. */
   saveText(target: string, path: string, revision: string, text: string): Promise<void>;
+  /** Text prüfen und formatieren, ohne zu schreiben. `base` ist der gespeicherte Stand. */
+  formatText(target: string, path: string, text: string, base: string): Promise<FormatResult>;
   diagnosticsRun(target: string, path: string): Promise<DiagnosticsResult>;
   diagnosticsTrust(target: string): Promise<ProjectTrust>;
   diagnosticsSetTrust(target: string, trusted: boolean): Promise<ProjectTrust>;
   fileFeedbackPreview(sessionId: string, items: FileFeedbackItem[]): Promise<{ prompt: string; stale: { path: string; reason: string | null }[] }>;
   fileFeedbackSend(sessionId: string, items: FileFeedbackItem[], operationId: string): Promise<{ ok: boolean }>;
   projects(): Promise<{ projects: { name: string; path: string }[] }>;
+}
+
+/** Ungespeicherter Text samt der Revision, auf der er beruht. */
+export interface FileDraft {
+  text: string;
+  revision: string;
+}
+
+export interface FileDraftStore {
+  read(key: string): FileDraft | null;
+  write(key: string, draft: FileDraft | null): void;
 }
 
 export interface FilesStateStore {

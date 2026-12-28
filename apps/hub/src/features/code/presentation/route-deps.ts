@@ -4,6 +4,8 @@ import type {
   ActionDefinition,
   AttachmentRecord,
   EmittedEvent,
+  FormatRequest,
+  FormatResult,
   ProjectTrust,
   SteerInput,
 } from "@ancientvoid/contracts";
@@ -37,6 +39,7 @@ export interface CodeRouteDeps {
     };
     diagnostics: {
       runDiagnostics(root: string, path: string, opts: { trusted: boolean }): Promise<unknown>;
+      formatText(root: string, path: string, draft: FormatRequest, opts: { trusted: boolean }): Promise<FormatResult | null>;
     };
     actions?: ActionDefinition[];
   };

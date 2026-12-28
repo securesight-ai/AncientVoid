@@ -2,6 +2,8 @@ import type {
   CompactionSettings,
   EndpointEntryView,
   EndpointKind,
+  FormatterSettings,
+  FormatterView,
   InferenceModelStatus,
   InferenceModelView,
   MainSyncSettings,
@@ -45,6 +47,8 @@ export interface SettingsClient extends ConnectionsClient {
   projects(): Promise<{ projects: { name: string; path: string; isGit?: boolean }[] }>;
   compactionSettings(): Promise<CompactionSettings>;
   setCompactionSettings(settings: CompactionSettings): Promise<CompactionSettings>;
+  formatters(): Promise<FormatterView>;
+  saveFormatters(body: FormatterSettings): Promise<FormatterView>;
   sessionRules(): Promise<SessionRulesView>;
   saveSessionRules(body: SessionRulesUpdate): Promise<SessionRulesView>;
   ttsSettings(): Promise<{ tts: TtsSettingsView }>;
@@ -145,6 +149,10 @@ export interface UiShell {
   backdropOn(part: "cube" | "gradient"): boolean;
   applyBackdrop(part: "cube" | "gradient", on: boolean): void;
   subscribeBackdrop(fn: () => void): () => void;
+  /** EPIC-P128 T128.24: linker Rand blendet sich aus, bis die Maus ihn berührt. */
+  edgeHideOn(): boolean;
+  applyEdgeHide(on: boolean): void;
+  subscribeEdgeHide(fn: () => void): () => void;
   pinchZoomAllowed(): boolean;
   applyPinchZoom(allowed: boolean): void;
 }

@@ -16,8 +16,8 @@ export interface DiagnosticsOptions {
 /** Was die Verfahren brauchen: die Optionen der Aufrufer plus I/O und Umgebung dieser Instanz (von der Feature-Fabrik gebunden). */
 export type RunOptions = DiagnosticsOptions & { io: DiagnosticsIo; env: NodeJS.ProcessEnv; tscLocks?: Map<string, Promise<unknown>> };
 
-/** Bewusst minimale tsc-Umgebung: nur diese vier Variablen, damit Projekt-Hooks nichts vom Hub erben. */
-const tscEnv = (env: NodeJS.ProcessEnv) => ({
+/** Bewusst minimale Umgebung für Projektwerkzeuge: nur diese vier Variablen, damit Projekt-Hooks nichts vom Hub erben. */
+export const toolEnv = (env: NodeJS.ProcessEnv) => ({
   PATH: env.PATH ?? "",
   HOME: env.HOME ?? "",
   LANG: "C.UTF-8",
@@ -53,19 +53,47 @@ export function codepointToUtf16Column(lineText: string, codepointColumn: number
   return units + 1;
 }
 
+function parseMessage(text: string): string | null {
+  try {
+    JSON.parse(text);
+    return null;
+  } catch (err) {
+    return err instanceof Error ? err.message : String(err);
+  }
+}
+
+/** Ließe sich dieser Anfang noch zu gültigem JSON ergänzen? Dann liegt der Fehler weiter hinten. */
+function mayContinue(prefix: string): boolean {
+  const message = parseMessage(prefix);
+  if (message === null || /end of JSON|Unterminated/i.test(message)) return true;
+  const at = /position (\d+)/.exec(message);
+  return at !== null && Number(at[1]) >= prefix.length;
+}
+
+/** Erster Syntaxfehler in strengem JSON, sonst null. V8 nennt die Stelle nicht bei jeder Meldung; dann wird sie eingegrenzt. */
+export function jsonError(text: string): { line: number; column: number; message: string } | null {
+  const message = parseMessage(text);
+  if (message === null) return null;
+  const known = /position (\d+)/.exec(message);
+  let index = known ? Number(known[1]) : text.length;
+  if (!known && !mayContinue(text)) {
+    let good = 0;
+    let bad = text.length;
+    while (bad - good > 1) {
+      const mid = (good + bad) >> 1;
+      if (mayContinue(text.slice(0, mid))) good = mid;
+      else bad = mid;
+    }
+    index = good;
+  }
+  return { ...lineColumnAt(text, index), message: message.replace(/\s+\(line \d+ column \d+\)/, "") };
+}
+
 async function jsonDiagnostics(io: DiagnosticsIo, real: string, size: number): Promise<{ diagnostics: Diagnostic[]; ok: boolean } | "too_large"> {
   if (size > JSON_MAX_BYTES) return "too_large";
   const text = (await io.readFileUtf8(real)).replace(/^\uFEFF/, "");
-  try {
-    JSON.parse(text);
-    return { diagnostics: [], ok: true };
-  } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    const pos = /position (\d+)/.exec(message);
-    const lc = /line (\d+) column (\d+)/.exec(message);
-    const at = pos ? lineColumnAt(text, Number(pos[1])) : lc ? { line: Number(lc[1]), column: Number(lc[2]) } : { line: 1, column: 1 };
-    return { ok: false, diagnostics: [{ path: "", line: at.line, column: at.column, endLine: null, endColumn: null, severity: "error", code: null, message: message.replace(/\s+\(line \d+ column \d+\)/, ""), source: "JSON.parse" }] };
-  }
+  const error = jsonError(text);
+  return { ok: !error, diagnostics: error ? [{ path: "", ...error, endLine: null, endColumn: null, severity: "error", code: null, source: "JSON.parse" }] : [] };
 }
 
 const PY_AST = [
@@ -99,7 +127,7 @@ async function pythonDiagnostics(io: DiagnosticsIo, real: string, size: number):
   };
 }
 
-async function findUp(io: DiagnosticsIo, from: string, root: string, rel: string): Promise<string | null> {
+export async function findUp(io: DiagnosticsIo, from: string, root: string, rel: string): Promise<string | null> {
   let dir = from;
   for (;;) {
     const candidate = join(dir, rel);
@@ -163,7 +191,7 @@ async function tscDiagnostics(io: DiagnosticsIo, root: string, realFile: string,
         cwd,
         timeout: TSC_TIMEOUT_MS,
         maxBuffer: 64 * 1024 * 1024,
-        env: tscEnv(opts.env),
+        env: toolEnv(opts.env),
       })).stdout;
     } catch (err) {
       const failure = err as { stdout?: string; killed?: boolean; code?: unknown; signal?: string };
@@ -236,7 +264,7 @@ export async function tscProjectDiagnostics(
           cwd,
           timeout: TSC_TIMEOUT_MS,
           maxBuffer: 64 * 1024 * 1024,
-          env: tscEnv(opts.env),
+          env: toolEnv(opts.env),
         })).stdout;
       } catch (err) {
         const failure = err as { stdout?: string; killed?: boolean; signal?: string };

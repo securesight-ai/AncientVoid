@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { closeTile, compactTiles, detachTile, focusOpenSession, isDetached, isLayoutFixed, openAdditionalTile, reattach, restoreTile, cycleLayout, emptyWorkspace, focusTile, openInFocusedTile, openInNewTile, openSession, parseWorkspace, serializeWorkspace, setLayout, setLayoutFixed, swapWith, tileCount, visibleTiles } from "../../../src/app/workspace/tiles.ts";
+import { closeTile, compactTiles, detachTile, focusOpenSession, isDetached, isLayoutFixed, openAdditionalTile, reattach, restoreTile, cycleLayout, emptyWorkspace, focusTile, openContentTile, openInFocusedTile, openInNewTile, openSession, parseWorkspace, serializeWorkspace, setLayout, setLayoutFixed, swapWith, tileCount, visibleTiles } from "../../../src/app/workspace/tiles.ts";
 
 const a = { sessionId: "a" };
 const b = { sessionId: "b" };
@@ -332,5 +332,28 @@ describe("openInFocusedTile (EPIC-P128 T128.9): Liste und Modal öffnen im zulet
     const loose = setLayoutFixed({ ...four("a", "b", null, null), layout: "2v", focus: 0 }, false);
     expect(ids(openInFocusedTile(loose, ref("c")))).toEqual(["a", "b", "c", null]);
     expect(ids(openInFocusedTile(loose, ref("b")))).toEqual(["b", "a", null, null]);
+  });
+});
+
+describe("openContentTile (EPIC-P128 T128.4): Dateien öffnen neben dem Terminal", () => {
+  const terminal = { sessionId: "", content: { kind: "page" as const, page: "terminal" as const } };
+  const file = (path: string) => ({ sessionId: "", content: { kind: "file" as const, target: "project=p", path } });
+  const names = (ws: ReturnType<typeof emptyWorkspace>) => visibleTiles(ws).map((t) => (t?.content?.kind === "file" ? t.content.path : t?.content?.kind === "page" ? t.content.page : (t?.sessionId ?? null)));
+
+  it("das Raster wächst, das Terminal bleibt; die nächste Datei ersetzt die erste", () => {
+    const one = openContentTile(openInNewTile(emptyWorkspace(), terminal), file("a"));
+    expect(names(one)).toEqual(["terminal", "a"]);
+    const two = openContentTile({ ...one, focus: 0 }, file("b"));
+    expect(names(two)).toEqual(["terminal", "b"]);
+    expect(names(openContentTile({ ...two, focus: 0 }, file("b")))).toEqual(["terminal", "b"]);
+  });
+
+  it("vier belegte Fenster: eine andere Kachel weicht", () => {
+    const full = { ...setLayout(emptyWorkspace(), "2x2"), slots: [a, b, c, terminal], focus: 3 };
+    expect(names(openContentTile(full, file("a")))).toEqual(["a", "b", "a", "terminal"]);
+  });
+
+  it("ohne Terminal im Fokus gilt die bisherige Regel", () => {
+    expect(names(openContentTile(openSession(emptyWorkspace(), b), file("a")))).toEqual(["a"]);
   });
 });

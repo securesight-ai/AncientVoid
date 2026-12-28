@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { zipSync, strToU8 } from "fflate";
@@ -79,6 +79,28 @@ describe("file viewer + diagnostics routes (EPIC-P46)", () => {
     expect((await post(`/api/diagnostics/trust?${q("a.json")}`, { trusted: "ja" })).statusCode).toBe(400);
     expect((await post(`/api/diagnostics/trust?${q("a.json")}`, { trusted: true })).statusCode).toBe(200);
     expect(((await get(`/api/diagnostics/trust?${q("a.json")}`)).json() as { trusted: boolean }).trusted).toBe(true);
+  });
+
+  it("Formatieren braucht Auth, prüft den Body und lässt die Datei unberührt", async () => {
+    const url = `/api/code/format?${q("a.json")}`;
+    expect((await app.inject({ method: "POST", url, payload: { text: "{}", base: "{}" } })).statusCode).toBe(401);
+    expect((await post(url, { text: "{}" })).statusCode).toBe(400);
+    const before = await readFile(join(project, "a.json"), "utf8");
+    expect((await post(url, { text: '{\n"a":1}', base: before })).json()).toMatchObject({ state: "ok", text: '{\n  "a": 1\n}', applyOnSave: false });
+    expect((await post(url, { text: '{"a":}', base: before })).json()).toMatchObject({ state: "syntax", error: { line: 1, column: 6 } });
+    expect(await readFile(join(project, "a.json"), "utf8")).toBe(before);
+    expect((await post(`/api/code/format?${q("../a.json")}`, { text: "{}", base: "{}" })).statusCode).toBe(404);
+    expect(isFleetRoutable("/api/code/format")).toBe(false);
+  });
+
+  it("Formatter-Einstellungen: lesen, setzen, gelten sofort", async () => {
+    const url = "/api/settings/formatters";
+    const put = (payload: object) => app.inject({ method: "PUT", url, headers: auth(), payload });
+    expect((await app.inject({ method: "PUT", url, payload: { onSave: true, tools: {} } })).statusCode).toBe(401);
+    expect((await get(url)).json()).toMatchObject({ onSave: true });
+    expect((await put({ tools: {} })).statusCode).toBe(400);
+    expect((await put({ onSave: false, tools: { json: "off" } })).json()).toMatchObject({ onSave: false });
+    expect((await post(`/api/code/format?${q("a.json")}`, { text: "{}", base: "{}" })).json()).toMatchObject({ state: "off" });
   });
 
   it("line/find liefern Byte-Offset, Zeile und Spalte", async () => {

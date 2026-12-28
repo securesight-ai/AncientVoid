@@ -756,3 +756,39 @@ jede Erledigung ist ein Commit mit Verweis auf die Eintrags-ID.
   Wort bis zum Text nehmen (K6: höchstens 1,5 s). Am Handy: ein Hinweis
   nennt nur einen Satz, nie eine Taste. In Firefox und auf einem Mac: Alt+S,
   Alt+J, Alt+A, Alt+B. Beleg: Datum, Gerät, Browser, Urteil, Zeiten.
+- [ ] **T000.85 — P128 Terminal, Dateien und Notizen am Gerät.**
+  (Herkunft: [EPIC-P128](EPIC-P128-arbeitsplatz.md) T128.4–T128.6, AC-P128-3, AC-P128-4, `sim/P0002`, `sim/P0003`)
+  Android und iPhone: Terminal verbinden, Bildschirmtastatur fünfmal öffnen
+  und schließen. Beide Tastenreihen bleiben erreichbar, der Text im Prompt
+  bleibt stehen. Text markieren und kopieren: „Kopiert“ erscheint nur, wenn
+  er wirklich in der Zwischenablage liegt. „Als Text“ öffnen und mit den
+  Griffen des Geräts markieren. Zwei Zeilen über die Tastatur-Zwischenablage
+  einfügen: erst der Dialog, dann der Prompt, kein Start ohne Enter.
+  Notiz im Flugmodus ändern, App schließen, wieder online öffnen: „Weiter-
+  schreiben“ zeigt den Text. Beleg: Datum, Gerät, Browser, Urteil.
+- [ ] **T000.86 — P128 Provider und Automationen mit echten Zugängen.**
+  - Provider-Status öffnen: Jedes eingerichtete Konto steht da, auch ein zweites Konto desselben Programms.
+  - Ein Programm am PC abmelden, „Neu prüfen“ drücken. Meldet es den Fehler im Katalog, steht „Zugang prüfen“ oben; sonst bleibt die Anmeldung „unbekannt“, nie „angemeldet“ ohne Beleg.
+  - Kontingent mit der Anzeige des Anbieters vergleichen, vor und nach dem Ende eines Fensters.
+  - Eine Automation für die nächsten Minuten anlegen, die zwei Termine notieren, aktivieren: Beide starten zur genannten Zeit.
+
+### Übernommen aus EPIC-P110 (2026-12-28)
+
+- [ ] **T000.87 — P110 Netz-Cockpit ausrollen: Sonde, Stempel, Restic, Soll.**
+  (Herkunft: [EPIC-P110](EPIC-P110-netz-cockpit-traumzyklus.md) T110.3/T110.4/T110.6/T110.19, AC-P110-2/4/7)
+  - **Sonde auf den Hosts ohne Hub (NAS):** `ssh <nas> 'cat > ~/ancientvoid-netz.sh' < scripts/netz-probe.sh`.
+    Je Reihe ein eigener Schlüssel in `authorized_keys`, zum Beispiel
+    `command="NETZ_MODUS=abzug /bin/sh ~/ancientvoid-netz.sh",restrict ssh-ed25519 …`;
+    `netz.sshHosts` in der Hub-Config mit `identityFile`. Beleg: `GET /api/netz/dienste`
+    zeigt den NAS mit Diensten statt „noch kein Abzug“.
+  - **Stempel-Liste je Host mit Backups:** `~/.config/ancientvoid/netz-stempel`, je Zeile
+    `<Kennung im Soll> <Pfad der Stempel-Datei>`; auf omarchy die beiden Vault-Skripte
+    (`.last-content-hash`, `.last-head`) und den Neo4j-Dump. Beleg: AC-P110-4 — beide
+    Vault-Skripte mit heutigem Stand, ein älterer Stempel rot.
+  - **Restic:** ein Skript, das nur root ändern kann und `restic snapshots --json` mit eigenem
+    Passwortfile aufruft; Vermittler-Regel im Abschnitt `sudo` (mit `allowExec`); `netz.restic[]`
+    in der Hub-Config. Beleg: `fehlendeQuellen` von `GET /api/netz/state` führt `restic` nicht.
+  - **Soll aus dem Vault-SSOT:** in `20_systems/network/SSOT-Netz.md` genau einen Block
+    ```` ```datenorte ```` mit Diensten, Backups und Datenorten; `npm run netz:soll -- --ssot <Vault>/20_systems/network/SSOT-Netz.md`,
+    das Ergebnis als MR. Beleg: AC-P110-2 — `GET /api/netz/datenorte?klasse=kalt` zeigt Pfade,
+    Zugriffswege, Backup-Pfad und letzten Erfolg.

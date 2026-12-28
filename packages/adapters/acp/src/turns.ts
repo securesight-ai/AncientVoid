@@ -1,11 +1,11 @@
 import { contentFromAnswers, fieldsFromSchema } from "./elicitation.ts";
-import { providerErrorEvent, type AdapterContext, type PromptAttachment } from "@ancientvoid/contracts";
+import { providerErrorEvent, type Ack, type AdapterContext, type PromptAttachment } from "@ancientvoid/contracts";
 import { RpcError } from "@ancientvoid/adapter-jsonrpc";
 import { resolveContextWindow } from "@ancientvoid/models";
 import { priceFor, turnCostUsd } from "./pricing.ts";
 import type { UpdateMapper} from "./normalize.ts";
 import { resolveRawInput } from "./normalize.ts";
-import { KIND_LABEL, LIVE_FLUSH_MS, MODEL_WAIT_MS, pickModel, promptBlocks } from "./config.ts";
+import { KIND_LABEL, LIVE_FLUSH_MS, MODEL_WAIT_MS, STEER_TIMEOUT_MS, pickModel, promptBlocks } from "./config.ts";
 import type { AcpCore, AgentSession, SessionModels, ToolCallInfo } from "./config.ts";
 
 export function createTurns(k: AcpCore) {
@@ -34,7 +34,8 @@ export function createTurns(k: AcpCore) {
       state.trailingFlush = null;
       // Replay-Inhalt hat der Load-Abschluss bereits geflusht (BUG-0036).
       if (state.replay) return;
-      emitAll(ctx, state.mapper.flush());
+      // BUG-0492/0496: im laufenden Hub-Zug ist Stille kein Ende des Gedankens oder der Nachricht.
+      emitAll(ctx, state.busy ? state.mapper.flushInterim() : state.mapper.flush());
     }, LIVE_FLUSH_MS);
   }
 
@@ -178,7 +179,7 @@ export function createTurns(k: AcpCore) {
     // BUG-0033: interim flush of buffered message/thought text — a no-op
     // tick when nothing is pending, the tail's live feed otherwise.
     const liveFlush = setInterval(() => {
-      if (state.turnSeq === seq && state.busy) emitAll(ctx, state.mapper.flush());
+      if (state.turnSeq === seq && state.busy) emitAll(ctx, state.mapper.flushInterim());
     }, LIVE_FLUSH_MS);
     void promptBlocks(text, attachments, state.images)
       .then((prompt) => state.conn.request("session/prompt", { sessionId: state.acpSessionId, prompt }))
@@ -245,6 +246,23 @@ export function createTurns(k: AcpCore) {
         });
         }
 
+  /** ADR-0085: reicht eine Nachricht über `cfg.steerMethod` in den laufenden Zug. Null: der Agent hat sie abgelehnt
+   * (meist ist der Zug gerade zu Ende) — sie geht den normalen Weg. Ohne Antwort bleibt offen, ob sie ankam: dann
+   * weder vormerken noch neu senden, sonst käme sie doppelt an. */
+  async function steerTurn(state: AgentSession, ctx: AdapterContext, text: string, attachments?: readonly PromptAttachment[]): Promise<Ack | null> {
+    try {
+      const prompt = await promptBlocks(text, attachments, state.images);
+      await state.conn.request(cfg.steerMethod!, { sessionId: state.acpSessionId, prompt }, STEER_TIMEOUT_MS);
+      armStuckWatch(state, ctx);
+      return { ok: true, detail: "in den laufenden Zug gereicht" };
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : String(err);
+      if (!(err instanceof RpcError)) return { ok: false, detail: `${label}: unklar, ob die Nachricht im laufenden Zug ankam — ${detail}` };
+      ctx.emit({ type: "system", summary: `${label}: Lenken abgelehnt — die Nachricht geht als nächster Zug`, payload: { kind: "acp.steer_refused", detail: detail.slice(0, 300) } });
+      return null;
+    }
+  }
+
   /** T21.4: an agent's form (`elicitation/create`) becomes the phone's question form. URL mode is not offered. */
   async function answerElicitation(ctx: AdapterContext, params: { mode?: unknown; message?: unknown; requestedSchema?: unknown; toolCallId?: unknown }): Promise<unknown> {
     if (params.mode !== undefined && params.mode !== "form") throw new RpcError(-32602, "elicitation: nur der Formular-Modus wird angeboten");
@@ -260,7 +278,7 @@ export function createTurns(k: AcpCore) {
     return { action: "accept", content: contentFromAnswers(fields, (answer.updatedInput.answers ?? {}) as Record<string, string>) };
   }
 
-  return { emitAll, armStuckWatch, armTrailingFlush, unstickTurn, decidePermission, announce, newSession, selectModel, runBridgeCommand, drainQueue, runTurn, answerElicitation };
+  return { emitAll, steerTurn, armStuckWatch, armTrailingFlush, unstickTurn, decidePermission, announce, newSession, selectModel, runBridgeCommand, drainQueue, runTurn, answerElicitation };
 }
 
 export type AcpTurns = ReturnType<typeof createTurns>;
