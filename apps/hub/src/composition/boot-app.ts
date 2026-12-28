@@ -35,7 +35,7 @@ export async function bootApp(rt: Runtime, p: Platform, s: SessionStack, v: Serv
   fabric.setDispatcher(wireFabricDispatcher({ darkFactory, sessions }));
   fabric.setRunProbe(wireFabricRunProbe({ darkFactory, sessions }));
   darkFactory.setContractSource((target) => fabric.contractFor(target));
-  const { mc, media, accessWatch, player, browser, devices, team, swarm, automations, darkTriggers, externalJobs, ghTokenFile, hostMetrics, netzSammler, aimetrics, inference, scan, transcript } = v;
+  const { mc, media, accessWatch, player, browser, devices, team, swarm, automations, automationActions, darkTriggers, externalJobs, ghTokenFile, hostMetrics, netzSammler, aimetrics, inference, scan, transcript } = v;
   return await createHubApp({
     access,
     accessProposals,
@@ -64,6 +64,7 @@ export async function bootApp(rt: Runtime, p: Platform, s: SessionStack, v: Serv
     projectRoots: config.projectRoots.map((root) => resolve(root)),
     projectIgnore: config.projectIgnore,
     actions: config.actions,
+    automationActions,
     // Chat-Fassade WP1: `null` = kein Chat; eingeschaltet wird er hier geprüft (composition/chat.ts).
     chat: config.chat,
     loops,

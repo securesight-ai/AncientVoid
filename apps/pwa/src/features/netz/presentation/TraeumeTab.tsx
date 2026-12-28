@@ -53,6 +53,11 @@ export function TraeumeTab({ pruefung, protokoll, filter }: { pruefung: NetzBeri
           </table>
         </div>
       )}
+      {(protokoll?.laeufe.length ?? 0) > 0 && (
+        <p class="netz-dim" data-testid="netz-laeufe">
+          {tNetz("netz.letzte_laeufe", { laeufe: protokoll!.laeufe.slice(0, 7).map((l) => `${l.datum} (${l.befunde})`).join(", ") })}
+        </p>
+      )}
       <h2>{tNetz("netz.protokoll")}</h2>
       {aktionen.length === 0 ? (
         <EmptyState icon="▤" text={tNetz("netz.kein_protokoll")} />

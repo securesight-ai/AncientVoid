@@ -32,6 +32,8 @@ export interface AppDepsFeatures {
   assistantModel?: PlannerModelConfig;
   /** T7.6: registered actions from the config. T112.134: Pflicht, `[]` statt fehlend. */
   actions: ActionDefinition[];
+  /** Aktionen, die eine Automation als Skript-Ziel wählen darf: die konfigurierten und die des Hubs. */
+  automationActions: ActionDefinition[];
   /** EPIC-P19: Loops / Dark Factories. T112.134: Pflicht — `boot-app` reicht die Registry des Boot-Pfads,
    * der Test-Builder eine leere; die Fabrik baut keine eigene mehr. */
   loops: LoopRegistry;

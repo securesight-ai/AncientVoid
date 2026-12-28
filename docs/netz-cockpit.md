@@ -58,6 +58,10 @@ Freigeben unter `#/freigaben`: Die Karte nennt Befehl, Rückweg und Risiko. Ein 
 
 Eine Datei von Hand neu schreiben: `scripts/dream/ssd-refresh.sh <datei>`. Das Skript verweigert bei offener Datei, hartem Verweis oder zu wenig Platz und ersetzt das Original erst nach einem Byte-Vergleich.
 
+## Nächte beobachten
+
+Unter „Automationen“ liegt „Netz: Nachtlauf beobachten“, ab Werk pausiert — einmal aktivieren. Sie läuft täglich um 7 Uhr und schlägt fehl, wenn der Traumlauf fehlt, die nächtliche Reihe des Hosts alt ist oder ein Fix gescheitert ist. Die Gründe und die Zahl guter Nächte in Folge stehen in `netz-beobachtung.jsonl` im Datenordner des Hubs. Ob ein Fund ein Fehlalarm war, beurteilst du im Reiter „Träume“. Nach drei guten Nächten kannst du sie löschen; sie kommt nicht wieder.
+
 ## Rückbau
 
 1. Nur die nächtlichen Läufe aus: `netz.traum.enabled: false`.

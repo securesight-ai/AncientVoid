@@ -102,6 +102,8 @@ export interface HubOptions {
    * Browser ein Passkey entstehen kann. Registriert ist zu Beginn keiner. */
   webauthn?: boolean;
   /** Chat-Fassade (WP1): Config-Feld `chat`; `project` wählt das Git-Projekt aus dem Fixture-Lager. */
+  /** EPIC-P110: Traumzyklus samt angelegter Beobachtung; ab Werk im Test-Hub aus. */
+  netzTraum?: boolean;
   chat?: { enabled?: boolean; adapter?: string; model?: string | null; project?: "alpha" | "beta" };
 }
 
@@ -249,6 +251,7 @@ export class TestHub {
       // EPIC-P97: never the real secrets file of the machine the specs run on.
       secretsFile: join(this.root, "secrets.env"),
       // Off unless a spec asks: and then only ever on a home of its own.
+      netz: { traum: { enabled: this.options.netzTraum ?? false } },
       accessWatch: { enabled: this.options.accessWatch ?? false, home: join(this.root, "home") },
       // Never a broker installed on that machine: only one a spec starts here.
       broker: { configDir: join(this.root, "broker"), socket: join(this.root, "broker.sock") },

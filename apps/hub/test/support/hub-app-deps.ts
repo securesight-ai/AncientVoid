@@ -23,7 +23,7 @@ export function hubAppDeps(eingabe: HubAppDepsEingabe): HubAppDeps {
   const gegeben = eingabe as Record<string, unknown>;
   // Was früher die Fabrik aus einem fehlenden Feld gebildet hat (T112.134).
   const rest: Record<string, unknown> = {
-    forgeTokens: {}, projectRoots: [], projectIgnore: [], terminals: [], actions: [], workerRunnerKind: "process",
+    forgeTokens: {}, projectRoots: [], projectIgnore: [], terminals: [], actions: [], automationActions: eingabe.actions ?? [], workerRunnerKind: "process",
     discoverySources: [], hostId: DEFAULT_HOST_ID, hostMetricsMergePeers: true,
     sessionAuth: sessionAuthFrom(eingabe.auth.tokens), diagnostics: wireDiagnostics(eingabe.db),
     fleet: wireFleet({ db: eingabe.db, tokens: eingabe.tokens }).api, loops: new LoopRegistry(), startedAt: Date.now(),

@@ -1,6 +1,7 @@
 /**
  * EPIC-P112 T112.22 — öffentliche Tür von automations (D4).
  */
+import type { ActionDefinition } from "@ancientvoid/contracts";
 import type { LoopSpec } from "@ancientvoid/contracts";
 import type { AutomationsIo, DarkFactory, SessionManager } from "./application/ports.ts";
 import type { AutomationService } from "./application/service.ts";
@@ -22,6 +23,7 @@ export interface AutomationsDeps {
   sessions: SessionManager;
   projectRoots: string[];
   log: (line: string) => void;
+  actions: ActionDefinition[];
   /** Datei-/Prozess-I/O — infrastructure liefert `createNodeAutomationsIo()`. */
   io: AutomationsIo;
 }
@@ -37,6 +39,7 @@ export function createAutomationsFeature(deps: AutomationsDeps): AutomationServi
     sessions: deps.sessions,
     projectRoots: deps.projectRoots,
     log: deps.log,
+    actions: deps.actions,
     io: deps.io,
   });
 }

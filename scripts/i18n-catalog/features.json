@@ -8496,6 +8496,11 @@
       "en": "expired"
     },
     {
+      "key": "netz.letzte_laeufe",
+      "de": "Letzte Läufe (Befunde): {laeufe}",
+      "en": "Recent runs (findings): {laeufe}"
+    },
+    {
       "key": "netz.letzter_erfolg",
       "de": "Letzter Erfolg",
       "en": "Last success"
