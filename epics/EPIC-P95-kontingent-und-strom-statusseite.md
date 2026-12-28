@@ -1,6 +1,6 @@
 # EPIC-P95 — Statusseite: Kontingent für alle Provider, Strom für lokale Modelle
 
-**Status:** Planungsentwurf (Nutzerauftrag 29.11.2026), Umsetzung braucht Go · **Phase:** P95 · **Dauer:** 1–2 Agenten-Wochen · **Tracker:** [#567](https://github.com/securesight-ai/AncientVoid/issues/567). Bis 30.11.2026 trug dieser Entwurf die Nummer P91 doppelt (neben den Dark-Factory-Loops) und ist mit [EPIC-P94](EPIC-P94-tracker-im-gleichgang.md) T94.2 umnummeriert
+**Status:** abgeschlossen am 28.12.2026 für claude/codex und lokale Engines (T95.1 ohne GLM-Captures, T95.3, T95.5–T95.7; [ADR-0178](../docs/adr/0178-letzter-kontingentstand-je-adapter-liegt-als-datei.md)); GLM (T95.2) und PAYG (T95.4) ausgelagert nach [sim/P0041](../sim/P0041-glm-und-deepseek-kontingent-fehlen.md), weil der Vermittler die Abfragepfade sperrt; Sichtprüfung am Gerät nach P000 verschoben (T000.89) · Auftrag zur Umsetzung vom Nutzer am 28.12.2026 · **Phase:** P95 · **Dauer:** 1–2 Agenten-Wochen · **Tracker:** [#567](https://github.com/securesight-ai/AncientVoid/issues/567). Bis 30.11.2026 trug dieser Entwurf die Nummer P91 doppelt (neben den Dark-Factory-Loops) und ist mit [EPIC-P94](EPIC-P94-tracker-im-gleichgang.md) T94.2 umnummeriert
 **Abhängigkeit:** keine blockierende (Quer-Epic wie P80–P90); baut auf bestehendem Betrieb auf: `UsageQuota`-Contract (ADR-0004), Hosterfassung aus P81 (abgeschlossen 25.11.2026), ADR-0023 (echte Quellen, keine erfundenen Nullen). P30/P31 bleiben On hold und unberührt.
 
 ## 1. Ziel
@@ -120,20 +120,20 @@ Statusseite.
 
 ## 4. Aufgaben
 
-- [ ] **T95.1** ADR (Contract-Erweiterung `source`, Probe-Intervall, GLM-
+- [x] **T95.1** (ADR-0178 angenommen; GLM-Captures fehlen → P0041) ADR (Contract-Erweiterung `source`, Probe-Intervall, GLM-
   Korrekturregel) + Fixture-Captures der GLM-API (secret-gescannt).
   → AC-P95-1
-- [ ] **T95.2** GLM/Zai-Erfassung mit Host-Berechnung der Reset-Zeit; Abweichung
+- [ ] **T95.2** (verschoben nach sim/P0041, wartet auf Vermittler-Regel) GLM/Zai-Erfassung mit Host-Berechnung der Reset-Zeit; Abweichung
   als Vermerk. → AC-P95-2
-- [ ] **T95.3** Anzeige-Pfad für claude/codex-Fenster mit rest/exaktem Reset
+- [x] **T95.3** Anzeige-Pfad für claude/codex-Fenster mit rest/exaktem Reset
   (bestehende Meldungen, nur die volle Darstellung). → AC-P95-3
-- [ ] **T95.4** PAYG-Konten: belegbare Quellen anschließen, Rest ehrlich.
+- [ ] **T95.4** (verschoben nach sim/P0041) PAYG-Konten: belegbare Quellen anschließen, Rest ehrlich.
   → AC-P95-4
-- [ ] **T95.5** Lokale Provider: Ø-Strom 5 h / 7 d aus P81-Daten.
+- [x] **T95.5** Lokale Provider: Ø-Strom 5 h / 7 d aus P81-Daten.
   → AC-P95-5
-- [ ] **T95.6** Statuskarten in der PWA (mobil + Desktop), i18n, geteilter
+- [x] **T95.6** Statuskarten in der PWA (mobil + Desktop), i18n, geteilter
   Format-Baustein mit dem Bestandsdialog. → AC-P95-6
-- [ ] **T95.7** E2E-Spec `status-kontingent.spec.ts`; Guide-Eintrag; P000-Eintrag
+- [x] **T95.7** E2E-Spec `status-kontingent.spec.ts`; Guide-Eintrag; P000-Eintrag
   für die Menschen-Abnahme. → AC-P95-6
 
 ## 5. Acceptance Criteria
@@ -188,3 +188,25 @@ neue Ansicht/ jeder Ablauf mit Spec in `e2e/specs/`; Gerät-/Menschen-Abnahme
 nach P000 verschoben (Eintrag dort); Guide-Eintrag und Navigations-/
 Einstellungen-Erreichbarkeit; Tracker-Issue angelegt und gesichtet
 (`docs/issues.md`).
+
+## 8. Abschluss und Retro (28.12.2026)
+
+Umgesetzt auf der bestehenden Provider-Seite (Seitenleiste „System“ → Provider-Status), ohne neuen Navigationspunkt.
+
+| AC | Stand | Beleg |
+|---|---|---|
+| AC-P95-1 | teilweise: ADR-0178 angenommen, Contract unverändert; GLM-Captures fehlen | `docs/adr/0178-…`, sim/P0041 |
+| AC-P95-2 | offen, ausgelagert | sim/P0041 |
+| AC-P95-3 | erfüllt: je Fenster verbraucht, Balken, Rest, Neustart absolut (Gerätezeitzone mit Kürzel) und relativ, Alter der Meldung | `e2e/specs/status-kontingent.spec.ts` (AC-P95-3/-5/-11) |
+| AC-P95-4 | erfüllt für bestehende Quellen: „noch keine Kontingentmeldung“ / „meldet kein Kontingent“ bleiben Text, nie 0 %; keine neue Abfrage | `apps/pwa/test/features/status/provider-facts.test.ts`, `e2e/specs/provider-status.spec.ts` |
+| AC-P95-5 | erfüllt: Ø-Watt und kWh für 5 h/7 d nur aus dem P81-Verlauf; Lücken als gemessene Zeit benannt | `apps/pwa/test/features/status/engine-power.test.ts` |
+| AC-P95-6 | erfüllt: Handy und Desktop ohne Querscrollen; Neustart zeigt die alte Meldung mit Alter | `status-kontingent.spec.ts` (AC-P95-6), `session-manager-lifecycle.test.ts` (AC-P95-10) |
+| AC-P95-8 | erfüllt für die Anzeige: gespeichert nur ISO-UTC, Zone nur in der Anzeige; ein Host-Uhrversatz wird nicht gemessen | ADR-0178 §3 |
+| AC-P95-9 | erfüllt: keine aktive Abfrage hinzugefügt | ADR-0178 §5 |
+| AC-P95-10 | erfüllt | `usage-snapshot-file.ts`, Test „AC-P95-10 …“ |
+| AC-P95-11 | erfüllt: Karte nennt den messenden Rechner; nackte IP ergibt „keinem gemessenen Rechner zugeordnet“ statt Hub-Wert | `engine-power.test.ts`, Spec |
+| AC-P95-7 | offen mit GLM (P0041) | — |
+
+**Was gut lief:** Der Lesepfad aus P128 (Angaben mit Quelle, Zeit, Gültigkeit) trug Balken und Strom ohne Contract-Änderung.
+**Was nicht lief:** GLM und DeepSeek hängen am Vermittler; der Vorschlagsweg aus der Session (`hubctl zugang vorschlagen`) ist für diese Session gesperrt.
+**Action Items:** (1) Mensch legt die zwei Vermittler-Regeln an (P0041). (2) Danach Captures und T95.2/T95.4 als Ergänzung zu ADR-0178. (3) Host-Uhrversatz (AC-P95-8) messen, sobald GLM die Host-Berechnung braucht.

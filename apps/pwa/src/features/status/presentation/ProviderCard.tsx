@@ -4,8 +4,9 @@ import type { StatusAdapterInfo } from "../application/ports.ts";
 import { featureChipKeys, toolGateKey } from "../domain/harness-features.ts";
 import type { FactField, FactState, ProviderEntry, ProviderFact, ProviderKind, Verdict } from "../application/provider-facts.ts";
 import { t, tStatus, type StatusI18nKey } from "../i18n.ts";
+import { QuotaMeter } from "./QuotaMeter.tsx";
 
-const FIELD: Record<FactField, StatusI18nKey> = { reach: "status.field_reach", auth: "status.field_auth", models: "status.field_models", quota: "status.field_quota" };
+const FIELD: Record<FactField, StatusI18nKey> = { reach: "status.field_reach", auth: "status.field_auth", models: "status.field_models", quota: "status.field_quota", power: "status.field_power" };
 const STATE: Record<FactState, StatusI18nKey> = {
   ok: "status.state_ok", warn: "status.state_warn", bad: "status.state_bad", stale: "status.state_stale", unknown: "status.state_unknown", unsupported: "status.state_unsupported", loading: "status.state_loading",
 };
@@ -57,6 +58,7 @@ export function ProviderCard({ entry, now, checkModels, disabled }: { checkModel
             <dd>
               <span>{fact.period ? `${period(fact.period)}: ` : ""}{tStatus(fact.text, fact.params)}</span>
               {fact.at && <span class="dim">{fact.state === "stale" ? `${tStatus("status.state_stale")} · ` : ""}{ago(fact.at, now)}</span>}
+              <QuotaMeter fact={fact} now={now} />
             </dd>
           </div>
         ))}

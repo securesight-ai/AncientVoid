@@ -4,6 +4,8 @@
  */
 import { releaseCodexWriter } from "../features/sessions/infrastructure/codex-writer.ts";
 import { sha256Hex } from "../features/sessions/infrastructure/content-hash.ts";
+import { join } from "node:path";
+import { createUsageSnapshotFile } from "../features/sessions/infrastructure/usage-snapshot-file.ts";
 import { createSessionInputs } from "../features/sessions/infrastructure/sqlite-session-inputs.ts";
 import {
   hubPathExists,
@@ -12,6 +14,7 @@ import {
 } from "../features/sessions/infrastructure/session-fs.ts";
 import { terminateSessionWorktreeProcesses } from "@ancientvoid/workers";
 import type { SessionInputs, SessionsDb } from "../features/sessions/application/ports.ts";
+import type { UsageSnapshotStore } from "../features/sessions/application/session-queries.ts";
 
 export function sessionIoPorts(eventsDirectory: string, dataDir?: string): {
   releaseWriter: ((id: string, native: string, cwd: string) => Promise<string | null>) | undefined;
@@ -22,6 +25,7 @@ export function sessionIoPorts(eventsDirectory: string, dataDir?: string): {
   terminateSessionProcesses: typeof terminateSessionWorktreeProcesses;
   sha256Hex: typeof sha256Hex;
   sessionInputs: (db: SessionsDb) => SessionInputs;
+  usageSnapshots: UsageSnapshotStore | undefined;
 } {
   return {
     releaseWriter: dataDir ? (id, native, cwd) => releaseCodexWriter(dataDir, id, native, cwd) : undefined,
@@ -32,5 +36,9 @@ export function sessionIoPorts(eventsDirectory: string, dataDir?: string): {
     purgeSessionFiles: (sessionId) => purgeSessionFiles(eventsDirectory, sessionId),
     readNativeIdFromWorkerLog: nativeIdFromWorkerLog,
     terminateSessionProcesses: terminateSessionWorktreeProcesses,
+    // EPIC-P95 AC-P95-10: letzter Kontingentstand je Adapter überlebt den Neustart.
+    usageSnapshots: dataDir
+      ? createUsageSnapshotFile(join(dataDir, "usage-snapshots.json"), (msg) => console.warn(msg))
+      : undefined,
   };
 }

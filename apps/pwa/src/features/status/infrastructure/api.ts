@@ -1,4 +1,4 @@
-import type { DeploymentIdentity, EndpointEntryView, HarnessInventoryEntry, InferenceSourceList } from "@ancientvoid/contracts";
+import { COMPONENT_POWER_KEY, type DeploymentIdentity, type EndpointEntryView, type HarnessInventoryEntry, type HostMetricsHistory, type HostMetricsReport, type InferenceSourceList } from "@ancientvoid/contracts";
 import type { Http } from "../../../shared/session/http.ts";
 import type { StatusClient } from "../application/ports.ts";
 import type { CatalogAnswer } from "../application/provider-facts.ts";
@@ -14,5 +14,8 @@ export function createStatusHttpClient({ api }: Http): StatusClient {
     probeEndpoint: async (id) =>
       (await api<{ endpoint: EndpointEntryView }>(`/api/connections/endpoints/${encodeURIComponent(id)}/probe`, { method: "POST", body: "{}" })).endpoint,
     engines: () => api<InferenceSourceList>("/api/inference/sources"),
+    hosts: () => api<HostMetricsReport>("/api/hostmetrics"),
+    powerHistory: (hostId, range) =>
+      api<HostMetricsHistory>(`/api/hostmetrics/history?id=${encodeURIComponent(hostId)}&range=${range}&key=${COMPONENT_POWER_KEY}`),
   };
 }

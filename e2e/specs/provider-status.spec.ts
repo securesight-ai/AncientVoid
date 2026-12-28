@@ -51,7 +51,7 @@ test("AC-P128-5: Fällt eine Quelle aus, bleiben alle Anbieter sichtbar und fehl
   await expect(fact(app, "konto-a", "quota")).toHaveAttribute("data-state", "ok");
   await expect(fact(app, "konto-b", "quota")).toContainText("Fenster abgelaufen, aktueller Verbrauch unbekannt (zuletzt 42 %)");
   await expect(fact(app, "konto-b", "quota")).toHaveAttribute("data-state", "stale");
-  await expect(fact(app, "ohne-messung", "quota")).toContainText("Noch keine Messung");
+  await expect(fact(app, "ohne-messung", "quota")).toContainText("Noch keine Kontingentmeldung");
   await expect(fact(app, "ohne-signal", "quota")).toContainText("Meldet kein Kontingent");
   await expect(fact(app, "ausgefallen", "quota")).toContainText("Quelle antwortet nicht");
   for (const id of ["konto-b", "ohne-messung", "ohne-signal", "ausgefallen"]) await expect(fact(app, id, "quota")).not.toContainText("0 %");

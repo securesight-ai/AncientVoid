@@ -791,3 +791,12 @@ jede Erledigung ist ein Commit mit Verweis auf die Eintrags-ID.
   Eigene Figur mit der Anleitung erstellen und zurücksetzen. Mit zwei Konten getrennte Verbindungen
   zu laufenden Diensten und Widerruf prüfen. Empfehlung aus echter Evaluation mit der Session abgleichen.
   Gerät, Version, Eingabelatenz und Abweichungen protokollieren.
+
+### Übernommen aus EPIC-P95 (2026-12-28)
+
+- [ ] **T000.89 — P95 Kontingent und Strom auf der Provider-Seite am Gerät.**
+  (Herkunft: [EPIC-P95](EPIC-P95-kontingent-und-strom-statusseite.md) T95.6/T95.7, AC-P95-3/-5/-6/-11)
+  - System → Provider-Status am Handy und am PC öffnen: Je Kontingentfenster von claude/codex stehen Balken, „… % übrig“ und „neu ab <Tag, Uhrzeit, Zone>, in …“; die Zeit stimmt mit der Anzeige des Anbieters überein.
+  - Hub neu starten, Seite neu laden: Das Kontingent steht weiter da, mit seinem Alter („vor … min“), nicht „Noch keine Kontingentmeldung“.
+  - Die lokale Engine zeigt „Strom“ für 5 Stunden und 7 Tage mit dem Namen des Rechners, auf dem sie läuft; der Wert passt zur Statistik dieses Rechners.
+

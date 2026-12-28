@@ -37,6 +37,7 @@ import type {
   WorkerPort,
   AccessVorschlaege,
 } from "./ports.ts";
+import type { UsageSnapshotStore } from "./session-queries.ts";
 import type { ApprovalGate, Workplace } from "./workspace-ports.ts";
 import type { INTERNAL_LEAD_MOVE, LeadMovePort } from "./handover-lead.ts";
 import type { LeadMoveStep } from "./handover-move.ts";
@@ -77,6 +78,8 @@ export interface SessionsOptions {
   repo: SessionRepository;
   /** T112.125: createSqliteNotifications aus features/.../infrastructure. */
   notifications: NotificationRepository;
+  /** EPIC-P95 (AC-P95-10): ohne ihn beginnt jeder Hub-Start mit leerer Kontingent-Tabelle. */
+  usageSnapshots?: UsageSnapshotStore | undefined;
   clock?: Clock | undefined;
   heartbeatIntervalMs?: number | undefined;
   workplace?: Workplace | null | undefined;
