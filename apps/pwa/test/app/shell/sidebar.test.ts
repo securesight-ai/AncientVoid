@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { parseSidebar, serializeSidebar, SIDEBAR_ENTRIES } from "../../../src/app/shell/sidebar.ts";
+import { inSidebar, parseSidebar, serializeSidebar, SIDEBAR_ENTRIES } from "../../../src/app/shell/sidebar.ts";
 import { quickMatches } from "../../../src/features/commands/application/quick.ts";
 
 const V1_DEFAULT = ["dashboard", "search", "projects", "new", "swarms", "fabric", "media", "analyse", "vault", "automationen", "settings", "statistics", "terminal", "releasenotes", "pentest", "status", "pc", "mockups"];
-const visible = (prefs: { order: string[]; hidden: string[] }) => prefs.order.filter((id) => !prefs.hidden.includes(id) && id !== "settings");
-const DEFAULT = ["dashboard", "sessions", "new", "search", "projects", "terminal", "vault", "mockups", "status", "automationen"];
+/** Was die Leiste zeigt: System-Seiten stehen nur unter „System“. */
+const visible = (prefs: { order: string[]; hidden: string[] }) => prefs.order.filter((id) => !prefs.hidden.includes(id) && id !== "settings" && inSidebar(id));
+const DEFAULT = ["dashboard", "sessions", "new", "search", "projects", "terminal", "vault", "mockups", "system", "automationen"];
 
 describe("Seitenleiste (EPIC-P128 T128.2, AC-P128-1)", () => {
   it("zeigt einem frischen Profil die zehn Einträge der Vorgabe, am Handy bleibt alles im Blatt", () => {
@@ -40,9 +41,16 @@ describe("Seitenleiste (EPIC-P128 T128.2, AC-P128-1)", () => {
     // Fassung 1 zeichnete in Bereichen: Terminal vorn in der Liste hieß vorn im Bereich „System“.
     const old = JSON.stringify({ order: ["terminal", ...V1_DEFAULT.filter((id) => id !== "terminal")], hidden: ["media", "fabric"], minimized: false });
     const first = parseSidebar(old);
-    expect(visible(first)).toEqual(["dashboard", "sessions", "search", "projects", "new", "swarms", "automationen", "analyse", "vault", "mockups", "terminal", "statistics", "releasenotes", "pentest", "status", "pc", "netz"]);
+    // „System“ steht, wo die erste System-Seite stand; das Terminal bleibt davor für sich.
+    expect(visible(first)).toEqual(["dashboard", "sessions", "search", "projects", "new", "swarms", "automationen", "analyse", "vault", "mockups", "terminal", "system"]);
     expect(first.hidden).toEqual(["media", "fabric"]);
     expect(parseSidebar(serializeSidebar(first))).toEqual(first);
+  });
+  it("eine eigene Anordnung ohne „System“: verborgen, wenn alle System-Seiten verborgen waren", () => {
+    const own = ["dashboard", "terminal", "netz", "status", "vault"];
+    expect(parseSidebar(JSON.stringify({ v: 2, order: own, hidden: [] })).order.slice(0, 4)).toEqual(["dashboard", "terminal", "system", "netz"]);
+    const hiddenAll = parseSidebar(JSON.stringify({ v: 2, order: own, hidden: ["status", "netz", "statistics", "pentest", "releasenotes", "pc"] }));
+    expect(hiddenAll.hidden).toContain("system");
   });
   it("hält nur Ausgeblendetes für angepasst", () => {
     expect(parseSidebar(JSON.stringify({ order: V1_DEFAULT, hidden: ["pc"] })).hidden).toEqual(["pc"]);

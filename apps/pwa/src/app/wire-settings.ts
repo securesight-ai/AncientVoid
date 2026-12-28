@@ -54,6 +54,7 @@ import {
 } from "../features/settings/infrastructure/stt-support.ts";
 import {
   SIDEBAR_ENTRIES,
+  inSidebar,
   SIDEBAR_KEY,
   loadSidebar,
   defaultSidebar,
@@ -96,7 +97,8 @@ export function wireSettingsFeature(opts: WireSettingsOpts): ReturnType<typeof c
       tileFractions,
       loadSidebar,
       saveSidebar,
-      SIDEBAR_ENTRIES: SIDEBAR_ENTRIES.map((e) => ({
+      // Die System-Seiten stehen unter „System“, nicht einzeln in der Leiste (sidebar.ts).
+      SIDEBAR_ENTRIES: SIDEBAR_ENTRIES.filter((e) => inSidebar(e.id)).map((e) => ({
         id: e.id,
         label: e.label,
         icon: e.icon,

@@ -3,7 +3,7 @@ import type { ListPage } from "../route.ts";
 import { TabIcon } from "../TabIcon.tsx";
 import { openCommandBar } from "../../features/commands/index.ts";
 import { openLayer } from "../layers.ts";
-import { saveSidebar, SIDEBAR_ENTRIES } from "./sidebar.ts";
+import { inSidebar, isSystemPage, lastSystemPage, saveSidebar, SIDEBAR_ENTRIES } from "./sidebar.ts";
 import { areaLabels, useSidebar } from "./AreaLinks.tsx";
 import { AppRailGroup } from "./AppEntries.tsx";
 import { tApp } from "../i18n.ts";
@@ -25,10 +25,12 @@ export function Sidebar({ active, onNavigate, activeApp = null, onOpenApp }: { a
   }}>
     <button type="button" class="dock-item" aria-label={prefs.minimized ? tApp("shell.sidebar_expand") : tApp("shell.sidebar_minimize")} aria-expanded={!prefs.minimized} onClick={() => saveSidebar({ ...prefs, minimized: !prefs.minimized })}>☰</button>
     <div class="sidebar-entries" hidden={prefs.minimized}>
-      {prefs.order.filter((id) => id !== "settings" && !prefs.hidden.includes(id)).map((id) => {
+      {prefs.order.filter((id) => id !== "settings" && inSidebar(id) && !prefs.hidden.includes(id)).map((id) => {
         const entry = SIDEBAR_ENTRIES.find((e) => e.id === id)!;
-        return <button key={id} type="button" class={`dock-item${entry.page && active === entry.page ? " active" : ""}`} title={entry.label} aria-label={entry.label} aria-haspopup={id === "sessions" ? "dialog" : undefined} data-shortcut={ENTRY_SHORTCUT[id]} data-sidebar-id={id} onClick={() => {
+        const current = id === "system" ? isSystemPage(active) : entry.page !== undefined && active === entry.page;
+        return <button key={id} type="button" class={`dock-item${current ? " active" : ""}`} aria-current={current ? "page" : undefined} title={entry.label} aria-label={entry.label} aria-haspopup={id === "sessions" ? "dialog" : undefined} data-shortcut={ENTRY_SHORTCUT[id]} data-sidebar-id={id} onClick={() => {
           if (entry.page) onNavigate(entry.page);
+          else if (id === "system") onNavigate(lastSystemPage());
           else if (id === "search") openCommandBar();
           else openLayer(id === "sessions" ? "sessions" : "files");
         }}>
