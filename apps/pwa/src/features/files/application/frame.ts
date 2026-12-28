@@ -1,5 +1,5 @@
 import type { SessionSource } from "../domain/source-filter.ts";
-import type { FilesApi, FilesStateStore } from "./ports.ts";
+import type { FileDraftStore, FilesApi, FilesStateStore } from "./ports.ts";
 import type { FilesBasket } from "./basket.ts";
 import type { FilesOpenRequests } from "./open-requests.ts";
 
@@ -65,6 +65,7 @@ type CreatePollLoop = (
 export type FilesFrame = FilesShell & {
   apiFor: (hostId: string | null | undefined) => FilesApi;
   state: FilesStateStore;
+  drafts: FileDraftStore;
   basket: FilesBasket;
   openRequests: FilesOpenRequests;
 };

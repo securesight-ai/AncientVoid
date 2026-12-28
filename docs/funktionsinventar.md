@@ -7,6 +7,7 @@
 PC ab Werk nicht mehr in der Leiste: Weg über die Suche oder nach dem Einblenden unter Einstellungen → Sidebar. „PC: Leiste“
 meint bei ihnen den eingeblendeten Eintrag. Am Handy ändert sich nichts. Keine Funktion entfällt. Paket 2 und 3: G96 (weitere
 Bildschirme) und G97 (Hintergrund) sind neu. Paket 4: G98 bis G100 (Kürzel lernen, nächste Frage, Befehl sprechen) sind neu.
+Paket 5: G101 bis G103 (Terminal, Dateieditor, Notizen) sind neu.
 
 **Prüfung 2026-12-27:** BUG-0479 und BUG-0480 (Main-Sync im Hub). Geändert: G75 — Einmischen
 läuft auch auf wartenden Sessions mit fortbestehendem Worker, und ungesicherte Dateien, die der
@@ -174,6 +175,9 @@ Werkzeugseiten füllen die Detailspalte.
 | G98 | Kürzel lernen: kurzer Hinweis von unten, Lernstand mit Vergessen, Übungsblatt, Kürzel an Knöpfen (aus, Alt halten, immer) | Klick auf Knöpfe mit Kürzel, `?`, Einstellungen → Tastatur und Sprache | EPIC-P128 | spec:kuerzel-lernen.spec.ts |
 | G99 | Zur nächsten offenen Frage und ins Antwortfeld springen, Fragen ohne Maus beantworten | Alt+J, Alt+A, Freigabe-Hinweis der Übersicht | EPIC-P128 | spec:kuerzel-lernen.spec.ts |
 | G100 | Befehl sprechen: Lesendes sofort, Schreibendes nach Enter, Freigaben nie | Alt+B, Mikrofon in der Befehlsleiste | EPIC-P128 | spec:kuerzel-lernen.spec.ts |
+| G101 | Terminal: Verlauf als markierbarer Text, bestätigtes Kopieren, Ort der Shell, mehrere Zeilen erst nach Prüfung einfügen, Dateien daneben öffnen | Terminal → „Als Text“, „Einfügen“, „Dateien“ | EPIC-P128 | spec:terminal-eingabe.spec.ts |
+| G102 | Textdatei bearbeiten mit Pfad, Kodierung, Zeilenenden, Einrückung und Änderungsansicht; nach fremder Änderung zwischen beiden Fassungen wählen, Entwurf übersteht Neuladen | Dateibaum → Datei → „Bearbeiten“ | EPIC-P128 | spec:file-viewers.spec.ts |
+| G103 | Notizen mit Vorschau, Anheften, zuletzt genutzten Ordnern, Entwurf auf dem Gerät; im Konflikt beide Fassungen behalten | Notizen → Notiz → „Bearbeiten“, „Anheften“; „Ordner wechseln“ | EPIC-P128 | spec:vault.spec.ts |
 
 ## Session
 

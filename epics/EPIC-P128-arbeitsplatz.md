@@ -171,6 +171,8 @@ Host und Pfad fest anzeigen. Nur die Ausgabe scrollt. Eingabe und Sondertasten b
 
 Datei über Projektbaum oder expliziten Pfad am verifizierten Host öffnen. Editor mit Pfad, Kodierung, Zeilenenden, Einrückung und Diff. Projektformatter nur auf Wunsch mit Vorschau. Speichern nur über autorisierten Dateizugriff mit Versionsprüfung, nie durch simulierte Tastendrücke. Bei fehlendem Zugriff nur Entwurf. [P49](EPIC-P49-knowledge-vault-notizen.md) um zuletzt genutzte Ordner, angeheftete Notizen, echte Markdown-Vorschau und sichtbaren Speicherzustand ergänzen. Konflikte erhalten beide Fassungen.
 
+Stand 28.12.2026: gebaut, mit zwei Grenzen. Den Projektformatter gibt es nicht: Er würde Code des Projekts vom Browser aus starten und braucht erst eine eigene Sicherheitsentscheidung. Ist der Einfügemodus der Shell aus, geht nur eine einzelne Zeile hinaus. Texte über 100 000 Zeichen lehnt das Terminal ab, sie gehören in eine Datei. Der Dateieditor schreibt nur auf dem Rechner des Hubs.
+
 ### Provider und Automationen
 
 Pro eindeutiger Anbieter-, Konto- und Hostkennung Katalog, Konfiguration und Messquellen abgleichen. Eine Prüftabelle dokumentiert je Feld Quelle, Einheit, Zeitraum, Abrufzeit und Gültigkeit. Erreichbarkeit, Anmeldung, Modellverfügbarkeit und Restkontingent separat zeigen. Unbekannt, veraltet, offline, nicht konfiguriert und gemessene Null unterscheiden. [P118](EPIC-P118-lokale-modelle-zustand.md) liefert den lokalen Bezug. Keine Geheimnisse im Diagnosebereich.
@@ -197,9 +199,9 @@ Schon vorhanden, hier nur erhalten: direktes Löschen im Drei-Punkte-Menü der K
 - [x] T128.1 Bestehende Funktionen und mobile Fokusfälle inventarisieren, ausgewählte Variante ausarbeiten (K2, K10).
 - [x] T128.2 Menüvorgabe, Migration und Rücksetzen isoliert testen (K7).
 - [x] T128.3 `SessionPicker` durch das Modal mit Kartenraster ersetzen, samt Tastatur, Touch, Status und Archiv (K2, K8).
-- [ ] T128.4 Terminalfehler reproduzieren, Viewport und Kopieren getrennt beheben. An sim/P0002 und P0003 anschließen (K2, K10).
-- [ ] T128.5 Dateiänderungen und Einfügen separat absichern, große Inhalte über vorhandene Blob-Pfade führen (K5, K7).
-- [ ] T128.6 Notizen mit Vorschau, Konflikt- und Wiederaufnahmefall testen (K7, K10).
+- [x] T128.4 Terminalfehler reproduzieren, Viewport und Kopieren getrennt beheben. An sim/P0002 und P0003 anschließen (K2, K10).
+- [x] T128.5 Dateiänderungen und Einfügen separat absichern, große Inhalte über vorhandene Blob-Pfade führen (K5, K7).
+- [x] T128.6 Notizen mit Vorschau, Konflikt- und Wiederaufnahmefall testen (K7, K10).
 - [ ] T128.7 Fehlende Provider und fehlerhafte Felder zuerst mit anonymisierten Daten belegen, dann Zuordnung und Anzeige korrigieren (K10).
 - [ ] T128.8 Automationen samt Leerzustand, Fehler, Pause und Sommerzeitwechsel testen (K7, K10).
 - [x] T128.9 Öffnen im zuletzt gewählten Fenster als reine Funktion in `tiles.ts` mit den Fällen der Tabelle, dann in Modal und Seitenliste nutzen (K2, K7).

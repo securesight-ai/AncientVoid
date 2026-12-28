@@ -41,8 +41,50 @@ html:has(.app-page > .terminal-page) body {
   min-width: 10rem;
   max-width: 100%;
 }
+.terminal-status {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  margin: 0;
+  min-width: 0;
+}
 .terminal-state {
   font-size: var(--text-sm);
+}
+/* Host und Pfad aus der Shell: der Anfang weicht, das Ende (der Ordner) bleibt lesbar. */
+.terminal-place {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl;
+  unicode-bidi: plaintext;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+.terminal-paste-target {
+  margin: 0;
+  font-weight: 600;
+}
+.terminal-paste-text,
+.terminal-text-body {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--content-terminal);
+  color: var(--gray-050);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+.terminal-text-body {
+  max-height: 60dvh;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
 }
 .terminal-search-query {
   flex: 1 1 14rem;
@@ -111,15 +153,16 @@ html:has(.app-page > .terminal-page) body {
 }
 .terminal-keys-row {
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  gap: 0.25rem;
+  grid-template-columns: repeat(8, minmax(44px, 1fr));
+  gap: 1px;
 }
 .terminal-key {
   appearance: none;
   font-family: var(--font-mono);
   font-size: var(--text-sm);
   line-height: 1;
-  padding: 0.5rem 0;
+  min-height: 44px;
+  padding: 0;
   text-align: center;
   color: var(--gray-050);
   background: var(--gray-850);
@@ -147,4 +190,38 @@ html:has(.app-page > .terminal-page) body {
 .terminal-page .ui-error {
   margin: 0;
   color: var(--err);
+}
+
+/* EPIC-P128 T128.4 (sim/P0002 V5): Handy. Die Leiste reicht bis an den Rand, damit acht Tasten
+ * mit 44 px schon auf 360 px Breite passen; die Knöpfe stehen in einer Zeile und rollen seitlich. */
+@media (pointer: coarse) {
+  .terminal-toolbar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .terminal-toolbar > * {
+    flex: none;
+    min-height: 44px;
+  }
+  .terminal-target select {
+    min-width: 7rem;
+    min-height: 44px;
+  }
+  .app-page > .terminal-page > .terminal-keys {
+    margin-inline: -12px;
+    padding: 1px 0;
+    gap: 1px;
+    border-inline: 0;
+    border-radius: 0;
+    overflow-x: auto;
+  }
+}
+/* Offene Bildschirmtastatur: Navigation weicht, Ausgabe und Tasten behalten den Platz. */
+.app-page:has(> .terminal-page[data-keyboard]) {
+  padding-bottom: 0;
+}
+.app-page:has(> .terminal-page[data-keyboard]) > .dock-stack,
+.app-page:has(> .terminal-page[data-keyboard]) > .area-links {
+  display: none;
 }

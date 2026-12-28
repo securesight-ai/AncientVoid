@@ -16514,9 +16514,8 @@
     },
     {
       "key": "vault.note_changed",
-      "match": "Die Notiz hat sich unterdessen geändert — neu laden und erneut versuchen (kein stiller Verlust).",
-      "de": "Die Notiz hat sich unterdessen geändert — neu laden und erneut versuchen (kein stiller Verlust).",
-      "en": "The note changed in the meantime — reload and try again (no silent loss)."
+      "de": "Die Notiz hat sich unterdessen geändert. Beide Fassungen sind noch da, gespeichert wird erst nach deiner Wahl.",
+      "en": "The note changed in the meantime. Both versions are still here, nothing is saved until you choose."
     },
     {
       "key": "vault.notes",
@@ -16537,9 +16536,8 @@
     },
     {
       "key": "vault.offline_locked",
-      "match": "Offline — Speichern gesperrt, der Text bleibt im Fenster.",
-      "de": "Offline — Speichern gesperrt, der Text bleibt im Fenster.",
-      "en": "Offline — saving locked, the text stays in the window."
+      "de": "Offline. Speichern gesperrt, dein Text bleibt auf diesem Gerät und geht danach von selbst hinaus.",
+      "en": "Offline. Saving is locked, your text stays on this device and is sent once you are back."
     },
     {
       "key": "vault.open_in_obsidian",
@@ -17408,6 +17406,261 @@
       "key": "commands.enter_runs",
       "de": "Enter führt aus, Esc verwirft.",
       "en": "Enter runs it, Esc discards it."
+    },
+    {
+      "key": "terminal.as_text",
+      "de": "Als Text",
+      "en": "As text"
+    },
+    {
+      "key": "terminal.as_text_empty",
+      "de": "Noch keine Ausgabe.",
+      "en": "No output yet."
+    },
+    {
+      "key": "terminal.as_text_hint",
+      "de": "Verlauf als markierbaren Text öffnen",
+      "en": "Open the history as selectable text"
+    },
+    {
+      "key": "terminal.as_text_title",
+      "de": "Ausgabe als Text",
+      "en": "Output as text"
+    },
+    {
+      "key": "terminal.copied",
+      "de": "Kopiert",
+      "en": "Copied"
+    },
+    {
+      "key": "terminal.copy_all",
+      "de": "Alles kopieren",
+      "en": "Copy all"
+    },
+    {
+      "key": "terminal.copy_failed",
+      "de": "Nicht kopiert, der Browser hat es abgelehnt. Der Text liegt in der Ablage der App.",
+      "en": "Not copied, the browser refused. The text is in the app's clipboard shelf."
+    },
+    {
+      "key": "terminal.open_files",
+      "de": "Dateien",
+      "en": "Files"
+    },
+    {
+      "key": "terminal.open_files_hint",
+      "de": "Projektbaum neben dem Terminal öffnen",
+      "en": "Open the project tree next to the terminal"
+    },
+    {
+      "key": "terminal.paste_line",
+      "de": "1 Zeile",
+      "en": "1 line"
+    },
+    {
+      "key": "terminal.paste_lines",
+      "de": "{n} Zeilen",
+      "en": "{n} lines"
+    },
+    {
+      "key": "terminal.paste_no_enter",
+      "de": "Der Text landet in der Eingabe. Ausgeführt wird er erst mit deiner Eingabetaste.",
+      "en": "The text lands in the prompt. It only runs when you press Enter."
+    },
+    {
+      "key": "terminal.paste_offline",
+      "de": "Keine Verbindung. Dein Text bleibt hier, gesendet wurde nichts.",
+      "en": "Not connected. Your text stays here, nothing was sent."
+    },
+    {
+      "key": "terminal.paste_retarget",
+      "de": "Für {target} übernehmen",
+      "en": "Use for {target}"
+    },
+    {
+      "key": "terminal.paste_target",
+      "de": "Ziel: {target}",
+      "en": "Target: {target}"
+    },
+    {
+      "key": "terminal.paste_target_changed",
+      "de": "Die Verbindung hat gewechselt. Dein Text bleibt hier, gesendet wurde nichts.",
+      "en": "The connection changed. Your text stays here, nothing was sent."
+    },
+    {
+      "key": "terminal.paste_text",
+      "de": "Einzufügender Text",
+      "en": "Text to paste"
+    },
+    {
+      "key": "terminal.paste_title",
+      "de": "Mehrere Zeilen einfügen?",
+      "en": "Paste several lines?"
+    },
+    {
+      "key": "terminal.paste_too_long",
+      "de": "Zu viel Text zum Einfügen (höchstens {max} Zeichen). Lege ihn als Datei ab.",
+      "en": "Too much text to paste ({max} characters at most). Save it as a file instead."
+    },
+    {
+      "key": "terminal.paste_unsafe",
+      "de": "Dieses Programm nimmt mehrere Zeilen nicht gesammelt an und würde jede sofort ausführen. Kürze auf eine Zeile.",
+      "en": "This program cannot take several lines at once and would run each one immediately. Reduce it to one line."
+    },
+    {
+      "key": "files.edit_changes",
+      "de": "Änderungen",
+      "en": "Changes"
+    },
+    {
+      "key": "files.edit_no_changes",
+      "de": "Keine Unterschiede.",
+      "en": "No differences."
+    },
+    {
+      "key": "files.edit_dirty",
+      "de": "nicht gespeichert",
+      "en": "not saved"
+    },
+    {
+      "key": "files.edit_conflict",
+      "de": "Die Datei wurde anderswo geändert. Beide Fassungen sind noch da, unten siehst du den Unterschied zu deiner.",
+      "en": "The file was changed elsewhere. Both versions are still here, the difference to yours is shown below."
+    },
+    {
+      "key": "files.edit_keep_mine",
+      "de": "Meine behalten",
+      "en": "Keep mine"
+    },
+    {
+      "key": "files.edit_take_theirs",
+      "de": "Andere übernehmen",
+      "en": "Take theirs"
+    },
+    {
+      "key": "files.indent_tabs",
+      "de": "Einrückung: Tabs",
+      "en": "Indent: tabs"
+    },
+    {
+      "key": "files.indent_spaces",
+      "de": "Einrückung: {n} Leerzeichen",
+      "en": "Indent: {n} spaces"
+    },
+    {
+      "key": "vault.status_conflict",
+      "de": "Konflikt, nicht gespeichert",
+      "en": "Conflict, not saved"
+    },
+    {
+      "key": "vault.status_saving",
+      "de": "speichere …",
+      "en": "saving …"
+    },
+    {
+      "key": "vault.status_saved",
+      "de": "gespeichert",
+      "en": "saved"
+    },
+    {
+      "key": "vault.status_draft",
+      "de": "ungespeichert, Entwurf auf diesem Gerät",
+      "en": "unsaved, draft on this device"
+    },
+    {
+      "key": "vault.status_dirty",
+      "de": "ungespeichert",
+      "en": "unsaved"
+    },
+    {
+      "key": "vault.conflict_show",
+      "de": "Andere Fassung ansehen",
+      "en": "View the other version"
+    },
+    {
+      "key": "vault.keep_both",
+      "de": "Beide behalten",
+      "en": "Keep both"
+    },
+    {
+      "key": "vault.keep_mine",
+      "de": "Meine speichern",
+      "en": "Save mine"
+    },
+    {
+      "key": "vault.take_theirs",
+      "de": "Andere übernehmen",
+      "en": "Take theirs"
+    },
+    {
+      "key": "vault.copy_suffix",
+      "de": "Kopie",
+      "en": "Copy"
+    },
+    {
+      "key": "vault.copy_failed",
+      "de": "Kopie konnte nicht angelegt werden. Dein Text steht weiter im Editor.",
+      "en": "Could not create the copy. Your text is still in the editor."
+    },
+    {
+      "key": "vault.copy_kept",
+      "de": "Deine Fassung liegt jetzt in „{name}“.",
+      "en": "Your version is now in “{name}”."
+    },
+    {
+      "key": "vault.editor_view",
+      "de": "Ansicht im Editor",
+      "en": "Editor view"
+    },
+    {
+      "key": "vault.pane_text",
+      "de": "Text",
+      "en": "Text"
+    },
+    {
+      "key": "vault.pane_preview",
+      "de": "Vorschau",
+      "en": "Preview"
+    },
+    {
+      "key": "vault.pin",
+      "de": "Anheften",
+      "en": "Pin"
+    },
+    {
+      "key": "vault.unpin",
+      "de": "Nicht mehr anheften",
+      "en": "Unpin"
+    },
+    {
+      "key": "vault.pinned",
+      "de": "Angeheftet",
+      "en": "Pinned"
+    },
+    {
+      "key": "vault.recent_folders",
+      "de": "Zuletzt genutzt",
+      "en": "Recently used"
+    },
+    {
+      "key": "vault.draft_found",
+      "de": "Auf diesem Gerät liegt ungespeicherter Text zu dieser Notiz.",
+      "en": "This device holds unsaved text for this note."
+    },
+    {
+      "key": "vault.draft_resume",
+      "de": "Weiterschreiben",
+      "en": "Continue writing"
+    },
+    {
+      "key": "files.edit_draft_found",
+      "de": "In diesem Tab liegt ungespeicherter Text zu dieser Datei.",
+      "en": "This tab holds unsaved text for this file."
+    },
+    {
+      "key": "files.edit_draft_resume",
+      "de": "Weiterschreiben",
+      "en": "Continue writing"
     }
   ]
 }

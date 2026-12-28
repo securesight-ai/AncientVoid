@@ -7,6 +7,7 @@ import { createBasket } from "./application/basket.ts";
 import { createOpenRequests, type FilesOpenPath, type FilesOpenRoot } from "./application/open-requests.ts";
 import { formatBytes } from "./domain/files-model.ts";
 import { createFilesApiFor } from "./infrastructure/api.ts";
+import { fileDraftStore } from "./infrastructure/draft-store.ts";
 import { loadFilesState, saveFilesState } from "./infrastructure/state-store.ts";
 import { FileViewer } from "./presentation/FileViewer.tsx";
 
@@ -56,6 +57,7 @@ export function createFilesFeature(deps: FilesFeatureDeps): FilesFeature {
     addCodeSource: deps.addCodeSource,
     apiFor: createFilesApiFor(deps.http),
     state: { load: loadFilesState, save: saveFilesState },
+    drafts: fileDraftStore,
     basket: createBasket(),
     openRequests,
   };

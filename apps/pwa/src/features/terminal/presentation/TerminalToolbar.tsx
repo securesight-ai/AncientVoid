@@ -11,6 +11,9 @@ interface Props {
   coarse: boolean;
   mac: boolean;
   hasSelection: boolean;
+  copied: boolean;
+  /** Host und Pfad, wie die Shell sie meldet. */
+  place: string;
   searchOpen: boolean;
   selectMode: boolean;
   onSelect: (target: string) => void;
@@ -20,13 +23,16 @@ interface Props {
   onCopy: () => void;
   onToggleSearch: () => void;
   onToggleSelect: () => void;
+  onShowText: () => void;
+  onOpenFiles: () => void;
 }
 
-export function TerminalToolbar({ targets, selected, state, coarse, mac, hasSelection, searchOpen, selectMode, onSelect, onConnect, onEnd, onPaste, onCopy, onToggleSearch, onToggleSelect }: Props) {
+export function TerminalToolbar({ targets, selected, state, coarse, mac, hasSelection, copied, place, searchOpen, selectMode, onSelect, onConnect, onEnd, onPaste, onCopy, onToggleSearch, onToggleSelect, onShowText, onOpenFiles }: Props) {
   const empty = targets !== null && targets.length === 0;
   // BUG-0335: Die Leisten-Tasten lassen den Fokus im Terminal (sonst schließt sich die Bildschirmtastatur) — wie die Tastenleiste.
   const hold = (e: { preventDefault(): void }) => e.preventDefault();
   return (
+    <>
     <header class="terminal-toolbar">
       <label class="terminal-target">
         <span class="sr-only">{t("newsession.target")}</span>
@@ -60,7 +66,7 @@ export function TerminalToolbar({ targets, selected, state, coarse, mac, hasSele
         data-tip={coarse ? undefined : tTerminal(mac ? "terminal.copy_shortcut_mac" : "terminal.copy_shortcut")}
         aria-keyshortcuts={mac ? "Meta+Shift+C" : "Control+Shift+C"}
       >
-        {tTerminal("terminal.copy")}
+        {tTerminal(copied ? "terminal.copied" : "terminal.copy")}
       </Button>
       {!coarse && (
         <Button size="sm" aria-expanded={searchOpen} disabled={state !== "open"} onClick={onToggleSearch}>
@@ -80,6 +86,10 @@ export function TerminalToolbar({ targets, selected, state, coarse, mac, hasSele
           {tTerminal("terminal.select_mode")}
         </Button>
       )}
+      <Button size="sm" title={tTerminal("terminal.as_text_hint")} disabled={state === "idle"} onClick={onShowText}>{tTerminal("terminal.as_text")}</Button>
+      <Button size="sm" title={tTerminal("terminal.open_files_hint")} onClick={onOpenFiles}>{tTerminal("terminal.open_files")}</Button>
+    </header>
+    <p class="terminal-status">
       <span class="terminal-state dim" aria-live="polite">
         {state === "idle" && "bereit"}
         {state === "connecting" && "verbinde…"}
@@ -87,6 +97,8 @@ export function TerminalToolbar({ targets, selected, state, coarse, mac, hasSele
         {state === "closed" && "getrennt"}
         {state === "error" && "Fehler"}
       </span>
-    </header>
+      {place && state === "open" && <span class="terminal-place" data-testid="terminal-place" title={place}>{place}</span>}
+    </p>
+    </>
   );
 }

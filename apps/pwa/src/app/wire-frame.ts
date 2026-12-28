@@ -29,6 +29,7 @@ import { FileViewer } from "../features/files/presentation/FileViewer.tsx";
 import { wireKnowledgeFeature } from "./wire-knowledge.ts";
 import { createVaultFeature } from "../features/vault/index.ts";
 import { createVaultHttpClient } from "../features/vault/infrastructure/api.ts";
+import { vaultDeviceStore } from "../features/vault/infrastructure/device-store.ts";
 import { createStatusFeature } from "../features/status/index.ts";
 import { createStatusHttpClient } from "../features/status/infrastructure/api.ts";
 import { createFabricFeature } from "../features/fabric/index.ts";
@@ -253,6 +254,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
 
   use(createVaultFeature({
     api: createVaultHttpClient(appHttp),
+    device: vaultDeviceStore,
     openContent,
     openPopout: popout,
     hashes: {
