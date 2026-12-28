@@ -91,6 +91,8 @@ export function bootLifecycle(rt: Runtime, p: Platform, s: SessionStack, v: Serv
     ...httpThenDb(app, () => { db.close(); }, logger.warn),
     closeBounded("teamListener", () => team.listener?.close(), logger.warn),
     sessionsStop(runner, s.sessions, logger),
+    // BUG-0494: vor den Sessions, damit „gestoppt“ noch in ihren Ereignisstrom geht.
+    closeBounded("actions", () => app.stopActions?.(), logger.warn, 5_000),
     {
       name: "browser",
       stop: async () => {
