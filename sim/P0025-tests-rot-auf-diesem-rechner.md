@@ -64,6 +64,16 @@ superseded_by:
   - **Decision:** adopted (Diagnose; die Ursache unter Last bleibt offen)
   - **Evidence:** `apps/hub/test/modules/voice/stt-routes.test.ts`
 
+- V6 2026-12-28
+  - **Context:** `recovery-deadline.test.ts`, zweiter Fall, in der CI von PR #1946 rot (BUG-0441)
+  - **Change:** die Zeile „recovery finished“ wird nach `sessionId` gesucht, nicht als erste genommen
+  - **Why:** unter Last überschreiten auch andere Sessions die 200 ms und schreiben dieselbe Meldung
+  - **Hypothesis:** wie oben
+  - **Expected (before the test):** brauchen auch die anderen Sessions 400 ms, ist die alte Fassung rot, die neue grün
+  - **Result:** gestört: alt rot, neu grün; unverändert 2 von 2 grün
+  - **Decision:** adopted
+  - **Evidence:** `apps/hub/test/features/sessions/recovery-deadline.test.ts`
+
 ## Nicht geändert
 
 - `media-hub.spec.ts:56` war vorher rot und ist auf heutigem main grün.
