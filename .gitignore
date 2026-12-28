@@ -13,6 +13,9 @@ data/
 *.db-wal
 *.db-shm
 
+# Claude Code's own task worktrees: full checkouts that multiply every search hit
+.claude/worktrees/
+
 # env & secrets
 .env
 .env.*

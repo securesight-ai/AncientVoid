@@ -22,7 +22,7 @@ P0038: Die echte `trials.csv.gz` (165.425 Versuche, 29 Harnesses) lässt sich im
 (Limit jetzt 128 MiB, 15 von 18 Vergleichen rangierbar). ACP-Handshake bestanden: Qwen Code
 (`qwen-code`), Vibe, Goose, Cline, OpenHands, Crush, FreeHand. Offen: Kimi Code CLI statt des
 eingestellten kimi-cli, OpenClaw-Gateway, OPPi (kein ACP), Einträge in `hub.config.json`.
-P0036 bleibt wegen streuender Latenz offen. Die Chat-Blase braucht `chat.enabled` und
+P0039 (Startdialog, vormals P0036) bleibt wegen streuender Latenz offen. Die Chat-Blase braucht `chat.enabled` und
 `chat.adapter` in der Hub-Config, live fehlt der Block.
 
 ## Routing-Journal (28.12.2026, EPIC-P102 T102.4)

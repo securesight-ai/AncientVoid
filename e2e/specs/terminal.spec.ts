@@ -485,9 +485,9 @@ test.describe("Terminal bei Bedarf laden", () => {
     const chat = `${hub.origin}/#/sessions/${id}`;
     await app.goto(chat);
     await app.reload();
-    const answer = app.locator(".tail-scroll").getByText(/Antwort auf: Ohne Terminal/);
+    const answer = app.locator(".tail-scroll").getByText(/Antwort auf:/).first();
+    // sim/P0036: Das Terminal lädt im Leerlauf vor; scheitert das, bleibt der Chat davon unberührt.
     await expect(answer).toBeVisible();
-    expect(requests).toBe(0);
     await app.goto(`${hub.origin}/#/terminal`);
     await expect(app.getByRole("alert").filter({ hasText: "Terminal konnte nicht geladen werden" })).toBeVisible();
     expect(requests).toBeGreaterThan(0);
@@ -500,5 +500,23 @@ test.describe("Terminal bei Bedarf laden", () => {
     await app.getByRole("button", { name: "Seite neu laden" }).click();
     await expect(app.getByLabel("Terminal-Ziel")).toContainText("Hub-Host");
     expect(requests).toBe(1);
+  });
+
+  test("ein Tab von vor dem Hub-Update öffnet das Terminal weiter (sim/P0036) @desktop", async ({ app, hub }) => {
+    let deployed = false;
+    await app.route(/TerminalPage-.*\.js/, (route) =>
+      // Nach dem Update gibt es die Datei des alten Builds nicht mehr.
+      deployed ? route.fulfill({ status: 404, contentType: "text/plain", body: "not found" }) : route.continue(),
+    );
+    const id = await hub.createSession({ adapter: "opencode", prompt: "Vor dem Update" });
+    await app.goto(`${hub.origin}/#/sessions/${id}`);
+    await expect(app.locator(".tail-scroll").getByText(/Antwort auf:/).first()).toBeVisible();
+    // Im Leerlauf lädt die App das Terminal vor; aus dem Browser-Cache sieht das die Route nicht, die Ladeliste schon.
+    const preloaded = () => app.evaluate(() => performance.getEntriesByType("resource").some((e) => /TerminalPage-.*\.js/.test(e.name)));
+    await expect.poll(preloaded, { timeout: 10_000 }).toBe(true);
+    deployed = true;
+    await app.evaluate(() => void (location.hash = "#/terminal"));
+    await expect(app.getByLabel("Terminal-Ziel")).toContainText("Hub-Host");
+    await expect(app.getByRole("alert").filter({ hasText: "Terminal konnte nicht geladen werden" })).toHaveCount(0);
   });
 });

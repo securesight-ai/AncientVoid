@@ -6,7 +6,7 @@
  */
 import type { FastifyInstance } from "fastify";
 import type { HostMetricsPeers, PeerFetcher } from "./application/ports.ts";
-import { createHostMetricsReader } from "./application/reader.ts";
+import { createHostMetricsReader, type HostMetricsReader } from "./application/reader.ts";
 import type { HostMetricsService } from "./application/service.ts";
 import { registerHostMetricsRoutes } from "./presentation/hostmetrics.routes.ts";
 
@@ -20,6 +20,8 @@ export interface HostMetricsDeps {
 
 export interface HostMetricsFeature {
   registerRoutes(app: FastifyInstance): void;
+  /** Lese-Seite mit Peers (EPIC-P110: die Netz-Seite liest darüber Platten und Swap der gekoppelten Hubs). */
+  reader: HostMetricsReader;
 }
 
 /** D4: genau ein Parameter. Name = N9 `createHostmetricsFeature` (Feature-Ordner). */
@@ -34,5 +36,6 @@ export function createHostmetricsFeature(deps: HostMetricsDeps): HostMetricsFeat
     registerRoutes(app) {
       registerHostMetricsRoutes(app, reader);
     },
+    reader,
   };
 }

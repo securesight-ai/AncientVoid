@@ -97,7 +97,7 @@ manuelle Auswahl respektieren.
 [Messbericht für K2 und K8](../docs/messlauf/2026-12-28-p129-katalog.md). Beide K8-Funktionsproben ohne Sequenzlücken, Ruhegrenze überschritten.
 
 - T129.1 bis T129.3. Eingabe und Entwurf isoliert. `startdialog.spec.ts` und
-  `prompt-draft.test.ts` prüfen das Speichern. [P0036](../sim/P0036-startdialog-schreibt-bei-jedem-tastendruck.md)
+  `prompt-draft.test.ts` prüfen das Speichern. [P0039](../sim/P0039-startdialog-schreibt-bei-jedem-tastendruck.md)
   dokumentiert die Messung samt Ausreißer. `sessions-modal.spec.ts`, `start-warteschlange.spec.ts`,
   `herausloesen.spec.ts` und `uebergabe-modal.spec.ts` prüfen die Bedienung. Der Quellknopf
   öffnet den Ursprung der Übergabe. `fleet.spec.ts` bestätigt den Rückweg auf dem entfernten Hub.

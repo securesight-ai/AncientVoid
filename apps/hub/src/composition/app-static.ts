@@ -27,6 +27,11 @@ export async function registerStatic(app: FastifyInstance, deps: LiveDeps): Prom
         if (req.url.startsWith("/api/")) {
           return reply.code(404).send({ error: "not found" });
         }
+        // sim/P0036: Eine Datei eines älteren Builds ist weg. Als index.html (200, text/html) scheiterte der
+        // Modul-Import mit einem irreführenden Fehler, und der Service Worker legte die Seite unter der Asset-Adresse ab.
+        if (req.url.startsWith("/assets/")) {
+          return reply.code(404).type("text/plain").send("not found");
+        }
         return reply.sendFile("index.html");
       });
     } else {
