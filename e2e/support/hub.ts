@@ -559,7 +559,7 @@ export class TestHub {
   async stop(): Promise<void> {
     await this.kill("SIGTERM");
     try {
-      execFileSync("tmux", ["kill-server"], { env: { ...process.env, TMUX_TMPDIR: this.tmuxDir, TMUX: "" }, stdio: "ignore" });
+      this.tmux("kill-server");
     } catch {
       // no tmux server was started
     }

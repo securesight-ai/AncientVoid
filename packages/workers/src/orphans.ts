@@ -69,10 +69,15 @@ export function decideOrphans(servers: readonly ServerWorkers[], liveRoots: Read
   return decision;
 }
 
+/**
+ * BUG-0500: Ein Wegwerf-Server wird über seinen Socket-Pfad angesprochen, nie über `TMUX_TMPDIR` — ist der
+ * Ordner inzwischen weg, nimmt tmux sonst still den Standard-Server mit allen Sessions des laufenden Hubs.
+ */
 function tmux(server: string, args: string[]): Promise<{ code: number; stdout: string }> {
+  const socket = server === DEFAULT_SERVER ? [] : ["-S", join(server, `tmux-${process.getuid?.() ?? 0}`, "default")];
   return new Promise((resolve) => {
-    const child = spawn("tmux", args, {
-      env: { ...process.env, TMUX: "", ...(server !== DEFAULT_SERVER ? { TMUX_TMPDIR: server } : {}) },
+    const child = spawn("tmux", [...socket, ...args], {
+      env: { ...process.env, TMUX: "" },
       stdio: ["ignore", "pipe", "ignore"],
     });
     let stdout = "";
