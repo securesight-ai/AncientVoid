@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { NormalizedEvent } from "../../../src/shared/session/ws.ts";
-import { isOffloaded, visibleEventText, withBlobPayload } from "../../../src/features/session/domain/event-text.ts";
+import { eventDetail, isOffloaded, visibleEventText, withBlobPayload } from "../../../src/features/session/domain/event-text.ts";
 import { sessionsForOverview } from "../../../src/features/overview/application/session-list.ts";
 import type { SessionRecord } from "../../../src/features/session/domain/session-dto.ts";
 
@@ -31,6 +31,16 @@ describe("visibleEventText", () => {
 
   it("keeps the summary for events that have no text payload", () => {
     expect(visibleEventText(event({ type: "tool_use", summary: "Bash(ls)" }))).toBe("Bash(ls)");
+  });
+
+  it("entfernt den Chat-Stil-Marker aus einer Nutzerfrage, auch in der Zusammenfassung und im Detail", () => {
+    const prompt = "Erklär mir Blu-ray-Regionen\n\n[[av-chat-stil:standard]]";
+    const full = event({ type: "user", summary: prompt, payload: { kind: "session.prompt", text: prompt } });
+    expect(visibleEventText(full)).toBe("Erklär mir Blu-ray-Regionen");
+    expect(eventDetail(full)).toBe("Erklär mir Blu-ray-Regionen");
+    const summaryOnly = event({ type: "user", summary: "Kurz erklärt [[av-chat-stil:kurz]]", payload: { kind: "session.prompt" } });
+    expect(visibleEventText(summaryOnly)).toBe("Kurz erklärt");
+    expect(visibleEventText(event({ type: "assistant", summary: "x", payload: { text: "Zitat [[av-chat-stil:kurz]]" } }))).toBe("Zitat [[av-chat-stil:kurz]]");
   });
 });
 

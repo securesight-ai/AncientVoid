@@ -16,7 +16,7 @@ import type {
   TtsSettingsView,
   VoidWardenConnectionView,
 } from "@ancientvoid/contracts";
-import type { Appearance, Theme } from "../domain/appearance-math.ts";
+import type { Appearance, Theme, ThemeChoice } from "../domain/appearance-math.ts";
 
 /** Port: Settings-HTTP ohne shared/api (T112.72). */
 export interface SettingsClient extends ConnectionsClient {
@@ -126,6 +126,9 @@ export interface AppearanceStore {
 export interface ThemeStore {
   THEME_KEY: string;
   getTheme(): Theme;
+  /** Chat-Fassade WP2: gespeichert ist die Vorgabe, nicht das gerade sichtbare Theme. */
+  getThemePreference(): ThemeChoice;
+  applyThemePreference(choice: ThemeChoice): void;
   applyTheme(theme: Theme): void;
   subscribeTheme(fn: (theme: Theme) => void): () => void;
 }

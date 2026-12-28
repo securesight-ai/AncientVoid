@@ -21,7 +21,7 @@ Object.defineProperty(globalThis, "document", {
   value: { documentElement: { dataset } },
 });
 
-const { getTheme, applyTheme, subscribeTheme } = await import("../../src/app/theme.ts");
+const { getTheme, getThemePreference, applyTheme, applyThemePreference, subscribeTheme } = await import("../../src/app/theme.ts");
 
 describe("theme (T4.5-5)", () => {
   beforeEach(() => {
@@ -46,5 +46,40 @@ describe("theme (T4.5-5)", () => {
     applyTheme("dark");
     off();
     expect(fired).toEqual(["dark"]);
+  });
+
+  // Chat-Fassade WP2: gespeichert wird die Vorgabe, gemalt das effektive Theme.
+  it("folgt der Systemvorgabe, wenn das Gerät nichts gewählt hat", () => {
+    let matches = true;
+    Object.defineProperty(globalThis, "matchMedia", {
+      configurable: true,
+      value: () => ({ matches, addEventListener: () => undefined }),
+    });
+    try {
+      expect(getTheme()).toBe("light");
+      applyThemePreference("auto");
+      expect(mem.get("ancientvoid.theme")).toBe("auto");
+      expect(getThemePreference()).toBe("auto");
+      expect(dataset.theme).toBe("light");
+      matches = false;
+      expect(getTheme()).toBe("dark");
+    } finally {
+      Reflect.deleteProperty(globalThis, "matchMedia");
+    }
+  });
+
+  it("lässt eine ausdrückliche Wahl von der Systemvorgabe unberührt", () => {
+    Object.defineProperty(globalThis, "matchMedia", {
+      configurable: true,
+      value: () => ({ matches: true, addEventListener: () => undefined }),
+    });
+    try {
+      applyTheme("dark");
+      expect(mem.get("ancientvoid.theme")).toBe("dark");
+      expect(getTheme()).toBe("dark");
+      expect(dataset.theme).toBe("dark");
+    } finally {
+      Reflect.deleteProperty(globalThis, "matchMedia");
+    }
   });
 });

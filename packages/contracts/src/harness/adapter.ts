@@ -79,8 +79,9 @@ export interface ModelOption {
   label?: string;
   /** ADR-0158: the effort levels this model accepts, weakest first. Absent = the model has none to choose. */
   efforts?: readonly string[];
-  /** ADR-0158: the level the provider uses when none is chosen (display only — never sent). */
+  /** ADR-0158: provider default effort (display only); startupMs reports an optional measured start delay. */
   defaultEffort?: string;
+  startupMs?: number;
 }
 
 /**

@@ -16,6 +16,10 @@ Nachtrag: G106 (Formatter je Sprache) ist neu. G107 (Kopf der Übersicht einklap
 Filter der Übersicht sowie die Kachelleiste sind ab Werk eingeklappt und liegen einen Schritt tiefer. Keine Funktion entfällt.
 G108 (linken Rand automatisch ausblenden) ist neu und ab Werk aus.
 
+**Prüfung 2026-12-27:** Chat-Fassade (P0003, ADR-0170). Neu: G101–G104. Die Chat-Sitzungen stehen
+unverändert auch in der klassischen Übersicht; Datei-, Sprach- und Darstellungsfunktionen ohne
+E2E stehen unten unter „Bekannte Lücken“.
+
 **Prüfung 2026-12-27:** BUG-0479 und BUG-0480 (Main-Sync im Hub). Geändert: G75 — Einmischen
 läuft auch auf wartenden Sessions mit fortbestehendem Worker, und ungesicherte Dateien, die der
 Merge nicht berührt, halten ihn nicht mehr auf. Keine Funktion entfällt oder entsteht; der
@@ -43,7 +47,7 @@ EPIC-P115 T115.2–T115.4 (Apps). Neu: G88–G90 und S93. Geändert: S20 und S88
 Rechner). Zwei Nachweise ohne E2E stehen
 unten unter „Bekannte Lücken“.
 
-**Stand:** 2026-12-27 (G75 angepasst; S99 ergänzt; P43-Basis, P43.5-Abschluss integriert; S27/S29 nach Nutzerentscheidung vom 21.11.2026 entfallen — „nehmen zu viel Platz weg und lenken ab“; S79 kehrt am selben Tag als Ablage-Sprachnachricht zurück; G79 ergänzt (EPIC-P61 T61.10); G80 ergänzt (EPIC-P75); G81 ergänzt (EPIC-P80); S83/G82 ergänzt (EPIC-P90); S84/S85 ergänzt (Nutzerwunsch 28.11.2026 — Kopf kürzen/ausklappen, Eingabe leeren); S82 um Link-Policy/Visualizer-Registry (EPIC-P85) ergänzt; S88 ergänzt (Nutzerwunsch 2026-12-03 — Dateipfade im Chat klickbar, Antwort klappt nicht ungerendert auf); G88–G90 ergänzt (EPIC-P115 T115.2–T115.4); S93 ergänzt (EPIC-P122); S20 um die Kostenanzeige, S88 um Bilder im Chat (BUG-0443) ergänzt; G88 um Obsidian ergänzt, G91 neu (EPIC-P115 T115.5); S71 und S92 um Herkunft, Name, Laufzeit und Ende ergänzt (EPIC-P123 T123.7); S94–S96 ergänzt (EPIC-P123 T123.5)) · **Zweck:** Leitplanke E10 — beim Umbau der Oberfläche
+**Stand:** 2026-12-28 (G75 angepasst; S99 ergänzt; P43-Basis, P43.5-Abschluss integriert; S27/S29 nach Nutzerentscheidung vom 21.11.2026 entfallen — „nehmen zu viel Platz weg und lenken ab“; S79 kehrt am selben Tag als Ablage-Sprachnachricht zurück; G79 ergänzt (EPIC-P61 T61.10); G80 ergänzt (EPIC-P75); G81 ergänzt (EPIC-P80); S83/G82 ergänzt (EPIC-P90); S84/S85 ergänzt (Nutzerwunsch 28.11.2026 — Kopf kürzen/ausklappen, Eingabe leeren); S82 um Link-Policy/Visualizer-Registry (EPIC-P85) ergänzt; S88 ergänzt (Nutzerwunsch 2026-12-03 — Dateipfade im Chat klickbar, Antwort klappt nicht ungerendert auf); G88–G90 ergänzt (EPIC-P115 T115.2–T115.4); S93 ergänzt (EPIC-P122); S20 um die Kostenanzeige, S88 um Bilder im Chat (BUG-0443) ergänzt; G88 um Obsidian ergänzt, G91 neu (EPIC-P115 T115.5); S71 und S92 um Herkunft, Name, Laufzeit und Ende ergänzt (EPIC-P123 T123.7); S94–S96 ergänzt (EPIC-P123 T123.5); G94/G95 ergänzt (EPIC-P128); G96–G100 ergänzt (EPIC-P128); G109 ergänzt (EPIC-P110 T110.8); G110–G114 ergänzt (P0003 / ADR-0170)) · **Zweck:** Leitplanke E10 — beim Umbau der Oberfläche
 geht keine Funktion verloren. · **Gate:** [`e2e/specs/funktionsinventar.spec.ts`](../e2e/specs/funktionsinventar.spec.ts)
 
 Jede Zeile ist eine Funktion, die ein Mensch in der PWA erreichen kann. Die letzte Spalte
@@ -191,6 +195,11 @@ Werkzeugseiten füllen die Detailspalte.
 | G107 | Kopf der Übersicht und Kachelleiste ein- und ausklappen, je Gerät gemerkt; mit der Maus klappen sie beim Überfahren auf | Start → „Sessions“ über der Liste; PC: „Layout“ über den Kacheln | EPIC-P128 | spec:uebersicht-einklappen.spec.ts |
 | G108 | Linken Rand automatisch ausblenden: Seitenleiste und eingeklappte Sessionliste kommen, wenn die Maus den Rand berührt; ab Werk aus, nur mit Maus | Einstellungen → Sidebar | EPIC-P128 | spec:linker-rand.spec.ts |
 | G109 | Netz-Cockpit: Ampel je Host mit „seit wann“ und den Quellen, die der Bericht nicht lesen konnte; Reiter Hardware (Platten, RAID), Dienste (Zustand, Art, Wortsuche), Backups (Zustand) und Datenorte (Soll × Ist, nur Menschen); Host-Filter bleibt über Reiter und Neuladen; „Warum“ öffnet die Vault-Notiz des Hosts | Mehr → Netz | EPIC-P110 / ADR-0154 | spec:netz-cockpit.spec.ts |
+| G110 | Chat-Fassade als zweite Vollfläche: Schalter in der klassischen Kopfzeile nur bei Hub-Profil; `#/chat` zeigt Marke, drei Vorschläge, eine große Eingabekarte, Antwortlänge Kurz/Standard/Ausführlich und den Rückweg zur letzten klassischen Adresse; Entwurf und Stil bleiben am Gerät; ohne Profil (`chat.enabled` aus) sagt die Fläche es und die klassische Oberfläche bleibt unverändert; Chat-Sitzungen stehen dort wie normale Sessions | Kopfzeile „Chat“ · `#/chat` | P0003 / ADR-0170 | spec:chat-oberflaeche.spec.ts |
+| G111 | Chat-Gespräch: Frage senden, veränderliche Statuszeile in Alltagssprache und Antwort; Denken, Werkzeuge und Systemzeilen erscheinen nie als Text; die Adresse `#/chat/<id>` trägt die Sitzung über den Reload; die klassische Oberfläche zeigt dieselbe Sitzung weiter | Chat-Eingabekarte → Senden | P0003 / ADR-0170 | spec:chat-oberflaeche.spec.ts |
+| G112 | Chat-Anhänge: Datei, Foto oder Audio wählen oder Dateien per Drag/Drop ablegen; Chip mit Name und Größe, Entfernen vor dem Senden, ehrliche Fehler bei leer oder über 20 MB; der Anhang geht als Referenz mit der Frage, sein Text erscheint nicht als Prompt; Adapter ohne Datei/Bild blenden den Upload aus | Chat-Composer: Datei/Foto/Audio · Drag/Drop | P0003 / ADR-0170 | spec:chat-oberflaeche.spec.ts |
+| G113 | Chat-Freigabe und Auto-Scroll: offene Freigabe steht als Karte im Verlauf und wird bei Ankunft in den Blick gerollt; Erlauben lässt das Tool laufen und die Antwort nennt die Ausgabe, Ablehnen verhindert den Lauf und die Antwort sagt es; neue Antworten bleiben am Fuß, wenn der Verlauf dort steht | Chat-Verlauf: Freigabekarte | P0003 / ADR-0170 | spec:chat-oberflaeche.spec.ts |
+| G114 | Chat-Betrieb: ein kompakter Kopf zeigt Harness und tatsächlich gemeldetes Modell; wählbar sind nur vom Adapter gemeldete, startbereite Ziele; Hub-Auslastung, frühere Zugdauern und aus Installation-Logs gemessene Startdauern pro Modell und Engine ergeben eine live aktualisierte Warteschätzung; der Modellwechsel braucht Bestätigung, ein Harness-Wechsel nutzt die bestehende verlinkte Übergabe | Chat-Kopf → Betrieb | P0003 / ADR-0170 | live im Browser |
 
 ## Session
 
@@ -351,6 +360,10 @@ Aufgabe sie belegt; „kein Nachweis“ zählt nie als Pass.
 | Bild im Chat als Bild (BUG-0443) | nur `markdown.test.ts`, kein E2E | noch keine |
 | Main-Sync auf wartenden Sessions mit fortbestehendem Worker und mit unberührten ungesicherten Dateien (BUG-0479, BUG-0480) | nur `main-sync-session-manager.test.ts` und `main-sync-engine.test.ts`, kein E2E | noch keine |
 | Übergabe an Obsidian (EPIC-P115): das Betriebssystem öffnet die App | die Specs zeichnen das Ziel am Öffnungsaufruf auf; Obsidian ist im Test nicht installiert | T000.71 in P000 |
+| Chat-Sprache (Sprechen/Vorlesen), Kopieren und gemeinsame Anpassung (Aussehen/Theme) | live im Browser geprüft (WP4), kein E2E | noch keine |
+| Chat-Verlauf, Quellen, Folgefragen und „Warum diese Antwort?“ | live im Browser geprüft (WP3/4), kein E2E | noch keine |
+| Chat-Anhänge Foto/Audio und Entfernen vor dem Senden | live im Browser geprüft (WP4), E2E belegt Drag/Drop | noch keine |
+| Chat-Freigabe-Ablauf nach Frist (10 min) | live im Browser geprüft (WP5), kein E2E | noch keine |
 
 ## Vorher-Bilder
 
