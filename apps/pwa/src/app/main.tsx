@@ -64,6 +64,7 @@ import { rememberSession } from "./shell/last-session.ts";
 import { FilesLayer } from "../features/files/presentation/FilesLayer.tsx";
 import { BrowserLayer } from "../features/browser/presentation/BrowserLayer.tsx";
 import { DeviceLayer } from "../features/devices/presentation/DeviceLayer.tsx";
+import { SessionsLayer } from "./shell/SessionsLayer.tsx";
 import { RestoreBar } from "./windows/RestoreBar.tsx";
 import { PopoutShell } from "./windows/PopoutShell.tsx";
 import { isPopoutWindow } from "./windows/windows.ts";
@@ -116,6 +117,12 @@ function Main() {
   useRestoreLayout(latest);
   const { popoutNotice, retryPopout, popoutTile, setPopoutNotice, blockedNotice } = usePopoutWindows(latest);
   const openFromList = useOpenFromList<SessionRecord>({ ws, changeWorkspace, setRoute });
+  const openPhone = (session: SessionRecord, opts?: { seq?: number }) => {
+    rememberSession(tileRefOf(session));
+    // Mit Fundstelle trägt die Adresse den Anker: der Sitzungsfilter in der Übersicht öffnet so nach Inhalt.
+    location.hash = sessionHash(session.id, remoteHost(session.hostId), opts?.seq);
+    if (opts?.seq === undefined) setRoute({ view: "tail", session });
+  };
   useRouteTile({ latest, wide, route });
   const browserHashOpen = useRef(false);
   // EPIC-P119 T119.6: am Handy öffnet `#/sessions/<id>/browser` den Layer, sobald die Adresse ihn trägt.
@@ -219,17 +226,7 @@ function Main() {
       {route.view !== "tail" ? (
         <App bell
           chatEntry={chatEntry}
-          onOpen={(session, opts) => {
-            rememberSession(tileRefOf(session));
-            // Mit Fundstelle: die Adresse trägt den Anker, die Sitzung geht dort
-            // auf — der Sitzungsfilter in der Übersicht öffnet so nach Inhalt.
-            if (opts?.seq !== undefined) {
-              location.hash = sessionHash(session.id, remoteHost(session.hostId), opts.seq);
-              return;
-            }
-            location.hash = sessionHash(session.id, remoteHost(session.hostId));
-            setRoute({ view: "tail", session });
-          }}
+          onOpen={openPhone}
           ready={() => setReady(false)}
           page={route.view === "app" ? "dashboard" : route.page}
           {...(route.view === "app" ? { app: route.appId } : {})}
@@ -258,6 +255,7 @@ function Main() {
       )}
         </PhoneWindowStage>
       )}
+      <SessionsLayer {...(wide ? { ws } : {})} onOpen={wide ? openFromList : openPhone} />
       {!wide && <FilesLayer wide={false} focusedSessionId={route.view === "tail" ? route.session.id : null} />}
       {!wide && (
         <BrowserLayer

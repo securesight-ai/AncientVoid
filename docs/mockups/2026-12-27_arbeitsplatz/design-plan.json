@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "2026-12-27_arbeitsplatz",
-  "title": "Arbeitsplatz · Navigation, Sessions und Werkzeuge",
+  "title": "Arbeitsplatz · Übersicht, Sessions-Modal, Tasten, Sprache und Hintergrund",
   "created": "2026-12-27T20:54:03.152Z",
   "brief": {
     "goal": "In einer Bewegung die richtige Session und ihre Werkzeuge finden.",
@@ -17,13 +17,13 @@
   "screens": [
     {
       "id": "start",
-      "title": "Arbeitsplatz",
-      "primaryAction": "Sessions öffnen",
+      "title": "Übersicht",
+      "primaryAction": "Offene Frage beantworten",
       "anatomy": [
-        "Seitenmenü",
-        "Aktuelle Session",
-        "Sessionraster",
-        "Einstellungen"
+        "Seitenleiste",
+        "Sessionliste",
+        "Zwei Layout-Fenster",
+        "Einklappen und Anheften"
       ],
       "files": [
         {
@@ -34,6 +34,86 @@
         {
           "path": "screens/start.b.lo.html",
           "variant": "b",
+          "fidelity": "lo"
+        }
+      ]
+    },
+    {
+      "id": "sessions",
+      "title": "Sessions-Modal",
+      "primaryAction": "Session im gewählten Fenster öffnen",
+      "anatomy": [
+        "Zielfenster",
+        "Suche und Filter",
+        "Raster der Karten"
+      ],
+      "files": [
+        {
+          "path": "screens/sessions.lo.html",
+          "variant": "a",
+          "fidelity": "lo"
+        },
+        {
+          "path": "screens/sessions.b.lo.html",
+          "variant": "b",
+          "fidelity": "lo"
+        }
+      ]
+    },
+    {
+      "id": "desk",
+      "title": "Weiterer Bildschirm",
+      "primaryAction": "Mehr Sessions auf einem zweiten Bildschirm zeigen",
+      "anatomy": [
+        "Seitenleiste",
+        "Sessionliste",
+        "Eigenes Layout",
+        "Bildschirmnummer"
+      ],
+      "files": [
+        {
+          "path": "screens/desk.lo.html",
+          "variant": "a",
+          "fidelity": "lo"
+        }
+      ]
+    },
+    {
+      "id": "learn",
+      "title": "Tasten und Sprache lernen",
+      "primaryAction": "Schnelleren Weg sehen",
+      "anatomy": [
+        "Kurzer Hinweis von unten",
+        "Übungsblatt",
+        "Lernstand"
+      ],
+      "files": [
+        {
+          "path": "screens/learn.lo.html",
+          "variant": "a",
+          "fidelity": "lo"
+        },
+        {
+          "path": "screens/learn.b.lo.html",
+          "variant": "b",
+          "fidelity": "lo"
+        }
+      ]
+    },
+    {
+      "id": "settings",
+      "title": "Einstellungen",
+      "primaryAction": "Hintergrund und Hinweise schalten",
+      "anatomy": [
+        "Würfel",
+        "Farbverlauf",
+        "Kürzel lernen",
+        "Kürzel an Knöpfen"
+      ],
+      "files": [
+        {
+          "path": "screens/settings.lo.html",
+          "variant": "a",
           "fidelity": "lo"
         }
       ]
@@ -172,17 +252,171 @@
       "trigger": "start",
       "to": "start",
       "from": "auto"
+    },
+    {
+      "trigger": "start",
+      "to": "start",
+      "from": "sessions"
+    },
+    {
+      "trigger": "terminal",
+      "to": "terminal",
+      "from": "sessions"
+    },
+    {
+      "trigger": "notes",
+      "to": "notes",
+      "from": "sessions"
+    },
+    {
+      "trigger": "providers",
+      "to": "providers",
+      "from": "sessions"
+    },
+    {
+      "trigger": "auto",
+      "to": "auto",
+      "from": "sessions"
+    },
+    {
+      "trigger": "start",
+      "to": "start",
+      "from": "learn"
+    },
+    {
+      "trigger": "terminal",
+      "to": "terminal",
+      "from": "learn"
+    },
+    {
+      "trigger": "notes",
+      "to": "notes",
+      "from": "learn"
+    },
+    {
+      "trigger": "providers",
+      "to": "providers",
+      "from": "learn"
+    },
+    {
+      "trigger": "auto",
+      "to": "auto",
+      "from": "learn"
+    },
+    {
+      "trigger": "settings",
+      "to": "settings",
+      "from": "start"
+    },
+    {
+      "trigger": "settings",
+      "to": "settings",
+      "from": "sessions"
+    },
+    {
+      "trigger": "settings",
+      "to": "settings",
+      "from": "learn"
+    },
+    {
+      "trigger": "start",
+      "to": "start",
+      "from": "settings"
+    },
+    {
+      "trigger": "terminal",
+      "to": "terminal",
+      "from": "settings"
+    },
+    {
+      "trigger": "notes",
+      "to": "notes",
+      "from": "settings"
+    },
+    {
+      "trigger": "providers",
+      "to": "providers",
+      "from": "settings"
+    },
+    {
+      "trigger": "auto",
+      "to": "auto",
+      "from": "settings"
+    },
+    {
+      "trigger": "learn",
+      "to": "learn",
+      "from": "settings"
+    },
+    {
+      "trigger": "desk",
+      "to": "desk",
+      "from": "start"
+    },
+    {
+      "trigger": "desk",
+      "to": "desk",
+      "from": "sessions"
+    },
+    {
+      "trigger": "desk",
+      "to": "desk",
+      "from": "learn"
+    },
+    {
+      "trigger": "desk",
+      "to": "desk",
+      "from": "settings"
+    },
+    {
+      "trigger": "start",
+      "to": "start",
+      "from": "desk"
+    },
+    {
+      "trigger": "sessions",
+      "to": "sessions",
+      "from": "desk"
+    },
+    {
+      "trigger": "terminal",
+      "to": "terminal",
+      "from": "desk"
+    },
+    {
+      "trigger": "notes",
+      "to": "notes",
+      "from": "desk"
+    },
+    {
+      "trigger": "providers",
+      "to": "providers",
+      "from": "desk"
+    },
+    {
+      "trigger": "auto",
+      "to": "auto",
+      "from": "desk"
+    },
+    {
+      "trigger": "settings",
+      "to": "settings",
+      "from": "desk"
     }
   ],
   "gates": {
-    "overrides": []
+    "overrides": [
+      {
+        "rule": "render.overlap",
+        "screen": "sessions",
+        "reason": "Das Modal liegt mit Absicht über der Übersicht. Verdeckte Knöpfe gehören zum gesperrten Hintergrund."
+      }
+    ]
   },
   "components": [],
   "direction": {
-    "ref": "DIRECTION.md · Fokus",
-    "tokens": {
-      "--radius": "16px"
-    }
+    "ref": "DIRECTION.md · A Kern / B Orbit",
+    "tokens": {}
   },
-  "session": "fd6a1d4f-63de-45d4-b009-790b9b59b4c4"
+  "session": "4e092f0b-a3aa-4d66-83a0-ad088ed3576c"
 }

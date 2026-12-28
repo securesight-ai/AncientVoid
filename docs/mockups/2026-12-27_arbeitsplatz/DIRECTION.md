@@ -1,16 +1,16 @@
 # Richtungen für den Arbeitsplatz
 
-## Fokus · A
+Alle Seiten nutzen die Farben der App: Schwarz, Void-Violett für Auswahl, Bernstein für „Du bist dran“, Blau für Fragen, Mint für laufende Arbeit. Akzente sind der Runenwürfel als Wasserzeichen, Runen als Kurzzeichen und Nyx als Melder. Logo ist überall der echte Runenwürfel der App, nie eine Nachzeichnung. Hinter allen Ansichten liegen ein Runenwürfel (9 % Deckkraft, zwei Drittel der Höhe) und ein Farbverlauf in zwei Ecken, beide abschaltbar.
 
-Matte dunkle Fläche, ruhige Systemschrift und nur eine betonte Frage. Mint kennzeichnet die Auswahl, Bernstein markiert Handlungsbedarf. Die aktive Session bleibt beim Filtern markiert. Große Karten zeigen den letzten Schritt.
+Token-Diff `--bg: #08090b; --bg-elev: #121316; --fg: #eef1f5; --accent: #b58cff; --accent-ink: #12081f; --radius: 7px`
 
-Token-Diff `--bg: #10151d; --bg-elev: #19212d; --fg: #f3f6fb; --accent: #88ead1; --accent-ink: #102523; --radius: 16px; --dim: #b0bfd0; --line: #344154; --warn: #ffbc83`
+## Kern · A
 
-## Übersicht · B
+Alles bleibt am bekannten Platz. Selten Gebrauchtes erscheint beim Überfahren, Leiste und Liste klappen ein. Das Sessions-Modal zeigt ein durchgehendes Raster.
 
-Gleiche matte Oberfläche mit kompakten Titeln und tabellarischen Zeiten. Mint führt durch die Tagesachse, Bernstein unterbricht sie bei Fehlern. Im Raster entfällt die Textvorschau.
+## Orbit · B
 
-Token-Diff gegenüber A `--font-scale: 1; --radius: 16px`. Die Variante verändert die Anordnung bei gleicher Schriftgröße.
+Die offene Session bekommt die ganze Fläche, Werkzeuge kommen von der Kante. Das Sessions-Modal ordnet nach Zustand.
 
 ## Lesemodus · C, Option für die nächste Runde
 

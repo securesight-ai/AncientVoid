@@ -201,6 +201,7 @@ export function parseAppHash(hash: string): AppRoute {
   // Ein Anhang als eigenes Fenster — vor dem Slug-Match (der Slug-Regex traegt keine Pfade).
   const anhang = /^#\/anhang\/([^/?#]+)\/?$/.exec(hash);
   if (anhang?.[1]) return { view: "attachment", attachmentId: decodeURIComponent(anhang[1]) };
+  if (hash.startsWith("#/entwuerfe?")) return { view: "list", page: "mockups" };
   // Chat-Fassade WP2: vor dem Slug-Match — `#/chat` und `#/chat/<id>` sind keine Listen-Seite.
   const chat = /^#\/chat(?:\/([^/?#]+))?\/?$/.exec(hash);
   if (chat) return { view: "chat", ...(chat[1] ? { sessionId: decodeURIComponent(chat[1]) } : {}) };

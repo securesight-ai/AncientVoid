@@ -222,6 +222,14 @@ Fehlstart (nicht installiert, Exit ≠ 0) steht sofort mit seiner Meldung im Jou
 Absturz wird geloggt; die Pumpe bleibt der Supervisor. Der gestartete Daemon überlebt den Hub wie die
 Worker. Nachsehen: `hubctl player status` → `status=running`.
 
+**Player „nicht verfügbar“ nach einem cliamp-Update (BUG-0438):** läuft der Daemon in der alten Version
+weiter, antwortet `cliamp --daemon` mit „cliamp is already running (socket …)“, Exit 1, und
+`remote state` scheitert am Protokoll („the server speaks protocol version 2, this client speaks
+version 3“). Journal und `GET /api/player` (`status.detail`, im Player-Tab auf dem Handy) nennen beides
+und den Ausweg. Der Hub beendet den alten Daemon nicht: Er kann nicht beweisen, dass es seiner ist,
+und am selben Socket hängt auch die interaktive cliamp-Sitzung. Von Hand: den alten Daemon beenden
+(`kill <pid>`, nicht nach Prozessname), dann den Hub neu starten.
+
 ### Provider-Fehler im Chat lesen (ADR-0015, ADR-0115)
 
 Ein `provider.error` ist keine rohe CLI-Zeile, sondern zentral klassifiziert

@@ -91,7 +91,8 @@ describe("SessionManager — Ereignisse, Abonnenten, K7", () => {
   });
 
   it("AI-P0-5: a transient append failure sets status error AND surfaces a visible error event", async () => {
-    const { manager, store } = makeManager(dir, { eventsPerSecond: 20, autoStopAfterEvents: 2 });
+    // Der Dummy sendet ohne Ende: sonst sind bei langsamem create() alle Ereignisse durch, bevor der Fehler eingebaut ist.
+    const { manager, store } = makeManager(dir, { eventsPerSecond: 20, autoStopAfterEvents: 0 });
     try {
       const record = await manager.create({ adapter: "dummy", project: dir });
       // Fail exactly the NEXT append (the dummy's first generated event),
@@ -122,7 +123,7 @@ describe("SessionManager — Ereignisse, Abonnenten, K7", () => {
   });
 
   it("AI-P0-5: a permanent append failure still persists status error without crashing", async () => {
-    const { manager, store } = makeManager(dir, { eventsPerSecond: 20, autoStopAfterEvents: 2 });
+    const { manager, store } = makeManager(dir, { eventsPerSecond: 20, autoStopAfterEvents: 0 });
     try {
       const record = await manager.create({ adapter: "dummy", project: dir });
       await waitFor(async () => (await manager.tail(record.id, 0)).length > 0);

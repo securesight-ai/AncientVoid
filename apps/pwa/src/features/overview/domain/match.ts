@@ -8,11 +8,16 @@ export function matchesSession(
     adapter: string;
     model?: string | null;
     lastActivity?: { text?: string } | null;
+    focus?: { text: string } | null;
+    originIntent?: string | null;
+    pullRequest?: { title: string | null; number: number | null };
   },
   q: string,
 ): boolean {
   if (!q) return true;
-  const hay = `${s.title ?? ""} ${s.project} ${s.hostId ?? ""} ${s.adapter} ${s.model ?? ""} ${s.lastActivity?.text ?? ""}`.toLowerCase();
+  // Fokus, erster Auftrag und offener PR gehören dazu: sie stehen als Titel auf der Karte (EPIC-P128 T128.3).
+  const parts = [s.title, s.focus?.text, s.originIntent, s.pullRequest?.title, s.pullRequest?.number, s.project, s.hostId, s.adapter, s.model, s.lastActivity?.text];
+  const hay = parts.map((part) => part ?? "").join(" ").toLowerCase();
   return q.toLowerCase().split(/\s+/).every((w) => hay.includes(w));
 }
 

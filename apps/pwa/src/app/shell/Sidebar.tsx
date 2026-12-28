@@ -9,7 +9,7 @@ import { areaLabels, areaEntries, useSidebar } from "./AreaLinks.tsx";
 import { AppRailGroup } from "./AppEntries.tsx";
 import { tApp } from "../i18n.ts";
 
-export function Sidebar({ active, onNavigate, onSessions, activeApp = null, onOpenApp }: { onSessions: () => void; active: ListPage | null; onNavigate: (page: ListPage) => void; activeApp?: string | null; onOpenApp: (appId: string) => void }) {
+export function Sidebar({ active, onNavigate, activeApp = null, onOpenApp }: { active: ListPage | null; onNavigate: (page: ListPage) => void; activeApp?: string | null; onOpenApp: (appId: string) => void }) {
   const prefs = useSidebar();
   return <nav class={`dock sidebar${prefs.minimized ? " minimized" : ""}`} aria-label={t("shell.sidebar")} onKeyDown={(e) => {
     if (!["ArrowDown", "ArrowUp", "ArrowRight", "ArrowLeft"].includes(e.key)) return;
@@ -25,7 +25,7 @@ export function Sidebar({ active, onNavigate, onSessions, activeApp = null, onOp
         <AppRailGroup active={activeApp} onOpen={onOpenApp} />
       ) : (
         <div key={area} data-area={area} role="group" aria-label={areaLabels[area]}>
-          {area === "sessions" && <button class="dock-item" type="button" aria-label={areaLabels.sessions} title={areaLabels.sessions} aria-haspopup="dialog" onClick={onSessions}><TabIcon name="chat" /></button>}
+          {area === "sessions" && <button class="dock-item" type="button" aria-label={areaLabels.sessions} title={areaLabels.sessions} aria-haspopup="dialog" onClick={() => openLayer("sessions")}><TabIcon name="raster" /></button>}
           {areaEntries(area, prefs).map((id) => {
             const entry = SIDEBAR_ENTRIES.find((e) => e.id === id)!;
             return <button key={id} type="button" class={`dock-item${active === entry.page ? " active" : ""}`} title={entry.label} aria-label={id === "new" ? t("common.new_session") : entry.label} data-shortcut={id === "search" ? "command.toggle" : id === "dashboard" ? "view.home" : undefined} data-sidebar-id={id} onClick={() => {

@@ -1,7 +1,6 @@
 import { HubStatusDetails } from "./shell/HubStatusDetails.tsx";
 import type { TileRef } from "./workspace/tiles.ts";
 import { AreaLinks } from "./shell/AreaLinks.tsx";
-import { SessionPicker } from "./shell/SessionPicker.tsx";
 import { TabIcon } from "./TabIcon.tsx";
 import { ariaCombo, comboLabel } from "./shortcut-registry.ts";
 import { t } from "../shared/i18n/index.ts";
@@ -88,7 +87,6 @@ export function App({
   /** Chat-Fassade WP2: der Umschalter in die Chat-Fläche — nur wenn dieser Hub einen Chat anbietet. */
   chatEntry?: { onOpen: () => void } | null;
 }) {
-  const [picking, setPicking] = useState(false);
   const shown: Page | null = app ? null : wide ? "dashboard" : page;
   useEffect(() => setHere({ page, sessionId: null, hostId: null, sessionRevision: null }), [page]);
   const setPage = (p: Page) => {
@@ -166,7 +164,6 @@ export function App({
       )}
 
       {!app && !wide && <AreaLinks page={page} />}
-      {picking && <SessionPicker sessions={sessions} onClose={() => setPicking(false)} onOpen={(session) => { setPicking(false); onOpen(session); }} />}
       {app && <AppPage key={app} appId={app} onRelease={() => location.replace(pageHash("dashboard"))} />}
       {shown === "new" && (
         <CreateSession
@@ -217,7 +214,7 @@ export function App({
 
       {dock && (
         <div class="dock-stack">
-          <GlobalDock onSessions={() => setPicking(true)} active={app ? null : page} activeApp={app} onNavigate={setPage} onOpenApp={(appId) => { location.hash = appHash(appId); }} />
+          <GlobalDock active={app ? null : page} activeApp={app} onNavigate={setPage} onOpenApp={(appId) => { location.hash = appHash(appId); }} />
         </div>
       )}
     </div>

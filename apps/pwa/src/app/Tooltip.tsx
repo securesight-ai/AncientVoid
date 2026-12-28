@@ -127,7 +127,8 @@ export function TooltipLayer() {
     const onFocusIn = (e: FocusEvent) => {
       const el = targetOf(e.target);
       // Nur Tastaturfokus: ein Mausklick fokussiert auch, soll aber keinen Tooltip stehen lassen.
-      if (el && el.matches(":focus-visible")) show(el);
+      // Eine ganze Karte ohne eigenen Hinweis wiederholte nur ihren Text und verdeckte die Nachbarn (EPIC-P128 T128.3).
+      if (el && el.matches(":focus-visible") && !(el.querySelector("div") && !el.matches("[title], [data-tip], [aria-label]"))) show(el);
     };
     const onFocusOut = () => {
       if (!touchShown) hide();

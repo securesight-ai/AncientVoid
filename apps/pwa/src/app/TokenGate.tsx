@@ -1,3 +1,4 @@
+import { PairingLogo } from "./PairingLogo.tsx";
 import { ProfilePicker } from "../features/session/presentation/ProfilePicker.tsx";
 import { useSessionFrame } from "../features/session/application/frame-context.ts";
 import { useEffect, useState } from "preact/hooks";
@@ -64,11 +65,7 @@ export function TokenGate({
   };
   return (
     <div class="card form-grid pairing">
-      <div class="pairing-sky" aria-hidden="true">
-        <div class="pairing-cube">
-          <span /><span /><span /><span /><span /><span />
-        </div>
-      </div>
+      <PairingLogo />
       <div class="pairing-heading">
         <h2>{tApp("app.sign_in")}</h2>
         <bdi>{window.location.host}</bdi>

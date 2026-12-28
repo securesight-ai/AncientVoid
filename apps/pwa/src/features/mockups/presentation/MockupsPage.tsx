@@ -1,4 +1,4 @@
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
 import { t } from "../../../shared/i18n/index.ts";
 import { EmptyState } from "../../../shared/ui/index.ts";
 import { useMockupsFrame } from "../application/frame-context.ts";
@@ -13,14 +13,28 @@ import { tMockups, tMockupsDynamic } from "../i18n.ts";
  * Liste der Sätze aus `docs/mockups/`, darunter der Betrachter mit echten Geräte-Breiten.
  */
 export function MockupsPage() {
+  const [hash, setHash] = useState(location.hash);
+  useEffect(() => {
+    const update = () => setHash(location.hash);
+    window.addEventListener("hashchange", update);
+    return () => window.removeEventListener("hashchange", update);
+  }, []);
+  return <MockupSource key={hash} hash={hash} />;
+}
+
+function MockupSource({ hash }: { hash: string }) {
   const mockupsFrame = useMockupsFrame();
-  const [project, setProject] = useState<string | null>(() => targetFromHash(location.hash) ?? mockupsFrame.device.loadProject());
+  const params = new URLSearchParams(hash.startsWith("#/entwuerfe?") ? hash.split("?")[1] : "");
+  const name = params.get("project");
+  const [choice, setProject] = useState<string | null>(() => targetFromHash(hash) ?? (name ? null : mockupsFrame.device.loadProject()));
   const projects = useMockupProjects();
+  const matches = projects.filter((p) => p.name === name);
+  const project = choice ?? (matches.length === 1 ? matches[0].path : null);
   const [stand, setStand] = useState<string | null>(null);
   const worktrees = useMockupWorktrees(project, SESSION_TARGET_PREFIX, () => setStand(null));
   const source = stand ?? project;
   const { sets, error, cachedAt } = useMockupSets(source);
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(() => params.get("set"));
 
   const choose = (path: string | null): void => {
     setProject(path);

@@ -122,10 +122,11 @@ test.describe("Drehen und Querformat (BUG-0181)", () => {
     await app.goto(`${hub.origin}/#/sessions/${id}`);
     await sessionTab(app, "Chat");
 
+    // Die Eingabe erscheint erst, wenn die Session geladen ist — einmaliges Ablesen kam ihr zuvor.
+    await expect.poll(async () => (await app.evaluate(layout)).eingabe, "Hochformat zeigt die Eingabe").toBeGreaterThan(0);
     const hoch = await app.evaluate(layout);
     expect(hoch.listeLinks, "im Handy-Hochformat gibt es keine linke Liste").toBe(false);
     expect(hoch.laufleiste, "Hochformat zeigt die Laufleiste weiter").not.toBe("none");
-    expect(hoch.eingabe, "Hochformat zeigt die Eingabe").toBeGreaterThan(0);
 
     // Drehen wie am echten Gerät: nur die Viewport-Maße ändern, kein Reload.
     await app.setViewportSize(QUER);

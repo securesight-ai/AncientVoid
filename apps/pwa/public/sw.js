@@ -129,6 +129,9 @@ const CACHEABLE_API_PATTERNS = [
   /^\/api\/mockups$/,
   /^\/api\/mockups\/[^/]+$/,
   /^\/api\/mockups\/[^/]+\/render$/,
+  // EPIC-P117 (ADR-0155 §5, BUG-0446): der Stand der Zweitmeinung einer Quelle — ein Kaltstart ohne Verbindung
+  // liest ihn sonst nie, und die Karte an der Antwort fehlt. Nur das Lesen; Vorschau, Versand und Abbruch sind POST.
+  /^\/api\/sessions\/[^/]+\/second-opinion$/,
 ];
 
 async function networkFirstApi(req, url) {

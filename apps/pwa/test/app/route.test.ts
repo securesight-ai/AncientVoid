@@ -229,3 +229,7 @@ describe("Chat-Route (Chat-Fassade WP2)", () => {
     expect(parseAppHash("#/chat/s1/irgendwas").view).not.toBe("chat");
   });
 });
+
+it("Entwurfslinks mit Session und Satz öffnen die Werkstatt", () => {
+  expect(parseAppHash("#/entwuerfe?session=s1&set=demo")).toEqual({ view: "list", page: "mockups" });
+});

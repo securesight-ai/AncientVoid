@@ -3,10 +3,13 @@ import { createHash, randomUUID } from "node:crypto";
 import { symlink, readFile, stat, mkdir, rm, writeFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import { type WorkerProcess, type WorkerRunner, type WorkerInfo, type WorkerSpec } from "@ancientvoid/contracts";
-import { readPaneId, readPanePid, isPaneDead, isPaneMine, killSessionIfOurs } from "./tmux-panes.ts";
+import { readPaneIdentity, isPaneEnded, isPaneMine, killSessionIfOurs, watchPaneDead, unwatchPane, kickPanePoll } from "./tmux-panes.ts";
 import { SAFE_ENV_KEY, RESERVED_ENV_KEYS, SAFE_MARKER_VALUE, shellQuote, execTmux, stdinPath, pipeWriter, offsetPath, scrubFile, FileTailer } from "./tmux-io.ts";
 export const TMUX_PREFIX = "ancientvoid-";
 export { scrubFile };
+
+/** Die letzte Logzeile eines Workers: der Wrapper meldet damit den Exit-Code. */
+const EXIT_MARKER = /__ANCIENTVOID_EXIT__(\d+)\s*$/;
 
 
 
@@ -229,16 +232,15 @@ ${wrapperBody}
     // BUG-0157: die unveränderliche Pane-ID dieser Generation ist das Ziel
     // aller Steuerung (kill/write/Status). Der Sessionname wird an den
     // Nachfolger vererbt — ein alter Handle darf ihn nie wieder ansteuern.
-    const paneId = await readPaneId(full);
+    const { paneId, pid } = await readPaneIdentity(full);
     const target = paneId !== undefined ? `%${paneId}` : full;
-    const pid = await readPanePid(target);
     // BUG-0157-Nachtrag (tmux 3.5a): Auf einem leeren Server recycled tmux
     // Pane-IDs — der Nachfolger bekam dieselbe %ID zurück. Identität einer
     // Pane ist erst ID + PID zusammen (PID lebt nur solange die Pane).
     const paneIsMine = () => isPaneMine(target, paneId, pid);
     const tailer = new FileTailer(logPath, startOffset);
     let exited = false;
-    let exitCode: number | null = null;
+    let marker: { code: number; seen: number } | null = null;
     const exitCbs = new Set<(code: number | null) => void>();
     const exitPromise = new Promise<{ code: number | null }>((resolve) => {
       exitCbs.add((code) => resolve({ code }));
@@ -246,46 +248,53 @@ ${wrapperBody}
     const stdoutCbs = new Set<(chunk: string) => void>();
     const stdoutReplay: string[] = [];
 
-    tailer.onLine((line) => {
-      if (line.includes("__ANCIENTVOID_EXIT__")) return;
-      const chunk = `${line}\n`;
-      if (stdoutCbs.size === 0) stdoutReplay.push(chunk);
-      else for (const cb of stdoutCbs) cb(chunk);
-    });
-    await tailer.start();
-
-    const checkExit = setInterval(async () => {
+    const finish = async (code: number | null): Promise<void> => {
       if (exited) return;
-      const dead = await isPaneDead(target);
-      if (!dead) return;
       exited = true;
-      clearInterval(checkExit);
-      // pipe-pane flushes asynchronously — retry briefly until the marker lands.
-      for (let i = 0; i < 8; i++) {
-        try {
-          const content = await readFile(logPath, "utf8");
-          const m = content.match(/__ANCIENTVOID_EXIT__(\d+)/);
-          if (m) {
-            exitCode = Number(m[1]);
-            break;
-          }
-        } catch {
-          // log not readable (yet)
-        }
-        await new Promise((r) => setTimeout(r, 150));
-      }
+      unwatchPane(target);
       tailer.stop();
       pipe?.close();
       // Once more over everything: a password may have become known only after earlier lines.
       // The wrapper holds the command line, which can carry the prompt.
       for (const file of [logPath, `${logPath}.sh`]) await scrubFile(file).catch(() => undefined);
-      for (const cb of exitCbs) cb(exitCode);
+      for (const cb of exitCbs) cb(code);
       // Clean up the remained pane — the log file keeps the evidence.
       // BUG-0157: nur, wenn die Session noch UNSERE Pane enthält — einer
       // unter demselben Namen läuft eine Nachfolger-Generation: Der Name gehört
       // ihr jetzt, sie bleibt unbehelligt.
       await killSessionIfOurs(full, paneId, pid);
-    }, 200);
+    };
+    // Der Wrapper meldet das Ende der Pane als letzte Logzeile. Ein tmux-Aufruf
+    // bestätigt es: eine Marke, die ein Agent nur ausgegeben hat, beendet keinen
+    // lebenden Worker.
+    const confirmEnd = async (seen: number): Promise<void> => {
+      for (let i = 0; i < 8; i++) {
+        if (await isPaneEnded(target, paneId, pid)) return finish(marker?.code ?? null);
+        if (exited) return;
+        await new Promise((r) => setTimeout(r, 150));
+      }
+      if (marker?.seen === seen) marker = null;
+    };
+    // Pane weg oder tot, ohne Marke (von außen beendet, tmux-Server weg): pipe-pane
+    // schreibt asynchron — kurz warten, ob die Marke noch kommt.
+    const paneGone = async (): Promise<void> => {
+      for (let i = 0; i < 8 && marker === null; i++) await new Promise((r) => setTimeout(r, 150));
+      await finish(marker?.code ?? null);
+    };
+    // BUG-0487: die Pane gemeinsam mit den anderen beobachten, nicht selbst alle 200 ms fragen.
+    watchPaneDead(target, pid, () => void paneGone());
+
+    tailer.onLine((line) => {
+      if (line.includes("__ANCIENTVOID_EXIT__")) {
+        const end = EXIT_MARKER.exec(line);
+        if (end) void confirmEnd((marker = { code: Number(end[1]), seen: (marker?.seen ?? 0) + 1 }).seen);
+        return;
+      }
+      const chunk = `${line}\n`;
+      if (stdoutCbs.size === 0) stdoutReplay.push(chunk);
+      else for (const cb of stdoutCbs) cb(chunk);
+    });
+    await tailer.start();
 
     return {
       ...(pid !== undefined ? { pid } : {}),
@@ -302,8 +311,10 @@ ${wrapperBody}
       onExit: (cb) => exitCbs.add(cb),
       write: pipe ? pipe.write : (data) => void execTmux(["send-keys", "-t", target, "-l", data]),
       kill: async (signal) => {
-        if (signal === "SIGKILL") await killSessionIfOurs(full, paneId, pid);
-        else if (await paneIsMine()) {
+        if (signal === "SIGKILL") {
+          await killSessionIfOurs(full, paneId, pid);
+          kickPanePoll();
+        } else if (await paneIsMine()) {
           await execTmux(["send-key", "-t", target, "C-c"]).catch(() => undefined);
           await new Promise((r) => setTimeout(r, 100));
         }
@@ -312,7 +323,21 @@ ${wrapperBody}
     };
   }
 
+  private pendingList: Promise<WorkerInfo[]> | undefined;
+
+  /**
+   * Alle Aufrufe desselben Durchlaufs teilen sich ein `tmux list-sessions` — die Session-Liste fragt je arbeitender
+   * Session (sim/P0017). Es startet erst nach ihnen, keiner sieht also einen älteren Stand als ohne das Teilen.
+   */
   async list(): Promise<WorkerInfo[]> {
+    this.pendingList ??= Promise.resolve().then(() => {
+      this.pendingList = undefined;
+      return this.readList();
+    });
+    return [...(await this.pendingList)];
+  }
+
+  private async readList(): Promise<WorkerInfo[]> {
     // tmux 3.5 ersetzt Steuerzeichen in -F (auch Tab) durch "_", dann bleibt eine Spalte übrig.
     const res = await execTmux([
       "list-sessions",

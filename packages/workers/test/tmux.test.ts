@@ -2,10 +2,9 @@ import { describe, expect, it, beforeAll, afterAll } from "vitest";
 import { mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { spawn } from "node:child_process";
 import { scrubFile, TmuxRunner, TMUX_PREFIX } from "../src/tmux.ts";
+import { hasTmux, tmux0, waitUntil } from "./tmux.support.ts";
 
-const hasTmux = (await new TmuxRunner(join(tmpdir(), "probe")).isAvailable()).valueOf();
 const itTmux = hasTmux ? it : it.skip;
 
 describe("TmuxRunner", () => {
@@ -290,20 +289,6 @@ describe("TmuxRunner", () => {
     await second.exited();
   });
 });
-
-/** T17.6: rename/set-option from the test side — execTmux is private, tests
- * must not widen the prod API. */
-function tmux0(args: string[]): Promise<void> {
-  return new Promise((res, rej) => spawn("tmux", args, { stdio: "ignore" }).on("close", () => res()).on("error", rej));
-}
-
-async function waitUntil(check: () => boolean, timeoutMs = 10_000): Promise<void> {
-  const t0 = Date.now();
-  while (!check()) {
-    if (Date.now() - t0 > timeoutMs) throw new Error("waitUntil: timed out");
-    await new Promise((r) => setTimeout(r, 50));
-  }
-}
 
 describe("scrubFile (BUG-0320)", () => {
   it("overwrites a password in place and keeps every byte offset", async () => {

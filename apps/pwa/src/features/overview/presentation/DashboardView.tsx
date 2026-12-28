@@ -1,22 +1,18 @@
-import { stripChatStyleMarker } from "@ancientvoid/contracts";
 import { t } from "../../../shared/i18n/index.ts";
 import { tOverview } from "../i18n.ts";
-import { Button, Chip, ConfirmDialog } from "../../../shared/ui/index.ts";
-import { isLastSession } from "../../../shared/session/current.ts";
+import { Button, Chip } from "../../../shared/ui/index.ts";
 import { StartGuide, FirstSuccessSignal } from "./StartGuide.tsx";
 import { emptyText, showStartGuide } from "../domain/start-guide.ts";
 import { topHit } from "../domain/content-hits.ts";
-import { pendingFor } from "../application/queue.ts";
 import { useOverviewFrame } from "../application/frame-context.ts";
 import { ProjectsView } from "./ProjectsView.tsx";
 import { HostsView } from "./HostsView.tsx";
-import { SessionRow } from "./SessionRow.tsx";
-import { OVERVIEW_VIEWS, OVERVIEW_VIEW_TITLE, useOverview } from "../application/useOverview.ts";
+import { OverviewCard } from "./OverviewCard.tsx";
+import { OverviewDialogs } from "./OverviewDialogs.tsx";
+import { OVERVIEW_VIEWS, OVERVIEW_VIEW_TITLE, type OverviewModel } from "../application/useOverview.ts";
 import { deviceSession } from "../../../shared/session/device.ts";
 
-type Model = ReturnType<typeof useOverview>;
-
-export function DashboardView(m: Model) {
+export function DashboardView(m: OverviewModel) {
   const overviewFrame = useOverviewFrame();
   const {
     actionError,
@@ -58,24 +54,8 @@ export function DashboardView(m: Model) {
     SECTION_TITLE,
     pendingApprovals,
     onOpenApprovals,
-    lastSession,
-    open,
-    setDecided,
-    moved,
-    windowKeys,
-    tileNos,
-    archive,
-    pin,
-    done,
     sessionKey,
-    hitKey,
     remoteHost,
-    deleteAsk,
-    setDeleteAsk,
-    removeConfirmed,
-    cardDialog,
-    openCardDialog,
-    closeCardDialog,
   } = m;
 
   return (
@@ -211,36 +191,7 @@ export function DashboardView(m: Model) {
                       )}
                     </h2>
                     {list.map((s) => (
-                      <SessionRow
-                        key={`${s.hostId ?? ""}:${s.id}`}
-                        session={s}
-                        hit={contentHits.get(hitKey(s.id))}
-                        hosts={hosts ?? []}
-                        onOpen={onOpen}
-                        isLast={isLastSession(lastSession, s.id, remoteHost(s.hostId))}
-                        approval={remoteHost(s.hostId) ? null : pendingFor(open, s.id)}
-                        onDecided={(id) => setDecided((prev) => new Set(prev).add(id))}
-                        moved={moved.current.has(`${s.hostId ?? ""}:${s.id}`)}
-                        inWindow={windowKeys.has(overviewFrame.targetKey({ kind: "session", sessionId: s.id, ...(remoteHost(s.hostId) ? { hostId: remoteHost(s.hostId)! } : {}) }))}
-                        tileNo={tileNos?.get(`${remoteHost(s.hostId) ?? ""}:${s.id}`)}
-                        onArchive={archive}
-                        onPin={pin}
-                        onDone={done}
-                        onDelete={(record) => void remove([record])}
-                        onDialog={openCardDialog}
-                        {...(showArchived ? {
-                          selection: {
-                            checked: selected.has(sessionKey(s)),
-                            disabled: deleting,
-                            toggle: (checked: boolean) => setSelected((prev) => {
-                              const next = new Set(prev);
-                              if (checked) next.add(sessionKey(s));
-                              else next.delete(sessionKey(s));
-                              return next;
-                            }),
-                          },
-                        } : {})}
-                      />
+                      <OverviewCard key={sessionKey(s)} model={m} session={s} />
                     ))}
                     {list.length < sections[key].length && (
                       <Button onClick={() => setAllRecent(true)} class="more-sessions">
@@ -259,36 +210,7 @@ export function DashboardView(m: Model) {
           )}
         </>
       )}
-      {cardDialog?.kind === "handover" &&
-        overviewFrame.shell.renderHandover({
-          session: cardDialog.session,
-          onClose: closeCardDialog,
-          onHandedOver: (created) => {
-            closeCardDialog();
-            onOpen(created);
-          },
-        })}
-      {cardDialog?.kind === "lead" &&
-        overviewFrame.shell.renderLeadHandover({
-          session: cardDialog.session,
-          onClose: closeCardDialog,
-          onMoved: (targetId) => {
-            closeCardDialog();
-            location.hash = overviewFrame.hashes.session(targetId, remoteHost(cardDialog.session.hostId));
-          },
-        })}
-      <ConfirmDialog
-        open={deleteAsk !== null}
-        onClose={() => setDeleteAsk(null)}
-        onConfirm={() => void removeConfirmed()}
-        title={t("common.delete")}
-        body={deleteAsk?.length === 1 && !deleteAsk[0]!.archived
-          ? tOverview("overview.delete_active", { name: deleteAsk[0]!.focus?.text || deleteAsk[0]!.title || (deleteAsk[0]!.originIntent ? stripChatStyleMarker(deleteAsk[0]!.originIntent) : null) || deleteAsk[0]!.id })
-          : t("common.delete_forever", { "label": deleteAsk === null ? "" : deleteAsk.length === 1 ? t("common.one_session") : t("common.n_sessions", { "n": deleteAsk.length }) })}
-        danger
-        confirmLabel={t("common.delete")}
-        busy={deleting}
-      />
+      <OverviewDialogs model={m} />
     </div>
   );
 }
