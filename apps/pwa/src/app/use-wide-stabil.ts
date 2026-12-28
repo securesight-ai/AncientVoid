@@ -23,6 +23,13 @@ import { useMedia } from "./use-media.ts";
 // Deshalb kippt diese Ansicht hier nur, wenn KEINE Bildschirmtastatur laeuft. Echtes
 // Rotieren oder Zuklappen (ohne Tastatur) wirkt sofort; die Tastatur allein baut das
 // Layout nicht um. Das 3-s-Fenster kommt aus tastatur-schutz.ts.
+/** Ab 700 px teilen sich PC und Tablet den Kachel-Arbeitsplatz (dabe85d5) — aber nur
+ * bei nutzbarer Höhe: im Handy-Querformat (≤ 520 px, BUG-0053) bleibt das Mobil-Layout
+ * mit seiner Verdichtung, sonst frisst der Kachelkopf den Verlauf auf.
+ * Die Navigation (Dock.tsx) fragt dieselbe Grenze ab: ihre Regeln links gelten nur im
+ * `.split-list`-Rahmen, den es erst ab 700 × 521 gibt (BUG-0409). */
+export const WIDE = "(min-width: 700px) and (min-height: 521px)";
+
 export function useWideStabil(query: string): boolean {
   const roh = useMedia(query);
   const [stabil, setStabil] = useState(roh);
