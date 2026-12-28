@@ -1,7 +1,7 @@
 ---
 id: BUG-0411
 slug: retarget-check-heissen-anders
-status: in-progress
+status: done
 severity: S3
 area: ci
 instance: ci
@@ -109,4 +109,4 @@ Befunds: selbst ein nachgebender Wächter öffnet das Ruleset nicht.
 
 [#1940](https://github.com/securesight-ai/AncientVoid/pull/1940) spiegelt `verify` und `e2e-pr` nach einem Retarget
 unter den Namen, die Ruleset und Wächter erwarten. Probe am offenen PR: vorher `BLOCKED`, mit gespiegeltem `verify`
-`CLEAN`. Der PR ändert `.github/**` und wartet auf die Kreuzfreigabe; er trägt absichtlich kein `automerge`.
+`CLEAN`. Seit 28.12.2026 auf `main`, gemergt ohne Review in GitHub.

@@ -1,9 +1,13 @@
 # Gestapelte PRs nach dem Retarget: Ein PR, dessen Basis (ein anderer Feature-Branch) gemerged
 # wurde, zeigt danach auf main — ohne synchronize-Event, also ohne CI-Lauf (PR #672, 02.12.2026).
 # Dieses Workflow lauscht auf `edited` und ruft ci.yml nur bei Basiswechsel als reusable
-# Workflow auf: dieselben Jobs, dieselben Check-Namen, dieselbe Concurrency-Gruppe (ein neuer
-# Lauf ersetzt den alten). Titel- und Body-Edits überspringen den einen Job hier — sein Check
-# heißt `retarget` und überschattet `verify` nicht (das wäre bei `edited` direkt in ci.yml
+# Workflow auf: dieselben Jobs und dieselbe Concurrency-Gruppe (ein neuer Lauf ersetzt den
+# alten), aber NICHT dieselben Check-Namen — der Aufrufer stellt sie als `retarget / verify`,
+# `retarget / e2e-pr` … vor das Ruleset `main-gate` und der Wächter kennen nur `verify` und
+# `e2e-pr` (BUG-0411, live gemessen an #1360 und #1934). Der Job `spiegel` legt deshalb
+# nach dem Aufruf Check-Runs mit diesen beiden Namen und dem Ergebnis der Quell-Jobs am
+# PR-Kopf an (scripts/retarget-spiegel.mjs). Titel- und Body-Edits überspringen beide Jobs —
+# `retarget / verify` überschattet `verify` nicht (das wäre bei `edited` direkt in ci.yml
 # passiert, live gemessen an #686). Actions per SHA, wie im Repo üblich.
 name: ci-retarget
 on:
@@ -16,3 +20,25 @@ jobs:
   retarget:
     if: github.event.changes.base != null
     uses: ./.github/workflows/ci.yml
+  # `always()`: auch ein abgebrochener oder vor dem Start gescheiterter Aufruf muss am Kopf
+  # stehen — als Rot, nie als fehlender Check.
+  spiegel:
+    if: always() && github.event.changes.base != null
+    needs: retarget
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      checks: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: Spiegel `verify` und `e2e-pr` am PR-Kopf
+        run: node scripts/retarget-spiegel.mjs

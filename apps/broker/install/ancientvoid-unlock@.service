@@ -1,0 +1,27 @@
+[Unit]
+Description=AncientVoid password check for the entry origin (ADR-0170)
+CollectMode=inactive-or-failed
+
+[Service]
+# Root, because only root may ask unix_chkpwd about another account. It reads one line and answers ja or nein.
+ExecStart=/usr/local/lib/ancientvoid-broker/install/unlock-check.sh
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+RuntimeMaxSec=10
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+UMask=0077
+LimitCORE=0

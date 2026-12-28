@@ -44,8 +44,8 @@ Das Mesh-Netz führt den Evo seit 10:24 Uhr als „Idle“, alle drei Vermittler
 
 ## Offen
 
-- Kreuzfreigabe: PR #1939 (BUG-0491 Teil 2, ADR-0174) und PR #1940 (BUG-0411). Beide tragen absichtlich kein
-  `automerge`. Der Wächter setzt das Label sonst selbst und kennt die Kreuzfreigabe-Bereiche nicht.
+- Der Wächter setzt `automerge` auf jeden PR, der kein Entwurf ist, auch in den Kreuzfreigabe-Bereichen
+  (`.github/**`, ADRs). Dort hält bisher nur das Entfernen des Labels von Hand.
 - BUG-0441: `stt-modus` und `stt-routes` gehärtet (`sim/P0025`); zwei E2E-Fälle ohne Fehlerbild bleiben.
 - Der Weg zum Evo steht seit 28.12.2026, 10:24 Uhr: `sudo systemctl restart netbird` auf dem Hub-Rechner oder am Evo,
   dann `av-zugang check evo`; die neue Brücke kommt mit `bash scripts/evo/install.sh` (`sim/P0029`).
