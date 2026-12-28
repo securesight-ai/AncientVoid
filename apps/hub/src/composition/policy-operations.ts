@@ -22,7 +22,7 @@ export function operationOf(method: string, url: string, body: unknown): PolicyO
   if (path.startsWith("/api/vault")) return "settings.manage";
   // EPIC-P110 (ADR-0154 §2): Die Datenorte stammen aus dem Vault-SSOT — Pfade, Zugriffswege und
   // Warum-Notizen sind Menschenfläche (Muster Vault); Lesen ist settings.manage (Agenten: deny).
-  if (path.startsWith("/api/netz/datenorte")) return "settings.manage";
+  if (path.startsWith("/api/netz/datenorte") || path.startsWith("/api/netz/traum")) return "settings.manage";
   // EPIC-P125 (ADR-0167): Die Einträge des Starters sind eine Menschenfläche — Lesen ist keine
   // allgemeine Lese-Operation (Muster Vault); starten nur der Mensch.
   if (path.startsWith("/api/apps/desktop")) return method === "POST" ? "apps.start" : "apps.read";

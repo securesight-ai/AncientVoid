@@ -41,7 +41,7 @@ const dienst = (id: string, art: NetzDienstStand["art"], status: NetzDienstStand
 const LEER: NetzHostSicht = { gesammeltUm: null, fehler: NOCH_KEIN_ABZUG, dienste: [], sockets: [], raid: [], stempel: [], meldungen: [] };
 const aktuell = (dienste: readonly NetzDienstStand[]): NetzHostSicht => ({ ...LEER, gesammeltUm: iso(T0), fehler: null, dienste });
 
-const port = (sichten: Record<string, NetzHostSicht>): NetzAbzugPort => ({ hosts: () => Object.keys(sichten), host: (id) => sichten[id] ?? LEER, leseBefunde: () => [], sollFehltSeit: () => null });
+const port = (sichten: Record<string, NetzHostSicht>): NetzAbzugPort => ({ hosts: () => Object.keys(sichten), host: (id) => sichten[id] ?? LEER, leseBefunde: () => [], nacht: () => null, sollFehltSeit: () => null });
 const bericht = (sichten: Record<string, NetzHostSicht>, sammelt = true, soll = SOLL) => createNetzDiensteReader({ abzug: port(sichten), soll, sammelt }).report();
 
 describe("Dienste-Liste (EPIC-P110 T110.3, ADR-0173)", () => {

@@ -9,6 +9,7 @@ import { createNetzDatenorteReader } from "./application/datenorte.ts";
 import { createNetzDiensteReader } from "./application/dienste.ts";
 import type { NetzAbzugPort, NetzMesswertPort, NetzPeerWerk, NetzSoll, NetzStempelPort } from "./application/ports.ts";
 import { createNetzReader } from "./application/state.ts";
+import { createNetzTraumReader } from "./application/traum.ts";
 import { registerNetzRoutes } from "./presentation/routes.ts";
 
 export interface NetzDeps {
@@ -37,8 +38,10 @@ export interface NetzFeature {
 export function createNetzFeature(deps: NetzDeps): NetzFeature {
   return {
     registerRoutes(app) {
+      const reader = createNetzReader({ messwert: deps.messwert, stempel: deps.stempel, soll: deps.soll, abzug: deps.abzug, sammelt: deps.sammelt, now: deps.now });
       registerNetzRoutes(app, {
-        reader: createNetzReader({ messwert: deps.messwert, stempel: deps.stempel, soll: deps.soll, abzug: deps.abzug, sammelt: deps.sammelt, now: deps.now }),
+        reader,
+        traum: createNetzTraumReader({ state: reader, abzug: deps.abzug, now: deps.now }),
         dienste: createNetzDiensteReader({ abzug: deps.abzug, soll: deps.soll, sammelt: deps.sammelt }),
         datenorte: createNetzDatenorteReader({ datei: deps.datei, abzug: deps.abzug, stempel: deps.stempel ?? { fehlendeQuellen: [], lastOk: () => null }, sammelt: deps.sammelt }),
         abzug: createNetzAbzugReader({ abzug: deps.abzug, soll: deps.soll, id: deps.hostId, label: deps.hostLabel }),

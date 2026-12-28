@@ -65,6 +65,17 @@ export interface Socket {
   readonly pid: number | null;
 }
 
+/** Was die nächtliche Reihe über den laufenden Abzug hinaus liest — nur, was der Prüflauf auswertet. */
+export interface Nachtlauf {
+  /** Zeitpunkt des Laufs in ms. */
+  readonly ts: number;
+  readonly tmp: readonly DateiZeile[];
+  readonly bak: readonly DateiZeile[];
+  readonly logs: readonly DateiZeile[];
+  readonly journalBytes: number | null;
+  readonly meldungen: readonly string[];
+}
+
 /** Ein Stempel eines Backups (ADR-0173): die Zeit der Datei ist der letzte Erfolg, ihre Größe der Stand eines Dumps. */
 export interface StempelZeile {
   readonly kennung: string;

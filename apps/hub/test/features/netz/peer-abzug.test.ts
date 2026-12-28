@@ -30,7 +30,7 @@ const ANTWORT: NetzHostAbzug = {
 
 const KEIN: NetzHostSicht = { gesammeltUm: null, fehler: NOCH_KEIN_ABZUG, dienste: [], sockets: [], raid: [], stempel: [], meldungen: [] };
 const LOKAL: NetzHostSicht = { ...KEIN, gesammeltUm: iso(T0), fehler: null };
-const lokal = (): NetzAbzugPort => ({ hosts: () => ["omarchy"], host: (id) => (id === "omarchy" ? LOKAL : KEIN), leseBefunde: () => [], sollFehltSeit: () => null });
+const lokal = (): NetzAbzugPort => ({ hosts: () => ["omarchy"], host: (id) => (id === "omarchy" ? LOKAL : KEIN), leseBefunde: () => [], nacht: () => null, sollFehltSeit: () => null });
 const peer = (hostId = "hivemind"): NetzPeer => ({ hostId, url: "http://peer.local/", token: "fleet-token" });
 const antwort = (body: unknown, status = 200) => vi.fn(async () => new Response(JSON.stringify(body), { status }));
 

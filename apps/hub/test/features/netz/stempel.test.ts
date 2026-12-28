@@ -11,7 +11,7 @@ const T0 = Date.UTC(2026, 11, 27, 3, 30);
 
 const sicht = (stempel: readonly StempelZeile[]): NetzHostSicht => ({ gesammeltUm: null, fehler: null, dienste: [], sockets: [], raid: [], stempel, meldungen: [] });
 const LEER: NetzHostSicht = { ...sicht([]), fehler: "noch kein Abzug" };
-const abzug = (stempel: readonly StempelZeile[]): NetzAbzugPort => ({ hosts: () => ["h"], host: (id) => (id === "h" ? sicht(stempel) : LEER), leseBefunde: () => [], sollFehltSeit: () => null });
+const abzug = (stempel: readonly StempelZeile[]): NetzAbzugPort => ({ hosts: () => ["h"], host: (id) => (id === "h" ? sicht(stempel) : LEER), leseBefunde: () => [], nacht: () => null, sollFehltSeit: () => null });
 const stempel = (kennung: string, zeitMs: number | null): StempelZeile => ({ kennung, zeitMs, bytes: 41, inhalt: "stand-42", fehler: zeitMs === null ? "Datei nicht vorhanden: /x" : null });
 const restic = (lastOk: Record<string, number>, fehlendeQuellen: string[] = []): NetzResticPort => ({
   start: async () => undefined,
