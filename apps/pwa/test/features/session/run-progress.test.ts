@@ -339,8 +339,8 @@ describe("runSummary — die eine Handy-Zeile der Lauf-Leiste (Nutzerwunsch 30.1
   it("ADR-0174: der Plan der Session steht auch ohne laufenden Zug da, mit dem laufenden Schritt", () => {
     const task = (id: string, status: "completed" | "in_progress" | "pending") => ({ id, title: `Schritt ${id}`, status, order: 0, createdAt: 0, updatedAt: 0 });
     const plan: SessionPlan = { sessionId: "s", tasks: [task("1", "completed"), task("2", "in_progress"), task("3", "in_progress"), task("4", "pending")], createdAt: 0, updatedAt: 0, seq: 1 };
-    expect(texts(runSummary({ ...base, progress: null, plan }))).toEqual(["1/4", "▶ Schritt 2"]);
-    expect(texts(runSummary({ ...base, progress: running(60_000), plan }))).toEqual(["1/4", "seit 1 min", "▶ Schritt 2"]);
+    expect(texts(runSummary({ ...base, progress: null, plan }))).toEqual(["☑ 1/4", "▶ Schritt 2"]);
+    expect(texts(runSummary({ ...base, progress: running(60_000), plan }))).toEqual(["☑ 1/4", "seit 1 min", "▶ Schritt 2"]);
     expect(texts(runSummary({ ...base, progress: running(60_000, { source: "todos", done: 1, total: 4, percent: 25 }), plan }))).toEqual(["1/4", "▶ Schritt 2"]);
     expect(runSummary({ ...base, progress: null, plan: { ...plan, tasks: [] } })).toEqual([]);
   });
