@@ -45,6 +45,7 @@ export function createRuntime(k: ClaudeCore) {
    * bridge's tool call before the hub's own timeout does. */
   function workerEnv(env: Record<string, string> | undefined): { env: Record<string, string> } | undefined {
     const settings = {
+      ...(cfg.planTools ? { CLAUDE_CODE_ENABLE_TODO_TOOLS: "1" } : {}),
       ...env,
       ...(cfg.autoCompactAtPercent === undefined ? {} : { CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: String(cfg.autoCompactAtPercent) }),
       ...(askHub ? { MCP_TOOL_TIMEOUT: String(60 * 60_000) } : {}),

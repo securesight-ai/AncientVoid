@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import type { WorkerProcess } from "@ancientvoid/contracts";
 import type { createPiRpc } from "./rpc.ts";
@@ -35,7 +36,11 @@ export const PiConfig = z.object({
    * so ist der Rückfall eine Zeile in hub.config.json, kein Rückbau. */
   mode: z.enum(["oneshot", "rpc"]).default("oneshot"),
   autoCompactAtPercent: z.union([z.number().int().min(1).max(99), z.literal(false)]).default(70),
+  /** ADR-0174: pi bringt kein Plan-Werkzeug mit; der Adapter gibt jedem Prozess `todowrite` mit (`extensions/todowrite.ts`). */
+  planTool: z.boolean().default(true),
 });
+
+export const PLAN_EXTENSION = fileURLToPath(new URL("../extensions/todowrite.ts", import.meta.url));
 
 /**
  * pi hat kein Fragewerkzeug, und sein Systemprompt sagt nichts darüber, wer mitliest: Kopflos

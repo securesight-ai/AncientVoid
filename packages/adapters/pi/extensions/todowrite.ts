@@ -1,6 +1,7 @@
 /**
  * EPIC-P119 T119.9: Batch-Plan für pi, dieselbe Form wie OpenCode `todowrite`.
- * pi lädt die Datei aus `~/.pi/agent/extensions/` (siehe install-todowrite.sh).
+ * Der Adapter gibt sie jedem pi-Prozess mit `-e` mit (ADR-0174); für pi außerhalb des Hubs legt
+ * install-todowrite.sh sie nach `~/.pi/agent/extensions/`.
  * Parameter sind JSON Schema — pi prüft sie unabhängig von TypeBox.
  */
 
@@ -30,10 +31,22 @@ function asTodos(value: unknown): TodoRow[] | null {
   return todos;
 }
 
-export default function (pi: { registerTool: (tool: Record<string, unknown>) => void }) {
+interface PiApi {
+  registerTool: (tool: Record<string, unknown>) => void;
+  getAllTools: () => { name: string }[];
+  on: (event: "session_start", handler: () => void) => void;
+}
+
+export default function (pi: PiApi) {
   let todos: TodoRow[] = [];
 
-  pi.registerTool({
+  // Zwei Extensions mit demselben Werkzeugnamen beenden pi beim Laden. Deshalb erst nach dem Laden
+  // anmelden, und nur, wenn niemand sonst `todowrite` mitbringt.
+  pi.on("session_start", () => {
+    if (!pi.getAllTools().some((tool) => tool.name === "todowrite")) pi.registerTool(todowrite);
+  });
+
+  const todowrite = {
     name: "todowrite",
     label: "TodoWrite",
     description: "Write the full todo list for this turn. Pass todos: [{ content, status }] with status pending, in_progress, completed, cancelled or abandoned. Replaces the previous list.",
@@ -71,5 +84,5 @@ export default function (pi: { registerTool: (tool: Record<string, unknown>) => 
         details: { todos: [...todos] },
       };
     },
-  });
+  };
 }

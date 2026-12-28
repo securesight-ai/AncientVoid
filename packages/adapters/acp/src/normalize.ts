@@ -1,4 +1,4 @@
-import { MAX_EVENT_PAYLOAD_BYTES, type EmittedEvent, type LivePump } from "@ancientvoid/contracts";
+import { isPlanTool, MAX_EVENT_PAYLOAD_BYTES, type EmittedEvent, type LivePump } from "@ancientvoid/contracts";
 
 /**
  * ACP `session/update` → NormalizedEvents (schema: @agentclientprotocol/sdk
@@ -117,6 +117,8 @@ function toolResultDetails(raw: unknown): Record<string, unknown> | undefined {
  * ganze Ergebnis aus — `edit` meldet Diff und Patch in `details`, der Text selbst ist kurz. */
 function withDetails(payload: Record<string, unknown>, details: Record<string, unknown> | undefined): Record<string, unknown> {
   if (!details) return payload;
+  // Ein Plan-Werkzeug behält sie immer: der Hub liest den Plan, bevor der EventStore auslagert (ADR-0174).
+  if (isPlanTool(payload.name)) return { ...payload, details };
   const mitDetails = { ...payload, details };
   return JSON.stringify(mitDetails).length <= MAX_EVENT_PAYLOAD_BYTES ? mitDetails : payload;
 }
