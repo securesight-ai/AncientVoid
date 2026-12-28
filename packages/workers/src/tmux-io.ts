@@ -153,12 +153,26 @@ export class FileTailer {
 
   private readonly path: string;
   private readonly startOffset: number;
+  private readonly startGeneration: number;
 
   /** `startOffset` > 0 resumes an adopted worker (T5.6) where the previous
    * hub stopped delivering lines. */
   constructor(path: string, startOffset = 0) {
     this.path = path;
     this.startOffset = startOffset;
+    this.startGeneration = secretGuard.generation;
+  }
+
+  /**
+   * Where the last pass over the log has to start (BUG-0491, ADR-0174). Every
+   * line up to `scrubbed` was masked with what the guard knew when it arrived;
+   * that is enough only if the guard has learned nothing since (otherwise a
+   * new secret can sit in any earlier line) and if no earlier process masked
+   * the bytes before `startOffset` with knowledge we do not have.
+   */
+  nacharbeitVon(): number {
+    if (this.startOffset > 0 || secretGuard.generation !== this.startGeneration) return 0;
+    return this.scrubbed;
   }
 
   onLine(cb: (line: string) => void): void {

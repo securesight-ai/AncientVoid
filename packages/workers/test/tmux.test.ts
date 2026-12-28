@@ -1,4 +1,5 @@
-import { describe, expect, it, beforeAll, afterAll } from "vitest";
+import { describe, expect, it, beforeAll, afterAll, vi } from "vitest";
+import type * as Versprechen from "node:fs/promises";
 import { mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -317,5 +318,47 @@ describe("scrubFile (BUG-0320)", () => {
       expect(content, name).not.toContain("bartmeise");
     }
     await rm(dir, { recursive: true, force: true });
+  });
+});
+
+// scrubFile liest in Stücken von 256 KiB; ein Leseauftrag von Position 0 in voller Länge bedeutet: die
+// Nacharbeit am Ende geht noch einmal über das ganze Log. Der Tailer maskiert, während Zeilen ankommen,
+// in kleinen Spannen — Position 0 nur so weit, wie gerade ausgeliefert ist.
+const vonNull = vi.hoisted((): number[] => []);
+vi.mock("node:fs/promises", async (original) => {
+  const fs = await original<typeof Versprechen>();
+  return {
+    ...fs,
+    open: async (...args: Parameters<typeof fs.open>) => {
+      const fh = await fs.open(...args);
+      if (/[0-9a-f]{8}\.log$/.test(String(args[0]))) {
+        const lesen = fh.read.bind(fh) as (puffer: Buffer, offset: number, laenge: number, position: number) => Promise<{ bytesRead: number }>;
+        Object.defineProperty(fh, "read", {
+          value: async (puffer: Buffer, offset: number, laenge: number, position: number) => {
+            if (position === 0) vonNull.push(laenge);
+            return lesen(puffer, offset, laenge, position);
+          },
+        });
+      }
+      return fh;
+    },
+  };
+});
+
+describe("Nacharbeit am Ende (BUG-0491)", () => {
+  itTmux("liest ein langes Log ohne neuen Wissensstand am Ende nicht noch einmal von Anfang an", async () => {
+    const eigen = await mkdtemp(join(tmpdir(), "ancientvoid-nacharbeit-"));
+    const runner = new TmuxRunner(join(eigen, "logs"));
+    // Zwei MB in 200 Zeilen, langsam genug, dass der Tailer jede einzeln bekommt: nichts Neues gelernt.
+    const proc = await runner.spawn({
+      name: "test-nacharbeit",
+      cwd: eigen,
+      cmd: ["sh", "-c", "i=0; while [ $i -lt 200 ]; do head -c 10000 /dev/zero | tr '\\0' x; echo; i=$((i+1)); sleep 0.02; done; sleep 0.4"],
+    });
+    vonNull.length = 0;
+    await proc.exited();
+    expect(Math.max(...vonNull)).toBeLessThan(256 * 1024);
+    await runner.reapOrphans([]).catch(() => undefined);
+    await rm(eigen, { recursive: true, force: true });
   });
 });

@@ -254,9 +254,11 @@ ${wrapperBody}
       unwatchPane(target);
       tailer.stop();
       pipe?.close();
-      // Once more over everything: a password may have become known only after earlier lines.
-      // The wrapper holds the command line, which can carry the prompt.
-      for (const file of [logPath, `${logPath}.sh`]) await scrubFile(file).catch(() => undefined);
+      // Once more, lest a password have become known only after earlier lines — from the byte where
+      // the tailer's masking could be incomplete (BUG-0491). The wrapper holds the command line,
+      // which can carry the prompt: always in full.
+      await scrubFile(logPath, tailer.nacharbeitVon()).catch(() => undefined);
+      await scrubFile(`${logPath}.sh`).catch(() => undefined);
       for (const cb of exitCbs) cb(code);
       // Clean up the remained pane — the log file keeps the evidence.
       // BUG-0157: nur, wenn die Session noch UNSERE Pane enthält — einer
