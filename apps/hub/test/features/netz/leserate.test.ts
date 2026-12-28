@@ -51,7 +51,9 @@ describe("vom Sammler in den Bericht (T110.21)", () => {
     const ich = configuredHostId();
     const abgerufen: string[] = [];
     const eigene = quelle(ich, [{ text: ABZUG }, { text: LESERATE }]);
-    const { netz, sammler, db } = await lager([{ ...eigene, art: "hub", abrufen: (auftrag) => (abgerufen.push(auftrag), eigene.abrufen(auftrag)) }]);
+    // Der Bericht zeigt Hosts aus dem Soll: der eigene muss darin stehen, auch wo er nicht „omarchy“ heißt.
+    const soll = { stand: "2026-12-28", hosts: [{ id: ich, label: ich }], backups: [], dienste: [] };
+    const { netz, sammler, db } = await lager([{ ...eigene, art: "hub", abrufen: (auftrag) => (abgerufen.push(auftrag), eigene.abrufen(auftrag)) }], soll);
     await sammler.tick(ich);
     await sammler.leserateTick(ich);
     await sammler.leserateTick(ich);
