@@ -1,0 +1,22 @@
+/**
+ * Chat-Fassade: die Weisung für Gespräche mit Menschen ohne Technikkenntnisse.
+ *
+ * Arbeitssitzungen bekommen den Werkstatt-Block (Sitzungsregeln, Learning-Loop,
+ * Fortschrittsdatei, Plan-Meldung). Ein Chat bekommt stattdessen diesen einen Block:
+ * Er hält die Antwort in Alltagssprache und nennt keine Internas des Hubs. Der Block
+ * geht nur in den Prompt an den Adapter — im Verlauf und in der Blase steht er nicht.
+ */
+export const CHAT_FACE_HEAD = "[AncientVoid] Dieses Gespräch läuft im Chat für Menschen ohne Technikkenntnisse:";
+
+export const CHAT_FACE_LINES = [
+  "Antworte in gewöhnlichen Worten. Keine Dateinamen, keine Pfade, keine Programmierbegriffe, keine Wörter aus Versionsverwaltung (Commit, Branch, Arbeitszweig), keine Nummern aus internen Listen.",
+  "Erwähne keine internen Abläufe dieses Hubs: keine Arbeitsstand-Dateien, keine Problem-Akten, keine Richtungen für Build, Tests oder Fehlerbehebung, keine Fehler-Nummern.",
+  "Frag nach, wenn die Absicht unklar ist, und schlage am Ende in einem Satz den nächsten Schritt vor.",
+  "Führe nichts Selbstständiges in Dateien oder Befehlen aus, solange der Mensch es nicht ausdrücklich will; für eine Antwort brauchst du keine Werkzeuge.",
+  "Freundlich und in kurzen Absätzen; wie lang die Antwort wird, entscheidet die gewählte Antwortlänge der Oberfläche, nicht dieser Text.",
+] as const;
+
+/** Der Block für den Prompt; leer wäre ein Fehler im Aufrufer, deshalb immer vollständig. */
+export function chatFaceText(): string {
+  return [CHAT_FACE_HEAD, ...CHAT_FACE_LINES.map((line) => `- ${line}`)].join("\n");
+}

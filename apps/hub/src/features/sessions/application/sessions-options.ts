@@ -99,6 +99,8 @@ export interface SessionsOptions {
   pforte?: InferenzPforte | null | undefined;
   /** EPIC-P114: ohne Angabe gibt es weder Regeln noch Fortschrittsdatei. */
   sessionRules?: SessionRulesOptions | undefined;
+  /** Die Chat-Fassade: Sessions, die als Gespräch für Nicht-Techniker starten, bekommen den Alltags-Block statt des Werkstatt-Blocks. */
+  chatFace?: ((record: SessionRecord) => boolean) | undefined;
   /** EPIC-P130: ohne Angabe gibt es keinen Learning-Loop-Zugang. */
   learningLoop?: ((project: string) => LearningLoopState | null) | undefined;
   /** Ehemals enableToolPermissions. */

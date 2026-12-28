@@ -1,5 +1,19 @@
 # Stand
 
+## Chats starten in Alltagssprache (28.12.2026, `sim/P0035`, ADR-0177)
+
+Chat-Sitzungen (Adapter und Projekt aus `chat` in `hub.config.json`) bekommen keinen
+Werkstatt-Block mehr: keine Sitzungsregeln, keine Learning-Loop, keine Fortschrittsdatei, keine
+Plan-Meldung. Stattdessen hängt der Hub die Alltags-Weisung aus `contracts/chat/face.ts` an — ohne
+Dateinamen, Git-Wörter, Akten und Fehler-Nummern, mit Nachfragen statt eigener Werkstatt-Arbeit.
+Beweis: `apps/hub/test/features/sessions/chat-face.test.ts` (3 Fälle am Adapter-Prompt) und zwei
+frische Sitzungen am laufenden Hub; Antworten enthielten kein Technik-Wort. Arbeitssitzungen sind
+unverändert (`session-rules.test.ts` 11/11 grün).
+Nachbesserung im Selbstreview: die Weisung schreibt keine Antwortlänge mehr vor — die Oberfläche
+wählt sie — und die Chat-Erkennung vergleicht aufgelöste Ordnerpfade. Bewiesen an einer frischen
+Sitzung mit ausführlicher Antwortlänge: 4444 Zeichen, 16 Absätze, kein Technik-Wort.
+Nicht hochgeladen: main ist lokal drei Schritte voraus und vier zurück.
+
 ## System-Seite, Provider-Status, EPIC-P95 (28.12.2026)
 
 Seitenleiste: ein Eintrag „System“ für Provider-Status, Netz, Statistik, Pentest, Release-Notes und PC (PR #1977).
