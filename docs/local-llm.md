@@ -364,6 +364,9 @@ ins Journal des Hub-Rechners (`journalctl --user -u ancientvoid-evo`).
 Was der Pool ablehnt, antwortet er mit 507 und einem Satz ab „Evo: “. Im
 Chat steht er als „Modell auf dem Evo nicht verfügbar“, und Pi wiederholt
 ihn nicht (andere 5xx-Antworten sendet es viermal).
+Steht der Weg zum Evo nicht, antwortet die Brücke 502 mit dem Satz „über den Vermittler nicht
+erreichbar“ und der Zeile, die ssh oder curl genannt hat — im Chat und im Formular steht
+derselbe Satz.
 
 `bash scripts/evo/start.sh` hebt beide Dienste, falls sie nicht laufen, und
 wärmt die Optimalkonfiguration: ohne Argumente Qwen4 und Muse (Messlauf
@@ -375,3 +378,5 @@ Skript mit dem Grund und endet mit 1.
 Betrieb prüfen mit `systemctl --user status ancientvoid-evo`,
 `av-zugang ssh evo 'systemctl --user status ancientvoid-models'`,
 `pi --list-models` und `opencode models`.
+Nennt der Weg-Satz `No route to host`, steht der Weg, nicht der Pool: `av-zugang check evo`
+und `netbird status -d` zeigen, ob das Mesh-Netz den Evo noch führt.

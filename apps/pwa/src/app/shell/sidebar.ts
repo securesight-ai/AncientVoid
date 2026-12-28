@@ -30,6 +30,8 @@ const DEFAULT_ORDER = SIDEBAR_ENTRIES.map((e) => e.id);
 const DEFAULT_HIDDEN = DEFAULT_ORDER.slice(DEFAULT_ORDER.indexOf("swarms"));
 /** Katalogfolge bis Fassung 1: wer sie nie geändert hat, bekommt die neue Vorgabe. */
 const V1_ORDER = ["dashboard", "search", "projects", "new", "swarms", "fabric", "media", "analyse", "vault", "automationen", "settings", "statistics", "terminal", "releasenotes", "pentest", "status", "pc", "mockups"];
+/** Einträge, die je Ausbaustufe der Fassung 1 noch fehlten, älteste zuerst. */
+const V1_MISSING = ["swarms fabric analyse pentest status pc mockups", "swarms fabric analyse status pc mockups", "fabric analyse status pc mockups", "analyse status pc mockups", "fabric analyse status pc", "analyse status pc", "status pc", ""];
 /** Fassung 1 zeichnete in festen Bereichen; `order` galt nur innerhalb. In dieser Folge stand die Leiste tatsächlich da. */
 const V1_AREAS = [["dashboard"], ["search", "projects", "new"], ["swarms", "fabric", "automationen"], ["vault", "media", "analyse", "mockups"], ["statistics", "terminal", "pentest", "releasenotes", "status", "pc"], ["settings"]];
 
@@ -49,6 +51,22 @@ export function subscribeSidebar(fn: () => void): () => void {
 const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((id, i) => id === b[i]);
 const sameSet = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((id) => b.includes(id));
 
+const v1Sidebar = (v1: readonly string[]) => V1_AREAS.flatMap((area, i) => [...(i === 1 ? ["sessions"] : []), ...v1.filter((id) => area.includes(id))]);
+
+/**
+ * BUG-0504: Fassung 1 speicherte schon beim Ein- und Ausklappen die ganze Folge mit, spätere Einträge hängte sie hinten an.
+ * Alle Folgen, die so ohne eigenes Zutun entstanden sind; je Stufe wurde gespeichert oder auch nicht.
+ */
+function untouchedV1(): string[][] {
+  let states: string[][] = [];
+  for (const missing of V1_MISSING) {
+    const catalog = V1_ORDER.filter((id) => !missing.split(" ").includes(id));
+    const saved = states.map((order) => [...new Set([...order.filter((id) => catalog.includes(id)), ...catalog])]);
+    states = [...new Map([...states, ...saved, catalog].map((order) => [order.join(), order])).values()];
+  }
+  return states.filter((order) => order.length === V1_ORDER.length);
+}
+
 /**
  * Gespeicherte Vorlieben: bekannte IDs zuerst, neue Einträge hinten. Fehlen Reihenfolge und Sichtbarkeit, gilt die Vorgabe.
  * Einen angepassten Stand der Fassung 1 übernimmt es so, wie die Leiste damals aussah (AC-P128-1).
@@ -63,8 +81,11 @@ export function parseSidebar(raw: string | null, narrow = false): SidebarPrefere
   let order = ids(data.order);
   if (data.v !== 2) {
     const v1 = [...new Set([...(order ?? []), ...V1_ORDER])];
-    if (same(v1, V1_ORDER) && !hidden?.length) order = hidden = null;
-    else order = V1_AREAS.flatMap((area, i) => [...(i === 1 ? ["sessions"] : []), ...v1.filter((id) => area.includes(id))]);
+    if (!hidden?.length && untouchedV1().some((known) => same(known, v1))) order = hidden = null;
+    else order = v1Sidebar(v1);
+  } else if (order && !hidden?.length && untouchedV1().some((known) => same(v1Sidebar(known), order!))) {
+    // Vor BUG-0504 als „angepasst“ übernommen und so in Fassung 2 gespeichert.
+    order = hidden = null;
   }
   if (!order) return { order: [...DEFAULT_ORDER], hidden: hidden ?? (narrow ? [] : [...DEFAULT_HIDDEN]), minimized };
   return { order: [...new Set([...order, ...DEFAULT_ORDER])], hidden: hidden ?? [], minimized };

@@ -51,6 +51,9 @@ test("the page shows the form for a new access and the open ones; only its own s
   expect(page.status).toBe(200);
   for (const field of ["name", "secret", "target", "paths", "header", "template", "check", "value"]) expect(page.text, field).toContain(`name="${field}"`);
   expect(page.text).toContain("Offenen Zugang hinterlegen");
+  // Erklärung vor dem Formular: woher der Wert kommt und wohin er geht.
+  expect(page.text).toContain("Der Wert geht nur an diese Seite");
+  expect(page.text).toContain("Den Wert bekommst du nur vom Dienst");
   expect(page.text).toContain("<option>DIENST_KEY</option>");
   const nonce = /script-src 'nonce-([A-Za-z0-9+/=]+)'/.exec(String(page.headers["content-security-policy"]))?.[1];
   expect(nonce, String(page.headers["content-security-policy"])).toBeTruthy();

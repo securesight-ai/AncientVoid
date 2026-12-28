@@ -29,6 +29,18 @@ export interface InferenceRouteDeps {
   readKey: InferenceKeyReader;
 }
 
+/**
+ * Lehnt die Evo-Brücke vor dem ersten Strom ab (507) oder steht der Weg zum Evo nicht (502), ist ihr
+ * Satz eine JSON-Antwort `{ error: { message } }` ab „Evo: “. Alles andere — keine Antwort, ein
+ * Fremd-Body, ein Satz ohne den Knoten — ist kein Satz der Brücke, und der Hub behält seinen eigenen.
+ */
+async function brueckeSagt(res: Response | null): Promise<string | null> {
+  if (!res?.headers.get("content-type")?.startsWith("application/json")) return null;
+  const body = (await res.json().catch(() => null)) as { error?: { message?: unknown } } | null;
+  const message = body?.error?.message;
+  return typeof message === "string" && message.startsWith("Evo: ") ? message.slice(0, 1000) : null;
+}
+
 /** Quellen und Momentaufnahme gibt es immer; Pfortenlage, Anbindung und Frage nur mit Einstellungen. */
 export function registerInferenceRoutes(app: FastifyInstance, deps: InferenceRouteDeps): void {
   registerInferenceTempoRoutes(app, deps.tracker);
@@ -43,7 +55,7 @@ export function registerInferenceRoutes(app: FastifyInstance, deps: InferenceRou
       body: JSON.stringify(input.data),
     }).catch(() => null);
     if (!res?.ok || !res.body || !res.headers.get("content-type")?.startsWith("application/x-ndjson"))
-      return reply.code(503).send({ error: "Evo-Brücke oder Modell nicht verfügbar" });
+      return reply.code(503).send({ error: (await brueckeSagt(res)) ?? "Evo-Brücke oder Modell nicht verfügbar" });
     return reply.header("Cache-Control", "no-store").type("application/x-ndjson").send(res.body);
   });
   if (deps.settings) registerInferenceModelRoutes(app, { settings: deps.settings, fetch: deps.fetch, readKey: deps.readKey, pforte: deps.pforte });

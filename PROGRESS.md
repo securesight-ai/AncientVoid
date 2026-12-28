@@ -29,8 +29,16 @@ BUG-0499: Der Wiederanlauf beendete bei Manifest-Freigabe und externer Hintergru
 Rechner-Neustart hing eine offene Freigabe für immer. Regel seitdem: Kein Zweig übergeht einen lebenden Worker, ohne
 Worker wird fortgesetzt. Wächter: `e2e/specs/recovery-sessions.spec.ts`. Der laufende Hub hat den Stand noch nicht.
 
+## Lokale Modelle im Formular (28.12.2026, `sim/P0029`)
+
+Die Meldung im Formular stimmt jetzt: Der Hub reicht den Satz der Brücke durch, die Brücke nennt die Zeile von ssh
+oder curl, nach dem Fehler steht keine alte Phase mehr (BUG-0505, BUG-0506, PR #1926). Der Ausfall selbst bleibt:
+Das Mesh-Netz führt den Evo seit 10:24 Uhr als „Idle“, alle drei Vermittler-Zugänge scheitern mit `No route to host`.
+
 ## Offen
 
+- Der Weg zum Evo steht seit 28.12.2026, 10:24 Uhr: `sudo systemctl restart netbird` auf dem Hub-Rechner oder am Evo,
+  dann `av-zugang check evo`; die neue Brücke kommt mit `bash scripts/evo/install.sh` (`sim/P0029`).
 - E2E läuft für main nur noch im Nightly. Ein Hänger in #1889 fiel erst im vollen E2E-Lauf auf, nicht in Unit-Tests.
   Ein roter Nightly braucht jemanden, der ihn liest.
 - Im Hub-Profil bleiben `tmux list-sessions` und die `git`-Messung des Arbeitsstands die größten Posten, bei 15 % Last.
@@ -48,3 +56,4 @@ Provider-Status (`sim/P0020`) und Automationen (`sim/P0021`).
 Als Nächstes P118 für den Zustand je lokalem Modell.
 Offen am Gerät: T000.82 bis T000.86, darunter K2 mit drei Bildschirmen und K6 beim Befehl.
 Entwürfe: `sim/P0015`, Kürzel: `sim/P0016`. Formatieren im Editor: `sim/P0022`. Übersicht einklappen: `sim/P0026`.
+Notizen im gewählten Aufbau: `sim/P0028`.
