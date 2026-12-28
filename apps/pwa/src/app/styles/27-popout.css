@@ -275,3 +275,14 @@ html:has(.popout-shell) body {
 .popout-queue .topbar {
   padding-right: 0;
 }
+
+/* Chat im eigenen Fenster: die Fläche füllt den Platz unter der Fensterleiste statt der ganzen Fensterhöhe. */
+.popout-chat {
+  display: flex;
+  flex-direction: column;
+}
+.popout-chat > .chat-shell {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
+}

@@ -30,12 +30,14 @@ const MORE = ["agents", "knowledge", "system", "apps", "account"] as const;
 /** Ziele, die am Handy direkt in der Leiste stehen — im Blatt nicht noch einmal. */
 const IN_DOCK: readonly Page[] = ["terminal"];
 
-export function GlobalDock({ active, onNavigate, activeApp = null, onOpenApp }: {
+export function GlobalDock({ active, onNavigate, activeApp = null, onOpenApp, onOpenChatWindow }: {
   active: Page | null;
   onNavigate: (page: Page) => void;
   /** EPIC-P115: die offene App-Seite; null, wenn keine. */
   activeApp?: string | null;
   onOpenApp: (appId: string) => void;
+  /** Chat-Fläche als eigenes Fenster (nur am PC, nur wenn der Hub einen Chat anbietet). */
+  onOpenChatWindow?: (() => void) | undefined;
 }) {
   const prefs = useSidebar();
   // BUG-0409: dieselbe Grenze wie der `.split-list`-Rahmen in main.tsx — allein nach der Breite gefragt,
@@ -68,7 +70,7 @@ export function GlobalDock({ active, onNavigate, activeApp = null, onOpenApp }: 
     e.preventDefault();
     next.focus();
   };
-  if (desktop) return <Sidebar active={active} onNavigate={onNavigate} activeApp={activeApp} onOpenApp={onOpenApp} />;
+  if (desktop) return <Sidebar active={active} onNavigate={onNavigate} activeApp={activeApp} onOpenApp={onOpenApp} onOpenChatWindow={onOpenChatWindow} />;
   return (
     <nav class="dock" aria-label={tApp("dock.nav")} ref={dockRef} onKeyDown={onDockKey}>
       <button class={`dock-item ${active === "dashboard" ? "active" : ""}`} type="button" data-shortcut="view.home" title={tApp("dock.start")} onClick={() => go("dashboard")}>
