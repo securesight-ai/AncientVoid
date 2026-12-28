@@ -54,6 +54,8 @@ export interface WireSessionsInput {
   mainSyncSettings: (projectPath: string) => MainSyncSettings;
   pforte: Pforte | null;
   sessionRules: NonNullable<SessionsOptions["sessionRules"]>;
+  /** EPIC-P130: globaler und projektindividueller Learning-Loop-Zugang. */
+  learningLoop?: SessionsOptions["learningLoop"];
   toolPermissions: ToolGate;
   aiTitles: PlannerModelConfig | null;
   notifier: (n: HubNotification) => unknown;
@@ -113,6 +115,7 @@ export function wireSessions(input: WireSessionsInput): WiredSessions {
     mainSyncSettings: input.mainSyncSettings,
     pforte: input.pforte,
     sessionRules: input.sessionRules,
+    ...(input.learningLoop ? { learningLoop: input.learningLoop } : {}),
     workspaceApprovals: input.approvals,
     toolPermissions: input.toolPermissions,
     aiTitles: input.aiTitles,

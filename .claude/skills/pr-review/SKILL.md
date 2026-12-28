@@ -1,6 +1,6 @@
 ---
 name: pr-review
-description: Structured Gate-Review mit 6 Dimensionen (Requirements blocking, Architektur, Edges, Qualität, Determinism, Future-Fragility Pflicht) und Gates npm test/lint/typecheck. Aktiv bei PR-Review, Merge-Freigabe, Handoff nach bugfix. Never self-merge.
+description: 6-Dimensionen-Gate-Review inklusive Future-Fragility.
 ---
 
 # Skill: pr-review

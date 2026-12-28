@@ -1,6 +1,6 @@
 ---
 name: entire-context
-description: Vor Aufgabenstart und bei „warum wurde X gebaut?" die gespeicherten Agent-Sessions (Entire) befragen — search/why/session-resume statt Blindflug. Aktiv bei Aufgabenübernahme, Kontext-Recherche, Fortsetzung auf bestehendem Branch, „frühere Arbeit zu X".
+description: Gespeicherte Agent-Sessions vor Aufgabenstart befragen.
 ---
 
 # Skill: entire-context

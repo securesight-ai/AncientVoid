@@ -1,6 +1,6 @@
 ---
 name: setup-wizard
-description: Hilft beim One-Command-Setup (./setup.sh bzw. npm run setup) — Installation, ersten Provider anbinden, Token, erster Hub-Start; diagnoset Setup-Fehler anhand der Wizard-Exit-Codes. Aktiv bei „Installation", „Setup", „läuft nicht", „Provider anbinden".
+description: Setup-Hilfe für ./setup.sh, Provider zuerst, Exit-Code-Diagnose.
 ---
 
 # Skill: setup-wizard

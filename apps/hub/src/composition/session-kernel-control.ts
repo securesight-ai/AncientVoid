@@ -7,6 +7,7 @@ import { SessionInterruption } from "../features/sessions/application/session-in
 import { SessionPlans } from "../features/sessions/application/session-plans.ts";
 import { SessionRecovery } from "../features/sessions/application/session-recovery.ts";
 import { SessionRules } from "../features/sessions/application/session-rules.ts";
+
 import type { SessionRuntime, SessionRuntimeHost } from "../features/sessions/application/session-runtime.ts";
 import type { SessionsOptions } from "../features/sessions/application/sessions-options.ts";
 import { ToolPermissions } from "../features/sessions/application/tool-permissions.ts";
@@ -34,7 +35,7 @@ export function wireSessionControl(k: SessionKernelPorts, calls: SessionKernelCa
     settle: (session, code) => setStatus(session, "idle").then(() => emitSystem(session, "session.turn_end", { code })),
     settleFailed: (session) => setStatus(session, "error"),
   });
-  const rules = new SessionRules({ options: opts.sessionRules, planReport: (id) => registry.get(id)?.capabilities.features.planReport === true, replay, emit: emitSystem, warn: (msg, fields) => logger.warn(msg, fields) });
+  const rules = new SessionRules({ options: opts.sessionRules, planReport: (id) => registry.get(id)?.capabilities.features.planReport === true, learningLoop: opts.learningLoop, replay, emit: emitSystem, warn: (msg, fields) => logger.warn(msg, fields) });
   const plans = new SessionPlans({ store, session: (id) => live.get(id), emit: calls.emitEvents });
   const recovery = new SessionRecovery({
     error: (err) => logger.error("automatic recovery failed", { err: String(err) }),

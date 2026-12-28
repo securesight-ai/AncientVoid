@@ -12,6 +12,7 @@ import {
   SESSION_RULES_DELIVERED,
   SESSION_RULES_VERSION,
   sessionRulesText,
+  type LearningLoopState,
   type NormalizedEvent,
   type SessionRulesReason,
   type SessionRulesState,
@@ -34,6 +35,8 @@ interface SessionRulesDeps {
   options: SessionRulesOptions | undefined;
   /** ADR-0174: Harness ohne Aufgaben-Werkzeug — er erfährt den Meldeweg auch bei ausgeschalteten Regeln. */
   planReport: (adapterId: string) => boolean;
+  /** EPIC-P130: jeder Projektordner bekommt seinen Loop-Zugang, auch wenn Sitzungsregeln aus sind. */
+  learningLoop?: ((project: string) => LearningLoopState | null) | undefined;
   replay: (sessionId: string) => Promise<NormalizedEvent[]>;
   emit: (session: LiveSession, kind: string, payload: Record<string, unknown>) => Promise<void>;
   warn: (msg: string, fields: Record<string, unknown>) => void;
@@ -114,16 +117,18 @@ export class SessionRules {
     { fresh = false, accepted = () => true }: { fresh?: boolean; accepted?: (result: T) => boolean } = {},
   ): Promise<T> {
     const { options } = this.deps;
-    if (!options || !text.trim() || text.trimStart().startsWith("/") || isLoopAdapter(session.record.adapter) || session.technical === true) return submit(text);
-    const progress = this.projects().projects[session.record.project];
+    if (!text.trim() || text.trimStart().startsWith("/") || isLoopAdapter(session.record.adapter) || session.technical === true) return submit(text);
+    const learning = this.deps.learningLoop?.(session.record.project) ?? null;
+    if (!options && !learning) return submit(text);
+    const progress = options ? this.projects().projects[session.record.project] : undefined;
     // Nie eingeschaltet: das Journal braucht dafür niemand zu lesen. Ein ausgeschalteter
     // Eintrag bleibt gespeichert, damit laufende Sessions davon erfahren.
-    const planReport = options.command !== undefined && this.deps.planReport(session.record.adapter);
-    if (!options.enabled && !progress && !planReport) return submit(text);
-    const want: SessionRulesState = { version: SESSION_RULES_VERSION, rules: options.enabled, progressFile: progress?.enabled ? progress.path : null, ...(planReport ? { planReport } : {}) };
+    const planReport = options?.command !== undefined && this.deps.planReport(session.record.adapter);
+    if (!options?.enabled && !progress && !planReport && !learning) return submit(text);
+    const want: SessionRulesState = { version: SESSION_RULES_VERSION, rules: options?.enabled ?? false, progressFile: progress?.enabled ? progress.path : null, ...(planReport ? { planReport } : {}), learning };
     if (fresh) session.rules = { last: null, reason: "new_context" };
     const before = (session.rules ??= foldSessionRules(await this.deps.replay(session.record.id)));
-    const report = options.command ? { command: options.command, sessionId: session.record.id } : undefined;
+    const report = options?.command ? { command: options.command, sessionId: session.record.id } : undefined;
     const rules = same(want, before.last) ? "" : sessionRulesText(want, before.last, report);
     const block = [rules, before.reason === "compaction" || before.reason === "new_context" ? openPlan(session) : ""].filter(Boolean).join("\n\n");
     if (!block) return submit(text);
@@ -147,5 +152,7 @@ function openPlan(session: LiveSession): string {
 }
 
 function same(a: SessionRulesState, b: SessionRulesState | null): boolean {
-  return b !== null && a.version === b.version && a.rules === b.rules && a.progressFile === b.progressFile && a.planReport === b.planReport;
+  return b !== null && a.version === b.version && a.rules === b.rules && a.progressFile === b.progressFile && a.planReport === b.planReport
+    && a.learning?.global === b.learning?.global && a.learning?.project === b.learning?.project
+    && a.learning?.globalExists === b.learning?.globalExists && a.learning?.projectExists === b.learning?.projectExists;
 }
