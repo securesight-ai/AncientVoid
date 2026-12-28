@@ -1,7 +1,7 @@
 ---
 id: P0025
 title: Tests rot auf diesem Rechner oder unter Last wegen Umgebung und fester Fristen
-status: solved
+status: open
 area: tests
 opened: 2026-12-28
 updated: 2026-12-28
@@ -44,6 +44,15 @@ superseded_by:
   - **Result:** 0 von 15
   - **Decision:** adopted
   - **Evidence:** `apps/pwa/test/features/access/proposal-dialog.test.tsx`
+- V4 2026-12-28
+  - **Context:** `stt-modus.spec.ts`, Langdruck auf den Mikro-Knopf (BUG-0441, E2E-Fehlversuch `:206`)
+  - **Change:** die Spec hält, bis das Menü sichtbar ist, statt fest 1900 ms
+  - **Why:** zwischen Haltezeit der Spec (1900 ms) und Schwelle der App (1500 ms) liegen nur 400 ms
+  - **Hypothesis:** stockt die Seite länger, kommt das Loslassen vor dem Menü
+  - **Expected (before the test):** mit künstlich um 600 ms verspäteter Schwelle (2100 ms) ist die alte Spec rot, die neue grün; unverändert 0 Fehlschläge in 10 Läufen
+  - **Result:** offen
+  - **Decision:** open
+  - **Evidence:** offen
 
 ## Nicht geändert
 
