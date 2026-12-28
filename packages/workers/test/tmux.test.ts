@@ -321,9 +321,8 @@ describe("scrubFile (BUG-0320)", () => {
   });
 });
 
-// scrubFile liest in Stücken von 256 KiB; ein Leseauftrag von Position 0 in voller Länge bedeutet: die
-// Nacharbeit am Ende geht noch einmal über das ganze Log. Der Tailer maskiert, während Zeilen ankommen,
-// in kleinen Spannen — Position 0 nur so weit, wie gerade ausgeliefert ist.
+// Sobald der Tailer die erste Zeile maskiert hat, liest er nie wieder ab Position 0. Ein späterer
+// Leseauftrag dort heißt: Die Nacharbeit am Ende geht noch einmal über das ganze Log.
 const vonNull = vi.hoisted((): number[] => []);
 vi.mock("node:fs/promises", async (original) => {
   const fs = await original<typeof Versprechen>();
@@ -346,18 +345,25 @@ vi.mock("node:fs/promises", async (original) => {
 });
 
 describe("Nacharbeit am Ende (BUG-0491)", () => {
-  itTmux("liest ein langes Log ohne neuen Wissensstand am Ende nicht noch einmal von Anfang an", async () => {
+  itTmux("liest ein Log ohne neuen Wissensstand am Ende nicht noch einmal von Anfang an", async () => {
     const eigen = await mkdtemp(join(tmpdir(), "ancientvoid-nacharbeit-"));
     const runner = new TmuxRunner(join(eigen, "logs"));
-    // Zwei MB in 200 Zeilen, langsam genug, dass der Tailer jede einzeln bekommt: nichts Neues gelernt.
+    const warte = (tor: string) => `while [ ! -e ${tor} ]; do sleep 0.02; done`;
     const proc = await runner.spawn({
       name: "test-nacharbeit",
       cwd: eigen,
-      cmd: ["sh", "-c", "i=0; while [ $i -lt 200 ]; do head -c 10000 /dev/zero | tr '\\0' x; echo; i=$((i+1)); sleep 0.02; done; sleep 0.4"],
+      cmd: ["sh", "-c", `echo eins; ${warte("tor1")}; echo zwei; ${warte("tor2")}`],
     });
+    let gesehen = "";
+    proc.onStdout((chunk) => void (gesehen += chunk));
+    await waitUntil(() => gesehen.includes("eins"));
+    await writeFile(join(eigen, "tor1"), "");
+    // "zwei" kommt aus einem späteren Durchgang: der erste hat damit fertig maskiert.
+    await waitUntil(() => gesehen.includes("zwei"));
     vonNull.length = 0;
+    await writeFile(join(eigen, "tor2"), "");
     await proc.exited();
-    expect(Math.max(...vonNull)).toBeLessThan(256 * 1024);
+    expect(vonNull).toEqual([]);
     await runner.reapOrphans([]).catch(() => undefined);
     await rm(eigen, { recursive: true, force: true });
   });
