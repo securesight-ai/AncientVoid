@@ -1,5 +1,5 @@
 ---
-id: P0032
+id: P0034
 title: Chat-Blase der Sitzung fehlt, obwohl derselbe Hub einen Chat anbietet
 status: open
 area: pwa
@@ -11,7 +11,7 @@ skills: []
 superseded_by:
 ---
 
-# P0032: Chat-Blase der Sitzung fehlt, obwohl derselbe Hub einen Chat anbietet
+# P0034: Chat-Blase der Sitzung fehlt, obwohl derselbe Hub einen Chat anbietet
 
 **Vermutete Ursache:** Der Umschalter wird nur in der Übersichts-Kopfzeile gebaut. Beim direkten Öffnen einer Sitzung rendert `SessionTail` eine eigene Kopfzeile ohne diesen Zugang.
 
