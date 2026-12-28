@@ -12,11 +12,12 @@ import type { HubDatabase } from "./db.ts";
 import { createNetzAbzugSammler, type NetzAbzugSammler } from "../features/netz/application/sammler.ts";
 import { createNetzAbzugSicht } from "../features/netz/application/sicht.ts";
 import { createNetzStempelPort } from "../features/netz/application/stempel.ts";
-import type { NetzResticPort, NetzSoll } from "../features/netz/application/ports.ts";
+import type { NetzPeers, NetzResticPort, NetzSoll } from "../features/netz/application/ports.ts";
 import { createNetzFeature, type NetzFeature } from "../features/netz/index.ts";
 import { hostmetricsMesswertPort, type HostMetricsQuelle } from "../features/netz/infrastructure/hostmetrics-messwert.ts";
 import { createResticPort } from "../features/netz/infrastructure/restic.ts";
 import { packagedDatenorte, packagedSoll } from "../features/netz/infrastructure/datenorte.ts";
+import { createNetzPeerAbzug } from "../features/netz/infrastructure/peer-abzug.ts";
 import { createSqliteNetzStore } from "../features/netz/infrastructure/sqlite-netz-store.ts";
 import { lokaleNetzQuelle, sshNetzQuelle } from "../features/netz/infrastructure/sonde.ts";
 
@@ -57,14 +58,24 @@ export function wireNetzSammler(config: HubConfig, io: { db: HubDatabase; keyFil
 
 /** Composition Root: Port → Implementierung. Ohne hostmetrics bleibt der Bericht ohne Messwerte. */
 export function wireNetz(input: {
+  config: HubConfig;
   hostMetrics: HostMetricsQuelle | null;
   db: HubDatabase;
   sammler: NetzSammler | undefined;
+  /** Die Peers des Fleet; null oder `mergePeers` aus lässt Hosts mit eigenem Hub „noch kein Abzug“. */
+  peers: NetzPeers | null;
   soll?: NetzSoll | undefined;
   datei?: NetzDatenorte | undefined;
 }): NetzFeature {
-  const abzug = createNetzAbzugSicht(createSqliteNetzStore(input.db), Date.now);
+  const { config } = input;
+  const lokal = createNetzAbzugSicht(createSqliteNetzStore(input.db), Date.now);
+  // Der Home-Hub liest den Abzug der Hosts mit eigenem Hub beim Lesen bei ihnen und bewertet ihn nach eigenem Soll.
+  const peerWerk = input.peers && config.netz.mergePeers ? createNetzPeerAbzug(lokal, input.peers, { intervalSec: config.netz.peersIntervalSec }) : null;
+  const abzug = peerWerk?.abzug ?? lokal;
   return createNetzFeature({
+    hostId: config.hostId ?? toHostId(hostname()),
+    hostLabel: config.hostLabel ?? hostname(),
+    peers: peerWerk,
     messwert: hostmetricsMesswertPort(input.hostMetrics),
     soll: input.soll ?? packagedSoll(),
     datei: input.datei ?? packagedDatenorte(),
