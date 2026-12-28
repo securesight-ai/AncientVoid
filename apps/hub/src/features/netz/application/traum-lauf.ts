@@ -16,7 +16,7 @@ const MAX_FREIGABEN = 10;
 const RUHE_NACH_NEIN_MS = 7 * 86_400_000;
 const PRUEF_TAKT_MS = 15 * 60_000;
 
-export type TraumZustand = "offen" | "laeuft" | "erledigt" | "gescheitert";
+type TraumZustand = "offen" | "laeuft" | "erledigt" | "gescheitert";
 
 export interface TraumAktion {
   readonly id: string;
