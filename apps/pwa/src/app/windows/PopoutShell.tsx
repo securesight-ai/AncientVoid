@@ -5,6 +5,7 @@ import { learnSelfHostId, remoteHost } from "../../shared/session/host.ts";
 import { hostApi, hubApi, type SessionRecord } from "../api.ts";
 import { parseAppHash, type ToolPageId, TOOL_PAGE_IDS } from "../route.ts";
 import { NyxWindow } from "../../features/nyx/presentation/Nyx.tsx";
+import { ChatWindow } from "../ChatWindow.tsx";
 import { SessionTail } from "../../features/session/presentation/SessionTail.tsx";
 import { graphFeature } from "../wire-graph.ts";
 import { FileViewer } from "../../features/files/presentation/FileViewer.tsx";
@@ -35,6 +36,7 @@ function targetFromHash(hash: string): PanelTarget | null {
   const view = new URLSearchParams(location.search).get("view");
   if (view === "queue") return { kind: "queue" };
   if (view === "nyx") return { kind: "nyx" };
+  if (view === "chat") return { kind: "chat" };
   const viewKind = SESSION_VIEW_KINDS.find((k) => k === view);
   if (viewKind && route.view === "tail") return { kind: viewKind, sessionId: route.sessionId, ...(route.hostId ? { hostId: route.hostId } : {}) };
   if (route.view === "list" && route.page === "vault") return route.vaultFile ? { kind: "vault", path: route.vaultFile } : { kind: "vault" };
@@ -52,7 +54,7 @@ function targetFromHash(hash: string): PanelTarget | null {
   }
   // EPIC-P115: eine eingebettete App als Fenster — das Ziel deckungsgleich mit der Hash-Route.
   if (route.view === "app") return { kind: "app", appId: route.appId };
-  // Chat-Fassade WP2: die Chat-Fläche hat kein abtrennbares Fenster — sie bleibt in der App.
+  // Ohne `view=chat` ist `#/chat` hier keine Fensteradresse; das eigene Chat-Fenster trägt den Query (s. o.).
   if (route.view === "chat") return null;
   return (TOOL_PAGE_IDS as readonly string[]).includes(route.page) ? { kind: "tool", page: route.page as ToolPageId } : null;
 }
@@ -112,7 +114,7 @@ export function PopoutShell() {
     <div class="popout-shell">
       <header class="popout-bar">
         <span class="popout-title">
-          ⧉ {isViewTarget(target) ? `${VIEW_LABEL[target.kind]} · ${sessionLabel}` : target.kind === "queue" ? "Warteschlange" : target.kind === "nyx" ? "Nyx" : target.kind === "tool" ? "Werkzeug" : target.kind === "filetree" ? "Dateibaum" : target.kind === "vault" ? `Notizen${target.path ? ` · ${target.path.split("/").pop()}` : ""}` : target.kind === "browser" ? `Browser · ${sessionLabel}` : target.kind === "device" ? "Android-Geräte" : target.kind === "graph" ? `Repo-Graph · ${sessionLabel}` : target.kind === "file" ? `Datei · ${target.path.split("/").pop()}` : target.kind === "app" ? appName : sessionLabel}
+          ⧉ {isViewTarget(target) ? `${VIEW_LABEL[target.kind]} · ${sessionLabel}` : target.kind === "queue" ? "Warteschlange" : target.kind === "nyx" ? "Nyx" : target.kind === "chat" ? tApp("app.chat") : target.kind === "tool" ? "Werkzeug" : target.kind === "filetree" ? "Dateibaum" : target.kind === "vault" ? `Notizen${target.path ? ` · ${target.path.split("/").pop()}` : ""}` : target.kind === "browser" ? `Browser · ${sessionLabel}` : target.kind === "device" ? "Android-Geräte" : target.kind === "graph" ? `Repo-Graph · ${sessionLabel}` : target.kind === "file" ? `Datei · ${target.path.split("/").pop()}` : target.kind === "app" ? appName : sessionLabel}
         </span>
         <Button onClick={giveBack}>
           {tApp("windows.back_to_app")}
@@ -133,6 +135,10 @@ export function PopoutShell() {
       ) : target.kind === "nyx" ? (
         <div class="popout-tool">
           <NyxWindow />
+        </div>
+      ) : target.kind === "chat" ? (
+        <div class="popout-tool popout-chat">
+          <ChatWindow />
         </div>
       ) : target.kind === "filetree" ? (
         // BUG-0128: Baum und alle offenen Dateien der Seitenleiste als genau ein Fenster —

@@ -29,6 +29,7 @@ import type { ChatApprovalRenderPort } from "../features/chat/application/frame.
 import { appHttp } from "../shared/session/http.ts";
 import { createChatAppearancePort } from "./chat-appearance.ts";
 import { wireChatVoice } from "./wire-chat-voice.ts";
+import { isPopoutWindow } from "./windows/windows.ts";
 
 
 let lastClassicHash = "#/";
@@ -39,6 +40,11 @@ export function rememberClassicHash(hash: string): void {
 }
 
 function openClassic(): void {
+  // Im eigenen Chat-Fenster ist die klassische Oberfläche das Hauptfenster: das Fenster geht zu.
+  if (isPopoutWindow()) {
+    window.close();
+    return;
+  }
   location.hash = lastClassicHash;
 }
 

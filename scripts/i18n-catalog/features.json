@@ -15369,6 +15369,12 @@
       "en": "Configure sidebar"
     },
     {
+      "key": "shell.chat_window",
+      "match": "Chat in eigenem Fenster öffnen",
+      "de": "Chat in eigenem Fenster öffnen",
+      "en": "Open chat in its own window"
+    },
+    {
       "key": "shell.sidebar_expand",
       "match": "Sidebar ausklappen",
       "de": "Sidebar ausklappen",

@@ -38,6 +38,7 @@ import { OVERVIEW_INTEREST, refreshHub, useHubPoll } from "./hub-poll.ts";
 import { connDotClass, connectionLabel } from "./shell/ConnectionBadge.tsx";
 import { getLastSession } from "./shell/last-session.ts";
 import { DetachButton } from "./windows/DetachButton.tsx";
+import { openChatWindow } from "./windows/chat-window.ts";
 import { PhoneWindowControls } from "./windows/PhoneWindows.tsx";
 import { NyxButton } from "../features/nyx/presentation/Nyx.tsx";
 import { MiniPlayer } from "../features/media/presentation/MiniPlayer.tsx";
@@ -220,7 +221,7 @@ export function App({
 
       {dock && (
         <div class="dock-stack">
-          <GlobalDock active={app ? null : page} activeApp={app} onNavigate={setPage} onOpenApp={(appId) => { location.hash = appHash(appId); }} />
+          <GlobalDock active={app ? null : page} activeApp={app} onNavigate={setPage} onOpenApp={(appId) => { location.hash = appHash(appId); }} onOpenChatWindow={chatEntry ? () => openChatWindow(chatEntry.onOpen) : undefined} />
         </div>
       )}
     </div>

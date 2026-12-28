@@ -33,6 +33,7 @@ export type PopoutTarget =
   | { kind: SessionViewKind; sessionId: string; hostId?: string }
   | { kind: "queue" }
   | { kind: "nyx" }
+  | { kind: "chat" }
   | { kind: "tool"; page: SessionToolPageId }
   | { kind: "graph"; sessionId: string; hostId?: string }
   | { kind: "file"; sessionId?: string; project?: string; path: string; hostId?: string }

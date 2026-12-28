@@ -591,6 +591,12 @@ html:has(.chat-shell) body {
 /* In der Sitzungskopfleiste darf die Blase beim Platzmangel nicht schrumpfen. */
 .session-chat-entry { flex: none; }
 
+/* Seitenleiste: dieselbe Blase öffnet den Chat als eigenes Fenster; sie hält die Größe der Leisten-Symbole. */
+.chat-window-open .chat-entry-icon {
+  width: 20px;
+  height: 20px;
+}
+
 .chat-entry-button:hover {
   background: color-mix(in srgb, var(--accent) 12%, transparent);
 }

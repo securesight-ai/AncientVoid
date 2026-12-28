@@ -26,7 +26,7 @@ type PresetWindowTarget =
   | { kind: "session" | (typeof VIEW_KINDS)[number] | "graph" | "browser"; sessionId: string; hostId?: string }
   | { kind: "file"; sessionId?: string; project?: string; path: string; hostId?: string }
   | { kind: "vault"; path?: string }
-  | { kind: "filetree" | "device" | "queue" | "nyx" };
+  | { kind: "filetree" | "device" | "queue" | "nyx" | "chat" };
 
 function parsePresetWindowTarget(raw: unknown): PresetWindowTarget | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
@@ -39,7 +39,7 @@ function parsePresetWindowTarget(raw: unknown): PresetWindowTarget | null {
     if (text(t.sessionId)) return { kind: "file", sessionId: t.sessionId, path: t.path, ...host };
   }
   if (t.kind === "vault") return text(t.path) ? { kind: "vault", path: t.path } : { kind: "vault" };
-  if (t.kind === "filetree" || t.kind === "device" || t.kind === "queue" || t.kind === "nyx") return { kind: t.kind };
+  if (t.kind === "filetree" || t.kind === "device" || t.kind === "queue" || t.kind === "nyx" || t.kind === "chat") return { kind: t.kind };
   return null;
 }
 
