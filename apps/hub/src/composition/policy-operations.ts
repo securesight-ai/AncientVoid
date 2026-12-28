@@ -91,7 +91,8 @@ export function operationOf(method: string, url: string, body: unknown): PolicyO
   // sofort senden. Ohne Mapping galt der Fail-closed-Fallback und die Flotte war
   // draußen (Nutzerfund 23.11.2026: „editieren und löschen geht nicht“).
   if (/^\/api\/sessions\/[^/]+\/queue(\/[^/]+(\/send)?)?$/.test(path)) return "sessions.queue";
-  if (/^\/api\/sessions\/[^/]+\/activity$/.test(path)) return "sessions.activity";
+  // ADR-0174: Plan und Checkpoint sind wie die Aktivität Meldungen der Session über ihre eigene Arbeit.
+  if (/^\/api\/sessions\/[^/]+\/(activity|plan|checkpoint)$/.test(path)) return "sessions.activity";
   if (/^\/api\/sessions\/[^/]+\/stop$/.test(path)) return "sessions.stop";
   if (/^\/api\/sessions\/[^/]+\/budget$/.test(path)) return "sessions.budget";
   if (/^\/api\/sessions\/[^/]+\/apply$/.test(path)) return "sessions.apply";

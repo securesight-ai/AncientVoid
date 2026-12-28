@@ -17,7 +17,7 @@ export function buildSessionKernel(host: SessionRuntimeHost, opts: SessionsOptio
   const k = sessionKernelPorts(opts);
   const calls = sessionKernelCalls(() => rt);
   const control = wireSessionControl(k, calls, host, () => rt, opts);
-  const lead = wireSessionLead(k, calls, host, opts);
+  const lead = wireSessionLead(k, calls, host, control, opts);
   const projection = wireSessionProjection(k, calls, host, control, opts);
   const secondOpinion = wireSessionSecondOpinion(k, calls, () => rt, opts);
   const rt: SessionRuntime = new SessionRuntime(host, {

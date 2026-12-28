@@ -63,6 +63,14 @@ async function main(): Promise<void> {
       await activityCommand(args);
       break;
     }
+    case "plan": {
+      await (await import("./plan.ts")).planCommand(args);
+      break;
+    }
+    case "checkpoint": {
+      await (await import("./plan.ts")).checkpointCommand(args);
+      break;
+    }
     case "health": {
       const h = await api<{
         ok: boolean;

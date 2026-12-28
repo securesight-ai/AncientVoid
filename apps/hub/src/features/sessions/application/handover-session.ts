@@ -56,6 +56,8 @@ export interface SessionHandoverDeps {
     reason: SessionRecord["parkReason"],
     actor?: string,
   ) => Promise<void>;
+  /** ADR-0174: Checkpoint der Quelle, bevor die Arbeit weitergeht. */
+  checkpoint: (sessionId: string) => Promise<Ack>;
   /** EPIC-P117 T117.13/T117.14: der fünf stufige Wechsel und die Rückholung (ADR-0155 §4); ohne Bindung wirft er laut. */
   leadMove: LeadMovePort;
   /** EPIC-P117 T117.13: wie viele Nachrichten der Session vorgemerkt sind — eine volle Warteschlange ist nicht ruhig. */
@@ -156,6 +158,7 @@ export class SessionHandover {
       proposed &&
       next.length > 0 &&
       next.filter((word) => previous.has(word)).length / next.length < 0.5;
+    await this.deps.checkpoint(sessionId);
     // ADR-0133: ein Dark-Lauf endet VOR der Übernahme — nie arbeiten beide im selben Checkout.
     const sourceLive = this.deps.live.get(sessionId);
     const ends =

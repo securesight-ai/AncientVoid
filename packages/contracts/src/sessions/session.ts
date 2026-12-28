@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { SessionMetricsState } from "./metrics.ts";
+import type { SessionCheckpoint } from "./checkpoint.ts";
+import type { SessionPlan } from "./plan.ts";
 import type { PromptAttachment } from "../attachments/attachment.ts";
 import { CONTROL_MODES, DEFAULT_HOST_ID, HARNESS_TARGETS, RESUME_SCHEMA_VERSION } from "./identity.ts";
 
@@ -250,6 +252,9 @@ export interface SessionSnapshot {
   inputRevision: number;
   /** ADR-0074: Projektion der offenen Aktivitäten (Wahrheit: JSONL-Events). */
   openActivities?: SessionActivity[];
+  /** ADR-0174: Projektion von Plan und jüngstem Checkpoint bis `lastSeq`; fehlt, wenn der Hub sie nicht geladen hatte. */
+  plan?: SessionPlan | null;
+  checkpoint?: SessionCheckpoint | null;
   originIntent?: SessionRecord["originIntent"];
   focus?: SessionRecord["focus"];
   handoverFrom?: SessionRecord["handoverFrom"];

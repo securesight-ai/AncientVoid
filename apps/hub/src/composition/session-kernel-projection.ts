@@ -63,6 +63,7 @@ export function wireSessionProjection(k: SessionKernelPorts, calls: SessionKerne
   const emitUC = new SessionEmit({
     store, repo, logger, metrics, usageByAdapter, artifacts, notificationsUC, artifactsUC, titlesUC,
     rules: control.rules,
+    plans: control.plans,
     budget: control.budget,
     redactEvent: k.redactEvent,
     accessNotices: k.access && collaborators.access.notices({

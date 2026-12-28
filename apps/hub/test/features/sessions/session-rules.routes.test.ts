@@ -3,7 +3,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
-import { SESSION_RULES, sessionRulesSettingsPath as URL_PATH } from "@ancientvoid/contracts";
+import { SESSION_RULES, SESSION_RULES_VERSION, sessionRulesSettingsPath as URL_PATH } from "@ancientvoid/contracts";
 import type { SessionsService as SessionManager } from "../../../src/features/sessions/application/sessions-service.ts";
 import { HubDatabase } from "../../../src/composition/db.ts";
 import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
@@ -58,7 +58,7 @@ describe("session-rules settings routes", () => {
   });
 
   it("GET nennt Schalter, Wortlaut und Projekte; PUT speichert (AC-P114-5)", async () => {
-    expect(await call("GET", URL_PATH, human)).toEqual({ status: 200, body: { enabled: true, version: 1, rules: [...SESSION_RULES], projects: {}, invalid: [] } });
+    expect(await call("GET", URL_PATH, human)).toEqual({ status: 200, body: { enabled: true, version: SESSION_RULES_VERSION, rules: [...SESSION_RULES], projects: {}, invalid: [] } });
     const projects = { "/p": { enabled: true, path: "docs/stand.md" } };
     expect((await call("PUT", URL_PATH, human, { projects })).body.projects).toEqual(projects);
     expect((await call("GET", URL_PATH, human)).body.projects).toEqual(projects);

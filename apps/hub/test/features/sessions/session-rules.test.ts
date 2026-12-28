@@ -2,7 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { basicFeatures, SESSION_RULES, SESSION_RULES_DELIVERED, type Adapter, type AdapterContext } from "@ancientvoid/contracts";
+import { basicFeatures, SESSION_RULES, SESSION_RULES_DELIVERED, SESSION_RULES_VERSION, type Adapter, type AdapterContext } from "@ancientvoid/contracts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import { HubDatabase } from "../../../src/composition/db.ts";
@@ -84,7 +84,7 @@ describe("Sitzungsregeln zustellen (EPIC-P114, ADR-0153)", () => {
     await say(hub, id, "Zweiter");
     expect(t.received[0]).toMatch(/^Erster\n\n\[AncientVoid\] Regeln/);
     expect(t.received[1]).toBe("Zweiter");
-    expect(await delivered(hub, id)).toEqual([expect.objectContaining({ version: 1, rules: true, progressFile: null, reason: "start" })]);
+    expect(await delivered(hub, id)).toEqual([expect.objectContaining({ version: SESSION_RULES_VERSION, rules: true, progressFile: null, reason: "start" })]);
     const prompts = (await hub.sessions.tail(id, 0)).filter((e) => e.type === "user");
     expect(prompts).toHaveLength(2);
     expect(JSON.stringify(prompts)).not.toContain("[AncientVoid]");

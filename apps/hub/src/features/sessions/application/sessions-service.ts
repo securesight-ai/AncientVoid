@@ -1,5 +1,5 @@
 import type {
-  Ack, ProgressFileProjects, SessionRulesView,
+  Ack, CheckpointReport, PlanReport, ProgressFileProjects, SessionRulesView,
   MainSyncApplyResult,
   MainSyncCheckResult,
   SessionRecord,
@@ -7,6 +7,7 @@ import type {
 } from "@ancientvoid/contracts";
 import type { QueuedPrompt } from "../domain/session-queue.ts";
 import type { MainSyncKandidat } from "./workspace-ports.ts";
+import type { SessionPlanView } from "./session-plans.ts";
 import type { SessionRuntime } from "./session-runtime.ts";
 
 export type SessionsService = SessionRuntime & SessionsFacade;
@@ -14,6 +15,10 @@ export type SessionsService = SessionRuntime & SessionsFacade;
 export interface SessionsFacade {
   sessionRulesView(): SessionRulesView | null;
   setProgressProjects(projects: ProgressFileProjects): void;
+  /** ADR-0174: Arbeitsplan und jüngster Checkpoint; auch für beendete Sessions. */
+  planView(sessionId: string): Promise<SessionPlanView>;
+  reportPlan(sessionId: string, report: PlanReport): Promise<Ack>;
+  reportCheckpoint(sessionId: string, report: CheckpointReport): Promise<Ack>;
   resume(sessionId: string, actor?: string, releaseWriter?: boolean): Promise<Ack>;
   repair(sessionId: string, actor?: string): Promise<Ack>;
   park(sessionId: string, actor?: string): Promise<Ack>;

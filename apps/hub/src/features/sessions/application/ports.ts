@@ -174,6 +174,7 @@ export interface EventLog {
   /** Alles nach `afterSeq` in einem Durchlauf, stapelweise — für Auswertungen über die ganze Historie. */
   scan(sessionId: string, afterSeq: number, batchSize?: number): AsyncIterable<NormalizedEvent[]>;
   saveSnapshot(sessionId: string, snapshot: unknown): Promise<void>;
+  loadSnapshot<T>(sessionId: string): Promise<T | null>;
   destroySession(sessionId: string): Promise<void>;
 }
 

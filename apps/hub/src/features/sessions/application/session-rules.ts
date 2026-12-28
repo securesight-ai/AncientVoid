@@ -17,6 +17,7 @@ import {
   type SessionRulesState,
   type SessionRulesView,
 } from "@ancientvoid/contracts";
+import { planText } from "../domain/session-plan.ts";
 import type { LiveSession } from "../domain/session-state.ts";
 
 const KEY_PROJECTS = "sessionRules.progressFiles";
@@ -29,6 +30,8 @@ export interface SessionRulesOptions {
 
 interface SessionRulesDeps {
   options: SessionRulesOptions | undefined;
+  /** Aufruf von hubctl auf diesem Rechner; ohne ihn nennt der Text keinen Befehl. */
+  command?: string | undefined;
   replay: (sessionId: string) => Promise<NormalizedEvent[]>;
   emit: (session: LiveSession, kind: string, payload: Record<string, unknown>) => Promise<void>;
   warn: (msg: string, fields: Record<string, unknown>) => void;
@@ -117,7 +120,9 @@ export class SessionRules {
     const want: SessionRulesState = { version: SESSION_RULES_VERSION, rules: options.enabled, progressFile: progress?.enabled ? progress.path : null };
     if (fresh) session.rules = { last: null, reason: "new_context" };
     const before = (session.rules ??= foldSessionRules(await this.deps.replay(session.record.id)));
-    const block = same(want, before.last) ? "" : sessionRulesText(want, before.last);
+    const report = this.deps.command ? { command: this.deps.command, sessionId: session.record.id } : undefined;
+    const rules = same(want, before.last) ? "" : sessionRulesText(want, before.last, report);
+    const block = [rules, before.reason === "compaction" || before.reason === "new_context" ? openPlan(session) : ""].filter(Boolean).join("\n\n");
     if (!block) return submit(text);
     const result = await submit(`${text}\n\n${block}`);
     // Ein anderes Objekt heißt: während der Übergabe wurde verdichtet — dann gilt nichts als zugestellt.
@@ -129,6 +134,13 @@ export class SessionRules {
     }
     return result;
   }
+}
+
+/** ADR-0174: der Hub kennt den Plan noch, der Agent nach Verdichtung oder Neubeginn vielleicht nicht mehr. */
+function openPlan(session: LiveSession): string {
+  const plan = session.plan?.plan;
+  if (!plan || !plan.tasks.some((t) => t.status === "pending" || t.status === "in_progress")) return "";
+  return ["[AncientVoid] Dein Plan aus dem bisherigen Verlauf. Prüfe ihn und führe ihn weiter.", ...planText(plan)].join("\n");
 }
 
 function same(a: SessionRulesState, b: SessionRulesState | null): boolean {

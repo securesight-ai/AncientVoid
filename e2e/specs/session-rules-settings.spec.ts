@@ -1,4 +1,4 @@
-import { SESSION_RULES } from "@ancientvoid/contracts";
+import { SESSION_RULES, SESSION_RULES_VERSION } from "@ancientvoid/contracts";
 import { test, expect, dockGo } from "../support/fixtures.ts";
 import type { TestHub } from "../support/hub.ts";
 import type { Locator, Page } from "@playwright/test";
@@ -11,7 +11,7 @@ type View = { enabled: boolean; version: number; rules: string[]; projects: Reco
 async function openSettings(app: Page) {
   await dockGo(app, "Einstellungen");
   const section = app.getByTestId("session-rules-settings");
-  await expect(section.getByTestId("session-rules-text").locator("li")).toHaveCount(5);
+  await expect(section.getByTestId("session-rules-text").locator("li")).toHaveCount(SESSION_RULES.length);
   return section;
 }
 
@@ -37,7 +37,7 @@ test.describe("Einstellungen: Sitzungsregeln (EPIC-P114 T114.5)", () => {
     await expect(section.getByTestId("session-rules-text")).toContainText("nenne den Beleg");
     // Der Harness-Hub liefert die Standardeinstellung: sessionRules.enabled ist aus.
     await expect(section.getByTestId("session-rules-state")).toHaveText("aus");
-    await expect(section).toContainText("Fassung 1");
+    await expect(section).toContainText(`Fassung ${SESSION_RULES_VERSION}`);
     await expect(section.locator(".settings-intro").first()).toContainText("sie erzwingen nichts");
     await expect(section).toContainText("Bei mehreren parallelen Worktrees");
   });

@@ -12,7 +12,7 @@ import type {
   SteerInput,
   WorkspaceManifest,
 } from "@ancientvoid/contracts";
-import { isCompactionCommand } from "@ancientvoid/contracts";
+import { createPlanState, foldPlan, isCompactionCommand } from "@ancientvoid/contracts";
 import {
   skillNameFromEvents,
   nativeIdFromEvents,
@@ -278,6 +278,7 @@ export class SessionOpen {
     if (noteOnceSession(session, events)) return { ok: false, detail: TECHNICAL_TARGET_DETAILS.einmalSession };
     // EPIC-P117 T117.14 (ADR-0155 §4 „Wächter“): wer nicht führt, setzt nichts fort — die Aufrufer prüfen vorher, hier gilt es unmittelbar vor dem Start.
     session.lead ??= foldLeadStand(createLeadStand(), events);
+    session.plan ??= foldPlan(createPlanState(session.record.id), events); // ADR-0174
     const locked = () => this.deps.lead.refusal(session, launch);
     const early = locked();
     if (early) return { ok: false, detail: early };

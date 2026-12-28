@@ -13,6 +13,7 @@ import { internalArgsRefusal } from "../domain/technical-target.ts";
 import type { SessionsRouteDeps } from "./route-deps.ts";
 import { registerSessionMutateRoutes } from "./session-mutate.routes.ts";
 import { registerSessionSteerRoutes } from "./session-steer.routes.ts";
+import { registerPlanRoutes } from "./plan.routes.ts";
 import { sideStatusOf, type SideAutomationsLookup } from "./side-status.ts";
 import type { PullRequestLookup, WorkStateLookup } from "../application/session-samples.ts";
 
@@ -53,6 +54,7 @@ export function registerSessionsRoutes(
       }),
     );
   });
+  registerPlanRoutes(app, api);
   app.post("/api/sessions/:id/activity", async (req, reply) => {
     const parsed = ActivityReport.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ error: "invalid activity" });
@@ -76,7 +78,7 @@ export function registerSessionsRoutes(
       workState: workStates?.get(id) ?? WORK_STATE_NOT_MEASURED,
       pullRequest: pullRequests?.get(id) ?? PULL_REQUEST_NOT_MEASURED,
     };
-    return { ...(await withAttachCmd(session)), originIntent, openActivities: api.openActivities(id), ...facts, stand: deriveSessionStand({ status: session.status, doneAt: session.doneAt, ...facts }) };
+    return { ...(await withAttachCmd(session)), originIntent, openActivities: api.openActivities(id), ...(await api.planView(id)), ...facts, stand: deriveSessionStand({ status: session.status, doneAt: session.doneAt, ...facts }) };
   });
 
   app.post("/api/sessions", async (req, reply) => {

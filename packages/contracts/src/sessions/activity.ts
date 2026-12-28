@@ -23,9 +23,10 @@ export type ActivityReport = z.infer<typeof ActivityReport>;
 export const REPORTER_TOKEN_PREFIX = "reporter:";
 export const ACTIVITY_TOKEN_ENV = "ANCIENTVOID_ACTIVITY_TOKEN";
 
-/** Der Melder meldet per POST auf genau dem Weg seiner eigenen Session — er liest nichts und tut nichts sonst. */
+/** Der Melder meldet per POST Arbeit, Plan und Checkpoint (ADR-0174) seiner eigenen Session — er liest nichts und tut nichts sonst. */
 export function reporterTokenAllows(label: string, method: string, path: string): boolean {
   if (!label.startsWith(REPORTER_TOKEN_PREFIX) || method !== "POST") return false;
   const bare = path.split("?")[0] ?? path;
-  return bare === `/api/sessions/${label.slice(REPORTER_TOKEN_PREFIX.length)}/activity`;
+  const own = `/api/sessions/${label.slice(REPORTER_TOKEN_PREFIX.length)}/`;
+  return bare === `${own}activity` || bare === `${own}plan` || bare === `${own}checkpoint`;
 }
