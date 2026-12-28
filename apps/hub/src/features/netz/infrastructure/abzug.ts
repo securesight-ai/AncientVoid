@@ -7,6 +7,7 @@ import type {
   Abzug,
   ContainerZustand,
   DateiZeile,
+  Fehlkonfig,
   InodeBelegung,
   LeseRate,
   RaidArray,
@@ -202,4 +203,31 @@ export function journalBytes(abzug: Abzug): number | null {
   const m = /^([\d.]+)([KMG]?)B?$/.exec(text ?? "");
   if (!m) return null;
   return Math.round(Number(m[1]) * { "": 1, K: 1024, M: 1024 ** 2, G: 1024 ** 3 }[m[2]!]!);
+}
+
+/** Einhängepunkte aus `/etc/fstab`, die beim Start stehen müssen: ohne Swap und ohne `noauto`. */
+export function fstabMounts(abzug: Abzug): string[] {
+  return zeilen(abzug, "dateisystem/fstab").flatMap((zeile) => {
+    const [, ziel = "", typ = "", optionen = ""] = zeile.trim().split(/\s+/);
+    if (!ziel.startsWith("/") || typ === "swap" || optionen.split(",").includes("noauto")) return [];
+    // fstab maskiert Leerzeichen als \040.
+    return [ziel.replaceAll("\\040", " ")];
+  });
+}
+
+/** Eingehängt laut `findmnt -rn -o TARGET,SOURCE,FSTYPE`, das Leerzeichen als \x20 schreibt. */
+export function mounts(abzug: Abzug): string[] {
+  return zeilen(abzug, "dateisystem/mounts").flatMap((zeile) => {
+    const ziel = zeile.split(" ")[0] ?? "";
+    return ziel.startsWith("/") ? [ziel.replaceAll("\\x20", " ")] : [];
+  });
+}
+
+/** `art|name|was fehlt` aus dem Abschnitt `fehlkonfig`. */
+export function fehlkonfig(abzug: Abzug): Fehlkonfig[] {
+  return zeilen(abzug, "fehlkonfig").flatMap((zeile) => {
+    const [art = "", name = "", fehlt = "", ...ueber] = zeile.split(FELD);
+    if ((art !== "unit" && art !== "timer" && art !== "cron") || !name || !fehlt || ueber.length > 0) return [];
+    return [{ art, name, fehlt }];
+  });
 }

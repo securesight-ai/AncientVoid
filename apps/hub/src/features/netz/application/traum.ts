@@ -1,7 +1,7 @@
 /**
  * EPIC-P110 T110.10: der Prüfbericht des Traumzyklus, bei jedem Abruf aus dem letzten Stand gerechnet.
  */
-import type { NetzTraumReport } from "@ancientvoid/contracts";
+import type { NetzDatenorte, NetzTraumReport } from "@ancientvoid/contracts";
 import { traumBefunde } from "../domain/traum.ts";
 import type { NetzAbzugPort } from "./ports.ts";
 import type { NetzReader } from "./state.ts";
@@ -13,14 +13,14 @@ export interface NetzTraumReader {
   report(): NetzTraumReport;
 }
 
-export function createNetzTraumReader(deps: { state: NetzReader; abzug: NetzAbzugPort; now(): Date }): NetzTraumReader {
+export function createNetzTraumReader(deps: { state: NetzReader; abzug: NetzAbzugPort; datei: NetzDatenorte; now(): Date }): NetzTraumReader {
   return {
     report() {
       const jetzt = deps.now();
       const hosts = deps.state.report().hosts.map((h) => {
         const sicht = deps.abzug.host(h.id);
         // Aus einem nicht aktuellen Abzug folgt nichts (Ruhe); die Nacht-Reihe gilt für sich.
-        return { host: h.id, alarme: h.alarms, dienste: sicht.fehler === null ? sicht.dienste : [], nacht: deps.abzug.nacht(h.id) };
+        return { host: h.id, alarme: h.alarms, dienste: sicht.fehler === null ? sicht.dienste : [], nacht: deps.abzug.nacht(h.id), ohneKopie: deps.datei.dataStores.filter((d) => d.host === h.id && d.backup === undefined && d.klasse !== "kalt") };
       });
       const befunde = hosts.flatMap((h) => traumBefunde(h, jetzt.getTime())).sort((a, b) => RANG[a.stufe] - RANG[b.stufe]);
       return {

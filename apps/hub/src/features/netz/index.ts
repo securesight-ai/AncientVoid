@@ -42,7 +42,7 @@ export interface NetzFeature {
 
 export function createNetzFeature(deps: NetzDeps): NetzFeature {
   const reader = createNetzReader({ messwert: deps.messwert, stempel: deps.stempel, soll: deps.soll, abzug: deps.abzug, sammelt: deps.sammelt, now: deps.now });
-  const traum = createNetzTraumReader({ state: reader, abzug: deps.abzug, now: deps.now });
+  const traum = createNetzTraumReader({ state: reader, abzug: deps.abzug, datei: deps.datei, now: deps.now });
   const traumLauf = deps.traum
     ? createTraumLauf({
         ...deps.traum,
