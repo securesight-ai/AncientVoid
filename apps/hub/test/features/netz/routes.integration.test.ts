@@ -1,31 +1,20 @@
 /**
- * EPIC-P110 T110.7 (ADR-0154): GET /api/netz/state über die echte Composition — vier synthetische Hosts
+ * EPIC-P110 T110.7 (ADR-0154): die drei Netz-Berichte über die echte Composition — vier synthetische Hosts
  * aus hostmetrics (Sammler gefälscht, Verlauf im Speicher), Soll aus der Datei im Paket, K5.
+ * Die Hosts mit eigenem Hub stehen in peers.integration.test.ts.
  */
 import { afterEach, describe, expect, it } from "vitest";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { ProcessRunner } from "@ancientvoid/workers";
 import { NetzDatenorteReport, NetzDiensteReport, NetzStateReport, type HostMetricPoint, type NetzDatenorte } from "@ancientvoid/contracts";
 import { ABZUG } from "../../support/netz-abzug.ts";
-import { createNetzAbzugSammler, type NetzAbzugSammler } from "../../../src/features/netz/application/sammler.ts";
-import type { NetzQuelle, NetzResticPort, NetzSoll } from "../../../src/features/netz/application/ports.ts";
+import type { NetzSoll } from "../../../src/features/netz/application/ports.ts";
 import { createResticPort } from "../../../src/features/netz/infrastructure/restic.ts";
-import { liesAbzug } from "../../../src/features/netz/infrastructure/abzug.ts";
-import { createSqliteNetzStore } from "../../../src/features/netz/infrastructure/sqlite-netz-store.ts";
-import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
-import { createHubApp } from "../../../src/composition/app.ts";
-import { HubDatabase } from "../../../src/composition/db.ts";
-import { wireNetz } from "../../../src/composition/netz.ts";
-import { packagedSoll, sollAusDatenorte } from "../../../src/features/netz/infrastructure/datenorte.ts";
-import type { NetzFeature } from "../../../src/features/netz/index.ts";
-import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
+import { sollAusDatenorte } from "../../../src/features/netz/infrastructure/datenorte.ts";
 import { createHostMetricsService, type HostMetricsService } from "../../../src/features/hostmetrics/application/service.ts";
 import { HostMetricsHistoryStore } from "../../../src/features/hostmetrics/infrastructure/history.ts";
-import { EventStore } from "../../../src/features/sessions/infrastructure/eventstore.ts";
-import { createSessionManager } from "../../support/session-manager.ts";
-import { hubAppDeps } from "../../support/hub-app-deps.ts";
+import { HubConfig } from "../../../src/composition/config.ts";
+import { HubDatabase } from "../../../src/composition/db.ts";
+import { wireNetz } from "../../../src/composition/netz.ts";
+import { netzRoutenWerkzeug, quelle } from "../../support/netz-routes.ts";
 
 const JETZT = Date.parse("2026-12-16T12:00:00.000Z");
 const STD = 3_600_000;
@@ -70,55 +59,8 @@ async function dienst(): Promise<HostMetricsService> {
   return service;
 }
 
-const cleanup: (() => unknown)[] = [];
-afterEach(async () => {
-  for (const fn of cleanup.splice(0).reverse()) await fn();
-});
-
-async function hub(opts: { netz?: NetzFeature }) {
-  const dir = await mkdtemp(join(tmpdir(), "netz-routes-"));
-  const db = new HubDatabase(":memory:");
-  const registry = new AdapterRegistry();
-  const tokens = new TokenService(db);
-  const sessions = createSessionManager({ db, events: new EventStore(dir), adapters: registry, workers: new ProcessRunner() });
-  const app = await createHubApp(hubAppDeps({ db, session: sessions, tokens, registry, auth: { tokens, enforceTailnetIdentity: false }, ...(opts.netz ? { netz: opts.netz } : {}) }));
-  cleanup.push(async () => {
-    await sessions.shutdown();
-    await app.close();
-    await rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
-  });
-  return {
-    get: (label = "mensch") => app.inject({ method: "GET", url: "/api/netz/state", headers: { authorization: `Bearer ${tokens.issue(label).token}` } }),
-    dienste: (label = "mensch") => app.inject({ method: "GET", url: "/api/netz/dienste", headers: { authorization: `Bearer ${tokens.issue(label).token}` } }),
-    anonyms: (url = "/api/netz/state", label?: string) => app.inject({ method: "GET", url, ...(label ? { headers: { authorization: `Bearer ${tokens.issue(label).token}` } } : {}) }),
-    datenorte: (label = "mensch", suffix = "") => app.inject({ method: "GET", url: `/api/netz/datenorte${suffix}`, headers: { authorization: `Bearer ${tokens.issue(label).token}` } }),
-  };
-}
-
-/** Ein Netz-Lager mit Sammler für die Routen: die Quellen sind gestellt; die Uhr ist die echte, wie im laufenden Hub. */
-async function lager(quellen: readonly NetzQuelle[], soll: NetzSoll = packagedSoll(), restic: NetzResticPort | null = null, datei?: NetzDatenorte) {
-  const db = new HubDatabase(":memory:");
-  cleanup.push(() => db.close());
-  const sammler: NetzAbzugSammler = createNetzAbzugSammler({ store: createSqliteNetzStore(db), quellen, soll, now: Date.now, logger: { warn: () => undefined } });
-  cleanup.push(() => sammler.stop());
-  return { db, sammler, netz: wireNetz({ hostMetrics: null, db, sammler: { abzug: sammler, restic }, soll, datei }) };
-}
-
-/** Eine Quelle über gestellte Antworten: je Abruf der nächste Text, oder wirft die Meldung. */
-const quelle = (id: string, antworten: ({ text: string } | { fehler: string })[]): NetzQuelle => {
-  let abruf = 0;
-  return {
-    id,
-    label: id,
-    art: "ssh",
-    intervalSec: 60,
-    async abrufen() {
-      const antwort = antworten[Math.min(abruf++, antworten.length - 1)]!;
-      if ("fehler" in antwort) throw new Error(antwort.fehler);
-      return liesAbzug(antwort.text);
-    },
-  };
-};
+const { cleanup, aufraeumen, hub, lager } = netzRoutenWerkzeug();
+afterEach(aufraeumen);
 
 describe("GET /api/netz/state (EPIC-P110)", () => {
   it("ohne Token 401; ohne Netz-Dienst 501 mit Grund statt 404", async () => {
@@ -132,7 +74,7 @@ describe("GET /api/netz/state (EPIC-P110)", () => {
   it("liefert den Bericht für vier synthetische Hosts — Ampel, „seit wann“ aus dem Verlauf, unter 4 KB — und Agenten dürfen lesen", async () => {
     const service = await dienst();
     cleanup.push(() => service.stop());
-    const h = await hub({ netz: wireNetz({ hostMetrics: service, db: new HubDatabase(":memory:"), sammler: undefined }) });
+    const h = await hub({ netz: wireNetz({ config: HubConfig.parse({}), hostMetrics: service, db: new HubDatabase(":memory:"), sammler: undefined, peers: null }) });
     const res = await h.get();
     expect(res.statusCode).toBe(200);
     expect(NetzStateReport.parse(res.json())).toEqual({
@@ -154,7 +96,7 @@ describe("GET /api/netz/state (EPIC-P110)", () => {
   it("ohne Messdienst stehen die Hosts des Solls mit „noch kein Messwert“, und der Bericht nennt die fehlenden Quellen", async () => {
     const db = new HubDatabase(":memory:");
     cleanup.push(() => db.close());
-    const h = await hub({ netz: wireNetz({ hostMetrics: null, db, sammler: undefined }) });
+    const h = await hub({ netz: wireNetz({ config: HubConfig.parse({}), hostMetrics: null, db, sammler: undefined, peers: null }) });
     const res = await h.get();
     expect(res.statusCode).toBe(200);
     expect(NetzStateReport.parse(res.json())).toMatchObject({

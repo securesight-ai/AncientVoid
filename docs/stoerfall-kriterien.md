@@ -309,10 +309,13 @@ war auf seinem Merge-Ref rot. Geprüft:
   ändert sich von außen oder der Host wechselt, eine Quelle fällt aus, ein fehlender Wert
   erscheint als Zahl — sind Fälle bestehender Kategorien (Neustart mit Zustand,
   Fremdeingabe, Teilausfall), keine neue.
-- **Befund, offen:** EPIC-P110 (freigegeben am 09.12.2026, in Arbeit) trägt neun
-  Premortem-Punkte ohne IDs und neun ACs ohne If–then-Form und Rückreferenz; vier
-  Verweise nennen „ADR-0150“, gemeint ist ADR-0154 (Netz-Zustand). Nachzutragen im
-  laufenden Epic, mit dem nächsten PR zu T110.7.
+- **Befund, nachgetragen am 28.12.2026:** EPIC-P110 (freigegeben am 09.12.2026, in
+  Arbeit) trug neun Premortem-Punkte ohne IDs und neun ACs ohne If–then-Form und
+  Rückreferenz; vier Verweise nannten „ADR-0150“, gemeint ist ADR-0154 (Netz-Zustand).
+  Jetzt PM110-1…9 und AC-P110-10…19 je mit Rückreferenz und Beweis; die freigegebenen
+  AC-P110-1…9 blieben unverändert. Die Störfälle sind Fälle bestehender Kategorien
+  (Rechtegrenze: Die Sonde nimmt kein Kommando, der Traumlauf löscht nur mit Freigabe;
+  Struktur/Umzug: falsche Schicht; Teilausfall: Ein Peer antwortet nicht), keine neue.
 - **Befund, offen:** EPIC-P129 (Decepticon als Separatdienst, Planungsentwurf,
   gesperrt bis zum Nutzer-Review) trägt acht Premortem-Punkte ohne IDs und neun ACs
   ohne If–then-Form und Rückreferenz. Nachzutragen beim Start von P129 (Startcheck des
@@ -320,7 +323,7 @@ war auf seinem Merge-Ref rot. Geprüft:
 - Offen wie am 24. und 27.12.: EPIC-P121 (Premortem ohne IDs) und PM127-3 (kein
   If–then).
 - Zählerstand als Zwischenstand (nicht der Vergleichslauf): 272 Stellen der Form
-  „Wenn …, dann …“ in `epics/*.md` (Summe über die Dateien, gezählt mit
-  `git grep -c 'Wenn .\{0,240\}dann'`), 134 Epic-Dateien, 34 offene Epics → ≈ 8,0
-  If–then je offenem Epic. Der Vergleich nach T98.5 (EPIC-P98) ist nicht Teil dieses
-  Reviews.
+  „Wenn …, dann …“ in `epics/*.md` vor dem Nachtrag zu P110, 282 danach (Summe über die
+  Dateien, gezählt mit `git grep -c 'Wenn .\{0,240\}dann'`), 134 Epic-Dateien, 34 offene
+  Epics → ≈ 8,0 bis 8,3 If–then je offenem Epic. Der Vergleich nach T98.5 (EPIC-P98) ist
+  nicht Teil dieses Reviews.

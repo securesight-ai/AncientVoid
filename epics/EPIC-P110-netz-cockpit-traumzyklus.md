@@ -143,7 +143,7 @@ Jede Zeile: „Warum“-Link (Vault-Pfad), „Seit wann“ (aus Verlauf/EventSto
 - [ ] **T110.4** Sammler „Backups“: Stempel-Dateien, Restic via Vermittler (P97-Regel), Dump-Daten. **K4** Teilumsetzung 28.12.2026: [PR #1922](https://github.com/securesight-ai/AncientVoid/pull/1922) — Stempel aus `~/.config/ancientvoid/netz-stempel` (Zeit, Größe, Inhalt nur bis 1 KB — ein Dump ist ein Archiv), Restic über `netz.restic[]` als festes Kommando ohne Shell (das Repo-Passwort bleibt außerhalb des Hub-Prozesses); `backup_stale` greift damit über echte Stempel. Offen: Roll-out — Stempel-Listen, Vermittler-Regel und Repos (T110.19).
 - [ ] **T110.5** Sammler „Datenbanken“ und Prometheus-Targets hivemind/evox2/NAS; Grafana-Ordner „Netz“. **K5**
 - [ ] **T110.6** `datenorte.yaml`-Format + Build aus Vault-SSOT; Soll für omarchy/hivemind/evox2/NAS im Repo. **K6** Teilumsetzung 28.12.2026: [PR #1923](https://github.com/securesight-ai/AncientVoid/pull/1923) — Vertrag `NetzDatenorte`, `datenorte.yaml` im Repo als Seed mit den vier Hosts (ohne Erwartungen), Build `scripts/netz-datenorte-build.ts` aus dem ```datenorte-Block der Vault-Beilage (`--check` meldet „Soll veraltet“), `GET /api/netz/datenorte?klasse=` (AC-P110-2, Menschenfläche). Der Build liegt unter `scripts/` statt `tools/netz/`, wo die Werkzeuge des Repos liegen. Offen: die Beilage im Vault-SSOT mit Dienste, Backups und Datenorten (T110.19).
-- [ ] **T110.7** Feature `netz`: `state`, Alarmerzeugung, `approvals`-Anbindung; Routen mit Tests. **K7** Teilumsetzung 16.12.2026: Vertrag `NetzStateReport`, vier Schichten, `GET /api/netz/state` mit Tests ([PR #1363](https://github.com/securesight-ai/AncientVoid/pull/1363)). Nachgezogen 28.12.2026: Alarme aus dem Abzug und `GET /api/netz/dienste` ([PR #1914](https://github.com/securesight-ai/AncientVoid/pull/1914)), Stempel-Sammler ([PR #1922](https://github.com/securesight-ai/AncientVoid/pull/1922)), Soll aus T110.6 und `GET /api/netz/datenorte` ([PR #1923](https://github.com/securesight-ai/AncientVoid/pull/1923)). Offen: Anbindung an `approvals` (T110.12) und Peers.
+- [ ] **T110.7** Feature `netz`: `state`, Alarmerzeugung, `approvals`-Anbindung; Routen mit Tests. **K7** Teilumsetzung 16.12.2026: Vertrag `NetzStateReport`, vier Schichten, `GET /api/netz/state` mit Tests ([PR #1363](https://github.com/securesight-ai/AncientVoid/pull/1363)). Nachgezogen 28.12.2026: Alarme aus dem Abzug und `GET /api/netz/dienste` ([PR #1914](https://github.com/securesight-ai/AncientVoid/pull/1914)), Stempel-Sammler ([PR #1922](https://github.com/securesight-ai/AncientVoid/pull/1922)), Soll aus T110.6 und `GET /api/netz/datenorte` ([PR #1923](https://github.com/securesight-ai/AncientVoid/pull/1923)), Hosts mit eigenem Hub: `GET /api/netz/abzug`, beim Lesen zusammengeführt ([PR #1929](https://github.com/securesight-ai/AncientVoid/pull/1929)). Offen: Anbindung an `approvals` (T110.12).
 - [ ] **T110.8** PWA-Seite „Netz“: Übersicht, Hardware, Dienste, Backups, Datenorte (erste fünf), Filter nach P66, Verlinkung Vault. **K8**
 - [ ] **T110.9** E2E `netz-cockpit.spec.ts`: vier synthetic Hosts, ein voller Disk, ein toter Backup-Stempel → Ampel rot, Filter, Link. **K9**
 
@@ -174,23 +174,36 @@ Jede Zeile: „Warum“-Link (Vault-Pfad), „Seit wann“ (aus Verlauf/EventSto
 - **AC-P110-5:** Ein Dream-Lauf schreibt `50_journal/traeume/<datum>.md` und legt für jeden nicht-allowlisteten Fund eine `approvals`-Freigabe mit Plan an; kein Fix außerhalb der Allowlist wurde ausgeführt (EventStore-Protokoll).
 - **AC-P110-6:** Historien-Test: mit den Daten vom 01.12. meldet der Lauf leere tgz-Snapshots (128 B), rsync-23 (Snapshot-Stempel 02.09.), Root 96 %, `/srv/securesight.ai` ohne zweite Kopie.
 - **AC-P110-7:** Kein Sammler braucht root; wo SMART nicht lesbar ist, steht „keine Berechtigung“ statt 0. Keine Eingabe aus der PWA erreicht eine Shell.
-- **AC-P110-8:** Alertmanager und Hub alarmieren dieselbe Regel nicht doppelt (eine Quelle, in ADR-0150 festgehalten).
+- **AC-P110-8:** Alertmanager und Hub alarmieren dieselbe Regel nicht doppelt (eine Quelle, in ADR-0154 festgehalten).
 - **AC-P110-9 (neu 27.12.2026):** Traumzyklus erkennt große Dateien (> 10 GB), die häufig gelesen werden (> 50 vollständige Lesevorgänge/Woche), und schlägt Refresh vor. Lesegeschwindigkeits-Degradation > 30% über 30 Tage ist ein Alarm. Ein Refresh (Neuschreiben) mit Freigabe stellt die Lesegeschwindigkeit wieder her (gemessen vor/nach).
+
+Störfall-Bedingungen je Premortem-Punkt (nachgetragen 28.12.2026 nach [Störfall-Kriterien](../docs/stoerfall-kriterien.md); die oberen ACs bleiben, wie freigegeben):
+
+- **AC-P110-10:** Wenn eine Kennzahl des Netzes ein zweites Mal als eigene Fläche oder eigene Alarmregel entstehen soll, dann muss es dabei bleiben, dass nur der Hub bewertet und Grafana Archiv ist. (← PM110-1). Beweis: Review gegen „In/Out“ (§2), [ADR-0154](../docs/adr/0154-netz-zustand-schwellen-soll-ist-ruhe.md) §1.
+- **AC-P110-11:** Wenn ein Schlüssel der Netz-Sonde ein Kommando gereicht bekommt (`SSH_ORIGINAL_COMMAND`), dann muss die Sonde es nicht ausführen: kein Argument, kein Lesen von der Tastatur, kein Schreiben (← PM110-2). Beweis: `apps/hub/test/features/netz/abzug.test.ts` („nimmt keine Eingaben an und schreibt nichts“).
+- **AC-P110-12:** Wenn ein Fund des Traumzyklus außerhalb der Allowlist einen Fix verlangt, dann muss der Lauf nur eine Freigabe mit Plan anlegen und nichts ausführen (← PM110-3). Beweis: Test des Traumlaufers (T110.12); AC-P110-5.
+- **AC-P110-13:** Wenn im Netz Regeln auf `crit` stehen, dann muss der Push nur diese nennen und der Tagesbericht eine Datei sein (ADR-0154 §3) (← PM110-4). Beweis: Test der Push-Regel (T110.12).
+- **AC-P110-14:** Wenn das Vault-SSOT vom Stand der Soll-Datei im Repo abweicht, dann muss `npm run netz:soll -- --check` mit 1 enden („Soll veraltet“) und nichts schreiben (← PM110-5). Beweis: `apps/hub/test/features/netz/datenorte.test.ts`.
+- **AC-P110-15:** Wenn Netz-Code in eine falsche Schicht wandert (`shared/`, Adapter mit Hub-Internas), dann muss der Wächter rot werden (`check:arch`, `check:architektur`) und nicht erst ein Review auffallen (← PM110-6). Beweis: beide Guards im `verify`-Job, `features/netz` unter den geprüften Pfaden.
+- **AC-P110-16:** Wenn ein Bericht die Obergrenzen übersteigt (Hosts, Dienste je Host), dann muss die Route abschneiden und `truncated` nennen (← PM110-7). Beweis: `apps/hub/test/features/netz/dienste.test.ts`.
+- **AC-P110-17:** Wenn ein Host mit eigenem Hub nicht antwortet oder eine alte Fassung spricht, dann muss der Bericht seinen letzten Abzug mit der Meldung zeigen, warum er nicht aktuell ist — nie ohne Meldung, nie als „noch kein Abzug“ (← PM110-7). Beweis: `apps/hub/test/features/netz/peer-abzug.test.ts`.
+- **AC-P110-18:** Wenn ein Host nur beobachtet werden darf (evox2), dann darf der Hub dort nichts verändern: Die Sonde schreibt nichts, und die Fix-Allowlist enthält keinen Fix für diesen Host (← PM110-8). Beweis: `apps/hub/test/features/netz/abzug.test.ts` (schreibt nichts); Review der Allowlist in T110.11.
+- **AC-P110-19:** Wenn ein Restic-Repo ein Passwort verlangt, dann muss es außerhalb des Hub-Prozesses bleiben: Das Kommando steht fest in `netz.restic[]` als Argumentliste ohne Shell, und die Config hat kein Feld für ein Passwort (← PM110-9). Beweis: `apps/hub/test/features/netz/restic.test.ts`; Config-Schema `netz.restic[]`.
 
 ## 6. Premortem
 
 | Failure-Modus | Mitigation |
 |---|---|
-| Drittes Cockpit entsteht doch (Team baut eigenen Scraper) | „In/Out“ hier festgeschrieben; ADR-0150; Grafana nur Archiv; Leitstand bleibt P103 |
-| Sammler wird SSH-Scraping mit freiwilligen Kommandos | ADR-0117: `command=`/`restrict`, feste Kommandos, T110.3 prüft bestehende Keys |
-| Traumzyklus löscht etwas Wichtiges | Allowlist nur `/tmp`-Muster ohne offene Handles; Snapshot vorher; Freigabe für alles andere; EventStore-Protokoll |
-| Report flutet Jan | Push nur `crit`; Tagesbericht als Datei; Budget in ADR-0150 |
-| Soll-Datei veraltet (Vault-SSOT ändert sich) | Build aus SSOT im Nightly, Abweichung „Soll veraltet“ als eigener Alarm; MR statt Handedit |
-| Kollision mit P101/P106 (Feature wird vor dem Umzug gebaut) | M1 startet erst nach P106-Landung für `hostmetrics`; `netz` entsteht direkt in der Zielschicht |
-| Zentrale Auswertung wird Flaschenhals | REST mit Obergrenze, Ruhe-Pause (ADR-0117 „Ruhe“), Peer-Zusammenführung wie P81 |
-| evox2 wird verändert | Sammler read-only, Hinweis „securesight führt aus“, kein Fix-Skript für evox2 in M2/M3 |
-| Backup-Passwort landet im Hub | Vermittler-Regel (P97), Hub bekommt nur URL des Vermittlers, nie das Passwort |
+| PM110-1 Drittes Cockpit entsteht doch (Team baut eigenen Scraper) | „In/Out“ hier festgeschrieben; ADR-0154; Grafana nur Archiv; Leitstand bleibt P103 |
+| PM110-2 Sammler wird SSH-Scraping mit freiwilligen Kommandos | ADR-0117: `command=`/`restrict`, feste Kommandos, T110.3 prüft bestehende Keys |
+| PM110-3 Traumzyklus löscht etwas Wichtiges | Allowlist nur `/tmp`-Muster ohne offene Handles; Snapshot vorher; Freigabe für alles andere; EventStore-Protokoll |
+| PM110-4 Report flutet Jan | Push nur `crit`; Tagesbericht als Datei; Budget in ADR-0154 |
+| PM110-5 Soll-Datei veraltet (Vault-SSOT ändert sich) | Build aus SSOT im Nightly, Abweichung „Soll veraltet“ als eigener Alarm; MR statt Handedit |
+| PM110-6 Kollision mit P101/P106 (Feature wird vor dem Umzug gebaut) | M1 startet erst nach P106-Landung für `hostmetrics`; `netz` entsteht direkt in der Zielschicht |
+| PM110-7 Zentrale Auswertung wird Flaschenhals | REST mit Obergrenze, Ruhe-Pause (ADR-0117 „Ruhe“), Peer-Zusammenführung wie P81 |
+| PM110-8 evox2 wird verändert | Sammler read-only, Hinweis „securesight führt aus“, kein Fix-Skript für evox2 in M2/M3 |
+| PM110-9 Backup-Passwort landet im Hub | Vermittler-Regel (P97), Hub bekommt nur URL des Vermittlers, nie das Passwort |
 
 ## 7. Definition of Done
 
-Alle AC belegt (Nightly-Run-Link), E2E grün, ADR-0150 abgenommen, `docs/netz-cockpit.md` im Guide-Inventar, Roll-out auf Home-Hub + ein Peer + NAS, drei Nächte Traumzyklus mit Protokoll ohne Fehlalarm, Vault-SSOT und Root-.md der Hosts verweisen auf `#/netz`.
+Alle AC belegt (Nightly-Run-Link), E2E grün, ADR-0154 abgenommen, `docs/netz-cockpit.md` im Guide-Inventar, Roll-out auf Home-Hub + ein Peer + NAS, drei Nächte Traumzyklus mit Protokoll ohne Fehlalarm, Vault-SSOT und Root-.md der Hosts verweisen auf `#/netz`.
