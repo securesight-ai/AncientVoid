@@ -320,7 +320,7 @@ Eingetreten ist PM128-14, Last mit vielen Fenstern: K2 hält mit einem Verlauf j
 1. Erst messen, dann bauen half bei Provider-Seite und Kürzeln: `sim/P0016`, `sim/P0020` und `sim/P0021` belegen das Fehlbild vor der Änderung.
 2. Betroffene Specs reichen nicht immer. Der volle Lauf vor #1897 fand zwei rote Tests, einer stammte aus #1894 (`media-hub.spec.ts`, neuer Knopf in knapper Breite). Pull Requests nach main fahren kein E2E.
 3. Die neue Provider-Karte zeigte zuerst nur ein Kontingentfenster und keine Adapterversion. Das fiel erst durch zwei ältere Tests auf (`harness.spec.ts`, `navigation.spec.ts`), beides ist wieder da.
-4. Die Vorgabe vom 27.12.2026, seltene Aktionen einzuklappen, stand nur im Text und hatte weder Aufgabe noch AC. Deshalb fiel erst bei der Nutzung auf, dass sie fehlte (`sim/P0024`).
+4. Die Vorgabe vom 27.12.2026, seltene Aktionen einzuklappen, stand nur im Text und hatte weder Aufgabe noch AC. Deshalb fiel erst bei der Nutzung auf, dass sie fehlte (`sim/P0026`).
 
 ### Action Items
 
