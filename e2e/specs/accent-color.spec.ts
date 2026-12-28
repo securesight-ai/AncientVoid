@@ -148,7 +148,7 @@ test.describe("Akzentfarbe (EPIC-P34 T34.5)", () => {
   });
 
   // Das Logo in der Kopfzeile ist eine Maskenfläche in --accent: es färbt sich mit, live und je Thema.
-  const logoPaint = (app: Page) => app.locator(".brand-logo").evaluate((el) => getComputedStyle(el).backgroundColor);
+  const logoPaint = (app: Page) => app.locator(".topbar .brand-cube").evaluate((el) => getComputedStyle(el, "::before").backgroundColor);
 
   test("das Logo in der Kopfzeile färbt sich live mit; Abbrechen stellt es zurück", async ({ app }) => {
     expect(await logoPaint(app), "Standard: Void-Violett").toBe("rgb(181, 140, 255)");

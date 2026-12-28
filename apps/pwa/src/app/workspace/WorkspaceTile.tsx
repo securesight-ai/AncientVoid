@@ -110,6 +110,7 @@ export function WorkspaceTile({
         <ContentCard card={tileRef} active={active} onClose={onClose} onSwitchToken={onSwitchToken} onPopout={onPopout ? () => onPopout() : undefined} />
       ) : !tileRef ? (
         <div class="ui-empty tile-empty">
+          <span class="brand-cube brand-cube--large" aria-hidden="true" />
           {tApp("app.tile")} {index + 1} {tApp("app.is_free")}
           {index > 0 && <div class="dim">{tApp("app.list_opens_tiles")}</div>}
         </div>

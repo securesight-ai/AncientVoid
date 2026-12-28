@@ -104,6 +104,8 @@ export function TerminalPage() {
       {error && <p class="ui-error" role="alert">{error}</p>}
       <div class="terminal-surface">
         <div class={selectMode ? "terminal-host terminal-selecting" : "terminal-host"} ref={hostRef} data-testid="terminal-xterm" />
+        {/* Nur vor der ersten Verbindung: über der Ausgabe steht nie etwas (EPIC-P128). */}
+        {state === "idle" && <span class="brand-cube brand-cube--large terminal-idle" aria-hidden="true" />}
         {!coarse && scrolledBack && (
           <Button
             class="terminal-jump"

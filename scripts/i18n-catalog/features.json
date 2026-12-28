@@ -12618,6 +12618,26 @@
       "en": "Density"
     },
     {
+      "key": "settings.bg_cube",
+      "de": "Würfel im Hintergrund",
+      "en": "Cube in the background"
+    },
+    {
+      "key": "settings.bg_cube_hint",
+      "de": "Der Runenwürfel liegt sehr schwach hinter der ganzen App",
+      "en": "The rune cube sits very faintly behind the whole app"
+    },
+    {
+      "key": "settings.bg_gradient",
+      "de": "Farbverlauf im Hintergrund",
+      "en": "Gradient in the background"
+    },
+    {
+      "key": "settings.bg_gradient_hint",
+      "de": "Ein leichter Schein in der Akzentfarbe an zwei Ecken",
+      "en": "A light glow in the accent colour in two corners"
+    },
+    {
       "key": "settings.depth3d",
       "de": "3D-Tiefe",
       "en": "3D depth"
