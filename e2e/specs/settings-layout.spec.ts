@@ -6,7 +6,7 @@ import type { Page } from "@playwright/test";
 const GROUPS = [
   "Darstellung", "Sidebar", "Schrift", "Darstellungs- und Layout-Presets", "Vorschau",
   "Benachrichtigungen", "Töne", "Tastatur und Sprache", "Spracheingabe", "Sprachausgabe", "Zugänge", "Geräte", "Flotte",
-  "Team-Kopplung", "Verbindungen", "Wissensquellen", "Main-Synchronisation", "Sitzungsregeln", "Dienste",
+  "Team-Kopplung", "Verbindungen", "Wissensquellen", "Main-Synchronisation", "Formatter", "Sitzungsregeln", "Dienste",
   "Modell-Inferenz (manuelle Anbindung)", "Prompt-Verbesserer", "Sicherheit & Verbindung", "Apps",
 ];
 

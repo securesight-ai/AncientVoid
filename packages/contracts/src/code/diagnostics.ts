@@ -63,7 +63,7 @@ export type ProjectTrust = z.infer<typeof ProjectTrust>;
 /** EPIC-P128 T128.21: Text aus dem Editor prüfen und formatieren. Der Hub schreibt dabei nichts. */
 export const FormatRequest = z.object({
   text: z.string().max(FILE_EDIT_MAX_BYTES),
-  /** Gespeicherter Stand; mit ihm sagt `baseClean`, ob die Datei schon vorher den Regeln folgte. */
+  /** Gespeicherter Stand; er entscheidet über `applyOnSave`. */
   base: z.string().max(FILE_EDIT_MAX_BYTES),
 });
 export type FormatRequest = z.infer<typeof FormatRequest>;
@@ -73,11 +73,13 @@ export const FormatResult = z.object({
     "ok",
     /** Der Text ist kein gültiges JSON oder Python; `error` nennt die Stelle. */
     "syntax",
-    /** Python ohne ruff oder black auf dem Hub und im Projekt. */
+    /** Kein passendes Programm, weder im Projekt noch auf dem Hub; `tool` nennt die gesuchten. */
     "no_tool",
-    /** Für diese Datei ist kein Formatter eingerichtet. */
+    /** Für diese Art Datei gibt es keinen Formatter. */
     "unsupported",
-    /** Der Formatter stammt aus dem Projekt, und das ist nicht freigegeben. Es lief nichts. */
+    /** In den Einstellungen abgeschaltet. */
+    "off",
+    /** Der Formatter würde Code des Projekts ausführen, und das ist nicht freigegeben. Es lief nichts. */
     "untrusted",
     "failed",
     "timeout",
@@ -86,9 +88,30 @@ export const FormatResult = z.object({
   tool: z.string().nullable(),
   /** Formatierter Text, nur bei `ok`. */
   text: z.string().nullable(),
-  baseClean: z.boolean(),
+  /** Beim Speichern übernehmen: Die Datei folgte schon vorher den Regeln, und die Einstellung ist an. */
+  applyOnSave: z.boolean(),
   error: z.object({ line: z.number().int().positive(), column: z.number().int().positive(), message: z.string() }).nullable(),
   /** Meldung des Werkzeugs, nur bei `failed`. */
   detail: z.string().nullable(),
 });
 export type FormatResult = z.infer<typeof FormatResult>;
+
+/** EPIC-P128 T128.22: Wahl je Sprache (Werkzeug oder `off`); was fehlt, läuft auf „Automatisch“. */
+export const FormatterSettings = z.object({
+  onSave: z.boolean(),
+  tools: z.record(z.string().max(40), z.string().max(40)),
+});
+export type FormatterSettings = z.infer<typeof FormatterSettings>;
+
+export interface FormatterView {
+  onSave: boolean;
+  languages: {
+    id: string;
+    label: string;
+    extensions: string[];
+    /** `auto`, `off` oder ein Werkzeug aus `tools`. */
+    choice: string;
+    /** `path`: Fundort auf dem Hub; `install`: wie es dorthin kommt, null beim eingebauten. */
+    tools: { id: string; path: string | null; install: string | null }[];
+  }[];
+}

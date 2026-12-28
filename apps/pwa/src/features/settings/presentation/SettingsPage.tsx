@@ -7,6 +7,7 @@ import { InferenceSettings } from "./InferenceSettings.tsx";
 import { PromptEnhancerSettings } from "./PromptEnhancerSettings.tsx";
 import { DevicesSettings } from "./DevicesSettings.tsx";
 import { FontSettings } from "./FontSettings.tsx";
+import { FormatterSettings } from "./FormatterSettings.tsx";
 import { GeminiSettings } from "./GeminiSettings.tsx";
 import { KeyboardSettings } from "./KeyboardSettings.tsx";
 import { MainSyncSettings } from "./MainSyncSettings.tsx";
@@ -71,6 +72,7 @@ export function SettingsPage({
           <ConnectionsSettings />
           {knowledge}
           <MainSyncSettings />
+          <FormatterSettings />
           <SessionRulesSettings />
           <GeminiSettings />
           <InferenceSettings />

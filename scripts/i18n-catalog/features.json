@@ -18190,8 +18190,8 @@
     },
     {
       "key": "files.format_untrusted",
-      "de": "{tool} startet erst, wenn du dem Projekt vertraust. Es kann eigenen Code auf dem Rechner des Hubs ausführen.",
-      "en": "{tool} only runs once you trust this project. It can run its own code on the hub's machine."
+      "de": "{tool} startet erst, wenn du dem Projekt vertraust. Damit kann Code des Projekts auf dem Rechner des Hubs laufen.",
+      "en": "{tool} only runs once you trust this project. That lets project code run on the hub's machine."
     },
     {
       "key": "files.format_trust",
@@ -18215,13 +18215,13 @@
     },
     {
       "key": "files.format_no_tool",
-      "de": "Weder ruff noch black gefunden, im Projekt und auf dem Hub. Geprüft ist nur die Syntax.",
-      "en": "Neither ruff nor black found in the project or on the hub. Only the syntax was checked."
+      "de": "Kein Formatter gefunden (gesucht: {tool}). Unter Einstellungen → Formatter steht, wie du ihn installierst.",
+      "en": "No formatter found (looked for: {tool}). Settings → Formatters shows how to install one."
     },
     {
       "key": "files.format_unsupported",
-      "de": "Für diese Datei ist kein Formatter eingerichtet.",
-      "en": "No formatter is set up for this file."
+      "de": "Für diese Art Datei gibt es keinen Formatter.",
+      "en": "There is no formatter for this kind of file."
     },
     {
       "key": "files.format_timeout",
@@ -18232,6 +18232,66 @@
       "key": "files.format_tool_failed",
       "de": "{tool} ist fehlgeschlagen. Der Text ist unverändert. {detail}",
       "en": "{tool} failed. The text is unchanged. {detail}"
+    },
+    {
+      "key": "files.format_off",
+      "de": "Für diese Sprache ist der Formatter in den Einstellungen aus.",
+      "en": "The formatter for this language is turned off in Settings."
+    },
+    {
+      "key": "settings.formatters",
+      "de": "Formatter",
+      "en": "Formatters"
+    },
+    {
+      "key": "settings.formatters_note",
+      "de": "„Automatisch“ nimmt den Formatter und die Regeln des Projekts, sonst den auf dem Hub. Gilt für den Dateieditor.",
+      "en": "Automatic uses the project's own formatter and rules, otherwise the one on the hub. Applies to the file editor."
+    },
+    {
+      "key": "settings.formatter_on_save",
+      "de": "Beim Speichern formatieren",
+      "en": "Format on save"
+    },
+    {
+      "key": "settings.formatter_on_save_note",
+      "de": "Nur Dateien, die den Regeln schon folgen. Andere formatiert der Knopf im Editor.",
+      "en": "Only files that already follow the rules. For others, use the button in the editor."
+    },
+    {
+      "key": "settings.formatter_auto",
+      "de": "Automatisch",
+      "en": "Automatic"
+    },
+    {
+      "key": "settings.formatter_off",
+      "de": "Aus",
+      "en": "Off"
+    },
+    {
+      "key": "settings.formatter_builtin",
+      "de": "Eingebaut",
+      "en": "Built-in"
+    },
+    {
+      "key": "settings.formatter_off_hint",
+      "de": "Wird nicht formatiert.",
+      "en": "Not formatted."
+    },
+    {
+      "key": "settings.formatter_ready",
+      "de": "Auf dem Hub: {tool}",
+      "en": "On the hub: {tool}"
+    },
+    {
+      "key": "settings.formatter_missing",
+      "de": "{tool} fehlt auf dem Hub. Installieren: {command}",
+      "en": "{tool} is missing on the hub. Install: {command}"
+    },
+    {
+      "key": "settings.formatter_refresh",
+      "de": "Neu prüfen",
+      "en": "Check again"
     }
   ]
 }

@@ -99,7 +99,7 @@ export function useFileEditor(api: FilesApi, drafts: FileDraftStore, target: str
         // Fällt die Prüfung aus, darf das Speichern daran nicht scheitern.
         const result = await api.formatText(target, path, text, base.text).catch(() => null);
         if (result?.state === "syntax") return setCheck(result);
-        if (result?.state === "ok" && result.text !== null && result.baseClean) next = result.text;
+        if (result?.state === "ok" && result.text !== null && result.applyOnSave) next = result.text;
       }
       await api.saveText(target, path, base.revision, next);
       discard();

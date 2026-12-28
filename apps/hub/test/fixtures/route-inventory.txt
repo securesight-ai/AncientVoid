@@ -168,6 +168,7 @@ GET /api/sessions/:id/workspace/services/:serviceId/proxy
 GET /api/sessions/:id/workspace/services/:serviceId/proxy/*
 GET /api/settings
 GET /api/settings/compaction
+GET /api/settings/formatters
 GET /api/settings/inference
 GET /api/settings/main-sync
 GET /api/settings/pentest
@@ -341,6 +342,7 @@ HEAD /api/sessions/:id/workspace/services/:serviceId/proxy
 HEAD /api/sessions/:id/workspace/services/:serviceId/proxy/*
 HEAD /api/settings
 HEAD /api/settings/compaction
+HEAD /api/settings/formatters
 HEAD /api/settings/inference
 HEAD /api/settings/main-sync
 HEAD /api/settings/pentest
@@ -530,6 +532,7 @@ PUT /api/sessions/:id/draft
 PUT /api/sessions/:id/workspace/services/:serviceId/proxy
 PUT /api/sessions/:id/workspace/services/:serviceId/proxy/*
 PUT /api/settings/compaction
+PUT /api/settings/formatters
 PUT /api/settings/gemini
 PUT /api/settings/inference
 PUT /api/settings/main-sync
