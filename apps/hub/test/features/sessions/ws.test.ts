@@ -36,7 +36,9 @@ function fakeSocket() {
       handlers.set(event, list);
     },
   };
-  return { socket: mutable as unknown as WebSocket, mutable, sent };
+  /** Wie jeder echte Client: erst `hello` öffnet den Strom (BUG-0501). */
+  const hello = () => (handlers.get("message") ?? []).forEach((cb) => cb(Buffer.from(JSON.stringify({ type: "hello", lastSeq: 0 }))));
+  return { socket: mutable as unknown as WebSocket, mutable, sent, hello };
 }
 
 describe("ws.ts createTailHandler — BUG-0007 network-aware drop-on-slow", () => {
@@ -61,7 +63,7 @@ describe("ws.ts createTailHandler — BUG-0007 network-aware drop-on-slow", () =
   it("flags dropped:true when the socket can't drain (bufferedAmount over threshold), even with few in-process events", async () => {
     const { sessions, record, cleanup } = await setup();
     try {
-      const { socket, mutable, sent } = fakeSocket();
+      const { socket, mutable, sent, hello } = fakeSocket();
       // Simulate an already-congested transport (e.g. a throttled real
       // network) from the very first byte, unlike the in-process count
       // cap which needs >100 queued events to ever trigger. A real socket
@@ -75,6 +77,7 @@ describe("ws.ts createTailHandler — BUG-0007 network-aware drop-on-slow", () =
       }, 100);
       const handler = createTailHandler(sessions);
       handler(socket, { params: { id: record.id } });
+      hello();
 
       await new Promise((r) => setTimeout(r, 400));
 
@@ -89,9 +92,10 @@ describe("ws.ts createTailHandler — BUG-0007 network-aware drop-on-slow", () =
   it("does not flag dropped:true when the socket drains normally (bufferedAmount stays 0)", async () => {
     const { sessions, record, cleanup } = await setup();
     try {
-      const { socket, sent } = fakeSocket();
+      const { socket, sent, hello } = fakeSocket();
       const handler = createTailHandler(sessions);
       handler(socket, { params: { id: record.id } });
+      hello();
 
       await new Promise((r) => setTimeout(r, 300));
 

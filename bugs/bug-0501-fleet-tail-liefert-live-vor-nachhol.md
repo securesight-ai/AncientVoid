@@ -1,7 +1,7 @@
 ---
 id: BUG-0501
 slug: fleet-tail-liefert-live-vor-nachhol
-status: open
+status: done
 severity: S3
 area: hub
 instance: dev
@@ -91,4 +91,11 @@ zeigt der Ausfall nicht.
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix`
+
+## Ursache und Fix (28.12.2026)
+
+Es war der Strom, nicht der Test: `presentation/ws.ts` abonnierte beim Verbinden und sendete Live-Ereignisse
+sofort, also auch vor dem `hello`. Ein Client, der mit `lastSeq: N` wiederkommt, verwirft danach alles bis zur
+Folgenummer des Live-Ereignisses und verliert die Lücke. Live-Ereignisse warten jetzt bis zur Historie.
+Wächter: `apps/hub/test/features/sessions/ws-before-hello.test.ts` (ohne Fix rot: `[4,1,2,3,4]`, `[4,3,4]`).
