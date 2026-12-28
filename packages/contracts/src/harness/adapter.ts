@@ -48,8 +48,7 @@ export interface HarnessFeatures {
   files: boolean;
   /** Continue as a branch with the context so far. */
   contextFork: boolean;
-  /** ADR-0155 §3 (EPIC-P117): der Adapter liest eine Zweitmeinung isoliert —
-   * ohne ausführbare Werkzeuge, ohne Arbeitsbaum. Fehlend heißt aus. */
+  /** ADR-0155 §3: Zweitmeinung isoliert, ohne Werkzeuge oder Arbeitsbaum. */
   isolatedReview?: boolean;
   planReport?: boolean; // ADR-0174: kein Aufgaben-Werkzeug — der Hub nennt dem Agenten, wie er seinen Plan meldet
 }
