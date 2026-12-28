@@ -115,6 +115,9 @@ export const AcpConfig = z.object({
   model: z.string().min(1).optional(),
   /** How long initialize/session setup may take (npx may download first). */
   startupTimeoutMs: z.number().int().positive().default(120_000),
+  /** ACP kennt kein Lenken im laufenden Zug. Bietet ein Agent dafür eine Erweiterungsmethode an (`_…`, Parameter wie
+   * `session/prompt`), nennt die Config sie hier; erst dann sagt der Adapter `midTurnInput` zu (ADR-0085/0114). */
+  steerMethod: z.string().regex(/^_[\w./-]+$/).optional(),
   /** BUG-0032: silence window within a busy turn before the hub cancels. */
   stuckTurnMs: z.number().int().min(0).default(1_800_000),
   /** ADR-0042/P25: maki dispatcht Commands im getriebenen Modus nur mit der
@@ -143,6 +146,8 @@ export const MODEL_WAIT_MS = 5_000;
 /** BUG-0033: buffered chunks go to the tail live while the turn runs —
  * the phone sees the agent working instead of silence until turn end. */
 export const LIVE_FLUSH_MS = 1_500;
+/** So lange darf der Agent brauchen, um eine Nachricht für den laufenden Zug anzunehmen. */
+export const STEER_TIMEOUT_MS = 10_000;
 
 /** What `session/new` says about models: the config option (ACP) or the
  * older `models` block (unstable API, still used by some agents). */

@@ -43,6 +43,8 @@ export interface HubOptions {
   dummyEventsPerSecond?: number;
   /** ADR-0083: echtes Streaming im Fixture-Hub (Frames + spaeter Block). */
   dummyLiveFrames?: boolean;
+  /** Der ACP-Stand-in nimmt Nachrichten im laufenden Zug an (`steerMethod`). */
+  acpSteer?: boolean;
   dummyBlockLeadMs?: number;
   /** ADR-0083: Frames auch fuer thinking — fuer Tests an der Live-Darstellung des Denkens. */
   dummyLiveThinkingFrames?: boolean;
@@ -376,6 +378,7 @@ export class TestHub {
             contextWindowTokens: 200,
             model: "lokal/klein",
             modelsCommand: [process.execPath, "-e", "process.stdout.write('cloud/gross\\nlokal/klein\\n')"],
+            ...(this.options.acpSteer ? { steerMethod: "_test/steer" } : {}),
           },
         },
       ],
