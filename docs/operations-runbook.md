@@ -210,6 +210,13 @@ Messwerten der Sammler, der Hub misst dafür nicht selbst. Ist `fehlendeQuellen`
 nicht leer, ist der Bericht unvollständig, nicht beruhigend: Ein Backup ohne
 Stempel zeigt `lastOk: null`, nicht „läuft“.
 
+**Dienste je Host (ADR-0173):** `GET /api/netz/dienste` liefert aus dem letzten
+Abzug der Sonde (`scripts/netz-probe.sh`) je Host die Units und Container mit
+„seit wann“, RAM, CPU-Anteil und Name im Soll. Ein Host ohne Abzug steht mit der
+Meldung dabei, warum sie fehlt — `noch kein Abzug`, die Meldung des letzten
+scheiternden Abzugs oder `keine Antwort seit …`. Der Zustandsbericht zählt daraus
+drei Alarme: `service_failed`, `service_drift` und `raid_degraded`.
+
 **Speicher-Wächter (BUG-0074/0075):** `/api/health` meldet unter `checks.memory` den Heap-Füllstand
 des Hub-Prozesses. Ab 60 % des V8-Heap-Limits steht `status: "degraded"` mit Klartext, ab 80 % ist die
 Stufe `critical`. Der Hub schreibt Stufenwechsel (`hub heap ok → warn`) ins Log, alle 30 s geprüft. Ein

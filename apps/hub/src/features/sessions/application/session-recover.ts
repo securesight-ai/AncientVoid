@@ -43,7 +43,7 @@ export class SessionRecover {
    * werden für sie nachgeholt, sobald ihre Wiederherstellung endet.
    */
   async recoverAll(): Promise<RecoveryResult> {
-    // BUG-0497: Wiederaufnahmen starten erst nach dem Räumschritt — sonst räumte er den frisch gestarteten
+    // BUG-0499: Wiederaufnahmen starten erst nach dem Räumschritt — sonst räumte er den frisch gestarteten
     // Worker ab, und bis dahin belegt ein veralteter noch dessen Namen.
     this.deps.recovery.hold();
     try {
@@ -155,7 +155,7 @@ export class SessionRecover {
     }
     const reapStart = performance.now();
     // BUG-0400: a failed reap leaves workers without an owner — say so instead of "reaped: 0".
-    // BUG-0497: nur Veraltetes räumen — nie, was seit dem Start läuft (wiederaufgenommen oder neu angelegt).
+    // BUG-0499: nur Veraltetes räumen — nie, was seit dem Start läuft (wiederaufgenommen oder neu angelegt).
     const known = new Set(persisted.map((record) => record.id));
     const keep = [
       ...keepWorkers,

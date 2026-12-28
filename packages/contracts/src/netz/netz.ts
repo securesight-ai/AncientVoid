@@ -14,8 +14,12 @@ export type NetzAlarmLevel = (typeof NETZ_ALARM_LEVELS)[number];
 export const NETZ_LEVELS = ["ok", "warn", "crit"] as const;
 export type NetzLevel = (typeof NETZ_LEVELS)[number];
 
-/** Die Regeln aus ADR-0154, die einen Alarm auslösen können. */
-export const NETZ_ALARM_KINDS = ["disk_used", "swap_used", "backup_stale"] as const;
+/**
+ * Die Regeln aus ADR-0154, die einen Alarm auslösen können. `service_*` und `raid_degraded` lesen den
+ * Abzug der Hosts (ADR-0173): `service_failed` ist eine fehlgeschlagene Unit, `service_drift` ein Dienst
+ * des Solls, der auf seinem Host nicht läuft, `raid_degraded` ein RAID ohne Redundanz.
+ */
+export const NETZ_ALARM_KINDS = ["disk_used", "swap_used", "backup_stale", "service_failed", "service_drift", "raid_degraded"] as const;
 export type NetzAlarmKind = (typeof NETZ_ALARM_KINDS)[number];
 
 /**
@@ -25,7 +29,7 @@ export type NetzAlarmKind = (typeof NETZ_ALARM_KINDS)[number];
 export const NetzAlarm = z.object({
   kind: z.enum(NETZ_ALARM_KINDS),
   level: z.enum(NETZ_ALARM_LEVELS),
-  /** Einhängepunkt, `swap` oder die Backup-Kennung aus der Soll-Liste. */
+  /** Einhängepunkt, `swap`, die Backup-Kennung aus der Soll-Liste, eine Unit oder ein Soll-Dienst. */
   subject: z.string().min(1).max(200),
   /** ISO 8601: Anfang des ununterbrochenen Zustands. */
   since: z.string().min(1),
@@ -42,8 +46,67 @@ export type NetzBackup = z.infer<typeof NetzBackup>;
 /** Abgeschnittene Einträge: wie viele nicht mehr im Bericht stehen. Fehlt das Feld, ist nichts abgeschnitten. */
 export const NetzTruncated = z.number().int().nonnegative().default(0);
 
-/** Grenzen des Berichts (ADR-0154): Hosts je Bericht, Einträge je Liste, Alarme je Host. Was darüber hinausgeht, zählt `truncated`. */
-export const NETZ_GRENZEN = { hosts: 64, liste: 32, alarme: 64 } as const;
+/** Grenzen des Berichts (ADR-0154): Hosts je Bericht, Einträge je Liste, Alarme je Host, Dienste je Host. Was darüber hinausgeht, zählt `truncated`. */
+export const NETZ_GRENZEN = { hosts: 64, liste: 32, alarme: 64, dienste: 200 } as const;
+
+/**
+ * Ist-Quellen, die der Hub in dieser Konfiguration nicht lesen kann — der Bericht ist ohne sie
+ * unvollständig, nicht beruhigend: `messwerte` (kein Messdienst), `peers` (nur eigene und SSH-Hosts),
+ * `stempel` (keine Backup-Stempel), `abzug` (kein Sammler der Abzüge). Fehlt das Feld, fehlt keine Quelle.
+ */
+export const NetzFehlendeQuellen = z.array(z.string().min(1).max(40)).max(16).default([]);
+
+/** Wie ein Dienst gesehen wird: Unit des Systems, Unit des Benutzers oder Container. */
+export const NETZ_DIENST_ARTEN = ["unit", "user-unit", "container"] as const;
+export type NetzDienstArt = (typeof NETZ_DIENST_ARTEN)[number];
+
+/** Zustand eines Dienstes; `unknown`, wenn der Host ihn nicht sagen kann. */
+export const NETZ_DIENST_STATUS = ["running", "failed", "stopped", "unknown"] as const;
+export type NetzDienstStatus = (typeof NETZ_DIENST_STATUS)[number];
+
+/**
+ * Ein Dienst eines Hosts, wie der Abzug ihn zeigt (ADR-0173). `seit` ist der Anfang des Zustands: den
+ * nennt der Host für Units, sonst der erste Abzug, der den Zustand zeigte. `cpuPercent` ist der Anteil
+ * zwischen zwei Abzügen — nach einem Abzug steht dort null.
+ */
+export const NetzDienst = z.object({
+  /** Name der Unit (mit Endung) oder Kennung des Containers. */
+  id: z.string().min(1).max(200),
+  art: z.enum(NETZ_DIENST_ARTEN),
+  /** Beschreibung der Unit oder Name des Containers. */
+  name: z.string().min(1).max(200),
+  status: z.enum(NETZ_DIENST_STATUS),
+  seit: z.string().nullable(),
+  /** Hauptspeicher in MB; null = nicht gemessen. */
+  ramMb: z.number().nonnegative().nullable(),
+  /** CPU-Anteil in Prozent; null = nicht gemessen. */
+  cpuPercent: z.number().nonnegative().nullable(),
+  /** Name aus dem Soll (`dienste` der Soll-Liste), sonst null. */
+  soll: z.string().min(1).max(120).nullable(),
+});
+export type NetzDienst = z.infer<typeof NetzDienst>;
+
+/** Dienste eines Hosts; `fehler` sagt, warum die Liste nicht aktuell ist. */
+export const NetzDiensteHost = z.object({
+  id: z.string().min(1),
+  label: z.string(),
+  /** ISO 8601 des letzten erfolgreichen Abzugs; null = noch keiner. */
+  gesammeltUm: z.string().nullable(),
+  /** Meldung des letzten scheiternden Abzugs oder „keine Antwort seit …“; null = der Abzug ist aktuell. */
+  fehler: z.string().max(200).nullable(),
+  dienste: z.array(NetzDienst).max(NETZ_GRENZEN.dienste),
+  /** Zahl der Dienste, die wegen der Listengrenze fehlen. */
+  truncated: NetzTruncated,
+});
+export type NetzDiensteHost = z.infer<typeof NetzDiensteHost>;
+
+/** `GET /api/netz/dienste` — die Listen stehen in eigenen Routen, der Zustandsbericht bleibt klein (ADR-0173). */
+export const NetzDiensteReport = z.object({
+  hosts: z.array(NetzDiensteHost).max(NETZ_GRENZEN.hosts),
+  truncated: NetzTruncated,
+  fehlendeQuellen: NetzFehlendeQuellen,
+});
+export type NetzDiensteReport = z.infer<typeof NetzDiensteReport>;
 
 export const NetzStateHost = z.object({
   id: z.string().min(1),
@@ -60,13 +123,6 @@ export const NetzStateHost = z.object({
   truncated: NetzTruncated,
 });
 export type NetzStateHost = z.infer<typeof NetzStateHost>;
-
-/**
- * Ist-Quellen, die der Hub in dieser Konfiguration nicht lesen kann — der Bericht ist ohne sie
- * unvollständig, nicht beruhigend: `messwerte` (kein Messdienst), `peers` (nur eigene und SSH-Hosts),
- * `stempel` (keine Backup-Stempel). Fehlt das Feld, fehlt keine Quelle.
- */
-export const NetzFehlendeQuellen = z.array(z.string().min(1).max(40)).max(16).default([]);
 
 /** `GET /api/netz/state` — REST, kein Event; für die vier Hosts des Solls unter 4 KB (ADR-0154). */
 export const NetzStateReport = z.object({

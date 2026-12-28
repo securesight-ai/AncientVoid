@@ -50,6 +50,35 @@ export function backupAlarm(id: string, lastOkMs: number | null, taktMs: number,
   return jetztMs > seitMs ? alarm("backup_stale", "crit", id, seitMs) : null;
 }
 
+/**
+ * Soll/Ist der Dienste (ADR-0154 §2, ADR-0173): eine fehlgeschlagene Unit ist crit, seit sie in diesem
+ * Zustand ist. Container mit Fehlerende zählt der Traumzyklus — sie stehen still, sie stören nicht.
+ */
+export function dienstAlarme(dienste: readonly { readonly art: string; readonly id: string; readonly status: string; readonly seitMs: number | null }[]): NetzAlarm[] {
+  const alarme: NetzAlarm[] = [];
+  for (const d of dienste) {
+    if (d.art === "container" || d.status !== "failed") continue;
+    const gefundener = alarm("service_failed", "crit", d.id, d.seitMs);
+    if (gefundener) alarme.push(gefundener);
+  }
+  return alarme;
+}
+
+/** Ein Dienst des Solls, der auf seinem Host nicht läuft: crit, seit dem ersten Abzug, der ihn fehlte. */
+export function sollAlarm(name: string, fehltSeitMs: number | null): NetzAlarm | null {
+  return alarm("service_drift", "crit", name, fehltSeitMs);
+}
+
+/** Ein RAID ohne Redundanz (NAS Volume1: RAID 1 mit einer Platte): crit, seit der erste Abzug es zeigte. */
+export function raidAlarme(arrays: readonly { readonly name: string; readonly seitMs: number | null }[]): NetzAlarm[] {
+  const alarme: NetzAlarm[] = [];
+  for (const a of arrays) {
+    const gefundener = alarm("raid_degraded", "crit", a.name, a.seitMs);
+    if (gefundener) alarme.push(gefundener);
+  }
+  return alarme;
+}
+
 /** Ampel eines Hosts: höchste Stufe seiner Alarme, ohne Alarm `ok`. */
 export function ampel(alarme: readonly NetzAlarm[]): NetzLevel {
   if (alarme.some((a) => a.level === "crit")) return "crit";

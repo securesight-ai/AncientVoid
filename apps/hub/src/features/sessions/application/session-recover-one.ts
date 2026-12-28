@@ -29,14 +29,14 @@ export async function recoverOneSession(
 }
 
 /**
- * BUG-0497: Nur Veraltetes wird beendet. Lebt zu einer Session noch ein Worker, kehrt kein Zweig zurück,
+ * BUG-0499: Nur Veraltetes wird beendet. Lebt zu einer Session noch ein Worker, kehrt kein Zweig zurück,
  * ohne ihn zu übernehmen — sonst räumt ihn `recoverAll()` als Waise weg.
  */
 async function workerAlive(deps: SessionRecoverDeps, sessionId: string): Promise<boolean> {
   return (await deps.runner.list()).some((w) => w.sessionId === sessionId);
 }
 
-/** ADR-0050 Regel 2 (BUG-0428, BUG-0497): einen noch lebenden persistenten Worker übernehmen und behalten. */
+/** ADR-0050 Regel 2 (BUG-0428, BUG-0499): einen noch lebenden persistenten Worker übernehmen und behalten. */
 async function adoptSurvivor(
   deps: SessionRecoverDeps,
   session: LiveSession,
@@ -298,7 +298,7 @@ async function recoverLive(
           session.handle = handle;
         }
         const running = record.status === "working" || record.status === "starting";
-        // BUG-0497: eine offene Freigabe, deren persistenter Agent weg ist (Rechner-Neustart), beantwortet niemand mehr.
+        // BUG-0499: eine offene Freigabe, deren persistenter Agent weg ist (Rechner-Neustart), beantwortet niemand mehr.
         const orphanedApproval = record.status === "waiting_approval" && record.persistentWorker && !session.technical && (session.adopted === false || !session.handle);
         if ((running && (session.adopted === false || !session.handle)) || orphanedApproval) {
           await interruptCutTurn(deps, session);
@@ -324,7 +324,7 @@ async function recoverLive(
         });
         return "recovered";
       } catch (err) {
-        // BUG-0497: ein laufender Zug bleibt nicht als Fehler liegen, sondern wird wiederaufgenommen.
+        // BUG-0499: ein laufender Zug bleibt nicht als Fehler liegen, sondern wird wiederaufgenommen.
         const cut = ["working", "starting", "waiting_approval"].includes(record.status);
         if (!cut) await deps.setStatus(session, "error");
         await deps.emitSystem(session, "session.recovery_failed", {

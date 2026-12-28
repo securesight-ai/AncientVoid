@@ -27,7 +27,7 @@ Zweige, die früh zurückkehren, beenden damit laufende Agenten.
   - **Result:** 4 von 6 Absturzfällen ok; Manifest-Freigabe und externe Arbeit verlieren den Worker. Rechner-Neustart mit
     offener Freigabe hängt dauerhaft.
   - **Decision:** open
-  - **Evidence:** Probe-Specs (Ergebnisse in `bugs/bug-0497-hub-neustart-beendet-sessions.md`)
+  - **Evidence:** Probe-Specs (Ergebnisse in `bugs/bug-0499-hub-neustart-beendet-sessions.md`)
 - V2 2026-12-28
   - **Context:** wie V1
   - **Change:** lebende Worker immer übernehmen; ohne Worker unterbrechen und fortsetzen; Wiederaufnahme erst nach dem

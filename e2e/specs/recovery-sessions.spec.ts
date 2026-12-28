@@ -2,7 +2,7 @@ import { test, expect } from "../support/fixtures.ts";
 import type { TestHub } from "../support/hub.ts";
 import { manifestProject } from "../support/workspace-project.ts";
 
-// BUG-0497: Ein Neustart oder Absturz des Hubs beendet keine laufende Session. Wie live: tmux-Worker
+// BUG-0499: Ein Neustart oder Absturz des Hubs beendet keine laufende Session. Wie live: tmux-Worker
 // und automatische Wiederaufnahme.
 test.use({ hubOptions: { runner: "tmux", interruptedDummy: { resume: true, auto: true } } });
 

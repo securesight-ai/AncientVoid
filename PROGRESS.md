@@ -25,7 +25,7 @@ neue Quelle da. Stürzt der Hub ab (`SIGKILL`), bleiben seine Befehle weiterhin 
 
 ## Sessions überleben den Neustart (28.12.2026, `sim/P0024`)
 
-BUG-0497: Der Wiederanlauf beendete bei Manifest-Freigabe und externer Hintergrundarbeit den laufenden Agenten; nach einem
+BUG-0499: Der Wiederanlauf beendete bei Manifest-Freigabe und externer Hintergrundarbeit den laufenden Agenten; nach einem
 Rechner-Neustart hing eine offene Freigabe für immer. Regel seitdem: Kein Zweig übergeht einen lebenden Worker, ohne
 Worker wird fortgesetzt. Wächter: `e2e/specs/recovery-sessions.spec.ts`. Der laufende Hub hat den Stand noch nicht.
 

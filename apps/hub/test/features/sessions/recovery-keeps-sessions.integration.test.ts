@@ -1,5 +1,5 @@
 /**
- * BUG-0497: Nach Neustart oder Absturz bleibt jede Session am Leben. Beendet wird nur, was nachweislich
+ * BUG-0499: Nach Neustart oder Absturz bleibt jede Session am Leben. Beendet wird nur, was nachweislich
  * veraltet ist — nicht alles, was der Wiederanlauf (noch) nicht übernommen hat.
  */
 import { afterEach, describe, expect, it } from "vitest";
@@ -89,7 +89,7 @@ async function fixture() {
   return { dir, db, first, manager, create, wait, crash, workers, contexts, starts, adopted, recoverThrows, recoverDelay, adapter: adapter.id };
 }
 
-describe("Wiederanlauf: laufende Sessions bleiben (BUG-0497)", () => {
+describe("Wiederanlauf: laufende Sessions bleiben (BUG-0499)", () => {
   it("eine offene Freigabe in einer Workspace-Session behält ihren Agenten", async () => {
     const f = await fixture();
     const id = await f.create();

@@ -1,5 +1,5 @@
 ---
-id: BUG-0497
+id: BUG-0499
 slug: hub-neustart-beendet-sessions
 status: fixed
 severity: S1
@@ -12,7 +12,7 @@ created: 2026-12-28
 reporter: "Claude Code"
 ---
 
-# BUG-0497 — Hub-Neustart beendet laufende Sessions oder lässt sie hängen
+# BUG-0499 — Hub-Neustart beendet laufende Sessions oder lässt sie hängen
 
 ## Gesehen
 

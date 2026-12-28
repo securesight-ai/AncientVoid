@@ -549,7 +549,7 @@ export class TestHub {
     return dead === "0" ? pid : undefined;
   }
 
-  /** Wie ein Rechner-Neustart (BUG-0497): Hub hart weg UND alle Worker des Test-Hubs weg. */
+  /** Wie ein Rechner-Neustart (BUG-0499): Hub hart weg UND alle Worker des Test-Hubs weg. */
   async reboot(): Promise<void> {
     await this.kill("SIGKILL");
     this.tmux("kill-server");

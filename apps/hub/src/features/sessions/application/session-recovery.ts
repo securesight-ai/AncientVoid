@@ -25,7 +25,7 @@ export class SessionRecovery {
   private closed = false;
   constructor(host: Host) { this.host = host; }
 
-  /** BUG-0497: während des Wiederanlaufs nur vormerken — gestartet wird nach dem Räumschritt. */
+  /** BUG-0499: während des Wiederanlaufs nur vormerken — gestartet wird nach dem Räumschritt. */
   hold(): void {
     this.held ??= new Map();
   }
