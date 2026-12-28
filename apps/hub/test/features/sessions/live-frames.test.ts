@@ -43,6 +43,12 @@ function fakeSocket() {
   return { socket: socket as unknown as WebSocket, sent };
 }
 
+/** Tail wie ein echter Client öffnen: erst `hello` gibt den Strom frei (BUG-0501). */
+function openTail(sessions: Parameters<typeof createTailHandler>[0], socket: WebSocket, id: string): void {
+  createTailHandler(sessions)(socket, { params: { id } });
+  (socket as unknown as { emit: (event: string, raw: Buffer) => void }).emit("message", Buffer.from(JSON.stringify({ type: "hello", lastSeq: 0 })));
+}
+
 function withOneBadFrame(inner: Adapter): Adapter {
   return {
     ...inner,
@@ -71,7 +77,7 @@ describe("Live-Frames im Hub (BUG-0178, ADR-0083)", () => {
     const { sessions, record, cleanup } = await setup({ liveFrames: true });
     try {
       const { socket, sent } = fakeSocket();
-      createTailHandler(sessions)(socket, { params: { id: record.id } });
+      openTail(sessions, socket, record.id);
       await until(() => streamFrames(sent).some((f) => f.stream === "assistant" && f.final), "finaler Assistenten-Frame");
       const frameMsgs = sent.filter((m) => (m as { type?: string }).type === "stream") as {
         sessionId: string;
@@ -91,7 +97,7 @@ describe("Live-Frames im Hub (BUG-0178, ADR-0083)", () => {
     const { sessions, record, cleanup } = await setup({ liveFrames: true });
     try {
       const { socket, sent } = fakeSocket();
-      createTailHandler(sessions)(socket, { params: { id: record.id } });
+      openTail(sessions, socket, record.id);
       await until(async () => streamFrames(sent).length > 0 && (await sessions.tail(record.id, 0, 200)).some((e) => e.type === "assistant"), "Frames und gespeicherter Block");
       const stored = await sessions.tail(record.id, 0, 200);
       const assistant = stored.filter((e) => e.type === "assistant");
@@ -116,7 +122,7 @@ describe("Live-Frames im Hub (BUG-0178, ADR-0083)", () => {
     const { sessions, record, cleanup } = await setup({ liveFrames: true, bad: true });
     try {
       const { socket, sent } = fakeSocket();
-      createTailHandler(sessions)(socket, { params: { id: record.id } });
+      openTail(sessions, socket, record.id);
       await until(async () => streamFrames(sent).length > 0 && (await sessions.tail(record.id, 0, 200)).some((e) => e.type === "assistant"), "gute Frames und gespeicherter Block");
       const all = sent
         .filter((m) => (m as { type?: string }).type === "stream")
@@ -134,7 +140,7 @@ describe("Live-Frames im Hub (BUG-0178, ADR-0083)", () => {
     const { sessions, record, cleanup } = await setup({ liveFrames: false });
     try {
       const { socket, sent } = fakeSocket();
-      createTailHandler(sessions)(socket, { params: { id: record.id } });
+      openTail(sessions, socket, record.id);
       await until(async () => (await sessions.tail(record.id, 0, 200)).some((e) => e.type === "assistant"), "Lauf beendet");
       await new Promise((r) => setTimeout(r, 200)); // Negativ: Abwesenheit lässt sich nur mit einer Frist belegen
       expect(sent.some((m) => (m as { type?: string }).type === "stream")).toBe(false);
