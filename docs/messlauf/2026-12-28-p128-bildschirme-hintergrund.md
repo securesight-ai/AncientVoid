@@ -1,6 +1,6 @@
 # P128 · Hintergrund und drei Bildschirme, 28.12.2026
 
-Prüfstand omarchy, Ryzen 7 5800X, 16 Threads, Radeon RX 580, Arch Linux, Chromium aus Playwright (1255), Loopback,
+Prüfstand Entwicklungsrechner, Ryzen 7 5800X, 16 Threads, Radeon RX 580, Arch Linux, Chromium aus Playwright (1255), Loopback,
 Dummy ohne Modell. Werkzeug `scripts/k2-tiles.mjs`, 30 Ereignisse/s je Session, 2560 × 1440. Gemessen wird vom Emit-Stempel
 des Hubs bis zur Zeile im DOM. Load (1 min) 5 bis 13: **eine Funktionsprobe, keine Abnahme** (Skill `messlauf`).
 
