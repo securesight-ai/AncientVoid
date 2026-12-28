@@ -34,6 +34,61 @@ step "install, twice; the second run keeps the values"
 echo "TEST=$SECRET" >> "$CONF/secrets.env"
 "$SRC/install/install.sh" --user agent --no-service
 grep -q "$SECRET" "$CONF/secrets.env" || fail "values were overwritten"
+agent() { runuser -u agent -- "$@"; }
+
+step "EPIC-P110 T110.6: the Netz-Cockpit's target file — created once, read by the hub's account alone, taken only when the hub's check says yes"
+[ -f "$CONF/netz-soll.yaml" ] || fail "netz-soll.yaml not created"
+grep -q "leeres Gerüst" "$CONF/netz-soll.yaml" || fail "not the skeleton: $(cat "$CONF/netz-soll.yaml")"
+[ "$(stat -c '%U:%G %a' "$CONF/netz-soll.yaml")" = "root:av-broker 640" ] || fail "owner/mode: $(stat -c '%U:%G %a' "$CONF/netz-soll.yaml")"
+agent cat "$CONF/netz-soll.yaml" >/dev/null || fail "the hub's account cannot read netz-soll.yaml"
+if runuser -u other -- cat "$CONF/netz-soll.yaml" >/dev/null 2>&1; then fail "another account read netz-soll.yaml"; fi
+if agent cat "$CONF/secrets.env" >/dev/null 2>&1; then fail "the hub's account read secrets.env through the directory's ACL"; fi
+if agent ls "$CONF" >/dev/null 2>&1; then fail "the hub's account can list the broker's directory"; fi
+[ ! -e "$CONF/netz-pruefer" ] || fail "a pruefer was recorded without --checkout and without a hub unit"
+# Without a pruefer the edit refuses before any editor runs.
+if "$LIB/install/edit.sh" netz >/tmp/edit.out 2>&1; then fail "edited without a pruefer"; fi
+grep -q "kein Prüfer eingetragen" /tmp/edit.out || fail "edit said: $(cat /tmp/edit.out)"
+# The check runs as the hub's account through node; a stand-in that refuses: the editor's version never takes the place.
+printf 'process.exit(1);\n' > /tmp/pruefer-nein.mjs
+printf '#!/bin/sh\nprintf "stand: x\\n" > "$1"\n' > /tmp/editor-schlecht.sh
+chmod 0755 /tmp/editor-schlecht.sh
+printf '%s\n' /tmp/pruefer-nein.mjs > "$CONF/netz-pruefer"
+before=$(cksum < "$CONF/netz-soll.yaml")
+if printf 'a\n' | AV_ZUGANG_EDITOR=/tmp/editor-schlecht.sh "$LIB/install/edit.sh" netz >/tmp/edit.out 2>&1; then fail "an invalid version took the place"; fi
+grep -q "unverändert" /tmp/edit.out || fail "edit said: $(cat /tmp/edit.out)"
+[ "$before" = "$(cksum < "$CONF/netz-soll.yaml")" ] || fail "the file changed"
+# A stand-in that accepts, and says as which account it ran: the version takes the place, with owner, mode and access intact.
+printf 'import { writeFileSync } from "node:fs";\nimport { userInfo } from "node:os";\nwriteFileSync("/tmp/pruefer-als.txt", `ran as ${userInfo().username}`);\n' > /tmp/pruefer-ja.mjs
+printf '#!/bin/sh\nprintf "stand: 2026-12-28\\nquelle: test\\nhosts: [{id: h, label: H}]\\nservices: []\\nbackups: []\\ndataStores: []\\n" > "$1"\n' > /tmp/editor-gut.sh
+chmod 0755 /tmp/editor-gut.sh
+printf '%s\n' /tmp/pruefer-ja.mjs > "$CONF/netz-pruefer"
+AV_ZUGANG_EDITOR=/tmp/editor-gut.sh "$LIB/install/edit.sh" netz >/tmp/edit.out 2>&1 || fail "a valid version was refused: $(cat /tmp/edit.out)"
+grep -q "quelle: test" "$CONF/netz-soll.yaml" || fail "the valid version did not take the place"
+[ "$(stat -c '%U:%G %a' "$CONF/netz-soll.yaml")" = "root:av-broker 640" ] || fail "owner/mode after the edit: $(stat -c '%U:%G %a' "$CONF/netz-soll.yaml")"
+agent cat "$CONF/netz-soll.yaml" >/dev/null || fail "the hub's account cannot read the new version"
+if runuser -u other -- cat "$CONF/netz-soll.yaml" >/dev/null 2>&1; then fail "another account read the new version"; fi
+[ "$(cat /tmp/pruefer-als.txt)" = "ran as agent" ] || fail "the check ran as: $(cat /tmp/pruefer-als.txt)"
+[ -z "$(ls -d /run/ancientvoid-broker-netz.* 2>/dev/null)" ] || fail "the copy stayed in /run"
+# A later install keeps the file and its access; the account's own copy is not taken any more.
+cp "$CONF/netz-soll.yaml" /tmp/netz-soll.vor
+"$SRC/install/install.sh" --user agent --no-service >/dev/null
+cmp -s /tmp/netz-soll.vor "$CONF/netz-soll.yaml" || fail "an update overwrote netz-soll.yaml"
+agent cat "$CONF/netz-soll.yaml" >/dev/null || fail "the hub's account cannot read netz-soll.yaml after an update"
+# --checkout names where the check lives; a folder without it is refused before anything changes.
+if "$SRC/install/install.sh" --user agent --no-service --checkout /tmp >/tmp/refused 2>&1; then fail "accepted a checkout without the check"; fi
+grep -q "hat kein scripts/netz-soll-pruefen.ts" /tmp/refused || fail "wrong refusal: $(cat /tmp/refused)"
+# A finished version as the argument: the same check, no editor.
+printf 'stand: neu\n' > /tmp/fertig-schlecht.yaml
+printf 'stand: 2026-12-28\nquelle: fertig\nhosts: [{id: h, label: H}]\nservices: []\nbackups: []\ndataStores: []\n' > /tmp/fertig-gut.yaml
+printf '%s\n' /tmp/pruefer-nein.mjs > "$CONF/netz-pruefer"
+before=$(cksum < "$CONF/netz-soll.yaml")
+if "$LIB/install/edit.sh" netz /tmp/fertig-schlecht.yaml >/tmp/edit.out 2>&1; then fail "a finished version took the place without the check's yes"; fi
+[ "$before" = "$(cksum < "$CONF/netz-soll.yaml")" ] || fail "the file changed after a refused version"
+printf '%s\n' /tmp/pruefer-ja.mjs > "$CONF/netz-pruefer"
+"$LIB/install/edit.sh" netz /tmp/fertig-gut.yaml >/dev/null 2>&1 || fail "a finished valid version was refused"
+grep -q "quelle: fertig" "$CONF/netz-soll.yaml" || fail "the finished version did not take the place"
+if "$LIB/install/edit.sh" netz /tmp/a /tmp/b >/tmp/edit.out 2>&1; then fail "two files accepted"; fi
+[ -z "$(ls -d /run/ancientvoid-broker-netz.* 2>/dev/null)" ] || fail "the copy stayed in /run"
 
 # What the unit does, without systemd. systemd applies RuntimeDirectoryMode
 # before every command of the unit, so again after ExecStartPre.
@@ -49,7 +104,6 @@ start_broker() {
     i=$((i + 1)); [ "$i" -lt 100 ] || fail "broker did not start"; sleep 0.1
   done
 }
-agent() { runuser -u agent -- "$@"; }
 start_broker
 
 step "AC-P97-7: the agent's account gets nothing"
