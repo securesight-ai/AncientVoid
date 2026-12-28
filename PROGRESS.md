@@ -23,15 +23,20 @@ Nachweis: Die Spec mit den Dauerbefehlen 18 → 0 Überlebende, die Specs mit of
 räumt Reste im Temp-Ordner eines Tests jetzt weg und meldet sie als „Testrest beendet“ — taucht die Zeile auf, ist eine
 neue Quelle da. Stürzt der Hub ab (`SIGKILL`), bleiben seine Befehle weiterhin stehen.
 
+## Sessions überleben den Neustart (28.12.2026, `sim/P0024`)
+
+BUG-0499: Der Wiederanlauf beendete bei Manifest-Freigabe und externer Hintergrundarbeit den laufenden Agenten; nach einem
+Rechner-Neustart hing eine offene Freigabe für immer. Regel seitdem: Kein Zweig übergeht einen lebenden Worker, ohne
+Worker wird fortgesetzt. Wächter: `e2e/specs/recovery-sessions.spec.ts`. Der laufende Hub hat den Stand noch nicht.
+
 ## Offen
 
 - E2E läuft für main nur noch im Nightly. Ein Hänger in #1889 fiel erst im vollen E2E-Lauf auf, nicht in Unit-Tests.
   Ein roter Nightly braucht jemanden, der ihn liest.
 - Im Hub-Profil bleiben `tmux list-sessions` und die `git`-Messung des Arbeitsstands die größten Posten, bei 15 % Last.
-- `session-continuation.spec.ts:82` ist lokal unter Wiederholung gelegentlich rot. `proposal-dialog.test.tsx` wackelt
-  unter Last.
-- Lokal schon vor diesem Stand rot: drei Fälle in `scripts/skill-curate.test.mjs` und `e2e/specs/media-hub.spec.ts:56`.
-  `3d-tiefe.spec.ts:78` wackelt unter Last.
+- `3d-tiefe.spec.ts:78` reißt unter parallelen Workern gelegentlich seine 200-ms-Messlatte (`sim/P0025`).
+- Der Nightly-Job `vitest-full` war am 27.12. rot; das Log ist über den Vermittler nicht abrufbar. Zu Testfristen unter
+  CI-Last gibt es die Akten BUG-0497 und BUG-0498 einer anderen Session.
 - PRs nach main fahren nur `vitest --changed`; Ratchet-Brüche können so auf main landen. `ci-voll` fährt alles.
 
 ## Arbeitsplatz P128 (28.12.2026)

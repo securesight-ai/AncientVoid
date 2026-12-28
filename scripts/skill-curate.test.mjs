@@ -1,5 +1,5 @@
 // Tier A: keine Ports, keine Wanduhr-Abhängigkeit, alles auf Temp-Kopien.
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { mkdtempSync, rmSync, cpSync, existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
@@ -12,8 +12,14 @@ const here = dirname(fileURLToPath(import.meta.url));
 const caseFile = (name) => join(here, "skill-regression", "cases", name);
 
 let tmp;
-beforeEach(() => { tmp = mkdtempSync(join(tmpdir(), "curate-")); });
-afterEach(() => { rmSync(tmp, { recursive: true, force: true }); });
+beforeEach(() => {
+  tmp = mkdtempSync(join(tmpdir(), "curate-"));
+  // Die Wegwerf-Repos dürfen nicht von der Git-Konfiguration des Rechners abhängen — ein globaler
+  // Pre-Commit-Hook (gitleaks) hielt hier den Ausgangs-Commit an.
+  vi.stubEnv("GIT_CONFIG_GLOBAL", "/dev/null");
+  vi.stubEnv("GIT_CONFIG_NOSYSTEM", "1");
+});
+afterEach(() => { vi.unstubAllEnvs(); rmSync(tmp, { recursive: true, force: true }); });
 
 function git(cwd, ...args) { return execFileSync("git", args, { cwd, encoding: "utf8" }); }
 
