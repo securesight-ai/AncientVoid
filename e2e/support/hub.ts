@@ -9,6 +9,7 @@ import { HubDatabase } from "../../apps/hub/src/composition/db.ts";
 import { wireIdentity } from "../../apps/hub/src/composition/identity.ts";
 import { standIn } from "./stand-in.ts";
 import { projectGit } from "./project-git.ts";
+import { killLeftovers } from "./leftovers.ts";
 
 export const repoRoot = resolve(import.meta.dirname, "../..");
 /**
@@ -533,6 +534,8 @@ export class TestHub {
     } catch {
       // no tmux server was started
     }
+    // BUG-0494: was jetzt noch im Temp-Root arbeitet, hat niemand beendet — melden und wegräumen.
+    for (const { pid, command } of killLeftovers(this.root)) console.warn(`Testrest beendet (${pid}): ${command.slice(0, 160)}`);
     // BUG-0179: seit die Windows-Attrappen wirklich starten, halten ihre Kind-Prozesse
     // (cmd.exe + node) das Temp-Root manchmal noch einen Moment — rmSync gibt dann EPERM.
     // Begrenzt nachsehen statt den Test an der Raumuestzung scheitern zu lassen: hier steht
