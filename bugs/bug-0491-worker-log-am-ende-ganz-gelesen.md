@@ -6,7 +6,7 @@ severity: S2
 area: workers
 instance: dev
 commit: "1407b4173"
-forge: ""
+forge: "https://github.com/securesight-ai/AncientVoid/issues/1885"
 epic: ""
 created: 2026-12-28
 reporter: "Nebenbefund aus BUG-0487, Messung am 28.12.2026"
@@ -90,5 +90,5 @@ Zeilen ohne Erkennungsmerkmal ausbleiben, ist Teil der Arbeit.
 ## Handoff
 
 - [x] Datei im Index [`README.md`](README.md)
-- [ ] GitHub-Issue anlegen (`gh issue create`, URL in `forge:`)
+- [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`) — [1885](https://github.com/securesight-ai/AncientVoid/issues/1885)
 - [ ] `bugfix` oder offen lassen
