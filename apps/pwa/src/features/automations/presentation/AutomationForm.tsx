@@ -2,16 +2,19 @@ import { t } from "../../../shared/i18n/index.ts";
 import { useState } from "preact/hooks";
 import type { AutomationInfo, Swarm } from "@ancientvoid/contracts";
 import { Button } from "../../../shared/ui/index.ts";
-import { useAutomationSave, useProjectActions } from "../application/use-automation-form.ts";
+import { scheduleOf, useAutomationSave, useProjectActions, useSchedulePreview } from "../application/use-automation-form.ts";
+import { occurrenceText } from "../application/schedule-text.ts";
 import { tAutomations } from "../i18n.ts";
 
 const TZ_SUGGESTIONS = ["Europe/Berlin", "Europe/London", "UTC", "America/New_York"];
 
-export function AutomationForm({ adapters, projects, swarms, editing, disabled, onSaved, onCancel }: {
+export function AutomationForm({ adapters, projects, swarms, editing, example = false, disabled, onSaved, onCancel }: {
   adapters: string[];
   projects: string[];
   swarms: Swarm[];
   editing: AutomationInfo | null;
+  /** Mit dem Beispiel aus dem Leerzustand vorbelegen. */
+  example?: boolean;
   disabled: boolean;
   onSaved: () => void;
   onCancel: () => void;
@@ -21,22 +24,23 @@ export function AutomationForm({ adapters, projects, swarms, editing, disabled, 
   const [targetKind, setTargetKind] = useState<"session" | "swarm" | "script">(target && target.kind !== "loop" ? target.kind : "session");
   const [templateId, setTemplateId] = useState(target?.kind === "swarm" ? target.templateId : "");
   const [actionId, setActionId] = useState(target?.kind === "script" ? target.actionId : "");
-  const [label, setLabel] = useState(existing?.label ?? "");
+  const [label, setLabel] = useState(existing?.label ?? (example ? tAutomations("automations.example_label") : ""));
   const [weekdays, setWeekdays] = useState<number[]>(existing?.schedule.kind === "preset" ? existing.schedule.weekdays ?? [1] : [1]);
   const [harness, setHarness] = useState(target?.kind === "session" ? target.harness : "");
   const [model, setModel] = useState(target?.kind === "session" && target.model ? target.model : "");
   const [project, setProject] = useState(target?.kind === "session" || target?.kind === "script" ? target.project : "");
   const [workdir, setWorkdir] = useState<"worktree" | "direct">(target?.kind === "session" ? target.workdir : "worktree");
   const [scheduleKind, setScheduleKind] = useState<"preset" | "cron">(existing?.schedule.kind === "cron" ? "cron" : "preset");
-  const [preset, setPreset] = useState<"hourly" | "daily" | "weekly" | "weekday">(existing?.schedule.kind === "preset" ? existing.schedule.preset : "daily");
-  const [localTime, setLocalTime] = useState(existing?.schedule.kind === "preset" && existing.schedule.localTime ? existing.schedule.localTime : "09:00");
+  const [preset, setPreset] = useState<"hourly" | "daily" | "weekly" | "weekday">(existing?.schedule.kind === "preset" ? existing.schedule.preset : example ? "weekday" : "daily");
+  const [localTime, setLocalTime] = useState(existing?.schedule.kind === "preset" && existing.schedule.localTime ? existing.schedule.localTime : example ? "08:00" : "09:00");
   const [cron, setCron] = useState(existing?.schedule.kind === "cron" ? existing.schedule.cron : "* * * * *");
   const [timezone, setTimezone] = useState(existing?.schedule.timezone ?? "Europe/Berlin");
   const [precheckActionId, setPrecheckActionId] = useState(existing?.precheckActionId ?? "");
   const [maxParallel, setMaxParallel] = useState(existing?.grant.maxParallel ?? 1);
   const [missedGraceMinutes, setMissedGraceMinutes] = useState(Math.round((existing?.grant.missedGraceMs ?? 0) / 60_000));
-  const [promptText, setPromptText] = useState("");
+  const [promptText, setPromptText] = useState(example ? tAutomations("automations.example_prompt") : "");
 
+  const preview = useSchedulePreview(scheduleOf({ scheduleKind, preset, localTime, weekdays, cron, timezone }), disabled);
   const { actions, loading: actionsLoading, error: actionsError } = useProjectActions(targetKind === "script", project);
   const { error, busy, save } = useAutomationSave(editing, disabled, onSaved);
   const submit = () => save({ label, targetKind, templateId, actionId, harness, model, project, workdir, scheduleKind, preset, localTime, weekdays, cron, timezone, precheckActionId, maxParallel, missedGraceMinutes, promptText });
@@ -88,7 +92,7 @@ export function AutomationForm({ adapters, projects, swarms, editing, disabled, 
         </div>
         </>}
         <datalist id="automation-projects">{projects.map((p) => <option key={p} value={p} />)}</datalist>
-        {targetKind === "session" && <label>{tAutomations("automations.prompt_keep")}
+        {targetKind === "session" && <label>{tAutomations(existing ? "automations.prompt_keep" : "automations.prompt")}
           <textarea rows={4} value={promptText} onInput={(e) => setPromptText(e.currentTarget.value)} placeholder={tAutomations("automations.what_run_should")} required={!existing} />
         </label>}
       </fieldset>
@@ -129,6 +133,16 @@ export function AutomationForm({ adapters, projects, swarms, editing, disabled, 
         </div>
       </fieldset>
       {scheduleKind === "preset" && preset === "weekly" && <fieldset><legend>{tAutomations("automations.weekdays")}</legend>{["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"].map((day, index) => <label key={day}><input type="checkbox" checked={weekdays.includes(index)} onChange={() => setWeekdays(days => days.includes(index) ? days.filter(d => d !== index) : [...days, index].sort())} />{day}</label>)}</fieldset>}
+      <div class="automation-preview" data-testid="automation-form-preview" aria-live="polite">
+        <strong>{tAutomations("automations.preview_title")}</strong>
+        {preview.error
+          ? <p role="alert">{preview.error}</p>
+          : preview.occurrences === null
+            ? <p>{disabled ? tAutomations("automations.preview_offline") : tAutomations("automations.preview_loading")}</p>
+            : preview.occurrences.length === 0
+              ? <p>{tAutomations("automations.no_occurrence")}</p>
+              : <ul class="automation-occurrences">{preview.occurrences.map(o => <li key={o.utc}><time dateTime={o.utc}>{occurrenceText(o.utc, timezone.trim())}</time></li>)}</ul>}
+      </div>
       <details>
         <summary>{tAutomations("automations.advanced")}</summary>
         <div class="form-grid">

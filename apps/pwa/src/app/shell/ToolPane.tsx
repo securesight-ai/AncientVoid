@@ -21,7 +21,7 @@ import { ReleaseNotesPage } from "../../features/release-notes/presentation/Rele
 import { PentestPage } from "../../features/pentest/presentation/PentestPage.tsx";
 import { MockupsPage } from "../../features/mockups/presentation/MockupsPage.tsx";
 import { NetzPage } from "../../features/netz/presentation/netz-page.tsx";
-import { useHubStatus } from "./hub-status.ts";
+import { hostLabel, useHubStatus } from "./hub-status.ts";
 
 export const TITLES: Partial<Record<ListPage, string>> = {
   approvals: "Freigaben",
@@ -125,7 +125,7 @@ export function ToolPane({
         {page === "media" && <MediaPage />}
         {page === "analyse" && <MediaAnalysePage sessions={hub.sessions} />}
         {page === "pc" && <DesktopPage />}
-        {page === "status" && <StatusPage adapters={hub.adapters} usage={hub.usage} />}
+        {page === "status" && <StatusPage adapters={hub.adapters} usage={hub.usage} connected={hub.connected} asOf={hub.lastOkAt} host={hostLabel(hub.hosts)} />}
         {page === "vault" && <VaultTabs {...(vaultFile ? { initialFile: vaultFile } : {})} initialTab={vaultTab} />}
         {page === "swarms" && <SwarmsPane initialHash={initialHash} />}
         {page === "fabric" && <FabricPane />}

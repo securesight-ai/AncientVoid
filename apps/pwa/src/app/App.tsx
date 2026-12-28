@@ -32,7 +32,7 @@ import { ReleaseNotesPage } from "../features/release-notes/presentation/Release
 import { PentestPage } from "../features/pentest/presentation/PentestPage.tsx";
 import { MockupsPage } from "../features/mockups/presentation/MockupsPage.tsx";
 import { NetzPage } from "../features/netz/presentation/netz-page.tsx";
-import { useHubStatus } from "./shell/hub-status.ts";
+import { hostLabel, useHubStatus } from "./shell/hub-status.ts";
 import { OVERVIEW_INTEREST, refreshHub, useHubPoll } from "./hub-poll.ts";
 import { connDotClass, connectionLabel } from "./shell/ConnectionBadge.tsx";
 import { getLastSession } from "./shell/last-session.ts";
@@ -171,7 +171,7 @@ export function App({
 
       {shown === "approvals" && <ApprovalQueuePane />}
 
-      {shown === "status" && <StatusPage adapters={adapters} usage={usage} />}
+      {shown === "status" && <StatusPage adapters={adapters} usage={usage} connected={hub.connected} asOf={hub.lastOkAt} host={hostLabel(hosts)} />}
 
       {shown === "media" && <MediaPage />}
 

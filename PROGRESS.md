@@ -26,9 +26,10 @@ Mehr E2E-Worker im Nightly ist nicht gemessen.
 
 ## Arbeitsplatz P128 (28.12.2026)
 
-In Umsetzung, sechs Pakete laut EPIC-P128. Fertig sind Paket 1 bis 5: Öffnen im zuletzt gewählten Fenster mit Tausch, das
+Alle sechs Pakete laut EPIC-P128 sind gebaut: Öffnen im zuletzt gewählten Fenster mit Tausch, das
 Sessions-Modal, die Vorgabe der Seitenleiste, der Würfel überall, der Hintergrund mit Schaltern, weitere Bildschirme
-Kürzel lernen und Befehl sprechen sowie Terminal, Dateieditor und Notizen (`sim/P0002`, `sim/P0003`).
-Als Nächstes Paket 6 (Provider und Automationen).
-Offen am Gerät: T000.82 bis T000.85, darunter K2 mit drei Bildschirmen und K6 beim Befehl.
+mit eigenem Layout, Kürzel lernen und Befehl sprechen, Terminal, Dateieditor und Notizen (`sim/P0002`, `sim/P0003`),
+Provider-Status (`sim/P0020`) und Automationen (`sim/P0021`).
+Als Nächstes P118 für den Zustand je lokalem Modell.
+Offen am Gerät: T000.82 bis T000.86, darunter K2 mit drei Bildschirmen und K6 beim Befehl.
 Entwürfe: `sim/P0015`, Kürzel: `sim/P0016`.

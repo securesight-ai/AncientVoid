@@ -25,6 +25,8 @@ if (process.argv[2] !== "app-server") {
   process.exit(2);
 }
 
+// Laufende Fenster: ein festes Datum läuft irgendwann ab und die Karte meldet es dann zu Recht als alt.
+const quotaReset = (hours) => Math.floor(Date.now() / 1000) + hours * 3600;
 let buffer = "";
 let nextId = 5000;
 const waiting = new Map();
@@ -90,8 +92,8 @@ async function handle(msg) {
     case "model/list":
       return send({ id, result: { data: [{ id: "gpt-6-astra", displayName: "GPT-6-Astra", hidden: false }, { id: "gpt-5.3-codex", displayName: "GPT-5.3-Codex", hidden: false }, { id: "intern", hidden: true }] } });
     case "account/rateLimits/read":
-      send({ id, result: { rateLimits: { primary: { usedPercent: 12, windowDurationMins: 300, resetsAt: 1790225177 }, secondary: { usedPercent: 40, windowDurationMins: 10080, resetsAt: 1790626233 } } } });
-      return notify("account/rateLimits/updated", { rateLimits: { primary: { usedPercent: 12, windowDurationMins: 300, resetsAt: 1790225177 }, secondary: { usedPercent: 40, windowDurationMins: 10080, resetsAt: 1790626233 } } });
+      send({ id, result: { rateLimits: { primary: { usedPercent: 12, windowDurationMins: 300, resetsAt: quotaReset(2) }, secondary: { usedPercent: 40, windowDurationMins: 10080, resetsAt: quotaReset(100) } } } });
+      return notify("account/rateLimits/updated", { rateLimits: { primary: { usedPercent: 12, windowDurationMins: 300, resetsAt: quotaReset(2) }, secondary: { usedPercent: 40, windowDurationMins: 10080, resetsAt: quotaReset(100) } } });
     case "thread/start":
       return send({ id, result: { thread: { id: `thr_${randomUUID().slice(0, 12)}` }, model: params?.model ?? "gpt-6-astra", modelProvider: "openai", cwd: params?.cwd, approvalPolicy: params?.approvalPolicy, sandbox: params?.sandbox, approvalsReviewer: "user" } });
     case "thread/resume":

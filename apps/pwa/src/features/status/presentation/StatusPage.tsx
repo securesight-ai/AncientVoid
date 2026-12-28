@@ -1,36 +1,57 @@
-import { t } from "../../../shared/i18n/index.ts";
 import type { HarnessInventoryEntry } from "@ancientvoid/contracts";
-import { useDeployment, useHarnessInventory } from "../application/use-status-data.ts";
-import { featureChipKeys, toolGateKey } from "../domain/harness-features.ts";
-import { formatWindow } from "../application/format-window.ts";
-import type { StatusAdapterInfo, StatusAdapterUsage, StatusClient } from "../application/ports.ts";
-import { tStatus } from "../i18n.ts";
-import { Card, EmptyState } from "../../../shared/ui/index.ts";
+import { Button, Card, EmptyState } from "../../../shared/ui/index.ts";
+import { fmtDateTime } from "../../../shared/i18n/format.ts";
+import { useDeployment } from "../application/use-status-data.ts";
+import { useProviders, type SourceName } from "../application/use-providers.ts";
+import type { StatusAdapterInfo, StatusAdapterUsage } from "../application/ports.ts";
+import { providerCounts, type Sourced } from "../application/provider-facts.ts";
+import { t, tStatus, type StatusI18nKey } from "../i18n.ts";
+import { ProviderCard } from "./ProviderCard.tsx";
+
+const SOURCE_NAME: Record<SourceName, StatusI18nKey> = {
+  inventory: "status.source_probe",
+  endpoints: "status.source_settings",
+  engines: "status.source_engine",
+};
 
 /**
- * Real user feedback (2026-09-19): the Dashboard used to open with 7-8
- * lines of adapter/quota text before any session ever appeared — on a
- * real small phone screen that's most of the first screenful, and most
- * lines just repeat "unbekannt (Adapter meldet kein Kontingent)" for
- * adapters that were never going to report a quota in the first place.
- * Moved here, its own page, with room to actually show something useful
- * per provider (capabilities, version) instead of one repetitive line.
+ * EPIC-P128 T128.7: Ein Eintrag je Anbieter, Konto und Rechner. Was Handeln braucht, steht oben.
+ * Fällt eine Quelle aus, bleibt die Liste stehen und sagt, welche Quelle fehlt (AC-P128-5).
  */
-export function StatusPage({
-  adapters,
-  usage,
-}: {
+export function StatusPage({ adapters, usage, connected, asOf, host }: {
   adapters: StatusAdapterInfo[];
   usage: Record<string, StatusAdapterUsage>;
+  connected: boolean;
+  /** Stand der Hub-Daten, wenn die Verbindung fehlt. */
+  asOf: number | null;
+  /** Dieser Hub: Teil der Kennung, damit dasselbe Konto auf zwei Rechnern nicht verschmilzt. */
+  host: string;
 }) {
-  if (adapters.length === 0) return <EmptyState text={t("common.loading")} />;
+  const { providers, unused, inventory, failed, busy, refresh, now, loading } = useProviders(adapters, usage, host, connected);
+  const counts = providerCounts(providers);
   return (
     <div class="status-page">
+      <header class="provider-summary" data-testid="provider-summary">
+        <div>
+          <strong>{tStatus("status.summary_total", { n: counts.total })}</strong>
+          <span class="dim">{tStatus("status.summary_parts", { ready: counts.ready, check: counts.check, open: counts.open })}{host ? ` · ${host}` : ""}</span>
+        </div>
+        <Button disabled={busy || !connected} onClick={() => void refresh()}>{tStatus("status.recheck")}</Button>
+      </header>
+      {!connected && <p class="provider-notice" role="status" data-testid="provider-offline">{asOf ? tStatus("status.offline_as_of", { time: fmtDateTime(asOf) }) : tStatus("status.offline")}</p>}
+      {connected && failed.length > 0 && <p class="provider-notice" role="status" data-testid="provider-failed">{tStatus("status.sources_failed", { names: failed.map((name) => tStatus(SOURCE_NAME[name])).join(", ") })}</p>}
+      {providers.length > 0
+        ? <div class="provider-grid">{providers.map((entry) => <ProviderCard key={entry.key} entry={entry} now={now} />)}</div>
+        : connected && loading
+          ? <EmptyState text={t("common.loading")} />
+          : <EmptyState icon={<span class="brand-cube brand-cube--large" />} text={connected ? tStatus("status.none_configured") : tStatus("status.offline")} />}
+      <details class="provider-missing">
+        <summary>{tStatus("status.missing_title")}</summary>
+        <p>{tStatus("status.missing_help")}</p>
+        {unused.length > 0 && <p data-testid="provider-unused">{tStatus("status.missing_unused", { names: unused.map((item) => item.id).join(", ") })}</p>}
+      </details>
+      <InventoryCard inventory={inventory} />
       <DeploymentCard />
-      {adapters.map((a) => (
-        <ProviderCard key={a.id} adapter={a} usage={usage[a.id]} />
-      ))}
-      <InventoryCard />
     </div>
   );
 }
@@ -67,16 +88,15 @@ const SUPPORT_LABEL: Record<HarnessInventoryEntry["discovery"], string> = {
 
 /** T5.1 / ADR-0012: which harness is installed and what the hub can honestly
  * do with it — probed versions, never guessed. */
-function InventoryCard() {
-  const { items, error } = useHarnessInventory();
+function InventoryCard({ inventory }: { inventory: Sourced<HarnessInventoryEntry[]> }) {
   return (
     <Card>
       <div class="provider-card-head">
         <strong>{tStatus("status.harness_inventory")}</strong>
       </div>
-      {error && <div class="dim">{error}</div>}
-      {!items && !error && <div class="dim">{t("common.loading")}</div>}
-      {items && (
+      {inventory.state === "failed" && <div class="dim">{tStatus("status.inventory_unreachable")}</div>}
+      {inventory.state === "loading" && <div class="dim">{t("common.loading")}</div>}
+      {inventory.state === "ok" && (
         <div class="table-scroll">
           <table class="inventory-table">
             <thead>
@@ -88,7 +108,7 @@ function InventoryCard() {
               </tr>
             </thead>
             <tbody>
-              {items.map((item) => (
+              {inventory.value.map((item) => (
                 <tr key={item.id} title={item.evidence}>
                   <td>{item.id}</td>
                   <td class="mono">{item.version ?? tStatus("status.not_installed")}</td>
@@ -102,44 +122,4 @@ function InventoryCard() {
       )}
     </Card>
   );
-}
-
-function ProviderCard({ adapter, usage }: { adapter: StatusAdapterInfo; usage?: StatusAdapterUsage }) {
-  const caps = adapter.capabilities;
-  return (
-    <Card class="provider-card">
-      <div class="provider-card-head">
-        <strong>{adapter.id}</strong>
-        <span class="dim">v{adapter.version}</span>
-      </div>
-      <div class="provider-card-chips">
-        {featureChipKeys(caps.features).map((key) => (
-          <span key={key} class="ui-chip subtle">
-            {tStatus(key)}
-          </span>
-        ))}
-        {caps.reasoning && <span class="ui-chip subtle">{tStatus("status.reasoning")}</span>}
-        {caps.cost && <span class="ui-chip subtle">{t("status.costs")}</span>}
-      </div>
-      <div class={caps.features.toolGate === "bypass" ? "tool-gate warn" : "tool-gate dim"}>
-        {tStatus(toolGateKey(caps.features.toolGate))}
-      </div>
-      <div class="dim">{quotaLine(usage)}</div>
-    </Card>
-  );
-}
-
-/** R9.7: `supported:false` reads as "dieser Adapter meldet grundsätzlich
- * kein Kontingent" (a real, verified capability absence) — short, once,
- * never the same explanatory sentence repeated per adapter like the old
- * Dashboard row did. */
-function quotaLine(usage: StatusAdapterUsage | undefined): string {
-  if (!usage || !usage.supported) return tStatus("status.no_quota_signal");
-  if (usage.quota === null) return tStatus("status.quota_no_report");
-  const windows = usage.quota.windows.map(formatWindow).join(" · ");
-  const overage =
-    usage.quota.overageAvailable === false
-      ? ` · ${usage.quota.overageBlockedReason ?? tStatus("status.no_credit")}`
-      : "";
-  return `${tStatus("status.quota_prefix")} ${windows}${overage}`;
 }

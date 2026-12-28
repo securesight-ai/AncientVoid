@@ -1,6 +1,6 @@
 # EPIC-P128 — Arbeitsplatz für parallele Sessions
 
-**Status:** in Umsetzung seit 28.12.2026, Paket 1 offen · **Phase:** P128 · **Dauer:** je Paket vor dem Start schätzen
+**Status:** gebaut am 28.12.2026, Abnahme am Gerät offen (T000.82 bis T000.86) · **Phase:** P128 · **Dauer:** je Paket vor dem Start schätzen
 **Abhängigkeit:** fachlich keine offene. [P127](EPIC-P127-modellwechsel-jede-kombination.md) ist geplant und berührt nur Paket 6 (Provider). Der offene Entwurf PR #1820 ändert `main.tsx`, `App.tsx`, `route.ts` und `PopoutShell.tsx`, vor Paket 1 und 3 abgleichen.
 
 Startcheck am 27.12.2026 auf main 8d8ddc450. PR #1820 betrifft die Chat-Oberfläche, #1857 die Prüfungen. Die parallele Epic-Planung, aktive Sessions und Arbeitsbäume vor jedem Paket erneut abgleichen. Keine Änderung am Chat-Profil in diesem Entwurf.
@@ -179,6 +179,19 @@ Pro eindeutiger Anbieter-, Konto- und Hostkennung Katalog, Konfiguration und Mes
 
 Automationen zeigen Ziel, nächste Ausführung mit Zeitzone, letzte Ergebnisse und Pause. A stellt Fehler nach oben, B sortiert nach Uhrzeit. Details öffnen Laufprotokoll und Wiederholung mit Bestätigung. Erstellen oder Bearbeiten öffnet rechts einen Editor, mobil eine eigene Ansicht. Vor Speichern zwei tatsächliche Folgetermine zeigen. Leerer Bestand bietet ein inaktives Beispiel.
 
+Stand 28.12.2026: gebaut. Prüftabelle der Provider-Seite, dieselben Spalten stehen je Karte unter „Herkunft der Angaben“:
+
+| Angabe | Quelle | Einheit | Zeitraum | Gilt als alt |
+|---|---|---|---|---|
+| Verbindung, Programm | Versionsabfrage auf dem Hub | – | – | nur ohne Hub-Verbindung |
+| Verbindung, Endpoint | Anfrage des Hubs ohne Schlüssel | HTTP-Status | – | nach 1 Stunde |
+| Verbindung, lokale Engine | Inferenz-Abfrage des Hubs | – | – | nach 2 Minuten |
+| Anmeldung | Fehler des Modellkatalogs oder Kontingentmeldung | – | – | nach 1 Stunde |
+| Modelle | Modellkatalog des Programms, sonst Einstellungen | Anzahl | – | nur ohne Hub-Verbindung |
+| Kontingent | Meldung aus einer Session | Prozent verbraucht | Fenster des Anbieters | nach 1 Stunde oder am Fensterende |
+
+Grenzen: Kein Programm meldet seinen Anmeldestand selbst, ohne Beleg steht dort „unbekannt“. Der Hub kennt vom Endpoint-Schlüssel nur den Hash und kann ihn nicht prüfen. Kontingente stehen im Speicher des Hubs und fehlen nach dessen Neustart bis zur nächsten Meldung. Den Zustand je lokalem Modell bringt erst P118. Die Vorschau der Automationen rechnet der Hub mit der Funktion des Schedulers.
+
 ## 4. Aufgaben
 
 Umsetzung in sechs Paketen, je Paket eigene PRs und eine Abnahme am Gerät. Jedes Paket ist für sich nutzbar.
@@ -202,8 +215,8 @@ Schon vorhanden, hier nur erhalten: direktes Löschen im Drei-Punkte-Menü der K
 - [x] T128.4 Terminalfehler reproduzieren, Viewport und Kopieren getrennt beheben. An sim/P0002 und P0003 anschließen (K2, K10).
 - [x] T128.5 Dateiänderungen und Einfügen separat absichern, große Inhalte über vorhandene Blob-Pfade führen (K5, K7).
 - [x] T128.6 Notizen mit Vorschau, Konflikt- und Wiederaufnahmefall testen (K7, K10).
-- [ ] T128.7 Fehlende Provider und fehlerhafte Felder zuerst mit anonymisierten Daten belegen, dann Zuordnung und Anzeige korrigieren (K10).
-- [ ] T128.8 Automationen samt Leerzustand, Fehler, Pause und Sommerzeitwechsel testen (K7, K10).
+- [x] T128.7 Fehlende Provider und fehlerhafte Felder zuerst mit anonymisierten Daten belegen, dann Zuordnung und Anzeige korrigieren (K10).
+- [x] T128.8 Automationen samt Leerzustand, Fehler, Pause und Sommerzeitwechsel testen (K7, K10).
 - [x] T128.9 Öffnen im zuletzt gewählten Fenster als reine Funktion in `tiles.ts` mit den Fällen der Tabelle, dann in Modal und Seitenliste nutzen (K2, K7).
 - [x] T128.10 Gemeinsamer Aktionskatalog und Test gegen Lücken. Vorhandene Kürzel an alle passenden Knöpfe binden (K10).
 - [x] T128.11 Lernstand mit „vergessen“, Gerätebezug, Obergrenze und Übernahme der alten Einstellung (K7).
@@ -258,3 +271,47 @@ Schon vorhanden, hier nur erhalten: direktes Löschen im Drei-Punkte-Menü der K
 ## 7. Definition of Done
 
 Je Paket gezielte Tests, Lint, Typecheck und passende E2E-Fälle. Abnahme bei 360, 390, 820, 1180 und 1440 px mit Tastatur, Touch und reduzierter Bewegung. Vorher und nachher dieselben Aufgaben messen. Keine verlorene Funktion, keine verdeckte Primäraktion. Echte Gerätetermine bei Umsetzung in P000 aufnehmen.
+
+## 8. Retro
+
+**Zeitraum:** 27. bis 28.12.2026. **Pull Requests:** #1887 (Plan), #1890, #1892, #1893, #1894, #1895, #1897 und das Paket aus T128.7/T128.8. Die ADRs kamen mit #1898.
+
+### AC-Matrix
+
+| AC | Stand | Beleg | Bemerkung |
+|---|---|---|---|
+| AC-P128-1 | 🟢 | `apps/pwa/test/app/shell/sidebar.test.ts`, `e2e/specs/seitenmenue.spec.ts` | |
+| AC-P128-2 | 🟢 | `sessions-modal.spec.ts`, 20 Sessions bei 30 Meldungen je Sekunde | |
+| AC-P128-3 | 🟡 | `terminal-eingabe.spec.ts`, `use-terminal-clipboard.test.ts` | Echte Softwaretastatur offen, T000.85 |
+| AC-P128-4 | 🟢 | `use-file-editor.test.ts`, `use-vault-hooks.test.ts`, `paste.test.ts`, `terminal-eingabe.spec.ts` | |
+| AC-P128-5 | 🟢 | `provider-facts.test.ts`, `use-providers.test.ts`, `provider-status.spec.ts` | Echte Zugänge in T000.86 |
+| AC-P128-6 | 🟢 | `apps/hub/test/features/automations/preview.test.ts`, `automations.spec.ts` | Beide Umstellungen, Vorschau gleich Scheduler |
+| AC-P128-7 | 🟢 | `workspace/tiles.test.ts`, `sessions-modal.spec.ts` | |
+| AC-P128-8 | 🟢 | `key-learning.test.ts`, `kuerzel-lernen.spec.ts` | |
+| AC-P128-9 | 🟢 | `key-actions.test.ts`, `kuerzel-lernen.spec.ts` | 23 von 67 sichtbaren Knöpfen tragen ein Kürzel, vorher 5 von 72 |
+| AC-P128-10 | 🟢 | `kuerzel-lernen.spec.ts`, `docs/tastatur-kollisionen.md` | |
+| AC-P128-11 | 🟡 | `taught-phrases.test.ts`, `listen-once.test.ts`, `kuerzel-lernen.spec.ts` | K6 mit echtem Mikrofon nicht gemessen, T000.84 |
+| AC-P128-12 | 🟢 | `next-question.test.ts`, `kuerzel-lernen.spec.ts` | |
+| AC-P128-13 | 🟡 | `backdrop.test.ts`, `backdrop.spec.ts`, [Messbericht](../docs/messlauf/2026-12-28-p128-bildschirme-hintergrund.md) | Kontrast und Schalter erfüllt. Gemessen ist die Zeit vom Ereignis bis zur Anzeige, das Scrollen selbst nicht, T000.82 |
+| AC-P128-14 | 🟢 | `desks.test.ts`, `bildschirme.spec.ts` | |
+| AC-P128-15 | 🟢 | `desks.test.ts`, `bildschirme.spec.ts`, auch ohne Antwort des anderen Bildschirms | |
+| AC-P128-16 | 🟡 | `sound-leader.test.ts`, `bildschirme.spec.ts`, Messbericht | Ton und Meldung erfüllt. Drei mal vier dauernd schreibende Sessions hielten 200 ms nicht: 2,7 bis 4,8 % darüber, ein Lauf 42 %, bei belastetem Rechner. T000.83 |
+| AC-P128-17 | 🟢 | `brand-logo.test.ts`, `branding.spec.ts` | Aussehen am Gerät in T000.82 |
+
+13 erfüllt, 4 teilweise, 0 offen.
+
+### Premortem
+
+Eingetreten ist PM128-14, Last mit vielen Fenstern: K2 hält mit einem Verlauf je Bildschirm, nicht sicher mit vier. PM128-11 traf nur ohne Grafikkarte und nur leicht zu. Für die übrigen Risiken gibt es Tests, im Alltag sind sie noch nicht geprüft.
+
+### Erkenntnisse
+
+1. Erst messen, dann bauen half bei Provider-Seite und Kürzeln: `sim/P0016`, `sim/P0020` und `sim/P0021` belegen das Fehlbild vor der Änderung.
+2. Betroffene Specs reichen nicht immer. Der volle Lauf vor #1897 fand zwei rote Tests, einer stammte aus #1894 (`media-hub.spec.ts`, neuer Knopf in knapper Breite). Pull Requests nach main fahren kein E2E.
+3. Die neue Provider-Karte zeigte zuerst nur ein Kontingentfenster und keine Adapterversion. Das fiel erst durch zwei ältere Tests auf (`harness.spec.ts`, `navigation.spec.ts`), beides ist wieder da.
+
+### Action Items
+
+- **AI-P128-1:** K2 mit drei Bildschirmen zu je vier Sessions auf ruhigem Rechner messen. Zurück als T000.83.
+- **AI-P128-2:** K6 mit echtem Mikrofon messen. Zurück als T000.84.
+- **AI-P128-3:** Projektformatter erst nach einer Sicherheitsentscheidung bauen. Zurück als ADR, falls gewünscht.
