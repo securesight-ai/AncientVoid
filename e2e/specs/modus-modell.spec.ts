@@ -259,6 +259,8 @@ test("Evo zeigt Phase und Balken, den Grund eines Scheiterns und Bereitschaft na
   const start = app.locator(".evo-start");
   await expect(start.getByRole("alert")).toHaveText("Zu wenig Grafikspeicher für NemoChonk Nano 95B: braucht ca. 54 GiB, frei sind 30 GiB.");
   await expect(start.getByRole("progressbar", { name: model })).toHaveCount(0);
+  // Nach dem Fehler steht keine Phase mehr da — die letzte Zeile las sich sonst wie „es geht weiter“.
+  await expect(start.locator(".dim")).toHaveCount(0);
   await app.getByRole("button", { name: "Erneut starten" }).click();
   await expect(start.getByRole("progressbar", { name: model })).toBeVisible();
   // Die Phase bleibt auch nach „Bereit“ stehen: der Probelauf ist es, der „Bereit“ bedeutet.

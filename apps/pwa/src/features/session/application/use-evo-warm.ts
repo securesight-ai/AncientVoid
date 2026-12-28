@@ -56,7 +56,11 @@ export function useEvoWarm(api: Pick<SessionClient, "warmEvo">, model: string) {
       throw Error(tSession("session.evo_failed"));
     }
     void run().catch((e: unknown) => {
-      if (!signal.aborted) setError(e instanceof Error ? e.message : tSession("session.evo_failed"));
+      // Nach einem Fehler läuft keine Phase mehr: Die letzte Zeile blieb sonst unter dem Grund stehen.
+      if (!signal.aborted) {
+        setError(e instanceof Error ? e.message : tSession("session.evo_failed"));
+        setLine("");
+      }
     }).finally(() => clearInterval(timer));
     return () => { controller.abort(); clearInterval(timer); };
   }, [model, attempt]);
