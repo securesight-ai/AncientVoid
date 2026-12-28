@@ -120,14 +120,14 @@ Statusseite.
 
 ## 4. Aufgaben
 
-- [x] **T95.1** (ADR-0178 angenommen; GLM-Captures fehlen → P0041) ADR (Contract-Erweiterung `source`, Probe-Intervall, GLM-
+- [x] **T95.1** (ADR-0178 samt Nachtrag, Captures als Fixtures) ADR (Contract-Erweiterung `source`, Probe-Intervall, GLM-
   Korrekturregel) + Fixture-Captures der GLM-API (secret-gescannt).
   → AC-P95-1
-- [ ] **T95.2** (verschoben nach sim/P0041, wartet auf Vermittler-Regel) GLM/Zai-Erfassung mit Host-Berechnung der Reset-Zeit; Abweichung
+- [x] **T95.2** (29.12.: ohne Host-Berechnung, ADR-0178 Nachtrag) GLM/Zai-Erfassung mit Host-Berechnung der Reset-Zeit; Abweichung
   als Vermerk. → AC-P95-2
 - [x] **T95.3** Anzeige-Pfad für claude/codex-Fenster mit rest/exaktem Reset
   (bestehende Meldungen, nur die volle Darstellung). → AC-P95-3
-- [ ] **T95.4** (verschoben nach sim/P0041) PAYG-Konten: belegbare Quellen anschließen, Rest ehrlich.
+- [x] **T95.4** (29.12.: DeepSeek-Guthaben) PAYG-Konten: belegbare Quellen anschließen, Rest ehrlich.
   → AC-P95-4
 - [x] **T95.5** Lokale Provider: Ø-Strom 5 h / 7 d aus P81-Daten.
   → AC-P95-5
@@ -210,3 +210,8 @@ Umgesetzt auf der bestehenden Provider-Seite (Seitenleiste „System“ → Prov
 **Was gut lief:** Der Lesepfad aus P128 (Angaben mit Quelle, Zeit, Gültigkeit) trug Balken und Strom ohne Contract-Änderung.
 **Was nicht lief:** GLM und DeepSeek hängen am Vermittler; der Vorschlagsweg aus der Session (`hubctl zugang vorschlagen`) ist für diese Session gesperrt.
 **Action Items:** (1) Mensch legt die zwei Vermittler-Regeln an (P0041). (2) Danach Captures und T95.2/T95.4 als Ergänzung zu ADR-0178. (3) Host-Uhrversatz (AC-P95-8) messen, sobald GLM die Host-Berechnung braucht.
+
+**Nachtrag 29.12.2026:** Nach den zwei Vermittler-Regeln sind T95.2 und T95.4 umgesetzt. AC-P95-1 erfüllt (Captures
+als Fixtures), AC-P95-2 abweichend erfüllt (kein Fensterbeginn in der Antwort, daher Plausibilitätsfilter statt
+Host-Berechnung), AC-P95-7 erfüllt (unbekannte oder unglaubwürdige Antwort zeigt den Grund statt eines Werts).
+Beleg: `apps/hub/test/features/harness/account-quota.test.ts`, `e2e/specs/status-kontingent.spec.ts`.

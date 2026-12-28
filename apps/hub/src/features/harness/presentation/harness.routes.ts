@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import type { AccountQuotaReader } from "../application/account-quota.ts";
 import { HARNESS_CATALOG, onceEach, probeHarnesses, probePrograms, programOf, type ProbeRunner } from "../application/inventory.ts";
 import { classifyProviderError, CustomModelInput, PiProviderInput, isLoopAdapter, type Adapter, type CustomModel, type ModelOption } from "@ancientvoid/contracts";
 
@@ -46,6 +47,7 @@ export interface HarnessContextDeps {
   deps: {
     registry: HarnessAdapterRegistry;
     probeRunner?: ProbeRunner;
+    accountQuota?: AccountQuotaReader;
   };
   sessions: {
     getAdapterUsage(adapterId: string): { quota?: unknown; observedAt?: string } | null;
@@ -58,6 +60,8 @@ export interface HarnessRouteDeps {
 }
 
 export function registerHarnessRoutes(app: FastifyInstance, ctx: HarnessContextDeps, harness: HarnessRouteDeps): void {
+  // EPIC-P95: Konten, die der Hub selbst abfragt; höchstens alle fünf Minuten (AC-P95-9).
+  app.get("/api/quota-accounts", async () => ({ accounts: (await ctx.deps.accountQuota?.list()) ?? [] }));
   const { deps, sessions } = ctx;
 
   app.get("/api/adapters", async () =>

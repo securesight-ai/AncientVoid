@@ -55,3 +55,20 @@ export interface HarnessProgramEntry {
   /** „Probe: 1.2.3.“, „Probe: binary missing.“ usw. */
   note: string;
 }
+
+/**
+ * EPIC-P95 T95.2/T95.4 (ADR-0178 Nachtrag): ein Anbieterkonto, das der Hub selbst abfragt — Coding-Plan-Fenster
+ * (`windows`) oder Guthaben (`balances`). `observedAt` ist der letzte gelungene Abruf; `error` steht daneben, wenn
+ * der jüngste Versuch scheiterte.
+ */
+export interface AccountQuotaEntry {
+  id: string;
+  label: string;
+  kind: "zai" | "deepseek";
+  observedAt: string | null;
+  error: string | null;
+  windows: { id: string; utilization: number; resetsAt: string }[];
+  balances: { currency: string; total: string }[];
+  /** false: Der Anbieter nennt das Konto nicht nutzbar (Guthaben leer). */
+  available: boolean | null;
+}
