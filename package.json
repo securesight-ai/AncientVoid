@@ -75,6 +75,7 @@
     "check:ids": "node scripts/check-ids.mjs",
     "pretest:e2e": "npm run check:workspace-links",
     "check:names": "node scripts/check-names.mjs",
+    "netz:soll": "node scripts/netz-datenorte-build.ts",
     "check:context": "node scripts/check-context.mjs",
     "docs:reference": "node scripts/gen-reference.mjs",
     "docs:design-tokens": "node scripts/design-tokens-doc.mjs",

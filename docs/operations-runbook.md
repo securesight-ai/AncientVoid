@@ -217,6 +217,26 @@ Meldung dabei, warum sie fehlt — `noch kein Abzug`, die Meldung des letzten
 scheiternden Abzugs oder `keine Antwort seit …`. Der Zustandsbericht zählt daraus
 drei Alarme: `service_failed`, `service_drift` und `raid_degraded`.
 
+**Backups (ADR-0154, ADR-0173):** Den letzten Erfolg eines Backups meldet die
+Stempel-Datei auf seinem Host. Steht in `~/.config/ancientvoid/netz-stempel` je
+Zeile `<Kennung im Soll> <Pfad der Stempel-Datei>`, liest die Sonde Zeit und
+Größe der Datei — bei Dumps ist die Größe der Stand. Fehlt der Stempel, zeigt der
+Bericht `lastOk: null`, nicht „läuft“. Restic-Repos liest der Hub über
+`netz.restic[]` der Hub-Config: je Backup ein festes Kommando ohne Shell, das
+`restic snapshots --json` liefert (meist `sudo -n <festes Skript>` über eine
+Vermittler-Regel); das Repo-Passwort kommt nie in den Hub-Prozess. Scheitert der
+Abruf, steht `restic` in `fehlendeQuellen`.
+
+**Soll-Datei (ADR-0154 §2):** `features/netz/infrastructure/datenorte.yaml` ist
+die Soll-Datei — Hosts, Soll-Dienste, Backups und Datenorte. Von Hand ändert sie
+niemand: `npm run netz:soll -- --ssot <Vault>/20_systems/network/SSOT-Netz.md`
+erzeugt sie aus dem dortigen Block ```` ```datenorte ````; mit `--check` endet der
+Lauf mit 1, wenn die Fassung im Repo von der Beilage abweicht („Soll veraltet“),
+und schreibt nichts. Bis der Block im Vault existiert, gilt ein Seed mit den vier
+Hosts und ohne Erwartungen an Dienste, Backups und Datenorte. Die Route
+`GET /api/netz/datenorte?klasse=kalt` zeigt Soll × Ist der Datenorte — eine
+Menschenfläche wie der Vault: Agenten lesen sie nicht.
+
 **Speicher-Wächter (BUG-0074/0075):** `/api/health` meldet unter `checks.memory` den Heap-Füllstand
 des Hub-Prozesses. Ab 60 % des V8-Heap-Limits steht `status: "degraded"` mit Klartext, ab 80 % ist die
 Stufe `critical`. Der Hub schreibt Stufenwechsel (`hub heap ok → warn`) ins Log, alle 30 s geprüft. Ein

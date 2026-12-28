@@ -46,6 +46,8 @@ const PC: readonly Form[] = ["desktop"];
 const TOUCH: readonly Form[] = ["mobile", "tablet"];
 
 const dock = (c: Ctx, name: string) => c.page.locator(".dock").getByRole("button", { name, exact: true });
+/** EPIC-P128 T128.23: Kopf der Übersicht und Kachelleiste sind ab Werk eingeklappt; der Schalter ist der Weg für jedes Gerät. */
+const unfold = (c: Ctx, id: "overview-fold" | "toggle-layout") => c.tap(c.page.getByTestId(id));
 /** EPIC-P43 T43.3: ein Ziel der globalen Navigation öffnen. Am PC steht jedes Ziel in der Leiste,
  * am Handy und Tablet liegen Sessions, Agenten, Wissen, System und Konto unter „Mehr“
  * (Nutzerentscheid 21.12.2026: Start, Dateibaum und Terminal stehen dort direkt im Dock). */
@@ -92,7 +94,7 @@ const controls = async (c: Ctx) => {
 const GLOBAL: Entry[] = [
   { id: "G01", name: "Start", from: "#/einstellungen", reach: async (c) => { await c.tap(dock(c, "Start")); await expect(c.page.locator(".dashboard")).toBeVisible(); } },
   { id: "G02", name: "Neue Session", from: "start", reach: async (c) => { await c.tap(dock(c, "Neue Session")); await expect(c.page.getByRole("button", { name: "Starten" })).toBeVisible(); } },
-  { id: "G04", name: "Entdeckt über den Chip „Gefunden“", from: "start", reach: async (c) => { await c.tap(c.page.locator(".dashboard-summary").getByRole("button", { name: "Gefunden" })); await expect(c.page.locator(".discovery")).toBeVisible(); } },
+  { id: "G04", name: "Entdeckt über den Chip „Gefunden“", from: "start", reach: async (c) => { await unfold(c, "overview-fold"); await c.tap(c.page.locator(".dashboard-summary").getByRole("button", { name: "Gefunden" })); await expect(c.page.locator(".discovery")).toBeVisible(); } },
   { id: "G05", name: "Medien", from: "start", reach: async (c) => { await nav(c, "Medien"); await expect(c.page).toHaveURL(/#\/medien$/); await expect(c.page.locator(".ui-empty").filter({ hasText: "nicht verfügbar" }).first()).toBeVisible(); } },
   // EPIC-P104 (#775): Die Analyse ist eine eigene Seite; die Fähigkeits-Chips stehen dort, der Medien-Hub führt die Registry-Reiter.
   { id: "G85", name: "Analyse", from: "start", reach: async (c) => { await nav(c, "Analyse"); await expect(c.page.locator(".media-caps")).toBeVisible(); } },
@@ -126,10 +128,10 @@ const GLOBAL: Entry[] = [
   { id: "G21", name: "Benachrichtigungen (Glocke)", from: "start", reach: async (c) => { await c.tap(c.page.getByRole("button", { name: /^Benachrichtigungen/ }).first()); await expect(c.page.getByRole("dialog", { name: "Benachrichtigungen" })).toBeVisible(); } },
   { id: "G22", name: "Auftrag in Worten (Taste)", from: "start", reach: async (c) => { await c.tap(c.page.getByRole("button", { name: "Auftrag in Worten (Strg+K)" })); await expect(auftragOderSuchkarte(c)).toBeVisible(); } },
   { id: "G23", name: "Auftrag in Worten (Strg+K)", forms: PC, from: "start", reach: async (c) => { await c.page.keyboard.press("Control+k"); await expect(auftragOderSuchkarte(c)).toBeVisible(); } },
-  { id: "G24", name: "Umschalter Projekte", from: "start", reach: async (c) => { await c.tap(c.page.getByRole("tab", { name: "Projekte" })); await expect(c.page.locator(".project-card").first()).toBeVisible(); } },
-  { id: "G25", name: "Umschalter Hosts", from: "start", reach: async (c) => { await c.tap(c.page.getByRole("tab", { name: "Hosts" })); await expect(c.page.locator(".host-card").first()).toBeVisible(); } },
-  { id: "G26", name: "Archiv", from: "start", reach: async (c) => { await c.tap(c.page.locator(".dashboard-summary").getByRole("button", { name: /^Archiv/ })); await expect(c.page.locator(".dashboard-summary").getByRole("button", { name: "Aktive" })).toBeVisible(); } },
-  { id: "G27", name: "Sessions filtern", from: "start", reach: async (c) => { await c.page.getByLabel("Sessions filtern").fill("Inventar"); await expect(c.page.locator(".session-card")).toHaveCount(1); } },
+  { id: "G24", name: "Umschalter Projekte", from: "start", reach: async (c) => { await unfold(c, "overview-fold"); await c.tap(c.page.getByRole("tab", { name: "Projekte" })); await expect(c.page.locator(".project-card").first()).toBeVisible(); } },
+  { id: "G25", name: "Umschalter Hosts", from: "start", reach: async (c) => { await unfold(c, "overview-fold"); await c.tap(c.page.getByRole("tab", { name: "Hosts" })); await expect(c.page.locator(".host-card").first()).toBeVisible(); } },
+  { id: "G26", name: "Archiv", from: "start", reach: async (c) => { await unfold(c, "overview-fold"); await c.tap(c.page.locator(".dashboard-summary").getByRole("button", { name: /^Archiv/ })); await expect(c.page.locator(".dashboard-summary").getByRole("button", { name: "Aktive" })).toBeVisible(); } },
+  { id: "G27", name: "Sessions filtern", from: "start", reach: async (c) => { await unfold(c, "overview-fold"); await c.page.getByLabel("Sessions filtern").fill("Inventar"); await expect(c.page.locator(".session-card")).toHaveCount(1); } },
   { id: "G28", name: "Session öffnen", from: "start", reach: async (c) => { await c.tap(c.page.locator(".session-card").filter({ hasText: "Inventar-Aufgabe" }).locator(".session-open")); await expect(c.page.locator(".session-top-title").first()).toHaveText("Inventar-Aufgabe"); } },
   { id: "G29", name: "Karte: Repo-Graph", from: "start", reach: async (c) => { await cardDo(c, c.page.locator(".session-card").filter({ hasText: "Inventar-Aufgabe" }), "Repo-Graph"); await expect(c.page.locator(".graph-pane").first()).toBeVisible(); } },
   {
@@ -152,6 +154,7 @@ const GLOBAL: Entry[] = [
       const card = c.page.locator(".session-card").filter({ hasText: "Füllsession 2" });
       await cardDo(c, card, "Archivieren");
       await expect(card).toHaveCount(0);
+      await unfold(c, "overview-fold");
       await c.tap(c.page.locator(".dashboard-summary").getByRole("button", { name: /^Archiv/ }));
       await card.locator(".row-menu-btn").click();
       await expect(card.getByRole("menuitem", { name: "Löschen" })).toBeVisible();
@@ -162,8 +165,8 @@ const GLOBAL: Entry[] = [
       await expect(card).toBeVisible();
       await expect(c.page.locator(".dashboard-summary").getByRole("button", { name: /^Archiv$/ })).toBeVisible();
     },
-    // Drei Funktionen in einem Eintrag; auf Touch je zwei Tipps über „⋯“.
-    max: 5,
+    // Drei Funktionen in einem Eintrag; auf Touch je zwei Tipps über „⋯“, dazu das Ausklappen des Kopfs.
+    max: 6,
   },
   { id: "G32", name: "Verbindungsanzeige", from: "start", reach: async (c) => { await expect(c.page.locator(".topbar .conn-dot.live").first()).toBeVisible(); } },
   { id: "G33", name: "Marke führt zur Übersicht", from: "#/status", reach: async (c) => { await c.tap(c.page.locator(".brand-link").first()); await expect(c.page.locator(".dashboard")).toBeVisible(); } },
@@ -208,8 +211,8 @@ const SESSION: Entry[] = [
 ];
 
 const DESKTOP: Entry[] = [
-  { id: "P01", name: "Layoutwahl (sechs Layouts)", forms: PC, from: "session", reach: async (c) => { await expect(c.page.locator(".tile-layout-btn")).toHaveCount(7); await c.tap(c.page.getByRole("button", { name: "Zwei nebeneinander" })); await expect(c.page.locator(".tile")).toHaveCount(2); } },
-  { id: "P02", name: "Kachel-Aktionen: Fokus, Tauschen, Layout, Schließen", forms: PC, from: "session", reach: async (c) => { const bar = c.page.getByRole("group", { name: "Kachel-Aktionen" }); for (const name of ["‹ Fokus", "Fokus ›", "⇄ Tauschen", "⟳ Layout", "✕ Schließen"]) await expect(bar.getByRole("button", { name })).toBeVisible(); } },
+  { id: "P01", name: "Layoutwahl (sechs Layouts)", forms: PC, from: "session", reach: async (c) => { await unfold(c, "toggle-layout"); await expect(c.page.locator(".tile-layout-btn")).toHaveCount(7); await c.tap(c.page.getByRole("button", { name: "Zwei nebeneinander" })); await expect(c.page.locator(".tile")).toHaveCount(2); } },
+  { id: "P02", name: "Kachel-Aktionen: Fokus, Tauschen, Layout, Schließen", forms: PC, from: "session", reach: async (c) => { await unfold(c, "toggle-layout"); const bar = c.page.getByRole("group", { name: "Kachel-Aktionen" }); for (const name of ["‹ Fokus", "Fokus ›", "⇄ Tauschen", "⟳ Layout", "✕ Schließen"]) await expect(bar.getByRole("button", { name })).toBeVisible(); } },
   { id: "P03", name: "Liste einklappen", forms: PC, from: "session", reach: async (c) => { await c.tap(c.page.locator(".tile-list-toggle")); await expect(c.page.locator(".split.list-collapsed")).toBeVisible(); } },
   { id: "P04", name: "Tastaturhinweise", forms: PC, from: "session", reach: async (c) => { await c.page.keyboard.press("Shift+Slash"); await expect(c.page.locator(".cheatsheet")).toBeVisible(); await expect(c.page.locator(".cheatsheet-key").filter({ hasText: /^Alt\+1–4$/ })).toBeVisible(); await c.page.keyboard.press("Escape"); } },
   { id: "P05", name: "Kachel in eigenes Fenster (Taste)", forms: PC, from: "session", reach: async (c) => { await expect(c.page.getByRole("button", { name: "Kachel 1 in eigenem Fenster öffnen" })).toBeVisible(); } },
@@ -225,7 +228,7 @@ const DESKTOP: Entry[] = [
       await expect(rail.locator('[aria-haspopup="menu"]')).toBeVisible();
     },
   },
-  { id: "P11", name: "Strg-Klick öffnet eine weitere Kachel", forms: PC, from: "session", reach: async (c) => { await c.tap(c.page.getByRole("button", { name: "Zwei nebeneinander" })); await c.page.locator(".split-list .session-card").filter({ hasText: "Füllsession 3" }).locator(".session-open").click({ modifiers: ["Control"] }); await expect(c.page.locator(".tile")).toHaveCount(2); } },
+  { id: "P11", name: "Strg-Klick öffnet eine weitere Kachel", forms: PC, from: "session", reach: async (c) => { await unfold(c, "toggle-layout"); await c.tap(c.page.getByRole("button", { name: "Zwei nebeneinander" })); await c.page.locator(".split-list .session-card").filter({ hasText: "Füllsession 3" }).locator(".session-open").click({ modifiers: ["Control"] }); await expect(c.page.locator(".tile")).toHaveCount(2); } },
 ];
 
 const GROUPS: { title: string; entries: Entry[] }[] = [
@@ -284,6 +287,8 @@ test.describe("Funktionsinventar (EPIC-P43 T43.0, AC-P43-1)", () => {
         localStorage.setItem("ancientvoid.language", "de");
         localStorage.removeItem("ancientvoid.e2e.depth3d");
         localStorage.setItem("ancientvoid.depth3d", "0");
+        localStorage.setItem("ancientvoid.e2e.fold", "product");
+        for (const key of ["ancientvoid.tileBarFolded", "ancientvoid.overview.headOpen"]) localStorage.removeItem(key);
       });
       const sessionId = await hub.createSession({ adapter: "claude", prompt: "Inventar-Aufgabe" });
       for (const n of [1, 2, 3, 4]) await hub.createSession({ adapter: "opencode", prompt: `Füllsession ${n}` });

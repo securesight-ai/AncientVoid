@@ -1,5 +1,5 @@
 ---
-id: BUG-0502
+id: BUG-0506
 slug: evo-start-alte-phase-nach-fehler
 status: done
 severity: S4
@@ -9,10 +9,10 @@ commit: ""
 forge: "https://github.com/securesight-ai/AncientVoid/issues/1925"
 epic: ""
 created: 2026-12-28
-reporter: "Nutzerrückmeldung vom 28.12.2026 (BUG-0501), Bild des Formulars im E2E-Hub gegen die echte Brücke"
+reporter: "Nutzerrückmeldung vom 28.12.2026 (BUG-0505), Bild des Formulars im E2E-Hub gegen die echte Brücke"
 ---
 
-# BUG-0502 — Nach einem gescheiterten Evo-Start steht die alte Phase noch unter dem Grund
+# BUG-0506 — Nach einem gescheiterten Evo-Start steht die alte Phase noch unter dem Grund
 
 ## Gesehen
 

@@ -56,7 +56,8 @@ export async function wireIntegrations(input: IntegrationsInput) {
   // EPIC-P81 (ADR-0117): Host-Metriken — eigener Host plus Hosts ohne Hub.
   const hostMetrics = wireHostMetricsService(config, { dataDir, keyFile, logger });
   const aimetrics = wireAiMetricsSampler(config, { keyFile, logger });
-  // EPIC-P110 T110.3 (ADR-0173): die Abzüge der Hosts fürs Netz-Cockpit — eigener Host plus Hosts ohne Hub.
+  // EPIC-P110 T110.3/T110.4 (ADR-0173): die Abzüge der Hosts fürs Netz-Cockpit — eigener Host plus Hosts ohne
+  // Hub — und Restic aus festen Kommandos.
   const netzSammler = wireNetzSammler(config, { db, keyFile, logger });
   // EPIC-P79 (ADR-0125): Token-Tempo-Tracker.
   const inference = wireInferenceTracker(config, { dataDir, logger });
@@ -66,7 +67,7 @@ export async function wireIntegrations(input: IntegrationsInput) {
     { name: "issueBridge", start: () => { issueBridge?.start(); } },
     { name: "aimetrics", start: () => { aimetrics?.start(); } },
     { name: "hostMetrics", start: () => { hostMetrics?.start(); } },
-    { name: "netzSammler", start: () => { netzSammler?.start(); } },
+    { name: "netzSammler", start: () => { netzSammler?.abzug.start(); netzSammler?.restic?.start(); } },
     { name: "scan", start: () => { scan?.start(); } },
   ];
   // Registrierungsfolge; stopAll läuft rückwärts (issueBridge zuerst, scan zuletzt).
@@ -74,7 +75,7 @@ export async function wireIntegrations(input: IntegrationsInput) {
     { name: "scan", stop: () => { scan?.stop(); } },
     { name: "inference", stop: () => { inference?.stop(); } },
     { name: "hostMetrics", stop: () => { hostMetrics?.stop(); } },
-    { name: "netzSammler", stop: () => { netzSammler?.stop(); } },
+    { name: "netzSammler", stop: () => { netzSammler?.restic?.stop(); netzSammler?.abzug.stop(); } },
     { name: "aimetrics", stop: () => { aimetrics?.stop(); } },
     { name: "issueBridge", stop: () => { issueBridge?.stop(); } },
   ];

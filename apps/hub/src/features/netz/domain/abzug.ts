@@ -65,12 +65,16 @@ export interface Socket {
   readonly pid: number | null;
 }
 
+/** Ein Stempel eines Backups (ADR-0173): die Zeit der Datei ist der letzte Erfolg, ihre Größe der Stand eines Dumps. */
 export interface StempelZeile {
   readonly kennung: string;
   /** Zeit der Stempel-Datei in ms; null = nicht lesbar. */
   readonly zeitMs: number | null;
-  /** Erste Zeile der Datei (bis 200 Zeichen); null = leer oder nicht lesbar. */
+  /** Größe der Datei in Bytes; null = nicht lesbar. */
+  readonly bytes: number | null;
+  /** Erste Zeile der Datei (bis 200 Zeichen), nur bei Dateien bis 1 KB — ein Dump ist ein Archiv; sonst null. */
   readonly inhalt: string | null;
+  /** Meldung, warum der Stempel nicht lesbar war; null = gelesen. */
   readonly fehler: string | null;
 }
 

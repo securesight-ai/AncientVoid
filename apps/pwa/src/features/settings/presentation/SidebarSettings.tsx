@@ -8,7 +8,10 @@ import { useSettingsFrame } from "../application/frame-context.ts";
 
 export function SidebarSettings() {
   const settingsFrame = useSettingsFrame();
+  const { ui } = settingsFrame;
   const [prefs, setPrefs] = useState(settingsFrame.window.loadSidebar);
+  const [edgeHide, setEdgeHide] = useState(ui.edgeHideOn);
+  useEffect(() => ui.subscribeEdgeHide(() => setEdgeHide(ui.edgeHideOn())), []);
   useEffect(() => {
     const sync = () => setPrefs(settingsFrame.window.loadSidebar());
     const key = settingsFrame.window.SIDEBAR_KEY;
@@ -30,6 +33,9 @@ export function SidebarSettings() {
   };
   return (
     <SettingsSection title={t("shell.sidebar")} testid="sidebar-settings">
+      <SettingRow label={tSettings("settings.edge_hide")} hint={tSettings("settings.edge_hide_hint")}>
+        <Switch label={tSettings("settings.edge_hide")} checked={edgeHide} onChange={ui.applyEdgeHide} />
+      </SettingRow>
       <p class="dim">{tSettings("settings.sidebar_order")}</p>
       {prefs.order.map((id, i) => {
         const entry = entries.find((e) => e.id === id)!;

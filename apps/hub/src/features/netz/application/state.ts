@@ -41,7 +41,6 @@ const KEINE_ABZUG_QUELLE = "abzug";
  * ihr Zeitstempel ist der Anker, aus dem Verlauf kommt „seit wann“.
  */
 export function createNetzReader(deps: NetzReaderDeps): NetzReader {
-  const fehlendeQuellen = [...deps.messwert.fehlendeQuellen, ...(deps.stempel ? [] : [KEINE_STEMPEL_QUELLE]), ...(deps.sammelt ? [] : [KEINE_ABZUG_QUELLE])];
   let bericht: NetzStateReport | null = null;
   let berechnetUm = Number.NEGATIVE_INFINITY;
 
@@ -102,6 +101,8 @@ export function createNetzReader(deps: NetzReaderDeps): NetzReader {
     const imSoll = new Set(deps.soll.hosts.map((h) => h.id));
     const nurGemessen = [...gemessen.values()].filter((m) => !imSoll.has(m.host)).sort((a, b) => (a.host < b.host ? -1 : a.host > b.host ? 1 : 0));
     hosts.push(...nurGemessen.map((m) => zustand(m.host, m.label)));
+    // Je Auswertung gelesen: eine Quelle, die erst später scheitert (etwa Restic), steht ab da im Bericht.
+    const fehlendeQuellen = [...deps.messwert.fehlendeQuellen, ...(deps.stempel ? deps.stempel.fehlendeQuellen : [KEINE_STEMPEL_QUELLE]), ...(deps.sammelt ? [] : [KEINE_ABZUG_QUELLE])];
     return {
       generatedAt: jetzt.toISOString(),
       hosts: hosts.slice(0, NETZ_GRENZEN.hosts),

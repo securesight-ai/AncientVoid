@@ -61,6 +61,9 @@ const de = {
   "settings.diff_example":
     "- clearTimeout(handle);\n+ await flush();\n+ clearTimeout(handle);",
   "settings.du_example": "Du: Bitte mach den fehlschlagenden Test grün.",
+  "settings.edge_hide": "Linken Rand automatisch ausblenden",
+  "settings.edge_hide_hint":
+    "Sidebar und eingeklappte Sessionliste erscheinen, sobald die Maus den linken Rand berührt. Nur mit Maus.",
   "settings.edit": "Bearbeiten",
   "settings.enabled_models": "Aktivierte Modelle (Komma-getrennt)",
   "settings.endpoint_optional": "Endpunkt (optional)",
@@ -357,6 +360,9 @@ const en: Record<keyof typeof de, string> = {
   "settings.diff_example":
     "- clearTimeout(handle);\\n+ await flush();\\n+ clearTimeout(handle);",
   "settings.du_example": "You: please make the failing test green.",
+  "settings.edge_hide": "Hide the left edge automatically",
+  "settings.edge_hide_hint":
+    "The sidebar and the collapsed session list appear when the mouse touches the left edge. Mouse only.",
   "settings.edit": "Edit",
   "settings.enabled_models": "Enabled models (comma-separated)",
   "settings.endpoint_optional": "Endpoint (optional)",

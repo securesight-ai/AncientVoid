@@ -9,6 +9,15 @@ import { meldungen } from "../domain/abzug.ts";
 export const NETZ_MIN_FRIST_MS = 30_000;
 export const NOCH_KEIN_ABZUG = "noch kein Abzug";
 
+/** Was die Berichte an Quellen nicht lesen können: ohne Sammler `abzug`; `peers`, wenn ein Host des Solls gar keinen Abzug hat. */
+export function netzFehlendeQuellen(hosts: readonly { readonly id: string }[], abzug: NetzAbzugPort, sammelt: boolean): string[] {
+  const ohneAbruf = hosts.some((h) => {
+    const sicht = abzug.host(h.id);
+    return sicht.gesammeltUm === null && sicht.fehler === NOCH_KEIN_ABZUG;
+  });
+  return [...(sammelt ? [] : ["abzug"]), ...(ohneAbruf ? ["peers"] : [])];
+}
+
 export function createNetzAbzugSicht(store: NetzStore, now: () => number): NetzAbzugPort {
   return {
     hosts: () => store.hosts(),
@@ -28,6 +37,7 @@ export function createNetzAbzugSicht(store: NetzStore, now: () => number): NetzA
         dienste: stand?.dienste ?? [],
         sockets: stand?.sockets ?? [],
         raid: stand?.raid ?? [],
+        stempel: stand?.stempel ?? [],
         meldungen: stand ? [...new Set(meldungen(stand.abzug, ""))] : [],
       };
     },

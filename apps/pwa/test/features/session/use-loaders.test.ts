@@ -50,7 +50,7 @@ describe("useEvoWarm", () => {
     view.unmount();
   });
 
-  it("zeigt nach einem Fehler die alte Phase nicht mehr (BUG-0502)", async () => {
+  it("zeigt nach einem Fehler die alte Phase nicht mehr (BUG-0506)", async () => {
     const warmEvo = vi.fn(async () => stream({ line: "Warte auf die Speicherprüfung" }, { error: "kein Speicher" }));
     const view = renderHook(() => useEvoWarm(fake({ warmEvo }), "av-evo/qwen"));
     await settle();

@@ -79,7 +79,9 @@ export function TileWorkspace({
   }, [onChange]);
   // BUG-0356: Der Mini-Player teilt sich den Platz der Leiste mit den Kachel-Aktionen —
   // gemessen, damit er keine zusätzliche Reihe kostet (mini-space.ts).
-  const [collapsed, setCollapsed] = useState(() => localStorage.getItem("ancientvoid.tileBarFolded") === "1");
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem("ancientvoid.tileBarFolded") !== "0");
+  // Nach dem Einklappen bleibt die Leiste zu, bis die Maus sie verlassen hat (70-fold.css).
+  const [muted, setMuted] = useState(false);
   const barRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const bar = barRef.current;
@@ -130,69 +132,77 @@ export function TileWorkspace({
     return { gridTemplateColumns: cols, gridTemplateRows: rows } as const;
   })();
 
+  const layoutButtons = (
+    <>
+      {LAYOUTS.map((layout) => (
+        <Button
+          key={layout}
+          aria-pressed={layout === ws.layout}
+          aria-label={LAYOUT_LABELS[layout]}
+          aria-keyshortcuts={ariaCombo("app.layout")}
+          data-shortcut="app.layout"
+          title={`${LAYOUT_LABELS[layout]} (${comboLabel("app.layout")} wechselt)`}
+          onClick={() => onChange(setLayout(ws, layout))}
+          class={`tile-layout-btn${layout === ws.layout ? " active" : ""}`}
+        >
+          <LayoutGlyph layout={layout} />
+        </Button>
+      ))}
+      <Button
+        aria-pressed={isLayoutFixed(ws)}
+        aria-label={isLayoutFixed(ws) ? "Layout lösen" : "Layout fixieren"}
+        title={isLayoutFixed(ws) ? "Layout gelöst — Öffnen kann neue Kacheln anlegen" : "Layout fixieren — Öffnen nutzt die gewählte Kachel, schon offene Sessions tauschen den Platz"}
+        onClick={() => onChange(setLayoutFixed(ws, !isLayoutFixed(ws)))}
+        class={`tile-layout-btn tile-layout-fix${isLayoutFixed(ws) ? " active" : ""}`}
+      >
+        <span class="tile-glyph layout-fix" aria-hidden="true"><span /></span>
+      </Button>
+    </>
+  );
+  /* Dieselben Aktionen wie die Tastenkürzel, damit sie auch per Tipp gehen (Tablet, Touch). */
+  const actions = (
+    <div class="tile-actions" role="group" aria-label={tApp("app.tile_actions")}>
+      <Chip title={`Fokus auf die vorige Kachel (${comboLabel("workspace.tile-1")}–4 wählt direkt)`} data-shortcut={`workspace.tile-${(ws.focus + count - 1) % count + 1}`} disabled={count < 2} onClick={() => onChange(focusTile(ws, (ws.focus + count - 1) % count))}>
+        {tApp("app.focus_left")}
+      </Chip>
+      <Chip title={`Fokus auf die nächste Kachel (${comboLabel("workspace.tile-1")}–4 wählt direkt)`} data-shortcut={`workspace.tile-${(ws.focus + 1) % count + 1}`} disabled={count < 2} onClick={() => onChange(focusTile(ws, (ws.focus + 1) % count))}>
+        {tApp("app.focus_right")}
+      </Chip>
+      <Chip title={`Kachel mit der nächsten tauschen (${comboLabel("workspace.tile-swap-1")}–4)`} data-shortcut={`workspace.tile-swap-${(ws.focus + 1) % count + 1}`} disabled={count < 2} onClick={() => onChange(swapWith(ws, (ws.focus + 1) % count))}>
+        {tApp("app.swap")}
+      </Chip>
+      <Chip title={`Nächstes Layout (${comboLabel("app.layout")})`} data-shortcut="app.layout" onClick={() => onChange(cycleLayout(ws, 1))}>
+        {tApp("app.layout")}
+      </Chip>
+      {deskMenu}
+      <Chip title={`Fokussierte Kachel schließen (${comboLabel("workspace.tile-close")})`} data-shortcut="workspace.tile-close" onClick={() => onChange(closeTile(ws, ws.focus))}>
+        {tApp("app.close_x")}
+      </Chip>
+      {/* EPIC-P51 T51.7: detaillierte Kürzelzeile durch ?-Übersicht ersetzt (aus T43.6 hierher gezogen). */}
+      <span class="tile-keys dim">{tApp("app.keyboard_hint")} {isLayoutFixed(ws) ? "Raster fixiert" : "neue Kachel"}</span>
+    </div>
+  );
+
   return (
     <div class="tile-workspace">
-      <div ref={barRef} class="tile-bar" role="toolbar" aria-label={tApp("app.tile_layout")}>
+      <div ref={barRef} class={`tile-bar fold${collapsed ? "" : " open"}${muted ? " muted" : ""}`} onPointerLeave={() => setMuted(false)} onFocusOut={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setMuted(false); }} role="toolbar" aria-label={tApp("app.tile_layout")}>
         <button type="button" class="tile-list-toggle" data-shortcut="list.toggle" onClick={onToggleList} aria-expanded={!listCollapsed}>
           {listCollapsed ? "☰ Liste ausklappen" : "⟨ Liste einklappen"}
         </button>
         <button type="button" class="tile-layout-toggle" data-testid="toggle-layout" aria-expanded={!collapsed}
           aria-label={tApp(collapsed ? "app.layout_show" : "app.layout_hide")}
-          title={tApp(collapsed ? "app.layout_show" : "app.layout_hide")}
           onClick={() => {
             localStorage.setItem("ancientvoid.tileBarFolded", collapsed ? "0" : "1");
             setCollapsed(!collapsed);
+            setMuted(!collapsed);
           }}>
           {collapsed ? "▾" : "▴"} {tApp("app.layout")}
         </button>
-        {!collapsed && <>{LAYOUTS.map((layout) => (
-          <Button
-            key={layout}
-            aria-pressed={layout === ws.layout}
-            aria-label={LAYOUT_LABELS[layout]}
-            aria-keyshortcuts={ariaCombo("app.layout")}
-            data-shortcut="app.layout"
-            title={`${LAYOUT_LABELS[layout]} (${comboLabel("app.layout")} wechselt)`}
-            onClick={() => onChange(setLayout(ws, layout))}
-            class={`tile-layout-btn${layout === ws.layout ? " active" : ""}`}
-          >
-            <LayoutGlyph layout={layout} />
-          </Button>
-        ))}
-        <Button
-          aria-pressed={isLayoutFixed(ws)}
-          aria-label={isLayoutFixed(ws) ? "Layout lösen" : "Layout fixieren"}
-          title={isLayoutFixed(ws) ? "Layout gelöst — Öffnen kann neue Kacheln anlegen" : "Layout fixieren — Öffnen nutzt die gewählte Kachel, schon offene Sessions tauschen den Platz"}
-          onClick={() => onChange(setLayoutFixed(ws, !isLayoutFixed(ws)))}
-          class={`tile-layout-btn tile-layout-fix${isLayoutFixed(ws) ? " active" : ""}`}
-        >
-          <span class="tile-glyph layout-fix" aria-hidden="true"><span /></span>
-        </Button>
-        </>}
+        {!collapsed && layoutButtons}
         {/* EPIC-P104 / BUG-0353: der Mini-Player sitzt rechts neben den Layout-Buttons —
          * ohne aktives Medium rendert er null, die Leiste bleibt unverändert. */}
         <MiniPlayer />
-        {/* Dieselben Aktionen wie die Tastenkürzel, damit sie auch per Tipp gehen (Tablet, Touch). */}
-        {!collapsed && <div class="tile-actions" role="group" aria-label={tApp("app.tile_actions")}>
-          <Chip title={`Fokus auf die vorige Kachel (${comboLabel("workspace.tile-1")}–4 wählt direkt)`} data-shortcut={`workspace.tile-${(ws.focus + count - 1) % count + 1}`} disabled={count < 2} onClick={() => onChange(focusTile(ws, (ws.focus + count - 1) % count))}>
-            {tApp("app.focus_left")}
-          </Chip>
-          <Chip title={`Fokus auf die nächste Kachel (${comboLabel("workspace.tile-1")}–4 wählt direkt)`} data-shortcut={`workspace.tile-${(ws.focus + 1) % count + 1}`} disabled={count < 2} onClick={() => onChange(focusTile(ws, (ws.focus + 1) % count))}>
-            {tApp("app.focus_right")}
-          </Chip>
-          <Chip title={`Kachel mit der nächsten tauschen (${comboLabel("workspace.tile-swap-1")}–4)`} data-shortcut={`workspace.tile-swap-${(ws.focus + 1) % count + 1}`} disabled={count < 2} onClick={() => onChange(swapWith(ws, (ws.focus + 1) % count))}>
-            {tApp("app.swap")}
-          </Chip>
-          <Chip title={`Nächstes Layout (${comboLabel("app.layout")})`} data-shortcut="app.layout" onClick={() => onChange(cycleLayout(ws, 1))}>
-            {tApp("app.layout")}
-          </Chip>
-          {deskMenu}
-          <Chip title={`Fokussierte Kachel schließen (${comboLabel("workspace.tile-close")})`} data-shortcut="workspace.tile-close" onClick={() => onChange(closeTile(ws, ws.focus))}>
-            {tApp("app.close_x")}
-          </Chip>
-          {/* EPIC-P51 T51.7: detaillierte Kürzelzeile durch ?-Übersicht ersetzt (aus T43.6 hierher gezogen). */}
-          <span class="tile-keys dim">{tApp("app.keyboard_hint")} {isLayoutFixed(ws) ? "Raster fixiert" : "neue Kachel"}</span>
-        </div>}
+        {collapsed ? <div class="fold-panel" id="tile-bar-panel">{layoutButtons}{actions}</div> : actions}
       </div>
       <div ref={gridRef} class={`tile-grid ${overflow ? "layout-overflow" : `layout-${ws.layout.replace("+", "p")}`}`} style={overflow ? undefined : template}>
         {visibleTiles(ws).map((ref, i) => (

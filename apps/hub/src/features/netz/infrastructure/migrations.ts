@@ -53,6 +53,7 @@ export const netzMigrations: ReadonlyArray<{ readonly id: number; readonly name:
         host TEXT NOT NULL,
         kennung TEXT NOT NULL,
         zeit_ms INTEGER,
+        bytes INTEGER,
         inhalt TEXT,
         fehler TEXT,
         PRIMARY KEY (host, kennung)

@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { HubDatabase } from "../../../src/composition/db.ts";
-import { createNetzSammler, type NetzSammler } from "../../../src/features/netz/application/sammler.ts";
+import { createNetzAbzugSammler, type NetzAbzugSammler } from "../../../src/features/netz/application/sammler.ts";
 import { createNetzAbzugSicht, NETZ_MIN_FRIST_MS, NOCH_KEIN_ABZUG } from "../../../src/features/netz/application/sicht.ts";
 import type { NetzQuelle, NetzSoll } from "../../../src/features/netz/application/ports.ts";
 import { liesAbzug } from "../../../src/features/netz/infrastructure/abzug.ts";
@@ -50,7 +50,7 @@ const quelle = (id: string, antwort: () => { text?: string; fehler?: string } | 
 
 const orden: string[] = [];
 const offen: HubDatabase[] = [];
-const sammler: NetzSammler[] = [];
+const sammler: NetzAbzugSammler[] = [];
 afterEach(async () => {
   for (const s of sammler.splice(0)) s.stop();
   for (const db of offen.splice(0)) db.close();
@@ -74,7 +74,7 @@ async function lager(datei = false): Promise<{ db: HubDatabase; pfad: string | n
 
 function sammeln(db: HubDatabase, quellen: readonly NetzQuelle[], now: () => number) {
   const warnungen: string[] = [];
-  const s = createNetzSammler({ store: createSqliteNetzStore(db), quellen, soll: SOLL, now, logger: { warn: (message, fields) => warnungen.push(`${message} ${JSON.stringify(fields)}`) } });
+  const s = createNetzAbzugSammler({ store: createSqliteNetzStore(db), quellen, soll: SOLL, now, logger: { warn: (message, fields) => warnungen.push(`${message} ${JSON.stringify(fields)}`) } });
   sammler.push(s);
   return { s, warnungen };
 }
@@ -296,7 +296,7 @@ describe("Sicht auf den letzten Abzug (ADR-0173)", () => {
 
   it("ohne Abzug „noch kein Abzug“; mit aktuellem Abzug kein Fehler; älter als das Zweifache des Takts „keine Antwort seit …“", async () => {
     const { sicht, s, weiter } = await sichtMit([quelle("omarchy", () => ({}), 120)]);
-    expect(sicht.host("omarchy")).toEqual({ gesammeltUm: null, fehler: NOCH_KEIN_ABZUG, dienste: [], sockets: [], raid: [], meldungen: [] });
+    expect(sicht.host("omarchy")).toEqual({ gesammeltUm: null, fehler: NOCH_KEIN_ABZUG, dienste: [], sockets: [], raid: [], stempel: [], meldungen: [] });
     expect(sicht.hosts()).toEqual([]);
     await s.tick("omarchy");
     weiter(120_000 * 2);

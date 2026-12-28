@@ -1,5 +1,5 @@
 import type { Punkt } from "../domain/reihe.ts";
-import type { Abzug, NetzDienstStand, RaidFehler, Socket } from "../domain/abzug.ts";
+import type { Abzug, NetzDienstStand, RaidFehler, Socket, StempelZeile } from "../domain/abzug.ts";
 
 /** Host der Soll-Liste: er steht im Bericht, auch wenn er nicht gemessen wird. */
 interface NetzSollHost {
@@ -38,7 +38,7 @@ interface NetzSollDienst {
 
 /**
  * Soll-Liste (ADR-0154): was im Netz sein soll — Daten, nie Code; `stand` ist der Tag der Fassung.
- * Implementierung: infrastructure/soll.ts (bis T110.6 die Datei im Paket, danach die aus `datenorte.yaml` erzeugte).
+ * Implementierung: infrastructure/datenorte.ts — die Soll-Liste ist der Auszug der Soll-Datei `datenorte.yaml` (T110.6).
  */
 export interface NetzSoll {
   stand: string;
@@ -79,9 +79,34 @@ export interface NetzMesswertPort {
   swap(host: string, fenster: NetzFenster): readonly Punkt[];
 }
 
-/** Ist-Seite der Backups: Stempel der letzten erfolgreichen Durchläufe. */
+/** Ist-Seite der Backups: Stempel der letzten erfolgreichen Durchläufe (Implementierung: application/stempel.ts). */
 export interface NetzStempelPort {
-  /** Zeit in ms seit der Epoche; null = nicht gemeldet. */
+  /** Was dieser Port nicht lesen kann (z. B. `restic`); steht als `fehlendeQuellen` im Bericht. */
+  readonly fehlendeQuellen: readonly string[];
+  /** Zeit des letzten Erfolgs in ms seit der Epoche; null = nicht gemeldet. */
+  lastOk(host: string, backup: string): number | null;
+}
+
+/** Eine Restic-Quelle (EPIC-P110 T110.4): ein festes Kommando aus der Hub-Config, das `restic snapshots --json` liefert. */
+export interface NetzResticQuelle {
+  /** Kennung des Backups im Soll. */
+  readonly id: string;
+  readonly host: string;
+  /** Kommando samt Argumente, ohne Shell — meist `sudo -n <festes Skript>` über eine Vermittler-Regel (ADR-0139). */
+  readonly kommando: readonly string[];
+  readonly intervalSec: number;
+}
+
+/** Ist-Seite von Restic (Implementierung: infrastructure/restic.ts): der jüngste Snapshot je Quelle. */
+export interface NetzResticPort {
+  /** Liest sofort und dann im Takt; das Promise ist erfüllt, wenn die erste Lesung jeder Quelle steht. */
+  start(): Promise<void>;
+  stop(): void;
+  /** Liest eine Quelle einmal; wirft nicht. */
+  abrufen(id: string): Promise<void>;
+  /** `restic`, solange eine Quelle noch kein Ergebnis hat oder ihr letzter Lesefehler nicht behoben ist. */
+  readonly fehlendeQuellen: readonly string[];
+  /** Zeitpunkt des jüngsten Snapshots in ms; null = kein Snapshot oder nicht gelesen. */
   lastOk(host: string, backup: string): number | null;
 }
 
@@ -98,6 +123,8 @@ export interface NetzHostSicht {
   readonly sockets: readonly Socket[];
   /** Nur die Arrays ohne Redundanz. */
   readonly raid: readonly RaidFehler[];
+  /** Die Stempel der Backups, die dieser Host gemeldet hat. */
+  readonly stempel: readonly StempelZeile[];
   /** Meldungen der Quellen, die der letzte Abzug nicht lesen konnte. */
   readonly meldungen: readonly string[];
 }
@@ -112,6 +139,7 @@ interface NetzHostStand {
   readonly dienste: readonly NetzDienstStand[];
   readonly sockets: readonly Socket[];
   readonly raid: readonly RaidFehler[];
+  readonly stempel: readonly StempelZeile[];
 }
 
 /**

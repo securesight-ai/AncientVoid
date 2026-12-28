@@ -157,7 +157,7 @@ it("Evo akzeptiert nur Modell-IDs und streamt die feste lokale Brücke", async (
   await server.close();
 });
 
-it("Evo: lehnt die Brücke vor dem Strom ab oder steht der Weg nicht, steht ihr Satz in der Antwort (BUG-0501)", async () => {
+it("Evo: lehnt die Brücke vor dem Strom ab oder steht der Weg nicht, steht ihr Satz in der Antwort (BUG-0505)", async () => {
   const satz = "Evo: über den Vermittler nicht erreichbar (Zugänge evo, evo-securesight und evo-qwen sowie den Pool-Dienst auf dem Evo prüfen).";
   let bruecke: typeof globalThis.fetch = async () => { throw Error("ECONNREFUSED"); };
   const server = Fastify();
