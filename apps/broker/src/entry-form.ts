@@ -3,10 +3,14 @@
 // submits; the value stands in the form alone and never leaves this origin except to `mobile/`.
 import { randomBytes } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { createAccess, createDeviceAccess, deleteDeviceAccess, enroll, EntryError, listDeviceRules, missing, overwriteValue, updateDeviceAccess, verifyPassword, type DeviceAccessInput, type DeviceRuleKind } from "./enrollment.ts";
+import { askUnlockSocket, createAccess, enroll, EntryError, missing, type PasswordCheck } from "./enrollment.ts";
+import { adminAction, adminPage, unlockForm } from "./entry-admin.ts";
+import { escape } from "./entry-html.ts";
 
 export interface EntryOrigin {
   dir: string;
+  /** Checks the password of the admin tier; without it the root unit behind the socket is asked. */
+  check?: PasswordCheck;
   entry: URL;
   hub: URL;
 }
@@ -24,35 +28,24 @@ interface Shown {
   origin: "hub" | "agent";
 }
 
-const SIGNS: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-const escape = (text: string): string => text.replace(/[&<>"']/g, (sign) => SIGNS[sign]!);
-
-/** Admin tier (ADR-0170): a password unlock, checked like `sudo`, opens the full form for 15 minutes. */
-const ADMIN_COOKIE = "av-admin";
+/**
+ * Admin tier (ADR-0170): the password of the hub account opens the full form for 15 minutes. The
+ * unlock travels as a hidden field of this page, not as a cookie: a cookie would also be sent to
+ * the hub on another port of the same host.
+ */
 const ADMIN_TTL_MS = 15 * 60 * 1000;
-const adminSessions = new Map<string, number>();
-const unlockAttempts = new Map<string, { count: number; reset: number }>();
+const adminTokens = new Map<string, number>();
+let failures: number[] = [];
 
-function isAdmin(req: IncomingMessage): boolean {
-  const token = (req.headers.cookie ?? "").split(";").map(part => part.trim()).find(part => part.startsWith(ADMIN_COOKIE + "="))?.slice(ADMIN_COOKIE.length + 1);
-  if (!token) return false;
-  const expiry = adminSessions.get(token);
-  if (expiry === undefined || expiry < Date.now()) { adminSessions.delete(token); return false; }
-  return true;
+function unlocked(token: string): boolean {
+  for (const [known, expiry] of adminTokens) if (expiry < Date.now()) adminTokens.delete(known);
+  return adminTokens.has(token);
 }
 
-function unlockAllowed(key: string): boolean {
-  const now = Date.now();
-  const attempt = unlockAttempts.get(key);
-  if (attempt && attempt.reset < now) unlockAttempts.delete(key);
-  const current = unlockAttempts.get(key);
-  if (current && current.count >= 5) return false;
-  unlockAttempts.set(key, { count: (current?.count ?? 0) + 1, reset: now + 60_000 });
-  return true;
-}
-
-function adminCookie(token: string): string {
-  return `${ADMIN_COOKIE}=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${ADMIN_TTL_MS / 1000}`;
+/** Five wrong passwords, no matter from which device, close the unlock for a minute. */
+function tooManyFailures(): boolean {
+  failures = failures.filter((at) => at > Date.now() - 60_000);
+  return failures.length >= 5;
 }
 
 export async function handleEntry(req: IncomingMessage, res: ServerResponse, origin: EntryOrigin): Promise<void> {
@@ -70,14 +63,7 @@ export async function handleEntry(req: IncomingMessage, res: ServerResponse, ori
   if (req.headers.host !== origin.entry.host || req.url?.split("?")[0] !== "/") return reply(404, "<p>Unbekannt</p>");
   try {
     if (req.method === "GET") {
-      if (isAdmin(req)) return reply(200, await adminPage(origin.dir));
-      const names = await missing(origin.dir);
-      // Names are validated identifiers from the root-owned rules file.
-      const fill = names.length
-        ? '<h2>Offenen Zugang hinterlegen</h2><form method="post" autocomplete="off"><input type="hidden" name="kind" value="fill"><label>Zugang <select name="name">' +
-          names.map(name => `<option>${escape(name)}</option>`).join("") +
-          '</select></label><p><label>Schlüssel <input required type="password" maxlength="4096" name="value" autocomplete="new-password"></label></p><button>Sicher hinterlegen</button></form>'
-        : "<p>Keine offenen Zugänge für eingerichtete Dienste.</p>";
+      const fill = await fillForm(origin.dir);
       return reply(200, `<h2>Zugang anlegen</h2><p>Hier hinterlegst du einen Schlüssel, den ein Agent braucht. Der Wert geht nur an diese Seite und wird geschützt gespeichert — er steht nie im Chat. Den Wert bekommst du nur vom Dienst, der ihn ausgestellt hat.</p>${form()}${fill}${unlockForm()}`, fillScript(FRAGMENT));
     }
     if (req.method !== "POST" || req.headers.origin !== origin.entry.origin || req.headers["content-type"] !== "application/x-www-form-urlencoded") return reply(403, "<p>Abgelehnt</p>");
@@ -90,16 +76,30 @@ export async function handleEntry(req: IncomingMessage, res: ServerResponse, ori
     const fields = new URLSearchParams(body);
     const fillName = fields.get("name") ?? "";
     if (fields.get("kind") === "unlock") {
-      if (!unlockAllowed(req.socket.remoteAddress ?? "?")) return reply(429, "<p>Zu viele Versuche. Bitte eine Minute warten.</p>");
-      if (!(await verifyPassword(origin.dir, fields.get("password") ?? ""))) return reply(401, `<p role="alert">Passwort falsch.</p>${unlockForm()}`);
+      if (tooManyFailures()) return reply(429, `<p role="alert">Zu viele Versuche. Bitte eine Minute warten.</p>${unlockForm()}`);
+      let right: boolean;
+      try {
+        right = await (origin.check ?? askUnlockSocket())(fields.get("password") ?? "");
+      } catch (err) {
+        console.error(`entry: ${(err as Error).message}`);
+        return reply(503, `<p role="alert">Die Passwortprüfung antwortet nicht, dein Passwort wurde nicht geprüft. Am Rechner hilft: <code>systemctl status ancientvoid-unlock.socket</code></p>${unlockForm()}`);
+      }
+      if (!right) {
+        failures.push(Date.now());
+        return reply(401, `<p role="alert">Passwort falsch.</p>${unlockForm()}`);
+      }
+      failures = [];
       const token = randomBytes(32).toString("hex");
-      adminSessions.set(token, Date.now() + ADMIN_TTL_MS);
-      res.setHeader("Set-Cookie", adminCookie(token));
-      return reply(200, await adminPage(origin.dir));
+      adminTokens.set(token, Date.now() + ADMIN_TTL_MS);
+      console.error("entry: admin unlocked");
+      return reply(200, await adminPage(origin.dir, token));
     }
     if (fields.get("kind")?.startsWith("admin-")) {
-      if (!isAdmin(req)) return reply(403, "<p>Bitte zuerst mit dem Passwort freischalten.</p>");
-      return await handleAdmin(origin, fields, reply);
+      const token = fields.get("admin") ?? "";
+      if (!unlocked(token)) return reply(403, `<p role="alert">Die Freischaltung ist abgelaufen. Es wurde nichts geändert.</p>${unlockForm()}`);
+      const done = await adminAction(origin.dir, fields);
+      const notice = `<p role="${done.ok ? "status" : "alert"}">${escape(done.text)}</p>`;
+      return reply(done.ok ? 200 : 400, notice + await adminPage(origin.dir, token), done.ok ? told({ source: "av-entry", type: "access.stored", name: done.name }, origin.hub.origin) : "");
     }
     if (fields.get("kind") === "new") {
       const shown: Shown = {
@@ -145,93 +145,22 @@ const STYLE = `
   input,textarea,select{margin-top:.25rem;background:Field;color:FieldText}
   button{font-weight:600;background:#3755ba;color:white;border:0;cursor:pointer}
   :focus-visible{outline:3px solid Highlight;outline-offset:2px}
+  details{margin:0 0 .75rem}
+  summary{cursor:pointer;padding:.65rem 0;font-weight:600;overflow-wrap:anywhere}
+  details form+form{margin-top:.75rem}
+  .danger{background:#b3261e}
+  [type=checkbox]{width:auto}
+  [role=status]{border-inline-start:4px solid #2e7d32;padding-inline-start:.75rem}
   [role=alert]{border-inline-start:4px solid #d97706;padding-inline-start:.75rem}
 `;
 
-function unlockForm(): string {
-  return '<h2>Admin-Stufe</h2><p>Mit dem Passwort deines Kontos schaltest du die volle Form frei: SSH-, Datenbank- und sudo-Regeln anlegen, Gerät-Regeln ändern und löschen, Schlüssel überschreiben. Das Passwort wird nur geprüft und nie gespeichert. Die Freischaltung gilt 15 Minuten.</p>' +
-    '<form method="post" autocomplete="off"><input type="hidden" name="kind" value="unlock"><p><label>Passwort <input required type="password" name="password" autocomplete="current-password"></label></p><button>Freischalten</button></form>';
-}
-
-async function adminPage(dir: string): Promise<string> {
-  const rules = await listDeviceRules(dir);
-  const list = rules.length
-    ? '<ul>' + rules.map(rule => `<li>${escape(rule.name)} (${escape(rule.kind)}): ${escape(rule.summary)}${rule.reason ? ` — ${escape(rule.reason)}` : ""} <form method="post" style="display:inline;border:0;padding:0"><input type="hidden" name="kind" value="admin-delete"><input type="hidden" name="name" value="${escape(rule.name)}"><button>Löschen</button></form></li>`).join("") + '</ul>'
-    : "<p>Noch keine Gerät-Regeln.</p>";
-  const updates = rules.map(rule => `<h4>${escape(rule.name)} (${escape(rule.kind)}) ändern</h4>${adminForm("admin-update", rule.kind, updateFields(rule.kind), rule.name)}`).join("");
-  return `<h2>Admin-Stufe</h2><p>Freigeschaltet. Änderungen gelten sofort für Gerät-Regeln; sudo-Regeln wirken nach dem nächsten <code>apply.sh</code>.</p>` +
-    `<h3>Gerät-Regeln</h3>${list}${updates}` +
-    `<h3>SSH-Regel anlegen</h3>${adminForm("admin-create", "ssh", '<p><label>Host <input name="host" required size="36"></label></p><p><label>Benutzer <input name="user" required size="24"></label></p><p><label>Port <input name="port" type="number" min="1" max="65535" value="22"></label></p><p><label>Name des Schlüssels (optional, wenn ein Schlüsselpfad gesetzt ist) <input name="secret" size="24"></label></p><p><label>Schlüsselpfad auf diesem Rechner (optional) <input name="key" size="36"></label></p><p><label>Schlüssel <input type="password" maxlength="4096" name="value" autocomplete="new-password"></label></p>')}` +
-    `<h3>Datenbank-Regel anlegen</h3>${adminForm("admin-create", "postgres", '<p><label>Host <input name="host" required size="36"></label></p><p><label>Datenbank-Port <input name="dbPort" type="number" min="1" max="5432" value="5432"></label></p><p><label>Benutzer <input name="user" required size="24"></label></p><p><label>Datenbank <input name="database" required size="24"></label></p><p><label>TLS <select name="tls"><option>verify</option><option>require</option><option>off</option></select></label></p><p><label>Name des Schlüssels <input name="secret" required size="24"></label></p><p><label>Schlüssel <input required type="password" maxlength="4096" name="value" autocomplete="new-password"></label></p>')}` +
-    `<h3>sudo-Regel anlegen</h3><p>Nur feste Befehle, keine Platzhalter. Die Regel wirkt erst nach <code>sudo /usr/local/lib/ancientvoid-broker/install/apply.sh</code>.</p>${adminForm("admin-create", "sudo", '<p><label>Befehl, Wörter durch Leerzeichen getrennt <input name="command" required size="48" placeholder="/usr/bin/systemctl --no-pager status"></label></p><p><label><input type="checkbox" name="allowExec" value="1" style="width:auto"> allowExec (Befehle dürfen selbst Programme starten)</label></p>')}` +
-    `<h3>Schlüssel überschreiben</h3><form method="post" autocomplete="off"><input type="hidden" name="kind" value="admin-overwrite"><p><label>Name des Schlüssels <input name="secret" required size="24"></label></p><p><label>Neuer Schlüssel <input required type="password" maxlength="4096" name="value" autocomplete="new-password"></label></p><button>Überschreiben</button></form>`;
-}
-
-function updateFields(ruleKind: string): string {
-  if (ruleKind === "ssh") return '<p><label>Host <input name="host" required size="36"></label></p><p><label>Benutzer <input name="user" required size="24"></label></p><p><label>Port <input name="port" type="number" min="1" max="65535" value="22"></label></p><p><label>Name des Schlüssels <input name="secret" size="24"></label></p><p><label>Schlüsselpfad auf diesem Rechner (optional) <input name="key" size="36"></label></p><p><label>Neuer Schlüssel (leer lassen, wenn unverändert) <input type="password" maxlength="4096" name="value" autocomplete="new-password"></label></p>';
-  if (ruleKind === "postgres") return '<p><label>Host <input name="host" required size="36"></label></p><p><label>Datenbank-Port <input name="dbPort" type="number" min="1" max="5432" value="5432"></label></p><p><label>Benutzer <input name="user" required size="24"></label></p><p><label>Datenbank <input name="database" required size="24"></label></p><p><label>TLS <select name="tls"><option>verify</option><option>require</option><option>off</option></select></label></p><p><label>Name des Schlüssels <input name="secret" required size="24"></label></p><p><label>Neuer Schlüssel (leer lassen, wenn unverändert) <input type="password" maxlength="4096" name="value" autocomplete="new-password"></label></p>';
-  return '<p><label>Befehl, Wörter durch Leerzeichen getrennt <input name="command" required size="48"></label></p><p><label><input type="checkbox" name="allowExec" value="1" style="width:auto"> allowExec</label></p>';
-}
-
-function adminForm(kind: string, ruleKind: string, fields: string, name?: string): string {
-  const nameField = name === undefined
-    ? '<p><label>Name der Regel <input name="name" required maxlength="41" pattern="[a-z0-9][a-z0-9-]*" size="24"></label></p>'
-    : `<input type="hidden" name="name" value="${escape(name)}">`;
-  return `<form method="post" autocomplete="off"><input type="hidden" name="kind" value="${kind}"><input type="hidden" name="ruleKind" value="${ruleKind}">${nameField}${fields}<p><label>Grund <input name="reason" maxlength="200" size="36"></label></p><button>${name === undefined ? "Anlegen" : "Ändern"}</button></form>`;
-}
-
-async function handleAdmin(origin: EntryOrigin, fields: URLSearchParams, reply: (code: number, body: string, script?: string) => void): Promise<void> {
-  const kind = fields.get("kind") ?? "";
-  const name = fields.get("name") ?? "";
-  try {
-    if (kind === "admin-delete") {
-      const deleted = await deleteDeviceAccess(origin.dir, name);
-      console.error(`entry: admin delete ${deleted.kind} ${deleted.name}`);
-      return reply(200, `<p>„${escape(name)}“ gelöscht.</p>`, told({ source: "av-entry", type: "access.stored", name }, origin.hub.origin));
-    }
-    if (kind === "admin-overwrite") {
-      await overwriteValue(origin.dir, fields.get("secret") ?? "", fields.get("value") ?? "");
-      console.error(`entry: admin overwrite ${fields.get("secret") ?? ""}`);
-      return reply(201, "<p>Überschrieben.</p>", told({ source: "av-entry", type: "access.stored", name: fields.get("secret") ?? "" }, origin.hub.origin));
-    }
-    const ruleKind = fields.get("ruleKind") as DeviceRuleKind;
-    if (ruleKind !== "ssh" && ruleKind !== "postgres" && ruleKind !== "sudo") return reply(400, "<p>Unbekannte Art.</p>");
-    const input = deviceInput(fields, ruleKind);
-    if (kind === "admin-create") {
-      const created = await createDeviceAccess(origin.dir, input);
-      console.error(`entry: admin create ${created.kind} ${created.name}`);
-      return reply(201, `<p>„${escape(name)}“ ist angelegt.</p>`, told({ source: "av-entry", type: "access.stored", name }, origin.hub.origin));
-    }
-    if (kind === "admin-update") {
-      const updated = await updateDeviceAccess(origin.dir, name, input);
-      console.error(`entry: admin update ${updated.kind} ${updated.name}`);
-      return reply(200, `<p>„${escape(name)}“ geändert.</p>`, told({ source: "av-entry", type: "access.stored", name }, origin.hub.origin));
-    }
-    return reply(400, "<p>Unbekannte Aktion.</p>");
-  } catch (err) {
-    if (!(err instanceof EntryError)) throw err;
-    return reply(400, `<p role="alert">${escape(err.message)}</p>`);
-  }
-}
-
-function deviceInput(fields: URLSearchParams, ruleKind: DeviceRuleKind): DeviceAccessInput {
-  const get = (key: string) => fields.get(key) ?? "";
-  const rule: Record<string, unknown> = {};
-  if (ruleKind === "ssh") {
-    rule.host = get("host"); rule.user = get("user");
-    if (get("port")) rule.port = Number(get("port"));
-    if (get("key")) rule.key = get("key");
-    if (get("secret")) rule.secret = get("secret");
-  } else if (ruleKind === "postgres") {
-    rule.host = get("host"); rule.user = get("user"); rule.database = get("database"); rule.tls = get("tls") || "verify";
-    if (get("dbPort")) rule.dbPort = Number(get("dbPort"));
-    if (get("secret")) rule.secret = get("secret");
-  } else {
-    rule.command = get("command").split(/\s+/).filter(word => word !== "");
-    if (fields.get("allowExec") === "1") rule.allowExec = true;
-  }
-  const secret = typeof rule.secret === "string" ? rule.secret : undefined;
-  return { kind: ruleKind, name: get("name"), reason: get("reason"), origin: "hub", rule, ...(secret ? { secret } : {}), ...(get("value") ? { value: get("value") } : {}) };
+async function fillForm(dir: string): Promise<string> {
+  const names = await missing(dir);
+  if (!names.length) return "<p>Keine offenen Zugänge für eingerichtete Dienste.</p>";
+  // Names are validated identifiers from the root-owned rules file.
+  return '<h2>Offenen Zugang hinterlegen</h2><form method="post" autocomplete="off"><input type="hidden" name="kind" value="fill"><label>Zugang <select name="name">' +
+    names.map(name => `<option>${escape(name)}</option>`).join("") +
+    '</select></label><p><label>Schlüssel <input required type="password" maxlength="4096" name="value" autocomplete="new-password"></label></p><button>Sicher hinterlegen</button></form>';
 }
 
 function form(): string {

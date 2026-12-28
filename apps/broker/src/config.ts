@@ -69,6 +69,7 @@ export interface BrokerConfig {
 const RULE_NAME = /^[a-z0-9][a-z0-9-]{0,40}$/;
 export const isRuleName = (name: string): boolean => RULE_NAME.test(name);
 const SECRET_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/;
+export const isSecretName = (name: string): boolean => SECRET_NAME.test(name);
 const HOST = /^[A-Za-z0-9[][A-Za-z0-9.:_\]-]{0,253}$/;
 const USER = /^[A-Za-z_][A-Za-z0-9_.-]{0,62}$/;
 const HEADER = /^[A-Za-z0-9-]{1,64}$/;

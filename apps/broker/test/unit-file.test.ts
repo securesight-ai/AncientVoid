@@ -12,3 +12,15 @@ describe("service unit (EPIC-P97, BUG-0326)", () => {
     expect(mode & 0o007).toBe(0);
   });
 });
+
+describe("password check of the entry origin (ADR-0170)", () => {
+  const unit = (name: string) => readFile(join(import.meta.dirname, "../install", name), "utf8");
+  it("lets only the service's account ask, and one question at a time", async () => {
+    const socket = await unit("ancientvoid-unlock.socket");
+    for (const line of ["SocketUser=av-broker", "SocketMode=0600", "Accept=yes", "MaxConnections=1", "ListenStream=/run/ancientvoid-unlock.sock"]) expect(socket).toContain(`${line}\n`);
+  });
+  it("keeps the entry service itself without any way to root", async () => {
+    const service = await unit("ancientvoid-enrollment.service");
+    for (const line of ["User=av-broker", "NoNewPrivileges=yes", "CapabilityBoundingSet="]) expect(service).toContain(`${line}\n`);
+  });
+});
