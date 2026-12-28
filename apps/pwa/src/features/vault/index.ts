@@ -4,7 +4,6 @@ import type { VaultClient } from "./application/ports.ts";
 import type { ObsidianLink, OpenContentRef, PopoutResult, PopoutTarget, VaultFrame, VaultHashes } from "./application/frame.ts";
 import { VaultFrameContext } from "./application/frame-context.ts";
 import { VaultPane } from "./presentation/VaultPane.tsx";
-import { VaultTabs } from "./presentation/VaultTabs.tsx";
 
 /** D4: genau ein Parameter, alle Felder Pflicht. */
 export interface VaultFeatureDeps {
@@ -20,7 +19,6 @@ export interface VaultFeatureDeps {
 
 export interface VaultFeature {
   VaultPane: typeof VaultPane;
-  VaultTabs: typeof VaultTabs;
   /** Setzt den Frame dieser App-Instanz für alle Komponenten des Moduls darunter. */
   Provider: (props: { children?: ComponentChildren }) => VNode;
   frame: VaultFrame;
@@ -38,5 +36,5 @@ export function createVaultFeature(deps: VaultFeatureDeps): VaultFeature {
     useObsidianLink: deps.useObsidianLink,
   };
   const Provider = ({ children }: { children?: ComponentChildren }) => h(VaultFrameContext.Provider, { value: frame }, children) as VNode;
-  return { VaultPane, VaultTabs, Provider, frame };
+  return { VaultPane, Provider, frame };
 }

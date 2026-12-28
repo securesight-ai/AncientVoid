@@ -11,7 +11,6 @@ import { ProfilePicker } from "../features/session/presentation/ProfilePicker.ts
 import { Dashboard } from "../features/overview/presentation/Dashboard.tsx";
 import { NotificationCenter } from "../features/notifications/presentation/NotificationCenter.tsx";
 import { GlobalDock, type Page } from "./Dock.tsx";
-import { ListSettings } from "./shell/ListSettings.tsx";
 import { appHash, pageHash } from "./route.ts";
 import { setHere } from "./command-context.ts";
 import { openCommandBar } from "../features/commands/index.ts";
@@ -20,17 +19,7 @@ import { StatusPage } from "../features/status/presentation/StatusPage.tsx";
 import { AppPage } from "../features/apps/presentation/AppPage.tsx";
 import { CreateSession } from "../features/new-session/presentation/CreateSession.tsx";
 import { MediaPage } from "../features/media/presentation/MediaPage.tsx";
-import { MediaAnalysePage } from "../features/media/presentation/MediaAnalysePage.tsx";
-import { DesktopPage } from "../features/desktop/presentation/DesktopPage.tsx";
-import { VaultTabs } from "../features/vault/presentation/VaultTabs.tsx";
-import { SwarmsPane } from "../features/swarm/presentation/SwarmsPane.tsx";
-import { FabricPane } from "../features/fabric/presentation/FabricPane.tsx";
-import { AutomationsPane } from "../features/automations/presentation/AutomationsPane.tsx";
-import { statisticsFeature } from "./wire-statistics.ts";
 import { TerminalPage } from "../features/terminal/presentation/TerminalEntry.tsx";
-import { ReleaseNotesPage } from "../features/release-notes/presentation/ReleaseNotesPage.tsx";
-import { PentestPage } from "../features/pentest/presentation/PentestPage.tsx";
-import { MockupsPage } from "../features/mockups/presentation/MockupsPage.tsx";
 import { useHubStatus } from "./shell/hub-status.ts";
 import { OVERVIEW_INTEREST, refreshHub, useHubPoll } from "./hub-poll.ts";
 import { connDotClass, connectionLabel } from "./shell/ConnectionBadge.tsx";
@@ -42,6 +31,7 @@ import { MiniPlayer } from "../features/media/presentation/MiniPlayer.tsx";
 import { watchMiniSpace } from "./mini-space.ts";
 import { Button } from "../shared/ui/index.ts";
 import { tApp } from "./i18n.ts";
+import * as Lazy from "./lazy-pages.ts";
 
 /** Sofort: der Stand meldet sich nur bei Neuigkeiten, und die Karten sollen nicht hinter der Freigaben-Liste daneben herhinken. */
 const FOLLOW_MS = 0;
@@ -167,7 +157,7 @@ export function App({
         />
       )}
 
-      {shown === "settings" && <ListSettings onSwitchToken={ready} />}
+      {shown === "settings" && <Lazy.ListSettings onSwitchToken={ready} />}
 
       {shown === "approvals" && <ApprovalQueuePane />}
 
@@ -175,19 +165,19 @@ export function App({
 
       {shown === "media" && <MediaPage />}
 
-      {shown === "analyse" && <MediaAnalysePage sessions={sessions ?? []} />}
+      {shown === "analyse" && <Lazy.MediaAnalysePage sessions={sessions ?? []} />}
 
-      {shown === "pc" && <DesktopPage />}
+      {shown === "pc" && <Lazy.DesktopPage />}
 
-      {shown === "vault" && <VaultTabs {...(vaultFile ? { initialFile: vaultFile } : {})} initialTab={vaultTab} />}
-      {shown === "swarms" && <SwarmsPane />}
-      {shown === "fabric" && <FabricPane />}
-      {shown === "automationen" && <AutomationsPane />}
-      {shown === "statistics" && <statisticsFeature.StatisticsPage {...(statTab ? { tab: statTab } : {})} />}
+      {shown === "vault" && <Lazy.VaultTabs {...(vaultFile ? { initialFile: vaultFile } : {})} initialTab={vaultTab} />}
+      {shown === "swarms" && <Lazy.SwarmsPane />}
+      {shown === "fabric" && <Lazy.FabricPane />}
+      {shown === "automationen" && <Lazy.AutomationsPane />}
+      {shown === "statistics" && <Lazy.StatisticsPage {...(statTab ? { tab: statTab } : {})} />}
       {shown === "terminal" && <TerminalPage />}
-      {shown === "releasenotes" && <ReleaseNotesPage />}
-      {shown === "pentest" && <PentestPage />}
-      {shown === "mockups" && <MockupsPage />}
+      {shown === "releasenotes" && <Lazy.ReleaseNotesPage />}
+      {shown === "pentest" && <Lazy.PentestPage />}
+      {shown === "mockups" && <Lazy.MockupsPage />}
       {shown === "dashboard" && sessions?.length === 0 && <ProfilePicker />}
       {shown === "dashboard" &&
         (sessions === null ? (

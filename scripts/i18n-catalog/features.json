@@ -1039,6 +1039,16 @@
       "en": "✕ Close"
     },
     {
+      "key": "app.page_load_failed",
+      "de": "Diese Ansicht konnte nicht geladen werden. Prüfe die Verbindung und lade die Seite neu.",
+      "en": "Could not load this view. Check your connection and reload the page."
+    },
+    {
+      "key": "app.page_reload",
+      "de": "Seite neu laden",
+      "en": "Reload page"
+    },
+    {
       "key": "app.drag_out",
       "match": "Aus dem Fenster ziehen: eigenes Fenster (Alternative: ⧉)",
       "de": "Aus dem Fenster ziehen: eigenes Fenster (Alternative: ⧉)",

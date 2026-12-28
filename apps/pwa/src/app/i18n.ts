@@ -32,6 +32,9 @@ const de = {
   "app.layout_show": "Kachelleiste ausklappen",
   "app.list_opens_tiles": "Inhalte aus der Liste öffnen zusätzliche Kacheln",
   "app.login_rejected": "Anmeldung abgelehnt",
+  "app.page_load_failed":
+    "Diese Ansicht konnte nicht geladen werden. Prüfe die Verbindung und lade die Seite neu.",
+  "app.page_reload": "Seite neu laden",
   "app.resize_tile_height": "Kachelhöhe ändern",
   "app.resize_tile_width": "Kachelbreite ändern",
   "app.session_gone": "Diese Session gibt es nicht mehr oder sie ist nicht erreichbar.",
@@ -180,6 +183,9 @@ const en: Record<keyof typeof de, string> = {
   "app.layout_show": "Expand layout controls",
   "app.list_opens_tiles": "Opening items from the list adds tiles",
   "app.login_rejected": "Login rejected",
+  "app.page_load_failed":
+    "Could not load this view. Check your connection and reload the page.",
+  "app.page_reload": "Reload page",
   "app.resize_tile_height": "Resize tile height",
   "app.resize_tile_width": "Resize tile width",
   "app.session_gone": "This session no longer exists or is not reachable.",

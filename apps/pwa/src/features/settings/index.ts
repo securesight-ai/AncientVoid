@@ -17,7 +17,6 @@ import { h } from "preact";
 import type { SettingsFrame, SettingsWindowFrame } from "./application/frame.ts";
 import { SettingsFrameContext } from "./application/frame-context.ts";
 import { createLayoutRestore } from "./application/layout-restore.ts";
-import { SettingsPage } from "./presentation/SettingsPage.tsx";
 
 /** D4: genau ein Parameter, alle Felder Pflicht. */
 export interface SettingsFeatureDeps {
@@ -38,7 +37,6 @@ export interface SettingsFeatureDeps {
 }
 
 export interface SettingsFeature {
-  SettingsPage: typeof SettingsPage;
   /** Setzt den Frame dieser App-Instanz für alle Komponenten des Moduls darunter. */
   Provider: (props: { children?: ComponentChildren }) => VNode;
   frame: SettingsFrame;
@@ -62,5 +60,5 @@ export function createSettingsFeature(deps: SettingsFeatureDeps): SettingsFeatur
     layoutRestore: createLayoutRestore(),
   };
   const Provider = ({ children }: { children?: ComponentChildren }) => h(SettingsFrameContext.Provider, { value: frame }, children) as VNode;
-  return { SettingsPage, Provider, frame };
+  return { Provider, frame };
 }

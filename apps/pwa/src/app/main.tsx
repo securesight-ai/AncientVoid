@@ -87,6 +87,7 @@ import { SHELL_INTEREST, useHubPoll } from "./hub-poll.ts";
 import { ConnectionBadge } from "./shell/ConnectionBadge.tsx";
 import { useViewShortcuts } from "./use-view-shortcuts.ts";
 import { useWorkspace } from "./use-workspace.ts";
+import { prefetchViews } from "./lazy-view.tsx";
 bootPaint({
   installShortcutHints,
   installSoundUnlock,
@@ -283,6 +284,7 @@ installiereTastaturSchutz();
 
 // EPIC-P34 T34.10: `/?window=1` ist ein eigenes Fenster — nur die schlanke Hülle, nie das Hauptfenster.
 render(<Providers>{isPopoutWindow() ? <PopoutShell /> : <Main />}</Providers>, document.getElementById("app")!);
+prefetchViews();
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {

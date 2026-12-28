@@ -1,26 +1,16 @@
 import { AreaLinks, areaLabels } from "./AreaLinks.tsx";
 import { t } from "../../shared/i18n/index.ts";
-import { statisticsFeature } from "../wire-statistics.ts";
 import { ApprovalQueuePane } from "../../features/approvals/presentation/ApprovalQueuePane.tsx";
 import { useEffect, useLayoutEffect } from "preact/hooks";
 import type { ListPage } from "../route.ts";
 import { registerShortcut, comboLabel, ariaCombo } from "../shortcut-registry.ts";
-import { DesktopPage } from "../../features/desktop/presentation/DesktopPage.tsx";
 import { MediaPage } from "../../features/media/presentation/MediaPage.tsx";
-import { MediaAnalysePage } from "../../features/media/presentation/MediaAnalysePage.tsx";
 import { AppPage } from "../../features/apps/presentation/AppPage.tsx";
 import { useAppEntry } from "../../features/apps/application/use-apps.ts";
-import { ListSettings } from "./ListSettings.tsx";
 import { StatusPage } from "../../features/status/presentation/StatusPage.tsx";
-import { VaultTabs } from "../../features/vault/presentation/VaultTabs.tsx";
-import { SwarmsPane } from "../../features/swarm/presentation/SwarmsPane.tsx";
-import { FabricPane } from "../../features/fabric/presentation/FabricPane.tsx";
-import { AutomationsPane } from "../../features/automations/presentation/AutomationsPane.tsx";
 import { TerminalPage } from "../../features/terminal/presentation/TerminalEntry.tsx";
-import { ReleaseNotesPage } from "../../features/release-notes/presentation/ReleaseNotesPage.tsx";
-import { PentestPage } from "../../features/pentest/presentation/PentestPage.tsx";
-import { MockupsPage } from "../../features/mockups/presentation/MockupsPage.tsx";
 import { useHubStatus } from "./hub-status.ts";
+import * as Lazy from "../lazy-pages.ts";
 
 export const TITLES: Partial<Record<ListPage, string>> = {
   approvals: "Freigaben",
@@ -119,20 +109,20 @@ export function ToolPane({
       <div class="tool-pane-body">
         {app && <AppPage key={app} appId={app} onRelease={onClose} />}
         {page === "approvals" && <ApprovalQueuePane />}
-        {page === "statistics" && <statisticsFeature.StatisticsPage {...(statTab ? { tab: statTab } : {})} />}
-        {page === "settings" && <ListSettings onSwitchToken={onSwitchToken} />}
+        {page === "statistics" && <Lazy.StatisticsPage {...(statTab ? { tab: statTab } : {})} />}
+        {page === "settings" && <Lazy.ListSettings onSwitchToken={onSwitchToken} />}
         {page === "media" && <MediaPage />}
-        {page === "analyse" && <MediaAnalysePage sessions={hub.sessions} />}
-        {page === "pc" && <DesktopPage />}
+        {page === "analyse" && <Lazy.MediaAnalysePage sessions={hub.sessions} />}
+        {page === "pc" && <Lazy.DesktopPage />}
         {page === "status" && <StatusPage adapters={hub.adapters} usage={hub.usage} />}
-        {page === "vault" && <VaultTabs {...(vaultFile ? { initialFile: vaultFile } : {})} initialTab={vaultTab} />}
-        {page === "swarms" && <SwarmsPane initialHash={initialHash} />}
-        {page === "fabric" && <FabricPane />}
-        {page === "automationen" && <AutomationsPane />}
+        {page === "vault" && <Lazy.VaultTabs {...(vaultFile ? { initialFile: vaultFile } : {})} initialTab={vaultTab} />}
+        {page === "swarms" && <Lazy.SwarmsPane initialHash={initialHash} />}
+        {page === "fabric" && <Lazy.FabricPane />}
+        {page === "automationen" && <Lazy.AutomationsPane />}
         {page === "terminal" && <TerminalPage />}
-        {page === "releasenotes" && <ReleaseNotesPage />}
-        {page === "mockups" && <MockupsPage />}
-        {page === "pentest" && <PentestPage />}
+        {page === "releasenotes" && <Lazy.ReleaseNotesPage />}
+        {page === "mockups" && <Lazy.MockupsPage />}
+        {page === "pentest" && <Lazy.PentestPage />}
       </div>
     </section>
   );

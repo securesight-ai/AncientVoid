@@ -5,7 +5,6 @@ import type { AppsLauncherPort, AppsStoragePort, VaultRoot } from "./application
 import { createEditorIndex } from "./application/editors.ts";
 import type { AppWindowResult } from "./domain/types.ts";
 import { judgeEntry } from "./domain/target.ts";
-import { AppsSettings } from "./presentation/AppsSettings.tsx";
 
 /** EPIC-P125 T125.5: das Symbol eines Eintrags für Menü und Schale — aus dem Starter, sonst das der Liste. */
 export { AppIcon } from "./presentation/AppIcon.tsx";
@@ -32,7 +31,6 @@ export type AppsFeatureDeps = {
 };
 
 export interface AppsFeature {
-  AppsSettings: typeof AppsSettings;
   /** Setzt den Frame dieser App-Instanz für alle Komponenten des Moduls darunter. */
   Provider: (props: { children?: ComponentChildren }) => VNode;
   frame: AppsFrame;
@@ -72,5 +70,5 @@ export function createAppsFeature(deps: AppsFeatureDeps): AppsFeature {
     iconUrl,
   };
   const Provider = ({ children }: { children?: ComponentChildren }) => h(AppsFrameContext.Provider, { value: frame }, children) as VNode;
-  return { AppsSettings, Provider, frame };
+  return { Provider, frame };
 }

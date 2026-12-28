@@ -10,7 +10,6 @@ import type { AccessFrame } from "./application/frame.ts";
 import { AccessFrameContext } from "./application/frame-context.ts";
 import { createProposalCardPort, createProposalDialog } from "./application/proposal-dialog.ts";
 import { AccessProposalDialog } from "./presentation/AccessProposalDialog.tsx";
-import { AccessSettings } from "./presentation/AccessSettings.tsx";
 import { SecretHoldDialog } from "./presentation/SecretHoldDialog.tsx";
 
 /** D4: genau ein Parameter, alle Felder Pflicht. */
@@ -22,7 +21,6 @@ export interface AccessFeatureDeps {
 }
 
 export interface AccessFeature {
-  AccessSettings: typeof AccessSettings;
   SecretHoldDialog: typeof SecretHoldDialog;
   AccessProposalDialog: typeof AccessProposalDialog;
   /** Setzt den Frame dieser App-Instanz für alle Komponenten des Moduls darunter. */
@@ -39,7 +37,7 @@ export function createAccessFeature(deps: AccessFeatureDeps): AccessFeature {
     proposalDialog: createProposalDialog(),
   };
   const Provider = ({ children }: { children?: ComponentChildren }) => h(AccessFrameContext.Provider, { value: frame }, children) as VNode;
-  return { AccessSettings, SecretHoldDialog, AccessProposalDialog, Provider, frame };
+  return { SecretHoldDialog, AccessProposalDialog, Provider, frame };
 }
 
 /** EPIC-P124 T124.5: die App verbindet damit die Karte im Chat (Feature `session`) mit dem Dialog dieses Features. */

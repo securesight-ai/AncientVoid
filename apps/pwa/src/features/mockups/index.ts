@@ -2,7 +2,6 @@ import type { MockupsApiPort, MockupsDevicePort, SendPrompt } from "./applicatio
 import { h, type ComponentChildren, type VNode } from "preact";
 import type { MockupsFrame } from "./application/frame.ts";
 import { MockupsFrameContext } from "./application/frame-context.ts";
-import { MockupsPage } from "./presentation/MockupsPage.tsx";
 
 /** D4: genau ein Parameter, alle Felder Pflicht. */
 export interface MockupsFeatureDeps {
@@ -12,7 +11,6 @@ export interface MockupsFeatureDeps {
 }
 
 export interface MockupsFeature {
-  MockupsPage: typeof MockupsPage;
   /** Setzt den Frame dieser App-Instanz für alle Komponenten des Moduls darunter. */
   Provider: (props: { children?: ComponentChildren }) => VNode;
   frame: MockupsFrame;
@@ -21,5 +19,5 @@ export interface MockupsFeature {
 export function createMockupsFeature(deps: MockupsFeatureDeps): MockupsFeature {
   const frame: MockupsFrame = { api: deps.api, device: deps.device, sendPrompt: deps.sendPrompt };
   const Provider = ({ children }: { children?: ComponentChildren }) => h(MockupsFrameContext.Provider, { value: frame }, children) as VNode;
-  return { MockupsPage, Provider, frame };
+  return { Provider, frame };
 }
