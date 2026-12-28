@@ -136,7 +136,11 @@
 .run-todo-list li.todo-in_progress .todo-marker { color: var(--accent); }
 .run-todo-list li.todo-in_progress .todo-text { font-weight: 600; }
 .todo-details { min-width: 0; }
-.todo-details > summary { cursor: pointer; }
+/* Der Pfeil steht hinter dem Titel: davor stünde er neben dem ▶ des laufenden Schritts. */
+.todo-details > summary { cursor: pointer; list-style: none; }
+.todo-details > summary::-webkit-details-marker { display: none; }
+.todo-details > summary::after { content: " ▸"; color: var(--fg-dim); font-weight: 400; }
+.todo-details[open] > summary::after { content: " ▾"; }
 .todo-details > p { margin: 2px 0 4px; color: var(--fg-dim); overflow-wrap: anywhere; }
 .plan-head { min-width: 0; max-width: 100%; }
 .plan-count { flex: none; }
