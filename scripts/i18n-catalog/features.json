@@ -2395,13 +2395,13 @@
     },
     {
       "key": "chat.brand",
-      "de": "KI-HUB",
-      "en": "AI HUB"
+      "de": "AncientVoid",
+      "en": "AncientVoid"
     },
     {
       "key": "chat.brand_note",
-      "de": "mit Ihrem KI-Hub",
-      "en": "with your AI hub"
+      "de": "KI-Hub",
+      "en": "AI Hub"
     },
     {
       "key": "chat.customize",

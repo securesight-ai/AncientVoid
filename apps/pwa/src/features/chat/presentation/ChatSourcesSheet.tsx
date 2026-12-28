@@ -9,7 +9,7 @@ import { tChat } from "../i18n.ts";
  */
 export function ChatSourcesSheet({ sources, onClose }: { sources: ChatSource[]; onClose(): void }) {
   return (
-    <section class="chat-sheet" aria-label={tChat("chat.sources")}>
+    <section class="chat-sheet chat-sheet-sources" aria-label={tChat("chat.sources")}>
       <div class="chat-sheet-head">
         <span class="chat-sheet-label">{tChat("chat.sources")}</span>
         <button class="chat-sheet-close" type="button" onClick={() => onClose()}>

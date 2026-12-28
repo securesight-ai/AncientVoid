@@ -7,6 +7,7 @@ import type { ChatSource } from "../domain/sources.ts";
 import type { ChatAnswer, ChatEntry, ChatQuestion } from "../domain/transcript.ts";
 import { attachmentLabel } from "../domain/attachments.ts";
 import type { ChatReadProblem, ChatReadView } from "../application/use-chat-read.ts";
+import { ChatIcon } from "./ChatIcon.tsx";
 
 function readProblemText(problem: ChatReadProblem): "chat.read_unavailable" | "chat.read_busy" | "chat.read_failed" {
   if (problem.reason === "unavailable") return "chat.read_unavailable";
@@ -84,7 +85,8 @@ function Answer({
       <Markdown class="chat-answer-text" text={answer.text} />
       <div class="chat-answer-tools">
         <button class="chat-answer-tool" type="button" onClick={() => onCopy(answer.seq, answer.text)}>
-          {copied ? tChat("chat.copied") : tChat("chat.copy")}
+          <ChatIcon name="copy" />
+          <span>{copied ? tChat("chat.copied") : tChat("chat.copy")}</span>
         </button>
         <button
           class={`chat-answer-tool${speaking ? " is-on" : ""}`}
@@ -93,11 +95,14 @@ function Answer({
           disabled={loading && !speaking}
           onClick={() => onSpeak(answer.seq, answer.text)}
         >
-          {read.activeSeq === answer.seq && read.phase === "loading"
-            ? tChat("chat.read_loading")
-            : speaking
-              ? tChat("chat.read_stop")
-              : tChat("chat.read")}
+          <ChatIcon name="speaker" />
+          <span>
+            {read.activeSeq === answer.seq && read.phase === "loading"
+              ? tChat("chat.read_loading")
+              : speaking
+                ? tChat("chat.read_stop")
+                : tChat("chat.read")}
+          </span>
         </button>
       </div>
       {copyFailed && <p class="chat-answer-note">{tChat("chat.copy_failed")}</p>}
@@ -108,7 +113,8 @@ function Answer({
           <span class="chat-sources-label">{tChat("chat.sources")}</span>
           {sources.map((source) => (
             <button class="chat-source" type="button" title={source.host} onClick={() => onSources()}>
-              {source.label}
+              <ChatIcon name="globe" />
+              <span>{source.label}</span>
             </button>
           ))}
         </div>
@@ -141,8 +147,6 @@ function Answer({
 
 export function ChatThread(props: ChatThreadProps) {
   const { entries, pending, status, busy, loading, sources, followUps, canInterrupt, why } = props;
-  // Quellen, Vorschläge und Herkunft gehören zur letzten Antwort — auch dann, darunter
-  // schon die nächste Frage steht (etwa nach einer unterbrochenen Folgefrage).
   let lastAnswer = -1;
   for (let i = 0; i < entries.length; i += 1) if (entries[i]?.kind === "answer") lastAnswer = i;
   return (
@@ -183,6 +187,7 @@ export function ChatThread(props: ChatThreadProps) {
         </div>
       ))}
       <div class="chat-status" aria-live="polite">
+        {ENTRY_STATUS[status] === true && <span class="chat-status-dot" aria-hidden="true" />}
         {loading ? (
           <span>{tChat("chat.loading")}</span>
         ) : (
@@ -194,7 +199,6 @@ export function ChatThread(props: ChatThreadProps) {
           </button>
         )}
       </div>
-      {ENTRY_STATUS[status] === true && <span class="chat-status-dot" aria-hidden="true" />}
     </div>
   );
 }

@@ -35,7 +35,7 @@ export function ChatAppearanceSheet({ appearance }: { appearance: ChatAppearance
   };
 
   return (
-    <section class="chat-sheet" aria-label={tChat("chat.customize")}>
+    <section class="chat-sheet chat-sheet-appearance" aria-label={tChat("chat.customize")}>
       <div class="chat-sheet-group">
         <span class="chat-sheet-label">{tChat("chat.appear_theme")}</span>
         <div class="chat-sheet-choices">

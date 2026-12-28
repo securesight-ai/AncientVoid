@@ -1,7 +1,7 @@
 import type { ComponentChildren, RefObject } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { useChatFrame } from "../application/frame-context.ts";
-import { CHAT_STYLE_KEYS, START_SUGGESTION_KEYS, type ChatStyle } from "../domain/start.ts";
+import { CHAT_STYLE_KEYS, type ChatStyle } from "../domain/start.ts";
 import { isBusy } from "../domain/status.ts";
 import { provenanceOf } from "../domain/provenance.ts";
 import { dedupeAttachments } from "../domain/attachments.ts";
@@ -14,6 +14,8 @@ import { ChatAppearanceSheet } from "./ChatAppearanceSheet.tsx";
 import { ChatHistoryDrawer } from "./ChatHistoryDrawer.tsx";
 import { ChatSourcesSheet } from "./ChatSourcesSheet.tsx";
 import { ChatComposer } from "./ChatComposer.tsx";
+import { ChatEmpty } from "./ChatEmpty.tsx";
+import { ChatIcon } from "./ChatIcon.tsx";
 import { ChatThread } from "./ChatThread.tsx";
 import { useChatConversation } from "./use-chat-conversation.ts";
 import { useChatSpeech } from "../application/use-chat-speech.ts";
@@ -128,18 +130,22 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
           <button
             class={`chat-tool${sheet === "history" ? " is-on" : ""}`}
             type="button"
+            aria-label={tChat("chat.history")}
             onClick={() => openHistory()}
           >
-            {tChat("chat.history")}
+            <ChatIcon name="history" />
+            <span class="chat-tool-label">{tChat("chat.history")}</span>
           </button>
           <button
             class={`chat-tool${sheet === "appearance" ? " is-on" : ""}`}
             type="button"
+            aria-label={tChat("chat.customize")}
             onClick={() =>
               setSheet(sheet === "appearance" ? "none" : "appearance")
             }
           >
-            {tChat("chat.customize")}
+            <ChatIcon name="sliders" />
+            <span class="chat-tool-label">{tChat("chat.customize")}</span>
           </button>
         </>
       }
@@ -183,21 +189,7 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
       )}
 
       {empty ? (
-        <>
-          <h1 class="chat-headline">{tChat("chat.headline")}</h1>
-          <p class="chat-subline">{tChat("chat.subline")}</p>
-          <div class="chat-suggestions">
-            {START_SUGGESTION_KEYS.map((key) => (
-              <button
-                class="chat-suggestion"
-                type="button"
-                onClick={() => setDraft(tChat(key))}
-              >
-                {tChat(key)}
-              </button>
-            ))}
-          </div>
-        </>
+        <ChatEmpty onPick={setDraft} />
       ) : (
         <>
           <div class="chat-thread-head">
@@ -207,7 +199,8 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
               type="button"
               onClick={() => ports.newChat()}
             >
-              {tChat("chat.new_chat")}
+              <ChatIcon name="plus" />
+              <span>{tChat("chat.new_chat")}</span>
             </button>
           </div>
           <ChatThread
@@ -270,6 +263,7 @@ function ChatFrame({ children, footer, tools, scrollRef }: ChatFrameProps) {
             type="button"
             onClick={() => ports.openClassic()}
           >
+            <ChatIcon name="layers" />
             <span class="chat-link-full">{tChat("chat.surface_classic")}</span>
             <span class="chat-link-short">
               {tChat("chat.surface_classic_short")}

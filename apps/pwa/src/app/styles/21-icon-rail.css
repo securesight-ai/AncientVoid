@@ -226,20 +226,27 @@
   transform: rotateX(-26deg) rotateY(38deg);
 }
 .pairing-cube span {
+  --turn: 0deg;
   position: absolute;
   inset: 0;
   border: 1px solid var(--accent);
   border-radius: 6px;
   background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 45%, transparent), transparent);
-  transform: rotateY(var(--turn, 0deg)) translateZ(24px);
+  transform: rotateY(var(--turn)) translateZ(24px);
 }
 .pairing-cube span:nth-child(2) { --turn: 90deg; }
 .pairing-cube span:nth-child(3) { --turn: 180deg; }
 .pairing-cube span:nth-child(4) { --turn: 270deg; }
 .pairing-cube span:nth-child(5) { transform: rotateX(90deg) translateZ(24px); }
 .pairing-cube span:nth-child(6) { transform: rotateX(-90deg) translateZ(24px); }
-@media (prefers-reduced-motion: no-preference) {
-  .pairing-cube { animation: pairing-turn 4s ease-in-out; }
+.pairing-cube {
+  animation: pairing-turn 4s ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pairing-cube {
+    animation: none;
+  }
 }
 @keyframes pairing-turn {
   from { transform: rotateX(-26deg) rotateY(-142deg); }

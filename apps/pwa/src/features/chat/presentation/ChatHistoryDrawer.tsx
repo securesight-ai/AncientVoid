@@ -18,7 +18,7 @@ export interface ChatHistoryDrawerProps {
 
 export function ChatHistoryDrawer({ rows, openSessionId, onOpen, onClose }: ChatHistoryDrawerProps) {
   return (
-    <section class="chat-sheet" aria-label={tChat("chat.history")}>
+    <section class="chat-sheet chat-sheet-history" aria-label={tChat("chat.history")}>
       <div class="chat-sheet-head">
         <span class="chat-sheet-label">{tChat("chat.history")}</span>
         <button class="chat-sheet-close" type="button" onClick={() => onClose()}>

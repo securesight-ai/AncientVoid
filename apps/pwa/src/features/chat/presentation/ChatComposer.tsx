@@ -9,6 +9,7 @@ import type { ChatAttachmentRef } from "../application/ports.ts";
 import type { ChatSpeechPhase } from "../application/use-chat-speech.ts";
 import type { ChatSpeechIssue } from "../domain/voice.ts";
 import { tChat } from "../i18n.ts";
+import { ChatIcon } from "./ChatIcon.tsx";
 
 function speechLabel(phase: ChatSpeechPhase): "chat.listen" | "chat.listen_stop" | "chat.listen_checking" | "chat.listen_transcribing" {
   if (phase === "listening") return "chat.listen_stop";
@@ -90,6 +91,7 @@ export function ChatComposer({
         <div class="chat-attachments">
           {attached.map((one) => (
             <span class="chat-attachment" key={one.id}>
+              <ChatIcon name="attach" />
               {attachmentLabel(one)}
               <button
                 class="chat-attachment-remove"
@@ -132,6 +134,7 @@ export function ChatComposer({
                 disabled={uploading}
                 onChange={takeFiles}
               />
+              <ChatIcon name="attach" />
               <span>
                 {uploading
                   ? tChat("chat.attach_uploading")
@@ -148,6 +151,7 @@ export function ChatComposer({
                   disabled={uploading}
                   onChange={takeFiles}
                 />
+                <ChatIcon name="camera" />
                 <span>{tChat("chat.attach_photo")}</span>
               </label>
             )}
@@ -160,6 +164,7 @@ export function ChatComposer({
                   disabled={uploading}
                   onChange={takeFiles}
                 />
+                <ChatIcon name="audio" />
                 <span>{tChat("chat.attach_audio")}</span>
               </label>
             )}
@@ -173,7 +178,8 @@ export function ChatComposer({
           title={tChat(speechLabel(speechPhase))}
           onClick={() => onListen()}
         >
-          {tChat(speechLabel(speechPhase))}
+          <ChatIcon name="mic" />
+          <span>{tChat(speechLabel(speechPhase))}</span>
         </button>
         <div
           class="chat-styles"
@@ -198,7 +204,8 @@ export function ChatComposer({
           disabled={draft.trim() === ""}
           onClick={() => onAsk()}
         >
-          {tChat("chat.send")}
+          <ChatIcon name="send" />
+          <span>{tChat("chat.send")}</span>
         </button>
       </div>
     </div>
