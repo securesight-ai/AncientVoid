@@ -237,6 +237,7 @@ Schon vorhanden, hier nur erhalten: direktes Löschen im Drei-Punkte-Menü der K
 - [x] T128.22 Formatter je Sprache mit Einstellung, fehlende Programme samt Befehl nennen (K7). Nach T128.21.
 - [x] T128.23 Kopf der Übersicht und Kachelleiste ab Werk einklappen, Aufklappen beim Überfahren, Schalter für Handy und PC (K7).
 - [x] T128.24 Linken Rand auf Wunsch ausblenden, ab Werk aus, Schalter unter Einstellungen → Sidebar (K7).
+- [x] T128.25 Notizen im gewählten Aufbau: Kopf der Sammlung, Index und Blatt, am PC nebeneinander, schmal nacheinander (K10).
 
 ## 5. Acceptance Criteria
 
@@ -261,6 +262,7 @@ Schon vorhanden, hier nur erhalten: direktes Löschen im Drei-Punkte-Menü der K
 - **AC-P128-19:** Wenn für eine Sprache ein Formatter gewählt oder abgeschaltet wird, dann gilt das sofort im Editor und nach Neuladen. „Automatisch“ nimmt zuerst den des Projekts, und ein fehlendes Programm wird mit Installationsbefehl genannt (← PM128-4). Beweis durch Unit-Tests, E2E und Probe jeder Sprache mit dem echten Programm.
 - **AC-P128-20:** Wenn ein frisches Profil die Übersicht öffnet, dann zeigt ihr Kopf ein Bedienelement und die Kachelleiste zwei. Überfahren oder Fokus zeigt den Rest, ohne Karten oder Kacheln zu verschieben, und der Schalter wirkt auch nach Neuladen, am Handy per Tipp (← PM128-1). Beweis durch E2E mobil und Desktop.
 - **AC-P128-21:** Wenn „Linken Rand automatisch ausblenden“ aus ist (Vorgabe), dann bleibt alles wie bisher. Ist es an, dann sind Seitenleiste und eingeklappte Liste verborgen und kommen beim Berühren des Rands, ohne Kacheln zu verschieben, auch nach Neuladen (← PM128-1). Beweis durch Unit-Tests und E2E.
+- **AC-P128-22:** Wenn ein Notizen-Ordner offen ist, dann zeigt die Seite Kopf mit Anzahl und „Neue Notiz“, die angehefteten zuerst und die Notiz als Blatt. Ab 1280 px stehen Liste und Notiz nebeneinander, am Handy hat der Text die ganze Breite (← PM128-1). Beweis durch E2E mobil und Desktop.
 
 ## 6. Premortem
 
@@ -313,6 +315,7 @@ Je Paket gezielte Tests, Lint, Typecheck und passende E2E-Fälle. Abnahme bei 36
 | AC-P128-19 | 🟢 | `format.test.ts`, `diagnostics.routes.test.ts`, `formatter-settings.spec.ts` | Alle 11 Programme echt geprüft, JSON ist eingebaut |
 | AC-P128-20 | 🟢 | `uebersicht-einklappen.spec.ts`, `prefs.test.ts` | Nachtrag. Kachelleiste 2 statt 15, Kopf 1 statt 6 Bedienelemente |
 | AC-P128-21 | 🟢 | `edge-hide.test.ts`, `linker-rand.spec.ts` | Nachtrag |
+| AC-P128-22 | 🟢 | `vault.spec.ts` | Nachtrag, der Aufbau fehlte bis zur Rückmeldung (`sim/P0028`) |
 
 17 erfüllt, 4 teilweise, 0 offen.
 
