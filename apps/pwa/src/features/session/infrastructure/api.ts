@@ -65,7 +65,7 @@ function approvalDecided(r: ApprovalRequest): ApprovalRequest {
 }
 
 /** Feature-eigene Session-HTTP-Methoden (T101.25, erweitert T112.104). */
-export function createSessionHttpClient({ api, token, apiResponse }: Http, hostId?: string | null): SessionClient {
+export function createSessionHttpClient({ api, token, apiResponse, stamped }: Http, hostId?: string | null): SessionClient {
   const P = prefixFor(hostId);
   const client: SessionClient = {
 /** EPIC-P67 T67.8: Messung + Probelauf je Session (K10-Stand: lastSyncedAt offline lesbar). */
@@ -178,7 +178,7 @@ handoverDraft: (id: string) =>
   api<{ prompt: string; adapter: string; model: string | null; reason: { category: string; title: string; detail: string } | null }>(P(`/api/sessions/${id}/handover`)),
 handover: (id: string, body: { adapter: string; model?: string; prompt: string }) => api<SessionRecord>(P(`/api/sessions/${id}/handover`), { method: "POST", body: JSON.stringify(body) }),
 /** EPIC-P117 T117.12 (ADR-0155 §3): Aufträge der Zweitmeinung — der Abbruch trägt einen leeren JSON-Körper (Fastify weist Content-Type ohne Körper ab). */
-secondOpinionLinks: (id: string) => api<SecondOpinionProjectionDto>(P(`/api/sessions/${id}/second-opinion`)),
+secondOpinionLinks: (id: string) => stamped<SecondOpinionProjectionDto>(P(`/api/sessions/${id}/second-opinion`)),
 secondOpinionPreview: (id: string, body: SecondOpinionWunsch) =>
   api<SecondOpinionPreviewDto>(P(`/api/sessions/${id}/second-opinion/preview`), { method: "POST", body: JSON.stringify(body) }),
 secondOpinionSend: (id: string, body: SecondOpinionWunsch & { consent: string }) =>

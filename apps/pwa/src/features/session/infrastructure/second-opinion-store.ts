@@ -1,9 +1,11 @@
 /**
- * EPIC-P117 T117.12 — der Stand der Zweitmeinung einer Quelle, je Session einmal im Speicher dieses
- * Geräts (Kopie aus dem Journal der Quelle, `GET …/second-opinion`). Frisch gehalten, solange ein Auftrag
+ * EPIC-P117 T117.12 — der Stand der Zweitmeinung einer Quelle, je Session einmal im Speicher dieser
+ * Seite (Kopie aus dem Journal der Quelle, `GET …/second-opinion`). Frisch gehalten, solange ein Auftrag
  * offen ist; offline bleibt der letzte Stand mit Zeitstempel stehen (K10); ein Fehler wird sichtbar, nie
  * still. Ein Eintrag je Session: die Zeilen der Antwort abonnieren nur die Aufträge (gleiche Referenz,
  * solange sich nichts ändert — K2), die Karten zusätzlich den Zeitpunkt des letzten Stands.
+ * BUG-0446: nach einem Neuladen ohne Verbindung ist dieser Speicher leer — die Projektion kommt dann aus dem
+ * Cache des Service Workers, und ihre Zeit ist die ihrer Speicherung, nicht die des Lesens.
  */
 import type { SecondOpinionLinkDto, SecondOpinionMeta, SecondOpinionProjectionDto, SecondOpinionStand } from "../domain/second-opinion-dto.ts";
 import { secondOpinionOpen } from "../domain/second-opinion-dto.ts";
@@ -17,7 +19,7 @@ interface Eintrag {
   hoerer: Set<() => void>;
   timer: ReturnType<typeof setTimeout> | null;
   laden: Promise<void> | null;
-  lesen: () => Promise<SecondOpinionProjectionDto>;
+  lesen: () => Promise<{ data: SecondOpinionProjectionDto; cachedAt: string | null }>;
 }
 
 const eintraege = new Map<string, Eintrag>();
@@ -35,11 +37,11 @@ function laden(sessionId: string): Promise<void> {
   if (!e || e.laden !== null) return e?.laden ?? Promise.resolve();
   e.laden = (async () => {
     try {
-      const projection = await e.lesen();
+      const { data: projection, cachedAt } = await e.lesen();
       const naechste = [...projection.requests];
       // Gleicher Inhalt, gleiche Referenz: die Zeilen der Antwort rendern nicht neu, nur der Zeitstempel geht voran.
       if (JSON.stringify(naechste) !== JSON.stringify(e.links)) e.links = naechste;
-      e.meta = { fetchedAt: new Date().toISOString(), error: null, unknown: projection.unknown, unreadable: projection.unreadable };
+      e.meta = { fetchedAt: cachedAt ?? new Date().toISOString(), error: null, unknown: projection.unknown, unreadable: projection.unreadable };
     } catch (err) {
       e.meta = { ...e.meta, error: err instanceof Error ? err.message : String(err) };
     } finally {
@@ -52,7 +54,7 @@ function laden(sessionId: string): Promise<void> {
 }
 
 /** Der beobachtbare Stand einer Quelle; `lesen` holt die Projektion ihrer Aufträge. */
-export function secondOpinionStand(sessionId: string, lesen: () => Promise<SecondOpinionProjectionDto>): SecondOpinionStand {
+export function secondOpinionStand(sessionId: string, lesen: Eintrag["lesen"]): SecondOpinionStand {
   let e = eintraege.get(sessionId);
   if (!e) {
     e = { links: [], meta: LEER, hoerer: new Set(), timer: null, laden: null, lesen };

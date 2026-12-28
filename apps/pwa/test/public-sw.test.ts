@@ -51,6 +51,50 @@ describe("Service Worker: Entwürfe offline (EPIC-P99 T99.9, K10)", () => {
   });
 });
 
+describe("Service Worker: Stand der Zweitmeinung ohne Verbindung (BUG-0446, K10)", () => {
+  /**
+   * Lädt den echten Worker mit einem Cache, der nur zurückgibt, was der Worker vorher selbst eingelagert hat —
+   * so entscheidet allein die Liste `CACHEABLE_API_PATTERNS` darüber, was ein Kaltstart ohne Verbindung findet.
+   */
+  function worker() {
+    const handlers = new Map<string, (event: unknown) => void>();
+    const stored = new Map<string, Response>();
+    const caches = {
+      open: async () => ({
+        put: async (req: { url: string }, res: Response) => void stored.set(new URL(req.url).pathname, res),
+        match: async (req: { url: string }) => stored.get(new URL(req.url).pathname),
+      }),
+    };
+    let network: () => Promise<Response> = () => Promise.resolve(new Response("{}", { status: 200 }));
+    new Function("self", "caches", "fetch", sw)(
+      { addEventListener: (name: string, fn: (event: unknown) => void) => handlers.set(name, fn), location: { origin: "http://hub" } },
+      caches,
+      () => network(),
+    );
+    return {
+      ask(path: string, net: () => Promise<Response>): Promise<Response> {
+        network = net;
+        let answer!: Promise<Response>;
+        handlers.get("fetch")!({ request: { method: "GET", url: `http://hub${path}`, signal: new AbortController().signal }, respondWith: (r: Promise<Response>) => (answer = r) });
+        return answer;
+      },
+    };
+  }
+
+  it("ein unter dem Worker gelesener Stand kommt ohne Verbindung zurück — mit der Zeit seiner Speicherung, nicht als 503", async () => {
+    const w = worker();
+    const weg = "/api/sessions/quelle-1/second-opinion";
+    const gescannt = JSON.stringify({ requests: [], unknown: 0, unreadable: 0 });
+    expect((await w.ask(weg, async () => new Response(gescannt, { status: 200 }))).status).toBe(200);
+    const offline = await w.ask(weg, async () => {
+      throw new TypeError("Failed to fetch");
+    });
+    expect(offline.status).toBe(200);
+    expect(offline.headers.get("X-AncientVoid-Cached-At")).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/);
+    expect(await offline.json()).toEqual(JSON.parse(gescannt));
+  });
+});
+
 describe("Service Worker: Push nicht doppelt zur offenen App (BUG-0223)", () => {
   it("der push-Handler prüft sichtbare Fenster, bevor er eine OS-Meldung zeigt", () => {
     // Ist ein App-Fenster sichtbar, übernimmt der In-App-Toast — die OS-Meldung
