@@ -135,13 +135,22 @@ function Answer({
           </dl>
         </details>
       )}
-      {followUps.length > 0 && (
+      {(answer.suggestions.length > 0 || followUps.length > 0) && (
         <div class="chat-followups">
-          {followUps.map((id) => (
-            <button class="chat-followup" type="button" onClick={() => onFollowUp(tChatDynamic(`chat.fu_${id}`))}>
-              {tChatDynamic(`chat.fu_${id}`)}
+          {/* Die eigenen Vorschläge des Modells passen zum Gesagten; die festen Knöpfe sind der
+              Ausweich, wenn das Modell keine gesetzt hat. */}
+          {answer.suggestions.map((suggestion) => (
+            <button class="chat-followup" type="button" onClick={() => onFollowUp(suggestion)} key={suggestion}>
+              {suggestion}
             </button>
           ))}
+          {answer.suggestions.length === 0
+            ? followUps.map((id) => (
+                <button class="chat-followup" type="button" onClick={() => onFollowUp(tChatDynamic(`chat.fu_${id}`))} key={id}>
+                  {tChatDynamic(`chat.fu_${id}`)}
+                </button>
+              ))
+            : null}
         </div>
       )}
     </div>

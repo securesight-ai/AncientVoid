@@ -5,6 +5,7 @@ import { effectiveModelFromEvents } from "../domain/model.ts";
 import { isBusy, statusFromSession, statusOf, type ChatStatusId } from "../domain/status.ts";
 import { transcriptOf, type ChatAnswer, type ChatEntry, type ChatEvent, type ChatQuestion } from "../domain/transcript.ts";
 import { liveIsSettled, liveWithFrames, NO_LIVE, type ChatLive } from "../domain/live-text.ts";
+import { splitFollowUpLine } from "../domain/followup-line.ts";
 import { stripStyleMarker, withStyleMarker } from "../domain/prompt-marker.ts";
 import { sourcesOf, type ChatSource } from "../domain/sources.ts";
 import type { ChatStyle } from "../domain/start.ts";
@@ -132,7 +133,9 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     const entries = transcriptOf(ordered).map((entry): ChatEntry => {
       if (entry.kind !== "answer" || entry.blobRef === null) return entry;
       const whole = blobTexts.get(entry.seq);
-      return whole === undefined ? entry : { ...entry, text: stripStyleMarker(whole), blobRef: null };
+      if (whole === undefined) return entry;
+      const written = splitFollowUpLine(stripStyleMarker(whole));
+      return { ...entry, text: written.text, suggestions: written.suggestions, blobRef: null };
     });
     // Eine eigene Frage gilt als bestätigt, sobald der Hub dieselbe Frage meldet.
     const asked = new Set(
