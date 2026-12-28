@@ -15,6 +15,7 @@ import {
   createChatAttachmentPort,
   createChatFeature,
   chatHarness,
+  chatRuntime,
   createChatProfileClient,
   createChatSettingsStore,
   createChatStyleStore,
@@ -60,6 +61,7 @@ export function wireChatFeature(approvals: ChatApprovalRenderPort): ChatFeature 
     style: createChatStyleStore(),
     settings: createChatSettingsStore(),
     harness: chatHarness,
+    runtime: chatRuntime,
     // WP3: die Unterhaltung kennt nur Ports — HTTP, WebSocket und Uhr kommen von außen.
     conversation: createConversation({
       profile,

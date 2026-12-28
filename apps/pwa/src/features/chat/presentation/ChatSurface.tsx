@@ -11,6 +11,7 @@ import type { ChatAttachmentRef } from "../application/ports.ts";
 import { shownAt } from "./moment.ts";
 import { tChat } from "../i18n.ts";
 import { ChatAppearanceSheet } from "./ChatAppearanceSheet.tsx";
+import { ChatSurfaceTools } from "./ChatSurfaceTools.tsx";
 import { ChatHistoryDrawer } from "./ChatHistoryDrawer.tsx";
 import { ChatSourcesSheet } from "./ChatSourcesSheet.tsx";
 import { ChatComposer } from "./ChatComposer.tsx";
@@ -18,7 +19,8 @@ import { ChatEmpty } from "./ChatEmpty.tsx";
 import { ChatIcon } from "./ChatIcon.tsx";
 import { ChatThread } from "./ChatThread.tsx";
 import { useChatConversation } from "./use-chat-conversation.ts";
-import { useChatHarness } from "../application/use-chat-harness.ts";
+import { useChatRuntime } from "../application/use-chat-runtime.ts";
+import { ChatRuntimeSheet } from "./ChatRuntimeSheet.tsx";
 import { useChatSpeech } from "../application/use-chat-speech.ts";
 import { useChatRead } from "../application/use-chat-read.ts";
 import { useChatCopy } from "../application/use-chat-copy.ts";
@@ -35,7 +37,7 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
   const [draft, setDraft] = useState(() => ports.draft.read());
   const [style, setStyle] = useState<ChatStyle>(() => ports.style.get());
   /** Eine Schublade auf einmal: Verlauf, Aussehen oder Quellen. */
-  const [sheet, setSheet] = useState<"none" | "history" | "appearance" | "sources">("none");
+  const [sheet, setSheet] = useState<"none" | "history" | "appearance" | "runtime" | "sources">("none");
   /** WP4: Anhänge dieser Frage — hochgeladen, noch nicht abgesendet. */
   const [attached, setAttached] = useState<ChatAttachmentRef[]>([]);
   const [attachNote, setAttachNote] = useState("");
@@ -48,8 +50,11 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
   const read = useChatRead(ports.read);
   const copy = useChatCopy(ports.clipboard);
   const gate = useChatApprovals(ports.conversation, sessionId, state.status === "approval", state.lastSeq);
-  const adapterId = state.session?.adapter ?? (state.profile?.enabled ? state.profile.adapter : null) ?? null;
-  const adapterInfo = useChatHarness(adapterId, ports.harness);
+  const profile = state.profile?.enabled === true ? state.profile : null;
+  const adapterId = state.session?.adapter ?? profile?.adapter ?? null;
+  const runtimeModel = state.effectiveModel ?? state.session?.model ?? profile?.model ?? null;
+  const runtime = useChatRuntime(ports.harness, ports.runtime, adapterId, runtimeModel);
+  const currentHarness = runtime.infos.find((info) => info.id === adapterId) ?? null;
   const ApprovalCard = ports.approvals.ApprovalCard;
 
   useEffect(() => {
@@ -103,7 +108,6 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
   const ready = ports.conversation.ready();
   const empty = state.entries.length === 0 && state.pending.length === 0;
   // „Warum diese Antwort?“: nur belegte Fakten, kein ausgedachtes Denkbild.
-  const profile = state.profile?.enabled === true ? state.profile : null;
   const why = ready
     ? provenanceOf({
         adapter: state.session?.adapter ?? profile?.adapter ?? null,
@@ -130,28 +134,13 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
     <ChatFrame
       scrollRef={scrollRef}
       tools={
-        <>
-          <button
-            class={`chat-tool${sheet === "history" ? " is-on" : ""}`}
-            type="button"
-            aria-label={tChat("chat.history")}
-            onClick={() => openHistory()}
-          >
-            <ChatIcon name="history" />
-            <span class="chat-tool-label">{tChat("chat.history")}</span>
-          </button>
-          <button
-            class={`chat-tool${sheet === "appearance" ? " is-on" : ""}`}
-            type="button"
-            aria-label={tChat("chat.customize")}
-            onClick={() =>
-              setSheet(sheet === "appearance" ? "none" : "appearance")
-            }
-          >
-            <ChatIcon name="sliders" />
-            <span class="chat-tool-label">{tChat("chat.customize")}</span>
-          </button>
-        </>
+        <ChatSurfaceTools
+          sheet={sheet}
+          runtimeLabel={runtime.display.label}
+          onHistory={openHistory}
+          onAppearance={() => setSheet(sheet === "appearance" ? "none" : "appearance")}
+          onRuntime={() => setSheet(sheet === "runtime" ? "none" : "runtime")}
+        />
       }
       footer={<ChatComposer
         draft={draft}
@@ -186,7 +175,18 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
           onClose={() => setSheet("none")}
         />
       )}
-      {sheet === "appearance" && <ChatAppearanceSheet appearance={ports.appearance} settings={ports.settings} adapterInfo={adapterInfo} currentModel={state.effectiveModel ?? state.session?.model ?? profile?.model ?? null} currentPermissionMode={state.session?.permissionMode ?? ports.settings.get().permissionMode} onSettings={(patch) => void ports.conversation.configure(patch)} />}
+      {sheet === "appearance" && <ChatAppearanceSheet appearance={ports.appearance} />}
+      {sheet === "runtime" && (
+        <ChatRuntimeSheet
+          display={runtime.display}
+          currentPermissionMode={state.session?.permissionMode ?? ports.settings.get().permissionMode}
+          permissionModes={currentHarness?.permissionModes ?? []}
+          loading={runtime.loading}
+          onPermission={(mode) => void ports.conversation.configure({ permissionMode: mode })}
+          onModel={(model) => void ports.conversation.configure({ model })}
+          onHandover={(adapter, model) => void ports.conversation.handoverTo(adapter, model)}
+        />
+      )}
       {sheet === "sources" && (
         <ChatSourcesSheet sources={ready?.sources ?? []} onClose={() => setSheet("none")} />
       )}

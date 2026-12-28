@@ -12,6 +12,7 @@ import type {
   ChatSettingsStore,
   ChatSpeechPort,
   ChatStyleStore,
+  ChatRuntimePort,
 } from "./ports.ts";
 
 /**
@@ -29,6 +30,7 @@ export interface ChatFrame {
   style: ChatStyleStore;
   settings: ChatSettingsStore;
   harness: ChatHarnessPort;
+  runtime: ChatRuntimePort;
   /** Zurück in die klassische Oberfläche; die App entscheidet wohin (letzte Adresse). */
   openClassic(): void;
   /** WP3: die Unterhaltung — sie hält Sitzung, Ereignisse, Status und Verlauf. */

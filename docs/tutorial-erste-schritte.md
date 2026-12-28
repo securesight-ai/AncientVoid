@@ -2,11 +2,13 @@
 
 **Art:** tutorial
 
-Stand 2026-12-27 (Review: `setup.sh` und das Tailscale-Skript sind unverändert, `hubctl` hat `zugang`
+Stand 2026-12-28 (Review: `setup.sh` und das Tailscale-Skript sind unverändert, `hubctl` hat `zugang`
 dazubekommen und `activity` nutzt den Session-Zugang — die hier gezeigten Befehle bleiben. An `app/` ändert
 den Erststart das Bedienprofil: die Anmeldung zeigt eine Auswahl, ein neues Gerät startet mit
 „Chat & Recherche“; in Schritt 6 ergänzt. Zusätzlich im Zweig Chat-Fassade: `#/chat` (nur mit Hub-Profil
-`chat`), Theme-Vorgabe `auto`; die Schritte 1 bis 7 bleiben gleich. `tutorial-schritte.test.ts` und
+`chat`), Theme-Vorgabe `auto` und ein kompakter Betrieb-Knopf mit Harness, tatsächlich gemeldetem Modell,
+Live-Warteschaetzung und menschlicher Bestätigung für Modell- oder Übergabe-Wechsel; die Schritte 1 bis 7
+bleiben gleich. `tutorial-schritte.test.ts` und
 `erststart.spec.ts` laufen grün; am Gerät nicht nachgesehen.)
 22.12. unverändert, `hubctl` hat keinen inhaltlichen Commit dazubekommen. An `app/` lagen seit dem
 22.12. die Apps aus EPIC-P115 (eigener Bereich „Apps“ in Einstellungen und Seitenmenü, eigenes Fenster

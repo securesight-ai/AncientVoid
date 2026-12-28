@@ -7,7 +7,7 @@ import { transcriptOf, type ChatAnswer, type ChatEntry, type ChatEvent, type Cha
 import { stripStyleMarker, withStyleMarker } from "../domain/prompt-marker.ts";
 import { sourcesOf, type ChatSource } from "../domain/sources.ts";
 import type { ChatStyle } from "../domain/start.ts";
-import type { ChatAck, ChatApi, ChatProfileClient, ChatSessionView, ChatSettingsStore, ChatTailPort } from "./ports.ts";
+import type { ChatAck, ChatApi, ChatHandoverDraft, ChatHandoverInput, ChatProfileClient, ChatSessionView, ChatSettingsStore, ChatTailPort } from "./ports.ts";
 
 /**
  * Chat-Fassade WP3 — die Unterhaltung.
@@ -56,6 +56,7 @@ export interface ChatConversation {
   openSession(sessionId: string | null): Promise<void>;
   send(text: string, style: ChatStyle, attachmentIds?: readonly string[]): Promise<void>;
   configure(input: { model?: string | null; permissionMode?: string | null }): Promise<ChatAck>;
+  handoverTo(adapter: string, model: string | null): Promise<ChatAck>;
   stop(): Promise<void>;
   loadHistory(): Promise<void>;
   /** Die lebende Leitung zumachen (die Fläche tut das beim Verlassen). */
@@ -289,6 +290,25 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     return ack;
   };
 
+  const handoverTo = async (adapter: string, model: string | null): Promise<ChatAck> => {
+    if (state.sessionId === null) return { ok: false, detail: "no session" };
+    try {
+      const draft = await api.handoverDraft(state.sessionId);
+      const result = await api.handover(state.sessionId, { adapter, model, prompt: draft.prompt });
+      if (!("id" in result)) {
+        set({ error: { key: "chat.runtime_handover_failed", detail: result.detail } });
+        return result;
+      }
+      onSessionCreated(result.id);
+      await openSession(result.id);
+      return { ok: true };
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : String(err);
+      set({ error: { key: "chat.runtime_handover_failed", detail } });
+      return { ok: false, detail };
+    }
+  };
+
   const stop = async (): Promise<void> => {
     const profile = await ensureProfile();
     if (!profile || !profile.enabled || !profile.capabilities.interrupt || state.sessionId === null) return;
@@ -322,6 +342,7 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     openSession,
     send,
     configure,
+    handoverTo,
     stop,
     loadHistory,
     approvals: async (sessionId: string) => {

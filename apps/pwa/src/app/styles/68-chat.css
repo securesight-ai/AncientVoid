@@ -1299,6 +1299,79 @@ html:has(.chat-shell) body {
   margin-top: 8px;
 }
 
+.chat-runtime-chip {
+  max-width: 22ch;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--chat-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--fg-dim);
+  font: inherit;
+  font-size: var(--text-xs);
+  line-height: 1;
+  padding: 0 11px;
+  cursor: pointer;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.chat-runtime-chip:hover,
+.chat-runtime-chip.is-on {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--chat-line));
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  color: var(--accent);
+}
+
+.chat-runtime-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.chat-runtime-current,
+.chat-runtime-estimate {
+  display: grid;
+  gap: 3px;
+  border: 1px solid var(--chat-line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--bg-elev) 42%, transparent);
+  padding: 10px 12px;
+}
+
+.chat-runtime-current > span,
+.chat-runtime-estimate > span {
+  color: var(--fg-dim);
+  font-size: var(--text-xs);
+}
+
+.chat-runtime-current > strong,
+.chat-runtime-estimate > strong {
+  color: var(--fg);
+  font-size: var(--text-sm);
+  font-weight: 650;
+}
+
+.chat-sheet-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.chat-sheet-actions .chat-new:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.chat-sheet-actions .chat-new:disabled:hover {
+  border-color: var(--chat-line);
+  background: transparent;
+  color: var(--fg);
+}
+
 .chat-runtime-field {
   min-width: 0;
   display: flex;

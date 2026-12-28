@@ -17,6 +17,7 @@ import type {
   ChatClipboardPort,
   ChatDraftStore,
   ChatHarnessPort,
+  ChatRuntimePort,
   ChatProfileClient,
   ChatReadAloudPort,
   ChatSettingsStore,
@@ -32,6 +33,7 @@ export interface ChatFeatureDeps {
   style: ChatStyleStore;
   settings: ChatSettingsStore;
   harness: ChatHarnessPort;
+  runtime: ChatRuntimePort;
   conversation: ChatConversation;
   openClassic(): void;
   newChat(): void;
@@ -61,6 +63,7 @@ export function createChatFeature(deps: ChatFeatureDeps): ChatFeature {
     style: deps.style,
     settings: deps.settings,
     harness: deps.harness,
+    runtime: deps.runtime,
     conversation: deps.conversation,
     openClassic: deps.openClassic,
     newChat: deps.newChat,
@@ -80,6 +83,7 @@ export { ChatNotice, ChatSurface };
 
 export { createChatProfileClient } from "./infrastructure/profile-api.ts";
 export { chatHarness } from "./infrastructure/harness-api.ts";
+export { chatRuntime } from "./infrastructure/runtime-api.ts";
 export { createChatAttachmentPort } from "./infrastructure/attachments.ts";
 export { createChatSpeechPort } from "./infrastructure/speech.ts";
 export { createChatReadAloudPort } from "./infrastructure/read-aloud.ts";

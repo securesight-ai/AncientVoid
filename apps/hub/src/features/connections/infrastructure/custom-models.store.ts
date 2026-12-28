@@ -31,7 +31,7 @@ export class CustomModelStore {
 
   /** Same id → replaced (edit), never duplicated. */
   add(input: CustomModelInput): CustomModel {
-    const entry: CustomModel = { id: input.id, ...(input.label ? { label: input.label } : {}), adapters: [...new Set(input.adapters)] };
+    const entry: CustomModel = { id: input.id, ...(input.label ? { label: input.label } : {}), adapters: [...new Set(input.adapters)], ...(input.startupMs === undefined ? {} : { startupMs: input.startupMs }) };
     this.settings.set(KEY, JSON.stringify([...this.list().filter((m) => m.id !== entry.id), entry]));
     return entry;
   }
@@ -47,10 +47,16 @@ export class CustomModelStore {
   /** The adapter's own catalog plus the register's entries for it; the adapter's entry wins on a clash. */
   merge(adapterId: string, catalog: ModelOption[] | null): { models: ModelOption[]; customIds: string[] } {
     const own = catalog ?? [];
+    const registered = this.list().filter((m) => m.adapters.length === 0 || m.adapters.includes(adapterId));
+    const startupById = new Map(registered.flatMap((m) => m.startupMs === undefined ? [] : [[m.id, m.startupMs] as const]));
     const known = new Set(own.map((m) => m.id));
-    const extra = this.list().filter((m) => (m.adapters.length === 0 || m.adapters.includes(adapterId)) && !known.has(m.id));
+    const extra = registered.filter((m) => !known.has(m.id));
+    const ownWithStartup = own.map((m) => {
+      const startupMs = startupById.get(m.id);
+      return startupMs === undefined ? m : { ...m, startupMs };
+    });
     return {
-      models: [...own, ...extra.map((m) => ({ id: m.id, ...(m.label ? { label: m.label } : {}) }))],
+      models: [...ownWithStartup, ...extra.map((m) => ({ id: m.id, ...(m.label ? { label: m.label } : {}), ...(m.startupMs === undefined ? {} : { startupMs: m.startupMs }) }))],
       customIds: extra.map((m) => m.id),
     };
   }

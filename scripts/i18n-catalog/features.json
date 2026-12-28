@@ -2809,6 +2809,101 @@
       "en": "The model actually in use comes from the hub configuration and is not in the adapter catalog."
     },
     {
+      "key": "chat.runtime",
+      "de": "Betrieb",
+      "en": "Runtime"
+    },
+    {
+      "key": "chat.runtime_current",
+      "de": "Aktuell",
+      "en": "Current"
+    },
+    {
+      "key": "chat.runtime_target",
+      "de": "Wechseln zu",
+      "en": "Switch to"
+    },
+    {
+      "key": "chat.runtime_wait",
+      "de": "Warteschätzung",
+      "en": "Wait estimate"
+    },
+    {
+      "key": "chat.runtime_free",
+      "de": "frei",
+      "en": "free"
+    },
+    {
+      "key": "chat.runtime_busy",
+      "de": "{count} aktive Züge",
+      "en": "{count} active turns"
+    },
+    {
+      "key": "chat.runtime_startup",
+      "de": "Start {duration}",
+      "en": "start {duration}"
+    },
+    {
+      "key": "chat.runtime_median",
+      "de": "Ø {duration}",
+      "en": "avg {duration}"
+    },
+    {
+      "key": "chat.runtime_estimate",
+      "de": "≈ {duration}",
+      "en": "≈ {duration}"
+    },
+    {
+      "key": "chat.runtime_unknown",
+      "de": "keine Messwerte",
+      "en": "no measurements"
+    },
+    {
+      "key": "chat.runtime_loading",
+      "de": "Auslastung wird geladen …",
+      "en": "Loading load …"
+    },
+    {
+      "key": "chat.runtime_no_targets",
+      "de": "Kein weiteres startbereites Modell gemeldet.",
+      "en": "No other start-ready model is reported."
+    },
+    {
+      "key": "chat.runtime_apply_model",
+      "de": "Modell wechseln",
+      "en": "Switch model"
+    },
+    {
+      "key": "chat.runtime_handover",
+      "de": "Sitzung übergeben",
+      "en": "Hand over session"
+    },
+    {
+      "key": "chat.runtime_confirm_model_title",
+      "de": "Modell wechseln?",
+      "en": "Switch model?"
+    },
+    {
+      "key": "chat.runtime_confirm_model_body",
+      "de": "Der Harness startet neu. Der Verlauf bleibt in dieser Sitzung. {estimate}.",
+      "en": "The harness restarts. This session keeps its history. {estimate}."
+    },
+    {
+      "key": "chat.runtime_confirm_handover_title",
+      "de": "Sitzung übergeben?",
+      "en": "Hand over session?"
+    },
+    {
+      "key": "chat.runtime_confirm_handover_body",
+      "de": "Der Auftrag wird an {target} übergeben und in einer neuen, verlinkten Sitzung fortgesetzt.",
+      "en": "The task moves to {target} and continues in a new linked session."
+    },
+    {
+      "key": "chat.runtime_handover_failed",
+      "de": "Die Übergabe wurde nicht ausgeführt.",
+      "en": "The handover did not run."
+    },
+    {
       "key": "chat.theme_dark",
       "de": "Dunkel",
       "en": "Dark"

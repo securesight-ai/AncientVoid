@@ -1,7 +1,7 @@
 import { appHttp, type Http } from "../../../shared/session/http.ts";
 import { clientId } from "../../../shared/session/device.ts";
 import type { ApprovalRequest } from "@ancientvoid/contracts";
-import type { ChatAck, ChatApi, ChatCreateInput, ChatSessionView, ChatSteerInput } from "../application/ports.ts";
+import type { ChatAck, ChatApi, ChatCreateInput, ChatHandoverDraft, ChatHandoverInput, ChatSessionView, ChatSteerInput } from "../application/ports.ts";
 import type { ChatEvent } from "../domain/transcript.ts";
 
 /**
@@ -142,6 +142,21 @@ function createChatApi(deps: ChatApiDeps): ChatApi {
           }),
         });
         return { ok: ack.ok !== false, ...(ack.detail !== undefined ? { detail: ack.detail } : {}) };
+      } catch (err) {
+        return failed(err);
+      }
+    },
+
+    async handoverDraft(id: string): Promise<ChatHandoverDraft> {
+      return http.api<ChatHandoverDraft>(`/api/sessions/${encodeURIComponent(id)}/handover`);
+    },
+
+    async handover(id: string, input: ChatHandoverInput): Promise<ChatSessionView | ChatAck> {
+      try {
+        return viewOf(await http.api<SessionRow>(`/api/sessions/${encodeURIComponent(id)}/handover`, {
+          method: "POST",
+          body: JSON.stringify({ ...input, ...(input.model === null ? {} : { model: input.model }) }),
+        }));
       } catch (err) {
         return failed(err);
       }

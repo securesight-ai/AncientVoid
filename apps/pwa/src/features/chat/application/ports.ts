@@ -64,6 +64,18 @@ export interface ChatSteerInput {
   /** `true` = einreihen, weil noch ein Zug läuft. */
   queue?: boolean;
 }
+export interface ChatHandoverDraft {
+  prompt: string;
+  adapter: string;
+  model: string | null;
+}
+
+export interface ChatHandoverInput {
+  adapter: string;
+  model: string | null;
+  prompt: string;
+}
+
 export interface ChatApi {
   sessions(): Promise<ChatSessionView[]>;
   session(id: string): Promise<ChatSessionView | null>;
@@ -76,6 +88,8 @@ export interface ChatApi {
   create(input: ChatCreateInput): Promise<ChatSessionView | ChatAck>;
   steer(id: string, input: ChatSteerInput): Promise<ChatAck>;
   configure(id: string, input: { model?: string; permissionMode?: string }): Promise<ChatAck>;
+  handoverDraft(id: string): Promise<ChatHandoverDraft>;
+  handover(id: string, input: ChatHandoverInput): Promise<ChatSessionView | ChatAck>;
   stop(id: string): Promise<ChatAck>;
 }
 
@@ -108,10 +122,13 @@ export interface ChatSettingsStore {
 export interface ChatModelOption {
   id: string;
   label?: string;
+  startupMs?: number;
 }
 
 /** Nur belegte Adapterangaben — nichts aus einer Modellliste erfunden. */
 export interface ChatHarnessInfo {
+  id: string;
+  label: string;
   permissionModes: readonly string[];
   models: readonly ChatModelOption[];
   defaultModel: string | null;
@@ -120,6 +137,25 @@ export interface ChatHarnessInfo {
 
 export interface ChatHarnessPort {
   info(adapterId: string): Promise<ChatHarnessInfo | null>;
+  list(): Promise<ChatHarnessInfo[]>;
+}
+
+export interface ChatTurnMetric {
+  adapter: string;
+  model: string | null;
+  turns: number;
+  medianMs: number | null;
+}
+
+/** Live-Ausgangspunkt der Betriebsanzeige: Sitzungsstatus und frühere Zugdauern. */
+export interface ChatRuntimeSnapshot {
+  sessions: ChatSessionView[];
+  metrics: ChatTurnMetric[];
+  serverTime: string;
+}
+
+export interface ChatRuntimePort {
+  load(): Promise<ChatRuntimeSnapshot>;
 }
 
 /**

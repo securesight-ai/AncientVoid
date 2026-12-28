@@ -23,6 +23,11 @@ describe("Register eigener Modelle (ADR-0060)", () => {
     });
     expect(s.merge("maki", null).customIds).toEqual(["anthropic/claude-opus-5-5"]);
     expect(s.merge("pi", [{ id: "evo/halogen", label: "vom Harness" }]).customIds).toEqual(["anthropic/claude-opus-5-5"]);
+    s.add({ id: "evo/halogen", adapters: ["pi"], startupMs: 60_000 });
+    expect(s.merge("pi", [{ id: "evo/halogen", label: "vom Harness" }]).models).toContainEqual({ id: "evo/halogen", label: "vom Harness", startupMs: 60_000 });
+    expect(s.merge("pi", [{ id: "evo/halogen", label: "vom Harness" }]).customIds).toEqual(["anthropic/claude-opus-5-5"]);
+    s.add({ id: "paiton/q4pide", label: "Qwen 4", adapters: ["pi"], startupMs: 150_000 });
+    expect(s.merge("pi", []).models).toContainEqual({ id: "paiton/q4pide", label: "Qwen 4", startupMs: 150_000 });
   });
 
   it("gleiche Id ersetzt statt zu duplizieren; Entfernen meldet Unbekanntes", () => {

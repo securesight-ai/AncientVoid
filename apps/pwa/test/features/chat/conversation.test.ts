@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ChatSettingsStore, ChatProfileView } from "@ancientvoid/contracts";
 import { createConversation } from "../../../src/features/chat/application/conversation.ts";
-import type { ChatApi, ChatCreateInput, ChatSessionView, ChatSteerInput, ChatTailPort } from "../../../src/features/chat/application/ports.ts";
+import type { ChatApi, ChatCreateInput, ChatHandoverDraft, ChatHandoverInput, ChatSessionView, ChatSteerInput, ChatTailPort } from "../../../src/features/chat/application/ports.ts";
 import type { ChatEvent } from "../../../src/features/chat/domain/transcript.ts";
 
 const profile: ChatProfileView = {
@@ -36,7 +36,7 @@ const ev = (seq: number, type: string, payload: Record<string, unknown>): ChatEv
 });
 
 interface Harness {
-  calls: { created: string[]; create: ChatCreateInput[]; steer: { id: string; input: ChatSteerInput }[]; stop: string[]; events: { id: string; afterSeq: number }[]; blob: string[] };
+  calls: { created: string[]; create: ChatCreateInput[]; steer: { id: string; input: ChatSteerInput }[]; stop: string[]; events: { id: string; afterSeq: number }[]; blob: string[]; configure: { id: string; input: { model?: string; permissionMode?: string } }[]; handoverDraft: string[]; handover: { id: string; input: ChatHandoverInput }[] };
   push: (events: ChatEvent[]) => void;
   conversation: ReturnType<typeof createConversation>;
 }
@@ -49,7 +49,7 @@ function harness(input: {
   blobs?: Record<string, string | null>;
   interrupt?: boolean;
 } = {}): Harness {
-  const calls = { created: [] as string[], create: [] as ChatCreateInput[], steer: [] as { id: string; input: ChatSteerInput }[], stop: [] as string[], events: [] as { id: string; afterSeq: number }[], blob: [] as string[] };
+  const calls = { created: [] as string[], create: [] as ChatCreateInput[], steer: [] as { id: string; input: ChatSteerInput }[], stop: [] as string[], events: [] as { id: string; afterSeq: number }[], blob: [] as string[], configure: [] as { id: string; input: { model?: string; permissionMode?: string } }[], handoverDraft: [] as string[], handover: [] as { id: string; input: ChatHandoverInput }[] };
   const profiles: ChatProfileView | null = input.profile === undefined ? profile : input.profile;
   const sessions = input.sessions ?? [session()];
   const eventsBySession = input.eventsBySession ?? {};
@@ -74,6 +74,18 @@ function harness(input: {
     steer: async (id, steerInput) => {
       calls.steer.push({ id, input: steerInput });
       return { ok: true };
+    },
+    configure: async (id, configureInput) => {
+      calls.configure.push({ id, input: configureInput });
+      return { ok: true };
+    },
+    handoverDraft: async (id): Promise<ChatHandoverDraft> => {
+      calls.handoverDraft.push(id);
+      return { prompt: "Bisheriger Auftrag", adapter: "claude-lokal", model: null };
+    },
+    handover: async (id, handoverInput) => {
+      calls.handover.push({ id, input: handoverInput });
+      return session({ id: "neu", adapter: handoverInput.adapter, model: handoverInput.model, status: "idle", lastSeq: 0 });
     },
     stop: async (id) => {
       calls.stop.push(id);
@@ -272,4 +284,27 @@ describe("chat: Unterhaltung (application)", () => {
     expect(h.calls.steer).toEqual([]);
     expect(h.conversation.state().error?.key).toBe("chat.off");
   });
+
+  it("ändert nur das vom Harness gemeldete Modell, nachdem die Fläche bestätigt hat", async () => {
+    const h = harness();
+    await h.conversation.start("s1");
+    const ack = await h.conversation.configure({ model: "claude-4.5" });
+    expect(ack.ok).toBe(true);
+    expect(h.calls.configure).toEqual([{ id: "s1", input: { model: "claude-4.5" } }]);
+    expect(h.conversation.state().session?.model).toBeNull();
+  });
+
+  it("übergibt einen Harness-Wechsel nur an den bestehenden Handover-Weg", async () => {
+    const h = harness();
+    await h.conversation.start("s1");
+    const ack = await h.conversation.handoverTo("pi", "pi-large");
+    expect(ack.ok).toBe(true);
+    expect(h.calls.handoverDraft).toEqual(["s1"]);
+    expect(h.calls.handover[0]).toEqual({
+      id: "s1",
+      input: { adapter: "pi", model: "pi-large", prompt: "Bisheriger Auftrag" },
+    });
+    expect(h.calls.created).toEqual(["neu"]);
+  });
+
 });
