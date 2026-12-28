@@ -1,4 +1,4 @@
-import { type AdapterContext, type WorkerProcess } from "@ancientvoid/contracts";
+import { createLivePump, type AdapterContext, type WorkerProcess } from "@ancientvoid/contracts";
 import { JsonRpcConnection as AcpConnection, RpcError } from "@ancientvoid/adapter-jsonrpc";
 import { UpdateMapper, type SessionUpdate } from "./normalize.ts";
 import { PROTOCOL_VERSION } from "./config.ts";
@@ -10,7 +10,8 @@ export function createSessions(k: AcpCore, t: AcpTurns) {
   const { emitAll, armStuckWatch, armTrailingFlush, decidePermission, announce, newSession, selectModel, drainQueue, answerElicitation } = t;
 
   function connect(sessionId: string, proc: WorkerProcess, ctx: AdapterContext): AgentSession {
-    const state: AgentSession = { proc, conn: null as unknown as AcpConnection, acpSessionId: null, busy: false, mapper: new UpdateMapper(label), healthy: true, images: false, calls: new Map(), activeTools: new Set(), configOptions: undefined, onConfig: null, turnSeq: 0, replay: false, stuckTimer: null, trailingFlush: null, pendingPermissions: 0, queued: [] };
+    const live = ctx.stream ? createLivePump((f) => ctx.stream?.(f)) : undefined;
+    const state: AgentSession = { proc, conn: null as unknown as AcpConnection, acpSessionId: null, busy: false, mapper: new UpdateMapper(label, live), healthy: true, images: false, calls: new Map(), activeTools: new Set(), configOptions: undefined, onConfig: null, turnSeq: 0, replay: false, stuckTimer: null, trailingFlush: null, pendingPermissions: 0, queued: [] };
     state.conn = new AcpConnection((line) => proc.write(line), {
       onNotification: (method, params) => {
         if (method === "_omp/compaction/start" || method === "_omp/compaction/end") {
@@ -103,6 +104,7 @@ export function createSessions(k: AcpCore, t: AcpTurns) {
       if (state.stuckTimer) clearTimeout(state.stuckTimer);
       state.conn.failAll(`${label}-Prozess beendet (Code ${code ?? "?"})`);
       emitAll(ctx, state.mapper.flush());
+      live?.close();
       if (code !== 0 && code !== null) ctx.emit({ type: "system", summary: `${label}: process exited with code ${code}`, payload: { code } });
       if (state.busy) {
         state.busy = false;
