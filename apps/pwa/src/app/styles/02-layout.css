@@ -636,6 +636,7 @@ a {
   justify-items: center;
   text-align: center;
 }
+.tile-empty .brand-cube { opacity: 0.55; width: min(160px, 40%); height: auto; aspect-ratio: 1; }
 
 /* Markieren → Auto-Zwischenablage (2026-10-30): kurze Rückmeldung, dass die
    Auswahl bereits im Clipboard steht — kein zweiter Tap auf Kopieren nötig. */

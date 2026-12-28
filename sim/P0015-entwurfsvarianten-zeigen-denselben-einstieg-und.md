@@ -76,3 +76,13 @@ superseded_by:
   - **Result:** Erfüllt. Keine Nachzeichnung, Floor 0, Reflex 0, 20 Finish-Hinweise.
   - **Decision:** open, Rückmeldung steht aus
   - **Evidence:** docs/mockups/2026-12-27_arbeitsplatz/verify/report.json
+
+- V7 2026-12-28
+  - **Context:** PWA, Umsetzung T128.15 und T128.20, Demo-Bau, Chromium
+  - **Change:** Ebene als `#app::before` (Verlauf) und `#app::after` (Würfel), zwei Schalter unter Darstellung, Kacheln und Karten leicht durchlässig, Würfel in der Kopfzeile 40 px
+  - **Why:** Die bestätigte Richtung aus V4 bis V6 soll in der echten App gelten.
+  - **Hypothesis:** Zwei unbewegte Pseudo-Elemente ohne Unschärfe kosten beim Scrollen nichts und lassen Text lesbar.
+  - **Expected (before the test):** Text mindestens 4,5 : 1 in beiden Themen über der stärksten Stelle, jeder Schalter entfernt nur seine Ebene, Scrollen mit vier Fenstern ohne messbaren Unterschied.
+  - **Result:** Kontrast gerechnet mit allen drei Farben übereinander: mindestens 4,5 : 1 für `--fg` und `--fg-dim`, hell und dunkel. Scrollen mit vier Fenstern, Median aus fünf Runden: an p50 16,7 ms und p95 18,9 ms, aus p50 16,7 ms und p95 18,0 ms.
+  - **Decision:** adopted, die Abnahme am echten Gerät steht in EPIC-000
+  - **Evidence:** apps/pwa/test/app/backdrop.test.ts, e2e/specs/backdrop.spec.ts

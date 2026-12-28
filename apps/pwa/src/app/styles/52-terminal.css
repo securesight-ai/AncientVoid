@@ -60,6 +60,17 @@ html:has(.app-page > .terminal-page) body {
   flex: 1;
   min-height: 6rem;
 }
+.terminal-idle {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  max-width: 60%;
+  max-height: 70%;
+  aspect-ratio: 1;
+  height: auto;
+  opacity: 0.45;
+  pointer-events: none;
+}
 .terminal-jump {
   position: absolute;
   z-index: var(--z-base);
