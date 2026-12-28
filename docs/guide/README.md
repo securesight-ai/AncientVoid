@@ -281,8 +281,7 @@ Approve, reject or answer requests — see [page:approvals](#pageapprovals--appr
 
 ### feature:attachments
 
-Attach files to prompts; the hub extracts content where it can and says so
-when it cannot. Spec: [attachments.spec.ts](../../e2e/specs/attachments.spec.ts)
+Attach files to prompts; the hub extracts content where it can and says so when it cannot. Spec: [attachments.spec.ts](../../e2e/specs/attachments.spec.ts)
 
 ### feature:automations
 
@@ -307,22 +306,23 @@ Multi-level clipboard shelf in the browser: up to six pasteable stages (dictatio
 
 ### feature:code
 
-Search code, run registered actions in the worktree, open files with line
-anchors — also from chat mentions. Spec: [code.spec.ts](../../e2e/specs/code.spec.ts)
+Search code, run registered actions in the worktree, open files with line anchors — also from chat mentions. Spec: [code.spec.ts](../../e2e/specs/code.spec.ts)
 
 ### feature:commands
 
-Slash commands (`/compact`, …) with scope-filtered autocomplete; what the
-adapter does not support is said, not silently dropped. Spec: [befehle.spec.ts](../../e2e/specs/befehle.spec.ts) **Run a shell command from the chat:** start the message with `!` and a space (`! npm test`) and send. It runs with `sh -lc` in the session's working directory; the chat shows a card with state, the end of the output and “Stop”, and the whole run is listed under “Befehle”. Shell code blocks in an answer get “Übernehmen”, which only fills the field — nothing runs before you send. Limits: only a person may do this (agents get 403), 2000 characters, 10 minutes, no input (stdin is closed), one command per session at a time, and the session must be open. For a session on another, paired machine it is refused; open the app on that machine instead. No setup is needed. `!important` (no space) is an ordinary prompt. Decision: [ADR-0168](../adr/0168-befehle-aus-dem-chat.md). Spec: [befehle-aus-dem-chat.spec.ts](../../e2e/specs/befehle-aus-dem-chat.spec.ts)
+Slash commands (`/compact`, …) with scope-filtered autocomplete; what the adapter does not support is said, not silently dropped. Spec: [befehle.spec.ts](../../e2e/specs/befehle.spec.ts) **Run a shell command from the chat:** start the message with `!` and a space (`! npm test`) and send. It runs with `sh -lc` in the session's working directory; the chat shows a card with state, the end of the output and “Stop”, and the whole run is listed under “Befehle”. Shell code blocks in an answer get “Übernehmen”, which only fills the field — nothing runs before you send. Limits: only a person may do this (agents get 403), 2000 characters, 10 minutes, no input (stdin is closed), one command per session at a time, and the session must be open. For a session on another, paired machine it is refused; open the app on that machine instead. No setup is needed. `!important` (no space) is an ordinary prompt. Decision: [ADR-0168](../adr/0168-befehle-aus-dem-chat.md). Spec: [befehle-aus-dem-chat.spec.ts](../../e2e/specs/befehle-aus-dem-chat.spec.ts)
 
 ### feature:composer
 
-The prompt composer: enhance, recommendation, skills and agents, source
-chips, presets — one field, honest suggestions. Spec: [workspace.spec.ts](../../e2e/specs/workspace.spec.ts)
+The prompt composer: enhance, recommendation, skills and agents, source chips, presets — one field, honest suggestions. Spec: [workspace.spec.ts](../../e2e/specs/workspace.spec.ts)
 
 ### feature:demo
 
 The real app as a public demo without a hub (EPIC-P109): `npm -w @ancientvoid/pwa run build:demo` builds `apps/pwa/dist-demo/`. A demo hub inside the browser answers every request from a recording of the demo seed. Approvals can be decided, but nothing is executed. Every page carries the banner "Demo · Simulation". Spec: [demo-build.spec.ts](../../e2e/specs/demo-build.spec.ts)
+
+### feature:desks
+
+Further screens: "Another screen" at the bottom of the sidebar opens the whole app in another browser window (from 1280 px). Each screen has its own layout. Clicking a session that is open on another screen swaps the two. "To screen …" in a tile's bar moves it. A closed screen can be reopened with its content. Spec: [bildschirme.spec.ts](../../e2e/specs/bildschirme.spec.ts)
 
 ### feature:desktop
 
@@ -334,8 +334,7 @@ Device pairing and token management — see [view:devices](#viewdevices--devices
 
 ### feature:discovery
 
-Sessions found on disk (claude, codex, opencode, pi, …): preview, take over
-without a prompt or as a copy; "runs elsewhere" is shown. Spec: [discovery.spec.ts](../../e2e/specs/discovery.spec.ts)
+Sessions found on disk (claude, codex, opencode, pi, …): preview, take over without a prompt or as a copy; "runs elsewhere" is shown. Spec: [discovery.spec.ts](../../e2e/specs/discovery.spec.ts)
 
 ### feature:evaluation
 

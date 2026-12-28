@@ -840,6 +840,12 @@
       "en": "this machine"
     },
     {
+      "key": "common.on_desk",
+      "match": "__manual__",
+      "de": "Offen auf Bildschirm {n}, Auswählen tauscht sie hierher",
+      "en": "Open on screen {n}, selecting it swaps it here"
+    },
+    {
       "key": "common.tile_no",
       "de": "Fenster {n} — Session ist rechts in dieser Kachel offen",
       "en": "Window {n} — this session is open in that tile on the right"
@@ -1443,6 +1449,18 @@
       "match": "Aktualisieren",
       "de": "Aktualisieren",
       "en": "Refresh"
+    },
+    {
+      "key": "quick.tool_desk",
+      "match": "__manual__",
+      "de": "Weiterer Bildschirm",
+      "en": "Another screen"
+    },
+    {
+      "key": "quick.tool_sessions",
+      "match": "__manual__",
+      "de": "Alle Sessions",
+      "en": "All sessions"
     }
   ]
 }

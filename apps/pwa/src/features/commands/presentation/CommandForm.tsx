@@ -8,6 +8,8 @@ export function CommandForm(props: {
   inputRef: Ref<HTMLInputElement>;
   text: string;
   busy: boolean;
+  voice: "off" | "on" | "working";
+  onVoice: () => void;
   jumps: QuickItem[];
   selected: number;
   onText: (text: string) => void;
@@ -27,6 +29,8 @@ export function CommandForm(props: {
     onSubmitChosen,
     onSubmitText,
     onClose,
+    voice,
+    onVoice,
   } = props;
   return (
     <form
@@ -55,6 +59,12 @@ export function CommandForm(props: {
           );
         }}
       />
+      <button type="button" class={`ui-button command-mic${voice === "on" ? " live" : ""}`} data-shortcut="command.speak" disabled={voice === "working"}
+        aria-pressed={voice === "on"} aria-label={tCommands(voice === "on" ? "commands.speak_stop" : "commands.speak")} title={tCommands(voice === "on" ? "commands.speak_stop" : "commands.speak")} onClick={onVoice}>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" />
+        </svg>
+      </button>
       <Button type="submit" disabled={busy || !text.trim()} variant="primary">
         {busy ? "…" : tCommands("commands.plan_btn")}
       </Button>

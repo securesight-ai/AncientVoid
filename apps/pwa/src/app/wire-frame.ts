@@ -82,7 +82,7 @@ import {
   openPopout,
   postWindowMessage,
   subscribeWindows,
-  useOpenWindows,
+  usePanelWindows,
   windowGeometry,
 } from "./windows/windows.ts";
 import { openWorkspaceContent } from "./workspace/open-content.ts";
@@ -121,8 +121,6 @@ export type WirePwaFrameOptions = {
   /** Settings-Ports: shared-Technik bleibt in main (Allowlist-Grenze, T112.72). */
   settingsSound: SoundPort & { playCategory: (category: "error" | "action" | "done" | "info") => unknown };
   settingsPushDevice: PushDevicePort;
-  shortcutHintsOn: () => boolean;
-  applyShortcutHints: (on: boolean) => void;
 };
 
 /** Einmal vor dem ersten Feature-Render aufrufen. */
@@ -217,7 +215,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     openContent,
     openPopout: popout,
     postWindowMessage,
-    useOpenWindows,
+    useOpenWindows: usePanelWindows,
     windowFor: (registry, target) =>
       windowFor(registry, target) ?? undefined,
     viewKindOfTab,
@@ -310,6 +308,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     setOverviewFilter: (filter) => overview.setFilter(filter),
     requestCodeSearch: session.requestCodeSearch,
     statusNotes: session.statusNotes,
+    listen: stt.listenOnce,
   }));
   wirePageFeatures(use);
   use(wireAppsFeature({ openPopout: popout, postWindowMessage, subscribeWindows }));
@@ -340,8 +339,6 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     copyText: opts.copyText,
     settingsSound: opts.settingsSound,
     settingsPushDevice: opts.settingsPushDevice,
-    shortcutHintsOn: opts.shortcutHintsOn,
-    applyShortcutHints: opts.applyShortcutHints,
   }));
   const chat = use(
     wireChatFeature({

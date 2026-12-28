@@ -186,6 +186,7 @@ Drei Schichten: **Primitiv** (nur Hex/rgb, nur in `00-tokens.css`) →
 | `--motion-slow` | bewegung | `420ms` |
 | `--ease-out` | bewegung | `cubic-bezier(0.2, 0.8, 0.2, 1)` |
 | `--ease-spring` | bewegung | `cubic-bezier(0.2, 0.9, 0.25, 1.1)` |
+| `--z-backdrop` | ebene | `-1` |
 | `--z-base` | ebene | `1` |
 | `--z-sticky` | ebene | `10` |
 | `--z-dock` | ebene | `20` |
@@ -194,7 +195,6 @@ Drei Schichten: **Primitiv** (nur Hex/rgb, nur in `00-tokens.css`) →
 | `--z-toast` | ebene | `200` |
 | `--z-popout` | ebene | `210` |
 | `--z-lightbox` | ebene | `300` |
-| `--z-behind` | ebene | `-1` |
 | `--font-scale` | preset | `1` |
 | `--ui-zoom` | preset | `1` |
 | `--code-scale` | preset | `1` |
@@ -217,7 +217,7 @@ im hellen Thema doppelt gelegt, damit die Runen auf heller Fläche voll tragen.
 
 | Leiter | Tokens / Konstanten | Test |
 |---|---|---|
-| z-index | `--z-base` 1 · `--z-sticky` 10 · `--z-dock` 20 · `--z-overlay` 50 · `--z-sheet` 60 · `--z-toast` 200 · `--z-popout` 210 · `--z-lightbox` 300 | css-tokens (d) |
+| z-index | `--z-backdrop` -1 · `--z-base` 1 · `--z-sticky` 10 · `--z-dock` 20 · `--z-overlay` 50 · `--z-sheet` 60 · `--z-toast` 200 · `--z-popout` 210 · `--z-lightbox` 300 | css-tokens (d) |
 | Breakpoints | phone ≤ 639 · tablet ≤ 1023 · desktop ≥ 1280 · short ≤ 520 Höhe · Arbeitsplatz ab 521 Höhe (Galaxie 699/700/760) | css-tokens (f) |
 
 `--status-bar-h` (28 px) und `--z-lightbox` (300) stammen aus Rahmen A

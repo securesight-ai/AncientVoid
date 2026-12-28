@@ -10,7 +10,6 @@ import { popView } from "./nav-history.ts";
 import { TooltipLayer } from "./Tooltip.tsx";
 import { render } from "preact";
 import { useEffect, useRef } from "preact/hooks";
-// Chat-Fassade WP2: die Chat-Fläche ist eine eigene Ansicht innerhalb derselben App.
 import { ChatView, useChatSurface } from "./ChatView.tsx";
 import { App } from "./App.tsx";
 import { SessionTail } from "../features/session/presentation/SessionTail.tsx";
@@ -32,7 +31,7 @@ import { MissingSessionNote } from "./MissingSessionNote.tsx";
 import { AttachmentRouteView } from "../features/attachments/presentation/AttachmentRouteView.tsx";
 import { registerShortcut } from "./shortcut-registry.ts";
 import { CheatSheet } from "./CheatSheet.tsx";
-import { applyShortcutHints, installShortcutHints, shortcutHintsOn } from "./shortcut-hint.ts";
+import { installShortcutHints } from "./shortcut-hint.ts";
 import {
   SOUND_OPTIONS,
   installSoundUnlock,
@@ -40,6 +39,7 @@ import {
   saveSoundSettings,
   soundPlayer,
 } from "./audio.ts";
+import { installSoundLeader, soundLeader } from "./sound-leader.ts";
 import { installLinkPolicy } from "./link-policy.ts";
 import { copyImageIntoSystem, copyIntoShelf, copyTextIntoSystem } from "./clipboard-copy.ts";
 import { clipboardShelfPort, openClipboardShelf } from "./clipboard-shelf.ts";
@@ -49,10 +49,9 @@ const { Providers, chat } = wirePwaFrame({
   clipboard: { shelf: clipboardShelfPort, copy: { copyImageIntoSystem, copyTextIntoSystem } },
   settingsSound: {
     SOUND_OPTIONS, loadSoundSettings, saveSoundSettings,
-    preview: (category, variant) => soundPlayer.preview(category, variant), playCategory: (category) => soundPlayer.playCategory(category),
+    preview: (category, variant) => soundPlayer.preview(category, variant), playCategory: (category) => soundLeader() && soundPlayer.playCategory(category),
   },
   settingsPushDevice: { pushSupport, readPrefs, writePrefs, subscribeThisDevice, unsubscribeThisDevice },
-  shortcutHintsOn, applyShortcutHints,
 });
 import { t } from "../shared/i18n/index.ts";
 import { captureShareTarget, storeShareInbox } from "./share-inbox.ts";
@@ -88,6 +87,11 @@ import { useRestoreLayout } from "./use-restore-layout.ts";
 import { useRouteTile } from "./use-route-tile.ts";
 import { SHELL_INTEREST, useHubPoll } from "./hub-poll.ts";
 import { ConnectionBadge } from "./shell/ConnectionBadge.tsx";
+import { isSessionTile } from "./desks/desks.ts";
+import { DeskMoveMenu } from "./desks/DeskMoveMenu.tsx";
+import { DeskRestore } from "./desks/DeskRestore.tsx";
+import { useDesks } from "./desks/use-desks.ts";
+import { useKeyActions } from "./use-key-actions.ts";
 import { useViewShortcuts } from "./use-view-shortcuts.ts";
 import { useWorkspace } from "./use-workspace.ts";
 bootPaint({
@@ -115,7 +119,8 @@ function Main() {
 
   const { ws, changeWorkspace, latest, listCollapsed, toggleListCollapsed } = useWorkspace({ letzterHash });
   useRestoreLayout(latest);
-  const { popoutNotice, retryPopout, popoutTile, setPopoutNotice, blockedNotice } = usePopoutWindows(latest);
+  const { popoutNotice, retryPopout, popoutTile, setPopoutNotice, blockedNotice, noteBlocked } = usePopoutWindows(latest);
+  const { openDesk, moveTile } = useDesks(latest, noteBlocked);
   const openFromList = useOpenFromList<SessionRecord>({ ws, changeWorkspace, setRoute });
   const openPhone = (session: SessionRecord, opts?: { seq?: number }) => {
     rememberSession(tileRefOf(session));
@@ -137,17 +142,14 @@ function Main() {
     if (route.view === "tail") rememberSession(tileRefOf(route.session));
   }, [route]);
   useViewShortcuts();
+  useKeyActions({ wide, latest, openSession: wide ? openFromList : openPhone, toggleList: toggleListCollapsed });
 
-  // Chat-Fassade WP2: Profil beim Start, Rückkehr-Adresse und Umschalter in einem Hook.
   const { chatStatus, chatEntry } = useChatSurface(chat, route);
-
   if (!ready) {
     return <TokenGate onReady={() => void becomeReady()} rejected={gateError} deps={{ getToken, setToken, verifyToken: () => hubApi.adapters() }} />;
   }
 
-  // Chat-Fassade WP2: Vollfläche innerhalb der angemeldeten App; sonst bleibt die Hülle unverändert.
   if (route.view === "chat") return <ChatView status={chatStatus} sessionId={route.sessionId ?? null} />;
-
   const tileNos = tileNumbers(ws);
   return (
     <>
@@ -175,6 +177,7 @@ function Main() {
           onDiscard={(refs) => changeWorkspace(refs.reduce((acc, ref) => forgetDetached(acc, ref), ws))}
         />
       )}
+      {wide && <DeskRestore onBlocked={() => setPopoutNotice(blockedNotice)} />}
       {popoutNotice && (
         <div class="popout-notice" role="alert">
           {popoutNotice}{" "}
@@ -211,6 +214,7 @@ function Main() {
                 onToggleList={toggleListCollapsed}
               ws={ws}
               onChange={changeWorkspace}
+              deskMenu={<DeskMoveMenu disabled={!isSessionTile(visibleTiles(ws)[ws.focus] ?? null)} onMove={(desk) => moveTile(ws.focus, desk)} onNew={() => void openDesk(ws.focus)} />}
               onPopout={(index, drop) => void popoutTile(index, drop)}
               onNavigate={(page) => {
                 location.hash = pageHash(page);
@@ -225,10 +229,9 @@ function Main() {
         <PhoneWindowStage>
       {route.view !== "tail" ? (
         <App bell
-          chatEntry={chatEntry}
           onOpen={openPhone}
           ready={() => setReady(false)}
-          page={route.view === "app" ? "dashboard" : route.page}
+          page={route.view === "app" ? "dashboard" : route.page} chatEntry={chatEntry}
           {...(route.view === "app" ? { app: route.appId } : {})}
           {...(route.view === "list" && route.vaultFile ? { vaultFile: route.vaultFile } : {})}
           vaultTab={route.view === "list" ? route.vaultTab ?? "notizen" : "notizen"}
@@ -280,13 +283,12 @@ function Main() {
 
 // AI-P9-2: Share-Target vor dem ersten Render auf #/neu.
 const shared = captureShareTarget(location.search);
-if (shared) {
-  storeShareInbox(shared.text);
-  history.replaceState(null, "", "/#/neu");
-}
+if (shared) { storeShareInbox(shared.text); history.replaceState(null, "", "/#/neu"); }
 
 // BUG-0445: Tastatur-Schutz vor dem ersten Render verdrahten (focusin + pointerdown).
 installiereTastaturSchutz();
+
+if (!isPopoutWindow()) installSoundLeader();
 
 // EPIC-P34 T34.10: `/?window=1` ist ein eigenes Fenster — nur die schlanke Hülle, nie das Hauptfenster.
 render(<Providers>{isPopoutWindow() ? <PopoutShell /> : <Main />}</Providers>, document.getElementById("app")!);

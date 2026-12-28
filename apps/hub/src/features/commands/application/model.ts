@@ -1,6 +1,6 @@
 import { COMMANDS, FIELDS, PAGES, SESSION_FILTERS, TRANSFORMS, type CommandContext } from "@ancientvoid/contracts";
 import type { ModellTor } from "./ports.ts";
-import type { Intent } from "../domain/parse.ts";
+import type { Intent } from "../domain/intent.ts";
 
 /**
  * T9.2: the model half of the planner — a local OpenAI-compatible server
@@ -38,6 +38,7 @@ const INTENT_SCHEMA = {
         transform: { type: "string", enum: [...TRANSFORMS] },
         action: { type: "string" },
         on: { type: "string", enum: ["true", "false"] },
+        tile: { type: "string", enum: ["1", "2", "3", "4"] },
       },
       additionalProperties: false,
     },

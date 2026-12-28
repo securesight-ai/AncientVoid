@@ -1,4 +1,5 @@
 import { HubStatusDetails } from "./shell/HubStatusDetails.tsx";
+import { deskNo } from "./desks/desks.ts";
 import type { TileRef } from "./workspace/tiles.ts";
 import { AreaLinks } from "./shell/AreaLinks.tsx";
 import { TabIcon } from "./TabIcon.tsx";
@@ -121,6 +122,7 @@ export function App({
             <span class="brand-name">{tApp("app.ancientvoid")}</span>
           </button>
         </h1>
+        {deskNo() > 1 && <span class="desk-tag" role="img" data-testid="desk-tag" title={tApp("windows.desk_name", { n: deskNo() })} aria-label={tApp("windows.desk_name", { n: deskNo() })}><TabIcon name="schirm" />{deskNo()}</span>}
         {/* Chat-Fassade WP2: weit oben, weil der Wechsel zwischen den Flächen kein Umweg sein darf. */}
         {chatEntry && (
           <button class="link-btn chat-entry" type="button" onClick={chatEntry.onOpen} title={tApp("app.chat_hint")}>
@@ -128,7 +130,7 @@ export function App({
           </button>
         )}
         <div style="display: flex; gap: 10px; align-items: center">
-          <button class="link-btn command-open" type="button" onClick={openCommandBar} aria-label={`${tApp("dock.search")} · ${t("common.voice_order")}`}
+          <button class="link-btn command-open" type="button" onClick={() => openCommandBar()} aria-label={`${tApp("dock.search")} · ${t("common.voice_order")}`}
             title={tApp("dock.searchTitle", { combo: comboLabel("command.toggle") })}
             aria-keyshortcuts={ariaCombo("command.toggle")} data-shortcut="command.toggle">
             <TabIcon name="suche" />

@@ -148,6 +148,7 @@ export function ComposerView(m: ComposerViewModel) {
       <textarea
         ref={inputRef}
         class="composer-input"
+        data-shortcut={fieldId === "reply" ? "composer.focus" : undefined}
         value={value}
         onInput={(e) => onChange((e.target as HTMLTextAreaElement).value)}
         placeholder={placeholder}

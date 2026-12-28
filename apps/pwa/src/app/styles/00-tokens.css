@@ -202,6 +202,7 @@
   --ease-spring: cubic-bezier(0.2, 0.9, 0.25, 1.1);
 
   /* ─── Ebenen-Leiter (z-index nur über diese Tokens, css-tokens.test.ts (d)) ─── */
+  --z-backdrop: -1; /* Hintergrund der App, hinter allem (67-backdrop.css) */
   --z-base: 1;
   --z-sticky: 10;
   --z-dock: 20;
@@ -210,7 +211,6 @@
   --z-toast: 200;
   --z-popout: 210;
   --z-lightbox: 300; /* Vollbild-Ansichten im body-Portal: ueber Schiene, Kopf und Statusleiste */
-  --z-behind: -1; /* Hintergrundebene unter dem Inhalt (67-backdrop) */
 
   /* ─── JS-/Preset-Eingänge: Defaults hier, Überschreiben zur Laufzeit ─── */
   --font-scale: 1;

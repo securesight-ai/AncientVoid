@@ -86,3 +86,13 @@ superseded_by:
   - **Result:** Kontrast gerechnet mit allen drei Farben übereinander: mindestens 4,5 : 1 für `--fg` und `--fg-dim`, hell und dunkel. Scrollen mit vier Fenstern, Median aus fünf Runden: an p50 16,7 ms und p95 18,9 ms, aus p50 16,7 ms und p95 18,0 ms.
   - **Decision:** adopted, die Abnahme am echten Gerät steht in EPIC-000
   - **Evidence:** apps/pwa/test/app/backdrop.test.ts, e2e/specs/backdrop.spec.ts
+
+- V8 2026-12-28
+  - **Context:** PWA mit Hintergrund aus V7, vier schreibende Sessions, Chromium mit und ohne Grafikkarte
+  - **Change:** Laufzeit bis zur sichtbaren Zeile gegen den Stand ohne Hintergrund, dann deckende Kacheln und eigene Ebenen
+  - **Why:** V7 maß nur das Scrollen. Beim Schreiben malt der Browser anders.
+  - **Hypothesis:** Der Browser malt Maske und Verlauf bei jeder neuen Zeile mit.
+  - **Expected (before the test):** Kein Unterschied im Median über 5 ms. Falls doch, beheben eigene Ebenen ihn.
+  - **Result:** Ohne Grafikkarte 63 statt 53 ms im Median, mit Grafikkarte 58 in beiden Fällen. Eigene Ebenen halfen nicht, deckende Kacheln brachten den größten Teil zurück.
+  - **Decision:** Hintergrund bleibt, eigene Ebenen rejected. Wer ohne Grafikkarte arbeitet, schaltet ihn ab
+  - **Evidence:** docs/messlauf/2026-12-28-p128-bildschirme-hintergrund.md

@@ -74,6 +74,9 @@ export function QuestionForm({
     if (n >= 0 && q.options[n]) {
       e.preventDefault();
       pick(q, q.options[n]!.label);
+      // EPIC-P128 T128.12: nach der Ziffer weiter zur nächsten Frage, nach der letzten auf „Antworten“ — dann sendet Enter.
+      const form = (e.currentTarget as HTMLElement).closest(".question-form");
+      if (!q.multiSelect) requestAnimationFrame(() => form?.querySelector<HTMLElement>(".question:not(.answered) .choice, .approval-actions button:not(:disabled)")?.focus());
     }
   };
   return (

@@ -61,7 +61,7 @@ async function setup() {
       label: () => "",
       needsYou: (s: string) => s === "approval",
     },
-    frame: { renderSkillSuggestions: () => null, useOpenWindows: () => ({}), targetKey: () => "", openFilesRoot() {}, renderVcsRail: () => null },
+    frame: { renderSkillSuggestions: () => null, useOpenWindows: () => ({}), useSessionsElsewhere: () => new Map(), targetKey: () => "", openFilesRoot() {}, renderVcsRail: () => null },
   } as never);
   const show = async (sessions: object[]) => {
     render(h(feature.Provider, {}, h(feature.Dashboard, { sessions, onOpen: () => undefined } as never)), root as never);

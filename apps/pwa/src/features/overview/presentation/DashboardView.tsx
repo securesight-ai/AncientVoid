@@ -185,7 +185,7 @@ export function DashboardView(m: OverviewModel) {
                         </>
                       )}
                       {key === "braucht" /* i18n-ignore: Daten-Key */ && pendingApprovals > 0 && onOpenApprovals && (
-                        <button class="link-btn approval-link" type="button" onClick={onOpenApprovals}>
+                        <button class="link-btn approval-link" type="button" data-shortcut="approvals.next" onClick={onOpenApprovals}>
                           {pendingApprovals} {pendingApprovals === 1 ? t("common.approval") : t("common.approvals")} {t("common.show_all")}
                         </button>
                       )}
@@ -204,7 +204,7 @@ export function DashboardView(m: OverviewModel) {
           )}
           {/* Ohne Karte in „Du bist dran“ (Freigabe ohne sichtbare Session) bleibt der Weg zur Liste. */}
           {pendingApprovals > 0 && onOpenApprovals && sections.braucht.length === 0 && (
-            <button class="approval-banner" type="button" onClick={onOpenApprovals}>
+            <button class="approval-banner" type="button" data-shortcut="approvals.next" onClick={onOpenApprovals}>
               {pendingApprovals} {pendingApprovals === 1 ? t("common.approval_waits") : t("common.approvals_wait")} {t("common.waiting_for_you")}
             </button>
           )}

@@ -17,8 +17,8 @@ import { DevicePanel } from "../../features/devices/presentation/DeviceLayer.tsx
 import { ConnectionBadge } from "../shell/ConnectionBadge.tsx";
 import { NYX_INTEREST, OVERVIEW_INTEREST, SHELL_INTEREST, useHubPoll } from "../hub-poll.ts";
 import { App } from "../App.tsx";
-import { HEARTBEAT_MS, SESSION_VIEW_KINDS, VIEW_LABEL, VIEW_TAB, type SessionViewKind, type WindowTarget } from "./protocol.ts";
-import { rememberWindowGeometry, onWindowMessage, openPopout, postWindowMessage, startWindowHub } from "./windows.ts";
+import { SESSION_VIEW_KINDS, VIEW_LABEL, VIEW_TAB, type PanelTarget, type SessionViewKind, type WindowTarget } from "./protocol.ts";
+import { announceWindow, openPopout, postWindowMessage, rememberWindowGeometry } from "./windows.ts";
 import { projectName } from "../project-name.ts";
 import { Button } from "../../shared/ui/index.ts";
 import { useAppEntry } from "../../features/apps/application/use-apps.ts";
@@ -29,7 +29,7 @@ function isViewTarget(target: WindowTarget): target is ViewTarget {
   return (SESSION_VIEW_KINDS as readonly string[]).includes(target.kind);
 }
 
-function targetFromHash(hash: string): WindowTarget | null {
+function targetFromHash(hash: string): PanelTarget | null {
   const route = parseAppHash(hash);
   // ADR-0068: die Ansicht steht im Query, die Hash-Route bleibt die der Session bzw. `#/`.
   const view = new URLSearchParams(location.search).get("view");
@@ -74,32 +74,15 @@ export function PopoutShell() {
 
   useEffect(() => {
     if (!target) return;
-    const stop = startWindowHub();
-    const hello = () => { rememberWindowGeometry(target); postWindowMessage({ type: "hello", id, target }); };
-    hello();
-    const beat = setInterval(() => { rememberWindowGeometry(target); postWindowMessage({ type: "heartbeat", id }); }, HEARTBEAT_MS);
-    const off = onWindowMessage((msg) => {
-      if (msg.type === "ping") hello();
-      // ADR-0068: „Zurückholen“ aus dem Hauptfenster — wie „In die App zurück“.
-      if (msg.type === "recall" && msg.id === id) {
+    return announceWindow(id, target, {
+      beat: () => rememberWindowGeometry(target),
+      message: (msg) => {
+        // ADR-0068: „Zurückholen“ aus dem Hauptfenster — wie „In die App zurück“.
+        if (msg.type !== "recall" || msg.id !== id) return;
         postWindowMessage({ type: "return", id, target });
         window.close();
-      }
-      if (msg.type === "focus" && msg.id === id) {
-        window.focus();
-        // Prüfbar ohne Bildschirm: Browser dürfen `focus()` ohne Nutzeraktion verweigern.
-        document.documentElement.dataset.focusRequests = String(Number(document.documentElement.dataset.focusRequests ?? "0") + 1);
-      }
+      },
     });
-    const bye = () => postWindowMessage({ type: "bye", id, target });
-    window.addEventListener("pagehide", bye);
-    return () => {
-      clearInterval(beat);
-      off();
-      window.removeEventListener("pagehide", bye);
-      bye();
-      stop();
-    };
   }, []);
 
   useEffect(() => {

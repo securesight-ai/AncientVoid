@@ -1,4 +1,4 @@
-import { Sidebar } from "./shell/Sidebar.tsx";
+import { ENTRY_SHORTCUT, Sidebar } from "./shell/Sidebar.tsx";
 import { areaLabels, pageLabels, useSidebar } from "./shell/AreaLinks.tsx";
 import { AppSheetSection } from "./shell/AppEntries.tsx";
 import { pagesOf } from "./shell/areas.ts";
@@ -74,17 +74,17 @@ export function GlobalDock({ active, onNavigate, activeApp = null, onOpenApp }: 
   if (desktop) return <Sidebar active={active} onNavigate={onNavigate} activeApp={activeApp} onOpenApp={onOpenApp} />;
   return (
     <nav class="dock" aria-label={tApp("dock.nav")} ref={dockRef} onKeyDown={onDockKey}>
-      <button class={`dock-item ${active === "dashboard" ? "active" : ""}`} type="button" title={tApp("dock.start")} onClick={() => go("dashboard")}>
+      <button class={`dock-item ${active === "dashboard" ? "active" : ""}`} type="button" data-shortcut="view.home" title={tApp("dock.start")} onClick={() => go("dashboard")}>
         <TabIcon name="uebersicht" /><span class="lb">{tApp("dock.start")}</span>
       </button>
       {/* Ohne offene Session: Dateibaum über alle Projekte (früher die Randlasche „Dateien“, dann im Blatt „Mehr“). */}
-      <button class="dock-item" type="button" title={tApp("dock.filetree")} onClick={() => { setMore(false); openLayer("files"); }}>
+      <button class="dock-item" type="button" data-shortcut="files.toggle" title={tApp("dock.filetree")} onClick={() => { setMore(false); openLayer("files"); }}>
         <TabIcon name="baum" /><span class="lb">{tApp("dock.filetree")}</span>
       </button>
-      <button class={`dock-item dock-main ${active === "new" ? "active" : ""}`} type="button" title={tApp("dock.newSession")} aria-label={tApp("dock.newSession")} onClick={() => go("new")}>
+      <button class={`dock-item dock-main ${active === "new" ? "active" : ""}`} type="button" data-shortcut="view.new" title={tApp("dock.newSession")} aria-label={tApp("dock.newSession")} onClick={() => go("new")}>
         <TabIcon name="neu" />
       </button>
-      <button class={`dock-item ${active === "terminal" ? "active" : ""}`} type="button" title={tApp("dock.terminal")} onClick={() => go("terminal")}>
+      <button class={`dock-item ${active === "terminal" ? "active" : ""}`} type="button" data-shortcut="view.terminal" title={tApp("dock.terminal")} onClick={() => go("terminal")}>
         <TabIcon name="terminal" /><span class="lb">{tApp("dock.terminal")}</span>
       </button>
       <button class={`dock-item dock-more ${inMore ? "active" : ""}`} type="button" title={tApp("dock.more")} aria-haspopup="dialog" aria-expanded={more} onClick={() => setMore((on) => !on)}>
@@ -98,7 +98,7 @@ export function GlobalDock({ active, onNavigate, activeApp = null, onOpenApp }: 
               return pages.length > 0 && <section key={area} class="more-area">
                 <h3>{areaLabels[area]}</h3>
                 {pages.map((page) => (
-                  <button key={page} class={`more-item ${active === page ? "active" : ""}`} type="button" onClick={() => go(page)}>
+                  <button key={page} data-shortcut={ENTRY_SHORTCUT[page]} class={`more-item ${active === page ? "active" : ""}`} type="button" onClick={() => go(page)}>
                     <TabIcon name={SIDEBAR_ENTRIES.find((entry) => entry.page === page)!.icon} />
                     <span>{pageLabels[page]}</span>
                   </button>
