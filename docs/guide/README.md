@@ -218,6 +218,7 @@ hub's thresholds, RAID), `/dienste` (units and containers with state, "since whe
 expected name; filters by state, kind and word), `/backups` (last success, age, state), `/datenorte`
 (target × actual; people only — an agent token gets 403 and the page says so). The host filter stays
 across tabs and reloads; "Warum" opens the vault note of the host wherever the target file names one.
+Setup, approvals of the nightly run and teardown: [netz-cockpit.md](../netz-cockpit.md) (German).
 
 Spec: [netz-cockpit.spec.ts](../../e2e/specs/netz-cockpit.spec.ts)
 
