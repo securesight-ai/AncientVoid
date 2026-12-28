@@ -38,8 +38,19 @@ Sitzungsregeln (6 von 6 Läufen, ohne 0 von 2).
 Neu sind `hubctl plan` und `hubctl checkpoint`; Letzteres ersetzt hier genau einen Abschnitt. Der Wortlaut der Sitzungsregeln
 (Fassung 2) braucht einen menschlichen Blick.
 
+## Lokale Modelle im Formular (28.12.2026, `sim/P0029`)
+
+Die Meldung im Formular stimmt jetzt: Der Hub reicht den Satz der Brücke durch, die Brücke nennt die Zeile von ssh
+oder curl, nach dem Fehler steht keine alte Phase mehr (BUG-0505, BUG-0506, PR #1926). Der Ausfall selbst bleibt:
+Das Mesh-Netz führt den Evo seit 10:24 Uhr als „Idle“, alle drei Vermittler-Zugänge scheitern mit `No route to host`.
+
 ## Offen
 
+- Kreuzfreigabe: PR #1939 (BUG-0491 Teil 2, ADR-0174) und PR #1940 (BUG-0411). Beide tragen absichtlich kein
+  `automerge`. Der Wächter setzt das Label sonst selbst und kennt die Kreuzfreigabe-Bereiche nicht.
+- BUG-0441: `stt-modus` und `stt-routes` gehärtet (`sim/P0025`); zwei E2E-Fälle ohne Fehlerbild bleiben.
+- Der Weg zum Evo steht seit 28.12.2026, 10:24 Uhr: `sudo systemctl restart netbird` auf dem Hub-Rechner oder am Evo,
+  dann `av-zugang check evo`; die neue Brücke kommt mit `bash scripts/evo/install.sh` (`sim/P0029`).
 - E2E läuft für main nur noch im Nightly. Ein Hänger in #1889 fiel erst im vollen E2E-Lauf auf, nicht in Unit-Tests.
   Ein roter Nightly braucht jemanden, der ihn liest.
 - Im Hub-Profil bleiben `tmux list-sessions` und die `git`-Messung des Arbeitsstands die größten Posten, bei 15 % Last.

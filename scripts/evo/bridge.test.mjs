@@ -17,6 +17,8 @@ import { request } from "node:http";
 const [kind, name, ...rest] = process.argv.slice(2);
 const env = process.env;
 if (kind === "url") { process.stdout.write(env.FAKE_HALOGEN); process.exit(0); }
+// $FAKE_WEG: Der Vermittler kommt nicht ans Ziel und sagt auf der Fehlerausgabe, warum.
+if (env.FAKE_WEG) { process.stderr.write(env.FAKE_WEG + "\\n"); process.exit(255); }
 if (name === "evo-securesight") {
   const action = rest.join(" ").match(/systemctl --user (\\S+)/)[1];
   appendFileSync(env.FAKE_LOG, "unit " + action + "\\n");
@@ -134,7 +136,7 @@ function post(path, body) {
   });
 }
 
-async function start(state = "active", startResult = "active") {
+async function start(state = "active", startResult = "active", weg = "") {
   writeFileSync(join(home, "av-zugang"), broker, { mode: 0o755 });
   writeFileSync(unit, state);
   writeFileSync(log, "");
@@ -150,6 +152,7 @@ async function start(state = "active", startResult = "active") {
       FAKE_START: startResult,
       FAKE_POOL: poolUrl,
       FAKE_HALOGEN: address(engine),
+      FAKE_WEG: weg,
     },
     stdio: ["ignore", "ignore", "pipe"],
   });
@@ -318,6 +321,20 @@ test("Lehnt der Pool ohne Halogen als Grund ab, reicht die Brücke den Satz unve
   expect(answer.status).toBe(507);
   expect(message(answer)).toBe(short + " Halogen belegt den Rest.");
   expect(calls()).toEqual(["pool /", "pool /holders"]);
+});
+
+test("Kommt der Vermittler nicht ans Evo, steht seine Zeile im Journal und im Satz für Chat und Vorwärmen", async () => {
+  const weg = "ssh: connect to host evox2-securesight.netbird.selfhosted port 22: No route to host";
+  await start("active", "active", weg);
+  const satz =
+    "Evo: über den Vermittler nicht erreichbar — " + weg +
+    " (Zugänge evo, evo-securesight und evo-qwen sowie den Pool-Dienst auf dem Evo prüfen).";
+  const answer = await chat("qwen4-35b");
+  expect(answer.status).toBe(502);
+  expect(message(answer)).toBe(satz);
+  expect(lines(await warm(halogen.id)).at(-1)).toEqual({ error: satz });
+  // Das Journal des Hub-Rechners nennt den Grund in der Zeile der Brücke, nicht nur davor.
+  expect(journal).toContain("evo-bridge fehler " + weg);
 });
 
 test("Hält jemand anderes Halogen an, startet die Brücke es für die nächste Anfrage neu", async () => {

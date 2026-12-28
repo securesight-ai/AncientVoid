@@ -76,7 +76,7 @@ export function beilage(markdown: string): string {
 export function sollAusDatenorte(datei: NetzDatenorte): NetzSoll {
   return {
     stand: datei.stand,
-    hosts: datei.hosts.map((h) => ({ id: h.id, label: h.label })),
+    hosts: datei.hosts.map((h) => ({ id: h.id, label: h.label, ...(h.warumd ? { warumd: h.warumd } : {}) })),
     backups: datei.backups.map((b) => ({ id: b.id, host: b.host, taktSec: b.taktSec })),
     dienste: datei.services.map((s) => ({ host: s.host, name: s.name, beschreibung: s.beschreibung, pruefung: { ...s.pruefung } })),
   };

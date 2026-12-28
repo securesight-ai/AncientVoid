@@ -43,6 +43,7 @@ import { Markdown } from "../shared/ui/index.ts";
 import { createFleetFeature } from "../features/fleet/index.ts";
 import { createFleetHttpClient } from "../features/fleet/infrastructure/api.ts";
 import { createPentestFeature } from "../features/pentest/index.ts";
+import { createNetzFeature } from "../features/netz/index.ts";
 import { createPentestHttpClient } from "../features/pentest/infrastructure/api.ts";
 import { createTeamFeature } from "../features/team/index.ts";
 import { createTeamHttpClient } from "../features/team/infrastructure/api.ts";
@@ -64,7 +65,7 @@ import { jumpToSource, removeSource, sourcesBlock, useSources } from "./sources.
 import { registerField, touchField } from "./command-context.ts";
 import { Button } from "../shared/ui/index.ts";
 import { getHubStatus, publishHubStatus, subscribeHubStatus } from "./shell/hub-status.ts";
-import { fileHash, forgeHash, gitHash, pageHash, sessionHash, vaultFileHash, vaultKnowledgeHash } from "./route.ts";
+import { fileHash, forgeHash, gitHash, netzTabHash, pageHash, sessionHash, vaultFileHash, vaultKnowledgeHash } from "./route.ts";
 import { DetachButton } from "./windows/DetachButton.tsx";
 import { PhoneWindowMenuItem } from "./windows/PhoneWindows.tsx";
 import { pointerOutside } from "./windows/drag.ts";
@@ -280,6 +281,11 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
   }));
   use(createFleetFeature({ api: createFleetHttpClient(appHttp) }));
   use(createPentestFeature({ api: createPentestHttpClient(appHttp) }));
+  // EPIC-P110 T110.8: das Netz-Cockpit; die Adressen seiner Reiter gehören dem Router.
+  use(createNetzFeature({
+    http: appHttp,
+    hashes: { netz: pageHash("netz"), tab: netzTabHash, vaultDatei: vaultFileHash },
+  }));
   use(createTeamFeature({ api: createTeamHttpClient(appHttp) }));
   use(createDesktopFeature({ api: createDesktopHttpClient(appHttp) }));
   const vcs = use(createVcsFeature({

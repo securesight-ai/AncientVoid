@@ -262,9 +262,12 @@ describe("local speech-to-text route (T10.2)", () => {
         socket.send(frame);
         // BUG-0440: an dem bremsen, was die Erkennung schon hat. Der Puffer des Clients sagt nichts über den
         // Ausgang des Hubs; staut der sich, bricht der Hub ab und der Test dreht auf dem toten Socket weiter.
-        while (socket.readyState === WebSocket.OPEN && (at + 1) * frame.length - (forwardedAudio - before) > 32_000) {
+        // BUG-0441: mit Frist — bleibt das Weiterreichen stehen, nennt der Fall die Zahlen statt stumm in die 90 s zu laufen.
+        const staut = (): boolean => socket.readyState === WebSocket.OPEN && (at + 1) * frame.length - (forwardedAudio - before) > 32_000;
+        for (const bis = Date.now() + 20_000; staut() && Date.now() < bis; ) {
           await new Promise((resolve) => setTimeout(resolve, 5));
         }
+        expect(staut(), `Weiterreichen steht: ${(at + 1) * frame.length} Bytes gesendet, ${forwardedAudio - before} bei der Erkennung`).toBe(false);
         if (socket.readyState !== WebSocket.OPEN) break; // die Ablehnung darunter nennt den Grund
       }
       await new Promise((resolve) => setTimeout(resolve, 500));

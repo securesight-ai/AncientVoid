@@ -49,7 +49,7 @@ Prometheus und Grafana bleiben Zeitreihen-Archiv. Für jede Größe, die der Hub
 
 `GET /api/netz/state` liefert `NetzStateReport` (Policy `read`) mit `generatedAt` und `hosts[]` (höchstens 64, in der Reihenfolge der Soll-Liste, gemessene Hosts ohne Soll danach sortiert).
 
-Je Host: `id`, `label`, `error` (Meldung des Messdienstes oder „noch kein Messwert“; `null` heißt, der Host antwortet), `level` (Ampel: höchste Alarmstufe, sonst `ok`), `disks[]` mit `mount` und `usedPercent`, `swapUsedPercent` (`null`: kein Swap), `backups[]` mit `id` und `lastOk`, `alarms[]` mit `kind`, `level`, `subject` und `since`.
+Je Host: `id`, `label`, `error` (Meldung des Messdienstes oder „noch kein Messwert“; `null` heißt, der Host antwortet), `level` (Ampel: höchste Alarmstufe, sonst `ok`), `disks[]` mit `mount` und `usedPercent`, `swapUsedPercent` (`null`: kein Swap), `backups[]` mit `id` und `lastOk`, `alarms[]` mit `kind`, `level`, `subject` und `since`, `warumd` (additiv, T110.8: der Pfad der Vault-Notiz, die sagt, warum es diesen Host gibt — der „Warum“-Link der Seite; ohne Eintrag `null`).
 
 Die Listen sind begrenzt (`NETZ_GRENZEN`): `disks` und `backups` je 32, `alarms` 64 je Host, `hosts` 64 je Bericht. Was darüber hinausgeht, verschwindet nicht still: `truncated` zählt je Host die fehlenden Einträge und im Bericht die fehlenden Hosts. Die Ampel eines Hosts kennt auch seine abgeschnittenen Alarme.
 
@@ -71,4 +71,5 @@ Zeitstempel sind ISO 8601 in UTC. Für die vier Hosts des Solls bleibt die Antwo
 - Die Kosten des Auswerten hängen an der Zahl der Alarme, nicht an der Zahl der Hosts: Ein langer Zustand kostet je Fensterrand (Viertelstunde) eine 90-Tage-Abfrage, jeder Bericht eine Wochen-Abfrage je Alarm.
 - „Seit wann“ ist so genau wie die Verlaufsstufe: eine Viertelstunde in den ersten sieben Tagen, drei Stunden danach. Ein Zustand, der länger als 90 Tage besteht, trägt den ältesten Verlaufspunkt als `since`.
 - Dieser Schritt bewertet nur eigene und per SSH gemessene Hosts: der hostmetrics-Reader, der Peers zusammenführt, ist nicht öffentlich. Das Ändern der Alertmanager-Regeln (T110.5), der Stempel-Sammler (T110.4), das Soll aus dem Vault-SSOT (T110.6), die PWA-Seite (T110.8) und die E2E-Spec (T110.9) folgen.
+- **Die Seite (T110.8, ADR-0147):** `#/netz` liest den Zustand alle 15 s; Dienste und Datenorte liest sie nur, solange ihr Reiter offen ist (30 s und 60 s, die Klasse der Datenorte ist Teil der Abfrage). Der Host-Filter bleibt über die Reiter und ein Neuladen (gerätelokal). Was der Bericht nicht lesen konnte, steht oben; ein Host ohne Abzug bleibt in jeder Liste mit seiner Meldung.
 - Der Status bleibt „vorgeschlagen“, bis der Nutzer ihn am Ende des Epics annimmt.

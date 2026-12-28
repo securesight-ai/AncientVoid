@@ -123,6 +123,18 @@ ein Lauf in `beforeAll` mit 60 s statt zweier Läufe mit je 15 s.
 - Die drei wackeligen E2E-Fälle aus Lauf 3 (`stt-modus.spec.ts`, `browser-workspace.spec.ts`,
   `second-opinion.spec.ts`).
 
+## Nachtrag 28.12.2026: zwei Stellen gehärtet
+
+- `e2e/specs/stt-modus.spec.ts`: Der Langdruck hielt fest 1900 ms bei 1500 ms Schwelle. Stockt die Seite länger als
+  die Differenz, kommt das Loslassen vor dem Menü. Die Spec hält jetzt, bis das Menü steht. Mit künstlich auf 2100 ms
+  verspäteter Schwelle: vorher 5 von 6 rot (darunter `toHaveAttribute` wie im Befund), nachher 6 von 6 grün. Ob das die
+  Ursache von Lauf 3 war, ist nicht belegt — dessen Trace gibt es nicht mehr.
+- `apps/hub/test/modules/voice/stt-routes.test.ts`: Die Bremsschleife hatte keine Frist. Bleibt das Weiterreichen
+  stehen, scheitert der Fall jetzt nach 20 s mit den Byte-Zahlen statt stumm nach 90 s (mit angehaltenem Zähler
+  nachgestellt). Die Ursache des Stillstands unter Last ist weiter offen.
+
+Offen: `browser-workspace.spec.ts:33` und `second-opinion.spec.ts:30`; zu beiden gibt es kein Fehlerbild.
+
 ## Handoff
 
 - [x] Datei im Index [`README.md`](README.md)
