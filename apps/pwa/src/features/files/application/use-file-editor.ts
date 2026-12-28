@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { FILE_EDIT_MAX_BYTES, type FileMeta } from "@ancientvoid/contracts";
+import { FILE_EDIT_MAX_BYTES, type FileMeta, type FormatResult } from "@ancientvoid/contracts";
 import { tFiles } from "../i18n.ts";
 import type { FileDraftStore, FilesApi } from "./ports.ts";
 
@@ -11,6 +11,8 @@ const isConflict = (err: unknown) => (err as { status?: number } | null)?.status
  * Text einer lokalen Datei laden und gebunden an die Revision zurückschreiben; ungespeicherte Änderungen
  * warnen beim Verlassen. EPIC-P128 T128.5: Ändert sich die Datei anderswo, bleiben beide Fassungen:
  * die eigene im Editor, die fremde in `theirs`, bis die Person entscheidet.
+ * T128.21: Speichern prüft JSON und Python und hält eine saubere Datei sauber. Folgte sie den Regeln vorher
+ * nicht, formatiert nur der Knopf, damit eine kleine Änderung nicht die ganze Datei umbaut.
  */
 export function useFileEditor(api: FilesApi, drafts: FileDraftStore, target: string, path: string, meta: FileMeta, online: boolean, onSaved: () => void) {
   const [base, setBase] = useState<Version | null>(null);
@@ -18,6 +20,9 @@ export function useFileEditor(api: FilesApi, drafts: FileDraftStore, target: str
   const [text, setTextState] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  /** Letztes Ergebnis von „Formatieren“ oder ein Syntaxfehler, der das Speichern angehalten hat. */
+  const [check, setCheck] = useState<FormatResult | null>(null);
+  const [beforeFormat, setBeforeFormat] = useState<string | null>(null);
   const alive = useRef(true);
   const key = `${target}:${path}`;
   const dirty = base !== null && text !== base.text;
@@ -54,17 +59,49 @@ export function useFileEditor(api: FilesApi, drafts: FileDraftStore, target: str
 
   const setText = (next: string) => {
     setTextState(next);
+    setCheck(null);
+    setBeforeFormat(null);
     if (base) drafts.write(key, next === base.text ? null : { text: next, revision: base.revision });
   };
 
   const discard = () => drafts.write(key, null);
 
-  async function save() {
+  /** Formatiert den Text im Editor; gespeichert wird erst mit „Speichern“. `trust` gibt vorher das Projekt frei. */
+  async function format(trust = false) {
+    if (!base || busy || !online || theirs) return;
+    setBusy(true);
+    setError("");
+    try {
+      if (trust) await api.diagnosticsSetTrust(target, true);
+      const result = await api.formatText(target, path, text, base.text);
+      if (result.state === "ok" && result.text !== null && result.text !== text) {
+        setText(result.text);
+        setBeforeFormat(text);
+      }
+      setCheck(result);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : tFiles("files.format_failed"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const undoFormat = () => { if (beforeFormat !== null) setText(beforeFormat); };
+
+  /** `anyway`: trotz Syntaxfehler und unformatiert speichern. */
+  async function save(anyway = false) {
     if (!base || !dirty || busy || !online || theirs) return;
     setBusy(true);
     setError("");
     try {
-      await api.saveText(target, path, base.revision, text);
+      let next = text;
+      if (!anyway) {
+        // Fällt die Prüfung aus, darf das Speichern daran nicht scheitern.
+        const result = await api.formatText(target, path, text, base.text).catch(() => null);
+        if (result?.state === "syntax") return setCheck(result);
+        if (result?.state === "ok" && result.text !== null && result.baseClean) next = result.text;
+      }
+      await api.saveText(target, path, base.revision, next);
       discard();
       onSaved();
     } catch (err) {
@@ -99,5 +136,5 @@ export function useFileEditor(api: FilesApi, drafts: FileDraftStore, target: str
     discard();
   };
 
-  return { original: theirs?.text ?? base?.text ?? null, text, setText, error, busy, dirty, save, discard, conflict: theirs !== null, keepMine, takeTheirs };
+  return { original: theirs?.text ?? base?.text ?? null, text, setText, error, busy, dirty, save, discard, check, format, undoFormat: beforeFormat === null ? null : undoFormat, conflict: theirs !== null, keepMine, takeTheirs };
 }

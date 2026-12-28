@@ -32,4 +32,4 @@ mit eigenem Layout, Kürzel lernen und Befehl sprechen, Terminal, Dateieditor un
 Provider-Status (`sim/P0020`) und Automationen (`sim/P0021`).
 Als Nächstes P118 für den Zustand je lokalem Modell.
 Offen am Gerät: T000.82 bis T000.86, darunter K2 mit drei Bildschirmen und K6 beim Befehl.
-Entwürfe: `sim/P0015`, Kürzel: `sim/P0016`.
+Entwürfe: `sim/P0015`, Kürzel: `sim/P0016`. Formatieren im Editor: `sim/P0022`.
