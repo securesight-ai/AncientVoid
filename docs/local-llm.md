@@ -378,3 +378,5 @@ Skript mit dem Grund und endet mit 1.
 Betrieb prüfen mit `systemctl --user status ancientvoid-evo`,
 `av-zugang ssh evo 'systemctl --user status ancientvoid-models'`,
 `pi --list-models` und `opencode models`.
+Nennt der Weg-Satz `No route to host`, steht der Weg, nicht der Pool: `av-zugang check evo`
+und `netbird status -d` zeigen, ob das Mesh-Netz den Evo noch führt.
