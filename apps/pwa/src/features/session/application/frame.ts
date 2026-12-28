@@ -302,6 +302,8 @@ export type SessionFrame = {
   codeSearch: CodeSearchBus;
   /** Persönliche Arbeitsnotiz je Session. */
   statusNotes: StatusNotesStore;
+  /** Chat-Fassade: die Blase in der Sitzungskopfleiste; nur wenn dieser Hub einen Chat anbietet. */
+  chatEntry?: () => ComponentChildren;
   /** EPIC-P124 T124.5: Vorschlag für einen Zugang — die Karte im Chat. Fenster und Ablehnen bringt die App-Verdrahtung bei (Feature `access`). */
   accessProposals?: AccessProposalPort | undefined;
 };

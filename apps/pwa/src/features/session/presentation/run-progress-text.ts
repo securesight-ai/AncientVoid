@@ -66,7 +66,7 @@ export function runSummary(input: {
   const chips: SummaryChip[] = [];
   const plan = input.plan ? planCounts(input.plan.tasks) : null;
   const running = input.plan?.tasks.find((task) => task.status === "in_progress");
-  if (plan?.percent != null && progress?.percent == null) chips.push({ text: `${plan.done}/${plan.total}`, level: null });
+  if (plan?.percent != null && progress?.percent == null) chips.push({ text: `☑ ${plan.done}/${plan.total}`, level: null });
   if (progress) {
     // Mit Plan trägt der Balken den Fortschritt; der Zähler reicht, die Prozentzahl steht in den Details.
     if (progress.percent !== null) chips.push({ text: `${progress.done}/${progress.total}`, level: null });

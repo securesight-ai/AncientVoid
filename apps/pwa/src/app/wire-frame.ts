@@ -54,6 +54,7 @@ import { createVcsHttpClient } from "../features/vcs/infrastructure/api.ts";
 import { wireOverviewFeature } from "./wire-overview.ts";
 // Chat-Fassade WP2: der Frame der Chat-Fläche gehört an die App-Wurzel (T112.126).
 import { wireChatFeature } from "./wire-chat.ts";
+import { SessionChatEntry } from "./SessionChatEntry.tsx";
 import type { ChatFeature } from "../features/chat/index.ts";
 import { createComposerFeature } from "../features/composer/index.ts";
 import type { HandoverApi } from "../features/session/presentation/Handover.tsx";
@@ -213,9 +214,11 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
   }));
 
   const access = use(wireAccessFeature({ copyPath: opts.accessCopyPath }));
+  let chatFeature: ChatFeature | null = null;
   const session = use(createSessionFeature({
     openContent,
     openPopout: popout,
+    chatEntry: () => (chatFeature ? h(SessionChatEntry, { feature: chatFeature }) : null),
     postWindowMessage,
     useOpenWindows: usePanelWindows,
     windowFor: (registry, target) =>
@@ -353,5 +356,6 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
       ApprovalCard: (props) => h(approvals.ApprovalCard, { req: props.req, onDecided: props.onDecided }),
     }),
   );
+  chatFeature = chat;
   return (wired = { Providers: compose(), chat });
 }
