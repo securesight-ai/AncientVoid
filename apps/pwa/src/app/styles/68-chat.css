@@ -814,8 +814,8 @@ html:has(.chat-shell) body {
   display: flex;
   flex-direction: column;
   gap: 20px;
-  margin-top: auto;
-  padding: 12px 0 24px;
+  margin-block: auto;
+  padding: 12px 0;
 }
 
 .chat-entry {
