@@ -95,15 +95,21 @@ describe("EPIC-P40 Orchestrierung — SwarmCoordinator", () => {
     expect(store.get(run2.id)?.tasks.map((t) => t.id)).toEqual(["T2"]);
   });
 
-  it("unlesbarer Plan → Gate plan_unreadable", async () => {
+  it("AC-P102-17: genau eine Rückfrage, dann Gate mit der Rohantwort — auch bei wortgleicher Wiederholung", async () => {
     const { store, fake, orch, run } = await setup(null);
     fake.statuses.set(run.coordinatorSessionId!, "idle");
+    fake.texts.set(run.coordinatorSessionId!, "Ich habe leider keinen Plan.");
+    await orch.tick();
+    await orch.tick(); // dieselbe Antwort: keine zweite Rückfrage, noch kein Gate
+    expect(store.get(run.id)!.status).toBe("planning");
+    expect(store.get(run.id)!.gates).toHaveLength(0);
     fake.texts.set(run.coordinatorSessionId!, "Ich habe leider keinen Plan.");
     await orch.tick();
     const stored = store.get(run.id)!;
     expect(stored.status).toBe("awaiting_gate");
     expect(stored.gates).toHaveLength(1);
     expect(stored.gates[0]?.reason).toBe("plan_unreadable");
+    expect(stored.gates[0]?.question).toContain("Ich habe leider keinen Plan.");
     expect(stored.tasks).toHaveLength(0);
   });
 
@@ -136,14 +142,23 @@ describe("Swarm — Erneut planen, Neustart, Journal-Leerlauf", () => {
     expect(run.status).toBe("planning");
   });
 
+  /** Bis zum Gate: unlesbare Antwort, automatische Rückfrage, wieder unlesbar (AC-P102-17). */
+  async function bisZumGate(env: Pick<Awaited<ReturnType<typeof setup>>, "fake" | "orch" | "run">) {
+    const sid = env.run.coordinatorSessionId!;
+    env.fake.statuses.set(sid, "idle");
+    for (const antwort of ["Ich habe leider keinen Plan.", "kein Plan"]) {
+      env.fake.texts.set(sid, antwort);
+      await env.orch.tick();
+    }
+  }
+
   it("Erneut versuchen: fragt nach, wertet die alte Antwort nicht erneut und liest den neuen Plan", async () => {
     const { store, fake, orch, run } = await setup(null);
     const steered: string[] = [];
     fake.port.steer = async (id) => (steered.push(id), null);
     const sid = run.coordinatorSessionId!;
-    fake.statuses.set(sid, "idle");
-    fake.texts.set(sid, "Ich habe leider keinen Plan.");
-    await orch.tick();
+    await bisZumGate({ fake, orch, run });
+    steered.length = 0;
     const gate = store.get(run.id)!.gates[0]!;
     const retry = gate.options.find((o) => o.action === "retry_plan")!;
     await orch.answer(run.id, gate.id, retry.label, "tester");
@@ -163,9 +178,8 @@ describe("Swarm — Erneut planen, Neustart, Journal-Leerlauf", () => {
     const steered: string[] = [];
     fake.port.steer = async (id) => (steered.push(id), null);
     const sid = run.coordinatorSessionId!;
-    fake.statuses.set(sid, "idle");
-    fake.texts.set(sid, "kein Plan");
-    await orch.tick();
+    await bisZumGate({ fake, orch, run });
+    steered.length = 0;
     const gate = store.get(run.id)!.gates[0]!;
     fake.texts.set(sid, plan("T1")); // z. B. nach einem Hub-Fix korrekt lesbar
     await orch.answer(run.id, gate.id, gate.options.find((o) => o.action === "retry_plan")!.label, "tester");
@@ -175,9 +189,7 @@ describe("Swarm — Erneut planen, Neustart, Journal-Leerlauf", () => {
 
   it("recover(): offene Rückfrage bleibt offen, Planung ohne Aufgaben bleibt Planung", async () => {
     const a = await setup(null);
-    a.fake.statuses.set(a.run.coordinatorSessionId!, "idle");
-    a.fake.texts.set(a.run.coordinatorSessionId!, "kein Plan");
-    await a.orch.tick();
+    await bisZumGate(a);
     const b = await a.orch.start(startInput(null), "tester");
     // Altzustand aus dem Feld: running ohne Aufgaben, Rückfrage noch offen.
     await a.store.update(a.run.id, (r) => {
@@ -265,5 +277,18 @@ describe("EPIC-P40 Orchestrierung — parsePlan", () => {
   it("Unsinn → null", () => {
     expect(parsePlan("kein Plan")).toBeNull();
     expect(parsePlan("```team\n{nicht json}\n```")).toBeNull();
+  });
+});
+
+describe("Swarm — Plan tolerant lesen (EPIC-P102 T102.6)", () => {
+  const task = JSON.stringify(taskPlan("T1", { prompt: "Lies http://x/y, /* kein Kommentar */ ,]" }));
+
+  it("repariert Kommentare und überzählige Kommas, ohne Zeichenketten anzufassen", () => {
+    const plan = parsePlan("```swarm\n{\n// Plan\n\"tasks\": [" + task + ", /* Ende */ ],\n}\n```");
+    expect(plan?.tasks[0]?.prompt).toBe("Lies http://x/y, /* kein Kommentar */ ,]");
+  });
+
+  it("schließt abgeschnittenes JSON nicht", () => {
+    expect(parsePlan('```swarm\n{"tasks": [' + task + ', {"id": "T2", "tit')).toBeNull();
   });
 });

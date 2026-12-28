@@ -134,6 +134,8 @@ export const Swarm = z.object({
   createdAt: z.string(),
   updatedAt: z.string(),
   endedAt: z.string().nullable().default(null),
+  /** EPIC-P102 (additiv): Folgenummer der Antwort, zu der einmal nachgefragt wurde. */
+  planRepairSeq: z.number().int().nonnegative().optional(),
   /** Archiviert: aus der Liste geräumt, nicht gelöscht (wie Sessions). Fehlt bei Altdaten = false. */
   archived: z.boolean().optional(),
 });
