@@ -7,7 +7,9 @@ import type { NormalizedEvent } from "./event.ts";
  * laufende Sessions bekommen ihn dann mit der nächsten Nachricht neu.
  * Fassung 2 (ADR-0174): Regel zum Plan, Checkpoints und Wissensorte der Fortschrittsdatei.
  */
-export const SESSION_RULES_VERSION = 2;
+export const SESSION_RULES_VERSION = 3;
+export const LEARNING_LOOP_GLOBAL_DEFAULT = "~/.agents/learning-loop/global.md";
+export const LEARNING_LOOP_PROJECT_DEFAULT = "docs/learning-loop.md";
 export const SESSION_RULES = [
   "Melde etwas nur als erledigt, wenn du es geprüft hast, und nenne den Beleg.",
   "Sag offen, was ungeprüft, fehlgeschlagen oder ausgelassen ist.",
@@ -60,6 +62,16 @@ export interface SessionRulesState {
   progressFile: string | null;
   /** ADR-0174: dem Agenten fehlt ein Aufgaben-Werkzeug, er kennt den Meldeweg. */
   planReport?: boolean;
+  /** EPIC-P130: projektübergreifende und projektindividuelle Learning-Loop. */
+  learning?: LearningLoopState | null;
+}
+
+/** Beide Zugänge sind getrennt: die globale Loop ändert nicht die projektbezogene. */
+export interface LearningLoopState {
+  global: string;
+  project: string;
+  globalExists: boolean;
+  projectExists: boolean;
 }
 export type SessionRulesReason = "start" | "compaction" | "new_context" | "changed";
 
@@ -69,6 +81,17 @@ export type SessionRulesReason = "start" | "compaction" | "new_context" | "chang
  */
 export function sessionRulesText(want: SessionRulesState, last: SessionRulesState | null, report?: { command: string; sessionId: string }): string {
   const parts: string[] = [];
+  if (want.learning) {
+    parts.push(
+      [
+        `[AncientVoid] Learning-Loop: Lies zuerst \`${want.learning.global}\` und danach \`${want.learning.project}\`.`,
+        "- Die globale Datei enthält nur projektübergreifende Regeln; die Projektdatei enthält Orte, Bereiche und Werkzeuge genau dieses Projekts.",
+        "- Beide zusammen sind verbindlich. Die Projektdatei ergänzt oder Präzisiert die globale Loop, ersetzt sie aber nicht.",
+        "- Fehlt eine Datei, lege sie aus der Vorlage an, bevor du eine Verbesserung, Messung oder Fehlersuche fortsetzt.",
+        "- Mindestablauf: Projektstand und Problemindex lesen; passende Akte suchen oder anlegen; Vermutung und erwartbares Ergebnis vor dem Test notieren; Ergebnis und Entscheidung dokumentieren; Stand und Index am Ende aktualisieren.",
+      ].join("\n"),
+    );
+  }
   if (want.rules) parts.push(["[AncientVoid] Regeln für diese Session:", ...SESSION_RULES.map((rule) => `- ${rule}`)].join("\n"));
   if (want.progressFile) {
     parts.push(

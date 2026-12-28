@@ -14,6 +14,7 @@ import type {
 } from "@ancientvoid/contracts";
 import type { ToolGate } from "./tool-permissions.ts";
 import type { SessionQueue } from "../domain/session-queue.ts";
+import type { LearningLoopState } from "@ancientvoid/contracts";
 import type { SessionRulesOptions } from "./session-rules.ts";
 import type { SecondOpinionPorts } from "./second-opinion-ports.ts";
 import type { SecondOpinionTimers } from "./second-opinion-life.ts";
@@ -95,6 +96,8 @@ export interface SessionsOptions {
   pforte?: InferenzPforte | null | undefined;
   /** EPIC-P114: ohne Angabe gibt es weder Regeln noch Fortschrittsdatei. */
   sessionRules?: SessionRulesOptions | undefined;
+  /** EPIC-P130: ohne Angabe gibt es keinen Learning-Loop-Zugang. */
+  learningLoop?: ((project: string) => LearningLoopState | null) | undefined;
   /** Ehemals enableToolPermissions. */
   toolPermissions?: ToolGate | null | undefined;
   /** Ehemals enableWorkspaceApprovals. */

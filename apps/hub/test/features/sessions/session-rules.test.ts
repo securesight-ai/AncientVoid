@@ -17,8 +17,16 @@ afterEach(async () => {
 });
 
 /** Ein Hub mit aufzeichnendem Adapter; `boot` startet ihn auf denselben Daten neu. */
-async function setup({ enabled = true, native = false, approvals = false } = {}) {
+async function setup({ enabled = true, native = false, approvals = false, learning = false } = {}) {
   const dir = await mkdtemp(join(tmpdir(), "p114-rules-"));
+  const learningLoop = learning
+    ? (project: string) => ({
+        global: join(dir, "global-learning.md"),
+        project: join(project, "docs", "learning-loop.md"),
+        globalExists: true,
+        projectExists: false,
+      })
+    : undefined;
   cleanups.push(() => rm(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
   const received: string[] = [];
   const behavior = { accept: true, during: async () => {} };
@@ -52,6 +60,7 @@ async function setup({ enabled = true, native = false, approvals = false } = {})
       db, events: store, adapters: registry, workers: new ProcessRunner(),
       ...(gate ? { approvals: gate } : {}),
       sessionRules: { enabled, settings: new SettingsStore(db) },
+      ...(learningLoop ? { learningLoop } : {}),
     });
     let open = true;
     const close = async () => {
@@ -65,7 +74,7 @@ async function setup({ enabled = true, native = false, approvals = false } = {})
   };
   const compact = (payload: Record<string, unknown> = {}) =>
     ctx.emit({ type: "system", summary: "verdichtet", payload: { kind: "rec.compaction_end", ...payload } });
-  return { dir, received, behavior, boot, compact };
+  return { dir, received, behavior, boot, compact, learningLoop };
 }
 
 type Hub = ReturnType<Awaited<ReturnType<typeof setup>>["boot"]>;
@@ -75,6 +84,31 @@ const say = (hub: Hub, id: string, text: string) => hub.sessions.steer(id, { kin
 const delivered = async (hub: Hub, id: string) =>
   (await hub.sessions.tail(id, 0)).filter((e) => e.payload.kind === SESSION_RULES_DELIVERED).map((e) => e.payload);
 const hasRules = (text: string | undefined) => Boolean(text?.includes(SESSION_RULES[0]));
+
+describe("Learning-Loop zustellen (EPIC-P130)", () => {
+  it("nennt globale und projektindividuelle Loop auch ohne Sitzungsregeln, getrennt je Projekt", async () => {
+    const secondDir = await mkdtemp(join(tmpdir(), "p130-project-"));
+    cleanups.push(() => rm(secondDir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }));
+    const t = await setup({ enabled: false, learning: true });
+    const hub = t.boot();
+    const first = await create(hub, t.dir, "erste Aufgabe");
+    await say(hub, first.id, "weitere");
+    const second = await create(hub, secondDir, "anderes Projekt");
+    expect(second.id).toBeTruthy();
+    expect(t.received[0]).toContain(`Lies zuerst \`${join(t.dir, "global-learning.md")}\``);
+    expect(t.received[0]).toContain(join(t.dir, "docs", "learning-loop.md"));
+    expect(t.received[0]).toContain("Fehlt eine Datei");
+    expect(t.received[2]).toContain(join(secondDir, "docs", "learning-loop.md"));
+    expect(t.received[2]).not.toContain(join(t.dir, "docs", "learning-loop.md"));
+    expect(await delivered(hub, first.id)).toEqual([expect.objectContaining({
+      version: SESSION_RULES_VERSION,
+      rules: false,
+      progressFile: null,
+      learning: { global: join(t.dir, "global-learning.md"), project: join(t.dir, "docs", "learning-loop.md"), globalExists: true, projectExists: false },
+      reason: "start",
+    })]);
+  });
+});
 
 describe("Sitzungsregeln zustellen (EPIC-P114, ADR-0153)", () => {
   it("einmal beim Start, nicht im Nutzerereignis (AC-P114-3)", async () => {

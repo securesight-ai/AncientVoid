@@ -1,6 +1,6 @@
 ---
 name: mockup
-description: Wireframes und Mockups planen, bauen, prüfen, nachbessern — Briefing, Richtung, Aufbau, Bau, Prüfung, Pässe; Ergebnis liegt unter docs/mockups/ und erscheint in der Seite Entwürfe. Aktiv bei Mockup, Wireframe, Entwurf, Screen planen.
+description: Wireframes und Mockups in Stufen von Briefing bis Prüfung.
 ---
 
 # Skill: mockup

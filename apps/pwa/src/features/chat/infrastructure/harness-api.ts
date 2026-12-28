@@ -1,4 +1,4 @@
-import { appHttp, type Http } from "../../../shared/session/http.ts";
+import type { Http } from "../../../shared/session/http.ts";
 import type { ChatHarnessInfo, ChatHarnessPort, ChatModelOption } from "../application/ports.ts";
 
 /**
@@ -54,7 +54,7 @@ async function loadModels(http: Http, adapterId: string): Promise<{ models: read
   }
 }
 
-function createChatHarnessPort(deps: { http: Http }): ChatHarnessPort {
+export function createChatHarnessPort(deps: { http: Http }): ChatHarnessPort {
   const http = deps.http;
   return {
     async list(): Promise<ChatHarnessInfo[]> {
@@ -83,4 +83,3 @@ function createChatHarnessPort(deps: { http: Http }): ChatHarnessPort {
   };
 }
 
-export const chatHarness = createChatHarnessPort({ http: appHttp });

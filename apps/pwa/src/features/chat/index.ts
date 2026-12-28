@@ -82,14 +82,14 @@ export function createChatFeature(deps: ChatFeatureDeps): ChatFeature {
 export { ChatNotice, ChatSurface };
 
 export { createChatProfileClient } from "./infrastructure/profile-api.ts";
-export { chatHarness } from "./infrastructure/harness-api.ts";
-export { chatRuntime } from "./infrastructure/runtime-api.ts";
+export { createChatHarnessPort } from "./infrastructure/harness-api.ts";
+export { createChatRuntimePort } from "./infrastructure/runtime-api.ts";
 export { createChatAttachmentPort } from "./infrastructure/attachments.ts";
 export { createChatSpeechPort } from "./infrastructure/speech.ts";
 export { createChatReadAloudPort } from "./infrastructure/read-aloud.ts";
 export type { ChatAppearancePort, ChatAppearanceView, ChatThemeChoice } from "./application/ports.ts";
 
 export { createConversation } from "./application/conversation.ts";
-export { chatApi } from "./infrastructure/api.ts";
-export { chatTail } from "./infrastructure/tail.ts";
+export { createChatApi } from "./infrastructure/api.ts";
+export { createChatTail } from "./infrastructure/tail.ts";
 export { createChatSettingsStore, createChatStyleStore, createDraftStore } from "./infrastructure/storage.ts";

@@ -1,6 +1,6 @@
 ---
 name: architecture-best-practices
-description: AncientVoid-Architektur-Referenz (Adapter.start → ctx.emit → EventStore → WS/SSE → PWA), Modultiefe-Vokabular, Testing-Standard, Bug-Fix-Test muss ohne Fix scheitern. Aktiv bei Architekturfragen, Schichten, Anti-Pattern, "wo gehört das hin?".
+description: AncientVoid-Pipeline, Modultiefe, Testing-Standard.
 ---
 
 # Skill: architecture-best-practices

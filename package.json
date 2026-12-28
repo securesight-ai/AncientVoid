@@ -85,6 +85,7 @@
     "readme:hero": "node scripts/readme-hero.mjs",
     "readme:demo": "node scripts/readme-demo.mjs",
     "readme:diagram": "node scripts/readme-diagram.mjs",
+    "learning:install": "node scripts/learning-loop-install.mjs",
     "check:skills": "node scripts/check-skills.mjs",
     "skills:curate": "node scripts/skill-curate.mjs",
     "check:i18n": "node scripts/check-i18n.mjs",

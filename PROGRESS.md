@@ -47,6 +47,15 @@ Sitzungsregeln (6 von 6 Läufen, ohne 0 von 2).
 Neu sind `hubctl plan` und `hubctl checkpoint`; Letzteres ersetzt hier genau einen Abschnitt. Der Wortlaut der Sitzungsregeln
 (Fassung 2) braucht einen menschlichen Blick.
 
+## Chat-Betrieb und Startzeiten (28.12.2026, PR #1820, `sim/P0030`, ADR-0175)
+
+PR #1820 ist in main gemergt (`9677481d7`). Die Warteschätzung verbindet laufende Hub-Auslastung,
+frühere Zugdauern und gemessene Startdauern. Der Hub liest Start- und Ready-Marken aus der jeweils
+konfigurierten Installation und faltet Mediane pro Adapter, Engine und Modell. Auf diesem Rechner
+erkannte `llm-switch` sieben Kombinationen; `paiton/q4pide` misst 141 s, was die Oberfläche als
+`2 min 21 s` anzeigt. Ohne Quelle sagt sie ausdrücklich „keine Messwerte“. Der produktive Hub auf
+Port 7373 läuft weiterhin `live/main-1228c` und muss für diese Funktionen erst ausgeliefert werden.
+
 ## Lokale Modelle im Formular (28.12.2026, `sim/P0029`)
 
 Die Meldung im Formular stimmt jetzt: Der Hub reicht den Satz der Brücke durch, die Brücke nennt die Zeile von ssh
@@ -55,6 +64,8 @@ Das Mesh-Netz führt den Evo seit 10:24 Uhr als „Idle“, alle drei Vermittler
 
 ## Offen
 
+- Der produktive Hub läuft noch `live/main-1228c`; er braucht einen Neustart/Auslieferung auf main,
+  damit Session-Plan und dynamische Startzeiten dort sichtbar werden.
 - Der Wächter setzt `automerge` auf jeden PR, der kein Entwurf ist, auch in den Kreuzfreigabe-Bereichen
   (`.github/**`, ADRs). Dort hält bisher nur das Entfernen des Labels von Hand.
 - BUG-0441: `stt-modus` und `stt-routes` gehärtet (`sim/P0025`); zwei E2E-Fälle ohne Fehlerbild bleiben.

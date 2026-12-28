@@ -1,6 +1,7 @@
 /**
  * Composition: Sessions samt Dark-Factory und Loops (aus legacy.ts gelöst, EPIC-P106 T106.67).
  */
+import { learningLoopForProject } from "./learning-loop.ts";
 import { wireMemoryWatch } from "./observability.ts";
 import { compactionSettingsKey } from "@ancientvoid/contracts";
 import { resolve } from "node:path";
@@ -42,6 +43,7 @@ export async function bootSessions(rt: Runtime, p: Platform) {
     defaultPermissionMode: config.defaultPermissionMode,
     mainSyncSettings: mainSyncService.resolver(),
     sessionRules: { enabled: config.sessionRules.enabled, settings, command: hubctlCommand() },
+    learningLoop: learningLoopForProject,
     pforte: config.inference?.gate ? inferenzPforte : null,
     toolPermissions: {
       approvals,
