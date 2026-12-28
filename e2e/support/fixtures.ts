@@ -195,6 +195,7 @@ export async function sessionTab(scope: Page | Locator, name: string): Promise<v
   if (level) {
     await bar.getByRole("button", { name: "Chat" }).click();
     const choice = scope.getByTestId(`chat-level-${level}`).first();
+    await choice.focus();
     if ((await choice.getAttribute("aria-checked")) !== "true") await choice.click();
     await expect(choice).toHaveAttribute("aria-checked", "true");
     return;

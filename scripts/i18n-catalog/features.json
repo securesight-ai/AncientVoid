@@ -11352,13 +11352,13 @@
     },
     {
       "key": "session.level_details",
-      "de": "Schritte",
-      "en": "Steps"
+      "de": "Werkzeuge",
+      "en": "Tools"
     },
     {
       "key": "session.level_all",
-      "de": "Verlauf",
-      "en": "History"
+      "de": "Ereignisse",
+      "en": "Events"
     },
     {
       "key": "session.level_overview_hint",

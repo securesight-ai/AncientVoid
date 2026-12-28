@@ -258,3 +258,36 @@
 }
 
 /* ADR-0040: Entdeckung zeigt Titel und letzte Nachricht statt Rohdaten-IDs. */
+
+/* Die Auswahl bleibt beim Wechsel vom Textfeld zu einem Menü erreichbar. */
+.dock-actions:not([data-editing]) .composer .session-configure:not(:has(.reply-error)) {
+  display: none;
+}
+.chat-level {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 3px;
+  background: var(--bg-elev);
+}
+.chat-level button {
+  flex: 1 1 auto;
+  border: 0;
+  border-radius: var(--radius-md);
+}
+.chat-level button[aria-checked="true"] {
+  background: color-mix(in srgb, var(--accent) 16%, var(--bg));
+  color: var(--accent);
+}
+@media (min-width: 1000px) and (hover: hover) and (pointer: fine) {
+  .dock-stack[data-retract]:has(.chat-level):not(:hover, :focus-within, :has(.session-approvals, .queue-list, .reply-error, .draft-conflict, .expanded, [aria-modal="true"])) {
+    height: 22px;
+    min-height: 0;
+    overflow: clip;
+    padding: 0;
+    background: linear-gradient(var(--accent), var(--accent)) center / 64px 3px no-repeat;
+    & > * {
+      opacity: 0;
+      pointer-events: none;
+    }
+  }
+}

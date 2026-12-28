@@ -11,3 +11,29 @@ test("Startdialog ohne Scrollen @desktop", async ({ app }) => {
   expect(await modal.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
 });
 
+test("Chatsteuerung am unteren Rand @desktop", async ({ app, hub }) => {
+  const id = await hub.createSession({ adapter: "opencode", prompt: "Hallo" });
+  await app.goto(`${hub.origin}/#/sessions/${id}`);
+  const dock = app.locator(".dock-stack:has(.chat-level)").first();
+  await expect(dock).toBeVisible();
+  await expect(dock.getByTestId("chat-level-details")).toHaveText("Werkzeuge");
+  await expect(dock.getByTestId("chat-level-all")).toHaveText("Ereignisse");
+  if (test.info().project.name === "desktop") {
+    await expect.poll(() => dock.evaluate(el => el.clientHeight)).toBeLessThan(32);
+    await dock.hover();
+  } else {
+    await expect.poll(() => dock.evaluate(el => el.clientHeight)).toBeGreaterThan(32);
+  }
+  const field = dock.locator(".composer-input");
+  await expect(field).toBeVisible();
+  await expect(dock.locator(".session-configure")).toBeHidden();
+  await field.click();
+  if (test.info().project.name === "desktop" && process.env.CHAT_SHOT) await app.screenshot({ path: process.env.CHAT_SHOT + "/Chat.png" });
+  const model = dock.locator(".session-configure select").first();
+  await expect(model).toBeVisible();
+  await model.focus();
+  await expect(model).toBeFocused();
+  await app.mouse.move(10, 10);
+  await expect(field).toBeInViewport();
+});
+

@@ -66,6 +66,7 @@ test.describe("Am PC offen", () => {
     await app.goto(`${hub.origin}/#/sessions/${id}`);
     await sessionTab(app, "Umgebung");
     await expect(app.locator(".pc-open-notice")).toBeVisible();
+    await app.locator(".dock-actions .composer-input").first().focus();
     await expect(app.getByLabel("Modus")).toBeVisible();
 
     await app.evaluate(`
