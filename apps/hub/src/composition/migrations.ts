@@ -6,6 +6,7 @@ import { diagnosticsMigrations } from "../features/diagnostics/infrastructure/mi
 import { fleetMigrations } from "../features/fleet/infrastructure/migrations.ts";
 import { identityMigrations } from "../features/identity/infrastructure/migrations.ts";
 import { mediaMigrations } from "../features/media/infrastructure/migrations.ts";
+import { netzMigrations } from "../features/netz/infrastructure/migrations.ts";
 import { notificationsMigrations } from "../features/notifications/infrastructure/migrations.ts";
 import { pushMigrations } from "../features/push/infrastructure/migrations.ts";
 import { searchMigrations } from "../features/search/infrastructure/migrations.ts";
@@ -41,6 +42,7 @@ export const MIGRATIONS: Migration[] = assemble([
   fleetMigrations,
   identityMigrations,
   mediaMigrations,
+  netzMigrations,
   notificationsMigrations,
   pushMigrations,
   searchMigrations,
