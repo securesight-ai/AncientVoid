@@ -30,6 +30,8 @@ Für neue Installationen gilt diese Reihenfolge im Seitenmenü.
 9. Provider-Status
 10. Automationen
 
+Stand 28.12.2026: Bestandsaufnahme ist das [Funktionsinventar](../docs/funktionsinventar.md), G94 und G95 sind neu. Die offenen mobilen Fokusfälle liegen in `sim/P0002` und `sim/P0003` und gehören zu T128.4. Verborgene Seiten nennt am Handy weiter das Blatt „Mehr“, am PC die Suche. Angepasste Leisten behalten ihre sichtbare Folge, „Sessions“ kommt vor ihren Bereich.
+
 „Weiterer Bildschirm“ und Einstellungen bleiben als fester Fuß erreichbar. Alle weiteren Einträge sind zunächst verborgen. Unter Einstellungen → Seitenmenü kann man sie einblenden, verschieben und die Vorgabe wiederherstellen. Bestehende manuelle Sortierung und Sichtbarkeit erhalten. Ausgeblendete Seiten bleiben über die Suche erreichbar. Bei offener Freigabe bleibt ein Hinweis im Sessionraster sichtbar.
 
 Vorgabe vom 27.12.2026: Die Übersicht bleibt im Kern, wie sie ist. Leiste, Liste und seltene Aktionen lassen sich einklappen und erscheinen beim Überfahren oder per Tastatur, auf Touch bleiben sie erreichbar.
@@ -192,8 +194,8 @@ Paket 3 braucht Paket 1. Die Pakete 2, 5 und 6 sind unabhängig. Das Kürzel fü
 
 Schon vorhanden, hier nur erhalten: direktes Löschen im Drei-Punkte-Menü der Karte, eine laufende Session wird vorher gestoppt, und die Sortierung nach Zustand aus [P123](EPIC-P123-sitzungsstand-auf-einen-blick.md).
 
-- [ ] T128.1 Bestehende Funktionen und mobile Fokusfälle inventarisieren, ausgewählte Variante ausarbeiten (K2, K10).
-- [ ] T128.2 Menüvorgabe, Migration und Rücksetzen isoliert testen (K7).
+- [x] T128.1 Bestehende Funktionen und mobile Fokusfälle inventarisieren, ausgewählte Variante ausarbeiten (K2, K10).
+- [x] T128.2 Menüvorgabe, Migration und Rücksetzen isoliert testen (K7).
 - [x] T128.3 `SessionPicker` durch das Modal mit Kartenraster ersetzen, samt Tastatur, Touch, Status und Archiv (K2, K8).
 - [ ] T128.4 Terminalfehler reproduzieren, Viewport und Kopieren getrennt beheben. An sim/P0002 und P0003 anschließen (K2, K10).
 - [ ] T128.5 Dateiänderungen und Einfügen separat absichern, große Inhalte über vorhandene Blob-Pfade führen (K5, K7).

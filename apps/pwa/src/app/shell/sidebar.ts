@@ -1,26 +1,36 @@
 import type { ListPage } from "../route.ts";
 import type { TabIconName } from "../TabIcon.tsx";
 
+/** In der Vorgabereihenfolge (EPIC-P128 T128.2). Alles ab „swarms“ ist in der Leiste zunächst verborgen, siehe `DEFAULT_HIDDEN`. */
 export const SIDEBAR_ENTRIES: readonly { id: string; label: string; icon: TabIconName; page?: ListPage }[] = [
   { id: "dashboard", label: "Start", icon: "uebersicht", page: "dashboard" },
+  { id: "sessions", label: "Sessions", icon: "raster" },
+  { id: "new", label: "Neue Session", icon: "neu", page: "new" },
   { id: "search", label: "Suchen", icon: "suche" },
   { id: "projects", label: "Projektansicht", icon: "baum" },
-  { id: "new", label: "Session", icon: "neu", page: "new" },
+  { id: "terminal", label: "Terminal", icon: "terminal", page: "terminal" },
+  { id: "vault", label: "Notizen", icon: "notizen", page: "vault" },
+  { id: "mockups", label: "Entwürfe", icon: "entwuerfe", page: "mockups" },
+  { id: "status", label: "Provider-Status", icon: "bericht", page: "status" },
+  { id: "automationen", label: "Automationen", icon: "automationen", page: "automationen" },
+  { id: "settings", label: "Einstellungen", icon: "einstellungen", page: "settings" },
   { id: "swarms", label: "Swarms", icon: "swarms", page: "swarms" },
   { id: "fabric", label: "Fabric", icon: "fabric", page: "fabric" },
   { id: "media", label: "Medien", icon: "medien", page: "media" },
   { id: "analyse", label: "Analyse", icon: "graph", page: "analyse" },
-  { id: "vault", label: "Notizen", icon: "notizen", page: "vault" },
-  { id: "automationen", label: "Automationen", icon: "automationen", page: "automationen" },
-  { id: "settings", label: "Einstellungen", icon: "einstellungen", page: "settings" },
   { id: "statistics", label: "Statistik", icon: "bericht", page: "statistics" },
-  { id: "terminal", label: "Terminal", icon: "terminal", page: "terminal" },
   { id: "releasenotes", label: "Release-Notes", icon: "verlauf", page: "releasenotes" },
   { id: "pentest", label: "Pentest", icon: "scan", page: "pentest" },
-  { id: "status", label: "Provider-Status", icon: "bericht", page: "status" },
   { id: "pc", label: "Am PC eintippen", icon: "browser", page: "pc" },
-  { id: "mockups", label: "Entwürfe", icon: "entwuerfe", page: "mockups" },
 ];
+const DEFAULT_ORDER = SIDEBAR_ENTRIES.map((e) => e.id);
+/** Selten Gebrauchtes steht erst nach dem Einblenden in der Leiste; Schnellsuche und das Blatt „Mehr“ am Handy kennen es immer. */
+const DEFAULT_HIDDEN = DEFAULT_ORDER.slice(DEFAULT_ORDER.indexOf("swarms"));
+/** Katalogfolge bis Fassung 1: wer sie nie geändert hat, bekommt die neue Vorgabe. */
+const V1_ORDER = ["dashboard", "search", "projects", "new", "swarms", "fabric", "media", "analyse", "vault", "automationen", "settings", "statistics", "terminal", "releasenotes", "pentest", "status", "pc", "mockups"];
+/** Fassung 1 zeichnete in festen Bereichen; `order` galt nur innerhalb. In dieser Folge stand die Leiste tatsächlich da. */
+const V1_AREAS = [["dashboard"], ["search", "projects", "new"], ["swarms", "fabric", "automationen"], ["vault", "media", "analyse", "mockups"], ["statistics", "terminal", "pentest", "releasenotes", "status", "pc"], ["settings"]];
+
 export interface SidebarPreferences { order: string[]; hidden: string[]; minimized: boolean }
 export const SIDEBAR_KEY = "ancientvoid.sidebar.v1";
 
@@ -34,16 +44,41 @@ export function subscribeSidebar(fn: () => void): () => void {
   };
 }
 
-/** Like custom-rag's ordneSidebar: saved known IDs first, new entries appended. */
-export function parseSidebar(raw: string | null): SidebarPreferences {
-  let data: Partial<SidebarPreferences> = {};
+const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((id, i) => id === b[i]);
+const sameSet = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((id) => b.includes(id));
+
+/**
+ * Gespeicherte Vorlieben: bekannte IDs zuerst, neue Einträge hinten. Fehlen Reihenfolge und Sichtbarkeit, gilt die Vorgabe.
+ * Einen angepassten Stand der Fassung 1 übernimmt es so, wie die Leiste damals aussah (AC-P128-1).
+ * `narrow`: am Handy speist die Auswahl das Blatt „Mehr“, dort ist ab Werk nichts verborgen.
+ */
+export function parseSidebar(raw: string | null, narrow = false): SidebarPreferences {
+  let data: Partial<SidebarPreferences> & { v?: number } = {};
   try { data = JSON.parse(raw ?? "{}") ?? {}; } catch { /* Use the catalog defaults. */ }
-  const known = SIDEBAR_ENTRIES.map((e) => e.id);
-  const ids = (value: unknown) => Array.isArray(value) ? [...new Set(value.filter((id): id is string => typeof id === "string" && known.includes(id)))] : [];
-  return { order: [...new Set([...ids(data.order), ...known])], hidden: ids(data.hidden), minimized: data.minimized === true };
+  const ids = (value: unknown) => Array.isArray(value) ? [...new Set(value.filter((id): id is string => typeof id === "string" && DEFAULT_ORDER.includes(id)))] : null;
+  const minimized = data.minimized === true;
+  let hidden = ids(data.hidden);
+  let order = ids(data.order);
+  if (data.v !== 2) {
+    const v1 = [...new Set([...(order ?? []), ...V1_ORDER])];
+    if (same(v1, V1_ORDER) && !hidden?.length) order = hidden = null;
+    else order = V1_AREAS.flatMap((area, i) => [...(i === 1 ? ["sessions"] : []), ...v1.filter((id) => area.includes(id))]);
+  }
+  if (!order) return { order: [...DEFAULT_ORDER], hidden: hidden ?? (narrow ? [] : [...DEFAULT_HIDDEN]), minimized };
+  return { order: [...new Set([...order, ...DEFAULT_ORDER])], hidden: hidden ?? [], minimized };
 }
-export const loadSidebar = () => parseSidebar(localStorage.getItem(SIDEBAR_KEY));
+
+const isNarrow = () => typeof matchMedia === "function" && matchMedia("(max-width: 699px)").matches;
+export const loadSidebar = () => parseSidebar(localStorage.getItem(SIDEBAR_KEY), isNarrow());
+/** Die Vorgabe dieses Geräts; `minimized` bleibt, wie es war. */
+export const defaultSidebar = (minimized: boolean): SidebarPreferences => ({ ...parseSidebar(null, isNarrow()), minimized });
+
+/** Wer bei der Vorgabe bleibt, speichert sie nicht mit: so erreichen ihn auch spätere Vorgaben. */
+export function serializeSidebar({ order, hidden, minimized }: SidebarPreferences, narrow = false): string {
+  const untouched = same(order, DEFAULT_ORDER) && sameSet(hidden, narrow ? [] : DEFAULT_HIDDEN);
+  return JSON.stringify({ v: 2, ...(untouched ? {} : { order, hidden }), minimized });
+}
 export function saveSidebar(value: SidebarPreferences): void {
-  localStorage.setItem(SIDEBAR_KEY, JSON.stringify(value));
+  localStorage.setItem(SIDEBAR_KEY, serializeSidebar(value, isNarrow()));
   for (const fn of sidebarListeners) fn();
 }

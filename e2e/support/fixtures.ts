@@ -126,10 +126,20 @@ export async function dockGo(page: Page, name: string): Promise<void> {
   const target = dock.getByRole("button", { name: label, exact: true });
   const more = dock.getByRole("button", { name: "Mehr", exact: true });
   // Nach einem Reload steht das Dock nicht sofort — erst dann ist „nicht sichtbar“ eine Aussage.
-  await expect(target.or(more).first()).toBeVisible();
+  await expect(dock.getByRole("button").first()).toBeVisible();
   if (await target.isVisible()) return target.click();
+  if (await openHiddenPage(page, name)) return;
   await more.click();
   await page.getByRole("dialog", { name: "Mehr" }).getByRole("button", { name, exact: true }).click();
+}
+
+/** EPIC-P128 T128.2: ab Werk nicht in der Leiste am PC — dort führt der Direktlink hin; die Schnellsuche prüft seitenmenue.spec.ts. */
+const HIDDEN_PAGES: Record<string, string> = { Swarms: "swarms", Fabric: "fabric", Medien: "medien", Analyse: "analyse", Statistik: "statistik", "Release-Notes": "releasenotes", Pentest: "pentest", "Am PC eintippen": "pc" };
+export async function openHiddenPage(page: Page, name: string): Promise<boolean> {
+  const slug = HIDDEN_PAGES[name];
+  if (!slug || !(await page.getByRole("navigation", { name: "Sidebar", exact: true }).isVisible())) return false;
+  await page.evaluate((hash) => void (location.hash = hash), `#/${slug}`);
+  return true;
 }
 
 /** Enable the workspace mode that adds a tile when a new target opens. */

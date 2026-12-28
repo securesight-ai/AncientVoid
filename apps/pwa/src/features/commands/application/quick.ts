@@ -66,6 +66,14 @@ const TOOLS: readonly { page: CommandsListPage; key: I18nKey; hash?: string }[] 
   { page: "pc", key: "desktop.pc" },
   { page: "statistics", key: "common.metrics" },
   { page: "terminal", key: "common.terminal" },
+  // EPIC-P128 T128.2: in der Seitenleiste ab Werk verborgen — die Suche bleibt der Weg dorthin.
+  { page: "fabric", key: "quick.tool_fabric" },
+  { page: "analyse", key: "quick.tool_analyse" },
+  { page: "releasenotes", key: "quick.tool_releasenotes" },
+  { page: "pentest", key: "quick.tool_pentest" },
+  // Die Leiste nennt die Seite „Statistik“, die Suche bisher nur „Metriken“ — beide Wörter finden sie.
+  { page: "statistics", key: "quick.tool_statistics" },
+  { page: "mockups", key: "mockups.title" },
 ];
 
 export const COMMANDS: readonly I18nKey[] = [
