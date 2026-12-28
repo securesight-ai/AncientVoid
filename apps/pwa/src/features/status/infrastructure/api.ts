@@ -1,4 +1,4 @@
-import { COMPONENT_POWER_KEY, type DeploymentIdentity, type EndpointEntryView, type HarnessInventoryEntry, type HostMetricsHistory, type HostMetricsReport, type InferenceSourceList } from "@ancientvoid/contracts";
+import { COMPONENT_POWER_KEY, type DeploymentIdentity, type EndpointEntryView, type HarnessInventoryEntry, type HarnessProgramEntry, type HostMetricsHistory, type HostMetricsReport, type InferenceSourceList } from "@ancientvoid/contracts";
 import type { Http } from "../../../shared/session/http.ts";
 import type { StatusClient } from "../application/ports.ts";
 import type { CatalogAnswer } from "../application/provider-facts.ts";
@@ -8,7 +8,7 @@ export function createStatusHttpClient({ api }: Http): StatusClient {
   return {
     health: () =>
       api<{ ok: boolean; serverTime: string; deployment?: DeploymentIdentity }>("/api/health"),
-    inventory: () => api<{ items: HarnessInventoryEntry[] }>("/api/inventory"),
+    inventory: () => api<{ items: HarnessInventoryEntry[]; programs?: HarnessProgramEntry[] }>("/api/inventory"),
     catalog: (adapterId) => api<CatalogAnswer>(`/api/adapters/${encodeURIComponent(adapterId)}/models`),
     endpoints: async () => (await api<{ endpoints: EndpointEntryView[] }>("/api/connections")).endpoints,
     probeEndpoint: async (id) =>

@@ -27,6 +27,8 @@ export interface HarnessCatalogEntry {
   /** T5.5: arguments that continue a native session in this harness's own
    * terminal UI; `{id}` stands for the native session id. */
   openArgs?: readonly string[];
+  /** Die Zeile mit der Version, wenn das Programm davor anderes schreibt (z. B. eine Python-Warnung mit „3.14“). */
+  versionLine?: RegExp;
 }
 
 export interface HarnessInventoryEntry {
@@ -36,4 +38,20 @@ export interface HarnessInventoryEntry {
   discovery: SupportState;
   resume: SupportState;
   evidence: string;
+}
+
+/**
+ * Das Programm, das eine Adapter-Registrierung wirklich startet — mit eigenem Pfad aus der Konfiguration,
+ * dem ACP-Preset oder dem Programm des Adapters. `command: null`: der Adapter startet kein eigenes Programm
+ * (er liest nur vorhandene Sitzungen). Teil der Antwort von `GET /api/inventory`.
+ */
+export interface HarnessProgramEntry {
+  /** Id der Registrierung, z. B. `zweites-konto`. */
+  adapterId: string;
+  /** Zeile im Harness-Katalog, z. B. `opencode`; null = keine. */
+  harness: string | null;
+  command: string | null;
+  version: string | null;
+  /** „Probe: 1.2.3.“, „Probe: binary missing.“ usw. */
+  note: string;
 }

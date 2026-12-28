@@ -1,4 +1,4 @@
-import type { HarnessCatalogEntry, HarnessInventoryEntry } from "@ancientvoid/contracts";
+import type { HarnessCatalogEntry, HarnessInventoryEntry, HarnessProgramEntry } from "@ancientvoid/contracts";
 
 const VERSION_RE = /\d+\.\d+(?:\.\d+)?(?:[-+][0-9A-Za-z.-]+)?/;
 
@@ -73,7 +73,8 @@ export const HARNESS_CATALOG: readonly HarnessCatalogEntry[] = [
   {
     id: "cursor",
     harness: "ide",
-    command: "cursor",
+    // Der Adapter startet `cursor-agent` (packages/adapters/cursor); `cursor` wäre die Version der IDE.
+    command: "cursor-agent",
     args: ["--version"],
     discovery: "verified",
     resume: "missing",
@@ -94,6 +95,8 @@ export const HARNESS_CATALOG: readonly HarnessCatalogEntry[] = [
     harness: "cli",
     command: "hermes",
     args: ["--version"],
+    // Vor der Version kann eine Warnung zur Python-Umgebung stehen („built for Python 3.14“).
+    versionLine: /^Hermes Agent\b.*$/m,
     openArgs: ["--resume", "{id}"],
     discovery: "verified",
     resume: "verified",
@@ -131,14 +134,15 @@ export interface ProbeRunner {
   run(command: string, args: readonly string[]): Promise<ProbeRun>;
 }
 
-function versionOf(output: string): string | null {
-  return VERSION_RE.exec(output)?.[0] ?? null;
+function versionOf(output: string, line?: RegExp): string | null {
+  const text = line ? (line.exec(output)?.[0] ?? null) : output;
+  return text === null ? null : (VERSION_RE.exec(text)?.[0] ?? null);
 }
 
-function probeNote(run: ProbeRun | undefined): string {
+function probeNote(run: ProbeRun | undefined, line?: RegExp): string {
   if (!run) return "Probe: not run.";
   if (run.missing) return "Probe: binary missing.";
-  const version = versionOf(run.output);
+  const version = versionOf(run.output, line);
   if (version) return `Probe: ${version}.`;
   if (run.code === null) return "Probe: timed out.";
   return `Probe: exit ${run.code}, no version token.`;
@@ -154,8 +158,8 @@ export async function probeHarnesses(
   }
   return catalog.map((entry, i) => {
     const run = runs[i];
-    const version = entry.command && run && !run.missing ? versionOf(run.output) : null;
-    const note = entry.command ? probeNote(run) : "Probe: no binary for this target.";
+    const version = entry.command && run && !run.missing ? versionOf(run.output, entry.versionLine) : null;
+    const note = entry.command ? probeNote(run, entry.versionLine) : "Probe: no binary for this target.";
     return {
       id: entry.id,
       harness: entry.harness,
@@ -165,6 +169,66 @@ export async function probeHarnesses(
       evidence: `${entry.evidence} ${note}`,
     };
   });
+}
+
+/** Eine Adapter-Registrierung, wie das Register sie kennt: Id, Id des Adapter-Moduls und ihre Konfiguration. */
+export interface ProgramRegistration {
+  id: string;
+  adapterId: string;
+  config?: Readonly<Record<string, unknown>>;
+}
+
+const basename = (path: string) => path.split(/[\\/]/).pop() ?? path;
+
+/**
+ * Welches Programm startet diese Registrierung? Ein eigener `command` aus der Konfiguration gilt vor dem
+ * Katalog (z. B. Hermes aus einem venv). ACP-Registrierungen nennen ihr Programm über `preset`
+ * (`opencode`, `dsh`, `maki`, `omp`, `copilot`); ihr Adapter heißt immer `acp`.
+ */
+export function programOf(registration: ProgramRegistration, catalog: readonly HarnessCatalogEntry[] = HARNESS_CATALOG): Omit<HarnessProgramEntry, "version" | "note"> {
+  const config = registration.config ?? {};
+  // ACP nimmt eine ganze Befehlszeile („opencode acp“); geprüft wird das Programm vorn.
+  const own = typeof config.command === "string" && config.command.trim() ? config.command.trim().split(/\s+/)[0]! : null;
+  const preset = typeof config.preset === "string" ? config.preset : null;
+  const entry =
+    registration.adapterId === "acp"
+      ? catalog.find((e) => e.command !== "" && (e.id === preset || e.command === preset || (own !== null && e.command === basename(own))))
+      : catalog.find((e) => e.id === registration.adapterId);
+  const command = own ?? (entry?.command || null);
+  return { adapterId: registration.id, harness: entry?.id ?? null, command };
+}
+
+/** Jede Befehlszeile läuft je Abfrage nur einmal, auch wenn Katalog und Registrierungen sie beide nennen. */
+export function onceEach(runner: ProbeRunner): ProbeRunner {
+  const runs = new Map<string, Promise<ProbeRun>>();
+  return {
+    run(command, args) {
+      const key = JSON.stringify([command, ...args]);
+      let run = runs.get(key);
+      if (!run) {
+        run = runner.run(command, args);
+        runs.set(key, run);
+      }
+      return run;
+    },
+  };
+}
+
+/** T128.7: die installierte Version des Programms jeder Registrierung — nie die Version des Adapter-Moduls. */
+export async function probePrograms(
+  registrations: readonly ProgramRegistration[],
+  runner: ProbeRunner,
+  catalog: readonly HarnessCatalogEntry[] = HARNESS_CATALOG,
+): Promise<HarnessProgramEntry[]> {
+  return Promise.all(
+    registrations.map(async (registration) => {
+      const program = programOf(registration, catalog);
+      if (!program.command) return { ...program, version: null, note: "Probe: no binary for this target." };
+      const entry = catalog.find((e) => e.id === program.harness);
+      const run = await runner.run(program.command, entry?.args ?? ["--version"]);
+      return { ...program, version: run.missing ? null : versionOf(run.output, entry?.versionLine), note: probeNote(run, entry?.versionLine) };
+    }),
+  );
 }
 
 function shellQuote(value: string): string {
