@@ -289,3 +289,38 @@ gültig befunden:
   über `epics/*.md`; nicht vergleichbar mit den Zählungen davor). Der Vergleich
   nach T98.5 bleibt auf ~28.12.2026 angesetzt — diese Zeile ist keine
   Vorab-Auswertung.
+
+## Review 28.12.2026 (Drift-Prüfung)
+
+Der Zweig von PR #1923 stand bei 41 von 40 (Commits in `epics/` und im
+`epic-creation`-Skill seit dem Review vom 27.12.2026, 808144642); `check:context`
+war auf seinem Merge-Ref rot. Geprüft:
+
+- Die fünf Muster, der Satzbau und die Kategorien sind unverändert. Der
+  `epic-creation`-Skill hat einen Commit (5266372f9: Menschen-Aufgaben nur noch in
+  EPIC-P000, T000-Verweise, K4-Gate); die Vorlage verlangt weiter `PMn-k`, If–then
+  mit `← PMn-k` und Beweis oder die Einordnung „Planungsunsicherheit, kein Störfall“.
+- Die Drift kommt aus `epics/`: das neue EPIC-P128 (Arbeitsplatz) und der
+  Planungsentwurf EPIC-P129, EPIC-P000 (T000.77–T000.80, T000.87), Belege in P112, die
+  Epic-Liste und die Teilumsetzungen von EPIC-P110 (T110.1, T110.3, T110.4, T110.6,
+  T110.21–T110.23).
+- P128 folgt der Konvention: 15 Premortem-IDs, If–then-ACs mit `← PM128-k` und Beweis
+  (19 Rückbezüge). Seine Störfälle — Reihenfolge geht nach einem Update verloren, Datei
+  ändert sich von außen oder der Host wechselt, eine Quelle fällt aus, ein fehlender Wert
+  erscheint als Zahl — sind Fälle bestehender Kategorien (Neustart mit Zustand,
+  Fremdeingabe, Teilausfall), keine neue.
+- **Befund, offen:** EPIC-P110 (freigegeben am 09.12.2026, in Arbeit) trägt neun
+  Premortem-Punkte ohne IDs und neun ACs ohne If–then-Form und Rückreferenz; vier
+  Verweise nennen „ADR-0150“, gemeint ist ADR-0154 (Netz-Zustand). Nachzutragen im
+  laufenden Epic, mit dem nächsten PR zu T110.7.
+- **Befund, offen:** EPIC-P129 (Decepticon als Separatdienst, Planungsentwurf,
+  gesperrt bis zum Nutzer-Review) trägt acht Premortem-Punkte ohne IDs und neun ACs
+  ohne If–then-Form und Rückreferenz. Nachzutragen beim Start von P129 (Startcheck des
+  Epics).
+- Offen wie am 24. und 27.12.: EPIC-P121 (Premortem ohne IDs) und PM127-3 (kein
+  If–then).
+- Zählerstand als Zwischenstand (nicht der Vergleichslauf): 272 Stellen der Form
+  „Wenn …, dann …“ in `epics/*.md` (Summe über die Dateien, gezählt mit
+  `git grep -c 'Wenn .\{0,240\}dann'`), 134 Epic-Dateien, 34 offene Epics → ≈ 8,0
+  If–then je offenem Epic. Der Vergleich nach T98.5 (EPIC-P98) ist nicht Teil dieses
+  Reviews.
