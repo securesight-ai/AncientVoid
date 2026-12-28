@@ -16876,6 +16876,46 @@
       "en": "working"
     },
     {
+      "key": "overview.modal_target",
+      "de": "Öffnet in Fenster {n}",
+      "en": "Opens in window {n}"
+    },
+    {
+      "key": "overview.modal_waiting",
+      "de": "{n} warten auf dich",
+      "en": "{n} are waiting for you"
+    },
+    {
+      "key": "overview.modal_waiting_one",
+      "de": "1 wartet auf dich",
+      "en": "1 is waiting for you"
+    },
+    {
+      "key": "overview.modal_filter",
+      "de": "Titel, Projekt oder Agent",
+      "en": "Title, project or agent"
+    },
+    {
+      "key": "overview.modal_group",
+      "de": "Nach Zustand filtern",
+      "en": "Filter by state"
+    },
+    {
+      "key": "overview.modal_archive",
+      "de": "Archiv einschließen",
+      "en": "Include archive"
+    },
+    {
+      "key": "overview.modal_no_match",
+      "de": "Keine Session passt zum Filter.",
+      "en": "No session matches the filter."
+    },
+    {
+      "key": "overview.modal_all",
+      "de": "Alle {n} zeigen",
+      "en": "Show all {n}"
+    },
+    {
       "key": "session.side_background",
       "de": "Background Task",
       "en": "Background task"

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "preact/hooks";
+import { useLayoutEffect, useRef } from "preact/hooks";
 
 /**
  * EPIC-P51 T51.6: Fokus-Disziplin für Overlays/Panelen — beim Öffnen Fokus
@@ -16,7 +16,8 @@ function focusables(root: HTMLElement | null): HTMLElement[] {
 
 export function useOverlayFocus<T extends HTMLElement>(open: boolean, opts?: { preferred?: () => HTMLElement | null }) {
   const ref = useRef<T>(null);
-  useEffect(() => {
+  // Vor dem Zeichnen: wer nach dem Öffnen sofort tippt, verlor sonst die ersten Buchstaben (EPIC-P128 T128.3).
+  useLayoutEffect(() => {
     if (!open) return;
     const opener = document.activeElement;
     const preferred = opts?.preferred?.() ?? null;
