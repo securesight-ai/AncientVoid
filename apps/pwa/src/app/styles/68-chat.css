@@ -30,7 +30,6 @@ html:has(.chat-shell) body {
   --chat-line-strong: color-mix(in srgb, var(--fg) 22%, transparent);
   --chat-brand-gradient: linear-gradient(135deg, color-mix(in srgb, var(--accent) 78%, var(--bg)) 0%, var(--accent) 46%, var(--call) 100%);
   --chat-send-gradient: linear-gradient(135deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 82%, var(--fg)) 100%);
-  --chat-glow: color-mix(in srgb, var(--accent) 18%, transparent);
   --chat-ember-glow: color-mix(in srgb, var(--call) 12%, transparent);
   --chat-star: color-mix(in srgb, var(--accent) 36%, transparent);
   --chat-shadow: color-mix(in srgb, var(--fg) 10%, var(--bg));
@@ -45,7 +44,7 @@ html:has(.chat-shell) body {
   flex-direction: column;
   height: calc(100dvh / var(--ui-zoom));
   overflow: hidden;
-  background: var(--bg);
+  background: var(--chat-bg);
   color: var(--fg);
 }
 
