@@ -21,12 +21,28 @@ export class SessionRecovery {
   private readonly host: Host;
   private readonly pending = new Map<string, NodeJS.Timeout>();
   private readonly running = new Set<string>();
+  private held: Map<string, LiveSession> | undefined;
   private closed = false;
   constructor(host: Host) { this.host = host; }
+
+  /** BUG-0497: während des Wiederanlaufs nur vormerken — gestartet wird nach dem Räumschritt. */
+  hold(): void {
+    this.held ??= new Map();
+  }
+
+  release(): void {
+    const held = this.held;
+    this.held = undefined;
+    for (const session of held?.values() ?? []) this.schedule(session);
+  }
 
   schedule(session: LiveSession): void {
     const id = session.record.id;
     if (this.closed || this.pending.has(id) || this.running.has(id) || session.record.status !== "interrupted") return;
+    if (this.held) {
+      this.held.set(id, session);
+      return;
+    }
     const timer = setTimeout(() => {
       this.pending.delete(id);
       this.running.add(id);
@@ -42,6 +58,7 @@ export class SessionRecovery {
     this.closed = true;
     for (const timer of this.pending.values()) clearTimeout(timer);
     this.pending.clear();
+    this.held = undefined;
   }
 
   private async attempt(session: LiveSession): Promise<void> {

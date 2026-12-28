@@ -530,6 +530,15 @@ export class TestHub {
     return Date.now() - t0;
   }
 
+  /** Wie ein Rechner-Neustart (BUG-0497): Hub hart weg UND alle Worker des Test-Hubs weg. */
+  async reboot(): Promise<void> {
+    await this.kill("SIGKILL");
+    // Immer mit Socket-Pfad: ohne vorhandenes TMUX_TMPDIR nähme tmux still den Server des Menschen.
+    const socket = join(this.tmuxDir, `tmux-${process.getuid!()}`, "default");
+    execFileSync("tmux", ["-S", socket, "kill-server"], { env: { ...process.env, TMUX: "" }, stdio: "ignore" });
+    await this.restart();
+  }
+
   async stop(): Promise<void> {
     await this.kill("SIGTERM");
     try {
