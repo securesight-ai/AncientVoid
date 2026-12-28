@@ -13,6 +13,14 @@ interface MetricLike {
   medianMs: number | null;
 }
 
+interface StartupLike {
+  adapter: string;
+  engine: string;
+  model: string;
+  turns: number;
+  medianMs: number;
+}
+
 interface SessionLike {
   adapter: string | null;
   status: string;
@@ -21,6 +29,7 @@ interface SessionLike {
 interface RuntimeLike {
   sessions: readonly SessionLike[];
   metrics: readonly MetricLike[];
+  startups?: readonly StartupLike[];
 }
 
 export interface ChatRuntimeTarget {
@@ -66,6 +75,13 @@ function labelForModel(model: string | null): string {
   return model === null ? "Standard" : compactModel(model);
 }
 
+function startupFor(startups: readonly StartupLike[], adapter: string, model: string): number | null {
+  const candidates = startups.filter((metric) => metric.adapter === adapter && metric.model === model);
+  if (candidates.length === 0) return null;
+  const engine = model.includes("/") ? model.split("/")[0] ?? "" : "";
+  return (candidates.find((metric) => metric.engine === engine) ?? candidates[0]!).medianMs;
+}
+
 function exactMetric(metrics: readonly MetricLike[], adapter: string, model: string): MetricLike | undefined {
   return metrics.find((m) => m.adapter === adapter && m.model === model);
 }
@@ -98,7 +114,7 @@ export function runtimeDisplay(
       const sourceLive = currentAdapter === null ? 0 : workingSessions(runtime?.sessions ?? [], currentAdapter);
       const live = info.id === currentAdapter ? sourceLive : sourceLive + targetLive;
       const median = metric?.medianMs ?? null;
-      const startupMs = model.startupMs ?? null;
+      const startupMs = startupFor(runtime?.startups ?? [], info.id, model.id) ?? model.startupMs ?? null;
       const targetMetric = fallbackMetric(runtime?.metrics ?? [], info.id);
       const sourceMetric = fallbackMetric(runtime?.metrics ?? [], currentAdapter ?? "");
       const targetQueue = targetLive === 0 ? 0 : targetMetric?.medianMs ?? null;

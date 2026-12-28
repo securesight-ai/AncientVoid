@@ -10,6 +10,20 @@ export interface ChatConfig {
   project?: string | undefined;
   /** `null` oder fehlen = Standardmodell des Adapters. */
   model?: string | null | undefined;
+  /** Installationsspezifische Logquellen; der Hub misst daraus, statt Startzeiten zu raten. */
+  startupMetrics?: { sources: readonly ChatStartupLogSource[] } | null | undefined;
+}
+
+/** Konfiguration einer Installation, nicht ein Modellname: aus welcher Logdatei Starts abgelesen werden. */
+export interface ChatStartupLogSource {
+  id: string;
+  adapter: string;
+  path: string;
+  start: string;
+  ready: string;
+  engine?: string | undefined;
+  model?: string | undefined;
+  maxAgeHours?: number | undefined;
 }
 
 /** Die brauchte Sicht auf einen registrierten Adapter (Capabilities + Standardmodell). */

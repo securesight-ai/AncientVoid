@@ -8,6 +8,15 @@
  */
 import { z } from "zod";
 
+function compiles(value: string): boolean {
+  try {
+    new RegExp(value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export const chatConfig = {
   chat: z
     .object({
@@ -15,6 +24,31 @@ export const chatConfig = {
       adapter: z.string().min(1).optional(),
       project: z.string().min(1).optional(),
       model: z.string().nullable().optional(),
+      /**
+       * Warteschaetzung fuer startbereite Ziele: gemessene Startlaengen pro Modell und Engine.
+       * Die Quelle ist installationsspezifisch; der Hub liest nur konfigurierte Logdateien und
+       * erfindet keine Dauer.
+       */
+      startupMetrics: z
+        .object({
+          sources: z
+            .array(
+              z.object({
+                id: z.string().trim().min(1).max(64),
+                adapter: z.string().trim().min(1).max(64),
+                path: z.string().trim().min(1).max(500),
+                start: z.string().trim().min(1).max(1000).refine(compiles, "chat.startupMetrics.sources.start ist kein gueltiger regulaerer Ausdruck"),
+                ready: z.string().trim().min(1).max(1000).refine(compiles, "chat.startupMetrics.sources.ready ist kein gueltiger regulaerer Ausdruck"),
+                engine: z.string().trim().min(1).max(1000).refine(compiles, "chat.startupMetrics.sources.engine ist kein gueltiger regulaerer Ausdruck").optional(),
+                model: z.string().trim().min(1).max(1000).refine(compiles, "chat.startupMetrics.sources.model ist kein gueltiger regulaerer Ausdruck").optional(),
+                maxAgeHours: z.number().int().min(1).max(720).default(30),
+              }),
+            )
+            .max(32)
+            .default([]),
+        })
+        .nullable()
+        .default(null),
     })
     .nullable()
     .default(null),

@@ -10,6 +10,7 @@ describe("chat: Betriebsziele und Warteschätzung", () => {
       ],
       {
         sessions: [{ adapter: "claude-lokal", status: "working" }, { adapter: "freehand", status: "working" }],
+        startups: [{ adapter: "claude-lokal", engine: "klein-engine", model: "klein", turns: 4, medianMs: 7000 }],
         metrics: [
           { adapter: "claude-lokal", model: "klein", turns: 8, medianMs: 5000 },
           { adapter: "freehand", model: null, turns: 2, medianMs: 2000 },
@@ -21,7 +22,8 @@ describe("chat: Betriebsziele und Warteschätzung", () => {
     );
     expect(display.label).toBe("FreeHand · Qwen");
     expect(display.targets.map((target) => target.id)).toEqual(["claude-lokal/klein", "claude-lokal/ohne-messung"]);
-    expect(display.targets.find((target) => target.id === "claude-lokal/klein")?.estimateMs).toBe(15_000);
+    expect(display.targets.find((target) => target.id === "claude-lokal/klein")?.startupMs).toBe(7_000);
+    expect(display.targets.find((target) => target.id === "claude-lokal/klein")?.estimateMs).toBe(12_000);
     expect(display.targets.find((target) => target.id === "claude-lokal/ohne-messung")?.estimateMs).toBe(5_000);
   });
 });

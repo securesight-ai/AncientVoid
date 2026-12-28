@@ -71,7 +71,7 @@ describe("chat: Profil-Regeln (domain)", () => {
 describe("chat: Route GET /api/chat/profile", () => {
   it("antwortet ausgeschaltet mit enabled:false (HTTP 200, kein 501)", async () => {
     const app = Fastify();
-    registerChatRoutes(app, { chat: createChatFeature({ profile: { enabled: false } }) });
+    registerChatRoutes(app, { chat: createChatFeature({ startupSources: [], profile: { enabled: false } }) });
     const res = await app.inject({ method: "GET", url: "/api/chat/profile" });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ enabled: false });
@@ -82,7 +82,7 @@ describe("chat: Route GET /api/chat/profile", () => {
     const profile = checkChat({ ...base, config: on });
     if (!profile.ok) throw new Error(profile.reason);
     const app = Fastify();
-    registerChatRoutes(app, { chat: createChatFeature({ profile: profile.profile }) });
+    registerChatRoutes(app, { chat: createChatFeature({ startupSources: [], profile: profile.profile }) });
     const res = await app.inject({ method: "GET", url: "/api/chat/profile" });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toMatchObject({ enabled: true, adapter: "claude-lokal", workspaceMode: "worktree" });

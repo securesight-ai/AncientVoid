@@ -6,15 +6,22 @@
  */
 import type { ChatProfileView } from "@ancientvoid/contracts";
 import type { ChatFeature } from "./application/api.ts";
+import { readStartupMetrics, type StartupLogSource } from "./infrastructure/startup-metrics.ts";
 
 export interface ChatFeatureDeps {
   /** Das fertige Profil aus `checkChat` — die Composition prüft, bevor sie hier anruft. */
   profile: ChatProfileView;
+  /** Installationsspezifische Logquellen; die Composition reicht sie durch. */
+  startupSources: readonly StartupLogSource[];
 }
 
 export function createChatFeature(deps: ChatFeatureDeps): ChatFeature {
   const profile = deps.profile;
-  return { profile: () => profile };
+  const startupSources = deps.startupSources;
+  return {
+    profile: () => profile,
+    startups: () => ({ ...readStartupMetrics(startupSources), configured: startupSources.length }),
+  };
 }
 
 export { checkChat } from "./domain/profile.ts";

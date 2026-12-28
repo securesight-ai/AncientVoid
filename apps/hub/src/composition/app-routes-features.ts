@@ -122,7 +122,9 @@ export function registerFeatureRoutes(app: FastifyInstance, deps: LiveDeps, w: A
   // Chat-Fassade WP1: eine Lese-Route für das Chat-Profil. Die Prüfung von Adapter, Projekt und
   // Git-Ordner passiert beim Start — passt etwas nicht, fährt der Hub mit dem Grund hoch statt
   // später eine leere Chat-Fläche zu zeigen.
-  registerChatRoutes(app, { chat: wireChat({ config: deps.chat, projectRoots, registry: deps.registry }) });
+  registerChatRoutes(app, {
+    chat: wireChat({ config: deps.chat, projectRoots, registry: deps.registry }),
+  });
   registerTerminalRoutes(app, deps.terminals, defaultTerminalIo());
   wireApps().registerRoutes(app);
   fleet.registerRoutes(app, { tokens: deps.tokens, hostId, hubVersion: HUB_VERSION, ...(deps.hostLabel ? { hostLabel: deps.hostLabel } : {}) });

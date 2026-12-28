@@ -1,5 +1,5 @@
 import { appHttp, type Http } from "../../../shared/session/http.ts";
-import type { ChatRuntimePort, ChatRuntimeSnapshot, ChatSessionView, ChatTurnMetric } from "../application/ports.ts";
+import type { ChatRuntimePort, ChatRuntimeSnapshot, ChatSessionView, ChatStartupMetric, ChatTurnMetric } from "../application/ports.ts";
 
 interface MetricGroup {
   adapter: string;
@@ -10,6 +10,18 @@ interface MetricGroup {
 
 interface MetricsResponse {
   groups?: readonly MetricGroup[];
+}
+
+interface StartupMetricGroup {
+  adapter: string;
+  engine: string;
+  model: string;
+  turns: number;
+  medianMs: number;
+}
+
+interface StartupResponse {
+  groups?: readonly StartupMetricGroup[];
 }
 
 interface ReadyResponse {
@@ -33,9 +45,10 @@ function createChatRuntimePort(deps: { http: Http }): ChatRuntimePort {
   const http = deps.http;
   return {
     async load(): Promise<ChatRuntimeSnapshot> {
-      const [sessions, metrics, ready] = await Promise.all([
+      const [sessions, metrics, startups, ready] = await Promise.all([
         http.api<SessionRow[]>("/api/sessions"),
         http.api<MetricsResponse>("/api/metrics/turns").catch(() => ({} as MetricsResponse)),
+        http.api<StartupResponse>("/api/chat/startups").catch(() => ({} as StartupResponse)),
         http.api<ReadyResponse>("/api/ready").catch(() => ({} as ReadyResponse)),
       ]);
       return {
@@ -55,6 +68,13 @@ function createChatRuntimePort(deps: { http: Http }): ChatRuntimePort {
           model: row.model ?? null,
           turns: row.turns,
           medianMs: row.medianMs ?? null,
+        })),
+        startups: (startups.groups ?? []).map((row): ChatStartupMetric => ({
+          adapter: row.adapter,
+          engine: row.engine,
+          model: row.model,
+          turns: row.turns,
+          medianMs: row.medianMs,
         })),
         serverTime: ready.serverTime ?? new Date().toISOString(),
       };

@@ -43,6 +43,7 @@ GET /api/automations/actions
 GET /api/automations/external
 GET /api/automations/preview
 GET /api/chat/profile
+GET /api/chat/startups
 GET /api/code/archive
 GET /api/code/file
 GET /api/code/find
@@ -221,6 +222,7 @@ HEAD /api/automations/actions
 HEAD /api/automations/external
 HEAD /api/automations/preview
 HEAD /api/chat/profile
+HEAD /api/chat/startups
 HEAD /api/code/archive
 HEAD /api/code/file
 HEAD /api/code/find

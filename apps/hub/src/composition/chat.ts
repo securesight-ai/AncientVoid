@@ -47,5 +47,5 @@ export function wireChat(input: WireChatInput): ChatFeature {
     projectIsGit: input.config?.enabled === true && project !== "" ? isGitRepo(project) : false,
   });
   if (!check.ok) throw new Error(`chat in hub.config.json: ${check.reason}`);
-  return createChatFeature({ profile: check.profile });
+  return createChatFeature({ profile: check.profile, startupSources: input.config?.startupMetrics?.sources ?? [] });
 }

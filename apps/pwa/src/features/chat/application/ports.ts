@@ -147,10 +147,19 @@ export interface ChatTurnMetric {
   medianMs: number | null;
 }
 
+export interface ChatStartupMetric {
+  adapter: string;
+  engine: string;
+  model: string;
+  turns: number;
+  medianMs: number;
+}
+
 /** Live-Ausgangspunkt der Betriebsanzeige: Sitzungsstatus und frühere Zugdauern. */
 export interface ChatRuntimeSnapshot {
   sessions: ChatSessionView[];
   metrics: ChatTurnMetric[];
+  startups: ChatStartupMetric[];
   serverTime: string;
 }
 
