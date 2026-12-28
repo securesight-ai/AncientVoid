@@ -10,6 +10,7 @@ const ALARM: Record<NetzAlarmKind, NetzI18nKey> = {
   service_failed: "netz.alarm_service_failed",
   service_drift: "netz.alarm_service_drift",
   raid_degraded: "netz.alarm_raid_degraded",
+  read_slow: "netz.alarm_read_slow",
 };
 const AMPEL: Record<NetzLevel, NetzI18nKey> = { ok: "netz.ampel_ok", warn: "netz.ampel_warn", crit: "netz.ampel_crit" };
 const STATUS: Record<NetzDienstStatus, NetzI18nKey> = { running: "netz.status_running", failed: "netz.status_failed", stopped: "netz.status_stopped", unknown: "netz.status_unknown" };

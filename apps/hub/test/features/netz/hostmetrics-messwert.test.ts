@@ -13,7 +13,7 @@ import type { NetzAbzugPort } from "../../../src/features/netz/application/ports
 const KEIN_ABZUG: NetzAbzugPort = {
   hosts: () => [],
   host: () => ({ gesammeltUm: null, fehler: "noch kein Abzug", dienste: [], sockets: [], raid: [], stempel: [], meldungen: [] }),
-  sollFehltSeit: () => null,
+  leseBefunde: () => [], sollFehltSeit: () => null,
 };
 
 const JETZT = Date.parse("2026-12-16T12:00:00.000Z");

@@ -26,9 +26,10 @@ export type NetzRaid = z.infer<typeof NetzRaid>;
 /**
  * Die Regeln aus ADR-0154, die einen Alarm auslösen können. `service_*` und `raid_degraded` lesen den
  * Abzug der Hosts (ADR-0173): `service_failed` ist eine fehlgeschlagene Unit, `service_drift` ein Dienst
- * des Solls, der auf seinem Host nicht läuft, `raid_degraded` ein RAID ohne Redundanz.
+ * des Solls, der auf seinem Host nicht läuft, `raid_degraded` ein RAID ohne Redundanz, `read_slow` eine
+ * große Datei, die dauerhaft deutlich langsamer liest (Read Disturb).
  */
-export const NETZ_ALARM_KINDS = ["disk_used", "swap_used", "backup_stale", "service_failed", "service_drift", "raid_degraded"] as const;
+export const NETZ_ALARM_KINDS = ["disk_used", "swap_used", "backup_stale", "service_failed", "service_drift", "raid_degraded", "read_slow"] as const;
 export type NetzAlarmKind = (typeof NETZ_ALARM_KINDS)[number];
 
 /**
@@ -38,7 +39,7 @@ export type NetzAlarmKind = (typeof NETZ_ALARM_KINDS)[number];
 export const NetzAlarm = z.object({
   kind: z.enum(NETZ_ALARM_KINDS),
   level: z.enum(NETZ_ALARM_LEVELS),
-  /** Einhängepunkt, `swap`, die Backup-Kennung aus der Soll-Liste, eine Unit oder ein Soll-Dienst. */
+  /** Einhängepunkt, `swap`, die Backup-Kennung aus der Soll-Liste, eine Unit, ein Soll-Dienst oder ein Dateipfad. */
   subject: z.string().min(1).max(200),
   /** ISO 8601: Anfang des ununterbrochenen Zustands. */
   since: z.string().min(1),

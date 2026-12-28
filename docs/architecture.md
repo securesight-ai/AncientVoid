@@ -189,7 +189,7 @@ Decorators/Container. Details: EPIC-P101 §3.8. Der frühere Routen-Kontext
 Modulvariablen, sondern in einem Preact-Context. `create<F>Feature(deps)` baut den
 `<F>Frame` und liefert `Provider` und `frame`; `app/wire-frame.ts` sammelt die
 Provider (`app/frame-providers.ts`) und setzt sie einmal an der App-Wurzel
-(`main.tsx`). Komponenten und Hooks lesen den Frame über `use<F>Frame()`
+(`app/main.tsx`). Komponenten und Hooks lesen den Frame über `use<F>Frame()`
 (`application/frame-context.ts`). Ergebnis: je App-Instanz eigener Zustand, kein
 Modulspeicher, keine Nachinjektion.
 

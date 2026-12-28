@@ -4,7 +4,7 @@
  * Auswertung zusammenpassen (die Sonde läuft gestellt mit Attrappen und einmal gegen den echten Host).
  */
 import { execFile } from "node:child_process";
-import { chmod, mkdir, mkdtemp, readFile, rm, utimes, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, rm, symlink, truncate, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -321,6 +321,27 @@ describe.skipIf(!LINUX)("die Sonde gegen Attrappen (EPIC-P110 T110.3): Skript un
     for (const [name, abschnitt] of abzug.abschnitte) {
       if (name.startsWith("smart/")) expect(abschnitt).toEqual({ zeilen: [], meldungen: ["Smartctl open device: /dev/sda failed: Permission denied"] });
     }
+  });
+
+  it("die Messreihe findet Gewichte ohne Endung unter blobs/ und liest sie direkt von der Platte (Read Disturb)", async () => {
+    const { skript, home, orte } = await sonde();
+    const blobs = join(home, "hub", "models--x", "blobs");
+    const snapshot = join(home, "hub", "models--x", "snapshots", "a");
+    await Promise.all([mkdir(blobs, { recursive: true }), mkdir(snapshot, { recursive: true })]);
+    // Löchrige Datei: 11 GiB groß, ohne Platz auf der Platte.
+    const gewichte = join(blobs, "0f3a9c");
+    await writeFile(gewichte, "");
+    await truncate(gewichte, 11 * 1024 ** 3);
+    await symlink(gewichte, join(snapshot, "model.safetensors"));
+    // dd als Attrappe: je Stichprobe 64 MiB in 0,5 s; sie notiert den Versatz, ab dem sie lesen soll.
+    const dd = join(skript, "..", "bin", "dd");
+    await writeFile(dd, `#!/bin/sh\necho "$4" >>"$HOME/versatz"\necho "67108864 bytes (67 MB, 64 MiB) copied, 0.5 s, 134 MB/s" >&2\n`);
+    await chmod(dd, 0o755);
+    const { stdout, stderr } = await laufen(skript, { ...orte, NETZ_MODUS: "leserate", NETZ_MODELLE: join(home, "hub") });
+    expect(stderr).toBe("");
+    expect(leseraten(liesAbzug(stdout))).toEqual([expect.objectContaining({ pfad: gewichte, bytes: 11 * 1024 ** 3, bytesProSek: 134217728, fehler: null })]);
+    // Vier Stichproben über die Datei verteilt, nicht nur ihr Anfang.
+    expect((await readFile(join(home, "versatz"), "utf8")).split("\n").filter(Boolean)).toEqual(["skip=0", "skip=176", "skip=352", "skip=528"]);
   });
 
   it("eine unbekannte Reihe endet mit Exit 2 und einer Meldung — auf stderr, nicht als Abzug", async () => {

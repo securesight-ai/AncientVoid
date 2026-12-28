@@ -20,6 +20,7 @@ import { packagedDatenorte, packagedSoll } from "../features/netz/infrastructure
 import { createNetzPeerAbzug } from "../features/netz/infrastructure/peer-abzug.ts";
 import { createSqliteNetzStore } from "../features/netz/infrastructure/sqlite-netz-store.ts";
 import { lokaleNetzQuelle, sshNetzQuelle } from "../features/netz/infrastructure/sonde.ts";
+import { leseraten } from "../features/netz/infrastructure/abzug.ts";
 
 /** Die Sonde liegt im Repo neben dem Server-Code, der keinen Build-Schritt hat (ADR-0173). */
 const SONDE = fileURLToPath(new URL("../../../../scripts/netz-probe.sh", import.meta.url));
@@ -50,6 +51,7 @@ export function wireNetzSammler(config: HubConfig, io: { db: HubDatabase; keyFil
         ...config.netz.sshHosts.map((h) => sshNetzQuelle({ id: h.id, label: h.label ?? h.id, target: h.target, identityFile: io.keyFile(h.identityFile), intervalSec: h.intervalSec })),
       ],
       now: Date.now,
+      leseraten,
       logger: io.logger,
     }),
     restic: createResticPort(config.netz.restic, io.logger),

@@ -5,6 +5,7 @@
  */
 import type { NetzAbzugPort, NetzHostSicht, NetzStore } from "./ports.ts";
 import { meldungen } from "../domain/abzug.ts";
+import { leseBefunde } from "../domain/leserate.ts";
 
 export const NETZ_MIN_FRIST_MS = 30_000;
 export const NOCH_KEIN_ABZUG = "noch kein Abzug";
@@ -42,5 +43,6 @@ export function createNetzAbzugSicht(store: NetzStore, now: () => number): NetzA
       };
     },
     sollFehltSeit: (host, dienst) => store.sollFehltSeit(host, dienst),
+    leseBefunde: (host) => leseBefunde(store.leseraten(host), now()),
   };
 }

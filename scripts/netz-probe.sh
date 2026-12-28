@@ -73,9 +73,11 @@ quelle() {
   else meldung "$(grund "$_ausgabe")"; fi
 }
 
-# Modell-Dateien: nach Endung und Größe ab 10 GiB — die logische Größe, nicht der Platz auf der Platte.
+# Modell-Dateien: nach Endung oder Ablage, Größe ab 10 GiB — die logische Größe, nicht der Platz auf der Platte.
+# Hugging Face und Ollama legen die Gewichte ohne Endung unter blobs/ ab; die Namen mit Endung sind dort nur
+# Symlinks, die -type f nicht zählt.
 modell_dateien() {
-  find $NETZ_MODELLE -xdev -type f \( -name '*.gguf' -o -name '*.safetensors' -o -name '*.bin' -o -name '*.pt' -o -name '*.pth' -o -name '*.onnx' -o -name '*.ckpt' \) -size +10737418239c "$@"
+  find $NETZ_MODELLE -xdev -type f \( -path '*/blobs/*' -o -name '*.gguf' -o -name '*.safetensors' -o -name '*.bin' -o -name '*.pt' -o -name '*.pth' -o -name '*.onnx' -o -name '*.ckpt' \) -size +10737418239c "$@"
 }
 
 # Ein Suchlauf, getrennt in Pfade und Meldungen von find: was es nicht lesen durfte, zählt eine Meldung
@@ -106,9 +108,19 @@ suche() {
 leserate() {
   _stat=$(stat -c '%s|%Y|%X' "$1" 2>/dev/null || printf -- '--|--|--')
   [ -r "$1" ] || { printf '!|nicht lesbar|%s|%s\n' "$_stat" "$1"; return; }
-  # Direkt lesen, am Seitencache vorbei: sonst misst man den Arbeitsspeicher statt die SSD.
-  _gelesen=$(dd if="$1" of=/dev/null bs=16M count=$((NETZ_LESE_MIB / 16)) iflag=direct 2>&1 >/dev/null)
-  _rate=$(printf '%s\n' "$_gelesen" | awk '/ copied,/ { for (i = 2; i < NF; i++) if ($i ~ /^[0-9.]+$/ && $(i + 1) == "s,") { printf "%d\n", $1 / $i; exit } }')
+  # Direkt lesen, am Seitencache vorbei: sonst misst man den Arbeitsspeicher statt die SSD. Vier Stichproben,
+  # über die Datei verteilt, zusammen NETZ_LESE_MIB: ein gealterter Bereich muss nicht am Anfang liegen.
+  _groesse=${_stat%%|*}
+  case "$_groesse" in ''|*[!0-9]*) _groesse=0 ;; esac
+  _bloecke=$((_groesse / 16777216))
+  _je=$((NETZ_LESE_MIB / 64))
+  [ "$_je" -ge 1 ] || _je=1
+  _gelesen=$(for _viertel in 0 1 2 3; do
+    dd if="$1" of=/dev/null bs=16M skip=$((_bloecke * _viertel / 4)) count="$_je" iflag=direct 2>&1 || exit 1
+  done)
+  _code=$?
+  _rate=
+  [ "$_code" -ne 0 ] || _rate=$(printf '%s\n' "$_gelesen" | awk '/ copied,/ { for (i = 2; i < NF; i++) if ($i ~ /^[0-9.]+$/ && $(i + 1) == "s,") { bytes += $1; sek += $i; break } } END { if (sek > 0) printf "%d\n", bytes / sek }')
   # Einhängepunkt und seine Optionen, „/ noatime,compress=zstd:1“ — ohne Leserecht des Pfads leer.
   _mount=$(findmnt -rn -o TARGET,OPTIONS -T "$1" 2>/dev/null | head -n 1)
   if [ -n "$_rate" ]; then printf '%s|%s|%s|%s\n' "$_rate" "$_stat" "$(feld "${_mount%% *}")" "${_mount#* }|$1"
