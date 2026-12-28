@@ -530,12 +530,29 @@ export class TestHub {
     return Date.now() - t0;
   }
 
+  /** Immer mit Socket-Pfad: ohne vorhandenes TMUX_TMPDIR nähme tmux still den Server des Menschen. */
+  private tmux(...args: string[]): string {
+    const socket = join(this.tmuxDir, `tmux-${process.getuid!()}`, "default");
+    return execFileSync("tmux", ["-S", socket, ...args], { env: { ...process.env, TMUX: "" }, stdio: ["ignore", "pipe", "ignore"] }).toString();
+  }
+
+  /** Prozess des tmux-Workers einer Session; `undefined`, wenn keiner lebt. */
+  workerPid(sessionId: string): string | undefined {
+    let panes: string;
+    try {
+      panes = this.tmux("list-panes", "-a", "-F", "#{session_name} #{pane_pid} #{pane_dead}");
+    } catch {
+      return undefined; // mit dem letzten Worker endet auch der tmux-Server
+    }
+    const line = panes.split("\n").find((l) => l.startsWith(`ancientvoid-${sessionId} `));
+    const [, pid, dead] = line?.split(" ") ?? [];
+    return dead === "0" ? pid : undefined;
+  }
+
   /** Wie ein Rechner-Neustart (BUG-0497): Hub hart weg UND alle Worker des Test-Hubs weg. */
   async reboot(): Promise<void> {
     await this.kill("SIGKILL");
-    // Immer mit Socket-Pfad: ohne vorhandenes TMUX_TMPDIR nähme tmux still den Server des Menschen.
-    const socket = join(this.tmuxDir, `tmux-${process.getuid!()}`, "default");
-    execFileSync("tmux", ["-S", socket, "kill-server"], { env: { ...process.env, TMUX: "" }, stdio: "ignore" });
+    this.tmux("kill-server");
     await this.restart();
   }
 

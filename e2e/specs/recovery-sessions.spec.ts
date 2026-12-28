@@ -22,19 +22,24 @@ test("Absturz bei offener Freigabe im Manifest-Projekt: der Agent wartet weiter 
   await approve(hub, (await pending(hub, id))[0]!.id);
   await hub.until(async () => (await pending(hub, id)).some((a) => a.action !== "workspace.setup"), "Werkzeug-Freigabe");
 
+  const worker = hub.workerPid(id);
   await hub.restart("SIGKILL");
+  expect(hub.workerPid(id), "derselbe Agent-Prozess läuft weiter").toBe(worker);
   expect(await status(hub, id)).toBe("waiting_approval");
   await approve(hub, (await pending(hub, id)).find((a) => a.action !== "workspace.setup")!.id);
   await hub.until(async () => (await status(hub, id)) === "idle", "Zug zu Ende");
   expect((await hub.events(id)).some((e) => e.payload.kind === "session.interrupted")).toBe(false);
 });
 
-test("Absturz mit externer Hintergrundarbeit: der Agent nimmt danach den nächsten Auftrag an @desktop", async ({ hub }) => {
+test("Absturz mit externer Hintergrundarbeit: der Agent bleibt am Leben und nimmt den nächsten Auftrag an @desktop", async ({ hub }) => {
   const id = await hub.createSession({ adapter: "claude", prompt: "Hallo" });
   await hub.until(async () => (await status(hub, id)) === "idle", "idle");
   await hub.api(`/api/sessions/${id}/activity`, { body: { id: "job1", kind: "job", state: "running", label: "Langer Test" } });
 
+  const worker = hub.workerPid(id);
+  expect(worker).toBeDefined();
   await hub.restart("SIGKILL");
+  expect(hub.workerPid(id), "derselbe Agent-Prozess läuft weiter").toBe(worker);
   await hub.api(`/api/sessions/${id}/steer`, { body: { kind: "prompt", text: "nach dem Absturz" } });
   await hub.until(() => answered(hub, id, "nach dem Absturz"), "Antwort nach dem Absturz");
 });
