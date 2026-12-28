@@ -21,6 +21,7 @@ describe("player bridge daemon supervision (AC-P104-1)", () => {
   afterEach(async () => {
     delete process.env.AV_TEST_CLIAMP_STATE;
     delete process.env.AV_TEST_CLIAMP_FOREGROUND;
+    delete process.env.AV_TEST_CLIAMP_DAEMON_MELDUNG;
     if (foregroundPid) {
       try {
         process.kill(foregroundPid, "SIGKILL");
@@ -91,6 +92,36 @@ describe("player bridge daemon supervision (AC-P104-1)", () => {
     expect(() => process.kill(pid, 0)).not.toThrow();
     foregroundPid = pid;
     expect(warnings).toEqual([]);
+    bridge.stop();
+  }, 30_000);
+
+  // BUG-0438 (Issue #1595): Nach einem cliamp-Update läuft der alte Daemon weiter; `cliamp --daemon` antwortet
+  // „cliamp is already running (socket …)“ und endet mit Exit 1. Der Start warf die Meldung weg (BUG-0429: stdio
+  // lose) — das Journal sagte nur „Prozess endete mit Exit 1“, und der Status nannte keinen Grund.
+  it("BUG-0438: endet der Daemon-Start sofort mit einer Meldung, steht sie in der Warnung und im Status", async () => {
+    dir = await mkdtemp(join(tmpdir(), "ancientvoid-bug0438-"));
+    stateFile = join(dir, "cliamp-state.json");
+    process.env.AV_TEST_CLIAMP_STATE = stateFile;
+    const meldung = "cliamp is already running (socket /home/attrappe/.config/cliamp/cliamp.sock)";
+    process.env.AV_TEST_CLIAMP_DAEMON_MELDUNG = meldung;
+    const warnings: string[] = [];
+    const bridge = new PlayerBridge({
+      io: defaultPlayerIo(),
+      transport: createCliampTransport(daemon, defaultPlayerIo()),
+      dataDir: dir,
+      restartDelayMs: 10,
+      daemonWaitMs: 3000,
+      log: (level, msg) => {
+        if (level === "warn") warnings.push(msg);
+      },
+    });
+    await bridge.start();
+    expect(bridge.status().status).toBe("unavailable");
+    expect(bridge.status().detail).toContain(meldung);
+    // Der Exit allein sagt nicht, warum — die Meldung des Daemons steht im Satz, und was `remote state` antwortet.
+    expect(warnings[0]).toBe(`cliamp-Neustart (Daemon) fehlgeschlagen (Erstzustand): Prozess endete mit Exit 1 — ${meldung}; remote state: connect: daemon socket nicht erreichbar`);
+    // Die Pumpe endet sofort (kein Socket) und versucht es einmal mehr — mit derselben Meldung.
+    await vi.waitFor(() => expect(warnings.filter((w) => w.includes(meldung))).toHaveLength(2), { timeout: 8000 });
     bridge.stop();
   }, 30_000);
 });
