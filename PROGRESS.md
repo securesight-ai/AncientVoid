@@ -1,6 +1,6 @@
 # Stand
 
-## Chats starten in Alltagssprache (28.12.2026, `sim/P0035`)
+## Chats starten in Alltagssprache (28.12.2026, `sim/P0035`, ADR-0177)
 
 Chat-Sitzungen (Adapter und Projekt aus `chat` in `hub.config.json`) bekommen keinen
 Werkstatt-Block mehr: keine Sitzungsregeln, keine Learning-Loop, keine Fortschrittsdatei, keine

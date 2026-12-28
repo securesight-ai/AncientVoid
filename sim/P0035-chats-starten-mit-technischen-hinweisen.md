@@ -6,7 +6,7 @@ area: hub
 opened: 2026-12-28
 updated: 2026-12-28
 models: []
-adr: []
+adr: [0177]
 skills: []
 superseded_by:
 ---

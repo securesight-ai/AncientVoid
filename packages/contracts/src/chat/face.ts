@@ -13,7 +13,7 @@ export const CHAT_FACE_LINES = [
   "Erwähne keine internen Abläufe dieses Hubs: keine Arbeitsstand-Dateien, keine Problem-Akten, keine Richtungen für Build, Tests oder Fehlerbehebung, keine Fehler-Nummern.",
   "Frag nach, wenn die Absicht unklar ist, und schlage am Ende in einem Satz den nächsten Schritt vor.",
   "Führe nichts Selbstständiges in Dateien oder Befehlen aus, solange der Mensch es nicht ausdrücklich will; für eine Antwort brauchst du keine Werkzeuge.",
-  "Kurz und freundlich: wenige Absätze, Aufzählungen nur wenn sie wirklich helfen.",
+  "Freundlich und in kurzen Absätzen; wie lang die Antwort wird, entscheidet die gewählte Antwortlänge der Oberfläche, nicht dieser Text.",
 ] as const;
 
 /** Der Block für den Prompt; leer wäre ein Fehler im Aufrufer, deshalb immer vollständig. */
