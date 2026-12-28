@@ -76,9 +76,22 @@ describe("Plan einer Session falten (ADR-0174)", () => {
     expect(foldPlan(made, [ev("tool_use", { id: "y", name: "TaskCreate", input: { subject: "Leer" } }), ev("tool_result", { toolUseId: "y", isError: true, content: "Hook blockiert" })]).plan).toBe(made.plan);
   });
 
-  it("eine wiederholte Anlage ergibt kein Duplikat; vergibt der Harness die Nummern neu, beginnt ein neuer Plan", () => {
+  it("derselbe Aufruf noch einmal ändert nichts — auch keine Änderung, die inzwischen überholt ist", () => {
+    const begin = [ev("tool_use", { id: "b", name: "TaskUpdate", input: { taskId: "1", status: "in_progress" } }), ev("tool_result", { toolUseId: "b", isError: false, content: "Updated task #1 status" })];
+    const again = (events: NormalizedEvent[]) => events.map((e) => ({ ...e, seq: ++seq }));
+    const made = foldPlan(start(), [...create("1", "Lesen"), ...create("2", "Bauen"), ...begin, ...update("1", { status: "completed" })]);
+    expect(foldPlan(made, again([...create("1", "Lesen"), ...begin])).plan).toBe(made.plan);
+  });
+
+  it("nach /clear zählt Claude wieder ab 1: auch gleichnamige Aufgaben gehören zum neuen Plan (live 28.12.2026)", () => {
     const made = foldPlan(start(), [...create("1", "Lesen"), ...create("2", "Bauen")]);
-    expect(foldPlan(made, create("1", "Lesen", "nochmal")).plan).toBe(made.plan);
+    expect(shown(foldPlan(made, [...create("1", "Lesen", "neu-1"), ...create("2", "Doku", "neu-2")]))).toEqual(["1:Lesen:pending", "2:Doku:pending"]);
+    const finished = foldPlan(made, [...update("1", { status: "completed" }), ...update("2", { status: "completed" })]);
+    expect(shown(foldPlan(finished, [...create("1", "Lesen", "neu-3"), ...create("2", "Doku", "neu-4")]))).toEqual(["1:Lesen:pending", "2:Doku:pending"]);
+  });
+
+  it("vergibt der Harness die Nummern neu, beginnt ein neuer Plan", () => {
+    const made = foldPlan(start(), [...create("1", "Lesen"), ...create("2", "Bauen")]);
     const restarted = foldPlan(made, create("1", "Andere Arbeit", "neu"));
     expect(shown(restarted)).toEqual(["1:Andere Arbeit:pending"]);
     expect(restarted.plan!.createdAt).toBeGreaterThan(made.plan!.createdAt);
@@ -109,6 +122,12 @@ describe("Plan einer Session falten (ADR-0174)", () => {
     const made = foldPlan(start(), [list([["Lesen"]], "TodoWrite")]);
     const sub = ev("tool_use", { id: "sub", name: "TodoWrite", parentToolUseId: "task-1", input: { todos: [{ content: "Teil", status: "pending" }] } });
     expect(foldPlan(made, [sub]).plan).toBe(made.plan);
+  });
+
+  it("ein Werkzeugname mit `functions.` davor ist dasselbe Werkzeug, ein unlesbarer Zeitstempel kein Grund, den Plan zu verlieren", () => {
+    expect(shown(foldPlan(start(), [list([["Lesen"]], "functions.todowrite")]))).toEqual(["t1:Lesen:pending"]);
+    const state = foldPlan(start(), [{ ...list([["Lesen"]]), ts: "kaputt" }]);
+    expect(foldPlan(createPlanState("s"), planPayloads(state.plan!).map((p) => ev("system", JSON.parse(JSON.stringify(p))))).plan?.tasks).toHaveLength(1);
   });
 
   it("Cursor meldet mit `merge` nur die geänderten Aufgaben", () => {

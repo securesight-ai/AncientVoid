@@ -73,6 +73,8 @@ export interface PlanState {
   readonly plan: SessionPlan | null;
   /** Aufrufe von Plan-Werkzeugen, deren Ergebnis noch aussteht. */
   readonly calls: Readonly<Record<string, PlanCall>>;
+  /** Zuletzt verarbeitete Ergebnisse einzelner Aufgaben: dieselbe Kennung noch einmal ist eine Wiederholung. */
+  readonly applied: readonly string[];
   /** Teile eines Plans, dessen letzter Teil noch fehlt. */
   readonly parts: readonly SessionTask[];
   /** Der jüngste Checkpoint (`checkpoint.ts`). */
@@ -80,9 +82,10 @@ export interface PlanState {
 }
 
 const OPEN_CALLS_MAX = 50;
+const APPLIED_MAX = 200;
 
 export function createPlanState(sessionId: string, plan: SessionPlan | null = null, checkpoint: SessionCheckpoint | null = null): PlanState {
-  return { sessionId, plan, calls: {}, parts: [], checkpoint };
+  return { sessionId, plan, calls: {}, applied: [], parts: [], checkpoint };
 }
 
 export interface PlanCounts {
@@ -141,10 +144,9 @@ function applyReading(previous: readonly SessionTask[], reading: PlanReading, no
     return [...kept, ...added.map((t, i) => carry(undefined, t, kept.length + i, now))];
   }
   if (reading.kind === "add") {
-    const known = byId.get(reading.task.id);
-    // Dieselbe Nummer mit anderem Titel: der Harness hat eine neue Liste begonnen.
-    if (known && known.title !== reading.task.title) return [carry(undefined, reading.task, 0, now)];
-    return known ? [...previous] : [...previous, carry(undefined, reading.task, previous.length, now)];
+    // Eine schon vergebene Nummer neu angelegt: der Harness hat eine neue Liste begonnen (Claude Code nach /clear).
+    const kept = byId.has(reading.task.id) ? [] : previous;
+    return [...kept, carry(undefined, reading.task, kept.length, now)];
   }
   const target = byId.get(reading.id);
   if (!target) return [...previous];
@@ -168,6 +170,7 @@ function foldTool(state: PlanState, event: PlanSource): PlanState {
   const { payload } = event;
   const callId = event.type === "tool_use" ? payload.id : payload.toolUseId;
   const key = typeof callId === "string" ? callId : null;
+  if (key && state.applied.includes(key)) return state;
   const reading = readPlanEvent(event, key ? state.calls[key] : undefined);
   let calls = state.calls;
   if (key && event.type === "tool_use" && isPlanTool(planToolName(payload))) {
@@ -177,13 +180,14 @@ function foldTool(state: PlanState, event: PlanSource): PlanState {
     calls = Object.fromEntries(Object.entries(calls).filter(([id]) => id !== key));
   }
   if (!reading) return calls === state.calls ? state : { ...state, calls };
-  const now = Date.parse(event.ts);
+  const applied = key && reading.kind !== "list" ? [...state.applied, key].slice(-APPLIED_MAX) : state.applied;
+  const now = Date.parse(event.ts) || 0;
   const before = state.plan?.tasks ?? [];
   const tasks = applyReading(before, reading, now);
   // Ein Plan ohne eine einzige bisherige Aufgabe ist ein neuer.
   const continued = state.plan !== null && tasks.some((t) => before.some((b) => b.id === t.id && b.createdAt === t.createdAt));
   const title = (reading.kind === "list" ? reading.title : undefined) ?? (continued ? state.plan!.title : undefined);
-  if (title === state.plan?.title && tasks.length === before.length && tasks.every((t, i) => sameTask(t, before[i]!))) return { ...state, calls };
+  if (title === state.plan?.title && tasks.length === before.length && tasks.every((t, i) => sameTask(t, before[i]!))) return { ...state, calls, applied };
   const plan: SessionPlan = {
     sessionId: state.sessionId,
     ...(title ? { title } : {}),
@@ -192,7 +196,7 @@ function foldTool(state: PlanState, event: PlanSource): PlanState {
     updatedAt: now,
     seq: event.seq,
   };
-  return { ...state, calls, plan };
+  return { ...state, calls, applied, plan };
 }
 
 /**

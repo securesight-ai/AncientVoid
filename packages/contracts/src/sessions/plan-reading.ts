@@ -60,8 +60,8 @@ const oneLine = (text: string, max: number): string => {
 };
 
 export function planToolName(payload: Record<string, unknown>): string {
-  if (typeof payload.tool === "string") return payload.tool;
-  return typeof payload.name === "string" ? payload.name : "";
+  const name = typeof payload.tool === "string" ? payload.tool : typeof payload.name === "string" ? payload.name : "";
+  return name.replace(/^functions\./, "");
 }
 
 const STATUS: Record<string, SessionTaskStatus> = {
