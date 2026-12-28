@@ -3,8 +3,7 @@
 **Auftrag (Nutzer, 27.12.2026):** [Decepticon](https://github.com/BitterSecurity/Decepticon)
 (BitterSecurity) gegen ARTEX abgrenzen, Anbindbarkeit an den Hub prüfen — dieselbe Form wie bei
 ARTEX (EPIC-P93): Separatdienst, der Hub greift nur auf ein bestehendes System zu, alles sauber
-getrennt. Umsetzungsoptionen und Entscheidungen stehen im Epic
-[EPIC-P129](../epics/EPIC-P129-decepticon-drittes-pentest-backend.md).
+getrennt. Der damalige Entwurf P129 wurde am 28.12.2026 verworfen. Diese Analyse bleibt historisch.
 
 **Geprüfte Stände (per GitHub-API und Compose-Datei, nicht aus dem README geschlossen):**
 Decepticon `main` vom 27.12.2026 (Letzter Push 27.12.2026 22:35 UTC), Release `v2.2.2`

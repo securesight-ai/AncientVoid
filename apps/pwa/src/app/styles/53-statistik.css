@@ -148,3 +148,15 @@
   color: var(--fg-dim);
   font-weight: 500;
 }
+
+.harness-comparison {
+  display: grid;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+.harness-comparison :is(label, small) { min-width: 0; overflow-wrap: anywhere; }
+.harness-comparison input { max-width: 100%; }
+.harness-comparison input[type="range"] { display: block; width: 100%; }
+.harness-comparison > :is(p, strong, svg, .stat-scroll) { grid-column: 1 / -1; }
+.harness-comparison svg { width: min(100%, 36rem); margin-inline: auto; }

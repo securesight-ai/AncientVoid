@@ -107,3 +107,22 @@ test("P90 trennt Repo-Serien und verlinkt den konkreten Qualitätsrückschritt",
   await page.getByLabel("Repository").selectOption(hub.alpha);
   await expect(page.getByText(/Lege einen Aufgabenkorpus mit ausführbaren Abnahmen an/)).toBeVisible();
 });
+
+test("P129: zweiten Vergleich bewusst einreihen und weitere Starts sperren @desktop", async ({ app, hub }) => {
+  const preset = { id: "local", label: "Lokaler Vergleich", repo: hub.alpha };
+  const current = { series: "eval-100-01234567", preset: preset.id, repo: hub.alpha, state: "running", startedAt: new Date().toISOString() };
+  const runs = [current];
+  await app.route("**/api/evaluation/runs", (route) => {
+    if (route.request().method() === "GET") return route.fulfill({ json: { presets: [preset], runs } });
+    expect(route.request().postDataJSON()).toEqual({ preset: "local", enqueue: true });
+    const queued = { ...current, series: "eval-200-12345678", state: "queued" };
+    runs.push(queued);
+    return route.fulfill({ status: 202, json: queued });
+  });
+  await app.goto(hub.origin + "/#/statistik/evaluation");
+  await app.getByLabel("Repository").selectOption(hub.alpha);
+  const enqueue = app.getByRole("button", { name: "Vergleich einreihen" });
+  await enqueue.click();
+  await expect(app.getByText(/eval-200-12345678 · Wartet/)).toBeVisible();
+  await expect(enqueue).toBeDisabled();
+});

@@ -60,6 +60,12 @@ test.describe("Start als Warteschlange (EPIC-P43 T43.3)", () => {
     // G63: der Weg zur Liste aller Freigaben bleibt.
     await expect(app.locator(".section-braucht .approval-link")).toContainText("1 Freigabe");
 
+    const active = app.locator(".section-aktiv .section-fold");
+    await active.click();
+    await expect(active).toHaveAttribute("aria-expanded", "false");
+    await expect(app.locator(".section-aktiv .session-card")).toHaveCount(0);
+    await active.click();
+    await expect(app.locator(".section-aktiv .session-card")).toHaveCount(1);
     // G62: „Ruhig“ ist zu, zählt aber; aufklappen zeigt die Karte, die Wahl ist Gerätezustand.
     const fold = app.locator(".section-zuletzt .section-fold");
     await expect(fold).toHaveAttribute("aria-expanded", "false");

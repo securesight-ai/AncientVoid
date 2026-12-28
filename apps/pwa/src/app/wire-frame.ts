@@ -16,6 +16,9 @@ import { providerCollector, type FrameProvider } from "./frame-providers.ts";
 import { wireApprovalsFeature } from "./wire-approvals.ts";
 import { wireCodeFeature } from "./wire-code.ts";
 import { wireCommandsFeature } from "./wire-commands.ts";
+import { readSnapshot, importSnapshot } from "../features/evaluation/infrastructure/results.ts";
+import { preselectHarness } from "../features/new-session/infrastructure/prefill.ts";
+import { createNewSessionHttpClient } from "../features/new-session/infrastructure/api.ts";
 import { wireNyxFeature } from "./wire-nyx.ts";
 import { useObsidianLink, wireAppsFeature } from "./wire-apps.ts";
 import { wireSkillSuggestions } from "./wire-skill-suggestions.ts";
@@ -278,7 +281,17 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
   use(createFabricFeature({ api: createFabricHttpClient(appHttp) }));
   const evaluation = use(createEvaluationFeature({
     api: createEvaluationHttpClient(appHttp),
-    shell: { sessionHash },
+    shell: {
+      sessionHash, readSnapshot, importSnapshot,
+      available: () => hub.getHubStatus().adapters.map((a) => a.id),
+      async choose(adapter, model, effort) {
+        const { models } = await createNewSessionHttpClient(appHttp).forHost(null).adapterModels(adapter);
+        const match = models?.find((m) => m.id === model);
+        if (!match || (effort && !match.efforts?.includes(effort))) throw new Error("catalog");
+        preselectHarness(adapter, model, effort);
+        location.hash = pageHash("new");
+      },
+    },
   }));
   setStatisticsEvaluationTab(() => h(evaluation.EvaluationPage, {}));
   use(createReleaseNotesFeature({

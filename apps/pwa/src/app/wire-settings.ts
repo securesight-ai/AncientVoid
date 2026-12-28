@@ -1,3 +1,4 @@
+import { CompanionEditor } from "../features/nyx/presentation/CompanionEditor.tsx";
 /**
  * P112 T112.72 — Settings-Verdrahtung aus wire-frame ausgegliedert (max-lines).
  * Shared-Technik (Sound/Push/Hints) kommt als Ports aus main.
@@ -88,6 +89,7 @@ export function wireSettingsFeature(opts: WireSettingsOpts): ReturnType<typeof c
   const { refreshTtsStatus, ttsPlayer } = createTtsService(appHttp);
   const sttStatus = createSttStatus(appHttp);
   return createSettingsFeature({
+    CompanionEditor,
     window: {
       openPopout: opts.openPopout,
       getOpenWindows: () => getPanelWindows(),

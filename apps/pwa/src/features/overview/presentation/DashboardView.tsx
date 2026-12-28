@@ -37,10 +37,10 @@ export function DashboardView(m: OverviewModel) {
     remove,
     probeAvailable,
     sections,
-    quietShown,
+    foldedSection,
     allRecent,
     setAllRecent,
-    setQuietChoice,
+    toggleSection,
     RECENT_LIMIT,
     SECTION_ORDER,
     SECTION_TITLE,
@@ -107,19 +107,19 @@ export function DashboardView(m: OverviewModel) {
             )
           ) : (
             SECTION_ORDER.filter((key) => sections[key].length > 0).map((key) => {
-                const folded = key === "zuletzt" /* i18n-ignore: Daten-Key */ && !showArchived && !quietShown;
+                const folded = foldedSection(key);
                 const list = folded ? [] : key === "zuletzt" /* i18n-ignore: Daten-Key */ && !showArchived && !allRecent && !query ? sections[key].slice(0, RECENT_LIMIT) : sections[key];
                 const title = showArchived ? t("common.archive") : SECTION_TITLE[key];
                 return (
                   <section key={key} class={`session-section section-${key}`} aria-label={title}>
                     <h2 class="section-title">
-                      {key === "zuletzt" /* i18n-ignore: Daten-Key */ && !showArchived ? (
+                      {!showArchived && !query.trim() ? (
                         <button
                           class="section-fold"
                           type="button"
                           aria-expanded={!folded}
                           onClick={() => {
-                            setQuietChoice(folded);
+                            toggleSection(key);
                           }}
                         >
                           <span class="section-fold-mark" aria-hidden="true" />
@@ -139,7 +139,7 @@ export function DashboardView(m: OverviewModel) {
                     {list.map((s) => (
                       <OverviewCard key={sessionKey(s)} model={m} session={s} />
                     ))}
-                    {list.length < sections[key].length && (
+                    {!folded && list.length < sections[key].length && (
                       <Button onClick={() => setAllRecent(true)} class="more-sessions">
                         {t("common.all")} {sections[key].length} {t("common.show")}
                       </Button>

@@ -58,6 +58,21 @@ Jeder Agent, der das Agent Client Protocol spricht, läuft über
 { "id": "mein-agent", "module": "@ancientvoid/adapter-acp", "config": { "command": ["mein-agent", "--acp"], "label": "Mein Agent" } }
 ```
 
+P129 ergänzt die Presets `qwen`, `kimi`, `vibe`, `goose`, `cline`, `openhands`,
+`crush` und `openclaw`. Je gewünschtem Dienst eine Registrierung wie oben mit eigener ID
+und dem Preset eintragen. Das passende CLI muss lokal eingerichtet sein. Die Einträge sind
+experimentell, der ACP-Testagent deckt den Protokollweg ab. Bis zur Einzelprüfung bleiben
+Modellwechsel und Bildübergabe aus. Nur bei explizitem Bedarf lädt der Adapter die Laufzeit
+und liest die referenzierten Umgebungsdateien. Ein Katalogaufruf kann eine solche Nutzung sein.
+
+ACP-Handshake am 28.12.2026 auf omarchy (`initialize`, P0038): `qwen-code --acp` 0.33.1,
+`vibe-acp`, `goose acp` 1.64.0, `cline --acp` 3.0.77, `openhands acp`, `crush acp` 1.2.1 und
+`freehand acp` 0.2.1 antworten. Auf omarchy ist `qwen` ein eigenes Skript; Qwen Code heißt dort
+`qwen-code`, also `"command": ["qwen-code", "--acp"]` statt des Presets. `kimi acp` (kimi-cli 1.52)
+beendet sich mit dem Hinweis, dass kimi-cli eingestellt ist (Nachfolger: Kimi Code CLI).
+`openclaw acp` braucht ein laufendes OpenClaw-Gateway. OPPi 1.2.0 spricht kein ACP; es bietet nur
+`oppi server --stdio --experimental` und ist daher noch nicht an den Hub angebunden.
+
 **dsh (DeepSeek Harness, `dst` ist nur dessen Terminal-Oberfläche):** Der Hub startet
 `dsh --profile acp`, der PC `dst` mit dem Profil `dsh-tui`. Beide Profile haben eigene Einstellungen
 (`~/.dsh/profiles/<profil>/cordis.patch.yml`) und erben nichts voneinander. Damit Handy und PC
@@ -594,3 +609,57 @@ aus `pi --list-models` (BUG-0297, oben). Die Abgrenzung zu P30 (Plugin-Distribut
 - Polling-Schleifen ohne `ctx.signal`-Abbruch.
 - `capabilities()`, die mehr verspricht als der Code hält.
 - Secrets in Events, Logs oder Config-Defaults.
+
+## Harnesses vergleichen
+
+Unter **Statistik → Evaluation → Harnesses** kannst du die Datei `trials.csv.gz`
+aus den [Leaderboard-Ergebnissen](https://huggingface.co/buckets/harness-hub/harness-leaderboard/tree/results)
+oder eine CSV gleichen Formats importieren. Die Obergrenze beträgt 128 MiB entpackt.
+Die App speichert die Zusammenfassung im Browser. Das angezeigte Datum ist der Importzeitpunkt.
+Die erwarteten Spalten stehen in dieser Beispielzeile mit Kopfzeile.
+
+```csv
+harness,model,effort,benchmark,task,verdict,cost_usd,agent_s,harness_version,attempt
+beispiel,modell-a,default,bugfix,fall-1,pass,0.12,32,v1,1
+```
+
+Wähle die Aufgabe und danach bei Bedarf ein bestimmtes Modell und den Effort.
+Vergleiche nur Läufe mit gleichen Testbedingungen. Die App prüft die Aufgaben- und
+Versuchskennungen. Qualität ist der Mittelwert der Erfolgsquoten je Aufgabe.
+Die günstigste und schnellste Variante erhält in der jeweiligen Kategorie die volle
+Punktzahl. Gleiche Werte tragen gleich viel bei. Fehlende Kosten oder Zeiten sperren
+das Ranking, solange die betreffende Kategorie Gewicht hat. Lokale Serien bleiben
+getrennt und verwenden die Fehlerquote des Prüfstands.
+
+**Übernehmen** prüft Modell und Effort im Katalog des registrierten Adapters.
+Du kannst die Auswahl im Formular ändern. Erst der Startknopf startet die Session.
+
+## Persönliche Berichtsseiten
+
+Eine Hub-Administration kann in `hub.config.json` für jedes authentifizierte
+Gerät passende Ziele eintragen. Das folgende Beispiel verwendet Platzhalter.
+
+```json
+{
+  "reportServices": [
+    {
+      "owner": "pixel",
+      "kind": "artex",
+      "id": "local",
+      "statusUrl": "https://service.example/health",
+      "reportsUrl": "https://service.example/reports"
+    }
+  ]
+}
+```
+
+`owner` entspricht dem Gerätelabel. Verwende je Person getrennte Labels und
+vergib jede ID pro Label nur einmal. Als Typ sind `artex` und `strix` möglich.
+Verwende HTTPS ohne Zugangsdaten, Parameter oder Fragment. HTTP ist nur am
+Loopback erlaubt. Der Hub fragt die Statusadresse ab, der Browser öffnet die
+Berichtsseite. Beide müssen vom jeweiligen Gerät erreichbar sein. Eine Anmeldung
+und die Zugriffskontrolle für Berichte bleiben Aufgabe des Dienstes.
+
+Unter **Einstellungen → Verbindungen** wählst du einen freigegebenen Dienst,
+prüfst die Erreichbarkeit oder trennst die Verknüpfung. Das Trennen beendet
+keine Anmeldung am externen Dienst.

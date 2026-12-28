@@ -100,3 +100,20 @@ test.describe("Verbindungen (Optionen)", () => {
     await expect(sectionAfter.getByRole("group", { name: "Modell- und Tool-Endpoints" }).locator(".connection-entry", { hasText: "Gpubox" })).toBeVisible();
   });
 });
+
+test("P129: persönliche Berichtsauswahl prüfen und trennen", async ({ app }) => {
+  let selected: string | null = null;
+  await app.route("**/api/connections/reports", (route) => {
+    if (route.request().method() === "PUT") selected = route.request().postDataJSON().id;
+    return route.fulfill({ json: { choices: [{ id: "local", kind: "artex" }], selected, reportsUrl: selected ? "https://example.invalid/reports" : null } });
+  });
+  await app.route("**/api/connections/reports/probe", (route) => route.fulfill({ json: { id: selected, httpStatus: 403, at: "2026-12-28T00:00:00Z" } }));
+  const section = await openSettings(app);
+  const group = section.getByRole("group", { name: "ARTEX und Strix" });
+  await group.getByRole("combobox").selectOption("local");
+  await group.getByRole("button", { name: "Verbindung prüfen" }).click();
+  await expect(group.getByRole("status")).toContainText("HTTP 403");
+  await expect(group.getByRole("link")).toHaveAttribute("href", "https://example.invalid/reports");
+  await group.getByRole("combobox").selectOption("");
+  await expect(group.getByRole("link")).toHaveCount(0);
+});

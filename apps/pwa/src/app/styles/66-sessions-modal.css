@@ -100,3 +100,6 @@
   :root .sessions-modal .sessions-modal-grid .session-card:is(*, :hover) { transform: none; transition: none; }
 }
 :root[data-ctx-motion="off"] .sessions-modal .sessions-modal-grid .session-card:is(*, :hover) { transform: none; transition: none; }
+
+.session-group-choice { display: flex; align-items: center; }
+.session-group-choice .section-fold { justify-content: center; min-width: 32px; }

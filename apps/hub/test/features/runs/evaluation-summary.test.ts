@@ -102,3 +102,11 @@ describe("P84 summary", () => {
     expect(summariseSeries("s", routeRuns, repo).comparison?.tasks[1]).toMatchObject({ status: "regressed", reason: "measured" });
   });
 });
+
+it("P129 nennt nur einheitlich belegte Harness-Modell-Kombinationen", () => {
+  const first = run("arm", "bug", 1);
+  const next = run("arm", "bug", 2);
+  expect(summariseSeries("s", [first, next]).rows[0]?.setup).toMatchObject({ adapter: "a", model: "m", version: "1" });
+  next.phases[0]!.model = "different";
+  expect(summariseSeries("s", [first, next]).rows[0]?.setup).toBeUndefined();
+});

@@ -26,6 +26,7 @@ describe("GET /api/inventory and discovery sources", () => {
     const sessions = createSessionManager({ db: db, events: store, adapters: registry, workers: new ProcessRunner() });
     const tokens = new TokenService(db);
     const token = tokens.issue("phone").token;
+    let running = 0, peak = 0, calls = 0;
     const app = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
       registry,
@@ -33,12 +34,20 @@ describe("GET /api/inventory and discovery sources", () => {
       discoverySources: [claudeDiscoverySource(claude)],
       probeRunner: {
         async run() {
+          calls++;
+          peak = Math.max(peak, ++running);
+          await Promise.resolve();
+          running--;
           return { code: 0, output: "9.9.9\n" };
         },
       },
     }));
     const headers = { authorization: `Bearer ${token}` };
     const inventory = await app.inject({ method: "GET", url: "/api/inventory", headers });
+    const first = calls;
+    await app.inject({ method: "GET", url: "/api/inventory", headers });
+    expect(peak).toBe(1);
+    expect(calls).toBe(first);
     const discovery = await app.inject({ method: "GET", url: "/api/discovery", headers });
     expect(inventory.statusCode).toBe(200);
     expect(inventory.json().items.find((item: { id: string }) => item.id === "claude")).toMatchObject({

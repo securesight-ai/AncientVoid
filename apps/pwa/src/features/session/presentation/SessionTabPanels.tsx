@@ -29,8 +29,6 @@ export function SessionTabPanels(props: {
   pc: { open: boolean };
   viewWindow: { id: string } | null | undefined;
   viewKind: SessionViewKind | null;
-  detach: ComponentChildren;
-  detachHead: ComponentChildren;
   diffWarning: ComponentChildren;
 }) {
   const sessionFrame = useSessionFrame();
@@ -44,7 +42,7 @@ export function SessionTabPanels(props: {
     showChatTab, showDiffTab, jumpToSeq, adapterResume, workspacePossible, workspaceSeq,
     noChanges,
   } = v;
-  const { viewWindow, viewKind, detach, detachHead, diffWarning } = props;
+  const { viewWindow, viewKind, diffWarning } = props;
   const CodePane = sessionFrame.code.CodePane;
   const ForgePanel = sessionFrame.forge.ForgePanel;
   const SearchPane = sessionFrame.search.SearchPane;
@@ -67,7 +65,7 @@ export function SessionTabPanels(props: {
   if (activeTab === "bericht") {
     return (
       <>
-        {detachHead}{diffWarning}
+        {diffWarning}
         <ReportPane record={record} createdAt={session.createdAt} status={status} numbersReal={reportNumbersReal} diff={diff} usage={usage} context={{ fill: liveContextFill, window: windowTokens }} />
       </>
     );
@@ -75,7 +73,7 @@ export function SessionTabPanels(props: {
   if (activeTab === "diff") {
     return (
       <>
-        <ChangesHead diff={diff} record={record} status={status} detach={detach} />
+        <ChangesHead diff={diff} record={record} status={status} />
         {diffWarning}
         {noChanges ? (
           <div class="ui-empty">
@@ -95,7 +93,6 @@ export function SessionTabPanels(props: {
   if (activeTab === "forge") {
     return (
       <>
-        {detachHead}
         <ForgePanel session={session} onOpenSession={(id: string) => { location.hash = sessionFrame.sessionHash(id, remoteHost(session.hostId)); }} />
       </>
     );
@@ -154,7 +151,6 @@ export function SessionTabPanels(props: {
   if (activeTab === "suche") {
     return (
       <>
-        {detachHead}
         <SearchPane project={session.project} sessionId={session.id} hostId={remoteHost(session.hostId) ?? null} onJumpToSeq={(seq: number) => void jumpToSeq(seq)} />
       </>
     );
@@ -164,7 +160,6 @@ export function SessionTabPanels(props: {
       <>
         <div class="view-head">
           <Button aria-label={t("common.open_file_tree")} title={tSession("session.file_tree_shortcut")} onClick={() => sessionFrame.shell.openLayer("files")}>{t("session.file_tree")}</Button>
-          {detach}
         </div>
         <CodePane active={tile?.active ?? true} sessionId={session.id} hostId={remoteHost(session.hostId) ?? null} {...(initialCode ? { initial: initialCode } : {})} onOpenDiff={showDiffTab} />
       </>
@@ -173,7 +168,6 @@ export function SessionTabPanels(props: {
   if (activeTab === "umgebung") {
     return (
       <>
-        {detachHead}
         <PcOpenNotice pc={props.pc} resume={adapterResume} />
         {(workspacePossible || !props.pc.open) && (
           <WorkspaceRuntimePane sessionId={session.id} refreshSeq={workspaceSeq} />

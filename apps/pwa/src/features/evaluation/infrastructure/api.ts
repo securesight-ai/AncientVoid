@@ -12,8 +12,8 @@ export function createEvaluationHttpClient({ api }: Http): EvaluationClient {
   return {
     evaluationSeries: () => api<EvalSeriesList>("/api/evaluation/series"),
     evaluationRuns: () => api<EvalLaunchList>("/api/evaluation/runs"),
-    startEvaluation: (preset) =>
-      api<EvalLaunch>("/api/evaluation/runs", { method: "POST", body: JSON.stringify({ preset }) }),
+    startEvaluation: (preset, enqueue) =>
+      api<EvalLaunch>("/api/evaluation/runs", { method: "POST", body: JSON.stringify({ preset, ...(enqueue && { enqueue }) }) }),
     evaluationSummary: (series, repo) =>
       api<EvalSeriesSummary>(
         `/api/evaluation/series/${encodeURIComponent(series)}${repo === undefined ? "" : `?repo=${encodeURIComponent(repo)}`}`,

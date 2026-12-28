@@ -56,6 +56,12 @@ test("AC-P128-5: Fällt eine Quelle aus, bleiben alle Anbieter sichtbar und fehl
   await expect(fact(app, "ausgefallen", "quota")).toContainText("Quelle antwortet nicht");
   for (const id of ["konto-b", "ohne-messung", "ohne-signal", "ausgefallen"]) await expect(fact(app, id, "quota")).not.toContainText("0 %");
 
+  await expect(fact(app, "konto-a", "models")).toContainText("Ungeprüft");
+  await card(app, "ohne-messung").getByRole("button", { name: "Modelle prüfen" }).click();
+  await expect(card(app, "ohne-messung").getByTestId("provider-verdict")).toHaveText("Zugang prüfen");
+  await expect(fact(app, "konto-a", "models")).toContainText("Ungeprüft");
+  await app.getByRole("button", { name: "Neu prüfen", exact: true }).click();
+
   // Die Sonde ist aus: niemand gilt als bereit, die Seite nennt die fehlende Quelle.
   await expect(app.getByTestId("provider-failed")).toContainText("Versionsabfrage auf dem Hub");
   await expect(fact(app, "konto-a", "reach")).toHaveAttribute("data-state", "unknown");

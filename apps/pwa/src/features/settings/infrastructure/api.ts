@@ -25,6 +25,9 @@ import type { PushStateView, SettingsClient } from "../application/ports.ts";
 
 export function createSettingsHttpClient({ api, token }: Http): SettingsClient {
   return {
+    reportChoices: () => api("/api/connections/reports"),
+    selectReport: (id) => api("/api/connections/reports", { method: "PUT", body: JSON.stringify({ id }) }),
+    probeReport: () => api("/api/connections/reports/probe", { method: "POST" }),
     connections: () =>
       api<{
         voidwarden: VoidWardenConnectionView[];

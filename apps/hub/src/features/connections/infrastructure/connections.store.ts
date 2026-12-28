@@ -75,6 +75,14 @@ export class ConnectionStore {
     return entry;
   }
 
+  selectedReport(owner: string) {
+    return this.settings.get("connections.reports." + encodeURIComponent(owner));
+  }
+
+  selectReport(owner: string, id: string | null) {
+    this.settings.set("connections.reports." + encodeURIComponent(owner), id);
+  }
+
   listEndpoints(): StoredEndpoint[] {
     return readList<StoredEndpoint>(this.settings, ENDPOINTS_KEY);
   }

@@ -114,6 +114,7 @@ export interface NewSessionApiPort {
 }
 
 export interface NewSessionLast {
+  pick?: { model: string; effort: string };
   host?: string | null;
   adapter?: string;
   project?: string;

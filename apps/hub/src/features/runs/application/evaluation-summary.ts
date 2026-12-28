@@ -38,8 +38,16 @@ export function evalRunValues({ input, phases }: EvalResult): Record<EvalMetricI
 
 const rowOf = (arm: string, task: string, results: readonly EvalResult[]): EvalSummaryRow => {
   const values = results.map(evalRunValues);
+  // Bei mehreren Phasen oder wechselndem Backend lässt sich der Erfolg keinem einzelnen Modell zurechnen.
+  const first = results[0]?.phases[0];
+  const version = results[0]?.input.phases[0]?.harnessVersion;
+  const setup = first && version && results.every(({ input, phases }) =>
+    phases.length === 1 && phases[0]?.adapter === first.adapter && phases[0].model === first.model &&
+    phases[0].adapterVersion === first.adapterVersion && input.phases[0]?.harnessVersion === version &&
+    input.phases[0]?.modelFingerprint === results[0]?.input.phases[0]?.modelFingerprint)
+    ? { adapter: first.adapter, version, model: first.model } : undefined;
   return {
-    arm, task, n: results.length,
+    arm, task, n: results.length, ...(setup && { setup }),
     metrics: Object.fromEntries(EVAL_METRICS.map(({ id }) => [id, stat(values.map((value) => value[id]))])) as EvalSummaryRow["metrics"],
   };
 };

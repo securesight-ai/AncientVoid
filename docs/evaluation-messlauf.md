@@ -2,6 +2,16 @@
 
 **Art:** how-to
 
+Unter **Statistik → Evaluation** wählst du ein Repository und ein registriertes
+Messprotokoll. Wenn der Hub bereits einen Vergleich ausführt, kannst du über
+**Vergleich einreihen** einen weiteren vormerken. Der eine Warteplatz gilt für
+den gesamten Hub. Erst nach Prozessende startet der nächste Vergleich. Das gilt
+auch, wenn der erste Lauf fehlschlägt. Der Hub prüft die freigegebene Konfiguration
+und die Zugänge beim tatsächlichen Start erneut. Nach einem Neustart erscheinen
+offene Aufträge als unterbrochen. Prüfe ihren Stand vor einem erneuten Start.
+
+Für die öffentliche Vergleichstabelle siehe [Harnesses vergleichen](adapters.md#harnesses-vergleichen).
+
 Der [eingefrorene Korpus](../scripts/eval/corpus.json) enthält 23
 historische Änderungen plus eine Negativkontrolle mit Start-Commit,
 Referenz-Commit, Aufgabentext, Dateiumfang, Abnahme-Selektor und dem Datum

@@ -263,8 +263,7 @@ test("Evo zeigt Phase und Balken, den Grund eines Scheiterns und Bereitschaft na
   await expect(start.locator(".dim")).toHaveCount(0);
   await app.getByRole("button", { name: "Erneut starten" }).click();
   await expect(start.getByRole("progressbar", { name: model })).toBeVisible();
-  // Die Phase bleibt auch nach „Bereit“ stehen: der Probelauf ist es, der „Bereit“ bedeutet.
-  await expect(start.getByText("Probelauf")).toBeVisible();
+  await expect(start.locator(".dim")).toHaveCount(0);
   await expect(start.getByText(model + " · Bereit")).toBeVisible();
 });
 

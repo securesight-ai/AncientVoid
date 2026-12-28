@@ -56,6 +56,7 @@ GET /api/code/raw
 GET /api/code/search
 GET /api/code/tree
 GET /api/connections
+GET /api/connections/reports
 GET /api/dark-factory
 GET /api/desktop
 GET /api/desktop/actions/:id
@@ -237,6 +238,7 @@ HEAD /api/code/raw
 HEAD /api/code/search
 HEAD /api/code/tree
 HEAD /api/connections
+HEAD /api/connections/reports
 HEAD /api/dark-factory
 HEAD /api/desktop
 HEAD /api/desktop/actions/:id
@@ -412,6 +414,7 @@ POST /api/commands/plan
 POST /api/commands/transform
 POST /api/connections/endpoints
 POST /api/connections/endpoints/:id/probe
+POST /api/connections/reports/probe
 POST /api/connections/voidwarden
 POST /api/desktop/actions
 POST /api/desktop/actions/:id/cancel
@@ -541,6 +544,7 @@ POST /api/webauthn/register/verify
 PUT /api/code/file
 PUT /api/connections/endpoints/:id
 PUT /api/connections/forge/github
+PUT /api/connections/reports
 PUT /api/connections/voidwarden/:id
 PUT /api/hosts/:hostId/*
 PUT /api/knowledge/sources/:id

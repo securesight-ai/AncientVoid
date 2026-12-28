@@ -87,3 +87,12 @@ export type NyxDetachProps = {
   onDetached?: () => void;
   class?: string;
 };
+
+export interface GalleryPort {
+  replaceFrames(src: string, index: number, files: File[]): Promise<string>;
+  importCompanion(file: File): Promise<import("../domain/companion.ts").Companion>;
+  downloadCompanion(item: import("../domain/companion.ts").Companion): Promise<void>;
+  read(): import("../domain/companion.ts").Gallery;
+  save(value: import("../domain/companion.ts").Gallery): void;
+  subscribe(listener: () => void): () => void;
+}

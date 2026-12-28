@@ -53,3 +53,25 @@ test("Evo lädt bei der Pi-Auswahl und meldet einen abgebrochenen Stream ohne di
   // Nach dem Abbruch steht keine Phase mehr da: „Lädt das Modell“ las sich sonst, als ginge es weiter.
   await expect(app.locator(".evo-start .dim")).toHaveCount(0);
 });
+
+test("Evo wartet bei laufender Antwort und prüft dann automatisch erneut @desktop", async ({ app }) => {
+  const model = "av-evo/gemma-4-12b";
+  await app.route("**/api/adapters/pi/models", route => route.fulfill({ json: { models: [{ id: model }] } }));
+  let n = 0;
+  await app.route("**/api/inference/evo", route => route.fulfill({
+    contentType: "application/x-ndjson",
+    body: JSON.stringify(++n === 1 ? { error: "Evo: Muse antwortet noch.", busy: true } : { ready: true }) + "\n",
+  }));
+  await app.getByRole("button", { name: "Neue Session" }).click();
+  await app.getByLabel("Adapter").selectOption("pi");
+  await app.getByRole("combobox", { name: /^Modell/ }).selectOption(model);
+  const panel = app.locator(".evo-start");
+  await expect(panel).toContainText("automatisch", { timeout: 2500 });
+  await expect(panel).toContainText("Bereit");
+  await expect(panel.locator(".dim")).toHaveCount(0);
+  await expect.poll(() => panel.evaluate((node) => {
+    const box = node.getBoundingClientRect();
+    return node.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
+  })).toBe(true);
+  expect(n).toBe(2);
+});

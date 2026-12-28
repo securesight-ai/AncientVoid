@@ -635,3 +635,44 @@ body:has(.split:not(.list-collapsed)) .conn-badge {
 .markdown .md-table {
   overflow-x: hidden;
 }
+
+.ui-sheet.new-session-modal {
+  width: min(840px, calc(94vw / var(--ui-zoom)));
+  max-height: calc(92dvh / var(--ui-zoom));
+  padding: var(--space-4);
+  background: var(--bg);
+}
+
+.new-session-modal .new-session-modal-head {
+  justify-content: flex-start;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
+  margin-bottom: var(--space-3);
+}
+
+.new-session-modal .tool-pane-close { margin-inline-start: auto; }
+.new-session-form .start-task {
+  padding: var(--space-3);
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+.new-session-form .start-task:focus-within { border-color: var(--accent); }
+.new-session-form .start-task textarea {
+  min-height: clamp(6rem, 16dvh, 12rem);
+  font-size: max(16px, var(--text-md));
+  line-height: 1.5;
+}
+.new-session-form .start-action {
+  position: sticky;
+  bottom: 0;
+  background: var(--bg);
+  padding-block: var(--space-2);
+  border-top: 1px solid var(--border);
+  z-index: 1;
+}
+.new-session-form .start-action button { min-height: 44px; }
+@container (min-width: 560px) {
+  .new-session-form .start-action button { justify-self: end; min-width: 12rem; }
+}

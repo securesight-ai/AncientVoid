@@ -46,6 +46,15 @@ export const KIND_LABEL: Record<string, string> = {
  * runs its tools in an OS sandbox; in `read-only` every write or command
  * that needs more asks for escalation — on the phone (T7.5, live verified). */
 export const ACP_PRESETS = {
+  // Ohne vermessene Modell- und Bildoption werden nur Text und die CLI-Voreinstellung angeboten.
+  qwen: { command: ["qwen", "--acp"], env: {}, models: false, images: false },
+  kimi: { command: ["kimi", "acp"], env: {}, models: false, images: false },
+  vibe: { command: ["vibe-acp"], env: {}, models: false, images: false },
+  goose: { command: ["goose", "acp"], env: {}, models: false, images: false },
+  cline: { command: ["cline", "--acp"], env: {}, models: false, images: false },
+  openhands: { command: ["openhands", "acp"], env: {}, models: false, images: false },
+  crush: { command: ["crush", "acp"], env: {}, models: false, images: false },
+  openclaw: { command: ["openclaw", "acp"], env: {}, models: false, images: false },
   // copilot 1.0.88 offers no model option over ACP (checked live 2026-09-24).
   copilot: { command: ["copilot", "--acp"], env: {}, models: false },
   opencode: {
@@ -105,7 +114,7 @@ export const MAKI_BRIDGE_COMMANDS: readonly SlashCommand[] = [
 ];
 
 export const AcpConfig = z.object({
-  preset: z.enum(["copilot", "opencode", "dsh", "maki", "omp"]).optional(),
+  preset: z.enum(["copilot", "opencode", "dsh", "maki", "omp", "qwen", "kimi", "vibe", "goose", "cline", "openhands", "crush", "openclaw"]).optional(),
   command: z.array(z.string().min(1)).min(1).optional(),
   env: z.record(z.string(), z.string()).default({}),
   /** Umgebungsvariable → Datei mit dem Wert (`~/` aufgelöst); Schlüssel stehen so nie in der Config. */

@@ -19,7 +19,7 @@ export function useEvaluation() {
   const [workerError, setWorkerError] = useState(false);
   const [starting, setStarting] = useState(false);
   const [launchError, setLaunchError] = useState(false);
-  const isRunning = worker?.runs.some(({ state }) => state === "running") ?? false;
+  const isRunning = worker?.runs.some(({ state }) => state === "running" || state === "queued") ?? false;
 
   useEffect(() => {
     let current = true;
@@ -74,7 +74,7 @@ export function useEvaluation() {
     setStarting(true);
     setLaunchError(false);
     try {
-      const pending = await api.startEvaluation(preset);
+      const pending = await api.startEvaluation(preset, isRunning);
       setWorker({ presets: worker.presets, runs: [...worker.runs, pending] });
       setSelectedSeries(pending.series);
     } catch {

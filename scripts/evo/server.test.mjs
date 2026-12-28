@@ -94,6 +94,7 @@ createServer(async (req, res) => {
     if (mode === "breakafter") res.write('data: {"choices":[{"delta":{"content":"Stück"},"finish_reason":null}]}\\n\\n');
     return res.end();
   }
+  if (mode === "parallel" && JSON.parse(body).stream) return res.end();
   const ms = slow();
   if (ms) await new Promise((done) => setTimeout(done, ms));
   res.end(JSON.stringify({ key: req.headers.authorization ?? null, body: body && JSON.parse(body), choices: [{ finish_reason: "stop" }] }));
@@ -121,7 +122,7 @@ async function start(mode) {
   writeFileSync(join(home, "loom-serve"), standIn(mode), { mode: 0o755 });
   // The previous pool left its socket behind; only the new one may answer.
   rmSync(socket, { force: true });
-  server = spawn(process.execPath, [fileURLToPath(new URL("./server.mjs", import.meta.url))], {
+  server = spawn(process.execPath, ["--import", join(home, "ports.mjs"), fileURLToPath(new URL("./server.mjs", import.meta.url))], {
     env: {
       ...process.env,
       HOME: home,
@@ -182,6 +183,20 @@ beforeAll(() => {
     "full avg10=0.00 avg60=0.00 avg300=0.00 total=0\n",
   );
   writeFileSync(join(home, "kfd-probe"), kfdProbe, { mode: 0o755 });
+  // Produktionsports können durch einen aktiven EVO-Tunnel belegt sein.
+  writeFileSync(join(home, "ports.mjs"), `
+    import { models } from ${JSON.stringify(new URL("./catalog.mjs", import.meta.url).href)};
+    import { createServer } from "node:net";
+    import { once } from "node:events";
+    const sockets = [];
+    for (const model of models.values()) {
+      const probe = createServer().listen(0, "127.0.0.1");
+      sockets.push(probe);
+      await once(probe, "listening");
+      model.port = probe.address().port;
+    }
+    for (const probe of sockets) probe.close();
+  `);
   socket = join(home, "run/api.sock");
 });
 
@@ -318,6 +333,7 @@ test("Für ein größeres Modell weicht ein unbenutztes, ein beschäftigtes nich
   const pending = ask("gemma-4-12b").catch((e) => ({ error: e }));
   await expect.poll(() => chats().length).toBe(2);
   const refused = await ask("qwen4-35b");
+  expect((await warmEvents("qwen4-35b")).at(-1)).toMatchObject({ busy: true });
   expect(refused.status).toBe(507);
   expect(message(refused)).toMatch(
     /^Evo: Zu wenig Grafikspeicher für Qwen4 35B A3B: braucht ca\. 46 GiB, frei sind 38 GiB\. Gemma 4 12B ist noch in Gebrauch und andere Programme belegen den Rest\. Andere Programme auf dem Evo beenden oder Muse Glimmer 1\.5 30B wählen\.$/,
@@ -518,4 +534,17 @@ test("Schätzung nutzt den letzten bestätigten Start desselben Modells", async 
   await expect
     .poll(async () => (await warmEvents(model)).find((event) => "seconds" in event), { timeout: 10_000 })
     .toEqual({ seconds: Math.ceil(ms / 1000) });
+});
+
+test("Eine defekte zweite Antwort stoppt keine laufende erste Antwort", async () => {
+  await start("parallel");
+  await warmEvents("gemma-4-12b");
+  writeFileSync(join(home, "slow"), "1200");
+  const pending = ask("gemma-4-12b").catch(() => null);
+  await expect.poll(() => chats().length).toBe(2);
+  const broken = await ask("gemma-4-12b", "/", { stream: true });
+  expect(broken.status).toBe(507);
+  expect(journal).not.toContain("evo stop gemma-4-12b");
+  expect((await pending)?.status).toBe(200);
+  await expect.poll(() => journal).toContain("evo stop gemma-4-12b");
 });
