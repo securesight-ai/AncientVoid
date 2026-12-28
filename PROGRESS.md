@@ -27,6 +27,6 @@ Mehr E2E-Worker im Nightly ist nicht gemessen.
 
 ## Arbeitsplatz P128 (28.12.2026)
 
-In Umsetzung, sechs Pakete laut EPIC-P128. Fertig: Öffnen im zuletzt gewählten Fenster mit Tausch (T128.9) und das
-Sessions-Modal (T128.3). Als Nächstes: Menüvorgabe (T128.2) und Bestandsaufnahme (T128.1), danach Paket 2 (Aussehen).
+In Umsetzung, sechs Pakete laut EPIC-P128. Fertig ist Paket 1: Öffnen im zuletzt gewählten Fenster mit Tausch, das
+Sessions-Modal und die Vorgabe der Seitenleiste. Als Nächstes Paket 2 (Würfel überall, Hintergrund mit Schaltern).
 Entwürfe: `sim/P0015`, Kürzel: `sim/P0016`.

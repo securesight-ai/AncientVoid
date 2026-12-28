@@ -89,6 +89,8 @@ test.describe("Navigation, Status und Einstellungen (P1.6)", () => {
   // und nach einem Klick auf einen Eintrag stand „Sidebar minimieren“ außerhalb des Bilds.
   test("BUG-0359: die Sidebar bleibt bei vielen Einträgen und 800 px Höhe eine Spalte @desktop", async ({ app }) => {
     await app.setViewportSize({ width: 1280, height: 800 });
+    // Alle Einträge eingeblendet: die Vorgabe allein füllt die Leiste nicht (EPIC-P128 T128.2).
+    await app.evaluate(() => localStorage.setItem("ancientvoid.sidebar.v1", JSON.stringify({ v: 2, order: ["dashboard"], hidden: [] })));
     await app.reload();
     const rail = (await app.locator(".split-list .dock-stack").boundingBox())!;
     const outside = await app.locator(".sidebar button.dock-item").evaluateAll((buttons, bar) =>

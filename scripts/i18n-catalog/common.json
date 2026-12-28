@@ -1137,10 +1137,40 @@
       "en": "Discovered"
     },
     {
+      "key": "quick.tool_analyse",
+      "match": "__manual__",
+      "de": "Analyse",
+      "en": "Analysis"
+    },
+    {
+      "key": "quick.tool_fabric",
+      "match": "__manual__",
+      "de": "Fabric",
+      "en": "Fabric"
+    },
+    {
+      "key": "quick.tool_pentest",
+      "match": "__manual__",
+      "de": "Pentest",
+      "en": "Pentest"
+    },
+    {
+      "key": "quick.tool_releasenotes",
+      "match": "__manual__",
+      "de": "Release-Notes",
+      "en": "Release notes"
+    },
+    {
       "key": "quick.tool_start",
       "match": "__manual__",
       "de": "Start",
       "en": "Home"
+    },
+    {
+      "key": "quick.tool_statistics",
+      "match": "__manual__",
+      "de": "Statistik",
+      "en": "Statistics"
     },
     {
       "key": "session.browser",

@@ -2,6 +2,11 @@
 
 **Art:** referenz
 
+**Prüfung 2026-12-28:** EPIC-P128 Paket 1. Neu: G94 (Sessions-Modal, ersetzt die Textliste hinter demselben Knopf) und G95
+(Vorgabe der Seitenleiste). Swarms, Fabric, Medien, Analyse, Statistik, Release-Notes, Pentest und „Am PC eintippen“ stehen am
+PC ab Werk nicht mehr in der Leiste: Weg über die Suche oder nach dem Einblenden unter Einstellungen → Sidebar. „PC: Leiste“
+meint bei ihnen den eingeblendeten Eintrag. Am Handy ändert sich nichts. Keine Funktion entfällt.
+
 **Prüfung 2026-12-27:** BUG-0479 und BUG-0480 (Main-Sync im Hub). Geändert: G75 — Einmischen
 läuft auch auf wartenden Sessions mit fortbestehendem Worker, und ungesicherte Dateien, die der
 Merge nicht berührt, halten ihn nicht mehr auf. Keine Funktion entfällt oder entsteht; der
@@ -161,6 +166,8 @@ Werkzeugseiten füllen die Detailspalte.
 | G91 | Notiz in Obsidian öffnen: ein Obsidian-Eintrag mit Zuordnung zu einem Notizen-Ordner gibt jeder Notiz dieses Ordners den Link „In Obsidian öffnen“; der Menüeintrag öffnet nur den Vault. Die Zuordnung gilt für dieses Gerät — ohne sie bleibt es bei der Notiz, und es startet nichts an einem anderen Gerät | Notizen → Notiz → „In Obsidian öffnen“; Dock „Mehr“ → „Apps“ → Obsidian-Eintrag | EPIC-P115 T115.5 | spec:apps-obsidian.spec.ts |
 | G92 | Apps aus dem Starter übernehmen: „Vom Starter übernehmen“ führt die Einträge, die der Starter am Rechner des Hubs kennt (Web-App, Programm, Terminal; alphabetisch, ausgeblendete fehlen), mit Suche und ihrem Symbol aus dem Starter; mehrere auf einmal, eine Kennung nur einmal, schon übernommene bleiben; ohne Starter am Rechner des Hubs sagt der Dialog es und bietet nichts an | Einstellungen → „Apps“ → „Vom Starter übernehmen“ | EPIC-P125 / ADR-0167 | spec:apps-starter.spec.ts |
 | G93 | Starter-Eintrag öffnen: ein Tipp unter „Apps“ startet die App am Rechner des Hubs mit dem Aufruf des Starters — einmal je Besuch; die Seite sagt es, nennt bei Scheitern den Grund und bietet „Erneut öffnen“; fehlt der Eintrag im Starter, „Eintrag entfernen“. Das Symbol ist das aus dem Starter, vom Hub als Datei geliefert; ohne bleibt das der Liste. Nur der Mensch: ein Agenten-Token liest und startet nicht (403) | Dock „Mehr“ → „Apps“; PC: Leiste „Apps“; Seite `#/apps/<uuid>` | EPIC-P125 / ADR-0167 | spec:apps-starter.spec.ts |
+| G94 | Sessions-Modal: alle Karten im Raster, Filter nach Titel, Projekt, PR und Agent, Zustände, Archiv; öffnet im zuletzt gewählten Fenster, eine offene Session tauscht den Platz | PC/Tablet: Leiste → „Sessions“ | EPIC-P128 | spec:sessions-modal.spec.ts |
+| G95 | Seitenleiste ordnen, ein- und ausblenden, zurücksetzen; angepasste ältere Stände bleiben | Einstellungen → Sidebar | EPIC-P128 | spec:seitenmenue.spec.ts |
 
 ## Session
 

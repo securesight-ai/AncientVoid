@@ -54,7 +54,7 @@ import {
   SIDEBAR_ENTRIES,
   SIDEBAR_KEY,
   loadSidebar,
-  parseSidebar,
+  defaultSidebar,
   saveSidebar,
   subscribeSidebar,
 } from "./shell/sidebar.ts";
@@ -99,7 +99,7 @@ export function wireSettingsFeature(opts: WireSettingsOpts): ReturnType<typeof c
         ...(e.page ? { page: e.page } : {}),
       })),
       SIDEBAR_KEY,
-      parseSidebar,
+      defaultSidebar,
       subscribeSidebar,
     },
     api: createSettingsHttpClient(appHttp),

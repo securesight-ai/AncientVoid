@@ -11,4 +11,9 @@ export type CommandsListPage =
   | "status"
   | "pc"
   | "statistics"
-  | "terminal";
+  | "terminal"
+  | "fabric"
+  | "analyse"
+  | "releasenotes"
+  | "pentest"
+  | "mockups";

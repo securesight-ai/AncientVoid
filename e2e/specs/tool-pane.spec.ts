@@ -151,10 +151,10 @@ test("P103 Bereiche ordnen die Leiste und blenden Unterseiten auch im Segment au
   await app.evaluate(() => localStorage.setItem("ancientvoid.sidebar.v1", JSON.stringify({ hidden: ["fabric"], order: ["terminal", "old"] })));
   await app.reload();
   const rail = app.locator(".sidebar");
-  await expect(rail.locator("[data-area]")).toHaveCount(6);
-  const agents = rail.getByRole("group", { name: "Agenten" });
-  await expect(agents.getByRole("button", { name: "Fabric" })).toHaveCount(0);
-  await agents.getByRole("button", { name: "Swarms" }).click();
+  // Ein angepasster alter Stand behält seine sichtbare Folge (AC-P128-1): Bereich für Bereich, Terminal vorn im System.
+  await expect(rail.locator("[data-sidebar-id]").evaluateAll((all) => all.map((el) => el.getAttribute("data-sidebar-id")))).resolves.toEqual(
+    ["dashboard", "sessions", "search", "projects", "new", "swarms", "automationen", "media", "analyse", "vault", "mockups", "terminal", "statistics", "releasenotes", "pentest", "status", "pc", "settings"]);
+  await rail.getByRole("button", { name: "Swarms" }).click();
   const segment = app.locator(".tool-pane .area-links").first();
   await expect(segment.getByRole("link")).toHaveText(["Swarms", "Automationen"]);
   await expect(segment.getByRole("link", { name: "Swarms" })).toHaveAttribute("aria-current", "page");
