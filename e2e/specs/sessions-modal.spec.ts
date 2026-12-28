@@ -92,7 +92,7 @@ test.describe("Sessions-Modal (EPIC-P128)", () => {
     await expect(tile(app, 2).locator(".session-top-title")).toHaveText("Aufgabe Beta");
   });
 
-  test("Karte: Git-Kürzel in einer Zeile, kein Tooltip mit dem Kartentext (BUG-0510)", async ({ app, hub }) => {
+  test("Karte: Git-Kürzel in einer Zeile; beim Überfahren hebt sie sich mit Glühen ab (BUG-0510)", async ({ app, hub }) => {
     projectGit(hub.alpha, "remote", "add", "origin", "https://github.com/example/alpha.git");
     await make(hub, "Aufgabe Alpha");
     await openModal(app);
@@ -102,10 +102,16 @@ test.describe("Sessions-Modal (EPIC-P128)", () => {
     const tops = await chips.evaluateAll((all) => all.map((chip) => chip.getBoundingClientRect().top));
     expect(new Set(tops).size).toBe(1);
 
+    const look = () => alpha.evaluate((el) => ({ width: el.getBoundingClientRect().width, shadow: getComputedStyle(el).boxShadow }));
+    await field(app).hover();
+    const rest = await look();
     await alpha.hover();
+    await expect.poll(async () => (await look()).width).toBeGreaterThan(rest.width + 4);
+    expect((await look()).shadow).not.toBe(rest.shadow);
     // Länger als die Hover-Verzögerung des Tooltips (350 ms).
     await app.waitForTimeout(600);
     await expect(app.getByRole("tooltip")).toHaveCount(0);
+    await app.screenshot({ path: test.info().outputPath("modal-hover.png") });
   });
 
   test("öffnet auch bei eingeklappter Liste; Kartenmenü schließt vor dem Modal; Archiv per Schalter", async ({ app, hub }) => {

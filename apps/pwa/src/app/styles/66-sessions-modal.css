@@ -62,8 +62,8 @@
   align-content: start;
   align-items: start;
   gap: var(--space-3);
-  /* Platz für Fokusring und Zustandsglühen am Rand. */
-  padding: 4px;
+  /* Platz für Fokusring und das Anheben mit Glühen am Rand. */
+  padding: 14px;
 }
 .sessions-modal-grid .session-card { margin: 0; min-width: 0; box-sizing: border-box; }
 .sessions-modal-grid .session-card:has(.session-open:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -74,3 +74,29 @@
 .sessions-modal-grid .session-card-actions { flex-wrap: wrap; }
 .sessions-modal-grid .vcs-rail { flex: none; max-width: 100%; }
 .sessions-modal-grid .session-card:not(.actions-open) .row-action:not(.graph-open) { display: none; }
+
+/* Die überfahrene Karte kommt entgegen: anheben, leicht wachsen, Rand in Akzentfarbe (wartend: Ruf-Farbe) mit Glühen.
+ * Das offene Menü hält seine Karte über den Nachbarn. */
+.sessions-modal-grid .session-card { position: relative; --card-glow: var(--accent); }
+.sessions-modal-grid .session-card.st-waiting { --card-glow: var(--call); }
+.sessions-modal-grid .session-card:has(.row-menu) { z-index: 2; }
+@media (hover: hover) {
+  :root .sessions-modal .sessions-modal-grid .session-card {
+    transition: transform 220ms var(--ease-out), box-shadow 220ms var(--ease-out), border-color 220ms var(--ease-out);
+  }
+  :root .sessions-modal .sessions-modal-grid .session-card:hover {
+    z-index: 1;
+    transform: translateY(-4px) scale(1.025);
+    border-color: var(--card-glow);
+    box-shadow:
+      0 0 0 1px var(--card-glow),
+      0 0 18px 2px color-mix(in srgb, var(--card-glow) 45%, transparent),
+      0 14px 28px -12px color-mix(in srgb, var(--card-glow) 55%, transparent);
+  }
+  :root .sessions-modal .sessions-modal-grid .session-card:has(.row-menu) { z-index: 2; }
+}
+/* Ohne Bewegung bleibt der glühende Rand. */
+@media (prefers-reduced-motion: reduce) {
+  :root .sessions-modal .sessions-modal-grid .session-card:is(*, :hover) { transform: none; transition: none; }
+}
+:root[data-ctx-motion="off"] .sessions-modal .sessions-modal-grid .session-card:is(*, :hover) { transform: none; transition: none; }

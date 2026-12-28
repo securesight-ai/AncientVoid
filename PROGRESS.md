@@ -1,5 +1,10 @@
 # Stand
 
+## Sessions-Modal: Karten (28.12.2026, `sim/P0032`, BUG-0510)
+
+Git-Kürzel stehen in einer Zeile, die überfahrene Karte hebt sich mit glühendem Rand ab. Anheften, Archivieren und Löschen
+liegen im Modal unter „⋯“ und im Rechtsklick. Der laufende Hub hat den Stand noch nicht.
+
 ## Netz-Cockpit und Traumzyklus (28.12.2026, EPIC-P110)
 
 Umgesetzt: Peers, Seite „Netz“ mit Reiter „Träume“, Lesegeschwindigkeit, Prüfreihen, Traumlauf mit Freigaben, Push bei
