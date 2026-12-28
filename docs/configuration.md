@@ -268,6 +268,23 @@ Durchsucht werden das Home-Verzeichnis (oberste Ebene, versteckte Ordner,
 Benachrichtigung; `GET /api/access/inventory` nennt den Bestand (Pfade, Namen,
 Rechte, nie Werte), `POST /api/access/scan` prüft sofort.
 
+## Chat einschalten (`chat.enabled`, `chat.adapter`, `chat.project`)
+
+Die Chat-Fläche (Blase in der Kopfzeile, `#/chat`) erscheint nur mit einem gültigen Profil. Alle drei Felder sind
+Pflicht, sobald `enabled` gilt; fehlt eines, **startet der Hub nicht** (`fatal: chat in hub.config.json: …`,
+gesehen am 28.12.2026, 17 Neustarts in Folge):
+
+```jsonc
+"chat": {
+  "enabled": true,
+  "adapter": "pi",                                   // registrierte ID, die Folgefragen annimmt
+  "project": "/pfad/innerhalb/von/projectRoots"      // Git-Ordner; jede Chat-Session arbeitet in einem eigenen Worktree davon
+}
+```
+
+`project` muss unter `projectRoots` liegen und `.git` enthalten. Vor dem Neustart prüfen, dass alle drei Felder gesetzt
+sind; die Schemaprüfung allein meldet ein fehlendes `project` nicht.
+
 ## Chat-Betrieb (`chat.startupMetrics`)
 
 Die Warteschätzung im Chat-Betrieb nutzt gemessene Startdauern pro Modell und Engine. Der Hub
