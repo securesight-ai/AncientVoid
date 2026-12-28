@@ -4,6 +4,7 @@ vi.stubGlobal("localStorage", { getItem: (k: string) => (k === "ancientvoid.lang
 import { estimateText, quotaSummary, runSummary } from "../../../src/features/session/presentation/run-progress-text.ts";
 import { runProgress } from "../../../src/features/session/domain/run-progress.ts";
 import { fmtDateTime } from "../../../src/shared/i18n/format.ts";
+import { createPlanState, foldPlan, type SessionPlan } from "@ancientvoid/contracts";
 import type { NormalizedEvent } from "../../../src/shared/session/ws.ts";
 
 const at = (s: number) => new Date(Date.UTC(2026, 8, 23, 12, 0, s)).toISOString();
@@ -12,6 +13,9 @@ const ev = (seq: number, sec: number, type: string, payload: Record<string, unkn
 });
 const todos = (statuses: string[], tool = "todowrite") =>
   ({ id: "t", tool, input: { todos: statuses.map((status, i) => ({ content: `Aufgabe ${i}`, status })) } });
+
+/** Die Liste, die die Session zeigt (ADR-0174): dieselbe Faltung wie im Hub. */
+const planOf = (events: NormalizedEvent[]) => foldPlan(createPlanState("s"), events).plan?.tasks.map(({ title, status }) => ({ text: title, status }));
 
 describe("runProgress", () => {
   it("P27: native resume starts a fresh elapsed clock and never reuses the interrupted plan", () => {
@@ -90,8 +94,8 @@ describe("runProgress", () => {
     expect(runProgress(events, "waiting_approval", Date.parse(at(30)))).toMatchObject({
       percent: 50,
       etaMs: null,
-      todos: [{ text: "Aufgabe 0", status: "completed" }, { text: "Aufgabe 1", status: "in_progress" }],
     });
+    expect(planOf(events)).toEqual([{ text: "Aufgabe 0", status: "completed" }, { text: "Aufgabe 1", status: "in_progress" }]);
   });
 
   it("T119.8: liest den omp-Plan aus details.phases des todo-Ergebnisses", () => {
@@ -117,8 +121,8 @@ describe("runProgress", () => {
       done: 1,
       total: 2,
       percent: 50,
-      todos: [{ text: "A", status: "completed" }, { text: "B", status: "in_progress" }],
     });
+    expect(planOf(events)).toEqual([{ text: "A", status: "completed" }, { text: "B", status: "in_progress" }]);
   });
 
   it("T119.8: liest die pi-Form details.todos mit text/done", () => {
@@ -134,8 +138,8 @@ describe("runProgress", () => {
     expect(runProgress(events, "working", Date.parse(at(5)))).toMatchObject({
       done: 1,
       total: 2,
-      todos: [{ text: "Lesen", status: "pending" }, { text: "Schreiben", status: "completed" }],
     });
+    expect(planOf(events)).toEqual([{ text: "Lesen", status: "pending" }, { text: "Schreiben", status: "completed" }]);
   });
 
   it("T119.8: die gelesene omp-Liste im Ergebnistext reicht ohne details", () => {
@@ -155,8 +159,8 @@ describe("runProgress", () => {
     expect(runProgress(events, "working", Date.parse(at(5)))).toMatchObject({
       done: 1,
       total: 2,
-      todos: [{ text: "A", status: "completed" }, { text: "B", status: "in_progress" }],
     });
+    expect(planOf(events)).toEqual([{ text: "A", status: "completed" }, { text: "B", status: "in_progress" }]);
   });
 
   it("T119.8: ein abgeschnittenes oder unlesbares Ergebnis lässt den vorigen Stand stehen", () => {
@@ -174,8 +178,22 @@ describe("runProgress", () => {
     expect(runProgress(events, "working", Date.parse(at(12)))).toMatchObject({
       done: 1,
       total: 2,
-      todos: [{ text: "A", status: "completed" }, { text: "B", status: "pending" }],
     });
+    expect(planOf(events)).toEqual([{ text: "A", status: "completed" }, { text: "B", status: "pending" }]);
+  });
+
+  it("ADR-0174: Claude-Aufgaben zählen im Zug; die Änderung eines Plans aus dem vorigen Zug auch", () => {
+    const task = (seq: number, sec: number, name: string, input: Record<string, unknown>, content: string) => [
+      ev(seq, sec, "tool_use", { id: `c${seq}`, name, input }), ev(seq + 1, sec, "tool_result", { toolUseId: `c${seq}`, isError: false, content }),
+    ];
+    const events = [
+      ev(1, 0, "user", { kind: "session.prompt" }),
+      ...task(2, 1, "TaskCreate", { subject: "Lesen" }, "Task #1 created successfully: Lesen"),
+      ...task(4, 2, "TaskCreate", { subject: "Bauen" }, "Task #2 created successfully: Bauen"),
+      ev(6, 5, "user", { kind: "session.prompt" }),
+    ];
+    expect(runProgress(events, "working", Date.parse(at(6)))).toMatchObject({ source: "none", percent: null });
+    expect(runProgress([...events, ...task(7, 9, "TaskUpdate", { taskId: "1", status: "completed" }, "Updated task #1 status")], "working", Date.parse(at(9)))).toMatchObject({ source: "todos", done: 1, total: 2, percent: 50 });
   });
 
   it("only counts the plan of the current turn", () => {
@@ -280,7 +298,7 @@ describe("runSummary — die eine Handy-Zeile der Lauf-Leiste (Nutzerwunsch 30.1
   const base = { estimate: null, fill: null, windowTokens: null, quota: none };
   const texts = (chips: ReturnType<typeof runSummary>) => chips.map((c) => c.text);
   const running = (elapsedMs: number, over: Partial<ReturnType<typeof runProgress>> = {}) =>
-    ({ source: "none", done: 0, total: 0, percent: null, elapsedMs, etaMs: null, medianTurnMs: null, turnCount: 0, todos: [], ...over }) as ReturnType<typeof runProgress>;
+    ({ source: "none", done: 0, total: 0, percent: null, elapsedMs, etaMs: null, medianTurnMs: null, turnCount: 0, ...over }) as ReturnType<typeof runProgress>;
 
   it("ohne Lauf und ohne Messung: nichts — kein erfundener Chip", () => {
     expect(runSummary({ progress: null, ...base })).toEqual([]);
@@ -316,6 +334,15 @@ describe("runSummary — die eine Handy-Zeile der Lauf-Leiste (Nutzerwunsch 30.1
   it("mit Plan: Zähler statt Laufzeit, Restzeit aus der Plan-Geschwindigkeit", () => {
     const plan = running(120_000, { source: "todos", done: 2, total: 4, percent: 50, etaMs: 180_000 });
     expect(texts(runSummary({ ...base, progress: plan, estimate: est }))).toEqual(["2/4", "≈ noch 3 min"]);
+  });
+
+  it("ADR-0174: der Plan der Session steht auch ohne laufenden Zug da, mit dem laufenden Schritt", () => {
+    const task = (id: string, status: "completed" | "in_progress" | "pending") => ({ id, title: `Schritt ${id}`, status, order: 0, createdAt: 0, updatedAt: 0 });
+    const plan: SessionPlan = { sessionId: "s", tasks: [task("1", "completed"), task("2", "in_progress"), task("3", "in_progress"), task("4", "pending")], createdAt: 0, updatedAt: 0, seq: 1 };
+    expect(texts(runSummary({ ...base, progress: null, plan }))).toEqual(["1/4", "▶ Schritt 2"]);
+    expect(texts(runSummary({ ...base, progress: running(60_000), plan }))).toEqual(["1/4", "seit 1 min", "▶ Schritt 2"]);
+    expect(texts(runSummary({ ...base, progress: running(60_000, { source: "todos", done: 1, total: 4, percent: 25 }), plan }))).toEqual(["1/4", "▶ Schritt 2"]);
+    expect(runSummary({ ...base, progress: null, plan: { ...plan, tasks: [] } })).toEqual([]);
   });
 
   it("Kontext färbt ab 50/70 %, ohne Fenster steht die Zahl; Kontingent nur, wenn es knapp wird", () => {

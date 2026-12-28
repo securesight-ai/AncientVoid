@@ -42,7 +42,7 @@ const KIND_RULES: readonly [RegExp, StepKind, string][] = [
   [/^(edit|multiedit|str_replace|str_replace_editor|apply_patch|patch|replace|notebookedit|update_file)$/i, "edit", "Bearbeitet"],
   [/^(grep|glob|search|find|list|ls|list_dir|codebase_search|file_search|rg)$/i, "search", "Sucht"],
   [/^(webfetch|fetch|web_fetch|websearch|web_search|http)$/i, "fetch", "Ruft ab"],
-  [/^(todo[_-]?write|todo[_-]?update|update[_-]?todos?|update_plan|plan)$/i, "plan", "Plant"],
+  [/^(todo[_-]?write|todo[_-]?update|update[_-]?todos?|update_plan|plan|task(create|update|list|get))$/i, "plan", "Plant"],
   [/^(task|agent|subagent|delegate|spawn_?agent|send_?input|send_?message|followup_?task|resume_?agent|close_?agent|interrupt_?agent|list_?agents)$/i, "delegate", "Beauftragt"],
 ];
 

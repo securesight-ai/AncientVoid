@@ -111,7 +111,7 @@
 
 /* 2026-10-25: click-to-expand todo plan in the run strip. */
 .run-progress-wrap { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-button.run-progress {
+.plan-head {
   background: none; border: none; padding: 0; margin: 0;
   display: flex; align-items: center; gap: 8px;
   color: inherit; font: inherit; cursor: pointer; text-align: left;
@@ -123,9 +123,25 @@ button.run-progress {
   display: flex; flex-direction: column; gap: 3px;
 }
 .run-todo-list li { display: flex; gap: 8px; align-items: baseline; font-size: var(--text-sm); }
-.run-todo-list .todo-marker { flex: 0 0 auto; }
+.run-todo-list .todo-marker { flex: 0 0 1.2em; text-align: center; }
+.run-todo-list .todo-text { overflow-wrap: anywhere; }
 .run-todo-list .todo-text.done { text-decoration: line-through; opacity: 0.55; }
-.run-todo-list li.todo-in_progress .todo-text, .run-todo-list li.todo-in-progress .todo-text { font-weight: 600; }
+.run-todo-list li.todo-completed .todo-marker { color: var(--ok); }
+.run-todo-list li.todo-pending .todo-marker, .run-todo-list li.todo-cancelled { color: var(--fg-dim); }
+/* ADR-0174: was gerade läuft, hebt sich als Zeile ab — auch wenn es mehrere sind. */
+.run-todo-list li.todo-in_progress {
+  margin: 0 -4px; padding: 2px 4px; border-radius: 6px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.run-todo-list li.todo-in_progress .todo-marker { color: var(--accent); }
+.run-todo-list li.todo-in_progress .todo-text { font-weight: 600; }
+.todo-details { min-width: 0; }
+.todo-details > summary { cursor: pointer; }
+.todo-details > p { margin: 2px 0 4px; color: var(--fg-dim); overflow-wrap: anywhere; }
+.plan-head { min-width: 0; max-width: 100%; }
+.plan-count { flex: none; }
+.plan-now { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-dim); }
+.plan-counts { overflow-wrap: anywhere; }
 
 /* Nutzerwunsch 30.11.2026: am Handy brachen Laufzeit, Schätzung und Tokenbilanz über vier
  * bis sechs Zeilen um (~80 px Kopfhöhe im Lauf). Unter 700 px Leistenbreite steht nur die
@@ -161,6 +177,12 @@ button.run-progress {
   display: inline-block;
   white-space: nowrap;
 }
+.run-chip.clip {
+  max-width: 24ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
 .run-chip.warn {
   color: var(--warn);
 }
@@ -192,7 +214,7 @@ button.run-progress {
     flex-basis: 60px;
   }
   /* Die Planzeile wiederholt Balken und Zähler der Zusammenfassung — die Liste steht direkt darunter. */
-  .run-details button.run-progress {
+  .run-details .plan-head {
     display: none;
   }
 }
