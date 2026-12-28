@@ -69,7 +69,8 @@ describe("permission bridge (T7.2)", () => {
     expect(await answer).toEqual({ behavior: "allow", updatedInput: { command: "echo hallo" } });
   });
 
-  it("a hub that is not reachable yet costs retries, not the answer", async () => {
+  // BUG-0497: echter Hub-Start samt Wiederholungen; unter CI-Last reichen 15 s nicht.
+  it("a hub that is not reachable yet costs retries, not the answer", { timeout: 60_000 }, async () => {
     // Reserve a port, then start the hub on it only after the bridge began asking.
     const probe: Server = createServer();
     await new Promise<void>((r) => probe.listen(0, "127.0.0.1", () => r()));
