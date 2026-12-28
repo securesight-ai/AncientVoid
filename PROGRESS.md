@@ -52,6 +52,14 @@ Sitzungsregeln (6 von 6 Läufen, ohne 0 von 2).
 Neu sind `hubctl plan` und `hubctl checkpoint`; Letzteres ersetzt hier genau einen Abschnitt. Der Wortlaut der Sitzungsregeln
 (Fassung 2) braucht einen menschlichen Blick.
 
+## Chat und To-do in jeder Sitzung (28.12.2026, PR #1959, `sim/P0033`, `sim/P0034`)
+
+Die Kopfzeile einer geöffneten Sitzung erhält dieselbe Chat-Blase wie die Übersicht. Der
+Plan-Zähler zeigt jetzt `☑` statt nur eine Zahl. Live auf `https://cachyos-ai.taila03493.ts.net/`
+fehlte die Blase zusätzlich, weil die Produktivkonfiguration kein `chat`-Feld enthielt. Nach
+Ergänzung und Neustart meldet `/api/chat/profile` `enabled:true`; der Hub läuft auf main
+`9a40e70e...` (PWA `dirty:false`). Die vier Aufgaben der aktuellen Sitzung sind sichtbar.
+
 ## Chat-Betrieb und Startzeiten (28.12.2026, PR #1820, `sim/P0030`, ADR-0175)
 
 PR #1820 ist in main gemergt (`9677481d7`). Die Warteschätzung verbindet laufende Hub-Auslastung,
