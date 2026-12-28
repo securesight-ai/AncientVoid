@@ -1,7 +1,7 @@
 ---
 id: BUG-0411
 slug: retarget-check-heissen-anders
-status: open
+status: in-progress
 severity: S3
 area: ci
 instance: ci
@@ -104,3 +104,9 @@ Befunds: selbst ein nachgebender Wächter öffnet das Ruleset nicht.
    entspricht dem heutigen manuellen Weg, kostet je Stapelglied einen Merge-Commit.
 3. `docs/ci-gate-inventar.md` und den Workflow-Kommentar auf den gemessenen Stand bringen, solange
    keiner der Wege umgesetzt ist.
+
+## Stand 28.12.2026
+
+[#1940](https://github.com/securesight-ai/AncientVoid/pull/1940) spiegelt `verify` und `e2e-pr` nach einem Retarget
+unter den Namen, die Ruleset und Wächter erwarten. Probe am offenen PR: vorher `BLOCKED`, mit gespiegeltem `verify`
+`CLEAN`. Der PR ändert `.github/**` und wartet auf die Kreuzfreigabe; er trägt absichtlich kein `automerge`.
