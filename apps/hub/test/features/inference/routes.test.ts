@@ -9,8 +9,9 @@ import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import { createInferenceTracker, type InferenceTracker } from "../../../src/features/inference/application/tracker.ts";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { InferenceSnapshot, InferenceSourceList } from "@ancientvoid/contracts";
-import type { FastifyInstance } from "fastify";
+import Fastify, { type FastifyInstance } from "fastify";
 import { createHubApp } from "../../../src/composition/app.ts";
+import { registerInferenceRoutes } from "../../../src/features/inference/presentation/inference.routes.ts";
 import { createSessionManager } from "../../../../../apps/hub/test/support/session-manager.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { hubAppDeps } from "../../support/hub-app-deps.ts";
@@ -153,5 +154,33 @@ it("Evo akzeptiert nur Modell-IDs und streamt die feste lokale Brücke", async (
   const start = (model: string) => server.inject({method:"POST",url:"/api/inference/evo",payload:{model}});
   expect((await start("../bad")).statusCode).toBe(400);
   expect((await start("nemochonk-nano-95b-a7b")).body).toBe(output);
+  await server.close();
+});
+
+it("Evo: lehnt die Brücke vor dem Strom ab oder steht der Weg nicht, steht ihr Satz in der Antwort (BUG-0499)", async () => {
+  const satz = "Evo: über den Vermittler nicht erreichbar (Zugänge evo, evo-securesight und evo-qwen sowie den Pool-Dienst auf dem Evo prüfen).";
+  let bruecke: typeof globalThis.fetch = async () => { throw Error("ECONNREFUSED"); };
+  const server = Fastify();
+  registerInferenceRoutes(server, {
+    tracker: null, settings: null, pforte: null, readKey: () => { throw Error(); },
+    fetch: (input, init) => bruecke(input, init),
+  });
+  const start = () => server.inject({ method: "POST", url: "/api/inference/evo", payload: { model: "qwen4-35b" } });
+  // Antwortet die Brücke nicht, nicht in ihrer Form oder ohne ihren Satz ab „Evo: “, bleibt der Satz des Hubs.
+  const hub = { error: "Evo-Brücke oder Modell nicht verfügbar" };
+  expect((await start()).json()).toEqual(hub);
+  bruecke = async () => new Response("<html>502 Bad Gateway</html>", { status: 502, headers: { "content-type": "text/html" } });
+  expect((await start()).json()).toEqual(hub);
+  bruecke = async () => new Response(JSON.stringify({ error: "unbekannt" }), { status: 400, headers: { "content-type": "application/json" } });
+  expect((await start()).json()).toEqual(hub);
+  bruecke = async () => new Response(JSON.stringify({ error: { message: "Evo" } }), { status: 507, headers: { "content-type": "application/json" } });
+  expect((await start()).json()).toEqual(hub);
+  // 507: Die Brücke lehnt ab, bevor ein Strom lief (etwa „antwortet noch in einer anderen Session“); 502: Der Weg zum Evo steht nicht.
+  for (const status of [507, 502]) {
+    bruecke = async () => new Response(JSON.stringify({ error: { message: satz } }), { status, headers: { "content-type": "application/json" } });
+    const res = await start();
+    expect(res.statusCode).toBe(503);
+    expect(res.json()).toEqual({ error: satz });
+  }
   await server.close();
 });
