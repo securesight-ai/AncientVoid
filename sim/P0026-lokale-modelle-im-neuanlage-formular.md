@@ -1,5 +1,5 @@
 ---
-id: P0024
+id: P0026
 title: Lokale Modelle im Neuanlage-Formular nicht waehlbar: der Grund des gescheiterten Evo-Starts geht verloren oder kommt ohne Ursache an
 status: open
 area: hub
@@ -11,7 +11,7 @@ skills: []
 superseded_by:
 ---
 
-# P0024: Lokale Modelle im Neuanlage-Formular nicht waehlbar: der Grund des gescheiterten Evo-Starts geht verloren oder kommt ohne Ursache an
+# P0026: Lokale Modelle im Neuanlage-Formular nicht waehlbar: der Grund des gescheiterten Evo-Starts geht verloren oder kommt ohne Ursache an
 
 **Suspected cause:** Zwei Dinge. Der Weg zum Evo steht (alle drei Vermittler-Zugänge
 scheitern mit `No route to host`) — Betrieb, kein Code. Und im Code war der Grund dafür
@@ -76,7 +76,7 @@ im Kopf, nicht hier.
     (1 statt 0). Mit Fix 33 passed, 22 passed. Brücke am echten Vermittler: Gemma 502 und
     Qwen4 502 mit der ssh-Zeile im Satz, Halogen 200 mit derselben Zeile als Stromzeile,
     Journal `evo-bridge fehler ssh: connect to host … No route to host`.
-  - **Decision:** übernommen (PR #1926, Akten BUG-0499 und BUG-0500). Der laufende
+  - **Decision:** übernommen (PR #1926, Akten BUG-0501 und BUG-0502). Der laufende
     Brückendienst nennt die Ursache erst nach `bash scripts/evo/install.sh`.
   - **Evidence:** PR #1926, Abschnitt „Test evidence“.
 

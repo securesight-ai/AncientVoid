@@ -1,5 +1,5 @@
 ---
-id: BUG-0499
+id: BUG-0501
 slug: evo-grund-verloren-oder-ohne-ursache
 status: done
 severity: S3
@@ -12,7 +12,7 @@ created: 2026-12-28
 reporter: "Nutzerrückmeldung vom 28.12.2026 („lokale Modelle im neuen Session-Modal nicht mehr sauber auswählbar“), Hub-Log, Journal der Evo-Brücke, av-zugang check"
 ---
 
-# BUG-0499 — Der Grund eines gescheiterten Evo-Starts geht im Formular verloren oder kommt ohne Ursache an
+# BUG-0501 — Der Grund eines gescheiterten Evo-Starts geht im Formular verloren oder kommt ohne Ursache an
 
 ## Gesehen
 
