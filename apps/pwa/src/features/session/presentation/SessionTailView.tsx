@@ -39,10 +39,9 @@ export function SessionTailView() {
     : null;
   const viewWindow = viewTarget ? sessionFrame.windowFor(openWindows, viewTarget) : null;
   const detach =
-    viewKind && viewTarget ? (
-      <sessionFrame.DetachButton target={viewTarget} label={sessionFrame.viewLabel[viewKind]} />
+    !viewWindow && viewKind && viewTarget ? (
+      <sessionFrame.DetachButton target={viewTarget} onDetached={() => m.menuDo(() => {})} label={sessionFrame.viewLabel[viewKind]} />
     ) : null;
-  const detachHead = detach ? <div class="view-head">{detach}</div> : null;
   const diffWarning =
     diffErrorId === session.id ? (
       <p class="dim" role="status" aria-label={tSession("session.diff_state")}>
@@ -57,7 +56,6 @@ export function SessionTailView() {
         viewWindow={viewWindow}
         viewKind={viewKind}
         detach={detach}
-        detachHead={detachHead}
         diffWarning={diffWarning}
         showVerlaufFilterBar={showVerlaufFilterBar}
       />

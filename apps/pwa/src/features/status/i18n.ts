@@ -21,6 +21,7 @@ const de = {
   "status.build_pending": "Build oder Neustart ausstehend — Stände weichen ab.",
   "status.build_unknown": "Build-Zuordnung noch unbekannt.",
   "status.built_unverified": "gebaut, unbelegt",
+  "status.check_models": "Modelle prüfen",
   "status.checkout_colon": "· Checkout:",
   "status.chip_agents": "Agenten",
   "status.chip_files": "Dateien",
@@ -47,6 +48,8 @@ const de = {
   "status.field_reach": "Verbindung",
   "status.harness_inventory": "Harness-Inventar",
   "status.hub_colon": "Hub:",
+  "status.inventory_idle":
+    "„Neu prüfen“ fragt die Programmversionen nacheinander ab. Der Hub speichert das Ergebnis 30 Sekunden. Modelle prüfst du einzeln beim Anbieter.",
   "status.inventory_unreachable": "Inventar nicht erreichbar",
   "status.kind_account": "Konto für {harness}",
   "status.kind_endpoint": "Endpoint aus den Einstellungen",
@@ -145,6 +148,7 @@ const en: Record<keyof typeof de, string> = {
   "status.build_pending": "Build or restart pending — builds differ.",
   "status.build_unknown": "Build mapping not yet known.",
   "status.built_unverified": "built, unverified",
+  "status.check_models": "Check models",
   "status.checkout_colon": "· Checkout:",
   "status.chip_agents": "Agents",
   "status.chip_files": "Files",
@@ -171,6 +175,8 @@ const en: Record<keyof typeof de, string> = {
   "status.field_reach": "Connection",
   "status.harness_inventory": "Harness inventory",
   "status.hub_colon": "Hub:",
+  "status.inventory_idle":
+    "Check again queries program versions one by one. The hub caches the result for 30 seconds. Check models separately on each provider card.",
   "status.inventory_unreachable": "Inventory unreachable",
   "status.kind_account": "Account for {harness}",
   "status.kind_endpoint": "Endpoint from settings",

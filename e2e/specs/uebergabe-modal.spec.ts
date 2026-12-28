@@ -86,6 +86,10 @@ test.describe("Übergabe-Modal aus der Karte", () => {
     await expect(app.getByTestId("lead-banner")).toHaveCount(0);
     const rueckverweis = app.getByRole("link", { name: "Quell-Session öffnen" });
     await expect(rueckverweis).toHaveAttribute("href", new RegExp(`#/sessions/${id}`), { timeout: 15_000 });
+    await expect(rueckverweis).toHaveAttribute("data-tip", /Wanderstab final/);
+    await rueckverweis.click();
+    await expect(app).toHaveURL(new RegExp(`#/sessions/${id}$`));
+    await expect(app.locator(".session-top-title").first()).toContainText("Wanderstab final");
   });
 });
 

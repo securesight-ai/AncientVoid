@@ -24,6 +24,21 @@ async function make(hub: TestHub, ...prompts: string[]): Promise<string[]> {
 test.describe("Sessions-Modal (EPIC-P128)", () => {
   test.use({ viewport: { width: 1440, height: 900 }, hasTouch: false, isMobile: false });
 
+  test("P129: Gruppen unabhängig falten und nur für die Suche öffnen", async ({ app, hub }) => {
+    await make(hub, "Aufgabe LANGSAM");
+    await openModal(app);
+    const fold = modal(app).locator(".section-fold[aria-label=Arbeitet]");
+    await fold.click();
+    await expect(fold).toHaveAttribute("aria-expanded", "false");
+    await expect(card(app, "LANGSAM")).toHaveCount(0);
+    await field(app).fill("LANGSAM");
+    await expect(card(app, "LANGSAM")).toBeVisible();
+    await field(app).clear();
+    await expect(fold).toHaveAttribute("aria-expanded", "false");
+    await fold.click();
+    await expect(card(app, "LANGSAM")).toBeVisible();
+  });
+
   test("wählt ins zuletzt gewählte Fenster, tauscht offene Sessions und springt ins Antwortfeld", async ({ app, hub }) => {
     await make(hub, "Aufgabe Alpha", "Aufgabe Beta");
     await app.locator(".split-list .session-card").filter({ hasText: "Aufgabe Alpha" }).locator(".session-open").click();

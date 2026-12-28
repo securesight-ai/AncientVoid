@@ -17,7 +17,7 @@ const settle = <T,>(previous: Sourced<T>, answer: T | null): Sourced<T> =>
 /** Programme, Endpoints und lokale Engines dieses Hubs als eine Liste; jede Quelle darf einzeln ausfallen. */
 export function useProviders(adapters: StatusAdapterInfo[], usage: Record<string, StatusAdapterUsage>, host: string, connected: boolean) {
   const { api } = useStatusFrame();
-  const [inventory, setInventory] = useState<Sourced<HarnessInventoryEntry[]>>(LOADING);
+  const [inventory, setInventory] = useState<Sourced<HarnessInventoryEntry[]>>({ state: "idle" });
   const [endpoints, setEndpoints] = useState<Sourced<EndpointEntryView[]>>(LOADING);
   const [engines, setEngines] = useState<Sourced<InferenceSourceList>>(LOADING);
   const [catalogs, setCatalogs] = useState<Record<string, Sourced<CatalogAnswer>>>({});
@@ -44,26 +44,23 @@ export function useProviders(adapters: StatusAdapterInfo[], usage: Record<string
     };
     setBusy(true);
     void Promise.all([
-      load("inventory", api.inventory().then((r) => r.items), setInventory),
+      round > 0 && load("inventory", api.inventory().then((r) => r.items), setInventory),
       load("endpoints", api.endpoints(), setEndpoints),
       load("engines", api.engines(), setEngines),
     ]).then(() => { if (current) setBusy(false); });
     return () => { current = false; };
   }, [api, round]);
 
-  const ids = adapters.map((a) => a.id).join("\n");
-  useEffect(() => {
-    let current = true;
-    // Nacheinander: Ein Katalog startet beim Hub oft ein eigenes Programm.
-    void (async () => {
-      for (const id of ids ? ids.split("\n") : []) {
-        const answer = await api.catalog(id).catch(() => null);
-        if (!current) return;
-        setCatalogs((all) => ({ ...all, [id]: settle(all[id] ?? LOADING, answer) }));
-      }
-    })();
-    return () => { current = false; };
-  }, [api, ids, round]);
+  const [checking, setChecking] = useState(false);
+  const checkModels = async (id: string) => {
+    if (checking || !connected) return;
+    setChecking(true);
+    const answer = await api.catalog(id).catch(() => null);
+    if (!alive.current) return;
+    setCatalogs((all) => ({ ...all, [id]: settle(all[id] ?? LOADING, answer) }));
+    setChecking(false);
+    setNow(Date.now());
+  };
 
   /** Neu prüfen: Endpoints einmal anfragen, danach alle Quellen frisch lesen. */
   const refresh = async () => {
@@ -82,7 +79,7 @@ export function useProviders(adapters: StatusAdapterInfo[], usage: Record<string
       const facts = programFacts({
         version: adapter.version,
         inventory: inventory.state === "ok" ? { ...inventory, value: found } : inventory,
-        catalog: catalogs[adapter.id] ?? LOADING,
+        catalog: catalogs[adapter.id] ?? { state: "idle" },
         usage: usage[adapter.id],
         now,
       });
@@ -95,7 +92,7 @@ export function useProviders(adapters: StatusAdapterInfo[], usage: Record<string
 
   /** Auf dem Rechner gefunden, aber nicht in der Hub-Konfiguration. */
   const unused = inventory.state === "ok" ? inventory.value.filter((item) => item.version && !adapters.some((a) => inventoryOf(a, inventory.value)?.id === item.id)) : [];
-  return { providers, unused, inventory, failed, busy, refresh, now, loading: endpoints.state === "loading" || engines.state === "loading" };
+  return { providers, unused, inventory, failed, busy, refresh, checkModels, checking, now, loading: endpoints.state === "loading" || engines.state === "loading" };
 }
 
 function inventoryOf(adapter: StatusAdapterInfo, items: HarnessInventoryEntry[]): HarnessInventoryEntry | null {

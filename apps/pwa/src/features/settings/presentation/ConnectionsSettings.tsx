@@ -4,6 +4,7 @@ import type { EndpointEntryView, EndpointKind, VoidWardenConnectionView } from "
 import { ago } from "../domain/ago.ts";
 import { endpointStatusText, vwStatusText } from "../domain/connection-status.ts";
 import { KIND_LABEL } from "../application/endpoint-labels.ts";
+import { ReportSettings } from "./ReportSettings.tsx";
 import { ForgeGithubGroup } from "./ForgeGithubGroup.tsx";
 import { SettingsSection } from "./parts.tsx";
 import { Button } from "../../../shared/ui/index.ts";
@@ -216,6 +217,7 @@ export function ConnectionsSettings() {
         <div class="dim settings-intro">{tSettings("settings.key_hash")}</div>
       </div>
 
+      <ReportSettings />
       <ForgeGithubGroup forgeGithub={forgeGithub} busy={busy} onSave={conn.saveGitHubToken} />
 
       {message && <div class={message.ok ? "fleet-message ok" : "fleet-message reply-error"}>{message.text}</div>}

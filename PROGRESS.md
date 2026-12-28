@@ -21,6 +21,24 @@ ist damit ausgeliefert. Rollout: `kiosk-release.EzpXWt/rollout/2026-12-28-bugs-p
 Health über Loopback, Tailscale und NetBird 200). Offen: Test von Menschenhand. Unabhängig davon antwortet Halogen auf
 :18099 nicht.
 
+## EVO (28.12.2026, P0029 V5/V6)
+
+Gemma und Muse haben mit Pi und OpenCode live geantwortet. Der Netzweg steht.
+Schutz gegen parallele Abbrüche und überlappende Starts sowie automatisches Nachprüfen
+sind im Arbeitsbaum getestet. Keine Produktivdienste neu gestartet.
+[Nächste Schritte](docs/2026-12-28_p129-manuelle-abnahme.md).
+
+## P129 (28.12.2026)
+
+[Plan und Nachweise](epics/EPIC-P129-sessionstart-companions-harnesses.md). Gemergt mit
+Companions, Sessionliste, Startdialog, bedarfsgeladenem Harness-Katalog und Harness-Vergleich.
+P0038: Die echte `trials.csv.gz` (165.425 Versuche, 29 Harnesses) lässt sich importieren
+(Limit jetzt 128 MiB, 15 von 18 Vergleichen rangierbar). ACP-Handshake bestanden: Qwen Code
+(`qwen-code`), Vibe, Goose, Cline, OpenHands, Crush, FreeHand. Offen: Kimi Code CLI statt des
+eingestellten kimi-cli, OpenClaw-Gateway, OPPi (kein ACP), Einträge in `hub.config.json`.
+P0039 (Startdialog, vormals P0036) bleibt wegen streuender Latenz offen. Die Chat-Blase braucht `chat.enabled` und
+`chat.adapter` in der Hub-Config, live fehlt der Block.
+
 ## Routing-Journal (28.12.2026, EPIC-P102 T102.4)
 
 Journal mit Rückmeldung (`apps/hub/src/features/routing/`) und Router-Datensatz mit Rechtefeld je Merkmal

@@ -18,6 +18,9 @@ describe("Übersicht: Gerätezustand hinter dem Port (T112.121)", () => {
     vi.stubGlobal("sessionStorage", session);
     vi.stubGlobal("localStorage", local);
     const prefs = createOverviewPrefs();
+    prefs.setSectionOpen("aktiv", false);
+    expect(createOverviewPrefs().sectionOpen("aktiv")).toBe(false);
+    expect(prefs.sectionOpen("pins")).toBe(true);
     expect(prefs.statusFilter()).toBe("all");
     expect(prefs.view()).toBeNull();
     expect(prefs.quietChoice()).toBeNull();

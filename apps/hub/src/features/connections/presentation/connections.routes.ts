@@ -1,4 +1,5 @@
-import type { FastifyInstance } from "fastify";
+import type { ReportChoices } from "@ancientvoid/contracts";
+import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { EndpointEntryInput, VoidWardenConnectionInput, CONNECTIONS_MAX_ENDPOINTS, CONNECTIONS_MAX_VOIDWARDEN } from "@ancientvoid/contracts";
 import type { ConnectionsApi, StoredEndpoint, StoredVoidWarden } from "../application/api.ts";
@@ -14,6 +15,9 @@ import type { ConnectionsApi, StoredEndpoint, StoredVoidWarden } from "../applic
  */
 const UNWIRED = [
   ["GET", "/api/connections"],
+  ["GET", "/api/connections/reports"],
+  ["PUT", "/api/connections/reports"],
+  ["POST", "/api/connections/reports/probe"],
   ["POST", "/api/connections/voidwarden"],
   ["PUT", "/api/connections/voidwarden/:id"],
   ["DELETE", "/api/connections/voidwarden/:id"],
@@ -42,6 +46,8 @@ export function registerUnwiredConnectionRoutes(app: FastifyInstance): void {
  */
 /** T106.67: schmales Deps statt RouteContext (P112 N5). */
 export interface ConnectionsRouteDeps {
+  callerLabel: (request: FastifyRequest) => string | null;
+  services: (ReportChoices["choices"][number] & { owner: string; statusUrl: string; reportsUrl: string })[];
   deps: {
     tokens: {
       list(): { label: string; lastUsedAt: string | null }[];
@@ -60,6 +66,39 @@ export function registerConnectionRoutes(app: FastifyInstance, ctx: ConnectionsR
   }
 
   const store = conn.registry;
+  const path = "/api/connections/reports";
+  const services = (owner: string) => ctx.services.filter((entry) => entry.owner === owner);
+  const selected = (owner: string) => {
+    const id = store.selectedReport(owner);
+    return services(owner).find((entry) => entry.id === id);
+  };
+  app.get(path, async (req, reply) => {
+    const owner = ctx.callerLabel(req);
+    if (!owner) return reply.code(403).send({ error: "identity" });
+    const current = selected(owner);
+    reply.header("cache-control", "no-store");
+    return {
+      choices: services(owner).map(({ id, kind }) => ({ id, kind })),
+      selected: current?.id ?? null,
+      reportsUrl: current?.reportsUrl ?? null,
+    } satisfies ReportChoices;
+  });
+  app.put(path, async (req, reply) => {
+    const owner = ctx.callerLabel(req);
+    const input = z.strictObject({ id: z.string().min(1).nullable() }).safeParse(req.body);
+    if (!input.success) return reply.code(400).send({ error: "id" });
+    const id = input.data.id;
+    if (!owner || (id && !services(owner).some((entry) => entry.id === id))) return reply.code(403).send({ error: "service" });
+    store.selectReport(owner, id);
+    return { ok: true };
+  });
+  app.post(path + "/probe", async (req, reply) => {
+    const owner = ctx.callerLabel(req);
+    const current = owner && selected(owner);
+    if (!current) return reply.code(403).send({ error: "service" });
+    const { at, httpStatus } = await conn.probe(current.statusUrl);
+    return { at, httpStatus, id: current.id };
+  });
   /** Frisch aus der Token-Tabelle — last_used_at ändert sich mit jeder VoidWarden-Meldung. */
   const lastSeenOf = (label: string): string | null => deps.tokens.list().find((t) => t.label === label)?.lastUsedAt ?? null;
   /** Eigenes read-only-Token pro Verbindung (actorKind „agent“: lesen ja, lenken nein). */

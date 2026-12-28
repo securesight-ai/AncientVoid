@@ -29,7 +29,7 @@ export interface TurnMetricStoreApi {
  */
 export interface RunsLauncher {
   list(): Promise<EvalLaunchList>;
-  start(presetId: string): Promise<EvalLaunch | null>;
+  start(presetId: string, enqueue?: boolean): Promise<EvalLaunch | null>;
   close(): void;
 }
 

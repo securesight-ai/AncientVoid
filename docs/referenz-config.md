@@ -18,6 +18,7 @@ Felder von `hub.config.json`; Erklärung und Beispiele: [`configuration.md`](con
 | `server.pwaDir` | string | — |
 | `server.accessPaths` | array<object> | [] |
 | `adapters` | array<object> | [] |
+| `reportServices` | array<object> | [] |
 | `loops` | array<object> | [] |
 | `secretsFile` | string | — |
 | `broker.configDir` | string | "/etc/ancientvoid-broker" |

@@ -11,6 +11,8 @@ describe("evaluation-launch rules (T112.142)", () => {
     expect(journalState("running", "eval-1-aaaaaaaa", "eval-1-aaaaaaaa")).toBe("running");
     expect(journalState("running", "eval-1-aaaaaaaa", "eval-2-bbbbbbbb")).toBe("interrupted");
     expect(journalState("running", "eval-1-aaaaaaaa", null)).toBe("interrupted");
+    expect(journalState("queued", "next", "active", "next")).toBe("queued");
+    expect(journalState("queued", "next", null)).toBe("interrupted");
     expect(journalState("failed", "eval-1-aaaaaaaa", null)).toBe("failed");
   });
 

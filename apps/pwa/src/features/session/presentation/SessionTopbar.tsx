@@ -1,3 +1,4 @@
+import type { ComponentChildren } from "preact";
 
 import { t } from "../../../shared/i18n/index.ts";
 
@@ -32,7 +33,7 @@ import { tSession } from "../i18n.ts";
 import { useSessionFrame } from "../application/frame-context.ts";
 
 
-export function SessionTopbar(props: { pc: { open: boolean } }) {
+export function SessionTopbar(props: { detach: ComponentChildren; pc: { open: boolean } }) {
   const sessionFrame = useSessionFrame();
   const { LoopBadge, loopPaused } = sessionFrame.loops;
   const v = useViewModel();
@@ -44,6 +45,10 @@ export function SessionTopbar(props: { pc: { open: boolean } }) {
     features, observerOnly, status, conn, pause, stop, loopView, shownModel, hostLabel, title,
   } = v;
 
+  const source = record.handoverFrom && sessionFrame.getHubStatus().sessions.find(
+    (s) => s.id === record.handoverFrom && remoteHost(s.hostId) === remoteHost(record.hostId),
+  );
+  const sourceTip = [tSession("session.lead_open_source"), source && source.title].filter(Boolean).join(" · ");
   const [controls, setControls] = useState(false);
   const canControl = !tile?.only && !observerOnly && status !== "stopped";
   const actions = <>
@@ -72,9 +77,9 @@ export function SessionTopbar(props: { pc: { open: boolean } }) {
               <a
                 href={sessionFrame.sessionHash(record.handoverFrom, remoteHost(record.hostId))}
                 aria-label={tSession("session.lead_open_source")}
-                data-tip={tSession("session.lead_open_source")}
+                data-tip={sourceTip}
               >
-                <span class="session-handover-mark" title={t("session.handover_badge")}>↪</span>
+                <span class="session-handover-mark" aria-hidden="true">↪</span>
               </a>
             )}
             <LiveStatus sessionId={session.id} status={status} />
@@ -102,6 +107,7 @@ export function SessionTopbar(props: { pc: { open: boolean } }) {
               <div role="group" aria-label={t("common.session_cap")}>
                 <strong>{t("common.session_cap")}</strong>
                 <StatusNote sessionId={session.id} />
+                {props.detach}
                 {!tile && <sessionFrame.PhoneWindowMenuItem run={menuDo} />}
                 <button
                   type="button"

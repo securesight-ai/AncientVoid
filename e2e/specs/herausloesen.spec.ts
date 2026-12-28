@@ -20,6 +20,11 @@ test.describe("Herauslösen überall (EPIC-P43 T43.7)", () => {
   }
 
   async function detach(context: BrowserContext, app: Page, name: string): Promise<Page> {
+    if (name !== "Warteschlange") {
+      const tile = app.locator('[data-tile="1"]');
+      await expect(tile.locator(".tile-popout:visible, .detach-btn:visible")).toHaveCount(1);
+      await tile.locator(".session-menu summary").click();
+    }
     const popupP = context.waitForEvent("page");
     await app.getByRole("button", { name: `${name} in eigenem Fenster öffnen` }).click();
     const popup = await popupP;
@@ -31,8 +36,7 @@ test.describe("Herauslösen überall (EPIC-P43 T43.7)", () => {
     const tile = await openTile(app, hub, "Lege eine DATEI an");
     await sessionTab(tile, "Änderungen");
     await expect(tile.locator(".changes-head")).toContainText("1 Datei");
-    // Herauslösen ist die letzte Taste im Kopf der Ansicht.
-    await expect(tile.locator(".changes-head > *").last()).toHaveClass(/detach-wrap/);
+    await expect(tile.locator(".session-menu .detach-btn")).toHaveCount(1);
 
     const popup = await detach(context, app, "Änderungen");
     expect(popup.url()).toContain("view=changes");

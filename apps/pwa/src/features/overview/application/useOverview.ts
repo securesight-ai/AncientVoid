@@ -193,7 +193,7 @@ export function useOverview(props: OverviewProps, { embedded = false }: { embedd
   const [decided, setDecided] = useState<Set<string>>(new Set());
   const open = useMemo(() => approvals.filter((a) => !decided.has(a.id)), [approvals, decided]);
   const sections = useMemo(() => {
-    const out: Record<Section, OverviewSession[]> = { braucht: [], aktiv: [], pins: [], zuletzt: [] };
+    const out: Record<Section, OverviewSession[]> = { braucht: [], aktiv: [], pins: [], fertig: [], zuletzt: [] };
     for (const s of sorted) out[showArchived ? "zuletzt" /* i18n-ignore: Daten-Key */ : section(overviewFrame.display, overviewFrame.shell.seen, s)].push(s);
     out.braucht.sort(compareQueue((s) => (remoteHost(s.hostId) ? null : (pendingFor(open, s.id)?.timeoutAt ?? null))));
     return out;
@@ -203,8 +203,17 @@ export function useOverview(props: OverviewProps, { embedded = false }: { embedd
     overviewFrame.prefs.setQuietChoice(open);
     setQuietChoiceState(open);
   };
-  const counts = { braucht: sections.braucht.length, aktiv: sections.aktiv.length, pins: sections.pins.length, zuletzt: sections.zuletzt.length };
-  const quietShown = quietOpen(quietChoice, counts, showArchived || query.trim() !== "" || hostFilter !== null || statusFilter === "recent");
+  const counts = { braucht: sections.braucht.length, aktiv: sections.aktiv.length, pins: sections.pins.length, fertig: sections.fertig.length, zuletzt: sections.zuletzt.length };
+  const quietShown = quietOpen(quietChoice ?? (embedded ? true : null), counts, showArchived || query.trim() !== "" || hostFilter !== null || statusFilter === "recent");
+  const [collapsed, setCollapsed] = useState(() => new Set(SECTION_ORDER.filter((key) => !overviewFrame.prefs.sectionOpen(key))));
+  const foldedSection = (key: Section) => !showArchived && !query.trim() && (key === "zuletzt" ? !quietShown : collapsed.has(key));
+  const toggleSection = (key: Section) => {
+    if (key === "zuletzt") return setQuietChoice(!quietShown);
+    const next = new Set(collapsed);
+    if (!next.delete(key)) next.add(key);
+    overviewFrame.prefs.setSectionOpen(key, !next.has(key));
+    setCollapsed(next);
+  };
   const lastSection = useRef(new Map<string, Section>());
   const moved = useRef(new Set<string>());
   for (const key of SECTION_ORDER)
@@ -327,7 +336,8 @@ export function useOverview(props: OverviewProps, { embedded = false }: { embedd
     quietChoice,
     setQuietChoice,
     counts,
-    quietShown,
+    foldedSection,
+    toggleSection,
     moved,
     todayCost,
     archivedCount,

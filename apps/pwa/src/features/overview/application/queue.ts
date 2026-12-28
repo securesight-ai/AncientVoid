@@ -5,16 +5,16 @@ import { compareByActivity } from "./session-list.ts";
  * EPIC-P43 T43.3: der Start als Warteschlange. Die Gruppe einer Session folgt ihrem Anzeigezustand
  * (Port `display`, Regel bei session), nicht mehr der Zeit seit der letzten Aktivität.
  */
-export type Section = "braucht" | "aktiv" | "pins" | "zuletzt";
+export type Section = "braucht" | "aktiv" | "pins" | "fertig" | "zuletzt";
 
-export const SECTION_ORDER: readonly Section[] = ["braucht", "aktiv", "pins", "zuletzt"];
-export const SECTION_TITLE: Record<Section, string> = { braucht: "Du bist dran", aktiv: "Arbeitet", pins: "Angeheftet", zuletzt: "Ruhig" };
+export const SECTION_ORDER: readonly Section[] = ["braucht", "aktiv", "pins", "fertig", "zuletzt"];
+export const SECTION_TITLE: Record<Section, string> = { braucht: "Du bist dran", aktiv: "Arbeitet", pins: "Angeheftet", fertig: "Fertig", zuletzt: "Ruhig" };
 
-export function sectionOf(display: OverviewDisplay, s: Pick<OverviewSession, "status" | "pinned">, unseen = false): Section {
+export function sectionOf(display: OverviewDisplay, s: Pick<OverviewSession, "status" | "pinned" | "doneAt">, unseen = false): Section {
   const state = display.state({ status: s.status, unseen });
   if (display.needsYou(state)) return "braucht";
   if (state === "working") return "aktiv";
-  return s.pinned ? "pins" : "zuletzt";
+  return s.pinned ? "pins" : s.doneAt ? "fertig" : "zuletzt";
 }
 
 export function compareQueue(deadline: (s: OverviewSession) => string | null): (a: OverviewSession, b: OverviewSession) => number {
@@ -40,7 +40,7 @@ export function pendingFor(approvals: readonly OverviewApproval[], sessionId: st
   return mine.reduce((first, a) => (a.timeoutAt < first.timeoutAt ? a : first));
 }
 
-export function quietOpen(choice: boolean | null, counts: Record<Section, number>, searching: boolean): boolean {
+export function quietOpen(choice: boolean | null, counts: Record<"braucht" | "aktiv" | "pins", number>, searching: boolean): boolean {
   if (searching) return true;
   if (choice !== null) return choice;
   return counts.braucht + counts.aktiv + counts.pins === 0;

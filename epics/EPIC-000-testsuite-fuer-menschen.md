@@ -721,16 +721,6 @@ jede Erledigung ist ein Commit mit Verweis auf die Eintrags-ID.
   bei nicht wechselbaren Adaptern nennt die PWA den Grund. Beleg: Datum,
   Gerät, Urteil je Zelle.
 
-### Übernommen aus EPIC-P129 (2026-12-27)
-
-- [ ] **T000.81 — Pentest mit echtem Decepticon-Backend am echten halogen.** (Herkunft:
-  [EPIC-P129](EPIC-P129-decepticon-drittes-pentest-backend.md) T129.10/AC-P129-1) Deploy
-  `v2.2.2` nach `deploy/decepticon/` (Telemetrie aus, halogen-Profil, Image-Pin) neben Deck
-  und ARTEX: `mission`-Auftrag vom Handy gegen ein autorisiertes Testziel aus der Allowliste —
-  RoE-Datei entsteht, Lauf startet erst nach Freigabe, Fundliste mit Backend-Nennung im Verlauf,
-  SARIF als Blob. Decepticon aus → Statuskarte sagt es binnen des Prüfzyklus (K9); Telemetrie
-  nicht aus → kein Start, sichtbar (AC-P129-4). Beleg: Datum, Gerät, Urteil, Messbericht T129.9.
-
 ### Übernommen aus EPIC-P128 (2026-12-28)
 
 - [ ] **T000.82 — P128 Aussehen und Leiste am Gerät.**
@@ -792,3 +782,12 @@ jede Erledigung ist ein Commit mit Verweis auf die Eintrags-ID.
     ```` ```datenorte ```` mit Diensten, Backups und Datenorten; `npm run netz:soll -- --ssot <Vault>/20_systems/network/SSOT-Netz.md`,
     das Ergebnis als MR. Beleg: AC-P110-2 — `GET /api/netz/datenorte?klasse=kalt` zeigt Pfade,
     Zugriffswege, Backup-Pfad und letzten Erfolg.
+
+### Übernommen aus EPIC-P129 (2026-12-28)
+
+- [ ] **T000.88 — Sessionstart und persönliche Einstellungen am Gerät.**
+  (Herkunft: [EPIC-P129](EPIC-P129-sessionstart-companions-harnesses.md) T129.10, AC-P129-1 bis AC-P129-9)
+  Auf Handy und Desktop Tastatur, Entwurfswiederherstellung, Gruppen, Fenster und Quellwechsel prüfen.
+  Eigene Figur mit der Anleitung erstellen und zurücksetzen. Mit zwei Konten getrennte Verbindungen
+  zu laufenden Diensten und Widerruf prüfen. Empfehlung aus echter Evaluation mit der Session abgleichen.
+  Gerät, Version, Eingabelatenz und Abweichungen protokollieren.

@@ -15,7 +15,6 @@ export function SessionTailChrome(props: {
   viewWindow: { id: string } | null | undefined;
   viewKind: SessionViewKind | null;
   detach: ComponentChildren;
-  detachHead: ComponentChildren;
   diffWarning: ComponentChildren;
   showVerlaufFilterBar: boolean;
 }) {
@@ -32,7 +31,7 @@ export function SessionTailChrome(props: {
           </div>
         )}
         <div>
-          <SessionTopbar pc={props.pc} />
+          <SessionTopbar pc={props.pc} detach={props.detach} />
           <SessionSideStories />
           <SessionRunStrip />
           <SessionBanners />
@@ -40,8 +39,6 @@ export function SessionTailChrome(props: {
             pc={props.pc}
             viewWindow={props.viewWindow}
             viewKind={props.viewKind}
-            detach={props.detach}
-            detachHead={props.detachHead}
             diffWarning={props.diffWarning}
           />
           <SessionDockPanel showVerlaufFilterBar={props.showVerlaufFilterBar} pc={props.pc} />

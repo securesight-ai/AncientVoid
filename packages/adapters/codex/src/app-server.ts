@@ -1,9 +1,9 @@
 import { isCompactionCommand } from "@ancientvoid/contracts";
-import { basicFeatures, promptWithAttachments, providerErrorEvent, type Ack, type Adapter, type AdapterCapabilities, type AdapterContext, type HealthReport, type ModelOption, type PromptAttachment, type SessionHandle, type SessionSpec, type SteerInput, type WorkerProcess } from "@ancientvoid/contracts";
+import { promptWithAttachments, providerErrorEvent, type Ack, type Adapter, type AdapterContext, type HealthReport, type ModelOption, type PromptAttachment, type SessionHandle, type SessionSpec, type SteerInput, type WorkerProcess } from "@ancientvoid/contracts";
 import { JsonRpcConnection, RpcError } from "@ancientvoid/adapter-jsonrpc";
 import { itemCompleted, itemStarted, planEvent, quotaOf, toolOf, type CodexItem } from "./app-server-events.ts";
 import { estimateCostUsd } from "./pricing.ts";
-import { headlessForm } from "./headless.ts";
+import { serverCapabilities } from "./descriptor.ts";
 import { activityOf, listModels } from "./app-server-support.ts";
 /**
  * codex in app-server mode (T7.2, ADR-0018 §3): one `codex app-server`
@@ -226,28 +226,7 @@ export function createAppServerAdapter(cfg: AppServerConfig): Adapter {
     id: "codex",
     version: "0.2.0",
 
-    capabilities(): AdapterCapabilities {
-      return {
-        reasoning: true,
-        tools: true,
-        cost: true,
-        steer: true,
-        promptlessStartIdle: true,
-        commands: [{ name: "/compact", description: "Codex-Kontext komprimieren", scope: "steer" }],
-        usage: true,
-        nativeDiscovery: "none",
-        nativeResume: "native",
-        resume: { argv: ["codex", "resume", "{sessionId}"], ref: "native", hub: true, auto: true },
-        headless: headlessForm(cfg.command),
-        features: basicFeatures({
-          toolGate: cfg.approvalPolicy === "never" ? (cfg.sandbox === "danger-full-access" ? "bypass" : "sandbox") : "native",
-          questions: cfg.approvalPolicy !== "never",
-          modelChoice: "start", modelSwitch: false, permissionModes: [],
-          images: true,
-          files: true,
-        }),
-      };
-    },
+    capabilities: () => serverCapabilities(cfg),
 
     /** ADR-0018: `model/list` of a short-lived app-server (read-only listing). */
     async models(): Promise<ModelOption[]> {

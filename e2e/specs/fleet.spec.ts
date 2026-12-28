@@ -114,6 +114,28 @@ test.describe("Flotte (EPIC-P6)", () => {
     expect(res.status).toBe(201);
   }
 
+  test("P129: Quell-Session bleibt bei Übergabe auf dem entfernten Hub @desktop", async ({ app, hub }) => {
+    const peer = await TestHub.start({ hostId: "home-server", label: "home-server" });
+    try {
+      await pair(hub, peer);
+      const source = await peer.createSession({ adapter: "dummy", prompt: "Quelle am Server", workspaceMode: "direct" });
+      const target = await peer.api<{ id: string }>(`/api/sessions/${source}/handover`, {
+        body: { adapter: "opencode", prompt: "Weiter am Server" },
+      });
+      expect(target.body.id).toBeTruthy();
+      const prefix = hub.origin + "/#/hosts/home-server/sessions/";
+      await app.goto(prefix + target.body.id);
+      await app.reload();
+      const link = app.getByRole("link", { name: "Quell-Session öffnen" });
+      await expect(link).toHaveAttribute("href", "#/hosts/home-server/sessions/" + source);
+      await link.click();
+      await expect(app).toHaveURL(prefix + source);
+      await expect(app.locator(".session-top-title").first()).toContainText("Quelle am Server");
+    } finally {
+      await peer.stop();
+    }
+  });
+
   test("T6.3/T6.4: beide Hosts in einer Übersicht, Aktionen landen beim richtigen Host @desktop", async ({ app, hub }) => {
     const peer = await TestHub.start({ hostId: "home-server", label: "home-server" });
     try {

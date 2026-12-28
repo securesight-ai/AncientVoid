@@ -56,6 +56,7 @@ export type SettingsFrame = {
   /** Port: Anzeigezustand einer Session — die Regel besitzt session. */
   display: SettingsDisplay;
   appearance: AppearanceStore;
+  CompanionEditor: () => import("preact").ComponentChildren;
   theme: ThemeStore;
   ui: UiShell;
   keys: SettingsKeys;

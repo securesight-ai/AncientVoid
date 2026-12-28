@@ -87,7 +87,7 @@ const address = (srv) => {
 const pool = createServer(async (req, res) => {
   let body = "";
   for await (const part of req) body += part;
-  const answer = scenario[req.url]?.(JSON.parse(body));
+  const answer = await scenario[req.url]?.(JSON.parse(body));
   res.writeHead(answer.status, { "content-type": answer.type ?? json });
   res.end(answer.text);
 });
@@ -344,4 +344,35 @@ test("Hält jemand anderes Halogen an, startet die Brücke es für die nächste 
   writeFileSync(unit, "inactive");
   expect((await chat(halogen.id)).status).toBe(200);
   expect(calls()).toEqual(["unit is-active", "unit is-active", "pool /evict", "unit start"]);
+});
+
+test("Während ein Pool-Start unterwegs ist, kann Halogen nicht dazwischen starten", async () => {
+  await start("inactive");
+  let resume;
+  const pending = new Promise((resolve) => { resume = resolve; });
+  scenario = { "/": () => pending, "/evict": () => evict([]) };
+  const chatRequest = chat("qwen4-35b");
+  try {
+    await expect.poll(() => calls()).toContain("pool /");
+    const result = lines(await warm(halogen.id));
+    expect(result.at(-1).error).toContain("Pool");
+    expect(result.at(-1).busy).toBe(true);
+    expect(calls()).not.toContain("unit start");
+  } finally {
+    resume(qwen4);
+    await chatRequest;
+  }
+});
+
+test("Vorwärmen wartet auf Halogen und leitet Belegung des Pools ohne Stopp weiter", async () => {
+  await start();
+  const pending = chat(halogen.id, "lange Antwort");
+  await expect.poll(() => held).toBe(1);
+  expect(lines(await warm("qwen4-35b")).at(-1).busy).toBe(true);
+  expect(stopped()).toBe(false);
+  release();
+  await pending;
+  const busy = { error: "Evo: Eine Antwort läuft.", busy: true };
+  scenario = { "/warm": () => ({ status: 200, type: ndjson, text: event(busy) }) };
+  expect(lines(await warm("qwen4-35b")).at(-1)).toEqual(busy);
 });

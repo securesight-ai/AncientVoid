@@ -28,7 +28,9 @@ export function parseContent(raw: unknown): WorkspaceContent | undefined {
   const c = raw as Record<string, unknown>;
   const str = (key: string) => typeof c[key] === "string" ? c[key] as string : undefined;
   if (c.kind === "page" && typeof c.page === "string" && c.page !== "dashboard" && Object.hasOwn(PAGE_SLUG, c.page)) {
-    return { kind: "page", page: c.page as Exclude<ListPage, "dashboard">, ...(str("vaultFile") ? { vaultFile: str("vaultFile")! } : {}), ...(c.vaultTab === "wissen" ? { vaultTab: "wissen" } : {}), ...(str("hash")?.startsWith("#/") ? { hash: str("hash")! } : {}) };
+    const tab = c.statTab;
+    const statTab = c.page === "statistics" && (tab === "hosts" || tab === "metriken" || tab === "inferenz" || tab === "evaluation") ? tab : null;
+    return { kind: "page", page: c.page as Exclude<ListPage, "dashboard">, ...(str("vaultFile") ? { vaultFile: str("vaultFile")! } : {}), ...(c.vaultTab === "wissen" ? { vaultTab: "wissen" } : {}), ...(statTab ? { statTab } : {}), ...(str("hash")?.startsWith("#/") ? { hash: str("hash")! } : {}) };
   }
   if (c.kind === "session" && SESSION_TABS.includes(c.tab as SessionTab)) {
     const code = c.code as CodeTarget | undefined;

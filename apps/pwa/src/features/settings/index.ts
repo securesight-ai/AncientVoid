@@ -27,6 +27,7 @@ export interface SettingsFeatureDeps {
   /** Port: Anzeigezustand einer Session — die Regel besitzt session. */
   display: SettingsDisplay;
   appearance: AppearanceStore;
+  CompanionEditor: () => import("preact").ComponentChildren;
   theme: ThemeStore;
   ui: UiShell;
   keys: SettingsKeys;
@@ -52,6 +53,7 @@ export function createSettingsFeature(deps: SettingsFeatureDeps): SettingsFeatur
     api: deps.api,
     display: deps.display,
     appearance: deps.appearance,
+    CompanionEditor: deps.CompanionEditor,
     theme: deps.theme,
     ui: deps.ui,
     keys: deps.keys,

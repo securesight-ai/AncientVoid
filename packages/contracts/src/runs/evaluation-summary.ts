@@ -25,6 +25,7 @@ const metrics = z.strictObject(Object.fromEntries(EVAL_METRICS.map(({ id }) => [
 
 export const EvalSummaryRow = z.strictObject({
   arm: z.string(),
+  setup: z.strictObject({ adapter: z.string(), version: z.string(), model: z.string() }).optional(),
   /** Aufgaben-ID oder `gesamt` über alle Aufgaben des Arms. */
   task: z.string(),
   n: z.number().int().positive(),
@@ -82,7 +83,7 @@ export interface EvalLaunch {
   preset: string;
   repo: string;
   startedAt: string;
-  state: "running" | "finished" | "partial" | "failed" | "interrupted";
+  state: "queued" | "running" | "finished" | "partial" | "failed" | "interrupted";
   interruptions?: { key: string; cause: "timeout" | "approval" | "infrastructure" }[];
 }
 

@@ -356,6 +356,7 @@ test.describe("Gefundene Sessions (T5.3, AC-P5-1)", () => {
   test("die Status-Seite zeigt das Harness-Inventar mit geprüfter Version (T5.1)", async ({ app }) => {
     await app.locator(".nyx-button").click();
     await app.locator(".hub-status-details").getByRole("button", { name: "Provider-Status" }).click();
+    await app.getByRole("button", { name: "Neu prüfen", exact: true }).click();
     const row = app.locator(".inventory-table tr").filter({ hasText: "opencode" });
     await expect(row).toContainText("1.2.3-e2e");
     // EPIC-P35 T35.6: opencode discovery ist belegt (SQLite-Scanner, live

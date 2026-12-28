@@ -23,6 +23,7 @@ export function NewSessionModal({ open, popView }: { open: boolean; popView: () 
   return (
     <Sheet open={open} onClose={close} label={t("common.new_session")} variant="modal" testid="new-session-modal" class="new-session-modal">
       <div class="new-session-modal-head">
+        <span class="brand-cube" aria-hidden="true" />
         <h3>{t("common.new_session")}</h3>
         {/* tool-pane-close: Zielflächengröße (--icon-target) wie die ×-Taste der Werkzeugfläche. */}
         <button type="button" class="tool-pane-close" aria-label={t("common.close")} title={t("common.close")} onClick={close}>

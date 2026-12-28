@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { vi, afterEach, beforeEach, describe, expect, it } from "vitest";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -49,6 +49,10 @@ describe("Verbindungs-Registry (Optionen: VoidWarden + Endpoints)", () => {
     const settings = withSettings ? new SettingsStore(db) : undefined;
     app = await createHubApp(hubAppDeps({ session: sessions,
       db, tokens,
+      reportServices: [
+        { owner: "pixel", kind: "artex", id: "local", statusUrl: "https://example.invalid/health", reportsUrl: "https://example.invalid/reports" },
+        { owner: "tablet", kind: "strix", id: "second", statusUrl: "https://example.invalid/check", reportsUrl: "https://example.invalid/archive" },
+      ],
       registry,
       auth: { tokens, enforceTailnetIdentity: false },
       projectRoots: [dir],
@@ -63,6 +67,41 @@ describe("Verbindungs-Registry (Optionen: VoidWarden + Endpoints)", () => {
     await build();
     human = tokens.issue("pixel").token;
     agent = tokens.issue("agent:mcp").token;
+  });
+
+  it("P129: persönliche Berichtsdienste bleiben auf die freigegebene Identität beschränkt", async () => {
+    const other = tokens.issue("tablet").token;
+    const url = "/api/connections/reports";
+    expect((await call("GET", url, human)).body).toMatchObject({ choices: [{ id: "local", kind: "artex" }], selected: null });
+    expect((await call("PUT", url, other, { id: "local" })).status).toBe(403);
+    expect((await call("PUT", url, human, { id: "local", statusUrl: "https://example.invalid" })).status).toBe(400);
+    expect((await call("PUT", url, human, { id: "local" })).status).toBe(200);
+    expect((await call("GET", url, human)).body).toMatchObject({ selected: "local", reportsUrl: "https://example.invalid/reports" });
+    expect((await call("GET", url, other)).body).toMatchObject({ choices: [{ id: "second", kind: "strix" }], selected: null });
+    expect((await call("GET", url, agent)).status).toBe(403);
+    expect((await call("PUT", url, human, { id: null })).status).toBe(200);
+    expect((await call("GET", url, human)).body.selected).toBeNull();
+  });
+
+  it("prüft nur den persönlichen Dienst und stoppt bei Trennung und Widerruf", async () => {
+    const url = "/api/connections/reports";
+    const other = tokens.issue("tablet").token;
+    const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response(null, { status: 403 }))
+      .mockRejectedValueOnce(new Error("offline"));
+    try {
+      expect((await call("PUT", url, other, { id: "second" })).status).toBe(200);
+      expect((await call("POST", url + "/probe", human, {})).status).toBe(403);
+      expect((await call("POST", url + "/probe", other, {})).body).toMatchObject({ id: "second", httpStatus: 403 });
+      expect(fetch).toHaveBeenCalledWith("https://example.invalid/check", expect.objectContaining({ redirect: "manual" }));
+      expect((await call("POST", url + "/probe", other, {})).body).toMatchObject({ id: "second", httpStatus: null });
+      await call("PUT", url, other, { id: null });
+      expect((await call("POST", url + "/probe", other, {})).status).toBe(403);
+      tokens.revoke("tablet");
+      expect((await call("GET", url, other)).status).toBe(401);
+      expect(fetch).toHaveBeenCalledTimes(2);
+    } finally {
+      fetch.mockRestore();
+    }
   });
 
   afterEach(async () => {

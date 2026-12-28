@@ -52,7 +52,7 @@ describe("EvaluationLauncher.start (T112.142)", () => {
     const appended: [string, string][] = [];
     const log: [string, unknown][] = [];
     const listeners: Record<string, unknown> = {};
-    let writes = 0;
+    let writes = 0, sequence = 0;
     let spawned: Parameters<RunsIo["spawnNode"]> | null = null;
     const child: RunsChild = {
       connected: true,
@@ -77,17 +77,49 @@ describe("EvaluationLauncher.start (T112.142)", () => {
       spawnNode: (args, opts) => { spawned = [args, opts]; return child; },
     };
     return {
-      appended, log,
+      appended, log, files,
       spawned: () => spawned,
       emit: (event: "error" | "close", value: unknown) => { (listeners[event] as (value: unknown) => void)?.(value); },
       launcher: () => createEvaluationLauncher({
         dataDir: "/daten", io, env: { PATH: "/bin" },
         clock: { nowMs: () => 1_700_000_000_000, nowIso: () => "2023-11-14T22:13:20.000Z" },
-        ids: { newId: () => "0123456789abcdef" },
+        ids: { newId: () => (sequence++ === 0 ? "01234567" : "abcdef01") },
         log: (message, error) => { log.push([message, error]); },
       }),
     };
   }
+
+  it("P129: höchstens ein wartender Lauf, erst nach Prozessende starten", async () => {
+    const h = hub();
+    const launcher = h.launcher();
+    await launcher.start("main");
+    const current = h.spawned();
+    const next = await launcher.start("main", true);
+    expect(next?.state).toBe("queued");
+    expect(h.spawned()).toBe(current);
+    await expect(launcher.start("main", true)).rejects.toThrow();
+    h.emit("close", 0);
+    await settled();
+    expect(h.spawned()).not.toBe(current);
+    expect(h.appended.map(([, data]) => JSON.parse(data).state)).toEqual(["running", "queued", "finished", "running"]);
+    expect(h.spawned()?.[0]).toContain(next?.series);
+  });
+
+  it("P129: ein zurückgezogenes Protokoll und ein Hub-Stopp verhindern den Nachstart", async () => {
+    for (const stop of [false, true]) {
+      const h = hub();
+      const launcher = h.launcher();
+      await launcher.start("main");
+      const current = h.spawned();
+      await launcher.start("main", true);
+      if (stop) launcher.close();
+      else h.files["/daten/evaluation/presets.json"] = "[]";
+      h.emit("close", 0);
+      await settled();
+      expect(h.spawned()).toBe(current);
+      if (!stop) expect(JSON.parse(h.appended.at(-1)![1]).state).toBe("failed");
+    }
+  });
 
   it("startet einen Lauf aus Uhr, Zufall und Umgebung der Deps und lässt währenddessen keinen zweiten zu", async () => {
     const h = hub();
@@ -125,6 +157,6 @@ describe("EvaluationLauncher.start (T112.142)", () => {
       ["Evaluation process could not start", "spawn ENOENT"],
       ["Evaluation journal could not be updated", expect.any(Error)],
     ]);
-    expect(await launcher.start("main")).toEqual(launch);
+    expect(await launcher.start("main")).toEqual({ ...launch, series: "eval-1700000000000-abcdef01" });
   });
 });

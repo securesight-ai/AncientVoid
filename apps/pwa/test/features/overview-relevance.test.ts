@@ -84,3 +84,10 @@ describe("EPIC-P43 T43.3: der Start als Warteschlange", () => {
     expect(lastActivityAt(noActivity)).toBe(noActivity.updatedAt);
   });
 });
+
+it("P129: erledigte Sessions haben eine Gruppe, offene Fragen und Arbeit bleiben vorrangig", () => {
+  const doneAt = ago(1);
+  expect(sectionOf(session({ doneAt }))).toBe("fertig");
+  expect(sectionOf(session({ doneAt, status: "working" }))).toBe("aktiv");
+  expect(sectionOf(session({ doneAt, status: "waiting_approval" }))).toBe("braucht");
+});

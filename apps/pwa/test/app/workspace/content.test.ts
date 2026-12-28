@@ -76,3 +76,9 @@ describe("Projekt-Root-Datei-Karten (EPIC-P46 T46.8)", () => {
     expect(contentHash({ sessionId: "a", content: { kind: "file", target: "session=a", path: "src/a.md" } })).toBe("#/");
   });
 });
+
+it("P129: erhält den Evaluation-Reiter beim Wiederherstellen der Kachel", () => {
+  const page = { kind: "page", page: "statistics", statTab: "evaluation", hash: "#/statistik/evaluation" };
+  expect(parseContent(page)).toEqual(page);
+  expect(parseContent({ ...page, statTab: "other" })).not.toHaveProperty("statTab");
+});

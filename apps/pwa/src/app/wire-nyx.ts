@@ -1,3 +1,4 @@
+import { createGallery } from "../features/nyx/infrastructure/gallery.ts";
 /**
  * P112 T112.77 — Nyx-Verdrahtung aus wire-frame ausgegliedert (max-lines).
  */
@@ -22,6 +23,7 @@ export function wireNyxFeature(opts: {
 }): ReturnType<typeof createNyxFeature> {
   const { CardDecision, QuestionForm } = opts.approvals;
   return createNyxFeature({
+    gallery: createGallery(),
     api: createNyxHttpClient(appHttp),
     hub: { useStatus: () => useHubStatus(100), refresh: refreshHub },
     shell: {
