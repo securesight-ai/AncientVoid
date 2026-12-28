@@ -82,7 +82,7 @@ identisch: BUG-0185-Nachlauf, BUG-0372.
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (URL in `forge:`)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix` — siehe „Fix (16.12.2026)“
 
 ## Fix (16.12.2026)
 

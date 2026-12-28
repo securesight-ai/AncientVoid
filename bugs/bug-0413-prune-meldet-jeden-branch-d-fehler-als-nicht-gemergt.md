@@ -87,7 +87,7 @@ Aufrufer `worktree-hygiene.ts:142`; Ausgabe `apps/hubctl/src/worktrees.ts:150`.
 
 - [x] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (URL in `forge:`)
-- [ ] `bugfix` oder offen lassen
+- [x] `bugfix` — siehe „Behoben“
 
 ## Lösungsskizze
 
