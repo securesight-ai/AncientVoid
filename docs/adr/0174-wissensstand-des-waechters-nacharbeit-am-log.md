@@ -1,6 +1,6 @@
 # ADR-0174 — Der Wächter nennt seinen Wissensstand; die Nacharbeit am Pane-Log beginnt dort, wo sie nötig ist
 
-Status: vorgeschlagen (28.12.2026, Agent, wartet auf Kreuzfreigabe) · Bezug: BUG-0320, BUG-0491, ADR-0136.
+Status: angenommen (28.12.2026, mit dem Merge von PR #1939, ohne Review in GitHub) · Bezug: BUG-0320, BUG-0491, ADR-0136.
 
 ## Kontext
 
