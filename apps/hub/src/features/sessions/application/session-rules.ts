@@ -4,6 +4,7 @@
  * zugestellt gilt nur, was der Adapter angenommen hat.
  */
 import {
+  chatFaceText,
   isCompactionDone,
   isLoopAdapter,
   ProgressFileProjects,
@@ -16,6 +17,7 @@ import {
   type NormalizedEvent,
   type SessionRulesReason,
   type SessionRulesState,
+  type SessionRecord,
   type SessionRulesView,
 } from "@ancientvoid/contracts";
 import { planText } from "../domain/session-plan.ts";
@@ -35,6 +37,8 @@ interface SessionRulesDeps {
   options: SessionRulesOptions | undefined;
   /** ADR-0174: Harness ohne Aufgaben-Werkzeug — er erfährt den Meldeweg auch bei ausgeschalteten Regeln. */
   planReport: (adapterId: string) => boolean;
+  /** Die Chat-Fassade: dieses Gespräch führt ein Mensch ohne Technikkenntnisse — es braucht keinen Werkstatt-Block. */
+  chatFace?: ((record: SessionRecord) => boolean) | undefined;
   /** EPIC-P130: jeder Projektordner bekommt seinen Loop-Zugang, auch wenn Sitzungsregeln aus sind. */
   learningLoop?: ((project: string) => LearningLoopState | null) | undefined;
   replay: (sessionId: string) => Promise<NormalizedEvent[]>;
@@ -118,6 +122,8 @@ export class SessionRules {
   ): Promise<T> {
     const { options } = this.deps;
     if (!text.trim() || text.trimStart().startsWith("/") || isLoopAdapter(session.record.adapter) || session.technical === true) return submit(text);
+    // Chat-Fassade: statt Regeln, Loop und Fortschrittsdatei die Weisung in Alltagssprache — bei jeder Frage, damit sie auch nach dem Verdichten gilt.
+    if (this.deps.chatFace?.(session.record)) return submit(`${text}\n\n${chatFaceText()}`);
     const learning = this.deps.learningLoop?.(session.record.project) ?? null;
     if (!options && !learning) return submit(text);
     const progress = options ? this.projects().projects[session.record.project] : undefined;

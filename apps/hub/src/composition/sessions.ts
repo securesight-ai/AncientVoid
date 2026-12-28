@@ -54,6 +54,7 @@ export interface WireSessionsInput {
   mainSyncSettings: (projectPath: string) => MainSyncSettings;
   pforte: Pforte | null;
   sessionRules: NonNullable<SessionsOptions["sessionRules"]>;
+  chatFace?: SessionsOptions["chatFace"]; // Die Chat-Fassade: Gespräche starten in Alltagssprache, nicht mit dem Werkstatt-Block.
   /** EPIC-P130: globaler und projektindividueller Learning-Loop-Zugang. */
   learningLoop?: SessionsOptions["learningLoop"];
   toolPermissions: ToolGate;
@@ -63,8 +64,7 @@ export interface WireSessionsInput {
   artifactStorage?: { dataDir: string; attachments: AttachmentApi; importRoots?: readonly string[] };
   /** BUG-0384: Bridge-Token einer gelöschten Session widerrufen. */
   tokens?: TokenWiderruf;
-  accessFile?: NonNullable<SessionsOptions["access"]>["file"];
-  accessProposals?: NonNullable<SessionsOptions["access"]>["proposals"];
+  accessFile?: NonNullable<SessionsOptions["access"]>["file"]; accessProposals?: NonNullable<SessionsOptions["access"]>["proposals"];
 }
 
 export interface WiredSessions {
@@ -115,7 +115,7 @@ export function wireSessions(input: WireSessionsInput): WiredSessions {
     mainSyncSettings: input.mainSyncSettings,
     pforte: input.pforte,
     sessionRules: input.sessionRules,
-    ...(input.learningLoop ? { learningLoop: input.learningLoop } : {}),
+    ...(input.chatFace ? { chatFace: input.chatFace } : {}), ...(input.learningLoop ? { learningLoop: input.learningLoop } : {}),
     workspaceApprovals: input.approvals,
     toolPermissions: input.toolPermissions,
     aiTitles: input.aiTitles,

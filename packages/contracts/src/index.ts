@@ -87,6 +87,7 @@ export * from "./team/envelope.ts";
 export * from "./aimetrics/aimetrics.ts";
 export * from "./hostmetrics/hostmetrics.ts";
 export * from "./inference/index.ts";
+export * from "./chat/face.ts";
 export * from "./chat/profile.ts";
 export * from "./chat/style-marker.ts";
 export * from "./statistics/statistics.ts";
