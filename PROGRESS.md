@@ -2,10 +2,10 @@
 
 ## Netz-Cockpit und Traumzyklus (28.12.2026, EPIC-P110)
 
-Umgesetzt: T110.7 bis T110.9 (Peers, Seite „Netz“), Lesegeschwindigkeit großer Modell-Dateien mit Alarm `read_slow`
-(T110.21), `scripts/dream/ssd-refresh.sh` (T110.23, von Hand), Prüfbericht `GET /api/netz/traum` (T110.10).
-Nächstes: Freigaben (T110.12) — Freigaben hängen heute an einer Session, ein Nachtlauf hat keine; das ist zuerst zu
-entscheiden. Danach Fix-Rahmen (T110.11), Report in den Vault (T110.13). An einer gealterten SSD ist nichts gemessen.
+Umgesetzt: Peers, Seite „Netz“, Lesegeschwindigkeit mit Alarm `read_slow`, Prüfbericht, täglicher Traumlauf mit
+Freigaben (`netz.fix`), Protokoll und Notiz (ADR-0175). Die Allowlist ist ab Werk aus (`netz.traum.autofix`).
+Nächstes: Prüfreihen Drift/Fehlkonfiguration (T110.16/17), Seiten (T110.14), Sammler Datenbanken (T110.5),
+Historien-Test, Anleitung, Push bei `crit`. An einer gealterten SSD ist nichts gemessen.
 
 ## Laufzeit und Last (28.12.2026)
 

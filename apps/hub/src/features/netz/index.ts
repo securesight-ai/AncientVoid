@@ -9,6 +9,7 @@ import { createNetzDatenorteReader } from "./application/datenorte.ts";
 import { createNetzDiensteReader } from "./application/dienste.ts";
 import type { NetzAbzugPort, NetzMesswertPort, NetzPeerWerk, NetzSoll, NetzStempelPort } from "./application/ports.ts";
 import { createNetzReader } from "./application/state.ts";
+import { createTraumLauf, type TraumLauf, type TraumLaufDeps } from "./application/traum-lauf.ts";
 import { createNetzTraumReader } from "./application/traum.ts";
 import { registerNetzRoutes } from "./presentation/routes.ts";
 
@@ -29,19 +30,40 @@ export interface NetzDeps {
   /** Der Abzug der Hosts mit eigenem Hub; null = keine (ADR-0173 §4). */
   peers: NetzPeerWerk | null;
   now(): Date;
+  /** null = kein Traumzyklus (abgeschaltet, kein Sammler oder keine Freigabe-Warteschlange). */
+  traum: Pick<TraumLaufDeps, "store" | "freigaben" | "ausfuehrer" | "notiz" | "autofix" | "stunde" | "logger"> | null;
 }
 
 export interface NetzFeature {
   registerRoutes(app: FastifyInstance): void;
+  /** Der tägliche Lauf; null = keiner. Er startet und endet mit der App. */
+  traumLauf: TraumLauf | null;
 }
 
 export function createNetzFeature(deps: NetzDeps): NetzFeature {
+  const reader = createNetzReader({ messwert: deps.messwert, stempel: deps.stempel, soll: deps.soll, abzug: deps.abzug, sammelt: deps.sammelt, now: deps.now });
+  const traum = createNetzTraumReader({ state: reader, abzug: deps.abzug, now: deps.now });
+  const traumLauf = deps.traum
+    ? createTraumLauf({
+        ...deps.traum,
+        hostId: deps.hostId,
+        reader: traum,
+        abzug: deps.abzug,
+        alarme: (host) => reader.report().hosts.find((h) => h.id === host)?.alarms ?? [],
+        now: deps.now,
+      })
+    : null;
   return {
+    traumLauf,
     registerRoutes(app) {
-      const reader = createNetzReader({ messwert: deps.messwert, stempel: deps.stempel, soll: deps.soll, abzug: deps.abzug, sammelt: deps.sammelt, now: deps.now });
+      if (traumLauf) {
+        app.addHook("onReady", async () => traumLauf.start());
+        app.addHook("onClose", async () => traumLauf.stop());
+      }
       registerNetzRoutes(app, {
         reader,
-        traum: createNetzTraumReader({ state: reader, abzug: deps.abzug, now: deps.now }),
+        traeume: () => traumLauf?.traeume() ?? { laeufe: [], aktionen: [] },
+        traum: traum,
         dienste: createNetzDiensteReader({ abzug: deps.abzug, soll: deps.soll, sammelt: deps.sammelt }),
         datenorte: createNetzDatenorteReader({ datei: deps.datei, abzug: deps.abzug, stempel: deps.stempel ?? { fehlendeQuellen: [], lastOk: () => null }, sammelt: deps.sammelt }),
         abzug: createNetzAbzugReader({ abzug: deps.abzug, soll: deps.soll, id: deps.hostId, label: deps.hostLabel }),

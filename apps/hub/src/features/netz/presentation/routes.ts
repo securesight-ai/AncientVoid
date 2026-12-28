@@ -1,4 +1,4 @@
-import { NETZ_KLASSEN, type NetzKlasse } from "@ancientvoid/contracts";
+import { NETZ_KLASSEN, type NetzKlasse, type NetzTraeumeReport } from "@ancientvoid/contracts";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { NetzAbzugReader } from "../application/abzug.ts";
 import type { NetzDatenorteReader } from "../application/datenorte.ts";
@@ -14,6 +14,7 @@ export interface NetzLeser {
   datenorte: NetzDatenorteReader;
   abzug: NetzAbzugReader;
   traum: NetzTraumReader;
+  traeume(): NetzTraeumeReport;
 }
 
 /** `?klasse=`: fehlt die Klasse, gelten alle. `undefined` heißt, die Anfrage war fehlerhaft und ist beantwortet. */
@@ -43,6 +44,7 @@ export function registerNetzRoutes(app: FastifyInstance, leser: NetzLeser, peers
   // Ohne die Peers: sonst warteten zwei Hubs im Kreis aufeinander.
   app.get("/api/netz/abzug", async () => leser.abzug.report());
   app.get("/api/netz/traum", async () => leser.traum.report());
+  app.get("/api/netz/traeume", async () => leser.traeume());
   app.get("/api/netz/datenorte", async (req, reply) => {
     const klasse = klasseAus(req, reply);
     if (klasse === undefined) return reply;

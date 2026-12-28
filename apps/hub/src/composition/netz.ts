@@ -4,7 +4,8 @@
  * Stempel-Port.
  */
 import { fileURLToPath } from "node:url";
-import { hostname } from "node:os";
+import { homedir, hostname } from "node:os";
+import { resolve } from "node:path";
 import { toHostId, type NetzDatenorte } from "@ancientvoid/contracts";
 import type { createJsonLogger } from "../shared/logging/index.ts";
 import type { HubConfig } from "./config.ts";
@@ -18,12 +19,18 @@ import { hostmetricsMesswertPort, type HostMetricsQuelle } from "../features/net
 import { createResticPort } from "../features/netz/infrastructure/restic.ts";
 import { packagedDatenorte, packagedSoll } from "../features/netz/infrastructure/datenorte.ts";
 import { createNetzPeerAbzug } from "../features/netz/infrastructure/peer-abzug.ts";
+import { createSqliteTraumStore } from "../features/netz/infrastructure/traum-store.ts";
+import { createTraumAusfuehrer, createTraumNotiz } from "../features/netz/infrastructure/traum-fix.ts";
+import { traumFreigaben, type TraumWarteschlange } from "./netz-freigaben.ts";
 import { createSqliteNetzStore } from "../features/netz/infrastructure/sqlite-netz-store.ts";
 import { lokaleNetzQuelle, sshNetzQuelle } from "../features/netz/infrastructure/sonde.ts";
 import { leseraten } from "../features/netz/infrastructure/abzug.ts";
 
 /** Die Sonde liegt im Repo neben dem Server-Code, der keinen Build-Schritt hat (ADR-0173). */
 const SONDE = fileURLToPath(new URL("../../../../scripts/netz-probe.sh", import.meta.url));
+
+/** Die Skripte der Fixes liegen wie die Sonde im Repo. */
+const FIX_SKRIPTE = fileURLToPath(new URL("../../../../scripts/dream/", import.meta.url));
 
 type NetzLogger = ReturnType<typeof createJsonLogger>;
 
@@ -68,6 +75,8 @@ export function wireNetz(input: {
   peers: NetzPeers | null;
   soll?: NetzSoll | undefined;
   datei?: NetzDatenorte | undefined;
+  /** Die Freigabe-Warteschlange; ohne sie gibt es keinen Traumzyklus. */
+  warteschlange?: (TraumWarteschlange & { logger: NetzLogger }) | undefined;
 }): NetzFeature {
   const { config } = input;
   const lokal = createNetzAbzugSicht(createSqliteNetzStore(input.db), Date.now);
@@ -86,5 +95,17 @@ export function wireNetz(input: {
     stempel: createNetzStempelPort({ abzug, restic: input.sammler?.restic ?? null }),
     sammelt: input.sammler !== undefined,
     now: () => new Date(),
+    traum:
+      config.netz.traum.enabled && input.sammler !== undefined && input.warteschlange
+        ? {
+            store: createSqliteTraumStore(input.db),
+            freigaben: traumFreigaben(input.warteschlange),
+            ausfuehrer: createTraumAusfuehrer(FIX_SKRIPTE),
+            notiz: config.netz.traum.berichtOrdner ? createTraumNotiz(resolve(config.netz.traum.berichtOrdner.replace(/^~(?=\/)/, homedir()))) : null,
+            autofix: config.netz.traum.autofix,
+            stunde: config.netz.traum.stunde,
+            logger: input.warteschlange.logger,
+          }
+        : null,
   });
 }

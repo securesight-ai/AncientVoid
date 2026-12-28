@@ -1,6 +1,7 @@
 /**
  * Composition: Die App (aus legacy.ts gelöst, EPIC-P106 T106.67).
  */
+import { createJsonLogger } from "../shared/logging/index.ts";
 import { wireFabricCreateGate } from "./fabric.ts";
 import { wireFabricDispatcher, wireFabricRunProbe } from "./fabric-dispatch.ts";
 import { wireDesktop } from "./desktop.ts";
@@ -108,7 +109,7 @@ export async function bootApp(rt: Runtime, p: Platform, s: SessionStack, v: Serv
     hostMetrics: hostMetrics ?? disabled("hostMetrics"),
     hostMetricsMergePeers: config.hostMetrics.mergePeers,
     // EPIC-P110 (ADR-0154, ADR-0173): Netz-Zustand über dieselben Messwerte und die Abzüge der Hosts.
-    netz: wireNetz({ config, hostMetrics: hostMetrics ?? null, db, sammler: netzSammler, peers: fleetApi }),
+    netz: wireNetz({ config, hostMetrics: hostMetrics ?? null, db, sammler: netzSammler, peers: fleetApi, warteschlange: { approvals, operations, logger: createJsonLogger({ fields: { service: "netz" } }) } }),
     inference: inference ?? disabled("inference"),
     scan: scan ?? disabled("scan"),
     inferenzPforte: config.inference?.gate && inferenzPforte ? inferenzPforte : disabled("inferenzPforte"),

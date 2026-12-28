@@ -50,10 +50,18 @@ export interface ApprovalsRouteDeps {
   scan: {
     applyApprovedScan(approvalId: string): Promise<{ ok: boolean; detail?: string }>;
   } | undefined;
+  /** EPIC-P110 T110.12: führt den freigegebenen Fix des Traumzyklus aus. */
+  netzFix?: ((approvalId: string) => { ok: boolean; detail?: string }) | undefined;
 }
 
 export function registerApprovalsRoutes(app: FastifyInstance, ctx: ApprovalsRouteDeps): void {
-  const { approvals, tokens, sessions, callerLabel, webauthnRoutes, knowledge, scan } = ctx;
+  const { approvals, tokens, sessions, callerLabel, webauthnRoutes, knowledge, scan, netzFix } = ctx;
+
+  const fixAusfuehren = (request: { id: string; action: string; status: string }, warn: (fields: object, message: string) => void): void => {
+    if (request.status !== "approved" || request.action !== "netz.fix") return;
+    const ack = netzFix?.(request.id);
+    if (ack && !ack.ok) warn({ detail: ack.detail }, "approved netz.fix did not run");
+  };
 
   /** Die Fragen einer Provider-Rückfrage, wie der Agent sie gestellt hat. */
   const questionsOf = (id: string): unknown => {
@@ -192,6 +200,7 @@ export function registerApprovalsRoutes(app: FastifyInstance, ctx: ApprovalsRout
       });
       if (ack && !ack.ok) req.log.warn({ detail: ack.detail }, "approved scan did not run");
     }
+    fixAusfuehren(result.request!, (fields, message) => req.log.warn(fields, message));
     return result.request;
   });
 
@@ -233,6 +242,7 @@ export function registerApprovalsRoutes(app: FastifyInstance, ctx: ApprovalsRout
       .catch((err) => {
         req.log.error({ err }, "recordApprovalDecision failed after a real biometric decision");
       });
+    fixAusfuehren(result.request!, (fields, message) => req.log.warn(fields, message));
     return result.request;
   });
 }

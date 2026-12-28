@@ -80,6 +80,7 @@ export function registerCoreRoutes(app: FastifyInstance, deps: LiveDeps, w: AppW
     webauthnRoutes: webauthnRoutes,
     knowledge: knowledge ?? null,
     scan: routeDeps.scan,
+    netzFix: (id) => deps.netz?.traumLauf?.freigegeben(id) ?? { ok: false, detail: "kein Traumzyklus eingerichtet" },
   });
   // T112.116: an den `deps:`-Stellen nur der Ausschnitt, den das Feature deklariert — nie der ganze Sack.
   const searchDeps: RouteDepsVon<typeof registerSearchRoutes> = { fleet: routeDeps.fleet, ...(deps.dataDir ? { dataDir: deps.dataDir } : {}), ...(deps.search ? { search: deps.search } : {}) };

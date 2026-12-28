@@ -91,4 +91,25 @@ export const netzMigrations: ReadonlyArray<{ readonly id: number; readonly name:
       );
     `,
   },
+  {
+    id: 52,
+    name: "netz-traum",
+    sql: `
+      CREATE TABLE IF NOT EXISTS netz_traum_lauf (
+        datum TEXT PRIMARY KEY,
+        ts INTEGER NOT NULL,
+        befunde INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS netz_traum_aktion (
+        id TEXT PRIMARY KEY,
+        datum TEXT NOT NULL,
+        ts INTEGER NOT NULL,
+        art TEXT NOT NULL,
+        ziel TEXT NOT NULL,
+        ausloeser TEXT NOT NULL,
+        zustand TEXT NOT NULL,
+        ausgabe TEXT NOT NULL
+      );
+    `,
+  },
 ];
