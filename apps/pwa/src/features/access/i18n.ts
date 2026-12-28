@@ -21,6 +21,8 @@ const de = {
     "Der Vermittler antwortet nicht. Seine Zugänge scheitern, bis er wieder läuft.",
   "access.copy_path": "Pfad kopieren",
   "access.decided_proposals": "Kürzlich entschieden",
+  "access.entry_cert_hint":
+    "Das Formular verlangt das Gerätezertifikat dieses Geräts. Zeigt der Browser eine TLS-Meldung, fehlt das Zertifikat — dann am Rechner einrichten und erneut öffnen.",
   "access.entry_editor_way":
     "Bis dahin: Wert mit sudo av-zugang-edit secrets, Verwendung mit sudo av-zugang-edit rules.",
   "access.entry_missing":
@@ -99,6 +101,12 @@ const de = {
   "access.scan_now": "Jetzt prüfen",
   "access.setup_api":
     "Vorgeschlagener Name: {name}. Prüfe, ob der Dienst bereits einen offenen Eintrag hat. Neue API-Ziele und Pfade bestimmst du im sicheren Formular.",
+  "access.setup_api_after":
+    "Was passiert danach? Das Formular prüft Ziel und Pfade, dann speichert der Vermittler den Wert geschützt und meldet, ob die Probe am Ziel geklappt hat.",
+  "access.setup_api_what":
+    "Was ist das? Ein Agent hat den Namen {name} in einer Ausgabe gesehen — nur den Namen, nie den Wert. Hinterlegst du ihn, setzt der Vermittler den Wert bei Aufrufen an das Ziel ein, statt ihn im Chat zu zeigen.",
+  "access.setup_api_where":
+    "Woher bekomme ich den Wert? Nur vom Dienst, der ihn ausgestellt hat — in dessen Einstellungen oder im Dashboard. AncientVoid kann ihn nicht abrufen; schicke ihn nie in den Chat.",
   "access.setup_copied": "Kopiert",
   "access.setup_copy": "Beispiel kopieren",
   "access.setup_db":
@@ -140,6 +148,8 @@ const en: Record<keyof typeof de, string> = {
     "The broker does not answer. Its accesses fail until it runs again.",
   "access.copy_path": "Copy path",
   "access.decided_proposals": "Decided recently",
+  "access.entry_cert_hint":
+    "The form requires this device's certificate. If the browser shows a TLS error, the certificate is missing — set it up on the machine and open it again.",
   "access.entry_editor_way":
     "Until then: value with sudo av-zugang-edit secrets, use with sudo av-zugang-edit rules.",
   "access.entry_missing":
@@ -215,6 +225,12 @@ const en: Record<keyof typeof de, string> = {
   "access.scan_now": "Check now",
   "access.setup_api":
     "Suggested name: {name}. Check for an existing pending entry first. Choose new API targets and paths in the secure form.",
+  "access.setup_api_after":
+    "What happens next? The form checks target and paths, then the broker stores the value protected and reports whether the probe at the target worked.",
+  "access.setup_api_what":
+    "What is it? An agent saw the name {name} in some output — only the name, never the value. If you store it, the broker inserts the value on calls to the target instead of showing it in the chat.",
+  "access.setup_api_where":
+    "Where do I get the value? Only from the service that issued it — in its settings or dashboard. AncientVoid cannot fetch it; never send it into the chat.",
   "access.setup_copied": "Copied",
   "access.setup_copy": "Copy example",
   "access.setup_db":

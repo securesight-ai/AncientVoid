@@ -255,14 +255,16 @@ test.describe("Roving-Pfeil-Navigation (EPIC-P51 T51.6)", () => {
     await app.getByRole("button", { name: "📁 projects" }).click();
     await app.getByRole("button", { name: "📁 notizen-vault" }).click();
     await app.locator('[data-testid=vault-choose]').click();
+    await app.getByRole("button", { name: "Neue Notiz" }).click();
     await app.getByLabel("Neue Notiz").fill("Alpha");
     await app.getByRole("button", { name: "Anlegen" }).click();
-    await app.getByRole("button", { name: "← Liste", exact: true }).click();
+    await app.getByTestId("vault-back").click();
     await expect(app.locator(".vault-row").filter({ hasText: "Alpha.md" })).toBeVisible();
+    await app.getByRole("button", { name: "Neue Notiz" }).click();
     await app.getByLabel("Neue Notiz").fill("Beta");
     await app.getByRole("button", { name: "Anlegen" }).click();
     const rows = app.locator(".vault-row");
-    await app.getByRole("button", { name: "← Liste", exact: true }).click();
+    await app.getByTestId("vault-back").click();
     await expect(rows).toHaveCount(2);
     await rows.nth(0).focus();
     await app.keyboard.press("ArrowDown");

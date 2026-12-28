@@ -47,13 +47,17 @@ const bericht = (sichten: Record<string, NetzHostSicht>, sammelt = true, soll = 
 describe("Dienste-Liste (EPIC-P110 T110.3, ADR-0173)", () => {
   it("die Hosts stehen in der Reihenfolge des Solls, was nur gesammelt wird folgt sortiert; jeder Dienst nennt seinen Soll-Namen", () => {
     const report = bericht({
-      omarchy: aktuell([
-        dienst("web.service", "unit", "running", "Web   Server"),
-        { ...dienst("bus.service", "user-unit", "running"), ramBytes: 3 * 2 ** 20 + 2 ** 19, cpuPercent: 1.4 },
-        dienst("tot.service", "unit", "failed"),
-        dienst("alt", "container", "stopped"),
-        dienst("webhook.service", "unit", "running", "Webhook"),
-      ]),
+      omarchy: {
+        ...aktuell([
+          dienst("web.service", "unit", "running", "Web   Server"),
+          { ...dienst("bus.service", "user-unit", "running"), ramBytes: 3 * 2 ** 20 + 2 ** 19, cpuPercent: 1.4 },
+          dienst("tot.service", "unit", "failed"),
+          dienst("alt", "container", "stopped"),
+          dienst("webhook.service", "unit", "running", "Webhook"),
+        ]),
+        // Alle Arrays stehen in der Liste, nicht nur die ohne Redundanz; die Bewertung bleibt beim Zustandsbericht.
+        raid: [{ name: "md2", ebene: "raid1", aktive: 1, mitglieder: 2, defekt: true, seitMs: T0 - 86_400_000 }],
+      },
       bastion: { ...LEER, fehler: "Permission denied (publickey)" },
     });
     expect(NetzDiensteReport.parse(report)).toEqual(report);
@@ -75,9 +79,10 @@ describe("Dienste-Liste (EPIC-P110 T110.3, ADR-0173)", () => {
             { id: "webhook.service", art: "unit", name: "Webhook", status: "running", seit: iso(T0), ramMb: null, cpuPercent: null, soll: null },
             { id: "alt", art: "container", name: "alt", status: "stopped", seit: iso(T0), ramMb: null, cpuPercent: null, soll: null },
           ],
+          raid: [{ name: "md2", ebene: "raid1", aktive: 1, mitglieder: 2, seit: iso(T0 - 86_400_000) }],
         },
-        { id: "nas", label: "NAS", gesammeltUm: null, fehler: NOCH_KEIN_ABZUG, dienste: [], truncated: 0 },
-        { id: "bastion", label: "bastion", gesammeltUm: null, fehler: "Permission denied (publickey)", dienste: [], truncated: 0 },
+        { id: "nas", label: "NAS", gesammeltUm: null, fehler: NOCH_KEIN_ABZUG, dienste: [], raid: [], truncated: 0 },
+        { id: "bastion", label: "bastion", gesammeltUm: null, fehler: "Permission denied (publickey)", dienste: [], raid: [], truncated: 0 },
       ],
     });
   });

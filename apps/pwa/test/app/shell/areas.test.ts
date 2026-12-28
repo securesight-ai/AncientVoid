@@ -7,7 +7,7 @@ test("sechs Bereiche in fester Folge, jedes Katalogziel genau einmal, Konto sepa
   const ids = [...AREAS.flatMap(pagesOf), ...pagesOf("account")];
   expect(ids.sort()).toEqual([
     "dashboard", "swarms", "fabric", "automationen", "media", "analyse", "vault", "mockups",
-    "statistics", "terminal", "releasenotes", "pentest", "status", "pc", "settings",
+    "statistics", "terminal", "releasenotes", "pentest", "status", "pc", "netz", "settings",
   ].sort());
   expect(pagesOf("agents")).toEqual(["swarms", "fabric", "automationen"]);
   expect(pagesOf("account")).toEqual(["settings"]);

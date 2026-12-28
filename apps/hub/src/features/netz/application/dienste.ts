@@ -56,6 +56,7 @@ export function createNetzDiensteReader(deps: NetzDiensteReaderDeps): NetzDienst
             cpuPercent: d.cpuPercent === null ? null : Math.round(d.cpuPercent),
             soll: sollName(eintraege, d),
           })),
+          raid: sicht.raid.slice(0, 16).map((r) => ({ name: r.name, ebene: r.ebene, aktive: r.aktive, mitglieder: r.mitglieder, seit: r.seitMs === null ? null : new Date(r.seitMs).toISOString() })),
           truncated: Math.max(0, dienste.length - NETZ_GRENZEN.dienste),
         };
       });

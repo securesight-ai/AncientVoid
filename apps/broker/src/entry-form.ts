@@ -49,7 +49,7 @@ export async function handleEntry(req: IncomingMessage, res: ServerResponse, ori
           names.map(name => `<option>${escape(name)}</option>`).join("") +
           '</select></label><p><label>Schlüssel <input required type="password" maxlength="4096" name="value" autocomplete="new-password"></label></p><button>Sicher hinterlegen</button></form>'
         : "<p>Keine offenen Zugänge für eingerichtete Dienste.</p>";
-      return reply(200, `<h2>Zugang anlegen</h2>${form()}${fill}`, fillScript(FRAGMENT));
+      return reply(200, `<h2>Zugang anlegen</h2><p>Hier hinterlegst du einen Schlüssel, den ein Agent braucht. Der Wert geht nur an diese Seite und wird geschützt gespeichert — er steht nie im Chat. Den Wert bekommst du nur vom Dienst, der ihn ausgestellt hat.</p>${form()}${fill}`, fillScript(FRAGMENT));
     }
     if (req.method !== "POST" || req.headers.origin !== origin.entry.origin || req.headers["content-type"] !== "application/x-www-form-urlencoded") return reply(403, "<p>Abgelehnt</p>");
     let body = "";
@@ -143,7 +143,10 @@ if (hint && /^[A-Z][A-Z0-9_]{0,63}$/.test(hint)) {
     pending.value = hint;
     pending.focus();
   } else {
-    document.querySelector("input[name=secret]").value = hint;
+    var secret = document.querySelector("input[name=secret]");
+    if (secret) { secret.value = hint; }
+    var key = document.querySelector('input[name=value]');
+    if (key) key.focus();
   }
   return;
 }

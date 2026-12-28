@@ -80,6 +80,8 @@ const TOOLS: readonly ({ key: I18nKey } & ({ page: CommandsListPage; hash?: stri
   // Die Leiste nennt die Seite „Statistik“, die Suche bisher nur „Metriken“ — beide Wörter finden sie.
   { page: "statistics", key: "quick.tool_statistics" },
   { page: "mockups", key: "mockups.title" },
+  // EPIC-P110: das Netz-Cockpit — wie die anderen Werkzeuge ab Werk nur über die Suche oder nach dem Einblenden.
+  { page: "netz", key: "quick.tool_netz" },
   { layer: "sessions", key: "quick.tool_sessions" },
   { layer: "desk", key: "quick.tool_desk" },
 ];

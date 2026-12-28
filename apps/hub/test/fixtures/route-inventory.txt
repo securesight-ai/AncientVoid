@@ -109,6 +109,7 @@ GET /api/mockups/:id/render
 GET /api/mockups/components
 GET /api/mockups/worktrees
 GET /api/models/custom
+GET /api/netz/abzug
 GET /api/netz/datenorte
 GET /api/netz/dienste
 GET /api/netz/state
@@ -286,6 +287,7 @@ HEAD /api/mockups/:id/render
 HEAD /api/mockups/components
 HEAD /api/mockups/worktrees
 HEAD /api/models/custom
+HEAD /api/netz/abzug
 HEAD /api/netz/datenorte
 HEAD /api/netz/dienste
 HEAD /api/netz/state

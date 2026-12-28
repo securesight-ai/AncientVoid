@@ -5,6 +5,8 @@ import type { Abzug, NetzDienstStand, RaidFehler, Socket, StempelZeile } from ".
 interface NetzSollHost {
   id: string;
   label: string;
+  /** Pfad der Vault-Notiz, die sagt, warum es diesen Host gibt; fehlt in der Soll-Datei, fehlt hier. */
+  readonly warumd?: string | undefined;
 }
 
 /** Backup der Soll-Liste: der Takt entscheidet, ab wann ein Stempel zu alt ist. */
@@ -160,6 +162,25 @@ export interface NetzStore {
   sollFehltSeit(host: string, dienst: string): number | null;
   sollFehltEintragen(host: string, dienst: string, seitMs: number): void;
   sollLaeuftEintragen(host: string, dienst: string): void;
+}
+
+/** Ein Peer des Fleet, von dem der Home-Hub den Abzug liest (ADR-0017, ADR-0173 §4); die Form teilt er mit dem Fleet. */
+export interface NetzPeer {
+  readonly hostId: string;
+  readonly url: string;
+  readonly token: string;
+}
+
+/** Die Peers dieses Hubs (Implementierung: fleet). */
+export interface NetzPeers {
+  peers(): readonly NetzPeer[];
+}
+
+/** Der Abzug der Peers, beim Lesen geholt (Implementierung: infrastructure/peer-abzug.ts): der Abzug-Port über alle Hosts. */
+export interface NetzPeerWerk {
+  readonly abzug: NetzAbzugPort;
+  /** Hält den Abzug der Peers frisch: ein frischer kostet nichts, ein veralteter wird geholt — höchstens eine Frist lang. Wirft nicht. */
+  abrufen(): Promise<void>;
 }
 
 /** Lese-Seite für die Berichte: die Sicht je Host und der Beginn einer Soll-Abweichung (Implementierung: application/sicht.ts). */

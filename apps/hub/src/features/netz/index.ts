@@ -1,12 +1,13 @@
 /**
  * EPIC-P110 T110.7 — Feature netz (ADR-0154, ADR-0146, ADR-0173): D4, genau ein Parameter, Felder Pflicht.
- * Messwerte, Stempel, die Soll-Datei und die Abzüge kommen über Ports aus der Composition.
+ * Messwerte, Stempel, die Soll-Datei, die Abzüge und die Peers kommen über Ports aus der Composition.
  */
 import type { NetzDatenorte } from "@ancientvoid/contracts";
 import type { FastifyInstance } from "fastify";
+import { createNetzAbzugReader } from "./application/abzug.ts";
 import { createNetzDatenorteReader } from "./application/datenorte.ts";
 import { createNetzDiensteReader } from "./application/dienste.ts";
-import type { NetzAbzugPort, NetzMesswertPort, NetzSoll, NetzStempelPort } from "./application/ports.ts";
+import type { NetzAbzugPort, NetzMesswertPort, NetzPeerWerk, NetzSoll, NetzStempelPort } from "./application/ports.ts";
 import { createNetzReader } from "./application/state.ts";
 import { registerNetzRoutes } from "./presentation/routes.ts";
 
@@ -21,6 +22,11 @@ export interface NetzDeps {
   abzug: NetzAbzugPort;
   /** false = kein Sammler läuft; die Berichte nennen `abzug` als fehlende Quelle. */
   sammelt: boolean;
+  /** Kennung und Name des eigenen Hosts — für `GET /api/netz/abzug`, den die Peers lesen. */
+  hostId: string;
+  hostLabel: string;
+  /** Der Abzug der Hosts mit eigenem Hub; null = keine (ADR-0173 §4). */
+  peers: NetzPeerWerk | null;
   now(): Date;
 }
 
@@ -35,7 +41,8 @@ export function createNetzFeature(deps: NetzDeps): NetzFeature {
         reader: createNetzReader({ messwert: deps.messwert, stempel: deps.stempel, soll: deps.soll, abzug: deps.abzug, sammelt: deps.sammelt, now: deps.now }),
         dienste: createNetzDiensteReader({ abzug: deps.abzug, soll: deps.soll, sammelt: deps.sammelt }),
         datenorte: createNetzDatenorteReader({ datei: deps.datei, abzug: deps.abzug, stempel: deps.stempel ?? { fehlendeQuellen: [], lastOk: () => null }, sammelt: deps.sammelt }),
-      });
+        abzug: createNetzAbzugReader({ abzug: deps.abzug, soll: deps.soll, id: deps.hostId, label: deps.hostLabel }),
+      }, deps.peers);
     },
   };
 }

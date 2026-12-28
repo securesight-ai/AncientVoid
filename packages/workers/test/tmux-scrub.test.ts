@@ -3,7 +3,8 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type * as Versprechen from "node:fs/promises";
-import { scrubFile } from "../src/tmux-io.ts";
+import { FileTailer, scrubFile } from "../src/tmux-io.ts";
+import { secretGuard } from "@ancientvoid/contracts";
 
 // Wie viel scrubFile am Stück liest: die Länge jedes Leseauftrags, den die Funktion dem Dateihandle übergibt.
 const geleseneLaengen = vi.hoisted((): number[] => []);
@@ -113,6 +114,45 @@ describe("scrubFile in Stücken (BUG-0491)", () => {
     await scrubFile(join(dir, "leer.log"));
     expect(await readFile(log, "utf8")).toBe("nichts zu tun\n");
     expect(await readFile(join(dir, "leer.log"))).toEqual(Buffer.alloc(0));
+    await rm(dir, { recursive: true, force: true });
+  });
+});
+
+// Ein Wert, den kein anderer Test nennt: ob der Wächter ihn schon kennt, entscheidet, was die Nacharbeit kostet.
+const WERT = "brachpieper7";
+
+describe("Nacharbeit am Ende eines Workers (BUG-0491, ADR-0174)", () => {
+  async function tailerLog(inhalt: string, startOffset = 0): Promise<{ dir: string; log: string; tailer: FileTailer; zeilen: string[] }> {
+    const { dir, log } = await logDatei(inhalt);
+    const tailer = new FileTailer(log, startOffset);
+    const zeilen: string[] = [];
+    tailer.onLine((zeile) => zeilen.push(zeile));
+    await tailer.start();
+    tailer.stop();
+    return { dir, log, tailer, zeilen };
+  }
+
+  it("ein neuer Tailer, nichts gelernt: die Nacharbeit beginnt hinter den ausgelieferten Zeilen", async () => {
+    const { dir, tailer, zeilen } = await tailerLog(`hier steht ${WERT} ohne Befehl\nzweite Zeile\nohne Ende`);
+    expect(zeilen).toEqual([`hier steht ${WERT} ohne Befehl`, "zweite Zeile"]);
+    expect(tailer.nacharbeitVon()).toBe(Buffer.byteLength(`hier steht ${WERT} ohne Befehl\nzweite Zeile\n`));
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  it("ein während des Laufs gelernter Wert: von 0, und die frühere Zeile ist auf der Platte maskiert", async () => {
+    const { dir, log, tailer } = await tailerLog(`hier steht ${WERT} ohne Befehl\nzweite Zeile\n`);
+    expect(await readFile(log, "utf8")).toContain(WERT); // beim Lesen noch unbekannt
+    secretGuard.redact(`Sudo pw ist ${WERT}`, { fromUser: true });
+    expect(tailer.nacharbeitVon()).toBe(0);
+    await scrubFile(log, tailer.nacharbeitVon());
+    const nachher = await readFile(log, "utf8");
+    expect(nachher).toBe(`hier steht ${"*".repeat(WERT.length)} ohne Befehl\nzweite Zeile\n`);
+    await rm(dir, { recursive: true, force: true });
+  });
+
+  it("ein übernommener Tailer: immer von 0", async () => {
+    const { dir, tailer } = await tailerLog(`früher\nhier steht ${WERT} ohne Befehl\n`, Buffer.byteLength("früher\n"));
+    expect(tailer.nacharbeitVon()).toBe(0);
     await rm(dir, { recursive: true, force: true });
   });
 });

@@ -14,6 +14,7 @@ const host = {
   backups: [{ id: "heim-lokal", lastOk: null }],
   alarms: [kritisch],
   truncated: 0,
+  warumd: null,
 };
 
 const bericht = { generatedAt: "2026-12-16T12:00:00.000Z", hosts: [host], truncated: 0, fehlendeQuellen: [] };
@@ -44,8 +45,10 @@ describe("NetzStateReport (EPIC-P110, ADR-0154)", () => {
 
   it("ohne die additiven Felder ist nichts abgeschnitten und fehlt keine Quelle; mit ihnen zählt der Bericht ehrlich", () => {
     const { truncated: _abgeschnitten, fehlendeQuellen: _quellen, ...alt } = bericht;
-    const { truncated: _hostAbgeschnitten, ...hostAlt } = host;
+    const { truncated: _hostAbgeschnitten, warumd: _warumd, ...hostAlt } = host;
     expect(NetzStateReport.parse({ ...alt, hosts: [hostAlt] })).toEqual(bericht);
+    // Ein Hub, der den Pfad der „Warum“-Notiz nennt, wird unverändert durchgereicht.
+    expect(NetzStateReport.parse({ ...bericht, hosts: [{ ...host, warumd: "30_hosts/omarchy.md" }] }).hosts[0]?.warumd).toBe("30_hosts/omarchy.md");
     expect(NetzStateReport.parse({ ...bericht, truncated: 6, fehlendeQuellen: ["peers", "stempel"], hosts: [{ ...host, truncated: 8 }] })).toMatchObject({
       truncated: 6,
       fehlendeQuellen: ["peers", "stempel"],

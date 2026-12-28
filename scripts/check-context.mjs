@@ -25,7 +25,7 @@ export const LINE_BUDGETS = [
   { glob: ".claude/skills/*/SKILL.md", limit: 250 },
   { glob: ".claude/agents/*.md", limit: 150 },
   // EPIC-P62 T62.1: Guide- und Video-Doku sind on-demand, duerfen laenger sein.
-  { glob: "docs/guide/*.md", limit: 478 }, // +9 am 2026-12-27: Chat-Fassade (feature:chat); +4 am 2026-12-23: EPIC-P115 (feature:apps); +10 am 2026-11-25: EPIC-P80 (Pentest); +10 am 2026-11-26: EPIC-P83 (Team); +10 am 2026-12-02: EPIC-P96 (Fabric); +15 am 2026-12-02: EPIC-P99 (Entwürfe); +10 am 2026-12-04: EPIC-P104 (Analyse als eigene Seite)
+  { glob: "docs/guide/*.md", limit: 495 }, // +9 am 2026-12-27: Chat-Fassade (feature:chat); +17 am 2026-12-28: EPIC-P110 (page:netz, feature:netz); +4 am 2026-12-23: EPIC-P115 (feature:apps); +10 am 2026-11-25: EPIC-P80 (Pentest); +10 am 2026-11-26: EPIC-P83 (Team); +10 am 2026-12-02: EPIC-P96 (Fabric); +15 am 2026-12-02: EPIC-P99 (Entwürfe); +10 am 2026-12-04: EPIC-P104 (Analyse als eigene Seite)
   { glob: "docs/videos/*.md", limit: 250 },
 ];
 

@@ -15,7 +15,7 @@ type Layout = (typeof LAYOUTS)[number];
 
 
 /** Kopie der Seitenliste und der Zielprüfung aus app/windows (P101: Kopie je Feature statt Import). Weicht das Original ab, schlägt presets.test.ts an. */
-const TOOL_PAGES = ["settings", "media", "pc", "status", "vault", "swarms", "fabric", "automationen", "statistics", "terminal", "releasenotes", "pentest", "mockups"] as const;
+const TOOL_PAGES = ["settings", "media", "pc", "status", "vault", "swarms", "fabric", "automationen", "statistics", "terminal", "releasenotes", "pentest", "mockups", "netz"] as const;
 const VIEW_KINDS = ["changes", "files", "report", "forge", "search", "environment"] as const;
 const text = (v: unknown): v is string => typeof v === "string" && v.length > 0;
 const oneOf = <T extends string>(v: unknown, xs: readonly T[]): v is T => xs.some((x) => x === v);

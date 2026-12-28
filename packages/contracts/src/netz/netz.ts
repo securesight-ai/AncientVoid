@@ -14,6 +14,15 @@ export type NetzAlarmLevel = (typeof NETZ_ALARM_LEVELS)[number];
 export const NETZ_LEVELS = ["ok", "warn", "crit"] as const;
 export type NetzLevel = (typeof NETZ_LEVELS)[number];
 
+const isoOderNull = z.string().nullable();
+
+/**
+ * Ein RAID eines Hosts, wie der Abzug es zeigt (ADR-0173). `seit` ist ISO 8601 des ersten Abzugs, der den
+ * Zustand zeigte; null = nicht bekannt. `NetzHostAbzug` trägt nur Arrays ohne Redundanz, die Dienste-Liste alle.
+ */
+export const NetzRaid = z.object({ name: z.string().min(1).max(120), ebene: z.string().nullable(), aktive: z.number().int().nullable(), mitglieder: z.number().int().nullable(), seit: isoOderNull });
+export type NetzRaid = z.infer<typeof NetzRaid>;
+
 /**
  * Die Regeln aus ADR-0154, die einen Alarm auslösen können. `service_*` und `raid_degraded` lesen den
  * Abzug der Hosts (ADR-0173): `service_failed` ist eine fehlgeschlagene Unit, `service_drift` ein Dienst
@@ -95,6 +104,8 @@ export const NetzDiensteHost = z.object({
   /** Meldung des letzten scheiternden Abzugs oder „keine Antwort seit …“; null = der Abzug ist aktuell. */
   fehler: z.string().max(200).nullable(),
   dienste: z.array(NetzDienst).max(NETZ_GRENZEN.dienste),
+  /** Alle RAID-Arrays des Hosts aus demselben Abzug. Fehlt das Feld, kennt die Liste keins. */
+  raid: z.array(NetzRaid).max(16).default([]),
   /** Zahl der Dienste, die wegen der Listengrenze fehlen. */
   truncated: NetzTruncated,
 });
@@ -108,9 +119,45 @@ export const NetzDiensteReport = z.object({
 });
 export type NetzDiensteReport = z.infer<typeof NetzDiensteReport>;
 
+/**
+ * `GET /api/netz/abzug` — der eigene Abzug eines Hubs, für den Home-Hub (ADR-0173 §4): Ist ohne Bewertung.
+ * Ein Peer liest ihn über sein Fleet-Token (ADR-0017, `FLEET_ROUTABLE`); bewertet wird am Home-Hub, nach
+ * dessen Regeln und Soll — eine Regelquelle (ADR-0154).
+ */
+export const NetzHostAbzug = z.object({
+  id: z.string().min(1),
+  label: z.string(),
+  /** ISO 8601 des letzten gelungenen Abzugs; null = noch keiner. */
+  gesammeltUm: isoOderNull,
+  /** Meldung, warum der Abzug nicht aktuell ist; null = aktuell. */
+  fehler: z.string().max(200).nullable(),
+  dienste: z
+    .array(
+      z.object({
+        id: z.string().min(1).max(200),
+        art: z.enum(NETZ_DIENST_ARTEN),
+        status: z.enum(NETZ_DIENST_STATUS),
+        seit: isoOderNull,
+        exitCode: z.number().int().nullable(),
+        beendet: isoOderNull,
+      }),
+    )
+    .max(NETZ_GRENZEN.dienste),
+  /** Nur die Arrays ohne Redundanz. */
+  raid: z.array(NetzRaid).max(16),
+  stempel: z
+    .array(z.object({ kennung: z.string().min(1).max(120), zeit: isoOderNull, bytes: z.number().int().nonnegative().nullable(), inhalt: z.string().nullable(), fehler: z.string().nullable() }))
+    .max(64),
+  /** Beginn jeder Soll-Abweichung der Dienste dieses Hosts (ISO 8601). */
+  sollFehltSeit: z.array(z.object({ dienst: z.string().min(1).max(120), seit: z.string().min(1) })).max(64),
+});
+export type NetzHostAbzug = z.infer<typeof NetzHostAbzug>;
+
 export const NetzStateHost = z.object({
   id: z.string().min(1),
   label: z.string(),
+  /** Pfad der Vault-Notiz, die sagt, warum es diesen Host gibt („Warum“-Link); null = keine genannt, auch bei einem Hub, der das Feld nicht kennt. */
+  warumd: z.string().max(300).nullable().default(null),
   /** Meldung des Messdienstes („keine Antwort seit …“) oder „noch kein Messwert“; null = der Host antwortet. */
   error: z.string().max(200).nullable(),
   level: z.enum(NETZ_LEVELS),

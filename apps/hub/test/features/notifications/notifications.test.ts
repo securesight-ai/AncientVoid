@@ -345,9 +345,16 @@ describe("Zugangshinweise in Meldungen (EPIC-P97, T106.56)", () => {
     });
   });
 
-  it("nennt ohne Vermittler die Zugangsdatei", () => {
+  it("verweist aufs sichere Formular, die Datei nur als Rückweg am Rechner", () => {
     const draft = notificationFor(notice({ kind: "access.needed", name: "SUDO_PASSWORD", path: "/etc/ancientvoid/secrets.env" }), { project: "/p/alpha", adapter: "rec" });
-    expect(draft?.detail).toBe("Trage SUDO_PASSWORD in /etc/ancientvoid/secrets.env ein.");
+    expect(draft?.detail).toBe("Hinterlege SUDO_PASSWORD im sicheren Formular — am Rechner nur als Rückweg: sudo av-zugang-edit secrets (/etc/ancientvoid/secrets.env).");
+  });
+
+  it("erklärt bei gesehenem Geheimnis, dass nur der Name gemeldet wird", () => {
+    const draft = notificationFor(notice({ kind: "access.secret_seen", name: "API_TOKEN", path: "/etc/ancientvoid-broker/secrets.env" }), { project: "/p/alpha", adapter: "rec" });
+    expect(draft?.detail).toContain("API_TOKEN");
+    expect(draft?.detail).toContain("sicheren Formular");
+    expect(draft?.detail).not.toContain("Trage API_TOKEN in");
   });
 
   it("schiebt einen privaten Schlüssel in eine eigene Datei (AC-P97-8)", () => {

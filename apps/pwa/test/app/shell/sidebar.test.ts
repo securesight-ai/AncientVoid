@@ -19,11 +19,28 @@ describe("Seitenleiste (EPIC-P128 T128.2, AC-P128-1)", () => {
       expect(prefs.minimized).toBe(true);
     }
   });
+  it("erkennt unberührte Stände früherer Kataloge, auch wenn Fassung 2 sie schon übernommen hat (BUG-0504)", () => {
+    const late = (...ids: string[]) => [...V1_DEFAULT.filter((id) => !ids.includes(id)), ...ids];
+    const orders = [
+      late("status", "pc"), // zuletzt vor Status und PC gespeichert
+      late("analyse", "status", "pc"),
+      late("pentest", "swarms", "fabric", "mockups", "analyse", "status", "pc"), // jede Stufe einzeln gespeichert
+      late("mockups", "fabric", "analyse", "status", "pc"),
+      ["dashboard", "search", "projects", "new", "teams", "media", "vault", "automationen", "settings", "aimetrics", "statistics", "terminal", "releasenotes"],
+    ];
+    for (const order of orders) expect(visible(parseSidebar(JSON.stringify({ order, hidden: [], minimized: true }))), order.join()).toEqual(DEFAULT);
+    // So stand der Altstand „vor Analyse“ nach dem ersten Speichern in Fassung 2.
+    const migrated = ["dashboard", "sessions", "search", "projects", "new", "swarms", "fabric", "automationen", "media", "vault", "mockups", "analyse", "statistics", "terminal", "releasenotes", "pentest", "status", "pc", "settings"];
+    expect(visible(parseSidebar(JSON.stringify({ v: 2, order: migrated, hidden: [], minimized: false })))).toEqual(DEFAULT);
+    // Eine eigene Wahl bleibt: eine verschobene oder ausgeblendete Zeile genügt.
+    expect(visible(parseSidebar(JSON.stringify({ v: 2, order: migrated, hidden: ["pc"] })))).toContain("swarms");
+    expect(visible(parseSidebar(JSON.stringify({ order: ["dashboard", "new", ...V1_DEFAULT.filter((id) => id !== "dashboard" && id !== "new")], hidden: [] })))).toContain("swarms");
+  });
   it("übernimmt einen angepassten alten Stand so, wie die Leiste aussah — auch beim zweiten Start", () => {
     // Fassung 1 zeichnete in Bereichen: Terminal vorn in der Liste hieß vorn im Bereich „System“.
     const old = JSON.stringify({ order: ["terminal", ...V1_DEFAULT.filter((id) => id !== "terminal")], hidden: ["media", "fabric"], minimized: false });
     const first = parseSidebar(old);
-    expect(visible(first)).toEqual(["dashboard", "sessions", "search", "projects", "new", "swarms", "automationen", "analyse", "vault", "mockups", "terminal", "statistics", "releasenotes", "pentest", "status", "pc"]);
+    expect(visible(first)).toEqual(["dashboard", "sessions", "search", "projects", "new", "swarms", "automationen", "analyse", "vault", "mockups", "terminal", "statistics", "releasenotes", "pentest", "status", "pc", "netz"]);
     expect(first.hidden).toEqual(["media", "fabric"]);
     expect(parseSidebar(serializeSidebar(first))).toEqual(first);
   });
