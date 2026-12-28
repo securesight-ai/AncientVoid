@@ -1,4 +1,4 @@
-import { test, expect, enableAutoTiling } from "../support/fixtures.ts";
+import { test, expect, dockGo, enableAutoTiling } from "../support/fixtures.ts";
 
 const gridTags = "@desktop @tablet";
 test(`Inhalte bleiben als eigene Karten erhalten, auch nach Reload ${gridTags}`, async ({ app, hub }, info) => {
@@ -11,7 +11,7 @@ test(`Inhalte bleiben als eigene Karten erhalten, auch nach Reload ${gridTags}`,
   await first.getByPlaceholder("Antworten…").fill("Entwurf bleibt erhalten");
   const sidebar = app.getByRole("navigation", { name: "Sidebar", exact: true });
   for (const [i, label] of ["Einstellungen", "Medien", "Statistik", "Terminal"].entries()) {
-    await sidebar.getByRole("button", { name: label, exact: true }).click();
+    await dockGo(app, label);
     await expect(app.locator(".tile")).toHaveCount(i + 2);
     await expect(first.locator(".session-top-title")).toHaveText("Karte bleibt");
     if (await first.getByRole("button", { name: "Steuerung einblenden" }).isVisible()) await first.getByRole("button", { name: "Steuerung einblenden" }).click();

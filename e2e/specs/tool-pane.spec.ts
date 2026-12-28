@@ -18,7 +18,7 @@ test.describe("Werkzeugfläche am Desktop (EPIC-P34)", () => {
       ["Medien", ".ui-empty"],
       ["Analyse", ".media-caps"],
     ] as const) {
-      await app.locator(".dock").getByRole("button", { name: dock }).click();
+      await dockGo(app, dock);
       const pane = app.locator(".tile .tool-pane").last();
       await expect(pane).toBeVisible();
       await expect(pane.locator(marker).first()).toBeVisible();

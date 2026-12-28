@@ -126,7 +126,7 @@ export async function dockGo(page: Page, name: string): Promise<void> {
   const target = dock.getByRole("button", { name: label, exact: true });
   const more = dock.getByRole("button", { name: "Mehr", exact: true });
   // Nach einem Reload steht das Dock nicht sofort — erst dann ist „nicht sichtbar“ eine Aussage.
-  await expect(target.or(more).first()).toBeVisible();
+  await expect(dock.getByRole("button").first()).toBeVisible();
   if (await target.isVisible()) return target.click();
   if (await openHiddenPage(page, name)) return;
   await more.click();
