@@ -12,7 +12,8 @@ export function exitState(code: number | null): LaunchState {
 }
 
 /** Läuft ein als „running“ journalisierter Lauf nicht mehr in diesem Hub, hat ein früherer Absturz ihn unterbrochen. */
-export function journalState(state: LaunchState, series: string, active: string | null): LaunchState {
+export function journalState(state: LaunchState, series: string, active: string | null, queued?: string): LaunchState {
+  if (state === "queued" && series !== queued) return "interrupted";
   return state === "running" && series !== active ? "interrupted" : state;
 }
 

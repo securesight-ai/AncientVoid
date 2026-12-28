@@ -282,7 +282,9 @@ seit Dienststart, davor der Messwert aus dem Katalog. „Bereit“ heißt: Das
 Modell hat eine Anfrage beantwortet (Probelauf des Pools); erst die erste
 Anfrage legt bei festem Pool den Zustand an. Scheitert das Laden oder passt
 das Modell nicht in den freien Grafikspeicher, steht der Grund des Pools
-statt des Balkens, mit „Erneut starten“. Auch ohne Vorladen fordert der
+statt des Balkens, mit „Erneut starten“. Meldet die Brücke eine laufende
+Antwort als Hindernis, prüft die Oberfläche bis zu zwölfmal nach jeweils fünf
+Sekunden erneut. Ein Modellwechsel oder das Schließen beendet die Nachprüfung. Auch ohne Vorladen fordert der
 erste Chat das Modell an.
 Das gilt auch für gekoppelte Hubs über Fleet. Für die Startanzeige den Hub
 mit der Evo-Brücke direkt öffnen (ADR-0017). Dieselbe Auswahl

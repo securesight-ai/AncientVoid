@@ -1,4 +1,4 @@
-import { Card } from "../../../shared/ui/index.ts";
+import { Button, Card } from "../../../shared/ui/index.ts";
 import { fmtDateTime } from "../../../shared/i18n/format.ts";
 import type { StatusAdapterInfo } from "../application/ports.ts";
 import { featureChipKeys, toolGateKey } from "../domain/harness-features.ts";
@@ -36,7 +36,7 @@ function ago(iso: string, now: number): string {
 const factKey = (fact: ProviderFact) => `${fact.field}:${fact.period ?? ""}`;
 const period = (id: string) => (PERIOD[id] ? tStatus(PERIOD[id]) : id);
 
-export function ProviderCard({ entry, now }: { entry: ProviderEntry<StatusAdapterInfo>; now: number }) {
+export function ProviderCard({ entry, now, checkModels, disabled }: { checkModels: (id: string) => void; disabled: boolean; entry: ProviderEntry<StatusAdapterInfo>; now: number }) {
   const { adapter } = entry;
   const verdict = VERDICT[entry.verdict];
   const gate = adapter?.capabilities.features.toolGate;
@@ -49,6 +49,7 @@ export function ProviderCard({ entry, now }: { entry: ProviderEntry<StatusAdapte
         </div>
         <span class={`ui-chip ui-chip--static ${verdict.tone}`} data-testid="provider-verdict">{tStatus(verdict.text)}</span>
       </div>
+      {adapter && <Button disabled={disabled} onClick={() => checkModels(adapter.id)}>{tStatus("status.check_models")}</Button>}
       <dl class="provider-facts">
         {entry.facts.map((fact) => (
           <div key={factKey(fact)} class="provider-fact" data-field={fact.field} data-state={fact.state}>

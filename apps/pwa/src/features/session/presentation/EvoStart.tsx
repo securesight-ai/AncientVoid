@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "preact/hooks";
 import type { SessionClient } from "../application/ports.ts";
 import { useEvoWarm } from "../application/use-evo-warm.ts";
 import { tSession } from "../i18n.ts";
@@ -9,11 +10,19 @@ import { tSession } from "../i18n.ts";
  */
 export function EvoStart({ model, api }: { model: string; api: Pick<SessionClient, "warmEvo"> }) {
   const { remote, line, seconds, elapsed, ready, error, retry } = useEvoWarm(api, model);
+  const panel = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const node = panel.current;
+    if (!node) return;
+    const rect = node.getBoundingClientRect();
+    const top = document.elementFromPoint(rect.left + rect.width / 2, rect.bottom - 2);
+    if (!node.contains(top)) node.scrollIntoView({ block: "center" });
+  }, [model]);
   if (remote) return <div class="evo-start" role="status">{tSession("session.evo_remote")}</div>;
   const status = ready ? tSession("session.evo_ready") : !seconds ? tSession("session.evo_wait")
     : elapsed < seconds ? tSession("session.evo_time", { n: seconds - elapsed }) : tSession("session.evo_long");
   return (
-    <div class="evo-start">
+    <div ref={panel} class="evo-start">
       {error ? <div class="reply-error" role="alert">{error.replace(/^Evo: /, "")}</div> : (
         <>
           <div role="status">{model} · {status}</div>
@@ -21,7 +30,7 @@ export function EvoStart({ model, api }: { model: string; api: Pick<SessionClien
         </>
       )}
       {error && <button type="button" onClick={retry}>{tSession("session.evo_retry")}</button>}
-      {line && <div class="dim">{line}</div>}
+      {line && !ready && <div role="status" class="dim">{line}</div>}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import type { HubConfig } from "./config.ts";
 /**
  * Eingabe der App-Fabrik `createHubApp` (EPIC-P106 T106.67: aus app.ts gelöst, damit die Routen-Registrierung
  * sie ohne Rückimport kennt). Jedes Feld gehört einem Feature; die Fabrik leitet nichts daraus ab, was sie
@@ -62,6 +63,7 @@ export interface AppDepsCore {
   /** EPIC-P73 (ADR-0094): Forge-Token-Dateien aus der Config — die PWA darf
    * Tokens eintragen (Datei schreiben), sie aber nie zurücklesen. T112.134: Pflicht, immer ein Objekt
    * (`{}` ohne Token-Datei) — ein fehlendes Feld hatte für den einzigen Leser dieselbe Bedeutung wie `{}`. */
+  reportServices?: HubConfig["reportServices"];
   forgeTokens: { githubTokenFile?: string };
   /** EPIC-P74 (ADR-0096): Wissensquellen (Tests injizieren hier ein fetch). */
   knowledge: KnowledgeService;

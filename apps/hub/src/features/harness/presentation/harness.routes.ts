@@ -168,11 +168,18 @@ export function registerHarnessRoutes(app: FastifyInstance, ctx: HarnessContextD
     };
   });
 
+  // Auch zwei offene Fenster teilen eine laufende Versionsprüfung.
+  let inventory: { until: number; request: ReturnType<typeof probeHarnesses> } | undefined;
   app.get("/api/inventory", async (req, reply) => {
     // Die Sonde kommt aus der Verdrahtung (wireHarness): presentation darf die
     // process-I/O-Haelfte in infrastructure nicht selbst anfassen.
     if (!deps.probeRunner) return reply.code(501).send({ error: "keine Sonde verdrahtet" });
-    const items = await probeHarnesses(HARNESS_CATALOG, deps.probeRunner);
-    return { items };
+    if (!inventory || inventory.until <= Date.now()) {
+      const request = probeHarnesses(HARNESS_CATALOG, deps.probeRunner);
+      const entry = { until: Infinity, request };
+      inventory = entry;
+      void request.then(() => { entry.until = Date.now() + 30_000; }, () => { inventory = undefined; });
+    }
+    return { items: await inventory.request };
   });
 }

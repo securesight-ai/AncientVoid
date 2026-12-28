@@ -23,7 +23,7 @@ const launchSchema = z.object({
   preset: id,
   repo: z.string(),
   startedAt: z.iso.datetime(),
-  state: z.enum(["running", "finished", "partial", "failed", "interrupted"]),
+  state: z.enum(["queued", "running", "finished", "partial", "failed", "interrupted"]),
 });
 const interruption = z.object({
   key: z.string().regex(/^[a-z0-9._-]+\/[a-z0-9._-]+\/[1-9][0-9]*$/).max(250),
@@ -64,6 +64,9 @@ export function createEvaluationLauncher(deps: EvaluationLauncherDeps): RunsLaun
   let child: RunsChild | null = null;
   let active: string | null = null;
   let starting = false;
+  let closed = false;
+  type Waiting = { launch: EvalLaunch; config: string };
+  let waiting: Waiting | undefined;
 
   async function configured() {
     try {
@@ -89,19 +92,40 @@ export function createEvaluationLauncher(deps: EvaluationLauncherDeps): RunsLaun
       const entries = raw.split("\n").slice(0, -1);
       if (entries.length === 0) return null;
       const launch = launchSchema.parse(JSON.parse(entries.at(-1)!));
-      const run = { ...launch, state: journalState(launch.state, launch.series, active) };
+      const run = { ...launch, state: journalState(launch.state, launch.series, active, waiting?.launch.series) };
       const preset = configuredPresets.find(({ id }) => id === launch.preset);
       return preset ? { ...run, interruptions: await interruptions(io, preset.scratch, launch.series) } : run;
     }));
     return { presets, runs: journals.filter((entry) => entry !== null) };
   }
 
-  async function start(presetId: string): Promise<EvalLaunch | null> {
-    if (starting || active !== null) throw new Error("An evaluation is already running");
+  function drain() {
+    if (closed || starting || active || !waiting) return;
+    const next = waiting;
+    void begin(next.launch.preset, false, next).catch(async (error: unknown) => {
+      log("Queued evaluation could not start", error);
+      const journal = io.join(directory, `run-${next.launch.series}.jsonl`);
+      await io.appendFile(journal, JSON.stringify({ ...next.launch, state: "failed" }) + "\n", { flush: true })
+        .catch((cause: unknown) => log("Evaluation journal could not be updated", cause));
+    });
+  }
+
+  async function begin(presetId: string, enqueue = false, pending?: Waiting): Promise<EvalLaunch | null> {
+    if (closed || starting || (!pending && (waiting || (active && !enqueue)))) throw new Error("An evaluation is already running");
     starting = true;
     try {
       const preset = (await configured()).find((entry) => entry.id === presetId);
+      if (pending && JSON.stringify(preset) !== pending.config) throw new Error("Evaluation preset changed");
       if (!preset) return null;
+      const series = pending?.launch.series ?? seriesName(clock.nowMs(), ids.newId());
+      const journal = io.join(directory, `run-${series}.jsonl`);
+      const launch: EvalLaunch = { series, preset: preset.id, repo: preset.repo, startedAt: clock.nowIso(), state: active ? "queued" : "running" };
+      if (active) {
+        // Erst beim tatsächlichen Start werden Protokoll und Berechtigungen geprüft.
+        await io.appendFile(journal, JSON.stringify(launch) + "\n", { mode: 0o600, flush: true });
+        waiting = { launch, config: JSON.stringify(preset) };
+        return launch;
+      }
       const protocol = JSON.parse(await io.readFileUtf8(preset.protocol)) as { repoScan?: { repo?: string } };
       if (protocol.repoScan?.repo !== preset.repo) throw new Error("Repository differs from the registered scan protocol");
       const [token, energyToken] = await Promise.all([
@@ -110,13 +134,10 @@ export function createEvaluationLauncher(deps: EvaluationLauncherDeps): RunsLaun
       ]);
       if (!token.trim() || (preset.energy && !energyToken?.trim())) throw new Error("Benchmark credentials are missing");
       await io.mkdir(directory, { recursive: true, mode: 0o700 });
-      const startedAt = clock.nowIso();
-      const series = seriesName(clock.nowMs(), ids.newId());
-      const journal = io.join(directory, `run-${series}.jsonl`);
-      const launch: EvalLaunch = { series, preset: preset.id, repo: preset.repo, startedAt, state: "running" };
       const logFile = await io.openExclusive(io.join(directory, `${series}.log`), 0o600);
       try {
         await io.appendFile(journal, JSON.stringify(launch) + "\n", { mode: 0o600, flush: true });
+        if (closed) throw new Error("Launcher closed");
         active = series;
         const args = [io.evaluationRunnerPath(), "run", "--protocol", preset.protocol, "--scratch", preset.scratch, "--series", series];
         if (preset.corpus) args.push("--corpus", preset.corpus);
@@ -135,7 +156,7 @@ export function createEvaluationLauncher(deps: EvaluationLauncherDeps): RunsLaun
           const state = exitState(code);
           void io.appendFile(journal, JSON.stringify({ ...launch, state }) + "\n", { flush: true })
             .catch((error: unknown) => log("Evaluation journal could not be updated", error))
-            .finally(() => { active = null; child = null; });
+            .finally(() => { active = null; child = null; drain(); });
         });
       } catch (error) {
         active = null;
@@ -145,13 +166,17 @@ export function createEvaluationLauncher(deps: EvaluationLauncherDeps): RunsLaun
       }
       return launch;
     } finally {
+      if (pending) waiting = undefined;
       starting = false;
+      drain();
     }
   }
 
   function close(): void {
+    closed = true;
+    waiting = undefined;
     if (child?.connected) child.disconnect();
   }
 
-  return { list, start, close };
+  return { list, start: (id, enqueue) => begin(id, enqueue), close };
 }

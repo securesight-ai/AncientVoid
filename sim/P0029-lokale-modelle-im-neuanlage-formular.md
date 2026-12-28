@@ -96,3 +96,23 @@ im Kopf, nicht hier.
   - **Result:** offen.
   - **Decision:** offen — braucht Root, liegt bei der Person.
   - **Evidence:** noch keins.
+
+- V5 2026-12-28
+  - **Context:** AncientVoid, lokaler Hub, EVO und CLI-Inventar.
+  - **Change:** Leseprüfung über Vermittler, isolierte Wechseltests.
+  - **Why:** Laufende Antworten beim Modellwechsel schützen.
+  - **Hypothesis:** Netzpfad oder konkurrierende Wechsel unterbrechen Anfragen.
+  - **Expected (before the test):** Erreichbarkeit unbekannt, keine Stopps während einer Antwort, UI meldet Warten und Fehler.
+  - **Result:** Alle drei SSH-Wege OK. Pi und OpenCode listen sechs lokale Modelle. Gemma → Muse → Gemma am echten Pool und im Test-Hub mit vorgegebenem Pi-Katalog mobil und Desktop bereit. Echte Pi-Antworten in derselben Folge sowie OpenCode mit Gemma und Muse lieferten den Testmarker. In der Probe zwei Starts, zwei Bereitschaften, kein Dienstneustart. Die installierte Brücke war älter als der Repo-Stand. Kein Live-Rollout.
+  - **Decision:** Bestehenden Netzpfad beibehalten. Die manuelle NetBird-Maßnahme aus V4 entfällt aktuell. Ein Geräte- und Lastnachweis für den geänderten Stand fehlt noch.
+  - **Evidence:** Vermittler, systemd, Pi und OpenCode, temporäre Live-Spec am 28.12.2026.
+
+- V6 2026-12-28
+  - **Context:** Vitest mit Loom- und Halogen-Stellvertretern und Playwright Chromium, dieselbe Erwartung wie V5.
+  - **Change:** Geteilten Worker erst nach letzter Antwort abbauen, Halogen gegen bereits begonnene Poolanfragen absichern, bei explizitem Belegtsignal begrenzt nachprüfen.
+  - **Why:** Fehler einer Antwort und überlappende Starts können andere Sessions treffen.
+  - **Hypothesis:** Eine fehlende Sperre und die sofortige Fehlerbereinigung umgehen die normale Belegungsprüfung.
+  - **Expected (before the test):** Wie V5, kein Stopp während aktiver Antworten, Warten und Fehler sichtbar.
+  - **Result:** Reproduziert. Ein belegter Testport 18343 verursachte zwei weitere Fehlschläge. Mit dynamischen Testports und Schutzmechanismen 73 Tests bestanden. Vorher kein automatisches Wiederholen. Erste mobile Aufnahme zeigte das Dock, nach Sichtbarkeitskorrektur den Modellstatus. 6 Browserfälle bestanden.
+  - **Decision:** übernommen im Arbeitsbaum. Echtbetrieb mit aktuellem Pool und Brücke im Wartungsfenster nachprüfen.
+  - **Evidence:** scripts/evo/{bridge,server,pool}.test.mjs, use-loaders.test.ts, session-client.test.ts, inference/routes.test.ts, custom-models.spec.ts, modus-modell.spec.ts.

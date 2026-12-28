@@ -195,7 +195,9 @@
     "packages/core/test/modules/team/net.test.ts",
     "packages/core/test/modules/team/pairing.test.ts",
     "packages/core/test/modules/workspace/manifest-approval.test.ts",
-    "packages/core/test/hostmetrics/history.test.ts"
+    "packages/core/test/hostmetrics/history.test.ts",
+    "packages/core/test/modules/harness/registry.test.ts",
+    "packages/core/test/modules/runs/evaluation-summary.test.ts"
   ],
   "modules": [
     {

@@ -10,14 +10,10 @@ import { t, tOverview } from "../i18n.ts";
 import { OverviewCard } from "./OverviewCard.tsx";
 import { OverviewDialogs } from "./OverviewDialogs.tsx";
 
-type Group = "alle" | "braucht" | "aktiv" | "ruhig";
-/** „Ruhig“ umfasst auch die angehefteten Karten: sie arbeiten nicht und warten nicht. */
-const GROUP_SECTIONS: Record<Group, readonly Section[]> = { alle: SECTION_ORDER, braucht: ["braucht"], aktiv: ["aktiv"], ruhig: ["pins", "zuletzt"] };
-const GROUPS = Object.keys(GROUP_SECTIONS) as Group[];
+type Group = "alle" | Section;
 /** So viele Karten stehen sofort da; der Rest kommt auf Knopfdruck. Der Filter sucht immer in allen. */
 const FIRST_CARDS = 60;
 
-const groupTitle = (group: Group) => (group === "alle" ? t("common.all") : SECTION_TITLE[GROUP_SECTIONS[group].at(-1)!]);
 const composing = (e: KeyboardEvent) => e.isComposing || e.keyCode === 229;
 
 export interface SessionsModalProps extends OverviewProps {
@@ -40,13 +36,14 @@ export function SessionsModal({ onClose, onNew, targetNo, ...overview }: Session
   const field = useRef<HTMLInputElement>(null);
   const grid = useRef<HTMLDivElement>(null);
 
-  const archived = withArchive && (group === "alle" || group === "ruhig")
+  const archived = withArchive && (group === "alle" || group === "zuletzt")
     ? withOverride.filter((s) => s.archived === true && matchesSession(s, query.trim())).sort(compareByActivity)
     : [];
   const byKey = new Map([...model.sorted, ...archived].map((s) => [model.sessionKey(s), s]));
-  const wanted = [...GROUP_SECTIONS[group].flatMap((section) => sections[section]), ...archived].map(model.sessionKey);
+  const visible = group === "alle" ? SECTION_ORDER.filter((key) => !model.foldedSection(key)) : [group];
+  const wanted = [...visible.flatMap((section) => sections[section]), ...archived].map(model.sessionKey);
   // Die Reihenfolge gilt je Ansicht: Suchtext, Gruppe oder Archiv geändert → neu sortiert, sonst bleibt jede Karte stehen.
-  const view = JSON.stringify([query.trim(), group, withArchive]);
+  const view = JSON.stringify([query.trim(), group, visible, withArchive]);
   const shown = useRef<{ view: string; keys: string[] }>({ view, keys: [] });
   const keys = stableOrder(shown.current.view === view ? shown.current.keys : [], wanted, new Set(byKey.keys()));
   shown.current = { view, keys };
@@ -103,12 +100,6 @@ export function SessionsModal({ onClose, onNew, targetNo, ...overview }: Session
   };
 
   const waiting = sections.braucht.length;
-  const count: Record<Group, number> = {
-    alle: model.sorted.length,
-    braucht: waiting,
-    aktiv: sections.aktiv.length,
-    ruhig: sections.pins.length + sections.zuletzt.length,
-  };
   return (
     <>
       <Sheet
@@ -146,10 +137,21 @@ export function SessionsModal({ onClose, onNew, targetNo, ...overview }: Session
               onKeyDown={onFieldKey}
             />
             <div class="sessions-modal-groups" role="group" aria-label={tOverview("overview.modal_group")}>
-              {GROUPS.map((g) => (
-                <Chip key={g} active={group === g} onClick={() => setGroup(g)}>
-                  {groupTitle(g)} <span class="num">{count[g]}</span>
-                </Chip>
+              <Chip active={group === "alle"} onClick={() => setGroup("alle")}>
+                {t("common.all")} <span class="num">{model.sorted.length}</span>
+              </Chip>
+              {SECTION_ORDER.map((key) => (
+                <div class="session-group-choice" key={key}>
+                  <Chip active={group === key} onClick={() => setGroup(group === key ? "alle" : key)}>
+                    {SECTION_TITLE[key]} <span class="num">{sections[key].length}</span>
+                  </Chip>
+                  {group === "alle" && !query.trim() && sections[key].length > 0 && (
+                    <button class="section-fold" type="button" aria-label={SECTION_TITLE[key]}
+                      aria-expanded={!model.foldedSection(key)} onClick={() => model.toggleSection(key)}>
+                      <span class="section-fold-mark" aria-hidden="true" />
+                    </button>
+                  )}
+                </div>
               ))}
             </div>
             {archivedCount > 0 && (
@@ -164,7 +166,7 @@ export function SessionsModal({ onClose, onNew, targetNo, ...overview }: Session
               {pendingApprovals} {pendingApprovals === 1 ? t("common.approval_waits") : t("common.approvals_wait")}
             </button>
           )}
-          {cards.length === 0 && <div class="ui-empty">{overview.sessions.length === 0 ? t("common.no_sessions") : tOverview("overview.modal_no_match")}</div>}
+          {cards.length === 0 && (group !== "alle" || !model.sorted.length) && <div class="ui-empty">{overview.sessions.length === 0 ? t("common.no_sessions") : tOverview("overview.modal_no_match")}</div>}
           <div ref={grid} class="sessions-modal-grid" onKeyDownCapture={onGridKey}>
             {cards.map((s: OverviewSession) => <OverviewCard key={model.sessionKey(s)} model={model} session={s} />)}
           </div>

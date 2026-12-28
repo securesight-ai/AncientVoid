@@ -19,6 +19,8 @@ class Refusal extends Error {
   }
 }
 
+class Busy extends Refusal {}
+
 const pool = new Map();
 // Cold starts only. A cache hit or a failed load must not shorten the estimate.
 const loadSeconds = new Map();
@@ -129,7 +131,10 @@ async function makeRoom(id, cfg, report, explicit = false) {
       readFileSync(proc + "/pressure/memory", "utf8"),
       { protectRecent: !explicit },
     );
-    if (!victims) throw new Refusal(tooLittle(id, cfg, free, !explicit));
+    if (!victims) {
+      const Failure = [...pool.values()].some((worker) => worker.busy) ? Busy : Refusal;
+      throw new Failure(tooLittle(id, cfg, free, !explicit));
+    }
     if (!victims.length) return free;
     for (const victim of victims) {
       report({ line: "Stopp: " + label(victim.id) });
@@ -202,6 +207,7 @@ async function acquire(id, report = () => {}, explicit = false) {
   const cfg = models.get(id);
   const running = pool.get(id);
   if (running) {
+    if (running.retiring) throw new Busy(`${label(id)} beendet noch laufende Antworten und wird danach neu geladen.`);
     running.busy++;
     return running;
   }
@@ -310,6 +316,15 @@ const lostTo = (worker) =>
 // Leitet eine Antwort des Modells weiter. `true`: erledigt — ganz, abgeschnitten oder der
 // Mensch ist gegangen. `false`: sie brach ab, bevor etwas weiterging, und darf einmal
 // wiederholt werden.
+// Fehler einer einzelnen Anfrage dürfen laufende Antworten desselben Workers nicht beenden.
+// Vor dem ersten await für neue Anfragen sperren, der letzte Nutzer räumt auf.
+async function retire(worker) {
+  worker.retiring = true;
+  if (worker.busy > 1)
+    throw new Refusal(`${label(worker.id)} hat eine Antwort abgebrochen. Andere Antworten laufen weiter. Danach erneut senden.`);
+  await stop(worker);
+}
+
 async function relay(worker, j, res, gone, again) {
   const error = { reason: "" };
   const upstream = await globalThis
@@ -337,7 +352,7 @@ async function relay(worker, j, res, gone, again) {
     if (!upstream && !lost) throw Error(`loom-serve antwortet nicht: ${error.reason}`);
     if (!upstream || lost) {
       await delay(300);
-      await stop(worker);
+      await retire(worker);
       throw new Refusal(failure(worker, cause));
     }
     res.writeHead(upstream.status, { "Content-Type": "application/json" });
@@ -374,7 +389,7 @@ async function relay(worker, j, res, gone, again) {
   // Was scheitert, hält weder Port noch Speicher: Der nächste Prompt trifft sonst ein
   // Modell, das nur noch „unavailable“ sagt. Loom sagt seine Ursache mit seinem Ende —
   // erst nach dem Stopp stehen die letzten Zeilen fest.
-  await stop(worker);
+  await retire(worker);
   const cause = lostTo(worker);
   log("abort", worker.id, cause);
   if (!sent) {
@@ -410,7 +425,7 @@ createServer(async (req, res) => {
       const stopped = await exclusive(async () => {
         const busy = [...pool.values()].filter((w) => w.busy);
         if (busy.length)
-          throw new Refusal(
+          throw new Busy(
             `${list(busy.map((w) => label(w.id)))} ${busy.length === 1 ? "ist" : "sind"} noch in Gebrauch.`,
           );
         const ids = [...pool.keys()];
@@ -451,6 +466,9 @@ createServer(async (req, res) => {
       } finally {
         mine.busy--;
         mine.last = Date.now();
+        if (!mine.busy && mine.retiring && pool.get(mine.id) === mine) {
+          await exclusive(() => pool.get(mine.id) === mine && stop(mine));
+        }
       }
     };
     // Bricht die Antwort ab, bevor der Mensch etwas bekam, zählt die Wiederholung als
@@ -460,13 +478,13 @@ createServer(async (req, res) => {
     await attempt(false);
   } catch (e) {
     if (warm && res.headersSent) {
-      send({ error: e.message });
+      send({ error: e.message, ...(e instanceof Busy && { busy: true }) });
       return res.end();
     }
     if (!res.headersSent)
       res
         .writeHead(e instanceof Refusal ? 507 : 503, { "Content-Type": "application/json" })
-        .end(JSON.stringify({ error: { message: e.message } }));
+        .end(JSON.stringify({ error: { message: e.message, ...(e instanceof Busy && { busy: true }) } }));
     else res.destroy();
   }
 }).listen(socket);

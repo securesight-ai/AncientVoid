@@ -35,13 +35,42 @@ export function preselectPrompt(prompt: string): void {
 
 /** Merkung und ungesendeter Auftrag des Formulars (T8.4). */
 export function createNewSessionDrafts(): NewSessionDraftPort {
+  // Eine volle Galerie darf weder die Eingabe noch die Navigation nach erfolgreichem Start blockieren.
+  function write(key: string, value: string) {
+    try {
+      if (value) localStorage.setItem(key, value);
+      else localStorage.removeItem(key);
+    } catch {
+      console.warn("new-session: storage unavailable");
+    }
+  }
   return {
-    readLast,
-    writeLast: (last) => localStorage.setItem(LAST_KEY, JSON.stringify(last)),
-    readPrompt: () => localStorage.getItem(PROMPT_KEY) ?? "",
-    writePrompt: (prompt) => {
-      if (prompt) localStorage.setItem(PROMPT_KEY, prompt);
-      else localStorage.removeItem(PROMPT_KEY);
+    readLast: takePick,
+    writeLast: (last) => write(LAST_KEY, JSON.stringify(last)),
+    readPrompt: () => {
+      try { return localStorage.getItem(PROMPT_KEY) ?? ""; }
+      catch { return ""; }
     },
+    writePrompt: (prompt) => write(PROMPT_KEY, prompt),
   };
+}
+
+const PICK = "ancientvoid.newSession.pick";
+
+export function preselectHarness(adapter: string, model: string, effort: string) {
+  sessionStorage.setItem(PICK, JSON.stringify({ adapter, model, effort }));
+}
+
+function takePick(): NewSessionLast {
+  const last = readLast();
+  try {
+    const raw = sessionStorage.getItem(PICK);
+    if (!raw) return last;
+    sessionStorage.removeItem(PICK);
+    const { adapter, model, effort } = JSON.parse(raw);
+    if (typeof adapter !== "string" || typeof model !== "string" || typeof effort !== "string") return last;
+    return { ...last, host: null, loop: null, adapter, pick: { model, effort } };
+  } catch {
+    return last;
+  }
 }

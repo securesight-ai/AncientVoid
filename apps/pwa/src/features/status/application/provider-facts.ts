@@ -24,7 +24,7 @@ export interface ProviderFact {
 }
 
 /** Eine Quelle antwortet, lädt noch oder ist ausgefallen — der letzte Fall ist nie „leer“. */
-export type Sourced<T> = { state: "loading" } | { state: "failed" } | { state: "ok"; value: T; at: string };
+export type Sourced<T> = { state: "idle" } | { state: "loading" } | { state: "failed" } | { state: "ok"; value: T; at: string };
 
 export interface CatalogAnswer {
   models: { id: string }[] | null;
@@ -46,6 +46,7 @@ const isOld = (at: string, now: number, limit: number) => now - Date.parse(at) >
 
 function programFact(version: string, inventory: Sourced<InventoryAnswer | null>): ProviderFact {
   const base = { field: "reach", source: "status.source_probe", at: inventory.state === "ok" ? inventory.at : null } as const;
+  if (inventory.state === "idle") return { ...base, state: "unknown", text: "status.verdict_unchecked" };
   if (inventory.state === "loading") return { ...base, state: "loading", text: "status.fact_loading" };
   if (inventory.state === "failed") return { ...base, state: "unknown", text: "status.reach_probe_failed" };
   // Eingebaute Adapter ohne eigenes Programm stehen nicht im Inventar.
@@ -57,6 +58,7 @@ function programFact(version: string, inventory: Sourced<InventoryAnswer | null>
 
 function modelsFact(catalog: Sourced<CatalogAnswer>): ProviderFact {
   const base = { field: "models", source: "status.source_catalog", unit: "status.unit_models", at: catalog.state === "ok" ? catalog.at : null } as const;
+  if (catalog.state === "idle") return { ...base, state: "unknown", text: "status.verdict_unchecked" };
   if (catalog.state === "loading") return { ...base, state: "loading", text: "status.fact_loading" };
   if (catalog.state === "failed") return { ...base, state: "unknown", text: "status.source_failed" };
   if (catalog.value.catalogError) return { ...base, state: "warn", text: "status.models_error", params: { reason: catalog.value.catalogError } };

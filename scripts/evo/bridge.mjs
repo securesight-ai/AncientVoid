@@ -32,6 +32,7 @@ class Refusal extends Error {
     super("Evo: " + text);
   }
 }
+class Busy extends Refusal {}
 // systemd keeps stderr: a stop, a start and every refusal of the bridge become visible here.
 const log = (what, text = "") =>
   process.stderr.write(
@@ -164,6 +165,7 @@ async function forwardWarm(res, call) {
       const line = pending.slice(0, at);
       pending = pending.slice(at + 1);
       const row = JSON.parse(line);
+      if ("error" in row && row.busy === true) { res.write(event(row)); return; }
       if ("error" in row) held = row.error;
       else res.write(line + "\n");
       ended = true;
@@ -176,7 +178,15 @@ async function forwardWarm(res, call) {
 
 async function servePool(res, body, warm) {
   // Ein Wechsel an Halogen (Start, Stopp) darf nicht neben dem Start eines Modells stehen.
-  await settled;
+  await exclusive(() => { state.poolRequests++; });
+  try {
+    await forwardPool(res, body, warm);
+  } finally {
+    state.poolRequests--;
+  }
+}
+
+async function forwardPool(res, body, warm) {
   // Weiß die Brücke, dass Halogen läuft, weicht es vor dem ersten Versuch; sonst
   // sagt der Pool mit seiner Ablehnung, wer den Platz hält.
   if (state.up) await yieldHalogen(res, warm);
@@ -204,7 +214,7 @@ async function yieldHalogen(res, warm) {
 // Halogen: Die Units gehören securesight. Die Brücke merkt sich, dass es läuft,
 // und zählt die Antworten, die über sie laufen. Der Lebenszyklus und der Beginn
 // einer Antwort laufen nacheinander: Was zwischen Prüfung und Stopp beginnt, weicht nicht.
-const state = { up: false, active: 0 };
+const state = { up: false, active: 0, poolRequests: 0 };
 let settled = Promise.resolve();
 function exclusive(fn) {
   const result = settled.then(fn);
@@ -242,14 +252,17 @@ const ready = () => {
 
 /** Halogen läuft und antwortet; vorher weichen die Modelle des Pools. */
 async function ensureHalogen(report) {
+  if (state.poolRequests)
+    throw new Busy("Der Evo-Pool bearbeitet noch eine Anfrage. Halogen kann erst danach starten.");
   if (state.up) return;
   const up = (await running()) === "active";
   if (up && (await answers())) return ready();
   const room = await ask("evict", {});
-  if (room.status !== 200)
-    throw new Refusal(
-      `${halogen.label} braucht den Grafikspeicher allein. ${bare(JSON.parse(room.text).error.message)}`,
-    );
+  if (room.status !== 200) {
+    const { error } = JSON.parse(room.text);
+    const Failure = error.busy ? Busy : Refusal;
+    throw new Failure(`${halogen.label} braucht den Grafikspeicher allein. ${bare(error.message)}`);
+  }
   for (const id of JSON.parse(room.text).stopped) report({ line: "Stopp: " + entry(id).label });
   if (!up) {
     const started = await unit("start");
@@ -282,7 +295,7 @@ let route;
 
 async function stopHalogen() {
   if (state.active)
-    throw new Refusal(
+    throw new Busy(
       `${halogen.label} antwortet noch in einer anderen Session. Warten, bis es fertig ist, dann erneut senden.`,
     );
   const stopped = await unit("stop", halogen.units);
@@ -302,7 +315,7 @@ async function serveHalogen(req, res, raw, warm) {
     } catch (e) {
       // Was die Brücke ablehnt, ist ein Satz; alles andere heißt: Der Weg zum Evo steht nicht.
       log(e instanceof Refusal ? "refuse" : "fehler", e.message);
-      res.write(event({ error: e instanceof Refusal ? e.message : unreachable(e.ursache) }));
+      res.write(event({ ...(e instanceof Busy && { busy: true }), error: e instanceof Refusal ? e.message : unreachable(e.ursache) }));
     }
     return res.end();
   }
@@ -314,6 +327,7 @@ async function serveHalogen(req, res, raw, warm) {
   });
   for (let round = 0; ; round++) {
     await exclusive(async () => {
+      if (controller.signal.aborted) throw Error("Abgebrochen");
       await ensureHalogen(() => {});
       state.active++;
     });
@@ -336,7 +350,7 @@ async function serveHalogen(req, res, raw, warm) {
         return;
       }
       // Einmal neu; bleibt es aus, sagt es der Satz für den Vermittler.
-      if (round) throw Error();
+      if (round || controller.signal.aborted) throw Error();
     } finally {
       state.active--;
     }
@@ -368,6 +382,10 @@ createServer(async (req, res) => {
     await servePool(res, body, warm);
   } catch (e) {
     log(e instanceof Refusal ? "refuse" : "fehler", e.message);
+    if (warm && e instanceof Busy) {
+      if (!res.headersSent) res.writeHead(200, { "Content-Type": "application/x-ndjson" });
+      return res.end(event({ error: e.message, busy: true }));
+    }
     if (res.headersSent) return res.destroy();
     res.writeHead(e instanceof Refusal ? 507 : 502, jsonType).end(
       JSON.stringify({ error: { message: e instanceof Refusal ? e.message : unreachable(e.ursache) } }),

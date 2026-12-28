@@ -148,9 +148,10 @@ export async function probeHarnesses(
   catalog: readonly HarnessCatalogEntry[],
   runner: ProbeRunner,
 ): Promise<HarnessInventoryEntry[]> {
-  const runs = await Promise.all(
-    catalog.map((entry) => (entry.command ? runner.run(entry.command, entry.args) : Promise.resolve(undefined))),
-  );
+  const runs: (ProbeRun | undefined)[] = [];
+  for (const entry of catalog) {
+    runs.push(entry.command ? await runner.run(entry.command, entry.args) : undefined);
+  }
   return catalog.map((entry, i) => {
     const run = runs[i];
     const version = entry.command && run && !run.missing ? versionOf(run.output) : null;

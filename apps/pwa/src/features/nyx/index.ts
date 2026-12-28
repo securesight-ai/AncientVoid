@@ -15,6 +15,7 @@ import { NyxButton, NyxSprite, NyxWindow } from "./presentation/Nyx.tsx";
 
 /** D4: genau ein Parameter, alle Felder Pflicht. */
 export interface NyxFeatureDeps {
+  gallery: import("./application/ports.ts").GalleryPort;
   api: NyxClient;
   hub: NyxHub;
   shell: NyxShell;
@@ -36,6 +37,7 @@ export interface NyxFeature {
 
 export function createNyxFeature(deps: NyxFeatureDeps): NyxFeature {
   const frame: NyxFrame = {
+    gallery: deps.gallery,
     api: deps.api,
     hub: deps.hub,
     shell: deps.shell,

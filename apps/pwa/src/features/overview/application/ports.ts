@@ -101,6 +101,8 @@ export interface OverviewPrefs {
   statusFilter: () => string;
   view: () => string | null;
   setView: (view: string) => void;
+  sectionOpen: (section: string) => boolean;
+  setSectionOpen: (section: string, open: boolean) => void;
   quietChoice: () => boolean | null;
   setQuietChoice: (open: boolean) => void;
   headOpen: () => boolean;

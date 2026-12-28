@@ -1,11 +1,10 @@
+import { capabilities, AiderConfig } from "./descriptor.ts";
 import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { z } from "zod";
 import { readAnalyticsLog } from "./analytics.ts";
 import type {
   Adapter,
-  AdapterCapabilities,
   AdapterContext,
   Ack,
   HealthReport,
@@ -57,22 +56,7 @@ import type {
  *   ANTHROPIC_API_KEY, OPENROUTER_API_KEY ...) — envFiles keeps keys out of the config.
  */
 
-const AiderConfig = z.object({
-  command: z.string().min(1).default("aider"),
-  extraArgs: z.array(z.string()).default([]),
-  /** Standard-Modell; ohne spec.model und ohne dies verweigert der Adapter den Start. */
-  model: z.string().min(1).optional(),
-  /** OpenAI-kompatibler Endpunkt (setzt OPENAI_API_BASE), z. B. Z.AI für GLM. */
-  apiBase: z.string().url().optional(),
-  /** Datei mit dem API-Key (setzt OPENAI_API_KEY); `~/` wird aufgelöst. Der Key steht nie in der Config. */
-  apiKeyFile: z.string().min(1).optional(),
-  /** Beliebige Env für jeden aider-Lauf (litellm-Provider-Keys, z. B. ZAI_API_KEY für
-   *  GLM) — dasselbe Muster wie ACP/pi/opencode; Keys via envFiles nie in der Config. */
-  env: z.record(z.string(), z.string()).default({}),
-  /** Umgebungsvariable → Datei mit dem Wert (`~/` aufgelöst). */
-  envFiles: z.record(z.string().regex(/^[A-Za-z_][A-Za-z0-9_]*$/), z.string().min(1)).default({}),
-});
-type AiderConfig = z.infer<typeof AiderConfig>;
+
 
 interface SessionMeta {
   healthy: boolean;
@@ -174,29 +158,7 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
     id: "aider",
     version: "0.1.0",
 
-    capabilities(): AdapterCapabilities {
-      // cost/usageQuota: false — analytics-log has tokens, not account windows.
-      // Token usage is emitted from `--analytics-log` (P87 T87.4).
-      // ADR-0042 (EPIC-P25): documented — `--message` runs in-chat "/"
-      // commands too (aider.chat/docs/usage/scripting). scope: start only —
-      // followUp is false, there is no steer channel to send them later.
-      return {
-        reasoning: false,
-        tools: true,
-        cost: false,
-        steer: true,
-        usage: false,
-        nativeDiscovery: "none",
-        nativeResume: "none",
-        commands: [
-          { name: "/clear", description: "Chat-Historie leeren (Dateien bleiben geladen)", scope: "start" },
-          { name: "/reset", description: "Historie leeren und alle Dateien entfernen", scope: "start" },
-          { name: "/add", description: "Dateien zur Session hinzufügen (Pfade als Text)", scope: "start" },
-          { name: "/tokens", description: "Token-Nutzung anzeigen", scope: "start" },
-        ],
-        features: { followUp: false, interrupt: true, toolGate: "bypass", questions: false, modelChoice: "start", modelSwitch: false, permissionModes: [], skills: false, agents: false, images: false, files: false, contextFork: false },
-      };
-    },
+    capabilities: () => capabilities(),
 
     async start(spec: SessionSpec, ctx: AdapterContext): Promise<SessionHandle> {
       // Point 3: refuse to risk the 5-minute OAuth hang. A real,

@@ -13,8 +13,6 @@ export function SessionScrollArea(props: {
   pc: { open: boolean };
   viewWindow: { id: string } | null | undefined;
   viewKind: SessionViewKind | null;
-  detach: ComponentChildren;
-  detachHead: ComponentChildren;
   diffWarning: ComponentChildren;
 }) {
   const sessionFrame = useSessionFrame();
@@ -85,8 +83,6 @@ export function SessionScrollArea(props: {
         pc={props.pc}
         viewWindow={props.viewWindow}
         viewKind={props.viewKind}
-        detach={props.detach}
-        detachHead={props.detachHead}
         diffWarning={props.diffWarning}
       />
       {(activeTab === "chat" || activeTab === "verlauf") && <LiveStream live={liveText} level={chatLevel} working={chatItems.some((item: ChatItem) => item.kind === "work" && item.running)} />}

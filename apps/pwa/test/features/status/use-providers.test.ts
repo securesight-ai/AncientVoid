@@ -24,7 +24,15 @@ afterEach(() => { vi.useRealTimers(); });
 
 describe("useProviders", () => {
   it("führt zwei Konten desselben Programms getrennt und nennt nur das Uneingerichtete als fehlend", async () => {
-    const view = mount(client());
+    const api = client();
+    const view = mount(api);
+    await load(view);
+    expect(api.inventory).not.toHaveBeenCalled();
+    expect(api.catalog).not.toHaveBeenCalled();
+    await view.result.checkModels("konto-b");
+    expect(api.catalog).toHaveBeenCalledExactlyOnceWith("konto-b");
+    await view.result.refresh();
+    view.rerender();
     const result = await load(view);
     expect(result.providers.map((p) => p.key).sort()).toEqual(["hub/endpoint/e1", "hub/program/konto-a", "hub/program/konto-b"]);
     expect(result.providers.find((p) => p.id === "konto-b")?.harness).toBe("claude");

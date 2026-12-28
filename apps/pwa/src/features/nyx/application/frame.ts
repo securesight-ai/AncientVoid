@@ -12,6 +12,7 @@ import type {
   PopoutTarget,
 } from "./ports.ts";
 export type NyxFrame = {
+  gallery: import("../application/ports.ts").GalleryPort;
   api: NyxClient;
   hub: NyxHub;
   shell: NyxShell;

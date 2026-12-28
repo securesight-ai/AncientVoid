@@ -64,6 +64,9 @@ export interface SettingsClient extends ConnectionsClient {
 
 /** Port: Connections-HTTP. */
 interface ConnectionsClient {
+  reportChoices(): Promise<import("@ancientvoid/contracts").ReportChoices>;
+  selectReport(id: string | null): Promise<{ ok: boolean }>;
+  probeReport(): Promise<{ id: string; at: string; httpStatus: number | null }>;
   connections(): Promise<{
     voidwarden: VoidWardenConnectionView[];
     endpoints: EndpointEntryView[];

@@ -1,3 +1,4 @@
+import { reportServices } from "../features/connections/infrastructure/config.ts";
 import { z } from "zod";
 import { baseConfig } from "./config-base.ts";
 import { accessConfig } from "../features/access/infrastructure/config.ts";
@@ -34,6 +35,7 @@ export const HubConfig = z.object({
   hostLabel: baseConfig.hostLabel,
   server: baseConfig.server,
   adapters: baseConfig.adapters,
+  reportServices,
   loops: baseConfig.loops,
   secretsFile: accessConfig.secretsFile,
   broker: accessConfig.broker,

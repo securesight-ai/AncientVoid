@@ -5028,6 +5028,16 @@
       "en": "Evaluation incomplete. See the run log for aborted attempts."
     },
     {
+      "key": "evaluation.enqueue",
+      "de": "Vergleich einreihen",
+      "en": "Queue comparison"
+    },
+    {
+      "key": "evaluation.launch.queued",
+      "de": "Wartet auf den laufenden Vergleich",
+      "en": "Waiting for the current comparison"
+    },
+    {
       "key": "evaluation.launch.running",
       "de": "Messlauf läuft",
       "en": "Evaluation running"
@@ -5166,6 +5176,66 @@
       "key": "evaluation.status.unchanged",
       "de": "Kein messbarer Mehrwert",
       "en": "No measurable improvement"
+    },
+    {
+      "key": "evaluation.harness_all",
+      "de": "Alle",
+      "en": "All"
+    },
+    {
+      "key": "evaluation.harness_available",
+      "de": "Nur am Hub registrierte Harnesses",
+      "en": "Only harnesses registered on the hub"
+    },
+    {
+      "key": "evaluation.harness_axes",
+      "de": "Qualität|Kosten|Geschwindigkeit|Aufgabe|Modell|Effort|Harness|Punkte|Standardfehler",
+      "en": "Quality|Cost|Speed|Task|Model|Effort|Harness|Score|Standard error"
+    },
+    {
+      "key": "evaluation.harness_error",
+      "de": "Import fehlgeschlagen. Prüfe CSV-Format, Dateigröße und Gerätespeicher.",
+      "en": "Import failed. Check CSV format, size and device storage."
+    },
+    {
+      "key": "evaluation.harness_local",
+      "de": "Ausgewählte lokale Serie verwenden",
+      "en": "Use selected local series"
+    },
+    {
+      "key": "evaluation.harness_method",
+      "de": "Erfolgsquote je Aufgabe, relative Kosten und Dauer pro Versuch. Gewichte zählen anteilig. Das Diagramm zeigt Qualität über Kosten. Der Standardfehler beschreibt die Streuung des Mittelwerts über mehrere Aufgaben. Kleine Stichproben sind unsicher. Lokale Serien zeigen das Modell nur bei eindeutiger Zuordnung. Der Effort wurde dort nicht erhoben.",
+      "en": "Per-task success rate, relative cost and time per attempt. Weights are proportional. The plot shows quality versus cost. Standard error refers to the mean across multiple tasks. Small samples are uncertain. Local series show the model only when unambiguous. Effort was not recorded."
+    },
+    {
+      "key": "evaluation.harness_missing",
+      "de": "Modell oder Effort im lokalen Katalog nicht verfügbar.",
+      "en": "Model or effort unavailable in the local catalog."
+    },
+    {
+      "key": "evaluation.harness_pick",
+      "de": "Höchste gewichtete Punktzahl",
+      "en": "Highest weighted score"
+    },
+    {
+      "key": "evaluation.harness_start",
+      "de": "Übernehmen",
+      "en": "Use setup"
+    },
+    {
+      "key": "evaluation.harness_tab",
+      "de": "Harnesses",
+      "en": "Harnesses"
+    },
+    {
+      "key": "evaluation.harness_unclear",
+      "de": "Keine eindeutige Empfehlung. Prüfe Aufgabenmenge, fehlende Werte und Gewichtung.",
+      "en": "No unique recommendation. Check task sets, missing values and weights."
+    },
+    {
+      "key": "evaluation.harness_upload",
+      "de": "trials.csv oder trials.csv.gz importieren (bis 128 MiB entpackt)",
+      "en": "Import trials.csv or trials.csv.gz (up to 128 MiB uncompressed)"
     },
     {
       "key": "evaluation.title",
@@ -9218,6 +9288,11 @@
       ]
     },
     {
+      "key": "newsession.pick_missing",
+      "de": "Empfehlung nicht mehr verfügbar. Modell bitte prüfen.",
+      "en": "Recommendation unavailable. Check the model."
+    },
+    {
       "key": "newsession.prompt_optional",
       "match": "Prompt (optional)",
       "de": "Prompt (optional)",
@@ -9425,6 +9500,81 @@
       "params": {
         "unread": "n"
       }
+    },
+    {
+      "key": "nyx.companion_active",
+      "de": "Aktive Figur",
+      "en": "Active companion"
+    },
+    {
+      "key": "nyx.companion_error",
+      "de": "Speichern oder Öffnen fehlgeschlagen. Prüfe Dateiformat, Bildmaße, Anzahl und freien Browserspeicher.",
+      "en": "Could not save or open. Check file format, dimensions, frame count and browser storage."
+    },
+    {
+      "key": "nyx.companion_export",
+      "de": "ZIP exportieren",
+      "en": "Export ZIP"
+    },
+    {
+      "key": "nyx.companion_guide",
+      "de": "Anleitung und Vorlage",
+      "en": "Guide and template"
+    },
+    {
+      "key": "nyx.companion_instructions",
+      "de": "Zeichne deine Figur auf transparentem Grund in 64 × 64 Pixeln. Verwende pro Zeile ein einzelnes PNG, alle Einzelbilder in Reihenfolge oder einen waagerechten PNG-Streifen. Ein Einzelbild wird wiederholt. Prüfe jede Bewegung und wähle 50 bis 2000 ms je Bild.",
+      "en": "Draw a transparent 64 × 64 character. For each row select one PNG, all frames in order or a horizontal PNG strip. A single frame repeats. Preview each motion and choose 50 to 2000 ms per frame."
+    },
+    {
+      "key": "nyx.companion_name",
+      "de": "Name",
+      "en": "Name"
+    },
+    {
+      "key": "nyx.companion_prompt",
+      "de": "Beispielprompt für eigene Bilder: Kleine blaue Eule in Pixelkunst, transparente Fläche, gleiche Position und Größe in sieben Bildern von links nach rechts, blinzelt und atmet ruhig. Für andere Zustände Bewegung und Anzahl anpassen.",
+      "en": "Sample image prompt: Small blue pixel-art owl on a transparent background, fixed position and size across seven frames from left to right, blinking and breathing. Adjust motion and count for other states."
+    },
+    {
+      "key": "nyx.companion_remove",
+      "de": "Entfernen",
+      "en": "Remove"
+    },
+    {
+      "key": "nyx.companion_reset",
+      "de": "Zurück zu Nyx",
+      "en": "Reset to Nyx"
+    },
+    {
+      "key": "nyx.companion_save",
+      "de": "Speichern und aktivieren",
+      "en": "Save and activate"
+    },
+    {
+      "key": "nyx.companion_states",
+      "de": "Ruhe|Zuhören|Freigabe|Arbeit|Erfolg|Fehler|Offline",
+      "en": "Idle|Listening|Approval|Working|Success|Error|Offline"
+    },
+    {
+      "key": "nyx.companion_template",
+      "de": "Vorlage herunterladen",
+      "en": "Download template"
+    },
+    {
+      "key": "nyx.companion_title",
+      "de": "Companions",
+      "en": "Companions"
+    },
+    {
+      "key": "nyx.companion_upload",
+      "de": "ZIP importieren",
+      "en": "Import ZIP"
+    },
+    {
+      "key": "nyx.companion_zip",
+      "de": "Die Vorlage enthält companion.json, atlas.png (2112 × 64) und preview.png (64 × 64). Ersetze beide PNGs, ändere Name und ms in der JSON-Datei und packe nur die drei Dateien ohne Ordner als ZIP bis 1 MiB. Alternativ hier bearbeiten und exportieren. Speicherung in diesem Browser.",
+      "en": "The template contains companion.json, atlas.png (2112 × 64) and preview.png (64 × 64). Replace the images, edit name and ms in JSON and zip just these files without a folder, up to 1 MiB. Or edit and export here. Saved in this browser."
     },
     {
       "key": "nyx.answer_failed",
@@ -13599,6 +13749,11 @@
       "en": "Ready"
     },
     {
+      "key": "session.evo_busy",
+      "de": "{reason} Prüfe in 5 Sekunden automatisch erneut.",
+      "en": "{reason} Checking again automatically in 5 seconds."
+    },
+    {
       "key": "session.evo_wait",
       "de": "Warte auf Evo …",
       "en": "Waiting for Evo …"
@@ -13969,6 +14124,41 @@
       "key": "settings.compaction_note",
       "de": "Kürzt bei unterstützten Direktadaptern ältere, wortgleiche Assistentenantworten automatisch.",
       "en": "Automatically shortens older, identical assistant replies on supported direct adapters."
+    },
+    {
+      "key": "settings.report_check",
+      "de": "Verbindung prüfen",
+      "en": "Check connection"
+    },
+    {
+      "key": "settings.report_config",
+      "de": "Am Hub muss ein Berichtsdienst unter reportServices für dieses Gerät freigegeben sein. Die Anmeldung erfolgt beim Dienst.",
+      "en": "The hub must allow a report service for this device under reportServices. Sign in at the service."
+    },
+    {
+      "key": "settings.report_down",
+      "de": "Nicht erreichbar",
+      "en": "Unreachable"
+    },
+    {
+      "key": "settings.report_error",
+      "de": "Verbindung nicht verfügbar oder Zugriff verweigert.",
+      "en": "Connection unavailable or access denied."
+    },
+    {
+      "key": "settings.report_none",
+      "de": "Kein Dienst verbunden",
+      "en": "No service connected"
+    },
+    {
+      "key": "settings.report_open",
+      "de": "Berichte öffnen",
+      "en": "Open reports"
+    },
+    {
+      "key": "settings.report_title",
+      "de": "ARTEX und Strix",
+      "en": "ARTEX and Strix"
     },
     {
       "key": "settings.connections",
@@ -19406,6 +19596,16 @@
       "key": "status.summary_parts",
       "de": "{ready} bereit · {check} prüfen · {open} ungeprüft",
       "en": "{ready} ready · {check} to check · {open} not checked"
+    },
+    {
+      "key": "status.check_models",
+      "de": "Modelle prüfen",
+      "en": "Check models"
+    },
+    {
+      "key": "status.inventory_idle",
+      "de": "„Neu prüfen“ fragt die Programmversionen nacheinander ab. Der Hub speichert das Ergebnis 30 Sekunden. Modelle prüfst du einzeln beim Anbieter.",
+      "en": "Check again queries program versions one by one. The hub caches the result for 30 seconds. Check models separately on each provider card."
     },
     {
       "key": "status.recheck",

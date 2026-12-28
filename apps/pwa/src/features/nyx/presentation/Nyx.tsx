@@ -1,3 +1,4 @@
+import { ATLAS, type Companion } from "../domain/companion.ts";
 import { t } from "../../../shared/i18n/index.ts";
 import type { ComponentChildren } from "preact";
 import { Sheet, Button } from "../../../shared/ui/index.ts";
@@ -13,37 +14,43 @@ import { NYX_SPRITE, nyxSummary, type NyxState, type NyxSummary } from "../domai
 import { projectName } from "../domain/project-name.ts";
 import { tNyx } from "../i18n.ts";
 
-/**
- * Sprite-Atlas: Kopie aus VoidWarden (`web/public/nyx/nyx-atlas.{png,json}`, Commit 46430cf vom 2026-11-06,
- * Werk des Projekteigners; Herkunft und Prüfsummen in docs/design-system.md). Ein Streifen aus 64×64-Bildern,
- * Zustände nacheinander in dieser Reihenfolge. Keine Laufzeitabhängigkeit zu VoidWarden.
- */
-const ATLAS: readonly { state: string; frames: number; ms: number }[] = [
-  { state: "idle", frames: 7, ms: 130 },
-  { state: "listening", frames: 5, ms: 110 },
-  { state: "approval_pending", frames: 4, ms: 150 },
-  { state: "executing", frames: 6, ms: 90 },
-  { state: "success", frames: 3, ms: 120 },
-  { state: "error", frames: 4, ms: 90 },
-  { state: "offline", frames: 4, ms: 200 },
-];
+export const original = (): Companion => ({
+  id: "", name: tNyx("nyx.nyx"), image: import.meta.env.BASE_URL + "nyx/nyx-atlas.png", timing: ATLAS.map((s) => s.ms),
+});
 
-function spriteOf(state: NyxState): { from: number; n: number; ms: number } {
-  const name = NYX_SPRITE[state];
+export function useGallery() {
+  const { gallery } = useNyxFrame();
+  const [value, setValue] = useState(gallery.read);
+  useEffect(() => gallery.subscribe(() => setValue(gallery.read())), [gallery]);
+  return value;
+}
+
+function spriteOf(state: NyxState | "success", figure: Companion): { from: number; n: number; ms: number } {
+  const name = state === "success" ? state : NYX_SPRITE[state];
   let from = 0;
-  for (const s of ATLAS) {
-    if (s.state === name) return { from, n: s.frames, ms: s.ms };
+  for (const [index, s] of ATLAS.entries()) {
+    if (s.state === name) return { from, n: s.frames, ms: figure.timing[index] ?? s.ms };
     from += s.frames;
   }
   return { from: 0, n: 1, ms: 130 };
 }
 
 /** Nyx als Bild — nur `transform` bewegt (K2); ohne Bewegung oder offline steht das erste Bild. */
+function useFigure() {
+  const gallery = useGallery();
+  return gallery.items.find((item) => item.id === gallery.active) ?? original();
+}
+
 export function NyxSprite({ state, size = 32 }: { state: NyxState; size?: number }) {
-  const { from, n, ms } = spriteOf(state);
+  const figure = useFigure();
+  return <Sprite figure={figure} state={state} size={size} />;
+}
+
+export function Sprite({ figure, state, size }: { figure: Companion; state: NyxState | "success"; size: number }) {
+  const { from, n, ms } = spriteOf(state, figure);
   return (
     <span class={`nyx-sprite nyx-${state}`} style={`--nyx-size:${size}px;--from:${from};--n:${n};--ms:${ms}`} aria-hidden="true">
-      <img key={state} src={`${import.meta.env.BASE_URL}nyx/nyx-atlas.png`} alt="" width={size * 33} height={size} />
+      <img key={state} src={figure.image} alt="" width={size * 33} height={size} />
     </span>
   );
 }
@@ -141,6 +148,7 @@ function NyxPanel({ online, sessions, approvals, onChanged, onOpen, actions, chi
  */
 export function NyxButton({ online, sessions, approvals, onChanged, details }: { details?: (close: () => void) => ComponentChildren; online: boolean; sessions: readonly NyxSession[]; approvals: readonly NyxApproval[]; onChanged: () => void }) {
   const nyxFrame = useNyxFrame();
+  const figure = useFigure();
   const [open, setOpen] = useState(false);
   const { summary, sentence, queue } = useNyx(online, sessions, approvals);
   const button = useRef<HTMLButtonElement>(null);
@@ -155,14 +163,14 @@ export function NyxButton({ online, sessions, approvals, onChanged, details }: {
   }, [open]);
   return (
     <>
-      <button ref={button} type="button" class="nyx-button" data-nyx={summary.state} aria-label={`Nyx: ${sentence}`} title={sentence} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
-        <NyxSprite state={summary.state} />
+      <button ref={button} type="button" class="nyx-button" data-nyx={summary.state} aria-label={`${figure.name}: ${sentence}`} title={sentence} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+        <Sprite state={summary.state} figure={figure} size={32} />
         {queue.length > 0 && <span class="nyx-count num">{queue.length}</span>}
       </button>
       {/* Ins <body>: die Kopfzeile ist ein eigener Stapelkontext (sticky, z-index 10) — darin läge das Blatt unter dem Dock. */}
       {open &&
         createPortal(
-          <Sheet open onClose={() => setOpen(false)} label={tNyx("nyx.nyx")} class="nyx-sheet">
+          <Sheet open onClose={() => setOpen(false)} label={figure.name} class="nyx-sheet">
             <NyxPanel
               children={details?.(() => setOpen(false))}
               online={online}
@@ -178,7 +186,7 @@ export function NyxButton({ online, sessions, approvals, onChanged, details }: {
                   <Button aria-label={t("common.close")} title={t("common.close")} onClick={() => setOpen(false)}>
                     ✕
                   </Button>
-                  <nyxFrame.DetachButton target={{ kind: "nyx" }} label={tNyx("nyx.nyx")} onDetached={() => setOpen(false)} />
+                  <nyxFrame.DetachButton target={{ kind: "nyx" }} label={figure.name} onDetached={() => setOpen(false)} />
                 </>
               }
             />

@@ -37,11 +37,11 @@ export function registerRunsRoutes(app: FastifyInstance, { launcher, sessions }:
   });
 
   app.post("/api/evaluation/runs", async (req, reply) => {
-    const body = z.strictObject({ preset: z.string().max(48) }).safeParse(req.body);
+    const body = z.strictObject({ preset: z.string().max(48), enqueue: z.boolean().optional() }).safeParse(req.body);
     if (!body.success) return reply.code(400).send({ error: "evaluation preset required" });
     if (!launcher) return reply.code(501).send({ error: "evaluation launcher unavailable" });
     try {
-      const started = await launcher.start(body.data.preset);
+      const started = await launcher.start(body.data.preset, body.data.enqueue);
       return started ? reply.code(202).send(started) : reply.code(404).send({ error: "unknown evaluation preset" });
     } catch (error) {
       req.log.warn({ err: error }, "evaluation launch failed");

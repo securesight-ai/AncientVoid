@@ -1,3 +1,4 @@
+import { createPromptDraft, StartPrompt } from "./StartPrompt.tsx";
 import { useCallback, useEffect, useMemo, useState } from "preact/hooks";
 import type { LoopInfo, LoopSpec } from "@ancientvoid/contracts";
 import { Button, Card } from "../../../shared/ui/index.ts";
@@ -61,22 +62,7 @@ export function CreateSession<S extends CreatedSession>({
   const loopBlock = kit.loopBlocker(loopInfo, loop, loopConfirmed, onboard);
   // EPIC-P10.5: a video result handed over from the media page.
   const [attachments, setAttachments] = useState<NewSessionAttachment[]>(() => intake.takeHandOver("new"));
-  const [prompt, setPromptState] = useState(() => drafts.readPrompt());
-  const setPrompt = (p: string) => {
-    setPromptState(p);
-    drafts.writePrompt(p);
-  };
-  // AI-P9-2: ein Share aus einer anderen App füllt den Auftrag einmalig
-  // vor — ungesendeter eigener Text bleibt, Geteiltes wird angehängt.
-  useEffect(() => {
-    const shared = intake.takeShareInbox();
-    if (!shared) return;
-    setPromptState((p) => {
-      const next = p ? `${p}\n\n${shared}` : shared;
-      drafts.writePrompt(next);
-      return next;
-    });
-  }, []);
+  const [draft] = useState(() => createPromptDraft(drafts));
   const { busy, error, setError, onboardNote, submit: runSubmit } = useSessionSubmit();
   const projectState = useProjects(hub, last.project, setError);
   const { project } = projectState;
@@ -104,6 +90,20 @@ export function CreateSession<S extends CreatedSession>({
   useEffect(() => setWarm(""), [host, adapter]);
   const catalog = useModelCatalog(hub, adapter, modelChoice);
 
+  const [pick, clearPick] = useState(last.pick);
+  useEffect(() => {
+    if (!pick) return;
+    if (remote || adapter !== last.adapter || loop) return clearPick(undefined);
+    if (!catalog.catalog) return;
+    const match = catalog.catalog.find((option) => option.id === pick.model);
+    if (match && (!pick.effort || match.efforts?.includes(pick.effort))) {
+      catalog.setModel(match.id);
+      setWarm(match.id);
+      setEffort(pick.effort);
+    } else setError(tNewSession("newsession.pick_missing"));
+    clearPick(undefined);
+  }, [pick, catalog.catalog, adapter, remote, loop]);
+
   // T1.5-10: the last skill/agent chosen FOR THIS PROJECT is always the
   // default (user's own requirement — "so dass man nicht immer auswählen
   // muss aber kann") — reloaded whenever the selected project changes.
@@ -126,8 +126,9 @@ export function CreateSession<S extends CreatedSession>({
     }
   }, [loop?.id, adapter, setAdapter]);
 
-  const submit = () =>
-    runSubmit(
+  const submit = () => {
+    const prompt = draft.read();
+    return runSubmit(
       { api: hub, adapter, project, prompt, loop, loopInfo, onboard, modelChoice, model: catalog.model, skill, mode, effort, workplace, worktreeBase, confirmDirty, confirmShared, attachmentIds: attachments.map((a) => a.id) },
       {
         onboarded: (next) => {
@@ -136,32 +137,26 @@ export function CreateSession<S extends CreatedSession>({
           setLoopReload((n) => n + 1);
         },
         onStarted: (started) => {
-          drafts.writePrompt("");
+          draft.sent(prompt);
           drafts.writeLast({ host, adapter, project, loop: started.loop });
           intake.consumeSources("new", started.sources);
           onCreated(started.session as S);
         },
       },
     );
+  };
 
   return (
     <HostScope hostId={remote ? host : null}>
     {/* BUG-0244: zwei Spalten ab ausreichender Container-Breite (Kachel wie Modal), weniger Scrollen am PC/Tablet. */}
     <Card class="form-grid new-session-form">
-      <div class="new-session-col">
+      <div class="new-session-span">
       <ProjectColumn hosts={hosts} host={host} setHost={setHost} projects={projectState} />
       </div>
-      <div class="new-session-col">
-      <LoopPicker hostId={remote ? host : null} value={loop} confirmed={loopConfirmed} onConfirmed={setLoopConfirmed} onChange={(next, info) => { setLoop((current) => kit.applyLoopSpec(current, next)); setLoopInfo(info); setOnboard(EMPTY_ONBOARD); }} onboard={onboard} onOnboard={setOnboard} reload={loopReload} initial={last.loop ?? null} project={project} modelChoice={(agentId: string) => adapters.find((a) => a.id === agentId)?.capabilities.features?.modelChoice === "start"} />
-      {(!loop || loop.id === "securesight-factory") && (
-        <HarnessFields hub={hub} loop={loop} adapters={adapters} adapter={adapter} replacedDriver={replacedDriver} mode={mode} setMode={setMode} effort={effort} setEffort={setEffort} catalog={catalog} onPickModel={setWarm}
-          pickAdapter={(id) => { setReplacedDriver(null); setAdapter(id); }} />
-      )}
-      {warm.startsWith("av-evo/") && warm === catalog.model && <EvoStart key={warm} hostId={remote ? host : null} model={warm} />}
-      </div>
-      <div class="new-session-span">
+      <div class="new-session-span start-task">
       <label>
         {tNewSession("newsession.prompt_optional")}
+        <StartPrompt draft={draft} share={() => intake.takeShareInbox()}>{(prompt, setPrompt) => (
         <Composer
           value={prompt}
           onChange={setPrompt}
@@ -176,9 +171,20 @@ export function CreateSession<S extends CreatedSession>({
           attachments={attachments}
           onAttachmentsChange={setAttachments}
           hostId={host} sourceTarget="new"
-          onSubmit={busy || !project || loopBlock ? undefined : () => void submit()}
+          onSubmit={busy || !project || loopBlock || (!loop && workplaceBlocked) ? undefined : () => void submit()}
         />
+        )}</StartPrompt>
       </label>
+      </div>
+      <div class="new-session-col">
+      <LoopPicker hostId={remote ? host : null} value={loop} confirmed={loopConfirmed} onConfirmed={setLoopConfirmed} onChange={(next, info) => { setLoop((current) => kit.applyLoopSpec(current, next)); setLoopInfo(info); setOnboard(EMPTY_ONBOARD); }} onboard={onboard} onOnboard={setOnboard} reload={loopReload} initial={last.loop ?? null} project={project} modelChoice={(agentId: string) => adapters.find((a) => a.id === agentId)?.capabilities.features?.modelChoice === "start"} />
+      {(!loop || loop.id === "securesight-factory") && (
+        <HarnessFields hub={hub} loop={loop} adapters={adapters} adapter={adapter} replacedDriver={replacedDriver} mode={mode} setMode={setMode} effort={effort} setEffort={setEffort} catalog={catalog} onPickModel={setWarm}
+          pickAdapter={(id) => { setReplacedDriver(null); setAdapter(id); }} />
+      )}
+      {warm.startsWith("av-evo/") && warm === catalog.model && <EvoStart key={warm} hostId={remote ? host : null} model={warm} />}
+      </div>
+      <div class="new-session-col">
       {!loop && project && (
         <WorkplaceChoice hub={hub} project={project} mode={workplace} onMode={setWorkplace} base={worktreeBase} onBase={setWorktreeBase} confirmDirty={confirmDirty} onConfirmDirty={setConfirmDirty} confirmShared={confirmShared} onConfirmShared={setConfirmShared} onBlockedChange={setWorkplaceBlocked} />
       )}
@@ -186,7 +192,9 @@ export function CreateSession<S extends CreatedSession>({
       {!loop && <SkillPicker project={project} supported={Boolean(features?.skills || features?.agents)} selection={skill} onChange={setSkill} api={kit.createHttpClient()} />}
       {loopBlock && loop && <div class="loop-block warn" role="alert">{loopBlock}</div>}
       {onboardNote && <div class="dim" role="status">{onboardNote}</div>}
-      <Button  aria-busy={busy} onClick={submit} disabled={busy || !project || !!loopBlock || (!loop && workplaceBlocked)} variant="primary" class={busy ? "busy" : undefined}>
+      </div>
+      <div class="new-session-span start-action">
+      <Button aria-busy={busy} onClick={submit} disabled={busy || !project || !!loopBlock || (!loop && workplaceBlocked)} variant="primary" class={busy ? "busy" : undefined}>
         {busy ? "lädt…" : tNewSession("newsession.start")}
       </Button>
       </div>

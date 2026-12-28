@@ -1,7 +1,7 @@
+import { capabilities, CopilotConfig } from "./descriptor.ts";
 import { z } from "zod";
 import type {
   Adapter,
-  AdapterCapabilities,
   AdapterContext,
   Ack,
   HealthReport,
@@ -45,14 +45,7 @@ import { normalizeCopilotLine, extractResultSessionId } from "./normalize.ts";
  * stdin attached (ctx.spawnWorker never wires a TTY).
  */
 
-const CopilotConfig = z.object({
-  command: z.string().min(1).default("copilot"),
-  extraArgs: z.array(z.string()).default([]),
-  /** ADR-0054 (EPIC-P35 T35.7): listendes Kommando für den Modell-Katalog —
-   * ohne Config bleibt die Modellwahl freie Eingabe. */
-  modelsCommand: z.array(z.string().min(1)).min(1).optional(),
-});
-type CopilotConfig = z.infer<typeof CopilotConfig>;
+
 
 const CopilotSessionArgs = z
   .object({
@@ -148,19 +141,7 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
       return cfg.modelsCommand ? modelsFromCommand(cfg.modelsCommand) : [];
     },
 
-    capabilities(): AdapterCapabilities {
-      // cost: false — no dollar figure anywhere in the real capture, only
-      // a "premium requests" count (ADR-0003 honesty: don't invent a $).
-      // usage: false — session.usage_checkpoint has no fraction-of-quota +
-      // resetsAt (ADR-0004's UsageQuota shape), only cumulative raw
-      // counters — R9.7, not guessed into the wrong shape.
-      return { reasoning: false, tools: true, cost: false, steer: true, usage: false, nativeDiscovery: "none", nativeResume: "native",
-        // EPIC-P35 T35.3: `hub: true` — die -r-Fortsetzung ist live belegt
-        // (README-Kommentar oben, Session-Id bleibt bei Resume identisch);
-        // die promptlose Übernahme bleibt wie recover() ohne Worker idle.
-        resume: { argv: ["copilot", "--resume", "{sessionId}"], ref: "native", hub: true },
-        features: { followUp: true, interrupt: true, toolGate: "bypass", questions: false, modelChoice: "start", modelSwitch: false, permissionModes: [], skills: false, agents: true, images: false, files: false, contextFork: false } };
-    },
+    capabilities: () => capabilities(),
 
     async start(spec: SessionSpec, ctx: AdapterContext): Promise<SessionHandle> {
       const args = CopilotSessionArgs.safeParse(spec.args);

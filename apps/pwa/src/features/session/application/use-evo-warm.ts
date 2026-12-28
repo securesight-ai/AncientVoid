@@ -18,15 +18,18 @@ export function useEvoWarm(api: Pick<SessionClient, "warmEvo">, model: string) {
   const [error, setError] = useState("");
   const [attempt, setAttempt] = useState(0);
 
+  const [waits, setWaits] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
+    setRemote(false);
     setLine("");
     setSeconds(0);
     setElapsed(0);
     setReady(false);
     setError("");
     let timer: ReturnType<typeof setInterval> | undefined;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
     async function run() {
       const response = await api.warmEvo(model.slice("av-evo/".length), signal);
       if (signal.aborted) return;
@@ -42,7 +45,13 @@ export function useEvoWarm(api: Pick<SessionClient, "warmEvo">, model: string) {
         pending = rows.pop() ?? "";
         for (const row of rows) {
           const event = EvoWarmEvent.parse(JSON.parse(row));
-          if ("error" in event) throw Error(event.error);
+          if ("error" in event) {
+            if (!event.busy || waits >= 12) throw Error(event.error);
+            setSeconds(0);
+            setLine(tSession("session.evo_busy", { reason: event.error.replace(/^Evo: /, "") }));
+            retryTimer = setTimeout(() => setWaits((n) => n + 1), 5000);
+            return;
+          }
           if ("ready" in event) return setReady(true);
           if ("line" in event) setLine(event.line);
           if ("seconds" in event) {
@@ -62,8 +71,8 @@ export function useEvoWarm(api: Pick<SessionClient, "warmEvo">, model: string) {
         setLine("");
       }
     }).finally(() => clearInterval(timer));
-    return () => { controller.abort(); clearInterval(timer); };
-  }, [model, attempt]);
+    return () => { controller.abort(); clearInterval(timer); clearTimeout(retryTimer); };
+  }, [model, attempt, waits]);
 
-  return { remote, line, seconds, elapsed, ready, error, retry: () => setAttempt((n) => n + 1) };
+  return { remote, line, seconds, elapsed, ready, error, retry: () => { setWaits(0); setAttempt((n) => n + 1); } };
 }

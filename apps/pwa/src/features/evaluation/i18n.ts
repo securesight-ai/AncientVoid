@@ -25,8 +25,26 @@ const de = {
   "evaluation.effort.totalMs": "Gesamtzeit (ms)",
   "evaluation.effort.wallMs": "Ausführung (ms)",
   "evaluation.empty": "Noch keine Evaluationsserie erfasst.",
+  "evaluation.enqueue": "Vergleich einreihen",
   "evaluation.error": "Serien konnten nicht geladen werden.",
   "evaluation.evidence": "Laufbelege",
+  "evaluation.harness_all": "Alle",
+  "evaluation.harness_available": "Nur am Hub registrierte Harnesses",
+  "evaluation.harness_axes":
+    "Qualität|Kosten|Geschwindigkeit|Aufgabe|Modell|Effort|Harness|Punkte|Standardfehler",
+  "evaluation.harness_error":
+    "Import fehlgeschlagen. Prüfe CSV-Format, Dateigröße und Gerätespeicher.",
+  "evaluation.harness_local": "Ausgewählte lokale Serie verwenden",
+  "evaluation.harness_method":
+    "Erfolgsquote je Aufgabe, relative Kosten und Dauer pro Versuch. Gewichte zählen anteilig. Das Diagramm zeigt Qualität über Kosten. Der Standardfehler beschreibt die Streuung des Mittelwerts über mehrere Aufgaben. Kleine Stichproben sind unsicher. Lokale Serien zeigen das Modell nur bei eindeutiger Zuordnung. Der Effort wurde dort nicht erhoben.",
+  "evaluation.harness_missing": "Modell oder Effort im lokalen Katalog nicht verfügbar.",
+  "evaluation.harness_pick": "Höchste gewichtete Punktzahl",
+  "evaluation.harness_start": "Übernehmen",
+  "evaluation.harness_tab": "Harnesses",
+  "evaluation.harness_unclear":
+    "Keine eindeutige Empfehlung. Prüfe Aufgabenmenge, fehlende Werte und Gewichtung.",
+  "evaluation.harness_upload":
+    "trials.csv oder trials.csv.gz importieren (bis 128 MiB entpackt)",
   "evaluation.inconsistent":
     "Die Serie mischt Korpus- oder Protokollstände und ist nicht vergleichbar.",
   "evaluation.interruption.approval": "Freigabe blieb offen",
@@ -42,6 +60,7 @@ const de = {
   "evaluation.launch.finished": "Messlauf beendet",
   "evaluation.launch.interrupted": "Messlauf nach einem Neustart unterbrochen",
   "evaluation.launch.partial": "Messlauf unvollständig. Abbrüche stehen im Laufprotokoll.",
+  "evaluation.launch.queued": "Wartet auf den laufenden Vergleich",
   "evaluation.launch.running": "Messlauf läuft",
   "evaluation.launchListError":
     "Messprotokolle und laufende Vergleiche konnten nicht geladen werden.",
@@ -101,8 +120,25 @@ const en: Record<keyof typeof de, string> = {
   "evaluation.effort.totalMs": "Total time (ms)",
   "evaluation.effort.wallMs": "Execution (ms)",
   "evaluation.empty": "No evaluation series recorded yet.",
+  "evaluation.enqueue": "Queue comparison",
   "evaluation.error": "Could not load series.",
   "evaluation.evidence": "Run evidence",
+  "evaluation.harness_all": "All",
+  "evaluation.harness_available": "Only harnesses registered on the hub",
+  "evaluation.harness_axes":
+    "Quality|Cost|Speed|Task|Model|Effort|Harness|Score|Standard error",
+  "evaluation.harness_error": "Import failed. Check CSV format, size and device storage.",
+  "evaluation.harness_local": "Use selected local series",
+  "evaluation.harness_method":
+    "Per-task success rate, relative cost and time per attempt. Weights are proportional. The plot shows quality versus cost. Standard error refers to the mean across multiple tasks. Small samples are uncertain. Local series show the model only when unambiguous. Effort was not recorded.",
+  "evaluation.harness_missing": "Model or effort unavailable in the local catalog.",
+  "evaluation.harness_pick": "Highest weighted score",
+  "evaluation.harness_start": "Use setup",
+  "evaluation.harness_tab": "Harnesses",
+  "evaluation.harness_unclear":
+    "No unique recommendation. Check task sets, missing values and weights.",
+  "evaluation.harness_upload":
+    "Import trials.csv or trials.csv.gz (up to 128 MiB uncompressed)",
   "evaluation.inconsistent":
     "The series mixes corpus or protocol versions and is not comparable.",
   "evaluation.interruption.approval": "Approval remained pending",
@@ -119,6 +155,7 @@ const en: Record<keyof typeof de, string> = {
   "evaluation.launch.finished": "Evaluation finished",
   "evaluation.launch.interrupted": "Evaluation interrupted by restart",
   "evaluation.launch.partial": "Evaluation incomplete. See the run log for aborted attempts.",
+  "evaluation.launch.queued": "Waiting for the current comparison",
   "evaluation.launch.running": "Evaluation running",
   "evaluation.launchListError": "Could not load protocols and current comparisons.",
   "evaluation.legacy": "Series without a repository",

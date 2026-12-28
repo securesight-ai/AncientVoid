@@ -50,6 +50,7 @@ export function AppearanceSettings() {
       </SettingRow>
       <AccentSetting />
       <VcsColorSettings />
+      <settingsFrame.CompanionEditor />
       <SettingRow label={tSettings("settings.ui_zoom")} hint="Strg + Mausrad, Strg + / − , Strg + 0 — 50 % bis 200 %">
         <span class="scale-control">
           <Button aria-label={tSettings("settings.smaller")} title={tSettings("settings.smaller")} disabled={scale <= ui.SCALE_MIN} onClick={() => ui.setScale(scale - ui.SCALE_STEP)}>

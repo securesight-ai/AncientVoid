@@ -1,4 +1,5 @@
-import { isCompactionCommand, type Adapter, type AdapterCapabilities, type AdapterContext, type Ack, type HealthReport, type ModelOption, type SessionHandle, type SessionSpec, type SteerInput, type WorkerProcess } from "@ancientvoid/contracts";
+import { capabilities } from "./descriptor.ts";
+import { isCompactionCommand, type Adapter, type AdapterContext, type Ack, type HealthReport, type ModelOption, type SessionHandle, type SessionSpec, type SteerInput, type WorkerProcess } from "@ancientvoid/contracts";
 import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -39,47 +40,7 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
       return cfg.modelsCommand ? modelsFromCommand(cfg.modelsCommand, { env }) : modelsFromCommand([cfg.command, "--list-models"], { env, parse: parseModelTable });
     },
 
-    capabilities(): AdapterCapabilities {
-      const steuern = cfg.mode === "rpc";
-      return {
-        promptDelivery: steuern ? "live" : "next-turn",
-        // BUG-0261: Pi sicherte `midTurnInput: true` zu (ADR-0085) mit der Begruendung
-        // „jeder Lenk-Aufruf ist ein eigener Lauf“. Genau dieser eigene Lauf ist ein
-        // **zweiter Prozess auf dieselbe native Session** — gemessen 2026-11-23: drei
-        // `pi -p --session <dieselbe Datei>` gleichzeitig, die sich im Arbeitsverzeichnis
-        // gegenseitig überschrieben. Was ADR-0074 für Claude & Co. verbietet, galt bei
-        // Pi nur wegen einer falschen Zusicherung. Im RPC-Modus entfällt der Grund:
-        // ein Prozess, die Meldung kommt auf dem Steuerkanal an (`steer`/`prompt`).
-        midTurnInput: steuern,
-        commands: [{ name: "/compact", description: "Pi-Kontext der aktuellen Session komprimieren", scope: "steer" }],
-        reasoning: true,
-        tools: true,
-        cost: false,
-        steer: true,
-        usage: false,
-        nativeDiscovery: "read-only",
-        nativeResume: "native",
-        // EPIC-P35 T35.3 (ADR-0036/0041/0044): `pi --session <id|file>` setzt
-        // fort; die promptlose Übernahme (start ohne Prompt bleibt idle,
-        // ADR-0041-Pfad in start()) macht „Weitermachen“ hub-fähig.
-        resume: { argv: ["pi", "--session", "{sessionId}"], ref: "native", hub: true, auto: true },
-        ...(cfg.contextWindowTokens !== undefined ? { contextWindowTokens: cfg.contextWindowTokens } : {}),
-        features: {
-          followUp: true,
-          interrupt: true,
-          toolGate: "bypass",
-          questions: false,
-          modelChoice: "start",
-          modelSwitch: true,
-          permissionModes: [],
-          skills: false,
-          agents: false,
-          images: false,
-          files: false,
-          contextFork: false,
-        },
-      };
-    },
+    capabilities: () => capabilities(cfg),
 
     async start(spec: SessionSpec, ctx: AdapterContext): Promise<SessionHandle> {
       if (spec.prompt && isCompactionCommand(spec.prompt)) throw new Error("pi: /compact erfordert eine gestartete Session");

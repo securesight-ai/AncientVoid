@@ -56,5 +56,5 @@ export const EvoWarmEvent = z.union([
   z.object({ line: z.string().max(512) }),
   z.object({ seconds: z.number().positive() }),
   z.object({ ready: z.literal(true) }),
-  z.object({ error: z.string() }),
+  z.object({ error: z.string(), busy: z.literal(true).optional() }),
 ]);

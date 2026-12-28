@@ -64,3 +64,35 @@ describe("AdapterRegistry", () => {
     expect(registry.list().length).toBe(0);
   });
 });
+
+it("P129: 50 Einträge lesen keine Laufzeitdatei vor der ersten Nutzung", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "av-catalog-"));
+  const file = join(dir, "test-fixture");
+  try {
+    const registry = new AdapterRegistry();
+    await registry.loadAll(Array.from({ length: 50 }, (_, i) => ({
+      id: "oc-" + i, module: "@ancientvoid/adapter-opencode", enabled: true,
+      config: { envFiles: { TEST: file }, modelsCommand: [process.execPath, "-e", "console.log('test/model')"] },
+    })), join(dir, "hub.config.json"));
+    expect(registry.list()).toHaveLength(50);
+    const adapter = registry.require("oc-0").adapter;
+    await expect(adapter.models!()).rejects.toThrow(/ENOENT/);
+    await writeFile(file, "fixture");
+    expect(await adapter.models!()).toContainEqual({ id: "test/model" });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+it.each(["aider", "claude", "claude-clip", "codex", "copilot", "cursor", "cursor-clip", "dummy", "hermes", "opencode", "pi"])("P129: %s hat vor und nach dem Laden denselben Vertrag", async (name) => {
+  const module = "@ancientvoid/adapter-" + name;
+  const registry = new AdapterRegistry();
+  await registry.load({ id: name, module, enabled: true }, "hub.config.json");
+  const entry = registry.require(name).adapter;
+  const runtime = (await import(module)).createAdapter();
+  expect(entry.id).toBe(runtime.id);
+  expect(entry.version).toBe(runtime.version);
+  expect(entry.capabilities()).toEqual(runtime.capabilities());
+  expect(typeof entry.models).toBe(typeof runtime.models);
+  expect(typeof entry.recover).toBe(typeof runtime.recover);
+});

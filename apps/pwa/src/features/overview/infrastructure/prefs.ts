@@ -11,6 +11,8 @@ export function createOverviewPrefs(): OverviewPrefs {
     statusFilter: () => sessionStorage.getItem(FILTER_KEY) ?? "all",
     view: () => sessionStorage.getItem(VIEW_KEY),
     setView: (v) => sessionStorage.setItem(VIEW_KEY, v),
+    sectionOpen: (key) => localStorage.getItem("ancientvoid.overview.open." + key) !== "0",
+    setSectionOpen: (key, open) => localStorage.setItem("ancientvoid.overview.open." + key, open ? "1" : "0"),
     quietChoice: () => {
       const v = localStorage.getItem(QUIET_KEY);
       return v === null ? null : v === "1";

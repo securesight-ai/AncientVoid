@@ -27,7 +27,7 @@ export function StatusPage({ adapters, usage, connected, asOf, host }: {
   /** Dieser Hub: Teil der Kennung, damit dasselbe Konto auf zwei Rechnern nicht verschmilzt. */
   host: string;
 }) {
-  const { providers, unused, inventory, failed, busy, refresh, now, loading } = useProviders(adapters, usage, host, connected);
+  const { providers, unused, inventory, failed, busy, refresh, checkModels, checking, now, loading } = useProviders(adapters, usage, host, connected);
   const counts = providerCounts(providers);
   return (
     <div class="status-page">
@@ -41,7 +41,7 @@ export function StatusPage({ adapters, usage, connected, asOf, host }: {
       {!connected && <p class="provider-notice" role="status" data-testid="provider-offline">{asOf ? tStatus("status.offline_as_of", { time: fmtDateTime(asOf) }) : tStatus("status.offline")}</p>}
       {connected && failed.length > 0 && <p class="provider-notice" role="status" data-testid="provider-failed">{tStatus("status.sources_failed", { names: failed.map((name) => tStatus(SOURCE_NAME[name])).join(", ") })}</p>}
       {providers.length > 0
-        ? <div class="provider-grid">{providers.map((entry) => <ProviderCard key={entry.key} entry={entry} now={now} />)}</div>
+        ? <div class="provider-grid">{providers.map((entry) => <ProviderCard key={entry.key} entry={entry} now={now} checkModels={checkModels} disabled={checking || busy || !connected} />)}</div>
         : connected && loading
           ? <EmptyState text={t("common.loading")} />
           : <EmptyState icon={<span class="brand-cube brand-cube--large" />} text={connected ? tStatus("status.none_configured") : tStatus("status.offline")} />}
@@ -94,6 +94,7 @@ function InventoryCard({ inventory }: { inventory: Sourced<HarnessInventoryEntry
       <div class="provider-card-head">
         <strong>{tStatus("status.harness_inventory")}</strong>
       </div>
+      {inventory.state === "idle" && <p class="dim">{tStatus("status.inventory_idle")}</p>}
       {inventory.state === "failed" && <div class="dim">{tStatus("status.inventory_unreachable")}</div>}
       {inventory.state === "loading" && <div class="dim">{t("common.loading")}</div>}
       {inventory.state === "ok" && (

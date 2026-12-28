@@ -43,6 +43,8 @@ interface ConnectionRegistry {
   addVoidWarden(input: VoidWardenConnectionInput, tokenLabel: string, now?: () => Date): StoredVoidWarden;
   updateVoidWarden(id: string, input: VoidWardenConnectionInput, tokenLabel?: string): StoredVoidWarden | null;
   removeVoidWarden(id: string): StoredVoidWarden | null;
+  selectedReport(owner: string): string | null;
+  selectReport(owner: string, id: string | null): void;
   listEndpoints(): StoredEndpoint[];
   addEndpoint(input: EndpointEntryInput, now?: () => Date): StoredEndpoint;
   updateEndpoint(id: string, input: EndpointEntryInput): StoredEndpoint | null;

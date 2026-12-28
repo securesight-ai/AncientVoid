@@ -588,6 +588,9 @@ html:has(.chat-shell) body {
   transition: background 0.18s ease, color 0.18s ease;
 }
 
+/* In der Sitzungskopfleiste darf die Blase beim Platzmangel nicht schrumpfen. */
+.session-chat-entry { flex: none; }
+
 .chat-entry-button:hover {
   background: color-mix(in srgb, var(--accent) 12%, transparent);
 }

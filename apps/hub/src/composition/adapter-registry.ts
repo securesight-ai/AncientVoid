@@ -1,5 +1,5 @@
 import type { Adapter, AdapterCapabilities, AdapterFactory } from "@ancientvoid/contracts";
-import { basicFeatures, isValidAdapterFactory } from "@ancientvoid/contracts";
+import { basicFeatures, deferAdapter, isValidAdapterFactory } from "@ancientvoid/contracts";
 import { resolveAdapterModule } from "./resolve-module.ts";
 import { type AdapterRegistration } from "./config-base.ts";
 
@@ -52,14 +52,20 @@ export class AdapterRegistry {
   /** Dynamically load one registration entry. */
   async load(registration: AdapterRegistration, configPath: string): Promise<void> {
     const spec = await resolveAdapterModule(registration.module, configPath);
-    const mod = await import(/* @vite-ignore */ spec);
-    const factoryMod = isValidAdapterFactory(mod) ? mod : isValidAdapterFactory(mod.default) ? mod.default : null;
-    if (!factoryMod) {
-      throw new Error(
-        `adapter module "${registration.module}" does not export createAdapter(config?) => Adapter`,
-      );
+    // Nur Flottenpakete mit explizitem Export. Fremde Fabriken behalten ihren bisherigen Einstieg.
+    const factory = async (): Promise<AdapterFactory> => {
+      const mod = await import(/* @vite-ignore */ spec);
+      const source = isValidAdapterFactory(mod) ? mod : isValidAdapterFactory(mod.default) ? mod.default : null;
+      if (!source) throw new Error(`adapter module "${registration.module}" does not export createAdapter(config?) => Adapter`);
+      return source.createAdapter;
+    };
+    if (/^@ancientvoid\/adapter-(aider|claude|claude-clip|codex|copilot|cursor|cursor-clip|dummy|hermes|opencode|pi)$/.test(spec)) {
+      const { describeAdapter } = await import(/* @vite-ignore */ spec + "/descriptor");
+      const descriptor = describeAdapter(registration.config);
+      this.register(registration.id, (config) => deferAdapter(descriptor, async () => (await factory())(config)), registration.config, spec);
+      return;
     }
-    this.register(registration.id, factoryMod.createAdapter, registration.config, registration.module);
+    this.register(registration.id, await factory(), registration.config, registration.module);
   }
 
   async loadAll(registrations: readonly AdapterRegistration[], configPath: string): Promise<void> {

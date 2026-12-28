@@ -1,3 +1,4 @@
+import { HarnessComparison } from "./HarnessComparison.tsx";
 import { useState } from "preact/hooks";
 import { evaluationTable } from "@ancientvoid/contracts";
 import type { EvalSeriesSummary } from "@ancientvoid/contracts";
@@ -84,6 +85,7 @@ export function EvaluationPage() {
     summaryError, setSummaryError, worker, workerError, starting, launchError, setLaunchError, isRunning,
     seriesInRepo, series, launch,
   } = useEvaluation();
+  const [compare, setCompare] = useState(false);
   const [draft, setDraft] = useState("");
 
   if (listError) return <EmptyState text={tEvaluation("evaluation.error")} />;
@@ -96,10 +98,14 @@ export function EvaluationPage() {
   ])].sort();
   const presets = worker?.presets.filter((preset) => preset.repo === repo) ?? [];
   const preset = presets.some(({ id }) => id === draft) ? draft : presets[0]?.id;
+  const queued = worker?.runs.some((run) => run.state === "queued");
   const repoRuns = worker?.runs.filter((run) => run.repo === repo).reverse() ?? [];
   const table = summary ? evaluationTable(summary) : null;
   return (
     <Card aria-label={tEvaluation("evaluation.title")}>
+      <Button aria-pressed={!compare} onClick={() => setCompare(false)}>{tEvaluation("evaluation.title")}</Button>
+      <Button aria-pressed={compare} onClick={() => setCompare(true)}>{tEvaluation("evaluation.harness_tab")}</Button>
+      {compare ? <HarnessComparison summary={summary} /> : <>
       {repos.length > 0 && (
         <Select label={tEvaluation("evaluation.repo")} value={repo} options={[
           { value: "", label: tEvaluation("evaluation.legacy") },
@@ -118,8 +124,8 @@ export function EvaluationPage() {
       {preset && (
         <div class="form-grid">
           <Select label={tEvaluation("evaluation.preset")} value={preset}
-            options={presets.map(({ id, label }) => ({ value: id, label }))} onChange={setDraft} disabled={starting || isRunning} />
-          <Button onClick={() => void launch(preset)} disabled={starting || isRunning}>{tEvaluation("evaluation.start")}</Button>
+            options={presets.map(({ id, label }) => ({ value: id, label }))} onChange={setDraft} disabled={starting || queued} />
+          <Button onClick={() => void launch(preset)} disabled={starting || queued}>{isRunning ? tEvaluation("evaluation.enqueue") : tEvaluation("evaluation.start")}</Button>
           {launchError && <p role="alert">{tEvaluation("evaluation.startError")}</p>}
         </div>
       )}
@@ -153,6 +159,7 @@ export function EvaluationPage() {
           </table>
         </div>
       )}
+      </>}
     </Card>
   );
 }

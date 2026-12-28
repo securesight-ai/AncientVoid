@@ -1,5 +1,5 @@
-import { z } from "zod";
-import type { Adapter, AdapterCapabilities, AdapterContext, Ack, HealthReport, ModelOption, SessionHandle, SessionSpec, SteerInput, WorkerProcess } from "@ancientvoid/contracts";
+import { capabilities, HermesConfig } from "./descriptor.ts";
+import type { Adapter, AdapterContext, Ack, HealthReport, ModelOption, SessionHandle, SessionSpec, SteerInput, WorkerProcess } from "@ancientvoid/contracts";
 import { modelsFromCommand } from "@ancientvoid/models";
 import { SESSION_ID_RE, stripAnsi, extractSessionId, splitModelSpec, buildHermesArgs } from "./parse.ts";
 /**
@@ -38,14 +38,7 @@ import { SESSION_ID_RE, stripAnsi, extractSessionId, splitModelSpec, buildHermes
  *   extraArgs: extra CLI args appended verbatim.
  */
 
-const HermesConfig = z.object({
-  command: z.string().min(1).default("hermes"),
-  extraArgs: z.array(z.string()).default([]),
-  /** ADR-0054 (EPIC-P35 T35.7): listendes Kommando für den Modell-Katalog —
-   * ohne Config bleibt die Modellwahl freie Eingabe. */
-  modelsCommand: z.array(z.string().min(1)).min(1).optional(),
-});
-type HermesConfig = z.infer<typeof HermesConfig>;
+
 
 interface SessionMeta {
   healthy: boolean;
@@ -250,43 +243,7 @@ export function createAdapter(config?: Readonly<Record<string, unknown>>): Adapt
       return cfg.modelsCommand ? modelsFromCommand(cfg.modelsCommand) : [];
     },
 
-    capabilities(): AdapterCapabilities {
-      // Honest, live-verified 2026-10-03:
-      // - reasoning: false — -Q emits only the final response, no
-      //   thinking/reasoning stream was observed.
-      // - tools: true — hermes runs terminal/file tools itself (--yolo);
-      //   tool activity itself is not streamed as events (stdout is the
-      //   final answer only), but the harness does perform tool calls.
-      // - cost/usage: false — no structured signal for either observed.
-      // - nativeResume: "native" — verified live via --resume <sid>.
-      return {
-        promptDelivery: "next-turn",
-        reasoning: false,
-        tools: true,
-        cost: false,
-        steer: true,
-        usage: false,
-        nativeDiscovery: "none",
-        nativeResume: "native",
-        // ADR-0036: "verified live via --resume <sid>" (P13 hand-run, the
-        // comment above) — the exact external continuation invocation.
-        // EPIC-P35 T35.3: `hub: true` — promptlose Übernahme bleibt idle, der
-        // nächste Prompt setzt mit --resume fort.
-        resume: { argv: ["hermes", "--resume", "{sessionId}"], ref: "native", hub: true, auto: true },
-        features: {
-          followUp: true,
-          interrupt: true,
-          toolGate: "bypass",
-          questions: false,
-          modelChoice: "start", modelSwitch: false, permissionModes: [],
-          skills: false,
-          agents: false,
-          images: false,
-          files: false,
-          contextFork: false,
-        },
-      };
-    },
+    capabilities: () => capabilities(),
 
     async start(spec: SessionSpec, ctx: AdapterContext): Promise<SessionHandle> {
       const meta: SessionMeta = { healthy: true };

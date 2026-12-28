@@ -100,6 +100,7 @@ export async function bootApp(rt: Runtime, p: Platform, s: SessionStack, v: Serv
     darkTriggers,
     fabric,
     externalJobs,
+    reportServices: config.reportServices,
     forgeTokens: {
       ...(ghTokenFile ? { githubTokenFile: ghTokenFile } : {}),
     },

@@ -77,3 +77,10 @@ export interface EndpointEntryView {
   createdAt: string;
   probe: EndpointProbe | null;
 }
+
+/** P129: reine Status- und Berichtsverweise auf bereits laufende Dienste. */
+export interface ReportChoices {
+  choices: { id: string; kind: "artex" | "strix" }[];
+  selected: string | null;
+  reportsUrl: string | null;
+}
