@@ -86,11 +86,21 @@ describe("file viewer + diagnostics routes (EPIC-P46)", () => {
     expect((await app.inject({ method: "POST", url, payload: { text: "{}", base: "{}" } })).statusCode).toBe(401);
     expect((await post(url, { text: "{}" })).statusCode).toBe(400);
     const before = await readFile(join(project, "a.json"), "utf8");
-    expect((await post(url, { text: '{\n"a":1}', base: before })).json()).toMatchObject({ state: "ok", text: '{\n  "a": 1\n}', baseClean: false });
+    expect((await post(url, { text: '{\n"a":1}', base: before })).json()).toMatchObject({ state: "ok", text: '{\n  "a": 1\n}', applyOnSave: false });
     expect((await post(url, { text: '{"a":}', base: before })).json()).toMatchObject({ state: "syntax", error: { line: 1, column: 6 } });
     expect(await readFile(join(project, "a.json"), "utf8")).toBe(before);
     expect((await post(`/api/code/format?${q("../a.json")}`, { text: "{}", base: "{}" })).statusCode).toBe(404);
     expect(isFleetRoutable("/api/code/format")).toBe(false);
+  });
+
+  it("Formatter-Einstellungen: lesen, setzen, gelten sofort", async () => {
+    const url = "/api/settings/formatters";
+    const put = (payload: object) => app.inject({ method: "PUT", url, headers: auth(), payload });
+    expect((await app.inject({ method: "PUT", url, payload: { onSave: true, tools: {} } })).statusCode).toBe(401);
+    expect((await get(url)).json()).toMatchObject({ onSave: true });
+    expect((await put({ tools: {} })).statusCode).toBe(400);
+    expect((await put({ onSave: false, tools: { json: "off" } })).json()).toMatchObject({ onSave: false });
+    expect((await post(`/api/code/format?${q("a.json")}`, { text: "{}", base: "{}" })).json()).toMatchObject({ state: "off" });
   });
 
   it("line/find liefern Byte-Offset, Zeile und Spalte", async () => {

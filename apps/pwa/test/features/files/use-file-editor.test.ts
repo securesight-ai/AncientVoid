@@ -19,7 +19,7 @@ async function open(draft: { text: string; revision: string } | null = null) {
       if (revision !== disk.revision) throw Object.assign(new Error("geändert"), { status: 409 });
     }),
   };
-  const format = vi.fn(async (_t: string, _p: string, text: string, _base: string): Promise<Record<string, unknown>> => ({ state: "unsupported", text: null, baseClean: false, tool: null, error: null, sent: text }));
+  const format = vi.fn(async (_t: string, _p: string, text: string, _base: string): Promise<Record<string, unknown>> => ({ state: "unsupported", text: null, applyOnSave: false, tool: null, error: null, sent: text }));
   Object.assign(api, { formatText: format, diagnosticsSetTrust: vi.fn(async () => ({ trusted: true })) });
   const drafts = { read: () => store.draft, write: (_: string, next: typeof draft) => { store.draft = next; } };
   const onSaved = vi.fn();
@@ -59,9 +59,9 @@ describe("useFileEditor", () => {
   });
 
   it("saubere Datei bleibt beim Speichern sauber, eine unsaubere wird nicht umgebaut (AC-P128-18)", async () => {
-    for (const [baseClean, saved] of [[true, "FORMATIERT\n"], [false, "getippt"]] as const) {
+    for (const [applyOnSave, saved] of [[true, "FORMATIERT\n"], [false, "getippt"]] as const) {
       const s = await open();
-      s.format.mockResolvedValue({ state: "ok", text: "FORMATIERT\n", baseClean });
+      s.format.mockResolvedValue({ state: "ok", text: "FORMATIERT\n", applyOnSave });
       s.view.result.setText("getippt");
       s.view.rerender();
       await s.view.result.save();
@@ -94,7 +94,7 @@ describe("useFileEditor", () => {
 
   it("Formatieren ändert nur den Entwurf und lässt sich zurücknehmen", async () => {
     const s = await open();
-    s.format.mockResolvedValue({ state: "ok", text: "schön\n", baseClean: false, tool: "JSON" });
+    s.format.mockResolvedValue({ state: "ok", text: "schön\n", applyOnSave: false, tool: "JSON" });
     await s.view.result.format();
     s.view.rerender();
     expect(s.view.result).toMatchObject({ text: "schön\n", dirty: true, check: { state: "ok" } });

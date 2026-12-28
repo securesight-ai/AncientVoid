@@ -38,6 +38,8 @@ export interface DiagnosticsIo {
   readFileUtf8(path: string): Promise<string>;
   realpath(path: string): Promise<string>;
   exists(path: string): Promise<boolean>;
+  /** Pfad einer leeren JSON-Konfiguration: hält prettier davon ab, die des Projekts zu laden. */
+  readonly emptyConfig: string;
   /**
    * One-shot execFile. Fehler behalten Node-Form (`stdout`, `killed`, `signal`, `message`).
    */

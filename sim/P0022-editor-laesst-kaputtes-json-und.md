@@ -26,3 +26,13 @@ superseded_by:
   - **Result:** kaputtes JSON und Python in allen Testfällen vor dem Schreiben gemeldet; über alle gültigen JSON-Dateien des Repos bis 512 KiB 0 Abweichungen; unsaubere Datei bleibt bis auf das Getippte gleich. Echte Werkzeuge antworten samt Vergleich mit dem alten Stand in 42 ms (ruff) bis 382 ms (black).
   - **Decision:** adopted
   - **Evidence:** apps/hub/test/features/diagnostics/format.test.ts, apps/pwa/test/features/files/use-file-editor.test.ts, e2e/specs/file-viewers.spec.ts
+
+- V2 2026-12-28
+  - **Context:** wie V1, dazu die Formatter im Suchpfad des Hubs
+  - **Change:** Katalog mit 15 Sprachen, 11 Programmen und eingebautem JSON, Wahl je Sprache unter Einstellungen → Formatter
+  - **Why:** Wunsch vom 28.12.2026: Jede Sprache soll den richtigen Formatter haben, einstellbar
+  - **Hypothesis:** V1 kannte nur JSON, Python und Web-Dateien, weil die Werkzeuge fest im Code standen. Ein Katalog mit Wahl deckt die übrigen Sprachen ab.
+  - **Expected (before the test):** unknown, first measurement (vor dem Test nicht notiert)
+  - **Result:** 19 von 21 Beispieldateien formatiert, zweites Formatieren ändert nichts (0 Abweichungen), 0 bis 1771 ms (taplo beim ersten Start, sonst höchstens 352 ms). Go und Rust melden im Hub „fehlt“, gofmt und rustfmt sind dort nicht installiert; einzeln geprüft laufen beide.
+  - **Decision:** adopted
+  - **Evidence:** apps/hub/test/features/diagnostics/format.test.ts, e2e/specs/formatter-settings.spec.ts
