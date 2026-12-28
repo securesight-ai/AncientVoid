@@ -12,7 +12,8 @@ export const SIDEBAR_ENTRIES: readonly { id: string; label: string; icon: TabIco
   { id: "terminal", label: "Terminal", icon: "terminal", page: "terminal" },
   { id: "vault", label: "Notizen", icon: "notizen", page: "vault" },
   { id: "mockups", label: "Entwürfe", icon: "entwuerfe", page: "mockups" },
-  { id: "status", label: "Provider-Status", icon: "bericht", page: "status" },
+  { id: "system", label: "System", icon: "system" },
+  { id: "status", label: "Provider-Status", icon: "puls", page: "status" },
   { id: "automationen", label: "Automationen", icon: "automationen", page: "automationen" },
   { id: "settings", label: "Einstellungen", icon: "einstellungen", page: "settings" },
   { id: "swarms", label: "Swarms", icon: "swarms", page: "swarms" },
@@ -23,8 +24,33 @@ export const SIDEBAR_ENTRIES: readonly { id: string; label: string; icon: TabIco
   { id: "releasenotes", label: "Release-Notes", icon: "verlauf", page: "releasenotes" },
   { id: "pentest", label: "Pentest", icon: "scan", page: "pentest" },
   { id: "pc", label: "Am PC eintippen", icon: "browser", page: "pc" },
-  { id: "netz", label: "Netz", icon: "bericht", page: "netz" },
+  { id: "netz", label: "Netz", icon: "netz", page: "netz" },
 ];
+
+/**
+ * Seiten unter dem Eintrag „System“: In der Leiste stehen sie nicht einzeln, sondern als Reiter oben auf der Seite.
+ * Das Terminal bleibt ein eigener Eintrag. Schnellsuche und das Blatt „Mehr“ am Handy kennen sie weiter einzeln.
+ */
+export const SYSTEM_PAGES = ["status", "netz", "statistics", "pentest", "releasenotes", "pc"] as const satisfies readonly ListPage[];
+export type SystemPage = (typeof SYSTEM_PAGES)[number];
+export const isSystemPage = (page: string | null): page is SystemPage => SYSTEM_PAGES.some((p) => p === page);
+/** Einträge, die in der Leiste nicht einzeln stehen. */
+export const inSidebar = (id: string): boolean => !isSystemPage(id);
+
+const LAST_SYSTEM_KEY = "ancientvoid.sidebar.lastSystem";
+/** Der Eintrag „System“ öffnet die zuletzt besuchte System-Seite, sonst den Provider-Status. */
+export function lastSystemPage(): SystemPage {
+  try {
+    const saved = localStorage.getItem(LAST_SYSTEM_KEY);
+    return isSystemPage(saved) ? saved : "status";
+  } catch {
+    return "status";
+  }
+}
+export function rememberSystemPage(page: string | null): void {
+  if (!isSystemPage(page)) return;
+  try { localStorage.setItem(LAST_SYSTEM_KEY, page); } catch { /* ohne Speicher gilt die Vorgabe */ }
+}
 const DEFAULT_ORDER = SIDEBAR_ENTRIES.map((e) => e.id);
 /** Selten Gebrauchtes steht erst nach dem Einblenden in der Leiste; Schnellsuche und das Blatt „Mehr“ am Handy kennen es immer. */
 const DEFAULT_HIDDEN = DEFAULT_ORDER.slice(DEFAULT_ORDER.indexOf("swarms"));
@@ -88,7 +114,20 @@ export function parseSidebar(raw: string | null, narrow = false): SidebarPrefere
     order = hidden = null;
   }
   if (!order) return { order: [...DEFAULT_ORDER], hidden: hidden ?? (narrow ? [] : [...DEFAULT_HIDDEN]), minimized };
-  return { order: [...new Set([...order, ...DEFAULT_ORDER])], hidden: hidden ?? [], minimized };
+  return withSystem({ order: [...new Set([...order, ...DEFAULT_ORDER.filter((id) => id !== "system")])], hidden: hidden ?? [], minimized });
+}
+
+/**
+ * Eine eigene Anordnung ohne „System“ bekommt den Eintrag dort, wo ihre erste System-Seite stand. Waren alle
+ * System-Seiten ausgeblendet, bleibt auch „System“ verborgen.
+ */
+function withSystem(prefs: SidebarPreferences): SidebarPreferences {
+  if (prefs.order.includes("system")) return prefs;
+  const at = prefs.order.findIndex((id) => isSystemPage(id));
+  const order = [...prefs.order];
+  order.splice(at < 0 ? order.length : at, 0, "system");
+  const allHidden = SYSTEM_PAGES.every((page) => prefs.hidden.includes(page));
+  return { ...prefs, order, hidden: allHidden ? [...prefs.hidden, "system"] : prefs.hidden };
 }
 
 const isNarrow = () => typeof matchMedia === "function" && matchMedia("(max-width: 699px)").matches;

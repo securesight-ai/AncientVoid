@@ -26,9 +26,13 @@ export function SidebarSettings() {
     };
   }, []);
   const entries = settingsFrame.window.SIDEBAR_ENTRIES;
+  // Nur, was in der Leiste einzeln steht; die System-Seiten liegen unter „System“ und behalten ihren Platz in `order`.
+  const shown = prefs.order.filter((id) => entries.some((e) => e.id === id));
   const move = (index: number, by: number) => {
-    const order = [...prefs.order];
-    [order[index], order[index + by]] = [order[index + by]!, order[index]!];
+    const next = [...shown];
+    [next[index], next[index + by]] = [next[index + by]!, next[index]!];
+    let at = 0;
+    const order = prefs.order.map((id) => (shown.includes(id) ? next[at++]! : id));
     settingsFrame.window.saveSidebar({ ...prefs, order });
   };
   return (
@@ -37,7 +41,7 @@ export function SidebarSettings() {
         <Switch label={tSettings("settings.edge_hide")} checked={edgeHide} onChange={ui.applyEdgeHide} />
       </SettingRow>
       <p class="dim">{tSettings("settings.sidebar_order")}</p>
-      {prefs.order.map((id, i) => {
+      {shown.map((id, i) => {
         const entry = entries.find((e) => e.id === id)!;
         return (
           <SettingRow key={id} label={entry.label}>
@@ -47,7 +51,7 @@ export function SidebarSettings() {
             <Button
               aria-label={`${entry.label} nach unten`}
               title={`${entry.label} nach unten`}
-              disabled={i === prefs.order.length - 1}
+              disabled={i === shown.length - 1}
               onClick={() => move(i, 1)}
             >
               ↓
