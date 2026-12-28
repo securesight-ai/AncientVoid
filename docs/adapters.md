@@ -548,7 +548,8 @@ Die Session zeigt den Plan, den der Agent über sein Werkzeug meldet. Gelesen wi
 | pi | `todowrite` des Adapters; `todo` anderer Extensions | Lauf durch den Hub mit 1.6.0 (28.12.2026) |
 | Codex | `turn/plan/updated` (app-server), `todo_list` (exec) | Tests am Protokoll |
 | OpenCode | `todowrite` | Tests am Protokoll |
-| ACP (OpenCode, FreeHand, Copilot, omp, …) | `plan`-Meldung des Protokolls; `todo` von omp | Tests am Protokoll |
+| ACP (OpenCode, Copilot, omp, …) | `plan`-Meldung des Protokolls; `todo` von omp | Tests am Protokoll |
+| FreeHand (ACP) | kein Werkzeug in 0.1.4: `config.planTool: false`, dann nennt der Hub dem Agenten `hubctl plan` | Lauf durch den Hub (28.12.2026) |
 | Cursor | `updateTodos` | Form nicht live geprüft |
 | Copilot CLI, Hermes, Aider, eigene Adapter | kein Plan im Strom: `hubctl plan`, sofern der Agent Befehle ausführen kann | `session-plan.routes.integration.test.ts` |
 

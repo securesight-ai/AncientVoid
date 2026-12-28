@@ -21,7 +21,8 @@ Aufgaben-Werkzeuge von Claude Code. Claude Code 2.1.330 bietet neueren Modellen 
    Unlesbares lässt den vorigen Stand stehen; die Meldung selbst bleibt im Verlauf sichtbar.
 3. **Das Journal ist die Wahrheit (K7).** Ändert sich der Plan, schreibt der Hub `session.plan_updated` mit dem ganzen
    Stand in denselben Append wie die Quelle, vor K5. Ein Plan über 4 KB reist in Teilen und gilt erst mit dem letzten.
-   `seq` macht Wiederholungen wirkungslos. `snapshot.json` trägt die Projektion; Snapshot plus Rest ergibt das Replay.
+   `seq` macht Wiederholungen wirkungslos, bei einzelnen Aufgaben zusätzlich die Kennung des Aufrufs: Eine neu vergebene
+   Nummer heißt neue Liste (Claude Code zählt nach `/clear` wieder ab 1). `snapshot.json` trägt die Projektion; Snapshot plus Rest ergibt das Replay.
    Journale von früher ergeben ihren Plan aus den Werkzeug-Aufrufen.
 4. **Status** sind `pending`, `in_progress`, `completed` und `cancelled`. Gestrichenes zählt nicht: OpenCode, pi und omp
    melden es.
@@ -30,7 +31,9 @@ Aufgaben-Werkzeuge von Claude Code. Claude Code 2.1.330 bietet neueren Modellen 
    gleichnamige Werkzeuge beenden pi beim Start.
 6. **Ersatzweg ohne Plan-Werkzeug:** `hubctl plan <session> "[x] …" "[/] …" "[ ] …"` mit dem Melde-Zugang der Session.
    `reporter` darf dafür zusätzlich `POST …/plan` und `…/checkpoint` seiner eigenen Session (Operation
-   `sessions.activity`), weiterhin sonst nichts.
+   `sessions.activity`), weiterhin sonst nichts. Der Worker bekommt dazu die Adresse seines Hubs (`ANCIENTVOID_URL`).
+   Meldet ein Adapter `planReport` (ACP: `planTool: false`), nennt der Hub dem Agenten den Befehl einmal je Kontext, auch bei
+   ausgeschalteten Sitzungsregeln: Ohne den Hinweis erschiene dort nie ein Plan (FreeHand 0.1.4, gemessen).
 7. **Ein Checkpoint (`session.checkpoint`) ist kein Statuswechsel.** Der Hub setzt ihn, wenn ein Plan fertig wird und vor
    einer Übergabe. Agent oder Mensch setzen ihn mit `hubctl checkpoint` und einem Satz dazu. Der Übergabetext nennt
    Laufendes und Offenes zuerst; das Ziel beginnt mit einem eigenen, leeren Plan.

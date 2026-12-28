@@ -44,8 +44,22 @@ aus) oder das Werkzeug keine ganze Liste schickt (`TaskCreate`/`TaskUpdate` in C
     Werkzeugnamen beenden pi beim Laden; `todowrite` meldet sich deshalb erst in `session_start` an.
   - **Decision:** adopted
   - **Evidence:** `session-plan.test.ts`, `session-plan.routes.integration.test.ts`, `plan-adapters.test.ts`, `e2e/specs/session-plan.spec.ts`
+- V3 2026-12-28
+  - **Context:** Review von V2 mit den vier eingerichteten Harnesses (Claude Code 2.1.330, Claude am lokalen Qwen, pi 1.6.0,
+    FreeHand 0.1.4) durch einen eigenen Hub; Aufgabe mit vier Schritten, einmal mit und einmal ohne das Wort „Plan“
+  - **Change:** Wiederholungen an der Aufruf-Kennung erkennen statt am Titel; ACP-Schalter `planTool: false`, mit dem der Hub
+    den Meldeweg nennt; Worker bekommen die Adresse ihres Hubs (`ANCIENTVOID_URL`)
+  - **Why:** FreeHand zeigte keinen Plan: Es hat kein Aufgaben-Werkzeug und erfuhr nichts von `hubctl plan`. Nach `/clear` zählt
+    Claude wieder ab 1, und eine gleichnamige Aufgabe verschwand
+  - **Hypothesis:** Der Meldeweg fehlt nicht, er ist dem Agenten nur unbekannt
+  - **Expected (before the test):** nicht vorab notiert; aus der Hypothese folgt ein Plan bei FreeHand
+  - **Result:** FreeHand meldet seinen Plan, auch ohne dass die Aufgabe ihn verlangt. Nach `/clear` stehen beide neuen Aufgaben da.
+    Von selbst planen Claude (Haiku) und pi ohne Sitzungsregeln in 0 von 2 Läufen, mit ihnen in 6 von 6; pi schloss seinen
+    Plan einmal nicht ab
+  - **Decision:** adopted
+  - **Evidence:** `plan.test.ts`, `session-plan.test.ts`, Läufe vom 28.12.2026 (kleine Stichprobe, eine Aufgabe)
 
 ## Offen
 
 - Codex, OpenCode und Cursor sind auf diesem Rechner nicht installiert: nur am Protokoll geprüft, Cursor ohne Mitschnitt.
-- Ob ein Modell von sich aus einen Plan führt, ist nicht gemessen (AI-P119-1).
+- Ob die Regeln die Arbeit sonst besser oder langsamer machen, ist nicht gemessen; der Standard bleibt aus (T114.6).
