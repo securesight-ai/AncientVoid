@@ -1,5 +1,6 @@
 import type { CommandContext, CommandPlan } from "@ancientvoid/contracts";
-import { parseCommand, type Intent } from "../domain/parse.ts";
+import type { Intent } from "../domain/intent.ts";
+import { parseCommand } from "../domain/parse.ts";
 import { resolveIntent, type ResolveData } from "./resolve.ts";
 import { askPlannerModel, type PlannerModelConfig } from "./model.ts";
 import type { ModellTor } from "./ports.ts";

@@ -1,8 +1,79 @@
-/* EPIC-P51 T51.7: Kürzel-Übersicht (CheatSheet.tsx) — Registry-getrieben. */
+/* EPIC-P51 T51.7, EPIC-P128 T128.13: Übungsblatt hinter „?“ (CheatSheet.tsx), Hinweis von unten und Kürzel an Knöpfen. */
 .cheatsheet { display: grid; gap: 6px; min-width: min(420px, calc(100vw / var(--ui-zoom) - 32px)); }
-.cheatsheet-title { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); }
+.cheatsheet-title { display: flex; align-items: center; gap: var(--space-3); }
+.cheatsheet-title strong { flex: 1; }
+.cheatsheet-search { width: 100%; box-sizing: border-box; min-height: 44px; }
 .cheatsheet-head { margin-top: 8px; font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.06em; }
-.cheatsheet-row { display: grid; grid-template-columns: 110px 1fr; gap: 10px; align-items: baseline; }
+.cheatsheet-row { display: grid; grid-template-columns: 124px 1fr auto; gap: 10px; align-items: baseline; }
 .cheatsheet-key { font-family: var(--font-mono); font-size: var(--text-sm); background: var(--bg-chip); border-radius: var(--radius-sm); padding: 2px 6px; text-align: center; white-space: nowrap; }
 .cheatsheet-desc { font-size: var(--text-md); }
+.cheatsheet-stand { color: var(--fg-dim); font-size: var(--text-xs); }
+.cheatsheet-stand.done { color: var(--ok); }
 .cheatsheet-note { margin-top: 8px; font-size: var(--text-xs); }
+.cheatsheet-next ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin: 6px 0 0; padding: 0; list-style: none; }
+.cheatsheet-next li { display: grid; gap: 6px; padding: 10px; border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); border-radius: var(--radius); }
+.cheatsheet-next kbd,
+.shortcut-pill kbd { justify-self: start; padding: 2px 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--bg-chip); color: var(--fg); font: 600 var(--text-sm) var(--font-mono); white-space: nowrap; }
+
+/* Der Hinweis nimmt keine Klicks an; seine Höhe über dem Rand setzt shortcut-hint.ts. */
+.shortcut-pill {
+  position: fixed;
+  z-index: var(--z-toast);
+  bottom: 24px;
+  left: 50%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 10px;
+  width: max-content;
+  max-width: calc(100vw / var(--ui-zoom) - 32px);
+  box-sizing: border-box;
+  padding: 8px 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: var(--radius);
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-sheet);
+  color: var(--fg);
+  font-size: var(--text-md);
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: shortcut-pill 3.2s var(--ease-out) both;
+}
+.shortcut-pill-say { color: var(--fg-dim); }
+.shortcut-pill--example { position: static; transform: none; animation: none; }
+.keys-example { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+@keyframes shortcut-pill {
+  0% { opacity: 0; transform: translate(-50%, 10px); }
+  8%, 90% { opacity: 1; transform: translate(-50%, 0); }
+  100% { opacity: 0; transform: translate(-50%, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shortcut-pill:not(.shortcut-pill--example) { animation-name: shortcut-pill-fade; }
+}
+@keyframes shortcut-pill-fade {
+  0%, 100% { opacity: 0; }
+  8%, 90% { opacity: 1; }
+}
+
+/* „Kürzel an Knöpfen“: den Text je Kürzel liefert key-badges.ts. */
+[data-keys] [data-shortcut]:not([data-nyx-fab]) { position: relative; }
+[data-keys] [data-shortcut]:not(:disabled)::after {
+  position: absolute;
+  z-index: var(--z-base);
+  right: 0;
+  bottom: -6px;
+  padding: 0 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elev);
+  color: var(--fg);
+  font: 600 var(--text-xs) / 1.4 var(--font-mono);
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* Sechs Layoutknöpfe, eine Taste: die steht am Knopf „Layout“. */
+[data-keys] .tile-layout-btn[data-shortcut]:not(:disabled)::after { display: none; }
+/* In der schmalen Leiste mittig, sonst schneidet ihr Rand den Text ab. */
+[data-keys] [data-area="account"] [data-shortcut]:not(:disabled)::after,
+[data-keys] .sidebar-entries [data-shortcut]:not(:disabled)::after { right: 50%; padding: 0 2px; letter-spacing: -0.04em; transform: translateX(50%); }

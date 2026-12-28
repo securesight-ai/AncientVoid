@@ -68,6 +68,9 @@ import { deskNo, readDesk } from "./desks/desks.ts";
 import { tileFractions } from "./workspace/tiles.ts";
 import type { WindowTarget } from "./windows/protocol.ts";
 import { appHttp } from "../shared/session/http.ts";
+import { applyKeyBadges, keyBadges } from "./key-badges.ts";
+import { resetLearned } from "./key-learning.ts";
+import { applyShortcutHints, applySpeechHints, hintParts, keysUsable, shortcutHintsOn, speechHintsOn } from "./shortcut-hint.ts";
 
 export type WireSettingsOpts = {
   openPopout: (
@@ -78,8 +81,6 @@ export type WireSettingsOpts = {
   copyText: (text: string) => Promise<boolean>;
   settingsSound: SoundPort;
   settingsPushDevice: PushDevicePort;
-  shortcutHintsOn: () => boolean;
-  applyShortcutHints: (on: boolean) => void;
 };
 
 export function wireSettingsFeature(opts: WireSettingsOpts): ReturnType<typeof createSettingsFeature> {
@@ -123,10 +124,19 @@ export function wireSettingsFeature(opts: WireSettingsOpts): ReturnType<typeof c
       backdropOn,
       applyBackdrop,
       subscribeBackdrop,
-      shortcutHintsOn: opts.shortcutHintsOn,
-      applyShortcutHints: opts.applyShortcutHints,
       pinchZoomAllowed,
       applyPinchZoom,
+    },
+    keys: {
+      hintsOn: shortcutHintsOn,
+      applyHints: applyShortcutHints,
+      speechOn: speechHintsOn,
+      applySpeech: applySpeechHints,
+      usable: keysUsable,
+      badges: keyBadges,
+      applyBadges: applyKeyBadges,
+      example: () => hintParts("sessions.open"),
+      reset: resetLearned,
     },
     sound: opts.settingsSound,
     pushDevice: opts.settingsPushDevice,

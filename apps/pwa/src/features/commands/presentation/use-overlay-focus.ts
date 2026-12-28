@@ -20,9 +20,15 @@ export function useOverlayFocus<T extends HTMLElement>(
   opts?: { preferred?: () => HTMLElement | null },
 ) {
   const ref = useRef<T>(null);
+  const opener = useRef<Element | null>(null);
+  const giveBack = () => {
+    const el = opener.current;
+    opener.current = null;
+    if (el instanceof HTMLElement && el.isConnected) el.focus();
+  };
   useEffect(() => {
     if (!open) return;
-    const opener = document.activeElement;
+    opener.current = document.activeElement;
     const preferred = opts?.preferred?.() ?? null;
     const target = preferred ?? focusables(ref.current)[0] ?? ref.current;
     target?.focus?.();
@@ -48,8 +54,8 @@ export function useOverlayFocus<T extends HTMLElement>(
     ref.current?.addEventListener("keydown", onKey);
     return () => {
       ref.current?.removeEventListener("keydown", onKey);
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+      giveBack();
     };
   }, [open]);
-  return { ref };
+  return { ref, giveBack };
 }

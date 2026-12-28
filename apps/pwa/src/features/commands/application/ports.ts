@@ -115,4 +115,13 @@ export interface CommandsShell {
   /** EPIC-P128: Sessions-Modal oder weiterer Bildschirm. */
   openLayer(layer: "sessions" | "desk"): void;
   canOpenDesk(): boolean;
+  /** Führt die Aktion eines Kürzels aus; falsch, wenn es sie hier gerade nicht gibt (etwa Fenster am Handy). */
+  runAction(id: string): boolean;
+  showList(on: boolean): boolean;
+  /** Einen gesprochenen Satz hören (stt). */
+  listen(cb: { onPartial(text: string): void; onHeard(): void; onText(text: string): void; onError(message: string): void }): { stop(): void; cancel(): void };
+  /** Ein gesprochener Befehl lief: zählt für den Lernstand der Kürzel. */
+  noteSpoken(step: { op: string; args: Record<string, unknown> }): void;
+  /** Sprachbeispiele zu Aktionen, die noch nicht sitzen. */
+  phrases(): string[];
 }

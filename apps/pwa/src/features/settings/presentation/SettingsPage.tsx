@@ -8,6 +8,7 @@ import { PromptEnhancerSettings } from "./PromptEnhancerSettings.tsx";
 import { DevicesSettings } from "./DevicesSettings.tsx";
 import { FontSettings } from "./FontSettings.tsx";
 import { GeminiSettings } from "./GeminiSettings.tsx";
+import { KeyboardSettings } from "./KeyboardSettings.tsx";
 import { MainSyncSettings } from "./MainSyncSettings.tsx";
 import { SessionRulesSettings } from "./SessionRulesSettings.tsx";
 import { PreviewSettings } from "./PreviewSettings.tsx";
@@ -59,6 +60,7 @@ export function SettingsPage({
           <PreviewSettings />
           <PushSettings />
           <SoundSettings />
+          <KeyboardSettings />
           <VoiceSettings />
         </div>
         <div class="settings-col">

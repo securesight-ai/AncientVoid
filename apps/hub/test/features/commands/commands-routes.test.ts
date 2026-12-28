@@ -167,6 +167,11 @@ describe("text commands (T9.2/T9.3)", () => {
     const FLOWS: [string, Record<string, unknown>, string, boolean][] = [
       ["Öffne die Einstellungen", ctx(), "nav.open", false],
       ["Zeig wartende Sessions", ctx(), "sessions.show", false],
+      ["Fenster zwei", ctx(), "tile.focus", false],
+      ["nächstes Layout", ctx({ page: "terminal" }), "layout.next", false],
+      ["Liste ausblenden", ctx({ page: "vault" }), "list.show", false],
+      ["nächste Frage", ctx(), "question.next", false],
+      ["öffne weiteren Bildschirm", ctx(), "desk.open", false],
       ["Öffne Katalog prüfen", ctx(), "session.open", false],
       ["Such im Code nach README", here, "code.search", false],
       ["schreibe 'hallo' in die Nachricht", here, "field.fill", false],

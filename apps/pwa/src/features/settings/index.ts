@@ -11,6 +11,7 @@ import type {
   ThemeStore,
   TtsPort,
   UiShell,
+  SettingsKeys,
 } from "./application/ports.ts";
 import type { ComponentChildren, VNode } from "preact";
 import { h } from "preact";
@@ -28,6 +29,7 @@ export interface SettingsFeatureDeps {
   appearance: AppearanceStore;
   theme: ThemeStore;
   ui: UiShell;
+  keys: SettingsKeys;
   sound: SoundPort;
   pushDevice: PushDevicePort;
   stt: SttPort;
@@ -52,6 +54,7 @@ export function createSettingsFeature(deps: SettingsFeatureDeps): SettingsFeatur
     appearance: deps.appearance,
     theme: deps.theme,
     ui: deps.ui,
+    keys: deps.keys,
     sound: deps.sound,
     pushDevice: deps.pushDevice,
     stt: deps.stt,

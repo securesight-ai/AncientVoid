@@ -8,7 +8,7 @@
  * den Typ trotzdem.
  */
 import type { TRANSFORMS, CommandContext } from "@ancientvoid/contracts";
-import type { Intent } from "../domain/parse.ts";
+import type { Intent } from "../domain/intent.ts";
 import type { PlannerModelConfig } from "./model.ts";
 import type { Planned } from "./plan.ts";
 import type { ResolveData } from "./resolve.ts";

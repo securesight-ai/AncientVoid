@@ -30,7 +30,7 @@ import { MissingSessionNote } from "./MissingSessionNote.tsx";
 import { AttachmentRouteView } from "../features/attachments/presentation/AttachmentRouteView.tsx";
 import { registerShortcut } from "./shortcut-registry.ts";
 import { CheatSheet } from "./CheatSheet.tsx";
-import { applyShortcutHints, installShortcutHints, shortcutHintsOn } from "./shortcut-hint.ts";
+import { installShortcutHints } from "./shortcut-hint.ts";
 import {
   SOUND_OPTIONS,
   installSoundUnlock,
@@ -51,7 +51,6 @@ const { Providers } = wirePwaFrame({
     preview: (category, variant) => soundPlayer.preview(category, variant), playCategory: (category) => soundLeader() && soundPlayer.playCategory(category),
   },
   settingsPushDevice: { pushSupport, readPrefs, writePrefs, subscribeThisDevice, unsubscribeThisDevice },
-  shortcutHintsOn, applyShortcutHints,
 });
 import { t } from "../shared/i18n/index.ts";
 import { captureShareTarget, storeShareInbox } from "./share-inbox.ts";
@@ -91,6 +90,7 @@ import { isSessionTile } from "./desks/desks.ts";
 import { DeskMoveMenu } from "./desks/DeskMoveMenu.tsx";
 import { DeskRestore } from "./desks/DeskRestore.tsx";
 import { useDesks } from "./desks/use-desks.ts";
+import { useKeyActions } from "./use-key-actions.ts";
 import { useViewShortcuts } from "./use-view-shortcuts.ts";
 import { useWorkspace } from "./use-workspace.ts";
 bootPaint({
@@ -141,6 +141,7 @@ function Main() {
     if (route.view === "tail") rememberSession(tileRefOf(route.session));
   }, [route]);
   useViewShortcuts();
+  useKeyActions({ wide, latest, openSession: wide ? openFromList : openPhone, toggleList: toggleListCollapsed });
 
   if (!ready) {
     return <TokenGate onReady={() => void becomeReady()} rejected={gateError} deps={{ getToken, setToken, verifyToken: () => hubApi.adapters() }} />;
