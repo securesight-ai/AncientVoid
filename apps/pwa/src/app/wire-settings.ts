@@ -19,6 +19,7 @@ import {
   setScale,
   subscribeScale,
 } from "./ui-scale.ts";
+import { applyBackdrop, backdropOn, subscribeBackdrop } from "./backdrop.ts";
 import { applyDepth3d, depth3dOn, subscribeDepth3d } from "./depth3d.ts";
 import { applyPinchZoom, pinchZoomAllowed } from "./zoom.ts";
 import { createSettingsFeature } from "../features/settings/index.ts";
@@ -54,7 +55,7 @@ import {
   SIDEBAR_ENTRIES,
   SIDEBAR_KEY,
   loadSidebar,
-  parseSidebar,
+  defaultSidebar,
   saveSidebar,
   subscribeSidebar,
 } from "./shell/sidebar.ts";
@@ -99,7 +100,7 @@ export function wireSettingsFeature(opts: WireSettingsOpts): ReturnType<typeof c
         ...(e.page ? { page: e.page } : {}),
       })),
       SIDEBAR_KEY,
-      parseSidebar,
+      defaultSidebar,
       subscribeSidebar,
     },
     api: createSettingsHttpClient(appHttp),
@@ -118,6 +119,9 @@ export function wireSettingsFeature(opts: WireSettingsOpts): ReturnType<typeof c
       depth3dOn,
       applyDepth3d,
       subscribeDepth3d,
+      backdropOn,
+      applyBackdrop,
+      subscribeBackdrop,
       shortcutHintsOn: opts.shortcutHintsOn,
       applyShortcutHints: opts.applyShortcutHints,
       pinchZoomAllowed,

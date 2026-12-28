@@ -123,7 +123,7 @@ export function SessionsModal({ onClose, onNew, targetNo, ...overview }: Session
       >
         <div class="sessions-modal-body" onKeyDown={onKey}>
           <header class="sessions-modal-head">
-            <span class="brand-logo" aria-hidden="true" />
+            <span class="brand-cube" aria-hidden="true" />
             <div class="sessions-modal-title">
               <h2>{t("common.sessions_cap")}</h2>
               <p class="dim" role="status">

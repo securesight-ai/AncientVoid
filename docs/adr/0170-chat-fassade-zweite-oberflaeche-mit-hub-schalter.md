@@ -41,7 +41,7 @@ sind getrennt entschieden und nicht Teil dieser Integration.
 6. **Gemeinsame Darstellung.** Theme (`auto`, Hell, Dunkel), Akzente, Schriften und Schriftgröße
    laufen über die bestehenden Appearance-/Theme-Ports; die Chat-Schublade ist nur eine weitere
    Sicht auf dieselben Gerätewerte. Der Chat bringt keine Feature-CSS, sondern eigene Stile in
-   `apps/pwa/src/app/styles/67-chat.css`.
+   `apps/pwa/src/app/styles/68-chat.css`.
 7. **Rollback ohne Migration.** `chat.enabled=false` plus Hub-Neustart schaltet die Fläche ab;
    die PWA darf ausgeliefert bleiben, klassische Oberfläche und alle Chat-Sessions bleiben
    nutzbar. Es gibt keine Schema-Migration und kein Löschen von Sitzungen.

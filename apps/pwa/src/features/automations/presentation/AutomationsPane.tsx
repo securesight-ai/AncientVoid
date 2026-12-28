@@ -32,7 +32,7 @@ function AutomationsHostPane({ host }: { host: string | null }) {
 
   return <div class="swarms-pane automations-pane" data-testid="automations-pane">
     <div class="swarms-list">
-      <div class="swarms-list-head"><h3>{t("common.automations")}</h3><Button variant={showNew ? "subtle" : "primary"} disabled={offline || busy} onClick={() => { setShowNew(value => !value); setEditing(null); }}>{showNew ? "Abbrechen" : "Neue Automation"}</Button></div>
+      <div class="swarms-list-head"><span class="brand-cube" aria-hidden="true" /><h3>{t("common.automations")}</h3><Button variant={showNew ? "subtle" : "primary"} disabled={offline || busy} onClick={() => { setShowNew(value => !value); setEditing(null); }}>{showNew ? "Abbrechen" : "Neue Automation"}</Button></div>
       {at && <p>{t("app.data_from")} <time data-testid="automations-asof" dateTime={at}>{new Date(at).toLocaleString("de-DE")}</time></p>}
       {offline && <p role="status" data-testid="automations-offline">{tAutomations("automations.offline_locked")}</p>}
       {readError && <div class="files-error" role="alert">{readError}</div>}

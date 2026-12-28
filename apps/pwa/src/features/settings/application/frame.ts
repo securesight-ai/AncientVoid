@@ -44,7 +44,7 @@ export type SettingsWindowFrame = {
   saveSidebar: (value: SidebarPreferences) => void;
   SIDEBAR_ENTRIES: readonly SidebarEntry[];
   SIDEBAR_KEY: string;
-  parseSidebar: (raw: string | null) => SidebarPreferences;
+  defaultSidebar: (minimized: boolean) => SidebarPreferences;
   subscribeSidebar: (fn: () => void) => () => void;
 };
 

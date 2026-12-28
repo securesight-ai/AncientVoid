@@ -30,6 +30,8 @@ Für neue Installationen gilt diese Reihenfolge im Seitenmenü.
 9. Provider-Status
 10. Automationen
 
+Stand 28.12.2026: Bestandsaufnahme ist das [Funktionsinventar](../docs/funktionsinventar.md), G94 und G95 sind neu. Die offenen mobilen Fokusfälle liegen in `sim/P0002` und `sim/P0003` und gehören zu T128.4. Verborgene Seiten nennt am Handy weiter das Blatt „Mehr“, am PC die Suche. Angepasste Leisten behalten ihre sichtbare Folge, „Sessions“ kommt vor ihren Bereich.
+
 „Weiterer Bildschirm“ und Einstellungen bleiben als fester Fuß erreichbar. Alle weiteren Einträge sind zunächst verborgen. Unter Einstellungen → Seitenmenü kann man sie einblenden, verschieben und die Vorgabe wiederherstellen. Bestehende manuelle Sortierung und Sichtbarkeit erhalten. Ausgeblendete Seiten bleiben über die Suche erreichbar. Bei offener Freigabe bleibt ein Hinweis im Sessionraster sichtbar.
 
 Vorgabe vom 27.12.2026: Die Übersicht bleibt im Kern, wie sie ist. Leiste, Liste und seltene Aktionen lassen sich einklappen und erscheinen beim Überfahren oder per Tastatur, auf Touch bleiben sie erreichbar.
@@ -192,8 +194,8 @@ Paket 3 braucht Paket 1. Die Pakete 2, 5 und 6 sind unabhängig. Das Kürzel fü
 
 Schon vorhanden, hier nur erhalten: direktes Löschen im Drei-Punkte-Menü der Karte, eine laufende Session wird vorher gestoppt, und die Sortierung nach Zustand aus [P123](EPIC-P123-sitzungsstand-auf-einen-blick.md).
 
-- [ ] T128.1 Bestehende Funktionen und mobile Fokusfälle inventarisieren, ausgewählte Variante ausarbeiten (K2, K10).
-- [ ] T128.2 Menüvorgabe, Migration und Rücksetzen isoliert testen (K7).
+- [x] T128.1 Bestehende Funktionen und mobile Fokusfälle inventarisieren, ausgewählte Variante ausarbeiten (K2, K10).
+- [x] T128.2 Menüvorgabe, Migration und Rücksetzen isoliert testen (K7).
 - [x] T128.3 `SessionPicker` durch das Modal mit Kartenraster ersetzen, samt Tastatur, Touch, Status und Archiv (K2, K8).
 - [ ] T128.4 Terminalfehler reproduzieren, Viewport und Kopieren getrennt beheben. An sim/P0002 und P0003 anschließen (K2, K10).
 - [ ] T128.5 Dateiänderungen und Einfügen separat absichern, große Inhalte über vorhandene Blob-Pfade führen (K5, K7).
@@ -206,12 +208,12 @@ Schon vorhanden, hier nur erhalten: direktes Löschen im Drei-Punkte-Menü der K
 - [ ] T128.12 Neue Kürzel nach Kollisionsprüfung und Messung im Terminal (K2).
 - [ ] T128.13 Hinweis als Pop-up von unten, Übungsblatt in `?`, Einstellungsgruppe „Tastatur und Sprache“ samt Zusatzoption „Kürzel an Knöpfen“ (K2, K10).
 - [ ] T128.14 Befehl sprechen und Katalog um Fenster, Layout, Modal und nächste Frage erweitern. ADR-0027 ergänzen (K6).
-- [ ] T128.15 Hintergrundebene mit Würfel und Farbverlauf, zwei Schalter unter Darstellung, helles Thema und Kontrast prüfen (K10).
+- [x] T128.15 Hintergrundebene mit Würfel und Farbverlauf, zwei Schalter unter Darstellung, helles Thema und Kontrast prüfen (K10).
 - [ ] T128.16 ADR zu mehreren Bildschirmen. Arbeitsplatz je Bildschirm speichern, Nummer reservieren, alten Stand als Bildschirm 1 übernehmen (K7).
 - [ ] T128.17 „Weiterer Bildschirm“ in Leiste und Befehlen, volle App unter `/?desk=<n>`, Nummer im Kopf, Wiederherstellen nach Neustart (K2, K7). Nach T128.16.
 - [ ] T128.18 Sessions zwischen Bildschirmen tauschen und verschieben, Nummer an der Karte, bestätigte Nachricht mit Rückfall (K2, K7). Nach T128.9 und T128.17.
 - [ ] T128.19 Ton und Meldungen nur einmal, Last mit drei Bildschirmen zu je vier Sessions messen (K2).
-- [ ] T128.20 Baustein für den Würfel, alle Logo-Stellen umstellen, Kopfzeile auf 40 px, helles Thema prüfen (K10).
+- [x] T128.20 Baustein für den Würfel, alle Logo-Stellen umstellen, Kopfzeile auf 40 px, helles Thema prüfen (K10).
 
 ## 5. Acceptance Criteria
 

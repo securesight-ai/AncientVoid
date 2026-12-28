@@ -730,3 +730,13 @@ jede Erledigung ist ein Commit mit Verweis auf die Eintrags-ID.
   RoE-Datei entsteht, Lauf startet erst nach Freigabe, Fundliste mit Backend-Nennung im Verlauf,
   SARIF als Blob. Decepticon aus → Statuskarte sagt es binnen des Prüfzyklus (K9); Telemetrie
   nicht aus → kein Start, sichtbar (AC-P129-4). Beleg: Datum, Gerät, Urteil, Messbericht T129.9.
+
+### Übernommen aus EPIC-P128 (2026-12-28)
+
+- [ ] **T000.82 — P128 Aussehen und Leiste am Gerät.**
+  (Herkunft: [EPIC-P128](EPIC-P128-arbeitsplatz.md) T128.2/T128.3/T128.15/T128.20, AC-P128-13/17)
+  Am PC und am Handy, je hell und dunkel: Würfel und Farbverlauf stören
+  beim Lesen nicht, das Scrollen langer Sessions ruckelt nicht, beide
+  Schalter unter Einstellungen → Darstellung wirken sofort. Der Würfel in
+  der Kopfzeile ist gut erkennbar. Eine angepasste Leiste blieb nach dem
+  Update erhalten. Beleg: Datum, Gerät, Urteil je Thema.

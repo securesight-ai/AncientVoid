@@ -141,6 +141,10 @@ export interface UiShell {
   depth3dOn(): boolean;
   applyDepth3d(on: boolean): void;
   subscribeDepth3d(fn: (on: boolean) => void): () => void;
+  /** EPIC-P128 T128.15: Würfel und Farbverlauf hinter der App. */
+  backdropOn(part: "cube" | "gradient"): boolean;
+  applyBackdrop(part: "cube" | "gradient", on: boolean): void;
+  subscribeBackdrop(fn: () => void): () => void;
   shortcutHintsOn(): boolean;
   applyShortcutHints(on: boolean): void;
   pinchZoomAllowed(): boolean;

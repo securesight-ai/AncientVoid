@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { Locator, Page } from "@playwright/test";
-import { test, expect, cardAction } from "../support/fixtures.ts";
+import { test, expect, cardAction, openHiddenPage } from "../support/fixtures.ts";
 import { repoRoot, type TestHub } from "../support/hub.ts";
 
 /**
@@ -50,7 +50,10 @@ const dock = (c: Ctx, name: string) => c.page.locator(".dock").getByRole("button
  * am Handy und Tablet liegen Sessions, Agenten, Wissen, System und Konto unter „Mehr“
  * (Nutzerentscheid 21.12.2026: Start, Dateibaum und Terminal stehen dort direkt im Dock). */
 const nav = async (c: Ctx, name: string) => {
-  if (!(await dock(c, name).isVisible())) await c.tap(dock(c, "Mehr"));
+  if (!(await dock(c, name).isVisible())) {
+    if (await openHiddenPage(c.page, name)) return;
+    await c.tap(dock(c, "Mehr"));
+  }
   await c.tap(dock(c, name));
 };
 /** EPIC-P43 T43.4: Chat, Änderungen, Befehle sind Reiter (Änderungen trägt eine Zahl); seit EPIC-P119 T119.1 auch Git und

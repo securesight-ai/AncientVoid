@@ -59,7 +59,7 @@ export function SidebarSettings() {
           </SettingRow>
         );
       })}
-      <Button onClick={() => settingsFrame.window.saveSidebar({ order: entries.map((e) => e.id), hidden: [], minimized: false })}>
+      <Button onClick={() => settingsFrame.window.saveSidebar(settingsFrame.window.defaultSidebar(prefs.minimized))}>
         {tSettings("settings.reset_sidebar")}
       </Button>
     </SettingsSection>

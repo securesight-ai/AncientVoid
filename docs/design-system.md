@@ -137,6 +137,13 @@ Drei Schichten: **Primitiv** (nur Hex/rgb, nur in `00-tokens.css`) →
 | `--content-paper` | semantik | `var(--paper)` |
 | `--content-terminal` | semantik | `var(--gray-950)` |
 | `--brand-logo-mask` | semantik | `url("/assets/logo-mask.webp") center / 100% 100% no-repeat` |
+| `--brand-logo-mask-small` | semantik | `url("/assets/logo-mask.webp") center / 100% 100% no-repeat, url("/assets/logo-mask.webp") center / 100% 100% no-repeat, url("/assets/logo-mask.webp") center / 100% 100% no-repeat` |
+| `--card-bg` | semantik | `color-mix(in srgb, var(--bg-elev) 88%, transparent)` |
+| `--backdrop-warm` | semantik | `10%` |
+| `--backdrop-cool` | semantik | `4.5%` |
+| `--backdrop-cool-color` | semantik | `var(--blue-400)` |
+| `--backdrop-cube` | semantik | `0.09` |
+| `--brand-logo-glow` | semantik | `drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 45%, transparent))` |
 | `--graph-code` | semantik | `var(--cyan-400)` |
 | `--graph-config` | semantik | `var(--void-violet-500)` |
 | `--graph-other` | semantik | `var(--gray-300)` |
@@ -187,6 +194,7 @@ Drei Schichten: **Primitiv** (nur Hex/rgb, nur in `00-tokens.css`) →
 | `--z-toast` | ebene | `200` |
 | `--z-popout` | ebene | `210` |
 | `--z-lightbox` | ebene | `300` |
+| `--z-behind` | ebene | `-1` |
 | `--font-scale` | preset | `1` |
 | `--ui-zoom` | preset | `1` |
 | `--code-scale` | preset | `1` |

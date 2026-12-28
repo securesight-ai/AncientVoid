@@ -1,0 +1,59 @@
+/* EPIC-P128 T128.15: eine feste Ebene hinter der ganzen App — ::before ist der Verlauf, ::after der Würfel. Kein Element
+ * im Dokument, keine Bewegung, keine Unschärfe, fängt keine Klicks ab. Schalter: app/backdrop.ts (data-bg-*). */
+#app { isolation: isolate; }
+#app::before,
+#app::after {
+  content: none;
+  position: fixed;
+  z-index: var(--z-behind);
+  pointer-events: none;
+}
+[data-bg-gradient="on"] #app::before {
+  content: "";
+  inset: 0;
+  background:
+    radial-gradient(ellipse 70% 60% at 88% 0, color-mix(in srgb, var(--accent) var(--backdrop-warm), transparent), transparent 70%),
+    radial-gradient(ellipse 60% 55% at 0 100%, color-mix(in srgb, var(--backdrop-cool-color) var(--backdrop-cool), transparent), transparent 70%);
+}
+[data-bg-cube="on"] #app::after {
+  content: "";
+  /* Mitte der Fensterfläche rechts der Liste; Prozente statt vh, damit die Oberflächengröße nichts verschiebt. */
+  inset: 0 0 0 34%;
+  background: var(--accent);
+  opacity: var(--backdrop-cube);
+  -webkit-mask: url("/assets/logo-mask.webp") center / auto 66% no-repeat;
+  mask: url("/assets/logo-mask.webp") center / auto 66% no-repeat;
+}
+[data-bg-cube="on"] #app:has(.split.list-collapsed)::after { left: 4%; }
+@media (max-width: 699px) {
+  [data-bg-cube="on"] #app::after {
+    inset: 0;
+    -webkit-mask-size: 78% auto;
+    mask-size: 78% auto;
+  }
+}
+/* Fenster und Karten lassen die Ebene ganz leicht durch. Terminal, Editor und aufklappende Menüs bleiben deckend. */
+body .card { background-color: var(--card-bg); }
+body .tile { background-color: color-mix(in srgb, var(--bg-elev) 62%, transparent); }
+/* Auf der Übersicht scrollt die Liste unter der Kopfzeile hinweg in ihrem eigenen Kasten: sie braucht keine Deckfläche. */
+.app-page:has(> .dashboard) > .topbar { background: none; }
+/* Im Modal liegt derselbe Hintergrund noch einmal, die Seite darunter scheint nicht durch. */
+body .sessions-modal { background: var(--bg); isolation: isolate; }
+[data-bg-gradient="on"] .sessions-modal {
+  background: radial-gradient(ellipse 70% 60% at 88% 0, color-mix(in srgb, var(--accent) var(--backdrop-warm), transparent), transparent 70%), var(--bg);
+}
+[data-bg-cube="on"] .sessions-modal::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-behind);
+  pointer-events: none;
+  background: var(--accent);
+  opacity: var(--backdrop-cube);
+  -webkit-mask: url("/assets/logo-mask.webp") center / auto 66% no-repeat;
+  mask: url("/assets/logo-mask.webp") center / auto 66% no-repeat;
+}
+@media (prefers-contrast: more), (forced-colors: active) {
+  #app::before, #app::after, .sessions-modal::after { content: none !important; }
+  .tile, .card { background-color: var(--bg-elev); }
+}

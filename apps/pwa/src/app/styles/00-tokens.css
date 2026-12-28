@@ -133,6 +133,15 @@
   /* Marke: Schnitt des Kopfzeilen-Logos, die Fläche darunter ist --accent. Dunkel steht der Glow frei;
    * hell ist die Maske doppelt gelegt, damit die Runen auf heller Fläche voll tragen. */
   --brand-logo-mask: url("/assets/logo-mask.webp") center / 100% 100% no-repeat;
+  /* Bis 96 px dreifach: der feine Schnitt trägt sonst zu wenig Farbe (EPIC-P128 T128.20). */
+  --brand-logo-mask-small: url("/assets/logo-mask.webp") center / 100% 100% no-repeat, url("/assets/logo-mask.webp") center / 100% 100% no-repeat, url("/assets/logo-mask.webp") center / 100% 100% no-repeat;
+  /* Hintergrundebene (67-backdrop.css): Anteile von Verlauf und Würfel — Obergrenzen aus EPIC-P128. */
+  --card-bg: color-mix(in srgb, var(--bg-elev) 88%, transparent);
+  --backdrop-warm: 10%;
+  --backdrop-cool: 4.5%;
+  --backdrop-cool-color: var(--blue-400);
+  --backdrop-cube: 0.09;
+  --brand-logo-glow: drop-shadow(0 0 6px color-mix(in srgb, var(--accent) 45%, transparent));
   /* EPIC-P48 (ADR-0062): Graph-Gruppenfarben — doc läuft auf --accent. */
   --graph-code: var(--cyan-400);
   --graph-config: var(--void-violet-500);
@@ -201,6 +210,7 @@
   --z-toast: 200;
   --z-popout: 210;
   --z-lightbox: 300; /* Vollbild-Ansichten im body-Portal: ueber Schiene, Kopf und Statusleiste */
+  --z-behind: -1; /* Hintergrundebene unter dem Inhalt (67-backdrop) */
 
   /* ─── JS-/Preset-Eingänge: Defaults hier, Überschreiben zur Laufzeit ─── */
   --font-scale: 1;
@@ -252,6 +262,10 @@
   --data-2: var(--data-orange-600);
   --data-3: var(--mint-700);
   --brand-logo-mask: url("/assets/logo-mask.webp") center / 100% 100% no-repeat, url("/assets/logo-mask.webp") center / 100% 100% no-repeat;
+  --backdrop-warm: 7%;
+  --backdrop-cool: 4%;
+  --backdrop-cube: 0.07;
+  --brand-logo-glow: none;
   --shadow-elev: 0 0 0 1px var(--bg-chip), 0 14px 28px -18px var(--scrim-700);
   --shadow-sheet: 0 18px 48px -22px var(--scrim-600);
   --backdrop: var(--scrim-600);
