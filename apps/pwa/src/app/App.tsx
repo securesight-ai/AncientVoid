@@ -42,7 +42,7 @@ import { PhoneWindowControls } from "./windows/PhoneWindows.tsx";
 import { NyxButton } from "../features/nyx/presentation/Nyx.tsx";
 import { MiniPlayer } from "../features/media/presentation/MiniPlayer.tsx";
 import { watchMiniSpace } from "./mini-space.ts";
-import { Button } from "../shared/ui/index.ts";
+import { Button, EmptyState } from "../shared/ui/index.ts";
 import { tApp } from "./i18n.ts";
 
 /** Sofort: der Stand meldet sich nur bei Neuigkeiten, und die Karten sollen nicht hinter der Freigaben-Liste daneben herhinken. */
@@ -203,7 +203,7 @@ export function App({
       {shown === "dashboard" && sessions?.length === 0 && <ProfilePicker />}
       {shown === "dashboard" &&
         (sessions === null ? (
-          <div class="empty">{t("common.loading_short")}</div>
+          <EmptyState text={t("common.loading_short")} />
         ) : (
           <Dashboard
             sessions={sessions}

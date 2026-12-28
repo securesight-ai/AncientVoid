@@ -274,7 +274,6 @@ html:has(.chat-shell) body {
   content: "";
   position: absolute;
   inset: -8px;
-  z-index: 0;
   border-radius: 50%;
   pointer-events: none;
   background: radial-gradient(circle, color-mix(in srgb, var(--accent) 26%, transparent) 0%, color-mix(in srgb, var(--call) 8%, transparent) 46%, transparent 70%);
@@ -285,7 +284,7 @@ html:has(.chat-shell) body {
 /* Zwei Masken übereinander: dunkle Extrusionskante (3D-Tiefe) und helle Hauptfläche mit Glanz. */
 .chat-sigil {
   position: relative;
-  z-index: 1;
+  z-index: var(--z-base);
   display: block;
   width: 56px;
   height: 56px;

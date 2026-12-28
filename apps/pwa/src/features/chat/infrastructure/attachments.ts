@@ -12,7 +12,7 @@ import type { ChatAttachmentPort, ChatUploadOutcome } from "../application/ports
 export function createChatAttachmentPort(): ChatAttachmentPort {
   return {
     async upload(file: File): Promise<ChatUploadOutcome> {
-      if (file.size <= 0) return { ok: false, reason: "empty" };
+      if (file.size <= 0) return { ok: false, reason: "empty_file" };
       try {
         const res = await appHttp.apiResponse("/api/attachments", {
           method: "POST",

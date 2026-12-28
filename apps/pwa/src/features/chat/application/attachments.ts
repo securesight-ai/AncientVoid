@@ -10,7 +10,7 @@ import type { ChatAttachmentPort, ChatAttachmentRef } from "./ports.ts";
  */
 export interface ChatUploadResult {
   refs: ChatAttachmentRef[];
-  failure: "empty" | "too_big" | "failed" | null;
+  failure: "empty_file" | "too_big" | "failed" | null;
 }
 
 export function uploadAttachments(

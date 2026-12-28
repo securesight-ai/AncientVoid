@@ -90,7 +90,7 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
     setAttachNote("");
     uploadAttachments(ports.attachments, files, (result) => {
       if (result.failure === "too_big") setAttachNote(tChat("chat.attach_too_big"));
-      else if (result.failure === "empty") setAttachNote(tChat("chat.attach_empty"));
+      else if (result.failure === "empty_file") setAttachNote(tChat("chat.attach_empty"));
       else if (result.failure === "failed") setAttachNote(tChat("chat.attach_failed"));
       if (result.refs.length > 0)
         setAttached((prev) => dedupeAttachments([...prev, ...result.refs]));
