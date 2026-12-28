@@ -39,7 +39,9 @@ describe("GET /api/netz/traum", () => {
   it("der Tageslauf speist den Bericht; ohne ihn steht der Host unter ohneNachtlauf; Agenten lesen ihn nicht", async () => {
     const ich = configuredHostId();
     const eigene = quelle(ich, [{ text: ABZUG }, { text: NACHT }]);
-    const { netz, sammler } = await lager([{ ...eigene, art: "hub" }]);
+    // Der Bericht zeigt Hosts aus dem Soll: der eigene muss darin stehen, auch wo er nicht „omarchy“ heißt.
+    const soll = { stand: "2026-12-28", hosts: [{ id: ich, label: ich }], backups: [], dienste: [] };
+    const { netz, sammler } = await lager([{ ...eigene, art: "hub" }], soll);
     await sammler.tick(ich);
     const h = await hub({ netz });
     const vorher = NetzTraumReport.parse((await h.anonyms("/api/netz/traum", "mensch")).json());
