@@ -94,7 +94,7 @@ test.describe("Entwürfe (T8.4, AC-P8-4)", () => {
     await app.getByLabel("Zur Übersicht").click();
     await dockGo(app, "Einstellungen");
     await app.getByRole("button", { name: "Geräte-Token wechseln" }).click();
-    await app.getByPlaceholder(/z\. B\./).fill(other);
+    await app.getByLabel("Device-Token").fill(other);
     const checkStartedAt = Date.now();
     const authCheck = app.waitForResponse((response) =>
       response.request().method() === "GET" && new URL(response.url()).pathname === "/api/adapters",
