@@ -43,6 +43,17 @@ export class SessionRecover {
    * werden für sie nachgeholt, sobald ihre Wiederherstellung endet.
    */
   async recoverAll(): Promise<RecoveryResult> {
+    // BUG-0499: Wiederaufnahmen starten erst nach dem Räumschritt — sonst räumte er den frisch gestarteten
+    // Worker ab, und bis dahin belegt ein veralteter noch dessen Namen.
+    this.deps.recovery.hold();
+    try {
+      return await this.recoverSessions();
+    } finally {
+      this.deps.recovery.release();
+    }
+  }
+
+  private async recoverSessions(): Promise<RecoveryResult> {
     const t0 = performance.now();
     const persisted = this.deps.list();
     const keepWorkers: string[] = [];
@@ -144,7 +155,14 @@ export class SessionRecover {
     }
     const reapStart = performance.now();
     // BUG-0400: a failed reap leaves workers without an owner — say so instead of "reaped: 0".
-    const reaped = await this.deps.runner.reapOrphans(keepWorkers).catch((err: unknown) => {
+    // BUG-0499: nur Veraltetes räumen — nie, was seit dem Start läuft (wiederaufgenommen oder neu angelegt).
+    const known = new Set(persisted.map((record) => record.id));
+    const keep = [
+      ...keepWorkers,
+      ...[...this.deps.live.values()].filter((live) => live.handle).map((live) => live.record.id),
+      ...this.deps.list().filter((record) => !known.has(record.id)).map((record) => record.id),
+    ];
+    const reaped = await this.deps.runner.reapOrphans(keep).catch((err: unknown) => {
       this.deps.logger.warn("orphan reap failed", { err: err instanceof Error ? err.message : String(err) });
       return [];
     });
