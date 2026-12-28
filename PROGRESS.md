@@ -23,4 +23,5 @@ Mehr E2E-Worker im Nightly ist nicht gemessen; der Nightly ist der einzige E2E-L
 ## Arbeitsplatz P128 (28.12.2026)
 
 Varianten und Kürzel sind gewählt (EPIC-P128, „Entschieden“). Neu im Plan: die ganze Übersicht auf mehreren Bildschirmen
-(T128.16 bis T128.19). Entwürfe: `sim/P0015`, Kürzel: `sim/P0016`. Code ist nicht geändert. Als Nächstes T128.1 und T128.9.
+(T128.16 bis T128.19). Entwürfe: `sim/P0015`, Kürzel: `sim/P0016`. Code ist nicht geändert. Umsetzung in sechs Paketen,
+als Nächstes Paket 1 (T128.1, T128.9, T128.3, T128.2).

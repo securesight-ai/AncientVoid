@@ -1,7 +1,7 @@
 # EPIC-P128 — Arbeitsplatz für parallele Sessions
 
-**Status:** geplant 2026-12-27 · **Phase:** P128 · **Dauer:** nach Auswahl schätzen
-**Abhängigkeit:** [P127](EPIC-P127-modellwechsel-jede-kombination.md) ist geplant. Vor Implementierung Exit-Kriterien und DoD erneut prüfen. Hier nur Entwurf und Planung.
+**Status:** geplant 2026-12-27 · **Phase:** P128 · **Dauer:** je Paket vor dem Start schätzen
+**Abhängigkeit:** fachlich keine offene. [P127](EPIC-P127-modellwechsel-jede-kombination.md) ist geplant und berührt nur Paket 6 (Provider). Der offene Entwurf PR #1820 ändert `main.tsx`, `App.tsx`, `route.ts` und `PopoutShell.tsx`, vor Paket 1 und 3 abgleichen.
 
 Startcheck am 27.12.2026 auf main 8d8ddc450. PR #1820 betrifft die Chat-Oberfläche, #1857 die Prüfungen. Die parallele Epic-Planung, aktive Sessions und Arbeitsbäume vor jedem Paket erneut abgleichen. Keine Änderung am Chat-Profil in diesem Entwurf.
 
@@ -77,6 +77,15 @@ Vorgabe vom 28.12.2026: Nicht nur einzelne Sessions, sondern die gesamte Übersi
 Wo das Fenster erscheint, bestimmen Browser und Fenstermanager. Auf Wunsch kann Chromium mit Erlaubnis den Zielbildschirm wählen, ohne Erlaubnis zieht man das Fenster selbst. Der Knopf erscheint ab 1280 px Breite. Handy und Tablet bleiben unverändert.
 
 **Technik.** Eigene Adresse `/?desk=<n>`, die `Main` statt `PopoutShell` rendert. Bildschirm 1 behält `ancientvoid.workspace`, weitere nutzen `ancientvoid.workspace.<n>` und einen eigenen Schlüssel für die eingeklappte Liste. Vor dem Öffnen wird die Nummer reserviert, damit zwei Fenster nie dieselbe tragen. Der Kanal `ancientvoid.windows` bekommt das Ziel `desk`, die Liste der offenen Sessions und eine bestätigte Tausch-Nachricht, alles streng geprüft. Ein neues ADR ergänzt ADR-0053. Kein neuer Zustand am Hub. Token und Zugangsdaten stehen nie in Adresse oder Kanal.
+
+### Marke: überall der echte Würfel
+
+Vorgabe vom 28.12.2026: Wo ein Logo steht, ist es der Runenwürfel aus `logo.webp` und `logo-mask.webp`. Keine nachgezeichneten oder vereinfachten Würfel.
+
+- Ein gemeinsamer Baustein für alle Stellen: Kopfzeile neben dem Schriftzug, Sessions-Modal, Übungsblatt, Automationen, Terminal, freie Fenster und Hintergrund. Auf der Kopplungsseite bleibt die animierte Fassung.
+- In der Kopfzeile 40 statt 28 px. Heute liegt die Maske im dunklen Thema einfach und wirkt klein zu blass. Unter 96 px liegt sie dreifach, dazu ein leichtes Leuchten.
+- Farbe folgt `--accent`. Im hellen Thema eigene Werte ohne Leuchten.
+- Zustände wie Fehler stehen als Text und Farbe daneben, nie nur am Würfel.
 
 ### Hintergrund der App
 
@@ -168,6 +177,21 @@ Automationen zeigen Ziel, nächste Ausführung mit Zeitzone, letzte Ergebnisse u
 
 ## 4. Aufgaben
 
+Umsetzung in sechs Paketen, je Paket eigene PRs und eine Abnahme am Gerät. Jedes Paket ist für sich nutzbar.
+
+| Paket | Inhalt | Aufgaben |
+|---|---|---|
+| 1 Fenster und Sessions | Öffnen im zuletzt gewählten Fenster, Modal, Menüvorgabe | T128.1, T128.9, T128.3, T128.2 |
+| 2 Aussehen | Würfel überall, Hintergrund mit Schaltern | T128.20, T128.15 |
+| 3 Mehrere Bildschirme | Eigener Arbeitsplatz je Bildschirm, Tausch, Last | T128.16 bis T128.19 |
+| 4 Tasten und Sprache | Katalog, Lernstand, Kürzel, Hinweis, Befehl sprechen | T128.10 bis T128.14 |
+| 5 Terminal und Notizen | Terminalfehler, Dateien, Notizen | T128.4 bis T128.6 |
+| 6 Provider und Automationen | Messquellen, Zeitpläne | T128.7, T128.8 |
+
+Paket 3 braucht Paket 1. Die Pakete 2, 5 und 6 sind unabhängig. Das Kürzel für „Weiterer Bildschirm“ folgt mit Paket 4.
+
+Schon vorhanden, hier nur erhalten: direktes Löschen im Drei-Punkte-Menü der Karte, eine laufende Session wird vorher gestoppt, und die Sortierung nach Zustand aus [P123](EPIC-P123-sitzungsstand-auf-einen-blick.md).
+
 - [ ] T128.1 Bestehende Funktionen und mobile Fokusfälle inventarisieren, ausgewählte Variante ausarbeiten (K2, K10).
 - [ ] T128.2 Menüvorgabe, Migration und Rücksetzen isoliert testen (K7).
 - [ ] T128.3 `SessionPicker` durch das Modal mit Kartenraster ersetzen, samt Tastatur, Touch, Status und Archiv (K2, K8).
@@ -187,6 +211,7 @@ Automationen zeigen Ziel, nächste Ausführung mit Zeitzone, letzte Ergebnisse u
 - [ ] T128.17 „Weiterer Bildschirm“ in Leiste und Befehlen, volle App unter `/?desk=<n>`, Nummer im Kopf, Wiederherstellen nach Neustart (K2, K7). Nach T128.16.
 - [ ] T128.18 Sessions zwischen Bildschirmen tauschen und verschieben, Nummer an der Karte, bestätigte Nachricht mit Rückfall (K2, K7). Nach T128.9 und T128.17.
 - [ ] T128.19 Ton und Meldungen nur einmal, Last mit drei Bildschirmen zu je vier Sessions messen (K2).
+- [ ] T128.20 Baustein für den Würfel, alle Logo-Stellen umstellen, Kopfzeile auf 40 px, helles Thema prüfen (K10).
 
 ## 5. Acceptance Criteria
 
@@ -206,6 +231,7 @@ Automationen zeigen Ziel, nächste Ausführung mit Zeitzone, letzte Ergebnisse u
 - **AC-P128-14:** Wenn drei Bildschirme offen sind und jeder ein anderes Layout hat, dann behält jeder nach Neuladen und Browser-Neustart sein Layout und seine Sessions, und Seitenleiste, Suche, Terminal und Modal arbeiten auf jedem (← PM128-12). Beweis durch E2E mit drei Seiten und Übernahme eines alten Stands.
 - **AC-P128-15:** Wenn eine Session gewählt wird, die auf einem anderen Bildschirm liegt, dann tauschen beide Fenster den Inhalt, ungesendeter Text bleibt erhalten und keine Session geht verloren, auch wenn der andere Bildschirm nicht antwortet (← PM128-13). Beweis durch Unit-Tests des Protokolls und E2E mit abgeschnittenem Kanal.
 - **AC-P128-16:** Wenn drei Bildschirme je vier Sessions zeigen, dann bleibt K2 eingehalten, und eine neue Frage löst genau einen Ton und eine Systemmeldung aus (← PM128-14). Beweis durch Messlauf und E2E, auch nach Schließen des meldenden Bildschirms.
+- **AC-P128-17:** Wenn ein Logo erscheint, dann ist es der Runenwürfel aus der gemeinsamen Quelle, in der Kopfzeile bei 360 bis 1440 px mindestens 40 px groß und in beiden Themen erkennbar (← PM128-15). Beweis durch Test auf den gemeinsamen Baustein und Bildvergleich je Thema.
 
 ## 6. Premortem
 
@@ -223,6 +249,7 @@ Automationen zeigen Ziel, nächste Ausführung mit Zeitzone, letzte Ergebnisse u
 12. **PM128-12** Bildschirme überschreiben sich gegenseitig das Layout. Ein Speicherplatz je Nummer, Nummer vor dem Öffnen reservieren.
 13. **PM128-13** Eine Session verschwindet beim Tausch zwischen zwei Fenstern. Erst hier zeigen, dann dort nach Bestätigung ersetzen.
 14. **PM128-14** Viele Fenster vervielfachen Töne, Verbindungen und Last. Ein meldendes Fenster, Verbindungen je Fenster zählen, vor der Freigabe messen.
+15. **PM128-15** Neue Ansichten bringen wieder eigene Logos mit. Ein Baustein, Test gegen Kopien.
 
 ## 7. Definition of Done
 
