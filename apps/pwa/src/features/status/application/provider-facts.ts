@@ -139,6 +139,26 @@ export function endpointFacts(endpoint: EndpointAnswer, now: number): ProviderFa
   ];
 }
 
+/** EPIC-P95 T95.2/T95.4: Anbieterkonto, das der Hub selbst abfragt — Fenster oder Guthaben, nie beides erfunden. */
+export function accountFacts(
+  account: { observedAt: string | null; error: string | null; windows: { id: string; utilization: number; resetsAt: string }[]; balances: { currency: string; total: string }[]; available: boolean | null },
+  now: number,
+): ProviderFact[] {
+  const source = "status.source_account" as const;
+  const at = account.observedAt;
+  const old = at !== null && isOld(at, now, STALE_MS);
+  const reach: ProviderFact = account.error
+    ? { field: "reach", state: at === null ? "bad" : "warn", text: "status.reach_account_error", params: { reason: account.error }, source, at }
+    : { field: "reach", state: old ? "stale" : "ok", text: "status.reach_account", source, at };
+  if (account.balances.length > 0) {
+    const state = account.available === false ? "bad" : old ? "stale" : "ok";
+    return [reach, ...account.balances.map((b): ProviderFact => ({ field: "quota", period: b.currency, state, text: "status.balance", params: { amount: b.total, currency: b.currency }, source, at }))];
+  }
+  if (account.windows.length === 0) return [reach, { field: "quota", state: "unknown", text: "status.quota_unmeasured", source, at }];
+  const quota = quotaFacts({ supported: true, quota: { windows: account.windows }, observedAt: at }, now);
+  return [reach, ...quota.map((fact): ProviderFact => ({ ...fact, source }))];
+}
+
 /** Lokale Engine aus dem Inferenz-Tracker. Den Zustand je Modell liefert erst EPIC-P118. */
 export function engineFacts(engine: { ok: boolean; lastSampleAt: string | null }, now: number, power: ProviderFact[] = []): ProviderFact[] {
   const source = "status.source_engine" as const;
@@ -176,7 +196,7 @@ export function verdictOf(kind: ProviderKind, facts: ProviderFact[]): Verdict {
   return "unchecked";
 }
 
-export type ProviderKind = "program" | "endpoint" | "engine";
+export type ProviderKind = "program" | "endpoint" | "engine" | "account";
 export interface ProviderEntry<A = unknown> {
   /** Eindeutig je Rechner, Art und Konto: zwei Konten desselben Programms bleiben zwei Einträge. */
   key: string;

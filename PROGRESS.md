@@ -22,7 +22,8 @@ echten Programm (PR #1973). Netz zeigt Platten- und Swap-Werte der Peers aus der
 evox2 und silenttz-server laufen noch auf 58b43d75 ohne `/api/netz/abzug`, ihr Update steht aus.
 EPIC-P95 abgeschlossen für claude/codex und lokale Engines (`sim/P0040`, ADR-0178): Kontingentbalken mit Rest und
 Neustart, Stand überlebt Hub-Neustart (`<dataDir>/usage-snapshots.json`), Ø-Strom 5 h/7 d je Engine-Rechner.
-Offen: GLM und DeepSeek (`sim/P0041`) warten auf zwei Vermittler-Regeln vom Menschen; Netz-Umbau mit
+Seit 29.12.: GLM-Kontingent und DeepSeek-Guthaben als eigene Karten (`accountQuota` in der Hub-Config, `sim/P0041`);
+evox2 und silenttz-server laufen auf `61f03c68f`. Offen: Netz-Umbau mit
 „Fehler analysieren“-Modal ist noch nicht begonnen.
 
 ## Live-Stand (28.12.2026, 21:21)

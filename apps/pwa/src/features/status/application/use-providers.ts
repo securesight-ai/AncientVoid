@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import type { EndpointEntryView, HarnessInventoryEntry, HarnessProgramEntry, InferenceSourceList } from "@ancientvoid/contracts";
-import { byUrgency, endpointFacts, engineFacts, programFacts, verdictOf, withoutHub, type CatalogAnswer, type ProviderEntry, type ProviderFact, type ProviderKind, type Sourced } from "./provider-facts.ts";
+import type { AccountQuotaEntry, EndpointEntryView, HarnessInventoryEntry, HarnessProgramEntry, InferenceSourceList } from "@ancientvoid/contracts";
+import { accountFacts, byUrgency, endpointFacts, engineFacts, programFacts, verdictOf, withoutHub, type CatalogAnswer, type ProviderEntry, type ProviderFact, type ProviderKind, type Sourced } from "./provider-facts.ts";
 import { useStatusFrame } from "./frame-context.ts";
 import type { StatusAdapterInfo, StatusAdapterUsage } from "./ports.ts";
 import { useEnginePower } from "./use-engine-power.ts";
@@ -8,7 +8,7 @@ import { useEnginePower } from "./use-engine-power.ts";
 type InventoryList = { items: HarnessInventoryEntry[]; programs?: HarnessProgramEntry[] };
 
 type Entry = ProviderEntry<StatusAdapterInfo>;
-export type SourceName = "inventory" | "endpoints" | "engines";
+export type SourceName = "inventory" | "endpoints" | "engines" | "accounts";
 const LOADING = { state: "loading" } as const;
 const NO_ENGINES: InferenceSourceList["quellen"] = [];
 /** So oft rückt das Alter der Messungen auf der offenen Seite nach. */
@@ -24,6 +24,7 @@ export function useProviders(adapters: StatusAdapterInfo[], usage: Record<string
   const [inventoryList, setInventory] = useState<Sourced<InventoryList>>({ state: "idle" });
   const [endpoints, setEndpoints] = useState<Sourced<EndpointEntryView[]>>(LOADING);
   const [engines, setEngines] = useState<Sourced<InferenceSourceList>>(LOADING);
+  const [accounts, setAccounts] = useState<Sourced<AccountQuotaEntry[]>>(LOADING);
   const [catalogs, setCatalogs] = useState<Record<string, Sourced<CatalogAnswer>>>({});
   const [failed, setFailed] = useState<SourceName[]>([]);
   const [busy, setBusy] = useState(false);
@@ -51,6 +52,7 @@ export function useProviders(adapters: StatusAdapterInfo[], usage: Record<string
       round > 0 && load("inventory", api.inventory(), setInventory),
       load("endpoints", api.endpoints(), setEndpoints),
       load("engines", api.engines(), setEngines),
+      load("accounts", api.accounts(), setAccounts),
     ]).then(() => { if (current) setBusy(false); });
     return () => { current = false; };
   }, [api, round]);
@@ -91,8 +93,9 @@ export function useProviders(adapters: StatusAdapterInfo[], usage: Record<string
     });
     const remote = endpoints.state === "ok" ? endpoints.value.map((e) => entry("endpoint", e.id, e.name, endpointFacts(e, now))) : [];
     const local = engines.state === "ok" ? engines.value.quellen.map((q) => entry("engine", q.id, q.label, engineFacts({ ok: q.status.ok, lastSampleAt: q.lastSampleAt }, now, power(q.id, now)))) : [];
-    return byUrgency([...programs, ...remote, ...local]);
-  }, [adapters, usage, host, inventoryList, endpoints, engines, catalogs, now, connected, power]);
+    const owned = accounts.state === "ok" ? accounts.value.map((a) => entry("account", a.id, a.label, accountFacts(a, now))) : [];
+    return byUrgency([...programs, ...owned, ...remote, ...local]);
+  }, [adapters, usage, host, inventoryList, endpoints, engines, accounts, catalogs, now, connected, power]);
 
   const inventory: Sourced<HarnessInventoryEntry[]> = inventoryList.state === "ok" ? { ...inventoryList, value: inventoryList.value.items } : inventoryList;
   /** Auf dem Rechner gefunden, aber nicht in der Hub-Konfiguration. */

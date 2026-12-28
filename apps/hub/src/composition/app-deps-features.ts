@@ -4,6 +4,7 @@ import type { ReviewsFeature } from "../features/reviews/index.ts";
  * sie ohne Rückimport kennt). Jedes Feld gehört einem Feature; die Fabrik leitet nichts daraus ab, was sie
  * nicht selbst braucht.
  */
+import type { AccountQuotaReader } from "../features/harness/index.ts";
 import type { ApprovalsApi, OperationsApi } from "../features/approvals/application/api.ts";
 import type { ActionDefinition } from "@ancientvoid/contracts";
 import type { SessionTextIndex } from "../features/search/application/session-text-index.ts";
@@ -120,6 +121,8 @@ export interface AppDepsFeatures {
   hostMetrics: HostMetricsService;
   /** Peer-Reports mergen (Default true). T112.134: Pflicht, `true` statt fehlend. */
   hostMetricsMergePeers: boolean;
+  /** EPIC-P95: Anbieterkonten (GLM, DeepSeek). Optional: fehlend ist „keine eingetragen“. */
+  accountQuota?: AccountQuotaReader;
   /** EPIC-P59 (ADR-0078): Sampler für die Metrik-Seite; ohne Angabe leere Quelle-Liste. */
   aimetrics: AiMetricsSampler;
   /** Peer-Reports mergen (Default true, wenn aiMetrics gesetzt). Bleibt optional (T112.134): gehört zur

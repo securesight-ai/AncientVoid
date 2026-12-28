@@ -10,7 +10,7 @@ const FIELD: Record<FactField, StatusI18nKey> = { reach: "status.field_reach", a
 const STATE: Record<FactState, StatusI18nKey> = {
   ok: "status.state_ok", warn: "status.state_warn", bad: "status.state_bad", stale: "status.state_stale", unknown: "status.state_unknown", unsupported: "status.state_unsupported", loading: "status.state_loading",
 };
-const KIND: Record<ProviderKind, StatusI18nKey> = { program: "status.kind_program", endpoint: "status.kind_endpoint", engine: "status.kind_engine" };
+const KIND: Record<ProviderKind, StatusI18nKey> = { program: "status.kind_program", endpoint: "status.kind_endpoint", engine: "status.kind_engine", account: "status.kind_quota_account" };
 const VERDICT: Record<Verdict, { text: StatusI18nKey; tone: string }> = {
   ready: { text: "status.verdict_ready", tone: "ui-chip--ok" },
   reachable: { text: "status.verdict_reachable", tone: "ui-chip--ok" },
@@ -21,7 +21,7 @@ const VERDICT: Record<Verdict, { text: StatusI18nKey; tone: string }> = {
   unchecked: { text: "status.verdict_unchecked", tone: "" },
   loading: { text: "status.verdict_loading", tone: "" },
 };
-const PERIOD: Record<string, StatusI18nKey> = { five_hour: "status.period_five_hour", seven_day: "status.period_seven_day" };
+const PERIOD: Record<string, StatusI18nKey> = { five_hour: "status.period_five_hour", seven_day: "status.period_seven_day", tools_month: "status.period_tools_month" };
 
 const stamp = (iso: string) => fmtDateTime(iso, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 

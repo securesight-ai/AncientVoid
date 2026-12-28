@@ -11,7 +11,7 @@ import { ProviderCard } from "./ProviderCard.tsx";
 const SOURCE_NAME: Record<SourceName, StatusI18nKey> = {
   inventory: "status.source_probe",
   endpoints: "status.source_settings",
-  engines: "status.source_engine",
+  engines: "status.source_engine", accounts: "status.source_account",
 };
 
 /**

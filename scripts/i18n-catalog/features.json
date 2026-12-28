@@ -19369,6 +19369,36 @@
       "en": "{percent}% used, quota exhausted"
     },
     {
+      "key": "status.balance",
+      "de": "Guthaben {amount} {currency}",
+      "en": "Balance {amount} {currency}"
+    },
+    {
+      "key": "status.kind_quota_account",
+      "de": "Anbieterkonto",
+      "en": "Provider account"
+    },
+    {
+      "key": "status.period_tools_month",
+      "de": "Werkzeugaufrufe im Monat",
+      "en": "Tool calls per month"
+    },
+    {
+      "key": "status.reach_account",
+      "de": "Anbieter antwortet",
+      "en": "Provider answers"
+    },
+    {
+      "key": "status.reach_account_error",
+      "de": "Abfrage: {reason}",
+      "en": "Query: {reason}"
+    },
+    {
+      "key": "status.source_account",
+      "de": "Abfrage beim Anbieter",
+      "en": "Query to the provider"
+    },
+    {
       "key": "status.field_power",
       "de": "Strom",
       "en": "Power"

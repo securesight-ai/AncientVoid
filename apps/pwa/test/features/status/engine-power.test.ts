@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { engineHost, powerWindow } from "../../../src/features/status/domain/engine-power.ts";
 import { enginePowerFacts } from "../../../src/features/status/application/engine-power-facts.ts";
-import { engineFacts } from "../../../src/features/status/application/provider-facts.ts";
+import { accountFacts, engineFacts } from "../../../src/features/status/application/provider-facts.ts";
 
 const NOW = Date.parse("2026-12-28T12:00:00.000Z");
 const HOSTS = [
@@ -50,5 +50,19 @@ describe("EPIC-P95 T95.5: Strom lokaler Engines (AC-P95-5, AC-P95-11)", () => {
   it("die Engine-Karte zeigt den Strom statt „lokal, ohne Kontingent“", () => {
     const facts = engineFacts({ ok: true, lastSampleAt: new Date(NOW).toISOString() }, NOW, enginePowerFacts({ state: "unmatched" }, NOW));
     expect(facts.map((f) => f.field)).toEqual(["reach", "auth", "models", "power"]);
+  });
+});
+
+describe("EPIC-P95 T95.2/T95.4: Anbieterkonto als Karte", () => {
+  const at = new Date(NOW).toISOString();
+  const base = { observedAt: at, error: null, windows: [], balances: [], available: null };
+
+  it("zeigt Guthaben oder Fenster und bei Ausfall ohne Stand keinen Wert", () => {
+    const money = accountFacts({ ...base, balances: [{ currency: "USD", total: "10.00" }], available: true }, NOW);
+    expect(money.map((f) => [f.field, f.state, f.text])).toEqual([["reach", "ok", "status.reach_account"], ["quota", "ok", "status.balance"]]);
+    const plan = accountFacts({ ...base, windows: [{ id: "five_hour", utilization: 0.06, resetsAt: new Date(NOW + 3_600_000).toISOString() }] }, NOW);
+    expect(plan[1]).toMatchObject({ period: "five_hour", params: { percent: 6 }, source: "status.source_account" });
+    const down = accountFacts({ ...base, observedAt: null, error: "Anbieter nicht erreichbar" }, NOW);
+    expect(down.map((f) => [f.field, f.state])).toEqual([["reach", "bad"], ["quota", "unknown"]]);
   });
 });

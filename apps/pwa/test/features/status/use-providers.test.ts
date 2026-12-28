@@ -11,7 +11,8 @@ const inventory = (...ids: string[]) => ({ items: ids.map((id) => ({ id, version
 function client(over: Record<string, unknown> = {}) {
   return {
     health: vi.fn(), inventory: vi.fn(async () => inventory("claude", "aider")), catalog: vi.fn(async () => ({ models: [] })),
-    endpoints: vi.fn(async () => [endpoint]), probeEndpoint: vi.fn(async () => endpoint), engines: vi.fn(async () => ({ quellen: [] })), ...over,
+    endpoints: vi.fn(async () => [endpoint]), probeEndpoint: vi.fn(async () => endpoint), engines: vi.fn(async () => ({ quellen: [] })), accounts: vi.fn(async () => []),
+    hosts: vi.fn(async () => ({ generatedAt: "", hosts: [] })), powerHistory: vi.fn(async () => ({ key: "", range: "", stepSec: 0, points: [], days: [] })), ...over,
   };
 }
 const ADAPTERS = [adapter("konto-a", "claude"), adapter("konto-b", "claude")];
