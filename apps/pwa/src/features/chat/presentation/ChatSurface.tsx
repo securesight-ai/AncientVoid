@@ -73,7 +73,7 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
     gateCount.current = gate.items.length;
     const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
     if (nearBottom || arrived) el.scrollTop = el.scrollHeight;
-  }, [state.lastSeq, state.pending.length, state.status, gate.items.length]);
+  }, [state.lastSeq, state.pending.length, state.status, state.live.text, gate.items.length]);
 
   const chooseStyle = (next: ChatStyle): void => {
     setStyle(next);
@@ -227,6 +227,7 @@ export function ChatSurface({ sessionId }: { sessionId: string | null }) {
           <ChatThread
             entries={state.entries}
             pending={state.pending}
+            live={state.live}
             status={state.status}
             busy={isBusy(state.status)}
             loading={state.loading}

@@ -1,6 +1,7 @@
 import type { ApprovalRequest, ChatProfileView } from "@ancientvoid/contracts";
 import type { ChatSpeechIssue } from "../domain/voice.ts";
 import type { ChatEvent } from "../domain/transcript.ts";
+import type { EmittedStreamFrame } from "@ancientvoid/contracts";
 import type { ChatStyle } from "../domain/start.ts";
 
 /**
@@ -99,6 +100,8 @@ export interface ChatTailPort {
     sessionId: string,
     handlers: {
       onEvents(events: ChatEvent[]): void;
+      /** Teiltexte des laufenden Blocks — für die wachsende Antwort (ADR-0083). */
+      onFrames?(frames: EmittedStreamFrame[]): void;
       onState?(state: "connecting" | "live" | "reconnecting" | "closed"): void;
     },
   ): () => void;

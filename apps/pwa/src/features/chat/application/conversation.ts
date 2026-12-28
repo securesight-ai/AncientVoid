@@ -4,6 +4,7 @@ import { historyRows, type ChatHistoryRow } from "../domain/history.ts";
 import { effectiveModelFromEvents } from "../domain/model.ts";
 import { isBusy, statusFromSession, statusOf, type ChatStatusId } from "../domain/status.ts";
 import { transcriptOf, type ChatAnswer, type ChatEntry, type ChatEvent, type ChatQuestion } from "../domain/transcript.ts";
+import { liveIsSettled, liveWithFrames, NO_LIVE, type ChatLive } from "../domain/live-text.ts";
 import { stripStyleMarker, withStyleMarker } from "../domain/prompt-marker.ts";
 import { sourcesOf, type ChatSource } from "../domain/sources.ts";
 import type { ChatStyle } from "../domain/start.ts";
@@ -46,6 +47,8 @@ export interface ChatConversationState {
   effectiveModel: string | null;
   /** Ein ehrlicher Fehler als Katalogschlüssel, nie ein ausgedachter Assistententext. */
   error: { key: string; detail?: string } | null;
+  /** Der Teiltext des Antwortblocks, der schon feststeht — die wachsende Antwort. */
+  live: ChatLive;
 }
 
 export interface ChatConversation {
@@ -95,6 +98,9 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
   /** Nach seq: der volle Text einer K5-ausgelagerten Antwort. */
   const blobTexts = new Map<number, string>();
   let closeTail: (() => void) | null = null;
+  /** Ausgelagerte Volltexte: eine Anfrage zugleich, Fehlversuche werden nicht erneut geholt. */
+  let blobFilling = false;
+  const blobFailed = new Set<number>();
   let state: ChatConversationState = {
     profile: null,
     sessionId: null,
@@ -109,6 +115,7 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     history: [],
     effectiveModel: null,
     error: null,
+    live: NO_LIVE,
   };
 
   const publish = (): void => {
@@ -151,6 +158,19 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
           ? fromSession
           : fromEvents,
     });
+    // Ist die fertige Antwort eingetroffen, gibt die wachsende Blase sie ab — ohne Doppelung.
+    if (liveIsSettled(state.live, entries)) set({ live: NO_LIVE });
+    // K5: eine ausgelagerte Antwort, die erst später eintrifft, braucht ihren Volltext —
+    // sonst steht eine angeschnittene Antwort in der Fläche. Ein Fehlversuch wird gemerkt.
+    if (missingBlob && state.sessionId !== null && !blobFilling) {
+      blobFilling = true;
+      void fillBlobs(state.sessionId)
+        .catch(() => undefined)
+        .finally(() => {
+          blobFilling = false;
+          rebuild();
+        });
+    }
   };
 
   /** K5: ausgelagerte Antworten vollständig laden — ein Fehler bleibt ehrlich markiert. */
@@ -159,10 +179,12 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     let failed = false;
     for (const event of open.slice(-5)) {
       const hash = String(event.blobRef).replace(/^sha256:/, "");
-      if (hash === "" || blobTexts.has(event.seq)) continue;
+      if (hash === "" || blobTexts.has(event.seq) || blobFailed.has(event.seq)) continue;
       const text = await api.blob(sessionId, hash);
-      if (text === null) failed = true;
-      else blobTexts.set(event.seq, text);
+      if (text === null) {
+        failed = true;
+        blobFailed.add(event.seq);
+      } else blobTexts.set(event.seq, text);
     }
     if (failed) set({ error: state.error ?? { key: "chat.err_incomplete" } });
   };
@@ -173,6 +195,11 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
       onEvents: (incoming) => {
         for (const event of incoming) events.set(event.seq, event);
         rebuild();
+      },
+      onFrames: (frames) => {
+        const next = liveWithFrames(state.live, frames);
+        if (next.text === state.live.text && next.turnId === state.live.turnId) return;
+        set({ live: next });
       },
       onState: (connection) => {
         if (connection !== "live") return;
@@ -188,7 +215,7 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
     events.clear();
     blobTexts.clear();
     if (sessionId === null) {
-      set({ sessionId: null, session: null, entries: [], status: "idle", loading: false, incomplete: false, lastSeq: 0, error: null });
+      set({ sessionId: null, session: null, entries: [], status: "idle", loading: false, incomplete: false, lastSeq: 0, error: null, live: NO_LIVE });
       return;
     }
     set({ sessionId, loading: true, error: null });
@@ -239,7 +266,8 @@ export function createConversation(deps: ChatConversationDeps): ChatConversation
       set({ error: { key: "chat.off" } });
       return;
     }
-    set({ error: null });
+    // Eine neue Frage schließt die wachsende Blase der vorigen Antwort ab.
+    set({ error: null, live: NO_LIVE });
     if (state.sessionId === null) {
       const chosen = settings.get();
       const created = await api.create({

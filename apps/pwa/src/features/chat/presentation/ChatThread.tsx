@@ -3,6 +3,7 @@ import { tChat, tChatDynamic } from "../i18n.ts";
 import type { ChatFollowUpId } from "../domain/followups.ts";
 import type { ProvenanceFact } from "../domain/provenance.ts";
 import type { ChatStatusId } from "../domain/status.ts";
+import type { ChatLive } from "../domain/live-text.ts";
 import type { ChatSource } from "../domain/sources.ts";
 import type { ChatAnswer, ChatEntry, ChatQuestion } from "../domain/transcript.ts";
 import { attachmentLabel } from "../domain/attachments.ts";
@@ -25,6 +26,8 @@ function readProblemText(problem: ChatReadProblem): "chat.read_unavailable" | "c
 export interface ChatThreadProps {
   entries: ChatEntry[];
   pending: ChatQuestion[];
+  /** Der Teiltext, der gerade schon feststeht — die wachsende Antwort. */
+  live: ChatLive;
   status: ChatStatusId;
   busy: boolean;
   loading: boolean;
@@ -146,7 +149,7 @@ function Answer({
 }
 
 export function ChatThread(props: ChatThreadProps) {
-  const { entries, pending, status, busy, loading, sources, followUps, canInterrupt, why } = props;
+  const { entries, pending, live, status, busy, loading, sources, followUps, canInterrupt, why } = props;
   let lastAnswer = -1;
   for (let i = 0; i < entries.length; i += 1) if (entries[i]?.kind === "answer") lastAnswer = i;
   return (
@@ -186,13 +189,18 @@ export function ChatThread(props: ChatThreadProps) {
           <span class="chat-pending">{tChat("chat.pending")}</span>
         </div>
       ))}
+      {live.text !== "" && (
+        <div class="chat-entry chat-answer is-live">
+          <Markdown class="chat-answer-text" text={live.text} />
+        </div>
+      )}
       {(() => {
         const hasAnswer = entries.some((entry) => entry.kind === "answer");
         if (!busy && !loading && status === "done" && hasAnswer) return null;
         return (
           <div class={`chat-status${status === "done" ? " is-done" : ""}`} aria-live="polite">
             {ENTRY_STATUS[status] === true && <span class="chat-status-dot" aria-hidden="true" />}
-            {loading ? (
+            {live.text !== "" ? null : loading ? (
               <span>{tChat("chat.loading")}</span>
             ) : (
               <span>{tChatDynamic(`chat.status_${status}`)}</span>
