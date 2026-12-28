@@ -65,6 +65,7 @@ export function useOverview(props: OverviewProps, { embedded = false }: { embedd
   } = props;
   const api = overviewFrame.api;
   const windowKeys = new Set(Object.values(overviewFrame.useOpenWindows()).map((e) => overviewFrame.targetKey(e.target)));
+  const deskNos = overviewFrame.useSessionsElsewhere();
   const hasSessions = sessions.length > 0;
   useEffect(() => {
     if (!embedded) document.querySelector(".session-card[aria-current]")?.scrollIntoView?.({ block: "nearest" });
@@ -293,6 +294,7 @@ export function useOverview(props: OverviewProps, { embedded = false }: { embedd
     lastSession,
     probeAvailable,
     tileNos,
+    deskNos,
     windowKeys,
     showArchived,
     setShowArchived,

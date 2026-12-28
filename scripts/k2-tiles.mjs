@@ -17,6 +17,9 @@
  * that write. The new lag is longer by exactly the write; it does not shrink
  * under load. The evaluation is unchanged.
  *
+ * EPIC-P128 T128.19: `K2_DESKS=3` opens that many screens (`/?desk=<n>`) in one browser, each with its own TILES sessions,
+ * and counts the WebSockets every screen holds.
+ *
  *   node scripts/k2-tiles.mjs [durationSeconds]
  */
 import { join, dirname } from "node:path";
@@ -31,52 +34,64 @@ const { chromium } = await import(PLAYWRIGHT_MODULE);
 
 const RATE = 30;
 const TILES = Number(process.env.K2_TILES ?? 4);
+const DESKS = Number(process.env.K2_DESKS ?? 1);
 const DURATION_S = Number(process.argv[2] ?? 600);
 const LAG_BUDGET_MS = 200;
 
 const repoRoot = dirname(dirname(fileURLToPath(import.meta.url)));
 const hub = await startMesslaufHub({
   label: "k2-tiles",
-  pwaDir: join(repoRoot, "apps/pwa/dist"),
+  pwaDir: process.env.K2_PWA_DIR ?? join(repoRoot, "apps/pwa/dist"),
   adapters: [{ id: "dummy", module: "@ancientvoid/adapter-dummy", config: { eventsPerSecond: RATE, autoStopAfterEvents: 0, giantEvery: 0 } }],
 });
 
 let exitCode;
 try {
   // SIGINT is ours (see k2-frame-lag.mjs).
-  const browser = await chromium.launch({ executablePath: CHROMIUM_PATH, args: ["--no-sandbox"], handleSIGINT: false });
+  const browser = await chromium.launch({ executablePath: CHROMIUM_PATH, args: ["--no-sandbox", ...(process.env.K2_CHROMIUM_ARGS?.split(" ") ?? [])], handleSIGINT: false });
   hub.onStop(() => browser.close());
   const baseUrl = hub.origin;
   const { token } = hub;
 
   const ids = [];
-  for (let i = 0; i < TILES; i++) ids.push((await hub.createSession({ adapter: "dummy" })).id);
-  console.log(`[k2-tiles] hub ${baseUrl}, ${TILES} dummy sessions @ ${RATE} ev/s for ${DURATION_S}s`);
+  for (let i = 0; i < TILES * DESKS; i++) ids.push((await hub.createSession({ adapter: "dummy" })).id);
+  console.log(`[k2-tiles] hub ${baseUrl}, ${DESKS} screen(s) x ${TILES} dummy sessions @ ${RATE} ev/s for ${DURATION_S}s`);
 
-  const page = await browser.newPage({ viewport: { width: 2560, height: 1440 } });
-  await page.addInitScript(
-    ([tok, ws]) => {
+  const context = await browser.newContext({ viewport: { width: 2560, height: 1440 } });
+  const perDesk = Array.from({ length: DESKS }, (_, d) => ids.slice(d * TILES, (d + 1) * TILES));
+  await context.addInitScript(
+    ([tok, desks]) => {
       localStorage.setItem("ancientvoid.token", tok);
-      localStorage.setItem("ancientvoid.workspace", ws);
+      desks.forEach((ws, d) => localStorage.setItem(d === 0 ? "ancientvoid.workspace" : `ancientvoid.workspace.${d + 1}`, ws));
       localStorage.setItem("ancientvoid.filter", "debuggen"); // every event renders
     },
-    [token, JSON.stringify({ layout: TILES === 1 ? "1" : TILES === 2 ? "2v" : TILES === 3 ? "1+2" : "2x2", slots: ids.map((sessionId) => ({ sessionId })), focus: 0 })],
+    [token, perDesk.map((own) => JSON.stringify({ layout: TILES === 1 ? "1" : TILES === 2 ? "2v" : TILES === 3 ? "1+2" : "2x2", slots: own.map((sessionId) => ({ sessionId })), focus: 0 }))],
   );
-  await page.goto(`${baseUrl}/`);
-  for (let n = 1; n <= TILES; n++) await page.waitForSelector(`.tile[data-tile="${n}"] .tail-scroll`, { timeout: 15_000 });
-
-  await page.evaluate((sessionIds) => {
-    window.__renderedAt = {};
-    document.querySelectorAll(".tile").forEach((tileEl) => {
-      const id = sessionIds[Number(tileEl.dataset.tile) - 1];
-      new MutationObserver((mutations) => {
-        const now = Date.now();
-        for (const m of mutations)
-          for (const node of m.addedNodes)
-            if (node.nodeType === 1 && node.dataset?.seq && !window.__renderedAt[`${id}:${node.dataset.seq}`]) window.__renderedAt[`${id}:${node.dataset.seq}`] = now;
-      }).observe(tileEl.querySelector(".tail-scroll"), { childList: true, subtree: true });
+  const pages = [];
+  for (const [d, own] of perDesk.entries()) {
+    const page = await context.newPage();
+    const sockets = new Set();
+    page.on("websocket", (ws) => {
+      sockets.add(ws);
+      ws.on("close", () => sockets.delete(ws));
     });
-  }, ids);
+    pages.push({ page, sockets });
+    await page.goto(d === 0 ? `${baseUrl}/` : `${baseUrl}/?desk=${d + 1}`);
+    for (let n = 1; n <= TILES; n++) await page.waitForSelector(`.tile[data-tile="${n}"] .tail-scroll`, { timeout: 15_000 });
+
+    await page.evaluate((sessionIds) => {
+      window.__renderedAt = {};
+      document.querySelectorAll(".tile").forEach((tileEl) => {
+        const id = sessionIds[Number(tileEl.dataset.tile) - 1];
+        new MutationObserver((mutations) => {
+          const now = Date.now();
+          for (const m of mutations)
+            for (const node of m.addedNodes)
+              if (node.nodeType === 1 && node.dataset?.seq && !window.__renderedAt[`${id}:${node.dataset.seq}`]) window.__renderedAt[`${id}:${node.dataset.seq}`] = now;
+        }).observe(tileEl.querySelector(".tail-scroll"), { childList: true, subtree: true });
+      });
+    }, own);
+  }
 
   const measurementStart = Date.now();
   while (Date.now() - measurementStart < DURATION_S * 1000) {
@@ -84,8 +99,9 @@ try {
     console.log(`[k2-tiles] elapsed ${Math.round((Date.now() - measurementStart) / 1000)}s / ${DURATION_S}s`);
   }
   for (const id of ids) await hub.api(`/api/sessions/${id}/stop`, { body: {} });
-  await page.waitForTimeout(500);
-  const renderedAt = await page.evaluate(() => window.__renderedAt);
+  console.log(`[k2-tiles] open WebSockets per screen: ${pages.map((p) => p.sockets.size).join(" / ")}`);
+  await pages[0].page.waitForTimeout(500);
+  const renderedAt = Object.assign({}, ...(await Promise.all(pages.map((p) => p.page.evaluate(() => window.__renderedAt)))));
 
   const emittedAt = new Map(); // `${id}:${seq}` -> ms; the hub's own emit stamp (`ts`)
   for (const id of ids) for (const e of await hub.allEvents(id)) emittedAt.set(`${id}:${e.seq}`, Date.parse(e.ts));

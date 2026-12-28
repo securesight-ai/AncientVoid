@@ -76,9 +76,9 @@ Vorgabe vom 28.12.2026: Nicht nur einzelne Sessions, sondern die gesamte Übersi
 | Bildschirm schließen | Sessions laufen weiter. Das Layout bleibt gespeichert und lässt sich wieder öffnen oder verwerfen |
 | Browser-Neustart | Die vorhandene Leiste bietet je Bildschirm einen Knopf an, denn Browser erlauben je Klick nur ein Fenster |
 
-Wo das Fenster erscheint, bestimmen Browser und Fenstermanager. Auf Wunsch kann Chromium mit Erlaubnis den Zielbildschirm wählen, ohne Erlaubnis zieht man das Fenster selbst. Der Knopf erscheint ab 1280 px Breite. Handy und Tablet bleiben unverändert.
+Wo das Fenster erscheint, bestimmen Browser und Fenstermanager. Man zieht es selbst dorthin. Die Bildschirmwahl von Chromium (braucht eine Erlaubnis) ist nicht gebaut. Der Knopf erscheint ab 1280 px Breite. Handy und Tablet bleiben unverändert.
 
-**Technik.** Eigene Adresse `/?desk=<n>`, die `Main` statt `PopoutShell` rendert. Bildschirm 1 behält `ancientvoid.workspace`, weitere nutzen `ancientvoid.workspace.<n>` und einen eigenen Schlüssel für die eingeklappte Liste. Vor dem Öffnen wird die Nummer reserviert, damit zwei Fenster nie dieselbe tragen. Der Kanal `ancientvoid.windows` bekommt das Ziel `desk`, die Liste der offenen Sessions und eine bestätigte Tausch-Nachricht, alles streng geprüft. Ein neues ADR ergänzt ADR-0053. Kein neuer Zustand am Hub. Token und Zugangsdaten stehen nie in Adresse oder Kanal.
+**Technik.** Eigene Adresse `/?desk=<n>`, die `Main` statt `PopoutShell` rendert. Bildschirm 1 behält `ancientvoid.workspace`, weitere nutzen `ancientvoid.workspace.<n>` und einen eigenen Schlüssel für die eingeklappte Liste. Vor dem Öffnen wird die Nummer reserviert, damit zwei Fenster nie dieselbe tragen. Der Kanal `ancientvoid.windows` bekommt das Ziel `desk` und die Nachrichten `swap` und `put`, alles streng geprüft. Welche Session wo liegt, lesen die Bildschirme aus dem gemeinsamen Speicher (Umsetzung 28.12.2026, statt einer Liste im Kanal). Ein neues ADR ergänzt ADR-0053. Kein neuer Zustand am Hub. Token und Zugangsdaten stehen nie in Adresse oder Kanal.
 
 ### Marke: überall der echte Würfel
 
@@ -209,10 +209,10 @@ Schon vorhanden, hier nur erhalten: direktes Löschen im Drei-Punkte-Menü der K
 - [ ] T128.13 Hinweis als Pop-up von unten, Übungsblatt in `?`, Einstellungsgruppe „Tastatur und Sprache“ samt Zusatzoption „Kürzel an Knöpfen“ (K2, K10).
 - [ ] T128.14 Befehl sprechen und Katalog um Fenster, Layout, Modal und nächste Frage erweitern. ADR-0027 ergänzen (K6).
 - [x] T128.15 Hintergrundebene mit Würfel und Farbverlauf, zwei Schalter unter Darstellung, helles Thema und Kontrast prüfen (K10).
-- [ ] T128.16 ADR zu mehreren Bildschirmen. Arbeitsplatz je Bildschirm speichern, Nummer reservieren, alten Stand als Bildschirm 1 übernehmen (K7).
-- [ ] T128.17 „Weiterer Bildschirm“ in Leiste und Befehlen, volle App unter `/?desk=<n>`, Nummer im Kopf, Wiederherstellen nach Neustart (K2, K7). Nach T128.16.
-- [ ] T128.18 Sessions zwischen Bildschirmen tauschen und verschieben, Nummer an der Karte, bestätigte Nachricht mit Rückfall (K2, K7). Nach T128.9 und T128.17.
-- [ ] T128.19 Ton und Meldungen nur einmal, Last mit drei Bildschirmen zu je vier Sessions messen (K2).
+- [x] T128.16 ADR zu mehreren Bildschirmen. Arbeitsplatz je Bildschirm speichern, Nummer reservieren, alten Stand als Bildschirm 1 übernehmen (K7).
+- [x] T128.17 „Weiterer Bildschirm“ in Leiste und Befehlen, volle App unter `/?desk=<n>`, Nummer im Kopf, Wiederherstellen nach Neustart (K2, K7). Nach T128.16.
+- [x] T128.18 Sessions zwischen Bildschirmen tauschen und verschieben, Nummer an der Karte, bestätigte Nachricht mit Rückfall (K2, K7). Nach T128.9 und T128.17.
+- [x] T128.19 Ton und Meldungen nur einmal, Last mit drei Bildschirmen zu je vier Sessions messen (K2).
 - [x] T128.20 Baustein für den Würfel, alle Logo-Stellen umstellen, Kopfzeile auf 40 px, helles Thema prüfen (K10).
 
 ## 5. Acceptance Criteria

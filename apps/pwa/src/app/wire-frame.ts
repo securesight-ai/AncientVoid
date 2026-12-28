@@ -79,7 +79,7 @@ import {
   openPopout,
   postWindowMessage,
   subscribeWindows,
-  useOpenWindows,
+  usePanelWindows,
   windowGeometry,
 } from "./windows/windows.ts";
 import { openWorkspaceContent } from "./workspace/open-content.ts";
@@ -214,7 +214,7 @@ export function wirePwaFrame(opts: WirePwaFrameOptions): { Providers: FrameProvi
     openContent,
     openPopout: popout,
     postWindowMessage,
-    useOpenWindows,
+    useOpenWindows: usePanelWindows,
     windowFor: (registry, target) =>
       windowFor(registry, target) ?? undefined,
     viewKindOfTab,

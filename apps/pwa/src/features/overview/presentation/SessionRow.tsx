@@ -25,6 +25,7 @@ export function SessionRow({
   isLast,
   inWindow,
   tileNo,
+  deskNo,
   approval,
   onDecided,
   moved,
@@ -38,6 +39,8 @@ export function SessionRow({
 }: {
   inWindow: boolean;
   tileNo: number | undefined;
+  /** EPIC-P128 T128.18: liegt auf einem anderen Bildschirm; Wählen tauscht sie hierher. */
+  deskNo?: number | undefined;
   approval: OverviewApproval | null;
   onDecided: (approvalId: string) => void;
   moved: boolean;
@@ -155,6 +158,11 @@ export function SessionRow({
           {tileNo !== undefined && (
             <span class="card-tile-no" title={t("common.tile_no", { n: tileNo })} data-testid="card-tile-no">
               {tileNo}
+            </span>
+          )}
+          {deskNo !== undefined && (
+            <span class="card-tile-no card-desk-no" title={t("common.on_desk", { n: deskNo })} aria-label={t("common.on_desk", { n: deskNo })} data-testid="card-desk-no">
+              ⧉{deskNo}
             </span>
           )}
           <StatusDot status={session.status} question={question} unseen={unseen} />

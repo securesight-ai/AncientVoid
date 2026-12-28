@@ -740,3 +740,11 @@ jede Erledigung ist ein Commit mit Verweis auf die Eintrags-ID.
   Schalter unter Einstellungen → Darstellung wirken sofort. Der Würfel in
   der Kopfzeile ist gut erkennbar. Eine angepasste Leiste blieb nach dem
   Update erhalten. Beleg: Datum, Gerät, Urteil je Thema.
+- [ ] **T000.83 — P128 Weitere Bildschirme am Arbeitsplatz.**
+  (Herkunft: [EPIC-P128](EPIC-P128-arbeitsplatz.md) T128.16–T128.19, AC-P128-14/15/16)
+  Mit zwei oder drei echten Bildschirmen: „Weiterer Bildschirm“ unten in
+  der Leiste, Fenster auf den anderen Bildschirm ziehen, Sessions hin und
+  her tauschen, Browser neu starten und wieder öffnen. Eine neue Frage
+  tönt nur einmal. Auf ruhigem Rechner (Load unter 2)
+  `K2_DESKS=3 node scripts/k2-tiles.mjs 600`. Beleg: Datum, Browser,
+  Urteil, Messwerte.

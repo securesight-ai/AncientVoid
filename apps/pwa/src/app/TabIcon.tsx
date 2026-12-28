@@ -28,6 +28,7 @@ const PATHS = {
   geraete: "M8 3h8v18H8zM11 18h2",
   terminal: "M4 5h16v14H4zM7 9l3 3-3 3M12 15h5",
   raster: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
+  schirm: "M4 5h11v9H4zM8 18h3M9.5 14v4M18 8h2v9h-8",
   entwuerfe: "M4 4h16v16H4zM4 9h16M9 9v11",
 } as const;
 

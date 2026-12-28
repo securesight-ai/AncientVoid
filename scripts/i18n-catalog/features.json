@@ -17079,6 +17079,51 @@
       "key": "session.shell_unknown_host",
       "de": "Dieser Rechner kennt den Weg nicht (älterer Stand) — den Hub dort aktualisieren.",
       "en": "This machine does not know the way (older version) — update the hub there."
+    },
+    {
+      "key": "windows.desk_name",
+      "de": "Bildschirm {n}",
+      "en": "Screen {n}"
+    },
+    {
+      "key": "windows.desk_new",
+      "de": "Weiterer Bildschirm",
+      "en": "Another screen"
+    },
+    {
+      "key": "windows.desk_move",
+      "de": "Auf Bildschirm …",
+      "en": "To screen …"
+    },
+    {
+      "key": "windows.desk_move_title",
+      "de": "Gewählte Kachel auf einen anderen Bildschirm verschieben",
+      "en": "Move the selected tile to another screen"
+    },
+    {
+      "key": "windows.desk_move_to",
+      "de": "Auf Bildschirm {n} verschieben",
+      "en": "Move to screen {n}"
+    },
+    {
+      "key": "windows.desk_move_new",
+      "de": "Neuer Bildschirm",
+      "en": "New screen"
+    },
+    {
+      "key": "windows.desk_closed",
+      "de": "Geschlossene Bildschirme lassen sich wieder öffnen.",
+      "en": "Closed screens can be opened again."
+    },
+    {
+      "key": "windows.desk_reopen",
+      "de": "Bildschirm {n} öffnen",
+      "en": "Open screen {n}"
+    },
+    {
+      "key": "windows.desk_discard",
+      "de": "Bildschirm {n} verwerfen",
+      "en": "Discard screen {n}"
     }
   ]
 }

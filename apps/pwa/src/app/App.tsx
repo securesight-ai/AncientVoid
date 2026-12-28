@@ -1,4 +1,5 @@
 import { HubStatusDetails } from "./shell/HubStatusDetails.tsx";
+import { deskNo } from "./desks/desks.ts";
 import type { TileRef } from "./workspace/tiles.ts";
 import { AreaLinks } from "./shell/AreaLinks.tsx";
 import { TabIcon } from "./TabIcon.tsx";
@@ -118,6 +119,7 @@ export function App({
             <span class="brand-name">{tApp("app.ancientvoid")}</span>
           </button>
         </h1>
+        {deskNo() > 1 && <span class="desk-tag" role="img" data-testid="desk-tag" title={tApp("windows.desk_name", { n: deskNo() })} aria-label={tApp("windows.desk_name", { n: deskNo() })}><TabIcon name="schirm" />{deskNo()}</span>}
         <div style="display: flex; gap: 10px; align-items: center">
           <button class="link-btn command-open" type="button" onClick={openCommandBar} aria-label={`${tApp("dock.search")} · ${t("common.voice_order")}`}
             title={tApp("dock.searchTitle", { combo: comboLabel("command.toggle") })}

@@ -284,7 +284,7 @@ export function serializeWorkspace(ws: Workspace): string {
   return JSON.stringify(ws);
 }
 
-function tileRef(raw: unknown): TileRef | null {
+export function parseTileRef(raw: unknown): TileRef | null {
   if (!raw || typeof raw !== "object") return null;
   const { sessionId, hostId, content: value } = raw as { sessionId?: unknown; hostId?: unknown; content?: unknown };
   const content = parseContent(value);
@@ -313,7 +313,7 @@ export function parseWorkspace(raw: string | null): Workspace {
     const content = (s as { content?: { kind?: string; page?: string } } | null | undefined)?.content;
     return content?.kind === "page" && content.page === "new";
   });
-  const ws: Workspace = { layout: layout as Layout, slots: Array.from({ length: Math.max(4, slots.length) }, (_, i) => tileRef(slots[i])), focus: 0 };
+  const ws: Workspace = { layout: layout as Layout, slots: Array.from({ length: Math.max(4, slots.length) }, (_, i) => parseTileRef(slots[i])), focus: 0 };
   const sized =
     sizes && typeof sizes === "object"
       ? {
@@ -322,7 +322,7 @@ export function parseWorkspace(raw: string | null): Workspace {
           ...(typeof (sizes as { col2?: unknown }).col2 === "number" ? { col2: (sizes as { col2: number }).col2 } : {}),
         }
       : undefined;
-  const away = Array.isArray(detached) ? detached.map(tileRef).filter((r): r is TileRef => r !== null) : [];
+  const away = Array.isArray(detached) ? detached.map(parseTileRef).filter((r): r is TileRef => r !== null) : [];
   const base = focusTile({
     ...ws,
     ...(sized && (sized.col !== undefined || sized.row !== undefined || sized.col2 !== undefined) ? { sizes: sized } : {}),

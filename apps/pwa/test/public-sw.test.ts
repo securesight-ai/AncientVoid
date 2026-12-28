@@ -135,3 +135,22 @@ describe("Service Worker: verworfener Abruf ist kein Ausfall", () => {
     expect(res.headers.get("X-AncientVoid-Cached-At")).toBe("2026-12-20T08:00:00.000Z");
   });
 });
+
+describe("Service Worker: Tipp auf eine Meldung trifft die richtige App (EPIC-P128 T128.19)", () => {
+  async function click(open: { url: string; focused?: boolean }[]) {
+    const handlers = new Map<string, (event: unknown) => void>();
+    const went: string[] = [];
+    const wins = open.map((w) => ({ ...w, focus: async () => undefined, postMessage: () => undefined, navigate: async (to: string) => void went.push(`${w.url} -> ${to}`) }));
+    const clients = { matchAll: async () => wins, openWindow: async (to: string) => void went.push(`neu -> ${to}`) };
+    new Function("self", sw)({ addEventListener: (name: string, fn: (event: unknown) => void) => handlers.set(name, fn), location: { origin: "http://hub" }, clients });
+    let done!: Promise<unknown>;
+    handlers.get("notificationclick")!({ notification: { close: () => undefined, data: { url: "/#/sessions/a" } }, waitUntil: (p: Promise<unknown>) => (done = p) });
+    await done;
+    return went;
+  }
+  it("ein weiterer Bildschirm behält seine Nummer, ein eigenes Fenster bleibt, was es ist", async () => {
+    expect(await click([{ url: "http://hub/?window=1#/x" }, { url: "http://hub/?desk=2#/" }, { url: "http://hub/#/" }])).toEqual(["http://hub/#/ -> /#/sessions/a"]);
+    expect(await click([{ url: "http://hub/#/" }, { url: "http://hub/?desk=2#/", focused: true }])).toEqual(["http://hub/?desk=2#/ -> /?desk=2#/sessions/a"]);
+    expect(await click([{ url: "http://hub/?window=1#/x" }])).toEqual(["neu -> /#/sessions/a"]);
+  });
+});

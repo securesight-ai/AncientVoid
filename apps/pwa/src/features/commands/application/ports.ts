@@ -112,4 +112,7 @@ export interface CommandsShell {
   openContent(ref: OpenContentRef): boolean;
   setOverviewFilter(filter: string): void;
   requestCodeSearch(): void;
+  /** EPIC-P128: Sessions-Modal oder weiterer Bildschirm. */
+  openLayer(layer: "sessions" | "desk"): void;
+  canOpenDesk(): boolean;
 }
