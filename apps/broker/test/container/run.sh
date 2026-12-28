@@ -4,7 +4,7 @@ set -eu
 
 fail() { echo "CONTAINER FAIL: $*" >&2; [ -f /tmp/broker.log ] && cat /tmp/broker.log >&2; exit 1; }
 step() { echo "== $*"; }
-state() { ls -d /etc/ancientvoid-broker /etc/sudoers.d/ancientvoid-broker /usr/local/lib/ancientvoid-broker /usr/local/bin/av-zugang /etc/systemd/system/ancientvoid-broker.service 2>/dev/null || true; getent passwd av-broker || true; getent group av-broker || true; }
+state() { ls -d /etc/ancientvoid-broker /etc/sudoers.d/ancientvoid-broker /usr/local/lib/ancientvoid-broker /usr/local/bin/av-zugang /etc/systemd/system/ancientvoid-broker.service /etc/systemd/system/ancientvoid-unlock.socket /etc/systemd/system/ancientvoid-unlock@.service 2>/dev/null || true; getent passwd av-broker || true; getent group av-broker || true; }
 
 step "packages"
 apt-get update -qq
@@ -247,6 +247,16 @@ echo "$san" | grep -q "IP Address:127.0.0.1" && echo "$san" | grep -q "DNS:local
 kill "$entry_pid"
 agent "$LIB/install/verify.sh" > /tmp/verify.out || fail "verify with a silent entry origin: $(cat /tmp/verify.out)"
 grep -q "WARN  Eingabe-Origin eingerichtet, antwortet nicht" /tmp/verify.out || fail "verify said: $(cat /tmp/verify.out)"
+
+step "ADR-0170: the password check answers for the hub account, and only as root"
+echo "agent:Schlehe 1903" | chpasswd
+ask() { "$LIB/install/unlock-check.sh"; }
+[ "$(printf 'Schlehe 1903\n' | ask)" = ja ] || fail "the right password was refused"
+for wrong in falsch "" "Schlehe 1903 "; do
+  [ "$(printf '%s\n' "$wrong" | ask)" = nein ] || fail "a wrong password was accepted: '$wrong'"
+done
+[ "$(printf 'Schlehe 1903\n' | runuser -u av-broker -- "$LIB/install/unlock-check.sh")" = nein ] || fail "the service's account checked a password itself"
+for unit in ancientvoid-unlock.socket ancientvoid-unlock@.service; do [ -e "/etc/systemd/system/$unit" ] || fail "$unit is not installed"; done
 
 step "AC-P97-9: PostgreSQL without a password at the agent"
 DBPASSWORD=Felsenbirne-6120

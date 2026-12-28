@@ -21,6 +21,11 @@ for path in "$CONF/entry" "$CONF/mobile"; do
   if ls "$path" >/dev/null 2>&1; then bad "$path ist lesbar"; else ok "$path nicht lesbar"; fi
 done
 
+# ADR-0170: only the entry service may ask whether a password is right.
+if [ -S /run/ancientvoid-unlock.sock ]; then
+  if [ -w /run/ancientvoid-unlock.sock ]; then bad "Passwortprüfung ist für dieses Konto offen"; else ok "Passwortprüfung für dieses Konto verschlossen"; fi
+fi
+
 pid=$(systemctl show -p MainPID --value ancientvoid-broker.service 2>/dev/null)
 [ "${pid:-0}" != 0 ] || pid=$(pgrep -o -u av-broker -f 'src/main\.ts' 2>/dev/null)
 if [ -n "${pid:-}" ] && [ -d "/proc/$pid" ]; then

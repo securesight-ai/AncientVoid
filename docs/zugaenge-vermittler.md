@@ -284,10 +284,17 @@ bestätigst. Der Vermittler legt Wert und Regel neu an, die Probe sagt, ob es
 geht. Kein Terminal, kein Editor. Entscheidung und Grenzen:
 [ADR-0166](adr/0166-vom-geraet-bestaetigte-regelvorschlaege.md).
 
-Das Formular kann einen fehlenden Wert einer bestehenden Regel hinterlegen und
-eine API-Regel neu anlegen. Es kann nicht ändern, umbenennen, löschen, Werte
-überschreiben und keine Regeln für `sudo`, Datenbanken und SSH anlegen. Das
-bleibt beim Editor.
+Ohne Freischaltung kann das Formular einen fehlenden Wert einer bestehenden
+Regel hinterlegen und eine API-Regel neu anlegen, sonst nichts.
+
+**Admin-Stufe** ([ADR-0170](adr/0170-admin-stufe-der-eintragsform.md)): Mit dem
+Passwort deines Kontos auf dem Rechner legst du dort 15 Minuten lang auch SSH-,
+Datenbank- und sudo-Regeln an, änderst oder löschst Gerät-Regeln und ersetzt
+Werte. Neu laden beendet die Freischaltung. Eine sudo-Regel gilt erst nach
+`sudo /usr/local/lib/ancientvoid-broker/install/apply.sh` am Rechner.
+`rules.json` und `secrets.env` ändert weiter nur der Editor.
+„Die Passwortprüfung antwortet nicht“ heißt: Der Socket fehlt, `systemctl status
+ancientvoid-unlock.socket`. Nach einem Update legt `install.sh` ihn an.
 
 **Zugang einrichten** öffnet die Hilfe auch direkt aus einer angehaltenen
 Nachricht, einem Hinweis im Chat oder den offenen Hinweisen unter „Zugänge“.
@@ -385,6 +392,7 @@ mehr; auf den Geräten `ca.crt` und `device.p12` neu installieren.
 
 ### Widerrufen und was weiter gilt
 
+- Am einfachsten in der Admin-Stufe: „Regel löschen“ entfernt Regel und Wert.
 - Einen Wert widerrufen: als Administrator die Datei `mobile/<Name>` entfernen.
   Ein Wert in `secrets.env` hat Vorrang.
 - Eine Regel entfernen, die vom Gerät angelegt wurde: `mobile/rule-<Name>.json`

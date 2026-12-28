@@ -112,7 +112,7 @@ find "$CONF" -path "$CONF/mobile" -prune -o -path "$CONF/entry" -prune -o -type 
 install -d -m 0755 "$(dirname "$UNIT")"
 sed "s/@UID@/$uid/g" "$here/ancientvoid-broker.service" > "$UNIT"
 chmod 0644 "$UNIT"
-install -m 0644 -o root -g root "$here/ancientvoid-enrollment.service" "$(dirname "$UNIT")/"
+install -m 0644 -o root -g root "$here/ancientvoid-enrollment.service" "$here/ancientvoid-unlock.socket" "$here/ancientvoid-unlock@.service" "$(dirname "$UNIT")/"
 
 if [ "$service" = 1 ]; then
   systemctl daemon-reload
@@ -120,6 +120,11 @@ if [ "$service" = 1 ]; then
   systemctl restart ancientvoid-broker.service
   sleep 1
   systemctl is-active --quiet ancientvoid-broker.service || die "Dienst läuft nicht: journalctl -u ancientvoid-broker.service"
+  # An update without --entry: an entry origin that is set up runs the new code as well.
+  if [ -z "$entry" ] && [ -e "$CONF/entry.conf" ]; then
+    systemctl enable --quiet --now ancientvoid-unlock.socket
+    systemctl try-restart ancientvoid-enrollment.service
+  fi
 fi
 
 "$LIB/install/apply.sh" || echo "install: Hinweis: sudo-Regeln nicht übernommen, siehe apply.sh" >&2
