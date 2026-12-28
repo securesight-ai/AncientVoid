@@ -30,6 +30,7 @@ import { statisticsFeature } from "./wire-statistics.ts";
 import { TerminalPage } from "../features/terminal/presentation/TerminalEntry.tsx";
 import { ReleaseNotesPage } from "../features/release-notes/presentation/ReleaseNotesPage.tsx";
 import { PentestPage } from "../features/pentest/presentation/PentestPage.tsx";
+import { NetzPage } from "../features/netz/presentation/NetzPage.tsx";
 import { MockupsPage } from "../features/mockups/presentation/MockupsPage.tsx";
 import { hostLabel, useHubStatus } from "./shell/hub-status.ts";
 import { OVERVIEW_INTEREST, refreshHub, useHubPoll } from "./hub-poll.ts";
@@ -186,6 +187,7 @@ export function App({
       {shown === "terminal" && <TerminalPage />}
       {shown === "releasenotes" && <ReleaseNotesPage />}
       {shown === "pentest" && <PentestPage />}
+      {shown === "netz" && <NetzPage />}
       {shown === "mockups" && <MockupsPage />}
       {shown === "dashboard" && sessions?.length === 0 && <ProfilePicker />}
       {shown === "dashboard" &&

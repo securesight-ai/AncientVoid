@@ -8,6 +8,12 @@
       "en": "Data from"
     },
     {
+      "key": "app.netz",
+      "match": "__manual__",
+      "de": "Netz",
+      "en": "Network"
+    },
+    {
       "key": "app.popup_blocked",
       "match": "Das Fenster wurde nicht geöffnet. Der Browser blockiert Pop-ups für diese Seite — bitte erlauben und noch einmal versuchen.",
       "de": "Das Fenster wurde nicht geöffnet. Der Browser blockiert Pop-ups für diese Seite — bitte erlauben und noch einmal versuchen.",
@@ -1159,6 +1165,12 @@
       "match": "__manual__",
       "de": "Pentest",
       "en": "Pentest"
+    },
+    {
+      "key": "quick.tool_netz",
+      "match": "__manual__",
+      "de": "Netz",
+      "en": "Network"
     },
     {
       "key": "quick.tool_releasenotes",

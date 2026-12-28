@@ -1,0 +1,235 @@
+/* EPIC-P110 T110.8: das Netz-Cockpit (#/netz) — Reiter, Ampel, Karten, Platten, Tabellen.
+   Farben nur über Tokens (docs/design-system.md); Statusfarben sind die semantischen --ok/--warn/--err. */
+.netz {
+  display: grid;
+  /* Eine Spalte, die nie breiter wird als der Rand: eine breite Tabelle weitet sonst die ganze Seite. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.netz > * {
+  min-width: 0;
+}
+.netz-kopf {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+  justify-content: space-between;
+}
+.netz-tabbar {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.netz-tab {
+  flex: 0 1 auto;
+  min-height: var(--target);
+  padding: 6px 14px;
+  border-radius: var(--radius-sm);
+  background: none;
+  border: 1px solid var(--bg-chip);
+  color: var(--fg-dim);
+  font: inherit;
+  cursor: pointer;
+}
+.netz-tab.active {
+  color: var(--fg);
+  border-color: var(--accent);
+}
+.netz-hinweis,
+.netz-fehler {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--warn);
+}
+.netz-fehler {
+  border-color: var(--err);
+}
+.netz-raster {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+}
+.netz-karte {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-elev);
+}
+.netz-karte[data-level="warn"] {
+  border-color: var(--warn);
+}
+.netz-karte[data-level="crit"] {
+  border-color: var(--err);
+}
+.netz-karte h3,
+.netz-karte h4,
+.netz-karte p {
+  margin: 0;
+}
+.netz-karte h4 {
+  font-size: 0.9rem;
+  color: var(--fg-dim);
+}
+.netz-zeile {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.netz-titel {
+  font-size: 1rem;
+}
+.netz-ampel {
+  display: inline-block;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--ok);
+  align-self: center;
+}
+.netz-ampel[data-level="warn"] {
+  background: var(--warn);
+}
+.netz-ampel[data-level="crit"] {
+  background: var(--err);
+}
+.netz-dim {
+  color: var(--fg-dim);
+  font-size: 0.86rem;
+}
+.netz-fakten {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 10px;
+  margin: 0;
+  font-size: 0.92rem;
+}
+.netz-fakten dt {
+  color: var(--fg-dim);
+}
+.netz-fakten dd {
+  margin: 0;
+}
+.netz-liste {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 2px;
+  font-size: 0.92rem;
+}
+.netz-warum {
+  color: var(--accent);
+  font-size: 0.86rem;
+}
+.netz-tabelle {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+/* Breite Tabellen scrollen seitwärts in ihrem eigenen Behälter, statt die Seite zu weiten. */
+.netz-tabellen-scroll {
+  overflow-x: auto;
+}
+.netz-tabelle th,
+.netz-tabelle td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+.netz-tabelle th {
+  color: var(--fg-dim);
+  font-weight: 500;
+}
+.netz-code {
+  font-family: var(--font-code);
+  word-break: break-all;
+}
+/* In Tabellen scrollt der Behälter: Kennungen bleiben in einem Wort statt mittendrin zu brechen. */
+.netz-tabelle .netz-code {
+  white-space: nowrap;
+}
+.netz-zahl {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.netz-soll {
+  display: block;
+  color: var(--fg-dim);
+  font-size: 0.86rem;
+}
+.netz-stufe,
+.netz-status {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+.netz-stufe[data-level="warn"] {
+  border-color: var(--warn);
+}
+.netz-stufe[data-level="crit"] {
+  border-color: var(--err);
+}
+.netz-status[data-status="running"] {
+  border-color: var(--ok);
+}
+.netz-status[data-status="failed"] {
+  border-color: var(--err);
+}
+.netz-bar {
+  display: block;
+  min-width: 80px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--bg-chip);
+  overflow: hidden;
+}
+.netz-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--ok);
+}
+.netz-bar[data-level="warn"] > span {
+  background: var(--warn);
+}
+.netz-bar[data-level="crit"] > span {
+  background: var(--err);
+}
+.netz-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+}
+.netz-filter > label {
+  flex: 1 1 220px;
+}
+.netz-filter p {
+  margin: 0;
+}
+
+@media (max-width: 699px) {
+  /* Fünf Reiter passen nicht in eine Zeile: Sie behalten ihre natürliche Breite und brechen um. */
+  .netz-tabbar .netz-tab {
+    flex: 0 0 auto;
+    padding-inline: 8px;
+  }
+  .netz-filter .segmented {
+    flex-wrap: wrap;
+  }
+  .netz-tabelle {
+    font-size: 0.86rem;
+  }
+  .netz-tabelle th,
+  .netz-tabelle td {
+    padding: 5px 4px;
+  }
+}

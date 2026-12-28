@@ -4,6 +4,7 @@
 // Typgeprüft gegen de —Keys dieses Bereichs; tsc gleicht Vollständige ab.
 export const en = {
   "app.data_from": "Data from",
+  "app.netz": "Network",
   "app.popup_blocked":
     "The window was not opened. The browser blocks pop-ups for this page — please allow it and try again.",
   "app.swarms": "Swarms",
@@ -235,6 +236,7 @@ export const en = {
   "quick.tool_desk": "Another screen",
   "quick.tool_discovered": "Discovered",
   "quick.tool_fabric": "Fabric",
+  "quick.tool_netz": "Network",
   "quick.tool_pentest": "Pentest",
   "quick.tool_releasenotes": "Release notes",
   "quick.tool_sessions": "All sessions",

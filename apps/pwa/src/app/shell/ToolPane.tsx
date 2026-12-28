@@ -20,6 +20,7 @@ import { TerminalPage } from "../../features/terminal/presentation/TerminalEntry
 import { ReleaseNotesPage } from "../../features/release-notes/presentation/ReleaseNotesPage.tsx";
 import { PentestPage } from "../../features/pentest/presentation/PentestPage.tsx";
 import { MockupsPage } from "../../features/mockups/presentation/MockupsPage.tsx";
+import { NetzPage } from "../../features/netz/presentation/NetzPage.tsx";
 import { hostLabel, useHubStatus } from "./hub-status.ts";
 
 export const TITLES: Partial<Record<ListPage, string>> = {
@@ -29,6 +30,7 @@ export const TITLES: Partial<Record<ListPage, string>> = {
   media: "Medien",
   analyse: "Analyse",
   pc: "Am PC eintippen",
+  netz: "Netz",
   status: "Provider-Status",
   vault: "Notizen",
   swarms: "Agenten-Swarms",
@@ -133,6 +135,7 @@ export function ToolPane({
         {page === "releasenotes" && <ReleaseNotesPage />}
         {page === "mockups" && <MockupsPage />}
         {page === "pentest" && <PentestPage />}
+        {page === "netz" && <NetzPage />}
       </div>
     </section>
   );

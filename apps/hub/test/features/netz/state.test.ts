@@ -22,7 +22,7 @@ const SOLL: NetzSoll = {
     { id: "omarchy", label: "omarchy" },
     { id: "hivemind", label: "hivemind" },
     { id: "evox2", label: "evox2" },
-    { id: "nas", label: "NAS" },
+    { id: "nas", label: "NAS", warumd: "30_hosts/nas.md" },
   ],
   backups: [
     { id: "nas-nacht", host: "nas", taktSec: 86_400 },
@@ -90,23 +90,23 @@ describe("Netz-Zustand (EPIC-P110, ADR-0154)", () => {
       fehlendeQuellen: [],
       hosts: [
         {
-          id: "omarchy", label: "omarchy", error: null, level: "crit", disks: [{ mount: "/", usedPercent: 92 }], swapUsedPercent: 12.5,
+          id: "omarchy", label: "omarchy", warumd: null, error: null, level: "crit", disks: [{ mount: "/", usedPercent: 92 }], swapUsedPercent: 12.5,
           backups: [{ id: "heim-lokal", lastOk: iso(JETZT - STD) }, { id: "heim-vault", lastOk: null }],
           alarms: [{ kind: "disk_used", level: "crit", subject: "/", since: iso(JETZT - 2 * TAG) }], truncated: 0,
         },
         {
-          id: "hivemind", label: "hivemind", error: null, level: "warn", disks: [{ mount: "/", usedPercent: 41 }, { mount: "/srv", usedPercent: 85 }], swapUsedPercent: null,
+          id: "hivemind", label: "hivemind", warumd: null, error: null, level: "warn", disks: [{ mount: "/", usedPercent: 41 }, { mount: "/srv", usedPercent: 85 }], swapUsedPercent: null,
           backups: [], alarms: [{ kind: "disk_used", level: "warn", subject: "/srv", since: iso(JETZT - 5 * 60_000) }], truncated: 0,
         },
         {
-          id: "evox2", label: "evox2", error: "keine Antwort seit 300 s", level: "crit", disks: [{ mount: "/", usedPercent: 96 }], swapUsedPercent: 84, backups: [],
+          id: "evox2", label: "evox2", warumd: null, error: "keine Antwort seit 300 s", level: "crit", disks: [{ mount: "/", usedPercent: 96 }], swapUsedPercent: 84, backups: [],
           alarms: [
             { kind: "disk_used", level: "crit", subject: "/", since: iso(JETZT - 300_000) },
             { kind: "swap_used", level: "crit", subject: "swap", since: iso(JETZT - TAG) },
           ], truncated: 0,
         },
         {
-          id: "nas", label: "NAS", error: "noch kein Messwert", level: "crit", disks: [], swapUsedPercent: null,
+          id: "nas", label: "NAS", warumd: "30_hosts/nas.md", error: "noch kein Messwert", level: "crit", disks: [], swapUsedPercent: null,
           backups: [{ id: "nas-nacht", lastOk: iso(JETZT - 3 * TAG) }],
           alarms: [{ kind: "backup_stale", level: "crit", subject: "nas-nacht", since: iso(JETZT - TAG) }], truncated: 0,
         },

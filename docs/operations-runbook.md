@@ -227,6 +227,13 @@ Fleet-Token nicht durch — aktualisieren; danach liest der nächste Abruf. `net
 schaltet das Zusammenführen ab; dann steht der Host mit „noch kein Abzug“ in der
 Liste, und `fehlendeQuellen` nennt `peers`.
 
+**Netz-Cockpit in der PWA (ADR-0154):** `#/netz` zeigt je Host die Ampel mit „seit
+wann“ und nennt oben die Quellen, die der Bericht nicht lesen konnte. Reiter:
+Hardware (Platten je Mount, RAID), Dienste (Filter nach Zustand, Art, Wort), Backups
+(Zustand) und Datenorte (Menschenfläche). Der Host-Filter bleibt über Reiter und
+Neuladen stehen. Am PC steht die Seite ab Werk nicht in der Leiste: Schnellsuche
+nach „Netz“ oder einblenden unter Einstellungen → Sidebar.
+
 **Backups (ADR-0154, ADR-0173):** Den letzten Erfolg eines Backups meldet die
 Stempel-Datei auf seinem Host. Steht in `~/.config/ancientvoid/netz-stempel` je
 Zeile `<Kennung im Soll> <Pfad der Stempel-Datei>`, liest die Sonde Zeit und

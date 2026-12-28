@@ -57,7 +57,7 @@ export function createNetzReader(deps: NetzReaderDeps): NetzReader {
     const jetztMs = jetzt.getTime();
     const gemessen = new Map(deps.messwert.hosts().map((m) => [m.host, m] as const));
 
-    const zustand = (id: string, label: string): NetzStateHost => {
+    const zustand = (id: string, label: string, warumd: string | null = null): NetzStateHost => {
       const m = gemessen.get(id);
       // Der laufende Messwert mit seinem Zeitstempel; ohne beides keinen Schwellen-Alarm.
       const ist = (value: number | null): Punkt | null => (m && m.ts !== null && value !== null ? { ts: m.ts, value } : null);
@@ -87,6 +87,7 @@ export function createNetzReader(deps: NetzReaderDeps): NetzReader {
       return {
         id,
         label,
+        warumd,
         error: m ? m.error : NOCH_KEIN_MESSWERT,
         level: ampel(alarms),
         disks: disks.slice(0, NETZ_GRENZEN.liste),
@@ -97,7 +98,7 @@ export function createNetzReader(deps: NetzReaderDeps): NetzReader {
       };
     };
 
-    const hosts = deps.soll.hosts.map((h) => zustand(h.id, h.label));
+    const hosts = deps.soll.hosts.map((h) => zustand(h.id, h.label, h.warumd ?? null));
     const imSoll = new Set(deps.soll.hosts.map((h) => h.id));
     const nurGemessen = [...gemessen.values()].filter((m) => !imSoll.has(m.host)).sort((a, b) => (a.host < b.host ? -1 : a.host > b.host ? 1 : 0));
     hosts.push(...nurGemessen.map((m) => zustand(m.host, m.label)));

@@ -28,7 +28,7 @@ Warum die Reihe nicht als Kommando gewählt wird: Ein Schlüssel, der `$SSH_ORIG
 
 Vertrag in `@ancientvoid/contracts/netz`, additiv zu ADR-0154:
 
-- `GET /api/netz/dienste` liefert `NetzDiensteReport`: je Host `gesammeltUm`, `fehler`, `dienste[]` (Kennung, Art, Name, Zustand, „seit“, RAM, CPU-Anteil, Name im Soll) und `truncated`; höchstens 200 Dienste je Host, was darüber zählt `truncated`. Die Listen stehen in dieser eigenen Route, der Zustandsbericht bleibt klein.
+- `GET /api/netz/dienste` liefert `NetzDiensteReport`: je Host `gesammeltUm`, `fehler`, `dienste[]` (Kennung, Art, Name, Zustand, „seit“, RAM, CPU-Anteil, Name im Soll), `raid[]` (alle RAID-Arrays desselben Abzugs — nicht nur die ohne Redundanz; additiv, T110.8) und `truncated`; höchstens 200 Dienste je Host, was darüber zählt `truncated`. Die Listen stehen in dieser eigenen Route, der Zustandsbericht bleibt klein.
 - Drei Alarmarten dazu, alle `crit` und alle mit „seit wann“ (Ruhe):
 
 | Alarm | Kriterium | „seit wann“ |

@@ -3,6 +3,7 @@
 // Gemeinsame Texte und Hub-Vertrag (EPIC-P112 T112.104); Feature-Texte liegen in features/<f>/i18n.ts.
 export const de = {
   "app.data_from": "Daten vom",
+  "app.netz": "Netz",
   "app.popup_blocked":
     "Das Fenster wurde nicht geöffnet. Der Browser blockiert Pop-ups für diese Seite — bitte erlauben und noch einmal versuchen.",
   "app.swarms": "Swarms",
@@ -234,6 +235,7 @@ export const de = {
   "quick.tool_desk": "Weiterer Bildschirm",
   "quick.tool_discovered": "Entdeckt",
   "quick.tool_fabric": "Fabric",
+  "quick.tool_netz": "Netz",
   "quick.tool_pentest": "Pentest",
   "quick.tool_releasenotes": "Release-Notes",
   "quick.tool_sessions": "Alle Sessions",

@@ -7476,6 +7476,466 @@
       "en": "Width in pixels"
     },
     {
+      "key": "netz.abgeschnitten",
+      "de": "{n} weitere Einträge stehen nicht im Bericht.",
+      "en": "{n} more entries are not in the report."
+    },
+    {
+      "key": "netz.abzug_nicht_aktuell",
+      "de": "Der Abzug ist nicht aktuell: {grund}",
+      "en": "The inventory is not current: {reason}"
+    },
+    {
+      "key": "netz.alarm_backup_stale",
+      "de": "Backup veraltet",
+      "en": "Backup stale"
+    },
+    {
+      "key": "netz.alarm_disk_used",
+      "de": "Platte voll",
+      "en": "Disk full"
+    },
+    {
+      "key": "netz.alarm_raid_degraded",
+      "de": "RAID ohne Redundanz",
+      "en": "RAID without redundancy"
+    },
+    {
+      "key": "netz.alarm_service_drift",
+      "de": "Dienst des Solls fehlt",
+      "en": "Expected service missing"
+    },
+    {
+      "key": "netz.alarm_service_failed",
+      "de": "Dienst fehlgeschlagen",
+      "en": "Service failed"
+    },
+    {
+      "key": "netz.alarm_swap_used",
+      "de": "Swap voll",
+      "en": "Swap full"
+    },
+    {
+      "key": "netz.alle",
+      "de": "alle",
+      "en": "all"
+    },
+    {
+      "key": "netz.alle_hosts",
+      "de": "Alle Hosts",
+      "en": "All hosts"
+    },
+    {
+      "key": "netz.alter",
+      "de": "Alter",
+      "en": "Age"
+    },
+    {
+      "key": "netz.ampel_crit",
+      "de": "kritisch",
+      "en": "Critical"
+    },
+    {
+      "key": "netz.ampel_ok",
+      "de": "in Ordnung",
+      "en": "OK"
+    },
+    {
+      "key": "netz.ampel_warn",
+      "de": "Warnung",
+      "en": "Warning"
+    },
+    {
+      "key": "netz.art",
+      "de": "Art",
+      "en": "Kind"
+    },
+    {
+      "key": "netz.art_alle",
+      "de": "alle Arten",
+      "en": "all kinds"
+    },
+    {
+      "key": "netz.art_container",
+      "de": "Container",
+      "en": "container"
+    },
+    {
+      "key": "netz.art_unit",
+      "de": "Unit",
+      "en": "unit"
+    },
+    {
+      "key": "netz.art_user_unit",
+      "de": "Unit (Benutzer)",
+      "en": "user unit"
+    },
+    {
+      "key": "netz.backup",
+      "de": "Backup",
+      "en": "Backup"
+    },
+    {
+      "key": "netz.backup_keins",
+      "de": "kein Backup genannt",
+      "en": "no backup named"
+    },
+    {
+      "key": "netz.backup_stand",
+      "de": "{n} im Soll, {veraltet} veraltet",
+      "en": "{n} expected, {veraltet} stale"
+    },
+    {
+      "key": "netz.backups",
+      "de": "Backups",
+      "en": "Backups"
+    },
+    {
+      "key": "netz.bericht_unvollstaendig",
+      "de": "Der Bericht ist unvollständig, nicht beruhigend — diese Quellen fehlen: {quellen}",
+      "en": "The report is incomplete, not reassuring — these sources are missing: {quellen}"
+    },
+    {
+      "key": "netz.cpu",
+      "de": "CPU",
+      "en": "CPU"
+    },
+    {
+      "key": "netz.dienst",
+      "de": "Dienst",
+      "en": "Service"
+    },
+    {
+      "key": "netz.gesammelt",
+      "de": "Abzug vom {zeit}",
+      "en": "Inventory from {time}"
+    },
+    {
+      "key": "netz.groesse",
+      "de": "Größe",
+      "en": "Size"
+    },
+    {
+      "key": "netz.host",
+      "de": "Host",
+      "en": "Host"
+    },
+    {
+      "key": "netz.im_soll",
+      "de": " · im Soll: {name}",
+      "en": " · expected as {name}"
+    },
+    {
+      "key": "netz.kein_raid",
+      "de": "Kein RAID gemeldet.",
+      "en": "No RAID reported."
+    },
+    {
+      "key": "netz.keine_backups",
+      "de": "Kein Backup entspricht dem Filter — oder die Soll-Liste nennt keins.",
+      "en": "No backup matches the filter — or the target list names none."
+    },
+    {
+      "key": "netz.keine_backups_kurz",
+      "de": "keine im Soll",
+      "en": "none expected"
+    },
+    {
+      "key": "netz.keine_dienste",
+      "de": "Kein Dienst entspricht dem Filter.",
+      "en": "No service matches the filter."
+    },
+    {
+      "key": "netz.keine_dienste_host",
+      "de": "Kein Dienst gemeldet.",
+      "en": "No service reported."
+    },
+    {
+      "key": "netz.keine_hosts",
+      "de": "Der Bericht kennt keinen Host.",
+      "en": "The report knows no host."
+    },
+    {
+      "key": "netz.keine_orte",
+      "de": "Kein Datenort entspricht dem Filter.",
+      "en": "No data location matches the filter."
+    },
+    {
+      "key": "netz.klasse",
+      "de": "Klasse",
+      "en": "Class"
+    },
+    {
+      "key": "netz.klasse_alle",
+      "de": "alle Klassen",
+      "en": "all classes"
+    },
+    {
+      "key": "netz.klasse_heiss",
+      "de": "heiß",
+      "en": "hot"
+    },
+    {
+      "key": "netz.klasse_kalt",
+      "de": "kalt",
+      "en": "cold"
+    },
+    {
+      "key": "netz.klasse_warm",
+      "de": "warm",
+      "en": "warm"
+    },
+    {
+      "key": "netz.laedt",
+      "de": "Netz-Zustand wird geladen…",
+      "en": "Loading network state…"
+    },
+    {
+      "key": "netz.letzter_erfolg",
+      "de": "Letzter Erfolg",
+      "en": "Last success"
+    },
+    {
+      "key": "netz.nicht_gemeldet",
+      "de": "nicht gemeldet",
+      "en": "not reported"
+    },
+    {
+      "key": "netz.nicht_gemessen",
+      "de": "nicht gemessen",
+      "en": "not measured"
+    },
+    {
+      "key": "netz.nicht_lesbar",
+      "de": "Netz nicht lesbar: {grund}",
+      "en": "Network not readable: {reason}"
+    },
+    {
+      "key": "netz.nie",
+      "de": "nie",
+      "en": "never"
+    },
+    {
+      "key": "netz.ohne_alarm",
+      "de": "Kein Alarm.",
+      "en": "No alarms."
+    },
+    {
+      "key": "netz.pfad",
+      "de": "Pfad",
+      "en": "Path"
+    },
+    {
+      "key": "netz.platte_max",
+      "de": "Platte, höchste Belegung",
+      "en": "Disk, highest usage"
+    },
+    {
+      "key": "netz.platten",
+      "de": "Platten",
+      "en": "Disks"
+    },
+    {
+      "key": "netz.quelle_abzug",
+      "de": "Abzug der Hosts",
+      "en": "host inventory"
+    },
+    {
+      "key": "netz.quelle_messwerte",
+      "de": "Messdienst",
+      "en": "metrics service"
+    },
+    {
+      "key": "netz.quelle_peers",
+      "de": "Hosts mit eigenem Hub",
+      "en": "hosts with their own hub"
+    },
+    {
+      "key": "netz.quelle_restic",
+      "de": "Restic-Repos",
+      "en": "restic repositories"
+    },
+    {
+      "key": "netz.quelle_stempel",
+      "de": "Backup-Stempel",
+      "en": "backup markers"
+    },
+    {
+      "key": "netz.raid",
+      "de": "RAID",
+      "en": "RAID"
+    },
+    {
+      "key": "netz.raid_unbekannt",
+      "de": "Zustand nicht bekannt",
+      "en": "state unknown"
+    },
+    {
+      "key": "netz.raid_zaehlung",
+      "de": "{aktiv} von {mitglieder} Platten aktiv",
+      "en": "{aktiv} of {mitglieder} disks active"
+    },
+    {
+      "key": "netz.ram",
+      "de": "RAM",
+      "en": "RAM"
+    },
+    {
+      "key": "netz.reiter",
+      "de": "Reiter des Netz-Cockpits",
+      "en": "Network cockpit tabs"
+    },
+    {
+      "key": "netz.seit_minuten",
+      "de": "seit {n} min",
+      "en": "since {n} min"
+    },
+    {
+      "key": "netz.seit_spalte",
+      "de": "Seit",
+      "en": "Since"
+    },
+    {
+      "key": "netz.seit_stunden",
+      "de": "seit {n} h",
+      "en": "since {n} h"
+    },
+    {
+      "key": "netz.seit_tage",
+      "de": "seit {n} d",
+      "en": "since {n} d"
+    },
+    {
+      "key": "netz.smart_hinweis",
+      "de": "SMART-Werte der Platten erhebt der Hub noch nicht.",
+      "en": "The hub does not collect disk SMART values yet."
+    },
+    {
+      "key": "netz.soll_stand",
+      "de": "Soll vom {stand} · Herkunft: {quelle}",
+      "en": "Target from {stand} · source: {quelle}"
+    },
+    {
+      "key": "netz.status",
+      "de": "Status",
+      "en": "Status"
+    },
+    {
+      "key": "netz.status_failed",
+      "de": "fehlgeschlagen",
+      "en": "failed"
+    },
+    {
+      "key": "netz.status_running",
+      "de": "läuft",
+      "en": "running"
+    },
+    {
+      "key": "netz.status_stopped",
+      "de": "gestoppen",
+      "en": "stopped"
+    },
+    {
+      "key": "netz.status_unknown",
+      "de": "unbekannt",
+      "en": "unknown"
+    },
+    {
+      "key": "netz.stempel_fehlt",
+      "de": "kein Stempel gemeldet",
+      "en": "no marker reported"
+    },
+    {
+      "key": "netz.suche",
+      "de": "Dienst suchen",
+      "en": "Search service"
+    },
+    {
+      "key": "netz.suche_platzhalter",
+      "de": "Kennung, Name oder Soll-Dienst",
+      "en": "ID, name or expected service"
+    },
+    {
+      "key": "netz.swap",
+      "de": "Swap",
+      "en": "Swap"
+    },
+    {
+      "key": "netz.tab_backups",
+      "de": "Backups",
+      "en": "Backups"
+    },
+    {
+      "key": "netz.tab_datenorte",
+      "de": "Datenorte",
+      "en": "Data locations"
+    },
+    {
+      "key": "netz.tab_dienste",
+      "de": "Dienste",
+      "en": "Services"
+    },
+    {
+      "key": "netz.tab_hardware",
+      "de": "Hardware",
+      "en": "Hardware"
+    },
+    {
+      "key": "netz.title",
+      "de": "Netz",
+      "en": "Network"
+    },
+    {
+      "key": "netz.uebersicht",
+      "de": "Übersicht",
+      "en": "Overview"
+    },
+    {
+      "key": "netz.vor_minuten",
+      "de": "vor {n} min",
+      "en": "{n} min ago"
+    },
+    {
+      "key": "netz.vor_stunden",
+      "de": "vor {n} h",
+      "en": "{n} h ago"
+    },
+    {
+      "key": "netz.vor_tagen",
+      "de": "vor {n} d",
+      "en": "{n} d ago"
+    },
+    {
+      "key": "netz.warum",
+      "de": "Warum",
+      "en": "Why"
+    },
+    {
+      "key": "netz.zugriff",
+      "de": "Zugriff",
+      "en": "Access"
+    },
+    {
+      "key": "netz.zustand",
+      "de": "Zustand",
+      "en": "State"
+    },
+    {
+      "key": "netz.zustand_ohne",
+      "de": "kein Stempel",
+      "en": "no marker"
+    },
+    {
+      "key": "netz.zustand_ok",
+      "de": "aktuell",
+      "en": "current"
+    },
+    {
+      "key": "netz.zustand_veraltet",
+      "de": "veraltet",
+      "en": "stale"
+    },
+    {
       "key": "new-session.anthropic_model",
       "match": "anthropic/claude-opus-5-5",
       "de": "anthropic/claude-opus-5-5",

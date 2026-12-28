@@ -16,4 +16,5 @@ export type CommandsListPage =
   | "analyse"
   | "releasenotes"
   | "pentest"
-  | "mockups";
+  | "mockups"
+  | "netz";

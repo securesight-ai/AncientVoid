@@ -5,6 +5,8 @@ import type { Abzug, NetzDienstStand, RaidFehler, Socket, StempelZeile } from ".
 interface NetzSollHost {
   id: string;
   label: string;
+  /** Pfad der Vault-Notiz, die sagt, warum es diesen Host gibt; fehlt in der Soll-Datei, fehlt hier. */
+  readonly warumd?: string | undefined;
 }
 
 /** Backup der Soll-Liste: der Takt entscheidet, ab wann ein Stempel zu alt ist. */
