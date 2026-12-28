@@ -61,7 +61,14 @@ export const mkRun = (plan: SwarmPlan, fr: SwarmFrame = frame()): Swarm => ({
 export function fakePort() {
   let n = 0;
   const statuses = new Map<string, string>();
-  const texts = new Map<string, string>();
+  const seqs = new Map<string, number>();
+  // Jede gesetzte Antwort ist eine neue Nachricht, auch wenn sie wortgleich ist.
+  const texts = new (class extends Map<string, string> {
+    override set(id: string, text: string): this {
+      seqs.set(id, (seqs.get(id) ?? 0) + 1);
+      return super.set(id, text);
+    }
+  })();
   const created: string[] = [];
   const port: SwarmSessionPort = {
     async create() {
@@ -81,7 +88,7 @@ export function fakePort() {
     },
     async lastAssistant(sessionId: string) {
       const text = texts.get(sessionId);
-      return text === undefined ? null : { text, bytes: text.length, blobRef: null };
+      return text === undefined ? null : { text, bytes: text.length, blobRef: null, seq: seqs.get(sessionId) ?? 0 };
     },
     async writeBlob() {
       return "blob:1";

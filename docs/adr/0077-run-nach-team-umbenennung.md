@@ -173,3 +173,9 @@ Automation-Blobs mit Altedform werden toleriert gelesen (§4).
 - **Kein Bezug:** EventStore/WS (die Fläche emittiert keine Events — Polling
   alle 3 s), SQLite, Loops/Factory, Session-Turn-Metriken (`modules/runs/`),
   Session-Statuszeile (`15-run-strip.css`).
+
+## Nachtrag 28.12.2026 — unlesbarer Plan (EPIC-P102, AC-P102-17)
+
+Kommentare und überzählige Kommas repariert der Hub selbst. Bleibt der Plan unlesbar, fragt er genau einmal mit dem
+Fehler zurück, erst danach kommt das Gate mit der Rohantwort. `Swarm.planRepairSeq` (additiv, optional) hält die
+Rückfrage über einen Neustart fest. Abgeschnittenes JSON wird nicht geschlossen.

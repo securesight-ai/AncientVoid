@@ -43,7 +43,7 @@ export function createSwarmSessionPort(deps: { sessions: SwarmSessionsPort }): S
       // längere Plan endete als plan_unreadable.
       const fromBlob = typeof raw === "string" ? null : await readBlobText(deps.sessions, sessionId, lastEvent.blobRef);
       const last = assistantText(raw, fromBlob, lastEvent.summary);
-      return { text: last, bytes: Buffer.byteLength(last, "utf8"), blobRef: null };
+      return { text: last, bytes: Buffer.byteLength(last, "utf8"), blobRef: null, seq: lastEvent.seq };
     },
     async writeBlob(sessionId, text) {
       return deps.sessions.writeBlobRef(sessionId, text);
