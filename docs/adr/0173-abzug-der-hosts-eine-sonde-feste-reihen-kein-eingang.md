@@ -50,6 +50,7 @@ Die Tabellen `netz_*` in der Hub-Datenbank (Migration 50) halten je Host den let
 - **Eigener Host:** Der Hub führt die Sonde aus dem Repo aus.
 - **Hosts ohne Hub:** `netz.sshHosts[]` der Hub-Konfiguration, je Host ein eigener Schlüssel (`identityFile`); der Hub öffnet SSH ohne Kommando.
 - **Hosts mit eigenem Hub:** noch nicht. Der Bericht nennt `peers` als fehlende Quelle.
+- **Backups (T110.4):** Den letzten Erfolg meldet die Stempel-Datei auf dem Host. Die Sonde liest je Zeile der Liste `~/.config/ancientvoid/netz-stempel` (`<Kennung im Soll> <Pfad>`) Zeit und Größe der Datei — den Inhalt nur bei Dateien bis 1 KB, ein Dump ist ein Archiv. Restic-Repos liest der Hub über `netz.restic[]` der Hub-Config: je Backup ein festes Kommando ohne Shell, das `restic snapshots --json` liefert, meist `sudo -n <festes Skript>` über eine Vermittler-Regel (ADR-0139). Das Repo-Passwort bleibt außerhalb des Hub-Prozesses (EPIC-P110 §3.7). Was nicht gelesen wurde oder scheiterte, steht als fehlende Quelle `restic` im Bericht; ein leeres Repo ist gelesen und meldet keinen letzten Erfolg.
 
 ## Verworfene Wege
 
@@ -61,7 +62,7 @@ Die Tabellen `netz_*` in der Hub-Datenbank (Migration 50) halten je Host den let
 ## Konsequenzen
 
 - **Vertrag:** `@ancientvoid/contracts/netz` wächst additiv (Route, `NetzDiensteReport`, drei Alarmarten).
-- **Roll-out ist Menschenarbeit** (T110.19, Eintrag in EPIC-P000): Die Sonde liegt auf jedem Host ohne Hub als `~/ancientvoid-netz.sh`, je Reihe ein Schlüssel in `authorized_keys`, zum Beispiel
+- **Roll-out ist Menschenarbeit** (T110.19, Eintrag in EPIC-P000): Auf jedem Host mit Backups liegt die Stempel-Liste `~/.config/ancientvoid/netz-stempel`. Die Sonde liegt auf jedem Host ohne Hub als `~/ancientvoid-netz.sh`, je Reihe ein Schlüssel in `authorized_keys`, zum Beispiel
   `command="NETZ_MODUS=abzug /bin/sh ~/ancientvoid-netz.sh",restrict ssh-ed25519 …` dazu `netz.sshHosts` in der Hub-Konfiguration. Bis dahin steht der Host mit der Meldung des scheiternden Abzugs in der Liste.
 - **Ohne root ehrlich:** SMART, ufw und das Journal melden „keine Berechtigung“, solange keine sudo-Regel besteht (EPIC-P110 §3.7).
 - **Tests:** `apps/hub/test/features/netz/abzug.test.ts` fährt die Sonde mit Attrappen und einmal gegen den echten Host (Linux) und hält ihre Invarianten fest: kein Eingang, kein Schreiben, keine Reihe außer den drei.

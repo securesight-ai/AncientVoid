@@ -217,6 +217,16 @@ Meldung dabei, warum sie fehlt — `noch kein Abzug`, die Meldung des letzten
 scheiternden Abzugs oder `keine Antwort seit …`. Der Zustandsbericht zählt daraus
 drei Alarme: `service_failed`, `service_drift` und `raid_degraded`.
 
+**Backups (ADR-0154, ADR-0173):** Den letzten Erfolg eines Backups meldet die
+Stempel-Datei auf seinem Host. Steht in `~/.config/ancientvoid/netz-stempel` je
+Zeile `<Kennung im Soll> <Pfad der Stempel-Datei>`, liest die Sonde Zeit und
+Größe der Datei — bei Dumps ist die Größe der Stand. Fehlt der Stempel, zeigt der
+Bericht `lastOk: null`, nicht „läuft“. Restic-Repos liest der Hub über
+`netz.restic[]` der Hub-Config: je Backup ein festes Kommando ohne Shell, das
+`restic snapshots --json` liefert (meist `sudo -n <festes Skript>` über eine
+Vermittler-Regel); das Repo-Passwort kommt nie in den Hub-Prozess. Scheitert der
+Abruf, steht `restic` in `fehlendeQuellen`.
+
 **Speicher-Wächter (BUG-0074/0075):** `/api/health` meldet unter `checks.memory` den Heap-Füllstand
 des Hub-Prozesses. Ab 60 % des V8-Heap-Limits steht `status: "degraded"` mit Klartext, ab 80 % ist die
 Stufe `critical`. Der Hub schreibt Stufenwechsel (`hub heap ok → warn`) ins Log, alle 30 s geprüft. Ein

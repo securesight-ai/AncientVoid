@@ -9,8 +9,9 @@ import { join } from "node:path";
 import { ProcessRunner } from "@ancientvoid/workers";
 import { NetzDiensteReport, NetzStateReport, type HostMetricPoint } from "@ancientvoid/contracts";
 import { ABZUG } from "../../support/netz-abzug.ts";
-import { createNetzSammler, type NetzSammler } from "../../../src/features/netz/application/sammler.ts";
-import type { NetzQuelle } from "../../../src/features/netz/application/ports.ts";
+import { createNetzAbzugSammler, type NetzAbzugSammler } from "../../../src/features/netz/application/sammler.ts";
+import type { NetzQuelle, NetzResticPort, NetzSoll } from "../../../src/features/netz/application/ports.ts";
+import { createResticPort } from "../../../src/features/netz/infrastructure/restic.ts";
 import { liesAbzug } from "../../../src/features/netz/infrastructure/abzug.ts";
 import { createSqliteNetzStore } from "../../../src/features/netz/infrastructure/sqlite-netz-store.ts";
 import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
@@ -94,12 +95,12 @@ async function hub(opts: { netz?: NetzFeature }) {
 }
 
 /** Ein Netz-Lager mit Sammler für die Routen: die Quellen sind gestellt; die Uhr ist die echte, wie im laufenden Hub. */
-async function lager(quellen: readonly NetzQuelle[]) {
+async function lager(quellen: readonly NetzQuelle[], soll: NetzSoll = packagedSoll(), restic: NetzResticPort | null = null) {
   const db = new HubDatabase(":memory:");
   cleanup.push(() => db.close());
-  const sammler: NetzSammler = createNetzSammler({ store: createSqliteNetzStore(db), quellen, soll: packagedSoll(), now: Date.now, logger: { warn: () => undefined } });
+  const sammler: NetzAbzugSammler = createNetzAbzugSammler({ store: createSqliteNetzStore(db), quellen, soll, now: Date.now, logger: { warn: () => undefined } });
   cleanup.push(() => sammler.stop());
-  return { db, sammler, netz: wireNetz({ hostMetrics: null, db, sammelt: true }) };
+  return { db, sammler, netz: wireNetz({ hostMetrics: null, db, sammler: { abzug: sammler, restic }, soll }) };
 }
 
 /** Eine Quelle über gestellte Antworten: je Abruf der nächste Text, oder wirft die Meldung. */
@@ -130,13 +131,14 @@ describe("GET /api/netz/state (EPIC-P110)", () => {
   it("liefert den Bericht für vier synthetische Hosts — Ampel, „seit wann“ aus dem Verlauf, unter 4 KB — und Agenten dürfen lesen", async () => {
     const service = await dienst();
     cleanup.push(() => service.stop());
-    const h = await hub({ netz: wireNetz({ hostMetrics: service, db: new HubDatabase(":memory:"), sammelt: true }) });
+    const h = await hub({ netz: wireNetz({ hostMetrics: service, db: new HubDatabase(":memory:"), sammler: undefined }) });
     const res = await h.get();
     expect(res.statusCode).toBe(200);
     expect(NetzStateReport.parse(res.json())).toEqual({
       generatedAt: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/),
       truncated: 0,
-      fehlendeQuellen: ["peers", "stempel"],
+      // Kein Sammler in diesem Test: die Abzüge fehlen als Quelle.
+      fehlendeQuellen: ["peers", "abzug"],
       hosts: [
         { id: "omarchy", label: "omarchy", error: null, level: "crit", disks: [{ mount: "/", usedPercent: 92 }], swapUsedPercent: 12.5, backups: [], alarms: [{ kind: "disk_used", level: "crit", subject: "/", since: iso(JETZT - STD) }], truncated: 0 },
         { id: "hivemind", label: "hivemind", error: null, level: "warn", disks: [{ mount: "/", usedPercent: 41 }, { mount: "/srv", usedPercent: 85 }], swapUsedPercent: null, backups: [], alarms: [{ kind: "disk_used", level: "warn", subject: "/srv", since: iso(JETZT - STD) }], truncated: 0 },
@@ -151,12 +153,12 @@ describe("GET /api/netz/state (EPIC-P110)", () => {
   it("ohne Messdienst stehen die Hosts des Solls mit „noch kein Messwert“, und der Bericht nennt die fehlenden Quellen", async () => {
     const db = new HubDatabase(":memory:");
     cleanup.push(() => db.close());
-    const h = await hub({ netz: wireNetz({ hostMetrics: null, db, sammelt: true }) });
+    const h = await hub({ netz: wireNetz({ hostMetrics: null, db, sammler: undefined }) });
     const res = await h.get();
     expect(res.statusCode).toBe(200);
     expect(NetzStateReport.parse(res.json())).toMatchObject({
       truncated: 0,
-      fehlendeQuellen: ["messwerte", "stempel"],
+      fehlendeQuellen: ["messwerte", "abzug"],
       hosts: [
         { id: "omarchy", error: "noch kein Messwert", level: "ok", disks: [], swapUsedPercent: null, backups: [], alarms: [], truncated: 0 },
         { id: "hivemind", error: "noch kein Messwert" },
@@ -164,6 +166,66 @@ describe("GET /api/netz/state (EPIC-P110)", () => {
         { id: "nas", error: "noch kein Messwert" },
       ],
     });
+  });
+});
+
+describe("Backups im Zustandsbericht (EPIC-P110 T110.4)", () => {
+  const TAG = 86_400_000;
+  const STEMPEL_MS = 1_796_000_000_000;
+  const soll: NetzSoll = {
+    stand: "2026-12-28",
+    hosts: [{ id: "omarchy", label: "omarchy" }],
+    backups: [
+      { id: "heim-lokal", host: "omarchy", taktSec: 86_400 },
+      { id: "heim-vault", host: "omarchy", taktSec: 3_600 },
+      { id: "ohne-stempel", host: "omarchy", taktSec: 86_400 },
+    ],
+    dienste: [],
+  };
+  const abzugMitStempel = ABZUG.replace("@@ logs/journal", `@@ stempel/heim-lokal\nzeit=${STEMPEL_MS / 1000}\ngroesse=41\nstand-42\n@@ logs/journal`);
+
+  it("Stempel aus dem Abzug: lastOk je Backup, älter als 2 × Takt ist crit — ein Backup ohne Stempel bleibt unbekannt, ohne Alarm", async () => {
+    const { netz, sammler } = await lager([quelle("omarchy", [{ text: abzugMitStempel }])], soll);
+    await sammler.tick("omarchy");
+    const h = await hub({ netz });
+    const res = await h.get();
+    expect(res.statusCode).toBe(200);
+    const report = NetzStateReport.parse(res.json());
+    // Die Stempel-Quelle ist gebunden: `stempel` steht nicht mehr unter den fehlenden Quellen, nur der Messdienst.
+    expect(report.fehlendeQuellen).toEqual(["messwerte"]);
+    expect(report.hosts[0]?.backups).toEqual([
+      { id: "heim-lokal", lastOk: iso(STEMPEL_MS) },
+      { id: "heim-vault", lastOk: null },
+      { id: "ohne-stempel", lastOk: null },
+    ]);
+    // Der Abzug bringt noch die fehlgeschlagene Unit und das RAID des Fixtures mit; der Backup-Alarm steht zuerst.
+    expect(report.hosts[0]?.alarms.map((a) => a.kind)).toEqual(["backup_stale", "service_failed", "raid_degraded"]);
+    expect(report.hosts[0]?.alarms[0]).toEqual({ kind: "backup_stale", level: "crit", subject: "heim-lokal", since: iso(STEMPEL_MS + 2 * TAG) });
+  });
+
+  it("Restic: der jüngste Snapshot ist der letzte Erfolg; ein Repo, das nicht las, steht als fehlende Quelle im Bericht", async () => {
+    const snapshot = "2026-12-27T03:30:00+01:00";
+    const restic = createResticPort(
+      [
+        { id: "heim-vault", host: "omarchy", kommando: [process.execPath, "-e", `process.stdout.write(JSON.stringify([{ time: "${snapshot}", paths: ["/vault"] }]))`], intervalSec: 3600 },
+        { id: "kaputt", host: "nas", kommando: [process.execPath, "-e", 'process.stderr.write("restic: repo does not exist"); process.exit(1)'], intervalSec: 3600 },
+      ],
+      { warn: () => undefined },
+    )!;
+    cleanup.push(() => restic.stop());
+    await restic.abrufen("heim-vault");
+    await restic.abrufen("kaputt");
+    const { netz } = await lager([], soll, restic);
+    const h = await hub({ netz });
+    const report = NetzStateReport.parse((await h.get()).json());
+    expect(report.fehlendeQuellen).toEqual(["messwerte", "restic"]);
+    expect(report.hosts[0]?.backups).toEqual([
+      { id: "heim-lokal", lastOk: null },
+      { id: "heim-vault", lastOk: new Date(snapshot).toISOString() },
+      { id: "ohne-stempel", lastOk: null },
+    ]);
+    // Stündlicher Takt: crit seit zwei Takte nach dem letzten Snapshot.
+    expect(report.hosts[0]?.alarms.filter((a) => a.kind === "backup_stale")).toEqual([{ kind: "backup_stale", level: "crit", subject: "heim-vault", since: iso(Date.parse(snapshot) + 2 * 3_600_000) }]);
   });
 });
 

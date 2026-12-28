@@ -104,7 +104,7 @@ export async function bootApp(rt: Runtime, p: Platform, s: SessionStack, v: Serv
     hostMetrics: hostMetrics ?? disabled("hostMetrics"),
     hostMetricsMergePeers: config.hostMetrics.mergePeers,
     // EPIC-P110 (ADR-0154, ADR-0173): Netz-Zustand über dieselben Messwerte und die Abzüge der Hosts.
-    netz: wireNetz({ hostMetrics: hostMetrics ?? null, db, sammelt: netzSammler !== undefined }),
+    netz: wireNetz({ hostMetrics: hostMetrics ?? null, db, sammler: netzSammler }),
     inference: inference ?? disabled("inference"),
     scan: scan ?? disabled("scan"),
     inferenzPforte: config.inference?.gate && inferenzPforte ? inferenzPforte : disabled("inferenzPforte"),

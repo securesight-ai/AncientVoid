@@ -127,9 +127,15 @@ export function sockets(abzug: Abzug): Socket[] {
 export function stempel(abzug: Abzug): StempelZeile[] {
   return [...abzug.abschnitte].flatMap(([name, abschnitt]) => {
     if (!name.startsWith("stempel/") || name === "stempel/fehler") return [];
-    const zeit = abschnitt.zeilen.find((zeile) => zeile.startsWith("zeit="))?.slice(5);
-    const inhalt = abschnitt.zeilen.filter((zeile) => !zeile.startsWith("zeit=")).join("\n");
-    return [{ kennung: name.slice("stempel/".length), zeitMs: sekunden(zeit), inhalt: inhalt || null, fehler: abschnitt.meldungen[0] ?? null }];
+    const feld = (name: string): string | undefined => abschnitt.zeilen.find((zeile) => zeile.startsWith(`${name}=`))?.slice(name.length + 1);
+    const inhalt = abschnitt.zeilen.filter((zeile) => !/^(zeit|groesse)=/.test(zeile)).join("\n");
+    return {
+      kennung: name.slice("stempel/".length),
+      zeitMs: sekunden(feld("zeit")),
+      bytes: zahl(feld("groesse")),
+      inhalt: inhalt || null,
+      fehler: abschnitt.meldungen[0] ?? null,
+    };
   });
 }
 

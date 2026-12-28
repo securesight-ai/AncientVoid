@@ -35,11 +35,11 @@ const SOLL: NetzSoll = {
 /** Ein Abzug-Port ohne jeden Abzug: jeder Host „noch kein Abzug“, ohne Alarm (Ruhe). */
 const KEIN_ABZUG: NetzAbzugPort = {
   hosts: () => [],
-  host: () => ({ gesammeltUm: null, fehler: NOCH_KEIN_ABZUG, dienste: [], sockets: [], raid: [], meldungen: [] }),
+  host: () => ({ gesammeltUm: null, fehler: NOCH_KEIN_ABZUG, dienste: [], sockets: [], raid: [], stempel: [], meldungen: [] }),
   sollFehltSeit: () => null,
 };
 
-const AKTUELL: NetzHostSicht = { gesammeltUm: iso(JETZT - MIN), fehler: null, dienste: [], sockets: [], raid: [], meldungen: [] };
+const AKTUELL: NetzHostSicht = { gesammeltUm: iso(JETZT - MIN), fehler: null, dienste: [], sockets: [], raid: [], stempel: [], meldungen: [] };
 
 /** Ein Abzug-Port mit je Host einer Sicht und den Anfängen der Soll-Abweichungen je Soll-Dienst. */
 const abzugUeber = (sichten: Record<string, NetzHostSicht>, fehltSeit: Record<string, number> = {}): NetzAbzugPort => ({
@@ -68,6 +68,7 @@ const messwert: NetzMesswertPort = {
 };
 
 const stempel: NetzStempelPort = {
+  fehlendeQuellen: [],
   lastOk: (_host, backup) => ({ "nas-nacht": JETZT - 3 * TAG, "heim-lokal": JETZT - STD })[backup] ?? null,
 };
 
@@ -215,7 +216,7 @@ describe("Netz-Zustand (EPIC-P110, ADR-0154)", () => {
         hosts: () => [{ host: "omarchy", label: "omarchy", error: null, ts: JETZT, disks: viele.map((i) => ({ mount: `/d${i}`, usedPercent: i % 2 ? 92 : 85 })), swapUsedPercent: null }],
         belegung: () => [],
       },
-      stempel: { lastOk: () => JETZT - 3 * TAG },
+      stempel: { fehlendeQuellen: [], lastOk: () => JETZT - 3 * TAG },
       soll: { stand: "2026-12-16", hosts: [{ id: "omarchy", label: "omarchy" }], backups: viele.map((i) => ({ id: `b${i}`, host: "omarchy", taktSec: 86_400 })), dienste: [] },
       abzug: KEIN_ABZUG,
       sammelt: true,
