@@ -135,6 +135,11 @@ ein Lauf in `beforeAll` mit 60 s statt zweier Läufe mit je 15 s.
 
 Offen: `browser-workspace.spec.ts:33` und `second-opinion.spec.ts:30`; zu beiden gibt es kein Fehlerbild.
 
+`recovery-deadline.test.ts` (rot in der CI von #1946): Der Fall nahm die erste Zeile „recovery finished“; unter Last
+schreibt sie auch eine andere Session. Er sucht jetzt nach der `sessionId` (mit verzögerten Nachbarn nachgestellt).
+Im CI-Lauf davor waren außerdem `notifications.test.ts` („records errors“) und `steer-lease.test.ts` (`managed` statt
+`observed`) rot, lokal grün; beide sind noch nicht untersucht.
+
 ## Handoff
 
 - [x] Datei im Index [`README.md`](README.md)

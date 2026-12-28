@@ -1,5 +1,6 @@
 
 
+import { stripChatStyleMarker } from "@ancientvoid/contracts";
 import { InitialPrompt } from "./InitialPrompt.tsx";
 import { t } from "../../../shared/i18n/index.ts";
 import { projectName } from "../domain/project-name.ts";
@@ -16,6 +17,7 @@ export function SessionDialogs() {
     deleteAsk, setDeleteAsk, leaveArchived, setReplyError,
     isLoop, harnessLabel, modelLabel, shownModel, loopView, hostLabel, quota,
   } = v;
+  const origin = record.originIntent ? stripChatStyleMarker(record.originIntent) : null;
   return (
     <>
       <Modal
@@ -26,8 +28,8 @@ export function SessionDialogs() {
         testid="session-title-modal"
       >
         <p class="session-title-modal-text">{title ?? projectName(session.project)}</p>
-        {record.originIntent && (
-          <p class="ui-modal-text">{t("session.origin_intent", { text: record.originIntent })}</p>
+        {origin && (
+          <p class="ui-modal-text">{t("session.origin_intent", { text: origin })}</p>
         )}
         {titleModalOpen && <InitialPrompt key={session.id} api={api} id={session.id} lastSeq={record.lastSeq} />}
         <dl class="kv-list session-title-details">

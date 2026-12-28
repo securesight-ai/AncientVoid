@@ -1,3 +1,4 @@
+import { stripChatStyleMarker } from "@ancientvoid/contracts";
 import { ConfirmDialog } from "../../../shared/ui/index.ts";
 import { useOverviewFrame } from "../application/frame-context.ts";
 import type { OverviewModel } from "../application/useOverview.ts";
@@ -33,7 +34,7 @@ export function OverviewDialogs({ model }: { model: OverviewModel }) {
         onConfirm={() => void model.removeConfirmed()}
         title={t("common.delete")}
         body={deleteAsk?.length === 1 && !deleteAsk[0]!.archived
-          ? tOverview("overview.delete_active", { name: deleteAsk[0]!.focus?.text || deleteAsk[0]!.title || deleteAsk[0]!.originIntent || deleteAsk[0]!.id })
+          ? tOverview("overview.delete_active", { name: deleteAsk[0]!.focus?.text || deleteAsk[0]!.title || (deleteAsk[0]!.originIntent ? stripChatStyleMarker(deleteAsk[0]!.originIntent) : null) || deleteAsk[0]!.id })
           : t("common.delete_forever", { "label": deleteAsk === null ? "" : deleteAsk.length === 1 ? t("common.one_session") : t("common.n_sessions", { "n": deleteAsk.length }) })}
         danger
         confirmLabel={t("common.delete")}

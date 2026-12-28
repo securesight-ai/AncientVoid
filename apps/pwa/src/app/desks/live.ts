@@ -42,4 +42,3 @@ export async function openNewDesk(from: Workspace): Promise<{ desk: number; resu
   if (desk === null) return { desk: 0, result: "blocked" };
   return { desk, result: await openPopout({ kind: "desk", desk }) };
 }
-

@@ -79,6 +79,16 @@ export function appHash(appId: string): string {
   return `#/apps/${appId}`;
 }
 
+/**
+ * Chat-Fassade WP2: die Chat-Fläche als eigene Vollfläche — `#/chat` (neue Unterhaltung) und
+ * `#/chat/<id>` (eine vorhandene Sitzung). Kein Eintrag in `PAGE_SLUG`: die Fläche ist keine
+ * Liste in der klassischen Hülle, sondern eine eigene Ansicht innerhalb derselben App und
+ * desselben Gerate-Tokens.
+ */
+export function chatHash(sessionId?: string): string {
+  return sessionId ? `#/chat/${encodeURIComponent(sessionId)}` : "#/chat";
+}
+
 
 /** Tabs, die eine eigene Hash-Route haben (EPIC-P48 / ADR-0071 / ADR-0138) — `datei` trägt den Pfad in `file`. */
 export type TailTab = "graph" | "git" | "datei" | "forge";
@@ -142,7 +152,9 @@ export type AppRoute =
   | { view: "filetree" }
   | { view: "projectfile"; projectPath: string; file: string; hostId?: string }
   /** EPIC-P115: eine App als Seite; `appId` ist immer eine Kennung, nie ein Ziel. */
-  | { view: "app"; appId: string };
+  | { view: "app"; appId: string }
+  /** Chat-Fassade WP2: eigene Vollfläche; ohne `sessionId` ist sie eine neue Unterhaltung. */
+  | { view: "chat"; sessionId?: string };
 
 function codeTarget(raw: string | undefined): CodeTarget | undefined {
   if (!raw) return undefined;
@@ -199,6 +211,9 @@ export function parseAppHash(hash: string): AppRoute {
   const anhang = /^#\/anhang\/([^/?#]+)\/?$/.exec(hash);
   if (anhang?.[1]) return { view: "attachment", attachmentId: decodeURIComponent(anhang[1]) };
   if (hash.startsWith("#/entwuerfe?")) return { view: "list", page: "mockups" };
+  // Chat-Fassade WP2: vor dem Slug-Match — `#/chat` und `#/chat/<id>` sind keine Listen-Seite.
+  const chat = /^#\/chat(?:\/([^/?#]+))?\/?$/.exec(hash);
+  if (chat) return { view: "chat", ...(chat[1] ? { sessionId: decodeURIComponent(chat[1]) } : {}) };
   const slug = /^#\/([a-z]*)\/?$/.exec(hash || "#/")?.[1];
   if (slug !== undefined) {
     const page = (Object.keys(PAGE_SLUG) as ListPage[]).find((p) => PAGE_SLUG[p] === slug);

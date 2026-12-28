@@ -156,4 +156,5 @@ Felder von `hub.config.json`; Erklärung und Beispiele: [`configuration.md`](con
 | `team.listen` | object \\| null | null |
 | `team.dialTimeoutMs` | integer | 10000 |
 | `team.maxTeams` | integer | 8 |
+| `chat` | object \\| null | null |
 | `terminalAutodetect` | boolean | true |
