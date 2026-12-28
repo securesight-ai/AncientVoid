@@ -7,7 +7,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ProcessRunner } from "@ancientvoid/workers";
-import { NetzDiensteReport, NetzStateReport, type HostMetricPoint } from "@ancientvoid/contracts";
+import { NetzDatenorteReport, NetzDiensteReport, NetzStateReport, type HostMetricPoint, type NetzDatenorte } from "@ancientvoid/contracts";
 import { ABZUG } from "../../support/netz-abzug.ts";
 import { createNetzAbzugSammler, type NetzAbzugSammler } from "../../../src/features/netz/application/sammler.ts";
 import type { NetzQuelle, NetzResticPort, NetzSoll } from "../../../src/features/netz/application/ports.ts";
@@ -18,7 +18,7 @@ import { AdapterRegistry } from "../../../src/composition/adapter-registry.ts";
 import { createHubApp } from "../../../src/composition/app.ts";
 import { HubDatabase } from "../../../src/composition/db.ts";
 import { wireNetz } from "../../../src/composition/netz.ts";
-import { packagedSoll } from "../../../src/features/netz/infrastructure/soll.ts";
+import { packagedSoll, sollAusDatenorte } from "../../../src/features/netz/infrastructure/datenorte.ts";
 import type { NetzFeature } from "../../../src/features/netz/index.ts";
 import { TokenService } from "../../../src/features/identity/infrastructure/tokens.ts";
 import { createHostMetricsService, type HostMetricsService } from "../../../src/features/hostmetrics/application/service.ts";
@@ -90,17 +90,18 @@ async function hub(opts: { netz?: NetzFeature }) {
   return {
     get: (label = "mensch") => app.inject({ method: "GET", url: "/api/netz/state", headers: { authorization: `Bearer ${tokens.issue(label).token}` } }),
     dienste: (label = "mensch") => app.inject({ method: "GET", url: "/api/netz/dienste", headers: { authorization: `Bearer ${tokens.issue(label).token}` } }),
-    anonyms: (url = "/api/netz/state") => app.inject({ method: "GET", url }),
+    anonyms: (url = "/api/netz/state", label?: string) => app.inject({ method: "GET", url, ...(label ? { headers: { authorization: `Bearer ${tokens.issue(label).token}` } } : {}) }),
+    datenorte: (label = "mensch", suffix = "") => app.inject({ method: "GET", url: `/api/netz/datenorte${suffix}`, headers: { authorization: `Bearer ${tokens.issue(label).token}` } }),
   };
 }
 
 /** Ein Netz-Lager mit Sammler für die Routen: die Quellen sind gestellt; die Uhr ist die echte, wie im laufenden Hub. */
-async function lager(quellen: readonly NetzQuelle[], soll: NetzSoll = packagedSoll(), restic: NetzResticPort | null = null) {
+async function lager(quellen: readonly NetzQuelle[], soll: NetzSoll = packagedSoll(), restic: NetzResticPort | null = null, datei?: NetzDatenorte) {
   const db = new HubDatabase(":memory:");
   cleanup.push(() => db.close());
   const sammler: NetzAbzugSammler = createNetzAbzugSammler({ store: createSqliteNetzStore(db), quellen, soll, now: Date.now, logger: { warn: () => undefined } });
   cleanup.push(() => sammler.stop());
-  return { db, sammler, netz: wireNetz({ hostMetrics: null, db, sammler: { abzug: sammler, restic }, soll }) };
+  return { db, sammler, netz: wireNetz({ hostMetrics: null, db, sammler: { abzug: sammler, restic }, soll, datei }) };
 }
 
 /** Eine Quelle über gestellte Antworten: je Abruf der nächste Text, oder wirft die Meldung. */
@@ -226,6 +227,77 @@ describe("Backups im Zustandsbericht (EPIC-P110 T110.4)", () => {
     ]);
     // Stündlicher Takt: crit seit zwei Takte nach dem letzten Snapshot.
     expect(report.hosts[0]?.alarms.filter((a) => a.kind === "backup_stale")).toEqual([{ kind: "backup_stale", level: "crit", subject: "heim-vault", since: iso(Date.parse(snapshot) + 2 * 3_600_000) }]);
+  });
+});
+
+describe("GET /api/netz/datenorte (EPIC-P110 T110.6, AC-P110-2)", () => {
+  const ORT_MS = 1_796_000_000_000;
+  const BACKUP_MS = 1_796_000_100_000;
+  const datei: NetzDatenorte = {
+    stand: "2026-12-28",
+    quelle: "20_systems/network/SSOT-Netz.md",
+    hosts: [{ id: "omarchy", label: "omarchy", warumd: "30_hosts/omarchy.md" }],
+    services: [],
+    backups: [{ id: "heim-vault", host: "omarchy", taktSec: 3_600, pfad: "/srv/backups/vault", verifizierung: "Restore-Test" }],
+    dataStores: [
+      { id: "vault", host: "omarchy", klasse: "heiss", pfad: "/home/user/vault", zugriff: "Obsidian", backup: "heim-vault" },
+      { id: "archiv", host: "omarchy", klasse: "kalt", pfad: "/srv/archiv", zugriff: "SMB" },
+    ],
+  };
+  const abzugMitStempeln = ABZUG.replace("@@ logs/journal", `@@ stempel/vault\nzeit=${ORT_MS / 1000}\ngroesse=4096\n@@ stempel/heim-vault\nzeit=${BACKUP_MS / 1000}\ngroesse=41\nstand-7\n@@ logs/journal`);
+
+  it("ohne Token 401; ohne Netz-Dienst 501 mit Grund statt 404", async () => {
+    const h = await hub({});
+    expect((await h.anonyms("/api/netz/datenorte")).statusCode).toBe(401);
+    const res = await h.datenorte();
+    expect(res.statusCode).toBe(501);
+    expect(res.json()).toEqual({ error: "Netz-Cockpit ist nicht eingerichtet" });
+  });
+
+  it("ein Agent liest Zustand und Dienste, die Datenorte nicht — Menschenfläche wie der Vault", async () => {
+    const { netz } = await lager([]);
+    const h = await hub({ netz });
+    expect((await h.anonyms("/api/netz/dienste", "agent:leser")).statusCode).toBe(200);
+    expect((await h.datenorte("agent:leser")).statusCode).toBe(403);
+    expect((await h.datenorte()).statusCode).toBe(200);
+  });
+
+  it("Soll × Ist: der Ort mit Größe und Änderung aus dem Stempel, sein Backup mit letztem Erfolg; ohne Stempel unbekannt", async () => {
+    const { netz, sammler } = await lager([quelle("omarchy", [{ text: abzugMitStempeln }])], sollAusDatenorte(datei), null, datei);
+    await sammler.tick("omarchy");
+    const h = await hub({ netz });
+    const res = await h.datenorte();
+    expect(res.statusCode).toBe(200);
+    expect(NetzDatenorteReport.parse(res.json())).toEqual({
+      stand: "2026-12-28",
+      quelle: "20_systems/network/SSOT-Netz.md",
+      klasse: null,
+      fehlendeQuellen: [],
+      orte: [
+        {
+          id: "vault",
+          host: "omarchy",
+          klasse: "heiss",
+          pfad: "/home/user/vault",
+          zugriff: "Obsidian",
+          geraet: null,
+          warumd: "30_hosts/omarchy.md",
+          ist: { existiert: true, bytes: 4096, geaendertUm: iso(ORT_MS), backup: { id: "heim-vault", pfad: "/srv/backups/vault", taktSec: 3_600, verifizierung: "Restore-Test", lastOk: iso(BACKUP_MS) } },
+        },
+        { id: "archiv", host: "omarchy", klasse: "kalt", pfad: "/srv/archiv", zugriff: "SMB", geraet: null, warumd: "30_hosts/omarchy.md", ist: { existiert: null, bytes: null, geaendertUm: null, backup: null } },
+      ],
+    });
+  });
+
+  it("?klasse= wählt eine Klasse; eine andere als die drei des Vertrags ist ein Fehler der Anfrage", async () => {
+    const { netz, sammler } = await lager([quelle("omarchy", [{ text: abzugMitStempeln }])], sollAusDatenorte(datei), null, datei);
+    await sammler.tick("omarchy");
+    const h = await hub({ netz });
+    const kalt = NetzDatenorteReport.parse((await h.datenorte("mensch", "?klasse=kalt")).json());
+    expect(kalt.klasse).toBe("kalt");
+    expect(kalt.orte.map((o) => o.id)).toEqual(["archiv"]);
+    expect((await h.datenorte("mensch", "?klasse=")).statusCode).toBe(400);
+    expect((await h.datenorte("mensch", "?klasse=lauwarm")).json()).toEqual({ error: "klasse muss eine von heiss, warm, kalt sein" });
   });
 });
 

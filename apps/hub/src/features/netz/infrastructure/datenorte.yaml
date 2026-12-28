@@ -1,0 +1,19 @@
+# EPIC-P110 T110.6 (ADR-0154 §2): die Soll-Datei — was im Netz sein soll, als Daten.
+#
+# Diese Datei ändert niemand von Hand. Sie entsteht aus der maschinenlesbaren Beilage des Vault-SSOT:
+#   node scripts/netz-datenorte-build.ts --ssot <Vault>/20_systems/network/SSOT-Netz.md
+# Die Beilage ist dort der einzige Block mit der Sprache `datenorte`; `--check` vergleicht, ohne zu schreiben.
+stand: '2026-12-28'
+quelle: Seed ohne Beilage im Vault-SSOT (20_systems/network/SSOT-Netz.md) — Dienste, Backups und Datenorte fehlen noch
+hosts:
+  - id: omarchy
+    label: omarchy
+  - id: hivemind
+    label: hivemind
+  - id: evox2
+    label: evox2
+  - id: nas
+    label: NAS
+services: []
+backups: []
+dataStores: []

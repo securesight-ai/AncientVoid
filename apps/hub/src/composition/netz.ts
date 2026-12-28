@@ -5,7 +5,7 @@
  */
 import { fileURLToPath } from "node:url";
 import { hostname } from "node:os";
-import { toHostId } from "@ancientvoid/contracts";
+import { toHostId, type NetzDatenorte } from "@ancientvoid/contracts";
 import type { createJsonLogger } from "../shared/logging/index.ts";
 import type { HubConfig } from "./config.ts";
 import type { HubDatabase } from "./db.ts";
@@ -16,9 +16,9 @@ import type { NetzResticPort, NetzSoll } from "../features/netz/application/port
 import { createNetzFeature, type NetzFeature } from "../features/netz/index.ts";
 import { hostmetricsMesswertPort, type HostMetricsQuelle } from "../features/netz/infrastructure/hostmetrics-messwert.ts";
 import { createResticPort } from "../features/netz/infrastructure/restic.ts";
+import { packagedDatenorte, packagedSoll } from "../features/netz/infrastructure/datenorte.ts";
 import { createSqliteNetzStore } from "../features/netz/infrastructure/sqlite-netz-store.ts";
 import { lokaleNetzQuelle, sshNetzQuelle } from "../features/netz/infrastructure/sonde.ts";
-import { packagedSoll } from "../features/netz/infrastructure/soll.ts";
 
 /** Die Sonde liegt im Repo neben dem Server-Code, der keinen Build-Schritt hat (ADR-0173). */
 const SONDE = fileURLToPath(new URL("../../../../scripts/netz-probe.sh", import.meta.url));
@@ -56,11 +56,18 @@ export function wireNetzSammler(config: HubConfig, io: { db: HubDatabase; keyFil
 }
 
 /** Composition Root: Port → Implementierung. Ohne hostmetrics bleibt der Bericht ohne Messwerte. */
-export function wireNetz(input: { hostMetrics: HostMetricsQuelle | null; db: HubDatabase; sammler: NetzSammler | undefined; soll?: NetzSoll | undefined }): NetzFeature {
+export function wireNetz(input: {
+  hostMetrics: HostMetricsQuelle | null;
+  db: HubDatabase;
+  sammler: NetzSammler | undefined;
+  soll?: NetzSoll | undefined;
+  datei?: NetzDatenorte | undefined;
+}): NetzFeature {
   const abzug = createNetzAbzugSicht(createSqliteNetzStore(input.db), Date.now);
   return createNetzFeature({
     messwert: hostmetricsMesswertPort(input.hostMetrics),
     soll: input.soll ?? packagedSoll(),
+    datei: input.datei ?? packagedDatenorte(),
     abzug,
     // Ohne Sammler gibt es auch keinen Restic-Leser; der Speicher hält, was der letzte Abzug an Stempeln sah.
     stempel: createNetzStempelPort({ abzug, restic: input.sammler?.restic ?? null }),

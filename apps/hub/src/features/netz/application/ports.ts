@@ -38,7 +38,7 @@ interface NetzSollDienst {
 
 /**
  * Soll-Liste (ADR-0154): was im Netz sein soll — Daten, nie Code; `stand` ist der Tag der Fassung.
- * Implementierung: infrastructure/soll.ts (bis T110.6 die Datei im Paket, danach die aus `datenorte.yaml` erzeugte).
+ * Implementierung: infrastructure/datenorte.ts — die Soll-Liste ist der Auszug der Soll-Datei `datenorte.yaml` (T110.6).
  */
 export interface NetzSoll {
   stand: string;

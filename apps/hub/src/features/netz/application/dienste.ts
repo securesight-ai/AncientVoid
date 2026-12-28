@@ -1,5 +1,5 @@
 import { NETZ_GRENZEN, type NetzDiensteHost, type NetzDiensteReport, type NetzDienstStatus } from "@ancientvoid/contracts";
-import { NOCH_KEIN_ABZUG } from "./sicht.ts";
+import { netzFehlendeQuellen } from "./sicht.ts";
 import type { NetzAbzugPort, NetzSoll } from "./ports.ts";
 import { sollName } from "../domain/dienste.ts";
 
@@ -59,15 +59,10 @@ export function createNetzDiensteReader(deps: NetzDiensteReaderDeps): NetzDienst
           truncated: Math.max(0, dienste.length - NETZ_GRENZEN.dienste),
         };
       });
-      // Ein Host des Solls, den niemand abruft (kein Stand, keine Meldung): die Abzüge der anderen Hubs fehlen.
-      const ohneAbruf = deps.soll.hosts.some((h) => {
-        const sicht = deps.abzug.host(h.id);
-        return sicht.gesammeltUm === null && sicht.fehler === NOCH_KEIN_ABZUG;
-      });
       return {
         hosts: hosts.slice(0, NETZ_GRENZEN.hosts),
         truncated: Math.max(0, hosts.length - NETZ_GRENZEN.hosts),
-        fehlendeQuellen: [...(deps.sammelt ? [] : ["abzug"]), ...(ohneAbruf ? ["peers"] : [])],
+        fehlendeQuellen: netzFehlendeQuellen(deps.soll.hosts, deps.abzug, deps.sammelt),
       };
     },
   };
