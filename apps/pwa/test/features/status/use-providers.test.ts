@@ -1,0 +1,57 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("preact/hooks", async () => (await import("../../support/hook-runtime.ts")).hooks);
+const { renderHook, settle } = await import("../../support/hook-runtime.ts");
+const { useProviders } = await import("../../../src/features/status/application/use-providers.ts");
+
+const adapter = (id: string, harness: string) => ({ id, harness, version: "1", capabilities: { reasoning: false, cost: false, features: {} } }) as never;
+const endpoint = { id: "e1", name: "Bild", kind: "image", baseUrl: "https://x.example", hasKey: false, models: [], createdAt: "", probe: null };
+const inventory = (...ids: string[]) => ({ items: ids.map((id) => ({ id, version: "2.0" })) });
+
+function client(over: Record<string, unknown> = {}) {
+  return {
+    health: vi.fn(), inventory: vi.fn(async () => inventory("claude", "aider")), catalog: vi.fn(async () => ({ models: [] })),
+    endpoints: vi.fn(async () => [endpoint]), probeEndpoint: vi.fn(async () => endpoint), engines: vi.fn(async () => ({ quellen: [] })), ...over,
+  };
+}
+const ADAPTERS = [adapter("konto-a", "claude"), adapter("konto-b", "claude")];
+const NO_USAGE = {};
+const mount = (api: ReturnType<typeof client>) => renderHook(() => useProviders(ADAPTERS, NO_USAGE, "hub", true), { api });
+const load = async (view: ReturnType<typeof mount>) => { for (let i = 0; i < 4; i++) { await settle(); view.rerender(); } return view.result; };
+
+beforeEach(() => { vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] }); });
+afterEach(() => { vi.useRealTimers(); });
+
+describe("useProviders", () => {
+  it("führt zwei Konten desselben Programms getrennt und nennt nur das Uneingerichtete als fehlend", async () => {
+    const view = mount(client());
+    const result = await load(view);
+    expect(result.providers.map((p) => p.key).sort()).toEqual(["hub/endpoint/e1", "hub/program/konto-a", "hub/program/konto-b"]);
+    expect(result.providers.find((p) => p.id === "konto-b")?.harness).toBe("claude");
+    expect(result.unused.map((item) => item.id)).toEqual(["aider"]);
+    view.unmount();
+  });
+
+  it("behält beim Ausfall einer Quelle die Anbieter und nennt die Quelle", async () => {
+    const api = client();
+    const view = mount(api);
+    await load(view);
+    for (const name of ["inventory", "endpoints", "engines", "catalog"] as const) api[name].mockRejectedValue(new Error("aus"));
+    await view.result.refresh();
+    view.rerender();
+    const result = await load(view);
+    expect(api.probeEndpoint).toHaveBeenCalledWith("e1");
+    expect(result.providers).toHaveLength(3);
+    expect([...result.failed].sort()).toEqual(["endpoints", "engines", "inventory"]);
+    view.unmount();
+  });
+
+  it("zeigt konfigurierte Programme auch, wenn von Anfang an keine Quelle antwortet", async () => {
+    const off = () => vi.fn(async () => { throw new Error("aus"); });
+    const view = mount(client({ inventory: off(), endpoints: off(), engines: off(), catalog: off() }));
+    const result = await load(view);
+    expect(result.providers.map((p) => p.id)).toEqual(["konto-a", "konto-b"]);
+    expect(result.providers.flatMap((p) => p.facts).filter((f) => f.state === "ok")).toEqual([]);
+    view.unmount();
+  });
+});

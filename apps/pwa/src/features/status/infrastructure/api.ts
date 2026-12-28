@@ -1,6 +1,7 @@
-import type { DeploymentIdentity, HarnessInventoryEntry } from "@ancientvoid/contracts";
+import type { DeploymentIdentity, EndpointEntryView, HarnessInventoryEntry, InferenceSourceList } from "@ancientvoid/contracts";
 import type { Http } from "../../../shared/session/http.ts";
 import type { StatusClient } from "../application/ports.ts";
+import type { CatalogAnswer } from "../application/provider-facts.ts";
 
 /** Feature-eigene Status-HTTP-Methoden (aus shared/api.ts herausgelöst, T112.62). */
 export function createStatusHttpClient({ api }: Http): StatusClient {
@@ -8,5 +9,10 @@ export function createStatusHttpClient({ api }: Http): StatusClient {
     health: () =>
       api<{ ok: boolean; serverTime: string; deployment?: DeploymentIdentity }>("/api/health"),
     inventory: () => api<{ items: HarnessInventoryEntry[] }>("/api/inventory"),
+    catalog: (adapterId) => api<CatalogAnswer>(`/api/adapters/${encodeURIComponent(adapterId)}/models`),
+    endpoints: async () => (await api<{ endpoints: EndpointEntryView[] }>("/api/connections")).endpoints,
+    probeEndpoint: async (id) =>
+      (await api<{ endpoint: EndpointEntryView }>(`/api/connections/endpoints/${encodeURIComponent(id)}/probe`, { method: "POST", body: "{}" })).endpoint,
+    engines: () => api<InferenceSourceList>("/api/inference/sources"),
   };
 }

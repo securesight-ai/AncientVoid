@@ -41,6 +41,7 @@ GET /api/automations/:id/history
 GET /api/automations/:id/template
 GET /api/automations/actions
 GET /api/automations/external
+GET /api/automations/preview
 GET /api/code/archive
 GET /api/code/file
 GET /api/code/find
@@ -213,6 +214,7 @@ HEAD /api/automations/:id/history
 HEAD /api/automations/:id/template
 HEAD /api/automations/actions
 HEAD /api/automations/external
+HEAD /api/automations/preview
 HEAD /api/code/archive
 HEAD /api/code/file
 HEAD /api/code/find

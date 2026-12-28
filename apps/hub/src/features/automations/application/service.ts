@@ -5,6 +5,8 @@ import {
   type AutomationEvent,
   type AutomationInfo,
   type AutomationOutcome,
+  type AutomationPreview,
+  type AutomationSchedule,
   type AutomationTarget,
   SwarmStart,
   AUTOMATION_LIMITS,
@@ -114,13 +116,20 @@ export class AutomationService {
     const nowIso = new Date(this.now()).toISOString();
     return this.store.listDefinitions().map((definition) => {
       const claims = this.store.claimsFor(definition.id);
+      const recent = [...claims].sort((a, b) => a.at.localeCompare(b.at)).slice(-7);
       const last = claims.reduce<ClaimState | null>((max, c) => (max === null || c.at > max.at ? c : max), null);
       return {
         definition,
         nextOccurrences: nextOccurrences(definition.schedule, nowIso, 5).map((o) => ({ utc: o.utc, local: o.local })),
         lastOccurrence: last === null ? null : { utc: last.occurrenceUtc, state: last.state, ...(last.reason ? { reason: last.reason } : {}), ...(last.outcome ? { outcome: last.outcome } : {}), ...(last.swarmId ? { swarmId: last.swarmId } : {}), ...(last.sessionId ? { sessionId: last.sessionId } : {}) },
+        recent: recent.map((c) => ({ utc: c.occurrenceUtc, state: c.state, ...(c.reason ? { reason: c.reason } : {}), ...(c.outcome ? { outcome: c.outcome } : {}) })),
       };
     });
+  }
+
+  /** Folgetermine eines ungespeicherten Zeitplans: dieselbe Funktion und dieselbe Uhr wie beim Start. */
+  preview(schedule: AutomationSchedule, count = 2): AutomationPreview {
+    return { occurrences: nextOccurrences(schedule, new Date(this.now()).toISOString(), count) };
   }
 
   template(id: string): SwarmStart | null {

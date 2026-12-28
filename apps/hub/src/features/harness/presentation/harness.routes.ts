@@ -62,6 +62,8 @@ export function registerHarnessRoutes(app: FastifyInstance, ctx: HarnessContextD
     // EPIC-P19: Loop-Shims (`loop:<id>`) gehören in die Loop-Auswahl, nicht in die Adapter-Liste.
     deps.registry.list().filter((a) => !isLoopAdapter(a.id)).map((a) => ({
       id: a.id,
+      // EPIC-P128 T128.7: zwei Konten desselben Programms haben zwei Ids; die PWA ordnet sie darüber dem Inventar zu.
+      harness: a.adapter.id,
       version: a.adapter.version,
       capabilities: a.capabilities,
       // BUG-0061: server-side truth (registration, not id guessing) so the
@@ -100,7 +102,7 @@ export function registerHarnessRoutes(app: FastifyInstance, ctx: HarnessContextD
       req.log.warn({ adapter: id, err: err instanceof Error ? err.message : String(err) }, "model catalog failed");
       // BUG-0317: the form says why only the free-text field is left. Title only — CLI output stays in the log.
       const info = classifyProviderError(err instanceof Error ? err.message : String(err));
-      return { ...respond(null), catalogError: info.category === "unknown" ? "Modellkatalog nicht abrufbar" : info.title };
+      return { ...respond(null), catalogError: info.category === "unknown" ? "Modellkatalog nicht abrufbar" : info.title, catalogErrorCategory: info.category };
     }
     modelCache.set(id, { at: Date.now(), models });
     return respond(models);

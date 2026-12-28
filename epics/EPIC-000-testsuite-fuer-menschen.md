@@ -766,3 +766,8 @@ jede Erledigung ist ein Commit mit Verweis auf die Eintrags-ID.
   einfügen: erst der Dialog, dann der Prompt, kein Start ohne Enter.
   Notiz im Flugmodus ändern, App schließen, wieder online öffnen: „Weiter-
   schreiben“ zeigt den Text. Beleg: Datum, Gerät, Browser, Urteil.
+- [ ] **T000.86 — P128 Provider und Automationen mit echten Zugängen.**
+  - Provider-Status öffnen: Jedes eingerichtete Konto steht da, auch ein zweites Konto desselben Programms.
+  - Ein Programm am PC abmelden, „Neu prüfen“ drücken. Meldet es den Fehler im Katalog, steht „Zugang prüfen“ oben; sonst bleibt die Anmeldung „unbekannt“, nie „angemeldet“ ohne Beleg.
+  - Kontingent mit der Anzeige des Anbieters vergleichen, vor und nach dem Ende eines Fensters.
+  - Eine Automation für die nächsten Minuten anlegen, die zwei Termine notieren, aktivieren: Beide starten zur genannten Zeit.
