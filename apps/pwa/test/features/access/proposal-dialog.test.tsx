@@ -22,7 +22,13 @@ const { createAccessFeature } = await import("../../../src/features/access/index
 const { AccessProposalDialog } = await import("../../../src/features/access/presentation/AccessProposalDialog.tsx");
 const { AccessSettings } = await import("../../../src/features/access/presentation/AccessSettings.tsx");
 
-const settle = async (ms = 15): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+/**
+ * Wartet, bis die Kette aus Effekt, Antwort und Zeichnen durch ist: lauter 0-ms-Takte, also so viele
+ * Umläufe statt einer Frist — unter Last lief eine 15-ms-Frist vor dem letzten Glied der Kette ab.
+ */
+const settle = async (): Promise<void> => {
+  for (let turn = 0; turn < 30; turn++) await new Promise((resolve) => setTimeout(resolve, 0));
+};
 const text = (node: MiniNode): string => node.textContent;
 const byTestId = (root: MiniNode, id: string): MiniNode[] => root.all((n: MiniNode) => n.attributes["data-testid"] === id);
 const status = (root: MiniNode): string[] => byTestId(root, "access-proposal-status").map(text);
