@@ -1,7 +1,7 @@
 ---
 id: BUG-0498
 slug: review-isolation-testfrist-unter-last
-status: open
+status: done
 severity: S3
 area: hub
 instance: ci
@@ -74,3 +74,7 @@ Welcher Test **müsste** ohne Fix rot sein: der Fall „Schreibversuch auf eine 
 - [ ] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
 - [ ] `bugfix` oder offen lassen
+
+## Fix (28.12.2026)
+
+Die Testfrist (15 s) lag unter den inneren Wartezeiten (30 s); die Datei hat jetzt 90 s je Fall. Lokal nicht rot zu bekommen (der Ausfall braucht die Last des CI-Runners); belegt ist nur, dass die Datei grün bleibt.

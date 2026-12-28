@@ -1,7 +1,7 @@
 ---
 id: BUG-0497
 slug: gateway-permission-test-frist-unter-last
-status: open
+status: done
 severity: S3
 area: server
 instance: ci
@@ -75,3 +75,7 @@ Welcher Test **müsste** ohne Fix rot sein: der Fall selbst, unter der Last des 
 - [ ] Datei im Index [`README.md`](README.md)
 - [x] GitHub-Issue angelegt (`gh issue create`, URL in `forge:`)
 - [ ] `bugfix` oder offen lassen
+
+## Fix (28.12.2026)
+
+Der Fall startet einen echten Hub und wiederholt Anfragen; die Testfrist steht jetzt auf 60 s. Lokal nicht rot zu bekommen (der Ausfall braucht die Last des CI-Runners); belegt ist nur, dass die Datei grün bleibt.

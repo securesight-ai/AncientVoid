@@ -20,7 +20,8 @@ import {
  * nichts mehr an. Jeder Fall führt die Kontrolle mit — dasselbe Werkzeug als normale Session im
  * Projektordner trifft Testdatei und Lesefalle —, sonst bewiese ein Stillstand nichts.
  */
-describe("Isoliertes Ziel der Zweitmeinung (EPIC-P117 T117.10, ADR-0155 §3, AC-P117-6)", () => {
+// BUG-0498: Die Fälle warten innen bis zu 30 s; die Testfrist muss darüber liegen.
+describe("Isoliertes Ziel der Zweitmeinung (EPIC-P117 T117.10, ADR-0155 §3, AC-P117-6)", { timeout: 90_000 }, () => {
   const sha256 = (bytes: Buffer): string => createHash("sha256").update(bytes).digest("hex");
   const journal = async (hub: IsolationHub, id: string): Promise<NormalizedEvent[]> => (await hub.store.replay(id)).sort((a, b) => a.seq - b.seq);
   const nutzlasten = (events: readonly NormalizedEvent[]): string => events.map((event) => JSON.stringify(event.payload)).join("\n");
