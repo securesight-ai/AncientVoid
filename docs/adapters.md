@@ -70,8 +70,23 @@ ACP-Handshake am 28.12.2026 auf omarchy (`initialize`, P0038): `qwen-code --acp`
 `freehand acp` 0.2.1 antworten. Auf omarchy ist `qwen` ein eigenes Skript; Qwen Code heißt dort
 `qwen-code`, also `"command": ["qwen-code", "--acp"]` statt des Presets. `kimi acp` (kimi-cli 1.52)
 beendet sich mit dem Hinweis, dass kimi-cli eingestellt ist (Nachfolger: Kimi Code CLI).
-`openclaw acp` braucht ein laufendes OpenClaw-Gateway. OPPi 1.2.0 spricht kein ACP; es bietet nur
-`oppi server --stdio --experimental` und ist daher noch nicht an den Hub angebunden.
+`openclaw acp` braucht ein laufendes OpenClaw-Gateway.
+
+**OPPi** baut auf pi auf und nimmt dessen Optionen (`-p --mode json`, `--mode rpc`, `--model`, `-e`). Es läuft
+deshalb über `@ancientvoid/adapter-pi`, nicht über ACP (OPPi 1.2.0 hat kein ACP):
+
+```jsonc
+{ "id": "oppi", "module": "@ancientvoid/adapter-pi", "config": {
+    "command": "oppi",
+    "extraArgs": ["-e", "/home/<user>/.local/lib/ancientvoid-evo/pi.mjs"],  // EVO-Modelle; OPPi lädt pi-Erweiterungen nicht selbst
+    "sessionsDir": "/home/<user>/.oppi/agent/sessions",                   // absolut, kein ~
+    "model": "…", "envFiles": { … }                                       // wie beim pi-Eintrag
+} }
+```
+
+OPPi hat eigene Sitzungen unter `~/.oppi/agent`. Modelle und Logins teilt es mit pi über Symlinks
+`~/.oppi/agent/models.json` und `auth.json` → `~/.pi/agent/…`. Live geprüft am 28.12.2026: `oppi -p --mode json`
+mit `av-evo/muse-glimmer-1.5-30b-uncensored` antwortet (P0038 V3).
 
 **dsh (DeepSeek Harness, `dst` ist nur dessen Terminal-Oberfläche):** Der Hub startet
 `dsh --profile acp`, der PC `dst` mit dem Profil `dsh-tui`. Beide Profile haben eigene Einstellungen

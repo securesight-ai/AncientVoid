@@ -79,13 +79,13 @@
  * Das offene Menü hält seine Karte über den Nachbarn. */
 .sessions-modal-grid .session-card { position: relative; --card-glow: var(--accent); }
 .sessions-modal-grid .session-card.st-waiting { --card-glow: var(--call); }
-.sessions-modal-grid .session-card:has(.row-menu) { z-index: 2; }
+.sessions-modal-grid .session-card:has(.row-menu) { z-index: var(--z-sticky); }
 @media (hover: hover) {
   :root .sessions-modal .sessions-modal-grid .session-card {
     transition: transform 220ms var(--ease-out), box-shadow 220ms var(--ease-out), border-color 220ms var(--ease-out);
   }
   :root .sessions-modal .sessions-modal-grid .session-card:hover {
-    z-index: 1;
+    z-index: var(--z-base);
     transform: translateY(-4px) scale(1.025);
     border-color: var(--card-glow);
     box-shadow:
@@ -93,7 +93,7 @@
       0 0 18px 2px color-mix(in srgb, var(--card-glow) 45%, transparent),
       0 14px 28px -12px color-mix(in srgb, var(--card-glow) 55%, transparent);
   }
-  :root .sessions-modal .sessions-modal-grid .session-card:has(.row-menu) { z-index: 2; }
+  :root .sessions-modal .sessions-modal-grid .session-card:has(.row-menu) { z-index: var(--z-sticky); }
 }
 /* Ohne Bewegung bleibt der glühende Rand. */
 @media (prefers-reduced-motion: reduce) {

@@ -661,7 +661,7 @@ body:has(.split:not(.list-collapsed)) .conn-badge {
 .new-session-form .start-task:focus-within { border-color: var(--accent); }
 .new-session-form .start-task textarea {
   min-height: clamp(6rem, 16dvh, 12rem);
-  font-size: max(16px, var(--text-md));
+  font-size: var(--text-input);
   line-height: 1.5;
 }
 .new-session-form .start-action {
@@ -670,7 +670,7 @@ body:has(.split:not(.list-collapsed)) .conn-badge {
   background: var(--bg);
   padding-block: var(--space-2);
   border-top: 1px solid var(--border);
-  z-index: 1;
+  z-index: var(--z-base);
 }
 .new-session-form .start-action button { min-height: 44px; }
 @container (min-width: 560px) {

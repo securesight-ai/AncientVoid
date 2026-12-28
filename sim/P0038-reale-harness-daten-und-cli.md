@@ -35,3 +35,12 @@ superseded_by:
   - **Result:** 7 von 9: qwen-code, vibe-acp, goose, cline, openhands, crush, freehand antworten. kimi-cli ist eingestellt (verweist auf Kimi Code CLI), openclaw braucht ein Gateway. OPPi spricht kein ACP.
   - **Decision:** adopted als Stand; Kimi Code, OpenClaw-Gateway und OPPi-Anbindung offen.
   - **Evidence:** `docs/adapters.md` (Abschnitt P129-Presets).
+- V3 2026-12-28
+  - **Context:** OPPi 1.2.0, EVO über NetBird, Bridge `ancientvoid-evo`
+  - **Change:** OPPi über adapter-pi (`command: oppi`, `-e` EVO-Erweiterung, eigener `sessionsDir`), Modelle/Auth per Symlink von pi
+  - **Why:** OPPi spricht kein ACP, ist aber pi-kompatibel
+  - **Hypothesis:** Der pi-Adapter kann OPPi ohne Codeänderung fahren.
+  - **Expected (before the test):** `oppi --list-models` zeigt die av-evo-Modelle; ein Zug im JSON-Modus antwortet.
+  - **Result:** Ohne `-e` nur meridian-Modelle (OPPi lädt pi-Erweiterungen nicht). Mit `-e`: 6 av-evo-Modelle. Erste Züge 502 bzw. 507 (Grafikspeicher durch Muse belegt), mit Muse Antwort „bereit“.
+  - **Decision:** adopted. Eintrag `oppi` in der Live-hub.config.json; Lauf über den Hub nach dem Neustart.
+  - **Evidence:** `docs/adapters.md` (OPPi), `/tmp/av-oppi-probe4.jsonl`.
