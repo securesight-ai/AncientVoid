@@ -44,7 +44,14 @@ Fünf Punkte aus der Rückmeldung zur Chat-Fläche, jeweils im Browser geprüft 
    Antwort“, „Ich pruefe etwas“ nur bei Werkzeugereignissen, und waehrend die Antwort waechst steht
    kein Statustext.
 
-Nebenbefund und behoben (`sim/P0042`): ausgelagerte Antworten (K5) wurden nur beim Verbinden
+Nebenbefund und behoben (`sim/P0042`):
+
+**Mikrofon im Chat (`sim/P0043`):** der Chat hatte eine eigene Aufnahme und fragte nur den Hub —
+dieser Hub hat keine lokale Erkennung, also begann nie eine Aufnahme (24 Stunden Protokoll: kein
+einziger Erkennungs-Aufruf vom Chat). Jetzt hört der Chat über dieselbe Stelle wie das Diktat
+der Arbeitsfläche: Quelle, Wahl und Gründe sind eins, die eigene Aufnahme ist weg. Nachweis im
+Browser: eine Erkennungs-Instanz des Browsers entsteht, Sprache gesetzt, ehrlicher Hinweis statt
+Stillschweigen; Tests `speech-port.test.ts` (3) und `speech-probe.test.ts` (4). ausgelagerte Antworten (K5) wurden nur beim Verbinden
 nachgeladen, live eingetroffene blieben angeschnitten stehen (260 von 4117 Zeichen).
 
 ## Chats starten in Alltagssprache (28.12.2026, `sim/P0035`, ADR-0177)

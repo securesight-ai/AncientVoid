@@ -231,9 +231,26 @@ export interface ChatListenHandle {
 }
 
 export interface ChatSpeechPort {
-  /** Frische Auskunft: kann dieses Gerät aufnehmen, und kennt der Hub eine Erkennung? */
+  /** Frische Auskunft: kann dieses Gerät sprechen, und auf welchem Weg? */
   capability(): Promise<{ recordable: boolean; available: boolean; engine?: string }>;
   listen(onEvent: (event: ChatListenEvent) => void): ChatListenHandle;
+}
+
+/**
+ * Die gemeinsame Spracherkennung der App — dieselbe Quelle und dieselbe Quellenwahl wie das
+ * Diktat der Arbeitsfläche (ADR-0094). Der Chat baut kein zweites Mikrofon; er fragt diese
+ * Stelle, was gerade spricht, und lässt sie hören.
+ */
+export interface ChatDictationPort {
+  /** Welche Quelle beim Draufdrücken zum Zug kommt; `grund` der ehrliche Satz, wenn keine. */
+  probe(): Promise<{ path: "lokal" | "browser" | "kein"; grund?: string }>;
+  /** Einen gesprochenen Satz hören; der Text kommt per Rückruf in die Eingabe. */
+  listen(handlers: {
+    onPartial(text: string): void;
+    onHeard(): void;
+    onText(text: string): void;
+    onError(message: string, code?: ChatSpeechIssue): void;
+  }): ChatListenHandle;
 }
 
 /** WP4 — Vorlesen über die bestehende Hub-Route `POST /api/tts` (kein Autoplay). */
