@@ -2959,6 +2959,21 @@
       "en": "No conversations yet. Your questions stay on this hub."
     },
     {
+      "key": "chat.history_collapse",
+      "de": "Verlauf ausblenden",
+      "en": "Hide history"
+    },
+    {
+      "key": "chat.history_expand",
+      "de": "Verlauf einblenden",
+      "en": "Show history"
+    },
+    {
+      "key": "chat.settings_close",
+      "de": "Einstellungen schließen",
+      "en": "Close settings"
+    },
+    {
       "key": "chat.attach",
       "de": "Datei",
       "en": "File"
