@@ -14,15 +14,15 @@ import type { ChatProfileView } from "@ancientvoid/contracts";
 import {
   createChatAttachmentPort,
   createChatFeature,
-  chatHarness,
-  chatRuntime,
+  createChatHarnessPort,
+  createChatRuntimePort,
   createChatProfileClient,
   createChatSettingsStore,
   createChatStyleStore,
   createConversation,
   createDraftStore,
-  chatApi,
-  chatTail,
+  createChatApi,
+  createChatTail,
   type ChatFeature,
 } from "../features/chat/index.ts";
 import type { ChatApprovalRenderPort } from "../features/chat/application/frame.ts";
@@ -54,20 +54,23 @@ function showSession(sessionId: string): void {
 
 export function wireChatFeature(approvals: ChatApprovalRenderPort): ChatFeature {
   const profile = createChatProfileClient(appHttp);
-  const voice = wireChatVoice();
+  const voice = wireChatVoice(appHttp);
   return createChatFeature({
     profile,
     draft: createDraftStore(),
     style: createChatStyleStore(),
     settings: createChatSettingsStore(),
-    harness: chatHarness,
-    runtime: chatRuntime,
+    harness: createChatHarnessPort({ http: appHttp }),
+    runtime: createChatRuntimePort({ http: appHttp }),
     // WP3: die Unterhaltung kennt nur Ports — HTTP, WebSocket und Uhr kommen von außen.
     conversation: createConversation({
       profile,
       settings: createChatSettingsStore(),
-      api: chatApi,
-      tail: chatTail,
+      api: createChatApi({ http: appHttp }),
+      tail: createChatTail({
+        origin: () => (typeof window === "undefined" ? "http://127.0.0.1" : window.location.origin),
+        token: () => appHttp.token(),
+      }),
       clock: () => new Date().toISOString(),
       onSessionCreated: showSession,
     }),
@@ -75,7 +78,7 @@ export function wireChatFeature(approvals: ChatApprovalRenderPort): ChatFeature 
     newChat,
     showSession,
     appearance: createChatAppearancePort(),
-    attachments: createChatAttachmentPort(),
+    attachments: createChatAttachmentPort({ http: appHttp }),
     speech: voice.speech,
     read: voice.read,
     clipboard: voice.clipboard,

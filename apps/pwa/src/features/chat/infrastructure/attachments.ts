@@ -1,5 +1,5 @@
 import type { AttachmentRecord } from "@ancientvoid/contracts";
-import { appHttp } from "../../../shared/session/http.ts";
+import type { Http } from "../../../shared/session/http.ts";
 import type { ChatAttachmentPort, ChatUploadOutcome } from "../application/ports.ts";
 
 /**
@@ -9,12 +9,13 @@ import type { ChatAttachmentPort, ChatUploadOutcome } from "../application/ports
  * Name und Art in den Kopfzeilen, Token im Header. Die Chat-Fläche erfindet keinen neuen
  * Vertrag; die zurückgekommene Id geht mit der Frage an `create`/`steer`.
  */
-export function createChatAttachmentPort(): ChatAttachmentPort {
+export function createChatAttachmentPort(deps: { http: Http }): ChatAttachmentPort {
+  const http = deps.http;
   return {
     async upload(file: File): Promise<ChatUploadOutcome> {
       if (file.size <= 0) return { ok: false, reason: "empty_file" };
       try {
-        const res = await appHttp.apiResponse("/api/attachments", {
+        const res = await http.apiResponse("/api/attachments", {
           method: "POST",
           headers: {
             "content-type": file.type || "application/octet-stream",

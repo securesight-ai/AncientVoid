@@ -1,4 +1,4 @@
-import { appHttp, type Http } from "../../../shared/session/http.ts";
+import type { Http } from "../../../shared/session/http.ts";
 import type { ChatRuntimePort, ChatRuntimeSnapshot, ChatSessionView, ChatStartupMetric, ChatTurnMetric } from "../application/ports.ts";
 
 interface MetricGroup {
@@ -41,7 +41,7 @@ interface SessionRow {
   lastSeq?: number;
 }
 
-function createChatRuntimePort(deps: { http: Http }): ChatRuntimePort {
+export function createChatRuntimePort(deps: { http: Http }): ChatRuntimePort {
   const http = deps.http;
   return {
     async load(): Promise<ChatRuntimeSnapshot> {
@@ -82,4 +82,3 @@ function createChatRuntimePort(deps: { http: Http }): ChatRuntimePort {
   };
 }
 
-export const chatRuntime = createChatRuntimePort({ http: appHttp });

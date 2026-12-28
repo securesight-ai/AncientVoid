@@ -112,13 +112,9 @@ html:has(.chat-shell) body {
   min-width: 0;
 }
 
-.chat-brand-logo {
+.chat-brand-cube {
   width: 32px;
   height: 32px;
-  flex: none;
-  background: var(--chat-brand-gradient);
-  -webkit-mask: var(--brand-logo-mask);
-  mask: var(--brand-logo-mask);
   filter: drop-shadow(0 0 10px var(--chat-glow));
 }
 
@@ -630,7 +626,7 @@ html:has(.chat-shell) body {
     gap: 6px;
   }
 
-  .chat-brand-logo {
+  .chat-brand-cube {
     width: 26px;
     height: 26px;
   }

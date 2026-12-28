@@ -255,7 +255,7 @@ function ChatFrame({ children, footer, tools, scrollRef }: ChatFrameProps) {
     <div class="chat-shell">
       <header class="chat-top">
         <span class="chat-brand">
-          <span class="chat-brand-logo" aria-hidden="true" />
+          <span class="brand-cube chat-brand-cube" aria-hidden="true" />
           <span class="chat-brand-name">{tChat("chat.brand")}</span>
           <span class="chat-brand-note">{tChat("chat.brand_note")}</span>
         </span>

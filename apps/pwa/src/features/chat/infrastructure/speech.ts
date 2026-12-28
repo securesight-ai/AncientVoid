@@ -1,4 +1,4 @@
-import { appHttp } from "../../../shared/session/http.ts";
+import type { Http } from "../../../shared/session/http.ts";
 import type { ChatListenHandle, ChatSpeechPort } from "../application/ports.ts";
 import type { ChatSpeechIssue } from "../domain/voice.ts";
 
@@ -20,12 +20,13 @@ function issueOf(err: unknown): ChatSpeechIssue {
   return "failed";
 }
 
-export function createChatSpeechPort(): ChatSpeechPort {
+export function createChatSpeechPort(deps: { http: Http }): ChatSpeechPort {
+  const http = deps.http;
   return {
     async capability() {
       const can = recordable();
       try {
-        const st = await appHttp.api<{ available?: boolean; engine?: string }>("/api/stt");
+        const st = await http.api<{ available?: boolean; engine?: string }>("/api/stt");
         return {
           recordable: can,
           available: st.available === true,
@@ -73,7 +74,7 @@ export function createChatSpeechPort(): ChatSpeechPort {
             onEvent({ state: "transcribing" });
             void (async () => {
               try {
-                const res = await appHttp.apiResponse("/api/stt", {
+                const res = await http.apiResponse("/api/stt", {
                   method: "POST",
                   headers: { "content-type": blob.type || "audio/webm" },
                   body: blob,

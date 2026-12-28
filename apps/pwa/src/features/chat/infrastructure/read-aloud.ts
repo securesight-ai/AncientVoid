@@ -1,4 +1,4 @@
-import { appHttp } from "../../../shared/session/http.ts";
+import type { Http } from "../../../shared/session/http.ts";
 import type { ChatReadAloudPort, ChatReadHandle } from "../application/ports.ts";
 import { clipForReading } from "../domain/voice.ts";
 
@@ -12,11 +12,12 @@ import { clipForReading } from "../domain/voice.ts";
  */
 type TtsStatusBody = { available?: boolean; engine?: string; reason?: string };
 
-export function createChatReadAloudPort(): ChatReadAloudPort {
+export function createChatReadAloudPort(deps: { http: Http }): ChatReadAloudPort {
+  const http = deps.http;
   return {
     async status() {
       try {
-        const st = await appHttp.api<TtsStatusBody>("/api/tts");
+        const st = await http.api<TtsStatusBody>("/api/tts");
         return {
           available: st.available === true,
           ...(typeof st.engine === "string" ? { engine: st.engine } : {}),
@@ -50,7 +51,7 @@ export function createChatReadAloudPort(): ChatReadAloudPort {
       void (async () => {
         onEvent({ state: "loading" });
         try {
-          const res = await appHttp.apiResponse("/api/tts", {
+          const res = await http.apiResponse("/api/tts", {
             method: "POST",
             body: JSON.stringify({ text: clipped.text }),
           });

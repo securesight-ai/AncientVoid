@@ -1,5 +1,4 @@
 import { connectTail } from "../../../shared/session/ws.ts";
-import { getToken } from "../../../shared/session/token.ts";
 import type { ChatEvent } from "../domain/transcript.ts";
 import type { ChatTailPort } from "../application/ports.ts";
 
@@ -19,7 +18,7 @@ interface ChatTailDeps {
 /** So oft höchstens informiert die Leitung die Fläche — nicht pro Ereignis. */
 const FLUSH_MS = 80;
 
-function createChatTail(deps: ChatTailDeps): ChatTailPort {
+export function createChatTail(deps: ChatTailDeps): ChatTailPort {
   const origin = deps.origin;
   const token = deps.token;
 
@@ -58,9 +57,3 @@ function createChatTail(deps: ChatTailDeps): ChatTailPort {
     },
   };
 }
-
-/** Die Leitung der laufenden App. */
-export const chatTail = createChatTail({
-  origin: () => (typeof window === "undefined" ? "http://127.0.0.1" : window.location.origin),
-  token: () => getToken(),
-});

@@ -1,4 +1,4 @@
-import { appHttp, type Http } from "../../../shared/session/http.ts";
+import type { Http } from "../../../shared/session/http.ts";
 import { clientId } from "../../../shared/session/device.ts";
 import type { ApprovalRequest } from "@ancientvoid/contracts";
 import type { ChatAck, ChatApi, ChatCreateInput, ChatHandoverDraft, ChatHandoverInput, ChatSessionView, ChatSteerInput } from "../application/ports.ts";
@@ -59,7 +59,7 @@ interface ChatApiDeps {
   http: Http;
 }
 
-function createChatApi(deps: ChatApiDeps): ChatApi {
+export function createChatApi(deps: ChatApiDeps): ChatApi {
   const http = deps.http;
 
   return {
@@ -190,5 +190,3 @@ function createChatApi(deps: ChatApiDeps): ChatApi {
   };
 }
 
-/** Der Zugang der laufenden App (Token aus dem Gerätespeicher). */
-export const chatApi = createChatApi({ http: appHttp });
