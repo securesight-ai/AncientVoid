@@ -162,7 +162,7 @@ Jede Zeile: „Warum“-Link (Vault-Pfad), „Seit wann“ (aus Verlauf/EventSto
 - [ ] **T110.15** Historien-Test: Inventur-Funde vom 01.12. zurückgerechnet (AC-P110-6). **K15**
 - [ ] **T110.21** Sammler für SSD-Lesemuster und Lesegeschwindigkeit (`atime`-Scan, `fio`/`hdparm`-Test, SMART-Werte). **K21** *(neu 27.12.2026, nach Kais SSD-Fund)* Teilumsetzung 28.12.2026: Der Hub misst auf seinem eigenen Host einmal am Tag die Lesegeschwindigkeit großer Modell-Dateien (vier Stichproben mit `dd iflag=direct`, auch Hugging-Face- und Ollama-Blobs ohne Endung), Verlauf 90 Tage, Alarm `read_slow` (warn) im Cockpit. `atime` und `fio` entfallen (§3.5). Offen: SMART-Werte, Hosts ohne eigenen Hub und Peers.
 - [ ] **T110.22** Prüfreihe „SSD-Pflege" im Traumzyklus: Lesemuster großer Dateien, Lesegeschwindigkeits-Degradation, SMART-Werte. **K22** *(neu 27.12.2026)*
-- [ ] **T110.23** Refresh-Automatisierung mit Freigabe: Neuschreiben großer, häufig gelesener Dateien (`.gguf`, `.safetensors`, `.bin` > 10 GB). **K23** *(neu 27.12.2026)*
+- [ ] **T110.23** Refresh-Automatisierung mit Freigabe: Neuschreiben großer, häufig gelesener Dateien (`.gguf`, `.safetensors`, `.bin` > 10 GB). **K23** *(neu 27.12.2026)* Teilumsetzung 28.12.2026: `scripts/dream/ssd-refresh.sh <datei>` schreibt eine Datei sicher neu (ohne Reflink, Byte-Vergleich, verweigert bei offener Datei, hartem Verweis oder Platzmangel; Tests `ssd-refresh.test.ts`), von Hand aufrufbar. Offen: Start über eine Freigabe (T110.12) und Eintrag des Laufs im Protokoll.
 
 **M3 — Drift und Robustheit (2–3 Wochen)**
 - [ ] **T110.16** Prüfreihe Konfig-Drift (Ports ↔ Soll, fstab, Unit-Pfade, Cron → Skript). **K16**
