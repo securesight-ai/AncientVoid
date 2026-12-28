@@ -2,7 +2,7 @@
 
 **Art:** referenz
 
-**Prüfung 2026-12-28:** EPIC-P110 T110.8 (Netz-Cockpit). Neu: G107. Die Seite steht am PC ab Werk nicht in
+**Prüfung 2026-12-28:** EPIC-P110 T110.8 (Netz-Cockpit). Neu: G109. Die Seite steht am PC ab Werk nicht in
 der Leiste (wie die anderen Werkzeuge seit Paket 1): Weg über die Suche oder nach dem Einblenden unter
 Einstellungen → Sidebar; „Mehr → Netz“ meint am PC den eingeblendeten Eintrag.
 
@@ -12,7 +12,9 @@ PC ab Werk nicht mehr in der Leiste: Weg über die Suche oder nach dem Einblende
 meint bei ihnen den eingeblendeten Eintrag. Am Handy ändert sich nichts. Keine Funktion entfällt. Paket 2 und 3: G96 (weitere
 Bildschirme) und G97 (Hintergrund) sind neu. Paket 4: G98 bis G100 (Kürzel lernen, nächste Frage, Befehl sprechen) sind neu.
 Paket 5: G101 bis G103 (Terminal, Dateieditor, Notizen) sind neu. Paket 6: G104 und G105 (Provider-Status, Automationen) sind neu.
-Nachtrag: G106 (Formatter je Sprache) ist neu.
+Nachtrag: G106 (Formatter je Sprache) ist neu. G107 (Kopf der Übersicht einklappen) ist neu: Ansichten, Archiv, Gefunden und
+Filter der Übersicht sowie die Kachelleiste sind ab Werk eingeklappt und liegen einen Schritt tiefer. Keine Funktion entfällt.
+G108 (linken Rand automatisch ausblenden) ist neu und ab Werk aus.
 
 **Prüfung 2026-12-27:** BUG-0479 und BUG-0480 (Main-Sync im Hub). Geändert: G75 — Einmischen
 läuft auch auf wartenden Sessions mit fortbestehendem Worker, und ungesicherte Dateien, die der
@@ -186,7 +188,9 @@ Werkzeugseiten füllen die Detailspalte.
 | G104 | Provider-Status je Anbieter, Konto und Rechner: Verbindung, Anmeldung, Modelle und Kontingent getrennt, mit Quelle, Alter und Gültigkeit | Mehr → Provider-Status | EPIC-P128 | spec:provider-status.spec.ts |
 | G105 | Automationen: Fehler oben, letzte sieben Läufe, zwei Termine vor dem Speichern, Wiederholen mit Rückfrage, Beispiel im Leerzustand | Mehr → Automationen | EPIC-P128 | spec:automations.spec.ts |
 | G106 | Formatter je Sprache: automatisch, fest gewählt oder aus; Formatieren beim Speichern abschaltbar; fehlende Programme mit Installationsbefehl | Einstellungen → Formatter | EPIC-P128 | spec:formatter-settings.spec.ts |
-| G107 | Netz-Cockpit: Ampel je Host mit „seit wann“ und den Quellen, die der Bericht nicht lesen konnte; Reiter Hardware (Platten, RAID), Dienste (Zustand, Art, Wortsuche), Backups (Zustand) und Datenorte (Soll × Ist, nur Menschen); Host-Filter bleibt über Reiter und Neuladen; „Warum“ öffnet die Vault-Notiz des Hosts | Mehr → Netz | EPIC-P110 / ADR-0154 | spec:netz-cockpit.spec.ts |
+| G107 | Kopf der Übersicht und Kachelleiste ein- und ausklappen, je Gerät gemerkt; mit der Maus klappen sie beim Überfahren auf | Start → „Sessions“ über der Liste; PC: „Layout“ über den Kacheln | EPIC-P128 | spec:uebersicht-einklappen.spec.ts |
+| G108 | Linken Rand automatisch ausblenden: Seitenleiste und eingeklappte Sessionliste kommen, wenn die Maus den Rand berührt; ab Werk aus, nur mit Maus | Einstellungen → Sidebar | EPIC-P128 | spec:linker-rand.spec.ts |
+| G109 | Netz-Cockpit: Ampel je Host mit „seit wann“ und den Quellen, die der Bericht nicht lesen konnte; Reiter Hardware (Platten, RAID), Dienste (Zustand, Art, Wortsuche), Backups (Zustand) und Datenorte (Soll × Ist, nur Menschen); Host-Filter bleibt über Reiter und Neuladen; „Warum“ öffnet die Vault-Notiz des Hosts | Mehr → Netz | EPIC-P110 / ADR-0154 | spec:netz-cockpit.spec.ts |
 
 ## Session
 

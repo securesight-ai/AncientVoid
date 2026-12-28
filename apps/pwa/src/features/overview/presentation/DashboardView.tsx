@@ -1,15 +1,14 @@
 import { t } from "../../../shared/i18n/index.ts";
-import { tOverview } from "../i18n.ts";
 import { Button, Chip } from "../../../shared/ui/index.ts";
 import { StartGuide, FirstSuccessSignal } from "./StartGuide.tsx";
 import { emptyText, showStartGuide } from "../domain/start-guide.ts";
-import { topHit } from "../domain/content-hits.ts";
 import { useOverviewFrame } from "../application/frame-context.ts";
 import { ProjectsView } from "./ProjectsView.tsx";
 import { HostsView } from "./HostsView.tsx";
 import { OverviewCard } from "./OverviewCard.tsx";
+import { OverviewHead } from "./OverviewHead.tsx";
 import { OverviewDialogs } from "./OverviewDialogs.tsx";
-import { OVERVIEW_VIEWS, OVERVIEW_VIEW_TITLE, type OverviewModel } from "../application/useOverview.ts";
+import type { OverviewModel } from "../application/useOverview.ts";
 import { deviceSession } from "../../../shared/session/device.ts";
 
 export function DashboardView(m: OverviewModel) {
@@ -24,20 +23,13 @@ export function DashboardView(m: OverviewModel) {
     onOpen,
     hosts,
     setHostFilter,
-    todayCost,
     showArchived,
-    setShowArchived,
     setSelected,
-    archivedCount,
     statusFilter,
     setStatusFilter,
     hostFilter,
     hostLabel,
-    sessions,
     query,
-    setQuery,
-    contentHits,
-    contentTotal,
     sorted,
     selected,
     selectedVisible,
@@ -61,14 +53,7 @@ export function DashboardView(m: OverviewModel) {
   return (
     <div class="dashboard">
       {actionError && <div class="reply-error" role="alert">{actionError}</div>}
-      {/* EPIC-P47 T47.1: ein Umschalter statt der rein informativen Host-Chips. */}
-      <div class="overview-switch" role="tablist" aria-label={t("common.overview_view")}>
-        {OVERVIEW_VIEWS.map((v) => (
-          <button key={v} type="button" role="tab" aria-selected={view === v} class={`chip${view === v ? " active" : ""}`} data-testid="overview-switch-btn" onClick={() => setOverviewView(v)}>
-            {OVERVIEW_VIEW_TITLE[v]}
-          </button>
-        ))}
-      </div>
+      <OverviewHead model={m} />
       {view === "projects" && <ProjectsView projects={projects} warning={projectsWarning} sessions={withOverride} />}
       {view === "discovery" && overviewFrame.shell.renderDiscovery({ onOpen })}
       {view === "hosts" && (
@@ -84,18 +69,6 @@ export function DashboardView(m: OverviewModel) {
       {view === "sessions" && (
         <>
           <FirstSuccessSignal />
-          <div class="dashboard-summary dim">
-            {todayCost && <span>{t("common.today")} {todayCost}</span>}
-            <button class={`chip ${showArchived ? "active" : ""}`} type="button" onClick={() => {
-              setSelected(new Set());
-              setShowArchived((on) => !on);
-            }}>
-              {showArchived ? t("common.actives") : `Archiv${archivedCount > 0 ? ` (${archivedCount})` : ""}`}
-            </button>
-            <Chip onClick={() => setOverviewView("discovery")}>
-              {t("common.found")}
-            </Chip>
-          </div>
           {!showArchived && statusFilter !== "all" && statusFilter !== "recent" && (
             <Chip
               onClick={() => {
@@ -113,33 +86,6 @@ export function DashboardView(m: OverviewModel) {
             <Chip onClick={() => setHostFilter(null)} active class="status-filter" data-testid="status-filter">
               {t("common.host_colon")} {hostLabel(hosts, hostFilter, t("common.this_machine"))} ✕
             </Chip>
-          )}
-          {(sessions.length > 4 || query !== "") && (
-            <>
-            <input
-              class="dashboard-search"
-              type="search"
-              placeholder={t("common.filter_sessions_placeholder")}
-              aria-label={t("common.filter_sessions")}
-              value={query}
-              onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
-              onKeyDown={(e) => {
-                if (e.key !== "Enter") return;
-                e.preventDefault();
-                const top = topHit(sorted, contentHits);
-                if (top) location.hash = overviewFrame.hashes.session(top.session.id, remoteHost(top.session.hostId), top.hit.seq);
-              }}
-            />
-            {query.trim().length >= 2 && (
-              <div class="dim dash-content-note">
-                {contentTotal === null
-                  ? tOverview("overview.content_loading")
-                  : contentTotal === 0
-                    ? tOverview("overview.content_none")
-                    : `${tOverview(contentTotal === 1 ? "overview.content_hits_one" : "overview.content_hits", { n: contentTotal })} ${tOverview(contentHits.size === 1 ? "overview.content_in_one" : "overview.content_in", { n: contentHits.size })} ${tOverview("overview.content_tail")}`}
-              </div>
-            )}
-            </>
           )}
           {showArchived && sorted.length > 0 && (
             <div class="archive-actions">

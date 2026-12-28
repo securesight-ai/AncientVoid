@@ -1,0 +1,46 @@
+/* EPIC-P128 T128.24: Seitenleiste und eingeklappte Sessionliste liegen links außerhalb und kommen, wenn die Maus den
+ * Rand berührt oder die Tastatur hineinspringt. Sie schweben über den Kacheln, nichts verschiebt sich. Eine offene Liste
+ * bleibt stehen. Das Attribut steht nur mit Maus auf „on“ (edge-hide.ts): auf Touch gibt es kein Überfahren. */
+[data-edge-hide="on"] #app:has(.split) { padding-left: 12px; }
+
+[data-edge-hide="on"] .split-list .dock-stack {
+  z-index: var(--z-overlay);
+  background: var(--bg-elev);
+  /* 8 px bleiben als Griff im Bild. */
+  transform: translateX(calc(8px - 100%));
+  transition: transform var(--motion-fast) var(--ease-out) 0.25s;
+}
+/* Im Griff steckt kein Knopf, den ein Klick an den Rand auslösen könnte. */
+[data-edge-hide="on"] .split-list .dock { pointer-events: none; }
+
+[data-edge-hide="on"] .split.list-collapsed .split-list {
+  display: block;
+  position: fixed;
+  z-index: var(--z-overlay);
+  top: 0;
+  bottom: 0;
+  left: 56px;
+  width: min(420px, 60vw);
+  box-sizing: border-box;
+  padding: 0 12px;
+  border-right: 1px solid var(--border);
+  background: var(--bg-elev);
+  box-shadow: var(--shadow-sheet);
+  visibility: hidden;
+  opacity: 0;
+  transition: visibility 0s 0.3s, opacity var(--motion-fast) ease 0.25s;
+}
+[data-edge-hide="on"] .split.list-collapsed .dock-stack { visibility: visible; }
+
+[data-edge-hide="on"] .split-list:has(.dock-stack:is(:hover, :has(:focus-visible))) .dock-stack,
+[data-edge-hide="on"] .split.list-collapsed .split-list:is(:hover, :has(:focus-visible), :has([aria-modal="true"])) .dock-stack {
+  transform: none;
+  transition-delay: 0.1s;
+}
+[data-edge-hide="on"] .split-list:has(.dock-stack:is(:hover, :has(:focus-visible))) .dock,
+[data-edge-hide="on"] .split.list-collapsed .split-list:is(:hover, :has(:focus-visible), :has([aria-modal="true"])) .dock { pointer-events: auto; }
+[data-edge-hide="on"] .split.list-collapsed .split-list:is(:hover, :has(:focus-visible), :has([aria-modal="true"])) {
+  visibility: visible;
+  opacity: 1;
+  transition-delay: 0.1s;
+}
