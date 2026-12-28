@@ -186,19 +186,25 @@ export function ChatThread(props: ChatThreadProps) {
           <span class="chat-pending">{tChat("chat.pending")}</span>
         </div>
       ))}
-      <div class="chat-status" aria-live="polite">
-        {ENTRY_STATUS[status] === true && <span class="chat-status-dot" aria-hidden="true" />}
-        {loading ? (
-          <span>{tChat("chat.loading")}</span>
-        ) : (
-          <span>{tChatDynamic(`chat.status_${status}`)}</span>
-        )}
-        {busy && canInterrupt && (
-          <button class="chat-stop" type="button" onClick={() => props.onStop()}>
-            {tChat("chat.stop")}
-          </button>
-        )}
-      </div>
+      {(() => {
+        const hasAnswer = entries.some((entry) => entry.kind === "answer");
+        if (!busy && !loading && status === "done" && hasAnswer) return null;
+        return (
+          <div class={`chat-status${status === "done" ? " is-done" : ""}`} aria-live="polite">
+            {ENTRY_STATUS[status] === true && <span class="chat-status-dot" aria-hidden="true" />}
+            {loading ? (
+              <span>{tChat("chat.loading")}</span>
+            ) : (
+              <span>{tChatDynamic(`chat.status_${status}`)}</span>
+            )}
+            {busy && canInterrupt && (
+              <button class="chat-stop" type="button" onClick={() => props.onStop()}>
+                {tChat("chat.stop")}
+              </button>
+            )}
+          </div>
+        );
+      })()}
     </div>
   );
 }

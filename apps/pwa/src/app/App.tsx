@@ -126,7 +126,7 @@ export function App({
         {deskNo() > 1 && <span class="desk-tag" role="img" data-testid="desk-tag" title={tApp("windows.desk_name", { n: deskNo() })} aria-label={tApp("windows.desk_name", { n: deskNo() })}><TabIcon name="schirm" />{deskNo()}</span>}
         {/* Chat-Fassade WP2: weit oben, weil der Wechsel zwischen den Flächen kein Umweg sein darf. */}
         {chatEntry && (
-          <button class="link-btn chat-entry" type="button" onClick={chatEntry.onOpen} title={tApp("app.chat_hint")}>
+          <button class="link-btn chat-entry-button" type="button" onClick={chatEntry.onOpen} title={tApp("app.chat_hint")}>
             <ChatEntryIcon />
             <span class="sr-only">{tApp("app.chat")}</span>
           </button>
