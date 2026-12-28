@@ -43,6 +43,8 @@ const feedback = (check: RoutingFeedback["check"]): RoutingFeedback => ({
   tokens: 1200,
   durationMs: 3000,
   costUsd: null,
+  violations: [],
+  sample: null,
 });
 
 let dataDir: string;
