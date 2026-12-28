@@ -15,7 +15,7 @@ export interface ChatConfig {
 }
 
 /** Konfiguration einer Installation, nicht ein Modellname: aus welcher Logdatei Starts abgelesen werden. */
-export interface ChatStartupLogSource {
+interface ChatStartupLogSource {
   id: string;
   adapter: string;
   path: string;

@@ -10,7 +10,7 @@ import type { ChatProfileView } from "@ancientvoid/contracts";
  * Die Eingangsdaten der Prüfung (`ChatConfig`, `ChatAdapterInfo`, `ChatCheckInput`) gehören
  * ins domain und werden von dort weitergereicht — domain importiert nie application.
  */
-export interface ChatStartupMetric {
+interface ChatStartupMetric {
   adapter: string;
   engine: string;
   model: string;
@@ -19,7 +19,7 @@ export interface ChatStartupMetric {
   lastAt: number;
 }
 
-export interface ChatStartupView {
+interface ChatStartupView {
   groups: ChatStartupMetric[];
   errors: string[];
   configured: number;
