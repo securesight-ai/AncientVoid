@@ -139,6 +139,7 @@ mv -f entry.conf.tmp "$CONF/entry.conf"
 if [ "$service" = 1 ]; then
   # Restart, not just start: after --reset-device the running service still holds the old certificates.
   systemctl daemon-reload
+  systemctl enable --quiet --now ancientvoid-unlock.socket
   systemctl enable --quiet ancientvoid-enrollment.service
   systemctl restart ancientvoid-enrollment.service
   sleep 1
