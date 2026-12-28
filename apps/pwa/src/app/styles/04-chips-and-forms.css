@@ -531,6 +531,11 @@ body:has(.split:not(.list-collapsed)) .conn-badge {
   min-width: 0;
 }
 
+/* Platz für den Pfeil aus 01-base.css, sonst liegt er auf dem Text. */
+.form-grid select {
+  padding-right: 30px;
+}
+
 /* BUG-0244: Neue Session — Breite des Containers zählt (Kachel wie Modal), nicht die Fensterbreite. */
 .new-session-form {
   container-type: inline-size;

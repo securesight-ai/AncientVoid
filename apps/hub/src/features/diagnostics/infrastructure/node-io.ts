@@ -4,6 +4,7 @@
  */
 import { execFile } from "node:child_process";
 import { readFile, realpath, stat } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import type { DiagnosticsExecOpts, DiagnosticsIo } from "../application/ports.ts";
 
@@ -13,6 +14,7 @@ export function createNodeDiagnosticsIo(): DiagnosticsIo {
   return {
     readFileUtf8: (path) => readFile(path, "utf8"),
     realpath,
+    emptyConfig: fileURLToPath(new URL("./empty-config.json", import.meta.url)),
     exists: (path) => stat(path).then(() => true, () => false),
     execFile: async (file, args, opts: DiagnosticsExecOpts = {}) => {
       const pending = run(file, [...args], {

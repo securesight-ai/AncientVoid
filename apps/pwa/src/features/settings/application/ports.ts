@@ -2,6 +2,8 @@ import type {
   CompactionSettings,
   EndpointEntryView,
   EndpointKind,
+  FormatterSettings,
+  FormatterView,
   InferenceModelStatus,
   InferenceModelView,
   MainSyncSettings,
@@ -45,6 +47,8 @@ export interface SettingsClient extends ConnectionsClient {
   projects(): Promise<{ projects: { name: string; path: string; isGit?: boolean }[] }>;
   compactionSettings(): Promise<CompactionSettings>;
   setCompactionSettings(settings: CompactionSettings): Promise<CompactionSettings>;
+  formatters(): Promise<FormatterView>;
+  saveFormatters(body: FormatterSettings): Promise<FormatterView>;
   sessionRules(): Promise<SessionRulesView>;
   saveSessionRules(body: SessionRulesUpdate): Promise<SessionRulesView>;
   ttsSettings(): Promise<{ tts: TtsSettingsView }>;

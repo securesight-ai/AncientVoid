@@ -60,15 +60,16 @@ const de = {
   "files.format_hint":
     "Ordnet den Text nach den Regeln des Projekts. Gespeichert wird erst mit „Speichern“.",
   "files.format_no_tool":
-    "Weder ruff noch black gefunden, im Projekt und auf dem Hub. Geprüft ist nur die Syntax.",
+    "Kein Formatter gefunden (gesucht: {tool}). Unter Einstellungen → Formatter steht, wie du ihn installierst.",
+  "files.format_off": "Für diese Sprache ist der Formatter in den Einstellungen aus.",
   "files.format_syntax": "Zeile {line}, Spalte {column}: {message}",
   "files.format_timeout": "{tool} hat zu lange gebraucht. Der Text ist unverändert.",
   "files.format_tool_failed": "{tool} ist fehlgeschlagen. Der Text ist unverändert. {detail}",
   "files.format_trust": "Projekt vertrauen und formatieren",
   "files.format_undo": "Rückgängig",
-  "files.format_unsupported": "Für diese Datei ist kein Formatter eingerichtet.",
+  "files.format_unsupported": "Für diese Art Datei gibt es keinen Formatter.",
   "files.format_untrusted":
-    "{tool} startet erst, wenn du dem Projekt vertraust. Es kann eigenen Code auf dem Rechner des Hubs ausführen.",
+    "{tool} startet erst, wenn du dem Projekt vertraust. Damit kann Code des Projekts auf dem Rechner des Hubs laufen.",
   "files.further": "Weitere",
   "files.hex": "Hex",
   "files.hex_original": "— Hex zeigt die Originalbytes.",
@@ -189,15 +190,16 @@ const en: Record<keyof typeof de, string> = {
   "files.format_hint":
     "Lays out the text by the project's rules. Nothing is saved until you press Save.",
   "files.format_no_tool":
-    "Neither ruff nor black found in the project or on the hub. Only the syntax was checked.",
+    "No formatter found (looked for: {tool}). Settings → Formatters shows how to install one.",
+  "files.format_off": "The formatter for this language is turned off in Settings.",
   "files.format_syntax": "Line {line}, column {column}: {message}",
   "files.format_timeout": "{tool} took too long. The text is unchanged.",
   "files.format_tool_failed": "{tool} failed. The text is unchanged. {detail}",
   "files.format_trust": "Trust project and format",
   "files.format_undo": "Undo",
-  "files.format_unsupported": "No formatter is set up for this file.",
+  "files.format_unsupported": "There is no formatter for this kind of file.",
   "files.format_untrusted":
-    "{tool} only runs once you trust this project. It can run its own code on the hub's machine.",
+    "{tool} only runs once you trust this project. That lets project code run on the hub's machine.",
   "files.further": "Further ",
   "files.hex": "Hex",
   "files.hex_original": "— hex shows the original bytes.",

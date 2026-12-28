@@ -5,12 +5,14 @@
 import { codeSurface } from "./code.ts";
 import type { DiagnosticsApi } from "../features/diagnostics/application/api.ts";
 import type { TrustDb } from "../features/diagnostics/application/ports.ts";
+import { SettingsStore } from "../features/sessions/infrastructure/settings-store.ts";
 import { createDiagnosticsFeature, defaultDiagnosticsIo } from "../features/diagnostics/index.ts";
 
 export function wireDiagnostics(db: TrustDb): DiagnosticsApi {
   return createDiagnosticsFeature({
     code: { languageOf: codeSurface.languageOf, resolveFile: codeSurface.resolveFile },
     db,
+    settings: new SettingsStore(db),
     io: defaultDiagnosticsIo(),
     env: process.env,
   });
