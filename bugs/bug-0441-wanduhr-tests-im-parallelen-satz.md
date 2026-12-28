@@ -108,6 +108,11 @@ Beleg unter Last: die fünf Dateien zusammen, dreimal grün (133 Fälle, 41–64
 Die Frist von 60 s für den Bau in `artifact.test.mjs` ist belegt: mit 15 s riss der Fall bei
 19 s Laufzeit.
 
+`qualification-e2e.test.ts` ist eine eingefrorene Testdatei des core-Umzugs (Regel 6 von
+`check:core-migration`: unverändert außer Importen). Die Änderung steht deshalb mit Grund in
+`testChanges` von `.core-migration.json` — wie es `docs/core-umzug-schnittplaene.md` verlangt:
+ein Lauf in `beforeAll` mit 60 s statt zweier Läufe mit je 15 s.
+
 **Nicht angegangen:**
 
 - `apps/hub/test/modules/voice/stt-routes.test.ts` — „einundsechzig Sekunden Diktat behalten ihre
