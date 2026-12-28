@@ -29,7 +29,8 @@ export function killLeftovers(root: string): Leftover[] {
       if (cwd !== base && !cwd.startsWith(base + sep)) continue;
       const command = readFileSync(`/proc/${pid}/cmdline`, "utf8").replaceAll("\0", " ").trim();
       process.kill(pid, "SIGKILL");
-      killed.push({ pid, command });
+      // Ohne Kommandozeile war der Prozess schon beim Enden — kein Testrest, den jemand suchen müsste.
+      if (command) killed.push({ pid, command });
     } catch {
       // fremder Prozess (kein Zugriff) oder schon weg
     }
