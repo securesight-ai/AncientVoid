@@ -6,7 +6,7 @@
 (Vorgabe der Seitenleiste). Swarms, Fabric, Medien, Analyse, Statistik, Release-Notes, Pentest und „Am PC eintippen“ stehen am
 PC ab Werk nicht mehr in der Leiste: Weg über die Suche oder nach dem Einblenden unter Einstellungen → Sidebar. „PC: Leiste“
 meint bei ihnen den eingeblendeten Eintrag. Am Handy ändert sich nichts. Keine Funktion entfällt. Paket 2 und 3: G96 (weitere
-Bildschirme) und G97 (Hintergrund) sind neu.
+Bildschirme) und G97 (Hintergrund) sind neu. Paket 4: G98 bis G100 (Kürzel lernen, nächste Frage, Befehl sprechen) sind neu.
 
 **Prüfung 2026-12-27:** BUG-0479 und BUG-0480 (Main-Sync im Hub). Geändert: G75 — Einmischen
 läuft auch auf wartenden Sessions mit fortbestehendem Worker, und ungesicherte Dateien, die der
@@ -171,6 +171,9 @@ Werkzeugseiten füllen die Detailspalte.
 | G95 | Seitenleiste ordnen, ein- und ausblenden, zurücksetzen; angepasste ältere Stände bleiben | Einstellungen → Sidebar | EPIC-P128 | spec:seitenmenue.spec.ts |
 | G96 | Weiterer Bildschirm: volle App in einem weiteren Browserfenster, Sessions tauschen und verschieben, geschlossene wieder öffnen (ab 1280 px) | Leistenfuß „Weiterer Bildschirm“, Kachelleiste „Auf Bildschirm …“, Schnellsuche | EPIC-P128 | spec:bildschirme.spec.ts |
 | G97 | Würfel und Farbverlauf im Hintergrund einzeln ein- und ausschalten | Einstellungen → Darstellung | EPIC-P128 | spec:backdrop.spec.ts |
+| G98 | Kürzel lernen: kurzer Hinweis von unten, Lernstand mit Vergessen, Übungsblatt, Kürzel an Knöpfen (aus, Alt halten, immer) | Klick auf Knöpfe mit Kürzel, `?`, Einstellungen → Tastatur und Sprache | EPIC-P128 | spec:kuerzel-lernen.spec.ts |
+| G99 | Zur nächsten offenen Frage und ins Antwortfeld springen, Fragen ohne Maus beantworten | Alt+J, Alt+A, Freigabe-Hinweis der Übersicht | EPIC-P128 | spec:kuerzel-lernen.spec.ts |
+| G100 | Befehl sprechen: Lesendes sofort, Schreibendes nach Enter, Freigaben nie | Alt+B, Mikrofon in der Befehlsleiste | EPIC-P128 | spec:kuerzel-lernen.spec.ts |
 
 ## Session
 

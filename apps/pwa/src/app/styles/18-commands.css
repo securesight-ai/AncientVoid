@@ -193,3 +193,9 @@
   align-content: start;
   z-index: var(--z-base);
 }
+
+/* EPIC-P128 T128.14: Befehl sprechen. Der Rahmen des Knopfs zeigt, dass zugehört wird. */
+.command-mic { display: inline-grid; flex: 0 0 auto; place-items: center; min-width: 44px; }
+.command-mic.live { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+.command-voice { color: var(--fg-dim); font-size: var(--text-sm); }
+.command-voice.live { color: var(--accent); }

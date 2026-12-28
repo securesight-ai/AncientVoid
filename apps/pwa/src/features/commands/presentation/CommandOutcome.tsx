@@ -66,6 +66,7 @@ export function CommandOutcome(props: {
               {t(ex)}
             </Chip>
           ))}
+          {shell.phrases().map((phrase) => <Chip key={phrase} onClick={() => onExample(phrase)}>{phrase}</Chip>)}
           <div class="command-field">
             {tCommands("commands.text_field")} {shell.currentField() ?? tCommands("commands.none_open")}
           </div>
@@ -105,7 +106,7 @@ export function CommandOutcome(props: {
             {tCommands("commands.target_verified")}
           </div>
           {writes || plan.steps[0]?.op.startsWith("field.") ? (
-            <Button disabled={busy} onClick={() => void onExecute(plan)} variant="primary">
+            <Button data-run disabled={busy} onClick={() => void onExecute(plan)} variant="primary">
               {busy ? "…" : t("code.run")}
             </Button>
           ) : null}

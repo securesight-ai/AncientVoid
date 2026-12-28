@@ -12,6 +12,7 @@ import type {
   ThemeStore,
   TtsPort,
   UiShell,
+  SettingsKeys,
   SettingsWindowTarget,
 } from "./ports.ts";
 import type { LayoutRestoreBus } from "./layout-restore.ts";
@@ -57,6 +58,7 @@ export type SettingsFrame = {
   appearance: AppearanceStore;
   theme: ThemeStore;
   ui: UiShell;
+  keys: SettingsKeys;
   sound: SoundPort;
   pushDevice: PushDevicePort;
   stt: SttPort;

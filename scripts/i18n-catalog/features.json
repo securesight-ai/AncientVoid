@@ -13488,12 +13488,6 @@
       "en": "Settings unreachable."
     },
     {
-      "key": "settings.shortcut_hints",
-      "match": "Shortcut-Hinweise",
-      "de": "Shortcut-Hinweise",
-      "en": "Shortcut hints"
-    },
-    {
       "key": "settings.sidebar_order",
       "match": "Reihenfolge und Sichtbarkeit auf PC und Tablet. Die Sidebar bleibt über ihre eigene Taste erreichbar.",
       "de": "Reihenfolge und Sichtbarkeit auf PC und Tablet. Die Sidebar bleibt über ihre eigene Taste erreichbar.",
@@ -17124,6 +17118,296 @@
       "key": "windows.desk_discard",
       "de": "Bildschirm {n} verwerfen",
       "en": "Discard screen {n}"
+    },
+    {
+      "key": "app.key_sessions",
+      "de": "Sessions öffnen",
+      "en": "Open sessions"
+    },
+    {
+      "key": "app.key_sessions_say",
+      "de": "zeig alle Sessions",
+      "en": "show all sessions"
+    },
+    {
+      "key": "app.key_question",
+      "de": "Nächste offene Frage",
+      "en": "Next open question"
+    },
+    {
+      "key": "app.key_question_say",
+      "de": "nächste Frage",
+      "en": "next question"
+    },
+    {
+      "key": "app.key_answer",
+      "de": "Antwortfeld",
+      "en": "Reply field"
+    },
+    {
+      "key": "app.key_answer_say",
+      "de": "antworte: weiter so",
+      "en": "answer: keep going"
+    },
+    {
+      "key": "app.key_new",
+      "de": "Neue Session",
+      "en": "New session"
+    },
+    {
+      "key": "app.key_new_say",
+      "de": "neue Session",
+      "en": "new session"
+    },
+    {
+      "key": "app.key_speak",
+      "de": "Befehl sprechen",
+      "en": "Speak a command"
+    },
+    {
+      "key": "app.key_terminal",
+      "de": "Terminal öffnen",
+      "en": "Open terminal"
+    },
+    {
+      "key": "app.key_terminal_say",
+      "de": "öffne Terminal",
+      "en": "open terminal"
+    },
+    {
+      "key": "app.key_notes",
+      "de": "Notizen öffnen",
+      "en": "Open notes"
+    },
+    {
+      "key": "app.key_notes_say",
+      "de": "öffne Notizen",
+      "en": "open notes"
+    },
+    {
+      "key": "app.key_list",
+      "de": "Liste ein- oder ausklappen",
+      "en": "Show or hide the list"
+    },
+    {
+      "key": "app.key_list_say",
+      "de": "Liste ausblenden",
+      "en": "hide the list"
+    },
+    {
+      "key": "app.key_desk",
+      "de": "Weiterer Bildschirm",
+      "en": "Another screen"
+    },
+    {
+      "key": "app.key_desk_say",
+      "de": "öffne weiteren Bildschirm",
+      "en": "open another screen"
+    },
+    {
+      "key": "app.key_tile",
+      "de": "Fenster wählen",
+      "en": "Select a window"
+    },
+    {
+      "key": "app.key_tile_say",
+      "de": "Fenster zwei",
+      "en": "window two"
+    },
+    {
+      "key": "app.key_layout",
+      "de": "Nächstes Layout",
+      "en": "Next layout"
+    },
+    {
+      "key": "app.key_layout_say",
+      "de": "nächstes Layout",
+      "en": "next layout"
+    },
+    {
+      "key": "app.key_search",
+      "de": "Suchen und Befehle",
+      "en": "Search and commands"
+    },
+    {
+      "key": "app.key_files",
+      "de": "Projektbaum",
+      "en": "Project tree"
+    },
+    {
+      "key": "app.key_home",
+      "de": "Zur Übersicht",
+      "en": "Go to overview"
+    },
+    {
+      "key": "app.key_home_say",
+      "de": "zeig die Übersicht",
+      "en": "show the overview"
+    },
+    {
+      "key": "app.key_dictate",
+      "de": "Text diktieren",
+      "en": "Dictate text"
+    },
+    {
+      "key": "app.key_swap",
+      "de": "Fenster tauschen",
+      "en": "Swap windows"
+    },
+    {
+      "key": "app.key_close_tile",
+      "de": "Fenster schließen",
+      "en": "Close window"
+    },
+    {
+      "key": "app.key_phrase_or",
+      "de": "oder „{text}“",
+      "en": "or “{text}”"
+    },
+    {
+      "key": "app.key_phrase",
+      "de": "sag „{text}“",
+      "en": "say “{text}”"
+    },
+    {
+      "key": "app.key_no_question",
+      "de": "Keine offene Frage",
+      "en": "No open question"
+    },
+    {
+      "key": "app.key_suggest",
+      "de": "Als Nächstes lernen",
+      "en": "Learn next"
+    },
+    {
+      "key": "app.key_filter",
+      "de": "Kürzel suchen",
+      "en": "Search shortcuts"
+    },
+    {
+      "key": "app.key_stand_neu",
+      "de": "neu",
+      "en": "new"
+    },
+    {
+      "key": "app.key_stand_uebt",
+      "de": "übt",
+      "en": "practising"
+    },
+    {
+      "key": "app.key_stand_sitzt",
+      "de": "sitzt",
+      "en": "learned"
+    },
+    {
+      "key": "app.key_none_found",
+      "de": "Kein Kürzel gefunden",
+      "en": "No shortcut found"
+    },
+    {
+      "key": "settings.keys_title",
+      "de": "Tastatur und Sprache",
+      "en": "Keyboard and voice"
+    },
+    {
+      "key": "settings.keys_learn",
+      "de": "Kürzel lernen",
+      "en": "Learn shortcuts"
+    },
+    {
+      "key": "settings.keys_learn_hint",
+      "de": "Wer klickt, sieht ab und zu kurz das passende Kürzel. Aus heißt: keine Hinweise, alle Kürzel wirken weiter.",
+      "en": "Clicking now and then briefly shows the matching shortcut. Off means no hints; all shortcuts keep working."
+    },
+    {
+      "key": "settings.keys_example",
+      "de": "So sieht der Hinweis aus",
+      "en": "What the hint looks like"
+    },
+    {
+      "key": "settings.keys_speech",
+      "de": "Sprachvorschläge",
+      "en": "Voice suggestions"
+    },
+    {
+      "key": "settings.keys_speech_hint",
+      "de": "Der Hinweis nennt auch den Satz zum Sprechen",
+      "en": "The hint also names the phrase to say"
+    },
+    {
+      "key": "settings.keys_badges",
+      "de": "Kürzel an Knöpfen",
+      "en": "Shortcuts on buttons"
+    },
+    {
+      "key": "settings.keys_badges_hint",
+      "de": "Zeigt die Tasten direkt am Knopf",
+      "en": "Shows the keys right on the button"
+    },
+    {
+      "key": "settings.keys_badges_off",
+      "de": "Aus",
+      "en": "Off"
+    },
+    {
+      "key": "settings.keys_badges_alt",
+      "de": "Alt halten",
+      "en": "Hold Alt"
+    },
+    {
+      "key": "settings.keys_badges_always",
+      "de": "Immer",
+      "en": "Always"
+    },
+    {
+      "key": "settings.keys_progress",
+      "de": "Lernstand",
+      "en": "Learning progress"
+    },
+    {
+      "key": "settings.keys_progress_hint",
+      "de": "Zähler je Kürzel, nur auf diesem Gerät",
+      "en": "Counters per shortcut, on this device only"
+    },
+    {
+      "key": "settings.keys_reset",
+      "de": "Lernstand zurücksetzen",
+      "en": "Reset progress"
+    },
+    {
+      "key": "settings.keys_reset_done",
+      "de": "Zurückgesetzt",
+      "en": "Reset"
+    },
+    {
+      "key": "commands.not_here",
+      "de": "Das geht hier gerade nicht. Fenster, Liste und Layout gibt es ab Tabletbreite, weitere Bildschirme ab 1280 px.",
+      "en": "Not available here. Windows, list and layout need tablet width, further screens 1280 px."
+    },
+    {
+      "key": "commands.listening",
+      "de": "Ich höre zu. Sag einen Befehl. Esc bricht ab.",
+      "en": "Listening. Say a command. Esc cancels."
+    },
+    {
+      "key": "commands.recognizing",
+      "de": "Ich erkenne den Satz …",
+      "en": "Recognising …"
+    },
+    {
+      "key": "commands.speak",
+      "de": "Befehl sprechen",
+      "en": "Speak a command"
+    },
+    {
+      "key": "commands.speak_stop",
+      "de": "Fertig gesprochen",
+      "en": "Done speaking"
+    },
+    {
+      "key": "commands.enter_runs",
+      "de": "Enter führt aus, Esc verwirft.",
+      "en": "Enter runs it, Esc discards it."
     }
   ]
 }

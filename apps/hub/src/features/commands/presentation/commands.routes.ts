@@ -1,7 +1,8 @@
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { CommandContext, parseKioskCommand, TRANSFORMS, type CommandPlan, type PlanStep, type StepResult } from "@ancientvoid/contracts";
-import { parseCommand, type Intent } from "../domain/parse.ts";
+import type { Intent } from "../domain/intent.ts";
+import { parseCommand } from "../domain/parse.ts";
 import { resolveIntent, type ResolveData } from "../application/resolve.ts";
 import type { CommandsApi } from "../application/api.ts";
 import type { PlannerModelConfig } from "../application/model.ts";

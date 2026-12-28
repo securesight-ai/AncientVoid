@@ -111,6 +111,22 @@ const de = {
   "settings.issue_bridge": "Issue-Bridge &amp; Actions-Anzeige",
   "settings.key_hash":
     "Der Hub speichert vom Schlüssel nur einen Hash — „Prüfen“ fragt nur Erreichbarkeit ab, ohne Schlüssel zu senden.",
+  "settings.keys_badges": "Kürzel an Knöpfen",
+  "settings.keys_badges_alt": "Alt halten",
+  "settings.keys_badges_always": "Immer",
+  "settings.keys_badges_hint": "Zeigt die Tasten direkt am Knopf",
+  "settings.keys_badges_off": "Aus",
+  "settings.keys_example": "So sieht der Hinweis aus",
+  "settings.keys_learn": "Kürzel lernen",
+  "settings.keys_learn_hint":
+    "Wer klickt, sieht ab und zu kurz das passende Kürzel. Aus heißt: keine Hinweise, alle Kürzel wirken weiter.",
+  "settings.keys_progress": "Lernstand",
+  "settings.keys_progress_hint": "Zähler je Kürzel, nur auf diesem Gerät",
+  "settings.keys_reset": "Lernstand zurücksetzen",
+  "settings.keys_reset_done": "Zurückgesetzt",
+  "settings.keys_speech": "Sprachvorschläge",
+  "settings.keys_speech_hint": "Der Hinweis nennt auch den Satz zum Sprechen",
+  "settings.keys_title": "Tastatur und Sprache",
   "settings.language.auto": "Automatisch",
   "settings.language.hint":
     "Gerät-Einstellung; folgt dem System beim ersten Start. Ein Wechsel lädt neu — Entwürfe bleiben erhalten.",
@@ -225,7 +241,6 @@ const de = {
   "settings.settings.url": "URL (OpenAI-kompatibel, inkl. /v1)",
   "settings.settings.url_placeholder": "http://127.0.0.1:8100/v1",
   "settings.settings_unreachable": "Einstellungen nicht erreichbar.",
-  "settings.shortcut_hints": "Shortcut-Hinweise",
   "settings.sidebar_order":
     "Reihenfolge und Sichtbarkeit auf PC und Tablet. Die Sidebar bleibt über ihre eigene Taste erreichbar.",
   "settings.smaller": "Kleiner",
@@ -379,6 +394,22 @@ const en: Record<keyof typeof de, string> = {
   "settings.issue_bridge": "Issue bridge & actions display",
   "settings.key_hash":
     "The hub stores only a hash of the key — “Check” only probes reachability, without sending the key.",
+  "settings.keys_badges": "Shortcuts on buttons",
+  "settings.keys_badges_alt": "Hold Alt",
+  "settings.keys_badges_always": "Always",
+  "settings.keys_badges_hint": "Shows the keys right on the button",
+  "settings.keys_badges_off": "Off",
+  "settings.keys_example": "What the hint looks like",
+  "settings.keys_learn": "Learn shortcuts",
+  "settings.keys_learn_hint":
+    "Clicking now and then briefly shows the matching shortcut. Off means no hints; all shortcuts keep working.",
+  "settings.keys_progress": "Learning progress",
+  "settings.keys_progress_hint": "Counters per shortcut, on this device only",
+  "settings.keys_reset": "Reset progress",
+  "settings.keys_reset_done": "Reset",
+  "settings.keys_speech": "Voice suggestions",
+  "settings.keys_speech_hint": "The hint also names the phrase to say",
+  "settings.keys_title": "Keyboard and voice",
   "settings.language.auto": "Automatic",
   "settings.language.hint":
     "Per-device setting; follows the system on first use. Changing it reloads the app — drafts are kept.",
@@ -493,7 +524,6 @@ const en: Record<keyof typeof de, string> = {
   "settings.settings.url": "URL (OpenAI-compatible, including /v1)",
   "settings.settings.url_placeholder": "http://127.0.0.1:8100/v1",
   "settings.settings_unreachable": "Settings unreachable.",
-  "settings.shortcut_hints": "Shortcut hints",
   "settings.sidebar_order":
     "Order and visibility on PC and tablet. The sidebar remains reachable via its own key.",
   "settings.smaller": "Smaller",

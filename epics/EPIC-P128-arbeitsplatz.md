@@ -203,11 +203,11 @@ Schon vorhanden, hier nur erhalten: direktes Löschen im Drei-Punkte-Menü der K
 - [ ] T128.7 Fehlende Provider und fehlerhafte Felder zuerst mit anonymisierten Daten belegen, dann Zuordnung und Anzeige korrigieren (K10).
 - [ ] T128.8 Automationen samt Leerzustand, Fehler, Pause und Sommerzeitwechsel testen (K7, K10).
 - [x] T128.9 Öffnen im zuletzt gewählten Fenster als reine Funktion in `tiles.ts` mit den Fällen der Tabelle, dann in Modal und Seitenliste nutzen (K2, K7).
-- [ ] T128.10 Gemeinsamer Aktionskatalog und Test gegen Lücken. Vorhandene Kürzel an alle passenden Knöpfe binden (K10).
-- [ ] T128.11 Lernstand mit „vergessen“, Gerätebezug, Obergrenze und Übernahme der alten Einstellung (K7).
-- [ ] T128.12 Neue Kürzel nach Kollisionsprüfung und Messung im Terminal (K2).
-- [ ] T128.13 Hinweis als Pop-up von unten, Übungsblatt in `?`, Einstellungsgruppe „Tastatur und Sprache“ samt Zusatzoption „Kürzel an Knöpfen“ (K2, K10).
-- [ ] T128.14 Befehl sprechen und Katalog um Fenster, Layout, Modal und nächste Frage erweitern. ADR-0027 ergänzen (K6).
+- [x] T128.10 Gemeinsamer Aktionskatalog und Test gegen Lücken. Vorhandene Kürzel an alle passenden Knöpfe binden (K10).
+- [x] T128.11 Lernstand mit „vergessen“, Gerätebezug, Obergrenze und Übernahme der alten Einstellung (K7).
+- [x] T128.12 Neue Kürzel nach Kollisionsprüfung und Messung im Terminal (K2).
+- [x] T128.13 Hinweis als Pop-up von unten, Übungsblatt in `?`, Einstellungsgruppe „Tastatur und Sprache“ samt Zusatzoption „Kürzel an Knöpfen“ (K2, K10).
+- [x] T128.14 Befehl sprechen und Katalog um Fenster, Layout, Modal und nächste Frage erweitern. ADR-0027 ergänzen (K6).
 - [x] T128.15 Hintergrundebene mit Würfel und Farbverlauf, zwei Schalter unter Darstellung, helles Thema und Kontrast prüfen (K10).
 - [x] T128.16 ADR zu mehreren Bildschirmen. Arbeitsplatz je Bildschirm speichern, Nummer reservieren, alten Stand als Bildschirm 1 übernehmen (K7).
 - [x] T128.17 „Weiterer Bildschirm“ in Leiste und Befehlen, volle App unter `/?desk=<n>`, Nummer im Kopf, Wiederherstellen nach Neustart (K2, K7). Nach T128.16.

@@ -25,7 +25,7 @@ const TRANSFORM_TEXT: Record<string, string> = {
 /** T9.4 (ADR-0027): planen und ausführen. Reines Lesen läuft sofort, alles andere zeigt erst den Plan und wartet
  * auf `execute`. `runClient` führt einen Schritt aus, den der Hub dem Gerät überlässt (liefert den Detailtext);
  * `onReadDone` meldet, dass ein reiner Lese-Plan ohne Fehler durchlief (die Leiste schließt sich dann). */
-export function useCommandRun(embedded: boolean, runClient: (step: ClientStep) => string, onReadDone: () => void) {
+export function useCommandRun(embedded: boolean, runClient: (step: ClientStep) => string, onReadDone: (plan: CommandPlan) => void) {
   const { shell } = useCommandsFrame();
   const calls = useCommandCalls();
   const [plan, setPlan] = useState<CommandPlan | null>(null);
@@ -72,7 +72,7 @@ export function useCommandRun(embedded: boolean, runClient: (step: ClientStep) =
       const res = await calls.execute(p.id);
       for (const r of res.results) if (r.client) r.detail = runClient(r.client) || r.detail;
       setResults(res.results);
-      if (!embedded && res.results.every((r) => r.ok) && p.steps.every((s) => s.risk === "read")) onReadDone();
+      if (!embedded && res.results.every((r) => r.ok) && p.steps.every((s) => s.risk === "read")) onReadDone(p);
     } catch (err) {
       setMessage(err instanceof Error ? err.message : tCommands("commands.failed_fallback"));
     } finally {

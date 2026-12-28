@@ -160,7 +160,7 @@ export function SessionsModal({ onClose, onNew, targetNo, ...overview }: Session
           </div>
           {model.actionError && <div class="reply-error" role="alert">{model.actionError}</div>}
           {pendingApprovals > 0 && onOpenApprovals && (
-            <button class="approval-banner" type="button" onClick={onOpenApprovals}>
+            <button class="approval-banner" type="button" data-shortcut="approvals.next" onClick={onOpenApprovals}>
               {pendingApprovals} {pendingApprovals === 1 ? t("common.approval_waits") : t("common.approvals_wait")}
             </button>
           )}

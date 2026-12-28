@@ -133,7 +133,7 @@ export function TileWorkspace({
   return (
     <div class="tile-workspace">
       <div ref={barRef} class="tile-bar" role="toolbar" aria-label={tApp("app.tile_layout")}>
-        <button type="button" class="tile-list-toggle" onClick={onToggleList} aria-expanded={!listCollapsed}>
+        <button type="button" class="tile-list-toggle" data-shortcut="list.toggle" onClick={onToggleList} aria-expanded={!listCollapsed}>
           {listCollapsed ? "☰ Liste ausklappen" : "⟨ Liste einklappen"}
         </button>
         <button type="button" class="tile-layout-toggle" data-testid="toggle-layout" aria-expanded={!collapsed}
@@ -151,6 +151,7 @@ export function TileWorkspace({
             aria-pressed={layout === ws.layout}
             aria-label={LAYOUT_LABELS[layout]}
             aria-keyshortcuts={ariaCombo("app.layout")}
+            data-shortcut="app.layout"
             title={`${LAYOUT_LABELS[layout]} (${comboLabel("app.layout")} wechselt)`}
             onClick={() => onChange(setLayout(ws, layout))}
             class={`tile-layout-btn${layout === ws.layout ? " active" : ""}`}

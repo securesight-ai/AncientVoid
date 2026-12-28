@@ -9,6 +9,7 @@ import { applyPinchZoom, pinchZoomAllowed } from "./zoom.ts";
 import { applyCtxMotion, applyScale, ctxMotionOn } from "./ui-scale.ts";
 import { getScale, installScaleShortcuts } from "./ui-scale.ts";
 import { installBackdrop } from "./backdrop.ts";
+import { installKeyBadges } from "./key-badges.ts";
 import { applyDepth3d, depth3dOn } from "./depth3d.ts";
 
 export type BootPaintDeps = {
@@ -45,6 +46,7 @@ export function bootPaint(deps: BootPaintDeps): void {
   applyDepth3d(depth3dOn());
   installBackdrop();
   installScaleShortcuts();
+  installKeyBadges();
   // EPIC-P51 T51.8: Kürzel-Hinweis-Pill bei Klicks auf Elemente mit Shortcut.
   deps.installShortcutHints();
   // EPIC-P65: WebAudio-Wiedergabe — die erste Geste entsperrt den Context (Premortem P65-1).

@@ -6,6 +6,7 @@ import type { SttShelf } from "../features/stt/application/ports.ts";
 import { createSttApi } from "../features/stt/infrastructure/api.ts";
 import { appHttp } from "../shared/session/http.ts";
 import { createLocalStt, recordingSupported } from "../features/stt/infrastructure/local-stt.ts";
+import { onSilence } from "../features/stt/infrastructure/silence.ts";
 import { createPasteTarget } from "../features/stt/infrastructure/paste-target.ts";
 import { copyTextIntoSystem } from "./clipboard-copy.ts";
 import { speechRecognitionSupported, startContinuousStt } from "../features/stt/infrastructure/speech.ts";
@@ -26,6 +27,7 @@ export function wireSttFeature(shelf: SttShelf): ReturnType<typeof createSttFeat
       sttStatus: local.sttStatus,
       refreshSttStatus: local.refreshSttStatus,
       createRecorder: local.createRecorder,
+      onSilence,
       transcribe: (audio) => hub.transcribe(audio),
     },
     mode: { liesstModus, setzeModus, subscribeSttModus },

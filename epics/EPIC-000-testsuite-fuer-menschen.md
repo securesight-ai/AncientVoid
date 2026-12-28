@@ -748,3 +748,11 @@ jede Erledigung ist ein Commit mit Verweis auf die Eintrags-ID.
   tönt nur einmal. Auf ruhigem Rechner (Load unter 2)
   `K2_DESKS=3 node scripts/k2-tiles.mjs 600`. Beleg: Datum, Browser,
   Urteil, Messwerte.
+- [ ] **T000.84 — P128 Tasten und Sprache am Gerät.**
+  (Herkunft: [EPIC-P128](EPIC-P128-arbeitsplatz.md) T128.10–T128.14, AC-P128-9 bis AC-P128-12)
+  Mit echtem Mikrofon Alt+B drücken und „zeig alle Sessions“ sagen, danach
+  „antworte: weiter so“: das Erste läuft gleich, das Zweite erst nach Enter.
+  Beide Erkennungen prüfen (Lokal, Browser), je zehnmal die Zeit vom letzten
+  Wort bis zum Text nehmen (K6: höchstens 1,5 s). Am Handy: ein Hinweis
+  nennt nur einen Satz, nie eine Taste. In Firefox und auf einem Mac: Alt+S,
+  Alt+J, Alt+A, Alt+B. Beleg: Datum, Gerät, Browser, Urteil, Zeiten.
